@@ -3,7 +3,14 @@
 
 class BottomUpInformation {
     unsigned char field_0[0x39];
-    unsigned char byte_39;
+    union {
+        unsigned char byte_39;
+        struct {
+            unsigned char : 6;
+            unsigned char ipPogoWillReturn : 1;             // bit 6 of byte 0x39
+            unsigned char : 1;
+        };
+    };
     unsigned char byte_3a;
     unsigned char byte_3b;
     bool CanWriteRealValue();                           // private: mangling is AAE, not QAE
@@ -36,11 +43,10 @@ void BottomUpInformation::set_ipPogoWillReturn(bool value)
         byte_39 |= 0x40;
 }
 
-// @ 0x101ccfd0 open regalloc: the build zero-extends the flag and inverts the guard branch; the original keeps it in al
+// @ 0x101ccfd0 exact
 bool BottomUpInformation::get_ipPogoWillReturn()
 {
-    if (!CanReadRealValue())
-        return false;
-    unsigned char bit = byte_39 >> 6;
-    return bit & 1;
+    if (CanReadRealValue())
+        return ipPogoWillReturn;
+    return 0;
 }

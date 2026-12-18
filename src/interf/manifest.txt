@@ -19,6 +19,7 @@ interf/pas.cpp  ?ItfFindPasBvPairByPas@@YIPAUtagPASBVPAIR@@PAU1@I@Z  101cca10
 interf/symnum.cpp  ?ItfGetSymNum@@YIIPAUtagSYM@@@Z  101cca20
 interf/pasindex.cpp  ?ItfRemoveSymFromPasIndex@@YIXIPAUtagSYM@@@Z  101ccca0
 interf/asmalias.cpp  ?ProcessAsmAliasing@@YIXPAVTuple@@@Z  101ccd50  ltcg
+interf/bottomup.cpp  ?get_ipPogoWillReturn@BottomUpInformation@@QAE_NXZ  101ccfd0
 interf/bottomup.cpp  ?set_hasInfiniteLoop@BottomUpInformation@@QAEX_N@Z  101ccff0
 interf/bottomup.cpp  ?set_ipIsDeadStoreable@BottomUpInformation@@QAEX_N@Z  101cd010
 interf/bottomup.cpp  ?set_ipPogoWillReturn@BottomUpInformation@@QAEX_N@Z  101cd030
