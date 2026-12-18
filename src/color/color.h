@@ -168,7 +168,7 @@ void __fastcall CorrectDeadBits(tagFUNC *func, GLOBREGLASS_ENUM cls);
 int __fastcall CanEnreg(const tagSYM *sym);
 int __fastcall ItfPasDirection(Tuple *a, Tuple *b);
 int __fastcall ItfIsMemberOfPas(tagSYM *sym, unsigned a);
-Tuple *__fastcall ColMakeSplitPointOne(Tuple *t, unsigned a);
+Tuple *__fastcall ColMakeSplitPointOne(Tuple *t, unsigned long reg);
 Tuple *__fastcall RegFindInDstList(tagSYM *sym, Tuple *list, tagSYM *end);
 Tuple *__fastcall RegFindInSrcList(tagSYM *sym, Tuple *list, tagSYM *end);
 tagSYM *__fastcall RegGetSubReg(tagSYM *sym, int a, int b);

@@ -7,6 +7,7 @@ color/pools.cpp  ?ColFreeDefLists@@YIXPAUtagDEFLIST@@@Z  101b7430
 color/misc.cpp  ?ColGetInstrBlock@@YIPAUtagBLOCK@@PAVTuple@@@Z  101b74a0
 color/pools.cpp  ?ColGetNewBlockList@@YIPAUtagCOBLOCKLIST@@XZ  101b74c0
 color/pools.cpp  ?ColGetNewDefList@@YIPAUtagDEFLIST@@XZ  101b74f0
+color/advanced.cpp  ?ColMakeSplitPointOne@@YIPAVTuple@@PAV1@K@Z  101b75d0
 color/lists.cpp  ?ColOprIsPhysreg@@YIHPAVTuple@@PAUtagSYM@@@Z  101b7610
 color/blocks.cpp  ?CreateBlockBvs@@YIXPAUtagFUNC@@@Z  101b85b0
 color/pools.cpp  ?FreeGlobList@@YIXPAUtagGLOBLIST@@@Z  101b8f70

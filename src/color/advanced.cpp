@@ -70,6 +70,19 @@ Tuple *__fastcall ColMakeSplitPoint(Tuple *t, tagBV *a, tagBV *b, tagBV *c)
     return split;
 }
 
+// A split point that splits one global register number out of `t`: a bit vector for a single symbol (the byte at +4
+// is the number of symbols it may hold) with that one bit set, made into a split tuple and inserted after `t`.
+// @ 0x101b75d0 exact
+Tuple *__fastcall ColMakeSplitPointOne(Tuple *t, unsigned long reg)
+{
+    tagBV *bv = BvAllocPbv((tagMEMPOOL)9);
+    ((unsigned char *)bv)[4] = 9;
+    SbvSetBit(bv, reg);
+    Tuple *split = Tuple::MakeSplit(bv);
+    Tuple::InsertAfter(t, split);
+    return split;
+}
+
 // @ 0x101b8e80 open other: airlock removal walk not reconstructed.
 void __fastcall ForceNoAirlocks(tagSYM *sym)
 {
