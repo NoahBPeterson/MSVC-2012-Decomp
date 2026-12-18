@@ -1,4 +1,12 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+interf/bottomupinfo.cpp  ?set_ipIsNoThrow@BottomUpInformation@@QAEX_N@Z  1004f550
+interf/bottomupinfo.cpp  ?get_ipKilledGlobs@BottomUpInformation@@QAEPAUtagSSRTREE@@XZ  10050fc0
+interf/bottomupinfo.cpp  ?get_ipRefdGlobs@BottomUpInformation@@QAEPAUtagSSRTREE@@XZ  10050fe0
+interf/bottomupinfo.cpp  ?get_ipNotGlobalParamsBv@BottomUpInformation@@QAEPAUtagBV@@XZ  101094b0
+interf/bottomupinfo.cpp  ?ItfBlockHasBeenClosed@@YIHPAVTuple@@PAUtagTUPLIST@@@Z  1017a330
+interf/bottomupinfo.cpp  ?get_ipKilledSafeGlobs@BottomUpInformation@@QAEPAUtagSSRTREE@@XZ  10181550
+interf/bottomupinfo.cpp  ?ItfIntrinArgInterf@@YIIPAVTuple@@PAUtagBV@@IPAUtagBLOCK@@@Z  101a0730
+interf/bottomupinfo.cpp  ?get_ipRefdSafeGlobs@BottomUpInformation@@QAEPAUtagSSRTREE@@XZ  101a0c20
 interf/pas.cpp  ?GetSymWithOffset@@YIPAUtagSYM@@PAU1@J@Z  101cc610
 interf/checkmbarg.cpp  ?ItfCheckForMBarg@@YIPAUtagSYM@@PAVTuple@@@Z  101cc9c0
 interf/pas.cpp  ?ItfFindPasBvPairByPas@@YIPAUtagPASBVPAIR@@PAU1@I@Z  101cca10
