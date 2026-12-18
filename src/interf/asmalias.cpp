@@ -1,5 +1,6 @@
 // build: ltcg
-// Marking the symbols that the operands of inline assembly may touch.
+// Marking the symbols that inline assembly touches: the operands of __asm instructions, and the parameters of a
+// naked function's asm block.
 //
 // The whole-program link has to see SymSetAddrTaken's body here. The original keeps two volatile registers across
 // its call, which the compiler only does when it has looked into the callee; with a bare declaration it saves other
@@ -44,6 +45,41 @@ void __fastcall SymSetAddrTaken(tagSYM *sym)
         return;
     for (tagSYM *s = sym->field_c; s; s = s->field_10)
         s->flags |= 2;
+}
+
+// What this reads of tagFUNC: +8 points at the pointer to the function's record, whose +0x1c holds its first tuple.
+struct FuncRec {
+    char pad_0[0x1c];
+    Tuple *field_1c;
+};
+struct FuncSlot {
+    char pad_0[8];
+    FuncRec **field_8;
+};
+
+// Find the tuple of kind 0x17, the asm-block record of a naked function, and mark every parameter it names as
+// ProcessAsmAliasing marks a symbol: address-taken, and bit 4 of byte 0xa and bit 2 of byte 9 on its chain.
+// LAYOUT: the original keeps the test of the first loop at its top; this build rotates it to the bottom. The
+// instructions are the same.
+// @ 0x101cc5c0 layout
+void __fastcall FlagNakedAsmParams(tagFUNC *func)
+{
+    Tuple *t = ((FuncSlot *)func)->field_8[0]->field_1c;
+    while (t->kind != 0x17)
+        t = t->next;
+    for (Tuple *n = (Tuple *)t->field_2c; n; n = n->next) {
+        tagSYM *sym = (tagSYM *)n->field_24;
+        if (sym) {
+            if (sym->field_c->field_10 == 0)
+                sym->flags |= 2;
+            else
+                SymSetAddrTaken(sym);
+            for (tagSYM *x = sym->field_c; x; x = x->field_10) {
+                x->field_a |= 0x10;
+                x->flags |= 4;
+            }
+        }
+    }
 }
 
 // Over every instruction's read operands, then its written ones. A read operand of kind 2 sets bit 4 of byte 0xa
