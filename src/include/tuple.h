@@ -116,4 +116,8 @@ public:
     static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
     void set_region(tagREGION *region);
 
+    // What interf.obj calls to give a tuple the symbol sets of a PAS. Declarations only, as above.
+    static Tuple *AppendSrcSymSet(Tuple *t, unsigned pas);
+    static Tuple *AppendDstSymSet(Tuple *t, unsigned pas);
+
 };
