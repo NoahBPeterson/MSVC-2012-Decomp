@@ -17,4 +17,5 @@ list/switch.cpp  ?LiSizeToMasmSz@@YIPADIH@Z  101d0890
 list/comment.cpp  ?LiStartComment@@YIXXZ  101d0930
 list/free.cpp  ?MdGetSegName@@YIPADPAUtagSYMBOL@@@Z  101d0a20
 list/methods.cpp  ?Print@LISTER_BUFFER@@QBEXPAU_iobuf@@@Z  101d0a50
+list/unspill.cpp  ?Unspill@LISTER_BUFFER@@QAEXXZ  101d0b10  ltcg
 list/switch.cpp  ?utcIsPrint@@YIHH@Z  101d1640
