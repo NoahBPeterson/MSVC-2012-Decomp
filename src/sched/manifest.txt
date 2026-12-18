@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 sched/atoms.cpp  ?SchAtomCCFlagStall@@YIHPAUtagDAGEDGE@@PAUtagSYM@@@Z  10225f70
 sched/atoms.cpp  ?SchAtomHasImplicitSPUpdate@@YIHPAVTuple@@@Z  102260a0
+sched/atoms.cpp  ?SchRemoveDag@@YIXPAUtagDAGNODE@@@Z  102262d0
 sched/atoms.cpp  ?SchResolveDep@@YIXPAUtagDAGEDGE@@@Z  10226320

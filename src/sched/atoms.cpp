@@ -79,8 +79,11 @@ struct tagDAGNODE {
 };
 
 extern __declspec(thread) unsigned char *tls_113f4;   // base of the register-symbol table
+extern __declspec(thread) int tls_11448;             // incremented for every node SchRemoveDag takes out of the graph
 
 void SchAddToReadyList(tagDAGNODE *node);
+void SchRemoveFromReadyList(tagDAGNODE *node);
+void DagRemoveDep(tagDAGEDGE *edge);
 
 // True when a condition-code producer can stall the pair being formed.
 // @ 0x10225f70 exact
@@ -112,6 +115,20 @@ void SchResolveDep(tagDAGEDGE *edge)
         return;
     if (node->count_a == node->count_b)
         SchAddToReadyList(node);
+}
+
+// Take a node out of the graph: off the ready list when it was ready, then its outgoing edges are removed and its
+// incoming ones resolved. The successors walk `next`, the predecessors the edge's first field.
+// @ 0x102262d0 exact
+void SchRemoveDag(tagDAGNODE *node)
+{
+    tls_11448++;
+    if (node->count_a == node->count_b)
+        SchRemoveFromReadyList(node);
+    for (tagDAGEDGE *edge = node->successors; edge; edge = edge->next)
+        DagRemoveDep(edge);
+    for (tagDAGEDGE *edge = node->predecessors; edge; edge = edge->field_0)
+        SchResolveDep(edge);
 }
 
 // True for the few opcodes that update the stack pointer implicitly.
