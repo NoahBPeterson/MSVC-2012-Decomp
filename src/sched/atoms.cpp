@@ -80,10 +80,12 @@ struct tagDAGNODE {
 
 extern __declspec(thread) unsigned char *tls_113f4;   // base of the register-symbol table
 extern __declspec(thread) int tls_11448;             // incremented for every node SchRemoveDag takes out of the graph
+extern __declspec(thread) int tls_11c14;             // in schedmd/units.cpp's per-cycle unit table (tls_11c00): the dword of unit 1, short 4
 
 void SchAddToReadyList(tagDAGNODE *node);
 void SchRemoveFromReadyList(tagDAGNODE *node);
 void DagRemoveDep(tagDAGEDGE *edge);
+int SchmdFuncUnitAvailable(int unit);
 
 // True when a condition-code producer can stall the pair being formed.
 // @ 0x10225f70 exact
@@ -179,6 +181,41 @@ int SchAtomCanBePaired(tagDAGNODE *a, tagDAGNODE *b)
     default:
         return 0;
     }
+}
+
+// The functional unit this atom issues on, or -1 when none is free this cycle: its own unit has to be free, then the
+// other units its unit needs. `pair` is the atom it may be paired with; `check` says whether to test that pairing.
+// @ 0x10226000 exact
+short __fastcall SchAtomGetFuncUnit(tagDAGNODE *node, tagDAGNODE **pair, int check)
+{
+    unsigned unit = node->func_unit;
+    if (!SchmdFuncUnitAvailable(unit))
+        return -1;
+    // `default` stands before `case 1`: the front end emits the case bodies in source order, and the compiler then
+    // shares the second SchmdFuncUnitAvailable call into the default body's block, with case 1 jumping back into it.
+    // The other way round the shared call lands in case 1's block, and the bytes differ.
+    switch (unit) {
+    case 0:
+        if (tls_11c14 > 0)
+            return -1;
+        if (!SchmdFuncUnitAvailable(2) && node->field_3c > 1)
+            return -1;
+        break;
+    default:
+        if (!SchmdFuncUnitAvailable(0) || !SchmdFuncUnitAvailable(1))
+            return -1;
+        break;
+    case 1:
+        if (!SchmdFuncUnitAvailable(0) || !SchmdFuncUnitAvailable(2))
+            return -1;
+        break;
+    }
+    // No cast on the returns: an explicit `(short)` makes the compiler share the other of the two identical tails.
+    if (check == 0)
+        return unit;
+    if (!SchAtomCanBePaired(*pair, node))
+        return -1;
+    return unit;
 }
 
 // The atom fields read when deciding a load-to-use stall.
