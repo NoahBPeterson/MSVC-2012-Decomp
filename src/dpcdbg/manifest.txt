@@ -9,10 +9,12 @@ dpcdbg/memory_stream.cpp  ?Clone@CMemoryIStream@@UAGJPAPAUIStream@@@Z  1023df20 
 dpcdbg/memory_stream.cpp  ?Commit@CMemoryIStream@@UAGJK@Z  1023e140  /O2
 dpcdbg/code_loc.cpp  ?Compare@HLSLCodeLoc@@SIHABU1@0@Z  1023e150
 dpcdbg/info_generator.cpp  ?EmitDebugInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@QAEXXZ  1023e670
+dpcdbg/sym_lookups.cpp  ?GetSymName@CDPCDbgInfoGenerator@DebugInfoClasses@@AAEPBDPAUtagSYM@@@Z  1023fa50
 dpcdbg/com_stubs.cpp  ?Init@XObjHandler6@CC2@@UAGJPAUIUnknown@@HHHPAPAG@Z  1023fb20  /O2
 dpcdbg/memory_stream.cpp  ?Revert@CMemoryIStream@@UAGJXZ  10240330  /O2
 dpcdbg/memory_stream.cpp  ?AryDim@XCOFFAuxSym@CCOFFAuxSym@@UAGJPAKK@Z  102403f0  /O2
 dpcdbg/memory_stream.cpp  ?Stat@CMemoryIStream@@UAGJPAUtagSTATSTG@@K@Z  10240480  /O2
+dpcdbg/sym_lookups.cpp  ?SymTagMappingExists@CDPCDbgInfoGenerator@DebugInfoClasses@@AAE_NI@Z  102404c0
 dpcdbg/memory_stream.cpp  ?Write@CMemoryIStream@@UAGJPBXKPAK@Z  10240520  /O2
 dpcdbg/symbols_entry.cpp  ?db_entry@DPCDebugSSymbols@DebugInfoClasses@@QAEXPAUtagFUNC@@@Z  10240a80
 dpcdbg/debug_symbols.cpp  ?db_funcend@DPCDebugSSymbols@DebugInfoClasses@@UAEXXZ  10240ad0

@@ -1,3 +1,14 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+ncolor/uses.cpp  ?NColIsLoadPoint@@YIHPAUtagNCOLREGION@@I@Z  1006b640  0,4,5,8,1,2,6,7,3
+ncolor/walks.cpp  ?NColHotZoneIsParent@@YIHPAUtagHOTZONE@@0@Z  10082270  0,3,4,1,5,6,7,2
+ncolor/walks.cpp  ?NColRemoveFromTupList@@YIXPAPAUtagNCOLTUPNUMLIST@@I@Z  1009adf0  copyprop L3#12 off
+ncolor/uses.cpp  ?NColFindAppearOnList@@YIPAVTuple@@PAV1@PAUtagSYM@@@Z  1009b0b0  0,5,1,2,3,6,4
+ncolor/removeuse.cpp  ?NColRemoveRegionUse@@YIXPAUtagNCOLLIFETIME@@I@Z  100c66e0  0,3,1,4,2
 ncolor/region.cpp  ?NColUsesInWindow@@YIHPAUtagNCOLREGION@@II@Z  100c6910  0,1,2,3,4,6,5,7
+ncolor/removeuse.cpp  ?NColTupInRegion@@YIPAUtagNCOLTUPRGN@@PAUtagNCOLREGION@@I@Z  100c7b90  0,4,1,2,3,5,6
+ncolor/uses.cpp  ?NColDdsDeleteCand@@YIXPAUtagSYM@@@Z  1017ad50  0,2,1
 ncolor/region.cpp  ?NColDdsRemaining@@YIHXZ  1017af60  0,3,4,6,7,1,5,2
+ncolor/walks.cpp  ?NColBlIsSucc@@YIHPAUtagBLOCK@@0@Z  10187420  0,3,4,1,2,6,7,5; blockmove L0#2 off
+ncolor/walks.cpp  ?NColFindNearestRange@@YIPAUtagNCOLTUPRGN@@PAU1@I@Z  10187480  0,3,1,2,4
+ncolor/walks.cpp  ?NColOnlySingletonTupRgns@@YIHPAUtagNCOLREGION@@@Z  101a7e50  0,3,4,1,5,2,6,7
+ncolor/uses.cpp  ?NColDefContainsNoMem@@YIHPAVTuple@@@Z  101a9d60  0,4,5,1,2,3,7,8,6; blockmove L0#2 off

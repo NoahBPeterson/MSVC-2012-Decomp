@@ -1,4 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+ncolor/walks.cpp  ?NColGetPhysregAssignedAtAppear@@YIPAUtagSYM@@IPAUtagNCOLLIFETIME@@@Z  100c79a0
+ncolor/walks.cpp  ?NColReverseTupNumList@@YIPAUtagNCOLTUPNUMLIST@@PAU1@@Z  100c7ee0
 ncolor/hot.cpp  ?NColAddingHotTraceToCluster@@YIHPAUtagBLOCK@@I@Z  10220f60
 ncolor/dds.cpp  ?NColDdsDeleteListTail@@YIXPAUtagNCOLDDSSYM@@@Z  10221610
 ncolor/traces.cpp  ?NColFreeTrace@@YIXPATtagNCOLTRACE@@@Z  102221d0

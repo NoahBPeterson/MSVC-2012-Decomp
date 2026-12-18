@@ -8,6 +8,7 @@
 1023e180  open  other: walks function tuples and internal helpers
 1023e3e0  open  other: tuple manipulation with internal helpers
 1023e5d0  open  other: inlined wcslen idiom with edx=0 and buffer in ebx not reproducible
+1023e700  open  regalloc: the original keeps this in edi and the found node in esi, and gives the end() temporary the dead argument's home [ebp+8]; the build keeps this in esi, reloads the node from [ebp-4] and takes a second local for the temporary
 1023e740  open  other: iterates pool-allocated std::map and calls internal symbol helpers
 1023e8a0  open  other: TLS symbol table and std::map::find inlining not reproduced
 1023e9b0  open  type: needs LOCBLK internals and helper calls
@@ -18,6 +19,9 @@
 1023ef00  open  type: needs tagFUNC/tagSYM internals, WideCharToMultiByte inlining and alloca
 1023f090  open  other: 1512-byte symbol emitter with many helper calls
 1023f8b0  open  regalloc: needs /O2 for the right registers, but /O2 inserts a nop and uses mov esp,ebp; pop ebp where the original has leave.
+1023f9b0  open  regalloc: the original keeps this in edi and the found node in esi, and gives the end() temporary the dead argument's home [ebp+8]; the build keeps this in esi, reloads the node from [ebp-4] and takes a second local for the temporary
+1023fa00  open  regalloc: the original keeps this in edi and the found node in esi, and gives the end() temporary the dead argument's home [ebp+8]; the build keeps this in esi, reloads the node from [ebp-4] and takes a second local for the temporary
+1023fab0  open  frame: only the end() temporary's slot differs, a second local at [ebp-8]; the original gives it the dead argument's home [ebp+8], where the build still counts the argument as live
 1023fb30  open  -
 1023fb80  open  -
 1023fbf0  open  type: PDB::OpenEx2W and DIA COM interfaces not available in source form
