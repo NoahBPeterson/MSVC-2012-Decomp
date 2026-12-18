@@ -38,7 +38,7 @@ struct tagSYM {
 
 // Mark the symbol, and every symbol on its chain, as having its address taken. The original was laid out under the
 // recorded profile and is one byte longer (24 against 23); the instructions are the same.
-// @ 0x1015d690 layout
+// @ 0x1015d690 forced 0,4,1,2,3
 void __fastcall SymSetAddrTaken(tagSYM *sym)
 {
     if (sym->flags & 2)
@@ -61,7 +61,7 @@ struct FuncSlot {
 // ProcessAsmAliasing marks a symbol: address-taken, and bit 4 of byte 0xa and bit 2 of byte 9 on its chain.
 // LAYOUT: the original keeps the test of the first loop at its top; this build rotates it to the bottom. The
 // instructions are the same.
-// @ 0x101cc5c0 layout
+// @ 0x101cc5c0 forced 0,2,1,3,4,5,6,7,8,9,10,11,12,13
 void __fastcall FlagNakedAsmParams(tagFUNC *func)
 {
     Tuple *t = ((FuncSlot *)func)->field_8[0]->field_1c;
