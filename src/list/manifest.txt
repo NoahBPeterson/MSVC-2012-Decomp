@@ -1,7 +1,9 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 list/func.cpp  ?LiMdFuncInit@@YIXPAUtagFUNC@@@Z  1011d7b0
+list/allocate.cpp  ??$Allocate@$03VLISTER_BUFFER@@AAPAUtagSYMBOL@@@@YIPAVLISTER_BUFFER@@AAPAUtagSYMBOL@@@Z  101cd9f0
 list/list.cpp  ??0LISTER_BUFFER@@QAE@PAUtagSYMBOL@@@Z  101ce240
 list/list.cpp  ??RListBufferSorter@LISTER_BUFFER@@QBE_NPAV1@0@Z  101ce3b0
+list/dtor.cpp  ??_GLISTER_BUFFER@@QAEPAXI@Z  101ce3f0
 list/methods.cpp  ?Append@LISTER_BUFFER@@QAEHPAD@Z  101ce410
 list/free.cpp  ?LiAlignToSz@@YIPADH@Z  101ce530
 list/comdat.cpp  ?LiComdatAttrib@@YIPADE@Z  101ce560
