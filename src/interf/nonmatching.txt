@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1015d690  layout  -
 101cc7d0  open  regalloc: identical code and block order, but the build saves ecx where the original saves esi
 101cca50  open  other: the TLS head at offset 0xebec is emitted here as an absolute 0, and the saved-register set differs
 101ccad0  open  other: the TLS head at offset 0xebec is emitted here as an absolute 0; the mangled parse call differs
