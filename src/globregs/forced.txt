@@ -1,0 +1,2 @@
+# byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+globregs/lists.cpp  ?IsSymRefd@@YIHPAVTuple@@PAUtagSYM@@@Z  101a61e0  0,7,8,1,5,2,4,3,9,6,10,11

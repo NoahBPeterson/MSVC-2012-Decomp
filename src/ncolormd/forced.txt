@@ -1,0 +1,3 @@
+# byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+ncolormd/mdtransform.cpp  ?NColMdCanReplaceCandWithMemWithAlignment@@YIHPAVTuple@@PAUtagSYM@@H@Z  100cb8d0  0,2,1
+ncolormd/mdtransform.cpp  ?NColMdLeaPref@@YIPAVTuple@@PAV1@@Z  101a3080  0,2,4,5,1,3

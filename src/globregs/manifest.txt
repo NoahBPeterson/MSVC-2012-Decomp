@@ -1,2 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+globregs/lists.cpp  ?GrgComputeMinimalSets@@YIXPAUtagFUNC@@@Z  1016b690
+globregs/lists.cpp  ?GrgIsDummyGlobreg@@YIHPAUtagSYM@@@Z  101a12e0
+globregs/lists.cpp  ?AddSymToList@@YIPAUtagSYM@@PAU1@0@Z  101ad3c0
 globregs/opeq.cpp  ?GrgGetOpeqSrc@@YIPAVTuple@@PAV1@E@Z  101c3a00
