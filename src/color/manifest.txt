@@ -14,6 +14,7 @@ color/pools.cpp  ?FreeGlobList@@YIXPAUtagGLOBLIST@@@Z  101b8f70
 color/pools.cpp  ?GetGlobListNode@@YIPAUtagGLOBLIST@@XZ  101b8fa0
 color/pools.cpp  ?GetNewComponent@@YIPAUtagCOMPONENT@@XZ  101b8fd0
 color/advanced.cpp  ?HandleCurrUncolorable@@YIPAUtagBV@@PAUtagSYM@@W4GLOBREGLASS_ENUM@@@Z  101b9010
+color/globregs.cpp  ?InsertNewGlobregs@@YIPAUtagSYM@@PAUtagBV@@PAU1@@Z  101ba120
 color/lists.cpp  ?LiveAtLoopEdges@@YIHPAUtagLOOP@@I@Z  101baa60
 color/misc.cpp  ?MakeComponentsEquivalent@@YIXPAUtagCOMPONENT@@0@Z  101baa90
 color/liveranges.cpp  ?NoOverlappingEnregisterableSyms@@YIHPAUtagSYM@@@Z  101bad10

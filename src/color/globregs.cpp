@@ -39,6 +39,31 @@ tagSYM *__fastcall ColGetGlobreg(unsigned long reg)
     assert(g_100277b0, 0x1b15);
 }
 
+// tagBV as this object's code walks into it: the layout of src/include/color.h (src/color/color.h only names it).
+struct tagBV {
+    int field_0;                      // 0x0
+    unsigned char field_4;            // 0x4
+    char filler_5[0x1b];              // 0x5..0x1f
+    tagBV *field_20;                  // 0x20
+};
+
+// Put every global register that the bit vector names into the ordered list; the list as it was when the vector's
+// first word is 0. After the first call SbvNext goes on with the vector it was given (it is passed 0).
+// @ 0x101ba120 exact
+tagSYM *__fastcall InsertNewGlobregs(tagBV *bv, tagSYM *list)
+{
+    if (bv->field_0 == 0)
+        return list;
+    unsigned long reg = SbvNext(bv);
+    while (reg != (unsigned long)-1) {
+        tagSYM *gr = ColGetGlobreg(reg);
+        gr->flags |= 0x20;
+        list = InsertInList(gr, list);
+        reg = SbvNext(0);
+    }
+    return list;
+}
+
 // @ 0x101b6a50 exact
 void __fastcall AddPref(tagSYM *sym, tagSYM *pref)
 {
