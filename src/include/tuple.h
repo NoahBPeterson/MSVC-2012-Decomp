@@ -6,6 +6,7 @@ struct tagSYMBOL;
 struct tagBLOCK;
 struct tagFUNC;
 struct tagPROBEINFO;
+struct tagREGION;
 
 // Tuple::kind
 enum {
@@ -107,5 +108,12 @@ public:
     static int HasFallThrough(Tuple *t);
     static int CmpLeafs(Tuple *a, Tuple *b);
     static int ListUsesReg(Tuple *t, struct tagSYM *);
+
+    // The makers of register and symbol operands, and the setter of a tuple's region: what ncolormd.obj calls to
+    // put a physical register into the instruction stream. Declarations only, as above; the public names give the
+    // signatures.
+    static Tuple *MakeReg(unsigned long reg, TupleType type, tagSYM *a, tagSYM *b);
+    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
+    void set_region(tagREGION *region);
 
 };

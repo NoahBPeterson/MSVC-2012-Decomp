@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10222a80  open  frame: reserves a dead 4-byte stack slot (push ecx / pop ecx), as six other open functions do
