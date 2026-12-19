@@ -10,6 +10,7 @@
 10248fb0  open  other: 747-byte expansion; requires the original's instruction selection
 102492a0  open  regalloc: the original keeps the opcode in a different register across the call
 10249320  open  type: the unsigned immediate needs the original's register assignment; const by-value type differences remain.
+10249400  open  82% regalloc: whole body (648B vs 635B); every call, flag, offset, and SymExtractOpcode lookup matches; only ebx/esi/edi register choices and TLS add edx,8 struct offset differ
 10249690  open  other: the CRC32 expansion chain needs exact helper call order; the build schedules it differently.
 10249770  open  other: 620-byte expansion; requires the original's instruction scheduling
 102499e0  open  other: the compiler computes the constant with sete/and instead of sbb/neg
