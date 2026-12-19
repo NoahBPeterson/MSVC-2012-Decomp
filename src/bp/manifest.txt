@@ -1,6 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 bp/computefrequencies.cpp  ?BpComputeFrequencies@@YIXPAUtagFUNC@@@Z  10082960
 bp/combine.cpp  ?DSCombine@@YINNN@Z  10083220
+bp/bpflow.cpp  ?BpComputeFlowgraphPogoProbabilities@@YIXPAUtagFUNC@@@Z  10222ce0
 bp/bp.cpp  ?BpGetCondCode@@YIEPAVTuple@@@Z  10222d70
 bp/bp.cpp  ?BpIsIntConst@@YIHPAVTuple@@@Z  10222d90
 bp/bp.cpp  ?BpPointerHeuristicHelper@@YIHPAVTuple@@@Z  10223010

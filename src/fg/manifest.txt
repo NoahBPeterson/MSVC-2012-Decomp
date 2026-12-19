@@ -6,6 +6,7 @@ fg/arccount.cpp  ?FgInArcCount@@YIHPAUtagBLOCK@@@Z  10106aa0
 fg/queries.cpp  ?FgFindBlock@@YIPAUtagBLOCK@@H@Z  101ad430  /Ob1
 fg/queries.cpp  ?FgFindBlockInGraph@@YIPAUtagBLOCK@@PAUtagFLOWGRAPH@@H@Z  101ad460  /Ob1
 fg/init.cpp  ?FgInitialize@@YIPAUtagFLOWGRAPH@@H@Z  101ae3e0
+fg/coalesce.cpp  ?FgCoalesceNBRefs@@YIXPAVTuple@@0@Z  101c1f00  ltcg
 fg/getlast.cpp  ?FgGetLastTuple@@YIPAVTuple@@PAUtagBLOCK@@@Z  101c1f30
 fg/takenarc.cpp  ?FgIsTakenArc@@YIHPAUtagARC@@PAUtagBLOCK@@@Z  101c1fe0
 fg/pragmas.cpp  ?FgPragmasMatch@@YIEPAVTuple@@0@Z  101c2050

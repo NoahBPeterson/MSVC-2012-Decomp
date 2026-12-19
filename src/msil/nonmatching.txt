@@ -78,7 +78,6 @@
 102008e0  open  -
 102009a0  open  schedule: the build moves scope into esi later and pushes that instead of the incoming ecx
 10200a00  open  other: the shift-count conversion and opcode choice are not fully decoded
-10200ac0  open  -
 10200b40  open  other: the element type and index conversion are not fully decoded
 10200c80  open  type: the field-symbol class test and GC-pointer flag are not fully reconstructed
 10200d90  open  type: the indirect-store type and pointer conversion are not fully reconstructed

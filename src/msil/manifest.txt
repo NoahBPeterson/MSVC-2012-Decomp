@@ -36,5 +36,6 @@ msil/read.cpp  ?MSILReadU1@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  102005b0
 msil/read.cpp  ?MSILReadU2@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  10200600
 msil/section.cpp  ?MSILRvaToSection@@YIHPAU_IMAGE_SECTION_HEADER@@PAU_IMAGE_NT_HEADERS64@@PAXKPAPAU1@@Z  10200960
 msil/helpers.cpp  ?MSILSetCorMethodType@@YIXPAVTuple@@H@Z  102009e0  ltcg
+msil/intrinsic.cpp  ?MSILSizeof@@YIPAVTuple@@PAV1@00@Z  10200ac0
 msil/unary.cpp  ?MSILUnaryOp@@YIPAVTuple@@PAV1@K0HH@Z  10201240
 msil/helpers.cpp  ?MSIL_itoa_Hex@@YIHQADE@Z  102014d0  ltcg

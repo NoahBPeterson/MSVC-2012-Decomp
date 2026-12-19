@@ -23,15 +23,15 @@ struct AvailList {
     void *field_8;                // 8
 };
 
-// @ 0x1018dd60 open layout: the original shares one epilogue placed between the loop and the final SbvCalcDataFlow block, which jumps back to it; ours falls through to an epilogue at the end (2 branch bytes differ)
+// @ 0x1018dd60 exact
 template <bool B>
 void GdfUpdateAvail(tagBLOCK *block, unsigned char *changed)
 {
     AvailList *p = (AvailList *)block->field_8;
-    if (!p || (block->field_18 & 0x100000))
-        return;
-    for (; p; p = p->next)
-        SbvAnd((tagBV *)block->field_50, *(tagBV **)((char *)p->field_8 + 0x54));
+    if (p && !(block->field_18 & 0x100000)) {
+        for (; p; p = p->next)
+            SbvAnd((tagBV *)block->field_50, *(tagBV **)((char *)p->field_8 + 0x54));
+    }
     SbvCalcDataFlow((tagBV *)block->field_54, (tagBV *)block->field_44,
                     (tagBV *)block->field_50, (tagBV *)block->field_48, changed);
 }

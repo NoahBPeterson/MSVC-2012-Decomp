@@ -3,7 +3,6 @@
 100f4ea0  open  frame: the build tail-jumps to GetL2Key instead of reserving a stack word across both calls
 1018e790  open  frame: the original reserves a stack word on entry and leaves the unused GetL2Ssr argument uninitialized
 101d7160  open  regalloc: cs2 goes in ecx (hoisted above the store of cs) and the native-branch temporaries use eax; the original swaps those choices.
-101d7260  open  other: cl 17 emits an extra `xor ecx,ecx` to set the unused pool argument of MscListNew; the original leaves ecx alone. With ltcg the argument is dropped, but the TLS offset of tls_44c is then emitted as 0x40 instead of 0x44c.
 101d73f0  open  other: the switch over TypeInfo uses a jump table whose cases and the text of the ~30 format strings in read-only data are needed; the outline below is the part that is known from the disassembly.
 101d7780  open  regalloc: cl 17 keeps the constant 1 as an immediate and puts b's type info in ecx; the original materialises 1 in ecx (xor ecx,ecx; inc ecx) and uses eax for b's type info, sharing the tail at 0x101d77c5.
 101d78a0  open  regalloc: the deltas and reloaded module pointer are assigned to different registers and stack slots; cl 17 spills one less local than the original.

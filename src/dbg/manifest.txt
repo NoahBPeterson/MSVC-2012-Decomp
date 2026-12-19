@@ -36,4 +36,5 @@ dbg/freelist.cpp  ?GetFreeListInstance@?$PooledMemoryAllocator@$03@CPPCollection
 dbg/buffer.cpp  ?Grow@?$GrowableBuffer@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@IAEXI@Z  101be980
 dbg/symbols.cpp  ?MergeComequIntoSymbol@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@00@Z  101be9b0
 dbg/idscope.cpp  ?SetFuncSourceFileLine@IdScopeManager@@QAEXPAUtagSYMBOL@@KK@Z  101beb00
+dbg/symbols.cpp  ?db_cconst@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101bed80
 dbg/symbols.cpp  ?db_inlineSiteEnd@DebugSSymbols@DebugInfoClasses@@UAEXXZ  101bee90

@@ -31,4 +31,3 @@
 1021a0f0  open  -
 1021a320  open  other: not yet examined
 1021a3b0  open  -
-1021ac30  open  other: the original keeps the list pointer in esi and the count in a word, with the loop bottom `movzx eax, word [esi] / test ax,ax / jne`; the build uses edi as a zero register and re-tests the word twice

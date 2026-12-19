@@ -6,6 +6,7 @@ mod/listnew.cpp  ??$MscListNew@UtagHASHBUCKET@@@@YIPAUtagHASHBUCKET@@HPAPAU0@@Z 
 mod/corsig.cpp  ?ModAddCorSig@@YIXPAUtagSYMBOL@@@Z  101d7130
 mod/ssr.cpp  ?ModAddNotReadyList@@YIXPAUtagSYMBOL@@@Z  101d7210
 mod/ssr.cpp  ?ModAddPendingNativeSymsReplacedByManaged@@YIXPAUtagSYMBOL@@@Z  101d7240
+mod/nameadd.cpp  ?ModAddSsrInNameSymtab@@YIXPAUtagSYMBOL@@K@Z  101d7260  ltcg
 mod/ssr.cpp  ?ModCheckLocalGlobalSsr@@YIPAUtagSYMBOL@@PAU1@@Z  101d72c0
 mod/nametab.cpp  ?ModDeleteSsrInNameSymtab@@YIXPAUtagSYMBOL@@@Z  101d72e0
 mod/find.cpp  ?ModFindL2GlobDefSymByName@@YIPAUtagSYMBOL@@PAD@Z  101d7340  /Oi

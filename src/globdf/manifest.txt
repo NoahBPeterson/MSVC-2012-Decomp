@@ -1,6 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 globdf/termavail.cpp  ?GdfTermGenKillForAvail@@YIXE@Z  1009cc30
 globdf/sdsuinterf.cpp  ?GdfSDSUInterfHelper@@YIHPAVTuple@@00@Z  1016c350
+globdf/updateavail.cpp  ??$GdfUpdateAvail@$00@@YIXPAUtagBLOCK@@PAE@Z  1018dd60
 globdf/avail_t097.cpp  ?GdfZeroGenKillForAvail@@YIXXZ  10199c20
 globdf/liveness.cpp  ?GdfIsSymLive@@YIEPAUtagSYM@@PAUtagBV@@@Z  101a2dc0
 globdf/liveness.cpp  ?GdfIsSymDead@@YIEPAUtagSYM@@PAUtagBV@@@Z  101aa510

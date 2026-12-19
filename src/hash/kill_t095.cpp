@@ -38,9 +38,13 @@ extern int BIT_clear_masks[];
 extern int g_100013b4[];
 extern int g_100011b4[];
 
-void __fastcall SbvFreeList(void *bv);
-void __fastcall SbvOr(void *dst, void *src);
-unsigned __fastcall SbvNextEx(void *bv, void *pos);
+struct tagBV;
+struct tagSBVNEXTPOS {
+    unsigned char bytes[12];
+};
+void __fastcall SbvFreeList(tagBV *bv);
+void __fastcall SbvOr(tagBV *dst, tagBV *src);
+unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 void __fastcall SbvCopy(void *dst, void *src);
 void *__fastcall SbvAlloc(void *bv);
 void *__fastcall BvAllocPbv(unsigned n);
@@ -53,22 +57,22 @@ void __fastcall HshUpdateKillVectors(tagSYM *sym);
 void __fastcall HshInjectMassiveData(tagPASBVPAIR *pairs);
 void *__fastcall getmem(unsigned size, unsigned pool);
 
-// @ 0x10139940 open other: the two SbvOr loops are folded into one by this source but kept apart by the original; register allocation differs too
-void __fastcall sub_10139940()
+// @ 0x10139940 exact
+void __fastcall HshRebuildAllAliasIndirKillVector()
 {
-    void *first = *(void **)&tls_0[0xe2a4];
-    if (first) {
-        SbvFreeList(first);
-        void *pos = *(void **)&tls_0[0xebfc];
-        for (;;) {
-            void *pas = *(void **)&tls_0[0xe298];
-            SbvOr(*(void **)&tls_0[0xe2a4], ((void **)pas)[SbvNextEx(pos, pos)]);
-            unsigned idx = SbvNextEx(pos, pos);
-            if (idx == (unsigned)-1) {
-                void *second = *(void **)&tls_0[0xec00];
-                SbvOr(*(void **)&tls_0[0xe2a4], second);
-                break;
-            }
+    tagBV *bv = *(tagBV **)&tls_0[0xe2a4];
+    if (bv) {
+        SbvFreeList(bv);
+        tagSBVNEXTPOS pos;
+        unsigned long idx = SbvNextEx(*(tagBV **)&tls_0[0xebfc], &pos);
+        while (idx != (unsigned long)-1) {
+            SbvOr(*(tagBV **)&tls_0[0xe2a4], ((tagBV **)*(void **)&tls_0[0xe298])[idx]);
+            idx = SbvNextEx(0, &pos);
+        }
+        idx = SbvNextEx(*(tagBV **)&tls_0[0xec00], &pos);
+        while (idx != (unsigned long)-1) {
+            SbvOr(*(tagBV **)&tls_0[0xe2a4], ((tagBV **)*(void **)&tls_0[0xe298])[idx]);
+            idx = SbvNextEx(0, &pos);
         }
     }
 }

@@ -53,7 +53,6 @@
 101ab930  open  layout: the original's arc-rewiring cases live in cold blocks; the build keeps them in the main line
 101abaa0  open  layout: the original moves the opcode-0x54d and cold FindPrev paths out of line; the build keeps them inline with different live ranges
 101ae390  open  frame: the original has an unused push ecx slot; the build omits it
-101c1f00  open  regalloc: the build needs an extra mov ecx to pass the list tail to GetListTail
 101c1f80  open  other: the build rotates the label-skipping loop to a bottom test; the original has a top test
 101c2000  open  other: the build omits the dead push/pop ecx and places the first failure inline
 101c20a0  open  other: not attempted; 418-byte function with ten distinct helpers

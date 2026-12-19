@@ -1,13 +1,15 @@
 // Writing the list of inlined functions for a call-graph node.
 extern "C" {
-    __declspec(dllimport) unsigned __stdcall PogoDbLookupId(const void *key, unsigned flags, unsigned hint);
-    __declspec(dllimport) void __stdcall PogoDbWriteLinearFlowInlineesStart(unsigned id, unsigned short count);
-    __declspec(dllimport) void __stdcall PogoDbWriteLinearFlowInlinee(unsigned short id);
+    __declspec(dllimport) unsigned __stdcall PogoDbLookupId(void *key, unsigned flags, unsigned hint);
+    __declspec(dllimport) void __stdcall PogoDbWriteLinearFlowInlineesStart(unsigned id, unsigned count);
+    __declspec(dllimport) void __stdcall PogoDbWriteLinearFlowInlinee(unsigned id);
     __declspec(dllimport) void __stdcall PogoDbWriteLinearFlowInlineesEnd();
 }
 
 struct tagPOGODATASET {
-    char field_0[0x3c];
+    char field_0[8];
+    unsigned field_8;
+    char field_10[0x30];
     unsigned short *inlinees;
 };
 
@@ -16,20 +18,21 @@ struct tagCALLGRAPHNODE {
     void *field_4;
 };
 
-// @ 0x1021ac30 open other: the original keeps the list pointer in esi and the count in a word, with the loop bottom `movzx eax, word [esi] / test ax,ax / jne`; the build uses edi as a zero register and re-tests the word twice
+// @ 0x1021ac30 exact
 void __fastcall PogoPrepWriteLinearFlowInlinees(tagCALLGRAPHNODE *node, tagPOGODATASET *ds)
 {
-    unsigned short *ids = ds->inlinees;
-    if (!ids || !*ids)
+    if (!ds->inlinees || !*ds->inlinees)
         return;
-    void *mod = *(void **)((char *)node->field_4 + 8);
+    void *nodeInfo = node->field_4;
+    void *mod = *(void **)((char *)nodeInfo + 8);
     void *name = *(void **)((char *)mod + 0x2f0);
-    unsigned id = PogoDbLookupId(*(void **)name, 0xfffff, (unsigned)node->field_4);
-    PogoDbWriteLinearFlowInlineesStart(id, *(unsigned short *)((char *)ids + 8));
-    for (unsigned short *p = ids; *p; p++) {
-        PogoDbWriteLinearFlowInlinee(*p);
-        if (!*(unsigned short *)((char *)p + 2))
-            break;
+    unsigned id = PogoDbLookupId(*(void **)((char *)nodeInfo + 4), 0xfffff, *(unsigned *)name);
+    PogoDbWriteLinearFlowInlineesStart(id, ds->field_8);
+    unsigned short *p = ds->inlinees;
+    unsigned short cur = *p;
+    while (cur) {
+        PogoDbWriteLinearFlowInlinee(cur);
+        cur = *++p;
     }
     PogoDbWriteLinearFlowInlineesEnd();
 }

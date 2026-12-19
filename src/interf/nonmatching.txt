@@ -50,6 +50,5 @@
 101b1ed0  open  layout: the original splits cases 2, 6 and 11 into a 99-byte cold piece after the return and makes kind 1 the fall-through with `dec eax / jne`; this build lays the switch cases out inline in the opposite order, with the tail-call epilogues shared differently. No /O or ltcg variant moved the blocks. Not provable here: c2scope not set up
 101c9f90  open  other: the original allocates the bit vector with push 8/pop ecx and keeps the tree in ecx across calls; this build uses a direct argument and a different list cursor
 101cc7d0  open  regalloc: identical code and block order, but the build saves ecx where the original saves esi
-101cca50  open  other: the TLS head at offset 0xebec is emitted here as an absolute 0, and the saved-register set differs
 101cce10  open  other: the two reference chains and the tuple walk are present, but the allocator keeps tls_index in ebx and spills the tuple where the original keeps the tuple in esi and reloads tls_index
 101ccf10  open  frame: the original reserves a dead second frame slot ([ebp-8]) that no source shape gives, and increments tls_ec48 one instruction earlier

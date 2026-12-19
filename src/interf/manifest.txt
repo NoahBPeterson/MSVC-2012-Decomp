@@ -48,6 +48,7 @@ interf/pas.cpp  ?GetSymWithOffset@@YIPAUtagSYM@@PAU1@J@Z  101cc610
 interf/checkmbarg.cpp  ?ItfCheckForMBarg@@YIPAUtagSYM@@PAVTuple@@@Z  101cc9c0
 interf/pas.cpp  ?ItfFindPasBvPairByPas@@YIPAUtagPASBVPAIR@@PAU1@I@Z  101cca10
 interf/symnum.cpp  ?ItfGetSymNum@@YIIPAUtagSYM@@@Z  101cca20
+interf/addoffset.cpp  ?ItfManagedAddObjectFieldOffset@@YIXHH@Z  101cca50
 interf/managed_t053.cpp  ?ItfManagedGetObjectFieldOffset@@YIJPAVTuple@@@Z  101ccad0
 interf/managed_t053.cpp  ?ItfManagedStoreObjectFieldOffset@@YIXPAVTuple@@@Z  101ccb30
 interf/itfremovesym_101ccb70.cpp  ?ItfRemoveSym@@YIXPAUtagSYM@@@Z  101ccb70

@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 pogopdb/format.cpp  ??$swprintf_s@$0HN@@@YAHAAY0HN@GPBGZZ  10216490
+pogopdb/database.cpp  ?PogoCloseDatabase@@YIXXZ  102164f0  /GS /Oi /Oy
 pogopdb/errors.cpp  ?PogoDbFatal@@YIXXZ  10216580
 pogopdb/symbols.cpp  ?PogoGetVCallSymbol@@YIPAUtagSYMBOL@@I@Z  10216f10
 pogopdb/dataset.cpp  ?PogoLocateDataSet@@YIHK@Z  10216f40

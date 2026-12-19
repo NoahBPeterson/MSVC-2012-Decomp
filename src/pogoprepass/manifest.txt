@@ -17,4 +17,5 @@ pogoprepass/postread.cpp  ?PogoPrepPostRead@@YIHPAUtagFLOWGRAPH@@@Z  10219600
 pogoprepass/counts.cpp  ?PogoPrepReadCounts@@YIHPAUtagCALLGRAPHNODE@@PAUtagFLOWGRAPH@@@Z  10219640
 pogoprepass/value.cpp  ?PogoPrepReadValueCountAux@@YIPAUtagPGDVALUEDATARECORD@@PATtagPGDVALUECOUNTRECORD@@PAI@Z  10219fe0
 pogoprepass/fgcount.cpp  ?PogoPrepSetFGCount@@YIXPAUtagBLOCK@@_J@Z  1021a0c0
+pogoprepass/writeinline.cpp  ?PogoPrepWriteLinearFlowInlinees@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@@Z  1021ac30
 pogoprepass/writepartial.cpp  ?PogoPrepWritePartialInlinee@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@@Z  1021ac90

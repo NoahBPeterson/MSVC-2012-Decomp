@@ -134,19 +134,21 @@ void DebugSSymbols::db_sepstart(tagSYMBOL *sym1, tagSYMBOL *sym2, long arg3, lon
     buffer.sub_1011a540(0);
 }
 
-// @ 0x101bed80 open frame: the original saves ecx, reuses the dead argument slot for the zero byte, and pops ebp directly
+// @ 0x101bed80 exact
 void DebugSSymbols::db_cconst(tagSYMBOL *sym)
 {
     buffer.sub_1011a540(0xd);
     buffer.sub_1011a540(0x110c);
     buffer.sub_10119cf0(0);
-    subsection.sub_10119b10(0, sym, 0);
+    tagSYMBOL *s = sym;
+    subsection.sub_10119b10(0, s, 0);
     buffer.sub_10119cf0(0);
     buffer.sub_1011a540(0);
-    unsigned char zero = 0;
+    unsigned char &zero = *(unsigned char *)&sym;
+    zero = 0;
     buffer.sub_100feee0(zero);
-    if (sym->field_34 == 1)
-        sym->field_41 |= 1;
+    if (s->field_34 == 1)
+        s->field_41 |= 1;
 }
 
 // @ 0x101be9b0 exact

@@ -6,7 +6,6 @@
 100cf2e0  open  frame: the original reserves a dword with push ecx/pop ecx and the profile splits its two range compares into separate blocks; this build combines them into one lea/cmp/ja range test.
 100d85a0  open  other: the original inlines the chunk allocator five times and repeats the sparse-BV merge loop four times with different live ranges; this source factors them into helpers, so the build is about a third of the size.
 100db7e0  open  other: register allocation and loop structure differ; the compiled body is 82 bytes against the original's 104
-10139940  open  other: the two SbvOr loops are folded into one by this source but kept apart by the original; register allocation differs too
 1015c000  open  other: the induction-variable loop's register allocation and the stack slots holding the current node do not match the original
 1015dcf0  open  frame: the original reserves a dword with push ecx/pop ecx and keeps the null test at the top of the list; without that frame this build tail-jumps to HshInsertKill and tests at the bottom.
 10164f30  open  other: register allocation differs for the address of the FindUseSym out-parameter and for the source list; the rare HshMakeSrcList arm also needs its block proving

@@ -17,7 +17,6 @@
 101beb30  open  frame: the original saves ecx in the prologue and restores it before ret
 101bec10  open  frame: the original saves ecx in the prologue and uses lea for the second length
 101becc0  open  regalloc: the original keeps the symbol in ebx and the name in the dead argument slot
-101bed80  open  frame: the original saves ecx, reuses the dead argument slot for the zero byte, and pops ebp directly
 101bedf0  open  schedule: the original loads the TLS base before the annotation argument (a pure register-order difference)
 101beeb0  open  regalloc: the original keeps the symbol in ebx and the name in the dead argument slot
 101bef30  open  frame: the original saves ecx in the prologue and restores it before ret

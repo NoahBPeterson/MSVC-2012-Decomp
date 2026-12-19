@@ -16,7 +16,6 @@
 1017cb20  open  regalloc: the four bit-vector walks are register-allocated differently and the profile moves several allocation paths into cold blocks
 1018a190  open  other: the original rotates the nested searches into cold blocks and compares nesting depths through a shared best block; this body performs the same two searches and keeps the deepest back-arc destination
 1018dd00  open  other: the original aligns the stack to 8 and shares the two loop epilogues; this body performs the same gen/kill then availability passes over the range
-1018dd60  open  layout: the original shares one epilogue placed between the loop and the final SbvCalcDataFlow block, which jumps back to it; ours falls through to an epilogue at the end (2 branch bytes differ)
 1018f8a0  open  regalloc: the original keeps the key in edx and the hash bucket in eax, pushes ecx in the prologue, and calls (not jumps to) SbvMinus before the epilogue; this build swaps the two registers and tail-calls
 10194d50  open  frame: the original pushes ebx in the prologue and loads a->field_c after the call; this compiler either shrink-wraps the push after the early exit or hoists the load before the compare
 10194dc0  open  regalloc: the original saves ecx and esi in the entry block and shares a cold-body epilogue with a jmp back; ours saves only edi up front and inlines the epilogue (all body instructions match)

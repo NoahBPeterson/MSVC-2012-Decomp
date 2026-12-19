@@ -1,8 +1,6 @@
 // MSIL intrinsic operators: lower an opcode into an intrinsic tuple and copy it.
 #include "msil.h"
 
-void Tuple::InsertBefore(Tuple *, Tuple *) {}
-
 // The operand type for these intrinsics is held in the TLS block at 0xdca0.
 // The checker resolves the name tls_0 with a 0xdca0 displacement to that TLS slot.
 struct TlsType { unsigned bits; };
@@ -28,12 +26,11 @@ Tuple *__fastcall MSILArglist(Tuple *t, Tuple *where)
     return result;
 }
 
-// @ 0x10200ac0 open
-// regalloc: same three-register allocation difference as 0x101fa090.
+// @ 0x10200ac0 exact
 Tuple *__fastcall MSILSizeof(Tuple *t, Tuple *a, Tuple *where)
 {
     Tuple *tmp = Tuple::MakeTmpReg(g_103fa1a4.type);
-    Tuple *u = Tuple::MakeTmpUnary(0x50d, t->type, t, Tuple::InsertBefore, where);
+    Tuple *u = Tuple::MakeTmpUnary(0x50d, a->type, a, Tuple::InsertBefore, where);
     Tuple *r = Tuple::MakeIntrinsic(0, g_103fa1a4.type, tmp, u->dst, 0, 0, 0, 0x535, Tuple::InsertBefore, where);
     ((SrcInfo *)tmp->field_24)->field_18 = (int)r;
     Tuple *result = Tuple::Copy(tmp, (tagMEMPOOL)0);

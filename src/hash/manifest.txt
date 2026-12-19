@@ -1,0 +1,2 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+hash/kill_t095.cpp  ?HshRebuildAllAliasIndirKillVector@@YIXXZ  10139940

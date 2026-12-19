@@ -3,7 +3,7 @@
 char *getmem(unsigned pool, unsigned size);
 
 extern __declspec(thread) int tls_index;
-extern __declspec(thread) void *g_1040ebec;
+extern __declspec(thread) void *tls_ebec;
 
 struct ManagedOffset {
     ManagedOffset *next;
@@ -12,13 +12,12 @@ struct ManagedOffset {
     long field_c;
 };
 
-// @ 0x101cca50 open other: the TLS head at offset 0xebec is emitted here as an absolute 0, and the saved-register set differs
+// @ 0x101cca50 exact
 void ItfManagedAddObjectFieldOffset(int a, int b)
 {
     int offset = -1;
-    ManagedOffset *head = (ManagedOffset *)g_1040ebec;
     bool found = false;
-    for (ManagedOffset *p = head; p; p = p->next) {
+    for (ManagedOffset *p = (ManagedOffset *)tls_ebec; p; p = p->next) {
         if (p->field_8 == a) {
             if (offset == -1)
                 offset = p->field_c;
@@ -35,9 +34,9 @@ void ItfManagedAddObjectFieldOffset(int a, int b)
     else
         offset += 8;
     ManagedOffset *node = (ManagedOffset *)getmem(8, 0x10);
-    node->next = head;
+    node->next = (ManagedOffset *)tls_ebec;
     node->field_4 = b;
     node->field_8 = a;
     node->field_c = offset;
-    g_1040ebec = node;
+    tls_ebec = node;
 }
