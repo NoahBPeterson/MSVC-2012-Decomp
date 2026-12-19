@@ -21,6 +21,7 @@
 100882d0  open  layout: the build shares the return epilogues and places the cold 0x528 block differently
 10088650  open  layout: the prefetch guards are profile-cold and moved to the far block in the original; the build
 10088700  open  other: needs TLS state and the profiled block order
+10088800  open  80% frame: whole body; original saves postDom in [ebp-4] and zeroes ebx before the first call, moving LurStrideDominates to the end; forcing spill:_postDom$1 also spills loop into [ebp-4]
 10088870  open  other: the loop over blocks and the two helper calls are present, but the TLS flag and block order differ
 100888f0  open  layout: the build shares the linear/side-effect tests the original duplicates in a cold block
 100889c0  open  layout: the prologue register and TLS form differ, and the dispatch blocks are cold
@@ -30,6 +31,7 @@
 10089730  open  regalloc: the build swaps the 0xfff mask and the constant 8 between esi and edx, emits a branchless sbb/neg for the final comparison, and returns the first three opcodes through a rotated test
 10089aa0  open  schedule: the original tests the kind byte twice at the head of an unrotated loop; this compiler rotates the loop and either caches the byte in al or inverts the head branch. Volatile reads keep both memory compares but not the block order.
 10089ad0  open  layout: the profiled compiler moved the NoCodeGenPass and byte_8 blocks to a cold area
+10089b90  open  60% schedule: whole body; with layout:0,3,4,1,2 and ftail:L10#1=off every instruction matches except pop esi hoisted before loading tls_efcc instead of repeated before each ret
 10089d40  open  regalloc: original keeps the out pointer in esi and the second source in edx; this build keeps the second source in esi and out in edi
 10089e70  open  layout: the profile keeps both test-at-top loops and all callee-saved pushes in the prologue; /O1 rotates the loops, sinks the pushes and allocates edi/esi differently
 10089ee0  open  layout: the profiled build schedules the kind test ahead of the two zero stores, puts the kind-7 body at the end (je forward) and has a one-slot frame (push ecx/pop ecx); this compiler keeps the test after the stores and places that body on the fall-through path
@@ -57,6 +59,7 @@
 10173250  open  layout: the build shares the two CopyUniqueList paths and reserves the wrong frame
 10173320  open  other: the tuple-construction sequence and its cold blocks
 10173b10  open  layout: every instruction matches except the profile's extra jmp to the bottom loop test; a while loop rotates the test to the top with a duplicated test, and a do/while drops the jmp
+10178380  open  71% frame: whole body; with reg:t170=eax and layout:0,1,4,6,2,3,5 every instruction matches except a dead push ecx/pop ecx frame word in the original
 10178f90  open  other: the two symbol-flag clears and the recursive inner/outer walks are present, but the compiler's register and block placement differ
 101790b0  open  regalloc: the profiled build keeps the node in EDX and the constant bit in ESI (with a push esi frame) and rotates the chain loop; this compiler keeps the bit in EDX and the node in EAX and emits the simple bottom-tested loop
 1019b930  open  other: the SSA temporaries, Make* call sequence and cold

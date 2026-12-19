@@ -8,6 +8,7 @@ globlopt/clearconverts.cpp  ?LoptClearHoistableConverts@@YIXPAUtagLOOP@@@Z  1019
 globlopt/array.cpp  ?LoptAddToArrayIfNotThere@@YIHPAUtagSYM@@PAPAU1@PAHH@Z  1019cba0  0,1,2,3,5,6,7,4
 globlopt/oplea.cpp  ?LoptUndoOplea@@YIXPAUtagSYM@@@Z  1019fb70  0,3,1,2,4
 globlopt/nonbasicinc.cpp  ?LoptHasNonBasicIncrement@@YIEPAVTuple@@@Z  101a2900  0,3,4,1,2,6,7,5
+globlopt/lftrmakerc.cpp  ?LoptLftrMakeRC@@YIPAVTuple@@VTupleType@@KPAV1@1PAUtagLOOP@@@Z  101a6210  0,2,1
 globlopt/subsume.cpp  ?LoptGetSubsumeInfo@@YIPAVTuple@@PAV1@PAUtagLOOP@@@Z  101ac100  0,3,4,1,2,5,7,6
 globlopt/lists.cpp  ?LoptGetArg@@YIPAVTuple@@HPAV1@@Z  101ad850  0,5,1,2,3,4
 globlopt/symset.cpp  ?LoptFindSymSet@@YIPAVTuple@@PAV1@@Z  101b0c80  0,3,1,4,2

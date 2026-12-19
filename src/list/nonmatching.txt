@@ -3,6 +3,7 @@
 101ce5d0  open  -
 101ce850  open  frame: the TLS write forces fs:[0] and an extra push esi; the original uses fs:[2Ch] with hardcoded offsets
 101ce8b0  open  -
+101cea50  open  70% other: whole body; original uses push 8/pop ecx/cdq/idiv for signed % 8 where stock /O1 emits mask-and-sign-fix
 101cebc0  open  frame: the original aligns esp to 8 and keeps its two temporaries at [esp+4] and [esp+0xc], where the build has ebp-relative locals; it also tests the flag with test [sym+0x3b], 0x8000 where the original reads it with shr 15 and and 1
 101cec80  open  -
 101ceee0  open  frame: the compiler needs push esi to keep line across LiGetPrevLine, and uses fs:[0] instead of fs:[2Ch]
@@ -18,8 +19,10 @@
 101cffb0  open  -
 101d0130  open  -
 101d0400  open  -
+101d0570  open  70% other: whole body; original uses push 8/pop ecx/cdq/idiv for signed % 8 where stock /O1 emits mask-and-sign-fix
 101d0610  open  -
 101d0900  open  regalloc: the original keeps ecx across SSGetClosedListerBuffer; mine keeps sym in esi
+101d0960  open  87% frame: whole body; original reserves 0x102c (buf at [ebp-0x1028]), saves ebx at entry, and merges the LiPrint("%s", ...) tail across both branches
 101d0a70  open  other: the original takes the thread block's address for tls_8 (add eax, 8) and reads the symbol at +0xdd1c through it, keeping the symbol in esi and s in edi; the build folds both into one load and keeps the symbol in ecx
 101d0ac0  open  frame: the original has one extra push ecx before the length is stored
 101d1570  open  other: a stand-in for Unspill's sake with resize's meaning, not the original's code: the original (42 bytes) shortens the text in place and otherwise calls append; this goes through erase and append
