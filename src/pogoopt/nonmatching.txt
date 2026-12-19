@@ -9,8 +9,6 @@
 10214170  open  other: the original uses several temporaries for the two region boundaries; register allocation differs
 10214220  open  regalloc: the original keeps the 0x5a0 opcode in edx and preserves ecx, the build uses ebx and preserves ebx
 10214280  open  regalloc: the original preserves esi across the prologue and passes the info pointer in edx, the build uses other registers; the strncpy_s import also has a different thunk name
-10214310  open  schedule: mirror of the successor search with predecessor lists; the edge case that returns
-10214590  open  schedule: 64-bit weight comparisons and the bitvector test choose among several equal candidates;
 102148a0  open  other: the original calls the trace formation routine through g_1001d510/g_1001d518; control flow differs
 10214950  open  other: the original builds traces over a range of blocks; register allocation differs
 10214af0  open  other: the original mixes strncmp with block splitting; register allocation differs
@@ -27,8 +25,8 @@
 102158d0  open  other: body is a nested walk of trace/block lists with 64-bit weight sums and graph-edge
 10215ab0  open  other: the original walks three parallel arrays of blocks, symbols and regions; register allocation differs
 10215c00  open  other: the original makes a separate code segment with a pragma 0x59f; register allocation differs
-10215d00  open  other: the original decides dead traces with a PogoOptShouldSeparateDeadTrace call; register allocation differs
-10215e90  open  other: scores a trace by walking its blocks and their branch targets, using the same opcode
+10215d00  open  97% other: with `reg sepHead edx; ftail L14#1 off; reg u#1 edx` 6 lines differ: the original reads the flaky-counts flag as `add ecx, 8 / cmp [ecx+0x10758]`, where both this one-file link and a plain build fold the 8 into the field (tls_0 + 8 as in msil/consts.cpp folds too, and no c2force kind decides an address fold), and it reloads sepHead at the top of the stay path where this build reloads it in one arm (spill, unspill, prio and copyprop lines do not move it)
+10215e90  open  96% other: 46 lines differ, all from the constant 0: the original keeps no zero in a register (`and [ebp-0x14], 0`, `xor ebx, ebx`, `cmp [x+0x3c], 0`, `movzx / test ax, ax` on the offsets), this build gets two zero candidates from NColor (edx from the entry, edi in the label loop), and the registers and the return-tail loop's rotation follow. No c2force line reaches a 17.00 constant candidate (`spill imm0` is not reached, `spill` of the temps and `speed` change nothing, prio does not help) and constregs has no 17.00 x86 events. Writing nextBlock as if / else, the walk with `continue`, the label test through t->src and five spellings of the case-offset test change nothing
 102161a0  open  regalloc: the original stores an immediate 0 into the two tails, the build reuses esi (which is 0 at that point)
 10216210  open  regalloc: the original keeps the name argument in ebx and the function pointer in edx, and compares the 64-bit counts high word first; the build allocates differently
 10216310  open  regalloc: the original loads liveOut before liveIn and returns early through a different branch layout

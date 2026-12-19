@@ -1,0 +1,308 @@
+// Loop rotation: the zero-trip test.
+#include <intrin.h>
+
+struct tagFUNC;
+struct tagBLOCK;
+struct tagARC;
+struct tagSYMBOL;
+struct tagGRAPHNODE;
+struct tagGRAPHEDGE;
+struct tagPOGOCALLSITE;
+struct tagPROBEINFO;
+struct tagPOGOBRANCHINFO;
+enum POGOBRANCHTYPE { POGO_BRANCH_COND = 1 };
+enum POGOBRANCHSTATUS { POGO_STATUS_NONE };
+
+struct tagPROBEINFO {
+    tagPOGOCALLSITE *site;          // 00
+    char field_4[4];
+    unsigned id;                    // 08
+    char field_c[4];
+    unsigned count;                 // 10
+};
+
+struct tagPOGOBRANCHINFO {
+    char field_0[0x14];
+    int field_14;                   // 14
+};
+
+class Tuple {
+public:
+    char field_0[4];
+    Tuple *next;                    // 04
+    unsigned opcode;                // 08
+    unsigned char kind;             // 0c
+    unsigned char flags;            // 0d
+    char field_e[0x18 - 0xe];
+    Tuple *prev;                    // 18
+    char field_1c[0x24 - 0x1c];
+    void *sym;                      // 24: an operand's symbol
+    void *block;                    // 28: a label's block; a branch's probe
+    char field_2c[4];
+    Tuple *src;                     // 30
+    char field_34[0x3c - 0x34];
+    int field_3c;                   // 3c
+
+    static Tuple *__fastcall MakeLabel(tagSYMBOL *sym);
+    static void __fastcall InsertBefore(Tuple *at, Tuple *t);
+    static void __fastcall InsertAfter(Tuple *at, Tuple *t);
+    static void __fastcall InsertListAfter(Tuple *at, Tuple *list, Tuple *end);
+    static void __fastcall Remove(Tuple *t, int keep);
+    static Tuple *__fastcall FindNextInstr(Tuple *t);
+    static Tuple *__fastcall CopyUniqueList(Tuple *list, Tuple **last);
+    static void __fastcall ReplaceBranchTarget(Tuple *branch, Tuple *label, int keep);
+    static void __fastcall InvertCBranch(Tuple *branch);
+    void set_wasZeroTripTested(unsigned char on);
+};
+
+#pragma pack(push, 1)
+struct LABELSYM {
+    char field_0[0x37];
+    Tuple *label;                   // 37
+};
+#pragma pack(pop)
+
+// The symbol of a branch's flags operand: the tuple that set them.
+struct FLAGSYM {
+    char field_0[0x18];
+    Tuple *def;                     // 18
+};
+
+struct tagLOOP;
+
+struct tagBLOCK {
+    tagBLOCK *next;                 // 00
+    tagBLOCK *prev;                 // 04
+    tagARC *preds;                  // 08
+    tagARC *succs;                  // 0c
+    char field_10[0x1c - 0x10];
+    Tuple *first;                   // 1c
+    Tuple *last;                    // 20
+    char field_24[0xac - 0x24];
+    tagLOOP *loop;                  // ac
+};
+
+struct tagARC {
+    tagARC *nextSucc;               // 00
+    tagARC *nextPred;               // 04
+    tagBLOCK *src;                  // 08
+    tagBLOCK *dst;                  // 0c
+};
+
+struct tagLOOP {
+    char field_0[8];
+    tagLOOP *parent;                // 08
+    char field_c[0x14 - 0xc];
+    tagBLOCK *head;                 // 14
+    tagBLOCK *tail;                 // 18
+    char field_1c[0x4c - 0x1c];
+    unsigned flags;                 // 4c: 1 irreducible, 2 rotated
+};
+
+struct tagFUNC {
+    char field_0[0xc];
+    tagLOOP *loops;                 // 0c
+};
+
+enum {
+    TK_BRANCH = 0x11,
+    TK_PROBE = 0x14,
+    TK_LABEL = 0x1a,
+    OP_DONTROTATE = 0x583,
+    OP_ZTRIPPROBE = 0x58f,
+};
+
+tagGRAPHEDGE *__fastcall GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to);
+int __fastcall LgHasZtripTest(tagLOOP *loop, tagBLOCK *head);
+int __fastcall LgUsefulZtripTest(tagFUNC *func, tagLOOP *loop, tagBLOCK *head, tagBLOCK *tail);
+int __fastcall LgDontDupLoopTest(tagBLOCK *head);
+int __fastcall LgIsLoopBody(tagLOOP *loop, tagBLOCK *b);
+int __fastcall LgTransferDest(tagARC *a, Tuple *label, Tuple *oldLabel, tagFUNC *func);
+void __fastcall LgUpdateTails(tagLOOP *loop, tagBLOCK *tail);
+void __fastcall FgChangeSource(tagARC *a, tagBLOCK *src, tagFUNC *func);
+void __fastcall FgChangeSink(tagARC *a, tagBLOCK *dst, tagFUNC *func);
+Tuple *__fastcall FgMakeGoto(Tuple *label, Tuple *at);
+tagBLOCK *__fastcall FgSplitBlock(tagFUNC *func, tagBLOCK *b, Tuple *at);
+tagARC *__fastcall FgAddArc(tagFUNC *func, tagBLOCK *from, tagBLOCK *to);
+tagSYMBOL *__fastcall newlabel();
+void __fastcall ItfChangeToRealIndex(Tuple *t);
+int __fastcall PogoPreProbeZeroTripTest(tagBLOCK *head);
+void __fastcall PogoProbeZeroTripTest(tagFUNC *func, Tuple *branch, Tuple *copy);
+tagPOGOBRANCHINFO *__fastcall PogoLookupBranchInfoFromData(tagPOGOCALLSITE *site, unsigned id, unsigned count,
+                                                           POGOBRANCHTYPE type);
+tagPOGOBRANCHINFO *__fastcall PogoLookupBranchInfo(tagPROBEINFO *probe);
+POGOBRANCHSTATUS __fastcall PogoGetBranchStatus(tagPROBEINFO *probe);
+int __fastcall PogoBranchStatusIsLive(POGOBRANCHSTATUS status);
+
+extern "C" int tls_index;
+
+static __forceinline int IsUncondBranch(Tuple *t)
+{
+    if (t->field_3c != 0 || t->opcode == 0x54d)
+        return 0;
+    unsigned op = t->opcode;
+    return op <= 0x5bb || op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
+}
+
+static __forceinline Tuple *BranchLabel(Tuple *branch)
+{
+    return ((LABELSYM *)branch->src->sym)->label;
+}
+
+// The loop's head ends in a conditional exit and its tail in a jump back to the head: copy the head's test below
+// the tail (inverted, back to the head) and leave the original above the loop as the zero-trip guard. With
+// instrumentation (profile flag 1) the test is only probed; with a profile (2) a branch whose recorded status is
+// live keeps its place.
+// @ 0x100496c0 open 91% other: written from the disassembly, every call and test in the original's order; 1537 bytes against the original's 1225 plus 475 in its cold area, so prove_layout cannot place it yet (the profile-only paths are inline here)
+int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
+{
+    if (!loop)
+        return 0;
+    char *base = *(char **)(__readfsdword(0x2c) + tls_index * 4);
+    if (*(int *)(base + 0xdcf4) == 0)
+        return 0;
+    tagBLOCK *head = loop->head;
+    if (loop->flags & 1) {
+        if (*(int *)(base + 0x1073c) == 2) {
+            Tuple *jcc = head->last->prev;
+            if (jcc->kind == TK_BRANCH && !IsUncondBranch(jcc) && jcc->opcode != 0x54d)
+                PogoProbeZeroTripTest(func, jcc, 0);
+        }
+        return 0;
+    }
+    if (head) {
+        for (Tuple *t = head->first->next; t != head->last; t = t->next)
+            if ((t->flags & 1) && t->opcode == OP_DONTROTATE)
+                return 0;
+    }
+    tagBLOCK *pre = head->prev;
+    tagBLOCK *tail = loop->tail;
+    Tuple *u = pre->first;
+    do
+        u = u->next;
+    while (u != pre->last);
+    Tuple *back = tail->last->prev;
+    if (back->kind != TK_BRANCH || !IsUncondBranch(back))
+        return 0;
+    if (!GrFindEdge((tagGRAPHNODE *)tail, (tagGRAPHNODE *)head))
+        return 0;
+    if (!LgHasZtripTest(loop, head)) {
+        if (*(int *)(base + 0x1073c) == 2) {
+            Tuple *jcc = head->last->prev;
+            if (jcc->kind == TK_BRANCH && !IsUncondBranch(jcc) && jcc->opcode != 0x54d)
+                PogoProbeZeroTripTest(func, jcc, 0);
+        }
+        return 0;
+    }
+    if (!LgUsefulZtripTest(func, loop, head, tail))
+        return 0;
+    Tuple *jcc = head->last->prev;
+    if (LgDontDupLoopTest(head))
+        return 0;
+    Tuple *between = 0;
+    Tuple *exitLabel = BranchLabel(jcc);
+    Tuple *cmp = ((FLAGSYM *)jcc->src->next->sym)->def;
+    tagBLOCK *exitBlock = (tagBLOCK *)exitLabel->block;
+    if (cmp->next != jcc && LgIsLoopBody(func->loops, exitBlock))
+        return 0;
+    back = tail->last->prev;
+    if (*(int *)(base + 0x1073c) == 1) {
+        PogoPreProbeZeroTripTest(head);
+        PogoProbeZeroTripTest(func, jcc, 0);
+        return 0;
+    }
+    if (*(int *)(base + 0x1073c) == 2) {
+        Tuple *end = head->last;
+        tagPROBEINFO *probe = (tagPROBEINFO *)end->prev->block;
+        if (!PogoLookupBranchInfoFromData(probe->site, probe->id, 1, (POGOBRANCHTYPE)probe->count)) {
+            tagPOGOBRANCHINFO *info = PogoLookupBranchInfo(probe);
+            if (info && info->field_14 == 0 && PogoBranchStatusIsLive(PogoGetBranchStatus(probe)))
+                return 0;
+        }
+        for (Tuple *t = head->first->next; t != end;) {
+            Tuple *n = t->next;
+            if (t->kind == TK_PROBE && t->opcode == OP_ZTRIPPROBE)
+                Tuple::Remove(t, 0);
+            t = n;
+        }
+    }
+    if (cmp->next != jcc) {
+        // code between the compare and the branch: it moves to the exit, which gets a block of its own
+        between = cmp->next;
+        jcc->prev->next = 0;
+        cmp->next = jcc;
+        jcc->prev = cmp;
+        tagBLOCK *nb = FgSplitBlock(func, exitBlock->prev, exitBlock->first);
+        nb->loop = nb->next->loop;
+        Tuple *lab = Tuple::MakeLabel(newlabel());
+        lab->block = nb;
+        Tuple::InsertAfter(nb->first, lab);
+        exitLabel = lab;
+        Tuple::ReplaceBranchTarget(jcc, lab, 0);
+        FgChangeSink((tagARC *)GrFindEdge((tagGRAPHNODE *)head, (tagGRAPHNODE *)nb->next), nb, func);
+        FgAddArc(func, nb, nb->next);
+    }
+    // the head's test moves to the end of the block before the loop
+    jcc->next = 0;
+    Tuple::InsertListAfter(pre->last->prev, head->first->next->next, 0);
+    head->first->next->next = head->last;
+    head->last->prev = head->first->next;
+    for (tagARC *a = head->succs; a;) {
+        tagARC *n = a->nextSucc;
+        if (a->dst != head->next)
+            FgChangeSource(a, pre, func);
+        a = n;
+    }
+    // a label for the copy, just before the tail's jump back
+    Tuple *lab;
+    if (tail->first->next->kind == TK_LABEL && back->prev == tail->first->next)
+        lab = tail->first->next;
+    else {
+        lab = Tuple::MakeLabel(newlabel());
+        Tuple::InsertBefore(back, lab);
+        lab->block = tail;
+    }
+    if (lab != tail->first->next) {
+        tagBLOCK *nb = FgSplitBlock(func, tail, lab);
+        nb->loop = tail->loop;
+        for (tagARC *a = tail->succs; a;) {
+            tagARC *n = a->nextSucc;
+            FgChangeSource(a, nb, func);
+            a = n;
+        }
+        FgAddArc(func, tail, nb);
+        tail = nb;
+    }
+    Tuple::Remove(back, 0);
+    jcc->next = 0;
+    Tuple *copy = Tuple::CopyUniqueList(Tuple::FindNextInstr(pre->first->next), 0);
+    jcc->next = pre->last;
+    Tuple::InsertListAfter(lab, copy, 0);
+    Tuple *jcc2 = tail->last->prev;
+    for (Tuple *t = tail->first->next; t != tail->last; t = t->next)
+        ItfChangeToRealIndex(t);
+    Tuple::ReplaceBranchTarget(jcc2, head->first->next, 0);
+    Tuple::InvertCBranch(jcc2);
+    jcc2->set_wasZeroTripTested(1);
+    for (tagARC *a = head->preds; a;) {
+        tagARC *n = a->nextPred;
+        if (a->src != tail && a->src != head->prev && !LgTransferDest(a, lab, head->first->next, func))
+            FgChangeSink(a, tail, func);
+        a = n;
+    }
+    LgUpdateTails(loop, tail);
+    tagBLOCK *exit = FgSplitBlock(func, tail, FgMakeGoto(BranchLabel(jcc), tail->last));
+    exit->loop = loop->parent;
+    if (loop->parent && loop->parent->tail == tail)
+        LgUpdateTails(loop->parent, exit);
+    FgAddArc(func, tail, exit);
+    FgAddArc(func, exit, (tagBLOCK *)BranchLabel(jcc)->prev->block);
+    if (between) {
+        Tuple::InsertListAfter(exitLabel, Tuple::CopyUniqueList(between, 0), 0);
+        Tuple::InsertListAfter(head->first->next, between, 0);
+    }
+    if (*(int *)(base + 0x1073c) != 0)
+        PogoProbeZeroTripTest(func, jcc, jcc2);
+    loop->flags |= 2;
+    return 1;
+}

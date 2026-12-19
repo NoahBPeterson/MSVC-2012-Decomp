@@ -1,2 +1,3 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+pogoopt/best.cpp  ?PogoOptFindBestSuccessorFull@@YIPAUtagBLOCK@@PAU1@00I@Z  10214590  prio s#1 5; prio a 6; prio nsucc 26
 pogoopt/pogo.cpp  ?PogoOptLayoutTrace@@YIXPAPAUtagTRACE@@PAU1@PAPAPAU1@@Z  10214da0  reg _tail$1 ecx

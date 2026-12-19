@@ -388,20 +388,6 @@ void __fastcall PogoOptMoveBlock(tagBLOCK *a, tagBLOCK *b, tagFUNC *func, int fl
     b->prev = a;
 }
 
-// @ 0x10215d00 open other: the original decides dead traces with a PogoOptShouldSeparateDeadTrace call; register allocation differs
-tagBLOCK *__fastcall PogoOptSeparateDeadTraces(tagFUNC *func, tagTRACE **traces)
-{
-    tagTRACE *t = *traces;
-    *traces = 0;
-    while (t) {
-        tagTRACE *next = t->next;
-        if (PogoOptShouldSeparateDeadTrace(func, t, 0))
-            PogoOptSeparateDeadCode(func, t->blocks->block);
-        t = next;
-    }
-    return 0;
-}
-
 // @ 0x10213730 open other: the original applies directed code motion through a byte-coded annotation; control flow differs
 void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
 {

@@ -5,6 +5,7 @@ pogoopt/pogo.cpp  ?PogoOptBlockGetRegion@@YIPAUtagREGION@@PAUtagBLOCK@@@Z  10213
 pogoopt/pogo.cpp  ?PogoOptCanonFlowGraph@@YIXPAUtagFUNC@@@Z  10213f60  ltcg
 pogoopt/pogo.cpp  ?PogoOptCombineTraces@@YIXPAUtagTRACE@@0@Z  10214090  ltcg
 pogoopt/pogo.cpp  ?PogoOptCombineTwoTraces@@YIXPAUtagTRACE@@0@Z  102140b0  ltcg
+pogoopt/best.cpp  ?PogoOptFindBestPredecessorFull@@YIPAUtagBLOCK@@PAU1@00I@Z  10214310  ltcg
 pogoopt/pogo.cpp  ?PogoOptFormMetaBlock@@YIPAUtagBLOCK@@PAUtagFUNC@@PAUtagTRACE@@@Z  102147f0  ltcg
 pogoopt/form.cpp  ?PogoOptFormTraces@@YIPAUtagTRACE@@PAUtagFUNC@@PAPAUtagBLOCK@@@Z  10214820
 pogoopt/pogo.cpp  ?PogoOptMergeCatchRegions@@YIXPAUtagFUNC@@@Z  10214dd0  ltcg

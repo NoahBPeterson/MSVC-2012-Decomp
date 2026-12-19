@@ -1,6 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10048480  layout  -
 10048580  open  frame: the original saves and restores ecx and places the failed transfer after the shared epilogue
+100496c0  open  91% other: written from the disassembly, every call and test in the original's order; 1537 bytes against the original's 1225 plus 475 in its cold area, so prove_layout cannot place it yet (the profile-only paths are inline here)
 10106400  open  frame: the traversal matches but the original aligns esp to eight and reserves one word
 10188fc0  open  frame: the original spills func in an aligned frame and omits the unused edx argument to LgFindExitBlocks1
 10189010  open  frame: forcing 0,1,2,3,4,6,7,10,8,12,13,14,16,17,18,19,9,11,15,5 leaves ebx and edi saved after the early checks
