@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+101b3e10  open  86% other: whole body; original calls __imp_??3@YAXPAX@Z in a cold block while predefined operator delete emits a direct call (dllimport redeclaration is C2375)

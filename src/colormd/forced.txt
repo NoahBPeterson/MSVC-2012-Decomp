@@ -1,0 +1,2 @@
+# byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+colormd/storecost.cpp  ?CmdStoreCost@@YIHPAUtagSYM@@@Z  10055e70  0,1,8/2,3,4,5,6,7

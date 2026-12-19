@@ -1,2 +1,3 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+code/labelimagebase.cpp  ?labelimagebase@@YIXPAUtagSYMBOL@@@Z  100c3f80
 code/code.cpp  ?sign_extend@@YIHJ@Z  10250fb0

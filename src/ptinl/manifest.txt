@@ -3,6 +3,7 @@ ptinl/localmemset.cpp  ?PtInlSetLocalMemSet@@YIXPAVTuple@@PAUtagBV@@@Z  1017d0b0
 ptinl/graph.cpp  ?PtInlMoveExprToAllSuccs@@YIPAVTuple@@PAV1@PAUtagBLOCK@@1@Z  1017de80
 ptinl/eligibility.cpp  ?PtInlHasBigStack@@YIHPAUtagFUNC@@@Z  1017f910
 ptinl/eligibility.cpp  ?PtInlHasStructParam@@YI_NPAUtagSYMBOL@@VTupleType@@@Z  1017f950
+ptinl/findinitial.cpp  ?PtInlFindInitialPartialInlinee@@YIHPAUtagFUNC@@PAH@Z  1017fad0
 ptinl/clroverlapped.cpp  ?PtInlClrOverlappedSyms@@YIHPAUtagSYM@@PAUtagBV@@@Z  101808f0
 ptinl/properties.cpp  ?get_ipPtlInlineeNoReturn@BottomUpInformation@@QAE_NXZ  101812e0
 ptinl/copylabel.cpp  ?PtInlCopyInlineeLabel@@YIPAVTuple@@PAV1@@Z  101a5230

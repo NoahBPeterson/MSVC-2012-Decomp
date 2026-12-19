@@ -2,6 +2,7 @@
 101132f0  layout  -
 10134f70  layout  -
 101352b0  layout  -
+10177bd0  open  85% regalloc: whole body; compiler caches zero in ebx (push/pop ebx) instead of immediate 0 with a dead push/pop ecx frame slot
 101e1d70  open  regalloc: the build keeps the start pointer in eax and the scanned byte in cl, the original swaps them
 101e1db0  open  other: needs whole-program knowledge that FindDstSym leaves edx alone; plain builds spill sym to edi
 101e1de0  open  other: the exact sequence of Unlink/InsertListAfter calls and temporary slots does not match yet

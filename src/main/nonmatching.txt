@@ -1,9 +1,11 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100f23a0  open  frame: the original reserves a stack word and calls the constructor; the build tail-jumps
 100f29c0  open  frame: the original reserves an extra stack word around resize
+100f8d30  open  43% frame: whole body; every instruction matches except an 8-byte aligned ebp frame (push ebp/mov ebp,esp/and esp,-8) in the original
 100f9a20  open  frame: the build omits the stack word at entry and tail-jumps to RegisterAllocator instead of calling it
 100faac0  open  frame: the six allocations and stores match, but the original reserves a stack word around them
 100fab30  open  frame: the original reserves an extra stack word before saving esi and places main-thread setup after the return
+1019cca0  open  47% frame: whole body; every instruction matches except a dead push ecx/pop ecx frame slot that also prevents tail-calling MscCreateIsaAvailableSymbol
 101d43f0  open  other: switch over exception codes with fatalnoexit calls; source shape not recovered
 101d44c0  open  schedule: the original uses ebx as a zero register and saves/restores registers at different points
 101d4520  open  schedule: the original saves esi at entry and restores it at exit; the build saves it mid-body

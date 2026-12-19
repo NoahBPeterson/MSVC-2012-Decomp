@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10196a30  open  68% frame: whole body; original reserves a dead push ecx/pop ecx frame slot and places LsraPriQResize in a cold block instead of tail-calling LsraPriQUpHeap

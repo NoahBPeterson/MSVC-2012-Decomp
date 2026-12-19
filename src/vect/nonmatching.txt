@@ -6,6 +6,7 @@
 10163320  open  other: the many profile-split diagnostic returns and the STL set lookup keep this from being byte-exact
 101637f0  open  layout: rare blocks were moved away; the local block order does not match
 10164d40  open  other: taking the address of a thread-local state forces the fs:[0] TLS model, the original uses fs:[0x2c]
+10164da0  open  92% frame: whole body; every instruction matches except a dead push ecx/pop ecx frame slot and block order (xor eax, eax/jmp at end)
 10173ff0  open  other: profiled block order and the add-eax,8 TLS addressing keep this from being byte-exact
 10174dc0  open  layout: rare blocks were moved to the cold area; the build's block order also differs
 101750c0  open  other: profile-driven block placement keeps the false blocks cold, which stops the setcc fold and yields xor/inc instead
