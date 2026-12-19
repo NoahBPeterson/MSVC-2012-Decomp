@@ -3,6 +3,7 @@ ecg/fromentrypoints.cpp  ?ECGGetEscapingTypesFromEntryPoints@@YIXPAUtagBV@@0@Z  
 ecg/queries.cpp  ?ECGGetFunctionSymbolNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@Z  100fd270  0,1,4,2,3
 ecg/queries.cpp  ?ECGAddEntryPoint@@YIXPAUtagSYMBOL@@@Z  10136210  0,2,1
 ecg/fromegresspoints.cpp  ?ECGGetEscapingTypesFromEgressPoints@@YIXPAUtagBV@@0@Z  1013a850  0,4,1,2,3,5
+ecg/finalize.cpp  ?ECGFinalizeExtendedCallGraph@@YIXXZ  1013ab50  0,5,1,4,2,3,6
 ecg/queries.cpp  ?ECGGetTupleType@@YIPAUtagRICHTYPE@@PAVTuple@@@Z  1018aba0  0,4,5,1,2,3
 ecg/queries.cpp  ?ECGGetBaseAggregateType@@YIPAUtagRICHTYPE@@AAUtagVirtualCalleeMapEntry@@@Z  101904f0  0,2,1
 ecg/queries.cpp  ?ECGIsVftableSymbol@@YIHPAUtagSYMBOL@@@Z  1019fb40  0,2,3,1

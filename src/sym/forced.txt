@@ -1,3 +1,4 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+sym/changealignment.cpp  ?SymChangeAlignment@@YIXPAUtagSYM@@E@Z  10117090  reg _bits$1 ebx
 sym/newbase.cpp  ?SymNewBaseEquiv@@YIXPAUtagSYM@@00@Z  1019de60  0,1,3,4,5,2
 sym/checkequiv.cpp  ?SymCheckEquiv@@YIEPAUtagSYM@@J@Z  101b2230  0,2,3,1

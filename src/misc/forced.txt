@@ -19,3 +19,4 @@ misc/rvo.cpp  ?MscIsConstructorForRVO@@YIHPAVTuple@@PAUtagSYM@@@Z  1019ff60  0,1
 misc/parameters.cpp  ?MscStructParam@@YIXPAUtagFUNC@@PAVTuple@@@Z  1019ffd0  0,2,1
 misc/findsymintree.cpp  ?SsrTreeFindSymInTree@@YIHPAUtagSSRTREE@@PAUtagSYMBOL@@@Z  101a40e0  0,1,2,3,7,5,6,4
 misc/findaddtree.cpp  ?SsrTreeFindAddTreeInTreeBv@@YIHPAUtagBV@@PAUtagSSRTREE@@@Z  101a9a30  0,2,1
+misc/movableinrange.cpp  ?MscMovableInRange@@YIHPAVTuple@@00@Z  101acb80  0,1,6,2,3,4,5

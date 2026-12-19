@@ -1,3 +1,4 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 stackpack/stackpack.cpp  ?unallocHelper@StackPack@@CIXPAXPAUtagSYMBOL@@@Z  1005efa0  0,3,1,2
+stackpack/insert.cpp  ?InsertStackElements@StackPack@@IAEXPAUtagSYM@@0@Z  10091890  0,4,5,6,7,1,2,3
 stackpack/stackpack.cpp  ?IsEquivClassReferenced@StackPack@@AAE_NPAUtagSYM@@@Z  101aa530  0,3,4,1,5,7,2,6

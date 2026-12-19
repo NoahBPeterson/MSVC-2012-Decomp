@@ -8,6 +8,8 @@
 1018a470  open  layout: the SEH table points to a local filter rather than the cold filter at 0x102d1e10
 1018a550  open  layout: the SEH table points to a local filter rather than the cold filter at 0x102d2836
 1018f4d0  open  layout: the SEH table points to a local filter rather than the cold filter at 0x102d2297
+10199cb0  open  88% other: the filter and the handler are cold functions without names in the original; here they are funclets of this function, and the state is stored before this is read
+1019aba0  open  88% other: as VirtualAddress above
 10224230  open  other: same SEH scope-table mismatch
 10224410  open  other: same SEH scope-table mismatch
 10224460  open  other: SEH scope table has no public counterpart; filter funclet is g_10224470

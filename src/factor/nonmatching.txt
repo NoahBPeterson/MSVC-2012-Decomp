@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10189a50  open  100% frame: the original saves edi in the prologue and pops it on the null path; this build pushes it after the null test, with every option of tools/check.py --try

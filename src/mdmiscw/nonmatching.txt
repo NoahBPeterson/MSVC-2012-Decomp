@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100efe60  open  60% other: the filter and the handler are cold functions without names in the original, funclets of this function here; it also reserves 0x14 bytes of frame where this one reserves 8
 101f6260  open  frame: the original aligns esp to 8 and tail-merges the failure path
 101f62c0  open  other: the original needs the exact MSIL type-signature field layout
 101f6330  open  other: the original finds the largest candidate before allocating

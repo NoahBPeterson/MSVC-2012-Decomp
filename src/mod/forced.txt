@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+mod/keepnewref.cpp  ?ModKeepNewRef@@YIHPAUtagSYMBOL@@0@Z  100f4570  0,2,3,5,6,1,4
 mod/references.cpp  ?ModNewSymHasMoreMetaInfo@@YIHPAUtagSYMBOL@@0@Z  100f45b0  0,3,4,1,2
 mod/current.cpp  ?ModSaveLtcgModule@@YIXXZ  100f7820  0,2/1
 mod/resolution.cpp  ?ModDoTransitiveReferenceClosure@@YIXPAUtagSYMBOL@@H@Z  10117b80  0,1,2,3,6,4,5; speed off
