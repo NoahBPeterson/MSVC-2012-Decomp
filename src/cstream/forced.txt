@@ -1,3 +1,4 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 cstream/write.cpp  ?Write@CStream@@UAGJPBXKPAK@Z  101b23c0  0,2,3,1
+cstream/seek.cpp  ?Seek@CStream@@UAGJT_LARGE_INTEGER@@KPAT_ULARGE_INTEGER@@@Z  101b37d0  0,3,5,2,9,1,4/6,7,8
 cstream/stream.cpp  ?QueryInterface@CStream@@UAGJABU_GUID@@PAPAX@Z  10223b00  0,1,3,2,4

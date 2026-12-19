@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100830a0  open  100% other: whole body; original relies on LTCG keeping ecx intact across BpIsExitBlock and places the taken check after fall
 101a12c0  open  other: the original clears eax again on failure; the build reuses the null list pointer
 10222ce0  open  other: 64-bit multiply/divide via allmul/alldiv and the block-walk loop do not match byte-exactly yet
 10222db0  open  other: recursive switch on opcode with FindProperDefSymBBLimited does not match byte-exactly yet

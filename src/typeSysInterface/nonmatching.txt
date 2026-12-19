@@ -2,6 +2,7 @@
 10134390  open  layout: the build shares the null and found returns and tests the pointer at the loop bottom
 10134b10  open  layout: the plain build drops an xor eax, eax where one block falls into the next; byte-exact with the block order 0,1,3,2,4 forced
 1013b1e0  open  frame: the build tail-calls SbvOrWithChange instead of reserving a stack word and returning after the call
+1018e380  open  46% inline: whole body; original keeps the vector iterator operator!= out-of-line with an ebp frame, whereas stock /O1 inlines it
 101e70f0  open  regalloc: the original saves ecx across the call and does not tail-call; the build tail-calls
 101e7110  open  regalloc: the original keeps typeTable in edi and file in ebx; the build uses eax/edi
 101e7180  open  regalloc: same iterator shape as DumpNames; name comparison still differs

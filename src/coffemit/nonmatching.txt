@@ -1,5 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100f4ec0  open  frame: the symbol lookup uses a 16-byte frame with guard at -12 instead of the string lookup's 8 bytes
+100f5830  open  66% frame: whole body; original reserves a dead push ecx/pop ecx frame slot and saves esi/edi right after Foreach(true)
 100f5990  open  frame: LTCG keeps file in ecx across IfileSize, but still loads length from the stack where the original pushes ecx for the unused argument
 100f5e00  open  frame: missing the stack word before saving esi; the loop test follows CoffDeleteSection
 100f61e0  open  frame: the build omits the stack word and moves the Foreach test to the loop tail
@@ -12,6 +13,7 @@
 100f8380  open  frame: LTCG drops the callback value but omits the stack word and merges the returns
 10100210  open  frame: the build omits the stack word reserved before saving esi and places the null return before the epilogue
 10100550  open  frame: LTCG drops the default count as expected but omits the extra stack word at entry
+1011a580  open  77% frame: whole body; original reserves a dead push ecx/pop ecx frame slot and moves HashRelocInsert after the epilogue
 101b6600  open  frame: the original has an 8-byte-aligned frame (push ebp / and esp,-8) around the loop
 101b6640  open  frame: the original has a /GS cookie and an alloca probe frame
 101b66b0  open  regalloc: the compiler takes the length base from esi, the original from edx

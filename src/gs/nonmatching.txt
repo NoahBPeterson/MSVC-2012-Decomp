@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1009b2f0  open  93% layout: whole body; compiler peels the first get_ipParamPtrGSInfoCount check and uses add ecx, 0x50 instead of lea ecx, [ecx+0x50]

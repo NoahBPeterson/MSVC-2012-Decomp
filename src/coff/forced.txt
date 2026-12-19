@@ -1,5 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 coff/fixup_index.cpp  ?coff_fixup_helper@@YIKPAUtagSYMBOL@@GE@Z  100c4020  0,1,7,2,4,6,3/5
 coff/sections.cpp  ?coff_gettime@@YIKXZ  100f6e80  0,2,3,1
+coff/exportcomment.cpp  ?coff_export_comment@@YIXPAUtagSYMBOL@@@Z  10118670  0,1,2,3,8,6,7,4,5
 coff/coff.cpp  ?align_from_coff_scn_align@@YIKK@Z  101b6240  0,10,12,13,14,15,16,17,18,19,20,21,22,23,24,11,1,2,3,4,5,6,7,8,9
 coff/fatal.cpp  ?coff_fatal@@YIXW4COFF_ERROR@@QAGH@Z  101b6350  0,1,2,4,5,6,7,8,3

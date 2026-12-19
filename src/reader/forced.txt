@@ -1,3 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+reader/popargsrc.cpp  ?RdrPopArgSrc@@YIPAVTuple@@PAPAUtagTUPSTACK@@@Z  1008c2a0  0,3/1,2
+reader/matchextract.cpp  ?RdrMatchExtractOrField@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@AAJ@Z  10135300  0,1,2,6,7,8,3,4,5
 reader/stack.cpp  ?RdrFreePostList@@YIXPAUtagTUPSTACK@@@Z  101e1f10  reg t148 eax
 reader/stack.cpp  ?RdrFreePreList@@YIXPAUtagTUPSTACK@@@Z  101e1f50  reg t148 eax

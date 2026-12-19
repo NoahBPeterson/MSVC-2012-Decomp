@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1009cbe0  open  68% frame: whole body; every instruction matches except a dead push ecx/pop ecx frame slot and the TLS fallback block placed after ret

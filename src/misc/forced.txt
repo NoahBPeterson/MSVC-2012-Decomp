@@ -11,6 +11,7 @@ misc/queries.cpp  ?MscCanReorderParams@@YIHPAUtagSYMBOL@@@Z  100ceab0  0,3/1,2
 misc/groups.cpp  ?MscFindGroup@@YIPAUtagSYM@@PAU1@0@Z  101413d0  0,5,6,1,2,3,4,8,9,7
 misc/memopndnotvalid.cpp  ?MemOpndNotValid@@YIHPAVTuple@@0@Z  101413f0  0,2,3,4,5,7,9,10,8,6,1
 misc/intrinsics.cpp  ?our_abs64@@YI_J_J@Z  1014df30  0,1,2,4,3
+misc/getstringconst.cpp  ?GetStringConst@@YI_NPAVTuple@@_NPAPBEPAI@Z  10150570  0,1,9,2,4,5,6,7,8,3
 misc/pas.cpp  ?MscGetSrcPasIndex@@YIIPAVTuple@@@Z  10153c00  0,1,2,3,5,7/4,6; reg * ecx
 misc/pas.cpp  ?MscGetDstPasIndex@@YIIPAVTuple@@@Z  10153c20  0,3,1,5,7,2/4,6; reg * ecx
 misc/parameters.cpp  ?MscRestrictAlign@@YIEVTupleType@@E@Z  10188e60  0,1,8,9,2,3,4,5,6,7

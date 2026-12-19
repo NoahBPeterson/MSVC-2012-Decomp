@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1004f480  open  71% other: whole body; original accesses tls_850 via add eax,8 / mov eax,[eax+0x848] (inlined TLS struct helper) and places the non-float branch first
 10050e90  open  frame: the original aligns esp to eight before saving esi and edi
 10085000  layout  -
 10097750  open  81% other: the compiler folds the TLS base adjustment into the comparison instead of emitting add eax, 8
@@ -10,8 +11,10 @@
 1014f220  layout  -
 10152e60  open  other: the original drops the unused second argument of Tuple::Remove and tests the list at the loop head
 101540d0  open  92% frame: the original aligns esp to eight bytes before the multiply; even an aligned local is optimized away
+10171b90  open  88% frame: whole body; original saves esi after the early null/align exit and places the kind==6 check after kind==2
 1017f8f0  open  other: the original reserves both trailing p2type arguments with push ecx instead of passing explicit zeros
 101814d0  open  frame: the build omits the stack word at entry and saves edi only for non-null trees
+1018ece0  open  84% other: whole body; original relies on LTCG dropping MscQuestionToAbs's unused edx argument (omits saving edx in edi)
 10198a10  open  69% frame: the build omits the push ecx and pop ecx around the body
 1019ce40  open  frame: the build omits the stack word reserved around the libname call
 1019ce60  open  frame: the original realigns esp to eight bytes before pushing the symbol arguments

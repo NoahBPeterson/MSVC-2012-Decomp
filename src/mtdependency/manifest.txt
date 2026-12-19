@@ -2,3 +2,4 @@
 mtdependency/ready.cpp  ?MarkForInstantiation@MTDependencyGraph@@QAEXPAUtagSYMBOL@@@Z  100f1900  ltcg /Ob1 /Zc:wchar_t-
 mtdependency/edgecompleted.cpp  ?MarkEdgeCompleted@MTDependencyGraph@@AAEHPAUtagSYMBOL@@0@Z  100f1940
 mtdependency/ready.cpp  ?UseCallGraphDependencies@MTDependencyGraph@@QAE_NXZ  100f4a30  ltcg /Ob1 /Zc:wchar_t-
+mtdependency/addedge.cpp  ?AddEdge@MTDependencyGraph@@AAEHPAUtagSYMBOL@@0@Z  100f4a40

@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1004f610  open  83% other: whole body; original relies on LTCG keeping ecx intact across CanWriteRealValue (omits mov ecx, esi before the second call)
 100f23a0  open  frame: the original reserves a stack word and calls the constructor; the build tail-jumps
 100f29c0  open  frame: the original reserves an extra stack word around resize
 100f9a20  open  frame: the build omits the stack word at entry and tail-jumps to RegisterAllocator instead of calling it

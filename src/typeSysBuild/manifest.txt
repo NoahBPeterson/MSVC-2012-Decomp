@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+typeSysBuild/new.cpp  ?New@Merger@TypeSystem@@SIPAV12@XZ  1012e040
 typeSysBuild/appendbase.cpp  ?AppendBaseType@LookupContext@TypeSystem@@AAEXPAUtagRICHTYPE@@0@Z  1012f740
 typeSysBuild/records.cpp  ?GetVftableRecord@PdbTRP@TypeSystem@@UAEPBUlfVftable@@I@Z  1012fd50
 typeSysBuild/vftable.cpp  ?SkipPadding@TRReader@TypeSystem@@QAEXXZ  10130630
