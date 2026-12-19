@@ -34,6 +34,7 @@ tuple/transfersrcs.cpp  ?TransferSrcs@Tuple@@SIXPAV1@0@Z  1016d4d0  0,4,5,1,2,3
 tuple/ranges.cpp  ?FindNextOpcode@Tuple@@SIPAV1@PAV1@KK@Z  1016d940  0,4,1,2,3,5,6; speed off
 tuple/ranges.cpp  ?GetParameter@Tuple@@SIPAUtagSYM@@PAV1@H@Z  1016da80  0,3,1,5,7,2,4,6
 tuple/list_edits.cpp  ?TransferDsts@Tuple@@SIXPAV1@0@Z  10177fc0  0,2,3,1
+tuple/callsym.cpp  ?MoveRangeBefore@Tuple@@SIXPAV1@00@Z  101789e0  cse L7#1 off
 tuple/instrblock.cpp  ?SetInstrBlockInRange@Tuple@@SIXPAV1@0@Z  1017c9c0  0,6,1,3,4,5,2,7; reg current esi
 tuple/isannotation.cpp  ?IsAnnotation@Tuple@@SIHPAV1@@Z  10181810  0,2,6,7,1,5,3,4
 tuple/navigation.cpp  ?PrevLabelOrBranch@Tuple@@SIPAV1@PAV1@@Z  10188be0  0,1,5,2,3,4,6,7

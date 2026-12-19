@@ -1,2 +1,3 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+condopt/tupletype_ctor.cpp  ??0TupleType@@QAE@W4TyBaseType@@G@Z  10191aa0
 condopt/tupletype.cpp  ??BTupleType@@QBE?BKXZ  101bd190

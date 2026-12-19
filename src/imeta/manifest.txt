@@ -4,6 +4,8 @@ imeta/queries.cpp  ?IMetaGetMethodSigFromToken@@YIXPAUtagCILMETASCOPE@@KPAPBEPAK
 imeta/members.cpp  ?IMetaTypeHasCCTor@@YIHPAUtagCILMETASCOPE@@HI@Z  1013ca10  /Zc:wchar_t-
 imeta/queries.cpp  ?IMetaGetTypeDefFlags@@YIKPAUtagCILMETASCOPE@@KI@Z  1013d380
 imeta/holders.cpp  ?Assign@?$Holder@PAVZeroInitGlobalSpinLock@Util@LegacyActivationShim@@$1?Lock@123@CIXAAPAV123@@Z$1?Unlock@123@CIX0@Z@Util@LegacyActivationShim@@QAEXABQAVZeroInitGlobalSpinLock@23@@Z  1013dcd0  /Ob1
+imeta/shim.cpp  ?IMetaInit@@YIXXZ  1013def0  ltcg
+imeta/shim.cpp  ?GetCLRRuntimeInfo@Util@LegacyActivationShim@@YIJPAPAUICLRRuntimeInfo@@PBGPAUIStream@@PAGPAK@Z  1013dfb0  ltcg
 imeta/holders.cpp  ?Release@?$Holder@PAVZeroInitGlobalSpinLock@Util@LegacyActivationShim@@$1?Lock@123@CIXAAPAV123@@Z$1?Unlock@123@CIX0@Z@Util@LegacyActivationShim@@QAEXXZ  1013e290  /Ob1
 imeta/holders.cpp  ??0?$Holder@PAVZeroInitGlobalSpinLock@Util@LegacyActivationShim@@$1?Lock@123@CIXAAPAV123@@Z$1?Unlock@123@CIX0@Z@Util@LegacyActivationShim@@QAE@ABQAVZeroInitGlobalSpinLock@12@@Z  1013e2f0  /Ob1
 imeta/holders.cpp  ??0?$Holder@PAUICLRMetaHost@@$1??$DoNothingHelper@PAUICLRMetaHost@@@Util@LegacyActivationShim@@YIXAAPAU1@@Z$1??$ReleaseHelper@PAUICLRMetaHost@@@23@YIX0@Z@Util@LegacyActivationShim@@QAE@ABQAUICLRMetaHost@@@Z  1013e3a0  /Ob1

@@ -1,3 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10194430  open  layout: the plain build drops an xor eax, eax where one block falls into the next; byte-exact with the block order 0,2,1,3 forced
+101944f0  open  57% other: one byte: the build writes the stack temp with mov, the original with xchg (as in
 101e7c30  open  other: one byte: the build writes the stack temp with mov, the original with xchg

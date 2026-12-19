@@ -1,3 +1,4 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+p2dpc/stubprocessing.cpp  ?InDPStubProcessing@@YIHXZ  100a3f60  0,1,3,4,2; speed on
 p2dpc/points_to_s015.cpp  ?CalcOffset@PointsToAnalysis@@CIXAAKKPAVTuple@@1@Z  1022c1c0  0,1,2,3,4,5; codemotion L3 off; codemotion L6 off
 p2dpc/points_to_s015.cpp  ?SetAddrOf@PointsToAnalysis@@CIXPAUtagSYM@@PATAddrOf@1@T31@@Z  10236ca0  0,1,2,3; codemotion L5 off

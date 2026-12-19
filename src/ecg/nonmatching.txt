@@ -7,5 +7,6 @@
 100fcc40  open  frame: the original reserves a stack word and saves edi before testing the virtual call flag
 1019fb10  open  layout: the build branches directly to ECGIsVftableSymbol instead of sharing the earlier false return
 101ac5c0  open  frame: the original reserves a stack word and has separate early and post-call returns
+101ae420  open  100% other: the tail call needs whole-program knowledge. The original ends in a tail jne to
 101c1160  open  other: 1758-byte SDSU rewrite; far too large to reconstruct from the disassembly
 101c1840  open  regalloc: needs the same shared return register and TLS accessor as the original

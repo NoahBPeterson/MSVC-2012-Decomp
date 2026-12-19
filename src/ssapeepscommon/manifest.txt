@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+ssapeepscommon/cleanssasequence.cpp  ?CleanSsa@@YIXPAUtagFUNC@@H@Z  1007c5b0  ltcg
 ssapeepscommon/cleanssaend.cpp  ?CleanSsaEnd@@YIXPAUtagFUNC@@@Z  1007cd30
 ssapeepscommon/worklist.cpp  ?PpSsaWLItemIsInList@@YIHPAUtagPPSSAWORKLIST@@PAVTuple@@@Z  1007d470  ltcg /Ob1
 ssapeepscommon/worklist.cpp  ?IsMemory@PpSsaFoldMemOpEqNS@@YI_NPAVTuple@@@Z  10185b40  ltcg /Ob1

@@ -10,6 +10,7 @@
 100cec10  open  frame: only the stack word reserved across SymMakeTmpVar and MakeSym is missing
 100cf2b0  open  frame: the original reserves a stack word before saving esi and releases it after restoring esi
 100da710  open  frame: missing the eight-byte stack alignment and the kind mask uses test instead of and
+100e16d0  open  73% frame: the original has an ebp frame with a 4-byte local it never uses, and tests the mask with and eax, 0x1e; the build needs no frame and tests with test al, 0x1e
 10157200  open  schedule: even with 0,1,5/3,2,4 the build loads item->next before comparing the setter
 1015d800  open  frame: the build omits the stack word reserved before saving esi and edi
 1016c9a0  open  frame: missing push ecx and pop ecx around the argument setup and MakeTmpUnary call

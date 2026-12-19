@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1016a550  open  95% regalloc: the original keeps the entry in ecx across both calls (whole-program knowledge
 101ecbf0  open  -
 101ecce0  open  -
 101ecf00  open  -

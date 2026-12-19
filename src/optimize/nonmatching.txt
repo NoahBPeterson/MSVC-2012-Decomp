@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100f7080  open  96% frame: with the original's block order forced (layout 0,1,3,2) the only difference left is
 101dd6a0  open  other: TLS state and several chained symbol rewrites
 101dd810  open  other: TLS state, EquivType checks and SymMakeEquiv
 101dd9e0  open  other: jump table through g_101ddae8 / g_101ddaf8 needs the table data

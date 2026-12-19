@@ -7,6 +7,7 @@ misc/properties.cpp  ?get_ipKilledRegsBv@BottomUpInformation@@QAEPAUtagBV@@XZ  1
 misc/findtreeroot.cpp  ?FindTreeRoot@@YIPAVTuple@@PAV1@@Z  10181840
 misc/intrinsics.cpp  ?MscCanCSEIntrin@@YIHGPAVTuple@@@Z  101a6110
 misc/intrinsics.cpp  ?MscOpcodeFaultsIfNotAligned@@YIHKH@Z  101a77b0
+misc/buildtuples.cpp  ?MscCxxReplicateSrc@@YIPAVTuple@@PAV1@0@Z  101adef0
 misc/properties.cpp  ?set_ipIsNoReturn@BottomUpInformation@@QAEX_N@Z  101afc90  ltcg /Ob1
 misc/strings.cpp  ??$GetStringByteCount@G@@YIIPBEI@Z  101d4bb0
 misc/strings.cpp  ??$wcsncpy_s@$0EAA@@@YAHAAY0EAA@GPBGI@Z  101d5300

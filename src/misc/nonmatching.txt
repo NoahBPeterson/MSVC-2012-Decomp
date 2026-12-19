@@ -8,6 +8,7 @@
 10139c30  open  regalloc: the high half of the 64-bit mask is folded into or ecx,0 instead of xor eax,eax and or eax,ecx
 1013c4e0  open  other: the compiler folds both signed bounds into one unsigned range test
 1014f220  layout  -
+10150900  open  90% frame: the original reserves a 4-byte stack slot it never uses (push ecx after the prologue, pop ecx before the end); a named copy of the type does not make the build reserve one
 10152e60  open  other: the original drops the unused second argument of Tuple::Remove and tests the list at the loop head
 101540d0  open  92% frame: the original aligns esp to eight bytes before the multiply; even an aligned local is optimized away
 1017f8f0  open  other: the original reserves both trailing p2type arguments with push ecx instead of passing explicit zeros

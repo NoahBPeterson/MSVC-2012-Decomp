@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+101983c0  open  87% layout: the original keeps the loop's test at its top and jumps back to it (a loop the

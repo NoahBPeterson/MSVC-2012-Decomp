@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+gs/realvalue.cpp  ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ  10050d70
 gs/isptr.cpp  ?GSIsPtr@@YIHPAUtagSYM@@@Z  10051120
 gs/properties.cpp  ?get_ipSecureParamsBv@BottomUpInformation@@QAEIXZ  10051a50
 gs/properties.cpp  ?get_ipParamPtrGSInfo@BottomUpInformation@@QAEPAUtagPARAMPTRGSINFO@@XZ  1009a950

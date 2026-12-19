@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 vect/dd.cpp  ??0DDRuntimeChecks@@QAE@XZ  10168c20
+vect/table.cpp  ?exists@VectorOpcodeTable@@QBE_NKVTupleType@@HAAW4ISA_AVAILABILITY@@@Z  10174ca0  ltcg
 vect/worth.cpp  ?VectWorthIt@@YI_NPAUtagFUNC@@@Z  101a2980
 vect/leafs.cpp  ?VECT_MatchLeafs@@YI_NPAVTuple@@PAUSubscript@@01@Z  101a9240
 vect/ops.cpp  ?VECT_GetOperationWidth@@YIHPAVTuple@@IH@Z  101eab20

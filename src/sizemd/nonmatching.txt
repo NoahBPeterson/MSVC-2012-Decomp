@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10166010  open  71% schedule: the original restores esi in each exit, after the compare; the build lifts one pop esi above the branch

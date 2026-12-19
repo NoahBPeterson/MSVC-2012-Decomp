@@ -1,6 +1,10 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100f5dd0  open  other: the original reserves the last IfileCopyToBufferOrFile argument with push ecx instead of push 0
 100fd7c0  open  frame: the original reserves an extra word and leaves the lock constructor's file and line arguments uninitialized
+101007e0  open  78% schedule: one byte: the store is [edx+eax] here where the original has [eax+edx]; the
+101174a0  open  84% type: the original also computes sym->field_34 - 1 into eax and drops it when the out2
+10194a90  open  58% other: the original reserves two stack slots (push ecx twice) and stores the g_103e7f7c
+101997d0  open  100% regalloc: the build loads sym->field_c into eax where the original reuses ecx (the
 101d16c0  open  regalloc: the original keeps `map` in ebx and needs no frame; the build spills it to [ebp-4]
 101d17a0  open  regalloc: the original forms edi = loop pointer + 2 (lea edi,[edx+2]); the build uses esi instead
 101d1800  open  regalloc: the original keeps `mapped` in ebx (pushed in the prologue) and the out pointer at

@@ -5,6 +5,7 @@
 1006cef0  open  schedule: the two register-class loops and their TLS base loads are ordered differently
 10086410  open  schedule: the XMM fallback and the two register-class tests are ordered differently
 100864f0  open  schedule: the XMM fallback and the two register-class tests are ordered differently
+1008cf20  open  70% frame: the original keeps a 4-byte home it never uses (push ecx on entry, pop ecx after
 1008fa80  open  other: the operand-chain walk and the two return blocks are placed differently in the original
 1008fb20  open  other: the name/symbol construction sequence and its temporary stack arguments differ
 100b27d0  open  other: interleaved clamp/TLS arithmetic not reproduced byte-exactly
@@ -32,6 +33,7 @@
 101aa4d0  open  regalloc: the original keeps an index in ecx and reloads it into esi with mov esi,[edi+ecx*4]; the build strength-reduces the index into a moving edi and loses the xor ecx,ecx and the trailing jmp
 101aef20  open  layout: the split profile moves the range and complex blocks to the cold area; the build keeps them inline and uses setge where the original branches on cmp 0x10
 101b1ab0  open  regalloc: opcode sits in edx in the original but eax here, and the hot/cold block order differs
+101b3810  open  70% frame: the original keeps a 4-byte home it never uses (push ecx on entry, pop ecx after
 10252b20  open  schedule: zeroing of edx for the constant 1 hoisted above the save of this
 10252b50  open  other: TLS reads, libname and several tuple constructors not yet reconstructed
 10252be0  open  other: symbol walk not yet reconstructed

@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10158390  open  94% inline: the original keeps the tuple in edx across the call (whole-program knowledge), so

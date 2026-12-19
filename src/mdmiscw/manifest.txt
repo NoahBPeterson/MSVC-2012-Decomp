@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+mdmiscw/freelocals.cpp  ?WvmFreeLocals@@YIXXZ  100f1640
 mdmiscw/thunksegment.cpp  ?WvmChangeNativeToManagedThunkSegment@@YIXPAUtagSYMBOL@@@Z  1014d1c0
 mdmiscw/loops.cpp  ?WvmGetDefLifetime@@YIPAUtagBV@@PAUtagSYM@@I@Z  101f74b0
 mdmiscw/hash.cpp  ?WvmHashLookupToken@@YIPAUtagSYMBOL@@K@Z  101f7810

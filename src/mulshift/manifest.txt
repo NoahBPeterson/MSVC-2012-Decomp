@@ -1,3 +1,4 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 mulshift/createmulhi.cpp  ?MsCreateMulHi@@YIPAVTuple@@VTupleType@@PAV1@111@Z  10158330
+mulshift/cost.cpp  ?MsEstimateCost@@YIIPAVTuple@@_J@Z  10195960
 mulshift/makeodd.cpp  ?MsMakeOdd@@YI_J_JPA_J@Z  10195b40

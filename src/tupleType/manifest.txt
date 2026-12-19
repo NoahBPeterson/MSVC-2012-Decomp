@@ -1,3 +1,4 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 tupleType/minint.cpp  ?MinInt@TupleType@@QBE_JXZ  10043320
 tupleType/init.cpp  ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z  1007da70
+tupleType/canenreg.cpp  ?CanEnreg@TupleType@@QBEHXZ  1015a8f0  ltcg

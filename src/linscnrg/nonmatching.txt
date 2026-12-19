@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1008fbc0  open  57% frame: the original keeps a frame with two 4-byte slots (push ecx) and stores the zero

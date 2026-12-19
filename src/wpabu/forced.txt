@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 wpabu/usedef.cpp  ?WpaBUAddDef@@YIXPAUtagSYM@@PAVTuple@@@Z  10099810  0,1,2,4,3
 wpabu/usedef.cpp  ?WpaBUAddUse@@YIXPAUtagSYM@@PAVTuple@@@Z  1009b680  0,1,2,4,3
+wpabu/restrict.cpp  ?WpaBottomUpSetSymNoRestrict@@YIXPAUtagSYM@@PAVTuple@@W4WPA_PHASE@@@Z  100ceaf0  0,1,3,2
 wpabu/noaliveptr.cpp  ?WpaBUInstrHasNoAlivePtrResults@@YIHPAVTuple@@@Z  101acad0  0,7,8,10,11,1,2,3,4,5,6,9

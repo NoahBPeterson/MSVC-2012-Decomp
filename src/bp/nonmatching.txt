@@ -1,4 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100829a0  open  68% schedule: the build pops esi in the shared block right after its last use; the original
+100829e0  open  64% frame: the original has the double-aligned frame (push ebp / mov ebp, esp / and esp, -8 /
 101a12c0  open  other: the original clears eax again on failure; the build reuses the null list pointer
 10222ce0  open  other: 64-bit multiply/divide via allmul/alldiv and the block-walk loop do not match byte-exactly yet
 10222db0  open  other: recursive switch on opcode with FindProperDefSymBBLimited does not match byte-exactly yet

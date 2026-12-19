@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 reader/noieee.cpp  ?set_hasNoIEEE@BottomUpInformation@@QAEX_N@Z  1004f660
+reader/deref.cpp  ?RdrPreHoistTuples@@YIXPAUtagTUPSTACK@@PAVTuple@@@Z  10178f00  ltcg
 reader/bitextract.cpp  ?RdrBitExtract@@YIPAVTuple@@PAUtagTUPSTACK@@VTupleType@@GE@Z  101a3350
 reader/value.cpp  ?RdrMemcmpValue@@YIHPAD0I@Z  101e2080
 reader/value.cpp  ?RdrTopStackIsCall@@YIHPAUtagTUPSTACK@@@Z  101e25b0

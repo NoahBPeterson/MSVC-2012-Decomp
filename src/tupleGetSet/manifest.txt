@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 tupleGetSet/operands.cpp  ?set_isGcPtrRef@Tuple@@QAEXE@Z  10048420
+tupleGetSet/region.cpp  ?set_region@Tuple@@QAEXPAUtagREGION@@@Z  1004d720
 tupleGetSet/operands.cpp  ?get_ud_link@Tuple@@QAEPAV1@XZ  10079770
 tupleGetSet/isrefptr.cpp  ?get_isRefPtr@Tuple@@QAEEXZ  1008d2a0
 tupleGetSet/operands.cpp  ?set_ssa_DefNo@Tuple@@QAEXI@Z  1008f5b0
