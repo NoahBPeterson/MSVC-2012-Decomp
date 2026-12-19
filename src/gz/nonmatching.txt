@@ -1,2 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100faa60  open  66% frame: whole body; every instruction matches except pop edi/pop esi placed before the final tls_e0bc compare-and-update in stock /O1 instead of after it
 101c99e0  open  regalloc: the original pushes InsertBefore before MakeIntConst and keeps ecx for the second call's hidden return slot; the build pushes ecx first and needs an extra ebx. Same calls otherwise.

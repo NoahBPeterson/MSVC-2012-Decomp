@@ -1,2 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10181290  open  88% frame: whole body; original reserves a dead push ecx/pop ecx frame slot and passes arcs in edi under LTCG instead of edx
 101c2af0  open  regalloc: the original keeps the arc node in esi and the loop in edi, evaluates the TLS bits with ebx, and calls FgTakenNotTaken with a hidden return slot; the build spills more temporaries and evaluates in a different order.

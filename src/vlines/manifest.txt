@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 vlines/flatline.cpp  ?TupGetFlatLineNumber@@YIKPAVTuple@@@Z  100f8940
+vlines/resetinfo.cpp  ?LinResetInfo@@YIXXZ  10194ed0
 vlines/inlinedframe.cpp  ?TupGetInlinedFrame@@YIPAUInlinedFrame@@PAVTuple@@@Z  1019ae10
 vlines/lines.cpp  ?LinSetFilename@@YIKPAUtagFILELIST@@@Z  101ee040

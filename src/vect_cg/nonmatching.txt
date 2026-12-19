@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10097700  open  77% other: whole body; original keeps explicit 0x50d/0x510/0x553 subtract chain and relies on LTCG keeping t in ecx across VECT_CgMdTranslationRequired

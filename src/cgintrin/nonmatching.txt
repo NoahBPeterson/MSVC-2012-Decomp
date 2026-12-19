@@ -1,6 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1014e820  open  regalloc: the build compares kind in memory instead of using al and reloading the operand through ecx
 1014e870  open  regalloc: the low remainder stays in esi instead of edi and the last two additions regroup
+101537b0  open  65% layout: whole body; original duplicates the kind==7 check across both op<=0x97 branches and keeps ebx/edi saves
+101ac950  open  54% other: whole body; original reads tls_dcf4 via add eax, 8 TLS struct offset and keeps two separate comparisons for 0xb6a..0xb73 instead of unsigned range fold
 101aecb0  open  frame: even with /Oy- the constant return omits the original ebp frame
 10240e50  open  other: 32 KB static data initializer; not attempted
 10248d80  open  regalloc: the original keeps the argument array and the tuple in different registers around CgiIncAddGS

@@ -5,6 +5,7 @@ misc/log2.cpp  ?log2@@YIJK@Z  1013bd40
 misc/log264.cpp  ?log2_64@@YI_J_J@Z  1014e190
 misc/properties.cpp  ?get_ipKilledRegsBv@BottomUpInformation@@QAEPAUtagBV@@XZ  1016d5d0  ltcg /Ob1
 misc/findtreeroot.cpp  ?FindTreeRoot@@YIPAVTuple@@PAV1@@Z  10181840
+misc/buildidomtree.cpp  ?MscBuildIDomTree@@YIPAPAUtagBLOCK@@PAUtagFUNC@@@Z  1019b6b0
 misc/intrinsics.cpp  ?MscCanCSEIntrin@@YIHGPAVTuple@@@Z  101a6110
 misc/intrinsics.cpp  ?MscOpcodeFaultsIfNotAligned@@YIHKH@Z  101a77b0
 misc/properties.cpp  ?set_ipIsNoReturn@BottomUpInformation@@QAEX_N@Z  101afc90  ltcg /Ob1

@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100e9050  open  93% other: whole body; original relies on LTCG dropping an unused parameter in DD_Test_MIV so out sits at [ebp+0x20] instead of [ebp+0x24]
 100e90c0  layout  -
 100eae70  open  regalloc: forcing level to esi and loop to edi still pushes esi rather than ecx and uses eax for the outer-loop walk
 100ed0d0  open  frame: the build omits the second stack slot holding the initial predecessor of the scan

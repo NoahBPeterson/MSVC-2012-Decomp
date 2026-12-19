@@ -2,7 +2,9 @@
 100c4060  open  regalloc: the original keeps type in dx across coff_tokenFixupType; this build saves esi instead
 100c4130  open  frame: only the extra push ecx and pop ecx around the body are missing
 100c45c0  open  frame: the calls match, but the original reserves an extra stack word before saving esi
+100c4ad0  open  57% frame: whole body; original drops unused param under LTCG, uses branchless neg/sbb for type (1 or 13), and reserves a push ecx slot
 100c4b20  open  other: the original loads the TLS base before the two fixups even though neither uses it
 101009c0  open  schedule: edi and esi are restored before the offset comparison instead of in the shared epilogue
+101219c0  open  87% layout: whole body; original splits at 0x80 under PGO, assumes power-of-two in the 0x20/0x40 cold path, and flips the sete/setne branchless 4096/8192 tail
 101b61e0  open  frame: the original reserves a dead 4-byte stack slot (push ecx / pop ecx, no [ebp-4] use); no source construct found that keeps the slot without extra code
 101b6300  open  other: with __assume(0) in the default, all code bytes match except the jump table contents/order

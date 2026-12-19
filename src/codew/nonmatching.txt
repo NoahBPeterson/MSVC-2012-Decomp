@@ -1,2 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100c4560  open  63% frame: whole body; original checks kind via bitmask (1<<kind)&0x60, reserves a push ecx slot with leave, and moves the kind 5/6 path to cold
 101f2210  open  other: walks exception scopes and emits EIT records; not reproduced
