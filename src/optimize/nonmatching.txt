@@ -1,4 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100608d0  open  86% frame: missing ebp frame and local word; kind mask uses test instead of and
+101a84f0  open  84% frame: missing push ecx and pop ecx even with a named TupleType copy under LTCG
+101aed70  open  68% frame: no eight-byte stack alignment or local word; non-leaf path falls through
 101dd6a0  open  other: TLS state and several chained symbol rewrites
 101dd810  open  other: TLS state, EquivType checks and SymMakeEquiv
 101dd9e0  open  other: jump table through g_101ddae8 / g_101ddaf8 needs the table data

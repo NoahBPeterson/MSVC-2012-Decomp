@@ -37,6 +37,7 @@
 101099a0  open  other: the build merges the arc allocation into one helper and decodes the opcode dispatch with a jump table in a different order; the original keeps [ebp-8]/[ebp-4] state and has two distinct cold FgAddArc allocation paths
 1010b900  open  layout: the instructions match but the build inverts the overflow branch and keeps the error path inline while the original moves it to the cold area
 1010b950  open  layout: the overflow error path is in a cold piece of another function in the original
+1011b380  open  88% regalloc: esi saved after empty graph check and reused as TLS base instead of edx
 10157110  open  layout: the original splits the rebuild and mask loops into cold blocks and uses three stack words; the build keeps them inline
 1016bfb0  open  layout: most of the opcode tests live in the original's cold blocks; the build keeps them in the main line
 1016c070  open  other: the build keeps the two interference lists in registers and merges the two DAG-node passes; the original uses [ebp-0x14]/[ebp-0x10] and separate loops
@@ -48,9 +49,11 @@
 1017d6d0  open  layout: 60 bytes of the original are in a cold piece; the branch-opcode tests are rearranged there
 1017e5b0  open  frame: the original reserves a stack word and calls FgDeleteBlock; the build tail-jumps
 1017e5d0  open  frame: the build emits a full ebp frame and keeps the flag in a stack slot
+101a32e0  open  62% frame: no stack word, so the transfer becomes a tail jump; second flag update stays hot
 101a3310  open  layout: the instructions match but the build inverts both branches and the original reserves a dead stack word with no tail-jump
 101a6050  open  frame: the original realigns esp to 8 and has an extra push ecx slot; the build uses a plain frame
 101ab930  open  layout: the original's arc-rewiring cases live in cold blocks; the build keeps them in the main line
+101aba30  open  94% schedule: scope store precedes the source symbol load instead of following it
 101abaa0  open  layout: the original moves the opcode-0x54d and cold FindPrev paths out of line; the build keeps them inline with different live ranges
 101ae390  open  frame: the original has an unused push ecx slot; the build omits it
 101c1f00  open  regalloc: the build needs an extra mov ecx to pass the list tail to GetListTail
