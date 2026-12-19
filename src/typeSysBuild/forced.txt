@@ -3,6 +3,7 @@ typeSysBuild/lookup.cpp  ?LookUpSymbol@Builder@TypeSystem@@QAEPAUtagSYMBOL@@K@Z 
 typeSysBuild/appendfield.cpp  ?AppendField@LookupContext@TypeSystem@@AAEXPAUtagRICHTYPE@@0@Z  1012f240  0,1,3,2,4,6,5
 typeSysBuild/appendderived.cpp  ?AppendDerivedType@LookupContext@TypeSystem@@AAEXPAUtagRICHTYPE@@0@Z  1012f780  0,1,3,2,4,6,5
 typeSysBuild/mapping.cpp  ??$WalkDependenciesOfEnumRecord@UlfEnum@@VTIMappingVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfEnum@@AAVTIMappingVisitor@0@@Z  1012fd10  0,1,3/2
+typeSysBuild/vftablerecord.cpp  ?GetVftableRecord@ILTRP@TypeSystem@@UAEPBUlfVftable@@I@Z  101300d0  0,1,3/2; reg _it$1 ecx; reg t184 eax
 typeSysBuild/records.cpp  ?GetTypeRecord@PdbTRP@TypeSystem@@UAEPBUlfEasy@@IPAH@Z  101302d0  0,2/1
 typeSysBuild/records.cpp  ?GetTypeRecord@ILTRP@TypeSystem@@UAEPBUlfEasy@@IPAH@Z  10131d90  reg t135 esi
 typeSysBuild/appendparameter.cpp  ?AppendParameterToFuncType@LookupContext@TypeSystem@@SIXPAUtagRICHTYPE@@0W4PARAMETERKIND@@@Z  101326c0  0,1,2,3,4,6,5

@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10064570  open  52% frame: whole body; original reserves a dead push ecx/pop ecx frame slot and places the tls_9894 write and Close call out-of-line instead of tail-calling LiSpillBuffers
 101ce430  open  regalloc: the original pushes ecx twice for the lock's unused arguments and keeps esi across the branch
 101ce5d0  open  -
 101ce850  open  frame: the TLS write forces fs:[0] and an extra push esi; the original uses fs:[2Ch] with hardcoded offsets

@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10044ac0  open  frame: LTCG drops the second argument but saves esi only after the empty-block check
 1017e0a0  open  other: the compiler folds the TLS base adjustment into the comparison instead of emitting add eax,8
+1017f5b0  open  100% other: whole body; original relies on LTCG keeping edx intact across GrInitUnvisited2 (omits mov esi, edx before the call) and tests esi at loop head
 101e0ba0  open  regalloc: the original keeps the search key in edi and the entry pointer in ecx, the build swaps them

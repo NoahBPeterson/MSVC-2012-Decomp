@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10189a50  open  96% frame: whole body; with layout:0,1,2,4,6,7,8,9,5,3 every instruction matches except push edi shrink-wrapped inside the loop instead of in the prologue

@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10091160  open  78% other: whole body; original relies on LTCG keeping ecx intact across LsraProcessIntervals and LsraAssignRegsAndSpills, and places LsraBuildGlobalIntervals after the tail jump

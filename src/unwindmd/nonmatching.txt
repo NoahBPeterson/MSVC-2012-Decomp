@@ -1,5 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10114ea0  open  frame: with inlining disabled the loop matches but the original additionally aligns esp to eight bytes
+10114f60  open  85% frame: whole body; every instruction matches except a dead push ecx/pop ecx frame slot that also prevents tail-calling put_init
 10198520  open  schedule: the build reads the register encoding before computing the bank offset and keeps the TLS base in edi
 10198630  open  regalloc: forcing t into ecx and layout 0,1,2,3,5,6,4 leaves a memory comparison instead of loading kind into al
 1019d310  open  frame: the instructions match except for the stack word reserved and released around the call

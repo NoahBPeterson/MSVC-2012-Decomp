@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1004da60  open  100% other: whole body; with layout:0,1,2,3,7,8,4,5,6 only 1 byte differs because original relies on SwapSrcs preserving ecx under LTCG and jumps directly to call MsGenMulShift

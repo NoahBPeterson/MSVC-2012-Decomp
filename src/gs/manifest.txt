@@ -4,3 +4,4 @@ gs/properties.cpp  ?get_ipSecureParamsBv@BottomUpInformation@@QAEIXZ  10051a50
 gs/properties.cpp  ?get_ipParamPtrGSInfo@BottomUpInformation@@QAEPAUtagPARAMPTRGSINFO@@XZ  1009a950
 gs/properties.cpp  ?get_ipParamPtrGSInfoCount@BottomUpInformation@@QAEEXZ  1009b340
 gs/properties.cpp  ?get_ipReturnedParamsBv@BottomUpInformation@@QAEPAUtagBV@@XZ  1009b360
+gs/makearraypad.cpp  ?GSMakeArrayPad@@YIXPAUtagFUNC@@@Z  101a49c0

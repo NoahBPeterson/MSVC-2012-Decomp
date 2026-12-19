@@ -1,5 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101137a0  layout  -
+10117090  open  94% regalloc: whole body; forcing reg:_exp$1=ebx matches every instruction except push 0/pop ebx vs xor ebx, ebx
 101e6720  open  other: the bitvector-copy and chunk-walk details have not been reconstructed byte-exactly
 101e6830  open  other: the 620-byte name-formatting decision tree has not been reconstructed
 101e6aa0  open  other: the iltype argument passing and newnametab argument list have not been reconstructed byte-exactly
