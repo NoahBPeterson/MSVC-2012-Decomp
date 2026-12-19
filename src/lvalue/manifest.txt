@@ -1,2 +1,3 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+lvalue/vtinit.cpp  ?VtInit@@YIXPAPAUtagVALTABLEENTRY@@@Z  101a0790
 lvalue/usecount.cpp  ?VtIsUseCountZero@@YIHPAUtagVALTABLEENTRY@@I@Z  101a8040

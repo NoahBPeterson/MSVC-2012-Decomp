@@ -6,6 +6,7 @@ cg/identifyentrypoints.cpp  ?IdentifyEntryPoints@CallGraph@@AAEXXZ  10137fa0  0,
 cg/edges.cpp  ??8EdgeIterator@CallGraph@@QBE_NABU01@@Z  10138230  0,1,5,6,2,3,4
 cg/edges.cpp  ?IsValidNode@CallGraph@@QBE_NPAUtagCALLGRAPHNODE@@@Z  101382d0  0,1,2,4,3
 cg/edges.cpp  ?IsNull@EdgeIterator@CallGraph@@QBE_NXZ  10138350  0,3,4,1,2; speed on
+cg/setlast.cpp  ?increment@EdgeIterator@CallGraph@@AAEXXZ  10138370  0,6,7,9,10,8,11/1,2,3,4,5
 cg/identifysccs.cpp  ?CgIdentifyStronglyConnectedComponents@@YIXXZ  1013ade0  0,4,1,2,3,5
 cg/recursion.cpp  ?CgNodeStackTop@@YIPAPAUtagCALLGRAPHNODE@@PAUtagCGNLIST@@@Z  1013b040  0,2,3,1
 cg/recursion.cpp  ?CgSelectPopularEntryInScc@@YIPAUtagCALLGRAPHNODE@@PAUtagCGNSCC@@@Z  1013b090  0,1,2,3,5,6,7,4; reg entry ecx

@@ -1,6 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10115de0  open  frame: edi is saved in the recycle path rather than across both allocation paths
 10117070  open  frame: even with the recycle block split out, the build saves edi around memset instead of at entry
+10138300  open  90% frame: the original reserves 0x14 bytes of frame for the 13-byte copy, this build 0x10;
+101383a0  open  93% layout: the original keeps the second loop and the two blocks that take a range of
 1013ac00  open  frame: the original reserves an extra stack word with push ecx and releases it with pop ecx around the saved registers
 1013aff0  open  frame: esi is saved only on growth and the pool argument is pushed before doubling capacity
 101b2360  open  frame: only the push ecx and pop ecx around the constructor body are missing

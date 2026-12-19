@@ -1,0 +1,2 @@
+# byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+finlower/allocate.cpp  ??$AllocateArray@$07PAVTuple@@@@YIPAPAVTuple@@I@Z  1016dab0  order 0 3 < 2

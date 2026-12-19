@@ -2,6 +2,7 @@
 1007adc0  layout  -
 1008cf40  open  frame: the original reserves an extra stack word with push ecx before loading the TLS index
 100f3350  open  frame: the build tail-jumps instead of reserving a stack word around the removal call
+100fa9c0  open  70% regalloc: the original keeps the thread's block in esi and forms the buffer's address
 10115b80  open  schedule: the build restores init in ecx before moving the symlook result to edx; the original reverses the two moves
 1019b140  open  frame: the build saves edi only on the free-list path; the original saves it on entry
 101a4a10  open  frame: the original aligns esp to eight bytes before forwarding and restores it from ebp

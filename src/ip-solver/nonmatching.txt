@@ -1,3 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10136410  open  frame: the build omits the stack word around the graph check and Allocate
+10136430  open  75% frame: the original keeps a 4-byte slot it never uses (push ecx on entry, pop ecx at each
 10137590  open  frame: the build omits the stack word below ebp and places the false return before the epilogue

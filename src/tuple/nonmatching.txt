@@ -1,5 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1004cf90  open  layout: LTCG shares the pop esi and branches directly to Remove instead of two separate tail jumps
+100641c0  open  88% other: the original writes its ones with mov (as a build for speed does) and shares one
 10064510  layout  -
 100a8b50  open  other: the build keeps after in esi and computes the address of list->next; the original keeps after in eax and loads the link into ecx
 100a9fd0  open  frame: the original aligns esp to eight bytes and calls Free; LTCG emits a frameless tail jump
@@ -10,6 +11,7 @@
 100cec10  open  frame: only the stack word reserved across SymMakeTmpVar and MakeSym is missing
 100cf2b0  open  frame: the original reserves a stack word before saving esi and releases it after restoring esi
 100da710  open  frame: missing the eight-byte stack alignment and the kind mask uses test instead of and
+1014d2c0  open  93% frame: the original keeps a 4-byte slot it never uses, where the fourth saved register
 10157200  open  schedule: even with 0,1,5/3,2,4 the build loads item->next before comparing the setter
 1015d800  open  frame: the build omits the stack word reserved before saving esi and edi
 1016c9a0  open  frame: missing push ecx and pop ecx around the argument setup and MakeTmpUnary call

@@ -1,6 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100f45d0  layout  -
 100f4ea0  open  frame: the build tail-jumps to GetL2Key instead of reserving a stack word across both calls
+100ff890  open  93% other: as ModHashName: speed on gives the loop's instructions, and the null-name exit lacks its own xor and ret
+101183e0  open  82% other: the loop is the original's only with speed on (a load at [edx+1], then lea edx,[edx+1]); the null-name exit shares the last ret here, where the original gives it its own xor eax, eax; ret
 1018e790  open  frame: the original reserves a stack word on entry and leaves the unused GetL2Ssr argument uninitialized
 101d7160  open  regalloc: cs2 goes in ecx (hoisted above the store of cs) and the native-branch temporaries use eax; the original swaps those choices.
 101d7260  open  other: cl 17 emits an extra `xor ecx,ecx` to set the unused pool argument of MscListNew; the original leaves ecx alone. With ltcg the argument is dropped, but the TLS offset of tls_44c is then emitted as 0x40 instead of 0x44c.

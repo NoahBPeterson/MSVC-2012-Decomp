@@ -8,6 +8,7 @@ ltcg/builder.cpp  ??$Allocate@$03VBuilder@TypeSystem@@@@YIPAVBuilder@TypeSystem@
 ltcg/builder.cpp  ??0Builder@TypeSystem@@QAE@XZ  100f8130  /Ob1
 ltcg/module.cpp  ?roundUp@@YIII@Z  100fda20  /Ob1
 ltcg/contributions.cpp  ?LtcgGetExternalFilenames@@YIXPAX@Z  101947d0  /Ob1 /Oi
+ltcg/startfunction.cpp  ?LtcgStartFunction@@YIXPAUtagSYMBOL@@@Z  1019acd0
 ltcg/module.cpp  ?LtcgInitCodegen@@YIXXZ  101a7570  /Ob1
 ltcg/support.cpp  ?LtcgAddToDifferentSizeSymbolList@@YIXPAUtagSYMBOL@@0@Z  101d1690
 ltcg/support.cpp  ?LtcgGenerateWinMDOnly@@YIXXZ  101d1700

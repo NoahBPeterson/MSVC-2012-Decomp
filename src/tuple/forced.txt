@@ -42,7 +42,9 @@ tuple/ranges.cpp  ?NumberTuplesInRange@Tuple@@SIHPAV1@0@Z  10194c60  0,6,1,3,4,5
 tuple/operands.cpp  ?HasVolatilePASDst@Tuple@@SIHPAV1@@Z  1019cc70  0,4,1,3,2,6,5,7,8; speed off
 tuple/operands.cpp  ?HasVolatilePASSrc@Tuple@@SIHPAV1@@Z  1019d8d0  0,1,3,4,5,8,2,6,7
 tuple/def_lookup.cpp  ?FindDefSym@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@@Z  1019f830  0,1,2,3,4,5,9,6,8,10,7
+tuple/addvolatilepas.cpp  ?AddVolatilePAS@Tuple@@SIXPAV1@HP6IPAV1@0I@Z@Z  101a2530  0,2,3,1
 tuple/navigation.cpp  ?FindPrevInstrEBB@Tuple@@SIPAV1@PAV1@@Z  101a4440  0,4,1,2,6,3,5
+tuple/cmpival.cpp  ?CmpIval@Tuple@@SIHPAV1@_J@Z  101a4970  0,1,2,9,4,5,6,8,7,3
 tuple/renametmpsym.cpp  ?GetRenameTmpSym@Tuple@@SIPAUtagSYM@@PAU2@@Z  101ada60  0,2,3,1
 tuple/ranges.cpp  ?FindNextLoweredInstr@Tuple@@SIPAV1@PAV1@@Z  101b2d90  0,4,5,1,2,3,7,6; speed off
 tuple/operands.cpp  ?QueryDefsLeaf@Tuple@@SIEPAV1@0@Z  101b3df0  0,3,4,1,5,2,6,7

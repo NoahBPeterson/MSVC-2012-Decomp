@@ -4,6 +4,7 @@ tuple/list_edits.cpp  ?RemoveBranch@Tuple@@SIXPAV1@@Z  1007cda0  ltcg /Ob1
 tuple/list_edits.cpp  ?InlineTupList@Tuple@@SIPAV1@PAV1@@Z  1008d660  ltcg /Ob1
 tuple/edits.cpp  ?IsOpcodeCommutative@Tuple@@SIEK@Z  100a2a90
 tuple/splice.cpp  ?Unlink@Tuple@@SIXPAV1@@Z  100b8a80  /Ob1
+tuple/completeinstr.cpp  ?CompleteInstr@Tuple@@SIXPAV1@0P6IX00@Z@Z  100bcd50
 tuple/changetosym.cpp  ?ChangeToSym@Tuple@@SIPAV1@PAV1@@Z  100ce350
 tuple/sideeffectdst.cpp  ?QuerySideEffectDst@Tuple@@SIEPAV1@@Z  100d1d40
 tuple/splice.cpp  ?InsertAfter@Tuple@@SIXPAV1@0@Z  100db600  /Ob1
@@ -18,6 +19,7 @@ tuple/queries.cpp  ?IsOpcodeAssertion@Tuple@@SIEK@Z  10156d90
 tuple/operands.cpp  ?ChangeToExtract@Tuple@@SIXPAV1@@Z  1015a920
 tuple/operands.cpp  ?ChangeToAddress@Tuple@@SIXPAV1@@Z  1015a940
 tuple/instrblock.cpp  ?FindBlock@Tuple@@SIPAUtagBLOCK@@PAV1@@Z  1015f850
+tuple/maketmpquestion.cpp  ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z  10163030  ltcg
 tuple/makesymsimple.cpp  ?MakeSymSimple@Tuple@@SIPAV1@PAUtagSYM@@@Z  1016c050
 tuple/sdsutosdmu.cpp  ?ChangeSDSUtoSDMU@Tuple@@SIXPAV1@@Z  1016c6a0
 tuple/intrinsic_makers.cpp  ?MakeIntrinsicNoDst@Tuple@@SIPAV1@GVTupleType@@P6IXPAV1@1@Z1@Z  10175640  ltcg /Ob1 /EHs-c-

@@ -1,2 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+101adf80  open  86% schedule: the original sets the second argument of symadd (the zero) before the first;
 10251040  open  regalloc: the original spills the second argument to a stack slot; this build keeps it in esi

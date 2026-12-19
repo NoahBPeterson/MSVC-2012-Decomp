@@ -8,7 +8,9 @@
 10119fb0  open  frame: unlike pool 4, the original aligns esp to eight and reserves a stack word
 1018cea0  open  77% schedule: forcing name=ebx, kind=edi, lock=eax, t128=esi, t131=eax leaves the lock store two moves early
 1018d020  open  frame: missing the aligned frame and the TLS state is loaded into ecx rather than eax
+1018d0d0  open  92% frame: the original builds the end() iterator in the dead home of its parameter ([ebp + 8]);
 1018d3b0  open  frame: the inlined strlen matches but the build omits the push ecx and pop ecx around the body
+1018d400  open  95% frame: the original reserves 0x14 bytes of frame and takes the result pair of insert at
 1018d510  open  frame: the original aligns esp to eight and addresses the index from esp rather than ebp
 101a0570  open  frame: only the stack allocation differs, two pushes for eight bytes instead of sub esp,0xc
 101be860  open  frame: the temporary array starts at -0x1818 instead of -0x1820 and the loop keeps its count in ecx
