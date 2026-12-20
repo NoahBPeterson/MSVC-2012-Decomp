@@ -12,7 +12,7 @@ extern __declspec(thread) ThreadState tls_8;
 
 // 1 when an instruction after `def` up to, not including, `end` may kill the value of `use`
 // (its stores interfere with it, or no alias information is available to say they do not).
-// @ 0x101b0270 open
+// @ 0x101b0270 open 88% layout: the original enters the loop by a jump to its bottom test and keeps the tls block in ebx
 int AdrKilledBetween(Tuple *use, Tuple *def, Tuple *end, tagSYM *sym)
 {
     Tuple *t = def->next;
