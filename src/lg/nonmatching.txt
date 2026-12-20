@@ -1,5 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100496c0  open  91% other: written from the disassembly, every call and test in the original's order; 1537 bytes against the original's 1225 plus 475 in its cold area, so prove_layout cannot place it yet (the profile-only paths are inline here)
 10106400  open  frame: the traversal matches but the original aligns esp to eight and reserves one word
+10109910  open  92% layout: same instructions, but the original does not rotate the outer block loop (test at the top, jmp back at the bottom, the clear of func->loops placed after it) and the build rotates it; likely profile block order
 10188fc0  open  frame: the original spills func in an aligned frame and omits the unused edx argument to LgFindExitBlocks1
 101cd910  open  regalloc: the original keeps c in ecx, uses edx for the loop pointer and falls through a shared epilogue; the build keeps c in edi and returns 1 directly. Off by one byte in the loop tail.

@@ -9,6 +9,7 @@
 1005df70  open  layout: the cold NoCodeGenPass and memory-operand paths are moved out of line
 1005e290  open  other: associative-definition check with its alias and range tests not yet reconstructed byte for byte
 1005e540  open  other: the walk over a tuple's source list and the SsaOptPushDefRename calls are reconstructed, but the two class branches and their cold opcode tests do not get the original's code
+1005ff00  open  89% regalloc: the original spills the TLS base to [ebp-4] and keeps func/cls/a2 in ebx/esi/edi (plus a second unused 4-byte local); we spill func instead; original also does not reload edx before SsaGoptOptimize and puts the SsaRealloc call after the ret
 1005ff90  open  regalloc: the build uses fs:[0] for the TLS base where the original uses fs:[0x2c], loads the 0x18 constant into a different register, and does not keep the ebp frame; the resets themselves are all present
 10065b40  open  other: top-level SSA driver not yet matched
 10065d10  open  other: SSA cleanup walk not yet matched

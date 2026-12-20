@@ -1,6 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100ffa70  open  92% regalloc: old flags reloaded from the symbol instead of ecx, and esi saved only on the patch path
 100ffbb0  open  frame: the build omits the stack word at entry and tail-jumps to assert instead of calling it in the cold block
+1010ae90  open  76% schedule: original tests the extracted bit (movzx/shr/and then je, shared mov al,1) where ours folds to test byte,2 or setne; its hash-chain loop is also laid out of line (profile)
+1010bde0  open  60% regalloc: original keeps sym in esi and a shared zero in ecx, ends with test/setne; its hash-chain loop is laid out of line
 10119850  open  86% regalloc: keeps the section in ebx and this in edi; spilling the section still omits the edi save
 10119a10  open  frame: the original reserves an extra stack word and keeps padding in edi instead of esi
 10119fb0  open  frame: unlike pool 4, the original aligns esp to eight and reserves a stack word

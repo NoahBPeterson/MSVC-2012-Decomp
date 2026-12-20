@@ -6,6 +6,7 @@
 10080f40  open  regalloc: the original spills t, b and the src head into three stack slots (sub esp,0xc) and loops from the flags test with t in eax/es; the build keeps t in esi and b in eax, reserves only two slots with push ecx/push ecx, and peels the first equality check into the prologue (88 bytes differ)
 10080fb0  open  layout: the original moves a rare tail block into the cold area and threads the use list through
 10081320  open  other: the two 16-entry jump tables of the original could not be read from the public data; a plain switch builds its own tables and the case-to-value assignment is not confirmed.
+10081420  open  93% schedule: original keeps the dst kind byte read twice (cmp [ebx+0xc],1 then a fresh mov cl) with the sym-kind recheck as a cold block, and reserves two stack slots; the build reuses cl for the constant 1, keeps one slot, and rotates the a==b loop test to the loop bottom
 10081650  open  other: the original splits the opcode rewrite by a 0x4f5 bound and has a separate 0x10/0x11/tls path, with profile-driven block order; this source covers all the paths but the compiler chooses a different layout
 10082390  open  other: the original threads several candidate lists through shared exit blocks; the structured
 100e8410  open  regalloc: the original keeps the function pointer in ebx and shares the two instruction walks'

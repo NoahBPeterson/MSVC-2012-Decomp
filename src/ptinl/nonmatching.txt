@@ -1,4 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10044ac0  open  frame: LTCG drops the second argument but saves esi only after the empty-block check
+10107330  open  92% frame: original has no 8-byte pad slot (one push ecx) and puts the flag-clear block last (profile order); ours has the pad and clears inline. The shr/and flag test needs the flag in a local set under if (sym)
 1017deb0  open  78% frame: whole body; every instruction matches except original aligns esp to 8 bytes with a push ecx slot and splits the loop test
+1017e7d0  open  94% regalloc: original keeps the Wpa call out of line (profile) and spills the loop end to the bv1 slot with next in ebx; ours inlines the call and spills next
+10181210  open  95% frame: only the 4-byte alignment padding (push ecx / pop ecx) is missing; set by the whole-program link, provable with frame:align=pad
 101e0ba0  open  regalloc: the original keeps the search key in edi and the entry pointer in ecx, the build swaps them

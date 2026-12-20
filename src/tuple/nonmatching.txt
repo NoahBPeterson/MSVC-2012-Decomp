@@ -1,27 +1,48 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10044d70  layout  -
+10044e00  open  92% frame: the original unset align arg is pushed straight from ecx with an extra 4-byte frame slot; ours reads it from the stack slot shared with init; block order of the checks follows the profile
 10048ab0  open  100% inline: MakeLabelRef still gets a zero in edx and ebx is saved only on the ordinary branch path
 10048b10  open  90% regalloc: label stays in esi and branch in edi instead of edi and edx
+10048b60  open  93% layout: profile places the free-list-miss (getmem) and empty-list blocks after the ret; ours keeps them inline, and pop edi is placed later in the original
+1004b5f0  layout  -
 1004b660  open  96% inline: CopyOneUnique ignores its second argument in the original; both calls here clear edx
 1004cb70  open  82% frame: no local word, so Free is a tail jump; edx reloaded for RemoveMemRefRegs
 1004d0b0  open  94% other: forcing layout 0,1,3,4,2 and speed off leaves only the linked TLS displacement (0x80 vs 0xec38)
 100641c0  open  88% other: the original writes its ones with mov (as a build for speed does) and shares one
+1007cdc0  open  80% layout: the profile moves the 0x60 clear into a cold block and the compiler emits and where we get test; the unused stack slot and ebp frame are missing
 10098b30  open  80% frame: missing eight-byte stack alignment, Free becomes a tail jump
+100994b0  open  84% frame: the original reserves a dead 4-byte stack slot (push ecx / pop ecx) and lays the two RemoveSrc/RemoveDst call blocks out of line after ret (profile order)
+100995a0  open  100% layout: registers and instructions match; the original places the found blocks and loop tests differently (profile block order).
 100a8b50  open  other: the build keeps after in esi and computes the address of list->next; the original keeps after in eax and loads the link into ecx
 100a9fd0  open  frame: the original aligns esp to eight bytes and calls Free; LTCG emits a frameless tail jump
+100ae740  open  78% regalloc: original keeps the result in ecx:esi and copies it to edx:eax with one shared epilogue; ours returns in edx:eax directly
 100b4520  open  other: the original sets eax to 0 again before the last ret, the build knows it is 0
 100b5570  open  95% layout: skips PAS leaves inline instead of branching to the two advances after the return
 100b8590  open  82% frame: frameless list walk also shares one kind shift between both masks
+100b9780  open  77% schedule: original recomputes 1<<kind for the second test (no CSE; first test is "and eax,0x60") and splits the two loops with a shared head; mine shares the shift, gives 100 bytes vs 114 (no ebp frame).
 100bb8e0  open  regalloc: the free list head uses esi instead of edi and the recycled path precedes getmem
 100bd910  open  schedule: the build hoists the first next load and puts the empty-suffix return after the splice
 100bfeb0  layout  -
 100da710  open  frame: missing the eight-byte stack alignment and the kind mask uses test instead of and
+100db760  open  74% other: original stores the in_heap bit as a non-folded 1 / 0 held in ecx (xor/and/xor merge, no jump on the value); ours folds or tests it again
 100e16d0  open  73% frame: the original has an ebp frame with a 4-byte local it never uses, and tests the mask with and eax, 0x1e; the build needs no frame and tests with test al, 0x1e
+100e8640  open  91% frame: original keeps one extra 4-byte stack slot (push ecx / pop ecx) and puts the UseLeaf(b) arm after the epilogue (profile block order); rest matches
 101056e0  open  91% layout: forward search stays inline and the backward search loses its initial null test
+10106390  open  86% schedule: block order differs (original puts the kind==0x11 block after the tls/0xf tail, profile-driven); logic matches
+10113930  open  85% frame: original keeps a 4-byte stack slot (push ecx/pop ecx) and hoists the TLS load; hit-path block is placed last by the profile
 10142010  open  81% frame: missing ebp frame and local word; mask seed in ebx instead of edi
 10157200  open  schedule: even with 0,1,5/3,2,4 the build loads item->next before comparing the setter
 101578b0  open  80% frame: no ebp frame or local word; memory operand check uses test dl instead of and edx
+101664c0  layout  -
+1016e170  open  90% frame: original keeps an unused 4-byte stack slot (push ecx/pop ecx) and places the kind==7 and MakeTmpVar blocks last by the profile; body otherwise matches
+1016e210  layout  -
 10178980  open  84% frame: omits the original ebp frame and spare stack word before saving esi and edi
+1017c0b0  open  91% regalloc: tls pointer lands in edi and the byte compare uses al/cl; original keeps it in eax with cl/bl, byte compare out of line
+101813a0  layout  -
+10183b00  open  97% layout: same instructions; the original puts the kind==0x13 arm and the loop epilogue out of line (profile block order), ours is 2 bytes shorter
+10189800  open  97% layout: the original puts the MscIsTupCopy call and the return of 0 after the ret (profile block order), and calls MscIsTupCopy with no second argument (whole-program link); the rest matches
 10197300  open  schedule: mov esi,edx precedes push edi instead of following it; the remaining instructions match
+101a21f0  open  95% schedule: same instructions and registers; the original places the early returns and the loop step blocks differently (profile block order).
 101a24d0  open  86% other: LTCG folds the TLS base adjustment into the volatility test
 101aa6a0  open  97% other: leaf check uses test eax instead of and eax before the UseLeaf branch
 101acd70  open  schedule: the compiler loads list->next before the loop instead of reading it at the shared loop head

@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100f9920  layout  -
 101edbc0  open  regalloc: the dest pointer wants edi and the source edx; the compiler picks edi for source
 101edc20  open  regalloc: the two end pointers want ecx/esi swapped; the source and all jumps match
 101edc80  open  regalloc: the original compares the sentinel from a stack local, the build propagates zero

@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100f8c20  open  71% other: the original has no inline filter/handler (filter is the shared sub_1029a44c) and keeps a zero local at ebp-0x20 with edi=0 reused; first-load branch is placed last in the original
 100fb520  open  other: the SEH filter is emitted inline rather than at sub_1029a43e and the callback uses a memory call
 101c0b70  open  frame: C-linkage TLS access emits fs:[0] (__tls_array +0) where the original has fs:[0x2c], plus an extra load
 101c0c00  open  regalloc: the build moves the AbortInProgress load to the top and uses edi for the loop counter where the original uses esi

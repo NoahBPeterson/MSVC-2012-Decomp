@@ -1,3 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1004d9e0  open  63% frame: the original keeps a 64-bit local (low word stored at [ebp-8], frame pointer), reloads the constant at every test and has the sign-bit mask in a register; ours keeps esi/edi and tests with test/jns
 10158390  open  94% inline: the original keeps the tuple in edx across the call (whole-program knowledge), so
 101583c0  open  72% schedule: the original's two negations are cold blocks after the returns, reached by js with the common case falling through, and its zero test is a signed jle; no force of this build places them so
+101a63b0  open  69% frame: the original keeps a 64-bit local (low word spilled to [ebp-8], ebp frame), reloads the constant at each test and keeps the sign mask in a register; ours loads both words into esi/edi

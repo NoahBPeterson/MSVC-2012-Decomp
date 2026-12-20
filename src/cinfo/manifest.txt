@@ -1,3 +1,4 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 cinfo/entrydata.cpp  ?CiEmitNativeToManagedEntryData@@YIXPAUtagSYMBOL@@0@Z  100ee510
+cinfo/CiEmitManagedToNativeEntryAddrData.cpp  ?CiEmitManagedToNativeEntryAddrData@@YIXPAUtagSYMBOL@@0@Z  100eef40
 cinfo/thunkname.cpp  ?CiFixThunkName@@YIXPAUtagSYMBOL@@@Z  101b1c70

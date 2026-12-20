@@ -1,6 +1,10 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10138ad0  layout  -
 10138b50  open  schedule: the build reloads ecx after stepping to the parent instead of at the IsCatch loop head, even with block order forced
 10138b80  open  schedule: even with layout 0,3,1,4,2 the ecx reload follows the parent step instead of starting the loop
+1013a060  layout  -
+1013a3c0  open  89% frame: original frame is 8 bytes larger (info/array/catch/ct slots shifted by an extra 4-byte local at the top)
+1013a440  open  84% regalloc: original keeps name in edi and catchable in ebx (3 saved regs); ours puts name in edx and catchable in edi, and lays the flag checks inline instead of out of line after the ret
 1013a5b0  open  88% frame: the compiler saves ebx only around BvAllocPbv and omits the stack word
 1013a890  open  75% frame: esi is saved only on the enabled path, so the disabled return has no pop
 101cd520  open  other: the original checks the callee's flags and name via strstr, then merges or allocates unwind bit vectors; reproducing the 210-byte body needs the exact CppEHRegionNode and bit-vector layouts.

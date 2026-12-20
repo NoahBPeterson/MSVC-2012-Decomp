@@ -1,0 +1,2 @@
+# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
+101863a0  -  64% partial: the original calls LoCorrectCBranch and PogoTupReverseCBranch and then jumps to the shared epilogue, this build tail-jumps (plain, /GS, ltcg with stand-in bodies, int returns all the same); the cc xor sequence also gets al/cl where the original has cl/dl
