@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10051150  open  90% regalloc: original keeps func in eax, loop is not rotated, and re-reads inner->owner instead of reusing it (ours spills it into the start param slot)
 10051a70  open  80% schedule: with layout 0,1,2,7,3,6,4,5,8,9,10 the pool load still precedes clearing the shadow set
 1005f060  open  67% regalloc: tests the backend pointer in memory rather than keeping it in esi across the hash walk
 1009b2f0  open  93% layout: whole body; compiler peels the first get_ipParamPtrGSInfoCount check and uses add ecx, 0x50 instead of lea ecx, [ecx+0x50]

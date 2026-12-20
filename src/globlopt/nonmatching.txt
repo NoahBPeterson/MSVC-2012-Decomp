@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1008b3c0  open  96% layout: same instructions; the original (profile-laid out) does not shrink-wrap the entry test and places the cold MapOpcode block early; we also fold the first field_18 test into a spilled def
 1008b4c0  open  other: the original keeps the sorted-node list in esi and the result in ebx with profile-driven block order; the build differs in frame and register allocation.
 100cd090  open  layout: the original moves an 80-byte cold block away and keeps the tuple in edi; the build differs in register allocation and frame.
 100e82f0  open  schedule: same instructions; the original pushes esi/edi before the early-return test (no shrink-wrapping), uses and eax,6 where we use test al,6, and puts the loop-next block at the end
@@ -38,6 +39,7 @@
 1015da70  open  regalloc: every source shape and compile option matches all 98 bytes except the final type write in the cold block: the original uses mov eax,[ebp+8]/mov [esi+0x10],eax, the build uses ecx. With early returns that store uses eax but the preceding FixIval argument setup switches to ecx/edx instead of eax/ecx. No declaration or /O or ltcg variant keeps both in eax at once.
 1015daa0  open  layout: a 659-byte rewrite with rare blocks moved to the cold area; the source below is the walk the disassembly describes but the build's block placement and register choices differ
 1015dd10  open  schedule: the original starts the scan at the first tuple and iterates until the list tail; this build starts one tuple later and the compiler emitted a different prologue and loop test
+1015e160  open  98% regalloc: the original keeps the tuple in ecx and the irregular flag in eax (reloaded from [ebp-4]); this build puts the tuple in eax and the flag in edx, and lays out the tail blocks differently
 1015e210  open  layout: the original has a late test on the base type of the bound and moves the region-constant path into a cold block; the build folds both into the main line
 1015e3c0  open  layout: the original decides the opcode with a subtraction chain and places the default blocks in a different order; this build uses a nested switch, so the instructions and block placement differ
 1015ec80  open  layout: the original's recursion and the LoptHasMoreUses check live in separate cold blocks; the build folds them into the loop. The called functions agree.
@@ -48,6 +50,7 @@
 10160ba0  open  82% other: the whole-program link drops Remove's unused second argument and puts its call in a cold block; a plain build zeroes edx and calls it inline
 10160be0  open  schedule: the original keeps the node in edx across the call to GoptIsOnList and places the zero-return block in the cold area
 10160e20  open  layout: the original moves the seven SbvTestBit/SbvSetBit cases into a cold piece; the build keeps them in line with a different loop rotation
+10162820  open  90% frame: the original reserves a second unused stack slot (push ecx) and loads the Copy argument through eax; the build has one slot and uses ecx. A stand-in MakeTmpQuestion with a second caller (ltcg) drops the unread op as the original does.
 101935a0  open  schedule: the original walks the two instruction chains with edi/esi and keeps the bit-vector state in stack slots; the build differs in register allocation.
 10193a60  open  regalloc: the original keeps t in edx, one in ebx and src in esi; the build uses esi, edx and edi and merges the second kind test into a block.
 10199ef0  open  regalloc: the original reads sym->field_20 into edx first, then fs:[0x2c] into eax and __tls_index into ecx, adds 8 to the module base and reads the bitvector at +0xdd98. The build loads the index into edx, keeps fs:[0x2c] in ecx, saves esi, and folds 8+0xdd98 into one displacement. __declspec(thread) changes neither the folding nor the register order.

@@ -1,12 +1,18 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100f2270  open  75% other: only the thread-block offset differs, the compiler folds tls_8 as add eax, 0x70 where the original has add eax, 8
+100f5880  open  87% other: block order follows the profile (null-allocation, ExitPass and SEH filter/handler are cold blocks at the end in the original); SEH filter at 0x102d25f4 has no public counterpart
 100f5940  open  85% other: unnamed SEH filter at 0x102d24e6; size passed where LTCG pushes ecx
+100f59b0  open  87% layout: profile moves the alloc-fail, null-skip and ExitPass blocks out of line; SEH filter and handler funclets have no public counterpart
 100f5b70  open  layout: the SEH table points to a local filter rather than the cold filter at 0x102d26fc
 100f5e30  open  88% other: SEH table filter at 0x102d2615 has no public counterpart
+100f6f00  open  71% other: body matches; SEH filter/handler are shared outlined funclets (sub_102d2528) in the original, cold ExitPass block is last, and edi=0 is kept live (profile-driven) where ours uses and-to-memory
 100f7350  open  81% other: the SEH scope table has no public counterpart: the original's handler is sub_102d25b2, a function
 100f73b0  open  86% other: SEH table cannot pair the local filter with the cold filter at 0x102d1ed0
 100f7460  open  82% other: the SEH scope table has no public counterpart: the original's handler is sub_102d2591, a function
 100f74a0  open  83% other: SEH table cannot pair the local filter with the cold filter at 0x102d217c
+100f7c00  open  100% layout: profile moves the three rare or/and blocks after the ret
 100f81b0  open  81% other: the SEH scope table has no public counterpart: the original's handler is sub_102d25d3, a function
+1011af90  open  87% other: body matches (lock guard, FindCore, token store); the SEH filter/handler are unnamed funclets (shared table g_102e1098 in the original) and the cold ExitPass block sits at the end in the original
 1011e200  open  81% other: the SEH scope table has no public counterpart: the original's handler is sub_102d2570, a function
 1011e380  open  layout: the SEH table points to a local filter rather than the cold filter at 0x102d1eaf
 10187cc0  open  layout: the SEH table points to a local filter rather than the cold filter at 0x102d2699
@@ -24,6 +30,7 @@
 1018f4d0  open  layout: the SEH table points to a local filter rather than the cold filter at 0x102d2297
 1018f500  open  82% other: the SEH scope table has no public counterpart: the original's handler is sub_102d22b8, a function
 10193c10  open  92% other: SEH table cannot pair the local filter with the cold filter at 0x102d2678
+10194590  layout  -
 10194d00  open  91% other: SEH table filter at 0x102d2657 is unnamed; case 2 stays ahead of the abort test
 101961c0  open  89% other: SEH table filter at 0x102d1e52 has no public counterpart
 10198060  open  89% other: SEH table filter at 0x102d2636 has no public counterpart
@@ -33,6 +40,7 @@
 1019b2d0  open  89% other: SEH table filter at 0x102d22d9 has no public counterpart
 101ad320  open  89% other: SEH table filter at 0x102d2325 has no public counterpart
 101ad370  open  89% other: SEH table filter at 0x102d27b2 has no public counterpart
+101b2560  open  87% other: unnamed SEH filter/handler funclets at 0x102d2507 are separate in the original; cold blocks (null check, ExitPass) sit at the end there
 10224230  open  other: same SEH scope-table mismatch
 10224410  open  other: same SEH scope-table mismatch
 10224460  open  other: SEH scope table has no public counterpart; filter funclet is g_10224470

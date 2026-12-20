@@ -1,9 +1,14 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+101186f0  layout  -
+1011a670  open  90% regalloc: the original keeps this in ebx and spills the key; with the 8-aligned local needed for and esp,-8 our build never uses ebx, spills this, and the frame is 0x20 not 0x14
+10131710  open  96% schedule: block order follows the profile in the original (bucket wrap-around and the not-found path out of line, hot path straight); FNV hash and bucket walk spelled out in Find as in GetType.cpp; the rest matches
+10134440  open  88% frame: the original keeps the pool-0x24 map pointer in the same stack slot as the int 0x11 temp (frame 0x1c, ours 0x20), and adds the +8 field before +4; ours loads +4 first however it is written
 101349c0  open  96% layout: repeats the vector end comparison at the loop latch and delays saving ebx
 10134bd0  open  88% frame: lower_bound uses its own return slot instead of sharing the comparison iterator at -4
 10134c60  open  regalloc: the build keeps next in eax and copies it to edx at the loop head; the original keeps tail in eax and advances it after the null test
 101350a0  open  89% frame: no frame pointer or spare word; the original also drops this at AddEllipsisParameter
 10135110  open  85% regalloc: LTCG with AddEllipsisParameter visible spills this as expected but loses the L2Symtab end relocation
+10135350  open  72% layout: same operations; the original is laid out in profile order (loop not rotated, esi pushed in the prologue, shared builder-test block placed first)
 1013b180  open  97% regalloc: builder in esi instead of edi and the iterator save is delayed past the null check
 101b3fa0  open  other: the build turns the memcmp result into a boolean with neg/sbb/inc rather than test/sete
 101e6bb0  open  other: the original reserves and releases a 4-byte stack slot (push/pop ecx) that the build omits

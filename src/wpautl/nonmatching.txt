@@ -4,6 +4,7 @@
 10103640  open  85% schedule: forcing the branch order leaves add rather than lea for the bottom-up member address
 10108800  open  93% frame: saves edi before the tracking checks and merges the two zero returns
 101093b0  open  94% regalloc: keeps the symbol in esi instead of edx and merges the two zero returns
+1012dec0  open  94% regalloc: original keeps both info dwords spilled and sizes in 16-bit regs; ours rematerializes the loads
 10138a30  open  regalloc: forcing the index into bl still saves ebx before the early returns and merges the failed lookup exit
 10181510  open  regalloc: the linked code uses lea ecx from eax; forcing eax still leaves add followed by mov
 10181570  open  other: the compiler uses add ecx,0x50 instead of lea ecx,[ecx+0x50] for the summary

@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10169a00  open  76% regalloc: the original keeps the block end in a register (esi) and ebx for the block, with loop alignment padding (profiled build); ours re-reads b->end from memory
 101e6720  open  other: the bitvector-copy and chunk-walk details have not been reconstructed byte-exactly
 101e6830  open  other: the 620-byte name-formatting decision tree has not been reconstructed
 101e6aa0  open  other: the iltype argument passing and newnametab argument list have not been reconstructed byte-exactly

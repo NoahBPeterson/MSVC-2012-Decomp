@@ -1,6 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10098e40  open  96% frame: even with layout 0,1,2,6,7,8,3,4,5 the build saves esi only after the empty graph check
 10103d20  open  81% frame: esi is saved only on the traversal path and the root loads before the TLS store
+101a3690  open  96% layout: same instructions; original has the catch loop top-tested with the 0x581 skip moved out of line and ebx/esi/edi pushed up front (profile block order)
 101a7c60  open  72% frame: missing a stack word and the first-try check precedes the current-region store
 101b4210  open  90% regalloc: the build shifts the flag in eax and folds its mask into the xor update instead of masking edx first
 101b4260  open  75% other: the compiler shifts by three rather than extracting bit four and doubling it, and keeps region in ecx

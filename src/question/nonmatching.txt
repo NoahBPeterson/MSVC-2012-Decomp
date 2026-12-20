@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10046840  open  90% frame: the original has a 4-byte alignment slot (sub esp, 0xc; whole-program link decides it) and puts the cost-improved block out of line (profile)

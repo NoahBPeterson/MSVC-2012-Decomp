@@ -4,6 +4,7 @@
 100f61e0  open  frame: the build omits the stack word and moves the Foreach test to the loop tail
 100f69f0  open  regalloc: the original accumulates the offset in eax and adds the object start directly from memory
 100f7390  open  type: the build zero-extends the bool before pushing it; the original pushes eax directly after setne al
+1011fb00  layout  -
 101b6600  open  frame: the original has an 8-byte-aligned frame (push ebp / and esp,-8) around the loop
 101b6640  open  frame: the original has a /GS cookie and an alloca probe frame
 101b66b0  open  regalloc: the compiler takes the length base from esi, the original from edx

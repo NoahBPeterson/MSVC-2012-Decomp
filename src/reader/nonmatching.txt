@@ -1,5 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1008c500  layout  -
 100be320  open  79% frame: no spare stack word and the TLS free-list head is loaded once rather than tested in memory
+101133e0  open  84% other: original is a 3-target byte-indexed jump table on kind; this build emits compares, and pushes esi early
 10113480  open  96% frame: reserves 16 rather than 20 bytes and loads the old list before testing it
 10135040  open  85% layout: forcing state and the kind test to ecx leaves a different back edge in the underlying-type walk
 10164be0  open  90% frame: eight rather than twelve bytes and reloads the arithmetic type from its local rather than through eax

@@ -2,4 +2,6 @@
 1008fbc0  open  57% frame: the original keeps a frame with two 4-byte slots (push ecx) and stores the zero
 10091160  open  78% other: whole body; original relies on LTCG keeping ecx intact across LsraProcessIntervals and LsraAssignRegsAndSpills, and places LsraBuildGlobalIntervals after the tail jump
 1009cbe0  open  68% frame: whole body; every instruction matches except a dead push ecx/pop ecx frame slot and the TLS fallback block placed after ret
+101474a0  layout  -
+10196990  open  98% frame: original reserves a second (dead) 4-byte frame slot (push ecx twice) and puts the masked start of b in eax and the range pointer in esi; ours swaps them
 10196a30  open  68% frame: whole body; original reserves a dead push ecx/pop ecx frame slot and places LsraPriQResize in a cold block instead of tail-calling LsraPriQUpHeap
