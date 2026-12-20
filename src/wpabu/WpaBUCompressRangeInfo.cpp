@@ -14,7 +14,7 @@ struct tagWPARANGEPARAMINFO {
 int __fastcall MscNumFormalParameters(tagSYMBOL *sym);
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-// @ 0x10198de0 open
+// @ 0x10198de0 open 88% other: ours is 143 bytes against 119; the loop setup and the MscNumFormalParameters bound check differ
 tagWPARANGEPARAMINFO *__fastcall WpaBUCompressRangeInfo(tagFUNC *func, tagWPARANGEPARAMINFO *ranges)
 {
     int used = 1;
