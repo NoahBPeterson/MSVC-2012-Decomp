@@ -1,7 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10097bc0  open  91% schedule: same instructions; original keeps three separate Remove tails in profile block order, ours merges them into one
 100a8b70  open  93% frame: saves esi only after the empty walk test instead of before loading the end tuple
-10104070  open  -
+10104070  open  89% layout: the original enters the loop by a jump to its bottom test; ours tests first
 10105730  open  93% layout: profile block order (cold free paths moved out of line, loop tests inverted) and ecx kept live across SbvFreeList (whole-program knowledge) so the reload of the field is missing
 101ebe70  open  other: emits 4701/4703 with a BV and a symbol table, not byte-exact
 101ebf70  open  other: recursive use search with nesting depth, not byte-exact

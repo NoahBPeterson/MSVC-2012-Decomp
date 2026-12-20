@@ -28,7 +28,7 @@ struct AutoTable {
 };
 extern __declspec(thread) AutoTable *tls_11534;
 
-// @ 0x10104070 open
+// @ 0x10104070 open 89% layout: the original enters the loop by a jump to its bottom test; ours tests first
 unsigned long __fastcall EnumerateAutomatics(void)
 {
     unsigned long count = 0;
