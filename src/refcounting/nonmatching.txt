@@ -1,6 +1,12 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1004e8f0  open  frame: the tree constructor takes the address of an empty allocator; the original only reserves its argument slot
 1004e970  open  regalloc: the original hoists 0x521 into ebx and repeats the comparison to select src or dst
+1004ece0  layout  -
 1008b810  open  other: the original omits the unused edx argument of SsaOptimize and places the failure return first
 1008c2d0  open  other: the original pushes ecx for the unused func parameter of PropagateRefLifetimesBB instead of saving func in ebx
+1008d5e0  open  95% regalloc: the 0x510 skip loop hoists the constant into eax; the original compares the immediate each time, and the profile un-rotates the loops (tests at the loop top)
+10103d70  open  94% layout: same instructions as the original; the profile moves the kind-0x19 unlink block and the MakeBranch block to the end of the function and adds a jmp into the shared Unlink call
+1017c3a0  open  100% layout: the original keeps the loop head with its exit inline and moves the two xor-zero ternary arms and the return-0 to the end; this build rotates the loop and leaves the arms inline
+1019d850  open  96% layout: the profile moves the second type-flag test and the kind 5/3/6 compares behind the return; the build keeps them in line
+101a2f10  open  92% regalloc: the original shares one SbvNextEx call between loop entry and loop-back (we duplicate it) and keeps this/id/info in ebx/edi/esi; here this and id spill
 101e26e0  open  other: a 122-instruction tree rewrite with many conditionally taken branches; not reproduced

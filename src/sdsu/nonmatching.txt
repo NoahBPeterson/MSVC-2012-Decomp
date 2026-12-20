@@ -1,6 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1005fd20  open  91% regalloc: kind stays in al rather than dl and the first intrinsic number is compared in memory
 10061010  open  82% frame: omits the local word and keeps the destination symbol in edi across the second operand checks
+1008cce0  open  95% layout: block order follows the profile; the flag test comes out as test byte [eax+0xb], cl instead of imm 2
 10184cf0  open  80% frame: no local word and the register-kind check folds the later definition kind mask
 101e4680  open  other: 466-byte SDSU argument hoist with many nested tuple rewrites
 101e4860  open  other: 302-byte SDSU tree rewrite; too large to reconstruct from the disassembly

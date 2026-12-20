@@ -1,4 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+101035a0  open  90% frame: original has ebp frame with unused slot, esi=func edi=sym, lea for summary and and-eax-1 bit test (bool cast gives shr+test al,1)
+1016a4a0  open  95% regalloc: the original keeps the global symbol in edi and the call tuple in esi; the build swaps them, and lays the return-0 tail after the return-1 path
+10198de0  open  -
 101ecbf0  open  -
 101ecce0  open  -
 101ecf00  open  -

@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10186800  open  92% schedule: the original tests kind==4 first and moves the 5/3/6 tests and the 0x4fd default out of line after ret (profile block order); the build keeps the chain inline and sets 0x4fd up front

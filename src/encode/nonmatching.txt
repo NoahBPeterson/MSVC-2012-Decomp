@@ -1,2 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+101965f0  open  89% regalloc: total/count are kept in stack slots (ebp-8/-4) with count in ecx and a in ebx in the original; build puts a in ecx, spills a and total and sinks the zero inits past the a>8 test
 101c1e40  open  frame: the original reserves a 0x14-byte frame and saves ebx/esi/edi; the build keeps everything in registers

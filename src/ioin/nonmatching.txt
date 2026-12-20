@@ -1,2 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1019f000  layout  -
 101edf30  open  regalloc: the original keeps the map in ebx and the length in edi/esi, this build swaps those

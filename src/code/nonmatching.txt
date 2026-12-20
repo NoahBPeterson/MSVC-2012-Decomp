@@ -1,4 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100c3e70  open  80% schedule: tls_115d4 store is placed after the tls_115d8 store and tls_115dc load, original stores it first
+100c3f00  layout  -
 100c45f0  open  80% layout: whole body; original hoists tls_115bc - tls_115c0 and t->sym before the tls_115c4 check and places the size==6 branch in cold
 10250920  open  other: the opcode-range decision tree and the Opcode_dope/g_10009fdc flag tests have not been reconstructed byte-exactly
 102509d0  open  other: the assert block's cold placement and the direct global-array access differ

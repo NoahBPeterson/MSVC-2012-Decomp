@@ -2,10 +2,12 @@
 100f17a0  open  81% frame: edi and esi restored before the branches instead of separately at each tail jump
 100fb190  open  71% frame: no spare stack word and the file mapping path reloads the embedded map address
 100ff890  open  93% other: as ModHashName: speed on gives the loop's instructions, and the null-name exit lacks its own xor and ret
+101162b0  open  94% layout: block order follows the profile (cold return-0 blocks and loop step placed differently); logic is the same
 101185c0  open  91% layout: the loop jumps back to a shared null check instead of repeating it at the bottom
 1012ccf0  open  92% frame: reserves twelve bytes instead of sixteen for the timestamp and security cookie
 1018e790  open  frame: the original reserves a stack word on entry and leaves the unused GetL2Ssr argument uninitialized
 1018e7b0  open  82% regalloc: ebx holds the lookup result instead of the resolved mask; sign test replaces test ebx, edx
+10196480  layout  -
 101b14e0  open  100% regalloc: after forcing block order the null checks use opposite registers and test the stored signature first
 101d7160  open  regalloc: cs2 goes in ecx (hoisted above the store of cs) and the native-branch temporaries use eax; the original swaps those choices.
 101d73f0  open  other: the switch over TypeInfo uses a jump table whose cases and the text of the ~30 format strings in read-only data are needed; the outline below is the part that is known from the disassembly.

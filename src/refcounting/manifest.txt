@@ -2,3 +2,4 @@
 refcounting/lifetimes.cpp  ?RefOptimizeLifetimes@@YIXPAUtagFUNC@@@Z  1004e810  /Ob1 /EHs-c-
 refcounting/lifetimes.cpp  ?AddRefLifetime@RefLifetimeInfoArray@@QAEPAURefLifetimeInfo@@H@Z  1004ecb0  /Ob1 /EHs-c-
 refcounting/removerefinstr_ltcg.cpp  ?RemoveRefInstr@RefCounting@@QAEPAVTuple@@PAUtagFUNC@@PAV2@@Z  1008d4b0  ltcg
+refcounting/ChangeRefToAssign.cpp  ?ChangeRefToAssign@RefCountingOpt@@AAEPAVTuple@@PAUtagFUNC@@PAV2@@Z  1008d680  ltcg

@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 oograph/addtype.cpp  ?ooAddType@@YIPAUtagOONODE@@PAUtagOOHASH@@I@Z  1013c500
 oograph/hash.cpp  ?ooHashToken@@YIII@Z  1013ca00
+oograph/ooCreateGraph.cpp  ?ooCreateGraph@@YIPAUtagOOHASH@@H@Z  1013dae0
 oograph/oo.cpp  ?ooIsAncestorNode@@YIHPAUtagOONODE@@0@Z  101f21c0
 oograph/oo.cpp  ?ooIsAncestorToken@@YIHPAUtagOOHASH@@II@Z  101f21e0

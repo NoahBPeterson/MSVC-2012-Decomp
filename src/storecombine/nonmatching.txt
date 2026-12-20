@@ -1,3 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1007dac0  layout  -
+101a3870  open  98% layout: the original places the return-1 block right after the entry test and swaps the two spill slots (self -0xc, t -0x10); both look profile-driven
 10220330  open  regalloc: the original keeps ebx=1 across the early checks and reserves a 0x14-byte frame; the build materialises the 1 at the mask test and reserves 0x10
 10220500  open  other: the original is an 1186-byte pattern matcher walking a tuple DAG for VMOVHP store forms; reproducing it byte-exactly needs the full tuple opcode table and helper set.
