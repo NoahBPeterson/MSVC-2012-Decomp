@@ -12,6 +12,7 @@
 1023e8a0  open  other: TLS symbol table and std::map::find inlining not reproduced
 1023e9b0  open  type: needs LOCBLK internals and helper calls
 1023ead0  open  other: pool-allocated std::map iteration with inlined string compare
+1023eb90  open  96% frame: 4-byte alignment padding slot (push ecx/pop ecx) set by the link, not by the source; rest identical
 1023ec10  open  other: needs entry-point tables and internal helpers
 1023ecf0  open  schedule: order of zeroing, pushes and add ecx,8 differs
 1023ed90  open  other: needs alias tables and internal helpers
@@ -25,4 +26,5 @@
 10240160  open  type: needs SYMBOL/SYM internals and helper calls
 102402f0  open  frame: Release calls [imp_??3@YAXPAX@Z], which cannot be declared dllimport without a C2375 redefinition.
 10240340  open  other: 64-bit seek with overflow checks
+10240a00  open  77% other: everything matches except the call of the SingletonPtr conversion: the original leaves ecx untouched (no this), this build loads the singleton's address into ecx (5 bytes); a temporary instead needs a frame. fatal is stdcall + __assume(0) to get the shared fatal tail without stack cleanup.
 10240b10  open  regalloc: db_typedef register allocation differs; /O2 swaps the wrong registers back.

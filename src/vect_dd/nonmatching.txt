@@ -2,13 +2,16 @@
 100e9050  open  93% other: whole body; original relies on LTCG dropping an unused parameter in DD_Test_MIV so out sits at [ebp+0x20] instead of [ebp+0x24]
 100eae70  open  regalloc: forcing level to esi and loop to edi still pushes esi rather than ecx and uses eax for the outer-loop walk
 100ec990  open  88% frame: one fewer push ecx and passes func to DD_TestReferences where the original drops it
+100ed040  layout  -
 100ed0d0  open  frame: the build omits the second stack slot holding the initial predecessor of the scan
 100edbd0  open  regalloc: the build keeps the doubled level in edi rather than reusing ecx after testing distance
 1015f5b0  open  80% schedule: clears the reference count before setting the graph flag and reuses al to clear the flag on failure
+1015f700  open  64% regalloc: original keeps next in ebx and spills the loop end to [ebp-4], reloading kind via eax and the operand after it; ours keeps all in registers
 10165c60  open  88% frame: omits the ebp frame and spare word and tests both kind masks in al
 10191350  open  schedule: the build restores edi and esi before testing the old head; forced block order still gives a separate return
 101a0fb0  open  frame: missing the stack word at entry; both coefficient calls still receive the unused expression argument
 101a1090  open  97% schedule: loads the definition before testing it instead of comparing the member to zero first
 101a1150  open  frame: the build omits the stack word before saving esi and reloads edx for DD_CreateNPushCoeff
 101a4570  open  regalloc: the original loads kind into al and reloads stride after the comparison instead of keeping it in eax
+101a4c60  open  60% schedule: original keeps the mask test (xor/inc/shl/and 6) and the prev/kind loads separate for each use, and has the ebp frame with a spare word; the build merges them into one test al,6 and one load
 101a6930  open  schedule: the build saves ebx and repeats the sibling test at the bottom instead of jumping to the loop head

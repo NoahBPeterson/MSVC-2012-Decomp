@@ -6,6 +6,7 @@
 101cea50  open  70% other: whole body; original uses push 8/pop ecx/cdq/idiv for signed % 8 where stock /O1 emits mask-and-sign-fix
 101cebc0  open  frame: the original aligns esp to 8 and keeps its two temporaries at [esp+4] and [esp+0xc], where the build has ebp-relative locals; it also tests the flag with test [sym+0x3b], 0x8000 where the original reads it with shr 15 and and 1
 101cec80  open  -
+101cee10  open  82% frame: the original has two more unused 4-byte stack slots (frame 0x210, cookie at ebp-8); also its lea ebx,[stackBuf] is placed after the arg pushes
 101ceee0  open  frame: the compiler needs push esi to keep line across LiGetPrevLine, and uses fs:[0] instead of fs:[2Ch]
 101cef70  open  -
 101cf160  open  -

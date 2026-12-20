@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+misc/MscCreateAirlock.cpp  ?MscCreateAirlock@@YIPAUtagBLOCK@@PAUtagFUNC@@PAU1@@Z  10044ce0
 misc/groups.cpp  ??$MscListGetTail@UtagSYMLIST@@@@YIPAUtagSYMLIST@@PAU0@@Z  100f4aa0
 misc/properties.cpp  ?get_deadParamMap@BottomUpInformation@@QAEIXZ  10101b00  ltcg /Ob1
 misc/log2.cpp  ?log2@@YIJK@Z  1013bd40

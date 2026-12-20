@@ -1,8 +1,10 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1004cc90  open  91% regalloc: keeps opcode in edi instead of spilling it and reloads the type for each call
 100608d0  open  86% frame: missing ebp frame and local word; kind mask uses test instead of and
+100f70c0  open  94% frame: local slots are placed differently (original puts the copy lowest, single and wide overlap) and the success block sits after the epilogue
 1016ff00  open  94% regalloc: size word starts in eax rather than ecx and the shift loop counts down in eax
 101a86d0  open  91% regalloc: keeps the parent in ebx and the temporary destination in esi rather than esi and edx
+101ac070  open  85% regalloc: original keeps the shift amount high word in ebx and spills it to [ebp-4] across allshl (dead store), and puts the factor=0 path and return-0 in cold blocks after ret; ours has neither. Body shape is otherwise identical.
 101aecf0  open  88% frame: omits the ebp frame and both spare words, tests the destination kind in al
 101aed70  open  68% frame: no eight-byte stack alignment or local word; non-leaf path falls through
 101b07d0  open  86% frame: whole body; original reserves a dead push ecx/pop ecx slot, saves edi at entry, and places the recursive call block at the end

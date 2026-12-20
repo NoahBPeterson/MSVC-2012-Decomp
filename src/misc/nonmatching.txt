@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10042540  layout  -
 1004f480  open  80% other: whole body; original places the non-float branch first
 10050e90  open  frame: the original aligns esp to eight before saving esi and edi
 10064d20  open  76% layout: forcing t151 to esi with order 0,2,3,4,5,6,7,8,10,11,12,13,14,15,16,9,1 leaves the kind 11 branch inverted
@@ -6,8 +7,10 @@
 100f40b0  open  92% frame: eight bytes instead of twelve and the head store moves after the value copy
 100f4f00  open  86% inline: the two return paths share one lock release instead of separate destructor calls
 100fa2f0  open  77% frame: edi is saved only on the non-null path, even with layout 0,1,2,4,5,6,7,8,3
+10113340  open  87% schedule: block order follows the profile and the original keeps the tls base in edx (ours loads it into ecx after mov esi,ecx)
 10139c30  open  regalloc: the high half of the 64-bit mask is folded into or ecx,0 instead of xor eax,eax and or eax,ecx
 1013c4e0  open  other: the compiler folds both signed bounds into one unsigned range test
+1014ea10  open  98% frame: the original places the float-mask branch after the ret (profile block order) and has a 12-byte frame (sub esp,0xc) where ours has 8 (push ecx x2); instructions otherwise identical
 1014ed60  open  83% frame: guard at ebp-8 instead of ebp-12 and the 32-byte case stays in the hot body
 101505c0  open  94% regalloc: whole body; original keeps symbol in edx across IsStringLiteral and loads bytes before the null checks without pushing edi
 101540d0  open  92% frame: the original aligns esp to eight bytes before the multiply; even an aligned local is optimized away
@@ -17,9 +20,15 @@
 1016e290  open  87% frame: whole body; original checks kind via bitmask (1<<kind)&6, reserves two push ecx frame slots with leave, and stores t->offset to [ebp-4] before MakeIndir
 10171b90  open  88% frame: whole body; original saves esi after the early null/align exit and places the kind==6 check after kind==2
 1017f8f0  open  other: the original reserves both trailing p2type arguments with push ecx instead of passing explicit zeros
+10181760  open  100% regalloc: original keeps info in ebx then spills it to [ebp-4] and keeps next in edi; ours spills next; Remove called with no edx set
 1018ece0  open  84% other: whole body; original relies on LTCG dropping MscQuestionToAbs's unused edx argument (omits saving edx in edi)
+10193300  open  81% frame: original has ebp frame with 8 unused bytes (whole-program padding), test mem,0 + reload of sym->def, and eax,6, opcode checks ordered 0x50d then 0x524 with shared call block
+10193380  layout  -
+101975c0  layout  -
 1019ce60  open  frame: the original realigns esp to eight bytes before pushing the symbol arguments
 1019d3d0  open  schedule: forcing 0,3,4,1,2 leaves and esi,ecx before the last subtraction instead of and ecx,esi after masking the remainder
+101a91d0  layout  -
+101aaa30  open  97% regalloc: original passes an uninitialised third Init argument as push ecx before mov esi,ecx and has a second 4-byte frame slot; ours hoists mov esi,ecx and has one slot
 101b59f5  open  other: a compiler-generated SEH epilogue, not expressible in C++
 101d5320  open  other: the compiler loads the singleton slot into eax and tests it; the original compares the global in place, and inlines the dead-argument call differently
 101d5380  open  other: the compiler loads the singleton slot into eax and tests it; the original compares the global in place

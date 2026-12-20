@@ -4,6 +4,7 @@ dpcdbg/allocate.cpp  ??$Allocate@$07VCDPCDbgInfoGenerator@DebugInfoClasses@@AAPA
 dpcdbg/templates.cpp  ??$sprintf_s@$0EAA@@@YAHAAY0EAA@DPBDZZ  1023d950
 dpcdbg/debug_symbols.cpp  ??0DPCDebugSSymbols@DebugInfoClasses@@QAE@XZ  1023dc40
 dpcdbg/local_sym_info.cpp  ??0LocalSymInfo@@QAE@ABU0@@Z  1023dd10
+dpcdbg/__B__SingletonPtr_PAUD3DCompilerBlobFuncsHandle___E_global_s.cpp  ??B?$SingletonPtr@PAUD3DCompilerBlobFuncsHandle@@$E?global_symtab_lock@@3PAVrwlock@@AUInitD3DCompilerBlobFuncsHandle@@@@QAEPAUD3DCompilerBlobFuncsHandle@@XZ  1023dd30  ltcg /Ob1 /Oy
 dpcdbg/memory_stream.cpp  ?AddRef@CMemoryIStream@@UAGKXZ  1023de90  /O2
 dpcdbg/addsymtagmapping_1023deb0.cpp  ?AddSymTagMapping@CDPCDbgInfoGenerator@DebugInfoClasses@@AAEXIJ@Z  1023deb0
 dpcdbg/memory_stream.cpp  ?Clone@CMemoryIStream@@UAGJPAPAUIStream@@@Z  1023df20  /O2

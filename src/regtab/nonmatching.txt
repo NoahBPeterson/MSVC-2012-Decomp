@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10093c30  open  93% other: original calls AllocateArray without setting ecx (no mov ecx, 0x16c); /O2 adds a loop pad lea ebx,[ebx]

@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10091990  open  88% inline: the original calls StkInitAllocation without loading its unused this (no ecx reload; neither ltcg nor Ob1 removes it), and its loops sit in profiled block order (tests at the top, body after ret)
 10091fb0  open  regalloc: forcing layout 0,1,4,3,2 leaves the TLS base in ecx and the result in edx instead of the reverse
 1017c6a0  open  other: the original reserves AllocateAutomatics' unused argument with push ecx and omits the final this reload
 1017c6d0  open  inline: the original tail-calls StkInitAllocation without preserving its unused this pointer

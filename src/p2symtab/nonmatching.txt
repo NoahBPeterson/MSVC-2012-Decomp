@@ -1,12 +1,16 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10090a00  open  85% frame: forcing size into edi and TLS index into esi still saves esi only on the local table path
+100f27e0  open  92% layout: profile block order (epilogue inline, unlink block cold); also cmp [mod+0x24] uses ebx not esi
 100f3370  open  89% other: layout 0,1,2,3,5,4 and speed off leave only the linked TLS offset (0x70 instead of 0x3b8)
 100f4ab0  open  89% schedule: with layout 0,2,3,4,1 the list head loads before the symbol store instead of after
+100f4b10  open  94% frame: original reserves sub esp,0xc and pushes ebx in the prologue with one shared exit; ours uses push ecx x2 and pushes ebx inside the loop
 100fa9c0  open  70% regalloc: the original keeps the thread's block in esi and forms the buffer's address
 10116fe0  open  89% regalloc: hash in edx instead of eax and TLS offset folded into the bucket load
 101173a0  open  100% regalloc: saves sym in edi instead of keeping ecx across MdmParamAlignment and SSGetBESym
 10120180  layout  -
+1012cf30  open  93% schedule: registers and instructions match; the original puts the keyread/symtablook block after the return and pushes ebx in the prologue, the build keeps it inline and pushes ebx late
 1012d3b0  open  63% frame: missing a local word and the lookup result stays in eax instead of ecx
+10187b20  open  96% layout: frame is 8 bytes smaller than the original (0x20c4 vs 0x20cc, unknown 8-byte local); original places the kind-7 block out of line after the shared add_comment tail and spills text to the stack, this build keeps the kind-7 block inline and the text spill differs slightly
 101a4a10  open  frame: the original aligns esp to eight bytes before forwarding and restores it from ebp
 101ab7b0  open  regalloc: the build reuses zero in ebx across MdmDataAlignment instead of clearing ecx after the call
 101e0630  open  other: 326-byte name-shortener; the build's loop and register allocation differ from the original

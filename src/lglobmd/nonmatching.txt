@@ -1,2 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10199430  open  97% regalloc: original keeps size in ecx and base in eax for the Init call; ours puts base in ecx, size in edx. Early return is also laid out inline by the profile (je to shared epilogue)
+101996f0  open  92% layout: the profile puts the return-0 block inline (jne to xor/pop/ret) and the early return-1 in cold code; ours keeps dst in edi and the result in ebx where the original has ebx and edi
 1021ee50  open  other: a 490-byte interference rewrite with many branches; not reproduced

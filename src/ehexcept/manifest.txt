@@ -7,6 +7,7 @@ ehexcept/states.cpp  ?EhInitializeBlocks@@YIXPAUtagFUNC@@@Z  10085310
 ehexcept/states.cpp  ?reinit_ehinfo@@YIXXZ  10099720
 ehexcept/states.cpp  ?EhFuncletTuples@@YIPAVTuple@@PAV1@@Z  10099750
 ehexcept/states.cpp  ?new_finally@@YIPAU_finally_info@@XZ  100c4c40
+ehexcept/EhNewCatchLabel.cpp  ?EhNewCatchLabel@@YIPAUtagSYMBOL@@XZ  100c5530
 ehexcept/states.cpp  ?ehtry_pop@@YIPAU_eh_try_info@@XZ  100c55c0
 ehexcept/states.cpp  ?new_ehtry@@YIPAU_eh_try_info@@XZ  100c55e0
 ehexcept/state_init.cpp  ?init_ehinfo@@YIXXZ  100c5630

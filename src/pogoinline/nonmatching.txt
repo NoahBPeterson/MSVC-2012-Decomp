@@ -1,7 +1,18 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1020fc40  open  90% frame: original pushes ebx/edi in the prologue and has a 0x14 frame; ours shrink-wraps them after the flag tests (frame 0x10). Body otherwise identical.
 10210360  open  schedule: /O1 coalesces the 64-bit count accumulation differently and caches the entry list pointer
+10210480  open  96% regalloc: the original keeps the entry list in ebx and the record base in edi with the symbol and record sharing one stack slot (tls read now matches via tls_8); the build puts the record in ebx and the list in esi/edi
+102105f0  open  96% other: same instructions now; only the empty-list guard differs: original hoists eax=0 after all pushes, ours shrink-wraps the guard before push ebx/esi
+10210700  open  95% frame: /Oy and the 8-aligned count give the and esp, -8 frame, but 8 bytes bigger (0x24 vs 0x1c); the original passes a dead ecx as SplitDataSet's list (an ltcg-dropped argument) where this spills list, and the tls block load is ordered differently
+10210890  open  97% left: k loads kind before field_8, list=0 stored with and not mov, MscListNew's junk arg still loads ecx, loop exit block placed after the back jump
 10210a80  open  regalloc: /O1 omits the dead push/pop ecx that the 2005/2008 compiler emitted, and keeps the first pgd load in ecx rather than edx
+10210af0  open  97% regalloc: the original compares the base type as a dword (cmp eax) where this build narrows to cmp al, and adds hasSym+count as lea [esi+edi]
+10210c20  open  90% frame: the original has the double-aligned frame (and esp,-8; fg kept in a stack slot, esi=b edi=edge ebx=flag) that no source gives; the bit-id sum is also scheduled differently
+10210d60  open  96% layout: the original enters the loop by jumping to its bottom test; ours repeats the test before the loop (+9 bytes, push order differs)
+10210f10  open  94% frame: original reserves 8 bytes of locals (one unused, extra push ecx); callee now spills to the site slot like the original (pos before callee). Left: c=0 hoisted before the bounds test, push 0x10 and *out load scheduled differently. Needs ltcg stand-ins so the unused ds and n arguments of PogoInlineBenefit become push ecx
 10211050  open  regalloc: /O1 spills bv to a stack frame and keeps the block in ebx, the original uses edi and no frame
+102110a0  open  96% layout: rest is block order (original jmps into the node loop at its bottom test; for/while/if spellings all give the inverted loop) plus 4 bytes of frame padding (frame align pad); both need forcing
+102111c0  open  94% regalloc: rec/cap get esi/edi swapped (original rec esi, cap edi) and the outer loop is entered by jmp to its test with ebx pushed in the prologue (likely profile layout); bool helper gives test cl,1 where the original has and ecx,1; frame 4 bytes short (padding)
 10211320  open  schedule: /O1 merges the two list passes into one loop and spills the bv differently
 10211480  open  frame: /O1 rounds the FBVNEXTPOS local to a 0x10 or 0x18 frame, never 0x14; register order differs
 10211fd0  open  regalloc: /O1 omits the dead push/pop ecx in the prologue/epilogue
