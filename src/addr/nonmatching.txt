@@ -1,0 +1,3 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10064330  open  85% layout: profiled block order; original shares one second-operand test (jmp back) and puts the return first, the build duplicates the test after the first body
+101b0270  open  -

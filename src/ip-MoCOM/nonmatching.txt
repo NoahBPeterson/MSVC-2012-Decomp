@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1017b6e0  open  95% layout: profile block order (search loop kept at top, first-line test folds into a zero register)

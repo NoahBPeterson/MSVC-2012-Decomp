@@ -2,6 +2,7 @@
 101bfd00  open  schedule: the original pushes esi before the first branch and loads tls_index before fs:[2c]
 101c0430  open  other: STL stream iteration and comparison; source shape not recovered
 101c04d0  open  frame: the original aligns esp to 8 and keeps the key at [esp+0xc]; the build uses a frame
+101c0580  open  92% frame: all instructions match; the original frame is 0x1810 bytes (cookie at ebp-8, narrow buffer at ebp-0x80c), the build 0x1804; the slot at ebp-4 above the cookie is the whole-program pad (c2force only); narrow char[0x808] gives 3 bytes off but is a fudge; 4 bytes at the frame bottom unexplained
 101c0660  open  schedule: the original pushes ecx first and loads tls_index before fs:[0x2c]
 101c06d0  open  frame: the original saves and restores ecx around the call; the build drops the dead pair
 101c0710  open  schedule: the original keeps the security cookie at [ebp-8] and the size constant at 0x412

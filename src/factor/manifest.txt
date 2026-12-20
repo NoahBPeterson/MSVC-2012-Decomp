@@ -1,2 +1,3 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 factor/hashinit.cpp  ?FactHashInit@@YIXXZ  1018f600
+factor/FactPushDownMask.cpp  ?FactPushDownMask@@YIXPAVTuple@@_J@Z  101b0c10

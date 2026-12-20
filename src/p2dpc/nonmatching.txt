@@ -36,15 +36,18 @@
 1022acc0  open  other: needs the array allocations and the AddressOfPhase1 calls
 1022afd0  open  other: needs the thread-local state and symbol-table walk
 1022b360  open  94% regalloc: set iterator homes and the dependency and tag walks differ
+1022c040  open  93% schedule: original has the stack padding slot (push ecx) and keeps the printable-char Append call unmerged, mine tail-merges it with the \b case. Tried: /O2, ltcg, continue forms, split/negated isprint branch, escape-char local, int slots[2] pad: none beat 93%.
 1022c110  open  regalloc: the original keeps a in edi and b in esi; the build uses esi and edx
 1022c160  open  regalloc: original keeps this in edx and uses a memory copy for the map value; this build uses different registers.
 1022c3b0  open  other: needs CFInfo layout and the dominance/tree helper calls
 1022c8c0  open  regalloc: original keeps this in ebx and reuses the argument slot as a loop counter; this build uses different registers.
 1022c960  open  regalloc: the original keeps the loop state in esi/edi; the build assigns other registers
 1022c9b0  open  regalloc: original keeps this in edi and uses inline TLS access; this build uses different registers.
+1022ca40  open  96% regalloc: next-tuple temp lands in eax (orig ecx) and the 16-bit intrinNum==0xb91 compare is cmp word [mem],cx (orig movzx eax + mov esi,0xb91 + cmp ax,si)
 1022cb00  open  other: needs the tagFUNC field layout and context error checks
 1022cc90  open  regalloc: original keeps the source pointer in edx and seed in ecx; this build uses different registers and a larger frame.
 1022d130  open  regalloc: original aligns the stack and keeps this in esi; this build uses a different frame layout.
+1022d1b0  open  94% frame: same size now; original has sub esp,0x28 (one extra 4-byte slot), saves esi in the prologue, loads field_c with movzx, and holds the found node in esi / p in ebx (build swaps them). Map value is long (mangles IJ).
 1022d340  open  regalloc: original keeps this in edi and sym in esi; this build uses different registers.
 1022d3c0  open  other: the multiple stack arguments and the recursive call differ in ordering from the original
 1022d470  open  schedule: the original hoists one add ecx,0x18 into the middle branch and keeps another at the merge; the build emits just one
@@ -53,12 +56,14 @@
 1022e420  open  other: needs the ptrInfo map and interface-class emission
 1022e820  open  other: needs the interface declarations and string globals
 1022ea50  open  other: long macro-emitting sequence with string globals
+1022f010  open  75% frame: original has the link-decided and esp,-8 frame, keeps this in a stack slot, and leaves the loop unrotated (test at top, jmp back); this build rotates it and keeps this in ebx.
 1022f130  open  regalloc: original keeps this on the stack and uses edi for the buffer; this build uses different registers.
 1022f1b0  open  other: needs the array-declaration helper calls and thread-local state
 1022f3e0  open  other: needs UseArray/GenPrimType/GenSymName calls and string globals
 1022f540  open  other: iterates every symbol and calls the declaration helpers
 1022f730  open  type: the original's push_back uses the $07 TCPoolAllocator specialization; g_10021e10 resolves to 0 in the build
 1022f890  open  schedule: original shares the Append call site and keeps this in edi; this build emits separate calls.
+1022f900  open  89% frame: original has the link-decided 4-byte pad slot (second push ecx) and prologue push edi; this/&text land in swapped ebx/edi, body otherwise identical. Tried: hoisted &text pointer (85%), i++ in Format (86%), op declared first / do-while with i after the guard (82%: right regs, but i reuses the arg slot), unsigned i, loop-local reference (no change)
 1022f9c0  open  schedule: the original uses idiv with a pushed constant; the build strength-reduces division by 4
 1022f9f0  open  -
 102301d0  open  regalloc: original keeps this in edi and uses several stack saves; this build uses different registers.
@@ -72,13 +77,18 @@
 10230d50  open  79% frame: whole body; original uses and esp,-8/sub esp,0xc and saves edi in prologue, whereas stock /O1 emits push ecx;push ecx for tagSBVNEXTPOS and shrink-wraps push edi
 10230f40  open  other: needs the math-memory prolog helper calls and opcode tests
 10231380  open  regalloc: original keeps this in edi and tuple in ebx; this build uses different registers.
+10231410  open  84% frame: only the unused 4-byte stack slot (push ecx / pop ecx) is missing; the rest is identical (needs frame:align=pad)
 10231510  open  81% regalloc: whole body; with reg:_this$1=edi every instruction after the first block matches; original computes &text into ecx before the second Append and only caches esi at resourceName
+102315b0  open  88% other: original keeps signed /4 as push 4/pop ebx/idiv (ebx reused for both); /O1 here strength-reduces to cdq/and/sar, same as 0x10233b20
 102316e0  open  regalloc: the original saves `this` with an extra push ecx at entry and reloads it after calls; the build keeps it in a register
 10231730  open  other: large opcode switch with many helper calls
 10231e10  open  other: comparison lowering needs IsTuplePtr and GenVarDecl
 10232350  open  schedule: original uses a jump table with sub-immediate comparisons; this build uses a different branch order.
+10232480  open  89% frame: only the 4-byte alignment padding (push ecx / pop ecx) differs; body is otherwise identical
+10232570  open  90% other: whole body; original does signed /4 as push 4/pop ebx/idiv and reuses bl for the &4 test, stock build emits cdq/and/add/sar and an immediate test; same as 0x10233b20
 10232690  open  -
 102326d0  open  schedule: original uses a chain of subtract-and-compare with three shared Append targets; this build emits a jump table.
+10232790  open  95% frame: body identical; the original has the 4-byte alignment pad (second push ecx) and pushes esi in the prologue, ours pushes esi after the early exit
 10232850  open  other: walks the symbol table and needs exact callback signatures
 10232a60  open  other: array-use loop needs GenArrayUse and the flag-bit test
 10232bd0  open  schedule: original pushes registers in a different order and keeps this in ebx; logic and offsets match.
@@ -89,18 +99,26 @@
 102337c0  open  regalloc: the original saves ecx in the prologue and passes it as the third argument, this build passes esi and omits the save
 102337f0  open  regalloc: original keeps a flag in ebx and this in esi; this build uses different registers.
 10233860  open  other: needs the double-use helper and the exact format string
+10233a10  open  93% schedule: whole body; only the temp passed to GenReinterpreter differs (orig: push ecx before test, value in eax, ecx=esp; ours loads value into ecx, 1 byte longer)
+10233b20  open  95% other: whole body; original does signed /4 as push 4/pop ebx/idiv and reuses bl for the &4 test, stock build emits cdq/and/add/sar and an immediate test; same as 0x101cea50
 10233c10  open  regalloc: the original keeps the return buffer in ecx and esi across both branches, this build spills it to a saved register and tail-duplicates the epilogue
 10233c70  open  regalloc: the build uses a different stack frame and spills; the original keeps the string at ebp-0x1c
+10233cc0  open  82% inline: original keeps the stringstream destructor ??_D as a call (many callers DLL-wide) and zero in ebx; a one-file ltcg build inlines it
 102341a0  open  regalloc: the original keeps the opcode in edx, this build spills it to esi across both calls
 102341d0  open  regalloc: original uses ecx/edx for the inline strlen loop; this build uses edx/eax. 90 bytes both, all else matches.
 10234330  open  other: the original keeps idiv for the divide by 4, this compiler always strength-reduces it to shifts
+10234470  open  81% frame: original has the double-aligned frame (and esp,-8; push ecx pad) from the link and pushes edi in the prologue (loop entered by jmp to its test); this build delays that push behind an entry guard; body otherwise identical
 10234ac0  open  regalloc: the original keeps this in edi, a in edx, b in ecx, i in esi and factors a-b; the build assigns other registers
+10234b40  open  96% regalloc: body and every offset match; the original keeps this in ebx and the block walker in edi, we swap them
 10234c90  open  other: large intrinsic switch with exact opcode constants
 10235350  open  other: the original passes the endl manipulator through a global function pointer and calls operator<< by name, this build uses the DLL-imported std::endl
 10235380  open  regalloc: original keeps index in esi and byte offset in ebx; this build uses different registers.
+10235440  open  92% frame: original is double-aligned (and esp,-8 / push ecx, prologue pushes before the first call) and keeps the thread block pointer in edx with ecx as tls_index
 10235510  open  schedule: original keeps this in edi and uses fs:[0x2c] TLS access inline; this build uses different registers.
 102356d0  open  other: needs the thread-local list walk and symbol flag updates
 10235be0  open  type: the nested TAddrOf* parameter's tag cannot be reproduced by a C++ declaration
+102366b0  open  93% regalloc: src1 is spilled into the instr argument slot and sym kept in ebx in the original (this build does the reverse), and the original frame has 8 more bytes of locals (0x14 vs 0xc)
+102367c0  open  93% regalloc: FindDefSym args use lea eax/edx not ecx; the original reloads d->sym for each use and tests the kind with and eax,6, ours keeps sym in esi and uses test dl,6
 102368b0  open  other: needs FindDefSym and the exact opcode constants
 10236cd0  open  regalloc: the original saves `this` with push ecx / pop ecx around a call; the build keeps it in a register throughout
 10236d50  open  other: needs the ID3D10Blob reflection calls and string globals
@@ -113,6 +131,7 @@
 10237300  open  other: needs the thread-local symbol flags and their exact offsets
 10237930  open  regalloc: the original keeps the result in edx and the type bits in ecx; this build swaps them
 10237990  open  other: the loop walks an SDSU chain from field_18; the source of the chain is not yet known
+102379c0  open  96% frame: original has the unused 4-byte pad slot (push ecx/pop ecx; decided by the link) and keeps t->src in ecx where we use eax
 10237ac0  open  other: needs SymWalkFunction/GetSymHLSLArraySize and exact helpers
 1023af70  open  regalloc: original caches the library name in ebx and reuses eax for GetProcAddress; this build reloads globals and uses different registers.
 1023afe0  open  layout: fatal calls placed in a cold block at the end; the original keeps them inline

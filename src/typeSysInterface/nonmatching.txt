@@ -1,9 +1,11 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10134390  open  layout: the build shares the null and found returns and tests the pointer at the loop bottom
 10134c90  open  85% frame: two iterator words instead of three stack words and a delayed esi save
+10135190  open  98% regalloc: the original keeps the result in esi, the hash in ebx and the bucket in edi (ours ebx/edi/esi), and moves the bucket wrap-around out of line (profile order); lower_bound and the FNV hash are spelled out in Find because this build keeps them as calls
 1013b1e0  open  frame: the build tail-calls SbvOrWithChange instead of reserving a stack word and returning after the call
 1018e380  open  46% inline: whole body; original keeps the vector iterator operator!= out-of-line with an ebp frame, whereas stock /O1 inlines it
 10190590  open  97% regalloc: table stays in esi instead of edi and the recursive result uses edi rather than ebx
+1019d280  open  93% frame: original has the and-esp,-8 aligned frame and moves the kind 5/9 blocks out of line (profile order); body is otherwise the same
 101e70f0  open  regalloc: the original saves ecx across the call and does not tail-call; the build tail-calls
 101e7110  open  regalloc: the original keeps typeTable in edi and file in ebx; the build uses eax/edi
 101e7180  open  regalloc: same iterator shape as DumpNames; name comparison still differs

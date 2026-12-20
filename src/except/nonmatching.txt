@@ -1,6 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101a1340  open  52% schedule: the minus-one store and the copy of func into edi precede the four initial TLS clears
 101a20d0  open  layout: splitting 0,1,2,4/3 leaves a ret instead of a jump to the hot return at 0x101a20f0
+101a2150  open  77% schedule: original lays the cold branches (level=0, tls_dd48 fallbacks) out of line and keeps an unused push ecx slot; tail walk uses ecx/eax differently
 10225950  open  -
 10225bc0  open  -
 10225cf0  open  -

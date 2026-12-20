@@ -1,5 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10047e30  open  layout: the zero-align branch is placed cold in the original and the aligned/base values use different registers here
+100489b0  open  97% layout: same instructions; the original puts the MakeIndir path first and the Copy/MakeEa paths and the Replace*MemOpt Src call after the join (profile block order), and the return-1 jumps back to the early-return epilogue
 1006c270  open  other: register-class walks and save scheduling not reproduced byte-exactly
 1006caa0  open  76% layout: profiled placement of the two rare store blocks; induction variables stay in edi/ebx
 1006cef0  open  schedule: the two register-class loops and their TLS base loads are ordered differently
@@ -17,6 +18,7 @@
 1011b7e0  open  regalloc: the 64-bit displacement test and the many early exits use different registers
 1011d730  open  other: the cold libname call and the flags tests are ordered differently in the original
 1013e8c0  open  schedule: the profile reorders the opcode dispatch and the two-level operand checks
+101414d0  open  81% regalloc: original does not CSE dst->next / src->next loads (so dst gets edi, t ebx, sym spilled to [ebp-4]); loop and branch layout also differ
 10141630  open  layout: the can-replace test branches the other way, and the sym load is hoisted before it in this build
 101416a0  open  other: opcode range/jump-table decisions and TLS register test not reproduced
 10141850  open  schedule: the 64-bit range test and the reg-class checks use different branch shapes

@@ -1,5 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100efe60  open  66% other: the filter and the handler are cold functions without names in the original, funclets of this function here; it also reserves 0x14 bytes of frame where this one reserves 8
+1014d160  open  78% frame: original has a dead push ecx / pop ecx pair, pushes the 3rd arg (ecx) before mov edi,ecx, and loads fn->sym via edx; ours pushes edi
+101b24d0  open  88% frame: original saves ecx/esi/edi at entry (no shrink-wrap) and calls to_be_emitted from a cold block that jumps back; ours shrink-wraps and tail-calls
 101f6260  open  frame: the original aligns esp to 8 and tail-merges the failure path
 101f62c0  open  other: the original needs the exact MSIL type-signature field layout
 101f6330  open  other: the original finds the largest candidate before allocating

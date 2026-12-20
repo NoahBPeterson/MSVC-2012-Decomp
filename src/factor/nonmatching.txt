@@ -1,5 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1004d2d0  open  91% regalloc: original keeps the input in esi as the cursor and spills it to a stack slot; we copy it into edi and spill the remainder instead
 100af010  open  71% regalloc: keeps the wrapper opcode in a register across the factor test instead of reloading it from TLS
 1016ecc0  open  90% frame: one fewer local word and passes zero for the unused merge-sort tail output
+1016f0d0  open  80% frame: original keeps the second factor in a stack slot (ebp frame, push ebx) and loads it after the first abs; we keep all in registers and compare differently
 10170f70  open  87% inline: passes the specialized opcode in ecx to OptInsertUnary and sinks the esi save into the lift loop
+10189aa0  layout  -
 101983c0  open  87% layout: the original keeps the loop's test at its top and jumps back to it (a loop the

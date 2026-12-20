@@ -3,5 +3,6 @@
 1005fc70  open  regalloc: the hash uses esi rather than eax and the TLS offset folds into the bucket load
 100f5480  open  other: the original pushes ecx for the ignored second argument to SetIsBottomUpSafe; the build pushes 1
 10104e80  open  other: the original clears eax again before incrementing it on the true path; the build reuses the initial zero
+1010e5e0  open  88% regalloc: the original loads the TLS base into edx before copying sym to edi and keeps the zero in ecx; the loop body sits after the ret
 101164b0  open  type: the saturation test uses cmp si,cx instead of widening the snapshot and comparing eax with ecx
 101e0b30  open  regalloc: the original keeps the TLS base in esi and recomputes the buffer address for the return;

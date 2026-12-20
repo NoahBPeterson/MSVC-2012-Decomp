@@ -20,9 +20,12 @@ p2dpc/descriptor.cpp  ?CreateDescriptor@ShaderDescriptor@@SIPAU1@XZ  1022c930
 p2dpc/points_to_s015.cpp  ?FindSymToAddrOf@PointsToAnalysis@@CI?ATAddrOf@1@PBT21@PAUtagSYM@@@Z  1022d2a0  /O2
 p2dpc/format.cpp  ?Format@TextBuffer@DPCCodeEmitter@@QAAXPBDZZ  1022d2c0  /GS
 p2dpc/basetype.cpp  ?GenBaseType@DPCCodeEmitter@@IAEXW4BASE_TYPE_ID_TYPE@@@Z  1022d420
+p2dpc/GenCond.cpp  ?GenCond@DPCCodeEmitter@@IAEXEH@Z  1022ef50
 p2dpc/defaulttype.cpp  ?GenDefaultPrimType@DPCCodeEmitter@@IAEXXZ  1022f710
 p2dpc/emit.cpp  ?GenGroupVarStorageClass@HLSLEmitter@@EAEXXZ  102303d0
+p2dpc/GenInterlockedMethodForInterface.cpp  ?GenInterlockedMethodForInterface@HLSLEmitter@@AAEXG@Z  102305f0
 p2dpc/emit.cpp  ?GenMemResourceStoreComplete@DPCCodeEmitter@@IAEXXZ  102314f0
+p2dpc/GenOperator.cpp  ?GenOperator@DPCCodeEmitter@@IAEXK@Z  10232230
 p2dpc/descriptor.cpp  ?GetDescriptorSize@ShaderDescriptor@@CIII@Z  10234110
 p2dpc/fileinfo_s016.cpp  ?GetFileData@EncodedFileInfo@folder_encoder_details@@QAEPBXPAH@Z  10234130
 p2dpc/fileinfo.cpp  ?GetFileName@EncodedFileInfo@folder_encoder_details@@QAEPBDXZ  10234160

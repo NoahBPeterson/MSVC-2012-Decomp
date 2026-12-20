@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10141b80  open  95% regalloc: original keeps t in ebx and the 0xfff mask in edi (and di,[edx+0x10] reuses it, block order differs); the build swaps them and loads the leaf size with movzx / and ax,bx
