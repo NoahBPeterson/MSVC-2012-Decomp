@@ -7,6 +7,7 @@ schedmd/pseudocc.cpp  ?SchmdPseudoCCDef@@YIHPAVTuple@@00@Z  100e51c0  0,20,21,1,
 schedmd/stall.cpp  ?SchmdAdjustRegOutputDepStall@@YIXPAUtagSYM@@PAUtagDAGEDGE@@@Z  100e53a0  0,2,1
 schedmd/k8unit.cpp  ?SchmdGetK8FuncUnit@@YIFPAUtagDAGNODE@@PAPAU1@H@Z  100e5950  0,3,4,2,5,6,7,8,1; counts entry=1000 fill; speed off
 schedmd/separate.cpp  ?SchmdTupRequiresSeparaterResource@@YIHPAVTuple@@@Z  100e59d0  0,1,2,3,4,5,8,9,6,7
+schedmd/macrofusion.cpp  ?SchmdShouldDelayForMacroFusion@@YIHPAUtagDAGNODE@@@Z  100e5a30  0,2,4,5,6,51,52,53,54,3,7,8,9,10,11,13,14,15,16,17,18,19,20,23,25,28,38,39,40,41,42,43,44,45,47,50,21,22,24,48,49,46,32,33,34,35,36,37,26,27~,29,30,31,1,12; reg t375 bl
 schedmd/dynpriority_100e5be0.cpp  ?SchmdComputeDynamicPriority@@YIXPAUtagDAGNODE@@I@Z  100e5be0  0,2,3,53,4,5,6,22,23,24,25,27,28,29,30,39,40,44,45,47,48,50,42,52,31,32,37,33,36,38,51,34,35,43,41,26,46,49/1,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21
 schedmd/dagdecoder.cpp  ?SchmdDagDecoder@@YIHPAUtagDAGNODE@@@Z  100e5d80  0,1,2,3,5,10,11,6,7,8,9,13,14,19,15,16,17,18,20,21,23,24,26,12,22,4,25
 schedmd/fold.cpp  ?SchmdHasFoldableAGI@@YIPAUtagDAGEDGE@@PAUtagDAGNODE@@0@Z  100e5f70  0,6,1,5,7,8,2,3,4~; speed off

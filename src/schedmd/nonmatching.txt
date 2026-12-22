@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100e4a70  open  95% layout: the original moves the Atom switch into the cold piece. This build keeps it inline and uses a separate load before masking the operand size.
-100e5a30  open  91% regalloc: with reg t358 bl only the block order and one instruction differ: for add, and and sub the original loads the first source's kind into al, this build compares it in memory
 100e5fa0  open  93% regalloc: the original keeps the edge in ecx while loading the two nodes. This build copies it to edx and keeps the address replacement paths inline.
 100e6520  open  89% layout: the 0x163 type test uses eax instead of ecx, and the 0x151 and shift cases stay inline instead of in the cold piece
 100e67b0  open  88% regalloc: the original keeps edge in esi and the consumer tuple in edi. This build swaps them and reserves 0x18 bytes of locals instead of 0x14.
