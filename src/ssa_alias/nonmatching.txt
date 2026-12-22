@@ -30,6 +30,7 @@
 10158400  open  schedule: MakeUnary's block is ordered differently after the opcode map
 10158480  open  layout: the cold push-def checks live in a separate section in the original
 10158770  open  schedule: the rewritten-def and hash arguments are placed differently on the stack
+10158800  open  76%
 10158960  open  layout: the cold kind-7 branch is placed after the function in the original
 10168f90  open  other: forward-vector filling not yet matched
 10169320  open  other: the forward-vector pass over a block's instructions and the recursive successor walk are reconstructed, but the opcode sets and the cold block for register operands differ
