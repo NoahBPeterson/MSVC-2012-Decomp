@@ -3,6 +3,7 @@ globopt/killexpr.cpp  ?GoptKillExpr@@YIXPAUtagSYM@@0@Z  10055e90  0,1,2,3,4,5,6,
 globopt/findcopy.cpp  ?GoptFindCopyValue@@YIPAVTuple@@PAV1@0@Z  1005b2e0  0,1,5,6,7,8,9,11,12,13,14,15,36,37,40,44,45,2,4,16,17,18,19,20,21,22,34,35,41,42,43,23,24,25,29,33,39,3,26,27,28,38/10,30,31,32; speed on; copyprop L5#1 off; copyprop L5#3 off; prio _b$1 first; reg _b$1 ebx; prio _sym$1 1; reg _sym$1 edi; prio _s$1 2; prio _base$1 3; reg _base$1 ecx; reg _n$1 edx; recalcload _copySym$1 off; reg _val$1#1 ecx; reg _vs$1 edx; reg s680 ecx
 globopt/legal.cpp  ?GoptSingleUseCopyPropLegal@@YIEPAVTuple@@0PAUtagSYM@@@Z  1009b880  0,2,3,5,6,7,8,9,14,15,4,1/10,11,12,13; frame align pad; prio result first
 globopt/blocks.cpp  ?GoptDeadStores@@YIXPAUtagFUNC@@@Z  1009cb80  frame align pad
+globopt/library_map_bv.cpp  ?_Lrotate@?$_Tree@V?$_Tset_traits@KU?$less@K@std@@V?$UTCPoolAllocator@$03K@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@KPAX@2@@Z  100cf110  0,2,4,6,7,1,3,5
 globopt/checkloop.cpp  ?GoptCheckLoop@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z  101061d0  0,1,3,7,8,4,5,6,9,10,19,2,11,12,18/13,14,15,16,17; reg _node$1 ecx
 globopt/cheapcse.cpp  ?GoptCheckTooCheapCse@@YIXPAVTuple@@@Z  10111310  0,1,2,4,24,25,27,5,14,20,21,22,23,19,3,6,7,8,9,10,11,12,13/15,16,17,18,26
 globopt/cheap.cpp  ?GoptCheckTooCheapCseTree@@YIXPAVTuple@@@Z  10111700  0,5,1,2,3,4,6
@@ -37,6 +38,7 @@ globopt/covered.cpp  ?GoptCoveredBySideEffect@@YIEPAVTuple@@0@Z  1019b170  0,2,4
 globopt/kill.cpp  ?GoptKillExprSym@@YIXPAUtagSYM@@@Z  1019d440  frame align pad
 globopt/walk.cpp  ?GoptWalkList@@YIPAVTuple@@PAPAUtagGOPTLIST@@@Z  1019fbc0  0,2,3,1
 globopt/list.cpp  ?GoptReplaceUse@@YIXPAUtagSYM@@PAVTuple@@1@Z  1019fe60  0,3,4,1,2,5,6
+globopt/library_map_bv.cpp  ?_Rrotate@?$_Tree@V?$_Tmap_traits@IPAUtagBV@@U?$less@I@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@2@@Z  101a0f60  0,2,4,5,7,6,1,3
 globopt/killassigns.cpp  ?GoptKillAssigns@@YIXPAUtagSYM@@0@Z  101a6420  0,1,2,3,10,4/5,6,7,8,9; frame align on
 globopt/singleusecprop.cpp  ?GoptSingleUseCpropDef@@YIXPAUtagSYM@@PAVTuple@@1E@Z  101a7ba0  0,2,8,10,11,3,9/1,4,5,6,7; frame align pad
 globopt/list.cpp  ?GoptGetAvailbleAssign@@YIPAUtagSYM@@PAU1@PAUtagBV@@@Z  101a9760  0,3,4,6,7,1,2,5
@@ -46,3 +48,4 @@ globopt/constant.cpp  ?GoptConstantReturnBlk@@YIXPAUtagBLOCK@@PAUtagFUNC@@@Z  10
 globopt/fold.cpp  ?GoptFoldByteSwap@@YIPAVTuple@@PAV1@@Z  101c3410  prio t273 last; prio t277 first
 globopt/fold.cpp  ?GoptFoldConstantWcslen@@YIPAVTuple@@PAV1@@Z  101c34e0  cse L14 off
 globopt/copyprop.cpp  ?GoptWvmCanCopyPropValue@@YIEPAUtagSYM@@0PAVTuple@@@Z  101c36d0  reg s eax
+globopt/library_map_bv.cpp  ?_Buynode0@?$_Tree_buy@U?$pair@$$CBIPAUtagBV@@@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@2@XZ  101c37b0  frame align pad
