@@ -1,4 +1,6 @@
 // build: /GS
+// @ 0x10228900 exact
+// @ 0x102286d0 exact
 #include "pool.h"
 #include <map>
 

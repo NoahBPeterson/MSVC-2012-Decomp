@@ -5,6 +5,7 @@ misc/properties.cpp  ?get_deadParamMap@BottomUpInformation@@QAEIXZ  10101b00  lt
 misc/log2.cpp  ?log2@@YIJK@Z  1013bd40
 misc/log264.cpp  ?log2_64@@YI_J_J@Z  1014e190
 misc/special_sse.cpp  ?MscCreateSpecialSSEConstant@@YIPAUtagSYMBOL@@QADHHEE@Z  1014eb10  ltcg /EHs-c- /Ob1
+misc/library_allocator.cpp  ??$construct@DAAD@?$allocator@D@std@@QAEXPADAAD@Z  1014ec40
 misc/vector_names.cpp  ?MscConvertConstantValueToName@@YIPADPAEHPAH@Z  1014ece0  /EHs-c-
 misc/properties.cpp  ?get_ipKilledRegsBv@BottomUpInformation@@QAEPAUtagBV@@XZ  1016d5d0  ltcg /Ob1
 misc/runtime.cpp  ?MscFunctionReturnType@@YI?AVTupleType@@PAUtagSYMBOL@@@Z  1017f8f0  ltcg /Ob1 /Zc:wchar_t-
@@ -26,6 +27,7 @@ misc/deadseg.cpp  ?MscSetDeadSegment@@YIXPAUtagSYMBOL@@@Z  101d63a0
 misc/ssr.cpp  ?MscSwapSsrToBeAllocatedSegs@@YIXPAUtagSYMBOL@@0@Z  101d6c70
 misc/tuplistfindsym_ltcg.cpp  ?MscTupListFindSym@@YIPAVTuple@@PAV1@PAUtagSYM@@@Z  101d6ca0  ltcg
 misc/ssrtree.cpp  ?SsrTreeFindTreeInTree@@YIHPAUtagSSRTREE@@0@Z  101d6cd0
+misc/library_string.cpp  ?erase@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEAAV12@II@Z  101d6f30  ltcg
 misc/hashtab.cpp  ?get_hashtab@@YIKPAUhashtab@@KPAH@Z  101d6f90
 misc/hashtab.cpp  ?init_hashtab@@YIPAUhashtab@@HHP6IKK@Z@Z  101d6fe0
 misc/hashtab.cpp  ?put_hashtab@@YIXPAUhashtab@@KK@Z  101d7070

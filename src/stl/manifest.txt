@@ -1,9 +1,13 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 stl/tuple_containers.cpp  ??8?$_String_const_iterator@V?$_String_val@U?$_Simple_types@D@std@@@std@@@std@@QBE_NABV01@@Z  1004ebb0  ltcg
+stl/library_ob0.cpp  ?clear@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@QAEXXZ  100f2350  ltcg /Ob0
 stl/tuple_containers.cpp  ??$_Uninit_def_fill_n@PAIIV?$UTCPoolAllocator@$07I@@I@std@@YIXPAIIAAU?$_Wrap_alloc@V?$UTCPoolAllocator@$07I@@@0@0U_Nonscalar_ptr_iterator_tag@0@@Z  100f30a0  ltcg
 stl/tuple_containers.cpp  ??$_Umove@PAK@?$vector@KV?$UTCPoolAllocator@$07K@@@std@@IAEPAKPAK00@Z  100fab80  ltcg
 stl/tuple_containers.cpp  ??0?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAE@PBD@Z  101018a0  ltcg
+stl/library_ob0.cpp  ?assign@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEAAV12@PBD@Z  10101910  ltcg /Ob0
+stl/library_ob0.cpp  ?append@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEAAV12@PBD@Z  10101990  ltcg /Ob0
 stl/tuple_containers.cpp  ?copy@?$char_traits@D@std@@SAPADPADPBDI@Z  10101a60  ltcg
+stl/library_ob0.cpp  ?_Assign_rv@?$vector@KV?$allocator@K@std@@@std@@QAEX$$QAV12@@Z  10166f20  ltcg /Ob0
 stl/tuple_containers.cpp  ??0?$_List_alloc@$0A@U?$_List_base_types@PAVTuple@@V?$UTCPoolAllocator@$0CB@PAVTuple@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$0CB@PAVTuple@@@@@Z  101a94a0  ltcg
 stl/tuple_containers.cpp  ??$_Buynode@ABQAVTuple@@@?$_List_buy@PAVTuple@@V?$UTCPoolAllocator@$0CB@PAVTuple@@@@@std@@QAEPAU?$_List_node@PAVTuple@@PAX@1@PAU21@0ABQAVTuple@@@Z  101a94f0  ltcg
 stl/tuple_containers.cpp  ??0?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@QAE@I@Z  101b1dc0  ltcg

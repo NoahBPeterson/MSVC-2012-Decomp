@@ -7,6 +7,7 @@
 100ebbf0  open  other: the original chooses among 0x5c8/0x693 unary loads using FindPrevInstrBB and TLS 0x12430; the cold path builds 0x6aa/0x670/0x691 instructions
 100ebe60  open  other: the original builds a seven-argument MakeCall through a stack slot and homes the incoming opcode; no plain declaration reproduces the pushed argument order
 100ef6e0  open  regalloc: the original keeps func in ESI, the TLS base in EDI and tls_index in EBX; its early
+100efc60  open  84%
 100f0f80  open  regalloc: the original keeps the TLS block in ESI and homes ECX; plain source uses different registers
 100f1a50  open  layout: the opcode dispatch uses a jump table and most cases sit in the cold area;
 101819c0  open  layout: almost all of this function lives in the profile's cold area, with branches

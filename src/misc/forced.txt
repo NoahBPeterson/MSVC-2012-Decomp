@@ -80,6 +80,7 @@ misc/findsymintree.cpp  ?SsrTreeFindSymInTree@@YIHPAUtagSSRTREE@@PAUtagSYMBOL@@@
 misc/leaf_checks.cpp  ?MscQuestionMatchLhs@@YI_NPAVTuple@@0@Z  101a91d0  0,1,9,2,8,3,4,5,6,7
 misc/tree_insert.cpp  ?SsrTreeAddTreeToTree@@YIPAUtagSSRTREE@@PAU1@PAUtagBV@@0W4tagMEMPOOL@@@Z  101a99c0  0,1,4,5,7,9,2,3,8,6; frame align pad
 misc/findaddtree.cpp  ?SsrTreeFindAddTreeInTreeBv@@YIHPAUtagBV@@PAUtagSSRTREE@@@Z  101a9a30  0,2,1
+misc/opcode_addr.cpp  ?MscOpcodeAddr@@YIPAVTuple@@PAV1@HE@Z  101aaa30  0,1,5,6,2,3,4; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 misc/movableinrange.cpp  ?MscMovableInRange@@YIHPAVTuple@@00@Z  101acb80  0,1,6,2,3,4,5
 misc/sse_masks.cpp  ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAbsDoubleMask256@@@@QAEPAUtagSYMBOL@@XZ  101d5320  conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?MscCreateSpecialSSEConstant@@YIPAUtagSYMBOL@@QADHHEE@Z dead=0
 misc/sse_masks.cpp  ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAbsFloatMask256@@@@QAEPAUtagSYMBOL@@XZ  101d5380  conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?MscCreateSpecialSSEConstant@@YIPAUtagSYMBOL@@QADHHEE@Z dead=0
