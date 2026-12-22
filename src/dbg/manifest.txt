@@ -28,6 +28,9 @@ dbg/section_writer.cpp  ?AppendDWord@?$SymbolBuffer@$0EAA@@DebugInfoClasses@@QAE
 dbg/words.cpp  ?AppendWord@?$SymbolBuffer@$0EAA@@DebugInfoClasses@@QAEXG@Z  1011a540
 dbg/freelist.cpp  ?GetFreeListInstance@?$PooledMemoryAllocator@$0A@@CPPCollectionClasses@@SIPAUPooledMemoryAllocatorFreelist@@W4tagMEMPOOL@@@Z  1011da80
 dbg/library_pair.cpp  ??$?MPAUtagMOD@@K@std@@YI_NABU?$pair@PAUtagMOD@@K@0@0@Z  1018bbc0
+dbg/regex_vector_size.cpp  ?size@?$vector@V?$sub_match@PBD@std@@V?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@std@@QBEIXZ  1018c680
+dbg/regex_vector_size.cpp  ?capacity@?$vector@V?$sub_match@PBD@std@@V?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@std@@QBEIXZ  1018ca30
+dbg/regex_vector_size.cpp  ?_Unused_capacity@?$vector@V?$sub_match@PBD@std@@V?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@std@@QBEIXZ  1018ca80
 dbg/stringoffsetmap_lookup.cpp  ?Lookup@StringOffsetMap@@QBEIPBD@Z  1018d0d0  ltcg /Ob1 /EHs-c- /Zp16
 dbg/arrays.cpp  ?Append@?$Array@E$0BAAA@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@QAEXABE@Z  1018d370
 dbg/arrays.cpp  ?Append@?$Array@UCV_Line_t@@$0BAA@V?$PooledMemoryAllocator@$0A@@CPPCollectionClasses@@@CPPCollectionClasses@@QAEXABUCV_Line_t@@@Z  101a05b0
