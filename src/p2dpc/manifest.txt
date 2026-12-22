@@ -1,4 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+p2dpc/callsite.cpp  ?message@_Generic_error_category@std@@UBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@H@Z  101c0920  /GS /Zc:wchar_t- /EHs-c-
+p2dpc/callsite.cpp  ?message@_Iostream_error_category@std@@UBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@H@Z  101c0950  /GS /Zc:wchar_t- /EHs-c-
+p2dpc/callsite.cpp  ?message@_System_error_category@std@@UBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@H@Z  10223390  /GS /Zc:wchar_t- /EHs-c-
 p2dpc/library_regex.cpp  ??$?0PAD@?$vector@DV?$allocator@D@std@@@std@@QAE@PAD0PAPAX@Z  10226360
 p2dpc/library_regex.cpp  ??$?8DU?$char_traits@D@std@@V?$allocator@D@1@@std@@YI_NABV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@0@0@Z  10226740
 p2dpc/allocate_spec.cpp  ??$Allocate@$04UD3DCompilerHandle@@@@YIPAUD3DCompilerHandle@@XZ  10226760
