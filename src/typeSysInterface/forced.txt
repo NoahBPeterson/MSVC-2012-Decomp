@@ -7,6 +7,7 @@ typeSysInterface/vftable_at_offset.cpp  ?VftableAtOffset@TypeSystem@@YIPAUVftabl
 typeSysInterface/iunknownname.cpp  ?IsCOMIUnknown@TypeSystem@@YIHPAUtagRICHTYPE@@@Z  10134b10  0,1,3,2,4; speed off
 typeSysInterface/interface_walks.cpp  ?IsCOMInterfaceType@TypeSystem@@YIHPAUtagRICHTYPE@@@Z  10134b40  0,3,4,5,7,8,11,12,2,9,10,13,14,1,6
 typeSysInterface/iswinrtobject.cpp  ?IsWinRTPlatformObject@TypeSystem@@YIHPAUtagRICHTYPE@@@Z  10134ba0  0,4,5,1,2,3
+typeSysInterface/get_type.cpp  ?GetType@TypeSystem@@YIPAUtagRICHTYPE@@PAUtagMOD@@I@Z  10135190  0,1,2,3,5,6,8,9,10,12,14,15,16,13,11,7,4; inline ?lower_bound@?$_Hash@V?$_Umap_traits@IPAUtagRICHTYPE@@V?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CC@U?$pair@IPAUtagRICHTYPE@@@std@@@@$0A@@std@@@std@@QAE?AV?$_List_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBIPAUtagRICHTYPE@@@std@@@std@@@std@@@2@ABI@Z yes; inline ?_Hashval@?$_Hash@V?$_Umap_traits@IPAUtagRICHTYPE@@V?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CC@U?$pair@IPAUtagRICHTYPE@@@std@@@@$0A@@std@@@std@@IBEIABI@Z yes; reg result esi; reg __Val$1 ebx; reg __Num$1 edi
 typeSysInterface/typeisopen.cpp  ?TypeIsOpen@TypeSystem@@YIHPAUtagRICHTYPE@@@Z  1013ab20  0,1,3,2; reg _open$1 ecx
 typeSysInterface/types.cpp  ?AnnotateDetectedOpenTypes@TypeSystem@@YIEPAUtagBV@@@Z  1013b1e0  0,2,3,1; frame align pad
 typeSysInterface/ptrclass.cpp  ?IsPointerToClassOrStructure@TypeSystem@@YIHPAUtagRICHTYPE@@@Z  1018ac90  0,1,2,4,5,6,8,9,7,3

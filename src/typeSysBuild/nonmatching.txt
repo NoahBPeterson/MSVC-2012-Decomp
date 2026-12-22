@@ -1,4 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10117600  open  87% frame: slot takes the table parameter home instead of reusing cursor; the end address is also formed with two adds instead of lea and add.
+10131710  open  36% inline: inlining lower_bound and _Hashval with reg __Where$1 ecx and block order recovers all but the iterator store to the flags slot before loading second.
 10134bd0  open  90% regalloc: map in esi instead of edi; key/mod reloaded from the frame; loop-condition block duplicated
 101350a0  open  89% frame: with AddEllipsisParameter dead=0 (it never reads this) and layout 0,1,2,11,3,6,7,9,10,12,13,14,4,5,8 every instruction matches but the ebp frame and its unused word (push ebp / mov ebp, esp / push ecx / leave). Not frame align pad: that saves esi at the entry, the original after the early exit. Unused, dead and address-taken locals leave no slot here
 1013b180  open  97% regalloc: builder in esi instead of edi and the iterator save is delayed past the null check

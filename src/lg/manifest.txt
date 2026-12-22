@@ -2,6 +2,7 @@
 lg/traversal.cpp  ?LgZtripTest@@YIHPAUtagLOOP@@PAUtagFUNC@@@Z  10049690
 lg/traversal.cpp  ?LgRemoveBreakBlocks@@YIHPAUtagLOOP@@PAUtagFUNC@@@Z  1004a510
 lg/traversal.cpp  ?LgReexamineZtripTestFlags@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z  1004a540
+lg/ztrip_flags.cpp  ?LgReexamineZtripTestFlags1@@YIXPAUtagLOOP@@@Z  1004a600
 lg/reachinfo.cpp  ?LgFreeReachInfoGraph@@YIXPAUtagFLOWGRAPH@@@Z  10083240
 lg/blockreach.cpp  ?LgB1ReachesB2@@YIHPAUtagFUNC@@PAUtagBLOCK@@1@Z  10086110
 lg/traversal.cpp  ?LgMakeSinkPad@@YIHPAUtagLOOP@@PAUtagFUNC@@@Z  10106ab0

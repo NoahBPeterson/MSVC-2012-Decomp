@@ -1,4 +1,6 @@
 // build: /GS /Zc:wchar_t- /EHs-c-
+// @ 0x10229b80 exact
+// @ 0x10229b20 exact
 // @ 0x101c0920 exact
 // @ 0x101c0950 exact
 // @ 0x10223390 exact

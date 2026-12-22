@@ -12,6 +12,7 @@ mod/replaced_symbols.cpp  ?ModGetReplacedSymbol@@YIPAUtagSYMBOL@@PAU1@@Z  101162
 mod/symbol_walks.cpp  ?ModResetSsrList@@YIXXZ  101172c0  0,1,2,6,7,8,3,4,5
 mod/symbol_walks.cpp  ?ModPatchSegmentName@@YIXPAUtagSYMBOL@@@Z  10117330  0,1,2,3,4,5,6,7,8,9,11,12,14,15,13,10
 mod/resolution.cpp  ?ModDoTransitiveReferenceClosure@@YIXPAUtagSYMBOL@@H@Z  10117b80  0,1,2,3,6,4,5; speed off
+mod/reset_symtab.cpp  ?ModResetReplacedSymtab@@YIXXZ  10117d60  0,1,2,3,10,11,12,13,14,16,15,17,19,20,21,22,4,6,7,9,5~,8,18; reg table ebx; reg next eax
 mod/hash.cpp  ?ModHashName@@YIKPBD@Z  101183e0  0,2,3,4,6,7,1,5; speed on
 mod/symbol_walks.cpp  ?ModRemoveFromToBeEmitted@@YIHPAUtagSYMBOL@@@Z  101185c0  0,2,5,6,7,8,1,12,9,11,10,3,4; copyprop L18#1 off
 mod/keys.cpp  ?GetL2Key@tagSSRMAP@@QBEKXZ  1011a700  0,2,3,1

@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10175000  open  72% layout: counts entry=1 fill and speed off recover idiv, but the integer type tests and shared tail of the Init calls differ.

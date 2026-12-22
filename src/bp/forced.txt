@@ -3,6 +3,7 @@ bp/loop_header.cpp  ?BpLoopHeaderHeuristic@@YIHPAUtagBLOCK@@00@Z  100721b0  0,1,
 bp/probabilities.cpp  ?BpComputeFlowgraphProbabilities@@YIXPAUtagFUNC@@@Z  100829a0  frame align pad
 bp/probabilities.cpp  ?BpComputeFlowgraphStaticProbabilities@@YIXPAUtagFUNC@@@Z  100829e0  frame align on
 bp/annotatebranch.cpp  ?BpAnnotateBranchTuple@@YIXPAVTuple@@PAUtagBLOCK@@@Z  10082cc0  0,1,2,4,6,7,3,5,8
+bp/rare_call.cpp  ?BpIsRareCall@@YIHPAVTuple@@@Z  10082e20  0,2,3,4,5,6,7,8,9,10,11,1,13,12; shrinkwrap off
 bp/compare_prediction.cpp  ?BpOpcodeHeuristic@@YIHPAUtagBLOCK@@00@Z  10082ee0  0,3/1,2; speed off; reg branch eax; reg t181 ecx; reg t182 ecx
 bp/compare_prediction.cpp  ?BpPointerHeuristic@@YIHPAUtagBLOCK@@00@Z  10082ff0  0,3/1,2; speed off; reg branch eax; reg t181 ecx; reg t182 ecx
 bp/loopexit.cpp  ?BpLoopExitHeuristic@@YIHPAUtagBLOCK@@00@Z  10083070  0,3,4,1,2

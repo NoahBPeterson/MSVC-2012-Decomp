@@ -1,3 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10053680  open  81% regalloc: type and bits occupy edi and ebx instead of esi and edi; the modifier and pointer tests share a byte load.
 101c1160  open  other: 1758-byte SDSU rewrite; far too large to reconstruct from the disassembly
 101c1840  open  regalloc: needs the same shared return register and TLS accessor as the original

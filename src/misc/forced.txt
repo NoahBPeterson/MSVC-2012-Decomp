@@ -63,6 +63,7 @@ misc/register_collection.cpp  ?MscCanCollectInterProcRegInfo@@YIHPAUtagFUNC@@@Z 
 misc/register_collection.cpp  ?MscCollectRegsKilledByInstr@@YIXPAVTuple@@PAUtagFUNC@@PAUtagBV@@PAH@Z  1016d970  0,1,3,9,4,7,8,5,6,10,2; frame align pad
 misc/register_collection.cpp  ?MscParamIsDead@@YIHPAVTuple@@H@Z  1016d9d0  0,2,3,4,5,6,8,9,10,7,1
 misc/ismisaligned.cpp  ?MscIsMisAligned@@YIHPAVTuple@@H@Z  10171b90  0,2,1,3,6,7,4,5,8,9,10,11,12,13,14
+misc/back_arc.cpp  ?MscAvoidBackArcStoreForwardStall@@YIXPAVTuple@@I@Z  1017a060  0,2,3,5,6,7,8,16,17,24,1,18,19,10,13,14,15,21,9,20,11,12,4,22,23,25,26,27,28; counts entry=1000 bi@17.0=0:0:0 fill; speed off
 misc/ssrtree.cpp  ?SsrTreeCardinality@@YIKPAUtagSSRTREE@@@Z  101814d0  0,1,3,2; frame align pad
 misc/question_branch.cpp  ?MscQuestionRemoveBranch@@YIXAAUQuestionInfo@@@Z  10181760  0,2,3,4,5,6,7,8,1; prio info last; prio next first; prio stop first; reg stop ebx; reg next edi; reg end edi; speed off
 misc/parameters.cpp  ?MscRestrictAlign@@YIEVTupleType@@E@Z  10188e60  0,1,8,9,2,3,4,5,6,7

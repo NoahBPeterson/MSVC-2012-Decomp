@@ -1,8 +1,13 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+optdbg/reaching.cpp  ?_Ufill@?$vector@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@QBDI@std@@@std@@@std@@@std@@U?$_Wrap_alloc@V?$UTCPoolAllocator@$03V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@QBDI@std@@@std@@@std@@@std@@@@@2@@std@@IAEPAV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@QBDI@std@@@std@@@std@@@2@PAV32@IPBV32@@Z  100fe900  ltcg
 optdbg/library_containers_ob0.cpp  ?_Tidy@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@IAEXXZ  1014eba0  ltcg /Ob0
+optdbg/library_containers_ltcg.cpp  ?_Ufill@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@IAEPAEPAEIPBE@Z  1014ebf0  ltcg
 optdbg/library_vector_fill.cpp  ??$_Rotate@PAKHK@std@@YIXPAK00PAH0@Z  101be490
+optdbg/library_vector_ltcg.cpp  ??$rotate@PAK@std@@YIPAKPAK00@Z  101be690  ltcg
 optdbg/library_vector_fill.cpp  ??$_Fill@PAII@std@@YIXPAI0ABI@Z  101daaa0
 optdbg/library_tree_members.cpp  ??$_Move@PAV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@QBDI@std@@@std@@@std@@@std@@PAV12@@std@@YIPAV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@QBDI@std@@@std@@@std@@@0@PAV10@00U_Nonscalar_ptr_iterator_tag@0@@Z  101dab00
+optdbg/library_containers_ltcg.cpp  ??$_Umove@PAE@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@IAEPAEPAE00@Z  101dab20  ltcg
+optdbg/reaching.cpp  ??$_Umove@PAV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@std@@@?$vector@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@std@@U?$_Wrap_alloc@V?$UTCPoolAllocator@$08V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@std@@@@@2@@std@@IAEPAV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@1@PAV21@00@Z  101dab40  ltcg
 optdbg/collections.cpp  ??0?$Buffer@$0BAA@V?$PooledMemoryAllocator@$07@CPPCollectionClasses@@@CPPCollectionClasses@@QAE@XZ  101dab90
 optdbg/collections.cpp  ??0?$Buffer@$0CAA@V?$PooledMemoryAllocator@$07@CPPCollectionClasses@@@CPPCollectionClasses@@QAE@XZ  101dabb0
 optdbg/collections.cpp  ??0?$Buffer@$0HAA@V?$PooledMemoryAllocator@$07@CPPCollectionClasses@@@CPPCollectionClasses@@QAE@XZ  101dabd0
@@ -37,6 +42,8 @@ optdbg/emitter.cpp  ?VisitingSegmentStart@BinaryAnnotationEmitter@OptDbg@@QAEXKP
 optdbg/emitter.cpp  ?VisitingStart@BinaryAnnotationEmitter@OptDbg@@QAEXXZ  101dcf70
 optdbg/library_containers.cpp  ?_Assign_n@?$vector@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@std@@U?$_Wrap_alloc@V?$UTCPoolAllocator@$08V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@std@@@@@2@@std@@IAEXIABV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@2@@Z  101dd140
 optdbg/library_containers.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@PAUInlinedFrame@@V?$UTCPoolAllocator@$07PAUInlinedFrame@@@@@std@@@std@@QAEPAU?$_List_node@PAUInlinedFrame@@PAX@2@PAU32@0@Z  101dd180
+optdbg/library_containers.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@V?$UTCPoolAllocator@$08U?$pair@U?$pair@KK@std@@PAUtagBV@@@std@@@@@std@@@std@@QAEPAU?$_List_node@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@PAX@2@PAU32@0@Z  101dd1c0
 optdbg/library_string_members.cpp  ?_Grow_to@?$vector@DV?$allocator@D@std@@@std@@IBEII@Z  101dd200
+optdbg/library_containers.cpp  ?_Init@?$_Hash@V?$_Umap_traits@U?$pair@KK@std@@PAUtagBV@@V?$_Uhash_compare@U?$pair@KK@std@@VSymRegPairHash@ReachingNameAnalyzer@ReachingName@@U?$equal_to@U?$pair@KK@std@@@2@@2@V?$UTCPoolAllocator@$08U?$pair@U?$pair@KK@std@@PAUtagBV@@@std@@@@$0A@@std@@@std@@IAEXI@Z  101dd230
 optdbg/library_vector_fill.cpp  ?_Inside@?$vector@KV?$allocator@K@std@@@std@@IBE_NPBK@Z  101dd3e0
 optdbg/dbentry.cpp  ?db_entry@DebugSOptimizedCodeSymbols@DebugInfoClasses@@QAEXPAUtagFUNC@@@Z  101dd490
