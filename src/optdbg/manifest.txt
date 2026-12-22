@@ -36,6 +36,8 @@ optdbg/emitter.cpp  ?VisitingSegmentStart@BinaryAnnotationEmitter@OptDbg@@QAEXKP
 optdbg/emitter.cpp  ?VisitingStart@BinaryAnnotationEmitter@OptDbg@@QAEXXZ  101dcf70
 optdbg/library_containers.cpp  ?_Assign_n@?$vector@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@std@@U?$_Wrap_alloc@V?$UTCPoolAllocator@$08V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@std@@@@@2@@std@@IAEXIABV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@2@@Z  101dd140
 optdbg/library_containers.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@PAUInlinedFrame@@V?$UTCPoolAllocator@$07PAUInlinedFrame@@@@@std@@@std@@QAEPAU?$_List_node@PAUInlinedFrame@@PAX@2@PAU32@0@Z  101dd180
+optdbg/library_containers.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@V?$UTCPoolAllocator@$08U?$pair@U?$pair@KK@std@@PAUtagBV@@@std@@@@@std@@@std@@QAEPAU?$_List_node@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@PAX@2@PAU32@0@Z  101dd1c0
 optdbg/library_string_members.cpp  ?_Grow_to@?$vector@DV?$allocator@D@std@@@std@@IBEII@Z  101dd200
+optdbg/library_containers.cpp  ?_Init@?$_Hash@V?$_Umap_traits@U?$pair@KK@std@@PAUtagBV@@V?$_Uhash_compare@U?$pair@KK@std@@VSymRegPairHash@ReachingNameAnalyzer@ReachingName@@U?$equal_to@U?$pair@KK@std@@@2@@2@V?$UTCPoolAllocator@$08U?$pair@U?$pair@KK@std@@PAUtagBV@@@std@@@@$0A@@std@@@std@@IAEXI@Z  101dd230
 optdbg/library_vector_fill.cpp  ?_Inside@?$vector@KV?$allocator@K@std@@@std@@IBE_NPBK@Z  101dd3e0
 optdbg/dbentry.cpp  ?db_entry@DebugSOptimizedCodeSymbols@DebugInfoClasses@@QAEXPAUtagFUNC@@@Z  101dd490
