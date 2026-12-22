@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 emit/reset.cpp  ?EmitResetEmitLists@@YIXXZ  100f4430
+emit/library_tree.cpp  ?_Tidy@?$_Tree@V?$_Tmap_traits@U_GUID@@PAUtagMOD@@ULessGuid@IdScopeManager@@V?$UTCPoolAllocator@$03U?$pair@U_GUID@@PAUtagMOD@@@std@@@@$0A@@std@@@std@@IAEXXZ  101001a0
 emit/comments.cpp  ?obj_comments@@YIXH@Z  101005d0
 emit/segments.cpp  ?extract_base_text_segm@@YIPAUtagSYMBOL@@PAU1@@Z  10116930
 emit/segments.cpp  ?GetSymbolSegment@@YIPAUtagSYMBOL@@PAU1@@Z  1011c9b0
