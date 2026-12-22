@@ -1,4 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+p2symtab/ready_helper.cpp  ?InitFindGlobalReadySymsHelper@@YIXPAUtagSYMBOL@@@Z  1005efd0  0,12,1,2,3,5,8,9,10,11,4~/6,7; frame align pad; reg module edx; reg state eax
+p2symtab/foreach_ssr.cpp  ?foreach_ssr@@YIPAUtagSYMBOL@@PAUtagSYMTAB@@PAU1@@Z  1005f920  0,2,3,4,5,7,8,9,10,11,12,14,1,6/13; reg result ebx; reg table esi
 p2symtab/map_entry.cpp  ?GetEntry@FESYMMAP@@AAEPAUMapEntry@1@PAUtagSYMBOL@@_N1@Z  1005fcb0  0,1,3,4,10,8,9,2/5,6,7; reg sym eax; reg entry edx; reg this ebx; reg previous edi
 p2symtab/attributes.cpp  ?SsrIsAllocateGlobal@@YIHPAUtagSYMBOL@@@Z  1007adc0  0,1,12,13,2,3,4,6,11,7,8,9,10,5~
 p2symtab/name_lookup.cpp  ?SsrIsExternGlobal@@YIHPAUtagSYMBOL@@@Z  1007b020  0,1,12,13,2,3,4,6,7,11,5/8,9,10
@@ -6,6 +8,7 @@ p2symtab/names.cpp  ?funcnewlabel@@YIPAUtagSYMBOL@@PAUtagFUNC@@@Z  1008cf40  fra
 p2symtab/names.cpp  ?newname_mustalign@@YIPAUtagSYMBOL@@IJGW4tagMEMPOOL@@HKE@Z  1008f740  reg t81 esi; reg kind ecx; prio kind first
 p2symtab/name_lookup.cpp  ?newname@@YIPAUtagSYMBOL@@IJGW4tagMEMPOOL@@HK@Z  10090a00  0,2,3/1; reg _size$1 edi; reg t130 esi; shrinkwrap off
 p2symtab/dynamic_init.cpp  ?is_entrypoint_helper@@YIHPAUtagSYMBOL@@H@Z  100cf590  0,1,2,6,7,8,9,10,11,12,13,14,15,17,18,19,20,22,23,16,3,4,5,21
+p2symtab/available.cpp  ?initializers_available@@YIHPAUtagSYMBOL@@@Z  100f1800  0,2,3,5,16,17,6,7,8,9,15,4,19,20,10,11,1/12,13,14,18; shrinkwrap off; reg module ebx; reg p edi
 p2symtab/initializer_order.cpp  ?SsrOrderInitializer@@YIXXZ  100f27e0  0,1,2,15,3,4,11,12,13,14,5,6,7,8,10,9; reg link edx; copyprop L3#15 off; reg last ebx; reg tail edi; speed off
 p2symtab/lookup.cpp  ?SsrRemoveFromDynamicInit@@YIXPAUtagSYMBOL@@@Z  100f3350  frame align pad
 p2symtab/locked_lists.cpp  ?SsrRemoveFromGAllocSymList@@YIHPAUtagSYMBOL@@PAPAUtagSYMLIST@@@Z  100f3370  0,1,2,3,5,4; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
@@ -26,6 +29,7 @@ p2symtab/dup_sym.cpp  ?dupsym@@YIPAUtagSYMBOL@@PAU1@W4tagMEMPOOL@@@Z  10116950  
 p2symtab/symbols.cpp  ?SsrGetKind@@YI?AW4tagSSR_TYPE@@PAUtagSYMBOL@@@Z  10116a20  0,1,2,8,9,5,6,7,3,4
 p2symtab/new_sym.cpp  ?newsym@@YIPAUtagSYMBOL@@W4tagSSR_TYPE@@W4tagMEMPOOL@@@Z  10116a60  0,3,4,5,7,8,9,10,11,14,6,1,2,12,13
 p2symtab/name_lookup.cpp  ?remove_segment@@YIXPAUtagSYMBOL@@@Z  10118570  0,1,14/2,3,4,5,6,7,9,8,10,11,12,13
+p2symtab/put_init.cpp  ?put_init@@YIPAUinitil@@PAU1@PAUtagSYMBOL@@@Z  1011e160  0,6,7,10,14,15,17,19,8,9,18,16,11,12,13/1,2,3,4,5; reg kind cl; shrinkwrap off
 p2symtab/global_lookup.cpp  ?symlookglobal@@YIPAUtagSYMBOL@@KPAUtagMOD@@@Z  1011fa60  0,3,4,5,8,9,6,7,10,11,12,13,16,17,14,15/1,2; conv ?GetL2Ssr@tagSSRMAP@@QAEPAUtagSYMBOL@@_N@Z dead=1
 p2symtab/name_lookup.cpp  ?share_namestring@@YIHPAUtagSYMBOL@@H@Z  10120180  0,2,3,4,5,6,7,12,14,15,8,11,13,1/9,10
 p2symtab/record_types.cpp  ?ssr_sizeof@@YIHW4tagSSR_TYPE@@@Z  101239c0  0,1,2,3,4,5,6,13,16,26,17,18,19,24,27,7,12,15,20,23,8,9,10,14,11,21,22,25/28,30,31,32,29
