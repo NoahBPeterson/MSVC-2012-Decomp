@@ -54,6 +54,8 @@ p2dpc/library_regex.cpp  ??4?$_Vb_reference@U?$_Wrap_alloc@V?$allocator@I@std@@@
 p2dpc/library_regex.cpp  ??8?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@QBE_NABV01@@Z  1022a7f0
 p2dpc/library_regex.cpp  ??9?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@QBE_NABV01@@Z  1022a810
 p2dpc/library_regex.cpp  ??B?$_Vb_reference@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@QBE_NXZ  1022a930
+p2dpc/regex_cmp.cpp  ??R?$_Cmp_collate@V?$regex_traits@D@std@@@std@@QAE_NDD@Z  1022a950
+p2dpc/regex_cmp.cpp  ??R?$_Cmp_cs@V?$regex_traits@D@std@@@std@@QAE_NDD@Z  1022a980
 p2dpc/library_regex.cpp  ??R?$_Cmp_icase@V?$regex_traits@D@std@@@std@@QAE_NDD@Z  1022a9a0
 p2dpc/strings.cpp  ??RCompareUTFStrings@@QAE_NPBE0@Z  1022a9e0  ltcg
 p2dpc/library_regex.cpp  ??Y?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@QAEAAV01@H@Z  1022aa00
