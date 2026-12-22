@@ -81,10 +81,21 @@ struct tagFUNCINFO {
     char field_b3[0x49];
     unsigned field_fc;
 };
+#pragma pack(push, 1)
 struct tagSYMBOL {
-    char field_0[0x58];
-    tagFUNCINFO *info;
+    char field_0[0x20];
+    unsigned flags;                 // 0x20
+    char field_24[0x10];
+    unsigned char kind;             // 0x34
+    char field_35[6];
+    unsigned attributes;            // 0x3b
+    char field_3f[0x19];
+    tagFUNCINFO *info;              // 0x58
+    char field_5c[0x4e];
+    tagSYMBOL *original;            // 0xaa
+    unsigned flags_ae;              // 0xae
 };
+#pragma pack(pop)
 struct tagFUNC {
     tagSYMBOL *sym;
     int field_4;
@@ -105,14 +116,18 @@ extern int g_103fa1b0;
 extern int g_103e78a4;
 extern tagWPACONSTINFO *g_103f985c;
 extern tagWPARANGEDESC **g_103f9860;
-// Stand-ins for the callees: what they leave in ecx and edx decides this caller's registers.
+// The real bodies: what they leave in ecx and edx decides this caller's registers.
 __declspec(noinline) int WpaEntryMightBeTrackable(tagSYMBOL *sym)
 {
-    return sym->info != 0;
+    if (!sym || sym->kind != 4 || !(sym->attributes & 0x8000))
+        return 0;
+    return !(sym->flags & 0x2400);
 }
 __declspec(noinline) int MscCanReorderParams(tagSYMBOL *sym)
 {
-    return sym->info->field_30;
+    if (g_103fa1b0 == 1 && (sym->flags_ae & 0x400))
+        sym = sym->original;
+    return !(sym->flags & 0x2440);
 }
 int MscNumActualParameters(Tuple *);
 int MscNumFormalParameters(tagSYMBOL *);
