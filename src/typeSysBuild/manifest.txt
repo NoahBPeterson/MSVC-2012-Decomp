@@ -22,6 +22,8 @@ typeSysBuild/library_unordered_map.cpp  ?_Assign_n@?$vector@V?$_List_unchecked_i
 typeSysBuild/library_unordered_map.cpp  ?_Init@?$_Hash@V?$_Umap_traits@IPAUtagRICHTYPE@@V?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@IPAUtagRICHTYPE@@@std@@@@$0A@@std@@@std@@IAEXI@Z  10135ec0
 typeSysBuild/table.cpp  ?DestroyTypes@Builder@TypeSystem@@QAEXXZ  1013b120
 typeSysBuild/records.cpp  ?GetString@Builder@TypeSystem@@QAEPBDAAPBD@Z  10190c50
+typeSysBuild/library_unordered_map.cpp  ?_Init@?$_Hash@V?$_Umap_traits@KU?$pair@PAUtagMOD@@PAUtagSYMBOL@@@std@@V?$_Uhash_compare@KU?$hash@K@std@@U?$equal_to@K@2@@2@V?$UTCPoolAllocator@$0CC@U?$pair@KU?$pair@PAUtagMOD@@PAUtagSYMBOL@@@std@@@std@@@@$00@std@@@std@@IAEXI@Z  10191600
+typeSysBuild/library_unordered_map.cpp  ?_Assign_n@?$vector@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBKU?$pair@PAUtagMOD@@PAUtagSYMBOL@@@std@@@std@@@std@@@std@@@std@@U?$_Wrap_alloc@V?$UTCPoolAllocator@$0CC@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBKU?$pair@PAUtagMOD@@PAUtagSYMBOL@@@std@@@std@@@std@@@std@@@std@@@@@2@@std@@IAEXIABV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBKU?$pair@PAUtagMOD@@PAUtagSYMBOL@@@std@@@std@@@std@@@std@@@2@@Z  10191630
 typeSysBuild/conversions.cpp  ??$wcstombs_s@$0EAA@@@YAHPAIAAY0EAA@DPBGI@Z  101a28e0  ltcg /Oi /Zc:wchar_t-
 typeSysBuild/records.cpp  ??$Allocate@$0CE@VILTRP@TypeSystem@@@@YIPAVILTRP@TypeSystem@@XZ  101abe10
 typeSysBuild/records.cpp  ?SkipVirtualBaseClassLeaf@TypeSystem@@YIXPAVTRReader@1@@Z  101acbd0
