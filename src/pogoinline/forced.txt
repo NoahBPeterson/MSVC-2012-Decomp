@@ -1,7 +1,13 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 pogoinline/inline2.cpp  ??$MscListNew@UtagBLOCKLIST@@@@YIPAUtagBLOCKLIST@@HPAPAU0@@Z  1020f6e0  frame align pad
+pogoinline/pogoinlinedecisions.cpp  ?PogoInlineDecisions@@YIXPAUtagCALLGRAPHNODE@@@Z  1020fc40  frame align pad
+pogoinline/pogoinlinedecodeinlineeshape.cpp  ?PogoInlineDecodeInlineeShape@@YIHPAUtagFUNC@@PAUtagPROBEINFO@@PAPAUtagBLOCKLIST@@PAK@Z  10210480  0,1,2,3,4,5,6,7,9,8,10,11,12,13,14,15,16,17,18,19; frame align pad; order 0 22 < 20
+pogoinline/pogoinlinefindrmdrentries.cpp  ?PogoInlineFindRmdrEntries@@YIPAUtagBLOCKLIST@@PAUtagFLOWGRAPH@@PAUtagPOGODATASET@@PAUtagBV@@2@Z  10210890  0,1,4,5,6,22,2,3,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,23; reg _item$1 ebx; reg _block$1 edi
 pogoinline/inline3.cpp  ?PogoInlineFoldableNum@@YIIPAUtagCALLGRAPHNODE@@FF@Z  10210a00  reg _a$1 ecx; reg _i$1 edx; reg _n$1 ecx; reg _node$1 edx
 pogoinline/inline4.cpp  ?PogoInlineMarkDataAddrParam@@YIXPAUtagCALLGRAPHNODE@@KK@Z  10210a80  frame align pad
+pogoinline/pogoinlinemarksubstparamsblock.cpp  ?PogoInlineMarkSubstParamsBlock@@YIXPAUtagBLOCK@@PAUtagSYM@@PAVTuple@@PAUtagBV@@3H@Z  10210d60  frame align pad
+pogoinline/pogoinlineprunebadpicallsites.cpp  ?PogoInlinePruneBadPICallSites@@YIXXZ  102110a0  conv ?PogoInlineUndoPartialInlineDS@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@@Z dead=0; frame align pad
+pogoinline/pogoinlineprunecallsites.cpp  ?PogoInlinePruneCallSites@@YIXXZ  102111c0  shrinkwrap off; reg _callee$1 edi
 pogoinline/pogoinlinesplitcountsblock_102115b0.cpp  ?PogoInlineSplitCountsBlock@@YIXPAUtagBLOCK@@PAUtagPOGODATASET@@1_J@Z  102115b0  prio _i$1 65; reg _i$1 ebx; reg _to$1#1 ebx; reg _link$1#1 ecx
 pogoinline/undo_dataset.cpp  ?PogoInlineUndoPartialInlineDS@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@@Z  10211fd0  frame align pad
 pogoinline/undo_inlinee.cpp  ?PogoInlineUndoPartialInlinee@@YIXPAUtagSYMBOL@@@Z  10212010  frame align pad

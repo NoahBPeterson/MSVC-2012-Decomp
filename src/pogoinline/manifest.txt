@@ -6,6 +6,7 @@ pogoinline/inline.cpp  ?PogoInlineCantDirectSubstParams@@YIHPAUtagPOGODATASET@@P
 pogoinline/pogoinlinecombinermdrds.cpp  ?PogoInlineCombineRmdrDS@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@@Z  1020fb70
 pogoinline/inline.cpp  ?PogoInlineGetParamNumber@@YIHPAVTuple@@0PAUtagSYM@@@Z  10210a40
 pogoinline/inline.cpp  ?PogoInlineGetSymParamNumber@@YIHPAVTuple@@PAUtagSYM@@1@Z  10210a50
+pogoinline/pogoinlinemarkdirectsubstparams.cpp  ?PogoInlineMarkDirectSubstParams@@YIXPAUtagFUNC@@PAUtagPOGODATASET@@PAUtagBV@@@Z  10210af0
 pogoinline/inline.cpp  ?PogoInlineMarkPtInlSuccs@@YIXPAUtagBLOCK@@@Z  10210d30
 pogoinline/inline.cpp  ?PogoInlineOverhead@@YIHPAUtagCALLGRAPHNODE@@0@Z  10210eb0
 pogoinline/inline2.cpp  ?PogoInlinePickFromWorklist@@YIPAUtagBLOCK@@PAPAUtagBLOCKLIST@@@Z  10210ee0

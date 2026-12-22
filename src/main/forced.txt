@@ -1,7 +1,9 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+main/dop2_finalflowopts.cpp  ?dop2_FinalFlowOpts@@YIXPAUtagFUNC@@@Z  100486d0  0,2,6,10,12,13,14,16,17,18,11,15/1,3,4,5,7,8,9
 main/publishframe.cpp  ?PublishFrame@BottomUpInformation@@QAEXXZ  1004f610  conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0
 main/postregopt.cpp  ?dop2_PostLowerPreRegAllocGlobalOpts@@YIXPAUtagFUNC@@@Z  10081d70  0,2,4,8,10,3/1,5,6,7,9; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1
 main/pass_lifecycle.cpp  ?dop2_PostCodegenFlowOpts@@YIXPAUtagFUNC@@@Z  10091c10  0,2,5,6,7,3,4,1
+main/dop2_codegenfinish.cpp  ?dop2_CodegenFinish@@YIXPAUtagFUNC@@@Z  10091c90  0,2,5,16,21,6,7,9,10,12,13,15,11,14/1,3,4,8,17,18,19,20; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?LateGlobalOptimize@@YIXPAUtagFUNC@@HHH@Z dead=1,2,3
 main/emitfunction.cpp  ?dop2_PreEncode@@YIXPAUtagFUNC@@@Z  10092050  0,13,15,1,2,4,5,6,7,8,9,10,12,11/3,14; conv ?Schedule@@YIXPAUtagFUNC@@H@Z dead=1
 main/emitfunction.cpp  ?EmitFunction@@YIXPAUtagFUNC@@@Z  10093810  0,1,4,7,9,11,13,12,2,3,5,6,8,10
 main/pass_lifecycle.cpp  ?startproc@@YIXPAUtagSYMBOL@@@Z  100938d0  0,2,4,5,1,3
@@ -20,6 +22,7 @@ main/startup.cpp  ?InitializeMainThread@@YIXXZ  100f9a20  frame align pad
 main/startup.cpp  ?create_locks@@YIXXZ  100faac0  frame align pad
 main/startup.cpp  ?RegisterAllocator@MEMALLO@@SIXPAU1@K@Z  100fab30  0,2,1; frame align pad
 main/startup.cpp  ?IlClose@@YIXPAUtagILMAP@@@Z  100faeb0  0,1,3,4,5,2
+main/read_globsym.cpp  ?read_globsym@@YIXXZ  100fb670  0,5,6,10~,4,12,7,8,9,11/1,2,3
 main/ilopen.cpp  ?IlOpen@@YIXPAUtagILMAP@@PAD@Z  100fba20  0,2,3/1; frame align pad
 main/aggregate_functions.cpp  ?AddFunctionsToEnclosingAggregateTypes@@YIXXZ  100fcd40  0,15,1,2,3,4,12,5,6,7,11,13,14,8,9,10
 main/globalregalloc.cpp  ?dop2_GlobalRegAlloc@@YIXPAUtagFUNC@@@Z  1016a620  0,1,2,4,5,6,8,9,10,12,16,17,3,7,11/13,14,15
