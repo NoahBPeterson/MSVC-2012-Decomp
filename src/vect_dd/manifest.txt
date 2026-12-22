@@ -24,4 +24,5 @@ vect_dd/trapezoidal_ltcg.cpp  ?DD_TrapezoidalAnalysis@DataDependence@@CIPAVTuple
 vect_dd/loops.cpp  ?DD_ReferenceInLoop@@YI_NPAVTuple@@PAUtagDDReference@@@Z  10167e60  /Ob1
 vect_dd/pointer_array.cpp  ?DD_ConvertPointerToArray@DataDependence@@CIXPAVTuple@@000@Z  101a10f0  ltcg /Ob1
 vect_dd/loops.cpp  ?DD_LoopNotCanonical@DataDependence@@CI_NPAVTuple@@@Z  101a4570  /Ob1
+vect_dd/library_pair.cpp  ??$?MK_J@std@@YI_NABU?$pair@K_J@0@0@Z  101a8b30
 vect_dd/dep.cpp  ?DD_SeperableAdjacentLoopForBounds@DataDependence@@CIPAVTuple@@PAUSubscript@@0@Z  101eb400

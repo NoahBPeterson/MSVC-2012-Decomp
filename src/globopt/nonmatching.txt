@@ -18,6 +18,7 @@
 1010f280  open  79% layout: profile block order and its copied return paths (ours is 333 bytes shorter), registers, stack slots. Built /O2: the original is compiled for speed.
 10110030  open  87% layout: the original keeps its rare paths in the cold area; here they are in line. Also the two kind tests on one operand share a shift, the frame is 0x2c against 0x24, and register and stack slot choices differ
 101119f0  open  89%
+10155fc0  open  88%
 10156070  open  layout: the original places the wide-string branch in the cold area and keeps the result in a different register
 10156380  open  other: the original carries the small-loop flag and the two block pointers in registers and tail-merges the two data-flow calls; this build uses a larger frame and reloads them
 101564e0  open  75% other: the build assigns the loop's bit sets to different registers and merges the allocation blocks
