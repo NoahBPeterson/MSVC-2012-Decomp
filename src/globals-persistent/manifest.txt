@@ -1,0 +1,3 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+globals-persistent/library_error_category.cpp  ?default_error_condition@_System_error_category@std@@UBE?AVerror_condition@2@H@Z  10223360  ltcg
+globals-persistent/library_error_category.cpp  ?name@_System_error_category@std@@UBEPBDXZ  102233c0  ltcg

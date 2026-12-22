@@ -27,6 +27,7 @@ misc/deadseg.cpp  ?MscSetDeadSegment@@YIXPAUtagSYMBOL@@@Z  101d63a0
 misc/ssr.cpp  ?MscSwapSsrToBeAllocatedSegs@@YIXPAUtagSYMBOL@@0@Z  101d6c70
 misc/tuplistfindsym_ltcg.cpp  ?MscTupListFindSym@@YIPAVTuple@@PAV1@PAUtagSYM@@@Z  101d6ca0  ltcg
 misc/ssrtree.cpp  ?SsrTreeFindTreeInTree@@YIHPAUtagSSRTREE@@0@Z  101d6cd0
+misc/library_string.cpp  ?erase@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEAAV12@II@Z  101d6f30  ltcg
 misc/hashtab.cpp  ?get_hashtab@@YIKPAUhashtab@@KPAH@Z  101d6f90
 misc/hashtab.cpp  ?init_hashtab@@YIPAUhashtab@@HHP6IKK@Z@Z  101d6fe0
 misc/hashtab.cpp  ?put_hashtab@@YIXPAUhashtab@@KK@Z  101d7070

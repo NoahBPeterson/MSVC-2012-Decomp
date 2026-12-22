@@ -1,6 +1,9 @@
 // @ 0x1023c930 exact
 // @ 0x1023ccc0 exact
 // @ 0x10240cf0 exact
+// @ 0x1023c950 exact
+// @ 0x1023cba0 exact
+// @ 0x10240cc0 exact
 // Library container members from dpcdbg.obj.
 #include "pool.h"
 #include <map>
