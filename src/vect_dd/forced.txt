@@ -39,4 +39,6 @@ vect_dd/loops.cpp  ?DD_SetDoLoopLevelsInner@DataDependence@@CIXPAVTuple@@H@Z  10
 vect_dd/loops.cpp  ?DD_RecordInnerLoopUse@DataDependence@@CIXPAPAUtagBV@@H@Z  101aa400  frame align pad
 vect_dd/strides.cpp  ?DD_CollectConstant@DataDependence@@CIEPAUCoefficient@@PAVTuple@@1@Z  101aa9b0  0,4,5,9,10,11,14,15,1,2,3,12,13,6,8,7
 vect_dd/mark.cpp  ?DD_MarkNewCoeff@DataDependence@@CIXPAVTuple@@0@Z  101ad880  0,6,7,1,2,3,4,5; speed off
+vect_dd/checked.cpp  ?Addition@?$AdditionHelper@H_JVDDSafeIntException@@$0L@@details@utilities@msl@@SI?AW4SafeIntError@34@ABHAB_JAAH@Z  101ae0d0  0,1,2,3,4,6/5
+vect_dd/checked.cpp  ?Addition@?$AdditionHelper@_J_JVDDSafeIntException@@$09@details@utilities@msl@@SI?AW4SafeIntError@34@AB_J0AA_J@Z  101ae130  0,1,2,3,4,5,6,7,8,18,19/9,17,10,11,12,13,14,15,16
 vect_dd/symbolic_siv.cpp  ?DD_Test_Symbolic_SIV@DataDependence@@CI_NHQAPAVTuple@@PAUSubscript@@1HPAV2@H2H2H2HPAUDVLIST@@PAPAV2@@Z  101b2250  0,6,7/1,2,3,4,5; reg t145 edx; reg t146 ecx; speed off

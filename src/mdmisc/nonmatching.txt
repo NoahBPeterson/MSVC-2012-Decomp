@@ -16,6 +16,7 @@
 1011a7f0  open  frame: the stack cookie and the TLS test shape differ, and rare opcodes moved to a cold block
 1011b7e0  open  56% regalloc: the 64-bit displacement test and the many early exits use different registers
 1011d730  open  other: the cold libname call and the flags tests are ordered differently in the original
+10122c70  open  84%
 1013e8a0  open  100% regalloc: layout 0,1,11/2,3,4,5,6,7,8,9,10 still zero-extends both masked sizes.
 1013e8c0  open  schedule: the profile reorders the opcode dispatch and the two-level operand checks
 101416a0  open  other: opcode range/jump-table decisions and TLS register test not reproduced
