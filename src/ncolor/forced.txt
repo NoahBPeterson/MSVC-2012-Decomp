@@ -50,6 +50,7 @@ ncolor/useinrange.cpp  ?NColPhysregUseInRange@@YIHPAUtagNCOLLIFETIME@@PAUtagSYM@
 ncolor/liveout.cpp  ?NColLiveOutInRegion@@YIHPAUtagNCOLREGION@@IPAUtagSYM@@@Z  100c98f0  0,4,5,1,2,3,6,7,8,9,12,10,11
 ncolor/addload.cpp  ?NColAddLoad@@YIXPAUtagNCOLREGION@@IIII@Z  100c9960  0,1,3,2
 ncolor/loadpoint.cpp  ?NColLoadPoint@@YIIIIPAUtagSYM@@@Z  100c99d0  0,7,1,2,8,3,4,5,6
+ncolor/reposition.cpp  ?NColRepositionLoad@@YIHPAUtagSYM@@IIIPAUtagNCOLLIFETIME@@PAUtagNCOLREGION@@2@Z  100c9a40  0,1,2,10,11,12,13,14,15,17,3,4,16/5,6,7,8,9
 ncolor/compare.cpp  ?NColTupInOtherRegion@@YIHPAUtagNCOLREGION@@I@Z  100c9b40  0,7,8,10,11,1,5,2,3,4,6,9
 ncolor/tupregion.cpp  ?NColInsertTupRegion@@YIXPAUtagNCOLREGION@@II@Z  100c9b70  0,2,3,4,5,6,1
 ncolor/pointreaches.cpp  ?NColPointReachesPoint@@YIHII@Z  100c9ff0  0,1,2,3,5,4
