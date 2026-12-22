@@ -4,6 +4,8 @@ refcounting/optimize_lifetimes.cpp  ?OptimizeLifetimes@RefCountingOpt@@QAEXPAUta
 refcounting/lifetimes.cpp  ??0RefCounting@@QAE@XZ  1004e8f0  conv ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@V?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@@Z dead=1
 refcounting/lifetimes.cpp  ?CanCreateLifetime@RefCounting@@AAE_NPAVTuple@@@Z  1004eab0  0,3,4,1,2
 refcounting/lifetime_map.cpp  ?FindRefPtrEHInfo@RefCounting@@AAEXPAUtagFUNC@@@Z  1004ece0  0,1,2,6,7,8,3,4,5
+refcounting/library_tree.cpp  ?_Lbound@?$_Tree@V?$_Tmap_traits@HPAURefLifetimeInfo@@U?$less@H@std@@V?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@$0A@@std@@@std@@IAEPAU?$_Tree_node@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@PAX@2@ABH@Z  1004edb0  0,1,2,3,5,6,4
+refcounting/library_tree.cpp  ?_Buynode0@?$_Tree_buy@U?$pair@$$CBIJ@std@@V?$UTCPoolAllocator@$07U?$pair@IJ@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIJ@std@@PAX@2@XZ  1004ee70  frame align pad
 refcounting/lifetimes.cpp  ?BuildRefPtrLifetimes@RefCounting@@QAE_NPAUtagFUNC@@@Z  1008b810  0,1,5,2,4,3; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHH@Z dead=1
 refcounting/lifetimes.cpp  ?PropagateRefLifetimes@RefCounting@@AAEXPAUtagFUNC@@@Z  1008c2d0  conv ?PropagateRefLifetimesBB@RefCounting@@AAEXPAUtagFUNC@@PAUtagBLOCK@@@Z dead=1
 refcounting/propagate_block.cpp  ?PropagateRefLifetimesBB@RefCounting@@AAEXPAUtagFUNC@@PAUtagBLOCK@@@Z  1008c300  0,1,2,3,4,5,10,16,17,18,19,20,21,6,11,12,13,14,15,7,8/9; conv ?PropagateRefLifetimeLeaf@RefCounting@@AAEXPAVTuple@@00@Z dead=3; conv ?PropagateRefLifetimeInstr@RefCounting@@AAEXPAUtagFUNC@@PAVTuple@@@Z dead=1

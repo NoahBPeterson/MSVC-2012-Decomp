@@ -1,6 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 inline/float.cpp  ?set_hasNoFloat@BottomUpInformation@@QAEX_N@Z  1004f530
 inline/properties.cpp  ?get_ipKillDerefParamsBv@BottomUpInformation@@QAEPAUtagBV@@XZ  10050f50
+inline/library_iterator.cpp  ?_Getcont@_Iterator_base12@std@@QBEPBU_Container_base12@2@XZ  10096bc0
 inline/init.cpp  ?InlInit@@YIXXZ  100fbee0
 inline/initconsts.cpp  ?InlInitWvm@@YIXXZ  100fbf30
 inline/settings.cpp  ?InlInitUsrSetting@@YIXPAUtagINLINECONSTS@@@Z  100fc1d0
