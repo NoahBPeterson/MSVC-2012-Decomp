@@ -18,7 +18,9 @@ p2dpc/memory.cpp  ??$GenMemoryOp@$04@DPCCodeEmitter@@IAEXIABUptrInfo@@PAVTuple@@
 p2dpc/noop0.cpp  ??$GenNoOp@$03@DPCCodeEmitter@@IAEHIABUptrInfo@@PAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z  10227d80
 p2dpc/sizecheck.cpp  ??$GenSizeCheck@$03@DPCCodeEmitter@@IAEXPAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z  102281b0  ltcg
 p2dpc/library_regex.cpp  ??$_Fill_n@PAIII@std@@YIPAIPAIIABI@Z  10228690
+p2dpc/assigntag.cpp  ??$_Fn@V?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@std@@@@U?$pair@$$CBIUptrInfo@@@std@@U?$pair@IUptrInfo@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@std@@@@PAU?$pair@$$CBIUptrInfo@@@1@$$QAU?$pair@IUptrInfo@@@1@@Z  102286d0  /GS
 p2dpc/library_regex.cpp  ??$_Insert@PBD@?$_Buf@D@std@@QAEXPBD0@Z  102287e0
+p2dpc/assigntag.cpp  ??$_Insert_at@AAU?$pair@$$CBIUptrInfo@@@std@@PAU?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@IUptrInfo@@U?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIUptrInfo@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@1@AAU?$pair@$$CBIUptrInfo@@@1@1@Z  10228900  /GS
 p2dpc/library_regex.cpp  ??$_Rotate@PADHD@std@@YIXPAD00PAH0@Z  10228f50
 p2dpc/library_regex.cpp  ??$_Same@PBDPBDU?$_Cmp_icase@V?$_Regex_traits@D@std@@@std@@@std@@YI_NPBD000U?$_Cmp_icase@V?$_Regex_traits@D@std@@@0@@Z  10229020
 p2dpc/library_regex.cpp  ??$insert@PAD@?$vector@DV?$allocator@D@std@@@std@@QAE?AV?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@D@std@@@std@@@1@V?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@D@std@@@std@@@1@PAD1@Z  102292b0
