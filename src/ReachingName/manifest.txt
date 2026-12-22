@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+ReachingName/library_pair.cpp  ??$?8KK@std@@YI_NABU?$pair@KK@0@0@Z  101e0c00
 ReachingName/state.cpp  ?ComputeGenKill@ReachingNameAnalyzer@ReachingName@@IAEXXZ  101e1140
 ReachingName/state.cpp  ?GetGenKillSet@ReachingNameAnalyzer@ReachingName@@IAEXPAUtagBV@@0PAVTuple@@@Z  101e14f0
 ReachingName/state.cpp  ?MustOwnershipGenSet@ReachingNameAnalyzer@ReachingName@@AAEPAUtagBV@@PAU3@@Z  101e17b0
