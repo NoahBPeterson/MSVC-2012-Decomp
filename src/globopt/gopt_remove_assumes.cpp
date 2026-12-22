@@ -1,10 +1,10 @@
 // Removing assume tuples from the instruction stream during global optimisation.
 // Walks every tuple of the function and drops the ones that are assumptions.
-// @ 0x10155fc0 open 88%
+// @ 0x10155fc0 open 91% layout: the profiled build moves the dst handling to a cold piece; the source differs in the dead-argument drop of Tuple::Remove and register choices for u and dst
 #include "flowblocks.h"
 
 extern "C" unsigned long __readfsdword(unsigned long offset);
-extern int tls_index;                  // plain global: the module's TLS slot index
+extern "C" int _tls_index;             // the CRT's __tls_index
 
 void GoptRemove(Tuple *t);             // 0x10156ee0, void __fastcall
 void SymSetSyDef(tagSYM *sym, Tuple *unused); // 0x101137a0, void __fastcall
@@ -22,26 +22,37 @@ struct tagSymInner {
     void *field_10;                    // 0x10
 };
 
+// Keeps the mask in a local so c2 emits `and eax, 6` instead of `test al, 6`
+// (docs/codegen.md, "A kind test").
+static __forceinline int KindMask(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 void GoptRemoveAssumes(tagFUNC *func)
 {
     tagFLOWGRAPH *graph = func->graph;
     Tuple *end = graph->last->last;            // last block's last tuple
     Tuple *t = graph->first->marker->next;     // first block's first instruction
+    Tuple *next, *dst, *found;
     if (t == end)
         return;
-    int tls_slot = tls_index;            // the original keeps the TLS slot in ebx across the flags
+    int tls_slot = _tls_index;           // the original keeps the TLS slot in ebx across the flags
     for (;;) {
-        Tuple *next = t->next;
+        next = t->next;
         if (t->opcode == 0x58d || t->opcode == 0x58e) {
-            Tuple *dst = t->dst;
+            dst = t->dst;
             if (dst) {
-                if (((1u << dst->kind) & 6) != 0) {
+                if (KindMask(dst)) {
                     tagSYM *sym = dst->sym;
                     if (sym->field_18) {
-                        Tuple *found = 0;
-                        Tuple::FindUse(t, &found);
-                        if (found && found->opcode == 0x577) {
-                            Tuple::Remove(found, 0);
+                        Tuple *use = Tuple::FindUse(t, &found);
+                        if (use && use->opcode == 0x577) {
+                            Tuple::Remove(use, 0);
+                            next = t->next;
                             Tuple::RemoveDst(t, dst);
                             dst = 0;
                         }
@@ -49,10 +60,10 @@ void GoptRemoveAssumes(tagFUNC *func)
                 }
                 if (dst) {
                     Tuple *u = Tuple::MakeUnary(
-                        0x510, *(TupleType *)&t->dst, *(Tuple **)&t->type,
-                        t->src, Tuple::InsertBefore, t);
+                        0x510, t->type, t->dst, t->src,
+                        Tuple::InsertBefore, t);
                     dst = u->dst;
-                    if (((1u << dst->kind) & 6) != 0) {
+                    if (KindMask(dst)) {
                         tagSYM *sym = dst->sym;
                         if (sym->field_18) {
                             tagSymInner *inner = (tagSymInner *)sym->field_0c;

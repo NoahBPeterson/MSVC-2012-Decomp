@@ -8,6 +8,7 @@ mod/current.cpp  ?ModSaveLtcgModule@@YIXXZ  100f7820  0,2/1
 mod/pch_data.cpp  ?ModGetPchData@@YIPAUtagILMAP@@PAUtagMOD@@@Z  100fb190  0,2,3,5,1,4; frame align pad
 mod/hash.cpp  ?ModHashFileName@@YIKPAG@Z  100ff890  0,2,3,4,6,7,1,5
 mod/replaced_symbols.cpp  ?ModMarkSymKeyListAsReferenced@@YIXPAUtagSYMKEYLIST@@@Z  10114ed0  0,1,2,3,9,10,11,4,5/6,7,8; shrinkwrap off
+mod/update_call.cpp  ?ModUpdateSsrFromCall@@YIHPAUtagSYMBOL@@0@Z  10116260  0,1,2,3,4,5,6,20,21/7,8,9,10,11,12,13,14,15,16,17,18,19; prio sym first; reg sym ebx; reg other edi; reg original esi; shrinkwrap off
 mod/replaced_symbols.cpp  ?ModGetReplacedSymbol@@YIPAUtagSYMBOL@@PAU1@@Z  101162b0  0,4,5,2,6,17,18,7,8,9,10,11,12,13,14,16,20,21,1,19,3,15
 mod/symbol_walks.cpp  ?ModResetSsrList@@YIXXZ  101172c0  0,1,2,6,7,8,3,4,5
 mod/symbol_walks.cpp  ?ModPatchSegmentName@@YIXPAUtagSYMBOL@@@Z  10117330  0,1,2,3,4,5,6,7,8,9,11,12,14,15,13,10
@@ -18,11 +19,13 @@ mod/symbol_walks.cpp  ?ModRemoveFromToBeEmitted@@YIHPAUtagSYMBOL@@@Z  101185c0  
 mod/keys.cpp  ?GetL2Key@tagSSRMAP@@QBEKXZ  1011a700  0,2,3,1
 mod/resolution.cpp  ?ModL2SymLook@@YIPAUtagSYMBOL@@K@Z  1011db50  0,3,1,2,4,5; speed off
 mod/keys.cpp  ?ModGetSsrMapFromL1Key@@YIPAUtagSSRMAP@@KPAUtagMOD@@@Z  1011db80  0,2,5,3,4,6,7,1
+mod/dont_merge.cpp  ?ModDontMergeSymbol@@YIHPAUtagSYMBOL@@@Z  101204e0  0,2,3,4,20,21,22,26,27,5,6,11,12,13,14,15,16,17,19,23,24,7,8,9,10,1,18/25
 mod/pch_match.cpp  ?ModCheckPchTimestamp@@YIXPAUtagMOD@@@Z  1012ccf0  0,2/1; frame align pad
 mod/keys.cpp  ?ModSymLook@@YIPAUtagSYMBOL@@KPAUtagMOD@@@Z  1018e790  frame align pad; conv ?GetL2Ssr@tagSSRMAP@@QAEPAUtagSYMBOL@@_N@Z dead=1
 mod/external_filename.cpp  ?ModEnumerateOneExternalFilename@@YIKPAUtagPDBFILELIST@@PAGI@Z  10194620  0,1,2,3,5,4; reg t86 eax; reg t84 eax
 mod/new_definition.cpp  ?ModKeepNewDef@@YIHPAUtagSYMBOL@@0@Z  10196480  0,2,3,4,7,8,10,14,15,1,11,12,13~,5~,9,6
 mod/new_definition.cpp  ?NewMap@tagSSRMAP@@SIPAU1@PAUtagSYMBOL@@K@Z  101ab490  conv ??$MscListNew@UtagSSRMAP@@@@YIPAUtagSSRMAP@@HPAPAU0@@Z dead=0
+mod/native_only.cpp  ?ModManagedGlobalDefIsNativeOnly@@YIHPAUtagSYMBOL@@@Z  101abda0  0,13,14/1,2,3,4,5,6,7,8,9,10,11,12
 mod/symbol_walks.cpp  ?ModProcessNotReadyList@@YIXXZ  101af0a0  0,5/1,2,3,4; reg sym ecx; reg next edx
 mod/pch_match.cpp  ?ModPchMatches@@YIHPAGPADPAUtagPCHFILELIST@@@Z  101b14e0  0,1,2,3,4,5,7,8,9,10,11,13,6,12
 mod/pch_data.cpp  ?ModMapPch@@YIPAUtagILMAP@@PAUtagPCHFILELIST@@@Z  101b1550  0,3,4/1,2
