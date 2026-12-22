@@ -1,5 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 reader/popargsrc.cpp  ?RdrPopArgSrc@@YIPAVTuple@@PAPAUtagTUPSTACK@@@Z  1008c2a0  0,3/1,2
+reader/opeqs.cpp  ?RdrOpEqs@@YIXPAPAUtagTUPSTACK@@PAUtagNODE@@@Z  1008c500  0,1,11,2,10,3,8,4,5,9,6,7
 reader/tuple_stack.cpp  ?RdrNewTupStack@@YIPAUtagTUPSTACK@@XZ  100be320  0,1,3,2; frame align pad
 reader/deref.cpp  ?MarkDerefed@@YIEPAVTuple@@PAH@Z  100dfd50  0,1,3,4,5,6,2; speed on
 reader/unsafequestionarm.cpp  ?RdrUnsafeQuestionArm@@YIEPAVTuple@@H@Z  101132f0  0,1,2,3,7,8,5,6~,4
