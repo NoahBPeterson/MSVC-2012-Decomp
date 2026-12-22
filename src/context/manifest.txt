@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+context/library_list_members.cpp  ?_Min@?$_Tree_val@U?$_Tree_simple_types@K@std@@@std@@SIPAU?$_Tree_node@KPAX@2@PAU32@@Z  100f8420
 context/lifetime.cpp  ?FreeContext@@YIXXZ  100fa110
 context/lifetime.cpp  ?AllocateContext@@YIXXZ  100fa7e0
 context/lifetime.cpp  ?InitNoResetContextMembers@@YIXPAUCContext@@@Z  100fa810
