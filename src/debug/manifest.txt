@@ -1,11 +1,17 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 debug/library_sstream.cpp  ??8error_condition@std@@QBE_NABV01@@Z  101bfc20  ltcg
+debug/library_string.cpp  ?_Getstate@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@AAEHH@Z  101bff80  ltcg /Zc:wchar_t-
+debug/library_string.cpp  ?_Inside@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAE_NPBG@Z  101c00d0  ltcg /Zc:wchar_t-
 debug/assert.cpp  ?assert@@YIXPBGH@Z  101c01d0
+debug/library_string.cpp  ?assign@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QAEAAV12@PBGI@Z  101c03b0  ltcg /Zc:wchar_t-
 debug/library_sstream.cpp  ?default_error_condition@error_category@std@@UBE?AVerror_condition@2@H@Z  101c0790  ltcg
 debug/library_sstream.cpp  ?equivalent@error_category@std@@UBE_NABVerror_code@2@H@Z  101c07b0  ltcg
 debug/library_sstream.cpp  ?equivalent@error_category@std@@UBE_NHABVerror_condition@2@@Z  101c07d0  ltcg
+debug/library_string.cpp  ?erase@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEAAV12@II@Z  101c08a0  ltcg /Zc:wchar_t-
 debug/error_category.cpp  ?name@_Generic_error_category@std@@UBEPBDXZ  101c09c0
 debug/error_category.cpp  ?name@_Iostream_error_category@std@@UBEPBDXZ  101c09d0
+debug/library_string.cpp  ?swap@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QAEXAAV12@@Z  101c0ae0  ltcg /Zc:wchar_t-
+debug/library_string.cpp  ?swap@?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QAEXAAV12@@Z  101c0b20  ltcg /Zc:wchar_t-
 debug/initializers.cpp  sub_102561f0  102561f0
 debug/initializers.cpp  sub_10256210  10256210
 debug/initializers.cpp  sub_10256220  10256220

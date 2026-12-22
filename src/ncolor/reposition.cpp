@@ -59,7 +59,7 @@ static __forceinline int IsConditionalJump(unsigned opcode)
     return 1;
 }
 
-// @ 0x100c9a40 layout
+// @ 0x100c9a40 forced 0,1,2,10,11,12,13,14,15,17,3,4,16/5,6,7,8,9
 int NColRepositionLoad(tagSYM *sym, unsigned position, unsigned a3, unsigned block,
                        tagNCOLLIFETIME *life, tagNCOLREGION *r1, tagNCOLREGION *r2)
 {
