@@ -1,0 +1,2 @@
+# byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+encode/alignment_wins.cpp  ?AlignmentWins@@YIHPAVTuple@@H@Z  101965f0  0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,18,19,1,16; prio offset first; reg offset ebx; reg fitting esi; reg t edx; spill bytes; reg count ecx; prio count last
