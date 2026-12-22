@@ -10,6 +10,7 @@ rgn/rethread.cpp  ?RgnRethreadRegions@@YIXPAUtagFUNC@@H@Z  10103d20  0,2,1; shri
 rgn/rgn.cpp  ?RgnFindContainingKind@@YIPAUtagREGION@@PAU1@W4REGIONKIND@@@Z  10104ff0  0,7,1,2,6,8,3,4,5
 rgn/new_states.cpp  ?RgnCleanupNewStates@@YIXPAUtagFUNC@@PAVTuple@@@Z  101055f0  0,1,16,2,3,4,5,9,10,11,14,15,12,13~/6,7,8; cse L9#5 off; speed off
 rgn/walkpath.cpp  ?RgnWalkRegionPath@@YIXPAVTuple@@PAUtagREGION@@1P6IX01@Z@Z  10106030  0,7,1,2,6,8,3,4,5
+rgn/rgnmakefuncletentry.cpp  ?RgnMakeFuncletEntry@@YIPAUtagSYMBOL@@PADPAU1@H@Z  101164f0  0,2,3,5,8,9,10,11,13,1,4,12/6,7
 rgn/region_walk.cpp  ?RgnRethreadRegion@@YIXPAUtagREGION@@@Z  10177f10  0,1,2,3,4,16,5,6,13,7,8,12,14,15,9,11,10; reg t229 ecx; speed off
 rgn/state_table.cpp  ?RgnBuildStateTable@@YIXPAUtagFUNC@@@Z  10182ac0  0,1,2,3,8,10,11,12,13,14,15,16,17,18,4,6,7,5/9; shrinkwrap off
 rgn/handleregion.cpp  ?RgnDREHandleRegion@@YIXPAUtagREGION@@@Z  101878b0  0,1,4,2,3; speed off
