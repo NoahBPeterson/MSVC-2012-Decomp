@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+rgn/library_tree.cpp  ?insert@?$set@PAUtagLOCBLK@@U?$less@PAUtagLOCBLK@@@std@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@std@@QAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@PAUtagLOCBLK@@@std@@@std@@@std@@_N@2@ABQAUtagLOCBLK@@@Z  100fe300
 rgn/rgn.cpp  ?RgnPostOrderTraversal@@YIXPAUtagREGION@@P6IX0@Z@Z  10177ee0
 rgn/rgn.cpp  ?RgnPreOrderTraversal@@YIXPAUtagREGION@@P6IX0@Z@Z  10187890
 rgn/rgn.cpp  ?RgnDeleteDeadRegions@@YIXPAUtagREGION@@@Z  101878d0
