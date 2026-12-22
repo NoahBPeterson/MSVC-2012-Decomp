@@ -1,16 +1,23 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 typeSysBuild/symbol_types.cpp  ?StoreVirtualFuncSymbol@Builder@TypeSystem@@QAEXPAUtagSYMBOL@@PAUtagMOD@@@Z  101189a0  /Ob1
 typeSysBuild/new.cpp  ?New@Merger@TypeSystem@@SIPAV12@XZ  1012e040
+typeSysBuild/library_tree_members.cpp  ?_Init@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$00@std@@@std@@IAEXI@Z  1012e140
+typeSysBuild/library_tree_members.cpp  ??$_Uninit_fill_n@PAV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@std@@IV12@U?$_Wrap_alloc@V?$UTCPoolAllocator@$0CD@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@std@@@@@2@V12@@std@@YIXPAV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@0@IPBV10@AAU?$_Wrap_alloc@U?$_Wrap_alloc@V?$UTCPoolAllocator@$0CD@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@std@@@@@std@@@0@0U_Nonscalar_ptr_iterator_tag@0@@Z  1012ec50
 typeSysBuild/library_unordered_map.cpp  ?_Init@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CD@U?$pair@II@std@@@@$0A@@std@@@std@@IAEXI@Z  1012ecb0
 typeSysBuild/library_unordered_map.cpp  ?_Assign_n@?$vector@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@std@@U?$_Wrap_alloc@V?$UTCPoolAllocator@$0CD@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@std@@@@@2@@std@@IAEXIABV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@@Z  1012ee00
 typeSysBuild/appendbase.cpp  ?AppendBaseType@LookupContext@TypeSystem@@AAEXPAUtagRICHTYPE@@0@Z  1012f740
 typeSysBuild/records.cpp  ?GetVftableRecord@PdbTRP@TypeSystem@@UAEPBUlfVftable@@I@Z  1012fd50
+typeSysBuild/library_tree_members.cpp  ??$_Fn@V?$UTCPoolAllocator@$0CE@U?$_List_node@U?$pair@$$CBIU?$pair@HJ@std@@@std@@PAX@std@@@@U?$pair@$$CBIU?$pair@HJ@std@@@std@@U23@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0CE@U?$_List_node@U?$pair@$$CBIU?$pair@HJ@std@@@std@@PAX@std@@@@PAU?$pair@$$CBIU?$pair@HJ@std@@@1@$$QAU41@@Z  1012fe60
+typeSysBuild/library_tree_members.cpp  ??R?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@QBE_NABI0@Z  10130390
 typeSysBuild/vftable.cpp  ?SkipPadding@TRReader@TypeSystem@@QAEXXZ  10130630
 typeSysBuild/records.cpp  ?IsAtEndOfFile@TRReader@TypeSystem@@QAEHXZ  10130660
 typeSysBuild/mapping.cpp  ??$WalkDependenciesOfArrayRecord@UlfArray@@VTIMappingVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfArray@@AAVTIMappingVisitor@0@@Z  10130670
 typeSysBuild/mapping.cpp  ??$WalkDependenciesOfProcedureRecord@UlfProc@@VTIMappingVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfProc@@AAVTIMappingVisitor@0@@Z  10130890
 typeSysBuild/records.cpp  ?SkipString@TRReader@TypeSystem@@QAEXXZ  10131fb0
+typeSysBuild/library_tree_members.cpp  ?_End@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@$00@std@@@std@@IAE?AV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@2@I@Z  10132440
 typeSysBuild/records.cpp  ?GetTypeRecord@MergedTRP@TypeSystem@@UAEPBUlfEasy@@IPAH@Z  101331c0
+typeSysBuild/library_tree_members.cpp  ??R?$equal_to@I@std@@QBE_NABI0@Z  101331f0
+typeSysBuild/library_tree_members.cpp  ??9?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@PAUtagRICHTYPE@@@std@@@std@@@std@@QBE_NABV01@@Z  10133fe0
 typeSysBuild/table.cpp  ?DestroyTypes@Builder@TypeSystem@@QAEXXZ  1013b120
 typeSysBuild/records.cpp  ?GetString@Builder@TypeSystem@@QAEPBDAAPBD@Z  10190c50
 typeSysBuild/conversions.cpp  ??$wcstombs_s@$0EAA@@@YAHPAIAAY0EAA@DPBGI@Z  101a28e0  ltcg /Oi /Zc:wchar_t-
@@ -28,6 +35,7 @@ typeSysBuild/mapping.cpp  ??$WalkDependenciesOfClassRecord@UlfClass@@VTIMappingV
 typeSysBuild/mapping.cpp  ??$WalkDependenciesOfFunctionArgumentList@UlfArgList@@VTIMappingVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfArgList@@AAVTIMappingVisitor@0@@Z  101e6c70
 typeSysBuild/mapping.cpp  ??$WalkDependenciesOfMemberFunctionRecord@UlfMFunc@@VTIMappingVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfMFunc@@AAVTIMappingVisitor@0@@Z  101e6ce0
 typeSysBuild/mapping.cpp  ??$WalkDependenciesOfPointerRecord@UlfPointer@@VTIMappingVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfPointer@@AAVTIMappingVisitor@0@@Z  101e6d40
+typeSysBuild/library_tree_members.cpp  ??$_Copy_backward@PAV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@QBDI@std@@@std@@@std@@@std@@PAV12@@std@@YIPAV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@QBDI@std@@@std@@@std@@@0@PAV10@00U_Nonscalar_ptr_iterator_tag@0@@Z  101e6d70
 typeSysBuild/initializers.cpp  sub_10294e60  10294e60
 typeSysBuild/initializers.cpp  sub_10294e70  10294e70
 typeSysBuild/initializers.cpp  sub_10294e80  10294e80

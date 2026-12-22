@@ -17,10 +17,12 @@ globopt/cse.cpp  ?GoptListCount@@YIHPAUtagGOPTLIST@@@Z  1015f4d0  ltcg /Ob1
 globopt/cse.cpp  ?GoptListAddUnique@@YIPAUtagGOPTLIST@@PAU1@PAVTuple@@@Z  10160c20  ltcg /Ob1
 globopt/pool.cpp  ?GoptListAlloc@@YIXXZ  10161970
 globopt/walk.cpp  ?GoptSingleUseCpropAliasRefSym@@YIXPAUtagSYM@@@Z  10197e90
+globopt/library_containers.cpp  ?_Max@?$_Tree_val@U?$_Tree_simple_types@K@std@@@std@@SIPAU?$_Tree_node@KPAX@2@PAU32@@Z  1019b260
 globopt/bottomup.cpp  ?get_ipRecursive@BottomUpInformation@@QAE_NXZ  101a85f0
 globopt/small.cpp  ?GoptGetCondCode@@YIEPAVTuple@@@Z  101aa750
 globopt/assume.cpp  ?GoptCheckAssumeNoevalExpr@@YIEPAVTuple@@PAH@Z  101aa940  ltcg
 globopt/small.cpp  ?GoptSetInstrBlock@@YIEPAVTuple@@PAH@Z  101ac530
 globopt/cse.cpp  ?GoptMarkNodesDontUse4CSE@@YIEPAVTuple@@PAH@Z  101af1c0  ltcg /Ob1
 globopt/equiv.cpp  ?GoptMakeEquivSym@@YIPAUtagSYM@@PAU1@VTupleType@@KJ@Z  101b13b0
+globopt/library_containers.cpp  ??$insert@U?$pair@IPAUtagBV@@@std@@@?$_Tree@V?$_Tmap_traits@IPAUtagBV@@U?$less@I@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@1@$$QAU?$pair@IPAUtagBV@@@1@@Z  101c3110
 globopt/copyprop.cpp  ?GoptWvmCanCopyProp@@YIEPAVTuple@@0@Z  101c35f0

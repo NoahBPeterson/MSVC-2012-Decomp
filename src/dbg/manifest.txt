@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+dbg/library_less.cpp  ??R?$less@I@std@@QBE_NABI0@Z  100fa750
 dbg/arrays.cpp  ??0?$Buffer@$0BIAA@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@QAE@XZ  100fe420
 dbg/arrays.cpp  ?Append@?$Array@D$0BAAA@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@QAEXQBDI@Z  100fe480
 dbg/hashed.cpp  ??0?$HashedArray@UPair@?$Map@_KK$0BAA@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@$0BAA@UPairHash@23@V?$PooledMemoryAllocator@$03@3@@CPPCollectionClasses@@QAE@XZ  100fe540  ltcg /Ob1 /EHs-c- /GS
