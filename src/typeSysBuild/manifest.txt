@@ -28,6 +28,8 @@ typeSysBuild/conversions.cpp  ??$wcstombs_s@$0EAA@@@YAHPAIAAY0EAA@DPBGI@Z  101a2
 typeSysBuild/records.cpp  ??$Allocate@$0CE@VILTRP@TypeSystem@@@@YIPAVILTRP@TypeSystem@@XZ  101abe10
 typeSysBuild/records.cpp  ?SkipVirtualBaseClassLeaf@TypeSystem@@YIXPAVTRReader@1@@Z  101acbd0
 typeSysBuild/mapping.cpp  ??$WalkDependenciesOfVirtualBaseClassLeaf@UlfVBClass@@VTIMappingVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfVBClass@@AAVTIMappingVisitor@0@@Z  101ad2f0
+typeSysBuild/library_unordered_map.cpp  ?_Init@?$_Hash@V?$_Umap_traits@PAGPAVPdbTRP@TypeSystem@@V?$_Uhash_compare@PAGU?$hash@PAG@std@@U?$equal_to@PAG@2@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@PAGPAVPdbTRP@TypeSystem@@@std@@@@$0A@@std@@@std@@IAEXI@Z  101af5f0
+typeSysBuild/library_unordered_map.cpp  ?_Assign_n@?$vector@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@QAGPAVPdbTRP@TypeSystem@@@std@@@std@@@std@@@std@@U?$_Wrap_alloc@V?$UTCPoolAllocator@$0CF@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@QAGPAVPdbTRP@TypeSystem@@@std@@@std@@@std@@@std@@@@@2@@std@@IAEXIABV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@QAGPAVPdbTRP@TypeSystem@@@std@@@std@@@std@@@2@@Z  101af620
 typeSysBuild/records.cpp  ??$Allocate@$0CF@VMergedTRP@TypeSystem@@@@YIPAVMergedTRP@TypeSystem@@XZ  101b2e40
 typeSysBuild/records.cpp  ??$Allocate@$0CF@VPdbTRP@TypeSystem@@@@YIPAVPdbTRP@TypeSystem@@XZ  101b38d0
 typeSysBuild/guidne.cpp  @!=@8  101b3f80
