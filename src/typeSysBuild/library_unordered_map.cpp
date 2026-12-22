@@ -8,6 +8,8 @@
 // @ 0x1012eaf0 exact
 // @ 0x10135630 exact
 // @ 0x10135660 exact
+// @ 0x10135d90 exact
+// @ 0x10135ec0 exact
 // Library unordered_map members from typeSysBuild.obj.
 #include "pool.h"
 #include <unordered_map>
