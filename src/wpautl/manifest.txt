@@ -5,6 +5,7 @@ wpautl/entries.cpp  ?WpaSymIsSafe@@YIHPAUtagSYM@@@Z  100cea50  ltcg /Ob1
 wpautl/entries.cpp  ?WpaChkEntryCG@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@Z  100cead0  ltcg /Ob1
 wpautl/symbols.cpp  ?WpaSetSymNoRestrict@@YIXPAUtagSYM@@W4WPA_PHASE@@@Z  100ceb20  /Ob1
 wpautl/entries.cpp  ?WpaCallHasUnknownUnaliasedSideEffect@@YIHPAVTuple@@@Z  100ced00  ltcg /Ob1
+wpautl/warning_table_map.cpp  ??$_Fn@V?$UTCPoolAllocator@$0DA@U?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@std@@@@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@AAU23@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0DA@U?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@std@@@@PAU?$pair@QAUtagMOD@@VWARNING_TABLE@@@1@AAU41@@Z  100f8460
 wpautl/params.cpp  ?WpaEntryConstParamInfo@@YIPAUtagCONSTPARAMINFO@@PAUtagSYMBOL@@@Z  10107070
 wpautl/params.cpp  ?WpaEntryConstGlobInfo@@YIPAUtagCONSTGLOBINFO@@PAUtagSYMBOL@@@Z  101070d0
 wpautl/params.cpp  ?WpaEntryMemRefAlignParamInfo@@YIPAUtagMEMREFALIGNPARAMINFO@@PAUtagSYMBOL@@@Z  101080f0

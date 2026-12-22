@@ -1,21 +1,29 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 reader/popargsrc.cpp  ?RdrPopArgSrc@@YIPAVTuple@@PAPAUtagTUPSTACK@@@Z  1008c2a0  0,3/1,2
 reader/opeqs.cpp  ?RdrOpEqs@@YIXPAPAUtagTUPSTACK@@PAUtagNODE@@@Z  1008c500  0,1,11,2,10,3,8,4,5,9,6,7
+reader/stack_push.cpp  ?RdrTupStackPush@@YIXPAPAUtagTUPSTACK@@PAVTuple@@@Z  1008ca20  0,1,2,3,4,5,9,6/7,10,8; reg tail eax; reg after ecx; reg next edx; counts entry=1000 bi@17.0=0:0:0 bi@21.0=0:0:0 fill; speed off
+reader/entry_symbol.cpp  ?RdrGetEntrySymbol@@YIPAVTuple@@PAPAUtagTUPSTACK@@@Z  100bdec0  0,1,2,4,6,3/5
 reader/tuple_stack.cpp  ?RdrNewTupStack@@YIPAUtagTUPSTACK@@XZ  100be320  0,1,3,2; frame align pad
 reader/deref.cpp  ?MarkDerefed@@YIEPAVTuple@@PAH@Z  100dfd50  0,1,3,4,5,6,2; speed on
 reader/unsafequestionarm.cpp  ?RdrUnsafeQuestionArm@@YIEPAVTuple@@H@Z  101132f0  0,1,2,3,7,8,5,6~,4
 reader/tuple_stack.cpp  ?RdrInsertPrelist@@YIXPAUtagTUPSTACK@@@Z  10113480  0,1,2,3,4,5,6,8,9,7; frame align pad; reg t203 ecx
 reader/freetupstack.cpp  ?RdrFreeTupStack@@YIXPAUtagTUPSTACK@@@Z  10113510  0,2/1
 reader/tuple_stack.cpp  ?RdrTupStackPop@@YIPAVTuple@@PAPAUtagTUPSTACK@@@Z  10113740  0,2,4,1/3
+reader/stack_gen.cpp  ?RdrTupStackGen@@YIPAVTuple@@PAUtagTUPSTACK@@PAV1@@Z  101137d0  0,6,10,7,2,3,4,5,8,13,9,11,12,1/14,15; frame align pad; reg where edi; reg tail ebx; spill k0; reg after ecx; reg next edx; counts entry=1000 bi@45.0=0:0:0 fill; speed off; reg t254 edx
+reader/devirt_params.cpp  ?RdrFindDevirtualizationParams@@YIXPAUtagNODE@@AAPAUtagRICHTYPE@@AAJAAPAUtagSYMBOL@@@Z  10134ef0  0,1,2,3,6,7/4,5
 reader/finddevirtualization.cpp  ?RdrFindDevirtualizationParamsFromExtract@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@AAJ@Z  10134f70  0,1,2,3,5,6,9,7,8,4~
 reader/static_types.cpp  ?RdrGetStaticType@@YIPAUtagRICHTYPE@@PAUtagILTREE@@@Z  10135040  0,1,2,3~,5,7,4~,6
 reader/static_types.cpp  ?RdrMatchIntrinsic@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@AAJ@Z  10135250  0,2,3,4,5,1; speed off; reg t158 eax
 reader/matchargument.cpp  ?RdrMatchArgument@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@@Z  101352b0  0,1,8,3,9,4,5,6,7~,2~
 reader/matchextract.cpp  ?RdrMatchExtractOrField@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@AAJ@Z  10135300  0,1,2,6,7,8,3,4,5
+reader/long_addr_aux.cpp  ?RdrCheckLongAddrAux@@YIXPAVTuple@@H@Z  10147520  0,1,3,4,5,13,16,6,9,11,12,10,2,7/8,14,15; frame align pad
 reader/genthunk.cpp  ?RdrGenerateThunk@@YIXPAUtagFUNC@@P6IX0PAVTuple@@@Z@Z  1014d050  frame align pad
 reader/move_cmp.cpp  ?RdrMoveCmpToBranch@@YIXPAVTuple@@PAUtagTUPSTACK@@@Z  1016c900  0,1,2,4,3; reg left ecx
 reader/appendpostlist.cpp  ?RdrAppendPostList@@YIXPAUtagTUPSTACK@@@Z  1016cb50  frame align pad
+reader/hoist_calls.cpp  ?RdrTopStackHoistCalls@@YIXPAVTuple@@PAUtagTUPSTACK@@@Z  10176650  0,3,4,9,10,13,14,11,12,1,2~,5,7,8/6; frame align pad; spill k0xffe
 reader/hoisttupstack.cpp  ?RdrHoistTupStack@@YIXPAUtagTUPSTACK@@@Z  10177bd0  frame align pad; reg t148 ecx
+reader/xmm_flags.cpp  ?RdrSetXmmFlagsFromTuple@@YIXPAUtagFUNC@@PAVTuple@@@Z  1017ec20  0,2,4,7,8,9,11,10/1,3,5,6
+reader/unextract_type.cpp  ?RdrGetUnextractType@@YI?AVTupleType@@PAVTuple@@@Z  10191d50  0,1,4,5,6,7,8,11,13,2,3,15,14,17,12,9/16,10; reg t edi; reg def ebx
 reader/tuple_stack.cpp  ?RdrCompareOps@@YIXPAPAUtagTUPSTACK@@W4p1opcodes_e@@@Z  10194c90  0,1,2,3,7,10,11,9,4,5,8,6; reg _slots edx
 reader/operand_checks.cpp  ?RdrArgIsStringLiteral@@YIHPAVTuple@@I@Z  101a9ba0  0,13,14,1,2,3,4,7,9,10,12,8,11/5,6
 reader/static_types.cpp  ?RdrRevArgs@@YIPAUtagTUPSTACK@@PAU1@@Z  101aca50  0,2,6,7,8,10,11,1,9/3,4,5

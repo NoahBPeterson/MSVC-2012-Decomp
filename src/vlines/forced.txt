@@ -2,4 +2,5 @@
 vlines/ranges.cpp  ?LinVirtualToLineRange@@YIPAUtagLINERANGE@@K@Z  100c0220  0,1,2,4,5,10,7,6,8,9,11,12,3
 vlines/ranges.cpp  ?LinVirtualToPhysicalExtended@@YIKKPAPAGPAPAUtagSOURCEHASH@@@Z  10194250  0,1,3/2; speed off; headmerge L3#1 off; reg t141 eax; reg t142 eax; reg t143 eax; reg line ebx; reg file edi; reg range esi; reg t140 ecx
 vlines/ranges.cpp  ?LinSetInlineeLineNumber@@YI_NPAUtagFUNC@@PAUtagCANDIDATES@@K@Z  10196b30  0,7,8,1,2,5,3,4,6; prio _func first; reg _func esi
+vlines/linsetlinenum.cpp  ?LinSetLinenum@@YIKK@Z  10198a60  0,2,3,4,5,6,7,8,10,15,11,13,14,1,9,12; shrinkwrap off; reg _line$1 edi; reg _range$1 edx; reg _number$2 ebx; recalc _physical$1 off
 vlines/lines.cpp  ?LinCloneLineMap@@YIXPAPAUtagLINERANGE@@0@Z  101edfc0  shrinkwrap off

@@ -16,6 +16,7 @@ optimize/opthoistoutsideeffect.cpp  ?OptHoistOutSideEffect@@YIHPAVTuple@@@Z  101
 optimize/operand_types.cpp  ?OptExtractUnsigned@@YIPAVTuple@@PAV1@0@Z  101700b0  0,1,2,3,5,6,10,11,4,8,9,7; speed off; reg expr ebx; reg shift edi
 optimize/isdataref.cpp  ?OptIsDataRef@@YIHPAVTuple@@@Z  10170220  0,2,7,8,3,4,5,6,1
 optimize/equaltrees.cpp  ?OptAreEqualTrees@@YIHPAVTuple@@0@Z  10170b80  0,3,4,1,2
+optimize/rebuild_src.cpp  ?OptRebuildSrc@@YIPAVTuple@@PAV1@@Z  1018d860  0,1,3,4,5,6,10,14,15,16,17,18,21,2~,19,20,7,8,9,11,12,13; frame align pad
 optimize/hasconst.cpp  ?OptHasConst@@YIPAVTuple@@PAV1@@Z  101a4c00  0,4,5,1,2,3,6,7,8
 optimize/source_tree.cpp  ?OptChangeSrcType@@YIXPAVTuple@@VTupleType@@@Z  101a84f0  frame align pad
 optimize/optispuretree.cpp  ?OptIsPureTree@@YIHPAVTuple@@@Z  101accd0  0,1,2,5,9,26,10,11,18,21,22,19,20,24,25,6,7,8,4,3,23/12,13,14,15,16,17; reg t381 ebx

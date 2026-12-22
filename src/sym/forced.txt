@@ -1,5 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 sym/promote.cpp  ?SymPromoteTmpvar@@YIXPAUtagSYM@@H@Z  1008f830  frame align pad
+sym/symwalkfunction.cpp  ?SymWalkFunction@@YIXPAUtagFUNC@@P6IXPAUtagSYMWALKDATA@@@ZH@Z  10090730  0,1,2,3,4,5,6,9,10,12,15,7,8,11/13,14; reg t231 ebx; spill t228
 sym/symalloc.cpp  ?SymAllocPool@@YIPAUtagSYMPOOL@@XZ  10093a80  0,1,2,3,5,7,8,6,4
 sym/temporary.cpp  ?SymMakeTmpVar@@YIPAUtagSYM@@VTupleType@@@Z  100a7370  0,1,2,3,4,7,8,14,15,9,10,11,12,13,5,6
 sym/temporary.cpp  ?SymMakeHashVar@@YIPAUtagSYM@@VTupleType@@@Z  100a7410  0,1,2,3,4,7,8,14,15,9,10,11,12,13,5/6

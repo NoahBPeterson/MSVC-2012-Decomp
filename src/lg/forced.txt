@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+lg/lgdontduplooptest.cpp  ?LgDontDupLoopTest@@YIHPAUtagBLOCK@@@Z  100483b0  0,3,11,12,4,6,8,10,14,15,16,5,13/1,2,7,9
 lg/updatetails.cpp  ?LgUpdateTails@@YIXPAUtagLOOP@@PAUtagBLOCK@@@Z  10048480  0,1,3,2~
 lg/traversal.cpp  ?LgTransferDest@@YIHPAUtagARC@@PAVTuple@@1PAUtagFUNC@@@Z  10048580  0,2,3,1; frame align pad
 lg/parentloop.cpp  ?LgIsParentLoop@@YIHPAUtagLOOP@@0@Z  1004ab50  0,3,4,1,2,6,7,5

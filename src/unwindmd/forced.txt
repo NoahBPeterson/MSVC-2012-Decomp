@@ -11,6 +11,7 @@ unwindmd/encode.cpp  ?UWFlattenUnwindOps@@YIXPAUtagWRAPRGN@@@Z  10192730  0,1,6,
 unwindmd/wrap_lists.cpp  ??$merge@UtagWRAPLST@@@@YIPAUtagWRAPLST@@PAU0@0P6IH00@ZPAPAU0@@Z  10192be0  0,5,1,2,3,4,8,9,10,11,6,7; frame align pad; reg right edi; reg tail esi
 unwindmd/sortwrapitems.cpp  ?UWSortWrapItems@@YIHPAUtagWRAPLST@@0@Z  10192c40  0,2,4,6,7,9,8,3,1,5
 unwindmd/wrap_lists.cpp  ?UWShrinkWrapLiveDiff@@YIPAUtagWRAPRGN@@PAUtagFUNC@@PAUtagBLOCK@@PAU1@J@Z  101983f0  0,1,2,3,5,4
+unwindmd/wrap_delta.cpp  ?UWCreateWrapRegionDelta@@YIPAUtagWRAPRGN@@PAU1@JPAUtagFUNCLOC@@J@Z  10198450  0,1,2,3,5,6,8,9,4,7
 unwindmd/locations.cpp  ?UWGetNextNormalTuple@@YIPAVTuple@@PAV1@@Z  101985f0  reg t ecx
 unwindmd/regions.cpp  ?UWFindWrapParentRegion@@YIPAUtagWRAPRGN@@PAU1@J@Z  10198610  0,2,3,1
 unwindmd/locations.cpp  ?UWGetTerminatingFuncLoc@@YIPAUtagFUNCLOC@@PAVTuple@@@Z  10198630  0,1,2,3,5,6,4; reg t ecx
