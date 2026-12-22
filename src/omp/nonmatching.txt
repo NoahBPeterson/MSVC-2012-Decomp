@@ -16,7 +16,7 @@
 101d9800  open  other: the build emits a relocatable __tls_index reference and a different helper-info addressing mode
 101d9890  open  other: MakeCall/MakeIntrinsic sequence not yet reproduced
 101d9920  open  other: except/question construction not yet reproduced
-101d9a50  open  other: static schedule expression tree not yet reproduced
+101d9a50  open  90% frame: aligned frame and temporary homes differ
 101da080  open  other: static schedule (chunk size one) expression tree not yet reproduced
 101da4d0  open  other: static schedule (no chunk size) expression tree not yet reproduced
 101da850  open  other: OmpTransform dispatch loop not yet reproduced

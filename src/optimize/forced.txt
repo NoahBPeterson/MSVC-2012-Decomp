@@ -1,20 +1,28 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 optimize/tdcanon.cpp  ?OptZapDummyAssign@@YIPAVTuple@@PAV1@0@Z  1004ba50  0,1,2,3,5,6,7,8,9,10,11,14,15,16,17,18,22,23,24,26,27,28,30,31,29,32,34,33,4/12,13,19,20,21,25; frame align pad; reg t584 ecx; swap 16
+optimize/optpopcvt.cpp  ?OptPopCvt@@YIPAVTuple@@PAV1@0VTupleType@@0@Z  1004c100  0,1,6,8,9,10,7,2,4,5,3
 optimize/tdcanon.cpp  ?OptDistrib@@YIHPAPAVTuple@@KPAV1@@Z  1004ca30  0,2,3,4,16,17,5,6,7,8,9,11,12,13,14,15,10~/1
 optimize/unary_insert.cpp  ?OptInsertConvert@@YIPAVTuple@@PAV1@0VTupleType@@@Z  1004cbb0  0,1,2,4,5,6,8,3,7
 optimize/unary_insert.cpp  ?OptInsertUnary@@YIPAVTuple@@KPAV1@0@Z  1004cc20  0,2,3,7,1,4,5,6
 optimize/cmphash.cpp  ?OptCmpHashVal@@YIHPAVTuple@@0@Z  100aabb0  0,2,3,1
+optimize/opttree.cpp  ?OptTree@@YIPAVTuple@@PAV1@0@Z  100ae5e0  0,1,5,6,7,9,10,11,12,13,21,24,25,26,14,15,17,18,19,2,4,8,16,22,23,3/20
+optimize/optfindpureexpr.cpp  ?OptFindPureExpr@@YIXPAVTuple@@@Z  100b9170  0,18,1,2,3,7,17,19,20,21,22,23,27,28,29,31,32,34,35,36,24,26,4,6,33,8,12,13,14,15,16,30,5,9,10,11/25
 optimize/doublesingle.cpp  ?OptDoubleConstMakeSingle@@YIHPAVTuple@@@Z  100f7080  0,1,3,2; frame align pad
 optimize/constfold.cpp  ?OptInstrExpr@@YIPAVTuple@@PAV1@@Z  10162470  0,1,2,8,9,10,12,11,3,4,5/6,7
+optimize/optispositive.cpp  ?OptIsPositive@@YIHPAVTuple@@@Z  1016f2d0  0,1,21,22,4,5,6,7,9,12,13,14,15,16,18,19,20,2,3,17/8,10,11
+optimize/optandmask.cpp  ?OptAndMask@@YI_JPAVTuple@@@Z  1016fe40  0,2,3,4,5,6,1; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 optimize/operand_types.cpp  ?OptAdjustLongVal@@YI_JPAVTuple@@J@Z  1016ff00  0,1,2,3,4,5,7,8,6
+optimize/opthoistoutsideeffect.cpp  ?OptHoistOutSideEffect@@YIHPAVTuple@@@Z  1016ffd0  0,1,14,15,24,25,19,21,22,23,16,17,18,2,3,4,8,13,5,9,10/6,7,11,12,20; reg _sym$1 ecx; frame align pad
 optimize/operand_types.cpp  ?OptExtractUnsigned@@YIPAVTuple@@PAV1@0@Z  101700b0  0,1,2,3,5,6,10,11,4,8,9,7; speed off; reg expr ebx; reg shift edi
 optimize/isdataref.cpp  ?OptIsDataRef@@YIHPAVTuple@@@Z  10170220  0,2,7,8,3,4,5,6,1
 optimize/equaltrees.cpp  ?OptAreEqualTrees@@YIHPAVTuple@@0@Z  10170b80  0,3,4,1,2
 optimize/rebuild_src.cpp  ?OptRebuildSrc@@YIPAVTuple@@PAV1@@Z  1018d860  0,1,3,4,5,6,10,14,15,16,17,18,21,2~,19,20,7,8,9,11,12,13; frame align pad
 optimize/hasconst.cpp  ?OptHasConst@@YIPAVTuple@@PAV1@@Z  101a4c00  0,4,5,1,2,3,6,7,8
 optimize/source_tree.cpp  ?OptChangeSrcType@@YIXPAVTuple@@VTupleType@@@Z  101a84f0  frame align pad
+optimize/optispuretree.cpp  ?OptIsPureTree@@YIHPAVTuple@@@Z  101accd0  0,1,2,5,9,26,10,11,18,21,22,19,20,24,25,6,7,8,4,3,23/12,13,14,15,16,17; reg t381 ebx
 optimize/operand_types.cpp  ?OptRenameTmpRegs@@YIXPAVTuple@@@Z  101aecf0  0,1,2,4,5,10,6,8,9,11,7,3; frame align pad; spill _dst$1
 optimize/source_tree.cpp  ?OptDupPureTree@@YIPAVTuple@@PAV1@@Z  101aed70  0,2,3,1; frame align on
+optimize/optrenameleaftmpregs.cpp  ?OptRenameLeafTmpRegs@@YIXPAVTuple@@@Z  101aeda0  0,1,2,3,4,12,13,16,14/5,6,7,8,9,10,11,15
 optimize/pushshortconv.cpp  ?OptPushShortConvertWayDown@@YIPAVTuple@@PAV1@0@Z  101b07d0  0,6,1,2,4,5,3; frame align pad; shrinkwrap off
 optimize/popopr_ltcg.cpp  ?OptPopOpr@@YIXPAVTuple@@00@Z  101ddd50  frame align pad
 optimize/opt.cpp  ?OptRemoveLengthenShorten@@YIXPAVTuple@@0@Z  101de130  shrinkwrap off

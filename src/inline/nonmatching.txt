@@ -1,5 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10042440  open  regalloc: the original spills the smaller operand to [ebp-4]/[ebp+0xc] and the shift to [ebp+0x14]; ours uses [ebp+0xc]/[ebp+0x14] and [ebp-4]
+10060930  open  89% layout: whole body present; the profile moved the rare blocks away and steers the registers (with the frame aligned and a guessed profile forced, 76 of the 104 blocks have the original's instructions)
 10084600  open  other: the opcode dispatch table and the two recursive helper calls do not match byte-exactly
 10084790  open  layout: whole body present; the build keeps the candidate list in different registers and orders the two TLS tests differently
 10094e80  open  schedule: the frame, shifts and bit tests match; the original interleaves the two BaseType computations and keeps the low-bit compare out of line with a different mask idiom

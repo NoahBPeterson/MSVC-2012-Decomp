@@ -6,6 +6,7 @@ bp/annotatebranch.cpp  ?BpAnnotateBranchTuple@@YIXPAVTuple@@PAUtagBLOCK@@@Z  100
 bp/rare_call.cpp  ?BpIsRareCall@@YIHPAVTuple@@@Z  10082e20  0,2,3,4,5,6,7,8,9,10,11,1,13,12; shrinkwrap off
 bp/compare_prediction.cpp  ?BpOpcodeHeuristic@@YIHPAUtagBLOCK@@00@Z  10082ee0  0,3/1,2; speed off; reg branch eax; reg t181 ecx; reg t182 ecx
 bp/compare_prediction.cpp  ?BpPointerHeuristic@@YIHPAUtagBLOCK@@00@Z  10082ff0  0,3/1,2; speed off; reg branch eax; reg t181 ecx; reg t182 ecx
+bp/bpcmpheuristictemplate.cpp  ?BpCmpHeuristicTemplate@@YIHPAUtagBLOCK@@P6IHPAVTuple@@@Z@Z  10083020  0,1,9,10,11,14,2/3,4,5,6,7,8,12,13
 bp/loopexit.cpp  ?BpLoopExitHeuristic@@YIHPAUtagBLOCK@@00@Z  10083070  0,3,4,1,2
 bp/loopbranchltcg.cpp  ?BpLoopBranchHeuristic@@YIHPAUtagBLOCK@@00@Z  100830a0  0,8,9,1,3,6,7,2,4,5
 bp/return_heuristic.cpp  ?BpReturnHeuristic@@YIHPAUtagBLOCK@@00@Z  100830f0  0,1,2,3,4,5,6,7,8,9,10,12,13,15,16,20,14,17,18,11,19; reg left edi; reg right edx; reg t263 edi; reg t260 esi

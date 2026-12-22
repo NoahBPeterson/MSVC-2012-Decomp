@@ -8,6 +8,7 @@ emit/initsyms.cpp  ?obj_initsyms@@YIXPAUtagSYMLIST@@@Z  1011edf0
 emit/addcomment.cpp  ?add_comment@@YIXHPAD@Z  10187bb0
 emit/tobeemitted.cpp  ?db_to_be_emitted@@YIXPAPAUtagSYMLIST@@PAUtagSYMBOL@@@Z  101a4940
 emit/ltcgcomments.cpp  ?obj_ltcg_comments@@YIXH@Z  101abf20
+emit/library_tree.cpp  ??$_Fn@V?$UTCPoolAllocator@$03U?$_Tree_node@U?$pair@$$CBU_GUID@@PAUtagMOD@@@std@@PAX@std@@@@U?$pair@$$CBU_GUID@@PAUtagMOD@@@std@@U?$pair@U_GUID@@PAUtagMOD@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$03U?$_Tree_node@U?$pair@$$CBU_GUID@@PAUtagMOD@@@std@@PAX@std@@@@PAU?$pair@$$CBU_GUID@@PAUtagMOD@@@1@$$QAU?$pair@U_GUID@@PAUtagMOD@@@1@@Z  101b2210
 emit/reset.cpp  ?Reset@V7DebugSSectionWriter@DebugInfoClasses@@QAEXPAUtagSYMBOL@@@Z  101b24a0
 emit/emit.cpp  ?EmitClearEmitList@@YIXXZ  101c1b00
 emit/emit.cpp  ?build_septext_segm_comdat@@YIPAUtagSYMBOL@@PAU1@@Z  101c1b50

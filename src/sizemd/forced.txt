@@ -1,3 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 sizemd/partial_stall.cpp  ?SmdRemoveOpCausesPartialRegStall@@YIHPAVTuple@@@Z  10141b80  0,2,8,10,11,3,4,5,6,9,1,7; reg t ebx; swap 12
+sizemd/smdbesttype.cpp  ?SmdBestType@@YI?AVTupleType@@PAVTuple@@0@Z  10141e00  0,1,2,4,5,6,7,8,14,15,9,10,11,12,13/3
+sizemd/smdremovehigarbage.cpp  ?SmdRemoveHiGarbage@@YIHPAVTuple@@@Z  10144470  0,22,23,1,2,3,4,5,6,7,8,9,14,15,16,17,18,19,20,10,11,12,13,21; reg t313 edx; reg t344 eax; reg t312 ecx; order 0 8 < 5
 sizemd/byteswitch.cpp  ?SmdSwitchSizeOpt@@YIXPAUcasenode_st@@PAVTuple@@H@Z  10166010  frame align pad

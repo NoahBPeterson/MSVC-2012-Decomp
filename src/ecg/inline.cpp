@@ -69,8 +69,3 @@ int __fastcall LTCGShouldSpeculativeInline(tagCALLGRAPHNODE *node)
         return 0;
     return tls_dd08 != 0;
 }
-
-// @ 0x101c1160 open other: 1758-byte SDSU rewrite; far too large to reconstruct from the disassembly
-void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *t, tagSYMBOL *sym, int, int)
-{
-}

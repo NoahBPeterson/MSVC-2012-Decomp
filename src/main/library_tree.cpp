@@ -1,3 +1,5 @@
+// @ 0x100fa1a0 exact
+// @ 0x100fa970 exact
 // @ 0x100f2c90 forced frame align pad
 // @ 0x100f32c0 exact
 // @ 0x10097c50 forced 0,2,3,4,5,6,12,8,9,7,10,11,1

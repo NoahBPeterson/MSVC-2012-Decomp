@@ -85,13 +85,6 @@ void __fastcall PogoSwExpandSwitches(tagFUNC *func)
     (void)func;
 }
 
-// @ 0x1021b300 open frame: the original inserts a virtual-call check with a large register and stack-argument frame
-void __fastcall PogoInsertVCallCheck(Tuple *t, tagPROBEINFO *info, tagSYMBOL *sym,
-                                     __int64 a, __int64 b, int c)
-{
-    (void)t; (void)info; (void)sym; (void)a; (void)b; (void)c;
-}
-
 // @ 0x1021cde0 open other: the original builds a case tree from a templated profile with a 1796-byte body
 casenode_st *__fastcall PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *t)
 {

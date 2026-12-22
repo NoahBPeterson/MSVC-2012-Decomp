@@ -1,7 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1021ad20  open  other: the original analyses a virtual-call probe and its target tuple
 1021b040  open  other: the original classifies a value probe and annotates the instruction tuple
-1021b300  open  frame: the original inserts a virtual-call check with a large register and stack-argument frame
+1021b300  open  88% regalloc: argument and result spans differ
 1021b9c0  open  frame: the original inserts a value check with a large register and stack-argument frame
 1021bc30  open  other: the original lowers each value probe into a runtime check
 1021be70  open  other: the original prunes redundant value probes from a function

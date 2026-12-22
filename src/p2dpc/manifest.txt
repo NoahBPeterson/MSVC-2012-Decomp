@@ -22,11 +22,13 @@ p2dpc/noop0.cpp  ??$GenNoOp@$03@DPCCodeEmitter@@IAEHIABUptrInfo@@PAVTuple@@IW4BA
 p2dpc/sizecheck.cpp  ??$GenSizeCheck@$03@DPCCodeEmitter@@IAEXPAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z  102281b0  ltcg
 p2dpc/library_map_ltcg.cpp  ??$_Buynode@U?$pair@IUptrInfo@@@std@@@?$_Tree_buy@U?$pair@$$CBIUptrInfo@@@std@@V?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@1@$$QAU?$pair@IUptrInfo@@@1@@Z  10228330  ltcg
 p2dpc/library_regex.cpp  ??$_Fill_n@PAIII@std@@YIPAIPAIIABI@Z  10228690
+p2dpc/library_vector_extra.cpp  ??$_Find@PBDD@std@@YIPBDPBD0ABD@Z  102286b0
 p2dpc/assigntag.cpp  ??$_Fn@V?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@std@@@@U?$pair@$$CBIUptrInfo@@@std@@U?$pair@IUptrInfo@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@std@@@@PAU?$pair@$$CBIUptrInfo@@@1@$$QAU?$pair@IUptrInfo@@@1@@Z  102286d0  /GS
 p2dpc/library_regex.cpp  ??$_Insert@PBD@?$_Buf@D@std@@QAEXPBD0@Z  102287e0
 p2dpc/assigntag.cpp  ??$_Insert_at@AAU?$pair@$$CBIUptrInfo@@@std@@PAU?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@IUptrInfo@@U?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIUptrInfo@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@1@AAU?$pair@$$CBIUptrInfo@@@1@1@Z  10228900  /GS
 p2dpc/library_regex.cpp  ??$_Rotate@PADHD@std@@YIXPAD00PAH0@Z  10228f50
 p2dpc/library_regex.cpp  ??$_Same@PBDPBDU?$_Cmp_icase@V?$_Regex_traits@D@std@@@std@@@std@@YI_NPBD000U?$_Cmp_icase@V?$_Regex_traits@D@std@@@0@@Z  10229020
+p2dpc/library_vector_extra.cpp  ??$_Uninit_def_fill_n@PAV?$sub_match@PBD@std@@IV?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@V12@@std@@YIXPAV?$sub_match@PBD@0@IAAU?$_Wrap_alloc@V?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@0@0U_Nonscalar_ptr_iterator_tag@0@@Z  10229190
 p2dpc/library_regex.cpp  ??$insert@PAD@?$vector@DV?$allocator@D@std@@@std@@QAE?AV?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@D@std@@@std@@@1@V?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@D@std@@@std@@@1@PAD1@Z  102292b0
 p2dpc/library_regex.cpp  ??$lookup_classname@PBD@?$_Regex_traits@D@std@@QBEFPBD0_N@Z  102293d0
 p2dpc/library_string.cpp  ??$rotate@PAD@std@@YIPADPAD00@Z  10229440  ltcg

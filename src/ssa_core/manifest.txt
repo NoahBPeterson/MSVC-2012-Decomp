@@ -1,3 +1,4 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+ssa_core/prune_ltcg.cpp  ??$_Insert@ABQAVTuple@@@?$list@PAVTuple@@V?$UTCPoolAllocator@$0CB@PAVTuple@@@@@std@@QAEXV?$_List_unchecked_const_iterator@V?$_List_val@U?$_List_simple_types@PAVTuple@@@std@@@std@@U_Iterator_base0@2@@1@ABQAVTuple@@@Z  101a94c0  ltcg
 ssa_core/uses.cpp  ?SsaCountRealUses@@YIHH@Z  101e4cc0
 ssa_core/initializers.cpp  sub_10294db0  10294db0

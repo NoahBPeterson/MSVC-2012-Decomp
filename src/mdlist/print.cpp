@@ -278,8 +278,3 @@ unsigned char __declspec(noinline) __fastcall MdPrintSpecial(Tuple *t)
 {
     return 0;
 }
-
-// @ 0x10252030 open other: a 1772-byte function with a jump table and many operand cases; the block layout and register allocation do not match
-void __declspec(noinline) __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
-{
-}

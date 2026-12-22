@@ -21,9 +21,6 @@ void DPCCodeEmitter::GenSideEffects() {}
 // @ 0x10232c70 open other: needs the text-buffer appends and operator helpers in order
 void DPCCodeEmitter::GenTagOp(Tuple *) {}
 
-// @ 0x10231730 open other: large opcode switch with many helper calls
-void DPCCodeEmitter::GenOp(Tuple *, int) {}
-
 // @ 0x10231e10 open other: comparison lowering needs IsTuplePtr and GenVarDecl
 void DPCCodeEmitter::GenOpCmp(Tuple *, int, int, int) {}
 
