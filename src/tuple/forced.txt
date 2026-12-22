@@ -34,6 +34,7 @@ tuple/free_list.cpp  ?FreeList@Tuple@@SIXPAV1@@Z  1007cdc0  0,1,2,3,4,5,6,7,8,12
 tuple/def_lookup.cpp  ?FindDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z  10084710  0,1,2,3,4,5,6,7,11,12,8,10,9
 tuple/control_makers.cpp  ?MakeDoLoop@Tuple@@SIPAV1@KP6IXPAV1@0@Z0@Z  10086f20  0,1,3/2
 tuple/range_edits.cpp  ?RemoveRange@Tuple@@SIXPAV1@0@Z  10086fc0  0,1,2,3,4,5,9,10,8,6,7; frame align pad
+tuple/managed_from.cpp  ?SetManagedInfoFromTuple@Tuple@@SIXPAV1@0@Z  1008cac0  0,4,5,6,7,9,10,11,12,13,14,8,1,2,3
 tuple/leaf_constructors.cpp  ?MakeRho@Tuple@@SIPAV1@VTupleType@@@Z  1008f630  0,1,3/2
 tuple/navigation.cpp  ?FindReg@Tuple@@SIPAV1@PAV1@PAUtagSYM@@@Z  1008f8d0  0,4,1,2,5,3
 tuple/recycled_nodes.cpp  ?MakeReg@Tuple@@SIPAV1@KVTupleType@@PAUtagSYM@@1@Z  10093320  0,1,3,6,2/4,5

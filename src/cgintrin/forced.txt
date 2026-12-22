@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 cgintrin/copycost.cpp  ?CgiCanReturnDifference@@YIHPAVTuple@@PAH@Z  1014e820  0,1,7,8,2,3,4,5,6
 cgintrin/compare.cpp  ?CgiMemcmp@@YIPAVTuple@@PAV1@PAPAV1@HHPAH@Z  1014edc0  0,1,2,3,5,11,8,9,10,6,4,7; conv ?CgiMemcmpLoop@@YIPAVTuple@@PAV1@PAPAV1@HHH00@Z dead=3; conv ?CgiMemcmpLoopUnroll2@@YIPAVTuple@@PAV1@PAPAV1@HHH00@Z dead=3
+cgintrin/integrate_jcc.cpp  ?CgiCanIntegrateJcc@@YIHPAVTuple@@PAPAV1@1PAE@Z  1014f030  0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,18,14,17
 cgintrin/argument_lookup.cpp  ?CgiEnsureAlignedArg@@YIPAVTuple@@PAV1@0@Z  1014ff00  0,1,4,9,2,3,6,7,5/8; frame align pad; order 4 5 < 4; speed off
 cgintrin/string_length.cpp  ?CgiStringLength@@YIPAVTuple@@PAV1@QAPAV1@PAH@Z  101508d0  0,1,7/2,3,4,5,6; frame align pad; reg _t$1 ecx; reg t180 esi; reg t183 edx
 cgintrin/combine.cpp  ?CgiMMCombineArgs@@YIXPAVTuple@@0HQAPAV1@@Z  10150ac0  0,1,7,2,4,6/3,5; conv ?CgiMMCombineArgsUsingUnpack@@YIXPAVTuple@@0HQAPAV1@@Z dead=2; reg call edi; frame align pad

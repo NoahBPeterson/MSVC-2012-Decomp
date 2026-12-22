@@ -1,6 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1014e870  open  regalloc: the low remainder stays in esi instead of edi and the last two additions regroup
 1014e8c0  open  91% regalloc: first and its successor reuse eax instead of retaining first in edx and reloading the successor after the kind test
+10151930  open  85% layout: counts entry=1 fill and speed off recover idiv for the signed remainder but split off cold blocks; ordinary compilation expands the remainder.
 101ac950  open  59% other: whole body; original keeps two separate comparisons for 0xb6a..0xb73 instead of unsigned range fold
 10240e50  open  other: 32 KB static data initializer; not attempted
 10248dc0  open  other: the compiler clears the flags byte of the symbol differently

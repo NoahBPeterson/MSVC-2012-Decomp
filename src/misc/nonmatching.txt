@@ -2,6 +2,7 @@
 101505c0  open  100% regalloc: whole body; original keeps symbol in edx across IsStringLiteral and loads bytes before the null checks without pushing edi
 1016d460  open  97% frame: c2 hoists the node load before CanWriteRealValue and pushes &status, keeping one more frame slot; dead=3 for MscCollectRegsKilledByInstr, dead=0 for CanWriteRealValue, shrinkwrap off and layout 0,5,1,2,3,4 reach 103 bytes, not exact
 1016d510  open  97% frame: passing the status address requires ebp; LTCG drops it but also removes the original spare word
+1016d5f0  open  94% layout: after padding, reg src ecx and block ordering, the sparse set search branches above to insert rather than below to advance.
 1016e290  open  92% frame: whole body; original checks kind via bitmask (1<<kind)&6, reserves two push ecx frame slots with leave, and stores t->offset to [ebp-4] before MakeIndir
 10193300  open  92% regalloc: with _last$1 in esi, _def$1 and k0 spilled and the padding forced, only the opcode compares differ (mov edx, [ecx+8]; cmp edx, imm where the original compares in memory twice) and the block order
 101b59f5  open  other: a compiler-generated SEH epilogue, not expressible in C++
