@@ -1,0 +1,2 @@
+# byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+vect_diagnostic/enqueuediagnosticheader.cpp  ?enqueueDiagnosticHeader@VectorizerDiagnosticManager@@AAEXPAVTuple@@H@Z  101eba90  frame align pad

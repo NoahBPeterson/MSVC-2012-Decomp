@@ -16,6 +16,7 @@ cgintrin/memory_cost.cpp  ?CgiGcpuBlkInitOrMovUnrollWorthIt@@YIHPAVTuple@@QAPAV1
 cgintrin/blkmovtocall.cpp  ?CgiBlkMovToCallLegal@@YIHPAVTuple@@QAPAV1@@Z  10155420  0,2,4,5,6,1,3
 cgintrin/string_instr.cpp  ?CgiEmitStringInstrForBlockIntrin@@YIPAVTuple@@PAV1@EQAPAV1@@Z  101555c0  0,1,3,2; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 cgintrin/memory_sources.cpp  ?CgiBlockIntrinToCallRemoveExtraSources@@YIXPAVTuple@@@Z  10155890  0,1,2,5,6,7,8,9,10,4,3; shrinkwrap off; reg t ebx; reg next edi
+cgintrin/cgiabs.cpp  ?CgiAbs@@YIPAVTuple@@PAV1@PAPAV1@@Z  101ad480  0,1,2,4,7,8,10,5/3,6,9; frame align pad
 cgintrin/memory_cost.cpp  ?CgiGcpuMemsetUnrollWorthIt@@YIHPAVTuple@@QAPAV1@H_KH@Z  101ae970  0,1,11,12,2,3,5,6,7,8,10,9,4
 cgintrin/memory_loop.cpp  ?CgiGcpuBlkInitOrMovToLoopWorthIt@@YIHPAVTuple@@QAPAV1@H_KHH@Z  101af000  0,1,7,8,2,4,6,5,3~
 cgintrin/memory_loop.cpp  ?CgiGcpuBlkInitOrMovToCallWorthIt@@YIHPAVTuple@@QAPAV1@HH@Z  101af070  0,1,8,2,7/3,4,5,6
