@@ -26,7 +26,6 @@ p2dpc/library_regex.cpp  ??$lookup_classname@PBD@?$_Regex_traits@D@std@@QBEFPBD0
 p2dpc/points_to_s015.cpp  ??$sprintf_s@$0EA@@@YAHAAY0EA@DPBDZZ  10229470  ltcg /O2
 p2dpc/library_regex.cpp  ??0?$_Regex_traits@D@std@@QAE@XZ  102298a0
 p2dpc/library_regex.cpp  ??0?$_Sequence@D@std@@QAE@I@Z  102298c0
-p2dpc/library_vector.cpp  ??0?$_Vb_val@V?$allocator@_N@std@@@std@@QAE@ABV01@@Z  10229970
 p2dpc/library_regex.cpp  ??0?$vector@IV?$allocator@_N@std@@@std@@QAE@IABIABV?$allocator@_N@1@@Z  10229d70
 p2dpc/points_to_s015.cpp  ??0AddrOf@PointsToAnalysis@@QAE@XZ  10229e20  ltcg /O2
 p2dpc/cfinfo.cpp  ??0CFInfo@DPCCodeEmitter@@QAE@XZ  10229e30  /O2

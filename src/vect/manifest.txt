@@ -2,7 +2,6 @@
 vect/dd.cpp  ??0DDRuntimeChecks@@QAE@XZ  10168c20
 vect/table.cpp  ?exists@VectorOpcodeTable@@QBE_NKVTupleType@@HAAW4ISA_AVAILABILITY@@@Z  10174ca0  ltcg
 vect/table.cpp  ?exists@VectorOpcodeTable@@QBE_NKVTupleType@@0HAAW4ISA_AVAILABILITY@@@Z  10174cd0  ltcg
-vect/library_containers.cpp  ?clear@?$list@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@QAEXXZ  1018aa60
 vect/worth.cpp  ?VectWorthIt@@YI_NPAUtagFUNC@@@Z  101a2980
 vect/leafs.cpp  ?VECT_MatchLeafs@@YI_NPAVTuple@@PAUSubscript@@01@Z  101a9240
 vect/subscript.cpp  ?VECT_GetSubscriptedMemref@@YIPAVTuple@@PAV1@AAPAUSubscript@@@Z  101b2c90

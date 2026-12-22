@@ -21,7 +21,6 @@ imeta/queries.cpp  ?IMetaSetImplFlags@@YIXPAUtagCILMETASCOPE@@HK@Z  101b2270
 imeta/holders.cpp  ?IMetaReleaseDispenserAndAlink@@YIXXZ  101b3580  /Ob1
 imeta/holders.cpp  ?IMetaUnloadALink@@YIXXZ  101b35a0  /Ob1
 imeta/deque_uint.cpp  ??4_Iterator_base12@std@@QAEAAU01@ABU01@@Z  101c9a60
-imeta/deque_uint.cpp  ??$_Uninit_copy@II@std@@YIPAIPAI00AAU?$_Wrap_alloc@V?$allocator@I@std@@@0@U_Scalar_ptr_iterator_tag@0@@Z  101ee0f0
 imeta/deque_uint.cpp  ??0?$_Deque_const_iterator@V?$_Deque_val@U?$_Deque_simple_types@I@std@@@std@@@std@@QAE@ABV01@@Z  101ee120
 imeta/deque_uint.cpp  ??0?$_Deque_const_iterator@V?$_Deque_val@U?$_Deque_simple_types@I@std@@@std@@@std@@QAE@IPBU_Container_base12@1@@Z  101ee150
 imeta/imeta.cpp  ?CorSigCompressToken@@YIKIPAX@Z  101ee1b0  /Zc:wchar_t-

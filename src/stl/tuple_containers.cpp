@@ -33,8 +33,6 @@ template class std::basic_string<char, std::char_traits<char>, std::allocator<ch
 // @ 0x101d0de0 exact
 // @ 0x101d43c0 exact
 // @ 0x101e70e0 exact
-// @ 0x10223360 exact
-// @ 0x102233c0 exact
 // @ 0x1022a610 exact
 // @ 0x10238b30 exact
 // @ 0x1023af30 exact
