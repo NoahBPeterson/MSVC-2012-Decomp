@@ -10,6 +10,7 @@ p2symtab/initializer_order.cpp  ?SsrOrderInitializer@@YIXXZ  100f27e0  0,1,2,15,
 p2symtab/lookup.cpp  ?SsrRemoveFromDynamicInit@@YIXPAUtagSYMBOL@@@Z  100f3350  frame align pad
 p2symtab/locked_lists.cpp  ?SsrRemoveFromGAllocSymList@@YIHPAUtagSYMBOL@@PAPAUtagSYMLIST@@@Z  100f3370  0,1,2,3,5,4; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 p2symtab/lookup.cpp  ?SsrRemoveFromSymList@@YIPAUtagSYMLIST@@PAUtagSYMBOL@@PAPAU1@@Z  100f33d0  0,1,2,3,5,4
+p2symtab/initializer_syms.cpp  ?SsrAddInitializerSyms@@YIXPAUtagSYMBOL@@@Z  100f4820  0,1,2,3,4,5,7,14,15,16,6,8,9,10,11,12,13; shrinkwrap off
 p2symtab/lookup.cpp  ?SsrInitGetFirstSymbolic@@YIPAUtagSYMBOL@@PAU1@@Z  100f48e0  0,1,3,2,4
 p2symtab/locked_lists.cpp  ?SsrAddInitializerSeg@@YIPAUtagSYMBOL@@PAU1@@Z  100f4ab0  0,2,3,4,1; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 p2symtab/initializer_segment.cpp  ?SsrFindInitializerSeg@@YIPAUtagSYMBOL@@PAU1@@Z  100f4b10  0,1,2,13,14,15,16,3,4,5,6,7,8,10,11,12,9; frame align pad
@@ -18,9 +19,12 @@ p2symtab/undnamew.cpp  ?und_namew@@YIPAGPAUtagSYMBOL@@H@Z  100fa9c0  cse L4#4 of
 p2symtab/initializer_order.cpp  ?read_initil@@YIXXZ  100fbc30  0,6,1,3,4,5,7/2; speed off
 p2symtab/filenamestring.cpp  ?LookupFilenameString@@YIPAUFILENAMESTRINGITEM@@PAG@Z  100ff7f0  0,12,13,1,2,3,4,5,6,7,9,11,10,8
 p2symtab/attributes.cpp  ?new_init@@YIPAUinitil@@W4INIT_TYPE@@@Z  101159e0  0,2,3,1
+p2symtab/promote.cpp  ?SsrPromote@@YIPAUtagSYMBOL@@PAU1@PAUtagFUNC@@@Z  10115ab0  0,2,3,4,5,7,8,9,10,11,6,1; shrinkwrap off
 p2symtab/lookup.cpp  ?put_init@@YIPAUinitil@@PAU1@@Z  10115b80  frame align pad
 p2symtab/eh_data_segment.cpp  ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitEHDataSeg@@@@QAEPAUtagSYMBOL@@XZ  101168e0  0,5,1,2,3,4; frame align on; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
+p2symtab/dup_sym.cpp  ?dupsym@@YIPAUtagSYMBOL@@PAU1@W4tagMEMPOOL@@@Z  10116950  0,1,2,4,5,6,7,8,10,13,14,15,3,9,11,12
 p2symtab/symbols.cpp  ?SsrGetKind@@YI?AW4tagSSR_TYPE@@PAUtagSYMBOL@@@Z  10116a20  0,1,2,8,9,5,6,7,3,4
+p2symtab/new_sym.cpp  ?newsym@@YIPAUtagSYMBOL@@W4tagSSR_TYPE@@W4tagMEMPOOL@@@Z  10116a60  0,3,4,5,7,8,9,10,11,14,6,1,2,12,13
 p2symtab/name_lookup.cpp  ?remove_segment@@YIXPAUtagSYMBOL@@@Z  10118570  0,1,14/2,3,4,5,6,7,9,8,10,11,12,13
 p2symtab/global_lookup.cpp  ?symlookglobal@@YIPAUtagSYMBOL@@KPAUtagMOD@@@Z  1011fa60  0,3,4,5,8,9,6,7,10,11,12,13,16,17,14,15/1,2; conv ?GetL2Ssr@tagSSRMAP@@QAEPAUtagSYMBOL@@_N@Z dead=1
 p2symtab/name_lookup.cpp  ?share_namestring@@YIHPAUtagSYMBOL@@H@Z  10120180  0,2,3,4,5,6,7,12,14,15,8,11,13,1/9,10

@@ -9,6 +9,7 @@ refcounting/library_tree.cpp  ?_Buynode0@?$_Tree_buy@U?$pair@$$CBIJ@std@@V?$UTCP
 refcounting/lifetimes.cpp  ?BuildRefPtrLifetimes@RefCounting@@QAE_NPAUtagFUNC@@@Z  1008b810  0,1,5,2,4,3; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHH@Z dead=1
 refcounting/lifetimes.cpp  ?PropagateRefLifetimes@RefCounting@@AAEXPAUtagFUNC@@@Z  1008c2d0  conv ?PropagateRefLifetimesBB@RefCounting@@AAEXPAUtagFUNC@@PAUtagBLOCK@@@Z dead=1
 refcounting/propagate_block.cpp  ?PropagateRefLifetimesBB@RefCounting@@AAEXPAUtagFUNC@@PAUtagBLOCK@@@Z  1008c300  0,1,2,3,4,5,10,16,17,18,19,20,21,6,11,12,13,14,15,7,8/9; conv ?PropagateRefLifetimeLeaf@RefCounting@@AAEXPAVTuple@@00@Z dead=3; conv ?PropagateRefLifetimeInstr@RefCounting@@AAEXPAUtagFUNC@@PAVTuple@@@Z dead=1
+refcounting/propagate_instr.cpp  ?PropagateRefLifetimeInstr@RefCounting@@AAEXPAUtagFUNC@@PAVTuple@@@Z  1008c3b0  0,1,2,3,23,18,19,20,21,22,11,12,13,14,15,17,4,9,10,5,6,7,8,16; conv ?PropagateRefLifetimeLeaf@RefCounting@@AAEXPAVTuple@@00@Z dead=3; reg sym edx
 refcounting/call_birth.cpp  ?IsBirthedByCall@RefCounting@@AAEPAVTuple@@PAV2@@Z  1008cf70  0,1,2,3,10,11,12,13,14,16,4,15,5,6,7,8,9; speed off
 refcounting/lifetimes.cpp  ?DefinedByRefBirth@RefCounting@@AAEPAVTuple@@PAV2@@Z  1008d370  0,2,5,6,1/3,4
 refcounting/remove_eh.cpp  ?RemoveEHFromRefInstr@RefCounting@@CIXPAUtagFUNC@@PAVTuple@@@Z  1008d5e0  0,2,3,16,4,5,15,17,1,6,14,7,10,11,8,12,13,9; spill k1296
