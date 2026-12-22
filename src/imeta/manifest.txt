@@ -1,6 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 imeta/queries.cpp  ?CorSigUncompressToken@@YIKPBEPAI@Z  100eec80
 imeta/queries.cpp  ?IMetaGetMethodSigFromToken@@YIXPAUtagCILMETASCOPE@@KPAPBEPAK@Z  100eedc0
+imeta/deque_uint.cpp  ?empty@?$deque@IV?$allocator@I@std@@@std@@QBE_NXZ  100f2f90
 imeta/members.cpp  ?IMetaTypeHasCCTor@@YIHPAUtagCILMETASCOPE@@HI@Z  1013ca10  /Zc:wchar_t-
 imeta/queries.cpp  ?IMetaGetTypeDefFlags@@YIKPAUtagCILMETASCOPE@@KI@Z  1013d380
 imeta/holders.cpp  ?Assign@?$Holder@PAVZeroInitGlobalSpinLock@Util@LegacyActivationShim@@$1?Lock@123@CIXAAPAV123@@Z$1?Unlock@123@CIX0@Z@Util@LegacyActivationShim@@QAEXABQAVZeroInitGlobalSpinLock@23@@Z  1013dcd0  /Ob1
@@ -19,7 +20,10 @@ imeta/queries.cpp  ?IMetaGetImplFlags@@YIXPAUtagCILMETASCOPE@@HPAK@Z  101b1a20
 imeta/queries.cpp  ?IMetaSetImplFlags@@YIXPAUtagCILMETASCOPE@@HK@Z  101b2270
 imeta/holders.cpp  ?IMetaReleaseDispenserAndAlink@@YIXXZ  101b3580  /Ob1
 imeta/holders.cpp  ?IMetaUnloadALink@@YIXXZ  101b35a0  /Ob1
+imeta/deque_uint.cpp  ??4_Iterator_base12@std@@QAEAAU01@ABU01@@Z  101c9a60
 imeta/library_vector.cpp  ??$_Uninit_copy@II@std@@YIPAIPAI00AAU?$_Wrap_alloc@V?$allocator@I@std@@@0@U_Scalar_ptr_iterator_tag@0@@Z  101ee0f0
+imeta/deque_uint.cpp  ??0?$_Deque_const_iterator@V?$_Deque_val@U?$_Deque_simple_types@I@std@@@std@@@std@@QAE@ABV01@@Z  101ee120
+imeta/deque_uint.cpp  ??0?$_Deque_const_iterator@V?$_Deque_val@U?$_Deque_simple_types@I@std@@@std@@@std@@QAE@IPBU_Container_base12@1@@Z  101ee150
 imeta/imeta.cpp  ?CorSigCompressToken@@YIKIPAX@Z  101ee1b0  /Zc:wchar_t-
 imeta/imeta.cpp  ?CorSigUncompressSignedInt@@YIKPBEPAH@Z  101ee200  /Zc:wchar_t-
 imeta/sections.cpp  ?DataSize@COR_ILMETHOD_SECT@@QBEIXZ  101ee250
