@@ -38,7 +38,9 @@ msil/read.cpp  ?MSILReadI4@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  101ffae0
 msil/read.cpp  ?MSILReadI8@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  101ffb30
 msil/helpers.cpp  ?MSILReadLocNum@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  101ffb80  ltcg
 msil/helpers.cpp  ?MSILReadLocNum_S@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  101ffba0  ltcg
+msil/msilreadr4.cpp  ?MSILReadR4@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  10200360  ltcg /Ob1 /GS
 msil/readtoken.cpp  ?MSILReadRVA@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  10200460
+msil/msilreadswitch.cpp  ?MSILReadSwitch@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  102004d0
 msil/readtoken.cpp  ?MSILReadToken@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  10200550
 msil/read.cpp  ?MSILReadU1@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  102005b0
 msil/read.cpp  ?MSILReadU2@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  10200600

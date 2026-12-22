@@ -2,6 +2,7 @@
 msil/label.cpp  ?MSILAddLabelOffset@@YIPAUtagLABELOFFSETLIST@@PAU1@IPAUtagFUNC@@@Z  101f9ec0  frame align pad; copyprop L11#1 off
 msil/misc.cpp  ?MSILBuildLabelOffsetList@@YIPAUtagLABELOFFSETLIST@@PAUtagCILMETASCOPE@@PAUtagFUNC@@PAEI@Z  101fa440  frame align pad; swap 39
 msil/helpers.cpp  ?MSILExceptSrc@@YIPAVTuple@@PAV1@K0@Z  101fd1a0  frame align pad
+msil/msilgetlocsym.cpp  ?MSILGetLocSym@@YIPAVTuple@@I@Z  101fd9e0  0,2,3,4,1,5
 msil/rva.cpp  ?MSILGetRvaMapElem@@YIPAURVAMapStruct@@K@Z  101fda40  0,1,2,5,6,3,4; counts entry=1000 bi@1.0=0:0:0 fill; speed off; reg t163 edi; reg i esi; reg found edx; reg best ecx
 msil/stackfixup.cpp  ?MSILHandleNonEmptyStack@@YIPAVTuple@@PAV1@IPAPAUtag_TARGETFIXUPLIST@@0@Z  101fdaf0  frame align pad
 msil/intrinsic.cpp  ?MSILInitObj@@YIPAVTuple@@PAV1@00@Z  101fe2d0  frame align pad
@@ -14,4 +15,7 @@ msil/intrinsic.cpp  ?MSILLocAlloc@@YIPAVTuple@@PAV1@0@Z  101ff020  frame align p
 msil/branch_s025.cpp  ?MSILLoweredBranch@@YIPAVTuple@@KPAV1@0IPAUtagLABELOFFSETLIST@@@Z  101ff120  frame align pad
 msil/helpers.cpp  ?MSILLoweredUnary@@YIPAVTuple@@KPAV1@0H@Z  101ff4a0  frame align pad
 msil/helpers.cpp  ?MSILMakeSsrFromToken@@YIPAUtagSYMBOL@@PAUtagCILMETASCOPE@@K@Z  101ff580  frame align pad
+msil/msilmakesymtuplefromtoken.cpp  ?MSILMakeSymTupleFromToken@@YIPAVTuple@@PAUtagCILMETASCOPE@@K@Z  101ff5a0  frame align pad
+msil/msilpop.cpp  ?MSILPop@@YIPAVTuple@@PAV1@0@Z  101ff9a0  frame align pad
+msil/msilreadr8.cpp  ?MSILReadR8@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  102003e0  frame align on
 msil/rva.cpp  ?MSILRvaToVa@@YIPAXPAUtagCILMETASCOPE@@K@Z  102009a0  conv ?MSILRvaToSection@@YIHPAU_IMAGE_SECTION_HEADER@@PAU_IMAGE_NT_HEADERS64@@PAXKPAPAU1@@Z dead=2

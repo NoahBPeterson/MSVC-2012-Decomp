@@ -23,7 +23,6 @@
 101fd4c0  open  other: the array bounds-check and element-size expression are not fully reconstructed
 101fd840  open  other: the field-offset and metadata-token conversion are not fully reconstructed
 101fd980  open  -
-101fd9e0  open  -
 101fdc80  open  89% frame: alignment, assertion tails and section iterator spills differ
 101fe370  open  other: the RVA-map record layout and the global base pointer are not fully reconstructed
 101fe430  open  other: the initblk size/value expression is not fully reconstructed
@@ -39,15 +38,10 @@
 101ff160  open  other: 577-byte call lowering; CIL scope/callsite struct layout and ~11 callees unknown
 101ff400  open  -
 101ff4d0  open  regalloc: the original spills the first operand to [ebp-8] and builds the TupleType argument with a reserve-and-store pair; this build keeps it in a register
-101ff5a0  open  -
 101ff600  open  other: the metadata token lookup that builds a symbol is not fully reconstructed
 101ff830  open  other: the intrinsic opcode and helper-call argument order are inferred from the disassembly
 101ff8f0  open  other: the constructor/this conversion sequence for newobj is not fully reconstructed
-101ff9a0  open  -
 101ffbc0  open  89% frame: aligned frame, metadata output slots and list iterators differ
-10200360  open  -
-102003e0  open  -
-102004d0  open  -
 102006a0  open  other: the constant TupleType comes from g_103fa184 and the exact conversion sequence is uncertain
 10200760  open  other: the type test for TypedReference is not fully reconstructed
 10200850  open  -

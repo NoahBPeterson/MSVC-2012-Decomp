@@ -52,6 +52,7 @@ dbg/db_locsym.cpp  ?db_locsym@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@
 dbg/static_name.cpp  ?GetLocalStaticSymName@DebugSSymbols@DebugInfoClasses@@SIPADPAUtagSYMBOL@@@Z  101b31e0  0,2,4,7,3/5,6,1
 dbg/buffer.cpp  ?SetSize@?$GrowableBuffer@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@IAEXI_N0@Z  101beb30  frame align pad
 dbg/symbols.cpp  ?db_annotation@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101bec10  frame align pad
+dbg/db_regsym.cpp  ?db_regsym@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101beeb0  reg _length$1 edi
 dbg/symbols.cpp  ?db_sepstart@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@0JJ@Z  101bef30  frame align pad
 dbg/emit.cpp  @DbgEmitDebugInfo@4  101bf2c0  frame align pad
 dbg/sourcefile.cpp  @DbgNewSourceFileW@16  101bf300  frame align pad

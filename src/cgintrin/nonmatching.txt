@@ -16,7 +16,6 @@
 10249a60  open  other: the compiler emits setcc instead of sbb/neg
 10249af0  open  regalloc: the bswap expansion uses `esi` for self in the original; the build uses `edi`.
 10249ba0  open  other: the compiler emits the immediate with a different instruction
-10249c30  open  other: the compiler emits a direct mov instead of a call to MakeIntConst
 10249cc0  open  other: 390-byte expansion; the build keeps temporaries in different registers
 10249e50  open  regalloc: the build keeps the LWPVAL operands in different registers than the original.
 10249f00  open  regalloc: the build uses different registers across the MMPrefetch helper calls.
@@ -26,7 +25,6 @@
 1024a620  open  regalloc: the build keeps self in a different register than the original's `esi`.
 1024a6f0  open  other: 431-byte expansion; switch lowering and temporaries differ
 1024a8a0  open  regalloc: the TupleType by-value argument needs a different register in the build.
-1024a960  open  regalloc: the original keeps the control-register number in ebx
 1024aab0  open  regalloc: the build uses different registers for the two Tuple pointers in the MakePhysReg call.
 1024ab60  open  type: the TupleType argument is `const` by value, which 17.00 mangles differently; use an address-based name.
 1024ac10  open  regalloc: the input-port operands need the original's register assignment.
@@ -62,7 +60,6 @@
 1024e660  open  other: 409-byte expansion; TLS base computation and temporaries differ
 1024e800  open  other: 770-byte expansion; requires the original's register allocation
 1024eca0  open  regalloc: the build picks different registers for the unsigned count and the Tuple pointer array.
-1024ed60  open  other: the compiler uses a different sequence for the double-precision shift
 1024edf0  open  regalloc: `this` lives in ecx in the original, but the build keeps it in a callee-saved register; the two shifts use a different temporary.
 1024ef00  open  regalloc: the build saves self in esi, the original in edi and ecx; stack layout of CgiLoadPrecolored also differs.
 1024efa0  open  other: the compiler keeps the temporary in a different register
@@ -72,7 +69,6 @@
 1024f520  open  regalloc: the unsigned immediate and Tuple operands need the original's register assignment.
 1024f5e0  open  other: 502-byte expansion; va_arg lowering needs the original's register allocation
 1024f7e0  open  regalloc: the build uses different callee-saved registers across the VaEnd helper calls.
-1024f8c0  open  regalloc: the original keeps the two constants in ebx and edi
 1024f950  open  other: 430-byte expansion; the build's register assignment differs
 1024fb80  open  schedule: the original interleaves the global loads with the argument pushes
 1024fd10  open  type: the first Tuple* is `const`, which changes the mangled name; address-based name used.
