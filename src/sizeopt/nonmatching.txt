@@ -7,4 +7,5 @@
 10142ae0  open  90% regalloc: the original keeps the value in ebx and caches field_2c in the temporary
 10142ff0  open  86% regalloc: with `prio _t$1 first; prio _low$1 2; reg _t$1 edx; reg _low$1 edi; reg _src$1 ebx;
 101430e0  open  other: whole body; with SmdOpcodeIsShift's body in a `// build: ltcg` file, written so that it does not write ecx, and the block order 0,1,2,3,5,7,6,4 forced, the code is the original's but for its last instruction, a conditional tail jump to SzoLeafHiZero, which tools/lib/compare.py does not compare by name ("a conditional jump out of the function")
+10143670  open  72%
 101e4990  open  other: not attempted; 579-byte rewrite with many helper calls
