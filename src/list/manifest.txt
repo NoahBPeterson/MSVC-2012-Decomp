@@ -1,5 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+list/library_ob0.cpp  ??9?$_String_const_iterator@V?$_String_val@U?$_Simple_types@D@std@@@std@@@std@@QBE_NABV01@@Z  10054050  ltcg /Ob0
 list/func.cpp  ?LiMdFuncInit@@YIXPAUtagFUNC@@@Z  1011d7b0
+list/library_ob0.cpp  ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBD@Z  101c0280  ltcg /Ob0
 list/library_allocation_members.cpp  ??$?9V?$UTCPoolAllocator@$03K@@V0@@std@@YI_NABU?$_Wrap_alloc@V?$UTCPoolAllocator@$03K@@@0@0@Z  101cd9e0
 list/allocate.cpp  ??$Allocate@$03VLISTER_BUFFER@@AAPAUtagSYMBOL@@@@YIPAVLISTER_BUFFER@@AAPAUtagSYMBOL@@@Z  101cd9f0
 list/library_containers.cpp  ??$_Insert_at@PAVLISTER_BUFFER@@U_Nil@std@@@?$_Tree@V?$_Tset_traits@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@$0A@@std@@@std@@IAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@PAVLISTER_BUFFER@@@std@@@std@@@1@_NPAU?$_Tree_node@PAVLISTER_BUFFER@@PAX@1@$$QAPAVLISTER_BUFFER@@U_Nil@1@@Z  101cdc90
@@ -36,4 +38,6 @@ list/unspill.cpp  ?Unspill@LISTER_BUFFER@@QAEXXZ  101d0b10  ltcg
 list/library_containers_ltcg.cpp  ?_Destroy_if_not_nil@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@U?$less@PAUtagMOD@@@3@V?$UTCPoolAllocator@$07U?$pair@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@U?$pair@QAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@PAX@2@@Z  101d0d50  ltcg
 list/library_containers_ltcg.cpp  ?_Erase@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@U?$less@PAUtagMOD@@@3@V?$UTCPoolAllocator@$07U?$pair@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@U?$pair@QAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@PAX@2@@Z  101d0d60  ltcg
 list/library_containers_ltcg.cpp  ?_Swap_bx@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$0DA@D@@@std@@QAEXAAV12@@Z  101d0e20  ltcg
+list/library_ob0.cpp  ?append@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$0DA@D@@@std@@QAEAAV12@PBD@Z  101d1010  ltcg /Ob0
 list/switch.cpp  ?utcIsPrint@@YIHH@Z  101d1640
+list/library_ob0.cpp  ?allocate@?$UTCPoolAllocator@$07U?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@std@@@@QBEPAU?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@std@@I@Z  10240890  ltcg /Ob0
