@@ -1,6 +1,8 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 dpcdbg/allocate.cpp  ??$Allocate@$07UBytecodeRange@DebugInfoClasses@@@@YIPAUBytecodeRange@DebugInfoClasses@@XZ  1023c6e0
 dpcdbg/allocate.cpp  ??$Allocate@$07VCDPCDbgInfoGenerator@DebugInfoClasses@@AAPAUtagFUNC@@QAVDPCDebugSSymbols@2@@@YIPAVCDPCDbgInfoGenerator@DebugInfoClasses@@AAPAUtagFUNC@@$$QBQAVDPCDebugSSymbols@1@@Z  1023c790
+dpcdbg/library_containers.cpp  ??$_Fn@V?$UTCPoolAllocator@$07U?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@std@@@@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U234@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$07U?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@std@@@@PAUTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@$$QAU456@@Z  1023c930
+dpcdbg/library_containers.cpp  ??$_Insert_at@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U_Nil@std@@@?$_Tree@V?$_Tset_traits@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U?$less@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@V?$UTCPoolAllocator@$07UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@@$0A@@std@@@std@@IAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@@std@@@1@_NPAU?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@1@$$QAUTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U_Nil@1@@Z  1023ccc0
 dpcdbg/templates.cpp  ??$sprintf_s@$0EAA@@@YAHAAY0EAA@DPBDZZ  1023d950
 dpcdbg/debug_symbols.cpp  ??0DPCDebugSSymbols@DebugInfoClasses@@QAE@XZ  1023dc40
 dpcdbg/local_sym_info.cpp  ??0LocalSymInfo@@QAE@ABU0@@Z  1023dd10
@@ -32,3 +34,4 @@ dpcdbg/symbols_entry.cpp  ?db_entry@DPCDebugSSymbols@DebugInfoClasses@@QAEXPAUta
 dpcdbg/debug_symbols.cpp  ?db_funcend@DPCDebugSSymbols@DebugInfoClasses@@UAEXXZ  10240ad0
 dpcdbg/debug_symbols.cpp  ?db_inlineSite@DPCDebugSSymbols@DebugInfoClasses@@UAEXPAUtagLOCBLK@@PAVBinaryAnnotation@CodeViewInfo@@@Z  10240ae0
 dpcdbg/debug_symbols.cpp  ?db_inlineSiteEnd@DPCDebugSSymbols@DebugInfoClasses@@UAEXXZ  10240b00
+dpcdbg/library_containers.cpp  ?insert@?$set@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U?$less@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@V?$UTCPoolAllocator@$07UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@@@std@@QAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@@std@@@std@@_N@2@$$QAUTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@Z  10240cf0
