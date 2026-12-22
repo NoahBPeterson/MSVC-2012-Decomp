@@ -1,3 +1,5 @@
+// @ 0x1012e140 exact
+// @ 0x1012ec50 exact
 // @ 0x1012ecb0 exact
 // @ 0x1012ee00 exact
 // Library unordered_map members from typeSysBuild.obj.
