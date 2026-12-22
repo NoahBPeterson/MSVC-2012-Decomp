@@ -14,6 +14,8 @@ stl/tuple_containers.cpp  ?move@?$char_traits@D@std@@SAPADPADPBDI@Z  101c0980  l
 stl/tuple_containers.cpp  ?_Inside@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE_NPBD@Z  101d0de0  ltcg
 stl/tuple_containers.cpp  ??$_Move@PAIPAI@std@@YIPAIPAI00U_Scalar_ptr_iterator_tag@0@@Z  101d43c0  ltcg
 stl/tuple_containers.cpp  ?_Xlen@?$vector@DV?$allocator@D@std@@@std@@IBEXXZ  101e70e0  ltcg
+stl/tuple_containers.cpp  ?default_error_condition@_System_error_category@std@@UBE?AVerror_condition@2@H@Z  10223360  ltcg
+stl/tuple_containers.cpp  ?name@_System_error_category@std@@UBEPBDXZ  102233c0  ltcg
 stl/tuple_containers.cpp  ??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@$$QAV01@@Z  1022a610  ltcg
 stl/tuple_containers.cpp  ?_Chassign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEXIID@Z  10238b30  ltcg
 stl/tuple_containers.cpp  ?compare@?$char_traits@D@std@@SAHPBD0I@Z  1023af30  ltcg
