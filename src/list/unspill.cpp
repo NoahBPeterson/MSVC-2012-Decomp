@@ -1,4 +1,3 @@
-// @ 0x101d0c70 exact
 // Reading a spilled listing buffer back from the spill file.
 // build: ltcg
 // @ 0x101d0c70 exact
