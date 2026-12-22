@@ -35,6 +35,7 @@ dbg/poolzero.cpp  ?Grow@?$GrowableBuffer@V?$PooledMemoryAllocator@$0A@@CPPCollec
 dbg/arrays.cpp  ?Append@?$Array@E$0BAAA@V?$PooledMemoryAllocator@$0A@@CPPCollectionClasses@@@CPPCollectionClasses@@QAEXQBEI@Z  101a8740
 dbg/symbols.cpp  ?db_buildinfo@DebugSSymbols@DebugInfoClasses@@QAEXK@Z  101b27c0
 dbg/lessguid.cpp  ??RLessGuid@IdScopeManager@@QBE_NABU_GUID@@0@Z  101b30b0
+dbg/library_vector.cpp  ??M?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@K@std@@@std@@@std@@QBE_NABV01@@Z  101be750
 dbg/buffer.cpp  ?AllocBuffer@?$GrowableBuffer@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@IAEXI_N0@Z  101be7a0
 dbg/buffer.cpp  ?AllocBytes@?$PooledMemoryAllocator@$03@CPPCollectionClasses@@KIPAXI@Z  101be800
 dbg/freelist.cpp  ?GetFreeListInstance@?$PooledMemoryAllocator@$03@CPPCollectionClasses@@SIPAUPooledMemoryAllocatorFreelist@@W4tagMEMPOOL@@@Z  101be910

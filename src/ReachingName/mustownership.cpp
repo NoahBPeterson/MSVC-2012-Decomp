@@ -1,5 +1,6 @@
 // ReachingNameAnalyzer::ReachingToMustOwnership (ReachingName.obj), with the map as the public names spell it:
 // its allocator draws from pool 9.
+// @ 0x101e1bf0 exact
 #include <unordered_map>
 #include "pool.h"
 

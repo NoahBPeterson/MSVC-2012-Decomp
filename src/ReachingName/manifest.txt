@@ -5,4 +5,5 @@ ReachingName/state.cpp  ?GetGenKillSet@ReachingNameAnalyzer@ReachingName@@IAEXPA
 ReachingName/state.cpp  ?MustOwnershipGenSet@ReachingNameAnalyzer@ReachingName@@AAEPAUtagBV@@PAU3@@Z  101e17b0
 ReachingName/state.cpp  ?NamingStateKill@ReachingNameAnalyzer@ReachingName@@AAEXPAUtagBV@@PAVTuple@@I@Z  101e18b0
 ReachingName/state.cpp  ?NamingStateUpdate@ReachingNameAnalyzer@ReachingName@@AAEXPAUtagBV@@0PAVTuple@@I0@Z  101e1900
+ReachingName/mustownership.cpp  ?_Hashval@?$_Hash@V?$_Umap_traits@U?$pair@KK@std@@PAUtagBV@@V?$_Uhash_compare@U?$pair@KK@std@@VSymRegPairHash@ReachingNameAnalyzer@ReachingName@@U?$equal_to@U?$pair@KK@std@@@2@@2@V?$UTCPoolAllocator@$08U?$pair@U?$pair@KK@std@@PAUtagBV@@@std@@@@$0A@@std@@@std@@IBEIABU?$pair@KK@2@@Z  101e1bf0
 ReachingName/library_tree_members.cpp  ?load_factor@?$_Hash@V?$_Umap_traits@IIV?$_Uhash_compare@IU?$hash@I@std@@U?$equal_to@I@2@@std@@V?$UTCPoolAllocator@$0CD@U?$pair@II@std@@@@$0A@@std@@@std@@QBEMXZ  101e1cb0
