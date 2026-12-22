@@ -4,6 +4,7 @@
 1016d510  open  97% frame: passing the status address requires ebp; LTCG drops it but also removes the original spare word
 1016e290  open  92% frame: whole body; original checks kind via bitmask (1<<kind)&6, reserves two push ecx frame slots with leave, and stores t->offset to [ebp-4] before MakeIndir
 10193300  open  92% regalloc: with _last$1 in esi, _def$1 and k0 spilled and the padding forced, only the opcode compares differ (mov edx, [ecx+8]; cmp edx, imm where the original compares in memory twice) and the block order
+101a7440  open  88% regalloc: after block order, swapping unary and multiply slots and forcing constant to ebx, the loop uses immediate zeros instead of keeping zero in edx and restoring it after recursion.
 101b59f5  open  other: a compiler-generated SEH epilogue, not expressible in C++
 101d5590  open  other: the instruction-list walk and branch-label tests do not reproduce the exact code
 101d5750  open  other: the 64-bit constant-range checks do not reproduce the exact code

@@ -2,6 +2,7 @@
 tuple/multi_operands.cpp  ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z  10044d70  0,1,3,4,5,6,7,2
 tuple/change_mb.cpp  ?ChangeMbOpToOp@Tuple@@SIXPAV1@K@Z  10044e00  0,3,4,5,7,8,1,2~,6; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; order 0 2 < 3
 tuple/list.cpp  ?FindNextBB@Tuple@@SIPAV1@PAV1@E@Z  10047160  0,4,1,2,6,5,3
+tuple/make_call.cpp  ?MakeCall@Tuple@@SIPAV1@KVTupleType@@PAV1@1EP6IX11@Z1@Z  10047c20  0,1,3,5,6,7,8,4,2
 tuple/leaf_constructors.cpp  ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z  10047ce0  0,1,3/2
 tuple/leaf_constructors.cpp  ?MakeSymSet@Tuple@@SIPAV1@I@Z  10047d60  0,1,3/2; frame align pad
 tuple/instruction_nodes.cpp  ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z  10048030  0,9,10,11,1,2,3,6,8,7/4,5; frame align pad
