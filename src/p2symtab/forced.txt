@@ -5,6 +5,7 @@ p2symtab/name_lookup.cpp  ?SsrIsExternGlobal@@YIHPAUtagSYMBOL@@@Z  1007b020  0,1
 p2symtab/names.cpp  ?funcnewlabel@@YIPAUtagSYMBOL@@PAUtagFUNC@@@Z  1008cf40  frame align pad
 p2symtab/names.cpp  ?newname_mustalign@@YIPAUtagSYMBOL@@IJGW4tagMEMPOOL@@HKE@Z  1008f740  reg t81 esi; reg kind ecx; prio kind first
 p2symtab/name_lookup.cpp  ?newname@@YIPAUtagSYMBOL@@IJGW4tagMEMPOOL@@HK@Z  10090a00  0,2,3/1; reg _size$1 edi; reg t130 esi; shrinkwrap off
+p2symtab/dynamic_init.cpp  ?is_entrypoint_helper@@YIHPAUtagSYMBOL@@H@Z  100cf590  0,1,2,6,7,8,9,10,11,12,13,14,15,17,18,19,20,22,23,16,3,4,5,21
 p2symtab/initializer_order.cpp  ?SsrOrderInitializer@@YIXXZ  100f27e0  0,1,2,15,3,4,11,12,13,14,5,6,7,8,10,9; reg link edx; copyprop L3#15 off; reg last ebx; reg tail edi; speed off
 p2symtab/lookup.cpp  ?SsrRemoveFromDynamicInit@@YIXPAUtagSYMBOL@@@Z  100f3350  frame align pad
 p2symtab/locked_lists.cpp  ?SsrRemoveFromGAllocSymList@@YIHPAUtagSYMBOL@@PAPAUtagSYMLIST@@@Z  100f3370  0,1,2,3,5,4; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
@@ -12,6 +13,7 @@ p2symtab/lookup.cpp  ?SsrRemoveFromSymList@@YIPAUtagSYMLIST@@PAUtagSYMBOL@@PAPAU
 p2symtab/lookup.cpp  ?SsrInitGetFirstSymbolic@@YIPAUtagSYMBOL@@PAU1@@Z  100f48e0  0,1,3,2,4
 p2symtab/locked_lists.cpp  ?SsrAddInitializerSeg@@YIPAUtagSYMBOL@@PAU1@@Z  100f4ab0  0,2,3,4,1; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 p2symtab/initializer_segment.cpp  ?SsrFindInitializerSeg@@YIPAUtagSYMBOL@@PAU1@@Z  100f4b10  0,1,2,13,14,15,16,3,4,5,6,7,8,10,11,12,9; frame align pad
+p2symtab/dynamic_init.cpp  ?SsrProcessDynamicInit@@YIXXZ  100f53b0  0,7,8,1,5,2,3,4,6; frame align on
 p2symtab/undnamew.cpp  ?und_namew@@YIPAGPAUtagSYMBOL@@H@Z  100fa9c0  cse L4#4 off
 p2symtab/initializer_order.cpp  ?read_initil@@YIXXZ  100fbc30  0,6,1,3,4,5,7/2; speed off
 p2symtab/filenamestring.cpp  ?LookupFilenameString@@YIPAUFILENAMESTRINGITEM@@PAG@Z  100ff7f0  0,12,13,1,2,3,4,5,6,7,9,11,10,8

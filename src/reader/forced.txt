@@ -13,6 +13,7 @@ reader/static_types.cpp  ?RdrMatchIntrinsic@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@
 reader/matchargument.cpp  ?RdrMatchArgument@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@@Z  101352b0  0,1,8,3,9,4,5,6,7~,2~
 reader/matchextract.cpp  ?RdrMatchExtractOrField@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@AAJ@Z  10135300  0,1,2,6,7,8,3,4,5
 reader/genthunk.cpp  ?RdrGenerateThunk@@YIXPAUtagFUNC@@P6IX0PAVTuple@@@Z@Z  1014d050  frame align pad
+reader/move_cmp.cpp  ?RdrMoveCmpToBranch@@YIXPAVTuple@@PAUtagTUPSTACK@@@Z  1016c900  0,1,2,4,3; reg left ecx
 reader/appendpostlist.cpp  ?RdrAppendPostList@@YIXPAUtagTUPSTACK@@@Z  1016cb50  frame align pad
 reader/hoisttupstack.cpp  ?RdrHoistTupStack@@YIXPAUtagTUPSTACK@@@Z  10177bd0  frame align pad; reg t148 ecx
 reader/tuple_stack.cpp  ?RdrCompareOps@@YIXPAPAUtagTUPSTACK@@W4p1opcodes_e@@@Z  10194c90  0,1,2,3,7,10,11,9,4,5,8,6; reg _slots edx
