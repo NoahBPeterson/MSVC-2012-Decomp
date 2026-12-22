@@ -1,6 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101133e0  open  84% layout: speed on emits the indexed dispatch but changes the case table and duplicates the epilogue; the size build uses comparisons
 10164be0  open  92% schedule: only the padding (forced: frame align pad) and the first load of *stack differ; it stays behind the store of the type argument, which the link knows not to alias (the one caller, RdrGetTuples, passes the address of a local)
+101a6760  open  92% inline: counts entry=1000 bi@1.0=0:0:0 fill and speed off restore the bottom loop test but leave the TupleType copy out of line and drop the second null check.
 101a9b50  open  83% frame: whole body (206B vs 206B); every call and offset matches except two push ecx slots, kind tested via (1<<kind)&6 bitmask, and cold block placement
 101b0f70  open  55% layout: frame align pad and an unreachable default recover the dispatch; the recorded range omits the nine cold cases and the checker stops at the jump table holes
 101e1de0  open  other: the exact sequence of Unlink/InsertListAfter calls and temporary slots does not match yet

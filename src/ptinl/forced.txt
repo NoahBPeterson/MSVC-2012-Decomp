@@ -16,6 +16,7 @@ ptinl/copyexprtoallsuccs.cpp  ?PtInlCopyExprToAllSuccs@@YIXPAVTuple@@PAUtagBLOCK
 ptinl/motion_blocks.cpp  ?PtInlCopyExprOneBlock@@YIXPAVTuple@@PAUtagBLOCK@@@Z  1017df00  0,1,2,6,7,8,9,10,3,4,5; frame align pad
 ptinl/restore_blocks.cpp  ?PtInlKeepBlock@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@PAUtagBV@@3@Z  1017e7d0  0,1,3,4,5,6,7,8,9,11,13,12~,2,10; shrinkwrap off; prio end last; speed off
 ptinl/findtailltcg.cpp  ?PtInlFindInlineeTail@@YIHPAUtagFUNC@@PAUtagBLOCK@@PAH@Z  1017f5b0  0,6,1,2,3,4,5,7
+ptinl/estimate.cpp  ?PtInlEstInstrCount@@YIIPAVTuple@@@Z  1017fd90  0,2,3,4,5,6,7,8,9,20,10,11,13,14,15,16,17,18,12,19,1
 ptinl/exit_branches.cpp  ?PtInlRemoveExitGotos@@YIHPAUtagFUNC@@@Z  1017fe40  0,1,2,7,8,3,4,6,5
 ptinl/graph.cpp  ?PtInlFindRmdrEntry@@YIHPAUtagFUNC@@@Z  1017fea0  0,7,8,1,2,3,6,4,9,5,10,11
 ptinl/remainder_entries.cpp  ?PtInlEnumRmdrEntries@@YIPAUtagBLOCKLIST@@PAUtagFUNC@@@Z  1017fee0  0,13,1,12,2,11,3,10,4,5,9,14/6,7,8; shrinkwrap off

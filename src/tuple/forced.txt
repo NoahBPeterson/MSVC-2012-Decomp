@@ -40,12 +40,14 @@ tuple/recycled_nodes.cpp  ?MakeReg@Tuple@@SIPAV1@KVTupleType@@PAUtagSYM@@1@Z  10
 tuple/recycled_nodes.cpp  ?MakePragma@Tuple@@SIPAV1@K@Z  10097a00  0,2,3,6,1/4,5
 tuple/queries.cpp  ?FindPrev@Tuple@@SIPAV1@PAV1@E@Z  10097a70  0,3,1,4,2
 tuple/operand_lists.cpp  ?RemoveSrc@Tuple@@SIXPAV1@0@Z  10098b30  0,1,2,3,4,6,8,5,7; frame align on
+tuple/volatile_dst.cpp  ?Volatilize@Tuple@@SIPAV1@PAV1@H@Z  10099400  0,5,6,8,10,11,12,7,9,1,2,3,4
 tuple/memref_operands.cpp  ?RemoveVolatilePASes@Tuple@@SIXPAV1@H@Z  100994b0  0,1,2,3,6,7,13,8,9,12~,10,11,4,5; frame align pad
 tuple/operands.cpp  ?HasVolatileDst@Tuple@@SIHPAV1@@Z  10099530  0,3,4,6,7,1,2,5
 tuple/replacememrefreg.cpp  ?ReplaceMemRefReg@Tuple@@SIXPAV1@00@Z  10099560  0,1,3,2
 tuple/register_search.cpp  ?FindMemRef@Tuple@@SIPAV1@PAV1@0PAPAV1@@Z  100995a0  0,5,6,1,2,7,14,3,4,8,9,10,13,11,12
 tuple/queries.cpp  ?GetParameterNumberFromSym@Tuple@@SIHPAV1@PAUtagSYM@@@Z  1009a540  0,3,1,5,7,2,4,6; reg number esi
 tuple/edits.cpp  ?IsShiftOp@Tuple@@SIEPAV1@@Z  100a42c0  0,1,2,4,5,6/3
+tuple/volatile_dst.cpp  ?ReplaceAndUnlinkDst@Tuple@@SIPAV1@PAV1@00@Z  100a6360  0,1,3,5,6,7,8,10,11,14,9,12,13,2,4
 tuple/splice.cpp  ?InsertListAfter@Tuple@@SIXPAV1@0@Z  100a8b50  0,1,5,3,4,2; reg t153 ecx; reg _after$1 eax
 tuple/list_edits.cpp  ?Remove@Tuple@@SIXPAV1@H@Z  100a9fd0  frame align on; reg t131 edx; reg t133 edx
 tuple/fix_integer.cpp  ?FixIval@Tuple@@SI_J_JVTupleType@@@Z  100ae740  0,1,2,4,3; reg base eax; reg t176 ecx; speed off
