@@ -14,6 +14,7 @@ coffemit/lists.cpp  ??$MscListUnlink@UtagTUPLIST@@@@YIXPAUtagTUPLIST@@PAPAU0@0@Z
 coffemit/updatechecksum.cpp  ?CoffUpdateChecksum@@YIXPBEI@Z  100f6920  0,2,3,4/1
 coffemit/section_table.cpp  ?IfileAllocFixedBuf@@YIPAUDATABUF@@KH@Z  100f69b0  0,2,3,4,5,1
 coffemit/walk.cpp  ?Walk@?$BTree@$09UtagCOFF_PHYSSECT@@@@QAEXP6IXPAUtagCOFF_PHYSSECT@@@Z@Z  100f6a50  0,2,1,3; frame align pad
+coffemit/sectionwrite.cpp  ?SectionWrite@@YIXPAUtagCOFF_PHYSSECT@@@Z  100f6b90  0,1,2,3,6,9,10,12,14,16,4,5,7,11,13/8,15; conv ?our_ltoa@@YIHJPADHH@Z dead=3; frame align on
 coffemit/walk.cpp  ?Walk@?$BTree@$09UtagSTRINGTABLEITEM@@@@QAEXP6IXPAUtagSTRINGTABLEITEM@@@Z@Z  100f6cd0  0,2,1,3; frame align pad
 coffemit/symbol_names.cpp  ?StringWrite@@YIXPAUtagSTRINGTABLEITEM@@@Z  100f6e20  0,1,3/2
 coffemit/lists.cpp  ??$MscListNew@UBNodeStack@?$BTree@$09UtagCOFF_SYM@@@@@@YIPAUBNodeStack@?$BTree@$09UtagCOFF_SYM@@@@HPAPAU01@@Z  100f6e50  0,1,3,4,2; frame align pad
@@ -24,6 +25,7 @@ coffemit/tables.cpp  ?CoffGetNextSection@@YIPAXH@Z  100f7390  counts entry=160 f
 coffemit/walk.cpp  ?CoffDeleteSections@@YIXXZ  100f8380  0,1,3,2; frame align pad
 coffemit/symbol_names.cpp  ?CoffCleanupTmpFile@@YIXXZ  100fb440  0,4,1/2,3
 coffemit/file_entries.cpp  ?FindByEntry@DATABUF@@SIPAU1@PAUtagSYMBOL@@0PAI@Z  100ffd50  0,1,2,4,5,6,9,11,3,7,8,10
+coffemit/patch.cpp  ?Patch@DATABUF@@QAEXPAUtagSYMBOL@@PBDIII@Z  100ffdb0  0,6,7/1,2,3,4,5
 coffemit/trees.cpp  ??$Allocate@$09V?$BTree@$09UtagCOFF_PHYSSECT@@@@HHH@@YIPAV?$BTree@$09UtagCOFF_PHYSSECT@@@@$$QAH00@Z  10100210  0,1,3,2; frame align pad
 coffemit/trees.cpp  ??$Allocate@$09V?$BTree@$09UtagCOFF_SYM@@@@HH@@YIPAV?$BTree@$09UtagCOFF_SYM@@@@$$QAH0@Z  10100550  0,1,3,2; frame align pad
 coffemit/databufwrite.cpp  ?Write@DATABUF@@QAEXPBDIHE@Z  101197d0  0,1,3,5,6,7/4,2
@@ -40,9 +42,12 @@ coffemit/buffers.cpp  ?IfileSize@@YIKPAUtagIFILE@@@Z  1011cb90  0,2,3,1
 coffemit/checksum.cpp  ?CoffStartChecksum@@YIXXZ  1011d7f0  0,2/1
 coffemit/file_entries.cpp  ?IfileCreate@@YIPAUtagIFILE@@HHPAUtagSYMBOL@@@Z  1011daa0  0,1,2,4/3
 coffemit/section_table.cpp  ?CoffCheckNumberOfSections@@YIXJ@Z  1011db10  0,2,5,1,3,4
+coffemit/walk_dbb0.cpp  ?Walk@?$BTree@$09UtagCOFF_SYM@@@@QAEXP6IXPAUtagCOFF_SYM@@@Z@Z  1011dbb0  0,1,2,3,5,6,13,14,15,22,24,25,16,17,12,18,19,20,21,7,8,9,10,11,4,23,26; conv ??$MscListNew@UBNodeStack@?$BTree@$09UtagCOFF_SYM@@@@@@YIPAUBNodeStack@?$BTree@$09UtagCOFF_SYM@@@@HPAPAU01@@Z dead=0; frame align pad
 coffemit/aux_records.cpp  ?CoffGetSectionAuxSym@@YIJPAT_IMAGE_AUX_SYMBOL_EX@@PAUtagCOFF_SYM@@@Z  1011e0f0  0,2,3,4,6,5,1
 coffemit/nextreloc.cpp  ?CoffGetNextRelocCommon@@YIPAUtagCOFF_RELOC@@PAU1@@Z  1011e4f0  0,1,8,3,4,5,7,2,6
 coffemit/hash_reloc.cpp  ?HashRelocInsert@@YIXPAUtagSYMBOL@@PAU_IMAGE_RELOCATION@@@Z  1011fb00  0,1,2,3,4,8,5,7,6
+coffemit/coffgetnextauxsym.cpp  ?CoffGetNextAuxSym@@YIPAXPAK@Z  1011fea0  0,2,5,6,7,8,10,11,12,13,15,17,18,19,16,14,9/1,3,4
+coffemit/removeorpatchreloc.cpp  ?RemoveOrPatchReloc@@YIXPAUtagSYMBOL@@KHH@Z  10120a70  0,3,5,6,20,23,25,26,7,8,17,18,19,9,10,11,16,1,2,21,22,4,24,12/13,14,15; reg t266 ebx
 coffemit/symbol_names.cpp  ?CoffGetAuxSymCount@@YIHPAX@Z  1018a4f0  0,1,3,2,4/5,6,7; speed off
 coffemit/coffemit.cpp  ??MDATABUF@@QBE_NABU0@@Z  101a7120  reg t129 eax
 coffemit/token_symbols.cpp  ?CoffEmitTokenDef@@YIKPAUtagSYMBOL@@JKKGK@Z  101ae4f0  0,1,3,4,5/2

@@ -1,0 +1,58 @@
+// Copies bytes over part of a data buffer, in the temporary file when the buffer was moved there.
+typedef struct _iobuf FILE;
+extern FILE *g_103e6ff8;
+extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
+extern const unsigned short g_10016428[];
+extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned, unsigned, FILE *);
+extern "C" __declspec(dllimport) unsigned __cdecl fread(void *, unsigned, unsigned, FILE *);
+extern "C" __declspec(dllimport) int __cdecl fseek(FILE *, long, int);
+extern "C" __declspec(dllimport) int __cdecl fclose(FILE *);
+extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
+extern "C" __declspec(dllimport) void __cdecl free(void *);
+extern "C" __declspec(dllimport) int __cdecl _wfopen_s(FILE **, const wchar_t *, const wchar_t *);
+extern const wchar_t *g_103e6ffc;
+extern const wchar_t g_100277a0[];
+extern const wchar_t g_1001648c[];
+struct IfileSpill {
+    long position;
+    unsigned size;
+};
+struct tagIFILE {
+    int field_0;
+    int field_4;
+    IfileSpill *spill;
+};
+#pragma pack(push, 1)
+struct tagSYMBOL {
+    char field_0[0x67];
+    tagIFILE *file;
+};
+#pragma pack(pop)
+class DATABUF {
+    DATABUF *next;
+    unsigned used;
+    unsigned size;
+    char *data;
+    int field_10;
+    unsigned char flags;
+public:
+    void Patch(tagSYMBOL *sym, const char *bytes, unsigned length, unsigned offset, unsigned base);
+};
+// @ 0x100ffdb0 forced 0,6,7/1,2,3,4,5
+void DATABUF::Patch(tagSYMBOL *sym, const char *bytes, unsigned length, unsigned offset, unsigned base)
+{
+    if (flags & 0x40) {
+        tagIFILE *file = sym->file;
+        fclose(g_103e6ff8);
+        g_103e6ff8 = 0;
+        if (_wfopen_s(&g_103e6ff8, g_103e6ffc, g_100277a0))
+            g_103e6fb8(14, g_10016428, 0xde3);
+        fseek(g_103e6ff8, file->spill->position + offset + base, 0);
+        if (fwrite(bytes, length, 1, g_103e6ff8) != 1)
+            g_103e6fb8(14, g_10016428, 0xde8);
+        fclose(g_103e6ff8);
+        g_103e6ff8 = 0;
+        _wfopen_s(&g_103e6ff8, g_103e6ffc, g_1001648c);
+    } else
+        memcpy(data + offset, bytes, length);
+}

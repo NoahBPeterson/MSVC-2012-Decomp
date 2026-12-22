@@ -1,0 +1,2 @@
+# byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+context/resetcontext.cpp  ?ResetContext@@YIXXZ  100940a0  0,1,2,3,4,6/5; conv ??_G?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@QAEPAXI@Z dead=1
