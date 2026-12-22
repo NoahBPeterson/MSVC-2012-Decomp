@@ -144,4 +144,5 @@ p2dpc/library_regex.cpp  ?end@?$vector@_NV?$allocator@_N@std@@@std@@QAE?AV?$_Vb_
 p2dpc/library_regex.cpp  ?flags@?$basic_regex@DV?$regex_traits@D@std@@@std@@QBE?AW4syntax_option_type@regex_constants@2@XZ  1023b390
 p2dpc/library_regex.cpp  ?mark_count@?$basic_regex@DV?$regex_traits@D@std@@@std@@QBEIXZ  1023b410
 p2dpc/library_regex.cpp  ?resize@?$vector@IV?$allocator@_N@std@@@std@@QAEXIABI@Z  1023ba40
+p2dpc/textbufctor.cpp  ?str@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEXABV?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@2@@Z  1023c200  /EHs-c- /GS
 p2dpc/library_regex.cpp  ?value@?$regex_traits@D@std@@QBEHDH@Z  1023c640

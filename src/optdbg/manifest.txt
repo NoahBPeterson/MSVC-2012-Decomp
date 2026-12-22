@@ -1,5 +1,8 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+optdbg/library_containers_ltcg.cpp  ?_Ufill@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@IAEPAEPAEIPBE@Z  1014ebf0  ltcg
+optdbg/library_vector_ltcg.cpp  ??$rotate@PAK@std@@YIPAKPAK00@Z  101be690  ltcg
 optdbg/library_vector_fill.cpp  ??$_Fill@PAII@std@@YIXPAI0ABI@Z  101daaa0
+optdbg/library_containers_ltcg.cpp  ??$_Umove@PAE@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@IAEPAEPAE00@Z  101dab20  ltcg
 optdbg/collections.cpp  ??0?$Buffer@$0BAA@V?$PooledMemoryAllocator@$07@CPPCollectionClasses@@@CPPCollectionClasses@@QAE@XZ  101dab90
 optdbg/collections.cpp  ??0?$Buffer@$0CAA@V?$PooledMemoryAllocator@$07@CPPCollectionClasses@@@CPPCollectionClasses@@QAE@XZ  101dabb0
 optdbg/collections.cpp  ??0?$Buffer@$0HAA@V?$PooledMemoryAllocator@$07@CPPCollectionClasses@@@CPPCollectionClasses@@QAE@XZ  101dabd0
