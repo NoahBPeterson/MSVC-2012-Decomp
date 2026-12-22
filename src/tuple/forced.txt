@@ -55,6 +55,7 @@ tuple/volatile_dst.cpp  ?ReplaceAndUnlinkDst@Tuple@@SIPAV1@PAV1@00@Z  100a6360  
 tuple/splice.cpp  ?InsertListAfter@Tuple@@SIXPAV1@0@Z  100a8b50  0,1,5,3,4,2; reg t153 ecx; reg _after$1 eax
 tuple/list_edits.cpp  ?Remove@Tuple@@SIXPAV1@H@Z  100a9fd0  frame align on; reg t131 edx; reg t133 edx
 tuple/fix_integer.cpp  ?FixIval@Tuple@@SI_J_JVTupleType@@@Z  100ae740  0,1,2,4,3; reg base eax; reg t176 ecx; speed off
+tuple/makeintconst.cpp  ?MakeIntConst@Tuple@@SIPAV1@VTupleType@@_J@Z  100ae7a0  0,1,3,4,5,2,6,7; frame align on; reg t208 ecx; prio _base$1 first; copyprop L20#1 off; reg t207 eax; prio _p$1 first; ftail L19#1 off
 tuple/register_makers.cpp  ?MakePhysReg@Tuple@@SIPAV1@KVTupleType@@@Z  100b0030  0,2,3,1
 tuple/register_search.cpp  ?FindSrcRegInterf@Tuple@@SIPAV1@PAV1@PAUtagSYM@@@Z  100b2980  0,10,1,2,3,7,9,4,11,5,6/8
 tuple/search.cpp  ?FindNextInstr@Tuple@@SIPAV1@PAV1@@Z  100b29e0  0,3,1,2,4,5; speed off

@@ -14,7 +14,6 @@
 101c4a60  open  other: needs the vulnerable appearance walk
 101c4be0  open  other: needs the second pass walk
 101c4dd0  open  other: needs the parameter shadowing walk
-101c4fb0  open  other: the 64-bit shifts of the stack-passed value are done in place with shrd/sar and [ebp+0xc] as scratch; the build uses two extra callee-saved registers and a wider epilogue
 101c5010  open  other: body needs the exact Tuple graph walks
 101c5150  open  other: body needs the exact list and SDSU walks
 101c5550  open  other: body needs the exact intrinsic SDSU walks
@@ -48,8 +47,6 @@
 101c81e0  open  other: needs the write-check library walk
 101c82d0  open  other: needs the alloca instrumentation walk
 101c85d0  open  -
-101c8690  open  regalloc: the original uses ecx as the return-value pointer throughout and reads the tuple from edx, folding the result stores into the shared epilogue; the build swaps the arguments (ecx=tuple, edx=result) and emits separate returns
-101c87a0  open  other: the original follows the tuple's def chain through FindDefSym and checks symbol flags at +0x34/+0x3f/+0x35; the build uses a simpler IsBetween loop
 101c8a80  open  other: the call sequence needs the exact LTCG-dropped arguments of MakeCall and Copy
 101c8b50  open  -
 101c8c10  open  other: needs the intrinsic replacement walk

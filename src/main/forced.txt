@@ -7,6 +7,7 @@ main/dop2_codegenfinish.cpp  ?dop2_CodegenFinish@@YIXPAUtagFUNC@@@Z  10091c90  0
 main/emitfunction.cpp  ?dop2_PreEncode@@YIXPAUtagFUNC@@@Z  10092050  0,13,15,1,2,4,5,6,7,8,9,10,12,11/3,14; conv ?Schedule@@YIXPAUtagFUNC@@H@Z dead=1
 main/emitfunction.cpp  ?EmitFunction@@YIXPAUtagFUNC@@@Z  10093810  0,1,4,7,9,11,13,12,2,3,5,6,8,10
 main/pass_lifecycle.cpp  ?startproc@@YIXPAUtagSYMBOL@@@Z  100938d0  0,2,4,5,1,3
+main/readfunction.cpp  ?ReadFunction@@YIPAUtagFUNC@@PAUtagSYMBOL@@@Z  10094830  0,3,5,10,12,13,14,22,23,24,25,15,16,17,18,19,20,21,1,2,11/4,6,7,8,9; conv ?MarkCalleesBottomupSafe@MTDependencyGraph@@QAEXPAUtagSYMBOL@@@Z dead=0; prio _lowered$1 first
 main/library_tree.cpp  ??F?$_Tree_unchecked_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@std@@@std@@U_Iterator_base0@2@@std@@QAEAAV01@XZ  10097c50  0,2,3,4,5,6,12,8,9,7,10,11,1
 main/pass_lifecycle.cpp  ?dop2_InsertProfileProbes@@YIXPAUtagFUNC@@@Z  10097ca0  0,4/1,2,3
 main/library_tree.cpp  ?_Lrotate@?$_Tree@V?$_Tmap_traits@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAX@2@@Z  10097cd0  0,2,4,5,7,1,6,3
