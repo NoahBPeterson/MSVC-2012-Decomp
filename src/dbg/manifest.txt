@@ -7,6 +7,7 @@ dbg/records.cpp  ?db_framecookie@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBO
 dbg/file_blocks.cpp  ?db_blockstart@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@JJ@Z  100fed00  /GS /Zc:wchar_t-
 dbg/arrays.cpp  ?Append@?$Array@E$0EAA@V?$PooledMemoryAllocator@$0A@@CPPCollectionClasses@@@CPPCollectionClasses@@QAEXABE@Z  100feee0
 dbg/blockend.cpp  ?db_blockend@DebugSSymbols@DebugInfoClasses@@AAEXXZ  100fef00
+dbg/strings.cpp  ??0?$StringTable@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@QAE@XZ  100fef80  ltcg /Ob1 /EHs-c-
 dbg/arrays.cpp  ??0?$Buffer@$0BAAA@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@QAE@XZ  100fefc0
 dbg/subsections.cpp  ??0DebugSSectionWriter@DebugInfoClasses@@QAE@PAUtagSYMBOL@@@Z  100ffa30  /Ob1 /EHs-c-
 dbg/records.cpp  ??0DebugSLines@DebugInfoClasses@@QAE@XZ  100ffbe0  /Ob1 /EHs-c- /Oi
