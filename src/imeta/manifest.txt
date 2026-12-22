@@ -58,6 +58,8 @@ imeta/imeta.cpp  ?IsTiny@tagCOR_ILMETHOD_TINY@@QBE_NXZ  101f1d60  /Zc:wchar_t-
 imeta/imeta.cpp  ?MSILEHClauseSort@@YAHPBX0@Z  101f1d70  /Zc:wchar_t-
 imeta/imeta.cpp  ?MSILEHMarkerSort@@YAHPBX0@Z  101f1da0  /Zc:wchar_t-
 imeta/imeta.cpp  ?Next@COR_ILMETHOD_SECT@@QBEPBU1@XZ  101f1df0  /Zc:wchar_t-
+imeta/deque_uint.cpp  ?_Xlen@?$deque@IV?$allocator@I@std@@@std@@IBEXXZ  101f1fc0
+imeta/deque_uint.cpp  ?pop_back@?$deque@IV?$allocator@I@std@@@std@@QAEXXZ  101f2020
 imeta/decoder.cpp  _DecoderInit@8  101f20c0  /Oi
 imeta/all.cpp  _SectEH_EHClause@12  101f2160
 imeta/initializers.cpp  sub_10295420  10295420

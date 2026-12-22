@@ -28,6 +28,8 @@
 10089ad0  open  layout: the profiled compiler moved the NoCodeGenPass and byte_8 blocks to a cold area
 10089b90  open  60% schedule: whole body; with layout:0,3,4,1,2 and ftail:L10#1=off every instruction matches except pop esi hoisted before loading tls_efcc instead of repeated before each ret
 1008a0f0  open  layout: the profiled build moves all but the TLS guard into a cold piece, keeps the worklist in a fixed 16-entry frame array and rotates several loops; this compiler lays the body out inline, so the block placement and the register assignment of the hot/cold paths cannot be reproduced without the profile
+1008a140  open  80%
+1008a3a0  open  94% regalloc: profiled build keeps t in esi and value in edi and moves the NoCodeGenPass kind checks to a cold area; the plain build swaps esi/edi, inlines those checks and keeps a zero register
 1008a4f0  open  regalloc: the original saves ecx/esi/edi and keeps t in esi, the loop in edi and the recursion element in ecx; this build saves ebx/esi/edi and keeps t in edi, the loop in ebx and the element in esi, with the mod-list call in a different block
 1008a5e0  open  layout: the build shares the two LurProcessIndirInterf calls and the prologue registers differ
 1008a910  open  frame: the build reserves one dword less and shares the two rename calls
@@ -39,11 +41,13 @@
 101731a0  open  other: both secondary-IV chains are walked, but the prologue and block order differ
 10173250  open  layout: the build shares the two CopyUniqueList paths and reserves the wrong frame
 10173320  open  other: the tuple-construction sequence and its cold blocks
+101739c0  open  64%
 10173b10  open  92% layout: the loop duplicates the null test at entry instead of jumping to the latch; assert moves to the end and gains an int3
 10173b60  open  89% regalloc: c2 keeps the loop counter in a register and spills the thread pointer (frame 0x3c, not 0x40); the profile's cold blocks and block order are not reproduced
 10178f90  open  other: the two symbol-flag clears and the recursive inner/outer walks are present, but the compiler's register and block placement differ
 1019b930  open  other: the SSA temporaries, Make* call sequence and cold
 101a0170  open  layout: the out-parameter order and shared success epilogues differ
+101a0240  open  87% layout: the CountTuples statistics, complete-unroll call and divisor search are reproduced, but the profiled build swaps the first two count locals, pushes edi only after the count call, and moves the tls/a>=2 fallback to a cold area
 101a03b0  open  other: the block walk, the nested-loop recursion and the reuse-count scaling are present; the build's branch order differs
 101a2fa0  open  schedule: the prologue and the guard's stack slot differ from the original
 101a3c80  open  other: needs the exact flag/symbol layout and the large cold block order
