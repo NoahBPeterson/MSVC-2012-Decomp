@@ -1,5 +1,7 @@
 // Buffer debug output in a per-file string stream.
 // build: /Zc:wchar_t-
+// @ 0x101c09e0 exact
+// @ 0x101bf970 exact
 #include <map>
 #include <sstream>
 #include <ostream>
