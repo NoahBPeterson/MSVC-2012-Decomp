@@ -3,6 +3,9 @@
 #include <sstream>
 #include "pool.h"
 
+// @ 0x101c09a0 exact
+// @ 0x101c02a0 exact
+
 // @ 0x101c07d0 exact
 // @ 0x101bfc20 exact
 

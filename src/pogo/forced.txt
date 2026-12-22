@@ -1,5 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 pogo/emit_warnings.cpp  ?PogoEmitWarnings@@YIXXZ  100f8100  0,5/1,2,3,4
+pogo/pogoprepencode.cpp  ?PogoPrepEncode@@YIXPAUtagFUNC@@@Z  1011ac10  0,4/1,2,3; conv ?PogoMdInlinePathProbeThunk@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad
 pogo/lookup.cpp  ?PogoGetCallInfoCount@@YIHPAUtagPROBEINFO@@W4POGOCALLPROBETYPES@@PA_J@Z  10204390  0,2,3,4,5,1,6
 pogo/module.cpp  ?PogoLabelNeedsExceptProbe@@YIHPAVTuple@@@Z  10204c10  reg u ecx; reg v edx; reg w eax
 pogo/module.cpp  ?PogoModuleDone@@YIXH@Z  10205600  shrinkwrap off

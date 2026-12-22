@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+ehexcept/numoppopstate.cpp  ?NumOPPOPSTATE@@YIHPAVTuple@@HH@Z  1007c5e0  0,2,4,5,6,7,9,10,1,8/3; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _state$1 eax; frame align pad; reg t231 eax; reg t233 eax
 ehexcept/states.cpp  ?ehlist_add@@YIPAU_eh_list@@PAU1@PAU_eh_info@@@Z  1007ce50  0,1,3,2
 ehexcept/states.cpp  ?EhSetUnknownEhState@@YIXPAUtagFUNC@@@Z  10085070  0,4,1,2,3,5
 ehexcept/state_stack.cpp  ?EhPushInitialState@@YIXXZ  100850e0  0,2/1
@@ -15,6 +16,7 @@ ehexcept/handler_info.cpp  ?new_copy_ehinfo@@YIPAU_eh_info@@PAU1@@Z  10192fa0  0
 ehexcept/number_handlers.cpp  ?NumOPCATCH@@YIXPAVTuple@@@Z  10193020  0,1,2,7,9,3,5,6,8,4; shrinkwrap off; speed off
 ehexcept/try_states.cpp  ?canon_OPEHTRYCATCH@@YIXPAVTuple@@@Z  101930d0  0,1,5,6,2,3,8,7,4; frame align pad
 ehexcept/try_states.cpp  ?new_ehinfo@@YIPAU_eh_info@@III@Z  10193130  0,2,1; frame align pad
+ehexcept/allocate_ehflag.cpp  ?allocate_ehflag@@YIXPAKPAPAUtagSYM@@@Z  101931c0  0,3,4,6,7,1,2,5; frame align on; copyprop L11#7 off
 ehexcept/handler_info.cpp  ?EhFreeOPEHTRY@@YIXPAVTuple@@@Z  1019f080  0,1,2,6,11,7,8,9,10/3,4,5; speed off
 ehexcept/states.cpp  ?enumerate_trys@@YIPAU_eh_try_info@@PAU1@@Z  101a7b50  0,3,4,2,5,1
 ehexcept/revlist.cpp  ??$MscRevList@U_eh_list@@@@YIPAU_eh_list@@PAU0@@Z  101ae2a0  0,2,3,4,5,1; speed off

@@ -11,20 +11,24 @@ ptinl/graph.cpp  ?PtInlBlockNotRealRmdrEntry@@YIHPAUtagBLOCK@@@Z  1017d730  0,1,
 ptinl/motion_blocks.cpp  ?PtInlCodeMotionEnd@@YIXPAUtagFUNC@@PAUtagBLOCKLIST@@@Z  1017d760  0,1,2,9,10,11,3,8,4,7,5,6
 ptinl/graph.cpp  ?PtInlUnsafeSuccessors@@YIHPAUtagBLOCK@@@Z  1017d7d0  0,4,5,1,2,3,7,8,6
 ptinl/graph.cpp  ?PtInlUniqueEntryPred@@YIPAUtagBLOCK@@PAU1@@Z  1017d800  0,4,1,2,3,5
+ptinl/ptinlcollapseentrypoints.cpp  ?PtInlCollapseEntryPoints@@YIXPAUtagFUNC@@PAPAUtagBLOCKLIST@@PAK@Z  1017d820  0,24/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,18,20,21,22,23; frame align pad
 ptinl/motion.cpp  ?PtInlMovableExpr@@YIHPAVTuple@@PAUtagBV@@1@Z  1017dc90  0,1,2,3,9,4,7,8,10,11,12,14,13,5,6~
 ptinl/motion.cpp  ?PtInlRedefdExpr@@YIHPAVTuple@@PAUtagBV@@@Z  1017dd10  0,1,2,3,9,4,7,8,10,11,12,14,13,5,6~
 ptinl/copyexprtoallsuccs.cpp  ?PtInlCopyExprToAllSuccs@@YIXPAVTuple@@PAUtagBLOCK@@1@Z  1017deb0  0,2,3,6,7,8,1,9,4,5; frame align on
 ptinl/motion_blocks.cpp  ?PtInlCopyExprOneBlock@@YIXPAVTuple@@PAUtagBLOCK@@@Z  1017df00  0,1,2,6,7,8,9,10,3,4,5; frame align pad
 ptinl/restore_blocks.cpp  ?PtInlKeepBlock@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@PAUtagBV@@3@Z  1017e7d0  0,1,3,4,5,6,7,8,9,11,13,12~,2,10; shrinkwrap off; prio end last; speed off
+ptinl/ptinlfindremainderparams.cpp  ?PtInlFindRemainderParams@@YIXPAUtagFUNC@@PAUtagBLOCKLIST@@PAUtagBV@@2@Z  1017f090  0,8,1,5,6,7,2,3,9/4; frame align pad
 ptinl/findtailltcg.cpp  ?PtInlFindInlineeTail@@YIHPAUtagFUNC@@PAUtagBLOCK@@PAH@Z  1017f5b0  0,6,1,2,3,4,5,7
 ptinl/estimate.cpp  ?PtInlEstInstrCount@@YIIPAVTuple@@@Z  1017fd90  0,2,3,4,5,6,7,8,9,20,10,11,13,14,15,16,17,18,12,19,1
 ptinl/exit_branches.cpp  ?PtInlRemoveExitGotos@@YIHPAUtagFUNC@@@Z  1017fe40  0,1,2,7,8,3,4,6,5
 ptinl/graph.cpp  ?PtInlFindRmdrEntry@@YIHPAUtagFUNC@@@Z  1017fea0  0,7,8,1,2,3,6,4,9,5,10,11
 ptinl/remainder_entries.cpp  ?PtInlEnumRmdrEntries@@YIPAUtagBLOCKLIST@@PAUtagFUNC@@@Z  1017fee0  0,13,1,12,2,11,3,10,4,5,9,14/6,7,8; shrinkwrap off
 ptinl/collect_bu.cpp  ?PtInlCollectBUInfo@@YIXPAUtagFUNC@@PAUtagBLOCKLIST@@H@Z  10180040  frame align pad
+ptinl/ptinlsetenclosingsym.cpp  ?PtInlSetEnclosingSym@@YIXPAUtagBV@@PAUtagSYM@@@Z  10180c60  0,16,1,15,2,14,3,4,6,7,8,9,5,10/11,12,13; frame align pad
 ptinl/enclosing_symbol.cpp  ?PtInlGetEnclosingSym@@YIPAUtagSYM@@PAUtagBV@@PAU1@@Z  10180cf0  0,2,3,11,12,13,16,17,18,4,5,6,1/7,8,14,9,10,15; spill t179
 ptinl/restore_blocks.cpp  ?PtInlRestoreOrigFunc@@YIXPAUtagFUNC@@PAVTuple@@1@Z  10181210  frame align pad
 ptinl/graph.cpp  ?PtInlIsConstantExpr@@YIHPAVTuple@@@Z  10181350  0,4,1,3,5,7,8,2,6; speed off
+ptinl/ptinlreplaceexitgotos.cpp  ?PtInlReplaceExitGotos@@YIXPAUtagFUNC@@@Z  10181890  0,2,13,3,12,4,5,6,7,8,9,11,14,10/1; reg _entry$1 edx; reg t247 eax
 ptinl/callassigned.cpp  ?PtInlTupCallAssignedInNextTuple@@YIHPAVTuple@@@Z  10181940  0,5,6,1,2/3,4
 ptinl/stack.cpp  ?PtInlHasBigStackHelper@@YIXPAUtagSYMBOL@@@Z  1019d810  0,3,1,2
 ptinl/transfer_targets.cpp  ?PtInlRetargetInlineeTransfer@@YIXPAVTuple@@@Z  101a51f0  0,1,2,3,7/4,5,6; reg src ecx; reg sym eax; speed off

@@ -17,6 +17,10 @@ wpautl/tracked_params.cpp  ?WpaWpaParamHasKnownMemRefAlign@@YIHIPAUtagSYMBOL@@PA
 wpautl/restrictparam.cpp  ?WpaSymIsUserRestrict@@YIHPAUtagSYM@@@Z  1010dab0  0,1,2,3,4,6,7,5,8; speed off
 wpautl/restrict_symbol.cpp  ?WpaSymCanBeRestrict@@YIHPAUtagSYM@@@Z  1010e0e0  0,1,2,3,4,5,6,7,8,9,14,15,16,17/10,11,12,13
 wpautl/symisrestrict.cpp  ?WpaSymIsRestrict@@YIHPAUtagSYM@@H@Z  1010e1a0  0,3,4,2,5,6,1
+wpautl/wpagenentrypointconstglobinfouse.cpp  ?WpaGenEntryPointConstGlobInfoUse@@YIXPAUtagFUNC@@PAUtagBV@@@Z  1012ce20  0,1,3,5,14,6,7,8,9,11,12,13,10,15,4/2
+wpautl/wpasetrange.cpp  ?WpaSetRange@@YIXHPAUtagWPARANGEPARAMINFO@@PAVTuple@@1EW4tagMEMPOOL@@@Z  1012d490  0,2,3,4,5,6,7,8,9,10,11,12,15,13,14,16,18,19,20,17,1; spill _condition$1
+wpautl/wpasetrangedesc.cpp  ?WpaSetRangeDesc@@YIPAUtagWPARANGEDESC@@PAU1@PAVTuple@@1E1W4tagMEMPOOL@@@Z  1012da20  0,1,2,3,11,4,5/6,7,8,9,10; shrinkwrap off
+wpautl/wpagetssarangeinfo.cpp  ?WpaGetSSARangeInfo@@YIHPAVTuple@@PAUtagWPARANGEDESC@@PAUtagWPACONSTINFO@@PAPAU2@@Z  1012dad0  0,1,2,3,4,8,9,10,11,12,13,14,15,16,28,40,41,5,6,17,18,19,20,21,23,24,25,26,27,29,34,35,30,31,32,33,36,39,38,37/7,22
 wpautl/global_queries.cpp  ?WpaCheckRangesForConst@@YIXUtagWPACONSTINFO@@PAUtagWPARANGEDESC@@@Z  1012dde0  0,5,1,3,4,6,2; frame align pad
 wpautl/range_checks.cpp  ?WpaCheckRangesInRange@@YIXPAUtagWPARANGEDESC@@0@Z  1012df50  0,1,2,3,8,9,10,11/4,5,6,7; frame align pad
 wpautl/params.cpp  ?WpaEntryRestrictParamInfo@@YIPAUtagBV@@PAUtagSYMBOL@@@Z  10138700  0,1,3,4,2

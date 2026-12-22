@@ -5,12 +5,17 @@ wpabu/restrict.cpp  ?WpaBottomUpSetSymNoRestrict@@YIXPAUtagSYM@@PAVTuple@@W4WPA_
 wpabu/address_chain.cpp  ?WpaBUSetNotRestrictAddrExprChain@@YIXPAVTuple@@0W4WPA_PHASE@@@Z  10101b60  0,5,6,1,2,8,3,4,7
 wpabu/find_def.cpp  ?WpaBUFindDef@@YIPAVTuple@@PAV1@0@Z  10101e30  0,1,6,7,14,2,5,10,11,12,13,8,9/3,4; reg operand ebx; spill use
 wpabu/restrict_returns.cpp  ?WpaBUTryMakeFuncRestrict@@YIXPAUtagFUNC@@@Z  101035a0  shrinkwrap off
+wpabu/wpabottomuplocalprocessfunc.cpp  ?WpaBottomUpLocalProcessFunc@@YIXPAUtagFUNC@@@Z  1010daf0  0,1,2,3,4,5,6,7,14,8,9~,15,13,17,16/10,11,12
 wpabu/restrict_use.cpp  ?WpaBUTupUsedInRestrictSafeContextOnly@@YIHPAVTuple@@HHW4WPA_PHASE@@@Z  1010e6a0  0,1,2,3,4,5,19,20,11,12,13,15,18,6,7,8,9,10,16,17,14~
+wpabu/wpabottomup.cpp  ?WpaBottomUp@@YIXPAPAUtagSYMLIST@@@Z  10136490  0,1,2,3,4,5,7,8,9,14,15,16,17,19,6/10,11,12,13,18; conv ?WpaBottomUpCore@@YIXPAUtagSYMBOL@@0@Z dead=1; frame align pad
 wpabu/global_summary.cpp  ?WpaBottomUpEnter@@YIXXZ  10136760  0,2/1; shrinkwrap off; spill k8
+wpabu/wpabucollectalmostrestrictparams.cpp  ?WpaBUCollectAlmostRestrictParams@@YIXPAUtagFUNC@@@Z  10136ae0  frame align pad
+wpabu/wpabottomupexit.cpp  ?WpaBottomUpExit@@YIXPAPAUtagSYMLIST@@@Z  101376c0  0,2,4,5,18,6,7,8,9,11,13,16,17,14,15,19,1,10,12/3; shrinkwrap off; reg node$1 ecx
 wpabu/global_summary.cpp  ?WpaGlobalPassedAsParameterIsUnaffectedInCallee@@YIHPAVTuple@@PAUtagSYM@@@Z  1016a4a0  0,1,2,3,4,5,7,6; reg global edi; reg call esi
 wpabu/restrict.cpp  ?WpaSideEffectOfCalleeKnown@@YIHPAVTuple@@@Z  1016a550  0,2,3,4,1
 wpabu/compress_ranges.cpp  ?WpaBUCompressRangeInfo@@YIPAUtagWPARANGEPARAMINFO@@PAUtagFUNC@@PAU1@@Z  10198de0  0,1,7,9,2,3,4,6,10,8,5; counts entry=1000 bi@5.0=0:0:0 bi@21.0=0:0:0 fill; speed off
 wpabu/caller_marks.cpp  ?WpaBUMarkCallerPrecision@@YIXPAUtagCALLGRAPHNODE@@H@Z  10199d00  0,2,3,4,9,5,6,8,10,11,1,7
+wpabu/wpabumarkpagedcaller.cpp  ?WpaBUMarkPagedCaller@@YIXPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@Z  1019b710  0,1,2,3,4,5,6,25/7,8,9,10,11,12,13,14,15,16,18,17,19,20,21,22,23,24; reg t196 ecx
 wpabu/propalloca.cpp  ?WpaBUPropagateAlloca@@YIXPAUtagCALLGRAPHNODE@@@Z  1019d1f0  0,6,1,2,5,7,9/3,4,8; codemotion L7#1 off
 wpabu/temp_sdsu.cpp  ?WpaBUIsTempSDSU@@YIHPAVTuple@@@Z  1019ff30  0,3,10,11,1/9,2,4,5,6,7,8
 wpabu/caller_marks.cpp  ?WpaBUSetUnoptimizedCaller@@YIXPAUtagCALLGRAPHNODE@@@Z  101a4d70  0,1,2,9,10,11,3,4,7,8/5,6; shrinkwrap off

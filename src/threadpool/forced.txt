@@ -1,6 +1,8 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+threadpool/vector_inside.cpp  ?_Inside@?$vector@KV?$UTCPoolAllocator@$03K@@@std@@IBE_NPBK@Z  100f2560  0,1,3,4,2
 threadpool/workers.cpp  ??$HeapAllocate@UThread@ThreadPool@@QAV2@AAI@@YIPAUThread@ThreadPool@@$$QBQAV1@AAI@Z  100f2790  0,1,3,2
 threadpool/thread_delete.cpp  ??$HeapDelete@UThread@ThreadPool@@@@YIXPAUThread@ThreadPool@@@Z  100f27c0  inline ??_GThread@ThreadPool@@QAEPAXI@Z no
+threadpool/closethreads.cpp  ?CloseThreads@ThreadPool@@AAEXK@Z  100f2880  0,1,3,2,4,5,6,8,10,9,11,12,7; conv ?AlertableWaitForMultipleObjects@@YIKKPBQAXHK@Z dead=2,3; reg _this$1 edi; reg _at$1 esi
 threadpool/workers.cpp  ?SetThreadCount@ThreadPool@@AAEXI@Z  100f2960  0,6,1,2,3,4,5; frame align pad
 threadpool/dispatch.cpp  ?CreateWorkers@ThreadPool@@QAEXP6IXPAUThread@1@@ZI@Z  100f2a30  0,2,6,3,4,5,7,1; frame align pad; reg requested edi; reg p esi
 threadpool/dispatch.cpp  ?Main@Thread@ThreadPool@@QAEIXZ  101aa700  0,1,3,2/4,5,6,7,8; conv ?ExceptionFilter@ThreadPool@@AAEHABUThread@1@PAU_EXCEPTION_POINTERS@@@Z dead=1
