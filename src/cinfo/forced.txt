@@ -1,3 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 cinfo/emitm2n.cpp  ?CiEmitM2NandN2Mentries@@YIXPAUtagSYMBOL@@@Z  100ee190  0,2,3,4,5,1~; frame align pad; conv ?CiCreateNativeEntrySymbol@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1
+cinfo/ciemitmanagedtomanagedentrydata.cpp  ?CiEmitManagedToManagedEntryData@@YIXPAUtagSYMBOL@@0@Z  100ee530  frame align pad
 cinfo/entryaddr.cpp  ?CiEmitManagedToNativeEntryAddrData@@YIXPAUtagSYMBOL@@0@Z  100eef40  frame align pad
+cinfo/cigetformaldescrsym.cpp  ?CiGetFormalDescrSym@@YIPAUtagSYMBOL@@PAU1@H@Z  100f19b0  0,2,3,5,6,8,9,10,11,12,13,14,7,1/4; conv ?CiCreateNativeEntrySymbol@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; conv ?CiEmitManagedToNativeEntryAddrData@@YIXPAUtagSYMBOL@@0@Z dead=1; frame align pad; reg t224 edx
+cinfo/cichangemanagedentrytounmanaged.cpp  ?CiChangeManagedEntryToUnmanaged@@YIPAUtagSYMBOL@@PAU1@0H@Z  101b1b10  0,1,2,9,10,11,12,16/3,4,5,6,7,8,13,14,15; frame align pad; conv ?coff_symbol@@YIXPAUtagSYMBOL@@@Z dead=0

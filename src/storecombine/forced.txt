@@ -2,4 +2,5 @@
 storecombine/memleaf.cpp  ?PpSsaHasMemLeaf@@YIPAVTuple@@PAV1@PAJ@Z  1007d8a0  0,1,9,2,5,6,3,4,7,8
 storecombine/find_chain.cpp  ?PpSsaFindChainFromStore@@YIHAAUChaintbl@@PAVTuple@@H@Z  1007dac0  0,2,3,7,4,5,6,1; speed off
 storecombine/compatible.cpp  ?PpSsaIsMemLeaf@@YIHPAVTuple@@PAJ@Z  1007ead0  0,1,5,11,12,23,13,14,2,3,4,17,9,10,6,15,16,8,7,18,19/20,21,22; speed off; counts entry=1000 fill L3#1=99/1
+storecombine/ppssainitchaintbl.cpp  ?PpSsaInitChaintbl@@YIHAAUChaintbl@@PAVTuple@@@Z  1007eb50  0,1,2,3,4,5,7,16,17,8,9,15,10,12,13,6,11/14; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 storecombine/interference.cpp  ?PpSsaInterferenceCheckChainTable@@YIHAAUChaintbl@@@Z  101a3870  0~,10,12,13,1,2,3,4,5,6,7,8,9~,11
