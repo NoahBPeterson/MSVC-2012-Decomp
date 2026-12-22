@@ -19,6 +19,7 @@ imeta/queries.cpp  ?IMetaGetImplFlags@@YIXPAUtagCILMETASCOPE@@HPAK@Z  101b1a20
 imeta/queries.cpp  ?IMetaSetImplFlags@@YIXPAUtagCILMETASCOPE@@HK@Z  101b2270
 imeta/holders.cpp  ?IMetaReleaseDispenserAndAlink@@YIXXZ  101b3580  /Ob1
 imeta/holders.cpp  ?IMetaUnloadALink@@YIXXZ  101b35a0  /Ob1
+imeta/library_vector.cpp  ??$_Uninit_copy@II@std@@YIPAIPAI00AAU?$_Wrap_alloc@V?$allocator@I@std@@@0@U_Scalar_ptr_iterator_tag@0@@Z  101ee0f0
 imeta/imeta.cpp  ?CorSigCompressToken@@YIKIPAX@Z  101ee1b0  /Zc:wchar_t-
 imeta/imeta.cpp  ?CorSigUncompressSignedInt@@YIKPBEPAH@Z  101ee200  /Zc:wchar_t-
 imeta/sections.cpp  ?DataSize@COR_ILMETHOD_SECT@@QBEIXZ  101ee250
