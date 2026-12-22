@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100e29e0  open  88% layout: the original splits overlay tests and callbacks into a cold section and duplicates two control-point calls
+100e29e0  open  90% layout: the original keeps the thread block in esi throughout, tests operand kind 1 ahead of each kind switch, and has the overlay tests and callbacks in a cold section
