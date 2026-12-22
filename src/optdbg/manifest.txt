@@ -32,5 +32,7 @@ optdbg/sort.cpp  ?Sort@?$SortedArray@UReachingNameRange@OptDbg@@$0EA@V?$PooledMe
 optdbg/mangle_probe.cpp  ?UnpackUdtMember@@YIXAAUDEFRANGESYMREGISTERREL@@I@Z  101dcf00
 optdbg/emitter.cpp  ?VisitingSegmentStart@BinaryAnnotationEmitter@OptDbg@@QAEXKPAUtagSYMBOL@@K@Z  101dcf30
 optdbg/emitter.cpp  ?VisitingStart@BinaryAnnotationEmitter@OptDbg@@QAEXXZ  101dcf70
+optdbg/library_containers.cpp  ?_Assign_n@?$vector@V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@std@@U?$_Wrap_alloc@V?$UTCPoolAllocator@$08V?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@std@@@@@2@@std@@IAEXIABV?$_List_unchecked_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@@std@@@std@@@2@@Z  101dd140
+optdbg/library_containers.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@PAUInlinedFrame@@V?$UTCPoolAllocator@$07PAUInlinedFrame@@@@@std@@@std@@QAEPAU?$_List_node@PAUInlinedFrame@@PAX@2@PAU32@0@Z  101dd180
 optdbg/library_vector_fill.cpp  ?_Inside@?$vector@KV?$allocator@K@std@@@std@@IBE_NPBK@Z  101dd3e0
 optdbg/dbentry.cpp  ?db_entry@DebugSOptimizedCodeSymbols@DebugInfoClasses@@QAEXPAUtagFUNC@@@Z  101dd490
