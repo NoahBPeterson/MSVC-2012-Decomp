@@ -2,6 +2,8 @@
 context/lifetime.cpp  ?FreeContext@@YIXXZ  100fa110
 context/lifetime.cpp  ?AllocateContext@@YIXXZ  100fa7e0
 context/lifetime.cpp  ?InitNoResetContextMembers@@YIXPAUCContext@@@Z  100fa810
+context/library_sstream.cpp  ??_E?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@$4PPPPPPPM@A@AEPAXI@Z  101bd204  ltcg /Zc:wchar_t-
+context/library_sstream.cpp  ?copy@?$char_traits@G@std@@SAPAGPAGPBGI@Z  101bd300  ltcg /Zc:wchar_t-
 context/char_traits.cpp  ?eq@?$char_traits@G@std@@SA_NABG0@Z  101bd320  ltcg
 context/char_traits.cpp  ?not_eof@?$char_traits@G@std@@SAGABG@Z  101bd7e0  ltcg
 context/initializers.cpp  sub_10256100  10256100  /O2
