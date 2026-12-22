@@ -136,6 +136,7 @@ p2dpc/library_regex.cpp  ?_Next@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAEXX
 p2dpc/library_regex.cpp  ?_OctalDigits@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAE_NXZ  1023a490
 p2dpc/library_regex.cpp  ?_Quantifier@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAEXXZ  1023a4b0
 p2dpc/library_regex.cpp  ?_Reset@?$basic_regex@DV?$regex_traits@D@std@@@std@@AAEXPAV_Root_node@2@@Z  1023a6d0
+p2dpc/library_list_members.cpp  ?_Rrotate@?$_Tree@V?$_Tset_traits@KU?$less@K@std@@V?$UTCPoolAllocator@$03K@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@KPAX@2@@Z  1023a6f0
 p2dpc/library_regex.cpp  ?_Tidy@?$basic_regex@DV?$regex_traits@D@std@@@std@@AAEXXZ  1023a970
 p2dpc/library_sstream.cpp  ?_Tidy@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEX_NI@Z  1023a990  ltcg
 p2dpc/library_regex.cpp  ?_Trans@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAEXXZ  1023aa90
