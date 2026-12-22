@@ -3,6 +3,8 @@ emit/section_suffix.cpp  ?add_sect_completer@@YIPADPAUtagSYMBOL@@PAD@Z  100ee420
 emit/segment_setup.cpp  ?build_Text_seg@@YIXXZ  100f3490  frame align on
 emit/object_end.cpp  ?obj_end@@YIXXZ  100f3630  0,1,2,3,4,5,8,9,10,11,6,7; shrinkwrap off
 emit/segments.cpp  ?build_Symbols_seg@@YIXXZ  100ffe00  frame align pad
+emit/library_tree.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBU_GUID@@PAUtagMOD@@@std@@V?$UTCPoolAllocator@$03U?$pair@U_GUID@@PAUtagMOD@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$03U?$pair@U_GUID@@PAUtagMOD@@@std@@@@@Z  10100150  frame align pad
+emit/library_tree.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBU_GUID@@PAUtagMOD@@@std@@V?$UTCPoolAllocator@$03U?$pair@U_GUID@@PAUtagMOD@@@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBU_GUID@@PAUtagMOD@@@std@@PAX@2@XZ  10100170  frame align pad
 emit/segments.cpp  ?build_XData_seg@@YIPAUtagSYMBOL@@PAU1@K@Z  10100d60  frame align pad
 emit/segments.cpp  ?build_PData_seg@@YIPAUtagSYMBOL@@PAU1@KH@Z  10100da0  frame align pad
 emit/segment_setup.cpp  ?newseg@@YIPAUtagSYMBOL@@PBDPADKHH@Z  10101710  reg t134 cl

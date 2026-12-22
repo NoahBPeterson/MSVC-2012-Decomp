@@ -12,6 +12,8 @@ ecg/invasion_sets.cpp  ?ECGInvasionAnalysisProcessInvadingCall@@YIHPAVTuple@@PAU
 ecg/queries.cpp  ?ECGUniqueizeVirtualCallees@@YIXPAUtagCALLGRAPHNODE@@@Z  100fcc40  0,4,1,2,3; frame align pad
 ecg/target_types.cpp  ?ECGIsBaseClassConstructorVftableCandidate@@YIPAUtagRICHTYPE@@PAUtagSYMBOL@@PAUtagBV@@@Z  100fcc70  0,1,2,3,8,9,4,5,6,7; frame align pad
 ecg/target_types.cpp  ?ClassOf@@YIPAUtagRICHTYPE@@PAUtagSYMBOL@@@Z  100fccd0  0,2,3,7,9,10,4,5,6,1,8
+ecg/library_tree.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBIJ@std@@V?$UTCPoolAllocator@$07U?$pair@IJ@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIJ@std@@PAX@2@XZ  100fcf40  frame align pad
+ecg/library_tree.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBIJ@std@@V?$UTCPoolAllocator@$07U?$pair@IJ@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07U?$pair@IJ@std@@@@@Z  100fcf70  frame align pad
 ecg/queries.cpp  ?ECGGetFunctionSymbolNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@Z  100fd270  0,1,4,2,3
 ecg/graph_pass.cpp  ?ECGBuildExtendedCallGraph@@YIXXZ  10136030  reg _node$1 edi; reg _symbols$1 ebx; frame align pad
 ecg/invasion_sets.cpp  ?ECGCompleteEntryPointList@@YIXXZ  101360f0  0,2,3,9,4,8,10,11,5,6,7/1; frame align pad
