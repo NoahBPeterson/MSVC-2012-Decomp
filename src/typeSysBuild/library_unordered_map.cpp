@@ -4,6 +4,8 @@
 // @ 0x1012f050 exact
 // @ 0x1012f080 exact
 // @ 0x101e7030 exact
+// @ 0x1012eac0 exact
+// @ 0x1012eaf0 exact
 // Library unordered_map members from typeSysBuild.obj.
 #include "pool.h"
 #include <unordered_map>
