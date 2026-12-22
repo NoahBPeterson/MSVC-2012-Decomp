@@ -80,21 +80,6 @@ static __forceinline int leafKindMaskKept(unsigned kind)
     return mask;
 }
 
-// @ 0x10061010 open 93% regalloc: dst->sym is kept in edi up to the call where the original loads it again into edx; the checks of the second destination sit in a block after the return
-Tuple *SduTreeRoot(Tuple *t)
-{
-    for (;;) {
-        Tuple *dst = t->dst;
-        if (!dst || !(regKindMaskKept(dst) && dst->sym->definition))
-            return t;
-        Tuple *other = dst->next;
-        if (other && !(leafKindMaskKept(other->kind) && (other->operandFlags & 0x80))
-                  && other->kind != KIND_PAS && other->kind != 0xa)
-            return t;
-        t = Tuple::FindUseSym(t, dst->sym, 0);
-    }
-}
-
 // @ 0x10184cf0 open 92% other: the switch comes out as a range check (mov al, cl; cmp al, 1; je; sub al, 0xa; cmp al, 1; jbe) where the original compares 0xb, 0xa and 1 one by one, and this build has no frame (speed on gives the frame)
 int SduCheckSafeToRemove(Tuple *t, Tuple *skip)
 {
