@@ -190,9 +190,6 @@ Tuple *MSILSwitch(Tuple *, Tuple *, Tuple *, tagFUNC *, unsigned, tagLABELOFFSET
 void MSILBranch(Tuple *, Tuple *, unsigned, tagLABELOFFSETLIST *);
 void MSILJmp(Tuple *, Tuple *);
 
-// @ 0x101ffbc0 open other: 1952-byte MSILReadProc; module/function/local-symbol struct layouts unknown
-tagFUNC * __fastcall MSILReadProc(tagMOD *mod, tagSYMBOL *sym) { return 0; }
-
 // @ 0x101fa890 open 91% regalloc: decode state spills and case layout differ, unused helper arguments inferred
 void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigned char *bytes, unsigned int count,
                                   unsigned long nMarkers, tagCOMEHMARKER *markers, COMLINEINFO *lines, unsigned int lineCount)

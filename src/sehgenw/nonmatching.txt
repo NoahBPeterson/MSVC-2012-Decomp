@@ -1,4 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10183de0  open  64% regalloc: after moving allocation last, the state store uses edx directly instead of copying the entry to eax
 101f9800  open  other: this function has many inlined STL/vector operations; source shape not recovered
-101f9890  open  other: large instruction-dispatch function; source shape not recovered
+101f9890  open  92% frame: double alignment and cursor spills differ
