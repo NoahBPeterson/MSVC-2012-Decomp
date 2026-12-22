@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+debug/buffer.cpp  ??$insert@U?$pair@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@@?$_Tree@V?$_Tmap_traits@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@U?$less@PAU_iobuf@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@@std@@@std@@@1@$$QAU?$pair@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@1@@Z  101bf970  /Zc:wchar_t-
 debug/library_sstream.cpp  ??8error_condition@std@@QBE_NABV01@@Z  101bfc20  ltcg
 debug/library_string.cpp  ?_Getstate@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@AAEHH@Z  101bff80  ltcg /Zc:wchar_t-
 debug/library_string.cpp  ?_Inside@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAE_NPBG@Z  101c00d0  ltcg /Zc:wchar_t-
@@ -10,6 +11,7 @@ debug/library_sstream.cpp  ?equivalent@error_category@std@@UBE_NHABVerror_condit
 debug/library_string.cpp  ?erase@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEAAV12@II@Z  101c08a0  ltcg /Zc:wchar_t-
 debug/error_category.cpp  ?name@_Generic_error_category@std@@UBEPBDXZ  101c09c0
 debug/error_category.cpp  ?name@_Iostream_error_category@std@@UBEPBDXZ  101c09d0
+debug/buffer.cpp  ?str@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QAEXABV?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@2@@Z  101c09e0  /Zc:wchar_t-
 debug/library_string.cpp  ?swap@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QAEXAAV12@@Z  101c0ae0  ltcg /Zc:wchar_t-
 debug/library_string.cpp  ?swap@?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QAEXAAV12@@Z  101c0b20  ltcg /Zc:wchar_t-
 debug/initializers.cpp  sub_102561f0  102561f0
