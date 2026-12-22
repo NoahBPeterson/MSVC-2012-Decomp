@@ -26,6 +26,7 @@ lur/invariantleaf.cpp  ?LurInvariantLeaf@@YIHPAUtagLOOP@@PAVTuple@@1H@Z  100dcea
 lur/unrollloop_t023.cpp  ?LurUnrollLoop@@YIHPAUtagFUNC@@PAUtagLOOP@@@Z  1015b780  0,1,2,3,4,5,6,7,8,18,20,22,16,17,14,19,21,10,11,9/12,13,15; prio loop first
 lur/lur_end_unroll.cpp  ?LurEndUnroll@@YIXPAUtagFUNC@@HH@Z  10162350  0,18,1,7,8,2,6,3,4,5,9,11,13,14,15,16,17/10,12; frame align pad
 lur/reduction.cpp  ?LurUnrollReduction@@YIXPAUtagFUNC@@PAUtagLOOP@@@Z  1016ff90  0,2,3,1
+lur/unrollmodulo.cpp  ?LurUnrollModuloDoLoop@@YIXPAUtagFUNC@@PAUtagLOOP@@HH@Z  10171200  0,2,4,5,6,14,15,16,17,18,28,29,23,25,8,7,9,10,11,12,13,24,30,31,32,39,40,33,36,37,38,35,26,27,34,1,19,21,22,20/3; counts entry=1000 fill; speed off; frame align pad; reg s706 ecx; recalc t635 on
 lur/uppercheck.cpp  ?LurGenUpperCheck@@YIPAVTuple@@PAPAV1@PAV1@_JH@Z  10172840  frame align pad
 lur/peel_t114.cpp  ?LurPeelBody@@YIPAVTuple@@PAUtagLOOP@@PAV1@PAPAV1@1H@Z  10172c20  0,1,3/2; shrinkwrap off; reg t142 ecx
 lur/unrolldo.cpp  ?LurUnrollDoLoop@@YIHPAUtagLOOP@@PAUtagLUR@@PAUtagFUNC@@@Z  10172c90  0,1,5,7,8,9,10,20,11,12,14,16,17,18,6,19,2,3,4,13/15; frame align pad
