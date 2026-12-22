@@ -26,6 +26,7 @@ p2dpc/library_regex.cpp  ??$lookup_classname@PBD@?$_Regex_traits@D@std@@QBEFPBD0
 p2dpc/points_to_s015.cpp  ??$sprintf_s@$0EA@@@YAHAAY0EA@DPBDZZ  10229470  ltcg /O2
 p2dpc/library_regex.cpp  ??0?$_Regex_traits@D@std@@QAE@XZ  102298a0
 p2dpc/library_regex.cpp  ??0?$_Sequence@D@std@@QAE@I@Z  102298c0
+p2dpc/library_vector.cpp  ??0?$_Vb_val@V?$allocator@_N@std@@@std@@QAE@ABV01@@Z  10229970
 p2dpc/library_regex.cpp  ??0?$vector@IV?$allocator@_N@std@@@std@@QAE@IABIABV?$allocator@_N@1@@Z  10229d70
 p2dpc/points_to_s015.cpp  ??0AddrOf@PointsToAnalysis@@QAE@XZ  10229e20  ltcg /O2
 p2dpc/cfinfo.cpp  ??0CFInfo@DPCCodeEmitter@@QAE@XZ  10229e30  /O2
@@ -46,6 +47,7 @@ p2dpc/library_regex.cpp  ??4?$_Vb_reference@U?$_Wrap_alloc@V?$allocator@I@std@@@
 p2dpc/library_regex.cpp  ??8?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@QBE_NABV01@@Z  1022a7f0
 p2dpc/library_regex.cpp  ??9?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@QBE_NABV01@@Z  1022a810
 p2dpc/library_regex.cpp  ??B?$_Vb_reference@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@QBE_NXZ  1022a930
+p2dpc/regex_cmp.cpp  ??R?$_Cmp_cs@V?$regex_traits@D@std@@@std@@QAE_NDD@Z  1022a980
 p2dpc/library_regex.cpp  ??R?$_Cmp_icase@V?$regex_traits@D@std@@@std@@QAE_NDD@Z  1022a9a0
 p2dpc/strings.cpp  ??RCompareUTFStrings@@QAE_NPBE0@Z  1022a9e0  ltcg
 p2dpc/library_regex.cpp  ??Y?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@QAEAAV01@H@Z  1022aa00
