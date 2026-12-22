@@ -1,227 +1,220 @@
-// Operand equality for the global optimiser: decide whether two uses of a value are the same
-// computation and, when they are, rewrite the tuple stream.
-//
-// The original is a profiled build.  Its twelve-case switch is a two-level jump table (a byte
-// of case numbers into g_1004e1bc, then a dword of targets at g_1004e1a8), and both the register
-// assignment and the placement of its blocks follow the profile.  The builds used here have no
-// profile data, so the code below records the reconstructed logic rather than a claimed match.
-// @ 0x1004de80 open other: profiled 840-byte switch, two-level opcode jump table, profile-chosen registers and block order
-#include <stddef.h>
+// Operand equality (opeq.obj): when an instruction only stores what the instruction before it computed from the same
+// place, the two become one read-modify-write operation, `x = x op y`.
+#include "accessors.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
-enum FPMOperation { FPMOperationMul = 3 };
+enum FPMOperation { FPM_1 = 1, FPM_3 = 3 };
 
 class Tuple;
 
 struct tagSYM {
-    unsigned bits;                  // 0x00
-    void *field_4;                  // 0x04
-    unsigned short field_8;         // 0x08: 3 means the symbol has a defining instruction
-    unsigned char field_a, field_b; // 0x0a
-    void *field_c;                  // 0x0c
-    void *field_10;                 // 0x10
-    void *field_14;                 // 0x14
-    Tuple *field_18;                // 0x18: tuple that defines this symbol
-    char rest[0x28];
+    unsigned char field_0[8];
+    unsigned char symKind;                      // 0x08  3: a temporary
+    unsigned char field_9[0xf];
+    Tuple *def;                                 // 0x18  the instruction that defines a temporary
 };
 
 class TupleType {
 public:
-    unsigned bits;
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    int __thiscall IsCompatibleWith(const TupleType &) const;
+    unsigned bits;                              // bits 12..16: the base type
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    int __thiscall IsCompatibleWith(TupleType other) const;
 };
-
-class Tuple;
-typedef void (__fastcall *CgiInsertion)(Tuple *, Tuple *);
 
 class Tuple {
 public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d: bit 0 means an instruction
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    TupleType type;                 // 0x10
-    int field_14;                   // 0x14
-    Tuple *prev;                    // 0x18: use/def link
-    void *block;                    // 0x1c
-    unsigned short line, field_22;  // 0x20
-    tagSYM *sym;                    // 0x24
-    tagSYM *reg;                    // 0x28
-    int field_2c;                   // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    char rest[0x20];
+    void *vtable;                               // 0x00
+    Tuple *next;                                // 0x04
+    unsigned opcode;                            // 0x08
+    unsigned char kind;                         // 0x0c
+    unsigned char flags;                        // 0x0d  1: instruction
+    unsigned short field_e;
+    TupleType type;                             // 0x10
+    int field_14;
+    Tuple *prev;                                // 0x18
+    int field_1c[2];
+    tagSYM *sym;                                // 0x24
+    tagSYM *reg;                                // 0x28
+    int field_2c;
+    Tuple *src;                                 // 0x30
+    Tuple *dst;                                 // 0x34
 
-    static Tuple *__fastcall MakeBinary(unsigned, TupleType, Tuple *, Tuple *, Tuple *, CgiInsertion, Tuple *);
-    static Tuple *__fastcall MakeUnary(unsigned, TupleType, Tuple *, Tuple *, CgiInsertion, Tuple *);
-    static Tuple *__fastcall Copy(Tuple *, tagMEMPOOL);
-    static int __fastcall CmpLeafs(Tuple *, Tuple *);
-    static void __fastcall Replace(Tuple *, Tuple *);
-    static Tuple *__fastcall ReplaceSrcMemOpt(Tuple *, Tuple *, Tuple *);
-    static Tuple *__fastcall ReplaceDstMemOpt(Tuple *, Tuple *, Tuple *, Tuple *);
-    static void __fastcall CopyDebugTags(Tuple *, Tuple *);
-    static int __fastcall ReadsVolatile(Tuple *);
-    static Tuple *__fastcall Volatilize(Tuple *, int);
-    static Tuple *__fastcall ChangeLeafType(Tuple *, TupleType);
-    static Tuple *__fastcall MakeTmpReg(TupleType);
-    static void __fastcall InsertAfter(Tuple *, Tuple *);
+    static Tuple *__fastcall MakeBinary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b,
+                                        void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *__fastcall MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
+                                       void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *__fastcall MakeTmpReg(TupleType type);
+    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
+    static Tuple *__fastcall ChangeLeafType(Tuple *leaf, TupleType type);
+    static Tuple *__fastcall Volatilize(Tuple *t, int how);
+    static Tuple *__fastcall ReplaceSrcMemOpt(Tuple *t, Tuple *old, Tuple *nw);
+    static Tuple *__fastcall ReplaceDstMemOpt(Tuple *t, Tuple *old, Tuple *nw);
+    static void __fastcall Replace(Tuple *t, Tuple *nw);
+    static void __fastcall CopyDebugTags(Tuple *to, Tuple *from);
+    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
+    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
+    static int __fastcall ReadsVolatile(Tuple *t);
 };
 
-// The state of one operand-equality search, shared by opeq_tuple and deep_opeq.
+// What deep_opeq looks for below an instruction, and what it found.
 struct deep_search_info {
-    Tuple *t;               // 0x00
-    Tuple *dst;             // 0x04
-    Tuple *candidate;       // 0x08
-    Tuple *candidateSrc;    // 0x0c
-    int count;              // 0x10
-    unsigned opcode;        // 0x14
+    Tuple *store;                               // 0x00  the instruction that stores the result
+    Tuple *dst;                                 // 0x04  where to, the operand to look for
+    Tuple *found;                               // 0x08  the instruction that reads it
+    Tuple *foundSrc;                            // 0x0c  its operand
+    int added;                                  // 0x10  there is an addition on the way to it
+    unsigned opcode;                            // 0x14  the operation that the instructions on the way may be
 };
 
-int __fastcall deep_opeq(Tuple *, int, deep_search_info *);
-Tuple *__fastcall nop_const(Tuple *);
-Tuple *__fastcall opeq_optimize(Tuple *);
-int __fastcall opeq_tryToCreateOpeq(Tuple *, Tuple *);
-void __fastcall opeq_xform(Tuple *, Tuple *, Tuple *, Tuple *);
-unsigned __fastcall MapOpcode(unsigned);
-unsigned char __fastcall FPMOperationIsAllowed(FPMOperation);
-void __fastcall SymSetSyDef(tagSYM *, Tuple *);
+Tuple *__fastcall nop_const(Tuple *t);
+Tuple *__fastcall opeq_optimize(Tuple *t);
+int __fastcall opeq_tryToCreateOpeq(Tuple *t, Tuple *def);
+void __fastcall opeq_xform(Tuple *t, Tuple *a, Tuple *b, Tuple *def);
+unsigned long __fastcall MapOpcode(unsigned long opcode);
+unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation);
+void __fastcall SymSetSyDef(tagSYM *sym, Tuple *def);
 
-// True when a leaf is an operand the equality walk is interested in: (1 << kind) & 6.
-static int InterestingKind(unsigned char kind)
+CHECKED_READ(kind)
+CHECKED_READ(def)
+CHECKED_READ(store)
+
+static __forceinline int IsReg(const Tuple *t)
 {
-    return ((1u << kind) & 6) != 0;
+    int mask = (1 << Read_kind(t)) & 6;
+    if (!mask)
+        return 0;
+    return mask;
 }
 
-void __fastcall opeq_tuple(Tuple *t, deep_search_info *dsi)
+static __forceinline bool IsOperand(const Tuple *t) { return ((1 << t->kind) & 0xffe) != 0; }
+
+static __forceinline bool IsFloat(const TupleType &type) { return (type.bits & 0x1f000) == 0x5000; }
+
+// Is the operand a register temporary with one definition?
+static __forceinline bool HasOneDef(const Tuple *t)
+{
+    return t->kind == 1 && t->reg && t->sym->symKind == 3 && Read_def(t->sym);
+}
+
+// Look for the place that the instruction stores to among the operands of t and of the instructions that compute them, as
+// long as these do the same operation; in a sum, additions and subtractions may be mixed.
+// @ 0x1004e1d0 forced 0,7,8,9,12,13,14,15,19,20,21,17,18,22,24,25,26,27,28,29,1,2,3,4,5,6~,10,11~,23,16
+int __fastcall deep_opeq(Tuple *t, int added, deep_search_info *info)
+{
+    if (IsOperand(t)) {
+        if (t->kind != 1 || !t->reg || t->sym->symKind != 3)
+            return 0;
+        t = t->sym->def;
+        if (!t || !t->src || !t->src->next)
+            return 0;
+    }
+    if (t->opcode == 0x52c)
+        added = 1;
+    if (info->opcode != t->opcode && (t->opcode != 0x52d || info->opcode != 0x52c))
+        return 0;
+
+    if (t->opcode != 0x52d && t->opcode != 0x534) {
+        if (info->store->type.IsCompatibleWith(t->src->next->type) && !Tuple::CmpLeafs(info->dst, t->src->next)) {
+            info->foundSrc = t->src->next;
+            info->found = t;
+            info->added = added;
+            return 1;
+        }
+    }
+    if (Read_store(info)->type.IsCompatibleWith(t->src->type) && !Tuple::CmpLeafs(info->dst, t->src)) {
+        info->foundSrc = t->src;
+        info->found = t;
+        info->added = added;
+        return 1;
+    }
+
+    if (IsFloat(t->type) && !FPMOperationIsAllowed(FPM_1))
+        return 0;
+    if (deep_opeq(t->src, added, info))
+        return 1;
+    if (t->opcode != 0x52d && t->opcode != 0x534 && deep_opeq(t->src->next, added, info))
+        return 1;
+    return 0;
+}
+
+// @ 0x1004de80 forced 0,1,3,8,46,4,5,6,7,13,14,15,17,27,28,29,30,32,34,35,36,38,42,9,10,11,12,19,20,21,22,23,18,25,26,2~,16,39,40,41,37,31,24,44,45,43,33; frame align pad; reg _value$1#1 ecx; reg t736 ecx
+void __fastcall opeq_tuple(Tuple *t, deep_search_info *info)
 {
     for (;;) {
-        Tuple *src;
-        unsigned char kind;
-        Tuple *def = 0;
-        unsigned opcode = 0;
+        if (IsFloat(t->type) && Read_kind(t->dst) != 1)
+            return;
 
-        if (t->type.BaseType() == 5) {
-            // For this base type the leaf to inspect is the destination, not the source.
-            if (t->dst->kind != 1)
-                return;
-            src = t->dst;
-            kind = 1;
+        // the instruction that computes what t stores
+        Tuple *src = t->src;
+        Tuple *def;
+        if (HasOneDef(src)) {
+            def = src->sym->def;
         } else {
-            src = t->src;
-            kind = src->kind;
-
-            if (kind == 1 && src->reg) {
-                tagSYM *sym = src->sym;
-                if ((unsigned char)sym->field_8 == 3 && sym->field_18) {
-                    def = sym->field_18;
-                    opcode = def->opcode;
-                }
-            }
-            if (!def) {
-                // The operand may instead be defined by the instruction on the use/def link.
-                if (!InterestingKind(kind))
-                    return;
-                def = t->prev;
-                if (!def || !(def->flags & 1))
-                    return;
-                Tuple *d = def->dst;
-                if (!d || !InterestingKind(d->kind))
-                    return;
-                if (d->sym != src->sym)
-                    return;
-                opcode = def->opcode;
-            }
+            def = t->prev;
+            if (!IsReg(src) || !(def->flags & 1) || !def->dst || !IsReg(def->dst) || def->dst->sym != src->sym)
+                return;
         }
 
-        if (!def || (unsigned)(opcode - 0x52c) > 0xb)
-            return;
-
-        dsi->t = t;
-
+        unsigned opcode = def->opcode;
+        info->store = t;
         switch (opcode) {
-        // Build one instruction out of two equal computations.  deep_opeq walks the operand
-        // tree; on success the source is joined with the destination into a new binary op.
-        case 0x52c: case 0x52d: case 0x52f:
-        case 0x534: {
-            dsi->opcode = opcode;
-            dsi->count = 0;
-            dsi->dst = t->dst;
-
-            if (!deep_opeq(src, 0, dsi))
-                return;
-            if (src->kind != 1 || !src->reg)
-                return;
-            tagSYM *sym = src->sym;
-            if ((unsigned char)sym->field_8 != 3 || !sym->field_18)
-                return;
-
-            Tuple *joined = Tuple::MakeBinary(opcode, t->type, src, t->dst, src, 0, 0);
-            if (Tuple::ReadsVolatile(t->dst)) {
-                Tuple *v = Tuple::Volatilize(joined, 0);
-                v->opcode = MapOpcode(opcode);
-                return;
-            }
-            Tuple::CopyDebugTags(joined, t);
-            Tuple::Replace(t, joined);
-
-            if (def->opcode != 0x52d && dsi->count)
-                joined->opcode = MapOpcode(0x52c);
-
-            Tuple *cand = dsi->candidate;
-            if (cand && cand->type.BaseType() != 5) {
-                Tuple *folded = nop_const(cand);
-                Tuple::ReplaceSrcMemOpt(cand, dsi->candidateSrc, folded);
-                opeq_optimize(joined);
-            }
-            return;
-        }
-
-        // Floating-point multiply: an add that the target cannot turn into a multiply itself
-        // is rewritten to a multiply when the slow path is not allowed.
+        case 0x52c:
         case 0x52e:
-            dsi->opcode = 0x52c;
-            if (def->opcode == 0x52c && !FPMOperationIsAllowed(FPMOperationMul)) {
-                Tuple *cand = dsi->candidate;
-                if (cand)
-                    cand->opcode = MapOpcode(0x52e);
+        case 0x531:
+        case 0x532:
+            info->opcode = opcode;
+            break;
+        case 0x52d:                             // a difference counts as a sum: see deep_opeq
+            info->opcode = 0x52c;
+            break;
+        case 0x533:
+            if (t->type.IsCompatibleWith(def->src->next->type) && !Tuple::CmpLeafs(t->dst, def->src->next)) {
+                opeq_xform(t, def->src->next, def->src, def);
+                return;
             }
-            return;
-
-        // Commutative operations: compare the two operands in both orders and either fold the
-        // two instructions together or exchange their operands with opeq_xform.
-        case 0x530: case 0x531: case 0x532: case 0x533:
-        case 0x535: case 0x536: case 0x537: {
-            if (def->src && def->src->next &&
-                t->type.IsCompatibleWith(def->src->next->type) &&
-                !Tuple::CmpLeafs(def->src->next, t->dst) &&
-                t->type.IsCompatibleWith(def->type) &&
-                (opcode != 0x537 || t->type.bits != def->type.bits)) {
-                if (opeq_tryToCreateOpeq(t, def))
-                    continue;   // restart at the top of the loop
+        case 0x530:
+        case 0x537:
+            if (t->type.IsCompatibleWith(def->src->type) &&
+                (def->opcode != 0x537 || t->type.bits == def->src->type.bits) &&
+                !Tuple::CmpLeafs(t->dst, def->src)) {
+                opeq_xform(t, def->src, def->src->next, def);
+                return;
             }
-            if (def->src && !Tuple::CmpLeafs(def->src, t->src))
-                opeq_xform(t, def->src, def, t->src);
-            return;
-        }
-
-        // One of the cases instead materialises a temporary for the destination, copies it
-        // with a different leaf type and volatilises the result so the two computations can no
-        // longer be mistaken for each other:
-        //     tmp = MakeTmpReg(def->dst->type);
-        //     copy = ChangeLeafType(Copy(t->dst, MEMPOOL_DEFAULT), def->type);
-        //     unary = MakeUnary(0x510, def->type, def->dst, copy, 0, 0);
-        //     ReplaceDstMemOpt(def, def->dst, unary, tmp);
-        //     Volatilize(unary, 0);
-        //     SymSetSyDef(tmp->sym, def);
-        // The opcode that selects it is one of the twelve above; the profile-driven table makes
-        // the exact grouping impossible to recover from the plain build.
-
+            if (!opeq_tryToCreateOpeq(t, def))
+                return;
+            continue;
         default:
             return;
         }
+        info->dst = t->dst;
+        info->added = 0;
+        if (deep_opeq(def, 0, info)) {
+            Tuple *value = t->src;
+            if (!HasOneDef(value)) {
+                value = Tuple::MakeTmpReg(def->dst->type);
+                Tuple *copy = Tuple::MakeUnary(0x510, def->type, def->dst,
+                                               Tuple::ChangeLeafType(Tuple::Copy(t->dst, MEMPOOL_DEFAULT), def->type),
+                                               Tuple::InsertAfter, t);
+                Tuple::ReplaceDstMemOpt(def, def->dst, value);
+                Tuple::Volatilize(copy, 0);
+                SymSetSyDef(value->sym, def);
+            }
+            Tuple *opeq = Tuple::MakeBinary(def->opcode, t->type, t->dst, t->dst, value, 0, 0);
+            if (Tuple::ReadsVolatile(t->dst))
+                Tuple::Volatilize(opeq, 0);
+            Tuple::CopyDebugTags(opeq, t);
+            Tuple::Replace(t, opeq);
+            if (def->opcode == 0x52d || info->added)
+                opeq->opcode = MapOpcode(0x52c);
+            if (IsFloat(info->found->type) && info->found->opcode == 0x52c &&
+                !FPMOperationIsAllowed(FPM_3))
+                info->found->opcode = MapOpcode(0x52e);
+            Tuple::ReplaceSrcMemOpt(info->found, info->foundSrc, nop_const(info->found));
+            opeq_optimize(opeq);
+            return;
+        }
+        if (!opeq_tryToCreateOpeq(t, def))
+            return;
     }
 }

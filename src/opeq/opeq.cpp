@@ -88,32 +88,3 @@ Tuple *__fastcall opeq_optimize(Tuple *t)
     }
     return t;
 }
-
-// @ 0x1004e1d0 open other: the recursive walk and its compatibility checks come out in a different order here.
-int __fastcall deep_opeq(Tuple *t, int depth, deep_search_info *dsi)
-{
-    if (t->opcode == 0x52c) {
-        depth = 1;
-        if (*(int *)((char *)dsi + 0x14) == t->opcode) {
-            if (t->opcode == 0x52d || t->opcode == 0x534)
-                return 1;
-        }
-        Tuple *a = t->src->next;
-        TupleType ty = *(TupleType *)((char *)dsi + 0);
-        Tuple *want = *(Tuple **)((char *)dsi + 4);
-        if (t->src->type.IsCompatibleWith(ty) && Tuple::CmpLeafs(want, a) == 0) {
-            *(Tuple **)((char *)dsi + 0xc) = t->src;
-            *(Tuple **)((char *)dsi + 8) = t;
-            *(int *)((char *)dsi + 0x10) = depth;
-            return 1;
-        }
-        return 0;
-    }
-    if (((t->type.bits >> 12) & 0x1f) == 0x14) {
-        if (deep_opeq(t->src, depth, dsi))
-            return 1;
-        if (t->opcode != 0x52d && t->opcode != 0x534)
-            return deep_opeq(t->src->next, depth, dsi);
-    }
-    return 0;
-}

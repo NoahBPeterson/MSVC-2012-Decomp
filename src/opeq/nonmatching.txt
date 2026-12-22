@@ -2,8 +2,6 @@
 1004cf50  open  91% other: a switch (0x52e, 0x534: 1; 0x531: -1; default 0) gives the three result blocks byte for byte, and with counts v@1=... and speed off also the shared "mov edx, eax", but not the order of tests. Written as that order with one __int64 set on every path, only the 0 block differs in instructions (edx zeroed first, then copied to eax; the original the other way); the counts, prio, swap, copyprop and tailmerge lines tried did not turn it round
 1004cfb0  open  other: the compatibility and floating-point tests are scheduled in a different order here.
 1004dde0  open  regalloc: the TLS line setup and the loop use different registers and a different block order here.
-1004de80  open  other: profiled 840-byte switch, two-level opcode jump table, profile-chosen registers and block order
-1004e1d0  open  other: the recursive walk and its compatibility checks come out in a different order here.
 1019b5d0  open  layout: the rare floating-point test was moved to the cold area in the original.
 101a45b0  open  other: the bit-assignment rewrite uses a different register and block order here.
 101ac3d0  open  89% layout: the rare volatile block was moved to the cold area in the original; this build keeps it inline.
