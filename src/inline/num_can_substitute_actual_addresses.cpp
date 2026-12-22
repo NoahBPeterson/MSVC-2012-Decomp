@@ -1,4 +1,4 @@
-// @ 0x1017c9f0 open 82%
+// @ 0x1017c9f0 open 83%
 // NumCanSubstituteActualAddresses(Tuple *t, int n): walks the tuple chains hanging off `t`
 // and decrements `n` for each substitutable actual address found; returns the remainder.
 // The Tuple layout below matches inline.obj (see src/inline/inlcommon.h).
@@ -43,6 +43,12 @@ public:
 
 int __fastcall NumCanSubstituteActualAddresses(Tuple *t, int n)
 {
+    enum Step {
+        S_outer_top, S_inner, S_kind_not_1234, S_b24, S_b31, S_b37, S_advance_src,
+        S_kind3, S_b17, S_f1c_100, S_f1c_80, S_kind2, S_no_src, S_dst_top,
+        S_dst_test, S_cabe, S_advance_dst, S_loop_tail, S_cold1, S_cold2, S_cold3
+    };
+
     int esi = n;
     Tuple *edi = t->next;
     if (!edi)
@@ -55,170 +61,261 @@ int __fastcall NumCanSubstituteActualAddresses(Tuple *t, int n)
     R *r = 0;
     Tuple *ecxt = 0;
     unsigned int mask = 0;
+    Step step = S_outer_top;
 
-    // 0x1017ca00: test edi->flags & 1 ; process one outer node
-L_outer_top:
-    if ((edi->flags & 1u) == 0u)
-        goto L_loop_tail;
-    edx = edi->src;
-    if (!edx)
-        goto L_no_src;
+    for (;;) {
+        switch (step) {
+        case S_outer_top:
+            if ((edi->flags & 1u) == 0u) {
+                step = S_loop_tail;
+                break;
+            }
+            edx = edi->src;
+            if (!edx) {
+                step = S_no_src;
+                break;
+            }
+            step = S_inner;
+            break;
 
-    // 0x1017ca09: walk the src chain (edx = edx->next)
-L_inner:
-    if (edx->kind == 3u)
-        goto L_kind3;
-    cl = edx->kind;
-    mask = 1u << cl;
-    if ((mask & 0x1eu) == 0u)
-        goto L_kind_not_1234;
-    if ((edx->field_1c & 0x100u) != 0u)
-        goto L_f1c_100;
-    if ((edx->field_1c & 0x80u) != 0u)
-        goto L_f1c_80;
-    if (edx->kind == 2u)
-        goto L_kind2;
-    goto L_advance_src;
+        case S_inner:
+            if (edx->kind == 3u) {
+                step = S_kind3;
+                break;
+            }
+            cl = edx->kind;
+            mask = 1u << cl;
+            if ((mask & 0x1eu) == 0u) {
+                step = S_kind_not_1234;
+                break;
+            }
+            if ((edx->field_1c & 0x100u) != 0u) {
+                step = S_f1c_100;
+                break;
+            }
+            if ((edx->field_1c & 0x80u) != 0u) {
+                step = S_f1c_80;
+                break;
+            }
+            if (edx->kind == 2u) {
+                step = S_kind2;
+                break;
+            }
+            step = S_advance_src;
+            break;
 
-L_kind_not_1234:
-    mask = 1u << cl;
-    if ((mask & 0x60u) == 0u)
-        goto L_b31;
-    goto L_b24;
+        case S_kind_not_1234:
+            mask = 1u << cl;
+            if ((mask & 0x60u) == 0u) {
+                step = S_b31;
+                break;
+            }
+            step = S_b24;
+            break;
 
-L_b24:
-    if ((edx->field_1c & 0x100u) != 0u)
-        goto L_f1c_100;
-    goto L_b31;
+        case S_b24:
+            if ((edx->field_1c & 0x100u) != 0u) {
+                step = S_f1c_100;
+                break;
+            }
+            step = S_b31;
+            break;
 
-L_b31:
-    if ((edx->field_1c & 0x80u) != 0u)
-        goto L_f1c_80;
-    goto L_b37;
+        case S_b31:
+            if ((edx->field_1c & 0x80u) != 0u) {
+                step = S_f1c_80;
+                break;
+            }
+            step = S_b37;
+            break;
 
-L_b37:
-    if (edx->kind == 2u)
-        goto L_kind2;
-    goto L_advance_src;
+        case S_b37:
+            if (edx->kind == 2u) {
+                step = S_kind2;
+                break;
+            }
+            step = S_advance_src;
+            break;
 
-L_advance_src:
-    edx = edx->next;
-    if (!edx)
-        goto L_no_src;
-    goto L_inner;
+        case S_advance_src:
+            edx = edx->next;
+            if (!edx) {
+                step = S_no_src;
+                break;
+            }
+            step = S_inner;
+            break;
 
-L_kind3:
-    p = edx->field_24;
-    if (p->field_8 != 5u)
-        goto L_b17;
-    q = p->field_c;
-    r = q->field_34;
-    if (!r)
-        goto L_b17;
-    q->field_34 = 0;
-    --esi;
-    goto L_b17;
+        case S_kind3:
+            p = edx->field_24;
+            if (p->field_8 != 5u) {
+                step = S_b17;
+                break;
+            }
+            q = p->field_c;
+            r = q->field_34;
+            if (!r) {
+                step = S_b17;
+                break;
+            }
+            q->field_34 = 0;
+            --esi;
+            step = S_b17;
+            break;
 
-L_b17:
-    cl = edx->kind;
-    mask = 1u << cl;
-    if ((mask & 0x1eu) == 0u)
-        goto L_kind_not_1234;
-    goto L_b24;
+        case S_b17:
+            cl = edx->kind;
+            mask = 1u << cl;
+            if ((mask & 0x1eu) == 0u) {
+                step = S_kind_not_1234;
+                break;
+            }
+            step = S_b24;
+            break;
 
-L_f1c_100:
-    if (cl == 2u) {
-        p = edx->field_24;
-        if (p->field_8 == 5u)
-            goto L_cold1;
+        case S_f1c_100:
+            if (cl == 2u) {
+                p = edx->field_24;
+                if (p->field_8 == 5u) {
+                    step = S_cold1;
+                    break;
+                }
+            }
+            if (cl != 6u) {
+                step = S_b37;
+                break;
+            }
+            step = S_cold2;
+            break;
+
+        case S_f1c_80:
+            p = edx->field_24;
+            if (p->field_8 != 5u) {
+                step = S_b37;
+                break;
+            }
+            q = p->field_c;
+            r = q->field_34;
+            if (!r) {
+                step = S_b37;
+                break;
+            }
+            if (r->field_c != 4u) {
+                step = S_b37;
+                break;
+            }
+            step = S_cold3;
+            break;
+
+        case S_kind2:
+            p = edx->field_24;
+            if (p->field_8 != 5u) {
+                step = S_advance_src;
+                break;
+            }
+            q = p->field_c;
+            r = q->field_34;
+            if (!r) {
+                step = S_advance_src;
+                break;
+            }
+            if (edx->typebits == r->field_10) {
+                step = S_advance_src;
+                break;
+            }
+            q->field_34 = 0;
+            --esi;
+            step = S_advance_src;
+            break;
+
+        case S_no_src:
+            if (edi->opcode == 0x53d) {
+                step = S_loop_tail;
+                break;
+            }
+            ecxt = edi->dst;
+            if (ecxt) {
+                step = S_dst_top;
+                break;
+            }
+            step = S_loop_tail;
+            break;
+
+        case S_dst_top:
+            if (ecxt->kind == 2u) {
+                step = S_cabe;
+                break;
+            }
+            ecxt = ecxt->next;
+            step = S_dst_test;
+            break;
+
+        case S_dst_test:
+            if (ecxt != 0) {
+                step = S_dst_top;
+                break;
+            }
+            step = S_loop_tail;
+            break;
+
+        case S_cabe:
+            p = ecxt->field_24;
+            if (p->field_8 != 5u) {
+                step = S_advance_dst;
+                break;
+            }
+            q = p->field_c;
+            if (q->field_34 == 0) {
+                step = S_advance_dst;
+                break;
+            }
+            q->field_34 = 0;
+            --esi;
+            step = S_advance_dst;
+            break;
+
+        case S_advance_dst:
+            ecxt = ecxt->next;
+            step = S_dst_test;
+            break;
+
+        case S_loop_tail:
+            edi = edi->next;
+            if (edi != 0) {
+                step = S_outer_top;
+                break;
+            }
+            return esi;
+
+        case S_cold1:
+            q = p->field_c;
+            if (q->field_34 == 0) {
+                step = S_b37;
+                break;
+            }
+            step = S_cold3;
+            break;
+
+        case S_cold2:
+            ecxt = edx->src;
+            p = ecxt->field_24;
+            if (p->field_8 != 5u) {
+                step = S_b37;
+                break;
+            }
+            q = p->field_c;
+            if (q->field_34 == 0) {
+                step = S_b37;
+                break;
+            }
+            step = S_cold3;
+            break;
+
+        case S_cold3:
+            q->field_34 = 0;
+            --esi;
+            step = S_b37;
+            break;
+        }
     }
-    if (cl != 6u)
-        goto L_b37;
-    goto L_cold2;
-
-L_f1c_80:
-    p = edx->field_24;
-    if (p->field_8 != 5u)
-        goto L_b37;
-    q = p->field_c;
-    r = q->field_34;
-    if (!r)
-        goto L_b37;
-    if (r->field_c != 4u)
-        goto L_b37;
-    goto L_cold3;
-
-L_kind2:
-    p = edx->field_24;
-    if (p->field_8 != 5u)
-        goto L_advance_src;
-    q = p->field_c;
-    r = q->field_34;
-    if (!r)
-        goto L_advance_src;
-    if (edx->typebits == r->field_10)
-        goto L_advance_src;
-    q->field_34 = 0;
-    --esi;
-    goto L_advance_src;
-
-L_no_src:
-    if (edi->opcode == 0x53d)
-        goto L_loop_tail;
-    ecxt = edi->dst;
-    if (ecxt)
-        goto L_dst_top;
-    goto L_loop_tail;
-
-L_dst_top:
-    if (ecxt->kind == 2u)
-        goto L_cabe;
-    ecxt = ecxt->next;
-    goto L_dst_test;
-
-L_dst_test:
-    if (ecxt != 0)
-        goto L_dst_top;
-    goto L_loop_tail;
-
-L_cabe:
-    p = ecxt->field_24;
-    if (p->field_8 != 5u)
-        goto L_advance_dst;
-    q = p->field_c;
-    if (q->field_34 == 0)
-        goto L_advance_dst;
-    q->field_34 = 0;
-    --esi;
-L_advance_dst:
-    ecxt = ecxt->next;
-    goto L_dst_test;
-
-L_loop_tail:
-    edi = edi->next;
-    if (edi != 0)
-        goto L_outer_top;
-    return esi;
-
-// cold blocks, placed at 0x102a5xxx by the profiled layout
-L_cold1:
-    q = p->field_c;
-    if (q->field_34 == 0)
-        goto L_b37;
-    goto L_cold3;
-
-L_cold2:
-    ecxt = edx->src;
-    p = ecxt->field_24;
-    if (p->field_8 != 5u)
-        goto L_b37;
-    q = p->field_c;
-    if (q->field_34 == 0)
-        goto L_b37;
-    goto L_cold3;
-
-L_cold3:
-    q->field_34 = 0;
-    --esi;
-    goto L_b37;
 }
