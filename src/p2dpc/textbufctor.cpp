@@ -1,3 +1,4 @@
+// @ 0x1023c200 exact
 // build: /EHs-c- /GS
 #include "pool.h"
 #include <sstream>
