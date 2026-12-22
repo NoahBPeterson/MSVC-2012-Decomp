@@ -3,6 +3,8 @@ fgopt/exceptblock.cpp  ?FgStartsExceptBlock@@YIHPAVTuple@@@Z  10049660
 fgopt/equivtype.cpp  ?EquivType@TupleType@@SI_NABV1@0@Z  100cce90
 fgopt/library_containers.cpp  ?_Tidy@?$_Tree@V?$_Tmap_traits@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@UDtorMapSorter@@V?$UTCPoolAllocator@$07U?$pair@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@@@$0A@@std@@@std@@IAEXXZ  10166a10
 fgopt/library_containers.cpp  ?clear@?$_Tree@V?$_Tmap_traits@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@UDtorMapSorter@@V?$UTCPoolAllocator@$07U?$pair@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@@@$0A@@std@@@std@@QAEXXZ  10166aa0
+fgopt/library_containers.cpp  ??$?0PAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@?$pair@PAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@QAE@$$QAU01@PAPAX@Z  10166ec0
+fgopt/library_containers.cpp  ??$?0AAPAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@?$pair@PAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@QAE@AAPAUtagSYMBOL@@$$QAV?$vector@KV?$allocator@K@std@@@1@PAPAX@Z  10166ee0
 fgopt/dtormap.cpp  ??RDtorMapSorter@@QBE_NPAVTuple@@0@Z  10166ff0
 fgopt/commonTail.cpp  sub_10178a20  10178a20
 fgopt/swapbranches.cpp  ?FgInvertAndSwapBranches@@YIXPAVTuple@@0@Z  1018eaa0
