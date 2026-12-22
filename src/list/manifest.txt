@@ -33,4 +33,7 @@ list/methods.cpp  ?Print@LISTER_BUFFER@@QBEXPAU_iobuf@@@Z  101d0a50
 list/buffers.cpp  ?PrintToBuffer@@YIHPAD@Z  101d0a70
 list/unspill.cpp  ?Unspill@LISTER_BUFFER@@QAEXXZ  101d0b10  ltcg
 list/library_containers.cpp  ?_Tidy@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@U?$less@PAUtagMOD@@@3@V?$UTCPoolAllocator@$07U?$pair@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@@@$0A@@std@@@std@@IAEXXZ  101d0e80
+list/library_containers.cpp  ?_Tidy@?$_Tree@V?$_Tset_traits@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@$0A@@std@@@std@@IAEXXZ  101d0ea0
+list/library_containers.cpp  ?clear@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@U?$less@PAUtagMOD@@@3@V?$UTCPoolAllocator@$07U?$pair@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@@@$0A@@std@@@std@@QAEXXZ  101d1140
+list/library_containers.cpp  ?insert@?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@QAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@PAVLISTER_BUFFER@@@std@@@std@@@std@@_N@2@$$QAPAVLISTER_BUFFER@@@Z  101d1540
 list/switch.cpp  ?utcIsPrint@@YIHH@Z  101d1640
