@@ -23,9 +23,11 @@ p2dpc/library_regex.cpp  ??$_Rotate@PADHD@std@@YIXPAD00PAH0@Z  10228f50
 p2dpc/library_regex.cpp  ??$_Same@PBDPBDU?$_Cmp_icase@V?$_Regex_traits@D@std@@@std@@@std@@YI_NPBD000U?$_Cmp_icase@V?$_Regex_traits@D@std@@@0@@Z  10229020
 p2dpc/library_regex.cpp  ??$insert@PAD@?$vector@DV?$allocator@D@std@@@std@@QAE?AV?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@D@std@@@std@@@1@V?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@D@std@@@std@@@1@PAD1@Z  102292b0
 p2dpc/library_regex.cpp  ??$lookup_classname@PBD@?$_Regex_traits@D@std@@QBEFPBD0_N@Z  102293d0
+p2dpc/library_string.cpp  ??$rotate@PAD@std@@YIPADPAD00@Z  10229440  ltcg
 p2dpc/points_to_s015.cpp  ??$sprintf_s@$0EA@@@YAHAAY0EA@DPBDZZ  10229470  ltcg /O2
 p2dpc/library_regex.cpp  ??0?$_Regex_traits@D@std@@QAE@XZ  102298a0
 p2dpc/library_regex.cpp  ??0?$_Sequence@D@std@@QAE@I@Z  102298c0
+p2dpc/library_vector.cpp  ??0?$_Vb_val@V?$allocator@_N@std@@@std@@QAE@ABV01@@Z  10229970
 p2dpc/library_regex.cpp  ??0?$vector@IV?$allocator@_N@std@@@std@@QAE@IABIABV?$allocator@_N@1@@Z  10229d70
 p2dpc/points_to_s015.cpp  ??0AddrOf@PointsToAnalysis@@QAE@XZ  10229e20  ltcg /O2
 p2dpc/cfinfo.cpp  ??0CFInfo@DPCCodeEmitter@@QAE@XZ  10229e30  /O2
@@ -134,6 +136,7 @@ p2dpc/library_regex.cpp  ?_Next@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAEXX
 p2dpc/library_regex.cpp  ?_OctalDigits@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAE_NXZ  1023a490
 p2dpc/library_regex.cpp  ?_Quantifier@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAEXXZ  1023a4b0
 p2dpc/library_regex.cpp  ?_Reset@?$basic_regex@DV?$regex_traits@D@std@@@std@@AAEXPAV_Root_node@2@@Z  1023a6d0
+p2dpc/library_list_members.cpp  ?_Rrotate@?$_Tree@V?$_Tset_traits@KU?$less@K@std@@V?$UTCPoolAllocator@$03K@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@KPAX@2@@Z  1023a6f0
 p2dpc/library_regex.cpp  ?_Tidy@?$basic_regex@DV?$regex_traits@D@std@@@std@@AAEXXZ  1023a970
 p2dpc/library_sstream.cpp  ?_Tidy@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEX_NI@Z  1023a990  ltcg
 p2dpc/library_regex.cpp  ?_Trans@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAEXXZ  1023aa90
