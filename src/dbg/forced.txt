@@ -13,6 +13,7 @@ dbg/subsections.cpp  ?db_signature@V7DebugSSectionWriter@DebugInfoClasses@@QAEXX
 dbg/subsections.cpp  ??$Allocate@$0A@VV7DebugSSectionWriter@DebugInfoClasses@@AAPAUtagSYMBOL@@@@YIPAVV7DebugSSectionWriter@DebugInfoClasses@@AAPAUtagSYMBOL@@@Z  100ffc40  0,1,3,2
 dbg/locations.cpp  ?CompilingDynamicInitializer@@YI_NXZ  1010b410  0,1,3,4,2
 dbg/read_deterministic.cpp  ?IsReadDeterministic@BottomUpInformation@@SI_NPAUtagSYMBOL@@@Z  1010bde0  0,1,2,3,4,5,7,8,9,10,11,6
+dbg/thunk.cpp  ?db_thunk@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  10118a30  frame align pad
 dbg/records.cpp  ?ResetFileBlock@DebugSLines@DebugInfoClasses@@IAEXK@Z  10119150  0,2/1
 dbg/file_blocks.cpp  ?FlushFileBlock@DebugSLines@DebugInfoClasses@@MAEXXZ  10119350  0,3,1/2; frame align pad
 dbg/subsections.cpp  ?PadLastSubsection@V7DebugSSectionWriter@DebugInfoClasses@@AAEXXZ  10119a10  frame align pad; reg _padding$1 edi; reg _buffer$1 esi

@@ -1,6 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100ffae0  open  92% schedule: frame align pad, shrinkwrap off, reg t249 eax and layout 0,1,2,3,4,5,7,9,15,8,10,11,12,14,6,13 leave the store of arg before lea ecx at +59 instead of after.
 1010ae90  open  74% regalloc: spill k0 frees edx for the TLS base, but the safe bit is tested directly instead of shifted into eax
 10119850  open  88% regalloc: a count local kept across the call spills sym and puts this in ebx; c2 copies count to esi and rebuilds the final sum with lea/add, and saves no dead edi
+1018caf0  open  88% regalloc: frame align pad and layout 0,1,5,6,2,3,4 leave one byte at +38: the file bucket load uses ebx as base and eax as index instead of the reverse.
 101be860  open  frame: the temporary array starts at -0x1818 instead of -0x1820 and the loop keeps its count in ecx
 101be930  open  other: IdScopeManager::GetFuncSourceFileLine uses STL _Tree::find and string-iterator comparison; source not reconstructed
 101bea10  open  other: IdScopeManager::RecordExtraFile uses several STL map/vector template calls; source not reconstructed
