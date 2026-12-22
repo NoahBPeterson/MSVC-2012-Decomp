@@ -1,6 +1,8 @@
 // @ 0x10166a10 exact
 // @ 0x10166aa0 exact
 // @ 0x101c23c0 exact
+// @ 0x10166ec0 exact
+// @ 0x10166ee0 exact
 // Library map and vector members from fgopt.obj.
 #include "tuple.h"
 #include "pool.h"

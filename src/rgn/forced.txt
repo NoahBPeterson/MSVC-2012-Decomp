@@ -2,6 +2,9 @@
 rgn/create.cpp  ?RgnMakeRegion@@YIPAUtagREGION@@W4REGIONKIND@@PAVTuple@@HPAU1@@Z  10097120  0,2,1
 rgn/cleanup.cpp  ?RgnFinishInitialEHCleanup@@YIXPAUtagFUNC@@@Z  10098e40  0,1,5,6,2,3,4; shrinkwrap off
 rgn/region_walk.cpp  ?RgnNextTupInRgn@@YIPAVTuple@@PAV1@PAUtagREGION@@@Z  100e06a0  0,1,2,4,10,11,12,13,14,18,19,20,24,25,28,26,30,31,33,3,15,16,17,21,22,23,32,34,27~,29,5,6,7,8,9; speed off
+rgn/library_tree.cpp  ?_Buynode0@?$_Tree_buy@PAUtagLOCBLK@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@std@@QAEPAU?$_Tree_node@PAUtagLOCBLK@@PAX@2@XZ  100fe140  frame align pad
+rgn/library_tree.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@PAUtagLOCBLK@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@std@@@std@@QAEPAU?$_Tree_node@PAUtagLOCBLK@@PAX@2@XZ  100fe180  frame align pad
+rgn/library_tree.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@PAUtagLOCBLK@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@Z  100fe270  frame align pad
 rgn/containedby.cpp  ?RgnIs1ContainedBy2@@YIHPAUtagREGION@@0@Z  101036f0  0,1,2,15,3,7,8,9,13,14,16,17,4,5,6,10,11,12
 rgn/rethread.cpp  ?RgnRethreadRegions@@YIXPAUtagFUNC@@H@Z  10103d20  0,2,1; shrinkwrap off
 rgn/rgn.cpp  ?RgnFindContainingKind@@YIPAUtagREGION@@PAU1@W4REGIONKIND@@@Z  10104ff0  0,7,1,2,6,8,3,4,5

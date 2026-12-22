@@ -1,5 +1,10 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 refcounting/lifetimes.cpp  ?RefOptimizeLifetimes@@YIXPAUtagFUNC@@@Z  1004e810  /Ob1 /EHs-c-
+refcounting/library_tree.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@V?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@@Z  1004e910
+refcounting/library_tree.cpp  ?_Tidy@?$_Tree@V?$_Tmap_traits@HPAURefLifetimeInfo@@U?$less@H@std@@V?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@$0A@@std@@@std@@IAEXXZ  1004e930
 refcounting/lifetimes.cpp  ?AddRefLifetime@RefLifetimeInfoArray@@QAEPAURefLifetimeInfo@@H@Z  1004ecb0  /Ob1 /EHs-c-
+refcounting/library_tree.cpp  ??$insert@U?$pair@HPAURefLifetimeInfo@@@std@@@?$_Tree@V?$_Tmap_traits@HPAURefLifetimeInfo@@U?$less@H@std@@V?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@@std@@@std@@@1@$$QAU?$pair@HPAURefLifetimeInfo@@@1@@Z  1004ede0
+refcounting/library_tree.cpp  ??$_Buynode@U?$pair@HPAURefLifetimeInfo@@@std@@@?$_Tree_buy@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@V?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@PAX@1@$$QAU?$pair@HPAURefLifetimeInfo@@@1@@Z  1004ee10
+refcounting/library_tree.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@V?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@PAX@2@XZ  1004ee40
 refcounting/removerefinstr_ltcg.cpp  ?RemoveRefInstr@RefCounting@@QAEPAVTuple@@PAUtagFUNC@@PAV2@@Z  1008d4b0  ltcg
 refcounting/ref_cleanup.cpp  ?ChangeRefToAssign@RefCountingOpt@@AAEPAVTuple@@PAUtagFUNC@@PAV2@@Z  1008d680  ltcg
