@@ -76,6 +76,40 @@ template<> SafeIntError AdditionHelper<int, int, DDSafeIntException, 6>::Additio
     out = (int)sum;
     return Success;
 }
+
+// @ 0x101ae130 forced 0,1,2,3,4,5,6,7,8,18,19/9,17,10,11,12,13,14,15,16
+template<> SafeIntError AdditionHelper<__int64, __int64, DDSafeIntException, 10>::Addition(
+    const __int64 &a, const __int64 &b, __int64 &out)
+{
+    __int64 sum = a + b;
+    if (a >= 0) {
+        if (b >= 0 && sum < a) {
+            DDSafeIntException::Overflow();
+            return Overflow;
+        }
+    } else {
+        if (b < 0 && sum > a) {
+            DDSafeIntException::Overflow();
+            return Overflow;
+        }
+    }
+    out = sum;
+    return Success;
+}
+
+// @ 0x101ae0d0 forced 0,1,2,3,4,6/5
+template<> SafeIntError AdditionHelper<int, __int64, DDSafeIntException, 11>::Addition(
+    const int &a, const __int64 &b, int &out)
+{
+    __int64 result;
+    if (AdditionHelper<__int64, __int64, DDSafeIntException, 10>::Addition(a, b, result) != Success ||
+        result > INT_MAX || result < INT_MIN) {
+        DDSafeIntException::Overflow();
+        return Overflow;
+    }
+    out = (int)result;
+    return Success;
+}
 }
 
 template<class T, class Policy> class SafeInt {
