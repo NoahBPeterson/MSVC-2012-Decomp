@@ -50,9 +50,10 @@
 1015c110  open  78% regalloc: the equivalence helper is inlined twice but the loop state lands in other registers and both loops are rotated
 1015c4c0  open  other: the original keeps the loop, its nested loop and the TLS pointer in registers across the whole routine and tail-merges the two data-flow updates; this build reloads them and duplicates the blocks
 1015c650  open  other: the original keeps the dominator result and end marker in registers and merges the two bit-vector copy loops; this build stores them in its frame and keeps the loops apart
-1015c7c0  open  90% layout: block order follows the profile (the assignment path and the invariance tests lie elsewhere); the original also has a 0x28 frame against 0x24, rotates the operand walks differently, and reads s->sym->definition twice in the hoisting loops; it calls MscCanCSEIntrin without the unused tuple argument
-1015e410  open  86% schedule: the TLS base is loaded once and kept in edi (the original reloads it), and the shared LoptMakeIVorRC tails are written out twice in this source
-10160c60  open  88% regalloc: cb is spilled and reloaded where the original keeps it in ebx, the type-fix calls and the stack slots are assigned differently, and the profile block order differs
+1015ccc0  open  90% other: the compiler shares the two bit-set walks through different temporaries, and keeps both range end points live
+10162290  open  85% schedule: the next instruction is read before OptInstrExpr, as in the original; left: the copy
+10164e90  open  layout: the original moves the two pogo flag updates into cold blocks; the build keeps them inline
+1016a340  open  68% layout: the original moves the SbvSetBit call into a cold block; the build keeps it inline
 10185ba0  open  schedule: the original's comparison and move arms sit in the cold area and it keeps the two candidate leaves in edi/ebx; this build leaves them inline and reloads the saved instruction
 1018af30  open  74% layout: the original has a cold arm for the type-mask comparison and keeps the block end and current instruction in registers; this build inlines the arm and spills them
 1018eb30  open  other: the original rebuilds the min/max operands into a temporary and an indirect store with a frame-based saved pair; this build uses a different register allocation around MakeTmpReg and MakeIndir
