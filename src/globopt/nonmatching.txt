@@ -38,8 +38,7 @@
 10155fc0  open  91% layout: the profiled build moves the dst handling to a cold piece; the source differs in the dead-argument drop of Tuple::Remove and register choices for u and dst
 10156380  open  other: the original carries the small-loop flag and the two block pointers in registers and tail-merges the two data-flow calls; this build uses a larger frame and reloads them
 101564e0  open  75% other: the build assigns the loop's bit sets to different registers and merges the allocation blocks
-101568c0  open  schedule: 635 bytes with a deeply nested chain walk and two interleaved leaf comparisons; the original tests kind bits with 1 << kind & 6 and keeps the chain pointer and availability flag in registers across calls, while this compiler recomputes them and splits the cold paths differently; the profile block placement is not reproducible without PGO
-10156b40  open  regalloc: 497 bytes against 473; the original keeps b in edi and the chain in ebx and reuses [ebp-4] for base type/index/hash symbol, while this compiler puts b in ebx, the chain in edi and spills the type into the dead argument slot [ebp+8]; it also places the EquivType check in a cold block, a profile placement we cannot reproduce without PGO
+10156d20  open  83%
 10156da0  open  90% layout: the original moves the branch-conversion and symbol-definition paths into the cold area; this build keeps them inline and allocates the temporaries in different registers
 10157000  open  other: the compiler uses a different register for the tuple list and places the cold dead-store path out of line
 10157220  open  84% regalloc: the build spills fewer values (frame 0x24 against the original's 0x2c)
