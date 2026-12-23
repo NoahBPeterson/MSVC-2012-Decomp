@@ -2,6 +2,10 @@
 // The reverse sweep of the new allocator. Candidate bits 0..lastCandidate
 // and offset physical-register bits share a live set until each block's
 // input and output sets are split.
+//
+// The original was compiled with a recorded profile, and each use of a helper
+// has its own branch counts there. `At` numbers the uses that need counts of
+// their own; it changes nothing in what a helper does.
 #include "tuple.h"
 #include "accessors.h"
 #include <intrin.h>
@@ -169,7 +173,7 @@ void NColStartAvailability(tagBV *, tagBV *, Tuple *, unsigned);
 void NColTerminateAvailability(tagBV *, unsigned);
 // The bodies of three callees (the first from src/ncolormd/copy.cpp): the compiler then knows which registers they
 // leave alone and which arguments they do not read.
-// (built for size, as in its own file)
+// It is built for size, as in its own file.
 #pragma optimize("s", on)
 __declspec(noinline) int __fastcall NColMdIsCopyInstr(Tuple *t)
 {
@@ -250,7 +254,6 @@ __declspec(noinline) SingletonPtr<T, Lock, Init>::operator T()
     return NColPhysregOverlapsBvs.value;
 }
 
-
 template<int At> static __forceinline tagBV **Overlaps()
 {
     if (!NColPhysregOverlapsBvs.value) {
@@ -274,6 +277,7 @@ static __forceinline tagBV *NewSet()
     return set;
 }
 
+// Hands the nodes of a set back to its pool: the pool's free list goes on with them.
 template<int At> static __forceinline void ReturnNodes(tagBV *set)
 {
     if (set->head) {
@@ -293,22 +297,11 @@ template<int At> static __forceinline void ReturnNodes(tagBV *set)
     }
 }
 
+// The set itself goes back to the pool's free sets.
 static __forceinline void ReturnHeader(tagBV *set)
 {
     set->nextFree = Pools()->vectors[set->pool];
     Pools()->vectors[set->pool] = set;
-}
-
-template<int At> static __forceinline void ReturnSet(tagBV *set, bool inlineNodes)
-{
-    if (set) {
-        if (inlineNodes)
-            ReturnNodes<At>(set);
-        else
-            SbvFreeList(set);
-        set->nextFree = Pools()->vectors[set->pool];
-        Pools()->vectors[set->pool] = set;
-    }
 }
 
 static __forceinline tagSBV *NewNode(tagBV *set)
@@ -335,6 +328,7 @@ static __forceinline tagSBV *NewNode(tagBV *set)
     return node;
 }
 
+// SbvOr (src/bitvect/bulk.cpp): adds the bits of `other` to `set`.
 static __forceinline void IncludeSet(tagBV *set, tagBV *other)
 {
     if (!set->head) {
@@ -393,6 +387,7 @@ template<int At> static __forceinline bool HasBit(tagSBV *node, unsigned bit)
     return (node->bits & BIT_masks[bit & 63]) != 0;
 }
 
+// The second and the third use share the counts of the test.
 template<int At> static __forceinline bool IsSet(tagBV *set, unsigned bit)
 {
     return HasBit<At == 1 ? 1 : 2>(GetNode<At + 10>(set, bit), bit);
@@ -482,12 +477,6 @@ template<int At> static __forceinline void OpenRange(tagNCOLLIFETIME *life, unsi
     life->ranges = range;
 }
 
-static __forceinline void EndAt(unsigned &last, unsigned position)
-{
-    if (!last)
-        last = position;
-}
-
 static __forceinline void Record(Position *&list, unsigned position)
 {
     Position *entry = (Position *)getmem(AnalysisPool, sizeof(Position));
@@ -508,10 +497,6 @@ template<int At> static __forceinline void RecordReference(tagNCOLLIFETIME *life
     Record(life->references, position);
 }
 
-static __forceinline bool TrackRegister(unsigned reg)
-{
-    return reg < 0x161 && (reg > 0x57 || reg < 0x53);
-}
 // Reads of a register's number and of an operand's kind. Each place reads again, as in the original.
 static __forceinline unsigned RootOf(const tagSYM *reg) { const tagSYM *root = reg->root; __assume(root != 0); return Read_regnum(root); }
 static __forceinline unsigned char KindOf(const Tuple *t) { unsigned char kind = t->kind; __assume(kind < 32); return kind; }
@@ -589,15 +574,6 @@ template<int At> static __forceinline void Reconcile(tagBV *out, tagBV *live, ta
     }
 }
 
-// Does control flow from one block straight into the other?
-static __forceinline int Reaches(const tagBLOCK *from, const tagBLOCK *to)
-{
-    for (const Edge *edge = from->outgoing; edge; edge = edge->nextOut)
-        if (edge->to == to)
-            return 1;
-    return 0;
-}
-
 // @ 0x100d7220 forced lines docs/forced/100d7220.txt
 void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
 {
@@ -629,7 +605,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
             --block;
             BlockData *data = tls_0.data + block;
             const tagBLOCK *next = BlockOf(t);
-            int connected;
+            int connected;     // does control flow from this block straight into the next one?
             for (const Edge *edge = tls_0.blocks[block]->outgoing; ; edge = edge->nextOut) {
                 if (!edge) {
                     connected = 0;
@@ -641,6 +617,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
                 }
             }
 
+            // The sets of the dataflow step are not needed any more.
             if (tagBV *kill = data->kill) {
                 ReturnNodes<1>(kill);
                 ReturnHeader(kill);
@@ -656,13 +633,13 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
                 ReturnHeader(defs);
             }
             data->defs = 0;
-            if (tagBV *set = data->liveIn) {
-                SbvFreeList(set);
-                ReturnHeader(set);
+            if (tagBV *oldIn = data->liveIn) {
+                SbvFreeList(oldIn);
+                ReturnHeader(oldIn);
                 data->liveIn = 0;
-                if (tagBV *other = data->liveOut) {
-                    SbvFreeList(other);
-                    ReturnHeader(other);
+                if (tagBV *oldOut = data->liveOut) {
+                    SbvFreeList(oldOut);
+                    ReturnHeader(oldOut);
                 }
                 data->liveOut = 0;
             }
@@ -724,6 +701,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
             tagSYM *sym = dst->sym;
             unsigned index = sym->root->index;
             if (!RegOf(dst)) {
+                // A candidate: a symbol that has no register yet.
                 tagNCOLLIFETIME *life = tls_0.lifetimes + index;
                 if (life->operandFlags) {
                     unsigned &flags = t->src->operandFlags;
@@ -761,7 +739,8 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
                         continue;
                     RemoveBit<1>(live, lastCandidate + index);
                     RemoveBit<2>(busy, reg->regnum);
-                    { tagBV **slot = &Overlaps<1>()[reg->regnum]; overlaps = *slot; }
+                    tagBV **slot = &Overlaps<1>()[reg->regnum];
+                    overlaps = *slot;
                 }
                 SbvOr(changed, overlaps);
             }
@@ -778,6 +757,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
             tagSYM *sym = src->sym->root;
             unsigned index = sym->index;
             if (!RegOf(src)) {
+                // A candidate, as above: its live range starts or goes on here.
                 tagNCOLLIFETIME *life = tls_0.lifetimes + index;
                 life->operandFlags = (src->operandFlags >> 10) & 7;
                 src->operandFlags &= ~0x1c00u;
