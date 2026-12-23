@@ -5,10 +5,9 @@
 100cdf60  open  91% frame: 0x24 vs 0x28 locals, inline global-register path and transfer target reload
 100d1e80  open  91% layout: destinations 6 and 11 duplicate the alias walk, and the frame is four bytes smaller
 100e01d0  open  92% layout: rejection loop duplicated and cold FP marking inline, type index spilled
-100e1f70  open  90% regalloc: with a measured profile and ten choices of the allocation order 160 of 184 blocks have the original's instructions; still left are the slot of the rewritten symbol, the table pointer kept over the last loop and the copy of the line number
-1016a8c0  open  96% frame: both reserve 0x28 bytes. The first block cursor spills at -0x10 instead of -0x14. The set comparison emits sete and the cold copy paths stay inline.
+100e1f70  open  88% regalloc: spilling globregs restores the entry loop jump but changes the slot for position. The six sparse-vector releases also need a different block order
 1016ad10  open  86% frame: 0x38 vs 0x34 aligned frame, next cursor spilled and use target check kept inline
-1016afe0  open  94% frame: both reserve 0x2c bytes. The first cursor spills at -0x18 instead of -0x1c and the scratch set at -0xc instead of -8. The set comparison emits sete.
+1016ae80  open  83% frame: aligned frame, common-vector spill and cold tuple checks
 1016bc80  open  77% layout: line search and cold opcode exclusions
 10188c00  open  96% regalloc: the lookup keeps the chain in edi and the value in edx, opposite to the original. The hash call also sets a spare argument and the fallback alignment loop stays hot.
 10188eb0  open  85% regalloc: one fewer spill, free-list load shared with the test and cold paths inline
