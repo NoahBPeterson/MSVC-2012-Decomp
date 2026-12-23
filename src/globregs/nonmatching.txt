@@ -3,7 +3,6 @@
 100cc340  open  83% layout: the profile order; also `best` kept in ebx and in a slot across the type checks, and small returns 0 through a copy of ebx
 100cd7a0  open  88% frame: padding, and the opcode and operand scans have different spills. With frame align pad the first difference shifts from +3 to +8
 100d1e80  open  91% layout: destinations 6 and 11 duplicate the alias walk, and the frame is four bytes smaller
-100e01d0  open  92% layout: rejection loop duplicated and cold FP marking inline, type index spilled
 100e1f70  open  88% regalloc: spilling globregs restores the entry loop jump but changes the slot for position. The six sparse-vector releases also need a different block order
 1016ad10  open  86% frame: 0x38 vs 0x34 aligned frame, next cursor spilled and use target check kept inline
 1016ae80  open  83% frame: aligned frame, common-vector spill and cold tuple checks
