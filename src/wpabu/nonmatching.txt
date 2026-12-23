@@ -1,5 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1010e740  open  87% regalloc: c2 keeps the shifted mask in EDI across both tests instead of spilling the kind and shifting again.
+1019ce90  open  97% schedule: guarding the inner loop hoists the condition byte but spills the argument addresses; loading it inside the loop restores the frame but repeats the load.
 101ecbf0  open  -
 101ecce0  open  -
 101ecf00  open  -

@@ -4,19 +4,11 @@
 // other: stub; the 100-byte AddLine uses the compiler's resume/append frame which is not reconstructed
 void CodeViewInfo::BinaryAnnotation::AddLine(unsigned long a, unsigned long b, unsigned long c) { (void)a;(void)b;(void)c; }
 
-// @ 0x101dbca0 open
-// other: stub; the 129-byte EncodeOneLine is not reconstructed
-void CodeViewInfo::BinaryAnnotation::EncodeOneLine(bool a) { (void)a; }
-
 namespace OptDbg {
 
 // @ 0x101dcbf0 open
 // other: stub; the 89-byte GetDbgSymbol is not reconstructed
 SymDefRangeInfo *CDbgInfoGenerator::GetDbgSymbol(tagSYM *s) { (void)s; return 0; }
-
-// @ 0x101dce40 open
-// other: stub; the 103-byte ScanWorkListForInlineFrame walks the inline-frame list and is not reconstructed
-CDbgInfoGenerator::LocBlkList *CDbgInfoGenerator::ScanWorkListForInlineFrame(LocBlkList *l) { (void)l; return 0; }
 
 // @ 0x101dae80 open
 // other: stub; the 126-byte AddDefRangeForParamAtEntry builds a GetDbgSymbol call and is not reconstructed
@@ -54,10 +46,6 @@ void CDbgInfoGenerator::EmitDebugInfo() {}
 // other: stub; not reconstructed
 void CDbgInfoGenerator::EmitEnregGlobalsAndStatics() {}
 
-// @ 0x101dbbc0 open
-// other: stub; not reconstructed
-void CDbgInfoGenerator::EmitSavedSepCodeSymInfo() {}
-
 // @ 0x101dbd50 open
 // other: stub; not reconstructed
 void CDbgInfoGenerator::ExposeImplicitDefinition(Tuple *t) { (void)t; }
@@ -85,14 +73,6 @@ void CDbgInfoGenerator::GenSymDbgInfoForLocBlk(tagLOCBLK *b) { (void)b; }
 // @ 0x101dc2c0 open
 // other: stub; the 773-byte GenerateDefRangeSym is not reconstructed
 void CDbgInfoGenerator::GenerateDefRangeSym(SYM_ENUM_e a, unsigned int b, unsigned int c, Array<CV_LVAR_ADDR_RANGE, 0x40> &d, tagSYMBOL *e) { (void)a;(void)b;(void)c;(void)d;(void)e; }
-
-// @ 0x101dc5d0 open
-// other: stub; not reconstructed
-void CDbgInfoGenerator::GenerateFileStaticSym(unsigned long a, CV_LVARFLAGS b, char const *c, char const *d) { (void)a;(void)b;(void)c;(void)d; }
-
-// @ 0x101dc660 open
-// other: stub; not reconstructed
-void CDbgInfoGenerator::GenerateLocalSym(unsigned long a, CV_LVARFLAGS b, char const *c) { (void)a;(void)b;(void)c; }
 
 // @ 0x101dc730 open
 // other: stub; not reconstructed

@@ -11,6 +11,7 @@ ecg/ecginvasionanalysisaddtypeandallbasetypes.cpp  ?ECGInvasionAnalysisAddTypeAn
 ecg/queries.cpp  ?GetSlot@Vftable@TypeSystem@@QAEPAUVftableSlot@2@K@Z  10054180  0,1,2,4,3
 ecg/queries.cpp  ?ECGMarkAddressTakenFunction@@YIXPAUtagSYMBOL@@@Z  10071500  0,1,4,2,3; frame align pad
 ecg/invasion_sets.cpp  ?ECGInvasionAnalysisProcessInvadingCall@@YIHPAVTuple@@PAUtagBV@@1@Z  100718d0  0,8,9,1,2,3,4,6,7,5; speed off
+ecg/invading_call.cpp  ?ECGInvasionAnalysisIsInvadingCall@@YIHPAVTuple@@PAUtagBV@@@Z  100720e0  0,1,2,4,23,24,5,6,7,8,9,10,11,12,13,14,15,17,18,19,20,3,21,22~,16; reg call edi; reg types esi; shrinkwrap off
 ecg/agentq07_workitem_list.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@UWorkItem@@V?$UTCPoolAllocator@$0CJ@UWorkItem@@@@@std@@@std@@QAEPAU?$_List_node@UWorkItem@@PAX@2@PAU32@0@Z  100fcc00  0,2,3,4,5,6,7,1
 ecg/queries.cpp  ?ECGUniqueizeVirtualCallees@@YIXPAUtagCALLGRAPHNODE@@@Z  100fcc40  0,4,1,2,3; frame align pad
 ecg/target_types.cpp  ?ECGIsBaseClassConstructorVftableCandidate@@YIPAUtagRICHTYPE@@PAUtagSYMBOL@@PAUtagBV@@@Z  100fcc70  0,1,2,3,8,9,4,5,6,7; frame align pad

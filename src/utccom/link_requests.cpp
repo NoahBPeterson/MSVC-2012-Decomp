@@ -238,25 +238,3 @@ public:
 };
 extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
 unsigned __int64 CoffGetSymToken(void *);
-
-// @ 0x1011af90 open 88% other: the guard's unwind filter at 0x102d2815 is unpaired, and the named scope table and cold ExitPass branch layout cannot be reproduced
-long __stdcall CObjectContrib::XObjectContrib::TkFile(unsigned __int64 *out)
-{
-    CObjectContrib *self = owner<CObjectContrib>(this);
-    __try {
-        unsigned index = self->contribution->index;
-        BTree<10, tagCOFF_SYM> *tree = g_103e6fe4;
-        tagCOFF_SYM **slot;
-        {
-            AutoReadLock guard = { global_symtab_lock, true };
-            guard.lock->AcquireShared();
-            slot = tree->FindCore(index);
-        }
-        *out = CoffGetSymToken(*slot);
-        if (AbortInProgress)
-            ExitPass(0x80);
-        return 0;
-    } __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation())) {
-        return 0x80004004;
-    }
-}

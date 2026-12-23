@@ -18,21 +18,6 @@ struct CMemoryIStream {
     void DumpToFile(const wchar_t *filename);
 };
 
-// @ 0x1023e5d0 open other: inlined wcslen idiom with edx=0 and buffer in ebx not reproducible
-void CMemoryIStream::DumpToFile(const wchar_t *filename)
-{
-    size_t converted = 0;
-    size_t n = wcslen(filename) + 1;
-    char *buf = new char[n];
-    wcstombs_s(&converted, buf, n, filename, -1);
-    FILE *f;
-    if (fopen_s(&f, buf, g_1003ec78))
-        assert(g_1003ec80, 749);
-    fwrite(data, 1, count, f);
-    fclose(f);
-    delete[] buf;
-}
-
 struct CV_LVARFLAGS { unsigned short bits; };
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
@@ -68,35 +53,6 @@ void __fastcall sub_1023ecf0(DebugInfoClasses::Gen *self, unsigned dummy, unsign
     self->buffer->base.Append((const unsigned char *)name, len);
     self->hlsl->UpdateOffset();
 }
-
-// @ 0x1023dc60 open type: the two std::map allocator types match, but the D3D singleton conversion
-// operators and the PDB reader call cannot be reproduced with the same register allocation
-#include <map>
-#include "pool.h"
-struct LocalSymInfo;
-class CompareUTFStrings {};
-typedef std::map<const unsigned char *, LocalSymInfo, CompareUTFStrings,
-                 UTCPoolAllocator<7, std::pair<const unsigned char *, LocalSymInfo> > > MapA;
-typedef std::map<unsigned, long, std::less<unsigned>,
-                 UTCPoolAllocator<7, std::pair<unsigned, long> > > MapB;
-template<int N, class T> T *__cdecl Allocate();
-namespace DebugInfoClasses {
-struct HLSLDbgInfo {
-    void *fields[8];
-    void *map1;
-    void *map2;
-    bool __fastcall ReadHLSLDebugInfoFromPDB(void *, unsigned);
-    HLSLDbgInfo();
-};
-HLSLDbgInfo::HLSLDbgInfo()
-{
-    fields[0] = 0; fields[1] = 0; fields[2] = 0; fields[3] = 0;
-    fields[4] = 0; fields[5] = 0; fields[6] = 0; fields[7] = 0;
-    map1 = Allocate<8, MapA>();
-    map2 = Allocate<8, MapB>();
-}
-
-} // namespace DebugInfoClasses
 
 // Remaining dpcdbg.obj functions.  Each depends on the compiler's own STL
 // instantiations (map/set/vector with UTCPoolAllocator), the DIA/PDB reader,

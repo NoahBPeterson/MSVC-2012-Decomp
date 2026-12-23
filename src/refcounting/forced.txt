@@ -2,6 +2,7 @@
 refcounting/ssalifetime.cpp  ?IsTrackableLifetimeInSsa@RefCountingOpt@@AAE_NPAVTuple@@@Z  1004b9b0  0,2,3,1
 refcounting/optimize_lifetimes.cpp  ?OptimizeLifetimes@RefCountingOpt@@QAEXPAUtagFUNC@@@Z  1004e850  0,9,1,2,4,8,5,6,7/3; conv ?NumberInstrsPerBlock@RefCountingOpt@@AAE_NPAUtagFUNC@@@Z dead=0; conv ?MergeLifetimes@RefCountingOpt@@AAEXPAUtagFUNC@@@Z dead=1
 refcounting/lifetimes.cpp  ??0RefCounting@@QAE@XZ  1004e8f0  conv ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@V?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@@Z dead=1
+refcounting/ref_lifetime.cpp  ?CreateRefLifetime@RefCounting@@AAEXPAVTuple@@0@Z  1004e9e0  0,1,2,3,7,8,9,11,14,15,16,12,13,4,5,6,10
 refcounting/lifetimes.cpp  ?CanCreateLifetime@RefCounting@@AAE_NPAVTuple@@@Z  1004eab0  0,3,4,1,2
 refcounting/lifetime_map.cpp  ?FindRefPtrEHInfo@RefCounting@@AAEXPAUtagFUNC@@@Z  1004ece0  0,1,2,6,7,8,3,4,5
 refcounting/library_tree.cpp  ?_Lbound@?$_Tree@V?$_Tmap_traits@HPAURefLifetimeInfo@@U?$less@H@std@@V?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@$0A@@std@@@std@@IAEPAU?$_Tree_node@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@PAX@2@ABH@Z  1004edb0  0,1,2,3,5,6,4

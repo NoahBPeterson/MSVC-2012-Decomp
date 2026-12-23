@@ -66,6 +66,7 @@ imeta/imeta.cpp  ?MSILEHMarkerSort@@YAHPBX0@Z  101f1da0  /Zc:wchar_t-
 imeta/imeta.cpp  ?Next@COR_ILMETHOD_SECT@@QBEPBU1@XZ  101f1df0  /Zc:wchar_t-
 imeta/subq_101f1e40.cpp  ?_Free_proxy@?$_Deque_alloc@$0A@U?$_Deque_base_types@IV?$allocator@I@std@@@std@@@std@@QAEXXZ  101f1e40
 imeta/deque_uint.cpp  ?_Xlen@?$deque@IV?$allocator@I@std@@@std@@IBEXXZ  101f1fc0
+imeta/subq_101f2000.cpp  ?end@?$deque@IV?$allocator@I@std@@@std@@QAE?AV?$_Deque_iterator@V?$_Deque_val@U?$_Deque_simple_types@I@std@@@std@@@2@XZ  101f2000
 imeta/deque_uint.cpp  ?pop_back@?$deque@IV?$allocator@I@std@@@std@@QAEXXZ  101f2020
 imeta/subq_101f2040.cpp  ?push_back@?$deque@IV?$allocator@I@std@@@std@@QAEXABI@Z  101f2040  ltcg
 imeta/decoder.cpp  _DecoderInit@8  101f20c0  /Oi

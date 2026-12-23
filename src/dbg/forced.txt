@@ -62,6 +62,7 @@ dbg/section_writer_delete.cpp  ??_GV7DebugSSectionWriter@DebugInfoClasses@@QAEPA
 dbg/db_locsym.cpp  ?db_locsym@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@0J@Z  101b3120  0,1,2,3,4,5,8,9,10,11/6,7; frame align on
 dbg/static_name.cpp  ?GetLocalStaticSymName@DebugSSymbols@DebugInfoClasses@@SIPADPAUtagSYMBOL@@@Z  101b31e0  0,2,4,7,3/5,6,1
 dbg/buffer.cpp  ?SetSize@?$GrowableBuffer@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@IAEXI_N0@Z  101beb30  frame align pad
+dbg/library_map_vector.cpp  ?_Destroy_if_not_nil@?$_Tree@V?$_Tmap_traits@PAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$03U?$pair@PAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@PAX@2@@Z  101beba0  inline ??_G?$pair@QAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@QAEPAXI@Z no
 dbg/symbols.cpp  ?db_annotation@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101bec10  frame align pad
 dbg/symbols.cpp  ?db_inlineSite@DebugSSymbols@DebugInfoClasses@@UAEXPAUtagLOCBLK@@PAVBinaryAnnotation@CodeViewInfo@@@Z  101bedf0  reg _ann$1#1 ecx
 dbg/db_regsym.cpp  ?db_regsym@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101beeb0  reg _length$1 edi

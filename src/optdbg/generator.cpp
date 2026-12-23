@@ -3,15 +3,6 @@
 
 namespace OptDbg {
 
-// @ 0x101dacb0 open inline: the original calls the list allocator's constructor out of line with the list itself as the allocator, this build inlines it
-CDbgInfoGenerator::CDbgInfoGenerator(tagFUNC *func, DebugInfoClasses::DebugSOptimizedCodeSymbols *syms)
-    : syms(syms), field_8(0), field_c(0), field_10(0), func(func),
-      field_18(0), field_1c(0), field_20(0),
-      frames(),
-      field_2c(0), field_30(0), field_34(0)
-{
-}
-
 void CDbgInfoGenerator::CollectBinaryAnnotation()
 {
 }

@@ -14,6 +14,7 @@ dpcdbg/local_sym_info.cpp  ??0LocalSymInfo@@QAE@ABU0@@Z  1023dd10
 dpcdbg/b_singletonptr_paud3dcompilerblobfuncshandle_e_g_1023dd30.cpp  ??B?$SingletonPtr@PAUD3DCompilerBlobFuncsHandle@@$E?global_symtab_lock@@3PAVrwlock@@AUInitD3DCompilerBlobFuncsHandle@@@@QAEPAUD3DCompilerBlobFuncsHandle@@XZ  1023dd30  ltcg /Ob1 /Oy /EHs-c-
 dpcdbg/hard_functions.cpp  ??MBytecodeRange@DebugInfoClasses@@QBE_NABU01@@Z  1023dd80
 dpcdbg/hard_functions.cpp  ??MTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@QBE_NABU012@@Z  1023dda0
+dpcdbg/subq_1023de70.cpp  ??_G?$pair@QBEULocalSymInfo@@@std@@QAEPAXI@Z  1023de70
 dpcdbg/memory_stream.cpp  ?AddRef@CMemoryIStream@@UAGKXZ  1023de90  /O2
 dpcdbg/addsymtagmapping_1023deb0.cpp  ?AddSymTagMapping@CDPCDbgInfoGenerator@DebugInfoClasses@@AAEXIJ@Z  1023deb0
 dpcdbg/memory_stream.cpp  ?Clone@CMemoryIStream@@UAGJPAPAUIStream@@@Z  1023df20  /O2
@@ -37,6 +38,7 @@ dpcdbg/sym_lookups.cpp  ?SymTagMappingExists@CDPCDbgInfoGenerator@DebugInfoClass
 dpcdbg/debug_symbols.cpp  ?UpdateOffset@DPCDebugSSymbols@DebugInfoClasses@@QAEXXZ  102404f0
 dpcdbg/memory_stream.cpp  ?Write@CMemoryIStream@@UAGJPBXKPAK@Z  10240520  /O2
 dpcdbg/library_list_members.cpp  ?_Lrotate@?$_Tree@V?$_Tmap_traits@IJU?$less@I@std@@V?$UTCPoolAllocator@$07U?$pair@IJ@std@@@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@U?$pair@$$CBIJ@std@@PAX@2@@Z  10240700
+dpcdbg/subq_10240940.cpp  ?append@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBD@Z  10240940  ltcg /Ob0
 dpcdbg/symbols_entry.cpp  ?db_entry@DPCDebugSSymbols@DebugInfoClasses@@QAEXPAUtagFUNC@@@Z  10240a80
 dpcdbg/debug_symbols.cpp  ?db_funcend@DPCDebugSSymbols@DebugInfoClasses@@UAEXXZ  10240ad0
 dpcdbg/debug_symbols.cpp  ?db_inlineSite@DPCDebugSSymbols@DebugInfoClasses@@UAEXPAUtagLOCBLK@@PAVBinaryAnnotation@CodeViewInfo@@@Z  10240ae0
