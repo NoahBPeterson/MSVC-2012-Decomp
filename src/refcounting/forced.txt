@@ -1,5 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 refcounting/ssalifetime.cpp  ?IsTrackableLifetimeInSsa@RefCountingOpt@@AAE_NPAVTuple@@@Z  1004b9b0  0,2,3,1
+refcounting/mergelifetimes.cpp  ?MergeLifetimes@RefCountingOpt@@AAEXPAUtagFUNC@@@Z  1004e700  0,1,2,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,5,3
 refcounting/optimize_lifetimes.cpp  ?OptimizeLifetimes@RefCountingOpt@@QAEXPAUtagFUNC@@@Z  1004e850  0,9,1,2,4,8,5,6,7/3; conv ?NumberInstrsPerBlock@RefCountingOpt@@AAE_NPAUtagFUNC@@@Z dead=0; conv ?MergeLifetimes@RefCountingOpt@@AAEXPAUtagFUNC@@@Z dead=1
 refcounting/lifetimes.cpp  ??0RefCounting@@QAE@XZ  1004e8f0  conv ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBHPAURefLifetimeInfo@@@std@@V?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07U?$pair@HPAURefLifetimeInfo@@@std@@@@@Z dead=1
 refcounting/lifetimes.cpp  ?CanCreateLifetime@RefCounting@@AAE_NPAVTuple@@@Z  1004eab0  0,3,4,1,2

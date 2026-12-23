@@ -45,4 +45,3 @@
 101a29b0  open  81% frame: the original uses a 0x1c frame, saves t and more in it, and keeps the rewrite in a cold block; ours has no frame and inlines it
 101adad0  open  schedule: the original uses the profiled layout with the 8-, 16- and 64-bit rotate arms in the cold area and reuses ebx/esi for the two halves; this build keeps one switch and recomputes the halves
 101c32a0  open  other: the original is a 359-byte loop with copyprop bookkeeping; reproducing its stack layout byte-for-byte is impractical
-101c3640  open  100% other: only the branch at +0x22 skips the redundant kind 2 test when kind is already 6

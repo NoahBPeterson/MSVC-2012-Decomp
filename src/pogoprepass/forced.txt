@@ -1,3 +1,4 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+pogoprepass/fcmpnodedyninstr.cpp  ?FCmpNodeDynInstr@@YAHPBX0@Z  102174b0  reg t93 ecx
 pogoprepass/init.cpp  ?PogoPrepInit@@YIXXZ  10218f30  frame align pad
 pogoprepass/lookupfg.cpp  ?PogoPrepLookupFG@@YIHPAUtagSYMBOL@@PAPAUtagFLOWGRAPH@@PAPAUtagPGDFUNCRECORD@@PAPAUtagPGDFLOWGRAPHINFO@@@Z  10218f70  frame align pad

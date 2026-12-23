@@ -26,7 +26,6 @@
 100896a0  open  other: the dispatch and the two helper calls are reproduced; the cold block is inline here
 10089730  open  regalloc: the build swaps the 0xfff mask and the constant 8 between esi and edx, emits a branchless sbb/neg for the final comparison, and returns the first three opcodes through a rotated test
 10089ad0  open  layout: the profiled compiler moved the NoCodeGenPass and byte_8 blocks to a cold area
-10089b90  open  60% schedule: whole body; with layout:0,3,4,1,2 and ftail:L10#1=off every instruction matches except pop esi hoisted before loading tls_efcc instead of repeated before each ret
 1008a0f0  open  layout: the profiled build moves all but the TLS guard into a cold piece, keeps the worklist in a fixed 16-entry frame array and rotates several loops; this compiler lays the body out inline, so the block placement and the register assignment of the hot/cold paths cannot be reproduced without the profile
 1008a140  open  80%
 1008a3a0  open  94% regalloc: profiled build keeps t in esi and value in edi and moves the NoCodeGenPass kind checks to a cold area; the plain build swaps esi/edi, inlines those checks and keeps a zero register

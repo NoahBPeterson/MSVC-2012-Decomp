@@ -38,7 +38,6 @@
 1019b320  open  regalloc: the original keeps def-use indices in ebx/esi and rotates them through the stack slots; the build uses a different register plan
 1019c060  open  layout: the original keeps the opcode dispatch and the value-range checks in a cold piece; the build leaves them in the hot path
 1019dfa0  open  layout: the original keeps the def-use list walk and the MapOpcode rewrite in cold blocks; the build leaves them inline
-1019e180  open  frame: the build keeps the physical register in eax where the original uses edi, and saves the output argument in a different slot
 1019e230  open  other: the definition-use walk, opcode-table branches and the two FindDstRegInterf/MakeEa rewrites are not reproduced
 1019f400  open  layout: the original sends the opcode and use-list checks to a cold piece; the build keeps them in the main chain
 101aa830  open  92% regalloc: the original spills t and keeps first/second/def2 in ebx/edi/esi and splits the opcode checks into a second block; the build keeps t in ebx and merges them

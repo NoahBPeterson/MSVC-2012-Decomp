@@ -10,6 +10,7 @@ lur/luradmissibletuple.cpp  ?LurAdmissibleTuple@@YIHPAUtagLOOP@@PAVTuple@@@Z  10
 lur/secondaryiv.cpp  ?LurSecondaryIvPositions@@YIXPAUtagLOOP@@@Z  10088800  0,1,2,4,5,6,3
 lur/secondaryivs.cpp  ?LurObtainSecondaryIvs@@YIXPAUtagLOOP@@@Z  10088b20  0,13,1,12,2,3,4,5,6,8,9,10,11,7,14
 lur/stillinloop.cpp  ?LurStillInLoop@@YIHPAUtagLOOP@@PAVTuple@@@Z  10089aa0  0,1,3,2,4,5,6,7,8
+lur/lurpushinstr.cpp  ?LurPushInstr@@YIXPAVTuple@@@Z  10089b90  0,3,1,4,2; frame align pad; ftail L10#1 off
 lur/constiv.cpp  ?LurObtainConstIvInc@@YI_JPAVTuple@@PAPAV1@@Z  10089d40  0,2,3,1,4,5
 lur/postincremented.cpp  ?LurPostIncremented@@YIHPAVTuple@@000PAUtagLOOP@@@Z  10089e70  0,2,1,3,5,14,6,7,8,9,13,10,12,15,16,11,4; shrinkwrap off; reg wanted edi; reg s esi
 lur/derive.cpp  ?LurDeriveFinal@@YIPAVTuple@@PAUtagLOOP@@PAV1@PA_JPAH@Z  10089ee0  0,2,3,4,1; frame align pad

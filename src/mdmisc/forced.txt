@@ -25,3 +25,4 @@ mdmisc/cleanup_t131.cpp  ?MdmCreateImageBase@@YIXXZ  1019ce10  frame align on
 mdmisc/matches.cpp  ?alloalign@@YIJJ@Z  101aa340  0,3,4,5,1,2,8,6,7
 mdmisc/mdcreatereg.cpp  ?md_create_scratch_thunk_reg@@YIPAVTuple@@XZ  101b3810  frame align pad
 mdmisc/fixup.cpp  ?FixX8664Offset@DATABUF@@QAEXKPAUtagSYMBOL@@@Z  10252b20  order 0 2 < 3; order 0 4 < 3
+mdmisc/mdmdeletetmpvardef.cpp  ?MdmDeleteTmpVarDef@@YIXPAUtagSYM@@PAVTuple@@H@Z  10252be0  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align on

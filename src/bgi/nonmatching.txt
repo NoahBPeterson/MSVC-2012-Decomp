@@ -3,10 +3,7 @@
 101c3b90  open  other: the original uses a two-step TLS dereference through [tls+0x850] then +0x398 and ranges the flags value; the build uses the tls_850 symbol directly and folds the range check into add/cmp
 101c3c20  open  other: needs the symbol appearance walk
 101c3d20  open  other: needs the intrinsic appearance walk
-101c3e70  open  -
 101c3ef0  open  other: needs the write appearance walk
-101c4050  open  -
-101c40e0  open  -
 101c4160  open  schedule: the compiler delays the callee-saved prologue past the first call and reorders the global stores after the loop exit
 101c4260  open  other: needs the check insertion walk
 101c4430  open  other: 1313 bytes, ~30 call sites; the original's register/stack lifetimes across those calls are not reproduced

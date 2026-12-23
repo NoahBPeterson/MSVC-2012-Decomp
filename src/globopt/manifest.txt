@@ -26,3 +26,4 @@ globopt/cse.cpp  ?GoptMarkNodesDontUse4CSE@@YIEPAVTuple@@PAH@Z  101af1c0  ltcg /
 globopt/equiv.cpp  ?GoptMakeEquivSym@@YIPAUtagSYM@@PAU1@VTupleType@@KJ@Z  101b13b0
 globopt/library_containers.cpp  ??$insert@U?$pair@IPAUtagBV@@@std@@@?$_Tree@V?$_Tmap_traits@IPAUtagBV@@U?$less@I@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@1@$$QAU?$pair@IPAUtagBV@@@1@@Z  101c3110
 globopt/copyprop.cpp  ?GoptWvmCanCopyProp@@YIEPAVTuple@@0@Z  101c35f0
+globopt/goptwvmcancopypropinto.cpp  ?GoptWvmCanCopyPropInto@@YIEPAVTuple@@0@Z  101c3640

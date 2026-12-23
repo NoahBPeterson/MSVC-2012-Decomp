@@ -26,7 +26,6 @@
 101aef20  open  layout: the split profile moves the range and complex blocks to the cold area; the build keeps them inline and uses setge where the original branches on cmp 0x10
 101b1ab0  open  regalloc: opcode sits in edx in the original but eax here, and the hot/cold block order differs
 10252b50  open  other: TLS reads, libname and several tuple constructors not yet reconstructed
-10252be0  open  other: symbol walk not yet reconstructed
 10252c60  open  other: large early-exit rewrite not yet reconstructed
 10252fb0  open  schedule: TLS block pointer and field arithmetic not reproduced
 10253030  open  other: large profile instrumentation not yet reconstructed

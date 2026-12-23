@@ -18,6 +18,7 @@ ssapeepscommon/replacedst.cpp  ?PpSsaTupReplaceDst@@YIXPAVTuple@@0@Z  10186410  
 ssapeepscommon/propagate.cpp  ?PpCanPropagateForwardStep@@YIHPAVTuple@@PAUtagBLOCK@@@Z  10191de0  0,2,6,3,4,8,10,11,5,9,1,7
 ssapeepscommon/useinrange.cpp  ?PpSsaUseInRange@@YIPAVTuple@@PAV1@00@Z  1019aac0  0,1,4,6,7,8,9,5,2,3,10,12,11,13,14; counts entry=1000 fill bi@1.0=0:0:0; speed off
 ssapeepscommon/indiroverlaps.cpp  ?PpSsaIndir1Overlaps2@@YIHPAVTuple@@0@Z  1019ab30  0,11,12,1,3,4,6,7,8,9,10,2,5
+ssapeepscommon/ppssaextendrotatecflags.cpp  ?PpSsaExtendRotateCFlags@@YIHPAVTuple@@PAPAV1@@Z  1019e180  0,1,2,3,4,10,11,5,6,7,9,8; reg _t$1 ebx
 ssapeepscommon/replacespecificdst.cpp  ?PpSsaTupReplaceSpecificDst@@YIXPAVTuple@@00@Z  1019e550  0,1,2,3,4,5,7,6
 ssapeepscommon/definitions.cpp  ?PpSsaTupRemoveSrc@@YIXPAVTuple@@0@Z  1019e5b0  frame align pad
 ssapeepscommon/data.cpp  ?CleanSsaAddToSetData@@YIXIPAVTuple@@@Z  101a05d0  reg _copy$1 edi; reg t142 eax; reg t141 eax
