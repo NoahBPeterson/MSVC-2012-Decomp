@@ -28,7 +28,6 @@
 1019d480  open  other: the opcode-to-register-class table and its cold-block placement differ; every range is handled
 101a9c30  open  regalloc: the original caches the operand bits in ebx across the MapOpcode call and keeps the tuple in edi, feeding MapOpcode's result straight into a stack-built TupleType; every source form here either keeps the tuple in ebx or reloads the bits after the call
 101aab60  open  schedule: the original's switch on the opcode class uses a sub-eax chain (sub 0 / sub 3) and keeps the rare opcode comparisons in a cold block; every source form here compiles to test/cmp and one decision tree
-101ab740  open  schedule: the original keeps the tuple-walk condition at the top of the loop with all continue edges going to a shared increment block, and writes edx from the old source before pushing the newly made register; every source form here rotates to a bottom-tested loop and pushes first
 102510e0  open  other: the original builds the load with a long sequence of stack-passed constructor calls; reproducing the stack layout byte-for-byte is impractical
 10251350  open  other: the original builds the store with a long sequence of stack-passed constructor calls; reproducing the stack layout byte-for-byte is impractical
 102515f0  open  other: register allocation keeps the argument list in edi and the thread block in esi; the original is the reverse

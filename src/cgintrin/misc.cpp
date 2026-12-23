@@ -19,19 +19,6 @@ Tuple *CgiExpandXtest(Tuple *instr, Tuple **args)
     return MakeUnary(0x27b, *(TupleType *)&g_103fa5dc, instr->dst, reg, InsertBefore, instr);
 }
 
-// @ 0x1024e010 open other: the compiler reuses a register for the physical register number and the tuple
-Tuple *CgiReadCR(unsigned long index, Tuple *instr)
-{
-    Tuple *t = instr->dst;
-    if (t == 0 || t->kind == 0xb)
-        return instr->next;
-    Tuple *reg = MakePhysReg(index, *(TupleType *)&g_103fa5e8);
-    t = MakeUnary(0x158, *(TupleType *)&g_103fa5e8, reg, t, InsertBefore, instr);
-    if (tls_dcfc == 0 && FWvmSafe == 0)
-        AppendSrc(t, MakeSymSet(MscGetSrcPasIndex(instr)));
-    return t;
-}
-
 // @ 0x1024ec20 exact
 Tuple *CgiSegmentLimit(Tuple *instr, Tuple **args)
 {

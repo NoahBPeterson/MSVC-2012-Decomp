@@ -7,7 +7,6 @@
 10086410  open  schedule: the XMM fallback and the two register-class tests are ordered differently
 100864f0  open  schedule: the XMM fallback and the two register-class tests are ordered differently
 1008fa80  open  other: the operand-chain walk and the two return blocks are placed differently in the original
-1008fb20  open  other: the name/symbol construction sequence and its temporary stack arguments differ
 100b27d0  open  other: interleaved clamp/TLS arithmetic not reproduced byte-exactly
 100f6960  open  regalloc: delta in esi and useSym in eax only with a short-circuit &&; room stays in eax, not edi, and the and-6 idiom is missed
 101046e0  open  56% layout: the cold repair path and the 0x59f search were moved away by the profile

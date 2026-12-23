@@ -14,6 +14,7 @@ bgi/functions.cpp  ?FirstInstruction@@YIPAVTuple@@PAUtagFUNC@@@Z  101c6c30  0,2,
 bgi/wrapper_lookup.cpp  ?GetWrapper@@YIPAUtagSYMBOL@@PBD@Z  101c6c50  frame align on; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 bgi/pogo.cpp  ?HandlePogo@@YIXPAVTuple@@@Z  101c6d50  frame align pad
 bgi/strings.cpp  ?HasVaAListName@@YIHPAUtagSYM@@@Z  101c6fd0  0,2,3,4,5,6,1
+bgi/indirectcallcheckfailinstruction.cpp  ?IndirectCallCheckFailInstruction@@YIPAVTuple@@PAV1@0@Z  101c7010  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
 bgi/insertguard_ltcg.cpp  ?InsertGuardAfter@@YIXPAUtagSYMBOL@@H@Z  101c7430  frame align pad
 bgi/lists.cpp  ?InsertSymbol@@YIXPAU_tag_NSYMLIST@@PAUtagSYMBOL@@@Z  101c7890  shrinkwrap off
 bgi/intrinsicwritetype.cpp  ?IntrinsicWriteType@@YI?AVTupleType@@PAVTuple@@@Z  101c8690  0,1,2,3,4,5,6,8,7,9,10
@@ -21,6 +22,7 @@ bgi/isbetween.cpp  ?IsBetween@@YIHPAVTuple@@00@Z  101c86e0  0,2,3,1,4,5,6
 bgi/isretassigment.cpp  ?IsRetAssigment@@YIHPAUtagFUNC@@PAVTuple@@1@Z  101c87a0  0,1,2,7,8,9,10,3,4,5,6,11,12
 bgi/extra.cpp  ?IsVolatileAddr@@YIHPAVTuple@@@Z  101c88b0  0,1,2,4,5,6,3,7,8
 bgi/numzerobits_ltcg.cpp  ?NextMaskFits@@YIHPAUtagFUNC@@PAUtagSYMBOL@@1I@Z  101c8a20  reg t130 esi
+bgi/rangecheckfailinstruction.cpp  ?RangeCheckFailInstruction@@YIPAVTuple@@PAV1@0@Z  101c8a80  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
 bgi/recomputesafety.cpp  ?RecomputeSafety@@YIXPAUtagFUNC@@@Z  101c8b50  conv ??B?$AccessControlledBase@U_tag_NSYMLIST@@VValidateNoWorkerWrite@@@@QBE?BU_tag_NSYMLIST@@XZ dead=0
 bgi/lists.cpp  ?ReverseList@@YIPAU_tag_NSYMLIST@@PAU1@@Z  101c8d00  frame align pad
 bgi/totalbytesforunsafelocals.cpp  ?TotalBytesForUnsafeLocals@@YIJPAU_tag_NSYMLIST@@@Z  101c8ff0  conv ?InsertGuardAfter@@YIXPAUtagSYMBOL@@H@Z dead=1; frame align pad; reg t245 ecx; prio t248 first; reg t244 eax

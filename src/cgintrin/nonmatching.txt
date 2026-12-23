@@ -12,11 +12,9 @@
 10249770  open  other: 620-byte expansion; requires the original's instruction scheduling
 10249a60  open  other: the compiler emits setcc instead of sbb/neg
 10249af0  open  regalloc: the bswap expansion uses `esi` for self in the original; the build uses `edi`.
-10249ba0  open  other: the compiler emits the immediate with a different instruction
 10249cc0  open  other: 390-byte expansion; the build keeps temporaries in different registers
 10249e50  open  regalloc: the build keeps the LWPVAL operands in different registers than the original.
 10249f00  open  regalloc: the build uses different registers across the MMPrefetch helper calls.
-1024a0e0  open  other: the compiler computes the TLS offset with a different instruction sequence
 1024a1e0  open  regalloc: the build assigns the two Tuple operands differently across MakePhysReg and MakeUnary.
 1024a3c0  open  other: 599-byte expansion; temporary lifetime and register allocation differ
 1024a620  open  regalloc: the build keeps self in a different register than the original's `esi`.
@@ -44,10 +42,8 @@
 1024d720  open  regalloc: the build picks different registers for the two Tuple operands across the CgiLoadPrecolored calls.
 1024d870  open  type: the first Tuple* is `const`, changing the mangled name; address-based name used.
 1024d9b0  open  other: the compiler uses a different multiply instruction
-1024da40  open  other: the compiler uses a different register for the timeout value
 1024dad0  open  other: 384-byte expansion; frame layout and helper-call argument interleaving differ
 1024dc50  open  layout: the loop's branch order differs; block placement needs c2force to prove.
-1024e010  open  other: the compiler reuses a register for the physical register number and the tuple
 1024e0a0  open  other: large intrinsic expansion; the build spills ecx/edx in the prologue and sets up the
 1024e1f0  open  regalloc: the build chooses a different register for the result across the ReadEflags chain.
 1024e360  open  regalloc: the build picks different registers for the GS-index and Tuple pointer.

@@ -5,6 +5,7 @@ cgintrin/shift.cpp  ?CgiShift@@YIPAVTuple@@PAV1@PAPAV1@K@Z  10155ad0
 cgintrin/copycost.cpp  ?CgiGcpuMemcpyAlignedStringWorthIt@@YIHPAVTuple@@QAPAV1@H_KH@Z  101aecb0
 cgintrin/allocatouch.cpp  ?CgiAllocaTouch@@YIXPAVTuple@@0@Z  10248f00
 cgintrin/cgiexpandllwpcb.cpp  ?CgiExpandLLWPCB@@YIPAVTuple@@PAV1@PAPAV1@@Z  10249c30
+cgintrin/cgiexpandtls_base.cpp  ?CgiExpandTLS_Base@@YIPAVTuple@@PAV1@@Z  1024a0e0
 cgintrin/simple.cpp  ?CgiExpandXabort@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a170
 cgintrin/simple.cpp  ?CgiExpandXend@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a2e0
 cgintrin/misc.cpp  ?CgiExpandXtest@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a350

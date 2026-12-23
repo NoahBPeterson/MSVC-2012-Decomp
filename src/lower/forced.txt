@@ -13,3 +13,4 @@ lower/riscify.cpp  ?LoRiscifyIndir@@YIXPAVTuple@@00@Z  10196ab0  0,1,4,8,2,3,5,6
 lower/gsshadow.cpp  ?LoRecordGSShadowFormalParams@@YIXPAUtagFUNC@@@Z  10199010  counts entry=1000 bi@5.0=0:0:0 fill; speed off
 lower/hasdstpos.cpp  ?LoMdHasDstInPos@@YIXHPAVTuple@@PAUtagSYM@@@Z  1019cbe0  0,1,2,3,7,9,11,12,13,14,8,10,4,6,5; frame align pad
 lower/removedeadarg.cpp  ?LoRemoveArgIfDead@@YI_NPAVTuple@@@Z  101a0ad0  0,1,5,2,3,4; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; cse L7#6 off; reg t141 ecx; reg t142 ecx; reg t143 ecx
+lower/lopatchalloca.cpp  ?LoPatchAlloca@@YIXPAUtagFUNC@@@Z  101ab740  0,10,1,9,2,3,4,5,6,7,11/8

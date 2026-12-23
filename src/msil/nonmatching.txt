@@ -15,9 +15,7 @@
 101fc7a0  open  other: the cpobj element-type handling is not fully reconstructed
 101fc860  open  other: the block-copy size expression is not fully reconstructed
 101fc9a0  open  other: 1182-byte MSILCreateGlobalVars; module/segment/init struct layouts unknown
-101fce40  open  -
 101fcec0  open  type: the debug-info record layout is not fully reconstructed
-101fd070  open  -
 101fd110  open  -
 101fd200  open  other: 626-byte MSILFixMkRefAny; CIL scope/symbol struct layout and rewrite helpers unknown
 101fd4c0  open  other: the array bounds-check and element-size expression are not fully reconstructed
@@ -31,11 +29,8 @@
 101fe770  open  other: the element type and index conversion are not fully decoded
 101fe8f0  open  type: the field-symbol class test and GC-pointer flag are not fully reconstructed
 101fec70  open  other: the static-field symbol lookup is not fully reconstructed
-101fee20  open  type: the symbol/GC-flag access chain at [field_24] is not reconstructed with the original member layout
 101fef60  open  type: the virtual-function table lookup chain is not fully reconstructed
 101ff160  open  other: 577-byte call lowering; CIL scope/callsite struct layout and ~11 callees unknown
-101ff400  open  -
-101ff4d0  open  regalloc: the original spills the first operand to [ebp-8] and builds the TupleType argument with a reserve-and-store pair; this build keeps it in a register
 101ff600  open  other: the metadata token lookup that builds a symbol is not fully reconstructed
 101ff830  open  other: the intrinsic opcode and helper-call argument order are inferred from the disassembly
 101ff8f0  open  other: the constructor/this conversion sequence for newobj is not fully reconstructed

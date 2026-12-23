@@ -89,34 +89,3 @@ void NColSpillGlobregInInstr(tagFUNC *func, Tuple *instr, tagSYM *reg, Tuple *ho
 
 Tuple *CmdInsertEnter(tagSYM *, tagSYM *, Tuple *);
 Tuple *CmdInsertExit(tagSYM *, tagSYM *, Tuple *);
-
-// @ 0x10186760 open 91% regalloc: the original splits the memory transfers out of line, spills func, and reloads reg into edi after setting the source line. The build holds reg in ebx from entry.
-void NColAddGlobregLoadStores(tagFUNC *func, Tuple *instr, tagSYM *reg, Tuple *home)
-{
-    tagSYM *value = reg->value;
-    tls_dcbc = Read_line(instr);
-    if (Read_line(instr))
-        tls_dcb0 = func->lineBase + Read_line(instr);
-
-    Tuple *src = Tuple::FindReg(instr->src, reg);
-    if (src) {
-        if (home) {
-            Tuple *load = Tuple::MakeUnary(0x510, src->type, src, home, Tuple::InsertBefore, instr);
-            if (Tuple::HasVolatile(home))
-                Tuple::Volatilize(load, 0);
-        } else {
-            CmdInsertEnter(value, reg, instr);
-        }
-    }
-    Tuple *dst = Tuple::FindReg(instr->dst, reg);
-    if (dst) {
-        if (home) {
-            Tuple *store = Tuple::MakeUnary(0x510, home->type, home, Tuple::Copy(dst, (tagMEMPOOL)0),
-                                            Tuple::InsertAfter, instr);
-            if (Tuple::HasVolatile(home))
-                Tuple::Volatilize(store, 0);
-        } else {
-            CmdInsertExit(value, reg, instr);
-        }
-    }
-}
