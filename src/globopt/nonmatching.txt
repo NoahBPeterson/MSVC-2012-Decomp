@@ -1,12 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100592b0  open  other: the build keeps the TLS base in a stack slot and uses different registers for the two inner walks
-10059380  open  88% frame: the original has the double-aligned frame (and esp,-8) and more spills; the body follows its bit-vector walk
-1005a0d0  open  84% frame: the link's 4-byte padding (frame align pad) is missing; the rest is register allocation and the profile's block order
-1005a7a0  open  88% layout: the profile moves the compare, copy-propagation and switch paths behind the loop and decides which values are spilled. With measured counts the block order and most registers follow; the pieces of t behind the loop are still open
-1005aca0  open  91% regalloc: with measured counts and forced registers 104 of 111 blocks are the original's; left: the thread block is read again for each use, and the type of the operand gives its register up in the liveOut block
-100601e0  open  81% other: control flow, call sequence and offsets are the original's, but the profile-trained build keeps the constant 1 in ebx across calls, spills use/memLeaf/symLeaf/id to a 0x20 frame and shares one epilogue; here the frame is 0x18 and the registers differ.
-10061140  open  93% other: profiled block order, shared tails as jumps, and a few inlined-helper shapes
-10061da0  open  76% regalloc: the original keeps the comparison results in registers where this build spills them to nine extra stack slots, and it tests the condition chain with dec where this build compares
+1005aca0  open  87% layout: profile block order (post-loop code sits before the loop body), registers (t/src swapped), frame 0x18 for 0x1c, two bit tests read as test where the original shifts and masks. Built /O2: the original is compiled for speed. get_import_helper is passed 0 for its unread argument.
+10061080  open  78% regalloc: next occupies ebx throughout the inner loop; the original spills next at -0xc and reloads end into ebx, but forcing end there displaces next even before the loop
+100623b0  open  67% other: the compiler merges the two copy-opcode checks and keeps the sentinel in a different register
 100624b0  open  frame: the original aligns the stack to eight bytes and keeps the instruction and its operands in registers throughout; this build uses its own spills and cannot reproduce the cold-area layout
 10064210  open  81% other: the compiler keeps the source and destination in different registers and merges the two failure tails
 1007c220  open  77% regalloc: the thread base stays in ebx where the original keeps the value table address, and c2 merges the two kind-mask shifts into one
