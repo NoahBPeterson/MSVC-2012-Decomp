@@ -1,6 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100592b0  open  other: the build keeps the TLS base in a stack slot and uses different registers for the two inner walks
-1005aca0  open  87% layout: profile block order (post-loop code sits before the loop body), registers (t/src swapped), frame 0x18 for 0x1c, two bit tests read as test where the original shifts and masks. Built /O2: the original is compiled for speed. get_import_helper is passed 0 for its unread argument.
+1005a7a0  open  88% layout: the profile moves the compare, copy-propagation and switch paths behind the loop and decides which values are spilled. With measured counts the block order and most registers follow; the pieces of t behind the loop are still open
 10061080  open  78% regalloc: next occupies ebx throughout the inner loop; the original spills next at -0xc and reloads end into ebx, but forcing end there displaces next even before the loop
 100623b0  open  67% other: the compiler merges the two copy-opcode checks and keeps the sentinel in a different register
 100624b0  open  frame: the original aligns the stack to eight bytes and keeps the instruction and its operands in registers throughout; this build uses its own spills and cannot reproduce the cold-area layout
