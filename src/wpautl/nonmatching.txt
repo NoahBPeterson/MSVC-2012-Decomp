@@ -4,6 +4,7 @@
 1012dd90  open  86% inline: LTCG specializes the equality mask instead of passing one in ecx, even with frame padding.
 1012de20  open  96% type: the exclusive-high test loads value where the original loads range->high, and the last mask is copied as `mov ecx, ebx`, not `mov cx, bx`; the rest is block order
 1012dec0  open  98% regalloc: c2 spills both pointers instead of the two type words
+10136460  open  87% inline: _Tree_alloc's constructor is inlined here, the original calls it
 10138a30  open  regalloc: forcing the index into bl still saves ebx before the early returns and merges the failed lookup exit
 10197720  open  78% frame: align pad adds no word; speed on recovers sete but duplicates the epilogue, and an unsigned char result gives sete/movzx at size
 1019cf70  open  88% inline: the specialized comparison drops the mask argument and ends the flag check with sete.

@@ -3,6 +3,6 @@
 10251a30  open  other: a 440-byte function with a jump table over operand kinds; the block layout and register allocation do not match
 10251bf0  open  regalloc: the original saves ebx/edi in the prologue and schedules the operand-count loads after MdPrintOpcode; ours saves them later or hoists the loads
 10251e10  open  other: a 530-byte opcode switch with many cases; the branch tree and register allocation do not match
-10252030  open  other: a 1772-byte function with a jump table and many operand cases; the block layout and register allocation do not match
+10252030  open  80% regalloc: TLS base, displacement and register type checks differ
 10252750  open  regalloc: the original saves ecx/esi/edi and keeps the TLS base in esi, the size in eax; ours saves edi/ebx/esi and keeps the size in esi
 10252810  open  other: a 777-byte function with a large opcode switch and several printing paths; the branch tree and register allocation do not match

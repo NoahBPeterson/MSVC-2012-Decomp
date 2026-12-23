@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10098370  open  56% other: signed bucket index uses shifts and masking instead of idiv by 32
-10182ba0  open  other: the compiler replaces signed remainder by 32 with masking and sign correction even with speed forced off; the original uses idiv
 101a2bc0  open  92% regalloc: spills the ExceptData pointer and rotates the loop test to the bottom; the original spills the prev address and keeps the test at the top
 101a4840  open  96% schedule: second line load precedes the TLS store; end-state arithmetic swaps ECX and EDX.
 10224f50  open  other: the loop over the nested try regions is not reconstructed; this is a body with the right name

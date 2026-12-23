@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101ce5d0  open  -
 101ce850  open  79% regalloc: the original works through eax and edx alone and reads both list pointers again at each step; this build saves esi and keeps the current node in ecx
 101ce8b0  open  -
 101cea50  open  70% other: whole body; original uses push 8/pop ecx/cdq/idiv for signed % 8 where stock /O1 emits mask-and-sign-fix

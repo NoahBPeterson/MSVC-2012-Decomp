@@ -1,9 +1,12 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+bgi/analyzeemittedsymbol.cpp  ?AnalyzeEmittedSymbol@@YIXPAUtagSYMBOL@@PAU_tag_NSYMLIST@@@Z  101c3b90  frame align pad
+bgi/bitpattern.cpp  ?BitPattern@@YI_K_JW4MemoryType@@H@Z  101c4fb0  0,1,2,3,4,6,5,7,8
 bgi/break_sdsu.cpp  ?BreakSDSU@@YIPAVTuple@@PAV1@@Z  101c5670  frame align pad
 bgi/sdsu_break.cpp  ?BreakSDSUList@@YIXPAVTuple@@@Z  101c56b0  frame align pad
 bgi/lists.cpp  ?CloneList@@YIPAU_tag_NSYMLIST@@PAU1@@Z  101c5ec0  frame align pad; reg pool ecx
 bgi/color_s028.cpp  ?ColorLocal@@YIXPAUtagFUNC@@PAUtagSYMBOL@@H_KPAVTuple@@@Z  101c5f80  conv ?ColorMemory@@YIXPAUtagFUNC@@PAVTuple@@1H_K1W4MemoryType@@@Z dead=0; frame align pad
 bgi/color_s028.cpp  ?ColorLocals@@YIXPAUtagFUNC@@PAU_tag_NSYMLIST@@PAVTuple@@@Z  101c5fe0  conv ?ColorLocal@@YIXPAUtagFUNC@@PAUtagSYMBOL@@H_KPAVTuple@@@Z dead=0,2
+bgi/colormemorylib.cpp  ?ColorMemoryLib@@YIXPAUtagFUNC@@PAVTuple@@1H1W4PadType@@@Z  101c6420  frame align pad
 bgi/bitmap.cpp  ?CreateBitmapReferences@@YIXXZ  101c6830  frame align on
 bgi/guard.cpp  ?CreateGuardSymbol@@YIPAUtagSYMBOL@@PAUtagFUNC@@PADIH@Z  101c6ae0  frame align on
 bgi/guard.cpp  ?CreateGuardSymbols@@YIXPAUtagFUNC@@PAU_tag_NSYMLIST@@@Z  101c6b60  frame align pad
@@ -13,7 +16,11 @@ bgi/pogo.cpp  ?HandlePogo@@YIXPAVTuple@@@Z  101c6d50  frame align pad
 bgi/strings.cpp  ?HasVaAListName@@YIHPAUtagSYM@@@Z  101c6fd0  0,2,3,4,5,6,1
 bgi/insertguard_ltcg.cpp  ?InsertGuardAfter@@YIXPAUtagSYMBOL@@H@Z  101c7430  frame align pad
 bgi/lists.cpp  ?InsertSymbol@@YIXPAU_tag_NSYMLIST@@PAUtagSYMBOL@@@Z  101c7890  shrinkwrap off
+bgi/intrinsicwritetype.cpp  ?IntrinsicWriteType@@YI?AVTupleType@@PAVTuple@@@Z  101c8690  0,1,2,3,4,5,6,8,7,9,10
 bgi/isbetween.cpp  ?IsBetween@@YIHPAVTuple@@00@Z  101c86e0  0,2,3,1,4,5,6
+bgi/isretassigment.cpp  ?IsRetAssigment@@YIHPAUtagFUNC@@PAVTuple@@1@Z  101c87a0  0,1,2,7,8,9,10,3,4,5,6,11,12
 bgi/extra.cpp  ?IsVolatileAddr@@YIHPAVTuple@@@Z  101c88b0  0,1,2,4,5,6,3,7,8
 bgi/numzerobits_ltcg.cpp  ?NextMaskFits@@YIHPAUtagFUNC@@PAUtagSYMBOL@@1I@Z  101c8a20  reg t130 esi
+bgi/recomputesafety.cpp  ?RecomputeSafety@@YIXPAUtagFUNC@@@Z  101c8b50  conv ??B?$AccessControlledBase@U_tag_NSYMLIST@@VValidateNoWorkerWrite@@@@QBE?BU_tag_NSYMLIST@@XZ dead=0
 bgi/lists.cpp  ?ReverseList@@YIPAU_tag_NSYMLIST@@PAU1@@Z  101c8d00  frame align pad
+bgi/totalbytesforunsafelocals.cpp  ?TotalBytesForUnsafeLocals@@YIJPAU_tag_NSYMLIST@@@Z  101c8ff0  conv ?InsertGuardAfter@@YIXPAUtagSYMBOL@@H@Z dead=1; frame align pad; reg t245 ecx; prio t248 first; reg t244 eax

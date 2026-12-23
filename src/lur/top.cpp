@@ -1,56 +1,85 @@
+// build: ltcg
 // Top-level loop unrolling pass (lur.obj).
 #include <string.h>
-#include "lur.h"
 
-void __fastcall FgFindForwardPostDominators(tagFUNC *func);
-void __fastcall SsaSetContainingBlocks(tagFUNC *func);
-void __fastcall SsaClearContainingBlocks(tagFUNC *func);
-void __fastcall LurClearVisited(tagFUNC *func);
-int __fastcall LurClassifyNests(tagFUNC *func, tagLOOP *loop);
-void __fastcall LurEndUnroll(tagFUNC *func, int unused, int flag);
-void __fastcall LurInitUnroll(tagFUNC *func);
-int __fastcall LurUnrollNests(tagFUNC *func, tagLOOP *loop);
+struct tagLOOP;
+struct tagBV {
+    char field_0[4];
+    unsigned char pool;             // 0x04
+};
 
-enum tagMEMPOOL {};
-struct tagBV { char pad_0[4]; unsigned char field_4; };
-tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
+struct tagFUNC {
+    char field_0[0xc];
+    tagLOOP *loops;                 // 0x0c
+};
 
-struct FuncLoops { char pad_0[0xc]; tagLOOP *loops; };
-struct ProfileInfo { char pad_0[0x48]; __int64 count; };
+struct ProfileInfo {
+    char field_0[0x48];
+    __int64 count;                  // 0x48
+};
 extern "C" ProfileInfo *g_103fa244;
 
-extern __declspec(thread) volatile __int64 tls_ed68;
-extern __declspec(thread) volatile int tls_1073c;
-extern __declspec(thread) int tls_ef70;
-extern __declspec(thread) void *tls_f2dc;
-extern __declspec(thread) unsigned char tls_f0dc[0x100];
-extern __declspec(thread) unsigned char tls_f1dc[0x100];
-extern __declspec(thread) volatile int tls_dcbc;
+// In this file's own link the thread state starts at +0x90.
+struct ThreadState {
+    char field_90[0xdcbc - 0x90];
+    int field_dcbc;                 // 0xdcbc
+    char field_dcc0[0xed68 - 0xdcc0];
+    __int64 hotCount;               // 0xed68  (a third of the profile's count, at most a million)
+    int field_ed70[0x80];           // 0xed70
+    int field_ef70;                 // 0xef70
+    char field_ef74[0xf0dc - 0xef74];
+    unsigned char field_f0dc[0x100];
+    unsigned char field_f1dc[0x100];
+    tagBV *field_f2dc;              // 0xf2dc
+    char field_f2e0[0x1073c - 0xf2e0];
+    int profileMode;                // 0x1073c
+};
+extern __declspec(thread) ThreadState tls_90;
 
-// @ 0x100866b0 open 76% schedule: fixed LurEndUnroll(func, int, int) and moved SsaClearContainingBlocks into the else branch; with layout:0,5,7,6,8/1,2,3,4 + conv:LurEndUnroll=dead=1 only the merged memset `add esp, 0x18` (vs two `add esp, 0xc`) differs (272/275 bytes match)
-void __fastcall LurUnroll(tagFUNC *func)
+enum tagMEMPOOL { MEMPOOL_LUR = 0x16 };
+
+void FgFindForwardPostDominators(tagFUNC *func);
+void SsaSetContainingBlocks(tagFUNC *func);
+void SsaClearContainingBlocks(tagFUNC *func);
+void LurClearVisited(tagFUNC *func);
+int LurClassifyNests(tagFUNC *func, tagLOOP *loop);
+void LurInitUnroll(tagFUNC *func);
+int LurUnrollNests(tagFUNC *func, tagLOOP *loop);
+tagBV *BvAllocPbv(tagMEMPOOL pool);
+
+// A stand-in for the body in lur_end_unroll.cpp: the whole-program link knows that the second argument is not read, so the
+// call below loads nothing for it.
+void EndUnroll(tagFUNC *func, int);
+__declspec(noinline) void LurEndUnroll(tagFUNC *func, int, int unrolled)
 {
-    tls_ed68 = 0;
-    if (tls_1073c == 2) {
-        __int64 *p = (__int64 *)&tls_ed68;
-        *p = g_103fa244->count / 3;
-        if (*p > 1000000)
-            *p = 1000000;
+    EndUnroll(func, unrolled);
+    if (unrolled)
+        EndUnroll(func, 0);
+}
+
+// @ 0x100866b0 open 92% schedule: with layout:0,5,7,6,8/1,2,3,4 only the cleanup after the two memset calls differs: this build merges it into one `add esp, 0x18`, the original has `add esp, 0xc` after each
+void LurUnroll(tagFUNC *func)
+{
+    tls_90.hotCount = 0;
+    if (tls_90.profileMode == 2) {
+        tls_90.hotCount = g_103fa244->count / 3;
+        if (tls_90.hotCount > 1000000)
+            tls_90.hotCount = 1000000;
     }
-    tls_ef70 = 0;
+    tls_90.field_ef70 = 0;
     FgFindForwardPostDominators(func);
     SsaSetContainingBlocks(func);
-    tagBV *bv = BvAllocPbv((tagMEMPOOL)0x16);
-    bv->field_4 = 0x16;
-    tls_f2dc = bv;
-    memset(tls_f0dc, 0, 0x100);
-    memset(tls_f1dc, 0, 0x100);
+    tagBV *bv = BvAllocPbv(MEMPOOL_LUR);
+    bv->pool = MEMPOOL_LUR;
+    tls_90.field_f2dc = bv;
+    memset(tls_90.field_f0dc, 0, sizeof tls_90.field_f0dc);
+    memset(tls_90.field_f1dc, 0, sizeof tls_90.field_f1dc);
     LurClearVisited(func);
-    if (LurClassifyNests(func, ((FuncLoops *)func)->loops)) {
+    if (LurClassifyNests(func, func->loops)) {
         LurInitUnroll(func);
-        LurUnrollNests(func, ((FuncLoops *)func)->loops);
+        LurUnrollNests(func, func->loops);
         LurEndUnroll(func, 0, 1);
-        tls_dcbc = 0;
+        tls_90.field_dcbc = 0;
     } else {
         LurEndUnroll(func, 0, 0);
         SsaClearContainingBlocks(func);

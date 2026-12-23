@@ -15,7 +15,7 @@
 1020b9a0  open  other: branch count gathering; register allocation differs
 1020bd20  open  other: call/intrinsic count walk; register allocation and block placement differ
 1020bfa0  open  other: block count gathering; register allocation differs
-1020c430  open  other: region count generation; x87 division and block order differ
+1020c430  open  92% regalloc: region and edge counters spill differently
 1020cb20  open  other: label probability generation; register allocation differs
 1020cef0  open  -
 1020d030  open  -
@@ -30,11 +30,10 @@
 1020dea0  open  -
 1020e020  open  -
 1020e120  open  -
-1020e260  open  -
 1020e320  open  -
 1020e4b0  open  -
 1020e5d0  open  other: region scaling with x87 arithmetic; register allocation differs
 1020e9f0  open  other: SEH flow simulation; many distinct branches, register allocation differs
 1020ec70  open  -
 1020ed70  open  other: threshold computation over buckets; stack layout differs
-1020f010  open  other: final flow-graph writer; many imported calls, register allocation differs
+1020f010  open  88% frame: group counters and switch cursor spills differ

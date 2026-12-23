@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 cgintrin/copycost.cpp  ?CgiCanReturnDifference@@YIHPAVTuple@@PAH@Z  1014e820  0,1,7,8,2,3,4,5,6
 cgintrin/compare.cpp  ?CgiMemcmp@@YIPAVTuple@@PAV1@PAPAV1@HHPAH@Z  1014edc0  0,1,2,3,5,11,8,9,10,6,4,7; conv ?CgiMemcmpLoop@@YIPAVTuple@@PAV1@PAPAV1@HHH00@Z dead=3; conv ?CgiMemcmpLoopUnroll2@@YIPAVTuple@@PAV1@PAPAV1@HHH00@Z dead=3
+cgintrin/integrate_jcc.cpp  ?CgiCanIntegrateJcc@@YIHPAVTuple@@PAPAV1@1PAE@Z  1014f030  0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,18,14,17
 cgintrin/argument_lookup.cpp  ?CgiEnsureAlignedArg@@YIPAVTuple@@PAV1@0@Z  1014ff00  0,1,4,9,2,3,6,7,5/8; frame align pad; order 4 5 < 4; speed off
 cgintrin/string_length.cpp  ?CgiStringLength@@YIPAVTuple@@PAV1@QAPAV1@PAH@Z  101508d0  0,1,7/2,3,4,5,6; frame align pad; reg _t$1 ecx; reg t180 esi; reg t183 edx
 cgintrin/combine.cpp  ?CgiMMCombineArgs@@YIXPAVTuple@@0HQAPAV1@@Z  10150ac0  0,1,7,2,4,6/3,5; conv ?CgiMMCombineArgsUsingUnpack@@YIXPAVTuple@@0HQAPAV1@@Z dead=2; reg call edi; frame align pad
@@ -13,7 +14,11 @@ cgintrin/findmemintrinblocksize.cpp  ?CgiFindMemIntrinBlockSizeInBytes@@YI_KGPAV
 cgintrin/memblocktype.cpp  ?CgiGcpuClassifyMemBlockType@@YIH_K@Z  10153800  0,2,3,4,5,16,1,15,6,7,8,10,11,12,13,9,14
 cgintrin/memory_cost.cpp  ?CgiGcpuBlkInitOrMovUnrollWorthIt@@YIHPAVTuple@@QAPAV1@H@Z  101553a0  0,1,2,4,5,6,7,9,8,3
 cgintrin/blkmovtocall.cpp  ?CgiBlkMovToCallLegal@@YIHPAVTuple@@QAPAV1@@Z  10155420  0,2,4,5,6,1,3
+cgintrin/string_instr.cpp  ?CgiEmitStringInstrForBlockIntrin@@YIPAVTuple@@PAV1@EQAPAV1@@Z  101555c0  0,1,3,2; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 cgintrin/memory_sources.cpp  ?CgiBlockIntrinToCallRemoveExtraSources@@YIXPAVTuple@@@Z  10155890  0,1,2,5,6,7,8,9,10,4,3; shrinkwrap off; reg t ebx; reg next edi
+cgintrin/cgilockcmpxchg.cpp  ?CgiLockCmpXchg@@YIPAVTuple@@KPAV1@PAPAV1@H@Z  101ac6f0  0,1,2,3,4,5,6,7,8,10/9
+cgintrin/cgigetsrcpasindex.cpp  ?CgiGetSrcPasIndex@@YIIPAVTuple@@@Z  101ac950  0,1,2,4,3,7,8,5,6
+cgintrin/cgiabs.cpp  ?CgiAbs@@YIPAVTuple@@PAV1@PAPAV1@@Z  101ad480  0,1,2,4,7,8,10,5/3,6,9; frame align pad
 cgintrin/memory_cost.cpp  ?CgiGcpuMemsetUnrollWorthIt@@YIHPAVTuple@@QAPAV1@H_KH@Z  101ae970  0,1,11,12,2,3,5,6,7,8,10,9,4
 cgintrin/memory_loop.cpp  ?CgiGcpuBlkInitOrMovToLoopWorthIt@@YIHPAVTuple@@QAPAV1@H_KHH@Z  101af000  0,1,7,8,2,4,6,5,3~
 cgintrin/memory_loop.cpp  ?CgiGcpuBlkInitOrMovToCallWorthIt@@YIHPAVTuple@@QAPAV1@HH@Z  101af070  0,1,8,2,7/3,4,5,6
@@ -24,10 +29,14 @@ cgintrin/packing.cpp  ?CgiInsertInstrAvailableForPacking@@YIHH@Z  101b3760  0,1,
 cgintrin/packing.cpp  ?CgiRequireScalarStoresForPacking@@YIHH@Z  101b40e0  0,1,5,6/2,3,4; speed off
 cgintrin/barriers.cpp  ?CgiReadWriteBarrier@@YIPAVTuple@@PAV1@@Z  101b4470  0,3,4/1,2; frame align pad
 cgintrin/simple.cpp  ?CgiAddGS@@YIPAVTuple@@PAV1@PAPAV1@@Z  10248d80  reg amount esi
+cgintrin/cgiaddmask.cpp  ?CgiAddMask@@YIXPAVTuple@@PAUtagSYMBOL@@PAPAV1@@Z  10248dc0  frame align pad; reg s17 eax
+cgintrin/cgidebugbreak.cpp  ?CgiDebugBreak@@YIPAVTuple@@PAV1@@Z  102499e0  frame align on
 cgintrin/slwpcb.cpp  ?CgiExpandSLWPCB@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a040  reg _result$1 ebx
 cgintrin/geteflags.cpp  ?CgiGetEflags@@YIPAVTuple@@PAV1@@Z  1024a9f0  reg _fn$1 ecx
+cgintrin/cgilzpopcnt.cpp  ?CgiLZPopCnt@@YIPAVTuple@@KPAV1@PAPAV1@VTupleType@@@Z  1024b290  frame align pad
 cgintrin/simple.cpp  ?CgiMMIntrinFMA3Reorder@@YIXPAVTuple@@@Z  1024c3b0  frame align pad
 cgintrin/transfer.cpp  ?CgiTransferDestinationPAS@@YIXPAVTuple@@0@Z  1024f1c0  frame align pad
 cgintrin/pas.cpp  ?CgiTransferPAS@@YIXPAVTuple@@0@Z  1024f220  frame align pad
 cgintrin/transfer.cpp  ?CgiTransferSourcePAS@@YIXPAVTuple@@0@Z  1024f240  frame align pad
+cgintrin/cgivminv.cpp  ?CgiVmInv@@YIPAVTuple@@PAV1@PAPAV1@K@Z  1024fb80  frame align pad
 cgintrin/barriers.cpp  ?CgiWriteBarrier@@YIPAVTuple@@PAV1@@Z  1024fcb0  frame align pad

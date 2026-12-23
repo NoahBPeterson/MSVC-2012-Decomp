@@ -3,7 +3,10 @@ vect/address.cpp  ?VECT_IsAddressInstruction@@YI_NPAVTuple@@@Z  10162050  0,2,3,
 vect/address.cpp  ?VECT_IsMemoryOperation@@YI_NPAVTuple@@@Z  10162070  0,2,4,5,1,3~
 vect/diaginit.cpp  ?Init@VectorizerDiagnosticManager@@SIPAV1@XZ  10164d40  frame align pad
 vect/allocate_diag.cpp  ??$Allocate@$0CB@VVectorizerDiagnosticManager@@AAPAUtagFUNC@@II@@YIPAVVectorizerDiagnosticManager@@AAPAUtagFUNC@@$$QAI1@Z  10164da0  0,1,3,2; frame align pad
+vect/library_dd.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@U?$pair@PAUtagDDSortedReferences@@PAU1@@std@@V?$UTCPoolAllocator@$0CB@U?$pair@PAUtagDDSortedReferences@@PAU1@@std@@@@@std@@@std@@QAEPAU?$_List_node@U?$pair@PAUtagDDSortedReferences@@PAU1@@std@@PAX@2@PAU32@0@Z  10168d90  0,1,3,4,5,6,7,2
 vect/contig.cpp  ?VECT_ContiguousMemoryAccess@@YI_NPAVTuple@@0@Z  101750c0  0,2,3,4,6,5,1
 vect/branch.cpp  ?VECT_BranchSpansStmt@@YI_NPAUtagBLOCK@@0PAVTuple@@@Z  101a4020  0,2,5,6,3,4,8,9,10,7,1
 vect/samearray.cpp  ?VECT_SameArrayBaseAndSubscripts@@YI_NPAUSubscript@@0@Z  101a9290  0,1,2,3,4,5,6,7,9,8
 vect/killed.cpp  ?VECT_KilledInLoop@@YI_NPAVTuple@@0@Z  101aac40  0,5,6,7,8,9,10,11,12,1,2,3,4,14,15,13
+vect/library_containers.cpp  ??$_Buynode@ABQAUtagSYM@@@?$_List_buy@PAUtagSYM@@V?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@std@@QAEPAU?$_List_node@PAUtagSYM@@PAX@1@PAU21@0ABQAUtagSYM@@@Z  101e7c70  frame align pad
+vect/subq_101e7ca0.cpp  ??$_Insert@ABQAUtagSYM@@@?$list@PAUtagSYM@@V?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@std@@QAEXV?$_List_unchecked_const_iterator@V?$_List_val@U?$_List_simple_types@PAUtagSYM@@@std@@@std@@U_Iterator_base0@2@@1@ABQAUtagSYM@@@Z  101e7ca0  frame align pad

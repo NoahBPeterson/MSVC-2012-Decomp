@@ -1,4 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10053680  open  81% regalloc: type and bits occupy edi and ebx instead of esi and edi; the modifier and pointer tests share a byte load.
-101c1160  open  other: 1758-byte SDSU rewrite; far too large to reconstruct from the disassembly
+100fc8a0  open  86%
+100fd210  layout  -
+1018aa80  open  90% inline: c2force keeps the _List_alloc constructor out of line, but the allocator temporary then sits in the frame where the original has it in the argument slot
+101c1160  open  88% regalloc: argument and definition lifetimes differ
 101c1840  open  regalloc: needs the same shared return register and TLS accessor as the original

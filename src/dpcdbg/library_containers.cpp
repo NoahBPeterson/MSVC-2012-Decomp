@@ -1,3 +1,6 @@
+// @ 0x1023d990 forced frame align pad
+// @ 0x1023d970 forced frame align pad
+// @ 0x1023c6b0 forced frame align pad
 // @ 0x1023c930 exact
 // @ 0x1023ccc0 exact
 // @ 0x10240cf0 exact

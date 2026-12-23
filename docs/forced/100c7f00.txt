@@ -1,0 +1,12 @@
+# NColMinimizeRangeLiveness (0x100c7f00), src/ncolor/minrange.cpp: the c2force lines that, with the block order in the
+# marker, give the original byte for byte.
+# counts: a guessed profile (how often each branch goes each way), found by search, not read from the original. It brings
+# 116 of the 126 blocks to the original's registers and stack slots.
+# prio, reg: the order in which NColor takes four values, and one register, for the two fixpoint loops.
+# The lines belong to exactly this source: counts names branches by their line in the function.
+counts ?NColMinimizeRangeLiveness@@YIPAUtagNCOLRANGE@@PAUtagNCOLLIFETIME@@PAU1@HIIII@Z entry=1000 fill L5#1=1/9 L7#1=9/1 L15#1=9/1 L16#1=5/5 L20#1=99/1 L21#1=5/5 L25#1=3/7 L29#1=8/2 L33#1=5/5 L35#1=3/7 L35#2=5/5 L39#1=2/8 L39#2=1/9 L39#3=2/8 L39#4=1/99 L39#5=5/5 L40#1=7/3 L42#1=8/2 L45#1=7/3 L51#1=6/4 L52#1=6/4 L56#1=8/2 L58#1=0/1 L58#2=6/4 L62#1=7/3 L65#1=6/4 L68#1=8/2 L70#1=8/2 L71#1=99/1 L73#1=2/8 L73#2=5/5 L79#1=4/6 L84#1=2/8 L89#1=1/9 L91#1=7/3 L93#1=1/9 L96#1=3/7 L98#1=5/5 L102#1=1/9 L102#2=9/1 L105#1=1/9 L107#1=9/1 L109#1=9/1 L112#1=2/8 L114#1=9/1 L114#2=5/5 L117#1=5/5 L117#2=5/5 L124#1=1/99 L125#1=4/6 L125#2=99/1 L127#1=6/4 L128#1=1/99 L130#1=5/5 L130#2=4/6 L130#3=1/99 L138#1=2/8 L142#1=1/9 L143#1=9/1 L145#1=5/5 L145#2=0/1 L145#3=8/2 L145#4=7/3 L145#5=4/6 L145#6=8/2 L147#1=1/0 L147#2=4/6 L151#1=3/7 L151#2=7/3 L153#1=7/3 L154#1=4/6 L156#1=9/1 L156#2=4/6 L156#3=3/7 L164#1=8/2 L165#1=5/5
+prio ?NColMinimizeRangeLiveness@@YIPAUtagNCOLRANGE@@PAUtagNCOLLIFETIME@@PAU1@HIIII@Z _s$1 last
+prio ?NColMinimizeRangeLiveness@@YIPAUtagNCOLRANGE@@PAUtagNCOLLIFETIME@@PAU1@HIIII@Z _b1$1 100
+prio ?NColMinimizeRangeLiveness@@YIPAUtagNCOLRANGE@@PAUtagNCOLLIFETIME@@PAU1@HIIII@Z _b0$1 102
+prio ?NColMinimizeRangeLiveness@@YIPAUtagNCOLRANGE@@PAUtagNCOLLIFETIME@@PAU1@HIIII@Z _changed$2 last
+reg ?NColMinimizeRangeLiveness@@YIPAUtagNCOLRANGE@@PAUtagNCOLLIFETIME@@PAU1@HIIII@Z _changed$2 edx

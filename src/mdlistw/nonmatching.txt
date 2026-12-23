@@ -2,7 +2,6 @@
 101f4370  open  other: the function is too large to reproduce byte-exactly from plain source
 101f4650  open  regalloc: the build reloads the current-symbol pointer from TLS at each use; the original keeps it in a register
 101f4a10  open  regalloc: the build computes the base type in eax and reloads the type bits from memory; the original keeps the bits live in eax and computes the base type in ecx, also saving ebx in the prologue
-101f4c10  open  schedule: the build uses cmp ecx,0x1004 where the original uses sub ecx,0x1004 (one opcode byte)
 101f4ce0  open  regalloc: the build reloads the current symbol and type bits; the original keeps them in registers
 101f4e20  open  other: large initializer formatter, not reproduced byte-exactly
 101f50a0  open  other: initializer data emitter, not reproduced byte-exactly

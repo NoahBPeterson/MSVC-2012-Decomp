@@ -26,23 +26,6 @@ Tuple *__fastcall MSILLengthenOpr(Tuple *t, Tuple *other)
     return r;
 }
 
-// @ 0x101ff9a0 open
-// regalloc: original keeps the kind in cl and reuses ebx; our compiler picks different registers.
-Tuple *__fastcall MSILPop(Tuple *t, Tuple *where)
-{
-    unsigned char kind = t->kind;
-    if (kind == 2) {
-        Tuple *prev = Tuple::FindPrevInstr(t);
-        Tuple::RemoveDst(prev, t->dst);
-    } else if (kind == 6) {
-        Tuple *src = t->src;
-        SduRemoveNoEffectDef(src);
-    }
-    Tuple *result = (Tuple *)t->prev;
-    Tuple::Free(t);
-    return result;
-}
-
 // @ 0x101fd110 open
 // regalloc: original uses `push 0; pop ebx` and keeps the kind in dl; our compiler differs.
 Tuple *__fastcall MSILDup(Tuple *t)
@@ -68,17 +51,6 @@ void __fastcall MSILAddRVA(unsigned long rva, int token)
         m->flags = rva;
         m->field_0 = token;
     }
-}
-
-// @ 0x101ff5a0 open
-// frame: original reads a TLS-resident type at `[tls+8+0xdc98]`; ours cannot reproduce that offset.
-Tuple *__fastcall MSILMakeSymTupleFromToken(tagCILMETASCOPE *scope, unsigned long token)
-{
-    tagSYMBOL *sym = MSILMakeSsrFromToken(scope, token);
-    if (((unsigned char *)sym)[0x34] == 4)
-        return Tuple::MakeCodeAddr(token, sym);
-    tagSYM *var = SymMakeUserVar(sym);
-    return Tuple::MakeSym(g_103fa184.type, var);
 }
 
 // @ 0x101ff400 open

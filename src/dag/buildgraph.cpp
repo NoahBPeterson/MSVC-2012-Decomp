@@ -1,12 +1,15 @@
 // build: /O2
 // Build the instruction scheduling dependency graph (dag.obj).
-// As in DagMakeControlPoint, preserve the separate TLS loads at callback and
-// list boundaries when the compiler expands these helpers into the traversal.
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
+#include "accessors.h"      // CHECKED_READ
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" unsigned char __cdecl _BitScanForward(unsigned long *, unsigned long);
 #pragma intrinsic(_BitScanForward)
+
+// The original loads these fields again for each test, also where two tests of one operand follow each other.
+CHECKED_READ(kind)
+CHECKED_READ(sym)
+CHECKED_READ(reg)
+CHECKED_READ(next)
 
 struct tagBV;
 struct StackSlot {
@@ -196,6 +199,15 @@ enum Dependency {
     Control = 0x80000
 };
 
+// The thread's state through a checked accessor: the original tests a field (a callback, a free list, the
+// register table) and then loads it again for the use.
+static __forceinline DagState *State()
+{
+    DagState *state = &tls_0;
+    __assume(state != 0);
+    return state;
+}
+
 static __forceinline int HasMemory(Tuple *op)
 {
     for (; op; op = op->next)
@@ -234,10 +246,8 @@ static __forceinline tagDAGNODE *AppendNode(tagDAGGRAPH *g, Tuple *t)
     n->succCount = 0;
     n->field_28 = 0;
     n->field_20 = 0;
-    if (tls_0.nodeFn) {
-        _ReadWriteBarrier();
-        tls_0.nodeFn(n);
-    }
+    if (tls_0.nodeFn)
+        State()->nodeFn(n);
     ++tls_0.nNodes;
     return n;
 }
@@ -277,10 +287,16 @@ static __forceinline tagDAGEDGE *NewEdge(tagDAGNODE *from, tagDAGNODE *to, unsig
     ++from->succCount;
     ++to->predCount;
     ++tls_0.nEdges;
-    if (tls_0.edgeFn) {
-        _ReadWriteBarrier();
-        tls_0.edgeFn(from, to, e, mode);
-    }
+    if (tls_0.edgeFn)
+        State()->edgeFn(from, to, e, mode);
+    return e;
+}
+
+static __forceinline tagDAGEDGE *FindEdge(tagDAGNODE *from, tagDAGNODE *to)
+{
+    tagDAGEDGE *e = to->preds;
+    while (e && e->from != from)
+        e = e->nextPred;
     return e;
 }
 
@@ -288,11 +304,10 @@ static __forceinline tagDAGEDGE *NewEdge(tagDAGNODE *from, tagDAGNODE *to, unsig
 template<bool expand>
 static __forceinline tagDAGEDGE *UpdateEdge(tagDAGNODE *from, tagDAGNODE *to, unsigned mode)
 {
-    for (tagDAGEDGE *e = to->preds; e; e = e->nextPred) {
-        if (e->from == from) {
-            e->mode |= mode;
-            return e;
-        }
+    tagDAGEDGE *e = FindEdge(from, to);
+    if (e) {
+        e->mode |= mode;
+        return e;
     }
     return expand ? NewEdge(from, to, mode) : DagMakeDep(from, to, mode);
 }
@@ -315,7 +330,6 @@ static __forceinline void FreeMemoryRefs(MemQueue &q)
         tls_0.freeMem = copy.head;
     }
     q.tail = 0;
-    _ReadWriteBarrier();
     q.head = 0;
 }
 
@@ -331,17 +345,14 @@ static __forceinline void CheckControl(tagDAGNODE *n, Tuple *t)
             if (!p->succs && p != n)
                 NewEdge(p, n, Control);
         }
-        if (n->atom && n->atom->kind == 0x1a &&
-            tls_0.control->atom && tls_0.control->atom->kind == 0x1a)
+        if (n->atom && Read_kind(n->atom) == 0x1a &&
+            tls_0.control->atom && Read_kind(tls_0.control->atom) == 0x1a)
             DagMakeOrUpdateDep(tls_0.control, n, Control);
         tls_0.control = n;
         n->flags |= 0x20;
         FreeSymbols(tls_0.refs);
-        _ReadWriteBarrier();
         FreeSymbols(tls_0.defs);
-        _ReadWriteBarrier();
         FreeMemoryRefs(tls_0.reads);
-        _ReadWriteBarrier();
         FreeMemoryRefs(tls_0.writes);
         break;
     case 0x15:
@@ -357,45 +368,41 @@ static __forceinline void CheckControl(tagDAGNODE *n, Tuple *t)
 static __forceinline bool DefinesSpecialRegister(Tuple *dst)
 {
     return dst && dst->kind == 1 && dst->reg && dst->reg->kind == 1 &&
-           tls_0.config->number && dst->reg->number == tls_0.config->number;
+           State()->config->number && Read_reg(dst)->number == State()->config->number;
 }
 
 // A constant result can remove a flow dependency but still needs anti/output edges.
 static __forceinline bool IndependentOfSources(Tuple *t)
 {
-    Tuple *s = t->src;
     switch (t->opcode) {
-    case 0x16d:
-        return s->kind == 1 && s->next->kind == 7 && !Tuple::CmpIval(s->next, -1);
-    case 0x2b5: case 0x2b6: case 0x2b7: case 0x3e8: case 0x3e9:
-        return s->kind == 1 && s->next->kind == 1 && s->reg == s->next->reg &&
+    case 0x16d: {
+        Tuple *s = t->src;
+        return s->kind == 1 && Read_kind(Read_next(s)) == 7 && !Tuple::CmpIval(Read_next(s), -1);
+    }
+    case 0x2b5: case 0x2b6: case 0x2b7: case 0x3e8: case 0x3e9: {
+        Tuple *s = t->src;
+        return s->kind == 1 && Read_kind(Read_next(s)) == 1 && s->reg == Read_next(s)->reg &&
                !GrgIsDummyGlobreg(s->reg);
+    }
     }
     return false;
 }
 
 static __forceinline bool OnStack(tagSYM *s)
 {
-    return s->kind == 4 || s->kind == 3 || s->kind == 5 || s->kind == 6;
+    return s->kind == 3 || s->kind == 4 || s->kind == 5 || s->kind == 6;
 }
 
-// In the operand walk each storage-class check rereads the byte, whereas the
-// interference test keeps both symbol kinds in registers.
-static __forceinline bool HasStorageClass(tagSYM *s, unsigned char kind)
+// The symbol of an operand in memory is a local variable, a parameter or a spill slot.
+static __forceinline bool IsLocalOperand(Tuple *op)
 {
-    _ReadWriteBarrier();
-    return s->kind == kind;
+    return Read_sym(op)->kind == 3 || Read_sym(op)->kind == 4 || Read_sym(op)->kind == 5;
 }
 
-static __forceinline bool LocalSymbol(tagSYM *s)
+static __forceinline bool TrackBySymbol(Tuple *op)
 {
-    return HasStorageClass(s, 4) || HasStorageClass(s, 5) || HasStorageClass(s, 3);
-}
-
-static __forceinline bool TrackBySymbol(tagSYM *s)
-{
-    return LocalSymbol(s) &&
-           !(s->flags & 2) && (!tls_0.overlay || !StkIsOverlayedWithAddrTakenSyms(s));
+    return IsLocalOperand(op) && !(Read_sym(op)->flags & 2) &&
+           (!tls_0.overlay || !StkIsOverlayedWithAddrTakenSyms(Read_sym(op)));
 }
 
 static __forceinline int StackPosition(tagSYM *s)
@@ -443,7 +450,7 @@ static __forceinline void CheckRegFlow(tagSYM *reg, tagDAGNODE *n, Tuple *t)
 
 static __forceinline tagSYM *ConditionCodes()
 {
-    return &tls_0.regs[0x161];
+    return &State()->regs[0x161];
 }
 
 // Can a later definition overwrite the condition codes before the next use?
@@ -496,38 +503,43 @@ static __forceinline unsigned long NextBit()
     if (!(tls_0.bits.low | tls_0.bits.high)) {
         if (!tls_0.cursor)
             return ~0UL;
-        _ReadWriteBarrier();
-        tls_0.cursor = tls_0.cursor->next;
+        tls_0.cursor = State()->cursor->next;
         if (!tls_0.cursor)
             return ~0UL;
         tls_0.bits = tls_0.cursor->bits;
     }
     unsigned long word = tls_0.bits.low;
-    unsigned long add = 0;
-    if (!word) {
+    unsigned long add;
+    if (word) {
+        add = 0;
+    } else {
         add = 32;
         word = tls_0.bits.high;
     }
+    unsigned long next;
     unsigned long bit;
-    if (!_BitScanForward(&bit, word))
-        return ~0UL;
-    bit += add + tls_0.cursor->firstBit;
-    tls_0.bits.whole &= BIT_clear_masks[bit & 63];
-    return bit;
+    if (_BitScanForward(&bit, word)) {
+        bit += add;
+        next = tls_0.cursor->firstBit + bit;
+        tls_0.bits.whole &= BIT_clear_masks[next & 63];
+    } else {
+        next = ~0UL;
+    }
+    return next;
 }
 
-static __forceinline bool PartialInterference(Tuple *a, Tuple *prev, Tuple *b, Tuple *t)
+static __forceinline int PartialInterference(Tuple *a, Tuple *prev, Tuple *b, Tuple *t)
 {
-    if (a->kind == 11 && (a->operandFlags & 0x100) &&
-        (b->kind != 11 || !(b->operandFlags & 0x100))) {
+    if (Read_kind(a) == 11 && (a->operandFlags & 0x100) &&
+        (Read_kind(b) != 11 || !(b->operandFlags & 0x100))) {
         if (!Tuple::HasVolatileSrc(prev))
-            return false;
-    } else if (b->kind == 11 && (b->operandFlags & 0x100) &&
-               (a->kind != 11 || !(a->operandFlags & 0x100))) {
+            return 0;
+    } else if (Read_kind(b) == 11 && (b->operandFlags & 0x100) &&
+               (Read_kind(a) != 11 || !(a->operandFlags & 0x100))) {
         if (!Tuple::HasVolatileDst(t))
-            return false;
+            return 0;
     }
-    return ItfPartialInterf(a, b) != 0;
+    return ItfPartialInterf(a, b);
 }
 
 static __forceinline void CheckMemFlow(Tuple *s, tagDAGNODE *n, Tuple *t)
@@ -568,9 +580,8 @@ static __forceinline void CheckSources(tagDAGNODE *n, Tuple *t)
         switch (s->kind) {
         case 1: // no real register, use the symbol instead
         case 2: {
-            tagSYM *sym = s->sym;
-            if (TrackBySymbol(sym)) {
-                DagChkSymDefs(sym, n, MemFlow, t);
+            if (TrackBySymbol(s)) {
+                DagChkSymDefs(s->sym, n, MemFlow, t);
                 break;
             }
             // fall through
@@ -602,9 +613,8 @@ static __forceinline void CheckDestinations(tagDAGNODE *n, Tuple *t, Tuple *last
         switch (d->kind) {
         case 1: // no real register, use the symbol instead
         case 2: {
-            tagSYM *sym = d->sym;
-            if (TrackBySymbol(sym)) {
-                DagChkSymDefs(sym, n, MemOutput, t);
+            if (TrackBySymbol(d)) {
+                DagChkSymDefs(d->sym, n, MemOutput, t);
                 DagChkSymRefs(d->sym, n, MemAnti, t);
                 break;
             }
@@ -631,10 +641,9 @@ static __forceinline void CheckDestinations(tagDAGNODE *n, Tuple *t, Tuple *last
 
 static __forceinline void AddRegister(tagDAGSYMLIST *&head, tagSYM *reg, tagDAGNODE *n)
 {
-    tagDAGSYMLIST *p = tls_0.freeSym;
-    if (p) {
-        _ReadWriteBarrier();
-        p = tls_0.freeSym;
+    tagDAGSYMLIST *p;
+    if (State()->freeSym) {
+        p = State()->freeSym;
         tls_0.freeSym = p->next;
     } else {
         p = (tagDAGSYMLIST *)getmem(5, sizeof(*p));
@@ -648,10 +657,9 @@ static __forceinline void AddRegister(tagDAGSYMLIST *&head, tagSYM *reg, tagDAGN
 
 static __forceinline void AddMemoryRef(MemQueue &q, Tuple *op, tagDAGNODE *n)
 {
-    tagDAGMEMREFLIST *p = tls_0.freeMem;
-    if (p) {
-        _ReadWriteBarrier();
-        p = tls_0.freeMem;
+    tagDAGMEMREFLIST *p;
+    if (State()->freeMem) {
+        p = State()->freeMem;
         tls_0.freeMem = p->next;
     } else {
         p = (tagDAGMEMREFLIST *)getmem(5, sizeof(*p));
@@ -679,8 +687,7 @@ static __forceinline void RecordOperands(Tuple *op, tagDAGNODE *n, int &isVolati
         case 1: // no real register, use the symbol instead
         case 2: {
             isVolatile |= (op->operandFlags >> 8) & 1;
-            tagSYM *location = op->sym;
-            if (LocalSymbol(location) || HasStorageClass(location, 6)) {
+            if (IsLocalOperand(op) || Read_sym(op)->kind == 6) {
                 tagSYM *base = get_local_base_reg(op, 0);
                 if (base) {
                     if (writing) {
@@ -694,12 +701,11 @@ static __forceinline void RecordOperands(Tuple *op, tagDAGNODE *n, int &isVolati
                     }
                 }
             }
-            tagSYM *sym = op->sym;
-            if (TrackBySymbol(sym)) {
+            if (TrackBySymbol(op)) {
                 if (writing)
-                    DagAddSymDef(sym, n);
+                    DagAddSymDef(op->sym, n);
                 else
-                    DagAddSymRef(sym, n);
+                    DagAddSymRef(op->sym, n);
                 break;
             }
             // fall through
@@ -727,7 +733,7 @@ static __forceinline void RecordOperands(Tuple *op, tagDAGNODE *n, int &isVolati
     }
 }
 
-// @ 0x100e29e0 open 88% layout: the original splits overlay tests and callbacks into a cold section and duplicates two control-point calls
+// @ 0x100e29e0 open 90% layout: the original keeps the thread block in esi throughout, tests operand kind 1 ahead of each kind switch, and has the overlay tests and callbacks in a cold section
 void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
 {
     tls_0.graph = graph;

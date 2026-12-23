@@ -82,21 +82,6 @@ int GSCallArgIsVulnerable(Tuple *call, unsigned index)
     return 1;
 }
 
-// @ 0x10051a70 open 80% schedule: with layout 0,1,2,7,3,6,4,5,8,9,10 the pool load still precedes clearing the shadow set
-void GSCleanupShadowParams()
-{
-    SbvFree(tls_f5e8);
-    tls_f5e8 = 0;
-    for (SymbolChunk *chunk = tls_11534->chunks; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
-            if (sym->kind != 0x10 && sym->shadowParams) {
-                SbvFree(sym->shadowParams);
-                sym->shadowParams = 0;
-            }
-        }
-    }
-}
-
 extern __declspec(thread) char tls_8[];
 
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own

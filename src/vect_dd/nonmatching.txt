@@ -8,5 +8,12 @@
 100ed270  open  95% other: direct byte compares replace the two mark loads and tests, and the shared return moves
 1015f5b0  open  82% schedule: clears the reference count before setting the graph flag; the failure block sits before the epilogue, with an extra jump, instead of after it
 1015f870  open  85% frame: one saved local instead of two and merged induction-variable checks
+10168940  open  91% layout: loop rotated to a bottom test, and the comparator copy sits in a stack local
+10168980  open  58% other: the original does not inline the std::less call in _Lbound, this STL does
+10168aa0  open  95% frame: 4-byte pad, needs frame:align=pad
+10168cc0  open  88% inline: the original keeps UTCPoolAllocator<...>::allocate out of line (a profile decision);
+10168df0  open  93% frame: 4-byte pad, needs frame:align=pad
+10168e60  open  91% frame: 4-byte pad, needs frame:align=pad
 101a4c60  open  71% inline: the original repeats the kind mask at each definition lookup; this build shares it and saves edi for the second operand
+101a8af0  layout  -
 101a9030  open  71% other: the duplicated kind mask collapses and the physical register test stays in the main body

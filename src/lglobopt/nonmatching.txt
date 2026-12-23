@@ -9,4 +9,4 @@
 101a7180  open  layout: the profile inverts the four FbvTestBit branches so the convert path falls out of the first test and the all-bits-set return sits in the cold tail; the compiler here keeps the return as the short jump
 101a7e70  open  other: the original aligns the stack to eight bytes and keeps the whole visit walk in one loop with the kind masks tested in separate cold blocks; this compiler spills the list pointer and splits the loop into two paths
 101a7fd0  open  84% schedule: layout 0,2,3,4,5,6,7,8,1 shares shl esi,cl across the masks and reverses the dec address; copyprop L8#2 off splits the shifts but adds a save of ebx
-1021e6e0  open  other: the original is a 1892-byte switch over tuple opcodes; reproducing its block layout byte-for-byte is impractical
+1021e6e0  open  87% regalloc: upper-bit loop, XMM size tests and repeated clear sequences

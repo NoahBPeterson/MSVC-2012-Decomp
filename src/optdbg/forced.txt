@@ -4,7 +4,10 @@ optdbg/allocate.cpp  ??$Allocate@$07VCDbgInfoGenerator@OptDbg@@AAPAUtagFUNC@@QAV
 optdbg/reaching.cpp  ??0ReachingNameAnalyzer@ReachingName@@QAE@PAUtagFUNC@@PAVCDbgInfoGenerator@OptDbg@@@Z  101dad00  frame align pad
 optdbg/symdefrange_s039.cpp  ??0SymDefRangeInfo@OptDbg@@QAE@PBDKUCV_LVARFLAGS@@@Z  101dad30  frame align pad
 optdbg/append.cpp  ?Append@?$GrowableBuffer@V?$PooledMemoryAllocator@$07@CPPCollectionClasses@@@CPPCollectionClasses@@QAEXPBXIPAPAX@Z  101db0f0  0,2,1,3,4,5
+optdbg/emitsavedsepcodesyminfo.cpp  ?EmitSavedSepCodeSymInfo@CDbgInfoGenerator@OptDbg@@AAEXXZ  101dbbc0  frame align pad
 optdbg/generator.cpp  ?ExposeImplicitDefinition@CDbgInfoGenerator@OptDbg@@IAEXXZ  101dbeb0  conv ?ExposeImplicitDefinition@CDbgInfoGenerator@OptDbg@@IAEXPAVTuple@@@Z dead=0
+optdbg/generatefilestaticsym.cpp  ?GenerateFileStaticSym@CDbgInfoGenerator@OptDbg@@IAEXKUCV_LVARFLAGS@@PBD1@Z  101dc5d0  frame align pad
+optdbg/generatelocalsym.cpp  ?GenerateLocalSym@CDbgInfoGenerator@OptDbg@@IAEXKUCV_LVARFLAGS@@PBD@Z  101dc660  frame align pad
 optdbg/normalized.cpp  ?GetNormalizedSymbolOffset@CDbgInfoGenerator@OptDbg@@SIJPAUtagSYM@@@Z  101dcce0  copyprop L8#1 off
 optdbg/locblk.cpp  ?MergeSymList@CDbgInfoGenerator@OptDbg@@IAEXPAUtagLOCBLK@@PAULocBlkList@12@@Z  101dcd70  frame align pad
 optdbg/switch.cpp  ?SwitchFile@BinaryAnnotation@CodeViewInfo@@QAE_NK@Z  101dced0  frame align pad

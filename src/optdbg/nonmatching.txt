@@ -1,27 +1,20 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101dacb0  open  inline: the original calls the list allocator's constructor out of line with the list itself as the allocator, this build inlines it
 101dadd0  open  -
 101dae80  open  -
 101daf00  open  -
-101db140  open  -
 101db230  open  -
 101db430  open  -
 101db6b0  open  -
 101db980  open  -
 101dba70  open  -
-101dbbc0  open  -
-101dbca0  open  -
 101dbd50  open  -
 101dbf10  open  -
 101dbfa0  open  -
 101dc180  open  -
 101dc2c0  open  -
-101dc5d0  open  -
-101dc660  open  -
 101dc730  open  -
 101dc8b0  open  -
 101dcab0  open  -
 101dcb40  open  -
 101dcbf0  open  -
-101dce40  open  -
 101dcf90  open  -

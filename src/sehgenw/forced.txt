@@ -6,10 +6,12 @@ sehgenw/emission.cpp  ?AddEITToEmitList@@YIXPAUtagEIT@@@Z  101824d0  0,2,3,1
 sehgenw/catch.cpp  ?TCFnewNode@@YIXXZ  10182540  0,2,3,1
 sehgenw/traversal.cpp  ?WvmEhgSetUnknownEhState@@YIXPAUtagFUNC@@@Z  10182bd0  0,1,2,3,4,6,7,5
 sehgenw/state.cpp  ?WvmEhgPropagateEhStateTup@@YIHPAVTuple@@H@Z  10182e00  0,1,2,3,5,8,9,10,11,6,7,4; reg state ebx; reg changed edi
+sehgenw/exceptinsertscopeexit.cpp  ?ExceptInsertScopeExit@@YIXPAVTuple@@000@Z  101838b0  0,1,3,5,6,7,8,9,15,17,18~,14,20,21,23,2,4,22,16,10,11,19/12,13
 sehgenw/traversal.cpp  ?ExceptPrevInstrOrLab@@YIPAVTuple@@PAV1@@Z  10183a40  0,5,1,2,6,3,4
 sehgenw/catch.cpp  ?TCFinCatch@@YIPAUtagEXCEPTINFO@@XZ  10183aa0  0,1,3,4,2
 sehgenw/catch.cpp  ?TCFinFinally@@YIPAU_finally_info@@XZ  10183ad0  0,1,3,4,2
 sehgenw/traversal.cpp  ?WvmTryEnclosedBy@@YIHPAVTuple@@0@Z  10183e80  0,1,3,4,2~,5,6
+sehgenw/wvmsplittryfault.cpp  ?WvmSplitTryFault@@YIXPAVTuple@@00@Z  10183ea0  0,1,7,2,4,5,6,8,10,3/9
 sehgenw/emission.cpp  ?ExceptMakeScopeExit@@YIPAVTuple@@P6IXPAV1@0@Z00@Z  101b3230  frame align pad; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4
 sehgenw/sehinfo.cpp  ?TCFenclosingSEHTry@@YIPAUtagSEHINFO@@XZ  101f9720  reg _p$1 ecx
 sehgenw/eh.cpp  ?WvmEhMoveCodeOut@@YIXPAVTuple@@00@Z  101f97e0  reg t132 eax

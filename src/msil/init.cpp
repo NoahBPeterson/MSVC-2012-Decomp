@@ -11,6 +11,3 @@ void __fastcall MSILFixMkRefAny(tagFUNC *func) { }
 
 // @ 0x101fc9a0 open other: 1182-byte MSILCreateGlobalVars; module/segment/init struct layouts unknown
 void __fastcall MSILCreateGlobalVars(tagMOD *mod) { }
-
-// @ 0x101fdc80 open other: 1608-byte MSILInit; PE/CLI header layouts and Win32 import thunks unknown
-void __fastcall MSILInit(tagMOD *mod, unsigned short *filename, tagSYMBOL **syms, unsigned short count) { }

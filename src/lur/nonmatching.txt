@@ -1,6 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10049c70  open  layout: the profiled compiler reordered the invariant tests and the prologue differs
 1004a170  open  layout: the profiled compiler moved the opcode-range and zero-trip blocks to a cold area
+1004a240  open  92% frame: the original saves ebx and esi after the early tests on the type, so that its
 1004a470  open  other: the build keeps the loop in esi and the tuple in edi but lets the recursive helper spill the
 1004a8c0  open  other: the list/array walks, the hash-table calls and the
 1004ab70  open  layout: the action switch and the range check live in a cold block in the original; the build keeps
@@ -8,7 +9,7 @@
 1004ad50  open  other: needs the TLS hash layout and the profiled block order
 1004b070  open  other: the kind dispatch and the two invariant helpers are reproduced, but the rare-block layout and register choices differ
 1004b920  open  other: both the plain-instruction and intrinsic paths are reproduced; the argument setup differs
-100866b0  open  76% schedule: fixed LurEndUnroll(func, int, int) and moved SsaClearContainingBlocks into the else branch; with layout:0,5,7,6,8/1,2,3,4 + conv:LurEndUnroll=dead=1 only the merged memset `add esp, 0x18` (vs two `add esp, 0xc`) differs (272/275 bytes match)
+100866b0  open  92% schedule: with layout:0,5,7,6,8/1,2,3,4 only the cleanup after the two memset calls differs: this build merges it into one `add esp, 0x18`, the original has `add esp, 0xc` after each
 10086940  open  other: the guard and the per-tuple rewrite call are reproduced, but the TLS test and block order differ
 100869c0  open  other: needs the exact unroll-amount interface and the profiled block order
 10086ac0  open  other: the heuristic tree is reconstructed but its many
@@ -27,6 +28,7 @@
 10089730  open  regalloc: the build swaps the 0xfff mask and the constant 8 between esi and edx, emits a branchless sbb/neg for the final comparison, and returns the first three opcodes through a rotated test
 10089ad0  open  layout: the profiled compiler moved the NoCodeGenPass and byte_8 blocks to a cold area
 10089b90  open  60% schedule: whole body; with layout:0,3,4,1,2 and ftail:L10#1=off every instruction matches except pop esi hoisted before loading tls_efcc instead of repeated before each ret
+10089d70  open  92% regalloc: with a, b, both kinds and noCodeGen forced into esi, edi, bl, dl and eax, what is left is the constant 2 kept in edx (noCodeGen is spilled for it), the last test of each kind, which the original makes on the register, and the block order
 1008a0f0  open  layout: the profiled build moves all but the TLS guard into a cold piece, keeps the worklist in a fixed 16-entry frame array and rotates several loops; this compiler lays the body out inline, so the block placement and the register assignment of the hot/cold paths cannot be reproduced without the profile
 1008a140  open  80%
 1008a3a0  open  94% regalloc: profiled build keeps t in esi and value in edi and moves the NoCodeGenPass kind checks to a cold area; the plain build swaps esi/edi, inlines those checks and keeps a zero register

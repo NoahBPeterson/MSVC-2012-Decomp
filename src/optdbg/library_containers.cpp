@@ -1,5 +1,7 @@
 // @ 0x101dd140 exact
 // @ 0x101dd180 exact
+// @ 0x101dd1c0 exact
+// @ 0x101dd230 exact
 // Library container members from optdbg.obj.
 #include "pool.h"
 #include <vector>

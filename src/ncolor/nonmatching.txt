@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10055f10  open  82% regalloc: current block and weight spill around calls and the hash loop uses another induction register
 10065930  open  83% layout: suffix scan, null names and parameter search have a different block order
 10066040  open  92% frame: missing stack realignment, dead cost sum and different live ranges across use and definition loops
 10066600  open  91% layout: the memory and subregister paths remain in the main body instead of a cold range

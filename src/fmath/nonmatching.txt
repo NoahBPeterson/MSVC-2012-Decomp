@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100f3400  open  frame: the original reuses one aligned double slot for both operands and reads the pointers from the stack
-100f3460  open  83% frame: frame align pad gives the 12-byte frame and value at ebp-12; still left, _FMput takes round at ebp+8 and value above it in the original, probably the link's reordering of stack arguments for a padded callee, which no line forces
 100f3860  open  other: LTCG passes both inputs in registers rather than on the stack and omits the eight-byte frame alignment
 100f38b0  open  other: as for addition, LTCG changes the input convention and omits stack realignment
 100f52e0  open  other: LTCG places value before round on the stack and keeps precision in edx across _FMcheck

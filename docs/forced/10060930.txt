@@ -1,0 +1,5 @@
+# ActualsToFormals (src/inline/actuals.cpp): the guessed profile of the helpers it has in line, for its marker's `lines`.
+# The keys are the ones of the in-line copies. A side that never ran is what the original has in its cold piece.
+counts ?RemoveSrcHere@@YIXPAVTuple@@0@Z entry=1000 fill L158#1=0/1 L160#1=0/1 L164#1=1/0
+counts ?DropFromMarklist@@YIXPAPAUtagTUPLELIST@@PAVTuple@@@Z entry=1000 fill L158#1=1/0
+counts ?NeedsConversion@@YIHPAVTuple@@ABQAUtagSYM@@@Z entry=1000 fill L157#2=1/999 L158#1=1/0

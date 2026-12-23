@@ -16,17 +16,6 @@ Tuple *CgiVmInstrWithDstAndSrc(Tuple *instr, unsigned long opcode, Tuple **args)
     return CgiVmInstrGenerateDst(instr, MakeUnaryNoDst(opcode, *(TupleType *)&g_103fa5ec, base, InsertAfter, instr));
 }
 
-// @ 0x1024fb80 open schedule: the original interleaves the global loads with the argument pushes
-Tuple *CgiVmInv(Tuple *instr, Tuple **args, unsigned long opcode)
-{
-    Tuple *base = CgiGenIndirectionResult(instr, *(TupleType *)&g_103fa5e8, args[0], 0);
-    TupleType ty = *(TupleType *)&g_103fa5ec;
-    Tuple *t = MakeInstr(opcode, InsertAfter, instr, ty);
-    AppendSrc(t, args[1]);
-    AppendSrc(t, base);
-    return CgiVmInstrGenerateDst(instr, t);
-}
-
 // @ 0x1024fc60 exact
 Tuple *CgiVmWrite(Tuple *instr, Tuple **args)
 {

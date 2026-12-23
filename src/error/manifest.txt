@@ -1,5 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 error/remaining.cpp  ?warning@@YAXIHZZ  100fa1c0  ltcg /Zc:wchar_t-
+error/warning_table_map.cpp  ??$insert@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@VWARNING_TABLE@@U?$less@PAUtagMOD@@@std@@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@@std@@@std@@@1@$$QAU?$pair@PAUtagMOD@@VWARNING_TABLE@@@1@@Z  100fb5e0
+error/warning_table_map.cpp  ??$_Fn@V?$UTCPoolAllocator@$0DA@U?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@std@@@@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0DA@U?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@std@@@@PAU?$pair@QAUtagMOD@@VWARNING_TABLE@@@1@$$QAU?$pair@PAUtagMOD@@VWARNING_TABLE@@@1@@Z  100fb640
 error/sync.cpp  ?FinishSyncDiagnostic@@YAXXZ  101ed760  ltcg
 error/reporting.cpp  ?SetErrorReportingMode@@YIXXZ  101ed7f0
 error/sync.cpp  ?StartSyncDiagnostic@@YAXXZ  101ed840  ltcg

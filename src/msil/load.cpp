@@ -14,19 +14,6 @@ Tuple * __fastcall MSILLoadVirtFunc(Tuple *first, Tuple *second, Tuple *where)
     return result;
 }
 
-// @ 0x101feba0 open other: the metadata token conversion for loadobj is not fully reconstructed
-Tuple * __fastcall MSILLoadObj(tagCILMETASCOPE *scope, Tuple *first, Tuple *second, Tuple *third)
-{
-    TupleType ty = first->type;
-    Tuple *reg = Tuple::MakeTmpReg(ty);
-    Tuple *u1 = Tuple::MakeTmpUnary(0x50d, first->type, first, &Tuple::InsertBefore, third);
-    Tuple *intr = Tuple::MakeIntrinsic(0x50d, ty, reg, u1->dst, 0, 0, 0, 0, &Tuple::InsertBefore, third);
-    reg->field_24->definer = intr;
-    Tuple *result = Tuple::Copy(reg, MEMPOOL_DEFAULT);
-    result->prev = first->prev;
-    return result;
-}
-
 // @ 0x101fec70 open other: the static-field symbol lookup is not fully reconstructed
 Tuple * __fastcall MSILLoadStaticField(tagCILMETASCOPE *scope, Tuple *first, Tuple *second)
 {

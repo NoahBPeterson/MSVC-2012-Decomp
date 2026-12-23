@@ -9,6 +9,10 @@ extern AccessControlled<int, ValidateNoWorkerWrite> EmitIDRefProcSym;
 
 namespace DebugInfoClasses {
 
+struct AnnotationBuffer {
+    void sub_10119070(const unsigned char *, unsigned); // Array<unsigned char, 0x400, PooledMemoryAllocator<0>>::Append
+};
+
 // @ 0x10119a40 exact
 void DebugSSymbols::db_funcend()
 {
@@ -46,14 +50,14 @@ void DebugSSymbols::db_attrSlotSym(tagSYMBOL *sym)
     unsigned x = ((sym->field_20 >> 0xd) & 1) * 2;
     unsigned result = ((x ^ f) & 2) ^ f;
     buffer.sub_1011a540(result);
-    buffer.sub_100fe480((const unsigned char *)name, len);
+    ((AnnotationBuffer *)&buffer)->sub_10119070((const unsigned char *)name, len);
 }
 
 struct TlsA { void *field_0; };
 struct TlsB { unsigned char field_0[8]; void *field_8; };
 struct TlsC { unsigned char field_0[0x2c8]; IdScopeManager *field_2c8; };
 
-// @ 0x101bedf0 open schedule: the original loads the TLS base before the annotation argument (a pure register-order difference)
+// @ 0x101bedf0 forced reg _ann$1#1 ecx
 void DebugSSymbols::db_inlineSite(tagLOCBLK *block, CodeViewInfo::BinaryAnnotation *ann)
 {
     LocDetail *detail = (LocDetail *)block->field_10;
@@ -71,12 +75,8 @@ void DebugSSymbols::db_inlineSite(tagLOCBLK *block, CodeViewInfo::BinaryAnnotati
     buffer.sub_10119cf0(0);
     buffer.sub_10119cf0(0);
     buffer.sub_10119cf0(id);
-    buffer.sub_100fe480(ann->field_20, len);
+    ((AnnotationBuffer *)&buffer)->sub_10119070(ann->field_20, len);
 }
-
-struct AnnotationBuffer {
-    void sub_10119070(const unsigned char *, unsigned); // Array<unsigned char, 0x400, PooledMemoryAllocator<0>>::Append
-};
 
 // @ 0x101bec10 forced frame align pad
 #pragma intrinsic(strlen)
@@ -99,21 +99,6 @@ void DebugSSymbols::db_annotation(tagSYMBOL *sym)
     }
 }
 #pragma function(strlen)
-
-// @ 0x101beeb0 open regalloc: the original keeps the symbol in ebx and the name in the dead argument slot
-void DebugSSymbols::db_regsym(tagSYMBOL *sym)
-{
-    char *name = sub_101193c0(sym, 0, 0);
-    char *end = name;
-    while (*end)
-        ++end;
-    unsigned len = end - name + 1;
-    buffer.sub_1011a540(len + 8);
-    buffer.sub_1011a540(0x1106);
-    buffer.sub_10119cf0(sym->field_2c);
-    buffer.sub_1011a540(g_10022368[sym->field_5f->field_20]);
-    buffer.sub_100fe480((const unsigned char *)name, len);
-}
 
 // @ 0x101bef30 forced frame align pad
 void DebugSSymbols::db_sepstart(tagSYMBOL *sym1, tagSYMBOL *sym2, long arg3, long arg4)

@@ -1,4 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10136d50  open  81% inline: _Distance2 stays a call in the original; the tag temporary takes _Num's slot there
+10136e40  open  76% inline: with /Ob1 operator!= is inlined, with /Ob0 the operator++ wrapper is not
+10136e70  layout  -
 10138470  open  86% frame: this spills at -12 and the first vector comparison is repeated before the loop
 101cd6c0  open  frame: the original reserves a 0x20-byte frame for the two edge iterators; the build keeps iterators in registers
 101cd7a0  open  frame: the original tests PogoMasterFlag before setting up a frame; the build establishes a frame pointer first

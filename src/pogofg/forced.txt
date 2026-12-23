@@ -3,3 +3,4 @@ pogofg/pogo_s048.cpp  ?PogoFgAnnotateFlowGraph@@YIHPAUtagFUNC@@@Z  1020a210  fra
 pogofg/pogo_s048.cpp  ?PogoFgConnectScaleBlock@@YIXPAUtagFUNC@@PAUtagBLOCK@@1@Z  1020ab30  frame align pad
 pogofg/pogo_s048.cpp  ?PogoFgDisengageProbabilityMode@@YIXPAUtagFUNC@@@Z  1020af50  reg _t$1 ecx
 pogofg/pogo_s048.cpp  ?PogoFgExpandFlow@@YIHPAUtagFUNC@@@Z  1020b0a0  frame align pad
+pogofg/pogofgscalecount.cpp  ?PogoFgScaleCount@@YII_J@Z  1020e260  0,1,2,3,4,5,6,7,9,8,10,11,12,13,14,15,16

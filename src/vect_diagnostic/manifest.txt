@@ -1,2 +1,3 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+vect_diagnostic/queueparallelizationdiagnostic.cpp  ?QueueParallelizationDiagnostic@VectorizerDiagnosticManager@@QAEXPAVTuple@@W4LUR_ANALYSIS_RESULT@@@Z  101eb960
 vect_diagnostic/vect.cpp  ?enqueueDiagnosticHeader@VectorizerDiagnosticManager@@AAEXPAUtagLOOP@@H@Z  101eba40

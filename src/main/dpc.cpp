@@ -21,23 +21,6 @@ extern __declspec(thread) TlsState tls_0;
 void __fastcall startproc(void *);
 void __fastcall ModStartFunction(void *);
 
-// @ 0x101d44c0 open schedule: the original uses ebx as a zero register and saves/restores registers at different points
-void __fastcall EmitDPCInvocation(tagFUNC *func)
-{
-    TlsState *st = &tls_0;
-    if (st->field_11598)
-        return;
-    if (!AbortInProgress)
-        ExitPass(0x80);
-    st->field_dcbc = 0;
-    WriteHLSLByteCode(func);
-    st->field_dcbc = 0;
-    void *p = *(void **)func;
-    void *frame = *(void **)((char *)p + 0x58);
-    if (frame)
-        PublishFrame((char *)frame + 0x50);
-}
-
 extern __declspec(thread) int tls_dcbc;
 extern __declspec(thread) int tls_dcf4;
 extern __declspec(thread) int tls_11598;

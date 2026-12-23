@@ -310,35 +310,7 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
     InsertAfter(owner->last, pragma);
 }
 
-// @ 0x10214af0 open other: the original mixes strncmp with block splitting; register allocation differs
-void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func)
-{
-    int split = 0;
-    tagBLOCK *b = func->graph->first;
-    while (b) {
-        Tuple *t = PogoOptBlockFindCodesegTuple(b);
-        char *seg = t ? (char *)PogoOptExtractSegName((tagSYMBOL *)t->field_28, 0) : 0;
-        if (t && seg) {
-            tagSYMBOL *base = extract_base_text_segm(func->symbol);
-            if (strncmp((const char *)base->name, seg, strlen((const char *)base->name)) != 0) {
-                Tuple *n = FindNextOpcodeBB(b->first, 0x595);
-                if (n) {
-                    FgSplitBlock(func, b, n->next);
-                    PogoOptCanonBlock(func, b, 1);
-                }
-            }
-        }
-        PogoOptRemoveCodesegInBB(b);
-        if (!split && FindNextInstrBB(b->first))
-            split = 1;
-        b = b->next;
-    }
-    if (split)
-        FgBuildFlowGraphMinimal(func, false);
-    if (tls_1073c != 2)
-        FgNumberBlocksHelper(func->graph, func->symbol, 1);
-}
-
+void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func);
 // @ 0x10213cb0 open other: the original keeps several trace lists on the stack; register allocation differs
 tagTRACE *__fastcall PogoOptBuildRuns(tagFUNC *func)
 {
@@ -381,19 +353,7 @@ void __fastcall PogoOptRelocateSepCode(tagFUNC *func, tagPOGOSEPCODE *sep)
     }
 }
 
-// @ 0x10214ef0 open other: the original reorders four block lists with a different register allocation
-void __fastcall PogoOptMoveBlock(tagBLOCK *a, tagBLOCK *b, tagFUNC *func, int flag)
-{
-    if (a == b)
-        return;
-    a->prev->next = a->next;
-    a->next->prev = a->prev;
-    a->prev = b->prev;
-    a->next = b;
-    b->prev->next = a;
-    b->prev = a;
-}
-
+void __fastcall PogoOptMoveBlock(tagBLOCK *a, tagBLOCK *b, tagFUNC *func, int flag);
 // @ 0x10213730 open other: the original applies directed code motion through a byte-coded annotation; control flow differs
 void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
 {

@@ -1,3 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101e0ee0  open  97% schedule: with the dead this of GetGenKillSet dropped (conv) and the function pointer forced into ecx, what is left is that the original reads block back after t = t->next, and the loop test stands at the top
 101e1930  open  86% inline: the original calls the iterators' operator!=, and with that call forced and shrinkwrap off only the size of the frame differs: 0x18 bytes with an unused lowest word, 0x14 here
+101e1cf0  open  79% inline: the original kept _End, the list iterator operator!= and _Uhash_compare::operator() as calls (cold profile), this build inlines them; forcing all three out of line gets the calls right but leaves a rotated loop and an extra ecx setup

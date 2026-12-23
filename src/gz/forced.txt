@@ -1,3 +1,4 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 gz/rtcuninitaddsym.cpp  ?RtcUninitAddSym@@YIXPAUtagSYM@@@Z  100faa60  shrinkwrap off
 gz/emit_init.cpp  ?RtcEmitInitialization@@YIXXZ  1018de60  0,2,4,1,3; shrinkwrap off; speed off
+gz/rtcuninituse.cpp  ?RtcUninitUse@@YIXPAVTuple@@HPAUtagSYM@@@Z  1018fe00  0,2,4/1,3

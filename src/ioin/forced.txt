@@ -1,7 +1,9 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+ioin/ilmap_open.cpp  ?ilmap_open@@YIXPAG0PAUtagILMAP@@@Z  100fba90  0,1,2,3,4,6/5
 ioin/wide_string.cpp  ?zswread@@YIXPAUtagILMAP@@PAGH@Z  100ff630  0,1,2,3,5/4; speed off
 ioin/key.cpp  ?keyread@@YIKPAUtagILMAP@@@Z  10123340  0,2,3,1
 ioin/loread.cpp  ?loread@@YIJPAUtagILMAP@@@Z  10123970  0,1,3,2
+ioin/il_file.cpp  ?il_file@@YIPAU_iobuf@@PAG00@Z  1012e8d0  0,1,2,3,4,5,7,9/6,8
 ioin/shread.cpp  ?shread@@YIFPAUtagILMAP@@@Z  10130090  0,1,3,2
 ioin/zsread.cpp  ?zsread@@YIXPAUtagILMAP@@PADH@Z  10187bf0  0,1,2,3,5/4
 ioin/encoded_values.cpp  ?primtype_read@@YIIPAUtagILMAP@@@Z  10197950  0,1,3,4,6,5/2; reg map edx; prio map first; reg prefix ebx; reg ch#2 cl; reg ch#3 ch; speed off

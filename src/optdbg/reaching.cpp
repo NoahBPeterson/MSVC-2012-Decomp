@@ -1,4 +1,6 @@
 // build: ltcg
+// @ 0x100fe900 exact
+// @ 0x101dab40 exact
 // ReachingNameAnalyzer constructors (optdbg.obj).
 #include "fleet/optdbg_s038.h"
 #include <unordered_map>

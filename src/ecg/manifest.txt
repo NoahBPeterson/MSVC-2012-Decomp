@@ -3,6 +3,7 @@ ecg/queries.cpp  ?ECGGetInvadingTypesFromEntryPoint@@YIXPAUtagSYMBOL@@PAUtagBV@@
 ecg/addvirtualcall.cpp  ?AddVirtualCallForClass@@YIXIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@IAAPAUVirtualCall@@@Z  10053730
 ecg/queries.cpp  ?IsConstructor@@YIHPAUtagSYMBOL@@@Z  100718c0
 ecg/library_containers.cpp  ?erase@?$list@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@QAE?AV?$_List_iterator@V?$_List_val@U?$_List_simple_types@PAVTuple@@@std@@@std@@@2@V?$_List_const_iterator@V?$_List_val@U?$_List_simple_types@PAVTuple@@@std@@@std@@@2@@Z  100fcbc0
+ecg/agentq05_set_insert.cpp  ?insert@?$_Tree@V?$_Tset_traits@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@VCallGraphNodeSymbolPairLess@@V?$UTCPoolAllocator@$07U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@std@@@std@@@std@@_N@2@$$QAU?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@2@@Z  100fcfc0  ltcg
 ecg/library_containers.cpp  ??$_Fn@V?$UTCPoolAllocator@$03U?$_List_node@U?$pair@QBDI@std@@PAX@std@@@@U?$pair@QBDI@std@@U23@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$03U?$_List_node@U?$pair@QBDI@std@@PAX@std@@@@PAU?$pair@QBDI@1@$$QAU41@@Z  100fd250
 ecg/virtual_callees.cpp  ?ECGAddTemporaryVirtualCallee@@YIXPAUtagCALLGRAPHNODE@@0PAUtagSYMBOL@@G@Z  100fd290
 ecg/library_containers.cpp  ?_Hash_seq@std@@YIIPBEI@Z  101333a0

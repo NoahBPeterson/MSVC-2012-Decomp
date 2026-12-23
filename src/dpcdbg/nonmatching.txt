@@ -1,10 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1023da00  open  type: constructor with inlined STL allocator calls
-1023dc60  open  type: the two std::map allocator types match, but the D3D singleton conversion
 1023df40  open  other: pool-allocator range iteration
 1023e180  open  other: walks function tuples and internal helpers
 1023e3e0  open  other: tuple manipulation with internal helpers
-1023e5d0  open  other: inlined wcslen idiom with edx=0 and buffer in ebx not reproducible
 1023e740  open  other: iterates pool-allocated std::map and calls internal symbol helpers
 1023e8a0  open  other: TLS symbol table and std::map::find inlining not reproduced
 1023e9b0  open  type: needs LOCBLK internals and helper calls

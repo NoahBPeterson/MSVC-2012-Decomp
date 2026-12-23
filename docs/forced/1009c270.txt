@@ -1,0 +1,15 @@
+# GlobalOptimize (src/globopt/globaloptimize.cpp). The profile is measured: how often each branch of the shipped c2.dll
+# went each way while it compiled 95 C++ files with /O1, /O2 and /GL (c2scope, tools/c2count.py). The branches to thirteen
+# rare blocks have guessed weights instead, in the order in which the original has those blocks.
+frame ?GlobalOptimize@@YIXPAUtagFUNC@@@Z align on
+speed ?GlobalOptimize@@YIXPAUtagFUNC@@@Z off
+conv ?SsaOptimize@@YIXPAUtagFUNC@@HHHHHH@Z dead=5
+conv ?SsaOptimize@@YIXPAUtagFUNC@@HHH@Z dead=1
+conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+conv ?GoptUpdateDataFlow@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z dead=1
+conv ?LoptInitFunc@@YIXPAUtagFUNC@@@Z dead=0
+conv ?LoptTermFunc@@YIXPAUtagFUNC@@@Z dead=0
+reg ?GlobalOptimize@@YIXPAUtagFUNC@@@Z _unroll$1 ebx
+reg ?GlobalOptimize@@YIXPAUtagFUNC@@@Z _func$GSCopy$1 edi
+counts ?GlobalOptimize@@YIXPAUtagFUNC@@@Z entry=35261 fill L14#1=0/35261 L31#1=0/35261 L36#1=31182/5 L40#1=30442/4819 L14#2=0/35261 L14#3=0/35261 L15#1=0/35261 L15#2=30387/800 L15#3=800/0 L82#1=35261/209744 L97#1=0/35261 L114#1=30487/700 L120#1=30502/4759 L132#1=0/35261 @575=0 @576=35261 L154#1=210859/42607 @573=35261 @574=218205 L164#1=23687/7500 L172#1=30941/4320 L197#1=35261/7293 L201#1=30687/500 L220#1=0/35261 @867=0 @868=35261 L224#1=189981/37813 L227#1=189981/37813 @865=35261 @866=192533 L231#1=35261/0 L233#1=33182/2079 L243#1=138/35123 L249#1=0/35261 L84#1=209744/3014443 L85#1=10/90 L97#2=0/35261 L99#1=30787/400 L154#2=31758/10849 L176#1=26427/900 L220#2=11764/23497 L224#2=28966/8847 L227#2=28966/8847 L243#2=34208/915 L249#2=0/35261 L249#3=0/35261 L54#1=4819/0 L71#1=30887/300 L73#1=30442/4819 L14#4=0/35261
+counts ?GoptRefreshFlow@@YIXPAUtagFUNC@@@Z entry=1000 fill @13=31437 @14=701

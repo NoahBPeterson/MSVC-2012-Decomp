@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101c0430  open  other: STL stream iteration and comparison; source shape not recovered
 101c04d0  open  63% regalloc: frame align on still lacks the shared zero in edi for the stream conversion and terminator test; reg k0 edi is not reached
-101c0660  open  schedule: the original pushes ecx first and loads tls_index before fs:[0x2c]
+101c0660  open  schedule: with frame align pad every instruction is there; the original pops the argument of the first fflush before the second __iob_func call, ours pops both together
 101c0710  open  91% schedule: the original keeps the security cookie at [ebp-8] and the size constant at 0x412

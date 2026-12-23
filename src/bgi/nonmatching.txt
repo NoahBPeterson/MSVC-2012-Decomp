@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101c3ad0  open  regalloc: the original saves t in [ebp-4] and sym in ebx, builds the TupleType argument to MakeSym through push ecx/mov edi,esp, and uses esi for the address tuple across the branch; the build has no ebp locals and uses edi differently
-101c3b90  open  other: the original uses a two-step TLS dereference through [tls+0x850] then +0x398 and ranges the flags value; the build uses the tls_850 symbol directly and folds the range check into add/cmp
 101c3c20  open  other: needs the symbol appearance walk
 101c3d20  open  other: needs the intrinsic appearance walk
 101c3e70  open  -
@@ -14,7 +13,6 @@
 101c4a60  open  other: needs the vulnerable appearance walk
 101c4be0  open  other: needs the second pass walk
 101c4dd0  open  other: needs the parameter shadowing walk
-101c4fb0  open  other: the 64-bit shifts of the stack-passed value are done in place with shrd/sar and [ebp+0xc] as scratch; the build uses two extra callee-saved registers and a wider epilogue
 101c5010  open  other: body needs the exact Tuple graph walks
 101c5150  open  other: body needs the exact list and SDSU walks
 101c5550  open  other: body needs the exact intrinsic SDSU walks
@@ -26,7 +24,6 @@
 101c5d20  open  other: needs the address-taken walk
 101c5e40  open  -
 101c6010  open  other: needs the memory colouring walk
-101c6420  open  -
 101c64c0  open  other: needs the entry colouring walk
 101c6680  open  other: needs the local colouring walk
 101c6890  open  regalloc: the compiler puts the atomic counter in ecx and defers saving esi/edi past the early exit; the original keeps it in esi and saves both in the prologue
@@ -48,13 +45,9 @@
 101c81e0  open  other: needs the write-check library walk
 101c82d0  open  other: needs the alloca instrumentation walk
 101c85d0  open  -
-101c8690  open  regalloc: the original uses ecx as the return-value pointer throughout and reads the tuple from edx, folding the result stores into the shared epilogue; the build swaps the arguments (ecx=tuple, edx=result) and emits separate returns
-101c87a0  open  other: the original follows the tuple's def chain through FindDefSym and checks symbol flags at +0x34/+0x3f/+0x35; the build uses a simpler IsBetween loop
 101c8a80  open  other: the call sequence needs the exact LTCG-dropped arguments of MakeCall and Copy
-101c8b50  open  -
 101c8c10  open  other: needs the intrinsic replacement walk
 101c8f30  open  other: the original inlines a two-byte-at-a-time strcmp with cmp/test-bl branches and keeps name in edi without a stack frame; the build calls strcmp and needs an ebp frame holding the name pointer
-101c8ff0  open  other: the original reverses the list, walks it calling SSGetBESym/ChangeSymbolAlignment/allotemp/InsertGuardAfter, and restores stack alignment from TLS; the build just sums the +0x28 field of each symbol
 101c90b0  open  other: needs the alloca uncolour walk
 101c91c0  open  other: needs the exit uncolour walk
 101c92d0  open  other: needs the stack uncolour walk

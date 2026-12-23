@@ -1,10 +1,11 @@
 // Printing floating-point data in the emitted listing.
 #include "fleet/mdlistw_s058.h"
 
-// @ 0x101f4c10 open schedule: the build uses cmp ecx,0x1004 where the original uses sub ecx,0x1004 (one opcode byte)
+// @ 0x101f4c10 exact
 void __fastcall WvmMdPrintFloatObject(int kind, char *data, long count)
 {
-    if (kind != 0x1004) {
+    switch (kind) {
+    case 0x1008:
         do {
             tls_98a0 = 0;
             LiPrint(szNewline);
@@ -13,7 +14,8 @@ void __fastcall WvmMdPrintFloatObject(int kind, char *data, long count)
             LiSetColumn(16);
             tls_98a0 += LiPrint(g_1003aec4, *(double *)data);
         } while (--count);
-    } else {
+        break;
+    case 0x1004:
         do {
             tls_98a0 = 0;
             LiPrint(szNewline);
@@ -22,5 +24,8 @@ void __fastcall WvmMdPrintFloatObject(int kind, char *data, long count)
             LiSetColumn(16);
             tls_98a0 += LiPrint(g_1003aec4, *(float *)data);
         } while (--count);
+        break;
+    default:
+        __assume(0);
     }
 }

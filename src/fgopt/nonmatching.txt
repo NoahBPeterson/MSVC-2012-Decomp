@@ -15,7 +15,12 @@
 100b4d10  open  93% regalloc: whole body, all but one jmp of the original's instructions. Left: ours pushes ebx and edi
 100b4e10  open  91% other: whole body; the walk, the size rule and the merge as the original. Left: the size
 100b6d60  open  other: full 782-byte body present (a state machine); the compiler's register allocation
+10166ad0  open  92% inline: the original passes the dead deleting-destructor flag in ecx, ours pushes 0
 10166c10  open  other: too many instructions; source structure and register allocation differ
+10166d60  open  60%
+10166d90  open  95% frame: 4-byte pad, needs frame:align=pad
+10166e90  open  87% inline: pair converting constructor inlined here, a call in the original
+10167010  layout  -
 10167260  open  other: the original shares bases in callee-saved registers and has no null checks at these points; source structure differs
 10177ff0  open  other: full 788-byte body present (a state machine); instruction selection, register
 10184900  open  91% frame: the original has an extra stack slot and separates register and SSA cleanup
@@ -23,6 +28,7 @@
 10197990  open  87% regalloc: whole body; with 7 registers forced (hops edx, p edi, t esi, t338 esi, t339 ecx, t342 ecx,
 1019d8f0  open  other: the full decision tree and the cold merge chain are present, but the 1016-byte profiled region with its many helpers has not been reproduced byte-exactly
 101a8480  open  regalloc: the full body and both cold paths are here, but the build keeps the third tuple argument in edi and the first DAG tuple in esi where the original keeps the argument on the stack and uses edi for the tuple
+101c2250  open  97% other: _Next default-init store (and [ebp-4],0) survives in the original (kept by its EH region before late removal); every other instruction matches
 101c2440  open  other: not attempted; 222-byte function with seven helpers
 101c2520  open  other: not attempted; 602-byte function with many branches
 101c27c0  open  other: not attempted; 203-byte function with four pointer arguments

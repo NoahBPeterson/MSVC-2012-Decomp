@@ -3,12 +3,15 @@ main/pass_lifecycle.cpp  ?endproc@@YIXXZ  10065ee0
 main/workers.cpp  ?ProcessFunction@@YIXPAUtagFUNC@@@Z  10095cf0  /EHs-c-
 main/timing.cpp  ?EndTiming@WorkQueue@@EAEXPAUtagSYMBOL@@@Z  10095e60
 main/timing.cpp  ?StartTiming@WorkQueue@@EAEXPAUtagSYMBOL@@@Z  10095e80
+main/agentq11_tree_erase.cpp  ?_Erase@?$_Tree@V?$_Tmap_traits@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAX@2@@Z  10096060
 main/pool_delete.cpp  ??_GThreadPool@@QAEPAXI@Z  100f22e0  ltcg /Ob1 /EHs-c-
 main/parallel.cpp  ?DestroyThreadPool@@YIXXZ  100f2370  ltcg /Ob1 /EHs-c-
 main/startup.cpp  ?CompileTargetsClr@@YI_NXZ  100f2d80  /Ob1
 main/parallel.cpp  ??0WorkQueue@@QAE@XZ  100f2eb0  ltcg /Ob1 /EHs-c-
 main/library_tree.cpp  ?_Tidy@?$_Tree@V?$_Tmap_traits@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@$0A@@std@@@std@@IAEXXZ  100f32c0
 main/startup.cpp  ?nextword@@YAPAGXZ  100f9700  /Ob1
+main/library_tree.cpp  ?_Tidy@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@VWARNING_TABLE@@U?$less@PAUtagMOD@@@std@@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@@$0A@@std@@@std@@IAEXXZ  100fa1a0
+main/library_tree.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$0DA@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@@@Z  100fa970
 main/startup.cpp  ?CheckAndSet@InterlockedBoolean@@QAE_NXZ  100fb560  /Ob1
 main/destroylocks.cpp  ?destroy_locks@@YIXXZ  100fb580
 main/workers.cpp  ??$HeapDelete@Vrwlock@@@@YIXPAVrwlock@@@Z  100fb5d0  /EHs-c-
@@ -16,5 +19,6 @@ main/startup.cpp  ?CompileTargetsWinRT@@YI_NXZ  100fbca0  /Ob1
 main/startup.cpp  ?AddFunctionToEnclosingAggregateType@@YIXPAUtagSYMBOL@@PAUtagRICHTYPE@@@Z  100fcda0  /Ob1
 main/list.cpp  ??$MscListUnlink@UtagMOD@@@@YIXPAUtagMOD@@PAPAU0@0@Z  101d42c0
 main/list.cpp  ??$MscListUnlink@UtagMOD@@@@YIXPAUtagMOD@@PAPAU0@@Z  101d42e0
+main/emitdpcinvocation.cpp  ?EmitDPCInvocation@@YIXPAUtagFUNC@@@Z  101d44c0
 main/exception.cpp  ?GetDllName@@YIXPAU_EXCEPTION_POINTERS@@PAG@Z  101d4570
 main/dpc.cpp  ?ProcessDPCInvocation@@YIXPAUtagFUNC@@@Z  101d45a0

@@ -10,6 +10,7 @@ inline/initconsts.cpp  ?InlInitNativeByte@@YIXXZ  100fd570
 inline/properties.cpp  ?get_ipRefDerefParamsBv@BottomUpInformation@@QAEPAUtagBV@@XZ  10109430
 inline/warning_t178.cpp  ?InlCreateWarning@@YIXIHPAUtagSYMBOL@@@Z  101963d0
 inline/purelist.cpp  ?InlAddToLocalInlinedPureFunctionList@@YIXPAUtagSYMBOL@@@Z  1019c6a0
+inline/library_allocate.cpp  ??$_Allocate@U_Container_proxy@std@@@std@@YIPAU_Container_proxy@0@IPAU10@@Z  101c9a40
 inline/checks.cpp  ?InlCheckInlineeAttribs@@YIHPAUtagFUNC@@PAUtagSYMBOL@@HHHH@Z  101c9c40
 inline/checks.cpp  ?InlCollectCallRegPres@@YIXPAUtagBLOCK@@PAVTuple@@E@Z  101c9c70
 inline/lifetimes.cpp  ?InlGetCalleeMaxLifeTimes@@YIEPAVTuple@@@Z  101c9db0

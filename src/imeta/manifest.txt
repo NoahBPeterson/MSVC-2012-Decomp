@@ -1,6 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 imeta/queries.cpp  ?CorSigUncompressToken@@YIKPBEPAI@Z  100eec80
 imeta/queries.cpp  ?IMetaGetMethodSigFromToken@@YIXPAUtagCILMETASCOPE@@KPAPBEPAK@Z  100eedc0
+imeta/deque_ob0.cpp  ??0?$_Deque_val@U?$_Deque_simple_types@I@std@@@std@@QAE@XZ  100f2dc0  /Ob0
 imeta/deque_uint.cpp  ?empty@?$deque@IV?$allocator@I@std@@@std@@QBE_NXZ  100f2f90
 imeta/members.cpp  ?IMetaTypeHasCCTor@@YIHPAUtagCILMETASCOPE@@HI@Z  1013ca10  /Zc:wchar_t-
 imeta/queries.cpp  ?IMetaGetTypeDefFlags@@YIKPAUtagCILMETASCOPE@@KI@Z  1013d380
@@ -63,8 +64,11 @@ imeta/imeta.cpp  ?IsTiny@tagCOR_ILMETHOD_TINY@@QBE_NXZ  101f1d60  /Zc:wchar_t-
 imeta/imeta.cpp  ?MSILEHClauseSort@@YAHPBX0@Z  101f1d70  /Zc:wchar_t-
 imeta/imeta.cpp  ?MSILEHMarkerSort@@YAHPBX0@Z  101f1da0  /Zc:wchar_t-
 imeta/imeta.cpp  ?Next@COR_ILMETHOD_SECT@@QBEPBU1@XZ  101f1df0  /Zc:wchar_t-
+imeta/subq_101f1e40.cpp  ?_Free_proxy@?$_Deque_alloc@$0A@U?$_Deque_base_types@IV?$allocator@I@std@@@std@@@std@@QAEXXZ  101f1e40
 imeta/deque_uint.cpp  ?_Xlen@?$deque@IV?$allocator@I@std@@@std@@IBEXXZ  101f1fc0
+imeta/subq_101f2000.cpp  ?end@?$deque@IV?$allocator@I@std@@@std@@QAE?AV?$_Deque_iterator@V?$_Deque_val@U?$_Deque_simple_types@I@std@@@std@@@2@XZ  101f2000
 imeta/deque_uint.cpp  ?pop_back@?$deque@IV?$allocator@I@std@@@std@@QAEXXZ  101f2020
+imeta/subq_101f2040.cpp  ?push_back@?$deque@IV?$allocator@I@std@@@std@@QAEXABI@Z  101f2040  ltcg
 imeta/decoder.cpp  _DecoderInit@8  101f20c0  /Oi
 imeta/all.cpp  _SectEH_EHClause@12  101f2160
 imeta/initializers.cpp  sub_10295420  10295420

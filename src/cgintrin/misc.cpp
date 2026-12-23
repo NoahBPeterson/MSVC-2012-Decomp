@@ -19,15 +19,6 @@ Tuple *CgiExpandXtest(Tuple *instr, Tuple **args)
     return MakeUnary(0x27b, *(TupleType *)&g_103fa5dc, instr->dst, reg, InsertBefore, instr);
 }
 
-// @ 0x1024b290 open other: the compiler keeps different values in registers across the two calls
-Tuple *CgiLZPopCnt(unsigned long opcode, Tuple *instr, Tuple **args, TupleType type)
-{
-    Tuple *leaf = LoForceOprToType(instr, *args, type, *(TupleType *)&g_103fa608);
-    Tuple *t = MakeUnary(opcode, *(TupleType *)&g_103fa608, leaf, args[1], InsertBefore, instr);
-    AppendDst(t, MakePhysReg(0x161, *(TupleType *)&g_103fa608));
-    return t;
-}
-
 // @ 0x1024e010 open other: the compiler reuses a register for the physical register number and the tuple
 Tuple *CgiReadCR(unsigned long index, Tuple *instr)
 {
@@ -54,29 +45,6 @@ Tuple *CgiSegmentLimit(Tuple *instr, Tuple **args)
     Tuple *t = MakeUnary(0x12c, type, dst, tmp, InsertBefore, instr);
     AppendDst(t, MakePhysReg(0x161, *(TupleType *)&g_103fa608));
     return t;
-}
-
-// @ 0x102499e0 open 71% other: the compiler computes the constant with sete/and instead of sbb/neg
-Tuple *CgiDebugBreak(Tuple *instr)
-{
-    int x = (Read_field_22(instr) == 0x21f) ? 0 : -1;
-    x = ((x & 0x29) + 3);
-    Tuple *c = MakeIntConst(*(TupleType *)&g_103fa5c4, x);
-    Tuple *t = MakeUnaryNoDst(0xfa, *(TupleType *)&g_103fa5c4, c, InsertBefore, instr);
-    AppendDst(t, MakePhysReg(0x161, *(TupleType *)&g_103fa608));
-    return t;
-}
-
-// @ 0x1024e2f0 open 70% other: the compiler computes the register number with sbb/neg instead of a branch
-Tuple *CgiReadFSGSBase(Tuple *instr)
-{
-    int reg = (Read_field_22(instr) < 0x919) ? 0x470 : 0x46f;
-    Tuple *old = instr->dst;
-    if (old == 0)
-        return instr->next;
-    UnlinkDst(instr, old);
-    Tuple *p = MakePhysReg(0x49 + (reg != 0x46f), *(TupleType *)&g_103fa5c8);
-    return MakeUnary(reg, *(TupleType *)&g_103fa5c8, old, p, InsertBefore, instr);
 }
 
 // @ 0x1024ee90 exact

@@ -1,5 +1,10 @@
 // Scheduler decision: whether to delay a node so a branch/test pair can macro-fuse.
+#include "accessors.h"  // CHECKED_READ
 #include "tuple.h"      // Tuple
+
+// The operand tests of add, and and sub read the kind through a checked accessor: they load it for each
+// source, and they compare the second one with a register after a constant although it cannot be both.
+CHECKED_READ(kind)
 
 struct MacroFusionGlobal {
     char pad[0x398];
@@ -42,6 +47,7 @@ struct MacroFusionSym {
     unsigned char kind;             // 8
 };
 
+// Of an operand in memory: a floating-point constant.
 static __forceinline bool IsFloatOrDoubleConst(Tuple *op)
 {
     unsigned char t = ((MacroFusionSym *)op->sym)->kind;
@@ -68,7 +74,7 @@ static __forceinline bool IsUnsignedCondition(unsigned char cond)
     return true;
 }
 
-// @ 0x100e5a30 open 91% regalloc: with reg t358 bl only the block order and one instruction differ: for add, and and sub the original loads the first source's kind into al, this build compares it in memory
+// @ 0x100e5a30 forced 0,2,4,5,6,51,52,53,54,3,7,8,9,10,11,13,14,15,16,17,18,19,20,23,25,28,38,39,40,41,42,43,44,45,47,50,21,22,24,48,49,46,32,33,34,35,36,37,26,27~,29,30,31,1,12; reg t375 bl
 int __fastcall SchmdShouldDelayForMacroFusion(tagDAGNODE *node)
 {
     MacroFusionTls8 *tls = &tls_8;
@@ -96,15 +102,10 @@ int __fastcall SchmdShouldDelayForMacroFusion(tagDAGNODE *node)
     case 3:
     case 10:
     case 0x29e:
-        if (src1->kind != 1)
+        if (Read_kind(src1) != 1)
             return 0;
-        if (src2->kind == 1)
-            break;
-        if (src2->kind == 2) {
-            unsigned char kind = ((MacroFusionSym *)src2->sym)->kind;
-            if (kind == 8 || kind == 7)
-                return 0;
-        }
+        if (Read_kind(src2) == 2 && Read_kind(src2) != 1 && IsFloatOrDoubleConst(src2))
+            return 0;
         break;
     case 0x32:
     case 0x2a4:

@@ -28,7 +28,7 @@
 102306f0  open  other: needs GenInterlockedMethodForInterface and the operand helpers
 10230f40  open  other: needs the math-memory prolog helper calls and opcode tests
 10231240  open  84% regalloc: frame align on, reg offset ebx and reg wide ecx leave the scalar store clearing ebx early and reloading the offset from the stack for the mask.
-10231730  open  other: large opcode switch with many helper calls
+10231730  open  89% regalloc: text buffer, destination and opcode live ranges differ
 10231e10  open  other: comparison lowering needs IsTuplePtr and GenVarDecl
 10232850  open  other: walks the symbol table and needs exact callback signatures
 10232c70  open  other: needs the text-buffer appends and operator helpers in order
@@ -45,3 +45,4 @@
 10236d50  open  other: needs the ID3D10Blob reflection calls and string globals
 10237300  open  other: needs the thread-local symbol flags and their exact offsets
 10237ac0  open  92% frame: original aligns esp and spills the opcode above the saved registers
+1023a570  open  89% other: _Uninit_move is kept out of line by an explicit noinline specialization, but the original headers had _Container_base0::_Orphan_all out of line (its imported call cannot come from these headers), the dead _Allocate hint is not dropped without whole-program inlining (extra xor edx), and the empty-allocator/null-tag argument slots differ
