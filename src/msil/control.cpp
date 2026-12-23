@@ -53,25 +53,6 @@ void __fastcall MSILAddRVA(unsigned long rva, int token)
     }
 }
 
-// @ 0x101ff400 open
-// other: original builds a switch chain with a counted loop and specific register reuse.
-Tuple *__fastcall MSILLoweredSwitch(Tuple *t, Tuple *where, tagFUNC *func,
-                                    unsigned count, tagLABELOFFSETLIST *labels)
-{
-    Tuple *head = 0, *tail = 0;
-    unsigned n = 0;
-    for (Tuple *p = t; p; p = (Tuple *)p->next) {
-        n++;
-        Tuple *c = Tuple::MakeIntConst(g_103fa184.type, n);
-        Tuple *b = MSILLoweredBranch(0x66f, c, where, n, labels);
-        Tuple::AppendSrc(b, c, 0);
-        if (!head)
-            head = b;
-        tail = b;
-    }
-    return head;
-}
-
 // @ 0x102008e0 open
 // other: original calls p2type and RdrAddCvts to build the return tuple.
 Tuple *__fastcall MSILReturn(Tuple *t, Tuple *where, tagFUNC *func)

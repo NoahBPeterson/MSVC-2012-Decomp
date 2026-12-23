@@ -31,10 +31,13 @@ cgintrin/barriers.cpp  ?CgiReadWriteBarrier@@YIPAVTuple@@PAV1@@Z  101b4470  0,3,
 cgintrin/simple.cpp  ?CgiAddGS@@YIPAVTuple@@PAV1@PAPAV1@@Z  10248d80  reg amount esi
 cgintrin/cgiaddmask.cpp  ?CgiAddMask@@YIXPAVTuple@@PAUtagSYMBOL@@PAPAV1@@Z  10248dc0  frame align pad; reg s17 eax
 cgintrin/cgidebugbreak.cpp  ?CgiDebugBreak@@YIPAVTuple@@PAV1@@Z  102499e0  frame align on
+cgintrin/cgiexpandfastfail.cpp  ?CgiExpandFastFail@@YIPAVTuple@@PAV1@PAPAV1@@Z  10249ba0  frame align on
 cgintrin/slwpcb.cpp  ?CgiExpandSLWPCB@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024a040  reg _result$1 ebx
 cgintrin/geteflags.cpp  ?CgiGetEflags@@YIPAVTuple@@PAV1@@Z  1024a9f0  reg _fn$1 ecx
 cgintrin/cgilzpopcnt.cpp  ?CgiLZPopCnt@@YIPAVTuple@@KPAV1@PAPAV1@VTupleType@@@Z  1024b290  frame align pad
 cgintrin/simple.cpp  ?CgiMMIntrinFMA3Reorder@@YIXPAVTuple@@@Z  1024c3b0  frame align pad
+cgintrin/cgimwait.cpp  ?CgiMwait@@YIPAVTuple@@PAV1@QAPAV1@@Z  1024da40  conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7
+cgintrin/cgireadcr.cpp  ?CgiReadCR@@YIPAVTuple@@KPAV1@@Z  1024e010  0,2,3,4,5,6,1,7; frame align pad
 cgintrin/transfer.cpp  ?CgiTransferDestinationPAS@@YIXPAVTuple@@0@Z  1024f1c0  frame align pad
 cgintrin/pas.cpp  ?CgiTransferPAS@@YIXPAVTuple@@0@Z  1024f220  frame align pad
 cgintrin/transfer.cpp  ?CgiTransferSourcePAS@@YIXPAVTuple@@0@Z  1024f240  frame align pad

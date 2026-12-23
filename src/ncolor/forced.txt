@@ -84,6 +84,7 @@ ncolor/queries.cpp  ?NColUsesOnlyConsts@@YIHPAVTuple@@@Z  10185080  0,4,1,2,6,8,
 ncolor/regpref.cpp  ?NColAddRegPrefRange@@YIXPAUtagNCOLLIFETIME@@II@Z  101850c0  0,1,10,2,3,4,5,6,7,8,9; reg t216 edx; reg t217 edi
 ncolor/spillavoid.cpp  ?NColBuildSpillAvoid@@YIXI@Z  10185380  0,1,2,3,9,10,11,12,14,15,16,17,19,20,26,28,29,30,31~,33,45,46,47,48,27,34,35,36,37,39,40,41,42,43,44,21,22,23,24,25,13,38,18/4,5,6,7,8,32; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; frame align on; reg s#1 edi; slot tv653 -40; slot pool -44; slot link -44
 ncolor/globreg.cpp  ?NColSpillGlobregInInstr@@YIXPAUtagFUNC@@PAVTuple@@PAUtagSYM@@1@Z  10186680  0,10,1,2,3,5,6,9,11,19,12,13,18,20,21,22,23,24,26,4,25,14,17/7,8,15,16
+ncolor/ncoladdglobregloadstores.cpp  ?NColAddGlobregLoadStores@@YIXPAUtagFUNC@@PAVTuple@@PAUtagSYM@@1@Z  10186760  0,1,2,3,6,7,12,8,11/4,5,9,10; conv ?CmdInsertExit@@YIPAVTuple@@PAUtagSYM@@0PAV1@@Z dead=1; frame align pad
 ncolor/mergeregions.cpp  ?NColMergeAdjacentRanges@@YIXPAUtagNCOLTUPRGN@@@Z  10186af0  0,1,2,3,6,7,8,9,4,5
 ncolor/breaktups.cpp  ?NColBreakUpTups@@YIXPAUtagNCOLTUPRGN@@@Z  10186fa0  0,8,1,2,6,7,3,5,4; shrinkwrap off; reg t273 edx
 ncolor/livenessbits.cpp  ?NColReplaceLivenessBits@@YIXIIII@Z  101870e0  shrinkwrap off

@@ -13,7 +13,6 @@
 101afdf0  open  other: the rebuilt branch/compare chain uses a different frame and register assignment than the profiled original
 101b1280  open  layout: rare blocks were moved away; the TLS flags and inline constants also differ
 101e88c0  open  other: std::string with UTCPoolAllocator cannot be reproduced with the public headers
-101e8a20  open  other: the original reads the TLS bit vector with the fs:[2c] model, the build with fs:[0]
 101ea2a0  open  76% frame: whole body in ltcg; original aligns esp (and esp,-8 / sub esp,0x14) and keeps t and tmp in edi and esi
 101ea8f0  open  other: many nested loops over instruction chains, too large to reproduce byte-exactly here
 101eabe0  open  other: long dependence chain with many register masks and block comparisons

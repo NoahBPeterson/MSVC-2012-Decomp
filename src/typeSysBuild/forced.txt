@@ -37,6 +37,7 @@ typeSysBuild/records.cpp  ?EndReadingVftableRecords@ILTRP@TypeSystem@@UAEXXZ  10
 typeSysBuild/vftable_streams.cpp  ?StartReadingVftableRecords@ILTRP@TypeSystem@@UAEXXZ  10135d30  0,1,2,4/3; frame align pad
 typeSysBuild/agentq19_vector_reserve.cpp  ?_Reserve@?$vector@UMergedTR@TypeSystem@@V?$UTCPoolAllocator@$0CF@UMergedTR@TypeSystem@@@@@std@@IAEXI@Z  1018f550  frame align pad; inline ?_Xlen@?$vector@UMergedTR@TypeSystem@@V?$UTCPoolAllocator@$0CF@UMergedTR@TypeSystem@@@@@std@@IBEXXZ#1 no
 typeSysBuild/records.cpp  ?ReadString@TRReader@TypeSystem@@QAEPAGXZ  1019da00  0,1,2,4,3
+typeSysBuild/createtypesymbol.cpp  ?CreateTypeSymbol@LookupContext@TypeSystem@@AAEPAUtagSYMBOL@@PAG@Z  101a2830  0,4/1,2,3; frame align pad
 typeSysBuild/artificial_function.cpp  ?MakeArtificialFunctionSymbol@Builder@TypeSystem@@QAEPAUtagSYMBOL@@PBD@Z  101a44b0  0,4/1,2,3; frame align pad
 typeSysBuild/dependency.cpp  ??$WalkDependenciesOfEnumRecord@UlfEnum@@VTIDependencyVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfEnum@@AAVTIDependencyVisitor@0@@Z  101a5720  0,1,3/2; frame align pad
 typeSysBuild/dependency.cpp  ??$WalkDependenciesOfVirtualBaseClassLeaf@$$CBUlfVBClass@@VTIDependencyVisitor@TypeSystem@@@TypeSystem@@YIXPBUlfVBClass@@AAVTIDependencyVisitor@0@@Z  101acac0  frame align pad

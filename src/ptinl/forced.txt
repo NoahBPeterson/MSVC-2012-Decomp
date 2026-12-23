@@ -24,6 +24,7 @@ ptinl/estimate.cpp  ?PtInlEstInstrCount@@YIIPAVTuple@@@Z  1017fd90  0,2,3,4,5,6,
 ptinl/exit_branches.cpp  ?PtInlRemoveExitGotos@@YIHPAUtagFUNC@@@Z  1017fe40  0,1,2,7,8,3,4,6,5
 ptinl/graph.cpp  ?PtInlFindRmdrEntry@@YIHPAUtagFUNC@@@Z  1017fea0  0,7,8,1,2,3,6,4,9,5,10,11
 ptinl/remainder_entries.cpp  ?PtInlEnumRmdrEntries@@YIPAUtagBLOCKLIST@@PAUtagFUNC@@@Z  1017fee0  0,13,1,12,2,11,3,10,4,5,9,14/6,7,8; shrinkwrap off
+ptinl/ptinlencodedecodeshape.cpp  ?PtInlEncodeDecodeShape@@YIXPAUtagFUNC@@PAPAUtagBLOCKLIST@@PAK@Z  1017ff50  0,3,4,10,23,24,1,2,11,12,13,14,15,21,22,18,19,20,16,17,25/5,6,7,8,9; frame align pad
 ptinl/collect_bu.cpp  ?PtInlCollectBUInfo@@YIXPAUtagFUNC@@PAUtagBLOCKLIST@@H@Z  10180040  frame align pad
 ptinl/ptinlsetenclosingsym.cpp  ?PtInlSetEnclosingSym@@YIXPAUtagBV@@PAUtagSYM@@@Z  10180c60  0,16,1,15,2,14,3,4,6,7,8,9,5,10/11,12,13; frame align pad
 ptinl/enclosing_symbol.cpp  ?PtInlGetEnclosingSym@@YIPAUtagSYM@@PAUtagBV@@PAU1@@Z  10180cf0  0,2,3,11,12,13,16,17,18,4,5,6,1/7,8,14,9,10,15; spill t179

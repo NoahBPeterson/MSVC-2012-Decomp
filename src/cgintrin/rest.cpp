@@ -22,31 +22,6 @@ Tuple *CgiSqrt(Tuple *instr, Tuple **args)
     return t;
 }
 
-// @ 0x10249ba0 open other: the compiler emits the immediate with a different instruction
-Tuple *CgiExpandFastFail(Tuple *instr, Tuple **args)
-{
-    Tuple *c = MakeIntConst(*(TupleType *)&g_103fa5c4, 0x29);
-    return MakeUnaryNoDst(0x50e, *(TupleType *)&g_103fa5c4, c, InsertBefore, instr);
-}
-
-// @ 0x1024da40 open other: the compiler uses a different register for the timeout value
-Tuple *CgiMwait(Tuple *instr, Tuple **const args)
-{
-    Tuple *base = CgiLoadPrecolored(0, instr->type, instr, args[0]);
-    Tuple *t = MakeMultiSrc(0x168, *(TupleType *)&g_103fa5e4, args[1], 0, 0, 0, base, InsertBefore, instr);
-    CgiTransferPAS(t, instr);
-    return t;
-}
-
-// @ 0x1024a0e0 open other: the compiler computes the TLS offset with a different instruction sequence
-Tuple *CgiExpandTLS_Base(Tuple *instr)
-{
-    if (instr->dst == 0)
-        return instr->next;
-    Tuple *t = MakeUnary(0x504, instr->type, MakePhysReg(0x161, *(TupleType *)&g_103fa608), instr->dst, InsertBefore, instr);
-    return t;
-}
-
 // @ 0x1024d9b0 open other: the compiler uses a different multiply instruction
 Tuple *CgiMulH(unsigned long opcode, Tuple *instr, Tuple **args)
 {

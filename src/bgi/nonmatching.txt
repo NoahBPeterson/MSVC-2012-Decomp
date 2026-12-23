@@ -23,7 +23,6 @@
 101c6890  open  regalloc: the compiler puts the atomic counter in ecx and defers saving esi/edi past the early exit; the original keeps it in esi and saves both in the prologue
 101c6950  open  other: needs the global initializer list walk
 101c6ea0  open  other: needs the object-argument walk
-101c7010  open  other: the call sequence needs the exact LTCG-dropped arguments of MakeCall and Copy
 101c70e0  open  other: needs the alloca symbol walk
 101c71c0  open  other: needs the entrypoint wrapper call walk
 101c7300  open  other: needs the entrypoint wrapper call walk
@@ -34,7 +33,6 @@
 101c7f70  open  other: needs the intrinsic write-check walk
 101c81e0  open  other: needs the write-check library walk
 101c82d0  open  other: needs the alloca instrumentation walk
-101c8a80  open  other: the call sequence needs the exact LTCG-dropped arguments of MakeCall and Copy
 101c8c10  open  other: needs the intrinsic replacement walk
 101c90b0  open  other: needs the alloca uncolour walk
 101c91c0  open  other: needs the exit uncolour walk

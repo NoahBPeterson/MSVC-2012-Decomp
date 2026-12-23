@@ -14,3 +14,4 @@ vect/samearray.cpp  ?VECT_SameArrayBaseAndSubscripts@@YI_NPAUSubscript@@0@Z  101
 vect/killed.cpp  ?VECT_KilledInLoop@@YI_NPAVTuple@@0@Z  101aac40  0,5,6,7,8,9,10,11,12,1,2,3,4,14,15,13
 vect/library_containers.cpp  ??$_Buynode@ABQAUtagSYM@@@?$_List_buy@PAUtagSYM@@V?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@std@@QAEPAU?$_List_node@PAUtagSYM@@PAX@1@PAU21@0ABQAUtagSYM@@@Z  101e7c70  frame align pad
 vect/subq_101e7ca0.cpp  ??$_Insert@ABQAUtagSYM@@@?$list@PAUtagSYM@@V?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@std@@QAEXV?$_List_unchecked_const_iterator@V?$_List_val@U?$_List_simple_types@PAUtagSYM@@@std@@@std@@U_Iterator_base0@2@@1@ABQAUtagSYM@@@Z  101e7ca0  frame align pad
+vect/par_replacesymscallback.cpp  ?PAR_ReplaceSymsCallback@@YIXPAUtagSYMWALKDATA@@@Z  101e8a20  reg t195 esi
