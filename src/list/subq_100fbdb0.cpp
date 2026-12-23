@@ -1,4 +1,4 @@
-// @ 0x100fbdb0 open 78% layout: byte-exact with `0,5/1,2,3,4; frame align pad+callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
+// @ 0x100fbdb0 forced 0,5/1,2,3,4; frame align pad+callee
 // LiModuleBegin (list.obj): the listing's header comment, from the 2005 reference adapted
 // to the 17.00 names (Module is TLS at 0x850, flags at +0x394, Listing at g_103e7f64).
 #include "list.h"

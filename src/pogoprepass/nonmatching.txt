@@ -1,11 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10217580  open  97% frame: byte-exact with `frame align pad+callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
 10217710  open  -
 10217a30  open  -
 10217eb0  open  -
 10218630  open  -
-102187d0  open  96% frame: byte-exact with `frame align pad+callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
-10218870  open  96% frame: byte-exact with `frame align pad+callee` (NoahBPeterson/c2scope#32)
 102189b0  open  -
 10218ce0  open  -
 10219290  open  -

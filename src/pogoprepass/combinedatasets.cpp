@@ -35,7 +35,7 @@ __declspec(noinline) int PogoPrepGetCombinedValueInfoSize(tagPROBEINFO *a, tagPR
     }
     return total;
 }
-// @ 0x10217580 open 97% frame: byte-exact with `frame align pad+callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
+// @ 0x10217580 forced frame align pad+callee
 void PogoPrepAddDataSet(tagCALLGRAPHNODE *node, tagPOGODATASET *into, tagPOGODATASET *from)
 {
     unsigned n = node->pogo->blockCount;

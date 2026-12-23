@@ -7,5 +7,4 @@
 10195730  open  86% layout: 64-bit multiplier path hoisted inline instead of the original's out-of-line power-of-two block; register assignment and profiled block order differ
 10195970  open  86% frame: original aligns ESP to eight (and esp,-8) and keeps only s, the quotient and s+1 in 5 dwords; ours has no alignment and spills the quotient high half and k (sub esp,0x1c); block order follows the profile
 10195b80  open  85% other: reconstructed from the 2005 reference plus the 2012 helper names; the 2012 case set and the shared tails differ (ours 596 bytes, original 384)
-10195d00  open  84% frame: byte-exact with `0,1,2,3,4,6,5; conv ?MsLookup@@YIPAUmsnode@@PAPAU1@_J@Z align; frame align on`; waits for c2force to learn the `conv CALLEE align` line
 10195df0  open  96% frame: only the 4 bytes of stack padding differ (frame:align=pad); registers and blocks are the original's

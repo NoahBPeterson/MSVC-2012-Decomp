@@ -7,6 +7,5 @@
 101bf8b0  open  96% regalloc: the _Insert_at return temp takes the _Val parameter slot (the original reuses the _Newnode slot); the less/iterator call targets are ICF aliases
 101bfa80  open  82% frame: stack padding is force-only, and LTCG pushes the stringbuf open mode dead
 101bfc40  open  65%
-101c0660  open  frame: byte-exact with `frame align pad+callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
 101c0900  open  60% regalloc: original keeps the running pointer in ecx and materializes the 16-bit load (mov ax,[ecx]; cmp ax,dx); ours folds the compare into memory (cmp [eax],dx)
 101c0a10  open  83% regalloc: _this$GSCopy gets ebx and the return slot is spilled; original keeps the return slot in ebx and this in edi, and does not hoist the import addresses

@@ -57,7 +57,7 @@ __declspec(noinline) void LurEndUnroll(tagFUNC *func, int, int unrolled)
         EndUnroll(func, 0);
 }
 
-// @ 0x100866b0 open 92% frame: byte-exact with `0,5,7,6,8/1,2,3,4; frame align pad+callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
+// @ 0x100866b0 forced 0,5,7,6,8/1,2,3,4; frame align pad+callee
 void LurUnroll(tagFUNC *func)
 {
     tls_90.hotCount = 0;

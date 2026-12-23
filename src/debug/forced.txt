@@ -10,6 +10,7 @@ debug/dbflushbuffers.cpp  ?dbflushbuffers@@YIXXZ  101c0430  0,1,2,6,3,4,5,7,8; f
 debug/buffer.cpp  ?dboutputToBuffer@@YIHPAU_iobuf@@PBG@Z  101c04d0  frame align on
 debug/output.cpp  ?dboutputToDbOutputStream@@YIHPBG@Z  101c0530  frame align pad
 debug/dbprint.cpp  ?dbprint@@YAHPBDZZ  101c0580  frame align pad
+debug/flush.cpp  ?dbprint_flush@@YIXXZ  101c0660  frame align pad+callee
 debug/stream.cpp  ?dbprint_help@@YAHPBG@Z  101c06d0  frame align pad
 debug/printw.cpp  ?dbprintw@@YAHQAGZZ  101c0710  frame align pad
 debug/subq_101c07f0.cpp  ?erase@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@II@Z  101c07f0  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15

@@ -19,7 +19,7 @@ typedef UTCPoolAllocator<8, wchar_t> WidePool;
 typedef std::basic_stringstream<wchar_t, std::char_traits<wchar_t>, WidePool> WideStream;
 template<> __declspec(noinline) void std::basic_string<wchar_t, std::char_traits<wchar_t>, WidePool>::_Tidy(bool, unsigned);
 
-// @ 0x10233cc0 open 82% frame: byte-exact with `inline ??_D?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEXXZ no; conv ??0?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAE@H@Z dead=1,2; conv ??$?6GU?$char_traits@G@std@@@std@@YIAAV?$basic_ostream@GU?$char_traits@G@std@@@0@AAV10@PBG@Z align; frame align on`; waits for c2force to learn the `conv CALLEE align` line
+// @ 0x10233cc0 forced inline ??_D?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEXXZ no; conv ??0?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAE@H@Z dead=1,2; conv ??$?6GU?$char_traits@G@std@@@std@@YIAAV?$basic_ostream@GU?$char_traits@G@std@@@0@AAV10@PBG@Z align; frame align on
 wchar_t *GetDPCallSiteInfoStr()
 {
     if (!sub_102342d0()->callSite) {

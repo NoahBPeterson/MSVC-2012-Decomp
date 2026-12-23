@@ -38,7 +38,6 @@
 10231e10  open  other: comparison lowering needs IsTuplePtr and GenVarDecl
 10232850  open  other: walks the symbol table and needs exact callback signatures
 10233640  open  88% frame: real temporaries use eight bytes and signed division becomes a shift
-10233cc0  open  82% frame: byte-exact with `inline ??_D?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEXXZ no; conv ??0?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAE@H@Z dead=1,2; conv ??$?6GU?$char_traits@G@std@@@std@@YIAAV?$basic_ostream@GU?$char_traits@G@std@@@0@AAV10@PBG@Z align; frame align on`; waits for c2force to learn the `conv CALLEE align` line
 10234c90  open  other: large intrinsic switch with exact opcode constants
 102356d0  open  other: needs the thread-local list walk and symbol flag updates
 10235be0  open  type: the nested TAddrOf* parameter's tag cannot be reproduced by a C++ declaration
@@ -50,7 +49,6 @@
 102389c0  open  100% other: redundant movzx eax,al after and al,1 before push eax
 10238a40  open  93% other: signed % 32 stays mask-and-sign-fix; the original uses cdq/idiv (profile speed off)
 10238ca0  open  98% regalloc: ebx/esi saved late (shrinkwrap) and loop head duplicated at the else back edge; header source is right (all instructions present)
-10238fd0  open  94% frame: byte-exact with `conv ??A?$vector@_NV?$allocator@_N@std@@@std@@QAE?AV?$_Vb_reference@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@1@I@Z align; frame align pad`; waits for c2force to learn the `conv CALLEE align` line
 10239030  open  92%
 102391b0  open  93%
 10239b60  open  91%

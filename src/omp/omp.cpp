@@ -287,7 +287,7 @@ static __forceinline int Log2(unsigned size)
     return log2;
 }
 
-// @ 0x101d7c20 open 93% frame: byte-exact with `conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad`; waits for c2force to learn the `conv CALLEE align` line
+// @ 0x101d7c20 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad
 Tuple *OmpDoAtomic(Tuple *t)
 {
     Tuple *next = t->next;
@@ -310,7 +310,7 @@ Tuple *OmpDoAtomic(Tuple *t)
     return next;
 }
 
-// @ 0x101d8b30 open 96% frame: byte-exact with `conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad`; waits for c2force to learn the `conv CALLEE align` line
+// @ 0x101d8b30 forced conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad
 Tuple *OmpDoReduction(Tuple *t)
 {
     OMPHELPER_ENUM helper;
@@ -344,7 +344,7 @@ tagSYMBOL *OmpGetCallSymbolInfo(OMPHELPER_ENUM helper)
     return sym;
 }
 
-// @ 0x101d9890 open 86% frame: byte-exact with `conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad`; waits for c2force to learn the `conv CALLEE align` line
+// @ 0x101d9890 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad
 Tuple *OmpMakeHelperCall(OMPHELPER_ENUM helper, void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where)
 {
     Tuple *call = Tuple::MakeCall(0x545, g_103e81e0, 0, Tuple::MakeUserAddr(OmpLibHelper(helper, 0)), 0, insert, where);

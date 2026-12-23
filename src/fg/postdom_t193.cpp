@@ -30,7 +30,7 @@ void __fastcall FbvSetBit(tagBV *, unsigned long);
 void __fastcall FbvSetAll(tagBV *, unsigned long);
 void __fastcall FgCorrectPostDominators2(tagFUNC *);
 
-// @ 0x1006f750 open 82% frame: byte-exact with `order 1 11 < 12; conv ?BvAllocPbv@@YIPAUtagBV@@W4tagMEMPOOL@@@Z align`; waits for c2force to learn the `conv CALLEE align` line
+// @ 0x1006f750 forced order 1 11 < 12; conv ?BvAllocPbv@@YIPAUtagBV@@W4tagMEMPOOL@@@Z align
 void __fastcall FgFindPostDominators2(tagFUNC *func)
 {
     tagBLOCK *block = func->graph->last;

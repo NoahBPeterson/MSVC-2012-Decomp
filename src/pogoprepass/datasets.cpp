@@ -83,7 +83,7 @@ void PogoPrepDecideLtcgLevelCodegen()
     }
 }
 
-// @ 0x102187d0 open 96% frame: byte-exact with `frame align pad+callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
+// @ 0x102187d0 forced frame align pad+callee
 tagPOGODATASET *PogoPrepCopyDataSet(tagCALLGRAPHNODE *node, tagPOGODATASET *from, unsigned pool)
 {
     tagPOGODATASET *copy = PogoPrepAllocateDataSet(node, pool);
@@ -117,7 +117,7 @@ void PogoPrepUpdateDynInst(tagCALLGRAPHNODE *caller, tagCALLGRAPHNODE *callee, t
     }
 }
 
-// @ 0x10218870 open 96% frame: byte-exact with `frame align pad+callee` (NoahBPeterson/c2scope#32)
+// @ 0x10218870 forced frame align pad+callee
 tagPROBEINFO *PogoPrepCopyValueInfo(tagPROBEINFO *from)
 {
     tagPROBEINFO *copy = PogoAnnotateValueOpFromPool(0, 0, 1, 0x14);

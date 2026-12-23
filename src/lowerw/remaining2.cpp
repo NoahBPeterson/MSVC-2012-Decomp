@@ -87,7 +87,7 @@ void WvmLowerSrcIndir(Tuple *t, Tuple *src, int useVar)
     Tuple::ReplaceSrc(t, src, load->dst);
 }
 
-// @ 0x101f2930 open 91% frame: byte-exact with `conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; frame align pad`; waits for c2force to learn the `conv CALLEE align` line
+// @ 0x101f2930 forced conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; frame align pad
 Tuple *WvmChangeToSystemMath(Tuple *t, const unsigned short *name, int count, int isDouble, int size, char *what)
 {
     tagCORSIG *sig = (tagCORSIG *)getmem(0, 5);
@@ -124,7 +124,7 @@ Tuple *WvmChangeToSystemMath(Tuple *t, const unsigned short *name, int count, in
     return call;
 }
 
-// @ 0x101f27f0 open 91% frame: byte-exact with `conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; frame align pad`; waits for c2force to learn the `conv CALLEE align` line
+// @ 0x101f27f0 forced conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; frame align pad
 Tuple *WvmChangeToInterlocked(Tuple *t, const unsigned short *name, int count, CorElementType)
 {
     tagCORSIG *result = (tagCORSIG *)getmem(0, 5);

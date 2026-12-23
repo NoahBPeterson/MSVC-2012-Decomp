@@ -91,6 +91,7 @@ p2dpc/genvar.cpp  ?GenVarDecl@DPCCodeEmitter@@IAEXPAVTuple@@H@Z  102337c0  frame
 p2dpc/genvaruse.cpp  ?GenVarUse@DPCCodeEmitter@@IAEXPAVTuple@@HHH@Z  102337f0  frame align pad; conv ?GenVar@DPCCodeEmitter@@IAEXPAVTuple@@HHHH@Z dead=3
 p2dpc/text_ops.cpp  ?GenWriteMultibyte@DPCCodeEmitter@@IAEXPAVTuple@@0@Z  10233b20  counts entry=1 fill; speed off
 p2dpc/points_to_s015.cpp  ?GetAddrOf@PointsToAnalysis@@CI?ATAddrOf@1@PAUtagSYM@@PBT21@@Z  10233c10  0,1,2,3; reg _result$2 esi; speed off
+p2dpc/callsite.cpp  ?GetDPCallSiteInfoStr@@YIPAGXZ  10233cc0  inline ??_D?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEXXZ no; conv ??0?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAE@H@Z dead=1,2; conv ??$?6GU?$char_traits@G@std@@@std@@YIAAV?$basic_ostream@GU?$char_traits@G@std@@@0@AAV10@PBG@Z align; frame align on
 p2dpc/getmodulename.cpp  ?GetModuleName@callStubInfo@@QAEPAGXZ  102341d0  frame align pad; reg c al
 p2dpc/size.cpp  ?GetSymHLSLArraySize@DPCCodeEmitter@@KIIPAUtagSYM@@@Z  10234330  counts entry=1 fill; speed off
 p2dpc/passes.cpp  ?InitializeTags@PointsToAnalysis@@QAEXXZ  10234470  0,5,7,8,9,6,10,1,2,4,11,14,21,22,18,19,20,23,16,17,15,12,3,13; frame align on; counts entry=1000 fill; speed off
@@ -125,6 +126,7 @@ p2dpc/subq_10238970.cpp  ?_CharacterClass@?$_Parser@PBDDV?$regex_traits@D@std@@@
 p2dpc/subq_10238b70.cpp  ?_ClassAtom@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAE?AW4_Prs_ret@2@XZ  10238b70  frame align pad
 p2dpc/subq_10238e00.cpp  ?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEXII@Z  10238e00  frame align pad
 p2dpc/subq_10238f20.cpp  ?_Disjunction@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAEXXZ  10238f20  frame align on
+p2dpc/subq_10238fd0.cpp  ?_Do_capture_group@?$_Parser@PBDDV?$regex_traits@D@std@@@std@@AAEXXZ  10238fd0  conv ??A?$vector@_NV?$allocator@_N@std@@@std@@QAE?AV?$_Vb_reference@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@1@I@Z align; frame align pad
 p2dpc/subq_10239320.cpp  ?_Do_if@?$_Matcher@PBDDV?$regex_traits@D@std@@PBD@std@@AAE_NPAV_Node_if@2@@Z  10239320  frame align pad
 p2dpc/subq_10239420.cpp  ?_Do_rep0@?$_Matcher@PBDDV?$regex_traits@D@std@@PBD@std@@AAE_NPAV_Node_rep@2@_N@Z  10239420  frame align pad
 p2dpc/subq_10239570.cpp  ?_Do_rep@?$_Matcher@PBDDV?$regex_traits@D@std@@PBD@std@@AAE_NPAV_Node_rep@2@_NH@Z  10239570  frame align pad

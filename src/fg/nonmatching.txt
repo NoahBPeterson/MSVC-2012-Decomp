@@ -2,7 +2,6 @@
 100470c0  open  layout: the original moves the transfer-target, new-label and jump blocks into the cold area; the build keeps them inline
 100471f0  open  82% regalloc: the profile count uses different stack slots and transfer-mask tests use different registers
 1006ebd0  open  inline: the original inlines a variable-size memcpy as rep movsd and profile-places its cold blocks; this build emits a memcpy call and keeps source order
-1006f750  open  82% frame: byte-exact with `order 1 11 < 12; conv ?BvAllocPbv@@YIPAUtagBV@@W4tagMEMPOOL@@@Z align`; waits for c2force to learn the `conv CALLEE align` line
 100839d0  open  87% layout: rare lookup and linear search blocks are separated
 10085e60  open  other: the build folds the two bit-vector creation paths into one and iterates the block chain with a bottom test; the original's [ebp-0xc]/[ebp-4] worklist and the FbvAnd cold path are present
 100aa370  open  54% inline: reconstructed from the 2005 source (MSVC-2005-Decomp/c2/fg.c:256); the block-walk/unlink and the inlined pool flush (freememInl(3)/(2), same body as memallo/pool_cleanup.cpp freelst) match in shape, but the original also inlines FgInitialize/FgInsertBlock (getmem(3,0x34) graph + arc array, ~300 bytes) inside FgBuildNullFlowGraph while ours keeps a call to sub_101ae390, and register allocation/field offsets differ

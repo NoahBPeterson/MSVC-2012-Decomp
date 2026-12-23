@@ -2,5 +2,4 @@
 1020a3f0  open  92% regalloc: the zero that total starts from is also used for the test of body here, which needs edi early; with speed on forced only the zero of the high half and the loop entry differ
 1020bd20  open  94% regalloc: reg _probe$1 edi, reg _number$1 esi, prio _t$1 50 and prio _returned$1 last leave the constants of the intrinsics (edi in the original) and a slot they share with entered
 1020c430  open  98% other: the loop is entered in the middle
-1020d7c0  open  96% frame: byte-exact with `prio _hasOut$1 59; frame align pad-callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
 1020f010  open  96% regalloc: the reload of branch in the first loop of WriteSwitch; block order

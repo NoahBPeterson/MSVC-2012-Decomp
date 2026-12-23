@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100fbdb0  open  78% layout: byte-exact with `0,5/1,2,3,4; frame align pad+callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
 1011b3f0  open  25%
 101cda80  open  89% frame: the original has a 4-byte pad slot (push ecx/pop ecx) and calls _Min/_Max, whose COMDATs were folded with the unsigned long tree's in the original link; here they stay the LISTER_BUFFER instantiation (and the arg arrives in eax, one mov more)
 101cddb0  open  88% regalloc: 350/353 bytes; the remaining call targets are ICF-folded aliases (less<unsigned int> for less<tagMOD*>)

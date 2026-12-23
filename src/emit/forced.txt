@@ -1,6 +1,8 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 emit/section_suffix.cpp  ?add_sect_completer@@YIPADPAUtagSYMBOL@@PAD@Z  100ee420  0,1,5,2,3,4
 emit/segment_setup.cpp  ?build_Text_seg@@YIXXZ  100f3490  frame align on
+emit/text_variants.cpp  ?build_deadtext_segm@@YIPAUtagSYMBOL@@PAU1@@Z  100f34f0  0,11,12,13/1,2,3,4,5,6,7,8,9,10; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?add_sect_completer@@YIPADPAUtagSYMBOL@@PAD@Z align; frame align pad
+emit/text_variants.cpp  ?build_septext_segm@@YIPAUtagSYMBOL@@PAU1@@Z  100f3530  0,11,12,13/1,2,3,4,5,6,7,8,9,10; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?add_sect_completer@@YIPADPAUtagSYMBOL@@PAD@Z align; frame align on
 emit/object_end.cpp  ?obj_end@@YIXXZ  100f3630  0,1,2,3,4,5,8,9,10,11,6,7; shrinkwrap off
 emit/segments.cpp  ?build_Symbols_seg@@YIXXZ  100ffe00  frame align pad
 emit/library_tree.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBU_GUID@@PAUtagMOD@@@std@@V?$UTCPoolAllocator@$03U?$pair@U_GUID@@PAUtagMOD@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$03U?$pair@U_GUID@@PAUtagMOD@@@std@@@@@Z  10100150  frame align pad

@@ -73,13 +73,13 @@ static __forceinline tagSYMBOL *textVariant(tagSYMBOL *base)
     return seg;
 }
 
-// @ 0x100f34f0 open 86% frame: byte-exact with `0,11,12,13/1,2,3,4,5,6,7,8,9,10; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?add_sect_completer@@YIPADPAUtagSYMBOL@@PAD@Z align; frame align pad`; waits for c2force to learn the `conv CALLEE align` line
+// @ 0x100f34f0 forced 0,11,12,13/1,2,3,4,5,6,7,8,9,10; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?add_sect_completer@@YIPADPAUtagSYMBOL@@PAD@Z align; frame align pad
 tagSYMBOL *build_deadtext_segm(tagSYMBOL *base)
 {
     return textVariant<false>(base);
 }
 
-// @ 0x100f3530 open 80% frame: byte-exact with `0,11,12,13/1,2,3,4,5,6,7,8,9,10; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?add_sect_completer@@YIPADPAUtagSYMBOL@@PAD@Z align; frame align on`; waits for c2force to learn the `conv CALLEE align` line
+// @ 0x100f3530 forced 0,11,12,13/1,2,3,4,5,6,7,8,9,10; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?add_sect_completer@@YIPADPAUtagSYMBOL@@PAD@Z align; frame align on
 tagSYMBOL *build_septext_segm(tagSYMBOL *base)
 {
     return textVariant<true>(base);

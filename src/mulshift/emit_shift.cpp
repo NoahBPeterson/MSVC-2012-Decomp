@@ -20,7 +20,7 @@ extern __declspec(thread) msnode **tls_f600;
 msnode *MsLookup(msnode **, __int64);
 __int64 MsEmitCode(msnode *, Tuple **, Tuple *);
 
-// @ 0x10195d00 open 84% frame: byte-exact with `0,1,2,3,4,6,5; conv ?MsLookup@@YIPAUmsnode@@PAPAU1@_J@Z align; frame align on`; waits for c2force to learn the `conv CALLEE align` line
+// @ 0x10195d00 forced 0,1,2,3,4,6,5; conv ?MsLookup@@YIPAUmsnode@@PAPAU1@_J@Z align; frame align on
 void MsEmitShift(__int64 target, __int64 value, Tuple **result, Tuple *where)
 {
     unsigned shift = 0;

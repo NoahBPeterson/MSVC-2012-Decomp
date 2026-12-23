@@ -12,7 +12,7 @@ extern __declspec(thread) void *tls_6e8;            // secondary stream
 
 void __fastcall dbflushbuffers(void);
 
-// @ 0x101c0660 open frame: byte-exact with `frame align pad+callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
+// @ 0x101c0660 forced frame align pad+callee
 void __fastcall dbprint_flush(void)
 {
     DbState *state = &tls_8;

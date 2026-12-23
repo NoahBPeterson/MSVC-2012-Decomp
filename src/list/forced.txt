@@ -3,6 +3,7 @@ list/lispillbuffers.cpp  ?LiSpillBuffers@@YIXXZ  10064550  0,14/1,2,3,4,5,6,9,10
 list/closefunc.cpp  ?LiCloseFunc@@YIXPAUtagFUNC@@@Z  10064570  0,2,3,5,1,4; frame align pad
 list/liprintinitsyms.cpp  ?LiPrintInitSyms@@YIXPAUtagSYMLIST@@@Z  100f43f0  0,11,1/2,3,4,5,6,7,8,9,10
 list/initialize.cpp  ?LiInit@@YIXXZ  100f8630  0,1,3,4,2
+list/subq_100fbdb0.cpp  ?LiModuleBegin@@YIXPAG@Z  100fbdb0  0,5/1,2,3,4; frame align pad+callee
 list/listsymbols.cpp  ?LiListSymbols@@YIXXZ  1019ef20  0,2/1
 list/initialize.cpp  ?LiThreadEnd@@YIXXZ  101ab3b0  0,6,1/2,3,4,5
 list/subq_101cd9b0.cpp  ??$?0PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@?$pair@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@QAE@$$QAU01@PAPAX@Z  101cd9b0  frame align pad

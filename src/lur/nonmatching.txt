@@ -6,7 +6,6 @@
 1004ab70  open  layout: the action switch and the range check live in a cold block in the original; the build keeps
 1004ac50  open  other: needs the exact opcode/kind tables and the profiled block order
 1004ad50  open  other: needs the TLS hash layout and the profiled block order
-100866b0  open  92% frame: byte-exact with `0,5,7,6,8/1,2,3,4; frame align pad+callee`; waits for c2force to learn the `frame align pad+callee` / `pad-callee` line (NoahBPeterson/c2scope#32)
 100867d0  open  91% regalloc: the original keeps loop/lur/br/s0 in edi/esi/ebx/esi and re-reads head->end; ours spills lur and br (frame 0x14 vs 0xc) and hoists n=0 into ebx
 100869c0  open  other: needs the exact unroll-amount interface and the profiled block order
 10086ac0  open  other: the heuristic tree is reconstructed but its many

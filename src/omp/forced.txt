@@ -1,9 +1,12 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 omp/instr.cpp  ?OmpAddIntConstArg@@YIXPAVTuple@@VTupleType@@_J@Z  101d7b20  frame align on
 omp/omp.cpp  ?OmpAddSymAddrArg@@YIXPAVTuple@@PAUtagSYM@@@Z  101d7b70  frame align pad
+omp/omp.cpp  ?OmpDoAtomic@@YIPAVTuple@@PAV1@@Z  101d7c20  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad
 omp/doordered_ltcg.cpp  ?OmpDoBarrier@@YIPAVTuple@@PAV1@@Z  101d7cc0  frame align pad
 omp/ompdoflush.cpp  ?OmpDoFlush@@YIPAVTuple@@PAV1@@Z  101d7fc0  frame align on; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; conv ?IMetaGetNewCorsigBuilder@@YIPAUtagCORSIGBUILDER@@KH@Z dead=0,1; conv ?WvmGetCorsigFromTupleList@@YIKPAUtagCORSIGBUILDER@@PAVTuple@@E@Z dead=2
 omp/ompdomaster.cpp  ?OmpDoMaster@@YIPAVTuple@@PAV1@@Z  101d8600  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeTmpCall@Tuple@@SIPAV1@KVTupleType@@PAV1@EP6IX11@Z1@Z dead=0; frame align on
+omp/omp.cpp  ?OmpDoReduction@@YIPAVTuple@@PAV1@@Z  101d8b30  conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad
 omp/ompgetlibhelpermetadata.cpp  ?OmpGetLibHelperMetadata@@YIXPAUtagSYMBOL@@W4OMPHELPER_ENUM@@KPAUtagCORSIG@@@Z  101d9720  conv ?IMetaAddCustomAttribute@@YIKPAUtagCILMETASCOPE@@IPAIPADPBGH@Z dead=5
+omp/omp.cpp  ?OmpMakeHelperCall@@YIPAVTuple@@W4OMPHELPER_ENUM@@P6IXPAV1@1@Z1@Z  101d9890  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad
 omp/ompmakeinnerloopassume.cpp  ?OmpMakeInnerLoopAssume@@YIPAVTuple@@EPAUtagSYM@@0@Z  101d9920  conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; frame align on
 omp/omp.cpp  ?OmpStaticSchedule@@YIXEPAUtagBLKNEST@@PAVTuple@@11101PAUtagSYM@@2222_JHH@Z  101d9a50  frame align on; reg s1174 ecx; reg s1175 eax

@@ -1,5 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100f34f0  open  86% frame: byte-exact with `0,11,12,13/1,2,3,4,5,6,7,8,9,10; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?add_sect_completer@@YIPADPAUtagSYMBOL@@PAD@Z align; frame align pad`; waits for c2force to learn the `conv CALLEE align` line
-100f3530  open  80% frame: byte-exact with `0,11,12,13/1,2,3,4,5,6,7,8,9,10; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?add_sect_completer@@YIPADPAUtagSYMBOL@@PAD@Z align; frame align on`; waits for c2force to learn the `conv CALLEE align` line
 101001c0  open  89% layout: the profile moved the erase loop to the cold area; ours keeps it hot, sinks the ++ after the erase call and keeps `this` in esi where the original has it in edi
 1011ee10  open  40%

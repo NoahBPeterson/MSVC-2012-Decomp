@@ -12,7 +12,6 @@
 100922a0  open  86% layout: the profile moved the rare prolog/epilog blocks to a cold area; the frame-offset computation and the symbol-table walks are ordered differently
 100af9f0  open  0%
 100b2560  open  84% layout: profiled loop rotation and block placement; the shared list-add tail is duplicated
-100e8a90  open  82% frame: byte-exact with `conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; frame align on`; waits for c2force to learn the `conv CALLEE align` line
 101046e0  open  56% layout: the cold repair path and the 0x59f search were moved away by the profile
 10122c70  open  84%
 10140f10  open  93% layout: the profiled hot/cold split and the chain's shared blocks differ
