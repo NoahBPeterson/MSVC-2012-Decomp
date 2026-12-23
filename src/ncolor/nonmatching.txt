@@ -2,7 +2,7 @@
 10065930  open  83% layout: suffix scan, null names and parameter search have a different block order
 10066600  open  95% regalloc: a constant 1 is held in a register in the loop over the definitions where the original compares with the number, and other registers follow from that
 100691f0  open  88% regalloc: different register assignments and block layout
-10069ad0  open  96% frame: holding the initial region through the variable-size definition array adds a spill
+10069570  open  94% regalloc: first-overlap search hoists the table and block count, and the stack frame is four bytes smaller
 10069e00  open  91% other: the compiler merges the flag tests into 0x22 and reloads the block map base. The fifth argument to NColUpdatePhysregAvail is unread.
 1006b660  open  89% frame: the original reserves 0x10 bytes and spills life; it keeps the tuple in edx and the destination in esi, the build the other way round
 1006b7b0  open  84% frame: padding moves the home and lock slots. The original shifts the register number before loading the overlap vector.
