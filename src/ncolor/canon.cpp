@@ -88,24 +88,30 @@ struct tagFUNC {
     unsigned flags;
 };
 
+// The map from front-end symbols to the back end's entries for them.
 class FESYMMAP {
     struct MapEntry {
         MapEntry *next;
         tagSYMBOL *symbol;
         tagSYM *backEnd;
-        void *field_c;
+        unsigned pasIndex;
     };
     MapEntry *buckets[1024];
     MapEntry *GetEntry(tagSYMBOL *, bool, bool);
 public:
-    __forceinline void copyEntry(tagSYMBOL *from, tagSYMBOL *to)
+    __forceinline MapEntry *Find(tagSYMBOL *symbol)
     {
-        MapEntry *p = buckets[from->hash & 0x3ff];
-        while (p && p->symbol != from)
-            p = p->next;
-        void *value = p ? p->field_c : 0;
-        GetEntry(to, true, false)->field_c = value;
+        MapEntry *entry = buckets[symbol->hash & 0x3ff];
+        while (entry && entry->symbol != symbol)
+            entry = entry->next;
+        return entry;
     }
+    __forceinline unsigned GetPASIndex(tagSYMBOL *symbol)
+    {
+        MapEntry *entry = Find(symbol);
+        return entry ? entry->pasIndex : 0;
+    }
+    __forceinline void SetPASIndex(tagSYMBOL *symbol, unsigned index) { GetEntry(symbol, true, false)->pasIndex = index; }
 };
 
 struct CanonState {
@@ -166,20 +172,30 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short width,
 {
     bits = ((base & 31) << 12) | (width & 0xfff);
 }
-// These bodies are visible to the optimizer: it knows which registers they keep.
+// The callees up to FindReg have their bodies here (tuple/finddstsym.cpp and others hold the real ones): the compiler
+// sees which registers they keep. FindDstSym is compiled for size, as in the original: it then leaves sym in edx, and
+// splitDefinition goes on using it after the call.
+#pragma optimize("s", on)
 __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
 {
-    for (Tuple *dst = t->dst; dst; dst = dst->next) {
-        if (!((1u << dst->kind) & 6))
-            continue;
-        tagSYM *other = dst->sym;
-        if (other->base != sym->base)
-            continue;
-        if (other == sym || (other->offset < sym->offset + sym->size &&
-                             sym->offset < other->offset + other->size))
-            return dst;
+    Tuple *dst;
+    for (dst = t->dst; dst; dst = dst->next) {
+        if ((1 << dst->kind) & 6) {
+            tagSYM *other = dst->sym;
+            if (other->base == sym->base &&
+                (other == sym || (other->offset < sym->size + sym->offset && sym->offset < other->size + other->offset)))
+                break;
+        }
     }
-    return 0;
+    return dst;
+}
+#pragma optimize("", on)
+__declspec(noinline) void SymSetAddrTaken(tagSYM *sym)
+{
+    if (sym->flags & 2)
+        return;
+    for (tagSYM *p = sym->base; p; p = p->nextEquiv)
+        p->flags |= 2;
 }
 __declspec(noinline) Tuple *Tuple::FindReg(Tuple *list, tagSYM *reg)
 {
@@ -197,6 +213,7 @@ static __forceinline tagSYM *RegOf(const Tuple *t)
     return t->reg;
 }
 
+// A new user variable (or a temporary, if the symbol has no name of its own kind) to replace a symbol's register.
 static __forceinline tagSYM *copySymbol(tagSYM *source)
 {
     tagSYM *base = source->base;
@@ -220,7 +237,8 @@ static __forceinline tagSYM *copySymbol(tagSYM *source)
         sprintf_s(text, length, g_1001ad98, old->name, serial);
         name->name = text;
     }
-    State()->symbols.copyEntry(old, name);
+    FESYMMAP *symbols = &State()->symbols;
+    symbols->SetPASIndex(name, symbols->GetPASIndex(old));
     tagSYM *result = SymMakeUserVar(name);
     if (source->flags & 2) {
         if (result->base->nextEquiv)
@@ -231,6 +249,7 @@ static __forceinline tagSYM *copySymbol(tagSYM *source)
     return result;
 }
 
+// Replace a register operand by its replacement symbol.
 static __forceinline void replaceTemporary(Tuple *operand, tagSYM *reg)
 {
     tagSYM *sym = NColGetReplacementSym(operand->sym, reg->replacement);
@@ -258,11 +277,13 @@ static __forceinline void makeTemporary(Tuple *source, tagSYM *reg)
                                               (unsigned short)width));
 }
 
-static __forceinline tagSYM *relativeView(Tuple *leaf, tagSYM *base, tagSYM *original)
+// The view of base that lies where sym lies inside original.
+static __forceinline tagSYM *relativeView(Tuple *leaf, tagSYM *base, tagSYM *sym, tagSYM *original)
 {
-    return SymMakeEquiv(base, leaf->type, leaf->type.size(), leaf->sym->offset - original->offset);
+    return SymMakeEquiv(base, leaf->type, leaf->type.size(), sym->offset - original->offset);
 }
 
+// A symbol that is defined into a fixed register gets a temporary for this definition and this use.
 static __forceinline void splitDefinition(Tuple *src, tagSYM *symbol)
 {
     Tuple *dst = Tuple::FindDstSym(symbol->definition, symbol);
@@ -274,8 +295,8 @@ static __forceinline void splitDefinition(Tuple *src, tagSYM *symbol)
     if (dst->type.size() > symbol->size)
         wide = dst->sym;
     tagSYM *temp = SymMakeTmpVar(wide->type);
-    src->sym = relativeView(src, temp, wide);
-    dst->sym = relativeView(dst, temp, wide);
+    src->sym = relativeView(src, temp, symbol, wide);
+    dst->sym = relativeView(dst, temp, dst->sym, wide);
 }
 
 static __forceinline void rewriteSource(Tuple *t, Tuple *src, tagSYM **replacements)
@@ -296,10 +317,9 @@ static __forceinline void rewriteSource(Tuple *t, Tuple *src, tagSYM **replaceme
             splitDefinition(src, sym);
     } else {
         src->reg = 0;
-        tagSYM *original = reg->source;
         tagSYM *replacement = replacements[reg->index];
-        if (src->sym != original)
-            src->sym = relativeView(src, replacement, original);
+        if (src->sym != reg->source)
+            src->sym = relativeView(src, replacement, src->sym, reg->source);
         else if (src->sym->kind == 0xd)
             src->sym = SymMakeEquiv(replacement, src->type, src->type.size(), 0);
         else
@@ -307,17 +327,22 @@ static __forceinline void rewriteSource(Tuple *t, Tuple *src, tagSYM **replaceme
     }
 }
 
+// An operand that is addressed through another memory operand, or an address-taken symbol, costs 6, others cost 1.
 static __forceinline void countMemory(Tuple *leaf)
 {
     if ((leaf->kind == 6 || leaf->kind == 5) && leaf->indirect) {
         unsigned char kind = leaf->indirect->kind;
-        if (kind == 4 || kind == 3 || kind == 5 || kind == 6) {
+        if (kind == 4 || kind == 3 || kind == 5) {
+            tls_0.state.memoryCost += 6;
+            return;
+        }
+        // The original has a second copy of the addition for this kind.
+        if (kind == 6) {
             tls_0.state.memoryCost += 6;
             return;
         }
     }
-    if (leaf->opcode == 0x4fc || leaf->opcode == 0x500)
-    {
+    if (leaf->opcode == 0x4fc || leaf->opcode == 0x500) {
         if (leaf->sym->base->flags & 2)
             tls_0.state.memoryCost += 6;
         else
@@ -325,14 +350,14 @@ static __forceinline void countMemory(Tuple *leaf)
     }
 }
 
-// @ 0x1008fed0 open 93% regalloc: with a profile 106 of 130 blocks have the original's instructions without a forced register; still left are the replacement table kept in edx, the flag kept in eax and the registers of the split definition
+// @ 0x1008fed0 forced 0,1,2,3,4,5,6,7,42,43,44,45,105,106,107,8,9,10,33,34,35,11,12,13,14,15,16,17,18,51,19,20,21,22,23,24,25,26,27,28,29,30,31,32,46,47,48,36,37,38,39,49,52,40,41,92,93,50,94,95,96,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,75,76,74,77,78,79,80,81,82,83,84,85,86,87,90,91,119,120,88,97,98,99,122,100,101,102,103,109,110,104,111,112,115,116,117,89,113,114,121,118/123,124,125,126,127,108,128,129,130,131,132; lines docs/forced/1008fed0.txt
 void NColCanon(tagFUNC *func)
 {
     tagSYM **replacements;
-    int safe = FWvmSafe.value;
-    if (tls_0.state.field_dcf4 && !safe && !UseCands.value) {
+
+    if (tls_0.state.field_dcf4 && !FWvmSafe.value && !UseCands.value) {
         replacements = (tagSYM **)_alloca(tls_0.state.count * sizeof(tagSYM *));
-        for (unsigned i = 0; i < 1024; ++i)
+        for (int i = 0; i < 1024; ++i)
             for (tagSYM *p = State()->buckets[i]; p; p = p->next)
                 replacements[p->index] = copySymbol(p->source);
         safe = FWvmSafe.value;
@@ -373,7 +398,7 @@ void NColCanon(tagFUNC *func)
                 dst->reg = 0;
                 tagSYM *replacement = replacements[reg->index];
                 if (dst->sym != reg->source)
-                    dst->sym = relativeView(dst, replacement, reg->source);
+                    dst->sym = relativeView(dst, replacement, dst->sym, reg->source);
                 else
                     dst->sym = replacement;
             }
