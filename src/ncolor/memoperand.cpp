@@ -84,11 +84,31 @@ static __forceinline AllocatorState *State()
     return state;
 }
 
-unsigned char SbvTestBit(tagBV *, unsigned long);
+struct SparseWord {                                 // a node of a sparse bit vector
+    unsigned long firstBit;
+    unsigned long bits[2];                          // 0x04
+    SparseWord *next;                               // 0x0c
+};
+struct tagBV {
+    SparseWord *head;
+};
+extern const unsigned long BIT_masks[][2];
+
+// As in src/color/callees.h: with the body in sight c2 knows, as the link did, that a test writes nothing.
+__declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
+{
+    SparseWord *n = bv->head;
+    while (n && n->firstBit < (bit & ~63))
+        n = n->next;
+    if (!n || n->firstBit != (bit & ~63))
+        return 0;
+    return ((n->bits[0] & BIT_masks[bit & 63][0]) | (n->bits[1] & BIT_masks[bit & 63][1])) != 0;
+}
+
 int ItfKilledInRange(Tuple *, Tuple *, Tuple *);
 int ItfPartialInterf(Tuple *, Tuple *);
 int NColLoadCanBeRecalcd(tagNCOLLIFETIME *, tagNCOLLOAD *, unsigned);
-int NColMdCanReplaceCandWithMemWithAlignment(Tuple *, tagSYM *, unsigned long);
+int NColMdCanReplaceCandWithMemWithAlignment(Tuple *, tagSYM *, int);
 
 // As in src/color/deadbits.cpp. The link can drop the unused argument.
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
@@ -156,7 +176,7 @@ int NColBenefitOfUsesInRange(tagNCOLUSEBENEFITS *use, unsigned first, unsigned l
     return total;
 }
 
-// @ 0x100cab20 open 92% regalloc: position is stored on the stack where the original reads use->position again, and sym is not copied to edi for the second loop; block order
+// @ 0x100cab20 forced 0,1,2,9,10,7,8,11,17,18,3,4,5,6,12,13,14,15,16,19,20,21; speed off; counts entry=10000000 fill L3#1=3366337/6633663 @27=1088814 @28=5147120 L16#1=5334191/10690 L18#1=1977606/3361930 L6#1=6733/3359604
 int NColCanReplaceWithMem(tagNCOLREGION *region, tagSYM *sym, tagBV *excluded, Tuple *memory)
 {
     int alignment;
@@ -167,11 +187,9 @@ int NColCanReplaceWithMem(tagNCOLREGION *region, tagSYM *sym, tagBV *excluded, T
     tagNCOLTUPNUMLIST *def = region->defs;
     if (def) {
         Tuple **tuples = tls_0.state.tuples;
-        do {
+        for (; def; def = def->next)
             if (!NColMdCanReplaceCandWithMemWithAlignment(tuples[def->position], sym, alignment))
                 return 0;
-            def = def->next;
-        } while (def);
     }
     for (tagNCOLTUPNUMLIST *use = region->uses; use; use = use->next) {
         unsigned position = use->position;

@@ -19,7 +19,6 @@
 100c96a0  open  89% regalloc: moving the block-entry load to cold code and swapping the region and block slots leaves different TLS loads and edge-loop registers
 100c9ee0  open  93% regalloc: the build keeps the multiple flag in esi and spills the list node. The original keeps the node in ebx and the output base in esi.
 100ca0d0  open  94% regalloc: the original keeps the TLS base in esi and sends the search for the next definition to a cold block. This build uses ebx and inlines that search in the hot path.
-100cab20  open  92% regalloc: position is stored on the stack where the original reads use->position again, and sym is not copied to edi for the second loop; block order
 100cabf0  open  91% regalloc: the original keeps the lifetime in edi and region in esi. This build uses ebx and edi, and keeps the single-load test in the hot path.
 100d7220  open  92% frame: compiled with a profile (block order, cold pieces, merged tails); 0xe8 local bytes instead of 0xe4, and the pointer to the thread's data stays in a register where the original keeps the tuple and the position there
 10108100  open  91% regalloc: even with frame alignment and block order the head and previous range share edi instead of separate registers
