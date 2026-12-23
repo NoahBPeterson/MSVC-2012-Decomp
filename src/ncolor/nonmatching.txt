@@ -4,7 +4,6 @@
 10066cc0  open  93% frame: the build reserves 0x18 bytes for locals instead of 0x14 and keeps the copy checks inline
 10068d50  open  93% regalloc: definition loop now holds the state pointer, but the candidate set and both repeated-operand walks still spill differently
 100691f0  open  88% regalloc: different register assignments and block layout
-10069570  open  94% regalloc: first-overlap search hoists the table and block count, and the stack frame is four bytes smaller
 10069ad0  open  96% frame: holding the initial region through the variable-size definition array adds a spill
 10069e00  open  91% other: the compiler merges the flag tests into 0x22 and reloads the block map base. The fifth argument to NColUpdatePhysregAvail is unread.
 1006a030  open  87% layout: whole body, /O2 and a whole-program link (81% without the link, 74% at /O1). The original's cold piece holds only what never ran in its profile: tls_1073c == 2, the two `end - 1` arms, blockCount > entryCount. Left: block order, registers and slots (c2 splits nearly every value here), position * 4 kept as a shared value

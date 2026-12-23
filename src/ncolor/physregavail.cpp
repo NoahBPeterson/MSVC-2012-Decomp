@@ -1,10 +1,8 @@
-// Which physical registers a region may use, and which of them is free over the whole region.
+// Which physical registers a region may use, and whether one of them is free over all of its ranges.
+// (The choice among them, NColDeterminePhysregAvail, is in physregchoice.cpp.)
 #include "tuple.h"
 
 typedef unsigned __int64 BitWord;
-extern const BitWord BIT_masks[];
-extern const unsigned long RegAttrib[];             // bit 0: the callee saves it
-extern int FWvmSafe;
 
 #pragma pack(push, 4)
 struct tagSBV {
@@ -108,15 +106,10 @@ int NColMdIsCopyInstr(Tuple *);
 Tuple *NColMdLeaPref(Tuple *);
 tagSYM *NColAddToPreferences(Tuple *, unsigned, tagBV *, tagSYM *, int);
 tagREGION *RgnFindContainingFunclet(tagREGION *);
-unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvClrBit(tagBV *, unsigned long);
-const unsigned long *NColMdGetRegOrder(tagSYM *);
-tagSYM *NColBestCoverage(tagNCOLLIFETIME *, tagNCOLREGION *, tagBV *, unsigned, unsigned, int *);
-tagNCOLTUPRGN *NColFindFirstOverlappingAvailRegion(tagSYM *, unsigned, unsigned);
 int NColDetermineCovered(tagNCOLTUPRGN *, tagNCOLTUPRGN *, tagNCOLLIFETIME *, tagSYM *);
 int NColPhysregInOprList(Tuple *, unsigned, tagSYM *);
 int NColIsNoLoadDef(tagNCOLLIFETIME *, unsigned);
-tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
 
 static __forceinline int ExtentsOverlap(tagSYM *a, tagSYM *b)
 {
@@ -223,26 +216,6 @@ tagBV *NColDeterminePhysregUseable(tagNCOLREGION *region, tagSYM *sym, tagSYM **
     return useable;
 }
 
-static __forceinline tagSBV *FindChunk(tagBV *bv, unsigned long bit)
-{
-    unsigned long base = bit & ~63;
-    for (tagSBV *node = bv->head; node; node = node->next) {
-        if (node->firstBit >= base) {
-            if (node->firstBit == base)
-                return node;
-            return 0;
-        }
-    }
-    return 0;
-}
-static __forceinline int TestBit(tagBV *bv, unsigned long bit)
-{
-    tagSBV *node = FindChunk(bv, bit);
-    if (!node)
-        return 0;
-    return (node->bits & BIT_masks[bit & 63]) != 0;
-}
-
 static __forceinline int CanUseAtStart(unsigned position, tagSYM *reg, tagNCOLLIFETIME *life)
 {
     Tuple *t = TupleAt(position);
@@ -302,140 +275,4 @@ static __forceinline int Covered(tagNCOLTUPRGN *range, tagNCOLTUPRGN *avail, tag
 int NColDetermineCovered(tagNCOLTUPRGN *range, tagNCOLTUPRGN *avail, tagNCOLLIFETIME *life, tagSYM *reg)
 {
     return Covered(range, avail, life, reg);
-}
-
-// The first free range of a register that overlaps [first, last].
-static __forceinline tagNCOLTUPRGN *FirstOverlapping(tagSYM *reg, unsigned first, unsigned last)
-{
-    unsigned block = tls_0.state.blockOf[first];
-    unsigned row = block * NUM_REGS + reg->index;
-    tagNCOLTUPRGN *avail = tls_0.state.avail[row];
-    for (++block; block < tls_0.state.blockCount; ++block) {
-        row += NUM_REGS;
-        tagNCOLTUPRGN *later = tls_0.state.avail[row];
-        if (later && first <= later->end) {
-            if (first > (later->end + avail->start) / 2) {
-                // Nearer from behind.
-                tagNCOLTUPRGN *found = 0;
-                for (; later && later->end >= first; later = later->prev)
-                    if (later->start <= last)
-                        found = later;
-                return found;
-            }
-            break;
-        }
-    }
-    for (; avail; avail = avail->next) {
-        if (avail->start > last)
-            return 0;
-        if (avail->end >= first)
-            return avail;
-    }
-    return 0;
-}
-static __forceinline int CalleeSaves(tagSYM *reg)
-{
-    return RegAttrib[MscGetCorrespondingXMMRegister(reg, 0)->index] & 1;
-}
-
-// The register for a region that spans [first, last]: a preferred one when it is free, else the first free one in the
-// order of its class; one that came free only just before goes behind the others.
-// @ 0x10069570 open 94% regalloc: first-overlap search hoists the table and block count, and the stack frame is four bytes smaller
-tagSYM *NColDeterminePhysregAvail(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *useable, unsigned first,
-                                  unsigned last, tagSYM *preferred, int *covered, int *pieces)
-{
-    tagNCOLTUPRGN *ranges = region->ranges;
-    unsigned tried = 0;
-    unsigned triedToo = 0;
-    *covered = 0;
-    for (tagSYM *reg = preferred; reg; reg = reg->nextPreferred) {
-        if (life->sym->avoid && SbvTestBit(life->sym->avoid, reg->index))
-            continue;
-        if (!tried)
-            tried = reg->index;
-        else
-            triedToo = reg->index;
-        tagNCOLTUPRGN *avail = NColFindFirstOverlappingAvailRegion(reg, first, last);
-        if (avail && NColDetermineCovered(ranges, avail, life, reg)) {
-            *covered = 1;
-            return reg;
-        }
-    }
-    if (life->sym->avoid) {
-        for (tagSYM *reg = preferred; reg; reg = reg->nextPreferred) {
-            if (!SbvTestBit(life->sym->avoid, reg->index))
-                continue;
-            if (!tried)
-                tried = reg->index;
-            else
-                triedToo = reg->index;
-            tagNCOLTUPRGN *avail = NColFindFirstOverlappingAvailRegion(reg, first, last);
-            if (avail && NColDetermineCovered(ranges, avail, life, reg)) {
-                *covered = 1;
-                return reg;
-            }
-        }
-    }
-
-    tagSYM *lastChoice = 0;                         // saved by the callee and wanted by another, or ymm6 to ymm15
-    tagSYM *wanted = 0;                             // another candidate would like it
-    tagSYM *recent = 0;                             // came free only just before
-    unsigned recentGap = ~0u;
-    const unsigned long *order = NColMdGetRegOrder(life->sym);
-    unsigned number;
-    for (int i = 0; (number = order[i]) != 0; ++i) {
-        if (!TestBit(useable, number))
-            continue;
-        if (number == tried || number == triedToo)
-            continue;
-        tagSYM *reg = &tls_0.state.physregs[number];
-        tagNCOLTUPRGN *avail = FirstOverlapping(reg, first, last);
-        if (!avail || !Covered(ranges, avail, life, reg))
-            continue;
-        *covered = 1;
-        if (reg->index >= 0x76 && reg->index <= 0x7f) {
-            if (!lastChoice)
-                lastChoice = reg;
-            continue;
-        }
-        if (tls_0.state.field_dcf4 && !FWvmSafe && reg->widest != life->window) {
-            unsigned start = ranges->start;
-            unsigned end = ranges->end;
-            tagNCOLTUPRGN *window;
-            for (window = tls_0.state.windows[reg->widest->index]; window; window = window->next) {
-                if (window->start > end) {
-                    window = 0;
-                    break;
-                }
-                if (start < window->end && window->start < end)
-                    break;
-            }
-            if (window) {
-                if (CalleeSaves(reg)) {
-                    if (!lastChoice)
-                        lastChoice = reg;
-                } else if (!wanted) {
-                    wanted = reg;
-                }
-                continue;
-            }
-        }
-        int isInteger = (1 << reg->type.BaseType()) & 0x1e;
-        if (CalleeSaves(reg))
-            return recent ? recent : reg;
-        unsigned gap = first - avail->start;
-        if (gap >= (isInteger ? 1u : 3u))
-            return reg;
-        if (recentGap == ~0u || gap > recentGap) {
-            recent = reg;
-            recentGap = gap;
-        }
-    }
-    if (recent)
-        return recent;
-    if (wanted)
-        return wanted;
-    if (lastChoice)
-        return lastChoice;
-    return NColBestCoverage(life, region, useable, first, last, pieces);
 }
