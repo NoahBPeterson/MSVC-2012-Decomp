@@ -1,3 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10069010  open  78% regalloc: the base and index checks and both preference updates are present. c2 gives the tuple arguments different registers and computes hasIndex with setne.
-100925b0  open  94% schedule: the final line copy uses a 16-bit load instead of movzx, and the cold blocks differ
+10069320  open  82% layout: the funclet test and four register removals are cold
+100cb140  open  88% regalloc: the constant zero gets a register, def->src is not read again for the sum, and the number of terms less one is folded into the four results
+100cb900  open  88% regalloc: destination spills and shared exits differ around the 18-way opcode dispatch
