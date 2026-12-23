@@ -1,8 +1,13 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+dbg/agentq11_tree_buy.cpp  ?_Buynode0@?$_Tree_buy@KV?$UTCPoolAllocator@$03K@@@std@@QAEPAU?$_Tree_node@KPAX@2@XZ  100f77a0  frame align pad
+dbg/agentq04_tree.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@QAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@V?$UTCPoolAllocator@$03U?$pair@PAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@PAX@2@XZ  100f8a10  frame align pad
+dbg/agentq04_tree.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@KV?$UTCPoolAllocator@$03K@@@std@@@std@@QAEPAU?$_Tree_node@KPAX@2@XZ  100f8a60  frame align pad
 dbg/id_scope.cpp  ??0IdScopeManager@@QAE@PAUtagMOD@@@Z  100f8af0  frame align pad
+dbg/agentq04_tree.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@QAUtagMOD@@K@std@@V?$UTCPoolAllocator@$03U?$pair@PAUtagMOD@@K@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@QAUtagMOD@@K@std@@PAX@2@XZ  100f8b90  frame align pad
 dbg/register_file.cpp  @DbgInitIdScopeManager@4  100f8cf0  0,1,3/2
 dbg/locations.cpp  ??$HeapAllocate@Vrwlock@@@@YIPAVrwlock@@XZ  100fab00  0,1,3,2
 dbg/hashed.cpp  ?SetSize@?$FixedSizeArray@URow@?$HashedArray@UPair@?$Map@_KK$0BAA@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@$0BAA@UPairHash@23@V?$PooledMemoryAllocator@$03@3@@CPPCollectionClasses@@$0BAA@V?$PooledMemoryAllocator@$03@3@@CPPCollectionClasses@@QAEXI_N0@Z  100fe3e0  0,2,4,5/3,1
+dbg/agentq07_library_nodes.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@U?$pair@QBDI@std@@V?$UTCPoolAllocator@$03U?$pair@PBDI@std@@@@@std@@@std@@QAEPAU?$_List_node@U?$pair@QBDI@std@@PAX@2@PAU32@0@Z  100fe440  0,1,3,4,5,6,7,2
 dbg/append.cpp  ?Append@?$GrowableBuffer@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@QAEXPBXIPAPAX@Z  100fe4b0  0,2,3,5,1,4
 dbg/hashed.cpp  ??$Allocate@$04VModFileHash@DebugInfoClasses@@@@YIPAVModFileHash@DebugInfoClasses@@XZ  100fe500  0,1,3,2
 dbg/hashed.cpp  ??0?$FixedSizeArray@URow@?$HashedArray@UPair@?$Map@_KK$0BAA@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@$0BAA@UPairHash@23@V?$PooledMemoryAllocator@$03@3@@CPPCollectionClasses@@$0BAA@V?$PooledMemoryAllocator@$03@3@@CPPCollectionClasses@@QAE@I_N@Z  100fe570  frame align pad
@@ -24,10 +29,15 @@ dbg/subsections.cpp  ?PadLastSubsection@V7DebugSSectionWriter@DebugInfoClasses@@
 dbg/db_stacksym.cpp  ?db_stacksym@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@0H@Z  10119b60  0,2,3,4,5,6,8,9,10,7/1; frame align pad
 dbg/append.cpp  ?Append@?$GrowableBuffer@V?$PooledMemoryAllocator@$0A@@CPPCollectionClasses@@@CPPCollectionClasses@@QAEXPBXIPAPAX@Z  10119fb0  0,2,3,5,1,4; frame align on
 dbg/db_procstart.cpp  ?db_procstart@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  1011a1c0  0,1,3,4,5,7,8,10,6,9/2
+dbg/agentq19_vector_reserve.cpp  ?_Reserve@?$vector@KV?$UTCPoolAllocator@$07K@@@std@@IAEXI@Z  1018b6b0  frame align pad; inline ?_Xlen@?$vector@KV?$UTCPoolAllocator@$07K@@@std@@IBEXXZ#1 no
+dbg/agentq19_vector_reserve.cpp  ?_Reserve@?$vector@KV?$UTCPoolAllocator@$03K@@@std@@IAEXI@Z  1018b810  frame align pad; inline ?_Xlen@?$vector@KV?$UTCPoolAllocator@$03K@@@std@@IBEXXZ#1 no
 dbg/idscope.cpp  ?IsIdCrossScope@IdScopeManager@@QAE_NPAUtagMOD@@K@Z  1018bae0  0,5,6,1,2,3,4
 dbg/arrays.cpp  ??0DecoratedItemId@CodeViewInfo@@QAE@_NK@Z  1018bbe0  0,2,1
 dbg/emitfilehashes.cpp  ?EmitFileHashes@ModFileHash@DebugInfoClasses@@QAEXXZ  1018c190  0,3,6/1,2,4,5; spill t260; shrinkwrap off; prio t259 last
 dbg/section_writer.cpp  ?WriteSubsection@V7DebugSSectionWriter@DebugInfoClasses@@QAEXHPBXI@Z  1018c2d0  frame align pad
+dbg/agentq19_vector_reserve.cpp  ?_Reserve@?$vector@PAUtagMOD@@V?$UTCPoolAllocator@$03PAUtagMOD@@@@@std@@IAEXI@Z  1018c840  frame align pad; inline ?_Xlen@?$vector@PAUtagMOD@@V?$UTCPoolAllocator@$03PAUtagMOD@@@@@std@@IBEXXZ#1 no
+dbg/agentq06_containers.cpp  ?_Grow_to@?$vector@UtagLocalIdAndGlobalIdPair@CodeViewInfo@@V?$UTCPoolAllocator@$07UtagLocalIdAndGlobalIdPair@CodeViewInfo@@@@@std@@IBEII@Z  1018c9b0  0,2,3,4,5,1
+dbg/agentq03_vector_grow.cpp  ?_Grow_to@?$vector@V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@V?$UTCPoolAllocator@$03V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@@@@std@@IBEII@Z  1018ca00  0,1,3,4,5,2
 dbg/file_blocks.cpp  ?StartNewFileBlock@DebugSLines@DebugInfoClasses@@IAEXPBGEEPAE@Z  1018ce10  frame align pad
 dbg/register_file.cpp  @DbgNewSourceFile@16  1018cea0  prio lock last; reg name ebx; reg kind edi; reg id esi; reg t128 esi; reg t131 eax
 dbg/strings.cpp  @DbgAddStringToStringTable@4  1018d020  frame align on; reg t132 eax
@@ -52,7 +62,9 @@ dbg/section_writer_delete.cpp  ??_GV7DebugSSectionWriter@DebugInfoClasses@@QAEPA
 dbg/db_locsym.cpp  ?db_locsym@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@0J@Z  101b3120  0,1,2,3,4,5,8,9,10,11/6,7; frame align on
 dbg/static_name.cpp  ?GetLocalStaticSymName@DebugSSymbols@DebugInfoClasses@@SIPADPAUtagSYMBOL@@@Z  101b31e0  0,2,4,7,3/5,6,1
 dbg/buffer.cpp  ?SetSize@?$GrowableBuffer@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@IAEXI_N0@Z  101beb30  frame align pad
+dbg/library_map_vector.cpp  ?_Destroy_if_not_nil@?$_Tree@V?$_Tmap_traits@PAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$03U?$pair@PAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@PAX@2@@Z  101beba0  inline ??_G?$pair@QAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@QAEPAXI@Z no
 dbg/symbols.cpp  ?db_annotation@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101bec10  frame align pad
+dbg/symbols.cpp  ?db_inlineSite@DebugSSymbols@DebugInfoClasses@@UAEXPAUtagLOCBLK@@PAVBinaryAnnotation@CodeViewInfo@@@Z  101bedf0  reg _ann$1#1 ecx
 dbg/db_regsym.cpp  ?db_regsym@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101beeb0  reg _length$1 edi
 dbg/symbols.cpp  ?db_sepstart@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@0JJ@Z  101bef30  frame align pad
 dbg/emit.cpp  @DbgEmitDebugInfo@4  101bf2c0  frame align pad

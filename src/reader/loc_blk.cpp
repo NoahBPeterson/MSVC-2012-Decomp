@@ -1,3 +1,4 @@
+// build: ltcg
 #include "tuple.h"
 struct tagSYMBOL {
     char field_0[0x36];
@@ -19,7 +20,20 @@ struct tagFUNC {
     char field_c[0x1c];
     LocalBlock *locals;
 };
-int InDPStubProcessing();
+struct DpContext {
+    char field_0[0x5c];
+    unsigned long field_5c;             // bit 0x8000000 marks stub processing
+};
+extern "C" __declspec(thread) int tls_dd24;
+
+// The body is in p2dpc/stubprocessing.cpp. It is here for what the link knew: the call leaves edx alone.
+__declspec(noinline) int InDPStubProcessing()
+{
+    DpContext *ctx = (DpContext *)tls_dd24;
+    if (ctx && (ctx->field_5c & 0x8000000))
+        return 1;
+    return 0;
+}
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 static __forceinline unsigned char BlockFlag(Tuple *t)
@@ -30,15 +44,13 @@ static __forceinline unsigned char BlockFlag(Tuple *t)
 }
 void db_to_be_emitted(tagSYMLIST **, tagSYMBOL *);
 
-// @ 0x10188320 open 95% layout: counts entry=1000 bi@1.0=0:0:0 fill and speed off restore the top-tested tuple walk, but the symbol loop shares the cursor reload with the empty case.
+// @ 0x10188320 forced 0,15,1,2,14,3,4,12,13,16,5,6/7,8,9,10,11; shrinkwrap off
 void RdrSetLocBlk(tagFUNC *func)
 {
+    LocalBlock *current = 0;
     LocalBlock *cursor = func->locals->next;
     Tuple *t = func->graph->entry->first;
-    LocalBlock *current = 0;
-    for (;; t = t->next) {
-        if (!t)
-            break;
+    for (; t; t = t->next) {
         switch (t->opcode) {
         case 0x598:
             if (!BlockFlag(t)) {
@@ -53,16 +65,11 @@ void RdrSetLocBlk(tagFUNC *func)
                 t->field_2c = (int)current;
                 current = current->parent;
             } else if (InDPStubProcessing()) {
-                tagSYMLIST *p = (tagSYMLIST *)t->field_28;
-                if (!p)
-                    break;
-                _ReadWriteBarrier(); // Keep the empty-list check outside the loop.
-                do {
+                for (tagSYMLIST *p = (tagSYMLIST *)t->field_28; p; p = p->next) {
                     tagSYMBOL *s = p->symbol;
                     if (!(s->flags & 8) && (s->field_40 & 1))
                         db_to_be_emitted(&current->symbols, s);
-                    p = p->next;
-                } while (p);
+                }
             }
         }
     }

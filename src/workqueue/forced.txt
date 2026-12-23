@@ -3,3 +3,4 @@ workqueue/dequeue.cpp  ?Dequeue@?$WorkQueueBase@PAUtagSYMBOL@@@@QAEPAUtagSYMBOL@
 workqueue/queue.cpp  ?Enqueue@?$WorkQueueBase@PAUtagSYMBOL@@@@QAEXPAUtagSYMBOL@@@Z  10095d40  0,1,3,2
 workqueue/queue.cpp  ?MarkWorkCompleted@?$WorkQueueBase@PAUtagSYMBOL@@@@QAEXPAUtagSYMBOL@@@Z  10095e20  0,3,1,2
 workqueue/queue.cpp  ?Start@?$WorkQueueBase@PAUtagSYMBOL@@@@QAEXXZ  100f2b00  0,2,1
+workqueue/agentq04_deque_proxy.cpp  ?_Alloc_proxy@?$_Deque_alloc@$0A@U?$_Deque_base_types@PAUtagSYMBOL@@V?$UTCPoolAllocator@$0DA@PAUtagSYMBOL@@@@@std@@@std@@QAEXXZ  100f2de0  frame align pad

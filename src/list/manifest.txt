@@ -10,6 +10,7 @@ list/library_containers.cpp  ??$swap@D$0BA@@std@@YIXAAY0BA@D0@Z  101ce140
 list/library_containers_ltcg.cpp  ??0?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@QAE@$$QAV01@@Z  101ce220  ltcg
 list/list.cpp  ??0LISTER_BUFFER@@QAE@PAUtagSYMBOL@@@Z  101ce240
 list/list.cpp  ??RListBufferSorter@LISTER_BUFFER@@QBE_NPAV1@0@Z  101ce3b0
+list/library_containers_pair.cpp  ??_G?$pair@QAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@QAEPAXI@Z  101ce3d0  ltcg
 list/dtor.cpp  ??_GLISTER_BUFFER@@QAEPAXI@Z  101ce3f0
 list/methods.cpp  ?Append@LISTER_BUFFER@@QAEHPAD@Z  101ce410
 list/liaddlinenum_101ce470.cpp  ?LiAddLineNum@@YIXK@Z  101ce470
@@ -44,6 +45,7 @@ list/library_containers.cpp  ?_Tidy@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@V?$set@PA
 list/library_containers.cpp  ?_Tidy@?$_Tree@V?$_Tset_traits@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@$0A@@std@@@std@@IAEXXZ  101d0ea0
 list/library_ob0.cpp  ?append@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$0DA@D@@@std@@QAEAAV12@PBD@Z  101d1010  ltcg /Ob0
 list/library_containers.cpp  ?clear@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@U?$less@PAUtagMOD@@@3@V?$UTCPoolAllocator@$07U?$pair@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@@@$0A@@std@@@std@@QAEXXZ  101d1140
+list/subq_101d14f0.cpp  ?erase@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$0DA@D@@@std@@QAEAAV12@II@Z  101d14f0
 list/library_containers.cpp  ?insert@?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@QAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@PAVLISTER_BUFFER@@@std@@@std@@@std@@_N@2@$$QAPAVLISTER_BUFFER@@@Z  101d1540
 list/switch.cpp  ?utcIsPrint@@YIHH@Z  101d1640
 list/library_ob0.cpp  ?allocate@?$UTCPoolAllocator@$07U?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@std@@@@QBEPAU?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@std@@I@Z  10240890  ltcg /Ob0

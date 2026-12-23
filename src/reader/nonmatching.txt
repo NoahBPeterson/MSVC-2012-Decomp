@@ -1,7 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101133e0  open  84% layout: speed on emits the indexed dispatch but changes the case table and duplicates the epilogue; the size build uses comparisons
 10164be0  open  92% schedule: only the padding (forced: frame align pad) and the first load of *stack differ; it stays behind the store of the type argument, which the link knows not to alias (the one caller, RdrGetTuples, passes the address of a local)
-10188320  open  95% layout: counts entry=1000 bi@1.0=0:0:0 fill and speed off restore the top-tested tuple walk, but the symbol loop shares the cursor reload with the empty case.
 101a5670  open  94% regalloc: forcing t283 to ebx and lowering the priority of instr and active restores the 12-byte frame, but the source cursor test and spills still differ.
 101a6760  open  92% inline: counts entry=1000 bi@1.0=0:0:0 fill and speed off restore the bottom loop test but leave the TupleType copy out of line and drop the second null check.
 101a9b50  open  83% frame: whole body (206B vs 206B); every call and offset matches except two push ecx slots, kind tested via (1<<kind)&6 bitmask, and cold block placement

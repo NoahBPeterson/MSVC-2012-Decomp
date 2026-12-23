@@ -1,6 +1,8 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 mdmiscw/managed_flags.cpp  ?WvmInitFuncFlags@@YIXPAUtagSYMBOL@@@Z  10095970  0,4,5,1,2/3; reg t240 edx; reg t241 ecx; reg options eax; reg sym esi; speed off
 mdmiscw/wvmaddfuncflagstate.cpp  ?WvmAddFuncFlagState@@YIXPAUtagWVMFUNCFLAGSSTATE@@@Z  10095b20  0,2,3,5,6,7,9,10,12,13,15,16,18,19,21,22,24,17,8,11,14,20,23/1,4
+mdmiscw/wvminsertmptrinit.cpp  ?WvmInsertMPtrInit@@YIXPAUtagFUNC@@H@Z  100ef2a0  0,1,2,9,10,33,34,35,11,32,12,13,31,14,15,16,17,18,19,20,22,23,24,26,27,28,29,21/3,4,5,6,7,8,25,30; frame align on; reg t538 esi; reg t554 ecx; copyprop L25#6 off; copyprop L25#7 off; reg s655 eax; copyprop L24#6 off
+mdmiscw/wvmstackalloc.cpp  ?WvmStackAlloc@@YIXPAUtagFUNC@@@Z  100ef8a0  0,1,2,3,4,5,7,8,9,6,19,20,21,25,26,27,28,29,30,31,32,10,11,12,16,17,18,33,34,35,13,22/14,15,24,23; reg t480 esi; headmerge L24#1 off; reg _at$1 edi
 mdmiscw/wvmalloclocal.cpp  ?WvmAllocLocal@@YIXPAUtagSYM@@@Z  100efa30  0,1,2,7,11,13,15,16,18,3,4,5,14,6,8,17/9,10,12
 mdmiscw/wvmwritesig.cpp  ?WvmWriteSig@@YIHPAEKPAUtagSYM@@@Z  100efb40  0,1,2,5,12,6,7,8,3/10,4,9,11; conv ?WvmWriteCEEType@@YIHPAEHVTupleType@@@Z dead=1; conv ?IMetaCreateUniqStruct@@YIXPAUtagCILMETASCOPE@@PAUtagCORSIG@@HI@Z dead=2; frame align pad; ftail L8 off; reg t225 ecx
 mdmiscw/wvmcalculatestacklevels.cpp  ?WvmCalculateStackLevels@@YIXPAUtagFUNC@@@Z  100efd90  0,1,2,3,14,21,15,20,16,17,22,4,10,5,6,9,11,12,13,7,8/18,19; conv ?WvmGetMaxStackLevel@@YIHPAVTuple@@HH@Z dead=1; frame align on

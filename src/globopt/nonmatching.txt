@@ -7,7 +7,6 @@
 100624b0  open  frame: the original aligns the stack to eight bytes and keeps the instruction and its operands in registers throughout; this build uses its own spills and cannot reproduce the cold-area layout
 10064210  open  81% other: the compiler keeps the source and destination in different registers and merges the two failure tails
 1009b790  open  other: the build keeps the bit-vector base in a stack slot and tail-merges the two free paths
-1009c270  open  78% layout: rare paths (EH write-through, both-loop tests) are moved out of line in the original; its frame is 8-byte aligned and keeps the TLS base in esi; arguments the callees never read (5th of SsaOptimize, 2nd of Tuple::Remove) are filled with func and 0 here
 100a6240  open  other: the profiled build keeps `and eax,6` (this compiler emits `test al,6`), keeps ebx/edi live across the loop (this build spills fn to [ebp-4]) and does not tail-merge the three opcode branches
 100bd950  open  layout: the original has the side-effect and volatile arms in the cold area and keeps the summary in esi; this build keeps the arms inline and uses a frame slot
 100cee50  open  layout: the original moves the insertion of a fresh map entry to the cold area

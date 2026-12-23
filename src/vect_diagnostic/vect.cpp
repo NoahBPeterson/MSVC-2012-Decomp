@@ -68,48 +68,6 @@ void VectorizerDiagnosticManager::enqueueDiagnosticHeader(tagLOOP *loop, int cod
     enqueueDiagnosticHeader(t, code);
 }
 
-// @ 0x101eb960 open
-// type: the global message-table addresses push an indirect load here; the original pushes a direct address.
-void VectorizerDiagnosticManager::QueueParallelizationDiagnostic(Tuple *t, LUR_ANALYSIS_RESULT result)
-{
-    if (result == 43 || field_10 == 0)
-        return;
-    if (result == 0) {
-        enqueueDiagnosticHeader(t, 0x1393);
-        QueueDiagnostic(__NMSG_TEXT(0x119));
-        QueueDiagnostic(g_100176d8_glob);
-    } else if (field_10 > 1) {
-        enqueueDiagnosticHeader(t, 0x1394);
-        QueueDiagnostic(__NMSG_TEXT(0x11c), g_1001d758_glob[result]);
-        if (field_10 > 2)
-            QueueDiagnostic(g_1002d408_glob, g_1001d908_glob[result]);
-        QueueDiagnostic(g_100176d8_glob);
-    }
-}
-
-// @ 0x101eb810 open
-// other: the three message blocks need the exact call order and the loop bottom for the TLS guard.
-void VectorizerDiagnosticManager::QueueAbandonedPragmaDiagnostic(Tuple *t)
-{
-    if (tls_123f4)
-        return;
-    if (t->opcode == 0x5b0 && field_10 > 0) {
-        enqueueDiagnosticHeader(t, 0x139d);
-        QueueDiagnostic(__NMSG_TEXT(0x11e));
-        QueueDiagnostic(g_1002d410_glob);
-    }
-    if (t->opcode == 0x5b4 && field_10 > 0) {
-        enqueueDiagnosticHeader(t, 0x139d);
-        QueueDiagnostic(__NMSG_TEXT(0x11e));
-        QueueDiagnostic(g_1002d450_glob);
-    }
-    if (t->opcode == 0x5b3 && field_c > 0) {
-        enqueueDiagnosticHeader(t, 0x139d);
-        QueueDiagnostic(__NMSG_TEXT(0x11e));
-        QueueDiagnostic(g_1002d47c_glob);
-    }
-}
-
 // @ 0x101eb8f0 open
 // other: needs the varargs helper and the /GS cookie frame; left open.
 void VectorizerDiagnosticManager::QueueDiagnostic(unsigned short *fmt, ...)

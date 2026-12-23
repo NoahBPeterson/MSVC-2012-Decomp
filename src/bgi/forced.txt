@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+bgi/analyzeemittedsymbol.cpp  ?AnalyzeEmittedSymbol@@YIXPAUtagSYMBOL@@PAU_tag_NSYMLIST@@@Z  101c3b90  frame align pad
 bgi/analyzemoduleemitlists.cpp  ?AnalyzeModuleEmitLists@@YIXPAU_tag_NSYMLIST@@@Z  101c3e70  frame align pad
 bgi/bgicreateinitsections.cpp  ?BGICreateInitSections@@YIXXZ  101c4050  frame align on
 bgi/bgiglobalanalysis.cpp  ?BGIGlobalAnalysis@@YIXXZ  101c40e0  frame align pad

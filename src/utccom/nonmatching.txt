@@ -1,7 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100f5940  open  85% other: unnamed SEH filter at 0x102d24e6; size passed where LTCG pushes ecx
 101173f0  open  82% other: SEH filter at 0x102d26db is unpaired and the subtype branches share different output stores
-1011af90  open  88% other: the guard's unwind filter at 0x102d2815 is unpaired, and the named scope table and cold ExitPass branch layout cannot be reproduced
 101a9600  open  92% schedule: layout 0,1,2,4,5,3 with shrinkwrap off, t175 in esi and speed off leaves inc ecx and pop esi swapped; hold 0 13 < 12 is refused because 13 depends on 12
 10224230  open  other: same SEH scope-table mismatch
 102244d0  open  other: same SEH scope-table mismatch

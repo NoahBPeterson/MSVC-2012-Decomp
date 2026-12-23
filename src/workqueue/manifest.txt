@@ -5,6 +5,7 @@ workqueue/queue.cpp  ?AlertableWaitForSingleObject@@YIKPAXK@Z  100f2ba0  ltcg /E
 workqueue/queue.cpp  ?Drain@?$WorkQueueBase@PAUtagSYMBOL@@@@QAEXK@Z  100f2bc0  ltcg /EHs-c- /Ob1
 workqueue/queue.cpp  ??0?$WorkQueueBase@PAUtagSYMBOL@@@@QAE@XZ  100f2ed0  ltcg /EHs-c- /Ob1
 workqueue/queue.cpp  ??0WorkQueueEvent@@QAE@XZ  100f2f20  ltcg /EHs-c- /Ob1
+workqueue/agentq03_uninit_copy.cpp  ??$_Uninit_copy@PAPAPAUtagNODE@@PAPAPAU1@V?$UTCPoolAllocator@$0BM@PAPAUtagNODE@@@@@std@@YIPAPAPAUtagNODE@@PAPAPAU1@00AAU?$_Wrap_alloc@V?$UTCPoolAllocator@$0BM@PAPAUtagNODE@@@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z  100f30c0
 workqueue/queue.cpp  ??1?$WorkQueueBase@PAUtagSYMBOL@@@@QAE@XZ  100f3230  ltcg /EHs-c- /Ob1
 workqueue/queue.cpp  ?Listen@WorkQueueEvent@@QAEXPAU_RTL_CRITICAL_SECTION@@K@Z  101a96f0  ltcg /EHs-c- /Ob1
 workqueue/initializers.cpp  sub_10295220  10295220

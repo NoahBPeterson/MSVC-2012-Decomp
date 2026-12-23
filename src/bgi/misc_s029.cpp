@@ -1,20 +1,6 @@
 // Miscellaneous buffer-overflow instrumentation helpers.
 #include "fleet/bgi_s029.h"
 
-// @ 0x101c3b90 open other: the original uses a two-step TLS dereference through [tls+0x850] then +0x398 and ranges the flags value; the build uses the tls_850 symbol directly and folds the range check into add/cmp
-void __fastcall AnalyzeEmittedSymbol(tagSYMBOL *sym, struct _tag_NSYMLIST *list)
-{
-    if (sym->b34 == 1)
-        return;
-    if (!GlobalIsUnsafeCandidate(sym) || !ShouldColorGlobal(sym))
-        return;
-    unsigned flags = *(unsigned *)((char *)tls_850 + 0x398) & 0x78000000;
-    if (flags < 0x8000000 || flags > 0x18000000)
-        return;
-    InsertSymbol(list, sym);
-    AnalyzeInit(sym);
-}
-
 // @ 0x101c9960 open other: the original copies both input strings then formats them with __snprintf_s and two format strings; the build concatenates a fixed _wrp suffix without formatting
 const char *__fastcall _GetWrapperName(char *a, const char *b)
 {

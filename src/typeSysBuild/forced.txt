@@ -2,33 +2,45 @@
 typeSysBuild/lookup.cpp  ?LookUpSymbol@Builder@TypeSystem@@QAEPAUtagSYMBOL@@K@Z  10052e60  0,7,1,2,3,4,5,6
 typeSysBuild/getsymbol.cpp  ?GetSymbol@Builder@TypeSystem@@QAEPAUtagSYMBOL@@PBD@Z  10117c70  0,12,13,15,16,28,17,27,18,19,20,21,22,23,25,14,30,1,2,3,4,5,6,7,9,10,11,29,24,8,26
 typeSysBuild/symbol_hash.cpp  ?MemoizeSymbolInHashTables@Builder@TypeSystem@@QAEXPAUtagSYMBOL@@@Z  101186f0  0,2,1
+typeSysBuild/agentq06_containers.cpp  ?_Grow_to@?$vector@KV?$UTCPoolAllocator@$03K@@@std@@IBEII@Z  101188f0  0,2,3,5,4,1
 typeSysBuild/virtual_ssr.cpp  ?AddSSRMapForVirtualFunctionSymbol@Builder@TypeSystem@@QAEXPAUtagSYMBOL@@0PAUtagMOD@@@Z  1011a670  0,1,2,3,4,5,6,8,7; frame align on
 typeSysBuild/appendfield.cpp  ?AppendField@LookupContext@TypeSystem@@AAEXPAUtagRICHTYPE@@0@Z  1012f240  0,1,3,2,4,6,5
+typeSysBuild/agentq06_containers.cpp  ?_Grow_to@?$vector@UMergedTR@TypeSystem@@V?$UTCPoolAllocator@$0CF@UMergedTR@TypeSystem@@@@@std@@IBEII@Z  1012f2d0  0,2,3,5,4,1
+typeSysBuild/agentq18_library_vector.cpp  ?_Reserve@?$vector@UOriginalTR@TypeSystem@@V?$UTCPoolAllocator@$0CG@UOriginalTR@TypeSystem@@@@@std@@IAEXI@Z  1012f300  inline ?_Xlen@?$vector@UOriginalTR@TypeSystem@@V?$UTCPoolAllocator@$0CG@UOriginalTR@TypeSystem@@@@@std@@IBEXXZ no; frame align pad
 typeSysBuild/appendderived.cpp  ?AppendDerivedType@LookupContext@TypeSystem@@AAEXPAUtagRICHTYPE@@0@Z  1012f780  0,1,3,2,4,6,5
+typeSysBuild/agentq18_library_vector.cpp  ?_Reserve@?$vector@IV?$UTCPoolAllocator@$0CG@I@@@std@@IAEXI@Z  1012fbe0  inline ?_Xlen@?$vector@IV?$UTCPoolAllocator@$0CG@I@@@std@@IBEXXZ no; frame align pad
 typeSysBuild/mapping.cpp  ??$WalkDependenciesOfEnumRecord@UlfEnum@@VTIMappingVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfEnum@@AAVTIMappingVisitor@0@@Z  1012fd10  0,1,3/2
+typeSysBuild/agentq07_library_lists.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@U?$pair@$$CBIU?$pair@HJ@std@@@std@@V?$UTCPoolAllocator@$0CE@U?$pair@IU?$pair@HJ@std@@@std@@@@@std@@@std@@QAEPAU?$_List_node@U?$pair@$$CBIU?$pair@HJ@std@@@std@@PAX@2@PAU32@0@Z  1012ff40  0,2,3,4,5,6,7,1
 typeSysBuild/vftablerecord.cpp  ?GetVftableRecord@ILTRP@TypeSystem@@UAEPBUlfVftable@@I@Z  101300d0  0,1,3/2; reg _it$1 ecx; reg t184 eax
 typeSysBuild/dependency.cpp  ??$WalkDependenciesOfArrayRecord@$$CBUlfArray@@VTIDependencyVisitor@TypeSystem@@@TypeSystem@@YIXPBUlfArray@@AAVTIDependencyVisitor@0@@Z  101302c0  frame align pad
 typeSysBuild/records.cpp  ?GetTypeRecord@PdbTRP@TypeSystem@@UAEPBUlfEasy@@IPAH@Z  101302d0  0,2/1
 typeSysBuild/dependency.cpp  ??$WalkDependenciesOfProcedureRecord@$$CBUlfProc@@VTIDependencyVisitor@TypeSystem@@@TypeSystem@@YIXPBUlfProc@@AAVTIDependencyVisitor@0@@Z  101308c0  frame align pad
+typeSysBuild/agentq07_library_lists.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@U?$pair@$$CBII@std@@V?$UTCPoolAllocator@$0CF@U?$pair@II@std@@@@@std@@@std@@QAEPAU?$_List_node@U?$pair@$$CBII@std@@PAX@2@PAU32@0@Z  10130c00  0,2,3,4,5,6,7,1
 typeSysBuild/records.cpp  ?GetTypeRecord@ILTRP@TypeSystem@@UAEPBUlfEasy@@IPAH@Z  10131d90  reg t135 esi
 typeSysBuild/read_unsigned.cpp  ?ReadUnsigned@TRReader@TypeSystem@@QAE_KXZ  10132060  0,1,13,14,2,3,4,5,6,8,10,9,11,12/7; reg this esi; reg leaf ecx; reg t231 ecx
 typeSysBuild/appendparameter.cpp  ?AppendParameterToFuncType@LookupContext@TypeSystem@@SIXPAUtagRICHTYPE@@0W4PARAMETERKIND@@@Z  101326c0  0,1,2,3,4,6,5
 typeSysBuild/table.cpp  ?CreateEmptyType@LookupContext@TypeSystem@@AAEPAUtagRICHTYPE@@XZ  101335c0  0,2,1; frame align pad
+typeSysBuild/agentq07_library_lists.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@U?$pair@$$CBII@std@@V?$UTCPoolAllocator@$0CG@U?$pair@II@std@@@@@std@@@std@@QAEPAU?$_List_node@U?$pair@$$CBII@std@@PAX@2@PAU32@0@Z  10133c20  0,2,3,4,5,6,7,1
 typeSysBuild/calling_convention.cpp  ?SetCallingConvention@LookupContext@TypeSystem@@AAEXPAUtagRICHTYPE@@W4CV_call_e@@@Z  10133cf0  0,10,11/1,2,3,4,5,6,7,8,9
+typeSysBuild/agentq07_library_lists.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@U?$pair@$$CBKU?$pair@PAUtagMOD@@PAUtagSYMBOL@@@std@@@std@@V?$UTCPoolAllocator@$0CC@U?$pair@KU?$pair@PAUtagMOD@@PAUtagSYMBOL@@@std@@@std@@@@@std@@@std@@QAEPAU?$_List_node@U?$pair@$$CBKU?$pair@PAUtagMOD@@PAUtagSYMBOL@@@std@@@std@@PAX@2@PAU32@0@Z  10134140  0,2,3,4,5,6,7,1
 typeSysBuild/debug_il.cpp  ?WalkRecordsInDebugIL@Builder@TypeSystem@@QAEXPAUtagILMAP@@PAUtagMOD@@@Z  10134440  swap 2; swap 3
 typeSysBuild/reader_walks.cpp  ?ConnectVftablesWithTypes@Builder@TypeSystem@@QAEXXZ  101349c0  0,2,3,4,5,6,7,1; counts entry=1000 bi@9.0=0:0:0 fill; speed off; shrinkwrap off; reg reader ebx; reg t183 esi; slot _it$3043 -4; slot _end$3042 -8
 typeSysBuild/vftable.cpp  ?LinkVftableAndOwner@Builder@TypeSystem@@QAEXPAUVftable@2@PAUtagRICHTYPE@@@Z  10134c60  0,1,5,3,2,4
+typeSysBuild/agentq18_library_vector.cpp  ?_Reserve@?$vector@PAUVftable@TypeSystem@@V?$UTCPoolAllocator@$0CC@PAUVftable@TypeSystem@@@@@std@@IAEXI@Z  10134da0  inline ?_Xlen@?$vector@PAUVftable@TypeSystem@@V?$UTCPoolAllocator@$0CC@PAUVftable@TypeSystem@@@@@std@@IBEXXZ no; frame align pad
 typeSysBuild/module_types.cpp  ?BuildTypesForModule@Builder@TypeSystem@@QAEXPAUtagMOD@@@Z  10134e80  0,1,2,4,5,3; frame align pad
 typeSysBuild/module_types.cpp  ?ShouldBuildTypes@Builder@TypeSystem@@QAEHPAUtagMOD@@@Z  10134fd0  0,12,13,1,2,3,4,5,6,7,8,9,11,10
 typeSysBuild/symbol_types.cpp  ?TypeAllGlobalSymbols@Builder@TypeSystem@@QAEXXZ  10135110  0,1,11,2,3,4,5,7,8,10,12,13,6,9; conv ?AddEllipsisParameter@Builder@TypeSystem@@QAEXPAUtagSYMBOL@@PAUtagRICHTYPE@@@Z dead=0
 typeSysBuild/appendparameter.cpp  ?AddEllipsisParameter@Builder@TypeSystem@@QAEXPAUtagSYMBOL@@PAUtagRICHTYPE@@@Z  10135220  0,1,2,5,3/4
 typeSysBuild/build_needed.cpp  ?BuildTypesIfNeeded@Builder@TypeSystem@@SIXXZ  10135350  0,9,11,1,2,6,3,4,5,7,8,10; shrinkwrap off
+typeSysBuild/agentq08_list_nodes.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@U?$pair@$$CBIPAUtagRICHTYPE@@@std@@V?$UTCPoolAllocator@$0CD@U?$pair@IPAUtagRICHTYPE@@@std@@@@@std@@@std@@QAEPAU?$_List_node@U?$pair@$$CBIPAUtagRICHTYPE@@@std@@PAX@2@PAU32@0@Z  10135840  0,1,3,4,5,6,7,2
 typeSysBuild/records.cpp  ?EndReadingVftableRecords@ILTRP@TypeSystem@@UAEXXZ  10135d00  0,1,2,4,3
 typeSysBuild/vftable_streams.cpp  ?StartReadingVftableRecords@ILTRP@TypeSystem@@UAEXXZ  10135d30  0,1,2,4/3; frame align pad
+typeSysBuild/agentq19_vector_reserve.cpp  ?_Reserve@?$vector@UMergedTR@TypeSystem@@V?$UTCPoolAllocator@$0CF@UMergedTR@TypeSystem@@@@@std@@IAEXI@Z  1018f550  frame align pad; inline ?_Xlen@?$vector@UMergedTR@TypeSystem@@V?$UTCPoolAllocator@$0CF@UMergedTR@TypeSystem@@@@@std@@IBEXXZ#1 no
 typeSysBuild/records.cpp  ?ReadString@TRReader@TypeSystem@@QAEPAGXZ  1019da00  0,1,2,4,3
 typeSysBuild/artificial_function.cpp  ?MakeArtificialFunctionSymbol@Builder@TypeSystem@@QAEPAUtagSYMBOL@@PBD@Z  101a44b0  0,4/1,2,3; frame align pad
 typeSysBuild/dependency.cpp  ??$WalkDependenciesOfEnumRecord@UlfEnum@@VTIDependencyVisitor@TypeSystem@@@TypeSystem@@YIXPAUlfEnum@@AAVTIDependencyVisitor@0@@Z  101a5720  0,1,3/2; frame align pad
 typeSysBuild/dependency.cpp  ??$WalkDependenciesOfVirtualBaseClassLeaf@$$CBUlfVBClass@@VTIDependencyVisitor@TypeSystem@@@TypeSystem@@YIXPBUlfVBClass@@AAVTIDependencyVisitor@0@@Z  101acac0  frame align pad
+typeSysBuild/agentq08_list_nodes.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@U?$pair@QAGPAVPdbTRP@TypeSystem@@@std@@V?$UTCPoolAllocator@$0CF@U?$pair@PAGPAVPdbTRP@TypeSystem@@@std@@@@@std@@@std@@QAEPAU?$_List_node@U?$pair@QAGPAVPdbTRP@TypeSystem@@@std@@PAX@2@PAU32@0@Z  101af7c0  0,1,3,4,5,6,7,2
 typeSysBuild/dependency.cpp  ??$WalkDependenciesOfBaseSymbol@$$CBUSYMTYPE@@VTIDependencyVisitor@TypeSystem@@@TypeSystem@@YIXPBUSYMTYPE@@AAVTIDependencyVisitor@0@@Z  101e6bb0  0,2,1,3; frame align pad
 typeSysBuild/dependency.cpp  ??$WalkDependenciesOfClassRecord@$$CBUlfClass@@VTIDependencyVisitor@TypeSystem@@@TypeSystem@@YIXPBUlfClass@@AAVTIDependencyVisitor@0@@Z  101e6bf0  frame align pad
 typeSysBuild/dependency.cpp  ??$WalkDependenciesOfFunctionArgumentList@$$CBUlfArgList@@VTIDependencyVisitor@TypeSystem@@@TypeSystem@@YIXPBUlfArgList@@AAVTIDependencyVisitor@0@@Z  101e6c30  frame align pad

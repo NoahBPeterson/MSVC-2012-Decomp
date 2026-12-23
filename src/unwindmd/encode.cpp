@@ -34,14 +34,13 @@ struct RegisterInfo {
 extern __declspec(thread) RegisterInfo *tls_113f4;
 extern __declspec(thread) tagUWLIST tls_119fc[32];
 
-// @ 0x1019ef50 open 88% schedule: loads the register index before selecting the bank and scales esi instead of edx
+// @ 0x1019ef50 exact
 void UWAddSaveItem(tagUWLIST *code, unsigned long reg)
 {
     unsigned bank = reg > 16 ? 16 : 0;
     tagUWLIST *save = &tls_119fc[bank + tls_113f4[reg].index];
-    if (!Read_slots(save)) {
+    if (!Read_slots(save))
         *save = *code;
-        save->next = 0;
-        save->offset = 0;
-    }
+    save->next = 0;
+    save->offset = 0;
 }

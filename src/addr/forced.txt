@@ -1,3 +1,4 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+addr/addrfixoffset.cpp  ?AddrFixOffset@@YIX_JPAVTuple@@1@Z  100e7290  0,3,6,11,12,13,15,16,4,5,14/1,2,7,8,9,10
 addr/usedinadr.cpp  ?AdrUsedInAdr@@YIHPAVTuple@@@Z  101a7c10  0,1,2,4,5,3
 addr/killed_between.cpp  ?AdrKilledBetween@@YIHPAVTuple@@00PAUtagSYM@@@Z  101b0270  0,9,10,12,13,1,2,3,4,5,6,7,8,11

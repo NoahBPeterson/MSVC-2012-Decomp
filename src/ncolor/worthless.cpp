@@ -71,29 +71,35 @@ struct CandidateTable {
 };
 extern __declspec(thread) CandidateTable tls_8;
 
+// The original adds the table's offset to the thread's block first: it had a pointer to the table that is known
+// not to be null.
+static __forceinline CandidateTable *Candidates()
+{
+    CandidateTable *table = &tls_8;
+    __assume(table != 0);
+    return table;
+}
+
 int CmdLoadCost(tagSYM *);
 int CmdStoreCost(tagSYM *);
 int NColSpillGlobreg(tagFUNC *, tagSYM *);
 void ColRemoveGlobregFromHashTable(tagSYM *, int);
 
-// @ 0x10055f10 open 82% regalloc: current block and weight spill around calls and the hash loop uses another induction register
+// @ 0x10055f10 forced 0,1,4,5,6,7,8,9,38,11,12,13,47,48,51,49,50,14,15,16,17,18,19,20,21,2,3,42,43,44,45,46,52,53,66,54,22,23,33,59,25,26,60,61,34,35,29,30,31,32,65,10,39,40,41,36,62,37/55,56,57,58,63,64,24,27,28; counts entry=1000 fill L6#1=4/6 L7#1=4/6 L8#1=6/4 L8#2=1/99 L11#1=2/8 L13#1=9/1 L15#2=3/7 L22#1=1/9 L23#1=99/1 L26#1=1/99 L26#2=1/0 L28#1=9/1 L31#1=1/9 L40#1=7/3 L42#1=8/2 L45#1=2/8 L55#1=1/99 L57#1=6/4 L59#1=1/9 L60#1=6/4 L63#1=99/1 L68#1=8/2 L76#1=6/4; reg _reg$1#2 ebx
 void NColHandleWorthlessCandidates(tagFUNC *func)
 {
     unsigned char hasHandler = 0;
     int weight = 1;
     tagBLOCK *block = 0;
-    int bias = 0;
+    int bias;                                       // set at every block's first tuple
     for (Tuple *t = func->graph->head->first; t; t = t->next) {
         if (!(t->flags & 1)) {
             if (t->kind == 0x19 && t->block) {
                 block = t->block;
                 bias = 0;
-                if (tls_8.speed) {
-                    // Saturate the depth multiplier at five nested loops.
-                    if (block->depth >= 5)
-                        weight = 1 << 5;
-                    else
-                        weight = 1 << block->depth;
+                if (Candidates()->speed) {
+                    // Five nested loops at most. The original reads the depth twice, by both names of the block.
+                    weight = 1 << (t->block->depth >= 5 ? 5 : block->depth);
                 } else if ((func->flags & 0x4000000) &&
                            ((block->flags & 0x200) || (t->next && t->next->opcode == 0x572))) {
                     hasHandler = 1;
@@ -137,16 +143,16 @@ void NColHandleWorthlessCandidates(tagFUNC *func)
     tagBV *removed = 0;
     for (int i = 0; i < 1024; ++i) {
         tagSYM *next;
-        for (tagSYM *reg = tls_8.bucket[i]; reg; reg = next) {
+        for (tagSYM *reg = Candidates()->bucket[i]; reg; reg = next) {
             next = reg->next;
             if (hasHandler) {
-                if (reg->benefit >= 0 || reg->first == reg->last)
+                if (reg->benefit >= 0 || reg->first == reg->last || reg->base->kind == 0xd)
                     continue;
             } else {
-                if (reg->benefit >= 0 && (reg->benefit || reg->first != reg->last))
+                if ((reg->benefit >= 0 && (reg->benefit || reg->first != reg->last)) || reg->base->kind == 0xd)
                     continue;
             }
-            if (reg->base->kind == 0xd || !NColSpillGlobreg(func, reg))
+            if (!NColSpillGlobreg(func, reg))
                 continue;
             if (!removed) {
                 removed = BvAllocPbv(MP_8);

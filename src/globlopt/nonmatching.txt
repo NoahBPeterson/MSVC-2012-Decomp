@@ -35,5 +35,7 @@
 1019fe80  open  frame: the original reserves a second unused stack slot with push ecx and places the MakeDataAddr block in the cold area; no source form reproduces both
 101a4b80  open  90% regalloc: the original keeps t in ebx and the return slot in edi, does add eax,8 and puts the 0xad test in a cold block; the build swaps the registers and folds the offset.
 101a6480  open  regalloc: the build spills the regenerated tuples in a different order; the original keeps the candidate in ebx and reuses [ebp-0x10] as the return value
+101a8d60  open  98% layout: one jump target is all that is left with `layout:0,1,2,11,19,20,21,22,23,24,26,3,5,8,9,10,4,25,6,7/12,13,14,15,16,17,18`, `frame:align=pad` and `reg:t314=ecx`: the original jumps from the first test of b->kind == 7 in the 0x52c case to the second one, ours past it
 101abb40  open  layout: the original moves the small-constant call sequence into a cold piece; the build keeps the four MakeTmpBinary calls in line with a different stack-argument order
 101af1d0  open  62%
+101b1760  open  97% regalloc: this build keeps the 1 of the results in esi and shifts a copy of it for the kind test, where the original makes a 1 in edx; the values of both constants go to other registers and stack slots. With explicit `return 1` and `return 0` the kind test is the original's, but limit and the mask 0x1f000 exchange edi and esi and one value stays in a register

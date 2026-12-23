@@ -4,8 +4,11 @@
 101620a0  open  layout: rare blocks were moved away; the build's register allocation also differs
 10163320  open  61% other: the many profile-split diagnostic returns and the STL set lookup keep this from being byte-exact
 101637f0  open  layout: rare blocks were moved away; the local block order does not match
+10168d00  open  94% frame: the original has no frame pointer, ours keeps one for the allocator temporary
 10173ff0  open  other: profiled block order and the add-eax,8 TLS addressing keep this from being byte-exact
+10174630  open  95% frame: 4-byte pad, needs frame:align=pad
 10174dc0  open  89% regalloc: the second kind shift is merged into the first (test eax, eax after one and eax, 6 where the original shifts twice), other and kind sit in ebx and dl where the original keeps them in edx and bl, p->prev is loaded and tested in a register where the original compares it in memory and loads it again, and the false and true returns are not moved to the cold area
+10174fa0  open  58% other: the original does not inline the std::less call in _Lbound, this STL does
 101a3fa0  open  regalloc: the original keeps the target block in edx across FindBlock; ours spills it to a second stack slot
 101afdf0  open  other: the rebuilt branch/compare chain uses a different frame and register assignment than the profiled original
 101b1280  open  layout: rare blocks were moved away; the TLS flags and inline constants also differ

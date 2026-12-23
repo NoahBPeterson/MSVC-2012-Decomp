@@ -599,23 +599,7 @@ tagPOGOSEPCODE *__fastcall PogoOptAssignBlockToSegment(tagPOGOSEPCODE *list,
     return list;
 }
 
-// @ 0x10216310 open regalloc: the original loads liveOut before liveIn and returns early through a different branch layout
-int __fastcall PogoOptTraceIsDead(tagTRACE *t)
-{
-    TRACEBLOCK *n = t->blocks;
-    tagBLOCK *b = n->block;
-    if (b->liveIn | b->liveOut)
-        return 0;
-    if (tls_10760 || (tls_dccc->flags & 0x4a00000))
-        return 1;
-    while ((n = n->next) != 0) {
-        b = n->block;
-        if (b->liveIn | b->liveOut)
-            return 0;
-    }
-    return 1;
-}
-
+int __fastcall PogoOptTraceIsDead(tagTRACE *t);
 // @ 0x10216210 open regalloc: the original keeps the name argument in ebx and the function pointer in edx, and compares the 64-bit counts high word first; the build allocates differently
 __int64 __fastcall PogoOptTotalTaken(tagFUNC *func, char *name, __int64 &base)
 {

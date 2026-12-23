@@ -30,7 +30,6 @@
 1020dea0  open  -
 1020e020  open  -
 1020e120  open  -
-1020e260  open  -
 1020e320  open  -
 1020e4b0  open  -
 1020e5d0  open  other: region scaling with x87 arithmetic; register allocation differs

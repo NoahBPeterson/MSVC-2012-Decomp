@@ -5,7 +5,9 @@ list/liprintinitsyms.cpp  ?LiPrintInitSyms@@YIXPAUtagSYMLIST@@@Z  100f43f0  0,11
 list/initialize.cpp  ?LiInit@@YIXXZ  100f8630  0,1,3,4,2
 list/listsymbols.cpp  ?LiListSymbols@@YIXXZ  1019ef20  0,2/1
 list/initialize.cpp  ?LiThreadEnd@@YIXXZ  101ab3b0  0,6,1/2,3,4,5
+list/library_containers_ltcg.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@PAVLISTER_BUFFER@@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@Z  101ce1b0  frame align pad
 list/methods.cpp  ?Close@LISTER_BUFFER@@QAEXXZ  101ce430  shrinkwrap off; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
+list/dump.cpp  ?LiDumpFuncOpts@@YIXXZ  101ce5d0  frame align pad
 list/buffers.cpp  ?LiInsertListerBuffer@@YIXPAXPAUtagSYMBOL@@@Z  101cebc0  frame align on; inline ?insert@?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@QAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@PAVLISTER_BUFFER@@@std@@@std@@@std@@_N@2@$$QAPAVLISTER_BUFFER@@@Z no
 list/liprint.cpp  ?LiPrint@@YAHPBDZZ  101cee10  frame align pad
 list/liprintassocsrclines.cpp  ?LiPrintAssocSrcLines@@YIXK@Z  101ceee0  frame align pad

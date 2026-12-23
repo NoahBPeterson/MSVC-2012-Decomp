@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100fa710  open  91% layout: loop rotated to a bottom test, and the comparator copy sits in a stack local
 10193ff0  open  other: without the body of do_format the compiler pushes buffer and capacity instead of using ecx and edx
 101aaad0  open  94% layout: the negated ternary gives the original's registers (caller edi, 13 in ebx, TLS index in esi); what remains is the profile's cold-block placement and c2's extra jumps at the three-way converge
 101ed780  open  type: the STL map operator[] and TLS layout fix a register/frame shape ours does not reproduce

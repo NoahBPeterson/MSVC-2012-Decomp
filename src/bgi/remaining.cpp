@@ -5,18 +5,6 @@
 
 // CreateGuardSymbol (0x101c6ae0) is in bgi/guard.cpp.
 
-// @ 0x101c40e0 open
-void __fastcall BGIGlobalAnalysis()
-{
-    walk_syms_with_context(0, 0, (void (__fastcall *)(void *, tagSYMBOL *))AnalyzeGlobal);
-}
-
-// @ 0x101c3e70 open
-void __fastcall AnalyzeModuleEmitLists(struct _tag_NSYMLIST *list)
-{
-    walk_syms_with_context(1, list, (void (__fastcall *)(void *, tagSYMBOL *))AnalyzeEmittedSymbol);
-}
-
 // @ 0x101c5e40 open
 void __fastcall CheckSymWriteInBounds(tagSYM *sym, unsigned a2)
 {
@@ -33,13 +21,6 @@ void __fastcall CheckSymWriteInBounds(tagSYM *sym, unsigned a2)
     if (!def)
         return;
     CheckSymWriteInBounds(def->src ? (tagSYM *)*(unsigned *)((char *)def->src + 0xc) : 0, a2);
-}
-
-// @ 0x101c4050 open
-void __fastcall BGICreateInitSections()
-{
-    CreateBitmapReferences();
-    CreateFunctionInitializers();
 }
 
 // @ 0x101c5c50 open

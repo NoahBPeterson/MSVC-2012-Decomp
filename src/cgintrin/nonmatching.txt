@@ -64,7 +64,6 @@
 1024f5e0  open  other: 502-byte expansion; va_arg lowering needs the original's register allocation
 1024f7e0  open  regalloc: the build uses different callee-saved registers across the VaEnd helper calls.
 1024f950  open  other: 430-byte expansion; the build's register assignment differs
-1024fb80  open  schedule: the original interleaves the global loads with the argument pushes
 1024fd10  open  type: the first Tuple* is `const`, which changes the mangled name; address-based name used.
 1024fdd0  open  regalloc: the original keeps the argument array in edi across the loop
 1024fe30  open  regalloc: the build picks different registers for the WriteEflags operands.

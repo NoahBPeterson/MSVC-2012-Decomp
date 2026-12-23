@@ -75,31 +75,6 @@ bool __fastcall IsDeadStoreableOperation(Tuple *t)
     }
 }
 
-// @ 0x1019e180 open frame: the build keeps the physical register in eax where the original uses edi, and saves the output argument in a different slot
-int __fastcall PpSsaExtendRotateCFlags(Tuple *t, Tuple **out)
-{
-    Tuple *src = t->dst->next;
-    if (!src || src->kind != 1 || !src->reg || src->reg->kind != 1)
-        return 0;
-    if (src->reg->number != 0x16a)
-        return 0;
-    if (PpCcLiveAtTuple(t))
-        return 0;
-    TupleType type = { 0 };
-    Tuple *phys = Tuple::MakePhysReg(0x161, type);
-    phys->field_14 = (phys->field_14 & ~1u) | 2u;
-    phys->set_ssa_DefNo(src->field_14 >> 2);
-    unsigned char k = phys->kind;
-    if (((1u << k) & 6) != 0)
-        phys->field_24 = src->field_24;
-    if (phys->field_24 && ((Tuple *)phys->field_24)->prev)
-        return 0;
-    Tuple *replacement = Tuple::Copy(phys, MEMPOOL_DEFAULT);
-    PpSsaTupReplaceSpecificDst(t, replacement, src);
-    *out = t;
-    return 1;
-}
-
 // @ 0x10073580 open other: the search chain and its 100-step bound are profile-laid out; the build's loop exits differ
 int __fastcall PpSsaTupDominatesIndir(Tuple *t, Tuple *second, unsigned long, Tuple *indir)
 {

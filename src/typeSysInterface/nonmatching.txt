@@ -1,6 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10134c90  open  85% frame: two iterator words instead of three stack words and a delayed esi save
 1018e380  open  46% inline: whole body; original keeps the vector iterator operator!= out-of-line with an ebp frame, whereas stock /O1 inlines it
+1018e530  open  84% frame: 4 bytes of stack padding; the original keeps the stack 8-aligned before its calls
 10190590  open  97% regalloc: table stays in esi instead of edi and the recursive result uses edi rather than ebx
 101e7110  open  regalloc: the original keeps typeTable in edi and file in ebx; the build uses eax/edi
 101e7180  open  regalloc: same iterator shape as DumpNames; name comparison still differs

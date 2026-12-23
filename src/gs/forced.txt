@@ -2,6 +2,7 @@
 gs/shadow_params.cpp  ?GSInitShadowParams@@YIXPAUtagFUNC@@PAVTuple@@@Z  10051040  0,6,7,8,14,9,11,12,13,1,5,2,4,3,15,10; reg t359 ebx; reg s edi; reg chunk ecx
 gs/visit_forward.cpp  ?GSVisitAllAppearancesFwd@@YIXPAUtagFUNC@@PAVTuple@@1P6IX011@Z@Z  10051150  0,14,1,2,3,7,9,12,13,15,4,5,11,8,10,6
 gs/parameter_checks.cpp  ?GSMarkPtrSym@@YIXPAVTuple@@@Z  100519c0  0,3,7,4,5,6,1,2~
+gs/gscleanupshadowparams.cpp  ?GSCleanupShadowParams@@YIXXZ  10051a70  0,1,2,7,3,6,4,5,8,9,10
 gs/record_params.cpp  ?GSRecordVulnerableParameters@@YIXPAUtagFUNC@@@Z  10051ad0  0,5,1,3,4,6,10,11,12,2,7,8,9
 gs/buffercandidate.cpp  ?GSBufferCandidate@@YIHPAUtagFUNC@@PAUtagSYMBOL@@@Z  1005f210  0,2,1,3,5,6,4
 gs/callarginfo.cpp  ?GSOptGetCallArgumentInfo@@YIPAUtagPARAMPTRGSINFO@@PAUtagSYMBOL@@H@Z  1009b2f0  0,1,4,6,3,5,2; counts entry=1000 bi@9.0=0:0:0 fill; speed off

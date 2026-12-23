@@ -1,3 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1004e970  open  regalloc: the original hoists 0x521 into ebx and repeats the comparison to select src or dst
+1008d3b0  open  90% frame: oldKey reuses the operand slot instead of old; the list cursor test and the zero argument to set_ssa_DefNo also differ.
 101e26e0  open  other: a 122-instruction tree rewrite with many conditionally taken branches; not reproduced

@@ -11,6 +11,7 @@ unwindmd/locations.cpp  ?UWIsSepSeg@@YIHPAUtagSEGDSCR@@@Z  10117050  0,2,3,1
 unwindmd/wrap_lists.cpp  ?UWPropagateLiveRegs@@YIXPAUtagFUNC@@@Z  101908a0  0,4,1,3,5,6,7,8,9,10,12,13,14,11,2
 unwindmd/empty_links.cpp  ?UWHandleEmptyLinks@@YIXPAUtagWRAPLST@@@Z  10190ba0  0,1,2,18,19,15,17,7,16,3,14,4,6,5,8,9,10,11,12,13; counts entry=1000 bi@1.0=0:0:0 bi@17.0=0:0:0 fill; speed off; shrinkwrap off; frame align pad
 unwindmd/encode.cpp  ?UWFlattenUnwindOps@@YIXPAUtagWRAPRGN@@@Z  10192730  0,1,6,2,3,4,5,7,8,9; frame align pad
+unwindmd/merge_sort.cpp  ??$MscMergeSort@UtagWRAPLST@@@@YIPAUtagWRAPLST@@PAU0@P6IH00@ZPAPAU0@@Z  10192b30  0,1,2,3,4,7,13,14,15,16,5,6,8,9,11,12,10; frame align pad; reg width ebx; reg right edi; reg p esi; reg last edx
 unwindmd/wrap_lists.cpp  ??$merge@UtagWRAPLST@@@@YIPAUtagWRAPLST@@PAU0@0P6IH00@ZPAPAU0@@Z  10192be0  0,5,1,2,3,4,8,9,10,11,6,7; frame align pad; reg right edi; reg tail esi
 unwindmd/sortwrapitems.cpp  ?UWSortWrapItems@@YIHPAUtagWRAPLST@@0@Z  10192c40  0,2,4,6,7,9,8,3,1,5
 unwindmd/wrap_lists.cpp  ?UWShrinkWrapLiveDiff@@YIPAUtagWRAPRGN@@PAUtagFUNC@@PAUtagBLOCK@@PAU1@J@Z  101983f0  0,1,2,3,5,4

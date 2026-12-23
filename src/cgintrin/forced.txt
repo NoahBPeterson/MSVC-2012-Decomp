@@ -16,6 +16,7 @@ cgintrin/memory_cost.cpp  ?CgiGcpuBlkInitOrMovUnrollWorthIt@@YIHPAVTuple@@QAPAV1
 cgintrin/blkmovtocall.cpp  ?CgiBlkMovToCallLegal@@YIHPAVTuple@@QAPAV1@@Z  10155420  0,2,4,5,6,1,3
 cgintrin/string_instr.cpp  ?CgiEmitStringInstrForBlockIntrin@@YIPAVTuple@@PAV1@EQAPAV1@@Z  101555c0  0,1,3,2; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 cgintrin/memory_sources.cpp  ?CgiBlockIntrinToCallRemoveExtraSources@@YIXPAVTuple@@@Z  10155890  0,1,2,5,6,7,8,9,10,4,3; shrinkwrap off; reg t ebx; reg next edi
+cgintrin/cgilockcmpxchg.cpp  ?CgiLockCmpXchg@@YIPAVTuple@@KPAV1@PAPAV1@H@Z  101ac6f0  0,1,2,3,4,5,6,7,8,10/9
 cgintrin/cgigetsrcpasindex.cpp  ?CgiGetSrcPasIndex@@YIIPAVTuple@@@Z  101ac950  0,1,2,4,3,7,8,5,6
 cgintrin/cgiabs.cpp  ?CgiAbs@@YIPAVTuple@@PAV1@PAPAV1@@Z  101ad480  0,1,2,4,7,8,10,5/3,6,9; frame align pad
 cgintrin/memory_cost.cpp  ?CgiGcpuMemsetUnrollWorthIt@@YIHPAVTuple@@QAPAV1@H_KH@Z  101ae970  0,1,11,12,2,3,5,6,7,8,10,9,4
@@ -37,4 +38,5 @@ cgintrin/simple.cpp  ?CgiMMIntrinFMA3Reorder@@YIXPAVTuple@@@Z  1024c3b0  frame a
 cgintrin/transfer.cpp  ?CgiTransferDestinationPAS@@YIXPAVTuple@@0@Z  1024f1c0  frame align pad
 cgintrin/pas.cpp  ?CgiTransferPAS@@YIXPAVTuple@@0@Z  1024f220  frame align pad
 cgintrin/transfer.cpp  ?CgiTransferSourcePAS@@YIXPAVTuple@@0@Z  1024f240  frame align pad
+cgintrin/cgivminv.cpp  ?CgiVmInv@@YIPAVTuple@@PAV1@PAPAV1@K@Z  1024fb80  frame align pad
 cgintrin/barriers.cpp  ?CgiWriteBarrier@@YIPAVTuple@@PAV1@@Z  1024fcb0  frame align pad

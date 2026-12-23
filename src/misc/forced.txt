@@ -57,6 +57,7 @@ misc/intrinsics.cpp  ?our_abs64@@YI_J_J@Z  1014df30  0,1,2,4,3
 misc/sse_masks.cpp  ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegFloatMask@@@@QAEPAUtagSYMBOL@@XZ  1014e980  0,5,1,2,3,4; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?MscCreateSpecialSSEConstant@@YIPAUtagSYMBOL@@QADHHEE@Z dead=0
 misc/float_neg.cpp  ?MscSSEFloatNeg@@YIPAVTuple@@PAV1@@Z  1014ea10  0,1,3,2; frame align pad
 misc/sse_masks.cpp  ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegDoubleMask@@@@QAEPAUtagSYMBOL@@XZ  1014eab0  0,5,1,2,3,4; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?MscCreateSpecialSSEConstant@@YIPAUtagSYMBOL@@QADHHEE@Z dead=0
+misc/agentq03_vector_construct_n.cpp  ?_Construct_n@?$vector@EV?$UTCPoolAllocator@$07E@@@std@@QAEXIPBE@Z  1014ebc0  frame align pad
 misc/srcnpas.cpp  ?MscGetSrcNPasIndex@@YIIPAVTuple@@H@Z  1014ecb0  0,1,3,4,5,2,6,8/7; reg _s$1 ecx; reg _count$1 esi
 misc/guarded_constants.cpp  ?MscAddVectorConstSsr@@YIXPAEPAUtagSYMBOL@@H@Z  1014ed60  0,2,3,4,5/1; frame align pad; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 misc/queries.cpp  ?IsStringLiteral@@YIHPAUtagSYMBOL@@@Z  1014f220  0,1,4,5,6/2,3~

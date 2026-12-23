@@ -202,85 +202,8 @@ void __fastcall PogoOptEndSEHRegion(Tuple *t, tagREGION *region)
     }
 }
 
-// @ 0x10214e00 open other: the original deletes arcs in two loops and uses [ebp+8] as the arc cursor; register allocation differs
-tagBLOCK *__fastcall PogoOptMergeForMetaBlock(tagFUNC *func, tagBLOCK *a, tagBLOCK *b)
-{
-    tagARC *arc = (tagARC *)a->outArcs;
-    while (arc) {
-        tagARC *next = arc->next;
-        if (arc->target == b)
-            GrDeleteEdge(func->graph, arc);
-        else
-            FgChangeSink(arc, b, func);
-        arc = next;
-    }
-    arc = (tagARC *)a->inArcs;
-    while (arc) {
-        tagARC *next = arc->next;
-        if (arc->target == b)
-            GrDeleteEdge(func->graph, arc);
-        else
-            FgChangeSource(arc, b, func);
-        arc = next;
-    }
-    b->last = a->last;
-    Unlink(a->first);
-    Free(a->first);
-    if (a->prev) a->prev->next = a->next;
-    if (a->next) a->next->prev = a->prev;
-    return b;
-}
-
-// @ 0x102148a0 open other: the original calls the trace formation routine through g_1001d510/g_1001d518; control flow differs
-tagBLOCK *__fastcall PogoOptFormTracesAndMetaBlock(tagFUNC *func, tagBLOCK *b1, tagBLOCK *b2, tagBLOCK **out)
-{
-    if (b1 == b2)
-        return b1;
-    if (b1->prev == b2)
-        return b1;
-    tagTRACE *tr = ((tagTRACE *(__fastcall *)(tagTRACE *, tagBLOCK *, tagBLOCK *, tagBLOCK **, int))g_1001d510)(
-        0, b2->prev, b1->prev, out, 1);
-    if (!tr)
-        return b1;
-    tagTRACE *live = 0, *dead = 0;
-    PogoOptSplitTraces(tr, &live, &dead);
-    tagTRACE *other = ((TRACECALL4)g_1001d518)(0, b1->prev, 0, out);
-    tagTRACE *t = other ? other : live;
-    if (t) {
-        PogoOptCombineTraces(t, t->next);
-        t->next = 0;
-    }
-    PogoOptReorderTrace(b1, t, func, 0);
-    tagBLOCK *m = PogoOptFormMetaBlock(func, t);
-    PogoOptMergeForMetaBlock(func, b1, m);
-    PogoOptMergeForMetaBlock(func, b2, m);
-    return b1;
-}
-
-// @ 0x10216390 open 75% other: the original sorts on liveOut then liveIn then weight; the build's comparison tree differs
-void __fastcall PogoQuickSortBlocks(tagBLOCK **blocks, long lo, long hi)
-{
-    tagBLOCK **save = blocks;
-    if (lo < 0 || lo >= hi)
-        return;
-    long mid = (lo + hi) / 2;
-    tagBLOCK *t = blocks[lo]; blocks[lo] = blocks[mid]; blocks[mid] = t;
-    long i = lo, j = lo + 1;
-    while (j <= hi) {
-        tagBLOCK *a = blocks[j], *b = blocks[lo];
-        int cmp = 0;
-        if (Read_liveOut(a) != Read_liveOut(b)) cmp = Read_liveOut(a) > Read_liveOut(b) ? 1 : -1;
-        else if (a->liveIn != b->liveIn) cmp = a->liveIn > b->liveIn ? 1 : -1;
-        else if (a->weight < b->weight) cmp = 1;
-        if (cmp > 0) {
-            blocks[i++] = a;
-        }
-        ++j;
-    }
-    t = blocks[lo]; blocks[lo] = blocks[i - 1]; blocks[i - 1] = t;
-    PogoQuickSortBlocks(save, lo, i - 2);
-    PogoQuickSortBlocks(save, i, hi);
-}
+tagBLOCK *__fastcall PogoOptMergeForMetaBlock(tagFUNC *func, tagBLOCK *a, tagBLOCK *b);
+tagBLOCK *__fastcall PogoOptFormTracesAndMetaBlock(tagFUNC *func, tagBLOCK *b1, tagBLOCK *b2, tagBLOCK **out);
 
 // @ 0x10215c00 open other: the original makes a separate code segment with a pragma 0x59f; register allocation differs
 void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
@@ -310,35 +233,7 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
     InsertAfter(owner->last, pragma);
 }
 
-// @ 0x10214af0 open other: the original mixes strncmp with block splitting; register allocation differs
-void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func)
-{
-    int split = 0;
-    tagBLOCK *b = func->graph->first;
-    while (b) {
-        Tuple *t = PogoOptBlockFindCodesegTuple(b);
-        char *seg = t ? (char *)PogoOptExtractSegName((tagSYMBOL *)t->field_28, 0) : 0;
-        if (t && seg) {
-            tagSYMBOL *base = extract_base_text_segm(func->symbol);
-            if (strncmp((const char *)base->name, seg, strlen((const char *)base->name)) != 0) {
-                Tuple *n = FindNextOpcodeBB(b->first, 0x595);
-                if (n) {
-                    FgSplitBlock(func, b, n->next);
-                    PogoOptCanonBlock(func, b, 1);
-                }
-            }
-        }
-        PogoOptRemoveCodesegInBB(b);
-        if (!split && FindNextInstrBB(b->first))
-            split = 1;
-        b = b->next;
-    }
-    if (split)
-        FgBuildFlowGraphMinimal(func, false);
-    if (tls_1073c != 2)
-        FgNumberBlocksHelper(func->graph, func->symbol, 1);
-}
-
+void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func);
 // @ 0x10213cb0 open other: the original keeps several trace lists on the stack; register allocation differs
 tagTRACE *__fastcall PogoOptBuildRuns(tagFUNC *func)
 {
@@ -381,19 +276,7 @@ void __fastcall PogoOptRelocateSepCode(tagFUNC *func, tagPOGOSEPCODE *sep)
     }
 }
 
-// @ 0x10214ef0 open other: the original reorders four block lists with a different register allocation
-void __fastcall PogoOptMoveBlock(tagBLOCK *a, tagBLOCK *b, tagFUNC *func, int flag)
-{
-    if (a == b)
-        return;
-    a->prev->next = a->next;
-    a->next->prev = a->prev;
-    a->prev = b->prev;
-    a->next = b;
-    b->prev->next = a;
-    b->prev = a;
-}
-
+void __fastcall PogoOptMoveBlock(tagBLOCK *a, tagBLOCK *b, tagFUNC *func, int flag);
 // @ 0x10213730 open other: the original applies directed code motion through a byte-coded annotation; control flow differs
 void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
 {

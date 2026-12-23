@@ -4,6 +4,7 @@ unwindmd/locations.cpp  ?UWGetSegDesc@@YIPAUtagSEGDSCR@@H@Z  10115b60  /Ob1
 unwindmd/regions.cpp  ?UWHandleShrinkWrapping@@YIXPAUtagFUNC@@@Z  10190860  /Ob1
 unwindmd/locations.cpp  ?UWGetSaveItem@@YIPAUtagUWLIST@@K@Z  10198520  /Ob1
 unwindmd/regions.cpp  ?UWSetParent@@YIXPAUtagWRAPRGN@@0@Z  101988a0  /Ob1
+unwindmd/encode.cpp  ?UWAddSaveItem@@YIXPAUtagUWLIST@@K@Z  1019ef50
 unwindmd/unwind.cpp  ??$MscRevList@UtagUWLIST@@@@YIPAUtagUWLIST@@PAU0@@Z  10254220
 unwindmd/more.cpp  ?UWEmitEarlyUnwind@@YIXPAUtagFUNC@@PAUtagWRAPRGN@@H@Z  102543e0
 unwindmd/unwind.cpp  ?UWFindEmittedParent@@YIPAUtagWRAPRGN@@PAU1@@Z  10254490

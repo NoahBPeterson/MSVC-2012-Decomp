@@ -132,7 +132,7 @@ void reinit_ehinfo()
         tls_db50[i] = 0;
 }
 
-// @ 0x10182ba0 open other: the compiler replaces signed remainder by 32 with masking and sign correction even with speed forced off; the original uses idiv
+// @ 0x10182ba0 forced 0,1,3,2,4; counts entry=1000 fill; speed off
 _eh_info *get_ehinfo(int state)
 {
     _eh_info *info = tls_db50[state % 32];

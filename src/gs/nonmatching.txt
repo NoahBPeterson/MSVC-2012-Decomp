@@ -1,4 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10051a70  open  80% schedule: with layout 0,1,2,7,3,6,4,5,8,9,10 the pool load still precedes clearing the shadow set
 1005f060  open  67% regalloc: tests the backend pointer in memory rather than keeping it in esi across the hash walk
 101aee60  open  93% regalloc: with use in ebx and first in edi the a4 and a7 cases still compare in the opposite order, and the final tests use si directly instead of copying to ax.

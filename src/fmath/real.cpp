@@ -51,7 +51,7 @@ int __cdecl _FMrt_trunc(s_realt *src, int precision)
     return status;
 }
 
-// @ 0x100f3460 open 83% frame: frame align pad gives the 12-byte frame and value at ebp-12; still left, _FMput takes round at ebp+8 and value above it in the original, probably the link's reordering of stack arguments for a padded callee, which no line forces
+// @ 0x100f3460 forced frame align pad; counts entry=1000 fill; speed off
 int __cdecl _FMneg(const s_realt *src, s_realt *out, int round)
 {
     volatile double value = src->value;

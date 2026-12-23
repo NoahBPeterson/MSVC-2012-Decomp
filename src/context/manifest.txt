@@ -3,6 +3,8 @@ context/library_list_members.cpp  ?_Min@?$_Tree_val@U?$_Tree_simple_types@K@std@
 context/lifetime.cpp  ?FreeContext@@YIXXZ  100fa110
 context/lifetime.cpp  ?AllocateContext@@YIXXZ  100fa7e0
 context/lifetime.cpp  ?InitNoResetContextMembers@@YIXPAUCContext@@@Z  100fa810
+context/agentq03_tree_buyheadnode.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@V?$UTCPoolAllocator@$0DA@U?$pair@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@PAX@2@XZ  100fa880
+context/agentq03_tree_buyheadnode.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@2@XZ  100fa990
 context/library_sstream.cpp  ??_D?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QAEXXZ  101bd1f0  ltcg /Zc:wchar_t-
 context/library_sstream.cpp  ??_E?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@$4PPPPPPPM@A@AEPAXI@Z  101bd204  ltcg /Zc:wchar_t-
 context/library_sstream.cpp  ?_Add_vtordisp1@?$basic_istream@GU?$char_traits@G@std@@@std@@$4PPPPPPPM@FA@AEXXZ  101bd281  ltcg /Zc:wchar_t-

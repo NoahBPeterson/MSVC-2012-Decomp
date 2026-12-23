@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100960a0  open  92% frame: 4 bytes of stack padding; the original keeps the stack 8-aligned before the p2malloc call
 100f9a50  open  72% other: SEH filter at 0x102a9212 lacks a public counterpart; ExitCleanup takes zero in ecx in the linked original
 101d43f0  open  other: switch over exception codes with fatalnoexit calls; source shape not recovered
-101d44c0  open  schedule: the original uses ebx as a zero register and saves/restores registers at different points
 101d4620  open  other: long pass pipeline with many globals; source shape not recovered

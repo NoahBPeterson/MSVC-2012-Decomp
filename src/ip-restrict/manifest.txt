@@ -1,6 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 ip-restrict/properties.cpp  ?get_ipIsRestrict@BottomUpInformation@@QAE_NXZ  101036d0
 ip-restrict/dependencies.cpp  ?IsEnabled@InterProceduralRestrictAnalysis@@YI_NXZ  10136c20
+ip-restrict/agentq02_tree_insert.cpp  ??$insert@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@?$_Tree@V?$_Tmap_traits@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@U?$less@K@std@@V?$UTCPoolAllocator@$0CN@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@std@@@std@@@1@$$QAU?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@1@@Z  10136f20
 ip-restrict/dependencies.cpp  ??$Allocate@$0CN@VSymbolRestrictnessNode@InterProceduralRestrictAnalysis@@AAPAUtagSYMBOL@@@@YIPAVSymbolRestrictnessNode@InterProceduralRestrictAnalysis@@AAPAUtagSYMBOL@@@Z  10137170
 ip-restrict/dependencies.cpp  ??0SymbolRestrictnessNode@InterProceduralRestrictAnalysis@@QAE@PAUtagSYMBOL@@@Z  10137240
 ip-restrict/dependencies.cpp  ?UpdateRestrictness@GlobalSideEffectNode@InterProceduralRestrictAnalysis@@QAE_NXZ  101377d0

@@ -1,6 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 fgopt/exceptblock.cpp  ?FgStartsExceptBlock@@YIHPAVTuple@@@Z  10049660
 fgopt/equivtype.cpp  ?EquivType@TupleType@@SI_NABV1@0@Z  100cce90
+fgopt/library_containers_ltcg.cpp  ??_G?$pair@QAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@QAEPAXI@Z  10166740  ltcg
 fgopt/library_containers.cpp  ?_Tidy@?$_Tree@V?$_Tmap_traits@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@UDtorMapSorter@@V?$UTCPoolAllocator@$07U?$pair@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@@@$0A@@std@@@std@@IAEXXZ  10166a10
 fgopt/library_containers.cpp  ?clear@?$_Tree@V?$_Tmap_traits@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@UDtorMapSorter@@V?$UTCPoolAllocator@$07U?$pair@PAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@@@$0A@@std@@@std@@QAEXXZ  10166aa0
 fgopt/library_containers.cpp  ??$?0PAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@?$pair@PAUtagSYMBOL@@V?$vector@KV?$allocator@K@std@@@std@@@std@@QAE@$$QAU01@PAPAX@Z  10166ec0

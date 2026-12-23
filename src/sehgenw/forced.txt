@@ -6,6 +6,7 @@ sehgenw/emission.cpp  ?AddEITToEmitList@@YIXPAUtagEIT@@@Z  101824d0  0,2,3,1
 sehgenw/catch.cpp  ?TCFnewNode@@YIXXZ  10182540  0,2,3,1
 sehgenw/traversal.cpp  ?WvmEhgSetUnknownEhState@@YIXPAUtagFUNC@@@Z  10182bd0  0,1,2,3,4,6,7,5
 sehgenw/state.cpp  ?WvmEhgPropagateEhStateTup@@YIHPAVTuple@@H@Z  10182e00  0,1,2,3,5,8,9,10,11,6,7,4; reg state ebx; reg changed edi
+sehgenw/exceptinsertscopeexit.cpp  ?ExceptInsertScopeExit@@YIXPAVTuple@@000@Z  101838b0  0,1,3,5,6,7,8,9,15,17,18~,14,20,21,23,2,4,22,16,10,11,19/12,13
 sehgenw/traversal.cpp  ?ExceptPrevInstrOrLab@@YIPAVTuple@@PAV1@@Z  10183a40  0,5,1,2,6,3,4
 sehgenw/catch.cpp  ?TCFinCatch@@YIPAUtagEXCEPTINFO@@XZ  10183aa0  0,1,3,4,2
 sehgenw/catch.cpp  ?TCFinFinally@@YIPAU_finally_info@@XZ  10183ad0  0,1,3,4,2

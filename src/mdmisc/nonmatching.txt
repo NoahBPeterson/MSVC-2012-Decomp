@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+100489b0  open  97% regalloc: byte-exact but for a second `xor edx, edx` in front of the copy and of MakeEa, with the profile `counts entry=1000 fill L8#1=99/1 L18#1=99/1 L27#1=99/1`, `speed off` and `reg own ecx`: the original keeps the zero of log2 in edx for all three. `reg k0 edx` with `recalc k0 off` does not give that
 10064da0  open  84% regalloc: the aligned offset spills instead of staying in EBX and STls leaves EAX.
 1006c270  open  57% other: register-class walks and save scheduling not reproduced byte-exactly
 1006caa0  open  76% layout: profiled placement of the two rare store blocks; induction variables stay in edi/ebx
@@ -17,6 +18,7 @@
 1011d730  open  other: the cold libname call and the flags tests are ordered differently in the original
 10122c70  open  84%
 1013e8c0  open  schedule: the profile reorders the opcode dispatch and the two-level operand checks
+101414d0  open  88% regalloc: the original spills sym and keeps t in ebx, dst in edi and sym->size in esi; a cold branch to the opcode 3 case (counts L10#1=99/1, speed off) gives its block order
 101416a0  open  other: opcode range/jump-table decisions and TLS register test not reproduced
 10141850  open  64% schedule: the 64-bit range test and the reg-class checks use different branch shapes
 1018f410  open  layout: the rare opcode windows were moved to a cold block by the profile

@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+wpautl/agentq10_buynode0.cpp  ?_Buynode0@?$_Tree_buy@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@2@XZ  10094160
 wpautl/params.cpp  ?WpaEntryRangeParamInfo@@YIPAUtagWPARANGEPARAMINFO@@PAUtagSYMBOL@@@Z  100ce7b0
 wpautl/symbols.cpp  ?WpaSymIsUnaliasedScalar@@YIHPAUtagSYM@@@Z  100ce7c0  /Ob1
 wpautl/entries.cpp  ?WpaSymIsSafe@@YIHPAUtagSYM@@@Z  100cea50  ltcg /Ob1

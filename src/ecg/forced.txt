@@ -11,6 +11,8 @@ ecg/ecginvasionanalysisaddtypeandallbasetypes.cpp  ?ECGInvasionAnalysisAddTypeAn
 ecg/queries.cpp  ?GetSlot@Vftable@TypeSystem@@QAEPAUVftableSlot@2@K@Z  10054180  0,1,2,4,3
 ecg/queries.cpp  ?ECGMarkAddressTakenFunction@@YIXPAUtagSYMBOL@@@Z  10071500  0,1,4,2,3; frame align pad
 ecg/invasion_sets.cpp  ?ECGInvasionAnalysisProcessInvadingCall@@YIHPAVTuple@@PAUtagBV@@1@Z  100718d0  0,8,9,1,2,3,4,6,7,5; speed off
+ecg/invading_call.cpp  ?ECGInvasionAnalysisIsInvadingCall@@YIHPAVTuple@@PAUtagBV@@@Z  100720e0  0,1,2,4,23,24,5,6,7,8,9,10,11,12,13,14,15,17,18,19,20,3,21,22~,16; reg call edi; reg types esi; shrinkwrap off
+ecg/agentq07_workitem_list.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@UWorkItem@@V?$UTCPoolAllocator@$0CJ@UWorkItem@@@@@std@@@std@@QAEPAU?$_List_node@UWorkItem@@PAX@2@PAU32@0@Z  100fcc00  0,2,3,4,5,6,7,1
 ecg/queries.cpp  ?ECGUniqueizeVirtualCallees@@YIXPAUtagCALLGRAPHNODE@@@Z  100fcc40  0,4,1,2,3; frame align pad
 ecg/target_types.cpp  ?ECGIsBaseClassConstructorVftableCandidate@@YIPAUtagRICHTYPE@@PAUtagSYMBOL@@PAUtagBV@@@Z  100fcc70  0,1,2,3,8,9,4,5,6,7; frame align pad
 ecg/target_types.cpp  ?ClassOf@@YIPAUtagRICHTYPE@@PAUtagSYMBOL@@@Z  100fccd0  0,2,3,7,9,10,4,5,6,1,8
@@ -32,6 +34,7 @@ ecg/finalize.cpp  ?ECGFinalizeExtendedCallGraph@@YIXXZ  1013ab50  0,5,1,4,2,3,6
 ecg/graph_pass.cpp  ?ECGAddCallGraphEdges@@YIXPAUtagCALLGRAPHNODE@@@Z  1013ab90  0,1,7,2,4,6,8,3,5; frame align pad
 ecg/ecgdevirtualizefunction.cpp  ?ECGDevirtualizeFunction@@YIXPAUtagFUNC@@@Z  10184740  0,1,2,3,4,18,19,5,6,7,17,15,8,13~,16,14/9,10,11,12; frame align pad; conv ?DevirtualizeCall@TypeSystem@@YIXIPAUtagFUNC@@PAVTuple@@IKPAUtagSYMBOL@@@Z dead=0,1; blockmove L27#1 off
 ecg/virtual_callees.cpp  ?ECGDontSelfDevirtualize@@YIHPAUtagFUNC@@@Z  10184810  0,2,11,3,4,5,8,10,6,7,13,15,16,9,12,14,1; speed off
+ecg/agentq08_list_nodes.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@QAEPAU?$_List_node@PAVTuple@@PAX@2@PAU32@0@Z  1018aad0  0,1,3,4,5,6,7,2
 ecg/queries.cpp  ?ECGGetTupleType@@YIPAUtagRICHTYPE@@PAVTuple@@@Z  1018aba0  0,4,5,1,2,3
 ecg/ecgupdatevirtualcalltargets.cpp  ?ECGUpdateVirtualCallTargets@@YIXPAUtagCALLGRAPHNODE@@PAUtagRICHTYPE@@@Z  10190220  0,18,1,2,3,5,6,16,17,4,7,8,9,10,11,13,14,15~,12; frame align pad
 ecg/invasion_virtual.cpp  ?ECGInvasionAnalysisProcessVirtualCall@@YIPAUtagBV@@PAVTuple@@PAUtagCALLGRAPHNODE@@@Z  10190400  0,1,2,3,17,4,5,11,6,10,12,13,7,9,14,15,16,8~; conv ??Y?$AccessControlledBase@_KVValidateNoWorkerWrite@@@@QAE?B_K_K@Z dead=0; reg sig eax; reg t295 ecx; reg t298 eax

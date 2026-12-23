@@ -43,6 +43,9 @@ public:
     int field_44;
     unsigned short intrinNum;                      // 0x48
 
+    __forceinline bool IsOp(int op) const { return opcode == op; }
+    __forceinline tagSYM *DstSym() const { return dst->sym; }
+
     static Tuple *FindSrcSym(Tuple *t, tagSYM *sym);
     static void RemoveSrc(Tuple *t, Tuple *src);
     static void RemoveMemRefRegs(Tuple *t, Tuple *mem);
@@ -144,12 +147,16 @@ struct ThreadState {
     Module *module;                                // 0x850: the module being compiled
     int field_854;
     FESYMMAP symbols;                              // 0x858
-    char field_1858[0xdcf4 - 0x1858];
+    char field_1858[0xdcd8 - 0x1858];
+    int field_dcd8;
+    char field_dcdc[0xdcf4 - 0xdcdc];
     int field_dcf4;
     char field_dcf8[0xf704 - 0xdcf8];
     tagSYMTAB *symbolTable;                        // 0xf704: the function's
+    char field_f708[0x123f4 - 0xf708];
+    int field_123f4;
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 static __forceinline ThreadState *State()
 {
     ThreadState *state = &tls_0;
@@ -159,6 +166,8 @@ static __forceinline ThreadState *State()
 extern TupleType g_103e7a80;
 
 CHECKED_READ(symbol)
+CHECKED_READ(prev)
+CHECKED_READ(next)
 CHECKED_READ(definition)
 CHECKED_READ(sym)
 CHECKED_READ(kind)
@@ -169,7 +178,6 @@ char *getmem(unsigned pool, unsigned size);
 int IsDPDebugCodegen();
 int WrnUpdateMarklist(tagTUPLELIST **marks, Tuple *old, Tuple *replacement);
 unsigned long MapOpcode(unsigned long opcode);
-int MdmPutShorteningConverts();
 Tuple *MoveExpr(Tuple *t, int);
 int SduTreeHasSideEffect(Tuple *t);
 Tuple *SduRemoveNoEffect(Tuple *t, int);
@@ -196,6 +204,16 @@ static __forceinline unsigned IntegerMask(const TupleType &type)
     __assume(mask <= 0x1e);
     return mask;
 }
+
+// The body from src/mdmisc/matches.cpp: with it the link sees that edx is left alone, and NeedsConversion keeps the
+// formal there over the call, as the original does.
+__declspec(noinline) int MdmPutShorteningConverts()
+{
+    if (tls_0.field_123f4 != 0)
+        return 1;
+    return tls_0.field_dcd8;
+}
+
 // Does the argument's assignment convert to the formal's type? Both have to be integers or pointers, and the formal
 // wider than the argument (or narrower too, on a machine whose code generator puts in the shortening conversions).
 static __forceinline int NeedsConversion(Tuple *t, tagSYM *const &sym)
@@ -255,10 +273,10 @@ static __forceinline void DropFromMarklist(tagTUPLELIST **head, Tuple *old)
             Tuple *next = old->next;
             if (!next) {
                 t->marked = (tagTUPLELIST *)-1;
-                if (prev)
-                    prev->next = mark->next;
-                else
+                if (!prev)
                     *head = mark->next;
+                else
+                    prev->next = mark->next;
                 break;
             }
             use->tuple = next;
@@ -267,8 +285,8 @@ static __forceinline void DropFromMarklist(tagTUPLELIST **head, Tuple *old)
 }
 static __forceinline void RemoveHere(Tuple *t)
 {
-    t->prev->next = t->next;
-    t->next->prev = t->prev;
+    Read_prev(t)->next = Read_next(t);
+    Read_next(t)->prev = Read_prev(t);
     Tuple::Free(t);
 }
 
@@ -282,16 +300,16 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 // Take the argument's temporary out of the call.
 static __forceinline void RemoveArgument(Tuple *call, Tuple *assignment)
 {
-    Tuple::RemoveSrc(call, Tuple::FindSrcSym(call, assignment->dst->sym));
+    Tuple::RemoveSrc(call, Tuple::FindSrcSym(call, assignment->DstSym()));
 }
 
-// @ 0x10060930 open 89% layout: whole body present; the profile moved the rare blocks away and steers the registers (with the frame aligned and a guessed profile forced, 76 of the 104 blocks have the original's instructions)
+// @ 0x10060930 forced frame align on; speed off; counts entry=1000 fill L7#1=3/7 L10#1=3/7 L11#1=9/1 L17#1=8/2 L21#1=999/1 L32#1=1/0 L38#1=1/0 L48#1=1/0 L55#1=1/9 L66#1=1/0 L75#1=9/1 L80#1=9/1 L84#2=1/0 L106#1=4/6 L107#1=99/1 L109#1=17/3 L111#1=19/1 L123#1=999/1 L130#1=3/7 L136#1=99/1 L138#1=8/2 L144#1=1/0; reg _leaf$1 esi; cse L84#6 off; cse L86#2 off; reg _next$1 esi; reg _value$1 ecx; reg _temporary$1 eax; lines docs/forced/10060930.txt
 Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, tagSYM **result, int,
                         tagTUPLELIST **marks)
 {
+    tagSYMLIST *scope = 0;
     Tuple *start = where;
     Tuple *assignments = where;
-    tagSYMLIST *scope = 0;
 
     *result = 0;
     for (; map; map = map->next) {
@@ -304,7 +322,94 @@ Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, t
                 sym->base->symbol->field_3f &= 0x7f;
         }
 
-        if (map->substitute) {
+        if (!map->substitute) {
+            // The formal becomes a local variable with a symbol of its own.
+            Tuple *assignment = map->assignment;
+            tagSYM *formal;
+            if (NeedsConversion(assignment, map->formal))
+                formal = map->formal;
+            else
+                formal = SymMakeEquiv(map->formal, map->assignment->type, assignment->type.Size(), 0);
+            map->formal = formal->base;
+            unsigned char alignment = (unsigned char)(1i64 << (unsigned char)(map->formal->alignment - 1));
+            tagSYMBOL *parameter = map->formal->symbol;
+            unsigned long flags = parameter->flags;
+            unsigned type = parameter->baseType;
+            tagSYMBOL *symbol = newnametabwithname(0, tls_0.symbolTable, type, formal->size, 1, MEMPOOL_0, 4,
+                                                   flags & 0x44000000, 0, 1);
+            if (State()->field_dcf4 || IsDPDebugCodegen()) {
+                tagSYMLIST *entry = (tagSYMLIST *)getmem(0, sizeof(tagSYMLIST));
+                entry->symbol = symbol;
+                entry->next = scope;
+                scope = entry;
+            }
+            if (map->formal->symbol->flags & 0x2000000) {
+                tagSYMBOL *old = map->formal->symbol;
+                tagCORSIG *sig = Read_module(old) == Read_module(State())
+                    ? old->corSig
+                    : IMetaCopyCorSigToScope(&Read_module(old)->metaScope, &Read_module(State())->metaScope,
+                                             old->corSig, 0);
+                symbol->flags |= 0x2000000;
+                symbol->corSig = sig;
+            }
+            State()->symbols.SetBeSym(symbol, map->formal);
+            if (IsDPDebugCodegen() && map->formal->symbol)
+                RecordFormalSubstitution(map->formal->symbol, map->formal);
+            if (map->formal->symbol)
+                State()->symbols.SetBeSym(map->formal->symbol, 0);
+            map->formal->symbol = symbol;
+            SsrChangeAlignment(symbol, (unsigned char)Log2(alignment));
+            symbol->field_42_5 = IsBit4(map->formal->field_b);
+            for (tagSYM *sym = map->formal; sym; sym = sym->nextEquiv)
+                sym->kind = 4;
+
+            Tuple::Unlink(map->assignment);
+            Tuple::InsertAfter(assignments, map->assignment);
+            if (where == assignments)
+                where = map->assignment;
+            MoveExpr(map->assignment, 0);
+
+            // The assignment now sets the variable instead of the argument's temporary.
+            assignment = map->assignment;
+            if (NeedsConversion(assignment, formal)) {
+                assignment->opcode = MapOpcode(0x514);
+                RemoveArgument(call, map->assignment);
+                SymFree(map->assignment->DstSym());
+                Tuple::ReplaceDst(map->assignment, map->assignment->dst, Tuple::MakeSym(0x4fc, formal->type, formal));
+                map->assignment->type = formal->type;
+                continue;
+            }
+            unsigned long opcode = 0x510;
+            if (assignment->opcode != 0x50d)
+                opcode = 0x525;
+            assignment->opcode = MapOpcode(opcode);
+            RemoveArgument(call, map->assignment);
+            SymFree(map->assignment->DstSym());
+            if (map->assignment->opcode == 0x525) {
+                Tuple *leaf = map->assignment->src;
+                if (KindMask(leaf, 6) && Read_definition(leaf->sym)
+                    && Read_kind(Read_definition(Read_sym(leaf))) == 0x12
+                    && Read_intrinNum(Read_definition(Read_sym(leaf))) == 0x21b) {
+                    // An intrinsic that returns the value gets the variable's address instead.
+                    Tuple *definition = Read_definition(Read_sym(leaf));
+                    Tuple *address = Tuple::MakeTmpUnary(0x50d, g_103e7a80, Tuple::MakeDataAddr(0x4fc, formal),
+                                                         Tuple::InsertBefore, definition);
+                    Tuple::InsertBeforeSrc(definition, definition->src, address->dst);
+                    definition->intrinNum = 0x21c;
+                    Tuple::RemoveDst(definition, definition->dst);
+                    if (where == map->assignment)
+                        where = map->assignment->prev;
+                    WrnUpdateMarklist(marks, map->assignment, 0);
+                    Tuple::Remove(map->assignment, 0);
+                    map->assignment = 0;
+                    continue;
+                }
+            }
+            Tuple *variable = Tuple::MakeSym(0x4fc, map->assignment->type, formal);
+            Tuple *old = map->assignment->dst;
+            Tuple::ReplaceAndUnlinkDst(map->assignment, old, variable);
+            Tuple::Free(old);
+        } else {
             Tuple *leaf = map->substitute;
             if (!leaf->ud_link) {
                 if (leaf->kind == 6)
@@ -318,100 +423,21 @@ Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, t
                         SduRemoveNoEffect(definition, 0);
                     }
                 }
-            } else if (leaf->kind == 2 && leaf->sym->kind == 3 && !leaf->sym->definition) {
-                SymPromoteTmpvar(leaf->sym, 0);
+            } else if (leaf->kind == 2) {
+                tagSYM *temporary = leaf->sym;
+                if (temporary->kind == 3 && !temporary->definition)
+                    SymPromoteTmpvar(temporary, 0);
             }
             if (where == map->assignment)
                 where = where->prev;
-            RemoveSrcHere(call, Tuple::FindSrcSym(call, map->assignment->dst->sym));
-            SymFree(map->assignment->dst->sym);
+            RemoveSrcHere(call, Tuple::FindSrcSym(call, map->assignment->DstSym()));
+            SymFree(map->assignment->DstSym());
             DropFromMarklist(marks, map->assignment);
             RemoveHere(map->assignment);
             SymFree(map->formal->base);
             if (!(map->substitute->operandFlags & 0x40))
                 Tuple::Free(map->substitute);
-            continue;
         }
-
-        // The formal becomes a local variable with a symbol of its own.
-        Tuple *assignment = map->assignment;
-        tagSYM *formal = map->formal;
-        if (!NeedsConversion(assignment, formal))
-            formal = SymMakeEquiv(map->formal, assignment->type, assignment->type.Size(), 0);
-        map->formal = formal->base;
-        unsigned char alignment = (unsigned char)(1i64 << (unsigned char)(map->formal->alignment - 1));
-        tagSYMBOL *symbol = newnametabwithname(0, State()->symbolTable, map->formal->symbol->baseType, formal->size, 1, MEMPOOL_0,
-                                               4, map->formal->symbol->flags & 0x44000000, 0, 1);
-        if (State()->field_dcf4 || IsDPDebugCodegen()) {
-            tagSYMLIST *entry = (tagSYMLIST *)getmem(0, sizeof(tagSYMLIST));
-            entry->symbol = symbol;
-            entry->next = scope;
-            scope = entry;
-        }
-        if (map->formal->symbol->flags & 0x2000000) {
-            tagSYMBOL *old = map->formal->symbol;
-            tagCORSIG *sig = Read_module(old) == Read_module(State())
-                ? old->corSig
-                : IMetaCopyCorSigToScope(&Read_module(old)->metaScope, &Read_module(State())->metaScope, old->corSig, 0);
-            symbol->flags |= 0x2000000;
-            symbol->corSig = sig;
-        }
-        State()->symbols.SetBeSym(symbol, map->formal);
-        if (IsDPDebugCodegen() && map->formal->symbol)
-            RecordFormalSubstitution(map->formal->symbol, map->formal);
-        if (map->formal->symbol)
-            State()->symbols.SetBeSym(map->formal->symbol, 0);
-        map->formal->symbol = symbol;
-        SsrChangeAlignment(symbol, (unsigned char)Log2(alignment));
-        symbol->field_42_5 = IsBit4(map->formal->field_b);
-        for (tagSYM *sym = map->formal; sym; sym = sym->nextEquiv)
-            sym->kind = 4;
-
-        Tuple::Unlink(map->assignment);
-        Tuple::InsertAfter(assignments, map->assignment);
-        if (where == assignments)
-            where = map->assignment;
-        MoveExpr(map->assignment, 0);
-
-        // The assignment now sets the variable instead of the argument's temporary.
-        assignment = map->assignment;
-        if (NeedsConversion(assignment, formal)) {
-            assignment->opcode = MapOpcode(0x514);
-            RemoveArgument(call, map->assignment);
-            SymFree(map->assignment->dst->sym);
-            Tuple::ReplaceDst(map->assignment, map->assignment->dst, Tuple::MakeSym(0x4fc, formal->type, formal));
-            map->assignment->type = formal->type;
-            continue;
-        }
-        unsigned long opcode = 0x510;
-        if (assignment->opcode != 0x50d)
-            opcode = 0x525;
-        assignment->opcode = MapOpcode(opcode);
-        RemoveArgument(call, map->assignment);
-        SymFree(map->assignment->dst->sym);
-        if (map->assignment->opcode == 0x525) {
-            Tuple *leaf = map->assignment->src;
-            if (KindMask(leaf, 6) && Read_definition(leaf->sym) && Read_kind(Read_definition(Read_sym(leaf))) == 0x12
-                && Read_intrinNum(Read_definition(Read_sym(leaf))) == 0x21b) {
-                // An intrinsic that returns the value gets the variable's address instead.
-                Tuple *definition = Read_definition(Read_sym(leaf));
-                Tuple *address = Tuple::MakeTmpUnary(0x50d, g_103e7a80, Tuple::MakeDataAddr(0x4fc, formal),
-                                                     Tuple::InsertBefore, definition);
-                Tuple::InsertBeforeSrc(definition, definition->src, address->dst);
-                definition->intrinNum = 0x21c;
-                Tuple::RemoveDst(definition, definition->dst);
-                if (where == map->assignment)
-                    where = where->prev;
-                WrnUpdateMarklist(marks, map->assignment, 0);
-                Tuple::Remove(map->assignment, 0);
-                map->assignment = 0;
-                continue;
-            }
-        }
-        Tuple *variable = Tuple::MakeSym(0x4fc, map->assignment->type, formal);
-        Tuple *old = map->assignment->dst;
-        Tuple::ReplaceAndUnlinkDst(map->assignment, old, variable);
-        Tuple::Free(old);
     }
 
     *result = 0;
@@ -429,7 +455,7 @@ Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, t
         close->line = 0;
         close->rangeNumber = 1;
         close->scopeSymbols = scope;
-        while (end->opcode != 0x593)
+        while (!end->IsOp(0x593))
             end = end->prev;
         Tuple::InsertBefore(end, close);
     }

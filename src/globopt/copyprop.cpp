@@ -26,36 +26,6 @@ unsigned char GoptWvmCanCopyProp(Tuple *t, Tuple *src)
     }
 }
 
-// @ 0x101c3640 open 100% other: only the branch at +0x22 skips the redundant kind 2 test when kind is already 6
-unsigned char GoptWvmCanCopyPropInto(Tuple *t, Tuple *src)
-{
-    unsigned char kind = src->kind;
-    if (kind == 6) {
-        int base = src->type.BaseType();
-        if (base == 6 || base == 7) {
-            if (t->opcode != 0x525)
-                return 0;
-            // Keep both opcode checks separate across the kind 6 and kind 2 paths.
-            _ReadWriteBarrier();
-        }
-    }
-    if (kind == 2) {
-        tagSYM *sym = (tagSYM *)src->field_24;
-        if (sym != sym->field_c) {
-            int base = src->type.BaseType();
-            if ((base == 6 || base == 7) && t->opcode != 0x525)
-                return 0;
-        }
-    }
-    if (t->opcode == 0x510) {
-        int base = ((Tuple *)t->dst)->type.BaseType();
-        if ((base == 6 || base == 7) && ((1u << kind) & 0x18) &&
-            ((Tuple *)t->src)->kind != 6)
-            return 0;
-    }
-    return 1;
-}
-
 // @ 0x101c36d0 forced reg s eax
 unsigned char GoptWvmCanCopyPropValue(tagSYM *a, tagSYM *b, Tuple *t)
 {

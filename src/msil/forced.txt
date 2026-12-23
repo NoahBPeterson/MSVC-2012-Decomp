@@ -9,9 +9,11 @@ msil/msilgetlocsym.cpp  ?MSILGetLocSym@@YIPAVTuple@@I@Z  101fd9e0  0,2,3,4,1,5
 msil/rva.cpp  ?MSILGetRvaMapElem@@YIPAURVAMapStruct@@K@Z  101fda40  0,1,2,5,6,3,4; counts entry=1000 bi@1.0=0:0:0 fill; speed off; reg t163 edi; reg i esi; reg found edx; reg best ecx
 msil/stackfixup.cpp  ?MSILHandleNonEmptyStack@@YIPAVTuple@@PAV1@IPAPAUtag_TARGETFIXUPLIST@@0@Z  101fdaf0  frame align pad
 msil/intrinsic.cpp  ?MSILInitObj@@YIPAVTuple@@PAV1@00@Z  101fe2d0  frame align pad
+msil/msilinitblk.cpp  ?MSILInitblk@@YIPAVTuple@@PAV1@0PAEPAH@Z  101fe430  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg s393 edx
 msil/intrinsic.cpp  ?MSILIsInst@@YIPAVTuple@@PAV1@00@Z  101fe530  frame align pad
 msil/helpers.cpp  ?MSILJmp@@YIXPAVTuple@@0@Z  101fe5d0  frame align pad
 msil/helpers.cpp  ?MSILLoadFieldA@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11@Z  101feac0  frame align pad
+msil/msilloadobj.cpp  ?MSILLoadObj@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11@Z  101feba0  conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad; reg _info$1 eax
 msil/intrinsic.cpp  ?MSILLoadStr@@YIPAVTuple@@PAV1@00@Z  101fed80  frame align pad
 msil/intrinsic.cpp  ?MSILLoadToken@@YIPAVTuple@@PAV1@00@Z  101feed0  frame align pad
 msil/intrinsic.cpp  ?MSILLocAlloc@@YIPAVTuple@@PAV1@0@Z  101ff020  frame align pad
