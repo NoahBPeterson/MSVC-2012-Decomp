@@ -28,8 +28,7 @@
 100d59e0  open  30% other: the block live/dead pass is reconstructed at a high level; its inlined bit-vector merges and node bookkeeping are not
 1010c770  open  91% frame: 0x44 bytes against 0x4c, inLoop and isSingleDef kept in memory; the operand switches start with a test for < 2; profile block order
 1010da20  open  79% layout: the empty group and completed list share an exit in this build. The original gives the empty group a separate tail
-1010f280  open  85% layout: profile block order and its copied return paths; with the measured profile 117 of 173 blocks agree. There the original keeps alreadyUsed (1) in EDI through the first half and uses it for every constant 1, ours has a register for the constant
-10110030  open  92% regalloc: with a measured profile, six reads kept apart and five register choices 369 of 379 blocks are the original's; still left are the call at the end of the interior-pointer test (one for both operands there, two here), a copy of the constant's upper half in the power-of-two test and a reload in front of set_isGcPtrRef
+1010f280  open  79% layout: profile block order and its copied return paths (ours is 333 bytes shorter), registers, stack slots. Built /O2: the original is compiled for speed.
 101119f0  open  89%
 101268a0  open  78% regalloc: the walk's inlined allocator and bucket inserts keep the pool constant and node pointers in different registers than the original, which reloads them
 10127d70  open  97% regalloc: the original keeps phase in ebx and the TLS block in edi; this build spills phase into a frame slot, so the prologue and every TLS load differ. All 17 NewBv sequences and both reuse tests are otherwise the same instruction shapes.
