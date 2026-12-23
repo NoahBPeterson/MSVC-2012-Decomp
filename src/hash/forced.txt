@@ -14,6 +14,7 @@ hash/inject_data.cpp  ?HshInjectMassiveData@@YIXPAUtagPASBVPAIR@@@Z  101399e0  0
 hash/hash_t094.cpp  ?HshAddToKillList@@YIXPAUtagSYM@@0@Z  1015dcf0  0,3,1,2,4,5; frame align pad
 hash/compare_assertion.cpp  ?HshCompareAssertion@@YIXPAVTuple@@@Z  10164f30  0,1,2,3,5,6/4; reg t193 ecx; reg t194 eax
 hash/hash.cpp  ?HshGetAssertionOpcode@@YIKE@Z  10164f90  0,1,2,3,4,5,10,11,9,8,7,6
+hash/insert.cpp  ?HshInsertEntry@@YIPAUtagHASHENTRY@@IKVTupleType@@@Z  101842e0  0,1,2,3,4,21,5,6,7,8,9,10,11,12,13,15,16,17,18,19,20,14,23,22; counts entry=27532 fill L3#1=27532/0 @31=1773 @32=25759 @29=25759 @30=1659 L20#1=8018/19514 L34#1=1820/50879 L35#1=25167/25712 L36#1=0/25712 L30#1=20791/34159; speed off; frame align on
 hash/hash_t094.cpp  ?HshTerm@@YIXPAUtagFUNC@@@Z  10185270  frame align pad
 hash/misc.cpp  ?HshMarkFreeSyms@@YIXPAUtagFUNC@@@Z  101852b0  0,1,2,3,7,4,6,8,12,13,14,15,16,9,11,5,10
 hash/hash.cpp  ?HshGetTrueAssertionOpcodeTable@@YIPBKK@Z  1019ae80  0,1,2,3,4,5,10,11,9,8,7,6
