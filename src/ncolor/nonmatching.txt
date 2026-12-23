@@ -9,8 +9,9 @@
 1006a030  open  87% layout: whole body, /O2 and a whole-program link (81% without the link, 74% at /O1). The original's cold piece holds only what never ran in its profile: tls_1073c == 2, the two `end - 1` arms, blockCount > entryCount. Left: block order, registers and slots (c2 splits nearly every value here), position * 4 kept as a shared value
 1006b660  open  89% frame: the original reserves 0x10 bytes and spills life; it keeps the tuple in edx and the destination in esi, the build the other way round
 1006b7b0  open  84% frame: padding moves the home and lock slots. The original shifts the register number before loading the overlap vector.
-10071950  open  94% layout: the frame size matches but spill slots and branches ranking gap costs differ
-1008fed0  open  93% regalloc: with a profile 106 of 130 blocks have the original's instructions without a forced register; still left are the replacement table kept in edx, the flag kept in eax and the registers of the split definition
+1008fed0  open  87% frame: 0x28 local bytes instead of 0x2c and no split for the definition chain
+100b98f0  open  86% regalloc: thread state and the source loop use different registers
+100c6830  open  91% regalloc: the second argument to NColMdGetSubreg is dead in the original. Forcing that convention alone leaves differences in the reference walk
 100c6940  open  88% regalloc: life stays in ebx and the requested size spills, the failure path also differs
 100c6a40  open  90% regalloc: the reload of end in the zone loop follows the first branch
 100c6e50  open  90% frame: the original spills the thread-local base and next load, and splits the no-reload transfer call into a cold block.

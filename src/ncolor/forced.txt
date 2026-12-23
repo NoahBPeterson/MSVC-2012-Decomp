@@ -10,6 +10,7 @@ ncolor/extraavail.cpp  ?NColRestoreExtraPhysAvail@@YIXXZ  10069f20  0,14,1,2,3,4
 ncolor/update_physreg.cpp  ?NColUpdatePhysregAvail@@YIXPAUtagSYM@@PAUtagNCOLREGION@@PAUtagNCOLLIFETIME@@HH@Z  1006b120  lines docs/forced/1006b120.txt
 ncolor/uses.cpp  ?NColIsLoadPoint@@YIHPAUtagNCOLREGION@@I@Z  1006b640  0,4,5,8,1,2,6,7,3
 ncolor/postspill.cpp  ?NColPostspill@@YIXXZ  1006cfa0  0,1,10,11,2,3,4,5,6,8,9,7; frame align on; reg _limit$1 ecx; reg t244 edi
+ncolor/gapsearch.cpp  ?NColSearchForRegionWithGap@@YIPAUtagNCOLREGION@@IIIPAUtagBV@@PAPAUtagNCOLLIFETIME@@PAI2PAUtagSYM@@@Z  10071950  lines docs/forced/10071950.txt
 ncolor/block_info.cpp  ?NColBlockInfo@@YIXPAUtagFUNC@@@Z  10081e50  0,14,15,16,17,18,1,2,6,11,13,12/3,4,5,7,8,9,10; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; frame align pad
 ncolor/hotbuild.cpp  ?NColBuildHotZones@@YIXPAUtagFUNC@@@Z  10082040  0,1,2,22,23,26,32,33,36,24,25,27,28,30,31,29,34/3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,35; frame align on
 ncolor/problematic.cpp  ?NColZoneIsProblematic@@YIHPAUtagHOTZONE@@@Z  10082120  0,2,4,5,9,6,7,8,10,11,13,14,15,16,12,1,3
