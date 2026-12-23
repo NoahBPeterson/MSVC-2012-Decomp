@@ -1,22 +1,30 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 bgi/misc.cpp  ??B?$AccessControlledBase@U_tag_NSYMLIST@@VValidateNoWorkerWrite@@@@QBE?BU_tag_NSYMLIST@@XZ  101c3ab0
+bgi/addressoflocal.cpp  ?AddressOfLocal@@YIPAVTuple@@PAUtagSYMBOL@@PAV1@@Z  101c3ad0
 bgi/call_analysis.cpp  ?AnalyzeCall@@YIXPAUtagFUNC@@PAVTuple@@@Z  101c3b40  ltcg
 bgi/globals.cpp  ?AnalyzeGlobal@@YIXPAUtagSYMBOL@@@Z  101c3c10
 bgi/insertguard_ltcg.cpp  ?BGIAllocateUnsafeLocal@@YIXPAUtagSYMBOL@@@Z  101c4010  ltcg
 bgi/blk_intrinsic.cpp  ?BLKIntrinsicIsSafe@@YIHPAUtagFUNC@@PAVTuple@@@Z  101c4f60
+bgi/breaksrcsdsu.cpp  ?BreakSrcSDSU@@YIXPAVTuple@@@Z  101c5720
 bgi/color_s029.cpp  ?CFGInsertChecks@@YIHPAUtagFUNC@@@Z  101c5810  ltcg
 bgi/globals.cpp  ?CeilDiv@@YIIII@Z  101c5c30
 bgi/globals.cpp  ?ChangeSymDef@@YIXPAUtagSYM@@PAVTuple@@@Z  101c5c40
 bgi/change_to_address.cpp  ?ChangeToAddress@@YIXPAVTuple@@@Z  101c5cf0  ltcg
+bgi/checksymwriteinbounds.cpp  ?CheckSymWriteInBounds@@YIXPAUtagSYM@@I@Z  101c5e40
 bgi/analysis.cpp  ?CollectCatchObjects@@YIXPAUtagSYMBOL@@@Z  101c5f00
 bgi/lists.cpp  ?CollectUnsafeGlobal@@YIXPAUtagSYMBOL@@@Z  101c5f40  ltcg
 bgi/predicates.cpp  ?ColorMemoryFunctionName@@YIPBDHW4PadType@@@Z  101c63f0
 bgi/lists.cpp  ?Contains@@YIHPAU_tag_NSYMLIST@@PAUtagSYMBOL@@@Z  101c6810  ltcg
+bgi/createinitializersymbol.cpp  ?CreateInitializerSymbol@@YIPAUtagSYMBOL@@PADPAU1@JE@Z  101c6bb0
+bgi/globalisunsafecandidate.cpp  ?GlobalIsUnsafeCandidate@@YIHPAUtagSYMBOL@@@Z  101c6d00  ltcg /Ob1
 bgi/sdsu.cpp  ?HasBrokenSDSUSrc@@YIHPAVTuple@@0@Z  101c6d80
 bgi/functions.cpp  ?HasEmptyBody@@YIHPAUtagFUNC@@@Z  101c6dd0
+bgi/insertindirectcallchecklib.cpp  ?InsertIndirectCallCheckLib@@YIPAVTuple@@PAUtagFUNC@@PAV1@1@Z  101c7700
+bgi/insertrangecheck.cpp  ?InsertRangeCheck@@YIHPAUtagFUNC@@PAVTuple@@1_J@Z  101c7780
 bgi/security.cpp  ?InsertSecuritySideEffect@@YIXPAUtagFUNC@@PAVTuple@@@Z  101c7840
 bgi/lists.cpp  ?InsertSymbol@@YIXPAU_tag_NSYMLIST@@PAUtagSYMLIST@@@Z  101c78b0  ltcg
 bgi/lists.cpp  ?InsertSymbolTail@@YIXPAU_tag_NSYMLIST@@PAUtagSYMBOL@@@Z  101c78d0  ltcg
+bgi/intrinsicwrappername.cpp  ?IntrinsicWrapperName@@YIPADG@Z  101c85d0
 bgi/functions.cpp  ?IsBlockBoundary@@YIHPAVTuple@@@Z  101c8700
 bgi/lists.cpp  ?IsInList@@YIHPAUtagTUPLIST@@PAVTuple@@@Z  101c8720  ltcg
 bgi/instructionlist.cpp  ?IsInstructionList@@YIHPAUtagFUNC@@PAVTuple@@@Z  101c8740
@@ -36,6 +44,8 @@ bgi/stubs.cpp  ?SetStackAlignment@@YIXPAUtagFUNC@@@Z  101c8d80
 bgi/color_global.cpp  ?ShouldColorGlobal@@YIHPAUtagSYMBOL@@@Z  101c8db0
 bgi/analysis.cpp  ?ShouldInsertGuard@@YIHPAUtagSYMBOL@@@Z  101c8df0
 bgi/instrument_s029.cpp  ?ShouldNotInstrument@@YIHPAUtagFUNC@@@Z  101c8e30  ltcg
+bgi/stringhashget.cpp  ?StringHashGet@@YIPAXPAU_tag_StringHashTable@@PBD@Z  101c8f30
 bgi/string_hash.cpp  ?StringHashPut@@YIXPAU_tag_StringHashTable@@PBDPAX@Z  101c8f90
 bgi/wrap_call.cpp  ?WrapFunctionCall@@YIXPAUtagFUNC@@PAVTuple@@1PAD@Z  101c9780
 bgi/write_check.cpp  ?WriteCheckFailFunctionName@@YIPBD_K@Z  101c97f0
+bgi/_getwrappername.cpp  ?_GetWrapperName@@YIPBDPADPBD@Z  101c9960

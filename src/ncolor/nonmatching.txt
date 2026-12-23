@@ -54,7 +54,6 @@
 10189e50  open  94% layout: single-block and conservative store selection split differently
 1018d6a0  open  79% regalloc: the original keeps out in esi and count in edi, reloading TLS for each single-block boundary check. Here count spills and the checks share a slot table load.
 10190e50  open  79% regalloc: the original holds the TLS base in edi and the range in esi. This build saves edi later and keeps the block map in ebx across the list scans.
-1019db00  open  90% regalloc: the original reads both block indices before the TLS table. The source returns null for a missing outgoing arc instead of using an unset candidate.
 101a5750  open  87% layout: definition and use loop order, TLS base registers and cold destination fixup differ
 10220fd0  open  96% frame: the compiler reserves 0x28 rather than 0x2c bytes and keeps the transfer pointer in edi instead of esi
 102214b0  open  92% regalloc: the first tuple spills from ecx instead of staying in ebx across UnlinkList and getmem

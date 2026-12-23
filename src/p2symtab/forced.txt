@@ -35,6 +35,7 @@ p2symtab/name_lookup.cpp  ?share_namestring@@YIHPAUtagSYMBOL@@H@Z  10120180  0,2
 p2symtab/newlabel.cpp  ?newlabel@@YIPAUtagSYMBOL@@XZ  101231f0  0,1,2,3,12,13,14/4,5,6,7,8,9,10,11; frame align pad
 p2symtab/record_types.cpp  ?ssr_sizeof@@YIHW4tagSSR_TYPE@@@Z  101239c0  0,1,2,3,4,5,6,13,16,26,17,18,19,24,27,7,12,15,20,23,8,9,10,14,11,21,22,25/28,30,31,32,29
 p2symtab/record_input.cpp  ?ReadCorSig@@YIPAUtagCORSIG@@PAUtagILMAP@@HH@Z  1012cf30  0,3,4,6,7,1,2,5; shrinkwrap off; speed off
+p2symtab/ssrinitsymlookup.cpp  ?SsrInitSymLookup@@YIPAUtagSYMBOL@@PAUtagFUNC@@PAU1@H@Z  1012d3b0  0,1,3,2; frame align pad; reg t140 eax; reg t141 eax
 p2symtab/name_lookup.cpp  ?compare_il_version_compatibility@@YIHHH@Z  1012e170  0,12,13/1,2,3,4,5,6,7,8,9,10,11
 p2symtab/record_input.cpp  ?read_comment@@YIXPAUtagILMAP@@H@Z  10187b20  0,4,5,1,2,3; reg p edx; prio p first; prio text last; speed off
 p2symtab/listnew.cpp  ??$MscListNew@UtagSYMKEYLIST@@@@YIPAUtagSYMKEYLIST@@HPAPAU0@@Z  10197690  0,1,2,4,3

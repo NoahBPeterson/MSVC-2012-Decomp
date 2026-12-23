@@ -30,9 +30,7 @@
 1013f570  open  regalloc: the original halves the two sets and compares their FixIval results in ebx/esi; the build uses a different register plan
 1016a200  open  71% regalloc: the original uses a 33-by-count nested copy loop and a conflict sentinel in edx; the build does not reproduce its register allocation
 10185610  open  other: reconstructed body is ~166 bytes shorter than the original, with a different prologue and rewrite sequence
-10185a00  open  frame: the build delays saving ebx and edi until after the operand checks and duplicates the false return; the isolated LTCG link also relocates tls_114cc
 10185ab0  open  regalloc: the original calls MscIsTupCopy without an edx setup (dead second argument), while the build materialises 0 in edx; the profile also places the copy branch after the false return
-10185b60  open  other: the walk over the backward propagation chain and the two rare blocks at 0x102cb6ad and 0x102cb718 are not reproduced exactly.
 1019a890  open  other: the immediate-range tests, interference checks and rewrite sequence are not reproduced
 1019af00  open  71% other: the opcode forms, 64-bit constant comparison and rewrite sequence are not reproduced
 1019b320  open  regalloc: the original keeps def-use indices in ebx/esi and rotates them through the stack slots; the build uses a different register plan

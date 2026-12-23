@@ -102,6 +102,7 @@ ncolor/deepest.cpp  ?NColFindDeepestRange@@YIPAUtagLOOP@@H@Z  10190d10  0,1,2,5,
 ncolor/position_ranges.cpp  ?NColRangesCover@@YIHIIHPAUtagNCOLREGION@@@Z  10190d90  0,1,2,3,23,24,4,5,6,16,17,18,19,20,21,22,7,11,12,8,9,10,13,14,15; reg end edi; reg i edx; reg last#1 edi; speed off
 ncolor/endpoint.cpp  ?NColCanUsePhysregAtEndPoint@@YIHIPAUtagSYM@@PAUtagNCOLLIFETIME@@@Z  101925c0  0,1,2,4,5,3
 ncolor/handlefolds.cpp  ?NColHandleFolds@@YIXPAUtagNCOLLIFETIME@@@Z  10199090  0,34,1,2,3,4,20,21,22,24,25,26,27,32,33,35,23,5,6,7,9,11,12,14,15,16,17,19,28,30,31,8,13,18,29/10; shrinkwrap off; slot _last$ -12; slot _position$ -8; slot _t$ -8
+ncolor/ncolgetarcinsertpoint.cpp  ?NColGetArcInsertPoint@@YIPAVTuple@@PAUtagNCOLLOAD@@PAUtagFUNC@@PAPAUtagBLOCK@@PAUtagSYM@@@Z  1019db00  0,1,2,3,17,18,4,5,7,8,15,16,9,10,14,11,12,13/6; reg t254 ecx
 ncolor/blocks.cpp  ?NColGetBlockLoadPosition@@YIPAVTuple@@PAUtagBLOCK@@@Z  1019dbb0  0,3,1,4,2
 ncolor/sinkstores.cpp  ?NColSinkStores@@YIXXZ  1019dc60  0,7,1,2,5,6,3,4
 ncolor/leaveloop.cpp  ?NColLeaveLoopZone@@YIPAUtagHOTZONE@@PAU1@PAUtagBLOCK@@@Z  101a0470  0,1,2,4,6,7,8,10,11,12,13,14,3,5,9; reg t270 edx; reg t271 edx

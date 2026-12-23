@@ -1,20 +1,6 @@
 // MSIL opcodes that produce a new tuple from operand tuples.
 #include "fleet/tuple_s026.h"
 
-// @ 0x101ff830 open other: the intrinsic opcode and helper-call argument order are inferred from the disassembly
-Tuple * __fastcall MSILNewArr(Tuple *first, Tuple *second, Tuple *where)
-{
-    TupleType ty = first->type;
-    Tuple *reg = Tuple::MakeTmpReg(ty);
-    Tuple *u1 = Tuple::MakeTmpUnary(0x50d, first->type, first, &Tuple::InsertBefore, where);
-    Tuple *u2 = Tuple::MakeTmpUnary(0x50d, second->type, second, &Tuple::InsertBefore, u1);
-    Tuple *intr = Tuple::MakeIntrinsic(0x50d, ty, reg, u1->dst, u2->dst, 0, 0, 0, &Tuple::InsertBefore, where);
-    reg->field_24->definer = intr;
-    Tuple *result = Tuple::Copy(reg, MEMPOOL_DEFAULT);
-    result->prev = first->prev;
-    return result;
-}
-
 // @ 0x101fc0d0 open regalloc: the original reloads the source tuple through a spilled pointer between helper calls
 Tuple * __fastcall MSILCast(Tuple *first, Tuple *second, Tuple *where)
 {
@@ -26,14 +12,6 @@ Tuple * __fastcall MSILCast(Tuple *first, Tuple *second, Tuple *where)
     Tuple *result = Tuple::Copy(reg, MEMPOOL_DEFAULT);
     result->prev = first->prev;
     return result;
-}
-
-// @ 0x102006a0 open other: the constant TupleType comes from g_103fa184 and the exact conversion sequence is uncertain
-Tuple * __fastcall MSILRefAnyType(Tuple *first, Tuple *second)
-{
-    TupleType ty = tls_dca0;
-    Tuple *reg = Tuple::MakeTmpReg(ty);
-    return reg;
 }
 
 // @ 0x101f9fa0 open type: the pointer-to-int conversion and the MakeIndir argument list are not fully reconstructed

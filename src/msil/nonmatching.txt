@@ -2,7 +2,6 @@
 101f9f20  open  -
 101f9fa0  open  type: the pointer-to-int conversion and the MakeIndir argument list are not fully reconstructed
 101fa100  open  regalloc: the binary-operator opcode selection uses a chain this build does not reproduce
-101fa220  open  other: the fixup-list walk and label lookup are not fully reconstructed
 101fa2e0  open  other: the boxed-type constant and the runtime helper call are not fully reconstructed
 101fa600  open  other: the local-symbol table construction is not fully reconstructed
 101fa800  open  -
@@ -29,15 +28,12 @@
 101fe8f0  open  type: the field-symbol class test and GC-pointer flag are not fully reconstructed
 101fec70  open  other: the static-field symbol lookup is not fully reconstructed
 101fee20  open  type: the symbol/GC-flag access chain at [field_24] is not reconstructed with the original member layout
-101fef60  open  type: the virtual-function table lookup chain is not fully reconstructed
 101ff160  open  other: 577-byte call lowering; CIL scope/callsite struct layout and ~11 callees unknown
 101ff400  open  -
 101ff4d0  open  regalloc: the original spills the first operand to [ebp-8] and builds the TupleType argument with a reserve-and-store pair; this build keeps it in a register
 101ff600  open  other: the metadata token lookup that builds a symbol is not fully reconstructed
-101ff830  open  other: the intrinsic opcode and helper-call argument order are inferred from the disassembly
 101ff8f0  open  other: the constructor/this conversion sequence for newobj is not fully reconstructed
 101ffbc0  open  89% frame: aligned frame, metadata output slots and list iterators differ
-102006a0  open  other: the constant TupleType comes from g_103fa184 and the exact conversion sequence is uncertain
 10200850  open  -
 102008e0  open  -
 10200a00  open  other: the shift-count conversion and opcode choice are not fully decoded

@@ -16,6 +16,3 @@ Tuple *__fastcall BreakCallSDSU(Tuple *t) { return t; }
 
 // @ 0x101c5550 open other: body needs the exact intrinsic SDSU walks
 Tuple *__fastcall BreakIntrinsicSDSU(Tuple *t) { return t; }
-
-// @ 0x101c5720 open other: body needs the exact source SDSU walks
-void __fastcall BreakSrcSDSU(Tuple *t) { (void)t; }

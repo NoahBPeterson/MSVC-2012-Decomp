@@ -6,7 +6,6 @@
 1020a780  open  other: zero-trip test check; register allocation differs
 1020aaa0  open  -
 1020ab80  open  other: scaled zero-count construction; block order differs
-1020ae70  open  -
 1020af90  open  -
 1020b0f0  open  other: infinite-loop repair walk; register allocation differs
 1020b300  open  -
@@ -23,17 +22,13 @@
 1020d2c0  open  -
 1020d3d0  open  -
 1020d5a0  open  -
-1020d6d0  open  -
-1020d760  open  -
 1020d7c0  open  other: region count propagation; block order differs
 1020dd20  open  -
 1020dea0  open  -
-1020e020  open  -
 1020e120  open  -
 1020e320  open  -
 1020e4b0  open  -
 1020e5d0  open  other: region scaling with x87 arithmetic; register allocation differs
 1020e9f0  open  other: SEH flow simulation; many distinct branches, register allocation differs
-1020ec70  open  -
 1020ed70  open  other: threshold computation over buckets; stack layout differs
 1020f010  open  88% frame: group counters and switch cursor spills differ

@@ -15,7 +15,6 @@
 101191a0  open  other: flag blocks are emitted after the return in the original, and its TLS-index reference is absolute where this build has a reloc
 1011a7f0  open  frame: the stack cookie and the TLS test shape differ, and rare opcodes moved to a cold block
 1011b7e0  open  56% regalloc: the 64-bit displacement test and the many early exits use different registers
-1011d730  open  other: the cold libname call and the flags tests are ordered differently in the original
 10122c70  open  84%
 1013e8c0  open  schedule: the profile reorders the opcode dispatch and the two-level operand checks
 101414d0  open  88% regalloc: the original spills sym and keeps t in ebx, dst in edi and sym->size in esi; a cold branch to the opcode 3 case (counts L10#1=99/1, speed off) gives its block order
@@ -27,11 +26,9 @@
 101aa4d0  open  regalloc: the original keeps an index in ecx and reloads it into esi with mov esi,[edi+ecx*4]; the build strength-reduces the index into a moving edi and loses the xor ecx,ecx and the trailing jmp
 101aef20  open  layout: the split profile moves the range and complex blocks to the cold area; the build keeps them inline and uses setge where the original branches on cmp 0x10
 101b1ab0  open  regalloc: opcode sits in edx in the original but eax here, and the hot/cold block order differs
-10252b50  open  other: TLS reads, libname and several tuple constructors not yet reconstructed
 10252c60  open  other: large early-exit rewrite not yet reconstructed
 10252fb0  open  schedule: TLS block pointer and field arithmetic not reproduced
 10253030  open  other: large profile instrumentation not yet reconstructed
-10253420  open  other: TLS write and list insertion not yet reconstructed
 10253490  open  other: profile exit insertion not yet reconstructed
 10253610  open  layout: branch order and byte-range idiom not reproduced
 10253690  open  other: function walk not yet reconstructed

@@ -18,20 +18,6 @@ tagSYMBOL *newname(unsigned kind, long size, unsigned short type, tagMEMPOOL poo
     return newnametabwithname(0, table, kind, size, type, pool, storage, flags, 0, 1);
 }
 
-// @ 0x1012d3b0 open 63% frame: missing a local word and the lookup result stays in eax instead of ecx
-tagSYMBOL *SsrInitSymLookup(tagFUNC *func, tagSYMBOL *sym, int key)
-{
-    tagSYMBOL *result;
-    if (tls_850 != (tagGLOBALSTATE *)sym->module) {
-        tls_850 = (tagGLOBALSTATE *)sym->module;
-        result = symtablook(&Symtab0, key);
-        tls_850 = (tagGLOBALSTATE *)func->symbol->module;
-    } else {
-        result = symtablook(func->symbols, key);
-    }
-    return result;
-}
-
 // @ 0x10120180 forced 0,2,3,4,5,6,7,12,14,15,8,11,13,1/9,10
 int share_namestring(tagSYMBOL *sym, int)
 {

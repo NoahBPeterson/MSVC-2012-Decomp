@@ -109,19 +109,3 @@ void MscCollectRegsKilledByTailcall(Tuple *call, tagFUNC *func)
 }
 
 tagBV *MscCollectUsedRegs(tagFUNC *func, int *status);
-
-// @ 0x1016d510 open 97% frame: passing the status address requires ebp; LTCG drops it but also removes the original spare word
-void MscRecordInterProcRegInfo(tagFUNC *func)
-{
-    if (!MscCanCollectInterProcRegInfo(func))
-        return;
-    tagSYMBOL *sym = func->symbol;
-    int status;
-    tagBV *regs = MscCollectUsedRegs(func, &status);
-    if (sym->node->info.get_ipKilledRegsBv()) {
-        SbvOr(sym->node->info.get_ipKilledRegsBv(), regs);
-        SbvFree(regs);
-    } else {
-        sym->node->info.set_ipKilledRegsBv(regs);
-    }
-}

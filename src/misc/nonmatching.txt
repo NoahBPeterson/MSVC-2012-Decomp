@@ -1,13 +1,10 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10074e50  open  88% layout: the size switch shares the early success return instead of zeroing eax after the byte case and incrementing it locally.
-101505c0  open  100% regalloc: whole body; original keeps symbol in edx across IsStringLiteral and loads bytes before the null checks without pushing edi
 1016d460  open  97% frame: c2 hoists the node load before CanWriteRealValue and pushes &status, keeping one more frame slot; dead=3 for MscCollectRegsKilledByInstr, dead=0 for CanWriteRealValue, shrinkwrap off and layout 0,5,1,2,3,4 reach 103 bytes, not exact
-1016d510  open  97% frame: passing the status address requires ebp; LTCG drops it but also removes the original spare word
 1016e290  open  92% frame: whole body; original checks kind via bitmask (1<<kind)&6, reserves two push ecx frame slots with leave, and stores t->offset to [ebp-4] before MakeIndir
 10193300  open  92% regalloc: with _last$1 in esi, _def$1 and k0 spilled and the padding forced, only the opcode compares differ (mov edx, [ecx+8]; cmp edx, imm where the original compares in memory twice) and the block order
 101a7440  open  88% regalloc: after block order, swapping unary and multiply slots and forcing constant to ebx, the loop uses immediate zeros instead of keeping zero in edx and restoring it after recursion.
 101b59f5  open  other: a compiler-generated SEH epilogue, not expressible in C++
-101d5590  open  other: the instruction-list walk and branch-label tests do not reproduce the exact code
 101d5750  open  other: the 64-bit constant-range checks do not reproduce the exact code
 101d5980  open  other: the compare lowering sequence does not reproduce the exact code
 101d60d0  open  schedule: the source/opcode adjustment order differs

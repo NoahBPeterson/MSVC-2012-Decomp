@@ -1,6 +1,11 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 pogofg/pogo_s048.cpp  ?PogoFgAnnotateFlowGraph@@YIHPAUtagFUNC@@@Z  1020a210  frame align pad
 pogofg/pogo_s048.cpp  ?PogoFgConnectScaleBlock@@YIXPAUtagFUNC@@PAUtagBLOCK@@1@Z  1020ab30  frame align pad
+pogofg/pogofgcreatezerocountprobabilities.cpp  ?PogoFgCreateZeroCountProbabilities@@YIXPAUtagFUNC@@PAUtagBLOCK@@1_J@Z  1020ae70  frame align pad
 pogofg/pogo_s048.cpp  ?PogoFgDisengageProbabilityMode@@YIXPAUtagFUNC@@@Z  1020af50  reg _t$1 ecx
 pogofg/pogo_s048.cpp  ?PogoFgExpandFlow@@YIHPAUtagFUNC@@@Z  1020b0a0  frame align pad
+pogofg/pogofgprepforannotation.cpp  ?PogoFgPrepForAnnotation@@YIXPAUtagFUNC@@H@Z  1020d6d0  frame align pad
+pogofg/pogofgpropagatecounts.cpp  ?PogoFgPropagateCounts@@YIXPAUtagFUNC@@@Z  1020d760  conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0
+pogofg/pogofgremovedummyflow.cpp  ?PogoFgRemoveDummyFlow@@YIXPAUtagFUNC@@@Z  1020e020  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; reg t208 edx
 pogofg/pogofgscalecount.cpp  ?PogoFgScaleCount@@YII_J@Z  1020e260  0,1,2,3,4,5,6,7,9,8,10,11,12,13,14,15,16
+pogofg/pogofgsplitblock.cpp  ?PogoFgSplitBlock@@YIXPAUtagBLOCK@@0PAVTuple@@@Z  1020ec70  reg _prev$1 edx

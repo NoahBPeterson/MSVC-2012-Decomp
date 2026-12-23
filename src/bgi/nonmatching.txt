@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101c3ad0  open  regalloc: the original saves t in [ebp-4] and sym in ebx, builds the TupleType argument to MakeSym through push ecx/mov edi,esp, and uses esi for the address tuple across the branch; the build has no ebp locals and uses edi differently
 101c3c20  open  other: needs the symbol appearance walk
 101c3d20  open  other: needs the intrinsic appearance walk
 101c3ef0  open  other: needs the write appearance walk
@@ -13,40 +12,31 @@
 101c5010  open  other: body needs the exact Tuple graph walks
 101c5150  open  other: body needs the exact list and SDSU walks
 101c5550  open  other: body needs the exact intrinsic SDSU walks
-101c5720  open  other: body needs the exact source SDSU walks
 101c5870  open  other: needs the range-check logic
 101c59b0  open  other: needs the fixup-symbol range-check logic
 101c5ae0  open  other: needs the symbol range-check logic
 101c5c50  open  -
 101c5d20  open  other: needs the address-taken walk
-101c5e40  open  -
 101c6010  open  other: needs the memory colouring walk
 101c64c0  open  other: needs the entry colouring walk
 101c6680  open  other: needs the local colouring walk
 101c6890  open  regalloc: the compiler puts the atomic counter in ecx and defers saving esi/edi past the early exit; the original keeps it in esi and saves both in the prologue
 101c6950  open  other: needs the global initializer list walk
-101c6bb0  open  other: the original copies the name with strcpy_s into getmem memory and computes an 8-byte-aligned symbol size from a4; the build passes the name directly to newnametabwithname
-101c6d00  open  other: the original calls strncmp through the import thunk (needs // build: ltcg) which the plain build does not; and it uses xor/inc for the success return instead of neg/sbb/neg
 101c6ea0  open  other: needs the object-argument walk
 101c7010  open  other: the call sequence needs the exact LTCG-dropped arguments of MakeCall and Copy
 101c70e0  open  other: needs the alloca symbol walk
 101c71c0  open  other: needs the entrypoint wrapper call walk
 101c7300  open  other: needs the entrypoint wrapper call walk
 101c7460  open  other: needs the indirect-call check walk
-101c7700  open  frame: the original pushes the TupleType stack argument through ecx=esp and passes InsertBefore as the callback; the build pushes it directly and drops the callback to zero because of a calling-convention mismatch
-101c7780  open  -
 101c7900  open  other: needs the full write-check walk
 101c7d80  open  other: needs the write-check walk
 101c7e80  open  other: needs the BLK intrinsic walk
 101c7f70  open  other: needs the intrinsic write-check walk
 101c81e0  open  other: needs the write-check library walk
 101c82d0  open  other: needs the alloca instrumentation walk
-101c85d0  open  -
 101c8a80  open  other: the call sequence needs the exact LTCG-dropped arguments of MakeCall and Copy
 101c8c10  open  other: needs the intrinsic replacement walk
-101c8f30  open  other: the original inlines a two-byte-at-a-time strcmp with cmp/test-bl branches and keeps name in edi without a stack frame; the build calls strcmp and needs an ebp frame holding the name pointer
 101c90b0  open  other: needs the alloca uncolour walk
 101c91c0  open  other: needs the exit uncolour walk
 101c92d0  open  other: needs the stack uncolour walk
 101c9830  open  other: the call sequence needs the exact LTCG-dropped arguments of MakeCall and Copy
-101c9960  open  other: the original copies both input strings then formats them with __snprintf_s and two format strings; the build concatenates a fixed _wrp suffix without formatting

@@ -16,34 +16,7 @@ void __fastcall PogoFgSetSegmentLoc(tagFUNC *func)
     }
 }
 
-// @ 0x1020d6d0 open
-// other: prepares flow graph for annotation.
-void __fastcall PogoFgPrepForAnnotation(tagFUNC *func, int flag)
-{
-    (void)func;
-    tls_107c4 = flag;
-    int n = tls_dc50;
-    tls_10868 = getmem(8, n * 4);
-    tls_10874 = getmem(8, n * 8);
-    tls_1086c = getmem(8, n * 4);
-    tls_10878 = getmem(8, n * 8);
-    tls_10870 = getmem(8, n * 4);
-    tls_10880 = 0;
-}
-
-// @ 0x1020ae70 open
-// other: creates zero-count probabilities.
-void __fastcall PogoFgCreateZeroCountProbabilities(tagFUNC *func, tagBLOCK *a, tagBLOCK *b, __int64 count)
-{
-    (void)func; (void)a; (void)b; (void)count;
-}
-
-// @ 0x1020ec70 open
-// other: block splitting helper.
-void __fastcall PogoFgSplitBlock(tagBLOCK *a, tagBLOCK *b, Tuple *tuple)
-{
-    (void)a; (void)b; (void)tuple;
-}
+void __fastcall PogoFgPrepForAnnotation(tagFUNC *func, int flag);
 
 // @ 0x1020b440 open
 // other: fixes merges of tuple chains.
@@ -159,16 +132,6 @@ void __fastcall PogoFgHandleTRE(tagBLOCK *block, Tuple *a, Tuple *b)
     (void)block; (void)a; (void)b;
 }
 
-// @ 0x1020d760 open
-// other: count propagation driver.
-// A pair of blocks in the scale-region list.
-struct RegionPair {
-    RegionPair *next;
-    tagBLOCK *a;
-    tagBLOCK *b;
-    void *field_c;
-};
-
 void __fastcall PogoFgPropagateCounts(tagFUNC *func)
 {
     RegionPair *pair = (RegionPair *)tls_10880;
@@ -196,28 +159,6 @@ void __fastcall PogoFgInitIgnoredArcs(tagFUNC *func)
 void __fastcall PogoFgQSortBuckets(tagPOGOCOUNTBUCKET *buckets, int low, int high)
 {
     (void)buckets; (void)low; (void)high;
-}
-
-// @ 0x1020e020 open
-// other: remove dummy flow.
-void __fastcall PogoFgRemoveDummyFlow(tagFUNC *func)
-{
-    if (!tls_10768)
-        return;
-    tagBLOCK *b = (tagBLOCK *)func->graph->first;
-    if (b) do {
-        PogoTuple *t = b->last->prev;
-        if (t->opcode == 0x54d && !(t->flags & 8)) {
-            PogoTuple *d = t->src;
-            void *p = *(void **)((char *)d + 0x24);
-            void *q = *(void **)((char *)p + 0x37);
-            tagGRAPHEDGE *edge = GrFindEdge((tagGRAPHNODE *)b, *(tagGRAPHNODE **)((char *)q + 0x28));
-            GrDeleteEdge((tagGRAPH *)func->graph, edge);
-            Tuple::Remove((Tuple *)t, (int)edge);
-        }
-        b = b->next;
-    } while (b);
-    FgThreadDFOAndFreeDeadCode(func);
 }
 
 // @ 0x1020e0a0 exact

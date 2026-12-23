@@ -7,7 +7,9 @@ mdmisc/cleanup.cpp  ?MdmEndClean@@YIXXZ  101415d0
 mdmisc/cleanup.cpp  ?MdmInitClean@@YIXXZ  10141600
 mdmisc/pushpop.cpp  ?MdmMakePopReg@@YIPAVTuple@@HPAV1@@Z  101ac370
 mdmisc/pushpop.cpp  ?MdmMakePushReg@@YIPAVTuple@@HPAV1@@Z  101ac390
+mdmisc/mdmadjusttlsarraybasesafety.cpp  ?MdmAdjustTlsArrayBaseSafety@@YIXPAVTuple@@H@Z  10252b50
 mdmisc/tlsbase.cpp  ?MdmGetTlsArrayBase@@YIPAVTuple@@PAPAV1@@Z  10252ff0  ltcg /Ob1
+mdmisc/mdminsertprofileentry.cpp  ?MdmInsertProfileEntry@@YIXPAUtagFUNC@@PAVTuple@@@Z  10253420
 mdmisc/initializers.cpp  sub_102972a0  102972a0
 mdmisc/initializers.cpp  sub_102972b0  102972b0
 mdmisc/initializers.cpp  sub_102972c0  102972c0
