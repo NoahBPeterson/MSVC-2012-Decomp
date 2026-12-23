@@ -129,7 +129,7 @@ static __forceinline void Reject(tagSYM *sym)
     }
 }
 
-// @ 0x100e01d0 forced 0,1,2,3,4,5,6,11,12,13,14,27,28,16,17,18,19,20,21,22,23,40,41,7,29,35,36,8,9,10,24,25,26,37,38,39,30,31,42,43,54,55,56,15,32,33,34,44,45,58,46,47,48,49,50,51,52,53,57/59,60,61; speed off; shrinkwrap off; reg _base$1 edx; prio _index$1 22; counts entry=5178 fill bi@5.0=0:0:0 @1=5178 @2=28666 @3=1 @4=5177 @5=33844 @6=452160 @9=123413 @10=328747 @13=119681 @14=3732 @21=51199 @22=25503 @25=24876 @26=5926 @29=1 @30=122 @33=121 @34=1 @37=123 @38=99 @41=199 @42=23 @53=94053 @54=3633 @55=1 @56=94052 @61=1326 @62=96360 @65=93114 @66=3246 @73=93858 @74=2502 @77=93858 @78=0 @101=76118 @102=17740 @121=76743 @122=17310 @125=17063 @126=247; lines docs/forced/100e01d0.txt
+// @ 0x100e01d0 forced 0,1,2,3,4,5,6,11,12,13,14,24,25,16,17,18,19,20,21,22,23,38,39,7,32,40,41,8,9,10,29,30,31,35,36,37,33,34,44,45,46,47,48,15,26,27,28,42,43,58,49,50,51,52,53,54,55,56,57/59,60,61; speed off; shrinkwrap off; reg _base$1 edx; prio _index$1 22; counts entry=5178 fill bi@5.0=0:0:0 @1=5178 @2=28666 @3=1 @4=5177 @5=33844 @6=452160 @9=123413 @10=328747 @13=119681 @14=3732 @25=24876 @26=5926 @29=1 @30=122 @33=1 @34=121 @37=123 @38=99 @39=1 @40=122 @41=199 @42=23 @49=94053 @50=25505 @57=94053 @58=3633 @59=1 @60=94052 @65=1326 @66=96360 @69=93114 @70=3246 @77=93858 @78=2502 @81=93858 @82=0 @105=76118 @106=17740 @125=76743 @126=17310 @129=17063 @130=247; lines docs/forced/100e01d0.txt
 int __fastcall EnumerateSymbols(unsigned long next)
 {
     tagBV *members = 0;
@@ -143,11 +143,13 @@ int __fastcall EnumerateSymbols(unsigned long next)
                 continue;
 
             int collect = 0;
+            int keep = 1;                       // 0: the members get no number
             switch (sym->kind) {
             case 3:
                 if (sym->field_18)
-                    goto reject;
-                sym->flags_a &= ~2;
+                    keep = 0;
+                else
+                    sym->flags_a &= ~2;
                 break;
             case 4:
             case 5:
@@ -159,18 +161,23 @@ int __fastcall EnumerateSymbols(unsigned long next)
                 collect = 1;
                 break;
             case 10:
-                if (!(sym->symbol->flags & 0x400) || (sym->symbol->flags & 0x8000))
-                    goto reject;
-                for (tagSYM *s = sym; s; s = s->next) {
-                    if (s->size == 4)
-                        Number(s, next);
-                    else
-                        s->info = 0;
-                    s->map = 0;
+                if ((sym->symbol->flags & 0x400) && !(sym->symbol->flags & 0x8000)) {
+                    for (tagSYM *s = sym; s; s = s->next) {
+                        if (s->size == 4)
+                            Number(s, next);
+                        else
+                            s->info = 0;
+                        s->map = 0;
+                    }
+                    continue;
                 }
-                continue;
+                keep = 0;
+                break;
             default:
-            reject:
+                keep = 0;
+                break;
+            }
+            if (!keep) {
                 Reject(sym);
                 continue;
             }
