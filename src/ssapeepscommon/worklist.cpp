@@ -47,7 +47,29 @@ namespace PpSsaFoldMemOpEqNS {
 
 bool IsLoad(Tuple *);
 
-bool MatchPatternHelper(Tuple *, Tuple *store, Tuple *&load, Tuple *operand);
+// Only fold a single-use load of the store destination. Matched in matchpatternhelper.cpp; the body is here because
+// MatchPattern1 only matches when the linked build sees which registers it uses.
+bool MatchPatternHelper(Tuple *, Tuple *store, Tuple *&load, Tuple *operand)
+{
+    unsigned char kind = operand->kind;
+    // Eligible operand kinds: 1, 2, 5 and 6.
+    if (!((1u << (kind & 31)) & 0x66))
+        return false;
+    if (kind == 1 && operand->reg && operand->reg->kind == 1 &&
+        (RegAttrib[operand->reg->number] & 4))
+        return false;
+    Tuple *def = operand->udLink;
+    if (!def)
+        return false;
+    Tuple *candidate = def->udLink;
+    load = candidate;
+    if (!IsLoad(candidate) || Tuple::CmpLeafs(candidate->src, store->dst))
+        return false;
+    if (tls_114cc[def->field_14 >> 2].count != 1)
+        return false;
+    return !Tuple::QuerySideEffectHelper(load, 1);
+}
+
 // @ 0x10185b40 exact
 bool IsMemory(Tuple *operand)
 {

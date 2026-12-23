@@ -125,6 +125,14 @@ int __fastcall PogoFgAnnotationPropagation(tagFUNC *func)
     return 1;
 }
 
+// A pair of blocks in the scale-region list.
+struct RegionPair {
+    RegionPair *next;
+    tagBLOCK *a;
+    tagBLOCK *b;
+    void *field_c;
+};
+
 // @ 0x1020d030 open
 // other: tail-recursion elimination handling.
 void __fastcall PogoFgHandleTRE(tagBLOCK *block, Tuple *a, Tuple *b)
