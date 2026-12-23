@@ -1,8 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10065930  open  83% layout: suffix scan, null names and parameter search have a different block order
-10066600  open  95% regalloc: a constant 1 is held in a register in the loop over the definitions where the original compares with the number, and other registers follow from that
-10066cc0  open  93% frame: the build reserves 0x18 bytes for locals instead of 0x14 and keeps the copy checks inline
-10068d50  open  93% regalloc: definition loop now holds the state pointer, but the candidate set and both repeated-operand walks still spill differently
+10066040  open  92% frame: missing stack realignment, dead cost sum and different live ranges across use and definition loops
+10066600  open  91% layout: the memory and subregister paths remain in the main body instead of a cold range
+10066cc0  open  87% frame: the build reserves 0x18 bytes for locals instead of 0x14 and keeps the copy checks inline
 100691f0  open  88% regalloc: different register assignments and block layout
 10069ad0  open  96% frame: holding the initial region through the variable-size definition array adds a spill
 10069e00  open  91% other: the compiler merges the flag tests into 0x22 and reloads the block map base. The fifth argument to NColUpdatePhysregAvail is unread.
