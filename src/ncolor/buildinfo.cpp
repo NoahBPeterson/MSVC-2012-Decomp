@@ -127,7 +127,38 @@ void SbvAnd(tagBV *, tagBV *);
 unsigned char SbvCmp(tagBV *, tagBV *);
 void SbvSetAll(tagBV *, unsigned long);
 unsigned long SbvCount(tagBV *);
-unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
+// SbvNextEx (src/bitvect/iterate.cpp) as the whole program's build sees it: it does not keep `pos`.
+__declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
+{
+    if (bv) {
+        pos->node = bv->head;
+        if (pos->node)
+            pos->remaining = pos->node->bits;
+        else
+            pos->remaining = 0;
+    } else if (!pos->remaining) {
+        if (!pos->node)
+            return ~0UL;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return ~0UL;
+        pos->remaining = pos->node->bits;
+    }
+    unsigned long low = (unsigned long)pos->remaining;
+    unsigned long base, word, bit;
+    if (low) {
+        word = low;
+        base = 0;
+    } else {
+        word = (unsigned long)(pos->remaining >> 32);
+        base = 32;
+    }
+    if (!_BitScanForward(&bit, word))
+        return ~0UL;
+    unsigned long index = pos->node->firstBit + bit + base;
+    pos->remaining &= BIT_clear_masks[index & 63];
+    return index;
+}
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
 void SbvClrBit(tagBV *, unsigned long);
@@ -138,20 +169,36 @@ void NColStartAvailability(tagBV *, tagBV *, Tuple *, unsigned);
 void NColTerminateAvailability(tagBV *, unsigned);
 // The bodies of three callees (the first from src/ncolormd/copy.cpp): the compiler then knows which registers they
 // leave alone and which arguments they do not read.
-__declspec(noinline) int NColMdIsCopyInstr(Tuple *t)
+// (built for size, as in its own file)
+#pragma optimize("s", on)
+__declspec(noinline) int __fastcall NColMdIsCopyInstr(Tuple *t)
 {
-    switch ((unsigned)t->opcode) {
-    case 0x13b: case 0x13c: case 0x13d:
-    case 0x142: case 0x143:
-    case 0x326: case 0x327:
-    case 0x32a: case 0x32b:
-        return 1;
-    case 0x154: case 0x159:
-    case 0x33e: case 0x342:
-        return (t->type.bits & 0x1f000) == 0x5000;
+    unsigned op = t->opcode;
+    if (op <= 0x327) {
+        if (op >= 0x326)
+            return 1;
+        if (op < 0x13b)
+            return 0;
+        if (op <= 0x13d)
+            return 1;
+        if (op <= 0x141)
+            return 0;
+        if (op <= 0x143)
+            return 1;
+        if (op != 0x154 && op != 0x159)
+            return 0;
+    } else {
+        if (op < 0x32a)
+            return 0;
+        if (op <= 0x32b)
+            return 1;
+        if (op != 0x33e && op != 0x342)
+            return 0;
     }
-    return 0;
+    return ((unsigned)t->type.bits & 0x1f000) == 0x5000;
 }
+#pragma optimize("s", off)
+#pragma optimize("t", on)
 int NColSymHasPrecedingDefInSameBlock(tagSYM *, Tuple *);
 
 // As in singletonptr.cpp, some accesses inline the lazy initialization.
@@ -204,11 +251,11 @@ __declspec(noinline) SingletonPtr<T, Lock, Init>::operator T()
 }
 
 
-static __forceinline tagBV **Overlaps()
+template<int At> static __forceinline tagBV **Overlaps()
 {
     if (!NColPhysregOverlapsBvs.value) {
         // The three lock objects all have 8-byte aligned stack slots.
-        __declspec(align(8)) AutoWriteLock lock(global_symtab_lock, 0, 0);
+        AutoWriteLock lock(global_symtab_lock, 0, 0);
         if (!NColPhysregOverlapsBvs.value)
             NColPhysregOverlapsBvs.value = InitNColPhsyregOverlapsBvs::create_new_value();
         if (lock.locked)
@@ -217,6 +264,7 @@ static __forceinline tagBV **Overlaps()
     return NColPhysregOverlapsBvs.value;
 }
 
+CHECKED_READ(regnum)
 static __forceinline tagBV *OverlapsOf(tagSYM *reg) { return NColPhysregOverlapsBvs[reg->regnum]; }
 
 static __forceinline tagBV *NewSet()
@@ -226,7 +274,7 @@ static __forceinline tagBV *NewSet()
     return set;
 }
 
-static __forceinline void ReturnNodes(tagBV *set)
+template<int At> static __forceinline void ReturnNodes(tagBV *set)
 {
     if (set->head) {
         int pool = set->pool;
@@ -234,10 +282,9 @@ static __forceinline void ReturnNodes(tagBV *set)
             Pools()->last[pool]->next = set->head;
         else
             Pools()->first[pool] = set->head;
-        for (tagSBV *p = set->head; p;) {
-            tagSBV *next = p->next;
-            if (!next) {
-                Pools()->last[pool] = p;
+        for (tagSBV *node = set->head; node; node = node->next) {
+            if (!node->next) {
+                Pools()->last[pool] = node;
                 break;
             }
             p = next;
@@ -246,11 +293,17 @@ static __forceinline void ReturnNodes(tagBV *set)
     }
 }
 
-static __forceinline void ReturnSet(tagBV *set, bool inlineNodes)
+static __forceinline void ReturnHeader(tagBV *set)
+{
+    set->nextFree = Pools()->vectors[set->pool];
+    Pools()->vectors[set->pool] = set;
+}
+
+template<int At> static __forceinline void ReturnSet(tagBV *set, bool inlineNodes)
 {
     if (set) {
         if (inlineNodes)
-            ReturnNodes(set);
+            ReturnNodes<At>(set);
         else
             SbvFreeList(set);
         set->nextFree = Pools()->vectors[set->pool];
@@ -289,78 +342,102 @@ static __forceinline void IncludeSet(tagBV *set, tagBV *other)
         return;
     }
     tagSBV **link = &set->head;
-    tagSBV *p = set->head;
+    tagSBV *p = *link;
     tagSBV *q = other->head;
-    while (p && q) {
-        if (p->firstBit >= q->firstBit) {
-            if (p->firstBit > q->firstBit) {
-                tagSBV *node = SbvAlloc(set);
-                node->next = p;
-                node->firstBit = q->firstBit;
-                *link = p = node;
+    do {
+        if (!q)
+            return;
+        unsigned long base = q->firstBit;
+        unsigned long current = p->firstBit;
+        if (current >= base) {
+            if (current > base) {
+                tagSBV *added = SbvAlloc(set);
+                added->next = p;
+                added->firstBit = base;
+                *link = added;
+                p = added;
             }
             p->bits |= q->bits;
             q = q->next;
         }
         link = &p->next;
         p = *link;
-    }
+    } while (p);
     while (q) {
         tagSBV *node = NewNode(set);
         node->firstBit = q->firstBit;
         node->bits = q->bits;
         *link = node;
-        link = &node->next;
         q = q->next;
+        link = &node->next;
     }
 }
 
-static __forceinline tagSBV *LowerBound(tagBV *set, unsigned first)
-{
-    tagSBV *node = set->head;
-    while (node && node->firstBit < first)
-        node = node->next;
-    return node;
-}
-
-static __forceinline bool IsSet(tagBV *set, unsigned bit)
+// SbvGetNode (src/bitvect/operations.cpp): the node that holds the bit, or 0.
+template<int At> static __forceinline tagSBV *GetNode(tagBV *set, unsigned bit)
 {
     unsigned first = bit & ~63u;
-    tagSBV *node = LowerBound(set, first);
-    return node && node->firstBit == first && (node->bits & BIT_masks[bit & 63]);
+    for (tagSBV *node = set->head; node; node = node->next)
+        if (node->firstBit >= first) {
+            if (node->firstBit != first)
+                return 0;
+            return node;
+        }
+    return 0;
 }
 
-static __forceinline void RemoveBit(tagBV *set, unsigned bit)
+template<int At> static __forceinline bool HasBit(tagSBV *node, unsigned bit)
 {
-    unsigned first = bit & ~63u;
-    tagSBV *node = LowerBound(set, first);
-    if (node && node->firstBit == first) {
+    if (!node)
+        return 0;
+    return (node->bits & BIT_masks[bit & 63]) != 0;
+}
+
+template<int At> static __forceinline bool IsSet(tagBV *set, unsigned bit)
+{
+    return HasBit<At == 1 ? 1 : 2>(GetNode<At + 10>(set, bit), bit);
+}
+
+template<int At> static __forceinline void RemoveBit(tagBV *set, unsigned bit)
+{
+    tagSBV *node = GetNode<At>(set, bit);
+    if (node) {
         node->bits &= BIT_clear_masks[bit & 63];
         if (!node->bits)
             SbvFreeNode(set, node);
     }
 }
 
-static __forceinline void AddBit(tagBV *set, unsigned bit)
+// SbvGetOrAddNode (src/bitvect/insert.cpp)
+template<int At> static __forceinline tagSBV *GetOrAddNode(tagBV *set, unsigned bit)
 {
     unsigned first = bit & ~63u;
     tagSBV **link = &set->head;
     tagSBV *node = *link;
-    while (node && node->firstBit < first) {
+    while (node) {
+        if (node->firstBit >= first) {
+            if (node->firstBit == first)
+                return node;
+            break;
+        }
         link = &node->next;
         node = *link;
     }
-    if (!node || node->firstBit != first) {
-        node = SbvAlloc(set);
-        node->firstBit = first;
-        node->next = *link;
-        *link = node;
-    }
+    node = SbvAlloc(set);
+    node->firstBit = first;
+    node->next = *link;
+    *link = node;
+    return node;
+}
+
+template<int At> static __forceinline void AddBit(tagBV *set, unsigned bit)
+{
+    tagSBV *node = GetOrAddNode<At>(set, bit);
     node->bits |= BIT_masks[bit & 63];
 }
 
 // The hot loops inline the continuation of SbvNextEx.
-static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
+template<int At> static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
 {
     if (!pos->remaining) {
         if (!pos->node)
@@ -370,11 +447,14 @@ static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
             return ~0UL;
         pos->remaining = pos->node->bits;
     }
-    unsigned long word = (unsigned long)pos->remaining;
-    unsigned long base = 0;
-    if (!word) {
-        word = (unsigned long)(pos->remaining >> 32);
+    unsigned long low = (unsigned long)pos->remaining;
+    unsigned long word, base;
+    if (low) {
+        base = 0;
+        word = low;
+    } else {
         base = 32;
+        word = (unsigned long)(pos->remaining >> 32);
     }
     unsigned long bit, next;
     if (_BitScanForward(&bit, word)) {
@@ -387,15 +467,25 @@ static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
     return next;
 }
 
-static __forceinline void OpenRange(tagNCOLLIFETIME *life, unsigned position)
+static __forceinline tagNCOLLIFETIME *Life(unsigned index) { tagNCOLLIFETIME *life = tls_0.lifetimes + index; __assume(life != 0); return life; }
+static __forceinline Range *Read_ranges(const tagNCOLLIFETIME *life) { return life->ranges; }
+template<int At> static __forceinline void OpenRange(tagNCOLLIFETIME *life, unsigned position)
 {
     Range *range = (Range *)getmem(AnalysisPool, sizeof(Range));
-    range->first = range->last = position;
-    if (life->ranges) {
-        range->next = life->ranges;
-        life->ranges->prev = range;
+    range->first = position;
+    range->last = position;
+    Range *old = life->ranges;
+    if (old) {
+        range->next = old;
+        old->prev = range;
     }
     life->ranges = range;
+}
+
+static __forceinline void EndAt(unsigned &last, unsigned position)
+{
+    if (!last)
+        last = position;
 }
 
 static __forceinline void Record(Position *&list, unsigned position)
@@ -406,7 +496,7 @@ static __forceinline void Record(Position *&list, unsigned position)
     list = entry;
 }
 
-static __forceinline void RecordReference(tagNCOLLIFETIME *life, unsigned position, bool isDef)
+template<int At> static __forceinline void RecordReference(tagNCOLLIFETIME *life, unsigned position, bool isDef)
 {
     if (!life->last)
         life->last = position;
@@ -420,10 +510,9 @@ static __forceinline void RecordReference(tagNCOLLIFETIME *life, unsigned positi
 
 static __forceinline bool TrackRegister(unsigned reg)
 {
-    return reg < 0x161 && (reg < 0x53 || reg > 0x57);
+    return reg < 0x161 && (reg > 0x57 || reg < 0x53);
 }
 // Reads of a register's number and of an operand's kind. Each place reads again, as in the original.
-CHECKED_READ(regnum)
 static __forceinline unsigned RootOf(const tagSYM *reg) { const tagSYM *root = reg->root; __assume(root != 0); return Read_regnum(root); }
 static __forceinline unsigned char KindOf(const Tuple *t) { unsigned char kind = t->kind; __assume(kind < 32); return kind; }
 // The accessors check with an assertion what they are given.
@@ -439,24 +528,22 @@ static __forceinline tagBLOCK *BlockOf(const Tuple *t)
 }
 #define IS_TRACKED(reg) (Read_regnum(reg) < 0x161 && (Read_regnum(reg) < 0x53 || Read_regnum(reg) > 0x57))
 
-static __forceinline void Terminate(tagBV *set, unsigned position)
+template<int At> static __forceinline void Terminate(tagBV *set, unsigned position)
 {
     tagSBVNEXTPOS pos;
-    for (unsigned long bit = SbvNextEx(set, &pos); bit != ~0UL; bit = NextBit(&pos)) {
+    for (unsigned long bit = SbvNextEx(set, &pos); bit != ~0UL; bit = NextBit<At>(&pos)) {
         Availability *avail = tls_0.availability[bit];
         if (!avail->last)
             avail->last = position;
     }
 }
 
-static __forceinline tagBV *SplitPhysical(tagBV *set, tagBV *scratch, tagBV *candidateBits, unsigned lastCandidate)
+// The physical registers among the bits of a block's set, as a set of register numbers.
+template<int At> static __forceinline tagBV *RegistersOf(tagBV *bits, unsigned lastCandidate)
 {
-    SbvCopy(scratch, set);
-    SbvAnd(set, candidateBits);
-    SbvMinus(scratch, set);
     tagBV *result = NewSet();
     tagSBVNEXTPOS pos;
-    for (unsigned long bit = SbvNextEx(scratch, &pos); bit != ~0UL; bit = SbvNextEx(0, &pos)) {
+    for (unsigned long bit = SbvNextEx(bits, &pos); bit != ~0UL; bit = SbvNextEx(0, &pos)) {
         tagSYM *reg = tls_0.physical[bit - lastCandidate].reg;
         SbvSetBit(result, reg->regnum);
     }
@@ -466,7 +553,7 @@ static __forceinline tagBV *SplitPhysical(tagBV *set, tagBV *scratch, tagBV *can
 // Along a real edge only changed live bits matter. Across a gap the
 // caller has already split the candidate ranges, so only reconcile
 // physical bits in the differences.
-static __forceinline void Reconcile(tagBV *out, tagBV *live, tagBV *scratch, tagBV *candidateBits,
+template<int At> static __forceinline void Reconcile(tagBV *out, tagBV *live, tagBV *scratch, tagBV *candidateBits,
                                     tagBV *changed, tagBV *busy, unsigned position,
                                     unsigned lastCandidate, bool connected)
 {
@@ -478,7 +565,7 @@ static __forceinline void Reconcile(tagBV *out, tagBV *live, tagBV *scratch, tag
         tagSBVNEXTPOS entering;
         for (unsigned long bit = SbvNextEx(scratch, &entering); bit != ~0UL; bit = SbvNextEx(0, &entering)) {
             if (connected && bit <= lastCandidate) {
-                OpenRange(tls_0.lifetimes + bit, position - 1);
+                OpenRange<At + 10>(tls_0.lifetimes + bit, position - 1);
             } else {
                 tagSYM *reg = tls_0.physical[bit - lastCandidate].reg;
                 NColTerminateAvailability(NColPhysregOverlapsBvs[reg->regnum], position);
@@ -492,7 +579,7 @@ static __forceinline void Reconcile(tagBV *out, tagBV *live, tagBV *scratch, tag
         tagSBVNEXTPOS leaving;
         for (unsigned long bit = SbvNextEx(scratch, &leaving); bit != ~0UL; bit = SbvNextEx(0, &leaving)) {
             if (connected && bit <= lastCandidate) {
-                tls_0.lifetimes[bit].ranges->first = position;
+                Life(bit)->ranges->first = position;
             } else {
                 tagSYM *reg = tls_0.physical[bit - lastCandidate].reg;
                 SbvOr(changed, NColPhysregOverlapsBvs[reg->regnum]);
@@ -502,7 +589,16 @@ static __forceinline void Reconcile(tagBV *out, tagBV *live, tagBV *scratch, tag
     }
 }
 
-// @ 0x100d7220 open 92% frame: compiled with a profile (block order, cold pieces, merged tails); 0xe8 local bytes instead of 0xe4, and the pointer to the thread's data stays in a register where the original keeps the tuple and the position there
+// Does control flow from one block straight into the other?
+static __forceinline int Reaches(const tagBLOCK *from, const tagBLOCK *to)
+{
+    for (const Edge *edge = from->outgoing; edge; edge = edge->nextOut)
+        if (edge->to == to)
+            return 1;
+    return 0;
+}
+
+// @ 0x100d7220 forced lines docs/forced/100d7220.txt
 void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
 {
     NColInitializeAvailability(position);
@@ -518,174 +614,200 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
     tls_0.maxPressure = 0;
 
     for (Tuple *t = func->blocks->last->last; t; t = t->prev, --position) {
-        if (t->flags & TUPLE_IS_INSTR) {
-            // Visit definitions before uses. A read-modify-write keeps its
-            // incoming value live, as can a definition of part of a symbol.
-            for (Tuple *dst = t->dst; dst; dst = dst->next) {
-                if (KindOf(dst) == KIND_REG) {
-                    tagSYM *sym = dst->sym;
-                    unsigned index = sym->root->index;
-                    if (RegOf(dst)) {
-                        if (!IS_TRACKED(RegOf(dst)))
-                            continue;
-                        if (!(RegAttrib[RootOf(RegOf(dst))] & 2)) {
-                            tls_0.registers[RootOf(RegOf(dst))].flags |= 0x10;
-                            tls_0.registers[Read_regnum(RegOf(dst))].flags |= 0x10;
-                        }
-                        tagBV *overlaps;
-                        if (sym->kind == 1) {
-                            overlaps = OverlapsOf(RegOf(dst));
-                        } else {
-                            tagSYM *reg = tls_0.physical[index].reg;
-                            if (Tuple::FindSrcSym(t, sym) || (sym->root != sym &&
-                                (SbvTestBit(liveIn, lastCandidate + index) || NColSymHasPrecedingDefInSameBlock(sym, t))))
-                                continue;
-                            RemoveBit(live, lastCandidate + index);
-                            RemoveBit(busy, reg->regnum);
-                            overlaps = Overlaps()[reg->regnum];
-                        }
-                        SbvOr(changed, overlaps);
-                    } else {
-                        tagNCOLLIFETIME *life = tls_0.lifetimes + index;
-                        if (life->operandFlags) {
-                            unsigned &flags = t->src->operandFlags;
-                            flags = (flags & ~0x1c00u) | ((life->operandFlags << 10) & 0x1c00);
-                        }
-                        if (!IsSet(live, index)) {
-                            SbvSetBit(live, index);
-                            OpenRange(life, position);
-                        }
-                        if (!Tuple::FindSrcSym(t, sym) && (sym->root == sym ||
-                            (!SbvTestBit(liveIn, index) && !NColSymHasPrecedingDefInSameBlock(sym, t)))) {
-                            RemoveBit(live, index);
-                            if (NColMdIsCopyInstr(t) && KindOf(t->src) == KIND_REG &&
-                                t->src->reg && t->src->reg->kind == 1) {
-                                life->preferred = t->src->reg->root;
-                                life->preferredAt = position;
-                            }
-                        }
-                        life->ranges->first = position;
-                        RecordReference(life, position, true);
-                    }
-                } else if (KindOf(dst) == 10) {
+        if (!(t->flags & TUPLE_IS_INSTR)) {
+            // In a block marker the register slot holds the block itself.
+            if (KindOf(t) != KIND_BLOCK || !BlockOf(t) || !block)
+                continue;
+            // Count each new source made live since the last boundary. A kill
+            // removes its bit without decrementing this pressure counter.
+            tls_0.pressure[block] = pressure;
+            if (pressure > tls_0.maxPressure)
+                tls_0.maxPressure = pressure;
+
+            // The previous block can extend ranges through this marker only
+            // if its successor list actually reaches the block we just scanned.
+            --block;
+            BlockData *data = tls_0.data + block;
+            const tagBLOCK *next = BlockOf(t);
+            int connected;
+            for (const Edge *edge = tls_0.blocks[block]->outgoing; ; edge = edge->nextOut) {
+                if (!edge) {
+                    connected = 0;
+                    break;
+                }
+                if (edge->to == next) {
+                    connected = 1;
+                    break;
+                }
+            }
+
+            if (tagBV *kill = data->kill) {
+                ReturnNodes<1>(kill);
+                ReturnHeader(kill);
+            }
+            data->kill = 0;
+            if (tagBV *gen = data->gen) {
+                ReturnNodes<2>(gen);
+                ReturnHeader(gen);
+            }
+            data->gen = 0;
+            if (tagBV *defs = data->defs) {
+                ReturnNodes<3>(defs);
+                ReturnHeader(defs);
+            }
+            data->defs = 0;
+            if (tagBV *set = data->liveIn) {
+                SbvFreeList(set);
+                ReturnHeader(set);
+                data->liveIn = 0;
+                if (tagBV *other = data->liveOut) {
+                    SbvFreeList(other);
+                    ReturnHeader(other);
+                }
+                data->liveOut = 0;
+            }
+            SbvCopy(liveIn, data->in);
+            tagBV *out = data->out;
+            if (connected) {
+                Reconcile<2>(out, live, scratch, candidateBits, changed, busy, position, lastCandidate, true);
+            } else {
+                // Break all candidate ranges across the gap, including common
+                // bits. Physical availability only changes at differences.
+                SbvCopy(scratch, live);
+                SbvAnd(scratch, candidateBits);
+                tagSBVNEXTPOS closing;
+                for (unsigned long bit = SbvNextEx(scratch, &closing); bit != ~0UL; bit = SbvNextEx(0, &closing))
+                    Life(bit)->ranges->first = position;
+
+                SbvCopy(scratch, out);
+                SbvAnd(scratch, candidateBits);
+                tagSBVNEXTPOS opening;
+                for (unsigned long bit = SbvNextEx(scratch, &opening); bit != ~0UL; bit = SbvNextEx(0, &opening))
+                    OpenRange<3>(tls_0.lifetimes + bit, position - 1);
+                Reconcile<1>(out, live, scratch, candidateBits, changed, busy, position, lastCandidate, false);
+            }
+            if (changed->head) {
+                NColStartAvailability(changed, busy, 0, position - 1);
+                SbvFreeList(changed);
+            }
+            SbvCopy(live, out);
+            pressure = SbvCount(live);
+            SbvCopy(scratch, data->in);
+            SbvAnd(data->in, candidateBits);
+            SbvMinus(scratch, data->in);
+            data->physIn = RegistersOf<1>(scratch, lastCandidate);
+            SbvCopy(scratch, data->out);
+            SbvAnd(data->out, candidateBits);
+            SbvMinus(scratch, data->out);
+            data->physOut = RegistersOf<1>(scratch, lastCandidate);
+            continue;
+        }
+
+        // Visit definitions before uses. A read-modify-write keeps its
+        // incoming value live, as can a definition of part of a symbol.
+        for (Tuple *dst = t->dst; dst; dst = dst->next) {
+            if (KindOf(dst) != KIND_REG) {
+                if (KindOf(dst) == 10) {
                     // Kind 10 carries a register mask in the symbol slot.
                     tagBV *mask = (tagBV *)dst->sym;
                     tagSBVNEXTPOS pos;
-                    for (unsigned long bit = SbvNextEx(mask, &pos); bit != ~0UL; bit = NextBit(&pos)) {
+                    for (unsigned long bit = SbvNextEx(mask, &pos); bit != ~0UL; bit = NextBit<9>(&pos)) {
                         if (!(RegAttrib[bit] & 2))
                             tls_0.registers[bit].flags |= 0x10;
-                        if (TrackRegister(tls_0.registers[bit].regnum))
-                            IncludeSet(changed, Overlaps()[bit]);
+                        unsigned number = Read_regnum(&tls_0.registers[bit]);
+                        if (number < 0x161 && (number > 0x57 || number < 0x53))
+                            IncludeSet(changed, Overlaps<2>()[bit]);
                     }
                 }
+                continue;
             }
-            if (changed->head) {
-                Terminate(changed, position + 1);
-                NColStartAvailability(changed, busy, t, position);
-                ReturnNodes(changed);
-            }
-
-            for (Tuple *src = t->src; src; src = src->next) {
-                if (KindOf(src) != KIND_REG)
+            tagSYM *sym = dst->sym;
+            unsigned index = sym->root->index;
+            if (!RegOf(dst)) {
+                tagNCOLLIFETIME *life = tls_0.lifetimes + index;
+                if (life->operandFlags) {
+                    unsigned &flags = t->src->operandFlags;
+                    flags = (flags & ~0x1c00u) | ((life->operandFlags << 10) & 0x1c00);
+                }
+                if (!IsSet<1>(live, index)) {
+                    SbvSetBit(live, index);
+                    OpenRange<1>(life, position);
+                }
+                if (!Tuple::FindSrcSym(t, sym) && (sym->root == sym ||
+                    (!SbvTestBit(liveIn, index) && !NColSymHasPrecedingDefInSameBlock(sym, t)))) {
+                    RemoveBit<3>(live, index);
+                    if (NColMdIsCopyInstr(t) && KindOf(t->src) == KIND_REG &&
+                        t->src->reg && t->src->reg->kind == 1) {
+                        life->preferred = t->src->reg->root;
+                        life->preferredAt = position;
+                    }
+                }
+                life->ranges->first = position;
+                RecordReference<1>(life, position, true);
+            } else {
+                if (!IS_TRACKED(RegOf(dst)))
                     continue;
-                tagSYM *sym = src->sym->root;
-                unsigned index = sym->index;
-                if (RegOf(src)) {
-                    if (sym->kind == 1 || !IS_TRACKED(RegOf(src)))
-                        continue;
-                    unsigned bit = lastCandidate + index;
-                    if (!IsSet(live, bit)) {
-                        AddBit(live, bit);
-                        ++pressure;
-                        tagSYM *reg = tls_0.physical[index].reg;
-                        Terminate(Overlaps()[reg->regnum], position);
-                        AddBit(busy, reg->regnum);
-                    }
-                } else {
-                    tagNCOLLIFETIME *life = tls_0.lifetimes + index;
-                    life->operandFlags = (src->operandFlags >> 10) & 7;
-                    src->operandFlags &= ~0x1c00u;
-                    src->ud_link = 0;
-                    if (IsSet(live, sym->index)) {
-                        life->ranges->first = position;
-                    } else {
-                        AddBit(live, sym->index);
-                        ++pressure;
-                        OpenRange(life, position);
-                        if (NColMdIsCopyInstr(t) && KindOf(t->dst) == KIND_REG &&
-                            t->dst->reg && t->dst->reg->kind == 1) {
-                            life->preferred = t->dst->reg->root;
-                            life->preferredAt = position;
-                        }
-                    }
-                    RecordReference(life, position, false);
+                if (!(RegAttrib[RootOf(RegOf(dst))] & 2)) {
+                    tls_0.registers[RootOf(RegOf(dst))].flags |= 0x10;
+                    tls_0.registers[Read_regnum(RegOf(dst))].flags |= 0x10;
                 }
+                tagBV *overlaps;
+                if (sym->kind == 1) {
+                    overlaps = OverlapsOf(RegOf(dst));
+                } else {
+                    tagSYM *reg = tls_0.physical[index].reg;
+                    if (Tuple::FindSrcSym(t, sym) || (sym->root != sym &&
+                        (SbvTestBit(liveIn, lastCandidate + index) || NColSymHasPrecedingDefInSameBlock(sym, t))))
+                        continue;
+                    RemoveBit<1>(live, lastCandidate + index);
+                    RemoveBit<2>(busy, reg->regnum);
+                    { tagBV **slot = &Overlaps<1>()[reg->regnum]; overlaps = *slot; }
+                }
+                SbvOr(changed, overlaps);
             }
-            continue;
-        }
-
-        // In a block marker the register slot holds the block itself.
-        if (KindOf(t) != KIND_BLOCK || !BlockOf(t) || !block)
-            continue;
-        // Count each new source made live since the last boundary. A kill
-        // removes its bit without decrementing this pressure counter.
-        tls_0.pressure[block] = pressure;
-        if (pressure > tls_0.maxPressure)
-            tls_0.maxPressure = pressure;
-
-        // The previous block can extend ranges through this marker only
-        // if its successor list actually reaches the block we just scanned.
-        --block;
-        BlockData *data = tls_0.data + block;
-        Edge *edge = tls_0.blocks[block]->outgoing;
-        int connected = 0;
-        for (; edge; edge = edge->nextOut) {
-            if (edge->to == BlockOf(t)) {
-                connected = 1;
-                break;
-            }
-        }
-
-        ReturnSet(data->kill, true);
-        data->kill = 0;
-        ReturnSet(data->gen, true);
-        data->gen = 0;
-        ReturnSet(data->defs, true);
-        data->defs = 0;
-        if (data->liveIn) {
-            ReturnSet(data->liveIn, false);
-            data->liveIn = 0;
-            ReturnSet(data->liveOut, false);
-            data->liveOut = 0;
-        }
-        SbvCopy(liveIn, data->in);
-        tagBV *out = data->out;
-        if (!connected) {
-            // Break all candidate ranges across the gap, including common
-            // bits. Physical availability only changes at differences.
-            SbvCopy(scratch, live);
-            SbvAnd(scratch, candidateBits);
-            tagSBVNEXTPOS closing;
-            for (unsigned long bit = SbvNextEx(scratch, &closing); bit != ~0UL; bit = SbvNextEx(0, &closing))
-                tls_0.lifetimes[bit].ranges->first = position;
-
-            SbvCopy(scratch, out);
-            SbvAnd(scratch, candidateBits);
-            tagSBVNEXTPOS opening;
-            for (unsigned long bit = SbvNextEx(scratch, &opening); bit != ~0UL; bit = SbvNextEx(0, &opening))
-                OpenRange(tls_0.lifetimes + bit, position - 1);
-            Reconcile(out, live, scratch, candidateBits, changed, busy, position, lastCandidate, false);
-        } else {
-            Reconcile(out, live, scratch, candidateBits, changed, busy, position, lastCandidate, true);
         }
         if (changed->head) {
-            NColStartAvailability(changed, busy, 0, position - 1);
-            SbvFreeList(changed);
+            Terminate<1>(changed, position + 1);
+            NColStartAvailability(changed, busy, t, position);
+            ReturnNodes<9>(changed);
         }
-        SbvCopy(live, out);
-        pressure = SbvCount(live);
-        data->physIn = SplitPhysical(data->in, scratch, candidateBits, lastCandidate);
-        data->physOut = SplitPhysical(data->out, scratch, candidateBits, lastCandidate);
+
+        for (Tuple *src = t->src; src; src = src->next) {
+            if (KindOf(src) != KIND_REG)
+                continue;
+            tagSYM *sym = src->sym->root;
+            unsigned index = sym->index;
+            if (!RegOf(src)) {
+                tagNCOLLIFETIME *life = tls_0.lifetimes + index;
+                life->operandFlags = (src->operandFlags >> 10) & 7;
+                src->operandFlags &= ~0x1c00u;
+                src->ud_link = 0;
+                if (IsSet<3>(live, sym->index)) {
+                    life->ranges->first = position;
+                } else {
+                    AddBit<3>(live, sym->index);
+                    ++pressure;
+                    OpenRange<2>(life, position);
+                    if (NColMdIsCopyInstr(t) && KindOf(t->dst) == KIND_REG &&
+                        t->dst->reg && t->dst->reg->kind == 1) {
+                        life->preferred = t->dst->reg->root;
+                        life->preferredAt = position;
+                    }
+                }
+                RecordReference<1>(life, position, false);
+            } else {
+                if (sym->kind == 1 || !IS_TRACKED(RegOf(src)))
+                    continue;
+                unsigned bit = lastCandidate + index;
+                if (!IsSet<2>(live, bit)) {
+                    AddBit<1>(live, bit);
+                    ++pressure;
+                    tagSYM *reg = tls_0.physical[index].reg;
+                    Terminate<2>(Overlaps<2>()[reg->regnum], position);
+                    AddBit<2>(busy, reg->regnum);
+                }
+            }
+        }
     }
 
     // The original returns five headers here, leaving busy in the analysis pool.
