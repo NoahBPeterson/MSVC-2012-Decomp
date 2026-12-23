@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x101a9320 open 97% layout: profile block placement
+// @ 0x101a9320 forced 0,1,3,26,27,2,4/5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25; frame align pad
 // coffemit.obj: BTree<10, tagCOFF_SYM>::Foreach - the next item of the walk under way
 // in index order, or the start of a walk when `restart`.
 #include <string.h>
