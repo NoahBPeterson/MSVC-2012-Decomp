@@ -35,18 +35,6 @@ void __fastcall CheckSymWriteInBounds(tagSYM *sym, unsigned a2)
     CheckSymWriteInBounds(def->src ? (tagSYM *)*(unsigned *)((char *)def->src + 0xc) : 0, a2);
 }
 
-// @ 0x101c8b50 open
-void __fastcall RecomputeSafety(tagFUNC *fn)
-{
-    if (*(unsigned *)((char *)fn + 0xe4) & 0x10000)
-        return;
-    Tuple *t = *(Tuple **)((char *)fn + 8);
-    while (t) {
-        AnalyzeCall(fn, t);
-        t = t->next;
-    }
-}
-
 // @ 0x101c4050 open
 void __fastcall BGICreateInitSections()
 {
@@ -61,12 +49,6 @@ void __fastcall ChangeSymbolAlignment(tagSYMBOL *sym, unsigned align)
         return;
     *(unsigned *)((char *)sym + 0x48) = align;
     SetStackAlignment((tagFUNC *)sym->field_10);
-}
-
-// @ 0x101c6420 open
-void __fastcall ColorMemoryLib(tagFUNC *fn, Tuple *t, Tuple *a3, int a4, Tuple *a5, PadType pt)
-{
-    ColorMemory(fn, t, a3, a4, 0, a5, (MemoryType)pt);
 }
 
 // @ 0x101c7780 open
@@ -87,17 +69,4 @@ char *__fastcall IntrinsicWrapperName(unsigned short opcode)
     if (opcode < 0x2ff)
         return (char *)g_10027fa4;
     return (char *)g_10027ff4;
-}
-
-// @ 0x101c8ff0 open other: the original reverses the list, walks it calling SSGetBESym/ChangeSymbolAlignment/allotemp/InsertGuardAfter, and restores stack alignment from TLS; the build just sums the +0x28 field of each symbol
-long __fastcall TotalBytesForUnsafeLocals(struct _tag_NSYMLIST *list)
-{
-    unsigned total = 0;
-    if (!list)
-        return 0;
-    for (int i = 0; i < *(int *)list; i++) {
-        tagSYMBOL *s = ((tagSYMBOL **)((char *)list + 4))[i];
-        total += *(unsigned *)((char *)s + 0x28);
-    }
-    return total;
 }

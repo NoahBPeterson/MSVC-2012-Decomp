@@ -8,7 +8,6 @@
 1008fa80  open  other: the operand-chain walk and the two return blocks are placed differently in the original
 1008fb20  open  other: the name/symbol construction sequence and its temporary stack arguments differ
 100b27d0  open  other: interleaved clamp/TLS arithmetic not reproduced byte-exactly
-100e0170  open  regalloc: bits/base land in the opposite registers and the final test uses setcc instead of a branch
 100f6960  open  regalloc: delta in esi and useSym in eax only with a short-circuit &&; room stays in eax, not edi, and the and-6 idiom is missed
 101046e0  open  56% layout: the cold repair path and the 0x59f search were moved away by the profile
 10105020  open  other: the original's ud_link walk, spilled func and multi-entry cold area do not come out of the structured loop
@@ -17,11 +16,9 @@
 1011b7e0  open  56% regalloc: the 64-bit displacement test and the many early exits use different registers
 1011d730  open  other: the cold libname call and the flags tests are ordered differently in the original
 10122c70  open  84%
-1013e8a0  open  100% regalloc: layout 0,1,11/2,3,4,5,6,7,8,9,10 still zero-extends both masked sizes.
 1013e8c0  open  schedule: the profile reorders the opcode dispatch and the two-level operand checks
 101416a0  open  other: opcode range/jump-table decisions and TLS register test not reproduced
 10141850  open  64% schedule: the 64-bit range test and the reg-class checks use different branch shapes
-10178310  open  regalloc: flags e4/e8 land in esi/eax instead of eax/esi, and the two final returns are merged into arithmetic
 1018f410  open  layout: the rare opcode windows were moved to a cold block by the profile
 10191030  open  other: the modulo/sign-correction sequence and the list walk are not reproduced byte-for-byte
 101a0b20  open  100% regalloc: ecx holds 0xff instead of edx, and the two return paths are laid out differently.

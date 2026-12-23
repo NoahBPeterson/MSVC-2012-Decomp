@@ -5,6 +5,7 @@ ptinl/dup_flow.cpp  ?PtInlFixDupBlockFlow@@YIXPAUtagFUNC@@PAUtagBLOCK@@@Z  10044
 ptinl/processcallsite.cpp  ?PtInlProcessCallSite@@YIXPAUtagFUNC@@PAVTuple@@PAUtagSYMBOL@@@Z  10107330  0,1,2,3,11,12,4,5,6,7,8,10,9
 ptinl/invariantargs.cpp  ?PtInlProcessCallSiteInvariantArgs@@YIXPAUtagBLOCK@@PAVTuple@@PAUtagSYMBOL@@@Z  10107a40  0,1,2,3,8,4,5,6,7
 ptinl/decision.cpp  ?PtInlDecision@@YIXPAUtagCALLGRAPHNODE@@@Z  1013bda0  0,1,4,5,6,7,8,9,2,3
+ptinl/ptinlcodemotion.cpp  ?PtInlCodeMotion@@YIXPAUtagFUNC@@PAPAUtagBLOCKLIST@@PAK@Z  1017d0d0  0,2,3,1,4,5,6,7,8,9,10,12,19,20,21,22,23,24,25,26,27,11,13,14,15,16,18,17; conv ?PtInlPropAssertion@@YIXPAVTuple@@PAUtagBV@@PAUtagBLOCK@@2@Z dead=3; conv ?PtInlCodeMotionEnd@@YIXPAUtagFUNC@@PAUtagBLOCKLIST@@@Z dead=1; frame align pad
 ptinl/motion.cpp  ?PtInlCodeMotionCand@@YIHPAVTuple@@@Z  1017d270  0,13,14,1,2,3,11,4,5,9,10,12,6,7,8
 ptinl/graph.cpp  ?PtInlCodeMotionPred@@YIPAUtagBLOCK@@PAU1@@Z  1017d4b0  0,10,11,13,1,2,6,7,3,5,4,8,9,12
 ptinl/graph.cpp  ?PtInlBlockNotRealRmdrEntry@@YIHPAUtagBLOCK@@@Z  1017d730  0,1,4,5,2,6,3,7,8

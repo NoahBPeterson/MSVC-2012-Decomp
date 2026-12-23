@@ -100,21 +100,6 @@ void DebugSSymbols::db_annotation(tagSYMBOL *sym)
 }
 #pragma function(strlen)
 
-// @ 0x101beeb0 open regalloc: the original keeps the symbol in ebx and the name in the dead argument slot
-void DebugSSymbols::db_regsym(tagSYMBOL *sym)
-{
-    char *name = sub_101193c0(sym, 0, 0);
-    char *end = name;
-    while (*end)
-        ++end;
-    unsigned len = end - name + 1;
-    buffer.sub_1011a540(len + 8);
-    buffer.sub_1011a540(0x1106);
-    buffer.sub_10119cf0(sym->field_2c);
-    buffer.sub_1011a540(g_10022368[sym->field_5f->field_20]);
-    buffer.sub_100fe480((const unsigned char *)name, len);
-}
-
 // @ 0x101bef30 forced frame align pad
 void DebugSSymbols::db_sepstart(tagSYMBOL *sym1, tagSYMBOL *sym2, long arg3, long arg4)
 {

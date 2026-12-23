@@ -2,10 +2,12 @@
 lg/lgdontduplooptest.cpp  ?LgDontDupLoopTest@@YIHPAUtagBLOCK@@@Z  100483b0  0,3,11,12,4,6,8,10,14,15,16,5,13/1,2,7,9
 lg/updatetails.cpp  ?LgUpdateTails@@YIXPAUtagLOOP@@PAUtagBLOCK@@@Z  10048480  0,1,3,2~
 lg/traversal.cpp  ?LgTransferDest@@YIHPAUtagARC@@PAVTuple@@1PAUtagFUNC@@@Z  10048580  0,2,3,1; frame align pad
+lg/lghasztriptest.cpp  ?LgHasZtripTest@@YIHPAUtagLOOP@@PAUtagBLOCK@@@Z  1004a810  0,2,10,11,14,15,19,20,16,17,18,3,4,1/5,6,7,8,9,12,13; frame align pad
 lg/parentloop.cpp  ?LgIsParentLoop@@YIHPAUtagLOOP@@0@Z  1004ab50  0,3,4,1,2,6,7,5
 lg/body_walk.cpp  ?LgB1ReachesB2Search@@YIHPAUtagBLOCK@@00@Z  10086130  0,2,3,4,5,10,6,8,1,12,11,7,9
 lg/traversal.cpp  ?LgFlowGraphMayHaveLoops@@YIHPAUtagFUNC@@@Z  100b6d20  0,3,4,5,6,1,2,7,9,10,8
 lg/traversal.cpp  ?LgMakeLandingPad@@YIHPAUtagLOOP@@PAUtagFUNC@@@Z  10106400  frame align on
+lg/lgmakesinkpad1.cpp  ?LgMakeSinkPad1@@YIHPAUtagLOOP@@PAUtagFUNC@@@Z  10106ae0  0,1,2,3,4,5,6,7,9,11,13,12/8,10; frame align pad
 lg/minimal.cpp  ?LgBuildLoopGraphMinimal@@YIXPAUtagFUNC@@W4LG_OPTIONS@@@Z  10109910  0,6,1,2,3,4,5,7,13,14,8,9,10,11,12
 lg/traversal.cpp  ?LgFindExitBlocks@@YIXPAUtagLOOP@@PAUtagFUNC@@H@Z  10188fc0  0,3,1,2~; frame align on; conv ?LgFindExitBlocks1@@YIXPAUtagLOOP@@PAUtagFUNC@@H@Z dead=1
 lg/traversal.cpp  ?LgFindExitBlocks1@@YIXPAUtagLOOP@@PAUtagFUNC@@H@Z  10189010  0,1,2,3,4,6,7,10,11,8,12,13,14,16,17,9,15,5; frame align pad

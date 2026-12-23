@@ -12,6 +12,7 @@ wpatd/propagation.cpp  ?WpaTDConvertIntValToAlign@@YIE_J@Z  1007ad00  0,1,2,5,6,
 wpatd/leaf_alignment.cpp  ?WpaTDFindSymAlignment@@YIEPAUtagSYM@@@Z  1007ad50  0,1,2,4,5,12,13,14,15,3,6,8,9,10,11,7
 wpatd/original_scalars.cpp  ?WpaTDCollectOriginallyRefdScalars@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBV@@@Z  100ce9a0  0,18,19,20,1,2,3,4,15,16,5,14,6,7,8,9,10,11,12,13,21,17
 wpatd/alignment_pass.cpp  ?WpaTDProcessCallInstructionTarget@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@PAUtagSYMBOL@@@Z  101073c0  frame align pad
+wpatd/wpacollectcallrangeparaminfo.cpp  ?WpaCollectCallRangeParamInfo@@YIXPAUtagFUNC@@PAVTuple@@PAUtagSYMBOL@@@Z  10107aa0  0,1,2,3,23,4,5,6,7,8,9,19,20,10,11,18,12,15,16,17,13,14,21,22; frame align pad; reg _info$1 ebx
 wpatd/alignment_pass.cpp  ?WpaWorthGlobOpt@@YIHPAUtagFUNC@@@Z  1019c000  0,2,3,4,5,6,7,8,9/1
 wpatd/global.cpp  ?WpaLeafIsSSAGlobArg@@YIHPAVTuple@@PAI@Z  1019de90  0,6,7,1,2,3,4,5
 wpatd/propagation.cpp  ?WpaFindSSAGlobArgInCall@@YIHPAVTuple@@PAUtagSYMBOL@@PAI@Z  101a5580  0,7,8,1,2,3,6,10,11,4,5,9

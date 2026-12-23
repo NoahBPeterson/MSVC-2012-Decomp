@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 except/try_records.cpp  ?move_na_unwind@@YIPAVTuple@@PAV1@PAPAV1@@Z  100c56a0  0,6,7,9,8,10,11,15,12,13,16,17,1,2,4,3,5,14; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg t269 eax; reg t270 ecx; reg t271 eax; reg t272 ecx
 except/scopes.cpp  ?FuncHasScopeExitFlow@@YIHPAUtagFUNC@@@Z  101085a0  0,2,4,5,3,1
+except/out_of_scope.cpp  ?out_of_scope@@YIPAVTuple@@PAUtagFUNC@@PAV1@H1@Z  101a1800  0,1,16,17,2/3,4,5,6,7,8,9,10,11,12,13,14,15; conv ?iv_local_unwind@@YIPAVTuple@@HPAV1@0@Z dead=0; frame align pad
 except/canonical.cpp  ?SehSymIsFilterDef@@YIHPAUtagSYM@@@Z  101a1840  0,1,2,4,5,7,8/3,6
 except/find_try.cpp  ?find_ti@@YIPAUtagSEHINFO@@PAU1@H@Z  101a20a0  0,1,7/2,3,4,5,6; speed off; prio info first
 except/destinationlevel.cpp  ?SehGetDestinationLevel@@YIHPAVTuple@@0@Z  101a20d0  0,1,2,4/3; shrinkwrap off

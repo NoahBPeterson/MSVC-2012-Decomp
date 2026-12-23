@@ -17,21 +17,6 @@ struct SymTable {
 
 void __declspec(noreturn) __cdecl fatal_sz(int code, ...);
 
-// @ 0x101fd9e0 open
-// schedule: compiler folds the two loads `mov ecx,[ecx+0xd4]; mov ecx,[ecx+esi*4]` into one.
-Tuple *__fastcall MSILGetLocSym(unsigned index)
-{
-    if (tls_129b0)
-        return 0;
-    SymTable *st = (SymTable *)tls_dcd0;
-    if (st->field_d0 > index) {
-        tagSYMBOL **table = (tagSYMBOL **)((char *)st + 0xd4);
-        tagSYMBOL *sym = table[index];
-        return Tuple::MakeUserAddr(sym);
-    }
-    fatal_sz(0x160, *(void **)((char *)st + 4), *(void **)((char *)tls_850 + 4));
-}
-
 // @ 0x101fd980 open
 Tuple *__fastcall MSILGetArgSym(unsigned index)
 {
