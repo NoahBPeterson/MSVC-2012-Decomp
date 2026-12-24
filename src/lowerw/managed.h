@@ -75,6 +75,10 @@ public:
         int field_28;
         __int64 constant;
         tagBLOCK *owner;
+        struct {
+            char field_28_[4];
+            int ehState;                    // the same in instructions of one region
+        };
     };
     Tuple *src, *dst;
     char field_38[4];
@@ -89,7 +93,13 @@ public:
         struct tagEXCEPTINFO *exceptInfo;
         struct EhInfo *ehInfo;
     };
-    SwitchCase *cases;
+    union {
+        SwitchCase *cases;
+        struct {                            // of a call
+            unsigned char convention;
+            unsigned char callFlags;
+        };
+    };
     char field_44[4];
     unsigned short intrinNum;
 
@@ -97,13 +107,23 @@ public:
     static Tuple *Copy(Tuple *, tagMEMPOOL);
     static Tuple *AppendSrc(Tuple *, Tuple *);
     static tagCALLSIGNATURE *EnterCallSignature(unsigned char, int, tagCALLSIGNATURETYPE, tagCALLSIGNATURETYPE *);
+    static Tuple *FindNextInstr(Tuple *);
+    static Tuple *FindOrMakeAnAdjacentLabel(Tuple *);
     static Tuple *FindPrevInstrBB(Tuple *);
     static Tuple *FindSrcSym(Tuple *, tagSYM *);
     static Tuple *FindUse(Tuple *, Tuple **);
+    static tagCALLSIGNATURE *GetCallSignature(Tuple *);
+    static void InsertAfter(Tuple *where, Tuple *t);
     static void InsertBefore(Tuple *where, Tuple *t);
     static Tuple *InsertSrc1(Tuple *, Tuple *);
+    static void InvertCBranch(Tuple *);
+    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *target, Tuple *, Tuple *, Insert *, Tuple *where);
     static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
+    static Tuple *MakeFloatConst(TupleType, s_realt *);
+    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *, unsigned, unsigned char);
     static Tuple *MakeIntConst(TupleType, __int64);
+    static Tuple *MakeLabel(tagSYMBOL *);
+    static Tuple *MakePragma(unsigned long);
     static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *dst, Tuple *src, Tuple *size, Insert *, Tuple *where);
     static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert *, Tuple *where);
     static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert *, Tuple *where);
@@ -115,6 +135,7 @@ public:
     static void RemoveDst(Tuple *, Tuple *);
     static void RemoveSrc(Tuple *, Tuple *);
     static void RemoveSwitch(Tuple *);
+    static void ReplaceBranchTarget(Tuple *, Tuple *target, int);
     static Tuple *ReplaceSrc(Tuple *, Tuple *old, Tuple *leaf);
     static Tuple *UnlinkSrc(Tuple *, Tuple *);
     static Tuple *Volatilize(Tuple *, int);
@@ -135,7 +156,10 @@ struct tagMOD {
 };
 
 struct FuncInfo {
-    char field_0[0x14];
+    char field_0[4];
+    tagSYMBOL *descriptor;
+    tagCORSIG *signature;
+    char field_c[8];
     signed char state;
 };
 
@@ -157,8 +181,16 @@ struct tagSYMBOL {
     unsigned attributes;                    // +0x3b
     char field_3f;
     unsigned char field_40;
-    char field_41[4];
-    unsigned long field_45;
+    union {
+        struct {
+            char field_41[4];
+            unsigned long field_45;
+        };
+        struct {
+            char field_41_[3];
+            unsigned long returnSize;       // +0x44
+        };
+    };
     char field_49[4];
     unsigned long token;                    // +0x4d
     union {
@@ -255,12 +287,19 @@ struct tagBLOCK {
 
 struct FlowGraph { tagBLOCK *first, *last; };
 struct tagFUNC {
-    int field_0, field_4;
+    tagSYMBOL *symbol;
+    int field_4;
     FlowGraph *graph;
     char field_c[0x3c];
     int firstLine;
     char field_4c[0x98];
-    unsigned flags;                         // +0xe4
+    union {
+        unsigned flags;                     // +0xe4
+        struct {
+            unsigned field_e4 : 16;
+            unsigned endsInTailCall : 1;    // its calls get the prefix instruction 0x61e
+        };
+    };
 };
 
 struct INTRINSIC {
@@ -282,13 +321,16 @@ extern TupleType g_103f99c4;               // void
 struct TLSSTATE {
     char field_0[0x848];
     tagMOD *module;                         // tls_850
-    char field_84c[0x12430 - 0x84c];
+    char field_84c[0xdcec - 0x84c];
+    int field_dcec;                         // tls_dcf4
+    char field_dcf0[0x12430 - 0xdcf0];
     Tuple *position;                        // tls_12438
 };
 extern __declspec(thread) TLSSTATE tls_8;
 extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) int tls_dcb0;         // the current line of the file
 extern __declspec(thread) int tls_dcbc;         // the same, counted from the first line of the function
+extern __declspec(thread) tagFUNC *tls_dccc;    // the function being compiled
 extern __declspec(thread) Tuple *tls_12438;     // where WvmMakeInstr puts new instructions
 extern __declspec(thread) bool tls_1243c;
 

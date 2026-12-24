@@ -1,89 +1,64 @@
-// Finalizing exception-handling branches after lowering.
-#include "fleet/lowerw_s007.h"
+// Lowering for managed code (lowerw.obj): branches that leave an exception-handling region.
+// build: /Zc:wchar_t-
+#include "managed.h"
 
-extern "C" Tuple *__fastcall FindNextInstr(Tuple *);
-extern "C" unsigned __fastcall MapOpcode(unsigned);
-extern "C" Tuple *__fastcall FindOrMakeAnAdjacentLabel(Tuple *);
-extern "C" Tuple *__fastcall MakeLabel(Tuple *);
-extern "C" Tuple *__fastcall MakeBranch(unsigned, Tuple *, void *, void *, void *, void *);
-extern "C" void __fastcall InsertAfter(Tuple *, Tuple *);
-extern "C" void __fastcall ReplaceBranchTarget(Tuple *, Tuple *, int);
-extern "C" void __fastcall InvertCBranch(Tuple *);
-extern "C" int tls_index;
-extern "C" __declspec(thread) void *tls_dcbc;
-extern "C" __declspec(thread) void *tls_dcb0;
-extern "C" __declspec(thread) void *tls_dccc;
+unsigned long MapOpcode(unsigned long);
+tagSYMBOL *newlabel();
 
-// @ 0x101b36f0 open layout: most of the body lives in the cold area; the compiler must place those blocks
-// exactly as the profile did, and the direct TLS reads cannot be reproduced by __declspec(thread) access.
-void __fastcall WvmFinLoEhBranches(Tuple *t)
+// The instructions that follow belong to the line of t.
+static __forceinline void SetLine(Tuple *t)
 {
-    unsigned op = t->opcode;
-    if (op == 0x547) {
+    tls_dcbc = t->line;
+    unsigned short line = Read_line(t);
+    if (line)
+        tls_dcb0 = tls_dccc->firstLine + line;
+}
+
+static __forceinline bool IsGoto(Tuple *t, unsigned long opcode)
+{
+    if (t->kind != 0x11 || t->label)
+        return false;
+    if (opcode == 0x54d)
+        return false;
+    if (opcode <= 0x5bb)
+        return true;
+    if (opcode >= 0x71d)
+        return true;
+    return opcode == 0x627 || opcode == 0x63f || opcode == 0x6ae || opcode == 0x6af;
+}
+
+// @ 0x101b36f0 open 85%
+void WvmFinLoEhBranches(Tuple *t)
+{
+    unsigned long opcode = t->opcode;
+    if (opcode == 0x547) {
         t->opcode = MapOpcode(0x627);
         return;
     }
-
-    void *region = *(void **)((char *)t + 0x30);
-    void *eh = *(void **)((char *)region + 0x24);
-    Tuple *next = FindNextInstr((Tuple *)*(void **)((char *)eh + 0x37));
-    if (!next)
+    Tuple *target = t->src->symbol->label;
+    Tuple *next = Tuple::FindNextInstr(target);
+    if (next && t->ehState == next->ehState)
         return;
-    if (*(unsigned *)((char *)t + 0x2c) == *(unsigned *)((char *)next + 0x2c))
-        return;
-
-    if (t->kind == 0x11) {
-        if (*(unsigned *)((char *)t + 0x3c) == 0 && op == 0x627)
-            t->opcode = MapOpcode(0x6ae);
-        return;
-    }
-
-    if (op == 0x54d)
-        return;
-    if (op <= 0x5bb || op >= 0x71d || op == 0x63f || op == 0x6ae || op == 0x6af) {
-        if (op != 0x66f) {
-            InvertCBranch(t);
-            unsigned short line = *(unsigned short *)((char *)t + 0x20);
-            tls_dcbc = (void *)(unsigned long)line;
-            if (line) {
-                void *func = *(void **)((char *)tls_dccc);
-                tls_dcb0 = (void *)((char *)func + *(unsigned *)((char *)func + 0x48) + line);
-            }
-            Tuple *branch = MakeBranch(0x6ae, t, 0, 0, 0, 0);
-            Tuple *label = FindOrMakeAnAdjacentLabel(branch);
-            ReplaceBranchTarget(t, label, 1);
-            return;
+    if (IsGoto(t, opcode)) {
+        t->opcode = MapOpcode(0x6ae);
+    } else if (opcode == 0x66f) {
+        Tuple *last = t->next;
+        while (last && last->opcode == 0x66f)
+            last = last->next;
+        if (!IsGoto(last, last->opcode)) {
+            SetLine(last);
+            Tuple *label = Tuple::FindOrMakeAnAdjacentLabel(last->prev);
+            last = Tuple::MakeBranch(0x547, 0, label, 0, 0, Tuple::InsertBefore, label);
         }
+        SetLine(t);
+        Tuple *label = Tuple::MakeLabel(newlabel());
+        Tuple::InsertAfter(last, label);
+        Tuple::MakeBranch(0x6ae, 0, t->src->symbol->label, 0, 0, Tuple::InsertAfter, label);
+        Tuple::ReplaceBranchTarget(t, label, 1);
+    } else {
+        Tuple::InvertCBranch(t);
+        SetLine(t);
+        Tuple *branch = Tuple::MakeBranch(0x6ae, 0, target, 0, 0, Tuple::InsertAfter, t);
+        Tuple::ReplaceBranchTarget(t, Tuple::FindOrMakeAnAdjacentLabel(branch), 1);
     }
-
-    Tuple *p = t->prev;
-    while (p) {
-        if (p->opcode == 0x66f)
-            break;
-        p = p->prev;
-    }
-    if (!p)
-        return;
-
-    unsigned short line = *(unsigned short *)((char *)p + 0x20);
-    tls_dcbc = (void *)(unsigned long)line;
-    if (line) {
-        void *func = *(void **)((char *)tls_dccc);
-        tls_dcb0 = (void *)((char *)func + *(unsigned *)((char *)func + 0x48) + line);
-    }
-    Tuple *br = FindOrMakeAnAdjacentLabel((Tuple *)*(void **)((char *)p + 0x18));
-    Tuple *j = MakeBranch(0x547, p, 0, 0, 0, 0);
-    InsertAfter(j, br);
-
-    line = *(unsigned short *)((char *)t + 0x20);
-    tls_dcbc = (void *)(unsigned long)line;
-    if (line) {
-        void *func = *(void **)((char *)tls_dccc);
-        tls_dcb0 = (void *)((char *)func + *(unsigned *)((char *)func + 0x48) + line);
-    }
-    Tuple *lab = MakeLabel(0);
-    InsertAfter(br, lab);
-    void *end = *(void **)((char *)region + 0x37);
-    MakeBranch(0x6ae, (Tuple *)end, 0, 0, lab, 0);
-    ReplaceBranchTarget(j, lab, 1);
 }
