@@ -1,6 +1,8 @@
-# LoptBuildAddressModes (src/globlopt/build_addrmodes.cpp). The profile is solved from the original's block order: the
-# counts of the measured profile, changed as little as possible until the layout gives that order. The two helpers have
-# one line each for all their uses. bi@401.0 is the loop over GoptGetUse, which the original has with its test at the top.
+# LoptBuildAddressModes (src/globlopt/build_addrmodes.cpp). The function's own counts are solved from the original's block
+# order: measured counts, changed as little as possible until the layout gives that order. bi@401.0 is the loop over
+# GoptGetUse, which the original has with its test at the top. The two helper lines are chosen, not measured, because one
+# line serves all uses of a helper: IsMemOperand is mostly false in it (the sum of its uses does not give the original),
+# and RewriteMemOperand has the counts of its second use, on instr->src.
 # speed off: small code, so that the registers do not depend on the counts.
 speed ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z off
 counts ?IsMemOperand@@YIHPAVTuple@@@Z entry=28 fill @1=1 @2=27
