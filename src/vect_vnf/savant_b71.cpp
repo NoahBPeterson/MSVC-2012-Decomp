@@ -149,7 +149,16 @@ static __forceinline void setBit(tagBV *set, unsigned long bit)
     p->bits |= BIT_masks[bit & 63];
 }
 
-// @ 0x101791d0 open 86% regalloc: the original keeps the set in edi and the walk in five stack slots, with unrotated loops; this build picks other registers and merges the loop entries
+// Nonzero for a register or symbol operand (kinds 1 and 2).
+static __forceinline int symbolMask(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// @ 0x101791d0 forced 0,1,2,43,44,45,46,47,3,4,5,6,7,8,9,10,11,12,23,24,25,26,13,14,15,16,17,31,32,33,38,39,40,35,36,37,18,19,20,21,22,41,42,34,27,28,49,50,48,29,30; shrinkwrap off; counts entry=1000 @13=1 @14=99 @27=1 @28=9 @57=1 @58=99 @49=9 @50=1 @21=1 @22=1 @33=1 @34=9 @59=9 @60=1 @25=1 @26=3 @37=1 @38=9 @45=1 @46=99 @15=1 @16=1 @69=1 @70=99 @65=1 @66=3 @5=1 @6=9 bi@33.0=0:2:0 fill
 void __fastcall VNF_SimpleDeadStores(tagFUNC *func)
 {
     tagBV *bv = BvAllocPbv(MEMPOOL_9);
@@ -158,12 +167,14 @@ void __fastcall VNF_SimpleDeadStores(tagFUNC *func)
         release(bv);
         Tuple *marker = block->marker;
         Tuple *end = block->end;
-        for (Tuple *t = end->prev; t != marker; t = t->prev) {
+        Tuple *prev;
+        for (Tuple *t = end->prev; t != marker; t = prev) {
+            prev = t->prev;
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
             bool dead = t->dst != 0;
             for (Tuple *op = t->dst; op; op = op->next) {
-                if (((1 << op->kind) & 6) && op->sym->field_18) {
+                if (symbolMask(op) && op->sym->field_18) {
                     if (testBit(bv, op->sym->field_c->field_20))
                         dead = false;
                 } else {
@@ -175,7 +186,7 @@ void __fastcall VNF_SimpleDeadStores(tagFUNC *func)
                 continue;
             }
             for (Tuple *op = t->src; op; op = op->next) {
-                if (((1 << op->kind) & 6) && op->sym->field_18)
+                if (symbolMask(op) && op->sym->field_18)
                     setBit(bv, op->sym->field_c->field_20);
             }
         }
