@@ -98,7 +98,7 @@ void CoffSpillIfilesToTmpFiles();
 DATABUF *IfileAllocFixedBuf(unsigned long, int);
 long MdmAlignFuncStartForHotPatch(long, tagSYMBOL *, int, int);
 
-// @ 0x100f6680 open
+// @ 0x100f6680 forced 0,1,2,3,4,5,6,10,11,12,14,15,16,17,23,24,26,27,28,29,30,31,32,33,34,38,35,37,39,40,41,42,44,47,48,45,46,18,20,21,22,36,13,19,25/7,8,9,43; frame align on; conv ?MdmAlignFuncStartForHotPatch@@YIJJPAUtagSYMBOL@@HH@Z align; reg t575 cl; reg block edx; reg t580 edx; reg grown ebx; reg symbol ecx; reg prev#1 eax; corder prev < position < grown; order 16 3 < 2
 void CoffProcessSection(tagCOFF_PHYSSECT *phys)
 {
     tagIFILE *file = phys->file;
@@ -185,8 +185,8 @@ void CoffProcessSection(tagCOFF_PHYSSECT *phys)
                 }
                 cur->symbols = 0;
             }
-            offset += cur->size;
             prev = cur;
+            offset += cur->size;
         } while (cur != last);
     }
     if (contents)
@@ -196,7 +196,6 @@ void CoffProcessSection(tagCOFF_PHYSSECT *phys)
     if (Ltcg.value) {
         if (g_103e6fe8 > 0x8f0d180)
             CoffSpillIfilesToTmpFiles();
-    } else {
-        section->offset += grown;
     }
+    section->offset += grown;
 }
