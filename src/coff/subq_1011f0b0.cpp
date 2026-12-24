@@ -125,8 +125,6 @@ __declspec(thread) ThreadBlock tls_block;
 
 extern "C" long _InterlockedIncrement(volatile long *);
 extern "C" long _InterlockedDecrement(volatile long *);
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
@@ -199,22 +197,6 @@ public:
         lock->Release();
         return *slot;
     }
-    // Find for a caller that drops the result.
-    __forceinline void Visit(unsigned index)
-    {
-        rwlock *lock = global_symtab_lock;
-        lock->AcquireShared();
-        unsigned level = height;
-        unsigned shift = field_8;
-        BNode *node = (BNode *)root;
-        while (level > 1) {
-            _ReadWriteBarrier();                    // the original keeps the loop, whose result nothing reads
-            node = (BNode *)node->items[(index - node->index) >> shift];
-            --level;
-            shift -= level > 1 ? leafBits : nodeBits;
-        }
-        lock->Release();
-    }
 };
 extern BTree<10, tagCOFF_VIRTSECT> *g_103e6fdc;
 extern void *(__fastcall *g_103e6fb4)(unsigned);        // allocates
@@ -255,6 +237,13 @@ static __forceinline int Storage(tagSYMBOL *sym)
     return storage;
 }
 
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_block.state;
+    __assume(state != 0);
+    return state;
+}
+
 static __forceinline int IsImported(tagSYMBOL *sym)
 {
     int imported = sym->flags_3b >> 10 & 1;
@@ -293,7 +282,8 @@ static __forceinline unsigned long GetOffset(long index)
     if (!index) {
         section = tls_block.state.section;
         index = tls_block.state.sectionIndex;
-        g_103e6fdc->Visit(index);
+        tagCOFF_VIRTSECT *open = g_103e6fdc->Find(index);
+        __assume(open == section);                  // keeps the walk through the tree, whose result nothing else reads
     } else {
         section = g_103e6fdc->Find(index);
     }
@@ -392,7 +382,7 @@ static __forceinline long OpenSegment(tagSYMBOL *seg)
 }
 
 // Writes the initializer `rec` of `var` at its place in the segment `seg`. Returns the number of bytes.
-// @ 0x1011f0b0 open 86% layout: the whole body; what is left is the block order (rare blocks at the end, returns shared there), the constant 1 kept in a stack slot here and written three times there, and the registers of `rec`, `seg` and `section`; tried: with and without ltcg, for size, other forms of the tree lookup
+// @ 0x1011f0b0 open 87% layout: the whole body; what is left is the block order (rare blocks at the end, returns shared there), the constant 1 kept in a stack slot here and loaded where it is used there (`spill k1` changes nothing), one add esp for two calls in a row here, and the registers of `rec`, `seg` and `section`. Tried: with and without ltcg, for size, other forms of the tree lookup, one result variable for all returns, the common kind and size tested before the switches
 long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
 {
     char fill = 0;
@@ -537,7 +527,7 @@ long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
     case 0x14:
     case 0x1a: {
         int size = 4;
-        coff_fixTokenOffset(0, symlook(rec->key, tls_block.state.module), 0);
+        coff_fixTokenOffset(0, symlook(rec->key, State()->module), 0);
         CoffWriteLong(0);
         return size;
     }

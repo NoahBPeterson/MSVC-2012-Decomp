@@ -192,7 +192,7 @@ static __forceinline int IsSymLeaf(Tuple *t)
     return mask;
 }
 
-// @ 0x10099dc0 open 95% regalloc: with frame align pad, spill _returnedCountArg$1, reg __tls_index$1 ecx, reg __tls_array$1 edx, reg t915 ecx and the original's block order forced, two differences are left: the original tests base->symbol through eax and copies eax to edx after the test, here base is in edx from the start; and it reads the tls array before the tls index. About thirty ways to write the second read of base (accessors, a second or shared variable, barrier, __restrict) did not give the copy
+// @ 0x10099dc0 forced 0,15,5,6,7,1,2,3,8,9,10,18,19,70,20,21,11,12,13,14,22,30,23,24,42,43,44,57,58,59,60,76,77,84,85,91,92,93,94,95,101,102,103,116,105,106,107,97,98,25,26,31,32,45,46,47,61,62,63,64,65,27,28,38,39,40,41,29,4,33,34,104,80,81,82,66,67,68,69~,86~,88,89,90,54,55,56,72,73,74,75,53,16,17,35,36,37,48,49,51,52,78,79,111,112,113,114,122,123,124,83,50,71,117,118,119,120,121,125,126,127,99,115,100,108,109,110,96,87; frame align pad; spill _returnedCountArg$1; reg __tls_index$1 ecx; reg __tls_array$1 edx; prio __tls_index$1 last; cse L58#5 off; speed off; counts entry=1000000 fill
 bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV *unsafe)
 {
     bool unsafeCall = false;
@@ -232,9 +232,7 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
             tagSYM *target;
             unsigned __int64 offset, scale;
             int returned;
-            if (leaf->kind == 3) {
-                if (leaf->opcode != 0x4fc && leaf->opcode != 0x500)
-                    continue;
+            if (leaf->kind == 3 && (leaf->opcode == 0x4fc || leaf->opcode == 0x500)) {
                 tagSYM *sym = leaf->sym;
                 tagSYM *base = Base(sym);
                 tagSYMBOL *variable = base->symbol;
@@ -297,9 +295,7 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
                         safe = 0;
                 }
                 if (safe) {
-                    if (offset != (unsigned short)offset) {
-                        safe = 0;
-                    } else {
+                    if (offset == (unsigned short)offset) {
                         if (infos[number].offset < offset)
                             infos[number].offset = (unsigned short)offset;
                         if (infos[number].scale < scale) {
@@ -307,6 +303,8 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
                             if (infos[number].scale != scale)
                                 safe = 0;
                         }
+                    } else {
+                        safe = 0;
                     }
                 }
                 if (!safe)
