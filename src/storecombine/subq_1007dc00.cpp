@@ -1,40 +1,10 @@
-// @ 0x1007dc00 open 74% regalloc: no 2005 source exists for this one; the body is decoded from the listing (Chaintbl rows/cols/chain[4][10] at 8, total 0xac, elemSize 0xb0, row 0xb4, field_b8 0xb8, end 0xbc, last 0xe4; PpSsaIsIntConst on store->src; the index==0 fast path is exact; the chain-offset compares with PpSsaIsMemLeaf and the tls_114cc SsaDefUses path are approximate) and every helper call target matches; c2 uses a 0x10 frame where the original has push ecx; push ecx, and the block joins on the partly-read paths differ (several original joins are assignments, not returns)
-#include <intrin.h>
+// Adds a store to the table of store chains that storecombine.obj may merge into one.
+#include "tuple.h"
 
-// Tuple fields read here (the shared layout).
-class TupleType {
-public:
-    unsigned bits;
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                    // 4
-    unsigned long opcode;           // 8
-    unsigned char kind;             // c
-    unsigned char flags;            // d
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;                 // 0x10
-    unsigned defFlags : 2;          // 0x14
-    unsigned defNo : 30;
-    Tuple *def;                     // 0x18
-    unsigned field_1c_lo : 4;
-    unsigned field_1c_hi : 28;
-    unsigned short line;            // 0x20
-    short field_22;
-    struct tagSYM *sym;             // 0x24
-    union { struct tagSYM *reg; unsigned pas; };
-    struct tagSYM *indirect;
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    long field_38;
-    unsigned char field_3c;
-};
 struct tagSYM {
     int field_0;
     int field_4;
-    unsigned char kind;
+    unsigned char kind;             // 0x08
     char field_9[3];
     tagSYM *base;                   // 0x0c
     char field_10[0x10];
@@ -44,98 +14,134 @@ struct tagSYM {
 struct Chaintbl {
     int rows;                       // 0
     int cols;                       // 4
-    Tuple *chain[4][10];             // 0x08
-    TupleType type;                 // 0xa8
-    int total;                      // 0xac
+    Tuple *chain[4][10];            // 0x08
+    TupleType type;                 // 0xa8: the type of the combined value
+    int total;                      // 0xac: its size in bytes
     int elemSize;                   // 0xb0
-    int row;                        // 0xb4
-    int field_b8;                   // 0xb8
-    Tuple *end[10];                 // 0xbc
+    int row;                        // 0xb4: the row with the lowest address
+    int highRow;                    // 0xb8: the row with the highest address
+    Tuple *first;                   // 0xbc: the store that comes first in the code
+    Tuple *field_c0[9];
     Tuple *last;                    // 0xe4
+    char field_e8[0x134 - 0xe8];
+    Tuple *result;                  // 0x134
 };
 struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
+    int count;
+    int capacity;
     void *list;
 };
-extern "C" unsigned long _tls_index;
 struct ThreadState {
-    char pad_0[0x114cc];
-    SsaDefUses *defUses;            // 0x114cc
+    char field_0[0x114cc];
+    SsaDefUses *uses;               // 0x114cc
 };
-#define TLS (*(ThreadState **)((char *)__readfsdword(0x2c) + _tls_index * 4))
+extern __declspec(thread) ThreadState tls_0;
 
 int PpSsaIsIntConst(Tuple *, __int64 *);
 int PpSsaIsMemLeaf(Tuple *, long *);
 int PpSsaTup1Dominates2(Tuple *, Tuple *);
-int PpSsaCanBroadcast(Tuple *, Chaintbl *);
+int PpSsaCanBroadcast(Tuple *, Chaintbl &);
 
+
+// Reading a link through an assertion keeps the original's repeated loads (docs/codegen.md).
+static __forceinline Tuple *LinkOf(Tuple *leaf)
+{
+    Tuple *link = leaf->ud_link;
+    __assume(leaf != 0);
+    return link;
+}
+
+static __forceinline Tuple *DstOf(Tuple *store)
+{
+    __assume(store != 0);
+    return store->dst;
+}
+
+static __forceinline Tuple *DefOf(Tuple *store)
+{
+    __assume(store != 0);
+    Tuple *src = store->src;
+    __assume(src != 0);
+    return src->ud_link;
+}
+
+static __forceinline int UseCountOf(Tuple *store)
+{
+    ThreadState *state = &tls_0;
+    unsigned number = (unsigned)store->src->ud_link->field_14 >> 2;
+    __assume(state != 0);
+    return state->uses[number].count;
+}
+
+static __forceinline long OffsetOf(Tuple *store)
+{
+    long offset;
+    PpSsaIsMemLeaf(store->dst, &offset);
+    return offset;
+}
+
+// @ 0x1007dc00 forced 0,1,12,13,34,14,16,17,19,20,21,22,23,24,25,26,27,28,30,31,32,2,5,6,7,8,9,10,3,4,11,33,18,15/29
 int __fastcall PpSsaAddStoreToChaintbl(Chaintbl &table, Tuple *store, int index)
 {
     if (index >= 4)
         return 0;
-    if (PpSsaIsIntConst(store->src, 0)) {
-        if (index == 0) {
-            table.chain[0][0] = store;
-            table.cols = 1;
-            table.rows = 1;
-            table.row = 0;
-            table.field_b8 = 0;
-            table.end[0] = store;
-            table.last = store;
-            return 1;
-        }
-        long off1, off2, off3;
-        PpSsaIsMemLeaf(store->dst, &off1);
-        Tuple *c1 = table.chain[table.row][0];
-        PpSsaIsMemLeaf(c1->dst, &off2);
-        if (off1 < off2)
-            return 0;
-        Tuple *c2 = table.chain[table.field_b8][0];
-        PpSsaIsMemLeaf(c2->dst, &off3);
-        if (off1 <= off3)
-            return 0;
-        table.field_b8 = index;
-        int diff = off1 - off2;
-        if (diff <= 0 || diff >= table.total)
-            return 0;
-        if (diff % table.elemSize != 0)
-            return 0;
-        int diff2 = off1 - off3;
-        if (diff2 % table.elemSize != 0)
-            return 0;
-        for (int i = 0; i < table.rows; ++i) {
-            long o;
-            if (!PpSsaIsMemLeaf(table.chain[i][0]->dst, &o))
-                return 0;
-            if (off1 == o)
+    if (!PpSsaIsIntConst(store->src, 0)) {
+        int uses = UseCountOf(store);
+        Tuple *head;
+        if (index != 0) {
+            head = table.chain[0][0];
+            if (uses != UseCountOf(head))
                 return 0;
         }
-        if (PpSsaTup1Dominates2(store, table.end[0])) {
-            table.end[0] = store;
-            return 1;
+        if (uses != 1) {
+            if (table.elemSize * uses < table.total)
+                return 0;
+            if (index == 0) {
+                if (!PpSsaCanBroadcast(LinkOf(LinkOf(store->src)), table))
+                    return 0;
+            } else if (DefOf(store) != DefOf(head)) {
+                return 0;
+            }
         }
-        if (PpSsaTup1Dominates2(store, table.last)) {
-            table.last = store;
-            table.chain[table.rows][0] = store;
-            ++table.rows;
-        }
-        return 1;
     }
-    ThreadState *tls = TLS;
-    int defNo = store->src->def->defNo;
-    SsaDefUses *info = tls->defUses + (defNo >> 2);
     if (index == 0) {
-        if (info->count == 1)
-            return 1;
-        if (table.elemSize * (int)info->count < table.total)
-            return 0;
-        if (!PpSsaCanBroadcast(store->src->def->def, &table))
-            return 0;
+        table.chain[0][0] = store;
+        table.cols = 1;
+        table.rows = 1;
+        table.row = 0;
+        table.highRow = 0;
+        table.first = store;
+        table.last = store;
         return 1;
     }
-    if (info->count == (unsigned)table.chain[0][0]->src->def->defNo)
-        return 1;
-    return 0;
-}
 
+    long offset = OffsetOf(store);
+    long low = OffsetOf(table.chain[table.row][0]);
+    if (offset < low) {
+        table.row = index;
+        low = offset;
+    }
+    long high = OffsetOf(table.chain[table.highRow][0]);
+    if (offset > high) {
+        table.highRow = index;
+        high = offset;
+    }
+    if (high - low <= 0 || high - low >= table.total)
+        return 0;
+    if ((offset - low) % table.elemSize != 0)
+        return 0;
+    if ((high - offset) % table.elemSize != 0)
+        return 0;
+    for (int i = 0; i < table.rows; i++) {
+        long other;
+        if (!PpSsaIsMemLeaf(DstOf(table.chain[i][0]), &other) || offset == other)
+            return 0;
+    }
+    if (PpSsaTup1Dominates2(store, table.first))
+        table.first = store;
+    if (PpSsaTup1Dominates2(table.last, store))
+        table.last = store;
+    table.chain[table.rows][0] = store;
+    table.rows++;
+    return 1;
+}

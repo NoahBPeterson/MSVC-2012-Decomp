@@ -1,6 +1,8 @@
 // build: ltcg
-// @ 0x101019b0 open 91% regalloc: zero path returns via eax instead of sharing the ecx epilogue
+// @ 0x101019b0 forced 0,2,3,4,5,1
 // std::char_traits<char>::length from debug.obj (strlen inlined into the header body).
+#include <string.h>
+#pragma intrinsic(strlen)
 namespace std {
 template<class T> struct char_traits;
 
@@ -12,11 +14,6 @@ struct char_traits<char> {
 
 unsigned int char_traits<char>::length(const char_type *s)
 {
-    const char *q = s + 1;
-    if (s[0] == 0)
-        return 0;
-    while (*s++)
-        ;
-    return (unsigned int)(s - q);
+    return *s == 0 ? 0 : strlen(s);
 }
 } // namespace std

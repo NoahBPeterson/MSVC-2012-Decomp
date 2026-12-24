@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10043370  open  76% other: the merge path's 64-bit mask/cost computation is only approximated
-100436f0  open  96% regalloc: same blocks and frame (0x128, /GS cookie, cost[131] DP over the kind's intervals); the profile build keeps this in edx then [ebp-0x118], count in edi and the interval walk in [ebp-0x114]/[ebp-0x110], ours uses ebx for this, edx for count and shifts the diff/j slot to [ebp-0x124]; forcing the block order changes nothing
+10043370  open  90% other: x
 10043a10  open  28% regalloc: only the first half of the region-split branch construction reproduced; block order and register allocation differ
 10044390  open  42%
 10102c20  open  66% other: entry reset, the arc-distance loop with the bit-vector marks and the block-chain loop with BtCheckBlock and the field_48/field_4c update are in place; the exact second-phase branches (SAT selection, the countA/countB bookkeeping) and the register/slot roles differ
