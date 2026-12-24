@@ -47,16 +47,26 @@ int LurMultipleExits(tagLOOP *);
 int LurAdmissibleTuple(tagLOOP *, Tuple *);
 void VNF_MatchSrcs(Tuple *, tagSYM *, bool *, bool *, bool *);
 
+static __forceinline bool IsUnconditionalOp(unsigned op)
+{
+    return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
+}
+
 static __forceinline bool HasCondition(Tuple *t)
 {
-    unsigned op = t->opcode;
-    return t->field_3c || op == 0x54d ||
-           op > 0x5bb && op < 0x71d && op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af;
+    unsigned op;
+    return t->field_3c || (op = t->opcode) == 0x54d || (op > 0x5bb && !IsUnconditionalOp(op));
+}
+
+// Base types 1 to 4: the integers and pointers.
+static __forceinline int IntegerMask(const TupleType &type)
+{
+int mask = (1 << type.BaseType()) & 0x1e; if (mask != 0) return mask; return 0;
 }
 
 static __forceinline Tuple *GuardBranch(tagLOOP *loop) { return loop->guard->edge->block->end->prev; }
 
-// @ 0x10087d90 open 95%
+// @ 0x10087d90 forced 0,1,2,3,4,5,6,15,17,18,19,20,22,24,40,41,25,26,27,39,16,59,46,47,50,52,53,55,28,29,33,34,37,38,43,30,31,32,21,58,57,44,45,56,54,14,23,42,51/7,8,9,10,11,12,13,35,36,48,49; reg k0 edx; reg t486 eax; reg _guard$1 ecx; reg t501 ecx; reg t502 ecx; reg t503 ecx; conv ?LurAdmissibleTuple@@YIHPAUtagLOOP@@PAVTuple@@@Z dead=0
 int __fastcall sub_10087d90(tagLOOP *loop, Tuple **limit, Tuple **culprit)
 {
     LUR_ANALYSIS_RESULT result = LUR_UNKNOWN;
@@ -66,7 +76,7 @@ int __fastcall sub_10087d90(tagLOOP *loop, Tuple **limit, Tuple **culprit)
     if (loop->guard && !loop->guard->edge)
         return 0x10;
     if (loop->flags_4c & 2) {
-        Tuple *guard = ((BlockEdge *)loop->guard->edge)->block->end->prev;
+        Tuple *guard = GuardBranch(loop);
         if (guard->kind != KIND_CBRANCH || !HasCondition(guard))
             return 8;
     }
@@ -96,8 +106,8 @@ int __fastcall sub_10087d90(tagLOOP *loop, Tuple **limit, Tuple **culprit)
         if (!LurAdmissibleTuple(loop, t)) {
             bool bad = (t->flags & TUPLE_IS_INSTR) && t->kind != 0xe && t->kind != 0x1f && t->kind != 0x12;
             if (t->opcode == 0x514) {
-                if ((1 << t->dst->type.BaseType()) & 0x1e)
-                    bad &= (t->src->type.bits & 0x1f000) != 0x5000;
+                if (IntegerMask(t->dst->type) && (t->src->type.bits & 0x1f000) == 0x5000)
+                    bad = false;
             }
             if (t->opcode == 0x579) {
                 *culprit = t;
