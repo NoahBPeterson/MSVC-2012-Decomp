@@ -7,11 +7,11 @@
 // ---------------------------------------------------------------------------------------------------------------
 // getattr.obj: a packed type descriptor into a TupleType.
 
-enum TyBaseType { TyNone = 0, TyStruct5 = 5, TyStruct6 = 6 };
+enum TyBaseType { TyStruct5 = 5, TyStruct6 = 6 };
 enum TyFEAlign { DefaultAlign = 0 };
 
 class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
     friend TupleType __fastcall p2type(unsigned, unsigned long, unsigned short, unsigned short);
 public:
     unsigned bits;
@@ -19,52 +19,93 @@ public:
     ~TupleType() {}
 };
 
+inline void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign /*align*/)
+{
+    bits = (base & 0x1f) << 12 | (size & 0xfff);
+}
+
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
 extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
-extern __declspec(thread) unsigned tls_dca0, tls_dca4;
+struct TypeBits {
+    unsigned size : 12;
+    unsigned base : 5;
+    unsigned rest : 15;
+};
+struct ThreadState {
+    char field_0[0xdc98];
+    TypeBits pointerType;               // 0xdc98
+};
+extern __declspec(thread) ThreadState tls_8;
+extern __declspec(thread) TypeBits tls_dca4;
 TupleType ParsePackLength(unsigned long, unsigned short, unsigned short);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
-// @ 0x100be420 open 67% inline: the profiled build inlines Init at the hot case 3; ours calls it everywhere, and the dead align argument is 0 rather than the return buffer
+static __forceinline ThreadState *State() { ThreadState *s = &tls_8; __assume(s != 0); return s; }
+static __forceinline TyBaseType BaseOf(const TypeBits *t) { unsigned b = t->base; __assume(t != 0); return (TyBaseType)b; }
+
+// @ 0x100be420 forced 0,1,4,21,23,8,9,3,2,7,6,12,11,5,10,14,15,16,17,18,19,20/13,22; conv ?ParsePackLength@@YI?AVTupleType@@KGG@Z dead=2,3; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; inline ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z#1 yes; inline ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z#2 no; inline ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z#3 no; inline ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z#4 no; inline ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z#5 no
 TupleType __fastcall p2type(unsigned kind, unsigned long size, unsigned short, unsigned short)
 {
     TupleType type = g_103e7378;
-    TupleType t;
     switch (kind) {
-    case 0: break;
-    case 1: type.bits = 0x1000 | (size & 0xfff); break;
-    case 2: type.bits = 0x2000 | (size & 0xfff); break;
-    case 3: case 11: case 12:
-        type.bits = ((tls_dca0 >> 12) & 0x1f) << 12 | (size & 0xfff);
+    case 0:
+        type = g_103e7378;
         break;
-    case 4:
-        t.Init((TyBaseType)((tls_dca4 >> 12) & 0x1f), (unsigned short)size, DefaultAlign);
+    case 1:
+        type.bits = (size & 0xfff) | 0x1000;
+        break;
+    case 2:
+        type.bits = (size & 0xfff) | 0x2000;
+        break;
+    case 3:
+    case 11:
+    case 12: {
+        TupleType t;
+        t.Init(BaseOf(&State()->pointerType), (unsigned short)size, DefaultAlign);
         type = t;
         break;
-    case 5: case 10:
+    }
+    case 4: {
+        TupleType t;
+        t.Init((TyBaseType)tls_dca4.base, (unsigned short)size, DefaultAlign);
+        type = t;
+        break;
+    }
+    case 5:
+    case 10: {
+        TupleType t;
         t.Init(TyStruct5, (unsigned short)size, DefaultAlign);
         type = t;
         break;
-    case 6:
+    }
+    case 7:
+        if (!size) {
+            type = g_103e7394;
+        } else {
+            TupleType t;
+            t.Init(TyStruct6, (unsigned short)size, DefaultAlign);
+            type = t;
+        }
+        break;
+    case 6: {
+        TupleType t;
         t.Init(TyStruct6, (unsigned short)(size < 0x1000 ? size : 0), DefaultAlign);
         type = t;
         break;
-    case 7:
-        if (size) {
-            t.Init(TyStruct6, (unsigned short)size, DefaultAlign);
-            type = t;
-        } else
-            type = g_103e7394;
+    }
+    case 13:
+        type = ParsePackLength(size, 0, 0);
         break;
-    case 13: type = ParsePackLength(size, 0, 0); break;
     case 14: type = g_103e7398; break;
-    case 17: type = g_103e7384; break;
-    case 18: type = g_103e7380; break;
     case 19: type = g_103e737c; break;
+    case 18: type = g_103e7380; break;
+    case 17: type = g_103e7384; break;
     case 20: type = g_103e7388; break;
     case 21: type = g_103e7390; break;
     case 22: type = g_103e738c; break;
-    default: assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\getattr.c", 0x3e4);
+    default:
+        (volatile unsigned &)type.bits = g_103e7378.bits; // volatile: the original stores the result before the call
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\getattr.c", 0x3e4);
     }
     return type;
 }
