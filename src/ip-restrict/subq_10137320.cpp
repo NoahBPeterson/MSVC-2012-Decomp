@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x10137320 open 87% layout: the profile moved the rare _Inside block away; forcing 0,4,5,6,7/1,2,3 gives LAYOUT but the cold piece encodes 8 bytes shorter (29 vs 37) 87%
+// @ 0x10137320 forced 0,4,5,6,7/1,2,3; frame align pad; ftail L9#1 off
 // std::vector<InterProceduralRestrictAnalysis::RestrictToRestrictDependencyEdge *,
 //     UTCPoolAllocator<45, InterProceduralRestrictAnalysis::RestrictToRestrictDependencyEdge *> >::push_back
 // from ip-restrict.obj. The std pieces are declared by hand so the calls keep the original's
@@ -58,15 +58,14 @@ void std::vector<RestrictToRestrictDependencyEdge *, UTCPoolAllocator<45, Restri
         if (_Mylast == _Myend)
             _Reserve(1);
         this->construct(_Mylast, _Myfirst[_Idx]);
-        ++_Mylast;
     }
     else
     {
         if (_Mylast == _Myend)
             _Reserve(1);
         this->construct(_Mylast, _Val);
-        ++_Mylast;
     }
+    ++_Mylast;
 }
 
 template<class _Ty, class _Alloc>

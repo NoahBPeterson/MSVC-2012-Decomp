@@ -1,5 +1,9 @@
 // build: /O2
 // Number the tuple positions and solve the backward and forward data-flow equations.
+#include "accessors.h"
+
+CHECKED_READ(reg)
+
 typedef unsigned __int64 BitWord;
 #pragma pack(push, 4)
 struct tagSBV {
@@ -123,11 +127,36 @@ void SbvUnionMinus(tagBV *, tagBV *, tagBV *, tagBV *);
 void SbvAnd(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 
-static __forceinline tagBV *NewSet(State *state, int pool = 8)
+static __forceinline State *GetState()
 {
-    tagBV *bv = state->freeLists[pool];
+    State *state = &tls_8;
+    __assume(state != 0);
+    return state;
+}
+
+static __forceinline unsigned BlockOf(State *state, unsigned pos)
+{
+    unsigned *blockOf = state->blockOf;
+    __assume(blockOf != 0);
+    return blockOf[pos];
+}
+
+// The assertion after the read keeps it a load of its own (`mov al, [...] / cmp al, 1`).
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// An operand's size. As a member it is not widened when it is set, only where the narrower size is chosen.
+struct OperandSize { unsigned short bytes; };
+
+static __forceinline tagBV *NewSet(int pool = 8)
+{
+    tagBV *bv = GetState()->freeLists[pool];
     if (bv) {
-        state->freeLists[pool] = bv->next;
+        GetState()->freeLists[pool] = bv->next;
         bv->head = 0;
     } else {
         bv = (tagBV *)getmem(pool, sizeof(tagBV));
@@ -191,15 +220,16 @@ static __forceinline int GetExtent(State *state, Tuple *leaf, unsigned candidate
 {
     tagSYM *sym = leaf->sym->root;
     bit = sym->index;
-    if (!leaf->reg) {
+    tagSYM *reg = leaf->reg;
+    if (!reg) {
         Life *life = &state->lifetimes[bit];
         first = life->first;
         last = life->last;
     } else {
-        if (IgnorePhys(sym, leaf->reg))
+        if (IgnorePhys(sym, reg))
             return false;
         if (def)
-            state->regUses[leaf->reg->root->regnum] = 0x7fffffff;
+            state->regUses[reg->root->regnum] = 0x7fffffff;
         Phys *phys = &state->physical[bit];
         first = phys->first;
         last = phys->last;
@@ -208,7 +238,7 @@ static __forceinline int GetExtent(State *state, Tuple *leaf, unsigned candidate
     return true;
 }
 
-// @ 0x10221640 open 95% regalloc: the numbering loop keeps the thread state in ebx and position in edi where the original uses edi and ebx. Set iteration and branch order also differ.
+// @ 0x10221640 open 97% regalloc: two registers and two spots are left. With `reg _size$1 ecx` and `reg _bv$1#1 ebx` (the work set) forced, only these differ: the original copies the blockOf pointer (mov eax, ecx) in the test of first against last, and does not fold the pool offset into the load in the second loop that copies a set (lea ecx / mov esi, [ecx + edi]). No single copyprop or cse line changes either; neither did 40 shapes of the two accessors.
 void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
 {
     State *state = &tls_8;
@@ -218,10 +248,10 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
     state->depth = (unsigned *)getmem(8, bytes);
     state->zoneDepth = (unsigned *)getmem(8, bytes);
 
-    unsigned depth = 0, zoneDepth = 0, pos = 0;
-    unsigned block = -1;
-    int switchBlock = 0;
     tagBV *kill = 0, *defs = 0, *gen = 0;
+    unsigned block = -1;
+    unsigned depth = 0, zoneDepth = 0, pos = 0;
+    int switchBlock = 0;
     for (Tuple *t = func->blocks->first->first; t; t = t->next) {
         ++pos;
         state->tuples[pos] = t;
@@ -241,10 +271,12 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
                 tagHOTZONE *zone = b->zone;
                 if (switchBlock) {
                     tagBV *dom = state->blocks[block]->dominators;
-                    if (!(dom->words[(unsigned)switchBlock >> 6] & BIT_masks[switchBlock & 63]))
+                    if (dom->words[(unsigned)switchBlock >> 6] & BIT_masks[switchBlock & 63]) {
+                        if (depth && zone && (int)b->loop->first->number <= switchBlock)
+                            zone = zone->parent;
+                    } else {
                         switchBlock = 0;
-                    else if (depth && zone && (int)b->loop->first->number <= switchBlock)
-                        zone = zone->parent;
+                    }
                 }
                 zoneDepth = (unsigned)(zone ? zone->count : 0);
                 data->zoneDepth = zoneDepth;
@@ -255,32 +287,34 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
         if (t->kind == 0x13 && !switchBlock && state->optimize && !FWvmSafe.value)
             switchBlock = block;
         for (unsigned pass = 0; pass < 2; ++pass) {
-            for (Tuple *leaf = pass ? t->src : t->dst; leaf; leaf = leaf->next) {
+            for (Tuple *leaf = pass == 0 ? t->dst : t->src; leaf; leaf = leaf->next) {
                 if (leaf->kind != 1)
                     continue;
                 tagSYM *root = leaf->sym->root;
-                tagSYM *reg = leaf->reg;
-                if (!reg) {
+                if (!Read_reg(leaf)) {
                     Life *life = &state->lifetimes[root->index];
                     if (!life->first) {
                         life->first = pos;
                         life->sym = root;
                     }
                     life->last = pos;
-                    unsigned short width = (unsigned short)leaf->type & 0xfff;
+                    unsigned short old = life->width;
+                    OperandSize size;
+                    size.bytes = leaf->type & 0xfff;
                     // An unset width takes this operand's width. Otherwise keep the narrower one.
-                    if (!life->width)
-                        life->width = width;
+                    if (!old)
+                        life->width = size.bytes;
                     else
-                        life->width = life->width < width ? life->width : width;
-                } else if (!IgnorePhys(root, reg)) {
+                        life->width = old < size.bytes ? old : size.bytes;
+                } else if (!IgnorePhys(root, Read_reg(leaf))) {
                     Phys *phys = &state->physical[root->index];
                     if (!phys->first)
                         phys->first = pos;
                     phys->last = pos;
                     tagSYM *old = phys->reg;
-                    if (!old || (reg->offset <= old->offset && reg->offset + reg->width >= old->offset + old->width))
-                        phys->reg = reg;
+                    if (!old || (Read_reg(leaf)->offset <= old->offset
+                                 && Read_reg(leaf)->offset + Read_reg(leaf)->width >= old->offset + old->width))
+                        phys->reg = Read_reg(leaf);
                 }
             }
         }
@@ -291,24 +325,24 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
     unsigned last = func->blocks->last->number;
     block = last;
     BlockData *exitBlock = &state->data[block];
-    exitBlock->kill = NewSet(state);
-    exitBlock->defs = NewSet(state);
-    exitBlock->gen = NewSet(state);
+    exitBlock->kill = NewSet();
+    exitBlock->defs = NewSet();
+    exitBlock->gen = NewSet();
     int any = 0;
     for (Tuple *t = func->blocks->last->last; t; t = t->prev) {
         if (!(t->flags & 1)) {
             if (t->kind == 0x19 && t->block && block) {
                 BlockData *data = &state->data[--block];
-                data->kill = kill = NewSet(state);
-                data->defs = defs = NewSet(state);
-                data->gen = gen = NewSet(state);
+                data->kill = kill = NewSet();
+                data->defs = defs = NewSet();
+                data->gen = gen = NewSet();
             }
             continue;
         }
         for (Tuple *leaf = t->dst; leaf; leaf = leaf->next) {
             unsigned bit, first, lastPos;
-            if (leaf->kind != 1 || !GetExtent(state, leaf, candidates, true, bit, first, lastPos)
-                || state->blockOf[first] == state->blockOf[lastPos])
+            if (KindOf(leaf) != 1 || !GetExtent(state, leaf, candidates, true, bit, first, lastPos)
+                || BlockOf(state, first) == BlockOf(state, lastPos))
                 continue;
             any = 1;
             if (!Killed(kill, bit)) {
@@ -320,7 +354,7 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
         for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
             unsigned bit, first, lastPos;
             if (leaf->kind != 1 || !GetExtent(state, leaf, candidates, false, bit, first, lastPos)
-                || state->blockOf[first] == state->blockOf[lastPos])
+                || BlockOf(state, first) == BlockOf(state, lastPos))
                 continue;
             any = 1;
             if (!Killed(kill, bit))
@@ -330,8 +364,9 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
     }
     if (!any) {
         for (unsigned i = 0; i <= last; ++i) {
-            state->data[i].in = NewSet(state);
-            state->data[i].out = NewSet(state);
+            BlockData *data = &state->data[i];
+            data->in = NewSet();
+            data->out = NewSet();
         }
         return;
     }
@@ -339,12 +374,12 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
     for (unsigned i = 0; i <= last; ++i) {
         BlockData *data = &state->data[i];
         tagBV *src = data->gen;
-        tagBV *copy = NewSet(state, src->pool);
+        tagBV *copy = NewSet(src->pool);
         SbvCopy(copy, src);
         data->liveIn = copy;
-        data->liveOut = NewSet(state);
+        data->liveOut = NewSet();
     }
-    tagBV *work = NewSet(state);
+    tagBV *work = NewSet();
     int changed;
     do {
         changed = 0;
@@ -363,9 +398,9 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
 
     for (unsigned i = 0; i <= last; ++i) {
         BlockData *data = &state->data[i];
-        data->in = NewSet(state);
+        data->in = NewSet();
         tagBV *src = data->defs;
-        tagBV *copy = NewSet(state, src->pool);
+        tagBV *copy = NewSet(src->pool);
         SbvCopy(copy, src);
         data->out = copy;
         SbvAnd(copy, data->liveOut);

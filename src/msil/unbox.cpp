@@ -219,29 +219,6 @@ Tuple *MSILCast(Tuple *object, Tuple *type, Tuple *where)
     return copy;
 }
 
-// @ 0x10200a00 open 91% regalloc: with the link's Init (dead=3) forced 9 bytes differ: an unused slot at -0x14, and the last temporary in [ebp+8]
-Tuple *MSILShift(Tuple *count, unsigned long opcode, Tuple *where, int isUnsigned)
-{
-    Tuple *last;
-    Tuple *value = count->link;
-    if (count->type.bits != g_103fa1a4.bits) {
-        last = where->link;
-        RdrAddCvts(&count, g_103fa1a4, &last);
-    }
-    Tuple *operand = value;
-    Tuple *below = operand->link;
-    TupleType type = value->type;
-    if (isUnsigned && (type.bits & 0x1f000) != TYBT_UINT << 12) {
-        type = TupleType(TYBT_UINT, type.bits & 0xfff, TYFEA_DEFAULT);
-        last = where->link;
-        RdrAddCvts(&operand, type, &last);
-    }
-    Tuple *shift = Tuple::MakeTmpBinary(opcode, type, operand, count, Tuple::InsertBefore, where);
-    Tuple *copy = Tuple::Copy(shift->dst, MEMPOOL_DEFAULT);
-    copy->link = below;
-    return copy;
-}
-
 // @ 0x101fa2e0 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg t355 ecx; reg s452 ecx; reg _value$1 esi; reg _cls$1 edx; reg _second$1 esi; reg s457 ecx
 Tuple *MSILBox(Tuple *value, Tuple *cls, Tuple *where)
 {
@@ -309,39 +286,6 @@ Tuple *MSILConv(Tuple *top, TupleType type, Tuple *where, int checkOverflow, int
     return result;
 }
 
-// @ 0x101fa100 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
-Tuple *MSILBinaryOp(Tuple *top, unsigned long opcode, Tuple *where, int isUnsigned, int checkFinite)
-{
-    Tuple *last;
-    Tuple *right = top;
-    TupleType rightType = right->type;
-    Tuple *left = top->link;
-    TupleType leftType = left->type;
-    Tuple *below = left->link;
-    TupleType type;
-    type = type_aryth(leftType, rightType);
-    if (isUnsigned)
-        type = TupleType(TYBT_UINT, type.Size(), TYFEA_DEFAULT);
-    else if (!type.Is(TYBT_FLOAT))
-        type = TupleType(TYBT_INT, type.Size(), TYFEA_DEFAULT);
-    if (leftType.bits != type.bits) {
-        last = where->link;
-        RdrAddCvts(&left, type, &last);
-    }
-    if (rightType.bits != type.bits) {
-        last = where->link;
-        RdrAddCvts(&right, type, &last);
-    }
-    Tuple *result = Tuple::MakeTmpBinary(opcode, type, left, right, Tuple::InsertBefore, where)->dst;
-    if (type.Is(TYBT_FLOAT))
-        result = Tuple::MakeTmpUnary(0x517, type, result, Tuple::InsertBefore, where)->dst;
-    if (checkFinite)
-        result = Tuple::MakeTmpUnary(0x51c, type, result, Tuple::InsertBefore, where)->dst;
-    Tuple *copy = Tuple::Copy(result, MEMPOOL_DEFAULT);
-    copy->link = below;
-    return copy;
-}
-
 // @ 0x101f9fa0 exact
 Tuple *MSILAddrToIndir(Tuple *address, TupleType type, unsigned char *align, int *isVolatile, Tuple *where)
 {
@@ -367,7 +311,10 @@ Tuple *MSILAddrToIndir(Tuple *address, TupleType type, unsigned char *align, int
     return target;
 }
 
-// @ 0x101ff8f0 open 95% regalloc: with the link's MSILCall (dead=7) forced 10 bytes differ: tls_index is loaded into ecx before fs:[0x2c], here into edx
+// The temporary's type goes through a parameter by value: the address of the thread's block then comes before the push.
+static __forceinline Tuple *MakeTemp(TupleType type) { return Tuple::MakeTmpReg(type); }
+
+// @ 0x101ff8f0 forced conv ?MSILCall@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11HHHPAUtagFUNC@@H@Z dead=7
 Tuple *MSILNewObj(tagCILMETASCOPE *scope, Tuple *args, Tuple *method, Tuple *where, tagFUNC *func)
 {
     unsigned long token = method->token;
@@ -381,7 +328,7 @@ Tuple *MSILNewObj(tagCILMETASCOPE *scope, Tuple *args, Tuple *method, Tuple *whe
         rest = unused->link;
         Tuple::Free(unused);
     }
-    Tuple *result = Tuple::MakeTmpReg(ObjectType());
+    Tuple *result = MakeTemp(OBJECT_TYPE);
     result->set_isGcPtrRef(1);
     result->sym->gcFlags |= 0x40;
     result->sym->definer = call;

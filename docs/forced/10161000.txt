@@ -1,0 +1,21 @@
+# LoptBuildAddressModes (src/globlopt/build_addrmodes.cpp). The function's own counts are solved from the original's block
+# order: measured counts, changed as little as possible until the layout gives that order. bi@401.0 is the loop over
+# GoptGetUse, which the original has with its test at the top. The two helper lines are chosen, not measured, because one
+# line serves all uses of a helper: IsMemOperand is mostly false in it (the sum of its uses does not give the original),
+# and RewriteMemOperand has the counts of its second use, on instr->src.
+# speed off: small code, so that the registers do not depend on the counts.
+speed ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z off
+counts ?IsMemOperand@@YIHPAVTuple@@@Z entry=28 fill @1=1 @2=27
+counts ?RewriteMemOperand@@YIXPAVTuple@@0@Z entry=14456 fill @1=58 @2=14398 @13=1400 @14=6684 @21=58 @22=6626 @9=6371 @10=8026 @33=58 @34=12940 @45=6310 @46=6688
+reg ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z _step$1 ecx
+reg ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z _scale$1 edx
+reg ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z _sym$1#1 ecx
+counts ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z entry=1000000 fill L14#1=1000000/42447 L24#1=21841/20605 L28#1=17727/4173 L30#1=58/17669 L30#2=58/17611 L30#3=17490/121 L33#1=58/17432 L33#2=58/17374 L36#1=58/14476 L36#2=58/14418 L36#4=6065/8295 L38#1=234/8062 L42#2=58/90 L42#4=58/60 L221#1=1000000/40814 L24#2=20547/58 @139=58 @140=26844 L52#2=3822/99610 L54#1=28899/70712 L55#1=9140/61571 L55#2=61224/347 L57#2=4381/4644 L70#1=58570/7498 L96#1=3918/55035 L96#2=54977/58 @323=95 @324=54883 L102#2=19193/55035 L103#1=7210/47826 @321=54883 @322=56344 L140#1=18792/55267 L141#1=40814/14453 L147#1=8425/32389 L147#2=32042/347 L149#2=4033/4276 L157#1=36108/431 L159#1=68/363 L162#1=301/63 L194#1=18734/42433 @559=925 @560=41508 L196#1=50757/13643 @557=34487 @558=22893 L201#1=42375/58 L209#1=9670/9122 L209#2=2032/7090 L212#1=18098/694 L120#1=19912/6932 L120#2=6696/236 L120#3=115/122 L120#4=63/59 L121#1=6870/0 L134#1=18734/8110 L122#1=0/0 L123#1=0/0 @137=19046 @138=76589 L196#2=6623/7020 L209#3=58/7032 L209#4=1272/5760 @527=58 @528=36050 L181#2=13181/40467 @525=36050 @526=46040 L72#1=1455/6043 L74#1=5739/304 L74#2=147/156 L80#2=58/5887 L83#3=325/6935 L171#1=68/0 L58#1=2016/2628 L58#2=2570/58 L80#3=5660/227 L80#4=88/139 L80#5=58/82 L62#2=414/0 L62#3=0/0 L76#1=60/96 L76#2=58/98 L84#1=6935/0 L84#2=0/0 L88#1=58/6877 L88#2=6717/161 L36#3=58/14360 L42#1=86/147 L42#3=58/118 L57#1=462/9025 L62#1=2156/414 L83#2=58/7260 L102#1=36998/74228 L149#1=462/8309 L181#1=28443/53648 L227#1=347/12487 L231#1=58/12841 L33#3=8940/8434 L33#4=5478/2956 v@1=2:347,3:0,4:6244,6:6244,8:14398,10:13518,12:65,13:0 bi@401.0=0:0:0 L80#1=98/5945 L83#1=180/7318 L95#1=180/58953
+# four temporaries (operands read again from memory where they are used)
+spill ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z t1601
+spill ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z t1564
+spill ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z t1614
+spill ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z t1606
+reg ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z t1596 ecx
+corder ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z _node$1 < _loop$1 < _cmpUse$1
+corder ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z _cand$1 < _candDst$1 < _base$1

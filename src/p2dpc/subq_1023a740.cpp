@@ -1,4 +1,4 @@
-// @ 0x1023a740 open 95% regalloc: _Nx/_First/_Last get different registers and _Nx spills to the _Node_arg slot
+// @ 0x1023a740 forced frame align pad; speed off; counts entry=0 fill; reg s609 eax; reg _Found al
 
 // std::_Matcher<const char *, char, std::regex_traits<char>, const char *>::_Skip
 // Hand-declared <regex> scaffolding: the calls the original keeps out of line stay
@@ -26,16 +26,6 @@ enum match_flag_type
     match_not_eol = 0x0002,
     _Match_partial = 0x0080
 };
-
-inline syntax_option_type operator&(syntax_option_type _Left, syntax_option_type _Right)
-{
-    return ((syntax_option_type)((int)_Left & (int)_Right));
-}
-
-inline match_flag_type operator&(match_flag_type _Left, match_flag_type _Right)
-{
-    return ((match_flag_type)((int)_Left & (int)_Right));
-}
 
 }
 
@@ -66,12 +56,12 @@ public:
 template<class _Elem>
 struct _Buf
 {
-    int _Size() const
+    __forceinline int _Size() const
         {   // return number of characters held in buffer
         return (_Nchrs);
         }
 
-    const _Elem *_Str() const
+    __forceinline const _Elem *_Str() const
         {   // return pointer to first character
         return (_Chrs);
         }
@@ -155,7 +145,7 @@ _BidIt1 _Compare(_BidIt1, _BidIt1, _BidIt2, _BidIt2, const _RxTraits &,
     regex_constants::syntax_option_type, bool);
 
 template<class _Iter, class _Elem>
-_Iter find(_Iter, _Iter, const _Elem &);
+_Iter _Find(_Iter, _Iter, const _Elem &);
 
 // --- the matcher, with the members _Skip reads at their real offsets
 template<class _BidIt, class _Elem, class _RxTraits, class _It>
@@ -173,6 +163,14 @@ private:
     const _RxTraits &_Traits;
 };
 
+template<class _Elem>
+__forceinline bool _Contains(const _Buf<_Elem> *_Buffer, const _Elem &_Ch)
+{
+    const _Elem *_First = _Buffer->_Str();
+    const _Elem *_Last = _First + _Buffer->_Size();
+    return _Find(_First, _Last, _Ch) != _Last;
+}
+
 template<class _BidIt, class _Elem, class _RxTraits, class _It>
 inline _BidIt _Matcher<_BidIt, _Elem, _RxTraits, _It>::_Skip(
     _BidIt _First, _BidIt _Last, _Node_base *_Node_arg)
@@ -188,7 +186,7 @@ inline _BidIt _Matcher<_BidIt, _Elem, _RxTraits, _It>::_Skip(
 
             case _N_bol:
                 {   // check for embedded newline
-                if (_Mflags & regex_constants::match_not_bol)
+                if ((int)_Mflags & (int)regex_constants::match_not_bol)
                     return (_Last);
                 for (; _First != _Last; ++_First)
                     {   // look for character following meta newline
@@ -200,7 +198,7 @@ inline _BidIt _Matcher<_BidIt, _Elem, _RxTraits, _It>::_Skip(
                 }
 
             case _N_eol:
-                if (_Mflags & regex_constants::match_not_eol)
+                if ((int)_Mflags & (int)regex_constants::match_not_eol)
                     return (_Last);
                 for (; _First != _Last; ++_First)
                     if (*_First == _Meta_nl)
@@ -217,7 +215,7 @@ inline _BidIt _Matcher<_BidIt, _Elem, _RxTraits, _It>::_Skip(
                         _Node->_Data._Str(),
                         _Node->_Data._Str() + 1,
                         _Traits, _Sflags,
-                        (_Mflags & regex_constants::_Match_partial) != 0)
+                        ((int)_Mflags & (int)regex_constants::_Match_partial) != 0)
                             != _First)
                         break;
                     }
@@ -229,7 +227,8 @@ inline _BidIt _Matcher<_BidIt, _Elem, _RxTraits, _It>::_Skip(
                 for (; _First != _Last; ++_First)
                     {   // look for starting match
                     bool _Found;
-                    _Elem _Ch = *_First;
+                    _Elem _Ch, _Shown;  // the same character; only the address of _Shown is taken
+                    _Ch = _Shown = *_First;
                     _Node_class<_Elem, _RxTraits> *_Node =
                         (_Node_class<_Elem, _RxTraits> *)_Nx;
                     _It _Next = _First;
@@ -241,20 +240,17 @@ inline _BidIt _Matcher<_BidIt, _Elem, _RxTraits, _It>::_Skip(
                         _Found = true;
                     else if (_Node->_Ranges
                         && (_Lookup_range(
-                            (_Elem)(_Sflags & regex_constants::collate
-                                ? (int)_Traits.translate(_Ch)
+                            (_Elem)((int)_Sflags & (int)regex_constants::collate
+                                ? (int)_Traits.translate(_Shown)
                                 : (int)_Ch), _Node->_Ranges)))
                         _Found = true;
                     else if (0 <= _Ch && _Ch < 256)
                         _Found = _Node->_Small && _Node->_Small->_Find(_Ch);
                     else if (_Node->_Large
-                        && find(_Node->_Large->_Str(),
-                            _Node->_Large->_Str() + _Node->_Large->_Size(),
-                                _Ch)
-                            != _Node->_Large->_Str() + _Node->_Large->_Size())
+                        && _Contains(_Node->_Large, _Shown))
                         _Found = true;
                     else if (_Node->_Classes
-                        && _Traits.isctype(_Ch, _Node->_Classes))
+                        && _Traits.isctype(_Shown, _Node->_Classes))
                         _Found = true;
                     else if (_Node->_Equiv
                         && _Lookup_equiv(_Ch, _Node->_Equiv, _Traits))

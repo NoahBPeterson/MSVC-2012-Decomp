@@ -8,13 +8,10 @@
 100be5f0  open  82% regalloc: every block is there; needs speed on; the register numbers, sets and loop counters sit in other registers and slots (frame 0x24, ours 0x1c); fit with 1200 builds did not settle them; the block order differs too
 100c0550  open  layout: profiled; the rebuild of the register/op tuples and the rare copy path were moved cold.
 10142750  open  schedule: the original walks the two bit vectors and the destination list in one interleaved loop with the allocations in the cold area; this build keeps the three walks separate
-101445f0  open  84% layout: every case body is reconstructed, but the switch dispatch tree orders its case tests differently (the original case list reaches SwSplitList in another order), so the branches cannot line up
 10144830  open  schedule: the original runs the destination pass before the source pass and shares one insert-a-copy tail; this build duplicates that tail and orders the two loops differently
-101449e0  open  80% regalloc: the original keeps the source's kind in bl from a push ebx that follows the test of
 10144c70  open  other: the pass ordering, the per-operand lowering state machine and its cold block placement all differ; every pass and cold path is invoked
 10145ae0  open  82% layout: the profile's frame (and esp,-8) and block order are missing; /O2 is the build that matches best, then regalloc (op spilled, pairs indexed ebp-relative instead of [esp+ebx*8])
 10146070  open  0%
-101468c0  open  88%
 10146d30  open  other: 506 of the 786 bytes are in the cold area and build a long chain of indirect loads; this source covers the same paths but the argument setup and the register plan differ throughout
 10146e50  open  layout: profiled; the base-type dispatch and the VEX/alignment cases were moved cold.
 10147070  open  regalloc: the original keeps the base type in ecx, the operand in eax and the mapped opcode in edx, sharing one vex check at the end; this build keeps the mapped opcode in eax and duplicates the check per case
