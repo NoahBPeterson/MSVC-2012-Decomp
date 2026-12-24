@@ -383,7 +383,7 @@ static __forceinline bool IsWvmCompiland(const ThreadState *state)
     return state->wvm && !(state->compiland->flags & 4);
 }
 
-// @ 0x1010a020 open
+// @ 0x1010a020 open 88% regalloc: with shrinkwrap off, dead arguments (Tuple::Remove 1, NumOPPUSHSTATE 2) and the block order forced, all 191 blocks stand in the original's order, the cold ones too; the original keeps t in edi, next in esi and the thread state in ebx, ours in ebx, memory and edi; single reg, spill and prio lines on the named variables gave little
 void EhStateNumbering(tagFUNC *func)
 {
     ThreadState *state;

@@ -299,7 +299,7 @@ static __forceinline void CallThroughHelper(Tuple *list)
     }
 }
 
-// @ 0x100bd110 open
+// @ 0x100bd110 open 86% layout: with frame align on, dead arguments (EhRemoveTuples and Tuple::Remove 1, RgnMakeFuncletEntry 2), nine reg lines, the constant 0 spilled and the block order forced, all 88 blocks match but for 12 instructions: a 0 kept in edx for three compares, a 1 pushed through ecx not eax, and the 0x505 of MakeCodeAddr loaded before the strstr test
 int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
 {
     Tuple *list = t->except->tuples;
