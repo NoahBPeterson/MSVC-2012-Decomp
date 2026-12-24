@@ -22,7 +22,7 @@
 1016d6d0  open  86% layout: profiled block placement; the pushes are shrink-wrapped and the frame is 8 bytes larger
 1018b290  open  91%
 10191030  open  other: the modulo/sign-correction sequence and the list walk are not reproduced byte-for-byte
-101aa4d0  open  regalloc: the original keeps an index in ecx and reloads it into esi with mov esi,[edi+ecx*4]; the build strength-reduces the index into a moving edi and loses the xor ecx,ecx and the trailing jmp
+101aa4d0  open  72% other: the build advances regs by four bytes. The original increments ecx and reloads regs[ecx]. A profile moves the loop behind the return but still advances the pointer.
 10252c60  open  other: large early-exit rewrite not yet reconstructed
 10253030  open  other: large profile instrumentation not yet reconstructed
 10253490  open  other: profile exit insertion not yet reconstructed

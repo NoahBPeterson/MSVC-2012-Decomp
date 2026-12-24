@@ -43,7 +43,7 @@ static __forceinline int IsSymKind(int kind)
     return mask;
 }
 
-// @ 0x1010ffa0 open 83% layout: the build rotates the sparse-vector walk and keeps the safe-set test inline.
+// @ 0x1010ffa0 forced 0,1,4,2,3,6,7,9,10,11,13,14,15,12~,5,8
 unsigned char __fastcall LoptIsInductionVariableSafe(Tuple *t)
 {
     if (IsSymKind(t->kind)) {
