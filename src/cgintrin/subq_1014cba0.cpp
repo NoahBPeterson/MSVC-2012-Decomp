@@ -82,7 +82,7 @@ static __forceinline int IsFloatOrXmm(const TupleType &type)
            TupleType::EquivType(type, g_103fa5f8) || base == XmmDoubleType && type.Size() <= 16;
 }
 
-// @ 0x1014cba0 open 89%
+// @ 0x1014cba0 open 89% regalloc: the original keeps `type` in its stack slot and loads it again after every call but EquivType, CgiHasAnyConstantArg and CgiGetConstArg, ours keeps it in a register; the registers at the entry differ too
 void CgiMMCombineArgsUsingUnpack(Tuple *instr, Tuple *call, int, Tuple **const args)
 {
     Tuple *values[32];
