@@ -62,9 +62,6 @@ void __fastcall sub_1023ecf0(DebugInfoClasses::Gen *self, unsigned dummy, unsign
 // @ 0x1023f090 open other: 1512-byte symbol emitter with many helper calls
 void sub_1023f090() {}
 
-// @ 0x10240160 open type: needs SYMBOL/SYM internals and helper calls
-void sub_10240160() {}
-
 // @ 0x1023ffb0 open other: PDB/DIA symbol reader
 void sub_1023ffb0() {}
 
