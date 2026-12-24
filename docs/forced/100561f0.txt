@@ -1,0 +1,56 @@
+# ComputeReachingDefs (src/interf/computereachingdefs.cpp): the forced lines its marker has no room for. The block order stands in the marker.
+# counts: branches taken in the original, measured with c2count over compilations of this repo's files. A helper gets the counts
+# of one of its copies. prio: places in the order in which the register allocator takes the values. reg: values c2 would
+# put in another register. swap: the two operands of the address of a set in the pools, which differ only by a hash.
+counts ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z entry=5206 fill @5=5206 @6=38394 @7=17 @8=5206 @17=38394 @18=5206 @21=5062 @22=25076 @23=144 @24=5062 @29=138861 @30=144463 @33=111992 @34=6 @35=32471 @36=111992 @37=22415 @38=89583 @41=22415 @42=476 @43=74 @44=22415 @45=148 @46=22743 @49=150 @50=22593 @65=239724 @66=43600 @73=5206 @74=35738 @75=17 @76=5206 @77=5206 @78=38394 @79=17 @80=5206 @93=5206 @94=35738 @95=17 @96=5206 @101=35738 @102=12193 @103=5206 @104=35738 @105=1196 @106=46735 @117=5548 @118=35396 @137=5206 @138=38394 @139=17 @140=5206 @149=6002 @150=52126 @151=20 @152=6002 @157=52126 @158=19449 @159=6002 @160=52126 @189=796 @190=5206 @201=5206 @202=21598 @203=0 @204=5206 @209=21068 @210=278625 @211=5736 @212=21068 @213=35029 @214=264664 @217=234526 @218=30138
+counts ??$AddBit@$00@@YIXPAUtagBV@@I@Z entry=1000 fill @1=28 @2=639 @3=5062 @4=25076 @5=25048 @6=667 @13=25048 @14=83 @9=5090 @10=25048
+counts ??$AddBit@$0A@@@YIXPAUtagBV@@I@Z entry=1000 fill @1=34 @2=91 @3=16082 @4=6333 @5=6300 @6=125 @13=6299 @14=1 @9=16116 @10=6300
+counts ??$CopySet@UInlinedAllocator@@@@YIXPAUtagBV@@0@Z entry=1000 fill @1=51784 @2=11997 @3=735 @4=51784 @5=0 @6=63781 @13=51784 @14=11997 @17=0 @18=0 @19=51784 @20=172
+counts ??$CopySet@UCalledAllocator@@@@YIXPAUtagBV@@0@Z entry=1000 fill @1=51784 @2=11997 @3=735 @4=51784 @5=0 @6=63781 @13=51784 @14=11997 @17=0 @18=0 @19=51784 @20=172
+counts ?EmptySet@@YIXPAUtagBV@@@Z entry=1000 fill @1=6344 @2=51784 @9=3942 @10=47842 @21=41 @22=12399 @23=172 @24=51784 @25=12399 @26=51784
+counts ?ExcludeSet@@YIXPAUtagBV@@0@Z entry=1000 fill @1=13721 @2=3302 @3=117 @4=35396 @5=21675 @6=17023 @9=16425 @10=598 @13=16423 @14=2 @17=16345 @18=78
+counts ?IncludeSet@@YIXPAUtagBV@@0@Z entry=1000 fill @1=19056 @2=52519 @9=17796 @10=6686 @13=1260 @14=24482 @17=425 @18=24057 @21=23995 @22=62 @29=330 @30=10 @31=17466 @32=330
+counts ?NewSet@@YIPAUtagBV@@H@Z entry=1000 fill @5=43600 @6=145
+counts ?SameSet@@YI_NPAUtagBV@@0@Z entry=1000 fill @1=40179 @2=10356 @3=6344 @4=51784 @5=18 @6=62122 @9=207 @10=62122 @13=50535 @14=2072 @17=155 @18=46523
+counts ?allocateNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1000 fill @5=5421 @6=42928 @21=5421 @22=37947 @23=18 @24=5421
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z t3184 57
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _symbol$1 57
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _out$1#1 63
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _out$1#3 131
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _out$1#4 135
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z s3517 144
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _out$1#5 146
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z s3524 148
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _set$1#6 150
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _out$1#6 151
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _state$1#5 153
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z t3214 155
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _state$1#7 160
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _state$1#7 166
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _seedIn$1 166
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _base$1#2 177
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z t3203 178
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z t3224 179
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _link$1#1 187
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _set$1#3 191
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _set$1#2 192
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _seeded$1 212
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z t3196 214
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _saved$1 227
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z s3586 233
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z t3085 235
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _changed$1 238
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _defs$1 238
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _incoming$1 238
+prio ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _member$1 210
+reg ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _killed$1 edi
+reg ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z s3565#2 eax
+reg ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z s3574#2 eax
+reg ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _link$1#6 eax
+reg ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z t3086 ecx
+reg ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _fresh$1 edx
+slot ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z _slot$1 -4
+swap ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z 1146
+swap ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z 1147
+swap ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z 1283
+swap ?ComputeReachingDefs@@YIPAUDEFINFO@@PAUtagFUNC@@II@Z 1284

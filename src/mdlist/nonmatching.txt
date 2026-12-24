@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10251a30  open  86% regalloc: the whole body; with speed off and the loop kept unrotated (counts entry=0 bi@17.0=0:0:0 fill) what differs is register allocation: the original keeps the constant's two halves in ebx and edi and reloads t and the thread block after, this build keeps the low half in memory
 10252030  open  80% regalloc: TLS base, displacement and register type checks differ

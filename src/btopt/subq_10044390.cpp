@@ -1,105 +1,120 @@
-// @ 0x10044390 open 42%
-// btopt::BtSunflowerCheck: decides whether a set of intervals is a sunflower
-// (all pairwise offsets equal), and records the overlapping mask when it is.
-
-struct BTINTERVAL {
-    __int64 low;                // 0x00
-    __int64 high;               // 0x08
-    __int64 field_10;           // 0x10
+// Looks for a group of values that one mask test tells from the others.
+struct CaseRange {
+    __int64 low;
+    __int64 high;
+    __int64 count;
 };
-
 class btopt {
     char field_0[0x40];
-    unsigned maskLow;           // 0x40
-    unsigned maskHigh;          // 0x44
-    char field_48[0x278 - 0x48];
-    BTINTERVAL intervals[0x104]; // 0x278
-    unsigned short count;       // 0x1ad8
-    char field_1ada[0x1b00 - 0x1ada];
-    unsigned outLow;            // 0x1b00
-    unsigned outHigh;           // 0x1b04
-    char field_1b08[8];
-    unsigned field_1b10;        // 0x1b10
-    unsigned field_1b14;        // 0x1b14
+    unsigned __int64 mask;                          // 0x40: the bits of the tested type
+    char field_48[0x230];
+    CaseRange groups[2][130];                       // 0x278: the values that lead to either target
+    unsigned short counts[2];                       // 0x1ad8
+    char field_1adc[0x24];
+    unsigned __int64 sunflowerMask;                 // 0x1b00
+    unsigned __int64 field_1b08;
+    __int64 offset;                                 // 0x1b10
 
-    int isPowerOfTwo(unsigned __int64 n);
-    int lesseq(__int64 a, __int64 b);
-    int BtIsSunflower(__int64 a, __int64 b);
-    int BtFindMissingFloret(__int64 low, __int64 high);
+    int isPowerOfTwo(unsigned __int64);
+    int lesseq(__int64, __int64);
+    int BtIsSunflower(unsigned __int64, unsigned __int64);
+    int BtFindMissingFloret(unsigned __int64, unsigned __int64);
     short BtSunflowerCheck();
 };
+unsigned __int64 leftShiftOne(unsigned short);
+int PosOfHighBit(unsigned __int64);
 
-unsigned __int64 leftShiftOne(unsigned short n);
-unsigned __fastcall PosOfHighBit(unsigned __int64);
-
-// Population count of one 32-bit word, written the way the original expands it.
-static __forceinline unsigned CountBits(unsigned x)
+// Each step sums into the shifted half, so the two names take turns.
+static __forceinline unsigned CountHalf(unsigned x)
 {
-    x = (x & 0x55555555) + ((x >> 1) & 0x55555555);
-    x = (x & 0x33333333) + ((x >> 2) & 0x33333333);
-    x = (x & 0x0f0f0f0f) + ((x >> 4) & 0x0f0f0f0f);
-    x = (x & 0x00ff00ff) + ((x >> 8) & 0x00ff00ff);
-    return (x & 0xffff) + (x >> 16);
+    unsigned y = (x >> 1) & 0x55555555;
+    y += x & 0x55555555;
+    x = (y >> 2) & 0x33333333;
+    x += y & 0x33333333;
+    y = (x >> 4) & 0x0f0f0f0f;
+    y += x & 0x0f0f0f0f;
+    x = (y >> 8) & 0x00ff00ff;
+    x += y & 0x00ff00ff;
+    return (x >> 16) + (x & 0xffff);
 }
 
+static __forceinline unsigned CountBits(unsigned __int64 bits)
+{
+    unsigned low = (unsigned)bits;
+    unsigned high = (unsigned)(bits >> 32);
+    unsigned n = CountHalf(low);
+    __assume(n <= 32);
+    unsigned m = CountHalf(high);
+    __assume(m <= 32);
+    return m + n;
+}
+
+// Gives the group (0 or 1) whose values are exactly those with fixed bits under a mask, 2 or 3 when one value is
+// missing from it, or -1.
+// @ 0x10044390 open 95% regalloc: i belongs in memory (prio i last does it) and the low half of bits in ebx
 short btopt::BtSunflowerCheck()
 {
-    short result = -1;
-    for (int found = 0; found < 2; found++) {
-        unsigned short countHere = *((unsigned short *)((char *)this + 0x1ad8) + found);
-        BTINTERVAL *array = (BTINTERVAL *)((char *)this + 0x278 + found * 0xc30);
-        if (countHere <= 1)
-            break;
+    for (int i = 0; i < 2; i++) {
+        CaseRange *cases = groups[i];
+        unsigned short m = counts[i];
+        if (m <= 1u)
+            return -1;
+        unsigned n = m;
         unsigned __int64 total = 0;
-        for (unsigned i = 0; i < countHere; i++)
-            total += (unsigned __int64)(array[i].high - array[i].low + 1);
-        if ((unsigned)total != 2 || (total >> 32) == 0) {
-            if (!isPowerOfTwo(total) && !isPowerOfTwo(total + 1))
-                break;
-            if (BtIsSunflower(array[0].low, array[0].high))
-                return (short)found;
-            break;
+        for (unsigned j = 0; j < n; j++)
+            total += cases[j].high - cases[j].low + 1;
+        if (total == 2) {
+            if (BtIsSunflower(cases[0].low, cases[1].low))
+                return i;
+            continue;
         }
-        // The first interval against the rest.
-        __int64 low = array[0].low;
-        __int64 high = array[0].high;
-        unsigned overlapLow = 0;
-        unsigned overlapHigh = 0;
-        BTINTERVAL *p = array;
-        for (unsigned i = 0; i < countHere; i++, p++) {
-            if (lesseq(p->low, 0)) {
-                p = array;
-                bool split = false;
-                for (unsigned j = 0; j < countHere && !split; j++, p++) {
-                    unsigned lo = (unsigned)(p->low - low) & maskLow;
-                    unsigned hi = (unsigned)(p->high - low) & maskHigh;
-                    unsigned lo2 = (unsigned)(p->high - high) & maskLow;
-                    unsigned hi2 = (unsigned)(p->high - high) & maskHigh;
-                    (void)lo2;
-                    (void)hi2;
-                    overlapLow |= lo;
-                    overlapHigh |= hi;
-                    if ((lo | hi) != 0)
-                        split = true;
-                }
-                if (!split)
-                    break;
+        if (!isPowerOfTwo(total) && !isPowerOfTwo(total + 1))
+            continue;
+        __int64 base = cases[0].low;
+        for (unsigned j = 0; j < n; j++) {
+            if (lesseq(0, cases[j].low)) {
+                base = cases[j].low;
+                break;
             }
         }
-        unsigned a = maskLow & overlapLow;
-        unsigned b = maskHigh & overlapHigh;
-        if ((a & b) == 0xffffffff)
-            break;
-        unsigned bits = CountBits(a) + CountBits(b);
-        unsigned shift = PosOfHighBit((unsigned __int64)overlapLow | ((unsigned __int64)overlapHigh << 32));
-        unsigned long long one = leftShiftOne((unsigned short)(shift + 1));
-        unsigned __int64 span = one - 1;
-        found++;
-        total = (unsigned __int64)(span | ((unsigned __int64)a | ((unsigned __int64)b << 32)));
-        (void)bits;
-        (void)total;
+        unsigned __int64 varying = 0;
+        if (n != 0) {
+            unsigned __int64 bitsOfType = mask;
+            CaseRange *p = cases;
+            unsigned left = n;
+            do {
+                unsigned __int64 low = (p->low - base) & bitsOfType;
+                unsigned __int64 high = (p->high - base) & bitsOfType;
+                unsigned __int64 changed = low ^ high;
+                if (changed)
+                    varying |= (leftShiftOne(PosOfHighBit(changed) + 1) - 1) | low;
+                else
+                    varying |= high;
+                p++;
+            } while (--left);
+        }
+        unsigned __int64 bits = mask & varying;
+        if (bits == ~(unsigned __int64)0)
+            continue;
+        unsigned __int64 size = leftShiftOne(CountBits(bits));
+        if (size > total + 1)
+            continue;
+        bits ^= mask;
+        sunflowerMask = bits;
+        offset = base;
+        if (size == total)
+            return i;
+        for (CaseRange *p = groups[i == 0]; ; p++) {
+            unsigned __int64 low = (p->low - offset) & mask;
+            unsigned __int64 high = (p->high - offset) & mask;
+            int found;
+            if (low <= high)
+                found = BtFindMissingFloret(low, high);
+            else
+                found = BtFindMissingFloret(0, high) || BtFindMissingFloret(low, mask);
+            if (found)
+                return i + 2;
+        }
     }
-    return result;
+    return -1;
 }
-
-

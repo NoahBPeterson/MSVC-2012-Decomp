@@ -19,7 +19,7 @@ struct MdLabelInfo {
 
 unsigned __fastcall MapOpcode(unsigned op);
 
-// @ 0x101ace70 open 95% layout: block order: the original tests the range with ja and falls through to its return 0 ahead of the switch; here the return 0 is last and the range is tested with sub ecx,-0x80 / jbe (the switch case order follows the source)
+// @ 0x101ace70 open 98% other: the range test of the switch: the original tests 0x6af with je ahead of ja, here ja comes first (with 0x6af tested by an if ahead of the switch the order is right, but the table index is then made with add -0x634 for sub 0x634); with that the block order is all that is left. Counts on the switch and on the range checks do not turn it
 long __fastcall WvmMdAdjustBranchLength(Tuple **pt, long offset, unsigned char condition, long delta)
 {
     Tuple *t = *pt;
@@ -33,10 +33,9 @@ long __fastcall WvmMdAdjustBranchLength(Tuple **pt, long offset, unsigned char c
     if (label->field_37->field_24 != condition)
         len += delta;
     len -= offset;
-    unsigned disp = len + 0x80;
-    if (disp <= 0xff)
+    if (len >= -0x80 && len <= 0x7f)
         return 0;
-    switch (t->opcode) {
+    switch ((unsigned)t->opcode) {
     case 0x63f: t->opcode = MapOpcode(0x627); break;
     case 0x640: t->opcode = MapOpcode(0x628); break;
     case 0x635: t->opcode = MapOpcode(0x62b); break;
@@ -87,7 +86,7 @@ struct tagARC {
 __int64 __fastcall allmul(__int64, __int64);
 __int64 __fastcall alldiv(__int64, __int64);
 
-// @ 0x100832c0 open 97% layout: every loop is rotated to a bottom test here where the original keeps them top-tested, so the zeroing of freq uses esi (known zero at the rotated exit) instead of an immediate; the head case is inline here and out of line there
+// @ 0x100832c0 forced 0,1,4,16,17,18,19,29,20,21,22,23,24,25,26,34,28,6,7,13,15,8,9,10,11,12,30,31,2,3,5,32,14,27,33; speed off; counts entry=1000 bi@9.0=0:0:0 bi@33.0=0:0:0 bi@41.0=0:0:0 fill
 void __fastcall propagate_freq(tagBLOCK *block, tagBLOCK *head)
 {
     int flags = block->flags;
@@ -117,9 +116,9 @@ void __fastcall propagate_freq(tagBLOCK *block, tagBLOCK *head)
     }
     block->flags = flags | 1;
     for (arc = block->outgoing; arc; arc = arc->nextOut) {
-        arc->freq = block->freq * arc->pct / 100000000;
+        arc->freq = arc->pct * block->freq / 100000000;
         if (arc->destination == head)
-            arc->backFreq = block->freq * arc->pct / 100000000;
+            arc->backFreq = arc->pct * block->freq / 100000000;
     }
     for (arc = block->outgoing; arc; arc = arc->nextOut) {
         if (arc->source->number < arc->destination->number)
@@ -179,7 +178,14 @@ DATABUF *__fastcall IfileAllocFixedBuf(unsigned long, int);
 void *__fastcall p2malloc(unsigned);
 void __fastcall CoffSpillIfilesToTmpFiles();
 
-// @ 0x1011f890 open 87% layout: the assert exits are folded into CoffUpdateChecksum's cold piece in the original, so they cannot be followed; the TLS block and the roles of n and the buffer pointer differ too
+static __forceinline int ModeOf(IfileThread *thread)
+{
+    int mode = thread->mode;
+    __assume(thread != 0);                          // Keeps both reads, as in the original.
+    return mode;
+}
+
+// @ 0x1011f890 open 89% layout: the assert exits are folded into CoffUpdateChecksum's cold piece in the original, so they cannot be followed; the TLS block and the roles of n and the buffer pointer differ too
 void __fastcall IfilePutNbytes(const char *buf, unsigned n, int fill)
 {
     if (!n)
@@ -223,24 +229,25 @@ void __fastcall IfilePutNbytes(const char *buf, unsigned n, int fill)
         b->flags &= 0xdf;
         if (n > room)
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xc68);
-        char *d = b->data + b->used;
         if (fill) {
-            memset(d, *buf, n);
-        } else if (n > 8) {
-            memcpy(d, buf, n);
+            memset(b->data + b->used, *buf, n);
         } else {
-            for (unsigned k = n; k; k--)
-                *d++ = *buf++;
+            char *d = b->data + b->used;
+            if (n > 8) {
+                memcpy(d, buf, n);
+            } else {
+                for (unsigned k = n; k; k--)
+                    *d++ = *buf++;
+            }
         }
         b->used += n;
     }
-    if (thread->mode) {
+    if (ModeOf(thread)) {
         char *p = b->data + b->used - n;
-        if (thread->mode != 1)
+        if (ModeOf(thread) != 1)
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x79e);
-        IfileSig *sig = thread->sig;
-        if (sig)
-            sig->field_1c = SigForPbCb(p, n, sig->field_1c);
+        if (thread->sig)
+            thread->sig->field_1c = SigForPbCb(p, n, thread->sig->field_1c);
     }
     f->written += n;
     g_103e6fe8 += n;

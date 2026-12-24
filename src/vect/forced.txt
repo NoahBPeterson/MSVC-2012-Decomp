@@ -55,3 +55,4 @@ vect/parallel_outline_b204.cpp  sub_101e81c0  101e81c0  csplit _upperArg$1; cspl
 vect/par_replacesymscallback.cpp  ?PAR_ReplaceSymsCallback@@YIXPAUtagSYMWALKDATA@@@Z  101e8a20  reg t195 esi
 vect/retype_float_b164.cpp  sub_101ea580  101ea580  spill t831; frame align pad; spill use; corder _use$1$3408 < _width$1$3402; reg s504 eax; reg s510 eax
 vect/set_widths_b164.cpp  sub_101eab50  101eab50  counts entry=1000 bi@17.0=0:0:0 fill; speed off; frame align pad; reg second ecx; corder _end$2707 < _here$2805; reg head eax
+vect/subq_101eaf20.cpp  ?Vectorize_PAR_OutlineAfterSplitSym@@YIXPAUtagFUNC@@0PAUtagSYM@@1AAV?$list@PAUtagSYM@@V?$UTCPoolAllocator@$0CB@PAUtagSYM@@@@@std@@PAUtagBV@@@Z  101eaf20  speed off; counts entry=0 bi@117.0=0:0:0 bi@153.0=0:0:0 fill; frame align pad; reg t514 ecx
