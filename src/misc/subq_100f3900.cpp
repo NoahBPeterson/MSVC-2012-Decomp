@@ -1,218 +1,469 @@
-// MscGlobalCtorOpt (misc.obj): a function that only runs static initializers (stores of
-// constants/addresses into globals) is folded into the data; returns 1 when it is dead.
-#include "tuple.h"
-
+// build: ltcg /Ob1
+// MscGlobalCtorOpt (misc.obj): the function that runs a file's dynamic initializers. A store of a constant into a global
+// becomes part of the global's static data; when no instruction is left, the function is not needed any more.
+struct tagMOD;
 struct tagSYM;
+struct tagSYMBOL;
 struct tagBLOCK;
-struct tagARC;
-struct INITIL {
-    INITIL *next;                   // 0x00
-    int kind;                       // 0x04
-    int f0c;                        // 0x0c
-    int f10;                        // 0x10
-    INITIL *sub;                    // guess
+struct tagBV;
+struct tagCALLGRAPHNODE;
+class rwlock {
+public:
+    void Release() throw();
 };
-struct tagFUNC {
-    void *entry;                    // 0x00
+extern rwlock *global_symtab_lock;
+class AutoWriteLock {
+    rwlock *lock;
+    bool held;
+public:
+    AutoWriteLock(rwlock *, char *, int) throw();
+    ~AutoWriteLock() { if (held) lock->Release(); }
+};
+
+struct TupleType {
+    unsigned bits;
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+};
+class Tuple {
+public:
+    void *field_0;
+    Tuple *next;
+    int opcode;
+    unsigned char kind;
+    unsigned char flags;                // 1: an instruction
+    unsigned char field_e;
+    unsigned char condition;
+    TupleType type;
+    int field_14;
+    Tuple *prev;
+    int field_1c;
+    int line;
+    tagSYM *sym;
+    union {
+        tagBLOCK *start;                // of the tuple that starts a block
+        __int64 value;                  // of an integer constant
+    };
+    Tuple *src;
+    Tuple *dst;
+    int field_38[4];
+    unsigned short intrinNum;
+
+    static void __fastcall RemoveDst(Tuple *t, Tuple *dst) throw();
+};
+struct tagSYMLINK {
+    int field_0;
+    tagSYMBOL *global;
+};
+struct tagSYM {
+    int field_0;
     int field_4;
-    void *fg;                       // 0x08
+    unsigned char kind;
+    unsigned char field_9[3];
+    union { tagSYMLINK *owner; tagSYM *self; };
+    int field_10;
+    int field_14;
+    Tuple *def;
+    int field_1c[3];
+    int offset;                         // 0x28
 };
 struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    tagARC *preds;                  // 0x08
-    tagARC *succs;                  // 0x0c
-    char pad_10[8];
-    unsigned flags;                 // 0x18
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-    char pad_24[0x84];
-    void *dom;                      // 0xa8
-    char pad_ac[0xc];
-    unsigned number;                // 0xb8
+    tagBLOCK *next;
+    int field_4[6];
+    Tuple *first;                       // 0x1c
+    Tuple *last;                        // 0x20
+    char field_24[0x9c - 0x24];
+    tagBV *dominators;                  // 0x9c
+    char field_a0[0xb8 - 0xa0];
+    unsigned long number;               // 0xb8
 };
 struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
+    tagBLOCK *first;
+    tagBLOCK *last;
+};
+struct tagFUNC {
+    tagSYMBOL *entry;
+    int field_4;
+    tagFLOWGRAPH *graph;
 };
 
-#define AT32(p, o) (*(int *)((char *)(p) + (o)))
-#define AT8(p, o)  (*(unsigned char *)((char *)(p) + (o)))
-#define AT16(p, o) (*(unsigned short *)((char *)(p) + (o)))
+enum INIT_TYPE { INIT_ADDRESS, INIT_DATA, INIT_SYMBOLIC, INIT_ZEROS = 8 };
+#pragma pack(push, 1)
+struct initil {
+    INIT_TYPE type;
+    initil *next;
+    int kind;                           // of INIT_ZEROS: the number of bytes
+    union { int offset; unsigned short size; };         // 0x0c: in the symbol; of one value
+    union { unsigned long key; signed char width; struct { char field_10[2]; }; };
+    char field_14[6];
+    int count;                          // 0x1a
 
-extern __declspec(thread) char tls_8[];
-extern Tuple *DAT_10d19450;
-extern Tuple *DAT_10d19454;
-extern Tuple *FreeGAllocSymList;
-extern int DbCtors;
-extern int DbCtorInstrs;
-extern int DbCtorDeadInstrs;
-extern int DbDeadCtors;
-extern int Ltcg;
-extern int Wvm_flag;
+    // The value of INIT_DATA stands unaligned at 0xe.
+    __forceinline __int64 &Value() { return *(__int64 *)((char *)this + 0xe); }
+};
+struct tagSYMDATA {
+    char field_0[0x4c];
+    unsigned char storage;              // 0x4c
+    unsigned char hasInitializer : 1;   // 0x4d
+    unsigned char : 7;
+    char field_4e[4];
+    unsigned char : 7;                  // 0x52
+    unsigned char field_52_7 : 1;
+    char field_53[0x5e - 0x53];
+    tagSYMDATA *initialized;            // 0x5e
+};
+struct tagSYMBOL {
+    char field_0[8];
+    tagMOD *module;                     // 0x08
+    tagSYMDATA *data;                   // 0x0c
+    char field_10[0x10];
+    unsigned flags;                     // 0x20
+    int field_24;
+    unsigned long key;                  // 0x28
+    char field_2c[8];
+    unsigned char kind;                 // 0x34
+    char field_35;
+    unsigned char emitted : 1;          // 0x36
+    unsigned char field_36_1 : 1;
+    unsigned char : 3;
+    unsigned char field_36_5 : 1;
+    unsigned char : 2;
+    initil *init;                       // 0x37
+    unsigned : 5;                       // 0x3b
+    unsigned storage : 4;
+    unsigned : 11;
+    unsigned field_3d_4 : 1;
+    unsigned : 11;
+    unsigned char : 1;                  // 0x3f
+    unsigned char segment : 3;
+    unsigned char : 4;
+    char field_40[0x58 - 0x40];
+    tagCALLGRAPHNODE *node;             // 0x58
+    unsigned codeFlags;                 // 0x5c
+    char field_60[0x8d - 0x60];
+    unsigned char field_8d;             // 0x8d
+    char field_8e[4];
+    tagSYMBOL *partner;                 // 0x92
+};
+#pragma pack(pop)
+struct tagSYMLIST {
+    tagSYMLIST *next;
+    tagSYMBOL *sym;
+};
 
-int __fastcall FbvTestBit(void *bv, unsigned n);
-int __fastcall ItfMovableInRange(Tuple *a, Tuple *b, Tuple *c);
-INITIL *__fastcall new_init(int kind);
-INITIL **__fastcall MscDoInitIl(Tuple *leaf, int count, INITIL **tail, int size);
-void __fastcall put_init(INITIL *in);
-void __fastcall SsrSegmap(void *ssr);
-void __fastcall SsrRemoveFromGAllocSymList(void *ssr, void *list);
-void __fastcall to_be_emitted(void *sym);
-void __fastcall TupRemoveDst(Tuple *t, Tuple *d);
-void __fastcall SduRemoveNoEffect(Tuple *t, int flag);
-void __fastcall SsrFree(void *ssr);
-int __fastcall ModGetL1KeyFromL2Key(int key);
-void __fastcall CgRemoveFromOrderList(Tuple *t);
-void __fastcall SsrRemoveFromDynamicInit(Tuple *t);
-int __fastcall FindInitializerSymbol(void *a, void *b);
-void __fastcall consider_initializer(void *a);
-void __fastcall Release(void *a);
-void __fastcall free_init(INITIL *in);
-int __fastcall ItfUseOrDefInRange(Tuple *a, Tuple *b, Tuple *c);
-void *__fastcall getmem(int pool, unsigned size);
+struct ThreadState {
+    char field_0[0x3b0];
+    tagSYMLIST *freeSymLists;           // 0x3b0
+    char field_3b4[0x848 - 0x3b4];
+    tagMOD *module;                     // 0x848
+    char field_84c[0xf5e8 - 0x84c];
+    Tuple *firstCall;                   // 0xf5e8
+    tagSYM *callSym;                    // 0xf5ec
+    char field_f5f0[0x123ec - 0xf5f0];
+    int field_123ec;                    // 0x123ec
+};
+// The thread's block, defined here so that this file's own link gives the state its real place, 8 bytes in.
+struct ThreadBlock { char field_0[8]; ThreadState state; };
+__declspec(thread) ThreadBlock tls_0;
 
-// @ 0x100f3900 open 35% partial: main store-folding loop and dead-ctor removal adapted from the 2005 misc.c with the 2012 callees (new_init, MscDoInitIl, put_init, to_be_emitted, SsrSegmap, SduRemoveNoEffect); the memcpy-intrinsic and partial-aggregate splice paths are condensed or missing
-int __fastcall MscGlobalCtorOpt(tagFUNC *f)
+extern tagSYMLIST *g_103e8164;          // the initializer functions seen
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled {
+    T value;
+public:
+    __forceinline operator T() const { return value; }
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
+
+// Nothing here throws: the original has no unwinding record.
+template<class T> T *MscListNew(int pool, T **freeList) throw();
+unsigned char FbvTestBit(tagBV *bv, unsigned long bit) throw();
+int ItfMovableInRange(Tuple *first, Tuple *last, Tuple *t) throw();
+Tuple *ItfUseOrDefInRange(Tuple *first, Tuple *last, Tuple *leaf) throw();
+Tuple *SduRemoveNoEffect(Tuple *t, int flag) throw();
+initil *new_init(INIT_TYPE type) throw();
+initil **MscDoInitIl(initil **link, tagSYM *unused, Tuple *value, int size, int count) throw();
+initil *put_init(initil *init, tagSYMBOL *sym) throw();
+void free_init(initil *init) throw();
+void SsrSegmap(tagSYMBOL *sym, int flag) throw();
+int SsrFree(tagSYMBOL *sym) throw();
+void SsrRemoveFromDynamicInit(tagSYMBOL *sym) throw();
+int to_be_emitted(tagSYMBOL *sym, int flag) throw();
+void consider_initializer(tagSYMBOL *sym, tagMOD *module) throw();
+void CgRemoveFromOrderList(tagCALLGRAPHNODE *node) throw();
+class SymbolEmission {
+public:
+    static tagSYMBOL *__fastcall FindInitializerSymbol(tagSYMBOL *sym, int remove) throw();
+};
+
+enum { KIND_SYM = 2, KIND_ADDR = 3, KIND_FUNC = 4, KIND_INT = 7, KIND_REAL = 8, KIND_CALL = 0x12, KIND_BLOCK = 0x19 };
+
+// The mask in a local, returned by value, keeps the full-width `and eax, 0x18` of the original (docs/codegen.md).
+static __forceinline int IsAddress(Tuple *leaf)
 {
-    char *state = tls_8;
-    void *e = f->entry;
-    Tuple *t;
-    Tuple *end;
-    Tuple *last;
-    int left = 0;
-    Tuple *n;
-
+    int mask = (1 << leaf->kind) & 0x18;
+    return mask;
+}
+static __forceinline Tuple *Next(Tuple *t) { Tuple *next = t->next; __assume(t != 0); return next; }
+static __forceinline Tuple *FirstCall()
+{
+    ThreadState *state = &tls_0.state;
+    Tuple *call = state->firstCall;
     __assume(state != 0);
-    if ((AT32(e, 0x50) & 0x400000) != 0)
-        return 0;
-    DbCtors++;
-    n = FreeGAllocSymList != 0 ? (Tuple *)FreeGAllocSymList : (Tuple *)getmem(4, 8);
-    if (FreeGAllocSymList != 0) {
-        FreeGAllocSymList = (Tuple *)AT32(n, 0);
-        AT32(n, 4) = 0;
+    return call;
+}
+static __forceinline tagSYM *CallSym()
+{
+    ThreadState *state = &tls_0.state;
+    tagSYM *sym = state->callSym;
+    __assume(state != 0);
+    return sym;
+}
+static __forceinline unsigned char Bit36_1(tagSYMBOL *sym) { unsigned char bit = sym->field_36_1; return bit; }
+static __forceinline unsigned Bit3d_4(tagSYMBOL *sym) { unsigned bit = sym->field_3d_4; __assume(sym != 0); return bit; }
+static __forceinline int Segment(tagSYMBOL *sym) { int segment = sym->segment; return segment; }
+static __forceinline int Kind(tagSYMBOL *sym) { int kind = sym->kind; __assume(sym != 0); return kind; }
+static __forceinline int MovableOver(Tuple *call, Tuple *t) { return ItfMovableInRange(call, call, t); }
+static __forceinline Tuple *UsedBy(Tuple *call, Tuple *leaf) { return ItfUseOrDefInRange(call, call, leaf); }
+
+// The bytes that a record of static data stands for.
+static __forceinline int RecordSize(initil *record)
+{
+    int size;
+    switch (record->type) {
+    case INIT_DATA:
+        size = record->size * record->count;
+        break;
+    case INIT_SYMBOLIC:
+        size = record->width;
+        break;
+    case INIT_ZEROS:
+        size = record->kind;
+        break;
     }
-    AT32(n, 4) = (int)e;
-    AT32(n, 0) = (int)DAT_10d19454;
-    DAT_10d19454 = n;
-    last = 0;
-    for (n = DAT_10d19450; n != 0; n = n->next)
-        last = n;
-    end = (Tuple *)AT32(((tagFLOWGRAPH *)(*(void **)((char *)f + 8)))->last, 0x20);
-    for (t = ((tagFLOWGRAPH *)(*(void **)((char *)f + 8)))->first->first; t != end;) {
-        Tuple *nx = t->next;
-        if (t->kind != 0x19 && (t->flags & 1) != 0) {
-            unsigned op = t->opcode;
-            DbCtorInstrs++;
-            left++;
-            if (op == 0x510 || op == 0x525 || (t->kind == 0x12 && AT16(t, 0x30) == 0xad)) {
-                Tuple *dst;
-                Tuple *src;
-                tagSYM *gsym = 0;
-                int count = 1;
-                unsigned size;
-                if (t->kind == 0x12 && AT16(t, 0x30) == 0xad) {
-                    Tuple *a0 = (Tuple *)AT32(t->src, 0);
-                    dst = (Tuple *)AT32(AT32(AT32(a0, 0x18), 0x14), 0x28);
-                    src = (Tuple *)((Tuple *)AT32(AT32(AT32(AT32(*(unsigned *)AT32(a0, 0), 0x18), 0x14), 0x28), 0x18), 0);
-                    size = 1;
-                } else {
-                    dst = t->dst;
-                    src = t->src;
-                    size = dst->type.bits & 0xfff;
-                    if (dst->kind == 2 && (Wvm_flag == 0 || src->kind != 0x1d))
-                        gsym = (tagSYM *)dst->sym;
-                }
-                if (gsym != 0 && (AT32(gsym, 0x20) & 0x20000000) == 0 && (AT32(gsym, 0x20) & 0x800) == 0
-                    && FbvTestBit(((tagBLOCK *)AT32(f->fg, 4))->dom, ((tagBLOCK *)AT32(f->fg, 4))->number) != 0
-                    && (DAT_10d19450 == 0 || ItfMovableInRange(DAT_10d19450, last, t) != 0)) {
-                    INITIL *in = new_init(0);
-                    in->f10 = AT32(gsym, 0x28);
-                    in->f0c = AT32(dst, 0x24);
-                    AT32(gsym, 0x20) |= 0x80;
-                    if (count * size != 0)
-                        MscDoInitIl(src, size, &in->sub, count);
-                    *(void **)&state[0x850] = (void *)AT32(gsym, 8);
-                    put_init(in);
-                    *(void **)&state[0x850] = (void *)AT32(e, 8);
-                    if ((AT32(gsym, 0x20) & 0x200) == 0 || (AT8(AT32(gsym, 0xc), 0x53) & 0x80) != 0) {
-                        if ((AT32(gsym, 0x20) & 0x20) != 0 && Ltcg != 0)
-                            SsrFree((void *)AT32(gsym, 0xc));
-                        AT32(gsym, 0x37) = (AT32(gsym, 0x37) & 0xfffebfff) | 0x8000;
-                        AT32(gsym, 0xc) = 0;
-                        SsrSegmap((void *)gsym);
-                    }
-                    if (AT8(gsym, 0x30) == 1 && (AT32(gsym, 0x20) & 0x4000) != 0) {
-                        AT32(gsym, 0x20) &= 0xffffbfff;
-                        SsrRemoveFromGAllocSymList((void *)gsym, (void *)((char *)AT32(gsym, 8) + 0x20));
-                    }
-                    to_be_emitted(gsym);
-                    left -= (op == 0x510) ? 1 : (op != 0x525 ? 4 : 1);
-                    DbCtorDeadInstrs += (op == 0x510) ? 1 : 1;
-                    if (t->dst != 0)
-                        TupRemoveDst(t, t->dst);
-                    SduRemoveNoEffect(t, 1);
-                }
-            }
+    return size;
+}
+
+// Fills a gap with zero bytes and gives the link behind it.
+static __forceinline initil **AddZeros(initil **link, int count)
+{
+    *link = new_init(INIT_DATA);
+    (*link)->count = count;
+    (*link)->size = 1;
+    (*link)->kind = 2;
+    (*link)->Value() = 0;
+    return &(*link)->next;
+}
+
+// @ 0x100f3900 open 92% regalloc: whole body with the same calls. With frame align on, conv MscDoInitIl dead=1, AutoWriteLock dead=2,3 and t esi, value edi, global ebx, entry edi forced the frame has the original size; the registers of the short-lived values, the slots and the block order are left. fit did not prove it
+int MscGlobalCtorOpt(tagFUNC *func)
+{
+    int unneeded = 0;
+    tagSYMBOL *entry = func->entry;
+    int left = 0;
+    tagSYMLIST *seen = MscListNew<tagSYMLIST>(5, &tls_0.state.freeSymLists);
+    seen->sym = entry;
+    seen->next = g_103e8164;
+    g_103e8164 = seen;
+
+    Tuple *block;
+    Tuple *last = func->graph->last->last;
+    Tuple *next;
+    for (Tuple *t = func->graph->first->first->next; t != last; t = next) {
+        next = t->next;
+        if (t->kind == KIND_BLOCK) {
+            block = t;
+            continue;
         }
-        t = nx;
-        if (nx == end)
-            break;
-    }
-    if (left != 0)
-        return left == 0;
-    {
-        int key = AT32(e, 0x28);
-        Tuple *m;
-        if (Ltcg != 0)
-            key = ModGetL1KeyFromL2Key(key);
-        m = (Tuple *)AT32(*(void **)&state[0x850], 0x24);
-        while (m != 0 && (AT32(AT32(m, 4), 0x33) == 0 || AT32(AT32(AT32(AT32(m, 4), 0x33), 4), 8) != (unsigned)key))
-            m = (Tuple *)AT32(m, 0);
-        DbDeadCtors++;
-        if ((AT8(AT32(m, 4), 0x32) & 3) == 0) {
-            Tuple *h;
-            AT8(AT32(m, 4), 0x32) |= 1;
-            AT8(AT32(m, 4), 0x32) |= 2;
-            h = (Tuple *)AT32(*(void **)&state[0x850], 0x24);
-            if (m == h) {
-                AT32(*(void **)&state[0x850], 0x24) = AT32(m, 0);
+        if (!(t->flags & 1))
+            continue;
+        left++;
+        if (!(t->opcode == 0x510 || t->opcode == 0x525 || (t->kind == KIND_CALL && t->intrinNum == 0xad)))
+            continue;
+
+        Tuple *dst, *value, *from;
+        int size, count;
+        if (t->kind == KIND_CALL && t->intrinNum == 0xad) {     // memset
+            Tuple *arg = t->src;
+            dst = arg->sym->def->src;
+            if (dst->kind != KIND_ADDR)
+                continue;
+            value = Next(arg)->sym->def->src;
+            from = Next(Next(arg))->sym->def;
+            Tuple *length = from->src;
+            if (length->kind != KIND_INT)
+                continue;
+            size = 1;
+            __int64 bytes = length->value;
+            count = (int)bytes;
+        } else {
+            dst = t->dst;
+            value = t->src;
+            size = dst->type.Size();
+            count = 1;
+            if (dst->kind != KIND_SYM)
+                continue;
+            if (tls_0.state.field_123ec && value->kind == KIND_FUNC)
+                continue;
+            from = t->prev;
+        }
+        if (value->kind != KIND_INT && value->kind != KIND_REAL && !IsAddress(value) && value->kind != KIND_SYM)
+            continue;
+        if (IsAddress(value) && size != 8)
+            continue;
+        tagSYM *sym = dst->sym;
+        if (sym->kind != 8 && sym->kind != 7)
+            continue;
+        tagSYMBOL *global = sym->owner->global;
+        if ((global->flags & 0x200) && (global->data->storage == 3 || global->data->field_52_7))
+            continue;
+        if (global->flags & 0x20000000)
+            continue;
+        if ((global->flags & 0x800) && !(global->flags & 0x480))
+            continue;
+        if (Bit36_1(global))
+            continue;
+        tagSYMBOL *source;
+        if (value->kind == KIND_ADDR) {
+            if (value->sym->kind != 7 && value->sym->kind != 8)
+                continue;
+        } else if (value->kind == KIND_SYM) {
+            tagSYM *read = value->sym;
+            source = read->owner->global;
+            if (read->self != read)
+                continue;
+            if (read->kind != 7 && read->kind != 8)
+                continue;
+            if (source->storage == 2 || source->storage == 3)
+                continue;
+            if (Segment(source) != 4 && !(source->flags & 0x4000) && (source->flags & 0x2000))
+                continue;
+            if (Segment(source) != 4 && FirstCall() && UsedBy(FirstCall(), value))
+                continue;
+        }
+        if (!FbvTestBit(func->graph->last->dominators, block->start->number))
+            continue;
+        if (FirstCall() && (!CallSym() || sym->owner != CallSym()->owner) &&
+            !MovableOver(FirstCall(), t))
+            continue;
+        if (!ItfMovableInRange(func->graph->first->first, from, t))
+            continue;
+
+        {
+            AutoWriteLock guard(global_symtab_lock, 0, 0);
+            if (!(global->flags & 0x480)) {
+                if (!(value->kind == KIND_INT && value->value == 0) &&
+                    !(value->kind == KIND_SYM && !(source->flags & 0x480))) {
+                    initil *init = new_init(INIT_ADDRESS);
+                    init->key = global->key;
+                    init->offset = sym->offset;
+                    global->flags |= 0x80;
+                    MscDoInitIl(&init->next, 0, value, size, count);
+                    tls_0.state.module = global->module;
+                    put_init(init, global);
+                    tls_0.state.module = entry->module;
+                    if (!(global->flags & 0x200) || global->data->field_52_7) {
+                        if ((global->flags & 0x20) && Ltcg)
+                            SsrFree((tagSYMBOL *)global->data);
+                        global->data = 0;
+                        global->segment = 2;
+                        SsrSegmap(global, 0);
+                    }
+                    if (Kind(global) == 1 && (global->flags & 0x4000))
+                        SsrRemoveFromDynamicInit(global);
+                    to_be_emitted(global, global->field_36_5);
+                    if (global->flags & 0x20) {
+                        SymbolEmission::FindInitializerSymbol(entry, 0)->data->initialized = global->data;
+                        global->data->hasInitializer = 1;
+                    }
+                }
             } else {
-                Tuple *p = (Tuple *)AT32(h, 0);
-                for (; p != m; p = (Tuple *)AT32(p, 0))
-                    h = p;
-                AT32(h, 0) = AT32(m, 0);
-            }
-            AT32(m, 0) = 0;
-            AT32(m, 0) = (int)FreeGAllocSymList;
-            FreeGAllocSymList = m;
-            if (AT32(e, 0x88) != 0) {
-                Tuple *cg = (Tuple *)AT32(e, 0x88);
-                if (AT32(cg, 0x1c) != 0) {
-                    *(unsigned *)AT32(cg, 0x1c) = AT32(cg, 0x18);
-                    if (AT32(cg, 0x18) != 0)
-                        AT32(AT32(cg, 0x18), 0x1c) = AT32(cg, 0x1c);
+                initil *head = global->init;
+                initil **before = 0;
+                int start = head->offset;
+                initil **link = &head->next;
+                int end = start;
+                for (initil *record = *link; record && end <= sym->offset; record = *link) {
+                    end += RecordSize(record);
+                    before = link;
+                    link = &record->next;
                 }
-                AT32(cg, 0x18) = 0;
-                AT32(cg, 0x1c) = 0;
-            }
-            if (AT32(e, 0x94) != 0 && (AT32(e, 0x37) & 0x80000) == 0) {
-                Tuple *o = (Tuple *)AT32(e, 0x94);
-                AT32(o, 0x50) &= 0xffffffdf;
-                if (AT32(o, 0x88) != 0) {
-                    Tuple *cg = (Tuple *)AT32(o, 0x88);
-                    if (AT32(cg, 0x1c) != 0) {
-                        *(unsigned *)AT32(cg, 0x1c) = AT32(cg, 0x18);
-                        if (AT32(cg, 0x18) != 0)
-                            AT32(AT32(cg, 0x18), 0x1c) = AT32(cg, 0x1c);
+                if (link == &head->next) {                  // before all of the data
+                    int gap = start - count * size - sym->offset;
+                    if (gap < 0)
+                        continue;
+                    initil *rest = *link;
+                    initil **tail = MscDoInitIl(link, 0, value, size, count);
+                    if (gap)
+                        tail = AddZeros(tail, gap);
+                    *tail = rest;
+                    head->offset = sym->offset;
+                } else if (end <= sym->offset) {            // behind it
+                    int gap = sym->offset - end;
+                    if (gap < 0)
+                        continue;
+                    initil *rest = *link;
+                    if (gap > 0)
+                        link = AddZeros(link, gap);
+                    *MscDoInitIl(link, 0, value, size, count) = rest;
+                } else {                                    // inside a record
+                    initil *record = *before;
+                    int length;
+                    if (record->type != INIT_DATA && record->type != INIT_ZEROS) {
+                        if (IsAddress(value))
+                            continue;
+                        continue;
                     }
-                    AT32(cg, 0x18) = 0;
-                    AT32(cg, 0x1c) = 0;
+                    if (record->type == INIT_DATA)
+                        length = record->size * record->count;
+                    else
+                        length = record->kind;
+                    int stored = count * size;
+                    if (end < sym->offset + stored)
+                        continue;
+                    end -= length;
+                    if (record->type == INIT_DATA && *(int *)&record->Value() != 0 && length != value->type.Size())
+                        continue;
+                    int gap = sym->offset - end;
+                    if (gap > 0)
+                        before = AddZeros(before, gap);
+                    initil **tail = MscDoInitIl(before, 0, value, size, count);
+                    int behind = length - stored - sym->offset + end;
+                    if (behind > 0) {
+                        if (record->type == INIT_DATA) {
+                            record->count = behind;
+                            record->size = 1;
+                        } else {
+                            record->kind = behind;
+                        }
+                        *tail = record;
+                    } else {
+                        *tail = record->next;
+                        record->next = 0;
+                        free_init(record);
+                    }
                 }
+                consider_initializer(global, global->module);
             }
-            AT8(e, 0x32) &= 0xfc;
-            return left == 0;
+        }
+        left -= t->opcode == 0x510 ? 1 : t->opcode == 0x525 ? 1 : 4;
+        if (t->dst)
+            Tuple::RemoveDst(t, t->dst);
+        SduRemoveNoEffect(t, 1);
+    }
+    if (left == 0) {
+        AutoWriteLock guard(global_symtab_lock, 0, 0);
+        unneeded = 1;
+        SymbolEmission::FindInitializerSymbol(entry, 1);
+        entry->field_8d &= ~8;
+        if (entry->node)
+            CgRemoveFromOrderList(entry->node);
+        tagSYMBOL *partner = entry->partner;
+        if (partner && !Bit3d_4(entry)) {
+            partner->emitted = 0;
+            partner->codeFlags &= ~0x20;
+            if (partner->node)
+                CgRemoveFromOrderList(partner->node);
         }
     }
-    return 0;
+    return unneeded;
 }

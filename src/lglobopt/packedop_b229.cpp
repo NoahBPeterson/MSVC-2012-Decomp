@@ -138,6 +138,11 @@ static __forceinline tagSYM *RegOf(Tuple *t)
 #define IS_XMM(x) ((x)->kind == 1 && ((RegOf(x)->regNumber >= 0x70 && RegOf(x)->regNumber <= 0x7f) || \
                                       (RegOf(x)->regNumber >= 0x90 && RegOf(x)->regNumber <= 0x15f)))
 
+// The same test, spelled with 0x7f asked before 0x70. That order is only for the bytes: the original has it in the first
+// five tests, probably from its profile, and forcing a profile here also moves blocks to the cold part.
+#define IS_XMM_FREQUENT(x) ((x)->kind == 1 && (!(RegOf(x)->regNumber > 0x7f || RegOf(x)->regNumber < 0x70) || \
+                                               (RegOf(x)->regNumber >= 0x90 && RegOf(x)->regNumber <= 0x15f)))
+
 static __forceinline tagSYM *Registers() { tagSYM *table = tls_140.registers; __assume(table != 0); return table; }
 static __forceinline unsigned FullNumber(tagSYM *reg) { __assume(reg != 0); return reg->fullReg->regNumber; }
 
@@ -153,7 +158,7 @@ static __forceinline Tuple *WholeReg(Tuple *leaf, TupleType type)
 }
 
 // Four bits for each register: whether its 32-bit lane is known to be zero.
-// @ 0x1019e9e0 open 94%
+// @ 0x1019e9e0 forced 0,1,3,4,5,6,7,8,9,10,11,62,63,65,66,67,69,70,71,73,74,75,76,51,102,103,104,105,109,110,111,115,116,117,119,120,121,77,81,82,83,85,114,2~,106,107,86,87,89,90,91,92,93,94,95,97,98,100,101,68,118,78,80,84,99,108,79/12,13,14,52,53,54,55,56,57,58,59,60,61,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,64~,72~,88~,96~,112,113; cse L9#3 off; cse L10#8 off; swap 280; reg _t$1#1 edx; reg t1333 edx; reg t1334 ecx; reg t1335 ecx; reg t1422#1 ecx; reg _table$1 ecx; reg t1338 ecx; order 0 13 < 11
 int __fastcall LgoCheckNConvertToPackedOperation(Tuple *t, tagBV *zero, tagBV *written, tagBV *writtenScalar,
                                                  Tuple **volatileOut)
 {
@@ -164,15 +169,15 @@ int __fastcall LgoCheckNConvertToPackedOperation(Tuple *t, tagBV *zero, tagBV *w
     unsigned dstReg = XmmIndex(dst->reg);
     unsigned srcReg;
 
-    if (IS_XMM(src))
+    if (IS_XMM_FREQUENT(src))
         srcReg = XmmIndex(src->reg);
 
     switch (t->opcode) {
     case 0x68:
     case 0x417:
-        if (IS_XMM(src) && !FbvTestBit(zero, srcReg * 4 + 1))
+        if (IS_XMM_FREQUENT(src) && !FbvTestBit(zero, srcReg * 4 + 1))
             return 0;
-        if (!IS_XMM(src))
+        if (!IS_XMM_FREQUENT(src))
             load = 0x159;
         packed = 0x62;
         FbvSetBit(written, dstReg * 4 + 3);
@@ -204,9 +209,9 @@ int __fastcall LgoCheckNConvertToPackedOperation(Tuple *t, tagBV *zero, tagBV *w
 
     case 0x65:
     case 0x414:
-        if (IS_XMM(src) && (!FbvTestBit(zero, srcReg * 4 + 3) || !FbvTestBit(zero, srcReg * 4 + 2)))
+        if (IS_XMM_FREQUENT(src) && (!FbvTestBit(zero, srcReg * 4 + 3) || !FbvTestBit(zero, srcReg * 4 + 2)))
             return 0;
-        if (!IS_XMM(src))
+        if (!IS_XMM_FREQUENT(src))
             load = 0x154;
         packed = 0x5e;
         FbvSetBit(written, dstReg * 4 + 3);
@@ -282,3 +287,6 @@ int __fastcall LgoCheckNConvertToPackedOperation(Tuple *t, tagBV *zero, tagBV *w
         Tuple::ReplaceDst(t, dst, WholeReg(dst, dst->type.Size() == 8 ? g_103fa2bc : g_103fa2b8));
     return 1;
 }
+
+// Another caller asks for the whole register, as elsewhere in c2: without one the link takes the flag for a constant.
+tagSYM *__fastcall WholeRegisterOf(tagSYM *sym) { return MscGetCorrespondingXMMRegister(sym, 1); }
