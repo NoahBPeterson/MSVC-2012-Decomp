@@ -74,7 +74,7 @@ static __forceinline unsigned char Equal(tagBV *a, tagBV *b)
     if (a->bitCount != b->bitCount)
         return 0;
     unsigned count = (a->bitCount + 63) >> 6;
-    BitWord *left = a->words, *right = b->words;
+    BitWord *right = b->words, *left = a->words;
     for (unsigned i = 0; i < count; ++left, ++right, ++i)
         if (*left != *right)
             return 0;
@@ -108,7 +108,7 @@ void FgCorrectDominatorsGraph(tagFLOWGRAPH *graph)
     }
 }
 
-// @ 0x101096a0 open 89% regalloc: pointer spills across the two-predecessor intersection
+// @ 0x101096a0 forced 0,2,3,4,5,6,7,12,13,14,20,21,22,23,24,25,26,29,30,31,32,27,28,8,9,10,11,15,16,17,18,19,1; speed on; frame align pad; reg _arc$1 ebx; prio _arc$1 first; prio _work$1 last; reg _b$1 edi; prio _b$1 first; reg _i$1 ebx; reg _out$1 ebx; reg _old$1 ecx; reg _right$1 eax; reg t579 edx; reg _out$2 ecx; reg t540 ecx; reg _left$1 esi; reg t579#2 eax; reg t544 eax; reg _work$1#2 ecx; prio _right$1 first
 void FgComputeDominatorsGraph(tagFLOWGRAPH *graph)
 {
     tagBLOCK *entry = graph->first;
@@ -121,37 +121,42 @@ void FgComputeDominatorsGraph(tagFLOWGRAPH *graph)
                 continue;
             tagARC *arc = b->incoming;
             if (arc->nextIn && !arc->nextIn->nextIn) {
-                BitWord *left = arc->source->dom->words;
-                BitWord *right = arc->nextIn->source->dom->words;
+                BitWord *left = arc->nextIn->source->dom->words;
+                BitWord *right = arc->source->dom->words;
                 BitWord *out = work->words;
                 unsigned n = (work->bitCount + 63) >> 6;
                 do {
-                    *out++ = *left++ & *right++;
+                    *out = *left & *right;
+                    ++right;
+                    ++left;
+                    ++out;
                 } while (--n);
             } else {
-                tagBV *first = arc->source->dom;
                 BitWord *out = work->words;
+                tagBV *first = arc->source->dom;
                 BitWord *in = first->words;
                 unsigned n = (first->bitCount + 63) >> 6;
                 do {
                     *out++ = *in++;
                 } while (--n);
                 for (arc = arc->nextIn; arc; arc = arc->nextIn) {
-                    tagBV *other = arc->source->dom;
                     out = work->words;
+                    tagBV *other = arc->source->dom;
                     in = other->words;
                     n = (other->bitCount + 63) >> 6;
                     do {
-                        *out++ &= *in++;
+                        *out &= *in;
+                        ++out;
+                        ++in;
                     } while (--n);
                 }
             }
             work->words[b->number >> 6] |= BIT_masks[b->number & 63];
             tagBV *old = b->dom;
             if (!Equal(work, old)) {
-                changed = 1;
                 b->dom = work;
                 work = old;
+                changed = 1;
             }
         }
     } while (changed);
