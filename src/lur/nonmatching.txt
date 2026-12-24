@@ -5,7 +5,6 @@
 100869c0  open  other: needs the exact unroll-amount interface and the profiled block order
 10086ac0  open  87% regalloc: every branch and call is the original's; the original keeps the 2 of the loops' lower
 10088650  open  81% layout: prefetch guards are profile-cold in original (moved to far block); build keeps checks inline and 64-bit a*b/limit compare shape differs
-10088d90  open  89% regalloc: whole-body regalloc/frame/block-order; volatile opcode improved 87->89%; orig uses and-esp aligned frame + different prologue/reg plan, 55+ insns differ (profiled cold blocks)
 10089ad0  open  84% layout: the NoCodeGenPass path, repeated kind tests and recursive call are placed differently
 1008a0f0  open  layout: the profiled build moves all but the TLS guard into a cold piece, keeps the worklist in a fixed 16-entry frame array and rotates several loops; this compiler lays the body out inline, so the block placement and the register assignment of the hot/cold paths cannot be reproduced without the profile
 1008a140  open  84% layout: both fallback opcode chains are cold in the original and the operand cursor takes a different spill slot
