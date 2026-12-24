@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-100c42b0  -  10% partial: only the WvmInstrForm/WvmInstrEncodeStd table lookup and the switch entry are sketched; every encoding case (the g_100c4460 jump table), the fixup paths and the cold blocks are missing

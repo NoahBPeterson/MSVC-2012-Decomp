@@ -39,11 +39,15 @@ int ListContainsSymbol(_tag_NSYMLIST *list, tagSYMBOL *sym) { return Contains(li
 
 static __forceinline int ChecksWrites()
 {
-    unsigned mode = TLS_STATE.module->flags >> 27 & 0xf;
-    return mode >= 1 && mode <= 3;
+    unsigned mode = Read_module(&TLS_STATE)->flags >> 27 & 0xf;
+    if (mode < 1)
+        return 0;
+    if (mode > 3)
+        return 0;
+    return 1;
 }
 
-// @ 0x101c4be0 open
+// @ 0x101c4be0 open 85% regalloc: with `conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; frame align on; corder _fn$1 < _skip$1` one instruction is left: the original loads `fn` back into esi before `mov ecx, esi` for the last BGIShadowUnsafeParams, ours loads ecx directly. Tried: reg, prio, spill and recalc lines on `fn`, guessed counts, the lock part as an inline function, copies of `fn`, __assume accessors
 void BGISecondPass(tagFUNC *fn)
 {
     TLS_STATE.secondPass = 1;

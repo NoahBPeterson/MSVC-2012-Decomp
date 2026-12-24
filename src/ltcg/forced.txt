@@ -11,6 +11,7 @@ ltcg/read_module.cpp  ?LtcgReadGlobals@@YIXPAUtagMOD@@@Z  100f8000  0,2,4,5,6,1/
 ltcg/messages.cpp  ?LtcgWarnAboutDifferentSizeSymbols@@YIXXZ  100f80c0  0,7,1/2,3,4,5,6; reg b ebx; reg saved eax; reg t199 edx
 ltcg/support.cpp  ?LtcgAddToMappedILByteCount@@YIXI@Z  100fd7c0  frame align pad; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 ltcg/subq_100fd800.cpp  ?LtcgMapFile@@YIPAXPAGKKPAIH@Z  100fd800  0,1,2,3,4,5,6,8,11,12,7,20,22,24,25,26,27,28,29,31,32,33,34,30/9,10,13,14,15,16,17,18,19,21,23; frame align on
+ltcg/cache_policy.cpp  ?LtcgCachePolicy@@YIXIH@Z  100fd990  0,9,10,14,2,3,4,5,6,15,12,13,1/11,16,20,22,23,24,25,26,27,31,28,29,21~,30,17,18,19,7,8; counts entry=1000 bi@13.0=0:0:0 bi@53.0=0:0:0 fill; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; speed off; reg ?ILMapThreshold@@3V?$AccessControlled@IVValidateNoWorkerWrite@@@@A$1 ecx; reg ?g_103e7f9c@@3IA eax; reg t173 edx; reg t181 edx; shrinkwrap off
 ltcg/object_maps.cpp  ?LtcgNewObj@@YIPAUtagOBJMAPLIST@@PAUtagMOD@@@Z  100fda40  0,1,2,3,5,4
 ltcg/savant_b177.cpp  ?LtcgDirective@@YIXPBDPAD0H@Z  101006b0  0,1,2,3,5,6,7,8,9,10,11,13,17,18,19,20,24,25,14,15,16,21,22,23,4/12
 ltcg/trace.cpp  ?LtcgWriteMbyte@@YIXPBDH@Z  101007e0  swap 5

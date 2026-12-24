@@ -26,5 +26,6 @@ wpabu/temp_sdsu.cpp  ?WpaBUIsTempSDSU@@YIHPAVTuple@@@Z  1019ff30  0,3,10,11,1/9,
 wpabu/caller_marks.cpp  ?WpaBUSetUnoptimizedCaller@@YIXPAUtagCALLGRAPHNODE@@@Z  101a4d70  0,1,2,9,10,11,3,4,7,8/5,6; shrinkwrap off
 wpabu/noaliveptr.cpp  ?WpaBUInstrHasNoAlivePtrResults@@YIHPAVTuple@@@Z  101acad0  0,7,8,10,11,1,2,3,4,5,6,9
 wpabu/wpabuaddparameterrestrictnessdependencies.cpp  ?WpaBUAddParameterRestrictnessDependencies@@YIXPAUtagFUNC@@@Z  101ecbf0  frame align pad
+wpabu/collect_restrict.cpp  ?WpaBUCollectRestrictParams@@YIXPAVTuple@@@Z  101ecce0  frame align pad; reg _def$1 eax; reg _info$1 ecx
 wpabu/wpabu.cpp  ?WpaBUMakeAsmConserv@@YIXPAVTuple@@W4WPA_PHASE@@@Z  101ecf00  conv ?WpaSetSymNoRestrict@@YIXPAUtagSYM@@W4WPA_PHASE@@@Z dead=1; reg t375 ecx
 wpabu/noalias_intrinsic.cpp  ?WpaTupIsWvmNoAliasIntrinsicCall@@YIHPAVTuple@@H@Z  101ed050  0,2,3,4,5,6,7,8,1
