@@ -67,7 +67,7 @@ int __fastcall RealsAreEqual(const s_realt *a, const s_realt *b)
     return _FMcompare(1, a, b) && _FMcompare(3, b, a);
 }
 
-// @ 0x100b55e0 open 93% layout: whole body, and byte-exact with the lines `frame:align=on` and `layout:0,2,4,5,6,7,8,25,26,21,22,10,11,3,13,14,15,16,17,18,19,20,9,12,1,24/23`. The check cannot see it: case 8 stands in a cold piece (0x102be097, 25 bytes) that only the jump table reaches, data/functions.csv lists that piece as a function of its own, and tools/lib/linked.py looks for cold pieces behind jumps only
+// @ 0x100b55e0 forced 0,2,4,5,6,7,8,25,26,21,22,10,11,3,13,14,15,16,17,18,19,20,9,12,1,24/23; frame align on
 unsigned char __fastcall Tuple::AreSameFinalLeaf(Tuple *a, Tuple *b)
 {
     if (!a)

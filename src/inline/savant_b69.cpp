@@ -323,7 +323,9 @@ struct InlSym {
     char field_10[8];
     Tuple *definition;                              // 0x18
     int field_1c;                                   // 0x1c
-    char field_20[0x14];
+    char field_20[8];
+    int field_28;                                   // 0x28
+    char field_2c[8];
     tagARGMAP *argMap;                              // 0x34: of a formal
 };
 // One formal, and what the call passes for it.
@@ -331,8 +333,6 @@ struct tagARGMAP {
     tagARGMAP *next;                                // 0x0
     char field_4[8];
     Tuple *substitute;                              // 0xc: the expression that replaces the formal, if any
-    char field_10[0x18];
-    int field_28;                                   // 0x28
 };
 struct OutlinedBlock {
     char field_0[0x1c];
@@ -369,8 +369,9 @@ int SduTreeQuerySideEffect(Tuple *t);
 int SduTreeQuerySideEffect2(Tuple *t);
 int ExpressionIsTooExpensive(Tuple *t);
 
-// The bits of a leaf's kind in a set of them, as a mask that is tested.
-static __forceinline unsigned KindMask(Tuple *leaf, unsigned kinds)
+// The bits of a leaf's kind in a set of them, as a mask that is tested. (`Place` numbers the places that call an
+// inlined helper, so that each one can have its own profile counts.)
+template<int Place> static __forceinline unsigned KindMask(Tuple *leaf, unsigned kinds)
 {
     unsigned mask = (1u << Read_kind(leaf)) & kinds;
     if (!mask)
@@ -383,13 +384,13 @@ static __forceinline unsigned char KindOf(Tuple *leaf)
     __assume(leaf != 0);
     return kind;
 }
-static __forceinline int IsInteger(const TupleType &type)
+template<int Place> static __forceinline int IsInteger(const TupleType &type)
 {
     unsigned mask = (1u << ((type.bits >> 12) & 0x1f)) & 0x1e;
     __assume(mask <= 0x1e);
     return mask != 0;
 }
-static __forceinline void CountSubstitutes(tagARGMAP *map, int &count)
+template<int Place> static __forceinline void CountSubstitutes(tagARGMAP *map, int &count)
 {
     for (tagARGMAP *arg = map; arg; arg = arg->next)
         if (arg->substitute)
@@ -406,27 +407,20 @@ static __forceinline int HasSideEffect(Tuple *t)
 {
     if (Tuple::QuerySideEffectHelper(t, 1))
         return 1;
-    if (!KindMask(t, 0xffe)) {
+    if (!KindMask<1>(t, 0xffe)) {
         for (Tuple *src = t->src; src; src = src->next)
             if (SduTreeQuerySideEffect2(src))
                 return 1;
         return 0;
     }
-    if (KindMask(t, 6) && Read_definition(SymOf(t)))
+    if (KindMask<2>(t, 6) && Read_definition(SymOf(t)))
         return SduTreeQuerySideEffect(Read_definition(SymOf(t)));
-    if (t->kind == 6 && t->src && KindMask(t->src, 6) && Read_definition(SymOf(t->src)))
+    if (t->kind == 6 && t->src && KindMask<3>(t->src, 6) && Read_definition(SymOf(t->src)))
         return SduTreeQuerySideEffect(Read_definition(SymOf(t->src)));
     return 0;
 }
 
-static __forceinline int IsTemporary(Tuple *leaf)
-{
-    int temporary = KindMask(leaf, 6) && SymOf(leaf)->kind == 3;
-    _ReadWriteBarrier();
-    return temporary;
-}
-
-// @ 0x100bb180 open 80% regalloc: whole body. 96% with counts entry=1000 fill, frame align pad and about 25 registers forced; what is left: which of firstReturn, nested and labels stay in edi, edx and ecx over the loop, where the kind of a source is read again, and the block order
+// @ 0x100bb180 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,42,43,21,22,23,24,25,26,27,132,28,29,30,31,47,48,49,50,51,32,33,34,35,36,37,38,39,40,20,69,94,45,46,52,53,79,54,55,56,57,58,59,60,61,62,63,64,44,65,66,67,68,77,78,95,96,110,80,81,121,72,73,74,75,76,120,82,83,117,118,136,119,84,85,86,70,71,88,89,90,91,100,101,92,102,97,98,99,103,104,105,106,107,108,109,123,124,126,112,113,114,115,116,127/128,129,130,131,87,133,134,135,93,137,125,138,122,139,140,141,111,143,144,145,146,147,142,148,149,150,41,151,152; frame align pad; counts entry=45363000 fill L14#1=1072499000/324732000 L145#1=942843000/129656000 L151#1=1351868000/45363000 L152#1=0/45363000 L160#1=45112000/251000 L15#1=287637000/37095000 L19#1=287637000/0 L21#1=287473000/164000 L27#1=287343000/130000 L34#1=4892000/319838000 @51=0 @52=319838000 L36#1=589086000/31452000 L147#1=99029000/30627000 L17#1=188000/36907000 L59#1=1545000/587541000 L59#2=393552000/193989000 L62#3=275700000/17336000 @49=319838000 @50=300700000 @163=182437000 @164=137401000 @235=533000 @236=319305000 L88#1=385694000/87773000 L122#1=389230000/26937000 L128#1=383077000/33090000 @233=319305000 @234=154162000 L139#1=324730000/0 L59#3=131350000/62639000 L69#1=113636000/23765000 L75#1=120022000/17263000 @161=137401000 @162=0 L88#2=30473000/57300000 L89#1=57016000/284000 L93#1=55314000/1702000 L96#1=46774000/8540000 L100#1=55314000/0 L106#1=0/46000 L106#2=46000/0 L119#1=1309000/54005000 L128#2=31248000/1842000 L128#3=1680000/162000 L132#1=162000/0 L132#3=0/0 L122#2=26883000/54000 L122#3=54000/0 L122#4=0/0 L123#1=0/0 L125#1=0/0 L69#2=23649000/116000 L70#1=12000/104000 L72#1=3000/101000 L75#2=17263000/0 L76#1=0/0 L76#2=0/0 L78#1=0/0 L62#1=78000/456113000 L116#1=44746000/10508000 L116#2=1295000/9213000 L116#3=0/9213000 L116#4=8137000/1076000 L116#5=1076000/0 L62#4=17334000/2000 L96#2=8540000/0 L112#2=0/14000 L132#5=0/0 L45#1=24829000/826000 L50#2=15021000/9808000 L54#1=38655000/390000 L41#1=334050000/329000 v@1=2:24024000,4:334379000,6:25655000,7:205028000 L50#1=0/24829000 L112#1=0/14000 L62#2=163077000/293036000 L132#2=0/0 L132#4=0/0 L104#1=55268000/46000 L111#1=55254000/14000; prio s1771 68; reg t1520#1 ecx; lines docs/forced/100bb180.txt
 int ExamineInlinee(Tuple *entry, tagARGMAP *map, Tuple **returnTuple)
 {
     int returns = 0;
@@ -438,63 +432,59 @@ int ExamineInlinee(Tuple *entry, tagARGMAP *map, Tuple **returnTuple)
     int nested = 0;
     Tuple *t = entry;
 
-    CountSubstitutes(map, count);
+    CountSubstitutes<1>(map, count);
 
     for (;;) {
-        do {
-            if (t->flags & 1) {
-                if (t->opcode == 0x528) {
-                    ++returns;
-                    if (!firstReturn)
-                        firstReturn = t;
-                } else if (t->opcode == 0x555) {
-                    nested = 1;
-                } else if (t->opcode == 0x579) {
-                    Tuple *unused;
-                    ExamineInlinee(((OutlinedCall *)t->field_3c)->info->func->flowGraph->firstBlock->firstTuple, map,
-                                   &unused);
-                    count = 0;
-                    CountSubstitutes(map, count);
-                } else if (t->opcode == 0x58d) {
-                    Tuple *unused;
-                    ExamineInlinee(t->inlineList, map, &unused);
-                    count = 0;
-                    CountSubstitutes(map, count);
-                }
+        if (t->flags & 1) {
+            if (t->opcode == 0x528) {
+                ++returns;
+                if (!firstReturn)
+                    firstReturn = t;
+            } else if (t->opcode == 0x555) {
+                nested = 1;
+            } else if (t->opcode == 0x579) {
+                Tuple *unused;
+                ExamineInlinee(((OutlinedCall *)t->field_3c)->info->func->flowGraph->firstBlock->firstTuple, map,
+                               &unused);
+                count = 0;
+                CountSubstitutes<2>(map, count);
+            } else if (t->opcode == 0x58d) {
+                Tuple *unused;
+                ExamineInlinee(t->inlineList, map, &unused);
+                count = 0;
+                CountSubstitutes<3>(map, count);
+            }
 
-                if (count > 0) {
-                    for (tagARGMAP *arg = map; arg; arg = arg->next) {
-                        if (!arg->substitute)
-                            continue;
-                        Tuple *leaf = arg->substitute;
-                        unsigned kind = leaf->kind;
-                        if (kind == 2) {
-                            if (InstrKills(t, leaf))
-                                DropSubstitute(arg, count);
-                        } else {
-                            switch (kind) {
-                            case 6:
-                                if (InstrKills(t, leaf)) {
-                                    DropSubstitute(arg, count);
-                                    break;
-                                }
-                                leaf = arg->substitute->src;
-                                if (!KindMask(leaf, 6) || !SymOf(leaf)->definition)
-                                    break;
-                                // its address is an expression: fall through
-                            case 1:
-                                if (RecursiveInstrKills(t, leaf))
-                                    DropSubstitute(arg, count);
-                                break;
-                            }
+            if (count > 0) {
+                for (tagARGMAP *arg = map; arg; arg = arg->next) {
+                    if (!arg->substitute)
+                        continue;
+                    Tuple *leaf = arg->substitute;
+                    switch (leaf->kind) {
+                    case 2:
+                        if (InstrKills(t, leaf))
+                            DropSubstitute(arg, count);
+                        break;
+                    case 6:
+                        if (InstrKills(t, leaf)) {
+                            DropSubstitute(arg, count);
+                            break;
                         }
-                        Tuple *left = arg->substitute;
-                        if (left && (labels > 0 || left->ud_link)) {
-                            if (HasSideEffect(left) ||
-                                (KindMask(arg->substitute, 6) && SymOf(arg->substitute)->definition &&
-                                 ExpressionIsTooExpensive(arg->substitute)))
-                                DropSubstitute(arg, count);
-                        }
+                        leaf = arg->substitute->src;
+                        if (!KindMask<5>(leaf, 6) || !SymOf(leaf)->definition)
+                            break;
+                        // its address is an expression: fall through
+                    case 1:
+                        if (RecursiveInstrKills(t, leaf))
+                            DropSubstitute(arg, count);
+                        break;
+                    }
+                    Tuple *left = arg->substitute;
+                    if (left && (labels > 0 || left->ud_link)) {
+                        if (HasSideEffect(left) ||
+                            (KindMask<6>(arg->substitute, 6) && SymOf(arg->substitute)->definition &&
+                             ExpressionIsTooExpensive(arg->substitute)))
+                            DropSubstitute(arg, count);
                     }
                 }
 
@@ -509,15 +499,17 @@ int ExamineInlinee(Tuple *entry, tagARGMAP *map, Tuple **returnTuple)
                     } else if (dst->kind == 6 && (dst->operandFlags & 0x100)) {
                         if (KindOf(dst->src) == 2 && SymOf(dst->src)->kind == 5) {
                             tagARGMAP *arg = SymOf(dst->src)->base->argMap;
-                            if (arg->substitute)
-                                DropSubstitute(arg, count);
+                            if (arg->substitute) {
+                                Tuple::Free(arg->substitute);
+                                arg->substitute = 0;
+                                --count;
+                            }
                         }
                     }
                 }
 
                 for (Tuple *src = t->src; src; src = src->next) {
-                    unsigned char kind = src->kind;
-                    if (kind == 2 && SymOf(src)->kind == 5) {
+                    if (src->kind == 2 && SymOf(src)->kind == 5) {
                         if (!SymOf(src)->base->field_1c)
                             continue;
                         tagARGMAP *arg = SymOf(src)->base->argMap;
@@ -533,58 +525,64 @@ int ExamineInlinee(Tuple *entry, tagARGMAP *map, Tuple **returnTuple)
                             arg->substitute = 0;
                             continue;
                         }
-                        if (KindMask(value, 0x180)) {
-                            if (IsInteger(src->type) != IsInteger(Read_substitute(arg)->type) || arg->field_28) {
+                        if (KindMask<7>(value, 0x180)) {
+                            if (IsInteger<1>(src->type) != IsInteger<2>(Read_substitute(arg)->type) ||
+                                SymOf(src)->field_28) {
                                 Tuple::Free(Read_substitute(arg));
-                                --count;
                                 arg->substitute = 0;
+                                --count;
                             }
-                        } else if (KindMask(value, 0x18)) {
-                            if (!IsInteger(src->type) || ((unsigned short)src->type.bits & 0xfff) != 4)
+                        } else if (KindMask<8>(value, 0x18)) {
+                            if (!IsInteger<3>(src->type) || ((unsigned short)src->type.bits & 0xfff) != 4)
                                 DropSubstitute(arg, count);
                         } else {
-                            unsigned char kind = KindOf(value);
-                            if (kind != 2 && (value->ud_link || arg->field_28 || (bit7 && kind == 6)))
+                            unsigned char kind = KindOf(arg->substitute);
+                            if (kind != 2 && (value->ud_link || SymOf(src)->field_28 || (bit7 && kind == 6)))
                                 DropSubstitute(arg, count);
                         }
                         if (arg->substitute)
                             arg->substitute->ud_link = (Tuple *)1;
-                    } else if (kind == 6 && (src->operandFlags & 0x100)) {
-                        if (src->src->kind == 2 && SymOf(src->src)->kind == 5 && SymOf(src->src)->base->field_1c) {
+                    } else if (src->kind == 6 && (src->operandFlags & 0x100) && src->src->kind == 2 &&
+                               SymOf(src->src)->kind == 5) {
+                        if (SymOf(src->src)->base->field_1c) {
                             tagARGMAP *arg = SymOf(src->src)->base->argMap;
                             if (arg->substitute)
                                 DropSubstitute(arg, count);
                         }
-                    } else if (kind == 3 && SymOf(src)->kind == 5 && SymOf(src)->base->field_1c) {
+                    } else if (src->kind == 3 && SymOf(src)->kind == 5 && SymOf(src)->base->field_1c) {
                         tagARGMAP *arg = SymOf(src)->base->argMap;
                         Tuple *value = arg->substitute;
-                        if (value && (IsTemporary(value) || KindMask(value, 0x180) || value->kind == 6))
+                        if (value && ((KindMask<4>(arg->substitute, 6) && SymOf(arg->substitute)->kind == 3) ||
+                                      KindMask<9>(value, 0x180) || value->kind == 6))
                             DropSubstitute(arg, count);
                     }
                 }
-
-                if (nested) {
-                    outer = t->next;
-                    nested = 0;
-                    t = t->inlineList;
-                    continue;
-                }
-            } else if (t->kind == 0x1a) {
-                ++labels;
-                if (firstReturn)
-                    ++labelsAfterReturn;
             }
-            t = t->next;
-        } while (t);
-        if (!outer)
-            break;
-        t = outer;
-        outer = 0;
+
+            // Go through the code that is already in line here, then on behind it.
+            if (nested) {
+                nested = 0;
+                outer = t->next;
+                t = t->inlineList;
+                continue;
+            }
+        } else if (t->kind == 0x1a) {
+            ++labels;
+            if (firstReturn)
+                ++labelsAfterReturn;
+        }
+        t = t->next;
+        if (!t) {
+            if (!outer)
+                break;
+            t = outer;
+            outer = 0;
+        }
     }
 
     *returnTuple = firstReturn;
     if (labelsAfterReturn > 1)
-        return returns + 1;
+        ++returns;
     return returns;
 }
 

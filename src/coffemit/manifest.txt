@@ -33,6 +33,7 @@ coffemit/spill.cpp  ?CoffSpillIfilesToTmpFiles@@YIXXZ  101b67b0  /GS /Zc:wchar_t
 coffemit/write.cpp  ?CoffWriteLong@@YAXK@Z  101b6880  /O2
 coffemit/patchfile.cpp  ?IfilePatchNbytes@@YIXPADII@Z  101b6930  ltcg
 coffemit/initializers_lane12.cpp  sub_10255f50  10255f50
+coffemit/initializers_lane12.cpp  sub_10255f60  10255f60
 coffemit/initializers_lane12.cpp  sub_10255f70  10255f70
 coffemit/initializers_lane12.cpp  sub_10255f80  10255f80
 coffemit/initializers_lane12.cpp  sub_10255f90  10255f90

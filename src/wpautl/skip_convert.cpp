@@ -15,17 +15,26 @@ public:
     Tuple *src, *dst;
 };
 
-// @ 0x1012dec0 open 98% regalloc: c2 spills both pointers instead of the two type words
+static __forceinline int IsFloat(unsigned base)
+{
+    int isFloat = base == 5;
+    __assume(base < 32);    // after the test, which keeps the two tests in the order they are written
+    return isFloat;
+}
+
+// @ 0x1012dec0 forced 0,2,3,4,5,7,8,6,1; reg _src$1 ebx; reg t193 di; prio _rbase$1 1; reg _input$1#2 ecx; order 0 10 < 8
 int WpaRangeCanSkipConvert(Tuple *instr)
 {
     Tuple *src = instr->src, *dst = instr->dst;
     if (dst->type.size < src->type.size)
         return 0;
-    unsigned input = src->type.bits, result = dst->type.bits;
-    unsigned ibase = (input >> 12) & 31, rbase = (result >> 12) & 31;
-    if ((ibase == 5) ^ (rbase == 5))
+    unsigned result = dst->type.bits, rbase = (result >> 12) & 31;
+    int resultIsFloat = IsFloat(rbase);
+    unsigned input = src->type.bits, ibase = (input >> 12) & 31;
+    int inputIsFloat = IsFloat(ibase);
+    if (inputIsFloat ^ resultIsFloat)
         return 0;
-    if (((1u << ibase) & 0x1e) && ((1u << rbase) & 0x1e) &&
+    if (((1u << rbase) & 0x1e) && ((1u << ibase) & 0x1e) &&
         dst->type.size == src->type.size && result != input)
         return 0;
     return 1;

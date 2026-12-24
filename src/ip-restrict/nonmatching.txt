@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10137050  open  98% layout: byte-exact with `layout 0,2,3,9,21,22,4,5,6,7,8,10,11,12,14,15,16,20,17,19,13,18/1` forced once data/functions.csv lists the cold piece 102bf086:12 for this function too (tried with such a table). The link folded that piece with the one of 0x100cef40, and the table gives it to that function only, so the check sees a jump out of this one

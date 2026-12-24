@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101b63a0  open  93% regalloc: off and the TLS index take each other's registers (original: off esi, index/state edi); every instruction matches otherwise
+101b63a0  open  93% regalloc: off and the TLS index take each other's registers (original: off esi, index/state edi); also the original compares the third test with a cleared ecx, which is probably the first value of a local

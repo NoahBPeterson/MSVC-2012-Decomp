@@ -10,8 +10,8 @@
 class TupleType {
 public:
     unsigned bits;                  // bits 12..16: the base type (5: x87 float); bits 0..11: the size in bytes
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
 struct tagSYM;
@@ -102,10 +102,13 @@ enum {
     OPINSTRLIST = 0x58d,            // an instruction list (IsInstructionList); 0x58e is one of its instructions
 };
 
-// The mask is kept in a local for the original's `and` (docs/codegen.md).
+// The mask is kept in a local for the original's `and`, and the kind in one of its own, which lets each test shift anew
+// (docs/codegen.md).
 static __forceinline int KindMask(const Tuple *t, int kinds)
 {
-    int mask = (1 << t->kind) & kinds;
+    unsigned char kind = t->kind;
+    __assume(kind < 32);
+    int mask = (1 << kind) & kinds;
     if (!mask)
         return 0;
     return mask;
@@ -192,10 +195,12 @@ static __forceinline int Classify(Tuple *t, Tuple *use)
     return 0;
 }
 
-// @ 0x100a76a0 open 83% layout: whole body with OptEndOfPureExpr and Tuple::Unlink inlined as the profile did; left:
-// the profile's block order, range tests peeled off the three switches (0x528, 0x510..0x516, kind 13), copied epilogues,
+// @ 0x100a76a0 open 86% layout: whole body with OptEndOfPureExpr and Tuple::Unlink inlined as the profile did; left:
+// the profile's block order, copied epilogues, the constant 1 in ebx and the thread pointer in edi for the whole function,
 // the 8-aligned frame (frame align on); the 45-byte cold piece data/functions.csv gives it (0x102e08fc) belongs to
-// VECT_CgMdUseReciprocal
+// VECT_CgMdUseReciprocal. The range tests before the first two switches come back with counts entry=1000 fill
+// v@1=1:5000,2:50,3:300,4:50,5:50,6:50,7:300 v@2=1:8000,2:300 (opcodes below 0x528 and kinds below 13 first); the switch in
+// Classify is in an inlined copy, where a counts line sets no values
 Tuple *__fastcall OptExpr(Tuple *t)
 {
     // Whether the tree computes a double: for a conditional branch, the value it tests decides.

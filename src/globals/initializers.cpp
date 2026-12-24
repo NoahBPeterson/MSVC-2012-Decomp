@@ -72,7 +72,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> LibT;
 extern AccessControlled<int, ValidateNoWorkerWrite> LibTd;
 extern AccessControlled<int, ValidateNoWorkerWrite> Loopopt_flag;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-struct tagMOD;
+struct tagMOD { tagMOD(); };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> LtcgModule;
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLoweredReader;
@@ -511,6 +511,12 @@ void sub_10256aa0()
 void sub_10256ab0()
 {
     MTSchedLimit.value = 0;
+}
+
+// @ 0x10256ac0 exact
+void __fastcall sub_10256ac0(tagMOD *self)
+{
+    self->tagMOD::tagMOD();
 }
 
 // @ 0x10256ad0 exact

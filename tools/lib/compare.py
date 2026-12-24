@@ -125,6 +125,13 @@ class Mine:
                 return off
         return None
 
+    def label(self, t, sym, addend):
+        """Offset of the function's own label that a reference is counted from, when its addend leads outside: the byte
+        table of `switch (x)` with cases from 0x1504 on is addressed as table - 0x1504, with x as the index."""
+        if sym is self.same or sym.section <= 0 or self.local(t, sym, addend) is not None:
+            return None
+        return self.local(t, sym, 0)
+
 
 class Theirs:
     """The original: the function and its cold pieces."""
@@ -208,6 +215,8 @@ def exact(image, f, code, own=None):
                 e = "refers to %s where the original has a plain number" % sym.name
             elif loc is not None:
                 e = None if va(loc) == target else "refers to another place in the function"
+            elif m.label(t, sym, a) is not None:
+                e = None if va(m.label(t, sym, a)) + a == target else "counts from another place in the function"
             else:
                 e = names.check(code.obj, sym, a, target)
             theirs.discard(off)
@@ -264,10 +273,16 @@ def _jcc(b):
 
 
 def _table(side, a, own):
-    """A jump table's targets inside the function, starting at address a."""
-    out = []
+    """A jump table's targets inside the function, starting at address a; None for an empty entry (four zero bytes: a
+    case that cannot occur)."""
+    out, empty = [], 0
     while side.inside(a):
-        if isinstance(side, Mine):
+        mine = isinstance(side, Mine)
+        if a not in (side.c.rel if mine else side.im.rel) and (side.b[a:a + 4] if mine else side.im.bytes(a, 4)) == bytes(4):
+            empty += 1                         # it counts only when a target follows
+            a += 4
+            continue
+        if mine:
             r = side.c.rel.get(a)
             if not r or r[0] != DIR32:
                 break
@@ -278,7 +293,8 @@ def _table(side, a, own):
             t = side.im.dword(a)
         if t is None or not side.inside(t):
             break
-        out.append(t); a += 4
+        out += [None] * empty + [t]
+        a, empty = a + 4, 0
     return out
 
 
@@ -356,6 +372,8 @@ def layout(image, f, code, own=None, limit=20000):
                 dest, loc = struct.unpack("<I", theirs)[0], m.local(kind, sym, add)
                 if loc is not None:
                     table, e = (loc, dest), None
+                elif m.label(kind, sym, add) is not None and xb[:2] == b"\x0f\xb6":
+                    table, e = (m.label(kind, sym, add), dest - add), None
                 else:
                     e = names.check(code.obj, sym, add, dest)
             else:
@@ -376,7 +394,9 @@ def layout(image, f, code, own=None, limit=20000):
                 p, q = _table(m, table[0], code), _table(t, table[1], code)
                 if not p or len(p) != len(q):
                     return [here + "the jump tables have %d and %d entries" % (len(p), len(q))]
-                todo += list(zip(p, q))
+                if [x is None for x in p] != [x is None for x in q]:
+                    return [here + "the jump tables have their empty entries in other places"]
+                todo += [(x, y) for x, y in zip(p, q) if x is not None]
                 continue
             if xb[:2] == b"\x0f\xb6":                              # movzx reg, byte [reg+table]: the case numbers
                 n = 0

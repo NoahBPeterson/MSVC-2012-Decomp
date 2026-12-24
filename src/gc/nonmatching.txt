@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100ef530  open  92% regalloc: ebx holds the destination instead of esi and the first set_isGcPtrRef stays hot
