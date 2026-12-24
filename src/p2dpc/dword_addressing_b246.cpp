@@ -105,23 +105,17 @@ static __forceinline void SetDef(Tuple *leaf, Tuple *def)
         SymSetSyDef(SymOf(leaf), def);
 }
 
-static __forceinline unsigned short LineOf(Tuple *t)
-{
-    __assume(t != 0);
-    return t->line;
-}
-
 static __forceinline void SetLine(Tuple *t)
 {
-    tls_dcbc = LineOf(t);
-    if (LineOf(t))
-        tls_dcb0 = LineOf(t) + tls_dccc->lineBase;
+    // The original loads the line again after the first store.
+    tls_dcbc = ((Tuple volatile *)t)->line;
+    if (t->line)
+        tls_dcb0 = t->line + tls_dccc->lineBase;
 }
 
 static __forceinline int IsDwordAddress(tagSYM *sym)
 {
-    unsigned char flags = sym->flags;
-    int set = (flags >> 4) & 1;
+    unsigned set = (sym->flags >> 4) & 1;
     __assume(sym != 0);
     return set;
 }
@@ -131,6 +125,14 @@ static __forceinline int IsAddressOperand(Tuple *t, Tuple *src)
     if (t->kind == 0x12 && (t->intrinNum == 0xb7c || t->intrinNum == 0xb7d))
         return src == sub_10234230(t, 1) || src == sub_10234230(t, 2);
     return src == sub_10234230(t, 1);
+}
+
+static __forceinline int ReadsDwordAddress(Tuple *t)
+{
+    for (Tuple *src = t->src; src; src = src->next)
+        if (IsSymbol(src) && (src->sym->flags & SYM_DWORD_ADDRESS))
+            return 1;
+    return 0;
 }
 
 // @ 0x10237300 open 95%
@@ -168,7 +170,8 @@ void UseDwordAddressingMode(tagFUNC *fn)
                 if (dst && IsSymbol(dst) && (dst->sym->flags & SYM_DWORD_ADDRESS)) {
                     Tuple *src;
                     Tuple *next;
-                    switch ((unsigned)t->opcode) {
+                    unsigned op = t->opcode;
+                    switch (op) {
                     case 0x50d:
                     case 0x510:
                     case 0x514:
@@ -178,7 +181,7 @@ void UseDwordAddressingMode(tagFUNC *fn)
                     case 0x552:
                         for (src = t->src; src; src = next) {
                             next = src->next;
-                            if (t->opcode != 0x552 || src != t->src)
+                            if (op != 0x552 || src != t->src)
                                 changed |= sub_102378b0(t, src);
                         }
                         t->field_2c = 1;
@@ -220,19 +223,14 @@ void UseDwordAddressingMode(tagFUNC *fn)
                         bytes->sym->flags &= ~SYM_DWORD_ADDRESS;
                     }
                 } else {
-                    Tuple *srcs = t->src;
-                    for (Tuple *src = srcs; src; src = src->next)
-                        if (IsSymbol(src) && (src->sym->flags & SYM_DWORD_ADDRESS)) {
-                            if (t->opcode == 0x53d) {
-                                Tuple *next;
-                                for (src = srcs; src; src = next) {
-                                    next = src->next;
-                                    changed |= sub_102378b0(t, src);
-                                }
-                                t->field_2c = 1;
-                            }
-                            break;
+                    if (ReadsDwordAddress(t) && t->opcode == 0x53d) {
+                        Tuple *next;
+                        for (Tuple *src = t->src; src; src = next) {
+                            next = src->next;
+                            changed |= sub_102378b0(t, src);
                         }
+                        t->field_2c = 1;
+                    }
                 }
             } else if (t->opcode == 0x525) {
                 Tuple *dst = t->dst;
