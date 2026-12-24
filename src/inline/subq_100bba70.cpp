@@ -184,6 +184,7 @@ CHECKED_READ(kind)
 CHECKED_READ(value)
 CHECKED_READ(definition)
 CHECKED_READ(sym)
+CHECKED_READ(countCalls)
 
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }
 static __forceinline void SetLine(Tuple *t, tagFUNC *func)
@@ -200,8 +201,14 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
     return target->kind == 4 ? target->symbol : target->sym->base->symbol;
 }
 
-static __forceinline bool IsRegister(Tuple *t) { return ((1 << t->kind) & 6) != 0; }
-static __forceinline bool IsExprTemp(Tuple *t) { return IsRegister(t) && t->sym->definition != 0; }
+static __forceinline int IsRegister(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;              // kept in a variable: c2 then tests it with `and`, as the original does
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int IsExprTemp(Tuple *t) { return IsRegister(t) && t->sym->definition != 0; }
 
 static __forceinline SymbolEntry *FindEntry(tagSYMBOL *symbol)
 {
@@ -214,7 +221,7 @@ static __forceinline SymbolEntry *FindEntry(tagSYMBOL *symbol)
 static __forceinline bool CountsCalls(tagSYMBOL *symbol)
 {
     SymbolEntry *e = FindEntry(symbol);
-    return e && e->countCalls;
+    return e && Read_countCalls(e);
 }
 
 static __forceinline CalleeCount *FindCount(CalleeCount *list, tagSYMBOL *callee)
@@ -241,7 +248,8 @@ static __forceinline bool IsIdentity(Tuple *t)
     return add || sub || mul || div;
 }
 
-// @ 0x100bba70 open 83% frame: whole body; the original is compiled for speed with an 8-aligned frame
+#pragma optimize("t", on)      // the profile made the original one of the functions compiled for speed
+// @ 0x100bba70 open 90% frame: 8-aligned (frame align on gives it), and registers: the original keeps nearly every counter on the stack; the counts and flags of a candidate are set with setne here and with branches there
 tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, int useCounts, tagTUPLELIST **marks)
 {
     tagCANDIDATES *first = 0, *last = 0;
@@ -255,8 +263,8 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
         SetLine(t, func);
         next = t->next;
         if (!(t->flags & 1)) {
-            switch (t->kind) {
-            case 0x16:
+            unsigned char kind = t->kind;
+            if (kind == 0x16) {
                 if (t->opcode == 0x59a) {
                     inlineDepth = t->inlineDepth;
                     WrnUpdateMarklist(marks, t, 0);
@@ -264,22 +272,17 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                     t->next->prev = t->prev;
                     Tuple::Free(t);
                 }
-                break;
-            case 0x19:
+            } else if (kind == 0x1a) {
+                if (Read_kind(t->pragma) == 0x54) {
+                    while (next->opcode != 0x580)
+                        next = next->next;
+                    next = next->next;
+                }
+            } else if (kind == 0x19) {
                 if (t->block && useCounts) {
                     blockCount = t->block->count;
                     loopDepth = t->block->loopDepth;
                 }
-                break;
-            case 0x1a:
-                if (t->pragma->kind == 0x54) {
-                    int opcode;
-                    do {
-                        opcode = next->opcode;
-                        next = next->next;
-                    } while (opcode != 0x580);
-                }
-                break;
             }
             continue;
         }
@@ -322,8 +325,8 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
         }
         t->stackDepth = (unsigned short)before;
 
-        switch (t->kind) {
-        case 0xe: {
+        unsigned char kind = t->kind;
+        if (kind == 0xe) {
             SetLine(t, func);
             if (!InlIsNormalCall(t)) {
                 if (InDPStubProcessing()) {
@@ -344,10 +347,10 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                     if (atCallSite)
                         SetLine(t, func);
                 }
-                break;
+                continue;
             }
             if (t->callFlags & 1)
-                break;
+                continue;
             tagSYMBOL *callee = CalleeOf(t);
             int candidate = InlCallTupleIsCandidate(t, func, inlineFlag, inlineDepth, 0);
             int partly = 0;
@@ -355,18 +358,18 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                 partly = 1;
             else if (!candidate) {
                 WarnForFailedInline(callee, t);
-                break;
+                continue;
             }
             tagCANDIDATES *c = (tagCANDIDATES *)getmem(8, sizeof(tagCANDIDATES));
             c->call = t;
             t->stackDepth = 0;
             c->inlineDepth = inlineDepth;
-            c->inHandler = inHandler != 0;
-            c->inLoop = loopDepth != 0;
-            c->inCatch = inCatch != 0;
-            c->onlyPartly = partly;
             c->callsOfCallee = 1;
-            c->inTry = inTry && (!(func->flags & 0x20) || inlineFlag) && !(callee->flags & 0x2000);
+            c->inHandler = inHandler ? 1 : 0;
+            c->inLoop = loopDepth ? 1 : 0;
+            c->inCatch = inCatch ? 1 : 0;
+            c->onlyPartly = partly;
+            c->inTry = (inTry && (!(func->flags & 0x20) || inlineFlag) && !(callee->flags & 0x2000)) ? 1 : 0;
             c->count = blockCount == -1 ? 0 : blockCount;
             if (last)
                 last->next = c;
@@ -387,13 +390,10 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                     callees = n;
                 }
             }
-            break;
-        }
-        case 0x15:
+        } else if (kind == 0x15) {
             if (t->opcode == 0x555)
                 FlagAsmAliasedVars(t->asmOperands);
-            break;
-        case 0x14:
+        } else if (kind == 0x14) {
             switch (t->opcode) {
             case 0x56d: case 0x57d:
                 ++inTry;
@@ -417,7 +417,6 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                 --inTry;
                 break;
             }
-            break;
         }
     }
 
