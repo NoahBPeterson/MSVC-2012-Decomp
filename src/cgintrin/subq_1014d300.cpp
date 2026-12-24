@@ -89,7 +89,7 @@ Tuple *CgiSetupXVal(TupleType type, Tuple *fill, Tuple *instr)
             Tuple *part = LoMakeTmpVarReg(type);
             Tuple::MakeUnary(0x160, type, result, LoForceOprToType(fill, g_103fa5dc, instr), Tuple::InsertBefore,
                              instr);
-if (type == g_103fa5dc)
+            if (type == g_103fa5dc)
                 return result;
             Tuple::MakeUnary(0x13b, type, part, result, Tuple::InsertBefore, instr);
             Tuple::MakeBinary(0x288, type, result, result, Tuple::MakeIntConst(g_103fa5dc, 8),

@@ -72,7 +72,7 @@ static __forceinline void SbvSetBitInline(tagBV *bv, unsigned long bit)
     node->bits |= mask;
 }
 
-// @ 0x10102c20 open 66% other: x
+// @ 0x10102c20 open 94% other: x
 int btopt::BtIdentifyGroup(tagBLOCK *block)
 {
     field_18 = block;
