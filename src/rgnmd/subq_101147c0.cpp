@@ -8,61 +8,58 @@ struct ThreadState {
     char field_dcd0[0x123f4 - 0xdcd0];
     int managed;                                    // 0x123f4
 };
-__declspec(thread) ThreadState tls_0;
+extern __declspec(thread) ThreadState tls_0;
 
-// @ 0x101147c0 open 77%
-void __fastcall RgnMdDetermineEHType(tagFUNC *func, unsigned char bArg, int *pType, int *pState)
+// @ 0x101147c0 forced 0,1,2,3,4,5,7,8,9,17,18,19,21,22,23,40,6,10,11,12,13,24,38,25,26,27,28,37,39,34,35,36,29,30,31,33,32,20/14,15,16
+void __fastcall RgnMdDetermineEHType(tagFUNC *func, unsigned char asIs, int *pType, int *pState)
 {
-    int changed = 0;
-    if (bArg || (func->flags & 0x80000))
-        return;
-    tagFUNC *saved = tls_0.func;
-    tls_0.func = func;
-    unsigned type = 0;
+    if (!asIs && !(func->flags & 0x80000)) {
+        // Is there a funclet? Walks the function and then its funclets, each made current in turn.
+        int found = 0;
+        RegionList *p = func->regions;
+        tagFUNC *saved = tls_0.func;
+        tagFUNC *current = func;
+        do {
+            tls_0.func = current;
+            if (current != func) {
+                found = 1;
+                break;
+            }
+            int managed = tls_0.managed;
+            do {
+                if (current == func)
+                    current = 0;
+                else
+                    p = p->next;
+            } while (!managed && p && !(p->region->kind == 5 || p->region->kind == 6 || p->region->kind == 7 || p->region->kind == 8));
+            current = p && !managed ? p->region->funclet : 0;
+        } while (current);
+        tls_0.func = saved;
+        if (!found) {
+            *pState = 0;
+            *pType = 0;
+            return;
+        }
+    }
+    int type = 0;
     int state = 0;
-    if (tls_0.func == func) {
-        int managed = tls_0.managed;
-        if (tls_0.func == func) {
-            for (RegionList *l = func->regions; l; l = l->next) {
-                int kind = l->region->kind;
-                if (kind == 5 || kind == 6 || kind == 7 || kind == 8) {
-                    if (!managed && l->region->funclet) {
-                        changed = 1;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    for (tagREGION *r = func->region; r && !state && !type; ) {
+    for (tagREGION *r = func->region; r && !state && !type; r = r->parent) {
         switch (r->kind) {
-        case 2: {
-            int h = r->handlerKind;
-            if (h == 0 || h == 1)
-                type = 1;
-            else {
-                type = 0;
-                state = h == 2;
-            }
-            break;
-        }
-        case 3:
+        case 2:
             state = 0;
-            type = func->flags;
-            if (type & 0xa00000) {
+            if (func->flags & 0xa00000)
                 state = 1;
-                type = (type >> 26) & 1;
-            } else {
-                r = r->parent;
-            }
+            type = (func->flags >> 26) & 1;
             break;
-        default:
-            r = r->parent;
+        case 3:
+            if (r->handlerKind == 0 || r->handlerKind == 1)
+                type = 1;
+            else
+                type = 0;
+            state = r->handlerKind == 2;
+            break;
         }
     }
-    if (changed) {
-        *pState = state;
-        *pType = type;
-    }
-    tls_0.func = saved;
+    *pState = state;
+    *pType = type;
 }

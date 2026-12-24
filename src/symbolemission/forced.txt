@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+symbolemission/subq_1005ecb0.cpp  ?EmitGlobalSymbol@SymbolEmission@@CIXPAXPAUtagSYMBOL@@@Z  1005ecb0  0,35,1,2,5,6,7,8,10,13,17,18,26,27,30,31,33,34,3,4~,9~,11,19,20,21,24,25,14,15,16~,22,23,32,28,29/12; reg _sym$1 ebx
 symbolemission/init_lists.cpp  ?ProcessModuleLists@SymbolEmission@@CIPAUtagSYMLIST@@XZ  10064700  0,1,12,13,14,2,3,4,5,6,7,8,10,11,9; frame align pad; reg t258 edi; reg sym esi; speed off
 symbolemission/moveinitsymtobss.cpp  ?MoveInitSymToBSS@SymbolEmission@@CIHPAUtagSYMBOL@@@Z  100647e0  0,2,5,4,18,3,6,7,9,10,14,16,17,11,12,13,8~,15/1; frame align pad
 symbolemission/init_lists.cpp  ?AllocInitSymbols@SymbolEmission@@CIPAUtagSYMLIST@@PAU2@@Z  10064930  0,8,1,2,3,5,7,6,4,9; frame align pad

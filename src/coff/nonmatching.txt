@@ -1,9 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10098750  open  77% layout: the profiled build splits the second search into a cold piece and reloads TLS in each block; here the TLS base is hoisted and the two search copies merge
 10100610  layout  -
 10100a90  open  64%
-10116ce0  open  97% layout: the profiled build's switch tree tests 0x12 before the >0x12 branch and keeps the list test at the loop top; the blocks stand in another order
-101201f0  open  90% frame: the linked build pads the frame by 4 bytes (sub esp,0x14 against 0x10); the profile's block order and a register swap in the BTree descent differ too
+10116ce0  open  97% layout: with layout 0,1,2,7,8,10,11,17,18,19,20,21,24,4,5,32,25,28,29,26,30,31,27,3,6,9,22,23/12,13,14,15,16 one thing is left: the head merge above the flags test hoists `mov edx, edi` and `mov ecx, esi`, the original only the first; headmerge L6#1 off keeps both down. Tried: owner->field_c or a copy as the argument, one shared call for 5, a conditional 5/8, order and copyprop/cse lines
 10121620  open  85% layout: the original's profile order splits the section loop between the hot area and the cold pieces, and the inlined rwlock/btree/CoffGetOffset bodies pick different registers and a 0xc-byte frame; source structure (2 inlined align blocks, sectid + setsection + getoffset per segment) is otherwise reproduced from the 2005 coff_end
 10122350  open  87% regalloc: the early return takes eax instead of ebx, so ebx is saved late and the epilogue is not shared; the switch cases are laid out before the shared alignment store, and the TLS byte is compared in memory where the original loads it into al
 101233a0  open  38%

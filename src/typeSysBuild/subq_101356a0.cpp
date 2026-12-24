@@ -1,10 +1,10 @@
-// build: ltcg /EHs-c-
-// @ 0x101356a0 open 76% other: the original's profile build dropped the try/catch EH prolog of _Insert_n; the real header keeps it (nothrow getmem and LTCG do not remove it) 76%
+// build: ltcg
+// @ 0x101356a0 forced 0,1,2,4,8,5,6,3/7; lines docs/forced/101356a0.txt
 // std::vector<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<
 //     std::pair<unsigned int const, tagRICHTYPE *> > > >,
 //     std::_Wrap_alloc<UTCPoolAllocator<35, std::_List_unchecked_iterator<...> > > >::_Insert_n
 // from typeSysBuild.obj (the unordered_map<unsigned int, tagRICHTYPE *> bucket vector).
-// getmem is declared nothrow so c2 can drop _Insert_n's try region, as the original's LTCG did.
+#define _HAS_EXCEPTIONS 0      // no try block in the original's _Insert_n
 #include <vector>
 #include <list>
 #include <utility>
@@ -12,7 +12,7 @@
 
 struct tagRICHTYPE;
 
-__declspec(nothrow) char *getmem(unsigned pool, unsigned size);
+char *getmem(unsigned pool, unsigned size);
 
 template <int Pool, class T> class UTCPoolAllocator {
 public:

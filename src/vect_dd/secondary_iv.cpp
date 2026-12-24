@@ -68,6 +68,23 @@ bool DataDependence::DD_MarkSecondaryIVCode(tagBLOCK *block, Tuple *loop)
     return true;
 }
 
+// Accessors with an assertion, as in accessors.h: the original computes the
+// kind mask and follows the links again at each use.
+static __forceinline tagSYM *operandSym(Tuple *p) { __assume(p != 0); return p->sym; }
+static __forceinline Tuple *operandDef(Tuple *p) { __assume(p != 0); return p->ud_link; }
+static __forceinline Tuple *symDefinition(tagSYM *sym) { __assume(sym != 0); return sym->definition; }
+static __forceinline VectInfo *loopInfo(Tuple *p) { __assume(p != 0); return (VectInfo *)p->field_3c; }
+static __forceinline Tuple *loopIv(VectInfo *info) { __assume(info != 0); return info->iv; }
+// volatile: the original loads the link three times in a row.
+static __forceinline Tuple *owner(Tuple *def) { return *(Tuple *volatile *)&def->prev; }
+
+static __forceinline unsigned char kindOf(Tuple *p)
+{
+    unsigned char kind = p->kind;
+    __assume(p != 0);
+    return kind;
+}
+
 // As in strides.cpp, keep the full-width mask result at both inlining sites.
 static __forceinline int kindMask(unsigned char kind)
 {
@@ -79,26 +96,29 @@ static __forceinline int kindMask(unsigned char kind)
 
 static __forceinline Tuple *symbolDefinition(Tuple *operand)
 {
-    return kindMask(operand->kind) ? operand->sym->definition : 0;
+    if (kindMask(kindOf(operand)) == 0)
+        return 0;
+    return symDefinition(operandSym(operand));
 }
 
 static __forceinline bool isIv(Tuple *operand)
 {
-    if (!kindMask(operand->kind))
-        return false;
-    if (symbolDefinition(operand))
-        return false;
-    Tuple *def = operand->ud_link;
-    return def && def->prev && def->prev->kind == 0x1f &&
-        ((VectInfo *)def->prev->field_3c)->iv == def;
+    if (kindMask(kindOf(operand)) && !symbolDefinition(operand)) {
+        Tuple *def = operandDef(operand);
+        if (def && owner(def) != 0 && kindOf(owner(def)) == 0x1f &&
+            def == loopIv(loopInfo(owner(def))))
+            return true;
+    }
+    return false;
 }
 
-// @ 0x101a4c60 open 71% inline: the original repeats the kind mask at each definition lookup; this build shares it and saves edi for the second operand
+// @ 0x101a4c60 forced 0,1,2,15,16,3,4,5,6,7,8,9,10,11,12,13,14; reg _left$1 esi; reg _kind$1 al; reg s246 eax
 bool DataDependence::DD_InstrHasTwoIvs(Tuple *t)
 {
     Tuple *left = t->src;
     Tuple *right = left->next;
-    return isIv(left) && isIv(right);
+    if (isIv(left) && isIv(right)) return true;
+    return false;
 }
 
 // The linked increment check ignores its loop argument. It looks for a

@@ -1,4 +1,4 @@
-// @ 0x1011a110 open 91% regalloc: needs the 4-byte frame pad and the original's early &bytes hoist (esi) with ecx as the zero constant; the AppendDWord branch is in the cold area
+// @ 0x1011a110 forced 0,2,3/1; frame align pad
 // DebugSLines::InitLineNumbersForCon(tagSYMBOL *sym, int a, int b, unsigned long c) from dbg.obj:
 // fills the CV_LineSection header (offCon with a relocation against the function, segCon, flags,
 // cbCon) and starts an empty file block. See the 2005 reference (MSVC-2005-Decomp/c2/dbg.c:568).
@@ -76,9 +76,9 @@ void DebugInfoClasses::DebugSLines::InitLineNumbersForCon(tagSYMBOL *sym, int a,
     else {
         buf.AppendWord(0);
         buf.AppendWord(0);
-        buf.AppendWord(0);
-        buf.AppendWord(0);
     }
+    buf.AppendWord(0);
+    buf.AppendWord(0);
     buf.AppendWord(b);
     buf.AppendWord(*(unsigned short *)((char *)&b + 2));
     ResetFileBlock(0);
