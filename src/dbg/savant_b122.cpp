@@ -90,8 +90,7 @@ struct DebugSSectionWriter {
 class V7DebugSSectionWriter : public DebugSSectionWriter {
     unsigned lastSubsection;                      // 0x142c
     V7DebugSSectionWriter *next;                  // 0x1430
-    unsigned field_1434;                          // size only: nothing here reads them
-    unsigned field_1438;
+    unsigned field_1434;                          // size only: nothing here reads it
 public:
     __forceinline V7DebugSSectionWriter(tagSYMBOL *sym) : DebugSSectionWriter(sym), lastSubsection(~0u) {}
     __forceinline ~V7DebugSSectionWriter()

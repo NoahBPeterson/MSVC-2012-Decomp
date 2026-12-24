@@ -45,35 +45,39 @@ extern int DebugCallSiteInfo;
 
 using DebugInfoClasses::DebugSSymbols;
 
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
 // @ 0x101190a0 open 84% regalloc: fn kept in ebx instead of the argument slot, t->kind in al instead of bl, src->kind compared in memory; the winmd TLS access misses the add eax,8; the rare arms are not moved cold
 void DebugSSymbols::db_funcwalk(tagFUNC *func)
 {
-    if (*(int *)(&tls_8 + 0x123ec) != 0 || DebugCallSiteInfo == 0)
+    char *state = &tls_8;
+    __assume(state != 0);
+    if (*(int *)(state + 0x123ec) != 0 || DebugCallSiteInfo == 0)
         return;
     tagSYMBOL *fn = func->entry;
     int off = 0;
-    Tuple *t = (*func->body)->first;
-    while (t != 0) {
+    for (Tuple *t = (*func->body)->first; t; t = t->next) {
         if (t->opcode == 0x59f) {
-            t = Tuple::FindNextLabelOrInstr(t);
-            fn = (tagSYMBOL *)t->field_2c;
+            fn = (tagSYMBOL *)Tuple::FindNextLabelOrInstr(t)->field_2c;
             off = 0;
         }
-        if (!(t->flags & 1))
-            continue;
-        if (t->src != 0 && t->src->kind != 4) {
-            unsigned long ty = 0;
-            unsigned char kind = t->kind;
-            if (kind == 0x11) {
-                if (!Tuple::HasBranchLabel(t))
+        if (t->flags & 1) {
+            if (t->src != 0 && KindOf(t->src) != 4) {
+                unsigned long ty = 0;
+                unsigned char kind = t->kind;
+                if (kind == 0x11 && !Tuple::HasBranchLabel(t))
                     ty = t->field_40;
-            } else if (kind == 0xe) {
-                ty = t->field_44;
+                else if (kind == 0xe)
+                    ty = t->field_44;
+                if (ty != 0)
+                    db_callsiteinfo(fn, ty, off);
             }
-            if (ty != 0)
-                db_callsiteinfo(fn, ty, off);
+            off += (unsigned char)t->field_24;
         }
-        off += (unsigned char)t->field_24;
-        t = t->next;
     }
 }
