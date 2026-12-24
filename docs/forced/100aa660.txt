@@ -1,6 +1,7 @@
 # Tuple::Free (src/tuple/free_b203.cpp): how often each branch of its two inlined helpers is taken, one line for each
 # copy (the template's number tells them apart). The numbers were measured in the original while it compiled ordinary
-# C++, then made to add up at every block, as those of the function itself in the marker.
+# C++, then made to add up at every block. So were those of the function itself in the marker, but not the weights of its
+# big switch: they are set by hand.
 counts ??$FreeListInline@$0A@@@YIXPAVTuple@@@Z entry=1000 fill @9=4686 @10=0 @21=4695 @22=0 @41=4695 @42=0
 counts ??$kindMask@$0A@@@YIIPAVTuple@@I@Z entry=1000 fill @1=0 @2=4686
 counts ??$kindMask@$00@@YIIPAVTuple@@I@Z entry=1000 fill
