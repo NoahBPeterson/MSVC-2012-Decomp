@@ -67,11 +67,12 @@ int InstrKills(Tuple *instr, Tuple *leaf)
     return 0;
 }
 
-// @ 0x10084600 open 95% other: whole body, not tuned yet: registers and block order
+// @ 0x10084600 forced 0,1,5,6,8,9,11,12,13,16,17,10,19,7,2,4,18,14,15,3; conv ?FindDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z dead=3
 int InlParamBasedLeafHelper(Tuple *leaf, Tuple *where, tagSYM **formal, int *isBased)
 {
+    unsigned char kind = leaf->kind;
     *isBased = 0;
-    if (IsReg(leaf)) {
+    if (Kept((1 << kind) & 6)) {
         tagSYM *sym = leaf->sym;
         if (sym->kind == 5) {
             tagSYM *known = *formal;
@@ -82,8 +83,9 @@ int InlParamBasedLeafHelper(Tuple *leaf, Tuple *where, tagSYM **formal, int *isB
             *isBased = 1;
             return 1;
         }
+        // The cast keeps this mask apart from the one above; the original computes both.
         Tuple *def;
-        if (IsReg(leaf) && Read_def(Read_sym(leaf)))
+        if (Kept((1 << (char)kind) & 6) && Read_def(Read_sym(leaf)))
             def = Read_def(Read_sym(leaf));
         else
             def = Tuple::FindDefSymBBLimited(where, sym, 0, 0);
@@ -104,9 +106,7 @@ int InlParamBasedLeafHelper(Tuple *leaf, Tuple *where, tagSYM **formal, int *isB
         }
         return 0;
     }
-    if (leaf->kind == KIND_CONST || leaf->kind == KIND_FLOAT) {
-        *isBased = 1;
+    if (kind == KIND_CONST || kind == KIND_FLOAT)
         return 1;
-    }
     return 0;
 }

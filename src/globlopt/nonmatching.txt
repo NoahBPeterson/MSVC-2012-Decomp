@@ -1,8 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100cd090  open  layout: the original moves an 80-byte cold block away and keeps the tuple in edi; the build differs in register allocation and frame.
+100cd090  open  88% layout: block order and counts, kind tests that share a shift; with these forced only registers differ
 100d2990  open  85% regalloc: whole body reconstructed from the 2005 source (same function) and the 2012 listing; every block is present but the profiled original orders them differently, keeps a smaller 0x34 frame and inlines the bit-vector sets at different sites, so the instruction multisets differ by ~15%
 100e8380  open  83% frame: the build keeps the opcode in a register and shares the index clear between the immediate and symbol arms. The original uses separate clears.
-10102030  open  86%
 1010e380  open  85% schedule: TLS loads are reversed and the two list insertions and sparse scans use different registers
 10111530  open  88% layout: with the register choices and order restored the build still delays saving edi past the kind test and duplicates the early false return.
 10157b50  open  layout: the original moves the type-tag fixup and the existing-count scan into a cold piece; the build keeps them in line with a different loop rotation
