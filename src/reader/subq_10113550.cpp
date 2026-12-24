@@ -1,8 +1,9 @@
 // build: ltcg
-// @ 0x10113550 open 90% frame: with spill k0, corder _rest<_instr$1 and reg _info$1 eax forced two instructions are left: the second loop starts with `mov esi, [ebp-0x10]` (ours: mov esi, eax) and ours loads rest into ebx again after the tests of src; tried counts, speed, prio, the flow sites
+// @ 0x10113550 forced 0,4,8,9,11,12,13,15,17,18,27,29,14,16,28,19,20,21,24,10,22,23,26,1,5/2,3,6,7,25; spill k0; spill k128
 // RdrOpPushState (reader.obj): an IL push-state node becomes a PUSHSTATE tuple plus its aux
 // block, and the reader's tuple stack is popped for it.
 
+enum tagMEMPOOL { POOL_0 };
 class Tuple;
 class TupleType {
 public:
@@ -45,7 +46,7 @@ public:
     static Tuple *MakeBlock();
     static void Free(Tuple *t);
     static void FreeList(Tuple *t);
-    static Tuple *Copy(Tuple *t, int pool);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
     static Tuple *AppendSrc(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *AppendSrc(Tuple *a, Tuple *b);
     static Tuple *MakeTmpReg(TupleType type);
@@ -85,7 +86,7 @@ struct ThreadBlock { int field_0[2]; ReaderState state; };
 __declspec(thread) ThreadBlock tls_0;
 
 extern TupleType g_103ea4bc, g_103ea4cc;
-void *getmem(unsigned pool, unsigned size);
+char *getmem(unsigned pool, unsigned size);
 Tuple *RdrTupStackGen(tagTUPSTACK *, Tuple *);
 
 // Its body stands in reader/tuple_stack.cpp. It is here because the linked caller knows that the address it passes
@@ -106,7 +107,7 @@ __declspec(noinline) Tuple *RdrTupStackPop(tagTUPSTACK **stack)
     return list;
 }
 Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);
-void RdrExtract(tagTUPSTACK *, TupleType, unsigned long, unsigned short, unsigned char);
+Tuple *RdrExtract(tagTUPSTACK *, TupleType, unsigned long, unsigned short, unsigned char);
 
 // Its body stands in sym/setdef.cpp. It is here because the linked caller keeps the tuple in edx over the call.
 __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
@@ -145,9 +146,10 @@ static __forceinline int HasFlaggedDefinition(Tuple *t)
     return (*(Tuple *volatile *)&sym->definition)->flags & 0x80 || Definition(t)->src->flags & 0x80;
 }
 
+static __forceinline unsigned char Kind(Tuple *t) { __assume(t != 0); return t->kind; }
 static __forceinline int IsZero(Tuple *t)
 {
-    return *(volatile unsigned char *)&t->kind == 7 && *(__int64 *)&t->field_28 == 0;
+    return Kind(t) == 7 && *(__int64 *)&t->field_28 == 0;
 }
 
 // `and`, then a compare of the low byte: the original does not fold the two.
@@ -193,10 +195,11 @@ void __fastcall RdrOpPushState(tagTUPSTACK **stack, tagNODE *node)
     if (Info(instr)->code)
         Info(instr)->code->prev = 0;
 
-    Tuple *value = RdrTopStackDst(rest, 0, g_103ea4cc);
-    top = rest;
+    TupleType type = g_103ea4cc;
+    top = *(tagTUPSTACK *volatile *)&rest;
+    Tuple *value = RdrTopStackDst(top, 0, type);
     if (value->operandFlags & 0x40)
-        value = Tuple::Copy(value, 0);
+        value = Tuple::Copy(value, POOL_0);
     if (value->kind == 6)
         instr->src = Tuple::AppendSrc(instr, value->src);
     else
