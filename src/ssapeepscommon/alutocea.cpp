@@ -133,25 +133,28 @@ static __forceinline bool HasDefinition(Tuple *operand)
         return false;
     if (operand->kind == KIND_REG && IsKept(RegOf(operand)))
         return false;
-    if (!operand->ud_link)
+    Tuple *definition = operand->ud_link;
+    __assume(operand != 0);
+    if (!definition)
         return false;
     return true;
 }
 
 // Rewrite an addition, subtraction, increment, decrement or copy whose flags nobody reads as an address computation.
-// @ 0x10077c70 open 90%
+// @ 0x10077c70 open 93% regalloc: the original reads t->dst again after the search loop, ours keeps it in a stack slot; the constant 1 in edx, the block order and the cold blocks differ too
 int PpSsaALUToLea(Tuple *t, Tuple **out)
 {
     if ((*(unsigned short *)&t->type & 0xfff) < 4)
         return 0;
+    Tuple *first = t->dst;
     Tuple *flags = FindDstRegInterf(t, &tls_0.registers[REG_FLAGS]);
     if (flags) {
         if (tls_0.uses[(unsigned)flags->field_14 >> 2].count != 0)
             return 0;
-    } else if (t->dst->next) {
+    } else if (first->next) {
         return 0;
     }
-    if (!IsRegister(t->dst))
+    if (!IsRegister(first))
         return 0;
     Tuple *src = t->src;
     if (!IsRegister(src))
@@ -168,7 +171,9 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
         second = NextOf(src);
         if (KindOf(second) == KIND_REG && IsKept(RegOf(second)))
             return 0;
-        if (!second->ud_link)
+        Tuple *definition = second->ud_link;
+        __assume(second != 0);
+        if (!definition)
             return 0;
     }
     if (opcode == 0x29e && !IsConstant(NextOf(src)))
@@ -213,12 +218,13 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
     if (NextOf(dst))
         Tuple::RemoveDst(t, NextOf(dst));
     Tuple *address;
-    if (t->src->next) {
-        address = Tuple::MakeEa(0x4ff, t->src->type, 0, 0, t->src, t->src->next);
+    Tuple *operand = t->src;
+    if (operand->next) {
+        address = Tuple::MakeEa(0x4ff, operand->type, 0, 0, operand, operand->next);
         address->operandFlags &= ~0xf;
         PpSsaTupRemoveSrc(t, t->src->next);
     } else {
-        address = Tuple::MakeEa(0x4fe, t->type, 0, (long)offset, t->src, 0);
+        address = Tuple::MakeEa(0x4fe, t->type, 0, (long)offset, operand, 0);
     }
     PpSsaTupReplaceSrc(t, t->src, address);
     t->opcode = MapOpcode(0x114);
