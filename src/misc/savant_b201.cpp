@@ -1,280 +1,156 @@
-// Functions from misc.obj, ptinl.obj and ltcg.obj.
+// LtcgCilToObj: puts the intermediate language of a module into an anonymous object file, with the options it was
+// compiled with. From ltcg.obj.
 // build: /GS
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
-// ---- misc.obj: MscStringCopy ----
-
-struct tagFUNC;
-struct tagSYMBOL;
-struct tagBV;
-class Tuple;
-
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+struct tagMOD;
+struct tagSYMBOL {
+    char field_0[0x18];
+    int field_18;           // 0x18
 };
-
-struct tagSYM {
-    tagSYM *next;                                   // 0x00
-    tagSYM *next2;                                  // 0x04
-    tagSYM *field_8;                                // 0x08
-    tagSYM *field_c;                                // 0x0c
-    char field_10[8];                               // 0x10
-    union {
-        Tuple *definition;                          // 0x18
-        unsigned char flags_18;                     // 0x18
-    };
-    char field_19[0x10];                            // 0x1c: the union takes four bytes
-    tagBV *field_2c;                                // 0x2c
-    tagBV *field_30;                                // 0x30
-    tagBV *field_34;                                // 0x34
-    tagBV *field_38;                                // 0x38
-    tagBV *field_3c;                                // 0x3c
-    tagBV *field_40;                                // 0x40
-    tagBV *field_44;                                // 0x44
-    tagBV *field_48;                                // 0x48
-};
-
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    void *field_1c;                                 // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    union { int field_24; tagSYM *sym; };            // 0x24
-    int field_28;                                   // 0x28
-    int field_2c;                                   // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static void ChangeSDSUtoSDMU(Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeUnaryNoDst(unsigned opcode, TupleType type, Tuple *a,
-                                 void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
-    // The same maker is called with three, four and six arguments in this function; the extra arguments are
-    // optional in the original's source.
-    static Tuple *MakeUnary(unsigned opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeUnary(unsigned opcode, TupleType type, Tuple *a, Tuple *b);
-    static Tuple *MakeUnary(unsigned opcode, TupleType type, Tuple *a);
-    static Tuple *MakeIndir(unsigned opcode, TupleType type, tagSYM *sym, long off, Tuple *a, Tuple *b,
-                            unsigned n, unsigned char cc, void (__fastcall *fn)(Tuple *, Tuple *),
-                            Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned opcode, TupleType type, Tuple *a, Tuple *b);
-    static Tuple *MakeTmpCompare(unsigned opcode, TupleType type, Tuple *a, Tuple *b,
-                                 void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char cond, Tuple *a, Tuple *b, Tuple *c,
-                             void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *Copy(Tuple *t, int pool);
-    static void Unlink(Tuple *t);
-    static void Free(Tuple *t);
-};
-
-extern TupleType g_103e8178;
-extern TupleType g_103e8174;
-
-int MapOpcode(unsigned op);
-tagSYMBOL *funcnewlabel(tagFUNC *func);
-
-Tuple *__fastcall MscStringCopy(tagFUNC *a, Tuple *f, int bArg);
-
-// ---- ptinl.obj: PtInlIterateParamSets ----
-
-struct tagBV;
-
-struct tagFLOWGRAPH {
-    tagSYM *first;                                  // 0x00
-    tagSYM *last;                                   // 0x04
-};
-
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;                            // 0x08
-};
-
-struct tagBV {
-    int field_0;                                    // 0x00
-    unsigned char field_4;                          // 0x04
-    char field_5[3];
-};
-
-tagBV *SbvCreateFrom(tagBV *bv);
-tagBV *BvAllocPbv(int size);
-void SbvFreeList(tagBV *bv);
-void SbvOr(tagBV *a, tagBV *b);
-void SbvMinus(tagBV *a, tagBV *b);
-unsigned char SbvCmp(tagBV *a, tagBV *b);
-void SbvCopy(tagBV *a, tagBV *b);
-void SbvFree(tagBV *bv);
-
-// ---- ltcg.obj: LtcgCilToObj ----
 
 struct tagILMAP {
-    char *start;                                    // 0x00
-    char *cur;                                      // 0x04
-    int end;                                        // 0x08
-    char field_c[0x10];
+    char *cursor;           // 0x00
+    char *start;            // 0x04
+    int size;               // 0x08
 };
 
-struct tagPchIo {
-    int field_0;                                    // 0x00
-    int field_4;                                    // 0x04
+// The header of the precompiled header's data: the sizes of its parts.
+struct PchHeader {
+    char field_0[0x28];
+    int field_28;
+    int field_2c;
+    int field_30;
+    int field_34;
+    int field_38;
+    int field_3c;
+    int field_40;
+    char field_44[0x14];
 };
 
-struct tagObjTuple {
-    char field_0[0x18];
-    int field_18;                                   // 0x18
+struct PchInfo {
+    char field_0[0x14];
+    unsigned short *name;   // 0x14
 };
 
-// The option byte at 0x103e7760 is read whole and byte by byte, so both views are named.
-union tagOptByte {
-    unsigned whole;
-    unsigned char bytes[4];
+class ValidateNoWorkerWrite;
+class NoValidation;
+template <class T, class V> class AccessControlled {
+public:
+    T value;
 };
-
-extern unsigned g_103e73ac;                         // Basename
-extern union tagOptByte g_103e7760;
+extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
+extern AccessControlled<int, ValidateNoWorkerWrite> ECoff;
+extern AccessControlled<int, NoValidation> IsCorModule;
+extern tagMOD MainMod;
+extern unsigned g_103e7760;                         // the option bits
 extern unsigned g_103e775c;
 extern int g_103e771c;
-extern int g_103e78e8;                              // IsCorModule
-extern int g_103e7f90;
-extern int g_103e786c;                              // ECoff
-extern char *g_103e7678;
-extern char g_100176e0[], g_100176e8[], g_100176f4[], g_100176f8[], g_10017700[], g_10017704[];
-extern char g_1001770c[], g_10017710[], g_10017718[], g_1001771c[], g_10017720[], g_10017728[];
-extern char g_100163bc[], g_100163f4[], g_10016770[];
-extern int g_103e73c8;
+extern tagSYMBOL *g_103e7f90;                       // the section of the metadata
+extern PchInfo *g_103e7678;
 
 void *p2malloc(unsigned size);
-int ilmap_open(char *base, char *name, tagILMAP *map);
+unsigned short *p2wcsdup(const unsigned short *s);
+void ilmap_open(unsigned short *base, unsigned short *suffix, tagILMAP *map);
 void read_gloil_header(tagILMAP *map);
 void ilmap_close(tagILMAP *map);
-tagPchIo *ModGetPchData(int *state);
-void nread(tagPchIo *io, unsigned size, void *buf);
-unsigned short *p2wcsdup(unsigned short *s);
+tagILMAP *ModGetPchData(tagMOD *mod);
 void ModReleasePchs();
-int UncMaxStrLenInCodepage(unsigned short *s, unsigned cp);
+void nread(tagILMAP *map, int size, char *buffer);
+int UncMaxStrLenInCodepage(const unsigned short *s, int codepage);
 void obj_start();
-void coff_directive(char *name, char *value, int flag);
-void CilWriteFlags(int count, char **names);
-FILE *il_file(unsigned base, char *name);
-tagObjTuple *CilToObj(FILE *file, char *name, int pool);
-void IfilePutNbytes(void *data, unsigned n, int flag);
+void coff_directive(const char *prefix, const char *name, const char *extra, int quote);
+void CilWriteFlags(unsigned count, char **flags);
+_iobuf *il_file(unsigned short *base, unsigned short *suffix, unsigned short *mode);
+tagSYMBOL *CilToObj(_iobuf *file, char *suffix, unsigned long extra);
+void IfilePutNbytes(const char *data, unsigned size, int);
 
-__declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned, const unsigned short *, int,
-                                                       char *, int, const char *, int *);
-__declspec(dllimport) int __stdcall imp_wfullpath(unsigned short *dst, const unsigned short *src, int max);
+extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned codepage, unsigned long flags,
+                                                                   const wchar_t *wide, int length, char *out,
+                                                                   int size, const char *unknown, int *usedUnknown);
 
-// @ 0x1012e490 open 78% frame: 8 bytes more stack, and the saved pointers and the 0x46/0x6f tests keep different registers
-void __fastcall LtcgCilToObj(int count, unsigned short **names)
+// il_file never reads its third argument; that it is the mode is a guess.
+static __forceinline tagSYMBOL *PutFile(unsigned short *base, wchar_t *suffix, char *section, unsigned long extra)
 {
-    char **out = (char **)p2malloc(count * 4);
-    tagILMAP map;
-    int pool = 0;
-    unsigned short *pchName = 0;
+    _iobuf *file = il_file(base, (unsigned short *)suffix, (unsigned short *)L"rb");
+    tagSYMBOL *symbol = CilToObj(file, section, extra);
+    fclose(file);
+    return symbol;
+}
 
-    g_103e786c = 0;
-    ilmap_open((char *)g_103e73ac, g_100176e0, &map);
+static __forceinline void PutByte(char byte)
+{
+    IfilePutNbytes(&byte, 1, 0);
+}
+
+// @ 0x1012e490 forced 0,2,3,4,7,8,10,11,12,13,14,15,16,18,20,21,22,23,25,5,6,17,19,1,24,9; conv ?il_file@@YIPAU_iobuf@@PAG00@Z dead=2
+void LtcgCilToObj(int count, unsigned short **names)
+{
+    char **flags = (char **)p2malloc(count * sizeof(char *));
+    unsigned long pchSize = 0;
+    unsigned short *pchName = 0;
+    tagILMAP map;
+    ECoff.value = 0;
+    ilmap_open(Basename.value, (unsigned short *)L"gl", &map);
     read_gloil_header(&map);
-    if (g_103e7760.bytes[0] & 0x10) {
-        tagPchIo *io = ModGetPchData(&g_103e73c8);
-        io->field_0 = io->field_4;
-        char header[0x58];
-        nread(io, 0x58, header);
-        pool = *(int *)(header + 0x38) + *(int *)(header + 0x2c) + *(int *)(header + 0x34)
-             + *(int *)(header + 0x28) + *(int *)(header + 0x30) + *(int *)(header + 0x40);
-        pchName = p2wcsdup(*(unsigned short **)(g_103e7678 + 0x14));
+    if (g_103e7760 & 0x10) {
+        tagILMAP *pch = ModGetPchData(&MainMod);
+        pch->cursor = pch->start;
+        PchHeader header;
+        nread(pch, sizeof(header), (char *)&header);
+        pchSize = header.field_40 + header.field_30 + header.field_28 + header.field_34 + header.field_2c +
+                  header.field_38;
+        pchName = p2wcsdup(g_103e7678->name);
         ModReleasePchs();
     }
     ilmap_close(&map);
 
-    if (count > 0) {
-        int diff = (char *)out - (char *)names;
-        int left = count;
-        unsigned short **p = names;
-        char **o = out;
-        do {
-            unsigned short *s = *p;
-            if (s[1] == 0x46 && s[2] == 0x6f) {
-                unsigned short full[0x104 + 3];
-                full[0] = 0x2d;
-                full[1] = 0x46;
-                full[2] = 0x6f;
-                imp_wfullpath(full + 3, s + 3, 0x104);
-                s = full;
-            }
-            int len = UncMaxStrLenInCodepage(s, 0xfde9);
-            if (len >= 0x31e)
-                len = 0x31e;
-            else
-                len = UncMaxStrLenInCodepage(s, 0xfde9);
-            *o = (char *)p2malloc(len);
-            WideCharToMultiByte(0xfde9, 0, s, -1, *o, len, 0, 0);
-            ++p;
-            ++o;
-        } while (--left);
+    for (int i = 0; i < count; i++) {
+        // indexing the arrays directly gives the loop other pointers
+        unsigned short **p = &names[i];
+        char **flag = &flags[i];
+        wchar_t *name = (wchar_t *)*p;
+        wchar_t path[0x109];
+        if (name[1] == L'F' && name[2] == L'o') {
+            _wfullpath(path + 3, name + 3, 0x104);
+            path[0] = L'-';
+            path[1] = L'F';
+            path[2] = L'o';
+            name = path;
+        }
+        int size = __min(UncMaxStrLenInCodepage((unsigned short *)name, 65001), 0x31e);
+        *flag = (char *)p2malloc(size);
+        WideCharToMultiByte(65001, 0, name, -1, *flag, size, 0, 0);
     }
 
     obj_start();
-    coff_directive(g_100176e8, out[0], 0);
-    CilWriteFlags(count, out);
-    for (int i = 0; i < count; ++i)
-        free(out[i]);
+    coff_directive("-compiler:", flags[0], 0, 0);
+    CilWriteFlags(count, flags);
+    for (int i = 0; i < count; i++)
+        free(flags[i]);
 
-    FILE *file = il_file(g_103e73ac, g_100176e0);
-    CilToObj(file, g_100176f4, 0);
-    fclose(file);
-
-    file = il_file(g_103e73ac, g_100176f8);
-    tagObjTuple *t = CilToObj(file, g_10017700, 0);
-    fclose(file);
-    unsigned char byte = 0xf;
-    IfilePutNbytes(&byte, 1, 0);
-    ++t->field_18;
-
-    file = il_file(g_103e73ac, g_10017704);
-    CilToObj(file, g_1001770c, 0);
-    fclose(file);
-    file = il_file(g_103e73ac, g_10017710);
-    CilToObj(file, g_10017718, 0);
-    fclose(file);
-
-    unsigned opt = g_103e7760.whole;
+    tagSYMBOL *symbol;
+    PutFile(Basename.value, L"gl", "gl", 0);
+    symbol = PutFile(Basename.value, L"in", "in", 0);
+    PutByte(0xf);
+    symbol->field_18++;
+    PutFile(Basename.value, L"ex", "ex", 0);
+    PutFile(Basename.value, L"sy", "sy", 0);
     g_103e7f90 = 0;
-    if (((opt & 8) && (int)opt >= 0) || g_103e78e8) {
-        file = il_file(g_103e73ac, g_100163f4);
-        g_103e7f90 = (int)CilToObj(file, g_1001771c, 0);
+    if (((g_103e7760 & 8) && (int)g_103e7760 >= 0) || IsCorModule.value) {
+        _iobuf *file = il_file(Basename.value, (unsigned short *)L"md", (unsigned short *)L"rb");
+        g_103e7f90 = CilToObj(file, "md", 0);
         fclose(file);
-        opt = g_103e7760.whole;
     }
     if ((g_103e775c & 0x1000) || g_103e771c) {
-        file = il_file(g_103e73ac, g_10017720);
-        tagObjTuple *t2 = CilToObj(file, g_10016770, 0);
-        fclose(file);
-        unsigned char byte = 0xf;
-        IfilePutNbytes(&byte, 1, 0);
-        ++t2->field_18;
-        opt = g_103e7760.whole;
+        symbol = PutFile(Basename.value, L"db", "db", 0);
+        PutByte(0xf);
+        symbol->field_18++;
     }
-    if (opt & 0x10) {
-        file = il_file((unsigned)pchName, g_100163bc);
-        CilToObj(file, g_10017728, pool);
-        fclose(file);
+    if (g_103e7760 & 0x10) {
+        PutFile(pchName, L"", "pch", pchSize);
         ModReleasePchs();
         free(pchName);
     }
