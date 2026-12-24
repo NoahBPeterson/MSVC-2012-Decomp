@@ -1,87 +1,96 @@
-// Metadata signature copying.
-#include "imeta.h"
+// build: /Zc:wchar_t-
+// Copying one type of a signature from one metadata scope to another (imeta.obj). *used counts the bytes written so far.
+#include "metadata.h"
 
-// @ 0x101eecb0 open regalloc: the original keeps pbSig in ebx, the running offset in esi and pcch in edi and uses a 0x14-byte frame; this build spills them differently and shares the element type with the loop count
-unsigned long __fastcall IMetaCopySubSignature(tagCILMETASCOPE *srcScope,
-    tagCILMETASCOPE *dstScope, const unsigned char *pbSig,
-    const unsigned char *pbOut, unsigned long cch, unsigned long *pcch)
-{
-    unsigned long val = 0;
-    unsigned long n = IMetaCopyElementType(srcScope, dstScope, pbSig, pbOut,
-                                           cch, pcch, (CorElementType *)&val);
-    unsigned long sig = n;
-    unsigned long outPos = n;
-    unsigned long sz;
+unsigned long IMetaCopyElementType(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
+                                   const unsigned char *out, unsigned long size, unsigned long *used, CorElementType *type);
+unsigned long IMetaCopySigToken(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
+                                const unsigned char *out, unsigned long size, unsigned long *used);
+unsigned long CorSigUncompressSignedInt(const unsigned char *sig, int *data);
 
-    if ((long)val < 0xf || val == 0x18 || val == 0x19 || val == 0x16 || val == 0x1c) {
-        /* done */
-    } else if (val == 0x15) {
-        sig += IMetaCopySubSignature(srcScope, dstScope, pbSig + sig,
-                                     pbOut, cch - sig, pcch);
-        sz = CorSigUncompressData(pbSig + sig, &val);
-        memcpy((unsigned char *)pbOut + *pcch, pbSig + sig, sz);
-        outPos += sz; *pcch = outPos; sig += sz; outPos = sig;
-        while (val--)
-            sig += IMetaCopySubSignature(srcScope, dstScope, pbSig + sig,
-                                         pbOut, cch - sig, pcch);
-    } else if (val > 0x15) {
-        if (val == 0x1b) {
-            sig += IMetaCopySubSignature(srcScope, dstScope, pbSig + sig,
-                                         pbOut, cch - sig, pcch);
-        } else if (val == 0x1d) {
-            sig += IMetaCopySubSignature(srcScope, dstScope, pbSig + sig,
-                                         pbOut, cch - sig, pcch);
-            sz = CorSigUncompressData(pbSig + sig, &val);
-            memcpy((unsigned char *)pbOut + *pcch, pbSig + sig, sz);
-            outPos += sz; *pcch = outPos; sig += sz; outPos = sig;
-        } else if (val == 0x1e) {
-            sz = CorSigUncompressSignedInt(pbSig + sig, (int *)&val);
-            memcpy((unsigned char *)pbOut + *pcch, pbSig + sig, sz);
-            outPos += sz; *pcch = outPos; sig += sz; outPos = sig;
-        } else {
-            assert((const unsigned short *)g_1003a830, 0xafd);
-        }
-    } else if (val <= 0x10) {
-        sig += IMetaCopySubSignature(srcScope, dstScope, pbSig + sig,
-                                     pbOut, cch - sig, pcch);
-        sz = CorSigUncompressData(pbSig + sig, &val);
-        memcpy((unsigned char *)pbOut + *pcch, pbSig + sig, sz);
-        outPos += sz; *pcch = outPos; sig += sz; outPos = sig;
-    } else if (val <= 0x12) {
-        sig += IMetaCopySigToken(srcScope, dstScope, pbSig + sig,
-                                 pbOut, cch - sig, pcch);
-    } else if (val == 0x13) {
-        sz = CorSigUncompressSignedInt(pbSig + sig, (int *)&val);
-        memcpy((unsigned char *)pbOut + *pcch, pbSig + sig, sz);
-        outPos += sz; *pcch = outPos; sig += sz; outPos = sig;
-    } else if (val == 0x14) {
-        sig += IMetaCopySubSignature(srcScope, dstScope, pbSig + sig,
-                                     pbOut, cch - sig, pcch);
-        unsigned long rank, loCount;
-        sz = CorSigUncompressData(pbSig + sig, &rank);
-        memcpy((unsigned char *)pbOut + *pcch, pbSig + sig, sz);
-        outPos += sz; *pcch = outPos; sig += sz; outPos = sig;
-        sz = CorSigUncompressData(pbSig + sig, &val);
-        memcpy((unsigned char *)pbOut + *pcch, pbSig + sig, sz);
-        outPos += sz; *pcch = outPos; sig += sz; outPos = sig;
-        while (val--) {
-            sz = CorSigUncompressData(pbSig + sig, &rank);
-            memcpy((unsigned char *)pbOut + *pcch, pbSig + sig, sz);
-            outPos += sz; *pcch = outPos; sig += sz; outPos = sig;
-        }
-        sz = CorSigUncompressData(pbSig + sig, &loCount);
-        memcpy((unsigned char *)pbOut + *pcch, pbSig + sig, sz);
-        outPos += sz; *pcch = outPos; sig += sz; outPos = sig;
-        while (loCount--) {
-            sz = CorSigUncompressSignedInt(pbSig + sig, (int *)&rank);
-            memcpy((unsigned char *)pbOut + *pcch, pbSig + sig, sz);
-            outPos += sz; *pcch = outPos; sig += sz; outPos = sig;
-        }
-    } else {
-        assert((const unsigned short *)g_1003a830, 0xb31);
+// The element types that metadata.h does not name.
+enum {
+    TYPE_PTR = 0x0f, TYPE_BYREF = 0x10, TYPE_CLASS = 0x12, TYPE_VAR = 0x13, TYPE_TYPEDBYREF = 0x16, TYPE_I = 0x18,
+    TYPE_U = 0x19, TYPE_FNPTR = 0x1b, TYPE_OBJECT = 0x1c, TYPE_SZARRAY = 0x1d, TYPE_MVAR = 0x1e
+};
+
+// Copies `n` bytes that were just read at sig + at.
+#define COPY_BYTES(n)                             \
+    {                                             \
+        unsigned long end = *used;                \
+        memcpy((void *)(out + end), sig + at, n); \
+        at += n;                                  \
+        *used = end + n;                          \
     }
 
-    if (sig > cch)
-        assert((const unsigned short *)g_1003a830, 0xb83);
-    return sig;
+// @ 0x101eecb0 open 98% regalloc: with `frame align pad` all but the copy of an array's rank agrees: the original leaves `end` there without a register (add ecx, [edi] ... add [edi], eax) and keeps `at` in esi, ours takes esi for `end`; the two one-call cases also stand in the other order. Direct use of *used for the rank, a local for the pointer, __assume and forced spill, prio, recalcload and swap lines did not give both
+unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
+                                    const unsigned char *out, unsigned long size, unsigned long *used)
+{
+    unsigned long data = 0;
+    unsigned long at = IMetaCopyElementType(to, from, sig, out, size, used, (CorElementType *)&data);
+    int type = data;
+    if (type < TYPE_PTR || type == TYPE_I || type == TYPE_U || type == TYPE_TYPEDBYREF || type == TYPE_OBJECT) {
+    } else {
+        unsigned long n;
+        switch (type) {
+        default:
+            VERIFY_AT(0xafd, 0);
+        case TYPE_PTR:
+        case TYPE_BYREF:
+        case TYPE_SZARRAY:
+            at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
+            break;
+        case ELEMENT_TYPE_VALUETYPE:
+        case TYPE_CLASS:
+            at += IMetaCopySigToken(to, from, sig + at, out, size - at, used);
+            break;
+        case TYPE_FNPTR:
+            n = CorSigUncompressData(sig + at, &data);          // calling convention
+            COPY_BYTES(n);
+            n = CorSigUncompressData(sig + at, &data);          // number of parameters
+            COPY_BYTES(n);
+            at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
+            for (unsigned long count = data; count; count--)
+                at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
+            break;
+        case ELEMENT_TYPE_ARRAY: {
+            at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
+            n = CorSigUncompressData(sig + at, &data);          // rank
+            VERIFY_AT(0xb31, data != 0);
+            COPY_BYTES(n);
+            n = CorSigUncompressData(sig + at, &data);          // sizes
+            COPY_BYTES(n);
+            for (; data; data--) {
+                unsigned long bound;
+                n = CorSigUncompressData(sig + at, &bound);
+                COPY_BYTES(n);
+            }
+            n = CorSigUncompressData(sig + at, &data);          // lower bounds
+            COPY_BYTES(n);
+            for (unsigned long count = data; count; count--) {
+                int bound;
+                n = CorSigUncompressSignedInt(sig + at, &bound);
+                COPY_BYTES(n);
+            }
+            break;
+        }
+        case TYPE_VAR:
+        case TYPE_MVAR: {
+            int number;
+            n = CorSigUncompressSignedInt(sig + at, &number);
+            COPY_BYTES(n);
+            break;
+        }
+        case ELEMENT_TYPE_GENERICINST:
+            at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
+            n = CorSigUncompressData(sig + at, &data);          // number of arguments
+            COPY_BYTES(n);
+            for (unsigned long count = data; count; count--)
+                at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
+            break;
+        }
+    }
+    VERIFY_AT(0xb83, at <= size);
+    return at;
 }

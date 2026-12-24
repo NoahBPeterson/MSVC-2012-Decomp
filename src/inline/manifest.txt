@@ -13,6 +13,7 @@ inline/purelist.cpp  ?InlAddToLocalInlinedPureFunctionList@@YIXPAUtagSYMBOL@@@Z 
 inline/library_allocate.cpp  ??$_Allocate@U_Container_proxy@std@@@std@@YIPAU_Container_proxy@0@IPAU10@@Z  101c9a40
 inline/checks.cpp  ?InlCheckInlineeAttribs@@YIHPAUtagFUNC@@PAUtagSYMBOL@@HHHH@Z  101c9c40
 inline/checks.cpp  ?InlCollectCallRegPres@@YIXPAUtagBLOCK@@PAVTuple@@E@Z  101c9c70
+inline/remaining.cpp  ?InlFixLDOBJ@@YIXPAVTuple@@PAPAUtagTUPLELIST@@@Z  101c9c90  ltcg
 inline/lifetimes.cpp  ?InlGetCalleeMaxLifeTimes@@YIEPAVTuple@@@Z  101c9db0
 inline/callee.cpp  ?InlGetCalleeRegPres@@YIEPAVTuple@@@Z  101c9e20
 inline/checks.cpp  ?InlMemorizeCandidateRegPres@@YIXPAUtagFUNC@@PAUtagCANDIDATES@@@Z  101c9e90

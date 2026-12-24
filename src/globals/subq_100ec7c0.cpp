@@ -1,108 +1,167 @@
 // build: ltcg /EHs-c-
-// @ 0x100ec7c0 open 9% other: the original was compiled with `this` specialized to &MainMod (whole-program); this build keeps `this` in a register and uses edi/ecx for zero instead of ebx
 // tagMOD::tagMOD: initializes the module table global MainMod (globals.obj).
 #include <new>
 
-// The element type of the array at 0x103e73f4: 4 elements of 0x7f bytes.
-template <class T>
-class InterlockedMax {
+template <class T> class InterlockedMax {
 public:
-    InterlockedMax() : value(0), flag(0) { }
-    unsigned long value;
-    int flag;
-    char pad[0x77];
+    InterlockedMax();
+    volatile T value;
 };
+
 struct tagMOD {
     tagMOD();
+
     int field_0;
+    int field_4;
+    int field_8;
+    char pad_c[0x10 - 0xc];
+    int field_10;
+    int field_14;
+    int field_18;
+    int field_1c;
+    int field_20;
+    int field_24;
+    int field_28;
+    InterlockedMax<unsigned long> maxima[127];       // 0x2c
+    int field_228;
+    int field_22c;
+    int field_230;
+    int field_234;
+    int field_238;
+    int field_23c;
+    int field_240;
+    int field_244;
+    int field_248;
+    int field_24c;
+    int field_250;
+    int field_254;
+    int field_258;
+    char pad_25c[0x2b0 - 0x25c];
+    int field_2b0;
+    char pad_2b4[0x2bc - 0x2b4];
+    int field_2bc;
+    int field_2c0;
+    int field_2c4;
+    char pad_2c8[0x2d0 - 0x2c8];
+    int field_2d0;
+    int field_2d4;
+    int field_2d8;
+    int field_2dc;
+    int field_2e0;
+    int field_2e4;
+    int field_2e8;
+    int field_2ec;
+    int field_2f0;
+    char pad_2f4[0x328 - 0x2f4];
+    int field_328;
+    int field_32c;
+    int field_330;
+    int field_334;
+    int field_338;
+    int field_33c;
+    int field_340;
+    int field_344;
+    int field_348;
+    int field_34c;
+    int field_350;
+    int field_354;
+    int field_358;
+    unsigned short field_35c;
+    char pad_35e[0x360 - 0x35e];
+    int field_360;
+    unsigned char field_364, field_365;                // two bytes: their zero is not the one of the 16-bit members
+    char pad_366[0x36c - 0x366];
+    int field_36c;
+    int field_370;
+    int field_374;
+    int field_378;
+    int field_37c;
+    int field_380;
+    int field_384;
+    char pad_388[0x38c - 0x388];
+    int field_38c;
+    unsigned short field_390;
+    char pad_392[0x39c - 0x392];
+    int field_39c;
+    char pad_3a0[0x3a4 - 0x3a0];
+    unsigned short version[4];                         // 0x3a4: four numbers, joined into two stores
+    char pad_3ac[0x3b0 - 0x3ac];
 };
-extern InterlockedMax<unsigned long> g_103e73f4[4];
-extern tagMOD MainMod;
 
-
-extern InterlockedMax<unsigned long> g_103e73f4[4];
-
-extern int g_103e73cc, g_103e73d0, g_103e73d8, g_103e73dc, g_103e73e0, g_103e73e4, g_103e73e8, g_103e73ec,
-    g_103e73f0;
-extern int g_103e75f0, g_103e75f4, g_103e75f8, g_103e75fc, g_103e7600, g_103e7604, g_103e7608, g_103e760c,
-    g_103e7610, g_103e7614, g_103e7618, g_103e761c, g_103e7620;
-extern int g_103e7678, g_103e7684, g_103e7688, g_103e768c, g_103e7698, g_103e769c, g_103e76a0, g_103e76a4,
-    g_103e76a8, g_103e76ac, g_103e76b0, g_103e76b4, g_103e76b8;
-extern int g_103e76f0, g_103e76f4, g_103e76f8, g_103e76fc, g_103e7700, g_103e7704, g_103e7708, g_103e770c,
-    g_103e7710, g_103e7714, g_103e7718, g_103e771c, g_103e7720;
-extern unsigned short g_103e7724;
-extern int g_103e7728;
-extern unsigned short g_103e772c;
-extern int g_103e7734, g_103e7738, g_103e773c, g_103e7740, g_103e7744, g_103e7748, g_103e774c;
-extern int g_103e7754;
-extern unsigned short g_103e7758;
-extern int g_103e7764, g_103e776c, g_103e7770;
-
+// @ 0x100ec7c0 forced inline ??_H@YGXPAXIHP6EPAX0@Z@Z no
 tagMOD::tagMOD()
+    : field_0(0), field_4(0), field_8(0), field_10(0), field_14(0), field_18(0), field_1c(0), field_20(0), field_24(0), field_28(0)
 {
-    MainMod.field_0 = 0;
-    g_103e73cc = 0;
-    g_103e73d0 = 0;
-    g_103e73d8 = 0;
-    g_103e73dc = 0;
-    g_103e73e0 = 0;
-    g_103e73e4 = 0;
-    g_103e73e8 = 0;
-    g_103e73ec = 0;
-    g_103e73f0 = 0;
-    ::new ((void *)g_103e73f4) InterlockedMax<unsigned long>[4];
-    g_103e75f0 = 0;
-    g_103e75f4 = 0;
-    g_103e75f8 = 0;
-    g_103e75fc = 0;
-    g_103e7600 = 0;
-    g_103e7604 = 0;
-    g_103e7608 = 0;
-    g_103e760c = 0;
-    g_103e7610 = 0;
-    g_103e7614 = 0;
-    g_103e7618 = 0;
-    g_103e761c = 0;
-    g_103e7620 = 0;
-    g_103e7678 = 0;
-    g_103e7684 = 0;
-    g_103e7688 = 0;
-    g_103e768c = 0;
-    g_103e7698 = 0;
-    g_103e769c = 0;
-    g_103e76a0 = 0;
-    g_103e76a4 = 0;
-    g_103e76a8 = 0;
-    g_103e76ac = 0;
-    g_103e76b0 = 0;
-    g_103e76b4 = 0;
-    g_103e76b8 = 0;
-    g_103e76f0 = 0;
-    g_103e76f4 = 0;
-    g_103e76f8 = 0;
-    g_103e76fc = 0;
-    g_103e7700 = 0;
-    g_103e7704 = 0;
-    g_103e7708 = 0;
-    g_103e770c = 0;
-    g_103e7710 = 0;
-    g_103e7714 = 0;
-    g_103e7718 = 0;
-    g_103e771c = 0;
-    g_103e7720 = 0;
-    g_103e7724 = 0;
-    g_103e7728 = 0;
-    g_103e772c = 0;
-    g_103e7734 = 0;
-    g_103e7738 = 0;
-    g_103e773c = 0;
-    g_103e7740 = 0;
-    g_103e7744 = 0;
-    g_103e7748 = 0;
-    g_103e774c = 0;
-    g_103e7754 = 0;
-    g_103e7758 = 0;
-    g_103e7764 = 0;
-    g_103e776c = 0;
-    g_103e7770 = 0;
+    field_228 = 0;
+    field_22c = 0;
+    field_230 = 0;
+    field_234 = 0;
+    field_238 = 0;
+    field_23c = 0;
+    field_240 = 0;
+    field_244 = 0;
+    field_248 = 0;
+    field_24c = 0;
+    field_250 = 0;
+    field_254 = 0;
+    field_258 = 0;
+    field_2b0 = 0;
+    field_2bc = 0;
+    field_2c0 = 0;
+    field_2c4 = 0;
+    field_2d0 = 0;
+    field_2d4 = 0;
+    field_2d8 = 0;
+    field_2dc = 0;
+    field_2e0 = 0;
+    field_2e4 = 0;
+    field_2e8 = 0;
+    field_2ec = 0;
+    field_2f0 = 0;
+    field_328 = 0;
+    field_32c = 0;
+    field_330 = 0;
+    field_334 = 0;
+    field_338 = 0;
+    field_33c = 0;
+    field_340 = 0;
+    field_344 = 0;
+    field_348 = 0;
+    field_34c = 0;
+    field_350 = 0;
+    field_354 = 0;
+    field_358 = 0;
+    field_35c = 0;
+    field_360 = 0;
+    field_364 = 0;
+    field_365 = 0;
+    field_36c = 0;
+    field_370 = 0;
+    field_374 = 0;
+    field_378 = 0;
+    field_37c = 0;
+    field_380 = 0;
+    field_384 = 0;
+    field_38c = 0;
+    field_390 = 0;
+    field_39c = 0;
+    version[0] = 0;
+    version[1] = 0;
+    version[2] = 0;
+    version[3] = 0;
+}
+
+// The only object of the type. Its constructor call lets the link put the address of MainMod into the constructor.
+tagMOD MainMod;
+
+// The compiler has more arrays of objects, of other sizes. One of them has to be here, or the link sees that the
+// constructor iterator is always given the same values and stops passing them.
+struct ArrayElement {
+    ArrayElement();
+    char pad[12];
+};
+
+void *MakeArray(void *memory, unsigned n)
+{
+    return ::new (memory) ArrayElement[n];
 }

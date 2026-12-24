@@ -39,11 +39,17 @@ int IsCOMInterfaceType(tagRICHTYPE *type)
     return 0;
 }
 
-// @ 0x10134c90 open 85% frame: two iterator words instead of three stack words and a delayed esi save
+// Read again at every use, as the original does: volatile keeps the load at the top of the loop.
+static __forceinline TypeTable *Table()
+{
+    return *(TypeTable *volatile *)&typeTable.value;
+}
+
+// @ 0x10134c90 forced 0,1,3,4,7,5,6,2; speed off; counts entry=1000 bi@1.0=0:0:0 fill; frame align pad; reg _p$1 esi; reg _type$1 edi; reg t173 esi; slot _it$2692 -4; slot _end$2691 -8
 void GetCOMInterfaceTypes(tagBV *types)
 {
-    for (tagRICHTYPE **p = typeTable.value->first; ; ++p) {
-        TypeTable::const_iterator end = { typeTable.value->last }, it = { p };
+    for (tagRICHTYPE **p = Table()->first; ; ++p) {
+        TypeTable::const_iterator end = { Table()->last }, it = { p };
         if (it == end)
             break;
         tagRICHTYPE *type = *p;

@@ -83,7 +83,7 @@ void OtherTypes(TupleType *a, unsigned short size)
     *a = TupleType((TyBaseType)size, size);
 }
 
-// @ 0x1019b930 open 94% regalloc: whole body; registers, block order and dead arguments differ
+// @ 0x1019b930 open 94% regalloc: whole body; with MakeIntrinsic's unread first argument dropped the instructions agree but for the size: the original keeps it as a 16-bit value in si and widens it at each of its two uses, ours widens it once
 Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK *block, TupleType type,
                                      SR_Action action)
 {
