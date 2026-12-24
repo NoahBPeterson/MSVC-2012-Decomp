@@ -65,12 +65,6 @@ void sub_1023f090() {}
 // @ 0x1023ffb0 open other: PDB/DIA symbol reader
 void sub_1023ffb0() {}
 
-// @ 0x1023df40 open other: pool-allocator range iteration
-void sub_1023df40() {}
-
-// @ 0x1023da00 open type: constructor with inlined STL allocator calls
-void sub_1023da00() {}
-
 // @ 0x1023e180 open other: walks function tuples and internal helpers
 void sub_1023e180() {}
 
