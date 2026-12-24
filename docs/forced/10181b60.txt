@@ -1,0 +1,21 @@
+# WvmFinLowerExcept (0x10181b60), src/lowerw/subq_10181b60.cpp: with these c2force lines and the order in its marker the
+# function is byte-exact.
+# speed off: the original is built for size here (push 14h / pop edx, xor / inc for 1).
+# counts: a made-up profile, not the original's; part of it comes from our own /clr samples, the rest was made as small as
+# it goes. It gives the order in which the switches test their values and says which loops are not turned round.
+# conv: MakeReturn does not read its second argument. recalc: 0x58a is written at each use instead of kept in a register.
+# copyprop, tailmerge .. off: a copy that the original stores, an instruction that it has twice. reg, prio: single values.
+# The lines belong to exactly this source: branches are named by their line in the function.
+speed ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z off
+conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2
+counts ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z entry=10000000 fill L2#1=11524826/6581951 @19=1000000 @20=9000000 L167#1=1/0 L205#1=9/1 @17=9004504 @18=441000993 @377=9000000 @378=995912907 L266#1=9/1 L269#1=10000000/20040 L274#1=10000000/4990000000 L276#1=149699999/4840300001 @575=9 @576=99 L260#1=21152275/88183 L260#2=0/1 L23#2=1/99 L23#3=0/1 L23#4=0/1 L25#1=1/0 L27#2=197268/124206 L280#1=0/0 L285#1=1/9 @471=1 @472=99 L293#1=1/0 L172#1=305844930/2812368049 L301#1=0/1 L305#1=1/0 @513=3273456 @514=172389 L312#2=1/0 L328#3=1/9 L102#1=2614733/1045892 @151=5229 @152=2609504 L106#1=0/0 L129#1=435482/873 L132#1=0/0 L106#2=1290082/26329 L106#3=2861/23468 L106#4=99/1 @149=58 @150=99 v@1=1:12059084,3:12059085,4:791194,5:12059085,7:12059084,14:3735332,17:12059085,19:12059085,20:3660625,21:12059085,22:2272508,24:436355,26:428476,27:12059084,28:7862,30:8348,31:12059085,32:100635,34:305844930,39:12059085,40:63803,41:12059085 v@2=8:382554,10:24001,12:38464,13:346175 v@3=1:1517175,2:1216619,3:1517176,7:1517176,9:1517176,10:8678550,11:1517175,25:1517176,27:1517176,28:8110794,31:1517176,32:6488635,34:6488636,36:3940307,37:1517176,38:7324866,39:1517175,40:869535866,42:50990145,43:1517176,44:19667627,45:1517176,46:238393,48:973449,49:1517176,50:18559,51:1517176 bi@225.0=0:0:0 bi@297.0=0:0:0 bi@429.0=0:0:0 bi@441.0=0:0:0 bi@513.0=0:0:0
+recalc ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z k1418 on
+copyprop ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z L175#2 off
+copyprop ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z L135#2 off
+prio ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2380#1 186
+reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2323#1 ecx
+reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2264#1 ecx
+reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z _t$1#5 ecx
+reg ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z t2217#1 ax
+tailmerge ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z L210,L216#1 off
+order ?WvmFinLowerExcept@@YIXPAUtagFUNC@@@Z 71 6 < 7
