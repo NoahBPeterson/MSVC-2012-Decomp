@@ -332,7 +332,7 @@ __forceinline unsigned UseCount(ThreadState *state, Tuple *def)
     return state->defUses[number].count;
 }
 
-// @ 0x101ae5c0 open 96% frame: with MscIsTupCopy dead=1, TupleType::Init dead=3, reg _name$1 and _src2$1 ecx and one swap of the imul, the instructions and registers agree; left are the slots: the original has the TupleType that Init fills in the slot of idx, ours gives it one of its own (cjoin is refused: it counts as live from the entry, because Init reads its bits)
+// @ 0x101ae5c0 forced 0,1,6,7,8,9,10,12,13,14,15,25,26,27,29,30,31,32,33,34,35,36,37,38,39,40,42,43,81,82,44,45,46,47,48,55,56,74,76,2,3,11,16,21,22,23,18,49,50,51,52,53,54,75,78,79,80,73,24,41,17/4,5,19,20,28,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,77; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; reg _src2$1 ecx; reg _name$1 ecx
 int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
 {
     int base = t->type.Base();
@@ -351,9 +351,9 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
     if (src3) {
         if (src3->kind != 7)
             return 0;
-        *(__int64 volatile *)&n = src3->value;
-        *(unsigned *)&n = *(unsigned char *)&n;
-        ((unsigned *)&n)[1] = 0;
+        // A value of its own: `n &= 0xff` would read the byte straight from the leaf.
+        __int64 control = src3->value;
+        n = control & 0xff;
     }
 
     unsigned elemSize;
