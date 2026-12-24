@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // LurDeriveInitial (lur.obj): the value that an induction variable has when its loop is entered.
+#include <intrin.h>
 #include "tuple.h"
 #include "lur.h"
 
@@ -114,15 +115,24 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
     return 0;
 }
 
-// @ 0x101d2100 open 93% regalloc: with reg _instr$1 edi, _link$1 and _link$2 esi, _edge$1 edx, _reaching$1 ebx, _t$1 ecx, _load$1 and _constant$1 edx all but some 25 instructions agree; left: c2 threads `instr = 0; break` past the test after the loop, the original has pushed the constant for MakeIntConst before it stores it (no order of the statements gives that), and other zeros are kept in registers; left too: link->kind is copied from al to cl before the shift: signed copies, a volatile read and __assume did not give the copy; a _ReadWriteBarrier after the loop stops the threading of the test but costs a point
+// @ 0x101d2100 open 94% regalloc: with reg _instr$1 edi, _link$1 and _link$2 esi, _edge$1 edx, _reaching$1 ebx, _t$1 ecx, _load$1 and _constant$1 edx, the zero constant and the ud_link before ChangeSDSUtoSDMU eax, and cse off at the second reads of the constant and of link->kind, three places are left: link->kind is copied from al to cl before the shift (ours reads it again; a copy in the source is merged into one register), the block that returns link for an opcode other than 0x510 stores immediate zeros (ours has zero in ecx and merges it with the block before; volatile stores do not change that), and the block order; without restrict the pushes for MakeIntConst and the compare with 0x510 do not pass the stores
 Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tuple **conversion, int *isConst,
                                    int allowKind3)
 {
     Tuple *instr = 0;
+    // Restricted, because the original moves reads of tuples over the stores to its three results.
+    __int64 *__restrict out = value;
+    int *__restrict flag = isConst;
+    Tuple **__restrict conv = conversion;
     if (loop->header != Tuple::FindBlock(phi))
         return 0;
     Tuple *link;
-    for (Tuple *edge = phi->src; edge; edge = edge->next) {
+    Tuple *edge = phi->src;
+    if (!edge) {
+        *out = 0;
+        return 0;
+    }
+    do {
         Tuple *reaching = edge->ud_link;
         if (!reaching) {
             instr = 0;
@@ -135,7 +145,7 @@ Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tu
             tagLOOP *owner = ((BlockOwner *)t->field_28)->loop;
             if (!owner || owner != loop) {
                 if (instr) {
-                    *value = 0;
+                    *out = 0;
                     return 0;
                 }
                 instr = Read_ud_link(reaching);
@@ -143,9 +153,11 @@ Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tu
             }
             break;
         }
-    }
+        edge = edge->next;
+    } while (edge);
+    _ReadWriteBarrier();                           // the original tests again after `instr = 0; break;`
     if (!instr) {
-        *value = 0;
+        *out = 0;
         return 0;
     }
     if (instr->opcode == 0x514 && SizeOf(instr) == 8 && SizeOf(instr->src) == 4) {
@@ -156,27 +168,27 @@ Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tu
             if (load->opcode == 0x510) {
                 Tuple *constant = load->src;
                 if (IsConst(constant)) {
-                    *value = ConstValue(constant);
-                    *isConst = 1;
+                    *out = ConstValue(constant);
+                    *flag = 1;
                     return Tuple::MakeIntConst(instr->type, ConstValue(constant));
                 }
             }
         }
-        *value = 0;
-        *isConst = 0;
+        *out = 0;
+        *flag = 0;
         return link;
     }
-    *conversion = link;
+    *conv = link;
     if (instr->opcode != 0x510) {
-        *value = 0;
-        *isConst = 0;
+        *out = 0;
+        *flag = 0;
         return link;
     }
     link = instr->src;
     unsigned char kind = link->kind;
     if (kind == 7) {
-        *value = ConstValue(link);
-        *isConst = 1;
+        *out = ConstValue(link);
+        *flag = 1;
         return link;
     }
     if (kind == 2 || kind == 3) {
@@ -190,16 +202,16 @@ Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tu
         MarkSharedDef(link);
         if (instr->opcode != 0x510)
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\lur.c", 0x3b66);
-        *value = 0;
-        *isConst = 0;
+        *out = 0;
+        *flag = 0;
         return instr->src;
     }
     if (allowKind3 && sameKind == 3) {
-        *value = 0;
-        *isConst = 1;
+        *out = 0;
+        *flag = 1;
         return link;
     }
-    *value = 0;
-    *isConst = 0;
+    *out = 0;
+    *flag = 0;
     return 0;
 }

@@ -70,7 +70,7 @@ static __forceinline int CanUseRegister(tagSYM *sym)
     return g_10002820[index];
 }
 
-// @ 0x100cc340 open 90% regalloc: with speed off, measured counts and three allocator lines 68 of 71 blocks agree; the one real difference is where sym is loaded again: before the compare of the two offsets in the original, behind its branch in ours
+// @ 0x100cc340 open 90% regalloc: the branches agree with the original. With speed off, counts entry=1000 fill L11#3=1000/1 L5#4=0/1 and sym->size in esi, all instructions agree but for one mov: the original loads sym into eax again before the compare of the two offsets, ours after it. Tried without effect on that: Read_ accessors on each field, size and offset in locals, nested ifs, inline tests, swapped compares, a barrier, 3,300 sets of counts, 1,160 single reg, prio, spill and recalc lines
 tagSYM *FindMapSym(tagSYM *sym, tagSYM *head)
 {
     tagSYM *best = 0;

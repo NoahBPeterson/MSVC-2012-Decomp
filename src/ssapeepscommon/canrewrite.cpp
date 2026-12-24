@@ -1,176 +1,249 @@
-#include "peephole.h"
+// Moving a copy's destination register into the instruction that computes the copied value.
+// build: ltcg
+#include "immediates_b263.h"
 
-tagSYM *__fastcall RegGetSubReg(tagSYM *, unsigned, unsigned);
-Tuple *__fastcall ItfUseOrDefInRange(Tuple *, Tuple *, Tuple *);
-int __fastcall LoMdGetOpeqPairs(Tuple *, LOOPEQS *);
-int __fastcall PpSsaRewriteByLea(Tuple *);
-void __fastcall SsaRemoveAllUses(Tuple *);
-void __fastcall SsaAddAllUses(Tuple *);
-void __fastcall SwapSrcs(Tuple *);
-unsigned char __fastcall EquivType(void *, void *);
+struct OpeqPair { int dst, src; };              // which destination and source have to be the same operand, from 1
+struct LOOPEQS { OpeqPair pairs[2]; };
 
-// The register class of a tuple operand: an integer register in {1,2} or a
-// memory/spill form in {5,6}.  The original tests the low mask first and the
-// high mask in a cold block, which is block placement rather than logic.
-static bool OperandClassOk(unsigned char k)
+// What an opcode is; one entry of 11 bytes each.
+struct OpcodeInfo { unsigned char noRewrite; char field_1[10]; };
+
+extern const __int64 Opcode_dope[];
+extern const char Opcode_oprnum[];
+extern const OpcodeInfo g_10006910[];
+extern const TupleType g_103e7370, g_103e736c, g_103e7368;
+
+Tuple *ItfUseOrDefInRange(Tuple *, Tuple *, Tuple *);
+int LoMdGetOpeqPairs(Tuple *, LOOPEQS *);
+int PpSsaRewriteByLea(Tuple *);
+
+enum {
+    OP_ADD = 3, OP_DEC = 0x75, OP_INC = 0xf7, OP_MOV = 0x13b, OP_MOVZX = 0x161, OP_SUB = 0x29e, OP_SEGOFF = 0x504,
+    DOPE_OPEQ = 0x40, DOPE_TWO_SOURCES = 0x800, DOPE_COMMUTES = 0x1000, DOPE_VECTOR = 0x10000000,
+    SSA_DEF = 2, KIND_INDIR = 6
+};
+
+// The thread's state from where this file's own link puts it on.
+struct RewriteState {
+    char field_0[0x113f4 - 0xe0];
+    tagSYM *regs;                                // 0x113f4: the physical registers
+    char field_113f8[0x114cc - 0x113f8];
+    SsaDefUses *uses;                            // 0x114cc: the uses of each SSA definition
+};
+extern __declspec(thread) RewriteState tls_e0;
+
+// A reference to a register or symbol, or to memory. The two shifts have different types so that they stay two.
+static __forceinline int IsLeafKind(unsigned char kind)
 {
-    if (IsReg12(k))
-        return true;
-    return IsReg56(k);
+    int mask = (1u << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
 }
 
-// Reject a register operand whose assigned register is a floating-point
-// register (RegAttrib bit 2) or that has no definition link.
-static bool IntegerRegOperandOk(Tuple *op)
+static __forceinline int IsMemRefKind(unsigned char kind)
 {
-    SsaRegister *r = (SsaRegister *)op->reg;
-    if (!r || r->kind != 1)
-        return false;
-    if (RegAttrib[r->number] & 4)
-        return false;
-    return op->prev != 0;
+    int mask = (1ul << kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
 }
 
-// Decide whether the SSA peephole at `op` may be rewritten.  `out` receives the
-// resulting instruction.  Returns 1 on a rewrite, 0 otherwise.
-// @ 0x10078f20 open other: the SSA/type decision chain and rewrite calls are reconstructed but the register allocation, stack frame and profiled block order are not
-int __fastcall PpSsaCanRewrite(Tuple *t, Tuple *op, Tuple *ctx)
+static __forceinline int DopeOf(unsigned op)
 {
-    unsigned char k = op->kind;
-    if (!OperandClassOk(k))
+    __assume(op != 0);
+    return (int)Opcode_dope[op];
+}
+static __forceinline bool Has(unsigned op, __int64 bit)
+{
+    _ReadWriteBarrier();
+    return (Opcode_dope[op] & bit) != 0;
+}
+
+// Whether the SSA form knows the definition of an operand that is a register, a symbol or a memory reference.
+static __forceinline bool HasDefinition(Tuple *t)
+{
+    if (IsReg(t) && (RegAttrib[t->reg->number] & 4))
+        return false;
+    if (!t->def)
+        return false;
+    return true;
+}
+
+static __forceinline void SwapSources(Tuple *instr)
+{
+    SsaRemoveAllUses(instr);
+    Tuple::SwapSrcs(instr);
+    SsaAddAllUses(instr);
+}
+
+static __forceinline unsigned char LeafKindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+static __forceinline unsigned NumberOf(Tuple *t)
+{
+    return RegOf(t)->number;
+}
+
+static __forceinline bool IsXmm(Tuple *src)
+{
+    return LeafKindOf(NextOf(src)) == 1 && ((NumberOf(NextOf(src)) >= 0x70 && NumberOf(NextOf(src)) <= 0x7f) ||
+                                        (NumberOf(NextOf(src)) >= 0x90 && NumberOf(NextOf(src)) <= 0x15f));
+}
+
+static __forceinline bool IsSegOff(Tuple *t)
+{
+    return t->kind == KIND_INDIR && t->opcode == OP_SEGOFF;
+}
+
+static __forceinline bool IsSameReg(tagSYM *a, tagSYM *b)
+{
+    unsigned wanted = b->number;
+    return a->number == wanted;
+}
+
+// The instruction of an SSA definition.
+static __forceinline Tuple *InstrOfDef(Tuple *def)
+{
+    unsigned kind = def->ssaKind;
+    __assume(def != 0);
+    return (unsigned char)kind == SSA_DEF ? def->def : 0;
+}
+
+// The body tells the caller that ecx keeps the instruction.
+__declspec(noinline) void Tuple::SwapSrcs(Tuple *t)
+{
+    Tuple *first = t->src;
+    Tuple *second = first->next;
+    Tuple *rest = second->next;
+    t->src = second;
+    second->next = first;
+    first->next = rest;
+}
+
+// Whether the value that `use` in `copy` reads can be computed in the register of `dst`; if so, the registers are
+// changed, in the whole chain of instructions that read and write one operand.
+// @ 0x10078f20 forced 0,2,3,4,5,6,7,8,10,11,12,52,85,86,13,15,16,17,18,19,20,45,47,49,51~,53,58,59,60,61,62,63,70,71,72,78,79,80,81,82,83,84,14,64,65,66,67,68,69,77,50~,73,74,75,76,46,21,22,23,24,26,28,30,31,32,33,34,35,36,37,38,40,41,42,43,44,27,9/1,54,55,56,57,25,29,39,48; speed off; frame align pad; cse L3#1 off; cse L3#2 off; reg _wanted$1 eax; reg _second$1 edx; reg _other$1 ecx; reg _to$1 ecx; reg _from$1 ecx; reg _first$1 ecx; reg _index$1 eax; reg _reg$1#4 edx; spill _number$1#3; reg t1088 eax; reg t1068 ecx; reg t1105 edx; reg t1069 edx; reg t1098#1 ecx; order 26 3 < 9 < 6 < 10 < 11 < 7 < 4
+int PpSsaCanRewrite(Tuple *copy, Tuple *use, Tuple *dst)
+{
+    unsigned char kind = use->kind;
+    if (!IsLeafKind(kind) && !IsMemRefKind(kind))
+        return 0;
+    if (!HasDefinition(use))
+        return 0;
+    Tuple *def = use->def;
+    Tuple *instr = InstrOfDef(def);
+    if (!instr)
+        return 0;
+    TupleType &type = def->type;
+    unsigned short size = type.Size();
+    if (size < use->type.Size())
+        return 0;
+    if (instr->symbol != copy->symbol)
         return 0;
 
-    Tuple *prev = op->prev;
-    Tuple *pp = 0;
-    unsigned short prevType = 0;
-    tagSYM *sub = 0;
-    unsigned regDisp = 0;
-    unsigned flag = 0;
-    Tuple *src = 0;
+    unsigned number = dst->reg->base->number;
+    tagSYM *reg = RegGetSubReg(&tls_e0.regs[number], ((unsigned short)type.bits & 0xfff) * 8, 0);
+    if (IsSameReg(def->reg, reg))
+        return 1;
 
-    if (k == 1) {
-        if (!IntegerRegOperandOk(op))
+    unsigned op = instr->opcode;
+    if (!op || op >= 0x4f5)
+        return 0;
+    if (tls_e0.uses[def->ssa].count != 1)
+        return 0;
+
+    int commutes = (int)DopeOf(op) & DOPE_COMMUTES;
+    if (!Has(op, DOPE_OPEQ)) {
+        if (g_10006910[op].noRewrite)
             return 0;
-        if ((prev->field_14 & 3) != 2)
-            return 0;
-        pp = prev->prev;
-        if (!pp)
-            return 0;
-        prevType = prev->type;
-        if ((prevType & 0xfff) < (op->type & 0xfff))
-            return 0;
-        if (pp->field_2c != t->field_2c)
+        if (Has(op, DOPE_VECTOR)) {
+            if (!(TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) || TupleType::EquivType(type, g_103e7368))) {
+            if (type.Base() == 0xc && size <= 16)
+                return 0;
+            if (type.Base() == 0xd && size <= 16)
+                return 0;
+            if (type.Base() == 0xe && size <= 16)
+                return 0;
+            if (Has(op, DOPE_TWO_SOURCES) && Opcode_oprnum[op] == 2) {
+                Tuple *src = instr->src;
+                if (NextOf(src) && IsXmm(src) &&
+                    (IsLeafKind(LeafKindOf(NextOf(src))) || IsMemRefKind(LeafKindOf(NextOf(src)))) &&
+                    HasDefinition(NextOf(src)))
+                    return 0;
+            }
+            } else {
+                return 0;
+            }
+        }
+        switch (op) {
+        case OP_MOV:
+        case OP_MOVZX: {
+            Tuple *to = instr->dst;
+            if (IsSegOff(to))
+                return 0;
+            Tuple *from = instr->src;
+            if (IsSegOff(from))
+                return 0;
+        }
+        }
+        if (ItfUseOrDefInRange(instr->next, copy->prev, dst))
             return 0;
     } else {
-        // A non-integer operand: the original recovers the register symbol of
-        // ctx's operand and forms a narrower sub-register for the type of op.
-        Tuple *ctxReg = (Tuple *)ctx->reg;
-        if (!ctxReg || !ctxReg->reg)
+        LOOPEQS opeq;
+        int count = LoMdGetOpeqPairs(instr, &opeq);
+        int place;
+        switch (count) {
+        case 2:
+            if (def == instr->dst->next) {
+                if (opeq.pairs[1].dst != 2)
+                    return 0;
+                place = opeq.pairs[1].src;
+                break;
+            }
+        case 1:
+            if (def != instr->dst)
+                return 0;
+            place = opeq.pairs[0].src;
+            break;
+        default:
             return 0;
-        unsigned number = ((SsaRegister *)ctxReg->reg)->number;
-        regDisp = number * 0x64;
-        tagSYM *base = (tagSYM *)(tls_113f4 + regDisp);
-        sub = RegGetSubReg(base, (unsigned)((op->type & 0xfff) << 3), 0);
-        prev = op->prev;
-        if (!prev)
-            return 0;
-        if (prev->field_28 != (int)sub &&
-            ((tagSYM *)prev->field_28)->field_20 != sub->field_20)
-            return 0;
-        pp = prev->prev;
-        if (!pp)
-            return 0;
-        prevType = op->type;
-    }
+        }
+        Tuple *first = instr->src;
+        Tuple *leaf = first;
+        while (--place > 0)
+            leaf = leaf->next;
 
-    // The common tail: examine the opcode of the definition's predecessor.
-    src = pp;
-    unsigned opc = (unsigned)src->opcode;
-    if (!opc || opc >= 0x4f5)
-        return 0;
-    SsaDefUses *uses = &tls_114cc[prev->field_14 >> 2];
-    if (uses->count != 1)
-        return 0;
-
-    flag = (unsigned)(Opcode_dope[opc] & 0x1000);
-    if (Opcode_dope[opc] & 0x40) {
-        // branch to the reorder path
-    } else if (g_10006910[opc * 0xb] != 0) {
-        return 0;
-    }
-    if (Opcode_dope[opc] & 0x10000000) {
-        // branch to the alternate rewrite path
-    }
-    if (opc != 0x13b) {
-        if (opc != 0x26 && opc != 0x29e)
-            return 0;
-    }
-
-    // Type-equivalence barriers in the destination.
-    Tuple *dst = (Tuple *)prev->field_34;
-    if (dst) {
-        if (EquivType(&dst->type, &g_103e7370) ||
-            EquivType(&dst->type, &g_103e736c) ||
-            EquivType(&dst->type, &g_103e7368))
-            return 0;
-    }
-
-    // Mask tests on the opcode's operand count and the source's operand.
-    if ((Opcode_dope[opc] & 0x800) && Opcode_oprnum[opc] == 2) {
-        Tuple *a = (Tuple *)src->src;
-        if (a && a->next) {
-            Tuple *b = (Tuple *)a->next->reg;
-            if (b && b->kind == 1 && b->reg) {
-                unsigned bn = ((SsaRegister *)b->reg)->number;
-                if (!(RegAttrib[bn] & 4)) {
-                    if (b->next && ((Tuple *)b->next)->prev)
+        Tuple *second;
+        if (commutes && (second = first->next, IsReg(second)) && reg->number == second->reg->number) {
+            if (ItfUseOrDefInRange(instr->next, copy->prev, dst))
+                return 0;
+            SwapSources(instr);
+        } else {
+            if (ItfUseOrDefInRange(instr, copy->prev, dst))
+                return 0;
+            if (!PpSsaCanRewrite(instr, leaf, dst)) {
+                Tuple *head;
+                Tuple *other;
+                if (commutes && (head = instr->src, other = head->next, IsReg(other)) && PpSsaCanRewrite(instr, other, dst)) {
+                    SwapSources(instr);
+                } else {
+                    if (op != OP_SUB && op != OP_ADD && op != OP_INC && op != OP_DEC)
                         return 0;
+                    if (!PpSsaRewriteByLea(instr))
+                        return 0;
+                    unsigned index = dst->reg->base->number;
+                    number = index;
+                    reg = RegGetSubReg(&tls_e0.regs[index], ((unsigned short)type.bits & 0xfff) * 8, 0);
                 }
             }
         }
     }
-
-    // One rewrite swaps the two sources of a commutative instruction when the
-    // surviving source is the same integer register as the derived sub-register.
-    Tuple *swapOperand = (Tuple *)src->src;
-    if (swapOperand && swapOperand->kind == 1 && swapOperand->reg &&
-        ((SsaRegister *)swapOperand->reg)->kind == 1 && sub &&
-        ((tagSYM *)sub)->field_20 == ((SsaRegister *)swapOperand->reg)->number) {
-        if (!ItfUseOrDefInRange(t, t->prev, ctx)) {
-            SsaRemoveAllUses(src);
-            SwapSrcs(src);
-            SsaAddAllUses(src);
-            return 1;
-        }
-    }
-
-    // Check whether the source instruction is used or defined in the range,
-    // then dispatch the opcode-specific rewrite.
-    LOOPEQS pairs;
-    int npairs = LoMdGetOpeqPairs(src, &pairs);
-    if (npairs != 1)
-        return 0;
-    if (ItfUseOrDefInRange(src, prev, ctx))
-        return 0;
-    if (PpSsaCanRewrite(src, ctx, ctx))
-        return 0;
-
-    if (flag == 0) {
-        if (ItfUseOrDefInRange(src, prev, ctx))
-            return 0;
-    }
-    if (opc == 0x29e || opc == 3 || opc == 0xf7 || opc == 0x75) {
-        if (!PpSsaRewriteByLea(src))
-            return 0;
-    }
-
-    // Build the replacement register symbols and return success.
-    Tuple *s = (Tuple *)src->src;
-    if (s && s->reg) {
-        unsigned n = ((SsaRegister *)s->reg)->number;
-        tagSYM *sym = (tagSYM *)(tls_113f4 + n * 0x64);
-        ((Tuple *)ctx->field_34)->field_28 = (int)RegGetSubReg(sym, (unsigned)((src->type & 0xfff) << 3), 0);
-    }
-    *((Tuple **)ctx) = pp;
+    def->reg = reg;
+    use->reg = RegGetSubReg(&tls_e0.regs[number], ((unsigned short)use->type.bits & 0xfff) * 8, 0);
     return 1;
 }

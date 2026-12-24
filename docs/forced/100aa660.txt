@@ -1,0 +1,23 @@
+# Tuple::Free (src/tuple/free_b203.cpp): how often each branch of its two inlined helpers is taken, one line for each
+# copy (the template's number tells them apart). The numbers were measured in the original while it compiled ordinary
+# C++, then made to add up at every block, as those of the function itself in the marker.
+counts ??$FreeListInline@$0A@@@YIXPAVTuple@@@Z entry=1000 fill @9=4686 @10=0 @21=4695 @22=0 @41=4695 @42=0
+counts ??$kindMask@$0A@@@YIIPAVTuple@@I@Z entry=1000 fill @1=0 @2=4686
+counts ??$kindMask@$00@@YIIPAVTuple@@I@Z entry=1000 fill
+counts ??$kindMask@$01@@YIIPAVTuple@@I@Z entry=1000 fill @1=0 @2=4695
+counts ??$kindMask@$02@@YIIPAVTuple@@I@Z entry=1000 fill
+counts ??$FreeListInline@$02@@YIXPAVTuple@@@Z entry=1000 fill @9=242 @10=0 @21=725 @22=0 @41=725 @42=0
+counts ??$kindMask@$0M@@@YIIPAVTuple@@I@Z entry=1000 fill @1=0 @2=242
+counts ??$kindMask@$0N@@@YIIPAVTuple@@I@Z entry=1000 fill
+counts ??$kindMask@$0O@@@YIIPAVTuple@@I@Z entry=1000 fill @1=0 @2=725
+counts ??$kindMask@$0P@@@YIIPAVTuple@@I@Z entry=1000 fill
+counts ??$FreeListInline@$00@@YIXPAVTuple@@@Z entry=1000 fill @1=103684 @2=686963 @9=685589 @10=1374 @21=1020460 @22=2045 @29=1019 @30=1026 @33=2 @34=1024 @41=2045 @42=1020460 @49=964273 @50=56187
+counts ??$kindMask@$03@@YIIPAVTuple@@I@Z entry=1000 fill @1=1374 @2=685589
+counts ??$kindMask@$04@@YIIPAVTuple@@I@Z entry=1000 fill
+counts ??$kindMask@$05@@YIIPAVTuple@@I@Z entry=1000 fill @1=1020460 @2=2045
+counts ??$kindMask@$06@@YIIPAVTuple@@I@Z entry=1000 fill @1=56187 @2=964273
+counts ??$FreeListInline@$01@@YIXPAVTuple@@@Z entry=1000 fill @9=580153 @10=0 @21=646871 @22=0 @49=641413 @50=4164
+counts ??$kindMask@$07@@YIIPAVTuple@@I@Z entry=1000 fill @1=0 @2=580153
+counts ??$kindMask@$08@@YIIPAVTuple@@I@Z entry=1000 fill
+counts ??$kindMask@$09@@YIIPAVTuple@@I@Z entry=1000 fill @1=645577 @2=1294
+counts ??$kindMask@$0L@@@YIIPAVTuple@@I@Z entry=1000 fill @1=4164 @2=641413

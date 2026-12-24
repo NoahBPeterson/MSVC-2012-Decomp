@@ -172,8 +172,8 @@ static __forceinline tagSBV *AllocateNode(tagBV *bv)
         tls_0.pools.firstFree[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
-        tagSBV *item = node + 1;
         tagSBV *end = node + 9;
+        tagSBV *item = node + 1;
         tls_0.pools.firstFree[pool] = item;
         while (item < end) {
             item->next = item + 1;
@@ -300,7 +300,7 @@ static __forceinline tagBV *KillSet(unsigned index)
     return KillSets(&tls_0)[index];
 }
 
-// @ 0x1014c640 open 91% regalloc: closer than the figure says: with OrInline spelled as SbvOr in bitvect/bulk.cpp (`base` and `current` in locals, `do ... while (p)`) and `end` set before `item` in AllocateNode, and the lines of docs/forced/1014c640.txt, only 9 instructions differ besides stack slots and block order; without the lines that spelling is 90%, so the source here is the older one. Left there: around the inlined SbvOr the original loads `set` into esi, with `p` put aside in memory, where that build has eax; and it keeps the inner scan's node in esi when a kill set is missing
+// @ 0x1014c640 open 91% regalloc: closer than the figure says: with OrInline spelled as SbvOr in bitvect/bulk.cpp (`base` and `current` in locals, `do ... while (p)`) and the lines of docs/forced/1014c640.txt the registers and stack slots agree; without the lines that spelling is 90%, so the source here is the older one. Left there: (1) after the inlined SbvOr the original loads the inner scan's node back into esi before the join with the path of a missing kill set, ours after it; neither the guessed counts, prio, reg nor other spellings of NextBit moved it; (2) block order, not searched yet: the original has a second copy of `p->bits |= s->bits; s = s->next` after the new node, which c2 may make by itself in the right order
 #pragma optimize("t", on)
 void __fastcall GdfUpdateDeadKillForAliasedSyms()
 {

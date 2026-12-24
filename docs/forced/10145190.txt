@@ -1,0 +1,18 @@
+# CCSetUse (src/peeps/subq_10145190.cpp). The counts are those measured in the shipped c2.dll while it compiled this
+# project's sources (c2scope's tools/c2count.py), except the two switches: there the weights are chosen so that c2 tests
+# the same cases in front of the jump tables. The rest: registers of a few values, the padding, the block order.
+counts ?CCSetUse@@YIXPAVTuple@@@Z entry=1136406 fill L3#1=1136406/0 L30#1=1013453/122953 L44#1=575/123930 L48#1=1788/22221 L56#1=1054/685 L63#1=0/8 v@1=1:130000,6:130,8:33,10:606,12:687,14:62,16:105,26:63,28:24,30:29,32:67,33:95000,34:60000,36:58562,37:738631,42:92,44:22,46:1187,48:1019,50:143,52:32,62:28,64:18,66:20,68:24,69:44703,73:50000 v@2=4:11644,5:30000,6:5000,7:10000,8:5000,10:5000,12:5000,20:130000,21:60000,22:2000,26:1700,28:5101,31:23014,40:39,41:34793,42:259,45:26,46:631,50:2000,58:1983,59:641834,65:56339,78:8,85:20,86:10000,90:11734,92:8000,96:7000,98:5000,100:3707,119:60000
+counts ?FindDstRegInterf@@YIPAVTuple@@PAVOpTuple@@PAUtagSYM@@@Z entry=1013453 fill @1=38977 @2=974476 @5=190847 @6=890366 @9=346308 @10=544058 @13=418149 @14=125909 @21=0 @22=125909 @25=131161 @26=59686 @33=59686 @34=0 @37=106737 @38=848567
+counts ?Overlaps@@YI_NPAUtagSYM@@0@Z entry=125909 fill @1=125909 @2=0 @5=0 @6=0 @9=0 @10=0
+counts ?TestBit@@YIEPAUtagBV@@K@Z entry=59686 fill @1=60686 @2=59000 @3=0 @4=59686 @5=0 @6=119370 @9=59686 @10=0 @13=0 @14=0 @17=0 @18=0
+counts ?NewPhysReg@@YIPAVTuple@@KABVTupleType@@@Z entry=123930 fill @9=121337 @10=2593 @21=0 @22=123930
+counts ?AppendDstInline@@YIXPAVOpTuple@@PAVTuple@@@Z entry=123930 fill @9=0 @10=123930 @17=123930 @18=0 @21=0 @22=0 @33=123898 @34=32 @37=32 @38=0 bi@37.0=0:0:0
+counts ?InsertionPoint@@YIPAVTuple@@PAVOpTuple@@ACRAV1@PAV1@@Z entry=123930 fill @5=0 @6=123930 @9=0 @10=123930 @13=0 @14=123930 @17=123930 @18=0 @21=0 @22=0 @25=0 @26=0 @29=0 @30=0 @41=23930 @42=100000 @49=0 @50=100000 @53=0 @54=100000 @61=0 @62=100000
+counts ?IsLeaf@Tuple@@QBEIXZ entry=123930 fill @1=123930 @2=0
+counts ?IsMemRef@Tuple@@QBEIXZ entry=123930 fill @1=0 @2=123930
+copyprop ?CCSetUse@@YIXPAVTuple@@@Z L10#1 off
+prio ?CCSetUse@@YIXPAVTuple@@@Z _base$1 last
+frame ?CCSetUse@@YIXPAVTuple@@@Z align pad
+prio ?CCSetUse@@YIXPAVTuple@@@Z _tail$1 first
+prio ?CCSetUse@@YIXPAVTuple@@@Z t999 last
+order ?CCSetUse@@YIXPAVTuple@@@Z 15 6 < 3

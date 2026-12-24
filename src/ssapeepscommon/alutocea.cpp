@@ -29,7 +29,38 @@ extern const unsigned long RegAttrib[];
 
 enum { REG_FLAGS = 0x161 };
 
-unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
+// SbvTestBit (src/bitvect/sets.cpp, 0x100d3900). The whole-program link sees that it writes no memory; static, so that a
+// plain build sees it too.
+typedef unsigned __int64 BitWord;
+extern const BitWord BIT_masks[];
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;
+    BitWord bits;
+    tagSBV *next;
+};
+#pragma pack(pop)
+struct tagBV { tagSBV *head; };
+
+static __forceinline tagSBV *GetNode(tagBV *bv, unsigned long bit)
+{
+    unsigned long first = bit & ~63UL;
+    for (tagSBV *node = bv->head; node; node = node->next)
+        if (node->firstBit >= first) {
+            if (node->firstBit != first)
+                return 0;
+            return node;
+        }
+    return 0;
+}
+
+static __declspec(noinline) unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit)
+{
+    tagSBV *node = GetNode(bv, bit);
+    if (!node)
+        return 0;
+    return (node->bits & BIT_masks[bit & 63]) != 0;
+}
 unsigned long MapOpcode(unsigned long opcode);
 int PpSsaIsAGUOperationCandidate(Tuple *t);
 void PpSsaTupRemoveSrc(Tuple *t, Tuple *src);
@@ -43,11 +74,9 @@ static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
 // Tuple::FindDstRegInterf (src/tuple/register_search.cpp), inlined here in the original.
 static __forceinline Tuple *FindDstRegInterf(Tuple *instr, tagSYM *sym)
 {
+    tagSYM *base = sym->base;
     Tuple *p;
     p = instr->dst;
-    if (!p)
-        return 0;
-    tagSYM *base = sym->base;
     for (; p; p = p->next) {
         if (p->kind == KIND_REG) {
             tagSYM *reg = p->reg;
@@ -89,6 +118,15 @@ static __forceinline bool IsRegister(Tuple *operand)
     if (KindOf(operand) != KIND_REG)
         return false;
     tagSYM *reg = RegOf(operand);
+    return reg && reg->kind == 1;
+}
+
+// Plain reads: after volatile ones c2 keeps the operand in a stack slot and does not read it from its instruction again.
+static __forceinline bool IsRegisterOnce(Tuple *operand)
+{
+    if (operand->kind != KIND_REG)
+        return false;
+    tagSYM *reg = operand->reg;
     return reg && reg->kind == 1;
 }
 
@@ -141,20 +179,20 @@ static __forceinline bool HasDefinition(Tuple *operand)
 }
 
 // Rewrite an addition, subtraction, increment, decrement or copy whose flags nobody reads as an address computation.
-// @ 0x10077c70 open 93% regalloc: the original reads t->dst again after the search loop, ours keeps it in a stack slot (reading t->dst again in the source gives the load but loses the copy in esi: 91%); the constant 1 in edx, the block order and the cold blocks differ too
+// @ 0x10077c70 open 93% regalloc: with first = t->dst read before `if (flags)` and tested there as first->next (92% as plain source, so not kept here), and reg _t$1 ebx; reg _first$1 ecx; reg _opcode$1 ecx; reg _second$1 ecx; prio _offset$1 last; recalcload _first$1 on; reg t960#1 edx; recalc t971 off; spill t971#2; frame align pad, one instruction differs besides the block order: `or [ebp-0xc], esi` for the high half of offset = -1, ours mov. c2 makes the or when offset is split otherwise (reg _offset$1#1 ecx: or [m], -1 but before the low half; spill _offset$1#1: the right pair, but the default case then takes ebx); some 50 spellings of the -1 changed nothing
 int PpSsaALUToLea(Tuple *t, Tuple **out)
 {
     if ((*(unsigned short *)&t->type & 0xfff) < 4)
         return 0;
-    Tuple *first = t->dst;
     Tuple *flags = FindDstRegInterf(t, &tls_0.registers[REG_FLAGS]);
     if (flags) {
         if (tls_0.uses[(unsigned)flags->field_14 >> 2].count != 0)
             return 0;
-    } else if (first->next) {
+    } else if (t->dst->next) {
         return 0;
     }
-    if (!IsRegister(first))
+    Tuple *first = t->dst;
+    if (!IsRegisterOnce(first))
         return 0;
     Tuple *src = t->src;
     if (!IsRegister(src))
@@ -219,7 +257,7 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
         Tuple::RemoveDst(t, NextOf(dst));
     Tuple *address;
     Tuple *operand = t->src;
-    if (operand->next) {
+    if (NextOf(operand)) {
         address = Tuple::MakeEa(0x4ff, operand->type, 0, 0, operand, operand->next);
         address->operandFlags &= ~0xf;
         PpSsaTupRemoveSrc(t, t->src->next);
