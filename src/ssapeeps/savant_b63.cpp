@@ -50,36 +50,68 @@ static __forceinline unsigned BitPos(Tuple *t)
 void __fastcall SsaAddAllUses(Tuple *t);
 void __fastcall SsaRemoveAllUses(Tuple *t);
 
-// @ 0x10077a30 open 83% regalloc: the use-list walk and the two shared tails are reconstructed from the disassembly, but locals, registers and the profile-cold split differ
+// Loads that the original repeats at every use.
+static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
+static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
+static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
+static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
+static __forceinline unsigned SizeOf(Tuple *t) { __assume(t != 0); return (unsigned short)t->type.bits & 0xfff; }
+// An integer constant holds its value where other operands have the register and the symbol.
+static __forceinline __int64 ValueOf(Tuple *t) { return reinterpret_cast<const __int64 &>(t->field_28); }
+static __forceinline SsaDefUses *AllUses() { SsaDefUses *all = tls_114cc; __assume(all != 0); return all; }
+static __forceinline SsaDefUses &UsesOf(Tuple *def) { return AllUses()[(unsigned)def->field_14 >> 2]; }
+
+static __forceinline int IsRegOrSym(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int IsIndirect(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int IsIntegral(const TupleType &type)
+{
+    int mask = (1 << type.BaseType()) & 0x1e;
+    if (!mask)
+        return 0;
+    return mask;
+}
+// A register the attributes mark as not to be touched.
+static __forceinline bool IsReservedReg(Tuple *t)
+{
+    return t->kind == 1 && t->reg && t->reg->kind == 1 && (RegAttrib[t->reg->number] & 4);
+}
+
+// `width` ones, `shift` bits up.
+static __forceinline unsigned __int64 BitRange(unsigned width, unsigned shift)
+{
+    return ~0ui64 >> (64 - width) << shift;
+}
+
+// @ 0x10077a30 open 91% regalloc: the same instructions with the padding forced but for the use table, which the original loads again from the thread block at every use, the source size loaded twice, and the shared last call; fit found no register set
 int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
 {
-    int changed = 0;
-
-    if (((1 << t->type.BaseType()) & 0x1e) == 0)
+    if (!IsIntegral(t->type))
         return 0;
     if (tls_1073c == 1)
         return 0;
-    if (t->opcode < 0x160 || t->opcode > 0x162)
+    int changed = 0;
+    if ((unsigned)t->opcode < 0x160 || (unsigned)t->opcode > 0x162)
         return 0;
 
     Tuple *src = t->src;
     Tuple *dst = t->dst;
-    unsigned srcType = (unsigned short)src->type.bits & 0xfff;
-    unsigned dstType = (unsigned short)dst->type.bits & 0xfff;
-    unsigned diff = (dstType - srcType) << 3;
-    unsigned srcBits = srcType << 3;
-    unsigned __int64 mask = ~0ui64 >> (64 - diff);
-    mask <<= srcBits;
-    unsigned lo = ~(unsigned)mask;
-    unsigned hi = ~(unsigned)(mask >> 32);
-
-    SsaDefUses *du = &tls_114cc[((unsigned)dst->field_14 >> 2)];
-    for (unsigned i = 0; i < du->count; ++i) {
-        Tuple *use = du->list[i].use;
-        Tuple *d;
-        unsigned char kind;
-        unsigned pos;
-        unsigned prev;
+    int added = ((int)SizeOf(dst) - (int)SizeOf(src)) * 8;
+    unsigned __int64 other = ~BitRange(added, (*reinterpret_cast<const unsigned short *>(&src->type) & 0xfff) * 8);
+    unsigned number = (unsigned)dst->field_14 >> 2;
+    for (unsigned i = 0; i < AllUses()[number].count; ++i) {
+        Tuple *use = AllUses()[number].list[i].use;
 
         if (use->opcode == 0x114) {
             Tuple *s = use->src;
@@ -87,43 +119,32 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
                 continue;
             if (Tuple::CmpLeafs(dst, s->dst))
                 continue;
-            pos = s->operandFlags & 0xf;
-            if (!pos)
+            unsigned pos = s->operandFlags & 0xf;
+            if (pos <= 0)
                 continue;
-            d = use->dst;
-            kind = d->kind;
-            if (!(((1 << kind) & 6) || ((1 << kind) & 0x60)))
+            Tuple *d = use->dst;
+            if (!IsRegOrSym(d) && !IsIndirect(d))
                 continue;
-            if (kind == 1) {
-                tagSYM *reg = d->reg;
-                if (reg && reg->kind == 1 && (RegAttrib[reg->number] & 4))
-                    continue;
-            }
+            if (IsReservedReg(d))
+                continue;
             if (!d->prev)
                 continue;
-            SsaDefUses *ddu = &tls_114cc[((unsigned)d->field_14 >> 2)];
-            if (ddu->count != 1)
+            if (UsesOf(d).count != 1)
                 continue;
-            Tuple *second = ddu->list[0].use;
+            Tuple *second = UsesOf(d).list[0].use;
             if (second->opcode != 0x28a)
                 continue;
-
-            Tuple *e = second->src->next;
-            if ((unsigned char)e->kind != 7)
+            if (KindOf(NextOf(second->src)) != 7)
                 continue;
-            if (e->field_2c > 0)
+            if (ValueOf(NextOf(second->src)) > pos)
                 continue;
-            if (e->field_2c == 0 && reinterpret_cast<unsigned>(e->reg) > pos)
+            unsigned bits = pos;
+            pos = BitPos(NextOf(second->src));
+            if (pos != bits)
                 continue;
-            prev = pos;
-            pos = reinterpret_cast<unsigned>(e->reg);
-            if (pos != prev)
+            if (UsesOf(second->dst->next).count != 0)
                 continue;
-            if (tls_114cc[((unsigned)second->dst->next->field_14 >> 2)].count != 0)
-                continue;
-            unsigned __int64 m = ~0ui64 >> (64 - pos);
-            m <<= ((unsigned short)second->type.bits & 0xfff) * 8 - pos;
-            if (((unsigned)m & lo) | ((unsigned)(m >> 32) & hi))
+            if (BitRange(pos, SizeOf(second) * 8 - pos) & other)
                 continue;
 
             *out = t->indirectSym->definition;
@@ -135,46 +156,34 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
             SsaAddAllUses(second);
             SsaRemoveAllUses(use);
             use->opcode = MapOpcode(0x13b);
-            Tuple::RemoveSrc(use, use->src->next);
             Tuple::ReplaceSrc(use, use->src, use->src->dst);
             SsaAddAllUses(use);
         } else if (use->opcode == 0x288) {
-            d = use->dst;
-            kind = d->kind;
-            if (!(((1 << kind) & 6) || ((1 << kind) & 0x60)))
+            Tuple *d = use->dst;
+            if (!IsRegOrSym(d) && !IsIndirect(d))
                 continue;
-            if (kind == 1) {
-                tagSYM *reg = d->reg;
-                if (reg && reg->kind == 1 && (RegAttrib[reg->number] & 4))
-                    continue;
-            }
+            if (IsReservedReg(d))
+                continue;
             if (!d->prev)
                 continue;
-            SsaDefUses *ddu = &tls_114cc[((unsigned)d->field_14 >> 2)];
-            if (ddu->count != 1)
+            if (UsesOf(d).count != 1)
                 continue;
-            Tuple *n = use->src->next;
-            if (n->kind != 7)
+            if (KindOf(NextOf(use->src)) != 7)
                 continue;
-            pos = BitPos(n);
-            int off = n->field_2c;
-            (void)off;
-            Tuple *second = ddu->list[0].use;
+            __int64 value = ValueOf(NextOf(use->src));
+            unsigned pos = (unsigned)value;
+            Tuple *second = UsesOf(d).list[0].use;
             if (second->opcode != 0x28a)
                 continue;
-
-            Tuple *e = second->src->next;
-            if ((unsigned char)e->kind != 7)
+            if (KindOf(NextOf(second->src)) != 7)
                 continue;
-            if (reinterpret_cast<unsigned>(e->reg) != pos)
+            if (BitPos(NextOf(second->src)) != pos)
                 continue;
-            if (tls_114cc[((unsigned)use->dst->next->field_14 >> 2)].count != 0)
+            if (UsesOf(d->next).count != 0)
                 continue;
-            if (tls_114cc[((unsigned)second->dst->next->field_14 >> 2)].count != 0)
+            if (UsesOf(second->dst->next).count != 0)
                 continue;
-            unsigned __int64 m = ~0ui64 >> (64 - pos);
-            m <<= ((unsigned short)second->type.bits & 0xfff) * 8 - pos;
-            if (((unsigned)m & lo) | ((unsigned)(m >> 32) & hi))
+            if (BitRange(pos, SizeOf(second) * 8 - pos) & other)
                 continue;
 
             *out = t->indirectSym->definition;
