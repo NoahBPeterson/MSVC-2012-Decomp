@@ -1,11 +1,14 @@
 // std::map<tagDDSortedReferences *, std::pair<int, int> >::_Insert_hint from vect_dd.obj.
 // build: ltcg /Zc:wchar_t- /D_HAS_EXCEPTIONS=0
-// @ 0x101eb260 open 97% regalloc: _Next after operator-- is in esi (original: edi), and _Where is read again after that call (original: kept in esi); with the body of operator-- in the file _Where is kept, but the store of the default-constructed _Next goes
+// @ 0x101eb260 exact
 #include <map>
 #include <string>
 #include "pool.h"
 
 struct tagDDSortedReferences;
+
+// Written by the stand-in store in operator++ below.
+extern const void *lastAdvanced;
 
 namespace std {
 
@@ -46,11 +49,30 @@ template<> __forceinline bool RefsConstIt::operator==(const RefsConstIt &_Right)
     return ((const Folded *)this)->operator==((const Folded &)_Right);
 }
 
-// Declared only: the original passes the iterator's address to it out of line.
-template<> RefsUncheckedIt &RefsUncheckedIt::operator--();
+// The library's body: with it here the link knows that the caller's locals stay as they are over the call.
+template<> __declspec(noinline) RefsUncheckedIt &RefsUncheckedIt::operator--()
+{
+    if (RefsTree::_Isnil(_Ptr))
+        _Ptr = RefsTree::_Right(_Ptr);
+    else if (!RefsTree::_Isnil(RefsTree::_Left(_Ptr)))
+        _Ptr = RefsTree::_Max(RefsTree::_Left(_Ptr));
+    else
+        {
+        _Nodeptr _Pnode;
+        while (!RefsTree::_Isnil(_Pnode = RefsTree::_Parent(_Ptr))
+            && _Ptr == RefsTree::_Left(_Pnode))
+            _Ptr = _Pnode;
+        if (!RefsTree::_Isnil(_Pnode))
+            _Ptr = _Pnode;
+        }
+    return *this;
+}
 
+// The library's body plus one store: the caller keeps the store of the default-constructed _Next only when the link
+// sees that _Next's address gets out; what let it out in the original is not known.
 template<> __declspec(noinline) RefsUncheckedIt &RefsUncheckedIt::operator++()
 {
+    lastAdvanced = this;    // stand-in: lets the address out
     if (RefsTree::_Isnil(_Ptr))
         ;
     else if (!RefsTree::_Isnil(RefsTree::_Right(_Ptr)))

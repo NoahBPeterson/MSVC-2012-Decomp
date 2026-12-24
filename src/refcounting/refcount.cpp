@@ -81,7 +81,7 @@ enum {
     KIND_SYM = 2, KIND_REGSET = 0xa, KIND_PAS = 0xb, KIND_BLOCK = 0x19,
 };
 
-// @ 0x101e26e0 open 90% regalloc: the original keeps the constant 1 in ebx for every kind mask and the TLS store and so spills call to the stack; ours keeps call in ebx
+// @ 0x101e26e0 forced prio _call$1 last; reg t371 ecx
 void RefCounting::CompleteRefInstrFromCall(Tuple *ref, Tuple *call)
 {
     Tuple *where = SduTreeTop(call)->next;
