@@ -5,7 +5,7 @@
 CHECKED_READ(head)
 CHECKED_READ(firstBit)
 
-#pragma intrinsic(_BitScanForward)
+#pragma intrinsic(_BitScanForward, _ReadWriteBarrier)
 
 extern const BitWord BIT_clear_masks[];
 
@@ -53,7 +53,7 @@ static __forceinline unsigned long nextSetPos(BitWord bits)
 
 // A new scan or one advance loads a single node. On an empty word
 // the bit scan returns the sentinel without adding a node base.
-// @ 0x100d8c80 open 82% regalloc: edx holds the cursor, but esi is saved at entry and eax accumulates the bit index
+// @ 0x100d8c80 forced 0,3,8,11,12,14,1,7,9,10,4,6,5,15,2,13; speed on; reg t216 ecx
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
 {
     if (bv) {
@@ -70,28 +70,27 @@ unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
             return ~0UL;
         pos->remaining = pos->node->bits;
     }
-    ScanWord bits;
-    bits.bits = pos->remaining;
-    unsigned long high = bits.halves.high;
-    unsigned long low = bits.halves.low;
-    unsigned long word, base;
+    BitWord bits = pos->remaining;
+    _ReadWriteBarrier();
+    unsigned long low = (unsigned long)bits, high = (unsigned long)(bits >> 32);
+    unsigned long bit, word;
     if (low) {
+        bit = 0;
         word = low;
-        base = 0;
     } else {
+        bit = 32;
         word = high;
-        base = 32;
     }
-    unsigned long bit;
-    if (!_BitScanForward(&bit, word))
-        return ~0UL;
-    unsigned long index = pos->node->firstBit + (bit + base);
-    ScanWord keep;
-    keep.bits = BIT_clear_masks[index & 63];
-    bits.halves.low = keep.halves.low & low;
-    bits.halves.high = keep.halves.high & high;
-    pos->remaining = bits.bits;
-    return index;
+    unsigned long offset;
+    if (_BitScanForward(&offset, word)) {
+        offset += bit;
+        __assume(offset < 64);
+        bit = pos->node->firstBit;
+        bit += offset;
+        pos->remaining = bits & BIT_clear_masks[bit & 63];
+    } else
+        bit = ~0UL;
+    return bit;
 }
 
 // Read the upper half only if the lower one is zero.
@@ -99,7 +98,7 @@ unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
 unsigned long SbvNext(tagBV *bv)
 {
     if (bv) {
-        tls_0.node = Read_head(bv);
+        tls_0.node = bv->head;
         if (tls_0.node)
             tls_0.remaining.bits = tls_0.node->bits;
         else
@@ -107,6 +106,7 @@ unsigned long SbvNext(tagBV *bv)
     } else if (!tls_0.remaining.bits) {
         if (!tls_0.node)
             return ~0UL;
+        _ReadWriteBarrier();
         tls_0.node = tls_0.node->next;
         if (!tls_0.node)
             return ~0UL;
@@ -130,7 +130,7 @@ unsigned long SbvNext(tagBV *bv)
     return bit;
 }
 
-// @ 0x10084510 open 91% schedule: index reset follows both word stores; the low half is loaded before its zero test.
+// @ 0x10084510 forced 0,1,2,8,9,11,12,14,16,17,18,10,3,4,7,5,6,13,15; order 1 8 < 7
 unsigned long FbvNextEx(tagBV *bv, tagFBVNEXTPOS *pos)
 {
     if (bv) {
@@ -147,13 +147,27 @@ unsigned long FbvNextEx(tagBV *bv, tagFBVNEXTPOS *pos)
             pos->remaining = *++pos->word;
         } while (!pos->remaining);
     }
-    unsigned long bit = nextSetPos(pos->remaining);
+    ScanWord *scan = (ScanWord *)&pos->remaining;
+    unsigned long bit = 0, word;
+    if (scan->halves.low) {
+        _ReadWriteBarrier();
+        word = scan->halves.low;
+    } else {
+        word = scan->halves.high;
+        bit = 32;
+    }
+    unsigned long offset;
+    if (_BitScanForward(&offset, word))
+        bit += offset;
+    else
+        bit = ~0UL;
     if (bit == ~0UL)
         return ~0UL;
     bit += pos->index * 64;
     if (bit >= pos->vector->bitCount)
         return ~0UL;
     BitWord mask = BIT_clear_masks[bit & 63];
+    __assume(mask != 0);
     pos->remaining &= mask;
     return bit;
 }
