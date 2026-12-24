@@ -1,5 +1,4 @@
-// The loop optimiser: eliminating induction variables, replacing the test of a loop by one on another variable, and the
-// passes over a loop's blocks between them.
+// The loop optimiser: eliminating induction variables, the variable for a loop's count, and the pass over its blocks.
 #include "accessors.h"
 
 struct tagSYM;
@@ -8,7 +7,7 @@ class TupleType {
 public:
     union {
         unsigned bits;
-        unsigned short half;
+        unsigned short half;        // read again for the second test of a size
         struct { unsigned size : 12; unsigned rest : 20; };
     };
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
@@ -118,13 +117,6 @@ extern __declspec(thread) int tls_dcbc;        // the same, counted from the fun
 extern __declspec(thread) tagBV *tls_dd8c;     // the induction variables
 extern __declspec(thread) tagBV *tls_ddb0;
 extern __declspec(thread) tagBV *tls_ddb4;
-// What the last search for candidates found (LoptFindCandidates).
-struct IVState {
-    tagGOPTLIST *lists[4];
-    tagSYM *initial;                // -1 ends the list
-    int last;
-};
-extern __declspec(thread) IVState tls_ddc0;
 extern __declspec(thread) Tuple *tls_ddf8;     // the variable that holds the loop count
 extern __declspec(thread) unsigned tls_de00;   // the type of the loop count, a TupleType (which has a constructor)
 extern __declspec(thread) tagBV *tls_de14;
@@ -149,27 +141,11 @@ unsigned char LoptIsRegionConstant(Tuple *leaf);
 void LoptDeadStores(tagLOOP *loop, int);
 tagBLOCK *LoptGetLastBlock(tagLOOP *loop);
 void LoptNestedInit(tagLOOP *loop, int);
-tagGOPTLIST *LoptFindCandidates(tagLOOP *loop, int);
-Tuple *LoptGetCandidate();
-void LoptLFTRCmp(Tuple *t, tagLOOP *loop, tagFUNC *func);
 Tuple *LoptGenExpression(TupleType type, Tuple *t, Tuple *where, unsigned char);
-unsigned long LoptTranslateOpcode(unsigned long opcode);
-void LoptOptimizeLandingPadPhase1(tagLOOP *loop, tagFUNC *func);
 
-enum { OP_ASSIGN = 0x510, OP_SYM = 0x4fc };
+enum { OP_ASSIGN = 0x510 };
 
 CHECKED_READ(line)
-
-static __forceinline void ResetIVState()
-{
-    tls_ddc0.lists[0] = 0;
-    tls_ddc0.lists[1] = 0;
-    tls_ddc0.lists[2] = 0;
-    tls_ddc0.lists[3] = 0;
-    tls_ddc0.initial = (tagSYM *)-1;
-    tls_ddc0.last = -1;
-}
-
 static __forceinline void SetCurrentLine(tagFUNC *func, Tuple *t)
 {
     tls_dcbc = Read_line(t);
@@ -178,6 +154,7 @@ static __forceinline void SetCurrentLine(tagFUNC *func, Tuple *t)
 }
 
 static __forceinline TupleType &CountType() { return (TupleType &)tls_de00; }
+// Read at every use, also in a loop.
 static __forceinline Tuple *LoopCount()
 {
     return *(Tuple *volatile *)&tls_ddf8;
@@ -190,7 +167,9 @@ static __forceinline unsigned short TypeSize(Tuple *t)
 }
 static __forceinline int PointerSize()
 {
-    return (*(volatile int *)&tls_123f4 == 0) * 4 + 4;
+    int narrow = tls_123f4 == 0;
+    __assume(narrow <= 1);
+    return narrow * 4 + 4;
 }
 
 // @ 0x1015edb0 forced 0,1,2,3,4,5,14,16,17,18,19,20,21,22,6,13,7,8,9,10,11,12,15; frame align pad; reg t312 eax
@@ -277,3 +256,37 @@ void LoptOptimizeBlocks(tagLOOP *loop, tagFUNC *func, int flags)
         LoptNestedInit(loop->inner, 0);
     }
 }
+
+// @ 0x10157b50 forced 0,8,9,11,12,13,14,1,7,2,3,6,4,5~/10; frame align pad; reg _t$1 edx; reg _preheader$1 ecx; reg _dst$1 ecx; reg t458 ecx; reg t467 ecx
+Tuple *LoptMakeLoopCountTemp(tagLOOP *loop, tagFUNC *func)
+{
+    if (tls_ddf8) {
+        tagBLOCK *preheader = loop->preheader;
+        Tuple *end = preheader->last;
+        for (Tuple *t = preheader->first->next; t != end; t = t->next) {
+            if ((t->flags & 1) && t->opcode == OP_ASSIGN) {
+                Tuple *dst = t->dst;
+                if (dst->kind == 2) {
+                    Tuple *found = LoopCount();
+                    if (dst->sym == found->sym)
+                        return found;
+                }
+            }
+        }
+    }
+    if (TypeSize(loop->count) < 8 && (int)(*(volatile unsigned short *)&loop->count->type.half & 0xfff) == PointerSize())
+        CountType().size = PointerSize();
+
+    Tuple *count = Tuple::MakeTmpVar(CountType());
+    tagSYM *sym = count->sym;
+    sym->flags |= 1;
+    SbvSetBit(tls_dd8c, sym->key);
+    SbvSetBit(tls_de14, sym->key);
+    tls_de54 = loop->preheader->last;
+    SetCurrentLine(func, Tuple::FindNextInstr(loop->header->first));
+    Tuple *value = LoptGenExpression(CountType(), loop->count, tls_de54, 0);
+    Tuple::MakeUnary(OP_ASSIGN, CountType(), count, value, Tuple::InsertBefore, tls_de54);
+    tls_ddf8 = Tuple::UseLeaf(count);
+    return count;
+}
+

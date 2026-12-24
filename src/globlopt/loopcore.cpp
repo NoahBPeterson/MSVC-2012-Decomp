@@ -80,32 +80,3 @@ void LoptSubsumeInductionVariables(tagLOOP *loop, tagFUNC *func)
         GoptRehashLexicalHelper(use, 0, 0, 0);
     }
 }
-
-// @ 0x10157b50 open layout: the original moves the type-tag fixup and the existing-count scan into a cold piece; the build keeps them in line with a different loop rotation
-Tuple *LoptMakeLoopCountTemp(tagLOOP *loop, tagFUNC *func)
-{
-    if (tls_ddf8)
-        return (Tuple *)tls_ddf8;
-    if (((*(unsigned short *)((char *)loop->field_28 + 0x10)) & 0xfff) >= 8) {
-        unsigned long n = tls_123f4 == 0;
-        unsigned want = (unsigned)(n * 4 + 4);
-        tls_de00 ^= (want ^ (unsigned)tls_de00) & 0xfff;
-    }
-    TupleType type;
-    type.bits = (unsigned)tls_de00;
-    Tuple *tmp = MakeTmpVar(type, 0);
-    Tuple *sym = (Tuple *)tmp->field_24;
-    *(unsigned short *)((char *)sym + 0x3a) |= 1;
-    SbvSetBit(tls_dd8c, (unsigned long)sym->line);
-    SbvSetBit(tls_de14, (unsigned long)sym->line);
-    tls_de54 = ((tagBLOCK *)loop->field_10)->field_20;
-    Tuple *instr = FindNextInstr(((tagBLOCK *)loop->field_c)->field_1c);
-    tls_dcbc = instr ? (unsigned short)instr->line : 0;
-    if (instr && instr->line)
-        tls_dcb0 = (unsigned short)instr->line + func->field_48;
-    Tuple *expr = LoptGenExpression((Tuple *)loop->field_28, 0, 0, 0);
-    Tuple *assign = MakeUnary(0x510, TupleType(), expr, InsertBefore, (Tuple *)tls_de54);
-    UseLeaf(tmp);
-    tls_ddf8 = assign;
-    return tmp;
-}
