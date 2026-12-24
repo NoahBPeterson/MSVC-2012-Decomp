@@ -47,9 +47,8 @@ struct tagPOGOVALUEPROBE {
 };
 enum POGOBRANCHSTATUS { POGOBRANCHSTATUS_NONE };
 enum POGO_PROBE_FLAVORS { POGO_PROBE_FLAVOR_NONE };
-struct ProbeSize { int entry, exit; };
-extern ProbeSize PogoProbeFlavorInstInstr[];
-extern int PogoNoMDSThunks;
+extern const int PogoProbeFlavorInstInstr[][2];         // of the entry and of an exit
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoNoMDSThunks;
 extern unsigned short g_1003c878[];                     // the name of the source file
 
 int FuncHasScopeExitFlow(tagFUNC *);
@@ -107,6 +106,25 @@ static __forceinline int HasLine(unsigned char kind)
     return found;
 }
 
+static __forceinline int StopsAt(Tuple *t, Tuple *branch)
+{
+    return t->kind == KIND_BLOCK ||
+           (IsProbePragma(t) && (Read_kind(t->probe) == PROBE_SWITCH_START ||
+                                 (t->probe->kind == PROBE_SPLIT && t->probe->id != branch->probe->id)));
+}
+// Whether the value of an operand is known here.
+static __forceinline bool IsKnown(Tuple *value)
+{
+    if (value->kind == OPERAND_CONSTANT)
+        return true;
+    if (value->kind == OPERAND_SYMBOL) {
+        ValueSymbol *symbol = (ValueSymbol *)value->symbol;
+        if (symbol->kind == 0xd && IsConstant(symbol->value))
+            return true;
+    }
+    return false;
+}
+
 // Writes where the counted values of a switch go. Returns how many of its cases are in the graph.
 static __forceinline int WriteSwitch(Tuple *branch)
 {
@@ -119,10 +137,7 @@ static __forceinline int WriteSwitch(Tuple *branch)
         if (t) {
             do {
                 t = t->prev;
-            } while (t->kind != KIND_BLOCK &&
-                     !(IsProbePragma(t) &&
-                       (Read_kind(t->probe) == PROBE_SWITCH_START ||
-                        (t->probe->kind == PROBE_SPLIT && t->probe->id != branch->probe->id))));
+            } while (!StopsAt(t, branch));
             if (Read_kind(t) != KIND_BLOCK)
                 continue;
             c->target = t;
@@ -144,11 +159,7 @@ static __forceinline int WriteSwitch(Tuple *branch)
     return count;
 }
 
-// With `reg s1770 edx; reg t1545 ecx; reg t1555 ecx; prio t1555 last; reg _lastLine$1 edi; reg _firstLine$1#2 edx` two
-// things are left. The first loop of WriteSwitch reloads branch into esi in the original, with the list of cases in
-// memory meanwhile; here the list keeps esi and branch is reloaded into ecx (with the list allocated last, branch takes
-// esi for its whole range). The other is the order of the blocks.
-// @ 0x1020f010 open 96% regalloc: the reload of branch in the first loop of WriteSwitch; block order
+// @ 0x1020f010 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,107,104,105,106,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,171,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,172,173,174,175,176; reg _lastLine$1 edi; reg _firstLine$1#2 edx; reg t1610 ecx; reg t1600 ecx; reg s1803 edx
 void PogoFgWriteFinalFG(tagFUNC *func)
 {
     if (FuncHasScopeExitFlow(func))
@@ -187,7 +198,7 @@ void PogoFgWriteFinalFG(tagFUNC *func)
                         lastLine = t->line;
                 }
             }
-            if ((t->flags & TUPLE_IS_INSTR) && !(kind == KIND_PRAGMA && t->opcode == OP_PROBE)) {
+            if ((t->flags & TUPLE_IS_INSTR) && !(IsProbePragma(t))) {
                 if (!entryDone)
                     inEntry++;
                 if (exitSeen)
@@ -200,17 +211,10 @@ void PogoFgWriteFinalFG(tagFUNC *func)
                     if (t->probe)
                         calls++;
                 }
-            } else if (kind == KIND_PRAGMA && t->opcode == OP_PROBE) {
+            } else if (IsProbePragma(t)) {
                 if (Read_kind(t->probe) == PROBE_SWITCH_START) {
-                    Tuple *value = t->label;
-                    if (value->kind == OPERAND_CONSTANT)
-                        continue;
-                    if (value->kind == OPERAND_SYMBOL) {
-                        ValueSymbol *symbol = (ValueSymbol *)value->symbol;
-                        if (symbol->kind == 0xd && IsConstant(symbol->value))
-                            continue;
-                    }
-                    branch = t;
+                    if (!IsKnown(t->label))
+                        branch = t;
                 } else if (t->probe->kind == PROBE_CALL) {
                     calls++;
                 }
@@ -237,13 +241,13 @@ void PogoFgWriteFinalFG(tagFUNC *func)
         // What the probes added to the entry and the exits is not the function's own.
         if (entryDone) {
             instructions -= inEntry;
-            inEntry -= PogoProbeFlavorInstInstr[PogoProbeFlavorEntry(func->symbol)].entry;
+            inEntry -= PogoProbeFlavorInstInstr[PogoProbeFlavorEntry(func->symbol)][0];
             if (inEntry > 0)
                 entrySize += inEntry;
         }
         if (exitSeen) {
             instructions -= inExit;
-            inExit -= PogoProbeFlavorInstInstr[PogoProbeFlavorEntry(func->symbol)].exit;
+            inExit -= PogoProbeFlavorInstInstr[PogoProbeFlavorEntry(func->symbol)][1];
             if (inExit > 0 && longestExit <= inExit)
                 longestExit = inExit;
         }

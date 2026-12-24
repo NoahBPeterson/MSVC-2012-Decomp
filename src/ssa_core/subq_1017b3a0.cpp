@@ -196,7 +196,7 @@ template<bool ALLOC> static __forceinline void SetBit(tagBV *bv, unsigned long b
     node->bits |= BIT_masks[bit & 63];
 }
 
-// @ 0x1017b3a0 open 94% regalloc: with shrinkwrap off, speed off and counts entry=1000 fill one instruction too many is left: mov edx, [ebp - 0x2c] at the top of the bit loop, the high half of pos.remaining, which the original loads only at the bottom; no priority, spill or spelling of NextBit removed it
+// @ 0x1017b3a0 open 94% regalloc: with shrinkwrap off, speed off and counts entry=1000 fill one instruction too many is left: mov edx, [ebp - 0x2c] at the top of the bit loop, the high half of pos.remaining, which the original loads only at the bottom; that load is dead, as edx is written on every path before the next use. No priority, spill, block count, speed setting or spelling of NextBit, of the loop or of the node search removed it; `reg _pos$3#1 ecx` does, but then the high half stays in ecx at the bottom too
 void SsaConstructIDF(tagFUNC *func, int count)
 {
     tagBLOCK **work = tls_114d0;

@@ -76,8 +76,8 @@ static __forceinline void AddUse(unsigned defNo, Tuple **slot, Tuple *instr)
         uses->list = list;
         uses->capacity = capacity;
     }
-    SsaUse *list = uses->list;
     uses->count = count + 1;
+    SsaUse *list = uses->list;
     list[count].slot = slot;
     list[count].instr = instr;
 }
@@ -108,7 +108,7 @@ void SsaRemoveAllUses(Tuple *t)
     }
 }
 
-// @ 0x100797e0 open 87% layout: the original enters the loop at its test and has it once, ours has a copy at the bottom; the two shifts of the kind masks are merged (cse L4#4, L4#5)
+// @ 0x100797e0 forced 0,15,1,3,4,5,6,7,8,13,14,16,2,9,10,12,11; frame align pad; cse L4#4 off; cse L4#5 off; reg _uses$1 ebx; cse L6#2 off; swap 51
 void SsaAddAllUses(Tuple *t)
 {
     for (Tuple **slot = &t->src; *slot; slot = &(*slot)->next) {

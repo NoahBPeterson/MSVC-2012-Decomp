@@ -32,11 +32,15 @@ static __forceinline bool IsLoopTest(Tuple *t)
     if (t->field_3c)
         return true;
     unsigned opcode = t->opcode;
-    return opcode == 0x54d || (opcode > 0x5bb && opcode < 0x71d &&
-        opcode != 0x627 && opcode != 0x63f && opcode != 0x6ae && opcode != 0x6af);
+    if (opcode == 0x54d)
+        return true;
+    if (opcode <= 0x5bb)
+        return false;
+    __assume(t != 0);                   // keeps the two halves of the range test apart
+    return opcode < 0x71d && opcode != 0x627 && opcode != 0x63f && opcode != 0x6ae && opcode != 0x6af;
 }
 
-// @ 0x1008a140 open 84% layout: both fallback opcode chains are cold in the original and the operand cursor takes a different spill slot
+// @ 0x1008a140 forced 0,1,9,10,18,19,20,25,26,21,22,24,2,3,23/4,5,6,7,8,11,12,13,14,15,16,17; frame align pad; reg _test$1 edx
 void LurPreprocessFor(tagLOOP *loop, tagBLOCK *block, Tuple *)
 {
     Tuple *test = block->field_20->prev;
@@ -52,7 +56,7 @@ void LurPreprocessFor(tagLOOP *loop, tagBLOCK *block, Tuple *)
     Tuple *next;
     for (Tuple *src = condition->src; src; src = next) {
         next = src->next;
-        if (!((1u << (src->kind & 31)) & 6) || !src->sym->definition)
+        if (!((1 << src->kind) & 6) || !src->sym->definition)
             continue;
         if (!LurInvariantTree(loop, src, 0))
             continue;

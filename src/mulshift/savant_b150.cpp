@@ -129,7 +129,7 @@ unsigned __fastcall PtInlEstInstrCount(Tuple *t);
 
 // Walks the blocks this inlinee's tail can reach, counting instructions, and marks the
 // blocks on the way; the answer is whether the walk ended at the graph's last block.
-// @ 0x1017f600 open 96% schedule: with frame align pad and layout 0,1,2,3,4,5,6,7,16,17,18,20,21,22,23,24,25,26,33,27,34,28,30,31,32,8,9,10,19,29/11,12,13,14,15 forced every instruction is the original's and one stands elsewhere: the original zeroes edx on the ways out of the tuple loop, before it loads b->outgoing, here after the null test
+// @ 0x1017f600 open 96% schedule: with frame align pad and layout 0,1,2,3,4,5,6,7,16,17,18,20,21,22,23,24,25,26,33,27,34,28,30,31,32,8,9,10,19,29/11,12,13,14,15 forced every instruction is the original's and one stands elsewhere: the original reloads its zero (xor edx, edx) on the ways out of the tuple loop, before it loads b->outgoing, here after the null test, in the block that uses it. Without effect: some 50 spellings of the arc test, the skip test and found (locals, accessors, _ReadBarrier), every allocation priority, the recalc and spill lines of the constant, 40 guessed profiles
 int __fastcall PtInlFindOneInlineeTail(tagFUNC *fn, tagBLOCK *blk, int *out)
 {
     unsigned count = 0;

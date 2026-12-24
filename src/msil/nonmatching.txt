@@ -1,3 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101fa890  open  91% regalloc: decode state spills and case layout differ, unused helper arguments inferred
-101ff160  open  88% frame: EnterCallSignature takes args in the stack slot before the result type, which no declaration gives; the array constructor ??_H is inlined here
+101ff160  open  92% other: the call of EnterCallSignature: the original pushes the by-value type before args (as in 0x100edc10, 0x100edd00 and 0x100eb110); not tied to the struct's alignment, /O2, a body of the callee in this file, or doubles in it. Besides that only 8 more bytes of frame, which hold the array 8-aligned, and ebx and edi exchanged

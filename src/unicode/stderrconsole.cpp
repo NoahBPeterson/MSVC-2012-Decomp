@@ -21,7 +21,7 @@ static __forceinline void FullBarrier(long value)
 }
 
 // Whether stderr is a console; the answer is computed once and cached.
-// @ 0x101944f0 open 57% other: the full barrier between the result and the flag exchanges with the stack temporary directly in the original; the intrinsic takes its address into ecx first
+// @ 0x101944f0 open 57% other: no C gives the original's barrier, an exchange of eax with a stack slot: a scratch build with the barrier as inline assembly (a local and `xchg` on it, the shape of the x86 MemoryBarrier) is byte-exact, and the rules forbid that. _InterlockedExchange takes the slot's address into ecx first, for globals too, and so do Or, And, ExchangeAdd and Increment on the local (volatile, initialised, in a struct, union or array; helper forced inline, inline, macro or none; result named, unused or cast to void; ltcg, /O2, /Ox, /Ot)
 int IsStderrConsole()
 {
     if (!g_103f3890) {

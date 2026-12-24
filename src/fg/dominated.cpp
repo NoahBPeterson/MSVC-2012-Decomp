@@ -49,34 +49,49 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 unsigned long FbvNextEx(tagBV *, tagFBVNEXTPOS *);
 tagBLOCK *FgFindBlock(int);
 
-static __forceinline int NextDominator(tagFBVNEXTPOS *pos)
+static __forceinline tagBLOCK *FindBlockFrom(tagBLOCK *block, int id)
 {
-    if (!pos->remaining) {
-        unsigned count = pos->vector->bitCount;
+    do {
+        if (block->number == id)
+            return block;
+        if (block->number > id)
+            break;
+        block = block->next;
+    } while (block);
+    return FgFindBlock(id);
+}
+
+static __forceinline int NextDominator(tagFBVNEXTPOS *start, BitWord *&next, BitWord &remaining, unsigned &index)
+{
+    if (!remaining) {
+        unsigned count = start->vector->bitCount;
         do {
-            if (++pos->index * 64 >= count)
+            if (++index * 64 >= count)
                 return -1;
-            pos->remaining = *++pos->word;
-        } while (!pos->remaining);
+            remaining = *++next;
+        } while (!remaining);
     }
-    unsigned long word = (unsigned long)pos->remaining;
-    unsigned base = 0;
-    if (!word) {
-        word = (unsigned long)(pos->remaining >> 32);
+    unsigned long word;
+    unsigned base;
+    if ((unsigned long)remaining) {
+        base = 0;
+        word = (unsigned long)remaining;
+    } else {
         base = 32;
+        word = (unsigned long)(remaining >> 32);
     }
     unsigned long bit;
     if (!_BitScanForward(&bit, word))
         return -1;
     bit += base;
-    bit += pos->index * 64;
-    if (bit >= pos->vector->bitCount)
+    unsigned id = index * 64 + bit;
+    if (id >= start->vector->bitCount)
         return -1;
-    pos->remaining &= BIT_clear_masks[bit & 63];
-    return bit;
+    remaining &= BIT_clear_masks[id & 63];
+    return id;
 }
 
-// @ 0x100839d0 open 87% layout: rare lookup and linear search blocks are separated
+// @ 0x100839d0 forced 0,1,2,3,4,5,6,7,8,9,10,12,13,15,19,20,22,23,24,25,26,21,16,17,18/11,14; reg _walk$3 edi; reg _walk$4 ebx; prio _walk$1 last; prio _walk$2 last; prio _pos$1 last; order 5 4 < 3
 void FgFindDominatedGraph(tagFLOWGRAPH *graph)
 {
     for (tagBLOCK *b = graph->first; b; b = b->next) {
@@ -92,19 +107,24 @@ void FgFindDominatedGraph(tagFLOWGRAPH *graph)
     for (tagBLOCK *b = graph->first; b; b = b->next) {
         tagBLOCK *owner = b;
         tagFBVNEXTPOS pos;
-        for (int id = FbvNextEx(b->dom, &pos); id != -1; id = NextDominator(&pos)) {
-            if (id < owner->number) {
-                owner = graph->first;
-                while (owner && owner->number != id)
-                    owner = owner->next;
-            } else {
-                while (owner && owner->number < id)
-                    owner = owner->next;
-                if (!owner || owner->number != id)
-                    owner = FgFindBlock(id);
-            }
-            unsigned bit = b->number;
-            owner->dominated->words[bit >> 6] |= BIT_masks[bit & 63];
+        int id = FbvNextEx(b->dom, &pos);
+        if (id != -1) {
+            // The walk goes on in a copy of the iterator that no callee can see.
+            tagFBVNEXTPOS walk;
+            walk.index = pos.index;
+            walk.remaining = pos.remaining;
+            walk.word = pos.word;
+            do {
+                if (id >= owner->number) {
+                    owner = FindBlockFrom(owner, id);
+                } else {
+                    for (owner = graph->first; owner && owner->number != id; owner = owner->next)
+                        ;
+                }
+                unsigned bit = b->number;
+                owner->dominated->words[bit >> 6] |= BIT_masks[bit & 63];
+                id = NextDominator(&pos, walk.word, walk.remaining, walk.index);
+            } while (id != -1);
         }
     }
 }
