@@ -193,10 +193,13 @@ void FactCanonSort(Tuple *t)
         headConst->type = headType;
         int headShift = (8 - (headType.bits & 0xfff)) * 8;
         unsigned headBase = (headType.bits >> 12) & 0x1f;
-        __int64 headValue = 0; __int64 headIval;
+        __int64 headValue = 0;
+        __int64 headIval;
         if (headBase == 2
-            || headBase == 4) headIval = headValue & (~0ULL >> headShift);
-        else headIval = (headValue << headShift) >> headShift;
+            || headBase == 4)
+            headIval = headValue & (~0ULL >> headShift);
+        else
+            headIval = (headValue << headShift) >> headShift;
         headConst->ival = headIval;
         Tuple *left = 0, *right = 0;
         head->next = list;
@@ -236,10 +239,13 @@ void FactCanonSort(Tuple *t)
                 mergedConst->type = mergedType;
                 int mergedShift = (8 - (mergedType.bits & 0xfff)) * 8;
                 unsigned mergedBase = (mergedType.bits >> 12) & 0x1f;
-                __int64 mergedValue = 0; __int64 mergedIval;
+                __int64 mergedValue = 0;
+                __int64 mergedIval;
                 if (mergedBase == 2
-                    || mergedBase == 4) mergedIval = mergedValue & (~0ULL >> mergedShift);
-                else mergedIval = (mergedValue << mergedShift) >> mergedShift;
+                    || mergedBase == 4)
+                    mergedIval = mergedValue & (~0ULL >> mergedShift);
+                else
+                    mergedIval = (mergedValue << mergedShift) >> mergedShift;
                 mergedConst->ival = mergedIval;
                 Tuple *tail = merged;
                 while (a) {
@@ -266,7 +272,8 @@ void FactCanonSort(Tuple *t)
             }
         }
         t->src = head->next;
-        bool has = t->src != 0; if (had != has)
+        bool has = t->src != 0;
+        if (had != has)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\factor.c", 0x375);
         break;
     }
