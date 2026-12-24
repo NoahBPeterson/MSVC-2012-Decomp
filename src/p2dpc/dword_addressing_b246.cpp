@@ -47,14 +47,21 @@ struct ShaderState {
     char field_0[0x5c];
     int dwordAddressing;                 // 0x5c
 };
-struct TLSSTATE {
-    char field_0[0xdcec];
-    int enabled;
+struct ThreadState {
+    char field_8[0xdcb0 - 0x8];
+    unsigned sourceLine;                 // 0xdcb0
+    char field_dcb4[0xdcbc - 0xdcb4];
+    unsigned line;                       // 0xdcbc: of the current instruction, counted from the function's first
+    char field_dcc0[0xdccc - 0xdcc0];
+    tagFUNC *func;                       // 0xdccc
+    char field_dcd0[0xdcf4 - 0xdcd0];
+    int enabled;                         // 0xdcf4
+    char field_dcf8[0x11534 - 0xdcf8];
+    tagBESYMTAB *symbols;                // 0x11534
 };
-extern __declspec(thread) TLSSTATE tls_8;
-extern __declspec(thread) tagBESYMTAB *tls_11534;
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) unsigned tls_dcbc, tls_dcb0;
+// The thread's block, defined here so that this file's own link gives the state its real place, 8 bytes in.
+struct ThreadBlock { char field_0[8]; ThreadState state; };
+__declspec(thread) ThreadBlock tls_0;
 
 int IsDPDebugInfoGenerationEnabled();
 extern "C" ShaderState *sub_102342d0();
@@ -77,7 +84,7 @@ struct IntConst : Tuple {
 
 static __forceinline int IsStateEnabled()
 {
-    TLSSTATE *state = &tls_8;
+    ThreadState *state = &tls_0.state;
     __assume(state != 0);
     return state->enabled;
 }
@@ -105,12 +112,21 @@ static __forceinline void SetDef(Tuple *leaf, Tuple *def)
         SymSetSyDef(SymOf(leaf), def);
 }
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+static __forceinline unsigned short LineOf(Tuple *t)
+{
+    unsigned short line = t->line;
+    __assume(t != 0);
+    return line;
+}
+
 static __forceinline void SetLine(Tuple *t)
 {
-    // The original loads the line again after the first store.
-    tls_dcbc = ((Tuple volatile *)t)->line;
-    if (t->line)
-        tls_dcb0 = t->line + tls_dccc->lineBase;
+    tls_0.state.line = LineOf(t);
+    _ReadWriteBarrier();
+    if (LineOf(t))
+        tls_0.state.sourceLine = t->line + tls_0.state.func->lineBase;
 }
 
 static __forceinline int IsDwordAddress(tagSYM *sym)
@@ -122,9 +138,13 @@ static __forceinline int IsDwordAddress(tagSYM *sym)
 
 static __forceinline int IsAddressOperand(Tuple *t, Tuple *src)
 {
-    if (t->kind == 0x12 && (t->intrinNum == 0xb7c || t->intrinNum == 0xb7d))
+    if (t->kind != 0x12)
+        return 0;
+    if (t->intrinNum == 0xb7c || t->intrinNum == 0xb7d)
         return src == sub_10234230(t, 1) || src == sub_10234230(t, 2);
-    return src == sub_10234230(t, 1);
+    if (src == sub_10234230(t, 1))
+        return 1;
+    return 0;
 }
 
 static __forceinline int ReadsDwordAddress(Tuple *t)
@@ -135,7 +155,7 @@ static __forceinline int ReadsDwordAddress(Tuple *t)
     return 0;
 }
 
-// @ 0x10237300 open 95%
+// @ 0x10237300 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,115,116,117,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,113,114,118,119,120,121,122,123,124; reg page edx; reg sym ecx; reg t1304 bl; reg first esi; reg t1400 ebx; recalc k0#1 off; reg target ebx; reg source ecx
 void UseDwordAddressingMode(tagFUNC *fn)
 {
     if (IsDPDebugInfoGenerationEnabled() && !IsStateEnabled())
@@ -143,7 +163,7 @@ void UseDwordAddressingMode(tagFUNC *fn)
     if (!sub_102342d0()->dwordAddressing)
         return;
 
-    for (SymbolPage *page = tls_11534->pages; page; page = page->next)
+    for (SymbolPage *page = tls_0.state.symbols->pages; page; page = page->next)
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym)
             if (sym->storage != 0x10) {
                 sym->flags &= ~SYM_DWORD_ADDRESS;
@@ -167,6 +187,7 @@ void UseDwordAddressingMode(tagFUNC *fn)
                 t->field_2c = 0;
             if ((t->kind == 0xc || t->kind == 0x10) && !t->field_2c) {
                 Tuple *dst = t->dst;
+                Tuple *volatile kept = dst;   // the original reloads it from the stack for the shift
                 if (dst && IsSymbol(dst) && (dst->sym->flags & SYM_DWORD_ADDRESS)) {
                     Tuple *src;
                     Tuple *next;
@@ -211,13 +232,14 @@ void UseDwordAddressingMode(tagFUNC *fn)
                         break;
                     }
                     if (!t->field_2c) {
+                        Tuple *result = kept;
                         // Compute the byte address in a temporary and divide it by four.
-                        Tuple *bytes = Tuple::MakeTmpReg(dst->type);
-                        Tuple *shift = Tuple::MakeBinary(0x537, dst->type, dst, bytes, Tuple::MakeIntConst(dst->type, 2),
+                        Tuple *bytes = Tuple::MakeTmpReg(result->type);
+                        Tuple *shift = Tuple::MakeBinary(0x537, result->type, result, bytes, Tuple::MakeIntConst(result->type, 2),
                                                          Tuple::InsertAfter, t);
-                        Tuple::ReplaceAndUnlinkDst(t, dst, bytes);
-                        if (IsSymbol(dst) && dst->sym->def)
-                            SetDef(dst, shift);
+                        Tuple::ReplaceAndUnlinkDst(t, result, bytes);
+                        if (IsSymbol(result) && result->sym->def)
+                            SetDef(result, shift);
                         SetDef(bytes, t);
                         shift->field_2c = 1;
                         bytes->sym->flags &= ~SYM_DWORD_ADDRESS;
@@ -233,10 +255,11 @@ void UseDwordAddressingMode(tagFUNC *fn)
                     }
                 }
             } else if (t->opcode == 0x525) {
-                Tuple *dst = t->dst;
-                if (dst->kind != 6 && t->src->kind != 6) {
-                    tagSYM *to = dst->sym;
-                    tagSYM *from = t->src->sym;
+                Tuple *target = t->dst;
+                Tuple *source;
+                if (target->kind != 6 && (source = t->src)->kind != 6) {
+                    tagSYM *to = target->sym;
+                    tagSYM *from = source->sym;
                     for (tagSYM *part = to->base; part; part = part->equiv)
                         if (sub_10234a20(part) && part->offset >= to->offset
                             && part->size + part->offset <= to->size + to->offset && (part->flags & SYM_DWORD_ADDRESS)) {
@@ -269,7 +292,13 @@ void UseDwordAddressingMode(tagFUNC *fn)
                 && !IsAddressOperand(t, src)) {
                 Tuple *shift = Tuple::MakeTmpBinary(0x530, src->type, src, Tuple::MakeIntConst(src->type, 2),
                                                     Tuple::InsertBefore, t);
-                SetDef(shift->dst, shift);
+                Tuple *leaf = shift->dst;
+                // The original reads the symbol again at each use.
+                tagSYM *volatile &sym = *(tagSYM *volatile *)&leaf->sym;
+                if (!sym->base->equiv)
+                    sym->def = shift;
+                else
+                    SymSetSyDef(sym, shift);
                 Tuple::ReplaceSrc(t, src, shift->dst);
             }
         }
