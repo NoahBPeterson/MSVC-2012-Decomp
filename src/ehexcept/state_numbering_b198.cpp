@@ -383,7 +383,7 @@ static __forceinline bool IsWvmCompiland(const ThreadState *state)
     return state->wvm && !(state->compiland->flags & 4);
 }
 
-// @ 0x1010a020 open 88% regalloc: with shrinkwrap off, dead arguments (Tuple::Remove 1, NumOPPUSHSTATE 2) and the block order forced, all 191 blocks stand in the original's order, the cold ones too; the original keeps t in edi, next in esi and the thread state in ebx, ours in ebx, memory and edi; single reg, spill and prio lines on the named variables gave little
+// @ 0x1010a020 open 88% regalloc: whole body; with the padding, dead arguments (Tuple::Remove 1, NumOPPUSHSTATE 2), 3 cse and tail merge sites off and 33 register, spill and priority lines forced (the thread state first in ebx, then next in esi; c, e, dst, current, noThrowDepth last) 98 lines differ, 52 without registers; left are mostly func, reloaded in ecx there and edx here, stateChanges, kept in ecx here and in memory there, and the shared state pushed from memory for EhgUpdateEhState
 void EhStateNumbering(tagFUNC *func)
 {
     ThreadState *state;
