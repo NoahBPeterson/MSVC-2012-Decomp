@@ -29,7 +29,7 @@ template <> __declspec(noinline) bool _String_const_iterator<_String_val<_Simple
     return _Ptr == right._Ptr;
 }
 
-// A stand-in: the header's body and one store of the iterator's address, which the original need not have. The caller
+// A stand-in: it steps to the next node, and stores the iterator's address, which the original need not do. The caller
 // keeps the store of the default-constructed _Next only when the link sees that _Next's address gets out; what let it
 // out in the original is not known.
 template <> __declspec(noinline) _Tree_unchecked_const_iterator<ModTreeVal, _Iterator_base0> &
