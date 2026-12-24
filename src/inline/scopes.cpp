@@ -10,12 +10,11 @@ int TreeKilledBetween(Tuple *tree, Tuple *start, Tuple *end);
 int CanMoveReturnExpr(Tuple *ret, Tuple *start, Tuple *end)
 {
     Tuple *value = ret->src;
-    unsigned char kind = value->kind;
-    if (KindIn(kind, 0x180) || KindIn(kind, 0x18))
+    if (KindIs(value, 0x180) || KindIs(value, 0x18))
         return 1;
     if (IsDPDebugCodegen())
         return 0;
-    if (kind == KIND_SYM) {
+    if (value->kind == KIND_SYM) {
         Tuple *root = 0;
         if (end->dst) {
             root = SduTreeRoot(end);
@@ -28,7 +27,7 @@ int CanMoveReturnExpr(Tuple *ret, Tuple *start, Tuple *end)
             return 0;
         return 1;
     }
-    if (KindIn(kind, 6) && Read_def(Read_sym(value))) {
+    if (KindIn(value, 6) && Read_def(Read_sym(value))) {
         Tuple *root = 0;
         if (end->dst) {
             root = SduTreeRoot(end);
