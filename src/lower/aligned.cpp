@@ -108,7 +108,7 @@ void LoMakeFormalRegisterParamsExplicit(tagFUNC *func)
 }
 
 // The value is put together from pieces of `size` bytes, each of them aligned.
-// @ 0x102510e0 open 87%
+// @ 0x102510e0 open 85%
 Tuple *LoDoAlignedLoad(Tuple *t, Tuple *src, unsigned size)
 {
     TupleType type = src->type;
@@ -152,7 +152,7 @@ Tuple *LoDoAlignedLoad(Tuple *t, Tuple *src, unsigned size)
     return Tuple::ReplaceSrc(t, src, result);
 }
 
-// @ 0x10251350 open 89%
+// @ 0x10251350 open 87%
 Tuple *LoDoAlignedStore(Tuple *t, Tuple *dst, unsigned size)
 {
     TupleType type = dst->type;

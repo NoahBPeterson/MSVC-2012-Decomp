@@ -16,5 +16,5 @@
 1019d480  open  82% layout: the root comparison is 0x20d but the case order, shared register returns and cold branches differ
 1019e5d0  open  85% layout: the dispatch splits at 0x20a but the case order and the register used for the tuple differ
 101b0520  open  89% regalloc: every case is there; ours keeps the target size of cases 1 and 2 in edi, where the original keeps the type and spills the size (frame 0x1c, ours 0x20); fit and prio/spill lines on them did not give it; the block order differs too
-102510e0  open  87%
-10251350  open  89%
+102510e0  open  85%
+10251350  open  87%
