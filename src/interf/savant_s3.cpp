@@ -38,6 +38,8 @@ int ItfPasInterf(unsigned a, unsigned b);
 // ---------------------------------------------------------------------------
 
 // The compiler's thread state from offset 8 of the thread block.
+extern __declspec(thread) char tls_8[];
+
 struct PasState {
     char pad_0[0x448];
     tagSBV *freeNodes[47];                  // 0x448: free sparse nodes by pool
@@ -57,23 +59,19 @@ struct PasState {
     unsigned globalStart;                  // 0xec60
 };
 
-// The sparse word that holds `index`, or null.
-static __forceinline tagSBV *findPasWord(tagBV *bv, unsigned index)
+static __forceinline int hasPasBit(tagBV *bv, unsigned index)
 {
     unsigned base = index & ~63u;
     tagSBV *node = bv->head;
     while (node) {
-        if (node->firstBit >= base)
-            return node->firstBit == base ? node : 0;
+        if (node->firstBit >= base) {
+            if (node->firstBit == base)
+                return (node->bits & BIT_masks[index & 63]) != 0;
+            break;
+        }
         node = node->next;
     }
     return 0;
-}
-
-static __forceinline int hasPasBit(tagBV *bv, unsigned index)
-{
-    tagSBV *node = findPasWord(bv, index);
-    return node && (node->bits & BIT_masks[index & 63]) != 0;
 }
 
 // The word for `base`, added through the ordinary node allocator.
@@ -138,19 +136,23 @@ static __forceinline void setPasBitInline(PasState *st, tagBV *bv, unsigned inde
     node->bits |= BIT_masks[index & 63];
 }
 
-// @ 0x100de1f0 open 81% regalloc: the sparse word search spills its base and link pointer, and the loop is rotated to a bottom test
+CHECKED_READ(globalStart)
+CHECKED_READ(firstIndirect)
+
+#pragma optimize("t", on)
+// @ 0x100de1f0 open 84% regalloc: with `recalc s271 on; recalc s272 on` (the two range bounds stay in memory) and about ten register lines all but 11 of the instructions agree; the original keeps st in ebx, spilled in parts, and i in edi
 void __fastcall BuildPASListForIndex(unsigned index, unsigned next)
 {
-    PasState *st = (PasState *)(*(char **)(__readfsdword(0x2c) + tls_index * 4) + 8);
+    PasState *st = (PasState *)tls_8;
+    __assume(st != 0);
     unsigned count = st->count;
     unsigned limit = st->pasCount;
-    tagBV *list = st->pasLists[index];
-    if (!list) {
-        list = BvAllocPbv(PERMANENT);
+    if (!st->pasLists[index]) {
+        tagBV *list = BvAllocPbv(PERMANENT);
         list->pool = 0;
         st->pasLists[index] = list;
     }
-    setPasBit(list, index);
+    setPasBit(st->pasLists[index], index);
     for (unsigned i = next; i <= count; i++) {
         if (i == index)
             continue;
@@ -158,19 +160,21 @@ void __fastcall BuildPASListForIndex(unsigned index, unsigned next)
             continue;
         if (i < limit && !st->pasIndexSyms[i])
             continue;
-        if (index >= st->globalStart && index < st->firstIndirect &&
-            i >= st->globalStart && i < st->firstIndirect)
+        if (Read_globalStart(st) <= index && index < Read_firstIndirect(st) &&
+            Read_globalStart(st) <= i && i < Read_firstIndirect(st))
             continue;
         if (!ItfPasInterf(index, i))
             continue;
         if (!st->pasLists[i]) {
-            st->pasLists[i] = BvAllocPbv(PERMANENT);
-            st->pasLists[i]->pool = 0;
+            tagBV *list = BvAllocPbv(PERMANENT);
+            list->pool = 0;
+            st->pasLists[i] = list;
         }
         setPasBit(st->pasLists[index], i);
         setPasBitInline(st, st->pasLists[i], index);
     }
 }
+#pragma optimize("", on)
 
 // ---------------------------------------------------------------------------
 // Symbols, tuples and the thread state

@@ -1,6 +1,9 @@
 // SmdDeleteHalfInit: drops the assignment that half-initialises a register.
 #include "tuple.h"
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 struct tagSYM {
     char field_0[0x18];
     Tuple *def;              // 0x18
@@ -10,6 +13,14 @@ struct tagSYM {
     unsigned char field_39;  // 0x39
 };
 
+// The assertion keeps the load of the kind apart from its test.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
 static __forceinline int IsRegKind(Tuple *t)
 {
     int mask = (1 << t->kind) & 6;
@@ -18,7 +29,7 @@ static __forceinline int IsRegKind(Tuple *t)
     return mask;
 }
 
-// @ 0x10143120 open 92%
+// @ 0x10143120 forced 0,1,17,2,3,4/5,6,7,8,9,10,11,12,13,14,15,16; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; reg _src$1 esi; reg _result$1 edi
 Tuple *__fastcall SmdDeleteHalfInit(Tuple *t)
 {
     Tuple *src = t->src;
@@ -43,10 +54,11 @@ Tuple *__fastcall SmdDeleteHalfInit(Tuple *t)
         return result;
     if (dst->field_28 != src->field_28)
         return result;
+    _ReadWriteBarrier(); // the original reads sym->def a second time
     Tuple *def = sym->def;
     if (def->opcode != 0x510)
         return result;
-    if (def->src->kind != 7)
+    if (KindOf(def->src) != 7)
         return result;
     if (def->dst->sym->field_28 != 0)
         return result;
