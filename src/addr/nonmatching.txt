@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10062620  open  92%
-10062950  open  90% regalloc: with a measured profile and three choices of the allocation order (fromBase before index and changed) 309 of 405 blocks have the original's instructions; still left are kind and constant reads that are kept apart there, the registers of the 0x4ff case, and return tails that are merged differently
