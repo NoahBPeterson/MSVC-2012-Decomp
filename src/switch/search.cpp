@@ -1,5 +1,5 @@
 // Emitting a switch as compares and branches, one case after the other.
-// @ 0x10164fd0 open 84% layout: with `frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; speed off` most of what is left is the block order, which needs branch counts
+// @ 0x10164fd0 forced 0,11,19,1,2,7,8,9,10,20,23,3,14,5,6,12,13,18,24,25,26,27,28,29,44,30,31,33,35,36,4/17,15,16,21,39,40,41,32,45,42,34,43,37,38,22; frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; speed off; copyprop L19#2 off; counts entry=1000 fill
 struct tagPROBEINFO {
     int field_0;
     int kind;                       // +4
@@ -89,7 +89,8 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
     }
     __int64 seen = 0;
     for (long i = last; i >= 0; --i) {
-        if (tls_11504 && i == 0)
+        // volatile: read again in every round, as the original does
+        if (*(volatile int *)&tls_11504 && i == 0)
             break;
         if (list->low == list->high) {
             Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, list->low),
@@ -110,7 +111,7 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
                 if (low == 0 || (i == last && low != 1)) {
                     cond = 3;
                 } else {
-                    low -= 1;
+                    low = list->low - 1;
                     cond = 5;
                 }
                 Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, low),
@@ -148,5 +149,7 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
         }
         list = list->next;
     }
-    return Tuple::MakeBranch(0x547, 0, tls_11504 ? list->label : defaultLabel, 0, 0, Tuple::InsertListAfter, where);
+    if (tls_11504)
+        return Tuple::MakeBranch(0x547, 0, list->label, 0, 0, Tuple::InsertListAfter, where);
+    return Tuple::MakeBranch(0x547, 0, defaultLabel, 0, 0, Tuple::InsertListAfter, where);
 }
