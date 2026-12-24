@@ -71,12 +71,12 @@ extern const unsigned short g_1003abb0[];
 
 // Builds the inheritance graph of a module: for every type the metadata interface enumerates, the
 // type and its base types become nodes of the graph.
-// @ 0x1013c550 open 94% layout: the profile moves the assert path to a cold piece and orders the loops differently; the frame is 0x2c against 0x6c because the original spills mod, scope and the interface to stack homes
+// @ 0x1013c550 forced 0,1,2,3,4,5,9,10,11,12,7,8,13,15,16,19,20,21,22,17,18,23,25,32,33,35,27,28,29,30,31,34,14,24/26,6; frame align pad
 void __fastcall ooBuildInheritanceGraph(tagMOD *mod)
 {
     unsigned x = 0;
     unsigned count;
-    unsigned buf[5];
+    unsigned buf[20];
     tagCILMETASCOPE *scope = &mod->scope;
     MetaIntf *intf = scope->intf;
     for (tagASSEMBLYLIST *entry = AssemblyList.value; entry; entry = entry->next)
@@ -85,33 +85,46 @@ void __fastcall ooBuildInheritanceGraph(tagMOD *mod)
     mod->typeHash = graph;
     sub_1013c750(graph, scope, 0x2000000);
     sub_1013c750(graph, scope, 0x2000001);
-    if (intf->vtbl->method_20(intf, &x, buf, sizeof(buf), &count) < 0)
+    x = 0;
+    if (intf->vtbl->method_20(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
         assert(g_1003abb0, 0x69);
+        __assume(0);
+        }
     while (count) {
         for (int i = 0; i < count; i++)
             sub_1013c750(graph, scope, buf[i]);
-        if (intf->vtbl->method_20(intf, &x, buf, sizeof(buf), &count) < 0)
+        if (intf->vtbl->method_20(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
             assert(g_1003abb0, 0x6f);
+            __assume(0);
+            }
     }
     intf->vtbl->method_c(intf, x);
     x = 0;
-    if (intf->vtbl->method_18(intf, &x, buf, sizeof(buf), &count) < 0)
+    if (intf->vtbl->method_18(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
         assert(g_1003abb0, 0x76);
+        __assume(0);
+        }
     while (count) {
         for (int i = 0; i < count; i++)
             sub_1013c750(graph, scope, buf[i]);
-        if (intf->vtbl->method_18(intf, &x, buf, sizeof(buf), &count) < 0)
+        if (intf->vtbl->method_18(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
             assert(g_1003abb0, 0x7c);
+            __assume(0);
+            }
     }
     intf->vtbl->method_c(intf, x);
     x = 0;
-    if (intf->vtbl->method_c8(intf, &x, buf, sizeof(buf), &count) < 0)
+    if (intf->vtbl->method_c8(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
         assert(g_1003abb0, 0x83);
+        __assume(0);
+        }
     while (count) {
         for (int i = 0; i < count; i++)
             sub_1013c750(graph, scope, buf[i]);
-        if (intf->vtbl->method_c8(intf, &x, buf, sizeof(buf), &count) < 0)
+        if (intf->vtbl->method_c8(intf, &x, buf, sizeof(buf) / sizeof(buf[0]), &count) < 0) {
             assert(g_1003abb0, 0x89);
+            __assume(0);
+            }
     }
     intf->vtbl->method_c(intf, x);
     sub_1013d940(graph->graph);
@@ -162,50 +175,56 @@ int __fastcall SymCmpSym(tagSYM *a, tagSYM *b)
         return -1;
     if (!b)
         return 1;
-    unsigned char ak = a->storage;
-    if (ak == 0xd) {
+    if (a->storage == 0xd) {
         if (b->storage != 0xd)
             return -1;
         return Tuple::CmpLeafs(a->leaf, b->leaf);
     }
-    unsigned char bk = b->storage;
-    if (bk == 0xd)
+    if (b->storage == 0xd)
         return 1;
-    if (ak == 3 || ak == 1) {
-        if (bk != 3 && bk != 1)
+    if (a->storage == 3 || a->storage == 1) {
+        if (b->storage != 3 && b->storage != 1)
             return -1;
         return a->field_20 >= b->field_20 ? 1 : -1;
     }
-    if (bk == 3 || bk == 1)
+    if (b->storage == 3 || b->storage == 1)
         return 1;
     if (a->size != b->size)
         return a->size >= b->size ? 1 : -1;
     if (!a->type.IsCompatibleWith(b->type))
         return a->type.bits >= b->type.bits ? 1 : -1;
-    if ((ak == 6) != (bk == 6))
-        return ak == 6 ? -1 : 1;
-    if (ak == 6) {
+    if ((b->storage == 6) != (a->storage == 6))
+        return a->storage == 6 ? -1 : 1;
+    if (a->storage == 6) {
         if (!a->offset || !b->offset)
             return a->offset ? 1 : -1;
         if (a->offset == b->offset)
             return 0;
         return a->offset >= b->offset ? 1 : -1;
     }
-    if ((ak == 4 || ak == 5 || ak == 3) && (a->root->flags_9 & 0x20) &&
-        (bk == 4 || bk == 5 || bk == 3 || bk == 6) && (b->root->flags_9 & 0x20)) {
-        long ao = a->offset + ((ak == 4 || ak == 5) ? a->root->symbol->offset : a->root->field_2c);
-        long bo = b->offset + ((bk == 4 || bk == 5) ? b->root->symbol->offset : b->root->field_2c);
+    if ((a->storage == 4 || a->storage == 5 || a->storage == 3) && (a->root->flags_9 & 0x20) &&
+        (b->storage == 4 || b->storage == 5 || b->storage == 3 || b->storage == 6) && (b->root->flags_9 & 0x20)) {
+        unsigned long ao, bo;
+        if (a->storage == 4 || a->storage == 5)
+            ao = a->offset + a->root->symbol->offset;
+        else
+            ao = a->offset + a->root->field_2c;
+        if (b->storage == 4 || b->storage == 5)
+            bo = b->offset + b->root->symbol->offset;
+        else
+            bo = b->offset + b->root->field_2c;
         tagSYMFUNC *func = tls_dccc;
-        ao += ak == 5 ? func->field_55 : func->field_54;
-        bo += bk == 5 ? func->field_55 : func->field_54;
-        return ao == bo ? 0 : (ao < bo ? -1 : 1);
+        ao += a->storage == 5 ? func->field_55 : func->field_54;
+        bo += b->storage == 5 ? func->field_55 : func->field_54;
+        if (ao == bo)
+            return 0;
+        return ao >= bo ? 1 : -1;
     }
     if (a->offset != b->offset)
         return a->offset >= b->offset ? 1 : -1;
-    long ae = a->root->symbol->field_28, be = b->root->symbol->field_28;
-    if (ae == be)
+    if ((unsigned long)a->root->symbol->field_28 == (unsigned long)b->root->symbol->field_28)
         return 0;
-    return ae >= be ? 1 : -1;
+    return (unsigned long)a->root->symbol->field_28 >= (unsigned long)b->root->symbol->field_28 ? 1 : -1;
 }
 
 void Tuple::InsertBefore(Tuple *where, Tuple *t)
