@@ -91,9 +91,11 @@ static __forceinline tagSYM *SubRegister(tagSYM *reg, Tuple *like)
     return RegGetSubReg(&tls_block.registers[reg->base->number], ((unsigned short)like->type.bits & 0xfff) * 8, 0);
 }
 
-// @ 0x100816e0 open 90% regalloc: the statements and tests are the original's; the constants 0x15b, 0x15c and 0x160 and the first
-// def, src and op get other registers (def in ebx for esi, op in eax for edx), and the exits stand elsewhere. Without the
-// volatile c2 keeps the register's kind in ch. Tried: a guessed profile and register searches
+// @ 0x100816e0 open 91% regalloc: a better source under forcing scores 89% unforced, so it is only described here
+// Difference 57 (instructions, block order left out) against 198 for this body. That source: IsRegister reads the register and its kind through accessors
+// with `__assume(p != 0)` before the read, IsSsaRegister's last test reads `Reg(t)->kind == Kind(t)` plainly, no volatile,
+// and `defSrc` is the variable whose address PpSsaFindDef gets (one slot for both). Lines: shrinkwrap off; spill k0x15d;
+// spill k0x15b#1; reg k0x15c#1 eax; spill k0x15c#2; prio __tls_index$1 40; the def's registers late in the function are left.
 int PpSsaSignZeroExtendProp(Tuple *t, Tuple **out)
 {
     int changed = 0;
@@ -102,18 +104,18 @@ int PpSsaSignZeroExtendProp(Tuple *t, Tuple **out)
     Tuple *def = PpSsaFindDef(src, &found);
     if (!def)
         return 0;
-    if (def->opcode != 0x13b) {
-        if (def->opcode != 0x15c && def->opcode != 0x161 && def->opcode != 0x15b && def->opcode != 0x15d &&
-            def->opcode != 0x160 && def->opcode != 0x162)
+    unsigned defOp = def->opcode;
+    if (defOp != 0x13b) {
+        if (defOp != 0x15c && defOp != 0x161 && defOp != 0x15b && defOp != 0x15d && defOp != 0x160 && defOp != 0x162)
             return 0;
-        if (IsSignExtend(def->opcode) != IsSignExtend(t->opcode))
+        if (IsSignExtend(defOp) != IsSignExtend(t->opcode))
             return 0;
     }
     Tuple *defDst = def->dst;
     if (!IsSsaRegister(defDst) || !defDst->link)
         return 0;
     Tuple *defSrc = def->src;
-    if (def->opcode == 0x13b || def->opcode == 0x161) {
+    if (defOp == 0x13b || defOp == 0x161) {
         if (defSrc->kind == 7 || defSrc->kind == 4)
             return 0;
         if (defSrc->kind == 3 && defSrc->opcode != 0x4fc)
