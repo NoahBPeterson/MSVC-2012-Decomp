@@ -11,5 +11,6 @@ except/try_records.cpp  ?new_tryinfo@@YIPAUtagSEHINFO@@XZ  101a2150  0,10,2,11,4
 except/scopes.cpp  ?nearest_enclosing_try@@YIPAUtagSEHINFO@@XZ  101a2300  0,5/1,2,3,4
 except/scopes.cpp  ?SehShouldMaterializeTuple@@YIHPAVTuple@@@Z  101b4420  0,9,10,1,12,13/2,3,4,5,6,7,11,8
 except/eh.cpp  ?EhgMakeEHRetVar@@YIPAVTuple@@PAV1@@Z  10225930  frame align pad
+except/clone_finally_b217.cpp  ?SehCloneFinally@@YIPAVTuple@@PAV1@@Z  10225950  frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 except/eh.cpp  ?SehSymAddFilterDef@@YIXPAUtagSYM@@@Z  10225bc0  frame align pad
 except/localunwind.cpp  ?iv_local_unwind@@YIPAVTuple@@HPAV1@0@Z  10225cf0  conv ?EhgMdMakeLocalUnwindArg@@YIPAVTuple@@HPAV1@0@Z dead=0; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0

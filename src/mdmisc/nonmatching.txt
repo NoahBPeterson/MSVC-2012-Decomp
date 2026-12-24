@@ -17,4 +17,3 @@
 101aa4d0  open  72% other: the build advances regs by four bytes. The original increments ecx and reloads regs[ecx]. A profile moves the loop behind the return but still advances the pointer.
 10252c60  open  other: large early-exit rewrite not yet reconstructed
 10253030  open  other: large profile instrumentation not yet reconstructed
-10253490  open  96% regalloc: whole body; the original keeps the operand of the instruction in ecx, and the thread block of the first insertion in ebx with the list spilled across it; ours spills the thread block, so the stack slots differ

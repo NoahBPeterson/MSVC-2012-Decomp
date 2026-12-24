@@ -1,4 +1,4 @@
-// @ 0x10182c00 open 92% regalloc: the loop tuple sits in edi where the original has it in esi (h/after swapped), and the rare handler blocks are not split to the cold area
+// @ 0x10182c00 forced 0,1,2,3,4,5,6,7,8,12,13,14,15,17,19,20,10,11,9,18,16/21; copyprop L30#1 off; counts entry=1000 bi@25.0=0:0:0 fill; speed off; reg _lc$1 ecx
 // WvmEhRealignClauses from sehgenw.obj (also in the 2005 compiler, sehgenw.c 10c8d2f0): for each
 // EH try marker, move the handler code out to where its clauses need it.
 #include "tuple.h"
@@ -84,9 +84,12 @@ void __fastcall WvmEhRealignClauses(tagFUNC *f)
                         Tuple *lab = c->label->tuple;
                         if (h != lab)
                             WvmEhMoveCodeOut(h, lab, after);
-                        if (c->next)
+                        EHCATCH *next = c->next;
+                        if (next) {
                             h = Tuple::FindNextLabelOrInstr(c->scopeExit);
-                        c = c->next;
+                            next = c->next;
+                        }
+                        c = next;
                     } while (c);
                 }
             }

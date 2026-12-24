@@ -1,7 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1005e990  open  83% layout: the profile's block order; the frame is 8 bytes smaller and the TLS base is loaded fewer times
 1013b700  open  79% layout: the profile's block order; the saved thread state stays in registers where the original spills it (frame 0x18 against 0x1c)
-101a1890  open  10% other: ported the 2005 skeleton (except.c:746); the 2012 binary is 2128 bytes and dispatches differently (per-opcode MakeBranch/GetRegion/set_region blocks), so only the tuple loops and the try/filter/finally bookkeeping overlap
+101a1890  open  88% other: x
 101a1db0  open  89% layout: the profile's block order (rare blocks moved to the cold area); the thread block is reached through different offsets and the allocator keeps other values in registers
 101a1f40  open  80% other: profile-shaped block order and tail call; cold 0x54a handler path reconstructed approximately
-10225950  open  -

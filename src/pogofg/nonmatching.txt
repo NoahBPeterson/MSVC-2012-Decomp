@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1020a3f0  open  92% regalloc: the zero that total starts from is also used for the test of body here, which needs edi early; with speed on forced only the zero of the high half and the loop entry differ
-1020bd20  open  94% regalloc: reg _probe$1 edi, reg _number$1 esi, prio _t$1 50 and prio _returned$1 last leave the constants of the intrinsics (edi in the original) and a slot they share with entered
+1020bd20  open  94% regalloc: frame align pad, reg _probe$1 edi, reg _number$1 esi, prio _t$1 50 and prio _returned$1 last leave the high half of returned (edi here, eax in the original), the constants 0x11e and 0x14c (edi in the original) and a slot they share with entered
 1020c430  open  98% other: the loop is entered in the middle
 1020f010  open  96% regalloc: the reload of branch in the first loop of WriteSwitch; block order

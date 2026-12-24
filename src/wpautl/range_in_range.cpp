@@ -20,7 +20,7 @@ struct tagWPARANGEDESC {
 unsigned char WpaConstInRange(tagWPACONSTINFO, tagWPARANGEDESC *);
 int WpaNormalizeRange(tagWPARANGEDESC *, tagWPARANGEDESC *);
 
-// @ 0x101ed540 open 97% frame: 4 bytes of padding (frame align pad), the block order of the three tests on the kind, and one movsd of the third argument copy scheduled after the spill of the second result
+// @ 0x101ed540 forced 0,1,2,3,4,5,16,17,18,19,20,21,31,32,22,23,6,7,8,9,10,11,15,12,24,14,25,26,27,28,29,30,13; frame align pad; hold 3 24 < 31
 int WpaRangeInRange(tagWPARANGEDESC *range, tagWPARANGEDESC *in)
 {
     tagWPARANGEDESC normalized;

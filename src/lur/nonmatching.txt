@@ -1,16 +1,13 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1004a240  open  92% frame: with the per-source tests in a helper that returns 1 for a failure, counts entry=1000
-1004a8c0  open  other: the list/array walks, the hash-table calls and the
 1004ab70  open  87% layout: action selection and signed 64-bit range checks are distributed differently across the hot and cold blocks
 1004ac50  open  78% regalloc: signed bounds and operand checks spill differently
 1004ad50  open  86% regalloc: saved key and dominance-chain cursors use different slots
 100869c0  open  other: needs the exact unroll-amount interface and the profiled block order
 10086ac0  open  other: the heuristic tree is reconstructed but its many
-10086d00  open  85% regalloc: iv/ty swap stack slots and the zero register (esi vs edi), the retype mask is kept in a register here, and the profile orders the blocks differently
 10087f90  open  other: the nested walks, opcode tables and the twelve
 10088650  open  layout: the prefetch guards are profile-cold and moved to the far block in the original; the build
-10088b90  open  86%
-10088d90  open  4%
+10088d90  open  87% other: whole body; the original reads opcode and symbol kind again at each test, and the 8-aligned frame, registers and block order differ
 10089790  open  92% regalloc: with registers forced (noCodeGen esi, q edi, p edx, kind bl, seen ebx, count eax) and slots, two things stay besides the block order: the original does not turn the first loop round (it jumps back to the test at its top), and it loads last again after the second test of q's prev instead of before the test of q
 10089ad0  open  84% layout: the NoCodeGenPass path, repeated kind tests and recursive call are placed differently
 1008a0f0  open  layout: the profiled build moves all but the TLS guard into a cold piece, keeps the worklist in a fixed 16-entry frame array and rotates several loops; this compiler lays the body out inline, so the block placement and the register assignment of the hot/cold paths cannot be reproduced without the profile
@@ -22,14 +19,13 @@
 101674f0  open  87% layout: profiled block order, register allocation and the sort loop's pointer walking differ; the case-range split and the merge limit are reproduced
 101728a0  open  other: the guard/peel helper-call sequence and its cold blocks are not reproduced
 10172e90  open  other: the copy chain, SSA list walks and frame shape are
-10173320  open  other: the tuple-construction sequence and its cold blocks
-101735e0  open  42% other: the 2008-only body is a state machine over three tuples (35+ interleaved blocks) that could not be recovered from the listing; the entry block, kind/size dispatch and 64-bit term arithmetic follow the original, the term assignments per path do not
-101783d0  open  88%
+101735e0  open  96% regalloc: whole body; with prio _first64$1 last and csplit _size$1 all registers agree but one: the original reads the condition into dl, not ah, before the second comparison; the block order (profiled) was not forced
+101783d0  open  91% regalloc: the original keeps the 1 of the first and last kind tests in edi and returns it (mov eax, edi); this build makes it again. Block order 0,1,4,5,6,7,8,9,10,11,12,13,15,17,19,20,2,3,14,18,16; fit found no registers that finish it
 10184170  open  94% layout: with the block order, frame align on and three registers forced, left are a second test of src, a dead cmp with 0xdc and one cmp with 0 for eax
-1019b930  open  other: the SSA temporaries, Make* call sequence and cold
+1019b930  open  94% regalloc: whole body; registers, block order and dead arguments differ
 101a0170  open  layout: the out-parameter order and shared success epilogues differ
 101a3c80  open  other: needs the exact flag/symbol layout and the large cold block order
-101ad630  open  88% regalloc: the final-value code is reconstructed (label creation, branch-list relink, two stride+assign sequences with MakeTmpBinary/MakeUnary), but c2 assigns edi/esi/ebx differently and spills one stack slot less than the original
+101ad630  open  93% regalloc: with the block order (0,2,3,4,6,12,13,14,7,11,8,10,1~,5,9), n in esi, line in ecx, prev in edx and iv in eax forced, only the home of prev, iv and loop on the stack differs ([ebp-4], [ebp+0xc], [ebp-8] in the original) and a reload of prev before the loop test
 101b1930  open  96% frame: the extra local slot, constant flag test and cold split differ
 101d2100  open  93% regalloc: with reg _instr$1 edi, _link$1 and _link$2 esi, _edge$1 edx, _reaching$1 ebx, _t$1 ecx, _load$1 and _constant$1 edx all but some 25 instructions agree; left: c2 threads `instr = 0; break` past the test after the loop, the original has pushed the constant for MakeIntConst before it stores it (no order of the statements gives that), and other zeros are kept in registers
 101d28c0  open  other: the SSA-construction sequence (SymSetSyDef, MakeTmpVar,

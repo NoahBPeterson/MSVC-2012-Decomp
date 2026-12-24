@@ -1,98 +1,184 @@
 // Merging two equal comparisons in the flow graph.
-#include "fgopt_local.h"
+struct tagSYM;
+class Tuple;
+#pragma pack(push, 1)
+// The record a branch target operand names: the label stands unaligned at 0x37.
+struct BranchTarget { char pad[0x37]; Tuple *label; };
+#pragma pack(pop)
 
-#pragma pack(1)
-struct UnalignedTuplePtr { char pad[0x37]; Tuple *ptr; };
-#pragma pack()
+class TupleType {
+public:
+    unsigned bits;
+    TupleType() : bits(0) {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+};
 
-static int IsMergeCompareOp(unsigned op)
+struct tagSYM {
+    char pad_0[0x20];
+    int number;                    // 0x20
+};
+
+class Tuple {
+public:
+    void *vtable;                  // 0x00
+    Tuple *next;                   // 0x04
+    int opcode;                    // 0x08
+    unsigned char kind;            // 0x0c
+    unsigned char isInstr : 1;     // 0x0d
+    unsigned char flag1 : 1;
+    unsigned char lockStep : 1;    // the compare belongs together with the one before it
+    unsigned char field_e;         // 0x0e
+    unsigned char condition;       // 0x0f
+    TupleType type;                // 0x10
+    int field_14;                  // 0x14
+    Tuple *prev;                   // 0x18
+    int field_1c;                  // 0x1c
+    int field_20;                  // 0x20
+    BranchTarget *target;          // 0x24
+    tagSYM *reg;                   // 0x28
+    int field_2c;                  // 0x2c
+    Tuple *src;                    // 0x30
+    Tuple *dst;                    // 0x34
+    int field_38;                  // 0x38
+    int field_3c;                  // 0x3c: set on a branch that tests a condition
+
+    static Tuple *FindNextLabelOrInstr(Tuple *t);
+    static Tuple *FindSrcRegInterf(Tuple *t, tagSYM *sym);
+    static Tuple *FindDstRegInterf(Tuple *t, tagSYM *sym);
+    static int IsSttniCmp(Tuple *t);
+    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
+    static void Free(Tuple *t);
+};
+
+extern const unsigned __int64 Opcode_dope[];
+extern TupleType g_103e7364;
+int FgAreSameCompare(Tuple *a, Tuple *b, Tuple *c, int d, int e);
+int ItfKilledInRange(Tuple *first, Tuple *last, Tuple *leaf);
+unsigned char FgCanRemoveLabel(Tuple *t);
+
+static __forceinline int EndsBlock(unsigned char kind)
 {
-    return op == 0x54d || op == 0x5bb ||
-           (op > 0x5bb && op < 0x71d && op != 0x627 && op != 0x63f &&
-            op != 0x6ae && op != 0x6af);
+    int mask = (1 << kind) & 0xa0000;
+    if (!mask)
+        return 0;
+    return mask;
 }
 
-// @ 0x100b4bb0 open layout: profiled function with a cold area; whole body present, choices unproven
-Tuple *__fastcall FgCompareMergeHelper(Tuple *a, Tuple *b, Tuple *c, int d, int e)
+static __forceinline bool IsExtendedBranch(unsigned op)
 {
-    if (!c || !c->opcode || (unsigned)c->opcode >= 0x4f5 ||
-        !((unsigned)Opcode_dope[(unsigned)c->opcode] & 0x80000000u))
-        return nullptr;
-    if (a == c)
-        return nullptr;
-    if (!FgAreSameCompare(a, b, c, d, e))
-        return nullptr;
-    if (((a->flags >> 2) ^ (c->flags >> 2)) & 1)
-        return nullptr;
+    return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
+}
 
-    unsigned op = (unsigned)b->opcode;
-    if (b->kind == 0x11) {
-        if (b->field_3c) {
-            if (d) {
-                Tuple *p = (Tuple *)b->src;
-                p = (Tuple *)p->field_24;
-                b = ((UnalignedTuplePtr *)p)->ptr;
-            } else {
-                if (!IsMergeCompareOp(op))
-                    return nullptr;
-            }
-        } else {
-            if (!IsMergeCompareOp(op))
-                return nullptr;
+static __forceinline bool IsOtherBranch(unsigned op)
+{
+    return op != 0x54d && (op <= 0x5bb || IsExtendedBranch(op));
+}
+
+static __forceinline Tuple *TargetOf(Tuple *branch)
+{
+    return branch->src->target->label;
+}
+
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+static __forceinline bool IsMergeableBranch(Tuple *t)
+{
+    return KindOf(t) == 0x11 && (t->field_3c || !IsOtherBranch(t->opcode));
+}
+
+static __forceinline tagSYM *DstReg(Tuple *t)
+{
+    Tuple *dst = t->dst;
+    __assume(t != 0);
+    return dst->reg;
+}
+
+static __forceinline bool SetsCondition(unsigned op)
+{
+    return op != 0 && op < 0x4f5 && (Opcode_dope[op] & 0x80000000) != 0;
+}
+
+// Whether the instruction may stand between the compare and its reader.
+static __forceinline bool IsNeutral(Tuple *t, Tuple *compare)
+{
+    return t->isInstr && KindOf(t) != 0xf && !EndsBlock(KindOf(t)) &&
+           !Tuple::FindSrcRegInterf(t, DstReg(compare)) && !Tuple::FindDstRegInterf(t, DstReg(compare));
+}
+
+// @ 0x100b4bb0 open 94%
+Tuple *FgCompareMergeHelper(Tuple *a, Tuple *b, Tuple *c, int taken, int flag)
+{
+    if (!c || !SetsCondition(c->opcode))
+        return 0;
+    if (a == c || !FgAreSameCompare(a, c, b, taken, 0))
+        return 0;
+    if (a->lockStep != c->lockStep)
+        return 0;
+
+    Tuple *start = b;
+    if (IsMergeableBranch(b) && taken)
+        start = TargetOf(b);
+    for (;;) {
+        Tuple *next = start->next;
+        if (KindOf(next) != 0x16)
+            break;
+        start = next;
+    }
+
+    Tuple *first = c;
+    if (a->lockStep) {
+        first = c->prev;
+        Tuple *other = a->prev;
+        if (first->lockStep != other->lockStep)
+            return 0;
+        for (Tuple *leaf = other->src; leaf; leaf = leaf->next) {
+            if (ItfKilledInRange(other, b, leaf))
+                return 0;
         }
     }
-
-    int changed = 0;
-    Tuple *next = nullptr;
-    Tuple *br = nullptr;
-    if (b->kind == 0x11) {
-        next = Tuple::FindPrevLabelOrInstr(b);
-    }
-
-    /* Work out the instruction that has to be removed and check that neither of the compared values is killed. */
-    Tuple *prev = (Tuple *)b->prev;
-    if (!prev || prev->kind == 0x16) {
-        Tuple *p = (Tuple *)b->src;
-        p = (Tuple *)p->field_24;
-        next = ((UnalignedTuplePtr *)p)->ptr;
-        Tuple *label = Tuple::FindNextLabelOrInstr(b);
-        if (!label)
-            return nullptr;
-        b = label;
-    }
-
-    tagSYM *sym = (tagSYM *)b->field_28;
-    if (sym && ItfKilledInRange(b, prev, sym))
-        return nullptr;
-
-    if (!IsSttniCmp(b)) {
-        if (!Tuple::FindNextLabelOrInstr(b))
-            return nullptr;
-    }
-
-    /* Check the following instructions for an interference with the condition-code setter. */
-    Tuple *t = Tuple::FindNextLabelOrInstr(b);
-    while (t) {
-        if (t->kind == 0x1a) {
-            if (!FgCanRemoveLabel(t))
-                break;
+    if (first != start->next) {
+        Tuple *leaf = c->src;
+        if (leaf) {
+            Tuple *end = first->prev;
+            do {
+                if (ItfKilledInRange(start->next, end, leaf))
+                    return 0;
+                leaf = leaf->next;
+            } while (leaf);
         }
-        if (t->flags & 1) {
-            unsigned k = 1u << t->kind;
-            if (k & 0xa0000)
-                break;
-            Tuple *s = (Tuple *)a->dst;
-            if (Tuple::FindSrcRegInterf(t, (tagSYM *)s->field_28))
-                break;
-            if (Tuple::FindDstRegInterf(t, (tagSYM *)((Tuple *)a->dst)->field_28))
-                break;
+        if (Tuple::IsSttniCmp(c)) {
+            Tuple *result = Tuple::MakePhysReg(c->dst->reg->number, c->dst->type);
+            if (ItfKilledInRange(start->next, first->prev, result))
+                flag = 1;
         }
-        if (t->kind == 0x1a && !FgCanRemoveLabel(t))
-            return nullptr;
-        t = Tuple::FindNextLabelOrInstr(t);
+    }
+    if (flag) {
+        Tuple *t = c;
+        do {
+            t = Tuple::FindNextLabelOrInstr(t);
+            if (!t)
+                return 0;
+        } while (IsNeutral(t, c) || (KindOf(t) == 0x1a && FgCanRemoveLabel(t)));
+        if (!t->isInstr || !Tuple::FindDstRegInterf(t, DstReg(c)) || Tuple::FindSrcRegInterf(t, DstReg(c)))
+            return 0;
     }
 
-    if (a->kind == 0x11 && !a->field_3c)
-        Tuple::Free(b);
-    return changed ? a : nullptr;
+    Tuple *reader = Tuple::FindNextLabelOrInstr(c);
+    Tuple *flags;
+    if (KindOf(reader) == 0x11 && reader->field_3c)
+        flags = reader->src->next;
+    else
+        flags = Tuple::MakePhysReg(0x161, g_103e7364);
+    Tuple *last = first->prev;
+    if (start != last && ItfKilledInRange(start, last, flags)) {
+        if (!(KindOf(reader) == 0x11 && reader->field_3c))
+            Tuple::Free(flags);
+        return 0;
+    }
+    return reader;
 }

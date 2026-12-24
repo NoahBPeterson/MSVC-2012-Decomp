@@ -16,6 +16,7 @@ struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 struct tagFUNC;
 
+#pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[4];
     char *name;             // 0x04
@@ -37,6 +38,7 @@ struct tagSYMBOL {
     char field_4e[0x15];
     char field_63;          // 0x63
 };
+#pragma pack(pop)
 
 struct tagFUNC {
     tagSYMBOL *symbol;      // 0x00
@@ -119,7 +121,7 @@ void __fastcall MscRecordInterProcRegInfo(tagFUNC *);
 void __fastcall MdmEnsureNotIllegalEnd(tagFUNC *);
 void __fastcall EncEmitFunc(tagFUNC *);
 
-// @ 0x1011b150 open 80% other: the dead bool argument of FgBuildFlowGraphMinimal is left in edx by the plain build; the original LTCG build dropped it
+// @ 0x1011b150 forced 0,1,5,6,25,33,35,37,41,46,48,50,51,53,55,42,43,45,49,52,7,12,13,14,16,17,19,20,22,24,31,8,9,11,10,21,23/2,3,4,15,18,26,27,28,29,30,32,34,36,38,39,40,44,47,54; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1
 void __fastcall dop2_EncodeAndRelated(tagFUNC *func)
 {
     if (!(func->flags & 0x80000) && tls_0.phase == 2) {
@@ -199,12 +201,8 @@ void __fastcall dop2_EncodeAndRelated(tagFUNC *func)
     if (AbortInProgress)
         ExitPass(0x80);
     tls_0.dcbc = 0;
-    if (tls_0.dcf4) {
-        if (!FWvmSafe.value)
-            MdmEnsureNotIllegalEnd(func);
-        else if ((func->symbol->field_20 & 0x400) || tls_0.phase == 2)
-            MdmEnsureNotIllegalEnd(func);
-    }
+    if ((tls_0.dcf4 && !FWvmSafe.value) || (func->symbol->field_20 & 0x400) || tls_0.phase == 2)
+        MdmEnsureNotIllegalEnd(func);
     tls_0.dcbc = 0;
     if (AbortInProgress)
         ExitPass(0x80);
@@ -224,98 +222,125 @@ extern "C" __declspec(dllimport) int __cdecl strcat_s(char *dst, unsigned size, 
 #pragma intrinsic(strlen)
 __declspec(noreturn) void assert(const unsigned short *expr, int line);
 
-// @ 0x101206c0 open 66% schedule: the TLS base load is hoisted above the prologue pushes; after that the register roles differ
-char *namestring2(tagSYMBOL *sym, unsigned char flag)
+// The tests of the label's kind bits, taken out of the word before they are tested.
+static __forceinline unsigned LabelBit(tagSYMBOL *sym, int bit)
 {
-    char (&buf)[0x1020] = tls_0.buf_2878;
-    unsigned size = 0x1020;
-    char longName = flag;
+    unsigned v = (sym->field_47 >> bit) & 1;
+    __assume(sym != 0);
+    return v;
+}
+
+static __forceinline tagMOD *CurrentModule()
+{
+    tagMOD *mod = tls_0.module;
+    __assume(mod != (tagMOD *)1);
+    return mod;
+}
+
+// How much of a name the module keeps; each use reads it again.
+static __forceinline unsigned NameLimit(tagMOD *mod)
+{
+    __assume(mod != 0);
+    return mod->field_38c;
+}
+
+// @ 0x101206c0 open 81% regalloc: the original reads fs:[0x2c] and _tls_index again in each arm and keeps a zero in ebx; this build keeps both in ebx and edi for the whole function, so a third stack slot is needed
+char *namestring2(tagSYMBOL *sym, unsigned char longName)
+{
+    const unsigned size = sizeof tls_0.buf_2878;
+    bool unnamed = false;
     if (sym->name) {
         if (strlen(sym->name) >= size)
             assert(g_10018870, 0xbd6);
-        strcpy_s(buf, size, sym->name);
-        if (tls_0.module && tls_0.module->field_38c) {
-            if (tls_0.module->field_38c >= size)
+        strcpy_s(tls_0.buf_2878, size, sym->name);
+        if (tls_0.module && NameLimit(tls_0.module) > 0) {
+            if (NameLimit(tls_0.module) >= size)
                 assert(g_10018870, 0xbe0);
-            buf[tls_0.module->field_38c] = 0;
+            tls_0.buf_2878[NameLimit(tls_0.module)] = 0;
         }
-        if (buf[0] == '?')
-            return buf;
+        if (tls_0.buf_2878[0] == '?')
+            return tls_0.buf_2878;
     }
     switch (sym->field_34) {
     case 1:
         if (sym->name) {
             unsigned kind = (sym->field_3f >> 1) & 7;
-            if (kind == 1 || kind == 3) {
-                unsigned len = strlen(buf);
-                if (len + 1 >= size)
-                    assert(g_10018870, 0xc09);
-                strcpy_s(buf + len, size - len, "$");
-                if (sym->field_63 <= 2)
-                    return buf;
-                len = strlen(buf);
-                our_ltoa(SSGetFunctionAssignedID(sym), buf + len, size - len, 0);
-            }
-            return buf;
+            if (kind != 1 && kind != 3)
+                return tls_0.buf_2878;
+            unsigned len = strlen(tls_0.buf_2878);
+            if (len + 1 >= size)
+                assert(g_10018870, 0xc09);
+            strcpy_s(tls_0.buf_2878 + len, size - len, "$");
+            if (sym->field_63 <= 2)
+                return tls_0.buf_2878;
+            break;
         } else {
-            char *prefix = "T";
-            if (sym->field_35 == '$')
-                prefix = "S";
-            else if (sym->field_35 == '%')
-                prefix = "SG";
+            const char *prefix = "T";
+            switch ((char)sym->field_35) {
+            case '$': prefix = "S"; break;
+            case '%': prefix = "SG"; break;
+            }
             unsigned long id = (sym->field_36 & 0x20) ? sym->hash : SSGetFunctionAssignedID(sym);
-            sprintf_s(buf, "$%s%u", prefix, id);
-            return buf;
+            sprintf_s(tls_0.buf_2878, "$%s%u", prefix, id);
+            return tls_0.buf_2878;
         }
     case 3:
         if (sym->field_35 == 0) {
-            unsigned len = strlen(buf);
-            if (len + 1 >= size)
+            if (strlen(tls_0.buf_2878) >= size - 1)
                 assert(g_10018870, 0xc24);
-            strcat_s(buf, size, "$");
-            len = strlen(buf);
-            if (sym->field_43 == 0)
-                sym->field_43 = tls_0.field_f708++;
-            our_ltoa(sym->field_43, buf + len, size - len, 0);
-            return buf;
+            strcat_s(tls_0.buf_2878, size, "$");
+        } else if (sym->field_35 == 'Z') {
+            strcpy_s(tls_0.buf_2878, size, "__annotation$");
+        } else {
+            if (sym->name)
+                return tls_0.buf_2878;
+            unnamed = true;
         }
-        if (sym->field_35 == 'Z') {
-            strcpy_s(buf, size, "__annotation$");
-            unsigned len = strlen(buf);
-            if (sym->field_43 == 0)
-                sym->field_43 = tls_0.field_f708++;
-            our_ltoa(sym->field_43, buf + len, size - len, 0);
-            return buf;
-        }
-        if (sym->name)
-            return buf;
-        {
-            char *prefix = "N";
-            if (sym->field_47 & 0x10)
-                prefix = "C";
-            else if (sym->field_47 & 4)
-                prefix = "L";
-            if (longName) {
-                tagSYMBOL *shortSym = 0;
-                if (sym->field_36 & 0x20)
-                    shortSym = (tagSYMBOL *)sym->field_4a;
-                else if (tls_0.field_dccc)
-                    shortSym = *tls_0.field_dccc;
-                sprintf_s(buf, "$L%s%u@%s", prefix, sym->field_43, GetShortFunctionName(shortSym, 0));
-            } else {
-                sprintf_s(buf, "$%s%u", prefix, sym->field_43);
-            }
-            return buf;
-        }
+        break;
     case 4:
-        if (sym->name)
-            return buf;
-        buf[0] = '$';
-        buf[1] = 'E';
-        our_ltoa(sym->hash, buf + 2, size - 2, 0);
-        return buf;
+        if (!sym->name) {
+            tls_0.buf_2878[0] = '$';
+            tls_0.buf_2878[1] = 'E';
+            our_ltoa(sym->hash, tls_0.buf_2878 + 2, size - 2, 0);
+        }
+        return tls_0.buf_2878;
+    default:
+        return tls_0.buf_2878;
     }
-    return buf;
+
+    unsigned len = strlen(tls_0.buf_2878);
+    if (unnamed) {
+        const char *prefix = "N";
+        if (LabelBit(sym, 4))
+            prefix = "C";
+        else if (LabelBit(sym, 2))
+            prefix = "L";
+        if (longName) {
+            tagSYMBOL *shortSym = 0;
+            if (sym->field_36 & 0x20)
+                shortSym = (tagSYMBOL *)sym->field_4a;
+            else if (tls_0.field_dccc)
+                shortSym = *tls_0.field_dccc;
+            unsigned long id = sym->field_43;
+            sprintf_s(tls_0.buf_2878, "$L%s%u@%s", prefix, id, GetShortFunctionName(shortSym, 0));
+        } else {
+            sprintf_s(tls_0.buf_2878, "$%s%u", prefix, sym->field_43);
+        }
+        return tls_0.buf_2878;
+    }
+    unsigned long id;
+    if (sym->field_34 == 3) {
+        id = sym->field_43;
+        if (id == 0) {
+            id = tls_0.field_f708;
+            tls_0.field_f708 = id + 1;
+            sym->field_43 = id;
+        }
+    } else {
+        id = SSGetFunctionAssignedID(sym);
+    }
+    our_ltoa(id, tls_0.buf_2878 + len, size - len, 0);
+    return tls_0.buf_2878;
 }
 
 // ---- LtcgProcessSection ----
@@ -329,7 +354,7 @@ void ModSetModuleFlags(tagMOD *);
 void LtcgBuildSegments();
 extern const unsigned short g_10028758[];
 
-// @ 0x100ff2b0 open 81% other: 'f' falls through the switch in the original, so its zero stays in eax for the loading check; the layout of this build makes it a jump target
+// @ 0x100ff2b0 open 83% other: the original keeps data + 1 in ecx for the last three bytes of the count without storing it in the stream first; this build stores it, or folds it into [esi+1..3] when it is a local. All else matches with speed off; counts entry=1000 bi@65.0=0:0:0 fill (the loop test stays at the top); layout 0,3,7,26,27,28,17,18,19,20,4,10,11,12,16,1,2,29,21,22,23,24,25,8,9,5,13,14,15/6
 void LtcgProcessSection(char *name, unsigned char *data, unsigned size)
 {
     if (strncmp(".cil$", name, 5) != 0) {
@@ -389,26 +414,30 @@ void LtcgProcessSection(char *name, unsigned char *data, unsigned size)
         if (FcvtcilLoadingPch.value)
             return;
         tagILMAP stream;
-        stream.end = size;
-        stream.cur = (char *)data + 4;
         stream.start = (char *)data;
-        int count = 0;                          // the little-endian count in front of the strings
-        unsigned char *bytes = (unsigned char *)&count;
-        bytes[0] = data[0];
-        bytes[1] = data[1];
-        bytes[2] = data[2];
-        bytes[3] = data[3];
-        int n = count + 1;
+        stream.end = size;
+        stream.cur = (char *)data;
+        union { int value; unsigned char bytes[4]; } count;     // the little-endian count in front of the strings
+        count.value = 0;
+        count.bytes[0] = *stream.cur++;
+        count.bytes[1] = stream.cur[0];
+        count.bytes[2] = stream.cur[1];
+        count.bytes[3] = stream.cur[2];
+        stream.cur += 3;
+        int n = count.value + 1;
+        unsigned size = n * 4;
         Argc.value = n;
-        Argv.value = (unsigned short **)getmem(4, n * 4);
+        Argv.value = (unsigned short **)getmem(4, size);
         Argv.value[0] = 0;
         unsigned short buf[0x400];
         for (int i = 1; i < Argc.value; ++i) {
             zswread(&stream, buf, 0x400);
-            Argv.value[i] = pwcsdup(buf, 4);
+            unsigned short **argv = Argv.value;
+            argv[i] = pwcsdup(buf, 4);
         }
         MscProcessSwitches();
         tagThread8 *thread = &tls_8;
+        __assume(thread != 0);
         ModSetModuleFlags(thread->module);
         LtcgBuildSegments();
         return;
