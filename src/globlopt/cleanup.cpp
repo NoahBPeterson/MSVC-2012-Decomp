@@ -1,146 +1,202 @@
-// Cleaning up a loop after global optimisation: rewriting induction-variable updates and availability.
-
+// Cleaning up a loop whose induction variables were replaced: the loop's test is given another variable that is
+// already there, or the loop's copies are propagated again (globlopt.obj).
 class Tuple;
-struct TupleType { unsigned bits; };
-struct tagLOOP { char data[1]; };
-struct tagFUNC { char data[1]; };
+struct tagBV;
+struct tagFUNC;
 
-extern int tls_index;
-extern Tuple *g_103e78fc;
+enum tagMEMPOOL { MEMPOOL_GOPT = 9 };
 
-Tuple *__fastcall FindPrevInstrBB(void *bb, void *loop);
-unsigned char __fastcall IsCompatibleWith(void *t, void *type);
-void *__fastcall BvAllocPbv(int n);
-unsigned char __fastcall LoptIsRegionConstant(void *t);
-void __fastcall GoptUpdateAvail(void *t, int kind);
-void __fastcall GoptCopyPropagation(void *t, void *unused);
-void __fastcall GoptRehashLexicalHelper(void *t, void *a, void *b, void *c, unsigned char d);
-int __fastcall SbvNextEx(int *set, void *state);
-void *__fastcall SymKeyToSym(int key);
-void __fastcall SbvSetBit(void *set, void *bit);
-void __fastcall HshAddToKillList(void *list, void *t);
-void *__fastcall CmpLeafs(void *a, void *b);
-unsigned char __fastcall LoptIsLoopLiveIn(void *t);
-void *__fastcall ReplaceSrc(void *t, void *src, void *old);
+class TupleType {
+public:
+    unsigned bits;
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    int IsCompatibleWith(TupleType other) const;
+};
 
-#define P(t, off) (*(void **)((char *)(t) + (off)))
+struct tagHSH {                             // the expression a symbol stands for
+    tagHSH *next;
+    unsigned long opcode;                   // 0x04
+    TupleType type;
+    Tuple *src;                             // 0x0c
+};
 
-// @ 0x10102030 open layout: the original moves a 145-byte cold block away and uses a different register allocation and frame.
-void __fastcall LoptCleanUpLoop(tagLOOP *loop, tagFUNC *func)
+struct tagSYM {
+    char pad_0[0xb];
+    unsigned char flags_b;                  // 0x0b
+    char pad_c[0xc];
+    Tuple *definition;                      // 0x18
+    tagHSH *expression;                     // 0x1c
+    unsigned long bit;                      // 0x20  its number in the loop's bit vectors
+    char pad_24[0x16];
+    unsigned short flags;                   // 0x3a  1: induction variable
+};
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;                            // 0x04
+    unsigned long opcode;                   // 0x08
+    unsigned char kind;                     // 0x0c  2: a temporary, 7: a constant, 0x11: a branch
+    unsigned char flags;                    // 0x0d
+    char pad_e[2];
+    TupleType type;                         // 0x10
+    char pad_14[0x10];
+    tagSYM *sym;                            // 0x24
+    __int64 value;                          // 0x28
+    Tuple *src;                             // 0x30
+    Tuple *dst;                             // 0x34
+    char pad_38[4];
+    Tuple *condition;                       // 0x3c
+
+    static Tuple *FindPrevInstrBB(Tuple *t);
+    static int CmpLeafs(Tuple *a, Tuple *b);
+    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
+};
+
+struct ExprTuple {                          // the same tuple, seen as an instruction
+    char pad_0[0x25];
+    unsigned char change;                   // 0x25  4: the expression has to be hashed again
+    char pad_26[6];
+    void *expression;                       // 0x2c
+};
+
+struct tagBLOCK {
+    tagBLOCK *next;
+    char pad_4[0x18];
+    Tuple *first;                           // 0x1c
+    Tuple *last;                            // 0x20
+    char pad_24[0x30];
+    tagBV *field_54;                        // 0x54
+};
+
+struct tagLOOP {
+    char pad_0[0xc];
+    tagBLOCK *test;                         // 0x0c  the block that tests whether the loop runs at all
+    tagBLOCK *preheader;                    // 0x10
+    tagBLOCK *first;                        // 0x14
+    tagBLOCK *last;                         // 0x18
+    char pad_1c[0x18];
+    tagBV *constants;                       // 0x34
+};
+
+struct tagBV {
+    void *first;
+    unsigned char pool;                     // 0x04
+};
+
+#pragma pack(push, 4)
+struct tagSBVNEXTPOS {
+    void *node;
+    unsigned __int64 remaining;
+};
+#pragma pack(pop)
+
+extern __declspec(thread) tagBV *tls_dd8c;  // the induction variables
+extern __declspec(thread) tagBV *tls_de08;
+extern __declspec(thread) int tls_de44;
+extern TupleType g_103e78fc;
+
+tagBV *BvAllocPbv(tagMEMPOOL pool);
+unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
+void SbvSetBit(tagBV *bv, unsigned long bit);
+tagSYM *SymKeyToSym(unsigned long key);
+unsigned char LoptIsRegionConstant(Tuple *t);
+unsigned char LoptIsLoopLiveIn(Tuple *t);
+void GoptUpdateAvail(Tuple *t, int inLoop);
+unsigned char GoptCopyPropagation(Tuple *t);
+void GoptRehashLexicalHelper(Tuple *t, unsigned char, unsigned char, unsigned char, unsigned char);
+void HshAddToKillList(tagSYM *sym, tagSYM *killed);
+
+static __forceinline bool IsConditional(Tuple *t)
 {
-    if (!FindPrevInstrBB(P(loop, 0xc), 0))
-        return;
-    void *prev = FindPrevInstrBB(P(loop, 0xc), 0);
-    if (*(unsigned char *)((char *)prev + 0xc) != 0x11 || !P(prev, 0x3c) ||
-        (*(unsigned char *)((char *)prev + 0xd) & 8))
-        return;
-    void *first = P(P(P(P(prev, 0x30), 4), 0x24), 0x18);
-    if (!first || *(unsigned *)P(first, 8) != 0x53d)
-        return;
+    return t->condition || t->opcode == 0x54d ||
+           t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f &&
+               t->opcode != 0x6ae && t->opcode != 0x6af;
+}
 
-    void *second = FindPrevInstrBB(P(loop, 0x18), 0);
-    if (!second || *(unsigned char *)((char *)second + 0xc) != 0x11 || !P(second, 0x3c))
-        return;
-    void *other = P(P(P(P(second, 0x30), 4), 0x24), 0x18);
-    if (!other || *(unsigned *)P(other, 8) != 0x53d)
-        return;
-    if (IsCompatibleWith((char *)first + 0x10, g_103e78fc))
-        return;
-
-    char *tls = *(char **)(*(char **)tls_index) + 8;
-    if (P(tls, 0xdd8c) && *(unsigned *)P(tls, 0xdd8c)) {
-        void *set = BvAllocPbv(9);
-        *(unsigned char *)((char *)set + 4) = 9;
-        P(tls, 0xde08) = set;
-    }
-
-    void *limit = P(P(loop, 0x10), 0x20);
-    void *it = P(P(loop, 0x10), 0x1c);
-    it = P(it, 4);
-    while (it != limit) {
-        if (*(unsigned *)P(it, 8) == 0x510) {
-            it = P(it, 4);
-            continue;
-        }
-        if (LoptIsRegionConstant(P(it, 0x34)))
-            break;
-        it = P(it, 4);
-    }
-
-    void *end = P(loop, 0x18);
-    void *j = P(loop, 0x14);
-    if (j != P(end, 0)) {
-        void *list = P(P(j, 0x1c), 4);
-        if (list != P(j, 0x20) && (*(unsigned char *)((char *)list + 0xd) & 1)) {
-            GoptUpdateAvail(list, 1);
-            list = P(list, 4);
-            while (list != P(j, 0x20)) {
-                if (*(unsigned *)P(list, 8) == 0x510) {
-                    if (*(unsigned char *)((char *)P(list, 0x30) + 0xc) == 7)
-                        GoptUpdateAvail(list, 0);
-                } else if (*(unsigned char *)((char *)list + 0x25) == 4) {
-                    GoptRehashLexicalHelper(list, 0, 0, 0, 1);
-                    *(unsigned char *)((char *)list + 0x25) = 0;
-                }
-                list = P(list, 4);
-            }
-        }
-    }
-
-    void *k = P(loop, 0x14);
-    if (k != P(end, 0)) {
-        void *p = P(P(k, 0x1c), 4);
-        while (p != P(k, 0x20)) {
-            GoptCopyPropagation(p, 0);
-            p = P(p, 4);
-        }
-        *(unsigned *)P(tls, 0xde44) = 0;
-    }
-
-    void *node = P(P(loop, 0x10), 0x54);
-    P(tls, 0xde08) = node;
-    if (!node)
-        return;
-    void *cur = P(node, 0x30);
-    while (cur) {
-        if (*(unsigned char *)((char *)cur + 0xc) == 7)
-            cur = P(cur, 4);
-        else if (P(cur, 4))
-            cur = P(cur, 4);
-        else
-            return;
-        if ((P(cur, 0x28) || P(cur, 0x2c))) {
-            int key = SbvNextEx((int *)P(tls, 0xde08), &tls);
-            void *sym = 0;
-            while (key != -1) {
-                sym = SymKeyToSym(key);
-                if (*(unsigned *)P(P(sym, 0x1c), 4) == 0x510)
-                    break;
-                key = SbvNextEx(0, &tls);
-            }
-            if (key != -1) {
-                if (!P(sym, 0x1c) || *(unsigned *)P(P(sym, 0x1c), 4) != 0x510)
-                    SbvSetBit(P(P(P(P(sym, 0x1c), 4), 0x24), 0x20), first);
-            }
-        }
-        if (*(unsigned *)P(cur, 8) == 0x54d) {
-            void *leaf = P(cur, 0xc);
-            if (*(unsigned char *)((char *)leaf + 0xc) == 2) {
-                if (CmpLeafs(P(leaf, 4), first) && LoptIsLoopLiveIn(leaf)) {
-                    void *a = CmpLeafs(P(P(tls, 0xde08), 0x30), leaf);
-                    void *b = CmpLeafs(P(P(P(tls, 0xde08), 0x30), 4), leaf);
-                    void *rep = ReplaceSrc(first, a ? a : b, 0);
-                    GoptRehashLexicalHelper(rep, 0, 0, 0, 0);
-                    *(unsigned char *)((char *)rep + 0xd) |= 8;
+// @ 0x10102030 open 86%
+void LoptCleanUpLoop(tagLOOP *loop, tagFUNC *)
+{
+    Tuple *branch = Tuple::FindPrevInstrBB(loop->test->last);
+    if (branch && branch->kind == 0x11 && IsConditional(branch) && !(branch->flags & 8)) {
+        Tuple *compare = branch->src->next->sym->definition;
+        if (compare && compare->opcode == 0x53d) {
+            Tuple *bottom = Tuple::FindPrevInstrBB(loop->last->last);
+            if (bottom && bottom->kind == 0x11 && IsConditional(bottom)) {
+                Tuple *bottomCompare = bottom->src->next->sym->definition;
+                if (bottomCompare && bottomCompare->opcode == 0x53d && compare->type.IsCompatibleWith(g_103e78fc)) {
+                    // A comparison with a constant: compare a variable that the loop has anyway.
+                    Tuple *leaf = 0;
+                    tls_de08 = loop->test->field_54;
+                    for (Tuple *src = compare->src, *next; src; src = next) {
+                        next = src->next;
+                        if (src->kind != 7 || !src->value)
+                            continue;
+                        tagSBVNEXTPOS pos;
+                        for (unsigned long bit = SbvNextEx(tls_de08, &pos); bit != ~0UL; bit = SbvNextEx(0, &pos)) {
+                            tagHSH *expression = SymKeyToSym(bit)->expression;
+                            if (expression->opcode != 0x510)
+                                continue;
+                            leaf = expression->src;
+                            if (leaf->kind == 2 && !Tuple::CmpLeafs(src, leaf->next) && LoptIsLoopLiveIn(leaf) &&
+                                (!Tuple::CmpLeafs(leaf, bottomCompare->src) ||
+                                 !Tuple::CmpLeafs(leaf, bottomCompare->src->next)))
+                                break;
+                            leaf = 0;
+                        }
+                        if (leaf) {
+                            leaf = Tuple::ReplaceSrc(compare, src, leaf);
+                            GoptRehashLexicalHelper(compare, 0, 0, 0, 0);
+                            leaf->flags |= 8;
+                            break;
+                        }
+                    }
                 }
             }
-        } else if (*(unsigned *)P(cur, 8) > 0x5bb && *(unsigned *)P(cur, 8) < 0x71d) {
-            unsigned op = *(unsigned *)P(cur, 8);
-            if (op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af) {
-                void *d = P(P(cur, 0x34), 0x24);
-                void *c = P(P(cur, 0x30), 0x24);
-                if (P(c, 0x20) || P(d, 0x20))
-                    HshAddToKillList(c, P(d, 0x20));
+        }
+    }
+
+    if (tls_dd8c->first) {
+        tagBV *available = BvAllocPbv(MEMPOOL_GOPT);
+        available->pool = MEMPOOL_GOPT;
+        tls_de08 = available;
+        tagBLOCK *preheader = loop->preheader;
+        for (Tuple *t = preheader->first->next, *end = preheader->last, *next; t != end; t = next) {
+            next = t->next;
+            if (t->opcode == 0x510 && LoptIsRegionConstant(t->dst)) {
+                if (t->src->kind == 7)
+                    GoptUpdateAvail(t, 0);
+                else
+                    SbvSetBit(loop->constants, t->dst->sym->bit);
+            }
+        }
+        for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next)
+            for (Tuple *t = block->first->next; t != block->last; t = t->next)
+                if (t->flags & 1)
+                    GoptUpdateAvail(t, 1);
+        for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
+            for (Tuple *t = block->first->next; t != block->last; t = t->next)
+                if (t->flags & 1)
+                    GoptCopyPropagation(t);
+            tls_de44 = 0;
+        }
+    }
+
+    for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
+        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+            if (t->opcode == 0x510 && t->dst->kind == 2 && t->src->kind == 2 && (t->src->sym->flags & 1)) {
+                tagSYM *sym = t->dst->sym;
+                if (sym->flags & 1)
+                    sym->flags_b |= 4;
+                else if (sym->expression)
+                    HshAddToKillList(t->src->sym, sym);
+            }
+            ExprTuple *expr = (ExprTuple *)t;
+            if (expr->change == 4) {
+                GoptRehashLexicalHelper(t, 1, 0, 0, 0);
+                expr->change = 0;
+            } else if (t->opcode == 0x510 && !expr->expression) {
+                GoptRehashLexicalHelper(t, 1, 0, 0, 0);
             }
         }
     }
