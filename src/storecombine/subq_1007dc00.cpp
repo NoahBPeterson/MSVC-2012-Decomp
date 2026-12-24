@@ -42,34 +42,64 @@ int PpSsaIsMemLeaf(Tuple *, long *);
 int PpSsaTup1Dominates2(Tuple *, Tuple *);
 int PpSsaCanBroadcast(Tuple *, Chaintbl &);
 
-static __forceinline int UseCount(ThreadState *state, Tuple *def)
+
+// Reading a link through an assertion keeps the original's repeated loads (docs/codegen.md).
+static __forceinline Tuple *LinkOf(Tuple *leaf)
 {
-    unsigned number = (unsigned)def->field_14 >> 2;
+    Tuple *link = leaf->ud_link;
+    __assume(leaf != 0);
+    return link;
+}
+
+static __forceinline Tuple *DstOf(Tuple *store)
+{
+    __assume(store != 0);
+    return store->dst;
+}
+
+static __forceinline Tuple *DefOf(Tuple *store)
+{
+    __assume(store != 0);
+    Tuple *src = store->src;
+    __assume(src != 0);
+    return src->ud_link;
+}
+
+static __forceinline int UseCountOf(Tuple *store)
+{
+    ThreadState *state = &tls_0;
+    unsigned number = (unsigned)store->src->ud_link->field_14 >> 2;
     __assume(state != 0);
     return state->uses[number].count;
 }
 
-// @ 0x1007dc00 open 74% regalloc: x
+static __forceinline long OffsetOf(Tuple *store)
+{
+    long offset;
+    PpSsaIsMemLeaf(store->dst, &offset);
+    return offset;
+}
+
+// @ 0x1007dc00 forced 0,1,12,13,34,14,16,17,19,20,21,22,23,24,25,26,27,28,30,31,32,2,5,6,7,8,9,10,3,4,11,33,18,15/29
 int __fastcall PpSsaAddStoreToChaintbl(Chaintbl &table, Tuple *store, int index)
 {
     if (index >= 4)
         return 0;
     if (!PpSsaIsIntConst(store->src, 0)) {
-        ThreadState *state = &tls_0;
-        int uses = UseCount(state, store->src->ud_link);
+        int uses = UseCountOf(store);
         Tuple *head;
         if (index != 0) {
             head = table.chain[0][0];
-            if (uses != UseCount(state, head->src->ud_link))
+            if (uses != UseCountOf(head))
                 return 0;
         }
         if (uses != 1) {
             if (table.elemSize * uses < table.total)
                 return 0;
             if (index == 0) {
-                if (!PpSsaCanBroadcast(store->src->ud_link->ud_link, table))
+                if (!PpSsaCanBroadcast(LinkOf(LinkOf(store->src)), table))
                     return 0;
-            } else if (store->src->ud_link != head->src->ud_link) {
+            } else if (DefOf(store) != DefOf(head)) {
                 return 0;
             }
         }
@@ -85,14 +115,13 @@ int __fastcall PpSsaAddStoreToChaintbl(Chaintbl &table, Tuple *store, int index)
         return 1;
     }
 
-    long offset, low, high;
-    PpSsaIsMemLeaf(store->dst, &offset);
-    PpSsaIsMemLeaf(table.chain[table.row][0]->dst, &low);
+    long offset = OffsetOf(store);
+    long low = OffsetOf(table.chain[table.row][0]);
     if (offset < low) {
         table.row = index;
         low = offset;
     }
-    PpSsaIsMemLeaf(table.chain[table.highRow][0]->dst, &high);
+    long high = OffsetOf(table.chain[table.highRow][0]);
     if (offset > high) {
         table.highRow = index;
         high = offset;
@@ -105,7 +134,7 @@ int __fastcall PpSsaAddStoreToChaintbl(Chaintbl &table, Tuple *store, int index)
         return 0;
     for (int i = 0; i < table.rows; i++) {
         long other;
-        if (!PpSsaIsMemLeaf(table.chain[i][0]->dst, &other) || offset == other)
+        if (!PpSsaIsMemLeaf(DstOf(table.chain[i][0]), &other) || offset == other)
             return 0;
     }
     if (PpSsaTup1Dominates2(store, table.first))
