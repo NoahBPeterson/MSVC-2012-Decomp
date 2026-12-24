@@ -261,11 +261,11 @@ static __forceinline bool CurrentIsNoThrow()
          InfoIsNoThrow(CurrentSymbol()));
 }
 
-// @ 0x1007c7d0 open 94%
+// @ 0x1007c7d0 open 94% regalloc: every statement agrees; with frame align pad, conv of Remove dead=1, spill k0x57e and k0x57f, reg t1117 eax, current ecx (#3 eax), __tls_index#2 ecx only the entry differs (block order left out): the original zeroes `states` through ecx and `current` in memory, c2 zeroes both in memory here, and it has the TLS array in edx; also tried reg, prio, spill and unspill of states and of the zero, and order in region 0; then block order
 void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
 {
-    int states = 0;
     _eh_try_info *current = 0;
+    int states = 0;
     Tuple *next;
     for (Tuple *t = func->blocks->first->first; t; t = next) {
         next = t->next;
