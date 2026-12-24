@@ -1,6 +1,6 @@
 // build: ltcg /EHs-c-
 #define _HAS_EXCEPTIONS 0
-// @ 0x10131160 open 77% regalloc: whole body; the original is compiled for speed (counts fill), and its registers differ
+// @ 0x10131160 open 88% regalloc: whole body, for speed. The original does not merge the tails of the VisitTI arms: under counts entry=1000000 fill, frame align pad, that takes ftail off at L32 L41 L46 L52 L59 L68 L72 L78 L81 L84 L87 (all #1; lines of the body before the pragma, a test of memcmp was split since); then registers, two stack slots too many and the block order are left. fit went from 184 to 141 differences
 // TypeSystem::Merger::MergeRecord from typeSysBuild.obj: copies one CodeView type record with its type indices mapped,
 // and finds the copy among the merged records or adds it to them; returns its index there.
 #include "pool.h"
@@ -25,6 +25,12 @@ public:
     __forceinline unsigned size() const { return _Mylast - _Myfirst; }
     __forceinline _Ty &operator[](unsigned _Pos) { return _Myfirst[_Pos]; }
     void push_back(const _Ty &);
+};
+// The value type, with a constructor that is inlined under a profile too.
+template<> struct pair<const unsigned, unsigned> {
+    __forceinline pair(const unsigned &_Val1, const unsigned &_Val2) : first(_Val1), second(_Val2) { }
+    const unsigned first;
+    unsigned second;
 };
 template<class _Kty> struct hash;
 template<class _Kty, class _Hasher, class _Keyeq> class _Uhash_compare {
@@ -203,6 +209,7 @@ private:
     friend struct Caller;
 };
 
+#pragma optimize("t", on)     // the original is compiled for speed, as its profile says
 unsigned Merger::MergeRecord(TRP *trp, unsigned id, IndexMap *merged)
 {
     if (merged) {
@@ -331,9 +338,11 @@ unsigned Merger::MergeRecord(TRP *trp, unsigned id, IndexMap *merged)
     HashMap::iterator it = hashes->find(hash);
     HashMap::iterator end = hashes->end();
     while (it != end && it->first == hash) {
-        if ((*records)[it->second - 0x1000].size == length
-            && memcmp(copy, (*records)[it->second - 0x1000].record, length) == 0)
-            found = it->second;
+        if ((*records)[it->second - 0x1000].size == length) {
+            int difference = memcmp(copy, (*records)[it->second - 0x1000].record, length);
+            if (difference == 0)
+                found = it->second;
+        }
         it._Ptr = it._Ptr->_Next;
         if (found)
             return found;
@@ -352,6 +361,7 @@ unsigned Merger::MergeRecord(TRP *trp, unsigned id, IndexMap *merged)
     hashes->insert(HashMap::value_type(hash, index));
     return index;
 }
+#pragma optimize("", on)
 
 struct Caller {
     static unsigned Run(Merger *merger, TRP *trp, unsigned id, IndexMap *map) { return merger->MergeRecord(trp, id, map); }
