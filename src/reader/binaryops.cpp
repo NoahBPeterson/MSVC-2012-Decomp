@@ -15,7 +15,7 @@ enum p1opcodes_e {
 
 void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int flag);
 
-// @ 0x101b0f70 open 55% layout: with frame align pad and layout 0,1,11/2,3,4,5,6,7,8,9,10 forced every instruction of the recorded 76 bytes agrees. The record lacks the original's cold piece with the other nine cases, so the check compares the jump tables as 5 entries against 1 and cannot confirm it
+// @ 0x101b0f70 open 85% layout: frame align pad and an unreachable default recover the dispatch; the nine cold cases (0x102b3f13) are compared since the function table lists them
 void __fastcall RdrBinaryOps(tagTUPSTACK **stack, p1opcodes_e p1op)
 {
     unsigned long op;

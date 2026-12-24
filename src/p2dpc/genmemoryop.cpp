@@ -2,6 +2,7 @@
 // The memory operation of an instruction: one read or write when the address
 // has a single target, a switch over the targets otherwise.
 #include <map>
+#include <intrin.h>
 #include <vector>
 #include "pool.h"
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
@@ -78,10 +79,12 @@ protected:
         state->lines->push_back(current);
         text.NewLine();
     }
-    __forceinline ptrInfo InfoOf(unsigned number)
+    __forceinline void InfoOf(unsigned number, ptrInfo &info)
     {
         TagMap::const_iterator it = infos->find(number);
-        return it->second;
+        info = it->second;
+        // The original keeps the node in the frame although nothing reads it again; volatile keeps the store.
+        const void *volatile node = it._Ptr;
     }
 };
 
@@ -95,11 +98,14 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
         targets = allTargets;
         anyTarget = 1;
     }
+    int nothingDone;
     unsigned long targetCount = SbvCount(targets);
-    int nothingDone = 1;
+    _ReadWriteBarrier();
+    nothingDone = 1;
+    ptrInfo info;
     if (targetCount == 1 && !anyTarget) {
         unsigned number = SymKeyToSym(SbvNext(targets))->number;
-        ptrInfo info = InfoOf(number);
+        InfoOf(number, info);
         if (!GenNoOp<Op>(number, info, t, width, type, count)) {
             nothingDone = 0;
             GenMemoryOp<Op>(number, info, t, width, offset, type, count);
@@ -109,7 +115,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
         tagSBVNEXTPOS pos;
         for (unsigned long key = SbvNextEx(targets, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos)) {
             unsigned number = SymKeyToSym(key)->number;
-            ptrInfo info = InfoOf(number);
+            InfoOf(number, info);
             if (!GenNoOp<Op>(number, info, t, width, type, count)) {
                 if (!switchOpen) {
                     text.Append<char *>("switch(");
@@ -139,5 +145,5 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
     }
 }
 
-// @ 0x10226e90 open 88% frame: the original keeps each lookup's iterator in a word of the frame (8 bytes more) and sets the flag after the count; the unused arguments of the three callees are not loaded
+// @ 0x10226e90 open 91% frame: with conv dead=3,4,5,6 on GenNoOp, dead=4,5,6,7 on GenMemoryOp and dead=3,4 on GenSizeCheck the size, the frame size and the registers agree; left are which locals share a word of the frame (the original: the flag with the first key argument, the first number with switchOpen, address with the first iterator result; cjoin and csplit are refused under /GS) and the place of the store of the node
 template void DPCCodeEmitter::GenMemoryOp<2>(Tuple *, unsigned, unsigned, BASE_TYPE_ID_TYPE, unsigned);

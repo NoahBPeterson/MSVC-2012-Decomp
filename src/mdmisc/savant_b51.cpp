@@ -83,9 +83,13 @@ struct MdmTlsState {
 extern __declspec(thread) MdmTlsState tls_0;
 
 // The register-table entry of a physical register.
-static __inline tagSYM *RegSym(int reg)
+static __forceinline tagSYM *RegSym(int reg)
 {
-    return (tagSYM *)((char *)tls_0.regTable + reg * 0x64);
+    MdmTlsState *state = &tls_0;
+    __assume(state != 0);
+    tagSYM *table = (tagSYM *)state->regTable;
+    __assume(table != 0);
+    return &table[reg];
 }
 
 struct ArgRegs {
@@ -202,7 +206,7 @@ static __forceinline int SavedRegs()
     return count;
 }
 
-// @ 0x100922a0 open 91% regalloc: the thread's state stands in ebx instead of edi, and symbol and param follow; the calls also pass arguments nobody reads (conv dead= drops them). Register lines bring it much closer, but fit did not prove it
+// @ 0x100922a0 forced 0,3,4,24,27,1,5,28,29,51,52,53,71,72,7,8,9,10,11,30,12,13,14,46,15,16,17,18,50,19,20,21,23,22,31,32,33,34,35,36,37,45,38,63,39,2,41,42,43,44,65,70,66,67,68,74,75,79,69~,76,77,78,55,56,57,60,61,48,49,25,26~,40,58,73,59,6,54,62~,47,64/80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125; conv ?StkUpdateOverlayOffsets@@YIXHH@Z dead=0,1; conv ?MdmGetRBPLocalOffset@@YIJPAUtagFUNC@@J@Z dead=0,1; conv ?MdmGenEpilog@@YIXPAUtagFUNC@@K@Z dead=1; reg _i$1 ebx; reg _t$1 ecx; reg _shift$1 ebx; prio _shift$1 first; reg t1545 ecx; reg _chunk$1#4 ecx; counts entry=1000 L24#1=1000/0 L60#1=1000/0 L77#1=1000/0 L79#1=1000/0 L86#1=1000/0 L19#5=1000/0 fill; speed off
 void __fastcall MdmInsertEntryExit(tagFUNC *func)
 {
     tagSYMBOL *symbol = func->symbol;
@@ -291,7 +295,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
 
     if ((func->field_e8 & 0x4000000) && func->field_74 == RegSym(6))
         ShiftLocals(MdmGetRBPLocalOffset(func, 0));
-    if (func->field_74 == RegSym(5) || func->field_b8 != func->field_a4) {
+    else if (func->field_74 == RegSym(5) || func->field_b8 != func->field_a4) {
         int shift = func->field_b8;
         if (shift != func->field_a4)
             shift = func->field_a4 - shift;

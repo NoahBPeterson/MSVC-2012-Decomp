@@ -22,6 +22,7 @@ extern LockedAccess<int, ListingBufferSpillLock> ListingBufferSpillFileOffset;
 extern _iobuf *volatile g_103e7f54;             // the open listing file
 extern tagMOD *volatile g_103e7f50;             // the module it belongs to
 extern volatile int g_103e7f64;                 // a listing was asked for
+extern unsigned char g_103e78df;                // chMdComment
 
 // @ 0x10283ed0 exact
 void sub_10283ed0()
@@ -57,4 +58,10 @@ void sub_10283f10()
 void sub_10283f20()
 {
     ListingBufferSpillFileOffset.value = 0;
+}
+
+// @ 0x10283f30 exact
+void sub_10283f30()
+{
+    g_103e78df = 0;
 }

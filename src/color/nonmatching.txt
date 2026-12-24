@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101bb100  open  97% regalloc: the slots of live and block are swapped, and block is loaded into eax before the test of the instruction loop as well as at its end. A guessed profile (speed off; counts, about 10 instructions left) gives the slots but not that load; register and priority lines on top of it change nothing.
