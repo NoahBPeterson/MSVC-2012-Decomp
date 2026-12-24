@@ -32,7 +32,8 @@ int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 int __fastcall ItfTotalInterf(Tuple *a, Tuple *b);
 tagDAGEDGE *__fastcall DagMakeDep(tagDAGNODE *on, tagDAGNODE *node, unsigned mode);
 
-tagDAGEDGE *__fastcall DagBackwardDep(tagDAGNODE *on, tagDAGNODE *node)
+// The inlined update walks the predecessor list here as well.
+__forceinline tagDAGEDGE *__fastcall DagBackwardDep(tagDAGNODE *on, tagDAGNODE *node)
 {
     tagDAGEDGE *e;
     for (e = node->predecessors; e; e = e->next) {
@@ -67,7 +68,7 @@ int __fastcall ItfInterfVolatileFilter(Tuple *a, Tuple *b, Tuple *c, Tuple *d, V
     return filter(a, c);
 }
 
-// @ 0x100e1450 forced 0,29,1,3,5,9,14,20,27,28,31,30,32,21,22,23,24,26,15,16,17,18,4~,10,11,13,19~,25,2~,12,6,7,8; inline ?ItfInterfVolatileFilter@@YIHPAVTuple@@000P6IH00@Z@Z#2 yes; inline ?DagMakeOrUpdateDep@@YIPAUtagDAGEDGE@@PAUtagDAGNODE@@0I@Z#3 yes; inline ?DagMakeOrUpdateDep@@YIPAUtagDAGEDGE@@PAUtagDAGNODE@@0I@Z#3/?DagBackwardDep@@YIPAUtagDAGEDGE@@PAUtagDAGNODE@@0@Z#1 yes; frame align pad; prio t first; reg t ebx
+// @ 0x100e1450 forced 0,29,1,3,5,9,14,20,27,28,31,30,32,21,22,23,24,26,15,16,17,18,4~,10,11,13,19~,25,2~,12,6,7,8; inline ?ItfInterfVolatileFilter@@YIHPAVTuple@@000P6IH00@Z@Z#2 yes; inline ?DagMakeOrUpdateDep@@YIPAUtagDAGEDGE@@PAUtagDAGNODE@@0I@Z#3 yes; frame align pad
 void __fastcall DagChkMemrefDefs(Tuple *tuple, tagDAGNODE *node, unsigned int mode, Tuple *extra)
 {
     for (tagDAGMEMREFLIST *e = tls_da70; e; e = e->next) {
@@ -79,10 +80,11 @@ void __fastcall DagChkMemrefDefs(Tuple *tuple, tagDAGNODE *node, unsigned int mo
                 return;
             }
         }
-        Tuple *t = e->tuple;
-        if ((t->operandFlags & 0x2000) && (tuple->kind != 6 || tuple->field_28 != 3)) {
+        // Keep the tuple reads in their branches so c2 allocates the live
+        // values without a priority change or a fixed register.
+        if ((e->tuple->operandFlags & 0x2000) && (tuple->kind != 6 || tuple->field_28 != 3)) {
             DagMakeOrUpdateDep(e->node, node, mode);
-        } else if (ItfInterfVolatileFilter(t, e->node->atom, tuple, extra, ItfPartialInterf)) {
+        } else if (ItfInterfVolatileFilter(e->tuple, e->node->atom, tuple, extra, ItfPartialInterf)) {
             DagMakeOrUpdateDep(e->node, node, mode);
         }
     }

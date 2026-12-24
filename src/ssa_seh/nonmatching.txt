@@ -1,3 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101e4d80  open  other: the handler search and BV collection are not byte-exact
-101e53f0  open  other: recursive use collection with a BV visited-set, not byte-exact
+101e4d80  open  93% frame: with conv ?SsaOptimizeWriteThru@@YIHPAVTuple@@00H@Z dead=1; speed off; counts entry=0 bi@73.0=0:0:0 fill the 279 bytes differ only in stack slots (the original shares the uses slot with the spilled loop pointer and keeps count at -8, def at -0xc)
+101e53f0  open  90% regalloc: with speed off; counts entry=0 bi@13.0=0:0:0 bi@53.0=0:0:0 fill the original keeps the result in a frame slot (cached in ebx outside the store walk) and the use's destination in ebx, ours the reverse; its return 1 is placed last
