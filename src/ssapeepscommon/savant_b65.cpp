@@ -15,6 +15,7 @@ struct tagBLOCK;
 struct tagFLOWGRAPH;
 struct tagFUNC;
 struct tagPARAMCMP;
+struct tagGRAPH;
 
 class TupleType {
 public:
@@ -50,7 +51,7 @@ public:
 #pragma pack(push, 1)
 struct InlNode {
     char pad_0[0x20];
-    void *field_20;                 // 0x20
+    tagPARAMCMP (*field_20)[];    // 0x20
     char pad_24[0xbb - 0x24];
     int field_bb;                   // 0xbb
     char pad_bf[0xe9 - 0xbf];
@@ -158,20 +159,24 @@ void freemem(tagMEMPOOL);
 bool __fastcall SSGetEEAlwaysPartialInline(tagSYMBOL *sym);
 void __fastcall MscCheckNoReturn(tagFUNC *func);
 void __fastcall PogoCgInlBenefit(tagFUNC *func);
-unsigned char __fastcall IsReadDeterministic(tagSYMBOL *sym);
+class BottomUpInformation {
+public:
+    static bool __fastcall IsReadDeterministic(tagSYMBOL *sym);
+};
 int __fastcall SSGetIsExpanding(tagSYMBOL *sym);
 void __fastcall FgFreeDomInfoGraph(tagFLOWGRAPH *graph);
 int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *graph, tagSYMBOL *sym, int verbose);
 void __fastcall FgFindDominatorsGraph(tagFLOWGRAPH *graph);
 void __fastcall FgFindDominatedGraph(tagFLOWGRAPH *graph);
-void __fastcall GrInitUnvisited(tagFLOWGRAPH *graph);
+void __fastcall GrInitUnvisited(tagGRAPH *graph);
 unsigned __fastcall InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
-                                           void **table, unsigned short *size, unsigned short *total,
+                                           tagPARAMCMP (**table)[], unsigned short *size, unsigned short *total,
                                            unsigned *effects);
 unsigned char __fastcall InlGetMaxLoopSize(tagFUNC *func);
-void __fastcall InlFixRelativeCmpSize(tagPARAMCMP (*t)[10], unsigned long n, unsigned long d);
+void __fastcall InlFixRelativeCmpSize(tagPARAMCMP (*t)[], unsigned long n, unsigned long d);
 void __fastcall LgFreeReachInfoGraph(tagFLOWGRAPH *graph);
-unsigned char __fastcall WvmComputeRegisterPressure(tagFUNC *func, void *cb, void *a, void *b);
+unsigned char __fastcall WvmComputeRegisterPressure(tagFUNC *func, void (__fastcall *visit)(tagBLOCK *, Tuple *, unsigned char),
+                                               unsigned char a, int b);
 unsigned char __fastcall WvmComputeMaxLifeTimes(tagFUNC *func);
 void __fastcall WvmCollectDirectSubstCandidates(tagFUNC *func);
 int __fastcall MscIsTupCopy(Tuple *t, int flag);
@@ -523,7 +528,27 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
     return result;
 }
 
-// @ 0x10083710 open 92% regalloc: the TLS base loses edi to the node pointer and spills to a sixth stack slot (frame 0x18 against 0x14)
+// The size is read again at every use.
+static __forceinline unsigned FuncSize(ThreadState *state)
+{
+    __assume(state != 0);
+    return state->field_eae0;
+}
+
+typedef tagPARAMCMP (*CmpTable)[];
+
+// The table lives in this helper: its stack slot is then free for other values
+// before the call, as in the original.
+static __forceinline CmpTable Collect(tagFUNC *func, tagBLOCK *first, Tuple *t, unsigned short &size,
+                                      unsigned short &total, unsigned &effects)
+{
+    CmpTable table;
+    total = 0;
+    InlCollectBlockCmpInfo(func, first, t, &table, &size, &total, &effects);
+    return table;
+}
+
+// @ 0x10083710 forced 0,2,3,4,5,6,7,9,10,11,12,13,14,16,19,20,23,25,26,21,22,17,18,15,1/8,24; prio node last; reg scaled ecx; conv ?WvmComputeRegisterPressure@@YIEPAUtagFUNC@@P6IXPAUtagBLOCK@@PAVTuple@@E@ZEH@Z dead=2,3; reg t582 eax; reg t559 edx; order 8 16 < 15
 void __fastcall InlCollectInfo(tagFUNC *func)
 {
     unsigned effects = 0;
@@ -536,7 +561,7 @@ void __fastcall InlCollectInfo(tagFUNC *func)
     tagSYMBOL *sym = func->symbol;
     if (!(sym->instantiationFlags & 0x40) || !tls_0.optimizing || !sym->node)
         return;
-    if (!IsReadDeterministic(sym) && !NoCodeGenPass.value)
+    if (!BottomUpInformation::IsReadDeterministic(sym) && !NoCodeGenPass.value)
         return;
     if (SSGetIsExpanding(sym))
         return;
@@ -550,37 +575,38 @@ void __fastcall InlCollectInfo(tagFUNC *func)
     FgNumberBlocksHelper(func->flowGraph, func->symbol, 1);
     FgFindDominatorsGraph(func->flowGraph);
     FgFindDominatedGraph(func->flowGraph);
-    GrInitUnvisited(func->flowGraph);
+    GrInitUnvisited((tagGRAPH *)func->flowGraph);
 
-    InlNode *node;
-    void *table;
     unsigned short size;
-    unsigned short total = 0;
-    InlCollectBlockCmpInfo(func, func->flowGraph->first, t, &table, &size, &total, &effects);
+    unsigned short total;
+    CmpTable table = Collect(func, func->flowGraph->first, t, size, total, effects);
 
-    node = func->symbol->node;
+    InlNode *node = func->symbol->node;
     node->field_20 = table;
-    node->field_bb = tls_0.field_eae0 > 0 ? (int)tls_0.field_eae0 : 1;
+    node->field_bb = (int)FuncSize(&tls_0) > 0 ? (int)FuncSize(&tls_0) : 1;
     node->field_e9 = size;
     node->field_eb = total;
     node->flags = (node->flags & ~0x20) | (((effects == 0) << 5) & 0x20);
     node->flags = (node->flags & ~0x10) | (((func->field_c != 0) << 4) & 0x10);
 
     unsigned char loopSize = InlGetMaxLoopSize(func);
-    unsigned char scaled = 0;
-    if (loopSize && tls_0.field_eae0)
-        scaled = (unsigned char)((unsigned char)(loopSize * 0xfe / tls_0.field_eae0) + 1);
-    node->field_f0 = scaled;
-    InlFixRelativeCmpSize((tagPARAMCMP (*)[10])table, size, tls_0.field_eae0);
+    unsigned scaled;
+    if (loopSize && FuncSize(&tls_0))
+        scaled = (unsigned char)(loopSize * 0xfe / FuncSize(&tls_0) + 1);
+    else
+        scaled = 0;
+    unsigned long count = size; // read before the store below
+    node->field_f0 = (unsigned char)scaled;
+    InlFixRelativeCmpSize(table, count, FuncSize(&tls_0));
     unsigned short ed = node->field_ed;
-    if (ed && tls_0.field_eae0)
-        ed = (unsigned short)(ed * 0xfffe / tls_0.field_eae0 + 1);
+    if (ed && FuncSize(&tls_0))
+        ed = (unsigned short)(ed * 0xfffe / FuncSize(&tls_0) + 1);
     else
         ed = 0;
     node->field_ed = ed;
 
     if (tls_0.field_850->flags & 2) {
-        node->field_f1 = WvmComputeRegisterPressure(func, 0, node, node);
+        node->field_f1 = WvmComputeRegisterPressure(func, 0, 0, 0);
         node->field_f2 = WvmComputeMaxLifeTimes(func);
         WvmCollectDirectSubstCandidates(func);
     }

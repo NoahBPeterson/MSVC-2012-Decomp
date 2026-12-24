@@ -88,7 +88,7 @@ static __forceinline void InsertProbes(tagFUNC *func, Tuple *exit, Tuple *list)
 
 // Puts a copy of the probe list after each exit of the function: the exit pragma, or the return through the
 // register of kind 5, of each block that ends the function; the last exit gets the list itself.
-// @ 0x10253490 open 96% regalloc: whole body; the original keeps the operand of the instruction in ecx, and the thread block of the first insertion in ebx with the list spilled across it; ours spills the thread block, so the stack slots differ
+// @ 0x10253490 forced prio _list$1 last; reg _src$1 ecx; frame align pad
 void __fastcall MdmInsertProfileExit(tagFUNC *func, Tuple *list)
 {
     Tuple *exit = 0;

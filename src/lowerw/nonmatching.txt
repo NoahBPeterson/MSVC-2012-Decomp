@@ -7,7 +7,6 @@
 100f0b00  open  91% layout: with the frame aligned, dead arguments, registers, stack slots and block order forced, what is left is the test of 0x17e (the original has je before jg, which c2 does only with a profile) and one merged tail in the tests above 0x340; a guessed profile was tried and c2 dropped it
 101819c0  open  layout: almost all of this function lives in the profile's cold area, with branches
 10181b60  open  -
-10182590  open  87% regalloc: the original keeps align in BL and volat in EDI across the size loop, while ours spills align and hoists the constants 8/4 into EDI; the profile also moves most of the 0x577 struct-copy case to the cold area
 10183250  layout  -
 101b36f0  open  layout: most of the body lives in the cold area; the compiler must place those blocks
 101b41a0  open  59% other: a 415-byte profile-driven function with two BV liveness passes and a cold area; not reduced to source
