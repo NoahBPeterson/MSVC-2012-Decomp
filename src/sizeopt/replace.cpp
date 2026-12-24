@@ -106,14 +106,11 @@ static __forceinline unsigned GlobalFlags()
     return state->field_850->flags;
 }
 
-// @ 0x101ad8f0 open 75%
+// @ 0x101ad8f0 forced 0,45,46,1,2,3,4,5,22,23,35,39,40,41,43,44,27,34/6,7,8,9,10,19,20,21,11,12,13,42,14,15,16,17,18,24,25,26,28,29,30,31,32,33,36,37,38; reg _t$1#1 eax; reg t537 ecx
 int SzoReplace(Tuple *t, Tuple *a, Tuple *b, Tuple *(*f)(Tuple *, Tuple *, Tuple *))
 {
-    if (TupleType::EquivType(a->type, b->type)) {
-        Tuple::ReplaceDst(t, a, b);
-        return 1;
-    }
-    {
+    // Not a loop: `continue` goes past the retyping, to the one ReplaceDst that every way through shares.
+    if (!TupleType::EquivType(a->type, b->type)) do {
         int sizeA = 0;
         int sizeB = 0;
         if (Kind(a) == 1)
@@ -126,7 +123,8 @@ int SzoReplace(Tuple *t, Tuple *a, Tuple *b, Tuple *(*f)(Tuple *, Tuple *, Tuple
                 if (b->sym->offset > 0 && b->type.size() == 1 && a->type.size() > 1)
                     return 0;
                 Tuple *found = Tuple::FindDstSym(b->sym->definition, b->sym);
-                if (found->sym->offset >= a->type.size()) {
+                int size = a->type.size();
+                if (found->sym->offset >= size) {
                     if (((unsigned short)a->type.bits ^ (unsigned short)found->type.bits) & 0xfff)
                         return 0;
                     b = found;
@@ -158,13 +156,12 @@ int SzoReplace(Tuple *t, Tuple *a, Tuple *b, Tuple *(*f)(Tuple *, Tuple *, Tuple
                 if (!SmdShortenReplace(t, b->type.size()))
                     return 0;
                 SzoResizeInstr(t, b->type.size());
-                Tuple::ReplaceDst(t, a, b);
-                return 1;
+                continue;                           // the instruction shrank, `b` keeps its type
             }
             break;
         }
         b = SzoMakeRetypeLeaf(b, a->type, sizeA);
-    }
+    } while (0);
     Tuple::ReplaceDst(t, a, b);
     return 1;
 }
