@@ -1,10 +1,16 @@
 // SSA peephole: retargets an add-immediate onto the operand that feeds it.
 // Reconstructed from the disassembly of 0x10075800 in ssapeepscommon.obj.
 
+#include "accessors.h"
+
+enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
+
 class Tuple;
 
-struct TupleType {
+class TupleType {
+public:
     unsigned bits;                                  // 0x10: low 12 bits are the operand size
+    TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
@@ -19,7 +25,7 @@ struct tagSYM {
     char pad_24[0x40];
 };
 
-struct SsaUse { tagSYM *sym; Tuple *use; };
+struct SsaUse { Tuple **operand; Tuple *use; };
 struct SsaDefUses { unsigned count; unsigned capacity; SsaUse *list; };
 
 class Tuple {
@@ -34,14 +40,15 @@ public:
     TupleType type;                                 // 0x10
     unsigned field_14;                              // 0x14
     union { Tuple *prev; Tuple *udLink; };           // 0x18
-    unsigned operandFlags;                          // 0x1c
+    unsigned scale : 4;                             // 0x1c: of an address, the shift of its second register
+    unsigned operandFlags : 28;
     unsigned short line;                            // 0x20
     unsigned short field_22;                        // 0x22
     union { int field_24; tagSYM *sym; };            // 0x24
     union {
         struct {
             union { int field_28; tagSYM *reg; };
-            union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };
+            union { void *block; tagSYM *indirectSym; };
         };
         __int64 value;                              // 0x28
     };
@@ -50,17 +57,17 @@ public:
     long offset;                                    // 0x38
 
     static Tuple *FindDstRegInterf(Tuple *, tagSYM *);
-    static Tuple *MakeEa(unsigned, TupleType, tagSYM *, long, Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, int);
+    static Tuple *MakeEa(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *);
+    static Tuple *Copy(Tuple *, tagMEMPOOL);
     static Tuple *MakeIntConst(TupleType, __int64);
     static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
     static Tuple *UnlinkSrc(Tuple *, Tuple *);
     static void RemoveSrc(Tuple *, Tuple *);
     static Tuple *PrependSrc(Tuple *, Tuple *);
-    static void AppendSrc(Tuple *, Tuple *);
+    static Tuple *AppendSrc(Tuple *, Tuple *);
     static void RemoveDst(Tuple *, Tuple *);
     static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static void set_ssa_DefNo(Tuple *, unsigned);
+    void set_ssa_DefNo(unsigned);
 };
 
 struct ThreadState {
@@ -71,315 +78,328 @@ struct ThreadState {
 };
 
 extern __declspec(thread) ThreadState tls_state;
-extern __declspec(thread) int tls_index;
 extern const unsigned long RegAttrib[];
 extern const unsigned short g_1001ad30[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
 int __fastcall PpSsaDependencyDepth(Tuple *, int);
 int __fastcall PpSsaOperandTupleIsLive(Tuple *, Tuple *);
-int __fastcall ItfDefInRange(Tuple *, Tuple *, Tuple *);
-int __fastcall ItfUseOrDefInRange(Tuple *, Tuple *, Tuple *);
+Tuple *__fastcall ItfDefInRange(Tuple *, Tuple *, Tuple *);
+Tuple *__fastcall ItfUseOrDefInRange(Tuple *, Tuple *, Tuple *);
 void __fastcall SsaRemoveAllUses(Tuple *);
 void __fastcall SsaAddAllUses(Tuple *);
-unsigned __fastcall MapOpcode(unsigned);
-__int64 __fastcall allshl(__int64, unsigned char);
+unsigned long __fastcall MapOpcode(unsigned long);
 
-static __forceinline bool IsTrackedOperand(Tuple *p)
+CHECKED_READ(kind)
+CHECKED_READ(reg)
+CHECKED_READ(defUses)
+CHECKED_READ(next)
+
+// Tuple::opcode
+enum {
+    OP_ADD = 3, OP_DEC = 0x75, OP_INC = 0xf7, OP_LEA = 0x114, OP_SUB = 0x29e,
+    EA_BASE = 0x4fe, EA_BASE_INDEX = 0x4ff, EA_INDEX = 0x501
+};
+
+// Tuple::kind and tagSYM::kind
+enum { KIND_REG = 1, KIND_EA = 5, KIND_CONST = 7 };
+
+enum { REG_ESP = 5, REG_FLAGS = 353 };
+
+static __forceinline int IsRegister(Tuple *t)
 {
-    unsigned char k = p->kind;
-    if (!((1u << k) & 6) && !((1u << k) & 0x60))
-        return false;
-    if (k == 1 && p->reg && p->reg->kind == 1 && (RegAttrib[p->reg->number] & 4))
-        return false;
-    return true;
+    int mask = (1 << Read_kind(t)) & 6;
+    if (!mask)
+        return 0;
+    return mask;
 }
 
-static __forceinline bool IsPlainRegOperand(Tuple *p)
+static __forceinline int IsMemRef(Tuple *t)
 {
-    if (p->kind != 1)
-        return false;
-    tagSYM *r = p->reg;
-    if (!r)
-        return false;
-    if (r->kind != 1)
-        return false;
-    if (r->number == 5)
-        return false;
-    return true;
+    int mask = (1 << Read_kind(t)) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
 }
 
-// @ 0x10075800 open 75% layout: profile-split block order, the deep EA-rewrite tail and one missing stack temp; the opcode dispatch, operand checks and SSA use walk match
+static __forceinline bool IsFixedReg(Tuple *t)
+{
+    return Read_kind(t) == KIND_REG && Read_reg(t) && Read_reg(t)->kind == KIND_REG &&
+           (RegAttrib[Read_reg(t)->number] & 4);
+}
+
+// Whether SSA numbers the operand.
+static __forceinline bool HasSsaDef(Tuple *t)
+{
+    return (IsRegister(t) || IsMemRef(t)) && !IsFixedReg(t) && t->prev;
+}
+
+static __forceinline bool IsReg(Tuple *t)
+{
+    return Read_kind(t) == KIND_REG && Read_reg(t) && Read_reg(t)->kind == KIND_REG;
+}
+
+static __forceinline bool IsConst(Tuple *t) { return Read_kind(t) == KIND_CONST; }
+
+static __forceinline unsigned UseCount(Tuple *def)
+{
+    unsigned number = def->field_14 >> 2;
+    return Read_defUses(&tls_state)[number].count;
+}
+
+// Make `t` the instruction that defines the operand with that number.
+static __forceinline void SetDef(Tuple *operand, unsigned number, Tuple *t)
+{
+    operand->set_ssa_DefNo(number);
+    operand->field_14 = (operand->field_14 & ~1u) | 2;
+    operand->prev = t;
+}
+
+// a = b + c; d = a + e  becomes  a = b + e; d = a + c where that shortens the
+// longer chain of dependent instructions. `t` is the first, an addition of a
+// constant or an address computation; the second is the only use of its result.
+// @ 0x10075800 open 96%
 int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
 {
     Tuple *src = t->src;
     Tuple *dst = t->dst;
-    __int64 delta = 0;
-    tagSYM *symbol = 0;
-    int outerEa = 0;
-    Tuple *use;
-    Tuple *p;
+    int isAddress = 0;
+    __int64 delta;
+    tagSYM *symbol;
 
     switch (t->opcode) {
-    case 3:
-        if (src->next->kind != 7)
+    case OP_ADD:
+        if (!IsConst(Read_next(t->src)))
             return 0;
-        delta = src->next->value;
+        delta = Read_next(t->src)->value;
         break;
-    case 0x75:
-        delta = -1;
-        break;
-    case 0xf7:
+    case OP_INC:
         delta = 1;
         break;
-    case 0x114:
-        if (src->kind != 5)
+    case OP_DEC:
+        delta = -1;
+        break;
+    case OP_LEA:
+        if (src->kind != KIND_EA)
             return 0;
         delta = src->offset;
-        symbol = src->sym;
+        symbol = src->indirectSym;
         if (delta == 0 && !symbol)
             return 0;
-        if (src->opcode == 0x4fe)
+        if (src->opcode == EA_BASE)
             src = src->src;
-        else if (src->opcode == 0x501)
+        else if (src->opcode == EA_INDEX)
             src = src->dst;
         else
             return 0;
-        outerEa = 1;
+        isAddress = 1;
         break;
     default:
-        if (src->next->kind != 7)
+        if (!IsConst(Read_next(t->src)))
             return 0;
-        delta = -src->next->value;
+        delta = -Read_next(t->src)->value;
         break;
     }
 
-    if (!IsTrackedOperand(dst))
+    if (!HasSsaDef(dst) || !IsReg(dst))
         return 0;
-    if (!dst->prev)
+    if (Read_reg(dst)->number == REG_ESP)
         return 0;
-    if (!IsPlainRegOperand(dst))
+    if (!HasSsaDef(src) || !IsReg(src))
         return 0;
-
-    if (!IsTrackedOperand(src))
+    if (!isAddress) {
+        if (Read_reg(dst)->field_c != Read_reg(src)->field_c)
+            assert(g_1001ad30, 0x183f);
+    } else if (Read_reg(dst)->field_c == Read_reg(src)->field_c) {
         return 0;
-    if (!src->prev)
-        return 0;
-    if (src->kind != 1)
-        return 0;
-    tagSYM *srcReg = src->reg;
-    if (!srcReg)
-        return 0;
-    if (srcReg->kind != 1)
-        return 0;
-    if (outerEa) {
-        if (dst->reg->field_c == srcReg->field_c)
-            return 0;
-    } else if (dst->reg->field_c != srcReg->field_c) {
-        assert(g_1001ad30, 0x183f);
     }
 
-    
-    if (tls_state.defUses[dst->field_14 >> 2].count != 1)
+    unsigned resultNumber = dst->field_14 >> 2;
+    if (Read_defUses(&tls_state)[resultNumber].count != 1)
         return 0;
-    if (!outerEa) {
-        Tuple *flags = Tuple::FindDstRegInterf(t, (tagSYM *)((char *)tls_state.symTable + 0x89e4));
-        if (tls_state.defUses[flags->field_14 >> 2].count != 0)
-            return 0;
-    }
+    if (!isAddress && UseCount(Tuple::FindDstRegInterf(t, &tls_state.symTable[REG_FLAGS])) != 0)
+        return 0;
 
-    SsaUse rec = tls_state.defUses[dst->field_14 >> 2].list[0];
-    use = rec.use;
-    if (use->opcode == 3) {
-        Tuple *flags = Tuple::FindDstRegInterf(use, (tagSYM *)((char *)tls_state.symTable + 0x89e4));
-        if (tls_state.defUses[flags->field_14 >> 2].count != 0)
+    Tuple **usedOperand = Read_defUses(&tls_state)[resultNumber].list->operand;
+    Tuple *use = Read_defUses(&tls_state)[resultNumber].list->use;
+    Tuple *other;                   // the other operand of the use
+    if (use->opcode == OP_ADD) {
+        if (UseCount(Tuple::FindDstRegInterf(use, &tls_state.symTable[REG_FLAGS])) != 0)
             return 0;
-        p = use->src;
-        if (*(void **)symbol != (void *)p)
+        if (*usedOperand != use->src)
             return 0;
-        p = p->next;
-        if (!IsTrackedOperand(p))
+        other = use->src->next;
+        if (!HasSsaDef(other) || !IsReg(other))
             return 0;
-        if (!p->prev)
+        if (Read_reg(dst)->field_c == Read_reg(other)->field_c)
             return 0;
-        if (!IsPlainRegOperand(p))
+    } else if (use->opcode == OP_LEA) {
+        other = use->src;
+        if (other->kind != KIND_EA || other->opcode != EA_BASE_INDEX)
             return 0;
-        if (p->reg->kind != 1)
+        if (isAddress && t->src->opcode == EA_INDEX && other->scale)
             return 0;
-    } else {
-        Tuple *ea = use->src;
-        if (use->opcode != 0x114)
-            return 0;
-        if (ea->kind != 5 || ea->opcode != 0x4ff)
-            return 0;
-        if (outerEa && t->src->opcode == 0x501 && (t->src->operandFlags & 0xf))
-            p = ea->src;
-        else if (rec.sym != (void *)ea->src)
-            p = ea->src;
+        if (*usedOperand == other->src)
+            other = other->dst;
         else
-            p = ea->dst;
-        if (!IsTrackedOperand(p))
-            return 0;
-        if (!p->prev)
-            return 0;
-        if (!IsPlainRegOperand(p))
-            return 0;
-        if (p->reg->kind != 1)
-            return 0;
-    }
-
-    if (((p->type.Size() ^ src->type.Size()) & 0xfff) != 0)
-        return 0;
-    if ((t->type.Size() & 0xfff) < (dst->type.Size() & 0xfff))
-        return 0;
-    if (!dst->field_2c)
-        return 0;
-    if (dst->field_2c != t->field_2c)
-        return 0;
-
-    if (outerEa) {
-        if (ItfDefInRange(t, dst->prev, p))
-            return 0;
-        if (ItfDefInRange(t, dst->prev, src))
+            other = other->src;
+        if (!HasSsaDef(other) || !IsReg(other))
             return 0;
     } else {
-        if (PpSsaOperandTupleIsLive(dst, p)) {
-            Tuple *q = p->prev;
-            if (tls_state.defUses[q->field_14 >> 2].count != 1)
+        return 0;
+    }
+
+    if (other->type.Size() != src->type.Size())
+        return 0;
+    if (t->type.Size() < use->type.Size())
+        return 0;
+    if (!use->block || use->block != t->block)
+        return 0;
+
+    if (isAddress) {
+        if (ItfDefInRange(t, use->prev, other))
+            return 0;
+        if (ItfDefInRange(t, use->prev, src))
+            return 0;
+    } else {
+        if (PpSsaOperandTupleIsLive(use, other)) {
+            Tuple *def = other->prev;
+            if (UseCount(def) != 1)
                 return 0;
-            Tuple *e = q->prev;
-            if (!e)
-                return 0;
-            if (!(e->flags & 1))
-                return 0;
-            if (e->field_2c != dst->field_2c)
+            Tuple *before = def->prev;
+            if (!before || !(before->flags & 1) || before->block != use->block)
                 return 0;
         }
-        if (ItfUseOrDefInRange(t, dst->prev, p))
+        if (ItfUseOrDefInRange(t, use->prev, other))
             return 0;
     }
 
-    {
-        int dep1 = PpSsaDependencyDepth(src, 8);
-        int dep2 = PpSsaDependencyDepth(p, 8);
-        if (PpSsaOperandTupleIsLive(dst, src))
-            dep1++;
-        if (PpSsaOperandTupleIsLive(dst, p))
-            dep2++;
-        if (dep2 >= dep1)
-            return 0;
-    }
+    int depth = PpSsaDependencyDepth(src, 8);
+    int otherDepth = PpSsaDependencyDepth(other, 8);
+    if (PpSsaOperandTupleIsLive(use, src))
+        ++depth;
+    if (PpSsaOperandTupleIsLive(use, other))
+        ++otherDepth;
+    if (otherDepth >= depth)
+        return 0;
 
     SsaRemoveAllUses(t);
     SsaRemoveAllUses(use);
 
-    if (use->opcode == 0x114) {
-        // The use is an address computation: retarget it onto the add's operand.
-        Tuple *ea = use->src;
-        unsigned scale = ea->operandFlags & 0xf;
-
-        if (!outerEa) {
-            if (scale != 0 && p != ea->src) {
-                unsigned ssa = dst->field_14 >> 2;
-                Tuple::ReplaceDst(t, dst, p);
-                Tuple *oldDst = t->dst;
-                Tuple::RemoveDst(t, t->dst->next);
-                Tuple::UnlinkSrc(t, src);
-                Tuple *addr = Tuple::MakeEa(0x501, t->type, 0, (long)delta, oldDst, 0);
-                addr->operandFlags ^= (addr->operandFlags ^ scale) & 0xf;
-                if (t->opcode == 3 || t->opcode == 0x29e)
-                    Tuple::RemoveSrc(t, t->src);
-                Tuple::AppendSrc(t, addr);
-                t->opcode = MapOpcode(0x114);
-                Tuple *sum = Tuple::MakeEa(0x4ff, ea->type, ea->sym, ea->offset, oldDst, src);
-                Tuple::ReplaceSrc(use, ea, sum);
-                Tuple::set_ssa_DefNo(oldDst, ssa);
-                oldDst->field_14 = (oldDst->field_14 & ~1u) | 2u;
-                oldDst->prev = t;
-                sum->src->prev = oldDst;
+    if (use->opcode == OP_LEA) {
+        unsigned scale = use->src->scale;
+        if (isAddress) {
+            Tuple *sum;
+            if (t->src->opcode == EA_BASE && use->src->dst == *usedOperand) {
+                // The result is scaled in the use: scale the constant instead.
+                Tuple *address = Tuple::MakeEa(EA_BASE, t->src->type, 0, (long)(delta << scale), other, 0);
+                address->scale = 0;
+                Tuple *copy = Tuple::Copy(src, MEMPOOL_DEFAULT);
+                Tuple::ReplaceSrc(t, t->src, address);
+                sum = Tuple::MakeEa(EA_BASE_INDEX, use->src->type, use->src->indirectSym, use->src->offset, dst, copy);
+                sum->scale = scale;
             } else {
-                unsigned ssa = dst->field_14 >> 2;
-                Tuple::ReplaceDst(t, dst, p);
-                Tuple::UnlinkSrc(t, src);
-                Tuple::PrependSrc(t, t->dst);
-                if (scale != 0) {
-                    __int64 shifted = allshl(delta, (unsigned char)scale);
-                    switch (t->opcode) {
-                    case 0xf7:
-                        Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, shifted));
-                        t->opcode = MapOpcode(3);
-                        break;
-                    case 3:
-                        Tuple::ReplaceSrc(t, t->src->next, Tuple::MakeIntConst(t->type, shifted));
-                        break;
-                    case 0x75:
-                        Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, -shifted));
-                        t->opcode = MapOpcode(0x29e);
-                        break;
-                    default:
-                        assert(g_1001ad30, 0x190b);
-                        Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, -shifted));
-                        t->opcode = MapOpcode(0x29e);
-                        break;
-                    }
-                    Tuple *flags =
-                        Tuple::FindDstRegInterf(t, (tagSYM *)((char *)tls_state.symTable + 0x89e4));
-                    flags->reg = (tagSYM *)((char *)tls_state.symTable + 0x89e4);
+                Tuple *address;
+                unsigned sumScale;
+                if (scale) {
+                    address = Tuple::MakeEa(EA_INDEX, t->src->type, symbol, (long)delta, 0, other);
+                    address->scale = scale;
+                    sumScale = 0;
+                } else {
+                    address = Tuple::MakeEa(EA_BASE, t->src->type, symbol, (long)delta, other, 0);
+                    sumScale = t->src->scale;
                 }
-                Tuple *sum = Tuple::MakeEa(0x4ff, use->src->type, use->src->sym, use->src->offset, dst,
-                                           Tuple::Copy(src, 0));
-                sum->operandFlags ^= (sum->operandFlags ^ (ssa << 2)) & 0xf;
-                Tuple::ReplaceSrc(use, use->src, sum);
-                Tuple::set_ssa_DefNo(p, ssa);
-                p->field_14 = (p->field_14 & ~1u) | 2u;
-                p->prev = t;
-                sum->src->prev = p;
+                Tuple *copy = Tuple::Copy(src, MEMPOOL_DEFAULT);
+                Tuple::ReplaceSrc(t, t->src, address);
+                sum = Tuple::MakeEa(EA_BASE_INDEX, use->src->type, use->src->indirectSym, use->src->offset, dst, copy);
+                sum->scale = sumScale;
             }
-        } else if (t->src->opcode == 0x4fe && ea->dst == (Tuple *)rec.sym->field_0) {
-            Tuple *shifted = Tuple::MakeEa(0x4fe, t->src->type, 0,
-                                           (long)allshl(delta, (unsigned char)scale), p, 0);
-            shifted->operandFlags &= 0xfffffff0;
-            Tuple *copy = Tuple::Copy(src, 0);
-            Tuple::ReplaceSrc(t, t->src, shifted);
-            Tuple *sum = Tuple::MakeEa(0x4ff, ea->type, ea->sym, ea->offset, dst, copy);
-            sum->operandFlags ^= (sum->operandFlags ^ scale) & 0xf;
-            Tuple::ReplaceSrc(use, ea, sum);
-            Tuple::set_ssa_DefNo(sum->src, 0);
+            Tuple::ReplaceSrc(use, use->src, sum);
+            sum->src->set_ssa_DefNo(0);
             sum->src->field_14 &= ~3u;
+            sum->src->prev = dst;
+        } else if (scale && other != use->src->src) {
+            // The other operand is the scaled one: `t` becomes an address computation.
+            unsigned number = dst->field_14 >> 2;
+            Tuple::ReplaceDst(t, dst, other);
+            Tuple *result = t->dst;
+            Tuple::RemoveDst(t, result->next);
+            Tuple::UnlinkSrc(t, src);
+            Tuple *address = Tuple::MakeEa(EA_INDEX, t->type, 0, (long)delta, 0, result);
+            address->scale = use->src->scale;
+            if (t->opcode == OP_ADD || t->opcode == OP_SUB)
+                Tuple::RemoveSrc(t, t->src);
+            Tuple::AppendSrc(t, address);
+            t->opcode = MapOpcode(OP_LEA);
+            Tuple *sum = Tuple::MakeEa(EA_BASE_INDEX, use->src->type, use->src->indirectSym, use->src->offset, result, src);
+            Tuple::ReplaceSrc(use, use->src, sum);
+            SetDef(result, number, t);
+            sum->src->prev = result;
+        } else {
+            unsigned number = dst->field_14 >> 2;
+            Tuple::ReplaceDst(t, dst, other);
+            Tuple *result = t->dst;
+            Tuple::UnlinkSrc(t, src);
+            Tuple::PrependSrc(t, result);
+            if (scale) {
+                __int64 scaled = delta << scale;
+                switch (t->opcode) {
+                case OP_INC:
+                    Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, scaled));
+                    t->opcode = MapOpcode(OP_ADD);
+                    break;
+                case OP_DEC:
+                    Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, -scaled));
+                    t->opcode = MapOpcode(OP_SUB);
+                    break;
+                case OP_SUB:
+                    scaled = -scaled;
+                case OP_ADD:
+                    Tuple::ReplaceSrc(t, t->src->next, Tuple::MakeIntConst(t->type, scaled));
+                    break;
+                default:
+                    assert(g_1001ad30, 0x190b);
+                }
+                Tuple *flags = Tuple::FindDstRegInterf(t, &tls_state.symTable[REG_FLAGS]);
+                flags->reg = &tls_state.symTable[REG_FLAGS];
+            }
+            Tuple *sum = Tuple::MakeEa(EA_BASE_INDEX, use->src->type, use->src->indirectSym, use->src->offset, result, src);
+            sum->scale = use->src->scale;
+            Tuple::ReplaceSrc(use, use->src, sum);
+            SetDef(result, number, t);
+            sum->src->prev = result;
+        }
+    } else if (isAddress) {
+        unsigned scale = t->src->scale;
+        if (scale) {
+            Tuple *address = Tuple::MakeEa(EA_BASE, t->src->type, symbol, (long)delta, other, 0);
+            Tuple *copy = Tuple::Copy(src, MEMPOOL_DEFAULT);
+            Tuple::ReplaceSrc(t, t->src, address);
+            Tuple *sum = Tuple::MakeEa(EA_BASE_INDEX, use->src->type, 0, 0, dst, copy);
+            sum->scale = scale;
+            Tuple::RemoveSrc(use, other);
+            Tuple::ReplaceSrc(use, use->src, sum);
+            use->opcode = MapOpcode(OP_LEA);
+            Tuple::RemoveDst(use, use->dst->next);
+            sum->src->field_14 &= ~3u;
+            sum->src->set_ssa_DefNo(0);
             sum->src->prev = dst;
         } else {
-            Tuple *addr;
-            unsigned v;
-            if (scale != 0) {
-                addr = Tuple::MakeEa(0x501, t->src->type, symbol, (long)delta, p, 0);
-                addr->operandFlags ^= (addr->operandFlags ^ scale) & 0xf;
-                v = 0;
-            } else {
-                addr = Tuple::MakeEa(0x4fe, t->src->type, symbol, (long)delta, p, 0);
-                v = t->src->operandFlags & 0xf;
-            }
-            Tuple *copy = Tuple::Copy(src, 0);
-            Tuple::ReplaceSrc(t, t->src, addr);
-            Tuple *sum = Tuple::MakeEa(0x4ff, ea->type, ea->sym, ea->offset, dst, copy);
-            sum->operandFlags ^= (sum->operandFlags ^ v) & 0xf;
-            Tuple::ReplaceSrc(use, ea, sum);
-            Tuple::set_ssa_DefNo(sum->src, 0);
-            sum->src->field_14 &= ~3u;
-            sum->src->prev = dst;
+            Tuple *address = Tuple::MakeEa(EA_BASE, t->src->type, symbol, (long)delta, other, 0);
+            Tuple::ReplaceSrc(use, other, src);
+            Tuple::ReplaceSrc(t, t->src, address);
         }
     } else {
-        unsigned ssa = dst->field_14 >> 2;
-        Tuple *oldDst = t->dst;
-        Tuple::ReplaceDst(t, oldDst, p);
+        unsigned number = dst->field_14 >> 2;
+        Tuple::ReplaceDst(t, t->dst, other);
+        Tuple *result = t->dst;
         Tuple::UnlinkSrc(t, src);
-        Tuple::UnlinkSrc(use, p);
-        Tuple::PrependSrc(t, p);
-        Tuple::ReplaceSrc(use, use->src, oldDst);
+        Tuple::UnlinkSrc(use, other);
+        Tuple::PrependSrc(t, other);
+        Tuple::ReplaceSrc(use, use->src, result);
         Tuple::PrependSrc(use, src);
-        Tuple::set_ssa_DefNo(oldDst, ssa);
-        oldDst->field_14 = (oldDst->field_14 & ~1u) | 2u;
-        oldDst->prev = t;
-        use->src->next->prev = oldDst;
+        SetDef(result, number, t);
+        use->src->next->prev = result;
     }
 
     SsaAddAllUses(t);

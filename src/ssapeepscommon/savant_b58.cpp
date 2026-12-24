@@ -4,6 +4,7 @@
 // the disassembly of ssapeepscommon.obj.
 #include <intrin.h>
 #include <malloc.h>
+#include "accessors.h"
 
 #pragma intrinsic(_BitScanForward)
 
@@ -83,6 +84,12 @@ struct tagBLOCK {
     unsigned number;                // 0xb8
 };
 
+CHECKED_READ(kind)
+CHECKED_READ(reg)
+CHECKED_READ(blocks)
+CHECKED_READ(registers)
+CHECKED_READ(firstIndirPas)
+
 struct BlockList { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC { char pad[8]; BlockList *blocks; };
 
@@ -151,26 +158,14 @@ static __forceinline unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
 
 static __forceinline int IsTrackedReg(tagBV *regs, unsigned number)
 {
-    return number < REG_COUNT && FbvTestBit(regs, number);
+    if (number >= REG_COUNT)
+        return 0;
+    unsigned char hit = FbvTestBit(regs, number);
+    _ReadWriteBarrier();
+    return hit;
 }
 
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
-
-static __forceinline unsigned long NextSetPos(unsigned __int64 bits)
-{
-    unsigned long word = (unsigned long)bits;
-    unsigned long base;
-    if (word) {
-        base = 0;
-    } else {
-        word = (unsigned long)(bits >> 32);
-        base = 32;
-    }
-    unsigned long bit;
-    if (_BitScanForward(&bit, word))
-        return bit + base;
-    return ~0UL;
-}
 
 // SbvNextEx when the caller passes no new vector: the original has this part
 // of it inline.
@@ -184,10 +179,18 @@ static __forceinline unsigned long SbvNextRest(tagSBVNEXTPOS *pos)
             return ~0UL;
         pos->remaining = pos->node->bits;
     }
-    unsigned long bit = NextSetPos(pos->remaining);
-    if (bit == ~0UL)
+    unsigned long word = (unsigned long)pos->remaining;
+    unsigned long base;
+    if (word) {
+        base = 0;
+    } else {
+        word = (unsigned long)(pos->remaining >> 32);
+        base = 32;
+    }
+    unsigned long bit;
+    if (!_BitScanForward(&bit, word))
         return ~0UL;
-    bit += pos->node->firstBit;
+    bit = pos->node->firstBit + (bit + base);
     pos->remaining &= BIT_clear_masks[bit & 63];
     return bit;
 }
@@ -210,7 +213,7 @@ static __forceinline int IsMemRef(Tuple *t)
 
 static __forceinline bool IsFixedReg(Tuple *t)
 {
-    return t->kind == KIND_REG && t->reg && t->reg->kind == KIND_REG && (RegAttrib[t->reg->number] & 4);
+    return Read_kind(t) == KIND_REG && Read_reg(t) && Read_reg(t)->kind == KIND_REG && (RegAttrib[Read_reg(t)->number] & 4);
 }
 
 // Whether SSA numbers the operand.
@@ -221,7 +224,7 @@ static __forceinline bool HasSsaDef(Tuple *t)
 
 static __forceinline bool HasSsaDefNumber(Tuple *t)
 {
-    return ((1 << t->kind) & 0x66) && !IsFixedReg(t) && t->prev;
+    return ((1 << Read_kind(t)) & 0x66) && !IsFixedReg(t) && t->prev;
 }
 
 // An instruction after which no register has a known value.
@@ -234,7 +237,7 @@ void __fastcall CleanSsaMdUpdateSets(Tuple *);
 
 // Record in the tables which definition each block makes of each tracked
 // register: its number, or -1 when it has none.
-// @ 0x100671c0 open 77%
+// @ 0x100671c0 open 84%
 void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
@@ -266,8 +269,8 @@ void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
                     tagSBVNEXTPOS pos;
                     for (unsigned long reg = SbvNextEx(op->regSet, &pos); reg != ~0UL;
                          reg = SbvNextRest(&pos)) {
-                        unsigned root = state->registers[reg].root->number;
-                        if (IsTrackedReg(state->trackedRegs, state->registers[root].root->number))
+                        unsigned root = Read_registers(state)[reg].root->number;
+                        if (IsTrackedReg(state->trackedRegs, Read_registers(state)[root].root->number))
                             state->made[state->trackedIndex[root]][number] = ~0u;
                     }
                 }
@@ -282,7 +285,7 @@ int __fastcall CleanSsaMdSubstMem(Tuple *, tagBLOCK *, Tuple *, unsigned *);
 
 // Rewrite the uses of each block with the definitions that reach them, which
 // start as the table's and follow the block's own instructions.
-// @ 0x1013ebb0 open 80%
+// @ 0x1013ebb0 open 87%
 void __fastcall CleanSsaOpt(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
@@ -329,8 +332,8 @@ void __fastcall CleanSsaOpt(tagFUNC *func)
                     tagSBVNEXTPOS pos;
                     for (unsigned long reg = SbvNextEx(op->regSet, &pos); reg != ~0UL;
                          reg = SbvNextRest(&pos)) {
-                        unsigned root = tls_0.registers[reg].root->number;
-                        if (IsTrackedReg(tls_0.trackedRegs, tls_0.registers[root].root->number))
+                        unsigned root = Read_registers(&tls_0)[reg].root->number;
+                        if (IsTrackedReg(tls_0.trackedRegs, Read_registers(&tls_0)[root].root->number))
                             current[tls_0.trackedIndex[root]] = ~0u;
                     }
                 }
@@ -450,29 +453,34 @@ static __forceinline bool Covers(Tuple *a, Tuple *b)
 
 static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
 {
-    if (a->kind != KIND_INDIR || b->kind != KIND_INDIR)
+    if (Read_kind(a) != KIND_INDIR || Read_kind(b) != KIND_INDIR)
         return false;
     unsigned pasB = b->pas;
     unsigned pasA = a->pas;
-    if (pasA < tls_0.firstIndirPas || pasB < tls_0.firstIndirPas)
+    ThreadState *state = &tls_0;
+    if (pasA < Read_firstIndirPas(state) || pasB < Read_firstIndirPas(state))
         return false;
-    return tls_0.indirPas[pasA - tls_0.firstIndirPas].symbol == tls_0.indirPas[pasB - tls_0.firstIndirPas].symbol;
+    pasB -= Read_firstIndirPas(state);
+    pasA -= Read_firstIndirPas(state);
+    if (state->indirPas[pasA].symbol == state->indirPas[pasB].symbol)
+        return true;
+    return false;
 }
 
 // Remove the stores of the list that nothing reads before the memory is
 // written again: a backward data flow over the blocks, one bit per store.
 // Returns whether it removed any.
-// @ 0x100dd320 open 88%
+// @ 0x100dd320 open 90%
 int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
 {
     tagTUPLIST *entry;
     for (entry = list; entry; entry = entry->next)
         ;
 
-    tagBV **liveIn = (tagBV **)_alloca(tls_0.blocks * sizeof(tagBV *));
-    tagBV **used = (tagBV **)_alloca(tls_0.blocks * sizeof(tagBV *));
-    tagBV **liveOut = (tagBV **)_alloca(tls_0.blocks * sizeof(tagBV *));
-    for (unsigned n = 0; n < tls_0.blocks; ++n) {
+    tagBV **liveIn = (tagBV **)_alloca(Read_blocks(&tls_0) * sizeof(tagBV *));
+    tagBV **used = (tagBV **)_alloca(Read_blocks(&tls_0) * sizeof(tagBV *));
+    tagBV **liveOut = (tagBV **)_alloca(Read_blocks(&tls_0) * sizeof(tagBV *));
+    for (unsigned n = 0; n < Read_blocks(&tls_0); ++n) {
         liveIn[n] = SbvCreate(MEMPOOL_SSA);
         used[n] = SbvCreate(MEMPOOL_SSA);
         liveOut[n] = SbvCreate(MEMPOOL_SSA);
@@ -492,7 +500,7 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
             if (!(t->flags & 1))
                 continue;
             for (Tuple *op = t->dst; op; op = op->next) {
-                if (op->kind == KIND_INDIR && PpSsaIsTrackedIndir(op) &&
+                if (Read_kind(op) == KIND_INDIR && PpSsaIsTrackedIndir(op) &&
                     PpSsaDeadStoreWriteToSameMemCanUnkill(op)) {
                     unsigned i = 0;
                     for (tagTUPLIST *e = list; e; e = e->next, ++i) {
@@ -535,10 +543,12 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
             } else {
                 SbvCopy(live, atExit);
             }
-            InlineSbvCopy(liveOut[block->number], live);
-            SbvOr(live, used[block->number]);
-            if (!SbvCmp(live, liveIn[block->number])) {
-                SbvCopy(liveIn[block->number], live);
+            unsigned number = block->number;
+            InlineSbvCopy(liveOut[number], live);
+            SbvOr(live, used[number]);
+            tagBV *in = liveIn[number];
+            if (!SbvCmp(live, in)) {
+                SbvCopy(in, live);
                 changed = 1;
             }
         }
@@ -559,7 +569,7 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
         ++bit;
     }
 
-    for (unsigned n = 0; n < tls_0.blocks; ++n) {
+    for (unsigned n = 0; n < Read_blocks(&tls_0); ++n) {
         InlineSbvFree(liveIn[n]);
         InlineSbvFree(used[n]);
         InlineSbvFree(liveOut[n]);
