@@ -1,151 +1,257 @@
-// Branch-tuning block check: whether a block is a tail-merge / branch-split candidate.
+// build: ltcg
+#include <intrin.h>
+// Whether a block can belong to a group of tests of one variable that branch tuning turns into a switch.
+struct tagSYM;
+struct tagBLOCK;
 
+class TupleType {
+public:
+    unsigned bits;                                  // bits 12..16: the base type, 0..11: the size
+};
 class Tuple {
 public:
     void *vtable;
-    Tuple *next;                                    // 4
-    int opcode;                                     // 8
-    unsigned char kind;                             // 0xc
-    unsigned char flags;                            // 0xd
-    char pad_e[0x10 - 0xe];
-    unsigned type;                                  // 0x10
-    char pad_14[0x18 - 0x14];
-    int field_18;                                   // 0x18
-    int field_1c;                                   // 0x1c
-    int field_20;                                   // 0x20
-    int field_24;                                   // 0x24
-    int field_28;                                   // 0x28
-    int field_2c;                                   // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-};
+    Tuple *next;
+    int opcode;
+    unsigned char kind;
+    unsigned char flags;                            // 1: an instruction
+    unsigned char field_e;
+    unsigned char condition : 5;
+    unsigned char field_f_5 : 3;
+    TupleType type;
+    int field_14;
+    Tuple *prev;
+    tagBLOCK *block;
+    int line;
+    tagSYM *sym;
+    Tuple *profile;
+    int field_2c;
+    Tuple *src;
+    Tuple *dst;
 
+    static Tuple *FindPrevInstrBB(Tuple *);
+    static Tuple *FindUseSym(Tuple *, tagSYM *, Tuple **);
+    static Tuple *FindUse(Tuple *, Tuple **);
+};
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[0xf];
+    Tuple *def;                                     // 0x18
+};
 struct tagARC {
-    tagARC *field_0;                                // 0
-    char pad_4[8];
-    tagARC *field_c;                                // 0xc
-    char pad_10[0xa8];
-    int field_b8;                                   // 0xb8
+    tagARC *nextOut;
+    tagARC *nextIn;
+    tagBLOCK *source;
+    tagBLOCK *destination;
 };
-
 struct tagBLOCK {
-    char pad_0[0xc];
-    tagARC *field_c;                                // 0xc
-    char pad_10[8];
-    Tuple *field_18;                                // 0x18
-    Tuple *field_1c;                                // 0x1c
-    Tuple *field_20;                                // 0x20
-    int field_24;                                   // 0x24
-    char pad_28[0x90];
-    int field_b8;                                   // 0xb8
+    tagBLOCK *next;
+    tagBLOCK *prev;
+    tagARC *incoming;
+    tagARC *outgoing;
+    char field_10[12];
+    Tuple *first;                                   // 0x1c
+    Tuple *last;                                    // 0x20
+    char field_24[0x94];
+    int number;                                     // 0xb8
 };
 
 class btopt {
-    char pad_24[0x24];
-public:
-    Tuple *field_24;                                // 0x24
-    int field_28;                                   // 0x28
-    int field_2c;                                   // 0x2c
-    char pad_30[8];
-    unsigned field_38;                              // 0x38
-    char pad_3c[0x18];
-    Tuple *field_54;                                // 0x54
-private:
-    char pad_58[0x2da8 - 0x58];
-    int field_2da8;                                 // 0x2da8
-    int BtCheckBlock(tagBLOCK *block);
+    char field_0[0x24];
+    Tuple *where;                                   // 0x24: the new code goes behind it
+    int field_28;
+    tagSYM *sym;                                    // 0x2c: the variable that the group tests
+    char field_30[8];
+    TupleType type;                                 // 0x38: its type
+    char field_3c[0x18];
+    Tuple *conversion;                              // 0x54: that gives the first test its operand
+    char field_58[0x2da8 - 0x58];
+    int hasProfile;
+    int BtCheckBlock(tagBLOCK *);
 };
 
-Tuple *__fastcall FindPrevInstrBB(Tuple *t);
-Tuple *__fastcall FindUseSym(Tuple *t, void *sym, int flag);
-Tuple *__fastcall FindUse(Tuple *t, int flag);
+// Defined in tuple/instrbb.cpp; it stands here because BtCheckBlock relies on the registers it leaves alone.
+__declspec(noinline) Tuple *Tuple::FindPrevInstrBB(Tuple *t)
+{
+    for (t = t->prev; t; t = t->prev) {
+        if (t->flags & 1)
+            return t;
+        if (t->kind == 0x19)
+            break;
+    }
+    return 0;
+}
 
-// @ 0x10102e80 open 55% layout: whole body approximated from the listing; the arc-weight loop, the
+// Whether the leaf's kind is one of the kinds in the mask.
+static __forceinline int KindIn(Tuple *leaf, int kinds)
+{
+    int found = 1 << leaf->kind & kinds;
+    if (!found)
+        return 0;
+    return found;
+}
+
+static __forceinline unsigned char KindOf(Tuple *leaf)
+{
+    unsigned char kind = leaf->kind;
+    __assume(leaf != 0);
+    return kind;
+}
+
+static __forceinline unsigned TypeOf(Tuple *leaf)
+{
+    unsigned bits = leaf->type.bits;
+    __assume(leaf != 0);
+    return bits;
+}
+
+static __forceinline Tuple *NextAfter(Tuple *t)
+{
+    Tuple *next = t->next;
+    __assume(t != 0);
+    return next;
+}
+
+static __forceinline Tuple *SourceOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->src;
+}
+
+static __forceinline Tuple *NextOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->next;
+}
+
+// Gives what the block costs in tuples, or -1 when it does not fit into the group.
+// @ 0x10102e80 open
 int btopt::BtCheckBlock(tagBLOCK *block)
 {
-    int n = 0;
-    tagARC *arc = block->field_c;
-    if (arc) {
-        if (++n > 2)
-            return 0;
-        do {
-            if (arc->field_c->field_b8 <= block->field_b8)
-                return 0;
-            arc = arc->field_0;
-        } while (arc);
-    }
-    int flag = field_2c == 0;
-    if (n == 1) {
-        if (flag)
+    int arcs = 0;
+    tagARC *arc = block->outgoing;
+    if (!arc)
+        return -1;
+    int cost = 2;
+    do {
+        if (++arcs > 2)
             return -1;
-    }
-    for (;;) {
-        Tuple *prev = FindPrevInstrBB(block->field_20);
-        if (!prev || prev->opcode != 0x546)
-            return 0;
-        Tuple *x;
-        if (field_2da8 != 0) {
-            Tuple *p = (Tuple *)prev->field_28;
-            if (p->opcode == 0)
-                return 0;
-            x = prev;
-            if (flag) {
-                field_2c = x->src->field_24;
-                field_38 = x->src->type;
-                field_24 = (Tuple *)x->field_18;
-                return 2;
-            }
-        } else {
-            x = FindPrevInstrBB(prev);
-            if (!x || x->opcode != 0x53d)
-                return 0;
-            if (x->src->type != x->src->next->type)
-                return 0;
-            Tuple *dst = x->dst;
-            if (!dst || ((1u << dst->kind) & 6) == 0 || !((Tuple *)dst->field_24)->field_18)
-                return 0;
-            if (FindUseSym(x, (void *)dst->field_24, 0) != prev)
-                return 0;
-            Tuple *src = x->src;
-            Tuple *sn = src->next;
-            if (sn->kind != 7) {
-                if (src->kind != 7)
-                    return 0;
-                src = src->next;
-            }
-            Tuple *s2 = src;
-            if (((1u << s2->kind) & 6) == 0)
-                return 0;
-            Tuple *st = (Tuple *)s2->field_24;
-            if (st->kind != 3)
-                return 0;
-            if ((x->type & 0x1f000) != 0x2000)
-                return 0;
-            Tuple *p = (Tuple *)prev;
-            if ((p->flags & 0x1f) != 4)
-                return 0;
-            Tuple *q = FindPrevInstrBB(x);
-            if (!q || q->opcode != 0x52d)
-                return 0;
-            Tuple *qc = q->src;
-            if (qc->kind != 2 || ((Tuple *)qc->next)->kind != 7)
-                return 0;
-            if (qc->type != q->src->next->type)
-                return 0;
-            Tuple *qd = q->dst;
-            if (!qd || ((1u << qd->kind) & 6) == 0 || !((Tuple *)qd->field_24)->field_18)
-                return 0;
-            if (FindUse(q, 0) != x)
-                return 0;
-            if (((Tuple *)q->dst->field_24)->field_24 != ((Tuple *)s2->field_24)->field_24)
-                return 0;
-            x = q;
-            s2 = q->src;
-            field_2c = s2->field_24;
-            field_38 = s2->type;
-            field_24 = (Tuple *)x->field_18;
-            return 3;
+        if (arc->destination->number <= block->number)
+            return -1;
+        arc = arc->nextOut;
+    } while (arc);
+    if (arcs == 0)
+        return -1;
+    int first = sym == 0;
+    if (arcs == 1) {
+        if (first)
+            return -1;
+        // A block without a test may only pass control on.
+        int jumps = 0;
+        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+            if (t->opcode == 0x547 || t->opcode == 0x103)
+                jumps = 1;
+            else if (t->flags & 1)
+                return -1;
         }
-        return 0;
+        return jumps;
     }
+
+    Tuple *branch = Tuple::FindPrevInstrBB(block->last);
+    if (!branch || branch->opcode != 0x546)
+        return -1;
+    if (hasProfile && branch->profile->opcode == 0)
+        return -1;
+    Tuple *compare = Tuple::FindPrevInstrBB(branch);
+    if (!compare || compare->opcode != 0x53d)
+        return -1;
+    if (TypeOf(compare->src) != TypeOf(compare->src->next))
+        return -1;
+    Tuple *result = compare->dst;
+    if (!result || !KindIn(result, 6) || !result->sym->def)
+        return -1;
+    if (branch != Tuple::FindUseSym(compare, result->sym, 0))
+        return -1;
+    Tuple *value = compare->src;
+    if (KindOf(NextAfter(value)) != 7) {
+        if (value->kind != 7)
+            return -1;
+        value = NextOf(value);
+    }
+    if (value->kind != 2) {
+        // value - low <= high - low, a range of values
+        if (!KindIn(value, 6) || value->sym->kind != 3)
+            return -1;
+        if ((compare->type.bits & 0x1f000) != 0x2000)
+            return -1;
+        if (branch->condition != 4)
+            return -1;
+        Tuple *offset;
+        offset = Tuple::FindPrevInstrBB(compare);
+        if (!offset || offset->opcode != 0x52d)
+            return -1;
+        Tuple *minuend = offset->src;
+        if (minuend->kind != 2 || KindOf(NextOf(minuend)) != 7)
+            return -1;
+        if (TypeOf(minuend) != TypeOf(SourceOf(offset)->next))
+            return -1;
+        Tuple *difference = offset->dst;
+        if (!difference || !KindIn(difference, 6) || !difference->sym->def)
+            return -1;
+        if (compare != Tuple::FindUse(offset, 0))
+            return -1;
+        if (offset->dst->sym != value->sym)
+            return -1;
+        cost = 3;
+        value = offset->src;
+        _ReadWriteBarrier();
+        compare = offset;
+    }
+
+    Tuple *convert = Tuple::FindPrevInstrBB(compare);
+    if (convert && convert->opcode == 0x514) {
+        if (conversion)
+            return -1;
+        TupleType from = convert->src->type;
+        TupleType to = convert->dst->type;
+        if (KindOf(convert->src) == 2 && convert->dst->kind == 2 && compare == Tuple::FindUse(convert, 0) &&
+            (to.bits == from.bits ||
+             ((to.bits & 0xfff) > (from.bits & 0xfff) &&
+              ((to.bits & 0x1f000) != 0x2000 || (from.bits & 0x1f000) != 0x1000)))) {
+            compare = convert;
+            conversion = convert;
+        } else if (!first) {
+            return -1;
+        }
+    }
+    tagSYM *tested = value->sym;
+    TupleType testedType = value->type;
+    if (first) {
+        sym = tested;
+        type = testedType;
+        where = compare->prev;
+        return cost;
+    }
+    if (Tuple::FindPrevInstrBB(compare))
+        return -1;
+    if (tested == sym) {
+        if (testedType.bits != type.bits)
+            return -1;
+        return cost;
+    }
+    if (!conversion)
+        return -1;
+    Tuple *from = conversion->src;
+    Tuple *to = conversion->dst;
+    if (tested == from->sym) {
+        if (testedType.bits != from->type.bits)
+            return -1;
+        return cost;
+    }
+    if (tested != to->sym || sym != from->sym || type.bits != from->type.bits)
+        return -1;
+    sym = to->sym;
+    type = to->type;
+    return cost;
 }
