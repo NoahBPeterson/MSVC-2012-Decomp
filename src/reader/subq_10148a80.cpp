@@ -181,7 +181,7 @@ static __forceinline void RdrAppendTupleInline(Tuple *&top, Tuple *list)
     top = list;
 }
 
-// @ 0x10148a80 open 85% regalloc: whole body, 85% as it stands and 92% with frame align on and a guessed profile forced (counts entry=1000 fill switch@L14=3:600,1:200,2:150,6:44,7:5,4:1 L5#1=1000/5 L12#1=990/10 L22#1=10/250 L22#2=200/50 L25#1=30/20 L25#2=15/5 L25#3=1/4 L25#4=1/4 L25#5=1/4 L29#1=1/3 L43#1=590/10 L43#2=8/2 L43#3=0/2 L44#1=1/599 L49#1=1/598 L65#1=5/0 L77#1=900/100 L79#1=950/50 L81#1=900/100 L83#1=90/10 L87#1=1/9), which gives the original frame, the cold calls and most blocks. Left: the original keeps &stack->top in a stack slot where ours adds 8 to stack at each use, tests kind 3 before the switch, and has v in ecx, stack in esi, isGcPtrRef in ebx. Tried: a pointer or reference to top with __assume or a barrier, each copyprop and cse site off, ltcg
+// @ 0x10148a80 open 87% regalloc: whole body; 92% without the align(8) but with frame align on and a guessed profile forced (counts entry=1000 fill switch@L14=3:600,1:200,2:150,6:44,7:5,4:1 L5#1=1000/5 L12#1=990/10 L22#1=10/250 L22#2=200/50 L25#1=30/20 L25#2=15/5 L25#3=1/4 L25#4=1/4 L25#5=1/4 L29#1=1/3 L43#1=590/10 L43#2=8/2 L43#3=0/2 L44#1=1/599 L49#1=1/598 L65#1=5/0 L77#1=900/100 L79#1=950/50 L81#1=900/100 L83#1=90/10 L87#1=1/9), which gives the original frame, the cold calls and most blocks. Left: the original keeps &stack->top in a stack slot where ours adds 8 to stack at each use, tests kind 3 before the switch, and has v in ecx, stack in esi, isGcPtrRef in ebx. Tried: a pointer or reference to top with __assume or a barrier, a volatile one (worse), each copyprop and cse site off, ltcg
 Tuple *__fastcall RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long size, unsigned short flags,
                              unsigned char alignment)
 {
@@ -191,7 +191,7 @@ Tuple *__fastcall RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long s
     if (stack->flags & 4)
         return RdrBitExtract(stack, type, flags, alignment);
 
-    Tuple *v = RdrTopStackDst(stack, 0, g_103ea4cc);
+    __declspec(align(8)) Tuple *v = RdrTopStackDst(stack, 0, g_103ea4cc);   // aligned for the `and esp, -8`
     Tuple *&top = stack->top;
     RdrAddCvts(&v, g_103ea4b0, &top);
     if (v->operandFlags & 0x40)

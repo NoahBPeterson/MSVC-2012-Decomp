@@ -455,7 +455,7 @@ static __forceinline void RdrCheckBasedComp(Tuple *left, Tuple *right, int bothP
     }
 }
 
-// @ 0x10148f10 open 88% layout: whole body; the original was compiled with a profile, which moves its rare blocks
+// @ 0x10148f10 open 89% layout: whole body; the original was compiled with a profile, which moves its rare blocks; left and right stay in the frame there, where ours keeps them in ebx and edi
 void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder)
 {
     Tuple *right;
@@ -490,7 +490,9 @@ void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder
 
     if (right->kind == 7 && !keepOrder && (tls_7ac.field_123f4 || !InKeptTree())) {
         int neutral = 0;
-        switch (op) {
+        if (op == OP_SUB) {                             // tested before the switch, as the profile had it
+            neutral = right->intValue == 0;
+        } else switch (op) {
         case OP_ADD:
             if (KindIn(left, 6) && left->sym->definition && left->sym->definition->kind == 0x12
                 && left->sym->definition->intrinsic == 0xba5)
