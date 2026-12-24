@@ -182,7 +182,8 @@ static __forceinline bool IsRedundant(tagFUNC *func, Tuple *t, Tuple *prev)
     return false;
 }
 
-static __forceinline void SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *&next)
+// Returns the tuple to go on with. `home` holds the next one: the original reads it again on every way out.
+static __forceinline Tuple *SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *next, Tuple *volatile &home)
 {
     if (Tuple::HasBranchLabel(t)) {
         Tuple *prev = Tuple::FindPrevInstrEBB(t);
@@ -192,11 +193,11 @@ static __forceinline void SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *&next)
             Tuple *label = t->src->sym->label;
             Tuple::RemoveBranch(t);
             if (label->labelInfo->references == 0 && !(label->labelInfo->field_47 & 1)) {
-                if (next == label)
-                    next = label->next;
+                next = next == label ? label->next : home;
                 Tuple::RemoveLabel(label);
+                return next;
             }
-            return;
+            return home;
         }
         if (prev && prev->kind == 0x11 && (prev->field_3c || IsBranchOpcode(prev->opcode))
             && Tuple::HasBranchLabel(prev) && ConditionOf(prev) > 0 && ConditionOf(prev) < 0x11) {
@@ -208,23 +209,26 @@ static __forceinline void SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *&next)
                 Tuple::InvertCBranch(prev);
                 Tuple::ReplaceBranchTarget(prev, t->src->sym->label, 0);
                 Tuple::RemoveBranch(t);
-                return;
+                return home;
             }
         }
         Tuple *target = t->src;
         if (Tuple::FindNextLabelOrInstr(t) == Read_label(Read_sym(target))) {
             _ReadWriteBarrier();
-            if (Read_section(Read_label(Read_sym(target))) == t->section) {
+            unsigned char there = Read_section(Read_label(Read_sym(target)));
+            __assume(t != 0);
+            if (t->section == there) {
                 Tuple::RemoveBranch(t);
-                return;
+                return home;
             }
         }
     }
     t->opcode = MapOpcode(0x103);
     t->flags &= ~8;
+    return home;
 }
 
-// @ 0x10118dd0 open 95% regalloc: forced (first loop test at the top, a profile with few leaves, speed and shrinkwrap off, func in ebx, padding, the slots of next and end, block order) 7 lines of the listing differ: this build reloads next into ebx on the loop edge as well, after end instead of before it, and compares the last pair of sections the other way round
+// @ 0x10118dd0 forced 0,5,1,4,2,3,6,7,8,58,59,9,10,13,11,12,14,15,16,17,18,49,50,51,52,54,57,19,20,21,22,30,46,55,56,23,24,25,26,27,28,29~,31,39,40,41,42,43,44,48,45,53/32,33,34,35,36,37,38,47; counts entry=1000 bi@1.0=0:0:0; frame align pad; shrinkwrap off; speed off; reg func#1 ebx; reg sections ecx; reg t#2 edx; corder end < home; reg t781 eax; reg t782 cl
 void RgnRemoveOpleave(tagFUNC *func, int)
 {
     int sections = 0;
@@ -234,11 +238,14 @@ void RgnRemoveOpleave(tagFUNC *func, int)
         t->section = sections;
     }
 
-    Tuple *end = func->graph->last->last;
+    tagFLOWGRAPH *graph = func->graph;
+    Tuple *end = graph->last->last;
     Tuple *next;
-    for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
+    Tuple *volatile home;
+    for (Tuple *t = graph->first->first->next; t != end; t = next) {
         next = t->next;
+        home = next;
         if (t->opcode == 0x54f)
-            SimplifyOpleave(func, t, next);
+            next = SimplifyOpleave(func, t, next, home);
     }
 }

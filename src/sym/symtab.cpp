@@ -59,22 +59,3 @@ void __fastcall sub_101e6b30()
         }
     }
 }
-
-struct TupleType { unsigned bits; };
-unsigned __fastcall iltype(TupleType);
-tagSYMBOL *__fastcall newnametab(tagSYMTAB *, unsigned, unsigned long, unsigned char, int, char, unsigned char, unsigned char);
-void __fastcall SsrChangeAlignment(tagSYMBOL *, unsigned char);
-void __fastcall SbvSetBit(void *, unsigned long);
-const char *__fastcall namestring(tagSYMBOL *);
-
-#define BE_FIELD(s, off, T) (*(T *)((char *)(s) + (off)))
-
-// Turn a temporary variable's symbol into a full symbol in the given table.
-// Return the printable name of a symbol, building compound names in a thread-local buffer.
-// @ 0x101e6830 open other: the 620-byte name-formatting decision tree has not been reconstructed
-const char *__fastcall sub_101e6830(tagSYM *sym)
-{
-    if (!sym->symbol)
-        return "";
-    return namestring(sym->symbol);
-}

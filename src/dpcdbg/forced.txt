@@ -31,6 +31,7 @@ dpcdbg/getcrossscopeti.cpp  ?GetCrossScopeTI@CDPCDbgInfoGenerator@DebugInfoClass
 dpcdbg/memory_stream.cpp  ?QueryInterface@CMemoryIStream@@UAGJABU_GUID@@PAPAX@Z  1023fb30  0,1,3,2,4; speed off
 dpcdbg/memory_stream_read.cpp  ?Read@CMemoryIStream@@UAGJPAXKPAK@Z  1023fb80  0,1,2,3,4,8,5,6,7,9,10,11,12
 dpcdbg/readhlsldebuginfofrompdb.cpp  ?ReadHLSLDebugInfoFromPDB@HLSLDbgInfo@DebugInfoClasses@@AAE_NPAXI@Z  1023fbf0  frame align pad
+dpcdbg/read_lines_b215.cpp  ?ReadLineNumberInfo@HLSLDbgInfo@DebugInfoClasses@@AAE_NPAUMod@@@Z  1023fd20  frame align pad; speed off; counts entry=0 fill; order 11 12 < 10 < 13 < 11
 dpcdbg/read_symbols_b215.cpp  ?ReadSymbolInfo@HLSLDbgInfo@DebugInfoClasses@@AAE_NPAUMod@@PAUGSI@@@Z  1023ffb0  counts entry=0 bi@93.0=0:0:0 fill; conv ??$?0AAY0A@EAAULocalSymInfo@@@?$pair@PBEULocalSymInfo@@@std@@QAE@AAY0A@EAAULocalSymInfo@@PAPAX@Z dead=3; speed off; frame align pad
 dpcdbg/formal_substitution_b215.cpp  ?RecordFormalSubstitution@@YIXPAUtagSYMBOL@@PAUtagSYM@@@Z  10240160  counts entry=0 bi@65.0=0:0:0 bi@97.0=0:0:0 fill; speed off; frame align pad
 dpcdbg/release.cpp  ?Release@CMemoryIStream@@UAGKXZ  102402f0  reg _this$1 ecx

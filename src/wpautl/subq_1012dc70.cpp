@@ -1,4 +1,4 @@
-// @ 0x1012dc70 open 96% regalloc: with the block order and four registers forced, 8 bytes are left, all in SetSides: the original ors the old bits into the new ones (`or cl, al`), ours the other way round; no operand swap or order line changes that, nor 30 spellings of the expression
+// @ 0x1012dc70 forced 0,1,19,20,2,3,4,8,10,11,12,16,9/5,6,7,13,14,15,17,18; reg t372 ecx; reg t359 eax; reg t371 edx; reg s448 al; reg _n$1 esi
 // WpaGenRangeFromAssume from wpautl.obj (also in the 2005 compiler, wpautl.c 10c031f0):
 // the range of an assume/compare pair.
 #include <utility>
@@ -41,7 +41,8 @@ struct tagWPARANGEDESC {
     int field_4;
     tagWPACONSTINFO low, high;
     unsigned char flags;
-    unsigned char field_29;
+    unsigned char positive : 1;
+    unsigned char negative : 1;
     char field_2a[6];
 };
 
@@ -50,17 +51,15 @@ enum tagMEMPOOL { MEMPOOL_0 };
 tagWPARANGEDESC *WpaSetRangeDesc(tagWPARANGEDESC *, Tuple *, Tuple *, unsigned char, Tuple *, tagMEMPOOL);
 
 extern const unsigned char TupCCReverse[];
-extern int RegAttrib[];
+extern const unsigned long RegAttrib[];
 
 // The assertion after the read keeps the load ahead of the stores that initialise the locals below.
 static __forceinline unsigned char ConditionOf(Tuple *q) { unsigned char condition = q->field_3c; __assume(q != 0); return condition; }
 
-static __forceinline void SetSides(tagWPARANGEDESC *d, unsigned char lower, unsigned char upper)
+static __forceinline void SetSides(tagWPARANGEDESC *d, unsigned char positive, unsigned char negative)
 {
-    unsigned char sides = ((upper & 1) * 2) | (lower & 1);
-    __assume(sides < 4);
-    sides |= d->field_29 & 0xfc;
-    d->field_29 = sides;
+    d->negative = negative;
+    d->positive = positive;
 }
 
 unsigned char __fastcall WpaGenRangeFromAssume(Tuple *t, tagWPACONSTINFO *constTab, tagWPARANGEDESC **rangeTab)

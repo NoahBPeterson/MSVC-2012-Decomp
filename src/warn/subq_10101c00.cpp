@@ -1,4 +1,4 @@
-﻿// WrnPropagateOneLoop (warn.obj): propagate the reaching address sets of one natural loop.
+// WrnPropagateOneLoop (warn.obj): propagate the reaching address sets of one natural loop.
 // No 2005 source of this function; reconstructed from the listing and the neighbours in src/warn/.
 
 struct tagBV;
@@ -59,7 +59,24 @@ unsigned char __fastcall SbvCmp(tagBV *, tagBV *);
 tagBV *__fastcall SbvCreateFrom(tagBV *);
 int __fastcall WrnGetLoopMayNotIter(tagNATURALLOOP *);
 
-// @ 0x10101c00 open 83% frame: the child-loop recursion, the per-block bit-vector setup and the reaching fixpoint (SbvOr/SbvCmp/SbvCopy, SbvAnd on the non-loop predecessor path) are in place; the original has the double-aligned frame (and esp,-8) and keeps loop in ebx / flag in edi, and its final block copies both field_38 and field_3c
+// Whether `inner` is `outer` or lies somewhere inside it.
+static __forceinline bool isInside(tagNATURALLOOP *inner, tagNATURALLOOP *outer)
+{
+    for (; inner; inner = inner->parent) {
+        if (inner == outer)
+            return true;
+    }
+    return false;
+}
+
+// result = a | b
+static __forceinline void unite(tagBV *result, tagBV *a, tagBV *b)
+{
+    SbvCopy(result, a);
+    SbvOr(result, b);
+}
+
+// @ 0x10101c00 forced 0,1,2,3,18,17,4,5,19,20,21,6,7,8,9,22,23,25,26,27,32,33,34,35,10,11,12,24,14,15,16,30,31,28,29,38,39,40,41,42,13,37/36; frame align on; speed off; counts entry=1000 bi@29.0=0:0:0 bi@81.0=0:2:0 fill
 void __fastcall WrnPropagateOneLoop(tagNATURALLOOP *loop, int flag)
 {
     for (tagNATURALLOOP *inner = loop->inner; inner != 0; inner = inner->next)
@@ -73,18 +90,18 @@ void __fastcall WrnPropagateOneLoop(tagNATURALLOOP *loop, int flag)
     }
     for (LoopBlock *item = loop->blocks; item != 0; item = item->next) {
         tagBLOCK *block = item->block;
-        if (block->field_38 != 0)
-            continue;
-        tagBV *bv = BvAllocPbv((tagMEMPOOL)9);
-        bv->pool = 9;
-        block->field_38 = bv;
-        block->field_3c = SbvCreateFrom(block->field_2c);
+        if (block->field_38 == 0) {
+            tagBV *bv = BvAllocPbv((tagMEMPOOL)9);
+            bv->pool = 9;
+            block->field_38 = bv;
+            block->field_3c = SbvCreateFrom(block->field_2c);
+        }
     }
     tagBV *set = BvAllocPbv((tagMEMPOOL)9);
     set->pool = 9;
     tagBV *tmp = BvAllocPbv((tagMEMPOOL)9);
     tmp->pool = 9;
-    int changed = 0;
+    int changed;
     do {
         changed = 0;
         for (LoopBlock *item = loop->blocks; item != 0; item = item->next) {
@@ -95,23 +112,24 @@ void __fastcall WrnPropagateOneLoop(tagNATURALLOOP *loop, int flag)
                 if (!(arc->field_10 & 1))
                     continue;
                 tagBLOCK *src = arc->source;
-                tagNATURALLOOP *sl = src->loop;
-                if (!sl)
+                tagNATURALLOOP *from = src->loop;
+                if (!from || !isInside(from, loop))
                     continue;
-                tagNATURALLOOP *up;
-                for (up = sl; up != 0 && up != loop; up = up->parent)
-                    ;
-                if (!up)
+                if (from != loop && (arc->field_10 & 0x200))
                     continue;
-                if (sl == loop) {
-                    if (found)
-                        break;
-                    SbvCopy(set, src->field_3c);
-                    found = 1;
-                } else if (!(arc->field_10 & 0x200)) {
-                    if (sl == block->loop || sl->blocks->block == src) {
+                if (from != loop && from != block->loop && from->blocks->block == src) {
+                    if (!found) {
+                        unite(set, src->field_3c, from->field_18);
+                        found = 1;
+                    } else {
+                        // The original does not use the union it has just made.
+                        unite(tmp, src->field_3c, from->field_18);
+                        SbvAnd(set, arc->source->field_3c);
+                    }
+                } else {
+                    if (!found) {
                         SbvCopy(set, src->field_3c);
-                        SbvOr(set, sl->field_18);
+                        found = 1;
                     } else {
                         SbvAnd(set, src->field_3c);
                     }
@@ -119,6 +137,7 @@ void __fastcall WrnPropagateOneLoop(tagNATURALLOOP *loop, int flag)
             }
             if (!SbvCmp(set, block->field_38)) {
                 SbvCopy(block->field_38, set);
+                unite(block->field_3c, set, block->field_2c);
                 changed = 1;
             }
         }
@@ -127,5 +146,3 @@ void __fastcall WrnPropagateOneLoop(tagNATURALLOOP *loop, int flag)
     SbvFree(set);
     SbvFree(tmp);
 }
-
-
