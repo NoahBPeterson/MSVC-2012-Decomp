@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101eecb0  open  regalloc: the original keeps pbSig in ebx, the running offset in esi and pcch in edi and uses a 0x14-byte frame; this build spills them differently and shares the element type with the loop count
-101ef710  open  other: COM interface calls and security-cookie code need the exact source layout to match; this reconstruction differs in register allocation
-101f0410  open  -
+101eecb0  open  98% regalloc: with `frame align pad` all but the copy of an array's rank agrees: the original leaves `end` there without a register (add ecx, [edi] ... add [edi], eax) and keeps `at` in esi, ours takes esi for `end`; the two one-call cases also stand in the other order. Direct use of *used for the rank, a local for the pointer, __assume and forced spill, prio, recalcload and swap lines did not give both
+101f0410  open  96% regalloc: whole body from the original; needs the whole-program link for the callees
 101f0ec0  open  other: a large switch over token types with COM interface calls; exact reproduction needs the original struct layouts and call order

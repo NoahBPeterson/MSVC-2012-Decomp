@@ -1,5 +1,5 @@
 // build: ltcg /O2
-// @ 0x10134ad0 open 92%
+// @ 0x10134ad0 forced 0,4,6,7,5/1,2,3; frame align pad; codemotion L12 off
 // std::vector<TypeSystem::OriginalTR, UTCPoolAllocator<38, OriginalTR> >::push_back(const OriginalTR &)
 // from typeSysBuild.obj. The std pieces are declared by hand so the calls keep the original's
 // ICF-folded names: vector<unsigned long, UTCPoolAllocator<4, ...> >::_Inside, this vector's
@@ -53,18 +53,18 @@ typedef std::vector<TypeSystem::OriginalTR, UTCPoolAllocator<38, TypeSystem::Ori
 
 void TRVec::push_back(const TypeSystem::OriginalTR &_Val)
 {
-    if (!((const std::vector<unsigned long, UTCPoolAllocator<4, unsigned long> > *)this)->_Inside((const unsigned long *)&_Val))
-    {
-        if (_Mylast == _Myend)
-            _Reserve(1);
-        this->construct(_Mylast, _Val);
-    }
-    else
-    {
+    if (((const std::vector<unsigned long, UTCPoolAllocator<4, unsigned long> > *)this)->_Inside((const unsigned long *)&_Val))
+    {   // push back an element
         unsigned _Idx = (unsigned)(&_Val - _Myfirst);
         if (_Mylast == _Myend)
             _Reserve(1);
-        this->construct(_Myfirst + _Idx, _Val);
+        this->construct(_Mylast, _Myfirst[_Idx]);
+    }
+    else
+    {   // push back a non-element
+        if (_Mylast == _Myend)
+            _Reserve(1);
+        this->construct(_Mylast, _Val);
     }
     ++_Mylast;
 }

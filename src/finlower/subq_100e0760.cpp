@@ -1,352 +1,363 @@
-// @ 0x100e0760 open 55%
-// build: /GS /Oy
-// finlower.obj: the final lowering pass over a function's tuples - run the
-// remaining peephole/lowering steps over every instruction, in a big switch
-// on the opcode.  Reconstructed arm by arm from the original's listing; the
-// dispatch ranges and some conditions are approximate.
+// build: /O2 /GS /Oy
+// The final pass of lowering over the instructions of a function (finlower.obj): copies of a register to itself go,
+// and instructions get shorter forms of the same effect.
+#include <string.h>
+#include <intrin.h>
+#pragma intrinsic(memset, _BitScanForward)
 
-struct tagFUNC;
 struct tagBLOCK;
 
 class TupleType {
 public:
     unsigned bits;
     TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
-
-class Tuple {
-public:
-    void *vtable;                 // 0x00
-    Tuple *next;                  // 0x04
-    int opcode;                   // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    unsigned char field_e;        // 0x0e
-    unsigned char condition;      // 0x0f
-    TupleType type;               // 0x10
-    int field_14;                 // 0x14
-    Tuple *prev;                  // 0x18
-    tagBLOCK *block;              // 0x1c
-    unsigned short line;          // 0x20
-    unsigned short field_22;      // 0x22
-    int field_24;                 // 0x24
-    int field_28;                 // 0x28
-    int field_2c;                 // 0x2c
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-    int field_38;                 // 0x38
-    int field_3c;                 // 0x3c
-    int field_40;                 // 0x40
-    int field_44;                 // 0x44
-
-    static void Remove(Tuple *t, int how);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *FindPrevLabelOrInstr(Tuple *t);
-    static void ReplaceSrc(Tuple *t, Tuple *a, Tuple *b);
-    static void AppendSrc(Tuple *t, Tuple *a);
-    static void Init(TupleType *t, int n, int a, TupleType ty);
-    unsigned long get_opcode();
-    unsigned char get_kind();
-};
-
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                 // 0x1c
-    Tuple *last;                  // 0x20
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;          // 0x08
-    char field_c[0xd8];
-    unsigned field_e4;            // 0xe4
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned BaseType() const { return bits >> 12 & 0x1f; }
+    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    void Set(unsigned base, unsigned size) { bits = (base & 0x1f) << 12 | size & 0xfff; }
+    static bool EquivType(const TupleType &a, const TupleType &b);
 };
 
 struct tagSYM {
     char field_0[8];
-    unsigned char field_8;        // 0x08
-    char field_9[3];
-    int field_c;                  // 0x0c
-    char field_10[8];
-    int field_18;                 // 0x18
-    char field_1c[4];
-    int field_20;                 // 0x20
-    tagSYM *field_24;             // 0x24
-    tagSYM *field_28;             // 0x28
-    tagSYM *field_2c;             // 0x2c
+    unsigned char kind;             // 0x08: 1 a physical register
+    tagSYM *whole;                  // 0x0c: the full register that this one is a part of
+    char field_10[0x10];
+    unsigned number;                // 0x20: of a register
+    int size;                       // 0x24
+    char field_28[0x64 - 0x28];
 };
-struct RegEntry {
-    char field_0[0xc];
-    void *field_c;                // 0x0c
+
+typedef unsigned __int64 BitWord;
+extern const BitWord BIT_clear_masks[];
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;
+    BitWord bits;
+    tagSBV *next;
 };
-struct RegInfo {
-    char field_0[0x20];
-    int field_20;                 // 0x20
-};
-struct tagBV;
 struct tagSBVNEXTPOS {
-    int field_0;
-    int field_4;
-    int field_8;
+    tagSBV *node;
+    BitWord remaining;
+};
+#pragma pack(pop)
+struct tagBV;
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;                    // 0x04
+    unsigned long opcode;           // 0x08
+    unsigned char kind;             // 0x0c
+    unsigned char flags;            // 0x0d: 1 an instruction
+    unsigned char field_e[2];
+    TupleType type;                 // 0x10
+    int field_14;
+    Tuple *prev;                    // 0x18
+    char field_1c[8];
+    union { tagSYM *sym; tagBV *registers; };           // 0x24
+    union { tagSYM *reg; __int64 value; };              // 0x28
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
+
+    unsigned long get_opcode();
+    unsigned char get_kind();
+    static void Remove(Tuple *, int);
+    static Tuple *ReplaceSrc(Tuple *t, Tuple *src, Tuple *by);
+    static Tuple *AppendSrc(Tuple *t, Tuple *src);
+    static __int64 FixIval(__int64 value, TupleType type);
+    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
 };
 
-extern unsigned long security_cookie;
-extern "C" void __cdecl security_check_cookie(unsigned long);
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) RegEntry *tls_113ec;
-extern __declspec(thread) RegEntry *tls_113f4;
-extern int BIT_clear_masks[];
-extern int g_100011b4[];
-extern TupleType g_103fa654;
-extern TupleType g_103e7370;
-extern TupleType g_103e736c;
-extern TupleType g_103e7368;
+struct tagBLOCK { char field_0[0x1c]; Tuple *first, *last; };
+struct BlockList { tagBLOCK *first, *last; };
+struct tagFUNC {
+    char field_0[8];
+    BlockList *blocks;              // 0x08
+    char field_c[0xe4 - 0xc];
+    unsigned flagsE4;               // 0xe4
+};
 
-void __fastcall MscWrnAvxSseMixing(tagFUNC *);
-int __fastcall MdmRegsEqual(tagSYM *, tagSYM *);
-unsigned long __fastcall SbvNextEx(tagBV *, tagSBVNEXTPOS *);
-unsigned long __fastcall MapOpcode(unsigned long);
-__int64 __fastcall FixIval(__int64, TupleType);
-int __fastcall EquivType(TupleType *, TupleType *);
-void __fastcall PpBitOp(Tuple *, unsigned long);
-void __fastcall SzoRetypeLeaf(Tuple *, int, TupleType);
-void __fastcall ChangeLeafType(Tuple *, TupleType);
-tagSYM *__fastcall RegGetSubReg(tagSYM *, int, int);
-int __fastcall MscIsLoadingZero(Tuple *);
-bool __fastcall LoFinalTryCallRetToJmp(Tuple *, tagFUNC *);
-void __fastcall LoFinalOptimizeRet(Tuple *);
-void __fastcall LoTestToBitTestPeep(Tuple *);
-void __fastcall LoFinalCleanupFunclet(tagFUNC *);
-void __fastcall TryRemoveArgumentAreaFromStackFrame(tagFUNC *);
+extern __declspec(thread) tagSYM *tls_113f4;            // the registers
+extern __declspec(thread) int tls_dd08;                 // extend moves of a byte, too
+extern const TupleType g_103fa654;                      // a four-byte integer
+extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
-void __fastcall LoFinalRunAtEnd(tagFUNC *func)
+int MscWrnAvxSseMixing(tagFUNC *);
+int MdmRegsEqual(tagSYM *, tagSYM *);
+unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
+unsigned long MapOpcode(unsigned long);
+void PpBitOp(Tuple *, unsigned long);
+Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);
+tagSYM *RegGetSubReg(tagSYM *, int size, int offset);
+int MscIsLoadingZero(Tuple *);
+bool LoFinalTryCallRetToJmp(Tuple *, tagFUNC *);
+void LoFinalOptimizeRet(Tuple *);
+void LoTestToBitTestPeep(Tuple *);
+void LoFinalCleanupFunclet(tagFUNC *);
+void TryRemoveArgumentAreaFromStackFrame(tagFUNC *);
+
+enum { KIND_REG = 1, KIND_MEMORY = 6, KIND_CONSTANT = 7, KIND_REGSET = 0x0a, KIND_LABEL = 0x1a };
+
+static __forceinline bool CopyOperandType(const TupleType &type)
 {
-    unsigned char changed = 0;
-    unsigned mask = 0xfff;
-    unsigned char marks[16] = {0};
-    tagFLOWGRAPH *graph;
-    Tuple *end;
-    Tuple *t;
+    if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
+            TupleType::EquivType(type, g_103e7368))
+        return true;
+    unsigned kind = type.BaseType();
+    return (kind == 12 || kind == 13 || kind == 14) && type.Size() <= 16;
+}
 
-    MscWrnAvxSseMixing(func);
-    graph = func->graph;
-    end = graph->last->last;
-    t = graph->first->first->next;
-    Tuple *next;
-    for (; t != end; t = next) {
-        next = t->next;
-        Tuple *p = t->prev;
-        Tuple *d;
-        while (p->opcode == 0x3eb)
-            p = p->prev;
-        if (!(p->flags & 1))
-            continue;
-        if (p->get_opcode() != 0 && p->get_opcode() < 0x4f5 && p->get_kind() != 0xe)
-            changed |= (unsigned char)1;
-        for (d = p->dst; d; d = d->next) {
-            if (d->kind == 1 && d->field_28 != 0 && ((tagSYM *)d->field_28)->field_8 == 1) {
-                RegInfo *info = (RegInfo *)((RegEntry *)((char *)tls_113ec + ((tagSYM *)d->field_28)->field_20 * 100 + 0xc))->field_c;
-                int size = info->field_20;
-                if (size > 0x10 || size < 1)
-                    continue;
-                if ((d->type.bits & 0xfff) == 4) {
-                    if ((t->type.bits & 0xfff) < 0x10 && t->dst->kind == 1 && t->src->kind == 1 &&
-                        MdmRegsEqual((tagSYM *)t->src->field_28, (tagSYM *)t->dst->field_28)) {
-                        Tuple::Remove(t, 0);
-                    }
-                } else {
-                    marks[size - 1] = 0;
-                }
-            } else if (d->kind == 0xa) {
+static __forceinline int IsCopy(Tuple *t)
+{
+    switch (t->opcode) {
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
+    case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
+    case 0x32b: case 0x344: case 0x345:
+        return 1;
+    case 0x151: case 0x33c:
+        if (!CopyOperandType(t->src->type) || !CopyOperandType(t->dst->type))
+            return 0;
+        // fall through
+    case 0x154: case 0x159: case 0x33e: case 0x342:
+        return t->type.Size() < 16;
+    default:
+        return 0;
+    }
+}
+
+// The rest of a scan that SbvNextEx started.
+static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
+{
+    if (!pos->remaining) {
+        if (!pos->node)
+            return ~0UL;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return ~0UL;
+        pos->remaining = pos->node->bits;
+    }
+    unsigned long word = (unsigned long)pos->remaining;
+    unsigned long base;
+    if (word) {
+        base = 0;
+    } else {
+        base = 32;
+        word = (unsigned long)(pos->remaining >> 32);
+    }
+    unsigned long bit;
+    if (!_BitScanForward(&bit, word))
+        return ~0UL;
+    unsigned long index = pos->node->firstBit + bit + base;
+    pos->remaining &= BIT_clear_masks[index & 63];
+    return index;
+}
+
+static __forceinline bool IsRealInstruction(Tuple *t)
+{
+    return t->get_opcode() != 0 && t->get_opcode() < 0x4f5 && t->get_kind() != 0xe;
+}
+
+static __forceinline int IsPhysical(Tuple *leaf) { return leaf->kind == KIND_REG && leaf->reg && leaf->reg->kind == 1; }
+
+// Which of the sixteen registers were last written with four bytes, so that their upper halves are zero.
+struct UpperHalves {
+    unsigned char zero[16];
+
+    __forceinline void Clear() { memset(zero, 0, sizeof zero); }
+    __forceinline unsigned char Of(tagSYM *reg) { return zero[tls_113f4[reg->number].number - 1]; }
+    __forceinline void Note(Tuple *t)
+    {
+        if (!(t->flags & 1))
+            return;
+        for (Tuple *dst = t->dst; dst; dst = dst->next) {
+            if (IsPhysical(dst)) {
+                unsigned number = tls_113f4[dst->reg->number].whole->number;
+                if (number <= 16 && number >= 1)
+                    zero[number - 1] = dst->type.Size() == 4 && IsRealInstruction(t);
+            } else if (dst->kind == KIND_REGSET) {
                 tagSBVNEXTPOS pos;
-                pos.field_0 = 0;
-                pos.field_4 = 0;
-                pos.field_8 = 0;
-                unsigned long bit = SbvNextEx((tagBV *)d->field_24, &pos);
-                while (bit != (unsigned long)-1) {
-                    RegInfo *info = (RegInfo *)((char *)tls_113f4 + bit * 100 + 0x20);
-                    int size = info->field_20 - 1;
-                    if (size <= 0xf)
-                        marks[size] = 1;
-                    bit = SbvNextEx(0, &pos);
+                for (unsigned long bit = SbvNextEx(dst->registers, &pos); bit != ~0UL; bit = NextBit(&pos)) {
+                    unsigned number = tls_113f4[bit].whole->number - 1;
+                    if (number <= 15)
+                        zero[number] = 0;
                 }
-                continue;
             }
         }
+    }
+};
+
+static __forceinline void MakeInt(Tuple *t, Tuple *dst)
+{
+    t->type = g_103fa654;
+    SzoRetypeLeaf(dst, g_103fa654, 0);
+}
+
+static __forceinline void Narrow(Tuple *leaf, TupleType type)
+{
+    leaf->reg = RegGetSubReg(leaf->reg, 0x20, 0);
+    Tuple::ChangeLeafType(leaf, type);
+}
+
+// @ 0x100e0760 open 78%
+void LoFinalRunAtEnd(tagFUNC *func)
+{
+    bool changed = false;
+    MscWrnAvxSseMixing(func);
+    UpperHalves upper;
+    upper.Clear();
+
+    Tuple *end = func->blocks->last->last;
+    Tuple *next;
+    for (Tuple *t = func->blocks->first->first->next; t != end; t = next) {
+        next = t->next;
+        Tuple *before = t->prev;
+        while (before->opcode == 0x3eb)
+            before = before->prev;
+        upper.Note(before);
+
         if (!(t->flags & 1)) {
-            if (t->kind == 0x1a)
-                LoTestToBitTestPeep(t);
-            else if (t->opcode == 0x597)
-                Tuple::Remove(t, 0);
+            if (t->kind == KIND_LABEL)
+                upper.Clear();
+            if (t->opcode == 0x597) {
+                changed |= LoFinalTryCallRetToJmp(t, func);
+                next = t->next;
+            }
             continue;
         }
         switch (t->opcode) {
-        case 0x0a:
-            LoFinalOptimizeRet(t);
-            break;
-        case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x28:
-        case 0x29: case 0x2a: case 0x2b: case 0x2c: case 0x2d: case 0x2e:
-        case 0x2f: case 0x30: case 0x31: {
-            Tuple *src = t->src;
+        case 0x155: t->opcode = MapOpcode(0x154); break;
+        case 0x15a: t->opcode = MapOpcode(0x159); break;
+        }
+        if (IsCopy(t) && t->dst->kind == KIND_REG && t->src->kind == KIND_REG &&
+                MdmRegsEqual(t->dst->reg, t->src->reg)) {
+            Tuple::Remove(t, 0);
+            continue;
+        }
+
+        switch (t->opcode) {
+        case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2a:
+        case 0x2b: case 0x2c: case 0x2d: case 0x2e: case 0x2f: case 0x30: case 0x31:
+        case 0x13b: {
             Tuple *dst = t->dst;
-            if ((t->type.bits & 0xfff) < 0x10 && dst->kind == 1 && src->kind == 1 &&
-                MdmRegsEqual((tagSYM *)src->field_28, (tagSYM *)dst->field_28))
+            Tuple *src = t->src;
+            if (dst->kind != KIND_REG)
+                break;
+            if (src->kind == KIND_REG && dst->reg == src->reg && (t->opcode == 0x13b || t->type.Size() == 8)) {
                 Tuple::Remove(t, 0);
+                break;
+            }
+            if (dst->kind != KIND_REG)
+                break;
+            if (dst->type.Size() != dst->sym->whole->size) {
+                unsigned number = dst->reg->whole->number;
+                if (number != 1 && number != 2 && number != 8 && (number < 3 || number > 16))
+                    break;
+            }
+            if (src->kind == KIND_CONSTANT) {
+                if (t->type.Size() == 8 && Tuple::FixIval(src->value, g_103fa654) == src->value &&
+                        dst->kind == KIND_REG) {
+                    TupleType type;
+                    type.Set(t->type.BaseType(), 4);
+                    t->type = type;
+                    Narrow(dst, type);
+                    Tuple::ChangeLeafType(src, type);
+                }
+                break;
+            }
+            if (src->kind == KIND_REG && t->type.Size() == 8 && upper.Of(src->reg) &&
+                    (t->opcode == 0x13b || upper.Of(dst->reg))) {
+                TupleType type;
+                type.Set(t->type.BaseType(), 4);
+                t->type = type;
+                Narrow(dst, type);
+                Narrow(src, type);
+                break;
+            }
+            if (t->opcode != 0x13b)
+                break;
+            if (src->kind != KIND_MEMORY && !((1 << src->kind) & 6))
+                break;
+            if (t->type.Size() == 2 || t->type.Size() == 1 && tls_dd08) {
+                if (src->kind == KIND_MEMORY && src->opcode == 0x504)
+                    break;
+                t->opcode = MapOpcode(t->type.Size() == 1 ? 0x160 : 0x162);
+                MakeInt(t, dst);
+            }
             break;
         }
+        case 0x0a:
+            PpBitOp(t, 0x14);
+            break;
         case 0x82:
-            changed |= (unsigned char)LoFinalTryCallRetToJmp(t, func);
+        case 0x212:
+            LoFinalOptimizeRet(t);
             break;
-        case 0x83:
-            if (t->kind < 0xb)
-                PpBitOp(t, 0x14);
-            break;
-        case 0x13b:
-            t->opcode = MapOpcode(0x13b);
-            t->type.bits = g_103fa654.bits;
-            SzoRetypeLeaf(t->dst, 0, g_103fa654);
-            break;
-        case 0x155:
-        case 0x15a:
-            t->opcode = MapOpcode(0x13d);
-            break;
-        case 0x15c:
+        case 0x16d:
             PpBitOp(t, 0x15);
             break;
         case 0x2a4:
-            PpBitOp(t, 0x14);
+            LoTestToBitTestPeep(t);
+            break;
+        case 0x577:
+            Tuple::Remove(t, 0);
             break;
         case 0x2b5: {
             PpBitOp(t, 0x13);
             if (t->opcode != 0x2b5)
                 break;
             Tuple *dst = t->dst;
-            Tuple *src = t->src;
-            if ((dst->type.bits & 0xfff) == 8 && src->kind == 1 && src->next->kind == 1 &&
-                MdmRegsEqual((tagSYM *)src->field_28, (tagSYM *)src->next->field_28)) {
-                t->type.bits = g_103fa654.bits;
-                SzoRetypeLeaf(dst, 0, g_103fa654);
-                SzoRetypeLeaf(src, 0, g_103fa654);
-                SzoRetypeLeaf(src->next, 0, g_103fa654);
+            if (dst->type.Size() == 8 && t->src->kind == KIND_REG && t->src->next->kind == KIND_REG &&
+                    MdmRegsEqual(t->src->reg, t->src->next->reg)) {
+                MakeInt(t, dst);
+                SzoRetypeLeaf(t->src, g_103fa654, 0);
+                SzoRetypeLeaf(t->src->next, g_103fa654, 0);
             }
             break;
         }
-        case 0x33e:
-            PpBitOp(t, 0x15);
-            break;
-        case 0x342:
-            Tuple::Remove(t, 0);
-            break;
-        case 0x577:
-            Tuple::Remove(t, 0);
-            break;
-        case 0x597:
-            Tuple::Remove(t, 0);
-            break;
-        default:
-            break;
-        }
-        // The arms the dispatch reaches only through a range check; the
-        // exact opcodes are not all known, so they hang on their neighbours.
-        if (t->opcode == 0x2b5 || t->opcode == 0x577) {
-            TupleType *ty;
-            if (t->opcode == 0x2b5) {
-                ty = &t->src->type;
-                if (!EquivType(ty, &g_103e7370) && !EquivType(ty, &g_103e736c) &&
-                    !EquivType(ty, &g_103e7368)) {
-                    unsigned base = ty->BaseType();
-                    if (base == 0xc) {
-                        t->opcode = MapOpcode(0x159);
-                    } else if (base == 0xd) {
-                        t->opcode = MapOpcode(0x154);
-                    } else if (base != 0xe || (ty->bits & 0xfff) > 0x10) {
-                        continue;
-                    }
-                }
-                ty = &t->dst->type;
-                if (!EquivType(ty, &g_103e7370) && !EquivType(ty, &g_103e736c) &&
-                    !EquivType(ty, &g_103e7368)) {
-                    unsigned base = ty->BaseType();
-                    if (base == 0xc) {
-                        t->opcode = MapOpcode(0x159);
-                    } else if (base == 0xd) {
-                        t->opcode = MapOpcode(0x154);
-                    } else if (base != 0xe || (ty->bits & 0xfff) > 0x10) {
-                        continue;
-                    }
-                }
-            } else {
-                TupleType ty = g_103fa654;
-                Tuple *dst = t->dst;
-                if ((t->type.bits & 0xfff) == 8) {
-                    __int64 old = *(const __int64 *)&t->field_28;
-                    __int64 v = FixIval(old, ty);
-                    if (v == old) {
-                        unsigned bits = (t->type.bits & 0x1f000) | 4;
-                        t->type.bits = bits;
-                        dst->field_28 = (int)RegGetSubReg((tagSYM *)dst->field_28, 0x20, 0);
-                        ChangeLeafType(dst, ty);
-                        ChangeLeafType((Tuple *)t->field_24, ty);
-                    }
-                }
+        case 0x154: case 0x159: case 0x33e: case 0x342:
+            if (t->dst->kind == KIND_REG && t->src->kind == KIND_REG && MdmRegsEqual(t->dst->reg, t->src->reg)) {
+                Tuple::Remove(t, 0);
+            } else if (MscIsLoadingZero(t->src)) {
+                t->opcode = MapOpcode(0x2b7);
+                Tuple::ReplaceSrc(t, t->src, t->dst);
+                Tuple::AppendSrc(t, t->dst);
+            } else if ((t->dst->type.bits & 0x1f000) == 0x5000 && t->src->kind == KIND_REG &&
+                    t->dst->kind == KIND_REG) {
+                t->opcode = MapOpcode(0x13d);
             }
-        }
-        if (t->opcode == 0x342) {
-            TupleType ty = g_103fa654;
-            Tuple *src = t->src;
-            int base = (t->type.bits >> 0xc) & 0x1f;
-            __declspec(align(8)) TupleType tmp;
-            Tuple::Init(&tmp, base, 4, ty);
-            t->type.bits = ty.bits;
-            Tuple *dst = t->dst;
-            dst->field_28 = (int)RegGetSubReg((tagSYM *)dst->field_28, 0x20, 0);
-            ChangeLeafType(dst, ty);
-            src->field_28 = (int)RegGetSubReg((tagSYM *)src->field_28, 0x20, 0);
-            ChangeLeafType(src, ty);
-        }
-        if (t->opcode == 0x577) {
-            if (MscIsLoadingZero(t->src)) {
+            break;
+        case 0x15c:
+            if (IsPhysical(t->dst) && IsPhysical(t->src) && t->dst->type.Size() == 8 && t->src->type.Size() == 4 &&
+                    t->dst->reg->whole->number == 1 && t->src->reg->whole->number == 1)
                 t->opcode = MapOpcode(0x1b);
-                t->dst->field_28 = (int)RegGetSubReg((tagSYM *)t->dst->field_28, 0x20, 0);
+            break;
+        case 0x15d:
+            if (IsPhysical(t->dst) && IsPhysical(t->src) && t->dst->type.Size() == 4 && t->src->type.Size() == 2 &&
+                    t->dst->reg->whole->number == 1 && t->src->reg->whole->number == 1)
+                t->opcode = MapOpcode(0x71);
+            break;
+        case 0x161:
+            t->opcode = MapOpcode(0x13b);
+            MakeInt(t, t->dst);
+            break;
+        case 0x160:
+            if (t->dst->type.Size() == 2 && t->dst->sym->kind == 3) {
+                MakeInt(t, t->dst);
+                break;
             }
-        }
-        if (t->opcode == 0x597) {
-            t->opcode = MapOpcode(0x71);
-        }
-        if (t->opcode == 0x597) {
-            t->opcode = MapOpcode(0x71);
-            t->dst->field_28 = (int)RegGetSubReg((tagSYM *)t->dst->field_28, 0x20, 0);
-            t->type.bits = g_103fa654.bits;
-            SzoRetypeLeaf(t->dst, 0, g_103fa654);
-        }
-        if (t->opcode == 0x342) {
-            t->opcode = MapOpcode(0x2b7);
-            Tuple::ReplaceSrc(t, t->src, t->dst);
-            Tuple::AppendSrc(t, t->dst);
-        }
-        if (t->opcode == 0x13b) {
-            if ((t->type.bits & 0xfff) == 8) {
-                tagSYM *reg = (tagSYM *)p->field_28;
-                int idx = reg->field_20 * 100;
-                RegInfo *info = (RegInfo *)((char *)tls_113f4 + idx + 0x20);
-                if (marks[info->field_20] != 0) {
-                    if (t->opcode == 0x13b) {
-                        TupleType ty;
-                        unsigned base = (t->type.bits >> 0xc) & 0x1f;
-                        ty.bits = 0;
-                        Tuple::Init(&ty, base, 4, g_103fa654);
-                    }
-                }
-            }
+            // fall through
+        case 0x162:
+            if (t->dst->type.Size() == 8 && IsPhysical(t->dst))
+                MakeInt(t, t->dst);
+            break;
         }
     }
-    if (changed && (func->field_e4 & 0x80000)) {
-        LoFinalCleanupFunclet(func);
-        TryRemoveArgumentAreaFromStackFrame(func);
+
+    if (changed) {
+        if (func->flagsE4 & 0x80000)
+            LoFinalCleanupFunclet(func);
+        else
+            TryRemoveArgumentAreaFromStackFrame(func);
     }
 }

@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10052ec0  open  95% layout: the original places the new-color path first and drops the unused this at both StkGSBufferLevel calls
 10091610  open  87% frame: twelve local bytes instead of sixteen, with both the alias walk and profile operands still in line
 10091da0  open  91% layout: late allocation is a separate cold range and several callees omit this
 100d3980  open  88% regalloc: 48 local bytes versus 52, and different loop registers in the grouped points-at scans
