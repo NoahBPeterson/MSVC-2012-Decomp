@@ -65,16 +65,17 @@ unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
 
 static __forceinline tagREGSYM *RegSym(unsigned long reg) { return &tls_113f4[reg]; }
 
-// The register's bit in tagBLOCK::spIn. The barrier keeps the compiler from sharing the results of the calls: the
-// original computes the bit again at each use.
+// The register's bit in tagBLOCK::spIn. The original computes it again at each use: an if statement gives that for the
+// offset, where the result of ?: would be shared, and the barrier gives it for the load.
 static __forceinline unsigned long BitOf(unsigned long reg)
 {
-    unsigned long r = reg;
+    unsigned long hi;
     _ReadWriteBarrier();
-    unsigned long hi = r > 16 ? 16 : 0;
-    int n = RegSym(r)->field_2c;
-    n += hi;
-    return 1u << n;
+    if (reg <= 16)
+        hi = 0;
+    else
+        hi = 16;
+    return 1u << (RegSym(reg)->field_2c + hi);
 }
 
 static __forceinline int TestBit(tagBV *bv, unsigned long n)
@@ -82,18 +83,7 @@ static __forceinline int TestBit(tagBV *bv, unsigned long n)
     return (bv->words[n >> 6] & BIT_masks[n & 0x3f]) != 0;
 }
 
-// Whether the register is in the set, and the set as it was read.
-static __forceinline int InSet(unsigned long &spIn, unsigned long reg, unsigned long &in)
-{
-    unsigned long hi = reg > 16 ? 16 : 0;
-    _ReadWriteBarrier();
-    in = spIn;
-    int n = RegSym(reg)->field_2c;
-    n += hi;
-    return in & (1u << n);
-}
-
-// @ 0x10085b30 open 82% regalloc: with counts, speed off and a few register lines everything agrees but the registers of the main loop: there the original keeps the location in esi and spills the common block
+// @ 0x10085b30 open 91% regalloc: with counts and speed off everything agrees but the registers of the main loop: there the original keeps the location in esi, the arc and the constant 1 in ebx, and spills the common block and the flag
 int __fastcall MscExpandRestoreLoc(tagFUNC *f, tagBV *tmp, tagSHRINKLOC **saves,
                                    tagSHRINKLOC **restores, int *pinned, unsigned long reg)
 {
@@ -155,8 +145,8 @@ int __fastcall MscExpandRestoreLoc(tagFUNC *f, tagBV *tmp, tagSHRINKLOC **saves,
                         tagBLOCK *to = e->target;
                         if (to == b)
                             continue;
-                        unsigned long in;
-                        if (!InSet(to->spIn, reg, in)) {
+                        unsigned long in = to->spIn;
+                        if (!(in & BitOf(reg))) {
                             to->spIn = in | BitOf(reg);
                             changed = 1;
                         }
