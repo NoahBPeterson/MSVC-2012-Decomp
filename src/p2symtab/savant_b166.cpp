@@ -120,8 +120,17 @@ tagSYMBOL *__fastcall newlabel();
 
 // An opcode that ends a block: a branch of the 0x5bc..0x71c range, less the
 // non-branch ones.
-static int IsBranchOpcode(unsigned op)
+static __forceinline int Opcode(Tuple *t)
 {
+    __assume(t != 0);
+    return t->opcode;
+}
+
+static __forceinline int EndsBlock(Tuple *t)
+{
+    unsigned op = Opcode(t);
+    if (op == 0x54d)
+        return 1;
     if (op <= 0x5bb)
         return 0;
     if (op == 0x627)
@@ -137,7 +146,16 @@ static int IsBranchOpcode(unsigned op)
     return 1;
 }
 
-// @ 0x1011b890 open 87% regalloc: esi is saved after the early exit (shrink-wrapped) where the original saves it with ebx and edi, the opcode of the loop is in eax where the original keeps it in ecx, and the thread-state base is folded into the field offset instead of being computed with `add eax, 8`
+// The assertion after the read gives the kind a register of its own while registers are chosen, although the
+// comparison ends up in memory: that is what keeps `last` out of eax from here on.
+static __forceinline unsigned char Kind(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// @ 0x1011b890 forced 0,1,2,6,7,18,19,20,22,8,16,17,9,10,11,12,13,14,15~,3,4,21/5; frame align pad
 void __fastcall EncCondCodes(tagFUNC *func)
 {
     Tuple *last = func->graph->last->last;
@@ -157,9 +175,10 @@ void __fastcall EncCondCodes(tagFUNC *func)
                 ((tagSYMFlags *)label->field_2c)->flags_47 |= 2;
                 ((tagSYMFlags *)label->field_2c)->flags_47 |= 1;
             }
-        } else if (opcode != 0x54d && t->kind == 0x11) {
-            if (t->field_3c || !(opcode == 0x54d || IsBranchOpcode(opcode))) {
+        } else if (opcode != 0x54d && Kind(t) == 0x11) {
+            if (t->field_3c || EndsBlock(t)) {
                 GoptThreadState *state = &tls_8;
+                __assume(state != 0);
                 if (!state->stubProcessing) {
                     unsigned char cond = t->condition;
                     t->condition = (unsigned char)(((cond ^ TupCCEncode[cond & 0x1f]) & 0x1f) ^ cond);
