@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 cgintrin/anyconstantarg.cpp  ?CgiHasAnyConstantArg@@YIHPAVTuple@@HQAPAV1@@Z  1014d010
+cgintrin/copycost.cpp  ?CgiEstimateUnrolledCount@@YI_K_K0@Z  1014e870
 cgintrin/constantargset.cpp  ?CgiHasConstantArgSet@@YIHPAVTuple@@HQAPAV1@@Z  10150cf0
 cgintrin/shift.cpp  ?CgiShift@@YIPAVTuple@@PAV1@PAPAV1@K@Z  10155ad0
 cgintrin/copycost.cpp  ?CgiGcpuMemcpyAlignedStringWorthIt@@YIHPAVTuple@@QAPAV1@H_KH@Z  101aecb0

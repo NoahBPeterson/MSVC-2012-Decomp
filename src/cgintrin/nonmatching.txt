@@ -1,19 +1,12 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100e86c0  open  59% layout: profile block order and the whole-program frame alignment (`and esp,-8` is an LTCG link decision this standalone build does not make); the middle Make* argument interleaving is approximate
-100e8880  open  56% regalloc: helper call shapes (RegGetSubReg/MakeUnary/SymMakeTmpVar/MakeUserAddr) not yet matching; profiled block order
 1014cba0  open  3%
-1014e1d0  open  19%
 1014e600  open  81% other: reconstructed from the listing only (no 2005 reference); the aligned frame (and esp,-8) and the MakeBinary/MakeIntConst argument shapes in the middle still differ
-1014e870  open  regalloc: the low remainder stays in esi instead of edi and the last two additions regroup
-1014ee70  open  44%
 1014f260  open  11% other: no 2005 source exists for this function; only the prologue's source-list pass (CgiEnsureAlignedArg over the src leaves) and the first two LoMakeTmpVarReg/LoMOVorLEA/MakeUnary sequences are reproduced, the 64-bit memcmp unrolling and the cold tail are not
 10150b40  open  85% regalloc: the original uses an 8-aligned esp frame (forceable: frame align on gives 384 of 420 bytes) and different registers; a few instructions still differ (the second dword of the packed value, the x87 double temp, a 16-bit mask). Body: packs constant args into one vector constant tuple.
 10150e10  open  95% schedule: this source with corder _uv$1<_t$1 forced differs only in where `t` and InsertBefore are pushed for MakeBinary (the original: before the nested calls). With MakeSym(SymMakeEquiv()) written as the argument itself (88% plain), layout 0,2,3,1, corder _op$1<_uv$1<_t$1<_unary$1 and reg _t$1#2 ebx, one instruction is left: `push [t]` for `mov ebx, [t]; push ebx`, as size still holds ebx there
-10150f00  open  12%
 10151120  open  82% regalloc: the instructions agree; the original keeps the result in esi beside the copy it tests, spills src, its type and the pointer to it, and hoists 16 (edi) but not 0xfff (edx) out of the loop, where c2 hoists both here. With the result in a variable of its own and src and srcType forced to spill only the two constants change places
 10151250  open  18% other: only the hot entry path is reconstructed (dst checks, MakeInstr from IntrinOpcodeMap, attribute branches, src/dst appends, the SzoRetypeLeaf block); the 2012 signature is (Tuple *t, int op, Tuple **const args), very different from the 2005 single-argument form, and the 1742-byte cold area with the MMX special cases is not attempted.
 10151a10  open  51% other: no reference source; reconstructed from the listing - the 0x96/0x97/0xac dispatch and the align/PAS/oracle/indir/equiv helper sequences are approximate, the repeated-pattern inits and the 97-byte cold area are not reproduced
-10152e80  open  47% frame: the original aligns the frame (and esp,-8) and keeps 0x1c bytes of locals; only the block-expansion dispatch skeleton (CgiBestBlockIntrinExpansionMethod cases, MakeUnary/MakeMultiSrc tails) is reconstructed
 10153030  open  24% type: only the entry/argument checks and the unroll skeleton reproduced; the XMM move generation loop is not
 10155280  open  87%
 1016c6f0  open  56% layout: 13-case switch over the intrinsic id; the case bodies are reconstructed from the cold blocks (operand must be a sym with a def, then SymSetSyDef/ChangeToSym and a MscString* helper), but the exact case grouping and the profile-moved block order differ 56%
@@ -28,7 +21,6 @@
 10249690  open  96% regalloc: the same instructions and size; the original loads the spilled temporary for the data into esi after the call of LoMOVorLEA, ours (volatile) before it, which moves the registers of the type copy. With a plain local it stays in esi over the call (94%, all else equal): about 20 shapes of the helper and forced registers, spills and priorities of second, first, instr and the temporaries never split it there
 1024bd80  open  90% regalloc: with one shared-value site off (cse L64#1), the padding and about ten registers forced, what differs is the instruction order in four places and one copy (arg goes to edx and then to value in edi; the original loads it into edi); other spellings of value and of low, high and lane were no closer
 1024c160  open  92% regalloc: the second loop keeps i in ebx in the original and spills the position and the argument type; forcing ten registers, spills and priorities brought it closer but did not make it match
-1024e0a0  open  other: large intrinsic expansion; the build spills ecx/edx in the prologue and sets up the
 1024f2a0  open  90% regalloc: the original keeps three copies of the size (ebx, edi, ecx) and spills the symbol in the kind == 3 branch; the build has one, in edi
 10250090  open  82% regalloc: with frame align on and arguments 5 to 7 of MakeMultiSrc dead (conv), the original keeps the address of InsertBefore in esi and args only on the stack
 102501e0  open  83% regalloc: the original has the 8-aligned frame (87% with it forced), keeps kind and intrinsic in edi and shares constants in registers; forcing about 40 choices did not make it match

@@ -1,5 +1,5 @@
+// build: ltcg
 // LurLoopIsOneIfIteration: do { if (cond) body } while (once) - the loop body runs at most one iteration.
-// @ 0x100867d0 open 91% regalloc: the original keeps loop/lur/br/s0 in edi/esi/ebx/esi and re-reads head->end; ours spills lur and br (frame 0x14 vs 0xc) and hoists n=0 into ebx
 
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
 
@@ -13,6 +13,7 @@ struct GREDGE;
 class TupleType {
 public:
     unsigned bits;
+    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
 
 class Tuple {
@@ -104,28 +105,94 @@ int __fastcall LurLoopTailIsTrivial(tagLOOP *loop);
 int __fastcall LurTupIsRegionConstWithAnalysis(tagLOOP *loop, Tuple *t, LUR_ANALYSIS_RESULT *result,
                                                Tuple **where);
 
-// Whether the leaf's kind is one of the kinds in the mask.
-static __forceinline int KindIn(unsigned char kind, int mask)
+// This walk preserves edx, in which the caller below keeps the block.
+__declspec(noinline) Tuple *__fastcall Tuple::FindPrevInstrBB(Tuple *t)
 {
-    __assume(kind <= 0x1f);
-    int found = 1 << kind;
-    found &= mask;
-    __assume(found >= 0);
-    return found;
+    for (t = t->prev; t; t = t->prev) {
+        if (t->iflags & 1)
+            return t;
+        if (t->kind == 0x19)
+            break;
+    }
+    return 0;
 }
 
+static __forceinline int IsInteger(const TupleType &type)
+{
+    int mask = (1 << type.BaseType()) & 0x1e;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline int IsRegOrSym(unsigned char kind)
+{
+    int found = (1 << kind) & 6;
+    if (found)
+        return found;
+    return 0;
+}
+
+static __forceinline int IsMemory(unsigned char kind)
+{
+    // Keeps this mask apart from the one above: the original shifts twice.
+    __assume(kind != 0xff);
+    int found = (1 << kind) & 0x60;
+    if (found)
+        return found;
+    return 0;
+}
+
+// Volatile, because the original reads the field again for every use.
+static __forceinline Tuple *Read_next(Tuple *t) { return *(Tuple *volatile *)&t->next; }
+
+static __forceinline tagBLOCK *Read_head(tagLOOP *loop) { return *(tagBLOCK *volatile *)&loop->head; }
+static __forceinline Tuple *Read_end(tagBLOCK *block) { return *(Tuple *volatile *)&block->end; }
+
+// The assertion makes the comparison one with the number, as in the original.
+static __forceinline int KindOf(tagSYM *sym)
+{
+    int kind = sym->kind;
+    __assume(kind <= 0xff);
+    return kind;
+}
+
+// Whether t is a leaf that has a definition: not a machine register that has none.
+static __forceinline int HasDefinition(Tuple *t)
+{
+    if (!IsRegOrSym(t->kind) && !IsMemory(t->kind))
+        return 0;
+    return t->kind != 1 || !t->reg || KindOf(t->reg) != 1 || !(RegAttrib[t->reg->number] & 4);
+}
+
+// Volatile, because the original reads the low half again for the comparison with -1.
+static __forceinline int IsOne(Tuple *t) { return *(volatile int *)&t->icon.low == 1 && t->icon.high == 0; }
+
+// Whether the block has two successors, and block is one of them.
+static __forceinline int HasOnlyTwoSuccessors(tagBLOCK *head, tagBLOCK *block)
+{
+    int n = 0;
+    int seen = 0;
+    for (GREDGE *e = head->succs; e; e = e->next_succ) {
+        seen = seen || e->dst == block;
+        n++;
+    }
+    return n == 2 && seen;
+}
+
+// @ 0x100867d0 forced 0,1,2,3,5,6,7,8,9,10,11,12,13,44,45,4~,14,15,16,17,18,19,20,24,25,26,28,32,33,34,21,22,23/27,29,30,31,35,36,37,38,39,40,41,42,43; lines docs/forced/100867d0.txt
 int __fastcall LurLoopIsOneIfIteration(tagLOOP *loop)
 {
     tagLUR *lur;
+    tagBLOCK *head;
     Tuple *br;
     Tuple *cmp;
     Tuple *s0;
     tagSYM *ivsym;
-    GREDGE *e;
-    int n, seen;
     Tuple *step;
-    LUR_ANALYSIS_RESULT result;
-    Tuple *where;
+    // What the analysis says besides yes or no; nobody reads it. The second call has the two stack slots the other way
+    // round, so one of the two arguments is cast.
+    Tuple *unused2, *unused1;
 
     if (loop->child)
         return 0;
@@ -133,55 +200,47 @@ int __fastcall LurLoopIsOneIfIteration(tagLOOP *loop)
     if (!lur)
         return 0;
     step = lur->step;
-    if (step->ival != 1 && (step->icon.low & step->icon.high) != -1)
+    if (!IsOne(step) && step->ival != -1)
         return 0;
-    br = Tuple::FindPrevInstrBB(loop->head->end);
+    head = Read_head(loop);
+    br = Tuple::FindPrevInstrBB(head->end);
     if (!br)
         return 0;
     if (br->kind != 0x11)
         return 0;
-    for (cmp = loop->head->first; cmp != loop->head->end; cmp = cmp->next)
+    cmp = head->first;
+    for (head = Read_head(loop); cmp != Read_end(head); cmp = cmp->next)
         if ((cmp->iflags & 1) && cmp->opcode != 0x529)
             break;
     if (!(cmp->iflags & 1))
         return 0;
     if (cmp->opcode != 0x53d)
         return 0;
-    if (!KindIn((unsigned char)(cmp->type.bits >> 12), 0x1e))
+    if (!IsInteger(cmp->type))
         return 0;
     if ((br->condition & 0x1f) != 2)
         return 0;
-    if (br->src->next->sym->field_24->def != cmp)
+    if (br->src->next->sym->def != cmp)
         return 0;
-    ivsym = lur->iv ? lur->iv->sym : 0;
+    ivsym = 0;
+    if (lur->iv)
+        ivsym = lur->iv->sym;
     s0 = cmp->src;
-    if (KindIn(s0->kind, 6) && ivsym == s0->sym &&
-        LurTupIsRegionConstWithAnalysis(loop, s0->next, &result, &where))
+    if (IsRegOrSym(s0->kind) && ivsym == s0->sym &&
+        LurTupIsRegionConstWithAnalysis(loop, s0->next, (LUR_ANALYSIS_RESULT *)&unused1, &unused2))
         loop->limit = s0->next;
     else {
-        if (!KindIn(s0->next->kind, 6))
+        if (!IsRegOrSym(Read_next(s0)->kind))
             return 0;
-        if (ivsym != s0->next->sym)
+        if (ivsym != Read_next(s0)->sym)
             return 0;
-        if (!KindIn(s0->kind, 6)) {
-            if (!KindIn(s0->kind, 0x60))
-                return 0;
-        }
-        if (s0->kind == 1 && s0->reg && s0->reg->kind == 1 && (RegAttrib[s0->reg->number] & 4))
-            return 0;
-        if (!LurTupIsRegionConstWithAnalysis(loop, s0, &result, &where))
+        if (!HasDefinition(s0) ||
+            !LurTupIsRegionConstWithAnalysis(loop, s0, (LUR_ANALYSIS_RESULT *)&unused2, &unused1))
             return 0;
         loop->limit = s0;
     }
-    if (loop->tail == ((SsrLabel *)br->src->sym)->tuple->bb) {
-        n = 0;
-        seen = 0;
-        for (e = loop->head->succs; e; e = e->next_succ) {
-            if (seen || e->dst == loop->tail)
-                seen = 1;
-            n++;
-        }
-        if (n == 2 && seen)
+    if (loop->tail == br->src->ssr->tuple->bb) {
+        if (HasOnlyTwoSuccessors(loop->head, loop->tail))
             return LurLoopTailIsTrivial(loop);
     }
     return 0;
