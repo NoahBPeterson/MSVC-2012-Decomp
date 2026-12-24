@@ -1,116 +1,212 @@
-// LoLowerCall (lower.obj): lower a call - argument loading, stack adjust, scratch registers.
-#include "fleet/lower_main.h"
+// LoLowerCall (lower.obj): moves a call's result out of the return register, then lowers its arguments.
+struct tagSYMBOL;
+struct tagBLOCK;
+struct ThreadState;
+enum tagMEMPOOL { MP_HEAP = 0 };
+extern "C" void *__cdecl memset(void *, int, unsigned);
+inline void *__cdecl operator new(unsigned, void *p) { return p; }
+char *getmem(unsigned pool, unsigned size);
+unsigned long MapOpcode(unsigned long opcode);
 
-Tuple *__fastcall LoMakeTmpVarReg(TupleType type);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *dst, tagSYM *src, TupleType type, int a);
-unsigned long __fastcall LoMoveOpcode(TupleType a, TupleType b);
-void __fastcall ReplaceAndUnlinkDst(Tuple *t, Tuple *a, Tuple *b);
-void __fastcall Free(Tuple *t);
-int __fastcall LoProcessArgs(Tuple *t);
-void __fastcall LoAddCallScratchRegs(Tuple *t);
-bool __fastcall EquiVType(TupleType a, TupleType b);
-void *__cdecl memset(void *, int, unsigned);
-char *__fastcall getmem(unsigned pool, unsigned size);
+class TupleType {
+public:
+    unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline int BaseType() const { unsigned v = bits; return v >> 12 & 0x1f; }
+    __forceinline unsigned Size() const { return bits & 0xfff; }
+    static bool EquivType(const TupleType &, const TupleType &);
+};
 
-extern TupleType g_103fa7c4, g_103fa7c8, g_103fa7cc, g_103fa7d4, g_103fa7d8, g_103fa7dc, g_103fa7e0, g_103fa7e4;
-extern void *g_1003efe0;
-extern int FWvmSafe;
+struct tagSYM {
+    char field_0[100];
+};
 
-typedef tagSYM *(__fastcall *RegGetSubRegFn)(tagSYM *, int, int, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
+class Tuple {
+    static void *__fastcall operator new(unsigned, tagMEMPOOL);
+    virtual int virtual_function_to_aid_debuggability();
+public:
+    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 
-void __fastcall InsertBefore(Tuple *where, Tuple *t);
-void __fastcall InsertAfter(Tuple *where, Tuple *t);
-Tuple *__fastcall AppendSrc(Tuple *instr, Tuple *src);
-__declspec(noreturn) void __fastcall assert(const void *file, int line);
+    Tuple *next;                   // 0x04
+    unsigned long opcode;          // 0x08
+    unsigned char kind;            // 0x0c
+    unsigned char flags;           // 0x0d
+    unsigned char allocationFlags; // 0x0e
+    unsigned char condition;       // 0x0f
+    TupleType type;                // 0x10
+    unsigned field_14;
+    Tuple *prev;                   // 0x18
+    unsigned field_1c;
+    unsigned field_20;
+    __forceinline Tuple() {}
+    __forceinline Tuple(int k) { kind = (unsigned char)k; }
 
-// @ 0x100bdc80 open 74% regalloc: frame 0x10 vs 0x1c and different registers (t in esi vs ebx, dst in edi), the type-class switch assigns the same register symbols but through different branches, and InsertBefore/AppendSrc are free declarations here so their mangled names differ from Tuple's members
-Tuple *__fastcall LoLowerCall(Tuple *t)
+    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
+    static Tuple *MakePhysReg(ThreadState *, unsigned long, TupleType);
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
+    static Tuple *ReplaceAndUnlinkDst(Tuple *, Tuple *, Tuple *);
+    static Tuple *AppendSrc(Tuple *, Tuple *);
+    static void InsertAfter(Tuple *, Tuple *);
+    static void Free(Tuple *);
+};
+
+class RegTuple : public Tuple {
+    virtual int virtual_function_to_aid_debuggability();
+public:
+    tagSYM *sym;                   // 0x24
+    tagSYM *reg;                   // 0x28
+    __forceinline RegTuple() : Tuple(1) {}
+};
+
+class OpTuple : public Tuple {
+public:
+    unsigned field_24, field_28, field_2c;
+    Tuple *src;                    // 0x30
+    Tuple *dst;                    // 0x34
+};
+
+// The compiler's variables of one thread.
+struct ThreadState {
+    char field_0[0x7ac];
+    Tuple *unusedRegTuples;        // 0x7ac
+    char field_7b0[0x113f4 - 0x7b0];
+    tagSYM *regs;                  // 0x113f4: the symbols of the machine registers
+};
+extern __declspec(thread) ThreadState tls_0;
+
+template<class T> __forceinline T *allocateNode(Tuple *&list)
 {
-    t->opcode = 0x18;
-    Tuple *dst = t->dst;
-    if (!dst || !((1 << dst->kind) & 6))
-        return t;
-    TupleType ty = dst->type;
+    Tuple *p = list;
+    if (p) {
+        list = p->next;
+        memset(p, 0, sizeof(T));
+    } else {
+        p = (Tuple *)getmem(MP_HEAP, sizeof(T));
+    }
+    __assume(p != 0);
+    p->allocationFlags |= 1;
+    return ::new(p) T;
+}
+
+__forceinline Tuple *Tuple::MakeReg(unsigned long opcode, TupleType type, tagSYM *sym, tagSYM *reg)
+{
+    RegTuple *t = new(MP_HEAP) RegTuple;
+    t->opcode = MapOpcode(opcode);
+    t->sym = sym;
+    t->reg = reg;
+    t->type = type;
+    return t;
+}
+
+__forceinline Tuple *Tuple::MakePhysReg(ThreadState *state, unsigned long number, TupleType type)
+{
+    tagSYM *sym = &state->regs[number];
+    TupleType saved = type;
+    RegTuple *t = allocateNode<RegTuple>(state->unusedRegTuples);
+    t->opcode = 0x4fb;
+    t->type = saved;
+    t->sym = sym;
+    t->reg = sym;
+    return t;
+}
+
+extern TupleType g_103fa7b8;                    // a 32-bit integer
+extern TupleType g_103fa7c4, g_103fa7c8, g_103fa7cc, g_103fa7d4, g_103fa7d8, g_103fa7dc, g_103fa7e0, g_103fa7e4;
+extern const unsigned char g_1003efe0[];        // the name of this source file
+
+Tuple *LoMakeTmpVarReg(TupleType);
+tagSYM *RegGetSubReg(tagSYM *, int, int);
+tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
+unsigned long LoMoveOpcode(TupleType);
+Tuple *LoMdLoadOprToReg(Tuple *, Tuple *);
+void LoProcessArgs(Tuple *);
+void LoAddCallScratchRegs(Tuple *);
+__declspec(noreturn) void assert(const unsigned char *file, int line);
+
+// The register in which a call returns a value of this type, and the type of the whole register.
+static __forceinline tagSYM *ReturnRegister(ThreadState *state, TupleType type, TupleType &regType)
+{
     tagSYM *reg;
-    TupleType scratchTy;
-    switch (ty.BaseType()) {
+    switch (type.BaseType()) {
     case 1:
     case 2:
-        reg = (tagSYM *)(*(char **)(tls_0 + 0x113f4) + 0x64);
-        scratchTy = g_103fa7b8;
+    case 6:
+        reg = &state->regs[1];
+        regType = g_103fa7b8;
         break;
     case 5:
-        reg = (tagSYM *)(*(char **)(tls_0 + 0x113f4) + 0x7d00);
-        scratchTy = g_103fa7d8;
+        reg = &state->regs[320];
+        regType = g_103fa7d8;
         break;
-    case 6:
-        reg = (tagSYM *)(*(char **)(tls_0 + 0x113f4) + 0x3840);
-        scratchTy = g_103fa7e0;
-        break;
-    case 0xd:
-        if (EquiVType(ty, g_103fa7c8)) {
-            reg = (tagSYM *)(*(char **)(tls_0 + 0x113f4) + 0x2bc0);
-            scratchTy = g_103fa7c8;
+    case 12:
+        if (TupleType::EquivType(type, g_103fa7c4)) {
+            reg = &state->regs[112];
+            regType = g_103fa7c4;
         } else {
-            reg = (tagSYM *)(*(char **)(tls_0 + 0x113f4) + 0x3840);
-            scratchTy = g_103fa7e0;
+            reg = &state->regs[144];
+            regType = g_103fa7d4;
         }
         break;
-    case 0xc:
-        if (EquiVType(ty, g_103fa7c4)) {
-            reg = (tagSYM *)(*(char **)(tls_0 + 0x113f4) + 0x2bc0);
-            scratchTy = g_103fa7c4;
+    case 13:
+        if (TupleType::EquivType(type, g_103fa7c8)) {
+            reg = &state->regs[112];
+            regType = g_103fa7c8;
         } else {
-            reg = (tagSYM *)(*(char **)(tls_0 + 0x113f4) + 0x28a0);
-            scratchTy = g_103fa7dc;
+            reg = &state->regs[144];
+            regType = g_103fa7e0;
         }
+        break;
+    case 14:
+        if (TupleType::EquivType(type, g_103fa7cc)) {
+            reg = &state->regs[112];
+            regType = g_103fa7cc;
+        } else {
+            reg = &state->regs[144];
+            regType = g_103fa7e4;
+        }
+        break;
+    case 15:
+        reg = &state->regs[104];
+        regType = g_103fa7dc;
         break;
     default:
         assert(g_1003efe0, 0x8cc);
-        reg = (tagSYM *)(*(char **)(tls_0 + 0x113f4) + 0x28a0);
-        scratchTy = g_103fa7dc;
-        break;
     }
-    Tuple *tmp = LoMakeTmpVarReg(scratchTy);
-    tmp->reg = reg;
-    unsigned size = ty.bits & 0xfff;
-    tagSYM *subreg = ((RegGetSubRegFn)RegGetSubReg)(reg, (int)(size * 8), 0, InsertAfter, t);
-    tagSYM *eq = SymMakeEquiv(tmp->sym, subreg, ty, 0);
-    Tuple *r = Tuple::Allocate(0x2c, MP_HEAP);
-    if (r) {
-        r->kind = 1;
-        *(void **)r = &g_1002bad4;
-    } else {
-        r = (Tuple *)getmem(0, 0x2c);
+    return reg;
+}
+
+static __forceinline int In(unsigned char kind, int kinds)
+{
+    int found = 1 << kind & kinds;
+    __assume(found >= 0);
+    return found;
+}
+
+// @ 0x100bdc80 open 83% regalloc: every instruction is there but for the use of stack slots and the size in ebx; tried counts, speed off, align pad, spill _reg$1, reg _size$1 ebx, fit
+Tuple *LoLowerCall(Tuple *call)
+{
+    ThreadState *state = &tls_0;     // the original keeps its address in a register all through
+    OpTuple *t = (OpTuple *)call;
+    t->opcode = 0x18;
+    Tuple *result = t->dst;
+    if (result != 0 && In(result->kind, 6)) {
+        TupleType type = result->type;
+        TupleType regType;
+        tagSYM *reg = ReturnRegister(state, type, regType);
+        RegTuple *tmp = (RegTuple *)LoMakeTmpVarReg(regType);
+        tmp->reg = reg;
+        unsigned size = type.Size();
+        Tuple::MakeUnary(LoMoveOpcode(type), type, result,
+                         Tuple::MakeReg(0x4fb, type, SymMakeEquiv(tmp->sym, type, size, 0), RegGetSubReg(reg, size * 8, 0)),
+                         Tuple::InsertAfter, t);
+        Tuple::ReplaceAndUnlinkDst(t, result, tmp);
+        Tuple::Free(result);
     }
-    r->opcode = MapOpcode(0x4fb);
-    r->sym = eq;
-    r->reg = subreg;
-    r->type = ty;
-    Tuple *mv = Tuple::MakeUnary(LoMoveOpcode(ty, ty), ty, r, 0, InsertBefore, t);
-    ReplaceAndUnlinkDst(t, dst, mv);
-    Free(dst);
-    t->dst = mv;
     if (t->src->kind == 3)
-        LoMdLoadOprToReg(t->src, 0);
+        LoMdLoadOprToReg(t, t->src);
     LoProcessArgs(t);
     LoAddCallScratchRegs(t);
-    Tuple *free = (Tuple *)(*(char **)(tls_0 + 0x7ac));
-    TupleType spareTy = g_103fa7b8;
-    tagSYM *spare = (tagSYM *)(*(char **)(tls_0 + 0x113f4) + 0x1f4);
-    if (free) {
-        *(char **)(tls_0 + 0x7ac) = *(char **)((char *)free + 4);
-        memset(free, 0, 0x2c);
-    } else {
-        free = (Tuple *)getmem(0, 0x2c);
-    }
-    free->field_e |= 1;
-    free->kind = 1;
-    *(void **)free = &g_1002bad4;
-    free->opcode = 0x4fb;
-    free->type = spareTy;
-    free->sym = spare;
-    free->reg = spare;
-    AppendSrc(t, free);
+    Tuple::AppendSrc(t, Tuple::MakePhysReg(state, 5, g_103fa7b8));
     return t;
 }

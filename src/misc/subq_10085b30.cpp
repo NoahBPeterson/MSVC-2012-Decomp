@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 // MscExpandRestoreLoc: move a restore location to the common post-dominator of the current ones.
 #include "tuple.h"
 
@@ -51,78 +53,74 @@ struct tagFUNC {
     tagGRAPH *graph;            // 0x08
 };
 
-struct REGTEMP {
-    char field_0[0x2c];
-    volatile int field_2c;
-    char field_30[0x64 - 0x30];
-};
+struct tagREGSYM { char field_0[0x2c]; int field_2c; char field_30[0x34]; };
 
-extern __declspec(thread) unsigned long tls_dc50;
-extern __declspec(thread) REGTEMP *volatile tls_113f4;
+extern __declspec(thread) unsigned long tls_dc50;       // number of blocks
+extern __declspec(thread) tagREGSYM *tls_113f4;         // the registers
 extern const unsigned long long BIT_masks[];
 
 void __fastcall FbvSetAll(tagBV *bv, unsigned long bits);
 void __fastcall FbvAnd(tagBV *dst, tagBV *src);
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
 
-static __forceinline unsigned long RegBit(unsigned long reg)
-{
-    return 1ul << (tls_113f4[reg].field_2c + (reg > 16 ? 0x10 : 0));
-}
-#define BIT RegBit(reg)
+static __forceinline tagREGSYM *RegSym(unsigned long reg) { return &tls_113f4[reg]; }
 
-// @ 0x10085b30 open 72% regalloc: the original rematerializes the spIn bit at each of 6 uses (frame 0x1c); ours CSEs it (frame 0x10), plus profile block order
+// The register's bit in tagBLOCK::spIn. The original computes it again at each use: an if statement gives that for the
+// offset, where the result of ?: would be shared, and the barrier gives it for the load.
+static __forceinline unsigned long BitOf(unsigned long reg)
+{
+    unsigned long hi;
+    _ReadWriteBarrier();
+    if (reg <= 16)
+        hi = 0;
+    else
+        hi = 16;
+    return 1u << (RegSym(reg)->field_2c + hi);
+}
+
+static __forceinline int TestBit(tagBV *bv, unsigned long n)
+{
+    return (bv->words[n >> 6] & BIT_masks[n & 0x3f]) != 0;
+}
+
+// @ 0x10085b30 open 91% regalloc: with counts and speed off everything agrees but the registers of the main loop: there the original keeps the location in esi, the arc and the constant 1 in ebx, and spills the common block and the flag
 int __fastcall MscExpandRestoreLoc(tagFUNC *f, tagBV *tmp, tagSHRINKLOC **saves,
                                    tagSHRINKLOC **restores, int *pinned, unsigned long reg)
 {
-    tagSHRINKLOC *r;
-    tagSHRINKLOC *p;
-    tagBLOCK *b;
-    int grew = 0;
+    int changed = 0;
+    int result = 0;
 
     FbvSetAll(tmp, tls_dc50);
-    r = restores[reg];
-    for (p = r; p; p = p->next) {
-        tagBLOCK *blk = p->block;
-        if (!blk)
-            blk = p->edge->target;
-        FbvAnd(tmp, blk->postDominators);
-    }
-    for (b = f->graph->first->next; b; b = b->dfoNext) {
-        unsigned long long *bits = tmp->words;
-        unsigned long n = b->number;
-        if ((bits[n >> 6] & BIT_masks[n & 0x3f]) != 0)
+    for (tagSHRINKLOC *p = restores[reg]; p; p = p->next)
+        FbvAnd(tmp, (p->block ? p->block : p->edge->target)->postDominators);
+    tagBLOCK *b;
+    for (b = f->graph->first->next; b; b = b->dfoNext)
+        if (TestBit(tmp, b->number))
             break;
-    }
 
-    if (pinned[reg] == 0) {
-        int cnt = 0;
-        int ok = 1;
-        tagARC *e;
-        for (p = r; p; p = p->next) {
-            tagARC *pe = p->edge;
-            if (!pe) {
-                pe = p->block->succs;
-                if (!pe || pe->next) {
-                    ok = 0;
+    if (!pinned[reg]) {
+        int count = 0;
+        tagSHRINKLOC *p;
+        for (p = restores[reg]; p; p = p->next) {
+            tagARC *e = p->edge;
+            if (!e) {
+                e = p->block->succs;
+                if (!e || e->next)
                     break;
-                }
             }
-            if (pe->target != b) {
-                ok = 0;
+            if (e->target != b)
                 break;
-            }
-            cnt++;
+            count++;
         }
-        if (ok) {
-            for (e = b->preds; e; e = e->nextPred)
-                cnt--;
-            if (cnt < 0) {
+        if (!p) {
+            for (tagARC *e = b->preds; e; e = e->nextPred)
+                count--;
+            if (count < 0) {
                 Tuple *t = Tuple::FindPrevLabelOrInstr(b->first);
-                if ((t->flags & TUPLE_IS_INSTR) && !Tuple::HasFallThrough(t))
+                if ((t->flags & TUPLE_IS_INSTR) && !Tuple::HasFallThrough(t)) {
                     pinned[reg] = 1;
-                else {
-                    for (p = r; p; p = p->next)
+                } else {
+                    for (p = restores[reg]; p; p = p->next)
                         if (p->block == b->prev) {
                             pinned[reg] = 1;
                             break;
@@ -132,36 +130,37 @@ int __fastcall MscExpandRestoreLoc(tagFUNC *f, tagBV *tmp, tagSHRINKLOC **saves,
         }
     }
 
-    if (pinned[reg] != 0 || (r->next == 0 && r->block != 0))
-        return 0;
-
-    tagBLOCK *blk;
-    tagARC *e;
-    for (p = r; p; p = p->next) {
-        blk = p->edge ? p->edge->source : p->block;
-        if ((blk->spIn & BIT) == 0) {
-            blk->spIn |= BIT;
-            grew = 1;
-        } else {
-            for (e = blk->succs; e; e = e->next) {
-                tagBLOCK *d = e->target;
-                if (d != b && (d->spIn & BIT) == 0) {
-                    d->spIn |= BIT;
-                    grew = 1;
+    if (!pinned[reg]) {
+        tagSHRINKLOC *first = restores[reg];
+        if (first->next || !first->block) {
+            result = 1;
+            for (tagSHRINKLOC *p = restores[reg]; p; p = p->next) {
+                tagBLOCK *from = p->edge ? p->edge->source : p->block;
+                unsigned long in = from->spIn;
+                if (!(in & BitOf(reg))) {
+                    from->spIn = in | BitOf(reg);
+                    changed = 1;
+                } else {
+                    for (tagARC *e = from->succs; e; e = e->next) {
+                        tagBLOCK *to = e->target;
+                        if (to == b)
+                            continue;
+                        unsigned long in = to->spIn;
+                        if (!(in & BitOf(reg))) {
+                            to->spIn = in | BitOf(reg);
+                            changed = 1;
+                        }
+                    }
                 }
+            }
+            if (!changed) {
+                for (b = f->graph->first->next; b; b = b->dfoNext)
+                    if (FbvTestBit(tmp, b->number) && !(b->spIn & BitOf(reg))) {
+                        b->spIn |= BitOf(reg);
+                        break;
+                    }
             }
         }
     }
-    if (grew)
-        return 1;
-
-    for (b = f->graph->first->next; b; b = b->dfoNext) {
-        if (FbvTestBit(tmp, b->number) && (b->spIn & BIT) == 0) {
-            b->spIn |= BIT;
-            return 1;
-        }
-    }
-    return 1;
+    return result;
 }
-
-

@@ -1,4 +1,4 @@
-// @ 0x101661d0 open 97% regalloc: the source shape is right (mask, ud_link->prev chain, the volatile definition reads and both loops); the register assignment swaps add/store (edi/esi) and spills phi to [ebp-8] instead of [ebp-4]
+// @ 0x101661d0 open 100% regalloc: add and store use ESI and EDI in the opposite order, and EDI is saved later
 // DataDependence::DD_SecondaryIVIncrementedProperly: the secondary induction variable's
 // increment is proper when the phi has a positive step and a use in the same addition.
 #include "vect.h"
@@ -6,6 +6,12 @@
 struct tagSYM {
     char field_0[0x18];
     Tuple *volatile definition;
+};
+
+// A kind-7 operand holds a signed 64-bit step in the two words at 0x28.
+struct IntConstant {
+    char field_0[0x28];
+    __int64 value;
 };
 
 class DataDependence {
@@ -48,9 +54,10 @@ Tuple *DataDependence::DD_SecondaryIVIncrementedProperly(Tuple *phi, Tuple *, Tu
         return 0;
     Tuple *step = 0, *use = 0;
     for (Tuple *s = add->src; s; s = s->next) {
-        if (s->kind == 7 && (s->field_2c > 0 || (!s->field_2c && s->field_28)))
-            step = s;
-        if (s->kind == 2 && s->ud_link && s->ud_link->prev == phi && s->ud_link->prev)
+        if (s->kind == 7) {
+            if (((const IntConstant *)s)->value > 0)
+                step = s;
+        } else if (s->kind == 2 && s->ud_link && s->ud_link->prev == phi && s->ud_link->prev)
             use = s;
     }
     return step && use ? add : 0;

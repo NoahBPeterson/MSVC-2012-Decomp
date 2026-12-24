@@ -14,7 +14,7 @@ struct LineState {
 };
 extern __declspec(thread) LineState tls_0;
 
-// @ 0x101f8f30 open 94% regalloc: the original keeps 0 in edi over the second loop, here the constant is used in place
+// @ 0x101f8f30 open 94% regalloc: the original keeps 0 in edi over the second loop (set again after def used edi) and in eax for the test of def->line; here c2 makes no value of the constant at all and compares with an immediate, so reg/recalc/unspill have nothing to act on. Tried: a zero variable in and outside the loop, shared with Remove's second argument, all copy propagation off, speed, counts, ltcg, Remove's argument dropped (that one is right: conv dead=1)
 void WvmUndoCanonAssigns(tagFUNC *func)
 {
     for (Tuple *t = func->graph->lastBlock->last; t; t = t->prev) {
