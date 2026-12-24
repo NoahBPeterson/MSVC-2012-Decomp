@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /O2
 // getsym (p2symtab.obj): reads the symbol records of a module, or of one function, from the IL and enters them into
 // the symbol tables.
 class ValidateNoWorkerWrite;
@@ -355,7 +355,7 @@ static __forceinline SymbolList *NewEntry(tagSYMBOL *sym)
     return entry;
 }
 
-// @ 0x10123ee0 open 83% regalloc: with a guessed profile (speed on, frame align on) 90% of the original; func and the linkage flags take other registers, and the switches on the kinds, the link mode and the vector size are not split for their hottest case
+// @ 0x10123ee0 open 84% regalloc: with a guessed profile (speed on, frame align on) 90% of the original; func and the linkage flags take other registers, and the switches on the kinds, the link mode and the vector size are not split for their hottest case
 void getsym(tagILMAP *map, tagFUNC *func)
 {
     bool global = false;
