@@ -28,7 +28,6 @@
 10156380  open  94% frame: 0x20 instead of 0x24, with the extra function argument to GoptCheckLoop and different block placement
 101564e0  open  92% other: the build rotates the block and sparse-word tests, uses a different kind register and omits four bytes of stack padding
 1015b100  open  96% frame: with reg _step$1 edi, spill _loop$GSCopy$1, reg _compare$GSCopy$1#1 esi and reg _leaves$1 dh forced, only iv's stack slot differs (-0x24, original -0x18, shared with its second value) and the block order; slot and cjoin lines are refused in a /GS function
-1015c4c0  open  other: the original keeps the loop, its nested loop and the TLS pointer in registers across the whole routine and tail-merges the two data-flow updates; this build reloads them and duplicates the blocks
 1015c650  open  92% regalloc: loop spills early, header and exit paths move, and the final empty-block test stays inline
 1015e410  open  86% schedule: the TLS base is loaded once and kept in edi (the original reloads it), and the shared LoptMakeIVorRC tails are written out twice in this source
 1018eb30  open  88% regalloc: with frame align pad, a guessed profile and the registers forced, one instruction differs besides the block order: the original copies the operand's pointer from edx to eax (mov eax, edx) before it reads the displacement and its next
