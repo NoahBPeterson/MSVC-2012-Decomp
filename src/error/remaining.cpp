@@ -28,13 +28,15 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_80;
 
-// @ 0x101ed780 open 72% other: the original keeps its test at the top of the loop, a short compare and no hoisted address; every loop spelling tried here is inverted and compares ints
+__forceinline ThreadState *State() { ThreadState *s = &tls_80; __assume(s != 0); return s; }
+__forceinline WARNING_TABLE &Table() { return (*State()->modMap)[State()->mod]; }
+// @ 0x101ed780 forced frame align on; speed off; counts entry=1000 bi@5.0=0:0:0 fill; reg level ebx; order 0 6 < 5
 void __fastcall ResetUserWarningLevel(short mod, short level)
 {
     int i = 0;
-    while ((*tls_80.modMap)[tls_80.mod].e[i][0] != mod)
+    while (Table().e[i][0] != mod)
         ++i;
-    (*tls_80.modMap)[tls_80.mod].e[i][1] = level;
+    Table().e[i][1] = level;
 }
 
 extern void (*const resetTable[])(short, short) = { ResetUserWarningLevel };
