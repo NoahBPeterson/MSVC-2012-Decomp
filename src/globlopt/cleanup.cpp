@@ -107,22 +107,33 @@ unsigned char GoptCopyPropagation(Tuple *t);
 void GoptRehashLexicalHelper(Tuple *t, unsigned char, unsigned char, unsigned char, unsigned char);
 void HshAddToKillList(tagSYM *sym, tagSYM *killed);
 
-static __forceinline bool IsConditional(Tuple *t)
+// A branch on a condition: with condition setters, or one of the compare-and-branch opcodes.
+#define IS_CONDITIONAL(t) ((t)->condition || (t)->opcode == 0x54d || \
+    ((t)->opcode > 0x5bb && (t)->opcode < 0x71d && (t)->opcode != 0x627 && (t)->opcode != 0x63f && \
+     (t)->opcode != 0x6ae && (t)->opcode != 0x6af))
+
+static __forceinline unsigned char Kind(Tuple *t)
 {
-    return t->condition || t->opcode == 0x54d ||
-           t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f &&
-               t->opcode != 0x6ae && t->opcode != 0x6af;
+    unsigned char kind = t->kind;
+    __assume(t != 0);                       // keeps the read apart from its use: the original has it in a register
+    return kind;
 }
 
-// @ 0x10102030 open 86%
+static __forceinline tagSYM *Sym(Tuple *t)
+{
+    __assume(t != 0);                       // each read of the symbol stands by itself in the original
+    return t->sym;
+}
+
+// @ 0x10102030 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,46,47,18,19,22,23,24,25,26,20,27,28,29,30,31,32,33,21,34,43,35,36,37,38,39,40,41,42,48,49,50,51,52,44,45,63,55,53,54,56,57,58,59,64,65,66,67,68,69,70,71,72,73,74,60,61,62,75,76,80,82,77,78,79~,81/83,84,85,86,87,88,89,90,91,92,93,94,95,96; frame align pad; counts entry=1000 L3#1=100/900 L3#2=100/800 L3#3=800/0 L3#11=10/790 L5#1=10/780 L5#2=80/700 L7#1=10/690 L7#2=10/680 L7#3=670/10 L7#4=3/7 L7#5=7/0 L9#1=5/668 L9#2=5/663 L9#3=650/13 L15#1=20/13 L15#2=12/1 L20#1=5/20 L25#1=1/4 L25#2=3/1 L29#1=10/2 L41#1=300/700 L48#1=900/300 L48#2=250/50 L49#1=10/40 L57#1=100/900 L61#1=100/900 L68#1=900/300 L70#1=20/280 L72#1=20/260 L72#2=20/240 L73#1=10/230 L75#1=5/5 L81#1=1000/30 L84#1=800/300 L84#2=290/10 bi@237.0=0:0:0 bi@241.0=0:0:0 bi@277.0=0:0:0 bi@281.0=0:0:0 fill; speed off; reg _branch$1 edx; reg _src$1#2 ecx; reg _dst$1 edx; reg t980 edx; reg t981 edx; reg s1093 eax; reg k0#1 eax; reg k0#2 eax
 void LoptCleanUpLoop(tagLOOP *loop, tagFUNC *)
 {
     Tuple *branch = Tuple::FindPrevInstrBB(loop->test->last);
-    if (branch && branch->kind == 0x11 && IsConditional(branch) && !(branch->flags & 8)) {
+    if (branch && branch->kind == 0x11 && IS_CONDITIONAL(branch) && !(branch->flags & 8)) {
         Tuple *compare = branch->src->next->sym->definition;
         if (compare && compare->opcode == 0x53d) {
             Tuple *bottom = Tuple::FindPrevInstrBB(loop->last->last);
-            if (bottom && bottom->kind == 0x11 && IsConditional(bottom)) {
+            if (bottom && Kind(bottom) == 0x11 && IS_CONDITIONAL(bottom)) {
                 Tuple *bottomCompare = bottom->src->next->sym->definition;
                 if (bottomCompare && bottomCompare->opcode == 0x53d && compare->type.IsCompatibleWith(g_103e78fc)) {
                     // A comparison with a constant: compare a variable that the loop has anyway.
@@ -161,10 +172,10 @@ void LoptCleanUpLoop(tagLOOP *loop, tagFUNC *)
         available->pool = MEMPOOL_GOPT;
         tls_de08 = available;
         tagBLOCK *preheader = loop->preheader;
-        for (Tuple *t = preheader->first->next, *end = preheader->last, *next; t != end; t = next) {
+        for (Tuple *end = preheader->last, *t = preheader->first->next, *next; t != end; t = next) {
             next = t->next;
             if (t->opcode == 0x510 && LoptIsRegionConstant(t->dst)) {
-                if (t->src->kind == 7)
+                if (Kind(t->src) == 7)
                     GoptUpdateAvail(t, 0);
                 else
                     SbvSetBit(loop->constants, t->dst->sym->bit);
@@ -180,23 +191,28 @@ void LoptCleanUpLoop(tagLOOP *loop, tagFUNC *)
                     GoptCopyPropagation(t);
             tls_de44 = 0;
         }
-    }
 
-    for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
-        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-            if (t->opcode == 0x510 && t->dst->kind == 2 && t->src->kind == 2 && (t->src->sym->flags & 1)) {
-                tagSYM *sym = t->dst->sym;
-                if (sym->flags & 1)
-                    sym->flags_b |= 4;
-                else if (sym->expression)
-                    HshAddToKillList(t->src->sym, sym);
-            }
-            ExprTuple *expr = (ExprTuple *)t;
-            if (expr->change == 4) {
-                GoptRehashLexicalHelper(t, 1, 0, 0, 0);
-                expr->change = 0;
-            } else if (t->opcode == 0x510 && !expr->expression) {
-                GoptRehashLexicalHelper(t, 1, 0, 0, 0);
+        for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
+            for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+                if (t->opcode == 0x510) {
+                    Tuple *dst = t->dst;
+                    if (dst->kind == 2) {
+                        Tuple *src = t->src;
+                        if (src->kind == 2 && (Sym(src)->flags & 1)) {
+                            if (Sym(dst)->flags & 1)
+                                dst->sym->flags_b |= 4;
+                            else if (Sym(dst)->expression)
+                                HshAddToKillList(*(tagSYM *volatile *)&src->sym, Sym(dst));  // volatile: read again, as the original does
+                        }
+                    }
+                }
+                ExprTuple *expr = (ExprTuple *)t;
+                if (expr->change == 4) {
+                    GoptRehashLexicalHelper(t, 1, 0, 0, 0);
+                    expr->change = 0;
+                } else if (t->opcode == 0x510 && !expr->expression) {
+                    GoptRehashLexicalHelper(t, 1, 0, 0, 0);
+                }
             }
         }
     }

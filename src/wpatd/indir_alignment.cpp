@@ -1,13 +1,14 @@
 #include "alignment.h"
 unsigned char MscRestrictAlign(TupleType, unsigned char);
 
-// @ 0x10079a20 open 91% frame: shift result spills at -8 rather than reusing the type argument, and the size mask is materialized differently
+// @ 0x10079a20 open 95% frame: every instruction is there; the original spills the low half of the shift into the argument's own slot, [ebp+8], ours takes [ebp-8] (c2force: _type$ is live there, also with the bits copied to a local, volatile or not, or through a reference); the block order differs too
 unsigned char WpaTDRestrictAlignment(unsigned char alignment, TupleType type)
 {
     if (alignment == 0xff || alignment == encodeAlignment(64) ||
         ((type.bits & 0xfff) && (1i64 << (unsigned char)(alignment - 1)) > (int)(type.bits & 0xfff))) {
-        int size = type.bits & 0xfff;
-        unsigned char limit = size ? encodeAlignment(size * 2 - 1) : encodeAlignment(8);
+        // As a 16-bit field in the test: written alike, the two masks are computed once.
+        unsigned char limit = (unsigned short)type.bits & 0xfff ? encodeAlignment((int)(type.bits & 0xfff) * 2 - 1)
+                                                                : encodeAlignment(8);
         alignment = MscRestrictAlign(type, limit);
     }
     return alignment;

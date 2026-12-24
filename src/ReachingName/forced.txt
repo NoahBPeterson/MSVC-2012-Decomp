@@ -10,6 +10,7 @@ ReachingName/state.cpp  ?EnumerateOneDefinition@ReachingNameAnalyzer@ReachingNam
 ReachingName/state.cpp  ?EnumerateRegisterAndNamedDefinitions@ReachingNameAnalyzer@ReachingName@@AAEIXZ  101e1470  frame align pad; conv ?EnumerateOneDefinition@ReachingNameAnalyzer@ReachingName@@AAEIPAVTuple@@I@Z dead=0
 ReachingName/getmustownership.cpp  ?GetMustOwnership@ReachingNameAnalyzer@ReachingName@@AAEXXZ  101e16c0  frame align pad
 ReachingName/state.cpp  ?NamingStateGen@ReachingNameAnalyzer@ReachingName@@AAEXPAUtagBV@@PAVTuple@@I0@Z  101e1820  frame align pad
+ReachingName/mustownership.cpp  ?ReachingToMustOwnership@ReachingNameAnalyzer@ReachingName@@AAEPAUtagBV@@PAUReachingNamingDefInfo@2@@Z  101e1930  shrinkwrap off; spill this; corder this < key
 ReachingName/state.cpp  ?RecordOneGen@ReachingNameAnalyzer@ReachingName@@IAEXPAVTuple@@0PAUtagSYM@@I@Z  101e19e0  swap 20; swap 22; swap 28
 ReachingName/state.cpp  ?RecordOneGenKill@ReachingNameAnalyzer@ReachingName@@IAEXPAUtagBLOCK@@PAVTuple@@1@Z  101e1a40  frame align pad; conv ?GetGenKillSet@ReachingNameAnalyzer@ReachingName@@IAEXPAUtagBV@@0PAVTuple@@@Z dead=0
 ReachingName/subq_101e1b60.cpp  ?_Check_size@?$_Hash@V?$_Umap_traits@U?$pair@KK@std@@PAUtagBV@@V?$_Uhash_compare@U?$pair@KK@std@@VSymRegPairHash@ReachingNameAnalyzer@ReachingName@@U?$equal_to@U?$pair@KK@std@@@2@@2@V?$UTCPoolAllocator@$08U?$pair@U?$pair@KK@std@@PAUtagBV@@@std@@@@$0A@@std@@@std@@IAEXXZ  101e1b60  frame align pad

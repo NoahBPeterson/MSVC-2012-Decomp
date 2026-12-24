@@ -1,7 +1,8 @@
+// build: ltcg
 // wpatd: whole-program analysis of assembly conservativeness.
-// @ 0x1007a090 open 94% layout: the profile moved the trackable/entry-point generation blocks out of line and orders the pool loop differently; TLS base load order and two custom-ABI pushes also differ 94%
+// @ 0x1007a090 forced 0,1,5,8,9,19,10,11,18,12,13,14,15,20,21,22,23,24,25,26,27,28,29,16,17,2,3,4,6,7; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHHHHH@Z dead=5; conv ?WpaTDCollectSSABasedInfo@@YIXPAUtagFUNC@@HHHH@Z dead=1,3
 
-struct Tuple;
+class Tuple;
 struct tagBLOCK;
 struct tagFLOWGRAPH;
 struct tagSYM;
@@ -14,7 +15,7 @@ struct CGNODE;
 struct SYM;
 struct SYMPOOL;
 struct BESYMTAB;
-struct BESYMLIST;
+struct tagBESYMLIST;
 
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
@@ -82,8 +83,16 @@ struct tagBV {
     unsigned char pool;             // 0x4
 };
 
-extern int tls_index;
-extern "C" unsigned long __readfsdword(unsigned long offset);
+// The compiler's thread-local block, as far as it is read here.
+struct ThreadBlock {
+    char field_0[0xdcf4];
+    int field_dcf4;
+    char field_dcf8[0x1073c - 0xdcf8];
+    int field_1073c;
+    char field_10740[0x11534 - 0x10740];
+    BESYMTAB *symbols;              // 0x11534
+};
+__declspec(thread) ThreadBlock tls_0;
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -92,15 +101,28 @@ extern AccessControlled<tagBV *, ValidateNoWorkerAccess> WpaInitializedTrackable
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void WpaTDCollectOriginallyRefdScalars(tagFUNC *func, Tuple *t, tagBV *refs);
-int __fastcall WpaEntryIsTrackable(void *entry);int __fastcall is_entrypoint_helper(tagSYMBOL *sym, int flag);
+struct tagSYMBOL {
+    char field_0[0x20];
+    unsigned flags;
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
+
+// A stand-in for the function in wpautl.obj: like the original it leaves `entry` in ecx, which the call after it relies on.
+__declspec(noinline) int WpaEntryIsTrackable(tagSYMBOL *entry)
+{
+    return Ltcg.value && (entry->flags & 0x40) != 0;
+}
+
+int __fastcall is_entrypoint_helper(tagSYMBOL *sym, int flag);
 void WpaKillImplicitConstGlobs(tagSYMBOL *function, tagBV *known);
 void __fastcall SbvFree(tagBV *bv);
-void WpaInitialOptsAndSetup(tagFUNC *f, int a, int b, int c);
+enum WPA_PHASE { WPA_PHASE_1 = 1 };
+void WpaInitialOptsAndSetup(tagFUNC *f, WPA_PHASE phase, int b, int c);
 int __fastcall WpaSymCanBeRestrict(tagSYM *sym);
 unsigned SSSetIsWpaNoRestrict(tagSYMBOL *sym, unsigned value);
-int OptFuncExpr(tagFUNC *f, int pass);
-void WpaTDEnterTupList(tagFUNC *f, Tuple *t, BESYMLIST **list);
-void WpaTDPrepareSSA(tagFUNC *f, BESYMLIST *tracked);
+void OptFuncExpr(tagFUNC *f, int pass);
+void WpaTDEnterTupList(tagFUNC *f, Tuple *t, tagBESYMLIST **list);
+void WpaTDPrepareSSA(tagFUNC *f, tagBESYMLIST *tracked);
 void SsaOptimize(tagFUNC *, int, int, int, int, int, int);
 void SsaPrunePhis(tagFUNC *);
 void WpaTDCollectSSABasedInfo(tagFUNC *, int, int, int, int);
@@ -111,16 +133,16 @@ void WpaGenEntryPointConstGlobInfoUse(tagFUNC *func, tagBV *globals);
 
 void __fastcall WpaTDEnterFunc(tagFUNC *f)
 {
+    tagBESYMLIST *tracked = 0;
     SSR_FUNC *e = f->entry;
     CGNODE *cg = e->cg;
-    BESYMLIST *tracked = 0;
 
     cg->flags = (cg->flags & ~8u) | 4;
     tagBV *scalars = BvAllocPbv(MEMPOOL_9);
     scalars->pool = 9;
     WpaTDCollectOriginallyRefdScalars(f, f->graph->first->first, scalars);
     if ((cg->field_b2 & 3) == 0) {
-        if (WpaEntryIsTrackable(e)) {
+        if (WpaEntryIsTrackable((tagSYMBOL *)e)) {
             if (PogoMasterFlag != 1)
                 WpaGenConstParamInfoUse(f);
             WpaGenConstGlobInfoUse(f);
@@ -132,9 +154,8 @@ void __fastcall WpaTDEnterFunc(tagFUNC *f)
     WpaKillImplicitConstGlobs((tagSYMBOL *)e, scalars);
     SbvFree(scalars);
 
-    char *tls = *(char **)(__readfsdword(0x2c) + (unsigned)tls_index * 4);
-    WpaInitialOptsAndSetup(f, 1, *(int *)(tls + 0x1073c) == 0, 0);
-    BESYMTAB *tab = *(BESYMTAB **)(tls + 0x11534);
+    WpaInitialOptsAndSetup(f, WPA_PHASE_1, tls_0.field_1073c == 0, 0);
+    BESYMTAB *tab = tls_0.symbols;
     for (SYMPOOL *pool = tab->poolHead; pool != 0; pool = pool->next) {
         for (tagSYM *s = &pool->slot[0]; s < pool->bump; s++) {
             if (s->kind == 0x10)
@@ -149,15 +170,15 @@ void __fastcall WpaTDEnterFunc(tagFUNC *f)
                 if (!WpaSymCanBeRestrict(s) && *(unsigned char *)((char *)ssr + 0x34) == 1)
                     SSSetIsWpaNoRestrict(ssr, 1);
             } else {
-                for (tagSYM *m = base; m != 0; m = m->equivNext)
+                for (tagSYM *m = s->base; m != 0; m = m->equivNext)
                     m->fl6 |= 0x80;
             }
         }
     }
-    if (PogoMasterFlag != 1 && *(int *)(tls + 0xdcf4) != 0 && FWvmSafe == 0)
+    if (PogoMasterFlag != 1 && tls_0.field_dcf4 != 0 && FWvmSafe == 0)
         OptFuncExpr(f, 2);
     WpaTDEnterTupList(f, f->graph->first->first, &tracked);
-    if (*(int *)(tls + 0xdcf4) != 0 && FWvmSafe == 0) {
+    if (tls_0.field_dcf4 != 0 && FWvmSafe == 0) {
         WpaTDPrepareSSA(f, tracked);
         SsaOptimize(f, 0, 1, 0, 0, 0, 0);
         SsaPrunePhis(f);

@@ -276,6 +276,7 @@ struct RegEntry {
     unsigned char flags;     // 0x09
     char pad_a[0x2c - 0xa];
     int field_2c;            // 0x2c: register encoding
+    char pad_30[0x64 - 0x30];
 };
 
 // A register or stack symbol of the current function.
@@ -284,6 +285,13 @@ struct tagSYM {
     unsigned long field_20;  // 0x20: register number
     char pad_24[0x34];
 };
+
+// The thread's state as code that keeps a pointer to it addresses it: 8 bytes into the block.
+struct MdState {
+    char pad_0[0x1195c];
+    int field_1195c;         // tls_0.field_11964
+};
+extern __declspec(thread) MdState tls_8;
 
 // The tuple list of a function hangs off its body record.
 struct tagFUNCBody {
@@ -318,117 +326,144 @@ int __fastcall MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg);
 Tuple *__fastcall MakePhysReg(unsigned long reg, TupleType type);
 void __fastcall SsaRemoveAllUses(Tuple *t);
 
+// Whether a call keeps the register, by the table of the machine's registers.
+static __forceinline int IsCalleeSaved(unsigned reg)
+{
+    return ((RegEntry *)tls_0.regs)[reg].flags & 0x10;
+}
+
+// The register's bit in a function's mask of registers.
+static __forceinline unsigned RegMask(unsigned reg)
+{
+    unsigned high = reg > 0x10 ? 0x10 : 0;
+    int number = ((RegEntry *)tls_0.regs)[reg].field_2c;
+    return 1u << (number + high);
+}
+
+// (reading the table's address again) The register's bit in a function's mask of registers.
+static __forceinline unsigned RegMaskReread(unsigned reg)
+{
+    unsigned high = reg > 0x10 ? 0x10 : 0;
+    int number = (*(RegEntry *volatile *)&tls_0.regs)[reg].field_2c;
+    return 1u << (number + high);
+}
+
+static __forceinline unsigned Flags(tagFUNC *func)
+{
+    unsigned flags = func->field_e8;
+    __assume(func != 0);
+    return flags;
+}
+
+static __forceinline unsigned LineOf(Tuple *t)
+{
+    unsigned line = t->line;
+    __assume(t != 0);
+    return line;
+}
+
+static __forceinline void CountPush(tagFUNC *func)
+{
+    tls_0.field_11964++;
+    func->field_98++;
+}
+
+static __forceinline void CountPushState(tagFUNC *func)
+{
+    MdState *state = &tls_8;
+    __assume(state != 0);
+    state->field_1195c++;
+    func->field_98++;
+}
+
+// Takes the stack check's cookie register (0x161) off the frame pointer, after `where`.
+static __forceinline Tuple *AdjustFrame(Tuple *where)
+{
+    where = Tuple::MakeUnary(0x1fe, g_103fa804, MakePhysReg(5, g_103fa808), MakePhysReg(5, g_103fa808),
+                             Tuple::InsertAfter, where);
+    Tuple::AppendSrc(where, MakePhysReg(0x161, g_103fa810));
+    tls_0.field_11964++;
+    return where;
+}
+
 // Pushes the callee-saved registers that the prolog has to save before a call.
-// @ 0x100933b0 open 79% regalloc: tls_index is reloaded instead of kept in ebx, func and the tls base swap registers, and one local is missing (frame 0xc, the original 0x10)
+// @ 0x100933b0 open 86% regalloc: with ten register, swap and order lines forced every instruction but one is there (block order aside): the original loads fs:[0x2c] again in the last block (10093568), ours keeps it in ecx from the loop
 Tuple *__fastcall SavePushCallees(tagFUNC *func, Tuple *where, int count)
 {
     int saved = 0;
-    func->field_98 = (unsigned char)func->field_e8 >> 7;
-
-    int idx = 0x64;
-    for (unsigned reg = 1; reg <= 0x10; reg++, idx += 0x64) {
-        if ((RegAttrib[reg] & 3) != 1)
-            continue;
-        RegEntry *e = (RegEntry *)((char *)tls_0.regs + idx);
-        if (!(e->flags & 0x10))
-            continue;
-        unsigned bit = 1u << (e->field_2c + (reg > 0x10 ? 0x10 : 0));
-        if (!(func->field_ac & bit))
-            continue;
-        if (MdmIsOneOfFrameRegs(func, reg))
-            continue;
-        ++saved;
+    func->field_98 = (unsigned char)Flags(func) >> 7;
+    for (unsigned reg = 1; reg <= 0x10; reg++) {
+        if ((RegAttrib[reg] & 3) == 1 && IsCalleeSaved(reg) && (func->field_ac & RegMaskReread(reg)) &&
+            !MdmIsOneOfFrameRegs(func, reg))
+            saved++;
     }
     count -= saved;
 
     if (func->field_e8 & 0x4000000) {
         where = MdmMakePushReg(6, where);
-        tls_0.field_11964++;
-        func->field_98++;
+        CountPush(func);
         if (!(func->field_e4 & 0x80000)) {
-            Tuple *a = MakePhysReg(5, g_103fa808);
-            Tuple *b = MakePhysReg(5, g_103fa808);
-            Tuple *u = Tuple::MakeUnary(0x1fe, g_103fa804, b, a, Tuple::InsertAfter, where);
-            Tuple::AppendSrc(u, MakePhysReg(0x161, g_103fa810));
-            tls_0.field_11964++;
-        }
-        if (func->field_e8 & 0x10000000) {
-            Tuple *a = MakePhysReg(5, g_103fa808);
-            Tuple *b = MakePhysReg(6, g_103fa808);
-            Tuple *u = Tuple::MakeUnary(0x1fe, g_103fa804, b, a, Tuple::InsertAfter, where);
-            Tuple::AppendSrc(u, MakePhysReg(0x161, g_103fa810));
+            where = Tuple::MakeUnary(0x13b, g_103fa808, MakePhysReg(6, g_103fa808), MakePhysReg(5, g_103fa808),
+                                     Tuple::InsertAfter, where);
             Tuple *p = (*(tagFUNCBody **)func->body)->first;
-            while (p->opcode != 0x595)
+            do
                 p = Tuple::FindNext(p, 0x16);
-            Tuple *ex = Tuple::MakeExcept(0x577, g_103fa814);
-            ex->line = p->line;
-            Tuple::AppendSrc(ex, MakePhysReg(6, g_103fa808));
-            Tuple::InsertAfter(p, ex);
-            tls_0.field_11964++;
+            while (p->opcode != 0x595);
+            Tuple *except = Tuple::MakeExcept(0x577, g_103fa814);
+            except->line = (unsigned short)LineOf(p);
+            Tuple::AppendSrc(except, MakePhysReg(6, g_103fa808));
+            Tuple::InsertAfter(p, except);
         }
+        if (func->field_e8 & 0x10000000)
+            where = AdjustFrame(where);
         unsigned long r = func->field_78->field_20;
         if (r != 6 && r != 5) {
             where = MdmMakePushReg(r, where);
-            tls_0.field_11964++;
-            func->field_98++;
+            CountPush(func);
         }
         r = func->field_74->field_20;
         if (r != 6 && r != 5 && func->field_74 != func->field_78) {
             where = MdmMakePushReg(r, where);
-            tls_0.field_11964++;
-            func->field_98++;
+            CountPush(func);
         }
     } else {
         if (func->field_58) {
             where = MdmMakePushReg(func->field_58, where);
-            tls_0.field_11964++;
-            func->field_98++;
+            CountPushState(func);
         }
-        unsigned long r = func->field_78->field_20;
-        if (r != 5) {
-            where = MdmMakePushReg(r, where);
-            tls_0.field_11964++;
-            func->field_98++;
+        if (func->field_78->field_20 != 5) {
+            where = MdmMakePushReg(func->field_78->field_20, where);
+            CountPushState(func);
         }
-        if (func->field_e8 & 0x10000000) {
-            Tuple *a = MakePhysReg(5, g_103fa808);
-            Tuple *b = MakePhysReg(5, g_103fa808);
-            Tuple *u = Tuple::MakeUnary(0x1fe, g_103fa804, b, a, Tuple::InsertAfter, where);
-            Tuple::AppendSrc(u, MakePhysReg(0x161, g_103fa810));
-            tls_0.field_11964++;
+        if (func->field_e8 & 0x10000000)
+            where = AdjustFrame(where);
+        if (func->field_74->field_20 != 5 && func->field_74 != func->field_78) {
+            where = MdmMakePushReg(func->field_74->field_20, where);
+            CountPush(func);
         }
-        r = func->field_74->field_20;
-        if (r != 5 && func->field_74 != func->field_78)
-            where = MdmMakePushReg(r, where);
     }
 
-    idx = 0x64;
-    for (unsigned reg = 1; reg <= 0x10; reg++, idx += 0x64) {
-        if ((RegAttrib[reg] & 3) != 1)
-            continue;
-        RegEntry *e = (RegEntry *)((char *)tls_0.regs + idx);
-        if (!(e->flags & 0x10))
-            continue;
-        unsigned bit = 1u << (e->field_2c + (reg > 0x10 ? 0x10 : 0));
-        if (func->field_ac & bit)
-            continue;
-        if (MdmIsOneOfFrameRegs(func, reg))
-            continue;
-        if (count > 0) {
-            --count;
-            continue;
+    for (unsigned reg = 1; reg <= 0x10; reg++) {
+        if ((RegAttrib[reg] & 3) == 1 && IsCalleeSaved(reg) && !(func->field_ac & RegMask(reg)) &&
+            !MdmIsOneOfFrameRegs(func, reg)) {
+            if (count > 0) {
+                count--;
+            } else {
+                where = LoMakePushReg(reg, where);
+                where->opcode = MapOpcode(0x81);
+                CountPush(func);
+            }
         }
-        Tuple *p = LoMakePushReg(reg, where);
-        p->opcode = MapOpcode(0x81);
-        tls_0.field_11964++;
-        func->field_98++;
-        where = p;
     }
 
     if (func->field_e4 & 0x80000) {
-        tagSYM *r = *(tagSYM **)((char *)func->field_80 + 0x20);
-        if (!(((RegEntry *)((char *)tls_0.regs + r->field_20 * 0x64))->flags & 0x10))
-            where = MdmMakePushReg(r->field_20, where);
+        MdTls *thread = &tls_0;
+        __assume(thread != 0);
+        unsigned long r = func->field_80->field_20;
+        if (!(((RegEntry *)thread->regs)[r].flags & 0x10)) {
+            where = MdmMakePushReg(r, where);
+            CountPush(func);
+        }
     }
     return where;
 }
