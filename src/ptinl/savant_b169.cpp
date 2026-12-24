@@ -2,6 +2,9 @@
 // Functions of ptinl.obj: the shape of a partial inlinee, the redefinition walk of a tuple tree,
 // and the remainder that partial inlining leaves in a function.
 #include "tuple.h"
+#include "accessors.h"
+CHECKED_READ(kind)
+CHECKED_READ(reg)
 
 // Interprocedural summaries. bottomup.h has the same class, without the setter this file calls.
 struct tagBV;
@@ -183,7 +186,7 @@ static __forceinline int IsRegKind(unsigned char kind)
     return mask;
 }
 
-// @ 0x1017dd90 open 94% layout: the profiled switch compares the operand kind 2 first; this build compares 1 first, and the entry block sits last
+// @ 0x1017dd90 open 96% layout: the profiled switch compares the operand kind 2 first, this build 1 first (switch weights change nothing, a v@1 histogram makes c2 drop the profile, and ifs lose the copy in al); with counts entry=1000 fill and speed off also one reload of defs too many
 int __fastcall PtInlRedefdTree(Tuple *expr, tagBV *defs)
 {
     if (expr->kind == 0xe || expr->kind == 0x12)
@@ -209,8 +212,7 @@ int __fastcall PtInlRedefdTree(Tuple *expr, tagBV *defs)
             break;
         }
         case 1: {
-            tagSYM *reg = t->reg;
-            if (reg && reg->kind == 1)
+            if (Read_kind(t) == 1 && t->reg && t->reg->kind == 1)
                 return 1;
             break;
         }
