@@ -231,7 +231,7 @@ static __forceinline int IsSkipKind(Tuple *t)
     return mask;
 }
 
-// @ 0x10066600 open 95% regalloc: a constant 1 is held in a register in the loop over the definitions where the original compares with the number, and other registers follow from that
+// @ 0x10066600 open 95% regalloc: a constant 1 is held in a register in the loop over the definitions where the original compares with the number, and other registers follow from that; not settled by a guessed profile (2,500 tried for size) or by spilling the constants
 void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
 {
     tagSYM *sym = life->sym;
