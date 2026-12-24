@@ -108,7 +108,7 @@ public:
     void VisitingTuple(Tuple *t, unsigned long line, int offset, int size);
 };
 
-// @ 0x101dcf90 open 96% schedule: with frame align pad and the reload of the frame line in ecx, only instruction order differs (the emit store before the module reload, both frame fields loaded before their stores)
+// @ 0x101dcf90 forced frame align pad; reg t340 ecx; hold 1 10 < 11; hold 3 3 < 1
 void BinaryAnnotationEmitter::VisitingTuple(Tuple *, unsigned long line, int offset, int size)
 {
     if (!emit && line) {

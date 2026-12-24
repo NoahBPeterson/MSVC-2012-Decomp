@@ -7,11 +7,9 @@ extern TupleType g_103fa5f4, g_103fa5f8, g_103fa5fc;  // the 32-byte types: floa
 int CgiMMReplicateConstantArg(Tuple *instr, Tuple *result, TupleType, Tuple *element);
 unsigned long MapOpcode(unsigned long);
 
-static __forceinline bool IsYmm(const TupleType &type)
-{
-    return TupleType::EquivType(type, g_103fa5f4) || TupleType::EquivType(type, g_103fa5f8)
-        || TupleType::EquivType(type, g_103fa5fc);
-}
+#define IS_YMM(type) \
+    (TupleType::EquivType(type, g_103fa5f4) || TupleType::EquivType(type, g_103fa5f8) \
+     || TupleType::EquivType(type, g_103fa5fc))
 
 // Whether the type's base is one of the scalar ones. The mask stays a value, not a test.
 static __forceinline int IsScalar(Tuple *t)
@@ -22,40 +20,42 @@ static __forceinline int IsScalar(Tuple *t)
     return mask;
 }
 
-// @ 0x101af860 open 87%
+// @ 0x101af860 forced 0,49,1,2,4,5,6,8,9,10,12,13,14,38,39,42,43,40,41,15,16,17,18,22/3,7,11,19,20,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,44,45,46,47,48; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg _result$1 eax; reg _result$1#2 edx
 void CgiMMReplicateArg(Tuple *instr, Tuple *result, TupleType type, Tuple *element)
 {
     if (CgiMMReplicateConstantArg(instr, result, type, element))
         return;
     TupleType xmm(type.BaseType(), 16);
-    int elementSize = element->type.Size();
-    int size = elementSize;
+    int size = element->type.Size();
+    int elementSize = size;
     if (IsScalar(element) && size < 4) {
         Tuple *wide = LoMakeTmpVarReg(g_103fa5c4);
-        element = Tuple::MakeUnary(size == 2 ? 0x15d : 0x15b, g_103fa5c4, wide, element, Tuple::InsertBefore,
-                                   instr)->dst;
+        unsigned long extend = size == 2 ? 0x15d : 0x15b;
+        element = Tuple::MakeUnary(extend, g_103fa5c4, wide, element, Tuple::InsertBefore, instr)->dst;
         size = 4;
     }
     TupleType scalar(type.BaseType(), size);
     unsigned long opcode = LoMoveOpcode(scalar);
-    if (IsYmm(type))
+    if (IS_YMM(type))
         opcode = Vex_Opcodes[opcode];
     Tuple *load = Tuple::MakeUnary(opcode, scalar,
                                    Tuple::ChangeLeafType(Tuple::Copy(result->dst, MEMPOOL_0), scalar), element,
                                    Tuple::InsertBefore, instr);
     Tuple *part = Tuple::ChangeLeafType(Tuple::Copy(load->dst, MEMPOOL_0), xmm);
-    if (IsYmm(type)) {
+    if (IS_YMM(type)) {
         // The upper half gets a copy of the lower one.
         Tuple::MakeTernary(0x315, type, result->dst, result->dst, part, Tuple::MakeIntConst(g_103fa5c4, 1),
                            Tuple::InsertAfter, instr);
         instr->type = xmm;
     }
+    unsigned char fast;
     switch (elementSize) {
     case 1:
-        if (State()->module->fastUnaligned || IsYmm(type)) {
+        fast = State()->module->fastUnaligned;
+        if (fast || IS_YMM(type)) {
             element = LoMakeTmpVarReg(type);
             Tuple::MakeInstrNoSrc(0x111, type, element, Tuple::InsertBefore, instr);
-            instr->opcode = MapOpcode(IsYmm(type) ? 0x3aa : 0x239);
+            instr->opcode = MapOpcode(IS_YMM(type) ? 0x3aa : 0x239);
             Tuple::AppendSrc(instr, part);
             Tuple::AppendSrc(instr, element);
             Tuple::AppendDst(instr, part);
@@ -65,7 +65,7 @@ void CgiMMReplicateArg(Tuple *instr, Tuple *result, TupleType type, Tuple *eleme
         part = Tuple::MakeBinary(0x1f9, xmm, part, part, part, Tuple::InsertBefore, instr)->dst;
         // fall through
     case 2:
-        part = Tuple::MakeBinary(IsYmm(type) ? 0x3cb : 0x1fc, xmm, part, part, part, Tuple::InsertBefore, instr)->dst;
+        part = Tuple::MakeBinary(IS_YMM(type) ? 0x3cb : 0x1fc, xmm, part, part, part, Tuple::InsertBefore, instr)->dst;
         // fall through
     case 4:
         Tuple::AppendDst(instr, part);
@@ -75,7 +75,7 @@ void CgiMMReplicateArg(Tuple *instr, Tuple *result, TupleType type, Tuple *eleme
         Tuple::AppendSrc(instr, Tuple::MakeIntConst(g_103fa5c4, 0));
         return;
     default:
-        if (State()->module->fastUnaligned || IsYmm(type)) {
+        if (State()->module->fastUnaligned || IS_YMM(type)) {
             bool isYmmDouble = TupleType::EquivType(type, g_103fa5f8);
             if (isYmmDouble || ((type.bits & 0x1f000) == 0xd000 && type.Size() <= 16)) {
                 instr->opcode = MapOpcode(TupleType::EquivType(type, g_103fa5f4) || isYmmDouble
