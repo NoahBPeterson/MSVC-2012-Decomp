@@ -1,160 +1,208 @@
 // Inserting one prefetch into a loop (lur.obj).
-#include "lur.h"
-#include "tuple.h"
-
+struct tagSYM;
+struct tagBLOCK;
+struct tagPROBEINFO;
+class TupleType {
+public:
+    unsigned bits;
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+};
+class Tuple {
+public:
+    void *field_0;
+    Tuple *next;
+    int opcode;
+    unsigned char kind;
+    unsigned char flags;
+    unsigned char field_e;
+    unsigned char condition;
+    TupleType type;
+    int field_14;
+    Tuple *prev;
+    tagBLOCK *block;
+    int line;
+    union { tagSYM *sym; unsigned char size; };
+    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
+    union { int field_2c; tagSYM *indirect; tagBLOCK *home; };
+    Tuple *src;
+    Tuple *dst;
+    int field_38;
+    int field_3c;
+    int field_40;
+    int field_44;
+    unsigned short intrinNum;
+};
+struct tagSYMLINK {
+    int field_0;
+    int field_4;
+    int field_8;
+    void *field_c;
+    int field_10;
+};
+struct tagSYM {
+    int field_0;
+    int field_4;
+    unsigned char kind;
+    unsigned char field_9;
+    unsigned char field_a;
+    unsigned char field_b;
+    union { tagSYMLINK *owner; tagSYM *first; };
+    tagSYM *next;
+    int field_14;
+    Tuple *def;
+    int field_1c;
+    int number;
+    int field_24;
+    int field_28;
+    int field_2c;
+    int field_30;
+    int field_34;
+    int field_38;
+    Tuple *last;
+};
 struct tagLOOP;
-
-int __fastcall LurIsInstrInLoop(tagLOOP *loop, Tuple *t);
-int __fastcall LurFindTuple(Tuple *t, Tuple **list, int count);
-Tuple *__fastcall LurInsertIndirPrefetch(tagLOOP *loop, Tuple *t, int a, int b);
-extern "C" __int64 __cdecl alldiv(long, long, long, long);
-extern const unsigned long RegAttrib[];
-
-namespace {
+struct tagEDGE;
+struct tagBLOCK {
+    tagBLOCK *next;
+    int field_4;
+    tagEDGE *preds;
+    char field_c[0x10];
+    Tuple *first;
+    Tuple *last;
+    char field_24[0xac];
+    __int64 count;          // 0xd0: how often the profile saw it run
+};
+struct tagEDGE {
+    int field_0;
+    int field_4;
+    tagBLOCK *block;
+};
+struct tagTUPLIST;
+struct tagLOOPINFO {
+    int field_0;
+    char field_4[0x40];
+    Tuple *primary;         // 0x44
+    Tuple *variable;        // 0x48
+    char field_4c[0x10];
+    tagTUPLIST *modified;   // 0x5c
+};
+struct tagSEC;
+struct tagLOOP {
+    tagLOOP *next;
+    tagLOOP *child;
+    int field_8;
+    int field_c;
+    tagBLOCK *entry;        // 0x10
+    tagBLOCK *head;         // 0x14
+    tagBLOCK *tail;         // 0x18
+    char field_1c[0x24];
+    tagLOOPINFO *info;      // 0x40
+    tagSEC *secondary;      // 0x44
+    int field_48;
+    unsigned char flags;    // 0x4c
+};
+static __forceinline bool IsKind(unsigned char kind, int wanted)
+{
+    unsigned char copy = kind;
+    __assume(copy <= 0x7f);
+    return copy == wanted;
+}
+extern const unsigned long g_10001a40[];    // RegAttrib
 
 struct PhaseState {
-    char pad_0[0x35c];
-    unsigned short mode;                           // 0x35c
+    char field_0[0x35c];
+    unsigned short mode;                            // +0x35c
 };
-
-struct RegSym {
-    unsigned char kind;                            // 0
-    char pad_1[0x1f];
-    unsigned number;                               // 0x20
-};
-
-struct RefNode {
-    int flags;                                     // 0
-    char pad_4[0x10];
-    RefNode *next;                                 // 0x14
-    RefNode *inner;                                // 0x18
-    char pad_1c[0x18];
-    int field_34;                                  // 0x34
-};
-
-struct Candidate {
-    int opcode;                                    // 8
-    unsigned char kind;                            // 0xc
-    char pad_d[0xb];
-    RefNode *ref;                                  // 0x18
-    char pad_1c[0xc];
-    RegSym *reg;                                   // 0x28
-    tagSYM *sym;                                   // 0x2c
-    Candidate *field_30;                           // 0x30
-};
-
-struct CountHolder {
-    char pad_0[0xd0];
-    __int64 count;                                 // 0xd0
-};
-
-struct LimitSym {
-    char pad_0[0xd0];
-    __int64 limit;                                 // 0xd0
-};
-
-} // namespace
-
-extern __declspec(thread) char tls_pad_850[0x850];
 extern __declspec(thread) PhaseState *tls_850;
-extern __declspec(thread) char tls_pad_1073c[0xfee8];
-extern __declspec(thread) int tls_1073c;
+extern __declspec(thread) int tls_1073c;            // 2: a profile is in use
 
-// @ 0x1008a0f0 open layout: the profiled build moves all but the TLS guard into a cold piece, keeps the worklist in a fixed 16-entry frame array and rotates several loops; this compiler lays the body out inline, so the block placement and the register assignment of the hot/cold paths cannot be reproduced without the profile
-void __fastcall LurInsertOnePrefetch(Tuple *t, tagLOOP *loop, int start)
+int LurIsInstrInLoop(tagLOOP *loop, Tuple *t);
+int LurFindTuple(Tuple *t, Tuple **list, int count);
+Tuple *LurInsertIndirPrefetch(tagLOOP *loop, Tuple *load, int, int);
+
+static __forceinline int IsRegOrSym(Tuple *leaf)
 {
-    if (tls_850->mode != 1)
+    int mask = (1 << leaf->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int IsMemory(Tuple *leaf)
+{
+    int mask = (1 << leaf->kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline unsigned short CurrentMode()
+{
+    unsigned short mode = tls_850->mode;
+    __assume(mode < 0x100);
+    return mode;
+}
+static __forceinline bool IsIntrinsic(Tuple *t, unsigned short number)
+{
+    return t->kind == 0x12 && number == t->intrinNum;
+}
+static __forceinline bool RunsAtLeast(tagBLOCK *block, __int64 times) { return block->count >= times; }
+
+// Collects the instructions of the loop that the address of `t` is computed from, breadth first, and prefetches for
+// the loads among them. Gives up at an instruction of another kind than the four in the switch, and when there are more
+// than 16. The link knows that LurInsertIndirPrefetch reads neither of its last two arguments: what the original passes
+// there is not visible.
+// @ 0x1008a0f0 forced 0,36/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35; conv ?LurInsertIndirPrefetch@@YIPAVTuple@@PAUtagLOOP@@PAV1@HH@Z dead=2,3; frame align pad; reg before ecx; cse L9#4 off; cse L9#5 off
+void LurInsertOnePrefetch(Tuple *t, tagLOOP *loop, int distance)
+{
+    Tuple *list[16];
+    list[0] = t;
+    if (CurrentMode() != 1 || !distance)
         return;
-    if (!start)
-        return;
-
-    Candidate *collected[16];
-    int count = 0;
-    for (unsigned index = 0; index < 16; ++index)
-        collected[index] = 0;
-
-    Candidate *cur = *(Candidate **)((char *)t + 0x30);
-    while (cur) {
-        unsigned char k = cur->kind;
-        unsigned bits = 1u << k;
-        bool checkReg = (bits & 6) != 0;
-        if (!checkReg && (bits & 0x60) == 0) {
-            cur = *(Candidate **)((char *)cur + 4);
-            continue;
-        }
-        if (checkReg) {
-            RegSym *reg = cur->reg;
-            if (!reg || reg->kind != k || (RegAttrib[reg->number] & 4)) {
-                cur = *(Candidate **)((char *)cur + 4);
+    int count = 1;
+    for (int i = 0; i < count; i++) {
+        for (Tuple *leaf = list[i]->src; leaf; leaf = leaf->next) {
+            if (!IsRegOrSym(leaf) && !IsMemory(leaf))
                 continue;
-            }
-        }
-        RefNode *ref = cur->ref;
-        if (!ref || (ref->flags & 3) == 1) {
-            cur = *(Candidate **)((char *)cur + 4);
-            continue;
-        }
-        Candidate *inner = (Candidate *)ref->inner;
-        if (!inner || ((RefNode *)inner)->field_34 == 0 || LurIsInstrInLoop(loop, (Tuple *)inner)) {
-            cur = *(Candidate **)((char *)cur + 4);
-            continue;
-        }
-        if (LurFindTuple((Tuple *)inner, (Tuple **)collected, count + 1)) {
-            cur = *(Candidate **)((char *)cur + 4);
-            continue;
-        }
-        int op = inner->opcode - 0x510;
-        bool keep = op == 0 || op == 2 || op == 0x19 || op == 0x1c;
-        if (op == 0x1c) {
-            Candidate *via = *(Candidate **)((char *)inner + 0x30);
-            via = *(Candidate **)((char *)via + 4);
-            keep = via && via->kind == 7;
-        }
-        if (!keep)
-            return;
-        if (count >= 16)
-            return;
-        collected[count++] = inner;
-        cur = *(Candidate **)((char *)cur + 4);
-    }
-
-    for (unsigned scan = 1; scan < (unsigned)count; ++scan) {
-        Candidate *next = collected[scan];
-        cur = next;
-        while (cur) {
-            unsigned char k = cur->kind;
-            unsigned bits = 1u << k;
-            bool checkReg = (bits & 6) != 0;
-            if (!checkReg && (bits & 0x60) == 0) {
-                cur = *(Candidate **)((char *)cur + 4);
+            if (leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (g_10001a40[leaf->reg->number] & 4))
                 continue;
+            Tuple *link = leaf->prev;               // the definition that reaches the leaf
+            if (!link)
+                continue;
+            int kind = link->field_14 & 3;
+            if (IsKind((unsigned char)kind, 1))
+                continue;
+            Tuple *def = link->prev;
+            if (!def->dst)
+                break;
+            if (!LurIsInstrInLoop(loop, def) || LurFindTuple(def, list, count))
+                continue;
+            switch (def->opcode) {
+            case 0x510:
+            case 0x512:
+            case 0x529:
+                break;
+            case 0x52c:
+                if (!IsKind(def->src->next->kind, 7))
+                    return;
+                break;
+            default:
+                return;
             }
-            if (checkReg) {
-                RegSym *reg = cur->reg;
-                if (!reg || reg->kind != k || (RegAttrib[reg->number] & 4)) {
-                    cur = *(Candidate **)((char *)cur + 4);
-                    continue;
-                }
-            }
-            cur = *(Candidate **)((char *)cur + 4);
+            if (count >= sizeof(list) / sizeof(list[0]))
+                return;
+            list[count++] = def;
         }
     }
-
-    for (unsigned i = 0; i < (unsigned)count; ++i) {
-        Candidate *c = collected[i];
-        if (c->opcode != 0x512)
+    for (int i = 0; i < count; i++) {
+        Tuple *load = list[i];
+        if (load->opcode != 0x512)
             continue;
-        if (((Candidate *)((char *)c + 0x18))->kind != 0x12)
+        Tuple *before = load->prev;
+        if (IsIntrinsic(before, 0x20b))
+            continue;                               // it has its prefetch
+        if (tls_1073c == 2 && !RunsAtLeast(load->home, loop->head->count / 8))
             continue;
-        if (*(unsigned short *)((char *)((Candidate *)((char *)c + 0x18)) + 0x48) == 0x20b)
-            continue;
-        if (tls_1073c != 2)
-            continue;
-        CountHolder *header = *(CountHolder **)((char *)loop + 0x14);
-        __int64 quotient = alldiv(8, 0, (long)(header->count >> 32), (long)header->count);
-        LimitSym *sym = (LimitSym *)c->sym;
-        if (sym->limit < quotient)
-            continue;
-        LurInsertIndirPrefetch(loop, (Tuple *)c, (int)sym, (int)sym);
+        LurInsertIndirPrefetch(loop, load, 0, 0);
     }
 }

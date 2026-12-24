@@ -20,7 +20,8 @@ struct msnode {
     MulOp op;           // +0x14
     msnode *next;       // +0x18
 };
-struct TupleType {
+class TupleType {
+public:
     unsigned bits;
     TupleType() {}
     TupleType(const TupleType &other) : bits(other.bits) {}
@@ -44,9 +45,12 @@ void MsEmitShift(__int64, __int64, Tuple **, Tuple *);
 
 // Emits the instructions for a mul/shift sequence: first those of the node it is built from, then this
 // node's own step. Returns the multiplier that *pp has been multiplied by.
-// @ 0x10195b80 open 85% layout: its 384 bytes match with frame align on, conv ?MsCreateRealCopy@@YIXPAPAVTuple@@0H@Z dead=2 and layout 0,1,18,9,10,15,16,17,8,7,11,14,12,13,2/3,5,4,6. Left: the cold piece (286 bytes: MO_ADDSH, MO_SUBSH and MO_RSUBSH), where the original shares `mov edx, [edi]` and the call between the first two, ours only the call (288 bytes)
+// @ 0x10195b80 forced 0,1,18,9,10,15,16,17,8,7,11,14,12,13,2/3,5,4,6; frame align on; conv ?MsCreateRealCopy@@YIXPAPAVTuple@@0H@Z dead=2
 __int64 MsEmitCode(msnode *n, Tuple **pp, Tuple *t)
 {
+    // Without the promise that nothing else reads through it, c2 keeps the store of the difference ahead of the
+    // read of t->type.
+    Tuple **__restrict place = pp;
     __int64 val = n->val;
     Tuple *copy;
     Tuple *last;
@@ -58,23 +62,23 @@ __int64 MsEmitCode(msnode *n, Tuple **pp, Tuple *t)
         return val;
     case MO_NEG:
         MsEmitCode(n->prev, pp, t);
-        last = Tuple::MakeTmpUnary(0x516, t->type, *pp, Tuple::InsertBefore, t);
+        last = Tuple::MakeTmpUnary(0x516, t->type, *place, Tuple::InsertBefore, t);
         break;
     case MO_ADDSH:
         MsCreateRealCopy(pp, &copy, 0);
         MsEmitShift(val - 1, MsEmitCode(n->prev, pp, t), pp, t);
-        last = Tuple::MakeTmpBinary(0x52c, t->type, *pp, copy, Tuple::InsertBefore, t);
+        last = Tuple::MakeTmpBinary(0x52c, t->type, *place, copy, Tuple::InsertBefore, t);
         break;
     case MO_SUBSH:
         MsCreateRealCopy(pp, &copy, 0);
         MsEmitShift(val + 1, MsEmitCode(n->prev, pp, t), pp, t);
-        last = Tuple::MakeTmpBinary(0x52d, t->type, *pp, copy, Tuple::InsertBefore, t);
+        last = Tuple::MakeTmpBinary(0x52d, t->type, *place, copy, Tuple::InsertBefore, t);
         break;
     case MO_RSUBSH:
         MsCreateRealCopy(pp, &copy, 0);
         MsEmitShift(1 - val, MsEmitCode(n->prev, pp, t), pp, t);
-        *pp = Tuple::MakeTmpBinary(0x52d, t->type, *pp, copy, Tuple::InsertBefore, t)->dst;
-        last = Tuple::MakeTmpUnary(0x516, t->type, *pp, Tuple::InsertBefore, t);
+        *place = Tuple::MakeTmpBinary(0x52d, t->type, *place, copy, Tuple::InsertBefore, t)->dst;
+        last = Tuple::MakeTmpUnary(0x516, t->type, *place, Tuple::InsertBefore, t);
         break;
     case MO_LEA2:
         shift = 1;
@@ -87,7 +91,7 @@ __int64 MsEmitCode(msnode *n, Tuple **pp, Tuple *t)
             shift = 3;
         }
         MsEmitCode(n->prev, pp, t);
-        last = Tuple::MakeTmpBinary(0x530, t->type, *pp, Tuple::MakeIntConst(g_103e81c0, shift),
+        last = Tuple::MakeTmpBinary(0x530, t->type, *place, Tuple::MakeIntConst(g_103e81c0, shift),
                                    Tuple::InsertBefore, t);
         break;
     case MO_LEA3:
@@ -103,7 +107,7 @@ __int64 MsEmitCode(msnode *n, Tuple **pp, Tuple *t)
         MsEmitCode(n->prev, pp, t);
         MsCreateRealCopy(pp, &copy, 0);
         {
-            Tuple *shifted = Tuple::MakeTmpBinary(0x530, t->type, *pp, Tuple::MakeIntConst(g_103e81c0, shift),
+            Tuple *shifted = Tuple::MakeTmpBinary(0x530, t->type, *place, Tuple::MakeIntConst(g_103e81c0, shift),
                                    Tuple::InsertBefore, t);
             last = Tuple::MakeTmpBinary(0x52c, t->type, copy, shifted->dst, Tuple::InsertBefore, t);
         }
@@ -111,6 +115,6 @@ __int64 MsEmitCode(msnode *n, Tuple **pp, Tuple *t)
     default:
         __assume(0);
     }
-    *pp = last->dst;
+    *place = last->dst;
     return val;
 }

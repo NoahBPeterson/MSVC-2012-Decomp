@@ -21,6 +21,7 @@ lur/top.cpp  ?LurUnroll@@YIXPAUtagFUNC@@@Z  100866b0  0,5,7,6,8/1,2,3,4; frame a
 lur/visited_func.cpp  ?LurClearVisited@@YIXPAUtagFUNC@@@Z  10086780  0,1,3,4,5,6,2
 lur/subq_100867d0.cpp  ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z  100867d0  0,1,2,3,5,6,7,8,9,10,11,12,13,44,45,4~,14,15,16,17,18,19,20,24,25,26,28,32,33,34,21,22,23/27,29,30,31,35,36,37,38,39,40,41,42,43; lines docs/forced/100867d0.txt
 lur/targets.cpp  ?LurReplaceShiftsByRotates@@YIXPAUtagLOOP@@@Z  10086940  0,1,2,5,6,8,9,10,3,4~,11,7; frame align pad
+lur/classify_t117.cpp  ?LurClassifyDo@@YIHPAUtagLOOP@@_J11@Z  100869c0  0,1,6,9,10,11,13,7,8,12,2,3,4,5; frame align pad
 lur/subq_10086d00.cpp  ?LurSimplePreprocessDo@@YIXPAUtagLOOP@@@Z  10086d00  0,1,2,3,4,5,6,7,8,9,17,10,44,20,21,40,41,42,43,18,19,22,31,32,33,23,24,25,30,34,35,11,12,13,14,15,16~,26,27,28,29,39/36,37,38; frame align pad; reg lp ebx; prio lp first; reg iv#1 esi; reg k0#1 edi; reg b edi; reg t esi; reg lur edx; reg t594 ecx; reg t593 ecx; reg t584 ecx; reg t585 ecx
 lur/stride_dominates.cpp  ?LurStrideDominates@@YIHPAUtagLOOP@@PAVTuple@@1@Z  10087010  0,2,1,3,7,4,6,8,10,11,26,34,35,27,28,29,33,30,31,32,37,36,38,39,5,9,40,12,13,14,16,17,18,19,22,23,24,25,20,21~,15
 lur/small.cpp  ?LurMultipleExits@@YIHPAUtagLOOP@@@Z  10087150  0,3,4,1,2,6,7,5
@@ -31,6 +32,7 @@ lur/counttuples.cpp  ?LurCountTuples@@YIHPAUtagLOOP@@PAH11111111111@Z  10087f90 
 lur/luradmissibletuple.cpp  ?LurAdmissibleTuple@@YIHPAUtagLOOP@@PAVTuple@@@Z  100881c0  0,3,4,5,7,8,24,26,27,2,25~,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,28,29,1/6; copyprop L6#58 off
 lur/lurisdoubleindirload.cpp  ?LurIsDoubleIndirLoad@@YIHPAUtagLOOP@@PAVTuple@@@Z  100882d0  0,1,2,3,4,5,22,25,26,23,24,28,29,6,7,8,9,10,11,27,12,13,15,19,20,21,14/16,17,18
 lur/canonical_bottom_tested.cpp  ?LurCanonicalBottomTestedWithAnalysis@@YIHPAUtagLOOP@@PAVTuple@@EPAW4LUR_ANALYSIS_RESULT@@@Z  100883a0  0,1,2,10,11,12,13,14,15,16,17,19,22,23,24,37,40,20,18,39,25,26,27,30,32,33,28,29,31,36,34,35,3,4,38/5,6,7,8,9,21; reg _count$1 edi; reg _target$1 ebx; reg _condition$1 dl; reg _canonical$1 dh; reg _exit$1 edx; reg _loop$1#1 edi; reg _loop$1#2 eax; reg _loop$1#3 edi
+lur/insert_prefetchs.cpp  ?LurInsertPrefetchs@@YIXPAUtagLOOP@@_J11@Z  10088650  0,1,2,3,4,8,16,17,18,19,20,21,23,24,25,26,27,28,29,5,6,7,22/9,10,11,12,13,14,15; frame align pad
 lur/lurclassifyloop.cpp  ?LurClassifyLoop@@YI?AW4lurClassTag@@PAUtagLOOP@@PA_J@Z  10088700  0,2,4,5,6,7,8,9,10,11,12,14,15,19,16,18,1,17,13,3
 lur/secondaryiv.cpp  ?LurSecondaryIvPositions@@YIXPAUtagLOOP@@@Z  10088800  0,1,2,4,5,6,3
 lur/targets.cpp  ?LurPreferBlockMoveIntrinsics@@YIHPAUtagLOOP@@@Z  10088870  0,9,1,2,3,10,11,4,5,6,8,7,12,13; shrinkwrap off; counts entry=1000 fill; speed off
@@ -54,6 +56,7 @@ lur/postincremented.cpp  ?LurPostIncremented@@YIHPAVTuple@@000PAUtagLOOP@@@Z  10
 lur/derive.cpp  ?LurDeriveFinal@@YIPAVTuple@@PAUtagLOOP@@PAV1@PA_JPAH@Z  10089ee0  0,2,3,4,1; frame align pad
 lur/stride_dominates.cpp  ?LurStridePostDominatesFullAnalysis@@YIHPAUtagLOOP@@PAVTuple@@1@Z  10089f30  0,2,1,3,8,4,7,9,11,12,13,14,15,17,18,19,20,23,24,25,26,39,40,41,35,36,37,27,28,29,30,34,31,33,32,38,10,21,22~,16,5,6~
 lur/prefetchptrs.cpp  ?LurInsertPrefetchsForPointers@@YIXPAUtagLOOP@@H@Z  1008a080  0,7,1,2,3,4,5,6,8
+lur/prefetch.cpp  ?LurInsertOnePrefetch@@YIXPAVTuple@@PAUtagLOOP@@H@Z  1008a0f0  0,36/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35; conv ?LurInsertIndirPrefetch@@YIPAVTuple@@PAUtagLOOP@@PAV1@HH@Z dead=2,3; frame align pad; reg before ecx; cse L9#4 off; cse L9#5 off
 lur/lur_preprocess_for.cpp  ?LurPreprocessFor@@YIXPAUtagLOOP@@PAUtagBLOCK@@PAVTuple@@@Z  1008a140  0,1,9,10,18,19,20,25,26,21,22,24,2,3,23/4,5,6,7,8,11,12,13,14,15,16,17; frame align pad; reg _test$1 edx
 lur/region_const.cpp  ?LurTupIsRegionConstWithAnalysis@@YIHPAUtagLOOP@@PAVTuple@@PAW4LUR_ANALYSIS_RESULT@@PAPAV2@@Z  1008a220  0,1,6,7,8,9,13,15,16,17,42,43,11,12,18,19,22,23,24,26,27,28,29,10,20,21,25,30,31,34,35,36,37,38,32,33,39,40,41,14/2,3,4,5; cse L13#1 off; cse L13#2 off; cse L13#3 off; cse L13#4 off
 lur/lur_demand_driven_const_prop.cpp  ?LurDemandDrivenConstProp@@YIPAVTuple@@PAV1@PA_JPAH@Z  1008a3a0  0,21,23,24,1,6,7,8,9,13,15,16,17,18,27,26,29,22,10,11,12,25,19,20~,14~,28/2,3,4,5; reg _t$1 esi; reg _value$1 edi; recalc k0 on
@@ -112,11 +115,13 @@ lur/strengthreduceinit.cpp  ?LurStrengthReduceInitialValue@@YIPAVTuple@@PAUtagLO
 lur/widen_t111.cpp  ?LurFindIvWidenInsertionPoint@@YIPAVTuple@@PAUtagBLOCK@@@Z  1019bb80  0,1,3,4,5,6,7,8,2
 lur/rotate.cpp  ?LurGetRotateOpcode@@YIGHH@Z  1019bbc0  0,1,2,4,3,6,7/5
 lur/insert.cpp  ?LurInsertTreeForSrc@@YIXPAVTuple@@0@Z  1019c620  0,1,3,4,2
+lur/classify_t116.cpp  ?LurClassifyReduction@@YIHPAUtagLOOP@@_J11@Z  101a0170  0,1,2,3,4,5,13,14,15,6,7,12,9,8,10,11; counts entry=1000 fill @9=999 @10=1 @13=1 @14=0; speed off; reg _tag$1 eax
 lur/lur_determine_reduction_unroll_amount.cpp  ?LurDetermineReductionUnrollAmount@@YIHPAUtagLOOP@@_J1PAH222@Z  101a0240  0,3,4,6,7,8,2,11,16,17,18,12,13,14,1,9,10,5,15,19,29,21,22,27,28,30,20/23,24,25,26; counts entry=1000 fill bi@49.0=0:0:0; speed off
 lur/unroll_t110.cpp  ?LurCompletelyUnroll@@YIHPAUtagLOOP@@_J@Z  101a0370  0,1,2,3,4,5,7,6
 lur/lurblockcountofloop.cpp  ?LurBlockCountOfLoop@@YIHPAUtagLOOP@@@Z  101a03b0  0,4,1,2,3,5,11,12,6,7,8,10,9
 lur/tuplecount.cpp  ?LurTupleCountOfLoop@@YIHPAUtagLOOP@@@Z  101a0410  0,3,4,5,6,1,2,7,13,14,8,9,10,12,11
 lur/stride_t114.cpp  ?LurReductionOnlyInStride@@YIHPAUtagLOOP@@PAVTuple@@PAUtagSYM@@@Z  101a2fa0  0,1,10,11,2,3,4,9,5,8,6,7,14,12,13,15,16
+lur/overflow.cpp  ?LurIVMayOverflow@@YI_NPAUtagLOOP@@EPAVTuple@@11@Z  101a3c80  0,1,4,6,7,8,9,10,11,12,13,14,25,3,30,31,5~,26,27,28,29,19,20,21,22,23,24~,46,2,15,16,32,33,37,38,17,18,34,35,36/39,40,41,42,43,44,45,54,55,56,57,58,59,60,61,47,48,49,50,51,52,53; counts entry=1000 fill L2#1=10/990 L2#2=10/980 L5#2=380/100 L12#1=100/780 L12#2=100/680 L19#1=100/500 L19#2=100/400 L26#1=200/400 L26#2=100/300 L27#1=200/100 L29#3=50/0 L33#1=0/200 L33#2=0/200 L36#1=100/0; speed off; reg t289 ecx; reg _limit$1 ecx
 lur/classifywhile.cpp  ?LurClassifyWhile@@YIHPAUtagLOOP@@_J11@Z  101a50b0  0,1,3,2
 lur/whiledet.cpp  ?LurDetermineWhileUnrollAmount@@YIHPAUtagLOOP@@_JPAH22@Z  101a5120  0,4,6,30,33,34,35,37,38,36,1,3,31,32,5,2/7,8,9,10,11,12,13,15,16,17,19,20,21,22,24,25,26,27,28,29,14,18,23; reg count ebx
 lur/targets.cpp  ?LurTempDefIsMoveCandidate@@YIPAVTuple@@PAUtagLOOP@@PAV1@@Z  101a8610  0,1,14,15,16,17,18,19,21,20,2,3,4,8,9,10,5,6,7/11,12,13~
