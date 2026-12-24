@@ -44,4 +44,5 @@ reader/stack.cpp  ?RdrFreePostList@@YIXPAUtagTUPSTACK@@@Z  101e1f10  reg t148 ea
 reader/stack.cpp  ?RdrFreePreList@@YIXPAUtagTUPSTACK@@@Z  101e1f50  reg t148 eax
 reader/merge.cpp  ?RdrMergePrelists@@YIXPAUtagTUPSTACK@@@Z  101e20b0  frame align pad
 reader/overflow.cpp  ?RdrOverflowcheck@@YIXPAPAUtagTUPSTACK@@@Z  101e2100  reg s336 edx
+reader/strcmp.cpp  ?RdrStrcmpValue@@YIHPAD0I@Z  101e23b0  speed off; counts entry=0 bi@17.0=0:0:0 fill
 reader/annot.cpp  ?RdrUnlinkAndFreeArgsOf_IV_ANNOTATION@@YIXPAVTuple@@@Z  101e25d0  shrinkwrap off

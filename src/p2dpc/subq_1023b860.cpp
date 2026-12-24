@@ -1,4 +1,4 @@
-// @ 0x1023b860 open 81% regalloc: c2 caches the __imp_?gptr address in ebx, the original keeps _Meta there (same wall as subq_1023b900)
+// @ 0x1023b860 open 86% regalloc: c2 caches the __imp_?gptr address in ebx, the original keeps _Meta there
 // build: ltcg
 // Library template member from p2dpc.obj: std::basic_stringbuf<char>::pbackfail.
 // The original build imported basic_streambuf's members from the STL DLL and kept
@@ -85,12 +85,13 @@ namespace std {
     typename _Traits::int_type basic_stringbuf<_Elem, _Traits, _Alloc>::
         pbackfail(typename _Traits::int_type _Meta)
     {   // put an element back to stream
-        if (_Mysb::gptr() == 0 || _Mysb::gptr() <= _Mysb::eback())
-            return (_Traits::eof());    // can't put back, fail
-        if (!_Traits::eq_int_type(_Traits::eof(), _Meta)
+        if (_Mysb::gptr() == 0
+            || _Mysb::gptr() <= _Mysb::eback()
+            || !_Traits::eq_int_type(_Traits::eof(), _Meta)
             && !_Traits::eq(_Traits::to_char_type(_Meta), _Mysb::gptr()[-1])
             && _Mystate & _Constant)
             return (_Traits::eof());    // can't put back, fail
+        else
             {   // back up one position and store put-back character
             _Mysb::gbump(-1);
             if (!_Traits::eq_int_type(_Traits::eof(), _Meta))
