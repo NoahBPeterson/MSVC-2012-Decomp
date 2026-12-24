@@ -1,7 +1,7 @@
-// @ 0x10175ea0 open 78%
+// @ 0x10175ea0 open 92%
 // VECT_CgMdTranslateReduce_i128 (vect_cg_md.obj): translates a 128-bit vector reduction:
-// builds the intermediate unary/intrinsic tuples for the reduction width and returns the
-// last one. Reconstructed from the 2012 listing only (no 2005/2008 source exists).
+// shifts the vector by half its width and combines both halves until one element is left,
+// then reads that element. Reconstructed from the 2012 listing only (no 2005/2008 source exists).
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -10,6 +10,7 @@ public:
     unsigned bits;
     TupleType() {}
     TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 class Tuple {
 public:
@@ -40,6 +41,7 @@ public:
     static void ChangeSDSUtoSDMU(Tuple *);
     static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
     static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
     static Tuple *MakeIntConst(TupleType, __int64);
     static Tuple *MakeSymSimple(tagSYM *);
 };
@@ -54,40 +56,46 @@ public:
 };
 extern VectorOpcodeTable g_10304000;
 extern TupleType g_103fa87c;
+static __forceinline int kindMask(unsigned char kind)
+{
+    int mask = (1u << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// Read with an assertion, as in accessors.h: the original loads it for the test and for the call.
+static __forceinline Tuple *definition(tagSYM *sym) { __assume(sym != 0); return sym->def; }
+
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 
-Tuple *__fastcall VECT_CgMdTranslateReduce_i128(Tuple *a, TupleType t1, Tuple *before)
+Tuple *__fastcall VECT_CgMdTranslateReduce_i128(Tuple *a, TupleType element, Tuple *before)
 {
     TupleType type = a->type;
-    int width = 8;
-    Tuple *first, *second, *third;
-
-    first = Tuple::MakeTmpUnary(0x50d, type, a, Tuple::InsertBefore, before);
-    second = Tuple::MakeTmpUnary(0x50d, g_103fa87c, Tuple::MakeIntConst(g_103fa87c, width),
-                                 Tuple::InsertBefore, before);
-    third = Tuple::MakeTmpIntrinsic(0x2e6, type, second->dst, Tuple::InsertBefore, first->dst);
-    if (((1u << a->kind) & 6) && a->sym->def != 0)
-        Tuple::ChangeSDSUtoSDMU(a->sym->def);
-    first = Tuple::MakeTmpUnary(0x50d, type, first, Tuple::InsertBefore, before);
-    second = Tuple::MakeTmpUnary(0x50d, type, third->dst, Tuple::InsertBefore, before);
-    unsigned short number = g_10304000.match(0x52c, t1, 0x80, ISA_NONE);
-    third = Tuple::MakeTmpIntrinsic(number, type, second->dst, Tuple::InsertBefore, first->dst);
-    int half = width / 2;
-    if (half < (int)(t1.bits & 0xfff)) {
-        if ((t1.bits & 0xfff) == 4) {
-            first = Tuple::MakeTmpUnary(0x50d, type, third->dst, Tuple::InsertBefore, before);
-            return Tuple::MakeTmpIntrinsic(0x2f7, t1, first->dst, Tuple::InsertBefore, before);
-        }
-        if ((t1.bits & 0xfff) == 8) {
-            first = Tuple::MakeTmpUnary(0x50d, type, third->dst, Tuple::InsertBefore, before);
-            return Tuple::MakeTmpIntrinsic(0x75b, t1, first->dst, Tuple::InsertBefore, before);
-        }
+    // Fold the upper half onto the lower one until one element is left.
+    for (int half = 8; half >= element.Size(); half /= 2) {
+        Tuple *whole = Tuple::MakeTmpUnary(0x50d, type, a, Tuple::InsertBefore, before);
+        Tuple *count = Tuple::MakeTmpUnary(0x50d, g_103fa87c, Tuple::MakeIntConst(g_103fa87c, half),
+                                           Tuple::InsertBefore, before);
+        Tuple *upper = Tuple::MakeTmpIntrinsic(0x2e6, type, whole->dst, count->dst, Tuple::InsertBefore, before);
+        if (kindMask(a->kind) && definition(a->sym))
+            Tuple::ChangeSDSUtoSDMU(definition(a->sym));
+        whole = Tuple::MakeTmpUnary(0x50d, type, a, Tuple::InsertBefore, before);
+        upper = Tuple::MakeTmpUnary(0x50d, type, upper->dst, Tuple::InsertBefore, before);
+        unsigned short number = g_10304000.match(0x52c, element, 0x80, ISA_NONE);
+        a = Tuple::MakeTmpIntrinsic(number, type, whole->dst, upper->dst, Tuple::InsertBefore, before)->dst;
     }
-    {
-        tagSYM *eq = SymMakeEquiv(a->sym, t1, 0, 0);
-        Tuple *simple = Tuple::MakeSymSimple(eq);
-        Tuple *u = Tuple::MakeTmpUnary(0x510, t1, simple, Tuple::InsertBefore, before);
+    Tuple *result;
+    if (element.Size() == 4) {
+        Tuple *copy = Tuple::MakeTmpUnary(0x50d, type, a, Tuple::InsertBefore, before);
+        result = Tuple::MakeTmpIntrinsic(0x2f7, element, copy->dst, Tuple::InsertBefore, before);
+    } else if (element.Size() == 8) {
+        Tuple *copy = Tuple::MakeTmpUnary(0x50d, type, a, Tuple::InsertBefore, before);
+        result = Tuple::MakeTmpIntrinsic(0x75b, element, copy->dst, Tuple::InsertBefore, before);
+    } else {
+        Tuple *part = Tuple::MakeSymSimple(SymMakeEquiv(a->sym, element, element.Size(), 0));
+        result = Tuple::MakeTmpUnary(0x510, element, part, Tuple::InsertBefore, before);
         Tuple::ChangeSDSUtoSDMU(a->sym->def);
-        return u;
     }
+    return result;
 }
