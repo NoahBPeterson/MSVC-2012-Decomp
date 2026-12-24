@@ -1,4 +1,4 @@
-// Functions of ptinl.obj, wpautl.obj and p2symtab.obj brought together in one file.
+// Functions of ptinl.obj and p2symtab.obj brought together in one file.
 #include "tuple.h"
 
 struct tagBV;
@@ -110,7 +110,9 @@ struct tagSYMBOL {
     tagSYMBOL *eeNext;        // 0x80
     tagSYMBOL **eeLink;       // 0x84
     char field_88[5];
-    unsigned char field_8d;   // 0x8d
+    unsigned char : 2;        // 0x8d
+    unsigned char reordered : 1;
+    unsigned char : 5;
 };
 
 struct tagMOD {
@@ -132,29 +134,22 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern __declspec(thread) tagMOD *tls_850;
 extern __declspec(thread) void *tls_854;
 
-extern unsigned char g_10018870[];
-void __fastcall assert(const unsigned char *, int);
+extern const unsigned short g_10018870[];
+__declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagSYMBOL *__fastcall SsrInitGetFirstSymbolic(tagSYMBOL *);
 
-// strcmp of two names: two bytes at a time, as the original expands it.
-static __forceinline int SsrNameCompare(const char *a, const char *b)
+extern "C" int __cdecl strcmp(const char *, const char *);
+#pragma intrinsic(strcmp)
+
+static __forceinline unsigned char IsReordered(tagSYMBOL *sym)
 {
-    for (;;) {
-        if (*a != *b)
-            return *a < *b ? -1 : 1;
-        if (!*a)
-            return 0;
-        if (a[1] != b[1])
-            return a[1] < b[1] ? -1 : 1;
-        a += 2;
-        b += 2;
-        if (!a[-1])
-            return 0;
-    }
+    unsigned char on = sym->reordered;
+    __assume(sym != 0);
+    return on;
 }
 
-// @ 0x100f4610 open 82% regalloc: the original keeps the sorted-list head in ebx and the insertion hint in edi; this build needs an 8-byte larger frame and other registers, and the profile's cold piece is not reproduced
+// @ 0x100f4610 forced 0,1,2,3,20,21,29,4,5,6,7,8,9,10,11,12,13,14,15,33,34,45,46,52,54,55,50,51,41,42,48,49,16,18,36,37,47,39,22,23,24,25,26,27,28~,32,19,17,53/30,31,40,35,43,44,38; counts entry=1000 fill L11#1=10/1 L5#1=1/1000; speed off; reg _hint$1 edi; reg _n$1 ebx; corder _hint$1 < _last$1
 void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
 {
     tagMOD *saved = tls_850;
@@ -165,11 +160,12 @@ void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
         for (tagSYMLIST *p = tls_850->field_24; p; p = p->next) {
             tagSYMBOL *newSym = p->sym;
             SsrNode *q = hint;
+            auto *segment = newSym->segment;
             if (q) {
-                const char *newName = newSym->segment->name;
+                const char *newName = segment->name;
                 for (;;) {
                     const char *qName = q->symbol->segment->name;
-                    if (qName != newName && SsrNameCompare(qName, newName) > 0) {
+                    if (qName != newName && strcmp(qName, newName) > 0) {
                         q = q->prev;
                         if (q)
                             continue;
@@ -178,7 +174,7 @@ void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
                 }
             }
             SsrNode *node = (SsrNode *)getmem(8, sizeof(SsrNode));
-            node->symbol = newSym;
+            node->symbol = p->sym;
             node->prev = q;
             if (q) {
                 node->next = q->next;
@@ -202,9 +198,9 @@ void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
         tagSYMBOL *sym = SsrInitGetFirstSymbolic(n->symbol);
         if (!sym)
             continue;
-        if ((sym->field_8d >> 2) & 1)
+        if (IsReordered(sym))
             assert(g_10018870, 0x1e91);
-        sym->field_8d |= 4;
+        sym->reordered = 1;
         if (sym == first) {
             first = sym->eeNext;
             if (first)

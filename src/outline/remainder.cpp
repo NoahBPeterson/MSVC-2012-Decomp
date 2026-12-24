@@ -72,24 +72,10 @@ tagCORSIG *__fastcall IMetaGetCorsigFromCorsigBuilder(tagCORSIGBUILDER *, int);
 unsigned long __fastcall IMetaAddNewMemberDef(tagCILMETASCOPE *, char *, unsigned long, unsigned char, tagCORSIG *, tagCORSIG *, unsigned long, unsigned char, unsigned int);
 unsigned long __fastcall IMetaAddCustomAttribute(tagCILMETASCOPE *, unsigned, unsigned *, char *, const unsigned short *, int);
 
-// @ 0x101df620 open other: a 1210-byte switch over Tuple opcode with many symbol-manipulation calls; not reduced to source
-int __fastcall OtlScanTuplist(tagFUNC *f, tagFUNC *other, Tuple *list, unsigned long mask, int depth)
-{
-    (void)f; (void)other; (void)list; (void)mask; (void)depth;
-    return 0;
-}
-
 // @ 0x101de750 open other: a 1281-byte function with alloca, sprintf and security-cookie frame; not reduced to source
 tagSYMBOL *__fastcall OtlMakeOutlineEntry(tagSYMBOL *sym, char *name, int kind, int index)
 {
     (void)sym; (void)name; (void)kind; (void)index;
-    return 0;
-}
-
-// @ 0x101dec60 open other: a 747-byte constructor of tagFUNC with TLS state; not reduced to source
-tagFUNC *__fastcall OtlMakeOutlineFunction(tagFUNC *a, tagSYMBOL *sym, tagBLKNEST *nest, Tuple *t, int i1, int i2)
-{
-    (void)a; (void)sym; (void)nest; (void)t; (void)i1; (void)i2;
     return 0;
 }
 
@@ -98,12 +84,6 @@ tagBESYMTAB *__fastcall OtlSplitSymbolTable(tagFUNC *a, tagFUNC *b, tagBLKNEST *
 {
     (void)a; (void)b; (void)nest; (void)t; (void)flag; (void)bv;
     return 0;
-}
-
-// @ 0x101dfba0 open other: a 1171-byte shared-symbol splitter; not reduced to source
-void __fastcall OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *f1, tagFUNC *f2, tagBESYMTAB *tab, Tuple *t1, Tuple *t2, int flag)
-{
-    (void)sym; (void)f1; (void)f2; (void)tab; (void)t1; (void)t2; (void)flag;
 }
 
 // @ 0x101e0300 open other: a 497-byte symtab-walk callback with many opcode branches; not reduced to source

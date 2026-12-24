@@ -47,6 +47,7 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
+#pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
     tagCALLGRAPHNODE *next;
     tagSYMBOL *symbol;           // 0x04
@@ -59,6 +60,7 @@ struct tagCALLGRAPHNODE {
     char field_d3[0x29];         // 0xd3
     unsigned flags_fc;           // 0xfc
 };
+#pragma pack(pop)
 
 struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *next;
@@ -94,23 +96,64 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
 void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *, tagSYMBOL *);
 
-// @ 0x10136260 open 85% regalloc: block layout and register reuse in the entry-list walk differ; the cold append path is inline in the build
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+// Appends a symbol to a list that is being rebuilt.
+static __forceinline void AppendEntry(tagSYMBOL *sym, tagSYMBOL *&first, tagSYMBOL *&tail)
+{
+    tagSYMBOL **link;
+    if (tail) {
+        link = &tail->next;
+        *link = sym;
+    } else {
+        first = sym;
+        link = &first;
+    }
+    tail = sym;
+    sym->prevLink = link;
+}
+
+static __forceinline unsigned HasAttribute10(tagSYMBOL *sym)
+{
+    unsigned set = (sym->attributes >> 10) & 1;
+    __assume(sym != 0);
+    return set;
+}
+
+// Whether a symbol calls something that has no place in the order yet.
+static __forceinline int CallsUnplaced(tagCALLGRAPHNODE *node)
+{
+    for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->next) {
+        if (!(edge->field_14 & 1)) {
+            tagCALLGRAPHNODE *callee = edge->callee;
+            if (!(callee->flags_fc & 0xc) && !HasAttribute10(callee->symbol))
+                return 1;
+        }
+    }
+    return 0;
+}
+
+// @ 0x10136260 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,43,23,24,25,26,30,31,32,35,36,45,46,34,47,37,27,38/39,40,42,41,33,28,44,29; speed off; frame align pad; counts entry=10000 fill @3=0 @4=1 @5=1 @6=99 @13=1 @14=99 @25=99 @26=1 @29=3 @30=2 @33=1 @34=99 @41=9 @42=1 @45=3 @46=1 @53=99 @54=1 @57=2 @58=3 @61=9 @62=1 @65=0 @66=1 @69=9 @70=1 @77=999 @78=1 @81=0 @82=1; reg _p$1#2 ebx; lines docs/forced/10136260.txt
 void __fastcall CgBottomUpOrder(int sort)
 {
     tagSYMBOL *first = 0;
-    tagSYMBOL *first2 = 0;
     tagSYMBOL *tail = 0;
+    tagSYMBOL *first2 = 0;
     tagSYMBOL *tail2 = 0;
 
+    // Symbols without a node come first; the others lose their marks.
     tagSYMBOL **link = &Eentry_list.value;
-    for (tagSYMBOL *sym = Eentry_list.value; sym; sym = sym->next) {
-        tagSYMBOL **p = &sym->next;
+    tagSYMBOL **p = link;
+    tagSYMBOL *sym;
+    while ((sym = *p) != 0) {
         tagCALLGRAPHNODE *node = sym->node;
+        p = &sym->next;
         if (node) {
-            node->flags_fc &= ~0xC;
+            node->flags_fc &= ~0xc;
             link = p;
         } else {
-            *link = sym->next;
+            *link = *p;
             if (tail) {
                 tail->next = sym;
                 sym->prevLink = &tail->next;
@@ -120,55 +163,36 @@ void __fastcall CgBottomUpOrder(int sort)
             }
             tail = sym;
         }
-        sym = *p;
     }
 
-    tagSYMBOL *sym;
-    while (sym = Eentry_list.value) {
-        tagSYMBOL **link2 = &Eentry_list.value;
+    do {
+        tagSYMBOL **link = &Eentry_list.value;
+        sym = *link;
         while (sym) {
             tagSYMBOL **p = &sym->next;
-            tagSYMBOL *next = sym->next;
+            tagSYMBOL *next = *p;
             tagCALLGRAPHNODE *node = sym->node;
-            for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->next) {
-                if (edge->field_14 & 1)
-                    continue;
-                tagCALLGRAPHNODE *callee = edge->callee;
-                if (callee->flags_fc & 0xC)
-                    continue;
-                if (!(callee->symbol->attributes & 0x400)) {
-                    link2 = p;
-                    break;
-                }
-            }
-            *link2 = sym->next;
-            node->flags_fc = (node->flags_fc & ~8) | 4;
-            if (sym->flags & 0x400000) {
-                if (tail2) {
-                    tail2->next = sym;
-                    sym->prevLink = &tail2->next;
-                } else {
-                    first2 = sym;
-                    sym->prevLink = &first2;
-                }
-                sym->field_8d &= ~4;
-                tail2 = sym;
-            } else if (!tail) {
-                first = sym;
-                sym->prevLink = &first;
-                tail = sym;
-            } else if (!PogoMasterFlag.value && node->field_cf > 0x6978) {
-                *link2 = first;
-                first->prevLink = link2;
-                first = sym;
+            if (CallsUnplaced(node)) {
+                link = p;
             } else {
-                tail->next = sym;
-                sym->prevLink = &tail->next;
-                tail = sym;
+                *link = next;
+                node->flags_fc &= ~8;
+                node->flags_fc |= 4;
+                if (sym->flags & 0x400000) {
+                    AppendEntry(sym, first2, tail2);
+                    sym->field_8d &= ~4;
+                } else if (tail && !PogoMasterFlag.value && node->field_cf > 0x6978) {
+                    // A large function goes to the front.
+                    sym->next = first;
+                    first->prevLink = &sym->next;
+                    first = sym;
+                } else {
+                    AppendEntry(sym, first, tail);
+                }
             }
             sym = next;
         }
-    }
+    } while (Eentry_list.value);
 
     if (tail)
         tail->next = 0;
@@ -177,15 +201,17 @@ void __fastcall CgBottomUpOrder(int sort)
         first->prevLink = &Eentry_list.value;
     if (tail2)
         tail2->next = 0;
-    if (first2) {
+    tagSYMBOL *list = first2;
+    _ReadWriteBarrier();                         // keeps `list` a copy: the original has it in a register to the end
+    if (list) {
         if (sort) {
-            SsrSortInitializerEvalOrder(first2, tail);
+            SsrSortInitializerEvalOrder(list, tail);
         } else if (Eentry_list.value) {
-            tail->next = first2;
+            tail->next = list;
             first2->prevLink = &tail->next;
         } else {
-            Eentry_list.value = first2;
-            first2->prevLink = &Eentry_list.value;
+            Eentry_list.value = list;
+            list->prevLink = &Eentry_list.value;
         }
     }
     if (CallGraphInstance.value)

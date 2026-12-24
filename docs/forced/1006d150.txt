@@ -1,72 +1,23 @@
-# LgoEvaluateZero (0x1006d150), src/lglobopt/evaluatezero.cpp: c2force lines that bring it closer to the original.
-# Evidence, not a match: the function is open. The lines belong to exactly this source: counts names branches by their
-# line in the function, and a change to the code can rename the values the reg lines name.
-# counts: a guessed profile (how often each branch goes each way), found by search, not read from the original.
-# Instructions that differ over the 42 switch cases, with registers and stack slots left out / with them:
-#   158 / 714 with the counts and frame lines alone, 160 / 554 with the register lines too.
-# Hot part 5,292 bytes (the original 5,468), cold part 7,683 (7,459).
-# The source before the accessor SymOf, with 67 spills forced as well, had 112 / 468: that set is this file at 44a0c446,
-# and goes with evaluatezero.cpp of the same commit.
-# Replay, in a c2scope checkout (REPO: this repository, with work/vc11 set up):
-#   C2_BUILD=17.00-x86 uv run tools/c2force.py --c2 17.00-x86 REPO/src/lglobopt/evaluatezero.cpp --func LgoEvaluateZero \
-#     --directives REPO/docs/forced/1006d150.txt -- /O1 /Oy- /Gy /Gr /GS- /MD /EHsc /arch:IA32 /wd4530 /X /O2 \
-#     /IZ:REPO/src/include /IZ:REPO/work/vc11/include
-# Measured with c2scope c4e30f0.
-counts ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z entry=100000  L106#1=0/1 L127#1=1/1 L127#2=1/0 L130#1=1/0 L130#2=1/0 L130#3=1/0 L130#4=0/1 L130#5=1/0 L130#6=0/1 L132#1=0/1 L139#1=0/1 L140#1=1/0 L143#1=1/0 L155#1=1/0 L155#2=1/0 L161#1=0/1 L189#1=1/0 L189#2=1/0 L189#3=1/0 L189#4=1/0 L200#2=1/0 L200#3=0/1 L200#4=1/0 L200#5=1/0 L203#3=1/0 L207#1=0/1 L22#1=1/0 L221#1=1/0 L222#1=1/0 L223#1=1/0 L223#2=1/0 L223#3=1/0 L223#4=1/0 L227#1=0/1 L230#1=1/0 L234#1=0/1 L30#2=1/0 L30#3=0/1 L343#1=1/0 L344#1=1/0 L344#2=1/0 L345#1=1/0 L345#2=1/0 L35#1=0/1 L369#3=1/0 L37#1=0/1 L37#2=0/1 L37#3=0/1 L37#4=0/1 L37#5=0/1 L370#1=0/1 L371#1=1/0 L371#2=1/0 L373#1=1/0 L374#1=1/0 L374#2=1/0 L374#3=1/0 L374#4=1/0 L374#5=1/0 L374#6=1/0 L377#1=1/0 L377#2=1/0 L377#3=1/0 L377#4=1/0 L377#5=1/0 L377#6=1/0 L383#1=1/0 L384#1=1/0 L384#2=1/0 L384#3=1/0 L385#1=1/0 L385#2=1/0 L385#3=1/0 L386#1=1/0 L386#2=1/0 L386#3=1/0 L387#1=1/0 L387#2=1/0 L390#1=1/0 L390#2=1/0 L40#1=0/1 L400#1=0/1 L411#2=0/1 L411#3=0/1 L411#4=0/1 L411#5=1/0 L411#6=1/1 L416#1=0/1 L417#1=0/1 L42#1=0/1 L45#1=0/1 L47#1=1/0 L59#1=1/0 L59#2=1/0 L59#3=1/0 L59#8=1/0 L59#9=1/0 L6#1=0/1 L60#1=1/0 L60#2=1/0 L60#3=1/0 L60#8=1/0 L60#9=1/0 L76#7=1/0 L91#1=1/0 L91#2=1/0 L91#8=0/1 L92#1=0/1 L92#2=0/1 L92#3=1/1 L92#6=0/1 L92#7=1/0 L92#8=0/1 switch@L54=default:20,0:10,1:10,2:10,3:10,4:10,5:10,7:10,8:10,9:10,10:10,49:10,50:10,53:10,54:10,57:10,58:10,61:10,62:10,65:10,66:10,69:10,70:10,73:10,74:10,78:10,79:10,86:10,87:10,88:10,90:10,93:10,94:10,97:10,98:10,99:10,100:10,102:10,104:10,117:10,118:10,265:10,301:10,302:10,303:10,304:10,306:10,307:10,308:10,309:10,312:10,313:10,314:10,318:10,319:10,320:10,321:10,322:10,323:10,333:10,334:10,336:10,341:10,346:10,347:10,352:10,353:10,354:10,355:10,362:10,363:10,410:10,411:10,412:10,413:10,414:10,415:10,416:10,417:10,418:10,419:10,421:10,423:10,454:10,455:10,456:10,457:10,460:10,461:10,462:10,463:10,466:10,488:10,489:10,490:10,491:10,492:10,493:10,494:10,495:10,507:10,510:10,533:10,566:10,567:10,568:10,570:10,571:10,572:10,573:10,574:10,575:10,576:10,577:10,578:10,581:10,584:10,585:10,595:10,596:10,597:10,598:10,599:10,600:10,601:10,602:10,616:10,618:10,619:10,620:10,621:10,656:10,657:10,658:10,659:10,667:10,668:10,669:10,670:10,690:10,691:10,722:10,723:10,726:10,727:10,734:10,735:10,736:10,737:10,738:10,739:10,740:10,741:10,751:10,752:10,758:10,759:10,769:10,777:10,778:10,785:10,787:10,794:10,795:10,798:10,799:10,802:10,803:10,804:10,806:10,807:10,821:10,824:10,826:10,830:10,832:10,833:10,835:10,836:10,839:10,840:10,841:10,842:10,843:10,848:10,849:10,850:10,851:10,852:10,853:10,854:10,855:10,857:10,858:10,859:10,860:10,861:10,862:10,899:10,900:10,901:10,902:10,903:10,904:10,905:10,906:10,907:10,908:10,909:10,910:10,927:10,928:10,929:10,930:10,931:10,932:10,938:10,939:10,940:10,951:10,952:10,953:10,954:10,955:10,956:10,957:10,958:10,968:10,971:10,972:10,979:10,980:10,984:10,985:10,996:10,997:10,1040:10,1041:10,1042:10,1043:10,1044:10,1045:10,1046:10,1047:10,1070:10,1071:10,1072:10,1073:10,1074:10,1075:10,1076:10,1077:10,1078:10,1079:10,1095:10,1099:10,1103:10,1107:10,1114:10,1116:10,1117:10,1120:10,1122:10,1123:10,1126:10,1136:10 fill
+# LgoEvaluateZero (0x1006d150), src/lglobopt/evaluatezero.cpp: the c2force lines of its marker, which has the block order.
+# Proven byte-exact with tools/prove_layout.py of c2scope 15a984e.
+#
+# The frame is aligned to 8 bytes (and esp, -8), as the whole program's link had it.
 frame ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z align on
+# A guessed profile: how often each branch goes each way. The shares were counted in the original over a corpus of
+# files, and a search set the scale of the single arms until the registers agreed. Where the corpus never came, a side
+# that stands in the original's hot part has a small count and one in its cold part has 0.
+counts ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z entry=1724600 fill L35#1=0/1761813 L37#1=490149/1271664 L37#2=20423/1251241 L37#3=0/1251241 L37#4=20423/1251241 L37#5=0/1251241 L40#1=285920/965321 L42#1=324043/641278 L42#2=0/641278 L42#3=0/641278 L42#4=0/641278 L42#5=63992/577286 L45#1=684847/280474 L47#1=4085/276389 L47#2=276389/0 L47#4=276389/0 L60#1=7397/27005 L60#2=0/27005 L60#3=0/27005 L60#4=0/27005 L60#5=0/27005 L61#1=16978/8958 L62#1=16978/8958 L63#1=21824/4112 L64#1=25417/519 L69#1=8290/27009 L69#2=0/27009 L69#3=0/27009 L69#4=0/27009 L69#5=0/27009 L70#1=16980/8959 L70#2=179/8780 L71#1=16980/8959 L71#2=8780/179 L73#1=34318/981 L73#2=82/899 L78#1=5179/0 L84#1=125/5054 L87#1=4803/376 L102#1=54371/75333 L102#2=0/75333 L102#3=0/75333 L102#4=0/75333 L102#5=0/75333 L103#1=70240/2109 L104#1=17574/54776 L105#1=57044/15305 L105#2=3826/11479 L105#3=2870/8609 L105#4=2152/6457 L109#1=4779/52574 L112#1=123502/6202 L133#1=962/4811 L136#1=5497/276 L141#1=100/0 L170#1=1/0 L184#1=2628/0 L184#2=2628/0 L194#1=571559/0 L194#2=571559/0 L196#1=436757/134802 L196#2=57031/77770 L197#1=77770/0 L199#1=14582/63188 L224#1=100/400 L224#2=0/100 L224#3=0/100 L224#4=0/100 L224#5=0/100 L224#6=100/100 L224#7=100/100 L228#1=465/2327 L228#2=0/2327 L228#3=0/2327 L228#4=0/2327 L228#5=0/2327 L228#6=1346/269 L257#1=15277/3637 L257#2=606/3031 L262#1=2040/15093 L262#2=14696/397 L262#3=406/2031 L262#4=0/2031 L262#5=0/2031 L262#6=0/2031 L262#7=0/2031 L262#8=1175/235 L263#1=16724/408 L263#3=2015/14913 L263#4=0/14913 L263#5=0/14913 L263#6=0/14913 L263#7=0/14913 L263#8=14138/0 L269#1=3009/0 L270#1=3009/0 L286#1=117508/2398 L286#2=100/400 L286#3=100/900 L286#4=100/900 L286#5=0/100 L286#6=0/100 L286#7=100/0 L287#1=117508/2398 L287#2=100/400 L287#3=0/100 L287#4=0/100 L287#5=0/100 L287#6=0/100 L287#7=100/100 L288#1=117508/2398 L288#2=100/400 L288#3=0/100 L288#4=0/100 L288#5=0/100 L288#6=0/100 L288#7=100/100 L289#1=117508/2398 L289#2=100/400 L289#3=0/100 L289#4=0/100 L289#5=0/100 L289#6=0/100 L289#7=100/100 L361#1=4285/209962 L361#2=4199/205762 L361#3=205762/0 L6#1=1724600/34492 @33=1724600 @34=44364637 @35=0 @36=1724600 L22#1=32838847/13250390 @41=28683770 @42=21840383 @43=4155077 @44=28683770 @45=50524153 @46=0 @47=0 @48=50524153 @49=50524153 @50=0 @51=0 @52=50524153 @53=50524153 @54=0 @55=0 @56=50524153 L30#1=13303641/37220511 L30#2=33568103/3652409 L30#3=0/3652409 L30#4=34052317/3168194 L30#5=1398212/1769982 L391#1=46640809/2113362 @4369=2113362 @4370=23411862 @4371=0 @4372=2113362 L394#1=421194/25104030 L394#2=25104030/0 L394#3=421194/0 L394#4=0/0 L402#1=23178652/2346573 L402#2=2346573/0 L402#3=233211/2113362 L402#4=20377104/3034759 L402#5=0/23411862 @4417=50524153 @4418=0 @4419=0 @4420=50524153 L405#1=0/50524153 L407#1=0/50524153 L408#1=0/50524153 switch@L54=0:3009,1:119906,2:258470,3:376342,7:17132,86:2792,87:34403,88:3009,97:230822,98:1168,99:1460,100:340737,312:896,314:5773,321:1505,333:1505,334:1505,336:129704,341:5179,507:18914,1070:1505,default:214247
+# The three source operands: read from their stack slots into ecx in most arms, src1 in edx first, src2 in eax twice.
+reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _src1$1#1 edx
+reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _src1$1 ecx
+reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _src2$1#17 eax
+reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _src2$1#18 eax
 reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _src2$1 ecx
 reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _src3$1 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4419 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4418 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3434 eax
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3430 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3411 edi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4383 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4439 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3272 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3275 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3603 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3612 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3610 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4339 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4354 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4712 eax
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3618 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4731 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4456 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4624 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4620 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4552 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3269 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3318 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3253 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _d_$1 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _n_$1 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _s2$1 ebx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4650 eax
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _last$1 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4429 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4430 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3208 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _t$1 ebx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3204 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3205 esi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3294 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3197 ebx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3198 ebx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4441 ebx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _info$1 eax
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3263 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4431 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4432 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4433 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4434 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3211 edi
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3617 eax
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3218 edx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3554 ebx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4736 ebx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4385 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t4387 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3256 ecx
-reg ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z t3648 eax
+# The order in which two variables get their registers: the destination's number after the first source's, and the
+# instruction late, so that its type's address is worked out at each use.
+prio ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _d$1 347
+prio ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z _t$1 532
+# The high halves of 0x32c and of 0x2d8 end alike and both go on with case 6; the original keeps the two copies apart.
+ftail ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z L170 off
+ftail ?LgoEvaluateZero@@YIXPAUtagBLOCK@@PAUtagBlkInfo@@PAUtagBV@@@Z L248 off

@@ -1,0 +1,8 @@
+# GoptCleanUp (src/globopt/cleanup.cpp), for its marker's `lines`: counts of the helpers it has in line, from the
+# branch counts measured in the original (c2scope tools/c2count.py), scaled to 10,000,000 calls so that they add up; a side that
+# never ran but does not stand in the cold piece has a small weight.
+counts ?IsSymRef@@YIHPBVTuple@@@Z entry=315010083 fill @5=179939871 @6=135070212
+counts ?IsShiftCount@@YI_NPAVTuple@@0@Z entry=167812677 fill @5=166616670 @6=1196007 @9=597908 @10=598099
+counts ?HasOneDefinition@@YI_NPBVTuple@@@Z entry=179402655 fill @5=100515865 @6=78886790 @13=157774 @14=78729016 @17=157458 @18=78571558 @25=157143 @26=78414415
+counts ?IsFixedRegister@@YI_NPBVTuple@@@Z entry=78414415 fill @1=156829 @2=78257586 @9=156515 @10=78101071 @17=77944869 @18=156202
+counts ?HasDefinition@@YI_NPBVTuple@@@Z entry=537216 fill @13=48540 @14=488676
