@@ -45,6 +45,22 @@ static __forceinline void UpdateDef(Tuple *dst, Tuple *def)
     }
 }
 
+// The test for a register or variable leaf. Spelling the mask out twice keeps it a value of its own (`and`, not `test`);
+// a local for it does that too, but leaves an unused stack slot.
+static __forceinline int LeafMask(Tuple *t)
+{
+    if ((1 << t->kind) & 6)
+        return (1 << t->kind) & 6;
+    return 0;
+}
+
+static __forceinline tagSYM *SrcSym(Tuple *t)
+{
+    Tuple *src = t->src;
+    __assume(src != 0);
+    return src->sym;
+}
+
 class PointsToAnalysis {
 public:
     union AddrOf {
@@ -57,11 +73,11 @@ private:
     void ReplaceDerefInInstr(Tuple *, AddrOf *);
 };
 
-// @ 0x102367c0 open 95% schedule: the destination mask becomes test al,6 instead of and eax,6; materializing the mask with __assume recovers the and but adds a stack slot.
+// @ 0x102367c0 forced 0,3,5,6,7,8,9,10,11,12,13,14,4,2,1; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 void PointsToAnalysis::ReplaceLGOpmbarg(Tuple *t)
 {
     Tuple *operand;
-    Tuple *def = Tuple::FindDefSym(t, t->src->sym, &operand);
+    Tuple *def = Tuple::FindDefSym(t, SrcSym(t), &operand);
     if (def->opcode != 0x50d)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.cpp", 0x739);
     if (def->src->kind != 3)
@@ -78,7 +94,7 @@ void PointsToAnalysis::ReplaceLGOpmbarg(Tuple *t)
     Tuple *replacement = Tuple::MakeUnary(0x510, dst->type, dst, Tuple::MakeDataAddr(0x4fc, sym),
                                           Tuple::InsertBefore, t);
     Tuple *out = replacement->dst;
-    if (((1u << out->kind) & 6) && out->sym->def) {
+    if (LeafMask(out) && out->sym->def) {
         // Both update paths read the destination symbol again after the base test.
         tagSYM *volatile &dest = out->sym;
         if (!out->sym->base->field_10) {

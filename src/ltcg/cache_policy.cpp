@@ -12,7 +12,7 @@ class AutoWriteLock {
     bool held;
 public:
     AutoWriteLock(rwlock *, char *, int);
-    ~AutoWriteLock() { if (held) lock->Release(); }
+    __forceinline ~AutoWriteLock() { if (held) lock->Release(); }
 };
 struct tagFILEMAPLIST {
     tagFILEMAPLIST *next, *prev;
@@ -82,7 +82,7 @@ void LtcgUnmapAllFiles()
     }
 }
 
-// @ 0x100fd990 open 80% layout: the original keeps both eviction loops cold and reloads the mapped byte count and threshold on the path that skips files; this build hoists both loads before the policy branch
+// @ 0x100fd990 forced 0,9,10,14,2,3,4,5,6,15,12,13,1/11,16,20,22,23,24,25,26,27,31,28,29,21~,30,17,18,19,7,8; counts entry=1000 bi@13.0=0:0:0 bi@53.0=0:0:0 fill; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; speed off; reg ?ILMapThreshold@@3V?$AccessControlled@IVValidateNoWorkerWrite@@@@A$1 ecx; reg ?g_103e7f9c@@3IA eax; reg t173 edx; reg t181 edx; shrinkwrap off
 void LtcgCachePolicy(unsigned bytes, int keepFilePolicy)
 {
     AutoWriteLock guard(global_symtab_lock, 0, 0);

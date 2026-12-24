@@ -1,202 +1,324 @@
-// The x86 instruction encoder's immediate/displacement emitter (code.obj).
-// Follows the 2005 source (MSVC-2005-Decomp/c2/code.c: immed) with the 2012
-// opcode numbers (2005 opcode + 0x282) and the 2012 thread-state fields.
+// build: /O2
+// The last part of an instruction in the x64 code generator (code.obj): its displacement or its immediate.
+#include "accessors.h"
 
-struct tagSYM;
-struct tagFUNC;
-struct tagMOD;
-
-#pragma pack(push, 1)
-struct tagSYM {
+struct tagSYMBOL {
     char field_0[0x18];
-    long offset;                 // 0x18
+    unsigned offset;                                // 0x18
     char field_1c[4];
-    unsigned long flags;         // 0x20
+    unsigned flags;                                 // 0x20
     char field_24[0x10];
-    unsigned char kind;          // 0x34
+    unsigned char kind;                             // 0x34
     char field_35[0xa];
-    unsigned char field_3f;      // 0x3f
-    char field_40[0x10];
-    int field_50;                // 0x50
-    char field_54[8];
-    unsigned field_5c;           // 0x5c
+    unsigned char field_3f_0 : 1;                   // 0x3f
+    unsigned char storage : 3;
+    unsigned char field_3f_4 : 4;
+    char field_40[2];
+    unsigned char field_42_0 : 7;                   // 0x42
+    unsigned char onParameterBase : 1;
 };
-#pragma pack(pop)
+
+struct tagSYM {
+    void *field_0;
+    tagSYMBOL *symbol;                              // 0x04
+    unsigned char kind;                             // 0x08
+    char field_9[3];
+    tagSYM *root;                                   // 0x0c
+    char field_10[0x18];
+    int offset;                                     // 0x28
+};
 
 class Tuple {
 public:
-    void *vtable;                                   // 0x00
+    void *vtable;
     Tuple *next;                                    // 0x04
     int opcode;                                     // 0x08
     unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    unsigned type;                                  // 0x10
-    int field_14;                                   // 0x14
-    union { Tuple *prev; Tuple *ud_link; };          // 0x18
-    union { void *block; unsigned operandFlags; };   // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    union { int field_24; tagSYM *sym; };            // 0x24
-    union { int field_28; tagSYM *reg; };            // 0x28
-    union { int field_2c; tagSYM *indirectSym; Tuple *parameters; }; // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    union { int field_3c; Tuple *inlineList; };      // 0x3c
-    int field_40;                                   // 0x40
-    int field_44;                                   // 0x44
+    char field_d[0x17];
+    union { tagSYM *sym; tagSYMBOL *symbol; };      // 0x24
+    union {
+        int intValue;                               // 0x28
+        __int64 longValue;
+        struct { int field_28; tagSYM *base; };     // base: 0x2c
+    };
+    char field_30[8];
+    int displacement;                               // 0x38
 };
 
-struct tagMODBody { char field_0[0x850]; };
+struct tagFUNC {
+    char field_0[0x50];
+    int frameOffset;                                // 0x50
+    char field_54[4];
+    int field_58;                                   // 0x58
+    unsigned char field_5c;                         // 0x5c
+    char field_5d[0x17];
+    char *localBase;                                // 0x74: the register that locals are addressed from
+    char *parameterBase;                            // 0x78
+    char field_7c[0x44];
+    int field_c0;                                   // 0xc0
+    char field_c4[0x20];
+    unsigned flags_e4;                              // 0xe4
+    unsigned flags_e8;                              // 0xe8
+};
+
+// The compiler's thread state.
 struct ThreadState {
-    char field_0[0x850];
-    tagMOD *mod;                 // 0x850
-    char field_854[0xdccc - 0x854];
-    tagFUNC *func;               // 0xdccc
+    char field_0[0xdccc];
+    tagFUNC *func;                                  // 0xdccc
     char field_dcd0[0xdd24 - 0xdcd0];
-    void *field_dd24;            // 0xdd24
+    tagSYMBOL *field_dd24;                          // 0xdd24
     char field_dd28[0x113f4 - 0xdd28];
-    void *field_113f4;           // 0x113f4
+    char *registers;                                // 0x113f4
     char field_113f8[0x115bc - 0x113f8];
-    char *Cp;                    // 0x115bc
-    char *Ihead;                 // 0x115c0
-    int Fixups;                  // 0x115c4
-    int Pc;                      // 0x115c8
+    char *next;                                     // 0x115bc: where the next byte goes
+    char *start;                                    // 0x115c0: the instruction's first byte
+    int fixups;                                     // 0x115c4
+    unsigned offset;                                // 0x115c8: the instruction's offset in the section
 };
 extern __declspec(thread) ThreadState tls_0;
-extern int Entry;
 
-void __fastcall code_fixrelative(unsigned long, tagSYM *);
-void __fastcall code_fixoffset(unsigned long, tagSYM *, unsigned short, unsigned short);
-void __fastcall code_fixaddr32nb(unsigned long, tagSYM *, unsigned short, unsigned short);
-__declspec(noreturn) void fatal(int, ...);
+void code_fixrelative(unsigned long offset, tagSYMBOL *sym);
+void code_fixoffset(unsigned long offset, tagSYMBOL *sym, unsigned short size, unsigned short);
+void code_fixaddr32nb(unsigned long offset, tagSYMBOL *sym, unsigned short size, unsigned short);
+void fatal(int, ...);
+void value(__int64 number, int size);
 
-void value(__int64 number, int size)
+// value() of output_fixups.cpp, inlined.
+static __forceinline void PutValue(__int64 number, int size)
 {
     switch (size) {
     case 0: return;
-    case 1: *tls_0.Cp = (char)number; break;
-    case 2: *(short *)tls_0.Cp = (short)number; break;
-    case 4: *(long *)tls_0.Cp = (long)number; break;
-    default: *(__int64 *)tls_0.Cp = number; break;
+    case 1: *tls_0.next = (char)number; break;
+    case 2: *(short *)tls_0.next = (short)number; break;
+    case 4: *(long *)tls_0.next = (long)number; break;
+    case 8: *(__int64 *)tls_0.next = number; break;
+    default: __assume(0);
     }
-    tls_0.Cp += size;
+    tls_0.next += size;
 }
 
-// @ 0x100c36d0 open 46% other: ported from the 2005 immed (code.c) with the 2012 opcode numbers (+0x282) and thread-state fields; the 2012-specific case bodies, the second opcode switch and the fixup dispatch are only partly recovered. The original frame is 8-aligned (and esp,-8) which changes every local access; force frame align on.
-int __fastcall immed(unsigned char flag, Tuple *t, Tuple *u, int size, int sext, int unused, char d)
+static __forceinline bool FitsByte(int number)
 {
-    int code = u->opcode;
-    int delta = (int)(tls_0.Cp - tls_0.Ihead);
-    int rv = 0;
-    __int64 val = 0;
-    tagSYM *sym = 0;
+    return (unsigned)(number + 0x80) <= 0xff;
+}
 
-    switch (code) {
-    case 0x508:                                  // 0x286: relative branch
-        sym = 0;
-        val = (u->field_28 - delta) - size;
-        break;
-    case 0x4f7:                                  // 0x275: integer constant
-        val = u->field_38;
-        break;
-    case 0x505:                                  // 0x283
-    case 0x506: {                                // 0x284
-        sym = (tagSYM *)u->field_24;
-        if (code == 0x505 || sym->kind == 4) {
-            val = 0;
-            break;
-        }
-        val = ((sym->offset - tls_0.Pc) - delta) - size;
-        sym = 0;
-        break;
-    }
-    case 0x507:                                  // 0x285
-        sym = (tagSYM *)u->field_24;
-        if (sym->kind == 4)
-            val = u->field_28;
-        else {
-            val = (((sym->offset + u->field_28) - tls_0.Pc) - delta) - size;
-            sym = 0;
-        }
-        break;
-    case 0x500:                                  // 0x27e
-        value(u->field_24 - u->field_14 + u->field_28, size);
-        return 0;
-    case 0x4fc:                                  // 0x27a
-        value(u->field_28 - u->field_14, size);
-        return 0;
-    case 0x4fd: {                                // 0x27b
-        int *ent = *(int **)((char *)u->field_24 + 8);
-        val = u->field_28 - ent[9];
-        sym = (tagSYM *)*ent;
-        break;
-    }
-    case 0x502:                                  // 0x280
-        if (size != 4) {
-            fatal(1, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\x86\\code.c", 0x721);
-        }
-        if (u->field_24 == 0)
-            val = tls_0.Pc - Entry;
+static __forceinline tagFUNC *Func()
+{
+    tagFUNC *func = tls_0.func;
+    __assume(func != 0);
+    return func;
+}
+
+static __forceinline unsigned OnParameterBase(tagSYMBOL *symbol)
+{
+    unsigned bit = symbol->onParameterBase;
+    __assume(symbol != 0);
+    return bit;
+}
+
+static __forceinline unsigned Storage(tagSYMBOL *symbol)
+{
+    unsigned storage = symbol->storage;
+    __assume(symbol != 0);
+    return storage;
+}
+
+static __forceinline bool IsPlaced(tagSYMBOL *symbol)
+{
+    if (symbol->kind != 1)
+        return false;
+    unsigned storage = Storage(symbol);
+    return storage == 1 || storage == 3;
+}
+
+// Writes the displacement or immediate that `u` stands for, `size` bytes long. Returns 2 when a constant was shortened
+// to a sign-extended byte.
+// @ 0x100c36d0 open 80% regalloc: the whole body; the original keeps `number` in two stack slots, `u` in edi, `size` in ebx and the thread state in esi, this build keeps `number` in registers and loads `u` and `size` again; it also needs `frame align on` and the block order; tried: priorities and registers of `u` and `size`, op read once or each time, one or several returns
+int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, char trailing)
+{
+    int written = (int)(tls_0.next - tls_0.start);
+    int op = u->opcode;
+    int resolved = 0;                               // no relative fixup is needed
+    int imageRelative = 0;
+    tagSYMBOL *symbol;
+    __int64 number = 0;
+
+    switch (op) {
+    case 0x4f7:
+        resolved = 1;
+        if (size > 4)
+            number = u->longValue;
         else
-            size = 4;
-        /* fallthrough */
+            number = u->intValue;
+        symbol = 0;
+        break;
+
+    case 0x4fc:
+    case 0x500: {
+        tagSYM *sym;
+        int offset;
+        if (op == 0x4fc) {
+            sym = u->sym;
+            offset = 0;
+        } else {
+            sym = u->base;
+            offset = u->displacement;
+        }
+        offset += sym->offset;
+        char *base;
+        if (sym->kind == 5 || (sym->root->symbol && OnParameterBase(sym->root->symbol)))
+            base = Func()->parameterBase;
+        else
+            base = Func()->localBase;
+        if (Func()->field_58) {
+            int other = offset - Func()->frameOffset;
+            if (!FitsByte(offset) || FitsByte(other))
+                offset = other;
+        } else if (!(Func()->flags_e4 & 0x80000) && (Func()->flags_e8 & 0x4000000) &&
+                   !(Func()->field_5c & 1) && base != tls_0.registers + 0x258) {
+            int other = offset - Func()->field_c0;
+            if ((offset < -0x80 || offset > 0x7f) && FitsByte(other))
+                offset = other;
+        }
+        if (size == 8)
+            value(offset, 4);
+        else
+            PutValue(offset, size);
+        return 0;
+    }
+
+    case 0x4fd:
+        number = u->sym->offset - u->sym->root->offset;
+        symbol = u->sym->root->symbol;
+        if (u->kind == 3 && t->opcode == 0x13b)
+            resolved = 1;
+        break;
+
+    case 0x505:
+        symbol = u->symbol;
+        resolved = 1;
+        if (symbol->kind == 4) {
+            number = 0;
+        } else {
+            number = symbol->offset - tls_0.offset - (trailing != 0) - written - size;
+            symbol = 0;
+        }
+        break;
+
+    case 0x506:
+        symbol = u->symbol;
+        resolved = 1;
+        if (symbol->kind == 4 || t->opcode == 0x114) {
+            number = 0;
+        } else {
+            number = symbol->offset - tls_0.offset - (trailing ? 1 : 0) - written - size;
+            symbol = 0;
+        }
+        break;
+
+    case 0x507:
+        if (u->base->symbol->kind == 4) {
+            symbol = u->base->symbol;
+            number = u->displacement;
+        } else {
+            resolved = 1;
+            number = u->displacement - tls_0.offset - (trailing != 0) - written - size + u->base->symbol->offset;
+            symbol = 0;
+        }
+        break;
+
+    case 0x508:
+        resolved = 1;
+        number = (unsigned)(u->displacement - written - size);
+        symbol = 0;
+        break;
+
+    case 0x502:
+        if (!u->base)
+            number = tls_0.offset - tls_0.field_dd24->offset;
+        // and then as for the others
     default:
-        val += u->field_28;
-        if (u->field_24 == 0)
-            sym = 0;
-        else {
-            int *ent = *(int **)((char *)u->field_24 + 8);
-            sym = (tagSYM *)*ent;
-            val += u->field_28 - ent[9];
-            unsigned kind3 = (sym->field_3f >> 1) & 7;
-            if (sym->kind == 1 && kind3 != 0 && (kind3 == 1 || kind3 == 3))
-                val += sym->offset;
+        number += u->displacement;
+        if (u->base) {
+            number += u->base->offset - u->base->root->offset;
+            imageRelative = 1;
+            symbol = u->base->root->symbol;
+        } else {
+            symbol = 0;
+        }
+        resolved = 1;
+        if (symbol && symbol->kind == 1) {
+            unsigned storage = Storage(symbol);
+            if (storage == 1)
+                number += symbol->offset;
+            else if (storage == 3)
+                number += symbol->offset;
         }
         break;
     }
 
-    if (tls_0.Fixups != 0) {
-        unsigned kind3 = sym ? ((sym->field_3f >> 1) & 7) : 0;
-        if (sym == 0 || (sym->kind == 1 && (kind3 == 1 || kind3 == 3)) || size < 2) {
-            if (code == 0x502 && u->field_24 == 0)
-                code_fixoffset(0, 0, 0, 0);
-            else if (sym != 0 && (sym->flags & 0x1000) && size == 1)
-                code_fixoffset(0, 0, 0, 0);
-        } else if (size == 6) {
-            code_fixaddr32nb(0, 0, 0, 0);
-            code_fixoffset(0, 0, 0, 0);
-        } else if (code == 0x503)
-            code_fixaddr32nb(0, 0, 0, 0);
-        else if (code == 0x506 || code == 0x507)
-            code_fixrelative(0, 0);
-        else
-            code_fixoffset(0, 0, 0, 0);
+    if (tls_0.fixups) {
+        if (!symbol || IsPlaced(symbol) || size <= 1) {
+            if (u->opcode == 0x502 && !u->base)
+                code_fixoffset(written, tls_0.field_dd24, size, 0);
+            else if (symbol && (symbol->flags & 0x1000) && size == 1)
+                code_fixoffset(written, symbol, size, 0);
+        } else {
+            switch (u->opcode) {
+            case 0x4fd:
+            case 0x502:
+                if (resolved)
+                    code_fixoffset(written, symbol, size, 0);
+                else
+                    code_fixrelative(written, symbol);
+                break;
+            case 0x506:
+            case 0x507:
+                code_fixrelative(written, symbol);
+                break;
+            case 0x505:
+                if (opcode != 0x13b) {              // always, as `opcode` is a byte
+                    code_fixrelative(written, symbol);
+                    break;
+                }
+            default:
+                if (imageRelative)
+                    code_fixaddr32nb(written, symbol, size, 0);
+                else
+                    code_fixoffset(written, symbol, size, 0);
+            }
+        }
     }
 
-    if (sext != 0 && size > 1 && code == 0x4f7 && (char)val == val) {
+    int shortened = 0;
+    if (extend && size > 1 && u->opcode == 0x4f7 && (char)number == (int)number) {
         size = 1;
-        rv = 2;
+        shortened = 2;
     }
-    if (tls_0.Fixups == 0 || sext != -1 || size != 1) {
-        if (size == 6) {
-            *tls_0.Cp = 0;
-            *(int *)(tls_0.Cp + 1) = val;
-            tls_0.Cp += 3;
-            return rv;
+
+    if (tls_0.fixups && extend == -1 && size == 1 && ((int)number < -0x80 || (int)number > 0x7f)) {
+        __int64 excess;
+        if (number > 0x7f)
+            excess = number - 0x7f;
+        else
+            excess = -0x80 - number;
+        fatal(0x25b, excess);
+        __assume(0);
+    }
+
+    if (size == 6) {
+        value(0, 2);
+        value(number, 4);
+        return shortened;
+    }
+    if (size == 8) {
+        if (t->opcode == 0x13b && resolved && (opcode == 0xb0 || opcode == 0xa0)) {
+            value(number, 8);
+            return shortened;
         }
-        value(val, size);
-        return rv;
+        value(number, 4);
+        return shortened;
     }
-    if (val < -0x80) {
-        if (val < 0x80)
-            fatal(0x25b, -0x80 - val);
-    } else if (val < 0x80) {
-        value(val, size);
-        return rv;
-    }
-    fatal(0x25b, val - 0x7f);
-    return rv;
+    PutValue(number, size);
+    return shortened;
 }

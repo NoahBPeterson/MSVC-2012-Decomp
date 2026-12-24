@@ -1,7 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101606e0  open  91% regalloc: with reg _leaf$1#1 ebx, left are the constant 6 kept in edx (ours: immediates), the second read of the kind (the original keeps it in bl), the late push of ebx and the block order
+101606e0  open  95% regalloc: the kind mask, late register save and cold blocks still differ
 101620a0  open  layout: rare blocks were moved away; the build's register allocation also differs
-10163320  open  90% layout: most of what differs is where the reports stand, which guessed counts did not give; with speed off, _info$2 first and in edi, and the address of info->type spilled it is 73 lines off. Left: that address is computed again at each use, and the kind is stored in the frame and read again after VNF_IsAllowableStmtFormIntrinsic
+10163320  open  93% layout: diagnostic branches and spills around VNF_IsAllowableStmtFormIntrinsic differ, and the second and third type checks reload the record
 10173ff0  open  other: profiled block order and the add-eax,8 TLS addressing keep this from being byte-exact
 10174850  open  98% other: the original's _Xlength_error block is a cold piece folded into 0x100cef40's, so it is outside this function's recorded bytes; with layout:*/1 forced it matches except that cold piece count
 10174dc0  open  89% regalloc: the second kind shift is merged into the first (test eax, eax after one and eax, 6 where the original shifts twice), other and kind sit in ebx and dl where the original keeps them in edx and bl, p->prev is loaded and tested in a register where the original compares it in memory and loads it again, and the false and true returns are not moved to the cold area
