@@ -22,13 +22,14 @@ struct tagMOD {
     unsigned flags;                 // 0x394
 };
 
-namespace CPPCollectionClasses {
-template<int N> class PooledMemoryAllocator;
 struct PooledMemoryAllocatorFreelist {
     void *field_0;                  // +0
     void *next;                     // +4
 };
 extern __declspec(thread) PooledMemoryAllocatorFreelist tls_690;
+
+namespace CPPCollectionClasses {
+template<int N> class PooledMemoryAllocator;
 template<int N>
 class PooledMemoryAllocator {
 public:
@@ -95,7 +96,7 @@ public:
 class V7DebugSSectionWriter {
 public:
     unsigned long AddSubsection(DebugSSubsection &);
-    unsigned long AppendWriterToDebugList(tagFUNC *);
+    unsigned AppendWriterToDebugList(tagFUNC *);
 };
 struct CV_Line_t { unsigned long offset, flags; };
 struct CV_Column_t { unsigned short start, end; };
@@ -105,11 +106,11 @@ class DebugSLines : public DebugSSubsection {
     unsigned lineCount, blockSize;
     Array<CV_Line_t, 256, PoolAlloc0> lines;
     Array<CV_Column_t, 256, PoolAlloc0> columns;
-    unsigned field_1170, field_1174, field_1178;
+    unsigned field_1170, field_1174, field_1178, field_117c;   // the last ones are only known by the size
 public:
     DebugSLines();
     ~DebugSLines();
-    void db_lines(V7DebugSSectionWriter *, tagFUNC *, int);
+    void db_lines(V7DebugSSectionWriter &, tagFUNC *, unsigned long);
 };
 }
 
@@ -133,7 +134,7 @@ __declspec(thread) ThreadState tls_0;
 extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *, int);
 template<int Pool, class T, class A> T *Allocate(A &&a);
 
-// @ 0x1011d910 open 84% layout: profile-moved blocks put the optimized-code branch in a cold piece; the 4-byte frame pad and the section writer spilled to the stack instead of ebx differ too
+// @ 0x1011d910 forced 0,26,1,12,15,19,21,22,23,24,25,2,16,17,18,13,14,20/3,4,5,6,7,8,9,10,11; frame align on; conv ?db_lines@DebugSLines@DebugInfoClasses@@QAEXAAVV7DebugSSectionWriter@2@PAUtagFUNC@@K@Z dead=3; conv @DbgGetDebugSSectionForSymbol@8 dead=1
 extern "C" void __fastcall DbgGenerateDebugInfoForFunc(tagFUNC *f)
 {
     PoolAlloc0::GetFreeListInstance((tagMEMPOOL)0)->field_0 = 0;
@@ -159,8 +160,8 @@ extern "C" void __fastcall DbgGenerateDebugInfoForFunc(tagFUNC *f)
         e->framepos = 0;
     else if (e->framepos != 0)
         e->framepos += off;
-    __declspec(align(8)) DebugInfoClasses::DebugSLines lines;
-    lines.db_lines(w, f, 0);
+    DebugInfoClasses::DebugSLines lines;
+    lines.db_lines(*w, f, 0);
     off = w->AppendWriterToDebugList(f);
     if (e->framepos != 0)
         e->framepos += off;
