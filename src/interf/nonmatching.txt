@@ -9,7 +9,6 @@
 100cf330  open  87% regalloc: the two read/write decisions and the PAS index share different registers
 100d07a0  open  90% frame: a smaller local frame, a duplicated tail test and the intrinsic case still inline
 100d0ba0  open  89% layout: intrinsic source recursion and the restrict checks have different placement
-100d3340  open  88% frame: from shares the home of bv with many in the original, and the address of the thread state is computed once and kept in [ebp-0x10]; with frame align pad the other slots agree; then block order
 100de090  open  92% layout: with a measured profile, 2 registers and the block order forced only the padding differs: ours aligns the walk that tests tls_0.first and not the one over case 4
 100de1f0  open  84% regalloc: with `recalc s271 on; recalc s272 on` (the two range bounds stay in memory) and about ten register lines all but 11 of the instructions agree; the original keeps st in ebx, spilled in parts, and i in edi
 100de4f0  open  84% layout: field comparison and field lookups moved away; a is in ebx in the original, in edi in ours, and the loop over the bits differs
