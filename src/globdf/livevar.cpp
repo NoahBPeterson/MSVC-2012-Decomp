@@ -132,9 +132,22 @@ static __forceinline void ClearBit(tagBV *v, unsigned index)
     }
 }
 
-static __forceinline bool HasDefinition(Tuple *op)
+// An instruction's class, the byte above field_24's low one.
+struct InstructionTuple : Tuple {
+    unsigned char InstructionClass() const { return ((const unsigned char *)&field_24)[1]; }
+};
+
+static __forceinline int IsLeaf(unsigned char kind)
 {
-    return ((1u << (op->kind & 31)) & 6) && op->sym->definition;
+    int mask = (1 << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline bool HasDefinition(Tuple *op, unsigned char kind)
+{
+    return IsLeaf(kind) && op->sym->definition;
 }
 
 static __forceinline void MarkUse(tagSYM *sym)
@@ -156,7 +169,7 @@ static __forceinline void MarkUse(tagSYM *sym)
     }
 }
 
-// @ 0x100d6bc0 open 86% regalloc: /Ot recovers the 0x34 frame, but the backward tuple cursor and sparse allocation paths still spill differently
+// @ 0x100d6bc0 open 87% regalloc: with `speed on` the instructions agree but for registers and spills (tls base ebx, t edi, src ebx, prio src first brings most back; about 90 lines still differ, the two pool slow paths last); the original reads the alias index once (a local for s->index), which costs 2% in the plain build
 void GdfLiveVariableAnalysis(tagBLOCK *region, tagBLOCK *start)
 {
     tagBLOCK *end = region->next;
@@ -179,22 +192,23 @@ void GdfLiveVariableAnalysis(tagBLOCK *region, tagBLOCK *start)
         for (Tuple *t = b->end->prev; t != b->first; t = t->prev) {
             if (!(t->flags & TUPLE_IS_INSTR) || t->opcode == 0x529)
                 continue;
-            unsigned char kind = (unsigned char)(t->field_24 >> 8);
-            if ((tls_0.skipFour && kind == 4) || kind == 1 || kind == 2 ||
-                (kind == 0x12 && !tls_0.enableClass12))
+            InstructionTuple *instr = (InstructionTuple *)t;
+            if ((tls_0.skipFour && instr->InstructionClass() == 4) || instr->InstructionClass() == 1 ||
+                instr->InstructionClass() == 2 || (instr->InstructionClass() == 0x12 && !tls_0.enableClass12))
                 continue;
 
             for (Tuple *dst = t->dst; dst; dst = dst->next) {
-                if ((dst->kind == 1 || dst->kind == 2) && !HasDefinition(dst))
+                unsigned char kind = dst->kind;
+                if (kind >= 1 && kind <= 2 && !HasDefinition(dst, kind))
                     GdfKillSym(dst->sym);
             }
             for (Tuple *src = t->src; src; src = src->next) {
                 // Only these kinds have live handlers in the compact dispatch table.
-                switch (src->kind) {
-                case 0:
+                unsigned char kind = src->kind;
+                switch (kind) {
                 case 1:
                 case 2:
-                    if (!HasDefinition(src))
+                    if (!HasDefinition(src, kind))
                         MarkUse(src->sym);
                     break;
                 case 6:
@@ -203,6 +217,10 @@ void GdfLiveVariableAnalysis(tagBLOCK *region, tagBLOCK *start)
                 case KIND_PAS:
                     GdfGenAliases(src->field_24);
                     break;
+                case 3: case 4: case 5: case 7: case 8: case 9: case 10:
+                    break;
+                default:
+                    __assume(0);
                 }
             }
         }
