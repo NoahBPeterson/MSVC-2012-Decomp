@@ -289,7 +289,7 @@ static __forceinline int KilledAsTree(Tuple *definition, Tuple *end)
     return TreeKilledBetween(definition, definition, end);
 }
 
-// @ 0x100b9e10 open 93% regalloc: every instruction of the original is there; what differs is which register holds `func`, `head` and the argument, and the block order; nearest with `spill k0`, `reg func edi`, `reg arg ebx`, `reg map esi`, `reg head edx`
+// @ 0x100b9e10 open 93% regalloc: registers, block order and a frame of 0x18 where this build has 0x1c, one slot more; nearest with `spill k0`, `reg func edi`, `reg arg ebx`, `reg map esi`, `reg head edx` and a few more, which still leaves 37 instructions different
 tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
 {
     tagARGMAP *head = 0;
@@ -427,7 +427,7 @@ static __forceinline bool IsVectorType(const TupleType &type, unsigned base)
         || (base == 0xe && type.Size() <= 0x10);
 }
 
-// @ 0x100b58e0 open 90% regalloc: the source agrees but for registers: with the padding and `dst` ebx, `instr` edi, `other` and `branch` esi forced about 20 instructions differ, most of them where a loop cursor is spilled and copied; the original computes `branch->src` again after PogoBiasedBranch
+// @ 0x100b58e0 open 90% regalloc: registers and block order; the frame is padded; with the padding and `dst` ebx, `instr` edi, `other` and `branch` esi and more forced, 23 instructions still differ, most of them where the original spills the loop cursors and the copy of `branch->src`
 Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
 {
     int independent = 1;

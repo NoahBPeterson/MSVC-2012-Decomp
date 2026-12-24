@@ -253,7 +253,7 @@ static __forceinline tagBLOCK *NewBlock(tagGRAPH *graph, Tuple *first, Tuple *la
     return node;
 }
 
-// @ 0x10108e80 open 85% regalloc: the instructions agree but for registers and the switches: the original has `cmp 0xf / jl / sub 0xf / cmp 0xb / ja` and a direct table where this build has `add -0xf` and a byte index, the shape a recorded profile gives a switch; `counts entry=1000 fill` puts `t` in esi as the original; the second argument of Tuple::Remove is dead
+// @ 0x10108e80 open 85% regalloc: registers and block order, and one test of opcode 0x54d that is there twice here; the switch on the kind is `cmp 0xf / jl / sub 0xf` with a direct table in the original and `add -0xf` with a byte index here, perhaps from the profile (guessed ones did not give it); `counts entry=1000 fill` puts `t` in esi as in the original; the second argument of Tuple::Remove is dead in the original
 void __fastcall FgBuildBasicBlocks(tagFUNC *func)
 {
     tagBLOCK *block = func->graph->first;
