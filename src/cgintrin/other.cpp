@@ -243,7 +243,7 @@ static __forceinline unsigned char AlignmentOf(const TupleType &type)
     return (unsigned char)(log + 1);
 }
 
-// @ 0x1024c160 open 92% regalloc: the second loop keeps i in ebx in the original and spills the position and the argument type; forcing ten registers, spills and priorities brought it closer but did not make it match
+// @ 0x1024c160 open 93% regalloc: the original keeps element in ebx and spills argType, loading it into eax for each use; with about ten registers and that spill forced, what is left is argType in esi here (type is loaded back into esi after it). With element * elementSize for position its 0 is stored after the test of count, as in the original, but fewer instructions agree without forcing
 // Builds a vector from its elements in a stack slot: the constant ones at once, the others by a store each.
 void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple **const args)
 {
@@ -283,8 +283,8 @@ void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple *
             }
         }
     }
-    int position = 0;
-    for (int element = 0; element < count; ++element, position += elementSize) {
+    int element = 0;
+    for (int position = 0; element < count; ++element, position += elementSize) {
         if (constantsStored && CgiGetConstArg(t, args[element]))
             continue;
         int offset = position;
@@ -378,16 +378,27 @@ Tuple *CgiUMul128(Tuple *instr, Tuple **const args)
 union IntValue {
     __int64 value;
     struct { unsigned low, high; };
-    unsigned char byte;
 };
+// The constant is copied to the stack, and the byte is read from the copy: volatile keeps the copy.
 static __forceinline __int64 LowByte(Tuple *constant)
 {
     volatile IntValue value;
     value.value = constant->value;
-    return (__int64)value.byte & 0xff;
+    return ((IntValue *)&value)->low & 0xff;
 }
 
-// @ 0x10248fb0 open 83% other: the original has the 8-aligned frame (87% with it forced) and builds the 64-bit control value with an or of a zeroed high half that is folded here; about 40 spellings of the byte read gave either that or a cdq
+// HasSymbol with the kind read before the 1 is loaded.
+static __forceinline int NamesSymbol(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    int mask = 1 << kind;
+    mask &= 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// @ 0x10248fb0 forced frame align on; reg _bits$1 edi; reg _bits$2 ecx; reg t638 edx
 Tuple *CgiBEXTR(Tuple *instr, Tuple **args)
 {
     Tuple *dst = instr->dst;
@@ -396,11 +407,15 @@ Tuple *CgiBEXTR(Tuple *instr, Tuple **args)
     Tuple *length = args[2];
     Tuple *control = Tuple::MakeReg(0x4fb, g_103fa5e4, SymMakeTmpVar(g_103fa5e4), 0);
     TupleType type = instr->type;
-    if (!HasSymbol(dst))
+    if (!NamesSymbol(dst))
         assert((const wchar16 *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c", 0x2f65);
     if (start->kind == 7) {
         if (length->kind == 7) {
-            Tuple *constant = Tuple::MakeIntConst(g_103fa5e4, LowByte(start) | length->value << 8);
+            // Not LowByte: the low byte is read after the length's value.
+            volatile IntValue low;
+            low.value = start->value;
+            __int64 bits = length->value << 8;
+            Tuple *constant = Tuple::MakeIntConst(g_103fa5e4, (__int64)(((IntValue *)&low)->low & 0xff) | bits);
             Tuple::MakeUnary(0x13b, g_103fa5e4, control, constant, Tuple::InsertBefore, instr);
         } else {
             Tuple::MakeUnary(0x13b, g_103fa5e4, control, length, Tuple::InsertBefore, instr);
@@ -503,7 +518,7 @@ Tuple *CgiLockCmpXchg128(Tuple *instr, Tuple **args, int prefetch)
     return result;
 }
 
-// @ 0x1024bd80 open 90% regalloc: with one shared-value site off (cse L64#1), the padding and about ten registers forced, what differs is the instruction order in four places and one copy (arg goes to edx and then to value in edi; the original loads it into edi); other spellings of value and of low, high and lane were no closer
+// @ 0x1024bd80 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; reg t589 edx; reg _t$1#1 ecx; reg t572 eax; order 0 26 < 24
 // Builds a vector from its elements with one insert instruction each; the constant ones come from memory at once.
 void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **const args)
 {
@@ -550,9 +565,9 @@ void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **cons
         int index = i % perLane;
         if (index == 0) {
             if (i == 0)
-                lane = low = LoMakeTmpVarReg(xmmType);
+                low = lane = LoMakeTmpVarReg(xmmType);
             else
-                lane = high = LoMakeTmpVarReg(xmmType);
+                high = lane = LoMakeTmpVarReg(xmmType);
             if (CgiHasAnyConstantArg(t, perLane, &args[i])) {
                 Tuple *constant = Tuple::MakeInstrNoSrc(LoMoveOpcode(xmmType), xmmType, lane, Tuple::InsertBefore, t);
                 CgiMMCombineConstantArgs(constant, perLane, &args[i], 1);
@@ -564,15 +579,16 @@ void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **cons
             }
         }
         if (!hasConstants && index == 0) {
-            Tuple *value = arg;
-            if (IsScalar(value) && elementSize < 4) {
-                value = LoMakeTmpVarReg(TupleType((TyBaseType)(value->type.bits >> 12 & 0x1f), 4));
-                Tuple::MakeUnary(elementSize == 2 ? 0x162 : 0x160, value->type, value, arg, Tuple::InsertBefore, t);
+            if (IsScalar(arg) && elementSize < 4) {
+                Tuple *wide = LoMakeTmpVarReg(TupleType((TyBaseType)(arg->type.bits >> 12 & 0x1f), 4));
+                unsigned long widen = elementSize == 2 ? 0x162 : 0x160;
+                Tuple::MakeUnary(widen, wide->type, wide, arg, Tuple::InsertBefore, t);
+                arg = wide;
             }
-            unsigned long opcode = IsScalar(value) ? (elementSize > 4 ? 0x151 : 0x13e) : 0x159;
+            unsigned long opcode = IsScalar(arg) ? (elementSize > 4 ? 0x151 : 0x13e) : 0x159;
             if (isYmm)
                 opcode = Vex_Opcodes[opcode];
-            Tuple::MakeUnary(opcode, xmmType, lane, value, Tuple::InsertBefore, t);
+            Tuple::MakeUnary(opcode, xmmType, lane, arg, Tuple::InsertBefore, t);
             continue;
         }
         if (hasConstants && CgiGetConstArg(t, arg))
@@ -820,7 +836,7 @@ Tuple *CgiMemcmpLoopUnroll2(Tuple *instr, Tuple **args, int size, int count, int
     }
 }
 
-// @ 0x102501e0 open 83% regalloc: the original has the 8-aligned frame (87% with it forced), keeps kind and intrinsic in edi and shares constants in registers; forcing about 40 choices did not make it match
+// @ 0x102501e0 open 83% regalloc: the original has the 8-aligned frame; the switch matches with intrinsic reassigned instead of a second variable, and what is left with the frame forced is which values are kept in edi and esi and which constants are shared in registers
 // XSAVE, XRSTOR, FXSAVE and the like, XGETBV and XSETBV.
 Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
 {
@@ -838,61 +854,61 @@ Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
     Tuple *ecx = Tuple::MakeTmpReg(g_103fa5e4);
     ecx->reg = tls_113f4 + 18;
     Tuple *t;
-    int kind;
     unsigned long opcode;
     switch (intrinsic) {
     case 0x7ae:
-        kind = 0x7ae;
+        intrinsic = 0x7ae;
         break;
     case 0x7ad:
-        kind = 0x7ad;
+        intrinsic = 0x7ad;
         break;
     case 0x7ac:
         opcode = 0x2c5;
         isSave = 0;
-        kind = 0x7aa;
+        intrinsic = 0x7aa;
         break;
     case 0x7ab:
         opcode = 0x2c7;
-        kind = 0x7aa;
+        intrinsic = 0x7aa;
         break;
     case 0x7aa:
         opcode = 0x2c6;
-        kind = 0x7aa;
+        intrinsic = 0x7aa;
         break;
     case 0x923:
         opcode = 0x2ca;
-        kind = 0x7aa;
+        intrinsic = 0x7aa;
         break;
-    default:
+    case 0x922:
         opcode = 0x2c9;
-        kind = 0x7aa;
+        intrinsic = 0x7aa;
         break;
     case 0x928:
         opcode = 0xe8;
         isSave = 0;
-        kind = 0x925;
+        intrinsic = 0x925;
         break;
     case 0x927:
         opcode = 0xe7;
         isSave = 0;
-        kind = 0x925;
+        intrinsic = 0x925;
         break;
     case 0x926:
         opcode = 0xea;
-        kind = 0x925;
+        intrinsic = 0x925;
         break;
     case 0x925:
         opcode = 0xe9;
-        kind = 0x925;
         break;
     case 0x924:
         opcode = 0x2c8;
         isSave = 0;
-        kind = 0x7aa;
+        intrinsic = 0x7aa;
         break;
+    default:
+        __assume(0);
     }
-    switch (kind) {
+    switch (intrinsic) {
     default: {
         if (tls_dcf4 && !FWvmSafe.value)
             pas = MscGetSrcPasIndex(instr);

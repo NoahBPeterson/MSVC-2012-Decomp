@@ -1,4 +1,5 @@
 // LoLowerCall (lower.obj): moves a call's result out of the return register, then lowers its arguments.
+#include "accessors.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 struct ThreadState;
@@ -74,6 +75,7 @@ struct ThreadState {
     tagSYM *regs;                  // 0x113f4: the symbols of the machine registers
 };
 extern __declspec(thread) ThreadState tls_0;
+CHECKED_READ(regs)
 
 template<class T> __forceinline T *allocateNode(Tuple *&list)
 {
@@ -101,7 +103,7 @@ __forceinline Tuple *Tuple::MakeReg(unsigned long opcode, TupleType type, tagSYM
 
 __forceinline Tuple *Tuple::MakePhysReg(ThreadState *state, unsigned long number, TupleType type)
 {
-    tagSYM *sym = &state->regs[number];
+    tagSYM *sym = &Read_regs(state)[number];
     TupleType saved = type;
     RegTuple *t = allocateNode<RegTuple>(state->unusedRegTuples);
     t->opcode = 0x4fb;
@@ -125,49 +127,49 @@ void LoAddCallScratchRegs(Tuple *);
 __declspec(noreturn) void assert(const unsigned char *file, int line);
 
 // The register in which a call returns a value of this type, and the type of the whole register.
-static __forceinline tagSYM *ReturnRegister(ThreadState *state, TupleType type, TupleType &regType)
+static __forceinline tagSYM *ReturnRegister(TupleType type, TupleType &regType)
 {
     tagSYM *reg;
     switch (type.BaseType()) {
     case 1:
     case 2:
     case 6:
-        reg = &state->regs[1];
+        reg = &Read_regs(&tls_0)[1];
         regType = g_103fa7b8;
         break;
     case 5:
-        reg = &state->regs[320];
+        reg = &Read_regs(&tls_0)[320];
         regType = g_103fa7d8;
         break;
     case 12:
         if (TupleType::EquivType(type, g_103fa7c4)) {
-            reg = &state->regs[112];
+            reg = &Read_regs(&tls_0)[112];
             regType = g_103fa7c4;
         } else {
-            reg = &state->regs[144];
+            reg = &Read_regs(&tls_0)[144];
             regType = g_103fa7d4;
         }
         break;
     case 13:
         if (TupleType::EquivType(type, g_103fa7c8)) {
-            reg = &state->regs[112];
+            reg = &Read_regs(&tls_0)[112];
             regType = g_103fa7c8;
         } else {
-            reg = &state->regs[144];
+            reg = &Read_regs(&tls_0)[144];
             regType = g_103fa7e0;
         }
         break;
     case 14:
         if (TupleType::EquivType(type, g_103fa7cc)) {
-            reg = &state->regs[112];
+            reg = &Read_regs(&tls_0)[112];
             regType = g_103fa7cc;
         } else {
-            reg = &state->regs[144];
+            reg = &Read_regs(&tls_0)[144];
             regType = g_103fa7e4;
         }
         break;
     case 15:
-        reg = &state->regs[104];
+        reg = &Read_regs(&tls_0)[104];
         regType = g_103fa7dc;
         break;
     default:
@@ -183,7 +185,7 @@ static __forceinline int In(unsigned char kind, int kinds)
     return found;
 }
 
-// @ 0x100bdc80 open 83% regalloc: every instruction is there but for the use of stack slots and the size in ebx; tried counts, speed off, align pad, spill _reg$1, reg _size$1 ebx, fit
+// @ 0x100bdc80 open 84% regalloc: the size is copied to two registers after the call's result is masked, and the type of the stack pointer operand is stored to a stack slot that nothing reads; the slot of reg
 Tuple *LoLowerCall(Tuple *call)
 {
     ThreadState *state = &tls_0;     // the original keeps its address in a register all through
@@ -193,7 +195,7 @@ Tuple *LoLowerCall(Tuple *call)
     if (result != 0 && In(result->kind, 6)) {
         TupleType type = result->type;
         TupleType regType;
-        tagSYM *reg = ReturnRegister(state, type, regType);
+        tagSYM *reg = ReturnRegister(type, regType);
         RegTuple *tmp = (RegTuple *)LoMakeTmpVarReg(regType);
         tmp->reg = reg;
         unsigned size = type.Size();

@@ -19,6 +19,26 @@ struct tagFUNC {
     unsigned pragstat;              // 0x20
 };
 
+// The low byte of the pragma state: the run-time checks.
+struct PragmaChecks {
+    unsigned char field_0 : 3;
+    unsigned char stackVerify : 1;  // 3
+    unsigned char field_4 : 1;
+    unsigned char uninit : 1;       // 5
+    unsigned char shortening : 1;   // 6
+    unsigned char field_7 : 1;
+};
+enum RtcKind { RTC_STACK_VERIFY = 3, RTC_UNINIT = 5, RTC_SHORTENING = 6 };
+// One accessor with a choice, by value: the original extends the byte again for every bit, and a separate accessor
+// for each bit lets c2 share the extended byte.
+static __forceinline int IsCheckOn(PragmaChecks checks, int kind)
+{
+    __assume(kind < 32);
+    return kind == RTC_SHORTENING ? checks.shortening
+        : kind == RTC_STACK_VERIFY ? checks.stackVerify
+        : checks.uninit;
+}
+
 // The thread's data from offset 8 on.
 struct ThreadState {
     char field_0[0xdca8 - 8];
@@ -52,7 +72,7 @@ extern int g_103e8100;
 void WvmMdInitEntry();
 void PogoOverridePragStat(tagSYMBOL *function);
 
-// @ 0x10189b30 open 82% regalloc: one instruction too many (mov esi, edx) with counts, speed off, two cse off, four registers, swap and the layout forced: the original still has the pragma state in esi for the first shift, where this build has loaded it into edx already
+// @ 0x10189b30 forced 0,3,4,6,8,10,13,15,16,18,21,24,26,27,19,20,25,1,2,5~,11,17/7,9,12,14,22,23
 void __fastcall MscProcessPragstat(tagFUNC *function)
 {
     unsigned stat = function->pragstat;
@@ -60,7 +80,9 @@ void __fastcall MscProcessPragstat(tagFUNC *function)
         if (function->symbol->proc)
             function->symbol->proc->pragstat = stat;
     }
-    tls_8.defaultInt = stat >> 8 & 1;
+    unsigned defaultInt = stat >> 8 & 1;
+    __assume(function != 0);        // keeps defaultInt a variable of its own
+    tls_8.defaultInt = defaultInt;
     tls_8.stackCheck = stat >> 31 & 1;
     if (tls_8.pogoPass == 2 ||
         (NoCodeGenPass.value &&
@@ -79,13 +101,13 @@ void __fastcall MscProcessPragstat(tagFUNC *function)
             tls_8.function->field_20 |= 0x2000;
     }
     tls_8.fpo = stat >> 11 & 1;
-    tls_8.rtcShortening = (unsigned char)stat >> 6 & 1;
-    tls_8.rtcStackVerify = (unsigned char)stat >> 3 & 1;
-    tls_8.rtcUninit = (unsigned char)stat >> 5 & 1;
+    tls_8.rtcShortening = IsCheckOn(*(PragmaChecks *)&stat, RTC_SHORTENING);
+    tls_8.rtcStackVerify = IsCheckOn(*(PragmaChecks *)&stat, RTC_STACK_VERIFY);
+    int uninit = IsCheckOn(*(PragmaChecks *)&stat, RTC_UNINIT);
+    tls_8.rtcUninit = uninit;
     int checks = tls_8.rtcStackVerify | tls_8.rtcShortening;
     __assume(function != 0);        // keeps the two halves of the expression apart
-    checks |= tls_8.rtcUninit;
-    tls_8.runtimeChecks = checks;
+    tls_8.runtimeChecks = checks | uninit;
     if (FPogoOverride.value)
         PogoOverridePragStat(tls_8.function);
     if (tls_8.runtimeChecks ||

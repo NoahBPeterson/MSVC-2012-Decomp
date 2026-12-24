@@ -6,8 +6,6 @@
 // Reads through these accessors are not merged with one another, as in the original.
 CHECKED_READ(next)
 CHECKED_READ(proAnchor)
-CHECKED_READ(epiAnchor)
-CHECKED_READ(count)
 struct FuncNode {
     char pad_0[0x1c];
     Tuple *first;
@@ -73,7 +71,7 @@ static __forceinline Tuple *Saved(int n)
     return state->saved[n];
 }
 
-// @ 0x10196210 open 94% regalloc: with these lines one place is left: the original clears i in front of the test of the count and compares the count with it, here the test has the constant and i is cleared behind it: speed off; spill k1429#2; counts entry=10000000 fill L3#1=20000/9980000 L3#2=9960040/19960 L6#1=9960040/20352949 @27=6189628 @28=3770412 @25=3770412 @26=7192913 L11#1=3762872/7540 L11#2=3770/3770 L29#1=9927676/32364 L32#1=66121/32994416 L32#2=9861555/23132861 L36#1=9927676/20759523 L37#1=20759523/0 L15#1=3770/0 L19#1=1885/1885 L26#1=1885/1885 L38#1=0/0; slot func -4; slot anchor -8
+// @ 0x10196210 forced 0,1,2,4,3,5,6,7,9,10,11,13,14,12,15,16,17,18,19,20,8,21,22,23,24,25/26,28,27,29; speed off; spill k1429#2; counts entry=10000000 fill L3#1=20000/9980000 L3#2=9960040/19960 L6#1=9960040/20352949 @27=6189628 @28=3770412 @25=3770412 @26=7192913 L11#1=3762872/7540 L11#2=3770/3770 L29#1=9927676/32364 L32#1=66121/32994416 L32#2=9861555/23132861 L36#1=9927676/20759523 L37#1=20759523/0 L15#1=3770/0 L19#1=1885/1885 L26#1=1885/1885 L38#1=0/0; prio _i$1#1 first; reg _i$1#1 ebx
 void SchmdRestoreProEpi(tagFUNC *func)
 {
     int steps = 0;
@@ -85,25 +83,25 @@ void SchmdRestoreProEpi(tagFUNC *func)
     // The distance test restarts from the head after locating the prologue.
     for (Tuple *p = Read_next(func->lists->head->first); p != Read_proAnchor(State()); p = p->next)
         ++steps;
-    if (steps < 30 || Read_count(State()) <= 0) {
+    if (steps < 30 || State()->count <= 0) {
         Tuple::Unlink(pro);
-        Tuple::InsertAfter(Read_proAnchor(State()), pro);
+        Tuple::InsertAfter(State()->proAnchor, pro);
     } else {
         if (Read_proAnchor(State()) != Saved(0))
             assert(g_100420a8, 0x1e7);
         Tuple *anchor = pro->prev;
         int i = 0;
-        if (Read_count(State()) > i) {
+        if (State()->count > i) {
             Tuple **saved = State()->saved;
             do {
                 Tuple::Unlink(*saved);
                 Tuple::InsertAfter(anchor, *saved);
                 ++i;
                 ++saved;
-            } while (i < Read_count(State()));
+            } while (i < State()->count);
         }
     }
-    if (!Read_epiAnchor(State()))
+    if (!State()->epiAnchor)
         return;
     Tuple *epi = func->lists->tail->last->prev;
     while (epi && epi->opcode != 0x597)
@@ -111,7 +109,7 @@ void SchmdRestoreProEpi(tagFUNC *func)
     Tuple::Unlink(epi);
     Tuple *p = func->lists->head->first->next;
     while (p->opcode != 0x595) {
-        if (p == Read_epiAnchor(State())) {
+        if (p == State()->epiAnchor) {
             while (p->opcode != 0x595)
                 p = p->next;
             Tuple::InsertAfter(p, epi);
@@ -119,5 +117,5 @@ void SchmdRestoreProEpi(tagFUNC *func)
         }
         p = p->next;
     }
-    Tuple::InsertBefore(Read_epiAnchor(State()), epi);
+    Tuple::InsertBefore(State()->epiAnchor, epi);
 }

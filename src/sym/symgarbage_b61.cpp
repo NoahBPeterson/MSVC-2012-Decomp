@@ -73,7 +73,7 @@ static __forceinline int ManagedMode()
 }
 
 // Marks the symbols the function reaches, then puts the variables that were not reached on the free lists.
-// @ 0x10090610 open 86% regalloc: registers and rare blocks agree under counts (entry=100000 fill, the rare branches 0) with reg lines, the class-3 test written out before the switch and codemotion L0, L4 off; left: the class is reloaded at the end of the inner loop, and the switch does `sub ecx, 3` where ours does `add ecx, -3`
+// @ 0x10090610 open 86% regalloc: with `tls_11534` named directly (no pointer to the block), the class-3 test written out before the switch, counts (entry=100000 fill, L3 1/0, L22 1/0, L30 0/1, the switch's cases 0) and eight reg lines everything matches but the switch: the original has `sub ecx, 3` and reloads the class at the loop's end, ours `lea eax, [ecx - 3]`, or `add ecx, -3` with that value forced to ecx. The profile pulled case 3 out of the switch (value probe v@1), which c2force cannot replay: c2 drops the profile
 int SymGarbageCollection(tagFUNC *func)
 {
     int freed = 0;

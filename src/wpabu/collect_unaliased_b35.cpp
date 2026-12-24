@@ -358,7 +358,7 @@ static __forceinline void setUnaliasedEffects(tagCALLGRAPHNODE *node, tagBV *wri
 // The bottom-up step of whole-program analysis for one function. It takes the function's summaries, call-graph flags,
 // global sets and argument ranges, and releases its flow graph. The callee above has to be in this file: only then does
 // the link know that it does not keep the address of `unknown`.
-// @ 0x100cf970 open 93% layout: with `speed off; frame align pad` and guessed branch counts only the block order differs
+// @ 0x100cf970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,37,38,39,40,44,45,41,34/42,43; speed off; frame align pad; counts entry=1000 @105=1 @106=3 @185=3 @186=1 @73=99 @74=1 @53=1 @54=0 @205=1 @206=99 @177=1 @178=99 @65=99 @66=1 @201=1 @202=9 @101=1 @102=1 @189=99 @190=1 @49=1 @50=99 @145=1 @146=3 @117=1 @118=3 bi@61.0=0:2:0 @153=1 @154=3 @113=9 @114=1 @141=1 @142=9 @157=3 @158=1 @137=1 @138=3 @139=1 @140=9 @161=3 @162=1 bi@153.0=0:2:0 @181=99 @182=1 @29=1 @30=3 @41=0 @42=1 @61=0 @62=1 fill
 void WpaBottomUpProcessFunc(tagFUNC *func)
 {
     tagSYMBOL *entry = func->entry;
@@ -370,9 +370,10 @@ void WpaBottomUpProcessFunc(tagFUNC *func)
     enop_v();
     InterProceduralCrossPointer::SummarizeFunction(func);
     markSummarized(func);
-    if (TypeSystem::DoTypeOptimizations())
+    if (TypeSystem::DoTypeOptimizations()) {
         ECGAnalyzeCallInstructions(func);
-    ECGExamineFunc(func, node);
+        ECGExamineFunc(func, node);
+    }
     node->field_fc_9 = func->flag1;
     if (!(node->field_b2 & 0x10) && (!getState()->field_dcec || FWvmSafe.value))
         WpaBUSetUnoptimizedCaller(node);

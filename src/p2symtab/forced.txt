@@ -63,6 +63,7 @@ p2symtab/savant_b163.cpp  ?libname@@YIPAUtagSYMBOL@@PADIJH@Z  1019cce0  0,1,2,3,
 p2symtab/names.cpp  ?newnametabwithname@@YIPAUtagSYMBOL@@PADPAUtagSYMTAB@@IJGW4tagMEMPOOL@@HKEH@Z  101a4a10  frame align on
 p2symtab/subq_101a76a0.cpp  ?add_import@@YIPAUtagSYMBOL@@PAU1@@Z  101a76a0  0,3,4,5,9,10,12,17,18,19,1,2,6,7,8/11,13,14,15,16; conv ??$MscListNew@Uimport_st@@@@YIPAUimport_st@@HPAPAU0@@Z dead=0
 p2symtab/listnew.cpp  ??$MscListNew@Uimport_st@@@@YIPAUimport_st@@HPAPAU0@@Z  101a7770  0,1,3,4,2
+p2symtab/attributes.cpp  ?SsrSetAlignment@@YIXPAUtagSYMBOL@@@Z  101ab7b0  0,1,4,5,6,7,8/2,3
 p2symtab/listnew.cpp  ??$MscListNew@UtagSYMINITLIST@@@@YIPAUtagSYMINITLIST@@HPAPAU0@@Z  101ac040  0,1,3,4,2; frame align pad
 p2symtab/attributes.cpp  ?symlooklocal@@YIPAUtagSYMBOL@@PAUtagSYMTAB@@KPAUtagMOD@@@Z  101b0820  0,1,4,5,2,6,9,8,3/7
 p2symtab/init.cpp  ?SsrRemoveInitializerSyms@@YIXPAUtagSYMBOL@@@Z  101e07d0  frame align pad

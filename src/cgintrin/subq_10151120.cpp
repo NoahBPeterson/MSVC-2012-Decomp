@@ -1,4 +1,4 @@
-// @ 0x10151120 open 82% regalloc: the instructions agree; the original keeps the result in esi beside the copy it tests, spills src, its type and the pointer to it, and hoists 16 (edi) but not 0xfff (edx) out of the loop, where c2 hoists both here. With the result in a variable of its own and src and srcType forced to spill only the two constants change places
+// @ 0x10151120 open 87% regalloc: instructions, registers and stack slots agree; left are the block order and the reload of src at the last size test (base type 0xe): the original reloads it once in front of the branch, this build in each of the two paths behind it
 // CgiMMPickBaseType: the type an MMX, SSE or AVX intrinsic works on (cgintrin.obj).
 class TupleType {
 public:
@@ -38,8 +38,6 @@ extern const TupleType g_103fa5d4, g_103fa5d8, g_103fa5e0, g_103fa5e4, g_103fa5e
     g_103fa5f8, g_103fa5fc;
 extern const TupleType g_103e7368, g_103e736c, g_103e7370;
 
-static __forceinline unsigned BaseOf(const TupleType &type) { return (type.bits >> 12) & 0x1f; }
-
 TupleType CgiMMPickBaseType(Tuple *t, int, Tuple **const)
 {
     switch (t->intrinNum) {
@@ -62,22 +60,26 @@ TupleType CgiMMPickBaseType(Tuple *t, int, Tuple **const)
     case 0x911:
         return g_103fa5e0;
     }
-    TupleType type = t->type;
-    if (g_102faf5c[t->intrinNum].flags & 0x2c800)
-        return g_102faf60[t->intrinNum].type;
-    if (TupleType::EquivType(type, g_103fa5ec)) {
+    TupleType result = t->type;
+    bool fromSources;
+    {
+        TupleType type = result;        // in a block of its own: its stack slot is used again in the loop
+        if (g_102faf5c[t->intrinNum].flags & 0x2c800)
+            return g_102faf60[t->intrinNum].type;
+        fromSources = TupleType::EquivType(type, g_103fa5ec);
+    }
+    if (fromSources) {
         for (Tuple *src = t->src; src; src = src->next) {
             const TupleType *p = &src->type;
-            TupleType srcType = *p;
-            unsigned base = BaseOf(srcType);
+            unsigned srcBits = p->bits, base = (srcBits >> 12) & 0x1f;
             if (base == 0xf || TupleType::EquivType(*p, g_103e7370)
                 || TupleType::EquivType(*p, g_103e736c) || TupleType::EquivType(*p, g_103e7368)
                 || (base == 0xc && p->size <= 16) || (base == 0xd && p->size <= 16)
                 || (base == 0xe && p->size <= 16)) {
-                if (type.bits == g_103fa5ec.bits)
-                    type = srcType;
+                if (result.bits == g_103fa5ec.bits)
+                    result.bits = srcBits;
             }
         }
     }
-    return type;
+    return result;
 }
