@@ -32,9 +32,8 @@
 101abcc0  open  86%
 101afb30  open  93% regalloc: frame is 0x10 smaller (buffer at -0x24 not -0x28), t is kept in ebx instead of spilled to -0x2c, count/type/size rotate through esi/edi/ecx differently, float path branches the other way and the switch case order differs
 101b59f5  open  other: a compiler-generated SEH epilogue, not expressible in C++
-101d5750  open  other: the 64-bit constant-range checks do not reproduce the exact code
 101d5980  open  other: the compare lowering sequence does not reproduce the exact code
-101d6780  open  other: the string-length lowering sequence does not reproduce the exact code
+101d6780  open  86% regalloc: whole body; the original computes the kind mask twice where ours keeps it in edx, picks the last opcode with a branch where ours uses setne, and keeps the pointer and the types in other registers and slots (Free's argument is dropped by the link: conv ?Free@Tuple@@SIXPAV1@@Z dead=0)
 101d69f0  open  other: the string-set lowering sequence does not reproduce the exact code
 102557b8  open  other: a compiler-generated SEH epilogue with a stack-cookie check, not expressible in C++
 10255c69  open  other: the CRT's hand-written __ftol2_pentium4 routine, not expressible in C++

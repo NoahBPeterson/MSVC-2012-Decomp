@@ -1,8 +1,9 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100e9200  open  93% frame: checked chain temporaries, sign-test sharing and cold block placement differ
-100e9930  open  17% other: only the four DD_ExtractLoopBoundCoeff_ForRef calls, the overflow-flag setup and one SafeInt expression are reproduced; the other expression blocks, the 64-bit SafeInt chains and the cold range-clamp paths are not
-100ea6e0  open  45% frame: the expression chains and the per-dimension direction dispatch are approximated; the original reuses its SafeInt temporary slots (0x44-byte frame) where this source needs 0x70, and the peeled loop variants differ
+100e9930  open  94% frame: checked expression temporaries and shared sign tests differ
+100ea6e0  open  92% frame: the checked expressions and branch placement use different stack slots
 100eafd0  open  95% frame: loop rotation duplicates the Banerjee call and uses 12 local bytes rather than 16
+100ec300  open  84% frame: the two coefficient scans use different slots and the position calls keep unused arguments
 100ec9f0  open  94% frame: LTCG skips the unused loop load, but the frame is still 0x14 rather than 0x18
 100ecb90  open  92% frame: separable-test outputs have distinct slots and the callee argument lists retain unused inputs
 100eccc0  open  88% frame: stride and distance have separate slots, and the link drops several unused arguments
@@ -12,7 +13,7 @@
 1015f940  open  93% regalloc: every block is there and does the same; with counts filled in and 14 registers forced 191 of 1600 instruction differences are left (what lives in ebx, esi and the slots; constants 0 and 1 in registers)
 10160360  open  89% regalloc: reference map and operand traversal still allocate different registers
 10160880  open  82% regalloc: loop-depth traversal and slot search use a 0x10 frame instead of 0x18
-10165ce0  open  36% other: the opcode dispatch (0x510/0x514/0x516/0x52b-0x52e), the source-operand loop with the symbol-def recursion and part of the coefficient-node construction are reconstructed; the exact branch structure of the 2012 body (kind/flag conditions around Copy/MakeTmpBinary and DD_TrapezoidalAnalysisBuildCoefficientsMultiplicand) is only approximated, and no 2005 counterpart exists.
+10165ce0  open  87% regalloc: sign state and the 64-bit accumulator have different lifetimes
 101661d0  open  100% regalloc: add and store use ESI and EDI in the opposite order, and EDI is saved later
 10167980  open  91% layout: the second kind test and the duplicate operand exits have different branch placement
 10167aa0  open  91% regalloc: whole body. With the parse call's dead argument, block order, reference first in ebx, j eax, written spilled, ranges eax, padding and frame order forced, the block order and the 0x5c frame agree and the build is 890 bytes long against 894. Left: the first loop's i shares its slot with the range iterator in the original (cjoin refused, the iterator is live there), written is reloaded into al, mov eax, edi before the loop test, the place of the stores to the flags, and registers around the second end() and insert
