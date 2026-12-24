@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1007c7d0  -  2% partial: only the first-block walk setup is reproduced; the EH canonicalisation is not

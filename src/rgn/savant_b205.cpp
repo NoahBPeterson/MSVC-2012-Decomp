@@ -1,5 +1,4 @@
-// Batch 205: RgnCleanupInitialEh (rgn.obj), WpaBUCollectTupUnaliasedGlobals (wpabu.obj) and
-// CgBuildCallGraph (cg.obj). Every object file sees its own layout of the shared records, so what
+// Batch 205: WpaBUCollectTupUnaliasedGlobals (wpabu.obj) and CgBuildCallGraph (cg.obj). Every object file sees its own layout of the shared records, so what
 // each function needs is declared here.
 // build: ltcg
 #include "tuple.h"
@@ -160,83 +159,6 @@ void __fastcall RgnCxxEhOptConstraints(tagFUNC *func);
 void __fastcall RgnCleanupTransfer(tagFUNC *func, Tuple *t);
 void __fastcall RgnCleanupNewStates(tagFUNC *func, Tuple *t);
 void __fastcall RgnMdGenSehIntrin(Tuple *t, int kind);
-
-// @ 0x101051e0 open 92% frame: the link pads 4 bytes (sub esp,0xc where this build has two push ecx), so the pushes come before the early return; the region loop and the opcode switch blocks sit in profile order
-void __fastcall RgnCleanupInitialEh(tagFUNC *func)
-{
-    if (tls_123f4)
-        return;
-    func->field_a4 = 0;
-    func->field_b8 = 0;
-    RgnPropagateRegionInfo(func);
-    tagREGIONLIST *rp = func->regions;
-    while (rp) {
-        tagREGION *region = rp->region;
-        switch (region->kind) {
-        case 3: RgnTranslateTry(region); break;
-        case 4: RgnTranslateExcept(region); break;
-        case 5: RgnTranslateFinally(region); break;
-        case 6: RgnTranslateFilter(region); break;
-        case 7: region->id = -1; break;
-        case 8: RgnTranslateCatch(region); break;
-        }
-        rp = rp->next;
-    }
-    if (func->flags & 0x4000000)
-        RgnAllocateSEHSymbols(func, 0);
-    int safe = FWvmSafe.value;
-    if ((func->flags & 0x4000000) && tls_dcf4 && !safe)
-        RgnSehOptConstraints(func);
-    else if ((func->flags & 0xa00000) && tls_dcf4 && !safe)
-        RgnCxxEhOptConstraints(func);
-    tagREGIONLIST *list = func->regions;
-    list->region = func->root;
-    Block *exitBlock = func->graph->exit;
-    Tuple *end = exitBlock->last;
-    Tuple *t = func->graph->entry->first->next;
-    while (t != end) {
-        Tuple *next = t->next;
-        if ((1 << t->kind) & 0xa0000) {
-            RgnCleanupTransfer(func, t);
-        } else {
-            switch (t->opcode) {
-            case 0x553:
-                if (t->intrinNum == 0xd7 || t->intrinNum == 0xd9 || t->intrinNum == 0xda) {
-                    RgnMdGenSehIntrin(t, 0);
-                    Tuple::Remove(t, 0);
-                }
-                break;
-            case 0x56e: case 0x570: case 0x572: case 0x574: case 0x57d: case 0x57e:
-                list = list->next;
-                list->region = (tagREGION *)t->region;
-                break;
-            case 0x56f: case 0x571: case 0x573: case 0x576:
-                RgnCleanupTransfer(func, t);
-                Tuple::Remove(t, 0);
-                break;
-            case 0x57a: {
-                Reference *ref = ((CleanupInfo *)t->inlineList)->target->reference;
-                if (ref) {
-                    int *p = ref->field_2c;
-                    if (*p == -1) {
-                        list = list->next;
-                        list->region = (tagREGION *)p;
-                        *p = 0;
-                    }
-                }
-                break;
-            }
-            case 0x57f:
-                Tuple::Remove(t, 0);
-                break;
-            case 0x581:
-                RgnCleanupNewStates(func, t);
-                break;
-            }
-        }
-        t = next;
-    }
-}
 
 // ---- wpabu.obj ----
 

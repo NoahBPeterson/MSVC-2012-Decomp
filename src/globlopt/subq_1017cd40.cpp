@@ -1,4 +1,4 @@
-// @ 0x1017cd40 open 93% layout: the 2005 source of this function is in the 2005 tree; the 2012 rewrite is reproduced (block walk, do-while over t->src, inlined LoptCanonInductionVariableRef with SbvTestBit inline, MakeHshUnary 0x514, GoptRehashLexicalHelper) but the profiled original duplicates the loop body with two register/slot states and splits rare blocks to the cold area, so its blocks do not line up with one loop body
+// Making the references to parts of an induction variable refer to the whole variable (globlopt.obj).
 enum TyBaseType { TY_BASE_2 = 2 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -48,12 +48,15 @@ public:
 struct tagSYM;
 struct tagSBVNODE;
 struct tagSBV { tagSBVNODE *head; };
+#pragma pack(push, 4)
 struct tagSBVNODE {
     unsigned base;                 // 0x00
-    unsigned lo;                   // 0x04
-    unsigned hi;                   // 0x08
+    unsigned __int64 bits;         // 0x04
     tagSBVNODE *next;              // 0x0c
 };
+#pragma pack(pop)
+
+extern const unsigned __int64 BIT_masks[];
 
 struct tagSYM {
     TupleType ty;                  // 0x00
@@ -91,33 +94,45 @@ static __forceinline LoptState *CurrentState()
 }
 
 // The bit test is inline in the original (bitvect's SbvTestBit).
+static __forceinline tagSBVNODE *SbvFindNode(tagSBV *bv, unsigned bit)
+{
+    unsigned base = bit & ~0x3f;
+    for (tagSBVNODE *node = bv->head; node; node = node->next) {
+        if (node->base >= base) {
+            if (node->base != base)
+                break;
+            return node;
+        }
+    }
+    return 0;
+}
+
 static __forceinline unsigned char SbvTestBitInl(tagSBV *bv, unsigned bit)
 {
-    tagSBVNODE *node = bv->head;
-    unsigned base = bit & ~0x3f;
-    while (node && node->base < base)
-        node = node->next;
-    if (!node || node->base != base)
+    tagSBVNODE *node = SbvFindNode(bv, bit);
+    if (!node)
         return 0;
-    unsigned __int64 bits = ((unsigned __int64)node->hi << 32) | node->lo;
-    return (bits & ((unsigned __int64)1 << (bit & 0x3f))) != 0;
+    return (node->bits & BIT_masks[bit & 0x3f]) != 0;
 }
 
 __forceinline unsigned char LoptCanonInductionVariableRef(Tuple *o, Tuple *instr)
 {
     tagSYM *s = o->sym;
     for (tagSYM *m = s->base; m; m = m->equivNext) {
-        if (m->offset <= s->offset && s->size + s->offset <= m->size + m->offset &&
+        if (m->offset <= s->offset && m->size + m->offset >= s->size + s->offset &&
             SbvTestBitInl(CurrentState()->inductionVariable, m->key) && s != m) {
             Tuple *c = Tuple::Copy(o, MEMPOOL_DEFAULT);
             TupleType mty = m->ty;
             Tuple::ChangeLeafType(c, mty);
-            if (s->size != m->size) {
+            int size = m->size;
+            if (s->size != size) {
                 if (mty.BaseType() == 6 || mty.BaseType() == 7) {
                     TupleType nty;
-                    nty.Init(TY_BASE_2, (unsigned short)m->size, (TyFEAlign)m->size);
-                    c->sym = SymMakeEquiv(c->sym, nty, m->size, 0);
-                    Tuple::ChangeLeafType(c, nty);
+                    unsigned narrow = (unsigned short)size;
+                    nty.Init(TY_BASE_2, (unsigned short)narrow, (TyFEAlign)size);
+                    mty = nty;
+                    c->sym = SymMakeEquiv(c->sym, mty, size, 0);
+                    Tuple::ChangeLeafType(c, mty);
                 }
                 Tuple *cv = Tuple::MakeHshUnary(0x514, o->type, c, Tuple::InsertBefore, instr);
                 o->sym = cv->dst->sym;
@@ -130,6 +145,7 @@ __forceinline unsigned char LoptCanonInductionVariableRef(Tuple *o, Tuple *instr
 }
 
 // Canonicalize every symbol operand in the loop body against the IVs; rehash changed instructions.
+// @ 0x1017cd40 open 95% regalloc: with conv MakeHshUnary dead=3, frame align pad, reg __tls_array$1 edx, corder _blk$1 < _c$1, corder _o$1 < _c$1 and prio _size$1 last, everything but the block order agrees except the size, which c2 keeps in edi where the original has it in ecx and spills it over Init; reading c->sym before the call moves it to ecx but then the load stands before the stored argument
 unsigned char __fastcall LoptCanonInductionVariables(tagLOOP *loop)
 {
     unsigned char any = 0;
@@ -138,8 +154,8 @@ unsigned char __fastcall LoptCanonInductionVariables(tagLOOP *loop)
             unsigned char changed;
             if (!(t->flags & 1))
                 continue;
-            Tuple *o = t->src;
             changed = 0;
+            Tuple *o = t->src;
             if (!o)
                 continue;
             do {

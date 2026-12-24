@@ -1,4 +1,4 @@
-// @ 0x10182590 open 87% regalloc: the original keeps align in BL and volat in EDI across the size loop, while ours spills align and hoists the constants 8/4 into EDI; the profile also moves most of the 0x577 struct-copy case to the cold area
+// @ 0x10182590 forced 0,1,2,12,13,52,53,3,4,5,6,11,51,7,9/8,10,14,15,16,17,18,19,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,20,21; frame align pad; reg t edi; prio t first; reg f ebx; prio f first; reg odd ebx; prio odd first; reg s edx; reg align bl
 // Lowering of the MSIL exception instructions (?WvmLoExcept@@YIXPAUtagFUNC@@PAVTuple@@@Z), lowerw.obj.
 #include "accessors.h"
 
@@ -63,16 +63,34 @@ CHECKED_READ(field_3c)
 CHECKED_READ(sym)
 CHECKED_READ(def)
 
-Tuple *__fastcall WvmMakeReturn(unsigned long, TupleType);
+void __fastcall WvmMakeReturn(unsigned long, TupleType);
 Tuple *__fastcall WvmMakeInstr(unsigned long, TupleType);
 Tuple *__fastcall WvmMakeUnary(unsigned long, TupleType, Tuple *);
 void __fastcall WvmMakeStackAdjust(int);
 void __fastcall WvmLoOperand(tagFUNC *, Tuple *);
 void __fastcall WvmLoIntrin(tagFUNC *, Tuple *);
 unsigned char __fastcall WvmLoIndirAddr(tagFUNC *, Tuple *, int);
-void __fastcall WvmMakeIndirLoadStore(TupleType, unsigned char, unsigned char, int);
+Tuple *__fastcall WvmMakeIndirLoadStore(TupleType, unsigned char, int, int);
 void __fastcall WvmLoSymbolAddr(Tuple *);
 unsigned char __fastcall WvmSymRequiresIndir(tagSYM *);
+
+// The original reads the operand and the definition again every time.
+static __forceinline Tuple *SrcOf(Tuple *t)
+{
+    return *(Tuple *volatile *)&t->src;
+}
+
+static __forceinline Tuple *DefOf(tagSYM *sym)
+{
+    return *(Tuple *volatile *)&sym->def;
+}
+
+static __forceinline int IsSymbolKind(Tuple *t)
+{
+    int bit = (1 << Read_kind(t)) & 6;
+    __assume(bit <= 6);
+    return bit;
+}
 
 void __fastcall WvmLoExcept(tagFUNC *f, Tuple *t)
 {
@@ -84,7 +102,8 @@ void __fastcall WvmLoExcept(tagFUNC *f, Tuple *t)
         }
         // fall through
     case 0x574:
-        WvmMakeInstr(0x676, g_103f99c4);
+        WvmLoOperand(f, t->src);
+        WvmMakeReturn(0x6ac, g_103f99c4);
         return;
     case 0x577: {
         if (Read_src(t) == 0)
@@ -94,24 +113,26 @@ void __fastcall WvmLoExcept(tagFUNC *f, Tuple *t)
               (Read_kind(Read_src(t)) == 6 ||
                (Read_kind(Read_src(t)) == 2 &&
                 WvmSymRequiresIndir(Read_sym(Read_src(t))))))) {
-            WvmLoOperand(f, Read_src(t));
+            if (Read_src(t) != 0)
+                WvmLoOperand(f, Read_src(t));
             return;
         }
         unsigned char align;
         Tuple *s = Read_src(t);
-        unsigned volat = (s->field_1c >> 8) & 1;
         unsigned size = (unsigned short)s->type.bits & 0xfff;
+        int volat = (s->field_1c >> 8) & 1;
         if (s->kind == 2) {
             WvmLoSymbolAddr(s);
             align = Read_sym(Read_src(t))->align;
         } else {
             Tuple *ix = Read_src(s);
-            if (ix != 0 && ((1u << Read_kind(ix)) & 6) &&
-                Read_def(Read_sym(Read_src(s))) != 0 && Read_kind(Read_def(Read_sym(Read_src(s)))) == 0x12) {
-                WvmLoIntrin(f, Read_def(Read_sym(Read_src(s))));
+            tagSYM *sym;
+            if (ix != 0 && IsSymbolKind(ix) && (sym = Read_sym(SrcOf(s)), DefOf(sym) != 0) &&
+                Read_kind(DefOf(sym)) == 0x12) {
+                WvmLoIntrin(f, DefOf(sym));
                 align = Read_field_3c(Read_src(t));
             } else {
-                align = WvmLoIndirAddr(f, Read_src(t), 1);
+                align = WvmLoIndirAddr(f, s, 1);
             }
         }
         for (; size >= 8; size -= 8) {
@@ -136,10 +157,11 @@ void __fastcall WvmLoExcept(tagFUNC *f, Tuple *t)
             size -= 4;
         }
         if (size >= 2) {
-            if (size & 1)
+            unsigned odd = size & 1;
+            if (odd)
                 WvmMakeInstr(0x670, g_103f99c4);
             WvmMakeIndirLoadStore(g_103fa12c, align, volat, 1);
-            if (size & 1) {
+            if (odd) {
                 WvmMakeInstr(0x671, g_103f99c4);
                 WvmMakeInstr(0x5fa, g_103fa10c);
                 WvmMakeInstr(0x60e, g_103fa10c);
@@ -155,18 +177,17 @@ void __fastcall WvmLoExcept(tagFUNC *f, Tuple *t)
         WvmMakeInstr(0x675, t->src->type);
         return;
     case 0x585:
-        if (t->src != 0)
-            WvmMakeUnary(0x6a2, g_103fa118, t->src);
+        WvmMakeInstr(0x676, g_103f99c4);
         return;
-    case 0x588:
     default:
+        // The callee never reads its argument; the original leaves f in ecx.
         WvmMakeStackAdjust((int)f);
         if (t->dst == 0) {
             WvmMakeInstr(0x671, g_103f99c4);
             return;
         }
-        WvmLoOperand(f, t->src);
-        WvmMakeReturn(0x6ac, g_103f99c4);
+        if (t->src != 0)
+            WvmMakeUnary(0x6a2, g_103fa118, t->src);
         return;
     }
 }

@@ -9,5 +9,4 @@
 101dc2c0  open  -
 101dc730  open  90% regalloc: with frame align pad only the flags byte differs: the original merges the no-return bit with the optimised-debug bit and inserts the no-inline bit last, with the symbol in eax
 101dc8b0  open  -
-101dcf90  open  96% schedule: with frame align pad and the reload of the frame line in ecx, only instruction order differs (the emit store before the module reload, both frame fields loaded before their stores)
 101dd260  open  86% regalloc: this kept in memory and a separate _Pairib temp slot in the original; _Umove/_Orphan_all/_Xlen stay calls there

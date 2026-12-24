@@ -1,0 +1,7 @@
+# RgnPropagateRegionInfo (src/rgn/savant_b175.cpp). The profile is a guess: it says that no block is cold by itself,
+# and that the test of the search in the inlined FindRegionBelow was not copied in front of its loop.
+counts ?RgnPropagateRegionInfo@@YIXPAUtagFUNC@@@Z entry=1000000 fill
+counts ?FindRegionBelow@@YIPAUtagREGION@@PAVTuple@@0@Z entry=1000000 bi@1.0=0:0:0 fill
+speed ?RgnPropagateRegionInfo@@YIXPAUtagFUNC@@@Z off
+spill ?RgnPropagateRegionInfo@@YIXPAUtagFUNC@@@Z _end$1#2
+reg ?RgnPropagateRegionInfo@@YIXPAUtagFUNC@@@Z t345 cl
