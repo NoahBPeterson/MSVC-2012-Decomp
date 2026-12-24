@@ -50,26 +50,10 @@ static __forceinline tagBV *NewVector()
     return bv;
 }
 
-// Kind 0x17 supplies a function. The 0x59f path gets the symbol itself
-// from the next label and does not compare it with the current symbol.
-static __forceinline tagSYMBOL *EnteredFunction(Tuple *t, tagSYMBOL *const &current, tagSYMBOL *entered)
-{
-    if (t->kind == 0x17) {
-        tagFUNC *function = (tagFUNC *)t->field_28;
-        tagSYMBOL *symbol = (tagSYMBOL *)function->symbol;
-        if (current == symbol) {
-            __assume(t != 0);   // already read above; keeps the function pointer in its own register web
-            return entered;
-        }
-        return symbol;
-    }
-    if (t->kind != 0x16 || t->opcode != 0x59f)
-        return entered;
-    return (tagSYMBOL *)Tuple::FindNext(t, 0x1a)->field_2c;
-}
+static __forceinline tagSYMBOL *SymbolOf(tagFUNC *function) { __assume(function != 0); return (tagSYMBOL *)function->symbol; }
 
 // Walk the code once in its final order and report, for every definition, the ranges in which it names its symbol.
-// @ 0x101e0ee0 open 98% layout: with GetGenKillSet dead=0, _function$1 ecx and block 31 after 2, only two short branches differ: which unchanged-symbol edge reloads entered first
+// @ 0x101e0ee0 forced 0,1,2,31,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,32; conv ?GetGenKillSet@ReachingNameAnalyzer@ReachingName@@IAEXPAUtagBV@@0PAVTuple@@@Z dead=0
 void ReachingName::ReachingNameAnalyzer::CollectDefRanges()
 {
     GetMustOwnership();
@@ -88,13 +72,23 @@ void ReachingName::ReachingNameAnalyzer::CollectDefRanges()
     tagBV *owned = 0;
     Tuple *last = ((BlockRange *)field_24->blocks)->last->tuples_end->prev;
     for (Tuple *t = ((BlockRange *)field_24->blocks)->first->tuples->next; t != last->next; t = t->next) {
-        if (t->kind == 0x19) {
-            block = (tagBLOCK *)t->field_28;
-            owned = block->bv_48;
-            reaching = block->bv_38;
-        } else {
-            entered = EnteredFunction(t, symbol, entered);
-        }
+        // The empty branch and the breaks are needed for the order in which `reaching` and `entered` are reloaded on each way out.
+        do {
+            if (t->kind == 0x19) {
+                block = (tagBLOCK *)t->field_28;
+                owned = block->bv_48;
+                reaching = block->bv_38;
+            } else if (t->kind == 0x17) {       // supplies a function
+                if (symbol != SymbolOf((tagFUNC *)t->field_28))
+                    entered = SymbolOf((tagFUNC *)t->field_28);
+            } else if (t->kind != 0x16) {
+            } else {
+                if (t->opcode != 0x59f)
+                    break;
+                entered = (tagSYMBOL *)Tuple::FindNext(t, 0x1a)->field_2c;      // the next label has the symbol itself
+                break;
+            }
+        } while (0);
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
         if (reaching) {

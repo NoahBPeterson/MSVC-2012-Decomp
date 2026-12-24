@@ -98,7 +98,7 @@ __declspec(noinline) int DPCCodeEmitter::InLoopNest(tagLOOP *loop, tagBLOCK *blo
     return 0;
 }
 
-// @ 0x1022c3b0 open 96% regalloc: with frame align pad, _info$1#2 and t584 in edi, _count$1 in esi, _loop$1 last and _changed$1 split only the start of the inner loop differs: the original moves the number of the child to edx and reads the loop once into eax for its head and for InLoopNest, c2 here keeps the number in eax and reads the loop twice into ecx; forcing those registers is refused, other spellings of the loop and of the entry are further off
+// @ 0x1022c3b0 forced frame align pad; csplit _changed$1; reg t589 edi; reg t585 ecx; reg t586 ecx; reg _offset$1#1 edx; reg _head$1#2 ecx; slot _head$1 -12; swap 171; order 25 2 < 1
 void DPCCodeEmitter::CollectControlFlowInformation()
 {
     FgFindDominatedGraph(func->graph);
@@ -183,8 +183,11 @@ void DPCCodeEmitter::CollectControlFlowInformation()
                 tagFBVNEXTPOS pos;
                 unsigned long child;
                 for (tagBV *start = info->children; (child = FbvNextEx(start, &pos)) != (unsigned long)-1; start = 0) {
+                    // The assertion keeps the offset ahead of the read of the loop's head.
+                    unsigned offset = child * sizeof(CFInfo);
+                    __assume(offset != 1);
                     tagBLOCK *head = loop->first;
-                    if (!InLoopNest(loop, flow[child].block)) {
+                    if (!InLoopNest(loop, ((CFInfo *)(offset + (char *)flow))->block)) {
                         if (!FbvTestBit(head->postDominators, child))
                             flow[child].needsFlag = 1;
                         if (block != head) {

@@ -17,5 +17,3 @@
 101697e0  open  75%
 10169a70  open  91% regalloc: node in ebx and the low half in edi, the high half, block and the thread block spilled; a register search with and without a guessed profile did not settle it
 1017be00  open  94% regalloc: the shifted kind mask is shared where the original shifts twice, and b->type stays in edx over IsOpcodeSignSensitive; a register search and a guessed profile did not settle it
-1017c150  open  91% frame: defA spills to -4 vs -8, and forcing cwidth 8 with frame align pad grows the frame to twelve bytes
-10188670  open  85% layout: the original jumps back to the shared sentinel check and puts the register-set walk in a cold block

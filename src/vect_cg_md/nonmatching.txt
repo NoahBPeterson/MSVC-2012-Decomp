@@ -1,7 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101772e0  open  75% layout: the same instructions as the original's 37 bytes and the 45 at 0x102e08fc together; the check refuses it because data/functions.csv gives that cold piece to OptExpr. With it listed here, layout 0,4,5/1,2,3 (or its equivalent) is what is left to prove
-101777d0  open  88% regalloc: the original is profile-split (two-element type chain cold at 0x102e07e3/0x102e07f8), so count, t and &bases land in other registers and the frame is 8 bytes instead of 0xc; its LTCG dead arguments (match's isa, MakeTmpIntrinsic's insert, the sub_ helpers') cannot come back in a file-only link
-102548b0  open  other: not yet reconstructed; the error term is built from matched patterns
 10255030  open  85% regalloc: the original keeps the scalar type in esi and the wide type in a frame slot, and pushes a dead insert function for the four-operand MakeIntrinsic (conv dead=6)
-10255160  open  74% regalloc: the original keeps the wide type, t and bases in frame slots of an 8-aligned frame (frame align on) and uses edi for short-lived values and constants, ours keeps the wide type in esi; the four-operand MakeIntrinsic pushes a dead insert function (conv dead=6)
-10255510  open  87% regalloc: the original keeps the copy opcode 0x50d in ebx and the insert point in edi over two calls, ours the other way round; the two- and three-operand MakeTmpIntrinsic push a dead insert function (conv dead=4, dead=5)

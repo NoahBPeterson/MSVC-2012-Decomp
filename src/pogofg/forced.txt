@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 pogofg/pogo_s048.cpp  ?PogoFgAnnotateFlowGraph@@YIHPAUtagFUNC@@@Z  1020a210  frame align pad
 pogofg/prepare_graph.cpp  ?PogoFgAnnotationPropagation@@YIHPAUtagFUNC@@@Z  1020a250  conv ?PogoFgPrepForAnnotation@@YIXPAUtagFUNC@@H@Z dead=0,1; conv ?PogoFgInitFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; prio _entry$1 first; reg _entry$1 edi
+pogofg/checksum.cpp  ?PogoFgBackArcCount@@YI_JPAUtagARC@@@Z  1020a3f0  reg branch$1 esi
 pogofg/zero_trip_tests.cpp  ?PogoFgCheckZeroTripTestsAndCalls@@YIHPAUtagFUNC@@H@Z  1020a780  reg _id$1 edx; order 10 2 < 1
 pogofg/pogo_s048.cpp  ?PogoFgConnectScaleBlock@@YIXPAUtagFUNC@@PAUtagBLOCK@@1@Z  1020ab30  frame align pad
 pogofg/scale_regions.cpp  ?PogoFgCreateScaledZeroCounts@@YIXPAUtagFUNC@@PAUtagBLOCK@@1_J@Z  1020ab80  frame align pad; reg _t$1 edi

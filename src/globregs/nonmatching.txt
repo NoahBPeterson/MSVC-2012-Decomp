@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100cc340  open  83% regalloc: the best member spills to the frame across the type checks
+100cc340  open  90% regalloc: with speed off, measured counts and three allocator lines 67 of 71 blocks agree; the original loads sym before a branch and ours behind it
