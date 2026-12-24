@@ -1,6 +1,8 @@
 // build: ltcg /Ob1
 // ItfFuncInterf2 (interf.obj): walks a function's code once more after ItfSummarizeFuncInterf and records for its
 // callers which globals it writes and reads, directly or through what it calls, and whether it always returns.
+#include "accessors.h"
+
 extern "C" void _ReadWriteBarrier(void);        // makes the line be read again after its first store
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -13,7 +15,7 @@ struct tagSBVNEXTPOS {
     void *node;
     unsigned bits[2];
 };
-enum tagMEMPOOL { MEMPOOL_LOCAL = 8 };
+enum tagMEMPOOL { MEMPOOL_SUMMARY = 5, MEMPOOL_LOCAL = 8 };
 struct tagSSRTREE;
 struct tagBLOCK;
 struct tagSYM;
@@ -83,7 +85,9 @@ struct FuncSummary {
 struct tagSYMBOL {
     char field_0[0x20];
     unsigned flags;                 // 0x20: 0x2000 for one that others may use at any time
-    char field_24[0x37 - 0x24];
+    char field_24[4];
+    unsigned long number;           // 0x28
+    char field_2c[0x37 - 0x2c];
     Tuple *label;                   // 0x37, of a label
     unsigned type : 5;              // 0x3b
     unsigned : 10;
@@ -202,18 +206,20 @@ void SbvSetBit(tagBV *, unsigned long);
 void SbvClrBit(tagBV *, unsigned long);
 void SbvOr(tagBV *, tagBV *);
 unsigned char SbvAnyCommon(tagBV *, tagBV *);
+unsigned long SbvCount(tagBV *);
+unsigned long SbvChunkCount(tagBV *);
+void SbvCopy(tagBV *, tagBV *);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 void SbvFree(tagBV *);
 unsigned ItfGetRealIndex(unsigned);
 int ItfIsAggregatePasIndex(unsigned);
 tagBV *ItfGetAggregatePasIndexComponents(unsigned);
 tagPAS *ItfGetPas(unsigned);
-int MscCanCSEIntrin(unsigned short, Tuple *);
 int MscWantToCSEIntrin(Tuple *);
 void SsrTreePopulateBvSyms(tagSSRTREE *, tagBV *);
-tagSSRTREE *SsrTreeAddSymToTree(tagSSRTREE *, tagBV *, tagSYMBOL *, tagMEMPOOL);
-tagSSRTREE *SsrTreeAddTreeToTree(tagSSRTREE *, tagBV *, tagSSRTREE *, tagMEMPOOL);
-tagSSRTREE *SsrTreeCompressTree(tagSSRTREE *, tagBV *, tagMEMPOOL);
+int SsrTreeFindSymInTree(tagSSRTREE *, tagSYMBOL *);
+int SsrTreeFindTreeInTree(tagSSRTREE *, tagSSRTREE *);
+int SsrTreeFindAddTreeInTreeBv(tagBV *, tagSSRTREE *);
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -279,6 +285,81 @@ static __forceinline tagBV *NewBv(tagMEMPOOL pool)
     return bv;
 }
 
+// The same for the functions below, from src/misc/tree_insert.cpp, tree_compression.cpp and intrinsics.cpp: none
+// reads its last argument.
+struct tagSSRTREE {
+    tagSSRTREE *next;
+    union { tagBV *symbols; tagSSRTREE *child; };
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
+
+__declspec(noinline) tagSSRTREE *SsrTreeAddSymToTree(tagSSRTREE *tree, tagBV *all, tagSYMBOL *sym, tagMEMPOOL)
+{
+    if (!tree)
+        tree = (tagSSRTREE *)getmem(MEMPOOL_SUMMARY, sizeof(tagSSRTREE));
+    else if (SsrTreeFindSymInTree(tree, sym))
+        return tree;
+    if (!tree->symbols)
+        tree->symbols = NewBv(MEMPOOL_SUMMARY);
+    SbvSetBit(tree->symbols, sym->number);
+    if (all)
+        SbvSetBit(all, sym->number);
+    return tree;
+}
+
+__declspec(noinline) tagSSRTREE *SsrTreeAddTreeToTree(tagSSRTREE *tree, tagBV *all, tagSSRTREE *child, tagMEMPOOL)
+{
+    if (!child)
+        return tree;
+    if (!tree) {
+        tree = (tagSSRTREE *)getmem(MEMPOOL_SUMMARY, sizeof(tagSSRTREE));
+        if (all)
+            SsrTreePopulateBvSyms(child, all);
+    } else if (all ? SsrTreeFindAddTreeInTreeBv(all, child) : SsrTreeFindTreeInTree(tree, child)) {
+        return tree;
+    }
+    tagSSRTREE *link = (tagSSRTREE *)getmem(MEMPOOL_SUMMARY, sizeof(tagSSRTREE));
+    link->next = tree->next;
+    tree->next = link;
+    link->child = child;
+    return tree;
+}
+
+__declspec(noinline) tagSSRTREE *SsrTreeCompressTree(tagSSRTREE *tree, tagBV *all, tagMEMPOOL)
+{
+    if (!tree)
+        return 0;
+    tagSSRTREE *link = tree->next;
+    if (!link)
+        return tree;
+    tagBV *symbols = tree->symbols;
+    if ((!symbols || !SbvCount(symbols)) && !link->next)
+        return link->child;
+    if (SbvChunkCount(all) <= 2) {
+        if (!symbols)
+            tree->symbols = NewBv(MEMPOOL_SUMMARY);
+        SbvCopy(tree->symbols, all);
+        tree->next = 0;
+    }
+    return tree;
+}
+
+__declspec(noinline) int MscCanCSEIntrin(unsigned short op, Tuple *)
+{
+    switch (op) {
+    case 0x140:
+        return !GenFiber.value;
+    case 0x17b:
+        return 0;
+    default:
+        return 0;
+    }
+}
+
+CHECKED_READ(symbol)
+CHECKED_READ(flags)
+CHECKED_READ(base)
+CHECKED_READ(kind)
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }
 static __forceinline unsigned HasSummary(tagSYMBOL *s) { unsigned v = s->hasSummary; __assume(s != 0); return v; }
 
@@ -315,14 +396,14 @@ static __forceinline bool IsInfiniteLoop(Tuple *t)
     return false;
 }
 
-// @ 0x1004fff0 open 89% regalloc: whole body; registers and block order are not worked on yet
+// @ 0x1004fff0 open 91% regalloc: the original keeps one more value on the stack (frame 0x80, ours 0x7c) and tests many of the flags in memory where ours has a zero in a register; block order not proven
 void ItfFuncInterf2(tagFUNC *func)
 {
     int infinite = 0;
     if (!tls_0.field_ebcc)
         return;
     int willReturn = 1;
-    if (func->flags & 0x4a00000)
+    if (Read_flags(func) & 0x4a00000)
         willReturn = 0;
 
     tagSYMBOL *symbol = func->symbol;
@@ -362,13 +443,13 @@ void ItfFuncInterf2(tagFUNC *func)
         }
 
         if (t->opcode == 0x555 || t->opcode == 0x584
-            || (t->kind == 0x12 && t->intrinNum != 0x97 && t->intrinNum != 0xad && t->intrinNum != 0xac
+            || (Read_kind(t) == 0x12 && t->intrinNum != 0x97 && t->intrinNum != 0xad && t->intrinNum != 0xac
                 && t->intrinNum != 0x96 && Tuple::QuerySideEffectHelper(t, 1))) {
             unknownKills = 1;
             unknownRefs = 1;
         }
 
-        if (t->kind == 0xe) {
+        if (Read_kind(t) == 0xe) {
             callee = Tuple::GetCallFeSym(t);
             if (callee == symbol || (tls_0.field_1073c == 1 && callee && callee == symbol->field_aa)) {
                 RecursiveCall *call = (RecursiveCall *)getmem(MEMPOOL_LOCAL, sizeof(RecursiveCall));
@@ -387,15 +468,15 @@ void ItfFuncInterf2(tagFUNC *func)
                 if (!Known(callee)->get_ipNoGlobalStateRefs())
                     globalRefs = 1;
                 if (!unknownKills && Known(callee)->get_ipKilledGlobs())
-                    killTree = SsrTreeAddTreeToTree(killTree, killSyms, Info(callee)->get_ipKilledGlobs(), MEMPOOL_LOCAL);
+                    killTree = SsrTreeAddTreeToTree(killTree, killSyms, Info(callee)->get_ipKilledGlobs(), MEMPOOL_SUMMARY);
                 if (!unknownRefs && Known(callee)->get_ipRefdGlobs())
-                    refTree = SsrTreeAddTreeToTree(refTree, refSyms, Info(callee)->get_ipRefdGlobs(), MEMPOOL_LOCAL);
+                    refTree = SsrTreeAddTreeToTree(refTree, refSyms, Info(callee)->get_ipRefdGlobs(), MEMPOOL_SUMMARY);
                 if (safeKills && Known(callee)->get_ipKilledSafeGlobs())
                     safeKillTree = SsrTreeAddTreeToTree(safeKillTree, safeKillSyms,
-                                                        Info(callee)->get_ipKilledSafeGlobs(), MEMPOOL_LOCAL);
+                                                        Info(callee)->get_ipKilledSafeGlobs(), MEMPOOL_SUMMARY);
                 if (safeRefs && Known(callee)->get_ipRefdSafeGlobs())
                     safeRefTree = SsrTreeAddTreeToTree(safeRefTree, safeRefSyms,
-                                                       Info(callee)->get_ipRefdSafeGlobs(), MEMPOOL_LOCAL);
+                                                       Info(callee)->get_ipRefdSafeGlobs(), MEMPOOL_SUMMARY);
                 if (callee->field_5c & 0x20000) {
                     unknownKills = 1;
                     unknownRefs = 1;
@@ -422,7 +503,7 @@ void ItfFuncInterf2(tagFUNC *func)
 
         if (tls_0.field_1073c == 1 && willReturn) {
             if (t->kind == 0xe) {
-                if (!callee || !HasSummary(callee) || !Info(callee)->get_ipPogoWillReturn())
+                if (!callee || !HasSummary(callee) || !Known(callee)->get_ipPogoWillReturn())
                     willReturn = 0;
             } else if (t->kind == 0x12 && t->intrinNum == 0xdb) {
                 willReturn = 0;
@@ -458,9 +539,9 @@ void ItfFuncInterf2(tagFUNC *func)
                                 tagSYMBOL *global = p->sym->symbol;
                                 if (IsSafeGlobal(global)) {
                                     if (safeKills)
-                                        safeKillTree = SsrTreeAddSymToTree(safeKillTree, safeKillSyms, global, MEMPOOL_LOCAL);
+                                        safeKillTree = SsrTreeAddSymToTree(safeKillTree, safeKillSyms, global, MEMPOOL_SUMMARY);
                                 } else if (!unknownKills) {
-                                    killTree = SsrTreeAddSymToTree(killTree, killSyms, global, MEMPOOL_LOCAL);
+                                    killTree = SsrTreeAddSymToTree(killTree, killSyms, global, MEMPOOL_SUMMARY);
                                 }
                             }
                         }
@@ -473,13 +554,13 @@ void ItfFuncInterf2(tagFUNC *func)
                         safeKillTree = 0;
                         safeRefTree = 0;
                     }
-                    if ((o->sym->kind == 7 || o->sym->kind == 8) && o->sym->base->symbol) {
-                        tagSYMBOL *global = o->sym->base->symbol;
+                    if ((o->sym->kind == 7 || o->sym->kind == 8) && Read_symbol(Read_base(o->sym))) {
+                        tagSYMBOL *global = Read_symbol(Read_base(o->sym));
                         if (IsSafeGlobal(global)) {
                             if (safeKills)
-                                safeKillTree = SsrTreeAddSymToTree(safeKillTree, safeKillSyms, global, MEMPOOL_LOCAL);
+                                safeKillTree = SsrTreeAddSymToTree(safeKillTree, safeKillSyms, global, MEMPOOL_SUMMARY);
                         } else if (!unknownKills) {
-                            killTree = SsrTreeAddSymToTree(killTree, killSyms, global, MEMPOOL_LOCAL);
+                            killTree = SsrTreeAddSymToTree(killTree, killSyms, global, MEMPOOL_SUMMARY);
                         }
                     }
                 }
@@ -515,9 +596,9 @@ void ItfFuncInterf2(tagFUNC *func)
                                 tagSYMBOL *global = p->sym->symbol;
                                 if (IsSafeGlobal(global)) {
                                     if (safeRefs)
-                                        safeRefTree = SsrTreeAddSymToTree(safeRefTree, safeRefSyms, global, MEMPOOL_LOCAL);
+                                        safeRefTree = SsrTreeAddSymToTree(safeRefTree, safeRefSyms, global, MEMPOOL_SUMMARY);
                                 } else if (!unknownRefs) {
-                                    refTree = SsrTreeAddSymToTree(refTree, refSyms, global, MEMPOOL_LOCAL);
+                                    refTree = SsrTreeAddSymToTree(refTree, refSyms, global, MEMPOOL_SUMMARY);
                                 }
                             }
                         }
@@ -530,13 +611,13 @@ void ItfFuncInterf2(tagFUNC *func)
                         safeKillTree = 0;
                         safeRefTree = 0;
                     }
-                    if ((o->sym->kind == 7 || o->sym->kind == 8) && o->sym->base->symbol) {
-                        tagSYMBOL *global = o->sym->base->symbol;
+                    if ((o->sym->kind == 7 || o->sym->kind == 8) && Read_symbol(Read_base(o->sym))) {
+                        tagSYMBOL *global = Read_symbol(Read_base(o->sym));
                         if (IsSafeGlobal(global)) {
                             if (safeRefs)
-                                safeRefTree = SsrTreeAddSymToTree(safeRefTree, safeRefSyms, global, MEMPOOL_LOCAL);
+                                safeRefTree = SsrTreeAddSymToTree(safeRefTree, safeRefSyms, global, MEMPOOL_SUMMARY);
                         } else if (!unknownRefs) {
-                            refTree = SsrTreeAddSymToTree(refTree, refSyms, global, MEMPOOL_LOCAL);
+                            refTree = SsrTreeAddSymToTree(refTree, refSyms, global, MEMPOOL_SUMMARY);
                         }
                     }
                 }
@@ -552,16 +633,22 @@ void ItfFuncInterf2(tagFUNC *func)
     if (infinite)
         Info(symbol)->set_hasInfiniteLoop(true);
 
-    killTree = SsrTreeCompressTree(killTree, killSyms, MEMPOOL_LOCAL);
-    refTree = SsrTreeCompressTree(refTree, refSyms, MEMPOOL_LOCAL);
-    safeKillTree = SsrTreeCompressTree(safeKillTree, safeKillSyms, MEMPOOL_LOCAL);
-    safeRefTree = SsrTreeCompressTree(safeRefTree, safeRefSyms, MEMPOOL_LOCAL);
+    killTree = SsrTreeCompressTree(killTree, killSyms, MEMPOOL_SUMMARY);
+    refTree = SsrTreeCompressTree(refTree, refSyms, MEMPOOL_SUMMARY);
+    safeKillTree = SsrTreeCompressTree(safeKillTree, safeKillSyms, MEMPOOL_SUMMARY);
+    safeRefTree = SsrTreeCompressTree(safeRefTree, safeRefSyms, MEMPOOL_SUMMARY);
     Info(symbol)->set_ipKilledGlobs(unknownKills ? 0 : killTree);
     Info(symbol)->set_ipRefdGlobs(unknownRefs ? 0 : refTree);
     Info(symbol)->set_ipKilledSafeGlobs(safeKills ? safeKillTree : 0);
     Info(symbol)->set_ipRefdSafeGlobs(safeRefs ? safeRefTree : 0);
-    Info(symbol)->set_ipNoGlobalStateMods(!unknownKills && !globalMods && !killTree && !safeKillTree);
-    Info(symbol)->set_ipNoGlobalStateRefs(!unknownRefs && !globalRefs && !refTree && !safeRefTree);
+    if (!unknownKills && !globalMods && !killTree && !safeKillTree)
+        Info(symbol)->set_ipNoGlobalStateMods(true);
+    else
+        Info(symbol)->set_ipNoGlobalStateMods(false);
+    if (!unknownRefs && !globalRefs && !refTree && !safeRefTree)
+        Info(symbol)->set_ipNoGlobalStateRefs(true);
+    else
+        Info(symbol)->set_ipNoGlobalStateRefs(false);
     Info(symbol)->set_ipNoUnknownKills(!unknownKills);
     Info(symbol)->set_ipNoUnknownRefs(!unknownRefs);
     Info(symbol)->set_ipSafeGlobalNotKilled(safeKills != 0);
