@@ -72,7 +72,7 @@ static __forceinline void SbvSetBitInline(tagBV *bv, unsigned long bit)
     node->bits |= mask;
 }
 
-// @ 0x10102c20 open 94% other: x
+// @ 0x10102c20 open 98% regalloc: 9 lines differ with corder _targets<_found, _base<_found, _farthest<_found, _size<_branches, shrinkwrap off and the original block order forced: at the end of the main loop the original reloads visited before it tests b, ours only on the way back to the top; other loop forms, __assume on visited and the speed settings do not move it
 int btopt::BtIdentifyGroup(tagBLOCK *block)
 {
     field_18 = block;
@@ -144,6 +144,7 @@ int btopt::BtIdentifyGroup(tagBLOCK *block)
             if (arc->source->number - base > position)
                 return found > 1;
         if (--targets == 2) {
+            found = branches;
             lastBlock = b;
             field_48 = (int)secondBlock;
             field_4c = (int)farthestBlock;
@@ -151,10 +152,10 @@ int btopt::BtIdentifyGroup(tagBLOCK *block)
             field_28 = field_2c;
             field_30 = field_38;
             field_58 = field_54;
-            found = branches;
         }
     }
-    if (found > 1)
-        return 1;
-    return 0;
+    int result = 1;
+    if (found <= 1)
+        result = 0;
+    return result;
 }
