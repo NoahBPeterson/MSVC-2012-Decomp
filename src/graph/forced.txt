@@ -4,6 +4,6 @@ graph/links.cpp  ?GrAddNode@@YIPAUtagGRAPHNODE@@PAUtagGRAPH@@@Z  100458e0  0,1,3
 graph/links.cpp  ?GrAllocNode@@YIPAUtagGRAPHNODE@@PAUtagGRAPH@@@Z  10045910  0,2,3,1
 graph/links.cpp  ?GrDeleteEdge@@YIXPAUtagGRAPH@@PAUtagGRAPHEDGE@@@Z  100b7340  0,3,1,4,7,5,8,6,2
 graph/links.cpp  ?GrDeleteNode@@YIXPAUtagGRAPH@@PAUtagGRAPHNODE@@@Z  100b8c00  0,1,3,4,6,2,5
-graph/links.cpp  ?GrAddEdge@@YIPAUtagGRAPHEDGE@@PAUtagGRAPH@@PAUtagGRAPHNODE@@1@Z  10106550  0,1,3,2; reg sink ecx; reg t155 eax; reg t156 eax
-graph/links.cpp  ?GrFindEdge@@YIPAUtagGRAPHEDGE@@PAUtagGRAPHNODE@@0@Z  10106a40  0,3,1,5,2,4; speed off
+graph/links.cpp  ?GrAddEdge@@YIPAUtagGRAPHEDGE@@PAUtagGRAPH@@PAUtagGRAPHNODE@@1@Z  10106550  0,1,3,2; reg t155 eax; reg t156 eax
+graph/links.cpp  ?GrFindEdge@@YIPAUtagGRAPHEDGE@@PAUtagGRAPHNODE@@0@Z  10106a40  0,3,1,5,2,4
 graph/links.cpp  ?GrInitDFOWalk@@YIXPAUtagGRAPH@@@Z  101086b0  0,1,2,3,4,5,6,7,8,9,11,12,10

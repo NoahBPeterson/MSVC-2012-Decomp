@@ -1,6 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1005bb60  open  86% regalloc: with a guessed profile, the dead arguments of three callees, the padding and ten registers forced, one instruction is left: tls_114c8's base is reloaded before the 0x15/0x555 test, the original does it after
 1005bf80  open  layout: profiled and split; the state-machine body covers every block and call but its instructions, registers and cold block order are not the original's
+1005c4a0  open  76% regalloc: needs an aligned frame and a cold split of the fallback class, definition allocation and pool refill
 1005c900  open  layout: profiled and split; the state-machine body covers every block and call but its instructions, registers and cold block order are not the original's
 1005d820  open  82% regalloc: same blocks and calls; with registers forced two choices are left: the scaled bucket in ecx (ours adds edx*4 at the first use) and the thread block spilled in the second loop so that ebx holds the symbol
 1005dbf0  open  81% regalloc: needs frame align on; the pool size is compared and changed in memory and the thread block loaded again; register search with and without a guessed profile stays far off
@@ -10,6 +11,7 @@
 100797e0  open  87% layout: the original enters the loop at its test and has it once, ours has a copy at the bottom; the two shifts of the kind masks are merged (cse L4#4, L4#5)
 10084820  open  89% regalloc: with the kind mask's shift kept twice (cse L45#1, L45#2 off) and block, t, u, flag, max and func forced to the original's registers only the reload of flag differs: the original restores ebx on the two exits of the cold list walks, this build at the bottom of the tuple loop; it wants the profile's block counts
 10084a70  open  85%
+1008e770  open  71% regalloc: the block and list cursors spill differently and MSVC keeps the sparse-vector searches in the main body instead of splitting the rare paths
 1008eb30  open  81% regalloc: the logic is all reconstructed, but the profiled build keeps block, first and next in stack slots (frame 0x10) and recomputes the kind masks, where this build keeps them in registers; the tls state is also reached at +8 there
 100bdb10  open  88%
 100dc910  open  90% regalloc: the original keeps dst in esi and the position's node in memory, ours the node in esi; it also joins the three "no more bits" exits before the test of the loop, ours jumps out of it, and reads the thread block once for each destination. Every crossjump, ftail, codemotion and headmerge site was tried
@@ -21,5 +23,3 @@
 1017be00  open  94% regalloc: the shifted kind mask is shared where the original shifts twice, and b->type stays in edx over IsOpcodeSignSensitive; a register search and a guessed profile did not settle it
 1017c150  open  91% frame: defA spills to -4 vs -8, and forcing cwidth 8 with frame align pad grows the frame to twelve bytes
 10188670  open  85% layout: the original jumps back to the shared sentinel check and puts the register-set walk in a cold block
-101e5b10  open  other: large instruction hash function with many opcode cases not yet reconstructed
-101e60f0  open  other: thread-kill-actions walk not yet reconstructed

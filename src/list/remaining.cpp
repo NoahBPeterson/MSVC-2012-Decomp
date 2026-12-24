@@ -127,24 +127,6 @@ Tuple *LiPrintInstr(tagFUNC *f, Tuple *a, long *c)
     return a;
 }
 
-// @ 0x101cef70 open
-// type: tagBLOCK/tagFUNC field layout and the csize-based instruction counting are only partially known.
-void LiPrintBlock(tagFUNC *f, tagBLOCK *block, long n)
-{
-    int count = 0;
-    for (void *p = block->first; p != block->last; p = *(void **)((char *)p + 4))
-        count += csize(p);
-    tls_0.column = 0;
-    LiPrint(szNewline);
-    LiStartComment();
-    tls_0.column += LiPrint(g_10028514, f->field_b8);
-    tls_0.column += LiPrint(g_10028548, count, n);
-    tls_0.column = 0;
-    LiPrint(szNewline);
-    tls_0.column = 0;
-    LiPrint(szNewline);
-}
-
 // @ 0x101d0130 open
 // other: uninitialised-symbol reporting has many size/format branches that are not yet reconstructed.
 void LiPrintUninit(tagSYMBOL *sym)

@@ -16,5 +16,3 @@
 101b20c0  open  85% layout: profile moved the search loop to the cold area; the iterator operator== call keeps this tree's name instead of the folded _String_const_iterator one
 101b29d0  open  88% layout: the profile moved the whole append section and the five conversion blocks to the cold area (the original's hot piece is 310 of 937 bytes), so branch polarity and order differ in the plain build; frame is also 4 bytes smaller (esp, 0x54 against 0x58) 88%
 101be6c0  open  88% inline: _Tidy, operator!=, assign and _Assign_rv stay out of line in the original; its allocator temporaries are free (no lea) and one 4-byte local is zeroed
-101bea10  open  other: IdScopeManager::RecordExtraFile uses several STL map/vector template calls; source not reconstructed
-101bf140  open  other: wmdb_procstart is a large emitter with TLS state and a chain of nested bit tests; source not reconstructed

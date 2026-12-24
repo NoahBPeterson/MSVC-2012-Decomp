@@ -1,0 +1,13 @@
+# RefCountingOpt::MergeLifetime (src/refcounting/subq_1004d800.cpp). Its queries never read `this`, so the link does not
+# load it for them. The profile is a guess: it says that no block is cold by itself, and that the test of the scan in the
+# inlined FollowedByUse was not copied in front of its loop.
+conv ?IsTrackableLifetimeInSsa@RefCountingOpt@@AAE_NPAVTuple@@@Z dead=0
+conv ?Instr1ReachesInstr2@RefCountingOpt@@AAE_NPAVTuple@@0@Z dead=0
+conv ?Instr1PostDominatesInstr2@RefCountingOpt@@AAE_NPAVTuple@@0@Z dead=0
+conv ?DefinedBySingleLifetime@RefCountingOpt@@AAEPAVTuple@@PAV2@PAURefLifetimeInfo@@@Z dead=0
+counts ?MergeLifetime@RefCountingOpt@@AAEXPAVTuple@@PAURefLifetimeInfo@@H@Z entry=1000000 fill
+counts ?FollowedByUse@RefCountingOpt@@AAE_NPAVTuple@@PAURefLifetimeInfo@@0@Z entry=1000000 bi@1.0=0:0:0 fill
+speed ?MergeLifetime@RefCountingOpt@@AAEXPAVTuple@@PAURefLifetimeInfo@@H@Z off
+prio ?MergeLifetime@RefCountingOpt@@AAEXPAVTuple@@PAURefLifetimeInfo@@H@Z _l$1 last
+reg ?MergeLifetime@RefCountingOpt@@AAEXPAVTuple@@PAURefLifetimeInfo@@H@Z _death$1 ecx
+reg ?MergeLifetime@RefCountingOpt@@AAEXPAVTuple@@PAURefLifetimeInfo@@H@Z _l$1 eax

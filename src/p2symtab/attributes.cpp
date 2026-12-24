@@ -37,21 +37,18 @@ tagSYMBOL *symlooklocal(tagSYMTAB *table, unsigned long key, tagMOD *module)
     return 0;
 }
 
-static __forceinline unsigned char AlignmentLog(unsigned long size)
-{
-    unsigned count = 0;
-    while (size >>= 1)
-        ++count;
-    return (unsigned char)count;
-}
-
-// @ 0x101ab7b0 open 92% regalloc: for size c2 keeps the zero of the logarithm in ebx from the first compare on; with speed on and counts entry=1000 the code is right but for the loop test, copied in front of the loop
+// @ 0x101ab7b0 open 92% regalloc: for size c2 keeps the zero of the logarithm in ebx from the first compare on; with speed on, counts entry=1000 fill bi@21.0=0:0:0 and the block order forced, only 3 bytes of padding in front of the loop test are too many
 void SsrSetAlignment(tagSYMBOL *sym)
 {
     if (sym->field_34 != 1)
         return;
-    if (sym->field_c || ((sym->flags_3b >> 5) & 15) == 3 || ((sym->flags_3b >> 5) & 15) == 2)
-        sym->alignmentLog2 = AlignmentLog(MdmDataAlignment(sym));
+    if (sym->field_c || ((sym->flags_3b >> 5) & 15) == 3 || ((sym->flags_3b >> 5) & 15) == 2) {
+        unsigned long size = MdmDataAlignment(sym);
+        unsigned log = 0;
+        while (size >>= 1)
+            ++log;
+        sym->alignmentLog2 = (unsigned char)log;
+    }
 }
 
 // @ 0x1007adc0 forced 0,1,12,13,2,3,4,6,11,7,8,9,10,5~

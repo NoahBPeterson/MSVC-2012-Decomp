@@ -1,179 +1,79 @@
-// build: ltcg
-// std::basic_stringbuf<unsigned short, std::char_traits<unsigned short>, UTCPoolAllocator<8, unsigned short>>::overflow
-// @ 0x1023b670 open 83%
-#include <stdlib.h>
-#include <limits.h>
-#include <stddef.h>
-
-void *__fastcall getmem(unsigned pool, unsigned size);
-
-template<int Pool, class T>
-class UTCPoolAllocator {
-public:
-    typedef T value_type;
-    typedef T *pointer;
-    typedef const T *const_pointer;
-    typedef T &reference;
-    typedef const T &const_reference;
-    typedef size_t size_type;
-    typedef ptrdiff_t difference_type;
-    template<class U> struct rebind { typedef UTCPoolAllocator<Pool, U> other; };
-    pointer allocate(size_type n) const { return (pointer)getmem(Pool, (unsigned)(n * sizeof(T))); }
-    void deallocate(pointer, size_type) const {}
-};
+// build: ltcg /Ob0 /Zc:wchar_t-
+// std::basic_stringbuf<unsigned short, std::char_traits<unsigned short>, UTCPoolAllocator<8, unsigned short>>
+// member from p2dpc.obj.
+//
+// Hand-declared because the original's basic_stringbuf comes from an older
+// STL revision: the state bits differ (allocated 1, constant 2, noread 4,
+// append 8) and _Seekhigh/_Mystate sit at 0x38/0x3c, right after the
+// basic_streambuf base. The body is the shipped <sstream> overflow logic.
+#include <streambuf>
+#include "pool.h"
 
 namespace std {
-
-template<class T> struct char_traits;
-
-template<>
-struct char_traits<unsigned short> {
-    typedef unsigned short char_type;
-    typedef unsigned short int_type;
-    static bool __cdecl eq(const char_type &a, const char_type &b);
-    static char_type __cdecl not_eof(const char_type &c);
-    static char_type *__cdecl copy(char_type *d, const char_type *s, unsigned int n);
-};
-
-template<class E, class Tr>
-class __declspec(dllimport) basic_streambuf {
-public:
-    typedef E char_type;
-    typedef Tr traits_type;
-    typedef typename Tr::int_type int_type;
-    virtual ~basic_streambuf();
+template<class _Elem, class _Traits, class _Alloc>
+class basic_stringbuf : public basic_streambuf<_Elem, _Traits> {
 protected:
-    E *eback() const;
-    E *gptr() const;
-    E *pbase() const;
-    E *pptr() const;
-    E *epptr() const;
-    void setg(E *first, E *next, E *last);
-    void setp(E *first, E *last);
-    void setp(E *first, E *next, E *last);
-    E *_Pninc();
-    virtual int_type overflow(int_type c);
-private:
-    E *_Gfirst;
-    E *_Pfirst;
-    E **_IGfirst;
-    E **_IPfirst;
-    E *_Gnext;
-    E *_Pnext;
-    E **_IGnext;
-    E **_IPnext;
-    int _Gcount;
-    int _Pcount;
-    int *_IGcount;
-    int *_IPcount;
-protected:
-    void *_Plocale;
-};
-
-template<class E, class Tr, class Alloc>
-class basic_stringbuf : public basic_streambuf<E, Tr> {
-public:
-    typedef basic_stringbuf<E, Tr, Alloc> _Myt;
-    typedef Alloc allocator_type;
-    typedef basic_streambuf<E, Tr> _Mysb;
-    enum { _Allocated = 1, _Constant = 2, _Noread = 4, _Append = 8, _Atend = 16 };
-    typedef int _Strstate;
-    typedef typename Tr::int_type int_type;
-protected:
+    typedef typename _Traits::int_type int_type;
     virtual int_type overflow(int_type _Meta);
-private:
-    enum { _MINSIZE = 32 };
-    E *_Seekhigh;
-    _Strstate _Mystate;
-    allocator_type _Al;
+    _Elem *_Seekhigh;
+    int _Mystate;
 };
-
 } // namespace std
 
-__declspec(noinline) bool std::char_traits<unsigned short>::eq(const char_type &a, const char_type &b)
-{
-    return a == b;
-}
-
-__declspec(noinline) unsigned short std::char_traits<unsigned short>::not_eof(const char_type &c)
-{
-    return c == (char_type)-1 ? 0 : c;
-}
-
-__declspec(noinline) unsigned short *std::char_traits<unsigned short>::copy(char_type *d, const char_type *s, unsigned int n)
-{
-    for (; 0 < n; --n)
-        *d++ = *s++;
-    return d;
-}
-
+// @ 0x1023b670 exact
 unsigned short std::basic_stringbuf<unsigned short, std::char_traits<unsigned short>, UTCPoolAllocator<8, unsigned short> >::overflow(unsigned short _Meta)
 {
-    if (_Mystate & _Constant)
-        return (unsigned short)-1;
-    unsigned short _Eof = (unsigned short)-1;
-    if (char_traits<unsigned short>::eq(_Eof, _Meta))
-        return (char_traits<unsigned short>::not_eof(_Meta));
+    typedef char_traits<unsigned short> _Traits;
+    if (_Mystate & 2) // _Constant
+        return 0xffff;
+    unsigned short _Eof = 0xffff;
+    // _Traits::eq_int_type(_Traits::eof(), _Meta): the element and its int_type are one type,
+    // so the original's eq_int_type was folded into eq (identical code).
+    if (_Traits::eq(_Eof, _Meta))
+        return _Traits::not_eof(_Meta);
 
-    if (_Mystate & _Append
-        && _Mysb::pptr() != 0 && _Mysb::pptr() < _Seekhigh)
-        _Mysb::setp(_Mysb::pbase(), _Seekhigh, _Mysb::epptr());
+    if (_Mystate & 8 // _Append
+        && pptr() != 0 && pptr() < _Seekhigh)
+        setp(pbase(), _Seekhigh, epptr());
 
-    if (_Mysb::pptr() != 0
-        && _Mysb::pptr() < _Mysb::epptr())
-    {
-        *_Mysb::_Pninc() = _Meta;
-        return (_Meta);
+    if (pptr() != 0 && pptr() < epptr()) {
+        *_Pninc() = _Meta;
+        return _Meta;
     }
-    else
-    {
-        size_t _Oldsize = _Mysb::pptr() == 0
-            ? 0 : _Mysb::epptr() - _Mysb::eback();
-        size_t _Newsize = _Oldsize;
-        size_t _Inc = _Newsize / 2 < _MINSIZE
-            ? _MINSIZE : _Newsize / 2;
 
-        while (0 < _Inc && INT_MAX - _Inc < _Newsize)
-            _Inc /= 2;
-        if (_Inc == 0)
-            return ((unsigned short)-1);
+    size_t _Oldsize = pptr() == 0 ? 0 : epptr() - eback();
+    size_t _Newsize = _Oldsize;
+    size_t _Inc = _Newsize / 2 < 0x20 ? 0x20 : _Newsize / 2;
 
-        _Newsize += _Inc;
+    while (0 < _Inc && 0x7fffffff - _Inc < _Newsize)
+        _Inc /= 2;
+    if (_Inc == 0)
+        return 0xffff;
 
-        unsigned short *_Newptr = _Al.allocate(_Newsize);
-        unsigned short *_Oldptr = _Mysb::eback();
+    _Newsize += _Inc;
+    unsigned short *_Newptr = (unsigned short *)getmem(8, (unsigned)(_Newsize * sizeof(unsigned short))); // _Al.allocate(_Newsize)
+    unsigned short *_Oldptr = eback();
 
-        if (0 < _Oldsize)
-            char_traits<unsigned short>::copy(_Newptr, _Oldptr, _Oldsize);
+    if (0 < _Oldsize)
+        _Traits::copy(_Newptr, _Oldptr, _Oldsize);
 
-        if (_Oldsize == 0)
-        {
-            _Seekhigh = _Newptr;
-            _Mysb::setp(_Newptr, _Newptr + _Newsize);
-            if (_Mystate & _Noread)
-                _Mysb::setg(_Newptr, 0, _Newptr);
-            else
-                _Mysb::setg(_Newptr, _Newptr, _Newptr + 1);
-        }
+    if (_Oldsize == 0) {
+        _Seekhigh = _Newptr;
+        setp(_Newptr, _Newptr + _Newsize);
+        if (_Mystate & 4) // _Noread
+            setg(_Newptr, 0, _Newptr);
         else
-        {
-            _Seekhigh = _Newptr + (_Seekhigh - _Oldptr);
-            _Mysb::setp(_Newptr + (_Mysb::pbase() - _Oldptr),
-                _Newptr + (_Mysb::pptr() - _Oldptr),
-                _Newptr + _Newsize);
-            if (_Mystate & _Noread)
-                _Mysb::setg(_Newptr, 0, _Newptr);
-            else
-                _Mysb::setg(_Newptr,
-                    _Newptr + (_Mysb::gptr() - _Oldptr),
-                    _Mysb::pptr() + 1);
-        }
-
-        if (_Mystate & _Allocated)
-            _Al.deallocate(_Oldptr, _Oldsize);
-        _Mystate |= _Allocated;
-
-        *_Mysb::_Pninc() = _Meta;
-        return (_Meta);
+            setg(_Newptr, _Newptr, _Newptr + 1);
+    } else {
+        _Seekhigh = _Newptr + (_Seekhigh - _Oldptr);
+        setp(_Newptr + (pbase() - _Oldptr), _Newptr + (pptr() - _Oldptr),
+             _Newptr + _Newsize);
+        if (_Mystate & 4) // _Noread
+            setg(_Newptr, 0, _Newptr);
+        else
+            setg(_Newptr, _Newptr + (gptr() - _Oldptr), pptr() + 1);
     }
+    _Mystate |= 1; // _Allocated
+    *_Pninc() = _Meta;
+    return _Meta;
 }

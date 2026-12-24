@@ -1,4 +1,3 @@
-// @ 0x100c4180 open 97% layout: the profiled build moved the WvmDecode block, the MapOpcode call block and the epilogue differently and tests 0x6ae before the range; the saved registers are pushed in another order (esi first, the original ebx first)
 // build: /GS
 // WvmMdPrepAdjustBranchLength: every branch goes to its short form first; each
 // instruction's encoded length is cached in the tuple.
@@ -22,36 +21,45 @@ struct tagBLOCK {
 int WvmDecode(Tuple *, char *, long, int, DATABUF *);
 unsigned long MapOpcode(unsigned long);
 
+// The short form of a branch. 0x6ae is tested ahead of the range of the others, as in the original.
+static __forceinline unsigned long ShortBranch(unsigned long n)
+{
+    if (n != 0x6ae) {
+        if (n > 0x6ae)
+            return n;
+        switch (n) {
+        case 0x627: return 0x63f;
+        case 0x628: return 0x640;
+        case 0x629: return 0x641;
+        case 0x62a: return 0x634;
+        case 0x62b: return 0x635;
+        case 0x62c: return 0x636;
+        case 0x62d: return 0x637;
+        case 0x62e: return 0x638;
+        case 0x62f: return 0x63a;
+        case 0x630: return 0x63b;
+        case 0x631: return 0x63c;
+        case 0x632: return 0x63d;
+        case 0x633: return 0x63e;
+        }
+        return n;
+    }
+    return 0x6af;
+}
+
+// @ 0x100c4180 forced 0,1,2,3,25,28,29,26,27,4,5,6,7,8,9,10,24,11,12,23,14,18,22,19,13,21,15,16,20,17; reg _src$1 edx; shrinkwrap off; frame align pad
 void __fastcall WvmMdPrepAdjustBranchLength(tagFUNC *f)
 {
-    char buf[0x48];
+    char buf[0x40];                                 // The 4 bytes the frame has over this are padding.
     for (Tuple *t = (*f->field_8)->first; t != 0; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR) {
             if (t->kind == 0x11) {
+                unsigned long n = t->opcode;
                 Tuple *src = t->src;
-                if (src->kind == 4 && ((tagSYM *)src->field_24)->field_34 == 3) {
-                    unsigned long n = t->opcode;
-                    switch (n) {
-                    case 0x627: n = 0x63f; break;
-                    case 0x628: n = 0x640; break;
-                    case 0x629: n = 0x641; break;
-                    case 0x62a: n = 0x6af; break;
-                    case 0x62b: n = 0x635; break;
-                    case 0x62c: n = 0x63a; break;
-                    case 0x62d: n = 0x63e; break;
-                    case 0x62e: n = 0x63b; break;
-                    case 0x62f: n = 0x634; break;
-                    case 0x630: n = 0x63d; break;
-                    case 0x631: n = 0x636; break;
-                    case 0x632: n = 0x637; break;
-                    case 0x633: n = 0x63c; break;
-                    case 0x6ae: n = 0x638; break;
-                    }
-                    t->opcode = (int)MapOpcode(n);
-                }
-            } else {
-                *(unsigned char *)&t->field_24 = (unsigned char)WvmDecode(t, buf, 0, 0, 0);
+                if (src->kind == 4 && ((tagSYM *)src->field_24)->field_34 == 3)
+                    t->opcode = (int)MapOpcode(ShortBranch(n));
             }
+            *(unsigned char *)&t->field_24 = (unsigned char)WvmDecode(t, buf, 0, 0, 0);
         } else if (t->kind == KIND_LABEL) {
             *(unsigned char *)&t->field_24 = 0;
         }
