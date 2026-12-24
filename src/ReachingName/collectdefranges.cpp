@@ -67,7 +67,7 @@ static __forceinline tagSYMBOL *EnteredFunction(Tuple *t, tagSYMBOL *const &curr
 }
 
 // Walk the code once in its final order and report, for every definition, the ranges in which it names its symbol.
-// @ 0x101e0ee0 open 97% schedule: with the dead this of GetGenKillSet dropped (conv) and the function pointer forced into ecx, what is left is that the original reads block back after t = t->next, and the loop test stands at the top
+// @ 0x101e0ee0 open 97% layout: with `conv ?GetGenKillSet@ReachingNameAnalyzer@ReachingName@@IAEXPAUtagBV@@0PAVTuple@@@Z dead=0; reg _function$1 ecx; layout 0,1,2,31,3,4,...,30,32` size and instructions agree; left is which of the three edges that leave `entered` as it was gets the separate reload block (the original: the one of the equal symbols; ours: one of the two of the tuple kind), and t = t->next loaded before block. About 40 ways to write EnteredFunction and the ftail sites tried
 void ReachingName::ReachingNameAnalyzer::CollectDefRanges()
 {
     GetMustOwnership();
