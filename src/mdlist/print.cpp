@@ -156,34 +156,6 @@ void __fastcall MdPrintLocals()
     }
 }
 
-// @ 0x10251bf0 open 88% schedule: the call of MdPrintOpcode is missing because its body in this file is still an empty stub, which the compiler drops
-int __fastcall MdPrintInstr(Tuple *t, char *s)
-{
-    LiSetColumn(8);
-    if (MdPrintSpecial(t))
-        return 1;
-    MdPrintOpcode(t);
-    int n = (signed char)Opcode_oprnum[t->opcode];
-    if (n <= 0)
-        return 1;
-    Tuple *op = (Opcode_dope[t->opcode] & 0x800) ? t->dst : t->src;
-    MdPrintOperand(t, op, *(unsigned short *)&op->type & 0xfff);
-    if (n <= 1)
-        return 1;
-    tls_0.field_98a0 += LiPrint((const char *)&g_10028578);
-    if (op == t->dst)
-        op = t->src;
-    else
-        op = op->next;
-    MdPrintOperand(t, op, *(unsigned short *)&op->type & 0xfff);
-    for (--n; --n;) {
-        tls_0.field_98a0 += LiPrint((const char *)&g_10028578);
-        op = op->next;
-        MdPrintOperand(t, op, *(unsigned short *)&op->type & 0xfff);
-    }
-    return 1;
-}
-
 // @ 0x10251ce0 forced 0,1,2,3,4,5,7,8,9,10,6,11,12,13,14,15,16,17,18,19,20,21; reg _prev$1 esi
 void __fastcall MdPrintLocal(tagSYM *s)
 {
@@ -219,22 +191,4 @@ void __fastcall MdPrintLocal(tagSYM *s)
         prev->field_2c = s;
     else
         tls_123f0 = s;
-}
-
-
-void __declspec(noinline) __fastcall LiMdFuncBegin(tagFUNC *f);
-// @ 0x10251a30 open other: a 440-byte function with a jump table over operand kinds; the block layout and register allocation do not match
-void __declspec(noinline) __fastcall MdPrintComment(Tuple *t, char *s, int n)
-{
-}
-
-// @ 0x10251e10 open other: a 530-byte opcode switch with many cases; the branch tree and register allocation do not match
-void __declspec(noinline) __fastcall MdPrintOpcode(Tuple *t)
-{
-}
-
-// @ 0x10252810 open other: a 777-byte function with a large opcode switch and several printing paths; the branch tree and register allocation do not match
-unsigned char __declspec(noinline) __fastcall MdPrintSpecial(Tuple *t)
-{
-    return 0;
 }

@@ -28,7 +28,14 @@ extern __declspec(thread) int tls_dc60;
 extern __declspec(thread) int tls_10748;
 extern __declspec(thread) int tls_107fc;
 extern __declspec(thread) int tls_dca8;
-extern int FWvmSafe;
+class ValidateNoWorkerWrite;
+// A global that only the main thread writes; read through its conversion.
+template <class T, class V> class AccessControlled {
+public:
+    T value;
+    __forceinline operator T() const { return value; }
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // Free helpers (the public names fix the signatures).
 int  __fastcall MdmCanShrinkWrap(tagFUNC *f);
@@ -49,7 +56,7 @@ void __fastcall FgJumpInvert(tagBLOCK *a, tagBLOCK *b, tagFUNC *f);
 void __fastcall FgMergeBlock(tagFUNC *f, tagBLOCK *a, tagBLOCK *b);
 void __fastcall FgAddArc(tagARC *a, tagFUNC *f, tagBLOCK *b, tagBLOCK *c);
 void __fastcall FgRemoveDeadCodeBeforeBranch(Tuple *t);
-int  __fastcall FgRemoveDeadCodeAfterBranchOrReturn(tagFUNC *f, Tuple *t);
+unsigned __fastcall FgRemoveDeadCodeAfterBranchOrReturn(tagFUNC *f, Tuple *t);
 int  __fastcall FgFixInvertedBranches(Tuple *t);
 void __fastcall FgInvertAndSwapBranches(Tuple *a, Tuple *b);
 int  __fastcall FgCantCoalesceLabel(Tuple *t);

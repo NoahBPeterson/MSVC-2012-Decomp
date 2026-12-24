@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10198670  -  50% partial: the signature and the XMM-slot mask arithmetic are

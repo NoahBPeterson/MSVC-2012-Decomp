@@ -119,14 +119,14 @@ Tuple *__fastcall EhFuncletTuples(Tuple *t);
 
 // The callee's body, so the whole-program link knows that the phase argument is never read
 // (docs/codegen.md, "Calls and the whole-program link").
-void __fastcall WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE)
+__declspec(noinline) void __fastcall WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE)
 {
     tagSYMBOL *symbol = sym->root->symbol;
     if (symbol->kind == 1)
         SSSetIsWpaNoRestrict(symbol, 1);
 }
 
-// @ 0x10099770 layout
+// @ 0x10099770 forced 0,1,2,3,4,5,6,9,10,11,14,15,24,25,26,12,13,7,8,16/17,18,19,20,21,22,23; speed on; reg _leaf$1 edi
 void __fastcall WpaBUEnterTupList(Tuple *t, WPA_PHASE phase)
 {
     for (; t; t = t->next) {

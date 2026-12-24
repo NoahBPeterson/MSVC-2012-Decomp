@@ -26,15 +26,13 @@ bool VECT_CgMdUseSetIntrinsic(Tuple *t, Tuple *operand)
     return false;
 }
 
-// @ 0x101772e0 open 75% layout: 0,4,5/1,2,3 splits the type checks at 0x102e08fc, assigned to OptExpr; the cold path reloads the type as a word
+static __forceinline unsigned short sizeOf(const TupleType &type)
+{
+    return (unsigned short)type.bits & 0xfff;
+}
+
+// @ 0x101772e0 open 75% layout: the same instructions as the original's 37 bytes and the 45 at 0x102e08fc together; the check refuses it because data/functions.csv gives that cold piece to OptExpr. With it listed here, layout 0,4,5/1,2,3 (or its equivalent) is what is left to prove
 bool VECT_CgMdUseReciprocal(Tuple *t)
 {
-    if (!(tls_dccc->flags & 0x1000) && t->type.BaseType() == 5) {
-        _ReadWriteBarrier(); // Reload the low word for the width test.
-        unsigned short type = (unsigned short)t->type.bits;
-        _ReadWriteBarrier();
-        if ((type & 0xfff) == 4)
-            return true;
-    }
-    return false;
+    return !(tls_dccc->flags & 0x1000) && t->type.BaseType() == 5 && sizeOf(t->type) == 4;
 }

@@ -1,6 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10043370  open  76% other: the merge path's 64-bit mask/cost computation is only approximated
+10043370  open  90% regalloc: the original keeps iv[i].high in edi and low in edx, spills this and hasProfile in the loop and has no register for zero; an entry count, speed off and _mask$2, t357 in ebx, t330 in eax take away about 40% of the difference, the rest are registers and slots
 10043a10  open  28% regalloc: only the first half of the region-split branch construction reproduced; block order and register allocation differ
 10044390  open  42%
-10102c20  open  66% other: entry reset, the arc-distance loop with the bit-vector marks and the block-chain loop with BtCheckBlock and the field_48/field_4c update are in place; the exact second-phase branches (SAT selection, the countA/countB bookkeeping) and the register/slot roles differ
+10102c20  open  98% regalloc: 9 lines differ with corder _targets<_found, _base<_found, _farthest<_found, _size<_branches, shrinkwrap off and the original block order forced: at the end of the main loop the original reloads visited before it tests b, ours only on the way back to the top; other loop forms, __assume on visited and the speed settings do not move it
 10102e80  open  55% layout: whole body approximated from the listing; the arc-weight loop, the

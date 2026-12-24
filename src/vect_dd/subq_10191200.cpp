@@ -1,104 +1,101 @@
-// @ 0x10191200 open 50%
-// vect_dd.obj: DataDependence::DD_ClimbStmtDDGraph - numbers the blocks of the statement
-// dependence graph depth-first (Tarjan style: field_48 the number, field_4c the low value,
-// field_2c "on stack") and pops each finished SCC into a 0x1c-byte record.
+// Statement dependence graph. Discovery numbers start at one. Only edges
+// within the current loop nest participate in its strongly connected components.
+#include "tuple.h"
 
-struct tagBLOCK;
-struct tagSCC;
-class Tuple;
-
-class DataDependence {
-private:
-    static void __fastcall DD_ClimbStmtDDGraph(tagBLOCK *blk, int arg, int *count, int *sccCount,
-        tagBLOCK **stack, int *top);
-    static void __fastcall DD_PushStmtIntoContainingSCC(tagBLOCK *blk);
-};
-
-struct Tuple {
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    char pad_0d[0x17];
-    void *field_24;                 // 0x24
-    void *field_28;                 // 0x28
-    void *field_2c;                 // 0x2c
-    void *src;                      // 0x30
-    void *dst;                      // 0x34
+struct tagDD_SCC {
+    char field_0[0x10];
+    int number, level;
+    int field_18;
 };
 
 struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    char field_8[0x14];
-    Tuple *first;                   // 0x1c
-    Tuple *end;                     // 0x20
+    char field_0[0x1c];
+    Tuple *first, *end;
     char field_24[8];
-    int field_2c;                   // 0x2c
-    tagSCC *field_30;               // 0x30
+    int onStack;
+    tagDD_SCC *component;
     char field_34[0x14];
-    unsigned field_48;              // 0x48
-    unsigned field_4c;              // 0x4c
-};
-
-struct tagSCC {
-    char field_0[0x10];
-    unsigned field_10;              // 0x10
-    unsigned field_14;              // 0x14
-    char field_18[4];
+    unsigned discovery, low;
 };
 
 struct tagDDEdge {
-    char field_0[4];
-    void *field_4;                  // 0x04
-    char field_8[8];
-    tagDDEdge *field_10;            // 0x10
-    void *field_14;                 // 0x14
-    char field_18[8];
-    int field_20;                   // 0x20
+    char field_0[0x10];
+    tagDDEdge *next;
+    int field_14;
+    Tuple *target;
+    int field_1c;
+    int level;
+    char field_24[8];
+    unsigned char excluded;
 };
 
-char *__fastcall getmem(unsigned pool, unsigned size);
+struct Reference {
+    char field_0[0x10];
+    struct EdgeList *edges;
+};
 
-__declspec(noinline) void __fastcall DataDependence::DD_PushStmtIntoContainingSCC(tagBLOCK *)
-{
-}
+struct EdgeList {
+    int field_0;
+    tagDDEdge *first;
+};
 
-void __fastcall DataDependence::DD_ClimbStmtDDGraph(tagBLOCK *blk, int arg, int *count, int *sccCount,
-    tagBLOCK **stack, int *top)
+char *getmem(unsigned, unsigned);
+class DataDependence {
+    static void DD_ClimbStmtDDGraph(tagBLOCK *, int, int *, int *, tagBLOCK **, int *);
+    static void DD_PushStmtIntoContainingSCC(tagBLOCK *, tagDD_SCC *);
+};
+
+// @ 0x10191200 open 94% regalloc: level spills at entry and the tuple cursor takes ebx instead of a stack slot
+void DataDependence::DD_ClimbStmtDDGraph(tagBLOCK *block, int level, int *count,
+                                         int *number, tagBLOCK **stack, int *top)
 {
     ++*count;
-    unsigned n = *count;
-    blk->field_48 = n;
-    blk->field_4c = n;
-    stack[*top] = blk;
+    unsigned index = *count;
+    block->discovery = index;
+    block->low = index;
+    stack[*top] = block;
     ++*top;
-    blk->field_2c = 1;
-    for (Tuple *t = blk->first->next; t != blk->end; t = t->next) {
-        int pushed = 0;
-        if (t->opcode == 0x512) {
-            if (((Tuple *)t->dst)->kind == 6)
-                ;
-            pushed = 1;
-        } else if (t->opcode == 0x510) {
-            pushed = 1;
-        }
-        if (pushed) {
-            DD_ClimbStmtDDGraph((tagBLOCK *)t->field_24, arg, count, sccCount, stack, top);
+    block->onStack = 1;
+
+    for (Tuple *t = block->first->next; t != block->end; t = t->next) {
+        Tuple *operand;
+        if (t->opcode == 0x512)
+            operand = t->src;
+        else if (t->opcode == 0x510 && t->dst->kind == 6)
+            operand = t->dst;
+        else
+            operand = 0;
+        if (!operand || !operand->prev)
+            continue;
+        EdgeList *edges = ((Reference *)operand->prev)->edges;
+        if (!edges)
+            continue;
+        for (tagDDEdge *e = edges->first; e; e = e->next) {
+            if (e->excluded || e->level < level)
+                continue;
+            tagBLOCK *next = (tagBLOCK *)e->target->field_2c;
+            if (!next->discovery) {
+                DD_ClimbStmtDDGraph(next, level, count, number, stack, top);
+                block->low = block->low > next->low ? next->low : block->low;
+            } else if (next->discovery < block->discovery) {
+                if (next->onStack)
+                    block->low = block->low > next->discovery ? next->discovery : block->low;
+            }
         }
     }
-    if (blk->field_48 == blk->field_4c && blk->field_48 != 0) {
-        tagBLOCK *b;
+
+    if (block->discovery == block->low && block->discovery) {
+        ++*number;
+        tagDD_SCC *scc = (tagDD_SCC *)getmem(0x21, sizeof(tagDD_SCC));
+        scc->number = *number;
+        scc->level = level;
+        tagBLOCK *member;
         do {
-            ++*sccCount;
-            tagSCC *scc = (tagSCC *)getmem(0x21, 0x1c);
-            scc->field_10 = *sccCount;
-            scc->field_14 = arg;
-            --*top;
-            b = stack[*top];
-            b->field_30 = scc;
-            DD_PushStmtIntoContainingSCC(b);
-            b->field_2c = 0;
-            scc->field_10 = *sccCount;
-        } while (b != blk);
+            member = stack[--*top];
+            member->component = scc;
+            DD_PushStmtIntoContainingSCC(member, scc);
+            member->onStack = 0;
+            member->component->number = *number;
+        } while (member != block);
     }
 }

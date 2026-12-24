@@ -1,4 +1,5 @@
-// @ 0x100cef40 open 94%
+// build: ltcg
+// @ 0x100cef40 forced 0,2,4,7,8,9,16,20,21,10,15,17,19,22,5,6,3,11,12,13,14,18/1
 // Library map members from globopt.obj: bit vectors by symbol number.
 #include "pool.h"
 #include <map>

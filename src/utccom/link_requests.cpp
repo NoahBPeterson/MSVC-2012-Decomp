@@ -176,7 +176,7 @@ long __stdcall CC2::XObjFile2::PbDirectives(ILinkDataRO **out)
     }
 }
 
-// @ 0x101173f0 open 82% other: SEH filter at 0x102d26db is unpaired and the subtype branches share different output stores
+// @ 0x101173f0 forced 0,1,2,3,4,5,6,9,21,12,16,17,10,7,8,11,13,14,15/18,19,20; speed off; headmerge L21#1 off
 long __stdcall CPublicSym::XPublicSym::SymType(SymKind *out)
 {
     CPublicSym *self = owner<CPublicSym>(this);
@@ -185,34 +185,43 @@ long __stdcall CPublicSym::XPublicSym::SymType(SymKind *out)
         int type, subtype;
         LtcgGetSymType(sym, &type, &subtype);
         if (type > 2) {
-            switch (type) {
-            case 14:
+            if (type == 14) {
                 switch (subtype) {
                 case 2:
-                case 4: *out = SymKind(1); break;
-                default: *out = SymKind(2); break;
-                }
-                break;
-            case 4: *out = SymKind(1); break;
-            default: *out = SymKind(7); break;
-            }
-        } else {
-            switch (subtype) {
-            case 1:
-                if (sym->flags & 0x20000000)
-                    *out = SymKind(3);
-                else
+                case 4:
+                    *out = SymKind(1);
+                    return 0;
+                case 3:
                     *out = SymKind(2);
-                break;
-            case 2: *out = SymKind(1); break;
-            default:
-                if (sym->flags & 0x20000000)
-                    *out = SymKind(3);
-                else
-                    *out = SymKind(4);
-                break;
+                    return 0;
+                }
+                *out = SymKind(2);
+                return 0;
             }
+            if (type == 4) {
+                *out = SymKind(1);
+                return 0;
+            }
+            *out = SymKind(7);
+            return 0;
         }
+        switch (subtype) {
+        case 1:
+            if (sym->flags & 0x20000000) {
+                *out = SymKind(3);
+                return 0;
+            }
+            *out = SymKind(2);
+            return 0;
+        case 2:
+            *out = SymKind(1);
+            return 0;
+        }
+        if (sym->flags & 0x20000000) {
+            *out = SymKind(3);
+            return 0;
+        }
+        *out = SymKind(4);
         return 0;
     } __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation())) {
         return 0x80004004;

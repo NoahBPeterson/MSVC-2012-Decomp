@@ -2,7 +2,6 @@
 10084600  open  other: the opcode dispatch table and the two recursive helper calls do not match byte-exactly
 1008ba80  open  53%
 10094bc0  open  66% regalloc: whole decision chain reconstructed from the 2012 call sites and the 2005 ShouldInlineInlinee; the original is a profiled LTCG build (values kept in ecx across calls, rare blocks cold) so registers and block order differ
-10094e80  open  98% schedule: with layout 0,2,5,6,8,7,3,4,1 the same instructions; the original computes and tests base1 first, then base2, and the build interleaves them the other way
 10094f00  open  90%
 100951f0  open  86% layout: whole body; the profiled cold blocks (16 jmps back to the hot path) are not reproduced and the registers follow them: func's flags stay in ecx while cand's are tested from memory; the frame is 4 bytes short (forceable pad) and the TLS base loads differ
 10095a00  open  layout: profiled cold blocks and the base-block scan do not match byte-exactly

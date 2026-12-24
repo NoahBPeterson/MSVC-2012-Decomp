@@ -22,7 +22,7 @@ void __fastcall ItfAddPasForTmpVar(tagSYM *);
 Tuple *__fastcall LoMakeTmpVarReg(TupleType);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 
-// @ 0x10150e10 open 95% schedule: the original pushes the MakeBinary where/fn arguments before the nested SymMakeEquiv call, ours pushes them after MakeSym; the _t/_uv frame slots are also swapped (forced layout 0,1,3,2 + sswap gets within 37 bytes)
+// @ 0x10150e10 open 95% schedule: this source with corder _uv$1<_t$1 forced differs only in where `t` and InsertBefore are pushed for MakeBinary (the original: before the nested calls). With MakeSym(SymMakeEquiv()) written as the argument itself (88% plain), layout 0,2,3,1, corder _op$1<_uv$1<_t$1<_unary$1 and reg _t$1#2 ebx, one instruction is left: `push [t]` for `mov ebx, [t]; push ebx`, as size still holds ebx there
 Tuple *__fastcall CgiFloatAbs(Tuple *t, Tuple **out)
 {
     TupleType type = t->type;

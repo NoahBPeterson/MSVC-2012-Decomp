@@ -1,4 +1,3 @@
-// @ 0x10190920 open 90% regalloc: profile-driven block order and loop rotation (test at top, jmp back; ours duplicates the test), inner opcode chain in the original tests 0x7e, 0x597, 0x141, func kept in ebx and block spilled across the call where the original spills func to [ebp-8] and keeps block in esi, number in edx vs ecx; 8-byte frame pad (0x68 vs 0x70), frame:align=pad forced once and still not exact
 // UWCalcLocalLiveRegs: computes each block's locally generated and killed
 // physical registers from the prolog saves and restores (unwindmd.obj).
 #include <string.h>
@@ -53,7 +52,7 @@ struct tagFUNC {
 
 struct tagSYM {
     char field_0[0x20];
-    unsigned field_20;             // 0x20
+    unsigned number;               // 0x20
 };
 
 struct RegisterEntry {
@@ -61,30 +60,32 @@ struct RegisterEntry {
     unsigned field_2c;             // 0x2c
     char field_30[0x34];
 };
-extern __declspec(thread) RegisterEntry *tls_113f4;
+struct RegisterState {
+    char field_0[0x113f4];
+    RegisterEntry *registers;
+};
+extern __declspec(thread) RegisterState tls_0;
 
 tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *, int);
 int __fastcall UWInsertUnwindOpcode(tagFUNC *, Tuple *, tagWRAPRGN *, int, int);
 
 static __forceinline long RegBit(tagSYM *reg)
 {
-    unsigned number = reg->field_20;
+    unsigned number = reg->number;
     unsigned index = number > 16 ? 16 : 0;
-    index += tls_113f4[number].field_2c;
-    return 1 << index;
+    index += tls_0.registers[number].field_2c;
+    return 1u << (index & 31);
 }
 
 static __forceinline void HandleRegOp(tagFUNC *func, tagBLOCK *block, Tuple *t)
 {
     int isSave = 0;
-    tagSYM *reg;
-    if (t->src->kind == KIND_REG) {
+    Tuple *operand = t->src;
+    if (operand->kind == KIND_REG)
         isSave = 1;
-        reg = t->src->reg;
-    } else {
-        reg = (tagSYM *)t->dst;
-    }
-    reg = MscGetCorrespondingXMMRegister(reg, 0);
+    else
+        operand = t->dst;
+    tagSYM *reg = MscGetCorrespondingXMMRegister(operand->reg, 0);
     if (func->savedRegs & RegBit(reg)) {
         if (isSave) {
             block->generated |= RegBit(reg);
@@ -100,6 +101,7 @@ static __forceinline void HandleRegOp(tagFUNC *func, tagBLOCK *block, Tuple *t)
     }
 }
 
+// @ 0x10190920 open 91% frame: c2 reserves 0x68 rather than 0x70 and rotates the block and tuple loops
 void __fastcall UWCalcLocalLiveRegs(tagFUNC *func)
 {
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
