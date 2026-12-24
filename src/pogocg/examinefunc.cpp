@@ -26,8 +26,11 @@ struct tagSYMBOL {
     char pad_10[0x10];
     unsigned int flags_20;      // 0x20
     char pad_24[0x10];
-    unsigned char cls_34;       // 0x34
-    char pad_35[0x06];
+    union {
+        unsigned char cls_34;   // 0x34
+        struct { unsigned clsBits : 8; unsigned restBits : 24; };
+    };
+    char pad_38[0x03];
     unsigned int flags_3b;      // 0x3b
     char pad_3f[0x05];
     unsigned int argType_44;    // 0x44
@@ -151,18 +154,13 @@ __declspec(noinline) void __fastcall PogoCgDontProbe(tagSYMBOL *symbol)
     symbol->flags_ae |= 0x900;
 }
 
-static const unsigned short kPogoCgFile[] = L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\pogocg.c";
-static const char kInfLinear[] = "INF:\t%s has linear flow\n";
-static const char kInfRedirector[] = "INF:\t%s is a redirector function\n";
-static const char kInfTooBigProfile[] = "INF:\t%s won't be profiled (too big)\n";
-static const char kInfTooBigInline[] = "INF:\t%s won't be inlined (too big)\n";
 
 CHECKED_READ(kind)
 CHECKED_READ(next)
 CHECKED_READ(cls_34)
 static __forceinline int ClassOf(tagSYMBOL *sym)
 {
-    int cls = sym->cls_34;
+    int cls = sym->clsBits;
     __assume(sym != 0);
     return cls;
 }
@@ -189,10 +187,12 @@ static __forceinline bool IsNonFlowCondBranch(Tuple *t, unsigned char kind)
 
 static __forceinline bool IsZeroOfType1e(Tuple *t) { return t->imm == 0 && (t->type_f & 0x1f) == 0x1e; }
 
-static __forceinline bool ProducesFlow(Tuple *t)
+static __forceinline int ProducesFlow(Tuple *t, int kind)
 {
+    if (kind != 0x12) return 0;
     unsigned short intrin = IntrinOf(t);
-    return CgiIntrinProducesFlow(intrin) || PogoMdIntrinIsCall(intrin);
+    if (CgiIntrinProducesFlow(intrin)) return 1;
+    return PogoMdIntrinIsCall(intrin);
 }
 
 // Bit 15 and bit 12 of the symbol's flags.
@@ -258,13 +258,12 @@ static __forceinline bool IsUncounted(Tuple *t, unsigned char kind)
     return false;
 }
 
-// @ 0x10208930 open 92% regalloc: whole body (1,425B vs 1,458B; 436 vs 438 instructions); every callee, string, assert, p2type, warning, flag, and offset matches; only stack-frame layout (0x34 vs 0x3c), ebx/edi swap, and LTCG intrin arg preservation differ
+// @ 0x10208930 open 92% regalloc: the source is right as far as the listing shows. With _t ebx (prio first), _redirectState edi then eax, _intrin edi/edx/edx, _kind spilled, _next edi, the src of 0x52c edx, the dead arguments of p2type (3,4) and CgInstrCountAfterInlining (2), frame align pad and two corder lines forced, the size is 1425 as in the original and besides block order about 6 instructions differ: retCount is wholly in memory in the original, and here it takes edx in part unless the pointer to the first block does (spilling it moves edx to hasFlowOrProfile, then to end)
 void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
 {
     tagSYMBOL *sym = func->sym;
     node->numParams_d3 = MscNumFormalParameters(sym) + 1;
 
-    int canClassify = !IsUnclassified(sym);
     int isRedirector = 1;
     int hasFlowOrProfile = 0;
     int hasIndirectCall = 0;
@@ -272,6 +271,7 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
     unsigned int instrCount = 0;
     unsigned int callCount = 0;
     unsigned int retCount = 0;
+    int canClassify = !IsUnclassified(sym);
 
     Tuple *end = func->blocks->tail->last;
     Tuple *next;
@@ -312,7 +312,7 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
                 callCount++;
             } else {
                 if (t->opcode == 0x549)
-                    assert(kPogoCgFile, 0x2f2);
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\pogocg.c", 0x2f2);
                 if (IsNonFlowCondBranch(t, kind))
                     continue;
                 if (redirectState != 4) {
@@ -324,7 +324,7 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
                     } else if (kind == 0xf) {
                         redirectState = (redirectState == 1) ? 2 : 4;
                     } else if (EndsBlock(kind)
-                        || (kind == 0x12 && ProducesFlow(t))
+                        || ProducesFlow(t, kind)
                         || kind == 0x14) {
                         redirectState = 4;
                     }
@@ -336,7 +336,7 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
             unsigned char k = t->kind;
             if ((k == 0x11 && !IsNonFlowCondBranch(t, k))
                 || k == 0x13
-                || (k == 0x12 && ProducesFlow(t))
+                || ProducesFlow(t, k)
                 || k == 0x14
                 || PogoMdValueProfileOpcode(t)
                 || (k == 0xe && !isRedirector)) {
@@ -345,17 +345,17 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
         }
     }
 
-    (void)p2type(sym->argType_44, sym->flags_3b & 0x1f, 0, 0);
+    (void)p2type(sym->flags_3b & 0x1f, sym->argType_44, 0, 0);
 
     if (canClassify) {
         if (!hasFlowOrProfile && !FPogoCodeCoverage.value) {
-            PogoPrint(0x7f, kInfLinear, und_name_aux(func->sym, 0, 1));
+            PogoPrint(0x7f, "INF:\t%s has linear flow\n", und_name_aux(func->sym, 0, 1));
             sym->flags_ae |= 0x20;
             CgRemoveCallees(node);
         } else if ((redirectState == 1 || redirectState == 2)
             && instrCount - retCount <= 5
             && (int)retCount <= MscNumFormalParameters(sym)) {
-            PogoPrint(0x7f, kInfRedirector, und_name_aux(func->sym, 0, 1));
+            PogoPrint(0x7f, "INF:\t%s is a redirector function\n", und_name_aux(func->sym, 0, 1));
             sym->flags_ae |= 0x40;
         }
     }
@@ -365,13 +365,13 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
         PogoCgDontProbe(sym);
         sym->flags_ae |= 0x80;
         if (tls_0.profile == 1) {
-            PogoPrint(0x86, kInfTooBigProfile, und_name_aux(sym, 0, 1));
+            PogoPrint(0x86, "INF:\t%s won't be profiled (too big)\n", und_name_aux(sym, 0, 1));
             warning(4, 0x3c0, und_namew(tls_0.symbol, 0));
         }
     } else if ((sym->flags_ae & 0x60) == 0x20) {
         PogoCgDontProbe(sym);
     } else if (instrCount > 0x96) {
-        PogoPrint(0x86, kInfTooBigInline, und_name_aux(sym, 0, 1));
+        PogoPrint(0x86, "INF:\t%s won't be inlined (too big)\n", und_name_aux(sym, 0, 1));
         sym->flags_ae |= 0x100;
     }
 
