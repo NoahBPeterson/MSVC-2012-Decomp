@@ -1,4 +1,4 @@
-// @ 0x10112300 open 89% regalloc: the source has the structure of the original; the original keeps region in ebx and the thread block in esi and is a profile build with the filter loop in the cold piece
+// @ 0x10112300 forced 0,1,3,16,5,6,7,10,11,12,20,29,21,28,19,13,17,4,22,8,9,18/14,15,23,30,31,34,32,33,24,25,26,2,27; counts entry=1000000 fill; speed off; reg region ebx; reg f edi; frame align pad
 
 struct tagFUNC;
 struct tagSYMBOL;
@@ -9,7 +9,7 @@ struct tagSYM {
 };
 #pragma pack(pop)
 class Tuple;
-class TupleType { public: unsigned bits; TupleType() {} TupleType(const TupleType &o) : bits(o.bits) {} };
+class TupleType { public: unsigned bits; TupleType() {} __forceinline TupleType(const TupleType &o) : bits(o.bits) {} };
 struct tagBLOCK {
     tagBLOCK *next;                // 0x00
     char field_4[0x18];
@@ -78,7 +78,7 @@ public:
     static Tuple *Volatilize(Tuple *t, int);
     static Tuple *MakeBranch(unsigned long opcode, unsigned char cond, Tuple *a, Tuple *b, Tuple *c,
                              void (__fastcall *insert)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *Unlink(Tuple *t);
+    static void Unlink(Tuple *t);
     static Tuple *MakeLabel(tagSYMBOL *sym);
 };
 void __fastcall MdmSetFramePointerRegs(tagFUNC *);
@@ -111,9 +111,9 @@ static __forceinline void RgnMdRestoreRegister(unsigned long reg, long offset, T
 // when instructions follow it.
 static __forceinline void RgnMdEndFilter(tagREGION *region, tagFUNC *funclet)
 {
+    Tuple *last = 0;
     region->filterLabel = 0;
     Tuple *start = funclet->graph->first->first;
-    Tuple *last = 0;
     Tuple *prev;
     for (Tuple *t = funclet->graph->last->end->prev; t != start; t = prev) {
         prev = t->prev;
