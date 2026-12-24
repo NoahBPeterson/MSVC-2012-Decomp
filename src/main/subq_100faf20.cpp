@@ -90,15 +90,15 @@ static __forceinline tagMOD *CurrentModule()
     return tls_0.module;
 }
 
-// @ 0x100faf20 open 75%
+// @ 0x100faf20 open 75% regalloc: with counts entry=1000 fill, frame align on, speed off, the block order, copyprop off for globalMap and eax/edx/ecx for current and objects, three places differ: movzx eax, cx for mov ax, cx, push 0 for the first push ebx, and one push 0 two instructions late
 void MainContReal()
 {
     if ((!tls_0.module || !(CurrentModule()->flags388 & 4)) && !P2IsCOM.value) {
-        unsigned short *name = Basename.value;
-        int globalMap = 0x25c;                // of the module; the original keeps it in a register
         tagMOD *current = CurrentModule();
+        unsigned short *name = Basename.value;
         tagOBJMAPLIST *objects = current->objects;
         _ReadWriteBarrier();
+        int globalMap = 0x25c;                      // of the module; the original keeps it in a register
         ilmap_open(name, g_100176e0,
                    ModGetILMap((tagILMAP *)((char *)current + globalMap), current->files, objects, 0));
         current = CurrentModule();
@@ -121,9 +121,9 @@ void MainContReal()
     int index = 0;
     for (module = ModListHead.value; module; module = module->next) {
         tls_0.moduleName = module->name;
-        unsigned short number = (unsigned short)index;
-        module->index = number;
+        short number = (short)index;
         index++;
+        module->index = number;
     }
     if (PogoMasterFlag.value || FPogoOverride.value) {
         if (AbortInProgress)
