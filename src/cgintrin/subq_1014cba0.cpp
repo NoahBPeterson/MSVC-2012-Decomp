@@ -17,12 +17,6 @@ public:
     static bool EquivType(const TupleType &, const TupleType &);
 };
 
-// Defined here too, so that the compiler knows that a call of it changes nothing.
-__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
-{
-    return a.bits == b.bits;
-}
-
 class Tuple;
 typedef void (*Insertion)(Tuple *, Tuple *);
 
@@ -88,7 +82,7 @@ static __forceinline int IsFloatOrXmm(const TupleType &type)
            TupleType::EquivType(type, g_103fa5f8) || base == XmmDoubleType && type.Size() <= 16;
 }
 
-// @ 0x1014cba0 open 87%
+// @ 0x1014cba0 open 89%
 void CgiMMCombineArgsUsingUnpack(Tuple *instr, Tuple *call, int, Tuple **const args)
 {
     Tuple *values[32];
