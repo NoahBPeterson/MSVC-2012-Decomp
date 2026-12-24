@@ -237,7 +237,9 @@ __declspec(noinline) Tuple *LurGenerateNewStrideCode(tagLOOP *loop, int n, Tuple
 }
 
 // What is passed for an argument that the callee does not read is a guess.
-// @ 0x101728a0 open 93%
+// @ 0x101728a0 open 95% regalloc: with frame align pad, speed off and a guessed profile (counts, zero for the two profileMode
+// branches) the blocks and calls are the original's; what differs then is registers: the original has guardBranch in
+// esi only up to the profileMode test and compare in esi after it, `last` in edx, target in esi with a copy on the stack
 Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple **guardBranch, int reductions)
 {
     Tuple *exitLabel = LurDeriveExitLabel(loop);
@@ -253,8 +255,9 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
     Tuple *guard = LurCreatePeelGuard(entry, &guardEnd);
     guard->prev = entry->last->prev;
     entry->last->prev->next = guard;
-    loop->preheader->first->prev = guardEnd;
-    guardEnd->next = loop->preheader->first;
+    Tuple *last = guardEnd;
+    loop->preheader->first->prev = last;
+    last->next = loop->preheader->first;
     entry->last = guard;
 
     Tuple *label = Tuple::MakeLabel(newlabel());
@@ -268,8 +271,9 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
     if (tls_0.profileMode)
         PogoFixCBranch(*guardBranch, 3);
     else
-        (*guardBranch)->condition = 3;
-    Tuple::ReplaceSrc(compare, compare->src, Tuple::Copy(tripCount, MEMPOOL_DEFAULT));
+        (*(Tuple *volatile *)guardBranch)->condition = 3;      // read again here
+    Tuple *old = compare->src;
+    Tuple::ReplaceSrc(compare, old, Tuple::Copy(tripCount, MEMPOOL_DEFAULT));
     Tuple::ReplaceSrc(compare, compare->src->next, Tuple::MakeIntConst(tripCount->type, count));
     compare->type.bits = tripCount->type.bits;
     Tuple::RemoveFromBranchList((*guardBranch)->src->sym->target, *guardBranch);
@@ -313,7 +317,7 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
     if (reductions) {
         // The reductions are added up where the guard leaves the copies: that place must not have another way in.
         Tuple *target = guardEnd->src->sym->target;
-        if (target->refs->branch != guardEnd || target->refs->next) {
+        if (guardEnd != target->refs->branch || target->refs->next) {
             tagBLOCK *exitBlock = Tuple::FindBlock(exitLabel);
             tagBLOCK *block = LurNewBlock(func, exitBlock, exitBlock);
             target = Tuple::MakeLabel(newlabel());
