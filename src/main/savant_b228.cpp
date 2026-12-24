@@ -1,4 +1,4 @@
-﻿// Functions of batch 228: main.obj, sehgenw.obj and dbg.obj.
+﻿// Functions of batch 228: main.obj and dbg.obj.
 #include "buffer.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -219,110 +219,6 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
         FgFreeExistingGraph(func);
     }
     return func;
-}
-
-// ---------------------------------------------------------------------------
-// sehgenw.obj: WvmEhCreateRetStubs
-// ---------------------------------------------------------------------------
-struct tagCORSIG;
-struct tagTUPLIST {
-    tagTUPLIST *next;                 // 0x00
-    Tuple *tuple;                     // 0x04
-};
-struct tagSYM {
-    TupleType type;                   // 0x00
-    char pad_4[4];                    // 0x04
-    unsigned char kind;               // 0x08
-    char pad_9[3];                    // 0x09
-    unsigned field_c;                 // 0x0c
-};
-struct tagBLOCK {
-    char pad_0[0x20];
-    Tuple *last;                      // 0x20
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-enum tagMEMPOOL { MP_HEAP = 0 };
-
-extern TupleType g_103fa154;
-extern const unsigned long SymExtractOpcode[];
-
-tagCORSIG *__fastcall WvmGetNontrivialRetTypeFromSig(tagSYMBOL *);
-tagSYMBOL *__fastcall newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
-tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *);
-tagSYMBOL *__fastcall newlabel();
-
-#pragma warning(disable: 4483)
-extern "C" Tuple *__fastcall __identifier("?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z")
-    (unsigned long, TupleType, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-#pragma warning(default: 4483)
-
-// @ 0x101b0ca0 open 90% frame: 0x10 frame against 0xc; the original drops dead arguments (Remove's second, MakeReturn's unused Tuple) and its block order is the profile's
-void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC *func)
-{
-    if (list->tuple->type.bits == g_103fa154.bits) {
-        Tuple *label;
-        if (other)
-            label = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindPrevLabelOrInstr(other->tuple));
-        else {
-            label = Tuple::FindOrMakeAnAdjacentLabel(
-                Tuple::FindPrevLabelOrInstr(func->graph->last->last));
-            __identifier("?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z")(
-                0x621, g_103fa154, 0, 0, Tuple::InsertAfter, label);
-        }
-        for (tagTUPLIST *l = list; l; l = l->next) {
-            Tuple::ReplaceBranchTarget(Tuple::FindNextInstr(l->tuple), label, 0);
-            Tuple::Remove(l->tuple, 0);
-        }
-        return;
-    }
-
-    tagCORSIG *ret = WvmGetNontrivialRetTypeFromSig(func->symbol);
-    tagSYMBOL *name = newname(func->symbol->field_3b & 0x1f, (unsigned short)(list->tuple->type.bits & 0xfff),
-                              1, MP_HEAP, 4, 0);
-    name->field_55 = ret;
-    if (ret)
-        name->field_20 |= 0x2000000;
-    tagSYM *var = SymMakeUserVar(name);
-    Tuple *prev = Tuple::FindPrevLabelOrInstr(func->graph->last->last);
-    if (prev->flags & TUPLE_IS_INSTR) {
-        Tuple *label = Tuple::MakeLabel(newlabel());
-        Tuple::InsertAfter(prev, label);
-        prev = label;
-    }
-    __identifier("?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z")(
-        0x621, var->type, 0, 0, Tuple::InsertAfter, prev);
-    Tuple::MakeUnaryNoDst(0x5c8 + (var->kind == 5 ? 0xd : 0), var->type,
-                          Tuple::MakeSym(SymExtractOpcode[var->kind], var->type, var),
-                          Tuple::InsertAfter, prev);
-
-    for (tagTUPLIST *l = list; l; l = l->next) {
-        Tuple *t = l->tuple;
-        Tuple *start = Tuple::FindPrevLabelOrInstr(t);
-        Tuple *next = Tuple::FindNextLabelOrInstr(t);
-        if (var->kind == 5) {
-            if (start->opcode == 0x5d5 && var->field_c == start->src->sym->field_c)
-                Tuple::Remove(start, 0);
-            else
-                Tuple::MakeUnaryNoDst(0x5db, t->type,
-                                      Tuple::MakeSym(SymExtractOpcode[var->kind], var->type, var),
-                                      Tuple::InsertAfter, start);
-        } else {
-            if (start->opcode == 0x5c8 && var->field_c == start->src->sym->field_c)
-                Tuple::Remove(start, 0);
-            else
-                Tuple::MakeUnaryNoDst(0x5ce, t->type,
-                                      Tuple::MakeSym(SymExtractOpcode[var->kind], var->type, var),
-                                      Tuple::InsertAfter, start);
-        }
-        Tuple::Remove(t, 0);
-        if (next->opcode == 0x6ae)
-            Tuple::ReplaceBranchTarget(next, prev, 0);
-        else
-            Tuple::MakeBranch(0x6ae, 0, prev, 0, 0, Tuple::InsertBefore, next);
-    }
 }
 
 // ---------------------------------------------------------------------------
