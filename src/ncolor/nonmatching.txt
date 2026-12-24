@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10065930  open  83% layout: suffix scan, null names and parameter search have a different block order
 10066600  open  95% regalloc: a constant 1 is held in a register in the loop over the definitions where the original compares with the number, and other registers follow from that
 100691f0  open  92% regalloc: kind still tested through ecx before saving ebx, and the null-region exit shares a different return
 1006b660  open  89% frame: the original reserves 0x10 bytes and spills life; it keeps the tuple in edx and the destination in esi, the build the other way round
