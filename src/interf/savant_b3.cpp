@@ -289,10 +289,11 @@ static __forceinline void MarkAddrTaken(tagSYM *sym)
         sym->flags |= 2;
 }
 
-// @ 0x1006fe90 open 90%
+// @ 0x1006fe90 open 91% regalloc: apart from registers, spills and jumps only the zero tests differ (cmp with 0 in the original, with a zeroed register here) and one repeated SbvNextEx call
 void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned first, unsigned bits)
 {
     ThreadState &T = tls_0;
+    tagSBVNEXTPOS pos;
     T.pasAt = (tagPAS **)getmem(0, T.pasCount * sizeof(tagPAS *));
     T.sets = (tagBV **)getmem(0, T.pasCount * sizeof(tagBV *));
     T.sets[6] = FbvCreate(Pool1, bits);
@@ -347,7 +348,8 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
         }
         unsigned index = limit;
         do {
-            SbvGetOrAddNode(T.field_ec84, index)->bits |= BIT_masks[index & 0x3f];
+            tagSBV *word = SbvGetOrAddNode(T.field_ec84, index);
+            word->bits |= BIT_masks[index & 0x3f];
             tagBV *nv = BvAllocPbv(Pool1);
             InitDense(nv, bits);
             T.sets[index] = nv;
@@ -431,7 +433,6 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                 else
                     FbvOr(nv, T.sets[7]);
                 if (node->bv) {
-                    tagSBVNEXTPOS pos;
                     for (unsigned i = SbvNextEx(node->bv, &pos); i != -1; i = SbvNextEx(0, &pos)) {
                         node->pas = AddPasToPas(node->pas, ItfGetPas(i));
                         FbvOr(nv, T.sets[i]);
@@ -444,8 +445,12 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                 tagBV *nv = FbvCreate(Pool1, bits);
                 T.sets[node->index2] = nv;
                 for (tagPAS *p = node->pas2; p; p = p->next) {
-                    if (!(p->sym->flags & 2)) {
-                        MarkAddrTaken(p->sym);
+                    unsigned char flags = p->sym->flags;
+                    if (!(flags & 2)) {
+                        if (p->sym->owner->next)
+                            SymSetAddrTaken(p->sym);
+                        else
+                            p->sym->flags = flags | 2;
                         SbvSetBit(T.field_ec14, p->sym->owner->field_20);
                     }
                     FbvSetBit(nv, p->sym->bit);
@@ -487,7 +492,6 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
     ItfConstructAggregatePasSets(bits);
     SbvMinus(T.field_ecf8, T.field_ec84);
     SbvMinus(T.field_ecf8, T.field_ec14);
-    tagSBVNEXTPOS pos;
     for (unsigned i = SbvNextEx(T.field_ecf8, &pos); i != -1; i = SbvNextEx(0, &pos)) {
         if (!T.pasAt[i]) {
             char *name = getmem(Pool4, 0x21);
