@@ -14,7 +14,6 @@
 100b4e10  open  91% other: whole body; the walk, the size rule and the merge as the original. Left: the size
 100b6d60  open  other: full 782-byte body present (a state machine); the compiler's register allocation
 1010af70  open  90% layout: profile-chosen block order and register choices; whole body
-101665a0  open  89% layout: the profile's cold piece (38 B) is not reproduced; our build merges the inside-branch construct tail into the hot path. With frame:align=pad the check says LAYOUT, but the order search stops at "a cold piece of 30 bytes, the original's has 38"
 10166c10  open  other: too many instructions; source structure and register allocation differ
 10166f60  open  83% inline: insert and pair ctor are calls in the original, vector ctor inlined; this whole-program LTCG build inlines insert and _Buynode instead
 1016b3f0  open  88% regalloc: full body reconstructed from the 2005 fgopt.c source; the original is a profiled build
