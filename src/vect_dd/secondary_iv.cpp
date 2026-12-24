@@ -112,7 +112,7 @@ static __forceinline bool isIv(Tuple *operand)
     return false;
 }
 
-// @ 0x101a4c60 forced 0,1,2,15,16,3,4,5,6,7,8,9,10,11,12,13,14; reg _left$1 esi; reg _kind$1 al; reg s278 eax
+// @ 0x101a4c60 forced 0,1,2,15,16,3,4,5,6,7,8,9,10,11,12,13,14; reg _left$1 esi; reg _kind$1 al; reg s246 eax
 bool DataDependence::DD_InstrHasTwoIvs(Tuple *t)
 {
     Tuple *left = t->src;
