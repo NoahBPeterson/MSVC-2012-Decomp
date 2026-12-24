@@ -1,4 +1,4 @@
-// @ 0x10079b10 open 89% regalloc: the original block order is proven by forcing (0,3,4,5,6,20,21,1,2,13,14,15,16,17,19,18,22,8,9,10,11,12/7) and the pass counter then spills exactly; the two dead-argument drops (edx of WpaTDAddAlignToIndir, Init's align) need the whole-program link, which instead keeps the pass counter in edi
+// @ 0x10079b10 forced 0,3,4,5,6,20,21,1,2,13,14,15,16,17,19,18,22,8,9,12,10,11/7; conv ?WpaTDAddAlignToIndir@@YIXPAUtagFUNC@@PAVTuple@@1@Z dead=1; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 // WpaTDGenMemRefAlignInfoUseAux from wpatd.obj: walks the function's tuple list.
 // For intrinsic tuples it feeds the alignment operands of the memory-reference
 // intrinsics to the alignment pass; for other tuples it records the alignment of
@@ -73,8 +73,8 @@ void __fastcall WpaTDGenMemRefAlignInfoUseAux(tagFUNC *func)
             case 0xac:
                 if (WpaTDIsOptionalAlignmentArg(t->src->next->next->next)) {
                     WpaTDAddAlignToIntrinsic(func, t, t->src, t->src->next->next->next, g_103f9864, 1);
-                    WpaTDAddAlignToIntrinsic(func, t, t->src->next, t->src->next->next->next->next,
-                                             g_103f9864, 1);
+                    Tuple *align = t->src->next->next->next->next;
+                    WpaTDAddAlignToIntrinsic(func, t, t->src->next, align, g_103f9864, 1);
                 }
                 break;
             case 0xad:
