@@ -7,15 +7,16 @@ enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 class TupleType {
 public:
     unsigned bits;                          // bits 0..11: the size in bytes, 12..16: the base type
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN_DEFAULT); }
-    unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
-    unsigned Base() const { return bits >> 12 & 0x1f; }
-    bool operator!=(TupleType other) const { return bits != other.bits; }
-    bool IsInteger() const { return (1 << Base() & 0x1e) != 0; }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN_DEFAULT); }
+    __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
+    __forceinline unsigned Base() const { return bits >> 12 & 0x1f; }
+    __forceinline bool operator!=(TupleType other) const { return bits != other.bits; }
+    __forceinline bool IsInteger() const { return (1 << Base() & 0x1e) != 0; }
 
 private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+    // noalias: as the whole-program link found, it changes nothing but its object.
+    __declspec(noalias) void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
 struct tagSYM {
@@ -61,7 +62,7 @@ Tuple *RdrAddCvts(Tuple **leaf, TupleType type, Tuple **where);
 Tuple *OptInstrExpr(Tuple *t);
 
 // (limit - start [- 1] [+ step] [+ extra]) / step [+ 1], as four bytes
-// @ 0x1008b4c0 open 88%
+// @ 0x1008b4c0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,24,25,26,27,28,29,30,31,33,34,22,23,32; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; counts entry=1000 L6#1=1/999 L6#2=998/1 L8#1=1/999 L10#1=1/999 L10#2=998/1 L12#1=999/1 L15#1=990/10 L19#1=999/1 L25#1=1/999 L25#2=1/998 L29#1=990/10 L30#1=1/9 L30#2=1/8 L32#1=4/4 L38#1=999/1 fill; speed off; reg _start$1 ecx; reg t661 edx; reg t679 eax; reg t678 ecx
 Tuple *LoptCountCalculator(Tuple *start, Tuple *limit, Tuple *step, Tuple *extra, TupleType type,
                            unsigned char adjust, unsigned char inclusive, unsigned char addStep,
                            unsigned char exact)
