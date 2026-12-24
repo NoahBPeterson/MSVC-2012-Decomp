@@ -6,7 +6,7 @@
 100eafd0  open  95% frame: loop rotation duplicates the Banerjee call and uses 12 local bytes rather than 16
 100ec9f0  open  93% regalloc: keeping the loop input for the pair test shifts the cursor and the fallback counter
 100ecb90  open  92% frame: separable-test outputs have distinct slots and the callee argument lists retain unused inputs
-100eccc0  open  84% other: reconstructed from the listing; every dispatch path (ZIV/SIV/Symbolic/MIV) is present with the exact callee signatures, but the branch structure, argument lists and spills still differ and the original is profile-ordered
+100eccc0  open  88% frame: stride and distance have separate slots, and the link drops several unused arguments
 100ecf30  open  98%
 100ed150  open  94% layout: joining subscript groups stays in the hot region and the saved flags change slots
 1015f870  open  85% frame: one saved local instead of two and merged induction-variable checks
@@ -17,10 +17,11 @@
 10167aa0  open  68% layout: profile block order, iterator compares inlined here and called there; frame 0x48 vs 0x5c
 10168090  open  82% regalloc: frame is 0xc vs 0x10 (pad), this copied to eax, _Addleft reloaded from the slot, _Where==begin() inlined; comparator/iterator calls carry other ICF names
 101688e0  open  97% regalloc: the empty less temp is addressed again (lea ecx,[ebp+0xf]) after the out-of-line == call, and its block sits inline instead of after the ret
+10168140  open  78%
 101689c0  open  93% layout: all code inline here vs the profiled original's 93-byte cold fixup piece; prove_layout cannot map the blocks (different orderings) 93%
 10168ae0  open  93% layout: profile moved the exception/rebalance blocks; rotate and _Xlen calls carry other instantiations' folded names
-10191200  open  50%
-101a11d0  open  1%
+10191200  open  94% regalloc: level spills at entry and the tuple cursor takes ebx instead of a stack slot
+101a11d0  open  64% layout: the getter chain and second opcode test do not split into a cold block
 101a8910  open  97% layout: the throw block is cross-jumped into a shared cold stub in the original and the rotation calls carry ICF-aliased names
 101a9030  open  71% other: the duplicated kind mask collapses and the physical register test stays in the main body
 101eb260  open  87% regalloc: _Leftish init is `and [ebp-4],0` (orig `xor edi,edi` kept in a register), esi/edi roles differ and _Insert_at tails are duplicated instead of shared; block order also differs

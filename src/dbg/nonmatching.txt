@@ -7,6 +7,7 @@
 101190a0  open  84% regalloc: fn kept in ebx instead of the argument slot, t->kind in al instead of bl, src->kind compared in memory; the winmd TLS access misses the add eax,8; the rare arms are not moved cold
 1011d910  open  84% layout: profile-moved blocks put the optimized-code branch in a cold piece; the 4-byte frame pad and the section writer spilled to the stack instead of ebx differ too
 1018bdd0  open  89% layout: profile moved the inside branch to the cold area; our cold piece is 29 bytes, the original's 37
+1018b910  open  74% frame: the original 8-aligns its frame (and esp,-8; locals off esp), ours does not; registers and block order follow from that
 1018c220  open  87% frame: the link pads the frame by 4 (the object size past next is a guess); the destructor owns checks are profile-cold blocks
 1018c350  open  68%
 1018c740  open  89% regalloc: the shared ++_Mylast tail is merged by c2 (headmerge/codemotion declines to turn off), so the cold piece is 29 bytes against the original's 37 89%
