@@ -1,78 +1,128 @@
-// Lowering: turning an assignment into moves, with a fallback for wide or unaligned operands.
-#include "globopt.h"
+// Lowering: turning an assignment into a move, or into several where memory is copied that is not aligned for one.
+class Tuple;
+enum TyBaseType { TY_UINT = 2 };
+enum TyFEAlign { ALIGN_DEFAULT = 0 };
 
-extern int g_103fa7bc;
-extern unsigned long Vex_Opcodes[];
-extern int tls_index;
+class TupleType {
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+public:
+    unsigned bits;                                  // bits 0..11: size, 12..16: base type
+    __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, ALIGN_DEFAULT); }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned Base() const { return bits >> 12 & 0x1f; }
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+};
 
-unsigned __fastcall LoMOVorLEA(Tuple *t);
-unsigned long __fastcall LoUnalignedMoveOpcode(TupleType type);
-unsigned __fastcall MapOpcode(unsigned op);
-Tuple *__fastcall LoMapAddr(Tuple *t);
-Tuple *__fastcall LoMakeTmpVarReg(TupleType type);
-Tuple *__fastcall MakeUnary(unsigned opcode, TupleType type, Tuple *src, void *fn, Tuple *where);
-Tuple *__fastcall MakeIndir(unsigned opcode, TupleType type, void *base, __int64 off, Tuple *index,
-                            unsigned scale, unsigned segment, unsigned disp);
-Tuple *__fastcall MakeReg(unsigned opcode, TupleType type, tagSYM *sym);
-Tuple *__fastcall Remove(Tuple *t);
-void __fastcall SymMakeEquiv(tagSYM *dst, tagSYM *src, TupleType type, unsigned, __int64);
-unsigned __fastcall log2(unsigned n);
-struct VexState { char pad[0x394]; unsigned flags; };
-struct TlsVex { char pad[0x848]; VexState *state; };
-extern __declspec(thread) unsigned char tls_0[0x12000];
+struct tagSYM;
+class Tuple {
+public:
+    int vtable;
+    Tuple *next;
+    unsigned long opcode;                           // 0x08
+    unsigned char kind, flags, field_e, condition;  // 0x0c
+    TupleType type;                                 // 0x10
+    int field_14;
+    Tuple *prev;
+    unsigned operandFlags;
+    unsigned short line, field_22;
+    tagSYM *sym;                                    // 0x24
+    unsigned pas;                                   // 0x28: the memory an address may refer to
+    int field_2c;
+    Tuple *src;                                     // 0x30
+    Tuple *dst;                                     // 0x34
+    int offset;                                     // 0x38
+    unsigned char align;                            // 0x3c: 1 + the logarithm of an address's alignment
 
-// @ 0x10146d30 open other: 506 of the 786 bytes are in the cold area and build a long chain of indirect loads; this source covers the same paths but the argument setup and the register plan differ throughout
-Tuple *__fastcall LoAssign(Tuple *t)
+    static void InsertBefore(Tuple *where, Tuple *t);
+    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src,
+                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *MakeReg(unsigned long op, TupleType type, tagSYM *sym, tagSYM *reg);
+    static Tuple *MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
+                            unsigned pas, unsigned char align);
+    static void Remove(Tuple *t, int);
+};
+
+struct Module {
+    char field_0[0x364];
+    bool vex;                                       // 0x364: AVX encodings
+    char field_365[0x394 - 0x365];
+    unsigned flags_394;
+};
+// The thread's state, reached through a pointer to its offset 8.
+struct LowerState {
+    char field_8[0x850 - 8];
+    Module *module;                                 // 0x850
+};
+extern __declspec(thread) LowerState tls_8;
+static __forceinline LowerState *State() { LowerState *state = &tls_8; __assume(state != 0); return state; }
+
+extern TupleType g_103fa7bc;                        // the type of an address
+extern const int Vex_Opcodes[];
+
+unsigned long LoMOVorLEA(Tuple *t);
+unsigned long LoUnalignedMoveOpcode(TupleType type);
+unsigned long MapOpcode(unsigned long opcode);
+Tuple *LoMapAddr(Tuple *t);
+Tuple *LoMakeTmpVarReg(TupleType type);
+tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
+long log2(unsigned long value);
+
+static __forceinline int OperandMask(Tuple *t) { return 1 << t->kind; }
+static __forceinline unsigned Alignment(Tuple *t) { return (unsigned)(1ui64 << (unsigned char)(t->align - 1)); }
+
+// MapOpcode, inline.
+static __forceinline unsigned long MapOpcodeInline(unsigned long opcode)
+{
+    if (State()->module->vex && opcode - 1 <= 0x4f3)
+        return Vex_Opcodes[opcode];
+    return opcode;
+}
+
+// @ 0x10146d30 open 87%
+Tuple *LoAssign(Tuple *t)
 {
     Tuple *dst = t->dst;
     Tuple *src = t->src;
-    unsigned srcOp = LoMOVorLEA(src);
-    if (srcOp == 0x114) {
-        t->opcode = (int)LoUnalignedMoveOpcode(t->type);
-        return t;
-    }
-    unsigned dstOp = LoMOVorLEA(dst);
-    if (srcOp == dstOp) {
-        TlsVex *v = (TlsVex *)((char *)tls_0 + 8);
-        if (!(v->state->flags & 0x10000000)) {
-            t->opcode = (int)srcOp;
+    if (OperandMask(dst) & 0x60 && OperandMask(src) & 0x60 && 1 << t->type.Base() & 0x1e) {
+        unsigned srcAlign = Alignment(src);
+        unsigned dstAlign = Alignment(dst);
+        unsigned size = t->type.Size();
+        if (dstAlign == srcAlign && size == dstAlign || !(State()->module->flags_394 & 0x10000000)) {
+            t->opcode = MapOpcode(LoMOVorLEA(src));
             return t;
         }
-        if (srcOp > 0x4f3 && srcOp - 1 <= 0x4f3)
-            srcOp = Vex_Opcodes[srcOp - 1];
-        t->opcode = (int)srcOp;
-        return t;
+        unsigned piece = srcAlign < dstAlign ? srcAlign : dstAlign;
+        Tuple *dstAddr = LoMapAddr(dst);
+        Tuple *srcAddr = LoMapAddr(src);
+        Tuple *dstReg = LoMakeTmpVarReg(g_103fa7bc);
+        Tuple *srcReg = LoMakeTmpVarReg(g_103fa7bc);
+        Tuple::MakeUnary(LoMOVorLEA(dstAddr), g_103fa7bc, dstReg, dstAddr, Tuple::InsertBefore, t);
+        Tuple::MakeUnary(LoMOVorLEA(srcAddr), g_103fa7bc, srcReg, srcAddr, Tuple::InsertBefore, t);
+        unsigned srcPas = src->pas;
+        unsigned dstPas = dst->pas;
+        Tuple *value = LoMakeTmpVarReg(g_103fa7bc);
+        Tuple *last;
+        unsigned offset = 0;
+        for (; piece >= 1; piece >>= 1) {
+            if (offset + piece <= size) {
+                unsigned char log = (unsigned char)log2(piece);
+                do {
+                    TupleType type(TY_UINT, piece);
+                    Tuple *reg = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(value->sym, type, piece, 0), 0);
+                    Tuple *from = Tuple::MakeIndir(0x4fe, type, 0, offset, srcReg, 0, srcPas, log + 1);
+                    Tuple *to = Tuple::MakeIndir(0x4fe, type, 0, offset, dstReg, 0, dstPas, log + 1);
+                    Tuple::MakeUnary(0x13b, type, reg, from, Tuple::InsertBefore, t);
+                    last = Tuple::MakeUnary(0x13b, type, to, reg, Tuple::InsertBefore, t);
+                    offset += piece;
+                } while (offset + piece <= size);
+            }
+        }
+        Tuple::Remove(t, 0);
+        return last;
     }
-
-    TupleType ty = t->type;
-    unsigned srcSize = 1u << (ty.bits & 0x3f ? (ty.bits >> 0x3c) & 0x1f : 0);
-    unsigned dstSize = 1u << ((dst->type.bits >> 0x3c) & 0x1f);
-    if (srcSize == dstSize && (ty.bits & 0xfff) == dstSize) {
-        t->opcode = (int)LoMOVorLEA(dst);
-        t->opcode = (int)MapOpcode(t->opcode);
-        return t;
-    }
-
-    Tuple *mappedSrc = LoMapAddr(src);
-    Tuple *mappedDst = LoMapAddr(dst);
-    Tuple *tmp1 = LoMakeTmpVarReg(ty);
-    Tuple *tmp2 = LoMakeTmpVarReg(ty);
-    Tuple *load1 = MakeUnary((unsigned)LoMOVorLEA(mappedSrc), ty, mappedSrc, 0, t);
-    Tuple *load2 = MakeUnary((unsigned)LoMOVorLEA(mappedDst), ty, mappedDst, 0, t);
-    (void)load1;
-    (void)load2;
-
-    unsigned n = srcSize;
-    unsigned shift = log2(n);
-    Tuple *reg = MakeReg(0x4fb, ty, tmp1->sym);
-    Tuple *indir1 = MakeIndir(0x4fe, ty, reg, 0, 0, 0, 0, 0);
-    Tuple *indir2 = MakeIndir(0x4fe, ty, reg, 0, 0, 0, 0, 0);
-    Tuple *mv1 = MakeUnary(0x13b, ty, indir1, 0, t);
-    Tuple *mv2 = MakeUnary(0x13b, ty, indir2, 0, t);
-    (void)mv1;
-    (void)tmp2;
-    (void)shift;
-    Tuple *last = mv2;
-    Remove(t);
-    return last;
+    unsigned long op = LoMOVorLEA(src);
+    if (op != 0x114 && op != LoMOVorLEA(dst))
+        op = LoUnalignedMoveOpcode(t->type);
+    t->opcode = MapOpcodeInline(op);
+    return t;
 }
