@@ -118,7 +118,9 @@ static __forceinline __int64 ValueOf(Tuple *t)
 }
 static __forceinline Tuple *Statement()
 {
-    return *(Tuple *volatile *)&tls_0.statement;    // the original reads it again after the test
+    Tuple *statement = tls_0.statement;             // the original reads it again after the test
+    __assume(statement != 0);
+    return statement;
 }
 static __forceinline int SizeOf(TupleType type)
 {
@@ -131,15 +133,29 @@ static __forceinline int IsLeaf(Tuple *t)
     return mask;
 }
 
-// @ 0x1004bbf0 open 93% regalloc: the original spills conv, both sizes and keeps t in edi, the base types in ebx and eax; it makes the 1 of the shifts and compares anew each time (ours keeps it in a register); `blockmove L0 off` gives its second copy of the first OptTryBinPopCvt call. layout: the 75-byte cold piece
+// The two tests keep their results as values of their own: the original makes the left one first.
+static __forceinline int IsByte(unsigned base)
+{
+    int byte = base == 1;
+    __assume(byte >= 0);
+    return byte;
+}
+static __forceinline int IsByteType(TupleType type)
+{
+    int byte = (type.bits & 0x1f000) == 0x1000;
+    __assume(byte >= 0);
+    return byte;
+}
+
+// @ 0x1004bbf0 forced 0,1,2,3,51,52,4,5,6,7,9,10,11,12,21,22,28,29,30,50,13,14,16,17,18,19,8,23,24,25,26,27~,31,35,36,37,38,39,40,41,44,45,46,47,48,49,15~,32,33,34/20,42,43; lines docs/forced/1004bbf0.txt
 Tuple *__fastcall OptPopLengthConvert(Tuple *t, Tuple *conv, Tuple *parent)
 {
     Tuple *src = conv->src;
     TupleType srcType = src->type;
     TupleType type = t->type;
-    unsigned short tSize = type.bits & 0xfff;
+    int tSize = type.bits & 0xfff;
     unsigned short srcSize = srcType.bits & 0xfff;
-    if (srcSize > tSize)
+    if (srcSize > (unsigned short)tSize)
         return 0;
     unsigned srcBase = srcType.BaseType();
     if (!((1u << srcBase) & 0x1e))
@@ -153,13 +169,13 @@ Tuple *__fastcall OptPopLengthConvert(Tuple *t, Tuple *conv, Tuple *parent)
     case OPXOR:
         return OptTryBinPopCvt(t, conv, srcType, parent);
     case OPSHR:
-        if ((srcBase == 1) != (tBase == 1)) {
-            if (srcBase != 2 || srcSize == tSize)
+        if (IsByte(srcBase) != IsByte(tBase)) {
+            if (srcBase != 2 || srcSize == (unsigned short)tSize)
                 return 0;
         }
         if (conv != t->src)
             return 0;
-        if (tSize > 4) {
+        if ((unsigned short)tSize > 4) {
             if (KindOf(NextOf(t->src)) != 7)
                 return 0;
             if (ValueOf(NextOf(t->src)) >= (int)(SizeOf(srcType) << 3) && srcBase == 2) {
@@ -168,7 +184,9 @@ Tuple *__fastcall OptPopLengthConvert(Tuple *t, Tuple *conv, Tuple *parent)
                 Tuple::ReplaceSrc(conv, conv->src, zero);
                 return 0;
             }
-            if (NextOf(SrcOf(t))->value >= 0x20)
+            // value >= 0x20, by halves: the original tests for greater before less
+            Tuple *count = NextOf(SrcOf(t));
+            if (count->valueHi > 0 || (count->valueHi >= 0 && (unsigned)count->valueLo >= 0x20))
                 return 0;
         }
         {
@@ -189,12 +207,15 @@ Tuple *__fastcall OptPopLengthConvert(Tuple *t, Tuple *conv, Tuple *parent)
             cc = Statement()->condition & 0x1f;
         }
         if (cc != 1 && cc != 2) {
-            if (tSize > srcSize && tBase == 2 && srcBase == 1)
+            if ((unsigned short)tSize > srcSize && tBase == 2 && srcBase == 1)
                 return 0;
-            if (tSize == srcSize)
+            if ((unsigned short)tSize == srcSize)
                 return 0;
-            if (tBase == 2 && srcBase == 1)
-                srcType = TupleType(TY_BASE_INT, srcSize, (TyFEAlign)tSize);
+            if (tBase == 2 && srcBase == 1) {
+                unsigned size = srcSize;
+                __assume(size != 0);
+                srcType = TupleType(TY_BASE_INT, size, (TyFEAlign)tSize);
+            }
         }
         if (t->src->opcode == OPCONVERT && t->src->next->opcode == OPCONVERT) {
             Tuple *x = t->src;
@@ -203,7 +224,7 @@ Tuple *__fastcall OptPopLengthConvert(Tuple *t, Tuple *conv, Tuple *parent)
             TupleType other = x->src->type;
             TupleType own = src->type;
             unsigned ownBase = own.BaseType();
-            if ((ownBase == 1) != ((other.bits & 0x1f000) == 0x1000)) {
+            if (IsByte(ownBase) != IsByteType(other)) {
                 if (ownBase == 2)
                     return 0;
                 if ((own.bits & 0xfff) <= (other.bits & 0xfff))

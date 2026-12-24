@@ -1,0 +1,14 @@
+# registers, one block that is not copied, two reads made again, and one pair of instructions; the block order stands in the marker
+blockmove ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z L0 off
+reg ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z _t$1 edi
+reg ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z _srcBase$1 ebx
+reg ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z _tBase$1 eax
+prio ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z _tBase$1 first
+prio ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z _srcBase$1 first
+prio ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z _t$1 first
+reg ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z _other$1 ecx
+reg ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z _own$1 eax
+reg ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z s794 ecx
+cse ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z L56#5 off
+cse ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z L38#2 off
+order ?OptPopLengthConvert@@YIPAVTuple@@PAV1@00@Z 15 3 < 2
