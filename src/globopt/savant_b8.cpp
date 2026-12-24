@@ -312,7 +312,16 @@ static __forceinline void EnterAssign(Tuple *assign)
     HshEnterAssign(assign, 1);
 }
 
-// @ 0x100601e0 open 90% regalloc: the block structure is the original's (106 blocks), but value, the zero and the leaves get other registers, the repeated kind masks share one shift here, and the walk back from use to t is rotated (the original tests at the top)
+// IsSymRef for the second test of the same leaf. The original computes the mask again there; `& 31`, which the shift does
+// anyway, keeps c2 from sharing it with the first test.
+static __forceinline int IsSymRefAgain(Tuple *t)
+{
+    int isRef = (1 << (t->kind & 31)) & 6;
+    if (!isRef)
+        return 0;
+    return isRef;
+}
+// @ 0x100601e0 open 93% regalloc: the block structure is the original's (106 blocks), but value, the zero and the leaves get other registers, and the walk back from use to t is rotated (the original tests at the top). Forced counts keep that loop unrotated, but then c2 takes the blocks of the two small switches for cold and the layout cannot bring them back
 void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *block)
 {
     Tuple *value = 0;
@@ -351,7 +360,7 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
             return;
         if (!IsSymRef(symLeaf))
             return;
-        if (IsSymRef(symLeaf) && symLeaf->sym->definition)
+        if (IsSymRefAgain(symLeaf) && symLeaf->sym->definition)
             return;
         Tuple *id;
         SymAux *aux;
@@ -377,11 +386,7 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
         if (!block->outgoing->field_0)
             return;
         __int64 off = memLeaf->value;
-        Tuple *def = use;
-        for (;;) {
-            def = def->prev;
-            if (def == t)
-                break;
+        for (Tuple *def = use->prev; def != t; def = def->prev) {
             switch (def->opcode) {
             case 0x510:
                 if (Tuple::CmpLeafs(symLeaf, def->dst))
@@ -434,7 +439,7 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
             if (prev->opcode == 0x510 && !Tuple::CmpLeafs(prev->dst, leaf))
                 leaf = prev->src;
         }
-        if (IsSymRef(leaf) && leaf->sym->definition)
+        if (IsSymRefAgain(leaf) && leaf->sym->definition)
             return;
         if (leaf->kind == 7)
             return;
@@ -500,7 +505,7 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
         }
         if (!IsSymRef(dst))
             return;
-        if (IsSymRef(dst) && dst->sym->definition)
+        if (IsSymRefAgain(dst) && dst->sym->definition)
             return;
         if (!t->next)
             return;
