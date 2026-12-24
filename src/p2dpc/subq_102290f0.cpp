@@ -1,12 +1,12 @@
-// @ 0x102290f0 open 91% regalloc: c2 inverts the loop (the iterator test is duplicated); the original keeps _First in esi, one test at the top and calls construct without setting this
+// @ 0x102290f0 forced 0,1,3,2; counts entry=1000 bi@5.0=0:0:0 fill; speed off
 // std::_Uninit_copy<vector<unsigned int>::const_iterator, unsigned int *, allocator<unsigned int> >:
 // constructs every element of a const vector range at raw storage through the wrapped allocator.
 // build: ltcg
 #include <new>
 
-// The library pieces are declared here with the two callees the original keeps out of line
-// defined __declspec(noinline): c2 then knows they cannot throw but still has to call them.
-// Only the wrapping is inline.
+// The library pieces are declared here; the two callees the original keeps out of line are
+// __declspec(noinline), the accessors and the allocator wrapper __forceinline (the build is for size).
+
 namespace std {
 
 struct _Nonscalar_ptr_iterator_tag {};
@@ -40,8 +40,8 @@ public:
     bool operator==(const _Myiter &_Right) const { return (_Ptr == _Right._Ptr); }
     __declspec(noinline) bool operator!=(const _Myiter &_Right) const
         { return (!(*this == _Right)); }
-    _Myiter &operator++() { ++_Ptr; return *this; }
-    reference operator*() const { return (*_Ptr); }
+    __forceinline _Myiter &operator++() { ++_Ptr; return *this; }
+    __forceinline reference operator*() const { return (*_Ptr); }
     _Tptr _Ptr;
 };
 
@@ -56,7 +56,7 @@ public:
 template <class _Alloc>
 struct _Wrap_alloc {
     typedef _Alloc _Mybase;
-    template <class _Ty> void construct(_Ty *_Ptr, const _Ty &_Val)
+    template <class _Ty> __forceinline void construct(_Ty *_Ptr, const _Ty &_Val)
         { _Myalloc.construct(_Ptr, _Val); }
     _Alloc _Myalloc;
 };

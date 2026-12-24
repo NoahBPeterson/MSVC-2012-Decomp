@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10142330  open  46% other: the 2005 SmdResizeWorthIt body is ported to the 2012 Tuple offsets but the opcode numbers changed between the compilers (the original tests 0x32/0x13b/0x407/0x510/0x514/0x52b/0x52e/0x53d/0x537/0x530), and the profile build's cold blocks (241 bytes) could not be reconstructed.
 10143120  open  92%
-10146a90  open  75% regalloc: the kind dispatch, float/size guards, TLS line update (tls_dcbc/tls_dcb0 from tls_dccc->firstLine), opcode switch and the widen sequence (Init, MakeTmpReg, SzoRetypeLeaf twice, MakeUnary 0x510, SymSetSyDef, Copy, ReplaceSrc) are all reconstructed; the original keeps the loop list in a saved-next local ([ebp-0x18], frame 0x1c vs our 0x14) and orders the kind tests as a jump chain around the shared return, which this spelling does not reproduce
+10146a90  open  80% other: the opcode switch subtracts 0x52c with sub, ours with add -0x52c (a switch, an if around it, counts lines tried); with speed on, conv ?Init@TupleType dead=3, result spilled and registers forced the rest agrees but for stack slots, one more load of the wide type and the block order
 10166040  open  86%

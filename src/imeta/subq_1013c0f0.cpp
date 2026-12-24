@@ -1,136 +1,194 @@
-// build: ltcg
-// Opens an imported assembly's metadata scope: import interface, ALink assembly
-// import, and the further modules of a multi-module assembly.
-#include <intrin.h>
-
+// Opens an imported assembly's metadata scope (imeta.obj): the import interface, ALink's import of the assembly, and
+// the scopes of the further modules of a multi-module assembly.
 struct _GUID;
-struct ImportNode {
-    void *import;                // 0x00
+struct VARIANT {
+    unsigned short vt;
+    unsigned short reserved1, reserved2, reserved3;
+    union {
+        unsigned long ulVal;
+        __int64 llVal;
+    };
+};
+enum { VT_UI4 = 0x13 };
+
+#define SLOT(n) virtual void __stdcall slot##n() = 0;
+struct IUnknownBase {
+    virtual long __stdcall QueryInterface(const _GUID &iid, void **out) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;
+};
+struct IMetaDataImport : IUnknownBase {};
+struct IMetaDataAssemblyImport : IUnknownBase {
+    SLOT(3) SLOT(4) SLOT(5) SLOT(6) SLOT(7) SLOT(8) SLOT(9) SLOT(10) SLOT(11)
+    virtual long __stdcall GetAssemblyFromScope(unsigned *assembly) = 0;
+};
+struct IMetaDataDispenserEx : IUnknownBase {
+    SLOT(3)
+    virtual long __stdcall OpenScope(const unsigned short *path, unsigned long flags, const _GUID &iid,
+                                     IUnknownBase **scope) = 0;
+    SLOT(5)
+    virtual long __stdcall SetOption(const _GUID &option, const VARIANT *value) = 0;
+};
+struct IALink : IUnknownBase {
+    SLOT(3)
+    virtual long __stdcall ImportFile(const unsigned short *path, const unsigned short *target, int smartImport,
+                                      unsigned *file, IMetaDataAssemblyImport **import, unsigned long *scopes) = 0;
+    SLOT(5) SLOT(6) SLOT(7)
+    virtual long __stdcall GetScope(unsigned assembly, unsigned file, unsigned long scope, IMetaDataImport **import) = 0;
+};
+struct IALink3 : IUnknownBase {
+    SLOT(3) SLOT(4) SLOT(5) SLOT(6) SLOT(7) SLOT(8) SLOT(9) SLOT(10) SLOT(11) SLOT(12) SLOT(13) SLOT(14) SLOT(15)
+    SLOT(16) SLOT(17) SLOT(18) SLOT(19) SLOT(20) SLOT(21) SLOT(22) SLOT(23) SLOT(24) SLOT(25) SLOT(26) SLOT(27)
+    SLOT(28) SLOT(29) SLOT(30) SLOT(31) SLOT(32) SLOT(33) SLOT(34) SLOT(35) SLOT(36) SLOT(37)
+    virtual long __stdcall ImportFileEx(const unsigned short *path, const unsigned short *target, int smartImport,
+                                        unsigned long openFlags, unsigned *file, IMetaDataAssemblyImport **import,
+                                        unsigned long *scopes) = 0;
+};
+#undef SLOT
+
+// A further module of the assembly.
+struct ModuleScope {
+    IMetaDataImport *import;            // 0x00
     int field_4;
-    unsigned short *name;        // 0x08
-    ImportNode *next;            // 0x0c
+    unsigned short *name;               // 0x08
+    ModuleScope *next;                  // 0x0c
 };
 struct tagCILMETASCOPE {
     char field_0[0xc];
-    unsigned f0c;                // 0x0c
-    unsigned f10;                // 0x10
-    ImportNode *others;          // 0x14
-    void *import;                // 0x18
-    void *asmimport;             // 0x1c
-    char field_28[0xc];
-    int borrowed;                // 0x34
+    unsigned long scopeCount;           // 0x0c
+    unsigned file;                      // 0x10
+    ModuleScope *modules;               // 0x14
+    IMetaDataImport *import;            // 0x18
+    void *emit;                         // 0x1c
+    IMetaDataAssemblyImport *assemblyImport;    // 0x20
 };
 struct tagASSEMBLYLIST {
-    unsigned field_0;            // 0x00
-    unsigned short *name;        // 0x04
-    unsigned short *path;        // 0x08
-    unsigned token;              // 0x0c
-    tagCILMETASCOPE scope;       // 0x10
-    tagASSEMBLYLIST *next;
+    unsigned field_0;
+    unsigned short *name;               // 0x04
+    unsigned short *path;               // 0x08
+    unsigned token;                     // 0x0c
+    tagCILMETASCOPE scope;              // 0x10
 };
 struct tagMOD {
     char field_0[0x398];
-    unsigned char flags_398;     // 0x398
+    unsigned char flags_398;            // bit 3: the program is compiled for the Windows Runtime
 };
+extern __declspec(thread) tagMOD *tls_850;
 
 class ValidateNoWorkerWrite;
-class NoValidation;
 template<class T, class Policy> class AccessControlled { public: T value; };
+struct tagFILENAMEMAP;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern AccessControlled<int, NoValidation> MetaV1;
 extern AccessControlled<int, ValidateNoWorkerWrite> SearchAltPathForScope;
-extern void *g_103fa950;           // MetaDispenser
-extern void *g_103f9984;           // ALink
-extern void *g_103f9990;           // MetaV1 import
-extern int tls_index;
-extern const _GUID IID_IMetaDataImport;
-extern const _GUID IID_IMetaDataImport2;
-extern const _GUID GUID_c8e77f39_3604_4fd4_85cf_38bdeb233ad5;
+extern AccessControlled<tagFILENAMEMAP *, ValidateNoWorkerWrite> WinmdMap;
+extern IMetaDataDispenserEx *g_103fa950;
+extern IALink *g_103f9984;
+extern int g_103f9990;                  // the runtime is version 1: no generics
+extern "C" const _GUID IID_IMetaDataImport, IID_IMetaDataImport2, MetaDataSetUpdate,
+    _GUID_c8e77f39_3604_4fd4_85cf_38bdeb233ad5;
 
-unsigned short *__fastcall IMetaGetAlternativeScopeName(unsigned short *path);
-unsigned short *__fastcall IMetaGetStrongAssemblyName(void *scope, unsigned token, int);
-unsigned short *__fastcall sub_1013c320(void *import);
-void __fastcall sub_1013db70(void *map, unsigned short *name);
-void __fastcall fatal(unsigned);
-void __fastcall error(unsigned, ...);
-char *__fastcall getmem(unsigned pool, unsigned size);
-extern void *MetaDataSetUpdate;
-extern void *WinmdMap;
+unsigned short *IMetaGetAlternativeScopeName(unsigned short *path);
+unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned token, int);
+unsigned short *sub_1013c320(IMetaDataImport *import);      // the name of the module
+unsigned short *sub_1013db70(tagFILENAMEMAP *map, unsigned short *name);
+unsigned short *__NMSG_TEXT(unsigned id);
+char *getmem(unsigned pool, unsigned size);
+void __cdecl error(int id, ...);
+__declspec(noreturn) void __cdecl fatal(int id, ...);
 
-// @ 0x1013c0f0 open 67% layout: COM vtable call sequence and error/fatal paths are reconstructed but the profiled block order and register roles differ
-void __fastcall IMetaOpenImportedScope(tagASSEMBLYLIST *al, unsigned short *path)
+static __forceinline unsigned short *ReasonText(long hr)
 {
-    tagCILMETASCOPE *sc = &al->scope;
-    void **pimp = &sc->import;
-    unsigned flags = 0;
-    tagMOD *module = ((tagMOD **)((void **)__readfsdword(0x2c))[tls_index])[0x850 / 4];
-    if (module->flags_398 & 8)
+    unsigned reason = 0xec;                 // out of memory
+    if (hr != 0x8007000e)
+        reason = 0xeb;                      // cannot open the file
+    return __NMSG_TEXT(reason);
+}
+
+// @ 0x1013c0f0 forced 0,1,3,5,7,8,18,19,21,23,28,30,31,39,40,32,33,34,35,37,38,2,22,29,6,20,36/4,9,10,11,12,13,14,15,16,17,24,25,26,27; frame align pad; conv ?IMetaGetStrongAssemblyName@@YIPAGPAUtagCILMETASCOPE@@IH@Z dead=2
+void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
+{
+    unsigned short *file = path;
+    unsigned long flags = 0;
+    if (tls_850->flags_398 & 8) {
         flags = 0x1000;
-    sc->others = 0;
-    al->name = 0;
-    void **dispenserVt = *(void ***)g_103fa950;
-    if (MetaV1.value == 0) {
-        struct { unsigned short vt; unsigned short pad0, pad1, pad2; unsigned val; } var;
-        var.vt = 0x13;
-        var.val = 1;
-        long hr = ((long (__stdcall *)(void *, void *, void *))dispenserVt[6])(g_103fa950, &MetaDataSetUpdate, &var);
-        if (hr < 0)
-            fatal(0x161);
+        if (Ltcg.value)
+            file = sub_1013db70(WinmdMap.value, file);
     }
-    const _GUID *iid = MetaV1.value ? &IID_IMetaDataImport : &IID_IMetaDataImport2;
-    long hr = ((long (__stdcall *)(void *, const unsigned short *, unsigned, const _GUID *, void **))dispenserVt[4])
-              (g_103fa950, path, flags, iid, pimp);
-    unsigned short *opened = path;
+    assembly->scope.modules = 0;
+    assembly->name = 0;
+
+    long hr;
+    if (g_103f9990) {
+        hr = g_103fa950->OpenScope(file, flags, IID_IMetaDataImport, (IUnknownBase **)&assembly->scope.import);
+    } else {
+        VARIANT update;
+        update.vt = VT_UI4;
+        update.ulVal = 1;
+        if (g_103fa950->SetOption(MetaDataSetUpdate, &update) < 0)
+            fatal(0x161);
+        hr = g_103fa950->OpenScope(file, flags, IID_IMetaDataImport2, (IUnknownBase **)&assembly->scope.import);
+    }
     if (hr < 0) {
-        if (SearchAltPathForScope.value != 0) {
-            opened = IMetaGetAlternativeScopeName(path);
-            hr = ((long (__stdcall *)(void *, const unsigned short *, unsigned, const _GUID *, void **))dispenserVt[4])
-                 (g_103fa950, opened, flags, iid, pimp);
+        if (SearchAltPathForScope.value) {
+            file = IMetaGetAlternativeScopeName(file);
+            if (g_103f9990)
+                hr = g_103fa950->OpenScope(file, flags, IID_IMetaDataImport, (IUnknownBase **)&assembly->scope.import);
+            else
+                hr = g_103fa950->OpenScope(file, flags, IID_IMetaDataImport2, (IUnknownBase **)&assembly->scope.import);
         }
         if (hr < 0) {
-            error(0x237, path, hr == 0x8007000e ? 0xec : 0xeb);
+            error(0x237, path, ReasonText(hr));
             return;
         }
     }
-    void **alinkVt = *(void ***)g_103f9984;
-    hr = ((long (__stdcall *)(void *, const unsigned short *, int, int, unsigned *, void **, unsigned *))alinkVt[4])
-         (g_103f9984, opened, 0, 0, &sc->f10, &sc->asmimport, &sc->f0c);
+
+    if (tls_850->flags_398 & 8) {
+        IALink3 *link;
+        hr = g_103f9984->QueryInterface(_GUID_c8e77f39_3604_4fd4_85cf_38bdeb233ad5, (void **)&link);
+        if (hr < 0)
+            fatal(0x66, hr);
+        hr = link->ImportFileEx(file, 0, 0, 0x1000, &assembly->scope.file, &assembly->scope.assemblyImport,
+                                &assembly->scope.scopeCount);
+        link->Release();
+    } else {
+        hr = g_103f9984->ImportFile(file, 0, 0, &assembly->scope.file, &assembly->scope.assemblyImport,
+                                    &assembly->scope.scopeCount);
+    }
     if (hr < 0) {
-        error(0x237, path, hr == 0x8007000e ? 0xec : 0xeb);
-        if (*pimp) {
-            ((unsigned long (__stdcall *)(void *))(*(void ***)*pimp)[2])(*pimp);
-            *pimp = 0;
+        error(0x237, path, ReasonText(hr));
+        if (assembly->scope.import) {
+            assembly->scope.import->Release();
+            assembly->scope.import = 0;
         }
         return;
     }
-    if (sc->asmimport == 0) {
-        al->name = sub_1013c320(sc->import);
+    if (!assembly->scope.assemblyImport) {
+        assembly->name = sub_1013c320(assembly->scope.import);
         return;
     }
-    unsigned asmTok = 0;
-    ((long (__stdcall *)(void *, unsigned *))(*(void ***)sc->asmimport)[12])(sc->asmimport, &asmTok);
-    al->name = IMetaGetStrongAssemblyName(sc, asmTok, 0);
-    ImportNode *tail = 0;
-    for (unsigned i = 0; i < sc->f0c; i++) {
-        void *modImp = 0;
-        hr = ((long (__stdcall *)(void *, unsigned, unsigned, unsigned, void **))alinkVt[8])
-             (g_103f9984, 0x20000000, i, sc->f10, &modImp);
-        if (hr != 1 && modImp != 0) {
-            if (MetaV1.value == 0) {
-                void *imp2 = 0;
-                ((long (__stdcall *)(void *, const _GUID &, void **))(*(void ***)modImp)[0])(modImp, IID_IMetaDataImport2, &imp2);
-                ((unsigned long (__stdcall *)(void *))(*(void ***)modImp)[2])(modImp);
-                modImp = imp2;
+
+    unsigned token;
+    assembly->scope.assemblyImport->GetAssemblyFromScope(&token);
+    assembly->name = IMetaGetStrongAssemblyName(&assembly->scope, token, 0);
+    ModuleScope *last = 0;
+    for (unsigned long i = 0; i < assembly->scope.scopeCount; i++) {
+        IMetaDataImport *import;
+        if (g_103f9984->GetScope(0x20000000, assembly->scope.file, i, &import) != 1 && import) {
+            if (!g_103f9990) {
+                IMetaDataImport *import2;
+                import->QueryInterface(IID_IMetaDataImport2, (void **)&import2);
+                import->Release();
+                import = import2;
             }
-            ImportNode *n = (ImportNode *)getmem(0x10, 0x10);
-            n->import = modImp;
-            n->name = sub_1013c320(modImp);
-            n->next = 0;
-            if (tail == 0)
-                sc->others = n;
+            ModuleScope *module = (ModuleScope *)getmem(0x20, sizeof(ModuleScope));
+            module->import = import;
+            module->name = sub_1013c320(import);
+            module->next = 0;
+            if (last)
+                last->next = module;
             else
-                tail->next = n;
-            tail = n;
+                assembly->scope.modules = module;
+            last = module;
         }
     }
 }

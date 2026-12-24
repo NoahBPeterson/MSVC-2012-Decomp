@@ -57,4 +57,5 @@ wpautl/range_assume.cpp  ?WpaGenRangeAssume@@YIPAVTuple@@PAV1@0VTupleType@@E@Z  
 wpautl/alignment.cpp  ?WpaCodeGenParamHasKnownMemRefAlign@@YIHPAUtagFUNC@@PAUtagSYMBOL@@PAE@Z  101b2cd0  0,1,2,4,3
 wpautl/sets.cpp  ?WpaSymIsPosSymListMember@@YIHPAUtagPOSSYMLIST@@PAUtagSYM@@PAE@Z  101b2ef0  0,3,4,1,5,7,2,6
 wpautl/ctorinit.cpp  ?WpaIsCtorThisParam@@YIHPAUtagFUNC@@PAVTuple@@PAUtagSYM@@@Z  101ed2a0  0,2,3,4,1,5
+wpautl/normalize_range.cpp  ?WpaNormalizeRange@@YIHPAUtagWPARANGEDESC@@0@Z  101ed420  frame align pad; reg _changed$1 eax
 wpautl/wpa.cpp  ?WpaSimulateWrnEmitWarnings@@YIXPAUtagFUNC@@@Z  101ed650  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1

@@ -1,127 +1,302 @@
-// Making a protected copy of a symbol (buffer-overrun checking / BGI).
-// @ 0x101c4430 open other: 1313 bytes, ~30 call sites; the original's register/stack lifetimes across those calls are not reproduced
-struct tagSYM;
-struct tagSYMBOL;
-struct tagFUNC;
+// build: ltcg
+// Copies a parameter that an overrun could change into a local variable that is safe from it.
+#include <stdio.h>
+#include <string.h>
+#pragma intrinsic(strlen)
+
 struct tagSYMTAB;
-struct tagPROBEINFO;
-enum tagMEMPOOL;
-class TupleType { public: unsigned bits; };
-class Tuple;
-
-struct BgiTlsNode {
-    BgiTlsNode *next;
-    tagSYMBOL *sym;
-    int field8;
+struct tagSYMBOL;
+enum tagMEMPOOL { POOL_0 };
+class TupleType {
+public:
+    unsigned bits;
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType &operator=(const TupleType &other) { bits = other.bits; return *this; }
+    static bool EquivType(const TupleType &, const TupleType &);
 };
-extern __declspec(thread) BgiTlsNode *tls_10728;
-
+struct FrontSymbol {
+    char field_0[0x10];
+    int field_10;
+    char field_14[0x28];
+    int guarded;                                    // 0x3c
+};
 struct tagSYM {
-    char pad0[4];
-    tagSYMBOL *sym;
-    unsigned char opcode;
-    char pad9[0x1b];
-    int field_24;
-    char pad28[0x10];
-    tagSYM *userVar;
+    TupleType type;
+    tagSYMBOL *symbol;
+    unsigned char kind;
+    unsigned char flags;
+    unsigned char field_a;
+    unsigned char field_b;
+    FrontSymbol *front;                             // 0x0c
+    char field_10[0x14];
+    int size;                                       // 0x24
+    char field_28[8];
+    unsigned char align;                            // 0x30: one more than the power of two
+    char field_31[7];
+    tagSYM *copy;                                   // 0x38: the safe variable
 };
+#pragma pack(push, 1)
 struct tagSYMBOL {
-    char pad0[4];
+    int field_0;
     char *name;
-    unsigned char flags_b;
-    char padc[0x14];
-    unsigned char flags_20;
-    char pad21[0x1a];
-    unsigned bits3b;
+    char field_8[0x18];
+    unsigned flags;                                 // 0x20
+    int field_24;
+    unsigned hash;                                  // 0x28
+    char field_2c[0xb];
+    tagSYM *original;                               // 0x37
+    unsigned storage : 5;                           // 0x3b
+    unsigned field_3b : 27;
 };
+#pragma pack(pop)
+
 class Tuple {
 public:
     void *vtable;
     Tuple *next;
     int opcode;
-    unsigned char kind, flags, field_e, condition;
+    int field_c;
     TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *field_1c;
-    int field_20;
-    tagSYMBOL *sym;
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
+    char field_14[0x10];
+    tagSYM *sym;                                    // 0x24
+    char field_28[0xc];
+    Tuple *dst;                                     // 0x34
+    int field_38;
+    unsigned char exceptFlags;                      // 0x3c
+
+    typedef void (*Insert)(Tuple *, Tuple *);
+    static void InsertBefore(Tuple *, Tuple *);
+    static Tuple *Copy(Tuple *, tagMEMPOOL);
+    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
+    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
+    static Tuple *MakeIntConst(TupleType, __int64);
+    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
+    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
+    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
+    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *,
+                                unsigned short, Insert, Tuple *);
+    static Tuple *MakeExcept(unsigned long, TupleType);
+    static Tuple *AppendSrc(Tuple *, Tuple *);
+    static Tuple *AppendDst(Tuple *, Tuple *);
 };
 
-typedef void (__fastcall *TupleBinOp)(Tuple *, Tuple *);
+struct tagFUNC {
+    char field_0[0x18];
+    tagSYMTAB *symbols;
+};
+struct tagPROBEINFO {
+    char field_0[0x49];
+    unsigned char flags;
+};
+struct RealSize {
+    RealSize *next;
+    tagSYMBOL *symbol;
+    int size;
+};
 
-TupleType __fastcall p2type(unsigned long, unsigned short, unsigned short);
-Tuple *__fastcall MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, unsigned long, unsigned int, unsigned char);
-tagSYMBOL *__fastcall newnametab(tagSYMTAB *, unsigned int, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char);
-tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
-Tuple *__fastcall MakeSym(unsigned long, TupleType, tagSYM *);
-Tuple *__fastcall MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, TupleBinOp, Tuple *);
-void __fastcall ChangeSymbolAlignment(tagSYMBOL *, unsigned);
-bool __fastcall EquivType(TupleType &, TupleType &);
-Tuple *__fastcall MakeExcept(unsigned long, TupleType);
-Tuple *__fastcall AppendDst(Tuple *, Tuple *);
-Tuple *__fastcall MakeIntConst(TupleType, __int64);
-Tuple *__fastcall MakeTmpUnary(unsigned long, TupleType, Tuple *, TupleBinOp, Tuple *);
-Tuple *__fastcall MakeDataAddr(unsigned long, tagSYM *);
-Tuple *__fastcall Copy(Tuple *, tagMEMPOOL);
-Tuple *__fastcall MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, TupleBinOp, Tuple *);
-unsigned __fastcall LoGetCorrectOprAlignment(Tuple *, unsigned, unsigned);
-Tuple *__fastcall AppendSrc(Tuple *, Tuple *);
-tagPROBEINFO *__fastcall PogoSetCallIntrInfo(Tuple *, unsigned);
-bool __fastcall PogoMdIntrinIsCall(unsigned short);
-bool __fastcall CgiIntrinProducesFlow(unsigned short);
-Tuple *__fastcall MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, TupleBinOp, Tuple *);
-tagSYM *__fastcall SSGetBESym(tagSYMBOL *);
-void __fastcall SymSetAddrTaken(tagSYM *);
-extern "C" unsigned __int64 __fastcall allshl(unsigned __int64, unsigned char);
-extern void *SymExtractOpcode[];
-extern int g_10027f48, g_10016808, g_103e79a4, g_103e79a0;
-extern "C" int sprintf_s(char *, unsigned, const char *, ...);
+struct SymbolState {
+    char field_0[0x10728];
+    RealSize *realSizes;                            // structs passed by address, with the size of what is pointed to
+};
+extern __declspec(thread) SymbolState tls_8;
+struct TypeState {
+    char field_0[0xdca0];
+    unsigned pointer;                               // the type of a pointer
+};
+extern __declspec(thread) TypeState tls_0;
+extern __declspec(thread) unsigned tls_dca0;       // the type of a pointer
+extern __declspec(thread) int tls_1073c;
+extern __declspec(thread) int tls_10754;
+extern TupleType g_103e79a0, g_103e79a4;
+extern const unsigned long SymExtractOpcode[];
+
+TupleType p2type(unsigned, unsigned long, unsigned short, unsigned short);
+tagSYMBOL *newnametab(tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char);
 char *getmem(unsigned, unsigned);
+tagSYM *SymMakeUserVar(tagSYMBOL *);
+tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
+void SymSetAddrTaken(tagSYM *);
+void ChangeSymbolAlignment(tagSYMBOL *, unsigned);
+unsigned LoGetCorrectOprAlignment(Tuple *, unsigned, unsigned);
+tagPROBEINFO *PogoSetCallIntrInfo(Tuple *, unsigned);
 
-tagSYMBOL *__fastcall BGIMakeProtectedCopy(tagFUNC *pFunc, Tuple *p2, tagSYM *sym, Tuple *t, Tuple *insertAt, Tuple **ppOut)
+// The bodies of two it calls: the caller relies on the registers they leave alone.
+struct BeSymEntry {
+    BeSymEntry *next;
+    tagSYMBOL *sym;
+    tagSYM *beSym;
+};
+struct BeSymMap {
+    BeSymEntry *buckets[0x400];
+};
+extern __declspec(thread) BeSymMap tls_858;
+
+__declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 {
-    tagSYMBOL *A = sym->sym;
-    unsigned a3b = A->bits3b & 0x1f;
-    unsigned base = (t->type.bits >> 12) & 0x1f;
-    tagFUNC *func = pFunc;
-    Tuple *saved = t;
-    unsigned size;
-    if (base == 6 || base == 7)
-        size = (unsigned)sym->field_24;
-    else
-        size = t->type.bits & 0xfff;
-    if (A->flags_20 & 8) {
-        BgiTlsNode *node = tls_10728;
-        if (node && node->sym != A) {
-            node = node->next;
-            if (node) {
-                TupleType tt = p2type((unsigned long)node->field8, 6, 6);
-                a3b = 6;
-                saved = MakeIndir(0x4fe, tt, (tagSYM *)tt.bits, 0, t, 0, 0, 0xff);
-                tagSYMBOL *nn = newnametab((tagSYMTAB *)((char *)func + 0x18), a3b, (long)a3b, 1, (tagMEMPOOL)0, 1, A->flags_20 & 0x44000000, 0);
-                A = sym->sym;
-                func = (tagFUNC *)A;
-                if (A->name) {
-                    char *nm = A->name;
-                    unsigned len = 0;
-                    while (nm[len]) len++;
-                    char *buf = (char *)getmem(0, len + 13);
-                    sprintf_s(buf, len + 13, (const char *)g_10016808, A->name);
-                    nn->name = buf;
-                    nn->flags_b = sym->opcode;
-                    tagSYM *uv = SymMakeUserVar(nn);
-                    sym->userVar = uv;
-                    TupleType vt = { (unsigned)uv->opcode & 0xfff };
-                    SymMakeEquiv(uv, vt, 0, (long)uv->opcode);
-                    unsigned eb = (vt.bits >> 12) & 0x1f;
-                    if (eb != 6 && eb != 7)
-                        MakeUnary(0x510, vt, (Tuple *)sym, insertAt, (TupleBinOp)Tuple::InsertBefore, (Tuple *)sym);
-                }
-            }
+    BeSymMap *map = &tls_858;
+    __assume(map != 0);
+    BeSymEntry *entry = map->buckets[sym->hash & 0x3ff];
+    while (entry && entry->sym != sym)
+        entry = entry->next;
+    return entry ? entry->beSym : 0;
+}
+
+__declspec(noinline) int PogoMdIntrinIsCall(unsigned short op)
+{
+    int opcode = op;
+    return opcode == 0xd8 || opcode == 0xdb || opcode == 0x11e || opcode == 0x12b
+        || (opcode > 0x150 && opcode <= 0x152);
+}
+
+__declspec(noinline) int CgiIntrinProducesFlow(unsigned short op)
+{
+    int x = op;
+    return x >= 0xa3 && (x <= 0xa7 || x == 0xaa || x == 0xd8 || (unsigned)(x - 843) <= 4);
+}
+
+static __forceinline const TupleType &PointerType()
+{
+    return (const TupleType &)tls_dca0;
+}
+
+// A second caller, so that the two above keep their parameter.
+int IsCallLike(unsigned short op)
+{
+    return PogoMdIntrinIsCall(op) || CgiIntrinProducesFlow(op);
+}
+
+static __forceinline unsigned BaseOf(const TupleType &type)
+{
+    return (type.bits >> 12) & 0x1f;
+}
+
+static __forceinline unsigned short SizeOf(const TupleType &type)
+{
+    return type.bits & 0xfff;
+}
+
+static __forceinline bool IsBlock(const TupleType &type)
+{
+    return BaseOf(type) == 6 || BaseOf(type) == 7;
+}
+
+static __forceinline Tuple *Constant(__int64 value, Tuple *where)
+{
+    return Tuple::MakeTmpUnary(0x50d, g_103e79a4, Tuple::MakeIntConst(g_103e79a4, value), Tuple::InsertBefore, where);
+}
+
+static __forceinline Tuple *AddressOf(tagSYM *sym, Tuple *where)
+{
+    return Tuple::MakeTmpUnary(0x50d, PointerType(), Tuple::MakeDataAddr(SymExtractOpcode[sym->kind], sym),
+                               Tuple::InsertBefore, where)->dst;
+}
+
+static __forceinline unsigned StorageOf(tagSYMBOL *symbol)
+{
+    unsigned storage = symbol->storage;
+    __assume(symbol != 0);
+    return storage;
+}
+
+static __forceinline const char *NameOf(tagSYMBOL *symbol)
+{
+    __assume(symbol != 0);
+    return *(char *volatile *)&symbol->name;
+}
+
+// @ 0x101c4430 open 90% regalloc: with conv dead=3,4 on p2type, dead=0 on MakeIntrinsic and frame align pad, what differs is a movzx of the size (twice) and the order of the pushes for one constant
+tagSYMBOL *BGIMakeProtectedCopy(tagFUNC *fn, Tuple *, tagSYM *sym, Tuple *leaf, Tuple *where, Tuple **except)
+{
+    unsigned char storage = StorageOf(sym->symbol);
+    Tuple *source = leaf;
+    int size = IsBlock(leaf->type) ? sym->size : SizeOf(leaf->type);
+    if (sym->symbol->flags & 8) {
+        SymbolState *state = &tls_8;
+        __assume(state != 0);
+        RealSize *real = state->realSizes;
+        while (real && real->symbol != sym->symbol)
+            real = real->next;
+        if (real) {
+            size = real->size;
+            storage = 6;
+            TupleType block;
+            block = p2type(6, size, 0, 0);
+            source = Tuple::MakeIndir(0x4fe, block, 0, 0, leaf, 0, 0, 0xff);
         }
     }
-    return A;
+
+    tagSYMBOL *copy = newnametab(fn->symbols, storage, size, 1, POOL_0, 1, sym->symbol->flags & 0x44000000, 0);
+    tagSYMBOL *symbol = sym->symbol;
+    if (NameOf(symbol)) {
+        unsigned length = strlen(NameOf(symbol)) + 13;
+        char *name = getmem(0, length);
+        sprintf_s(name, length, "%s$%s", NameOf(symbol), "GSCopy");
+        copy->name = name;
+        copy->original = sym;
+    }
+    sym->copy = SymMakeUserVar(copy);
+    TupleType type = sym->copy->type;
+    unsigned bytes = type.bits & 0xfff;
+    tagSYM *whole = SymMakeEquiv(sym->copy, type, bytes, 0);
+    Tuple *dst = Tuple::MakeSym(SymExtractOpcode[whole->kind], type, whole);
+
+    if (IsBlock(type)) {
+        if (size >= 0x1000) {
+            Tuple *count = Constant(size, where)->dst;
+            Tuple *call = AddressOf(sym, where);
+            Tuple *to = AddressOf(whole, where);
+            if (source != leaf)
+                Tuple::MakeTmpUnary(0x50d, (const TupleType &)tls_dca0, Tuple::Copy(leaf, POOL_0), Tuple::InsertBefore, where);
+            else
+                call = Tuple::MakeIntrinsic(0, (const TupleType &)tls_dca0, 0, to, call, count, 0, 0xac, Tuple::InsertBefore, where);
+            if (source != leaf) {
+                unsigned toAlign = LoGetCorrectOprAlignment(dst, 8, 8);
+                unsigned fromAlign = LoGetCorrectOprAlignment(source, 8, 8);
+                Tuple *a = Constant(toAlign, call);
+                Tuple *b = Constant(fromAlign, call);
+                Tuple::AppendSrc(call, a->dst);
+                Tuple::AppendSrc(call, b->dst);
+            }
+            if (tls_1073c && (PogoMdIntrinIsCall(0xac) || CgiIntrinProducesFlow(0xac))) {
+                tls_10754 = 1;
+                PogoSetCallIntrInfo(call, 0)->flags |= 0x20;
+            }
+        } else {
+            Tuple::MakeMbUnary(0x525, type, dst, source, Tuple::MakeIntConst(g_103e79a0, (unsigned short)bytes),
+                               Tuple::InsertBefore, where);
+        }
+    } else {
+        Tuple::MakeUnary(0x510, type, dst, leaf, Tuple::InsertBefore, where);
+    }
+
+    if (leaf->sym->field_b & 0x10) {
+        tagSYM *safe = dst->sym;
+        ChangeSymbolAlignment(safe->symbol, (unsigned)(1ui64 << (unsigned char)(leaf->sym->align - 1)));
+    }
+
+    TypeState *types = &tls_0;
+    __assume(types != 0);
+    if (TupleType::EquivType((const TupleType &)types->pointer, leaf->type)) {
+        if (!*except) {
+            Tuple *marker = Tuple::MakeExcept(0x577, (const TupleType &)tls_dca0);
+            marker->exceptFlags |= 2;
+            *except = marker;
+        }
+        Tuple::AppendDst(*except, leaf);
+    } else {
+        Tuple *marker = Tuple::MakeExcept(0x577, leaf->type);
+        marker->exceptFlags |= 2;
+        Tuple::AppendDst(marker, leaf);
+        Tuple::InsertBefore(where, marker);
+    }
+
+    copy->flags |= 0x2000;
+    if (SSGetBESym(copy)->front->field_10 == 0)
+        SSGetBESym(copy)->flags |= 2;
+    else
+        SymSetAddrTaken(SSGetBESym(copy));
+    SSGetBESym(copy)->front->guarded = 1;
+    return copy;
 }

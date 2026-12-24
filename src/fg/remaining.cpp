@@ -20,6 +20,12 @@ struct tagBLOCK {
 };
 struct tagFLOWGRAPH {
     tagBLOCK *first, *last, *firstDFO;
+    int field_c;
+    int pool;
+    int field_14;
+    int size;
+    int field_1c;
+    tagARC *freeArc;
 };
 struct tagFUNC {
     char field_0[8];
@@ -109,11 +115,14 @@ void FgChangeNextToDFOEx(tagFUNC *func, int keepExit)
 
 struct tagARC {
     tagARC *nextOut;
-    char field_4[0xc];
+    tagARC *nextIn;
+    tagBLOCK *source;
+    tagBLOCK *destination;
     unsigned flags;
     int field_14;
     unsigned __int64 count;
     unsigned char field_20;
+    int field_24;
 };
 #pragma pack(push, 1)
 struct tagSYM {
@@ -135,10 +144,68 @@ __declspec(thread) ScopeState tls_0;
 struct tagGRAPH;
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
-tagARC *FgAddArc(tagFUNC *, tagBLOCK *, tagBLOCK *);
-Tuple *FgGetNextScopeExit(Tuple **, long *, tagARC **, Tuple **);
+char *getmem(unsigned pool, unsigned size);
+// Matched in src/fg/addarc.cpp; its body is here because this function's registers follow from it.
+__declspec(noinline) tagARC *FgAddArc(tagFUNC *func, tagBLOCK *source, tagBLOCK *dest)
+{
+    tagFLOWGRAPH *graph = func->graph;
+    tagARC *arc = graph->freeArc;
+    if (!arc)
+        arc = (tagARC *)getmem(graph->pool, graph->size);
+    else
+        graph->freeArc = arc->nextOut;
+    arc->nextOut = source->outgoing;
+    arc->nextIn = dest->incoming;
+    arc->source = source;
+    arc->destination = dest;
+    source->outgoing = arc;
+    dest->incoming = arc;
+    arc->flags = 0;
+    arc->field_20 = 0;
+    arc->count = 0;
+    arc->field_24 = -1;
+    return arc;
+}
+// A stand-in for FgGetNextScopeExit (0x101abaa0, src/fgopt/scopeexit.cpp has the function itself): it reads and
+// writes through its pointer parameters and keeps none of them, which is what the caller's code depends on.
+__declspec(noinline) Tuple *FgGetNextScopeExit(Tuple **at, long *scope, tagARC **arc, Tuple **exit)
+{
+    Tuple *t = *at;
+    while (t->kind != 0x19)
+        t = t->next;
+    *at = t->src;
+    *scope = t->field_3c;
+    if (exit)
+        *exit = t;
+    if (arc)
+        *arc = 0;
+    return t;
+}
 void GrDeleteEdge(tagGRAPH *, tagGRAPHEDGE *);
-tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *, tagGRAPHNODE *);
+struct tagGRAPHNODE {
+    char field_0[0xc];
+    tagGRAPHEDGE *outgoing;
+};
+struct tagGRAPHEDGE {
+    tagGRAPHEDGE *nextOut;
+    char field_4[8];
+    tagGRAPHNODE *sink;
+};
+// Leaves edx alone, which its callers here use (src/graph/links.cpp has the function itself).
+__declspec(noinline) tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *source, tagGRAPHNODE *sink)
+{
+    for (tagGRAPHEDGE *edge = source->outgoing; edge; edge = edge->nextOut)
+        if (edge->sink == sink)
+            return edge;
+    return 0;
+}
+
+// A second caller, so that the link does not drop the two arguments that are always 0 here.
+Tuple *AnotherScopeExitCaller(Tuple **at, long *scope, tagARC **arc, Tuple **exit)
+{
+    Tuple *t = FgGetNextScopeExit(at, scope, arc, exit);
+    return t->next;
+}
 
 static __forceinline tagARC *FindArc(tagBLOCK *from, tagBLOCK *to)
 {
@@ -150,7 +217,15 @@ static __forceinline tagBLOCK *LabelBlock(Tuple *label)
     return (tagBLOCK *)label->field_28;
 }
 
-// @ 0x101c20a0 open 92% frame: the scope walk saves 0x14 local bytes instead of 0x1c
+// The scope outside every scope of the function.
+static __forceinline long TopScope()
+{
+    long *top = &tls_0.top;
+    __assume(top != 0);
+    return *top;
+}
+
+// @ 0x101c20a0 forced frame align pad
 void FgUnFixScopeGotoFlow(tagFUNC *func)
 {
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
@@ -158,10 +233,10 @@ void FgUnFixScopeGotoFlow(tagFUNC *func)
         if (branch->opcode != 0x54b && branch->opcode != 0x54c)
             continue;
         tagARC *original = b->outgoing;
+        tagBLOCK *from = b;
         Tuple *label = branch->src->sym->label;
         long scope = Tuple::FindPrevOpcode(branch, 0x578)->field_3c;
-        tagBLOCK *from = b;
-        while (scope != tls_0.top) {
+        while (scope != TopScope()) {
             tagBLOCK *start = LabelBlock(label);
             tagARC *edge = FgAddArc(func, from, start);
             edge->field_20 = 1;
@@ -192,8 +267,8 @@ void FgUnFixScopeGotoFlow(tagFUNC *func)
             tagARC *edge = FindArc(b, dest);
             if (!edge || (edge->flags & 1)) {
                 edge = FgAddArc(func, b, dest);
-                edge->count = 0;
                 edge->field_20 = b->field_bc;
+                edge->count = 0;
             }
             edge->flags |= 1;
         }

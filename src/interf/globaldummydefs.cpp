@@ -70,7 +70,7 @@ int SsrTreeFindSymInTree(tagSSRTREE *, tagSYMBOL *);
 void CreateDummyGlobalRef(tagSYM *, Tuple *);
 void CreateDummyGlobalDef(tagSYM *, Tuple *);
 
-// @ 0x10051fc0 open 94% layout: the reference-only tree checks are in a separate cold block in the original
+// @ 0x10051fc0 forced 0,34,1,2,3,4,31,32,33,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,27,28,29,30,12~/22,23,24,25,26; reg _sym$1 eax
 void InsertGlobalDummyDefs(tagFUNC *func)
 {
     if (!tls_0.globals)
@@ -95,13 +95,18 @@ void InsertGlobalDummyDefs(tagFUNC *func)
             kills = Read_summary(fe)->info.get_ipKilledGlobs();
 
         for (GlobalNode *g = tls_0.globals; g; g = g->next) {
-            tagSYMBOL *global = g->sym->fe;
-            if (!kills || SsrTreeFindSymInTree(kills, global)) {
-                CreateDummyGlobalRef(g->sym, t);
-                CreateDummyGlobalDef(g->sym, t);
-            } else if (!refs || SsrTreeFindSymInTree(refs, global)) {
-                CreateDummyGlobalRef(g->sym, t);
+            tagSYM *sym = g->sym;
+            tagSYMBOL *global = sym->fe;
+            if (kills) {
+                if (!SsrTreeFindSymInTree(kills, global)) {
+                    if (!refs || SsrTreeFindSymInTree(refs, global))
+                        CreateDummyGlobalRef(g->sym, t);
+                    continue;
+                }
+                sym = g->sym;
             }
+            CreateDummyGlobalRef(sym, t);
+            CreateDummyGlobalDef(g->sym, t);
         }
     }
 }

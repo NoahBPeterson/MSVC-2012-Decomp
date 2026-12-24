@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x101d6ea0 open 96% layout: the _Xran call block is moved after the epilogue (branch inverted); body otherwise identical
+// @ 0x101d6ea0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16
 // std::basic_string<char, std::char_traits<char>, UTCPoolAllocator<8, char> >::assign(
 //     const _Myt&, size_type, size_type) from misc.obj.
 #include "pool.h"

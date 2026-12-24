@@ -1,4 +1,4 @@
-// @ 0x100ecf30 open 98%
+// @ 0x100ecf30 open 98% layout: coefficient pruning and the shared failure exit still have different placement
 // Simplify and classify the subscript equations of one statement: sort the
 // subscripts, sort and prune each coefficient list, then renumber.
 
@@ -56,7 +56,8 @@ int __fastcall DataDependence::DD_SimplifyAndClassifyEquations(Tuple *stmt, Tupl
             return 0;
 
     Subscript *sorted = DD_SortSubscriptList(subs);
-    if (sorted->field_c)
+    // A zero field_c and a nonzero number both branch to the failure exit.
+    if (!sorted->field_c)
         return 0;
     int *count = &sorted->number;
     if (*count)

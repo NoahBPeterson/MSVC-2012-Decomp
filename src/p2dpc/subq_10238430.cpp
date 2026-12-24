@@ -1,4 +1,5 @@
-// @ 0x10238430 open 93%
+// build: ltcg
+// @ 0x10238430 exact
 // std::basic_string<char>::_Assign_rv(basic_string &&) from p2dpc.obj.
 // The std pieces are declared by hand so the calls keep the original's
 // ICF-folded names: char_traits<char>::move, allocator<unsigned int>::construct
@@ -24,6 +25,7 @@ public:
     enum { _BUF_SIZE = 16 };
 
     void _Assign_rv(_Myt &&);
+    void _Tidy(bool = false, size_type = 0);  // public in the folded copy the original calls
     _Alloc &_Getal() const { return *(_Alloc *)this; }
 
 private:
@@ -34,14 +36,13 @@ private:
     _Bxty _Bx;                                  // 0x00
     size_type _Mysize;                          // 0x10
     size_type _Myres;                           // 0x14
-    void _Tidy(bool = false, size_type = 0);
 };
 
 } // namespace std
 
 extern "C" void *__cdecl memmove(void *, const void *, unsigned);
 
-// Kept a call, but the original LTCG link also passes the first two arguments in registers.
+// Kept a call; the LTCG link passes its first two arguments in registers.
 __declspec(noinline) char *__cdecl std::char_traits<char>::move(
     char *_First1, const char *_First2, unsigned _Count)
 {

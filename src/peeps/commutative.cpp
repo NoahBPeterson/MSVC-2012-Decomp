@@ -1,45 +1,67 @@
-// Rewrites a commutative pair of instructions when one side is a copy of a store.
-#include "peeps.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+enum tagMEMPOOL { DEFAULT_POOL = 0 };
+struct tagSYM {
+    char field_0[0x44];
+    int field_44;
+};
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind;
+    char field_d[0xb];
+    Tuple *prev;
+    char field_1c[8];
+    tagSYM *sym;
+    char field_28[8];
+    Tuple *src;
+    Tuple *dst;
+    static Tuple *Copy(Tuple *, tagMEMPOOL);
+    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
+    static Tuple *ReplaceSrcMemOpt(Tuple *, Tuple *, Tuple *);
+};
+int MscIsTupCopy(Tuple *, int);
+int PpIsStoreDstSameAsSrc2(Tuple *);
 
-// @ 0x10199810 open regalloc: the original keeps t in esi and the second source in ebx; this build assigns those two
-// values to other registers and folds the shared exit differently, so the instruction order and prologue differ.
+// Exchange the copy's input with the second input of this commutative operation.
+// @ 0x10199810 forced 0,1,2,3,6,7,8,9,20,21,22,11,12,13,15,16,17,19,4,5,10,14/18; reg copy edi; reg src edx; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; reg dst edx
 void __fastcall PpCommutativePeep(Tuple *t)
 {
-    Tuple *src = (Tuple *)t->src;
+    Tuple *src = t->src;
     if (src->kind != 1)
         return;
-    Tuple *srcnext = src->next;
-    if (srcnext->kind != 1)
+    Tuple *second = src->next;
+    if (second->kind != 1)
         return;
-    tagSYM *v = (tagSYM *)src->sym;
-    if (srcnext->sym == v)
+    tagSYM *sym = src->sym;
+    if (second->sym == sym)
         return;
 
-    Tuple *u = t->prev;
-    if (MscIsTupCopy(u, src)) {
-        Tuple *udst = (Tuple *)u->dst;
-        Tuple *usr = (Tuple *)u->src;
-        if (udst->kind == 1 && udst->sym == v && usr->kind == 1 &&
-            PpIsStoreDstSameAsSrc2(t)) {
-            Tuple *a = (Tuple *)Copy(usr, 0);
-            if (usr->sym != v) {
-                ReplaceSrcMemOpt(usr, usr->src, a, 0);
-                ReplaceSrcMemOpt(u, u->src, a, 0);
-            } else {
-                ReplaceSrc(usr, usr->src, a, 0);
-                ReplaceSrc(u, u->src, a, 0);
-            }
-            return;
-        }
-    }
-
-    Tuple *dst = (Tuple *)t->dst;
-    if (dst->kind != 1 || dst->sym != v)
+    Tuple *copy = t->prev;
+    if (!MscIsTupCopy(copy, 0) && copy->opcode != 0x15a && copy->opcode != 0x155)
         return;
-    tagSYM *s2 = (tagSYM *)((Tuple *)u->dst)->sym;
-    if (s2->field_44 <= 1) {
-        Tuple *a = (Tuple *)Copy(u, 0);
-        ReplaceSrcMemOpt(u, u->src, a, 0);
-        ReplaceSrcMemOpt(t, t->src, a, 0);
+    Tuple *input = copy->src;
+    unsigned char destKind = copy->dst->kind;
+    // Keep the byte load separate from the comparison and reread the destination.
+    _ReadWriteBarrier();
+    if (destKind != 1 || copy->dst->sym != sym)
+        return;
+    if (input->kind == 1 && !PpIsStoreDstSameAsSrc2(t))
+        return;
+
+    Tuple *dst = t->dst;
+    bool overwrites = dst->kind == 1 && dst->sym == sym;
+    if (copy->dst->sym->field_44 > 1 && !overwrites)
+        return;
+
+    Tuple *replacement = Tuple::Copy(second, DEFAULT_POOL);
+    if (input->kind == 1) {
+        Tuple::ReplaceSrc(t, second, input);
+        Tuple::ReplaceSrc(copy, input, replacement);
+    } else {
+        Tuple::ReplaceSrcMemOpt(t, second, input);
+        Tuple::ReplaceSrcMemOpt(copy, input, replacement);
     }
 }
