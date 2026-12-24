@@ -52,7 +52,7 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
 public:
     T value;
-    operator T() const { return value; }
+    __forceinline operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
@@ -142,7 +142,7 @@ void SsaGoptRenameRval(tagBLOCK *block, Tuple *instr, Tuple *leaf, int)
     SsaGoptCseWithPhi(block, instr, leaf, top);
 }
 
-// @ 0x1005df70 open 70% layout: five bytes differ with shrinkwrap off, six registers, tailmerge L19,L21#1 off, codemotion L19#1 on and the block order forced: `pop edi` and the store to *bvOut change places in the first copy of the exit
+// @ 0x1005df70 forced 0,1,17,2,3,8,9,13,14,15,23,24,25,6,10,11,12,22,26,27,28,4,5,16~,18,19,20,21/29,7; counts entry=1000 fill; reg _instr$1 edi; codemotion L21#1 off; codemotion L15#1 off
 tagOPTRENAME **SsaObtainStackAndBv(Tuple *instr, Tuple *leaf, tagBV **bvOut)
 {
     tagOPTRENAME **stacks;
