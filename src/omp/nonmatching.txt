@@ -1,6 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101d7cf0  open  other: copyin expression rewrite not yet reproduced
-101d7f10  open  91% other: the dead opcode of MakeIntrinsic and the padded call of MakeUserAddr, as in OmpMakeHelperCall; with dead=0 only that pad and the registers it moves differ
+101d7f10  open  other: critical-section helper sequence not yet reproduced
 101d81b0  open  other: loop scheduling dispatch not yet reproduced
 101d8710  open  other: outline/parallel expression tree not yet reproduced
 101d8bc0  open  other: sections switch construction not yet reproduced

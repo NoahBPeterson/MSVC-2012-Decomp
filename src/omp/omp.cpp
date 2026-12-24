@@ -3,6 +3,9 @@
 // as open stubs; each is named by its address until its signature is settled.
 
 
+// @ 0x101d7f10 open other: critical-section helper sequence not yet reproduced
+void sub_101d7f10() {}
+
 // @ 0x101da850 open other: OmpTransform dispatch loop not yet reproduced
 void sub_101da850() {}
 
