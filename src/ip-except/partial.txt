@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10139d80  -  55% partial: only the visitor skeleton is reconstructed (SbvFreeList/SbvCmp/SbvCopy of the field_8 list, VisitNodeHelper, the child loop with flags 0x40/4, the SbvNextEx/ModL2SymLook/ThrowInfoMatchesCatch/SbvClrBit/AddInFlightThrowInfoSymbol tail); the frame (and esp,-8, 0x2c locals) and most block conditions are not

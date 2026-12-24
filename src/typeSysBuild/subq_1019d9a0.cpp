@@ -28,7 +28,7 @@ __declspec(dllimport) int __cdecl wcscat_s(unsigned short *, unsigned, const uns
 unsigned long __cdecl wcslen(const unsigned short *);
 }
 
-// @ 0x1019d9a0 open 92% layout: profile function; with `shrinkwrap off` and `layout:0,4,5,7,8/6,1,2,3` forced it is 95 of the original's 96 bytes, only the merged `add esp` differs 92%
+// @ 0x1019d9a0 forced 0,4,5,7,8,6/1,2,3; frame align pad+callee
 unsigned short *TypeSystem::LookupContext::GetTypeName(unsigned index)
 {
     int size;

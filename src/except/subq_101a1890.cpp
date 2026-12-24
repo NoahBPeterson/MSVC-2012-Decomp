@@ -3,6 +3,9 @@
 #include "accessors.h"
 #include "seh_b217.h"
 
+CHECKED_READ(reached)
+CHECKED_READ(opcode)
+
 extern TupleType g_103fa554;            // the pointer-sized integer type
 
 struct ScopeEntry {
@@ -122,11 +125,11 @@ static __forceinline int IsFilterVariable(tagSYM *sym)
 // A backward jump inside a handler of managed code: the end of the handler gets an edge to the loop.
 static __forceinline void KeepLoopHandler(Tuple *t, Tuple *label, int inHandler, int &finallyDepth)
 {
-    if (label->reached && HasManagedHandlers() && inHandler) {
+    if (Read_reached(label) && HasManagedHandlers() && inHandler) {
         Tuple *end;
-        for (end = t->next; finallyDepth > 0 || end->opcode != OP_FINALLY_END; end = end->next) {
-            finallyDepth += end->opcode == OP_FINALLY;
-            finallyDepth -= end->opcode == OP_FINALLY_END;
+        for (end = t->next; finallyDepth > 0 || Read_opcode(end) != OP_FINALLY_END; end = end->next) {
+            finallyDepth += Read_opcode(end) == OP_FINALLY;
+            finallyDepth -= Read_opcode(end) == OP_FINALLY_END;
         }
         Tuple *after = Tuple::FindOrMakeAnAdjacentLabel(end->prev);
         Tuple::MakeBranch(OP_HANDLER_EDGE, 0, after, 0, 0, Tuple::InsertAfter, label);
@@ -135,7 +138,7 @@ static __forceinline void KeepLoopHandler(Tuple *t, Tuple *label, int inHandler,
     }
 }
 
-// @ 0x101a1890 open 88% other: x
+// @ 0x101a1890 open 89% regalloc: with `frame align on` the instructions are the original's but for a few; the original keeps tryDepth in ebx, inFilter in edx and a zero in a register
 void SehAddOptConstraints(tagFUNC *func)
 {
     int inFilter = 0;
@@ -151,7 +154,8 @@ void SehAddOptConstraints(tagFUNC *func)
             t->reached = 0;
 
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
-        int opcode = t->opcode;
+        unsigned long opcode = t->opcode;
+        int isJump = 0;
         switch (opcode) {
         case OP_TRY: {
             tagSEHINFO *info = t->info;
@@ -205,45 +209,47 @@ void SehAddOptConstraints(tagFUNC *func)
             t->reached = 1;
             break;
         case OP_SWITCH:
+            source = Tuple::FindNextBB(t, 0x11);
+            // The label is the one of the branch that ends the block.
         case OP_LEAVE:
         case OP_RETURN: {
-            if (opcode == OP_SWITCH)
-                source = Tuple::FindNextBB(t, 0x11);
-            else
+            if (opcode != OP_SWITCH)
                 source = t;
             label = source->src->sym->label;
             tagSEHINFO *info = current_try();
             if (info) {
                 int level = SehGetDestinationLevel(source, t);
-                for (; info && (info->level > level || (info->level == level && label->reached));
-                     info = find_ti(AllTries(), info->parent)) {
-                    if (!(info->flags & 0xc)) {
-                        switch (info->handler) {
-                        case 1:
-                            AddEdgeBefore(t, info->filterLabel->label);
-                            break;
-                        case 2:
-                            AddEdgeBefore(t, info->handlerLabel->label);
-                            break;
+                if (info->level != level || Read_reached(label)) {
+                    while (info && (info->level > level || (info->level == level && Read_reached(label)))) {
+                        if (!(info->flags & 0xc)) {
+                            switch (info->handler) {
+                            case 1:
+                                AddEdgeBefore(t, info->filterLabel->label);
+                                break;
+                            case 2:
+                                AddEdgeBefore(t, info->handlerLabel->label);
+                                break;
+                            }
                         }
+                        info = find_ti(AllTries(), info->parent);
                     }
                 }
             }
             if (inFilter) {
                 // A loop in a filter gets a way out.
-                if (label->reached || source->opcode == OP_RETURN || source->opcode == 0x54c) {
+                if (Read_reached(label) || source->opcode == OP_RETURN || source->opcode == 0x54c) {
                     Tuple *after = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindNextOpcode(t, OP_FILTER_END)->prev);
                     AddEdgeBefore(t, after);
                     after->reached = 0;
                 }
                 break;
             }
-            KeepLoopHandler(t, label, inHandler, finallyDepth);
+            isJump = 1;
             break;
         }
         case OP_GOTO:
             label = t->src->sym->label;
-            KeepLoopHandler(t, label, inHandler, finallyDepth);
+            isJump = 1;
             break;
         default:
             if ((t->flags & 1) && opcode != OP_CALL) {
@@ -314,6 +320,8 @@ void SehAddOptConstraints(tagFUNC *func)
             }
             break;
         }
+        if (isJump)
+            KeepLoopHandler(t, label, inHandler, finallyDepth);
     }
     freemem((tagMEMPOOL)8);
 }

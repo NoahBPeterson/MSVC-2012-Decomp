@@ -1,4 +1,4 @@
-// @ 0x10133d10 open 93% regalloc: loop rotated (the test copied to the bottom) and an extra `mov ecx,ebx` before the key comparison whose callee does not read `this`
+// @ 0x10133d10 forced conv ??R?$_Uhash_compare@KU?$hash@K@std@@U?$equal_to@K@2@@std@@QBE_NABK0@Z dead=0; speed off; counts entry=1000 bi@25.0=0:0:0 fill
 // Library unordered_multimap member from typeSysBuild.obj:
 // std::_Hash<std::_Umap_traits<unsigned long, std::pair<tagMOD *, tagSYMBOL *>,
 //     std::_Uhash_compare<unsigned long, std::hash<unsigned long>, std::equal_to<unsigned long> >,
@@ -9,13 +9,22 @@
 // splice, _Insert_bucket and _Check_size as calls). Only the names and the layout matter;
 // nothing here runs. The original has no exception frame: the library was compiled with
 // _HAS_EXCEPTIONS 0, and with _Multi = true the "already there" branch is dead.
-#include "pool.h"
-#include <utility>
+template<int _Pool, class _Ty> class UTCPoolAllocator;
 
 struct tagMOD;
 struct tagSYMBOL;
 
 namespace std {
+
+template<class _Ty> struct hash;
+template<class _Ty> struct equal_to;
+
+template<class _Ty1, class _Ty2> struct pair {
+    _Ty1 first;
+    _Ty2 second;
+    __forceinline pair(const _Ty1 &_Val1, const _Ty2 &_Val2)
+        : first(_Val1), second(_Val2) { }
+    };
 
 struct _Iterator_base0 {
     };
@@ -45,11 +54,11 @@ public:
     typedef typename _Mylist::_Nodeptr _Nodeptr;
     typedef typename _Mylist::value_type &reference;
 
-    _List_unchecked_const_iterator() { }
-    _List_unchecked_const_iterator(_Nodeptr _Pnode, const _Mylist *)
+    __forceinline _List_unchecked_const_iterator() { }
+    __forceinline _List_unchecked_const_iterator(_Nodeptr _Pnode, const _Mylist *)
         { _Ptr = _Pnode; }                       // unchecked iterators do not adopt the list
 
-    reference operator*() const
+    __forceinline reference operator*() const
         { return (_Ptr->_Myval); }
 
     __declspec(noinline) bool operator==(const _Myiter &) const;
@@ -80,13 +89,13 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
 
-    _Myiter() { }
-    _Myiter(_Nodeptr _Pnode, const _Mylist *_Plist)
+    __forceinline _Myiter() { }
+    __forceinline _Myiter(_Nodeptr _Pnode, const _Mylist *_Plist)
         : _Mybase(_Pnode, _Plist) { }
 
-    _Myiter &operator++()
+    __forceinline _Myiter &operator++()
         { _Ptr = _Ptr->_Next; return (*this); }
-    _Myiter &operator--()
+    __forceinline _Myiter &operator--()
         { _Ptr = _Ptr->_Prev; return (*this); }
     };
 
@@ -94,8 +103,8 @@ template<class _Mylist>
 class _List_iterator
     : public _List_unchecked_const_iterator<_Mylist> {
 public:
-    _List_iterator() { }
-    _List_iterator(typename _Mylist::_Nodeptr _Pnode)
+    __forceinline _List_iterator() { }
+    __forceinline _List_iterator(typename _Mylist::_Nodeptr _Pnode)
         : _List_unchecked_const_iterator<_Mylist>(_Pnode, 0) { }
     };
 
@@ -103,8 +112,8 @@ template<class _Ty, class _Alloc> class list : public _List_val<_List_simple_typ
 public:
     typedef _List_val<_List_simple_types<_Ty> > _Mybase;
     typedef typename _Mybase::_Nodeptr _Nodeptr;
-    static _Nodeptr &_Nextnode(_Nodeptr _Pnode) { return (_Pnode->_Next); }
-    static _Nodeptr &_Prevnode(_Nodeptr _Pnode) { return (_Pnode->_Prev); }
+    __forceinline static _Nodeptr &_Nextnode(_Nodeptr _Pnode) { return (_Pnode->_Next); }
+    __forceinline static _Nodeptr &_Prevnode(_Nodeptr _Pnode) { return (_Pnode->_Prev); }
     __forceinline void _Unchecked_splice(_List_unchecked_const_iterator<_Mybase> _Where,
         _List_unchecked_const_iterator<_Mybase> _First,
         _List_unchecked_const_iterator<_Mybase> _Last)
@@ -122,7 +131,7 @@ public:
 
 template<class _Ty> class _Hash_vec {
 public:
-    _Ty &operator[](unsigned int _Idx)
+    __forceinline _Ty &operator[](unsigned int _Idx)
         { return (_Myfirst[_Idx]); }
     _Ty *_Myfirst;
     _Ty *_Mylast;
@@ -144,7 +153,7 @@ public:
     typedef pair<const _Kty, _Ty> value_type;
 
     template<class _Ty1, class _Ty2>
-    static const _Kty &_Kfn(const pair<_Ty1, _Ty2> &_Val)
+    __forceinline static const _Kty &_Kfn(const pair<_Ty1, _Ty2> &_Val)
         { return (_Val.first); }
     };
 
@@ -166,18 +175,18 @@ public:
 protected:
     size_type _Hashval(const key_type &_Keyval) const;
 
-    _Unchecked_iterator _Begin(size_type _Bucket)
+    __forceinline _Unchecked_iterator _Begin(size_type _Bucket)
         { return (_Vec_lo(_Bucket)); }
 
     _Unchecked_iterator _End(size_type _Bucket);
 
-    _Unchecked_iterator &_Vec_lo(size_type _Bucket)
+    __forceinline _Unchecked_iterator &_Vec_lo(size_type _Bucket)
         { return (_Vec[2 * _Bucket]); }
 
-    _Unchecked_iterator &_Vec_hi(size_type _Bucket)
+    __forceinline _Unchecked_iterator &_Vec_hi(size_type _Bucket)
         { return (_Vec[2 * _Bucket + 1]); }
 
-    iterator _Make_iter(_Unchecked_iterator _Where)
+    __forceinline iterator _Make_iter(_Unchecked_iterator _Where)
         { return (iterator(_Where._Ptr)); }
 
     void _Insert_bucket(_Unchecked_iterator _Plist, _Unchecked_iterator _Where, size_type _Bucket);
@@ -192,9 +201,12 @@ protected:
 
         _Bucket = _Hashval(this->_Kfn(_Val));
         _Where = _End(_Bucket);
+        // _Begin's value is taken once before the loop: the original's link knows that the
+        // comparisons called in it change nothing and moves the two loads out.
+        _Unchecked_iterator _First = _Begin(_Bucket);
         for (; ; )
             {
-            if (_Where == _Begin(_Bucket))
+            if (_Where == _First)
                 break;
             if ((*this)(_Kfn(_Val), _Kfn(*--_Where)))
                 ;   // still too high in bucket list

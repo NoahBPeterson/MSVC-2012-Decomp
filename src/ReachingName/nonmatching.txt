@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101e0ee0  open  98% layout: with GetGenKillSet dead=0, _function$1 ecx and block 31 after 2, only two short branches differ: which unchanged-symbol edge reloads entered first
-101e1930  open  96% frame: shrinkwrap off leaves one byte, the frame size (0x18 in the original, 0x14 here). Adding frame align pad moves the live slots down four bytes and leaves eleven bytes different

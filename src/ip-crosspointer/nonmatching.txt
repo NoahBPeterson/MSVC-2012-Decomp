@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101cd190  open  other: the 819-byte walk over tuple kinds and bit vectors is not reconstructed yet
