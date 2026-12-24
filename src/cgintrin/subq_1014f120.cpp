@@ -1,4 +1,4 @@
-// @ 0x1014f120 open 92% layout: the profile keeps the loop-entry test, moves the cc!=2 block to a cold piece and orders the && blocks; the rest is close
+// @ 0x1014f120 forced 0,1,7,8,9,13,14,10,12,2,4,3,5,6,15,17,19,21,22,23,24,25,26,16~,11,20,18/27,28; counts entry=1000 bi@9.0=0:0:0 fill; speed off; reg _t$1 edi; reg _result$1 esi
 // Whether every use of a tuple's definition is a compare against zero.
 
 struct tagSYM;
@@ -27,8 +27,7 @@ public:
     unsigned short line;          // 0x20
     unsigned short field_22;      // 0x22
     union { int field_24; tagSYM *sym; };               // 0x24
-    union { int field_28; tagSYM *reg; };               // 0x28
-    union { int field_2c; tagSYM *indirectSym; };       // 0x2c
+    __int64 value;                // 0x28
     Tuple *src;                   // 0x30
     Tuple *dst;                   // 0x34
 
@@ -80,7 +79,7 @@ int CgiAllUsesCompareWithZero(Tuple *tuple, int checkAll, int *allZero)
     __assume(state != 0);
     Tuple *t = state->func->graph->entry->first;
     int result = 1;
-    int uses = 0;
+    unsigned uses = 0;
     while (t) {
         if (t->flags & 1) {
             for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
@@ -97,7 +96,7 @@ int CgiAllUsesCompareWithZero(Tuple *tuple, int checkAll, int *allZero)
                 Tuple *other = t->src;
                 if (other == leaf)
                     other = other->next;
-                if (other->kind != 7 || (other->field_2c | other->field_28) != 0)
+                if (other->kind != 7 || other->value != 0)
                     return 0;
                 if (allZero) {
                     unsigned char cc = CCPTupCondcode(Tuple::FindUse(t, 0));

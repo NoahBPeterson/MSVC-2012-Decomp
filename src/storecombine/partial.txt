@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1007d8e0  -  61% partial: fields and calls only, the arithmetic between them is missing

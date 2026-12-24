@@ -9,3 +9,15 @@ reader/fix.cpp  ?RdrHoistMbAssign@@YIXPAPAUtagTUPSTACK@@@Z  101e1f90
 reader/value.cpp  ?RdrMemcmpValue@@YIHPAD0I@Z  101e2080
 reader/tls.cpp  ?RdrTLSAccess@@YIXPAUtagTUPSTACK@@@Z  101e2430
 reader/value.cpp  ?RdrTopStackIsCall@@YIHPAUtagTUPSTACK@@@Z  101e25b0
+reader/initializers_lane15.cpp  sub_10284cb0  10284cb0
+reader/initializers_lane15.cpp  sub_10284cc0  10284cc0
+reader/initializers_lane15.cpp  sub_10284cd0  10284cd0
+reader/initializers_lane15.cpp  sub_10284ce0  10284ce0
+reader/initializers_lane15.cpp  sub_10284cf0  10284cf0
+reader/initializers_lane15.cpp  sub_10284d00  10284d00
+reader/initializers_lane15.cpp  sub_10284d10  10284d10
+reader/initializers_lane15.cpp  sub_10284d20  10284d20
+reader/initializers_lane15.cpp  sub_10284d30  10284d30
+reader/initializers_lane15.cpp  sub_10284d40  10284d40
+reader/initializers_lane15.cpp  sub_10284d50  10284d50
+reader/initializers.cpp  sub_10284d60  10284d60

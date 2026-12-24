@@ -1,7 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1005d060  open  74% regalloc: the rename walk, the hash bucket hunt and the recursive descent are reconstructed, but the build needs 0x20 of locals against 0x14 and assigns the parameters to different registers
 10062270  open  layout: the original moves the opcode-0x248/0x316 and HasVolatile paths into a cold piece; the build keeps them inline
-100671c0  open  66% regalloc: block lives in esi where the original keeps it in edi, the 33-set clear loop is not unrolled by three, and the +8 thread-state base of the operand-table store is not reproduced
+100671c0  open  77%
 100730b0  open  other: the covering/propagation decision chain is reconstructed but the exact instructions, registers and profiled block order are not
 10073580  open  98% layout: one byte is left with `layout 0,1,21,2,3,4,5,6,7,8,9,11,16,17,10,12,13,14,18,20,15,19; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1`: the first `cmp al, 6 / je` goes to the second test of the same value, ours past it
 10074ed0  open  other: reconstructed body is ~288 bytes shorter than the original; the use loop and cold compare block differ
@@ -28,15 +28,15 @@
 1008f170  open  other: the opcode dispatch and both matching paths are profile-cold blocks at 0x102cd667 and 0x102cd6ee; the source form of the second path is not recovered.
 100a3060  open  frame: the original keeps a frame pointer and a stack slot and orders the four operand walks differently; the build folds them and uses different registers
 100dcb00  open  77% regalloc: the switch cases, shared tail and type tests are reconstructed, but the build keeps 0x18 of locals against 0x10 and puts the switch tables in .rdata where the original has them inline in .text
+100dd320  open  88%
 100dd970  open  other: the opcode jump table and the reordered interf/range tests are not reproduced
 100e5300  open  95% schedule: after block placement the limit reload still precedes the tuple advance on the instruction path
 100e7fc0  open  other: the opcode dispatch, 64-bit range tests and MakeEa rewrite sequence are not reproduced
 100e8cb0  open  other: reconstructed body is ~380 bytes shorter than the original; the retyping rewrite sequence differs
-10126750  open  frame: the original builds the bit-vector update through two 64-bit masks and keeps a rotated counter in ebx; the build does not reproduce that register layout
-1013ebb0  open  61% regalloc: frame 0xb4 vs 0xb0 (the original keeps the local set table addressable differently), and the tuple loop and set-copy order differ
+1013ebb0  open  80%
 1013f110  open  84% regalloc: all three prover loops and the rename tail are reconstructed, but the build merges the four TLS lookups and keeps the 0xfff mask as an immediate where the original keeps it in a register
-1013f570  open  regalloc: the original halves the two sets and compares their FixIval results in ebx/esi; the build uses a different register plan
-1016a200  open  71% regalloc: the original uses a 33-by-count nested copy loop and a conflict sentinel in edx; the build does not reproduce its register allocation
+1013f570  open  92%
+1016a200  open  83%
 10185610  open  other: reconstructed body is ~166 bytes shorter than the original, with a different prologue and rewrite sequence
 1019a890  open  other: the immediate-range tests, interference checks and rewrite sequence are not reproduced
 1019af00  open  71% other: the opcode forms, 64-bit constant comparison and rewrite sequence are not reproduced

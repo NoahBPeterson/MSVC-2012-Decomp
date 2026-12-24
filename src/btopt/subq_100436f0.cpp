@@ -1,4 +1,4 @@
-// @ 0x100436f0 open 96% regalloc: same blocks and frame (0x128, /GS cookie, cost[131] DP over the kind's intervals); the profile build keeps this in edx then [ebp-0x118], count in edi and the interval walk in [ebp-0x114]/[ebp-0x110], ours uses ebx for this, edx for count and shifts the diff/j slot to [ebp-0x124]; forcing the block order changes nothing
+// @ 0x100436f0 forced 0,2,3,18,4,5,6,7,8,9,10,11,12,13,15,16,17,14,1
 // build: /GS
 
 struct INTERVAL {
@@ -37,13 +37,12 @@ unsigned short btopt::BtOptimalSplit(unsigned short kind)
     }
     unsigned short cost[131];
     cost[0] = 0;
+    unsigned j = 0;
     for (unsigned i = 0; i < count; i++) {
-        unsigned j = 0;
         while (j <= i && (unsigned __int64)(interval[i].high - interval[j].low) >= 0x40)
             j++;
-        unsigned short c = getIntervalCost(interval[i]) + cost[i];
-        cost[i + 1] = c;
-        if (j <= i && cost[j] + 5 < c) {
+        cost[i + 1] = getIntervalCost(interval[i]) + cost[i];
+        if (j <= i && cost[j] + 5 < cost[i + 1]) {
             cost[i + 1] = cost[j] + 5;
             split[i] = (unsigned short)j;
         } else {

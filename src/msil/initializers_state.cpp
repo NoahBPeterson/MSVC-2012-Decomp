@@ -1,6 +1,6 @@
 // One-word global initialisers from msil.obj: the state of the module being read, then the operand types its tuples
 // are made with. The functions have no public names and carry their addresses; so do all globals but NewMainSsr.
-#include "../include/tuple.h"
+#include "tuple.h"
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {

@@ -1,157 +1,192 @@
-#include "ssa.h"
-#include "accessors.h"
+// The CleanSSA pass: its per-function state, the propagation of the
+// definitions that reach each block, and the proof that two definitions are
+// the same constant.
+struct tagBLOCK;
 
-CHECKED_READ(next)
-CHECKED_READ(field_b8)
+class TupleType {
+public:
+    unsigned bits;                  // bits 0..11 the size, 12..16 the base type
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+};
 
-extern __declspec(thread) unsigned char *tls_123e0;
-extern __declspec(thread) unsigned *tls_123e4;
-extern __declspec(thread) unsigned *tls_11cd0;
-extern __declspec(thread) unsigned *tls_123e8;
-extern __declspec(thread) unsigned *tls_123ec;
-extern __declspec(thread) void *tls_11ccc;
-extern __declspec(thread) unsigned tls_114dc;
-extern __declspec(thread) unsigned tls_dc50;
-extern unsigned *g_10005e18;
-extern const unsigned long long BIT_masks[];
-extern const unsigned long long g_100013b4[];
-extern unsigned g_103fa2d4;
+class Tuple {
+public:
+    char pad_0[0x10];               // 0x00
+    TupleType type;                 // 0x10
+    char pad_14[0x28 - 0x14];       // 0x14
+    __int64 value;                  // 0x28: of an integer constant
 
-void *__fastcall getmem(unsigned, unsigned);
-void *__fastcall FbvCreate(unsigned);
-unsigned __fastcall CleanSsaBaseSet(unsigned);
-int __fastcall CleanSsaSearchSetForIntConst(unsigned);
-__int64 __fastcall FixIval(__int64 v, __int64 *t, int ty);
-Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **definition);
+    static __int64 FixIval(__int64 value, TupleType type);
+};
 
-struct Block {
-    void *vtable;                   // 0x00
-    Block *next;                    // 0x04
-    Block *prev;                    // 0x08
+enum tagMEMPOOL { MEMPOOL_SSA = 8 };
+
+// The 32 registers that CleanSSA tracks, and the flags register.
+enum { TRACKED_REGS = 33 };
+
+struct tagBV {
+    unsigned __int64 *words;        // 0x00
+};
+
+// An entry of a block's predecessor list.
+struct BlockEdge {
+    void *field_0;                  // 0x00
+    BlockEdge *next;                // 0x04
+    tagBLOCK *block;                // 0x08
+};
+
+struct tagBLOCK {
+    tagBLOCK *next;                 // 0x00
+    void *field_4;                  // 0x04
+    BlockEdge *preds;               // 0x08
     char pad_0c[0xb8 - 0x0c];       // 0x0c
-    unsigned field_b8;              // 0xb8
+    unsigned number;                // 0xb8
 };
 
 struct tagFUNC {
     char pad[8];
-    Block **blocks;                 // 0x08
+    tagBLOCK **blocks;              // 0x08
 };
 
-// Set up the per-function CleanSSA state: allocate the union-find arrays and
-// the bit vector, then record each of the 33 base sets in it.
-// @ 0x10126750 open frame: the original builds the bit-vector update through two 64-bit masks and keeps a rotated counter in ebx; the build does not reproduce that register layout
-void __fastcall CleanSsaBegin(tagFUNC *func)
-{
-    (void)func;
-    unsigned char *tls = (unsigned char *)tls_123e0;
-    *(unsigned *)(tls) = 1;
-    unsigned count = tls_114dc;
-    unsigned size = count * 4 + 4;
-    *(unsigned **)((char *)tls + 0x123e4 - 0x123e0) = (unsigned *)getmem(8, size);
-    *(unsigned **)((char *)tls + 0x11cd0 - 0x123e0) = (unsigned *)getmem(8, size);
-    *(unsigned **)((char *)tls + 0x123e8 - 0x123e0) = (unsigned *)getmem(8, size);
-    *(unsigned **)((char *)tls + 0x123ec - 0x123e0) = (unsigned *)getmem(8, size);
-    unsigned long long *words;
-    void *bv = FbvCreate(0x160);
-    *(void **)((char *)tls + 0x11ccc - 0x123e0) = bv;
-    words = (unsigned long long *)*(void **)((char *)tls + 0x11ccc - 0x123e0);
+// The thread's state.
+struct ThreadState {
+    char pad_0[0xdc50];
+    unsigned blocks;                // 0xdc50: number of blocks
+    char pad_dc54[0x114dc - 0xdc54];
+    unsigned definitions;           // 0x114dc: number of SSA definitions
+    char pad_114e0[0x11ccc - 0x114e0];
+    tagBV *trackedRegs;             // 0x11ccc
+    Tuple **volatile operands;               // 0x11cd0: a definition's operand
+    int trackedIndex[0x160];        // 0x11cd4: index of a tracked register
+    unsigned *made[TRACKED_REGS];   // 0x12254: per block, the definition made in it
+    unsigned *atStart[TRACKED_REGS];    // 0x122d8: per block, the one that reaches its start
+    unsigned *atEnd[TRACKED_REGS];  // 0x1235c: per block, the one that reaches its end
+    unsigned nextSet;               // 0x123e0
+    Tuple **members;                // 0x123e4: a set's members
+    unsigned *sets;                 // 0x123e8: a definition's set
+    unsigned *parents;              // 0x123ec: a set's parent
+};
+extern __declspec(thread) ThreadState tls_0;
 
-    for (unsigned i = 0; i < 33; ++i) {
-        unsigned set = g_10005e18[i];
-        unsigned *p = (unsigned *)((char *)tls + 0x12254 - 0x123e0 + i * 4);
-        unsigned *q = (unsigned *)((char *)tls + 0x122d8 - 0x123e0 + i * 4);
-        unsigned *r = (unsigned *)((char *)tls + 0x1235c - 0x123e0 + i * 4);
-        *q = (unsigned)getmem(8, size);
-        *r = (unsigned)getmem(8, size);
-        *p = i;
-        words[set >> 6] |= BIT_masks[set & 63];
-        words[set >> 6] |= g_100013b4[set & 63];
+// The last three tables, seen from offset 8 of the state, as some of the loops
+// over them do.
+struct DefinitionTables {
+    char pad_8[0x12254 - 0x8];
+    unsigned *made[TRACKED_REGS];
+    unsigned *atStart[TRACKED_REGS];
+    unsigned *atEnd[TRACKED_REGS];
+
+    // Where a register's other tables are from its place in atStart.
+    enum { MADE = -TRACKED_REGS, AT_END = TRACKED_REGS };
+};
+extern __declspec(thread) DefinitionTables tls_8;
+
+extern const unsigned g_10005e18[];                 // the numbers of the tracked registers
+extern const unsigned __int64 BIT_masks[];
+extern const TupleType g_103fa2d4;
+
+char *__fastcall getmem(unsigned, unsigned);
+tagBV *__fastcall FbvCreate(tagMEMPOOL, unsigned long);
+unsigned __fastcall CleanSsaBaseSet(unsigned);
+Tuple *__fastcall CleanSsaSearchSetForIntConst(unsigned);
+
+// Set up the state of the pass: the sets of equal definitions, the tables of
+// the tracked registers and the vector that has their bits.
+// @ 0x10126750 forced prio t394 first; reg t394 ebx; reg t388 esi
+void __fastcall CleanSsaBegin(tagFUNC *)
+{
+    tls_0.nextSet = 1;
+    tls_0.members = (Tuple **)getmem(MEMPOOL_SSA, (tls_0.definitions + 1) * 4);
+    tls_0.operands = (Tuple **)getmem(MEMPOOL_SSA, (tls_0.definitions + 1) * 4);
+    tls_0.sets = (unsigned *)getmem(MEMPOOL_SSA, (tls_0.definitions + 1) * 4);
+    tls_0.parents = (unsigned *)getmem(MEMPOOL_SSA, (tls_0.definitions + 1) * 4);
+    tls_0.trackedRegs = FbvCreate(MEMPOOL_SSA, 0x160);
+
+    unsigned size = tls_0.blocks * 4;
+    for (int i = 0; i < TRACKED_REGS; ++i) {
+        DefinitionTables *tables = &tls_8;
+        unsigned reg = g_10005e18[i];
+        tables->made[i] = (unsigned *)getmem(MEMPOOL_SSA, size);
+        tables->atStart[i] = (unsigned *)getmem(MEMPOOL_SSA, size);
+        tables->atEnd[i] = (unsigned *)getmem(MEMPOOL_SSA, size);
+        unsigned __int64 *words = tls_0.trackedRegs->words;
+        words[reg >> 6] |= BIT_masks[reg & 63];
+        tls_0.trackedIndex[reg] = i;
     }
 }
 
-// Copy the computed set arrays into the per-block tables, then propagate the
-// common value over every block, updating the parent table when it changes.
-// @ 0x1016a200 open 71% regalloc: the original uses a 33-by-count nested copy loop and a conflict sentinel in edx; the build does not reproduce its register allocation
+// Propagate the definitions over the blocks until nothing changes: what
+// reaches a block's start is what reaches the end of all its predecessors, or
+// -1 when they disagree.
+// @ 0x1016a200 open 83%
 void __fastcall CleanSsaComputeGlobalInfo(tagFUNC *func)
 {
-    unsigned char *tls = (unsigned char *)tls_123e0;
-    unsigned count = tls_dc50;
-    unsigned (*src)[33] = (unsigned (*)[33])((char *)tls + 0x12254 - 0x123e0);
-    unsigned (*dst)[33] = (unsigned (*)[33])((char *)tls + 0x1235c - 0x123e0);
-    for (unsigned i = 0; i < 33; ++i)
-        for (unsigned j = 0; j < count; ++j)
-            dst[j][i] = src[j][i];
+    for (unsigned i = 0; i < TRACKED_REGS; ++i)
+        for (unsigned n = 0; n < tls_0.blocks; ++n)
+            tls_0.atEnd[i][n] = tls_0.made[i][n];
 
-    int changed = 0;
-    unsigned (*base)[33] = (unsigned (*)[33])((char *)tls + 0x122d8 - 0x123e0);
-    unsigned (*parent)[33] = (unsigned (*)[33])((char *)tls + 0x123e8 - 0x123e0);
-    unsigned *sizes = (unsigned *)((char *)tls + 0x123e8 - 0x123e0 + 33 * 4);
-    (void)sizes;
-    Block *block = func->blocks ? *func->blocks : 0;
-    while (block) {
-        for (unsigned i = 0; i < 33; ++i) {
-            int value = 0;
-            for (Block *b = block; b; b = Read_next(b)) {
-                int other = (int)base[i][Read_field_b8(b)];
-                if (value == other)
-                    continue;
-                if (value != 0) {
-                    if (other != 0)
-                        value = -1;
-                } else {
-                    value = other;
+    int changed;
+    do {
+        changed = 0;
+        for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+            unsigned number = block->number;
+            for (unsigned i = 0; i < TRACKED_REGS; ++i) {
+                unsigned **table = &tls_8.atStart[i];
+                unsigned &reaching = (*table)[number];
+                unsigned value = 0;
+                for (BlockEdge *edge = block->preds; edge; edge = edge->next) {
+                    unsigned other = table[DefinitionTables::AT_END][edge->block->number];
+                    if (value != other) {
+                        if (value == 0)
+                            value = other;
+                        else if (other != 0)
+                            value = ~0u;
+                    }
+                }
+                if (reaching != value) {
+                    reaching = value;
+                    changed = 1;
+                    if (table[DefinitionTables::MADE][number] == 0)
+                        table[DefinitionTables::AT_END][number] = value;
                 }
             }
-            if (base[i][0] != (unsigned)value) {
-                base[i][0] = (unsigned)value;
-                changed = 1;
-                if (parent[i][0] == 0)
-                    parent[i][0] = (unsigned)value;
-            }
         }
-        block = Read_next(block);
-    }
-    (void)changed;
+    } while (changed);
 }
 
-// Prove that definition def1 is the same as a leaf reached through the parent
-// set of def2, using FixIval to normalise the 64-bit constants.
-int __fastcall CleanSsaProveDef1EqLeaf(unsigned def1, unsigned def2, unsigned bits, Tuple *leaf);
-
-// Prove that the two definitions denote the same integer constant.
-// @ 0x1013f570 open regalloc: the original halves the two sets and compares their FixIval results in ebx/esi; the build uses a different register plan
-int __fastcall CleanSsaProveDef1Eq2(unsigned def1, unsigned def2, unsigned width, unsigned bits)
+static __forceinline __int64 IntValue(Tuple *t)
 {
-    (void)bits;
-    unsigned char *tls = (unsigned char *)tls_123e0;
-    unsigned *set = (unsigned *)((char *)tls + 0x123e8 - 0x123e0);
-    unsigned a = set[def1];
-    unsigned b = set[def2];
-    if (!a || !b)
+    __int64 value = t->value;
+    __assume(t != 0);
+    return value;
+}
+
+// Whether two definitions are the same value in their low `width` bytes.
+// @ 0x1013f570 open 92%
+int __fastcall CleanSsaProveDef1Eq2(unsigned, unsigned width, unsigned def1, unsigned def2)
+{
+    unsigned set1 = tls_0.sets[def1];
+    unsigned set2 = tls_0.sets[def2];
+    if (!set1 || !set2)
         return 0;
-    unsigned sa = CleanSsaBaseSet(a);
-    unsigned sb = CleanSsaBaseSet(b);
-    if (sa == sb)
+    unsigned base1 = CleanSsaBaseSet(set1);
+    if (base1 == CleanSsaBaseSet(set2) &&
+        tls_0.operands[def1]->type.Size() >= width && tls_0.operands[def2]->type.Size() >= width)
+        return 1;
+    Tuple *const1 = CleanSsaSearchSetForIntConst(set1);
+    Tuple *const2 = CleanSsaSearchSetForIntConst(set2);
+    if (!const1 || !const2)
         return 0;
-    Tuple *ta = (Tuple *)CleanSsaSearchSetForIntConst(sa);
-    Tuple *tb = (Tuple *)CleanSsaSearchSetForIntConst(sb);
-    if (!ta || !tb)
-        return 0;
-    int v1 = ta->field_28;
-    int v2 = ta->field_2c;
-    if (tb->field_28 == v1 && tb->field_2c == v2)
-        return 0;
-    if (tb->field_28 != v1 || tb->field_2c != v2 || width != 8)
-        return 0;
-    Tuple **arr = *(Tuple ***) ((char *)tls + 0x11cd0 - 0x123e0);
-    if ((arr[def1]->type & 0xfff) < 4 || (arr[def2]->type & 0xfff) < 4)
-        return 0;
-    if ((ta->type & 0xfff) < 4 || (tb->type & 0xfff) < 4)
-        return 0;
-    __int64 *t = (__int64 *)&g_103fa2d4;
-    __int64 r1 = FixIval(*(__int64 *)&ta->field_28, t, 8);
-    if (r1 != *(__int64 *)&ta->field_28)
-        return 0;
-    __int64 r2 = FixIval(*(__int64 *)&tb->field_28, t, 8);
-    return r2 == *(__int64 *)&tb->field_28;
+    if (const1->value == IntValue(const2) &&
+        const1->type.Size() >= width && const2->type.Size() >= width &&
+        tls_0.operands[def1]->type.Size() >= width && tls_0.operands[def2]->type.Size() >= width)
+        return 1;
+    if (const1->value == IntValue(const2) && width == 8 &&
+        tls_0.operands[def1]->type.Size() >= 4 && tls_0.operands[def2]->type.Size() >= 4 &&
+        const1->type.Size() >= 4 && const2->type.Size() >= 4 &&
+        Tuple::FixIval(const1->value, g_103fa2d4) == const1->value &&
+        Tuple::FixIval(const2->value, g_103fa2d4) == const2->value)
+        return 1;
+    return 0;
 }

@@ -31,3 +31,11 @@ lur/stubs.cpp  ?LurPogoBasedTripCount@@YI_JPAUtagLOOP@@PA_J@Z  101d31a0
 lur/stubs.cpp  ?LurSearchUse@@YIHPAVTuple@@PAUtagBLOCK@@PAUtagBV@@@Z  101d33a0
 lur/unrolldowhile.cpp  ?LurUnrollDoWhileLoop@@YIHPAUtagLOOP@@PAUtagFUNC@@@Z  101d3a20
 lur/stubs_t114.cpp  ?LurWorthMoving@@YIHPAVTuple@@@Z  101d4180
+lur/initializers.cpp  sub_10284070  10284070
+lur/initializers.cpp  sub_10284080  10284080
+lur/initializers.cpp  sub_10284090  10284090
+lur/initializers.cpp  sub_102840a0  102840a0
+lur/initializers.cpp  sub_102840b0  102840b0
+lur/initializers.cpp  sub_102840c0  102840c0
+lur/initializers.cpp  sub_102840d0  102840d0
+lur/initializers.cpp  sub_102840e0  102840e0
