@@ -109,7 +109,9 @@ int ModDontMergeSymbol(tagSYMBOL *sym);
 
 static __forceinline int DontMerge(tagSYMBOL *s)
 {
-    if (!NameOf(s))
+    char *name = *(char *volatile *)&s->name;       // read before the test, as the original does
+    __assume(name != (char *)1);
+    if (!name)
         return 1;
     switch (s->kind) {
     case 1:
@@ -155,7 +157,7 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
         sym->key = key;
 }
 
-// @ 0x10121000 open 95% regalloc: with frame align on, sym in ebx, old in edi, entry in esi, hash in edi, counts entry=1000 fill, speed off and the unread arguments of ModFormatSsrTypeInfo and get_import_helper dropped, what is left is the register (al, ours eax) of the first IsStringClass, the load of the name in the first block, and the block order
+// @ 0x10121000 open 95% regalloc: with frame align on, sym in ebx, old in edi, entry in esi, hash in edi, counts entry=1000 fill, speed off and the unread arguments of ModFormatSsrTypeInfo and get_import_helper dropped, what is left is the first IsStringClass, which the original keeps in al (the second one is in memory; ours the other way round, and the operands in the other order give the names the other way round too), some registers (sym->name and old->name in strcmp) and the block order
 tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
 {
     unsigned short newType[128];

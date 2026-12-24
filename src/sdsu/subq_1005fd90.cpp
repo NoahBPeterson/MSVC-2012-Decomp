@@ -93,7 +93,7 @@ static __forceinline int RemoveSym(tagSYM *s)
     return 0;
 }
 
-// @ 0x1005fd90 open 96% regalloc: with conv freelst dead=0 and reg t506 eax, t505 ecx, t527 edx, first edx, q esi, s579 edx, t516 eax, sym eax, n ecx one instruction is left: the original loads d->sym into eax and copies it to edx where RemoveSym begins; here it is loaded into edx
+// @ 0x1005fd90 forced 0,1,2,3,4,5,6,7,8,9,17,18,19,20,21,22,23,24,10,14,15,11,12,16,13; conv ?freelst@@YIXPAUMEMALLO@@PAUpool_header@@@Z dead=0; cse L10#5 off; reg t503 ecx; reg q esi; reg t515 eax
 Tuple *__fastcall SduTreeTop(Tuple *t)
 {
     int first = 1;

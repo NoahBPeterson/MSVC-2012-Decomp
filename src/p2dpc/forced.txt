@@ -73,6 +73,7 @@ p2dpc/prepare_inline.cpp  ?DPPrepareForInlining@@YIXPAUtagFUNC@@@Z  1022ca40  co
 p2dpc/misc.cpp  ?DPProcessStubBufferInfoAndContextErrorCheck@@YIXPAUtagFUNC@@@Z  1022cb00  frame align on; reg t322 edx; prio tagInfo first; reg tagInfo ebx
 p2dpc/shader_statistics_b201.cpp  sub_1022cd10  1022cd10  conv ??B?$SingletonPtr@PAUD3DCompilerHandle@@$E?global_symtab_lock@@3PAVrwlock@@AUInitD3DCompilerHandle@@@@QAEPAUD3DCompilerHandle@@XZ dead=0; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; frame align pad
 p2dpc/emithlsl.cpp  ?EmitHLSL@@YIXPAUtagFUNC@@@Z  1022d130  frame align on
+p2dpc/segments.cpp  ?EndTuple@TupleToHLSLCodeSegLocMap@@QAEXPAVTuple@@IF@Z  1022d1b0  counts entry=0 fill; speed off; frame align pad; reg _p$1 ebx
 p2dpc/genarrayuse.cpp  ?GenArrayUse@DPCCodeEmitter@@IAEXPAUtagSYM@@IH@Z  1022d340  frame align pad
 p2dpc/helper.cpp  ?GenArrayUse@DPCCodeEmitter@@IAEXPAVTuple@@IH@Z  1022d3c0  frame align pad
 p2dpc/assignop.cpp  ?GenAssignmentOperator@DPCCodeEmitter@@IAEHPAVTuple@@@Z  1022d3e0  frame align pad
@@ -84,6 +85,7 @@ p2dpc/genbuffermemopmacros.cpp  ?GenBufferMemOpMacros@DPCCodeEmitter@@IAEXXZ  10
 p2dpc/genprimtype.cpp  ?GenCond@DPCCodeEmitter@@IAEXEH@Z  1022ef50  0,1,2,3,4,5,6,7,8,15,9,10,11,12,13,14
 p2dpc/assign_ops.cpp  ?GenConstBufferAndThreadGroupDecl@HLSLEmitter@@AAEXXZ  1022f010  0,1,3,2; frame align on; counts entry=1000 bi@9.0=0:0:0 fill; speed off; reg node esi; reg t283 esi
 p2dpc/genfunc.cpp  ?GenConstBufferRead@DPCCodeEmitter@@IAEXPAVTuple@@@Z  1022f130  frame align pad
+p2dpc/gendeclforsymusingarray.cpp  ?GenDeclForSymUsingArray@DPCCodeEmitter@@IAEXPAUtagSYM@@H@Z  1022f1b0  0,1,2,3,4,5,6,7,8,11,13,15,21,22,16,17,18,19,20,14,10,12,9,23,24,25,26,27,28,29,30,31,32,33; frame align pad+callee
 p2dpc/rules.cpp  ?GenDisabledRules@HLSLEmitter@@AAEXXZ  1022f730  frame align pad
 p2dpc/assign_ops.cpp  ?GenDoubleAssign@DPCCodeEmitter@@IAEXPAVTuple@@0@Z  1022f760  frame align pad
 p2dpc/gendouble.cpp  ?GenDoubleAssignRhs@DPCCodeEmitter@@IAEXPAVTuple@@@Z  1022f890  frame align pad
@@ -106,6 +108,7 @@ p2dpc/resource_tmp.cpp  ?GenMemResourceNameToTmp@DPCCodeEmitter@@IAEHIABUptrInfo
 p2dpc/assign_ops.cpp  ?GenMultibyteAssign@DPCCodeEmitter@@IAEXPAVTuple@@0H@Z  102315b0  0,1,7,8,9,12,10,11,3,4,5,6,2; counts entry=1000 fill; speed off
 p2dpc/offset.cpp  ?GenOffset@DPCCodeEmitter@@IAEXPAVTuple@@I@Z  102316e0  frame align pad
 p2dpc/genop.cpp  ?GenOp@DPCCodeEmitter@@IAEXPAVTuple@@H@Z  10231730  copyprop L107#8 off
+p2dpc/genopcmp_b245.cpp  ?GenOpCmp@DPCCodeEmitter@@IAEXPAVTuple@@HHH@Z  10231e10  frame align pad
 p2dpc/operators.cpp  ?GenOperator@DPCCodeEmitter@@IAEXK@Z  10232230  0,1,2,3,18,4,5,6,7,8,9,10,11,12,13,14,15,16,17
 p2dpc/genprimtype.cpp  ?GenPrimType@DPCCodeEmitter@@IAEXVTupleType@@@Z  10232350  0,1,2,3,4,5,6,7,8,19,20,9,10,11,12,13,14,15,16,17,18
 p2dpc/hlsl_emit.cpp  ?GenReadDouble@DPCCodeEmitter@@IAEXPAVTuple@@0@Z  102323e0  frame align pad
@@ -208,6 +211,7 @@ p2dpc/created3d.cpp  ?create_new_value@InitD3DCompilerHandle@@SIPAUD3DCompilerHa
 p2dpc/newvalue.cpp  ?create_new_value@InitDpcmiHandle@@SIPAUDpcmiHandle@@XZ  1023afe0  0,1,2,3,4
 p2dpc/subq_1023b330.cpp  ?find@?$_Tree@V?$_Tmap_traits@IJU?$less@I@std@@V?$UTCPoolAllocator@$07U?$pair@IJ@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIJ@std@@@std@@@std@@@2@ABI@Z  1023b330  conv ??R?$less@I@std@@QBE_NABI0@Z dead=0
 p2dpc/subq_1023b420.cpp  ?name@locale@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@XZ  1023b420  frame align pad
+p2dpc/subq_1023b860.cpp  ?pbackfail@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@MAEHH@Z  1023b860  recalc t203 on
 p2dpc/subq_1023b900.cpp  ?pbackfail@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@MAEGG@Z  1023b900  recalc t197 on
 p2dpc/subq_1023b9b0.cpp  ?push_back@?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@QAEX$$QAPAVTuple@@@Z  1023b9b0  frame align pad; conv ?construct@?$allocator@I@std@@QAEXPAIABI@Z dead=0
 p2dpc/subq_1023baf0.cpp  ?resize@?$vector@V?$sub_match@PBD@std@@V?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@std@@QAEXI@Z  1023baf0  frame align pad

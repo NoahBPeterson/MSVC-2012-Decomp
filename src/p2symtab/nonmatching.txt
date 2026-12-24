@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10101770  open  75% other: with frame:align=on what is left is `mov al, bl / test al, al` for `held` (ours masks it; without the mask c2 keeps held and global in one register, whatever type, __assume, escape or later reassignment was tried, and no copyprop site undoes it) and the block order
 10117e20  open  85% regalloc: the source is whole; with frame align on and branch counts for it and its inlined helpers 90%, and the walk over both has only registers, slots and merged tails left: the original keeps sym in edi and type in esi
 101193c0  open  86% other: the source is whole; the original has the managed names in its cold area
 1011e760  open  84% layout: the source is whole; the profiled switch of the original tests 0xf before the range and 0xa before 9, which no counts line gives; with frame align on, speed off and counts most of the rest agrees
