@@ -196,7 +196,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *where)
         tls_120.absoluteLine = func->firstLine + line;
 }
 
-// @ 0x1015e410 open 93% regalloc: closer than the figure says: with `step` not volatile and the lines of docs/forced/1015e410.txt (a guessed profile, padding, registers) only two places differ besides stack slots and block order. In the join after the three ways to make `assign` the original loads `step` back into ebx after the call of GoptListPush and ours before it, and in the case 0x514 the original pushes `step` from its slot. Both follow if ebx is taken by `assign` when `step` gets its register (reg _assign$1 ebx shows it), but the original has `assign` in edi. No difference from: a GoptListPush of its own in each branch, helpers around it, the order of the cases, the counts
+// @ 0x1015e410 open 93% regalloc: closer than the figure says: with `step` not volatile and the lines of docs/forced/1015e410.txt (a guessed profile, padding, registers) only two places differ besides stack slots and block order. In the join after the three ways to make `assign` the original loads `step` back into ebx after the call of GoptListPush and ours before it, and in the case 0x514 the original pushes `step` from its slot. Both follow if ebx is taken by `assign` when `step` gets its register (reg _assign$1 ebx shows it), but the original has `assign` in edi. A GoptListPush of its own in each branch moves the reload behind the call but loses the shared tail; helpers around it, the order of the cases and the counts change nothing
 void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
 {
     for (tagSYM *sym = tls_120.firstMade; sym != (tagSYM *)-1; sym = sym->nextMade) {
