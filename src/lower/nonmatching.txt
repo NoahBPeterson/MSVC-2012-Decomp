@@ -28,8 +28,8 @@
 101860b0  open  layout: profiled; the floating-point and swapped-operand cases were moved cold.
 1018d940  open  layout: the three wide-type cases are in the original's cold area and the 15-type case has a short-circuit test on three globals; this build keeps them inline and folds the tests into one condition
 1019c280  open  86% regalloc: every block is there; conv Init dead=3 and copyprop off at the two copies of bits (L62#5, L83#6) give the pushes and the idiv; left are ebx/esi/edi choices, stack slots (frame 0x1c, ours larger) and the block order
-1019d480  open  other: the opcode-to-register-class table and its cold-block placement differ; every range is handled
-1019e5d0  open  78% layout: same dispatch-tree order difference; the bodies match except where the original compares the operand type in 16 bits
+1019d480  open  82% layout: the root comparison is 0x20d but the case order, shared register returns and cold branches differ
+1019e5d0  open  85% layout: the dispatch splits at 0x20a but the case order and the register used for the tuple differ
 101b0520  open  89% regalloc: every case is there; ours keeps the target size of cases 1 and 2 in edi, where the original keeps the type and spills the size (frame 0x1c, ours 0x20); fit and prio/spill lines on them did not give it; the block order differs too
 102510e0  open  other: the original builds the load with a long sequence of stack-passed constructor calls; reproducing the stack layout byte-for-byte is impractical
 10251350  open  other: the original builds the store with a long sequence of stack-passed constructor calls; reproducing the stack layout byte-for-byte is impractical

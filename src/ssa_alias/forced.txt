@@ -62,7 +62,9 @@ ssa_alias/ssa_t154.cpp  ?SsaRealloc@@YIXHH@Z  101ae450  0,2,1; reg _total$1 eax;
 ssa_alias/core.cpp  ?SsaGoptPopTup@@YIPAUtagOPTRENAME@@PAVTuple@@PAUtagBLOCK@@@Z  101e5640  conv ?SsaGoptPopDef@@YIPAUtagOPTRENAME@@PAVTuple@@0PAUtagBLOCK@@@Z dead=0,2; cse L9#6 off; cse L9#5 off; cse L9#4 off; cse L9#11 off; cse L9#10 off
 ssa_alias/peepholes.cpp  ?SsaGoptRenameOperation@@YIXPAVTuple@@PAUtagBLOCK@@@Z  101e57b0  shrinkwrap off
 ssa_alias/ssaloptrenameinstroperation.cpp  ?SsaLoptRenameInstrOperation@@YIXPAVTuple@@PAUtagBLOCK@@H@Z  101e5950  conv ?SsaOptKillReaching@@YIXPAVTuple@@PAUtagBLOCK@@W4SSACLASS@@@Z dead=1; conv ?SsaLoptRenameLval@@YIXPAVTuple@@0PAUtagBLOCK@@H@Z dead=3
+ssa_alias/hshinstr.cpp  ?SsaOptHshInstr@@YIHPAVTuple@@@Z  101e5b10  frame align pad; cse L4#4 off; cse L4#5 off; order 12 4 < 3
 ssa_alias/ssaoptincludeallunaliaseduses.cpp  ?SsaOptIncludeAllUnaliasedUses@@YIXPAUtagFUNC@@@Z  101e5e20  frame align pad; reg _t$1 edi
 ssa_alias/peepholes.cpp  ?SsaOptKillRegSetElement@@YIXPAUtagSYM@@PAVTuple@@1PAUtagBLOCK@@@Z  101e5f90  frame align pad
 ssa_alias/peepholes.cpp  ?SsaOptKillWithRegSet@@YIXPAVTuple@@0PAUtagBLOCK@@@Z  101e5ff0  conv ?SsaOptKillRegSetElement@@YIXPAUtagSYM@@PAVTuple@@1PAUtagBLOCK@@@Z dead=1,2,3; frame align pad
 ssa_alias/peepholes.cpp  ?SsaOptRenameOperation@@YIXPAVTuple@@PAUtagBLOCK@@@Z  101e6040  shrinkwrap off
+ssa_alias/threadkill.cpp  ?SsaThreadKillActions@@YIXPAVTuple@@PAUtagOPTRENAME@@H@Z  101e60f0  shrinkwrap off; cse L3#4 off; cse L3#5 off; cse L7#17 off; cse L7#20 off; cse L7#23 off; cse L9#7 off; cse L9#8 off; cse L9#9 off; cse L16#17 off; cse L16#20 off; cse L16#23 off

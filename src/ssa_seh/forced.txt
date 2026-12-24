@@ -3,5 +3,4 @@ ssa_seh/seh.cpp  ?SsaDefReachesAsynchronously@@YIHPAVTuple@@00@Z  101e4ee0  0,1,
 ssa_seh/ssaderiveehwritethroughscalars.cpp  ?SsaDeriveEHWriteThroughScalars@@YIXPAUtagFUNC@@@Z  101e4fc0  frame align pad; reg _through$1 ecx
 ssa_seh/ssaderivewritethroughscalarstd.cpp  ?SsaDeriveWriteThroughScalarsTD@@YIXPAUtagFUNC@@@Z  101e5160  conv ?SsaBasedGnarlyEhDefTD@@YIXPAVTuple@@0PAUtagBLOCK@@@Z dead=2; frame align pad
 ssa_seh/seh.cpp  ?SsaOptimizeWriteThru@@YIHPAVTuple@@00H@Z  101e5320  0,1,2,3,4,5,8,6,7,9,10; frame align pad
-ssa_seh/seh.cpp  ?SsaReachesThroughHandler@@YIHPAUtagREGION@@00@Z  101e53b0  0,2,3,4,1,5
 ssa_seh/stubs.cpp  ?SsaSehMarkWriteThru@@YIXKPAUtagREGION@@@Z  101e5560  frame align pad
