@@ -1,0 +1,139 @@
+# ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z (src/linscnrg/process_intervals.cpp), for its marker: branch counts measured on the compiler itself, except: branches taken almost never are set to 0; RegClass's measured totals are split over the single types by hand; the loop test of DownHeap<true> is left to fill, because the build is not exact with its measured counts. reg, prio, slot, swap and tailmerge lines are derived from the original's code; the block order is in the marker
+counts ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z entry=10000000 fill @23=1219288 @24=9601353 L9#1=29489567/14744783 @21=2287576 @22=41946774 @43=1578077 @44=1928787 L16#1=3675397/5183944 @41=110651 @42=8748690 L27#1=940236/748492 @83=1880 @84=938356 L31#1=440516/24525066 @91=49050 @92=24476016 L38#1=2339616/22625966 @81=48151 @82=24027226 L5#1=410320/820641 @89=4113318 @90=17371083 L46#1=2339616/0
+counts ??$RegClass@$0A@@@YIHVTupleType@@@Z entry=53887743 fill v@1=2:46117174,12:7770569 vflags@1=2 switch@L2=2:0,3:0,5:500000,6:0,12:7270569,13:0,14:0,15:0,default:46117174
+counts ??$RegClass@$00@@YIHVTupleType@@@Z entry=10677477 fill v@1=12:9818136,2:859341 vflags@1=2 switch@L2=1:8859341,2:0,3:0,5:0,6:0,13:0,14:0,15:0,default:1818136
+counts ??$Add@$0A@@@YIXPAUtagLSRAPRIQ@@PAUtagLSRAINTERVAL@@@Z entry=19928727 fill @1=19928727 @2=0
+counts ??$UpHeap@$0A@@@YIXPAUtagLSRAPRIQ@@H@Z entry=69356609 fill @3=832700 @4=19096027 @1=14534909 @2=54821700 @9=0
+counts ?Order@?$Sort@$0A@@@SIHPAPAUtagLSRAINTERVAL@@HH@Z entry=307325590 fill @1=0 @2=307325590 @5=0 @6=307325590 @13=251720379 @14=55605211
+counts ?CompareStarts@@YIHUPoint@@0@Z entry=307325590 fill @1=249496655 @2=57828935 @5=55604985 @6=2223950 @9=1422835 @10=801115 @13=19049 @14=782066
+counts ?EndsBefore@@YI_NPAUtagLSRAINTERVAL@@0@Z entry=41847099 fill @1=23742659 @2=18104440 @5=22175521 @6=1567138 @9=18781138 @10=3394383 @17=7649 @18=3386734 @13=6773 @14=3379961
+counts ?GetNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1 fill @3=0 @4=47526282 @5=0 @6=47526282 @9=47526282 @10=0 @1=0 @2=0
+counts ?ClrBit@@YIXPAUtagBV@@K@Z entry=22535553 fill @9=21635974 @10=899579
+counts ??$Add@$00@@YIXPAUtagLSRAPRIQ@@PAUtagLSRAINTERVAL@@@Z entry=24507815 fill @1=24507815 @2=0
+counts ??$UpHeap@$00@@YIXPAUtagLSRAPRIQ@@H@Z entry=42773287 fill @3=4496277 @4=20011538 @1=19181446 @2=23591841 @9=0
+counts ?Order@?$Sort@$00@@SIHPAPAUtagLSRAINTERVAL@@HH@Z entry=102332315 fill @1=0 @2=102332315 @5=0 @6=102332315 @13=97247174 @14=5085141
+counts ?ComparePoints@@YIHUPoint@@0@Z entry=255184704 fill @1=6488303 @2=248696401 @5=248696401 @6=0 @13=0 @14=0 @9=0 @10=0 @17=0 @18=0 @21=0 @22=0 @25=0 @26=0 @29=0 @30=0 @33=0 @34=0 @37=0 @38=0
+counts ??$GetTop@$00@@YIPAUtagLSRAINTERVAL@@PAUtagLSRAPRIQ@@@Z entry=21484401 fill @1=0 @2=21484401
+counts ??$DownHeap@$00@@YIXPAUtagLSRAPRIQ@@H@Z entry=30129152 fill @5=4190113 @6=27533950 @13=0 @33=0
+counts ??$GetTop@$0A@@@YIPAUtagLSRAINTERVAL@@PAUtagLSRAPRIQ@@@Z entry=24507815 fill @1=432438 @2=24075377
+counts ??$DownHeap@$0A@@@YIXPAUtagLSRAPRIQ@@H@Z entry=119598951 fill @5=1755601 @6=120816976 @25=69482815 @26=50851376 @1=20290375 @2=99308576 @13=0 @33=0
+counts ?GetOrAdd@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1 fill @3=722571 @4=20761830 @5=0 @6=20761830 @9=0 @10=20761830 @1=0 @2=0
+counts ?MakeTmpReg@@YIPAUtagSYM@@VTupleType@@@Z entry=1882824 fill @5=0 @6=1882824
+counts ?EncodeAlignment@@YIEI@Z entry=5822477 fill @3=0 @4=1879066 @1=1879066 @2=3943411
+counts ?RestrictAlignment@@YIEEVTupleType@@@Z entry=1882824 fill @5=0 @6=1882824 @13=1882824 @14=0 @17=0 @18=0
+counts ?TakeRegister@@YIKPAUtagBV@@PAUtagSYM@@@Z entry=1881849 fill L2#1=0/2360124 L4#1=478275/1881849
+counts ?TestAndClrBit@@YIEPAUtagBV@@K@Z entry=2360124 fill @9=2360124 @10=0 @17=478275 @18=1881849
+counts ?FreeSym@@YIXPAUtagSYM@@@Z entry=1881849 fill @1=1881849 @2=0 v@1=2:1881849 vflags@1=2 switch@L10=3:0,default:1881849
+frame ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z align on
+conv _memset align
+reg ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z t2905#1 esi
+reg ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z t3010#2 edx
+reg ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _active$1#1 ecx
+swap ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z 680
+tailmerge ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z L33,L33#5 on
+tailmerge ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z L30,L30#8 on
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3647#1 86
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _kill$1#1 87
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _parent$1#2 88
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _parent$1#3 89
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _parent$1#3 90
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _child$1#2 91
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _order$1#8 93
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3666#1 94
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _bits$1#2 95
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _id$1#1 96
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _pending$1#1 97
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _s$1#1 98
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _b$1#7 99
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _a$1#7 100
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3652#1 101
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _order$1#7 102
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3681#1 103
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _b$1#7 104
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _a$1#7 105
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3678#1 106
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3680#1 107
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _order$1#7 108
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3715#1 109
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _b$1#7 110
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _a$1#7 111
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3712#1 112
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3714#1 113
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _order$1#4 114
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3700#1 115
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _order$1#7 116
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3723#1 117
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _b$1#7 118
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _a$1#7 119
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z t2957#1 120
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _order$1#7 121
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3766#1 122
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z t3022#1 123
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _b$1#5 124
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _a$1#5 125
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3755#1 126
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3720#1 127
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _order$1#7 128
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3692#1 129
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _b$1#7 130
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _first$1#2 131
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _a$1#7 132
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3689#1 133
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3691#1 134
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3798#1 135
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3797#1 136
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _b$1#7 137
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _a$1#7 138
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3697#1 139
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _right$1#2 141
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _end$2#1 144
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _start$2#1 145
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3703#1 147
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3748#1 148
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _node$1#4 149
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _number$1#1 150
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z t3012#1 151
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z t2954#1 152
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3792#1 153
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3765#1 154
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3763#1 155
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3793#1 156
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _active$2#1 157
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z t2836#1 161
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3776#1 162
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3704#1 164
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3665#1 169
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3780#1 170
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3654#1 172
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3783#1 174
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _bits$1#2 175
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3787#1 176
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _active$1#1 177
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3772#1 179
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _node$1#1 190
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _bits$1#3 193
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3663#1 207
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _available$1#1 209
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _active$3#1 211
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3771#1 214
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _pending$2#1 218
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z t3010#1 219
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z s3669#1 226
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _link$1#2 229
+prio ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _cls$1#1 230
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z $T7719 -56
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z $T7720 -56
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z $T7733 -56
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z $T7771 -56
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _b$1$7743 -56
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _b$1$7785 -56
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _b$1$7828 -56
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _right$1$7751 -48
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _old$1$7856 -56
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _old$2$7857 -60
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _mask$2$7859 -52
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _order$1$7814 -68
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z $T7723 -52
+slot ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z $T7840 -68
+swap ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z 663
+reg ?LsraProcessIntervals@@YIXPAUtagFUNC@@@Z _node$1#2 edx
