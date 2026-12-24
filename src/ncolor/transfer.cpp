@@ -90,7 +90,7 @@ static __forceinline AllocatorState *State()
 char *getmem(unsigned, unsigned);
 
 // Detach the run through its last physical-register definition, leaving later instructions in place.
-// @ 0x102214b0 forced 0,1,2,3,5,4,6,7,8,9,10,11,12,13,14,15,16,17; speed off; frame align pad
+// @ 0x102214b0 forced 0,1,2,3,5,4,6,7,8,9,10,11,12,13,14,15,16,17; frame align pad
 tagNCOLTRANSFERSPILL *NColBuildTransferSpillCodeList()
 {
     tagNCOLTRANSFERSPILL *list = 0;
@@ -130,7 +130,7 @@ unsigned char NColMdRequiresSingleSuccAirlock(tagSYM *, tagBLOCK *);
 tagBLOCK *FgInsertAirlockBlock(tagFUNC *, tagARC *, tagBLOCK *, tagBLOCK *);
 
 // Move the original sequence down the first edge needing it, copying it for further edges.
-// @ 0x10220fd0 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,1,48; speed off; frame align pad; counts entry=0 fill bi@5.0=0:0:0 bi@137.0=0:0:0 bi@149.0=0:0:0; prio number$1 31; prio pos$1 2; prio p$1 28; reg t569#1 edx
+// @ 0x10220fd0 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,1,48; speed off; frame align pad; counts entry=0 fill bi@5.0=0:0:0 bi@137.0=0:0:0 bi@149.0=0:0:0; prio pos$1 2; prio p$1 28; reg t569#1 edx
 void NColAdjustTransferSpills(tagFUNC *func)
 {
     tagNCOLTRANSFERSPILL *list = NColBuildTransferSpillCodeList();

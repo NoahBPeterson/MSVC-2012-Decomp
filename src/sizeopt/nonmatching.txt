@@ -1,14 +1,11 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100816e0  open  78% regalloc: the opcode/type flow and both rewrites are reproduced; the build folds the kind==1 facts that the original re-tests (no (1<<kind)&6 test, cmp reg->kind,1 where the original compares with cl), and tls_index goes into the other register
 10084cf0  open  69%
 100e7920  open  50% other: only the entry checks and the MakeUnary/MakeEa/ReplaceSrc rewrite blocks are reproduced; the two operand paths (src opcode 0x500 or not) and the SSA def-use fixups are approximated, and several of the original branches are missing
 10141c00  open  97% regalloc: with the lines conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1, conv ?SzoReplace... dead=3,
-10142070  open  other: 255 bytes; Init/SzoRetypeLeaf/SzoResetLeafHiZero sequence
-10142170  open  type: cl 17 mangles the by-value TupleType parameter with an extra hidden argument, so this definition cannot carry the public name; named by address instead
-101422a0  open  other: 176 bytes with a cold piece; rewrites a convert leaf through SzoFindHighZero
-10142ff0  open  86% regalloc: with `prio _t$1 first; prio _low$1 2; reg _t$1 edx; reg _low$1 edi; reg _src$1 ebx;
-101430e0  open  other: whole body; with SmdOpcodeIsShift's body in a `// build: ltcg` file, written so that it does not write ecx, and the block order 0,1,2,3,5,7,6,4 forced, the code is the original's but for its last instruction, a conditional tail jump to SzoLeafHiZero, which tools/lib/compare.py does not compare by name ("a conditional jump out of the function")
+10142070  open  88% regalloc: keeps the size in esi instead of the type bits and passes the unused alignment to Init
+10142170  open  83% frame: missing eight-byte stack alignment, different spill for the saved extent and different order of the wide symbol paths
+101422a0  open  91% regalloc: extra spill comparing the two widths and the narrowing arm remains inline
+101430e0  open  94% other: 0,1,2,3,5,7,6,4 leaves two bytes at +34. The LTCG reader misses the conditional tail call to SzoLeafHiZero as an external reference.
 10143670  open  80% regalloc: cases decode from the original, but it keeps t in edi, the src leaf in ebx and the result in esi; its rare 0x514 path is also in the cold area
-10143a50  open  79% regalloc: the walk, the source and destination checks and all three resize sites are reproduced; c2 materialises 1 and 4 differently (mov vs xor/inc, push/pop) and keeps the outer loop the other way round (t in edi, first reloaded into ecx at the tail), and the 0x531 sign-mask sequence compiles with its shifts chained
 10144250  open  84% regalloc: the calls, tests and reads are the original's; left are the mask of the last check (computed again there, kept in a slot here), the overlap loop (tested at its top there, copied in front of it here), n and the constant 0 in each other's registers, and 0xfff kept in a register in case 2. A barrier in the loop and an unsigned mask did not help
 101e4990  open  other: not attempted; 579-byte rewrite with many helper calls

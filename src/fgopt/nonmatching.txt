@@ -9,13 +9,11 @@
 100b4bb0  open  layout: profiled function with a cold area; whole body present, choices unproven
 100b4d10  open  93% regalloc: with `shrinkwrap off; reg _a$2 ecx` every instruction of the original but `b = a->next`, which it has
 100b6d60  open  other: full 782-byte body present (a state machine); the compiler's register allocation
-1010af70  open  90% layout: profile-chosen block order and register choices; whole body
 10166c10  open  other: too many instructions; source structure and register allocation differ
 10166f60  open  83% inline: insert and pair ctor are calls in the original, vector ctor inlined; this whole-program LTCG build inlines insert and _Buynode instead
 1016b3f0  open  88% regalloc: full body reconstructed from the 2005 fgopt.c source; the original is a profiled build
 10177ff0  open  57% other: full 788-byte body present (a state machine); instruction selection, register
 101892a0  open  84%
-10189530  open  86% layout: profile-chosen block order (cold area) and register choices; whole body
 1018e9a0  layout  -
 1019d8f0  open  other: the full decision tree and the cold merge chain are present, but the 1016-byte profiled region with its many helpers has not been reproduced byte-exactly
 101c2250  open  97% other: only the dead store of _Next (and dword ptr [ebp-4], 0) is missing

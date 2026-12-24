@@ -30,7 +30,7 @@ struct tagLOOP {
 };
 enum tagMEMPOOL { Scratch = 8 };
 struct tagBV { void *head; unsigned char pool; };
-extern unsigned RegAttrib[];
+extern const unsigned long RegAttrib[];
 int LurSymsEqual(tagSYM *, tagSYM *);
 int LurDefPulled(Tuple *);
 tagBLOCK *LurDeriveBlock(Tuple *);
@@ -40,19 +40,39 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 int LurSearchUse(Tuple *, tagBLOCK *, tagBV *);
 void SbvFree(tagBV *);
 
-static inline bool HasDefinition(Tuple *src)
+static __forceinline int IsRegOrSym(unsigned char kind)
 {
-    if ((1u << src->kind) & 6) {
-        if (src->kind == 1 && src->reg && src->reg->kind == 1 &&
-            (RegAttrib[src->reg->number] & 4))
-            return false;
-    } else if (!((1u << src->kind) & 0x60)) {
-        return false;
-    }
-    return src->ud_link != 0;
+    int mask = (1 << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
 }
 
-// @ 0x101d2380 open 94% frame: four-byte padding and different operand walk registers
+static __forceinline int IsMemory(unsigned char kind)
+{
+    // Keeps this mask apart from the one above: the original shifts twice.
+    __assume(kind != 0xff);
+    int mask = (1 << kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// The assertion makes c2 load the kind before it compares it, as the original does.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// Volatile, because the original reads the link again after testing it.
+static __forceinline Tuple *Definition(Tuple *t)
+{
+    return *(Tuple *volatile *)&t->ud_link;
+}
+
+// @ 0x101d2380 forced 0,1,2,3,4,5,6,7,47,48,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,37,38,39,40,41,42,43,44,46,34,45; frame align pad; reg _loop$1#1 esi; reg _b$1 edi; reg t470 eax
 int __fastcall LurDominatingCycle(tagLOOP *loop, Tuple *operand, Tuple *copy)
 {
     tagBLOCK *header = loop->header;
@@ -68,9 +88,13 @@ int __fastcall LurDominatingCycle(tagLOOP *loop, Tuple *operand, Tuple *copy)
     if (!phi || copy->opcode != 0x510)
         return 0;
     Tuple *src = copy->src;
-    if (!HasDefinition(src))
+    if (!IsRegOrSym(src->kind) && !IsMemory(src->kind))
         return 0;
-    Tuple *def = src->ud_link->prev;
+    if (src->kind == 1 && src->reg && src->reg->kind == 1 && (RegAttrib[src->reg->number] & 4))
+        return 0;
+    if (!Definition(src))
+        return 0;
+    Tuple *def = Definition(src)->prev;
     tagBLOCK *stop = loop->latch->next;
     if (header != stop) {
         tagSYM *sym = operand->sym;
@@ -78,15 +102,9 @@ int __fastcall LurDominatingCycle(tagLOOP *loop, Tuple *operand, Tuple *copy)
             for (Tuple *t = b->first->next; t != b->last; t = t->next) {
                 if (t->kind != 0xc || t->opcode == 0x529 || LurDefPulled(t))
                     continue;
-                // The first kind comes from the instruction source. The advance
-                // and symbol comparison use the incoming operand chain.
-                Tuple *p = t->src;
-                while (p) {
-                    if (p->kind == 2 && LurSymsEqual(sym, operand->sym) && t != def)
+                for (operand = t->src; operand; operand = operand->next)
+                    if (KindOf(operand) == 2 && LurSymsEqual(sym, operand->sym) && t != def)
                         return 0;
-                    operand = operand->next;
-                    p = operand;
-                }
             }
         }
     }

@@ -106,7 +106,11 @@ TheArray::HashedArray() : rows(256, false), count(0)
     count = 0;
 }
 
-// @ 0x101be860 open frame: the temporary array starts at -0x1818 instead of -0x1820 and the loop keeps its count in ecx
+// The original link saw AppendHashed's address taken, so its callers still pass
+// the unused index argument.
+void (TheArray::*g_appendHashed)(const ThePair &, unsigned *) = &TheArray::AppendHashed;
+
+// @ 0x101be860 forced speed off; counts entry=0 bi@13.0=0:0:0 fill; frame align pad
 void TheArray::ExtendTable(unsigned newSize)
 {
     FixedSizeArray<Row, 256, PoolAlloc4> old(rows.count, false);

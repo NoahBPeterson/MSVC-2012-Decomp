@@ -77,6 +77,7 @@ dbg/subq_101be790.cpp  ??_G?$vector@KV?$UTCPoolAllocator@$03K@@@std@@QAEPAXI@Z  
 dbg/buffer.cpp  ?AllocBuffer@?$GrowableBuffer@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@IAEXI_N0@Z  101be7a0
 dbg/buffer.cpp  ?AllocBytes@?$PooledMemoryAllocator@$03@CPPCollectionClasses@@KIPAXI@Z  101be800
 dbg/freelist.cpp  ?GetFreeListInstance@?$PooledMemoryAllocator@$03@CPPCollectionClasses@@SIPAUPooledMemoryAllocatorFreelist@@W4tagMEMPOOL@@@Z  101be910
+dbg/funcline.cpp  ?GetFuncSourceFileLine@IdScopeManager@@QAE_NPAUtagSYMBOL@@PAK1@Z  101be930
 dbg/buffer.cpp  ?Grow@?$GrowableBuffer@V?$PooledMemoryAllocator@$03@CPPCollectionClasses@@@CPPCollectionClasses@@IAEXI@Z  101be980
 dbg/symbols.cpp  ?MergeComequIntoSymbol@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@00@Z  101be9b0
 dbg/idscope.cpp  ?SetFuncSourceFileLine@IdScopeManager@@QAEXPAUtagSYMBOL@@KK@Z  101beb00

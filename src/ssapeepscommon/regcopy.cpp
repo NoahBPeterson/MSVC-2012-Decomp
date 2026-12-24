@@ -1,90 +1,95 @@
-#include "ssa.h"
+#include "tuple.h"
 
-struct SsaUse { void *sym; Tuple *use; };
-struct SsaDefUses { unsigned count; unsigned capacity; SsaUse *list; };
-
-extern const unsigned long RegAttrib[];
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+};
+struct tagBLOCK {
+    char field_0[0x20];
+    Tuple *last;
+};
+struct MdState {
+    char field_0[0x7c];
+    tagSYM *reservedReg;
+    char field_80[0xe8 - 0x80];
+    unsigned flags;
+};
+struct SsaUse { Tuple **link; Tuple *instruction; };
+struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 extern __declspec(thread) SsaDefUses *tls_114cc;
-extern __declspec(thread) char tls_dccc[0x100];
-extern int g_103e7370, g_103e736c, g_103e7368;
+extern __declspec(thread) MdState *tls_dccc;
+extern TupleType g_103e7370, g_103e736c, g_103e7368;
 
-int __fastcall get_tupleType(Tuple *);
-int __fastcall EquivType(int, int);
-int __fastcall MscCanResizeRegisterToSize(int, int);
-int __fastcall MdmCanReplaceOperandWithReg(Tuple *, int);
-int __fastcall PpDstUse(Tuple *, int);
-int __fastcall PpSsaMdRegCopySubstWorthIt(Tuple *, Tuple *, int);
-int __fastcall PpCanPropagateForward(Tuple *, Tuple *);
-Tuple *__fastcall PpSsaTupReplaceSrc(Tuple *, Tuple *, Tuple *);
-int __fastcall PpSsaMdCanDelete(Tuple *);
-void __fastcall PpSsaTupRemove(Tuple *);
+int MscCanResizeRegisterToSize(tagSYM *, unsigned);
+int MdmCanReplaceOperandWithReg(Tuple *, Tuple *, tagSYM *);
+int PpDstUse(Tuple *, Tuple *);
+int PpSsaMdRegCopySubstWorthIt(Tuple *, Tuple *, Tuple *);
+int PpCanPropagateForward(Tuple *, Tuple *, Tuple *);
+void PpSsaTupReplaceSrc(Tuple *, Tuple *, Tuple *);
+int PpSsaMdCanDelete(Tuple *);
+void PpSsaTupRemove(Tuple *);
 
-// Replace uses of a copied register with the destination register.
-// @ 0x10074ed0 open other: reconstructed body is ~288 bytes shorter than the original; the use loop and cold compare block differ
-int __fastcall PpSsaRegCopy(Tuple *t, Tuple **out)
+static __forceinline unsigned short Size(const TupleType &type)
+{
+    return type.bits & 0xfff;
+}
+
+static __forceinline bool IsSmallVector(const TupleType &type)
+{
+    return (type.BaseType() == 0xc && Size(type) <= 16)
+        || (type.BaseType() == 0xd && Size(type) <= 16)
+        || (type.BaseType() == 0xe && Size(type) <= 16);
+}
+
+// @ 0x10074ed0 open 84% regalloc: the vector class checks share one fewer stack slot, and the use-loop register choices differ
+int PpSsaRegCopy(Tuple *t, Tuple **out)
 {
     Tuple *dst = t->dst;
     if (dst->next)
         return 0;
-    int *flags = (int *)(tls_dccc + 0xe8);
-    if (*flags & 0x4000000) {
-        void *other = *(void **)(tls_dccc);
-        if (other != *(void **)tls_dccc)
-            return 0;
-    }
+    if ((tls_dccc->flags & 0x4000000) && dst->reg == tls_dccc->reservedReg)
+        return 0;
 
-    unsigned defNo = dst->field_14 >> 2;
-    int result = 0;
-    unsigned i = 0;
-    for (; i < tls_114cc[defNo].count; ++i) {
-        Tuple *sym = (Tuple *)tls_114cc[defNo].list[i].sym;
-        Tuple *use = tls_114cc[defNo].list[i].use;
-        if (sym->kind != 1 || !sym->reg || ((SsaRegister *)sym->reg)->kind != 1)
-            continue;
-        int type = sym->type;
-        bool typeOk = (type == g_103e7370 || type == g_103e736c || type == g_103e7368);
-        if (!typeOk) {
-            unsigned cls = (unsigned)type >> 12 & 0x1f;
-            if ((cls == 0xc || cls == 0xd || cls == 0xe) && ((unsigned short)type & 0xfff) <= 0x10)
-                typeOk = true;
+    unsigned id = (unsigned)dst->field_14 >> 2;
+    int changed = 0;
+    for (unsigned i = 0; i < tls_114cc[id].count; ) {
+        Tuple **link = tls_114cc[id].list[i].link;
+        Tuple *use = tls_114cc[id].list[i].instruction;
+        Tuple *operand = *link;
+        if (operand->kind == KIND_REG && operand->reg && operand->reg->kind == 1) {
+            const TupleType &a = operand->type;
+            int useClass = a.bits == g_103e7370.bits || a.bits == g_103e736c.bits ||
+                a.bits == g_103e7368.bits || IsSmallVector(a);
+            const TupleType &b = t->src->get_tupleType();
+            int srcClass = TupleType::EquivType(b, g_103e7370) ||
+                TupleType::EquivType(b, g_103e736c) || TupleType::EquivType(b, g_103e7368) ||
+                IsSmallVector(b);
+            unsigned op = use->opcode;
+            if (useClass == srcClass && op != 0x529 && op != 0x577 && op != 0x52a &&
+                op != 0x53f && op != 0x540) {
+                unsigned short size = Size((*link)->type);
+                tagSYM *reg = t->src->reg;
+                if (MscCanResizeRegisterToSize(reg, size) &&
+                    MdmCanReplaceOperandWithReg(use, *link, reg) && size <= Size(t->dst->type)) {
+                    Tuple *src = t->src;
+                    if (!PpDstUse(src, t) &&
+                        (PpSsaMdRegCopySubstWorthIt(use, *link, src) || tls_114cc[id].count <= 1) &&
+                        PpCanPropagateForward(src, t, use)) {
+                        PpSsaTupReplaceSrc(use, *link, t->src);
+                        changed = 1;
+                        *out = ((tagBLOCK *)t->field_2c)->last;
+                    }
+                }
+            }
         }
-        if (!typeOk)
-            continue;
-        int t2 = get_tupleType(t->src);
-        bool t2Ok = (t2 == g_103e7370 || t2 == g_103e736c || t2 == g_103e7368);
-        if (!t2Ok) {
-            unsigned cls2 = (unsigned)t2 >> 12 & 0x1f;
-            if ((cls2 == 0xc || cls2 == 0xd || cls2 == 0xe) && ((unsigned short)t2 & 0xfff) <= 0x10)
-                t2Ok = true;
-        }
-        if (!t2Ok)
-            continue;
-        unsigned op = use->opcode;
-        if (op == 0x529 || op == 0x577 || op == 0x52a || op == 0x53f || op == 0x540)
-            continue;
-        unsigned short symsz = sym->type & 0xfff;
-        if (!MscCanResizeRegisterToSize(((SsaRegister *)sym->reg)->number & 0xfff, symsz))
-            continue;
-        if (!MdmCanReplaceOperandWithReg(use, ((SsaRegister *)sym->reg)->number))
-            continue;
-        unsigned short dstsz = dst->type & 0xfff;
-        if ((symsz & 0xfff) > (dstsz & 0xfff))
-            continue;
-        if (PpDstUse(t, 0))
-            continue;
-        if (!PpSsaMdRegCopySubstWorthIt(use, sym, ((SsaRegister *)sym->reg)->number))
-            continue;
-        if (!PpCanPropagateForward((Tuple *)sym->reg, use))
-            continue;
-        PpSsaTupReplaceSrc(use, sym, (Tuple *)sym->reg);
-        if (PpSsaMdCanDelete(t)) {
-            *out = t->next;
-            PpSsaTupRemove(t);
-            result = 1;
-        } else {
-            result = 1;
-        }
-        break;
+        // Substitution can put a different user in the same slot.
+        if (tls_114cc[id].list[i].link == link)
+            ++i;
     }
-    return result;
+    if (!tls_114cc[id].count && PpSsaMdCanDelete(t)) {
+        *out = t->next;
+        PpSsaTupRemove(t);
+        changed = 1;
+    }
+    return changed;
 }

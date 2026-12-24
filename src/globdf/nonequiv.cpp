@@ -1,111 +1,132 @@
-// Global data-flow: compute the user symbols whose base values are not equivalent.
+// build: /O2
+// Collect keys for user symbols that do not cover the full range of their base.
+// Both sparse input sets use the same symbol table. Each has its own cursor.
+#include <intrin.h>
+#pragma intrinsic(_BitScanForward)
+
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;
+    unsigned __int64 bits;
+    tagSBV *next;
+};
+
+struct tagSBVNEXTPOS {
+    tagSBV *node;
+    unsigned __int64 remaining;
+};
+#pragma pack(pop)
+
 struct tagBV {
-    unsigned word;               // +0
-    unsigned lo;                 // +4
-    unsigned hi;                 // +8
-    tagBV *next;                 // +0xc
+    tagSBV *head;
+    signed char pool;
 };
 
-struct BitPos {
-    tagBV *bv;                   // -0x20 relative storage
-    unsigned lo;                 // -0x18
-    unsigned hi;                 // -0x1c
+struct tagSYM {
+    char field_0[0xc];
+    tagSYM *base;
+    char field_10[0x10];
+    unsigned long key;
+    int size;
+    int offset;
+    char field_2c[0x38];
+};
+struct SymChunk {
+    char header[0xc];
+    tagSYM slots[32];
+};
+struct tagSYMTAB {
+    void *field_0;
+    SymChunk **keyMap;
+    char field_8[0x38];
+    tagBV *frameKeys;
+    tagBV *field_44;
 };
 
-struct Global {
-    unsigned char pad[4];
-    void **bitmap;               // +4
-    unsigned char pad2[0x3b];
-    void *setA;                  // +0x40
-    void *setB;                  // +0x44
-};
+enum tagMEMPOOL { GdfPool = 9 };
+extern __declspec(thread) tagSYMTAB *tls_11534;
+extern const unsigned __int64 BIT_masks[];
+extern const unsigned __int64 BIT_clear_masks[];
+tagBV *BvAllocPbv(tagMEMPOOL);
+tagSBV *SbvAlloc(tagBV *);
+unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 
-struct Item {
-    unsigned base;               // +0x20
-    unsigned delta;              // +0x24
-    unsigned count;              // +0x28
-};
-
-enum tagMEMPOOL;
-
-tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
-tagBV *__fastcall SbvAlloc(tagBV *like);
-int __cdecl SbvNextEx(void *set, BitPos *pos);
-
-extern unsigned BIT_masks[];
-extern unsigned BIT_clear_masks[];
-extern unsigned g_100013b4[];
-extern unsigned g_100011b4[];
-
-extern __declspec(thread) unsigned char tls_0[0xdf00];
-
-static __forceinline void SetResultBit(tagBV *result, unsigned pos)
+static __forceinline tagSBV *GetOrAddNode(tagBV *result, unsigned long key)
 {
-    unsigned word = pos & ~0x3f;
-    unsigned bit = pos & 0x3f;
-    tagBV **link = &result;
-    while (*link && (*link)->word < word)
-        link = &(*link)->next;
-    if (!*link || (*link)->word != word) {
-        tagBV *fresh = SbvAlloc(result);
-        fresh->word = word;
-        fresh->next = *link;
-        *link = fresh;
+    unsigned long first = key & ~63UL;
+    tagSBV **link = &result->head;
+    tagSBV *node = *link;
+    while (node) {
+        if (node->firstBit >= first) {
+            if (node->firstBit == first)
+                return node;
+            break;
+        }
+        link = &node->next;
+        node = *link;
     }
-    (*link)->lo |= BIT_masks[bit * 2];
-    (*link)->hi |= g_100013b4[bit * 2];
+    node = SbvAlloc(result);
+    node->firstBit = first;
+    node->next = *link;
+    *link = node;
+    return node;
 }
 
-static __forceinline void ClearIterBit(BitPos *pos, unsigned posValue)
+static __forceinline void SetKey(tagBV *result, unsigned long key)
 {
-    unsigned bit = posValue & 0x3f;
-    pos->lo &= BIT_clear_masks[bit * 2];
-    pos->hi &= g_100011b4[bit * 2];
+    GetOrAddNode(result, key)->bits |= BIT_masks[key & 63];
 }
 
-// @ 0x1009ba10 open other: the two SbvNextEx passes and the base/delta comparisons are steered by the profile, which puts several comparison arms in cold blocks; the ordinary build keeps them together
-tagBV *__fastcall GdfCalcUserNonEquivBaseSyms(tagMEMPOOL pool)
+static __forceinline unsigned long NextKey(tagSBV *&node, unsigned __int64 &bits)
 {
-    (void)pool;
-    tagBV *result = BvAllocPbv((tagMEMPOOL)9);
-    unsigned char *tls = tls_0;
-    Global *glob = *(Global **)(tls + 0x11534);
-
-    BitPos posA = {0};
-    int n = SbvNextEx(glob->setA, &posA);
-    while (n != -1) {
-        unsigned idx = (unsigned)n & 0x1f;
-        unsigned wordIdx = (unsigned)n >> 5;
-        Item *list = *(Item **)glob->bitmap[wordIdx];
-        Item *item = (Item *)((unsigned char *)list + 0xc + idx * 0x64);
-
-        if (item->base == item->delta)
-            ClearIterBit(&posA, (unsigned)n);
-        else if (posA.lo || posA.hi) {
-            unsigned bit = (unsigned)n & 0x3f;
-            SetResultBit(result, bit);
-            ClearIterBit(&posA, (unsigned)n);
-        }
-        n = SbvNextEx(glob->setA, &posA);
+    if (!bits) {
+        if (!node || !(node = node->next))
+            return ~0UL;
+        bits = node->bits;
     }
-
-    BitPos posB = {0};
-    n = SbvNextEx(glob->setB, &posB);
-    while (n != -1) {
-        unsigned idx = (unsigned)n & 0x1f;
-        unsigned wordIdx = (unsigned)n >> 5;
-        Item *list = *(Item **)glob->bitmap[wordIdx];
-        Item *item = (Item *)((unsigned char *)list + 0xc + idx * 0x64);
-
-        if (item->base == item->delta)
-            ClearIterBit(&posB, (unsigned)n);
-        else if (posB.lo || posB.hi) {
-            unsigned bit = (unsigned)n & 0x3f;
-            SetResultBit(result, bit);
-            ClearIterBit(&posB, (unsigned)n);
-        }
-        n = SbvNextEx(glob->setB, &posB);
+    unsigned long word, add, index;
+    if ((unsigned long)bits) {
+        add = 0;
+        word = (unsigned long)bits;
+    } else {
+        add = 32;
+        word = (unsigned long)(bits >> 32);
     }
+    unsigned long key;
+    if (!_BitScanForward(&index, word)) {
+        key = ~0UL;
+    } else {
+        index += add;
+        key = node->firstBit + index;
+        bits &= BIT_clear_masks[key & 63];
+    }
+    return key;
+}
 
+static __forceinline void Collect(tagBV *result, tagBV *input)
+{
+    tagSBVNEXTPOS pos;
+    unsigned long key = SbvNextEx(input, &pos);
+    if (key == ~0UL)
+        return;
+    tagSBV *node = pos.node;
+    unsigned __int64 bits = pos.remaining;
+    do {
+        tagSYM *sym = &tls_11534->keyMap[key >> 5]->slots[key & 31];
+        tagSYM *base = sym->base;
+        if (base != sym && (sym->offset > base->offset ||
+                (int)((unsigned)sym->size + sym->offset) < (int)((unsigned)base->size + base->offset)))
+            SetKey(result, sym->key);
+        key = NextKey(node, bits);
+    } while (key != ~0UL);
+}
+
+// @ 0x1009ba10 open 85% layout: sparse insertion and end-of-node branches are out of line in the original
+tagBV *GdfCalcUserNonEquivBaseSyms(tagMEMPOOL)
+{
+    tagBV *result = BvAllocPbv(GdfPool);
+    result->pool = GdfPool;
+    Collect(result, tls_11534->frameKeys);
+    Collect(result, tls_11534->field_44);
     return result;
 }
