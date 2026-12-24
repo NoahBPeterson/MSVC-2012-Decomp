@@ -1,5 +1,5 @@
 // SSA peepholes: late pattern rewrites.
-#include "fleet/tuple_s011.h"
+#include "tuple.h"
 
 // @ 0x10112630 forced 0,1,2,4,5,3
 void SsaMarkIndirPhi(Tuple *phi, Tuple *operand)
@@ -227,6 +227,8 @@ struct tagSYM {
     int field_18;
     int field_1c;
     unsigned field_20;
+    char field_24[0x20];
+    unsigned char field_44;
 };
 
 struct ScalarList {
@@ -352,11 +354,153 @@ int SsaOptHshEa(Tuple *t)
     return tls_114a4;
 }
 
-// @ 0x101e5b10 open other: large instruction hash function with many opcode cases not yet reconstructed
-__declspec(noinline) int SsaOptHshInstr(Tuple *t) { return 0; }
+extern const unsigned long RegAttrib[];
+Tuple *SsaDeriveLvalDef(Tuple *t);
+int SsaCmpOpLeafs(Tuple *a, Tuple *b);
 
-// 0x101e5640 SsaGoptPopTup: not yet reconstructed (MSVC name-compression mismatch prevents declaring the exact symbol)
+// Two returns keep the masks as values (docs/codegen.md, a kind test).
+static __forceinline int LeafKind(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
 
-// @ 0x101e60f0 open other: thread-kill-actions walk not yet reconstructed
-// Not under its name: c2 would see the empty body and drop the calls to SsaThreadKillActions above.
-void sub_101e60f0(Tuple *t, tagOPTRENAME *ren, int flag) {}
+// The `__assume`, true because t was just read, makes the compiler shift again.
+static __forceinline int MemRefKind(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    int mask = (1 << kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline bool TrackedSource(Tuple *leaf)
+{
+    if (!LeafKind(leaf) && !MemRefKind(leaf))
+        return false;
+    return !(leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 &&
+             (RegAttrib[leaf->reg->field_20] & 4));
+}
+
+// @ 0x101e5b10 open 89% regalloc: the source pointer stays in esi rather than edx across the lvalue helper and the two search loops have different block order
+__declspec(noinline) int SsaOptHshInstr(Tuple *t)
+{
+    unsigned sum = 0;
+    for (Tuple *src = t->src; src; src = src->next) {
+        if (!TrackedSource(src))
+            continue;
+        Tuple *def = src->prev;
+        if (def) {
+            if ((def->field_14 & 3) == 2 && ((1u << def->kind) & 6) && def->sym->field_18)
+                def = SsaDeriveLvalDef(def);
+        } else {
+            def = src;
+        }
+        sum += (unsigned)tls_11488[(unsigned)def->field_14 >> 2];
+    }
+    unsigned bucket = (sum + t->opcode) % 0xd3;
+    SsaHashNode *node = tls_11494[bucket];
+    if (Tuple::IsOpcodeCommutative(t->opcode)) {
+        // Each stored operand must match some operand of the incoming instruction.
+        int found = 0;
+        for (; node; node = node->next) {
+            if (node->tuple->opcode != t->opcode)
+                continue;
+            Tuple *a;
+            for (a = node->tuple->src; a; a = a->next) {
+                for (Tuple *b = t->src; b; b = b->next) {
+                    if (SsaCmpOpLeafs(a, b)) {
+                        found = 1;
+                        break;
+                    }
+                }
+                if (!found)
+                    break;
+                found = 0;
+            }
+            if (!a)
+                return node->hash;
+        }
+    } else {
+        // Equal opcodes supply the arity. The walk stops when either list ends.
+        for (; node; node = node->next) {
+            if (node->tuple->opcode != t->opcode)
+                continue;
+            Tuple *a = node->tuple->src, *b = t->src;
+            while (a && b) {
+                if (!SsaCmpOpLeafs(a, b))
+                    break;
+                a = a->next;
+                b = b->next;
+            }
+            if (!a || !b)
+                return node->hash;
+        }
+    }
+    node = (SsaHashNode *)getmem(0x17, sizeof(SsaHashNode));
+    node->hash = ++tls_114a4;
+    node->tuple = t;
+    node->next = tls_11494[bucket];
+    tls_11494[bucket] = node;
+    return tls_114a4;
+}
+
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
+extern __declspec(thread) SsaKillObject **tls_11484;
+
+static __forceinline bool ScalarSource(Tuple *leaf)
+{
+    if (NoCodeGenPass.value)
+        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->field_44 & 4));
+    if (leaf->kind == 1)
+        return true;
+    if (leaf->kind != 2)
+        return false;
+    tagSYM *sym = leaf->sym;
+    if (((tagSYM *)sym->field_c)->field_10)
+        return false;
+    // Compare the class in memory at each test, as in the scalar checks in core.cpp.
+    volatile unsigned char *kind = &sym->kind;
+    return (*kind == 3 || *kind == 4 || *kind == 5 || *kind == 6)
+        && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+}
+
+// @ 0x101e60f0 open 91% frame: the original allocates one more slot and derives the rename table from the TLS block at offset eight
+__declspec(noinline) void SsaThreadKillActions(Tuple *t, tagOPTRENAME *renamed, int flag)
+{
+    for (Tuple *src = t->src; src; src = src->next) {
+        if (!TrackedSource(src))
+            continue;
+        if (flag == 2 && ScalarSource(src) && (src->field_14 & 3) == 1)
+            continue;
+        if (src->kind != 6 && !LeafKind(src))
+            continue;
+        if ((src->field_14 & 3) == 1)
+            continue;
+        Tuple *def = src->prev;
+        SsaKillObject *top;
+        if (def) {
+            if (ScalarSource(src) && (def->field_14 & 3) == 1)
+                continue;
+            if ((def->field_14 & 3) == 2)
+                def = SsaDeriveLvalDef(def);
+            top = tls_11484[(unsigned)def->field_14 >> 2];
+        } else {
+            top = tls_11484[(unsigned)src->field_14 >> 2];
+        }
+        tagKillAct *action = (tagKillAct *)getmem(0x18, sizeof(tagKillAct));
+        action->object = (SsaKillObject *)renamed;
+        tagKillAct *old = top->child;
+        top->child = action;
+        if (old)
+            action->next = old;
+        else
+            action->next = 0;
+    }
+}

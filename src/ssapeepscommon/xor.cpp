@@ -1,16 +1,24 @@
-#include "ssa.h"
+#include "tuple.h"
 
-struct SsaDefUses { unsigned count; unsigned capacity; void *list; };
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[3];
+    tagSYM *root;
+    char field_10[0x10];
+    unsigned number;
+    char field_24[0x64 - 0x24];
+};
+
+struct SsaUse { Tuple **link; Tuple *instruction; };
+struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 extern __declspec(thread) SsaDefUses *tls_114cc;
+void SsaRemoveUse(unsigned id, Tuple **link);
+void PpSsaTupRemove(Tuple *instruction);
 extern const unsigned long RegAttrib[];
 
-void __fastcall SsaRemoveUse(unsigned id, Tuple *use);
-void __fastcall PpSsaTupRemove(Tuple *);
-
-// Turn x ^ x into zero when the two sources are the same register-defined
-// value and no intervening use keeps it alive.
-// @ 0x1019f400 open layout: the original sends the opcode and use-list checks to a cold piece; the build keeps them in the main chain
-int __fastcall PpSsaXOR(Tuple *t, Tuple **out)
+// @ 0x1019f400 open 85% layout: the validation and unlink loops remain in line, with three extra frame slots
+int PpSsaXOR(Tuple *t, Tuple **out)
 {
     Tuple *dst = t->dst;
     Tuple *src = t->src;
@@ -21,29 +29,39 @@ int __fastcall PpSsaXOR(Tuple *t, Tuple **out)
         return 0;
     if (next->kind != 1 || !next->reg || next->reg->kind != 1)
         return 0;
-    unsigned a = dst->reg->number;
-    unsigned b = src->reg->number;
-    unsigned c = next->reg->number;
-    if (a != c || a != b)
+    unsigned srcNo = src->reg->root->number;
+    unsigned dstNo = dst->reg->root->number;
+    if (srcNo != next->reg->root->number || srcNo != dstNo)
         return 0;
-    if (RegAttrib[src->reg->number] & 4)
+    if ((RegAttrib[dst->reg->number] & 4) || !dst->prev)
         return 0;
-    if (!dst->prev)
-        return 0;
-    unsigned id = dst->field_14 >> 2;
-    SsaDefUses *du = &tls_114cc[id];
-    if (!du || du->count == 0)
-        return 0;
-    Tuple *use = ((Tuple **)du->list)[0];
-    unsigned op = use->opcode;
-    if (op != 0x159 && op != 0x5e && op != 0x62 && op != 0x13b &&
-        op != 0x14c && op != 0x14f && op != 0x328 && op != 0x33c)
-        return 0;
-    for (unsigned i = 0; i < du->count; ++i) {
-        Tuple *u = ((Tuple **)du->list)[i];
-        if (u->src && u->src->kind == 1)
-            SsaRemoveUse(id, u);
-        u->prev = 0;
+
+    // Check the entire use list before unlinking any of its operands.
+    unsigned id = (unsigned)dst->field_14 >> 2;
+    SsaUse *use = tls_114cc[id].list;
+    for (unsigned i = 0; i < tls_114cc[id].count; ++i, ++use) {
+        Tuple *u = use->instruction;
+        switch (u->opcode) {
+        case 0x5e: case 0x62:
+            if (u->dst->reg->root->number != dstNo || u->src == *use->link)
+                return 0;
+            break;
+        case 0x13e: case 0x151: case 0x154: case 0x159:
+        case 0x328: case 0x33c: case 0x33e: case 0x342:
+            if (u->src->kind == 1 || u->dst->kind != 1)
+                return 0;
+            break;
+        default:
+            return 0;
+        }
+    }
+
+    for (unsigned i = 0; i < tls_114cc[id].count; ) {
+        Tuple **link = tls_114cc[id].list[i].link;
+        SsaRemoveUse(id, link);
+        (*link)->prev = 0;
+        if (tls_114cc[id].list[i].link == link)
+            ++i;
     }
     *out = t->next;
     PpSsaTupRemove(t);

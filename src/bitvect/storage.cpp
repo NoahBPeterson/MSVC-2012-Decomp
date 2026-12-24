@@ -52,7 +52,7 @@ static __forceinline void ReturnList(tagBV *bv)
     }
 }
 
-// @ 0x100d7150 forced 0,4,5,6,7,10,11,8,2,1,3,9; counts entry=10000 fill; reg pool edi; recalc t192 on; reg t188 ebx; reg t186 edx
+// @ 0x100d7150 forced 0,4,5,6,7,10,11,8,2,1,3,9; counts entry=10000 fill; reg pool edi; reg t188 ebx; reg t186 edx
 void SbvFreeList(tagBV *bv)
 {
     ReturnList(bv);
