@@ -61,7 +61,7 @@ static __forceinline unsigned char DimensionMask(Subscript *s)
 
 // Start with one group per real dimension. Coefficients that mention
 // the same loop join groups and no longer use the separable test.
-// @ 0x100ed150 forced 0,1,11,12,14,15,2,3,4,5,6,16,17,20,21,27,28,22,23,24,18,19,7,8,9,10,13,25,26/29,30,31,32; counts entry=1000 fill L7#2=1/9 L32#1=1/99; speed off; reg _bit$1 ebx; reg _i$1 esi; prio _first$1 16; slot tv493 -12; slot _y$2$3822 -8; order 2 2 < 1
+// @ 0x100ed150 forced 0,1,11,12,14,15,2,3,4,5,6,16,17,20,21,27,28,22,23,24,18,19,7,8,9,10,13,25,26/29,30,31,32; counts entry=1000 fill L7#2=1/9 L32#1=1/99; speed off; reg _bit$1 ebx; reg _i$1 esi; prio _first$1 16; slot tv493 -12; slot _y$2$3807 -8; order 2 2 < 1
 int DataDependence::DD_PartitionSubscripts(unsigned char *const groups, tagDDReference *a,
                                           tagDDReference *b, int depth, Tuple **const)
 {
@@ -121,21 +121,6 @@ int DataDependence::DD_PartitionSubscripts(unsigned char *const groups, tagDDRef
     return n;
 }
 
-// The assertion keeps each compare with zero a compare of the member in memory.
-static __forceinline Coefficient *Coefficients(Subscript *s)
-{
-    Coefficient *value = s->coefficients;
-    __assume(s != 0);
-    return value;
-}
-
-static __forceinline int FieldC(Subscript *s)
-{
-    int value = s->field_c;
-    __assume(s != 0);
-    return value;
-}
-
 // A stand-in for the function of subq_100eccc0.cpp: what it reads and what it leaves
 // alone (the last but one parameter) decides which arguments its caller passes.
 bool DataDependence::DD_TestSeparableDependence(int n, char *const levels, int dimension,
@@ -156,11 +141,16 @@ bool DataDependence::DD_TestSeparableDependence(int n, char *const levels, int d
     return n != 0;
 }
 
-// @ 0x100ecb90 open 95% regalloc: one zero is kept in a register for the two stores that clear `groups`, the first call and the count; the original has `and [m], 0` twice, `push 0`, and a zero of its own for the count. It does so here when the count is volatile, or when groups is cleared as two floats (but with fldz). No assertion or barrier in between and no spelling of the clearing splits it; the call of DD_CreateReferencePairEdges2 needs conv dead=2,3,6
+// One mask of dimensions for each group of subscripts. A struct: /GS puts it below the plain array `levels`.
+struct SubscriptGroups {
+    unsigned char masks[8];
+};
+
+// @ 0x100ecb90 forced 0,2,4,5,6,8,9,10,7,11,12,13,14,3/1; conv ?DD_CreateReferencePairEdges2@DataDependence@@CIXPAUtagDDReference@@0HQAPAVTuple@@PAUDVLIST@@PAV3@H@Z dead=2,3,6; shrinkwrap off
 void DataDependence::DD_TestAndAddEdges(tagDDReference *a, tagDDReference *b, Tuple *, DVLIST *scratch)
 {
     Tuple *loops[8];
-    unsigned char groups[8] = {};
+    SubscriptGroups groups = {};
     char levels[8];
     int depth;
     if (!DD_DetermineCommonLoops(a, b, loops, &depth)) {
@@ -178,25 +168,33 @@ void DataDependence::DD_TestAndAddEdges(tagDDReference *a, tagDDReference *b, Tu
         DD_CreateReferencePairEdges2(a, b, depth, loops, list, 0, 0);
         return;
     }
-    DD_PartitionSubscripts(groups, a, b, depth, loops);
+    DD_PartitionSubscripts(groups.masks, a, b, depth, loops);
     Subscript *x = (Subscript *)a->statement->field_14;
     Subscript *y = (Subscript *)b->statement->field_14;
     unsigned lastLevel, unused;
     int dimension = 0;
-    Tuple *volatile loop = 0;       // volatile: its zero is stored, not kept in a register with the others
-    for (; x && y; x = x->next, y = y->next) {
-        if ((Coefficients(x) || !FieldC(x)) && !x->field_30[2]) {
-            ++dimension;
-            int n = DD_AnalyzeSubscripts(x, y, levels);
-            if (!DD_TestSeparableDependence(n, levels, dimension, a, x, b, y, depth, loops,
-                                            scratch, &list, &lastLevel, &unused, (Tuple **)&loop))
-                return;
+    Tuple *loop = 0;
+    __assume(x != 0);               // a reference that gets here has a subscript: the first round does not test x
+    while (x && y) {
+        // The step is written on both paths. c2 merges the two, but only after it has counted the uses of y,
+        // and that count decides the stack slots.
+        if ((!x->coefficients && x->field_c) || x->field_30[2]) {
+            x = x->next;
+            y = y->next;
+            continue;
         }
+        ++dimension;
+        int n = DD_AnalyzeSubscripts(x, y, levels);
+        if (!DD_TestSeparableDependence(n, levels, dimension, a, x, b, y, depth, loops,
+                                        scratch, &list, &lastLevel, &unused, &loop))
+            return;
+        x = x->next;
+        y = y->next;
     }
     DD_CreateReferencePairEdges2(a, b, depth, loops, list, loop, dimension);
 }
 
-// @ 0x100ec9f0 forced 0,1,2,3,4,5,10,6,7,8,9,11,12,13,14,20,23,24,25,26,27,28,29,30,16,17,18,19,22,15,31,32,21; frame align pad; counts entry=1000 fill L29#1=1/999 L29#2=1/999 L29#3=999/1; speed off; slot _scratch$1$3876 -8; slot _fallback$1$3879 -12; slot tv387 -16; order 0 8 < 6
+// @ 0x100ec9f0 forced 0,1,2,3,4,5,10,6,7,8,9,11,12,13,14,20,23,24,25,26,27,28,29,30,16,17,18,19,22,15,31,32,21; frame align pad; counts entry=1000 fill L29#1=1/999 L29#2=1/999 L29#3=999/1; speed off; slot _scratch$1$3851 -8; slot _fallback$1$3854 -12; slot tv387 -16; order 0 8 < 6
 void DataDependence::DD_TestReferences(tagFUNC *, Tuple *loop, bool *failed)
 {
     AliasClass *table = (AliasClass *)((VectInfo *)loop->field_3c)->field_a4;
