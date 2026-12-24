@@ -1,5 +1,8 @@
 // build: /O2
 // The renaming of one instruction's operands while a loop is walked: only those nothing else can reach.
+#include "accessors.h"
+CHECKED_READ(kind)
+
 struct tagSYM;
 struct tagBLOCK;
 class Tuple {
@@ -56,7 +59,7 @@ static __forceinline int KindMask(unsigned char kind, int kinds)
 
 static __forceinline bool IsTracked(Tuple *leaf)
 {
-    return (KindMask(leaf->kind, 6) || KindMask(leaf->kind, 0x60))
+    return (KindMask(Read_kind(leaf), 6) || KindMask(Read_kind(leaf), 0x60))
         && !(leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (RegAttrib[leaf->reg->number] & 4));
 }
 
@@ -67,7 +70,7 @@ static __forceinline bool IsUnaliased(Tuple *leaf)
         return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4);
     return leaf->kind == 1
         || leaf->kind == 2 && !leaf->sym->symbol->field_10
-            && (leaf->sym->kind == 4 || leaf->sym->kind == 3 || leaf->sym->kind == 5 || leaf->sym->kind == 6)
+            && (Read_kind(leaf->sym) == 4 || Read_kind(leaf->sym) == 3 || Read_kind(leaf->sym) == 5 || Read_kind(leaf->sym) == 6)
             && (!(leaf->sym->field_9 & 2) || !(leaf->sym->field_a & 0x80));
 }
 // The same with the kinds in another order, as the original tests them for a destination.
@@ -77,7 +80,7 @@ static __forceinline bool IsUnaliasedDst(Tuple *leaf)
         return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4);
     return leaf->kind == 1
         || leaf->kind == 2 && !leaf->sym->symbol->field_10
-            && (leaf->sym->kind == 3 || leaf->sym->kind == 4 || leaf->sym->kind == 5 || leaf->sym->kind == 6)
+            && (Read_kind(leaf->sym) == 3 || Read_kind(leaf->sym) == 4 || Read_kind(leaf->sym) == 5 || Read_kind(leaf->sym) == 6)
             && (!(leaf->sym->field_9 & 2) || !(leaf->sym->field_a & 0x80));
 }
 
