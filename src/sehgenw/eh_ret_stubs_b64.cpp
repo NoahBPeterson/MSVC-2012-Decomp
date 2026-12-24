@@ -86,7 +86,7 @@ tagSYMBOL *__fastcall newlabel();
 
 static __forceinline unsigned short SizeOf(const TupleType &type) { return type.bits & 0xfff; }
 
-// @ 0x101b0ca0 open 92% frame: 0x10 frame against 0xc; the original drops dead arguments (Remove's second, MakeReturn's unused Tuple) and its block order is the profile's
+// @ 0x101b0ca0 open 92% regalloc: with the dead arguments dropped (Remove dead=1, MakeReturn dead=2), layout 0,6,7,8,10,11,15,16,18,19,20,21,23,24,17/9,12,13,14,22,1,2,3,4,5, reg func=ebx, reg t574=eax and slots prev -4, var -8, t 8, what differs is that the original reloads var before the last use ahead of the loop, so the three register choices for the type argument's address alternate the other way, and one push ebx sits after mov edx, esi
 void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC *func)
 {
     if (list->tuple->type.bits == g_103fa154.bits) {
