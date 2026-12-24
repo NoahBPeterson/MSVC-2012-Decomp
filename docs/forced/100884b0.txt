@@ -1,0 +1,9 @@
+# LurClassifyNests (src/lowerw/savant_b21.cpp). The profile is a guess: the loop runs often, its test was not copied in
+# front of it, and the parts that the original keeps apart never ran. The link drops the third argument of
+# LurPreprocessFor, which is not read.
+conv ?LurPreprocessFor@@YIXPAUtagLOOP@@PAUtagBLOCK@@PAVTuple@@@Z dead=2
+frame ?LurClassifyNests@@YIHPAUtagFUNC@@PAUtagLOOP@@@Z align pad
+counts ?LurClassifyNests@@YIHPAUtagFUNC@@PAUtagLOOP@@@Z entry=100000 @1=1 @2=1000 @13=1 @14=0 @61=1 @62=0 @97=1 @98=0 bi@1.0=0:0:0 fill
+speed ?LurClassifyNests@@YIHPAUtagFUNC@@PAUtagLOOP@@@Z off
+reg ?LurClassifyNests@@YIHPAUtagFUNC@@PAUtagLOOP@@@Z _tag$1 edx
+reg ?LurClassifyNests@@YIHPAUtagFUNC@@PAUtagLOOP@@@Z t318 eax

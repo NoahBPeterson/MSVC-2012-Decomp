@@ -1,102 +1,131 @@
-// mod.obj: ModReplaceL2Ssr - nw takes old's place in the L2 tables.
-// Reference: MSVC-2005-Decomp\c2\mod.c:691 (same function in the 2005 compiler).
+// ModReplaceL2Ssr from mod.obj: puts a symbol into the place of another one in the module's symbol table.
 
+struct tagMODULE {
+    char field_0[0x398];
+    unsigned char flags398;         // 0x398
+};
 #pragma pack(push, 1)
 struct tagSYMBOL {
-    tagSYMBOL *hashNext;   // 0x00
-    char *name;            // 0x04
-    void *module;          // 0x08
+    tagSYMBOL *hashNext;            // 0x00
+    char *name;                     // 0x04
+    tagMODULE *module;              // 0x08
     char field_c[0x1c];
-    unsigned key;          // 0x28
+    unsigned long key;              // 0x28
     char field_2c[8];
-    unsigned char cls;     // 0x34
+    unsigned char symbolClass;      // 0x34
     char field_35[6];
-    unsigned attr;         // 0x3b
+    unsigned flags;                 // 0x3b
 };
 #pragma pack(pop)
 
-extern tagSYMBOL **L2Symtab;
-extern tagSYMBOL **L2ReplacedSymtab;
-extern void *g_103e81b4;   // SsrListModule
+struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
+struct tagL2REPLACEDSYMTAB { tagSYMBOL *buckets[0x200]; };
+extern tagL2SYMTAB L2Symtab;
+extern tagL2REPLACEDSYMTAB L2ReplacedSymtab;
+extern tagMODULE *g_103e81b4;               // the module whose symbols are kept in a list
 
-void __fastcall ModMergeL2Ssr(tagSYMBOL *, tagSYMBOL *);
-tagSYMBOL *__fastcall get_import_helper(tagSYMBOL *);
-void __fastcall remove_import(tagSYMBOL *);
-void __fastcall ModDeleteSsrInNameSymtab(tagSYMBOL *);
-tagSYMBOL *__fastcall ModReplaceL2Ssr(tagSYMBOL *, tagSYMBOL *, int);
-void __fastcall ModRemoveFromSsrList(tagSYMBOL *);
-void __fastcall ModDeleteSsrInL2Symtab(tagSYMBOL *);
-void __fastcall RemoveEntry(void *, tagSYMBOL *);
-void __fastcall SSSetKey(tagSYMBOL *, unsigned);
-void __fastcall SsrFree(tagSYMBOL *);
-int __fastcall ModNewSymHasMoreMetaInfo(tagSYMBOL *, tagSYMBOL *);
-void __fastcall ModPatchSegmentName(tagSYMBOL *);
-void __fastcall ModAddToSsrList(tagSYMBOL *);
-void __fastcall SSSetIsWpaNoRestrict(int);
-extern __declspec(thread) void *tls_858;
+class FESYMMAP {
+public:
+    int RemoveEntry(tagSYMBOL *symbol);
+};
+extern __declspec(thread) FESYMMAP tls_858;
 
-// @ 0x100f4470 open 78% frame: the original aligns the frame (and esp,-8; push ecx) - an LTCG-owned choice - and
-// its cold blocks (import path, same-module cleanup) are moved away by the profile; register roles also differ.
-tagSYMBOL *__fastcall ModReplaceL2Ssr(tagSYMBOL *old, tagSYMBOL *nw, int flag)
+void ModMergeL2Ssr(tagSYMBOL *to, tagSYMBOL *from);
+tagSYMBOL *get_import_helper(tagSYMBOL *symbol, int);
+tagSYMBOL *remove_import(tagSYMBOL *symbol);
+void ModDeleteSsrInNameSymtab(tagSYMBOL *symbol);
+void ModRemoveFromSsrList(tagSYMBOL *symbol);
+void ModDeleteSsrInL2Symtab(tagSYMBOL *symbol);
+unsigned long SSSetKey(tagSYMBOL *symbol, unsigned long key);
+int SsrFree(tagSYMBOL *symbol);
+int ModNewSymHasMoreMetaInfo(tagSYMBOL *old, tagSYMBOL *replacement);
+void ModPatchSegmentName(tagSYMBOL *symbol);
+void ModAddToSsrList(tagSYMBOL *symbol);
+unsigned SSSetIsWpaNoRestrict(tagSYMBOL *symbol, unsigned value);
+
+static __forceinline unsigned Flag(tagSYMBOL *symbol, int bit)
 {
-    tagSYMBOL **link;
-    unsigned imp;
-
-    ModMergeL2Ssr(nw, old);
-    imp = (old->attr >> 11) & 1;
-    if (imp == 0 || (nw->attr & 0x400) != 0) {
-        if ((old->attr & 0x400) != 0 && imp == 0 && (nw->attr & 0x400) != 0)
-            remove_import(old);
-    } else {
-        tagSYMBOL *p = get_import_helper(old);
-        if (p != 0) {
-            remove_import(old);
-            if (old->module != nw->module) {
-                char *t = old->name;
-                old->name = nw->name;
-                nw->name = t;
-                ModPatchSegmentName(nw);
-            }
-            ModDeleteSsrInNameSymtab(old);
-            ModReplaceL2Ssr(p, nw, 1);
-            ModRemoveFromSsrList(old);
-            old->attr &= ~0x800u;
-            ModDeleteSsrInL2Symtab(old);
-            SSSetKey(old, 0);
-            SsrFree(old);
-            return nw;
-        }
-    }
-    link = &L2Symtab[((old->key >> 16) ^ old->key) & 0x3fff];
-    while (*link != old)
-        link = &(*link)->hashNext;
-    *link = nw;
-    nw->hashNext = old->hashNext;
-    SSSetKey(nw, old->key);
-    if (old->module != nw->module) {
-        if (flag != 0) {
-            char c = old->cls;
-            old->hashNext = L2ReplacedSymtab[old->key & 0x1ff];
-            L2ReplacedSymtab[old->key & 0x1ff] = old;
-            if (c == 4 && ModNewSymHasMoreMetaInfo(old, nw)) {
-                old->attr |= 0x400000;
-                nw->name = old->name;
-            }
-        }
-        if (((nw->attr ^ old->attr) & 0x400) == 0
-            || (*((unsigned char *)old->module + 0x398) & 2) != 0 && old->cls == 4) {
-            char *t = old->name;
-            old->name = nw->name;
-            nw->name = t;
-            ModPatchSegmentName(nw);
-        }
-    } else {
-        RemoveEntry(&tls_858, old);
-        SSSetKey(old, 0);
-        SsrFree(old);
-    }
-    if (nw->module == g_103e81b4)
-        ModAddToSsrList(nw);
-    return nw;
+    unsigned flag = symbol->flags >> bit & 1;
+    __assume(symbol != 0);
+    return flag;
 }
 
+static __forceinline void SwapNames(tagSYMBOL *old, tagSYMBOL *replacement)
+{
+    char *name = old->name;
+    old->name = replacement->name;
+    replacement->name = name;
+    ModPatchSegmentName(replacement);
+}
+
+static __forceinline void FreeSymbol(tagSYMBOL *symbol)
+{
+    tls_858.RemoveEntry(symbol);
+    SSSetKey(symbol, 0);
+    SsrFree(symbol);
+}
+
+// @ 0x100f4470 forced 0,1,2,4,3,5,6,7,15,8,9,10,11,12,13,14~/16,17,18,19,20,21,22,23,25,26,27,28,29,30,31,24; counts entry=1000 fill L5#1=1000/0 L5#2=0/0 L7=0/0 L9=0/0 L19=1000/0 L21#1=0/0 L21#2=0/0 L27=900/100 L34=1000/0 L38=500/500 L44#1=400/100 L44#2=50/50 L45=450/0 L46=0/0 L56#1=1000/0 L56#2=0/0 L56#3=0/0 L59=500/500; speed off; frame align on; conv ?get_import_helper@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; conv ?SSSetIsWpaNoRestrict@@YIIPAUtagSYMBOL@@I@Z dead=0; conv ?ModDeleteSsrInL2Symtab@@YIXPAUtagSYMBOL@@@Z dead=0
+tagSYMBOL *__fastcall ModReplaceL2Ssr(tagSYMBOL *old, tagSYMBOL *replacement, int keepOld)
+{
+    ModMergeL2Ssr(replacement, old);
+    unsigned hasHelper = Flag(old, 11);
+    if (hasHelper &&
+        !Flag(replacement, 10)) {
+        tagSYMBOL *helper = get_import_helper(old, 0);
+        if (helper) {
+            remove_import(helper);
+            if (old->module != replacement->module)
+                SwapNames(old, replacement);
+            ModDeleteSsrInNameSymtab(helper);
+            ModReplaceL2Ssr(helper, replacement, 1);
+            ModRemoveFromSsrList(old);
+            old->flags &= ~0x800;
+            ModDeleteSsrInL2Symtab(old);
+            FreeSymbol(old);
+            return replacement;
+        }
+    } else if (old->flags & 0x400) {
+        if (!hasHelper &&
+            (replacement->flags & 0x400))
+            remove_import(old);
+    }
+
+    tagSYMBOL **link = &L2Symtab.buckets[(old->key >> 16 ^ old->key) & 0x3fff];
+    tagSYMBOL *entry = *link;
+    while (entry != old) {
+        link = &entry->hashNext;
+        entry = entry->hashNext;
+    }
+    *link = replacement;
+    replacement->hashNext = entry->hashNext;
+    SSSetKey(replacement, entry->key);
+    if (old->module == replacement->module) {
+        ModRemoveFromSsrList(entry);
+        FreeSymbol(old);
+    } else {
+        if (keepOld) {
+            unsigned bucket = entry->key & 0x1ff;
+            entry->hashNext = L2ReplacedSymtab.buckets[bucket];
+            L2ReplacedSymtab.buckets[bucket] = entry;
+            unsigned char symbolClass = old->symbolClass;
+            if (symbolClass == 4 ||
+                symbolClass == 1) {
+                if (ModNewSymHasMoreMetaInfo(old, replacement)) {
+                    if (symbolClass == 4)
+                        old->flags |= 0x400000;
+                    else
+                        SSSetIsWpaNoRestrict(old, 1);
+                    replacement->name = old->name;
+                }
+            }
+        }
+        if (!((replacement->flags ^ old->flags) & 0x400) ||
+            ((old->module->flags398 & 2) &&
+             old->symbolClass == 4))
+            SwapNames(old, replacement);
+    }
+    if (replacement->module == g_103e81b4)
+        ModAddToSsrList(replacement);
+    return replacement;
+}

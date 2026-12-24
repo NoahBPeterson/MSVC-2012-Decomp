@@ -453,7 +453,7 @@ static __forceinline int IsObjectWrite(Tuple *t)
 }
 
 // 1 when the function is too big for the interference pass; else how many pragmas 0x598 with a number it has, and one.
-// @ 0x1010be60 open 88% regalloc: with t, next and src forced to esi, ebx and edi the flow graph is the original's but for one copied `noThrow = 0` block; left are the spilled root and symbol of CanBeRestrict, stack slots and the order of a few loads
+// @ 0x1010be60 open 88% regalloc: with t, next and src forced to esi, ebx and edi the flow graph is the original's but for one copied `noThrow = 0` block; left are root and symbol of CanBeRestrict (rebuilt here, spilled in the original), stack slots and the order of a few loads; tried single reg, prio and spill lines
 unsigned ComputeAddressTaken(tagFUNC *func, Tuple *t)
 {
     unsigned result = 1;
