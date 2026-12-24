@@ -40,33 +40,45 @@ struct tagFUNC {
 tagSYMBOL *__fastcall new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
 char *getmem(unsigned, unsigned);
 
+// Whether segments of this class are kept in the function's list.
+static __forceinline bool IsListedClass(int cls, tagSYMBOL *sym, unsigned char kind)
+{
+    if (cls == 0x12)
+        return true;
+    if (cls > 0x12) {
+        switch (cls) {
+        case 0x1b: case 0x20: case 0x22: case 0x23: case 0x24:
+            return true;
+        }
+        return false;
+    }
+    switch (cls) {
+    case 1: case 3: case 4: case 5: case 0xb:
+        return true;
+    case 0x11:
+        return kind != 9 && (sym->field_3f & 0xe) == 0xe;
+    }
+    return false;
+}
+
 // The associated segment of a symbol: an entry of the function's list, made
 // with new_assocseg when the symbol's class asks for one or it is not there yet.
-// @ 0x10116ce0 open 97% layout: the profiled build's switch tree tests 0x12 before the >0x12 branch and keeps the list test at the loop top; the blocks stand in another order
+// @ 0x10116ce0 open 97% layout: with layout 0,1,2,7,8,10,11,17,18,19,20,21,24,4,5,32,25,28,29,26,30,31,27,3,6,9,22,23/12,13,14,15,16 one thing is left: the head merge above the flags test hoists `mov edx, edi` and `mov ecx, esi`, the original only the first; headmerge L6#1 off keeps both down. Tried: owner->field_c or a copy as the argument, one shared call for 5, a conditional 5/8, order and copyprop/cse lines
 tagSYMBOL *__fastcall get_assocseg(tagSYMBOL *owner, tagSYMBOL *sym, tagFUNC *func)
 {
     unsigned char kind = sym->field_34;
     tagSYMBOL *target = kind == 9 ? sym : sym->field_c;
     tagSYMBOL *seg = owner->field_c;
     if (owner->field_34 != 4) {
-        if (owner->flags & 0x20000000)
-            return new_assocseg(seg, target, 8);
-        return new_assocseg(seg, target, 5);
+        if (!(owner->flags & 0x20000000))
+            return new_assocseg(seg, target, 5);
+        return new_assocseg(seg, target, 8);
     }
     int cls = target->field_4c;
     if (kind != 9 && (sym->field_3f & 0xe) == 0xe)
         cls = 0x11;
-    switch (cls) {
-    case 1: case 3: case 4: case 5: case 0xb: case 0x12:
-    case 0x1b: case 0x20: case 0x22: case 0x23: case 0x24:
-        break;
-    case 0x11:
-        if (kind != 9 && (sym->field_3f & 0xe) == 0xe)
-            break;
-        // fall through
-    default:
+    if (!IsListedClass(cls, sym, kind))
         return new_assocseg(seg, target, 5);
-    }
     AssocSegNode *node = func->assoc;
     while (node) {
         if (node->key == target)
