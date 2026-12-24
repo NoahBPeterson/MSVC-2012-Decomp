@@ -2,6 +2,8 @@
 #include "datasets.h"
 
 tagSYMBOL *PogoGetVCallSymbol(unsigned);
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 CHECKED_READ(flags)
 
 // The callee of each block of a function, or null; it sits in the function's profile data.
@@ -15,7 +17,7 @@ static __forceinline __int64 BlockCount(tagPOGODATASET *ds, int i)
     return 0;
 }
 
-// @ 0x10218ce0 open 98% regalloc: the original keeps the callee node across the multiply and reads its profile data again
+// @ 0x10218ce0 exact
 void PogoPrepDynamicInfoDataSet(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
 {
     tagPOGOFUNCDATA *pogo = cg->pogo;
@@ -28,7 +30,9 @@ void PogoPrepDynamicInfoDataSet(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
             if (count) {
                 callee->node->pogo->count += count;
                 tagCALLGRAPHNODE *node = callee->node;
-                node->pogo->dynamicInstructions += node->pogo->field_5c * count;
+                __int64 instructions = node->pogo->field_5c * count;
+                _ReadWriteBarrier(); // the original reads the profile data again after the multiply
+                node->pogo->dynamicInstructions += instructions;
             }
         } else if (!FPogoNotOptEditedFunc.value && callee && !(callee->node->pathsDone) &&
                    !(Read_flags(callee->node) & 0x2000)) {
