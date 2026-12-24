@@ -65,5 +65,3 @@ void sub_1023f090() {}
 // @ 0x1023e180 open other: walks function tuples and internal helpers
 void sub_1023e180() {}
 
-// @ 0x1023fd20 open other: PDB/DIA line-number reader
-void sub_1023fd20() {}
