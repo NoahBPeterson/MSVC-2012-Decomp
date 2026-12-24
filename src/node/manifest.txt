@@ -1,2 +1,3 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 node/construct.cpp  ?construct@?$UTCPoolAllocatorBase@UOriginalTR@TypeSystem@@@@QBEXQAUOriginalTR@TypeSystem@@ABU23@@Z  100f2e10
+node/initializers.cpp  sub_102848f0  102848f0

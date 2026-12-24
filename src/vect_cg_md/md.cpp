@@ -56,59 +56,6 @@ void VECT_CgMdStoreNoncontiguous_i32x4(Tuple *t, Tuple **bases, Tuple *dst)
 }
 
 void VECT_CgMdStoreNoncontiguous_i32xN(Tuple *t, Tuple **bases, Tuple *dst, int n);
-// @ 0x10255030 open other: not yet reconstructed; the body builds a two-lane store
-void VECT_CgMdStoreNoncontiguous_f32x2(Tuple *t, Tuple **bases, Tuple *dst)
-{
-    TupleType scalar = g_103fa874;
-    TupleType wide = t->type;
-    Tuple *a = MakeTmpUnary(wide, t, Tuple::InsertBefore, t);
-    Tuple *extract = MakeIntrinsic(0x756, scalar, a, a);
-    Tuple *b = MakeTmpUnary(wide, dst, Tuple::InsertBefore, t);
-    Tuple *c = MakeTmpUnary(wide, dst, Tuple::InsertBefore, t);
-    Tuple *index = MakeIntConst(g_103fa87c, 0xe5);
-    Tuple *gather = MakeIntrinsic(0x1ea, wide, b, c);
-    Tuple *d = MakeTmpUnary(wide, dst, Tuple::InsertBefore, t);
-    MakeIntrinsic(0x756, scalar, d, bases[0]);
-    (void)extract;
-    (void)index;
-    (void)gather;
-}
-
-// @ 0x10255160 open other: not yet reconstructed; four-lane version of the f32x2 store
-void VECT_CgMdStoreNoncontiguous_f32x4(Tuple *t, Tuple **bases, Tuple *dst)
-{
-    TupleType scalar = g_103fa874;
-    TupleType wide = t->type;
-    Tuple *a = MakeTmpUnary(wide, t, Tuple::InsertBefore, t);
-    Tuple *extract = MakeIntrinsic(0x756, scalar, a, a);
-    Tuple *b = MakeTmpUnary(wide, dst, Tuple::InsertBefore, t);
-    Tuple *c = MakeTmpUnary(wide, dst, Tuple::InsertBefore, t);
-    Tuple *index = MakeIntConst(g_103fa87c, 0xe5);
-    Tuple *gather = MakeIntrinsic(0x1ea, wide, b, c);
-    MakeIntrinsic(0x756, scalar, a, bases[0]);
-    MakeIntrinsic(0x1eb, wide, b, bases[1]);
-    MakeIntrinsic(0x756, scalar, c, bases[2]);
-    MakeIntrinsic(0x1eb, wide, a, bases[3]);
-    (void)extract;
-    (void)index;
-    (void)gather;
-}
-
-// @ 0x10255510 open other: not yet reconstructed; the horizontal reduction uses shuffles and intrinsics
-Tuple *VECT_CgMdTranslateReduce_f32x4(Tuple *t, Tuple *insert)
-{
-    TupleType wide = t->type;
-    Tuple *a = MakeTmpUnary(wide, t, Tuple::InsertBefore, insert);
-    Tuple *b = MakeTmpUnary(wide, insert, Tuple::InsertBefore, insert);
-    Tuple *shuffle = MakeTmpIntrinsic(0x215, wide, a, b);
-    MakeTmpIntrinsic(0x1b7, wide, shuffle, MakeTmpVar(wide));
-    TupleType ct; ct.bits = 0x2004;
-    Tuple *c = MakeIntConst(ct, 0xf5);
-    MakeTmpIntrinsic(0x1ea, wide, a, c);
-    MakeTmpIntrinsic(0x1b6, wide, b, c);
-    return insert;
-}
-
 // @ 0x102548b0 open other: not yet reconstructed; the error term is built from matched patterns
 void VECT_CgMdGenErrorTerm(Tuple *t, Tuple *insert, ISA_AVAILABILITY isa)
 {
@@ -126,8 +73,3 @@ void VECT_CgMdGenErrorTerm(Tuple *t, Tuple *insert, ISA_AVAILABILITY isa)
 }
 
 // The two 256-bit helpers are templates on the store/reduction function; their instantiation names are not reconstructed.
-// @ 0x102545b0 open other: template instantiation not yet reconstructed
-void sub_102545b0() {}
-
-// @ 0x10254700 open other: template instantiation not yet reconstructed
-void sub_10254700() {}

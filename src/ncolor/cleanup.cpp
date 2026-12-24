@@ -13,7 +13,7 @@ struct tagNCOLLOAD {
 extern __declspec(thread) Tuple **tls_f654;
 void NColRemoveDummyComponentUses(Tuple *, Tuple *, unsigned);
 
-// @ 0x100c64b0 forced 0,2/1; frame align pad; reg reg esi; reg load edi
+// @ 0x100c64b0 forced 0,2/1; frame align pad
 void NColCleanupLoad(tagNCOLLOAD *load)
 {
     unsigned kind = load->field_1c & 0xf;

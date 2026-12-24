@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 except/try_records.cpp  ?move_na_unwind@@YIPAVTuple@@PAV1@PAPAV1@@Z  100c56a0  0,6,7,9,8,10,11,15,12,13,16,17,1,2,4,3,5,14; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg t269 eax; reg t270 ecx; reg t271 eax; reg t272 ecx
 except/scopes.cpp  ?FuncHasScopeExitFlow@@YIHPAUtagFUNC@@@Z  101085a0  0,2,4,5,3,1
+except/savant_b209.cpp  ?WpaTopDown@@YIXPAUtagSYMLIST@@@Z  1013b700  0,1,2,3,14,15,16,17,18,4,5,11,12,39,40,43,45,47,55,56,48,49,50,52,54,13,6,7,8,20,22,23,24,25,26,28,30,31,32,34,21,27,29/53~,44,46,51,9,10,41,42,35,36,37,38,19,33; frame align pad; counts entry=1000 bi@9.0=0:0:0 fill; speed off
 except/canonical.cpp  ?canon_SEH@@YIXPAUtagFUNC@@@Z  101a1340  order 0 9 < 10 < 11 < 12 < 13 < 14 < 4 < 15 < 17 < 18 < 19 < 20
 except/out_of_scope.cpp  ?out_of_scope@@YIPAVTuple@@PAUtagFUNC@@PAV1@H1@Z  101a1800  0,1,16,17,2/3,4,5,6,7,8,9,10,11,12,13,14,15; conv ?iv_local_unwind@@YIPAVTuple@@HPAV1@0@Z dead=0; frame align pad
 except/canonical.cpp  ?SehSymIsFilterDef@@YIHPAUtagSYM@@@Z  101a1840  0,1,2,4,5,7,8/3,6
@@ -11,5 +12,6 @@ except/try_records.cpp  ?new_tryinfo@@YIPAUtagSEHINFO@@XZ  101a2150  0,10,2,11,4
 except/scopes.cpp  ?nearest_enclosing_try@@YIPAUtagSEHINFO@@XZ  101a2300  0,5/1,2,3,4
 except/scopes.cpp  ?SehShouldMaterializeTuple@@YIHPAVTuple@@@Z  101b4420  0,9,10,1,12,13/2,3,4,5,6,7,11,8
 except/eh.cpp  ?EhgMakeEHRetVar@@YIPAVTuple@@PAV1@@Z  10225930  frame align pad
+except/clone_finally_b217.cpp  ?SehCloneFinally@@YIPAVTuple@@PAV1@@Z  10225950  frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 except/eh.cpp  ?SehSymAddFilterDef@@YIXPAUtagSYM@@@Z  10225bc0  frame align pad
 except/localunwind.cpp  ?iv_local_unwind@@YIPAVTuple@@HPAV1@0@Z  10225cf0  conv ?EhgMdMakeLocalUnwindArg@@YIPAVTuple@@HPAV1@0@Z dead=0; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0

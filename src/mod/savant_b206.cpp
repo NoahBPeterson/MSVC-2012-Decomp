@@ -13,7 +13,14 @@ struct tagSYMBOL {
     char field_24[0x10];           // 0x24
     unsigned char kind;            // 0x34
     char field_35[6];              // 0x35
-    unsigned long typeInfo;        // 0x3b
+    unsigned long typeLow : 5;     // 0x3b
+    unsigned long type : 4;        // 0x3b
+    unsigned long typeBit9 : 1;    // 0x3b
+    unsigned long typeBit10 : 1;   // 0x3b
+    unsigned long typeBit11 : 1;   // 0x3b
+    unsigned long typeBits12 : 2;  // 0x3b
+    unsigned long typeBit14 : 1;   // 0x3b
+    unsigned long typeHigh : 17;   // 0x3b
     char field_3f[0x1d];           // 0x3f
     unsigned long field_5c;        // 0x5c
     char field_60[0x18];           // 0x60
@@ -82,7 +89,7 @@ union WordPair {
     unsigned short word[2];
 };
 
-// @ 0x1011a330 open 85% frame: the body matches instruction for instruction; the original frame is 4 bytes larger (the link 8-aligns it, c2force frame:align=pad) and its profile puts the flag `or` blocks after the return
+// @ 0x1011a330 forced 0,2,4,6,8,10,12,14,15,17,18,22,23,24,26,27,29,9,7,13,19,20,21,1,3,5,11/16,25,28; frame align pad
 void DebugInfoClasses::DebugSSymbols::db_frameproc(tagSYMBOL *symbol)
 {
     unsigned long flags = 0;
@@ -142,80 +149,104 @@ void DebugInfoClasses::DebugSSymbols::db_frameproc(tagSYMBOL *symbol)
 
 // ---- mod.obj ----
 
-static __forceinline int MarkSymbolsCompatible(tagSYMBOL *a, tagSYMBOL *b)
+// The assertion after each read keeps the field extracted (shr, and) before it is compared, as in the original.
+static __forceinline unsigned TypeOf(tagSYMBOL *s)
 {
+    unsigned type = s->type;
+    __assume(s != 0);
+    return type;
+}
+
+static __forceinline unsigned Bit10(tagSYMBOL *s)
+{
+    unsigned bit = s->typeBit10;
+    __assume(s != 0);
+    return bit;
+}
+
+static __forceinline unsigned Bit11(tagSYMBOL *s)
+{
+    unsigned bit = s->typeBit11;
+    __assume(s != 0);
+    return bit;
+}
+
+static __forceinline int KindOf(tagSYMBOL *s)
+{
+    int kind = s->kind;
+    __assume(s != 0);
+    return kind;
+}
+
+// One test to a line: the profile in the marker names the branches by line.
+// @ 0x10120580 forced 0,1,12,13,32,2,3,4,5,6,7,8,9,10,27,28,29,11,22,23,24,25,26,14,15,16,17,18,19,20,21,33,30,31/34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59; counts entry=1000000 L3=9/1 L5#1=9/1 L5#2=9/1 L12#1=9/1 L12#2=9/1 L12#3=9/1 L12#4=9/1 L15#1=1/0 L19#2=1/9 L19#3=1/9 L20=9/1 L26#1=9/1 L26#2=1/9 L29#1=1/0 L33#1=1/9 L33#2=1/0 L37=9/1 L42#1=1/0 L48#1=1/0 L54#1=1/0 L59#1=1/0 fill; speed off; reg b ebx; prio b first; reg _type$1 eax; reg t442 edi; corder flags < a
+int __fastcall ModSymbolsNotCompatible(tagSYMBOL *a, tagSYMBOL *b)
+{
+    int kind = a->kind;
+    if (kind != b->kind)
+        return 1;
+    if (kind != 4 && kind != 1)
+        return 0;
+
+    do {
+        if ((Bit11(b) &&
+                !Bit11(a)) ||
+                (Bit11(a) &&
+                !Bit11(b))) {
+            if (KindOf(a) == 1 &&
+                TypeOf(a) == 2 &&
+                TypeOf(b) == 2)
+                break;
+            if (KindOf(a) == 4 &&
+                TypeOf(a) == 4 &&
+                TypeOf(b) == 4) {
+                if (a->typeBit14)
+                    return 1;
+                break;
+            }
+        }
+        if (Bit10(b) &&
+                !Bit11(b)) {
+            if (KindOf(a) == 1 &&
+                TypeOf(a) == 1 &&
+                TypeOf(b) == 2)
+                break;
+            if (KindOf(a) == 4 &&
+                TypeOf(a) == 5 &&
+                TypeOf(b) == 4)
+                break;
+        }
+        unsigned long flags = a->flags;
+        if (KindOf(a) == 1) {
+            if ((flags & 0x200000) &&
+                a->type == 2 &&
+                !(b->flags & 0x200000) &&
+                (b->type == 1 ||
+                b->type == 3))
+                break;
+            if ((b->flags & 0x200000) &&
+                b->type == 2 &&
+                !(flags & 0x200000) &&
+                (a->type == 1 ||
+                a->type == 3))
+                break;
+        } else {
+            if ((flags & 0x200000) &&
+                a->type == 4 &&
+                !(b->flags & 0x200000) &&
+                b->type == 5)
+                break;
+            if ((b->flags & 0x200000) &&
+                b->type == 4 &&
+                !(flags & 0x200000) &&
+                a->type == 5)
+                break;
+        }
+        return 0;
+    } while (0);
     a->flags |= 0x2000;
     b->flags |= 0x2000;
     return 1;
-}
-
-// @ 0x10120580 open 66% other: the source structure is not recovered; the original keeps b in ebx, spills this to [ebp-4] and extracts the type bits with shifts where this version compares masks
-int __fastcall ModSymbolsNotCompatible(tagSYMBOL *a, tagSYMBOL *b)
-{
-    if (a->kind != b->kind)
-        return 1;
-    if (a->kind != 4 && a->kind != 1)
-        return 0;
-    unsigned char kind = a->kind;
-
-    if (((a->typeInfo >> 11) & 1) == ((b->typeInfo >> 11) & 1)) {
-        // Same pointer bit: a matching pair may still be compatible below.
-        if ((b->typeInfo & 0x400) && !(b->typeInfo & 0x800)) {
-            if (kind == 1) {
-                if (((a->typeInfo >> 5) & 0xf) == 2 && ((b->typeInfo >> 5) & 0xf) == 2)
-                    return MarkSymbolsCompatible(a, b);
-            } else if (kind == 4) {
-                if (((a->typeInfo >> 5) & 0xf) == 5 && ((b->typeInfo >> 5) & 0xf) == 4)
-                    return MarkSymbolsCompatible(a, b);
-            }
-        }
-    } else {
-        // Different pointer bits.
-        if (kind == 1) {
-            if (((a->typeInfo >> 5) & 0xf) == 2 && ((b->typeInfo >> 5) & 0xf) == 2)
-                return MarkSymbolsCompatible(a, b);
-        }
-        if (kind == 4 && ((a->typeInfo >> 5) & 0xf) == 4 && ((b->typeInfo >> 5) & 0xf) == 4) {
-            if (a->typeInfo & 0x4000)
-                return 1;
-            return MarkSymbolsCompatible(a, b);
-        }
-        if ((b->typeInfo & 0x400) && !(b->typeInfo & 0x800)) {
-            if (kind == 1) {
-                if (((a->typeInfo >> 5) & 0xf) == 2 && ((b->typeInfo >> 5) & 0xf) == 2)
-                    return MarkSymbolsCompatible(a, b);
-            } else if (kind == 4) {
-                if (((a->typeInfo >> 5) & 0xf) == 5 && ((b->typeInfo >> 5) & 0xf) == 4)
-                    return MarkSymbolsCompatible(a, b);
-            }
-        }
-    }
-    if (kind == 1) {
-        if (a->flags & 0x200000) {
-            if ((a->typeInfo & 0x1e0) == 0x40 && !(b->flags & 0x200000)) {
-                unsigned t = (b->typeInfo >> 5) & 0xf;
-                if (t == 1 || t == 3)
-                    return MarkSymbolsCompatible(a, b);
-            }
-        }
-        if (b->flags & 0x200000) {
-            if ((b->typeInfo & 0x1e0) == 0x40 && !(a->flags & 0x200000)) {
-                unsigned t = (a->typeInfo >> 5) & 0xf;
-                if (t == 1 || t == 3)
-                    return MarkSymbolsCompatible(a, b);
-            }
-        }
-        return 0;
-    }
-    if (a->flags & 0x200000) {
-        if ((a->typeInfo & 0x1e0) == 0x80 && !(b->flags & 0x200000) && (b->typeInfo & 0x1e0) == 0xa0)
-            return MarkSymbolsCompatible(a, b);
-    }
-    if (b->flags & 0x200000) {
-        if ((b->typeInfo & 0x1e0) == 0x80 && !(a->flags & 0x200000) && (a->typeInfo & 0x1e0) == 0xa0)
-            return MarkSymbolsCompatible(a, b);
-    }
-    return 0;
 }
 
 // ---- reader.obj ----

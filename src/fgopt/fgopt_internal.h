@@ -43,6 +43,7 @@ public:
     static Tuple *__fastcall FindNextInstrSegment(Tuple *);
     static int __fastcall HasBranchLabel(Tuple *);
     static void __fastcall Remove(Tuple *);
+    static void __fastcall Remove(Tuple *, int);
     static void __fastcall MoveAfter(Tuple *, Tuple *);
     static void __fastcall RemoveLabel(Tuple *);
     static void __fastcall InvertCBranch(Tuple *);

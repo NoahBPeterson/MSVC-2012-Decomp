@@ -25,19 +25,3 @@ void __fastcall SsaSehMarkWriteThru(unsigned long bit, tagREGION *r)
     for (tagREGIONLIST *p = r->regions; p; p = p->next)
         SsaSehMarkWriteThru(bit, p->region);
 }
-
-// @ 0x101e4d80 open other: the handler search and BV collection are not byte-exact
-void __fastcall SsaBasedGnarlyEhDefTD(Tuple *t, Tuple *unused, tagBLOCK *b)
-{
-    tagREGION *r = SsaFindContainingSehTry(t);
-    if (!r)
-        return;
-    SsaOptimizeWriteThru(t, unused, t, 1);
-    SsaSehMarkWriteThru(0, r);
-}
-
-// @ 0x101e53f0 open other: recursive use collection with a BV visited-set, not byte-exact
-int __fastcall SsaSehCollectUseFromDef(Tuple *t, tagTUPLELIST **list, tagBV *bv, int *count)
-{
-    return 0;
-}

@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10193d90  -  17% partial: the 0x2468-frame entry, the 0x3e9 internal-code remap and the first format/OutputToStdErr tail are outlined; the TLS error-context lookup, the wcscpy_s/wcscat_s buffer assembly and do_format are not

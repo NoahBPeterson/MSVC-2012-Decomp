@@ -1,174 +1,219 @@
-// Functions of lur.obj and lowerw.obj: the final-value code of unrolled loops and the
-// lowering of a WVM operand.
-#include "tuple.h"
-#include "lur.h"
+// Lowering an operand of managed code: pushing its value, and pushing the address it stands for (lowerw.obj).
+#include "accessors.h"
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
-// The compiler's symbol, as these functions read it. Offsets are from 17.00.61030.
-#pragma pack(push, 1)
+struct tagFUNC;
+struct tagSYM;
+struct tagSYMBOL;
+class ValidateNoWorkerWrite {};
+template <class T, class V> class AccessControlled {
+    T value;
+public:
+    __forceinline operator T() const { return value; }
+};
+
+class TupleType {
+public:
+    unsigned bits;                          // bits 0..11: the size, 12..16: the base type
+    TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    int GetIndex() const;
+    static bool EquivType(const TupleType &, const TupleType &);
+};
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;                            // 0x04
+    unsigned long opcode;                   // 0x08
+    unsigned char kind;                     // 0x0c
+    unsigned char flags;                    // 0x0d; 0x80: unaligned
+    unsigned char field_e, condition;
+    TupleType type;                         // 0x10
+    char field_14[4];
+    Tuple *prev;                            // 0x18
+    unsigned operandFlags;                  // 0x1c; 0x100: volatile
+    char field_20[4];
+    union { tagSYM *sym; tagSYMBOL *symbol; };  // 0x24
+    char field_28[8];
+    Tuple *src;                             // 0x30: an address: the base
+    Tuple *dst;                             // 0x34: an address: the index
+    int offset;                             // 0x38
+    unsigned char field_3c;                 // 0x3c
+    char field_3d[0xb];
+    unsigned short intrinsic;               // 0x48
+
+    static void ChangeToExtract(Tuple *);
+    static Tuple *ChangeLeafType(Tuple *, TupleType);
+    static Tuple *AppendSrc(Tuple *, Tuple *);
+    static Tuple *MakeIntConst(TupleType, __int64);
+    static Tuple *MakeUserVar(tagSYMBOL *);
+};
+
 struct tagSYM {
-    unsigned field_0;                              // 0x0: the symbol's type
-    tagSYMBOL *field_4;                             // 0x4
-    unsigned char field_8;                         // 0x8
-    char field_9[0x2e];                            // 0x9
-    Tuple *labelTarget;                            // 0x37: a label's target
-};
-#pragma pack(pop)
-
-// A symbolic constant: its value is a 64-bit number at 0x28.
-struct IntConstant {
-    char pad_0[0x28];
-    __int64 value;
+    TupleType type;                         // 0x00
+    tagSYMBOL *symbol;                      // 0x04
+    unsigned char kind;                     // 0x08
+    char field_9[0xf];
+    Tuple *def;                             // 0x18: the only instruction that sets it
 };
 
-// The unroller's record of a loop, as far as this function reads it.
-struct UnrollInfo {
-    char pad_0[0x44];
-    IntConstant *stride;                           // 0x44
-    Tuple *iv;                                     // 0x48
-};
-
-// A secondary induction variable.
-struct tagSEC {
-    Tuple *iv;                                     // 0x0
-    IntConstant *stride;                           // 0x4
-    char pad_8[8];                                 // 0x8
-    int field_10;                                  // 0x10
-    tagSEC *next;                                  // 0x14
-};
-
-// What t->field_24 points at when a tuple holds an operand.
-struct OperandDesc {
-    char pad_0[0x18];
-    Tuple *field_18;                               // 0x18
-};
-
-// A symbol's descriptor, reached through tagSYMBOL+0x54.
 struct FuncDescr {
-    char pad_0[4];
-    tagSYMBOL *field_4;                            // 0x4
-    char pad_8[0xc];
-    signed char field_14;                          // 0x14
+    char field_0[4];
+    tagSYMBOL *descriptor;                  // 0x04
+    char field_8[0xc];
+    signed char field_14;                   // 0x14
+};
+struct tagSYMBOL {
+    char field_0[0x54];
+    FuncDescr *descr;                       // 0x54
 };
 
-struct SymbolHead {
-    char pad_0[0x54];
-    FuncDescr *field_54;                           // 0x54
+struct ModuleState {
+    char field_0[0x398];
+    unsigned char field_398;                // bit 0
 };
+struct ThreadState {
+    char field_0[0x848];
+    ModuleState *module;                    // 0x848
+};
+extern __declspec(thread) ThreadState tls_8;
 
-// The thread's WVM state.
-struct WvmState {
-    char pad_0[0x398];
-    unsigned char flags_398;                       // 0x398
-};
-struct WvmTls {
-    char pad_0[0x850];
-    WvmState *field_850;                           // 0x850
-};
-extern __declspec(thread) WvmTls tls_0;
+static __forceinline ThreadState *CurrentThread()
+{
+    ThreadState *state = &tls_8;
+    __assume(state != 0);
+    return state;
+}
 
 extern AccessControlled<int, ValidateNoWorkerWrite> ClrCallIL;
 extern TupleType g_103fa118, g_103fa108, g_103fa120, g_103fa124, g_103f99c4;
-extern Tuple *g_103f9b18[];
+extern unsigned long g_103f9b18[];          // the load instruction of each base type
 
-tagSYMBOL *__fastcall newlabel();
-int __fastcall LurCanRenameSecondaryIV(tagSEC *sec);
+unsigned char WvmLoIndirAddr(tagFUNC *, Tuple *, int);
+void WvmLoOperand(tagFUNC *, Tuple *);
+void WvmLoExpr(tagFUNC *, Tuple *);
+void WvmLoLoadSym(Tuple *);
+void WvmLoSymbolAddr(Tuple *);
+void WvmLoIntConst(Tuple *);
+void WvmLoIntrin(tagFUNC *, Tuple *);
+Tuple *WvmMakeInstr(unsigned long, TupleType);
+Tuple *WvmMakeUnary(unsigned long, TupleType, Tuple *);
+Tuple *WvmMakeIndirLoadStore(TupleType, unsigned char, int, int);
+unsigned char WvmSymRequiresIndir(tagSYM *);
+tagSYM *SymMakeUserVar(tagSYMBOL *);
+tagSYMBOL *WvmLoGetFuncDescrSym(tagSYMBOL *, unsigned char);
 
-void __fastcall WvmLoOperand(tagFUNC *func, Tuple *t);
-void __fastcall WvmLoExpr(tagFUNC *func, Tuple *t);
-void __fastcall WvmLoLoadSym(Tuple *t);
-void __fastcall WvmLoSymbolAddr(Tuple *t);
-void __fastcall WvmLoIntConst(Tuple *t);
-void __fastcall WvmLoIntrin(tagFUNC *func, Tuple *t);
-Tuple *__fastcall WvmMakeInstr(unsigned opcode, TupleType type);
-Tuple *__fastcall WvmMakeUnary(unsigned opcode, TupleType type, Tuple *t);
-Tuple *__fastcall WvmMakeIndirLoadStore(TupleType type, unsigned char a, int b, int c);
-char __fastcall WvmSymRequiresIndir(tagSYM *sym);
-tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *sym);
-tagSYMBOL *__fastcall WvmLoGetFuncDescrSym(tagSYMBOL *sym, unsigned char flag);
-Tuple *__fastcall MakeUserVar(tagSYMBOL *sym);
-void __fastcall ChangeToExtract(Tuple *t);
-Tuple *__fastcall ChangeLeafType(Tuple *t, TupleType type);
-Tuple *__fastcall AppendSrc(Tuple *a, Tuple *b);
-extern "C" int __fastcall GetIndex(void *type);
-
-static __forceinline void setSourceLine(Tuple *t, unsigned line)
+// The original reads the member again each time.
+static __forceinline Tuple *Read_def(tagSYM *sym)
 {
-    __assume(line <= 0xffff);
-    t->line = (unsigned short)line;
+    return *(Tuple *volatile *)&sym->def;
+}
+CHECKED_READ(kind)
+CHECKED_READ(intrinsic)
+
+static __forceinline int In(unsigned char kind, int kinds)
+{
+    signed char shift = kind;
+    int bit = 1 << shift;
+    __assume(bit > 0);
+    int found = bit & kinds;
+    __assume(found >= 0);
+    return found;
 }
 
-
-// @ 0x10184170 open 73% frame: the original aligns the frame (and esp,-8) and splits its cold blocks; ours is ebp-based with the hot path only
-unsigned char __fastcall WvmLoIndirAddr(tagFUNC *func, Tuple *t, int flag)
+static __forceinline bool IsKind(tagSYM *sym, unsigned char kind)
 {
-    unsigned char result = (unsigned char)t->field_3c;
+    return *(volatile unsigned char *)&sym->kind == kind;
+}
+
+static __forceinline unsigned InSet(unsigned char kind, unsigned kinds)
+{
+    unsigned found = 1u << kind & kinds;
+    __assume(found <= kinds);
+    return found;
+}
+
+// Is this symbol set by the given intrinsic?
+static __forceinline bool IsSetBy(tagSYM *sym, int intrinsic)
+{
+    return Read_kind(Read_def(sym)) == 0x12 && Read_intrinsic(Read_def(sym)) == intrinsic;
+}
+
+static __forceinline int IsRegister(Tuple *t)
+{
+    return t != 0 && In(t->kind, 6);
+}
+
+// @ 0x10184170 open 94% layout: with the block order, frame align on and three registers forced, left are a second test of src, a dead cmp with 0xdc and one cmp with 0 for eax
+unsigned char WvmLoIndirAddr(tagFUNC *func, Tuple *t, int wantAddress)
+{
     Tuple *src = t->src;
-    if (src) {
-        unsigned mask = 1u << src->kind;
-        if ((mask & 6) && ((OperandDesc *)src->field_24)->field_18) {
-            Tuple *x = (Tuple *)((OperandDesc *)src->field_24)->field_18;
-            if (x->kind == 0x12 && x->intrinNum == 0xba5) {
-                Tuple *y = (Tuple *)((OperandDesc *)x->src->field_24)->field_18;
-                Tuple *z = y->src;
-                if (flag == 0) {
-                    if (z->kind == 3) {
-                        tagSYM *sym = (tagSYM *)z->field_24;
-                        if (!(sym->field_8 == 3 || sym->field_8 == 4 || sym->field_8 == 5 ||
-                              sym->field_8 == 6 || WvmSymRequiresIndir(sym))) {
-                            ChangeToExtract(z);
-                            ChangeLeafType(z, *(TupleType *)&sym->field_0);
-                            WvmLoLoadSym(z);
-                            return result;
-                        }
-                    } else if (((1u << z->kind) & 6) != 0 && ((OperandDesc *)z->field_24)->field_18) {
-                        Tuple *x2 = (Tuple *)((OperandDesc *)z->field_24)->field_18;
-                        if (x2->kind == 0x12 && x2->intrinNum == 0xba6) {
-                            Tuple *a = (Tuple *)((OperandDesc *)x2->src->next->field_24)->field_18;
-                            WvmLoOperand(func, ((OperandDesc *)x2->src->field_24)->field_18->src);
-                            if (x2->src->operandFlags & 0x100)
-                                WvmMakeInstr(0x6aa, g_103f99c4);
-                            WvmMakeUnary(0x691, x2->type, a->src);
-                            return result;
-                        }
+    unsigned char result = t->field_3c;
+    tagSYM *sym;
+    if (IsRegister(src) && (sym = src->sym)->def != 0 && Read_kind(Read_def(sym)) == 0x12) {
+        if (Read_intrinsic(Read_def(sym)) == 0xba5) {
+            Tuple *inner = Read_def(sym)->src->sym->def->src;
+            if (wantAddress == 0) {
+                if (inner->kind == 3) {
+                    tagSYM *var = inner->sym;
+                    if (!IsKind(var, 3) && !IsKind(var, 4) && !IsKind(var, 5) && !IsKind(var, 6)
+                        && !WvmSymRequiresIndir(var)) {
+                        TupleType type = inner->sym->type;
+                        Tuple::ChangeToExtract(inner);
+                        Tuple::ChangeLeafType(inner, type);
+                        WvmLoLoadSym(inner);
+                        return result;
                     }
                 }
-                WvmLoOperand(func, z);
-                return result;
-            }
-            if (x->kind == 0x12) {
-                if (x->intrinNum == 0xba6 || x->intrinNum == 0x21e || x->intrinNum == 0x608 ||
-                    x->intrinNum == 0xbad || x->intrinNum == 0xba7) {
-                    WvmLoIntrin(func, x);
+                if (In(Read_kind(inner), 6) && (sym = inner->sym)->def != 0 && IsSetBy(sym, 0xba6)) {
+                    Tuple *load = Read_def(sym);
+                    Tuple *second = load->src->next->sym->def;
+                    WvmLoOperand(func, load->src->sym->def->src);
+                    if (load->src->operandFlags & 0x100)
+                        WvmMakeInstr(0x6aa, g_103f99c4);
+                    WvmMakeUnary(0x691, load->type, second->src);
                     return result;
                 }
             }
+            WvmLoOperand(func, inner);
+            return result;
+        } else if (Read_intrinsic(Read_def(sym)) == 0xba6 || Read_intrinsic(Read_def(sym)) == 0x21e
+                   || Read_intrinsic(Read_def(sym)) == 0x608 || Read_intrinsic(Read_def(sym)) == 0xbad) {
+            WvmLoIntrin(func, Read_def(sym));
+            return result;
+        } else if (Read_intrinsic(Read_def(sym)) == 0xba7) {
+            Tuple *def = Read_def(sym);
+            WvmLoOperand(func, def->src->sym->def->src);
+            WvmLoOperand(func, def->src->next->sym->def->src);
+            return result;
+        } else if (Read_intrinsic(Read_def(sym)) == 0xdc) {
+            _ReadWriteBarrier();
         }
-        WvmLoOperand(func, src);
     }
-    if (t->dst) {
+    if (src != 0)
+        WvmLoOperand(func, src);
+    if (t->dst != 0) {
         WvmLoOperand(func, t->dst);
-        if (t->src)
+        if (t->src != 0)
             WvmMakeInstr(0x60e, t->src->type);
     }
-    if (t->field_38 || (!t->src && !t->dst)) {
-        WvmLoIntConst(Tuple::MakeIntConst(g_103fa118, t->field_38));
-        Tuple *x = t->src ? t->src : t->dst;
-        if (x)
-            WvmMakeInstr(0x60e, x->type);
+    if (t->offset != 0 || (t->src == 0 && t->dst == 0)) {
+        WvmLoIntConst(Tuple::MakeIntConst(g_103fa118, t->offset));
+        if (t->src != 0 || t->dst != 0)
+            WvmMakeInstr(0x60e, t->src != 0 ? t->src->type : t->dst->type);
     }
     return result;
 }
 
-// @ 0x100eb820 open 76% frame: the original aligns the frame (and esp,-8) and splits its cold blocks; ours is ebp-based with the hot path only
-void __fastcall WvmLoOperand(tagFUNC *func, Tuple *t)
+// @ 0x100eb820 forced 0,1,2,46,3,45,4,5,6,7,11,12,13,14,15,16,18,42,19,20,21,30,31,32,44,33,34,43,22,23,25,27,28,24,26/8,9,10,17,29,35,36,37,38,39,40,41; frame align on; reg _user$1 esi; reg _symbol$1 ebx; reg _load$1 eax; order 8 10 < 9; reg t634 ecx; reg t635 ecx; reg t636 ecx; reg t637 ecx; reg t638 ecx; reg t639 ecx
+void WvmLoOperand(tagFUNC *func, Tuple *t)
 {
     unsigned char kind = t->kind;
-    unsigned mask = 1u << kind;
-    if ((mask & 6) && ((OperandDesc *)t->field_24)->field_18) {
-        WvmLoExpr(func, (Tuple *)((OperandDesc *)t->field_24)->field_18);
+    if (In(kind, 6) && t->sym->def != 0) {
+        WvmLoExpr(func, Read_def(t->sym));
         return;
     }
     switch (kind) {
@@ -179,76 +224,64 @@ void __fastcall WvmLoOperand(tagFUNC *func, Tuple *t)
         WvmLoSymbolAddr(t);
         return;
     case 4: {
-        tagSYM *sym = SymMakeUserVar((tagSYMBOL *)t->field_24);
+        tagSYM *user = SymMakeUserVar(t->symbol);
         if (t->opcode != 0x505)
             return;
-        if (ClrCallIL.value || (tls_0.field_850->flags_398 & 1)) {
-            WvmMakeUnary(0x5f0, t->type, t);
-            return;
+        if (!ClrCallIL && !(CurrentThread()->module->field_398 & 1)) {
+            tagSYMBOL *symbol = user->symbol;
+            FuncDescr *descr = symbol->descr;
+            if (!(descr != 0 && descr->field_14 >= 0 && descr->field_14 <= 5)) {
+                tagSYMBOL *descriptor = descr->descriptor;
+                if (descriptor == 0) {
+                    WvmLoGetFuncDescrSym(symbol, 0);
+                    descriptor = user->symbol->descr->descriptor;
+                }
+                WvmMakeUnary(0x693, t->type, Tuple::MakeUserVar(descriptor));
+                return;
+            }
         }
-        tagSYMBOL *s = sym->field_4;
-        FuncDescr *d = ((SymbolHead *)s)->field_54;
-        if (d && d->field_14 >= 0 && d->field_14 <= 5) {
-            WvmMakeUnary(0x5f0, t->type, t);
-            return;
-        }
-        tagSYMBOL *u = d->field_4;
-        if (!u) {
-            WvmLoGetFuncDescrSym(s, 0);
-            u = ((SymbolHead *)s)->field_54->field_4;
-        }
-        WvmMakeUnary(0x693, t->type, MakeUserVar(u));
+        WvmMakeUnary(0x5f0, t->type, t);
         return;
     }
     case 6: {
-        unsigned char r = WvmLoIndirAddr(func, t, 0);
-        Tuple *src = t->src;
+        tagSYM *sym;
+        unsigned char mode = WvmLoIndirAddr(func, t, 0);
+        Tuple *address = t->src;
         TupleType type = t->type;
-        unsigned char kind = src->kind;
-        unsigned mask = 1u << kind;
-        if ((mask & 6) && ((OperandDesc *)src->field_24)->field_18) {
-            Tuple *x = (Tuple *)((OperandDesc *)src->field_24)->field_18;
-            if (x->kind == 0x12 && x->intrinNum == 0xba5) {
-                if (t->operandFlags & 0x100)
-                    WvmMakeInstr(0x6aa, g_103f99c4);
-                WvmMakeUnary(0x691, type, ((OperandDesc *)x->src->next->field_24)->field_18->src);
-                return;
-            }
+        unsigned char kind = address->kind;
+        TupleType saved = type;
+        if (In(kind, 6) && (sym = address->sym)->def != 0 && IsSetBy(sym, 0xba5)) {
+            Tuple *def = sym->def;
+            if (t->operandFlags & 0x100)
+                WvmMakeInstr(0x6aa, g_103f99c4);
+            WvmMakeUnary(0x691, type, def->src->next->sym->def->src);
+            return;
         }
-        if ((mask & 6) && ((OperandDesc *)src->field_24)->field_18 &&
-            ((Tuple *)((OperandDesc *)src->field_24)->field_18)->kind == 0x12) {
-            Tuple *x = (Tuple *)((OperandDesc *)src->field_24)->field_18;
-            if (x->intrinNum == 0xba7) {
-                Tuple *made;
-                if ((type.bits & 0x1f000) == 0x7000) {
-                    made = WvmMakeInstr(0x683, type);
-                } else {
-                    TupleType ty = (t->flags & 0x80) ? g_103fa120 : type;
-                    made = WvmMakeInstr((unsigned)(int)g_103f9b18[GetIndex(&ty)], type);
-                }
-                if (made->opcode == 0x683)
-                    AppendSrc(made, ((OperandDesc *)x->src->next->next->field_24)->field_18->src);
-                return;
+        if (InSet(kind, 6) && (sym = address->sym)->def != 0 && IsSetBy(sym, 0xba7)) {
+            unsigned long opcode;
+            if ((type.bits & 0x1f000) == 0x7000) {
+                opcode = 0x683;
+            } else {
+                saved = t->flags & 0x80 ? g_103fa120 : saved;
+                opcode = g_103f9b18[saved.GetIndex()];
             }
+            Tuple *load = WvmMakeInstr(opcode, type);
+            if (opcode == 0x683)
+                Tuple::AppendSrc(load, Read_def(address->sym)->src->next->next->sym->def->src);
+            return;
         }
-        WvmMakeIndirLoadStore((t->flags & 0x80) ? g_103fa120 : type, r, (t->operandFlags >> 8) & 1, 1);
+        WvmMakeIndirLoadStore(t->flags & 0x80 ? g_103fa120 : saved, mode, t->operandFlags >> 8 & 1, 1);
         return;
     }
     case 7:
         WvmLoIntConst(t);
         return;
-    default: {
-        TupleType ty;
-        unsigned op;
-        if (TupleType::EquivType(t->type, g_103fa108)) {
-            ty = g_103fa108;
-            op = 0x5f4;
-        } else {
-            ty = g_103fa124;
-            op = 0x5f5;
-        }
-        WvmMakeUnary(op, ty, t);
+    default:
+        if (TupleType::EquivType(t->type, g_103fa108))
+            WvmMakeUnary(0x5f4, g_103fa108, t);
+        else
+            WvmMakeUnary(0x5f5, g_103fa124, t);
         return;
     }
-    }
 }
+

@@ -1,91 +1,47 @@
-#include <stddef.h>
+#include "tuple.h"
 
-extern const unsigned char RegAttrib[];
+extern const unsigned long RegAttrib[];
 
 struct tagSYM {
-    char pad[8];
-    unsigned char opcode;            // +8
-    char pad2[0x14];
-    unsigned number;                 // +0x20
+    char field_0[8];
+    unsigned char kind;
+    char field_9[0x20 - 9];
+    unsigned number;
 };
 
-class Tuple {
-public:
-    void *vtable;                    // 0x00
-    Tuple *next;                     // 0x04
-    unsigned opcode;                 // 0x08
-    volatile unsigned char kind;     // 0x0c
-    char pad[3];
-    unsigned type;                   // 0x10
-    char pad2[4];
-    Tuple *prev;                     // 0x18
-    char pad3[0xc];
-    tagSYM *reg;                     // 0x28
-    char pad4[4];
-    Tuple *src;                      // 0x30
-    Tuple *dst;                      // 0x34
+unsigned long MapOpcode(unsigned long op);
+Tuple *PpSsaFindDef(Tuple *use, Tuple **operand);
+int PpDstUse(Tuple *src, Tuple *def);
+int PpCanPropagateForward(Tuple *src, Tuple *def, Tuple *use);
+void SsaRemoveAllUses(Tuple *t);
+void SsaAddAllUses(Tuple *t);
 
-    static void __fastcall RemoveSrc(Tuple *t, Tuple *src);
-    static Tuple *__fastcall PrependSrc(Tuple *t, Tuple *src);
-};
-
-unsigned __fastcall MapOpcode(unsigned op);
-Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **def);
-int __fastcall PpDstUse(Tuple *def, Tuple *src);
-int __fastcall PpCanPropagateForward(Tuple *def, Tuple *src);
-void __fastcall SsaRemoveAllUses(Tuple *t);
-void __fastcall SsaAddAllUses(Tuple *t);
-
-// @ 0x1019a1c0 open layout: the profiled build moves the opcode switch and the propagation path into cold blocks at 0x102cf1ce; ours keeps them inline
-int __fastcall PpSsaSignExtend(Tuple *t, Tuple **out)
+// @ 0x1019a1c0 open 91% layout: the forwarding arm remains in line and the switch uses an immediate rather than a shared opcode register
+int PpSsaSignExtend(Tuple *t, Tuple **out)
 {
     Tuple *src = t->src;
     unsigned char kind = src->kind;
-    if (((1u << kind) & 6) == 0)
-        return 0;
-    if (kind != 1) {
-        if (((1u << kind) & 0x60) == 0)
-            return 0;
-    } else {
-        tagSYM *reg = src->reg;
-        if (!reg || reg->opcode != 1)
-            return 0;
-        if (RegAttrib[reg->number * 4] & 4)
-            return 0;
-        if (!src->prev)
+    if (!((1u << (kind & 31)) & 6)) {
+        // Keep the two operand class tests separate, as with an asserted accessor.
+        __assume(src != 0);
+        if (!((1u << (kind & 31)) & 0x60))
             return 0;
     }
-    Tuple *def;
-    if (!PpSsaFindDef(src, &def))
+    if (kind == KIND_REG && src->reg && src->reg->kind == 1 && (RegAttrib[src->reg->number] & 4))
         return 0;
-    unsigned defop = def->opcode;
-    unsigned srcType = (unsigned short)src->type & 0xfff;
-    if (defop == 0x15b || defop == 0x15c || defop == 0x15d) {
-        unsigned defType = (unsigned short)def->dst->type & 0xfff;
-        if (defType > srcType)
+    if (!src->ud_link)
+        return 0;
+
+    Tuple *operand;
+    Tuple *def = PpSsaFindDef(src, &operand);
+    switch (def->opcode) {
+    case 0x15b:
+    case 0x15d: {
+        if (((unsigned short)def->dst->type.bits ^ (unsigned short)src->type.bits) & 0xfff)
             return 0;
-        if ((unsigned short)def->dst->type != (unsigned short)src->type)
-            return 0;
-        Tuple *ds = def->src;
-        if (!ds || !ds->next || ds->next->kind != 7)
-            return 0;
-        if (t->opcode == 0x15b) {
-            t->opcode = MapOpcode(0x160);
-        } else {
-            t->opcode = MapOpcode(t->opcode == 0x15d ? 0x161 : 0x161);
-        }
-        *out = t;
-        return 1;
-    }
-    if (defop == 0x160 || defop == 0x161) {
-        if (((unsigned short)def->dst->type ^ (unsigned short)src->type) & 0xfff)
-            return 0;
-        Tuple *ds = def->src;
-        if (!ds || ds->kind != 1)
-            return 0;
-        if (PpDstUse(def, ds))
-            return 0;
-        if (!PpCanPropagateForward(def, ds))
+        Tuple *value = def->src;
+        if (value->kind != KIND_REG || PpDstUse(value, def) ||
+            !PpCanPropagateForward(value, def, t))
             return 0;
         t->opcode = MapOpcode(def->opcode);
         SsaRemoveAllUses(t);
@@ -95,5 +51,20 @@ int __fastcall PpSsaSignExtend(Tuple *t, Tuple **out)
         *out = t;
         return 1;
     }
-    return 0;
+    case 0x160:
+    case 0x162:
+        if ((unsigned short)(def->dst->type.bits & 0xfff) > (unsigned short)(src->type.bits & 0xfff))
+            return 0;
+        break;
+    case 0x28a:
+        if (def->src->next->kind != 7 || (((unsigned short)def->dst->type.bits ^ (unsigned short)src->type.bits) & 0xfff))
+            return 0;
+        break;
+    default:
+        return 0;
+    }
+
+    t->opcode = MapOpcode(t->opcode == 0x15b ? 0x160 : t->opcode == 0x15d ? 0x162 : 0x161);
+    *out = t;
+    return 1;
 }

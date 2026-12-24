@@ -1,4 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10048d90  -  2% partial: entry flags and the first block walk only; the code-motion decision tree is not reconstructed
-100b3600  -  3% partial: the block chain bounds only; the late flow optimisation loop body is not reconstructed
-100b6600  -  3% partial: the block walk entry only; the flow optimisation passes are not reconstructed

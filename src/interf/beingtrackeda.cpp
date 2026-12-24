@@ -39,7 +39,16 @@ void SbvFreeList(tagBV *);
 tagSYM *ItfCheckForMBarg(Tuple *);
 tagPAS *AddToPas(tagPAS *, tagSYM *, int);
 
-// @ 0x100d07a0 open 89% layout: shared recursive paths and the special intrinsic branch have different placement
+// Return the mask itself to keep the AND before the definition check.
+static __forceinline int HasSymbol(Tuple *t)
+{
+    unsigned mask = (1u << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// @ 0x100d07a0 open 90% frame: a smaller local frame, a duplicated tail test and the intrinsic case still inline
 int ProcessOprBeingTrackedAux(Tuple *t, tagBV *bv, DEFINFO *info, int flag, int *out)
 {
     int result = 0;
@@ -58,9 +67,11 @@ int ProcessOprBeingTrackedAux(Tuple *t, tagBV *bv, DEFINFO *info, int flag, int 
                     *out = 0;
                 return 0;
             }
-            return kind == 6;
+            if (kind == 6)
+                return 1;
+            return 0;
         }
-        if (((1u << kind) & 6) && t->sym->def) {
+        if (HasSymbol(t) && t->sym->def) {
             Tuple *def = t->sym->def;
             if (def->opcode == 0x53d)
                 return 0;

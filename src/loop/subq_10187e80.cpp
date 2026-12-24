@@ -1,6 +1,5 @@
-// @ 0x10187e80 open 88% regalloc: first draft from the 2005 source adapted to the 2012 helpers; remaining differences are register choice/order in the prologue and the recycle-list inline (struct size fixed: tagNATURALLOOP is 0x1c)
-// LpFindNaturalLoop from loop.obj: builds the natural loop of one back edge (header, latch)
-// by walking predecessors from the latch; the worklist cells are recycled through TLS.
+// LpFindNaturalLoop from loop.obj: builds the natural loop of a back edge
+// by walking predecessors from the latch. The worklist cells are recycled through TLS.
 struct tagBLOCK; struct tagFUNC;
 struct GREDGE { int field_0; GREDGE *next_pred; tagBLOCK *src; };
 struct LoopBlock { tagBLOCK *block; LoopBlock *next; int field_8; };
@@ -22,13 +21,7 @@ struct tagBLOCK {
 };
 struct tagBLOCKSTACK { tagBLOCK *block; tagBLOCKSTACK *next; };
 
-extern int tls_index;
-extern "C" unsigned long __readfsdword(unsigned long offset);
-
-static __forceinline tagBLOCKSTACK *&tls_ed58()
-{
-    return *(tagBLOCKSTACK **)((char *)((void **)__readfsdword(0x2c))[tls_index] + 0xed58);
-}
+extern __declspec(thread) tagBLOCKSTACK *tls_ed58;
 
 char *getmem(unsigned, unsigned);
 void LpInitializeLoop(tagNATURALLOOP *, tagBLOCK *, tagBLOCK *);
@@ -37,6 +30,15 @@ tagBLOCKSTACK *LpGetBlockStackElement();
 void LpSortBlockList(tagNATURALLOOP *);
 void LpMaintainLoopRelationships(tagFUNC *, tagNATURALLOOP *, tagNATURALLOOP *);
 
+static __forceinline bool InLoop(tagBLOCK *block, tagNATURALLOOP *loop)
+{
+    for (tagNATURALLOOP *parent = block->loop; parent; parent = parent->outer)
+        if (parent == loop)
+            return true;
+    return false;
+}
+
+// @ 0x10187e80 open 92% regalloc: the build hoists the TLS base and keeps the worklist head in EBX
 tagNATURALLOOP *__fastcall LpFindNaturalLoop(tagFUNC *f, tagBLOCK *header, tagBLOCK *latch)
 {
     tagBLOCKSTACK *stack = 0;
@@ -45,25 +47,20 @@ tagNATURALLOOP *__fastcall LpFindNaturalLoop(tagFUNC *f, tagBLOCK *header, tagBL
 
     LpInitializeLoop(lp, header, latch);
     LpInsertBlockInLoop(lp, &stack, latch);
-    while (stack != 0) {
-        tagBLOCKSTACK *top = stack;
-        GREDGE *e;
+    // Only the initial insertion takes the address of the stack head.
+    tagBLOCKSTACK *pending = stack;
+    while (pending) {
+        tagBLOCKSTACK *top = pending;
         tagBLOCK *b = top->block;
 
-        stack = top->next;
-        top->next = tls_ed58();
-        tls_ed58() = top;
-        for (e = b->preds; e != 0; e = e->next_pred) {
+        pending = top->next;
+        top->next = tls_ed58;
+        tls_ed58 = top;
+        for (GREDGE *e = b->preds; e != 0; e = e->next_pred) {
             tagBLOCK *p = e->src;
-            tagNATURALLOOP *x;
-
             if (p->number == -1)
                 continue;
-            for (x = p->loop; x != 0; x = x->outer) {
-                if (x == lp)
-                    break;
-            }
-            if (x == 0) {
+            if (!InLoop(p, lp)) {
                 LoopBlock *nb = (LoopBlock *)getmem(3, sizeof(LoopBlock));
                 nb->field_8 = 0;
                 nb->block = p;
@@ -72,8 +69,8 @@ tagNATURALLOOP *__fastcall LpFindNaturalLoop(tagFUNC *f, tagBLOCK *header, tagBL
                 p->loop = lp;
                 tagBLOCKSTACK *entry = LpGetBlockStackElement();
                 entry->block = p;
-                entry->next = stack;
-                stack = entry;
+                entry->next = pending;
+                pending = entry;
             }
         }
     }

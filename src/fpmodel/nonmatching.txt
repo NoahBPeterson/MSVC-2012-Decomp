@@ -1,3 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1010ac10  open  76% regalloc: the original's switch dispatches through one dword jump table and
-101a3d80  open  83% regalloc: the build spills the six extracted bits to the stack; the original extracts each pair at its use and keeps only b20 in a slot. Profile block order and register choices remain.

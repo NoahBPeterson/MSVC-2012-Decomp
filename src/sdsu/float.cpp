@@ -28,15 +28,78 @@ bool __fastcall SduHasFloat(Tuple *t)
     return false;
 }
 
-struct tagFUNC;
+// Only the fields used here.
+struct FuncBody { char field_0[0x1c]; Tuple *first; };     // 0x1c: the first tuple
+struct FuncEntry { FuncBody *body; };
+struct tagFUNC {
+    char field_0[8];
+    FuncEntry *entry;                   // 0x8
+    char field_c[0x3c];
+    int lineBase;                       // 0x48: added to a tuple's line for the absolute line
+};
 
-// @ 0x101e4860 open other: 302-byte SDSU tree rewrite; too large to reconstruct from the disassembly
-void __fastcall SduUnnestTrees(tagFUNC *)
+Tuple *__fastcall SduMoveExpr(Tuple *instr);
+// The thread's state: the line being processed.
+struct ThreadState {
+    char pad_0[0xdcb0];
+    int absLine;                        // 0xdcb0: the absolute line
+    char pad_dcb4[8];
+    int line;                           // 0xdcbc: the line of the tuple being processed
+};
+extern __declspec(thread) ThreadState tls_0;
+
+// The mask in a local, returned by value, keeps the full-width `and` of the original.
+static __forceinline int KindMask(unsigned char kind)
 {
+    int mask = (1 << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
 }
+// An operand that is defined by an expression tree (a SpecInfo with a tuple).
+#define IS_TREE_LEAF(s) (KindMask((s)->kind) && ((SpecInfo *)(s)->field_24)->tuple)
 
-// @ 0x101e4680 open other: 466-byte SDSU argument hoist with many nested tuple rewrites
-int __fastcall SduHoistArgs(Tuple *, Tuple *, int)
+// @ 0x101e4860 open 92% regalloc: the function pointer is in ebx and the stored-value test reads src->next twice in the original; the TLS base loads are ordered differently
+void __fastcall SduUnnestTrees(tagFUNC *func)
 {
-    return 0;
+    int depth = 0;
+    int inTree = 0;
+    for (Tuple *t = func->entry->body->first; t; t = t->next) {
+        if (t->flags & TUPLE_IS_INSTR) {
+            tls_0.line = t->line;
+            if (t->line)
+                tls_0.absLine = t->line + func->lineBase;
+            for (Tuple *s = t->src; s; s = s->next) {
+                if (IS_TREE_LEAF(s))
+                    --depth;
+            }
+            int defines = 0;
+            for (Tuple *s = t->dst; s; s = s->next) {
+                if (IS_TREE_LEAF(s)) {
+                    ++depth;
+                    defines = 1;
+                }
+            }
+            if (!defines && t->opcode != 0x4f6) {
+                if (inTree) {
+                    if (t->kind == 0x11) {
+                        // The second source: the value stored.
+                        Tuple *src = t->src;
+                        if (src->next && KindMask(src->next->kind)) {
+                            SpecInfo *info = (SpecInfo *)src->next->field_24;
+                            if (info->tuple)
+                                SduMoveExpr(info->tuple);
+                        }
+                    } else {
+                        SduMoveExpr(t);
+                    }
+                    if (depth == 0)
+                        inTree = 0;
+                } else if (depth > 0) {
+                    inTree = 1;
+                }
+            }
+        }
+    }
+    tls_0.line = 0;
 }

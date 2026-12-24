@@ -10,7 +10,7 @@ struct tagBV;
 // ---------------------------------------------------------------------------------------------------------------
 // Types shared by the three functions.
 
-enum TyBaseType { TYBASE_0 = 0 };
+enum TyBaseType { TYBASE_0 = 0, TYBASE_2 = 2 };
 enum TyFEAlign { TYFE_0 = 0 };
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
@@ -20,6 +20,9 @@ public:
         struct { unsigned short type; unsigned short field_2; };   // 0x00: low 12 bits: size, bits 12-16: base type
         unsigned bits;
     };
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 };
@@ -31,7 +34,7 @@ struct tagSYM {
     unsigned char field_a;                              // 0x0a
     char pad_b;
     tagSYM *field_c;                                    // 0x0c
-    int field_10;                                       // 0x10
+    union { int field_10; tagSYM *next; };              // 0x10
     char pad_14[0x20 - 0x14];
     unsigned field_20;                                  // 0x20
     int field_24;                                       // 0x24
@@ -40,7 +43,7 @@ struct tagSYM {
     unsigned char field_44;                             // 0x44
 };
 
-struct BitWord { unsigned low; unsigned high; };
+union BitWord { unsigned __int64 bits; struct { unsigned low; unsigned high; }; };
 struct tagBV { BitWord *words; };
 
 struct tagARC {
@@ -92,32 +95,18 @@ public:
     static void Free(Tuple *t);
 };
 
-struct SsaTlsBlock {
-    char pad_0[0x11460];
-    void **table11460;                                  // 0x11460: rename table by hash
-    void **table11464;                                  // 0x11464
-    void **table11468;                                  // 0x11468
-    char pad_1146c[0x11490 - 0x1146c];
-    void **hash11490;                                   // 0x11490: symbol hash buckets
-    char pad_11494[0x114a0 - 0x11494];
-    int count114a0;                                     // 0x114a0
-    char pad_114a4[0x114b8 - 0x114a4];
-    int flag114b8;                                      // 0x114b8
-    char pad_114bc[0x11cc4 - 0x114bc];
-    int field_11cc4;                                    // 0x11cc4: non-zero during the SSA peephole pass
-    char pad_11cc8[0x11cd0 - 0x11cc8];
-    void **tupleTable;                                  // 0x11cd0: def number -> Tuple *
-    unsigned *setTable;                                 // 0x11cd4
-    char pad_11cd8[0x123e8 - 0x11cd8];
-    void **setMembers;                                  // 0x123e8
+struct SsaState {                                       // the thread's SSA state, which starts at offset 8 of its block
+    char pad_0[0x11cbc];
+    int inSsaPeeps;                                     // 0x11cbc: non-zero during the SSA peephole pass
+    char pad_11cc0[0x11cc8 - 0x11cc0];
+    Tuple **tuples;                                     // 0x11cc8: def number -> tuple
+    unsigned sets[(0x123e0 - 0x11ccc) / 4];             // 0x11ccc: symbol number -> register set
+    unsigned *members;                                   // 0x123e0
 };
-
-extern "C" unsigned long __readfsdword(unsigned long offset);
-extern int tls_index;                                   // __tls_index: the module's TLS slot
-#define TLS ((SsaTlsBlock *)((unsigned *)__readfsdword(0x2c))[tls_index])
+struct ThreadBlock { char pad_0[8]; SsaState state; };
+extern __declspec(thread) ThreadBlock tls_0;
 
 extern const unsigned long long BIT_masks[];
-extern const unsigned long long g_100013b4[];
 extern TupleType g_103e7370;
 extern TupleType g_103e736c;
 extern TupleType g_103e7368;
@@ -137,6 +126,18 @@ unsigned __fastcall MapOpcode(unsigned opcode);
 void __fastcall SsaRemoveAllUses(Tuple *t);
 void __fastcall SsaAddAllUses(Tuple *t);
 
+static __forceinline unsigned OpcodeOf(Tuple *t) { __assume(t != 0); return t->opcode; }
+static __forceinline Tuple *PrevOf(Tuple *t) { __assume(t != 0); return t->prev; }
+static __forceinline bool IsCallBoundary(Tuple *t) { return OpcodeOf(t) == 0x529 || OpcodeOf(t) == 0x52a; }
+static __forceinline const TupleType &TypeOf(Tuple *t) { __assume(t != 0); return t->type; }
+static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
+static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
+static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
+static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
+static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
+static __forceinline unsigned short WidthOf(Tuple *t) { unsigned short w = t->type.type & 0xfff; __assume(t != 0); return w; }
+static __forceinline bool IsRealReg(Tuple *t) { return t->kind == 1 && t->reg && t->reg->kind == 1; }
+
 // Whether the tuple is a register operand (or directly reads/writes one).
 static __forceinline bool IsRenameReg(Tuple *t)
 {
@@ -151,211 +152,212 @@ static __forceinline bool IsRenameReg(Tuple *t)
     return false;
 }
 
-// @ 0x100dcb00 open 77% regalloc: the switch cases, shared tail and type tests are reconstructed, but the build keeps 0x18 of locals against 0x10 and puts the switch tables in .rdata where the original has them inline in .text
+static __forceinline int MemRefMask(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0x180;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// Whether the type is one of three known types, or a vector element type of at most 16 bytes.
+static __forceinline bool IsShortVector(const TupleType &type)
+{
+    return TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
+        TupleType::EquivType(type, g_103e7368) ||
+        (((type.bits >> 12) & 0x1f) == 0xc && (type.type & 0xfff) <= 16) ||
+        (((type.bits >> 12) & 0x1f) == 0xd && (type.type & 0xfff) <= 16) ||
+        (((type.bits >> 12) & 0x1f) == 0xe && (type.type & 0xfff) <= 16);
+}
+
+// @ 0x100dcb00 forced 0,2,3,4,16,17,18,19,49,50,51,52,53,62,63,71,72,73,86,87,88,89,91,90,97,101,102,106,107,103,104,108,109,92,96,93,95,64,65,66,67,68,69,70,54,60,61,55,58,56,57,59,105,1,48~,94,28,29,30,31,33,35,36,37,38,39,40,42,44,47/5,6,7,8,9,10,11,12,13,14,15,20,21,22,23,24,25,26,27,32,34,41,43,45,46,74,75,76,77,78,79,80,81,82,83,84,85,98,99,100; lines docs/forced/100dcb00.txt
 int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
 {
-    if ((1 << t1->kind) & 0x180)
+    if (MemRefMask(t1))
         return 1;
-    if (t3->opcode == 0x529 || t3->opcode == 0x52a)
+    if (IsCallBoundary(t3))
         return 0;
-    if (TLS->field_11cc4 == 0 && t1->kind == 1 && t1->reg && t1->reg->kind == 1) {
+    if (tls_0.state.inSsaPeeps == 0 && t1->kind == 1 && t1->reg && t1->reg->kind == 1) {
         unsigned base = (t1->type.bits >> 12) & 0x1f;
         if (base == 6 || base == 7)
             return 0;
-        tagSYM *inl = t1->inlineOp;
-        if (inl->field_c->field_10 != 0)
+        if (t1->sym->field_c->field_10 != 0)
             return 0;
-        if (inl->kind == 1)
+        if (t1->sym->kind == 1)
             return 0;
         Tuple *def;
         if (!PpSsaFindDef(t1, &def))
             return 0;
-        if (((tagSYM *)def->inlineOp)->kind == 1)
+        if (def->sym->kind == 1)
             return 0;
         if (t2->block != t3->block)
             return 0;
-        return ItfDefInRange(t2, t3->prev, t1) != 0;
+        return !ItfDefInRange(t2, t3->prev, t1);
     }
 
-    int check = 0;
+    // A move or conversion from a register to a register or memory operand.
+    bool isRegisterStore = false;
     switch (t2->opcode) {
-    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15f:
-    case 0x326: case 0x327: case 0x32a: case 0x32b: case 0x344: case 0x345:
-        check = 1;
+    case 0x151: case 0x33c:
+        if (!IsShortVector(TypeOf(t2->src)) || !IsShortVector(TypeOf(t2->dst)))
+            break;
+        // fall through
+    case 0x154: case 0x159: case 0x33e: case 0x342:
+        if ((t2->type.type & 0xfff) >= 16)
+            break;
+        // fall through
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15e: case 0x15f:
+    case 0x326: case 0x327: case 0x32a:
+        isRegisterStore = KindOf(t2->src) == 1 && (KindOf(t2->dst) == 6 || KindOf(t2->dst) == 2);
         break;
-    case 0x152: case 0x33c: {
-        const TupleType *a = &t2->src->type;
-        const TupleType *b = &t2->dst->type;
-        unsigned abase = (a->bits >> 12) & 0x1f, awidth = a->type & 0xfff;
-        unsigned bbase = (b->bits >> 12) & 0x1f, bwidth = b->type & 0xfff;
-        check = (TupleType::EquivType(*a, g_103e7370) ||
-                 TupleType::EquivType(*a, g_103e736c) ||
-                 TupleType::EquivType(*a, g_103e7368) ||
-                 ((abase == 0xc || abase == 0xd || abase == 0xe) && awidth <= 16)) &&
-                (TupleType::EquivType(*b, g_103e7370) ||
-                 TupleType::EquivType(*b, g_103e736c) ||
-                 TupleType::EquivType(*b, g_103e7368) ||
-                 ((bbase == 0xc || bbase == 0xd || bbase == 0xe) && bwidth <= 16)) &&
-                (t2->type.type & 0xfff) < 16;
+    // Two groups with the same test: the original compares with 0x32a and 0x32b one by one, not as a range.
+    case 0x32b: case 0x344: case 0x345:
+        isRegisterStore = KindOf(t2->src) == 1 && (KindOf(t2->dst) == 6 || KindOf(t2->dst) == 2);
         break;
     }
-    case 0x155: case 0x15a: case 0x33e: case 0x342:
-        check = (t2->type.type & 0xfff) < 16;
-        break;
+    Tuple *from;
+    if (isRegisterStore) {
+        from = t2->next;
+    } else if (t1->prev && t2 == t1->prev) {
+        for (Tuple *dst = t2->dst; dst; dst = dst->next)
+            for (Tuple *src = t2->src; src; src = src->next)
+                if (ItfPartialInterf(dst, src))
+                    return 0;
+        from = t2->next;
+    } else {
+        from = t2;
     }
-    Tuple *p = t2;
-    if (check && t2->src->kind == 1 && (t2->dst->kind == 6 || t2->dst->kind == 2))
-        p = t2->next;
 
-    Tuple *t3first = t3;
-    tagBLOCK *block = t2->block;
-    if (block == t3->block) {
-        while (t3->opcode != 0x529 && t3->opcode != 0x52a) {
-            if (p == t3 || t3->opcode == 0x51b)
-                return PpSsaDefInRange(p, t3, t1) != 0;
+    tagBLOCK *const &target = t3->block;
+    if (t2->block == target && !IsCallBoundary(t3)) {
+        if (from != t3 && OpcodeOf(t3) != 0x51b)
             t3 = t3->prev;
-        }
+        return !PpSsaDefInRange(from, t3, t1);
     }
-    if (PpSsaDefInRange(p, block->last, t1))
+    if (PpSsaDefInRange(from, t2->block->last, t1))
         return 0;
-    if (t3->opcode != 0x51b && !(TLS->field_11cc4 == 0 && IsRenameReg(t1)))
+    if (OpcodeOf(t3) != 0x51b && !(tls_0.state.inSsaPeeps == 0 && IsRenameReg(t1)))
         t3 = t3->prev;
-    if (PpSsaDefInRange(t3first->block->first, t3, t1))
+    if (PpSsaDefInRange(target->first, t3, t1))
         return 0;
-    if (TLS->field_11cc4 != 0) {
-        for (tagBLOCK *q = block->field_0; q; q = q->field_0)
-            q->flags &= ~0x100000;
-        for (tagBLOCK *q = block->next; q; q = q->next) {
-            BitWord *w = &q->dom->words[block->bitNumber >> 6];
-            if (((unsigned)BIT_masks[block->bitNumber & 63] & w->low) |
-                ((unsigned)g_100013b4[block->bitNumber & 63] & w->high))
-                q->flags &= ~0x100000;
+
+    // Clear the visit marks of the blocks the walk may enter.
+    if (tls_0.state.inSsaPeeps != 0) {
+        for (tagBLOCK *b = t2->block->field_0; b; b = b->field_0)
+            b->flags &= ~0x100000;
+        for (tagBLOCK *later = t2->block->next; later; later = later->next) {
+            unsigned bit = t2->block->bitNumber;
+            if (later->dom->words[bit >> 6].bits & BIT_masks[bit & 63])
+                later->flags &= ~0x100000;
         }
     } else {
-        for (tagBLOCK *q = block->field_0; q; q = q->field_0)
-            q->flags &= ~0x100000;
+        for (tagBLOCK *b = t2->block->field_0; b; b = b->field_0)
+            b->flags &= ~0x100000;
     }
-    block->flags |= 0x100000;
-    for (tagARC *arc = t3first->block->arcs; arc; arc = arc->next) {
-        tagBLOCK *child = arc->child;
-        if (child->flags & 0x100000)
+    t2->block->flags |= 0x100000;
+    for (tagARC *arc = target->arcs; arc; arc = arc->next) {
+        if (arc->child->flags & 0x100000)
             continue;
-        if (!PpCanPropagateForwardStep(t1, child))
+        if (!PpCanPropagateForwardStep(t1, arc->child))
             return 0;
     }
     return 1;
 }
 
-// @ 0x1013f110 open 84% regalloc: all three prover loops and the rename tail are reconstructed, but the build merges the four TLS lookups and keeps the 0xfff mask as an immediate where the original keeps it in a register
+static __forceinline bool NoDef(unsigned def) { return def == -1 || def == 0; }
+
+// Called at every use: the address then stays a lea and one pointer is kept, as in the original.
+static __forceinline SsaState *State() { SsaState *state = &tls_0.state; __assume(state != 0); return state; }
+static __forceinline unsigned MemberOf(unsigned def) { unsigned member = State()->members[def]; __assume(def != 0); return member; }
+
+// Whether one of the definitions first..last-1 proves that the two definitions hold the same value.
+static __forceinline bool AnyProvesEqual(Tuple *t, unsigned *defs, int first, int last, unsigned defB, unsigned defA)
+{
+    for (int i = first; i < last; i++) {
+        if (defs[i] == -1 || defs[i] == 0)
+            continue;
+        if (CleanSsaProveDef1Eq2(0xfff, WidthOf(t->dst), defB, defA))
+            return true;
+    }
+    return false;
+}
+
+// Whether one of the first 15 definitions proves that the definition holds the value of the leaf.
+static __forceinline bool AnyProvesLeaf(Tuple *t, unsigned *defs, unsigned def, Tuple *const &leaf)
+{
+    for (int i = 0; i < 15; i++) {
+        unsigned d = defs[i];
+        if (d == -1 || d == 0)
+            continue;
+        unsigned value = MemberOf(d);
+        if (CleanSsaProveDef1EqLeaf(value, WidthOf(t->dst), def, leaf))
+            return true;
+    }
+    return false;
+}
+
+// @ 0x1013f110 open 95% regalloc: the same instructions but for a second test of the copy flag, the unread third argument of Init and ecx kept over get_dst; State() at every use gives the lea of the original
 int __fastcall CleanSsaMdIsRedundantLoad(Tuple *t, tagBLOCK *block, unsigned *defs)
 {
-    unsigned defA = 0;
-    int proved = 0;
+    unsigned defA;
 
     switch (t->opcode) {
-    case 0x13b: {
-        Tuple *dst = t->dst;
-        if (dst->kind == 1 && t->src->kind == 1) {
-            unsigned char *tls8 = (unsigned char *)TLS + 8;
-            unsigned *sets = (unsigned *)(tls8 + 0x11ccc);
-            unsigned a = sets[dst->reg->field_c->field_20];
-            unsigned b = sets[t->src->reg->field_c->field_20];
-            unsigned valB = defs[b];
+    case 0x13b:
+        if (t->dst->kind == 1 && t->src->kind == 1) {
+            unsigned a = State()->sets[t->dst->reg->field_c->field_20];
+            unsigned b = State()->sets[t->src->reg->field_c->field_20];
             defA = defs[a];
-            if (defA == -1 || defA == 0 || valB == -1 || valB == 0)
+            unsigned defB = defs[b];
+            if (NoDef(defA) || NoDef(defB))
                 return 0;
-            for (int i = 0; i < 15; i++) {
-                if (defs[i] == -1 || defs[i] == 0)
-                    continue;
-                if (CleanSsaProveDef1Eq2(0xfff, dst->type.type & 0xfff, valB, defA)) {
-                    proved = 1;
-                    break;
-                }
-            }
-        } else if (t->src->kind == 7) {
-            if (dst->kind == 1 && dst->reg && dst->reg->kind == 1) {
-                unsigned char *tls8 = (unsigned char *)TLS + 8;
-                unsigned *sets = (unsigned *)(tls8 + 0x11ccc);
-                defA = defs[sets[dst->reg->field_c->field_20]];
-                if (defA == -1 || defA == 0)
-                    return 0;
-                for (int i = 0; i < 15; i++) {
-                    if (defs[i] == -1 || defs[i] == 0)
-                        continue;
-                    if (CleanSsaProveDef1EqLeaf(((unsigned *)(tls8 + 0x123e0))[defs[i]],
-                                               dst->type.type & 0xfff, defA, t->src)) {
-                        proved = 1;
-                        break;
-                    }
-                }
-            } else if (MscIsTupCopy(t, (int)dst)) {
-                if (t->get_dst()->kind == 1)
-                    t->get_src();
+            if (!AnyProvesEqual(t, defs, 0, 15, defB, defA))
                 return 0;
-            } else {
+        } else if (KindOf(SrcOf(t)) == 7 && IsRealReg(t->dst)) {
+            unsigned number = t->dst->reg->field_c->field_20;
+            defA = defs[State()->sets[number]];
+            if (NoDef(defA))
                 return 0;
-            }
-        } else if (MscIsTupCopy(t, (int)dst)) {
-            if (t->get_dst()->kind == 1)
-                t->get_src();
-            return 0;
+            if (!AnyProvesLeaf(t, defs, defA, t->src))
+                return 0;
         } else {
+            if (MscIsTupCopy(t, (int)t->dst) && t->get_dst()->kind == 1)
+                t->get_src();
             return 0;
         }
         break;
-    }
     case 0x2b5: {
-        Tuple *s = t->src;
-        if (s->kind != 1 || !s->reg || s->reg->kind != 1)
+        if (!IsRealReg(t->src) || !IsRealReg(t->src->next))
             return 0;
-        Tuple *n = s->next;
-        if (n->kind != 1 || !n->reg || n->reg->kind != 1 || s->reg != n->reg)
+        tagSYM *reg = RegOf(t->src);
+        if (reg != RegOf(NextOf(t->src)))
             return 0;
-        unsigned char *tls8 = (unsigned char *)TLS + 8;
-        unsigned *sets = (unsigned *)(tls8 + 0x11ccc);
-        defA = defs[sets[s->reg->field_c->field_20]];
-        if (defA == -1 || defA == 0)
+        unsigned number = reg->field_c->field_20;
+        defA = defs[State()->sets[number]];
+        if (NoDef(defA))
             return 0;
-        TupleType type;
-        type.Init((TyBaseType)n->reg->field_20, 2, (TyFEAlign)(t->dst->type.type & 0xfff));
-        Tuple *c = Tuple::MakeIntConst(type, 0);
-        for (int i = 0; i < 15; i++) {
-            if (defs[i] == -1 || defs[i] == 0)
-                continue;
-            if (CleanSsaProveDef1EqLeaf(((unsigned *)(tls8 + 0x123e0))[defs[i]],
-                                       t->dst->type.type & 0xfff, defA, c)) {
-                proved = 1;
-                break;
-            }
+        Tuple *zero = Tuple::MakeIntConst(TupleType(TYBASE_2, WidthOf(t->dst), TYFE_0), 0);
+        if (!AnyProvesLeaf(t, defs, defA, zero)) {
+            Tuple::Free(zero);
+            return 0;
         }
-        Tuple::Free(c);
-        if (!proved)
-            return 0;
+        Tuple::Free(zero);
         break;
     }
     case 0x154: case 0x159: case 0x33e: case 0x342: {
-        if (!MscIsTupCopy(t, (int)block))
+        int copy = MscIsTupCopy(t, (int)block);
+        if (!copy)
             return 0;
-        Tuple *dst = t->dst;
-        if (dst->kind == 1 && t->src->kind == 1) {
-            unsigned char *tls8 = (unsigned char *)TLS + 8;
-            unsigned *sets = (unsigned *)(tls8 + 0x11ccc);
-            unsigned a = sets[dst->reg->field_c->field_20];
-            unsigned b = sets[t->src->reg->field_c->field_20];
-            unsigned valB = defs[b];
+        if (t->dst->kind == 1 && t->src->kind == 1) {
+            unsigned a = State()->sets[t->dst->reg->field_c->field_20];
+            unsigned b = State()->sets[t->src->reg->field_c->field_20];
             defA = defs[a];
-            if (defA == -1 || defA == 0 || valB == -1 || valB == 0)
+            unsigned defB = defs[b];
+            if (NoDef(defA) || NoDef(defB))
                 return 0;
-            for (int i = 16; i < 0x1f; i++) {
-                if (defs[i] == -1 || defs[i] == 0)
-                    continue;
-                if (CleanSsaProveDef1Eq2(0xfff, dst->type.type & 0xfff, valB, defA)) {
-                    proved = 1;
-                    break;
-                }
-            }
+            if (!AnyProvesEqual(t, defs, 16, 31, defB, defA))
+                return 0;
         } else {
-            if (t->get_dst()->kind == 1)
+            if (copy && t->get_dst()->kind == 1)
                 t->get_src();
             return 0;
         }
@@ -364,18 +366,16 @@ int __fastcall CleanSsaMdIsRedundantLoad(Tuple *t, tagBLOCK *block, unsigned *de
     default:
         return 0;
     }
-    if (proved) {
-        t->opcode = MapOpcode(0x53f);
-        Tuple *copy = Tuple::Copy(((Tuple **)((char *)TLS + 8 + 0x11cc8))[defA], MEMPOOL_0);
-        copy->field_14 &= ~3u;
-        copy->set_ssa_DefNo(0);
-        copy->field_18 = (unsigned)((Tuple **)((char *)TLS + 8 + 0x11cc8))[defA];
-        SsaRemoveAllUses(t);
-        Tuple::PrependSrc(t, copy);
-        SsaAddAllUses(t);
-        return 1;
-    }
-    return 0;
+
+    t->opcode = MapOpcode(0x53f);
+    Tuple *source = Tuple::Copy(State()->tuples[defA], MEMPOOL_0);
+    source->field_14 &= ~3u;
+    source->set_ssa_DefNo(0);
+    source->field_18 = (unsigned)State()->tuples[defA];
+    SsaRemoveAllUses(t);
+    Tuple::PrependSrc(t, source);
+    SsaAddAllUses(t);
+    return 1;
 }
 
 
@@ -388,7 +388,7 @@ enum SSA_CONTEXT { SSA_CONTEXT_ONE = 1 };
 
 struct tagOPTRENAME {
     int state;                                          // 0x00
-    int field_4;                                        // 0x04: block
+    tagBLOCK *owner;                                    // 0x04
     Tuple *field_8;                                     // 0x08: the renamed tuple
     int field_c;                                        // 0x0c
     int field_10;                                       // 0x10
@@ -411,16 +411,69 @@ int __fastcall GrgIsDummyGlobreg(tagSYM *sym);
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
 void __fastcall SsaOptWireRvalUse(Tuple *a, Tuple *b, int n, tagBLOCK *block, tagOPTRENAME *ren);
 
-// @ 0x1005d060 open 74% regalloc: the rename walk, the hash bucket hunt and the recursive descent are reconstructed, but the build needs 0x20 of locals against 0x14 and assigns the parameters to different registers
+struct RenameSymbol {
+    RenameSymbol *next;
+    int hash;
+    tagSYM *sym;
+};
+extern __declspec(thread) tagOPTRENAME **tls_11460;
+extern __declspec(thread) tagOPTRENAME **tls_11464;
+extern __declspec(thread) tagOPTRENAME **tls_11468;
+extern __declspec(thread) RenameSymbol **tls_11490;
+extern __declspec(thread) int tls_114a0;
+extern __declspec(thread) int tls_114b8;
+
+static __forceinline bool UnaliasedRval(Tuple *leaf)
+{
+    if (NoCodeGenPass)
+        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->field_44 & 4));
+    if (leaf->kind == 1)
+        return true;
+    if (leaf->kind != 2)
+        return false;
+    tagSYM *s = leaf->sym;
+    return !s->field_c->next &&
+        (s->kind == 4 || s->kind == 3 || s->kind == 5 || s->kind == 6) &&
+        !((s->field_9 & 2) && (s->field_a & 0x80));
+}
+
+static __forceinline bool Dominates(tagBLOCK *def, tagBLOCK *block)
+{
+    unsigned bit = def->bitNumber;
+    return (block->dom->words[bit >> 6].bits & BIT_masks[bit & 63]) != 0;
+}
+
+// Recover the index of a covering definition by owner bucket, keying on the
+// owner itself when the associate set is active.
+static __forceinline int RenameHash(tagSYM *part)
+{
+    unsigned bucket = part->field_c->field_20 % 0xd3;
+    for (RenameSymbol *entry = tls_11490[bucket]; entry; entry = entry->next) {
+        if (tls_114b8) {
+            if (part->field_c->field_20 != entry->sym->field_20 || part->field_c->kind != entry->sym->kind)
+                continue;
+        } else if (part->field_20 != entry->sym->field_20 || part->kind != entry->sym->kind)
+            continue;
+        return entry->hash;
+    }
+    RenameSymbol *entry = (RenameSymbol *)getmem(0x17, sizeof(RenameSymbol));
+    entry->hash = ++tls_114a0;
+    entry->sym = tls_114b8 ? part->field_c : part;
+    entry->next = tls_11490[bucket];
+    tls_11490[bucket] = entry;
+    return tls_114a0;
+}
+
+// @ 0x1005d060 open 79% regalloc: frame size now agrees but the class and instruction use different registers and the alias checks and bucket misses need the profile split
 void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLASS cls)
 {
-    unsigned char *tls = (unsigned char *)((unsigned *)__readfsdword(0x2c))[tls_index];
     tagOPTRENAME *ren;
     int hash;
-    int push = 0;
-
+    int push;
     if (cls == SSACLASS_ONE || cls == SSACLASS_TWO)
         push = 1;
+    else
+        push = 0;
     if (t1->field_18 != 0 || (t1->field_14 & 3) != 0)
         return;
 
@@ -432,7 +485,7 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
             break;
         if (n->field_28 == -1 && n->field_2c == -1)
             return;
-        unsigned w = t2->type.type & 0xfff;
+        unsigned short w = t2->type.type & 0xfff;
         if (w == 4 && n->field_28 == -1 && n->field_2c == 0)
             return;
         if (w == 2 && n->field_28 == 0xffff && n->field_2c == 0)
@@ -455,7 +508,8 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
     }
     }
 
-    if ((1 << t1->kind) & 0x60) {
+    unsigned indirect = (1u << t1->kind) & 0x60;
+    if (indirect) {
         if (cls == SSACLASS_TWO) {
             if (t1->src)
                 SsaLoptRenameRval(t1->src, t2, block, SSACLASS_TWO);
@@ -470,118 +524,49 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
     }
 
     hash = SsaOptHshLeaf(t1);
-    unsigned char kind = t1->kind;
-
-    void **table = (void **)*(void **)(tls + 0x11464);
-    if (kind == 2) {
-        tagSYM *s = t1->sym;
-        int slow;
-        if (NoCodeGenPass)
-            slow = (s->field_44 & 4) == 0;
-        else
-            slow = s->field_c->field_10 == 0 &&
-                   (s->kind == 3 || s->kind == 4 || s->kind == 5 || s->kind == 6) &&
-                   !((s->field_9 & 2) && (s->field_a & 0x80));
-        if (slow) {
-            if (t1->flags & 1 || kind == 5)
-                table = (void **)*(void **)(tls + 0x11468);
-            else
-                table = (void **)*(void **)(tls + 0x11460);
-        }
-    } else if (kind != 1) {
-        table = (void **)*(void **)(tls + 0x11460);
-    }
-
-    ren = (tagOPTRENAME *)table[hash];
+    tagOPTRENAME **table;
+    if (UnaliasedRval(t1))
+        table = tls_11464;
+    else if ((t1->flags & 1) || t1->kind == 5)
+        table = tls_11468;
+    else
+        table = tls_11460;
+    ren = table[hash];
     if (ren && ren->state != 3) {
         Tuple *def = ren->field_8;
-        if ((def->field_14 & 3) == 2 && def->field_18 && ((Tuple *)def->field_18)->opcode == 0x529) {
-            if (push)
+        if ((def->field_14 & 3) == 2 && def->prev->opcode == 0x529 && push)
+            SsaOptPushDefRename(t2, SSA_CONTEXT_ONE, t1, hash, block);
+        if (!Dominates(ren->owner, block)) {
+            if ((t1->field_14 & 3) != 1)
                 SsaOptPushDefRename(t2, SSA_CONTEXT_ONE, t1, hash, block);
-        }
-        unsigned bit = ((tagBLOCK *)ren->field_4)->bitNumber;
-        BitWord *w = &block->dom->words[bit >> 6];
-        if (((unsigned)BIT_masks[bit & 63] & w->low) | ((unsigned)g_100013b4[bit & 63] & w->high)) {
-            if (*(int *)(tls + 0x114b8))
-                ren = SsaOptCheckAssociateDef(ren, t1, t2, block, hash);
-            if (ren) {
-                bit = ((tagBLOCK *)ren->field_4)->bitNumber;
-                w = &block->dom->words[bit >> 6];
-                if (((unsigned)BIT_masks[bit & 63] & w->low) | ((unsigned)g_100013b4[bit & 63] & w->high)) {
-                    if ((Tuple *)t1->field_18 != ren->field_8) {
-                        t1->field_18 = (unsigned)ren->field_8;
-                        ren->field_10++;
-                    }
-                }
-            }
             return;
         }
-        if ((t1->field_14 & 3) == 1)
-            return;
-        SsaOptPushDefRename(t2, SSA_CONTEXT_ONE, t1, hash, block);
+        if (tls_114b8)
+            ren = SsaOptCheckAssociateDef(ren, t1, t2, block, hash);
+        if (ren && Dominates(ren->owner, block) && t1->prev != ren->field_8) {
+            t1->prev = ren->field_8;
+            ++ren->field_10;
+        }
         return;
     }
-
-    if (kind == 2) {
-        tagSYM *s = t1->sym;
-        tagSYM *base = 0;
-        if (!(s->field_c->field_10 != 0 ||
-              ((s->kind == 3 || s->kind == 4 || s->kind == 5 || s->kind == 6) &&
-               (s->field_9 & 2) && (s->field_a & 0x80))))
-            base = s->field_c;
-        if (base) {
-            for (tagSYM *p = base; p; p = (tagSYM *)p->field_10) {
-                if (p->field_28 > s->field_28)
-                    continue;
-                if (p->field_24 + p->field_28 < s->field_24 + s->field_28)
-                    continue;
-                unsigned off = (p->field_c->field_20 % 0xd3) * 4;
-                unsigned entry = *(unsigned *)(*(char **)(tls + 0x11490) + off);
-                while (entry) {
-                    tagOPTRENAME *r2 = 0;
-                    if (*(int *)(tls + 0x114b8) == 0) {
-                        if (((tagSYM *)*(unsigned *)(entry + 8))->field_20 != p->field_20) {
-                            entry = *(unsigned *)entry;
-                            continue;
-                        }
-                        if (((tagSYM *)*(unsigned *)(entry + 8))->kind != p->kind) {
-                            entry = *(unsigned *)entry;
-                            continue;
-                        }
-                    }
-                    r2 = ((tagOPTRENAME **)*(void **)(tls + 0x11464))[*(unsigned *)(entry + 4)];
-                    if (!r2) {
-                        entry = *(unsigned *)entry;
-                        continue;
-                    }
-                    if (r2->state == 3) {
-                        entry = *(unsigned *)entry;
-                        continue;
-                    }
-                    if (FbvTestBit(block->dom, ((tagBLOCK *)r2->field_4)->bitNumber)) {
-                        SsaOptWireRvalUse(t1, t2, *(unsigned *)(entry + 4), block, r2);
-                        return;
-                    }
-                    entry = *(unsigned *)entry;
-                }
-                {
-                    char *mem = getmem(0x17, 0xc);
-                    int id = ++*(int *)(tls + 0x114a0);
-                    *(int *)(mem + 4) = id;
-                    *(void **)(mem + 8) = *(int *)(tls + 0x114b8) ? s->field_c : s;
-                    *(unsigned *)mem = *(unsigned *)(*(char **)(tls + 0x11490) + off);
-                    *(unsigned *)(*(char **)(tls + 0x11490) + off) = (unsigned)mem;
-                    tagOPTRENAME *r2 = ((tagOPTRENAME **)*(void **)(tls + 0x11464))[id];
-                    if (r2 && r2->state != 3 &&
-                        FbvTestBit(block->dom, ((tagBLOCK *)r2->field_4)->bitNumber)) {
-                        SsaOptWireRvalUse(t1, t2, id, block, r2);
-                        return;
-                    }
-                }
+    if (UnaliasedRval(t1)) {
+        tagSYM *sym;
+        if (t1->kind == 2 || (t1->kind == 1 && t1->reg && t1->reg->kind == 2 && GrgIsDummyGlobreg(t1->reg)))
+            sym = t1->sym;
+        else
+            sym = t1->reg ? t1->reg : t1->sym;
+        for (tagSYM *part = sym->field_c; part; part = part->next) {
+            if (part->field_28 > sym->field_28 ||
+                part->field_24 + part->field_28 < sym->field_24 + sym->field_28)
+                continue;
+            int index = RenameHash(part);
+            tagOPTRENAME *cover = tls_11464[index];
+            if (cover && cover->state != 3 && FbvTestBit(block->dom, cover->owner->bitNumber)) {
+                SsaOptWireRvalUse(t1, t2, index, block, cover);
+                return;
             }
         }
     }
     if (push)
         SsaOptPushDefRename(t2, SSA_CONTEXT_ONE, t1, hash, block);
 }
-

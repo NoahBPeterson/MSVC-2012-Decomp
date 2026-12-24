@@ -1,7 +1,7 @@
 // build: ltcg /O2
 // Making one value of two: what is known about the second is moved to the first. Two callees are here too, because the
 // code relies on the registers that they leave alone.
-#include "tuple.h"
+#include "accessors.h"
 #include <string.h>
 #pragma function(memset)
 
@@ -21,6 +21,13 @@ struct tagBV {
     signed char pool;                               // 0x4
 };
 
+// The copy constructor is __forceinline here (src/include/tuple.h has it without), so that it is in line with a profile too.
+class TupleType {
+public:
+    unsigned bits;                                  // bits 12..16: the base type
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+};
+
 // A value that wants a register. A part of a wider one (al in eax) names the whole of it in home.
 struct tagSYM {
     TupleType type;
@@ -37,6 +44,27 @@ struct tagSYM {
     unsigned candidate;                             // 0x38
 };
 enum { SYM_AUTO = 3 };
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;                                    // 0x4
+    int opcode;
+    unsigned char kind;                             // 0xc
+    unsigned char flags;
+    char pad_e[2];
+    TupleType type;                                 // 0x10
+    char pad_14[0x10];
+    tagSYM *sym;                                    // 0x24
+    char pad_28[8];
+    Tuple *src;                                     // 0x30
+    Tuple *dst;
+
+    static Tuple *FindDstSym(Tuple *t, tagSYM *sym);
+    static int IsCmov(Tuple *t);
+    static tagSYM *GetSymbolTag(Tuple *t);
+    static void SetSymbolTag(Tuple *t, tagSYM *sym);
+};
 
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
@@ -108,6 +136,10 @@ static __forceinline int SymsOverlap(tagSYM *a, tagSYM *b)
 
 static __forceinline int IsRegOrMem(Tuple *t) { return (1 << t->kind) & 6; }
 
+CHECKED_READ(sym)
+CHECKED_READ(live)
+CHECKED_READ(field_4)
+
 // The first source operand that shares storage with a symbol.
 static __forceinline Tuple *FindSrcOperand(Tuple *t, tagSYM *sym)
 {
@@ -116,15 +148,14 @@ static __forceinline Tuple *FindSrcOperand(Tuple *t, tagSYM *sym)
         int mask = (1 << opr->kind) & 6;            // a variable of its own gives "and eax, 6", not "test al, 6"
         if (!mask)
             continue;
-        if (opr->sym == sym)
-            break;
-        if (SymsOverlap(opr->sym, sym))
+        if (Read_sym(opr) == sym || SymsOverlap(Read_sym(opr), sym))
             break;
     }
     return opr;
 }
 
 // src/tuple/finddstsym.cpp
+#pragma optimize("s", on)                           // small code there: it leaves edx alone
 __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
 {
     Tuple *leaf;
@@ -133,6 +164,7 @@ __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
             break;
     return leaf;
 }
+#pragma optimize("t", on)
 
 // src/ncolormd/copy.cpp
 __declspec(noinline) int NColMdIsCopyInstr(Tuple *t)
@@ -157,7 +189,9 @@ static __forceinline int IsTemporary(tagSYM *sym)
 
 // SbvTransferSetBit (0x10187140): set bit to when bit from is set. The nodes are sorted, so one walk finds from and
 // remembers the last node that is not past to.
-static __forceinline unsigned char TransferSetBit(tagBV *bv, unsigned long from, unsigned long to)
+// The place of use: a profiled build counts every inlined copy by itself, and the two below differ a little.
+enum Place { LIVE, FIELD_4 };
+template<Place P> static __forceinline unsigned char TransferSetBit(tagBV *bv, unsigned long from, unsigned long to)
 {
     unsigned long fromBase = from & ~63;
     unsigned long toBase = to & ~63;
@@ -194,16 +228,17 @@ static __forceinline unsigned char TransferSetBit(tagBV *bv, unsigned long from,
 static __forceinline void ReplaceLivenessBits(unsigned first, unsigned last, unsigned from, unsigned to)
 {
     for (unsigned block = first; block <= last; ++block) {
-        BlockData *data = &tls.state.blockData[block];
-        TransferSetBit(data->live, from, to);
-        TransferSetBit(data->field_4, from, to);
+        BlockData *table = tls.state.blockData;
+        __assume(table != 0);
+        BlockData *data = &table[block];
+        __assume(data != 0);
+        TransferSetBit<LIVE>(Read_live(data), from, to);
+        TransferSetBit<FIELD_4>(Read_field_4(data), from, to);
     }
 }
 
 // Both values get one register from here on. keep keeps its symbol and gets everything of gone, which is left empty.
-// @ 0x101475b0 open 88% regalloc: whole body, frame size right; keep, gone and the symbols get other registers (edi, esi, ebx there), and the
-// original compares the two symbols a second time inside the overlap test. The window path is out of line
-// there; counts entry=1000 fill moves it out here too (the profile).
+// @ 0x101475b0 forced lines docs/forced/101475b0.txt
 void NColCombineLifetimes(tagNCOLLIFETIME *keep, tagNCOLLIFETIME *gone)
 {
     if (gone->window && !keep->window) {
@@ -220,11 +255,11 @@ void NColCombineLifetimes(tagNCOLLIFETIME *keep, tagNCOLLIFETIME *gone)
         if (goneSym->size > keepSym->size) {
             // The wider one is kept, whatever the caller asked for.
             tagNCOLLIFETIME *life = keep;
-            keep = gone;
-            gone = life;
             tagSYM *sym = keepSym;
             keepSym = goneSym;
+            keep = gone;
             goneSym = sym;
+            gone = life;
         }
     }
 

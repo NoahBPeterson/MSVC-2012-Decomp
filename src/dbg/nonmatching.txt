@@ -1,44 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1005f0e0  open  87% layout: profiled block order; whole-program dead-this calls; frame 0xc larger
-100fe5c0  open  88% layout: profile moved a 26-byte cold block out; the module-chain walk and the record branch order still differ
-100fe810  open  86% inline: the original keeps _Umove/_Ufill out of line and calls the folded _Grow_to (vector<unsigned int, pool 8>) and _Xlen (vector<char>), while the header inlines _Umove into _Uninit_move and _Ufill into _Uninit_fill_n; the profile also moved the room-left path to the cold area
-100fed80  open  82%
-101190a0  open  84% regalloc: fn kept in ebx instead of the argument slot, t->kind in al instead of bl, src->kind compared in memory; the winmd TLS access misses the add eax,8; the rare arms are not moved cold
-10119d60  open  74% frame: the body is the 2005 AddSubsection (merge or start a subsection, then append the data and the relocations) and every Append call lines up; the original has the double-aligned frame (and esp,-8, 0x24) and 8 more bytes of locals, with self in esi and sub in ebx. Forcing frame:align=on gives 578 of the original's 580 bytes, but the frame is link-owned
-1011a000  open  72% regalloc: the TLS base spills where the original keeps it in edi, sym and this swap registers, and the frame is 8 bytes where the original has 16
-1011a110  open  91% regalloc: needs the 4-byte frame pad and the original's early &bytes hoist (esi) with ecx as the zero constant; the AppendDWord branch is in the cold area
-1011d910  open  84% layout: profile-moved blocks put the optimized-code branch in a cold piece; the 4-byte frame pad and the section writer spilled to the stack instead of ebx differ too
-1018b560  open  94% layout: the _Lrotate/_Rrotate calls keep this map's COMDAT name instead of the map<unsigned int, long> / set<unsigned long> folded ones (instantiating the donors did not flip the kept name), and the profile moved the whole rebalance loop to the cold area
-1018b700  open  78% inline: _Uninitialized_copy/_Uninitialized_move wrappers stayed out of line and _Orphan_all was inlined away (real headers at debug level 0); frame needs align pad
-1018b910  open  74% frame: the original 8-aligns its frame (and esp,-8; locals off esp), ours does not; registers and block order follow from that
-1018bc00  open  93% layout: the _Lrotate/_Rrotate calls keep this map's COMDAT name instead of set<unsigned long>'s folded one, the _Xlen throw block is placed inline instead of after the epilogue, and the profile moved the rebalance loop to the cold area
-1018bdd0  open  89% layout: profile moved the inside branch to the cold area; our cold piece is 29 bytes, the original's 37
-1018be70  open  64% regalloc: loop rotated (test copied to the bottom) and _Dest in esi with _First kept in memory; the original keeps the test at the top, _Dest in edi and *_First in esi
-1018c000  open  97% layout: the _Xlength_error block of the too-long test sits inline after
-1018c220  open  87% frame: the link pads the frame by 4 (the object size past next is a guess); the destructor owns checks are profile-cold blocks
-1018c350  open  68%
-1018c6b0  open  93%
-1018c740  open  89% regalloc: the shared ++_Mylast tail is merged by c2 (headmerge/codemotion declines to turn off), so the cold piece is 29 bytes against the original's 37 89%
-1018c7c0  open  81% other: the original's cold _Destroy_range call materializes dead arguments (push [ebp+8], edx=_Mylast, push ecx) and sits in a moved-away cold piece; ours pushes one dead arg only and stays inline
-1018cbe0  open  92% regalloc: the original keeps &_Vec[2*_Bucket] in edi and _Myhead in esi across the == call; ours uses esi for the address and edx for _Myhead (one push less)
-1018cc20  open  97% schedule: loop test duplicated after --_Where and the splice temporaries use other registers; the block structure differs too much for layout forcing
-1018cd40  open  89% layout: profile's block placement (splice out of line); frame needs align pad, _Bucket/_Begin temp slots swapped (sswap refused) 89%
-1018cf00  open  89%
-1018d110  open  100% layout: the build rotates the loop; the original's profile kept the test at the top (counts forcing)
-1018d280  open  92% regalloc: the profile puts the *idx store, the found-copy and the loop back edge in other blocks; the original spills j into the idx argument slot and keeps rows.count out of a register
-101a4e80  open  60%
-101a4ff0  open  91% regalloc: hi ends in edx with an extra sign-extend (the original keeps it in ecx and compares hi/lo directly), and 44 bytes of extra hot code remain because the original's rare blocks were moved to a cold area by the profile
-101b20c0  open  85% layout: profile moved the search loop to the cold area; the iterator operator== call keeps this tree's name instead of the folded _String_const_iterator one
-101b2130  open  94% layout: the profiled build moved the rebalance and the length-error blocks to the cold area; the _Lrotate/_Rrotate calls keep this tree's name instead of the folded set<unsigned long>/map<unsigned int, long> ones
-101b29d0  open  88% layout: the profile moved the whole append section and the five conversion blocks to the cold area (the original's hot piece is 310 of 937 bytes), so branch polarity and order differ in the plain build; frame is also 4 bytes smaller (esp, 0x54 against 0x58) 88%
-101b3010  open  100% layout: profile block merging/order and `this` kept in edi where the original reuses it for _Myhead
-101bdfb0  open  98% regalloc: _Mylast/_Mysize kept in esi instead of ecx, so the esi save is shrink-wrapped and the in-place _Uninit_copy call needs an extra mov ecx,esi
-101be1b0  open  94% regalloc: _this and the node pointer swap registers (original this=ebx, node=edi; ours this=edi, node=ebx); reg forcing is refused for interference
-101be3a0  open  78% inline: iterator == and _Destroy_if_not_nil inlined; LTCG whole-program choices differ
-101be660  open  -
+100feab0  open  82% regalloc: with the thread block forced into edi, count esi, whole ecx and outer edx most of the code agrees; left: the original has the address of tls_dbd4 in ebx only from the found path on (earlier reads go through edi), spills the outermost flag, loads tls_dccc into eax, has 8 more bytes of frame and another block order; tried guessed counts, priorities, speed on, spills and accessors
+1018c350  open  93% other: with a guessed profile and the block order forced, 802 of 804 hot bytes: the original copies the id to a second register before it stores globalId
+101a4e80  open  93% other: with frame align on and conv of db_numeric dead=0 what is left is the address of the value, which the original computes once into edx with no test (c2 folds it into every load unless it has two assignments; __assume, accessors, volatile, barriers, copy loops, struct copies and copyprop off do not stop that), number in edi:esi for esi:edi, and block order
 101be6c0  open  88% inline: _Tidy, operator!=, assign and _Assign_rv stay out of line in the original; its allocator temporaries are free (no lea) and one 4-byte local is zeroed
-101be860  open  frame: the temporary array starts at -0x1818 instead of -0x1820 and the loop keeps its count in ecx
-101be930  open  other: IdScopeManager::GetFuncSourceFileLine uses STL _Tree::find and string-iterator comparison; source not reconstructed
-101bea10  open  other: IdScopeManager::RecordExtraFile uses several STL map/vector template calls; source not reconstructed
-101bf040  open  100% regalloc: esi/edi saved late (shrinkwrap) and the empty allocator argument pushed as ebx where the original pushes ecx
-101bf140  open  other: wmdb_procstart is a large emitter with TLS state and a chain of nested bit tests; source not reconstructed

@@ -1,5 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10069010  open  78% regalloc: the base and index checks and both preference updates are present. c2 gives the tuple arguments different registers and computes hasIndex with setne.
-100925b0  open  94% schedule: the final line copy uses a 16-bit load instead of movzx, and the cold blocks differ
-100cb140  open  88% regalloc: the constant zero gets a register, def->src is not read again for the sum, and the number of terms less one is folded into the four results
-100cb900  open  89% regalloc: destination spills and shared exits differ around the 18-way opcode dispatch
+10069010  open  84% frame: with addr#1 and __tls_array forced to esi, other to ebx, t to edi and hasIndex to bl every instruction is the original's except for a second unused word (push ecx, sym at -8 instead of -4). frame:align=pad is refused (no call), and no spill, recalc or priority line gives the word without other changes

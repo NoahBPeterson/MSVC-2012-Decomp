@@ -1,4 +1,4 @@
-// @ 0x1007cbf0 open 98%
+// @ 0x1007cbf0 forced 0,1,2,3,13,4,6,7,14,9,8,10,11,12,15,16,17,18,19,22,5,20,21; counts entry=1000 bi@41.0=0:0:0 fill; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg p ecx; reg root eax
 // ehexcept.obj: canonicalize an OPPOPSTATE tuple.
 
 struct _eh_info;
@@ -67,27 +67,47 @@ _eh_list *__fastcall ehlist_add(_eh_list *, _eh_info *);
 Tuple *__fastcall SduTreeRoot(Tuple *);
 void __fastcall SduHoistTuple(Tuple *);
 
+// The auxiliary's kind: masked in a local, so the compiler keeps the whole-register `and`.
+static __forceinline unsigned auxKind(EHAUX *a)
+{
+    unsigned kind = a->flags & 7;
+    __assume(kind <= 7);
+    return kind;
+}
+
+// Asserting after the read keeps the null test on a value of its own.
+static __forceinline Tuple *dstOf(Tuple *t)
+{
+    Tuple *dst = t->dst;
+    __assume(t != 0);
+    return dst;
+}
+
+static __forceinline int isLeafKind(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 void __fastcall canon_OPPOPSTATE(Tuple *t)
 {
     EHAUX *a = (EHAUX *)t->field_3c;
     int left = a->field_0;
-    _eh_list *states = 0;
     int count = 0;
+    _eh_list *states = 0;
 
-    if ((a->flags & 7) == 2) {
-        if (t->dst) {
+    if (auxKind(a) == 2) {
+        if (dstOf(t)) {
             Tuple *u = Tuple::FindUse(t, 0);
             Tuple *d = u->dst;
-            if (d && ((1 << d->kind) & 6) && d->sym->def) {
+            if (d && isLeafKind(d) && d->sym->def) {
                 Tuple *root = SduTreeRoot(u)->next;
-                if (u != root) {
-                    for (Tuple *p = u; ; p = p->next) {
-                        if (p == root)
-                            break;
-                        if (p->opcode == 0x57a && p->dst) {
-                            SduHoistTuple(u);
-                            return;
-                        }
+                for (Tuple *p = u; p != root; p = p->next) {
+                    if (p->opcode == 0x57a && p->dst) {
+                        SduHoistTuple(u);
+                        break;
                     }
                 }
             }

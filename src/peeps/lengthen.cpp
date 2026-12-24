@@ -1,45 +1,64 @@
 // Lengthening immediates, SSA peepholes.
-#include "tuple.h"
+enum TyBaseType { TY_NONE };
+enum TyFEAlign { ALIGN_NONE };
+class TupleType {
+    void Init(TyBaseType, unsigned short, TyFEAlign);
+public:
+    unsigned bits;
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 31); }
+    TupleType(TyBaseType base, unsigned short width) { Init(base, width, ALIGN_NONE); }
+};
 
 struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;                             // 0x08
-    char pad_9[3];
-    tagSYM *sym;                                    // 0x0c
-    char pad_10[0x28];
-    int field_38;                                   // 0x38
-    int field_3c;                                   // 0x3c
-    int field_40;                                   // 0x40
-    int field_44;                                   // 0x44
+    char field_0[8];
+    unsigned char kind;
+    char field_9[3];
+    tagSYM *sym;
+    char field_10[0x28];
+    int field_38;
+    int field_3c;
+    int field_40;
+    int field_44;
 };
 
-struct TypeBuilder {
-    unsigned bits;
-    void __thiscall Init(int base, int width, int extra);
+#pragma pack(push, 4)
+class Tuple {
+public:
+    char field_0[0xc];
+    unsigned char kind;
+    char field_d[3];
+    TupleType type;
+    char field_14[0x10];
+    tagSYM *sym;
+    union { tagSYM *reg; __int64 ival; };
+    Tuple *src;
+    Tuple *dst;
+    static __int64 FixIval(__int64, TupleType);
 };
-extern tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType *type, int width, int extra);
-extern int __fastcall FixIval(Tuple *t, int lo, int hi, int extra, int *out);
+#pragma pack(pop)
 
-// @ 0x101a26d0 open other: the original threads the new TupleType through several stack slots and calls Init/SymMakeEquiv/FixIval with whole-program calling conventions; this source has the same data flow but a different register and frame layout
+tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
+
+// @ 0x101a26d0 forced 0,1,5,2,3,4; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg t#1 ecx
 void __fastcall PpLengthenImmeds(Tuple *t)
 {
     Tuple *dst = t->dst;
-    if (dst->kind != KIND_REG || dst->field_28 == 0)
+    if (dst->kind != 1 || dst->reg)
         return;
-    tagSYM *old = (tagSYM *)dst->sym;
+    tagSYM *old = dst->sym;
     if (old->kind != 3 || old->sym != old)
         return;
-    TupleType type;
-    ((TypeBuilder *)&type)->Init((int)t->type.BaseType(), 4, 0);
+    const TupleType wide(t->type.BaseType(), 4);
+    // Copy the constructed value so its bits stay in a register across SymMakeEquiv.
+    TupleType type(wide);
     t->type = type;
     dst->type = type;
-    tagSYM *newsym = SymMakeEquiv(old, &type, 4, 0);
-    dst->sym = (tagSYM *)newsym;
+    tagSYM *newsym = SymMakeEquiv(old, type, 4, 0);
+    dst->sym = newsym;
     Tuple *src = t->src;
-    int unused;
-    int v = FixIval(src, src->field_28, src->field_2c, 0, &unused);
-    unused = src->field_28;
-    src->field_28 = v;
+    src->type = type;
+    src->ival = Tuple::FixIval(src->ival, type);
     newsym->field_38 = old->field_38;
     newsym->field_3c = old->field_3c;
     newsym->field_40 = old->field_40;

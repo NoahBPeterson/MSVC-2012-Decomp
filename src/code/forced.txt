@@ -1,5 +1,9 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+code/savant_b152.cpp  ?get_mod@@YIHPAVTuple@@0PAH@Z  100c3c80  0,2,3,4,8,22,9,16,20,21,1,7,5,6,10,11,12,15,19,17,18/13,14
 code/output_fixups.cpp  ?value@@YIX_JH@Z  100c3f00  0,1,6,7,8,2,3,4,5
 code/immedcall_45f0.cpp  ?immedcall@@YIXPAVTuple@@HH@Z  100c45f0  0,1,2,4,5/3
+code/savant_b152.cpp  ?MscNewLeafForLVO@@YIPAVTuple@@PAV1@0PAUtagSYM@@1H@Z  10193410  0,16,22,23,1,2,4,6,7,8,9,10,11,12,14,17,18,19,3,5,13/15,20,21; frame align on; spill _where$1; prio _result$2 last; reg t494 bl
 code/isloneret.cpp  ?CoIsLoneRet@@YIHPAVTuple@@@Z  101967d0  0,1,7,8,2,3,4,5,6
+code/code.cpp  ?RequiresWbit@@YIHPAVTuple@@@Z  10250920  speed off; counts entry=0 fill
 code/code.cpp  ?ThreeByteVexNeeded@@YIHPAVTuple@@E@Z  102509d0  reg dope#1 edi; reg dope#2 ecx
+code/avxprefix_b212.cpp  ?encodeAVXPrefix@@YIHPAVTuple@@PADEH@Z  10250aa0  prio out 66

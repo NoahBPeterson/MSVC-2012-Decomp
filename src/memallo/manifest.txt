@@ -1,6 +1,10 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 memallo/pool_cleanup.cpp  ?pstrconcatdup@@YIPADPBD0H@Z  100ee4a0
 memallo/p2wcsdup.cpp  ?p2wcsdup@@YIPAGPBG@Z  100f7ac0
+memallo/release_allocators.cpp  ??$ForEachAllocator@V<lambda_37e09a82e5576e7dadd302889fe8f668>@@@MEMALLO@@SI?AV<lambda_37e09a82e5576e7dadd302889fe8f668>@@V1@@Z  100fb460  ltcg
+memallo/release_allocators.cpp  ??$_For_each@PAPAUMEMALLO@@V<lambda_37e09a82e5576e7dadd302889fe8f668>@@@std@@YIXPAPAUMEMALLO@@0AAV<lambda_37e09a82e5576e7dadd302889fe8f668>@@@Z  100fb490  ltcg
 memallo/pwcsdup.cpp  ?pwcsdup@@YIPAGPBGH@Z  100ff8e0
 memallo/pstrdup.cpp  ?pstrdup@@YIPADPBDW4tagMEMPOOL@@@Z  101167b0
 memallo/freelist.cpp  ?FreePoolList@MEMALLO@@SIXPAUpool@@0@Z  10197360
+memallo/initializers.cpp  sub_102953f0  102953f0  /O2
+memallo/initializers.cpp  sub_10295400  10295400  /O2

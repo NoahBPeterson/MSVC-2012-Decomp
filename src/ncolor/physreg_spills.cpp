@@ -23,7 +23,7 @@ __forceinline void setLine(tagFUNC *func, Tuple *t)
         tls_dcb0 = func->lineBase + t->line;
 }
 
-// @ 0x101a0c60 forced 0,6,7/1,2,3,4,5; frame align pad; order 4 4 < 3; speed off
+// @ 0x101a0c60 forced 0,6,7/1,2,3,4,5; frame align pad; order 4 4 < 3
 void NColInsertPhysregSpills(tagFUNC *func)
 {
     for (PhysregSpill *p = tls_f660; p; p = p->next) {

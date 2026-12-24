@@ -1,49 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10065930  open  83% layout: suffix scan, null names and parameter search have a different block order
-10066600  open  95% regalloc: a constant 1 is held in a register in the loop over the definitions where the original compares with the number, and other registers follow from that
-10066cc0  open  93% frame: the build reserves 0x18 bytes for locals instead of 0x14 and keeps the copy checks inline
-10068d50  open  93% regalloc: definition loop now holds the state pointer, but the candidate set and both repeated-operand walks still spill differently
-100691f0  open  88% regalloc: different register assignments and block layout
-10069570  open  94% regalloc: first-overlap search hoists the table and block count, and the stack frame is four bytes smaller
-10069ad0  open  96% frame: holding the initial region through the variable-size definition array adds a spill
-10069e00  open  91% other: the compiler merges the flag tests into 0x22 and reloads the block map base. The fifth argument to NColUpdatePhysregAvail is unread.
-1006a030  open  87% layout: whole body, /O2 and a whole-program link (81% without the link, 74% at /O1). The original's cold piece holds only what never ran in its profile: tls_1073c == 2, the two `end - 1` arms, blockCount > entryCount. Left: block order, registers and slots (c2 splits nearly every value here), position * 4 kept as a shared value
-1006b120  open  87% regalloc: register alias extents held in registers, block count hoisted and frame 0x38 vs 0x34
-1006b660  open  89% frame: the original reserves 0x10 bytes and spills life; it keeps the tuple in edx and the destination in esi, the build the other way round
-1006b7b0  open  84% frame: padding moves the home and lock slots. The original shifts the register number before loading the overlap vector.
-10071950  open  94% layout: the frame size matches but spill slots and branches ranking gap costs differ
-1008fed0  open  93% regalloc: with a profile 106 of 130 blocks have the original's instructions without a forced register; still left are the replacement table kept in edx, the flag kept in eax and the registers of the split definition
-100c6940  open  88% regalloc: life stays in ebx and the requested size spills, the failure path also differs
-100c6a40  open  90% regalloc: the reload of end in the zone loop follows the first branch
-100c6e50  open  90% frame: the original spills the thread-local base and next load, and splits the no-reload transfer call into a cold block.
+100691f0  open  92% regalloc: kind still tested through ecx before saving ebx, and the null-region exit shares a different return
+100c6940  open  92% regalloc: /Ot keeps the requested size in ebx and homes both inputs, but saves ebx late and uses edi for the TLS block
 100c7120  open  85% frame: the original reserves a padding slot. With frame align pad the save of last in ebx and the split of the clamp tests still differ
-100c78d0  open  93% regalloc: the original keeps pos in edi and the TLS base in ebx. With p set inside `if (extra && reg->kind == 1)` and the base coloured after the offsets (prio t282 16) only the null test of extra differs, a register for the memory operand
-100c7bb0  open  91% regalloc: the original keeps the TLS base in esi and spills the appearance cursor. This build uses a 0x30 frame instead of 0x2c and places the single-block shortcut before the long path.
-100c7f00  open  regalloc: the statements, their order and every load and store compare equal with registers and slots left out; what differs is NColor's region allocation, which the profile's zone weights steer: the original keeps i in edi and p in ebx, spills the TLS base to [ebp-0x14] and lends esi to lo, has 14 frame slots to our 12, and forms no lea of f68c+b*16 in the two fixpoint loops; forcing reg i=edi / p=ebx is refused past their first region (partial covers). The blocks also stand in profile order (rare arms moved after the return).
 100c8860  open  82% regalloc: range cursor and output index spill differently
-100c8a70  open  90% regalloc: the original saves esi after the type test and keeps start in it across three calls. This build saves esi up front, reloads start and uses esi for the register overlap checks.
-100c8ef0  open  90% regalloc: the original keeps the range in edi and its start in ecx. The build uses esi for the range and saves edi after the null check.
-100c9060  open  95% schedule: with counts entry=1000 fill and speed off only the block order is left, and that the original adds the offset to hot ([ecx+eax], ours [eax+ecx]) and spills it first; reading tls_f680 anew at each use gives [ecx+eax] at the first
-100c9120  open  82% regalloc: the build hoists the TLS table and limit, while the original keeps the TLS base at ebp-4 and the row offset in ebx.
-100c96a0  open  89% regalloc: moving the block-entry load to cold code and swapping the region and block slots leaves different TLS loads and edge-loop registers
-100c9ee0  open  93% regalloc: the build keeps the multiple flag in esi and spills the list node. The original keeps the node in ebx and the output base in esi.
-100ca0d0  open  94% regalloc: the original keeps the TLS base in esi and sends the search for the next definition to a cold block. This build uses ebx and inlines that search in the hot path.
-100cab20  open  92% regalloc: position is stored on the stack where the original reads use->position again, and sym is not copied to edi for the second loop; block order
-100cabf0  open  91% regalloc: the original keeps the lifetime in edi and region in esi. This build uses ebx and edi, and keeps the single-load test in the hot path.
-100d7220  open  92% frame: compiled with a profile (block order, cold pieces, merged tails); 0xe8 local bytes instead of 0xe4, and the pointer to the thread's data stays in a register where the original keeps the tuple and the position there
-100dd150  open  94% regalloc: memory is in ebx from the start in the original; get_kind is known to keep ecx there, so t->dst is not read again; block order
-10108100  open  91% regalloc: even with frame alignment and block order the head and previous range share edi instead of separate registers
-10108870  open  84% frame: align on restores the 0x2c frame but the first vector stays in esi instead of ebx and lock setup remains inline
-10108c80  open  93% frame: the original aligns the stack to eight and carries the end in edi through the two allocations
-101475b0  open  88% regalloc: whole body, frame size right; keep, gone and the symbols get other registers (edi, esi, ebx there), and the
-1017a870  open  93% regalloc: with x in edx two things differ: the original loads the kind again for the second kind test, and at the end of the list it keeps the thread's base in memory and adds the offset again at each loop test
-10186880  open  92% regalloc: the work-list block number stays in esi, spilling the vector. The original keeps the vector in esi and uses a stack slot for the number.
-10186b60  open  88% frame: the aligned frame and block order still leave one shared tuple-table load and different spills
-10186d20  open  95% layout: even with frame padding, call convention and register choice, c2 skips the second end test with an extra jump and swaps the base and index of two block loads
-10188ac0  open  90% regalloc: the original keeps dest in edx and the head in edi. With dest first in the allocation order the loop still hoists the TLS slot table address and reverses base and index.
-1018d6a0  open  79% regalloc: the original keeps out in esi and count in edi, reloading TLS for each single-block boundary check. Here count spills and the checks share a slot table load.
-10190e50  open  79% regalloc: the original holds the TLS base in edi and the range in esi. This build saves edi later and keeps the block map in ebx across the list scans.
-101a5750  open  87% layout: definition and use loop order, TLS base registers and cold destination fixup differ
-10220fd0  open  96% frame: the compiler reserves 0x28 rather than 0x2c bytes and keeps the transfer pointer in edi instead of esi
-102214b0  open  92% regalloc: the first tuple spills from ecx instead of staying in ebx across UnlinkList and getmem
-10221640  open  95% regalloc: the numbering loop keeps the thread state in ebx and position in edi where the original uses edi and ebx. Set iteration and branch order also differ.
+10108100  open  91% regalloc: with frame align on and layout 0,1,3,4,8,9,10,11,12,13,14,2,5,7/6 forced, head shares the register of prev; the original keeps head in ebx and copies it to edi. A loop left unrotated by its profile (counts bi@13.0=0:0:0) keeps the two apart, but then its test is not copied
+10188ac0  open  90% regalloc: forced with speed off, counts entry=1000 L18#1=1/99 L19#1=99/1 L21#1=55/45 fill, cse L0#4 off, reg t325 ecx, spill t336, prio t348 last, only the loop over the slots differs: the original has the TLS block in ebx and the table in edi and addresses it as edi+eax, ours has them the other way round and eax first
+10221640  open  97% regalloc: two registers and two spots are left. With `reg _size$1 ecx` and `reg _bv$1#1 ebx` (the work set) forced, only these differ: the original copies the blockOf pointer (mov eax, ecx) in the test of first against last, and does not fold the pool offset into the load in the second loop that copies a set (lea ecx / mov esi, [ecx + edi]). No single copyprop or cse line changes either; neither did 40 shapes of the two accessors.

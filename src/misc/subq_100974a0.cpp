@@ -1,114 +1,110 @@
-// build: ltcg
-// Folds volatile load/store pairs into the neighbouring memory operation.
-struct tagFUNC;
-
+// MscConvertVolatileOps: a load or store marked volatile becomes an ordinary one, and is folded into the instruction at
+// the other end of its temporary where nothing in between forbids it.
+struct tagSYM;
 class TupleType {
 public:
     unsigned bits;
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     int IsCompatibleWith(TupleType other) const;
 };
-
 class Tuple {
 public:
-    char pad_00[4];
-    Tuple *next;             // 0x04
-    unsigned long opcode;    // 0x08
-    unsigned char kind;      // 0x0c
-    unsigned char flags;     // 0x0d
-    char pad_0e[2];
-    TupleType type;          // 0x10
-    char pad_14[4];
-    Tuple *prev;             // 0x18
-    char pad_1c[8];
-    struct tagSYM *sym;      // 0x24
-    char pad_28[8];
-    Tuple *src;              // 0x30
-    Tuple *dst;              // 0x34
-    static Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
-    static void __fastcall Remove(Tuple *t, int how);
-    static Tuple *__fastcall ReplaceSrcMemOpt(Tuple *instr, Tuple *appear, Tuple *replacement);
-    static Tuple *__fastcall ReplaceDstMemOpt(Tuple *instr, Tuple *appear, Tuple *replacement);
+    void *vtable;
+    Tuple *next;                    // 0x04
+    unsigned long opcode;           // 0x08
+    unsigned char kind;             // 0x0c
+    unsigned char flags;            // 0x0d
+    unsigned short field_e;
+    TupleType type;                 // 0x10
+    int field_14;
+    Tuple *prev;                    // 0x18
+    int field_1c, field_20;
+    tagSYM *sym;                    // 0x24
+    int field_28, field_2c;
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
+    // The __assume keeps `lea ecx, [ecx + 0x10]` for the member call, where c2 would write add.
+    __forceinline const TupleType &Type() const { __assume(this != 0); return type; }
+    static Tuple *FindUse(Tuple *t, Tuple **operand);
+    static void Remove(Tuple *t, int how);
+    static Tuple *ReplaceSrcMemOpt(Tuple *instr, Tuple *operand, Tuple *replacement);
+    static Tuple *ReplaceDstMemOpt(Tuple *instr, Tuple *operand, Tuple *replacement);
 };
+enum { TUPLE_IS_INSTR = 1 };
 
 struct tagSYM {
-    char pad_00[0x18];
-    Tuple *field_18;         // 0x18: the tuple that defines/uses the symbol
+    char field_0[0x18];
+    Tuple *def;                     // 0x18
 };
-
-struct tagFLOWGRAPH;
 struct tagBLOCK {
-    tagBLOCK *next;          // 0x00
-    tagBLOCK *prev;          // 0x04
-    char pad_08[0x14];
-    Tuple *marker;           // 0x1c
-    Tuple *last;             // 0x20
+    char field_0[0x1c];
+    Tuple *first;                   // 0x1c
+    Tuple *last;                    // 0x20
 };
-struct tagFUNC {
-    char pad_00[8];
-    tagFLOWGRAPH *graph;     // 0x08
-};
-struct tagFLOWGRAPH {
+struct Graph {
     tagBLOCK *first;
     tagBLOCK *last;
 };
+struct tagFUNC {
+    char field_0[8];
+    Graph *graph;                   // 0x08
+};
+unsigned long MapOpcode(unsigned long opcode);
+int MscMovableInRange(Tuple *from, Tuple *to, Tuple *instr);
 
-unsigned long __fastcall MapOpcode(unsigned long op);
-int MscMovableInRange(Tuple *t, Tuple *range, Tuple *other);
+static __forceinline bool HasDef(tagSYM *s) { __assume(s != 0); return s->def != 0; }
 
-// Keeps the mask in a local so c2 keeps the `and` instead of folding it into a `test`.
-static __forceinline int MaskKind(unsigned char kind, int bits)
+// Keeps the mask in a local, so that c2 keeps the `and`.
+static __forceinline int IsRegOrTemp(unsigned char kind)
 {
-    int mask = (1 << kind) & bits;
+    int mask = (1 << kind) & 6;
     if (!mask)
         return 0;
     return mask;
 }
 
-// @ 0x100974a0 open 83%
-void __fastcall MscConvertVolatileOps(tagFUNC *f)
+// @ 0x100974a0 forced 0,1,2,3,4,24,25,5,6,7,8,9,10,23,15,16,17,18,11,12,13,14,22/19,20,21; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; prio _opcode$1 first; reg _opcode$1 ebx; frame align pad; reg t457 edx; reg s525 eax
+void MscConvertVolatileOps(tagFUNC *func)
 {
-    Tuple *end = f->graph->last->last;
-    Tuple *t = f->graph->first->marker->next;
-    if (t == end)
-        return;
-    do {
-        Tuple *nx = t->next;
-        if (t->flags & 1) {
-            unsigned op = t->opcode;
-            if (op == 0x511 || op == 0x527) {
-                Tuple *src2 = t->dst;
-                int isReg = (1u << t->kind) & 0x2000;
-                unsigned nop = (isReg ? 0x15 : 0) + 0x510;
-                t->opcode = MapOpcode(nop);
-                if (!MaskKind(src2->kind, 6) || src2->sym->field_18 == 0) {
-                    Tuple *s = t->src;
-                    if (MaskKind(s->kind, 6)) {
-                        Tuple *use = (Tuple *)s->sym->field_18;
-                        if (use != 0 && (use->opcode == t->opcode || op == t->opcode)) {
-                            if (t->src->type.IsCompatibleWith(use->dst->type) &&
-                                MscMovableInRange(use->next, t->prev, t) != 0) {
-                                Tuple::ReplaceDstMemOpt(use, use->dst, t->dst);
-                                Tuple::Remove(t, 0);
-                            }
-                        }
-                    }
-                } else {
-                    int nop2 = ((1u << t->kind) & 0x2000) ? 0x17 : 0;
-                    nop2 += 0x50d;
-                    Tuple *idx;
-                    Tuple *use = Tuple::FindUse(t, &idx);
-                    unsigned uop = use->opcode;
-                    if ((uop == t->opcode || uop == nop2 || uop == 0x528 || uop == op) && idx == use->src) {
-                        Tuple *s = t->src;
-                        if (idx->type.IsCompatibleWith(s->type) &&
-                            MscMovableInRange(t->next, use->prev, t) != 0) {
-                            Tuple::ReplaceSrcMemOpt(use, idx, s);
-                            Tuple::Remove(t, 0);
-                        }
+    Tuple *end = func->graph->last->last;
+    Tuple *next;
+    for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
+        next = t->next;
+        if (!(t->flags & TUPLE_IS_INSTR))
+            continue;
+        unsigned opcode = t->opcode;
+        switch (opcode) {
+        case 0x511:
+        case 0x527: {
+            unsigned char k = t->kind;
+            volatile unsigned char kind = k;     // read back from the stack below, as the original does
+            unsigned long plain = MapOpcode((((1u << k) & 0x2000) ? 0x15 : 0) + 0x510);
+            t->opcode = plain;
+            if (IsRegOrTemp(t->dst->kind) && HasDef(t->dst->sym)) {
+                unsigned other = (((1u << kind) & 0x2000) ? 0x17 : 0) + 0x50d;
+                Tuple *operand;
+                Tuple *use = Tuple::FindUse(t, &operand);
+                unsigned useOpcode = use->opcode;
+                if (useOpcode == t->opcode || useOpcode == other || useOpcode == 0x528 || useOpcode == opcode) {
+                    Tuple *read = operand;
+                    if (read == use->src
+                        && read->type.IsCompatibleWith(t->src->type)
+                        && MscMovableInRange(t->next, use->prev, t)) {
+                        Tuple::ReplaceSrcMemOpt(use, read, t->src);
+                        Tuple::Remove(t, 0);
                     }
                 }
+            } else if (IsRegOrTemp(t->src->kind) && HasDef(t->src->sym)) {
+                Tuple *def = t->src->sym->def;
+                if ((def->opcode == plain || opcode == plain)
+                    && t->src->Type().IsCompatibleWith(def->dst->type)
+                    && MscMovableInRange(def->next, t->prev, t)) {
+                    Tuple::ReplaceDstMemOpt(def, def->dst, t->dst);
+                    Tuple::Remove(t, 0);
+                }
             }
+            break;
         }
-        t = nx;
-    } while (t != end);
+        }
+    }
 }

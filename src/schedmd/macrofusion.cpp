@@ -21,15 +21,15 @@ extern __declspec(thread) MacroFusionTls8 tls_8;
 struct tagDAGNODE;
 
 struct tagDAGEDGE {
-    int field_0;
-    tagDAGEDGE *next;               // 4
-    tagDAGNODE *node;               // 8
-    tagDAGNODE *field_c;            // 0xc
+    tagDAGEDGE *nextSucc;           // 0
+    tagDAGEDGE *nextPred;           // 4
+    tagDAGNODE *from;               // 8
+    tagDAGNODE *to;                 // 0xc
 };
 
 struct tagDAGNODE {
-    int field_0;
-    int field_4;
+    tagDAGNODE *next;
+    tagDAGNODE *prev;
     tagDAGEDGE *predecessors;       // 8
     tagDAGEDGE *successors;         // 0xc
     tagDAGNODE *field_10;           // 0x10
@@ -38,8 +38,8 @@ struct tagDAGNODE {
     int field_18;
     Tuple *atom;                    // 0x1c
     int field_20;
-    unsigned short count_a;         // 0x24
-    unsigned short field_26;        // 0x26
+    unsigned short predCount;         // 0x24
+    unsigned short succCount;        // 0x26
 };
 
 struct MacroFusionSym {
@@ -54,7 +54,7 @@ static __forceinline bool IsFloatOrDoubleConst(Tuple *op)
     return t == 7 || t == 8;
 }
 
-// The conditions on sign, parity and overflow (a branch on one fuses with test and and only).
+// For sign, parity and overflow conditions, only TEST and AND can fuse.
 static __forceinline bool IsSignParityOrOverflow(unsigned char cond)
 {
     if (cond < 0xb)
@@ -80,18 +80,21 @@ int __fastcall SchmdShouldDelayForMacroFusion(tagDAGNODE *node)
     MacroFusionTls8 *tls = &tls_8;
     if (tls->global->flags_398 & 0x40)
         return 0;
-    if (node->field_26 != 1)
+    // dag/controlpoint.cpp appends to the producer's successors and increments
+    // its succCount and the consumer's predCount. Only a sole outgoing edge
+    // to a branch with other inputs can make the scheduler delay this node.
+    if (node->succCount != 1)
         return 0;
 
-    tagDAGNODE *branch = node->successors->field_c;
+    tagDAGNODE *branch = node->successors->to;
     Tuple *branchAtom = branch->atom;
-    if (!branchAtom || !(branchAtom->flags & 1) || branchAtom->opcode != 0xff)
+    if (!branchAtom || !(branchAtom->flags & TUPLE_IS_INSTR) || branchAtom->opcode != 0xff)
         return 0;
-    if (branch->count_a == 1)
+    if (branch->predCount == 1)
         return 0;
 
     Tuple *atom = node->atom;
-    if (!atom || !(atom->flags & 1))
+    if (!atom || !(atom->flags & TUPLE_IS_INSTR))
         return 0;
 
     Tuple *src1 = atom->src;

@@ -1,5 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1004cf50  open  91% other: a switch (0x52e, 0x534: 1; 0x531: -1; default 0) gives the three result blocks byte for byte, and with counts v@1=... and speed off also the shared "mov edx, eax", but not the order of tests. Written as that order with one __int64 set on every path, only the 0 block differs in instructions (edx zeroed first, then copied to eax; the original the other way); the counts, prio, swap, copyprop and tailmerge lines tried did not turn it round
-1004cfb0  open  other: the compatibility and floating-point tests are scheduled in a different order here.
-1019b5d0  open  layout: the rare floating-point test was moved to the cold area in the original.
-101a45b0  open  other: the bit-assignment rewrite uses a different register and block order here.
+1019b5d0  open  96% regalloc: with conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1 one copy differs: the original loads the second operand into ecx and moves it to esi after its test, here c2 coalesces the two. No copyprop site keeps them apart, nor did 25 spellings; the volatile test is a cold piece.

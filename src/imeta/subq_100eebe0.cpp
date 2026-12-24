@@ -1,4 +1,3 @@
-// @ 0x100eebe0 open 85% regalloc: len/pos/sig swapped in registers vs original (ebx holds len there), _pos temp slots differ, block layout profile-arranged 85%
 // IMetaConvertToManagedType from imeta.obj: converts one .NET signature element at
 // sig[*pos] into its managed form in out; returns the number of bytes written.
 // No 2005 source for it; the shape below is read off the disassembly.
@@ -7,35 +6,40 @@
 unsigned long __fastcall IMetaSkipSigModifier(const unsigned char *sig, unsigned long len);
 unsigned long __fastcall IMetaSkipSubSignature(const unsigned char *sig, unsigned long len);
 
+// @ 0x100eebe0 forced 0,1,6,2,3,4,7,8,9/5; prio _len$1 first; prio _rest$1 first; reg _rest$1 edi; reg _len$1 ebx; reg _cur$3 edx; reg _sig$1#3 eax; reg _pos$1#2 edx; reg _pos$1#3 edx; reg _pos$1#4 esi; reg t181 ecx; reg t180 cl; reg _out$1 eax; reg t184 ecx
 unsigned long __fastcall IMetaConvertToManagedType(const unsigned char *sig, unsigned long *pos,
                                                    unsigned long len, unsigned char *out)
 {
-    unsigned long start = *pos;
-    unsigned long cur = start + IMetaSkipSigModifier(sig + start, len);
-    *pos = cur;
-    unsigned char elem = sig[cur];
-
-    if ((elem >= 0xf && elem <= 0x10) || elem == 0x1d) {
-        // PTR, BYREF or SZARRAY: the prefix byte, then the element type
-        *out = elem;
-        *pos = cur + 1;
-        unsigned long ret = IMetaConvertToManagedType(sig, pos, len, out + 1);
-        return ret + 1;
+    unsigned long cur = *pos;
+    cur += IMetaSkipSigModifier(sig + cur, len);
+    unsigned long n, written, at, end, rest;        // `rest` last: it is the base in `rest + at`
+    const unsigned char *p = &sig[cur];
+    switch (*p) {
+    case 0xf:       // PTR, BYREF or SZARRAY: the prefix byte, then the element type
+    case 0x10:
+    case 0x1d:
+        *out = *p;
+        ++cur;
+        *pos = cur;
+        written = IMetaConvertToManagedType(sig, pos, len, out + 1) + 1;
+        return written;
+    default:
+        n = IMetaSkipSubSignature(p, len - cur);
+        at = cur;
+        memcpy(out, sig + at, n);
+        *pos = at + n;
+        return n;
+    case 0x14:      // ARRAY: the prefix byte, the element type, then the shape
+        rest = IMetaSkipSubSignature(p, len - cur) - 1;
+        *out = sig[cur++];
+        *pos = cur;
+        written = IMetaConvertToManagedType(sig, &cur, len, out + 1) + 1;
+        // volatile: the position is read before `cur` is
+        end = *(volatile unsigned long *)pos;
+        at = cur;
+        rest += end - at;
+        memcpy(out + written, sig + at, rest);
+        *pos = rest + at;
+        return rest + written;
     }
-    if (elem == 0x14) {
-        // ARRAY: the prefix byte, the element type, then the shape
-        unsigned long sub = IMetaSkipSubSignature(sig + cur, len - cur);
-        *out = sig[cur];
-        unsigned long p = cur + 1;
-        *pos = p;
-        unsigned long ret = IMetaConvertToManagedType(sig, pos, len, out + 1);
-        unsigned long n = sub - 1 + (*pos - p);
-        memcpy(out + ret + 1, sig + p, n);
-        *pos = p + n;
-        return n + ret + 1;
-    }
-    unsigned long n = IMetaSkipSubSignature(sig + cur, len - cur);
-    memcpy(out, sig + cur, n);
-    *pos = cur + n;
-    return n;
 }

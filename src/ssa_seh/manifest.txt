@@ -3,4 +3,5 @@ ssa_seh/seh.cpp  ?SsaAccumulate@@YIXPAVTuple@@PAPAUtagTUPLELIST@@PAH@Z  101e4d40
 ssa_seh/seh.cpp  ?SsaDefIsTryWithExcept@@YIHPAUtagREGION@@PAPAU1@@Z  101e4ea0  ltcg
 ssa_seh/seh.cpp  ?SsaDefIsTryWithFinally@@YIHPAUtagREGION@@PAPAU1@@Z  101e4ec0  ltcg
 ssa_seh/findcontainingsehtry.cpp  ?SsaFindContainingSehTry@@YIPAUtagREGION@@PAVTuple@@@Z  101e52d0  ltcg
+ssa_seh/seh.cpp  ?SsaReachesThroughHandler@@YIHPAUtagREGION@@00@Z  101e53b0  ltcg
 ssa_seh/seh.cpp  ?SsaTryRegionLCA@@YIHPAVTuple@@00@Z  101e55b0  ltcg

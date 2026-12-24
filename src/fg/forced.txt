@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 fg/labels_t191.cpp  ?FgMakeLabelInBlock@@YIPAVTuple@@PAUtagSYMBOL@@PAUtagBLOCK@@@Z  10045790  frame align pad
 fg/blocks.cpp  ?FgInsertBlock@@YIPAUtagBLOCK@@PAUtagFUNC@@PAU1@PAVTuple@@2@Z  10045860  0,2,1; frame align pad
+fg/labels_t194.cpp  ?FgRedirectTransfer@@YIXPAUtagFUNC@@PAUtagARC@@PAUtagBLOCK@@@Z  100470c0  0,1,10,11,2,3,4,5,7,8,9,6,13,14/12; counts entry=1000 bi@5.0=0:0:0 bi@17.0=0:0:0 fill; speed off; frame align pad
 fg/make_branch.cpp  ?FgMakeGoto@@YIPAVTuple@@PAV1@0@Z  10048440  frame align pad
 fg/transfer_t192.cpp  ?FgIsTransferTarget@@YIPAVTuple@@PAV1@0@Z  100485d0  0,9,10,12,13,1,8,2,3,4,5,6,7,11
 fg/removelabel.cpp  ?FgRemoveLabelIfUnused@@YIEPAVTuple@@@Z  10048d00  0,1,2,3,6,7,8,9,4,5
@@ -13,6 +14,10 @@ fg/loops.cpp  ?FgLoopRecog@@YIXPAUtagFUNC@@H@Z  10081e10  frame align pad
 fg/duplicate_arcs.cpp  ?FgRemoveDuplicateArcs@@YIXPAUtagFUNC@@@Z  10081fc0  0,1,2,3,4,14,15,16,17,18,5,6,7,8,9,13/10,11,12
 fg/dominator.cpp  ?FgFreeDomInfoGraph@@YIXPAUtagFLOWGRAPH@@@Z  10083950  0,1,2,3,4,6,7,8,5
 fg/queries.cpp  ?FgFindBlock2@@YIPAUtagBLOCK@@HPAU1@@Z  10084760  0,4,5,1,7,9,2,6,8,3
+fg/postdom_t195.cpp  ?FgFindForwardPostDominators@@YIXPAUtagFUNC@@@Z  10085e60  0,20,1,2,3,4,21,5,24,25,18,19,6,7,8,22,23,9,26,29,30,31,32,27,33,13,14,15,10,11,12,34,17,16,28; counts entry=100000 fill bi@9.0=0:0:0 bi@33.0=0:0:0 bi@73.0=0:0:0; speed off; frame align pad; reg s270 ecx; reg t631 edx; slot tv662 -8
+fg/subq_100aa370.cpp  ?FgFreeExistingGraph@@YIXPAUtagFUNC@@@Z  100aa370  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,35,15,16,17,18,19,20,21,22,23,24,25,26,29,30,31,32,33,34~,27,28/36,37,47,48,38,39,40,41,42,43,44,45,46; counts entry=100000 fill L4#1=1/50 L6#1=95/5 L7#1=1/9 L9#1=1/9 L22#1=0/1 L22#2=1/0 L26#1=1/9 L31#1=1/5 L33#1=1/0 L42#1=1/9 L43#1=1/9 L57#1=3/1 L59#1=1/0 L68#1=1/9 L69#1=1/3 L96#1=1/0 L102#1=9/1 L114#1=9/1; frame align pad; copyprop L31#2 off; copyprop L57#2 off; prio next2$1 first; reg t694 ecx; reg t701 eax; reg t702 eax
+fg/labels_t194.cpp  ?FgCoalesceLabelGroup@@YIXPAVTuple@@00@Z  100b2b10  0,1,5,6,7,10,11,13,14,15,2,3,4,8,9,12; frame align pad
+fg/subq_100b2c30.cpp  ?FgCoalesceLabels@@YIXPAUtagFUNC@@@Z  100b2c30  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,36,37,38,39,28,29,27,30,31,32,33,34,35/40,41,42,43,44,45; counts entry=100000 fill L8#1=2/100 L12#1=30/70 L20#1=90/10 L23#1=1/0 L23#2=1/1 L36#1=1/9 L36#2=1/100 L36#3=100/1 L43#1=1/0 L43#2=1/1 L47#1=10/90 L47#2=10/90 L47#3=90/10 L49#1=30/70 L49#2=30/70 L50#1=60/40 L70#1=10/90 L70#2=10/90 L70#3=1/0 L70#4=1/1 L70#5=10/90 L70#6=10/90 L73#1=80/20 L74#1=60/40 v@2=2:3,4:3,6:3,8:3,10:3,11:900,12:3; frame align pad; prio cant$1 first; reg cant$1 ebx; codemotion L23#1 off; reg s481 edx; reg t419 ecx; reg t420 ecx; prio t425 2; reg t425 edx; reg s485 ecx
 fg/coalesce2.cpp  ?FgCantCoalesceLabel@@YIHPAVTuple@@@Z  100b2e60  0,3,4,8,9,10,11,13,14,12,2,5,1,6,7; speed off; counts entry=10000 fill
 fg/label_paths.cpp  ?FgTransferLabelRefsNoRemove@@YIXPAVTuple@@0@Z  100b2ec0  0,13,14,1,2,3,4,10,12,5,6,7,8,9/11; shrinkwrap off; reg t esi; speed off
 fg/fgonepathtolabel.cpp  ?FgOnePathToLabel@@YIEPAVTuple@@@Z  100b4840  0,2,3,4,5,6,7,8,14,15,16,17,18,19,1/9,10,11,12,13
@@ -23,6 +28,7 @@ fg/change.cpp  ?FgChangeSink@@YIXPAUtagARC@@PAUtagBLOCK@@PAUtagFUNC@@@Z  100b728
 fg/splitblock.cpp  ?FgSplitBlock@@YIPAUtagBLOCK@@PAUtagFUNC@@PAU1@PAVTuple@@@Z  101068b0  0,1,3,4,6,7,8,10,12,13,14,16,19,5,15,11,2,9/17,18; frame align pad
 fg/queries.cpp  ?FgDeleteArcBlks@@YIXPAUtagBLOCK@@0PAUtagFUNC@@@Z  10106a70  0,1,4,5,2,3
 fg/addarc.cpp  ?FgAddArc@@YIPAUtagARC@@PAUtagFUNC@@PAUtagBLOCK@@1@Z  10106bd0  0,2,3,1; frame align pad
+fg/fallthrough.cpp  ?FgBreakFallThrough@@YIPAUtagBLOCK@@PAU1@0PAVTuple@@PAUtagFUNC@@@Z  101070e0  0,1,2,10,11,12,23,24,3,4,5,18,20,21,22,19,6,7,8,9/13,14,15,16,17; frame align pad; reg _last$1 ecx
 fg/queries.cpp  ?FgFindLastTuple@@YIPAVTuple@@PAUtagBLOCK@@@Z  10107210  0,2,1,3
 fg/dfoleorder.cpp  ?FgDFOReorderLoopRecogEx@@YIXPAUtagFUNC@@HH@Z  10107f20  0,1,3/2; frame align pad; reg func esi; reg flag edi
 fg/remaining.cpp  ?FgChangeNextToDFOEx@@YIXPAUtagFUNC@@H@Z  10107f80  0,3,4,5,6,8,9,10,19,20,21,26,7,11,12,13,14,1,2,22,23,24,25/15,16,17,18; frame align pad
@@ -32,10 +38,15 @@ fg/numblocks.cpp  ?FgNumberBlocksDFO@@YIXPAUtagFUNC@@@Z  101087a0  0,2,3,1,4,5,6
 fg/sortflow.cpp  ?FgSortFlow@@YIXPAUtagFUNC@@@Z  10108b20  0,5,1,4,6,2,3; shrinkwrap off; reg t192 eax
 fg/buildflowgraph.cpp  ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z  10108b80  0,2,1; frame align pad
 fg/fgdeleteunusedlabels.cpp  ?FgDeleteUnusedLabels@@YIXPAUtagFUNC@@@Z  10108be0  0,1,21,22,2,3,4,5,8,18,19,20,6,7/9,10,11,12,13,14,15,16,17; frame align pad; reg t319 esi
+fg/dominators.cpp  ?FgFindDominatorsGraph@@YIXPAUtagFLOWGRAPH@@@Z  101094f0  0,1,3,4,6,7,9,11,12,13,14,15,8,5,2,10; speed on; reg s19 ebx; reg t427 edx; reg t427#1 ecx; prio s19 first
+fg/dominators.cpp  ?FgComputeDominatorsGraph@@YIXPAUtagFLOWGRAPH@@@Z  101096a0  0,2,3,4,5,6,7,12,13,14,20,21,22,23,24,25,26,29,30,31,32,27,28,8,9,10,11,15,16,17,18,19,1; speed on; frame align pad; reg _arc$1 ebx; prio _arc$1 first; prio _work$1 last; reg _b$1 edi; prio _b$1 first; reg _i$1 ebx; reg _out$1 ebx; reg _old$1 ecx; reg _right$1 eax; reg t579 edx; reg _out$2 ecx; reg t540 ecx; reg _left$1 esi; reg t579#2 eax; reg t544 eax; reg _work$1#2 ecx; prio _right$1 first
+fg/addarcs.cpp  ?FgAddAllArcs@@YIXPAUtagFUNC@@@Z  101099a0  0,1,38,2,3,4,5,6,7,8,35,9,10,11,12,13,14,15,16,32,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,37~,34~,40,36,33,39/41,42,43,44,45,46,47,48,49,50,51,52,53; counts entry=100000 fill L3#1=1/50 L6#1=60/40 L7#1=1/6 L9#1=95/5 L11#1=90/10 L15#1=1/0 L29#1=90/10 L38#1=40/60 L38#2=1/1 L38#3=1/1 L42#1=40/60 L46#1=90/10 L55#1=1/10 L66#1=85/15 L66#2=50/50 L66#3=99/1 L80#1=20/80 L80#2=20/80 L80#3=1/0 switch@L68=0:3000,2:80000,4:5000,9:5000; frame align pad; reg ref$1 edi; reg added$1 edx; reg arc$1 edx; reg in$1 ecx; prio from$1 last; prio __tls_index$1 last; prio __tls_array$1 last; prio t$1 first; reg t629 eax; reg t630 eax; reg t633 eax; reg t634 eax
 fg/number.cpp  ?FgNumberBlocksHelper@@YIHPAUtagFLOWGRAPH@@PAUtagSYMBOL@@H@Z  1010b900  0,1,2,6,7/3,4,5
 fg/fglowerswitches.cpp  ?FgLowerSwitches@@YIXPAUtagFUNC@@@Z  1011b380  0,1,5,6,2,3,4; frame align pad
 fg/dominators.cpp  ?FgCorrectDominatorsGraph@@YIXPAUtagFLOWGRAPH@@@Z  10157110  0,2,3,4,5,7,8,9,10,11,12,13,6/1; shrinkwrap off
+fg/labels_t194.cpp  ?FgInsertSafeAirlockBlock2@@YIPAUtagBLOCK@@PAUtagFUNC@@PAUtagARC@@PAU1@2PAPAU1@@Z  1016bfb0  0,1,2,3,4,10,20,11,19/5,6,7,8,9,12,13,14,15,16,17,18; spill k1357; reg _t$1 edx; spill k1821; reg s22 ecx
 fg/ccsetter.cpp  ?FgTupInterferesWithCCSetter@@YIEPAUtagDAGNODE@@0PAVTuple@@@Z  1016c070  0,3,5,8,9,6,7,11,12,13,14,15,16,34,17,18,32,33,28,30,35,36,37,38,19,10,20,21,22,23,24,25,26,27,29,31,4/1,2
+fg/interf.cpp  ?FgMergeInterferenceInfo@@YIXPAVTuple@@0000@Z  10178800  0,1,3,4,5,7,11,12,13,33,34,9,10,17,18,20,21,22,23,25,26,28,2,29,30,35,8,14,16,19,24,31,27,32/6,15; frame align pad; reg _a$1 edi; reg _b$1 esi; counts entry=1000 bi@1.0=0:0:0 fill; speed off
 fg/interf.cpp  ?FgGetInterfInfoToMerge@@YIPAVTuple@@PAV1@0@Z  101788f0  0,1,2,8,13,7,9,3,4,14,21,16,18,15,20,12,5,6,10,11,19,17,22,23; counts entry=1000 bi@1.0=0:0:0 bi@13.0=0:0:0 fill; speed off; reg kind bl; reg t2 eax; shrinkwrap off
 fg/deadreloc.cpp  ?FgRemoveDeadRelocatedLabels@@YIXXZ  10178a60  0,5,1,2,3,4~; frame align pad
 fg/fgrelocatelabelsformerge.cpp  ?FgRelocateLabelsForMerge@@YIXPAVTuple@@000KH@Z  10178ac0  0,1,2,10,11,14,15,16,17,12,13,3,6,8,4,5,9,7; frame align pad
@@ -53,3 +64,4 @@ fg/fgfixscopegotoflow.cpp  ?FgFixScopeGotoFlow@@YIHPAUtagFUNC@@@Z  101ab930  0,7
 fg/buildnull.cpp  ?FgBuildNullFlowGraph@@YIXPAUtagFUNC@@PAVTuple@@1H@Z  101ae390  frame align pad
 fg/invbranch.cpp  ?FgIsInvBranch@@YIPAVTuple@@PAV1@0@Z  101c1f80  0,2,1,3,4,5,6,7,8,9,10,11
 fg/match.cpp  ?FgMdMatchSimpleInstrs@@YI_NPAVTuple@@0@Z  101c2000  frame align pad
+fg/remaining.cpp  ?FgUnFixScopeGotoFlow@@YIXPAUtagFUNC@@@Z  101c20a0  frame align pad

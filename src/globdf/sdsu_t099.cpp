@@ -1,136 +1,147 @@
-// Global data-flow: build the SDSU (syntactic difference/similarity union) sets.
+// Per-symbol reset and backward block walk for single-definition/single-use analysis.
+#include "tuple.h"
+
+struct tagSYM {
+    char pad_0[8];
+    unsigned char kind;
+    char pad_9[0x2f];
+    unsigned short field_38, flags;
+    char pad_3c[0x20];
+    Tuple *candidate;
+    unsigned field_60;
+};
+struct SymbolPage {
+    SymbolPage *next;
+    tagSYM *end;
+    int field_8;
+    tagSYM symbols[1];
+};
+struct SymbolTable {
+    char pad_0[0x10];
+    SymbolPage *pages;
+};
+
+struct tagSBV {
+    unsigned firstBit, low, high;
+    tagSBV *next;
+};
 struct tagBV {
-    tagBV *next;                 // +0
-    signed char poolId;          // +4
-    unsigned char pad[7];        // +5..+0xb
-    tagBV *field_c;              // +0xc, free-list link
-};
-
-struct SdsuElem {
-    unsigned char field_0[8];
-    unsigned char kind;          // +8
-    unsigned char field_9[0x2f]; // +9..+0x37
-    unsigned short field_38;     // +0x38
-    unsigned short field_3a;     // +0x3a
-    unsigned char field_3c[0x20];// +0x3c..+0x5b
-    unsigned field_5c;           // +0x5c
-    unsigned field_60;           // +0x60
-};
-
-struct SdsuList {
-    SdsuList *next;              // +0
-    SdsuElem *end;               // +4
-    SdsuElem elems[1];           // +0xc
-};
-
-struct Tuple {
-    unsigned char field_0[0xc];
-    unsigned char kind;          // +0xc
-    unsigned char flags;         // +0xd
-    unsigned char field_e[0xb];  // +0xe..+0x18
-    Tuple *next;                 // +0x18
-};
-
-struct TupleList {
-    Tuple *begin;                // +0x18
-    Tuple *end;                  // +0x1c
+    tagSBV *head;
+    signed char pool;
 };
 
 struct tagBLOCK {
-    tagBLOCK *next;              // +0
-    unsigned char field_4[0x1c]; // +4..+0x1f
-    TupleList *tuples;           // +0x20
-    unsigned char field_24[0xc]; // +0x24..+0x2f
-    tagBV **bv30;                // +0x30
+    tagBLOCK *next, *prev;
+    char pad_8[0x14];
+    Tuple *marker, *last;
+    char pad_24[0xc];
+    tagBV *liveOut;
 };
 
-struct tagFUNC { unsigned char opaque[1]; };
+struct SdsuState {
+    char pad_0[0x450];
+    tagSBV *first[47];
+    tagSBV *last[47];
+    char pad_5c8[0xdcbc - 0x5c8];
+    int field_dcbc;
+    char pad_dcc0[0xdd84 - 0xdcc0];
+    unsigned char field_dd84;
+    char pad_dd85[0x11534 - 0xdd85];
+    SymbolTable *table;
+};
+extern __declspec(thread) SdsuState tls_0;
 
-enum tagMEMPOOL;
-tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
-void __fastcall GdfInstrSdsu(Tuple *t, tagBV *a, tagBV *b);
-void __fastcall GdfSDSUInterf(tagFUNC *f);
-void __fastcall SbvFree(tagBV *bv);
-void __fastcall SbvFreeNode(tagBV **head, tagBV *node);
-void __fastcall SbvAddNode(tagBV **head, tagBV *node);
+enum tagMEMPOOL { SdsuPool = 9 };
+tagBV *BvAllocPbv(tagMEMPOOL);
+tagSBV *SbvAddNode(tagBV *, tagSBV *);
+void SbvFreeNode(tagBV *, tagSBV *);
+void SbvFree(tagBV *);
+void GdfInstrSdsu(Tuple *, tagBV *, tagBV *, tagBV *, Tuple **);
+void GdfSDSUInterf(tagFUNC *);
 
-extern __declspec(thread) unsigned char tls_0[0xdf00];
-
-// @ 0x100db9a0 open layout: this is a split function whose rare GdfInstrSdsu path lives in the cold area; the ordinary build places all blocks together, so the cold piece cannot match
-void __fastcall GdfBuildSdsu(tagFUNC *func, tagBLOCK *blk, tagBLOCK *last)
+static __forceinline tagBV *WorkVector()
 {
-    unsigned char *tls = tls_0;
+    tagBV *v = BvAllocPbv(SdsuPool);
+    v->pool = SdsuPool;
+    return v;
+}
 
-    // Clear the per-tuple state in every list hanging off the global list.
-    void *glob = *(void **)(tls + 0x11534);
-    SdsuList *list = *(SdsuList **)((unsigned char *)glob + 0x10);
-    while ((list = list->next) != 0) {
-        for (SdsuElem *e = list->elems; (unsigned char *)e < (unsigned char *)list->end;
-             e = (SdsuElem *)((unsigned char *)e + 0x64)) {
-            if (e->kind == 0x10)
-                continue;
-            e->field_5c = 0;
-            e->field_60 = 0;
-            e->field_3a = (unsigned short)(e->field_3a & 0xfdff);
-            e->field_38 = 0;
+static __forceinline void CopyLiveOut(tagBV *dst, tagBV *src)
+{
+    tagSBV *in = src->head;
+    tagSBV *out = dst->head;
+    tagSBV *prev = 0;
+    while (in) {
+        if (out) {
+            prev = out;
+            out = out->next;
+        } else {
+            prev = SbvAddNode(dst, prev);
         }
+        prev->firstBit = in->firstBit;
+        prev->low = in->low;
+        prev->high = in->high;
+        in = in->next;
     }
+    while (out) {
+        tagSBV *next = out->next;
+        SbvFreeNode(dst, out);
+        out = next;
+    }
+}
 
-    // Three work vectors, all from pool 9.
-    *(unsigned char *)(tls + 0xdd84) = 0;
-    tagBV *bvA = BvAllocPbv((tagMEMPOOL)9);
-    bvA->poolId = 9;
-    tagBV *bvB = BvAllocPbv((tagMEMPOOL)9);
-    bvB->poolId = 9;
-    tagBV *bvC = BvAllocPbv((tagMEMPOOL)9);
-    bvC->poolId = 9;
-
-    tagBLOCK *stop = blk->next;
-    for (tagBLOCK *b = last; b != stop; b = b->next) {
-        // Copy the block's bit vector into bvA.
-        tagBV *src = *b->bv30;
-        tagBV **dst = &bvA->next;
-        while (src) {
-            if (!*dst) {
-                *dst = src;
+static __forceinline void ClearWorkVector(tagBV *v)
+{
+    if (v->head) {
+        int pool = v->pool;
+        if (tls_0.first[pool])
+            tls_0.last[pool]->next = v->head;
+        else
+            tls_0.first[pool] = v->head;
+        for (tagSBV *p = v->head; p; p = p->next) {
+            if (!p->next) {
+                tls_0.last[pool] = p;
                 break;
             }
-            tagBV *node = *dst;
-            *dst = node->field_c;
-            node->next = src->next;
-            node[1] = src[1];
-            dst = &node->field_c;
-            src = src->field_c;
         }
+        v->head = 0;
+    }
+}
 
-        // Return bvC's chain to its pool (inlined SbvFreeList).
-        tagBV *p = bvC->next;
-        if (p) {
-            int pool = (signed char)bvC->poolId;
-            tagBV **head = (tagBV **)(tls + 0x450 + pool * 4);
-            tagBV ***tail = (tagBV ***)(tls + 0x50c + pool * 4);
-            if (!*head)
-                *head = p;
-            else
-                (**tail)->field_c = p;
-            tagBV *x = p;
-            while (x->field_c)
-                x = x->field_c;
-            **tail = x;
-            bvC->next = 0;
-        }
-
-        // Visit the tuples of this block.
-        for (Tuple *t = b->tuples->begin; t != b->tuples->end; t = t->next) {
-            if (!(t->flags & 1))
-                continue;
-            GdfInstrSdsu(t, bvA, bvB);
+// @ 0x100db9a0 open 93% schedule: the 0x18 frame and block cursor match but the symbol resets are reordered and the unused fifth argument is pushed as zero
+void GdfBuildSdsu(tagFUNC *func, tagBLOCK *first, tagBLOCK *last)
+{
+    for (SymbolPage *page = tls_0.table->pages; page; page = page->next) {
+        tagSYM *sym = page->symbols;
+        for (; sym < page->end; ++sym) {
+            if (sym->kind != 0x10) {
+                sym->candidate = 0;
+                sym->field_60 = 0;
+                sym->flags &= ~0x200;
+                sym->field_38 = 0;
+            }
         }
     }
-
+    tls_0.field_dd84 = 0;
+    tagBV *live = WorkVector();
+    tagBV *kill = WorkVector();
+    tagBV *local = WorkVector();
+    tagBLOCK *stop = first->prev;
+    for (tagBLOCK *block = last; block != stop; block = block->prev) {
+        CopyLiveOut(live, block->liveOut);
+        ClearWorkVector(local);
+        Tuple *prev;
+        for (Tuple *t = block->last->prev; t != block->marker; t = prev) {
+            prev = t->prev;
+            if (!(t->flags & TUPLE_IS_INSTR) || (t->kind == 0x15 && t->opcode == 0x555))
+                continue;
+            // The fifth argument is unused by this build of GdfInstrSdsu.
+            GdfInstrSdsu(t, live, kill, local, 0);
+        }
+    }
     GdfSDSUInterf(func);
-    SbvFree(bvA);
-    SbvFree(bvB);
-    SbvFree(bvC);
-    *(unsigned *)(tls + 0xdcbc) = 0;
+    SbvFree(live);
+    SbvFree(kill);
+    SbvFree(local);
+    tls_0.field_dcbc = 0;
 }

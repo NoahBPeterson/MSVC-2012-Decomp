@@ -1,60 +1,78 @@
-// build: /GS
-// @ 0x10150b40 open 85% regalloc: the original uses an 8-aligned esp frame (forceable: frame align on gives 384 of 420 bytes) and different registers; a few instructions still differ (the second dword of the packed value, the x87 double temp, a 16-bit mask). Body: packs constant args into one vector constant tuple.
-// CgiMMCombineConstantArgs: packs the constant arguments of an intrinsic call
-// into one vector constant tuple, cgintrin.obj.
+// build: ltcg /Ob1 /GS
+// @ 0x10150b40 open 95% schedule: with frame align on the size is the same; left are the three small stores, which the original does before it loads the high half of the constant (order refuses it), and the reloads of n and the index, swapped, with the real case reloading n too
+// CgiMMCombineConstantArgs: packs the constant arguments of an intrinsic call into one vector constant.
 #include "tuple.h"
+#include <string.h>
+#pragma intrinsic(memset)
 
 Tuple *CgiGetConstArg(Tuple *, Tuple *);
 Tuple *MscMakeVectorConstTuple(TupleType, unsigned char *);
 unsigned long LoMoveOpcode(TupleType);
 unsigned long MapOpcode(unsigned long);
-extern "C" void __fastcall _FMrt_r4(double *, float *);
-
-void __fastcall CgiMMCombineConstantArgs(Tuple *t, int n, Tuple **const args, int flag)
+struct s_realt {
+    double value;
+    short precision;
+};
+extern "C" int __cdecl _FMcheck(double *, short, int);
+extern "C" int __cdecl _FMrt_r4(const s_realt *src, float *out)  // here so that the link passes its arguments in registers
 {
-    Tuple *constantArgs[32];
+    double value = src->value;
+    *out = (float)(volatile double &)value;
+    return _FMcheck(&value, 4, 1);
+}
+
+#pragma pack(push, 4)
+struct FloatConst { char field_0[0x24]; double value; };
+struct IntConst { char field_0[0x28]; __int64 value; };
+#pragma pack(pop)
+union Value { __int64 integer; double real; };
+
+static __forceinline int _FMrt_r8(const s_realt *src, double *out)
+{
+    double value = src->value;
+    *out = (volatile double &)value;
+    return 0;
+}
+void CgiMMCombineConstantArgs(Tuple *t, int n, Tuple **const args, int inOrder)
+{
     TupleType type = t->type;
+    Tuple *constants[32];
     int i;
 
     for (i = 0; i < n; i++)
-        constantArgs[i] = CgiGetConstArg(t, args[i]);
+        constants[i] = CgiGetConstArg(t, args[i]);
     int size = (unsigned short)args[0]->type.bits & 0xfff;
-    unsigned vec[8] = {0};
-    union { __int64 q; int i[2]; double d; } val;
-    int k = n - 1;
-    for (i = 0; i < n; i++, k--) {
-        Tuple *a = constantArgs[i];
-        if (!a)
-            continue;
-        int idx = flag ? i : k;
-        if (a->kind == 8) {
-            if (size == 4)
-                _FMrt_r4((double *)&a->field_24, (float *)vec + idx);
-            else {
-                val.d = *(double *)&a->field_24;
-                ((double *)vec)[idx] = val.d;
-            }
-        } else {
-            val.i[0] = a->field_28;
-            val.i[1] = a->field_2c;
-            switch (size) {
-            case 1:
-                ((unsigned char *)vec)[idx] = (unsigned char)val.i[0];
-                break;
-            case 2:
-                ((unsigned short *)vec)[idx] = (unsigned short)val.i[0];
-                break;
-            case 4:
-                vec[idx] = val.i[0];
-                break;
-            default:
-                ((__int64 *)vec)[idx] = val.q;
-                break;
+    union {
+        unsigned char bytes[32];
+        unsigned short words[16];
+        unsigned dwords[8];
+        float floats[8];
+        double doubles[4];
+        __int64 qwords[4];
+    } vector;
+    memset(&vector, 0, sizeof vector);
+    Value value;
+    for (i = 0; i < n; i++) {
+        Tuple *constant = constants[i];
+        if (constant) {
+            int k = inOrder ? i : n - i - 1;
+            if (constant->kind == 8) {
+                if (size == 4) {
+                    _FMrt_r4((s_realt *)&((FloatConst *)constant)->value, &vector.floats[k]);
+                } else {
+                    _FMrt_r8((s_realt *)&((FloatConst *)constant)->value, &vector.doubles[k]);
+                }
+            } else {
+                switch (size) {
+                case 1: value.integer = ((IntConst *)constant)->value; vector.bytes[k] = (unsigned char)value.integer; break;
+                case 2: value.integer = ((IntConst *)constant)->value; vector.words[k] = (unsigned short)value.integer; break;
+                case 4: value.integer = ((IntConst *)constant)->value; vector.dwords[k] = (unsigned)value.integer; break;
+                default: value.integer = ((IntConst *)constant)->value; vector.qwords[k] = value.integer; break;
+                }
             }
         }
     }
-    Tuple *v = MscMakeVectorConstTuple(type, (unsigned char *)vec);
+    Tuple *result = MscMakeVectorConstTuple(type, vector.bytes);
     t->opcode = MapOpcode(LoMoveOpcode(type));
-    Tuple::AppendSrc(t, v);
+    Tuple::AppendSrc(t, result);
 }
-

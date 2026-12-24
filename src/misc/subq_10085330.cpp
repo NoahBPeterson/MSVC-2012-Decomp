@@ -1,181 +1,401 @@
-// misc.obj: shrink-wrap callee-saved register saves/restores around the blocks that use them.
-// Logic follows the 2005 reference (MSVC-2005-Decomp/c2/misc.c:3777); names are the 2012 ones
-// read off this object's listing. The per-register placement lives in the MscSW* helpers.
-#include "tuple.h"
+// build: ltcg /GS
+// MscShrinkWrap from misc.obj: moves the saves of the callee-saved registers from the start of the function to the blocks
+// that need them, and the restores from its end. Works out the live registers of every block, asks the MscSW helpers for
+// the places, moves them until nothing changes any more, and writes the saves and restores. The shape is the 2005 source's.
+#include <intrin.h>
+#include <string.h>
+#pragma intrinsic(memset)
 
 struct tagBLOCK;
-struct tagGRAPH {
-    tagBLOCK *first;                                   // 0x00
-    tagBLOCK *last;                                    // 0x04
-};
-struct tagREGION;
-struct tagFUNC {
-    char field_0[8];
-    struct tagGRAPH *graph;                            // 0x08
-    char field_c[0x4c];
-    unsigned flags;                                    // 0x58
-    char field_5c[0x08];
-    int field_ac;                                      // 0xac
-    int field_b0;                                      // 0xb0
-    int field_b4;                                      // 0xb4
-};
 struct tagBV;
+struct tagSYMBOL;
+class Tuple;
+
+struct tagARC {
+    tagARC *next;                                   // 0x00
+    tagARC *nextPred;                               // 0x04
+    tagBLOCK *source;                               // 0x08
+    tagBLOCK *target;                               // 0x0c
+};
+
 struct tagBLOCK {
-    tagBLOCK *next;                                    // 0x00
-    char field_4[8];
-    tagBLOCK *field_c;                                 // 0x0c
-    char field_10[0xc];
-    Tuple *first;                                      // 0x1c
-    Tuple *end;                                        // 0x20
-    char field_24[0x94];
-    int number;                                        // 0xb8
+    tagBLOCK *next;                                 // 0x00
+    tagBLOCK *prev;                                 // 0x04
+    tagARC *incoming;                               // 0x08
+    tagARC *outgoing;                               // 0x0c
+    char field_10[8];
+    unsigned reached : 2;                           // 0x18, one bit each for MscSWReachOut and MscSWReachIn
+    unsigned field_18_2 : 30;
+    Tuple *first;                                   // 0x1c
+    Tuple *last;                                    // 0x20
+    unsigned used;                                  // 0x24, the callee-saved registers the block needs
+    unsigned in;                                    // 0x28
+    unsigned out;                                   // 0x2c
+    char field_30[0x88];
+    int number;                                     // 0xb8
 };
-struct RegSymEntry {
+
+struct tagGRAPH {
+    tagBLOCK *first;                                // 0x00
+    tagBLOCK *last;                                 // 0x04
+};
+struct tagFLOWGRAPH : tagGRAPH {
+};
+
+struct tagFUNC {
+    tagSYMBOL *symbol;                              // 0x00
+    int field_4;
+    tagFLOWGRAPH *graph;                            // 0x08
+    char field_c[0x4c];
+    unsigned long frameRegister;                    // 0x58, a register that is saved elsewhere, or 0
+    char field_5c[0x50];
+    unsigned long savedRegs;                        // 0xac
+    unsigned long savedAtEntry;                     // 0xb0
+    int notWrapped;                                 // 0xb4
+};
+
+// A place where a register is saved or restored: a block, or an arc between two.
+struct tagSHRINKLOC {
+    tagSHRINKLOC *next;                             // 0x00
+    tagBLOCK *block;                                // 0x04
+    int field_8;
+    tagARC *arc;                                    // 0x0c
+};
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;                                    // 0x04
+    int opcode;                                     // 0x08
+    unsigned char kind;                             // 0x0c
+    unsigned char flags;                            // 0x0d, 1: an instruction
+    char field_e[0xa];
+    Tuple *prev;                                    // 0x18
+    char field_1c[0x20];
+    int field_3c;                                   // 0x3c
+    static int HasFallThrough(Tuple *t);
+    static Tuple *FindPrevInstr(Tuple *t);
+    static Tuple *FindNextLabelOrInstrBB(Tuple *t);
+};
+
+struct RegEntry {
     char field_0[9];
-    unsigned char flags_9;                             // 0x09
+    unsigned char flags;                            // 0x09, 0x10: used in this function
     char field_a[0x22];
-    int field_2c;                                      // 0x2c
+    int bit;                                        // 0x2c
+    char field_30[0x34];
 };
 
-extern unsigned long security_cookie;
-extern "C" void __cdecl security_check_cookie(unsigned long);
-extern __declspec(thread) int tls_index;
+enum tagMEMPOOL { POOL_8 = 8 };
+enum LG_OPTIONS { LG_ALL = -1 };
+enum { KIND_BRANCH = 0x11, KIND_LABEL = 0x19, KIND_BLOCK = 0x1a };
+enum { FIRST_XMM = 0x90, LAST_REG = 0x9f, REG_COUNT = 161 };
+
+extern const unsigned long RegAttrib[];
+extern __declspec(thread) int tls_dc50;             // number of blocks
 extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dc50;
 extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_f5fc;                 // the mask of saved registers
-extern __declspec(thread) int tls_116d4;
-extern __declspec(thread) RegSymEntry *tls_113f4;       // RegSym table
-extern const unsigned char RegAttrib[];
+extern __declspec(thread) unsigned long tls_f5fc;   // the callee-saved registers this function uses
+extern __declspec(thread) RegEntry *tls_113f4;      // the registers
+extern __declspec(thread) int tls_116d4;            // the XMM registers are not saved here
 
-void __fastcall MscFixOpexitGoto(tagFUNC *);
-void __fastcall GrInitDFOWalk(tagGRAPH *);
-void __fastcall FgBuildFlowGraphMinimal(tagFUNC *);
-void __fastcall FgThreadDFOAndFreeDeadCode(tagFUNC *);
-void __fastcall FgFlowOpts(tagFUNC *);
-void __fastcall FgNumberBlocksHelper(tagBLOCK *, void *, int);
-void __fastcall FgFindDominatorsGraph(tagGRAPH *);
-void __fastcall LgBuildLoopGraphMinimal(tagFUNC *, int);
-void __fastcall FgFreeDomInfoGraph(tagGRAPH *);
-void __fastcall LgFindReachableGraph(tagGRAPH *);
-void __fastcall FgFindPostDominators2(tagFUNC *);
-void __fastcall LgFreeReachInfoGraph(tagGRAPH *);
-tagBV *__fastcall FbvCreate(int, int);
-void __fastcall FbvSetBit(int, tagBV *);
-int __fastcall HasFallThrough(Tuple *);
-void __fastcall FgMakeGoto(Tuple *, Tuple *);
-int __fastcall MscSWGatherLiveness(tagFUNC *, Tuple *, int);
-void __fastcall MscSWReachOut(tagFUNC *);
-void __fastcall MscSWReachIn(tagFUNC *);
-void __fastcall MscSWSaveRestoreLoc(tagFUNC *, int *, int *, int *);
-int __fastcall MscExpandSaveLoc(tagFUNC *, tagBV *, int, int);
-int __fastcall MscExpandRestoreLoc(tagFUNC *, tagBV *, int *, int *, int);
-int __fastcall MscSaveLocationsDontReachExit(tagFUNC *, int *, int);
-void __fastcall MscSWPrepRestoreAirlocks(tagFUNC *, int *, int *, int *);
-Tuple *__fastcall MscSWRestoreAtEndOfBlock(tagBV *, int, Tuple *);
-void __fastcall MdmGenRegSave(tagBV *, Tuple *);
-void __fastcall MdmGenRegRestore(tagBV *, Tuple *);
-void __fastcall FgRedirectTransfer(Tuple *, Tuple *);
-void __fastcall FgChangeSink(Tuple *, tagFUNC *);
-Tuple *__fastcall FindPrevInstr(Tuple *);
-Tuple *__fastcall FindNextLabelOrInstrBB(Tuple *);
+void MscFixOpexitGoto(tagFUNC *);
+void GrInitDFOWalk(tagGRAPH *);
+void FgBuildFlowGraphMinimal(tagFUNC *, bool);
+void FgThreadDFOAndFreeDeadCode(tagFUNC *);
+int FgFlowOpts(tagFUNC *);
+int FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
+void FgFindDominatorsGraph(tagFLOWGRAPH *);
+void LgBuildLoopGraphMinimal(tagFUNC *, LG_OPTIONS);
+void FgFreeDomInfoGraph(tagFLOWGRAPH *);
+void LgFindReachableGraph(tagFLOWGRAPH *);
+void FgFindPostDominators2(tagFUNC *);
+void LgFreeReachInfoGraph(tagFLOWGRAPH *);
+tagBV *FbvCreate(tagMEMPOOL, unsigned long);
+void FbvSetBit(tagBV *, unsigned long);
+Tuple *FgMakeGoto(Tuple *, Tuple *);
+int MscSWGatherLiveness(tagFUNC *, Tuple *, long);
+void MscSWReachOut(tagFUNC *);
+void MscSWReachIn(tagFUNC *);
+void MscSWSaveRestoreLoc(tagFUNC *, tagSHRINKLOC **, tagSHRINKLOC **, tagBV *);
+int MscSaveLocationsDontReachExit(tagFUNC *, tagSHRINKLOC **, unsigned long);
+int MscExpandSaveLoc(tagFUNC *, tagBV *, tagSHRINKLOC **, tagSHRINKLOC **, unsigned long);
+int MscExpandRestoreLoc(tagFUNC *, tagBV *, tagSHRINKLOC **, tagSHRINKLOC **, int *, unsigned long);
+void MscSWPrepRestoreAirlocks(tagFUNC *, int *, tagSHRINKLOC **, tagSHRINKLOC **);
+Tuple *MscSWRestoreAtEndOfBlock(unsigned long, tagBLOCK *);
+Tuple *MdmGenRegSave(tagFUNC *, int, Tuple *);
+Tuple *MdmGenRegRestore(tagFUNC *, int, Tuple *);
+void FgRedirectTransfer(tagFUNC *, tagARC *, tagBLOCK *);
+void FgChangeSink(tagARC *, tagBLOCK *, tagFUNC *);
 
-// @ 0x10085330 open 28% partial: the graph setup, register mask, dominator/liveness phases and exit-bit-vector walk are ported from the 2005 reference, but the per-register save/restore placement loops (the MscSW* helper flow) are only stubbed
-Tuple *__fastcall MscShrinkWrap(tagFUNC *f, Tuple *ret)
+static __forceinline bool IsCalleeSaved(unsigned long reg)
 {
-    int saves[9];
-    int restores[9];
-    int pinned[9];
-    unsigned changed;
-    unsigned mask = 0;
-    Tuple *t;
-    tagBLOCK *b;
-    int n;
-    int reg;
-    tagBV *exitBv;
-    tagBV *tmpBv;
-    tagBLOCK *exitRep = 0;
-    tagBLOCK *exitBlk = 0;
+    return (RegAttrib[reg] & 3) == 1;
+}
 
-    MscFixOpexitGoto(f);
-    GrInitDFOWalk(f->graph);
-    if ((*(unsigned *)((char *)f->graph->last + 0x18) & 1) == 0)
-        return ret;
+// The registers go from 1 to 16 and, for XMM, from 0x90 to 0x9f.
+static __forceinline unsigned long NextReg(unsigned long reg)
+{
+    return reg == 16 ? FIRST_XMM : reg + 1;
+}
+
+static __forceinline unsigned long PrevReg(unsigned long reg)
+{
+    return reg == FIRST_XMM ? 16 : reg - 1;
+}
+
+// The register's bit in tagBLOCK::used. The __assumes keep the compiler from sharing the results of two calls.
+static __forceinline unsigned long BitOf(unsigned long reg)
+{
+    unsigned long hi = reg > 16 ? 16 : 0;
+    __assume(hi != 1);
+    RegEntry *regs = tls_113f4;
+    __assume(regs != 0);
+    int n = regs[reg].bit;
+    __assume(n < 32);
+    n += hi;
+    return 1u << n;
+}
+
+static __forceinline unsigned long SavedRegs(tagFUNC *func)
+{
+    unsigned long regs = func->savedRegs;
+    __assume(func != 0);
+    return regs;
+}
+
+static __forceinline tagSHRINKLOC *Next(tagSHRINKLOC *loc)
+{
+    tagSHRINKLOC *next = loc->next;
+    __assume(loc != 0);
+    return next;
+}
+
+static __forceinline tagARC *FirstArc(tagBLOCK *block)
+{
+    tagARC *arc = block->outgoing;
+    __assume(block != 0);
+    return arc;
+}
+
+// The range test in two steps: written as one condition the compiler folds it into a subtraction.
+static __forceinline bool IsGotoOpcode(int op)
+{
+    if (op == 0x54d)
+        return false;
+    if ((unsigned)op <= 0x5bb)
+        return true;
+    if ((unsigned)op >= 0x71d)
+        return true;
+    return op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
+}
+
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// Is the tuple of one of several kinds, given as a bit set?
+static __forceinline bool IsKind(Tuple *t, unsigned kinds)
+{
+    unsigned bit = (1u << t->kind) & kinds;
+    return bit != 0;
+}
+
+static __forceinline bool IsGoto(Tuple *t)
+{
+    return KindOf(t) == KIND_BRANCH && !t->field_3c && IsGotoOpcode(t->opcode);
+}
+
+// Does the block a register is restored at lead to the end of the function through empty blocks only?
+static __forceinline bool OnlyEmptyBlocksFollow(tagBLOCK *block, int count)
+{
+    int n = 0;
+    for (tagARC *arc = block->outgoing; arc && n <= count; n++) {
+        if (arc->next)
+            return false;
+        tagBLOCK *to = arc->target;
+        for (Tuple *t = to->first->next; t != to->last; t = t->next) {
+            if ((t->flags & 1) && !(t->kind == KIND_BRANCH && !t->field_3c && IsGotoOpcode(t->opcode)))
+                return false;
+        }
+        arc = to->outgoing;
+    }
+    return true;
+}
+
+// @ 0x10085330 open 92% regalloc: whole body; forced with frame align on, conv MscSWPrepRestoreAirlocks align (it separates the add esp after the memset calls), conv dead lines for the arguments nobody reads, speed off, counts and the original block order, about 100 listing lines still differ: the original gives ebx to the thread block and to where, and loads 16 again for every register bit
+Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
+{
+    tagSHRINKLOC *saves[REG_COUNT];
+    tagSHRINKLOC *restores[REG_COUNT];
+    int moved[REG_COUNT];
+    tagBLOCK *exitBlock = 0;
+    tagBLOCK *b;
+    unsigned long reg;
+
+    MscFixOpexitGoto(func);
+    GrInitDFOWalk(func->graph);
+    if (!(func->graph->last->reached & 1))
+        return entry;
+
     tls_f5fc = 0;
-    for (reg = 1; reg <= 0x9f; reg++) {
-        if ((RegAttrib[reg] & 3) == 1) {
-            int bit = tls_113f4[reg].field_2c + (reg > 0x10 ? 0x10 : 0);
-            if (tls_113f4[reg].flags_9 & 0x10)
-                mask |= (unsigned)1 << bit;
-        }
+    for (reg = 1; reg <= LAST_REG; reg = NextReg(reg)) {
+        if (IsCalleeSaved(reg) && (tls_113f4[reg].flags & 0x10) && (!tls_116d4 || reg < FIRST_XMM))
+            tls_f5fc |= BitOf(reg);
     }
-    tls_f5fc = mask;
-    if (mask == 0)
-        return ret;
-    FgBuildFlowGraphMinimal(f);
-    FgThreadDFOAndFreeDeadCode(f);
-    FgFlowOpts(f);
-    FgNumberBlocksHelper(*(tagBLOCK **)((char *)f + 8), f->graph, 1);
-    FgFindDominatorsGraph(f->graph);
-    LgBuildLoopGraphMinimal(f, -1);
+    if (func->frameRegister)
+        tls_f5fc &= ~BitOf(func->frameRegister);
+    if (!tls_f5fc)
+        return entry;
+
+    FgBuildFlowGraphMinimal(func, false);
+    FgThreadDFOAndFreeDeadCode(func);
+    FgFlowOpts(func);
+    FgNumberBlocksHelper(func->graph, func->symbol, 1);
+    FgFindDominatorsGraph(func->graph);
+    LgBuildLoopGraphMinimal(func, LG_ALL);
     tls_dcbc = 0;
-    GrInitDFOWalk(f->graph);
-    FgNumberBlocksHelper(*(tagBLOCK **)((char *)f + 8), f->graph, 1);
-    exitBv = FbvCreate(8, tls_dc50);
-    for (b = f->graph->first; b != 0; b = b->next) {
-        Tuple *e = b->end;
-        if (e != 0 && *(unsigned short *)((char *)e + 8) == 0x54e) {
-            FbvSetBit(b->number, exitBv);
-            if (exitRep == 0)
-                exitBlk = exitRep = b->field_c;
+    GrInitDFOWalk(func->graph);
+    FgNumberBlocksHelper(func->graph, func->symbol, 1);
+    int count = func->graph->last->number;
+    tagBV *bv = FbvCreate(POOL_8, tls_dc50);
+    for (b = func->graph->first; b; b = b->next) {
+        if (b->last->prev->opcode == 0x54e) {
+            FbvSetBit(bv, b->number);
+            tagARC *arc = FirstArc(b);
+            if (!exitBlock)
+                exitBlock = arc->target;
         }
     }
-    if (tls_dd08 != 0) {
-        tagBLOCK *last = f->graph->last;
-        if (last != 0 && *(tagBLOCK **)((char *)last + 8) != 0 &&
-            *(tagBLOCK **)(*(tagBLOCK **)((char *)last + 8) + 4) == 0) {
-            Tuple *bt = *(Tuple **)((char *)last + 0x1c);
-            Tuple *pt = *(Tuple **)((char *)bt + 0x18);
-            if (((*(unsigned char *)((char *)pt + 0xd) & 1) == 0 || HasFallThrough(pt)) &&
-                ((1 << *(unsigned char *)((char *)pt + 0xc)) & 0xa0000) == 0 &&
-                *(unsigned char *)(*(Tuple **)((char *)bt + 4) + 0xc) == 0x1a &&
-                *(unsigned short *)(*(Tuple **)(*(Tuple **)((char *)bt + 4) + 4) + 8) == 0x597)
-                FgMakeGoto(*(Tuple **)((char *)bt + 4), bt);
+
+    if (tls_dd08) {
+        tagARC *arc = func->graph->last->incoming;
+        if (arc && !arc->nextPred) {
+            Tuple *label = arc->source->first;
+            Tuple *before = label->prev;
+            if ((!(before->flags & 1) || Tuple::HasFallThrough(before)) && !IsKind(before, 0xa0000)
+                && label->next->kind == KIND_BLOCK && label->next->next->opcode == 0x597)
+                FgMakeGoto(label->next, label);
         }
     }
-    FgFreeDomInfoGraph(f->graph);
-    FgFindDominatorsGraph(f->graph);
-    LgFindReachableGraph(f->graph);
-    FgFindPostDominators2(f);
-    tmpBv = FbvCreate(8, tls_dc50);
-    changed = MscSWGatherLiveness(f, ret, mask);
-    if (changed != 0) {
+
+    FgFreeDomInfoGraph(func->graph);
+    FgFindDominatorsGraph(func->graph);
+    LgFindReachableGraph(func->graph);
+    FgFindPostDominators2(func);
+    bv = FbvCreate(POOL_8, tls_dc50);
+    if (MscSWGatherLiveness(func, entry, tls_f5fc)) {
+        int changed;
         do {
-            MscSWReachOut(f);
-            MscSWReachIn(f);
-        } while (0);
-    }
-    if (tmpBv != 0) {
-        MscSWSaveRestoreLoc(f, saves, restores, pinned);
-        for (reg = 1; reg <= 0x10; reg++) {
-            if ((RegAttrib[reg] & 3) != 1)
+            for (b = func->graph->first; b; b = b->next) {
+                b->reached = 0;
+                b->in = b->out = b->used;
+            }
+            MscSWReachOut(func);
+            MscSWReachIn(func);
+            for (b = func->graph->first; b; b = b->next) {
+                b->in &= b->out;
+                b->used = b->in;
+            }
+            memset(saves, 0, sizeof(saves));
+            memset(restores, 0, sizeof(restores));
+            memset(moved, 0, sizeof(moved));
+            MscSWSaveRestoreLoc(func, saves, restores, 0);
+            changed = 0;
+            for (reg = 1; reg <= LAST_REG; reg = NextReg(reg)) {
+                if (!IsCalleeSaved(reg))
+                    continue;
+                tagBLOCK *start = func->graph->first->next;
+                if (start->used & BitOf(reg)) {
+                    // live from the start: nothing to gain when nothing but empty blocks follow the restore
+                    if (restores[reg] && restores[reg]->block && OnlyEmptyBlocksFollow(restores[reg]->block, count)) {
+                        saves[reg] = 0;
+                        restores[reg] = 0;
+                        continue;
+                    }
+                }
+                tagSHRINKLOC *save = saves[reg];
+                if ((save && !restores[reg]) || MscSaveLocationsDontReachExit(func, saves, reg)) {
+                    if (!(SavedRegs(func) & BitOf(reg))) {
+                        _ReadWriteBarrier();                    // the original reads everything again
+                        func->savedRegs |= BitOf(reg);
+                        func->notWrapped++;
+                    }
+                    restores[reg] = 0;
+                    saves[reg] = 0;
+                    continue;
+                }
+                if (save && (save->next || !save->block))
+                    changed |= MscExpandSaveLoc(func, bv, saves, restores, reg);
+                tagSHRINKLOC *restore = restores[reg];
+                if (restore) {
+                    if (!Next(restore)) {
+                        if (restore->block)
+                            continue;
+                        if (!Next(restore)) {
+                            Tuple *t = Tuple::FindPrevInstr(restore->arc->target->first);
+                            if ((t->flags & 1) && !Tuple::HasFallThrough(t))
+                                continue;
+                        }
+                    }
+                    changed |= MscExpandRestoreLoc(func, bv, saves, restores, moved, reg);
+                }
+            }
+        } while (changed);
+
+        MscSWPrepRestoreAirlocks(func, moved, saves, restores);
+        for (reg = LAST_REG; reg >= 1; reg = PrevReg(reg)) {
+            if (!IsCalleeSaved(reg))
                 continue;
-            int bit = tls_113f4[reg].field_2c + (reg > 0x10 ? 0x10 : 0);
-            unsigned value = (unsigned)1 << bit;
-            if (*(int *)((char *)f + 0x24) & value)
-                continue;
+            tagSHRINKLOC *loc;
+            for (loc = saves[reg]; loc; loc = loc->next) {
+                Tuple *where;
+                func->savedRegs |= BitOf(reg);
+                tagBLOCK *block = loc->block;
+                if (loc->arc) {
+                    where = block->last->prev;
+                } else if (block->number == 1) {
+                    where = entry;
+                    func->savedAtEntry |= BitOf(reg);
+                } else {
+                    Tuple *first = block->first;
+                    where = Tuple::FindNextLabelOrInstrBB(first);
+                    if (!where || where->kind != KIND_BLOCK)
+                        where = first;
+                }
+                MdmGenRegSave(func, reg, where);
+            }
+            for (loc = restores[reg]; loc; loc = loc->next) {
+                Tuple *where;
+                if (loc->arc) {
+                    where = loc->block->last->prev;
+                    if (IsGoto(where))
+                        where = where->prev;
+                } else {
+                    where = MscSWRestoreAtEndOfBlock(reg, loc->block);
+                }
+                while ((where->flags & 1) && KindOf(where) != KIND_BLOCK && KindOf(where) != KIND_LABEL)
+                    where = where->prev;
+                MdmGenRegRestore(func, reg, where);
+            }
         }
-        MscSWPrepRestoreAirlocks(f, saves, restores, pinned);
-        for (reg = 0x9f; reg >= 1; reg--) {
-            if ((RegAttrib[reg] & 3) != 1)
-                continue;
+    }
+
+    if (exitBlock) {
+        for (b = func->graph->first; b; b = b->next) {
+            if (b->last->prev->opcode == 0x54e) {
+                tagARC *arc = b->outgoing;
+                if (arc->target != exitBlock) {
+                    FgRedirectTransfer(func, arc, exitBlock);
+                    FgChangeSink(arc, exitBlock, func);
+                }
+            }
         }
     }
-    (void)n;
-    (void)b;
-    (void)t;
-    (void)exitBv;
-    (void)exitBlk;
-    (void)exitRep;
-    return ret;
+    LgFreeReachInfoGraph(func->graph);
+    FgFreeDomInfoGraph(func->graph);
+    return entry;
 }

@@ -1,8 +1,8 @@
-// @ 0x10166040 open 86%
 // SmdByteSwitch from sizemd.obj: `idx = (byte)x; switch (idx)` where every case value fits
 // in the byte type -- turn the widening convert feeding the switch selector into a plain
 // assignment of the narrow type. Source shape from the 2005 decompilation (c2/sizemd.c).
 #include "tuple.h"
+#include <intrin.h>
 
 struct casenode_st {
     casenode_st *next;                              // 0x0
@@ -31,34 +31,37 @@ static __forceinline int IsSymbolOperand(Tuple *t)
     return mask;
 }
 
+static __forceinline unsigned short SizeOf(Tuple *t) { return (unsigned short)t->type.bits & 0xfff; }
+static __forceinline Tuple *DefOf(tagSYM *s) { __assume(s != 0); return s->def; }
+
+// @ 0x10166040 open 95% regalloc: every instruction agrees with `reg bad edi; prio bad first; reg src ecx; frame align pad; prio v#high last; reg high#high edx` forced, but for the block order and `bad = 1`: the original makes a new 1 in edi there, this build copies the 1 it holds in eax for v++ (temporary t400); splitting that lifetime by spill, prio, recalc, a profile or another spelling of the 1 did not give both
 void __fastcall SmdByteSwitch(casenode_st *cases, Tuple *t, int n)
 {
-    Tuple *d;
-    Tuple *def;
-    Tuple *sel;
-    unsigned short ty;
     int bad = 0;
-
     if (t->opcode != 0x510)
         return;
-    d = t->dst;
-    if (!IsSymbolOperand(d) || d->sym->kind != SYM_AUTO)
+    Tuple *dst = t->dst;
+    if (!IsSymbolOperand(dst) || dst->sym->kind != SYM_AUTO)
         return;
-    sel = t->src;
-    if (sel->kind != TK_REG || sel->sym->kind != SYM_AUTO)
+    Tuple *src = t->src;
+    if (src->kind != TK_REG || !src->reg)
         return;
-    def = sel->sym->def;
-    if (!def || t->prev != def || def->opcode != 0x514)
+    tagSYM *sym = src->sym;
+    if (sym->kind != SYM_AUTO || !DefOf(sym))
         return;
-    ty = (unsigned short)def->src->type.bits;
-    if ((ty & 0xfff) != 1)
+    Tuple *def = t->prev;
+    if (def != DefOf(sym) || def->opcode != 0x514)
         return;
-    while (n != 0 && !bad) {
-        __int64 v;
-        n--;
-        for (v = cases->low; v <= cases->high && !bad; v++) {
-            __int64 c = ((ty & 0x1f000) == 0x1000) ? (__int64)(signed char)v : (__int64)(v & 0xff);
-            if (v != c)
+    if (SizeOf(def->src) != 1)
+        return;
+    int isSigned = (def->src->type.bits & 0x1f000) == 0x1000;
+    while (n-- != 0 && !bad) {
+        __int64 v = cases->low;
+        __int64 high = cases->high;
+        _ReadWriteBarrier();        // the original keeps the bound in registers over the inner loop
+        for (; !bad && v <= high; v++) {
+            int byte = isSigned ? (signed char)v : (unsigned char)v;
+            if (v != byte)
                 bad = 1;
         }
         cases = cases->next;

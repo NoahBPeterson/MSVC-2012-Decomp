@@ -1,13 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10053d40  open  90% regalloc: the TLS word pointer stays live across the load and the mask index uses ecx
 10055a30  open  82% regalloc: the indexed TLS address spills and the fast return shares the epilogue
-10084510  open  91% schedule: index reset follows both word stores; the low half is loaded before its zero test.
-100d62c0  open  77% regalloc: pool base and end pointer lifetimes differ across getmem and the trailing unlink loop
 100d6470  open  87% regalloc: different registers for the insertion link and the three inlined node allocations
 100d68b0  open  88% regalloc: block order and TLS addressing differ across the node and suffix release paths
-100d8c80  open  82% regalloc: edx holds the cursor, but esi is saved at entry and eax accumulates the bit index
-100e28f0  open  85% regalloc: the initial head loads into ecx before the TLS base, with different continuation block order
-10139870  open  91% regalloc: spill and reload of the list link around the changed-word comparison
-1016ba90  open  73% regalloc: allocation spills and the final word insertion have different block placement
-10179f80  open  100% regalloc: the word pointer starts in eax rather than ecx and the partial counts use different registers.
-10180ea0  open  100% schedule: the high word stays live but the compiler interleaves the two half sums
+100e28f0  open  85% regalloc: with `copyprop L5#7 off; copyprop L15#5 off; layout 0,3,8,10,11,13,14,15,16,1,7,4,6,5,9,2,12` one instruction is left: `test eax, eax` where the original compares with the zero in edi

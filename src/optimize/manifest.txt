@@ -5,5 +5,12 @@ optimize/log2.cpp  ?OptLog2@@YI_J_K@Z  1016fe10
 optimize/changedsttype.cpp  ?OptChangeDstType@@YIXPAVTuple@@VTupleType@@@Z  10170fe0
 optimize/opt.cpp  ?OptDemotedIntrinsicNum@@YIGPAVTuple@@@Z  101dd5d0
 optimize/optlengthenshorten.cpp  ?OptLengthenShorten@@YIPAVTuple@@PAV1@0@Z  101dd9e0
+optimize/opt.cpp  ?OptPopFloatConvert@@YIPAVTuple@@PAV1@00@Z  101ddb30
 optimize/convert.cpp  ?OptRemoveCvt@@YIXPAVTuple@@0@Z  101de0e0  ltcg
 optimize/retype.cpp  ?OptRetypeOp@@YIXPAVTuple@@VTupleType@@@Z  101de1a0
+optimize/initializers.cpp  sub_10284960  10284960
+optimize/initializers.cpp  sub_10284970  10284970
+optimize/initializers.cpp  sub_10284980  10284980
+optimize/initializers.cpp  sub_10284990  10284990
+optimize/initializers.cpp  sub_102849a0  102849a0
+optimize/initializers.cpp  sub_102849b0  102849b0

@@ -57,37 +57,43 @@ tagSYMBOL *__fastcall newnametabwithname(char *name, tagSYMTAB *table, unsigned 
                                          int storage, unsigned long flags,
                                          unsigned char alignment, int insert, int);
 tagSYMBOL *putsym(tagSYMTAB *table, tagSYMBOL *sym, PutSymFlags flags);
-void __fastcall to_be_emitted(tagSYMBOL *sym, int secondary);
-void assert(const unsigned short *expr, int line);
+int __fastcall to_be_emitted(tagSYMBOL *sym, int secondary);
+__declspec(noreturn) void assert(const unsigned short *expr, int line);
 extern "C" int __cdecl strcmp(const char *, const char *);
 
-// @ 0x1019cce0 open 75% frame: the original aligns the stack with and esp,-8 (decided by the whole-program link), keeps the symbol-table lock in ebx and reads the name entry again after the search; this one-file build does none of that
+static __forceinline unsigned SymClass(tagSYMBOL *sym)
+{
+    unsigned symclass = sym->flags3b.symclass;
+    __assume(sym != 0);
+    return symclass;
+}
+
+// @ 0x1019cce0 forced 0,1,2,3,4,5,6,7,8,9,10,17,18,16,11,13,15,21,19,12/20,14; frame align on; counts entry=1000 bi@9.0=0:0:0 fill; speed off
 tagSYMBOL *__fastcall libname(char *name, unsigned kind, long size, int flag)
 {
     rwlock *lock = global_symtab_lock;
     lock->AcquireExclusive();
     unsigned hash = ModHashName(name) & 0x7f;
     unsigned bucket = hash;
-    while (g_103ea220[bucket] && strcmp(g_103ea220[bucket]->name, name)) {
+    while (g_103ea220[bucket]) {
+        if (strcmp(g_103ea220[bucket]->name, name) == 0) {
+            tagSYMBOL *found = g_103ea220[bucket];
+            if (flag)
+                to_be_emitted(found, (found->flags36 >> 5) & 1);
+            lock->Release();
+            return found;
+        }
         bucket = (bucket + 1) & 0x7f;
         if (bucket == hash)
             assert(g_10018870, 0x172a);
     }
-    tagSYMBOL *sym = g_103ea220[bucket];
-    if (!sym) {
-        sym = newnametabwithname(pstrdup(name, (tagMEMPOOL)4), &Symtab0, kind, size, 2,
-                                 (tagMEMPOOL)4, 2, 0, 0, 0, 1);
-        sym->field_35 = 0x59;
-        switch (sym->flags3b.symclass) {
-        case 2:
-            break;
-        default:
-            sym->flags |= 0x2000;
-            break;
-        }
-        sym = putsym(&Symtab0, sym, PUT_DEFAULT);
-        g_103ea220[bucket] = sym;
-    }
+    tagSYMBOL *sym = newnametabwithname(pstrdup(name, (tagMEMPOOL)4), &Symtab0, kind, size, 2,
+                                        (tagMEMPOOL)4, 2, 0, 0, 0, 1);
+    sym->field_35 = 0x59;
+    if (SymClass(sym) != 2)
+        sym->flags |= 0x2000;
+    sym = putsym(&Symtab0, sym, PUT_DEFAULT);
+    g_103ea220[bucket] = sym;
     if (flag)
         to_be_emitted(sym, (sym->flags36 >> 5) & 1);
     lock->Release();
@@ -162,7 +168,7 @@ struct SymbolEmission {
 };
 
 extern tagSYMTAB Symtab0;
-extern char *g_100163a4;
+extern char g_100163a4[];
 extern __declspec(thread) char tls_0[];
 extern "C" __declspec(dllimport) int __cdecl strcpy_s(char *dst, unsigned size, const char *src);
 extern "C" __declspec(dllimport) int __cdecl strcat_s(char *dst, unsigned size, const char *src);
@@ -174,30 +180,24 @@ initil *__fastcall new_init(INIT_TYPE type);
 initil **__fastcall InitCreateSymbolicSubrec(initil **pp, tagSYMBOL *sym, long off, char size, INIT_TYPE type);
 initil *__fastcall put_init(initil *init, tagSYMBOL *sym);
 void __fastcall SsrSegmap(tagSYMBOL *sym, int seg);
+static __forceinline tagSYMBOL *putsym(tagSYMTAB *table, tagSYMBOL *sym) { return putsym(table, sym, PUT_DEFAULT); }
 
-// The public name of newcomdat has a last argument the original call site leaves out.
-#pragma warning(disable: 4483)
-extern "C" tagSYMBOL *__fastcall __identifier("?newcomdat@@YIPAUtagSYMBOL@@PAD0KHHPAU1@H@Z")(char *name, char *className, unsigned long key, int, int, tagSYMBOL *sym);
+tagSYMBOL *__fastcall newcomdat(char *name, char *className, unsigned long key, int, int, tagSYMBOL *sym, int);
 
-__forceinline tagSYMBOL *newcomdat(char *name, char *className, unsigned long key, int a, int b, tagSYMBOL *sym)
-{
-    return __identifier("?newcomdat@@YIPAUtagSYMBOL@@PAD0KHHPAU1@H@Z")(name, className, key, a, b, sym);
-}
-
-// @ 0x1018dec0 open 81% frame: the original aligns the stack with and esp,-8 (decided by the whole-program link) and keeps its locals esp-relative; the buffer stays in ebx there
+// @ 0x1018dec0 forced 0,1,2,3,4,5,6/7; frame align on; counts entry=1000 fill; speed off; conv ?newcomdat@@YIPAUtagSYMBOL@@PAD0KHHPAU1@H@Z dead=6; conv ?newcomdat@@YIPAUtagSYMBOL@@PAD0KHHPAU1@H@Z align
 void __fastcall RtcEmitSymb(const char *name, char *className, tagSYMBOL *sym)
 {
     tagSYMTAB *table;
     if (SymbolEmission::DeferSymbolEmission.value)
-        table = (*(tagFUNC **)(tls_0 + 0xdcd0))->symbols;
-    else
         table = &Symtab0;
+    else
+        table = (*(tagFUNC **)(tls_0 + 0xdcd0))->symbols;
     unsigned size = *(unsigned short *)(tls_0 + 0xdca0) & 0xfff;
     unsigned len = strlen(name) + strlen(className) + 1;
     char *buf = getmem(4, len);
     strcpy_s(buf, len, name);
     strcat_s(buf, len, className);
-    tagSYMBOL *comdat = newcomdat(buf, g_100163a4, newkey(), 4, 2, sym);
+    tagSYMBOL *comdat = newcomdat(className, g_100163a4, newkey(), 4, 2, sym, 0);
     tagSYMBOL *entry = libentry(name, 0, 0);
     initil *init = new_init(INIT_ZERO);
     tagSYMBOL *nametab = newnametabwithname(buf, table, 3, size, 2,
@@ -209,6 +209,6 @@ void __fastcall RtcEmitSymb(const char *name, char *className, tagSYMBOL *sym)
     InitCreateSymbolicSubrec(&init->subrecord, entry, 0, size, (INIT_TYPE)2);
     put_init(init, nametab);
     to_be_emitted(nametab, (nametab->flags36 >> 5) & 1);
-    putsym(table, nametab, PUT_DEFAULT);
-    putsym(&Symtab0, comdat, PUT_DEFAULT);
+    putsym(table, nametab);
+    putsym(&Symtab0, comdat);
 }

@@ -1,4 +1,5 @@
-// @ 0x101eb130 open 95%
+// build: ltcg
+// @ 0x101eb130 exact
 // Outlining of the symbols of a parallel array before the loop is split.
 #include "pool.h"
 #include <list>
@@ -96,8 +97,12 @@ struct tagFUNC {
     ParList *field_28;                          // +0x28
 };
 
-extern "C" int _tls_index;
-extern "C" unsigned long __readfsdword(unsigned long offset);
+// The thread's set of PAR symbols lives at offset 0xf5dc in its block. This file's own link puts the struct at 0xa0.
+struct ParTls {
+    char pad_a0[0xf5dc - 0xa0];
+    tagBV *parSyms;                             // 0xf5dc
+};
+extern __declspec(thread) ParTls tls_a0;
 
 tagSYM *__fastcall sub_101e8070(TupleType type);
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
@@ -107,39 +112,50 @@ tagSYM *__fastcall SymKeyToSym(unsigned long key);
 void __fastcall PAR_ReplaceSyms(tagFUNC *func, tagBV *bv);
 void __fastcall VNF_RemoveAllDoLoops(tagFUNC *func);
 
-#define PAR_TLS 0xf5dc
+// The bounds are written through reference accessors: the original takes the
+// address of the bound before it calls MakeSymSimple.
+inline Tuple *&Lower(Tuple *t) { return t->vectInfo->lowerBound; }
+inline Tuple *&Upper(Tuple *t) { return t->vectInfo->upperBound; }
 
-void __fastcall Vectorize_PAR_OutlineBeforeSplitSym(
+__declspec(noinline) void __fastcall Vectorize_PAR_OutlineBeforeSplitSym(
     tagFUNC *func, tagSYM **ppSym1, tagSYM **ppSym2,
     std::list<tagSYM *, UTCPoolAllocator<33, tagSYM *> > &list)
 {
     ParList *head = (ParList *)getmem(0, sizeof(ParList));
+    ParList *tail = (ParList *)getmem(0, sizeof(ParList));
+    head->field_c = tail;
     head->field_0 = 0;
-    head->field_c = (ParList *)getmem(0, sizeof(ParList));
-    head->field_c->field_8 = head;
-    head->field_c->field_0 = 1;
+    tail->field_8 = head;
+    tail->field_0 = 1;
     func->field_28 = head;
 
     Tuple *t = func->graph->first->marker->next->next->next;
     *ppSym1 = sub_101e8070(t->vectInfo->lowerBound->type);
     *ppSym2 = sub_101e8070(t->vectInfo->upperBound->type);
-    t->vectInfo->lowerBound = Tuple::MakeSymSimple(*ppSym1);
-    t->vectInfo->upperBound = Tuple::MakeSymSimple(*ppSym2);
+    Lower(t) = Tuple::MakeSymSimple(*ppSym1);
+    Upper(t) = Tuple::MakeSymSimple(*ppSym2);
     tagSYM *ivSym = t->vectInfo->iv->sym;
     VNF_RemoveAllDoLoops(func);
 
-    int idx = _tls_index;
-    void *tls = *(void **)(__readfsdword(0x2c) + idx * 4);
-    SbvSetBit(*(tagBV **)((char *)tls + PAR_TLS), ivSym->field_20);
-    PAR_ReplaceSyms(func, *(tagBV **)((char *)tls + PAR_TLS));
+    SbvSetBit(tls_a0.parSyms, ivSym->field_20);
+    PAR_ReplaceSyms(func, tls_a0.parSyms);
     tagSBVNEXTPOS pos;
-    for (unsigned long key = SbvNextEx(*(tagBV **)((char *)tls + PAR_TLS), &pos);
+    for (unsigned long key = SbvNextEx(tls_a0.parSyms, &pos);
          key != (unsigned long)-1;
          key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key)->field_40;
         list.push_back(sym);
     }
-    SbvClrBit(*(tagBV **)((char *)tls + PAR_TLS), ivSym->field_20);
+    SbvClrBit(tls_a0.parSyms, ivSym->field_20);
 }
 
+void __fastcall UseSyms(tagSYM *lower, tagSYM *upper);
 
+// Stands for the caller, which is not known here. That it passes the addresses of two locals of its own tells the
+// link that the stores through ppSym1 and ppSym2 hit nothing else, and lets it schedule loads ahead of them.
+void __fastcall OutlineBeforeSplitCaller(tagFUNC *func, std::list<tagSYM *, UTCPoolAllocator<33, tagSYM *> > &list)
+{
+    tagSYM *lower, *upper;
+    Vectorize_PAR_OutlineBeforeSplitSym(func, &lower, &upper, list);
+    UseSyms(lower, upper);
+}

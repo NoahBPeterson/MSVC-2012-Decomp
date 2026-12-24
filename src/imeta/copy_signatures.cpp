@@ -1,4 +1,4 @@
-// build: /GS /Zc:wchar_t-
+// build: ltcg /GS /Ob1 /Zc:wchar_t-
 // Copying signatures from one metadata scope to another (imeta.obj). *used counts the bytes written so far.
 #include "metadata.h"
 
@@ -6,6 +6,42 @@ unsigned long IMetaCopySigToken(tagCILMETASCOPE *to, tagCILMETASCOPE *from, cons
                                 const unsigned char *out, unsigned long size, unsigned long *used);
 unsigned long IMetaCopyTypeSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
                                const unsigned char *out, unsigned long size, unsigned long *used);
+
+// The bodies of compressed.cpp: with them the link knows that the address of a count is not kept, and holds it in
+// a register over later calls.
+// The linked decoder does not use the available length.
+long CorSigUncompressData(const unsigned char *p, unsigned long, unsigned long *value, unsigned long *size)
+{
+    long status = 0;
+    unsigned char first = p[0];
+    if (!(first & 0x80)) {
+        *value = first;
+        *size = 1;
+    } else if ((first & 0xc0) == 0x80) {
+        *value = ((first & 0x3f) << 8) | p[1];
+        *size = 2;
+    } else if ((first & 0xe0) == 0xc0) {
+        unsigned long n = ((first & 0x1f) << 8) | p[1];
+        n = (n << 8) | p[2];
+        *value = (n << 8) | p[3];
+        *size = 4;
+    } else {
+        *value = 0;
+        *size = 0;
+        status = 0x80131192;
+    }
+    return status;
+}
+
+__declspec(noinline) unsigned long CorSigUncompressData(const unsigned char *p, unsigned long *value)
+{
+    unsigned long size = 0;
+    if (CorSigUncompressData(p, ~0ul, value, &size) < 0) {
+        *value = 0;
+        return ~0ul;
+    }
+    return size;
+}
 
 // @ 0x101eeb70 exact
 unsigned long IMetaCopySigModifier(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
@@ -44,7 +80,7 @@ unsigned long IMetaCopySig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const uns
     return size;
 }
 
-// @ 0x101ee8d0 open 93% regalloc: the original keeps the signature in esi and reads its size from the argument each time
+// @ 0x101ee8d0 forced frame align pad; reg t232 esi
 unsigned long IMetaCopyMethodSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
                                  const unsigned char **out, unsigned long size, unsigned long *used)
 {
@@ -70,7 +106,7 @@ unsigned long IMetaCopyMethodSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, con
     *used += CorSigCompressData(convention, buffer + *used);
     if (convention != 7)                        // local variables have no return type
         at += IMetaCopyTypeSig(to, from, sig + at, buffer, size - at, used);
-    for (; count; count--)
+    while (count--)
         at += IMetaCopyTypeSig(to, from, sig + at, buffer, size - at, used);
     VERIFY_AT(0xbe0, at == size);
     *out = (unsigned char *)getmem(8, *used);

@@ -1,5 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1007d490  open  46%
-100be420  open  67% inline: the profiled build inlines Init at the hot case 3; ours calls it everywhere, and the dead align argument is 0 rather than the return buffer
-100f64a0  open  78% regalloc: buffer lands in edi not ebx, value stays in a register where the original reloads it, and the frame is 4 bytes smaller
+1007d490  open  74% regalloc: every call and path is there. With prio map, node, record first; reg map edi, node esi, record ebx; spill size; conv ParsePackLength dead=2,3 and Init dead=3 most blocks agree; left are the scratch registers, edi holding both the kind and the thread block, the hoisted movzx of the first byte and the block order
 10128b50  open  7%

@@ -6,12 +6,7 @@
 10082390  open  other: the original threads several candidate lists through shared exit blocks; the structured
 100b17c0  open  84% layout: profile-split block order and 619 cold bytes; the whole body is reconstructed
 100e8410  open  regalloc: the original keeps the function pointer in ebx and shares the two instruction walks'
-10145190  open  21% regalloc: only the 2005 opcode-switch arms are ported, the 2012 switch has many more arms (jump tables g_10145680/g_1014578c/g_101458b4/g_10145984/g_10145a98) whose contents are not visible in the listing
+10145190  open  78% layout: whole body, all opcodes read from the jump tables; the profile put range tests in front of both switches and moved 258 bytes away; ftail L27#1, L41#1 and L45#1 off bring back the separate calls at the ends; registers differ too (instr in edi, the thread's block in edx)
 1017b110  open  regalloc: the original keeps func in esi and shares one exit between the two operand loops;
 10196070  open  other: the original counts trailing bits with a 64-bit shrd loop and keeps the shift count in ebx;
-10199810  open  regalloc: the original keeps t in esi and the second source in ebx; this build assigns those two
-1019bd80  open  79% other: the original shares the failure exit across many checks; a structured version keeps one
-1019f720  open  regalloc: the original keeps the count pointer in ebx and the running tuple in esi, with no stack frame beyond the three saved registers (121 bytes); the build reloads both pointers after the call and carries an extra stack slot (129 bytes)
-1019f7a0  open  regalloc: the original reserves two stack words with push ecx/push ecx, keeps t and s in ecx/edx and the symbol count in edi across FindDef, and branches on the final comparison; the build reserves one word, reloads t, and uses a branchless sub/neg/sbb sequence (115 bytes vs 127)
-101a26d0  open  other: the original threads the new TupleType through several stack slots and calls Init/SymMakeEquiv/FixIval with whole-program calling conventions; this source has the same data flow but a different register and frame layout
-101a37f0  open  89% layout: profile-moved cold blocks; the original 8-aligns its frame (not reproduced) and several slow-path details are guessed from the 2005 source
+101a37f0  open  91% frame: the original aligns the stack to eight bytes and moves the entire backward test walk to a cold section
