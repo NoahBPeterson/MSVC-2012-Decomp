@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+p2symtab/symbols.cpp  sub_1005efc0  1005efc0
 p2symtab/map.cpp  ?GetIsExpanding@FESYMMAP@@QAEHPAUtagSYMBOL@@@Z  10084f20
 p2symtab/names.cpp  ?newnametab@@YIPAUtagSYMBOL@@PAUtagSYMTAB@@IJGW4tagMEMPOOL@@HKE@Z  1008f780  /Ob1
 p2symtab/symbols.cpp  ?SsrAddToDynamicInit@@YIXPAUtagSYMBOL@@@Z  100f4910
