@@ -1,4 +1,5 @@
-// @ 0x10133420 open 90% regalloc: the hash block and _this/_Val get other registers and the _Maxidx adjust and discard blocks stay hot instead of moving to the cold area
+// @ 0x10133420 forced 0,1,2,4,10,13,11,12,5,6,7/3,8,9,14; speed off; counts entry=1000 fill
+// build: ltcg
 // Library unordered_map member from typeSysBuild.obj:
 // std::_Hash<std::_Umap_traits<unsigned int, tagRICHTYPE *,
 //     std::_Uhash_compare<unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int> >,
@@ -8,12 +9,22 @@
 // Hand-declared like subq_1012fc50.cpp: the original inlines the hash, _Hashval, _End, the
 // iterator steps and _Unchecked_splice, and keeps erase, _Insert_bucket, _Check_size and
 // _Uhash_compare::operator() as calls. The bodies here shape that; only names and layout matter.
-#include "pool.h"
+template<int _Pool, class _Ty> class UTCPoolAllocator;
 
 struct tagRICHTYPE;
 class Tuple;
 
 namespace std {
+
+template<class _Ty> struct hash;
+template<class _Ty> struct equal_to;
+
+template<class _Ty1, class _Ty2> struct pair {
+    _Ty1 first;
+    _Ty2 second;
+    __forceinline pair(const _Ty1 &_Val1, const _Ty2 &_Val2)
+        : first(_Val1), second(_Val2) { }
+    };
 
 struct _Iterator_base0 {
     };
@@ -91,11 +102,17 @@ public:
         : _Mybase(_Pnode, _Plist) { }
     };
 
+template<class _Mylist> class _List_const_iterator {
+public:
+    typename _Mylist::_Nodeptr _Ptr;
+    };
+
 // The original's erase call carries the folded name of list<Tuple *, UTCPoolAllocator<8, Tuple *> >::erase.
 template<class _Ty, class _Alloc> class list {
 public:
     typedef _List_iterator<_List_val<_List_simple_types<_Ty> > > iterator;
-    iterator erase(iterator);
+    typedef _List_const_iterator<_List_val<_List_simple_types<_Ty> > > const_iterator;
+    iterator erase(const_iterator);
     };
 
 template<class _Ty> class _Hash_vec {
@@ -115,12 +132,18 @@ public:
     __declspec(noinline) bool operator()(const _Kty &, const _Kty &) const;  // kept a call
     };
 
+// Has a body here: the link then sees that it changes nothing and reads no `this`, moves the loads of _Begin out of
+// the loop in _Insert and drops the `this` argument.
+template<class _Kty, class _Hasher, class _Keyeq>
+__declspec(noinline) bool _Uhash_compare<_Kty, _Hasher, _Keyeq>::operator()(const _Kty &_Left, const _Kty &_Right) const
+    { return (_Left < _Right); }
+
 template<class _Kty, class _Hasher, class _Keyeq>
 typename _Uhash_compare<_Kty, _Hasher, _Keyeq>::size_type
 _Uhash_compare<_Kty, _Hasher, _Keyeq>::operator()(const _Kty &_Keyval) const
     {   // FNV-1a over the key's bytes, as std::hash<_Kty> does
     size_type _Hash = 2166136261;
-    for (size_type _Idx = 0; _Idx != sizeof(_Kty); ++_Idx)
+    for (size_type _Idx = 0; _Idx < sizeof(_Kty); ++_Idx)
         _Hash = (_Hash ^ ((const unsigned char *)&_Keyval)[_Idx]) * 16777619;
     return (_Hash);
     }
@@ -208,7 +231,7 @@ protected:
     __forceinline void _Destroy_if_not_nil(_Unchecked_iterator _Pnode)
         {   // node exists, destroy it
         ((list<Tuple *, UTCPoolAllocator<8, Tuple *> > *)&_List)->erase(
-            *(_List_iterator<_List_val<_List_simple_types<Tuple *> > > *)&_Pnode);
+            *(_List_const_iterator<_List_val<_List_simple_types<Tuple *> > > *)&_Pnode);
         }
 
     void _Insert_bucket(_Unchecked_iterator, _Unchecked_iterator, size_type);
