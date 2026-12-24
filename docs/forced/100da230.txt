@@ -1,0 +1,10 @@
+# Tuple::MakeUnary (src/tuple/subq_100da230.cpp): how often each branch of its inlined helpers is taken. The numbers were
+# measured in the original while it compiled ordinary C++; copies of one helper share those of the first copy. Set by
+# hand, after the original's block order: a branch that never ran there though its target stands in the main piece has
+# 1000 to 3000, and in the marker the two sides of the test for InsertAfter are exchanged and opcode 0x510 has most of
+# the share of 0x512.
+counts ??$allocateTuple@VOpTuple@@@@YIPAVOpTuple@@AAPAVTuple@@@Z entry=1000 fill @1=348 @2=652
+counts ?mappedOpcode@@YIKK@Z entry=1000 fill @5=1000 @6=0
+counts ?UseLeafInline@@YIPAVTuple@@PAV1@@Z entry=1000 fill @5=36 @6=328126 @9=297812 @10=30350
+counts ?CopyPtrRef@@YIXPAVTuple@@0@Z entry=1000 fill @5=58234 @6=36667 @9=33667 @10=3000
+counts ?AppendMemRefRegs@@YIXPAVTuple@@0@Z entry=1000 fill @1=328162 @2=63345 @3=0 @4=328162 @13=1369 @14=63329 @17=132 @18=63197 @21=3000 @22=60197 @29=60181 @30=3148
