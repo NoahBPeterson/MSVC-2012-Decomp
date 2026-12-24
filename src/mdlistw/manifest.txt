@@ -8,6 +8,7 @@ mdlistw/align.cpp  ?WvmMdModuleBegin@@YIXPAG@Z  101f49c0
 mdlistw/codebytes.cpp  ?MdPrintCodeBytes@@YIXJHPAD@Z  101f4b00
 mdlistw/comments.cpp  ?WvmMdPrintComment@@YIXPAVTuple@@PADH@Z  101f4bc0
 mdlistw/float.cpp  ?WvmMdPrintFloatObject@@YIXHPADJ@Z  101f4c10
+mdlistw/initprint.cpp  ?WvmMdPrintInit@@YIJPAUinitil@@@Z  101f4e20
 mdlistw/wvmmdprintinitdata.cpp  ?WvmMdPrintInitData@@YIXPADH@Z  101f50a0
 mdlistw/init.cpp  ?WvmMdPrintInitSymName@@YIXPAUtagSYMBOL@@J0PAUinitil@@@Z  101f54c0
 mdlistw/init.cpp  ?WvmMdPrintInitSymNameSeg@@YIXPAUtagSYMBOL@@0PAUinitil@@@Z  101f5550

@@ -12,10 +12,12 @@ msil/unbox.cpp  ?MSILCondBranch@@YIPAVTuple@@PAV1@E00IPAUtagLABELOFFSETLIST@@PAP
 msil/unbox.cpp  ?MSILConv@@YIPAVTuple@@PAV1@VTupleType@@0HHPAUtagFUNC@@@Z  101fc640  conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg _valueType$1 ecx
 msil/unbox.cpp  ?MSILCpObj@@YIPAVTuple@@PAV1@00@Z  101fc7a0  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
 msil/msilcpblk.cpp  ?MSILCpblk@@YIPAVTuple@@PAV1@0PAEPAH@Z  101fc860  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg s428 edx
+msil/init.cpp  ?MSILCreateGlobalVars@@YIXPAUtagMOD@@@Z  101fc9a0  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,62,63,64,65,61,66,67,68,69,70,71,72,73,74,75,76,77; frame align on; reg _sym$1 ebx; reg _elem$1 esi; reg _value$1 ecx; reg _offset$1#2 edx
 msil/symbols.cpp  ?MSILCreateSsrExtEntry@@YIXPAD0IIIPAUtagCORSIG@@HKPAXHDPBEK@Z  101fcec0  shrinkwrap off; conv ?MSILCreateSymbolName@@YIXQADKPAD1PBEK@Z dead=1
 msil/msilcreatesymbolname.cpp  ?MSILCreateSymbolName@@YIXQADKPAD1PBEK@Z  101fd070  0,1,2,3,4,5,8,6,7,9,11,12,10
 msil/control.cpp  ?MSILDup@@YIPAVTuple@@PAV1@@Z  101fd110  reg _src$1 edi; reg _def$1#2 ebx
 msil/helpers.cpp  ?MSILExceptSrc@@YIPAVTuple@@PAV1@K0@Z  101fd1a0  frame align pad
+msil/fixmkrefany.cpp  ?MSILFixMkRefAny@@YIXPAUtagFUNC@@@Z  101fd200  conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad
 msil/msilgenarrayelemaddress.cpp  ?MSILGenArrayElemAddress@@YIPAVTuple@@PAV1@000@Z  101fd4c0  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad
 msil/msilgenfieldaddress.cpp  ?MSILGenFieldAddress@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11H@Z  101fd840  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
 msil/sym.cpp  ?MSILGetArgSym@@YIPAVTuple@@I@Z  101fd980  0,2,3,4,1,5; reg _index$1 edi; reg _func$1 ecx; reg t188 esi

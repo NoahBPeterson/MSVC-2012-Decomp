@@ -61,17 +61,29 @@ void __fastcall PogoTupCondToUncondBranch(Tuple *, int);
 // The condition-code register.
 #define REG_FLAGS ((tagSYM *)(tls_113f4 + 0x89e4))
 
-// The bits of a tuple's kind that mark a register leaf (kinds 1 and 2).
-inline int KindBit(const Tuple *t) { return 1 << t->kind; }
-#define IS_REG(t) (KindBit(t) & 6)
+__forceinline unsigned char KindOf(const Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// Whether a tuple is a register leaf (kinds 1 and 2). The assertions keep the two tests apart, each with a mask of its
+// own; an int result would take a stack slot.
+__forceinline unsigned char IsReg(const Tuple *t)
+{
+    int mask = (1 << KindOf(t)) & 6;
+    __assume(mask <= 6);
+    return mask;
+}
 
 // A register leaf whose symbol has field_18 set.
-__forceinline bool IsMarkedReg(const Tuple *t) { return IS_REG(t) && t->sym->field_18 != 0; }
+__forceinline bool IsMarkedReg(const Tuple *t) { return IsReg(t) && t->sym->field_18 != 0; }
 
 // A register leaf whose symbol is of class 3 and has field_18 clear.
 __forceinline bool IsPlainClass3Reg(const Tuple *t)
 {
-    return IS_REG(t) && t->sym->cls == 3 && t->sym->field_18 == 0;
+    return IsReg(t) && t->sym->cls == 3 && t->sym->field_18 == 0;
 }
 
 // Whether an instruction has an operand of kind 0xb.
@@ -85,7 +97,7 @@ __forceinline bool HasKind0b(Tuple *t)
     return false;
 }
 
-// @ 0x1021ee50 open 93% regalloc: the original computes the kind mask once per test and keeps it as a value; the dead argument of Remove is not loaded
+// @ 0x1021ee50 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 // Removes the pass's marker instructions. A compare marker (0x53f, 0x540) whose
 // flags reach a conditional branch that the marker decides turns that branch
 // into a jump, or removes it.

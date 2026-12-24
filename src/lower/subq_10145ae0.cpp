@@ -6,8 +6,13 @@ struct tagFUNC {
     char field_0[0xe4];
     unsigned field_e4;          // 0xe4
 };
+// Which destination and which source of an instruction have to be the same operand, counted from 1.
+struct OpeqPair {
+    int dst;
+    int src;
+};
 struct LOOPEQS {
-    int pairs[4];
+    OpeqPair pairs[2];
 };
 
 extern const __int64 Opcode_dope[];
@@ -25,18 +30,26 @@ void __fastcall LoMdLegalizeSimpleInstr(Tuple *t);
 void __fastcall LoMdLegalizeNotSimpleInstr(Tuple *t);
 void __fastcall PogoMdLegalize(Tuple *t);
 
-// @ 0x10145ae0 open 82% layout: the profile's frame (and esp,-8) and block order are missing; /O2 is the build that matches best, then regalloc (op spilled, pairs indexed ebp-relative instead of [esp+ebx*8])
+// The source of `t` that is the same leaf as `operand`.
+static __forceinline Tuple *FindSameSrc(Tuple *t, Tuple *operand)
+{
+    for (Tuple *src = t->src; src; src = src->next) {
+        if (!Tuple::CmpLeafs(src, operand))
+            return src;
+    }
+    return 0;
+}
+
+// @ 0x10145ae0 forced 0,1,2,3,9,10,11,12,19,20,21,23,36,38,41,22,13,14,16,17,18,24,25,27,30,31,32,33,34,35~,4,5,6,7,8,15,26~,28,29/37,39,40; frame align on; speed on; reg t edi; prio t first; reg n ebx; prio n first; reg p esi; prio p first; reg idx ebx; prio idx first; reg src esi; prio src first; reg k eax; reg t471 ecx; reg s29 edx; order 14 2 < 4
 void __fastcall LoLegalize(Tuple *t)
 {
     unsigned op = t->opcode;
     if (op == 0 || op >= 0x4f5)
-        return;    Tuple *p = t->dst;
+        return;
+    Tuple *p = t->dst;
     while (p) {
         if (p->kind == 6) {
-            Tuple *q = t->src;
-            while (q && Tuple::CmpLeafs(q, p) != 0)
-                q = q->next;
-            LoRiscifyIndir(t, p, q);
+            LoRiscifyIndir(t, p, FindSameSrc(t, p));
         }
         p = LoMdReplaceOperand(t, p, Tuple::ReplaceDst)->next;
     }
@@ -59,22 +72,17 @@ void __fastcall LoLegalize(Tuple *t)
         LOOPEQS eqs;
         int n = LoMdGetOpeqPairs(t, &eqs);
         while (n > 0) {
+            int k = eqs.pairs[n - 1].src;
+            --n;
             Tuple *src = t->src;
-            int k = eqs.pairs[n * 2 - 1] - 1;
-            while (k > 0) {
+            while (--k > 0)
                 src = src->next;
-                k--;
-            }
-            n--;
             Tuple *dst = t->dst;
-            k = eqs.pairs[n * 2] - 1;
-            while (k > 0) {
+            for (int k = eqs.pairs[n].dst - 1; k > 0; --k)
                 dst = dst->next;
-                k--;
-            }
             if (Tuple::CmpLeafs(dst, src) != 0) {
                 if ((Opcode_dope[t->opcode] & 0x1000) && src == t->src &&
-                    Tuple::CmpLeafs(src->next, dst) == 0) {
+                    Tuple::CmpLeafs(dst, src->next) == 0) {
                     Tuple::SwapSrcs(t);
                     break;
                 }
