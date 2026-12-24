@@ -1,4 +1,4 @@
-// build: /O2
+// build: ltcg /O2
 // Killing the values that an instruction's destinations may overwrite.
 #include "tuple.h"
 #include <intrin.h>
@@ -38,7 +38,11 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 enum SSACLASS { SSACLASS_2 = 2 };
-struct tagKillAct;
+struct tagOPTRENAME;
+struct tagKillAct {
+    tagOPTRENAME *target;                               // 0x00
+    tagKillAct *next;                                   // 0x04
+};
 struct tagOPTRENAME {
     int state;                                          // 0x00, 3: killed
     int field_4;
@@ -48,75 +52,143 @@ struct tagOPTRENAME {
     tagOPTRENAME *older;                                // 0x18
 };
 struct ThreadState {
-    char field_0[0x11460];
+    char field_50[0x11460 - 0x50];                      // 0x50, where the file's own link puts it
     tagOPTRENAME **renames;                             // 0x11460, the top of the rename stacks, by number
     int field_11464;
     tagOPTRENAME **definitions;                         // 0x11468
     int field_1146c[3];
     tagBV *killed;                                      // 0x11478, the numbers that a store may kill
 };
-extern __declspec(thread) ThreadState tls_0;
+extern __declspec(thread) ThreadState tls_50;
 
-unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 int ItfPartialInterf(Tuple *a, Tuple *b);
-void SsaOptKillWith(tagKillAct *actions);
 void SsaOptKillWithCall(Tuple *call, tagBLOCK *block, SSACLASS cls);
-void SsaOptKillWithRegSet(Tuple *regSet, Tuple *t, tagBLOCK *block);
 void SsaKillCurrentUnaliasedScalars(Tuple *leaf);
+
+// The assumption keeps the kind in a register for the comparison.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+static __forceinline bool IsKind(unsigned char kind, int wanted)
+{
+    unsigned char copy = kind;
+    __assume(copy <= 0x7f);
+    return copy == wanted;
+}
 
 // Whether the leaf is a temporary or a variable nothing else can reach.
 static __forceinline bool IsUnaliased(Tuple *leaf)
 {
+    unsigned char type = KindOf(leaf);
     if (NoCodeGenPass.value)
-        return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4);
-    return leaf->kind == 1
-        || leaf->kind == 2 && !leaf->sym->symbol->field_10
-            && (leaf->sym->kind == 4 || leaf->sym->kind == 3 || leaf->sym->kind == 5 || leaf->sym->kind == 6)
-            && (!(leaf->sym->field_9 & 2) || !(leaf->sym->field_a & 0x80));
+        return type == 1 || type == 2 && (leaf->sym->field_44 & 4);
+    if (type == 1)
+        return true;
+    if (type != 2)
+        return false;
+    tagSYM *sym = leaf->sym;
+    if (sym->symbol->field_10)
+        return false;
+    // volatile: the original compares the kind in memory each time.
+    volatile unsigned char *kind = &sym->kind;
+    return (*kind == 4 || *kind == 3 || *kind == 5 || *kind == 6) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
 }
 // The same with the kinds in another order, as the original tests them the first time.
 static __forceinline bool IsUnaliasedDst(Tuple *leaf)
 {
     if (NoCodeGenPass.value)
         return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4);
-    return leaf->kind == 1
-        || leaf->kind == 2 && !leaf->sym->symbol->field_10
-            && (leaf->sym->kind == 3 || leaf->sym->kind == 4 || leaf->sym->kind == 5 || leaf->sym->kind == 6)
-            && (!(leaf->sym->field_9 & 2) || !(leaf->sym->field_a & 0x80));
+    if (leaf->kind == 1)
+        return true;
+    if (leaf->kind != 2)
+        return false;
+    tagSYM *variable = leaf->sym;
+    if (variable->symbol->field_10)
+        return false;
+    // volatile: the original compares the kind in memory each time.
+    volatile unsigned char *kind = &variable->kind;
+    return (*kind == 3 || *kind == 4 || *kind == 5 || *kind == 6) && (!(variable->field_9 & 2) || !(variable->field_a & 0x80));
 }
 
-static __forceinline unsigned long GetNextSetPos(BitWord bits)
+// Goes on to the next node when the bits of this one are used up.
+static __forceinline bool AtNode(tagSBVNEXTPOS *pos)
 {
-    unsigned long word = (unsigned long)bits;
-    unsigned long base;
-    if (word) {
-        base = 0;
-    } else {
-        word = (unsigned long)(bits >> 32);
-        base = 32;
+    if (!pos->bits) {
+        if (!pos->node)
+            return false;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return false;
+        BitWord bits = pos->node->bits;
+        pos->bits = bits;
     }
-    unsigned long pos;
-    if (_BitScanForward(&pos, word))
-        return pos + base;
+    return true;
+}
+
+static __forceinline unsigned long NextInSet(tagSBVNEXTPOS *pos)
+{
+    if (AtNode(pos)) {
+        unsigned long word, base;
+        if ((unsigned long)pos->bits) {
+            base = 0;
+            word = (unsigned long)pos->bits;
+        } else {
+            base = 32;
+            word = (unsigned long)(pos->bits >> 32);
+        }
+        unsigned long bit;
+        if (_BitScanForward(&bit, word)) {
+            bit += base;
+            bit += pos->node->firstBit;
+            pos->bits &= BIT_clear_masks[bit & 63];
+            return bit;
+        }
+    }
     return ~0UL;
 }
 
-static __forceinline unsigned long NextBit(tagSBVNEXTPOS &pos)
+// The bodies of three callees stand here because the original's link knew what they leave alone: SbvNextEx keeps no
+// pointer to the position, SsaOptKillWithRegSet reads only its first argument.
+__declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
 {
-    if (!pos.bits) {
-        if (!pos.node)
-            return ~0UL;
-        pos.node = pos.node->next;
-        if (!pos.node)
-            return ~0UL;
-        pos.bits = pos.node->bits;
+    if (bv) {
+        pos->node = *(tagSBV **)bv;
+        if (pos->node)
+            pos->bits = pos->node->bits;
+        else
+            pos->bits = 0;
     }
-    unsigned long bit = GetNextSetPos(pos.bits);
-    if (bit != ~0UL) {
-        bit += pos.node->firstBit;
-        pos.bits &= BIT_clear_masks[bit & 63];
+    return NextInSet(pos);
+}
+
+__declspec(noinline) void SsaOptKillWith(tagKillAct *actions)
+{
+    while (actions) {
+        tagOPTRENAME *top = actions->target;
+        if (!top || top->state == 3)
+            return;
+        top->state = 3;
+        if (top->killActions)
+            SsaOptKillWith(top->killActions);
+        actions = actions->next;
     }
-    return bit;
+}
+
+__declspec(noinline) void SsaOptKillWithRegSet(Tuple *regSet, Tuple *, tagBLOCK *)
+{
+    tagSBVNEXTPOS pos;
+    for (unsigned long i = SbvNextEx((tagBV *)regSet->sym, &pos); i != ~0UL; i = NextInSet(&pos)) {
+        tagOPTRENAME *top = tls_50.definitions[i];
+        if (top && top->state != 3) {
+            top->state = 3;
+            if (top->killActions)
+                SsaOptKillWith(top->killActions);
+        }
+    }
 }
 
 // The operand a renamed value was read from, through the instructions that only pass it on.
@@ -124,33 +196,38 @@ static __forceinline Tuple *ValueLeaf(tagOPTRENAME *top)
 {
     Tuple *leaf = top->leaf;
     if (leaf->kind == 7) {
-        tagOPTRENAME *value = (leaf->ud_link->flags & 8) ? tls_0.renames[leaf->field_28]
-                                                         : tls_0.definitions[leaf->field_28];
-        while (value && value->leaf->kind == 7)
+        Tuple *instr = leaf->ud_link;
+        int number = leaf->field_28;
+        tagOPTRENAME **table = (instr->flags & 8) ? tls_50.renames : tls_50.definitions;
+        tagOPTRENAME *value = table[number];
+        while (value && KindOf(value->leaf) == 7)
             value = value->older;
         leaf = value->leaf;
     }
     return leaf;
 }
 
-// @ 0x100dc910 open 81%
+// @ 0x100dc910 open 90% regalloc: the original keeps dst in esi and the position's node in memory, ours the node in esi; it also joins the three "no more bits" exits before the test of the loop, ours jumps out of it, and reads the thread block once for each destination. Every crossjump, ftail, codemotion and headmerge site was tried
 void SsaOptKillReaching(Tuple *t, tagBLOCK *block, SSACLASS cls)
 {
-    if (t->kind == 0xe) {
+    if (KindOf(t) == 0xe) {
         SsaOptKillWithCall(t, block, cls);
         return;
     }
     for (Tuple *dst = t->dst; dst; dst = dst->next) {
         if (cls == SSACLASS_2) {
+            unsigned char kind = dst->kind;
             if (IsUnaliasedDst(dst))
                 SsaKillCurrentUnaliasedScalars(dst);
-            else if (dst->kind == 0xa)
+            else if (kind == 0xa)
                 SsaOptKillWithRegSet(dst, t, block);
         }
-        if (dst->kind == 6 || dst->kind == 0xb || dst->kind == 2 && !IsUnaliased(dst)) {
+        unsigned char type = dst->kind;
+        __assume(dst != 0);
+        if (type == 6 || type == 0xb || IsKind(type, 2) && !IsUnaliased(dst)) {
             tagSBVNEXTPOS pos;
-            for (unsigned long i = SbvNextEx(tls_0.killed, &pos); i != ~0UL; i = NextBit(pos)) {
-                tagOPTRENAME *top = tls_0.renames[i];
+            for (unsigned long i = SbvNextEx(tls_50.killed, &pos); i != ~0UL; i = NextInSet(&pos)) {
+                tagOPTRENAME *top = tls_50.renames[i];
                 if (top && top->state != 3 && ItfPartialInterf(dst, ValueLeaf(top))) {
                     top->state = 3;
                     if (top->killActions)
