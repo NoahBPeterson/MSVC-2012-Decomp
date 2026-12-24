@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10108100  open  93% regalloc: the original keeps the head in ebx beside its copy in edi and tests the loop twice; with counts and register lines 15 of 17 blocks agree, but reg is loaded again at the join instead of on the loop's exit
 10221640  open  97% regalloc: two registers and two spots are left. With `reg _size$1 ecx` and `reg _bv$1#1 ebx` (the work set) forced, only these differ: the original copies the blockOf pointer (mov eax, ecx) in the test of first against last, and does not fold the pool offset into the load in the second loop that copies a set (lea ecx / mov esi, [ecx + edi]). No single copyprop or cse line changes either; neither did 40 shapes of the two accessors.

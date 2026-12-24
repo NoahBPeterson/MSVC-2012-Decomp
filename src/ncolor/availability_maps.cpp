@@ -92,7 +92,7 @@ void NColInitializeAvailability(unsigned last)
     }
 }
 
-// @ 0x10108100 open 93% regalloc: the original keeps the head in ebx beside its copy in edi and tests the loop twice; with counts and register lines 15 of 17 blocks agree, but reg is loaded again at the join instead of on the loop's exit
+// @ 0x10108100 forced 0,1,12,16,3,4,9,10,11,5,6,7,8,2,13,17,15/14; frame align on; counts entry=1000 fill @5=1 @6=362 @15=1 @16=9 @17=1 @18=999 @19=1 @20=1 L31#1=9/1 L39#1=1/9; copyprop L12#3 off; reg space$1 edx; reg space$2 edx; reg reg$1#1 ecx; reg t551 ecx; reg t545 eax; reg t546 eax
 void NColCreateAvailabilityBlockMaps(unsigned blocks)
 {
     tls_0.byBlock = (AvailabilityRow *)getmem(8, (blocks + 1) * sizeof(AvailabilityRow));
@@ -101,10 +101,11 @@ void NColCreateAvailabilityBlockMaps(unsigned blocks)
         head->next = tls_0.available[reg];
         tls_0.available[reg]->prev = head;
         tls_0.available[reg] = head;
-        tls_0.byBlock[0][reg] = head;
+        AvailabilityRow *rows = tls_0.byBlock;
+        rows[0][reg] = head;
 
         // Each intervening block starts its search at the preceding range.
-        tagNCOLTUPRGN *prev = tls_0.available[reg];
+        tagNCOLTUPRGN *prev = rows[0][reg];
         for (tagNCOLTUPRGN *r = head->next; r; r = r->next) {
             unsigned last = tls_0.blockOf[r->start];
             for (unsigned b = tls_0.blockOf[prev->start] + 1; b <= last; ++b)
