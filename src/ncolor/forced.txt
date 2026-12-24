@@ -60,6 +60,7 @@ ncolor/sortedtree.cpp  ?NColWalkSortedTree@@YIXPAPAUtagNCOLREGION@@PAU1@PAI@Z  1
 ncolor/inserttree.cpp  ?NColInsertIntoTree@@YIXPAPAUtagNCOLREGION@@PAU1@@Z  100c87f0  0,10,11,12,1,2,4,5,3,6,8,9,7
 ncolor/fillappears.cpp  ?NColFillInRangesAppears@@YIIPAUtagNCOLTUPNUMLIST@@PAUtagNCOLRANGE@@H@Z  100c8980  0,1,2,3,4,12,13,14,5,6,7,8,10,11,9
 ncolor/spillrange.cpp  ?NColInSpillRange@@YIHPAUtagSYM@@I@Z  100c8a30  0,10,19,20,11/1,2,3,4,5,6,7,8,9,12,13,14,15,16,17,18
+ncolor/extend.cpp  ?NColCanExtendAlreadyProcessed@@YIHIPAUtagNCOLLIFETIME@@PAVTuple@@0@Z  100c8a70  0,1,2,3,4,5,6,7,8,9,10,11,12,20,21,22,13,14,16,17,18,19,15,23; speed off; counts entry=10000000 fill L4#1=9980000/20000 L7#1=9960040/19960 L9#1=9940120/19920 L11#1=9382424/557696 L13#1=9363659/18765 L16#1=18727/9344932 L16#2=65349/9279583 L16#3=7482481/1797102 @47=7467516 @48=14965 L20#1=881/28498
 ncolor/prior.cpp  ?NColRegionPrior@@YIPAUtagNCOLREGION@@PAUtagNCOLLIFETIME@@IPAI@Z  100c8b90  0,7,8,9,1,6,2,3,4,5
 ncolor/extflow.cpp  ?NColExternalFlowEntersRange@@YIHIIPAUtagNCOLTUPRGN@@@Z  100c8bd0  0,15,16,1,2,3,4,5,11,12,13,6,7,8,9,10,14
 ncolor/extraphysavail.cpp  ?NColIdentifyExtraPhysAvail@@YIPAUtagNCOLPHYSREGAVAILS@@PAUtagNCOLLIFETIME@@@Z  100c8c80  0,1,2,3,4,5,18,19,20,21,22,23,24,25,26,27,28,47,48,6,7,8,9,10,16,17,49,50,15,29,30,31,32,33,34,35,36,37,38,42,44,45,46,43~,41~,11,12,13,14,39,40; shrinkwrap off; reg _src$1 ecx; reg _dst$1 ecx; prio _pos$1 27; reg t525#3 eax; order 0 9 < 7 < 5
