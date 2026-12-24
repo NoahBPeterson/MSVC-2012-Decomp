@@ -91,7 +91,7 @@ static __forceinline bool IsIntConst(Tuple *leaf)
 static __forceinline bool IsTracked(Tuple *leaf)
 {
     unsigned char kind = Again(leaf->kind);
-    if (!KindMask(kind, 6) && !KindMask(kind, 0x60))
+    if (!KindMask(kind, 6) && !KindMask(Again(leaf->kind), 0x60))
         return false;
     if (kind == 1) {
         SsaRegister *reg = Again(leaf->reg);
@@ -152,7 +152,7 @@ static __forceinline bool DopeHigh(unsigned op, unsigned flag)
     return true;
 }
 
-// @ 0x10078170 open 89% regalloc: every case group, helper and separate load is the original's now; left: registers (def in edi, op copied from esi for the switch, reloaded here), the second 1 << kind of IsTracked, and block order
+// @ 0x10078170 open 90% regalloc: nearly all of the instructions are here, the values sit elsewhere: the original has def in edi, op in esi and use->src in edx from one load for the whole test, ours spills def and loads op and use->src again; forcing def and op makes other values move and a search over all registers does not converge; the original switches on a copy of op (mov eax, esi), `switch (op)` here gives compares of esi with constants in eax
 int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
 {
     unsigned alignment = 1;
@@ -204,9 +204,9 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
         unsigned op = use->opcode;
         if (op == 0x248 || op == 0x316) {
             unsigned short size = src->size;
-            if (size == 4 && ((unsigned)use->src->next->next->reg & 0xc0))
+            if (src->size == 4 && ((unsigned)use->src->next->next->reg & 0xc0))
                 return 0;
-            if (size == 8 && ((unsigned)use->src->next->next->reg & 0x80))
+            if (src->size == 8 && ((unsigned)use->src->next->next->reg & 0x80))
                 return 0;
         }
         if (def->size != src->size)

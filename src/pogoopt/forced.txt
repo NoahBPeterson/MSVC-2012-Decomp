@@ -1,5 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
-pogoopt/rest.cpp  ?PogoOptAnnotationDirectedCodeMotion@@YIXPAUtagFUNC@@@Z  10213730  0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$4131 -8; slot _found$1$4132 -4
+pogoopt/rest.cpp  ?PogoOptAnnotationDirectedCodeMotion@@YIXPAUtagFUNC@@@Z  10213730  0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$4072 -8; slot _found$1$4073 -4
 pogoopt/peeps.cpp  ?PogoOptBranchPairPeep@@YIXPAUtagFUNC@@@Z  102139b0  reg _t$1 edx; reg _labels$1 esi
 pogoopt/runs.cpp  ?PogoOptBuildRuns@@YIPAUtagTRACE@@PAUtagFUNC@@@Z  10213cb0  conv ?PogoOptFormTraces@@YIPAUtagTRACE@@PAUtagFUNC@@PAPAUtagBLOCK@@@Z dead=1; conv ?PogoOptReorderTrace@@YIPAUtagBLOCK@@PAU1@PAUtagTRACE@@PAUtagFUNC@@H@Z dead=2
 pogoopt/rest.cpp  ?PogoOptEndSEHRegion@@YIXPAVTuple@@PAUtagREGION@@@Z  10214170  conv ?PogoOptMoveBlock@@YIXPAUtagBLOCK@@0PAUtagFUNC@@H@Z dead=2

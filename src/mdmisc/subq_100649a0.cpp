@@ -1,4 +1,4 @@
-// @ 0x100649a0 open 92% regalloc: one byte is left when forced (speed off; counts entry=1000 fill L2#1=1/0 @0=0; shrinkwrap off; seven register lines; the original's block order): case 5 jumps to the shared `mov ecx, esi` in the original and past it here. It goes there too when assert is not declared noreturn and the default case falls into case 5, but then the three asserts no longer share one call
+// @ 0x100649a0 forced 0,1,2,3,4,5,23,24,25,26,15,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,50,51,53,54,55,56,57,58,62,64,65,68,69,70,72,73,75,74,16,19,21,22,17,49,20,59,60,61,6,7,10,11,12,52,66,67,28,30/8,9,27,13,14~,18,29,63,71; speed off; shrinkwrap off; counts fill entry=1000 L2#1=1/0 @0=0; prio _state$1 29; prio t849 24; prio t839 34; prio _func$1 36
 // datalloc: give a data symbol its home (frame, parameter area or segment); returns its size.
 #include <stddef.h>
 #include <intrin.h>
@@ -97,7 +97,9 @@ extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependen
 
 extern const unsigned short g_1003f1f8[];
 extern const unsigned short g_1001b3e0[];
-extern void __declspec(noreturn) __fastcall assert(const unsigned short *, int);
+// Not declared noreturn: after a failed assert the original goes on with the test of storage
+// class 5, which the calls of AddFlagged behind the asserts give.
+extern void __fastcall assert(const unsigned short *, int);
 extern void __declspec(noreturn) __cdecl fatal(int code, ...);
 
 void __fastcall GSMakeArrayPad(tagFUNC *);
@@ -260,6 +262,12 @@ static __forceinline void SetHasHome(tagSYMBOL *sym)
     sym->flags |= 0x800;
 }
 
+static __forceinline void AddFlagged(tagSYMBOL *sym)
+{
+    if (sym->flags & 0x20)
+        MscAddToSegment(sym);
+}
+
 long __fastcall datalloc(tagSYMBOL *sym)
 {
     if (KindOf(sym) != 1 || (sym->flags & 0x800))
@@ -293,6 +301,8 @@ long __fastcall datalloc(tagSYMBOL *sym)
             break;
         default:
             assert(g_1003f1f8, 0x20e);
+            AddFlagged(sym);
+            break;
         }
         break;
     }
@@ -307,9 +317,11 @@ long __fastcall datalloc(tagSYMBOL *sym)
         }
         Allot()->allocParams += size;
         break;
+    default:
+        assert(g_1003f1f8, 0x22c);
+        // Falls through, as the original does.
     case 5:
-        if (sym->flags & 0x20)
-            MscAddToSegment(sym);
+        AddFlagged(sym);
         break;
     case 6:
         switch ((sym->attributes >> 5) & 0xf) {
@@ -319,13 +331,13 @@ long __fastcall datalloc(tagSYMBOL *sym)
             break;
         default:
             assert(g_1003f1f8, 0x1eb);
+            AddFlagged(sym);
+            break;
         }
         break;
     case 7:
         MscAddToSegment(sym);
         break;
-    default:
-        assert(g_1003f1f8, 0x22c);
     }
     SetHasHome(sym);
     return size;

@@ -93,6 +93,13 @@ static __forceinline unsigned Sized(unsigned flags3f)
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
+static __forceinline int Least(int most, tagSYMBOL *segment)
+{
+    if (Read_align(segment) > most)
+        return most;
+    return Read_align(segment);
+}
+
 // The exponent of a power of two.
 static __forceinline long Log2(unsigned long value)
 {
@@ -102,7 +109,7 @@ static __forceinline long Log2(unsigned long value)
     return n;
 }
 
-// @ 0x101f5ff0 open 93% other: first whole body; with conv ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1 and the module read in esi, what is left is the clamp to 8, where the original tests the segment's alignment in memory before loading it, and the rounding up, where it loads the byte count, takes 1 off and adds the alignment
+// @ 0x101f5ff0 forced conv ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; reg t643 esi
 void __fastcall WvmMdPrintUninit(tagSYMBOL *symbol)
 {
     if (symbol->module != tls_0.module)
@@ -127,11 +134,10 @@ void __fastcall WvmMdPrintUninit(tagSYMBOL *symbol)
 
     int align;
     if (Read_segment(&tls_0)) {
-        tagSYMBOL *segment = Read_segment(&tls_0);
         if (elem <= 4)
-            align = MIN(4, Read_align(segment));
+            align = MIN(4, Read_align(Read_segment(&tls_0)));
         else
-            align = MIN(8, Read_align(segment));
+            align = MIN(8, Read_align(Read_segment(&tls_0)));
     } else
         align = 0;
 
@@ -160,7 +166,10 @@ void __fastcall WvmMdPrintUninit(tagSYMBOL *symbol)
         MdPrintAlign(Log2(align));
         tls_0.column = 0;
         LiPrint(szNewline);
-        tls_0.segment->bytes = (Read_bytes(tls_0.segment) - 1 + align) & ~(align - 1);
+        tagSYMBOL *segment = tls_0.segment;
+        unsigned long last = segment->bytes - 1;
+        __assume(segment != 0);
+        segment->bytes = (last + align) & ~(align - 1);
     }
     tls_0.column += LiPrint(g_1003aed8);
     LiSetColumn(8);

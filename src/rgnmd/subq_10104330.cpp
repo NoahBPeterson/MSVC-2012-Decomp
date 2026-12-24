@@ -1,9 +1,6 @@
 // build: ltcg
 // RgnMdHandleFuncletIssues: sets up the frame pointers of a funclet, links it to the frame of the
 // function around it, and gives its first tuples their region.
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-
 class TupleType {
 public:
     unsigned bits;
@@ -47,10 +44,10 @@ public:
     static void InsertAfter(Tuple *where, Tuple *t);
     static Tuple *FindNext(Tuple *t, unsigned char kind);
     static Tuple *FindNextOpcode(Tuple *t, unsigned long opcode);
-    static void Volatilize(Tuple *t, int how);
+    static Tuple *Volatilize(Tuple *t, int how);
     static Tuple *MakeIntConst(TupleType type, __int64 value);
     static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            int scale, unsigned char how);
+                            unsigned scale, unsigned char how);
     static Tuple *MakePhysReg(unsigned long reg, TupleType type);
     static Tuple *MakeEa(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *a, Tuple *b);
     static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, INSERT insert, Tuple *where);
@@ -130,14 +127,18 @@ tagREGION *RgnFindContainingFunclet(tagREGION *);
     if (!(cond)) \
         assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\rgnmd.c", line);
 
-static __forceinline void SetLine(tagFUNC *func, Tuple *t)
-{
-    tls_0.line = t->line;
-    _ReadWriteBarrier();        // the original reads the line again
-    unsigned short number = t->line;
-    if (number)
-        tls_0.sourceLine = number + func->firstLine;
-}
+// Accessors with __assume: the original reads these fields again where a plain `->` would be read once.
+static __forceinline unsigned short Line(Tuple *t) { __assume(t != 0); return t->line; }
+static __forceinline Tuple *Next(Tuple *t) { __assume(t != 0); return t->next; }
+
+// The volatile store: the original reads the line again for the test.
+#define SET_LINE(func, t) \
+    { \
+        *(volatile unsigned *)&tls_0.line = Line(t); \
+        unsigned short number = (t)->line; \
+        if (number) \
+            tls_0.sourceLine = number + (func)->firstLine; \
+    }
 
 #define STACK_POINTER() Tuple::MakePhysReg(3, g_103fa848)
 
@@ -150,19 +151,25 @@ __declspec(noinline) Tuple *Tuple::FindNextOpcode(Tuple *t, unsigned long opcode
     return 0;
 }
 
+// The same for this one, which leaves edx alone.
+__declspec(noinline) tagREGION *RgnFindContainingFunclet(tagREGION *region)
+{
+    for (;;) {
+        if (!region)
+            break;
+        int kind = region->kind;
+        if (kind == RK_FINALLY || kind == RK_FILTER || kind == RK_7 || kind == RK_CATCH || kind == RK_FUNCTION)
+            break;
+        region = region->parent;
+    }
+    return region;
+}
+
 // The other callers of FindNextOpcode search for other opcodes. One in this file keeps the link from giving the search
 // only the 0x595 of the function below.
 Tuple *FindLoopBodyStart(Tuple *t)
 {
     return Tuple::FindNextOpcode(t, 0x528);
-}
-
-static __forceinline bool Assigns(Tuple *t, Tuple *end, Tuple *reg)
-{
-    for (; t != end; t = t->next)
-        if (t->opcode == 0x81 && t->src->reg == reg->reg)
-            return true;
-    return false;
 }
 
 // The mask is kept in a local and returned by value: that keeps the original's `and` (a plain test becomes `test`).
@@ -174,7 +181,7 @@ static __forceinline int In(unsigned char kind, unsigned mask)
     return 0;
 }
 
-// @ 0x10104330 open 85% regalloc: also with the profile's cold blocks forced the frame is 0x24, not 0x1c, and entry, start and InsertAfter get other registers
+// @ 0x10104330 forced 0,1,2,3,4,5,6,8,9,7,10,11,22,23,24,25,26,39,40,41,42,43,44,12,13,14,15,16,17,18,20,21,19,32,33,34,35,36,37,59,38,54,55,50,27,48,49,56,57,28,29,30,31,58~,51,52,53,45,46,47,60,65/63,64,67,68,69,70,71,72,73,61,74,75,62,66,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90; lines docs/forced/10104330.txt
 void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
 {
     Tuple *second = 0;
@@ -187,17 +194,30 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
         outer = mainFunc->region;
 
     Tuple *entry = Tuple::FindNext(funclet->graph->first->first, 0x17);
-    SetLine(funclet, entry);
-    Tuple *start = Tuple::FindNextOpcode(entry, 0x595);
+    Tuple *volatile kept = entry;       // volatile: the original loads it again from the stack after the line is set
+    SET_LINE(funclet, entry);
+    Tuple *body = kept;
+    Tuple *start = Tuple::FindNextOpcode(body, 0x595);
     int offset = outer->frameOffset;
     if (mainFunc->dynamic)
         offset += mainFunc->dynamicSize;
 
     // The funclet makes its frame pointer from the stack pointer, unless it has set it already.
     Tuple *last;
-    if (Assigns(entry->next, start, base)) {
+    bool assigned = false;
+    if (start != Next(body)) {          // the original has this test before the loop's own
+        Tuple *t = Next(body);
+        while (t != start) {
+            if (t->opcode == 0x81 && t->src->reg == base->reg) {
+                assigned = true;
+                break;
+            }
+            t = t->next;
+        }
+    }
+    if (assigned) {
         if ((funclet->dynamic || !(region->flags & 2) || region->kind == RK_CATCH) && offset) {
-            ASSERT(start != entry->next, 0x80a);
+            ASSERT(start != Next(body), 0x80a);
             last = Tuple::MakeUnary(0x114, g_103fa848, base,
                                     Tuple::MakeEa(0x4fe, g_103fa848, 0, offset, STACK_POINTER(), 0),
                                     Tuple::InsertAfter, start);
@@ -251,21 +271,25 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
     }
 
     if ((region->flags & 2) && region->kind != RK_CATCH) {
-        Tuple *pointer = second ? second : base;
+        Tuple *pointer;
+        Tuple *volatile again;          // volatile: loaded again from the stack for the second use
+        if (second) {
+            pointer = second;
+            again = second;
+        } else {
+            pointer = base;
+            again = pointer;
+        }
         tagREGION *containing = RgnFindContainingFunclet(region->parent);
         tagFUNC *owner = containing == outer ? containing->func : containing->funclet;
-        last = Tuple::MakeUnary(0x13b, g_103fa848, pointer,
-                                Tuple::MakeIndir(0x4fe, g_103fa848, 0, owner->field_70 + 0x10 + owner->field_a8,
-                                                 pointer, 0, 1, 3),
-                                Tuple::InsertAfter, last);
+        Tuple *saved = Tuple::MakeIndir(0x4fe, g_103fa848, 0, owner->field_70 + 0x10 + owner->field_a8, pointer, 0, 1, 3);
+        last = Tuple::MakeUnary(0x13b, g_103fa848, again, saved, Tuple::InsertAfter, last);
     }
     if ((region->flags & 1) && region->kind != RK_CATCH) {
         Tuple *pointer = second ? second : base;
-        Tuple *store = Tuple::MakeUnary(0x13b, g_103fa848,
-                                        Tuple::MakeIndir(0x4fe, g_103fa848, 0,
-                                                         funclet->field_70 + (funclet->field_a8 + 0x10),
-                                                         Tuple::MakePhysReg(5, g_103fa848), 0, 1, 3),
-                                        pointer, Tuple::InsertAfter, last);
+        Tuple *saved = Tuple::MakeIndir(0x4fe, g_103fa848, 0, funclet->field_70 + (funclet->field_a8 + 0x10),
+                                        Tuple::MakePhysReg(5, g_103fa848), 0, 1, 3);
+        Tuple *store = Tuple::MakeUnary(0x13b, g_103fa848, saved, pointer, Tuple::InsertAfter, last);
         store->dst->flags |= 0x100;
         Tuple::Volatilize(store, 0);
     }

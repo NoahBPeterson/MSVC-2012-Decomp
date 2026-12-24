@@ -1,0 +1,10 @@
+# OptBuildTree (src/optimize/subq_100b8db0.cpp). counts: a made-up profile: the loop over the operands runs often, a
+# subtraction is mostly kept, and the last loop of the inlined AppendSrc is not rotated. conv: the opcode argument is not
+# passed in the original.
+frame ?OptBuildTree@@YIPAVTuple@@PAV1@@Z align on
+spill ?OptBuildTree@@YIPAVTuple@@PAV1@@Z _next$1#1
+conv ?OptInsertUnary@@YIPAVTuple@@KPAV1@0@Z dead=0
+reg ?OptBuildTree@@YIPAVTuple@@PAV1@@Z _sym$1 edi
+prio ?OptBuildTree@@YIPAVTuple@@PAV1@@Z _next$1#1 first
+counts ?OptBuildTree@@YIPAVTuple@@PAV1@@Z entry=1000 fill L14#1=1/9 L45#1=99/1
+counts ?AppendSrc@@YIXPAVTuple@@0@Z bi@41.0=0:0:0

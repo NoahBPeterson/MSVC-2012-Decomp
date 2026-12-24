@@ -1,4 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100d85a0  open  other: the original inlines the chunk allocator five times and repeats the sparse-BV merge loop four times with different live ranges; this source factors them into helpers, so the build is about a third of the size.
-101268a0  open  92% regalloc: calls, branches and memory accesses agree; with the lines of docs/forced/101268a0.txt (padded frame, a guessed profile) about 25 instructions still differ besides the block order, in registers and spills, and the frame is 8 bytes smaller: the original keeps the thread block in memory in the walk over the symbols and loads it for each use, here ebx holds it
-10138eb0  open  83% regalloc: whole body with the same calls inlined; with `frame align on; counts entry=1000 fill` 89% of the instructions agree. Without the profile c2 merges the two copies of the next-bit code and chooses other registers for the merged lists

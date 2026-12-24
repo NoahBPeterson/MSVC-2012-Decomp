@@ -1,7 +1,7 @@
 // build: ltcg /O2
 // peeps.obj: give an instruction that reads or sets the condition codes its flags-register operand.
 extern "C" void *__cdecl memset(void *, int, unsigned);
-inline void *__cdecl operator new(unsigned, void *p) { return p; }
+__forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 
 enum MP_HEAPS { MP_HEAP };
 void *__fastcall getmem(MP_HEAPS, unsigned);
@@ -34,8 +34,8 @@ struct tagSYM {
 class TupleType {
 public:
     unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 class Tuple {
@@ -55,14 +55,14 @@ public:
     union { tagSYM *sym; tagBV *regs; };    // 0x24
 
     __forceinline Tuple(unsigned char k) { kind = k; }
-    unsigned IsMemRef() const               // the mask itself, or 0
+    __forceinline unsigned IsMemRef() const               // the mask itself, or 0
     {
         unsigned mask = (1u << kind) & 0x60;
         if (!mask)
             return 0;
         return mask;
     }
-    unsigned IsLeaf() const                 // the mask itself, or 0
+    __forceinline unsigned IsLeaf() const                 // the mask itself, or 0
     {
         unsigned mask = (1u << kind) & 0xffe;
         if (!mask)
@@ -84,7 +84,7 @@ class RegTuple : public Tuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
     tagSYM *reg;                            // 0x28
-    RegTuple() : Tuple(1) {}
+    __forceinline RegTuple() : Tuple(1) {}
 };
 
 class ImmTuple : public Tuple {
@@ -111,6 +111,13 @@ void __fastcall GCSetPtrRefTuple(Tuple *);
 
 enum { REG_FLAGS = 0x161, REG_FLAGS_162 = 0x162, REG_FLAGS_16A = 0x16a };
 
+static __forceinline tagSYM *RegisterSymbols()
+{
+    tagSYM *symbols = tls_113f4;
+    __assume(symbols != 0);
+    return symbols;
+}
+
 static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
 {
     return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
@@ -132,12 +139,13 @@ static __forceinline Tuple *FindDstRegInterf(OpTuple *instr, tagSYM *sym)
 {
     Tuple *p = instr->dst;
     if (p) {
+        tagSYM *base = sym->base;
         do {
             if (p->kind == 1) {
                 tagSYM *reg = ((RegTuple *)p)->reg;
-                if (reg && reg->base == sym->base && Overlaps(reg, sym))
+                if (reg && reg->base == base && Overlaps(reg, sym))
                     break;
-            } else if (p->kind == 10 && TestBit(p->regs, sym->base->number)) {
+            } else if (p->kind == 10 && TestBit(p->regs, base->number)) {
                 break;
             }
             p = p->next;
@@ -148,8 +156,7 @@ static __forceinline Tuple *FindDstRegInterf(OpTuple *instr, tagSYM *sym)
 
 static __forceinline Tuple *NewPhysReg(unsigned long number, TupleType type)
 {
-    // The original reads the table again here; volatile keeps the second load.
-    tagSYM *sym = &(*(tagSYM *volatile *)&tls_113f4)[number];
+    tagSYM *sym = &RegisterSymbols()[number];
     Tuple *p = tls_7ac;
     if (p) {
         tls_7ac = p->next;
@@ -230,7 +237,7 @@ static __forceinline unsigned char ConditionRead(OpTuple *t)
     return 0;
 }
 
-// @ 0x10145190 open 78% layout: whole body, all opcodes read from the jump tables; the profile put range tests in front of both switches and moved 258 bytes away; ftail L27#1, L41#1 and L45#1 off bring back the separate calls at the ends; registers differ too (instr in edi, the thread's block in edx)
+// @ 0x10145190 open 78% layout: whole body, all opcodes read from the jump tables; the original tests the gaps 0x101..0x275 and 0x128..0x162 and the opcode 0x18 before the switches, which looks like the profile (counts with a hot default, a hot 0x13b or a hot 0x18 did not give these tests); ftail L27#1, L41#1 and L45#1 off bring back the separate calls at the ends in the source before this one; registers differ too (instr in edi, the thread's block in edx)
 void __fastcall CCSetUse(Tuple *instr)
 {
     OpTuple *t = (OpTuple *)instr;
@@ -240,7 +247,7 @@ void __fastcall CCSetUse(Tuple *instr)
     unsigned char cc = ConditionRead(t);
     if (cc) {
         Tuple *use = Tuple::FindSrcRegInterf(t, &tls_113f4[REG_FLAGS]);
-        ((RegTuple *)use)->reg = &tls_113f4[MdCCToReg[TupCCEncode[cc]]];
+        ((RegTuple *)use)->reg = &RegisterSymbols()[MdCCToReg[TupCCEncode[cc]]];
         return;
     }
 
@@ -265,7 +272,7 @@ void __fastcall CCSetUse(Tuple *instr)
         // fall through
     case 0x75: case 0xf7:
         if (def)
-            ((RegTuple *)def)->reg = &tls_113f4[REG_FLAGS_162];
+            ((RegTuple *)def)->reg = &RegisterSymbols()[REG_FLAGS_162];
         else
             Tuple::AppendDst(t, Tuple::MakePhysReg(REG_FLAGS_162, g_103fa828));
         break;
@@ -274,7 +281,8 @@ void __fastcall CCSetUse(Tuple *instr)
             Tuple::AppendDst(t, Tuple::MakePhysReg(REG_FLAGS_16A, g_103fa828));
         break;
     case 0x02: case 0x10a: case 0x10b: case 0x21b:
-        ((RegTuple *)Tuple::FindSrcRegInterf(t, &tls_113f4[REG_FLAGS]))->reg = &tls_113f4[REG_FLAGS_16A];
+        def = Tuple::FindSrcRegInterf(t, &tls_113f4[REG_FLAGS]);
+        ((RegTuple *)def)->reg = &RegisterSymbols()[REG_FLAGS_16A];
         Tuple::AppendDst(t, Tuple::MakePhysReg(REG_FLAGS, g_103fa828));
         break;
     }

@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x101cddb0 open 98% other: the zero store and its register now match; the original keeps the head node and the hint in registers across the iterator compares, ours reads them again after each compare
+// @ 0x101cddb0 exact
 // std::map<tagMOD *, ListerSet>::_Insert_hint from list.obj.
 #define _HAS_EXCEPTIONS 0
 #include "fleet/list_s050.h"
@@ -10,9 +10,12 @@ typedef std::set<LISTER_BUFFER *, LISTER_BUFFER::ListBufferSorter, UTCPoolAlloca
 typedef std::pair<tagMOD *const, ListerSet> ModEntry;
 typedef std::_Tree_val<std::_Tree_simple_types<ModEntry> > ModTreeVal;
 
+// Written by the stand-in for operator++ below.
+extern const void *lastAdvanced;
+
 // The original calls both of these out of line, under the names of the instantiations they were folded with
-// (less<unsigned int> and the string iterator's operator==). The string iterator's operator== lives with the string
-// code, so it is only declared here: with its body in this file the store of the default-constructed _Next goes.
+// (less<unsigned int> and the string iterator's operator==). With both bodies here the link knows that they change
+// nothing, and the caller keeps the head node and the hint in registers over the calls, as the original does.
 namespace std {
 template <> __declspec(noinline) bool less<unsigned int>::operator()(
     const unsigned int &left, const unsigned int &right) const
@@ -20,8 +23,31 @@ template <> __declspec(noinline) bool less<unsigned int>::operator()(
     return left < right;
 }
 
-template <> bool _String_const_iterator<_String_val<_Simple_types<char> > >::operator==(
-    const _String_const_iterator<_String_val<_Simple_types<char> > > &right) const;
+template <> __declspec(noinline) bool _String_const_iterator<_String_val<_Simple_types<char> > >::operator==(
+    const _String_const_iterator<_String_val<_Simple_types<char> > > &right) const
+{
+    return _Ptr == right._Ptr;
+}
+
+// A stand-in: it steps to the next node, and stores the iterator's address, which the original need not do. The caller
+// keeps the store of the default-constructed _Next only when the link sees that _Next's address gets out; what let it
+// out in the original is not known.
+template <> __declspec(noinline) _Tree_unchecked_const_iterator<ModTreeVal, _Iterator_base0> &
+_Tree_unchecked_const_iterator<ModTreeVal, _Iterator_base0>::operator++()
+{
+    lastAdvanced = this;
+    if (ModTreeVal::_Isnil(_Ptr))
+        ;
+    else if (!ModTreeVal::_Isnil(ModTreeVal::_Right(_Ptr)))
+        _Ptr = ModTreeVal::_Min(ModTreeVal::_Right(_Ptr));
+    else {
+        _Nodeptr node;
+        while (!ModTreeVal::_Isnil(node = ModTreeVal::_Parent(_Ptr)) && _Ptr == ModTreeVal::_Right(node))
+            _Ptr = node;
+        _Ptr = node;
+    }
+    return *this;
+}
 
 template <> __forceinline bool less<tagMOD *>::operator()(tagMOD *const &left, tagMOD *const &right) const
 {

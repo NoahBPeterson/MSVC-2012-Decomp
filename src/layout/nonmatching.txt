@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-102132a0  open  87% layout: with conv dead=3 for LayoutFormSegments left: this build copies the head of the final walk into the end of the node loop, keeps prev in ebx where the original keeps the node array there, and gives the final walk other registers

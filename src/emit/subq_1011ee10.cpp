@@ -49,6 +49,7 @@ struct tagMOD {
 
 enum {
     INIT_SYMBOL = 0,
+    INIT_FIRST_DATA = 1,
     INIT_ADDRESS = 2,
     INIT_CODE = 0xa,
     INIT_TOKEN = 0x14,
@@ -128,7 +129,7 @@ static __forceinline tagSYMBOL *CurrentFunction()
 }
 
 #pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
-// @ 0x1011ee10 open 84% regalloc: the original keeps `t` in esi, the thread block in ebx over the scan and `count` in memory, c2 gives `count` edi here, `t` ebx, and computes the thread block again; reg and prio of these, spill count, frame align pad and 368 builds of fit do not bring it back; also c2 writes `kind >= 1` as test and jg here
+// @ 0x1011ee10 open 85% regalloc: one instruction is in another place, all else is forced: the original loads isBss into edi again where the two pob_initrec paths meet, c2 does it at the end of the loop body, after t = t->next. With `reg _t$1 esi; reg _p$1 edi; reg _segment$1 ecx; reg _count$1 ecx; reg _value$1 eax; reg __tls_index$1 ebx; reg _first$1 eax; frame align pad; reg _isBss$1 edi; prio _t$1 first; reg __tls_array$1 esi; reg t606 ebx; prio t606 first; prio _first$1 last; prio _count$1 last` and `layout 0,1,2,4,6,12,13,14,16,17,18,22,23,24,25,26,27,28,56,57,58,61,62,63,64,65,19,20,21,59,60,29,30,31,32,37,39,55,33,34,35,36~,40,41,42,43,45,47,50,51,52,53,54,46,48,49,7,11,38,44/3~,5,8,9,10,15`. Prio and reg of every value, profile counts and barriers do not move that load
 void obj_initializer(initil *first)
 {
     int isBss = 0;
@@ -155,7 +156,7 @@ void obj_initializer(initil *first)
     int position = segment ? segment->position : 0;
     for (initil *t = first; t; t = t->next) {
         int kind = t->kind;
-        if ((kind < INIT_CODE && kind > INIT_SYMBOL) ||
+        if ((kind < INIT_CODE && kind >= INIT_FIRST_DATA) ||
             (kind != INIT_SYMBOL && kind != INIT_CODE && kind != INIT_BSS)) {
             tagMOD *compiland = tls_0.state.compiland;
             if (symbol && symbol->module)
@@ -211,7 +212,7 @@ void obj_initializer(initil *first)
                 } while (0);
             }
             tls_0.state.compiland = compiland;
-        } else if (kind != INIT_CODE) {
+        } else if (kind == INIT_SYMBOL || kind != INIT_CODE) {     // the first test spares the original a compare
             if (segment)
                 segment->position = t->offset + symbol->position;
         }

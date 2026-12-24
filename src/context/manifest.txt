@@ -24,6 +24,7 @@ context/subq_101bd2a0.cpp  ?_Tidy@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UT
 context/library_sstream.cpp  ?copy@?$char_traits@G@std@@SAPAGPAGPBGI@Z  101bd300  ltcg /Zc:wchar_t-
 context/char_traits.cpp  ?eq@?$char_traits@G@std@@SA_NABG0@Z  101bd320  ltcg
 context/char_traits.cpp  ?not_eof@?$char_traits@G@std@@SAGABG@Z  101bd7e0  ltcg
+context/subq_101bd7f0.cpp  ?overflow@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@MAEGG@Z  101bd7f0  ltcg /Ob0 /Zc:wchar_t-
 context/subq_101bd9f0.cpp  ?seekpos@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@MAE?AV?$fpos@H@2@V32@H@Z  101bd9f0
 context/initializers.cpp  sub_10256100  10256100  /O2
 context/initializers.cpp  sub_102561a0  102561a0  /O2
