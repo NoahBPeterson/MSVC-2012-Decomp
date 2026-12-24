@@ -117,16 +117,28 @@ CHECKED_READ(kind)
 CHECKED_READ(sym)
 CHECKED_READ(def)
 
-// Whether the leaf's kind is one of the kinds in the mask; the mask is kept as a value.
-static __forceinline int KindIn(unsigned char kind, int kinds)
+// The mask passes through the parameter of a second helper: it is kept as a value (`and`, not `test`), and unlike a named
+// local it gets no stack slot.
+static __forceinline int Kept(int mask)
 {
-    int mask = (1 << kind) & kinds;
-    __assume((unsigned)mask <= (unsigned)kinds);
+    __assume((unsigned)mask <= 0xfff);
+    return mask;
+}
+// Whether the leaf's kind is one of the kinds in the mask.
+static __forceinline int KindIn(const Tuple *t, int kinds)
+{
+    return Kept((1 << Read_kind(t)) & kinds);
+}
+// The same with a named mask, which does get a stack slot.
+static __forceinline int KindIs(const Tuple *t, int kinds)
+{
+    int mask = (1 << Read_kind(t)) & kinds;
+    __assume((unsigned)mask <= 0xfff);
     return mask;
 }
 static __forceinline int IsReg(const Tuple *t)
 {
-    return KindIn(Read_kind(t), 6);
+    return KindIn(t, 6);
 }
 
 enum { OP_LDOBJ = 0x524, OP_ASSIGN = 0x50d };

@@ -113,55 +113,9 @@ struct tagSYMBOL {
 };
 
 void LiPrintFloatObject(int size, char *data, long value);
-// @ 0x101cf3f0 open
-// other: initil has many type-specific print paths; the full switch is not yet reconstructed.
-long LiPrintInit(initil *p)
-{
-    return 0;
-}
-
 // @ 0x101cfb10 open
 // type: Tuple/tagFUNC field layout for instruction operands is only partially known.
 Tuple *LiPrintInstr(tagFUNC *f, Tuple *a, long *c)
 {
     return a;
-}
-
-// @ 0x101d0130 open
-// other: uninitialised-symbol reporting has many size/format branches that are not yet reconstructed.
-void LiPrintUninit(tagSYMBOL *sym)
-{
-    LiStartComment();
-    tls_0.column += LiPrint(g_10028320, 0);
-    tls_0.column = 0;
-    LiPrint(szNewline);
-}
-
-// @ 0x101d0610 open
-// type: the source-file list (TLS 0x6b8/0x6e0/0x9894) and its fields are only partially known.
-struct SourceFile {
-    void *link;
-    unsigned short *name;
-    void *stream;
-    int lineBase;
-    char flags[4];
-};
-
-void LiSetCurSource(unsigned short *name)
-{
-    SourceFile *&cur = *(SourceFile **)((char *)&tls_0 + 0x6b4);
-    if (cur)
-        tls_0.listingFile = cur;
-    if (!cur || cur->name != name) {
-        cur = (SourceFile *)getmem(0x18, 4);
-        cur->name = name;
-        if (*name != 0x2a) {
-            cur->stream = _wfsopen(name, (const unsigned short *)g_1001648c, 0x40);
-            if (!cur->stream) {
-                dbprintw(__NMSG_TEXT(0x10e), name);
-                dbprintw(g_100176d8);
-            }
-        }
-    }
-    tls_0.listingFile = cur->stream;
 }

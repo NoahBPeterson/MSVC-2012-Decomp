@@ -1,4 +1,5 @@
-// @ 0x10132460 open 95% regalloc: `this` is in ebx where the original has it in edi (and _Bucket takes edi), and the cold arm order follows; the hand-declared body has every instruction of the original.
+// build: ltcg
+// @ 0x10132460 forced 0,1,2,6,10,7,8,3/9,4,5,11; counts entry=1000 bi@25.0=0:0:0 fill; speed off; copyprop L27#3 off
 // std::_Hash<std::_Umap_traits<unsigned int, unsigned int, std::_Uhash_compare<...>,
 //     UTCPoolAllocator<38, std::pair<unsigned int, unsigned int> >, false> >::_Insert(
 //     std::pair<unsigned int const, unsigned int> &,
@@ -33,11 +34,11 @@ public:
     typedef _String_const_iterator<_Myval> _Myiter;
     typedef typename _Myval::value_type value_type;
 
-    _String_const_iterator(void *_Ptrarg = 0) : _Ptr(_Ptrarg) { }
+    __forceinline _String_const_iterator(void *_Ptrarg = 0) : _Ptr(_Ptrarg) { }
 
     __declspec(noinline) bool operator==(const _Myiter &) const;
 
-    bool operator!=(const _Myiter &_Right) const
+    __forceinline bool operator!=(const _Myiter &_Right) const
         { return (!(*this == _Right)); }
 
     void *_Ptr;
@@ -70,24 +71,17 @@ public:
     typedef _List_unchecked_const_iterator<_List_val> _Unchecked_const_iterator;
     typedef _List_iterator<_List_val> iterator;
 
-    __forceinline void _Unchecked_splice(_Unchecked_const_iterator _Where,
-        _Unchecked_const_iterator _First, _Unchecked_const_iterator _Last)
+    __forceinline void _Unchecked_splice(_Nodeptr _Where, _Nodeptr _First, _Nodeptr _Last)
         {   // splice [_First, _Last) before _Where
-        _Nodeptr _W = (_Nodeptr)_Where._Ptr;
-        _Nodeptr _F = (_Nodeptr)_First._Ptr;
-        _Nodeptr _L = (_Nodeptr)_Last._Ptr;
+        _First->_Prev->_Next = _Last;
+        _Last->_Prev->_Next = _Where;
+        _Where->_Prev->_Next = _First;
 
-        _F->_Prev->_Next = _L;
-        _L->_Prev->_Next = _W;
-        _W->_Prev->_Next = _F;
-
-        _Nodeptr _Pnode = _W->_Prev;
-        _W->_Prev = _L->_Prev;
-        _L->_Prev = _F->_Prev;
-        _F->_Prev = _Pnode;
+        _Nodeptr _Pnode = _Where->_Prev;
+        _Where->_Prev = _Last->_Prev;
+        _Last->_Prev = _First->_Prev;
+        _First->_Prev = _Pnode;
         }
-
-    __declspec(noinline) iterator erase(iterator);
 
     _Nodeptr _Myhead;                           // the list node before begin(), its end()
     unsigned int _Mysize;
@@ -99,23 +93,25 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Myiter;
     typedef _String_const_iterator<_String_val<_Simple_types<char> > > _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
-
-    _List_unchecked_const_iterator() { }
-
-    _List_unchecked_const_iterator(_Nodeptr _Pnode, const _Mylist *)
-        { _Mybase::_Ptr = _Pnode; }
-
-    _Myiter &operator++()
-        { _Mybase::_Ptr = ((_Nodeptr)_Mybase::_Ptr)->_Next; return (*this); }
-
-    _Myiter &operator--()
-        { _Mybase::_Ptr = ((_Nodeptr)_Mybase::_Ptr)->_Prev; return (*this); }
-
     typedef typename _Mylist::value_type value_type;
     typedef value_type &reference;
 
-    reference operator*() const
-        { return (((_Nodeptr)_Mybase::_Ptr)->_Myval); }
+    __forceinline _List_unchecked_const_iterator() { }
+
+    __forceinline _List_unchecked_const_iterator(_Nodeptr _Pnode, const _Mylist *)
+        { _Mybase::_Ptr = _Pnode; }
+
+    __forceinline _Nodeptr _Mynode() const
+        { return ((_Nodeptr)_Mybase::_Ptr); }
+
+    __forceinline _Myiter &operator++()
+        { _Mybase::_Ptr = _Mynode()->_Next; return (*this); }
+
+    __forceinline _Myiter &operator--()
+        { _Mybase::_Ptr = _Mynode()->_Prev; return (*this); }
+
+    __forceinline reference operator*() const
+        { return (_Mynode()->_Myval); }
 };
 
 template<class _Mylist> class _List_iterator : public _List_unchecked_const_iterator<_Mylist> {
@@ -124,8 +120,8 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
 
-    _List_iterator() { }
-    _List_iterator(_Nodeptr _Pnode, const _Mylist *) : _Mybase(_Pnode, 0) { }
+    __forceinline _List_iterator() { }
+    __forceinline _List_iterator(_Nodeptr _Pnode, const _Mylist *) : _Mybase(_Pnode, 0) { }
 };
 
 template<class _Mylist> class _List_unchecked_iterator
@@ -135,21 +131,43 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
 
-    _List_unchecked_iterator() { }
+    __forceinline _List_unchecked_iterator() { }
 
-    _List_unchecked_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
+    __forceinline _List_unchecked_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
         : _Mybase(_Pnode, _Plist) { }
 
-    _Myiter &operator++()
+    __forceinline _Myiter &operator++()
         { ++(*(_Mybase *)this); return (*this); }
 
-    _Myiter &operator--()
+    __forceinline _Myiter &operator--()
         { --(*(_Mybase *)this); return (*this); }
 };
 
+template<class _Mylist> class _List_const_iterator
+    : public _List_unchecked_const_iterator<_Mylist> {
+public:
+    __forceinline _List_const_iterator(typename _Mylist::_Nodeptr _Pnode, const _Mylist *_Plist)
+        : _List_unchecked_const_iterator<_Mylist>(_Pnode, _Plist) { }
+};
+
+template<class _Ty, class _Alloc> class list : public _List_val<_List_simple_types<_Ty> > {
+public:
+    typedef _List_val<_List_simple_types<_Ty> > _Mylist;
+    __declspec(noinline) _List_iterator<_Mylist> erase(_List_const_iterator<_Mylist>);
+};
+
+// The pair that _Insert returns, with a constructor that is inlined under a profile too.
+template<class _Mylist> struct pair<_List_iterator<_Mylist>, bool> {
+    __forceinline pair(const _List_iterator<_Mylist> &_Val1, bool _Val2)
+        : first(_Val1), second(_Val2) { }
+
+    _List_iterator<_Mylist> first;
+    bool second;
+    };
+
 template<class _Ty> class _Vector {
 public:
-    _Ty &operator[](unsigned int _Pos)
+    __forceinline _Ty &operator[](unsigned int _Pos)
         { return (_Myfirst[_Pos]); }
 
     _Ty *_Myfirst;
@@ -160,7 +178,7 @@ public:
 template<class _Kty, class _Hasher, class _Keyeq> class _Uhash_compare {
 public:
     __forceinline size_t operator()(const _Kty &_Keyval) const
-        { return ((size_t)_Hasher()(_Keyval)); }
+        { return (_Hash_seq((const unsigned char *)&_Keyval, sizeof(_Kty))); }
 
     __declspec(noinline) bool operator()(const _Kty &_Keyval1, const _Kty &_Keyval2) const;
 };
@@ -169,7 +187,7 @@ template<class _Kty, class _Hasher, class _Keyeq>
 bool _Uhash_compare<_Kty, _Hasher, _Keyeq>::operator()(
     const _Kty &_Keyval1, const _Kty &_Keyval2) const
 {   // test if _Keyval1 NOT equal to _Keyval2
-    return (!_Keyeq()(_Keyval1, _Keyval2));
+    return (!(_Keyval1 == _Keyval2));
 }
 
 template<class _Kty, class _Ty, class _Tr, class _Alloc, bool _Mfl> class _Umap_traits
@@ -210,7 +228,7 @@ public:
         { return (_Vec_lo(_Bucket)); }
 
     __forceinline iterator _Make_iter(_Unchecked_const_iterator _Where) const
-        { return (iterator((typename _Mylist::_Nodeptr)_Where._Ptr, &_List)); }
+        { return (iterator(_Where._Mynode(), &_List)); }
 
     __forceinline size_type _Hashval(const key_type &_Keyval) const
         {   // return hash value, masked and wrapped to current table size
@@ -220,6 +238,7 @@ public:
         return (_Num);
         }
 
+protected:
     __declspec(noinline) _Unchecked_iterator _End(size_type _Bucket);
     __declspec(noinline) void _Insert_bucket(_Unchecked_iterator _Plist,
                                             _Unchecked_iterator _Where, size_type _Bucket);
@@ -227,10 +246,10 @@ public:
 
 protected:
     __forceinline void _Destroy_if_not_nil(_Unchecked_iterator _Plist)
-        { _List.erase(_Make_iter(_Plist)); }
+        { _List.erase(_List_const_iterator<_Mylist>(_Plist._Mynode(), &_List)); }
 
     __forceinline _Unchecked_iterator _Buynode_if_nil(value_type &,
-                                                      _Unchecked_iterator _Plist)
+                                                      _Unchecked_iterator &_Plist)
         { return (_Plist); }
 
     template<class _Valty, class _Nodety>
@@ -260,14 +279,14 @@ protected:
         _Unchecked_iterator _Next = _Plist;
 
         if (_Where != ++_Next)   // move element into place
-            _List._Unchecked_splice(_Where, _Plist, _Next);
+            _List._Unchecked_splice(_Where._Mynode(), _Plist._Mynode(), _Next._Mynode());
 
         _Insert_bucket(_Plist, _Where, _Bucket);
         _Check_size();
         return (_Pairib(_Make_iter(_Plist), true));
         }
 
-    _Mylist _List;                              // list of elements, must initialize before _Vec
+    list<value_type, typename _Traits::allocator_type> _List; // list of elements, must initialize before _Vec
     _Vector<_Unchecked_iterator> _Vec;           // vector of list iterators, begin() then end()-1
     size_type _Mask;                            // the key mask
     size_type _Maxidx;                          // current maximum key value
@@ -286,6 +305,12 @@ template<class _Traits> struct _Hash_user : std::_Hash<_Traits> {
     void use(typename _Myb::value_type &_Val, typename _Myb::_Unchecked_iterator _It)
         { this->_Insert(_Val, _It); }
 };
+
+// The other maps hash keys of other sizes: with this caller the link keeps passing the size.
+unsigned int hash_bytes(const unsigned char *_First, unsigned int _Count)
+{
+    return (std::_Hash_seq(_First, _Count) + 1);
+}
 
 void use_insert(Uu38Hash &h, Uu38Hash::value_type &v, Uu38Hash::_Unchecked_iterator it)
 {
