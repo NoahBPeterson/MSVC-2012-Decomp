@@ -1,0 +1,11 @@
+# InlCallTupleIsCandidate (0x100bc330), src/inline/subq_100bc330.cpp: with these c2force lines the function is byte-exact.
+# counts: a made-up profile, with nothing chosen but that there is one. conv: an argument the callee does not read.
+conv ?InlCallTupleIsPtInlCandidate@@YIHPAVTuple@@PAUtagFUNC@@PAUtagSYMBOL@@H@Z dead=1
+counts ?InlCallTupleIsCandidate@@YIHPAVTuple@@PAUtagFUNC@@HHH@Z entry=1000 fill
+speed ?InlCallTupleIsCandidate@@YIHPAVTuple@@PAUtagFUNC@@HHH@Z off
+reg ?InlCallTupleIsCandidate@@YIHPAVTuple@@PAUtagFUNC@@HHH@Z _target$1 esi
+spill ?InlCallTupleIsCandidate@@YIHPAVTuple@@PAUtagFUNC@@HHH@Z k0x21e
+reg ?InlCallTupleIsCandidate@@YIHPAVTuple@@PAUtagFUNC@@HHH@Z _source$1 ecx
+reg ?InlCallTupleIsCandidate@@YIHPAVTuple@@PAUtagFUNC@@HHH@Z t715 eax
+reg ?InlCallTupleIsCandidate@@YIHPAVTuple@@PAUtagFUNC@@HHH@Z t728 eax
+frame ?InlCallTupleIsCandidate@@YIHPAVTuple@@PAUtagFUNC@@HHH@Z align pad
