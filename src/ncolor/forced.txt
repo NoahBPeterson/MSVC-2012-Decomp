@@ -123,7 +123,7 @@ ncolor/component_uses.cpp  ?NColInsertUse@@YIXPAUtagNCOLLIFETIME@@I@Z  10186d20 
 ncolor/breaktups.cpp  ?NColBreakUpTups@@YIXPAUtagNCOLTUPRGN@@@Z  10186fa0  0,8,1,2,6,7,3,5,4; shrinkwrap off; reg t273 edx
 ncolor/livenessbits.cpp  ?NColReplaceLivenessBits@@YIXIIII@Z  101870e0  shrinkwrap off
 ncolor/merge_tuple_regions.cpp  ?NColMergeTupleRegions@@YIXPAPAUtagNCOLTUPRGN@@PAU1@H@Z  10187210  0,1,2,3,9,19,20,29,30,31,32,5,6,14,15,16,39,12,13,10,11,23,34,25,7,8,22,43,44,33,17,18,40,41,42,47,35,36,37,45,21,26,27,28,46,4,24,38~; shrinkwrap off; speed off; counts entry=1000 fill bi@5.1=0:2
-ncolor/walks.cpp  ?NColBlIsSucc@@YIHPAUtagBLOCK@@0@Z  10187420  0,3,4,1,2,6,7,5; blockmove L0#2 off
+ncolor/walks.cpp  ?NColBlIsSucc@@YIHPAUtagBLOCK@@0@Z  10187420  0,3,4,1,2,6,7,5
 ncolor/region.cpp  ?NColHasComponents@@YIHPAVTuple@@@Z  101874a0  0,3,4,1,2,5,6,7
 ncolor/memopr.cpp  ?NColAnySrcMemOprModifiedInLife@@YIHPAVTuple@@PAUtagNCOLLIFETIME@@PAUtagSYM@@@Z  101874c0  0,5,6,1,3,4,8,9,7,2; frame align pad
 ncolor/mergelists.cpp  ?NColMergeLists@@YIXPAPAUtagNCOLTUPNUMLIST@@PAU1@@Z  10187560  0,1,5,6,2,3,4,7,8,9
@@ -165,5 +165,5 @@ ncolor/transfer.cpp  ?NColBuildTransferSpillCodeList@@YIPAUtagNCOLTRANSFERSPILL@
 ncolor/inherit.cpp  ?NColInheritTrace@@YIXHH@Z  10222230  frame align pad
 ncolor/physreg.cpp  ?NColMakePhysregAvail@@YIPAUtagSYM@@PAU1@PAUtagNCOLREGION@@PAUtagBV@@@Z  10222350  reg t240 ecx
 ncolor/merges.cpp  ?NColMergeTraces@@YIXHH@Z  102223e0  frame align pad
-ncolor/select.cpp  ?NColSelectPhysregToMakeAvail@@YIPAUtagSYM@@PAU1@IIPAUtagBV@@PAI@Z  10222580  spill _stop$1#2; order 0 20 < 22 < 19
+ncolor/select.cpp  ?NColSelectPhysregToMakeAvail@@YIPAUtagSYM@@PAU1@IIPAUtagBV@@PAI@Z  10222580  spill stop#2; order 0 20 < 22 < 19
 ncolor/splitregion.cpp  ?NColSplitRegion@@YIPAUtagNCOLREGION@@PAU1@I@Z  10222880  spill t437#2
