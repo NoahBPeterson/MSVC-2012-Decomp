@@ -115,7 +115,7 @@ __declspec(noinline) void Tuple::Unlink(Tuple *t)
     }
 }
 
-// @ 0x10177c20 open
+// @ 0x10177c20 forced 0,1,2,28,29,30,31,32,34,35,37,3,4,5,6,7,8,9,12,13,18,19,22,23,25,26,27,16,24/10,11,14,36,15,17,20,21,33; spill k0; reg t543 cl
 Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *symbolAlign)
 {
     Tuple *t = RdrTopStackDst(stack, 0, g_103ea4cc);
@@ -146,8 +146,7 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
             SymPromoteTmpvarInSymtab(t->sym, State()->function->symtab);
         if (t->operandFlags & 0x40)
             t = Tuple::Copy(t, MEMPOOL_0);
-        else
-            Tuple::ChangeToAddress(t);
+        Tuple::ChangeToAddress(t);
         unsigned char code = t->sym->align;
         *align = code;
         if (t->sym->symbol)
@@ -165,7 +164,8 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
                 Tuple::Free(t);
             address->operandFlags &= ~0x80;
         } else {
-            address = Tuple::MakeIntConst(State()->pointerType, t->offset);
+            int offset = t->offset;
+            address = Tuple::MakeIntConst(State()->pointerType, offset);
             *align = t->align;
             Tuple::Free(t);
         }

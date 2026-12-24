@@ -80,6 +80,12 @@ struct ThreadState {
     char field_123f8[0x123fc - 0x123f8];
 };
 __declspec(thread) ThreadState tls_0;
+static __forceinline __int64 ValueOf(Constant *c)
+{
+    __int64 value = c->value;
+    __assume(c != 0);
+    return value;
+}
 extern const unsigned long SymAddressOpcode[];
 extern TupleType g_103ea4b0, g_103ea4bc;
 Tuple *RdrUnextract(tagTUPSTACK *, unsigned char *, unsigned char *);
@@ -142,11 +148,12 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
         unsigned char size, align;
         t = RdrUnextract(address, &align, &size);
     }
-    tagTUPSTACK *top = SwapTop(address);
-    if (top->tail->opcode == 0x4f7) {
+    Tuple *base, *field;
+    tagTUPSTACK *top;
+    tagTUPSTACK *merged = SwapTop(address);
+    if (merged->tail->opcode == 0x4f7) {
         if (t->kind == 3) {
-            Tuple *base, *field;
-            RdrTopStackMerge(&top, &base, &field, 0);
+            RdrTopStackMerge(&merged, &base, &field, 0);
             tagSYM *sym = base->sym;
             Tuple::Free(base);
             long offset = field->offset;
@@ -156,15 +163,19 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
             sym = SymMakeEquiv(sym, TupleType(0x6000), 0, offset);
             Tuple *result = Tuple::MakeDataAddr(SymAddressOpcode[sym->kind], sym);
             result->type = tls_0.state.pointerType;
+            top = merged;
             Tuple::InsertListAfter(top->tail, result, 0);
             top->tail = result;
         } else {
-            RdrBinaryOp(&top, 0x52c, 0);
-            if (!NoTypeSigs()) {
+            RdrBinaryOp(&merged, 0x52c, 0);
+            if (NoTypeSigs())
+                top = merged;
+            else {
                 TypeInfo *info = node->child->info;
+                top = merged;
                 Tuple *add = top->tail;
                 if (info && add->opcode == 0x52c) {
-                    __int64 value = info->size->value;
+                    __int64 value = ValueOf(info->size);
                     Tuple *leaf = add->src;
                     if (leaf->kind != 7 || leaf->value != value)
                         leaf = leaf->next;
@@ -173,12 +184,13 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
             }
         }
     } else {
-        Tuple *base, *field;
-        RdrTopStackMerge(&top, &base, &field, 0);
-        Tuple *left = Tuple::MakeTmpUnary(0x50d, base->type, base, Tuple::InsertListAfter, top->tail);
+        RdrTopStackMerge(&merged, &base, &field, 0);
+        Tuple *left = Tuple::MakeTmpUnary(0x50d, base->type, base, Tuple::InsertListAfter, merged->tail);
         Tuple *right = Tuple::MakeTmpUnary(0x50d, field->type, field, Tuple::InsertListAfter, left);
-        top->tail = Tuple::MakeTmpIntrinsic(0x553, g_103ea4b0, left->dst, right->dst, 0, 0, 0xba5,
+        Tuple *sum = Tuple::MakeTmpIntrinsic(0x553, g_103ea4b0, left->dst, right->dst, 0, 0, 0xba5,
                                             Tuple::InsertListAfter, right);
+        top = merged;
+        top->tail = sum;
     }
     if (node->flags & 0x4000)
         RdrSetUnionAccess(top->tail);
@@ -203,8 +215,9 @@ void RdrOpIndex(tagTUPSTACK **stack, tagNODE *node)
         if (!NoTypeSigs()) {
             TypeInfo *element = node->child->info->element;
             bool isAdd = top->tail->opcode == 0x52c;
+            __assume(isAdd == 0 || isAdd == 1);
             if (element && isAdd) {
-                __int64 value = element->size->value;
+                __int64 value = ValueOf(element->size);
                 Tuple *leaf = FindPrevOpcode(top->tail, 0x52e)->src;
                 if (leaf->kind == 7 && leaf->value == value)
                     leaf->typeSig = 0x1f;
@@ -215,7 +228,8 @@ void RdrOpIndex(tagTUPSTACK **stack, tagNODE *node)
     } else {
         Tuple *base, *index;
         RdrTopStackMerge(&merged, &base, &index, 0);
-        TupleType type = type_aryth(base->type, index->type);
+        top = merged;                               // nothing below changes the stack itself
+        const TupleType &type = type_aryth(base->type, index->type);
         top = merged;                               // nothing below changes the stack itself
         RdrAddCvts(&base, type, &top->tail);
         if (!TupleType::EquivType(index->type, g_103ea4bc))
@@ -225,8 +239,9 @@ void RdrOpIndex(tagTUPSTACK **stack, tagNODE *node)
         t = Tuple::MakeTmpUnary(0x50d, index->type, index, Tuple::InsertListAfter, t);
         index = t->dst;
         Tuple *size = 0;
-        if (node->sizeSymbol) {
-            Tuple *var = Tuple::MakeUserVar(node->sizeSymbol);
+        tagSYMBOL *sizeSymbol = node->sizeSymbol;
+        if (sizeSymbol) {
+            Tuple *var = Tuple::MakeUserVar(sizeSymbol);
             t = Tuple::MakeTmpUnary(0x50d, var->type, var, Tuple::InsertListAfter, t);
             size = t->dst;
         }
