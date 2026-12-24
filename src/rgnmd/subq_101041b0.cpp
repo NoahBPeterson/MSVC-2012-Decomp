@@ -2,11 +2,14 @@
 // calls of finally handlers (0x549) and the end markers of handlers (0x577).
 // build: ltcg
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 class TupleType {
 public:
     unsigned bits;
     TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -107,7 +110,7 @@ struct ThreadState {
 __declspec(thread) ThreadState tls_0;
 extern TupleType g_103fa83c, g_103fa848, g_103fa84c;
 
-void RgnMdHandleFuncletIssues(tagREGION *);
+void RgnMdHandleFuncletIssues(tagREGION *, tagFUNC *mainFunc);
 void LoAddCallSrcDst(Tuple *);
 void SbvSetAll(tagBV *, unsigned long count);
 void SbvClrBit(tagBV *, unsigned long bit);
@@ -130,19 +133,13 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     Free(t);
 }
 
-static __forceinline unsigned short LineOf(Tuple *t)
-{
-    unsigned short line = t->line;
-    __assume(t != 0);
-    return line;
-}
-
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.line = LineOf(t);
-    unsigned short line = LineOf(t);
-    if (line)
-        tls_0.sourceLine = line + func->firstLine;
+    tls_0.line = t->line;
+    _ReadWriteBarrier();        // the original reads the line again
+    unsigned short number = t->line;
+    if (number)
+        tls_0.sourceLine = number + func->firstLine;
 }
 
 // The region around the try that a handler belongs to.
@@ -166,18 +163,18 @@ static __forceinline tagREGION *FindFuncletRegion(tagREGION *r)
 
 static __forceinline Tuple *FindReturn(tagFUNC *func)
 {
-    Tuple *t;
-    for (t = func->graph->last->last; t; t = t->prev)
-        if (t->kind == 0x16 && t->opcode == 0x597)
+    Tuple *ret;
+    for (ret = func->graph->last->last; ret; ret = ret->prev)
+        if (ret->kind == 0x16 && ret->opcode == 0x597)
             break;
-    return t;
+    return ret;
 }
 
-// @ 0x101041b0 open 88%
+// @ 0x101041b0 forced 0,1,2,21,9,22,3,4,5,6,7,8,10,20,11,12,16,19,17,13,18,14,15,66/67,68,69,36,37,47,48,49,60,61,62,64,65,38,39,50,51,57,40,41,52,53,58,59,42,43,54,55,56,63,44,45,46,23,24,25,32,33,26,27,28,34,35,29,30,31; speed off; counts entry=1000 fill L2=1/10 L4#1=1/1 L4#2=1/1 L9=1/50 L18=1/1 vflags@1=2 v@1=1:30000,2:3000,5:30000,7:30000 bi@249.0=0:0:0; frame align pad; reg _number$1 ecx; reg _number$1#2 edx; reg _ret$1 esi; reg t870 eax; reg __tls_index$1#1 ecx; reg __tls_index$1#2 ecx; reg __tls_index$1#3 ecx; reg __tls_index$1#4 ecx; reg __tls_array$1#1 edx; reg __tls_array$1#2 edx; reg __tls_array$1#3 edx; reg __tls_array$1#4 edx; reg __tls_array$1#5 ecx; order 8 2 < 1; order 16 2 < 1
 void RgnMdLowerRemainingEH(tagFUNC *func, tagFUNC *mainFunc)
 {
     if (func != mainFunc)
-        RgnMdHandleFuncletIssues(func->region);
+        RgnMdHandleFuncletIssues(func->region, mainFunc);
     if (!func->region->children && func->region->kind != RK_CATCH)
         return;
     Tuple *returnLabel = 0;
@@ -243,7 +240,7 @@ void RgnMdLowerRemainingEH(tagFUNC *func, tagFUNC *mainFunc)
             int probeSeen;
             if (instrument == 1)
                 probeSeen = 0;
-            do {
+            for (;;) {
                 follow = Tuple::FindNextLabelOrInstr(follow);
                 if (instrument == 1) {
                     if (!probeSeen && PogoMdTupIsProbe(follow)) {
@@ -252,9 +249,14 @@ void RgnMdLowerRemainingEH(tagFUNC *func, tagFUNC *mainFunc)
                     }
                     probeSeen = 1;
                 }
-            } while (follow && follow->kind == KIND_LABEL && follow != end);
-            if (follow != end && end)
-                Tuple::MakeBranch(0x103, 0, end, 0, 0, Tuple::InsertAfter, after);
+                if (!follow || follow->kind != KIND_LABEL) {
+                    if (follow != end && end)
+                        Tuple::MakeBranch(0x103, 0, end, 0, 0, Tuple::InsertAfter, after);
+                    break;
+                }
+                if (follow == end)
+                    break;
+            }
             break;
         }
         case 0x577:
