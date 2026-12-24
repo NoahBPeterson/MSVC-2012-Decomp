@@ -68,23 +68,36 @@ static __forceinline bool IsUnaliased(Tuple *leaf)
 {
     if (NoCodeGenPass.value)
         return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4);
-    return leaf->kind == 1
-        || leaf->kind == 2 && !leaf->sym->symbol->field_10
-            && (Read_kind(leaf->sym) == 4 || Read_kind(leaf->sym) == 3 || Read_kind(leaf->sym) == 5 || Read_kind(leaf->sym) == 6)
-            && (!(leaf->sym->field_9 & 2) || !(leaf->sym->field_a & 0x80));
+    if (leaf->kind == 1)
+        return true;
+    if (leaf->kind != 2)
+        return false;
+    tagSYM *sym = leaf->sym;
+    if (sym->symbol->field_10)
+        return false;
+    // volatile: the original compares the kind in memory each time.
+    volatile unsigned char *kind = &sym->kind;
+    return (*kind == 4 || *kind == 3 || *kind == 5 || *kind == 6) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
 }
+
 // The same with the kinds in another order, as the original tests them for a destination.
 static __forceinline bool IsUnaliasedDst(Tuple *leaf)
 {
     if (NoCodeGenPass.value)
         return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4);
-    return leaf->kind == 1
-        || leaf->kind == 2 && !leaf->sym->symbol->field_10
-            && (Read_kind(leaf->sym) == 3 || Read_kind(leaf->sym) == 4 || Read_kind(leaf->sym) == 5 || Read_kind(leaf->sym) == 6)
-            && (!(leaf->sym->field_9 & 2) || !(leaf->sym->field_a & 0x80));
+    if (leaf->kind == 1)
+        return true;
+    if (leaf->kind != 2)
+        return false;
+    tagSYM *variable = leaf->sym;
+    if (variable->symbol->field_10)
+        return false;
+    // volatile: the original compares the kind in memory each time.
+    volatile unsigned char *kind = &variable->kind;
+    return (*kind == 3 || *kind == 4 || *kind == 5 || *kind == 6) && (!(variable->field_9 & 2) || !(variable->field_a & 0x80));
 }
 
-// @ 0x1005ce30 open 84%
+// @ 0x1005ce30 forced 0,1,2,3,5,6,7,9,14,15,16,17,21,23,24,25,26,28,29,30,32,37,46,48,49,50,51,4,38,39,40,44,45,31~,8~,18,19,20,10,11,12,13,27,33,34,35,36,41,42,43,22~,47; reg sym ecx; reg variable edx
 void SsaLoptRenameInstrUnaliased(Tuple *t, tagBLOCK *block, int reads)
 {
     if (reads && t->opcode != 0x529) {
@@ -93,8 +106,9 @@ void SsaLoptRenameInstrUnaliased(Tuple *t, tagBLOCK *block, int reads)
                 SsaLoptRenameRval(leaf, t, block, SSACLASS_THREE);
     }
     for (Tuple *leaf = t->dst; leaf; leaf = leaf->next) {
+        unsigned char kind = leaf->kind;
         if (IsTracked(leaf) && IsUnaliasedDst(leaf)) {
-            if (leaf->kind == 7) {
+            if (kind == 7) {
                 SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->hash, block);
             } else {
                 int hash = SsaOptHshLeaf(leaf);
