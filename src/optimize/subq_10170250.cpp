@@ -9,7 +9,8 @@ public:
     TupleType(const TupleType &other) : bits(other.bits) {}
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
+    // noalias: it keeps neither address, as the original's whole-program link knew; the caller's local shares its slot.
+    __declspec(noalias) static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 };
 
 class Tuple {
@@ -71,50 +72,26 @@ static __forceinline unsigned KindIn(Tuple *t, unsigned kinds)
     return bit;
 }
 
+// The assertions in these keep the value read, or the masked bit, apart from the test that uses it.
 static __forceinline unsigned IsInteger(Tuple *t)
 {
-    unsigned bit = (1 << ((*(volatile unsigned *)&t->type >> 12) & 0x1f)) & 0x1e;
+    unsigned bit = (1 << t->type.BaseType()) & 0x1e;
     __assume(bit <= 0x1e);
     return bit;
 }
 
-// These are read from memory at every use.
-static __forceinline Tuple *NextOf(Tuple *t)
-{
-    return *(Tuple *volatile *)&t->next;
-}
-
 static __forceinline unsigned char KindOf(Tuple *t)
 {
-    unsigned char kind = *(volatile unsigned char *)&t->kind;
-    __assume(kind <= 16);
+    unsigned char kind = t->kind;
+    __assume(t != 0);
     return kind;
-}
-
-static __forceinline Tuple *SourceOf(Tuple *t)
-{
-    return *(Tuple *volatile *)&t->src;
 }
 
 static __forceinline __int64 ValueOf(Tuple *t)
 {
-    __int64 value = *(volatile __int64 *)&t->ival;
+    __int64 value = t->ival;
+    __assume(t != 0);
     return value;
-}
-
-static __forceinline unsigned TypeBits(Tuple *t)
-{
-    return *(volatile unsigned *)&t->type;
-}
-
-static __forceinline unsigned short SizeOf(Tuple *t)
-{
-    return *(volatile unsigned short *)&t->type & 0xfff;
-}
-
-static __forceinline bool IsWider(unsigned short size, unsigned short than)
-{
-    return size > than;
 }
 
 static __forceinline void FinishTree(Tuple *t)
@@ -125,7 +102,7 @@ static __forceinline void FinishTree(Tuple *t)
     }
 }
 
-// @ 0x10170250 open 92% regalloc: with frame align pad, conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@111GP6IX11@Z1@Z dead=0,5, prio _t$1 first, prio _narrow$1 last, cse L19#4 off, cse L58#2 off, reg _holder$1 ebx, reg _holder$1#2 ecx and reg _leftCount$2 ecx, what differs besides the block order is where left->next is copied from eax to ebx (after the test of its next in the original, before it here), the order of three stack slots and a few instructions; about 40 spellings of left->next and right did not move the copy
+// @ 0x10170250 forced 0,1,77,2,3,4,5,7,8,9,10,11,13,17,28,29,30,31,32,34,26,35,36,37,38,40,41,42,43,44,45,46,6,39,47,48,49,54,55,57,61,62,63,65,66,67,68,69,70,71,73,74,76,33,51,53,52,12,16,18,19,20,21,22,58,60,27/14,15,23,24,25~,50,56,59,64,72,75; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@111GP6IX11@Z1@Z dead=0,5; frame align pad; prio _t$1 first; cse L19 off; cse L21 off; cse L27 off; cse L35 off; cse L51 off; cse L52 off; cse L54 off; cse L58 off; cse L75 off; cse L77 off; cse L79 off; cse L81 off; cse L107 off; reg _leftCount$2 ecx; prio _narrow$1 last; reg _holder$1#2 ecx; reg k0xfff ecx
 Tuple *OptRotatePeep(Tuple *parent, Tuple *t, unsigned short id)
 {
     do {                            // left by break when t stays as it is
@@ -143,27 +120,27 @@ Tuple *OptRotatePeep(Tuple *parent, Tuple *t, unsigned short id)
             rightOpcode = OPSHR;
         }
         Tuple *left = t->src;
-        if (left->opcode != leftOpcode || !NextOf(left))
+        if (left->opcode != leftOpcode || !left->next)
             break;
         if (left->next->opcode != rightOpcode || left->next->next)
             break;
+        Tuple *right = left->next;
         Tuple *sum = 0;
         Tuple *value = left->src;
-        Tuple *right = left->next;
         if (value->next->opcode == OPADD)
             sum = value->next;
         else if (value->next->opcode == OPCONVERT && value->next->src->opcode == OPADD)
-            sum = NextOf(value)->src;
+            sum = value->next->src;
 
         Tuple *count;
-        TupleType total;            // the two shift counts together, later the type of the rotate
+        int bits;                   // the two shift counts together
         Tuple *negated;
         Tuple *width;
         _ReadWriteBarrier();        // keeps the test of sum on the path where it is 0
-        if (sum && (negated = sum->src)->opcode == OPNEG && NextOf(negated) && KindOf(NextOf(negated)) == TK_ICONST
-            && !(width = NextOf(negated))->next) {
+        if (sum && (negated = sum->src)->opcode == OPNEG && negated->next && KindOf(negated->next) == TK_ICONST
+            && !(width = negated->next)->next) {
             // x << n | x >> (bits - n)
-            total.bits = (int)ValueOf(width);
+            bits = (int)ValueOf(width);
             count = negated->src;
             if (!OptAreEqualTrees(count, right->src->next)) {
                 if (count->opcode == OPCONVERT)
@@ -172,43 +149,42 @@ Tuple *OptRotatePeep(Tuple *parent, Tuple *t, unsigned short id)
                     break;
             }
         } else {
-            if (KindOf(NextOf(value)) != TK_ICONST)
+            if (KindOf(value->next) != TK_ICONST)
                 break;
             Tuple *rightValue = right->src;
-            if (KindOf(NextOf(rightValue)) != TK_ICONST)
+            if (KindOf(rightValue->next) != TK_ICONST)
                 break;
-            total.bits = (int)ValueOf(NextOf(value)) + (int)ValueOf(NextOf(rightValue));
-            __int64 leftCount = NextOf(value)->ival;
+            bits = (int)ValueOf(value->next) + (int)ValueOf(rightValue->next);
+            __int64 leftCount = value->next->ival;
             if (leftCount < rightValue->next->ival) {
-                count = NextOf(value);
+                count = value->next;
                 // The parameter's whole word is written, here and below, so that id is not cut to 16 bits again.
                 *(unsigned *)&id = id == INTRIN_ROTL ? INTRIN_ROTL + 1 : INTRIN_ROTL;
             } else {
                 count = rightValue->next;
             }
         }
-        // read back from memory, as the original does
-        int bits = *(volatile int *)&total.bits;
         if (!bits)
             break;
 
         TupleType type;
-        if ((TypeBits(t) & 0x1f000) == 0x2000 && bits == SizeOf(value) * 8) {
-            total = type = value->type;
+        TupleType resultType;       // the same, for EquivType, which takes its address
+        if ((t->type.bits & 0x1f000) == 0x2000 && bits == value->type.Size() * 8) {
+            resultType = type = value->type;
         } else {
             // The value was widened before the shifts.
             if (value->opcode != OPCONVERT)
                 break;
             Tuple *narrow = value->src;
-            if ((TypeBits(narrow) & 0x1f000) != 0x2000)
+            if ((narrow->type.bits & 0x1f000) != 0x2000)
                 break;
-            if (!IsWider(SizeOf(value), SizeOf(narrow)))
+            if (value->type.Size() <= narrow->type.Size())
                 break;
             if (!IsInteger(narrow))
                 break;
-            if (total.bits != SizeOf(narrow) * 8)
+            if (bits != narrow->type.Size() * 8)
                 break;
-            total = type = narrow->type;
+            resultType = type = narrow->type;
             if (!parent)
                 break;
             if (((unsigned short)parent->type.bits ^ (unsigned short)type.bits) & 0xfff)
@@ -233,8 +209,8 @@ Tuple *OptRotatePeep(Tuple *parent, Tuple *t, unsigned short id)
         Tuple *holder;
         if (sum) {
             Tuple *negation = sum->src;
-            if (SourceOf(negation) != count)
-                OptLiftSrc(SourceOf(negation), negation);
+            if (negation->src != count)
+                OptLiftSrc(negation->src, negation);
             holder = sum->src;
         } else {
             holder = count == left->src->next ? left : right;
@@ -248,12 +224,13 @@ Tuple *OptRotatePeep(Tuple *parent, Tuple *t, unsigned short id)
         Tuple *copy = Tuple::MakeTmpUnary(OPASSIGN, type, value, 0, 0);
         FinishTree(copy);
         Tuple *rotate = Tuple::MakeTmpIntrinsic(OPINTRINSIC, type, copy->dst, count->dst, 0, 0, id, 0, 0);
+        // FinishTree written out: here the original tests the bit without keeping the masked value.
         if (!((1 << rotate->kind) & 0xffe)) {
             Tuple::DetachInstrMemRefRegs(rotate);
             rotate->tree = 2;
         }
         rotate->tree = 1;
-        if (!TupleType::EquivType(total, t->type))
+        if (!TupleType::EquivType(resultType, t->type))
             rotate = OptInsertConvert(rotate, 0, t->type);
         if (parent)
             Tuple::ReplaceSrc(parent, t, rotate);
