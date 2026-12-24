@@ -154,7 +154,7 @@ int __fastcall Tuple::CmpLeafs(Tuple *a, Tuple *b)
     }
 }
 
-// @ 0x100b55e0 open 93% frame: the 8-byte stack alignment and the block order; the constant comparison (case 8) stands in the cold area, where only the jump table leads
+// @ 0x100b55e0 open 91% frame: the 8-byte stack alignment and the block order; the constant comparison (case 8) stands in the cold area, where only the jump table leads
 unsigned char __fastcall Tuple::AreSameFinalLeaf(Tuple *a, Tuple *b)
 {
     if (!a)

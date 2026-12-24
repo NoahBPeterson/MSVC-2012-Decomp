@@ -45,7 +45,7 @@ class CaseListTuple : public Tuple { public: __forceinline CaseListTuple() : Tup
 class CondSetterListTuple : public Tuple { public: __forceinline CondSetterListTuple() : Tuple(0x1e) {} virtual void unknown_0(); };
 class DoLoopTuple : public Tuple { public: __forceinline DoLoopTuple() : Tuple(0x1f) {} virtual void unknown_0(); };
 
-// @ 0x10148220 open 78% layout: whole body, only the block order differs once 0x102bee65 (418 bytes) counts as its cold piece; data/functions.csv lists that piece as a function of its own, so the check compares 9 of the 31 cases
+// @ 0x10148220 layout
 void Tuple::SetKind(Tuple *t, unsigned char kind)
 {
     switch (kind) {
