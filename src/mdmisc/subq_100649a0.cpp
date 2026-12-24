@@ -1,7 +1,7 @@
-// @ 0x100649a0 open 84% regalloc: frame 0x14 vs 0xc and `size` stays in EDI instead of [ebp-4]; CanReadRealValue inlines with extra spills; the parameter area computes size%8 with the sign trick where the original keeps 8 in ECX and uses idiv; cold blocks (default alignment, Alloc_params=0xc, storage class 5) are laid out inline here
+// @ 0x100649a0 open 92% regalloc: one byte is left when forced (speed off; counts entry=1000 fill L2#1=1/0 @0=0; shrinkwrap off; seven register lines; the original's block order): case 5 jumps to the shared `mov ecx, esi` in the original and past it here. It goes there too when assert is not declared noreturn and the default case falls into case 5, but then the three asserts no longer share one call
 // datalloc: give a data symbol its home (frame, parameter area or segment); returns its size.
 #include <stddef.h>
-#include "bottomup.h"
+#include <intrin.h>
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
@@ -10,7 +10,7 @@ struct tagSYMBOL;
 struct tagFUNC;
 struct tagMOD;
 struct tagCALLGRAPHNODE;
-class MTDependencyGraph { public: char field_0[8]; unsigned char field_8; };
+class MTDependencyGraph { public: char field_0[8]; bool field_8; };
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -59,10 +59,11 @@ struct FESYMMAP {
 
 // The thread block at offset 8 (fields here are relative to it).
 struct TLS8 {
-    char field_0[0x6dc];
-    int field_6e4;                        // 0x6dc
-    char field_6e8[0x848 - 0x6e0];
+    char field_0[0x6e4];
+    int field_6e4;                        // 0x6e4
+    char field_6e8[0x848 - 0x6e8];
     tagMOD *module;                       // 0x848
+    int field_84c;
     FESYMMAP symbols;                     // 0x850
     char field_1850[0xdcc8 - 0x1850];
     tagFUNC *func;                        // 0xdcc8
@@ -74,6 +75,13 @@ struct TLS8 {
 extern __declspec(thread) char tls_0[];
 extern __declspec(thread) TLS8 tls_8;
 extern int tls_index;
+
+static __forceinline TLS8 *State()
+{
+    TLS8 *state = (TLS8 *)(tls_0 + 8);
+    __assume(state != 0);
+    return state;
+}
 
 struct AllotTls {
     char gap_dd14[0xdd14];
@@ -128,10 +136,46 @@ static __forceinline long allotemp(long size, long align)
 // GSMakeArrayPadIfNeeded / GSBufferCandidate, inlined by the original.
 struct FunctionInfo {
     int field_0;
-    tagSYMBOL *symbol;       // 0x04
-    char field_8[0x48];
-    BottomUpInformation bottomUp; // 0x50
+    tagSYMBOL *symbol;                    // 0x04
+    char field_8[0x82];
+    unsigned char bottomUp;               // 0x8a: bit 3 says that the function never returns
+
+    bool CanReadRealValue();
+    __forceinline bool IsNoReturn() const { return (bottomUp >> 3) & 1; }
+    bool get_ipIsNoReturn();
 };
+
+// The accessors return a copy that is known not to be 0, which keeps the original's separate loads.
+static __forceinline tagSYMBOL *SymbolOf(tagFUNC *func)
+{
+    tagSYMBOL *sym = func->symbol;
+    __assume(sym != 0);
+    return sym;
+}
+static __forceinline tagFUNC *CurrentFunc(TLS8 *state)
+{
+    tagFUNC *func = state->func;
+    __assume(func != 0);
+    return func;
+}
+static __forceinline unsigned KindOf(tagSYMBOL *sym)
+{
+    unsigned kind = sym->kind;
+    __assume(kind < 0x100);
+    return kind;
+}
+static __forceinline unsigned HasFlag(tagSYMBOL *sym, unsigned flag)
+{
+    unsigned bit = sym->flags & flag;
+    __assume(bit == 0 || bit == flag);
+    return bit;
+}
+static __forceinline unsigned HasInfo(tagSYMBOL *sym)
+{
+    unsigned bit = (sym->attributes >> 15) & 1;
+    __assume(bit <= 1);
+    return bit;
+}
 
 static __forceinline int GSBufferCandidate(tagFUNC *func, tagSYMBOL *sym)
 {
@@ -140,28 +184,21 @@ static __forceinline int GSBufferCandidate(tagFUNC *func, tagSYMBOL *sym)
     return (func->flags & 8) || sym->size > 4;
 }
 
-static __forceinline void GSMakeArrayPadIfNeeded(tagFUNC *func, tagSYMBOL *sym)
+static __forceinline void GSMakeArrayPadIfNeeded(tagSYMBOL *sym, unsigned kind)
 {
-    if (sym->kind != 1)
+    TLS8 *state = State();
+    if (kind != 1 || !(state->module->flags & 1))
         return;
-    switch ((sym->storage >> 1) & 7) {
-    case 1:
-    case 3:
-        break;
-    default:
+    tagFUNC *func = state->func;
+    if (func->pad)
         return;
-    }
-    if (!(tls_8.module->flags & 1) || func->pad)
-        return;
-    if (!(tls_8.func->flags & 0x80000)) {
-        tagSYMBOL *entry = tls_8.func->symbol;
-        if (entry->flags & 0x80)
+    tagFUNC *current = State()->func;
+    if (!(current->flags & 0x80000)) {
+        if (SymbolOf(current)->flags & 0x80)
             return;
-        if (entry->kind == 4 && (entry->attributes & 0x8000)) {
-            FunctionInfo *info = (FunctionInfo *)entry->info;
-            if (info->bottomUp.get_ipIsNoReturn())
-                return;
-        }
+        if (KindOf(SymbolOf(func)) == 4 && HasInfo(SymbolOf(func))
+            && ((FunctionInfo *)SymbolOf(func)->info)->get_ipIsNoReturn())
+            return;
     }
     if (!(tls_8.func->symbol->flags & 0x400) && GSBufferCandidate(func, sym))
         GSMakeArrayPad(func);
@@ -181,30 +218,33 @@ static __forceinline MapEntry *Lookup(TLS8 *state, tagSYMBOL *sym)
     return entry;
 }
 
-bool __forceinline BottomUpInformation::CanReadRealValue()
+static __forceinline bool IsThreaded(MTDependencyGraph *graph)
 {
-    if (!CGnodes.value || tls_8.field_dd00)
-        return false;
-    FunctionInfo *info = (FunctionInfo *)((char *)this - offsetof(FunctionInfo, bottomUp));
-    tagSYMBOL *sym = info->symbol;
-    TLS8 *state = (TLS8 *)(tls_0 + 8);
-    if (!state || !state->field_6e4 ||
-        (g_MTDependencyGraph.value->field_8 && (tls_8.field_dd24->flags & 0x400000)))
-        return true;
-    MapEntry *entry = Lookup(state, sym);
-    int safe = 0;
-    if (entry)
-        safe = (entry->field_c >> 1) & 1;
-    if (safe)
-        return true;
-    return false;
+    bool threaded = graph->field_8;
+    __assume(graph != 0);
+    return threaded;
 }
 
-bool __forceinline BottomUpInformation::get_ipIsNoReturn()
+static __forceinline int IsSafe(MapEntry *entry)
 {
-    if (CanReadRealValue())
-        return ipIsNoReturn;
-    return false;
+    return entry ? (entry->field_c >> 1) & 1 : 0;
+}
+
+__forceinline bool FunctionInfo::CanReadRealValue()
+{
+    TLS8 *state = (TLS8 *)(tls_0 + 8);
+    if (!CGnodes.value || State()->field_dd00)
+        return false;
+    tagSYMBOL *sym = symbol;
+    if (!state || !state->field_6e4 || (IsThreaded(g_MTDependencyGraph.value) && (State()->field_dd24->flags & 0x400000)))
+        return true;
+    MapEntry *entry = Lookup(state, sym);
+    return IsSafe(entry) ? true : false;
+}
+
+__forceinline bool FunctionInfo::get_ipIsNoReturn()
+{
+    return CanReadRealValue() ? IsNoReturn() : false;
 }
 
 static __forceinline int AlignPad(int size, int align)
@@ -213,67 +253,80 @@ static __forceinline int AlignPad(int size, int align)
     return r == 0 ? 0 : align - r;
 }
 
+// The barriers make the flags be read from memory each time, as the original does.
+static __forceinline void SetHasHome(tagSYMBOL *sym)
+{
+    _ReadWriteBarrier();
+    sym->flags |= 0x800;
+}
+
 long __fastcall datalloc(tagSYMBOL *sym)
 {
-    unsigned char kind = sym->kind;
-    if (kind != 1 || (sym->flags & 0x800) != 0)
+    if (KindOf(sym) != 1 || (sym->flags & 0x800))
         return 0;
+    unsigned kind = KindOf(sym);
+    _ReadWriteBarrier();
+    unsigned char storage = sym->storage;
     int size = sym->size;
-    switch ((sym->storage >> 1) & 7) {
+    switch ((storage >> 1) & 7) {
     case 1:
-        GSMakeArrayPadIfNeeded(tls_8.func, sym);
+        GSMakeArrayPadIfNeeded(sym, kind);
         sym->offset = allotemp(size, 1 << (sym->field_40 >> 4));
-        sym->flags |= 0x800;
-        return size;
+        break;
     case 2:
-    case 4:
+    case 4: {
+        unsigned attributes = sym->attributes;
+        switch ((attributes >> 5) & 0xf) {
+        case 1:
+        case 4:
+            MscAddToSegment(sym);
+            break;
+        case 2:
+            break;
+        case 3:
+            if (sym->flags & 0x200) {
+                sym->attributes = (attributes & 0xfffffe3f) | 0x20;
+                MscAddToSegment(sym);
+            } else {
+                sym->storage = (storage & 0xf5) | 4;
+            }
+            break;
+        default:
+            assert(g_1003f1f8, 0x20e);
+        }
+        break;
+    }
+    case 3:
+        if (Allot()->allocParams == 8 && (tls_8.field_dd24->flags & 2))
+            Allot()->allocParams = 0xc;
+        size = sym->size;
+        {
+            int over = size % 8;
+            sym->offset = Allot()->allocParams;
+            size += over ? 8 - over : 0;
+        }
+        Allot()->allocParams += size;
+        break;
+    case 5:
+        if (sym->flags & 0x20)
+            MscAddToSegment(sym);
+        break;
+    case 6:
         switch ((sym->attributes >> 5) & 0xf) {
         case 1:
         case 4:
-            break;
-        case 2:
-            sym->flags |= 0x800;
-            return size;
-        case 3:
-            if (!(sym->flags & 0x200)) {
-                sym->flags |= 0x800;
-                sym->storage = (sym->storage & 0xf5) | 4;
-                return size;
-            }
-            sym->attributes = (sym->attributes & 0xfffffe3f) | 0x20;
+            MscAddToSegment(sym);
             break;
         default:
-            assert(g_1001b3e0, 0x20e);
-        }
-        break;
-    case 3: {
-        int align = 8;
-        if (Allot()->allocParams == align && (tls_8.field_dd24->flags & 2) != 0)
-            Allot()->allocParams = 0xc;
-        sym->offset = Allot()->allocParams;
-        size += AlignPad(size, align);
-        Allot()->allocParams += size;
-        sym->flags |= 0x800;
-        return size;
-    }
-    case 5:
-        if (!(sym->flags & 0x20)) {
-            sym->flags |= 0x800;
-            return size;
-        }
-        break;
-    case 6: {
-        unsigned seg = ((sym->attributes >> 5) & 0xf) - 1;
-        if (seg != 0 && seg != 3)
             assert(g_1003f1f8, 0x1eb);
+        }
         break;
-    }
     case 7:
+        MscAddToSegment(sym);
         break;
     default:
         assert(g_1003f1f8, 0x22c);
     }
-    MscAddToSegment(sym);
-    sym->flags |= 0x800;
+    SetHasHome(sym);
     return size;
 }

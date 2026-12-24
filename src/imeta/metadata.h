@@ -53,10 +53,17 @@ struct IMetaDataImport2 : IUnknownBase {
                                           unsigned long *count, unsigned long *size) = 0;
     SLOT(38) SLOT(39) SLOT(40)
     virtual long __stdcall GetSigFromToken(unsigned token, const unsigned char **sig, unsigned long *sigSize) = 0;
-    SLOT(42) SLOT(43)
+    virtual long __stdcall GetModuleRefProps(unsigned module, unsigned short *name, unsigned long max,
+                                             unsigned long *length) = 0;
+    SLOT(43)
     virtual long __stdcall GetTypeSpecFromToken(unsigned spec, const unsigned char **sig, unsigned long *sigSize) = 0;
     virtual long __stdcall GetNameFromToken(unsigned token, const char **name) = 0;
-    SLOT(46) SLOT(47) SLOT(48) SLOT(49) SLOT(50) SLOT(51) SLOT(52) SLOT(53) SLOT(54) SLOT(55) SLOT(56)
+    SLOT(46) SLOT(47) SLOT(48) SLOT(49) SLOT(50) SLOT(51) SLOT(52) SLOT(53) SLOT(54) SLOT(55)
+    virtual long __stdcall GetMemberProps(unsigned member, unsigned *type, unsigned short *name, unsigned long max,
+                                          unsigned long *length, unsigned long *flags, const unsigned char **sig,
+                                          unsigned long *sigSize, unsigned long *rva, unsigned long *implFlags,
+                                          unsigned long *valueType, const void **value,
+                                          unsigned long *valueLength) = 0;
     virtual long __stdcall GetFieldProps(unsigned field, unsigned *type, unsigned short *name, unsigned long max,
                                          unsigned long *length, unsigned long *flags, const unsigned char **sig,
                                          unsigned long *sigSize, unsigned long *valueType, const void **value,
@@ -88,18 +95,45 @@ struct IMetaDataEmit : IUnknownBase {
                                            unsigned long sigSize, unsigned *ref) = 0;
     SLOT(15) SLOT(16)
     virtual long __stdcall SetClassLayout(unsigned type, unsigned long pack, void *offsets, unsigned long size) = 0;
-    SLOT(18) SLOT(19) SLOT(20) SLOT(21) SLOT(22) SLOT(23) SLOT(24)
+    SLOT(18) SLOT(19) SLOT(20) SLOT(21) SLOT(22) SLOT(23)
+    virtual long __stdcall DefineModuleRef(const unsigned short *name, unsigned *ref) = 0;
     virtual long __stdcall SetParent(unsigned ref, unsigned parent) = 0;
     SLOT(26) SLOT(27) SLOT(28)
     virtual long __stdcall DeleteToken(unsigned token) = 0;
     SLOT(30) SLOT(31) SLOT(32) SLOT(33) SLOT(34) SLOT(35) SLOT(36)
     virtual long __stdcall DefineCustomAttribute(unsigned owner, unsigned constructor, const void *data,
                                                  unsigned long size, unsigned *attribute) = 0;
+    SLOT(38) SLOT(39) SLOT(40) SLOT(41) SLOT(42) SLOT(43) SLOT(44) SLOT(45) SLOT(46) SLOT(47) SLOT(48) SLOT(49)
+    SLOT(50) SLOT(51)
+    virtual long __stdcall DefineMethodSpec(unsigned method, const unsigned char *sig, unsigned long sigSize,
+                                            unsigned *spec) = 0;
+};
+
+struct ASSEMBLYMETADATA {
+    unsigned short major, minor, build, revision;
+    unsigned short *locale;                     // 0x08
+    unsigned long localeSize;                   // 0x0c: in characters
+    void *processors;
+    unsigned long processorCount;
+    void *systems;
+    unsigned long systemCount;                  // 0x1c
 };
 
 struct IMetaDataAssemblyImport : IUnknownBase {
-    SLOT(3) SLOT(4) SLOT(5) SLOT(6) SLOT(7) SLOT(8) SLOT(9) SLOT(10) SLOT(11)
+    SLOT(3)
+    virtual long __stdcall GetAssemblyRefProps(unsigned ref, const void **key, unsigned long *keySize,
+                                               unsigned short *name, unsigned long max, unsigned long *length,
+                                               ASSEMBLYMETADATA *data, const void **hash, unsigned long *hashSize,
+                                               unsigned long *flags) = 0;
+    SLOT(5) SLOT(6) SLOT(7) SLOT(8) SLOT(9) SLOT(10) SLOT(11)
     virtual long __stdcall GetAssemblyFromScope(unsigned *assembly) = 0;
+};
+
+struct IMetaDataAssemblyEmit : IUnknownBase {
+    SLOT(3)
+    virtual long __stdcall DefineAssemblyRef(const void *key, unsigned long keySize, const unsigned short *name,
+                                             const ASSEMBLYMETADATA *data, const void *hash, unsigned long hashSize,
+                                             unsigned long flags, unsigned *ref) = 0;
 };
 #undef SLOT
 
@@ -114,7 +148,7 @@ struct tagCILMETASCOPE {
     IMetaDataImport2 *import;                   // 0x18
     IMetaDataEmit *emit;                        // 0x1c
     IMetaDataAssemblyImport *assemblyImport;    // 0x20
-    int field_24;
+    IMetaDataAssemblyEmit *assemblyEmit;        // 0x24
     ISymUnmanagedReader *symbolReader;          // 0x28
     unsigned mscorlib;                          // 0x2c
     unsigned char flags;                        // 0x30
@@ -134,6 +168,7 @@ enum TokenKind {
     TK_MethodDef = 0x06000000,
     TK_MemberRef = 0x0a000000,
     TK_TypeSpec = 0x1b000000,
+    TK_AssemblyRef = 0x23000000,
     TK_MethodSpec = 0x2b000000
 };
 #define TokenKindOf(token) ((token) & 0xff000000)

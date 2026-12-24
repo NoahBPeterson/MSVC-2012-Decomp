@@ -29,7 +29,9 @@ public:
     Tuple *next;                                    // 0x04
     unsigned long opcode;                           // 0x08
     unsigned char kind, flags, field_e;             // 0x0c
-    unsigned char condition : 5, unordered : 1, field_f_6 : 2;
+    unsigned char condition : 5;                    // 0x0f
+    unsigned char unordered : 1;
+    unsigned char field_f_6 : 2;
     TupleType type;                                 // 0x10
     int field_14;
     Tuple *prev;
@@ -39,6 +41,8 @@ public:
     int field_2c;
     Tuple *src;                                     // 0x30
     Tuple *dst;                                     // 0x34
+    int field_38;
+    int field_3c;
 
     static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **leaf);
     static void SwapSrcs(Tuple *t);
@@ -79,10 +83,49 @@ extern const unsigned char TupCCUnsigned[];
 extern s_realt Flzero;
 
 unsigned long MapOpcode(unsigned long opcode);
-unsigned char CCPTupCondcode(Tuple *t);
+// A copy of src/peeps/condcode.cpp: with its body the link knows that it leaves ecx alone.
+__declspec(noinline) unsigned char CCPTupCondcode(Tuple *t)
+{
+    switch (t->opcode) {
+    case 0xff: case 0x100: case 0x546:
+        return t->condition;
+    case 0x27: case 0x27b: return 2;
+    case 0x26: case 0x27a: return 1;
+    case 0x2a: case 0x27e: return 11;
+    case 0x2e: case 0x282: return 3;
+    case 0x31: case 0x285: return 4;
+    case 0x28: case 0x27c: return 9;
+    case 0x24: case 0x278: return 7;
+    case 0x29: case 0x27d: return 8;
+    case 0x25: case 0x279: return 10;
+    case 0x2f: case 0x283: return 6;
+    case 0x30: case 0x284: return 5;
+    case 0x2b: case 0x27f: return 12;
+    case 0x2c: case 0x280: return 13;
+    case 0x2d: case 0x281: return 14;
+    case 0x22: case 0x276: return 15;
+    case 0x23: case 0x277: return 16;
+    case 0x552:
+        return (unsigned char)t->field_3c;
+    }
+    return 0;
+}
 void CCPChangeCC(Tuple *t, unsigned char cc);
 unsigned char FPMOperationIsAllowed(FPMOperation op);
-unsigned char LoCorrectRelativeCCForNanCompare(unsigned char cc, Tuple *t, bool unordered);
+// A copy of src/lower/nancmp.cpp: with its body the link knows that it reads one byte of the third argument.
+__declspec(noinline) unsigned char __fastcall LoCorrectRelativeCCForNanCompare(unsigned char cc, Tuple *t, bool b)
+{
+    if (!b) {
+        if (cc == 8 || cc == 0xa) {
+            Tuple::SwapSrcs(t);
+            cc = TupCCReverse[cc];
+        }
+    } else if (cc == 7 || cc == 9) {
+        Tuple::SwapSrcs(t);
+        cc = TupCCReverse[cc];
+    }
+    return cc;
+}
 Tuple *LoMakeTmpVarReg(TupleType type);
 void PogoMdProbeFloatCmp(Tuple *branch, Tuple *use);
 tagSYMBOL *newlabel();
@@ -102,9 +145,9 @@ int CompareElsewhere(unsigned short mask, const s_realt *a, const s_realt *b) { 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 // The barrier keeps every read of the kind a read, as in the original.
-static __forceinline bool IsKind(Tuple *t, unsigned char kind)
+static __forceinline int IsKind(Tuple *t, unsigned char kind)
 {
-    bool is = t->kind == kind;
+    int is = t->kind == kind;
     _ReadWriteBarrier();
     return is;
 }
@@ -115,9 +158,11 @@ static __forceinline unsigned char KindOf(Tuple *t)
     return kind;
 }
 
+static __forceinline int IsUnordered(Tuple *t) { return t->unordered; }
+
 static __forceinline tagSYM *FlagsReg() { return &tls_block.registers[0x161]; }
 
-// @ 0x101860b0 open 86%
+// @ 0x101860b0 forced 0,5,6,15,2,3,18,4,14,19,33,13,7,8,9,21,22,38,44,45,12,16,17,31,32,1,20,23,34,35,37,39/36,10,24,25,40,26,27,28,41,42,43,46,47,48,29,30,11; counts entry=1000 fill; speed off; conv ?MakeBranch@Tuple@@SIPAV1@KEPAV1@00P6IX00@Z0@Z dead=3; prio _use$1 first; reg _use$1 ebx; reg _t$1 edi; reg _is$1 ecx; reg _dst$1 ecx; reg t494 ecx; reg t495 eax; order 0 13 < 7; reg _flags$1 ecx
 Tuple *LoCmp(Tuple *t)
 {
     TupleType type = t->type;
@@ -125,10 +170,12 @@ Tuple *LoCmp(Tuple *t)
     dst->reg = FlagsReg();
     Tuple *leaf;
     Tuple *use = Tuple::FindUseSym(t, t->dst->sym, &leaf);
-    int keepOrder = 0;
+    int keepOrder;
     unsigned long op = use->opcode;
     if (op == 2 || op > 0x109 && (op <= 0x10c || op == 0x21b))
         keepOrder = 1;
+    else
+        keepOrder = 0;
 
     if (1 << type.Base() & 0x1e) {
         t->opcode = MapOpcode(0x32);
@@ -140,10 +187,12 @@ Tuple *LoCmp(Tuple *t)
     }
 
     unsigned char cc = TupCCUnsigned[CCPTupCondcode(use)];
-    if (cc == 1 || cc == 2)
-        t->opcode = MapOpcode((type.Size() == 4) + 0x2a5);
+    unsigned long cmp;
+    if ((unsigned char)(cc - 1) > 1)
+        cmp = (type.Size() == 4) + 0x57;
     else
-        t->opcode = MapOpcode((type.Size() == 4) + 0x57);
+        cmp = (type.Size() == 4) + 0x2a5;
+    t->opcode = MapOpcode(cmp);
 
     if (tls_block.module->flags_394 & 0x80000000 && !FPMOperationIsAllowed(FPM_3)) {
         // A second branch for operands that are not ordered.
@@ -155,14 +204,15 @@ Tuple *LoCmp(Tuple *t)
             Tuple::InsertAfter(use, target);
         } else {
             if (use->kind == 0x11)
-                CCPChangeCC(use, LoCorrectRelativeCCForNanCompare(cc, t, use->unordered));
+                CCPChangeCC(use, LoCorrectRelativeCCForNanCompare(cc, t, IsUnordered(use)));
             return t;
         }
         Tuple *flags = LoMakeTmpVarReg(g_103fa6fc);
         flags->reg = FlagsReg();
         Tuple::AppendDst(t, flags);
+        Tuple *old = leaf;
         flags->sym->def = 0;
-        Tuple::UnlinkSrc(use, leaf);
+        Tuple::UnlinkSrc(use, old);
         Tuple *branch = Tuple::MakeBranch(0xff, 0xd, target, 0, dst->sym->def, Tuple::InsertBefore, use);
         if (tls_block.field_1073c)
             PogoMdProbeFloatCmp(branch, use);
@@ -174,10 +224,9 @@ Tuple *LoCmp(Tuple *t)
         result->sym->def = instr;
         Tuple::AppendSrc(use, result);
         CCPChangeCC(use, cc);
-        return t;
-    }
-
-    if (!keepOrder) {
+    } else if (keepOrder) {
+        CCPChangeCC(use, cc);
+    } else {
         Tuple *src = t->src;
         int swap = src->kind == 8 && KindOf(src->next) != 6;
         swap |= IsKind(src, 6);
@@ -189,7 +238,7 @@ Tuple *LoCmp(Tuple *t)
             CCPChangeCC(use, TupCCReverse[cc]);
             return t;
         }
+        CCPChangeCC(use, cc);
     }
-    CCPChangeCC(use, cc);
     return t;
 }

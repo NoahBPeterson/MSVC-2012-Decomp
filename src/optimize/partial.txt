@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-100b8db0  -  33% partial: only the 2005-sized body, the 2012 function is much larger
