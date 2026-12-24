@@ -427,7 +427,7 @@ static __forceinline bool IsVectorType(const TupleType &type, unsigned base)
         || (base == 0xe && type.Size() <= 0x10);
 }
 
-// @ 0x100b58e0 open 90% regalloc: registers and block order; the frame is padded; with the padding and `dst` ebx, `instr` edi, `other` and `branch` esi and more forced, 23 instructions still differ, most of them where the original spills the loop cursors and the copy of `branch->src`
+// @ 0x100b58e0 open 92% regalloc: the original keeps _otherDefs$1 and _use$1 in memory: `spill` with `prio first` for both, `reg _flags$1 ecx` and the padding take most differences away (about 20 are left after a search); left: `independent` is tested in ecx where we compare memory, and ecx is copied to edx after Unlink(other), which suggests the link knew that Unlink keeps ecx
 Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
 {
     int independent = 1;
@@ -476,13 +476,13 @@ Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
         return 0;
     if (!Tuple::HasBranchLabel(branch))
         return 0;
-    Tuple *src = branch->src;
-    if (((BranchInfo68 *)src)->field_24->target != label)
+    if (((BranchInfo68 *)branch->src)->field_24->target != label)
         return 0;
     if (tls_0.pogoMode == 2 && tls_0.field_dd08) {
         if (PogoBiasedBranch(branch, 0x3c))
             return 0;
     }
+    Tuple *src = branch->src;
 
     if (independent) {
         for (Tuple *use = src; use; use = use->next)
@@ -493,9 +493,9 @@ Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
     if (!independent) {
         if (src) {
             Tuple *otherDefs = other->dst;
-            for (Tuple *later = src; later; later = later->next)
+            for (; src; src = src->next)
                 for (Tuple *otherDef = otherDefs; otherDef; otherDef = otherDef->next)
-                    if (ItfPartialInterf(later, otherDef))
+                    if (ItfPartialInterf(src, otherDef))
                         return 0;
         }
     }
