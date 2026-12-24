@@ -138,7 +138,7 @@ static __forceinline Tuple *NextOf(Tuple *t)
 }
 
 // Gives what the block costs in tuples, or -1 when it does not fit into the group.
-// @ 0x10102e80 open 97% regalloc: with cse L44#2 off (result->sym) all instructions but one agree: the spill of `compare` after `compare = offset` is stored from ecx in the original and from esi here. Tried: a second variable for the first tuple, the range test in a helper that returns or changes `compare`, other orders of the three assignments, every cse and copyprop site off, registers and prio of compare, offset and convert, profile counts
+// @ 0x10102e80 forced 0,1,2,3,4,5,6,7,75,76,16,17,18,20,21,22,23,24,25,26,27,30,46,47,59,60,61,67,62,8,14,9,10,11,12,28,29,63,64,68,69,71,72,73,74,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,15,65,66~,13,48,49,50,51,52,53,54,56,55,57,58,70/19; cse L44#2 off
 int btopt::BtCheckBlock(tagBLOCK *block)
 {
     int arcs = 0;
@@ -193,8 +193,12 @@ int btopt::BtCheckBlock(tagBLOCK *block)
     else
         return -1;
     if (value->kind != 2) {
-        // value - low <= high - low, a range of values
-        if (!KindIn(value, 6) || value->sym->kind != 3)
+        // value - low <= high - low, a range of values. One test per return: a return behind an || is placed after
+        // the whole branch, and `compare = offset` then ends in a jump, which keeps its spill from being stored from
+        // offset's register.
+        if (!KindIn(value, 6))
+            return -1;
+        if (value->sym->kind != 3)
             return -1;
         if ((compare->type.bits & 0x1f000) != 0x2000)
             return -1;
@@ -202,15 +206,23 @@ int btopt::BtCheckBlock(tagBLOCK *block)
             return -1;
         Tuple *offset;
         offset = Tuple::FindPrevInstrBB(compare);
-        if (!offset || offset->opcode != 0x52d)
+        if (!offset)
+            return -1;
+        if (offset->opcode != 0x52d)
             return -1;
         Tuple *minuend = offset->src;
-        if (minuend->kind != 2 || KindOf(NextOf(minuend)) != 7)
+        if (minuend->kind != 2)
+            return -1;
+        if (KindOf(NextOf(minuend)) != 7)
             return -1;
         if (TypeOf(minuend) != TypeOf(SourceOf(offset)->next))
             return -1;
         Tuple *difference = offset->dst;
-        if (!difference || !KindIn(difference, 6) || !difference->sym->def)
+        if (!difference)
+            return -1;
+        if (!KindIn(difference, 6))
+            return -1;
+        if (!difference->sym->def)
             return -1;
         if (compare != Tuple::FindUse(offset, 0))
             return -1;

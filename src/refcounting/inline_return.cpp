@@ -38,12 +38,11 @@ __declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
     field_14 = (field_14 & 3) | (value << 2);
 }
 
-// @ 0x1008d3b0 open 97% regalloc: with c2force's `prio _p$1 last` everything agrees but the block order and one unused stack slot: p gets a slot of its own although it is never stored (frame 0x14, not 0x10), and c2force refuses to join it with another one (all are live together). Not found: a spelling without that slot (a cursor of its own behind the null test, helpers for either loop, one cursor for both, barriers), nor another allocation order (each of p, list, old, target and the key at every place)
+// @ 0x1008d3b0 forced counts entry=1000 fill L6=1/9 L12=1/0; speed off; prio _p$1 last
 void RefCounting::FixupInlineReturn(Tuple *instr, Tuple *operand)
 {
     int key = LifetimeOf(operand);
-    int oldKey = LifetimeOf(instr->dst);
-    RefLifetimeInfo *old = lifetimes[oldKey];
+    RefLifetimeInfo *old = lookup(LifetimeOf(instr->dst));
     RefLifetimeInfo *target = lookup(key);
     RefList *list = old->definitions;
     for (RefList *p = old->definitions; p; p = p->next) {

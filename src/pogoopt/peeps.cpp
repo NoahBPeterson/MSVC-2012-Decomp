@@ -132,9 +132,11 @@ static __forceinline int IsMemRef(unsigned char kind)
     return mask;
 }
 
-// With `reg t821 ecx; reg t824 ecx; reg _changed$1 esi; reg _end$1#1 eax; reg _end$1#2 edx; prio _next$1 70;
-// spill _next$1#2` all but three instructions are the original's: it loads t->next into ecx, stores it in next and copies
-// ecx to edi for branch; here the load goes through edx, and branch is read from next's stack slot.
+// With `prio _next$1 70; reg _next$1#1 ecx; spill _next$1#2; reg _end$1#2 edx` all but the first read of t->next is the
+// original's: here it goes through edx, and branch is read from next's stack slot. With `reg _next$1 ecx` alone that read
+// and the registers of end and changed are right, but next also stays in ecx where it is written and read later.
+// In a whole-program build with FindNextLabelOrInstr's body beside it, changed goes to esi with no line, and end to edx
+// with `prio _next$1 70` alone.
 // @ 0x10215080 open 96% regalloc: next lives in ecx until branch is copied from it, and in memory from then on
 void __fastcall PogoOptPeeps(tagFUNC *func)
 {
@@ -200,10 +202,12 @@ void __fastcall PogoOptPeeps(tagFUNC *func)
                     continue;
             }
             Tuple *after = Tuple::FindNextInstr(secondBranch);
-            if (Tuple::ListUsesReg(after, second->dst->reg))
+            tagSYM *reg = second->dst->reg;               // a variable: its address goes through ecx, as in the original
+            if (Tuple::ListUsesReg(after, reg))
                 continue;
             after = Tuple::FindNextInstr(BranchTarget(secondBranch));
-            if (Tuple::ListUsesReg(after, second->dst->reg))
+            reg = second->dst->reg;
+            if (Tuple::ListUsesReg(after, reg))
                 continue;
             Tuple::MoveBefore(t, second);
             Tuple::MoveBefore(t, secondBranch);

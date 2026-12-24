@@ -17,9 +17,9 @@ struct MdLabelInfo {
     unsigned char field_24;                         // +0x24
 };
 
-unsigned __fastcall MapOpcode(unsigned op);
+unsigned long __fastcall MapOpcode(unsigned long op);
 
-// @ 0x101ace70 open 98% other: the range test of the switch: the original tests 0x6af with je ahead of ja, here ja comes first (with 0x6af tested by an if ahead of the switch the order is right, but the table index is then made with add -0x634 for sub 0x634); with that the block order is all that is left. Counts on the switch and on the range checks do not turn it
+// @ 0x101ace70 forced 0,1,2,3,4,12,11,5,6,7,8,9,10,14,15,16,17,13,18,19,20,21,22,23,24,25; counts entry=1000 L4#1=100/1 L7#1=100/1 v@1=22:600,28:135 fill; speed off
 long __fastcall WvmMdAdjustBranchLength(Tuple **pt, long offset, unsigned char condition, long delta)
 {
     Tuple *t = *pt;
