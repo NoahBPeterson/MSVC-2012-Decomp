@@ -9,9 +9,13 @@ enum TyFEAlign { };
 class TupleType {
 public:
     unsigned bits;                  // bits 0..11: size, 12..16: base type
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
-    int __fastcall IsLessPreciseThan(TupleType other) const;
-    void __fastcall Init(TyBaseType base, unsigned short size, TyFEAlign align);
+    int IsLessPreciseThan(TupleType other) const;
+    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+private:
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
 struct tagSYM;
@@ -66,50 +70,56 @@ void __fastcall SymFree(tagSYM *);
 tagSYM *__fastcall SymMakeTmpReg(TupleType);
 void __fastcall SymSetSyDef(tagSYM *, Tuple *);
 
-// @ 0x1004beb0 open 82% regalloc: type stays in [ebp+8] instead of esi (the leaf FixIval and OptPopCvt take it from memory), the paren branch keeps its own copy of the leaf handling, and TupleType::Init gets push 0 where the original pushes ecx; layout: the profiled block order
+static __forceinline int IsOneOf(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0xffe;
+    return mask;
+}
+
+static __forceinline int IsSigned(TupleType type)
+{
+    int isSigned = (type.bits & 0x1f000) == 0x1000;
+    return isSigned;
+}
+static __forceinline int SameSign(TupleType a, TupleType b)
+{
+    int first = IsSigned(a);
+    int second = IsSigned(b);
+    return first == second;
+}
+
+// The constant s can have the type of the conversion: give it that type. A constant that only fits
+// unsigned makes the type unsigned under a right shift of a signed value.
+static __forceinline int PopCvtOfConstant(Tuple *instr, Tuple *s, TupleType &type)
+{
+    TupleType newType = type;
+    if (instr->opcode == 0x531 && (instr->type.bits & 0x1f000) == 0x1000
+        && Tuple::FixIval(s->value, newType) != s->value)
+        newType = TupleType((TyBaseType)2, (unsigned short)(type.bits & 0xfff), (TyFEAlign)0);
+    if (Tuple::FixIval(s->value, newType) != s->value)
+        return 0;
+    s->type = newType;
+    type = newType;
+    return 1;
+}
+
+// @ 0x1004beb0 open 97% layout: everything but one branch agrees with `conv Init dead=3; frame align pad; reg first ecx; reg second eax; reg t546 ecx; reg t547 ecx` and layout 0,1,2,3,8,13,14,19,29,30,36,4,16,17,18,35,9,10,11,12,5,6,7,20,21,22,23,28,15,31,32,33,24,26,27,25/34: when the operand is no conversion (opcode not 0x514) the original goes through the reload of src that the other failures share, ours jumps past it (eax still holds src there). Forcing src, a barrier, __assume and other shapes of the loop do not change it
 Tuple *__fastcall OptTryBinPopCvt(Tuple *instr, Tuple *src, TupleType type, Tuple *parent)
 {
-    Tuple *s = instr->src;
-    if (!s)
-        return 0;
-    do {
+    for (Tuple *s = instr->src; s; s = s->next) {
         if (s == src)
             continue;
-        if (s->kind == 7) {
-            if (instr->opcode == 0x531) {
-                if ((instr->type.bits & 0x1f000) == 0x1000) {
-                    if (Tuple::FixIval(s->value, type) != s->value) {
-                        TupleType t;
-                        t.Init((TyBaseType)2, (unsigned short)(type.bits & 0xfff), (TyFEAlign)0);
-                        type = t;
-                    }
-                }
-            }
-            if (Tuple::FixIval(s->value, type) != s->value)
-                continue;
-            s->type = type;
-        } else if (s->opcode == 0x514) {
-            if (type.IsLessPreciseThan(s->src->type))
-                continue;
-            if (((type.bits & 0x1f000) == 0x1000) != ((s->src->type.bits & 0x1f000) == 0x1000))
-                continue;
+        if (s->kind == 7
+            || (s->opcode == 0x514 && !type.IsLessPreciseThan(s->src->type)
+                && SameSign(type, s->src->type))) {
             if (s->kind == 7) {
-                if (instr->opcode == 0x531) {
-                    if ((instr->type.bits & 0x1f000) == 0x1000) {
-                        if (Tuple::FixIval(s->value, type) != s->value) {
-                            TupleType t;
-                            t.Init((TyBaseType)2, (unsigned short)(type.bits & 0xfff), (TyFEAlign)0);
-                            type = t;
-                        }
-                    }
-                }
-                if (Tuple::FixIval(s->value, type) != s->value)
+                if (!PopCvtOfConstant(instr, s, type))
                     continue;
-                s->type = type;
             } else {
                 if (!(s->opcode == 0x514 && !type.IsLessPreciseThan(s->src->type)))
                     assert(g_1002a638, 0x914);
-                if (TupleType::EquivType(s->src->type, type)) {
+                Tuple *inner = s->src;
+                if (TupleType::EquivType(inner->type, type)) {
                     s = OptLiftSrc(s, instr);
                 } else {
                     s->type = type;
@@ -118,10 +128,10 @@ Tuple *__fastcall OptTryBinPopCvt(Tuple *instr, Tuple *src, TupleType type, Tupl
                     tagSYM *tmp = SymMakeTmpReg(type);
                     dst->sym = tmp;
                     dst->type = type;
-                    if (!tmp->base->field_10)
-                        tmp->field_18 = s;
-                    else
+                    if (tmp->base->field_10)
                         SymSetSyDef(tmp, s);
+                    else
+                        tmp->field_18 = s;
                     s = OptPushShortConvertWayDown(s, instr);
                 }
             }
@@ -132,14 +142,14 @@ Tuple *__fastcall OptTryBinPopCvt(Tuple *instr, Tuple *src, TupleType type, Tupl
         Tuple::UnlinkSrc(instr, s);
         Tuple::UnlinkSrc(instr, src);
         Tuple *t = Tuple::MakeTmpBinary(instr->opcode, instr->type, s, src, 0, 0);
-        if (!((1u << t->kind) & 0xffe)) {
+        if (!IsOneOf(t)) {
             Tuple::DetachInstrMemRefRegs(t);
             *(unsigned char *)&t->sym = 2;
         }
         Tuple::AppendSrc(instr, t);
         OptPopCvt(t, src, type, instr);
         return instr;
-    } while (s = s->next);
+    }
     return 0;
 }
 
