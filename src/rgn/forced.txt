@@ -5,6 +5,7 @@ rgn/region_walk.cpp  ?RgnNextTupInRgn@@YIPAVTuple@@PAV1@PAUtagREGION@@@Z  100e06
 rgn/subq_100fe110.cpp  ??$_Buynode@ABQAUtagLOCBLK@@@?$_Tree_buy@PAUtagLOCBLK@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@std@@QAEPAU?$_Tree_node@PAUtagLOCBLK@@PAX@1@ABQAUtagLOCBLK@@@Z  100fe110  frame align pad
 rgn/library_tree.cpp  ?_Buynode0@?$_Tree_buy@PAUtagLOCBLK@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@std@@QAEPAU?$_Tree_node@PAUtagLOCBLK@@PAX@2@XZ  100fe140  frame align pad
 rgn/library_tree.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@PAUtagLOCBLK@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@std@@@std@@QAEPAU?$_Tree_node@PAUtagLOCBLK@@PAX@2@XZ  100fe180  frame align pad
+rgn/subq_100fe1b0.cpp  ?RgnSetParentLocBlkSet@@YIXPAUtagFUNC@@PAUtagLOCBLK@@F@Z  100fe1b0  0,1,2,15,3,4,5,7,8,9,10,14~,6/11,12,13; frame align pad; prio t271 last
 rgn/library_tree.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@PAUtagLOCBLK@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@Z  100fe270  frame align pad
 rgn/subq_100fe360.cpp  ??$_Insert_nohint@ABQAUtagLOCBLK@@U_Nil@std@@@?$_Tree@V?$_Tset_traits@PAUtagLOCBLK@@U?$less@PAUtagLOCBLK@@@std@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@PAUtagLOCBLK@@@std@@@std@@@std@@_N@1@_NABQAUtagLOCBLK@@U_Nil@1@@Z  100fe360  0,6,7,8,9,14/1,2,3,4,5,10,11,12,13
 rgn/containedby.cpp  ?RgnIs1ContainedBy2@@YIHPAUtagREGION@@0@Z  101036f0  0,1,2,15,3,7,8,9,13,14,16,17,4,5,6,10,11,12

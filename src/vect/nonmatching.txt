@@ -3,13 +3,23 @@
 101606e0  open  60% layout: rare blocks were moved away; register masks and block order differ
 101620a0  open  layout: rare blocks were moved away; the build's register allocation also differs
 10163320  open  61% other: the many profile-split diagnostic returns and the STL set lookup keep this from being byte-exact
+1016e4d0  open  -
 10173ff0  open  other: profiled block order and the add-eax,8 TLS addressing keep this from being byte-exact
 10174850  open  98% other: the original's _Xlength_error block is a cold piece folded into 0x100cef40's, so it is outside this function's recorded bytes; with layout:*/1 forced it matches except that cold piece count
 10174dc0  open  89% regalloc: the second kind shift is merged into the first (test eax, eax after one and eax, 6 where the original shifts twice), other and kind sit in ebx and dl where the original keeps them in edx and bl, p->prev is loaded and tested in a register where the original compares it in memory and loads it again, and the false and true returns are not moved to the cold area
+10174e50  open  -
 10175100  open  77% other: the access-record walk, the opcode switch and the type-class filter are reconstructed from the listing; the original's second symbol-compare loop and its 0xfff/0x10 mask spills are not matched
+10175a20  open  -
+10176f40  open  -
+101a3e20  open  -
+101a3ef0  open  -
 101a3fa0  open  93% regalloc: edx now holds `target` over both calls; left: the original loads last->prev again at each use, this build once
+101a7350  open  -
+101a9de0  open  -
 101afdf0  open  other: the rebuilt branch/compare chain uses a different frame and register assignment than the profiled original
 101b1280  open  layout: rare blocks were moved away; the TLS flags and inline constants also differ
+101e7ce0  open  -
+101e7ef0  open  -
 101e88c0  open  other: std::string with UTCPoolAllocator cannot be reproduced with the public headers
 101ea2a0  open  76% frame: whole body in ltcg; original aligns esp (and esp,-8 / sub esp,0x14) and keeps t and tmp in edi and esi
 101ea8f0  open  other: many nested loops over instruction chains, too large to reproduce byte-exactly here

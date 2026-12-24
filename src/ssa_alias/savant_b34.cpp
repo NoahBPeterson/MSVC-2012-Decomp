@@ -1,3 +1,4 @@
+// build: /O2
 // SSA setup and web marking, from ssa_alias.obj.
 #include "tuple.h"
 #include <intrin.h>
@@ -69,37 +70,44 @@ struct SsaTls {
     int field_114f8;        // 0x114f8
 };
 
-extern "C" int _tls_index;
+extern __declspec(thread) SsaTls tls_0;
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 extern const unsigned long RegAttrib[];
 
 void __fastcall SsaOptInitializeInstr(Tuple *t, int n);
 void __fastcall SsaComputeDomTree(tagFUNC *func);
 
-// @ 0x10084820 open 76%
+// Whether the operand's kind is one of those in the mask. The mask is kept in a local: the original tests it with an `and`.
+static __forceinline int KindIn(unsigned char kind, int kinds)
+{
+    int mask = (1 << kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// @ 0x10084820 open 89% regalloc: with the kind mask's shift kept twice (cse L45#1, L45#2 off) and block, t, u, flag, max and func forced to the original's registers only the reload of flag differs: the original restores ebx on the two exits of the cold list walks, this build at the bottom of the tuple loop; it wants the profile's block counts
 void __fastcall SsaOptInitialize(tagFUNC *func, int *out1, int *out2, int flag)
 {
-    SsaTls *tls = (SsaTls *)((void **)__readfsdword(0x2c))[_tls_index];
-    tls->field_114d4 = 0;
-    tls->field_114d8 = 0;
-    tls->field_114f8 = 0;
-    tls->field_114a8 = 0;
-    tls->field_114ac = 0;
-    tls->field_114b0 = 0;
-    tls->field_114b4 = 0;
-    tls->field_11498 = 0;
+    tls_0.field_114d4 = 0;
+    tls_0.field_114d8 = 0;
     *out2 = 0;
     int max = 0;
+    tls_0.field_114f8 = 0;
+    tls_0.field_114a8 = 0;
+    tls_0.field_114ac = 0;
+    tls_0.field_114b0 = 0;
+    tls_0.field_114b4 = 0;
+    tls_0.field_11498 = 0;
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
-        int count = 0;
-        tagARC *arc = block->incoming;
         block->field_6c = 0;
         block->field_74 = 0;
         block->field_70 = 0;
-        while (arc) {
-            arc = arc->nextIn;
+        int count = 0;
+        for (tagARC *arc = block->incoming; arc; arc = arc->nextIn)
             ++count;
-        }
         block->flags &= ~0x10;
         block->field_98 = count;
         if (block->incoming && block->incoming->nextIn)
@@ -109,7 +117,7 @@ void __fastcall SsaOptInitialize(tagFUNC *func, int *out1, int *out2, int flag)
                 if (t->kind == 0xe)
                     block->flags |= 0x10;
                 SsaOptInitializeInstr(t, flag);
-                if (t->kind == 0x15 && t->opcode != 0x520 && t->opcode != 0x521 &&
+                if (t->kind == 0x15 && t->opcode != 0x521 && t->opcode != 0x520 &&
                     t->opcode != 0x522 && t->opcode != 0x523) {
                     for (Tuple *u = t->condSetterList; u; u = u->next)
                         if (u->flags & 1)
@@ -126,7 +134,7 @@ void __fastcall SsaOptInitialize(tagFUNC *func, int *out1, int *out2, int flag)
                     u->prev = 0;
                     u->field_14 = 0;
                     unsigned char k = u->kind;
-                    if (((1u << k) & 6) || ((1u << k) & 0x60)) {
+                    if (KindIn(k, 6) || KindIn(k, 0x60)) {
                         if (k != 1 || !u->reg || u->reg->kind != 1 ||
                             !(RegAttrib[u->reg->field_20] & 4))
                             ++max;
@@ -135,16 +143,19 @@ void __fastcall SsaOptInitialize(tagFUNC *func, int *out1, int *out2, int flag)
             }
         }
     }
-    tls->field_114a8 += max + 0x20;
-    tls->field_114a8 *= 2;
-    tls->field_114ac = tls->field_114a8 / 2;
+    tls_0.field_114a8 += max + 0x20;
+    _ReadWriteBarrier();
+    tls_0.field_114a8 *= 2;
+    tls_0.field_114ac = tls_0.field_114a8 / 2;
+    _ReadWriteBarrier();
     if (flag)
-        tls->field_114a8 *= 2;
-    tls->field_11498 = tls->field_114a8;
-    tls->field_114e4 = 0;
-    *out1 = tls->field_114d4;
+        tls_0.field_114a8 *= 2;
+    _ReadWriteBarrier();
+    tls_0.field_11498 = tls_0.field_114a8;
+    tls_0.field_114e4 = 0;
+    *out1 = tls_0.field_114d4;
     if (*out2) {
         SsaComputeDomTree(func);
-        *out1 = tls->field_114d4;
+        *out1 = tls_0.field_114d4;
     }
 }
