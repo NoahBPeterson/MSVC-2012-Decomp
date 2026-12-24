@@ -2,7 +2,7 @@
 // Killing the values that an instruction's destinations may overwrite.
 #include "tuple.h"
 #include <intrin.h>
-#pragma intrinsic(_BitScanForward)
+#pragma intrinsic(_BitScanForward, _ReadWriteBarrier)
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_clear_masks[];
@@ -53,7 +53,7 @@ struct tagOPTRENAME {
 };
 struct ThreadState {
     char field_50[0x11460 - 0x50];                      // 0x50, where the file's own link puts it
-    tagOPTRENAME **renames;                             // 0x11460, the top of the rename stacks, by number
+    tagOPTRENAME ** renames;                             // 0x11460, the top of the rename stacks, by number
     int field_11464;
     tagOPTRENAME **definitions;                         // 0x11468
     int field_1146c[3];
@@ -73,6 +73,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
     return kind;
 }
 
+// The assumption keeps the compiler from using what it knows of the kind after the comparison.
 static __forceinline bool IsKind(unsigned char kind, int wanted)
 {
     unsigned char copy = kind;
@@ -83,12 +84,11 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
 // Whether the leaf is a temporary or a variable nothing else can reach.
 static __forceinline bool IsUnaliased(Tuple *leaf)
 {
-    unsigned char type = KindOf(leaf);
     if (NoCodeGenPass.value)
-        return type == 1 || type == 2 && (leaf->sym->field_44 & 4);
-    if (type == 1)
+        return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4);
+    if (leaf->kind == 1)
         return true;
-    if (type != 2)
+    if (leaf->kind != 2)
         return false;
     tagSYM *sym = leaf->sym;
     if (sym->symbol->field_10)
@@ -198,7 +198,9 @@ static __forceinline Tuple *ValueLeaf(tagOPTRENAME *top)
     if (leaf->kind == 7) {
         Tuple *instr = leaf->ud_link;
         int number = leaf->field_28;
-        tagOPTRENAME **table = (instr->flags & 8) ? tls_50.renames : tls_50.definitions;
+        // Through a pointer: with tls_50 named twice the two loads of the tables share more than in the original.
+        ThreadState *state = &tls_50;
+        tagOPTRENAME **table = (instr->flags & 8) ? state->renames : state->definitions;
         tagOPTRENAME *value = table[number];
         while (value && KindOf(value->leaf) == 7)
             value = value->older;
@@ -207,7 +209,7 @@ static __forceinline Tuple *ValueLeaf(tagOPTRENAME *top)
     return leaf;
 }
 
-// @ 0x100dc910 open 90% regalloc: the original keeps dst in esi and the position's node in memory, ours the node in esi; it also joins the three "no more bits" exits before the test of the loop, ours jumps out of it, and reads the thread block once for each destination. Every crossjump, ftail, codemotion and headmerge site was tried
+// @ 0x100dc910 open 91% regalloc: the instructions agree but for registers with frame align pad and counts entry=1000 fill L17=1/99 (96%); then left are: the original keeps dst in esi all through and has the thread block and top in memory, where ours keeps the block or top in esi and stores dst. Forcing dst first, spills of top and of the block, and 50 more register lines did not bring that; the last cmp al, 2 is cmp al, al here until the block order is right
 void SsaOptKillReaching(Tuple *t, tagBLOCK *block, SSACLASS cls)
 {
     if (KindOf(t) == 0xe) {
@@ -222,11 +224,10 @@ void SsaOptKillReaching(Tuple *t, tagBLOCK *block, SSACLASS cls)
             else if (kind == 0xa)
                 SsaOptKillWithRegSet(dst, t, block);
         }
-        unsigned char type = dst->kind;
-        __assume(dst != 0);
-        if (type == 6 || type == 0xb || IsKind(type, 2) && !IsUnaliased(dst)) {
+        if (dst->kind == 6 || dst->kind == 0xb || IsKind(dst->kind, 2) && !IsUnaliased(dst)) {
             tagSBVNEXTPOS pos;
-            for (unsigned long i = SbvNextEx(tls_50.killed, &pos); i != ~0UL; i = NextInSet(&pos)) {
+            // The barrier keeps the end test one place that every path of NextInSet comes to.
+            for (unsigned long i = SbvNextEx(tls_50.killed, &pos); i != ~0UL; i = NextInSet(&pos), _ReadWriteBarrier()) {
                 tagOPTRENAME *top = tls_50.renames[i];
                 if (top && top->state != 3 && ItfPartialInterf(dst, ValueLeaf(top))) {
                     top->state = 3;
