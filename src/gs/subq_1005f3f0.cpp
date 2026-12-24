@@ -1,6 +1,6 @@
 // GSOpt (gs.obj): works out whether a function needs its /GS cookie at all, and records for its callers which of its
 // pointer parameters are written through within known bounds.
-// build: /GS
+// build: ltcg /GS /Ob1
 struct tagSYM;
 struct tagSYMTAB;
 enum tagMEMPOOL { MEMPOOL_FUNC = 5, MEMPOOL_GS = 6 };
@@ -15,6 +15,7 @@ struct tagPARAMPTRGSINFO {
 #define NO_PARAMETER 0x1f
 #define UNKNOWN_OFFSET 0xffff
 
+struct SymInfo;
 // What the interprocedural pass found out about a function; written only while CanWriteRealValue says so.
 class BottomUpInformation {
     char field_0[0x24];
@@ -24,32 +25,34 @@ class BottomUpInformation {
 
     bool CanWriteRealValue();
 public:
-    void set_ipParamPtrGSInfo(tagPARAMPTRGSINFO *infos)
-    {
-        if (CanWriteRealValue())
-            ipParamPtrGSInfo = infos;
-    }
-    void set_ipParamPtrGSInfoCount(unsigned char count)
-    {
-        if (CanWriteRealValue())
-            ipParamPtrGSInfoCount = count;
-    }
+    static void set_ipParamPtrGSInfo(SymInfo *info, tagPARAMPTRGSINFO *infos);
+    static void set_ipParamPtrGSInfoCount(SymInfo *info, unsigned char count);
 };
 struct SymInfo {
     char field_0[0x50];
     BottomUpInformation bottomUp;           // 0x50
 };
+inline void BottomUpInformation::set_ipParamPtrGSInfo(SymInfo *info, tagPARAMPTRGSINFO *infos)
+{
+    if (info->bottomUp.CanWriteRealValue())
+        info->bottomUp.ipParamPtrGSInfo = infos;
+}
+inline void BottomUpInformation::set_ipParamPtrGSInfoCount(SymInfo *info, unsigned char count)
+{
+    if (info->bottomUp.CanWriteRealValue())
+        info->bottomUp.ipParamPtrGSInfoCount = count;
+}
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x1c];
     int size;
     unsigned flags;                         // 0x20
-    char field_24[0x10];
+    char field_24[4];
+    unsigned hash;                          // 0x28
+    char field_2c[8];
     unsigned char kind;                     // 0x34; 1: a variable
     char field_35[0xa];
-    unsigned char : 1;                      // 0x3f
-    unsigned char storage : 3;              //       1: automatic, 3: parameter
-    unsigned char : 4;
+    unsigned char storageBits;              // 0x3f; bits 1 to 3, 1: automatic, 3: parameter
     char field_40[0x18];
     SymInfo *info;                          // 0x58
 };
@@ -69,7 +72,9 @@ class Tuple {
 public:
     void *field_0;
     Tuple *next;                            // 0x04
-    char field_8[0x24];
+    char field_8[0x1c];
+    tagSYM *sym;                            // 0x24
+    int field_28;
     Tuple *parameters;                      // 0x2c
 
     static Tuple *FindNext(Tuple *t, unsigned char kind);
@@ -91,7 +96,8 @@ struct tagFUNC {
     char field_6c[0x78];
     unsigned : 1;                           // 0xe4
     unsigned needsCookie : 1;
-    unsigned : 2;
+    unsigned : 1;
+    unsigned field_e4_3 : 1;
     unsigned hasUnsafeUse : 1;
     unsigned : 7;
     unsigned field_e4_12 : 1;
@@ -125,7 +131,7 @@ struct ThreadState {
     char field_dd04[0x123f4 - 0xdd04];
     int field_123f4;                        // 0x123f4
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite {};
 template <class T, class Policy> class AccessControlled {
@@ -136,14 +142,70 @@ extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
-unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 bool GSOptAnalyzeFunc(tagFUNC *func, int count, tagPARAMPTRGSINFO *const infos, tagBV *unsafe);
-int GSBufferCandidate(tagFUNC *func, tagSYMBOL *local);
 tagSYMBOL *foreach_ssr(tagSYMTAB *table, tagSYMBOL *previous);
-tagSYM *SSGetBESym(tagSYMBOL *sym);
 void SymFree(tagSYM *sym);
 char *getmem(unsigned pool, unsigned size);
 void freemem(tagMEMPOOL pool);
+
+// The queries below have their matched bodies in bitvect, tuple and buffercandidate.cpp. They only read memory: the
+// link knows it, so the code here keeps what it read in registers over these calls.
+struct SparseWord {                         // a node of a sparse bit vector
+    unsigned long firstBit;
+    unsigned long bits[2];
+    SparseWord *next;
+};
+extern const unsigned long BIT_masks[][2];
+
+__declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
+{
+    SparseWord *n = (SparseWord *)bv->head;
+    while (n && n->firstBit < (bit & ~63))
+        n = n->next;
+    if (!n || n->firstBit != (bit & ~63))
+        return 0;
+    return ((n->bits[0] & BIT_masks[bit & 63][0]) | (n->bits[1] & BIT_masks[bit & 63][1])) != 0;
+}
+
+__declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *local)
+{
+    if (func->symbol->flags & 0x10000000)
+        return 0;
+    if (!(local->flags & 0x4000000))
+        return 0;
+    if (func->field_e4_3)
+        return 1;
+    return local->size > 4;
+}
+
+__declspec(noinline) int Tuple::GetParameterNumberFromSym(Tuple *entry, tagSYM *sym)
+{
+    sym = sym->base;
+    int number = 1;
+    for (Tuple *param = entry->parameters; param; param = param->next, ++number)
+        if (sym == param->sym->base)
+            return number;
+    return -1;
+}
+
+__declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
+{
+    FESYMMAP *map = &tls_0.symbols;
+    __assume(map != 0);
+    FESYMMAP::MapEntry *entry = map->buckets[sym->hash & 0x3ff];
+    while (entry && entry->sym != sym)
+        entry = entry->next;
+    return entry ? entry->beSym : 0;
+}
+
+__declspec(noinline) tagSYM *Tuple::GetParameter(Tuple *entry, int index)
+{
+    int number = 1;
+    for (Tuple *param = entry->parameters; param; param = param->next, ++number)
+        if (number == index)
+            return param->sym;
+    return SSGetBESym(entry->sym->symbol);
+}
 
 // SSGetBESym in line.
 __forceinline tagSYM *GetBackendSym(tagSYMBOL *sym)
@@ -151,10 +213,26 @@ __forceinline tagSYM *GetBackendSym(tagSYMBOL *sym)
     FESYMMAP::MapEntry *entry = tls_0.symbols.GetEntry(sym, false, false);
     return entry ? entry->beSym : 0;
 }
-static __forceinline bool IsAuto(tagSYMBOL *sym) { return sym->kind == 1 && sym->storage == 1; }
-static __forceinline bool IsParameter(tagSYMBOL *sym) { return sym->kind == 1 && sym->storage == 3; }
+// By-value reads of a symbol; the __assume keeps them int-sized compares, as in the original.
+static __forceinline int Kind(tagSYMBOL *sym)
+{
+    int kind = sym->kind;
+    __assume(kind >= 0);
+    return kind;
+}
+static __forceinline int Storage(tagSYMBOL *sym)
+{
+    int storage = (sym->storageBits >> 1) & 7;
+    __assume(storage >= 0);
+    return storage;
+}
+static __forceinline int IsVariable(int kind, tagSYMBOL *sym)
+{
+    return kind == 1 && (Storage(sym) == 1 || Storage(sym) == 3);
+}
+static __forceinline int IsParameter(int kind, tagSYMBOL *sym) { return kind == 1 && Storage(sym) == 3; }
 
-// @ 0x1005f3f0 open 85% inline: whole body from the original; repeated reads of the symbol fields are shared here
+// @ 0x1005f3f0 forced 0,1,72,2,3,4,5,6,7,8,9,10,11,12,14,15,44,45,46,47,54,55,56,57,58,59,60,61,62,63,64,65,66,67,69,71,16,18,19,21,22,23,25,26,27,29,33,34,35,36,37,38,39,40,42,17~,28~,48,49,50,52,30,32,70,13,31,68,20,41,43,51,53,24; conv ?GSOptAnalyzeFunc@@YI_NPAUtagFUNC@@HQAUtagPARAMPTRGSINFO@@PAUtagBV@@@Z dead=1; conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; order 26 5 < 2
 void GSOpt(tagFUNC *func, int keepInfo)
 {
     int count = 0;
@@ -178,27 +256,37 @@ void GSOpt(tagFUNC *func, int keepInfo)
         infos[i].offset = 0;
     }
     func->hasUnsafeUse = GSOptAnalyzeFunc(func, count, infos, unsafe);
-    int dropCookie = func->hasUnsafeUse ? 0 : 1;
-    int record = 1;
+    int used = 0;
+    int dropCookie = 1;
+    if (func->hasUnsafeUse)
+        dropCookie = 0;
+    int record;
     if (keepInfo || !CGnodes.value || tls_0.field_dd00)
         record = 0;
+    else
+        record = 1;
 
-    int used = 0;
     tagSYMBOL *next;
     for (tagSYMBOL *sym = foreach_ssr(func->symbols, 0); sym; sym = next) {
         next = foreach_ssr(func->symbols, sym);
-        if (!IsAuto(sym) && !IsParameter(sym))
+        if (Kind(sym) != 1)
             continue;
-        if (!GetBackendSym(sym) || !GetBackendSym(sym)->symbol)
+        int first = Storage(sym);
+        if (first != 1 && first != 3)
             continue;
-        tagSYM *base = GetBackendSym(sym)->base;
-        if ((IsAuto(sym) || IsParameter(sym)) && GSBufferCandidate(func, sym)) {
+        if (!GetBackendSym(sym))
+            continue;
+        tagSYM *backend = GetBackendSym(sym);
+        if (!backend->symbol)
+            continue;
+        tagSYM *base = backend->base;
+        if (IsVariable(Kind(sym), sym) && GSBufferCandidate(func, sym)) {
             if (!SbvTestBit(unsafe, base->number))
                 sym->flags &= ~0x4000000;
             else
                 dropCookie = 0;
         }
-        if (IsParameter(sym) && record && sym != func->returnSymbol) {
+        if (IsParameter(Kind(sym), sym) && record && sym != func->returnSymbol) {
             int number = Tuple::GetParameterNumberFromSym(entry, base);
             if (base->field_b_5 && !SbvTestBit(unsafe, base->number)
                 && (!infos[number].countArg
@@ -214,6 +302,7 @@ void GSOpt(tagFUNC *func, int keepInfo)
     }
 
     if (record) {
+        tagSYMBOL *symbol = func->symbol;
         if (infos[0].index && !SbvTestBit(unsafe, 0)
             && !SbvTestBit(unsafe, Tuple::GetParameter(entry, infos[0].index)->number)
             && (!infos[0].countArg
@@ -226,14 +315,13 @@ void GSOpt(tagFUNC *func, int keepInfo)
             infos[0].offset = UNKNOWN_OFFSET;
             infos[0].scale = 0x3f;
         }
-        func->symbol->info->bottomUp.set_ipParamPtrGSInfoCount(used);
+        BottomUpInformation::set_ipParamPtrGSInfoCount(symbol->info, used);
         if (used) {
             tagPARAMPTRGSINFO *list = (tagPARAMPTRGSINFO *)getmem(MEMPOOL_FUNC, used * sizeof(tagPARAMPTRGSINFO));
-            func->symbol->info->bottomUp.set_ipParamPtrGSInfo(list);
-            list += used;
+            BottomUpInformation::set_ipParamPtrGSInfo(symbol->info, list);
             for (int i = 0; i <= count; i++)
                 if (infos[i].offset != UNKNOWN_OFFSET)
-                    *--list = infos[i];
+                    list[--used] = infos[i];
         }
     }
 
