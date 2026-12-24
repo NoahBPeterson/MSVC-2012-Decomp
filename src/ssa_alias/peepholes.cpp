@@ -386,69 +386,6 @@ static __forceinline bool TrackedSource(Tuple *leaf)
              (RegAttrib[leaf->reg->field_20] & 4));
 }
 
-// @ 0x101e5b10 open 89% regalloc: the source pointer stays in esi rather than edx across the lvalue helper and the two search loops have different block order
-__declspec(noinline) int SsaOptHshInstr(Tuple *t)
-{
-    unsigned sum = 0;
-    for (Tuple *src = t->src; src; src = src->next) {
-        if (!TrackedSource(src))
-            continue;
-        Tuple *def = src->prev;
-        if (def) {
-            if ((def->field_14 & 3) == 2 && ((1u << def->kind) & 6) && def->sym->field_18)
-                def = SsaDeriveLvalDef(def);
-        } else {
-            def = src;
-        }
-        sum += (unsigned)tls_11488[(unsigned)def->field_14 >> 2];
-    }
-    unsigned bucket = (sum + t->opcode) % 0xd3;
-    SsaHashNode *node = tls_11494[bucket];
-    if (Tuple::IsOpcodeCommutative(t->opcode)) {
-        // Each stored operand must match some operand of the incoming instruction.
-        int found = 0;
-        for (; node; node = node->next) {
-            if (node->tuple->opcode != t->opcode)
-                continue;
-            Tuple *a;
-            for (a = node->tuple->src; a; a = a->next) {
-                for (Tuple *b = t->src; b; b = b->next) {
-                    if (SsaCmpOpLeafs(a, b)) {
-                        found = 1;
-                        break;
-                    }
-                }
-                if (!found)
-                    break;
-                found = 0;
-            }
-            if (!a)
-                return node->hash;
-        }
-    } else {
-        // Equal opcodes supply the arity. The walk stops when either list ends.
-        for (; node; node = node->next) {
-            if (node->tuple->opcode != t->opcode)
-                continue;
-            Tuple *a = node->tuple->src, *b = t->src;
-            while (a && b) {
-                if (!SsaCmpOpLeafs(a, b))
-                    break;
-                a = a->next;
-                b = b->next;
-            }
-            if (!a || !b)
-                return node->hash;
-        }
-    }
-    node = (SsaHashNode *)getmem(0x17, sizeof(SsaHashNode));
-    node->hash = ++tls_114a4;
-    node->tuple = t;
-    node->next = tls_11494[bucket];
-    tls_11494[bucket] = node;
-    return tls_114a4;
-}
-
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
@@ -469,38 +406,4 @@ static __forceinline bool ScalarSource(Tuple *leaf)
     volatile unsigned char *kind = &sym->kind;
     return (*kind == 3 || *kind == 4 || *kind == 5 || *kind == 6)
         && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
-}
-
-// @ 0x101e60f0 open 91% frame: the original allocates one more slot and derives the rename table from the TLS block at offset eight
-__declspec(noinline) void SsaThreadKillActions(Tuple *t, tagOPTRENAME *renamed, int flag)
-{
-    for (Tuple *src = t->src; src; src = src->next) {
-        if (!TrackedSource(src))
-            continue;
-        if (flag == 2 && ScalarSource(src) && (src->field_14 & 3) == 1)
-            continue;
-        if (src->kind != 6 && !LeafKind(src))
-            continue;
-        if ((src->field_14 & 3) == 1)
-            continue;
-        Tuple *def = src->prev;
-        SsaKillObject *top;
-        if (def) {
-            if (ScalarSource(src) && (def->field_14 & 3) == 1)
-                continue;
-            if ((def->field_14 & 3) == 2)
-                def = SsaDeriveLvalDef(def);
-            top = tls_11484[(unsigned)def->field_14 >> 2];
-        } else {
-            top = tls_11484[(unsigned)src->field_14 >> 2];
-        }
-        tagKillAct *action = (tagKillAct *)getmem(0x18, sizeof(tagKillAct));
-        action->object = (SsaKillObject *)renamed;
-        tagKillAct *old = top->child;
-        top->child = action;
-        if (old)
-            action->next = old;
-        else
-            action->next = 0;
-    }
 }
