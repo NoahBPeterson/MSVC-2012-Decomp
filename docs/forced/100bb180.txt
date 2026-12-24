@@ -1,0 +1,17 @@
+# ExamineInlinee (0x100bb180), src/inline/savant_b69.cpp: the rest of its marker's lines. The profile counts of the helpers
+# that it has in line, from the branch counts measured in the original (c2scope tools/c2count.py), times 1000 and made to add up.
+# A side that never ran has 0.
+counts ??$CountSubstitutes@$00@@YIXPAUtagARGMAP@@AAH@Z entry=72994000 fill @3=20000 @4=45343000 @5=502000 @6=72492000 @1=45343000 @2=27651000
+counts ?HasSideEffect@@YIHPAVTuple@@@Z entry=456191000 fill @5=456191000 @6=0 @45=275700000 @46=17414000 @61=421508000 @62=17269000 @65=0 @66=17269000 @85=6962000 @86=10307000 @19=0 @20=0 @25=0 @26=0 @17=0 @18=0 @13=456191000 @14=0 @33=163077000 @34=293114000 @73=0 @74=17269000
+counts ??$KindMask@$00@@YIIPAVTuple@@I@Z entry=456191000 fill @5=456191000 @6=0
+counts ??$KindMask@$01@@YIIPAVTuple@@I@Z entry=456191000 fill @5=293114000 @6=163077000
+counts ??$KindMask@$05@@YIIPAVTuple@@I@Z entry=456113000 fill @5=293036000 @6=163077000
+counts ??$KindMask@$06@@YIIPAVTuple@@I@Z entry=55314000 fill @5=46000 @6=55268000
+counts ??$KindMask@$03@@YIIPAVTuple@@I@Z entry=1 fill @5=0 @6=0
+counts ??$KindMask@$08@@YIIPAVTuple@@I@Z entry=1 fill @5=0 @6=0
+counts ??$KindMask@$07@@YIIPAVTuple@@I@Z entry=55268000 fill @5=14000 @6=55254000
+counts ??$IsInteger@$02@@YIHABVTupleType@@@Z entry=14000 fill @1=0 @2=14000
+counts ??$KindMask@$02@@YIIPAVTuple@@I@Z entry=17269000 fill @5=17269000 @6=0
+counts ??$CountSubstitutes@$01@@YIXPAUtagARGMAP@@AAH@Z entry=482000 fill @3=0 @4=164000 @5=44000 @6=438000 @1=164000 @2=318000
+counts ??$CountSubstitutes@$02@@YIXPAUtagARGMAP@@AAH@Z entry=156000 fill @3=2000 @4=128000 @5=4000 @6=152000 @1=128000 @2=28000
+counts ??$KindMask@$04@@YIIPAVTuple@@I@Z entry=24829000 fill @5=24829000 @6=0

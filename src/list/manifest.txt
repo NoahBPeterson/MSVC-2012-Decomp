@@ -79,3 +79,4 @@ list/initializers.cpp  sub_10283ef0  10283ef0
 list/initializers.cpp  sub_10283f00  10283f00
 list/initializers.cpp  sub_10283f10  10283f10
 list/initializers.cpp  sub_10283f20  10283f20
+list/initializers.cpp  sub_10283f30  10283f30

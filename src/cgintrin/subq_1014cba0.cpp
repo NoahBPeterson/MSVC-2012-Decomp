@@ -11,10 +11,12 @@ public:
         unsigned short lowBits;
     };
     TupleType(TyBaseType base, unsigned short size) { Init(base, size, DefaultAlign); }
+    TupleType(unsigned all) : bits(all) {}
     TupleType(const TupleType &other) : bits(other.bits) {}
     TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 0x1f); }
     unsigned short Size() const { return lowBits & 0xfff; }
-    static bool EquivType(const TupleType &, const TupleType &);
+    // noalias: c2 knew that this comparison writes nothing, and keeps values in registers over the call.
+    static __declspec(noalias) bool EquivType(const TupleType &, const TupleType &);
 };
 
 class Tuple;
@@ -74,26 +76,33 @@ static __forceinline int IsInteger(const TupleType &type)
     return mask;
 }
 
-// A float, or an XMM register of them.
+// A float, or an XMM register of them. The bits are read once.
 static __forceinline int IsFloatOrXmm(const TupleType &type)
 {
-    TyBaseType base = type.BaseType();
-    return base == FloatType || TupleType::EquivType(type, g_103fa5f4) || base == XmmFloatType && type.Size() <= 16 ||
-           TupleType::EquivType(type, g_103fa5f8) || base == XmmDoubleType && type.Size() <= 16;
+    unsigned all = type.bits;
+    TyBaseType base = (TyBaseType)((all >> 12) & 0x1f);
+    return base == FloatType || TupleType::EquivType(type, g_103fa5f4) || base == XmmFloatType && (unsigned short)(all & 0xfff) <= 16 ||
+           TupleType::EquivType(type, g_103fa5f8) || base == XmmDoubleType && (unsigned short)(all & 0xfff) <= 16;
 }
 
-// @ 0x1014cba0 open 89% regalloc: the original keeps `type` in its stack slot and loads it again after every call but EquivType, CgiHasAnyConstantArg and CgiGetConstArg, ours keeps it in a register; the registers at the entry differ too
+extern const void *g_typeSeen;                      // see its use: nothing is ever stored there
+
+// @ 0x1014cba0 forced 0,1,2,3,5,6,7,8,9,12,13,14,15,30,32,33,34,43,44,45,46,48,49,51,52,53,55,56,58,60,64,65,66,67,68,73,74,76,77,78,79,81,61,63,75,16,17,47,69,70,72,35,36,37,38,39,40,41,42/4,10,11,29,18,19,26,20,21,22,23,24,25,27,28,31,50,54,57,59,62,71,80; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; reg _base$1 edi; reg _instr$1#1 ecx; reg t1016 eax; order 38 5 < 3
 void CgiMMCombineArgsUsingUnpack(Tuple *instr, Tuple *call, int, Tuple **const args)
 {
     Tuple *values[32];
     Tuple *constants[32];
     int number = call->intrinNum;
     TupleType type = instr->type;
+    unsigned bits = type.bits;                      // read again after the calls that could change `type`
     int wide;
+    if (sizeof(int) == 2)
+        g_typeSeen = &type;                         // never true: `type` counts as visible to the calls, as in the original
     if (TupleType::EquivType(type, g_103fa5f4) || TupleType::EquivType(type, g_103fa5f8) ||
         TupleType::EquivType(type, g_103fa5fc)) {
         wide = 1;
-        type = TupleType(type.BaseType(), 16);
+        type = TupleType((TyBaseType)((bits >> 12) & 0x1f), 16);
+        bits = type.bits;
     } else
         wide = 0;
 
@@ -144,8 +153,10 @@ void CgiMMCombineArgsUsingUnpack(Tuple *instr, Tuple *call, int, Tuple **const a
     default:
         __assume(0);
     }
-    if (g_102faf5c[number].flags & 0x400)
+    if (g_102faf5c[number].flags & 0x400) {
         CgiReverseArgs(args, count);
+        bits = type.bits;
+    }
 
     // Two constants that make a pair are joined here and now.
     int hasConstants;
@@ -196,24 +207,31 @@ void CgiMMCombineArgsUsingUnpack(Tuple *instr, Tuple *call, int, Tuple **const a
             Tuple::MakeUnary(move, type, value, arg, Tuple::InsertBefore, instr);
         }
         values[i] = value;
+        bits = type.bits;
     }
 
-    for (int left = count - 2; left > 0; left--) {
-        if (hasConstants && constants[pairs[1]]) {
-            Tuple *joined = LoMakeTmpVarReg(type);
-            Tuple *move = Tuple::MakeInstrNoSrc(0x13b, type, joined, Tuple::InsertBefore, instr);
-            Tuple *both[2];
-            both[0] = constants[pairs[1]];
-            both[1] = constants[pairs[0]];
-            CgiMMCombineConstantArgs(move, 2, both, 0);
-            if (wide)
-                move->opcode = MapOpcode(Vex_Opcodes[move->opcode]);
-            values[pairs[0]] = joined;
-        } else {
-            Tuple::MakeBinary(opcode, type, values[pairs[0]], values[pairs[0]], values[pairs[1]], Tuple::InsertBefore,
-                              instr);
+    int left = count - 2;
+    if (left > 0) {
+        for (;;) {
+            if (hasConstants && constants[pairs[1]]) {
+                Tuple *joined = LoMakeTmpVarReg(bits);
+                Tuple *move = Tuple::MakeInstrNoSrc(0x13b, type, joined, Tuple::InsertBefore, instr);
+                Tuple *both[2];
+                both[0] = constants[pairs[1]];
+                both[1] = constants[pairs[0]];
+                CgiMMCombineConstantArgs(move, 2, both, 0);
+                if (wide)
+                    move->opcode = MapOpcode(Vex_Opcodes[move->opcode]);
+                values[pairs[0]] = joined;
+            } else {
+                Tuple::MakeBinary(opcode, bits, values[pairs[0]], values[pairs[0]], values[pairs[1]], Tuple::InsertBefore,
+                                  instr);
+            }
+            pairs += 2;
+            if (--left <= 0)
+                break;
+            bits = type.bits;
         }
-        pairs += 2;
     }
 
     const TupleType &result = instr->type;

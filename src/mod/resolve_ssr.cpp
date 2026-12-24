@@ -41,22 +41,26 @@ tagSYMBOL *ModL2SymLook(unsigned long key)
     return 0;
 }
 
-// @ 0x1018e7b0 open 82% regalloc: the original keeps the mask 0x80000000 in ebx over the lookup; with the mask in a local and two copyprop sites off (the test's, the or's) that comes out, and the registers with it, but the lookup result is then spilled over the or instead of copied from eax to edi after it; no spelling kept it apart from the return value
+// @ 0x1018e7b0 forced 0,1,2,4,5,6,7,3
 tagSYMBOL *tagSSRMAP::GetL2Ssr(bool)
 {
     rwlock *lock = SsrMapLock;
     lock->AcquireExclusive();
-    tagSYMBOL *result;
+    unsigned long mask = 0x80000000;
+    __assume(mask != 0);
     unsigned long saved = key;
-    if (saved & 0x80000000)
-        result = symbol;
-    else {
-        result = ModL2SymLook(l2Key);
-        if (g_103e81b8) {
-            symbol = result;
-            key = saved | 0x80000000;
-        }
+    if (saved & mask) {
+        tagSYMBOL *result = symbol;
+        lock->Release();
+        return result;
     }
+    tagSYMBOL *found = ModL2SymLook(l2Key);
+    if (g_103e81b8) {
+        symbol = found;
+        key = saved | mask;
+    }
+    tagSYMBOL *result = found;
+    __assume(found == result);
     lock->Release();
     return result;
 }
