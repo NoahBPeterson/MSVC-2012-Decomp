@@ -222,7 +222,7 @@ __forceinline bool DataDependence::CollectTerms(Tuple *t, Coefficient *coeff)
     return true;
 }
 
-// @ 0x1015f940 open 93% regalloc: every block is there and does the same; with counts filled in and 14 registers forced 191 of 1600 instruction differences are left (what lives in ebx, esi and the slots; constants 0 and 1 in registers)
+// @ 0x1015f940 open 93% regalloc: with counts filled in and 28 register choices forced 85 of 1600 instruction differences are left, and 178 of 199 blocks agree but for registers; left: esi and edi are pushed later than here, the constant 1 stays in edx across CollectTerms, kinds are compared from al where ours compares memory, six stack slots. A local for the opcode, the use's source read later, and kindOf in more places changed nothing
 Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt, tagBLOCK *)
 {
     Tuple *handled = 0;

@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x10168ae0 open 93% layout: profile moved the exception/rebalance blocks; rotate and _Xlen calls carry other instantiations' folded names
+// @ 0x10168ae0 forced 0,2,4,7,8,9,21,22,3,10,15,17,19,20,16,18/1,5,6,11,12,13,14
 // Library tree member from vect_dd.obj: _Tree<_Tmap_traits<tagDDSortedReferences *, std::pair<int, int>,
 //     std::less<tagDDSortedReferences *>, UTCPoolAllocator<33, std::pair<tagDDSortedReferences *, std::pair<int, int> > >,
 //     false> >::_Insert_at (insert next to a node and rebalance).

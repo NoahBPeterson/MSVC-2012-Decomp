@@ -30,4 +30,5 @@ ip-restrict/subq_101afd30.cpp  ?_Reserve@?$vector@PAVGlobalSideEffectNode@InterP
 ip-restrict/subq_101afd80.cpp  ?_Reallocate@?$vector@PAVGlobalSideEffectNode@InterProceduralRestrictAnalysis@@V?$UTCPoolAllocator@$0CN@PAVGlobalSideEffectNode@InterProceduralRestrictAnalysis@@@@@std@@IAEXI@Z  101afd80  frame align pad
 ip-restrict/dependencies.cpp  ??$Allocate@$0CN@VGlobalSideEffectNode@InterProceduralRestrictAnalysis@@AAPAUtagSYMBOL@@AAPAU3@@@YIPAVGlobalSideEffectNode@InterProceduralRestrictAnalysis@@AAPAUtagSYMBOL@@0@Z  101b2470  0,1,3,2
 ip-restrict/setters.cpp  ?SetRestrictness@ParameterRestrictnessNode@InterProceduralRestrictAnalysis@@UAEX_N@Z  101b3900  0,2,3,1
+ip-restrict/restrict.cpp  ?PropagateToCaller@RestrictSolver@InterProceduralRestrictAnalysis@@UAE_NPAUtagCALLGRAPHNODE@@PAUtagCALLGRAPHEDGE@@_N2@Z  101cd6c0  counts entry=0 bi@21.0=0:0:0 bi@53.0=0:0:0 fill; speed off; prio node last; prio edge last; reg edge ecx; reg this edi
 ip-restrict/summarizefunction.cpp  ?SummarizeFunction@InterProceduralRestrictAnalysis@@YIXPAUtagFUNC@@@Z  101cd7a0  conv ?WpaSetSymNoRestrict@@YIXPAUtagSYM@@W4WPA_PHASE@@@Z dead=1

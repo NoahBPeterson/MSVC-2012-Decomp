@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x1012f870 open 90% layout: profile moved the loop body out of line; frame needs align pad, _Bucket/_Begin temp slots swapped (sswap refused) 90%
+// @ 0x1012f870 forced 0,1,2,4,5,6,7,8/9,3,10; counts entry=1000 bi@25.0=0:0:0 fill; speed off; frame align pad
 // Library unordered_map member from typeSysBuild.obj:
 // std::_Hash<std::_Umap_traits<unsigned int, unsigned int,
 //     std::_Uhash_compare<unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int> >,
@@ -57,11 +57,11 @@ public:
     typedef typename _Mylist::_Nodeptr _Nodeptr;
     typedef typename _Mylist::value_type &reference;
 
-    _List_unchecked_const_iterator() { }
-    _List_unchecked_const_iterator(_Nodeptr _Pnode, const _Mylist *)
+    __forceinline _List_unchecked_const_iterator() { }
+    __forceinline _List_unchecked_const_iterator(_Nodeptr _Pnode, const _Mylist *)
         { _Ptr = _Pnode; }                       // unchecked iterators do not adopt the list
 
-    reference operator*() const
+    __forceinline reference operator*() const
         { return (_Ptr->_Myval); }
 
     __declspec(noinline) bool operator==(const _Myiter &) const;
@@ -92,13 +92,13 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
 
-    _List_unchecked_iterator() { }
-    _List_unchecked_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
+    __forceinline _List_unchecked_iterator() { }
+    __forceinline _List_unchecked_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
         : _Mybase(_Pnode, _Plist) { }
 
-    _Myiter &operator++()
+    __forceinline _Myiter &operator++()
         { _Ptr = _Ptr->_Next; return (*this); }
-    _Myiter &operator--()
+    __forceinline _Myiter &operator--()
         { _Ptr = _Ptr->_Prev; return (*this); }
     };
 
@@ -109,14 +109,23 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
 
-    _List_iterator() { }
-    _List_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
+    __forceinline _List_iterator() { }
+    __forceinline _List_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
         : _Mybase(_Pnode, _Plist) { }
+    };
+
+// The pair that _Insert returns, with a constructor that is inlined under a profile too.
+template<class _Mylist> struct pair<_List_iterator<_Mylist>, bool> {
+    __forceinline pair(const _List_iterator<_Mylist> &_Val1, bool _Val2)
+        : first(_Val1), second(_Val2) { }
+
+    _List_iterator<_Mylist> first;
+    bool second;
     };
 
 template<class _Ty> class _Hash_vec {
 public:
-    _Ty &operator[](unsigned int _Idx)
+    __forceinline _Ty &operator[](unsigned int _Idx)
         { return (_Myfirst[_Idx]); }
     _Ty *_Myfirst;
     _Ty *_Mylast;
@@ -143,7 +152,7 @@ public:
     typedef _Kty key_type;
     typedef pair<const _Kty, _Ty> value_type;
 
-    static const _Kty &_Kfn(const value_type &_Val)
+    __forceinline static const _Kty &_Kfn(const value_type &_Val)
         { return (_Val.first); }
     };
 
@@ -166,25 +175,25 @@ public:
     float _Max_bucket_size;                     // current maximum bucket size
 
 protected:
-    _Unchecked_iterator &_Vec_lo(size_type _Bucket)
+    __forceinline _Unchecked_iterator &_Vec_lo(size_type _Bucket)
         { return (_Vec[2 * _Bucket]); }
 
-    _Unchecked_iterator &_Vec_hi(size_type _Bucket)
+    __forceinline _Unchecked_iterator &_Vec_hi(size_type _Bucket)
         { return (_Vec[2 * _Bucket + 1]); }
 
-    _Unchecked_iterator _Begin(size_type _Bucket)
+    __forceinline _Unchecked_iterator _Begin(size_type _Bucket)
         { return (_Vec_lo(_Bucket)); }
 
     __declspec(noinline) _Unchecked_iterator _End(size_type _Bucket);
     __declspec(noinline) size_type _Hashval(const key_type &_Keyval) const;
 
-    _Unchecked_iterator _Unchecked_end()
+    __forceinline _Unchecked_iterator _Unchecked_end()
         { return (_Unchecked_iterator(_List._Myhead, &_List)); }
 
-    _Unchecked_iterator _Unchecked_begin()
+    __forceinline _Unchecked_iterator _Unchecked_begin()
         { return (_Unchecked_iterator(_List._Myhead->_Next, &_List)); }
 
-    iterator _Make_iter(_Unchecked_const_iterator _Where) const
+    __forceinline iterator _Make_iter(_Unchecked_const_iterator _Where) const
         { return (iterator(_Where._Ptr, &_List)); }
 
     template<class _Valty>
@@ -196,16 +205,16 @@ protected:
     template<class _Valty>
     __declspec(noinline) _Unchecked_iterator _Buynode_if_nil(_Valty &&_Val, _Nil)
         {	// node doesn't exist, make it
-        _List.push_front(std::forward<_Valty>(_Val));
+        _List.push_front((_Valty &&)_Val);
         return (_Unchecked_begin());
         }
 
-    void _Destroy_if_not_nil(_Unchecked_iterator _Plist)
+    __forceinline void _Destroy_if_not_nil(_Unchecked_iterator _Plist)
         {	// node exists, destroy it
         _List.erase(_Plist._Ptr);
         }
 
-    void _Destroy_if_not_nil(_Nil)
+    __forceinline void _Destroy_if_not_nil(_Nil)
         {	// node doesn't exist, do nothing
         }
 
@@ -237,7 +246,7 @@ protected:
                 }
 
         _Unchecked_iterator _Plist =
-            _Buynode_if_nil(std::forward<_Valty>(_Val), _Pnode);
+            _Buynode_if_nil((_Valty &&)_Val, _Pnode);
         _Unchecked_iterator _Next = _Plist;
 
         if (_Where != ++_Next)	// move element into place
@@ -269,7 +278,7 @@ typename _Hash<_Traits>::size_type _Hash<_Traits>::_Hashval(const key_type &_Key
 
 template<class _Traits>
 void _Hash<_Traits>::_Insert_bucket(_Unchecked_iterator _Plist,
-    _Unchecked_iterator _Where, size_type _Bucket)
+        _Unchecked_iterator _Where, size_type _Bucket)
     {   // stand-in body; kept a call
     if (_Vec_lo(_Bucket) == _Unchecked_end())
         {

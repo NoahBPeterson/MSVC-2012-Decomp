@@ -1,5 +1,5 @@
 // build: /GS
-// lur.obj, switch.obj and switchmd.obj functions reconstructed together (batch 49).
+// switchmd.obj function reconstructed together (batch 49).
 #include "tuple.h"
 
 enum SR_Action { SR_None = 0, SR_Add = 1, SR_Rotate = 2 };
@@ -13,6 +13,7 @@ struct ThreadState {
     char *field_850;                               // 0x850
     char pad_854[0xdcb0 - 0x854];
     int field_dcb0;                                // 0xdcb0
+    char pad_dcb4[0xdcbc - 0xdcb4];
     int field_dcbc;                                // 0xdcbc
     char pad_dcc0[0xdd08 - 0xdcc0];
     int field_dd08;                                // 0xdd08
@@ -33,139 +34,6 @@ extern __declspec(thread) SsaThreadState tls_8;
 Tuple *__fastcall sub_1004ad50(Tuple *t, tagBLOCK *block, int n, int action);
 Tuple *__fastcall LurAddToIvHash(Tuple *t, TupleType type, int n, SR_Action action);
 int __fastcall LurFindVar(Tuple *t, Tuple **arr, int n);
-
-// ---------------------------------------------------------------------------
-// switch.obj
-
-struct casenode_st {
-    casenode_st *next;      // +0
-    casenode_st *prev;      // +4
-    __int64 value;          // +8
-    int f10;                // +10
-    int f14;                // +14
-    Tuple *t;               // +18
-    int rest[11];           // +1c .. +47
-};
-
-// One entry of the jump-table ranges the split builds.
-struct SwRange {
-    __int64 first;          // +0
-    __int64 last;           // +8
-    int count;              // +10
-    int pad;                // +14
-};
-
-extern const unsigned Switch_Parameters[][4];
-
-// @ 0x101674f0 open 87% layout: profiled block order, register allocation and the sort loop's pointer walking differ; the case-range split and the merge limit are reproduced
-long __fastcall SwJumpTableSplit(casenode_st *node, long a2, long a3, unsigned __int64 a4)
-{
-    (void)a3;
-    (void)a4;
-    SwRange ranges[0x6d];
-    int mode = (tls_0.field_dd08 == 0);
-    int gap = Switch_Parameters[mode][2];
-    casenode_st *p = node;
-    __int64 value = node->value;
-    __int64 previous = value;
-    long remaining = a2;
-    int n = 0;
-
-    for (;;) {
-        SwRange *e = &ranges[n];
-        ++n;
-        e->first = value;
-        e->count = 1;
-        previous = value;
-        for (;;) {
-            if (--remaining == 0)
-                break;
-            p = p->next;
-            value = p->value;
-            __int64 diff = value - previous;
-            if (!(diff > gap && remaining != 1 && 2 * value - previous <= p->next->value)) {
-                if ((__int64)e->count * gap < value - e->first + 1)
-                    break;
-            }
-            ++e->count;
-            previous = value;
-        }
-        e->last = previous;
-        if (remaining == 0 || n == 0x6d)
-            break;
-    }
-
-    if (n == 1)
-        return a2 + 1;
-
-    // Merge the ranges whose values lie close together, and drop the merged ones.
-    int acc = 0;
-    for (int i = 0; i < n; ) {
-        __int64 lo = ranges[i].first;
-        int j = i + 1;
-        int sum = 0;
-        int merged = 0;
-        int next = i + 1;
-        if (j < n) {
-            do {
-                __int64 d = ranges[j].last - lo;
-                if (d >= 0xff)
-                    break;
-                sum += ranges[j].count;
-                ++merged;
-                ++j;
-            } while (j < n);
-        }
-        int total = ranges[i].count + sum;
-        if (total < 0xa)
-            merged = 0;
-        if (merged != 0) {
-            int pos = acc + merged;
-            ranges[i].last = ranges[pos].last;
-            ranges[i].count = total;
-            int k = pos + 1;
-            if (k < n) {
-                for (int x = k; x < n; ++x)
-                    ranges[x - merged] = ranges[x];
-            }
-            n -= merged;
-        }
-        acc = next;
-        i = next;
-    }
-
-    if (n <= 1)
-        return a2 + 1;
-
-    // The range with the most cases decides whether the table is worth splitting.
-    int best = -1;
-    int most = -1;
-    for (int k = 0; k < n; ++k) {
-        if (ranges[k].count > most) {
-            most = ranges[k].count;
-            best = k;
-        }
-    }
-    int mode2 = (tls_0.field_dd08 == 0);
-    if (ranges[best].count >= Switch_Parameters[mode2][0])
-        return a2 + 1;
-
-    if (ranges[0].count < Switch_Parameters[mode2][0])
-        return ranges[0].count + 1;
-
-    int half = a2 / 2;
-    int sum = 0;
-    int k = 0;
-    for (; k < n; ++k) {
-        int c = ranges[k].count + sum;
-        if (c > half)
-            break;
-        sum = c;
-    }
-    if (sum != 0)
-        return sum + 1;
-    return ranges[k].count + 1;
-}
 
 // ---------------------------------------------------------------------------
 // switchmd.obj
