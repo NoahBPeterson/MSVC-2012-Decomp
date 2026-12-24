@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100bfc70  open  89% layout: whole. With ftail off for the join of the two returns, guessed counts, registers and block order forced, every instruction, register and place is the original's but the last return: c2force gives the inner tests of the opcode switch a zero count, c2 then splits the hot part in two sections there and does not copy the epilogue over the jump to it
