@@ -137,7 +137,7 @@ static __forceinline void PushEntry(Tuple *t, Tuple *leaf, tagBLOCK *block)
     SsaOptPushDefRename(t, SSA_CONTEXT_1, leaf, hash, block);
 }
 
-// @ 0x1005e540 open
+// @ 0x1005e540 forced 0,25,26,43,27,32,33,34,35,39,41,42,24,44,53,28,29,30,31,1,23,2,3,7,12,13,14,15,19,22,40~,20,21,16,17,18/4,5,6,8,9,10,11,36,37,38,45,46,47,48,49,50,51,52
 void SsaLoptPushEntryTup(Tuple *t, tagBLOCK *block, SSACLASS cls)
 {
     Tuple *leaf = t->parameters;

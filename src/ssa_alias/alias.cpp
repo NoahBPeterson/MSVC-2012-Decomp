@@ -82,6 +82,13 @@ void SsaOptimizeEnd(tagFUNC *func)
 }
 #pragma optimize("", on)
 
+static __forceinline TLSBLOCK *Thread()
+{
+    TLSBLOCK *thread = &tls_0;
+    __assume(thread != 0);
+    return thread;
+}
+
 #pragma optimize("t", on)      // the profile had it compiled for speed
 // @ 0x10168f90 open
 void SsaFillForwardVects(tagFUNC *func)
@@ -101,17 +108,28 @@ void SsaFillForwardVects(tagFUNC *func)
                     && opcode != 0x56f && opcode != 0x573)
                     continue;
             }
-            TLSBLOCK *state = &tls_0;
-            if (state->haveDead && t->state == 0x12)
+#if VARIANT == 0
+#define THREAD (&tls_0)
+#elif VARIANT == 1
+#define THREAD thread
+            TLSBLOCK *thread = &tls_0;
+#elif VARIANT == 2
+#define THREAD Thread()
+#elif VARIANT == 3
+#define THREAD thread
+            TLSBLOCK *thread = &tls_0;
+            __assume(thread != 0);
+#endif
+            if (THREAD->haveDead && t->state == 0x12)
                 continue;
             Tuple *leaf;
             for (Tuple **link = &t->src; (leaf = *link) != 0; link = &leaf->next) {
-                if (!((KindIn(leaf, 6) || KindIn(leaf, 0x60)) && !IsFixedReg(leaf) || leaf->kind == 7))
+                if (!((KindIn(leaf, 6) || 1 << leaf->kind & 0x60) && !IsFixedReg(leaf) || leaf->kind == 7))
                     continue;
                 Tuple *def = leaf->link;
                 if (!def)
                     continue;
-                USES *uses = &state->forward[def->defNo];
+                USES *uses = &THREAD->forward[def->defNo];
                 int count = uses->count;
                 if (count == uses->capacity) {
                     int capacity = count ? count * 2 : 1;
@@ -126,6 +144,7 @@ void SsaFillForwardVects(tagFUNC *func)
             }
         }
 }
+#undef THREAD
 #pragma optimize("", on)
 
 // Whether the branch may stand before a conditional move: any conditional one, or one of these.
