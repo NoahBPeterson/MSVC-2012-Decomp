@@ -118,6 +118,3 @@ void DPProcessStubBufferInfoAndContextErrorCheck(tagFUNC *fn)
     sub_102342d0()->tagInfo = tagInfo;
     sub_102342d0()->tagAliases = tagAliases;
 }
-
-// @ 0x10237300 open other: needs the thread-local symbol flags and their exact offsets
-void UseDwordAddressingMode(tagFUNC *) {}
