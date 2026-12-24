@@ -157,7 +157,14 @@ static __forceinline ReaderState *State()
     __assume(state != 0);
     return state;
 }
-static __forceinline bool IsLeaf(Tuple *t) { return ((1 << t->kind) & 6) != 0; }
+// The mask is kept as a value, as in the original.
+static __forceinline int IsLeaf(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
 static __forceinline bool IsTemporary(Tuple *t) { return IsLeaf(t) && t->sym->kind == 3; }
 static __forceinline bool IsDefined(Tuple *t) { return IsLeaf(t) && t->sym->definition; }
 static __forceinline unsigned BaseOf(TupleType type) { return type.bits >> 12 & 0x1f; }
@@ -196,6 +203,8 @@ static __forceinline bool NeedsUse(Tuple *t)
 }
 static __forceinline void AssignResult(tagTUPSTACK **stack, Tuple *result, Tuple *value)
 {
+    if (!value)
+        return;
     if (result) {
         if (IsBlock(result->type))
             (*stack)->tail = Tuple::MakeMbUnary(0x525, result->type, result, value,
@@ -217,7 +226,7 @@ static __forceinline void AttachLists(tagTUPSTACK **stack)
         RdrAppendPostList(*stack);
 }
 
-// @ 0x10112720 open 87% layout: the whole body; what is left is the block order of the profile, the variables that share stack slots, and the kind test (and eax, 6 where ours is test)
+// @ 0x10112720 open 88% regalloc: the whole body; ours keeps the constant 1 in edi over the first half, where the original writes it out, and has one stack slot more. The block order of the profile differs too. Forcing registers and priorities did not settle it
 void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
 {
     Tuple *elseLabel = 0;
@@ -260,7 +269,10 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
     }
     // The type of the result.
     if (!value2) {
-        type = value1 ? value1->type : g_103ea4b8;
+        if (value1)
+            type = value1->type;
+        else
+            type = g_103ea4b8;
     } else if (!value1) {
         type = value2->type;
     } else if (value2->type.bits == g_103ea4b8.bits || value1->type.bits == g_103ea4b8.bits) {
@@ -331,8 +343,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
             result = Tuple::MakeTmpVar(type);
         }
         // The first arm: ... goto end, else:
-        if (value1)
-            AssignResult(stack, result, value1);
+        AssignResult(stack, result, value1);
         AttachLists(stack);
         if (!elseLabel)
             elseLabel = Tuple::MakeLabel(funcnewlabel(State()->function));
@@ -357,8 +368,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
             value2 = RdrTupStackPop(stack);
             align2 = found2;
         }
-        if (value2)
-            AssignResult(stack, result, value2);
+        AssignResult(stack, result, value2);
         AttachLists(stack);
         (*stack)->tail = Tuple::MakeBranch(0x547, 0, endLabel, 0, 0, Tuple::InsertListAfter, (*stack)->tail);
         Tuple::InsertListAfter((*stack)->tail, list1, 0);
