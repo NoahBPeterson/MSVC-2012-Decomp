@@ -30,6 +30,7 @@ unwindmd/subq_10198560.cpp  ?UWShrinkWrapRestore@@YIPAUtagWRAPRGN@@PAUtagFUNC@@P
 unwindmd/locations.cpp  ?UWGetNextNormalTuple@@YIPAVTuple@@PAV1@@Z  101985f0  reg t ecx
 unwindmd/regions.cpp  ?UWFindWrapParentRegion@@YIPAUtagWRAPRGN@@PAU1@J@Z  10198610  0,2,3,1
 unwindmd/locations.cpp  ?UWGetTerminatingFuncLoc@@YIPAUtagFUNCLOC@@PAVTuple@@@Z  10198630  0,1,2,3,5,6,4; reg t ecx
+unwindmd/subq_10198670.cpp  ?UWShrinkWrapSave@@YIPAUtagWRAPRGN@@PAUtagFUNC@@PAUtagBLOCK@@PAU1@@Z  10198670  0,1,2,3,5,6,7,8,4
 unwindmd/wrap_lists.cpp  ?UWCreateNewWrapRegion@@YIPAUtagWRAPRGN@@PAU1@PAUtagFUNCLOC@@JH@Z  10198820  0,3,4,1,2; frame align pad
 unwindmd/subq_1019a440.cpp  ?UWEmitGSHandlerChecks@@YIXPAUtagWRAPRGN@@PAPAPAUinitil@@@Z  1019a440  0,2,5,6,11,13,14,3,4,7,8,10,1/9,12; conv ?RgnMdEmitSehXdata@@YIXPAUtagFUNC@@HPAPAPAUinitil@@H@Z dead=3; order 10 13 < 10
 unwindmd/codes.cpp  ?UWMakeUnwindOpLong@@YIXPAUtagWRAPRGN@@HW4_UNWIND_CODE_OPS@@EQBDI@Z  1019d310  frame align pad

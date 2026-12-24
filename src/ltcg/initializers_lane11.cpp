@@ -8,6 +8,7 @@ public:
 };
 
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> LtcgModuleCount;
+extern AccessControlled<unsigned char, ValidateNoWorkerWrite> ModuleGeneratesCode;
 extern struct DiffSizeNode *g_103e7f68;    // head of the list of symbols whose sizes disagree
 extern char *g_103e7f88;    // the directives as multibyte text
 extern int g_103e7f8c;    // set while g_103e7f88 is there to write to
@@ -42,6 +43,12 @@ void sub_10283f60()
 void sub_10283f70()
 {
     g_103e7f8c = 0;
+}
+
+// @ 0x10283f80 exact
+void sub_10283f80()
+{
+    ModuleGeneratesCode.value = 0;
 }
 
 // @ 0x10283f90 exact

@@ -1,0 +1,31 @@
+# ComputeAddressTaken (src/interf/compute_address_taken_b199.cpp). The counts are the hits of the original's branches
+# while it compiles ordinary C++, scaled by 100. A side that never ran but stands in the main piece has 100; the case
+# 0x555 (value 8) and the other blocks of the cold piece have 100 as well, so that the block order alone cuts the piece.
+# Lines of inlined helpers are counted on from the last line of the function itself.
+counts ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z entry=752100 fill L10#1=750100/2000 L21#1=752100/100 L28#1=100/752100 L30#1=21890000/14604300 L32#1=10914700/3689600 L33#2=2400/1841800 L35#1=10162600/752100 L36#1=18900/733200 L37#1=91800/1489500 L37#2=1484600/4900 L84#1=100/15385800 L88#1=11200/3357000 L94#1=170200/19993700 L98#1=654500/659400 L98#2=2100/657300 L98#3=50100/607200 L98#4=100/607200 L98#5=100/607200 L98#6=100/607200 L98#7=100/607200 L102#1=25300/581900 L105#1=1900/580000 L121#1=265700/466300 L126#1=466200/100 L126#2=0/100 L135#1=24721400/8390200 L135#2=100/8390200 L135#3=3480200/4910000 L135#4=4774500/135500 L136#1=135400/100 L138#1=24721400/8254700 L138#2=8254600/100 L145#1=752100/100 L147#1=752100/100 L149#1=262800/489300 L151#1=752100/100 v@1=1:15440400,2:1683900,4:1022700,5:3311200,6:192100,8:100,10:1200,12:15200,14:25800,15:197500 vflags@1=2
+counts ?CallFeSym@@YIPAUtagSYMBOL@@PAVTuple@@@Z entry=1022700 fill L166#1=7500/1015200 L169#1=2700/4800 L171#1=100/4800
+counts ?IsNoThrowCall@@YIHPAVTuple@@@Z entry=1022700 fill L159#1=1015200/3300 L163#1=2400/729800 L163#2=359500/370300
+counts ?IsNoThrow@BottomUpInformation@@QAE_NXZ entry=370300 fill L167#1=100/370300 L167#2=100/370300 L167#3=370200/100
+counts ?IsNoRestrict@@YIIPAUtagSYMBOL@@@Z entry=4926300 fill L160#1=100/4926300
+counts ?IsKnownRestrict@@YIHPAUtagSYMBOL@@@Z entry=135500 fill L158#1=135500/100 L160#1=58400/77100 L161#1=100/77000
+counts ?IsNewUnaliasedGlobal@@YIHPAUtagSYM@@@Z entry=8254700 fill L158#1=93000/8161700 L158#2=4800/8156900 L160#2=84600/200 L163#1=100/84600 L163#2=1500/83100 L163#3=300/82800 L163#4=200/82800 L166#1=100/1800 L166#2=100/1800 L166#4=1700/100
+counts ?IsSymLeaf@@YIHPAVTuple@@@Z entry=1000000 fill L159#1=999900/100
+counts ?MarkAddrTaken@@YIXPAUtagSYM@@@Z entry=700000 fill L158#1=679400/52600
+
+# Compiled for size, this callee leaves edx alone, and sym stays there over the call as in the original.
+speed ?FindDstSym@Tuple@@SIPAV1@PAV1@PAUtagSYM@@@Z off
+
+# Four unused bytes in the frame.
+frame ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z align pad
+
+# Registers and the order in which the allocator takes the values.
+reg ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z _next$1 ebx
+reg ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z s2224 ecx
+reg ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z s2214#1 eax
+reg ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z _isVolatile$1 ecx
+reg ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z t1896 eax
+reg ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z _end$1 eax
+prio ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z t1955 last
+prio ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z _func$1 last
+prio ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z s2220 last
+prio ?ComputeAddressTaken@@YIIPAUtagFUNC@@PAVTuple@@@Z _noRestrict$1 107

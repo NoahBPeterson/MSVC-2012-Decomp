@@ -168,6 +168,9 @@ class Code:
                     todo.append(t)
         for r in im.rel[bisect.bisect_left(im.rel, va):bisect.bisect_left(im.rel, va + len(raw))]:
             table = struct.unpack_from("<I", raw, r - va)[0]
+            if table not in im.names and not va <= table < va + len(raw) and im._where(table) and im._where(table)[0] == im._where(va)[0]:
+                todo.append(table)               # an entry of the main piece's jump table: a case that is only reached through it
+                continue
             if im.names.get(table, ("",))[0].startswith("__sehtable$"):       # a __try: its filters and handlers
                 i = bisect.bisect_right(im.starts, table)
                 end = im.starts[i] if i < len(im.starts) else table + 28      # no next name: the first record only

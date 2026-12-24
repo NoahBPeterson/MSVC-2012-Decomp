@@ -4,12 +4,13 @@
 
 static __forceinline void ReturnList(tagBV *bv)
 {
-    if (bv->head) {
+    tagSBV *head = bv->head;
+    if (head) {
         int pool = bv->pool;
         if (tls_450.first[pool])
-            tls_450.last[pool]->next = bv->head;
+            tls_450.last[pool]->next = head;
         else
-            tls_450.first[pool] = bv->head;
+            tls_450.first[pool] = head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
                 tls_450.last[pool] = node;
@@ -75,7 +76,7 @@ static __forceinline void RenameInstrAliased(Tuple *t, tagBLOCK *block, int isIn
     }
 }
 
-// @ 0x1005bb60 open 86% regalloc: with a guessed profile, the dead arguments of three callees, the padding and ten registers forced, one instruction is left: tls_114c8's base is reloaded before the 0x15/0x555 test, the original does it after
+// @ 0x1005bb60 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,35,36,37,38,39,40,41,42,43,44,45,46,47,84,48,85,49,50,51,52,53,54,55,56,57,58,59,60,28,29,30,31,32,33,34~,66,67,68,69,70,71,72,73,64,65,82,83,86,87,76,88,74,75,77,61,62,80,81,63,89,78,79,91,92,93,94/95,96,97,98,99,100,101,102,103,90,104; lines docs/forced/1005bb60.txt
 void SsaLoptRename(tagFUNC *func, int arg, SSACLASS cls)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {

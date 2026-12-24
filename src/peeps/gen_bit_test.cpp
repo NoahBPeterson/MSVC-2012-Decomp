@@ -3,7 +3,7 @@
 #include "peep_types.h"
 
 struct ThreadState { char field_8[0xdcec]; int field_dcf4; };
-extern __declspec(thread) char tls_70[];
+extern __declspec(thread) ThreadState tls_8;
 
 // The original was linked knowing that this one leaves edx alone. (It is matched in nulluse.cpp.)
 __declspec(noinline) void PpNullUseTup(Tuple *t)
@@ -30,9 +30,9 @@ static __forceinline tagSYM *RegOf(const Tuple *t)
 
 static __forceinline __int64 ValueOf(const Tuple *t)
 {
-    __int64 value = t->Value();
-    __assume(value != 0x7fffffffffffffff);
-    return value;
+    const __int64 *value = (const __int64 *)&t->word;
+    __assume(value != 0);
+    return *value;
 }
 
 static __forceinline bool IsNotRegClass(unsigned char kind, Tuple *t, int regClass)
@@ -40,8 +40,31 @@ static __forceinline bool IsNotRegClass(unsigned char kind, Tuple *t, int regCla
     return kind == KIND_REG && (!RegOf(t) || RegOf(t)->kind != regClass);
 }
 
+// 1 << kind, computed for each test as in the original.
+static __forceinline int KindBit(unsigned char kind)
+{
+    __assume(kind < 32);
+    return 1 << kind;
+}
+
+static __forceinline int IsRegOrSymKind(unsigned char kind)
+{
+    int mask = KindBit(kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline int IsMemRefKind(unsigned char kind)
+{
+    int mask = KindBit(kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 // `x & (1 << n)` compared with zero: use the bit test, and the carry flag in the user of the comparison.
-// @ 0x10080fb0 open 91% regalloc: with speed off, conv Remove dead 1, reg i ebx, reg t edi, reg src edi and prio def last about 90 instructions differ: the original keeps type in esi although its address is passed to IsCompatibleWith (link knowledge of that callee, whose body is not finished), and does not keep the constant between its tests
+// @ 0x10080fb0 open 92% regalloc: with a cold profile (counts entry=1000 fill), speed off, conv Remove dead 1, reg i ebx, type esi, t and src edi, constant eax, def last, the 64-bit test and the start agree but for the constant 1: the original already has it in edx at the first test of the condition and compares kinds with dl, ours loads it 20 instructions later and compares with an immediate; int or short conditions move it but widen the compare; def, number and most homes differ after that
 int PpGenBitTest(Tuple *t, Tuple **next)
 {
     Tuple *user = Tuple::FindUseSym(t, t->dst->sym, 0);
@@ -51,9 +74,9 @@ int PpGenBitTest(Tuple *t, Tuple **next)
     Tuple *src = t->src;
     if (KindOf(src->next) != KIND_CONST)
         return 0;
-    if (ValueOf(src->next) != 0) {
-        Tuple *constant = src->next;
-        if (!(ValueOf(constant) > 0 && (ValueOf(constant) & (ValueOf(constant) - 1)) == 0))
+    Tuple *constant = src->next;
+    if (ValueOf(constant) != 0) {
+        if (!(ValueOf(constant) > 0 && ((ValueOf(constant) - 1) & ValueOf(constant)) == 0))
             return 0;
     }
     if (!IsRegOrSym(src->kind) || src->type.Size() == 1)
@@ -67,16 +90,17 @@ int PpGenBitTest(Tuple *t, Tuple **next)
         return 0;
     Tuple *shiftDef = 0;
     int count = 0;
-    if (KindOf(def->src->next) == KIND_CONST)
+    Tuple *operands = def->src;
+    if (KindOf(operands->next) == KIND_CONST)
         return 0;
-    ThreadState *state = (ThreadState *)(tls_70 - 0x68);
+    ThreadState *state = &tls_8;
     __assume(state != 0);
     if (!state->field_dcf4 || FWvmSafe)
         return 0;
 
     Tuple *sequence[8];
     Tuple *tested;
-    Tuple *number = PpIs1ShiftLeft(def, def->src, &shiftDef, sequence, &count);
+    Tuple *number = PpIs1ShiftLeft(def, operands, &shiftDef, sequence, &count);
     if (!number) {
         number = PpIs1ShiftLeft(def, def->src->next, &shiftDef, sequence, &count);
         if (!number)
@@ -85,9 +109,9 @@ int PpGenBitTest(Tuple *t, Tuple **next)
     } else {
         tested = def->src->next;
     }
-    if (!IsRegOrSym(tested->kind) && !IsMemRef(tested->kind))
+    if (!IsRegOrSymKind(tested->kind) && !IsMemRefKind(tested->kind))
         return 0;
-    if (number->type.Size() > type.Size())
+    if (type.Size() < number->type.Size())
         return 0;
     if (t->src->next->Value() != 0)
         return 0;
@@ -110,10 +134,10 @@ int PpGenBitTest(Tuple *t, Tuple **next)
     unsigned long opcode;
     if (expected.IsCompatibleWith(number->type))
         opcode = 0x13b;
-    else if (number->type.Size() == 1)
+    else if (1 == number->type.Size())
         opcode = 0x160;
     else
-        opcode = 0x161 + (number->type.Size() == 2);
+        opcode = 0x161 + (2 == number->type.Size());
     Tuple *move = Tuple::MakeUnary(opcode, type, bit, number, Tuple::InsertAfter, shiftDef);
     if (Tuple::ReadsVolatile(number))
         Tuple::Volatilize(move, 0);
