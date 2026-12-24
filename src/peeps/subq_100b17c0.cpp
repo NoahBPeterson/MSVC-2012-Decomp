@@ -299,7 +299,7 @@ static __forceinline int RegEnd(tagSYM *reg)
     return reg->field_24 + reg->field_28;
 }
 
-// @ 0x100b17c0 open 94% layout: profile-split block order and 619 cold bytes; the whole body is reconstructed
+// @ 0x100b17c0 open 94% regalloc: nearly every instruction has its counterpart; what is left is registers (the original keeps FWvmSafe in esi over the walk back, this build the saved operand), a frame 4 bytes smaller (tried: frame:align=pad, speed and counts lines, a search over register lines) and the profile's block order with 619 cold bytes. The original drops the second argument of Tuple::Remove
 Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out)
 {
     Tuple *next = t->next;
