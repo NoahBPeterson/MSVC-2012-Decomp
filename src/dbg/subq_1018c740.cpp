@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x1018c740 open 89% regalloc: the shared ++_Mylast tail is merged by c2 (headmerge/codemotion declines to turn off), so the cold piece is 29 bytes against the original's 37 89%
+// @ 0x1018c740 forced 0,4,5,6,7/1,2,3; frame align pad; ftail L9#1 off
 // std::vector<tagMOD *, UTCPoolAllocator<4, tagMOD *> >::push_back(tagMOD *const &)
 // from dbg.obj. The std pieces are declared by hand so the calls keep the original's
 // ICF-folded names: vector<Tuple *, UTCPoolAllocator<8, ...> >::_Inside and
@@ -49,21 +49,20 @@ public:
 
 void std::vector<tagMOD *, UTCPoolAllocator<4, tagMOD *> >::push_back(tagMOD *const &_Val)
 {
-    if (!((const vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *)this)->_Inside((Tuple *const *)&_Val))
-        {	// push back a non-element
-        if (_Mylast == _Myend)
-            _Reserve(1);
-        static_cast<allocator<unsigned int> *>(this)->construct((unsigned int *)_Mylast, *(const unsigned int *)&_Val);
-        ++_Mylast;
-        }
-    else
+    if (((const vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *)this)->_Inside((Tuple *const *)&_Val))
         {	// push back an element
         unsigned _Idx = (unsigned)(&_Val - _Myfirst);
         if (_Mylast == _Myend)
             _Reserve(1);
-        static_cast<allocator<unsigned int> *>(this)->construct((unsigned int *)_Mylast, *(const unsigned int *)(_Myfirst + _Idx));
-        ++_Mylast;
+        static_cast<allocator<unsigned int> *>(this)->construct((unsigned int *)_Mylast, *(const unsigned int *)&_Myfirst[_Idx]);
         }
+    else
+        {	// push back a non-element
+        if (_Mylast == _Myend)
+            _Reserve(1);
+        static_cast<allocator<unsigned int> *>(this)->construct((unsigned int *)_Mylast, *(const unsigned int *)&_Val);
+        }
+    ++_Mylast;
 }
 
 template<class _Ty, class _Alloc>

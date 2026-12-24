@@ -1,0 +1,21 @@
+# GdfInsertArtificialAssign (src/globopt/insert_artificial_assign.cpp). The profile: how often each branch of the original
+# runs, measured while it compiles this project's own files, in one counts line for the function and one for the inlined
+# SetCurrentLine. The cse lines make c2 read a pointer again where the original does; its last cleaning pass then turns
+# one of the repeated loads into a register copy. corder and slot give the order of the stack slots (@17 is the
+# temporary that has no name of its own).
+speed ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z off
+counts ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z entry=10000000 fill L5#1=9980000/20000 L113#1=32/16063 L113#2=6142/9921 L115#1=9901/20 L118#1=32/16063 L118#2=16031/32 L120#1=16031/32 L122#1=15999/32 @415=32 @416=15967 L126#1=110607/222 L130#1=110386/221 L132#1=95418/14968 L134#1=95227/191 @413=15967 @414=94862 L145#1=68981/138 L147#1=68843/138 L149#1=68705/138 L152#1=68568/137 L154#1=68431/137 L156#1=68294/137 L158#1=68157/137 L160#1=2805/65352 L163#1=2799/6 L166#1=2793/6 L168#1=2787/6 L170#1=2781/6 L173#1=2781/0 L12#1=1628934/8265852 L12#2=8007381/258471 L15#1=5783871/3852444 L19#1=9601925/19242 L21#1=9324129/277796 L24#1=3347256/2661269 L27#1=6450261/212599 L35#1=5096576/1354110 L37#1=5086383/10193 L39#2=5066058/10152 L46#1=2660233/0 L55#1=5066079/10152 L57#1=2808487/2257592 L60#1=2808487/0 L62#1=2802870/5617 L65#1=2798794/5610 L102#1=2787610/5586 L15#2=3837296/15148 L51#1=2310116/105882 v@1=2:9914619,4:16063,5:69318 v@2=2:3000,4:1000
+counts ?SetCurrentLine@@YIXPAUtagFUNC@@PAVTuple@@@Z entry=2896784 fill @1=2853530 @2=43254 @13=10493 @14=2843037
+prio ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z _off$1 last
+reg ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z _symLeaf$1#1 ecx
+prio ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z _use$1 last
+prio ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z _t$1 first
+reg ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z _symLeaf$2#1 ecx
+cse ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z L165#2 off
+cse ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z L168#2 off
+cse ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z L170#2 off
+reg ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z t1405 eax
+reg ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z t1447 eax
+corder ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z _use < _where < _func < _value
+slot ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z @17 -32
+slot ?GdfInsertArtificialAssign@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBLOCK@@@Z _prev -32

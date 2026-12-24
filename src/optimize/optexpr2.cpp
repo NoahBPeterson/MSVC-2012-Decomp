@@ -87,6 +87,15 @@ enum {
 
 #define IS_REG(t)  ((1 << (t)->kind) & 0x6)     // kinds 1 and 2: register or temporary
 #define IS_MEM(t)  ((1 << (t)->kind) & 0x60)    // kinds 5 and 6: memory through a base and an index
+static __forceinline int KindMask(const Tuple *t, int kinds)
+{
+    int mask = (1 << t->kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+#define HAS_DEF2(t) (KindMask(t, 6) && (t)->sym->definition)
 #define IS_LEAF(t) ((1 << (t)->kind) & 0xffe)   // kinds 1 to 11
 #define HAS_DEF(t) (IS_REG(t) && (t)->sym->definition)
 
@@ -185,8 +194,14 @@ Tuple *__fastcall OptExpr2(Tuple *t, int address)
     return t;
 }
 
+static __forceinline tagSYM *RegOf(Tuple *t)
+{
+    tagSYM *reg = t->reg;
+    __assume(t != 0);
+    return reg;
+}
 #pragma optimize("t", on)
-// @ 0x100b9590 open 82% frame: the original has an ebp frame with a 4-byte pad (push ebp; mov ebp, esp; push ecx), which neither /Oy- nor c2force frame:align=pad gives this function (it uses no stack, and the pad adds nothing to its 16-byte frame); other: and where ours has test, and the original tests dst->reg twice (no spelling kept the second test); layout: the profile's block order, the memory-leaf test in the 50-byte cold piece, the hot opcode range 0x51e..0x552 peeled off the jump table (sub where ours has add) and copied epilogues
+// @ 0x100b9590 open 92% frame: the original has an ebp frame with a 4-byte pad (push ebp; mov ebp, esp; push ecx), which neither /Oy- nor c2force frame:align=pad gives this function (it uses no stack, and the pad adds nothing to its 16-byte frame); other: and where ours has test, and the original tests dst->reg twice (no spelling kept the second test); layout: the profile's block order, the memory-leaf test in the 50-byte cold piece, the hot opcode range 0x51e..0x552 peeled off the jump table (sub where ours has add) and copied epilogues
 int __fastcall OptEndOfPureExpr(Tuple *t, Tuple *use)
 {
     Tuple *dst = t->dst;
@@ -197,8 +212,8 @@ int __fastcall OptEndOfPureExpr(Tuple *t, Tuple *use)
         t->mode = 1;
         return 1;
     }
-    if (dst->kind == 1 && dst->reg && dst->sym->kind == 3 && dst->sym->definition
-        && (dst->reg->base != dst->sym->base || dst->reg->offset != dst->sym->offset)) {
+    if (dst->kind == 1 && RegOf(dst) && dst->sym->kind == 3 && dst->sym->definition && RegOf(dst)
+        && (RegOf(dst)->base != dst->sym->base || RegOf(dst)->offset != dst->sym->offset)) {
         t->mode = 1;
         return 1;
     }
@@ -206,7 +221,7 @@ int __fastcall OptEndOfPureExpr(Tuple *t, Tuple *use)
         t->mode = 1;
         return 1;
     }
-    if (IS_MEM(t) && ((t->dst && HAS_DEF(t->dst)) || !t->src)) {
+    if (KindMask(t, 0x60) && ((t->dst && HAS_DEF2(t->dst)) || !t->src)) {
         t->mode = 1;
         return 1;
     }
@@ -218,7 +233,7 @@ int __fastcall OptEndOfPureExpr(Tuple *t, Tuple *use)
         return 1;
     if (!tls_0.optPass) {
         for (Tuple *s = t->src; s; s = s->next)
-            if (HAS_DEF(s) && s->sym->offset) {
+            if (HAS_DEF2(s) && s->sym->offset) {
                 t->mode = 1;
                 return 1;
             }

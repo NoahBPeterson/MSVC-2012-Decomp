@@ -90,8 +90,7 @@ struct DebugSSectionWriter {
 class V7DebugSSectionWriter : public DebugSSectionWriter {
     unsigned lastSubsection;                      // 0x142c
     V7DebugSSectionWriter *next;                  // 0x1430
-    unsigned field_1434;                          // size only: nothing here reads them
-    unsigned field_1438;
+    unsigned field_1434;                          // size only: nothing here reads it
 public:
     __forceinline V7DebugSSectionWriter(tagSYMBOL *sym) : DebugSSectionWriter(sym), lastSubsection(~0u) {}
     __forceinline ~V7DebugSSectionWriter()
@@ -115,7 +114,7 @@ struct DebugState {
 };
 extern __declspec(thread) DebugState *tls_850;
 
-// @ 0x1018c220 open 87% frame: the link pads the frame by 4 (the object size past next is a guess); the destructor owns checks are profile-cold blocks
+// @ 0x1018c220 forced 0,1,2,3,6,9/4,5,7,8; frame align pad; order 2 8 < 9
 extern "C" void __fastcall DbgEmitStringTable(DebugState *state)
 {
     if (state->idScope)
