@@ -1,0 +1,2 @@
+# byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+dnutils/native_name_b198.cpp  sub_101b4740  101b4740  headmerge L49#1 off
