@@ -1,20 +1,51 @@
 #include "ssa.h"
 
-// @ 0x1008f170 open 82% layout: the eight register cases share a cold test and the mask test is also cold
+// Checked accessors: the assertions keep c2 from sharing the reads, as in the original.
+static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
+static __forceinline SsaRegister *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
+static __forceinline int LowOf(Tuple *t) { __assume(t != 0); return t->field_28; }
+static __forceinline int HighOf(Tuple *t) { __assume(t != 0); return t->field_2c; }
+static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
+
+static __forceinline bool IsRegister(Tuple *t)
+{
+    if (t->kind != 1)
+        return false;
+    SsaRegister *reg = RegOf(t);
+    return reg && reg->kind == 1;
+}
+
+static __forceinline bool HasValue(Tuple *t, int low, int high)
+{
+    return LowOf(t) == low && HighOf(t) == high;
+}
+
+// The size part of a tuple's type. Compared as a class, which keeps the compare 16 bits wide.
+struct TypeSize {
+    unsigned short value;
+
+    TypeSize(unsigned short v) : value(v) {}
+    bool operator==(const TypeSize &other) const { return value == other.value; }
+};
+
+// By value: with the two compares written out, c2 knows that a size of 4 is not 2 and skips the second.
+static __forceinline bool IsSize(TypeSize size, TypeSize want) { return want == size; }
+
+// @ 0x1008f170 forced 0,17,18,29,30/1,2,3,4,5,19,20,21,22,23,24,25,26,27,28,10,6,7,8,9,11,12,13,14,15,16; reg _t$1 ecx; reg _src$1 edx; reg _second$1 esi; reg _size$1 ecx; cse L31#2 off
 int __fastcall SsaIgnoreSrcMd(Tuple *t, Tuple *s)
 {
     switch (t->opcode) {
     case 0x16d: {
         Tuple *src = t->src;
-        Tuple *n = src->next;
-        if (n->kind != 7 || s != src)
+        if (KindOf(NextOf(src)) != 7 || s != src)
             return 0;
-        if (n->field_28 == -1 && n->field_2c == -1)
+        if (HasValue(NextOf(src), -1, -1))
             return 1;
-        unsigned short parts = t->type & 0xfff;
-        if (parts == 4 && n->field_28 == -1 && n->field_2c == 0)
+        TypeSize size(t->type);
+        size.value &= 0xfff;
+        if (IsSize(size, 4) && HasValue(NextOf(src), -1, 0))
             return 1;
-        if (parts == 2 && n->field_28 == 0xffff && n->field_2c == 0)
+        if (IsSize(size, 2) && HasValue(NextOf(src), 0xffff, 0))
             return 1;
         return 0;
     }
@@ -27,22 +58,18 @@ int __fastcall SsaIgnoreSrcMd(Tuple *t, Tuple *s)
     case 0x3e8:
     case 0x3e9: {
         Tuple *src = t->src;
-        if (src->kind != 1)
+        if (!IsRegister(src))
             return 0;
-        SsaRegister *reg = src->reg;
-        if (!reg || reg->kind != 1)
+        Tuple *second = NextOf(src);
+        if (!IsRegister(second))
             return 0;
-        Tuple *second = src->next;
-        if (second->kind != 1)
+        SsaRegister *reg = RegOf(second);
+        if (RegOf(src)->number != reg->number)
             return 0;
-        SsaRegister *reg2 = second->reg;
-        if (!reg2 || reg2->kind != 1)
-            return 0;
-        if (reg->number != reg2->number)
-            return 0;
-        return s == src || s == second;
+        if (s == src || s == second)
+            return 1;
+        break;
     }
-    default:
-        return 0;
     }
+    return 0;
 }

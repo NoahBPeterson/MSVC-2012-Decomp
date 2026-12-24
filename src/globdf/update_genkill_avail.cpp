@@ -168,8 +168,8 @@ static __forceinline tagSBV *SbvAllocInl(tagBV *bv)
         State()->pools.first[nodePool] = fresh->next;
     } else {
         fresh = (tagSBV *)getmem(nodePool, 10 * sizeof(tagSBV));
-        tagSBV *item = fresh + 1;
         tagSBV *end = fresh + 9;
+        tagSBV *item = fresh + 1;
         State()->pools.first[nodePool] = item;
         while (item < end) {
             item->next = item + 1;
@@ -476,8 +476,9 @@ static __forceinline int IsSymRef(Tuple *t)
 template <int Site, class Alloc>
 static __forceinline void GenSym(tagSYM *sym)
 {
-    SbvSetBitInl<Site, Alloc>(State()->generated, sym->number);
-    SbvClrBitInl<Site>(State()->killed, sym->number);
+    unsigned long bit = sym->number;
+    SbvSetBitInl<Site, Alloc>(State()->generated, bit);
+    SbvClrBitInl<Site>(State()->killed, bit);
 }
 
 // Every value of a set is killed.
@@ -537,7 +538,7 @@ static __forceinline void GdfKillAssignsInl(tagSYM *sym, tagSYM *parent)
             GdfKillAssigns(s, first);
 }
 
-// @ 0x10058150 open 87% regalloc: registers and spills of the inlined bit-vector walks follow the profile, and the profile inlines SbvAlloc at some sites only
+// @ 0x10058150 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,49,50,47,40,41,42,43,44,45,46,105,106,97,98,99,38,39,277,16,17,18,19,20,21,278,279,22,51,181,54,55,56,57,58,59,60,61,62,63,64,65,66,76,77,78,81,82,83,154~,100,101,79,80,247,84,85,86,87,107,108,109,110,93,94,95,96,111,112,113,114,120,121,122,123,124,125,131,132,133,134,135,136,137,138,139,140,141,115~,126~,142,143,127,128,129,130,116,117,118,119,88,89,90,91,92,102,103,104,229,67,68,69,70,71,72,73,74,75,291,144,145,146,147,148,149,150,151,152,153,294,218,194,195,52,53,190,191,192,214,184,213,185,186,196,197,193,187,188,189,219,48,157,158,159,160,161,202,203,204,205,206,162,163,164,165,166,167,168,170,171,198,199,172,173,174,175,176,177,178,207,208,209,210,211,212,228,280,224,183,182,235,236,169,233,234,217,200,230,231,232,274,275,221,223,222~,225,227,226~,155,156,220,179,180,201,258,245,246,215,216,276,243,244,242,237,238,239,240,241,248,249,250,251,252,264,265,266,267,268,253,254,255,256,257,259,260,261,262,263,269,270,271,272,273,297,298,299,281,282,283,284,285,286,287,288,289,290,300,301/302,295,296,303,292,293,304; lines docs/forced/10058150.txt
 void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
 {
     tagSYM *loadedFrom = 0;
@@ -550,15 +551,16 @@ void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
     if (t->assignKind == ASSIGN_NONE)
         return;
     tagSYM *storedTo = 0;
-    State()->generation++;
+    tls_0.generation++;
 
     if (t->opcode == OP_ASSIGN) {
         Tuple *dst = t->dst;
         if (dst->kind == KIND_INDIR && !(IsSymRef(dst->src) && dst->src->sym->definition)) {
             storedTo = dst->src->sym;
-            storedGenerated = SbvTestBitInl<1>(State()->generated, storedTo->number);
-            storedAltered = SbvTestBitInl<2>(State()->altered, storedTo->number);
-            SbvSetBitInl<1, AllocCalled>(State()->generated, storedTo->number);
+            unsigned long bit = storedTo->number;
+            storedGenerated = SbvTestBitInl<1>(State()->generated, bit);
+            storedAltered = SbvTestBitInl<2>(State()->altered, bit);
+            SbvSetBitInl<1, AllocCalled>(State()->generated, bit);
         }
         Tuple *src = t->src;
         if (src->kind == KIND_INDIR && !(IsSymRef(src->src) && src->src->sym->definition)) {
@@ -605,23 +607,26 @@ void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
             if (!(dst->sym->flags & 1))
                 GenSym<3, AllocInline<3> >(dst->sym);
         } else if (storedTo) {
-            unsigned char available = SbvTestBitInl<3>(State()->generated, storedTo->number);
+            unsigned long bit = storedTo->number;
+            unsigned char available = SbvTestBitInl<3>(State()->generated, bit);
             if (!available)
                 valid = 0;
             if (!storedGenerated && available)
-                SbvClrBit(State()->generated, storedTo->number);
-            if (!storedAltered && SbvTestBitInl<4>(State()->altered, storedTo->number))
-                SbvClrBit(State()->altered, storedTo->number);
+                SbvClrBit(State()->generated, bit);
+            unsigned char altered = SbvTestBitInl<4>(State()->altered, bit);
+            if (!storedAltered && altered)
+                SbvClrBit(State()->altered, bit);
         }
     }
     if (t->src && loadedFrom) {
-        unsigned char available = SbvTestBit(State()->generated, loadedFrom->number);
+        unsigned long bit = loadedFrom->number;
+        unsigned char available = SbvTestBit(State()->generated, bit);
         if (!available)
             valid = 0;
         if (!loadedGenerated && available)
-            SbvClrBit(State()->generated, loadedFrom->number);
-        if (!loadedAltered && SbvTestBit(State()->altered, loadedFrom->number))
-            SbvClrBit(State()->altered, loadedFrom->number);
+            SbvClrBit(State()->generated, bit);
+        if (!loadedAltered && SbvTestBit(State()->altered, bit))
+            SbvClrBit(State()->altered, bit);
     }
     if (t->opcode == OP_ASSIGN && valid && t->loadedSym)
         GenSym<4, AllocInline<4> >(t->loadedSym);

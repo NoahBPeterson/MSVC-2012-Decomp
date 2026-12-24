@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10058150  open  87% regalloc: registers and spills of the inlined bit-vector walks follow the profile, and the profile inlines SbvAlloc at some sites only
-10099830  open  92% regalloc: with registers left out, 14 of the 427 instructions differ, half of them jumps; what is left is registers, spills (forced so far: shrinkwrap off; reg _kind$1 cl; reg _flags$1 edi; reg _l$1#3 ebx), 'add ecx, 8' before one read of the altered set (the original reads it at 0xdd70 of that) and the order of about 124 blocks, which was not tried
+10099830  open  93% layout: nearly every instruction agrees when this is forced: shrinkwrap off; prio _sym$1 57; prio _flags$1 64; reg _kind$1 cl; reg _sym$1#2 edi; reg _link$1 eax; reg _outer$1#1 edx; order 12 6<4; prio _state$1 last; prio __tls_index$1 64; reg __tls_array$1#2 edx; reg t1239 eax. What is left then: the variables _b$2 and _t$2 of the second pass want the slots -8 and -16, the zero-extended kind of the switch wants eax (movzx eax, cl; dec eax), one 'and [outer], 0' comes out as xor and mov, some loop tests are merged differently, and the order of about 124 blocks, which was not tried
 1009ba10  open  85% layout: sparse insertion and end-of-node branches are out of line in the original
 100a0490  open  86% regalloc: registers
 100d6bc0  open  86% regalloc: /Ot recovers the 0x34 frame, but the backward tuple cursor and sparse allocation paths still spill differently

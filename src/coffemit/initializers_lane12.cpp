@@ -10,6 +10,7 @@ struct tagSTRINGTABLEITEM;
 struct _iobuf;
 
 extern volatile unsigned short g_103e6fa0;                      // the machine type of the object file
+extern unsigned char g_103e6fa2;
 extern volatile unsigned long g_103e6fa4;
 extern _iobuf *volatile g_103e6fa8;                             // the object file
 extern volatile unsigned long g_103e6fac;
@@ -28,6 +29,12 @@ extern tagIFILE *volatile g_103e6ff0;                           // and last
 void sub_10255f50()
 {
     g_103e6fd4 = 0;
+}
+
+// @ 0x10255f60 exact
+void sub_10255f60()
+{
+    g_103e6fa2 = 0;
 }
 
 // @ 0x10255f70 exact
