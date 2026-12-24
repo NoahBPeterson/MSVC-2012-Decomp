@@ -57,8 +57,11 @@ static __forceinline void releaseSuffix(tagBV *bv, tagSBV *first)
     else
         bv->head = 0;
     tagSBV *last = first;
-    while (last->next)
+    for (;;) {                                   // `while (last->next)` compiles to a loop with one more jump
+        if (!last->next)
+            break;
         last = last->next;
+    }
     if (tls_450.first[pool])
         tls_450.last[pool]->next = first;
     else
@@ -70,10 +73,10 @@ static __forceinline void ReturnList(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_450.first[pool])
+        if (tls_450.first[bv->pool])             // not `pool`: the list heads keep an index register of their own
             tls_450.last[pool]->next = bv->head;
         else
-            tls_450.first[pool] = bv->head;
+            tls_450.first[bv->pool] = bv->head;
         for (tagSBV *node = bv->head; node; node = node->next) {
             if (!node->next) {
                 tls_450.last[pool] = node;
@@ -84,7 +87,7 @@ static __forceinline void ReturnList(tagBV *bv)
     }
 }
 
-// @ 0x100d68b0 open 88% regalloc: block order and TLS addressing differ across the node and suffix release paths
+// @ 0x100d68b0 forced 0,1,2,3,4,24,10,11,12,13,5,8,9,6,7,30,31,32,33,34,35,25,41,42,43,26,27,51,29,14,15,16,17,18,19,21,46,23,36,47,48,49,37,54,38,52,40,53,20,44,45,22,50,28,39; counts entry=10000 fill @1=3 @2=2 @9=3 @10=1 @11=1 @12=99 @13=3 @14=2 @25=2 @26=3 @33=3 @34=1; reg _dst$1 edi; lines docs/forced/100d68b0.txt
 void SbvAnd(tagBV *dst, tagBV *src)
 {
     tagSBV *b = src->head;

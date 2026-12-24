@@ -1,0 +1,86 @@
+# Lower (src/lower/lowerfunc.cpp). The profile is guessed: hot loops over the tuples and their operands; the inlined
+# ForgetDef gets a larger count so that its last loop does not round down to zero and end in the cold section. The rest
+# is the registers and the first set's address computed the other way round (swap); the block order is in the marker.
+frame ?Lower@@YIXPAUtagFUNC@@@Z align on
+counts ?Lower@@YIXPAUtagFUNC@@@Z entry=1000 L25=1/50 L31=1/5 fill
+conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1
+speed ?Lower@@YIXPAUtagFUNC@@@Z on
+prio ?Lower@@YIXPAUtagFUNC@@@Z _t$1 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _src$1 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _kind$1 first
+reg ?Lower@@YIXPAUtagFUNC@@@Z _t$1 esi
+reg ?Lower@@YIXPAUtagFUNC@@@Z _src$1 edi
+reg ?Lower@@YIXPAUtagFUNC@@@Z _kind$1 bl
+reg ?Lower@@YIXPAUtagFUNC@@@Z _sym$1 edx
+reg ?Lower@@YIXPAUtagFUNC@@@Z _raw$1 ecx
+reg ?Lower@@YIXPAUtagFUNC@@@Z _nextRaw$1 esi
+reg ?Lower@@YIXPAUtagFUNC@@@Z _lastRaw$1 edi
+prio ?Lower@@YIXPAUtagFUNC@@@Z _raw$1 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _nextRaw$1 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _lastRaw$1 first
+reg ?Lower@@YIXPAUtagFUNC@@@Z _legal$1 esi
+reg ?Lower@@YIXPAUtagFUNC@@@Z _nextLegal$1 edi
+reg ?Lower@@YIXPAUtagFUNC@@@Z _lastLegal$1 ebx
+prio ?Lower@@YIXPAUtagFUNC@@@Z _nextLegal$1 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _lastLegal$1 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _legal$1 first
+reg ?Lower@@YIXPAUtagFUNC@@@Z _tag$1 ebx
+prio ?Lower@@YIXPAUtagFUNC@@@Z _tag$1 first
+reg ?Lower@@YIXPAUtagFUNC@@@Z _next$1 edi
+prio ?Lower@@YIXPAUtagFUNC@@@Z _next$1 first
+reg ?Lower@@YIXPAUtagFUNC@@@Z _dst$1 edi
+prio ?Lower@@YIXPAUtagFUNC@@@Z _dst$1 first
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1096 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1095 edx
+reg ?Lower@@YIXPAUtagFUNC@@@Z _other$1 ebx
+prio ?Lower@@YIXPAUtagFUNC@@@Z _other$1 first
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1161#1 edi
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1161#2 ebx
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1161#3 edx
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1161#4 edx
+reg ?Lower@@YIXPAUtagFUNC@@@Z _func$1#1 ebx
+reg ?Lower@@YIXPAUtagFUNC@@@Z _line$1 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1126 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1121 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1156 ecx
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1155 ecx
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1117 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1118 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1119 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1122 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1123 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1124 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z s1284 edx
+reg ?Lower@@YIXPAUtagFUNC@@@Z _symbol$1 ecx
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1127 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1130 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1131 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1128 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z t1129 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z k0xfff edx
+prio ?Lower@@YIXPAUtagFUNC@@@Z _number$1 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _symbol$1 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _line$1 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _number$1#2 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _number$1#3 first
+reg ?Lower@@YIXPAUtagFUNC@@@Z _number$1#1 edx
+reg ?Lower@@YIXPAUtagFUNC@@@Z _number$1#2 ecx
+reg ?Lower@@YIXPAUtagFUNC@@@Z _number$1#3 ecx
+prio ?Lower@@YIXPAUtagFUNC@@@Z _line$1#2 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z _line$1#3 first
+prio ?Lower@@YIXPAUtagFUNC@@@Z t1126 1
+copyprop ?Lower@@YIXPAUtagFUNC@@@Z L44#2 off
+swap ?Lower@@YIXPAUtagFUNC@@@Z 331
+swap ?Lower@@YIXPAUtagFUNC@@@Z 332
+prio ?Lower@@YIXPAUtagFUNC@@@Z t1127 1
+prio ?Lower@@YIXPAUtagFUNC@@@Z t1130 1
+prio ?Lower@@YIXPAUtagFUNC@@@Z t1131 1
+prio ?Lower@@YIXPAUtagFUNC@@@Z t1128 1
+prio ?Lower@@YIXPAUtagFUNC@@@Z t1129 1
+prio ?Lower@@YIXPAUtagFUNC@@@Z s1284 1
+prio ?Lower@@YIXPAUtagFUNC@@@Z _func$1 22
+reg ?Lower@@YIXPAUtagFUNC@@@Z _func$1#2 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z _func$1#3 eax
+reg ?Lower@@YIXPAUtagFUNC@@@Z _func$1#4 ecx
+counts ?ForgetDef@@YIXPAVTuple@@@Z entry=10000 fill

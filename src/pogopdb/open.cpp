@@ -1,4 +1,4 @@
-// build: /GS /Oi
+// build: ltcg /GS /Oi
 #include "pogopdb.h"
 
 extern __declspec(dllimport) unsigned int __stdcall PogoDbGetDllVersion();
@@ -31,8 +31,8 @@ struct SymbolInfo {
     char pad_5d[0x51];
     unsigned char field_ae;                        // 0xae
 };
-struct CGNode {
-    CGNode *next;
+struct tagCALLGRAPHNODE {
+    tagCALLGRAPHNODE *next;
     SymbolInfo *symbol;
     char pad[0xf6];
     unsigned char flags;                           // 0xfe
@@ -41,7 +41,7 @@ struct FunctionInfo { char pad[0xfc]; unsigned flags; };
 struct PogoSymbol { char pad[0x58]; FunctionInfo *info; };
 struct PogoHeader { char pad[0x40]; unsigned time; };
 struct ReportFile;
-extern CGNode *CGnodes;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern const Wide g_1003cb60[], g_1003cd6c[], g_1003cd7c[], g_1003cd94[], g_1003bee8[];
 extern const Wide g_100176d8[], g_1003cdc8[], g_1003cdd0[], g_100163bc[], g_1003cddc[];
 extern const Wide g_1003cdec[], g_1003ce00[], g_1003ce10[], g_1003ce20[], g_1003ce34[], g_1003ce40[];
@@ -74,7 +74,7 @@ extern "C" {
     __declspec(dllimport) void __cdecl qsort(void *, size_t, size_t, int (__cdecl *)(const void *, const void *));
 }
 
-// @ 0x102165c0 open 83% frame: wide buffers, x87 temporaries and imported calls differ
+// @ 0x102165c0 forced frame align pad+callee; prio t664 first; prio _used$1 2; prio _weightNote$1 3; reg t664 edi; reg _used$1 esi; reg _count$1#4 edx
 void PogoDumpPGUReport()
 {
     History history = { 0, 0 };
@@ -87,46 +87,45 @@ void PogoDumpPGUReport()
     double percent, weighted;
     Wide message[125];
 
-    Weight *weights = 0;
-    if (module->functions && CGnodes)
-        weights = PogoDbReadStream(0x18, &streamSize);
-    count = 0;
-    if (weights && streamSize) {
+    if (module->functions && CGnodes.value) {
+        count = 0;
+        Weight *weights = PogoDbReadStream(0x18, &streamSize);
+        if (weights && streamSize) {
         rows = (Selector *)getmem(8, module->functions * sizeof(Selector));
-        Selector *next = rows;
         for (Function *f = PogoDbReadFunction(0); f; f = PogoDbReadFunction(f)) {
             Weight w = *weights++;
             total += w;
             PogoSymbol *sym = (PogoSymbol *)PogoCgMapPogoSymIdToSsr(f->id);
             if (sym && (sym->info->flags & 0x2000))
                 continue;
-            next->function = f;
-            next->weight = w;
-            ++next;
+            rows[count].function = f;
+            rows[count].weight = w;
             ++count;
             missing += w;
         }
         unsigned used = module->functions - count;
         percent = 100.0 * used / module->functions;
-        weighted = total ? 100.0 * (total - missing) / total : 0;
+        weighted = total == 0 ? 0 : 100.0 * (total - missing) / total;
         swprintf_s(message, g_1003cb60, used, module->functions, percent, total - missing, total, weighted);
         history.kind = 4;
         PogoDbUpdateHistory(&history, message);
-        dbprint(g_1003cc88, module->functions - count, module->functions, percent,
-                count ? g_1003cc38 : g_100163b1);
-        dbprint(g_1003cd20, total - missing, total, weighted, missing ? g_1003ccd0 : g_100163b1);
-    } else {
-        rows = 0;
-        percent = weighted = 0;
+        const char *weightNote = g_100163b1, *note = weightNote;
+        if (count)
+            note = g_1003cc38;
+        dbprint(g_1003cc88, module->functions - count, module->functions, percent, note);
+        if (missing)
+            weightNote = g_1003ccd0;
+        dbprint(g_1003cd20, total - missing, total, weighted, weightNote);
+        }
     }
 
     Wide env[8192], drive[3], dir[256], base[256], name[256], ext[256], path[260];
     unsigned long len = GetEnvironmentVariableW(g_1003cd6c, env, 8192);
     if (!len || len > 8192 || env[0] == '0')
         return;
-    const Wide *filename = path;
+    const Wide *filename;
     len = GetEnvironmentVariableW(g_1003cd7c, env, 8192);
-    if (len && len <= 8192) {
+    if (len - 1 <= 8191) {
         if (_wsplitpath_s(env, drive, 3, dir, 256, name, 256, ext, 256))
             return;
         if (!drive[0]) {
@@ -136,6 +135,7 @@ void PogoDumpPGUReport()
                 return;
             if (_wmakepath_s(path, 260, drive, base, name, ext))
                 return;
+            filename = path;
         } else {
             filename = env;
         }
@@ -144,6 +144,7 @@ void PogoDumpPGUReport()
             return;
         if (_wmakepath_s(path, 260, drive, dir, name, g_1003cd94))
             return;
+        filename = path;
     }
     unsigned waited = 0;
     int error;
@@ -156,28 +157,36 @@ void PogoDumpPGUReport()
         waited += 500;
     }
 
+    const Wide *text;
     if (module->functions) {
         fwprintf(report, g_100176d8);
         fwprintf(report, __NMSG_TEXT(250));
         fwprintf(report, g_1003cdc8);
-        fwprintf(report, __NMSG_TEXT(251), PogoPGDName.value);
+        text = __NMSG_TEXT(251);
+        fwprintf(report, text, PogoPGDName.value);
         fwprintf(report, g_100176d8);
         char time[31];
         if (PogoDbFormatTime_s(&((PogoHeader *)g_103fa244)->time, time, 31))
             fwprintf(report, g_1003cdd0, time);
-        fwprintf(report, __NMSG_TEXT(252), 62, module->functions - count, module->functions, percent);
+        text = __NMSG_TEXT(252);
+        fwprintf(report, text, 62, module->functions - count, module->functions, percent);
         fwprintf(report, g_100176d8);
-        fwprintf(report, __NMSG_TEXT(253), 62, total - missing, total, weighted);
+        text = __NMSG_TEXT(253);
+        fwprintf(report, text, 62, total - missing, total, weighted);
         fwprintf(report, g_1003cdc8);
         if (count) {
             qsort(rows, count, sizeof(Selector), PGUSortSelector);
             fwprintf(report, __NMSG_TEXT(254));
             fwprintf(report, g_1003cdc8);
-            fwprintf(report, __NMSG_TEXT(255), g_100163bc);
+            text = __NMSG_TEXT(255);
+            fwprintf(report, text, g_100163bc);
             fwprintf(report, g_100176d8);
-            fwprintf(report, __NMSG_TEXT(256), __NMSG_TEXT(257));
+            const Wide *columns = __NMSG_TEXT(257);
+            text = __NMSG_TEXT(256);
+            fwprintf(report, text, columns);
             fwprintf(report, g_100176d8);
-            for (Selector *row = rows; count; --count, ++row) {
+            for (unsigned i = 0; i < count; ++i) {
+                Selector *row = &rows[i];
                 unsigned long id = row->function->id;
                 SymtabRecord *rec = PogoDbGetSymtabRecord(id);
                 const Wide *symbol = PogoDbGetSymbolW(id);
@@ -186,7 +195,7 @@ void PogoDumpPGUReport()
                     fwprintf(report, g_1003cddc, symbol, 32);
                 else
                     fwprintf(report, g_1003cdec, symbol);
-                fwprintf(report, g_1003ce00, __NMSG_TEXT(PogoCgMapPogoSymIdToSsr(id) ? 259 : 258));
+                fwprintf(report, g_1003ce00, !PogoCgMapPogoSymIdToSsr(id) ? __NMSG_TEXT(258) : __NMSG_TEXT(259));
                 fwprintf(report, g_1003ce10, row->weight);
                 fwprintf(report, g_1003ce20, 100.0 * row->weight / total);
                 fwprintf(report, g_1003ce34, PogoDbGetSymbolW(rec->module & 0xfffff));
@@ -195,7 +204,7 @@ void PogoDumpPGUReport()
     }
 
     unsigned functions = 0, excluded = 0;
-    for (CGNode *node = CGnodes; node; node = node->next) {
+    for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
         SymbolInfo *s = node->symbol;
         if ((s->flags & 2) && !(s->field_ae & 0x80)) {
             ++functions;
@@ -205,12 +214,13 @@ void PogoDumpPGUReport()
     }
     if (functions) {
         fwprintf(report, g_100176d8);
-        fwprintf(report, __NMSG_TEXT(260), functions - excluded, functions, 100.0 * (functions - excluded) / functions);
+        text = __NMSG_TEXT(260);
+        fwprintf(report, text, functions - excluded, functions, 100.0 * (functions - excluded) / functions);
         fwprintf(report, g_1003cdc8);
         if (excluded) {
             fwprintf(report, __NMSG_TEXT(261));
             fwprintf(report, g_1003cdc8);
-            for (CGNode *node = CGnodes; node; node = node->next) {
+            for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
                 SymbolInfo *s = node->symbol;
                 if ((s->flags & 2) && !(s->field_ae & 0x80) && (node->flags & 1))
                     fwprintf(report, g_1003ce40, und_namew((tagSYMBOL *)s, 0), s->name->text);
