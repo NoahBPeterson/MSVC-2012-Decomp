@@ -1,5 +1,4 @@
-// @ 0x100cf070 open 91% regalloc: _Lbound/_Buynode are inlined as in the original, but the key pointer is hoisted to ebx and constants use mov/lea instead of the push/pop pairs
-// build: /O2
+// @ 0x100cf070 forced 0,1,2,3,5,6,8,9,10,11,12,13,14,15,16,17,4,7~; inline ?lower_bound@?$_Tree@V?$_Tmap_traits@IPAUtagBV@@U?$less@I@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@2@ABI@Z#1/?_Lbound@?$_Tree@V?$_Tmap_traits@IPAUtagBV@@U?$less@I@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@$0A@@std@@@std@@IAEPAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@2@ABI@Z#1 yes; inline ??$insert@U?$pair@IPAUtagBV@@@std@@@?$_Tree@V?$_Tmap_traits@IPAUtagBV@@U?$less@I@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@1@$$QAU?$pair@IPAUtagBV@@@1@@Z#1/??$_Buynode@U?$pair@IPAUtagBV@@@std@@@?$_Tree_buy@U?$pair@$$CBIPAUtagBV@@@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@1@$$QAU?$pair@IPAUtagBV@@@1@@Z#1 yes; inline ??$insert@U?$pair@IPAUtagBV@@@std@@@?$_Tree@V?$_Tmap_traits@IPAUtagBV@@U?$less@I@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIPAUtagBV@@@std@@@std@@@std@@@1@$$QAU?$pair@IPAUtagBV@@@1@@Z#1/??$_Buynode@U?$pair@IPAUtagBV@@@std@@@?$_Tree_buy@U?$pair@$$CBIPAUtagBV@@@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@1@$$QAU?$pair@IPAUtagBV@@@1@@Z#1/?_Buynode0@?$_Tree_buy@U?$pair@$$CBIPAUtagBV@@@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@2@XZ#1 yes; reg __Pnode$1 edx
 // Library map member from globopt.obj: map<unsigned int, tagBV *>::operator[].
 #define _HAS_EXCEPTIONS 0
 #include "pool.h"
@@ -8,7 +7,5 @@
 
 struct tagBV;
 
-#pragma optimize("s", on)
 template class std::map<unsigned int, tagBV *, std::less<unsigned int>,
     UTCPoolAllocator<13, std::pair<unsigned int, tagBV *> > >;
-#pragma optimize("", on)

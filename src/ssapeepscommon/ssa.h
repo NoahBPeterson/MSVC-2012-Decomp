@@ -47,6 +47,8 @@ public:
     static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
     static int CmpLeafs(Tuple *, Tuple *);
     static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
+    static Tuple *UseLeaf(Tuple *);
+    static Tuple *PrependSrc(Tuple *, Tuple *);
     static Tuple *AppendSrc(Tuple *, Tuple *);
     static void RemoveSrc(Tuple *, Tuple *);
     static void SwapSrcs(Tuple *);

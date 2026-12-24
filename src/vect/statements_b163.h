@@ -97,6 +97,7 @@ struct tagSYM {
     Tuple *def;                    // 0x18: the only definition
     int field_1c;
     unsigned number;               // 0x20
+    int size, offset;              // 0x24: which part of the storage
 };
 
 // A statement of a loop is a basic block here.

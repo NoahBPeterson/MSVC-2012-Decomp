@@ -3,7 +3,6 @@
 100a8c60  open  53% inline: built with a profile, which inlined SbvSetBit into the frame and global cases and SbvAlloc into the frame case (forced inline lines and frame align pad give 87%); it also tests kind 3 ahead of the jump table, puts the block refills and the global reuse path out of line, and in the frame case keeps the thread context's address in ebx for every access where ours keeps the TLS block
 1011ab50  open  84% regalloc: forcing local to ebx, param to edi and the block and symbol to esi and edx recovers the frame; the two offset loops still allocate the adjustment differently
 10122980  open  87% regalloc: the frame is 0x34 against 0x44 (values kept in registers where the original spills them)
-10148340  open  83%
 10148610  open  35%
 10182950  open  88% regalloc: state and target swap esi and edi, and the frame keeps two extra spills (0xc bytes against the original's 4)
 101e6830  open  other: the 620-byte name-formatting decision tree has not been reconstructed

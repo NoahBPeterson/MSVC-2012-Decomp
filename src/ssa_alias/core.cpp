@@ -211,8 +211,14 @@ tagOPTRENAME *SsaGoptPopTup(Tuple *t, tagBLOCK *block)
     return top;
 }
 
+// The same, tested as two sets of classes.
+static __forceinline bool IsTrackedSplit(Tuple *leaf)
+{
+    return (1 << leaf->kind & 6 || 1 << leaf->kind & 0x60) && !IsFixedReg(leaf);
+}
+
 #pragma optimize("t", on)      // the profile had it compiled for speed
-// @ 0x1005b4e0 open
+// @ 0x1005b4e0 open 90% layout: one byte differs with _def$2 eax, t500 ecx, t501 ecx and the block order 0,1,2,3,41,42,4,6,7,8,9,10,11,12,13,15,20,29,30,31,32,33,34,35,36,38,39,40,21,22,23,27,28~,5,24,25,26/14,16,17,18,19,37 forced: the first `je` for kind 6 goes past the second `cmp al, 6` in the original and to it here; without the barrier c2 folds the second test away; 17 other spellings and the flow sites tried
 int SsaOptIsAliasedRenameCandidate(Tuple *t)
 {
     if (Tuple::QuerySideEffectHelper(t, 1))
@@ -222,13 +228,13 @@ int SsaOptIsAliasedRenameCandidate(Tuple *t)
         return 0;
     if (kind == 2 && t->sym->owner->field_10)
         return 1;
-    _ReadWriteBarrier();
+    _ReadWriteBarrier();        // keeps the second test of kind
     if (kind != 6 || !State()->renameIndirs)
         return 0;
     Tuple *src = t->src;
     if (src && t->dst)
         return 1;
-    if (!IsTracked(src) || !IsScalar4536(src))
+    if (!IsTrackedSplit(src) || !IsScalar4536(src))
         return 0;
     Tuple *def = src->link;
     if (!def || (def->tag & 3) != 2)
@@ -237,7 +243,7 @@ int SsaOptIsAliasedRenameCandidate(Tuple *t)
     if (def->opcode != 0x52c)
         return 0;
     Tuple *address = def->src;
-    if (1 << address->next->kind & 0x180 || !IsTracked(address))
+    if (1 << address->next->kind & 0x180 || !IsTrackedSplit(address))
         return 0;
     def = address->link;
     if (!def || (def->tag & 3) != 2)

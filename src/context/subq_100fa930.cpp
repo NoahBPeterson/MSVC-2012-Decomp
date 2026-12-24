@@ -32,6 +32,6 @@ public:
 
 typedef std::basic_stringstream<unsigned short, std::char_traits<unsigned short>, UTCPoolAllocator<48, unsigned short> > Stream;
 
-// @ 0x100fa930 open 89% regalloc: the ??_G pair call's dead flags slot is pushed as ecx in the original, 0 here; block order needs forcing (layout 0,2/1 applied but not byte-exact)
+// @ 0x100fa930 forced 0,2/1; conv ??_G?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@QAEPAXI@Z dead=1
 typedef std::_Tree<std::_Tmap_traits<_iobuf *, Stream, std::less<_iobuf *>, UTCPoolAllocator<48, std::pair<_iobuf *, Stream> >, false> > StreamTree;
 template void StreamTree::_Erase(std::_Tree_node<std::pair<_iobuf * const, Stream>, void *> *);
