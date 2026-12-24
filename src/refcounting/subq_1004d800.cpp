@@ -85,7 +85,7 @@ __forceinline bool RefCountingOpt::FollowedByUse(Tuple *death, RefLifetimeInfo *
 
 // Merges the lifetime that t copies from into the given one, when the source dies with its births: every death of
 // the lifetime that t reaches has to be followed by a use or death of the source.
-// @ 0x1004d800 open 96% type: the opcode switch (0x521 empty, 0x510/0x520/0x522 shared, default notMerged), the dst/src trackability tests, the lifetime map lookup, DefinedBySingleLifetime and the bv bit are placed right, but the original's two nested link scans (0x521 use reached by t, then 0x522/leaf/post-dominate) keep their own register state and locals ([ebp+0xf], [ebp+0xb], [ebp+8]) that this spelling reconstructs differently
+// @ 0x1004d800 forced 0,1,5,9,6,7,8,12,18,13,14,3,4,10,11,2,19,20,21,28,29,30,34,35,36,45,46,47,53,49,50,54,55,52,15,16,17,26,24,51,40,41,32,42,43,44,25,31,37,38,39,33,27/22,23,48; lines docs/forced/1004d800.txt
 void RefCountingOpt::MergeLifetime(Tuple *t, RefLifetimeInfo *info, int lifetime)
 {
     int op = t->opcode;
@@ -131,8 +131,8 @@ void RefCountingOpt::MergeLifetime(Tuple *t, RefLifetimeInfo *info, int lifetime
     if (info->field_10) {
         merge = MergeLifetimesByExtension(t);
     } else {
-        bool reached = false;
         merge = true;
+        bool reached = false;
         for (LifetimeLink *l = info->field_c; l; l = l->next) {
             Tuple *death = l->instr;
             if (death->opcode != 0x521 || !Instr1ReachesInstr2(t, death))
