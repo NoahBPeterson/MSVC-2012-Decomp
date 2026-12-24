@@ -42,50 +42,6 @@ void LoptTerm(tagLOOP *)
     tls_dde0 = 0;
 }
 
-// @ 0x1015edb0 open 82% schedule: the build hoists the GoptOptimizeBlock call and merges the two inner overload tests; the original keeps a redundant loop-boundary comparison on each path
-void LoptEliminateInductionVariables(tagLOOP *loop, tagFUNC *func)
-{
-    if (*(int *)tls_dd8c == 0) {
-        tls_de60 = 0;
-        tls_de63 = 0;
-        LoptDeadStores(loop, func, 3);
-        return;
-    }
-    tls_de58 = 0;
-    tls_de60 = 1;
-    tagBLOCK *last = loop->field_18;
-    tagBLOCK *block = loop->field_14;
-    while (block && block != last->field_0) {
-        GoptOptimizeBlock(block);
-        Tuple *end = block->field_20;
-        Tuple *t = Read_field_1c(block) ? Read_field_1c(block)->next : 0;
-        while (t && t != end) {
-            unsigned long op = (unsigned long)t->opcode - 0x52d;
-            if (op <= 1) {
-                if (UseKind(t) != 4 && !LoptIsInductionVariable(t)) {
-                    Tuple *sym = (Tuple *)t->src;
-                    sym = sym ? sym->next : 0;
-                    if (sym && LoptIsRegionConstant((Tuple *)sym->src)
-                        && ((Tuple *)sym->src)->opcode == 0x510
-                        && UseKind((Tuple *)sym->src) != 0xe
-                        && !Tuple::CmpLeafs((Tuple *)((Tuple *)sym->src)->dst, t->dst)
-                        && !Tuple::CmpLeafs((Tuple *)((Tuple *)sym->next)->dst, t->dst)) {
-                        SetUseKind(t, 4);
-                        SetUseKind(sym->next, 4);
-                        t = sym->next->next;
-                        continue;
-                    }
-                }
-            }
-            t = t->next;
-        }
-        block = block->field_0;
-    }
-    tls_de60 = 0;
-    tls_de63 = 0;
-    LoptDeadStores(loop, loop->field_40, 3);
-}
-
 // @ 0x1015b9e0 open regalloc: the build keeps the candidate in esi and the increment in ebx with a different spill order; the original reloads the loop and function pointers from the frame between calls
 void LoptSubsumeInductionVariables(tagLOOP *loop, tagFUNC *func)
 {
@@ -165,54 +121,6 @@ void LoptLinearFunctionTestReplace(tagLOOP *loop, tagFUNC *func)
         Tuple *assign = MakeUnary(0x510, TupleType(), sym, InsertBefore, 0);
         tls_ddd0 = (Tuple *)assign->dst;
         LoptOptimizeLandingPadPhase1(loop, func);
-    }
-}
-
-// @ 0x1015eef0 open regalloc: the build keeps the current block in esi and the last block in eax with a different spill set; the original tests the 0xde60 flag again after the nested-init path
-void LoptOptimizeBlocks(tagLOOP *loop, tagFUNC *func, int flags)
-{
-    tagBLOCK *block = loop->field_14;
-    tagBLOCK *last = LoptGetLastBlock(loop);
-    if (flags & 1)
-        block = func->field_10 ? (tagBLOCK *)func->field_10 : loop->field_14;
-    if (*(int *)tls_ddb0 == 0) {
-        if (!(flags & 4)) {
-            tls_de60 = 1;
-            while (block && block != last) {
-                tls_de24 = (block->field_ac && block->field_ac != loop) ? 0 : 1;
-                GoptOptimizeBlock(block);
-                tls_de24 = 0;
-                block = block->field_0;
-            }
-            block = loop->field_14;
-        }
-        while (block && block != last) {
-            Tuple *t = block->field_20 ? block->field_20->next : 0;
-            while (t && t != block->field_1c) {
-                if (t->field_2c && LoptIsInductionVariable((Tuple *)t->dst))
-                    SbvSetBit(tls_ddb4, (unsigned long)((Tuple *)t->field_2c)->line);
-                t = t->next;
-            }
-            block = block->field_0;
-        }
-        tls_de60 = 0;
-        if (*(int *)tls_ddb0)
-            LoptNestedInit(func->field_4 ? (Tuple *)func->field_4 : 0, 1);
-    } else {
-        SbvAnd(tls_ddb0, tls_e2a8 ? (tagBV *)tls_e2a8 : tls_ddb0);
-        tls_de58 = 1;
-        while (block && block != last) {
-            tagBLOCK *next = (tagBLOCK *)block->field_ac;
-            if (next && next->field_8) {
-                SbvOr(tls_ddb0, (tagBV *)((Tuple *)next->field_8)->field_54);
-                block = (tagBLOCK *)block->field_8;
-            } else {
-                SbvMinus(tls_ddb0, (tagBV *)0);
-                LoptNestedInit(func->field_4 ? (Tuple *)func->field_4 : 0, 0);
-                break;
-            }
-        }
-        tls_de58 = 0;
     }
 }
 
