@@ -260,10 +260,10 @@ template<int Pool, class T> class BTree {
     unsigned height;
     unsigned leafSize, nodeSize;
     unsigned leafBits, nodeBits;
+    void Add(unsigned index, T *item);
 public:
     unsigned limit;
     char field_24[12];
-    void Add(unsigned index, T *item);
     __forceinline T **FindCore(unsigned index)
     {
         struct Node {
