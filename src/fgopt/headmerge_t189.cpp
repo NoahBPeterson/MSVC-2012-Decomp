@@ -98,7 +98,7 @@ static __forceinline int IS_EH_LABEL(Tuple *t)
     return isEHLabel;
 }
 
-// @ 0x10177ff0 open 90%
+// @ 0x10177ff0 open 90% regalloc: with the block order and frame:align=pad forced, 14 instructions differ: the original keeps j2, crossed1 and crossed2 in registers for a few blocks where ours goes to their stack slots. Orders of the locals, spill, unspill and prio lines did not change it
 int __fastcall FgDoCommonHeadMerge(tagFUNC *f, Tuple *j1, Tuple *j2)
 {
     int sawSpecial = 0;

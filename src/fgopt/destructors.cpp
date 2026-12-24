@@ -83,8 +83,6 @@ static __forceinline int IsSymLeaf(Tuple *leaf)
     return mask;
 }
 
-static __forceinline tagSYM *Reread_sym(Tuple *leaf) { return leaf->sym; }
-
 // The constant or address that the operand's symbol was given.
 static __forceinline Tuple *DefOf(Tuple *leaf) { return Read_def(Read_sym(leaf)); }
 static __forceinline Tuple *ValueOf(Tuple *leaf) { return Read_src(DefOf(leaf)); }
@@ -92,7 +90,7 @@ static __forceinline Tuple *ValueOf(Tuple *leaf) { return Read_src(DefOf(leaf));
 static __forceinline bool HasNext(Tuple *leaf) { return *(Tuple *volatile *)&leaf->next != 0; }
 static __forceinline Tuple *NextOf(Tuple *leaf) { Tuple *next = leaf->next; __assume(leaf != 0); return next; }
 
-// @ 0x10166c10 open 94%
+// @ 0x10166c10 open 94% regalloc: the original keeps the operand (edx) and its successor (ebx) in two registers and copies one to the other; ours merges them. With a volatile read of the step they stay apart, but the step loads again. The loop at the top has its test first there
 Tuple *MatchDestructor(Tuple *t, Tuple *&out)
 {
     if (t->opcode != 0x545)
@@ -109,30 +107,30 @@ Tuple *MatchDestructor(Tuple *t, Tuple *&out)
     Tuple *arg = t->src;
     if (!HasNext(arg))
         return 0;
-    if (!IsSymLeaf(NextOf(arg)) || !DefOf(NextOf(arg)) || KindOf(ValueOf(NextOf(arg))) != 3 || !Read_sym(Read_src(Read_def(Reread_sym(NextOf(arg))))))
+    if (!IsSymLeaf(NextOf(arg)) || !DefOf(NextOf(arg)) || KindOf(ValueOf(NextOf(arg))) != 3 || !Read_sym(ValueOf(NextOf(arg))))
         return 0;
     arg = NextOf(arg);
     do {
-    if (!HasNext(arg))
-        break;
-    if (!IsSymLeaf(NextOf(arg)) || !DefOf(NextOf(arg)) || KindOf(ValueOf(NextOf(arg))) != 7)
+        if (!HasNext(arg))
+            break;
+        if (!IsSymLeaf(NextOf(arg)) || !DefOf(NextOf(arg)) || KindOf(ValueOf(NextOf(arg))) != 7)
+            return 0;
+        arg = NextOf(arg);
+        if (!HasNext(arg))
+            return 0;
+        Tuple *third = Read_next(arg);
+        if (!IsSymLeaf(third) || !DefOf(third) || KindOf(ValueOf(Read_next(arg))) != 7)
+            return 0;
+        arg = Read_next(arg);
+        if (!HasNext(arg))
+            return 0;
+        Tuple *fourth = Read_next(arg);
+        if (!IsSymLeaf(fourth) || !DefOf(fourth) || KindOf(ValueOf(Read_next(arg))) != 4 ||
+            !Read_sym(ValueOf(Read_next(arg))))
+            return 0;
+        if (!HasNext(Read_next(arg)))
+            break;
         return 0;
-    arg = NextOf(arg);
-    if (!HasNext(arg))
-        return 0;
-    Tuple *next_c = Read_next(arg);
-    if (!IsSymLeaf(next_c) || !DefOf(next_c) || KindOf(ValueOf(Read_next(arg))) != 7)
-        return 0;
-    arg = Read_next(arg);
-    if (!HasNext(arg))
-        return 0;
-    Tuple *next_d = Read_next(arg);
-    if (!IsSymLeaf(next_d) || !DefOf(next_d) || KindOf(ValueOf(Read_next(arg))) != 4 ||
-        !Read_sym(ValueOf(Read_next(arg))))
-        return 0;
-    if (!HasNext(Read_next(arg)))
-        break;
-    return 0;
     } while (0);
     return t;
 }
