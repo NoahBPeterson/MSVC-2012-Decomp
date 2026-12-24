@@ -7,8 +7,10 @@ class TupleType {
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 public:
     unsigned bits;                                  // bits 0..11: size, 12..16: base type
+    __forceinline TupleType() {}
     __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, ALIGN_DEFAULT); }
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType &operator=(const TupleType &other) { bits = other.bits; return *this; }
     __forceinline unsigned Base() const { return bits >> 12 & 0x1f; }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
@@ -67,7 +69,19 @@ Tuple *LoMakeTmpVarReg(TupleType type);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 long log2(unsigned long value);
 
-static __forceinline int OperandMask(Tuple *t) { return 1 << t->kind; }
+// The assumptions keep the masks values (and eax, 0x60), as in the original.
+static __forceinline unsigned IsMemory(Tuple *t)
+{
+    unsigned mask = 1u << t->kind & 0x60;
+    __assume(mask <= 0x60);
+    return mask;
+}
+static __forceinline unsigned IsInteger(const TupleType &type)
+{
+    unsigned mask = 1u << type.Base() & 0x1e;
+    __assume(mask <= 0x1e);
+    return mask;
+}
 static __forceinline unsigned Alignment(Tuple *t) { return (unsigned)(1ui64 << (unsigned char)(t->align - 1)); }
 
 // MapOpcode, inline.
@@ -83,7 +97,7 @@ Tuple *LoAssign(Tuple *t)
 {
     Tuple *dst = t->dst;
     Tuple *src = t->src;
-    if (OperandMask(dst) & 0x60 && OperandMask(src) & 0x60 && 1 << t->type.Base() & 0x1e) {
+    if (IsMemory(dst) && IsMemory(src) && IsInteger(t->type)) {
         unsigned srcAlign = Alignment(src);
         unsigned dstAlign = Alignment(dst);
         unsigned size = t->type.Size();
@@ -105,12 +119,13 @@ Tuple *LoAssign(Tuple *t)
         unsigned offset = 0;
         for (; piece >= 1; piece >>= 1) {
             if (offset + piece <= size) {
-                unsigned char log = (unsigned char)log2(piece);
+                long log = log2(piece);
                 do {
-                    TupleType type(TY_UINT, piece);
+                    TupleType type;
+                    type = TupleType(TY_UINT, piece);
                     Tuple *reg = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(value->sym, type, piece, 0), 0);
-                    Tuple *from = Tuple::MakeIndir(0x4fe, type, 0, offset, srcReg, 0, srcPas, log + 1);
-                    Tuple *to = Tuple::MakeIndir(0x4fe, type, 0, offset, dstReg, 0, dstPas, log + 1);
+                    Tuple *from = Tuple::MakeIndir(0x4fe, type, 0, offset, srcReg, 0, srcPas, (unsigned char)log + 1);
+                    Tuple *to = Tuple::MakeIndir(0x4fe, type, 0, offset, dstReg, 0, dstPas, (unsigned char)log + 1);
                     Tuple::MakeUnary(0x13b, type, reg, from, Tuple::InsertBefore, t);
                     last = Tuple::MakeUnary(0x13b, type, to, reg, Tuple::InsertBefore, t);
                     offset += piece;

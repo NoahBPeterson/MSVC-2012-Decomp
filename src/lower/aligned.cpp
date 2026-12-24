@@ -11,6 +11,7 @@ public:
     __forceinline TupleType() {}
     __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, ALIGN_DEFAULT); }
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType &operator=(const TupleType &other) { bits = other.bits; return *this; }
     __forceinline unsigned BaseType() const { return bits >> 12 & 0x1f; }
     __forceinline bool IsBase(unsigned base) const { return (bits & 0x1f000) == base << 12; }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
@@ -111,7 +112,8 @@ void LoMakeFormalRegisterParamsExplicit(tagFUNC *func)
 Tuple *LoDoAlignedLoad(Tuple *t, Tuple *src, unsigned size)
 {
     TupleType type = src->type;
-    TupleType wide(TY_UINT, type.Bytes());
+    TupleType wide;
+    wide = TupleType(TY_UINT, type.Bytes());
     Tuple *result = LoMakeTmpVarReg(wide);
     SetsFlags(Tuple::MakeInstrNoSrc(0x110, wide, result, Tuple::InsertBefore, t));
     unsigned long op;
@@ -128,7 +130,8 @@ Tuple *LoDoAlignedLoad(Tuple *t, Tuple *src, unsigned size)
         op = 0x161;
         break;
     }
-    TupleType part(TY_UINT, size);
+    TupleType part;
+    part = TupleType(TY_UINT, size);
     int offset = 0;
     unsigned shift = 0;
     for (unsigned left = type.Bytes(); left; left -= size) {
@@ -159,9 +162,11 @@ Tuple *LoDoAlignedStore(Tuple *t, Tuple *dst, unsigned size)
         || TupleType::EquivType(type, g_103fa7cc) || base == 0xc && type.Size() <= 0x10
         || base == 0xd && type.Size() <= 0x10 || base == 0xe && type.Size() <= 0x10)
         return t;
-    TupleType wide(TY_UINT, bytes);
+    TupleType wide;
+    wide = TupleType(TY_UINT, bytes);
     Tuple *value = LoMakeTmpVarReg(wide);
-    TupleType part(TY_UINT, size);
+    TupleType part;
+    part = TupleType(TY_UINT, size);
     int offset = 0;
     unsigned shift = 0;
     Tuple *where = t;

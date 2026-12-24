@@ -1,9 +1,10 @@
-// build: ltcg /GS /Zc:wchar_t-
+// build: /GS /Zc:wchar_t-
 // loadui.obj: load the library with the texts of the messages, in the first language there is one for.
 #define _DLL                                               // what /MD defines
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#pragma intrinsic(wcslen, wcscmp)
 
 struct HINSTANCE__;
 #define IMPORT extern "C" __declspec(dllimport)
@@ -73,6 +74,11 @@ long __fastcall LoadUILibrary(const wchar_t *directory, const wchar_t *file, uns
                               HINSTANCE__ **library, wchar_t *path, unsigned length, wchar_t *language,
                               wchar_t *(__fastcall *)(wchar_t *, wchar_t *))
 {
+    // The constants of the only caller, which the whole-program link put here.
+    file = L"clui.dll";
+    flags = 0x60;
+    length = 260;
+    language = 0;
     if (!directory || !*directory)
         return 0x80070057;
     *library = 0;
@@ -171,10 +177,4 @@ long __fastcall LoadUILibrary(const wchar_t *directory, const wchar_t *file, uns
     FindClose(find);
     return result;
 }
-}
-
-// A stand-in for the one caller: the link puts its constants into the function.
-long LoadMessages(const wchar_t *directory, HINSTANCE__ **library, wchar_t *path)
-{
-    return VCUtil::LoadUILibrary(directory, L"clui.dll", 0x60, library, path, 260, 0, 0);
 }

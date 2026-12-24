@@ -1,4 +1,4 @@
-// build: /O2
+// build: ltcg /O2
 // The driver of the lowering: every instruction of a function, last to first, then the legalization and the
 // condition codes.
 class Tuple;
@@ -9,6 +9,7 @@ class TupleType {
 public:
     unsigned bits;                                  // bits 0..11: size, 12..16: base type
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType &operator=(const TupleType &other) { bits = other.bits; return *this; }
     __forceinline unsigned Base() const { return bits >> 12 & 0x1f; }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
@@ -88,19 +89,42 @@ extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa6fc;
 
-extern __declspec(thread) tagBV *tls_5c8[];         // free bit vectors, by pool
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_dcb0;             // the current line
-extern __declspec(thread) int tls_dcbc;             // and in the function
-extern __declspec(thread) int tls_dcdc;
-extern __declspec(thread) int tls_dcf4;             // managed code
-extern __declspec(thread) tagBV *tls_ed60;
-extern __declspec(thread) tagBV *tls_ed64;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_116a8, tls_116ac, tls_116b0, tls_116b4, tls_116b8;
+// The thread's state.
+struct ThreadBlock {
+    char field_0[0x5c8];
+    tagBV *freeSets[(0x850 - 0x5c8) / 4];           // 0x5c8: free bit vectors, by pool
+    tagMOD *module;                                 // 0x850
+    char field_854[0xdcb0 - 0x854];
+    int line;                                       // 0xdcb0: the current line
+    char field_dcb4[8];
+    int lineInFunction;                             // 0xdcbc
+    char field_dcc0[0xdcdc - 0xdcc0];
+    int field_dcdc;                                 // 0xdcdc
+    char field_dce0[0xdcf4 - 0xdce0];
+    int managed;                                    // 0xdcf4
+    char field_dcf8[0xed60 - 0xdcf8];
+    tagBV *set_ed60;                                // 0xed60
+    tagBV *set_ed64;                                // 0xed64
+    char field_ed68[0x1073c - 0xed68];
+    int field_1073c;                                // 0x1073c
+    char field_10740[0x116a8 - 0x10740];
+    int realConstants;                              // 0x116a8: real constants other than zero seen
+    int field_116ac;                                // 0x116ac
+    int field_116b0;                                // 0x116b0
+    int field_116b4;                                // 0x116b4
+    int field_116b8;                                // 0x116b8
+};
+__declspec(thread) ThreadBlock tls_block;
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
-void SbvFreeList(tagBV *bv);
+// A stand-in for bitvect.obj's (0x100d7150): its body tells the link that it leaves ecx alone.
+__declspec(noinline) void SbvFreeList(tagBV *bv)
+{
+    if (bv->next) {
+        tls_block.freeSets[bv->pool] = bv->next;
+        bv->next = 0;
+    }
+}
 void freemem(tagMEMPOOL pool);
 void FgBuildFlowGraphMinimal(tagFUNC *func, bool);
 void RgnPropagateRegionsThruFlowGraph(tagFUNC *func);
@@ -126,18 +150,24 @@ static __forceinline void FreeSbv(tagBV *bv)
     if (bv) {
         SbvFreeList(bv);
         int pool = bv->pool;
-        bv->next = tls_5c8[pool];
-        tls_5c8[pool] = bv;
+        bv->next = tls_block.freeSets[pool];
+        tls_block.freeSets[pool] = bv;
     }
 }
 
-static __forceinline int OperandMask(Tuple *t) { return 1 << t->kind; }
+// The assumption keeps the mask a value (and eax, 6), as in the original.
+static __forceinline unsigned KindIn(Tuple *t, unsigned kinds)
+{
+    unsigned mask = 1u << t->kind & kinds;
+    __assume(mask <= kinds);
+    return mask;
+}
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_dcbc = t->line;
+    tls_block.lineInFunction = t->line;
     if (t->line)
-        tls_dcb0 = func->firstLine + t->line;
+        tls_block.line = func->firstLine + t->line;
 }
 
 static __forceinline bool SymOverlap(tagSYM *a, tagSYM *b)
@@ -150,7 +180,7 @@ static __forceinline bool SymOverlap(tagSYM *a, tagSYM *b)
 // An operand whose definition is kept with its symbol: after the lowering that is no longer true.
 static __forceinline void ForgetDef(Tuple *src)
 {
-    if (!(OperandMask(src) & 6))
+    if (!KindIn(src, 6))
         return;
     tagSYM *sym = src->sym;
     if (!sym->def)
@@ -166,7 +196,7 @@ static __forceinline void ForgetDef(Tuple *src)
         if (src->kind == 1 && src->reg && src->reg->kind != 1) {
             Tuple *dst;
             for (dst = def->dst; dst; dst = dst->next)
-                if (OperandMask(dst) & 6 && SymOverlap(dst->sym, sym))
+                if (KindIn(dst, 6) && SymOverlap(dst->sym, sym))
                     break;
             dst->reg = 0;
             src->reg = 0;
@@ -190,7 +220,7 @@ static __forceinline tagSYMBOL *SymbolOf(Tuple *t)
 {
     if (t->kind == 4)
         return t->symbol;
-    if (OperandMask(t) & 0x1e) {
+    if (KindIn(t, 0x1e)) {
         tagSYMBOL *symbol = t->sym->root->symbol;
         if (symbol && symbol->field_3b_10)
             return symbol;
@@ -201,13 +231,13 @@ static __forceinline tagSYMBOL *SymbolOf(Tuple *t)
 // @ 0x10144c70 open 82%
 void Lower(tagFUNC *func)
 {
-    tls_116b0 = 0;
-    tls_116ac = 0;
-    tls_116b4 = 0;
-    tls_116a8 = 0;
-    tls_116b8 = tls_850->flags_394 & 0x8000000 || tls_dcdc || RTC_GZFlag.value;
-    tls_ed60 = NewSbv(MEMPOOL_9);
-    tls_ed64 = NewSbv(MEMPOOL_9);
+    tls_block.field_116b0 = 0;
+    tls_block.field_116ac = 0;
+    tls_block.field_116b4 = 0;
+    tls_block.realConstants = 0;
+    tls_block.field_116b8 = tls_block.module->flags_394 & 0x8000000 || tls_block.field_dcdc || RTC_GZFlag.value;
+    tls_block.set_ed60 = NewSbv(MEMPOOL_9);
+    tls_block.set_ed64 = NewSbv(MEMPOOL_9);
 
     if (!(func->flags_e4 & 0x80000)) {
         for (RegionList *list = func->regions; list; list = list->next) {
@@ -218,9 +248,9 @@ void Lower(tagFUNC *func)
             }
         }
     }
-    if (!(func->flags_e4 & 0x80000) && tls_1073c)
+    if (!(func->flags_e4 & 0x80000) && tls_block.field_1073c)
         PogoPreLower(func);
-    if (tls_dcf4 && !FWvmSafe.value && func->flags_e4 & 0x80)
+    if (tls_block.managed && !FWvmSafe.value && func->flags_e4 & 0x80)
         LoTurnFloatIntoInt(func);
 
     for (Tuple *t = func->graph->last->lastTuple; t; t = t->prev) {
@@ -274,7 +304,7 @@ void Lower(tagFUNC *func)
         }
     }
 
-    FreeSbv(tls_ed60);
-    FreeSbv(tls_ed64);
+    FreeSbv(tls_block.set_ed60);
+    FreeSbv(tls_block.set_ed64);
     freemem(MEMPOOL_9);
 }

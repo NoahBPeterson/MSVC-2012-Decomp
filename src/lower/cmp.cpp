@@ -1,9 +1,11 @@
+// build: ltcg
 // Lower a comparison: choose the compare opcode and fix up the condition code for swapped or floating operands.
 class Tuple;
 class TupleType {
 public:
     unsigned bits;                                  // bits 0..11: size, 12..16: base type
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType &operator=(const TupleType &other) { bits = other.bits; return *this; }
     __forceinline unsigned Base() const { return bits >> 12 & 0x1f; }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
@@ -17,7 +19,9 @@ struct tagSYM {
     Tuple *def;                                     // 0x18: its one definition
     char field_1c[0x48];
 };
+#pragma pack(push, 4)
 struct s_realt { double value; };
+#pragma pack(pop)
 
 class Tuple {
 public:
@@ -54,11 +58,20 @@ struct tagMOD { char field_0[0x394]; unsigned flags_394; };
 struct tagFUNC { char field_0[0xc]; int field_c; char field_10[0xe4 - 0x10]; unsigned flags_e4; };
 enum FPMOperation { FPM_3 = 3 };
 
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) tagFUNC *tls_dccc;        // the current function
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) tagSYM *tls_113f4;        // the registers
-extern __declspec(thread) int tls_116a8;            // real constants other than zero seen
+// The thread's state.
+struct ThreadBlock {
+    char field_0[0x850];
+    tagMOD *module;                                 // 0x850
+    char field_854[0xdccc - 0x854];
+    tagFUNC *function;                              // 0xdccc: the current one
+    char field_dcd0[0x1073c - 0xdcd0];
+    int field_1073c;                                // 0x1073c
+    char field_10740[0x113f4 - 0x10740];
+    tagSYM *registers;                              // 0x113f4
+    char field_113f8[0x116a8 - 0x113f8];
+    int realConstants;                              // 0x116a8: real constants other than zero seen
+};
+__declspec(thread) ThreadBlock tls_block;
 
 extern TupleType g_103fa6fc;                        // the type of the condition codes
 extern const unsigned char TupCCReverse[];
@@ -73,9 +86,36 @@ unsigned char LoCorrectRelativeCCForNanCompare(unsigned char cc, Tuple *t, bool 
 Tuple *LoMakeTmpVarReg(TupleType type);
 void PogoMdProbeFloatCmp(Tuple *branch, Tuple *use);
 tagSYMBOL *newlabel();
-extern "C" int __cdecl _FMcompare(unsigned short mask, const s_realt *a, const s_realt *b);
+// A stand-in for the C library's comparison: its body tells the link which registers it takes and leaves alone.
+extern "C" __declspec(noinline) int __cdecl _FMcompare(unsigned short mask, const s_realt *a, const s_realt *b)
+{
+    volatile double x = a->value, y = b->value;
+    double left = x, right = y;
+    unsigned short relation = left == right ? 1 : left > right ? 2 : 4;
+    if (mask & relation)
+        return 1;
+    return 0;
+}
+// Invented: a second caller, so the link does not take the arguments for constants.
+int CompareElsewhere(unsigned short mask, const s_realt *a, const s_realt *b) { return _FMcompare(mask, a, b); }
 
-static __forceinline tagSYM *FlagsReg() { return &tls_113f4[0x161]; }
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+// The barrier keeps every read of the kind a read, as in the original.
+static __forceinline bool IsKind(Tuple *t, unsigned char kind)
+{
+    bool is = t->kind == kind;
+    _ReadWriteBarrier();
+    return is;
+}
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    _ReadWriteBarrier();
+    return kind;
+}
+
+static __forceinline tagSYM *FlagsReg() { return &tls_block.registers[0x161]; }
 
 // @ 0x101860b0 open 86%
 Tuple *LoCmp(Tuple *t)
@@ -105,7 +145,7 @@ Tuple *LoCmp(Tuple *t)
     else
         t->opcode = MapOpcode((type.Size() == 4) + 0x57);
 
-    if (tls_850->flags_394 & 0x80000000 && !FPMOperationIsAllowed(FPM_3)) {
+    if (tls_block.module->flags_394 & 0x80000000 && !FPMOperationIsAllowed(FPM_3)) {
         // A second branch for operands that are not ordered.
         Tuple *target;
         if (cc == 2) {
@@ -124,7 +164,7 @@ Tuple *LoCmp(Tuple *t)
         flags->sym->def = 0;
         Tuple::UnlinkSrc(use, leaf);
         Tuple *branch = Tuple::MakeBranch(0xff, 0xd, target, 0, dst->sym->def, Tuple::InsertBefore, use);
-        if (tls_1073c)
+        if (tls_block.field_1073c)
             PogoMdProbeFloatCmp(branch, use);
         Tuple *instr = Tuple::MakeInstr(0x10c, g_103fa6fc, Tuple::InsertBefore, use);
         Tuple::AppendSrc(instr, flags);
@@ -139,10 +179,10 @@ Tuple *LoCmp(Tuple *t)
 
     if (!keepOrder) {
         Tuple *src = t->src;
-        int swap = src->kind == 8 && src->next->kind != 6;
-        swap |= src->kind == 6;
-        if (src->kind == 6 && src->next->kind == 8 && _FMcompare(1, &src->next->real, &Flzero) && tls_dccc->field_c
-            && tls_dccc->flags_e4 & 0x8000 && tls_116a8 <= 1)
+        int swap = src->kind == 8 && KindOf(src->next) != 6;
+        swap |= IsKind(src, 6);
+        if (src->kind == 6 && KindOf(src->next) == 8 && _FMcompare(1, &src->next->real, &Flzero) && tls_block.function->field_c
+            && tls_block.function->flags_e4 & 0x8000 && tls_block.realConstants <= 1)
             swap = 0;
         if (swap) {
             Tuple::SwapSrcs(t);
