@@ -5,7 +5,6 @@
 1006f7d0  open  86% regalloc: the symbol walk is laid out in a different order, shared tails are not merged and the frame is 8 bytes too big
 1006fe90  open  82%
 100a42e0  open  67% regalloc: sparse-set and value-table accesses spill differently, and the switch is a compare tree here where the original has a jump table
-100b7e50  open  88% frame: local arrays and saved cursors are assigned different slots during sparse insertion
 100cf330  open  87% regalloc: the two read/write decisions and the PAS index share different registers
 100d07a0  open  90% frame: a smaller local frame, a duplicated tail test and the intrinsic case still inline
 100d0ba0  open  89% layout: intrinsic source recursion and the restrict checks have different placement
