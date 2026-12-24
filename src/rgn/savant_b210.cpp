@@ -147,9 +147,8 @@ static __forceinline BottomUpInformation *GetBottomUp(tagSYM *s)
 
 static __forceinline unsigned char ConditionOf(Tuple *t)
 {
-    unsigned char condition = t->condition & 0x1f;
     __assume(t != 0);
-    return condition;
+    return t->condition & 0x1f;
 }
 
 static __forceinline bool IsFunction(tagSYM *s)
@@ -215,8 +214,7 @@ static __forceinline void SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *&next)
         Tuple *target = t->src;
         if (Tuple::FindNextLabelOrInstr(t) == Read_label(Read_sym(target))) {
             _ReadWriteBarrier();
-            unsigned char section = Read_section(Read_label(Read_sym(target)));
-            if (t->section == section) {
+            if (t->section == Read_section(Read_label(Read_sym(target)))) {
                 Tuple::RemoveBranch(t);
                 return;
             }
@@ -226,7 +224,7 @@ static __forceinline void SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *&next)
     t->flags &= ~8;
 }
 
-// @ 0x10118dd0 open 94% regalloc: the original holds the loop limit in eax and next in ebx and shares one branch-removal block; this build spills the flag and merges the walk-back
+// @ 0x10118dd0 open 95% regalloc: with the first loop test kept at the top (counts), speed off, shrinkwrap off, func in ebx, the padding and a block order forced, what is left is next (the original reloads it in ebx only on the paths that lost it, this build also on the loop edge), the slots of next and end swapped, and the order of the cold blocks
 void RgnRemoveOpleave(tagFUNC *func, int)
 {
     int sections = 0;
