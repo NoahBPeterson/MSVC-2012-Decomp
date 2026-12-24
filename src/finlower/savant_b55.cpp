@@ -48,7 +48,7 @@ __declspec(noinline) int __fastcall LoMdCanReplaceRegWithReg(Tuple *a, Tuple *b)
     return g_10006908[op * 11] != 2;
 }
 
-// @ 0x10075230 layout
+// @ 0x10075230 forced 0,4,5,6,10,11,12,39,40,41,43,93,96,97,3,44,45,7,8,9,92,42~,13,14,15,16,25,26,27,46,63,64,65,74,75,28,29,83,73,84,17,18,19,20,21,22,30,36,37,38,23,24,31,32,33,34,35,85,86,87,88,66,67,68,69,70,71,95,47,48,49,50,51,52,53,54,61,62,76,77,78,89/1,2,55,56,57,58,59,60,72~,79,80,81,82,90,91,94
 int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *op, tagSYM *sym)
 {
     unsigned opcode = t->opcode;
