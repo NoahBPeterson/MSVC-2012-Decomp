@@ -1,149 +1,182 @@
-// build: /Zc:wchar_t-
-// OptTryNeg from optimize.obj: can t be negated in place (mode 0..3 allows progressively more); does it if so.
+// OptTryNeg: can an operand be negated in place? If so it is (optimize.obj).
+struct tagSYM;
+
+class TupleType {
+public:
+    unsigned bits;
+    TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+};
+struct s_realt { unsigned char bytes[10]; };
 
 class Tuple {
 public:
-    void *vtable;                                  // 0x00
-    Tuple *next;                                   // 0x04
-    int opcode;                                    // 0x08
-    unsigned char kind;                            // 0x0c
-    char pad_d[0x10 - 0xd];
-    unsigned type;                                 // 0x10
-    char pad_14[0x24 - 0x14];
-    unsigned field_24;                             // 0x24
-    __int64 ival;                                  // 0x28
-    char pad_30[0x34 - 0x30];
-    Tuple *src;                                    // 0x34
+    void *vtable;
+    Tuple *next;                    // 0x04
+    unsigned long opcode;           // 0x08
+    unsigned char kind;             // 0x0c
+    unsigned char flags;            // 0x0d
+    unsigned char field_e;
+    unsigned char condition;
+    TupleType type;                 // 0x10
+    int field_14;
+    Tuple *prev;                    // 0x18
+    int field_1c;
+    int field_20;
+    tagSYM *sym;                    // 0x24; a floating constant's value starts here
+    __int64 value;                  // 0x28, of an integer constant
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
+
+    static __int64 FixIval(__int64 value, TupleType type);
+    static __int64 MinValForType(TupleType type);
+    static Tuple *MakeIntConst(TupleType type, __int64 value);
+    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
 };
 
-struct TlsOpt {
-    char pad_0[0xf6ec];
-    int changed;                                   // 0xf6ec
-};
-extern "C" unsigned long __readfsdword(unsigned long offset);
-extern int tls_index;
-static __forceinline TlsOpt *Tls()
+extern __declspec(thread) int tls_f6ec;             // set when a pass changed the tree
+extern s_realt Flzero;
+
+int OptTryNeg(Tuple *t, Tuple *parent, int mode);
+Tuple *OptLiftSrc(Tuple *t, Tuple *parent);
+Tuple *OptInsertUnary(unsigned long opcode, Tuple *src, Tuple *parent);
+Tuple *OptConstFold(Tuple *t, Tuple *parent);
+unsigned long MapOpcode(unsigned long opcode);
+extern "C" int __cdecl _FMcompare(unsigned short mask, const s_realt *a, const s_realt *b);
+
+enum { TYPE_SIGNED = 1, TYPE_UNSIGNED = 2, TYPE_POINTER = 4, TYPE_FLOAT = 5 };
+enum { KIND_INTCONST = 7 };
+enum { OP_INTCONST = 0x4f7, OP_FLOATCONST = 0x4f9, OP_CONVERT = 0x514, OP_NOT = 0x515, OP_NEG = 0x516, OP_ADD = 0x52c,
+       OP_SUB = 0x52d, OP_MUL = 0x52e, OP_SHL = 0x530, OP_DIV = 0x534 };
+
+// How much a negation may cost: nothing, or a constant that is larger, or signed, or any.
+enum { NEG_FREE, NEG_SMALLER, NEG_SIGNED, NEG_ALWAYS };
+
+// Tuple::FixIval, which the original's profile inlined at two of its calls.
+static __forceinline __int64 CutToType(__int64 value, TupleType type)
 {
-    return (TlsOpt *)((void **)__readfsdword(0x2c))[tls_index];
+    unsigned shift = (8 - (type.bits & 0xfff)) * 8;
+    unsigned base = (type.bits >> 12) & 31;
+    if (base == 2 || base == 4)
+        value &= ~0ui64 >> shift;
+    else
+        value = (value << shift) >> shift;
+    return value;
 }
 
-__int64 __fastcall allshl(__int64 value, int count);
-__int64 __fastcall allshr(__int64 value, int count);
-__int64 __fastcall aullshr(__int64 value, int count);
-__int64 __fastcall FixIval(unsigned type, __int64 value);
-int __fastcall MapOpcode(int op);
-void __fastcall OptLiftSrc(Tuple *t, Tuple *parent);
-Tuple *__fastcall OptInsertUnary(Tuple *t, Tuple *parent, int zero);
-void __fastcall OptConstFold(Tuple *t, Tuple *parent);
-int __fastcall FMcompare(const void *value, int width, const void *zero);
-__int64 __fastcall MinValForType(unsigned type);
-Tuple *__fastcall MakeIntConst(unsigned type, __int64 value);
-Tuple *AppendSrc(Tuple *t, Tuple *a);
-extern unsigned short Flzero[];
-
-// @ 0x100747c0 open 59% regalloc: opcode numbers of the 2012 switch are mapped from the dispatch by guesswork (only 0x4f7 iconst, 0x514 convert, 0x515 not, 0x516 neg are confirmed), the frame differs (original sub esp,0x10), and the original is a profiled build with cold blocks
-int __fastcall OptTryNeg(Tuple *t, Tuple *parent, int mode)
+// Read before the call that it is compared with, as the original does.
+static __forceinline __int64 ValueOf(Tuple *t)
 {
-    Tuple *l;
-    __int64 v;
+    __int64 value = t->value;
+    __assume(t != 0);
+    return value;
+}
 
+// 1 << base, tested as a value.
+static __forceinline int IsIntegerType(unsigned base)
+{
+    int mask = (1 << base) & 0x1e;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline bool NegateOneSource(Tuple *t, int mode)
+{
+    for (Tuple *src = t->src; src; src = src->next)
+        if (OptTryNeg(src, t, mode))
+            return true;
+    return false;
+}
+
+// @ 0x100747c0 open 91% layout: whole body; left: the profile's block order with 150 bytes moved away, the constant 8 of
+// the integer constant's case kept in edx (ours stores it as the shift's first value), the registers the link gave
+// _FMcompare's first two arguments, and OptInsertUnary's unread first argument
+int OptTryNeg(Tuple *t, Tuple *parent, int mode)
+{
     for (;;) {
         switch (t->opcode) {
-        case 0x4f7: { // integer constant: negate it when the mode allows it
-            unsigned tt = t->type;
-            unsigned c1;
-            if (((tt >> 0xc) & 0x1f) != 1 && (tt & 0xfff) > 7)
-                return 0;
-            c1 = (tt >> 0xc) & 0x1f;
-            v = t->ival;
-            {
-                __int64 nv = FixIval(tt, -v);
-                if (mode < 3 && (mode < 2 || c1 != 1) && (mode < 1 || nv <= v)) {
-                    if (mode < 0)
-                        return 0;
-                    if (c1 != 2)
-                        return 0;
-                    if (nv <= v)
-                        return 0;
-                }
-                t->ival = nv;
-            }
-            Tls()->changed = 1;
-            return 1;
-        }
-        case 0x4f9: { // float constant
-            if (mode < 1 && FMcompare(&t->field_24, 4, Flzero) != 0)
-                return 0;
-            OptInsertUnary(t, parent, 0);
-            OptConstFold(t, parent);
-            Tls()->changed = 1;
-            return 1;
-        }
-        case 0x514: { // convert: look through it
-            unsigned ty = t->type;
-            if (((1u << ((ty >> 0xc) & 0x1f)) & 0x1e) != 0 && (t->src->type & 0xfff) < (ty & 0xfff))
-                return 0;
-            if (((ty >> 0xc) & 0x1f) == 5) {
-                Tuple *c = t->src;
-                __int64 m;
-                if ((c->type & 0xf000) == 0x2000)
+        case OP_INTCONST: {
+            unsigned base = t->type.BaseType();
+            if (base == TYPE_SIGNED) {
+                if (CutToType(-t->value, t->type) == t->value)
                     return 0;
-                if (c->kind == 0x14) {
-                    if (c->ival == 0)
-                        return 0;
-                    m = MinValForType(ty);
-                    if (c->ival == m)
-                        return 0;
-                }
-            }
-            t = t->src;
-            continue;
-        }
-        case 0x515: // not: only mode 3 turns it into "add 1"
-            if (mode != 3)
+            } else if (t->type.Size() >= 8)
                 return 0;
-            t->opcode = MapOpcode(0x52c);
-            AppendSrc(t, MakeIntConst(t->type, 1));
-            Tls()->changed = 1;
-            return 1;
-        case 0x516: // neg: lift it above
-            OptLiftSrc(t, parent);
-            Tls()->changed = 1;
-            return 1;
-        default: {
-            // sub / div / mul: try to negate one of the sources
-            int base = t->opcode;
-            if (base != 0x517 && base != 0x518 && base != 0x519)
-                return 0;
-            if (base == 0x517) {
-                if (OptTryNeg(t->src, t, mode) == 0)
-                    return 0;
-                t->opcode = MapOpcode(0x52c);
-                Tls()->changed = 1;
+            if (mode >= 3
+                || mode >= 2 && base == TYPE_SIGNED
+                || mode >= 1 && (unsigned __int64)CutToType(-t->value, t->type) < (unsigned __int64)t->value
+                || base == TYPE_UNSIGNED && mode >= 0
+                   && (unsigned __int64)Tuple::FixIval(-t->value, t->type) < (unsigned __int64)t->value) {
+                t->value = Tuple::FixIval(-t->value, t->type);
+                tls_f6ec = 1;
                 return 1;
-            }
-            if (base == 0x518 && (t->type & 0xf000) == 0x2000)
-                return 0;
-            for (l = t->src; l != 0; l = l->next)
-                if (OptTryNeg(l, t, 0) != 0)
-                    return 1;
-            if (mode >= 1) {
-                for (l = t->src; l != 0; l = l->next)
-                    if (OptTryNeg(l, t, 1) != 0)
-                        return 1;
-                if (mode >= 2) {
-                    for (l = t->src; l != 0; l = l->next)
-                        if (OptTryNeg(l, t, 2) != 0)
-                            return 1;
-                    if (mode >= 3) {
-                        for (l = t->src; l != 0; l = l->next)
-                            if (OptTryNeg(l, t, 3) != 0)
-                                return 1;
-                    }
-                }
             }
             return 0;
         }
+        case OP_FLOATCONST:
+            if (mode < 1 && !_FMcompare(4, (s_realt *)&t->sym, &Flzero))
+                return 0;
+            OptConstFold(OptInsertUnary(OP_NEG, t, parent), parent);
+            tls_f6ec = 1;
+            return 1;
+        case OP_CONVERT: {
+            unsigned base = t->type.BaseType();
+            if (IsIntegerType(base) && t->src->type.Size() < t->type.Size())
+                return 0;
+            if (base == TYPE_FLOAT && t->src->type.BaseType() == TYPE_UNSIGNED)
+                return 0;
+            Tuple *src = t->src;
+            if (src->type.BaseType() == TYPE_FLOAT && base == TYPE_UNSIGNED)
+                return 0;
+            if (base == TYPE_FLOAT && src->kind == KIND_INTCONST) {
+                if (src->value == 0 || ValueOf(src) == Tuple::MinValForType(src->type))
+                    return 0;
+            }
+            parent = t;
+            t = t->src;
+            continue;
+        }
+        case OP_SHL:
+            parent = t;
+            t = t->src;
+            continue;
+        case OP_NOT:
+            if (mode != 3)
+                return 0;
+            t->opcode = MapOpcode(OP_ADD);
+            Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, 1));
+            tls_f6ec = 1;
+            return 1;
+        case OP_NEG:
+            OptLiftSrc(t, parent);
+            tls_f6ec = 1;
+            return 1;
+        case OP_SUB:
+            if (!OptTryNeg(t->src, t, mode))
+                return 0;
+            t->opcode = MapOpcode(OP_ADD);
+            tls_f6ec = 1;
+            return 1;
+        case OP_DIV:
+            if (t->type.BaseType() == TYPE_UNSIGNED)
+                return 0;
+            // fall through
+        case OP_MUL:
+            // The cheapest change first.
+            if (NegateOneSource(t, 0))
+                return 1;
+            if (mode >= 1 && NegateOneSource(t, 1))
+                return 1;
+            if (mode >= 2 && NegateOneSource(t, 2))
+                return 1;
+            if (mode >= 3 && NegateOneSource(t, 3))
+                return 1;
+            return 0;
+        default:
+            return 0;
         }
     }
 }

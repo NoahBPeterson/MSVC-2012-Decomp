@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10070e00  open  23%
-100f8690  open  90% regalloc: the prologue saves ebx early (original: `and [ebp-0x14],0` first, ebx/edi pushed after the null test), func/flags/line live in different slots and the operand walk around t->get_kind() has another shape (the dst pass is duplicated); the line scan, kind filter and inlined SbvSetBit blocks are reproduced
 10101c00  open  83% frame: the child-loop recursion, the per-block bit-vector setup and the reaching fixpoint (SbvOr/SbvCmp/SbvCopy, SbvAnd on the non-loop predecessor path) are in place; the original has the double-aligned frame (and esp,-8) and keeps loop in ebx / flag in edi, and its final block copies both field_38 and field_3c
 101047b0  open  38%
 101057b0  open  89% inline: profile-driven LTCG inlining mix and block order differ
