@@ -134,20 +134,20 @@ static __forceinline int WriteSwitch(Tuple *branch)
         int defaultBlock = otherwise ? otherwise->block->number : -1;
         int isValue = (branch->field_10 & 0x1f000) == 0x1000;
         PogoDbWriteFlowGraphSwitch(start->id, isValue, defaultBlock, count, start->switchFlags & 1);
-        for (; cases; cases = cases->next) {
-            if (!cases->target)
-                PogoDbWriteFlowGraphSwitchData(cases->value, -1);
-            else if (cases->target->kind == KIND_BLOCK)
-                PogoDbWriteFlowGraphSwitchData(cases->value, cases->target->block->number);
+        for (ProfiledCase *written = cases; written; written = written->next) {
+            if (!written->target)
+                PogoDbWriteFlowGraphSwitchData(written->value, -1);
+            else if (written->target->kind == KIND_BLOCK)
+                PogoDbWriteFlowGraphSwitchData(written->value, written->target->block->number);
         }
     }
     return count;
 }
 
-// With `reg s1769 edx; reg _lastLine$1#1 edi; reg _firstLine$1#2 ecx; reg t1535 ecx; reg t1542 ecx; reg _start$1 edi;
-// reg _count$1 ebx; reg _c$1 edi; spill _otherwise$1` two things are left. The first loop of WriteSwitch reloads branch
-// into esi in the original, with cases in memory meanwhile; here cases keeps esi and branch is reloaded into ecx (with
-// cases allocated last, branch takes esi for its whole range). The other is the order of the blocks.
+// With `reg s1770 edx; reg t1545 ecx; reg t1555 ecx; prio t1555 last; reg _lastLine$1 edi; reg _firstLine$1#2 edx` two
+// things are left. The first loop of WriteSwitch reloads branch into esi in the original, with the list of cases in
+// memory meanwhile; here the list keeps esi and branch is reloaded into ecx (with the list allocated last, branch takes
+// esi for its whole range). The other is the order of the blocks.
 // @ 0x1020f010 open 96% regalloc: the reload of branch in the first loop of WriteSwitch; block order
 void PogoFgWriteFinalFG(tagFUNC *func)
 {
