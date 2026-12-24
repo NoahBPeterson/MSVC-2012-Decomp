@@ -16,6 +16,7 @@ color/splits2.cpp  ?InsertAdditionalSplits@@YIXPAUtagFUNC@@PAUtagBV@@1@Z  101b99
 color/advanced.cpp  ?InsertByBenefit@@YIPAUtagSYM@@PAU1@0@Z  101b9fd0  copyprop L10#1 off
 color/splitpoints.cpp  ?InsertSplitPoints@@YIPAUtagBV@@PAUtagFUNC@@PAUtagSYM@@W4GLOBREGLASS_ENUM@@PAU1@33H@Z  101ba150  reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1920 ecx; corder _net$1$3607<tv1988<_bv$1$3614
 color/rewrite.cpp  ?RewriteAsReal@@YIXPAUtagFUNC@@@Z  101baf40  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,34,35,36,37,29,30,31,32,33,41,42,38,39,40; reg _sym$1 eax
+color/rewrite.cpp  ?RewriteSplitGlobregs@@YIXPAUtagFUNC@@PAUtagCOBLOCKLIST@@PAUtagBV@@@Z  101bb100  counts entry=0 fill; speed off
 color/advanced.cpp  ?SpillObvious@@YIXPAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAUtagBV@@2@Z  101bb490  conv ?CorrectDeadBits@@YIXPAUtagFUNC@@W4GLOBREGLASS_ENUM@@@Z dead=1
 color/spill.cpp  ?SpillOrDefer@@YIPAUtagBV@@PAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@@Z  101bb570  reg t434 eax
 color/spill_pseudo.cpp  ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z  101bb700  counts entry=0 fill bi@37.0=0:0:0; speed off
