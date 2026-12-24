@@ -113,13 +113,6 @@ struct tagSYMBOL {
 };
 
 void LiPrintFloatObject(int size, char *data, long value);
-// @ 0x101cf3f0 open
-// other: initil has many type-specific print paths; the full switch is not yet reconstructed.
-long LiPrintInit(initil *p)
-{
-    return 0;
-}
-
 // @ 0x101cfb10 open
 // type: Tuple/tagFUNC field layout for instruction operands is only partially known.
 Tuple *LiPrintInstr(tagFUNC *f, Tuple *a, long *c)
