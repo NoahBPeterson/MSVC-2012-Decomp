@@ -80,17 +80,26 @@ void except_push(tagSEHINFO *info);
 tagSEHINFO *find_ti(tagSEHINFO *tries, int id);
 void WvmPostProcessSEH(tagFUNC *func);
 
-// Takes the innermost scope off the stack and puts its entry on the free list.
+// Takes the innermost scope off the stack and puts its entry on the free list. The entry is read twice, each time with an
+// assertion: the original has two copies of it (mov ecx, eax).
 static __forceinline void PopScope()
 {
-    ScopeEntry *entry = tls_0.scopes;
-    ScopeEntry *next = entry->next;
-    entry->next = tls_0.freeScopes;
+    ScopeEntry *next;
+    {
+        ScopeEntry *entry = tls_0.scopes;
+        next = entry->next;
+        __assume(next != entry);
+    }
+    {
+        ScopeEntry *entry = tls_0.scopes;
+        __assume(entry != 0);
+        entry->next = tls_0.freeScopes;
+    }
     tls_0.freeScopes = tls_0.scopes;
     tls_0.scopes = next;
 }
 
-// @ 0x101a1f40 open 91% regalloc: every statement is there. The pop goes through a second copy of the entry in the original (mov ecx, eax; the same in 0x101a1db0), func and the later walk are in esi and the thread block in ebx; counts entry=1000 bi@49.0=0:0:0 bi@81.0=0:0:0 fill gives the loops their shape. Kind 0x16 has a dead sub eax, 0x5a3 whose cases are a guess
+// @ 0x101a1f40 forced 0,1,2,3,4,5,6,7,8,9,10,11,15,29,25,26,27,21,22,30,31,23,28,32,12/20,13,16,18,19,24,17,14; shrinkwrap off; speed off; cse L11#5 off; counts entry=1000 bi@49.0=0:0:0 bi@81.0=0:0:0 fill v@1=2:300,3:500,4:100,6:100 v@2=2:100,3:50,4:100,6:50; reg t390 ebx
 void postprocess_SEH(tagFUNC *func)
 {
     for (Tuple *t = func->graph->first->marker; t; t = t->next) {
@@ -108,12 +117,11 @@ void postprocess_SEH(tagFUNC *func)
             break;
         case 0x16:
             switch (t->opcode) {
-            case 0x5a3:         // nothing left of these cases but the read of the opcode
-                _ReadWriteBarrier();
-                break;
-            case 0x5a4:
-                _ReadWriteBarrier();
-                break;
+            // Nothing is left of these cases but the read of the opcode and a subtraction.
+            case 0x5a3: _ReadWriteBarrier(); break;
+            case 0x5a4: _ReadWriteBarrier(); break;
+            case 0x5a5: _ReadWriteBarrier(); break;
+            default: __assume(0);
             }
             break;
         case 0x1a: {            // a label

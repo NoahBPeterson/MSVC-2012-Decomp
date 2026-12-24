@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10070e00  open  91% regalloc: the original keeps the block in edi and spills the last instruction and the symbol; second loop: block in edx, flags of all edges in edi, esi, ebx; also conv set_ipRecursive dead=1. Forcing these brings it closer but not to exact
 101047b0  open  86% regalloc: the tuple is in esi and the block in ebx in the original; the frame is 4 bytes smaller, and one of the two bit vectors is copied to a slot of its own
-101057b0  open  89% inline: profile-driven LTCG inlining mix and block order differ
+101057b0  open  89% inline: the original inlines BvAllocPbv twice, SbvFreeList, SbvOr, sbvEqual, SbvCopy and SbvUnionMinus once each and calls the other sites; with those choices and guessed counts forced, block order and some blocks still differ
 101ebf70  open  88% regalloc: needs frame align on, the thread block in ecx and the tuple kind in ah; with reg t993 ecx, t999 ecx, t1023 edx, spill s1166, recalc s1159 off only the overlap test still differs

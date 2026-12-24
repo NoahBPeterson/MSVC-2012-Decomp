@@ -149,7 +149,7 @@ static __forceinline unsigned short SizeOf(const TupleType &type)
     return (unsigned short)type.bits & 0xfff;
 }
 
-// @ 0x10042900 open 95% regalloc: conv dead=3 on TupleType::Init gives its arguments; then registers, stack slots and `sub eax, 1` for our `add eax, -1` in the mask differ
+// @ 0x10042900 open 95% regalloc: conv dead=3 on TupleType::Init gives its arguments; the signed bits-- gives sub 1/sbb 0; then registers and stack slots: the original loads constant->next twice (NextOf is volatile for that, a plain or asserting load gives a frame 4 bytes smaller), keeps constant in the slot of the TupleType temporary, and has &freeIntervals and the value list in eax/ecx for our edx/ecx
 int btopt::BTComputeSATs()
 {
     int base = firstBlock->number;
@@ -167,7 +167,7 @@ int btopt::BTComputeSATs()
     low = -type.MinInt();
     unsigned short size = SizeOf(type);
     unsignedType = TupleType(TY_UNSIGNED, size);
-    unsigned __int64 bits = leftShiftOne(size * 8);
+    __int64 bits = leftShiftOne(size * 8);
     bits--;
     mask = bits;
     isUnsigned = (type.bits & 0x1f000) == 0x2000;

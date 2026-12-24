@@ -162,7 +162,7 @@ static __forceinline Tuple *MakeParam(tagSYM *sym)
     return Tuple::MakeSym(SymExtractOpcode[sym->kind], sym->type, sym);
 }
 
-// @ 0x1017ec90 open 96% regalloc: with the block order, reg _otherBase$1#2 eax and four temporaries forced one byte differs: the load of after->link at the end of the search loop goes through other (edi), in the original through its copy after (ecx)
+// @ 0x1017ec90 forced 0,6,7,8,9,10,11,12,13,15,16,19,20,17,22,23,32,37,38,39,44,45,81,82,83,86,84,85,87,88,89,14,24,25,26,27,28,30,31,29,18,46,47,48,62,63,64,80,65,66,76,77,79,67,49,50,52,61,78,68,69,70,71,72,73,74,75,21,53/1,2,3,4,5,33,34,35,36,40,42,41,43,51,54,55,56,59,57,58,60; reg s1472 edx; reg t1255 ecx; reg t1261 ecx
 Tuple *PtInlUpdateEntryParamList(tagFUNC *func, Tuple *entry, tagBV *read, tagBV *byAddress, tagBV *replaced,
                                  unsigned long regions)
 {
@@ -261,10 +261,10 @@ Tuple *PtInlUpdateEntryParamList(tagFUNC *func, Tuple *entry, tagBV *read, tagBV
             sorted = added;
         } else {
             tagSYM *after = sorted;
-            for (tagSYM *other = after->link; other; other = after->link) {
-                if (Precedes(added, order, other))
+            for (tagSYM **where = &after->link; *where; where = &after->link) {
+                if (Precedes(added, order, *where))
                     break;
-                after = other;
+                after = *where;
             }
             added->link = after->link;
             after->link = added;

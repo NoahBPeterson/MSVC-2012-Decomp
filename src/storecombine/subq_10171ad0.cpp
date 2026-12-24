@@ -2,7 +2,6 @@
 // Pack the memory operand from each column into a single vector.
 #include <string.h>
 #include "tuple.h"
-#include "accessors.h"
 
 struct Chaintbl {
     int chains, length;
@@ -20,6 +19,7 @@ struct tagMOD {
 };
 union tagYMMVALTYPE {
     unsigned char bytes[32];
+    unsigned __int64 quads[4];      // not read here; an 8-byte member is needed for the original's 8-aligned stack slots
 };
 
 struct tagSYM {
@@ -32,7 +32,11 @@ struct tagSYM {
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
-extern __declspec(thread) tagMOD *tls_850;
+struct ThreadState {
+    char field_0[0x848];
+    tagMOD *module;
+};
+extern __declspec(thread) ThreadState tls_8;
 
 Tuple *PpSsaHasMemLeaf(Tuple *, long *);
 int MscIsFloatOrVectorConstant(Tuple *, tagYMMVALTYPE *);
@@ -44,48 +48,64 @@ int MscGetMaximumVectorSize(int);
 int MscIsTupCopy(Tuple *, int);
 int PpSsaCanSwapSrc2WithSrc1Def(Tuple *, int);
 
-CHECKED_READ(kind)
-CHECKED_READ(reg)
+// The original reads these fields again for each test. The volatile reads keep them apart.
+static __forceinline unsigned char KindOf(Tuple *t) { return *(volatile unsigned char *)&t->kind; }
+static __forceinline tagSYM *RegOf(Tuple *t) { return *(tagSYM *volatile *)&t->reg; }
 
-static __forceinline unsigned KindMask(unsigned kind, unsigned mask)
+static __forceinline int KindMask(unsigned char kind, int mask)
 {
-    unsigned bits = (1u << (kind & 31)) & mask;
+    int bits = (1 << kind) & mask;
     if (!bits)
         return 0;
     return bits;
 }
 
-static __forceinline bool HasDefinition(Tuple *src)
+// The asserts keep the state pointer and the flag in registers of their own (docs/codegen.md, "Thread-local state").
+static __forceinline bool ModuleFlagIsClear()
 {
-    unsigned kind = Read_kind(src);
-    if (!KindMask(kind, 6) && !KindMask(kind, 0x60))
-        return false;
-    if (kind == KIND_REG && Read_reg(src) && src->reg->kind == 1 &&
-        (RegAttrib[src->reg->number] & 4))
-        return false;
-    return src->ud_link != 0;
+    ThreadState *state = &tls_8;
+    __assume(state != 0);
+    unsigned char flag = state->module->field_364;
+    __assume(state->module != 0);
+    return !flag;
 }
 
-static __forceinline bool CanSwapColumn(Chaintbl &table, int column)
+static __forceinline int HasDefinition(Tuple *src)
+{
+    if (!KindMask(src->kind, 6) && !KindMask(src->kind, 0x60))
+        return 0;
+    if (src->kind == KIND_REG && src->reg && src->reg->kind == 1 && (RegAttrib[src->reg->number] & 4))
+        return 0;
+    if (!src->ud_link)
+        return 0;
+    return 1;
+}
+
+static __forceinline bool IsPhysical(tagSYM *reg)
+{
+    return reg && reg->kind == 1;
+}
+
+static __forceinline int CanSwapColumn(Chaintbl &table, int column)
 {
     if (column + 1 >= table.length)
-        return false;
+        return 0;
     for (int i = 0; i < table.chains; ++i) {
         Tuple *op = table.entries[i][column];
         Tuple *next = table.entries[i][column + 1];
         if (PpSsaIsMemLeaf(op->src->next, 0)) {
             if (!MscIsTupCopy(next, 0))
-                return false;
+                return 0;
             Tuple *src = next->src;
-            if (Read_kind(src) != KIND_REG || !src->reg || src->reg->kind != 1 ||
+            if (KindOf(src) != KIND_REG || !IsPhysical(RegOf(src)) ||
                 !HasDefinition(src) || !PpSsaCanSwapSrc2WithSrc1Def(op, 0))
-                return false;
+                return 0;
         }
     }
-    return true;
+    return 1;
 }
 
-// @ 0x10171ad0 open 88% layout: constant collection and misaligned operand checks are cold
+// @ 0x10171ad0 forced 0,1,2,3,13,35,36,37,38,40,41,14,39/4,5,6,7,8,9,10,11,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34; frame align pad; conv ?PpSsaHasMemLeaf@@YIPAVTuple@@PAV1@PAJ@Z dead=1; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; cse L33#14 off; cse L33#13 off; reg t837 eax; reg t840 eax; reg t860 ecx; prio _t$1 last; reg t857 ebx; prio t857 34
 int PpSsaCanCreatePackedMemLeavesChainTable(Chaintbl &table)
 {
     for (int col = 0; col < table.length; ++col) {
@@ -109,14 +129,15 @@ int PpSsaCanCreatePackedMemLeavesChainTable(Chaintbl &table)
                 tagYMMVALTYPE other;
                 if (!MscIsFloatOrVectorConstant(leaf, &other))
                     return 0;
-                memcpy(value.bytes + (offset - base), other.bytes, leaf->type.bits & 0xfff);
+                memcpy(value.bytes + (offset - base), other.bytes, (unsigned short)leaf->type.bits & 0xfff);
             }
             table.packed[col] = MscMakeVectorConstTuple(table.vectorType, value.bytes);
         } else {
-            if (MscIsMisAligned(mem, table.width)) {
-                if (table.width > MscGetMaximumVectorSize(0))
+            int width = table.width;
+            if (MscIsMisAligned(mem, width)) {
+                if (width > MscGetMaximumVectorSize(0))
                     return 0;
-                if (!tls_850->field_364 &&
+                if (ModuleFlagIsClear() &&
                     (!(Opcode_dope[t->opcode] & 0x800) || Opcode_oprnum[t->opcode] != 2) &&
                     !CanSwapColumn(table, col))
                     return 0;

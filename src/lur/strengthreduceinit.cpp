@@ -16,7 +16,7 @@ public:
     TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN_DEFAULT); }
     int IsCompatibleWith(TupleType other) const;
     unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    unsigned Size() const { return bits & 0xfff; }
+    unsigned short Size() const { return bits & 0xfff; }
 private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
@@ -83,7 +83,8 @@ void OtherTypes(TupleType *a, unsigned short size)
     *a = TupleType((TyBaseType)size, size);
 }
 
-// @ 0x1019b930 open 94% regalloc: whole body; with MakeIntrinsic's unread first argument dropped the instructions agree but for the size: the original keeps it as a 16-bit value in si and widens it at each of its two uses, ours widens it once
+// The size of the leaf is read twice below: a local for it becomes a 32-bit value.
+// @ 0x1019b930 forced 0,1,2,3,10,14,11,13,12/4,5,6,7,8,9; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg _one$1 ebx; reg t704 ecx; reg t705 eax; reg t708 eax; reg t682 ecx; reg t717 ecx; order 5 17 < 19 < 20 < 21 < 22 < 23 < 18
 Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK *block, TupleType type,
                                      SR_Action action)
 {
@@ -93,10 +94,9 @@ Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK
     SbvSetBit(tls_0.reducedIvs, iv->defNo);
     if (!action) {
         if (leaf->type.BaseType() == 6 || leaf->type.BaseType() == 7) {
-            unsigned short size = leaf->type.Size();
             tagSYM *sym = leaf->sym;
-            TupleType intType(TY_INT, size);
-            sym = SymMakeEquiv(sym, intType, size, 0);
+            TupleType intType(TY_INT, leaf->type.Size());
+            sym = SymMakeEquiv(sym, intType, leaf->type.Size(), 0);
             result = Tuple::MakeUnary(0x514, type, iv,
                                       Tuple::MakeSym(sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6
                                                          ? 0x4fc : 0x4fd, intType, sym),

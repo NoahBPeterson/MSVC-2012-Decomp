@@ -2,6 +2,8 @@
 // ModPutL2Ssr: gives a symbol its key in the L2 symbol table, unless the table has the symbol already.
 #include <string.h>
 #pragma intrinsic(memset)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYMBOL;
 struct tagMOD;
@@ -81,8 +83,8 @@ public:
         tagSYMBOL *symbol;
     };
     MapEntry *buckets[0x400];
-    __forceinline MapEntry *GetEntry(tagSYMBOL *sym, bool remove);
-    __forceinline void TransferEntry(tagSYMBOL *sym, unsigned long key);
+    __forceinline MapEntry *GetEntry(tagSYMBOL *sym, unsigned long own, bool remove);
+    __forceinline void TransferEntry(tagSYMBOL *sym, unsigned long own, unsigned long key);
 };
 
 // The thread's state from offset 8 on.
@@ -178,7 +180,7 @@ static __forceinline void ModAddSsrInNameSymtab(tagSYMBOL *sym, unsigned long ha
 
 static __forceinline void ModAddToSsrList(tagSYMBOL *sym)
 {
-    if (g_103e81b4 == sym->module && (sym->kind == 4 || sym->kind == 1)) {
+    if (sym->module == g_103e81b4 && (sym->kind == 4 || sym->kind == 1)) {
         tagSYMLIST *entry = MscListNew(0x11, &g_103e81ac);
         entry->symbol = sym;
         entry->next = g_103e81a8;
@@ -187,9 +189,9 @@ static __forceinline void ModAddToSsrList(tagSYMBOL *sym)
 }
 
 // The entry of a symbol, taken out of its bucket when `remove` says so.
-__forceinline FESYMMAP::MapEntry *FESYMMAP::GetEntry(tagSYMBOL *sym, bool remove)
+__forceinline FESYMMAP::MapEntry *FESYMMAP::GetEntry(tagSYMBOL *sym, unsigned long own, bool remove)
 {
-    MapEntry **bucket = &buckets[BucketOf(sym->key)];
+    MapEntry **bucket = &buckets[BucketOf(own)];
     MapEntry *entry = *bucket;
     MapEntry *previous = 0;
     while (entry) {
@@ -200,24 +202,31 @@ __forceinline FESYMMAP::MapEntry *FESYMMAP::GetEntry(tagSYMBOL *sym, bool remove
     }
     if (entry && remove) {
         MapEntry *next = entry->next;
-        MapEntry **link = bucket;
-        if (previous)
+        MapEntry **link;
+        if (previous) {
             link = &previous->next;
+            _ReadWriteBarrier();
+        } else {
+            link = bucket;
+        }
         *link = next;
     }
     return entry;
 }
 
-__forceinline void FESYMMAP::TransferEntry(tagSYMBOL *sym, unsigned long key)
+__forceinline void FESYMMAP::TransferEntry(tagSYMBOL *sym, unsigned long own, unsigned long key)
 {
-    unsigned from = BucketOf(sym->key);
+    unsigned from = BucketOf(own);
     unsigned to = BucketOf(key);
     bool moves;
-    MapEntry *entry;
     if (from == to)
-        entry = GetEntry(sym, moves = false);
+        moves = false;
     else
-        entry = GetEntry(sym, moves = true);
+{
+        _ReadWriteBarrier();             // keeps the branch: without it c2 makes a setne of the two values
+        moves = true;
+    }
+    MapEntry *entry = GetEntry(sym, own, moves);
     if (entry && moves) {
         entry->next = buckets[to];
         buckets[to] = entry;
@@ -226,9 +235,10 @@ __forceinline void FESYMMAP::TransferEntry(tagSYMBOL *sym, unsigned long key)
 
 static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
 {
-    if (sym->key != key) {
-        if (sym->key && key && sym != &tls_5924) {
-            tls_858.TransferEntry(sym, key);
+    unsigned long own = sym->key;
+    if (own != key) {
+        if (own && key && sym != &tls_5924) {
+            tls_858.TransferEntry(sym, own, key);
             if ((sym->flags & 0x480) && sym->init)
                 sym->init->owner = key;
             if (!Ltcg.value || key < L2Key.value)
@@ -238,7 +248,7 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
     }
 }
 
-// @ 0x10120c40 open 77% regalloc: the original keeps the map, the bucket and the previous entry on the stack in the inlined TransferEntry (moves in al); sym in edi and hash in esi with counts entry=1000 fill bring the rest closer
+// @ 0x10120c40 open 77% layout: with `counts entry=1000 fill; reg _sym$1 edi; reg t726 ecx; prio _next$1 first; reg _next$1 eax; reg _moves$1 al; cse L18#5 off` all but 17 of 273 instructions agree, block order left out (with `link` written as `link = bucket; if (previous) link = &previous->next;`, which is a point lower in the plain build); left: the switch over the kind tests 9 first (its own counts: switch@L... of ModDontMergeSymbol, line not found), `link` in ebx without a store, a copied return, and the block order with the cold piece
 tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
 {
     unsigned long hash = ModHashName(sym->name);
@@ -261,7 +271,7 @@ tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
     unsigned bucket = (key ^ (key >> 16)) & 0x3fff;
     sym->nextL2 = L2Symtab.buckets[bucket];
     L2Symtab.buckets[bucket] = sym;
-    if (g_103e81b4 == tls_850)
+    if (tls_850 == g_103e81b4)
         ModAddToSsrList(sym);
     return sym;
 }

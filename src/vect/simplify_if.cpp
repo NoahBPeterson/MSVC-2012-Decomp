@@ -163,6 +163,15 @@ __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
     return 0;
 }
 
+// Stands in for tupleType/init.cpp, whose body reads only base and size: the original still passes the alignment. With a
+// body here c2 knows that the address of the type is not kept.
+__declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign align)
+{
+    bits = (size & 0xfff) | (base << 12) | (align << 20);
+}
+// Another caller, with other arguments: without one the link passes no constants.
+unsigned OtherType(TyBaseType base, unsigned short bytes, TyFEAlign align) { return TupleType(base, bytes, align).bits; }
+
 #define IS_CONDBR(t) ((t)->setters || (t)->opcode == 0x54d || \
     ((unsigned)(t)->opcode > 0x5bb && (unsigned)(t)->opcode < 0x71d && (t)->opcode != 0x627 && (t)->opcode != 0x63f && \
      (t)->opcode != 0x6ae && (t)->opcode != 0x6af))
@@ -191,12 +200,24 @@ static __forceinline int SymMask(Tuple *t)
     return mask;
 }
 
-// Loads the byte into a register of its own before the test, as the original does.
-static __forceinline unsigned char LoadByte(volatile unsigned char &field)
+static __forceinline unsigned char ConditionOf(LoopInfo *info)
 {
-    unsigned char value = field;
-    __assume(value < 0x40);
-    return value;
+    unsigned char condition = info->condition;
+    __assume(info != 0);
+    return condition;
+}
+CHECKED_READ(last)
+CHECKED_READ(block)
+CHECKED_READ(opcode)
+// The byte is loaded into a register before the test, as in the original. A volatile read would do that too, but c2 then
+// takes the local `made` to be in use at that read and keeps its stack slot to itself.
+extern "C" void _ReadBarrier();
+#pragma intrinsic(_ReadBarrier)
+static __forceinline unsigned char LoadKind(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    _ReadBarrier();
+    return kind;
 }
 
 // Whether the leaf is a counter that a loop defines.
@@ -204,7 +225,7 @@ static __forceinline unsigned char LoadByte(volatile unsigned char &field)
     Read_ud_link(Read_ud_link(t)) && KindOf(Read_ud_link(Read_ud_link(t))) == 0x1f && \
     Read_ud_link(t) == Read_iv(Read_loop(Read_ud_link(Read_ud_link(t)))))
 
-// @ 0x101afdf0 open 96% frame: with `reg _info$1 edx; reg _next$1 eax; reg _iv$1 esi` the instructions agree but for block order and three stack slots: the original keeps the TupleType that Init fills in exit's parameter home and `after` in info's slot, so its frame is 4 bytes smaller; a body for Init, inner scopes and helper functions did not move it, forcing the slot is refused (overlap with exit)
+// @ 0x101afdf0 forced 0,1,2,10,11,12,13,14,15,16,17,18,19,28,29,30,31,32,33,34,35,36,39,40,41,42,43,44,45,46,48,49,50,51,52,54,55,56,57,58,47,53/3,4,5,6,7,8,9,20,21,22,23,24,25,26,27,37,38
 void VECT_SimplifyLoopBodyIf(tagFUNC *, Tuple *loop, Tuple *step, Tuple *exit)
 {
     LoopInfo *info = loop->loop;
@@ -212,10 +233,10 @@ void VECT_SimplifyLoopBodyIf(tagFUNC *, Tuple *loop, Tuple *step, Tuple *exit)
     if (!first)
         return;
     Tuple *branch = first->block->last->prev;
-    if (LoadByte(branch->kind) != 0x11 || !IS_CONDBR(branch) || (branch->flags & 8))
+    if (LoadKind(branch) != 0x11 || !IS_CONDBR(branch) || (branch->flags & 8))
         return;
     Tuple *compare = branch->setters->instr;
-    unsigned char loopCondition = LoadByte(info->condition);
+    unsigned char loopCondition = ConditionOf(info);
     unsigned char condition = branch->condition & 0x1f;
     if (loopCondition != 5)
         return;
@@ -305,9 +326,8 @@ void VECT_SimplifyLoopBodyIf(tagFUNC *, Tuple *loop, Tuple *step, Tuple *exit)
                 leaf = next;
             }
         }
-        Tuple *last = block->last;
-        if (LoadByte(last->prev->kind) == 0x1f)
-            block = last->prev->next->labelBlock;
+        if (KindOf(Read_ud_link(Read_last(block))) == 0x1f)
+            block = Read_next(Read_ud_link(Read_last(block)))->labelBlock;
         else
             block = block->next;
     }
