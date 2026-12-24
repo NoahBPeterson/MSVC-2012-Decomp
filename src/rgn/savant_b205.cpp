@@ -2,6 +2,8 @@
 // each function needs is declared here.
 // build: ltcg
 #include "tuple.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
@@ -163,13 +165,16 @@ void __fastcall NoteWalk()
 
 // Builds the call graph: one node per entry, its weak references resolved, the
 // call edges and call sites made, then the graph ordered.
-// @ 0x10115bb0 open 87% regalloc: with `frame align pad; conv ??$MscListNew@UtagCALLGRAPHCALLSITE@@@@YIPAUtagCALLGRAPHCALLSITE@@HPAPAU0@@Z dead=0; copyprop L11#5 off` the instructions are the same; what differs besides the block order is the place of two reloads: at the end of the outer loop the original loads the count and the TLS base before it tests the next node, this build only on the way back to the top. A for loop, a do loop, prio, spill, reg and guessed counts do not move them
+// @ 0x10115bb0 forced 0,1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,28,29,30,31,32,34,36,37,38,43,23,26,27,24,25,4,33,20,35/39,40,41,42; frame align pad; conv ??$MscListNew@UtagCALLGRAPHCALLSITE@@@@YIPAUtagCALLGRAPHCALLSITE@@HPAPAU0@@Z dead=0; copyprop L4#1 off; copyprop L14#5 off
 void __fastcall CgBuildCallGraph()
 {
-    unsigned int count = 0;
+    unsigned int count;
+    unsigned int n = 0;                             // read back at the end of each round, before the test
+    count = n;
     tagCALLGRAPHNODE *node = CGnodes.value;
     while (node) {
-        count++;
+        n++;
+        count = n;
         if (Ltcg.value)
             node->field_96 = getmem(0x12, 0x20);
         else
@@ -206,6 +211,7 @@ void __fastcall CgBuildCallGraph()
                 }
             } else {
                 wl->symbol = sym;
+                _ReadWriteBarrier();                // the original stores before it reads Ltcg
                 if (!Ltcg.value && sym->kind == 1)
                     InterlockedSaturatedAdd16(&sym->field_5d, wl->count);
                 if (!(sym->attributes & 0x400))
@@ -215,6 +221,7 @@ void __fastcall CgBuildCallGraph()
         node->field_f4 = (unsigned short)(index + 1);
         node->field_f6 = (unsigned short)(index + 1);
         node = node->next;
+        n = count;
     }
     if (OptRef.value)
         CgRemoveUnreachable();

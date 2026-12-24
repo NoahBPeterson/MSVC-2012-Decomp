@@ -129,9 +129,11 @@ static __forceinline bool HasOneBit(__int64 value)
 static __forceinline __int64 ValueOf(Tuple *t) { __int64 value = t->value; _ReadWriteBarrier(); return value; }
 
 static __forceinline unsigned BaseOf(Tuple *t) { __assume(t != 0); return t->type.BaseType(); }
+static __forceinline bool IsByTwo(Tuple *src) { return IsIntConst(Divisor(src)) && our_abs64(Read_value(Divisor(src))) == 2; }
 // The type is read twice on purpose: with one read c2 knows in the second test that the first one failed there, and
-// the original does not.
-// @ 0x1014d4a0 open 76% regalloc: the original keeps the constant 0 in ebx (in eax for the remainder) for its compares and so has src in edi, and keeps the calls of our_abs64 in the two signed cases apart, which a guessed profile (counts entry=1000 fill; speed off) mostly gives; unspill k0 finds no such constant here
+// the original does not. The remainder case is one returned expression, and the division case returns 0 itself: that is
+// what makes c2 keep a zero in a register for the compares.
+// @ 0x1014d4a0 open 92% regalloc: with speed off, counts entry=1000 fill, reg _bits$1 ebx, reg _bits$2 esi and reg _src$1#1 edi, what is left but block order is one copy: the original loads the value into edx and esi, pushes it and copies it to ecx and edi for the second our_abs64; ours loads it there at once, and no second variable or copyprop line tried keeps the copy
 int __fastcall LoSpecialDivRem(Tuple *t)
 {
     switch (t->opcode) {
@@ -149,15 +151,11 @@ int __fastcall LoSpecialDivRem(Tuple *t)
                 our_abs64(Read_value(Divisor(src))) == 2)
                 return 1;
         }
-        break;
+        return 0;
     }
     case 0x535:
-        if ((tls_block.state.field_dd08 || tls_block.state.field_1073c != 2) && t->type.IsBase(TyInt)) {
-            Tuple *src = t->src;
-            if (IsIntConst(Divisor(src)) && our_abs64(Read_value(Divisor(src))) == 2)
-                return 1;
-        }
-        break;
+        return (tls_block.state.field_dd08 || tls_block.state.field_1073c != 2) && t->type.IsBase(TyInt) &&
+               IsByTwo(t->src);
     }
     return 0;
 }
@@ -167,7 +165,7 @@ static __forceinline bool HasSymbol(Tuple *t) { return ((1 << t->kind) & 6) != 0
 static __forceinline ThreadState *State() { ThreadState *state = &tls_block.state; __assume(state != 0); return state; }
 
 // A move of a real that only copies memory is done with integers of the same size.
-// @ 0x1014dfb0 open 89% frame: with `conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3` and `layout 0,1,2,10,25,26,11,12,13,18,20,21,22,3,4,5,8,9,6,7,14,15,17,19,16/23,24` only 10 bytes differ, all stack slots: the original orders its locals by use (t and dst next to the cookie, value last), as a function without a /GS buffer does, and still has the cookie; every array or aggregate tried in value moves either value or the types up to the cookie
+// @ 0x1014dfb0 open 89% frame: with `conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3` and `layout 0,1,2,10,25,26,11,12,13,18,20,21,22,3,4,5,8,9,6,7,14,15,17,19,16/23,24` only 10 bytes differ, all stack slots: the original orders its locals by use (t and dst next to the cookie, value last), as a function without a /GS buffer does, and still has the cookie; every array or aggregate tried in value moves either value or the types up to the cookie; slot lines are refused in a function with /GS buffers; a value with a pointer member (no buffer) and frame align pad give the original's frame but no cookie, and no array tried beside it brings the cookie back without taking a slot
 void __fastcall LoTurnFloatIntoInt(tagFUNC *func)
 {
     for (Tuple *t = func->graph->first->firstTuple; t; t = t->next) {

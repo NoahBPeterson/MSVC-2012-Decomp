@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10163d80  open  93% regalloc: whole body. The original does not rotate the loop over the values (one call of operator!=, in the head); this build does. A forced profile (counts with bi@29.0=0:0:0) keeps the loop but c2 then leaves the members of std::map out of line. With operator!= kept a call and the unread argument of VNF_UnrollLoop dropped, registers and stack slots are what else differs
-101749d0  open  71% other: the leaf analysis condition chain and the calls around the thread maps are reconstructed approximately

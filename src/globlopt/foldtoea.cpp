@@ -20,12 +20,12 @@ public:
 };
 #pragma pack(pop)
 
-// @ 0x100e8380 open 83% frame: the build keeps the opcode in a register and shares the index clear between the immediate and symbol arms. The original uses separate clears.
+// @ 0x100e8380 open 85% frame: the build keeps the opcode in a register and shares the index clear between the immediate and symbol arms. The original uses separate clears.
 Tuple *__fastcall LoptFoldToEa(Tuple *t, Tuple *a)
 {
     tagSYM *sym = 0;
     Tuple *base = a;
-    unsigned long opcode = 0x4fe;
+    volatile unsigned long opcode = 0x4fe;
     __int64 offset = 0;
     switch (t->kind) {
     case 1:

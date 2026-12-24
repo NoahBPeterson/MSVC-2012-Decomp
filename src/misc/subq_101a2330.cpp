@@ -1,4 +1,4 @@
-// @ 0x101a2330 open 93% regalloc: with conv dead=1 on Tuple::Remove and spill k1 forced the calls agree; t and dst get other registers (the original has t in edx and dst, then src, in ebx), the original copies x to eax before each 64-bit compare, reads the found symbol's def through eax, and has the 0x89e4 as an immediate twice; the block order is not searched yet
+// @ 0x101a2330 open 93% regalloc: one variable is left. With conv ?Remove dead=1, the L25 cse sites 2, 5, 8 and 11 and headmerge L85#1 off, k0 edi, _cc cl, _x and _first esi, _outer ecx, recalc _inner and _outer off, _src < _def < _dst on the stack, guessed counts (entry 1000, L33 1/0, the L38 branches 0/1, L30 1/5) and speed off, every instruction agrees but the result of the last FindSrcSym (c): the original compares it in eax and copies it to esi in the else branch, ours takes ebx for its whole life; no prio, copyprop or second variable changed that. The block order with the cold piece is not searched yet
 // build: ltcg
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -11,8 +11,8 @@ class TupleType {
 public:
     unsigned bits;
     TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
 
 class Tuple {
@@ -85,8 +85,10 @@ static __forceinline int In(unsigned kind, int kinds)
 // each result as a value of its own, so equal reads are not merged.
 static __forceinline Tuple *NextOf(Tuple *p) { Tuple *next = p->next; __assume(next != 0); return next; }
 static __forceinline unsigned char KindOf(Tuple *p) { unsigned char kind = p->kind; __assume(p != 0); return kind; }
-static __forceinline Tuple *DstOf(Tuple *p) { __assume(p != 0); return p->dst; }
-static __forceinline __int64 ValueOf(Tuple *p) { __assume(p != 0); return p->value; }
+static __forceinline Tuple *SrcOf(Tuple *p) { Tuple *inner = p->src; __assume(p != 0); return inner; }
+static __forceinline Tuple *DstOf(Tuple *p) { Tuple *dst = p->dst; __assume(p != 0); return dst; }
+static __forceinline __int64 ValueOf(Tuple *t) { __assume(t != 0); __int64 value = t->value; return value; }
+static __forceinline Tuple *ReadNext(Tuple *p) { Tuple *next = p->next; __assume(p != 0); return next; }
 static __forceinline tagSYM *SymOf(Tuple *p) { __assume(p != 0); return p->sym; }
 // The physical register table entry the add-with-carry rewrite gives both operands.
 static __forceinline tagSYM *Reg353() { tagSYM *p = &tls_113f4[353]; __assume(p != 0); return p; }
@@ -109,14 +111,14 @@ int MscAddWithCarry(tagFUNC *, tagBLOCK *, Tuple *t, Tuple **pp)
     if (KindOf(NextOf(src)) != 7)
         return 0;
     _ReadWriteBarrier();  // the original reads the operand again
-    Tuple *x = NextOf(src);
+    Tuple *x = src->next;
+    __assume(x != 0);
     if (KindOf(NextOf(x)) != 7)
         return 0;
 
-    _ReadWriteBarrier();
     unsigned char cc = t->field_3c;
-    if (!((cc == 3 && ValueOf(x) == 1 && ValueOf(NextOf(x)) == 0) ||
-          (cc == 6 && ValueOf(x) == 0 && ValueOf(NextOf(x)) == 1)))
+    if (!((cc == 3 && ValueOf(ReadNext(src)) == 1 && ValueOf(ReadNext(x)) == 0) ||
+          (cc == 6 && ValueOf(ReadNext(src)) == 0 && ValueOf(ReadNext(x)) == 1)))
         return 0;
 
     Tuple *found = 0;
@@ -154,14 +156,14 @@ int MscAddWithCarry(tagFUNC *, tagBLOCK *, Tuple *t, Tuple **pp)
         found = p;
     Tuple::UnlinkSrc(t, src);
     LoMakeCmpAdjacent(found, def);
-    tagSYM *reg = Reg353();
-    src->reg = reg;
-    def->dst->reg = Reg353();
+    src->reg = Reg353();
+    Tuple *defDst = def->dst;
+    defDst->reg = Reg353();
     int oldOp = found->opcode;
     found->opcode = MapOpcode(2);
     if (found != p) {
         Tuple *n = Tuple::MakeUnary(0x510, p->type, p->dst, found->dst, Tuple::InsertBefore, p);
-        if (In(DstOf(p)->kind, 6) && DstOf(p)->sym->def)
+        if (In(KindOf(DstOf(p)), 6) && DstOf(p)->sym->def)
             n->dst->sym->def = n;
         Tuple::Remove(p, 0);
         Tuple::AppendSrc(found, src);
@@ -175,8 +177,9 @@ int MscAddWithCarry(tagFUNC *, tagBLOCK *, Tuple *t, Tuple **pp)
             Tuple *a = Tuple::FindSrcSym(n, p->dst->sym);
             if (a) {
                 Tuple *b = Tuple::FindSrcSym(p, SymOf(dst));
-                if (b == p->src) {
-                    Tuple *s = p->src->next;
+                Tuple *first = p->src;
+                if (b == first) {
+                    Tuple *s = first->next;
                     Tuple::AppendSrc(n, src);
                     Tuple::ReplaceSrc(n, a, s);
                     n->opcode = MapOpcode(2);
@@ -184,11 +187,13 @@ int MscAddWithCarry(tagFUNC *, tagBLOCK *, Tuple *t, Tuple **pp)
                     *pp = n;
                     return 1;
                 }
-                Tuple::AppendSrc(p->src, src);
+                Tuple::AppendSrc(first, src);
                 Tuple *ps = p->src;
                 Tuple *c = Tuple::FindSrcSym(p, dst->sym);
-                if (ps->kind == 5 && c == ps->src) {
-                    Tuple::ReplaceSrc(p, ps, ps->dst);
+                if (ps->kind == 5 && c == SrcOf(ps)) {
+                    Tuple *outer = ps->dst;
+                    __assume(outer != 0);
+                    Tuple::ReplaceSrc(p, ps, outer);
                     Tuple::PrependSrc(p, Tuple::MakeIntConst(p->type, 0));
                 } else {
                     Tuple::ReplaceSrc(p, c, Tuple::MakeIntConst(p->type, 0));
