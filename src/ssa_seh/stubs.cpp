@@ -25,4 +25,3 @@ void __fastcall SsaSehMarkWriteThru(unsigned long bit, tagREGION *r)
     for (tagREGIONLIST *p = r->regions; p; p = p->next)
         SsaSehMarkWriteThru(bit, p->region);
 }
-
