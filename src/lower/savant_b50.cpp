@@ -1,416 +1,33 @@
-// lowerw.obj: converting the type of a lowered operation's source and destination operands.
-// Tuple and TupleType are declared as this function sees them; src/include/tuple.h has the full layout.
+// lowerw.obj, lur.obj, lower.obj: type conversions of the wide machine, shifts by one turned into strength-reduced
+// addresses, and the scratch registers of a call.
 
-// Enums whose names the function signatures carry.
+#include <string.h>
+#pragma intrinsic(memset)
+
 enum TyBaseType { TBT_INT = 2 };
 enum TyFEAlign { TFA_DEFAULT = 0 };
 enum SR_Action { SR_ACTION_UNKNOWN = 0, SR_ACTION_1 = 1, SR_ACTION_2 = 2, SR_ACTION_3 = 3, SR_ACTION_4 = 4 };
 
 class TupleType {
 public:
-    unsigned bits;                                              // 0x0
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int GetIndex() const;                                       // ?GetIndex@TupleType@@QBEHXZ
+    unsigned bits;                                  // bits 0..11: the size in bytes, 12..16: the base type
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+    __forceinline explicit TupleType(unsigned short size) : bits(size) {}
+    unsigned short Size() const { return bits & 0xfff; }
+    unsigned Base() const { return (bits >> 12) & 0x1f; }
+    int GetIndex() const;
     static bool __fastcall EquivType(const TupleType &, const TupleType &);
-    void Init(TyBaseType, unsigned short, TyFEAlign);            // ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z
-    int IsCompatibleWith(TupleType other) const;                // ?IsCompatibleWith@TupleType@@QBEHV1@@Z
+    int IsCompatibleWith(TupleType other) const;
+private:
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
-class Tuple {
-public:
-    void *vtable;                                               // 0x0
-    Tuple *next;                                                // 0x4
-    int opcode;                                                 // 0x8
-    unsigned char kind;                                         // 0xc
-    unsigned char flags;                                        // 0xd
-    unsigned char field_e;                                      // 0xe
-    unsigned char condition;                                    // 0xf
-    TupleType type;                                             // 0x10
-    int field_14;                                               // 0x14
-    Tuple *prev;                                                // 0x18
-    int field_1c;                                               // 0x1c
-    unsigned short line;                                        // 0x20
-    unsigned short field_22;                                    // 0x22
-    int field_24;                                               // 0x24
-    int field_28;                                               // 0x28
-    int field_2c;                                               // 0x2c
-    Tuple *src;                                                 // 0x30
-    Tuple *dst;                                                 // 0x34
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
-    static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *a, Tuple *b);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
-                                          void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *__fastcall ChangeLeafType(Tuple *t, TupleType type);
-    static void __fastcall RemoveSrc(Tuple *t, Tuple *src);
-    void set_ssa_DefNo(unsigned value);
-};
-
-// The conversion-operation id: g_103fa0c8[source base type]->map[destination base type].
-enum LoCvtOp {
-    LO_CVT_0 = 0, LO_CVT_1, LO_CVT_2, LO_CVT_3, LO_CVT_4, LO_CVT_5, LO_CVT_6, LO_CVT_7,
-    LO_CVT_8, LO_CVT_9, LO_CVT_A, LO_CVT_B, LO_CVT_C, LO_CVT_D, LO_CVT_E, LO_CVT_F,
-    LO_CVT_NONE = 0x11,
-};
-
-template <class T> class BaseTypeMap {
-public:
-    T map[7];
-};
-
-extern BaseTypeMap<const BaseTypeMap<LoCvtOp> *> g_103fa0c8;
-extern TupleType g_103fa108, g_103fa10c, g_103fa114, g_103fa118, g_103fa11c, g_103fa124, g_103fa128, g_103fa12c;
-extern unsigned long g_103f9d10[];
-extern const unsigned char g_1003ac88[];
-
-Tuple *__fastcall WvmMakeInstr(unsigned long opcode, TupleType type);
-Tuple *__fastcall WvmMakeUnary(unsigned long opcode, TupleType type, Tuple *src);
-void __fastcall assert(const unsigned char *file, int line);
-
-// @ 0x101b0520 open 75% regalloc: the case bodies and the dispatch are reproduced; c2 keeps different values in registers and the profile's block order is not reproduced
-void __fastcall WvmLoConvert(Tuple *t, unsigned char flag)
-{
-    Tuple *src = t->src;
-    Tuple *dst = t->dst;
-    TupleType st = src->type;
-    TupleType dt = dst->type;
-    unsigned sl, dl;
-
-    if ((src->flags & 0x80) || (((1 << src->kind) & 6) && (((unsigned char *)src->field_24)[0xa] & 0x40))) {
-        WvmMakeInstr(0x642, g_103fa10c);
-    } else if (st.bits == dt.bits && (st.bits & 0x1f000) != 0x5000 && !flag) {
-        return;
-    }
-
-    int sb = (st.bits >> 12) & 0x1f;
-    int db = (dt.bits >> 12) & 0x1f;
-    LoCvtOp op = (LoCvtOp)g_103fa0c8.map[sb]->map[db];
-
-    switch (op) {
-    case LO_CVT_0:
-        sl = st.bits & 0xfff;
-        dl = dt.bits & 0xfff;
-        if (dl > sl && dl == 4 && !flag)
-            return;
-        WvmMakeInstr(g_103f9d10[dt.GetIndex()], dt);
-        break;
-
-    case LO_CVT_1:
-    case LO_CVT_2:
-        sl = st.bits & 0xfff;
-        dl = dt.bits & 0xfff;
-        if (dl > sl) {
-            if (dl == 4 && !flag)
-                return;
-            if (dl > sl) {
-                if (TupleType::EquivType(dt, g_103fa11c))
-                    WvmMakeInstr(0x647, g_103fa118);
-                else
-                    WvmMakeInstr(0x646, g_103fa118);
-            }
-        }
-        if (TupleType::EquivType(st, g_103fa128) && dl < sl) {
-            if (TupleType::EquivType(*(TupleType *)&dl, *(TupleType *)&sl))
-                WvmMakeInstr(0x646, g_103fa118);
-            else
-                assert(g_1003ac88, 0x15ac);
-        }
-        if (dl < 4 || flag)
-            WvmMakeInstr(g_103f9d10[dt.GetIndex()], dt);
-        break;
-
-    case LO_CVT_3:
-    case LO_CVT_7:
-    case LO_CVT_B:
-        sl = st.bits & 0xfff;
-        if (sl < 4) {
-            if (sb == 1) {
-                WvmMakeInstr(0x646, g_103fa10c);
-            } else {
-                bool same = TupleType::EquivType(dt, g_103fa114);
-                Tuple *c = Tuple::MakeIntConst(g_103fa10c, same ? -1 : 255);
-                WvmMakeUnary(0x5f2, g_103fa10c, c);
-                WvmMakeInstr(0x665, g_103fa10c);
-            }
-        }
-        if (sb == 2)
-            WvmMakeInstr(0x663, g_103fa124);
-        WvmMakeInstr((dt.bits & 0xfff) == 4 ? 0x648 : 0x649, g_103fa108);
-        break;
-
-    case LO_CVT_4:
-    case LO_CVT_5:
-    case LO_CVT_6:
-    case LO_CVT_8:
-    case LO_CVT_9:
-    case LO_CVT_A:
-        sl = st.bits & 0xfff;
-        dl = dt.bits & 0xfff;
-        if (!flag) {
-            if (dl > sl) {
-                if (dl == 4)
-                    return;
-            } else if (dl == sl) {
-                if (dl >= 4 || sb == db)
-                    return;
-            }
-        }
-        if (sb == 2 && dl == 8)
-            WvmMakeInstr(0x64d, dt);
-        else
-            WvmMakeInstr(g_103f9d10[dt.GetIndex()], dt);
-        break;
-
-    case LO_CVT_C:
-    case LO_CVT_D:
-    case LO_CVT_E:
-        if ((st.bits & 0xfff) == 4)
-            WvmMakeInstr(0x649, g_103fa124);
-        dl = dt.bits & 0xfff;
-        if (dl > 4) {
-            if (op == LO_CVT_D)
-                WvmMakeInstr(0x64d, g_103fa11c);
-            else
-                WvmMakeInstr(0x647, g_103fa128);
-            return;
-        }
-        WvmMakeInstr(db == 2 ? 0x646 : 0x64c, dt);
-        if (dl >= 4)
-            return;
-        if (db == 1) {
-            WvmMakeInstr(TupleType::EquivType(dt, g_103fa12c) ? 0x645 : 0x644, g_103fa10c);
-            return;
-        }
-        {
-            bool same = TupleType::EquivType(dt, g_103fa114);
-            Tuple *c = Tuple::MakeIntConst(g_103fa10c, same ? -1 : 255);
-            WvmMakeUnary(0x5f2, g_103fa10c, c);
-            WvmMakeInstr(0x665, g_103fa10c);
-        }
-        break;
-
-    case LO_CVT_F:
-        WvmMakeInstr((dt.bits & 0xfff) == 8 ? 0x649 : 0x648, dt);
-        break;
-    }
-}
-
-// lur.obj: turning a variable shift into a rotate when the amount is a multiple of 8.
-
-struct tagLOOP;
-
-unsigned __fastcall LurIsIvInstr(Tuple *t, SR_Action action);
-Tuple *__fastcall LurTryStrengthReduceVar(tagLOOP *loop, Tuple *t, TupleType type, SR_Action action);
-void __fastcall SduRemoveTree(Tuple *t);
-void __fastcall LurInsertTreeForSrc(Tuple *a, Tuple *b);
-unsigned __fastcall MapOpcode(unsigned long op, unsigned long arg);
-
-extern "C" const unsigned long g_10001a40[];           // RegAttrib: one attribute byte every 4 bytes
-extern "C" __declspec(thread) int tls_114d4;
-
-// @ 0x1019c280 open 73% regalloc: the checks, calls and the two loops are reproduced; registers and the profile's block order differ
-void __fastcall LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
-{
-    Tuple *src = t->src;
-    if (src->kind != 7)
-        return;
-    if (src->field_28 != 1 || src->field_2c != 0)
-        return;
-    Tuple *n = src->next;
-    unsigned mask = 1u << n->kind;
-    if (!(mask & 6)) {
-        if (!(mask & 0x60))
-            return;
-    }
-    if (n->kind == 1) {
-        Tuple *r = (Tuple *)n->field_28;
-        if (r && r->opcode == 1 && (((const unsigned char *)g_10001a40)[*(unsigned *)((char *)r + 0x20) * 4] & 4))
-            return;
-    }
-    if (!n->prev)
-        return;
-
-    unsigned low = t->type.bits & 0xfff;
-    TupleType tt;
-    tt.Init(TBT_INT, (unsigned short)low, (TyFEAlign)low);
-    unsigned savedLow = low;
-    Tuple *cur = (Tuple *)n->prev->prev;
-    Tuple *saved = cur;
-    Tuple *reduced = (Tuple *)tt.bits;
-    unsigned width = 4;
-
-    if (low == 4 || low == 8) {
-        unsigned action = (low == 4) ? 3 : 4;
-        if (LurIsIvInstr(cur, (SR_Action)action)) {
-            reduced = LurTryStrengthReduceVar(loop, (low == 4) ? cur : saved, tt, (SR_Action)action);
-            tt.bits = (unsigned)reduced;
-            cur = reduced;
-        }
-        if (cur && TupleType::EquivType(cur->type, t->type)) {
-            // the reduction is already of the right type: only its operands are fixed up
-        } else if (cur) {
-            // the temporary that carries out the reduction
-            Tuple *tmp = Tuple::MakeTmpUnary(0x514, t->type, cur, 0, 0);
-            tmp->field_2c = t->field_2c;
-            tmp->src->prev = reduced;
-            tmp->src->field_14 &= ~3;
-            tmp->dst->set_ssa_DefNo(++tls_114d4);
-            tmp->dst->field_14 = (tmp->dst->field_14 & ~1) | 2;
-            tmp->dst->prev = tmp;
-            reduced = tmp->dst;
-            tt.bits = (unsigned)reduced;
-        }
-        if (cur) {
-            Tuple *dst = t->dst;
-            mask = 1u << dst->kind;
-            if ((mask & 6) && dst->field_24 && ((Tuple *)dst->field_24)->prev) {
-                Tuple *use = Tuple::FindUse(t, &saved);
-                TupleType useType;
-                useType.bits = saved->type.bits;
-                Tuple *replaced = Tuple::ReplaceSrc(use, saved, reduced);
-                if (!useType.IsCompatibleWith(replaced->type))
-                    replaced = Tuple::ChangeLeafType(replaced, useType);
-                replaced->prev = reduced;
-                replaced->field_14 &= ~3;
-                SduRemoveTree(t);
-                LurInsertTreeForSrc(use, replaced);
-                return;
-            }
-            // the source has to be replaced first and the opcode remapped
-            Tuple::RemoveSrc(t, t->src);
-            Tuple *s = t->src;
-            saved = s;
-            t->opcode = MapOpcode(0x510, s->kind);
-            mask = 1u << s->kind;
-            if ((mask & 6) && s->field_24 && ((Tuple *)s->field_24)->prev)
-                SduRemoveTree((Tuple *)((Tuple *)s->field_24)->prev);
-            TupleType tType;
-            tType.bits = t->type.bits;
-            Tuple *replaced = Tuple::ReplaceSrc(t, saved, reduced);
-            if (!tType.IsCompatibleWith(replaced->type)) {
-                replaced = Tuple::ChangeLeafType(replaced, tType);
-                t->opcode = MapOpcode(0x514, tType.bits);
-            }
-            t->src->prev = reduced;
-            t->src->field_14 &= ~3;
-            LurInsertTreeForSrc(t, t->src);
-            return;
-        }
-    }
-
-    // the shift's operand chain is walked until a rotate can be made
-    Tuple *e = (Tuple *)t->src->next->prev;
-    for (;;) {
-        Tuple *leaf = (Tuple *)e->prev;
-        if (leaf->opcode == 0x510) {
-            unsigned short x = (unsigned short)t->src->next->type.bits ^ (unsigned short)leaf->type.bits;
-            if (x & 0xfff)
-                return;
-            leaf = leaf->src;
-            mask = 1u << leaf->kind;
-            if (!(mask & 6)) {
-                if (!(mask & 0x60))
-                    return;
-            }
-            if (leaf->kind == 1) {
-                Tuple *r = (Tuple *)leaf->field_28;
-                if (r && r->opcode == 1 &&
-                    (((const unsigned char *)g_10001a40)[*(unsigned *)((char *)r + 0x20) * 4] & 4))
-                    return;
-            }
-        } else {
-            int d = leaf->opcode - 0x531;
-            if (d == 0) {
-                leaf = leaf->src;
-                Tuple *v = leaf->next;
-                if (v->kind != 7)
-                    return;
-                int amt = v->field_28;
-                if (v->field_2c != 0)
-                    return;
-                if (amt == 0x1f)
-                    width = 3;
-                else if (amt == 7)
-                    width = 1;
-                else if (amt == 0xf)
-                    width = 2;
-                else if (amt != 0x3f)
-                    return;
-            } else {
-                d -= width;
-                if (d != 0)
-                    return;
-                if ((leaf->type.bits & 0x1f000) == 0x1000)
-                    return;
-                leaf = leaf->src;
-                Tuple *v = leaf->next;
-                if (v->kind != 7)
-                    return;
-                int amt = v->field_28;
-                if (v->field_2c != 0)
-                    return;
-                if (amt == 8)
-                    width = 1;
-                else if (amt == 0x10)
-                    width = 2;
-                else if (amt == 0x20)
-                    width = 3;
-                else if (amt != 0x40)
-                    return;
-            }
-            // the rotate count is the shift amount over 8, and it must fit the type
-            Tuple *v = leaf->next;
-            int amt = v->field_28;
-            int count = (amt + 1) / 8;
-            if (count > (int)savedLow)
-                return;
-            mask = 1u << leaf->kind;
-            if (!(mask & 6)) {
-                if (!(mask & 0x60))
-                    return;
-            }
-            if (leaf->kind == 1) {
-                Tuple *r = (Tuple *)leaf->field_28;
-                if (r && r->opcode == 1 &&
-                    (((const unsigned char *)g_10001a40)[*(unsigned *)((char *)r + 0x20) * 4] & 4))
-                    return;
-            }
-        }
-        if (!leaf->prev)
-            return;
-        e = leaf->prev;
-    }
-}
-
-// lower.obj: the scratch registers a call needs.
-
-struct tagSYM;
 struct tagSYMBOL;
+struct tagLOOP;
+class Tuple;
 struct tagBV;
-class BottomUpInformation;
-
-// A block of a register bit vector in the pool: its size class, two 32-bit words and a link.
-struct RegPool {
-    unsigned sizeClass;                                     // 0x0
-    unsigned bits0;                                         // 0x4
-    unsigned bits1;                                         // 0x8
-    RegPool *next;                                          // 0xc
-};
-
-struct RegPoolHead {
-    RegPool *first;                                         // 0x0
-    unsigned char pool;                                     // 0x4
-};
-
-// One record of the register table (0x64 bytes each) in the thread block.
-struct RegRec {
-    char field_0[0xc];
-    unsigned field_c;                                       // 0xc
-    char field_10[0x14];
-    unsigned field_24;                                      // 0x24
-    unsigned field_28;                                      // 0x28
-};
 
 class BottomUpInformation {
 public:
@@ -418,175 +35,581 @@ public:
     tagBV *get_ipKilledRegsBv();
 };
 
-char *__fastcall getmem(unsigned pool, unsigned size);
-Tuple *__fastcall TupleFindDstRegInterf(Tuple *t, tagSYM *sym);
-Tuple *__fastcall TupleMakePhysReg(unsigned long reg, TupleType type);
-Tuple *__fastcall TupleAppendDst(Tuple *a, Tuple *b);
-unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
-void __fastcall SbvFree(tagBV *bv);
+struct CallInfo {                                   // of a call graph node
+    char field_0[4];
+    tagSYMBOL *symbol;                              // +4
+    char field_8[0x48];
+    BottomUpInformation bottomUp;                   // +0x50
+    char field_51[0xf];
+    int field_60;
+};
 
-extern "C" __declspec(thread) RegPoolHead *tls_5cc;      // the pool of heads
-extern "C" __declspec(thread) RegPool *tls_450[];        // free blocks, by pool
-extern "C" __declspec(thread) RegPool *tls_50c[];        // the last block given, by pool
-extern "C" __declspec(thread) RegPool *tls_79c;
-extern "C" __declspec(thread) char *tls_dccc;
-extern "C" __declspec(thread) int tls_dd00;
-extern "C" __declspec(thread) char tls_113f4[];
-extern "C" int g_103e5f30;                               // CGnodes
-extern "C" unsigned long g_100013b0[];                   // BIT_masks
-extern "C" unsigned long g_100013b4[];
-extern "C" char g_1002bab0[];                            // the RegSetTuple vtable
-extern TupleType g_103fa7e4;
+#pragma pack(push, 1)
+struct tagSYMBOL {                                  // a function's symbol
+    char field_0[0x34];
+    unsigned char kind;                             // +0x34
+    char field_35[6];
+    unsigned field_3b;
+    char field_3f[0x19];
+    CallInfo *info;                                 // +0x58
+};
+#pragma pack(pop)
 
+struct tagSYM {                                     // a register or a memory location
+    char field_0[4];
+    tagSYMBOL *symbol;                              // +4
+    unsigned char storage;                          // +8
+    unsigned char flags_9;
+    unsigned char flags_a;
+    char field_b;
+    tagSYM *base;                                   // +0xc
+    char field_10[8];
+    Tuple *def;                                     // +0x18
+    char field_1c[4];
+    unsigned number;                                // +0x20
+    int size;                                       // +0x24
+    int offset;                                     // +0x28
+    char field_2c[0x38];
+};
 
-// @ 0x100be5f0 open 59% regalloc: the pool search, insert and the register-table scan are reproduced; the register assignment and the profile's block order differ
-void __fastcall LoAddCallScratchRegs(Tuple *t)
+#pragma pack(push, 4)
+class Tuple {
+public:
+    Tuple *next;                                    // +4, after the vtable
+    unsigned long opcode;                           // +8
+    unsigned char kind;                             // +0xc
+    unsigned char flags;                            // +0xd
+    unsigned char field_e;                          // +0xe
+    unsigned char condition;                        // +0xf
+    TupleType type;                                 // +0x10
+    unsigned field_14;                              // +0x14, SSA flags
+    Tuple *def;                                     // +0x18
+    int field_1c;                                   // +0x1c
+    unsigned line;                                  // +0x20
+    union { tagSYM *sym; tagBV *regs; };            // +0x24
+    union { tagSYM *reg; __int64 value; struct { int low, extra; }; };  // +0x28
+    Tuple *src;                                     // +0x30
+    Tuple *dst;                                     // +0x34
+
+    Tuple() {}
+    virtual void unknown_0();
+    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
+    static Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
+    static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *src, Tuple *with);
+    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
+                                          void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *__fastcall ChangeLeafType(Tuple *t, TupleType type);
+    static void __fastcall RemoveSrc(Tuple *t, Tuple *src);
+    static Tuple *__fastcall FindDstRegInterf(Tuple *t, tagSYM *reg);
+    static Tuple *__fastcall MakePhysReg(unsigned long reg, TupleType type);
+    static Tuple *__fastcall AppendDst(Tuple *t, Tuple *dst);
+    void set_ssa_DefNo(unsigned value);
+};
+#pragma pack(pop)
+
+// The conversion: g_103fa0c8[source base type]->map[destination base type].
+enum LoCvtOp {
+    LO_CVT_0, LO_CVT_1, LO_CVT_2, LO_CVT_3, LO_CVT_4, LO_CVT_5, LO_CVT_6, LO_CVT_7,
+    LO_CVT_8, LO_CVT_9, LO_CVT_A, LO_CVT_B, LO_CVT_C, LO_CVT_D, LO_CVT_E, LO_CVT_F,
+};
+
+template <class T> class BaseTypeMap {
+public:
+    T map[7];
+    T operator[](unsigned base) const { return map[base]; }
+};
+
+extern BaseTypeMap<const BaseTypeMap<LoCvtOp> *> g_103fa0c8;
+extern TupleType g_103fa108, g_103fa10c, g_103fa114, g_103fa118, g_103fa11c, g_103fa124, g_103fa128, g_103fa12c;
+extern unsigned long g_103f9d10[];
+extern const char g_1003ac88[];
+
+Tuple *WvmMakeInstr(unsigned long opcode, TupleType type);
+Tuple *WvmMakeUnary(unsigned long opcode, TupleType type, Tuple *src);
+void assert(const char *file, int line);
+
+static __forceinline int IsSymKind(Tuple *t) { int r = (1 << t->kind) & 6; __assume(t != 0); return r; }
+static __forceinline int IsValueKind(Tuple *t) { int r = (1 << t->kind) & 0x60; __assume(t != 0); return r; }
+static __forceinline int Flag15(tagSYMBOL *s) { int r = (s->field_3b >> 15) & 1; __assume(s != 0); return r; }
+static __forceinline int Flag10(tagSYMBOL *s) { int r = (s->field_3b >> 10) & 1; __assume(s != 0); return r; }
+static __forceinline int IsCallKind(Tuple *t) { int r = (1 << t->kind) & 0x1e; __assume(t != 0); return r; }
+
+static __forceinline void WvmMakeMask(const TupleType &type)
 {
-    RegPoolHead *head = tls_5cc;
-    if (head) {
-        tls_5cc = (RegPoolHead *)head->first;
-        head->first = 0;
-    } else {
-        head = (RegPoolHead *)getmem(1, 8);
-    }
-    head->pool = 1;
+    Tuple *mask = Tuple::MakeIntConst(g_103fa10c, TupleType::EquivType(type, g_103fa114) ? 0xffff : 0xff);
+    WvmMakeUnary(0x5f2, g_103fa10c, mask);
+    WvmMakeInstr(0x665, g_103fa10c);
+}
 
-    int bv = 0;
+// @ 0x101b0520 open 89%
+void WvmLoConvert(Tuple *t, unsigned char force)
+{
     Tuple *src = t->src;
-    if (src->kind == 4) {
-        tagSYM *sym = (tagSYM *)src->field_24;
-        if (sym && ((unsigned char *)sym)[0x34] == 4 && ((*(unsigned *)((char *)sym + 0x3b) >> 0xf) & 1) &&
-            g_103e5f30 != 0) {
-            char *info = (char *)((void **)sym)[0x58 / 4];
-            if (tls_dd00 == 0 && BottomUpInformation::IsReadDeterministic(*(tagSYMBOL **)(info + 4)) &&
-                *(int *)(info + 0x60) != 0 && !(tls_dccc[0xe8] & 0x20))
-                bv = (int)((BottomUpInformation *)(info + 0x50))->get_ipKilledRegsBv();
-        }
-    }
+    TupleType from = src->type;
+    TupleType to = t->dst->type;
 
-    // the register whose live-range word is already in the pool
-    int off = 0x64;
-    int reg = 1;
-    int word = 0;
-    Tuple *leaf = 0;
-    for (; reg <= 0x10; reg++, off += 0x64) {
-        if (((const unsigned char *)g_10001a40)[reg * 4] & 0xb)
-            continue;
-        if (bv && !SbvTestBit((tagBV *)bv, reg))
-            continue;
-        RegRec *rec = (RegRec *)(tls_113f4 + off);
-        unsigned code = rec->field_c;
-        leaf = t->dst;
-        while (leaf) {
-            if (leaf->kind == 1) {
-                Tuple *s = (Tuple *)leaf->field_28;
-                if (s && *(unsigned *)((char *)s + 0xc) == code)
-                    break;
-            } else if (leaf->kind == 0xa && SbvTestBit((tagBV *)leaf->field_24, word)) {
-                break;
-            }
-            leaf = leaf->next;
-        }
-        if (leaf) {
-            word = reg & ~0x3f;
-            break;
-        }
-    }
-
-    // the rest of the register table
-    int idx = 0x70;
-    for (int poolOff = 0x2bc0; poolOff <= 0x319c; poolOff += 0x64, idx++) {
-        word = idx & ~0x3f;
-        if (bv && !leaf) {
-            RegPool *node = *(RegPool **)bv;
-            while (node && node->sizeClass < (unsigned)word)
-                node = node->next;
-            if (node && node->sizeClass == (unsigned)word &&
-                ((g_100013b0[word & 0x3f] & node->bits0) | (g_100013b4[word & 0x3f] & node->bits1)))
-                leaf = (Tuple *)node;
-        }
-        RegRec *rec = (RegRec *)(tls_113f4 + poolOff);
-        unsigned code = rec->field_c;
-        Tuple *p = t->dst;
-        while (p) {
-            if (p->kind == 1) {
-                Tuple *s = (Tuple *)p->field_28;
-                if (s && *(unsigned *)((char *)s + 0xc) == code)
-                    break;
-            }
-            p = p->next;
-        }
-        if (!p && !leaf)
-            continue;
-        // put this word into the pool: find or make its block
-        RegPool *node = head->first;
-        RegPool **link = &head->first;
-        while (node && node->sizeClass < (unsigned)word) {
-            link = &node->next;
-            node = node->next;
-        }
-        if (node && node->sizeClass == (unsigned)word) {
-            node->bits0 |= g_100013b0[word & 0x3f];
-            node->bits1 |= g_100013b4[word & 0x3f];
-        } else {
-            unsigned pl = head->pool;
-            node = tls_450[pl];
-            if (!node) {
-                char *mem = getmem(pl, 0xa0);
-                char *lo = mem + 0x10;
-                char *hi = mem + 0x90;
-                tls_450[pl] = (RegPool *)lo;
-                for (char *q = lo; q < hi; q = (char *)((RegPool *)q)->next)
-                    ((RegPool *)q)->next = (RegPool *)(q + 0x10);
-                tls_50c[pl] = (RegPool *)hi;
-                ((RegPool *)hi)->next = 0;
-                node = (RegPool *)lo;
-            } else {
-                tls_450[pl] = node->next;
-            }
-            node->next = 0;
-            node->bits0 = 0;
-            node->bits1 = 0;
-            node->sizeClass = word;
-            node->next = *link;
-            *link = node;
-            node->bits0 |= g_100013b0[word & 0x3f];
-            node->bits1 |= g_100013b4[word & 0x3f];
-        }
-    }
-
-    // the register the call needs, and the tuple that carries it
-    RegPool *p = head->first;
-    while (p) {
-        if (p->sizeClass >= 0x40) {
-            if (p->sizeClass != 0x40 || !(p->bits1 & 0x10000))
-                break;
-        }
-        p = p->next;
-    }
-    if (p && !SbvTestBit((tagBV *)p, 0x70))
-        p = 0;
-    Tuple *interf = TupleFindDstRegInterf(t, (tagSYM *)(tls_113f4 + 0x3200));
-    if (!interf)
-        TupleAppendDst(t, TupleMakePhysReg(0x80, g_103fa7e4));
-    if (!head->first) {
-        SbvFree((tagBV *)head);
+    if ((src->flags & 0x80) || (IsSymKind(src) && (src->sym->flags_a & 0x40)))
+        WvmMakeInstr(0x642, g_103fa10c);
+    else if (from.bits == to.bits && (from.bits & 0x1f000) != 0x5000 && !force)
         return;
+
+    unsigned fromBase = from.Base(), toBase = to.Base();
+    LoCvtOp op = (*g_103fa0c8[fromBase])[toBase];
+    switch (op) {
+    case LO_CVT_0: {
+        unsigned short toSize = to.Size(), fromSize = from.Size();
+        if (toSize > fromSize && toSize == 4 && !force)
+            return;
+        WvmMakeInstr(g_103f9d10[to.GetIndex()], to);
+        break;
     }
-    RegPool *block = tls_79c;
-    if (block) {
-        tls_79c = block->next;
-        block->sizeClass = 0;
-        block->bits0 = 0;
-        block->bits1 = 0;
-        block->next = 0;
+    case LO_CVT_1:
+    case LO_CVT_2: {
+        unsigned short toSize = to.Size(), fromSize = from.Size();
+        if (toSize > fromSize && toSize == 4 && !force)
+            return;
+        if (toSize > fromSize) {
+            if (TupleType::EquivType(to, g_103fa11c))
+                WvmMakeInstr(0x647, g_103fa118);
+            else
+                WvmMakeInstr(0x646, g_103fa118);
+        }
+        if (TupleType::EquivType(from, g_103fa128) && toSize < fromSize) {
+            if (TupleType::EquivType(TupleType(to.Size()), TupleType((unsigned short)4)))
+                WvmMakeInstr(0x646, g_103fa118);
+            else
+                assert(g_1003ac88, 0x15ac);
+        }
+        if (toSize < 4 || force)
+            WvmMakeInstr(g_103f9d10[to.GetIndex()], to);
+        break;
+    }
+    case LO_CVT_3:
+    case LO_CVT_7:
+    case LO_CVT_B:
+        if (from.Size() < 4) {
+            if (fromBase == 1)
+                WvmMakeInstr(0x646, g_103fa10c);
+            else
+                WvmMakeMask(to);
+        }
+        if (fromBase == 2)
+            WvmMakeInstr(0x663, g_103fa124);
+        if (to.Size() == 4)
+            WvmMakeInstr(0x648, g_103fa108);
+        else
+            WvmMakeInstr(0x649, g_103fa108);
+        break;
+
+    case LO_CVT_4:
+    case LO_CVT_5:
+    case LO_CVT_6:
+    case LO_CVT_8:
+    case LO_CVT_9:
+    case LO_CVT_A: {
+        unsigned short toSize = to.Size(), fromSize = from.Size();
+        if (toSize > fromSize && toSize == 4 && !force)
+            return;
+        if (toSize == fromSize && (toSize >= 4 || fromBase == toBase) && !force)
+            return;
+        WvmMakeInstr(fromBase == 2 && toSize == 8 ? 0x64d : g_103f9d10[to.GetIndex()], to);
+        break;
+    }
+    case LO_CVT_C:
+    case LO_CVT_D:
+    case LO_CVT_E: {
+        if (from.Size() == 4)
+            WvmMakeInstr(0x649, g_103fa124);
+        unsigned short toSize = to.Size();
+        if (toSize <= 4) {
+            WvmMakeInstr(toBase == 2 ? 0x64c : 0x646, to);
+            if (toSize < 4) {
+                if (toBase == 1)
+                    WvmMakeInstr(TupleType::EquivType(to, g_103fa12c) ? 0x645 : 0x644, g_103fa10c);
+                else
+                    WvmMakeMask(to);
+            }
+        } else if (op == LO_CVT_D) {
+            WvmMakeInstr(0x64d, g_103fa11c);
+        } else {
+            WvmMakeInstr(0x647, g_103fa128);
+        }
+        break;
+    }
+    case LO_CVT_F:
+        WvmMakeInstr(to.Size() == 8 ? 0x649 : 0x648, to);
+        break;
+    default:
+        __assume(0);
+    }
+}
+
+int LurIsIvInstr(Tuple *t, SR_Action action);
+Tuple *LurTryStrengthReduceVar(tagLOOP *loop, Tuple *t, TupleType type, SR_Action action);
+void SduRemoveTree(Tuple *t);
+void LurInsertTreeForSrc(Tuple *t, Tuple *src);
+unsigned long MapOpcode(unsigned long op);
+
+#pragma pack(push, 4)
+struct SetNode {
+    unsigned index;
+    unsigned __int64 bits;                          // +4
+    SetNode *next;                                  // +0xc
+};
+struct tagBV {
+    SetNode *first;
+    signed char pool;                               // +4
+};
+struct FreeTuple { void *vtable; FreeTuple *next; };
+struct GlobalState { char field_0[0xe8]; unsigned char flags_e8; };
+struct ThreadState {                                // the block's variables from offset 8 on
+    char field_8[0x448];
+    SetNode *freeNodes[0x2f];                       // +0x450, by memory pool
+    SetNode *lastNodes[0x30];                       // +0x50c
+    tagBV *freeSets;                                // +0x5cc
+    char field_5d0[0x1cc];
+    FreeTuple *freeTuples;                          // +0x79c, of 0x28 bytes
+    char field_7a0[0xd52c];
+    GlobalState *field_dccc;
+    char field_dcd0[0x30];
+    int field_dd00;
+    char field_dd04[0x36f0];
+    tagSYM *registers;                              // +0x113f4
+    char field_113f8[0xe4];
+    unsigned ssaNumber;                             // +0x114dc
+};
+#pragma pack(pop)
+extern __declspec(thread) ThreadState tls_8;
+extern __declspec(thread) tagBV *tls_5cc;
+extern const unsigned long RegAttrib[];
+
+
+static __forceinline Tuple *NextOf(Tuple *t) { return *(Tuple *volatile *)&t->next; }
+static __forceinline unsigned char KindOf(Tuple *t) { return *(unsigned char volatile *)&t->kind; }
+static __forceinline Tuple *DefOf(Tuple *t) { return *(Tuple *volatile *)&t->def; }
+static __forceinline int IsSymKindOf(Tuple *t) { int r = (1 << KindOf(t)) & 6; __assume(t != 0); return r; }
+static __forceinline int IsValueKindOf(Tuple *t) { int r = (1 << KindOf(t)) & 0x60; __assume(t != 0); return r; }
+
+// A register that the machine reserves.
+static __forceinline bool IsFixedReg(Tuple *t)
+{
+    return KindOf(t) == 1 && t->reg && t->reg->storage == 1 && (RegAttrib[t->reg->number] & 4);
+}
+
+static __forceinline ThreadState &State() { ThreadState *state = &tls_8; __assume(state != 0); return *state; }
+
+// @ 0x1019c280 open 86%
+void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
+{
+    Tuple *count = t->src;
+    if (count->kind != 7 || count->low != 1 || count->extra != 0)
+        return;
+    if (!IsSymKindOf(NextOf(count)) && !IsValueKindOf(NextOf(count)))
+        return;
+    if (IsFixedReg(NextOf(count)) || !NextOf(count)->def)
+        return;
+
+    int size = t->type.Size();
+    Tuple *reduced = 0;
+    Tuple *iv = NextOf(count)->def->def;
+    TupleType type(TBT_INT, size, TFA_DEFAULT);
+    SR_Action action = SR_ACTION_4;
+    if (size == 4) {
+        if (LurIsIvInstr(iv, SR_ACTION_3))
+            reduced = LurTryStrengthReduceVar(loop, iv, type, SR_ACTION_3);
+    } else if (size == 8) {
+        if (LurIsIvInstr(iv, SR_ACTION_4))
+            reduced = LurTryStrengthReduceVar(loop, iv, type, SR_ACTION_4);
+    }
+
+    if (!reduced) {
+        Tuple *def = NextOf(t->src)->def->def;
+        while (def->opcode == 0x510) {
+            if (((unsigned short)NextOf(t->src)->type.bits ^ (unsigned short)def->type.bits) & 0xfff)
+                return;
+            def = def->src;
+            if (!IsSymKind(def) && !IsValueKind(def))
+                return;
+            if (def->kind == 1 && def->reg && def->reg->storage == 1 && (RegAttrib[def->reg->number] & 4))
+                return;
+            if (!DefOf(def))
+                return;
+            def = DefOf(def)->def;
+        }
+        int bytes;
+        int bits = 8;                               // a variable: the original divides by a register
+        Tuple *amount;
+        __int64 value;
+        unsigned char kind;
+        switch (def->opcode) {
+        case 0x531:                                 // and with a mask
+            def = def->src;
+            kind = KindOf(NextOf(def));
+            if (kind != 7)
+                return;
+            amount = NextOf(def);
+            value = amount->value;
+            if (value & 0xffffffff00000000)
+                return;
+            if (amount->low == 0x1f)
+                action = SR_ACTION_3;
+            else if (amount->low == 7)
+                action = SR_ACTION_1;
+            else if (amount->low == 0xf)
+                action = SR_ACTION_2;
+            else if (amount->low == 0x3f)
+                action = SR_ACTION_4;
+            else
+                return;
+            bytes = (amount->low + 1) / bits;
+            break;
+        case 0x535:                                 // remainder
+            if ((def->type.bits & 0x1f000) == 0x1000)
+                return;
+            def = def->src;
+            kind = KindOf(NextOf(def));
+            if (kind != 7)
+                return;
+            amount = NextOf(def);
+            value = amount->value;
+            if (value & 0xffffffff00000000)
+                return;
+            if (amount->low == 8)
+                action = SR_ACTION_1;
+            else if (amount->low == 0x10)
+                action = SR_ACTION_2;
+            else if (amount->low == 0x20)
+                action = SR_ACTION_3;
+            else if (amount->low != 0x40)
+                return;
+            bytes = NextOf(def)->low / bits;
+            break;
+        default:
+            return;
+        }
+        if (bytes > size)
+            return;
+        if (!IsSymKindOf(def) && !IsValueKindOf(def))
+            return;
+        if (IsFixedReg(def) || !DefOf(def))
+            return;
+        Tuple *inner = DefOf(def)->def;
+        TupleType innerType(TBT_INT, bytes, TFA_DEFAULT);
+        if (!LurIsIvInstr(inner, action))
+            return;
+        reduced = LurTryStrengthReduceVar(loop, inner, innerType, action);
+        if (!reduced)
+            return;
+    }
+
+    if (!TupleType::EquivType(reduced->type, t->type)) {
+        Tuple *convert = Tuple::MakeTmpUnary(0x514, t->type, reduced, 0, 0);
+        convert->extra = t->extra;
+        convert->src->def = reduced;
+        convert->src->field_14 &= ~3;
+        convert->dst->set_ssa_DefNo(++State().ssaNumber);
+        convert->dst->field_14 = (convert->dst->field_14 & ~1) | 2;
+        convert->dst->def = convert;
+        reduced = convert->dst;
+    }
+
+    if (IsSymKind(t->dst) && t->dst->sym->def) {
+        Tuple *leaf;
+        Tuple *use = Tuple::FindUse(t, &leaf);
+        TupleType leafType = leaf->type;
+        Tuple *with = Tuple::ReplaceSrc(use, leaf, reduced);
+        if (!leafType.IsCompatibleWith(with->type))
+            with = Tuple::ChangeLeafType(with, leafType);
+        with->def = reduced;
+        with->field_14 &= ~3;
+        SduRemoveTree(t);
+        LurInsertTreeForSrc(use, with);
     } else {
-        block = (RegPool *)getmem(0, 0x28);
+        Tuple::RemoveSrc(t, t->src);
+        Tuple *leaf = t->src;
+        t->opcode = MapOpcode(0x510);
+        if (IsSymKind(leaf) && leaf->sym->def)
+            SduRemoveTree(leaf->sym->def);
+        TupleType leafType = t->type;
+        Tuple *with = Tuple::ReplaceSrc(t, leaf, reduced);
+        if (!leafType.IsCompatibleWith(with->type)) {
+            Tuple::ChangeLeafType(with, leafType);
+            t->opcode = MapOpcode(0x514);
+        }
+        t->src->def = reduced;
+        t->src->field_14 &= ~3;
+        LurInsertTreeForSrc(t, t->src);
     }
-    block->bits0 |= 1;
-    block->sizeClass = 0xa;
-    *(void **)block = g_1002bab0;
-    block->bits1 = 0x50b;
-    ((Tuple *)block)->field_24 = (int)p;
-    TupleAppendDst(t, (Tuple *)block);
+}
+
+char *getmem(unsigned pool, unsigned size);
+unsigned char SbvTestBit(tagBV *set, unsigned long bit);
+void SbvFree(tagBV *set);
+extern const unsigned __int64 BIT_masks[];
+extern TupleType g_103fa7e4;
+struct tagCALLGRAPHNODE;
+class ValidateNoWorkerWrite;
+template <class T, class P> class AccessControlled {
+public:
+    T value;
+    operator T() const { return value; }
+};
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
+
+static __forceinline tagBV *NewSet()
+{
+    tagBV *set = tls_5cc;                           // tls_8.freeSets
+    if (set) {
+        tls_8.freeSets = (tagBV *)set->first;
+        set->first = 0;
+    } else {
+        set = (tagBV *)getmem(1, 8);
+    }
+    set->pool = 1;
+    return set;
+}
+
+static __forceinline SetNode *NewNode(int pool)
+{
+    SetNode *node = tls_8.freeNodes[pool];
+    if (node) {
+        tls_8.freeNodes[pool] = node->next;
+    } else {
+        node = (SetNode *)getmem(pool, 0xa0);
+        SetNode *last = node + 9;
+        SetNode *n = node + 1;
+        tls_8.freeNodes[pool] = n;
+        for (; n < last; n = n->next)
+            n->next = n + 1;
+        tls_8.lastNodes[pool] = last;
+        last->next = 0;
+    }
+    node->next = 0;
+    node->bits = 0;
+    return node;
+}
+
+static __forceinline void SetBit(tagBV *set, unsigned long bit)
+{
+    unsigned index = bit & ~0x3f;
+    SetNode **link = &set->first;
+    SetNode *node;
+    for (node = *link; node; node = *link) {
+        if (node->index >= index)
+            break;
+        link = &node->next;
+    }
+    if (!node || node->index != index) {
+        node = NewNode(set->pool);
+        node->index = index;
+        node->next = *link;
+        *link = node;
+    }
+    node->bits |= BIT_masks[bit & 0x3f];
+}
+
+static __forceinline bool TestBit(tagBV *set, unsigned long bit)
+{
+    unsigned index = bit & ~0x3f;
+    for (SetNode *node = set->first; node; node = node->next)
+        if (node->index >= index)
+            return node->index == index && (node->bits & BIT_masks[bit & 0x3f]) != 0;
+    return false;
+}
+
+static __forceinline bool HasEbp(tagBV *set)               // TestBit(set, 0x70)
+{
+    for (SetNode *node = set->first; node; node = node->next)
+        if (node->index >= 0x40)
+            return node->index == 0x40 && (node->bits & (1i64 << 0x30)) != 0;
+    return false;
+}
+
+static __forceinline int OffsetOf(tagSYM *s) { int offset = s->offset; __assume(s != 0); return offset; }
+
+// Whether the instruction writes a part of the register.
+static __forceinline bool Defines(Tuple *t, tagSYM *reg)
+{
+    tagSYM *base = reg->base;
+    for (Tuple *dst = t->dst; dst; dst = dst->next) {
+        if (dst->kind == 1) {
+            tagSYM *r = dst->reg;
+            if (r && r->base == base
+                    && (r == reg || (OffsetOf(r) < reg->size + reg->offset && reg->offset < r->size + OffsetOf(r))))
+                return true;
+        } else if (dst->kind == 0xa) {
+            if (SbvTestBit(dst->regs, reg->number))
+                return true;
+        }
+    }
+    return false;
+}
+
+class RegSetTuple : public Tuple {
+public:
+    __forceinline RegSetTuple() { field_e |= 1; kind = 0xa; }
+    virtual void unknown_0();
+    static __forceinline void *operator new(unsigned size)
+    {
+        FreeTuple *p = tls_8.freeTuples;
+        if (p) {
+            tls_8.freeTuples = p->next;
+            memset(p, 0, 0x28);
+        } else {
+            p = (FreeTuple *)getmem(0, 0x28);
+        }
+        return p;
+    }
+};
+
+// The registers that the called function is known to change, if it is known.
+static __forceinline tagBV *KilledRegs(Tuple *callee)
+{
+    tagSYMBOL *symbol;
+    if (callee->kind == 4) {
+        symbol = (tagSYMBOL *)callee->sym;
+        if (!symbol || symbol->kind != 4 || !Flag15(symbol))
+            return 0;
+    } else {
+        if (!IsCallKind(callee))
+            return 0;
+        symbol = callee->sym->base->symbol;
+        if (!symbol || !Flag10(symbol))
+            return 0;
+    }
+    if (!CGnodes)
+        return 0;
+    CallInfo *info = symbol->info;
+    if (tls_8.field_dd00 || !BottomUpInformation::IsReadDeterministic(info->symbol) || !info->field_60
+            || (tls_8.field_dccc->flags_e8 & 0x20))
+        return 0;
+    return symbol->info->bottomUp.get_ipKilledRegsBv();
+}
+
+// @ 0x100be5f0 open 82%
+void LoAddCallScratchRegs(Tuple *t)
+{
+    tagBV *scratch = NewSet();
+    tagBV *killed = KilledRegs(t->src);
+
+    for (unsigned i = 1; i <= 0x10; i++)
+        if (!(RegAttrib[i] & 0xb) && (!killed || SbvTestBit(killed, i))
+                && !Defines(t, &tls_8.registers[i]))
+            SetBit(scratch, i);
+    for (unsigned i = 0x70; i <= 0x7f; i++)
+        if ((!killed || TestBit(killed, i)) && !Defines(t, &tls_8.registers[i]))
+            SetBit(scratch, i);
+
+    if (!HasEbp(scratch) && (!killed || SbvTestBit(killed, 0x70))
+            && !Tuple::FindDstRegInterf(t, &tls_8.registers[0x80]))
+        Tuple::AppendDst(t, Tuple::MakePhysReg(0x80, g_103fa7e4));
+
+    if (scratch->first) {
+        Tuple *set = new RegSetTuple;
+        set->opcode = 0x50b;
+        set->regs = scratch;
+        Tuple::AppendDst(t, set);
+    } else {
+        SbvFree(scratch);
+    }
 }
