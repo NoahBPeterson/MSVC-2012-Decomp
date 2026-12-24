@@ -1,5 +1,5 @@
 // build: /Zc:wchar_t-
-// Functions of error.obj, ptinl.obj and mod.obj, one file.
+// Functions of error.obj and mod.obj, one file.
 
 #include "pool.h"
 #include <map>
@@ -51,15 +51,6 @@ static __forceinline ThreadState *Thread()
     return (ThreadState *)((void **)__readfsdword(0x2c))[tls_index];
 }
 
-// The compiler's context, 8 bytes into the thread's block: reached through a
-// pointer, which an assumption keeps in a register of its own
-// (docs/codegen.md, "Thread-local state").
-struct CContext {
-    char pad_0[0x10734];
-    int field_10734;                             // 0x10734
-};
-extern __declspec(thread) CContext tls_8;
-
 // ---------------------------------------------------------------------------
 // SetUserWarningLevel (error.obj)
 // ---------------------------------------------------------------------------
@@ -98,10 +89,6 @@ void __fastcall SetUserWarningLevel(short mod, short level)
         table->e[i][1] = level;
     }
 }
-
-// ---------------------------------------------------------------------------
-// PtInlGetInlinee (ptinl.obj)
-// ---------------------------------------------------------------------------
 
 // A symbol of the compiler's own tables: the fields these functions read.
 #pragma pack(push, 1)
@@ -177,62 +164,7 @@ struct tagBLOCK {
     unsigned long field_b8;                      // 0xb8
 };
 
-void __fastcall WpaGenConstParamInfoUse(tagFUNC *func);
-int __fastcall PtInlRemoveExitGotos(tagFUNC *func);
-void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool);
-void __fastcall FgRemoveDuplicateArcs(tagFUNC *func);
-int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *graph, tagSYMBOL *symbol, int number);
-void __fastcall LgFindReachableGraph(tagFLOWGRAPH *graph);
-void __fastcall GrInitUnvisited(tagGRAPH *graph);
-void __fastcall GrInitUnvisited2(tagGRAPH *graph);
-void __fastcall PtInlEncodeDecodeShape(tagFUNC *func, tagBLOCKLIST **entries, unsigned long *shape);
-void __fastcall PogoInlineDecodeAllEntries(tagFUNC *func, tagBLOCKLIST **entries, unsigned long *shape);
-void __fastcall PtInlDoInlineeClosure(tagFUNC *func, tagBLOCK *block);
-void __fastcall PtInlDoRemainderClosure(tagFUNC *func, tagBLOCKLIST *entries);
-void __fastcall PtInlFinishInlinee(tagFUNC *func, tagBLOCKLIST *entries, unsigned long shape, Tuple *t);
-void __fastcall LgFreeReachInfoGraph(tagFLOWGRAPH *graph);
-void __fastcall FgFreeExistingGraph(tagFUNC *func);
-void __fastcall PtInlReplaceExitGotos(tagFUNC *func);
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
-
-// @ 0x1017e1c0 open 95% layout: the profile's cold piece (the context test and the pogo path) is inline here; the context is reached through tls_8 as docs/codegen.md describes, and FgBuildFlowGraphMinimal's dead bool is still passed
-tagFUNC *__fastcall PtInlGetInlinee(tagFUNC *func, Tuple *t)
-{
-    tagBLOCKLIST *entries = 0;
-    unsigned long shape = 0;
-    ThreadState *tls = Thread();
-    CContext *context = &tls_8;
-    __assume(context != 0);
-    if (func->symbol->inlineData->field_40->head == 0 && context->field_10734 == 0)
-        return func;
-    tagFUNC *saved = tls->field_dccc;
-    tls->field_dccc = func;
-    WpaGenConstParamInfoUse(func);
-    int removed = PtInlRemoveExitGotos(func);
-    FgBuildFlowGraphMinimal(func, false);
-    FgRemoveDuplicateArcs(func);
-    FgNumberBlocksHelper(func->graph, func->symbol, 1);
-    LgFindReachableGraph(func->graph);
-    GrInitUnvisited((tagGRAPH *)func->graph);
-    GrInitUnvisited2((tagGRAPH *)func->graph);
-    if (tls->pogoMode == 2) {
-        PogoInlineDecodeAllEntries(func, &entries, &shape);
-        for (tagBLOCK *block = func->graph->first; block; block = block->next)
-            if (FbvTestBit(block->field_a8, func->graph->first->field_b8))
-                block->flags |= 1;
-    } else {
-        PtInlEncodeDecodeShape(func, &entries, &shape);
-        PtInlDoInlineeClosure(func, func->graph->first);
-    }
-    PtInlDoRemainderClosure(func, entries);
-    PtInlFinishInlinee(func, entries, shape, t);
-    LgFreeReachInfoGraph(func->graph);
-    FgFreeExistingGraph(func);
-    if (removed)
-        PtInlReplaceExitGotos(func);
-    tls->field_dccc = saved;
-    return func;
-}
 
 // ---------------------------------------------------------------------------
 // ModMarkExtEntryReferenced (mod.obj)
