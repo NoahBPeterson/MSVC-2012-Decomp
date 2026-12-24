@@ -84,14 +84,17 @@ void NColDdsDeleteCand(tagSYM *sym)
     sym->ddsList = 0;
 }
 
-// Does the instruction's operand list name no memory? (operand kinds 2 and 6 are the ones that do. c2's
-// own block move is switched off, the second forced line: it would stand the loop's exit right behind the
-// test, where c2 drops the xor eax, eax.)
-// @ 0x101a9d60 forced 0,4,5,1,2,3,7,8,6; blockmove L0#2 off
+// Operand kinds 2 and 6 name memory. With the empty list tested before the
+// loop, block placement alone keeps the two return paths separate.
+// @ 0x101a9d60 forced 0,1,3,4,5,2,6,7
 int NColDefContainsNoMem(Tuple *instr)
 {
-    for (Tuple *t = instr->src; t; t = t->next)
+    Tuple *t = instr->src;
+    if (!t)
+        return 1;
+    do {
         if (t->kind == 2 || t->kind == 6)
             return 0;
+    } while ((t = t->next) != 0);
     return 1;
 }

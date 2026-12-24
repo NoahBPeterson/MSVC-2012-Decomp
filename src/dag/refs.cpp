@@ -64,7 +64,7 @@ void DagChkSymDefs(tagSYM *sym, tagDAGNODE *node, unsigned int mode, Tuple *tupl
 extern __declspec(thread) unsigned char *tls_113f4;
 
 // Add a dependence on every symbol in a bit vector.
-// @ 0x101bdb70 forced frame align pad; shrinkwrap off
+// @ 0x101bdb70 forced frame align pad
 void DagAddRegsetRef(tagBV *bv, tagDAGNODE *node)
 {
     tagBV *b = bv;

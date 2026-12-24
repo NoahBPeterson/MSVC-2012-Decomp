@@ -101,15 +101,18 @@ int NColBlIsSucc(tagBLOCK *pblkSucc, tagBLOCK *pblk)
 }
 
 // The range after prgn in which tup lies: the last range whose start is not above tup.
-// @ 0x10187480 forced 0,3,1,2,4
+// Testing the first link before the do loop puts the empty check at the top.
+// @ 0x10187480 exact
 tagNCOLTUPRGN *NColFindNearestRange(tagNCOLTUPRGN *prgn, unsigned tup)
 {
-    for (tagNCOLTUPRGN *p = prgn->next; p; p = p->next)
-    {
-        if (p->start > tup)
+    tagNCOLTUPRGN *next = prgn->next;
+    if (!next)
+        return prgn;
+    do {
+        if (next->start > tup)
             return prgn;
-        prgn = p;
-    }
+        prgn = next;
+    } while ((next = prgn->next) != 0);
     return prgn;
 }
 

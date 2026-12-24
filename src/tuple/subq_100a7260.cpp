@@ -1,4 +1,3 @@
-// @ 0x100a7260 open 90%
 // tuple.obj: Tuple::MakeTmpReg - a temporary register symbol and the register tuple that
 // uses it. The symbol's alignment code is the one of src/sym/temporary.cpp; the free list of
 // register tuples is at TLS+0x7ac (src/globopt/canonicalize.cpp).
@@ -76,6 +75,7 @@ __forceinline unsigned char restrictAlignment(unsigned char alignment, TupleType
     return alignment;
 }
 
+// @ 0x100a7260 forced 0,1,2,3,4,7,8,15,16,17,19,18,5,6,9,10,11,12,13,14; frame align pad
 Tuple *Tuple::MakeTmpReg(TupleType type)
 {
     TupleType ty(type);
@@ -85,10 +85,12 @@ Tuple *Tuple::MakeTmpReg(TupleType type)
     sym->storage = 3;
     sym->base = sym;
     // Test the size in the low word before extracting it for the loop.
-    unsigned char alignment = (ty.bits & 0xfff)
+    unsigned char alignment = ((unsigned short)ty.bits & 0xfff)
         ? encodeAlignment((ty.bits & 0xfff) * 2 - 1) : encodeAlignment(8);
     sym->alignment = restrictAlignment(alignment, ty);
 
+    // Reload the operand type after the temporary symbol has been initialized.
+    TupleType regType(type);
     TupleBase *p = tls_0.state.freeRegTuples;
     if (p) {
         tls_0.state.freeRegTuples = p->next;
@@ -101,7 +103,7 @@ Tuple *Tuple::MakeTmpReg(TupleType type)
     RegTuple *reg = ::new (p) RegTuple;
     reg->sym = sym;
     reg->reg = sym;
-    reg->type = ty;
+    reg->type = regType;
     reg->opcode = 0x4fb;
     return (Tuple *)reg;
 }
