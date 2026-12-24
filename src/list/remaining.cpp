@@ -136,32 +136,3 @@ void LiPrintUninit(tagSYMBOL *sym)
     tls_0.column = 0;
     LiPrint(szNewline);
 }
-
-// @ 0x101d0610 open
-// type: the source-file list (TLS 0x6b8/0x6e0/0x9894) and its fields are only partially known.
-struct SourceFile {
-    void *link;
-    unsigned short *name;
-    void *stream;
-    int lineBase;
-    char flags[4];
-};
-
-void LiSetCurSource(unsigned short *name)
-{
-    SourceFile *&cur = *(SourceFile **)((char *)&tls_0 + 0x6b4);
-    if (cur)
-        tls_0.listingFile = cur;
-    if (!cur || cur->name != name) {
-        cur = (SourceFile *)getmem(0x18, 4);
-        cur->name = name;
-        if (*name != 0x2a) {
-            cur->stream = _wfsopen(name, (const unsigned short *)g_1001648c, 0x40);
-            if (!cur->stream) {
-                dbprintw(__NMSG_TEXT(0x10e), name);
-                dbprintw(g_100176d8);
-            }
-        }
-    }
-    tls_0.listingFile = cur->stream;
-}
