@@ -214,11 +214,13 @@ static __forceinline void ClearDestInfo(CTuple *dst)
     tagSYM *sym = 0;
     Tuple *indir = 0;
     if (IsSymbolKind(Read_kind(dst))) {
-        sym = dst->sym;
-        if (sym->field_b & 0x20)
+        // sym is set last, as indir is below: the paths then meet before the call, and c2 loads indir there.
+        tagSYM *s = dst->sym;
+        if (s->field_b & 0x20)
             mode = 1;
-        else if ((sym->field_0 & 0x1f000) == 0x5000)
+        else if ((s->field_0 & 0x1f000) == 0x5000)
             mode = 2;
+        sym = s;
     } else if (dst->kind == 6) {
         unsigned pas = dst->field_28;
         if (ItfIndirPasIsPtr(pas))
@@ -243,7 +245,7 @@ static __forceinline void ClearSymValues()
     tls_0.nextValue = 1;
 }
 
-// @ 0x100a42e0 open 90% regalloc: a guessed profile (counts for this function and its five inlined helpers) and a few forced choices give all but four instructions, the zero of `indir` in ClearDestInfo. With `sym` set after the two tests (tagSYM *s = dst->sym; ... sym = s;) those agree too and the forced build is byte-exact, but the plain build is then 88%; that proof needs a lines file under docs/forced, because its counts lines name the helpers
+// @ 0x100a42e0 forced lines docs/forced/100a42e0.txt
 void __fastcall ItfCSERefineInfo(tagFUNC *func)
 {
     if (tls_0.mergeAliases)
