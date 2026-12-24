@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+10058150  open  87% regalloc: registers and spills of the inlined bit-vector walks follow the profile, and the profile inlines SbvAlloc at some sites only
 10099830  open  85% regalloc: 2012 body differs from the 2005 reconstruction in the PAS/alias walks (pointsAt list at PAS+0x38, SbvTestAndSetBit/SbvGetOrAddNode where 2005 used SbvSetBitInl), the pass-3 kind switch does not become a jump table, profile-driven block order, frame 0x20 vs 0x34
 1009b9d0  open  89% layout: page and tuple walks are cold in the original, c2 drops the frame and keeps the second intrinsic argument
 1009ba10  open  85% layout: sparse insertion and end-of-node branches are out of line in the original
