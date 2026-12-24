@@ -27,7 +27,6 @@
 101350a0  open  89% frame: with AddEllipsisParameter dead=0 (it never reads this) and layout 0,1,2,11,3,6,7,9,10,12,13,14,4,5,8 every instruction matches but the ebp frame and its unused word (push ebp / mov ebp, esp / push ecx / leave). Not frame align pad: that saves esi at the entry, the original after the early exit. Unused, dead and address-taken locals leave no slot here
 10135880  open  13%
 10135dd0  open  86% inline: _Umove and _Xlen are inlined in ours and the folded _Grow_to name differs; the original calls them
-1013b180  open  97% regalloc: the original keeps `readers`, then the node, in esi, this in edi, and reads readers again on entering the loop, whose step is shared with the entry; here the first pass uses the value already loaded (a checked accessor and `cse` lines do not change it)
 101a8cd0  open  87% layout: the original's profile keeps the two construct calls apart (ours tail-merges the shared push/call, 8 bytes) and has a 4-byte frame pad; ftail/tailmerge forces could not reach the site
 101af3f0  open  88% layout: block placement only (error path, the two size_t->float sign-fixup blocks and the final rehash branch are cold/shared differently); prove_layout cannot map the blocks (158 vs 136 hot bytes)
 101af660  open  86% layout: the plain vector instantiation has every piece, but the profile's cold blocks (shift/fill/copy_backward arm) are inline in ours and the frame is 4 bytes short; `counts ... fill` with `speed off` changed the entry instead of restoring the order.

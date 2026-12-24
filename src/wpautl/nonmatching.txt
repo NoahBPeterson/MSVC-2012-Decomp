@@ -6,7 +6,6 @@
 101198d0  open  88% other: the +8 state pointer needs the original's LTCG-resolved TLS offset (the plain disp8 8); a build of this file alone emits a disp32 relocation instead and loads the thread block twice
 1011d450  open  80% regalloc: the original keeps 1 in ebx and secondary in edi, ours the other way round; the weak-entry block is out of line in the original
 1012dc70  open  96% regalloc: with the block order and four registers forced, 8 bytes are left, all in SetSides: the original ors the old bits into the new ones (`or cl, al`), ours the other way round; no operand swap or order line changes that, nor 30 spellings of the expression
-1012de20  open  96% type: the exclusive-high test loads value where the original loads range->high, and the last mask is copied as `mov ecx, ebx`, not `mov cx, bx`; the rest is block order
 1012dec0  open  98% regalloc: c2 spills both pointers instead of the two type words
 10138530  open  89% regalloc: func stays in eax and the parameter counter in bl where the original keeps func in esi and the counter in dh on the stack; the entry ternaries and the info block are laid out differently
 1013b950  open  88% regalloc: prologue saves esi/edi late (shrink-wrapped), keep/nkept stack slots are swapped and the scan/relink loops allocate registers differently; register forcing is not available for this build 88%

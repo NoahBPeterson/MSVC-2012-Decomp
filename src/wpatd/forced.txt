@@ -1,5 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 wpatd/propagation.cpp  ?WpaSSAConstPropConstArgs@@YIHPAVTuple@@@Z  100797c0  0,4,1,3,5,7,8,2,6; speed off
+wpatd/indir_alignment.cpp  ?WpaTDRestrictAlignment@@YIEEVTupleType@@@Z  10079a20  0,1,2,3,4,5,6,7,16,17,8,9,10,11,12,15,13/14
 wpatd/alignment_pass.cpp  ?WpaTDSimulateMemRefAlignInfoUse@@YIXPAUtagFUNC@@@Z  10079ac0  0,2,3,4,5,6,7/1; frame align pad
 wpatd/indir_alignment.cpp  ?WpaTDAddAlignToIndir@@YIXPAUtagFUNC@@PAVTuple@@1@Z  10079c20  0,1,17,2,3,4,11,12,13,14,15,16/5,6,7,8,9,10; speed off
 wpatd/propagation.cpp  ?WpaTDLeafHasMemRefAlignInfo@@YIHPAVTuple@@PAE@Z  10079ca0  0,1,3,2

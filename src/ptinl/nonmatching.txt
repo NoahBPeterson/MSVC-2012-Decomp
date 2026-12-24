@@ -4,7 +4,6 @@
 100825e0  open  86% other: the 2005 source's `jump done` skips the second parameter check; without jump c2 merges the two checks, so the second shift sequence is lost. Registers also differ (no whole-program knowledge of the callees), and the InlBenefit third argument is f reloaded from the frame instead of the entry kept in ecx.
 10170d30  open  88% regalloc: the original keeps t in ebx and the old type in esi; this build swaps them and spills one value fewer (a 0x10 frame against 0x18)
 1017da80  open  84% other: the original reads sym->kind from memory for each of its four tests and source->next again for the swapped operands; volatile reads give that, but then the slots of use, taken and notTaken are no longer shared. The rest is registers (conv PtInlAssertExpr dead 3, known edi, sym esi, operand ebx) and block order
-1017dd90  open  96% layout: the profiled switch compares the operand kind 2 first, this build 1 first (switch weights change nothing, a v@1 histogram makes c2 drop the profile, and ifs lose the copy in al); with counts entry=1000 fill and speed off also one reload of defs too many
 1017dfb0  open  81%
 1017e2c0  open  88%
 1017e4c0  open  85% frame: original aligns ESP to eight (frame align on) and the profile moved the dtor-run blocks to the cold area; the 2005-based reconstruction also differs in the moveEh case set

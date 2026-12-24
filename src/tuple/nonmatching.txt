@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1004b6b0  open  81% inline: SetRenameTmpSym is inlined at one call site in the original (SymMakeEquiv visible) and called at the others; registers and frame slots differ
-100643e0  open  89%
 10093630  open  83% regalloc: body matches the MakeUnary sibling structure (free-list OpTuple, mapped opcode, three UseLeaf operands, inlined mem-ref append, insert, line stamp); the original passes op in ecx and a in edx with the TupleType on the stack (LTCG custom convention) where ours passes the type in edx
 100a2480  open  9%
 100aa660  open  87% other: the original was compiled with a profile. With a guessed one (counts fill, a weight for each branch, frame align on, cse and ftail off at some sites) 20 instructions differ, 4 without the registers: the loop that searches the branch list is rotated here and not in the original (tried for(;;), while, accessors, the body of removefrombranchlist.cpp, an inlined copy, 32 weights), and the fourth operand list keeps `linked` in esi where the original has it on the stack and shifts 1 again; block order not searched
