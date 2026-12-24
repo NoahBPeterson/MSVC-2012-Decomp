@@ -64,6 +64,7 @@ globals/initializers.cpp  sub_10256a80  10256a80
 globals/initializers.cpp  sub_10256a90  10256a90
 globals/initializers.cpp  sub_10256aa0  10256aa0
 globals/initializers.cpp  sub_10256ab0  10256ab0
+globals/initializers.cpp  sub_10256ac0  10256ac0
 globals/initializers.cpp  sub_10256ad0  10256ad0
 globals/initializers.cpp  sub_10256ae0  10256ae0
 globals/initializers.cpp  sub_10256af0  10256af0
