@@ -1,4 +1,4 @@
-// @ 0x101a4ff0 open 91% regalloc: hi ends in edx with an extra sign-extend (the original keeps it in ecx and compares hi/lo directly), and 44 bytes of extra hot code remain because the original's rare blocks were moved to a cold area by the profile
+// @ 0x101a4ff0 forced 0,1,2,18,19,20,21,32,22,23,24,26,27,28,29,16,25,11,3,4,5,6/7,8,9,10,12,13,14,15,17,30,31; reg _v$1 ecx; reg t395 al; reg t396 al; order 3 3 < 1 < 2 < 4; order 12 1 < 5 < 2 < 3 < 4 < 6 < 7 < 8 < 9 < 10 < 12 < 11 < 13 < 14 < 15; order 13 1 < 5 < 2 < 3 < 4 < 6 < 7 < 8 < 9 < 11 < 10 < 12 < 13 < 14
 // DebugInfoClasses::DebugSSymbols::db_numeric(char *out, __int64 v): the CodeView "numeric
 // leaf" encoding of v; returns its length (see the 2005 reference dbg.c).
 typedef unsigned char u8;
