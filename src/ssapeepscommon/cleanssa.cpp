@@ -119,7 +119,7 @@ void __fastcall CleanSsaBegin(tagFUNC *)
 // Propagate the definitions over the blocks until nothing changes: what
 // reaches a block's start is what reaches the end of all its predecessors, or
 // -1 when they disagree.
-// @ 0x1016a200 open 83%
+// @ 0x1016a200 forced 0,1,2,3,4,5,6,7,8,9,10,11,14,15,16,19,20,21,22,17,18,12,13; speed on; prio _edge$1 first; reg _reaching$1 ebx; reg _value$1 edx; reg _changed$1 eax; reg t622 edi; reg t614 ecx; prio t622 23
 void __fastcall CleanSsaComputeGlobalInfo(tagFUNC *func)
 {
     for (unsigned i = 0; i < TRACKED_REGS; ++i)
@@ -163,7 +163,7 @@ static __forceinline __int64 IntValue(Tuple *t)
 }
 
 // Whether two definitions are the same value in their low `width` bytes.
-// @ 0x1013f570 open 92%
+// @ 0x1013f570 open 92% regalloc: with ten register, priority and stack-order lines forced, one `mov edx, 0xfff` is too many (def2 goes to edx, not ecx, in the first `if`) and const1 is not read again in the last condition; then the block order is left
 int __fastcall CleanSsaProveDef1Eq2(unsigned, unsigned width, unsigned def1, unsigned def2)
 {
     unsigned set1 = tls_0.sets[def1];

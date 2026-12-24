@@ -56,38 +56,18 @@ static __forceinline void removeCopy(Tuple *operand)
 
 static __forceinline bool isRegisterOrSymbol(Tuple *t)
 {
-    return ((1u << (t->kind & 31)) & 6) != 0;
+    return ((1u << t->kind) & 6) != 0;
 }
 
-static __forceinline void removeRegisterDef(Tuple *instr)
+// The original widens the answer to an int before it tests it.
+static __forceinline int sameType(const TupleType &a, const TupleType &b)
 {
-    Tuple *operand = instr->src;
-    if (!operand || !operand->reg)
-        return;
-
-    tagSYM *reg = operand->reg;
-    Tuple *def = instr->prev;
-    for (; def; def = def->prev) {
-        operand = Tuple::FindReg(def->dst, reg);
-        if (operand)
-            break;
-    }
-    if (reg->kind == 1) {
-        operand->sym = reg;
-    } else {
-        if (reg->kind == 2 || Tuple::QuerySideEffectHelper(def, 1))
-            return;
-        Tuple *dst = def->dst;
-        while (dst && dst->kind == KIND_REG)
-            dst = dst->next;
-        if (dst)
-            return;
-        Tuple::RemoveDst(def, operand);
-    }
-    Tuple::Remove(instr, 0);
+    int same = TupleType::EquivType(a, b);
+    __assume(same < 256);
+    return same;
 }
 
-// @ 0x10184900 open 91% frame: the original has an extra stack slot and separates register and SSA cleanup
+// @ 0x10184900 forced 0,2,4,5,6,7,8,18,19,20,29,30,12,13,14,3,9,21,24,25,26,37,38,46,1,22/15,16,17,27,28,31,32,44,45,33,34,35,41,42,43,50,52,53,59,51~,60,61,36,39,40,54,55,56,47,48,49,57,58,10,11,23; frame align pad; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; speed off; reg t511 ecx; reg _dst$1 ecx; cjoin _value$3471 _operand$1$3499; cjoin _value$3478 _operand$1$3499; counts entry=1000 bi@69.0=0:0:0 fill
 void __fastcall FgRemoveDeadCodeBeforeBranch(Tuple *branch)
 {
     if (branch->kind == 0x13)
@@ -98,8 +78,31 @@ void __fastcall FgRemoveDeadCodeBeforeBranch(Tuple *branch)
         return;
 
     if (tls_0.field_dd28) {
-        if (prev->opcode == 0x577 && (prev->flags & 0x10))
-            removeRegisterDef(prev);
+        if (prev->opcode == 0x577 && (prev->flags & 0x10)) {
+            Tuple *operand = prev->src;
+            tagSYM *symbol;
+            if (operand && (symbol = operand->reg) != 0) {
+                Tuple *def = prev->prev;
+                for (; def; def = def->prev) {
+                    operand = Tuple::FindReg(def->dst, symbol);
+                    if (operand)
+                        break;
+                }
+                if (symbol->kind == 1) {
+                    operand->sym = symbol;
+                    Tuple::Remove(prev, 0);
+                } else if (symbol->kind != 2 && !Tuple::QuerySideEffectHelper(def, 1)) {
+                    Tuple *dst = def->dst;
+                    while (dst && dst->kind == KIND_REG)
+                        dst = dst->next;
+                    // Spelled so that c2 does not see that the loop's exit already decides it: the original tests twice.
+                    if ((unsigned)dst <= 0) {
+                        Tuple::RemoveDst(def, operand);
+                        Tuple::Remove(prev, 0);
+                    }
+                }
+            }
+        }
 
         for (Tuple *src = branch->src; src; ) {
             Tuple *next = src->next;
@@ -128,8 +131,7 @@ void __fastcall FgRemoveDeadCodeBeforeBranch(Tuple *branch)
     Tuple *dst = Tuple::FindDstRegInterf(prev, reg);
     if (!dst || prev->dst->next)
         return;
-    int matches = TupleType::EquivType(dst->type, g_103e7364);
-    if (!matches)
+    if (!sameType(dst->type, g_103e7364))
         return;
     if (prev->opcode == 0x12) {
         removeCopy(prev->src);
