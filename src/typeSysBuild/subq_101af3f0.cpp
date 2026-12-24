@@ -1,4 +1,4 @@
-// @ 0x101af3f0 open 88% layout: block placement only (error path, the two size_t->float sign-fixup blocks and the final rehash branch are cold/shared differently); prove_layout cannot map the blocks (158 vs 136 hot bytes)
+// @ 0x101af3f0 forced 0,1,2,3,5,7,9,10,15,4,6,8/11,12,13,14
 // Library hash member from typeSysBuild.obj:
 // std::_Hash<std::_Umap_traits<unsigned short *, TypeSystem::PdbTRP *,
 //     std::_Uhash_compare<unsigned short *, std::hash<unsigned short *>, std::equal_to<unsigned short *> >,

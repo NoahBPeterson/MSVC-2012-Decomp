@@ -85,7 +85,7 @@ int iltype(TupleType);
 void SymWalkFunction(tagFUNC *, void (*)(tagSYMWALKDATA *), int);
 void PAR_ReplaceSymsCallback(tagSYMWALKDATA *);
 
-// @ 0x101e88c0 open 87% regalloc: with `frame align on; reg s320 esi; spill _il$1` only the register that addresses the TupleType argument of iltype differs (esi here, ecx in the original)
+// @ 0x101e88c0 forced frame align on
 void PAR_ReplaceSyms(tagFUNC *func, tagBV *syms)
 {
     tagSBVNEXTPOS pos;
@@ -99,11 +99,13 @@ void PAR_ReplaceSyms(tagFUNC *func, tagBV *syms)
         {
             PoolString name(sym->symbol && sym->symbol->name ? sym->symbol->name : "$T");
             name.append("$p");
-            long type = sym->type.bits & 0xfff;
-            unsigned il = iltype(sym->type);
+            TupleType whole = sym->type;
+            long type = whole.bits & 0xfff;
+            unsigned il = iltype(whole);
+            const char *text = name.c_str();
             tagSYMTAB *symtab = tls_8.symtab;
-            char *text = pstrdup(name.c_str(), (tagMEMPOOL)0);
-            var = SymMakeUserVar(newnametabwithname(text, symtab, il, type, 1, (tagMEMPOOL)0, 4, 0x100, 0, 1, 0));
+            char *copy = pstrdup(text, (tagMEMPOOL)0);
+            var = SymMakeUserVar(newnametabwithname(copy, symtab, il, type, 1, (tagMEMPOOL)0, 4, 0x100, 0, 1, 0));
             var->field_3d = 1;
             for (tagSYM *part = var->base; part; part = part->field_10)
                 part->field_8 = 4;

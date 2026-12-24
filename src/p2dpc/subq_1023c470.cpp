@@ -1,5 +1,5 @@
 // build: /GS ltcg
-// @ 0x1023c470 open 81%
+// @ 0x1023c470 forced frame align pad; conv ?_Getcoll@?$_Regex_traits@D@std@@QBEPBV?$collate@D@2@XZ align
 #include <regex>
 
 extern "C" {
