@@ -1,4 +1,4 @@
-// build: /Zc:wchar_t-
+// build: ltcg /Zc:wchar_t-
 // PointsToAnalysis: the preprocessing pass, and the propagation of known addresses through the data-parallel code, so
 // that loads and stores through a pointer become plain uses of the symbol it points to.
 #include "tuple.h"
@@ -65,6 +65,14 @@ struct ptrInfo {
 };
 typedef std::map<unsigned, ptrInfo, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > TagInfoMap;
 
+// The original calls it, and relies on it to leave the iterator alone.
+template<> __declspec(noinline)
+bool std::_Tree_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned, ptrInfo> > > >::
+    operator!=(const _Myiter &right) const
+{
+    return _Ptr != right._Ptr;
+}
+
 struct DPCState {
     char field_0[0x38];
     int field_38;
@@ -72,10 +80,20 @@ struct DPCState {
     int field_4c;
 };
 
-extern __declspec(thread) unsigned tls_dcb0, tls_dcbc;
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) SymTable *tls_11534;
+// The thread's block, whole: this file is linked by itself, and the offsets have to come out right.
+struct PointsToTls {
+    char pad_0[0xdcb0];
+    unsigned currentLine;        // 0xdcb0
+    char pad_1[0xdcbc - 0xdcb4];
+    unsigned lineOffset;         // 0xdcbc
+    char pad_2[0xdccc - 0xdcc0];
+    tagFUNC *func;               // 0xdccc
+    char pad_3[0xdcf4 - 0xdcd0];
+    int globopt;                 // 0xdcf4
+    char pad_4[0x11534 - 0xdcf8];
+    SymTable *symTable;          // 0x11534
+};
+__declspec(thread) PointsToTls tls_0;
 extern TupleType g_103fa594, g_103fa59c, g_103fa5a0;
 extern const unsigned long SymExtractOpcode[];
 
@@ -142,8 +160,13 @@ private:
     static void ReplaceLGOpmbarg(Tuple *);
 };
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 CHECKED_READ(line)
 CHECKED_READ(sym)
+CHECKED_READ(lineBase)
+CHECKED_READ(src)
+CHECKED_READ(next)
 
 static __forceinline unsigned char KindOf(Tuple *leaf)
 {
@@ -159,11 +182,13 @@ static __forceinline unsigned short SizeOf(Tuple *t)
     return size;
 }
 
+// The barrier keeps the two reads of the line apart, as they are in the original.
 static __forceinline void SetCurrentLine(Tuple *t)
 {
-    tls_dcbc = Read_line(t);
+    tls_0.lineOffset = Read_line(t);
+    _ReadWriteBarrier();
     if (Read_line(t))
-        tls_dcb0 = Read_line(t) + tls_dccc->lineBase;
+        tls_0.currentLine = t->line + Read_lineBase(tls_0.func);
 }
 
 // The leaf's kind, if it is one that names a symbol. The local keeps the `and`, which the original has.
@@ -178,6 +203,14 @@ static __forceinline int SymbolKind(Tuple *leaf)
 static __forceinline int HasDef(Tuple *leaf)
 {
     return SymbolKind(leaf) && leaf->sym->def;
+}
+
+// Also written as 0x101137a0 in src/sym/setdef.cpp, which counts: the link sees here that it leaves edx alone.
+__declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
+{
+    for (tagSYM *s = sym->base; s; s = s->equiv)
+        if (s == sym || (s->offset < (long)(sym->size + sym->offset) && sym->offset < (long)(s->size + s->offset)))
+            s->def = def;
 }
 
 static __forceinline void SetDef(Tuple *leaf, Tuple *def)
@@ -199,7 +232,7 @@ static __forceinline int IsSymbolAgain(Tuple *leaf)
     return found;
 }
 
-// @ 0x1022acc0 open 88%
+// @ 0x1022acc0 forced frame align on; conv _memcpy align; conv ?ReplaceDerefInInstr@PointsToAnalysis@@AAEXPAVTuple@@PATAddrOf@1@@Z dead=0
 void PointsToAnalysis::AddressOfPropagation()
 {
     AddressOfPropagationPhase1();
@@ -264,7 +297,10 @@ void PointsToAnalysis::AddressOfPropagation()
         }
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (t->flags & TUPLE_IS_INSTR) {
-                SetCurrentLine(t);
+                // SetCurrentLine once more; with a volatile first read the thread's block is loaded before the line.
+                tls_0.lineOffset = *(volatile unsigned short *)&t->line;
+                if (Read_line(t))
+                    tls_0.currentLine = t->line + Read_lineBase(tls_0.func);
                 ProcessInstrForAddrOfPropagation(t, in[index]);
                 ReplaceDerefInInstr(t, in[index]);
             }
@@ -351,7 +387,7 @@ static __forceinline __int64 ValueOf(Tuple *leaf)
     return value;
 }
 
-// @ 0x1022afd0 open 95%
+// @ 0x1022afd0 open 97%
 void PointsToAnalysis::AddressOfPropagationPhase1()
 {
     Tuple *end = func->blocks->last->last;
@@ -372,8 +408,8 @@ void PointsToAnalysis::AddressOfPropagationPhase1()
                 continue;
             }
         } else if (op == 0x52e) {
-            if (t->src->kind == 7 && KindOf(t->src->next) == 7 && HasDef(t->dst)) {
-                Tuple *value = Tuple::MakeIntConst(t->type, ValueOf(t->src) * ValueOf(t->src->next));
+            if (t->src->kind == 7 && KindOf(Read_next(Read_src(t))) == 7 && HasDef(t->dst)) {
+                Tuple *value = Tuple::MakeIntConst(t->type, ValueOf(Read_src(t)) * ValueOf(Read_next(Read_src(t))));
                 Tuple *operand;
                 Tuple *use = Tuple::FindUse(t, &operand);
                 Tuple::ReplaceSrc(use, operand, value);
@@ -415,7 +451,7 @@ static __forceinline tagSYM *MakePart(tagSYM *sym, Tuple *leaf, long offset)
     return part;
 }
 
-// @ 0x10235be0 open 96%
+// @ 0x10235be0 open 98%
 void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *t, AddrOf *list)
 {
     unsigned long op = t->opcode;
@@ -470,7 +506,7 @@ void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *t, AddrOf *list)
         Tuple *address = 0;
         int several = 0;
         AddrOf a(0, 0);
-        for (Tuple *p = src; p; p = p->next) {
+        for (Tuple *p = t->src; p; p = p->next) {
             Tuple *found = address;
             if (p->kind != 7) {
                 tagSYM *sym = p->sym;
@@ -505,52 +541,38 @@ static __forceinline unsigned short CountOf(Tuple *t)
     return count;
 }
 
-// The constant an argument holds; its definition goes.
-static __forceinline unsigned TakeConstant(Tuple *t, Tuple *leaf)
-{
-    Tuple *operand = 0;
-    unsigned value = sub_10234380(t, leaf, &operand);
-    if (operand)
-        Tuple::Remove(operand, 0);
-    return value;
-}
-
-static __forceinline void RemoveDefOf(Tuple *t, Tuple *leaf)
-{
-    Tuple *operand;
-    Tuple *def = Tuple::FindDefSym(t, leaf->sym, &operand);
-    if (def)
-        Tuple::Remove(def, 0);
-}
-
 // Writes a memset or memcpy intrinsic of a known size as single stores.
-// @ 0x102368b0 open 87%
+// @ 0x102368b0 open 90%
 void PointsToAnalysis::ReplaceMemsetMemcpy(Tuple *t)
 {
     unsigned short op = t->intrinNum;
     int isMemset = op == 0xad || op == 0x97;
     Tuple *second = t->src->next;
     Tuple *third = second->next;
-    Tuple *def;
-    tagSYM *dstSym;
-    long dstOffset;
-    {
     Tuple *operand;
-    def = Tuple::FindDefSym(t, t->src->sym, &operand);
+    Tuple *def = Tuple::FindDefSym(t, t->src->sym, &operand);
     ASSERT_AT(0x6ad, def->opcode == 0x50d);
     ASSERT_AT(0x6ae, def->src->kind == 3);
-    dstSym = def->src->sym->base;
-    dstOffset = def->src->sym->offset;
+    tagSYM *dstSym = def->src->sym->base;
+    long dstOffset = def->src->sym->offset;
     Tuple::Remove(def, 0);
-    }
-    unsigned size = TakeConstant(t, third);
+    operand = 0;
+    unsigned size = sub_10234380(t, third, &operand);
+    if (operand)
+        Tuple::Remove(operand, 0);
     if (op == 0x97 || op == 0x96)
         size *= (short)CountOf(t);
     Tuple *extra = t->src->next->next->next;
-    if (extra)
-        RemoveDefOf(t, extra);
+    if (extra) {
+        def = Tuple::FindDefSym(t, extra->sym, &operand);
+        if (def)
+            Tuple::Remove(def, 0);
+    }
+    operand = 0;
     if (isMemset) {
-        unsigned value = TakeConstant(t, second);
+        unsigned value = sub_10234380(t, second, &operand);
+        if (operand)
+            Tuple::Remove(operand, 0);
         ASSERT_AT(0x6d9, value == 0);
         if (size == 1) {
             tagSYM *to = SymMakeEquiv(dstSym, g_103fa59c, 1, dstOffset);
@@ -566,19 +588,17 @@ void PointsToAnalysis::ReplaceMemsetMemcpy(Tuple *t)
         }
     } else {
         extra = t->src->next->next->next->next;
-        if (extra)
-            RemoveDefOf(t, extra);
-        tagSYM *srcSym;
-        long srcOffset;
-        {
-        Tuple *operand = 0;
+        if (extra) {
+            def = Tuple::FindDefSym(t, extra->sym, &operand);
+            if (def)
+                Tuple::Remove(def, 0);
+        }
         def = Tuple::FindDefSym(t, second->sym, &operand);
         ASSERT_AT(0x6fc, def->opcode == 0x50d);
         ASSERT_AT(0x6fd, def->src->kind == 3);
-        srcSym = def->src->sym->base;
-        srcOffset = def->src->sym->offset;
+        tagSYM *srcSym = def->src->sym->base;
+        long srcOffset = def->src->sym->offset;
         Tuple::Remove(def, 0);
-        }
         if (size == 1) {
             tagSYM *to = SymMakeEquiv(dstSym, g_103fa59c, 1, dstOffset);
             tagSYM *from = SymMakeEquiv(srcSym, g_103fa59c, 1, srcOffset);
@@ -603,18 +623,28 @@ static __forceinline Tuple *MakeIndirect(Tuple *leaf, Tuple *t)
     Tuple *address = Tuple::MakeTmpUnary(0x510, g_103fa5a0, Tuple::MakeDataAddr(0x4fc, leaf->sym),
                                          Tuple::InsertBefore, t);
     Tuple *tmp = address->dst;
+    // Both ways to set the definition read the symbol again.
+    tagSYM *volatile &sym = tmp->sym;
     if (!tmp->sym->base->equiv)
-        Read_sym(tmp)->def = address;
+        sym->def = address;
     else
-        SymSetSyDef(Read_sym(tmp), address);
+        SymSetSyDef(sym, address);
     return Tuple::MakeIndir(0x4fe, leaf->type, 0, 0, address->dst, 0, 1, 0xff);
 }
 
-// @ 0x102356d0 open 95%
+// Written as a function of its own with two returns: the loop then keeps its test at the top, as in the original.
+static __forceinline bool More(TagInfoMap::iterator &it, TagInfoMap *tags)
+{
+    if (it != tags->end())
+        return true;
+    return false;
+}
+
+// @ 0x102356d0 open 96%
 void PointsToAnalysis::Preprocess()
 {
     nextTag = firstTag;
-    for (SymChunk *chunk = tls_11534->head; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tls_0.symTable->head; chunk; chunk = chunk->next) {
         for (tagSYM *s = chunk->items; s < chunk->end; ++s) {
             if (s->kind != 0x10) {
                 s->flags &= 0xd5;
@@ -625,15 +655,17 @@ void PointsToAnalysis::Preprocess()
             }
         }
     }
-    for (TagInfoMap::iterator it = tags->begin(); it != tags->end(); ++it) {
+    for (TagInfoMap::iterator it = tags->begin(); ; ++it) {
+        if (!More(it, tags))
+            break;
         tagSYM *sym = it->second.sym;
         unsigned tag = it->first;
         tagSYM *base = sym->base;
         if (sym != base) {
             sym->flags &= ~2;
             sym->tag = 0;
-            it->second.sym = base;
             sym = base;
+            it->second.sym = sym;
         }
         sym->flags |= 2;
         sym->tag = tag;
@@ -674,7 +706,7 @@ void PointsToAnalysis::Preprocess()
                 continue;
             }
 
-            if (tls_dcf4) {
+            if (tls_0.globopt) {
                 Tuple *dst = t->dst;
                 if (dst && SymbolKind(dst) && (dst->sym->base->flags & 2))
                     Tuple::ReplaceDst(t, dst, MakeIndirect(dst, t));
@@ -691,7 +723,7 @@ void PointsToAnalysis::Preprocess()
                 Tuple::ReplaceAndUnlinkSrc(t, t->src, copy->dst);
                 continue;
             }
-            Tuple *nextLeaf;
+            Tuple *nextLeaf, *nextDst;
             for (Tuple *src = t->src; src; src = nextLeaf) {
                 nextLeaf = src->next;
                 if (src->kind == 6 && op != 0x510 && op != 0x525) {
@@ -699,8 +731,8 @@ void PointsToAnalysis::Preprocess()
                     Tuple::ReplaceAndUnlinkSrc(t, src, copy->dst);
                 }
             }
-            for (Tuple *dst = t->dst; dst; dst = nextLeaf) {
-                nextLeaf = dst->next;
+            for (Tuple *dst = t->dst; dst; dst = nextDst) {
+                nextDst = dst->next;
                 if (dst->kind == 6 && op != 0x510 && op != 0x525) {
                     Tuple *tmp = Tuple::MakeTmpVar(dst->type);
                     Tuple::ReplaceAndUnlinkDst(t, dst, tmp);
