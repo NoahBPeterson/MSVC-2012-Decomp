@@ -1,0 +1,18 @@
+# LoAddCallScratchRegs: with these lines and the block order below, one instruction differs from the original:
+# `cmp byte ptr [esi + 0x34], 4` comes out as `cmp byte ptr [esi + 0x34], cl`. The branch counts are guesses.
+#  0,1,2,10,107,108,109,6,72,11,12,13,14,24,25,32,33,34,49,66,67,84,53,54,35,36,45,46,47,48,15,16,26,79,80,91,30,31,
+#  17,112,21,22,23,27,37,38,39,40,41,42,43,44,56,57,89,50,55,82,83,58,59,63,61,62,18,19,20,68,69,76,77,78,70,71,92,
+#  93,94,29,97,98,99,100,64,65,60,7,8,9,73,74,75,90,3,4,5,101,85,86,87,88,110,111,102,103,104,105,106,95,96,81 /28,
+#  113,114,51,52
+prio ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _i$1#2 48
+reg ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _i$1#2 ecx
+reg ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z s1459 ebx
+slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _i$1$4417 -8
+slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _t$1$4409 -12
+slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _killed$1$4408 -16
+slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z tv1248 -8
+counts ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z entry=1000 L4#1=81/10 L13#1=1000/9600 L15#1=3000/6000 L15#2=5700/300 L15#3=3000/6000 L15#4=1650/900 L16#1=5000/10 L16#2=10800/0 L16#3=10/400 L16#4=16000/0 L16#5=3/26 L16#6=10/810 L17#1=1100/14400 L18#1=45000/900 L18#2=1350/1 L18#3=300/46470 L19#1=1000/30000 L19#2=14500/15500 L19#3=1000/15950 L19#4=15950/0 L19#5=3/990 L19#6=10/90 L22#1=3/178 L22#2=2700/1 L22#4=1600/27 L25#1=9/990 L26#1=10/9900 @71=1 @72=1350 fill
+counts ?Defines@@YI_NPAVTuple@@PAUtagSYM@@@Z L36#1=900/660 L37#1=900/33 L40#1=16000/1100 L40#2=2700/100 L40#3=5000/100 L40#4=1/40 L40#5=30/4800
+counts ?KilledRegs@@YIPAUtagBV@@PAUThreadState@@PAVTuple@@@Z L36#1=1500/900 L38#1=480000/891 L38#2=50/850 L38#3=1650/1200 L41#1=50/30 L44#1=0/3 L44#2=25/1 L48#1=21000/0 L51#1=27/3000 L51#2=100/100 L51#3=0/100 L51#4=9/100
+counts ?TestBit@@YI_NPAUtagBV@@K@Z L36#1=10/150 L37#1=100/20 L38#1=10/2700 L38#2=0/50
+counts ?HasEbp@@YI_NPAUtagBV@@@Z L35#1=12/2000 L36#1=1000/600 L37#1=1000/100 L37#2=990/594
