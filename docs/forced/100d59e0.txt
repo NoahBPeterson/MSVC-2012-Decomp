@@ -1,0 +1,45 @@
+# GdfCalcLiveDead (src/globdf/calc_live_dead.cpp). The profile is not the one that Microsoft had: it was worked out from
+# counts of the original's own runs and from its block order and registers. The original does the steps of the bit-vector
+# library in line, so most of the lines are for the copies of those steps, one per copy.
+frame ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z align pad
+counts ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z entry=10000000 fill @3=20000 @4=9980000 L4#1=16720111/20636786 L4#2=20027416/609370 @15=40055 @16=19987361 L7#1=17292208/3218190 @13=16911514 @14=523037 @1=9980000 @2=27376897 @35=84181 @36=85690734 L20#1=26213471/948187107 L20#2=231080135/717106972 @55=261499848 @56=455607124 @53=455607124 @54=2104922 @33=85690734 @34=888709844 L33#1=75774915/9915819 L7#2=142343/3075847
+counts ?CalcLive@@YIXPAUtagBV@@000PA_N@Z entry=974400578 fill @1=846947030 @2=127453548
+counts ??$SbvMinusInl@$00U?$FreeInline@$00@@@@YIXPAUtagBV@@0@Z entry=846947030 fill @3=1546385 @4=845400645 @5=524085569 @6=714033503 @9=184506385 @10=529527118 @1=321315076 @2=392718427 @13=167628427 @14=16877958 @17=81065659 @18=86562768
+counts ?CalcDead@@YIXPAUtagBV@@000PA_N@Z entry=974400578 fill @1=841124633 @2=133275945
+counts ??$SbvCopyInl@$02U?$AddInline@$02@@U?$FreeInline@$02@@@@YIXPAUtagBV@@0@Z entry=841124633 fill @3=839442383 @4=1682250 @15=840069607 @16=1055026 @13=1055026 @14=26670860 @5=1528150 @6=205466 @1=1682250 @2=51366
+counts ??$SbvMinusInl@$02UFreeCalled@@@@YIXPAUtagBV@@0@Z entry=841124633 fill @3=839404021 @4=1720612 @5=681650 @6=1134499 @9=1111257 @10=23242 @13=471713 @14=639544 @1=1038962 @2=95537 @17=467649 @18=4064
+counts ??$SbvOrInl@$02@@YIXPAUtagBV@@0@Z entry=841124633 fill @1=1225198 @2=839899435 @9=3543 @10=1223932 @13=1772 @14=1771 @17=684 @18=1087 @25=2277 @26=1266 @31=633 @32=633 @29=633 @30=576
+counts ??$SbvCopyInl@$0N@UAddCalled@@UFreeCalled@@@@YIXPAUtagBV@@0@Z entry=839899435 fill @3=839348193 @4=551242 @5=3862351 @6=0 @1=551242 @2=3311109 @15=550140 @16=1102 @13=1102 @14=788
+counts ??$SbvFreeNodeInl@$00@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=86562768 fill @3=199175 @4=86363593 @5=86203332 @6=91375722 @1=160261 @2=91215461 @17=34432941 @18=52129827
+counts ??$BvAllocPbvInl@$00@@YIPAUtagBV@@H@Z entry=1000 fill @1=1000 @2=0
+counts ??$SbvCopyInl@$03U?$AddInline@$03@@UFreeCalled@@@@YIXPAUtagBV@@0@Z entry=133275945 fill @3=126626344 @4=6649601 @15=133275945 @16=0 @5=7065683 @6=0 @1=6649601 @2=416082 @13=0 @14=0
+counts ??$SbvCopyInl@$01UAddCalled@@UFreeCalled@@@@YIXPAUtagBV@@0@Z entry=133275945 fill @3=133055582 @4=220363 @15=132435096 @16=840849 @5=147 @6=239378 @1=220363 @2=19162 @13=840849 @14=67302
+counts ??$SbvMinusInl@$01UFreeCalled@@@@YIXPAUtagBV@@0@Z entry=133275945 fill @3=133025992 @4=249953 @5=153165 @6=102435 @9=101411 @10=1024 @13=45635 @14=55776 @1=96788 @2=5647 @17=45544 @18=91
+counts ??$SbvOrInl@$01@@YIXPAUtagBV@@0@Z entry=133275945 fill @1=266551 @2=133009394 @9=800 @10=266067 @13=400 @14=400 @17=200 @18=200 @25=316 @26=484 @31=242 @32=242 @29=242 @30=81
+counts ??$SbvCopyInl@$0M@UAddCalled@@UFreeCalled@@@@YIXPAUtagBV@@0@Z entry=133009394 fill @3=132362445 @4=646949 @5=673604 @6=21578 @1=646949 @2=48233 @15=646949 @16=0 @13=0 @14=0
+counts ??$SbvCmpInl@$00@@YIEPAUtagBV@@0@Z entry=133275945 fill @3=130879117 @4=2396828 @17=139154 @18=133084610 @5=12150 @6=2667908 @9=5336 @10=2662572 @13=2627877 @14=34695 @1=2344647 @2=283230
+counts ??$SbvFreeListInl@$01@@YIXPAUtagBV@@@Z entry=133275945 fill @1=132370996 @2=904949 @9=35653 @10=869296 @19=2534 @20=902415 @21=98087 @22=902185 @17=230 @18=97857
+counts ??$SbvFreeNodeInl@$02@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=27725886 fill @3=61699 @4=27664187 @5=140647 @6=82238350 @1=27523540 @2=54714810 @17=2218071 @18=25507815
+counts ??$InsertAfter@$02@@YIPAUtagSBV@@PAUtagBV@@PAU0@1@Z entry=1528150 fill @1=1106558 @2=421592
+counts ??$InsertAfter@$03@@YIPAUtagSBV@@PAUtagBV@@PAU0@1@Z entry=7065683 fill @1=90765 @2=6974918
+# Some values are given their register later (N: the place in the order of colouring).
+prio ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _kept$1#3 86
+prio ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _emptied$1#3 130
+prio ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _pool$1#4 130
+# Two values in one stack slot: the original pairs them another way.
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _link$1$9318 -16
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _from$1$9270 -16
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _link$1$9289 -16
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z $T9245 -16
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z tv1833 -20
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z $T9251 -20
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _added$1$9291 -20
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z $T9246 -24
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _newest$1$9306 -24
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _added$1$9320 -24
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _entry$1$9290 -24
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _newest$1$9282 -48
+# A store of a value to its stack slot that stands later or earlier in the original.
+order ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z 16 4 < 2
+order ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z 33 5 < 6 < 3
+order ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z 34 5 < 6 < 3
