@@ -50,7 +50,7 @@ public:
     static void Free(Tuple *t);
 };
 
-extern const unsigned __int64 Opcode_dope[];
+extern const __int64 Opcode_dope[];
 extern TupleType g_103e7364;
 int FgAreSameCompare(Tuple *a, Tuple *b, Tuple *c, int d, int e);
 int ItfKilledInRange(Tuple *first, Tuple *last, Tuple *leaf);
@@ -110,7 +110,7 @@ static __forceinline bool IsNeutral(Tuple *t, Tuple *compare)
            !Tuple::FindSrcRegInterf(t, DstReg(compare)) && !Tuple::FindDstRegInterf(t, DstReg(compare));
 }
 
-// @ 0x100b4bb0 open 94%
+// @ 0x100b4bb0 open 96% regalloc: with the original's block order and frame align pad forced, about 40 instructions differ. The original spills start around the lockStep test and gives ebx to its leaf loop, ours spills the leaf; first and other are loaded into ecx and edx the same way. Tried: prio, reg and spill lines for start, leaf, first, other and a, fit with both lines
 Tuple *FgCompareMergeHelper(Tuple *a, Tuple *b, Tuple *c, int taken, int flag)
 {
     if (!c || !SetsCondition(c->opcode))
@@ -120,9 +120,11 @@ Tuple *FgCompareMergeHelper(Tuple *a, Tuple *b, Tuple *c, int taken, int flag)
     if (a->lockStep != c->lockStep)
         return 0;
 
-    Tuple *start = b;
+    Tuple *start;
     if (IsMergeableBranch(b) && taken)
         start = TargetOf(b);
+    else
+        start = b;
     for (;;) {
         Tuple *next = start->next;
         if (KindOf(next) != 0x16)
@@ -130,15 +132,21 @@ Tuple *FgCompareMergeHelper(Tuple *a, Tuple *b, Tuple *c, int taken, int flag)
         start = next;
     }
 
-    Tuple *first = c;
-    if (a->lockStep) {
+    Tuple *first;
+    if (!a->lockStep) {
+        first = c;
+    } else {
         first = c->prev;
         Tuple *other = a->prev;
-        if (first->lockStep != other->lockStep)
+        if (other->lockStep != first->lockStep)
             return 0;
-        for (Tuple *leaf = other->src; leaf; leaf = leaf->next) {
-            if (ItfKilledInRange(other, b, leaf))
-                return 0;
+        Tuple *leaf = other->src;
+        if (leaf) {
+            do {
+                if (ItfKilledInRange(other, b, leaf))
+                    return 0;
+                leaf = leaf->next;
+            } while (leaf);
         }
     }
     if (first != start->next) {

@@ -17,9 +17,21 @@ struct tagFUNC;
 struct tagPARAMCMP;
 struct tagGRAPH;
 
+enum TyBaseType { TY_NONE };
+enum TyFEAlign { TY_ALIGN };
+
 class TupleType {
 public:
     unsigned bits;                  // 0x00
+
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
+    TyBaseType Base() const { return (TyBaseType)(bits >> 12 & 0x1f); }
+    unsigned short Size() const { return bits & 0xfff; }
+
+private:
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
 class Tuple {
@@ -37,14 +49,25 @@ public:
     union { void *block; unsigned operandFlags; };  // 0x1c
     unsigned field_20;              // 0x20
     union { void *field_24; Tuple *symTuple; tagSYM *sym; }; // 0x24
-    union { void *reg; int field_28; };             // 0x28
-    union { int field_2c; Tuple *parameters; };     // 0x2c
+    union {
+        __int64 value;              // 0x28
+        struct {
+            tagSYM *reg;            // 0x28
+            union { int field_2c; Tuple *parameters; }; // 0x2c
+        };
+    };
     Tuple *src;                     // 0x30
     Tuple *dst;                     // 0x34
 
     static Tuple *FindNext(Tuple *t, unsigned char kind);
     static Tuple *ReplaceSrc(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *ChangeLeafType(Tuple *t, TupleType type);
+    static Tuple *UseLeaf(Tuple *t);
+    static void RemoveSrc(Tuple *t, Tuple *src);
+    static Tuple *PrependSrc(Tuple *t, Tuple *a);
+    static Tuple *InsertSrc1(Tuple *instr, Tuple *leaf);
+    static Tuple *InsertSrc2(Tuple *instr, Tuple *leaf);
+    static Tuple *MakeIntConst(TupleType type, __int64 value);
     void set_ssa_DefNo(unsigned value);
 };
 
@@ -84,6 +107,7 @@ struct tagSYM {
     int field_28;                   // 0x28
     char pad_2c[0x38 - 0x2c];
     unsigned flags;                 // 0x38
+    char pad_3c[0x64 - 0x3c];
 };
 
 struct tagBLOCK {
@@ -104,7 +128,7 @@ struct tagFUNC {
 };
 
 struct SsaUse {
-    void *sym;                      // 0
+    Tuple **sym;                    // 0
     Tuple *use;                     // 4
 };
 
@@ -123,7 +147,7 @@ struct ProfileState {
 
 struct DcccInfo {
     char pad_0[0x58];
-    tagSYM *field_58;               // 0x58
+    unsigned field_58;              // 0x58
     char pad_5c[0xe8 - 0x5c];
     unsigned field_e8;              // 0xe8
 };
@@ -142,7 +166,7 @@ struct ThreadState {
     char pad_eba8[0x1073c - 0xeba8];
     int pogoPhase;                  // 0x1073c
     char pad_10740[0x113f4 - 0x10740];
-    char *field_113f4;             // 0x113f4
+    tagSYM *regs;                   // 0x113f4
     char pad_113f8[0x114cc - 0x113f8];
     SsaDefUses *defUses;            // 0x114cc
 };
@@ -184,18 +208,10 @@ Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **definition);
 int __fastcall PpCanPropagateForward(Tuple *a, Tuple *b, Tuple *c);
 void __fastcall SsaRemoveAllUses(Tuple *t);
 void __fastcall SsaAddAllUses(Tuple *t);
-Tuple *__fastcall UseLeaf(Tuple *t);
-void __fastcall RemoveSrc(Tuple *t, Tuple *src);
-Tuple *__fastcall PrependSrc(Tuple *t, Tuple *a);
-int __fastcall LoMoveOpcode(TupleType type);
-unsigned __fastcall MapOpcode(unsigned op);
+unsigned long __fastcall LoMoveOpcode(TupleType type);
+unsigned long __fastcall MapOpcode(unsigned long op);
 void __fastcall PpSsaTupRemove(Tuple *t);
-int __fastcall Init(TupleType *type, unsigned base, unsigned size, unsigned extra);
 Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int extra);
-Tuple *__fastcall InsertSrc1(Tuple *instr, Tuple *leaf);
-Tuple *__fastcall InsertSrc2(Tuple *instr, Tuple *leaf);
-Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-__int64 __cdecl allmul(__int64 a, __int64 b);
 
 // The kind tests keep their mask in a value: the compiler then leaves the
 // `shl`/`and` pair alone instead of turning it into a `test` (docs/codegen.md).
@@ -215,11 +231,99 @@ __forceinline int Reg56Mask(unsigned char kind)
     return mask;
 }
 
-// @ 0x101ae5c0 open 83% regalloc: the build spills more values than the original (frame 0x3c against 0x34) and orders the opcode cases differently
+// Each helper below reads its leaf again, as the original does.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+__forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// Reads that stay apart: each use of an accessor is a load of its own.
+__forceinline unsigned char Read_kind(Tuple *t)
+{
+    _ReadWriteBarrier();
+    return t->kind;
+}
+
+__forceinline tagSYM *Read_reg(Tuple *t)
+{
+    __assume(t != 0);
+    return t->reg;
+}
+
+// Whether a leaf is a physical register.
+__forceinline bool IsPhysReg(Tuple *leaf)
+{
+    if (Read_kind(leaf) != 1)
+        return false;
+    tagSYM *reg = Read_reg(leaf);
+    return reg && reg->kind == 1;
+}
+
+// Whether SSA covers a leaf: not a register with a fixed use.
+__forceinline bool InSsa(Tuple *leaf)
+{
+    unsigned char kind = Read_kind(leaf);
+    if (!Reg12Mask(kind) && !Reg56Mask(kind))
+        return false;
+    if (kind == 1) {
+        tagSYM *reg = Read_reg(leaf);
+        if (reg && reg->kind == 1 && (RegAttrib[reg->number] & 4))
+            return false;
+    }
+    return true;
+}
+
+__forceinline Tuple *Read_prev(Tuple *t)
+{
+    __assume(t != 0);
+    return t->prev;
+}
+
+// The definition an SSA leaf refers to.
+__forceinline Tuple *SsaDef(Tuple *leaf)
+{
+    if (!InSsa(leaf))
+        return 0;
+    return leaf->prev;
+}
+
+__forceinline DcccInfo *Dccc(ThreadState *state)
+{
+    __assume(state != 0);
+    return state->field_dccc;
+}
+
+__forceinline SsaDefUses *DefUses(ThreadState *state)
+{
+    __assume(state != 0);
+    return state->defUses;
+}
+
+__forceinline char Read_field_363(ThreadState *state)
+{
+    char value = state->field_850->field_363;
+    __assume(state != 0);
+    return value;
+}
+
+__forceinline unsigned UseCount(ThreadState *state, Tuple *def)
+{
+    unsigned number = def->field_14 >> 2;
+    __assume(state != 0);
+    return state->defUses[number].count;
+}
+
+// @ 0x101ae5c0 open 96% frame: with the tuple-kind masks computed apart and the block order forced, what is left is the slot of the TupleType the constructor fills (the original shares the one of idx), and registers
 int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
 {
-    unsigned short mask = 0xfff;
-    if (((t->type.bits >> 12 & 0x1f) != 0xc && (t->type.bits >> 12 & 0x1f) != 0xd && (t->type.bits >> 12 & 0x1f) != 0xe) || (unsigned short)(t->type.bits & mask) > 0x10)
+    int base = t->type.Base();
+    if (!(base == 0xc && t->type.Size() <= 0x10) && !(base == 0xd && t->type.Size() <= 0x10) &&
+        !(base == 0xe && t->type.Size() <= 0x10))
         return 0;
 
     Tuple *src1 = t->src;
@@ -229,16 +333,14 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
     if (!src2)
         return 0;
     Tuple *src3 = src2->next;
-    int count = 0;
-    TupleType tt;
+    __int64 n;
     if (src3) {
         if (src3->kind != 7)
             return 0;
-        count = src3->field_28;
-        tt.bits = src3->field_2c;
-        tt.bits = 0;
+        *(__int64 volatile *)&n = src3->value;
+        *(unsigned *)&n = *(unsigned char *)&n;
+        ((unsigned *)&n)[1] = 0;
     }
-    unsigned n = (unsigned char)count;
 
     unsigned elemSize;
     switch (t->opcode) {
@@ -267,103 +369,81 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
     }
 
     Tuple *dst = t->dst;
-    if (!dst)
+    if (!dst || !SsaDef(dst) || dst->kind != 1 || !dst->reg || dst->reg->kind != 1)
         return 0;
-    unsigned char k = dst->kind;
-    if (!Reg12Mask(k) && !Reg56Mask(k))
-        return 0;
-    if (k == 1) {
-        tagSYM *r = (tagSYM *)dst->reg;
-        if (r && r->kind == 1 && (RegAttrib[r->number] & 4))
+
+    unsigned idx = dst->field_14 >> 2;
+    for (unsigned i = 0; i < DefUses(&tls_0)[idx].count; ++i) {
+        Tuple **name = DefUses(&tls_0)[idx].list[i].sym;
+        Tuple *use = DefUses(&tls_0)[idx].list[i].use;
+        if (use->opcode == 0x52a)
+            return 0;
+        if ((*name)->reg->field_28 != 0)
+            return 0;
+        if ((MscIsTupCopy(use, 0) ? use : *name)->type.Size() > elemSize)
             return 0;
     }
-    if (!dst->prev)
-        return 0;
-    if (k != 1 || !dst->reg || ((tagSYM *)dst->reg)->kind != 1)
-        return 0;
 
-    unsigned idx = (unsigned)dst->field_14 >> 2;
-    unsigned i = 0;
-    if (tls_0.defUses[idx].count != 0) {
-        do {
-            Tuple *name = *(Tuple **)tls_0.defUses[idx].list[i].sym;
-            Tuple *use = tls_0.defUses[idx].list[i].use;
-            if (use->opcode == 0x52a)
-                return 0;
-            if (((tagSYM *)name->reg)->field_28 != 0)
-                return 0;
-            Tuple *chk = MscIsTupCopy(use, 0) ? use : name;
-            if ((unsigned short)(chk->type.bits & mask) > elemSize)
-                return 0;
-            ++i;
-        } while (i < tls_0.defUses[idx].count);
-    }
+    Tuple *defSrc;
+    int propagate;
+    {
+        Tuple *defLeaf;
+        Tuple *def = PpSsaFindDef(src1, &defLeaf);
+        if (!def)
+            return 0;
+        defSrc = def->src;
+        if (MscIsTupCopy(def, 0) && (defSrc->kind == 6 || defSrc->kind == 2) && !(defSrc->operandFlags & 0x100) &&
+            defSrc->type.Size() >= (n + 1) * elemSize && PpCanPropagateForward(defSrc, def, t))
+            propagate = 1;
+        else
+            propagate = 0;
 
-    Tuple *v20;
-    Tuple *def = PpSsaFindDef(src1, &v20);
-    if (!def)
-        return 0;
-    Tuple *dsrc = def->src;
-    int propagate = 0;
-    if (MscIsTupCopy(def, 0)) {
-        if ((dsrc->kind == 6 || dsrc->kind == 2) && !(dsrc->operandFlags & 0x100)) {
-            __int64 prod = allmul((__int64)(n + 1), (__int64)elemSize);
-            if ((unsigned __int64)(unsigned short)(dsrc->type.bits & mask) >= (unsigned __int64)prod)
-                propagate = PpCanPropagateForward(dsrc, def, t) != 0;
-        }
-    }
-
-    SsaRemoveAllUses(t);
-    Tuple *use = tls_0.defUses[idx].list[0].use;
-    if (tls_0.field_850->field_363 != 0) {
-        if (n != 0) {
-            if (propagate == 0 || tls_0.defUses[(unsigned)v20->field_14 >> 2].count != 0) {
-                if (MscIsTupCopy(use, 0) && use->src->kind == 1 &&
-                    (use->dst->kind == 2 || use->dst->kind == 6) && tls_0.defUses[idx].count == 1 &&
-                    (t->next == use || PpCanPropagateForward(src1, t->next, use))) {
-                    SsaAddAllUses(t);
-                    SsaRemoveAllUses(use);
-                    RemoveSrc(use, use->src);
-                    Tuple *leaf = UseLeaf(src1);
-                    InsertSrc1(use, leaf);
-                    if (elemSize == 4) {
-                        Tuple *c = MakeIntConst(g_103fa2e0, n);
-                        InsertSrc2(use, c);
-                        use->opcode = MapOpcode((Opcode_dope[use->opcode] & 0x4000000) ? 0x310 : 0x247);
-                    } else {
-                        use->opcode = MapOpcode((Opcode_dope[use->opcode] & 0x4000000) ? 0x32d : 0x145);
-                    }
-                    SsaAddAllUses(use);
-                    PpSsaTupRemove(t);
-                    *out = use->next;
-                    return 1;
-                }
+        Tuple *use = DefUses(&tls_0)[idx].list[0].use;
+        SsaRemoveAllUses(t);
+        if (Read_field_363(&tls_0) && n != 0 &&
+            (!propagate || UseCount(&tls_0, defLeaf) != 0) && MscIsTupCopy(use, 0) &&
+            KindOf(use->src) == 1 && (KindOf(use->dst) == 2 || KindOf(use->dst) == 6) && DefUses(&tls_0)[idx].count == 1 &&
+            (t->next == use || PpCanPropagateForward(src1, t->next, use))) {
+            SsaAddAllUses(t);
+            SsaRemoveAllUses(use);
+            Tuple::RemoveSrc(use, use->src);
+            Tuple::InsertSrc1(use, Tuple::UseLeaf(src1));
+            if (elemSize == 4) {
+                Tuple::InsertSrc2(use, Tuple::MakeIntConst(g_103fa2e0, n));
+                use->opcode = MapOpcode((Opcode_dope[use->opcode] & 0x4000000) ? 0x310 : 0x247);
+            } else {
+                use->opcode = MapOpcode((Opcode_dope[use->opcode] & 0x4000000) ? 0x32d : 0x145);
             }
+            SsaAddAllUses(use);
+            PpSsaTupRemove(t);
+            *out = use->next;
+            return 1;
         }
+        SsaAddAllUses(t);
     }
-    SsaAddAllUses(t);
+
     Tuple *leaf;
-    if (propagate != 0) {
-        leaf = UseLeaf(dsrc);
+    TupleType type;
+    if (propagate) {
+        leaf = Tuple::UseLeaf(defSrc);
         leaf->operandFlags &= ~0x40;
-        v20 = leaf;
-        Init(&tt, t->type.bits >> 12 & 0x1f, elemSize, 0);
-        unsigned amount = n * elemSize;
-        leaf = SzoRetypeLeaf(leaf, tt, amount);
+        type = TupleType(t->type.Base(), (unsigned short)elemSize);
+        SzoRetypeLeaf(leaf, type, (int)n * elemSize);
     } else {
         if (n != 0)
             return 0;
-        leaf = UseLeaf(src1);
+        type = t->type;
+        leaf = Tuple::UseLeaf(src1);
         leaf->operandFlags &= ~0x40;
     }
     SsaRemoveAllUses(t);
-    RemoveSrc(t, src1);
-    RemoveSrc(t, src2);
+    Tuple::RemoveSrc(t, src1);
+    Tuple::RemoveSrc(t, src2);
     if (src3)
-        RemoveSrc(t, src3);
-    PrependSrc(t, leaf);
+        Tuple::RemoveSrc(t, src3);
+    Tuple::PrependSrc(t, leaf);
     SsaAddAllUses(t);
-    t->opcode = MapOpcode(LoMoveOpcode(tt));
+    t->opcode = MapOpcode(LoMoveOpcode(type));
     *out = t->next;
     return 1;
 }
@@ -376,46 +456,43 @@ Tuple *__fastcall PpSsaSimpleHigh32BitsZero(Tuple *t);
 int __fastcall PpSsaHigh32BitsZero(Tuple *t, int flag, int *out);
 tagSYM *__fastcall RegGetSubReg(tagSYM *reg, int offset, int flag);
 
-__forceinline bool OperandWithDef(Tuple *op)
+__forceinline unsigned Number(tagSYM *reg)
 {
-    unsigned char k = op->kind;
-    if (!Reg12Mask(k)) {
-        if (!Reg56Mask(k))
-            return false;
-    }
-    if (k == 1 && op->reg && ((tagSYM *)op->reg)->kind == 1 &&
-        (RegAttrib[((tagSYM *)op->reg)->number] & 4))
-        return false;
-    return op->prev != 0;
+    unsigned number = reg->number;
+    _ReadWriteBarrier();
+    return number;
 }
 
-__forceinline bool IsReg1(Tuple *p)
+__forceinline int IsZeroExtension(Tuple *t, Tuple *src, int *high)
 {
-    return p->kind == 1 && p->reg && ((tagSYM *)p->reg)->kind == 1;
+    if (t->opcode == 0x13b)
+        return 1;
+    if (t->opcode == 0x161 && SsaDef(src) && PpSsaHigh32BitsZero(src, 0, high))
+        return 1;
+    return 0;
 }
 
-// @ 0x10076630 open 77% regalloc: the use-list walk and the call-graph node live in different registers; the opcode rewrite paths are simplified
+// @ 0x10076630 open 90% regalloc: with the tuple-kind masks computed apart and the block order forced, the same instructions but for the registers and slots of use, name and extends in the use-list loop
 int __fastcall PpSsaMov(Tuple *t, Tuple **out)
 {
     Tuple *src = t->src;
-    if (src->kind != 1 || !src->reg || ((tagSYM *)src->reg)->kind != 1)
+    if (!IsPhysReg(src))
         return 0;
     Tuple *dst = t->dst;
-    if (!OperandWithDef(dst))
-        return 0;
-    if (!OperandWithDef(src))
+    if (!SsaDef(dst) || !SsaDef(src))
         return 0;
 
-    if (IsReg1(dst)) {
+    if (IsPhysReg(dst)) {
         if (PpDstUse(src, t))
             return 0;
     } else {
-        if (dst->kind != 2 || (dst->operandFlags & 0x2100))
+        if (Read_kind(dst) != 2)
             return 0;
-        tagSYM *dsym = (tagSYM *)dst->sym;
-        unsigned idx = (unsigned)dst->field_14 >> 2;
-        if (tls_0.defUses[idx].count == 0 && PpSsaMdCanDelete(t) &&
-            dsym->kind == 4 && !(dsym->flags_9 & 2)) {
+        tagSYM *sym = dst->sym;
+        if (dst->operandFlags & 0x2100)
+            return 0;
+        if (tls_0.defUses[dst->field_14 >> 2].count == 0 && PpSsaMdCanDelete(t) && sym->kind == 4 &&
+            !(sym->flags_9 & 2)) {
             *out = t->next;
             PpSsaTupRemove(t);
             return 1;
@@ -423,107 +500,84 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
         return 0;
     }
 
-    DcccInfo *dccc = tls_0.field_dccc;
-    tagSYM *dstReg = (tagSYM *)dst->reg;
-    if (dccc->field_58 && dstReg->number == dccc->field_58->number)
+    if (Dccc(&tls_0)->field_58 && Number(dst->reg) == Dccc(&tls_0)->field_58)
         return 0;
-    tagSYM *special = (tagSYM *)(tls_0.field_113f4 + 0x258);
-    if ((dccc->field_e8 & 0x4000000) && dstReg == special)
-        return 0;
-    if ((dccc->field_e8 & 0x8000000) && dstReg == special)
+    if (((Dccc(&tls_0)->field_e8 & 0x4000000) || (Dccc(&tls_0)->field_e8 & 0x8000000)) &&
+        dst->reg == &tls_0.regs[6])
         return 0;
 
-    Tuple *srcPrev = src->prev;
-    unsigned idx = (unsigned)dst->field_14 >> 2;
-    unsigned short type = (unsigned short)src->type.bits & 0xfff;
-    int flag = 0;
+    Tuple *srcDef = src->prev;
+    int extends = 0;
     int result = 0;
-
-    if (t->opcode == 0x13b ||
-        (t->opcode == 0x161 && OperandWithDef(src) && PpSsaSimpleHigh32BitsZero(src))) {
-        flag = 1;
+    unsigned idx = dst->field_14 >> 2;
+    int size = src->type.Size();
+    int ignoreHigh;
+    if (t->opcode == 0x13b || (t->opcode == 0x161 && SsaDef(src) && PpSsaSimpleHigh32BitsZero(src))) {
+        ignoreHigh = 1;
     } else {
-        int e = 0;
-        if (t->opcode == 0x13b)
-            e = 1;
-        else if (t->opcode == 0x161 && OperandWithDef(src) && PpSsaHigh32BitsZero(src, 0, &flag))
-            e = 1;
-        flag = e && !flag;
+        int zero = IsZeroExtension(t, src, &extends);
+        ignoreHigh = extends ? 0 : zero;
     }
+    extends = ignoreHigh;
 
-    if (tls_0.defUses[idx].count != 0) {
-        unsigned i = 0;
-        for (;;) {
-            void *sym = tls_0.defUses[idx].list[i].sym;
-            Tuple *use = tls_0.defUses[idx].list[i].use;
-            Tuple *name = *(Tuple **)sym;
-            do {
-                if ((unsigned short)(name->type.bits & 0xfff) > type) {
-                    if (type != 4 || t->opcode != 0x161)
-                        break;
-                    if (use->opcode != 0x13b && !((unsigned)name->block & 0x80))
-                        break;
-                }
-                if (((unsigned)name->block & 0x80) && flag == 0) {
-                    if (!PpSsaCanReplaceByAnotherRegister(use, name))
-                        break;
-                } else if (!((unsigned)name->block & 0x80)) {
-                    if (!PpSsaCanReplaceByAnotherRegister(use, name))
-                        break;
-                }
-                Tuple *udst = use->dst;
-                if (IsReg1(udst)) {
-                    if (t->field_2c != use->field_2c)
-                        break;
-                } else if (t->opcode != 0x13b || tls_0.defUses[idx].count != 1 ||
-                           t->field_2c != use->field_2c) {
+    unsigned i = 0;
+    while (i < tls_0.defUses[idx].count) {
+        Tuple **sym = DefUses(&tls_0)[idx].list[i].sym;
+        Tuple *use = DefUses(&tls_0)[idx].list[i].use;
+        Tuple *name = *sym;
+        do {
+            if (name->type.Size() > size) {
+                if (size != 4 || t->opcode != 0x161)
                     break;
-                }
-                if (!PpCanPropagateForward(t->src, t, use))
+                if (use->opcode != 0x13b && !(name->operandFlags & 0x80))
                     break;
-                name = *(Tuple **)sym;
-                SsaRemoveAllUses(use);
-                if (!((unsigned)name->block & 0x80)) {
-                    if ((unsigned short)(name->type.bits & 0xfff) > type) {
-                        use->opcode = MapOpcode(0x161);
-                        Tuple::ChangeLeafType(use->src, g_103fa300);
-                        Tuple *leaf = use->src;
-                        tagSYM *r = (tagSYM *)leaf->reg;
-                        leaf->reg = RegGetSubReg((tagSYM *)(tls_0.field_113f4 + r->root->number * 0x64), 0x20, 0);
-                    }
-                }
-                for (Tuple *p = use->src; p;) {
-                    Tuple *next = p->next;
-                    unsigned char k = p->kind;
-                    if ((Reg12Mask(k) || Reg56Mask(k)) &&
-                        !(k == 1 && p->reg && ((tagSYM *)p->reg)->kind == 1 &&
-                          (RegAttrib[((tagSYM *)p->reg)->number] & 4)) &&
-                        p->prev == dst && p->prev != 0 && (((unsigned)p->block & 0x80) || p == name)) {
-                        Tuple *r = Tuple::ReplaceSrc(use, t->src, p);
-                        if (((r->type.bits ^ p->type.bits) & 0xfff) != 0)
-                            SzoRetypeLeaf(r, p->type, 0);
-                        r->field_14 &= ~3u;
-                        r->set_ssa_DefNo(0);
-                        r->prev = srcPrev;
-                        result = 1;
-                    }
-                    p = next;
-                }
-                SsaAddAllUses(use);
-            } while (0);
-            if (tls_0.defUses[idx].list[i].sym == sym)
-                ++i;
-            if (i >= tls_0.defUses[idx].count)
+            }
+            if (!(name->operandFlags & 0x80) || !extends) {
+                if (!PpSsaCanReplaceByAnotherRegister(use, name))
+                    break;
+                if (!IsPhysReg(use->dst) && (t->opcode != 0x13b || DefUses(&tls_0)[idx].count != 1))
+                    break;
+                if (t->field_2c != use->field_2c)
+                    break;
+            }
+            if (!PpCanPropagateForward(t->src, t, use))
                 break;
-        }
+            name = *sym;
+            SsaRemoveAllUses(use);
+            Tuple *leaf = *sym;
+            if (!(leaf->operandFlags & 0x80) && leaf->type.Size() > size) {
+                use->opcode = MapOpcode(0x161);
+                Tuple::ChangeLeafType(use->src, g_103fa300);
+                Tuple *wide = use->src;
+                wide->reg = RegGetSubReg(&tls_0.regs[wide->reg->root->number], 0x20, 0);
+            }
+            Tuple *next;
+            for (Tuple *p = use->src; p; p = next) {
+                next = p->next;
+                if (InSsa(p) && Read_prev(p) == dst && Read_prev(p) &&
+                    ((p->operandFlags & 0x80) || p == name)) {
+                    TupleType type = p->type;
+                    Tuple *replaced = Tuple::ReplaceSrc(use, p, t->src);
+                    if (replaced->type.Size() != type.Size())
+                        SzoRetypeLeaf(replaced, type, 0);
+                    replaced->field_14 &= ~3u;
+                    replaced->set_ssa_DefNo(0);
+                    replaced->prev = srcDef;
+                    result = 1;
+                }
+            }
+            SsaAddAllUses(use);
+        } while (0);
+        if (tls_0.defUses[idx].list[i].sym == sym)
+            ++i;
     }
 
     if (result)
         *out = t->next;
-    if (tls_0.defUses[idx].count == 0) {
+    if (DefUses(&tls_0)[idx].count == 0) {
         *out = t->next;
         PpSsaTupRemove(t);
-        return 1;
+        result = 1;
     }
     return result;
 }

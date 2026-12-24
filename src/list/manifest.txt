@@ -44,6 +44,7 @@ list/source.cpp  ?LiPrintRangeSrcLines@@YIXKK@Z  101cffb0  /GS
 list/segment.cpp  ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z  101d00b0
 list/segment.cpp  ?LiPrintSegEnd@@YIPAUtagSYMBOL@@PAU1@@Z  101d00f0
 list/liprintw.cpp  ?LiPrintW@@YAHPBGZZ  101d0400  /GS
+list/licursource_b229.cpp  ?LiSetCurSource@@YIXPAG@Z  101d0610  /Zc:wchar_t-
 list/switch.cpp  ?LiSizeToMasmSz@@YIPADIH@Z  101d0890
 list/spillbuffer_ltcg.cpp  ?LiSpillBuffer@@YIXPAUtagSYMBOL@@@Z  101d0900  ltcg
 list/comment.cpp  ?LiStartComment@@YIXXZ  101d0930
