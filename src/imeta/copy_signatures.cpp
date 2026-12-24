@@ -1,4 +1,4 @@
-// build: /GS /Zc:wchar_t-
+// build: ltcg /GS /Ob1 /Zc:wchar_t-
 // Copying signatures from one metadata scope to another (imeta.obj). *used counts the bytes written so far.
 #include "metadata.h"
 
@@ -6,6 +6,29 @@ unsigned long IMetaCopySigToken(tagCILMETASCOPE *to, tagCILMETASCOPE *from, cons
                                 const unsigned char *out, unsigned long size, unsigned long *used);
 unsigned long IMetaCopyTypeSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
                                const unsigned char *out, unsigned long size, unsigned long *used);
+
+// CorSigUncompressData stands here with a body, as in compressed.cpp: the caller keeps the number it returns in a
+// register from one call to the next, knowing that the address it is given is not kept.
+__declspec(noinline) unsigned long CorSigUncompressData(const unsigned char *p, unsigned long *value)
+{
+    unsigned char first = p[0];
+    if (!(first & 0x80)) {
+        *value = first;
+        return 1;
+    }
+    if ((first & 0xc0) == 0x80) {
+        *value = ((first & 0x3f) << 8) | p[1];
+        return 2;
+    }
+    if ((first & 0xe0) == 0xc0) {
+        unsigned long n = ((first & 0x1f) << 8) | p[1];
+        n = (n << 8) | p[2];
+        *value = (n << 8) | p[3];
+        return 4;
+    }
+    *value = 0;
+    return ~0ul;
+}
 
 // @ 0x101eeb70 exact
 unsigned long IMetaCopySigModifier(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
@@ -44,7 +67,7 @@ unsigned long IMetaCopySig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const uns
     return size;
 }
 
-// @ 0x101ee8d0 open 93% regalloc: the original keeps the signature in esi and reads its size from the argument each time
+// @ 0x101ee8d0 open 95% regalloc: with `frame align pad`, `n` and `left` first and in esi, sig in esi, at in edi and used in ebx, one instruction is left: the load of count into `left`, which the original has after the return type's copy (where sig is read from memory all the same), ours before the test of convention; a loop over `count` itself puts the load there, but then sig stays in esi over that copy
 unsigned long IMetaCopyMethodSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
                                  const unsigned char **out, unsigned long size, unsigned long *used)
 {
@@ -68,9 +91,10 @@ unsigned long IMetaCopyMethodSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, con
     }
     at += CorSigUncompressData(sig + at, &count);
     *used += CorSigCompressData(convention, buffer + *used);
+    unsigned long left = count;
     if (convention != 7)                        // local variables have no return type
         at += IMetaCopyTypeSig(to, from, sig + at, buffer, size - at, used);
-    for (; count; count--)
+    for (; left; left--)
         at += IMetaCopyTypeSig(to, from, sig + at, buffer, size - at, used);
     VERIFY_AT(0xbe0, at == size);
     *out = (unsigned char *)getmem(8, *used);
