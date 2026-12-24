@@ -70,7 +70,7 @@ public:
     unsigned bits;
     TupleType() {}
     TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_DEFAULT); }
-    unsigned short Size() const { return bits & 0xfff; }
+    unsigned short Size() const { unsigned short size = bits & 0xfff; __assume(size <= 0xfff); return size; }
     TupleType(const TupleType &t) : bits(t.bits) {}
 };
 // The thread block from the offset at which the link places this one variable.
@@ -165,7 +165,7 @@ void MSILBytesToTuples(tagCILMETASCOPE *, tagFUNC *, unsigned char *, unsigned,
 
 extern TupleType g_103fa180, g_103fa184;
 extern s_realt Flzero;
-extern int MSILOptSize, MSILOptSpeed;
+extern AccessControlled<int, ValidateNoWorkerWrite> MSILOptSize, MSILOptSpeed;
 tagSYM *SSGetBESym(tagSYMBOL *);
 void MSILReorderEh(tagFUNC *);
 
@@ -208,7 +208,16 @@ __declspec(noinline) void IMetaExtractDebugInfo(tagCILMETASCOPE *scope, unsigned
     *names = (char **)getmem(0, nLocals);
 }
 
-// @ 0x101ffbc0 open 92% frame: aligned frame, metadata output slots and list iterators differ
+static __forceinline Tuple *FirstCode(tagFUNC *func)
+{
+    Tuple *t = func->blocks->first->first;
+    for (; t; t = t->next)
+        if ((t->flags & 1) || t->kind == 0x1a)
+            return t;
+    return t;
+}
+
+// @ 0x101ffbc0 forced frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?IMetaGetFuncData@@YIXPAUtagCILMETASCOPE@@PAXKPAPAI2PAPAPAUtagCORSIG@@223PAIPAPAE4PAH4PAPAXH@Z dead=15; conv ?IMetaExtractDebugInfo@@YIXPAUtagCILMETASCOPE@@KPAPAUCOMLINEINFO@@PAIPAPAPADIH@Z dead=6; prio n last; prio func 68; reg func ebx; cjoin exit localSizes; cjoin label localTypes; cjoin a localTypes; slot @37 -24; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
 tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
 {
     int newMain = sym == NewMainSsr.value;
@@ -337,10 +346,7 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
 
     if (tls_240.field_12400 && init && nLocals) {
         tls_240.line = 0;
-        Tuple *where = func->blocks->first->first;
-        for (; where; where = where->next)
-            if ((where->flags & 1) || where->kind == 0x1a)
-                break;
+        Tuple *where = FirstCode(func);
         if (where) {
             for (unsigned i = 0; i < nLocals; ++i) {
                 tagSYM *local = SSGetBESym(func->locals[i]);
@@ -369,7 +375,7 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
             }
         }
     }
-    if (!MSILOptSize && !MSILOptSpeed) {
+    if (!MSILOptSize.value && !MSILOptSpeed.value) {
         tls_240.field_dd00 = 1;
         tls_240.field_dcf4 = 0;
         tls_240.field_dcf8 = 0;
@@ -382,7 +388,7 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         tls_240.field_dcf4 = 0;
         tls_240.field_dcf8 = 0;
     }
-    if (!MSILOptSize)
+    if (!MSILOptSize.value)
         tls_240.field_dd08 = 1;
     else
         tls_240.field_dd08 = 0;
