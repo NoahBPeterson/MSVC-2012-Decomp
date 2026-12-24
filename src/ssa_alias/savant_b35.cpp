@@ -56,51 +56,6 @@ int __fastcall InlBadSegmentCrossing(tagSYMBOL *a, tagSYMBOL *b);
 int __fastcall PogoAlwaysInline(tagSYMBOL *sym);
 extern const TupleType g_103e7a7c;
 
-// @ 0x100bdb10 open 88%
-int __fastcall InlCallTupleIsPtInlCandidate(Tuple *t, tagFUNC *func, tagSYMBOL *sym, int flag)
-{
-    if (t->dst) {
-        TupleType type = p2type(sym->returnType & 0x1f, sym->returnSize, 0, 0);
-        if (MscHasStructParam(sym->attributes, type, sym->returnSize))
-            type = g_103e7a7c;
-        if (!t->type.IsCompatibleWith(type)) {
-            unsigned base = t->type.BaseType();
-            if (((1 << base) & 0x1e) == 0 || ((1 << type.BaseType()) & 0x1e) == 0) {
-                if (base != 5 || (type.bits & 0x1f000) != 0x5000)
-                    return 0;
-            }
-        }
-    }
-    if (tls_0.pgoInline) {
-        tagSYMBOL *s = sym;
-        if (tls_0.pgoInline == 1 && (sym->field_ae & 0x400))
-            s = sym->field_aa;
-        if (!PogoAlwaysInline(s)) {
-            if (flag == 0 && tls_0.pgoInline == 1)
-                return 0;
-            if (s->field_ae & 0x80)
-                return 0;
-        }
-    }
-    if (UsesMBArg(t))
-        return 0;
-    int count = 0;
-    for (Tuple *p = t->src->next; p; p = p->next) {
-        if ((1 << p->kind) & 6) {
-            InlOperand *s = (InlOperand *)p->field_24;
-            if (s->definition && (s->definition->opcode == 0x50d || s->definition->opcode == 0x524))
-                ++count;
-        }
-    }
-    TupleType type = p2type(sym->returnType & 0x1f, sym->returnSize, 0, 0);
-    int formal = sym->formalCount;
-    if (MscHasStructParam(sym->attributes, type, sym->returnSize))
-        ++formal;
-    if (count != formal)
-        return 0;
-    return InlBadSegmentCrossing(sym, *tls_0.segments) != 0;
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // The SSA rename stacks of ssa_alias.obj.
 

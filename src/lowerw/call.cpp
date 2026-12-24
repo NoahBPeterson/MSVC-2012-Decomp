@@ -1,139 +1,100 @@
-// Lowering of a call tuple. Every branch of the original has a path here.
-#include "fleet/lowerw_s007.h"
-#include "accessors.h"
+// Lowering for managed code (lowerw.obj): a call becomes the loads of its arguments and one IL call.
+// build: /Zc:wchar_t-
+#include "managed.h"
 
-CHECKED_READ(kind)
+class ValidateNoWorkerWrite {};
+template <class T, class V> class AccessControlled {
+    T value;
+public:
+    __forceinline operator T() const { return value; }
+};
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> WvmIndirCallSymbol;
 
-struct tagFUNC {
-    void *sym;
-    unsigned char flags_e6;
-    char pad[0x30];
+struct tagCALLSIGNATURE {
+    char field_0[0xc];
+    TupleType returnType;
 };
 
-struct ExtTuple {
-    void *vtable;
-    ExtTuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned bits;
-    int field_14;
-    ExtTuple *prev;
-    unsigned flags_1c;
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;
-    ExtTuple *src;
-    ExtTuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short field_48;
-    unsigned short field_4a;
-    int field_4c;
-    int field_50;
-    int field_54;
-    unsigned char field_41;             // a byte of the call's flag word
-};
+tagSYM *SymMakeUserVar(tagSYMBOL *);
 
-extern "C" void __fastcall WvmLoOperand(tagFUNC *, Tuple *);
-extern "C" void *__fastcall GetCallSignature(Tuple *);
-
-extern "C" Tuple *__fastcall WvmMakeCall(void *, void *, int, void *, int);
-extern "C" Tuple *__fastcall WvmMakeInstr(int, void *, void *);
-extern "C" void *__fastcall SymMakeUserVar(void *);
-extern "C" Tuple *__fastcall MakeIndir(int, void *, void *, int, int);
-extern "C" void *WvmIndirCallSymbol;
-extern "C" void *g_103f99c4, *g_103fa120;
-extern "C" int tls_index;
-
-static ExtTuple *ext(Tuple *t) { return (ExtTuple *)t; }
-
-// @ 0x100eb2a0 open 52% frame: the original homes ECX and several locals in an EBP frame and passes a four-word argument
-// block to WvmMakeCall; plain source builds the block in a different register order.
-void __fastcall WvmLoCall(tagFUNC *func, Tuple *t)
+static __forceinline tagCALLDESCR *NewCallDescr(tagCALLSIGNATURE *signature, tagSYMBOL *callee)
 {
-    ExtTuple *x = ext(t);
-    ExtTuple *src = x->src;
-    ExtTuple *dst = (ExtTuple *)x->bits;
-    int opcode = 0x61b;
-    unsigned char flag = 1;
-    void *signature = 0;
-    int byref = 0;
-    ExtTuple *argv = 0;
+    tagCALLDESCR *descr = (tagCALLDESCR *)getmem(FunctionPool, sizeof(tagCALLDESCR));
+    descr->field_0 = 0;
+    descr->signature = signature;
+    descr->callee = callee;
+    return descr;
+}
 
-    if (Read_kind(src) == 4) {
-        ExtTuple *sym = (ExtTuple *)src->field_24;
-        ExtTuple *desc = sym ? (ExtTuple *)sym->prev : 0;
-        if (desc && (int)Read_kind(desc) >= 0 && (int)Read_kind(desc) <= 5) {
-            byref = 1;
-            if (!(x->field_41 & 8))
-                opcode = 0x61b + ((x->field_41 & 4) ? 2 : 0);
-            else
-                opcode = 0x61b;
-            signature = GetCallSignature(t);
-        } else {
-            if (x->field_41 & 8)
+static __forceinline bool IsVoid(const TupleType &type)
+{
+    return (type.bits & 0x1ffff) == g_103f99c4.bits;
+}
+
+// @ 0x100eb2a0 forced 0,1,2,3,4,6,9,17,18,19,20,21,22,23,24,25,28,29,30,32,34,36,39,33,37,38,10,11,13,14,15,16,7,5,8,12,31/26,27,35; reg s315 ecx
+void WvmLoCall(tagFUNC *func, Tuple *t)
+{
+    TupleType type = t->type;
+    Tuple *address = t->src;
+    int isDirect;
+    unsigned char isManaged;
+    unsigned long opcode;
+    if (address->kind == 4) {
+        FuncInfo *function = address->symbol->function;
+        isDirect = 1;
+        if (function && function->state >= 0 && function->state <= 5) {
+            isManaged = 1;
+            if (t->callFlags & 8)
                 opcode = 0x68e;
-        }
-    }
-
-    if (Read_kind(src) == 4) {
-        ExtTuple *sym = (ExtTuple *)src->field_24;
-        ExtTuple *desc = sym ? (ExtTuple *)sym->prev : 0;
-        if (desc && (int)Read_kind(desc) >= 0 && (int)Read_kind(desc) <= 5) {
-            argv = (ExtTuple *)x->field_3c;
-            if (!argv) {
-                argv = (ExtTuple *)getmem(0, 0x10);
-                argv->next = 0;
-                argv->opcode = (int)signature;
-                argv->src = src;
-            }
-        }
-    }
-
-    ExtTuple *arg = (ExtTuple *)(unsigned)src->field_24;
-    if (arg && arg->prev) {
-        ExtTuple *use = (ExtTuple *)arg->prev;
-        if (Read_kind(use) == 0x12 && use->field_48 == 0x553) {
-            // cold: a CIL call leaf forces an indirect call through the descriptor symbol
-            void *sym = SymMakeUserVar((void *)src->field_24);
-            void *args[1];
-            args[0] = (void *)x->bits;
-            argv = (ExtTuple *)MakeIndir(0x4fe, args, sym, 0, 0);
+            else
+                opcode = t->callFlags & 4 ? 0x61d : 0x61b;
         } else {
-            WvmLoOperand(func, (Tuple *)use);
-        }
-    }
-
-    if (byref) {
-        if (x->dst) {
-            if (!(func->flags_e6 & 1)) {
-                void *args[4];
-                args[0] = (void *)x->bits;
-                args[1] = (void *)(unsigned char)x->field_40;
-                args[2] = signature;
-                args[3] = argv;
-                WvmMakeCall((void *)opcode, args, 4, func, 0);
-            }
-        } else {
-            void *args[4];
-            args[0] = (void *)x->bits;
-            args[1] = (void *)(unsigned char)x->field_40;
-            args[2] = signature;
-            args[3] = argv;
-            WvmMakeCall((void *)opcode, args, 4, func, 0);
+            isManaged = 0;
+            opcode = 0x61b;
         }
     } else {
-        if (x->dst) {
-            void *args[1];
-            args[0] = signature;
-            WvmMakeInstr(0x671, args, 0);
-        }
+        isDirect = 0;
+        isManaged = 0;
+        opcode = 0x61c;
+        address = Tuple::MakeIndir(0x4fe, g_103fa120, SymMakeUserVar(WvmIndirCallSymbol), 0, 0, 0, 6, 0xff);
     }
+
+    tagCALLSIGNATURE *signature = Tuple::GetCallSignature(t);
+    tagCALLDESCR *descr;
+    if (!isManaged) {
+        tagSYMBOL *symbol = (unsigned char)isDirect ? t->src->symbol : 0;
+        tagSYMBOL *callee = t->function;
+        if (symbol && !callee)
+            callee = symbol;
+        descr = NewCallDescr(signature, callee);
+    } else {
+        descr = NewCallDescr(signature, t->function ? t->function : address->symbol);
+    }
+
+    Tuple *next;
+    for (Tuple *arg = t->src->next; arg; arg = next) {
+        next = arg->next;
+        // The last argument of a variadic call may be the list of the others.
+        if (!next && LeafKindMask(arg) && Read_definition(arg->sym)) {
+            Tuple *def = Read_definition(arg->sym);
+            if (def->opcode == 0x553 && Read_intrinNum(def) == 0xbb5)
+                opcode = 0x61d;
+        }
+        WvmLoOperand(func, arg);
+    }
+    if (!(unsigned char)isDirect)
+        WvmLoOperand(func, t->src);
+
+    TupleType returnType = g_103f99c4;
+    if (!t->dst) {
+        type = g_103f99c4;
+        returnType = signature->returnType;
+    }
+    if (func->endsInTailCall)
+        WvmMakeInstr(0x61e, g_103f99c4);
+    unsigned char convention = t->convention;
+    __assume(t != 0);
+    WvmMakeCall(opcode, type, address, convention, descr);
+    if (IsVoid(type) && !IsVoid(returnType))
+        WvmMakeInstr(0x671, g_103f99c4);
 }

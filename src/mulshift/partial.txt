@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-101954c0  -  8% partial: only the entry is reconstructed (the small-divisor fast path returning &g_100016b0[d-3] - 16-byte umag64 entries - and the clear of the thread state's 0xf638 cache flag, reached with __readfsdword(0x2c)); the 64-bit Granlund-Montgomery magic computation (aullrem/aulldiv/allmul on the divisor, the correction loop with the 0x3f shift counter, and the writes of magic/shift to TLS 0xf630/0xf63c) is not reconstructed - there is no 2005/2008 reference for this function

@@ -63,9 +63,11 @@ static __forceinline tagNCOLTUPRGN *newRange()
         tls_0.spare = p + bytes;
     } else {
         page->next = tls_0.pools;
+        char *cursor = tls_0.cursor;
+        unsigned remaining = tls_0.remaining;
+        tls_0.spare = cursor;
         tls_0.pools = page;
-        tls_0.spare = tls_0.cursor;
-        tls_0.spareRemaining = tls_0.remaining;
+        tls_0.spareRemaining = remaining;
         tls_0.cursor = p;
         tls_0.remaining = page->size - bytes;
         memset(p, 0, page->size & ~3u);
@@ -74,7 +76,7 @@ static __forceinline tagNCOLTUPRGN *newRange()
     return (tagNCOLTUPRGN *)p;
 }
 
-// @ 0x10108c80 open 93% frame: the original aligns the stack to eight and carries the end in edi through the two allocations
+// @ 0x10108c80 forced 0,1,3,4,8,10,11,15,16,2,9,12,14,5,7/6,13; frame align on; reg _tail$1 ebx; reg _range$1 edi; reg t579 ebx; reg t554 eax; reg t569 eax; reg t553 eax; reg t568 eax; reg t559 ecx; reg t574 ecx
 void NColInitializeAvailability(unsigned last)
 {
     tls_0.available = (tagNCOLTUPRGN **)getmem(8, sizeof(AvailabilityRow));
@@ -90,7 +92,7 @@ void NColInitializeAvailability(unsigned last)
     }
 }
 
-// @ 0x10108100 open 91% regalloc: even with frame alignment and block order the head and previous range share edi instead of separate registers
+// @ 0x10108100 open 91% regalloc: with frame align on and layout 0,1,3,4,8,9,10,11,12,13,14,2,5,7/6 forced, head shares the register of prev; the original keeps head in ebx and copies it to edi. A loop left unrotated by its profile (counts bi@13.0=0:0:0) keeps the two apart, but then its test is not copied
 void NColCreateAvailabilityBlockMaps(unsigned blocks)
 {
     tls_0.byBlock = (AvailabilityRow *)getmem(8, (blocks + 1) * sizeof(AvailabilityRow));

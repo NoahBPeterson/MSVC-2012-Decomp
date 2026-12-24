@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100ec7c0  open  9% other: the original was compiled with `this` specialized to &MainMod (whole-program); this build keeps `this` in a register and uses edi/ecx for zero instead of ebx

@@ -100,9 +100,8 @@ __forceinline int StackPack::HasReferencedBuffer(tagFUNC *func)
             if (s->kind != 0x10)
                 s->flags_a &= ~2;
     SymWalkFunction(func, SymMarkVisited, 1);
-    for (SymbolPage *p = tls_0.table->pages; p; p = p->next) {
-        tagSYM *end = p->end;
-        for (tagSYM *s = p->symbols; s < end; ++s) {
+    for (SymbolPage *page = tls_0.table->pages; page; page = page->next) {
+        for (tagSYM *s = page->symbols, *end = page->end; s < end; ++s) {
             if (s->kind == 0x10 || (s->kind != 4 && s->kind != 6) || !s->symbol)
                 continue;
             if (tls_0.field_dcf4 && !FWvmSafe.value && !(s->flags & 2))
@@ -130,9 +129,7 @@ static __forceinline void AllocateRemaining()
                 sym->flags |= 0x800;
                 SSGetBESym(sym)->flags |= 0x20;
                 if (s->flags_b & 0x10) {
-                    unsigned char shift = s->alignment - 1;
-                    // The signed shift helper yields zero for shifts of 64 or more.
-                    if (shift < 64 && (__int64)(1ui64 << shift) > 16)
+                    if ((1LL << (unsigned char)(s->alignment - 1)) > 16)
                         warning(4, 0x2fc);
                 }
             }
@@ -140,7 +137,7 @@ static __forceinline void AllocateRemaining()
     }
 }
 
-// @ 0x10091da0 open 91% layout: late allocation is a separate cold range and several callees omit this
+// @ 0x10091da0 forced 0,34,36,39,40,42,44,46,63,37,38,43,35,1,7,8,9,2,6,3,5,4,11,21,22,23,24,10~,12,13,14,15,16,17,18,20,19,26,28,29,30,33,45,41,25,27,31,32/47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62; conv ?EhCatchObjectAlloc@StackPack@@IAEXPAUtagFUNC@@@Z dead=0,1; conv ?StkBuildFreshStack@StackPack@@AAEXPAUtagFUNC@@H@Z dead=2; conv ?EhFuncletStackAlloc@StackPack@@AAEXPAUtagFUNC@@@Z dead=0; conv ?StkAllocateSecurityCookie@StackPack@@AAEXXZ dead=0; conv ?IsEquivClassReferenced@StackPack@@AAE_NPAUtagSYM@@@Z dead=0; reg _page$1 ecx
 void StackPack::StkStackAlloc(tagFUNC *func)
 {
     tls_0.field_dcb0 = 0;
