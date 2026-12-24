@@ -86,13 +86,6 @@ tagSYMBOL *__fastcall OtlMakeOutlineEntry(tagSYMBOL *sym, char *name, int kind, 
     return 0;
 }
 
-// @ 0x101dec60 open other: a 747-byte constructor of tagFUNC with TLS state; not reduced to source
-tagFUNC *__fastcall OtlMakeOutlineFunction(tagFUNC *a, tagSYMBOL *sym, tagBLKNEST *nest, Tuple *t, int i1, int i2)
-{
-    (void)a; (void)sym; (void)nest; (void)t; (void)i1; (void)i2;
-    return 0;
-}
-
 // @ 0x101e0040 open other: a 554-byte symbol-table rebuild with SymSwapSymtab; not reduced to source
 tagBESYMTAB *__fastcall OtlSplitSymbolTable(tagFUNC *a, tagFUNC *b, tagBLKNEST *nest, Tuple *t, int flag, tagBV *bv)
 {
