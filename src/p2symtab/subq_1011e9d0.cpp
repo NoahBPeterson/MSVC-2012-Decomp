@@ -228,7 +228,7 @@ static __forceinline void ReadCountedString(tagILMAP *map, initil *init)
     init->size = length + 2;
     init->data = getmem(8, init->size);
     init->data[0] = (char)length;
-    init->data[1] = (char)(length >> 8);
+    init->data[1] = ((char *)&length)[1];
     nread(map, length, init->data + 2);
     if (!tls_0.module->firstCountedString) {
         unsigned size = init->size - 2;
@@ -246,8 +246,8 @@ static __forceinline void ReadPrefixes(tagILMAP *map, initil *init)
         *link = (InitPrefix *)getmem(0x1f, sizeof(InitPrefix));
         (*link)->field_4 = cread(map);
         (*link)->field_5 = cread(map);
-        c = cread(map);
         link = &(*link)->next;
+        c = cread(map);
     } while (c != INIT_END_PREFIXES);
 }
 
@@ -259,21 +259,20 @@ static __forceinline void Join(initil *run, initil *init)
     unsigned short size = run->size;
     char *first = run->type == TYPE_POINTED ? run->data : run->bytes;
     char *second = init->type == TYPE_POINTED ? init->data : init->bytes;
-    int length = (short)size;
-    char *joined = getmem(0x1f, init->size + length);
-    memcpy(joined, first, length);
-    memcpy(joined + length, second, init->size);
+    char *joined = getmem(0x1f, init->size + (short)size);
+    memcpy(joined, first, (short)size);
+    memcpy(joined + (short)size, second, init->size);
     run->size += init->size;
     run->type = TYPE_POINTED;
     run->data = joined;
     free_init(init);
 }
 
-// @ 0x1011e9d0 open 97% other: the source is whole; without the profile c2 orders the blocks and picks the registers otherwise
+// @ 0x1011e9d0 forced 0,1,3,8,10,11,12,13,36,51,52,53,57,59,60,62,70,82,83,85,86,92,14,15,23,24,34,35,38,39,40,42,43,45,46,48,63,64,66,9,67,44,61,65,54,56,37,55,58,47,4,5,6,7,84,68,69,41,89,25,49,91/2,16,17,18,19,87,20,21,22,26,27,28,29,30,31,32,33,50,71,80,81,72,73,74,75,76,77,78,79,90,88; frame align pad+callee; reg _joined$1 edi; reg _copy$1 edi; reg t1092 edx; reg t1058 eax
 void init_values(tagILMAP *map, initil *head)
 {
-    initil *last = head;
     initil *run = 0;            // the record into which the values of a repeated group are joined
+    initil *last = head;
     int joining = 0;
     int kind;
     while ((kind = cread(map)) != INIT_END_VALUES) {
@@ -296,8 +295,8 @@ void init_values(tagILMAP *map, initil *head)
         switch (kind) {
         case INIT_REPEATED:
             init->count = loread(map);
-            c = cread(map);
             joining = 1;
+            c = cread(map);
             if (c != INIT_BYTES && c != INIT_STRING)
                 assert(g_10018870, 0x198a);
             init->kind = INIT_BYTES;
