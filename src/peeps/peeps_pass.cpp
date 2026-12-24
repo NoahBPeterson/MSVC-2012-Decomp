@@ -3,13 +3,10 @@
 
 CHECKED_READ(line)
 
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-
 extern __declspec(thread) int tls_dcb0;         // the current line
 extern __declspec(thread) int tls_dcbc;         // the same, counted from the function's first
 
-// @ 0x100805c0 open 89% other: rewritten from the listing, being refined
+// @ 0x100805c0 open 96% other: with reg next edi, reg func ebx and speed off only the compares of the switch differ: one more (0x163) here, and 0x13b tested before 0x32 and 0x114 in the original; case orders, split cases and counts of the values tried
 void Peeps(tagFUNC *func)
 {
     PpGatherInfo(func);
@@ -68,13 +65,12 @@ void Peeps(tagFUNC *func)
         case 0x15d:
         case 0x15e:
         case 0x15f:
-            // Something that left no code: the original still tests this range on its own.
-            _ReadWriteBarrier();
-            break;
         case 0x160:
         case 0x161:
         case 0x162:
-            next = PpZeroExtendPeep(t);
+        case 0x163:
+            if (t->opcode > 0x15f && t->opcode <= 0x162)
+                next = PpZeroExtendPeep(t);
             break;
         }
     }
