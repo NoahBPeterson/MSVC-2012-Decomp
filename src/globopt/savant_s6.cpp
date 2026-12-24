@@ -29,7 +29,7 @@ struct tagSYM {
 class TupleType {
 public:
     unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 class Tuple {
@@ -67,6 +67,9 @@ extern __declspec(thread) int tls_dcb0;
 extern void *g_1002bad0;
 extern void *g_1002baa8;
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 char *getmem(unsigned pool, unsigned size);
 int ItfPartialInterf(Tuple *a, Tuple *b);
 unsigned long MapOpcode(unsigned long opcode);
@@ -88,26 +91,40 @@ static __forceinline T *TakeTuple(Tuple *&head)
     return (T *)item;
 }
 
-static __forceinline Tuple *AddressLeaf(Tuple *operand)
+static __forceinline Expression *ExpressionOf(tagSYM *sym)
 {
-    Tuple *address = ((Instruction *)operand)->src;
-    if (address->kind != 2)
-        return 0;
-    tagSYM *sym = address->sym;
-    if (sym->base->symbol)
-        return address;
-
-    // A temporary address may stand for a named base plus a constant.
-    Expression *expr = sym->expression;
-    if (!expr || expr->opcode != 0x52c)
-        return 0;
-    address = expr->src;
-    if (address->kind != 2 || !address->sym->base->symbol || address->next->kind != 7)
-        return 0;
-    return address;
+    Expression *expression = sym->expression;
+    __assume(sym != 0);
+    return expression;
 }
 
-static __forceinline void InsertNonNull(tagFUNC *func, Tuple *t, Tuple *address)
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// The leaf that names what the operand's address is, when its base has a symbol.
+static __forceinline bool AddressLeaf(Tuple *operand, Tuple *&address)
+{
+    address = ((Instruction *)operand)->src;
+    if (address->kind != 2)
+        return false;
+    tagSYM *sym = address->sym;
+    if (sym->base->symbol)
+        return true;
+
+    // A temporary address may stand for a named base plus a constant.
+    if (!ExpressionOf(sym) || ExpressionOf(sym)->opcode != 0x52c)
+        return false;
+    address = sym->expression->src;
+    return address->kind == 2 && address->sym->base->symbol && KindOf(address->next) == 7;
+}
+
+typedef void InsertFunction(Tuple *where, Tuple *t);
+
+static __forceinline void InsertNonNull(tagFUNC *func, Tuple *t, Tuple *address, InsertFunction *insert)
 {
     tls_dcbc = t->line;
     if (t->line)
@@ -127,6 +144,7 @@ static __forceinline void InsertNonNull(tagFUNC *func, Tuple *t, Tuple *address)
     Instruction *op = TakeTuple<Instruction>(tls_7fc);
     op->kind = 0xc;
     op->vtable = &g_1002baa8;
+    _ReadWriteBarrier();         // the original's scheduler leaves the flag behind the stores above
     op->flags |= 1;
     op->opcode = MapOpcode(0x540);
     op->type = type;
@@ -134,35 +152,37 @@ static __forceinline void InsertNonNull(tagFUNC *func, Tuple *t, Tuple *address)
     op->src = Tuple::UseLeaf(address);
     op->src->next = Tuple::UseLeaf(zero);
     Tuple::AppendSrcInstrMemRefRegs(op);
-    Tuple::InsertAfter(t, op);
+    if (insert)
+        insert(t, op);
     op->line = (unsigned short)tls_dcbc;
     op->useKind = 2;
 }
 
-// @ 0x100c0280 open 87% layout: register lifetimes across the two operand lists and the recycled-tuple branches differ
+// @ 0x100c0280 forced 0,1,3,4,6,7,8,35,36,9,34,37,38,39,2,10,11,12,13,14,15,16,17,18,19,20,22,23,24,26,27,28,30,31,32,33,5,25,29,21; lines docs/forced/100c0280.txt
 void GdfInsertAssertions(tagFUNC *func)
 {
     tagBLOCK *block = 0;
     for (Tuple *t = func->blocks[0]->first; t; t = t->next) {
         if (t->kind == 0x19)
             block = t->block;
-        if (t->opcode == 0x53d || t->opcode == 0x58d) {
+        unsigned opcode = t->opcode;
+        if (opcode == 0x53d || opcode == 0x58d)
             GdfInsertAssertion(func, t, block);
-        } else if (t->flags & 1) {
+        if (t->flags & 1) {
             Instruction *instr = (Instruction *)t;
             Tuple *operand = instr->src;
             unsigned pass = 0;
             for (;;) {
                 if (operand) {
                     if (operand->kind == 6) {
-                        Tuple *address = AddressLeaf(operand);
-                        if (address) {
+                        Tuple *address;
+                        if (AddressLeaf(operand, address)) {
                             Tuple *dst;
                             for (dst = instr->dst; dst; dst = dst->next)
                                 if (ItfPartialInterf(address, dst))
                                     break;
                             if (!dst)
-                                InsertNonNull(func, t, address);
+                                InsertNonNull(func, t, address, &Tuple::InsertAfter);
                         }
                     }
                     operand = operand->next;
