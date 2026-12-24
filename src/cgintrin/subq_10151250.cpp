@@ -111,7 +111,12 @@ static __forceinline unsigned char Log2(unsigned size)
     return (unsigned char)log;
 }
 
-// @ 0x10151250 open 87%
+static __forceinline tagSYMBOL *NewAligned(const TupleType &type, unsigned size, unsigned char alignment)
+{
+    return newname_mustalign(iltype(type), (int)(unsigned short)size, 0, MEMPOOL_0, 1, size, alignment);
+}
+
+// @ 0x10151250 forced 0,1,2,3,6,7,112,8,10,18,19,20,21,22,23,24,29,30,31,32,33,48,49,50,53,60,68,74,79,89,94,98,110,4,5,9,75,76,78,61,69,70,71,73,77,11,12,34,35,62,64,65,67,63/13,14,15,16,17,25,26,27,28,36,37,38,39,40,41,42,43,44,45,46,47,51,52,54,55,56,57,58,59,66,72,80,81,83,84,87,82,85,86,88,90,91,92,93,95,96,97,99,100,101,103,104,105,102,106,107,108,109,111; lines docs/forced/10151250.txt
 Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
 {
     int intrinsic = Read_intrinNum(instr);
@@ -136,7 +141,7 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
     }
     switch (intrinsic) {
     case 0x799: case 0x79a: case 0x79b: case 0x79c: case 0x79d: case 0x79e: case 0x79f: {
-        // The string compares with explicit lengths take them in eax and edx.
+        // Two of the operands go into fixed registers; the others move up.
         Tuple *first = CgiLoadPrecolored(1, g_103fa5e4, args[1], t);
         Tuple *second = CgiLoadPrecolored(3, g_103fa5e4, args[3], t);
         args[1] = args[2];
@@ -148,8 +153,7 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
     }
     case 0xad1: {
         // The operand goes through memory.
-        tagSYM *var = SymMakeUserVar(newname_mustalign(iltype(args[0]->type), args[0]->type.ShortSize(), 0, MEMPOOL_0, 1,
-                                                       args[0]->type.ShortSize(), Log2(SizeOf(args[0])) + 1));
+        tagSYM *var = SymMakeUserVar(NewAligned(args[0]->type, SizeOf(args[0]), Log2(SizeOf(args[0])) + 1));
         Tuple *address = Tuple::MakeDataAddr(0x4fc, var);
         Tuple::MakeUnary(LoMoveOpcode(args[0]->type), args[0]->type, Tuple::MakeSym(0x4fc, args[0]->type, var), args[0],
                          Tuple::InsertBefore, t);
@@ -170,10 +174,10 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
     }
     switch (intrinsic) {
     case 0xbf4: case 0xbf5: case 0xbf6: case 0xbf7: {
-        // A negation: subtracts from zero.
+        // Puts a zero in front of the operand.
         TupleType whole = t->type;
-        Tuple *zero = Tuple::MakeTmpInstrNoSrc(0x112, TupleType((TyBaseType)0xd, whole.bits & 0xfff), Tuple::InsertBefore, t)->dst;
-        zero = Tuple::ChangeLeafType(Tuple::Copy(zero, MEMPOOL_0), whole);
+        Tuple *clear = Tuple::MakeTmpInstrNoSrc(0x112, TupleType((TyBaseType)0xd, whole.bits & 0xfff), Tuple::InsertBefore, t);
+        Tuple *zero = Tuple::ChangeLeafType(Tuple::Copy(clear->dst, MEMPOOL_0), whole);
         Tuple::PrependSrc(t, zero);
         args[1] = args[0];
         args[0] = zero;
@@ -309,6 +313,7 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
             Tuple::InsertSrc2(t, Tuple::UseLeaf(merged));
             Tuple::InsertAfterLeaf(t, t->dst, merged);
             Tuple *first = LoMakeTmpVarReg(whole);
+            // Not a switch: c2 would test a difference, the original compares with each number.
             if (intrinsic > 0xaa4 && intrinsic == 0xaa5)
                 Tuple::MakeInstrNoSrc(0x111, whole, first, Tuple::InsertBefore, t);
             else if (intrinsic > 0xaa4 && intrinsic != 0xaa6 && intrinsic == 0xaa7)
