@@ -1,3 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1007f040  -  1% partial: only the FindDstRegInterf probe at the entry is reconstructed; the 3235-byte peephole body is not 1%
-1008d760  -  8% partial: entry checks (dst/src operand kinds, reg attributes, def-use count-1 walk) reconstructed; the main opcode dispatch and the rewrite tails are not

@@ -1,11 +1,237 @@
-// storecombine.obj: recognise a VMOVHP store pattern.
+// storecombine.obj: two halves of a vector moved one after the other (VMOVLP and VMOVHP) become one unaligned move.
+#include "accessors.h"
 
-class Tuple {};
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
-// @ 0x10220500 open other: the original is an 1186-byte pattern matcher walking a tuple DAG for VMOVHP store forms; reproducing it byte-exactly needs the full tuple opcode table and helper set.
-int __fastcall PpSsaVMOVHP(Tuple *t, Tuple **out)
+CHECKED_READ(kind)
+CHECKED_READ(regSym)
+CHECKED_READ(dst)
+CHECKED_READ(bits)
+CHECKED_READ(uses)
+
+extern const unsigned long RegAttrib[];
+
+class TupleType {
+public:
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType &operator=(const TupleType &other) { bits = other.bits; return *this; }
+    static bool EquivType(const TupleType &, const TupleType &);
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    unsigned bits;
+};
+
+// The symbol of a register operand.
+struct RegSym {
+    char field_0[8];
+    unsigned char kind;             // 0x08: 1 for a register
+    char field_9[0x17];
+    int reg;                        // 0x20, an index into RegAttrib
+};
+
+class Tuple {
+public:
+    static void RemoveDst(Tuple *t, Tuple *op);
+    static Tuple *AppendDst(Tuple *t, Tuple *op);
+    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
+
+    void *vtable;
+    Tuple *next;                    // 0x04
+    int opcode;                     // 0x08
+    unsigned char kind;             // 0x0c
+    char field_d[3];
+    TupleType type;                 // 0x10
+    unsigned bits;                  // 0x14: an SSA definition's number in the bits above the low two
+    Tuple *prev;                    // 0x18: for an operand, its definition
+    char field_1c[0xc];
+    RegSym *regSym;                 // 0x28
+    int field_2c;
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
+};
+
+struct SsaUse {
+    void *sym;
+    Tuple *use;
+};
+struct SsaDefUses {
+    unsigned count;
+    unsigned capacity;
+    SsaUse *list;
+};
+struct SsaTls {
+    char field_0[0x114c4];
+    SsaDefUses *uses;               // 0x114cc of the thread's block, by the number of the definition
+};
+extern __declspec(thread) SsaTls tls_8;
+
+extern const TupleType g_103fa2b4;                // 32 bytes of float
+extern const TupleType g_103fa2f4, g_103fa2f8;    // the packed types of a whole vector: float, double
+
+Tuple *PpSsaFindDef(Tuple *t, Tuple **def);
+int PpSsaIsMemLeaf(Tuple *t, long *offset);
+int PpSsaAreMemsCompatible(Tuple *a, Tuple *b, long distance);
+Tuple *PpSsaDefInRange(Tuple *from, Tuple *to, Tuple *op);
+Tuple *PpSsaUseInRange(Tuple *from, Tuple *to, Tuple *op);
+int PpSsaTup1Dominates2(Tuple *a, Tuple *b);
+Tuple *PpSsaCreatePackedMemLeafHelper(Tuple *leaf, TupleType type);
+void PpSsaTupRemoveSrc(Tuple *t, Tuple *op);
+void PpSsaTupAppendSrc(Tuple *t, Tuple *op);
+void PpSsaTupRemove(Tuple *t);
+void SsaRemoveAllUses(Tuple *t);
+void SsaAddAllUses(Tuple *t);
+unsigned long MapOpcode(unsigned long opcode);
+
+static __forceinline bool IsRegister(Tuple *t)
 {
-    (void)t;
-    (void)out;
-    return 0;
+    return Read_kind(t) == 1 && Read_regSym(t) && t->regSym->kind == 1;
+}
+
+// The mask is kept in a local, or the test of it becomes a `test`.
+static __forceinline int KindMask(Tuple *t, int kinds)
+{
+    int mask = (1 << Read_kind(t)) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// A register or memory operand that a peephole may rewrite, and with a definition link.
+static __forceinline bool CanRewrite(Tuple *t)
+{
+    if (!KindMask(t, 6) && !KindMask(t, 0x60))
+        return false;
+    if (IsRegister(t) && (RegAttrib[t->regSym->reg] & 4))
+        return false;
+    if (!t->prev)
+        return false;
+    return true;
+}
+
+static __forceinline bool IsPackedFloat(const TupleType &type)
+{
+    return TupleType::EquivType(type, g_103fa2b4) || ((type.bits & 0x1f000) == 0xc000 && type.Size() <= 0x10);
+}
+
+static __forceinline bool IsLowHalfLoad(Tuple *t)
+{
+    return t->opcode == 0x335 || t->opcode == 0x333;
+}
+
+// @ 0x10220500 open 92% frame: with `reg _src$1 edi; prio _dst$1 first; speed off; counts entry=1 fill bi@1.0=0:0:0` about 25 instructions differ: one stack slot too many (the original's `link` shares the slot of `offset`), the address of the use record is shared in the loop, and the block order
+int PpSsaVMOVHP(Tuple *t, Tuple **out)
+{
+    Tuple *src = t->src;
+    Tuple *dst = Read_dst(t);
+    if (!KindMask(src, 6) && !KindMask(src, 0x60))
+        return 0;
+    if (IsRegister(src) && (RegAttrib[src->regSym->reg] & 4))
+        return 0;
+    Tuple *link = src->prev;
+    if (!link)
+        return 0;
+    if (!IsRegister(src))
+        return 0;
+
+    Tuple *first;
+    Tuple *second;
+    long offset;
+    long otherOffset;
+    if (Read_kind(dst) != 6 && Read_kind(dst) != 2) {
+        // A load: the low half is set by the definition of the source, or by the only use of the destination.
+        if (!CanRewrite(dst))
+            return 0;
+        if (!IsRegister(dst))
+            return 0;
+        Tuple *def;
+        Tuple *other = PpSsaFindDef(src, &def);
+        if (IsLowHalfLoad(other)) {
+            SsaTls *tls = &tls_8;
+            __assume(tls != 0);
+            if (tls->uses[other->dst->bits >> 2].count != 1)
+                return 0;
+            first = other;
+            second = t;
+        } else {
+            if (tls_8.uses[t->dst->bits >> 2].count != 1)
+                return 0;
+            other = tls_8.uses[t->dst->bits >> 2].list->use;
+            if (!IsLowHalfLoad(other))
+                return 0;
+            first = t;
+            second = other;
+        }
+        if (t->field_2c != other->field_2c)
+            return 0;
+        if (PpSsaIsMemLeaf(t->src->next, &offset) && PpSsaIsMemLeaf(other->src->next, &otherOffset)
+            && offset - otherOffset == 8 && PpSsaAreMemsCompatible(other->src->next, t->src->next, 0)
+            && !PpSsaDefInRange(first->next, second->prev, first->src->next)) {
+            Tuple *leaf = PpSsaCreatePackedMemLeafHelper(other->src->next, other->type);
+            PpSsaTupRemoveSrc(second, second->src);
+            PpSsaTupRemoveSrc(second, second->src);
+            PpSsaTupAppendSrc(second, leaf);
+            unsigned long opcode;
+            if (IsPackedFloat(other->type))
+                opcode = 0x345;
+            else
+                opcode = 0x344;
+            second->opcode = MapOpcode(opcode);
+        } else {
+            PpSsaTupRemoveSrc(first, first->src);
+            first->opcode = MapOpcode(0x329);
+        }
+        *out = second->next;
+        return 1;
+    }
+
+    // A store: look for the low half's among the other uses of the source.
+    if (dst->next)
+        return 0;
+    Tuple *use;
+    unsigned i = 0;
+    while (true) {
+        if (i >= tls_8.uses[link->bits >> 2].count)
+            return 0;
+        _ReadWriteBarrier();        // the original reads the use list again here
+        use = tls_8.uses[link->bits >> 2].list[i].use;
+        if (use->opcode == 0x332 || use->opcode == 0x334)
+            break;
+        ++i;
+    }
+    if (t->field_2c != use->field_2c)
+        return 0;
+    if (PpSsaTup1Dominates2(t, use)) {
+        first = t;
+        second = use;
+    } else {
+        first = use;
+        second = t;
+    }
+    if (!PpSsaIsMemLeaf(dst, &offset) || !PpSsaIsMemLeaf(use->dst, &otherOffset))
+        return 0;
+    if (offset - otherOffset != 8)
+        return 0;
+    if (!PpSsaAreMemsCompatible(use->dst, Read_dst(t), 0))
+        return 0;
+    if (PpSsaDefInRange(first->next, second->prev, first->dst))
+        return 0;
+    if (PpSsaUseInRange(first->next, second->prev, first->dst))
+        return 0;
+    TupleType packed = IsPackedFloat(use->type) ? g_103fa2f4 : g_103fa2f8;
+    Tuple *leaf = PpSsaCreatePackedMemLeafHelper(use->dst, packed);
+    SsaRemoveAllUses(second);
+    Tuple::RemoveDst(second, second->dst);
+    Tuple::AppendDst(second, leaf);
+    SsaAddAllUses(second);
+    second->type = packed;
+    Tuple::ChangeLeafType(second->src, packed);
+    unsigned long opcode;
+    if (IsPackedFloat(use->type))
+        opcode = 0x345;
+    else
+        opcode = 0x344;
+    second->opcode = MapOpcode(opcode);
+    PpSsaTupRemove(first);
+    *out = second->next;
+    return 1;
 }

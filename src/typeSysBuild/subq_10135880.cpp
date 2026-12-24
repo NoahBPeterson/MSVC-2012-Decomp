@@ -1,77 +1,110 @@
-// @ 0x10135880 open 13%
-// TypeSystem::Builder::CreateLocalTI2TypeMap(tagBV *, LookupContext *, TRP *, Uu35 *) from typeSysBuild.obj.
-#include "pool.h"
-#include <unordered_map>
-#include <utility>
+// build: ltcg
+// TypeSystem::Builder::CreateLocalTI2TypeMap (typeSysBuild.obj): for every type index of a set, looks up the
+// index it was merged to and that one's rich type, and enters the type into the type record provider's own map.
+#include "inline_hash_b269.h"
+#include <intrin.h>
 
+struct tagRICHTYPE;
+#pragma intrinsic(_BitScanForward)
+
+typedef unsigned __int64 BitWord;
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned firstBit;
+    BitWord bits;
+    tagSBV *next;
+};
+struct tagSBVNEXTPOS {
+    tagSBV *node;
+    BitWord remaining;
+};
+#pragma pack(pop)
 struct tagBV;
-struct tagSBVNEXTPOS { unsigned field_0; unsigned field_4; unsigned field_8; };
-struct tagRICHTYPE { int field_0; int field_4; int field_8; int field_c; };
-struct tagMOD;
+extern const BitWord BIT_clear_masks[];
 
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 
+// SbvNextEx(0, pos) as the original has it inline: the next member of the set.
+static __forceinline unsigned long NextMember(tagSBVNEXTPOS *pos)
+{
+    if (!pos->remaining) {
+        if (!pos->node)
+            return ~0UL;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return ~0UL;
+        pos->remaining = pos->node->bits;
+    }
+    unsigned long word = (unsigned long)pos->remaining;
+    unsigned long base;
+    if (word) {
+        base = 0;
+    } else {
+        word = (unsigned long)(pos->remaining >> 32);
+        base = 32;
+    }
+    unsigned long bit;
+    if (!_BitScanForward(&bit, word))
+        return ~0UL;
+    bit += base;
+    unsigned long member = pos->node->firstBit + bit;
+    pos->remaining &= BIT_clear_masks[member & 63];
+    return member;
+}
+
 namespace TypeSystem {
 
-class TRP;
-class LookupContext;
-class Builder;
-
 typedef std::unordered_map<unsigned int, unsigned int, std::hash<unsigned int>,
-    std::equal_to<unsigned int>, UTCPoolAllocator<35, std::pair<unsigned int, unsigned int> > > Uu35;
+    std::equal_to<unsigned int>, UTCPoolAllocator<35, std::pair<unsigned int, unsigned int> > > IndexMap;
 typedef std::unordered_map<unsigned int, tagRICHTYPE *, std::hash<unsigned int>,
-    std::equal_to<unsigned int>, UTCPoolAllocator<35, std::pair<unsigned int, tagRICHTYPE *> > > Ti2TypeMap;
+    std::equal_to<unsigned int>, UTCPoolAllocator<35, std::pair<unsigned int, tagRICHTYPE *> > > LocalTypeMap;
+typedef std::unordered_map<unsigned int, tagRICHTYPE *, std::hash<unsigned int>,
+    std::equal_to<unsigned int>, UTCPoolAllocator<37, std::pair<unsigned int, tagRICHTYPE *> > > TypeMap;
+}
+template<int Pool, class T, class Arg> T *Allocate(Arg &&);
 
-template<int Pool, class T> T *Allocate(T &);
-
+namespace TypeSystem {
 class TRP {
 public:
     virtual void slot_0() = 0;
     virtual void Begin() = 0;
     virtual void slot_8() = 0;
     virtual void End() = 0;
-    int field_4;
+    IndexMap *merged;                           // 4: type index -> the index it was merged to
     tagBV *indices;
-    int field_c;
+    LocalTypeMap *types;                        // c
 };
 
 class LookupContext {
 public:
-    Uu35 *field_0;
-    int field_4;
-    unsigned field_8;
-    unsigned field_c;
+    TypeMap *types;
 };
 
 class Builder {
 public:
-    int field_0;
-    LookupContext *field_4;
-    void CreateLocalTI2TypeMap(tagBV *, LookupContext *, TRP *, Uu35 *);
+    void CreateLocalTI2TypeMap(tagBV *, LookupContext *, TRP *, IndexMap *);
 };
 
-} // namespace TypeSystem
-
-void TypeSystem::Builder::CreateLocalTI2TypeMap(tagBV *bv, LookupContext *ctx, TRP *trp, Uu35 *m2)
+// @ 0x10135880 open 82% regalloc: the original is built for speed under a profile, frame align on; with `speed on; counts entry=1000 L3#1=1/9 L8#1=1/20 L10#1=1/3 L13#1=1/3 L15#1=1/9 fill; frame align on` the code agrees but for registers and block order (it keeps the hash of index in ebx, index spilled)
+void Builder::CreateLocalTI2TypeMap(tagBV *set, LookupContext *context, TRP *trp, IndexMap *)
 {
-    if (trp->field_c == 0)
-        trp->field_c = (int)Allocate<35>(*(Ti2TypeMap **)&trp->field_c);
-    Ti2TypeMap *ti2 = (Ti2TypeMap *)trp->field_c;
-    Uu35 *decls = ctx->field_0;
+    IndexMap *merged = trp->merged;
+    if (!trp->types)
+        trp->types = Allocate<35, LocalTypeMap>(merged->size());
+    LocalTypeMap *types = trp->types;
 
-    tagSBVNEXTPOS pos = { 0, 0, 0 };
-    for (unsigned idx = SbvNextEx(bv, &pos); idx != ~0u; idx = SbvNextEx(0, &pos))
-        {
-        Ti2TypeMap::iterator it = ti2->find(idx);
-        if (it == ti2->end())
-            continue;
-        tagRICHTYPE *rt = it->second;
-        Uu35::iterator dit = decls->find((unsigned)rt->field_c);
-        if (dit == decls->end())
-            continue;
-        unsigned d = dit->second;
-        if (d == 0)
-            continue;
-        (*m2)[idx] = d;
+    tagSBVNEXTPOS pos;
+    for (unsigned index = SbvNextEx(set, &pos); index != ~0u; index = NextMember(&pos)) {
+        IndexMap::iterator it = merged->lower_bound_inline(index);
+        if (!(it == merged->end())) {
+            unsigned target = it._Ptr->_Myval.second;
+            TypeMap::iterator found = context->types->lower_bound_inline(target);
+            if (!(found == context->types->end())) {
+                tagRICHTYPE *type = found._Ptr->_Myval.second;
+                if (type)
+                    types->_Insert_inline(std::pair<const unsigned, tagRICHTYPE *>(index, type), std::_Nil());
+            }
         }
+    }
+}
 }

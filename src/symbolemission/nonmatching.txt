@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1011c720  open  50% regalloc: the module/kind comparison cascade and the name compare are reconstructed; the association re-walk and the profile block order differ
+1011c720  open  85% regalloc: x

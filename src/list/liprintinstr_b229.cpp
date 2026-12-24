@@ -83,7 +83,7 @@ static __forceinline int IsBranch(Tuple *t)
                && t->opcode != 0x6ae && t->opcode != 0x6af);
 }
 
-// @ 0x101cfb10 open 94% regalloc: with decode's 1st, WvmMdPrintInstr's 2nd and LiMdPrintValidInstr's 3rd argument dead (conv) and `frame align pad`, two things are left: the original ends the decode loop in a jump to its top, ours in a copy of the test, and length and the thread block have each other's register (esi, edi). With the loop test in an inline helper both agree, but offset and last then live elsewhere
+// @ 0x101cfb10 open 94% regalloc: with decode's 1st, WvmMdPrintInstr's 2nd and LiMdPrintValidInstr's 3rd argument dead (conv), `frame align pad`, `counts entry=0 bi@17.0=0:0:0 fill` (the decode loop then keeps its test at the top), `speed off`, `reg _offset$GSCopy$1 eax`, `reg _last$1 ebx`, `reg k0 ecx` and `headmerge L16#1 off`, 7 listing lines and the block order differ: the original reloads t into ebx right after the loop and reads last from its slot, ours keeps last in ebx until after the second decode; and it zeroes ecx again at the loop's end. Tried: a cursor of its own, the loop in a helper, 256 register choices for last, prio lines, other counts
 Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
 {
     char buffer[0x40];

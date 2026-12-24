@@ -1,4 +1,4 @@
-// @ 0x100798c0 open 89% regalloc: profile-driven register allocation and block order differ (tab/ssr/dst stack slots swapped); source shape follows the 2012 listing
+// @ 0x100798c0 forced 0,1,3,31,2,4,7,5,8,9,10,11,12,13,14,16,17,21,22,23,24,25,29,30,15,26,18,19,6/20,27,28; reg _where$1 ebx; prio _where$1 first; frame align pad
 // WpaGenConstGlobInfoUse(tagFUNC *): at the top of a function, assign the constants the WPA
 // pass proved its read globals hold. Shape from the 2005 source (c2/wpautl.c); helper names
 // and offsets from the 2012 listing.
@@ -44,11 +44,9 @@ public:
     static Tuple *MakeUserAddr(tagSYMBOL *);
     static Tuple *MakeIntConst(TupleType, __int64);
     static Tuple *MakeFloatConst(TupleType, s_realt *);
-    // The original passes the destination tuple in edx and the type on the stack, so the
-    // second parameter is the tuple and the third the type.
-    static Tuple *MakeUnary(unsigned long, Tuple *, TupleType, Tuple *,
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *src,
                             void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, Tuple *, TupleType,
+    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *src,
                                void (*)(Tuple *, Tuple *), Tuple *);
 };
 
@@ -84,6 +82,8 @@ struct tagSYMBOL {
     unsigned long attr;                 // 0x3b
     char field_3f[0x19];
     tagCALLGRAPHNODE *entry;             // 0x58
+
+    __forceinline unsigned Class() const { unsigned c = cls; __assume(c <= 0xff); return c; }
 };
 #pragma pack(pop)
 
@@ -115,26 +115,25 @@ void __fastcall WpaGenConstGlobInfoUse(tagFUNC *f)
     tagCONSTGLOBINFO *tab = cg ? cg->constGlobals : 0;
     if (tab == 0)
         return;
-    Tuple *entry = Tuple::FindNext((*f->blocks)->first, 0x17);
-    Tuple *where = Tuple::FindNext(entry, 0x16);
-    if (where != 0) {
-        do {
-            if (where->opcode == 0x598)
-                break;
-            where = Tuple::FindNext(where, 0x16);
-        } while (where != 0);
+    Tuple *where;
+    Tuple *from = Tuple::FindNext((*f->blocks)->first, 0x17);
+    for (;;) {
+        where = Tuple::FindNext(from, 0x16);
+        if (!where || where->opcode == 0x598)
+            break;
+        from = where;
     }
     for (unsigned char i = 0; tab[i].ssr != 0; i++) {
         tagSYMBOL *ssr = tab[i].ssr;
-        TupleType ty;
         Tuple *dst = Tuple::MakeUserVar(ssr);
-        Tuple *val;
-        if (NoCodeGenPass != 0 && ssr->cls == 1) {
+        if (NoCodeGenPass != 0 && ssr->Class() == 1) {
             unsigned bt = ssr->attr & 0x1f;
             if (bt == 3 || bt == 4 || bt == 0xc)
-                ((tagSYM *)dst->sym)->fl7 |= 0x20;
+                dst->sym->fl7 |= 0x20;
         }
-        ty = ((tagSYM *)dst->sym)->type;
+        TupleType ty = dst->sym->type;
+        TupleType wanted = ty;          // the one whose address is taken
+        Tuple *val;
         switch (tab[i].info.kind) {
         case 0:
             continue;
@@ -144,20 +143,23 @@ void __fastcall WpaGenConstGlobInfoUse(tagFUNC *f)
         case 2:
             val = Tuple::MakeFloatConst(ty, (s_realt *)tab[i].info.v.fval);
             break;
+        case 3:
+            val = Tuple::MakeUserAddr(tab[i].info.v.ssr);
+            break;
         default:
-            val = Tuple::MakeUserAddr((tagSYMBOL *)tab[i].info.v.ssr);
+            val = Tuple::MakeUserAddr(tab[i].info.v.ssr);
             break;
         }
-        if (val != 0) {
-            if (TupleType::EquivType(ty, val->type)) {
-                if (NoCodeGenPass == 0)
-                    Tuple::InsertAfter(where, WpaGenConstGlobAssume(dst, val, ty));
-                else
-                    Tuple::MakeUnary(0x510, dst, ty, val, Tuple::InsertAfter, where);
-            } else if (NoCodeGenPass != 0) {
-                Tuple *cv = Tuple::MakeTmpUnary(0x514, val, ty, Tuple::InsertAfter, where);
-                Tuple::MakeUnary(0x510, dst, ty, cv->dst, Tuple::InsertAfter, cv);
-            }
+        if (val == 0)
+            continue;
+        if (TupleType::EquivType(wanted, val->type)) {
+            if (NoCodeGenPass != 0)
+                Tuple::MakeUnary(0x510, ty, dst, val, Tuple::InsertAfter, where);
+            else
+                Tuple::InsertAfter(where, WpaGenConstGlobAssume(dst, val, ty));
+        } else if (NoCodeGenPass != 0) {
+            Tuple *cv = Tuple::MakeTmpUnary(0x514, ty, val, Tuple::InsertAfter, where);
+            Tuple::MakeUnary(0x510, ty, dst, cv->dst, Tuple::InsertAfter, cv);
         }
     }
 }
