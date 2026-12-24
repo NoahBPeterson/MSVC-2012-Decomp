@@ -1,0 +1,11 @@
+# CleanupInlinee (0x100a38c0), src/inline/subq_100a38c0.cpp: the rest of its marker's lines. The profile counts of the helpers
+# that it has in line, from the branch counts measured in the original (c2scope tools/c2count.py), times 1000 and made to add up.
+# A side that never ran has 0. Set by hand: 1000 of the 90000 visits of the second EncodeBlockId (the inner loop) take the call;
+# the original has that call in the hot piece, so its count was probably not 0.
+counts ?IsConst@@YI_NPAVTuple@@@Z entry=325956000 fill @1=169400000 @2=156556000
+counts ?IsAggregate@TupleType@@QBE_NXZ entry=2593000 fill @5=0 @6=2593000 @9=0 @10=2593000
+counts ?IsSmallAggregate@TupleType@@QBE_NXZ entry=1 fill @13=0 @14=0 @21=0 @22=0 @33=0 @34=0
+counts ??$EncodeBlockId@$00@@YIXPAVTuple@@PAUtagMOD@@1@Z entry=3278000 fill @1=3278000 @2=0
+counts ??$EncodeBlockId@$01@@YIXPAVTuple@@PAUtagMOD@@1@Z entry=90000 fill @1=89000 @2=1000
+counts ?IsXmm@@YI_NABVTupleType@@@Z entry=1 fill @5=0 @6=0 @13=0 @14=0 @21=0 @22=0 @29=0 @30=0 @37=0 @38=0 @45=0 @46=0
+counts ?DoesNothing@@YI_NPAVTuple@@@Z entry=331992000 fill switch@L3=0:64902000,1:1947000,2:1989000,4:12635000,8:16000,default:250503000 @5=0 @6=81489000 @13=76399000 @14=5090000 @17=3130000 @18=1960000 @21=0 @22=81489000 @29=76399000 @30=5090000 @33=4896000 @34=194000 @41=0 @42=81489000 @53=8301000 @54=73188000 @61=33437000 @62=39751000 @69=0 @70=81489000 @81=8301000 @82=73188000 @89=70806000 @90=2382000 @93=16587000 @94=64902000 @97=0 @98=64902000 @101=32570000 @102=32332000 @105=79542000 @106=1947000 @109=1069000 @110=878000 @113=79500000 @114=1989000 @117=80000 @118=1909000 @121=633000 @122=1276000 @125=81473000 @126=16000 @129=16000 @130=0 @133=32332000 @134=49157000 @137=878000 @138=48279000 @141=1356000 @142=46923000 @145=0 @146=46923000

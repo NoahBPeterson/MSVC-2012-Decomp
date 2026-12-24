@@ -436,7 +436,7 @@ static __forceinline unsigned FlagSet(unsigned flags, unsigned mask)
     return 0;
 }
 
-// @ 0x10126e20 open 90% layout: whole body; the original was compiled with a profile, which moves its rare blocks and keeps the branches FlagSet has a barrier for. With a guessed profile and frame align on (without /Oy and align(8), FlagSet as `? 1 : 0`) and the thread block in edi, c2 puts the blocks nearly in the original's order; left are the frame (0x2c, original 0x24), the counters of the inlined allocators, and the arguments nobody reads (set_hasNoIEEE, set_bit0)
+// @ 0x10126e20 open 90% layout: whole body; the original was compiled with a profile, which moves its rare blocks and keeps the branches FlagSet has a barrier for. Tried in a copy that is closer when forced (45 differing lines of both listings, from 200) but only 87% plain: /Oy and align(8) dropped for frame align on, the flag tests, the two block allocations, the label allocation, the list insertion and the first block of the graph written out in the body so that their branches take counts, the size() and AccessControlled accessors __forceinline, free(p) written in both branches of FreePool, tls_8.scope read through volatile in its loop, bit_21 = ~f->e4_8; conv CanWriteRealValue dead=0, set_hasNoIEEE dead=1, RdrGenerateThunk dead=1, bi@89.0=0:0:0. Left there: frame 0x2c for 0x24, prev of FreePool in ebx for edx, number = -1 from a register for an immediate, and lea for mov, add before the ModGetILMap calls
 tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
 {
     __declspec(align(8)) tagTUPSTACK *stack = 0;        // aligned for the original's `and esp, -8`

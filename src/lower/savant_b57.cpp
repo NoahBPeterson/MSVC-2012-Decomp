@@ -387,7 +387,7 @@ static __forceinline Tuple *AdjustFrame(Tuple *where)
 }
 
 // Pushes the callee-saved registers that the prolog has to save before a call.
-// @ 0x100933b0 open 86% regalloc: with reg _number$1 ecx, cse L6#4 off and reg __tls_array$1#4 edx every instruction but one is there (block order aside): the original reads the thread array pointer again in the last block, ours still has it in ecx from the loop
+// @ 0x100933b0 open 86% regalloc: with `reg _number$1 ecx`, `cse L6#4 off` and `reg __tls_array$1#5 edx` every instruction but one is there (block order aside): the last block of the original reads fs:[0x2c] again, ours still has it in ecx from the second loop. Tried without success on top of these lines: every register for the six picks of __tls_array$1, every cse, copyprop, ftail and headmerge site switched off one at a time (`ftail L0#4 off` adds a read of fs:[0x2c], but in a wrong place), and 16 spellings of the last block. Reading func->field_80->field_20 before the thread's pointer with `reg t930 ecx` does give the second read, but then the two loads before it have other registers
 Tuple *__fastcall SavePushCallees(tagFUNC *func, Tuple *where, int count)
 {
     func->field_98 = (unsigned char)Flags(func) >> 7;

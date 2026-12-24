@@ -216,6 +216,14 @@ struct TypeRecord {
 struct OriginalTR {
     const TypeRecord *record;
     int length;
+    OriginalTR() {}
+    __forceinline OriginalTR(const OriginalTR &other) : record(other.record), length(other.length) {}
+    __forceinline OriginalTR &operator=(const OriginalTR &other)
+    {
+        record = other.record;                  // one member at a time
+        length = other.length;
+        return *this;
+    }
 };
 struct PchHeader {                              // starts a precompiled header's IL
     int field_0[10];
@@ -240,7 +248,15 @@ public:
     void DestroyTypes();
 };
 
-// @ 0x101344e0 open 91% layout: the original is built under a profile, frame align on, with most of the switch cold; with `counts entry=1000 fill; frame align on` the frame is 8 bytes larger and `kind` stays in ebx (in memory in the original); weights for the branches were not worked out
+// Not in the DLL: a caller, so that the link does not take inModule for the 0 of the recursive call.
+INIT_TYPE __fastcall ProcessModuleRecord(Builder *builder, tagILMAP *il, Records *records, TypeMap *types, unsigned &missing,
+    VftableMap *vftables, tagBV *seen, int inModule, int *counts, tagMOD *module)
+{
+    return builder->ProcessILRecord(il, records, types, missing, vftables, seen, inModule, counts[0], counts[1],
+        counts[2], module);
+}
+
+// @ 0x101344e0 open 91% frame: whole body. Built for speed under a profile, the peeled `cmp eax, 0xb` included, with frame align on; conv _Reserve dead=1; counts entry=1100 total=100000 fill v@1=2:20,6:20,10:20,12:20,20:20,24:20,26:900,28:20,40:20,42:20,44:20 L12#1=2/98 L12#2=98/2 L13#1=50/50 L22#1=1/99 L113#1=0/1 L113#2=1/0 L25#1=95/5 L25#2=1/0 L35#1=95/5; and counts for the inlined copies: ReadShort L137#1=90/10, GetMemory L135#1=90/10 L141#1=10/90 L147#1=90/10 L149#1=0/1 L165#1=90/10, push_back_inline L131#1=1/0 L140#1=95/5 L142#1=1/99. Most of the hot part then agrees. Left: the original keeps length only in copy.length (frame 0xac, ours 0xbc) and has the code of SkipConstant once for the three cases that use it
 INIT_TYPE Builder::ProcessILRecord(tagILMAP *il, Records *records, TypeMap *types, unsigned &missing,
     VftableMap *vftables, tagBV *seen, int inModule, int &moduleVftables, int &pchVftables, int &indexesRead,
     tagMOD *module)
