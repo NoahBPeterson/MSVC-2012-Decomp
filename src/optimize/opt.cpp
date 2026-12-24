@@ -227,22 +227,30 @@ Tuple *__fastcall OptFoldConvert(Tuple *instr, Tuple *parent)
 }
 
 extern TupleType g_103e81fc;                        // the type of a single-precision float
+// The assertion after the read keeps the type in a register of its own for the comparison.
+static __forceinline unsigned TypeBits(Tuple *t)
+{
+    unsigned bits = t->type.bits;
+    __assume(t != 0);
+    return bits;
+}
 
 // A float operation whose operands are converts from single precision is done in single precision.
-// @ 0x101ddb30 open 93% other: whole body; in the two-operand case the original loads the operand's type into ecx and compares two registers where ours compares in memory, and the failure return of the convert case is a block of its own
+// @ 0x101ddb30 exact
 Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *child, Tuple *parent)
 {
     switch (instr->opcode) {
     case OP_CONVERT: {
-        if (instr->type.bits != g_103e81fc.bits)
-            return 0;
-        Tuple *src = child->src;
-        OptPopOpr(parent, instr, src);
-        child->src = 0;
-        Tuple::Free(child);
-        instr->src = 0;
-        Tuple::Free(instr);
-        return src;
+        if (instr->type.bits == g_103e81fc.bits) {
+            Tuple *src = child->src;
+            OptPopOpr(parent, instr, src);
+            child->src = 0;
+            Tuple::Free(child);
+            instr->src = 0;
+            Tuple::Free(instr);
+            return src;
+        }
+        break;
     }
     case 0x516: {
         OptRetypeOp(instr, g_103e81fc);
@@ -264,7 +272,7 @@ Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *child, Tuple *parent)
         if (other == child)
             other = child->next;
         if (other->opcode == OP_CONVERT) {
-            if (other->src->type.bits != g_103e81fc.bits)
+            if (TypeBits(other->src) != g_103e81fc.bits)
                 return 0;
             OptRetypeOp(instr, g_103e81fc);
             OptPopOpr(parent, instr, child);
@@ -274,8 +282,9 @@ Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *child, Tuple *parent)
                 instr->src = src;
                 src->next = other->src;
             } else {
-                instr->src = other->src;
-                other->src->next = src;
+                Tuple *rest = other->src;
+                instr->src = rest;
+                rest->next = src;
             }
             other->src = 0;
             Tuple::Free(other);
