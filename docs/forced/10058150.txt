@@ -1,0 +1,77 @@
+# GdfUpdateGenKillForAvail (src/globdf/update_genkill_avail.cpp). The original does most steps of the bit-vector library in
+# line. The counts are not Microsoft's: they were worked out from the original's block order and registers, one line per
+# copy of a step.
+counts ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z entry=10000000 fill L9#1=9980000/20000 L14#1=8301764/1678236 @91=1404240 @92=8575760 L33#1=6309572/2561450 L36#1=7673803/228077 L39#1=2543050/5130753 L39#2=36594/5094159 L39#3=10188/5083971 L39#4=10168/5073803 L43#3=7561975/58911 @89=8575760 @90=153916 L63#1=1404240/8575760 L64#1=674195/7901565 L64#2=2620597/5280968 L65#1=36594/5244374 L79#1=54668/9925332 L79#2=9923012/2320 L89#1=8301763/1678237 L92#1=50780/9929220 L92#2=9909362/19858 L67#1=2768576/526216 L89#2=97830/1580407 L89#3=43792/1536615 L16#1=1152021/526215 L24#1=1674879/3357 L16#2=1052/525163 L16#3=1050/524113 L72#1=353018/173198 L75#1=63810/462406 L75#2=388902/73504 L72#2=346/172852 L84#1=5/2315 L84#2=5/2311 L86#1=5/2315 L86#2=2311/5 L24#2=7/3350 L24#3=7/3343 v@1=2:1662948,4:6238932,6:526216,8:0,10:301580 vflags@1=2 L43#1=37645/7636158 L43#2=15272/7620886 L70#1=427428/98788 L82#1=2327/5 v@2=2:15159,3:20537,17:104820 vflags@2=2
+counts ?GdfKillAssignsInl@@YIXPAUtagSYM@@0@Z entry=5073803 fill @1=3095449 @2=1978354 @29=5063655 @30=10148 @37=5063656 @38=10147 @33=5063655 @34=10148 @45=40 @46=10107
+counts ?GdfKillExprInl@@YIXPAUtagSYM@@0@Z entry=2600000 fill @5=2594800 @6=5200 @9=1559306 @10=1035494 @41=2589610 @42=5190 @49=2589610 @50=171430 @45=2589610 @46=171430 @57=132969 @58=38461
+counts ?IsStorage@@YIHPAUtagSYM@@E@Z entry=15309961 fill @1=15257044 @2=52917
+counts ??$SbvGetOrAddNodeInl@$02U?$AllocInline@$02@@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=5244374 fill @3=1192399 @4=4051975 @5=1252111 @6=3820483 @9=320232 @10=3500251 @1=231492 @2=1020619
+counts ??$GetNode@$02@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=5770590 fill @3=1630427 @4=4140163 @5=3385180 @6=4087813 @9=3563002 @10=524811 @1=52350 @2=3332830
+counts ??$SbvClrBitInl@$02@@YIXPAUtagBV@@K@Z entry=3043415 fill @9=3028310 @10=15105 @5=2200959 @6=3043415
+counts ??$SbvTestBitInl@$02@@YIEPAUtagBV@@K@Z entry=519587 fill @9=92159 @10=427428 @5=6629 @6=519587
+counts ??$SbvOrInl@$02UAllocCalled@@U?$CopyInline@$02@@@@YIXPAUtagBV@@0@Z entry=1978354 fill @1=1165700 @2=812654 @9=3707159 @10=372059 @13=2193676 @14=1513483 @25=793641 @26=2913518 @31=749383 @32=44258 @17=793641 @18=2913518 @29=44258 @30=3169
+counts ??$SbvOrInl@$03UAllocCalled@@U?$CopyInline@$03@@@@YIXPAUtagBV@@0@Z entry=1978354 fill @1=1160699 @2=817655 @9=3686837 @10=359306 @13=2191738 @14=1495099 @25=2885444 @26=801393 @31=746476 @32=54917 @17=1365047 @18=130052 @29=54917 @30=5264
+counts ??$SbvMinusInl@$01@@YIXPAUtagBV@@0@Z entry=1978354 fill @3=286737 @4=1691617 @5=176667 @6=2796456 @9=1673181 @10=1123275 @13=1514531 @14=158650 @17=1470534 @18=43997 @1=1514950 @2=1281506
+counts ??$SbvGetOrAddNodeInl@$03U?$AllocInline@$03@@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1536615 fill @3=330215 @4=1206400 @5=720194 @6=926020 @9=93863 @10=832157 @1=280380 @2=439814
+counts ??$GetNode@$03@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=2062831 fill @3=217123 @4=1845708 @5=2863646 @6=1839980 @1=5728 @2=2857918 @9=1726317 @10=113663
+counts ??$SbvAllocInl@$02@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1744123 fill @5=61840 @6=1682283 @23=124 @24=61716 @21=61716 @22=432012
+counts ??$SbvClrBitInl@$03@@YIXPAUtagBV@@K@Z entry=1313050 fill @9=1240107 @10=72943 @5=223565 @6=1313050
+counts ??$SbvAllocInl@$03@@YIPAUtagSBV@@PAUtagBV@@@Z entry=704458 fill @5=23906 @6=680552 @23=48 @24=23858 @21=23858 @22=167006
+counts ??$SbvOrInl@$00U?$AllocInline@$00@@UCopyCalled@@@@YIXPAUtagBV@@0@Z entry=1035494 fill @1=760741 @2=274753 @9=2550061 @10=84858 @17=429565 @18=2120496 @25=1874178 @26=675883 @31=578891 @32=96992 @29=96992 @30=13163
+counts ??$SbvOrInl@$01U?$AllocInline@$01@@UCopyCalled@@@@YIXPAUtagBV@@0@Z entry=1035494 fill @1=760741 @2=274753 @9=2533206 @10=79055 @17=427138 @18=2106068 @25=1851520 @26=681686 @31=573879 @32=107807 @29=107807 @30=16776
+counts ??$SbvMinusInl@$00@@YIXPAUtagBV@@0@Z entry=1035494 fill @3=199918 @4=835576 @5=47348 @6=2199209 @9=2036826 @10=162383 @13=1032116 @14=1004710 @1=788228 @2=1410981 @17=809196 @18=222920
+counts ??$SbvCopyInl@$03@@YIXPAUtagBV@@0@Z entry=817655 fill @3=1635 @4=816020 @5=1067580 @6=0 @13=816020 @14=251560 @1=816020 @2=251560 @19=814388 @20=1632 @17=1632 @18=1632
+counts ??$SbvAllocInl@$0O@@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1067580 fill @5=40093 @6=1027487 @23=80 @24=40013 @21=40013 @22=280088
+counts ??$SbvCopyInl@$02@@YIXPAUtagBV@@0@Z entry=812654 fill @3=1625 @4=811029 @5=1061962 @6=0 @13=811029 @14=250933 @1=811029 @2=250933 @19=809407 @20=1622 @17=1622 @18=1622
+counts ??$SbvAllocInl@$0N@@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1061962 fill @5=37087 @6=1024875 @23=74 @24=37013 @21=37013 @22=259090
+counts ??$SbvAllocInl@$00@@YIPAUtagSBV@@PAUtagBV@@@Z entry=731987 fill @5=24742 @6=707245 @23=49 @24=24693 @21=24693 @22=172851
+counts ??$GetNode@$00@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=525165 fill @3=63552 @4=461613 @5=68172 @6=461477 @9=358184 @10=103293 @1=136 @2=68036
+counts ??$SbvTestBitInl@$00@@YIEPAUtagBV@@K@Z entry=358184 fill @9=5976 @10=352208 @5=166981 @6=358184
+counts ??$SbvAllocInl@$01@@YIPAUtagSBV@@PAUtagBV@@@Z entry=732990 fill @5=30044 @6=702946 @23=60 @24=29984 @21=29984 @22=209891
+counts ??$GetNode@$01@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=525165 fill @3=122803 @4=402362 @5=230085 @6=401902 @9=273137 @10=128765 @1=460 @2=229625
+counts ??$SbvTestBitInl@$01@@YIEPAUtagBV@@K@Z entry=273137 fill @9=209527 @10=63610 @5=252028 @6=273137
+counts ??$SbvGetOrAddNodeInl@$00UAllocCalled@@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=525165 fill @3=63552 @4=461613 @5=68172 @6=461477 @9=103293 @10=358184 @1=136 @2=68036
+counts ??$SbvTestBitInl@$03@@YIEPAUtagBV@@K@Z entry=413267 fill @9=276454 @10=136813 @5=112949 @6=413267
+frame ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z align pad
+# The order in which the values get their registers: first those that hold ebx in the loops, then the parameter, and last
+# the values that the original keeps in the frame.
+spill ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _valid$1
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _first$1#1 125
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _dst$1#1 131
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _entry$1#3 136
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _newest$1#1 152
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _from$1#1 153
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _newest$1#2 154
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _from$1#2 155
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _to$1#1 158
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _to$1#2 159
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _t$1 160
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _first$1#3 198
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _sym$1 209
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _nodePool$1#3 213
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _item$1#3 214
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _nodePool$1#4 217
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _item$1#4 218
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _end$1#4 219
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z s4468 226
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _item$1#6 232
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _link$1#5 233
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _first$1#3 254
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _bit$1#5 257
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _assignments$1 258
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _loadedFrom$1 258
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z t4175 258
+prio ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _leaf$1 258
+# Values, and single pieces of values, whose register the order alone does not decide.
+reg ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _src$1 edx
+reg ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z t4171 esi
+reg ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _sym$1#1 edx
+reg ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z t4158 esi
+reg ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _dst$1#2 edx
+reg ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z t4175#22 edx
+reg ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _link$1#14 eax
+# The two walks of GdfKillAssigns keep the set and the link in swapped places of the frame.
+slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _link$1$11273 -32
+slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _link$1$11290 -32
+slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z $T11272 -36
+slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z $T11289 -36
