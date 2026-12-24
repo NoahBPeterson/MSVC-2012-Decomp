@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x1017c5b0 open 93% regalloc: the original keeps this in memory and the offset in ebx; block order
+// @ 0x1017c5b0 forced 0,2,3,5,6,4,7,11,12,13,17,18,19,20,21,22,26,28,30,8,9,10,14,15,16,23,24,25~,1,29/27; frame align pad; prio _this$1 last; reg t591 ecx; reg _this$1#1 edi; order 15 7 < 3; conv ?_Xlen@?$deque@PAUtagNODE@@V?$UTCPoolAllocator@$0BM@PAUtagNODE@@@@@std@@IBEXXZ dead=0
 // std::deque<tagNODE *, UTCPoolAllocator<28, tagNODE *> >::_Growmap(unsigned int) from node.obj.
 // The original's _Growmap is the LTCG clone for the constant 1 that push_back passes.
 #include <deque>
@@ -12,9 +12,9 @@ typedef std::deque<tagNODE *, UTCPoolAllocator<28, tagNODE *> > NodeDeque;
 template<> void NodeDeque::_Xlen() const;
 
 // The library's _Uninit_copy and _Uninit_def_fill_n once more: the profile had them inlined in the path that ran and
-// called in the one that did not.
+// called in the one that did not. `dest` stands first so that the caller computes it last.
 template <class T, class Al>
-static __forceinline T *CopyInline(T *first, T *last, T *dest, Al &al)
+static __forceinline T *CopyInline(T *dest, T *first, T *last, Al &al)
 {
     for (; first != last; ++dest, ++first)
         al.construct(dest, *first);
@@ -52,12 +52,10 @@ template<> void NodeDeque::_Growmap(size_type _Count)
 
     size_type _Myboff = this->_Myoff / _DEQUESIZ;
     _Mapptr _Newmap = _Almap.allocate(this->_Mapsize + _Count);
-    _Mapptr _Myptr = _Newmap + _Myboff;
-
-    _Myptr = CopyInline(this->_Map + _Myboff, this->_Map + this->_Mapsize, _Myptr, _Almap);     // copy initial to end
+    _Mapptr _Myptr = CopyInline(_Newmap + _Myboff, this->_Map + _Myboff, this->_Map + this->_Mapsize, _Almap);     // copy initial to end
     if (_Myboff <= _Count)
         {   // increment greater than offset of initial block
-        _Myptr = CopyInline(this->_Map, this->_Map + _Myboff, _Myptr, _Almap);     // copy rest of old
+        _Myptr = CopyInline(_Myptr, this->_Map, this->_Map + _Myboff, _Almap);     // copy rest of old
         ClearInline(_Myptr, _Count - _Myboff, _Almap);   // clear suffix of new
         ClearInline(_Newmap, _Myboff, _Almap);           // clear prefix of new
         }
