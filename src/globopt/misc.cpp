@@ -211,48 +211,6 @@ void __fastcall GoptDeleteFlowArc(tagBLOCK *from, tagBLOCK *to, tagFUNC *f, int 
     tls_8.changed = 1;
 }
 
-// Reverse copy propagation: replace a copy's destination with its source when the two are compatible.
-// @ 0x10064210 open 81% other: the compiler keeps the source and destination in different registers and merges the two failure tails
-unsigned char __fastcall GoptLocalReverseCopyPropagation(Tuple *t)
-{
-    Tuple *src = t->src;
-    if (Read_kind(src) != 1)
-        return 0;
-    Tuple *old = t->dst;
-    if (((1u << Read_kind(old)) & 6) == 0)
-        return 0;
-    tagSYM *sym = (tagSYM *)old->field_24;
-    if (!sym || !*(int *)((char *)sym + 0x18))
-        return 0;
-    Tuple *prev = (Tuple *)sym->field_24;
-    if (!prev)
-        return 0;
-    if (!(*(int *)((char *)prev + 0x18) && *(int *)((char *)*(void **)((char *)prev + 0xc) + 0x10)))
-        return 0;
-    if (!IsCompatibleWith(&t->type, &prev->type))
-        return 0;
-    if (Read_kind(prev) != 0xc)
-        return 0;
-    Tuple *use = (Tuple *)prev->dst;
-    Tuple *s2 = (Tuple *)use->field_24;
-    if (Read_kind(s2) == 1 && (void *)s2 == *(void **)((char *)use + 0x28) && use == (Tuple *)s2) {
-        Tuple *r = ReplaceDst(prev, use, old);
-        Tuple *base = (Tuple *)r->field_24;
-        if (*(int *)((char *)base + 0x18)) {
-            if (*(int *)((char *)*(void **)((char *)base + 0xc) + 0x10) != 0)
-                SymSetSyDef((tagSYM *)*(void **)((char *)base + 0xc), prev);
-            else
-                *(Tuple **)((char *)base + 0x18) = prev;
-            ChangeLeafType(prev, r, t->type);
-        }
-        TupleRemove::Remove(t, 0);
-        if (!*(int *)((char *)s2 + 0x3c) && !*(int *)((char *)s2 + 0x48))
-            SymFree((tagSYM *)s2);
-        return 1;
-    }
-    return Tuple::FindPrevInstrBB(t) == prev ? 1 : 0;
-}
-
 // IndirMap::AddIndir: record the bit vector of indirect definitions for a tuple.
 // @ 0x100cee50 open layout: the original moves the insertion of a fresh map entry to the cold area
 struct IndirMap {
