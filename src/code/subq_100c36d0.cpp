@@ -1,4 +1,4 @@
-// build: /O2
+// build: /O2 /Oy
 // The last part of an instruction in the x64 code generator (code.obj): its displacement or its immediate.
 #include "accessors.h"
 
@@ -80,7 +80,7 @@ extern __declspec(thread) ThreadState tls_0;
 void code_fixrelative(unsigned long offset, tagSYMBOL *sym);
 void code_fixoffset(unsigned long offset, tagSYMBOL *sym, unsigned short size, unsigned short);
 void code_fixaddr32nb(unsigned long offset, tagSYMBOL *sym, unsigned short size, unsigned short);
-void fatal(int, ...);
+__declspec(noreturn) void fatal(int, ...);
 void value(__int64 number, int size);
 
 // value() of output_fixups.cpp, inlined.
@@ -104,10 +104,14 @@ static __forceinline bool FitsByte(int number)
 
 static __forceinline tagFUNC *Func()
 {
-    tagFUNC *func = tls_0.func;
-    __assume(func != 0);
-    return func;
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state->func;
 }
+
+CHECKED_READ(opcode)
+CHECKED_READ(root)
+CHECKED_READ(base)
 
 static __forceinline unsigned OnParameterBase(tagSYMBOL *symbol)
 {
@@ -131,13 +135,21 @@ static __forceinline bool IsPlaced(tagSYMBOL *symbol)
     return storage == 1 || storage == 3;
 }
 
+// The place of a symbol inside its root.
+static __forceinline int OffsetInRoot(tagSYM *sym)
+{
+    int offset = sym->offset - Read_root(sym)->offset;
+    __assume(sym != 0);
+    return offset;
+}
+
 // Writes the displacement or immediate that `u` stands for, `size` bytes long. Returns 2 when a constant was shortened
 // to a sign-extended byte.
-// @ 0x100c36d0 open 80% regalloc: the whole body; the original keeps `number` in two stack slots, `u` in edi, `size` in ebx and the thread state in esi, this build keeps `number` in registers and loads `u` and `size` again; it also needs `frame align on` and the block order; tried: priorities and registers of `u` and `size`, op read once or each time, one or several returns
+// @ 0x100c36d0 open 83% regalloc: the whole body; with `frame align on` and the thread state, `u` and `size` forced to esi, edi and ebx, about 120 of 471 instructions still differ (block order left out): the original keeps `number` in two stack slots and `symbol` and `offset` of the 0x4fc case in edx, this build keeps the start of the code in edx; fit finds no proof; tried: accessors for the opcode, root and base (they give the repeated reads), a profile with all blocks equal (worse)
 int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, char trailing)
 {
     int written = (int)(tls_0.next - tls_0.start);
-    int op = u->opcode;
+    int op = Read_opcode(u);
     int resolved = 0;                               // no relative fixup is needed
     int imageRelative = 0;
     tagSYMBOL *symbol;
@@ -188,8 +200,8 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
     }
 
     case 0x4fd:
-        number = u->sym->offset - u->sym->root->offset;
-        symbol = u->sym->root->symbol;
+        number = OffsetInRoot(u->sym);
+        symbol = Read_root(u->sym)->symbol;
         if (u->kind == 3 && t->opcode == 0x13b)
             resolved = 1;
         break;
@@ -240,9 +252,9 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
     default:
         number += u->displacement;
         if (u->base) {
-            number += u->base->offset - u->base->root->offset;
+            number += OffsetInRoot(u->base);
             imageRelative = 1;
-            symbol = u->base->root->symbol;
+            symbol = Read_root(Read_base(u))->symbol;
         } else {
             symbol = 0;
         }
@@ -259,12 +271,12 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
 
     if (tls_0.fixups) {
         if (!symbol || IsPlaced(symbol) || size <= 1) {
-            if (u->opcode == 0x502 && !u->base)
+            if (Read_opcode(u) == 0x502 && !u->base)
                 code_fixoffset(written, tls_0.field_dd24, size, 0);
             else if (symbol && (symbol->flags & 0x1000) && size == 1)
                 code_fixoffset(written, symbol, size, 0);
         } else {
-            switch (u->opcode) {
+            switch (Read_opcode(u)) {
             case 0x4fd:
             case 0x502:
                 if (resolved)
@@ -291,7 +303,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
     }
 
     int shortened = 0;
-    if (extend && size > 1 && u->opcode == 0x4f7 && (char)number == (int)number) {
+    if (extend && size > 1 && Read_opcode(u) == 0x4f7 && (char)number == (int)number) {
         size = 1;
         shortened = 2;
     }

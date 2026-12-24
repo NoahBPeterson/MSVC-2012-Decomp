@@ -1,4 +1,5 @@
-// Functions of wpautl.obj, emit.obj and imeta.obj (batch 183).
+// build: ltcg
+// Whether a symbol is to be written to the object file (emit.obj).
 #include <intrin.h>
 
 struct tagSYMBOL;
@@ -74,6 +75,11 @@ struct tagSYMBOL {
     char field_40[0x18];       // 0x40
     struct SymFlags *field_58; // 0x58
     unsigned long weakName;    // 0x5c
+
+    __forceinline unsigned Kind() const { unsigned k = kind; __assume(k <= 0xff); return k; }
+    __forceinline unsigned Storage() const { return (field_3f >> 1) & 7; }
+    __forceinline unsigned IsWeak() const { unsigned v = field_3d & 1; __assume(v <= 1); return v; }
+    __forceinline unsigned NeedsInstantiate() const { unsigned v = (attributes >> 15) & 1; __assume(v <= 1); return v; }
 };
 #pragma pack(pop)
 
@@ -117,7 +123,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern "C" int __tls_index;                 // the CRT's TLS slot index
 
 class SymbolEmission {
 public:
@@ -128,7 +133,11 @@ public:
 char *getmem(unsigned pool, unsigned size);
 void consider_initializer(tagSYMBOL *sym, tagMOD *mod);
 tagSYMBOL *symlook(unsigned long name, tagMOD *mod);
-unsigned long SSMarkWasUsed(tagSYMBOL *sym);
+// Its body tells the link that it leaves ecx alone.
+__declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)
+{
+    return _interlockedbittestandset(&sym->usageFlags, 0) == 0;
+}
 void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate);
 Tuple *WpaGenConstGlobAssume(Tuple *instr, Tuple *value, TupleType type);
 
@@ -137,92 +146,52 @@ struct tagSYMLISTE {
     tagSYMBOL *symbol;         // 0x04
 };
 struct EmitTls {
-    char pad_0[0xdbd8];
+    char pad_0[0xdbd8 - 0x80];
     tagSYMLISTE *deferredHead;  // 0xdbd8
     tagSYMLISTE *deferredTail;  // 0xdbdc
 };
+// This file's own link puts the thread variables from 0x80 on.
+extern __declspec(thread) EmitTls tls_80;
 
-
-// @ 0x1011d450 open 80% regalloc: the original keeps 1 in ebx and secondary in edi, ours the other way round; the weak-entry block is out of line in the original
+// The kind is read anew for each test: kept in a local, c2 skips the last three tests for kind 1, which the original does
+// not.
+// @ 0x1011d450 forced 0,1,3,4,7,8,12,15,16,17,18,19,26,27,2~,5,6,13,14~,9,24,25,20,22,23,21/10,11; reg _secondary$1 edi; reg _sym$1 esi; frame align pad; reg t377 ecx
 int __fastcall to_be_emitted(tagSYMBOL *sym, int secondary)
 {
     if (NoCodeGenPass.value)
         return 0;
-    if (sym->kind == 1 && (sym->field_20 & 0x4000))
+    if (sym->Kind() == 1 && (sym->field_20 & 0x4000))
         return 0;
     if (_interlockedbittestandset(&sym->usageFlags, 0))
         return 0;
-    if (sym->kind == 1 && (sym->field_20 & 0x480))
+    if (sym->Kind() == 1 && (sym->field_20 & 0x480))
         consider_initializer(sym, sym->module);
-    if (!Ltcg.value && sym->kind == 4) {
-        unsigned weak = sym->field_3d & 1;
-        __assume(weak <= 1); // Preserve the word load and mask.
-        if (weak) {
-            tagSYMBOL *found = symlook(sym->weakName, sym->module);
-            SSMarkWasUsed(found);
-            if ((found->attributes >> 15) & 1)
-                CgMarkInstantiateAndPropagate(found, 0);
-        }
+    if (!Ltcg.value && sym->Kind() == 4 && sym->IsWeak()) {
+        tagSYMBOL *found = symlook(sym->weakName, sym->module);
+        SSMarkWasUsed(found);
+        if (found->NeedsInstantiate())
+            CgMarkInstantiateAndPropagate(found, 0);
     }
-    unsigned kind = sym->kind;
-    if (kind == 1) {
-        unsigned storage = (sym->field_3f >> 1) & 7;
+    if (sym->Kind() == 1) {
+        unsigned storage = sym->Storage();
         if (storage == 1 || storage == 3)
             return 0;
-    } else if (kind == 0xb || kind == 7 || kind == 8) {
-        return 0;
     }
+    if (sym->Kind() == 0xb || sym->Kind() == 7 || sym->Kind() == 8)
+        return 0;
     if (SymbolEmission::DeferSymbolEmission.value) {
         if (secondary)
             return 0;
-        EmitTls *tls = (EmitTls *)((void **)__readfsdword(0x2c))[__tls_index];
         tagSYMLISTE *entry = (tagSYMLISTE *)getmem(0, sizeof(tagSYMLISTE));
         entry->next = 0;
         entry->symbol = sym;
-        if (tls->deferredTail)
-            tls->deferredTail->next = entry;
-        tls->deferredTail = entry;
-        if (!tls->deferredHead)
-            tls->deferredHead = entry;
+        if (tls_80.deferredTail)
+            tls_80.deferredTail->next = entry;
+        tls_80.deferredTail = entry;
+        if (!tls_80.deferredHead)
+            tls_80.deferredHead = entry;
     } else {
         SymbolEmission::AppendToModuleEmitList(sym, sym->module);
     }
     return 1;
 }
-
-// ---- imeta.obj ----
-
-struct tagCILMETASCOPE {
-    char field_0[0x18];
-    struct Import *p18;        // 0x18: the metadata import interface
-};
-
-// The import interface: slot 14 (0x38) reads a type reference's name.
-struct Import {
-    virtual void vf0() = 0;
-    virtual void vf1() = 0;
-    virtual void vf2() = 0;
-    virtual void vf3() = 0;
-    virtual void vf4() = 0;
-    virtual void vf5() = 0;
-    virtual void vf6() = 0;
-    virtual void vf7() = 0;
-    virtual void vf8() = 0;
-    virtual void vf9() = 0;
-    virtual void vf10() = 0;
-    virtual void vf11() = 0;
-    virtual void vf12() = 0;
-    virtual void vf13() = 0;
-    virtual int __stdcall GetTypeRefProps(unsigned token, unsigned *scope, unsigned short *name,
-                                         unsigned length, unsigned *outLength) = 0;
-};
-
-tagCILMETASCOPE *IMetaFindAssemblyByToken(unsigned token);
-tagCILMETASCOPE *IMetaFindAssemblyByName(const unsigned short *name, unsigned token);
-tagCILMETASCOPE *IMetaFindAssemblyByWeakName(unsigned short *name, unsigned token);
-unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned token, int unused);
-unsigned short *IMetaGetModuleRefName(tagCILMETASCOPE *scope, unsigned token, int unused);
-unsigned IMetaFindTypeDefByName(tagCILMETASCOPE *scope, const unsigned short *name, unsigned parent,
-                               int *module);
-
-

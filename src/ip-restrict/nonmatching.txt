@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10137050  open  98% layout: the throw block is the cold piece at 102bf086, which the link shares with 0x100cef40; data/functions.csv lists it for that function only, so the check sees a conditional jump out of this one (as in 0x100fd0f0 and 0x10174850)

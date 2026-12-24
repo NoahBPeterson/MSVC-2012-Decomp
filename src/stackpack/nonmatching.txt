@@ -1,4 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100d3980  open  90% regalloc: the blocks pair up with the original's but for reloads; 48 local bytes versus 52: the original keeps live in edi and the block in ebx
-100d4540  open  91% regalloc: the blocks pair up with the original's but for reloads; 32 local bytes versus 40, other spills in the sparse merges and operand scans
-101e62c0  open  89% regalloc: this and last trade ebx and edi, first and base trade stack slots, and the copy loop keeps dst in memory where the original spills this
+100d3980  open  90% regalloc: whole body; 48 local bytes versus 52. The original keeps the block in ebx, live in edi, and Slots::group in a slot everywhere (mov [slot],0); a volatile group gives those stores but loses as many other instructions. The rest is block order, which follows the profile
+100d4540  open  93% regalloc: whole body; addSlot's link is in a slot as in the original. Left: 32 local bytes versus 40 (the original also keeps the word's first bit and the slot number in memory there, and merge's link in its first loop; a volatile one there loses instructions), the zero kept in a register, and the block order, which follows the profile

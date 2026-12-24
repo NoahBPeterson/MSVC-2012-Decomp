@@ -45,18 +45,14 @@ tagBLOCK *__fastcall FgSplitBlock(tagFUNC *func, tagBLOCK *block, Tuple *t);
 
 static __forceinline void DeleteArc(tagFLOWGRAPH *graph, tagARC *arc)
 {
-    for (tagARC **link = &arc->source->outgoing; *link; link = &(*link)->nextOut) {
-        if (*link == arc) {
-            *link = arc->nextOut;
-            break;
-        }
-    }
-    for (tagARC **link = &arc->destination->incoming; *link; link = &(*link)->nextIn) {
-        if (*link == arc) {
-            *link = arc->nextIn;
-            break;
-        }
-    }
+    tagARC **link = &arc->source->outgoing;
+    while (*link && *link != arc)
+        link = &(*link)->nextOut;
+    *link = arc->nextOut;
+    link = &arc->destination->incoming;
+    while (*link && *link != arc)
+        link = &(*link)->nextIn;
+    *link = arc->nextIn;
     arc->nextOut = graph->freeArc;
     graph->freeArc = arc;
 }
@@ -101,7 +97,7 @@ static __forceinline void ChangeSource(tagARC *arc, tagBLOCK *block, tagFUNC *fu
     }
 }
 
-// @ 0x10106730 open regalloc: the original uses edi for the new block and ebx for the source block across the tail merge; this build allocates them differently.
+// @ 0x10106730 forced 0,1,2,4,7,5,8,11,9,12,13,15,17,18,19,21,22,10,20,6/3,14,16; reg t426 eax; reg t427 eax; reg t431 eax; reg t432 eax; reg arc edx
 tagBLOCK *__fastcall VNF_InsertStmtBlock(tagFUNC *func, tagBLOCK *b, Tuple *t)
 {
     tagBLOCK *split = FgSplitBlock(func, b, t);

@@ -12,7 +12,8 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false      # a build takes 3 to 4 minutes: with frequent merges, cancelling left the page behind for
+                                 # up to 15 minutes. Of the waiting runs GitHub keeps only the newest, so none pile up
 
 jobs:
   build:

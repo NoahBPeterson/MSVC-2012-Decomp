@@ -7,11 +7,11 @@ class TupleType {
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 public:
     unsigned bits;                                      // bits 0..11: the size in bytes, 12..16: the base type
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+    __forceinline unsigned short Size() const { return bits & 0xfff; }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
 };
 
 class Tuple {
@@ -101,22 +101,24 @@ static __forceinline int IsIndirect(Tuple *t)
         return 0;
     return mask;
 }
-// The table of uses. The original loads it again at every place that asks for it: volatile keeps the loads apart.
-static __forceinline SsaDefUses *AllUses() { return *const_cast<SsaDefUses *volatile *>(&tls_114cc); }
-static __forceinline unsigned UseCount(unsigned n) { SsaDefUses *all = AllUses(); return all[n].count; }
+// Where the table of uses is. Going through the address of the variable makes every count load the table again.
+static __forceinline SsaDefUses **UsesTable() { return &tls_114cc; }
+static __forceinline unsigned UseCount(unsigned n) { SsaDefUses **table = UsesTable(); __assume(table != 0); return (*table)[n].count; }
+static __forceinline bool IsRealReg(Tuple *t) { return KindOf(t) == 1 && t->reg && t->reg->kind == 1; }
 // A register the attributes mark as not to be touched.
 static __forceinline bool IsReservedReg(Tuple *t)
 {
-    return t->kind == 1 && t->reg && t->reg->kind == 1 && (RegAttrib[t->reg->number] & 4);
+    return IsRealReg(t) && (RegAttrib[t->reg->number] & 4);
 }
-static __forceinline bool IsRealReg(Tuple *t) { return t->kind == 1 && t->reg && t->reg->kind == 1; }
 static __forceinline bool IsIntConst(Tuple *t) { return KindOf(t) == 7; }
 
+// The variable gives the original's `and eax, 3; cmp al, 2`.
+static __forceinline unsigned char LinkKindOf(Tuple *t) { unsigned kind = t->linkKind; return (unsigned char)kind; }
 // The definition a use is linked to.
 static __forceinline Tuple *DefinitionOf(Tuple *use)
 {
     Tuple *link = LinkOf(use);
-    if (link && link->linkKind == 2)
+    if (link && LinkKindOf(link) == 2)
         return link->ud_link;
     return 0;
 }
@@ -124,12 +126,13 @@ static __forceinline Tuple *DefinitionOf(Tuple *use)
 // Give a register operand another type, and the part of its register that has that size.
 static __forceinline tagSYM *PartOf(Tuple *t, const TupleType &type)
 {
-    tagSYM *whole = &tls_113f4[t->reg->field_c->number];
-    return RegGetSubReg(whole, (type.bits & 0xfff) * 8, 0);
+    unsigned number = t->reg->field_c->number;
+    int bits = (type.bits & 0xfff) * 8;
+    return RegGetSubReg(&tls_113f4[number], bits, 0);
 }
 
 // Turn a mov/add or lea of a value whose 32-bit offset is known into a lea.
-// @ 0x100e7380 open 95% regalloc: the same source shape, frame and calls, but c2 keeps zero in esi and picks other registers for the operands of the first tests, and jumps are placed differently; placing single values with reg, prio and spill halves what differs
+// @ 0x100e7380 forced 0,1,3,4,5,6,7,8,9,10,11,12,16,18,19,20,21,22,23,24,25,27,28,90,91,2~,13,14,15~,29,30,31,32,33,34,35,36,37,38,50,58,59,60,61,62,69,70,71,72,73,74,75,76,77,78,79,80,84,85,86,87,88,89,39,40,41,42,43,44,45,46,47,48,49~,66,68,81,83,51,52,53,54,55,56,57,65,82,67,64,26/17,63; reg _other$1 edx; reg s1995 ecx; reg _offset$1#2 eax
 int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
 {
     if (tls_1073c == 1)
@@ -162,9 +165,9 @@ int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
     if (move->dst->next)
         return 0;
     Tuple *from = move->src;
-    if (!IsRealReg(from))
+    if (!IsRealReg(move->src))
         return 0;
-    if (RegOf(from)->field_28 - RegOf(from)->field_c->field_28)
+    if (RegOf(move->src)->field_28 - RegOf(move->src)->field_c->field_28)
         return 0;
     if (move->field_2c != t->field_2c)
         return 0;
@@ -231,15 +234,15 @@ int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
         address = Tuple::MakeEa(0x4ff, type, 0, (long)offset, NextOf(t->src), move->src);
         address->src->linkKind = 0;
         address->src->set_ssa_DefNo(0);
-        address->src->ud_link = NextOf(t->src)->ud_link;
+        address->src->ud_link = LinkOf(NextOf(t->src));
         address->dst->linkKind = 0;
         address->dst->set_ssa_DefNo(0);
-        address->dst->ud_link = move->src->ud_link;
+        address->dst->ud_link = LinkOf(move->src);
     } else {
         address = Tuple::MakeEa(0x4fe, type, 0, (long)offset, move->src, 0);
         address->src->linkKind = 0;
         address->src->set_ssa_DefNo(0);
-        address->src->ud_link = move->src->ud_link;
+        address->src->ud_link = LinkOf(move->src);
     }
 
     if (HasNext(t->src))

@@ -10,31 +10,38 @@ static __forceinline int EndOf(tagSYM *sym)
     return end < baseEnd ? end : baseEnd;
 }
 
-static __forceinline bool Covers(tagSYM *whole, tagSYM *part)
+// The same three with the offset of the operand's symbol read once, before the loop over the definitions.
+static __forceinline int EndOf(tagSYM *sym, int offset)
 {
-    if (whole->offset <= part->offset && EndOf(whole) >= EndOf(part))
+    int baseEnd = sym->base->size;
+    int end = offset + sym->size;
+    return baseEnd <= end ? baseEnd : end;
+}
+static __forceinline bool CoversAt(tagSYM *whole, tagSYM *part, int offset)
+{
+    if (whole->offset <= offset && EndOf(whole) >= EndOf(part, offset))
         return true;
     return whole->number <= 0x20 && whole->number >= 0x11 && whole->base == part;
 }
-
-static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
+static __forceinline bool OverlapsAt(tagSYM *a, tagSYM *b, int offset)
 {
-    return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
+    return a == b || (a->offset < offset + b->size && offset < a->offset + a->size);
 }
 
-// @ 0x1005e290 open 85% regalloc: same blocks; 0xfff is spilled, the offsets and ends of the two symbols sit in other registers and are added in the other order; register search with and without a guessed profile
+// @ 0x1005e290 open 88% regalloc: same blocks; the operand's offset is read once, before the loop (that gave 3 points). 0xfff is spilled, the ends of the two symbols sit in other registers. A search over register, spill and priority lines stays far from a proof (about 75 instructions), with a guessed profile (`counts entry=1000 fill`) 93% of the instructions agree
 tagOPTRENAME *SsaOptCheckAssociateDef(tagOPTRENAME *ren, Tuple *leaf, Tuple *t, tagBLOCK *block, int hash)
 {
     tagSYM *sym = UnaliasedScalarSym(leaf);
     tagOPTRENAME *top = ren;
     if (top) {
+        int offset = sym->offset;
         do {
             tagSYM *defSym = UnaliasedScalarSym(top->def);
-            if (Covers(defSym, sym))
+            if (CoversAt(defSym, sym, offset))
                 break;
             if (IsWholeReg(defSym))
                 break;
-            if (Overlaps(defSym, sym)) {
+            if (OverlapsAt(defSym, sym, offset)) {
                 if (t->opcode != 0x52a) {
                     SsaOptInsertRho(leaf, t, ren, block);
                     top = SsaOptTos(hash, leaf);
@@ -44,7 +51,7 @@ tagOPTRENAME *SsaOptCheckAssociateDef(tagOPTRENAME *ren, Tuple *leaf, Tuple *t, 
                 if (part) {
                     Tuple *def = part->def;
                     do {
-                        if (Covers(SsaOptUnaliasedScalarSym(def), sym))
+                        if (CoversAt(SsaOptUnaliasedScalarSym(def), sym, offset))
                             return top->parts;
                         part = part->parts;
                     } while (part);

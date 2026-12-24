@@ -1,4 +1,4 @@
-// build: /O2 /Oy-
+// build: ltcg /Oy-
 // Test whether two points-at sets might alias, including stack overlays.
 #include "accessors.h"
 
@@ -48,7 +48,7 @@ struct ThreadState {
     char pad_ec4c[0x30];
     unsigned char compareFields;
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 tagSYMLIST *__fastcall StkGetOverlayedSyms(tagSYM *);
 int __fastcall ItfIsMemberOfPas(tagSYM *, unsigned);
 unsigned char __fastcall ItfIndirPasIsPtr(unsigned);
@@ -59,7 +59,9 @@ static __forceinline unsigned char CommonBits(tagBV *left, tagBV *right)
     unsigned words = (left->bitCount + 63) >> 6;
     unsigned __int64 *x = left->bits;
     for (unsigned i = 0; i < words; ++i) {
-        if (y[i] & x[i])
+        unsigned __int64 leftWord = x[i];
+        unsigned __int64 rightWord = y[i];
+        if (leftWord & rightWord)
             return 1;
     }
     return 0;
@@ -84,36 +86,41 @@ static __forceinline bool IsSpecial(unsigned pas)
     return tls_0.types[BaseSet(pas)] == 1;
 }
 
-// @ 0x100de4f0 open 84% layout: field comparison and field lookups moved away; a is in ebx in the original, in edi in ours, and the loop over the bits differs
+// @ 0x100de4f0 forced 0,1,2,3,4,5,6,7,8,10,11,12,28,29,13,14,15,17,18,20,21,22,23,30,31,9,24,25,26,27,33,34,35,36,37,39,48,53,49,50,51,52~,40,41,42,43,44,45,57,58,59,32,60,61,62,63,38,54,55,56,46,47,64/16,19; lines docs/forced/100de4f0.txt
 int __fastcall ItfPasInterf(unsigned a, unsigned b)
 {
     if (a == 2 || b == 2)
         return 0;
-    if (a == 3) {
-        if (b == 3)
-            return 1;
-        return 0;
-    }
-    if (b == 3)
+    if (a == 3 && b == 3)
+        return 1;
+    if (a == 3 || b == 3)
         return 0;
     if (a == b || a == 1 || b == 1)
         return 1;
     if (a >= tls_0.count) {
         a = FieldOf(a);
-        _ReadWriteBarrier();
+        _ReadWriteBarrier();                // here and below: thread state is read again
         if (b >= tls_0.count && tls_0.compareFields) {
             unsigned other = FieldOf(b);
-            if (tls_0.fields[a].object == tls_0.fields[other].object)
-                return tls_0.fields[a].size + tls_0.fields[a].offset > tls_0.fields[other].offset
-                    && tls_0.fields[other].size + tls_0.fields[other].offset > tls_0.fields[a].offset;
+            unsigned *left = &tls_0.fields[a].object;       // both addresses before the first load
+            unsigned *right = &tls_0.fields[other].object;
+            if (*left == *right) {
+                Field *fields = tls_0.fields;
+                return fields[a].size + fields[a].offset > fields[other].offset
+                    && fields[other].size + fields[other].offset > fields[a].offset;
+            }
         }
         a = tls_0.fields[a].base;
     }
+    _ReadWriteBarrier();
     b = BaseSet(b);
-    int any = CommonBits(tls_0.sets[a], tls_0.sets[b]);
+    _ReadWriteBarrier();
+    tagBV *right = tls_0.sets[b];
+    int any = CommonBits(tls_0.sets[a], right);
     if (any) {
         if (IsSpecial(a) && ItfIndirPasIsPtr(b))
             return 0;
+        _ReadWriteBarrier();
         if (IsSpecial(b) && ItfIndirPasIsPtr(a))
             return 0;
         return 1;

@@ -183,39 +183,43 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
     } else {
         int switchOpen = 0;
         tagSBVNEXTPOS pos;
-        for (unsigned long key = SbvNextEx(targets, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos)) {
+        unsigned long key = SbvNextEx(targets, &pos);
+        if (key != (unsigned long)-1) {
+            // Set once, in front of the loop: a typed access of width 1 sets them for each target.
             unsigned accessCount = count;
             BASE_TYPE_ID_TYPE accessType = type;
             unsigned accessOffset = offset;
-            const unsigned number = SymKeyToSym(key)->number;
-            const unsigned tag = number;
-            BufferMap::const_iterator it = infos->find(tag);
-            __assume(!IsEnd(infos, it));
-            info = *(const ptrInfo *)&it->second;
-            if (Typed && width == 1) {
-                accessOffset = info.dimension;
-                accessType = info.type;
-                accessCount = info.count;
-            }
-            if (!GenNoOp<Op>(number, info, t, width, accessType, accessCount)) {
-                if (!switchOpen) {
-                    text.Append<char *>("switch(");
-                    GenVarUse(address, 1, 1, 0);
-                    text.Append<char *>(") {");
-                    EndLine();
-                    switchOpen = 1;
+            do {
+                const unsigned number = SymKeyToSym(key)->number;
+                const unsigned tag = number;
+                BufferMap::const_iterator it = infos->find(tag);
+                __assume(!IsEnd(infos, it));
+                info = *(const ptrInfo *)&it->second;
+                if (Typed && width == 1) {
+                    accessOffset = info.dimension;
+                    accessType = info.type;
+                    accessCount = info.count;
                 }
-                nothingDone = 0;
-                text.Format("case %d : {", number);
-                EndLine();
-                if (number > bufferCount)
-                    GenSizeCheck<CheckOp>(t, number, accessType, accessCount);
-                Access<Op>(number, info, t, width, accessOffset, accessType, accessCount);
-                if (number > bufferCount)
-                    text.Append<char *>("}");
-                text.Append<char *>("} break;");
-                EndLine();
-            }
+                if (!GenNoOp<Op>(number, info, t, width, accessType, accessCount)) {
+                    if (!switchOpen) {
+                        text.Append<char *>("switch(");
+                        GenVarUse(address, 1, 1, 0);
+                        text.Append<char *>(") {");
+                        EndLine();
+                        switchOpen = 1;
+                    }
+                    nothingDone = 0;
+                    text.Format("case %d : {", number);
+                    EndLine();
+                    if (number > bufferCount)
+                        GenSizeCheck<CheckOp>(t, number, accessType, accessCount);
+                    Access<Op>(number, info, t, width, accessOffset, accessType, accessCount);
+                    if (number > bufferCount)
+                        text.Append<char *>("}");
+                    text.Append<char *>("} break;");
+                    EndLine();
+                }
+            } while ((key = SbvNextEx(0, &pos)) != (unsigned long)-1);
         }
         if (switchOpen)
             text.Append<char *>("}");
@@ -235,7 +239,7 @@ template void DPCCodeEmitter::GenMemoryOp<0>(Tuple *, unsigned, unsigned, BASE_T
 template void DPCCodeEmitter::GenMemoryOp<1>(Tuple *, unsigned, unsigned, BASE_TYPE_ID_TYPE, unsigned);
 // @ 0x10227120 forced conv ??$GenNoOp@$02@DPCCodeEmitter@@IAEHIABUptrInfo@@PAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z dead=4,5,6; conv ??$GenMemoryOp@$02@DPCCodeEmitter@@IAEXIABUptrInfo@@PAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=4,5,6,7; conv ??$GenSizeCheck@$02@DPCCodeEmitter@@IAEXPAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z dead=3,4; frame align pad
 template void DPCCodeEmitter::GenMemoryOp<3>(Tuple *, unsigned, unsigned, BASE_TYPE_ID_TYPE, unsigned);
-// @ 0x102273f0 open 94% schedule: with the unread tuple of GenNoOp dead and frame align pad forced one byte differs: the loop over the targets jumps back behind the copies of offset, type and count, which c2 moves in front of the loop here and not in the original; no spelling of the copies, the loop or an inline body, barriers, asserts or counts changes that
+// @ 0x102273f0 forced conv ??$GenNoOp@$03@DPCCodeEmitter@@IAEHIABUptrInfo@@PAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z dead=3; frame align pad
 template void DPCCodeEmitter::GenMemoryOp<4>(Tuple *, unsigned, unsigned, BASE_TYPE_ID_TYPE, unsigned);
-// @ 0x10227710 open 94% schedule: with the unread tuple of GenNoOp dead and frame align pad forced one byte differs: the loop over the targets jumps back behind the copies of offset, type and count, which c2 moves in front of the loop here and not in the original; no spelling of the copies, the loop or an inline body, barriers, asserts or counts changes that
+// @ 0x10227710 forced conv ??$GenNoOp@$04@DPCCodeEmitter@@IAEHIABUptrInfo@@PAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z dead=3; frame align pad
 template void DPCCodeEmitter::GenMemoryOp<5>(Tuple *, unsigned, unsigned, BASE_TYPE_ID_TYPE, unsigned);

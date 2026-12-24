@@ -81,16 +81,23 @@ __declspec(noinline) int DPCCodeEmitter::IsTuplePtr(Tuple *t)
     return result;
 }
 
+// The assertion after the read keeps c2 from sharing the zero of the test with the later ones: `cmp [field_3c], 0`.
+static __forceinline int ConditionOperand(const Tuple *t)
+{
+    int operand = t->field_3c;
+    __assume(t != 0);
+    return operand;
+}
 static __forceinline bool HasCondition(const Tuple *t)
 {
     return t->kind == 0x11 &&
-        (t->field_3c || t->opcode == 0x54d ||
+        (ConditionOperand(t) || t->opcode == 0x54d ||
          (t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f &&
           t->opcode != 0x6ae && t->opcode != 0x6af));
 }
 
 // A comparison whose only use is the select behind it is written into that one: there `inSelect` is set.
-// @ 0x10231e10 open 90% schedule: with frame align pad forced one thing differs: c2 loads the zero that later compares and pushes share (xor edx, edx) in front of the test for a conditional branch here and behind it in the original, which compares field_3c with an immediate; no spelling of that test, the condition or the mode, barriers, priorities or fit changes that
+// @ 0x10231e10 forced frame align pad
 void DPCCodeEmitter::GenOpCmp(Tuple *t, int declare, int isUnsigned, int inSelect)
 {
     int inlined = 0;

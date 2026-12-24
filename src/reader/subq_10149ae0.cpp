@@ -175,10 +175,12 @@ static __forceinline bool IsFloat(Tuple *t)
     return IsBase(t, 5) || IsBase(t, 0xc) && SizeOf(t) <= 16 || IsBase(t, 0xd) && SizeOf(t) <= 16 ||
            IsBase(t, 0xe) && SizeOf(t) <= 16;
 }
+static __forceinline unsigned TypeBitsOf(Tuple *t) { return *(volatile unsigned *)&t->type.bits; }
 static __forceinline tagSYM *SymOf(Tuple *t) { _ReadWriteBarrier(); return t->sym; }
 static __forceinline InstrTuple *DefinitionOf(tagSYM *sym) { return *(InstrTuple *volatile *)&sym->definition; }
 static __forceinline Tuple *SourceOf(InstrTuple *t) { _ReadWriteBarrier(); return t->src; }
-static __forceinline bool SameSize(TupleType a, TupleType b) { return ((a.bits ^ b.bits) & 0xfff) == 0; }
+struct SizeField { unsigned short size : 12; unsigned short rest : 4; };     // compared as 16-bit words
+static __forceinline bool SameSize(const TupleType &a, const TupleType &b) { return ((SizeField *)&a)->size == ((SizeField *)&b)->size; }
 
 // t is the register that an instruction with this opcode makes.
 static __forceinline bool IsMadeBy(Tuple *t, unsigned long opcode)
@@ -217,7 +219,7 @@ static __forceinline InstrTuple *ConvertInline(TupleType type, Tuple *leaf, Tupl
     return t;
 }
 
-// @ 0x10149ae0 open 83% regalloc: every branch and call of the original is here. Left: the original keeps `type` in esi and a copy in edi, 1 in edx, and the leaf, `where`, the result, 0xfff and the base type of `type` in the frame (0x1c bytes); ours keeps the base type and the leaf in registers. Not tried: a profile (counts) for its cold branches
+// @ 0x10149ae0 open 83% regalloc: every branch and call of the original is here. Left: the original keeps `type` in esi and a copy in edi, 1 in edx, and the leaf, `where`, the result, 0xfff and the base type of `type` in the frame (0x1c bytes); ours keeps the base type and the leaf in registers. Its nine stores of 0xfff to the frame and seven `and ax, [frame]` are that constant without a register. Tried: guessed counts, priorities and registers by random search (750 builds) with frame align on: still about 315 instructions differ
 Tuple *RdrAddCvts(Tuple **leafPtr, TupleType type, Tuple **where)
 {
     Tuple *result = 0;
@@ -247,7 +249,7 @@ Tuple *RdrAddCvts(Tuple **leafPtr, TupleType type, Tuple **where)
     }
 
     Tuple *leaf = Leaf(leafPtr);
-    if (type.bits == leaf->type.bits)
+    if (type.bits == TypeBitsOf(leaf))
         return 0;
 
     if (type.IsMultiByte() || leaf->type.IsMultiByte()) {

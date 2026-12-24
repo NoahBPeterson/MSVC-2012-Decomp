@@ -53,7 +53,7 @@ void SzoResetLeafHiZero(Tuple *);
 int SmdOpcodeIsShift(Tuple *);
 extern const unsigned g_103f337c;
 
-// @ 0x101422a0 open 91% regalloc: extra spill comparing the two widths and the narrowing arm remains inline
+// @ 0x101422a0 forced 0,1,14,15,2,7,8,10,11,13,12,9/3,4,5,6; prio _t$1 last; reg _t$1#1 ebx; reg _to$1 ebx; cse L22#2 off; order 2 7 < 4 < 8 < 6
 int __fastcall SzoUnnecessaryConvert(Tuple *t)
 {
     Tuple *src = t->src;
@@ -79,11 +79,11 @@ int __fastcall SzoUnnecessaryConvert(Tuple *t)
     return SzoFindHighZero(src->sym, bits) != 0;
 }
 
-// @ 0x10142070 open 88% regalloc: keeps the size in esi instead of the type bits and passes the unused alignment to Init
+// @ 0x10142070 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg _next$1 ecx
 void __fastcall SzoResizeInstr(Tuple *t, int n)
 {
-    TupleType type(t->type.base(), n);
-    t->type = type;
+    t->type = TupleType(t->type.base(), n);
+    TupleType type = t->type;
     // A sentinel destination is left alone. Its sources can still change.
     if (t->dst->type.bits != g_103f337c) {
         int defined = t->dst->sym->definition != 0;
@@ -108,7 +108,7 @@ void __fastcall SzoResizeInstr(Tuple *t, int n)
     }
 }
 
-// @ 0x10142170 open 83% frame: missing eight-byte stack alignment, different spill for the saved extent and different order of the wide symbol paths
+// @ 0x10142170 open 85% regalloc: with frame align on and prio _size$1 last all that is left besides the block order is that the two copies of the size into oldSize come from its register, where the original loads them from its stack slot
 Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int offset)
 {
     int restore = 0;
@@ -119,12 +119,13 @@ Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int offset)
         tagSYM *base = t->sym->base;
         // Carry the old base's extent across SymMakeEquiv only when the
         // widened symbol runs past a flagged base.
-        int oldSize = size;
+        int oldSize;
         if ((base->flags & 0x20) && t->sym->offset + size > base->size) {
             base->flags &= ~0x20;
-            if (base->kind == 3)
-                oldSize = base->field_2c;
+            oldSize = base->kind == 3 ? base->field_2c : size;
             restore = 1;
+        } else {
+            oldSize = size;
         }
         Tuple *definition = t->sym->definition;
         t->sym = SymMakeEquiv(t->sym, type, size, offset);

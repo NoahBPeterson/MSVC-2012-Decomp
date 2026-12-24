@@ -93,14 +93,27 @@ unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
     return bit;
 }
 
+// The accessors keep each read of the node apart; the test for null compares with the register that holds zero.
+static __forceinline tagSBV *NodeOf(ThreadState *state)
+{
+    tagSBV *node = state->node;
+    __assume(state != 0);
+    return node;
+}
+static __forceinline bool HasNode(ThreadState *state)
+{
+    __assume(state != 0);
+    return state->node != 0;
+}
+
 // Read the upper half only if the lower one is zero.
-// @ 0x100e28f0 open 85% regalloc: with `copyprop L5#7 off; copyprop L15#5 off; layout 0,3,8,10,11,13,14,15,16,1,7,4,6,5,9,2,12` one instruction is left: `test eax, eax` where the original compares with the zero in edi
+// @ 0x100e28f0 forced 0,3,8,10,11,13,14,15,16,1,7,4,6,5,9,2,12
 unsigned long SbvNext(tagBV *bv)
 {
     if (bv) {
         tls_0.node = bv->head;
-        if (tls_0.node)
-            tls_0.remaining.bits = tls_0.node->bits;
+        if (HasNode(&tls_0))
+            tls_0.remaining.bits = NodeOf(&tls_0)->bits;
         else
             tls_0.remaining.bits = 0;
     } else if (!tls_0.remaining.bits) {
@@ -108,9 +121,9 @@ unsigned long SbvNext(tagBV *bv)
             return ~0UL;
         _ReadWriteBarrier();
         tls_0.node = tls_0.node->next;
-        if (!tls_0.node)
+        if (!NodeOf(&tls_0))
             return ~0UL;
-        tls_0.remaining.bits = tls_0.node->bits;
+        tls_0.remaining.bits = NodeOf(&tls_0)->bits;
     }
     unsigned long word = tls_0.remaining.halves.low;
     unsigned long bit = 0;

@@ -199,9 +199,17 @@ static __forceinline void SetLineChecked(tagFUNC *func, Tuple *t)
         tls.absoluteLine = LineOf(t) + func->baseLine;
 }
 
+// The flags are read into a local: they are a value of their own until the registers are chosen, which keeps `block` from
+// being held in eax around the instruction loop. The original loads it at the loop's test only.
+static __forceinline bool IsInstr(Tuple *t)
+{
+    unsigned char flags = t->flags;
+    return (flags & 1) != 0;
+}
+
 // Gives every reference of a split globreg the piece that is live there, and makes the pieces. `available` has the
 // numbers of all the pieces that may be live into a block.
-// @ 0x101bb100 open 97% regalloc: the slots of live and block are swapped, and block is loaded into eax before the test of the instruction loop as well as at its end. A guessed profile (speed off; counts, about 10 instructions left) gives the slots but not that load; register and priority lines on top of it change nothing.
+// @ 0x101bb100 forced counts entry=0 fill; speed off
 void __fastcall RewriteSplitGlobregs(tagFUNC *func, tagCOBLOCKLIST *list, tagBV *available)
 {
     tagBV *live = NewSet();
@@ -214,7 +222,7 @@ void __fastcall RewriteSplitGlobregs(tagFUNC *func, tagCOBLOCKLIST *list, tagBV 
         SbvCopy(live, available);
         SbvAnd(live, block->liveIn);
         for (Tuple *t = block->first; t != block->last; t = t->next) {
-            if (!(t->flags & 1)) {
+            if (!IsInstr(t)) {
                 if (t->kind != 0x1b)
                     continue;
                 for (tagGLOBLIST *g = t->splits; g; g = g->next) {

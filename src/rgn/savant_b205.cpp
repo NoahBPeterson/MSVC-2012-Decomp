@@ -2,6 +2,8 @@
 // each function needs is declared here.
 // build: ltcg
 #include "tuple.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
@@ -109,9 +111,16 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
 extern tagCALLGRAPHCALLSITE *g_103e5f4c;
 
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_854;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
+
+// The thread's state from the offset where this file's own variables start in a whole-program link.
+struct ThreadState {
+    char field_0[0x850 - 0x130];
+    tagMOD *module;                                 // 0x850
+    int field_854;                                  // 0x854
+    char field_858[0xdd24 - 0x858];
+    tagSYMBOL *walked;                              // 0xdd24
+};
+extern __declspec(thread) ThreadState tls_130;
 
 tagSYMBOL *__fastcall symlook(unsigned long key, tagMOD *mod);
 tagCALLGRAPHEDGE *__fastcall CgAddCallEdgeInteral(tagCALLGRAPHNODE *caller, tagSYMBOL *callee, int flag);
@@ -151,25 +160,28 @@ static __forceinline tagSYMBOL *ResolveWeak(CgWeakRef *ref, tagSYMBOL *sym, tagM
 void __fastcall Seen(tagSYMBOL **symbol);
 void __fastcall NoteWalk()
 {
-    Seen(&tls_dd24);
+    Seen(&tls_130.walked);
 }
 
 // Builds the call graph: one node per entry, its weak references resolved, the
 // call edges and call sites made, then the graph ordered.
-// @ 0x10115bb0 open 87% regalloc: with the stack padding, the pool argument of MscListNew left out and the block order forced, two things stay: the original copies the module into a second register (mov edx, eax) and goes on with the first, and it reloads the TLS base before it tests the next node
+// @ 0x10115bb0 forced 0,1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,28,29,30,31,32,34,36,37,38,43,23,26,27,24,25,4,33,20,35/39,40,41,42; frame align pad; conv ??$MscListNew@UtagCALLGRAPHCALLSITE@@@@YIPAUtagCALLGRAPHCALLSITE@@HPAPAU0@@Z dead=0; copyprop L4#1 off; copyprop L14#5 off
 void __fastcall CgBuildCallGraph()
 {
-    unsigned int count = 0;
+    unsigned int count;
+    unsigned int n = 0;                             // read back at the end of each round, before the test
+    count = n;
     tagCALLGRAPHNODE *node = CGnodes.value;
     while (node) {
-        count++;
+        n++;
+        count = n;
         if (Ltcg.value)
             node->field_96 = getmem(0x12, 0x20);
         else
             node->field_96 = 0;
-        tagMOD *mod = node->symbol->module;
-        tls_850 = mod;
-        tls_854 = mod->field_4;
+        tls_130.module = node->symbol->module;
+        tagMOD *mod = tls_130.module;
+        tls_130.field_854 = tls_130.module->field_4;
         int index = 0;
         for (CgWeakRef *wl = node->weakRefs; wl; wl = wl->next) {
             tagSYMBOL *sym = wl->symbol;
@@ -189,7 +201,7 @@ void __fastcall CgBuildCallGraph()
                     tagCALLGRAPHEDGE *edge = CgAddCallEdgeInteral(node, sym, 0);
                     if (edge) {
                         tagCALLGRAPHCALLSITE *site =
-                            MscListNew<tagCALLGRAPHCALLSITE>(0, &g_103e5f4c);
+                            MscListNew<tagCALLGRAPHCALLSITE>(0x1e, &g_103e5f4c);
                         site->next = edge->callSites;
                         edge->callSites = site;
                         site->position = (unsigned short)index;
@@ -199,6 +211,7 @@ void __fastcall CgBuildCallGraph()
                 }
             } else {
                 wl->symbol = sym;
+                _ReadWriteBarrier();                // the original stores before it reads Ltcg
                 if (!Ltcg.value && sym->kind == 1)
                     InterlockedSaturatedAdd16(&sym->field_5d, wl->count);
                 if (!(sym->attributes & 0x400))
@@ -208,6 +221,7 @@ void __fastcall CgBuildCallGraph()
         node->field_f4 = (unsigned short)(index + 1);
         node->field_f6 = (unsigned short)(index + 1);
         node = node->next;
+        n = count;
     }
     if (OptRef.value)
         CgRemoveUnreachable();
@@ -222,9 +236,9 @@ void __fastcall CgBuildCallGraph()
     if (PogoMasterFlag.value) {
         CGnodes.value = 0;
         tagCALLGRAPHNODE **link = &CGnodes.value;
-        for (tls_dd24 = Eentry_list.value; tls_dd24; tls_dd24 = tls_dd24->field_80) {
-            tagCALLGRAPHNODE *n = (tagCALLGRAPHNODE *)tls_dd24->entry;
-            tls_dd24->field_8e = 0;
+        for (tls_130.walked = Eentry_list.value; tls_130.walked; tls_130.walked = tls_130.walked->field_80) {
+            tagCALLGRAPHNODE *n = (tagCALLGRAPHNODE *)tls_130.walked->entry;
+            tls_130.walked->field_8e = 0;
             *link = n;
             link = &n->next;
         }

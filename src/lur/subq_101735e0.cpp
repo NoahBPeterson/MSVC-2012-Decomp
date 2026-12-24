@@ -1,4 +1,3 @@
-// build: ltcg /Ob1
 // Decides whether the trip count needs a zero-trip test of its own. None is needed where a constant start or limit
 // next to the step already shows that the loop runs.
 class Tuple {
@@ -24,7 +23,7 @@ struct tagLOOP {
     tagLUR *lur;                    // 0x40
 };
 
-// @ 0x101735e0 open 96% regalloc: whole body; with prio _first64$1 last and csplit _size$1 all registers agree but one: the original reads the condition into dl, not ah, before the second comparison; the block order (profiled) was not forced
+// @ 0x101735e0 forced 0,1,2,4,5,6,8,10,11,19,20,21,22,23,58,60,61,12,14,15,17,18,27,59,33,34,40,41,43,44,56,57,13,24,25,26,16,7,45,51,52,53,54,55,9,35,37,38,39~,3,42~,28,30,31,32,36~,29~,46,47,48/49,50
 int LurNeedDuplicateZeroTripTest(tagLOOP *loop, unsigned char condition, unsigned char le, unsigned char lt,
                                  unsigned char ge, unsigned char gt)
 {
@@ -53,54 +52,38 @@ int LurNeedDuplicateZeroTripTest(tagLOOP *loop, unsigned char condition, unsigne
     }
     if (condition == le) {
         if (first->kind == 7) {
-            if (size == 4 && first32 == step32)
-                return 0;
-            if (size == 8 && first64 == step64)
+            if ((size == 4 && first32 == step32) || (size == 8 && first64 == step64))
                 return 0;
         }
         if (limit->kind == 7) {
-            if (size == 4 && limit32 + step32 == 0)
-                return 0;
-            if (size == 8 && limit64 + step64 == 0)
+            if ((size == 4 && limit32 + step32 == 0) || (size == 8 && limit64 + step64 == 0))
                 return 0;
         }
     } else if (condition == lt) {
         if (first->kind == 7) {
-            if (size == 4 && first32 + 1 == step32)
-                return 0;
-            if (size == 8 && first64 + 1 == step64)
+            if ((size == 4 && first32 + 1 == step32) || (size == 8 && first64 + 1 == step64))
                 return 0;
         }
         if (limit->kind == 7) {
-            if (size == 4 && limit32 + step32 == 1)
-                return 0;
-            if (size == 8 && limit64 + step64 == 1)
+            if ((size == 4 && limit32 + step32 == 1) || (size == 8 && limit64 + step64 == 1))
                 return 0;
         }
     } else if (condition == ge) {
         if (first->kind == 7) {
-            if (size == 4 && first32 == step32)
-                return 0;
-            if (size == 8 && first64 == step64)
+            if ((size == 4 && first32 == step32) || (size == 8 && first64 == step64))
                 return 0;
         }
         if (limit->kind == 7) {
-            if (size == 4 && limit32 + step32 == 0)
-                return 0;
-            if (size == 8 && limit64 + step64 == 0)
+            if ((size == 4 && limit32 + step32 == 0) || (size == 8 && limit64 + step64 == 0))
                 return 0;
         }
     } else {
         if (first->kind == 7) {
-            if (size == 4 && first32 == step32 + 1)
-                return 0;
-            if (size == 8 && first64 == step64 + 1)
+            if ((size == 4 && first32 == step32 + 1) || (size == 8 && first64 == step64 + 1))
                 return 0;
         }
         if (limit->kind == 7) {
-            if (size == 4 && limit32 + 1 + step32 == 0)
-                return 0;
-            if (size == 8 && limit64 + 1 + step64 == 0)
+            if ((size == 4 && limit32 + 1 + step32 == 0) || (size == 8 && limit64 + 1 + step64 == 0))
                 return 0;
         }
     }

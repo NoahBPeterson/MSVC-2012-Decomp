@@ -15,18 +15,19 @@ enum {
 };
 
 // Copies `n` bytes that were just read at sig + at.
-#define COPY_BYTES(n)                             \
-    {                                             \
-        unsigned long end = *used;                \
-        memcpy((void *)(out + end), sig + at, n); \
-        at += n;                                  \
-        *used = end + n;                          \
+#define COPY_BYTES(n)                               \
+    {                                               \
+        memcpy((void *)(out + *used), sig + at, n); \
+        at += n;                                    \
+        *used += n;                                 \
     }
 
-// @ 0x101eecb0 open 98% regalloc: with `frame align pad` all but the copy of an array's rank agrees: the original leaves `end` there without a register (add ecx, [edi] ... add [edi], eax) and keeps `at` in esi, ours takes esi for `end`; the two one-call cases also stand in the other order. Direct use of *used for the rank, a local for the pointer, __assume and forced spill, prio, recalcload and swap lines did not give both
+// @ 0x101eecb0 forced frame align pad
 unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
-                                    const unsigned char *out, unsigned long size, unsigned long *used)
+                                    const unsigned char *out, unsigned long size, unsigned long *count)
 {
+    // restrict: the original keeps *used over memcpy, probably because the whole-program link saw every caller
+    unsigned long *__restrict used = count;
     unsigned long data = 0;
     unsigned long at = IMetaCopyElementType(to, from, sig, out, size, used, (CorElementType *)&data);
     int type = data;
@@ -36,14 +37,17 @@ unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, 
         switch (type) {
         default:
             VERIFY_AT(0xafd, 0);
-        case TYPE_PTR:
-        case TYPE_BYREF:
-        case TYPE_SZARRAY:
-            at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
-            break;
         case ELEMENT_TYPE_VALUETYPE:
         case TYPE_CLASS:
             at += IMetaCopySigToken(to, from, sig + at, out, size - at, used);
+            break;
+        // a case of its own: with TYPE_PTR's labels the block of both stands further down
+        case TYPE_SZARRAY:
+            at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
+            break;
+        case TYPE_PTR:
+        case TYPE_BYREF:
+            at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
             break;
         case TYPE_FNPTR:
             n = CorSigUncompressData(sig + at, &data);          // calling convention
@@ -51,7 +55,7 @@ unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, 
             n = CorSigUncompressData(sig + at, &data);          // number of parameters
             COPY_BYTES(n);
             at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
-            for (unsigned long count = data; count; count--)
+            for (unsigned long left = data; left; left--)
                 at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
             break;
         case ELEMENT_TYPE_ARRAY: {
@@ -68,7 +72,7 @@ unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, 
             }
             n = CorSigUncompressData(sig + at, &data);          // lower bounds
             COPY_BYTES(n);
-            for (unsigned long count = data; count; count--) {
+            for (unsigned long left = data; left; left--) {
                 int bound;
                 n = CorSigUncompressSignedInt(sig + at, &bound);
                 COPY_BYTES(n);
@@ -86,7 +90,7 @@ unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, 
             at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
             n = CorSigUncompressData(sig + at, &data);          // number of arguments
             COPY_BYTES(n);
-            for (unsigned long count = data; count; count--)
+            for (unsigned long left = data; left; left--)
                 at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
             break;
         }

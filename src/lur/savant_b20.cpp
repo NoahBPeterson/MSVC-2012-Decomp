@@ -2,9 +2,6 @@
 // Functions of mdmisc.obj and lur.obj reconstructed from their disassembly.
 #include "tuple.h"
 #include "sym.h"
-#include "accessors.h"
-
-CHECKED_READ(opcode)
 
 struct tagFUNCDATA;
 struct DATABUF;
@@ -53,7 +50,7 @@ static __forceinline unsigned long MapOpcodeInline(unsigned long opcode)
     return opcode;
 }
 
-// Which of the short jumps and calls the opcodes 0x83 to 0x140 are not.
+// Whether the target is the address of a label.
 static __forceinline bool IsLabel(Tuple *src)
 {
     __assume(src != 0);
@@ -65,25 +62,10 @@ static __forceinline bool HasOpcode(Tuple *t, unsigned long opcode)
     return *(volatile int *)&t->opcode == opcode;
 }
 
-static __forceinline unsigned long Same(unsigned long v)
-{
-    __assume(v < 0x4f7);
-    return v;
-}
-
-static __forceinline bool InMiddle(unsigned long op)
-{
-    if (op < 0x83)
-        return false;
-    if (op >= 0x141)
-        return false;
-    return true;
-}
-
-// @ 0x100c0780 open 84% regalloc: 90% with conv of decode dead 0, a guessed profile and size in edx; left are the slot of the saved pointer, the copy of the opcode the switch uses and the order of its tests
+// @ 0x100c0780 forced 0,1,2,4,5,6,7,8,9,10,11,12,21,22,23,24,26,27,28,25,3,15,16,17,18,19,20,31,30,32,33/13,14,29,34; conv ?decode@@YIHPAUtagFUNC@@PAVTuple@@PADJHPAUtagSYMBOL@@PAUDATABUF@@@Z dead=0; counts entry=1000 fill @3=1 @4=5 L4=1/1000 L5=1/10 L6=1/50 L25=100/1 L27=1/5 L30=1/50 L30#2=1000/1 v@1=1:3,2:7,4:8,6:9,8:10,9:10000,10:6,11:4; frame align pad; reg s24 ecx; reg _state$1 ecx; reg _size$1 edx; reg t380 eax
 void __fastcall MdPrepAdjustBranchLength(tagFUNC *func)
 {
-    char buf[0x44];
+    char buf[0x40];
     char *saved = func->field_74;
     for (Tuple *t = func->field_8->blocks->first; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR) {
@@ -93,18 +75,14 @@ void __fastcall MdPrepAdjustBranchLength(tagFUNC *func)
                 else if (HasOpcode(t, 0x103))
                     t->opcode = MapOpcode(0x107);
             }
-            unsigned long op = t->opcode, which = Same(op);
-            if (InMiddle(which)) {
-                op = 0x4f6;
-            } else {
-                switch (which) {
-                case 0x7e: t->opcode = MapOpcode(0x13b); break;
-                case 0x80: t->opcode = MapOpcode(0x1d4); break;
-                case 0x81: t->opcode = MapOpcode(0x1fd); break;
-                case 0x82: t->opcode = MapOpcode(0x212); break;
-                case 0x141: t->opcode = MapOpcode(0x13d); break;
-                default: op = 0x4f6; break;
-                }
+            unsigned long op = t->opcode;
+            switch ((unsigned long)t->opcode) {
+            case 0x7e: t->opcode = MapOpcode(0x13b); break;
+            case 0x80: t->opcode = MapOpcode(0x1d4); break;
+            case 0x81: t->opcode = MapOpcode(0x1fd); break;
+            case 0x82: t->opcode = MapOpcode(0x212); break;
+            case 0x141: t->opcode = MapOpcode(0x13d); break;
+            default: op = 0x4f6; break;
             }
             unsigned long mapped = t->opcode;
             int size = decode(func, t, buf, 0, 0, 0, 0);

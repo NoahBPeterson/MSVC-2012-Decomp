@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101e4d80  open  99% schedule: with conv ?SsaOptimizeWriteThru@@YIHPAVTuple@@00H@Z dead=1; speed off; counts entry=0 bi@73.0=0:0:0 fill; frame align pad the slots match; the original stores the list back into uses and tests it before the first loop, ours drops that store and jumps to the loop test

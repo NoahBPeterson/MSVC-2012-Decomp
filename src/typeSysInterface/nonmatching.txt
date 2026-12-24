@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10190590  open  97% regalloc: table stays in esi instead of edi and the recursive result uses edi rather than ebx

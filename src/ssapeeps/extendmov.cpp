@@ -55,17 +55,31 @@ struct CompilerState {
 };
 extern __declspec(thread) CompilerState tls_8;
 
+// The assertion after the read keeps the number a value of its own, read before the table's address.
+static __forceinline unsigned NumberOf(tagSYM *reg)
+{
+    unsigned number = reg->info->number;
+    __assume(reg != 0);
+    return number;
+}
+
+// The symbol of a register, by its number.
+static __forceinline tagSYM *RegisterSymbol(unsigned number)
+{
+    CompilerState *state = &tls_8;
+    __assume(state != 0);
+    return &state->registers[number];
+}
+
 // Changes a move into an eight-byte sign or zero extension from the four-byte register.
-// @ 0x101add10 open 82% regalloc: the original keeps t in [ebp-4] and gives ebx to dst, edi to the register symbol; Init ignores its last argument (conv dead=3)
+// @ 0x101add10 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad
 void PpSsaExtendMov(Tuple *t)
 {
     t->opcode = MapOpcode(0x161);
     TupleType type = TupleType::Make((TyBaseType)((t->type.bits >> 12) & 0x1f), 8);
     Tuple *dst = t->dst;
+    unsigned number = NumberOf(dst->reg);
     t->type = type;
-    CompilerState *state = &tls_8;
-    __assume(state != 0);
-    tagSYM *reg = &state->registers[dst->reg->info->number];
-    dst->reg = RegGetSubReg(reg, 0x40, 0);
+    dst->reg = RegGetSubReg(RegisterSymbol(number), 0x40, 0);
     SzoRetypeLeaf(t->dst, type, 0);
 }

@@ -121,10 +121,7 @@ static __forceinline bool FindClearedPart(__int64 mask, TupleType type, int size
     return false;
 }
 
-// With the block order, `frame align pad`, `spill k0x510`, `spill k0` and a few registers forced, two things still differ:
-// the original keeps the slot of the new type's temporary in that of `tree` (c2force: the temporary is live from the start,
-// because nothing sets it before Init), and it stores `mask` in the AND case after clearing `value`, not at the load.
-// @ 0x10170680 open 97% regalloc: the temporary TupleType has a stack slot of its own, mask is stored at its load; layout: the rest is register choices and the block order, which forcing gives
+// @ 0x10170680 open 97% regalloc: with conv Init dead=3, spill k0x510 and reg t638 edx four things still differ (block order left out): the original keeps `mask` in the stack slot too and gives esi to the low half of the shifted constant, tests the AND case's constant in eax before it copies it to esi, pushes 0 for MakeIntConst where ours pushes edi (value, known to be 0), and reads the symbol's kind through eax. Tried one at a time: esi, eax and first place for every variable, every cse and copyprop site off, mask set before or after the test, frame align pad (makes the frame too large)
 Tuple *OptBitfieldStores(Tuple *t, Tuple **address)
 {
     ThreadState *state = &tls_8;
@@ -188,13 +185,12 @@ Tuple *OptBitfieldStores(Tuple *t, Tuple **address)
     if (mask->kind != KIND_CONST)
         return 0;
     int size = load->type.size;
-    TupleType type = load->type;
     __int64 kept = mask->value;
     if (kept & valueBits)
         return 0;
     int offset;
     int bytes;
-    if (!FindClearedPart(kept, type, size, offset, bytes))
+    if (!FindClearedPart(kept, load->type, size, offset, bytes))
         return 0;
 
     Tuple *stored;
