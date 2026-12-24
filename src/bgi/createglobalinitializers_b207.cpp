@@ -32,6 +32,7 @@ __declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)
     return !_interlockedbittestandset((long *)&sym->field_36, 0);
 }
 
+// The __assume keeps the address a separate value (`lea` after `inc edx`); without it c2 writes `add` before it.
 static __forceinline unsigned short *References(tagSYMBOL *sym) { unsigned short *p = &((GuardedSymbol *)sym)->references; __assume(sym != 0); return p; }
 static __forceinline void AddReference(tagSYMBOL *sym) { InterlockedSaturatedAdd16(References(sym), 1); }
 
