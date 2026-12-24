@@ -1,0 +1,14 @@
+# und_name_aux (src/p2symtab/subq_101193c0.cpp): the managed names cold, as in the original; then what the allocator made of its profile
+speed ?und_name_aux@@YIPADPAUtagSYMBOL@@HH@Z off
+counts ?und_name_aux@@YIPADPAUtagSYMBOL@@HH@Z entry=100000 fill L3#1=1/0
+counts ?NameOf@@YIPADPAUtagSYMBOL@@HH@Z L12#1=1/0 L14#1=1/1 L18#1=9/1 L20#1=9/1 L20#2=1/0
+counts ?PlainName@@YIPADPAUtagSYMBOL@@PAD@Z L27#1=1/0 L32#1=1/0 L48#1=1/1 L48#2=1/1 L50#1=9/1 L50#2=1/1
+counts ?IsLocalFunction@@YI_NPAUtagSYMBOL@@@Z L55#1=1/9 L57#1=0/1 L57#2=0/1
+counts ?InScope@@YI_NPAUtagSYMBOL@@I@Z @1=1 @2=0
+cse ?und_name_aux@@YIPADPAUtagSYMBOL@@HH@Z L5#30 off
+cse ?und_name_aux@@YIPADPAUtagSYMBOL@@HH@Z L5#76 off
+prio ?und_name_aux@@YIPADPAUtagSYMBOL@@HH@Z _part$1 first
+cse ?und_name_aux@@YIPADPAUtagSYMBOL@@HH@Z L5#35 off
+reg ?und_name_aux@@YIPADPAUtagSYMBOL@@HH@Z _dot$1 eax
+cse ?und_name_aux@@YIPADPAUtagSYMBOL@@HH@Z L5#63 off
+cse ?und_name_aux@@YIPADPAUtagSYMBOL@@HH@Z L5#68 off

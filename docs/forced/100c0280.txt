@@ -1,0 +1,10 @@
+# GdfInsertAssertions (src/globopt/savant_s6.cpp): built for speed; which values get the registers that live across the calls
+speed ?GdfInsertAssertions@@YIXPAUtagFUNC@@@Z on ncolor=off
+cse ?GdfInsertAssertions@@YIXPAUtagFUNC@@@Z L17#5 off
+prio ?GdfInsertAssertions@@YIXPAUtagFUNC@@@Z _func$1 last
+prio ?GdfInsertAssertions@@YIXPAUtagFUNC@@@Z _operand$1 first
+reg ?GdfInsertAssertions@@YIXPAUtagFUNC@@@Z _sym$1 edx
+recalc ?GdfInsertAssertions@@YIXPAUtagFUNC@@@Z _opcode$1 off
+reg ?GdfInsertAssertions@@YIXPAUtagFUNC@@@Z s370 ecx
+reg ?GdfInsertAssertions@@YIXPAUtagFUNC@@@Z t712 edx
+reg ?GdfInsertAssertions@@YIXPAUtagFUNC@@@Z __tls_array$1 edx

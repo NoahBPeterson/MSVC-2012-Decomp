@@ -1,0 +1,9 @@
+# EncLengthenBranches (src/encode/subq_1011b560.cpp). The profile is a guess: most tuples are ordinary instructions,
+# alignment tuples are rare, 0x59c and 0x59f never come. The block order stands in the marker.
+cse ?EncLengthenBranches@@YIXPAUtagFUNC@@@Z L43#2 off
+reg ?EncLengthenBranches@@YIXPAUtagFUNC@@@Z t471 ecx
+counts ?EncLengthenBranches@@YIXPAUtagFUNC@@@Z entry=1000 fill bi@1.0=0:0:0 @1=10 @2=0 @5=990 @6=10 @9=10 @10=30 @13=10 @14=0 @17=10 @18=0 @21=10 @22=10 @25=10 @26=30 @29=30 @30=10 @37=90 @38=10 @45=0 @46=10 @49=10 @50=30 @53=10 @54=30 @57=10 @58=30 @61=10 @62=30 @65=10 @66=30 @73=10 @74=30 @77=10 @78=30 @81=990 @82=10 @85=90 @86=10 @89=10 @90=10 @93=990 @94=10 @97=10 @98=30 @101=10 @102=30 @105=10 @106=10 @109=90 @110=10 @113=990 @114=10 @125=10 @126=10 @129=10 @130=10 @133=990 @134=10 @137=10 @138=90 @145=10 @146=10
+frame ?EncLengthenBranches@@YIXPAUtagFUNC@@@Z align pad
+copyprop ?EncLengthenBranches@@YIXPAUtagFUNC@@@Z L69#1 off
+prio ?EncLengthenBranches@@YIXPAUtagFUNC@@@Z _next$1 first
+prio ?EncLengthenBranches@@YIXPAUtagFUNC@@@Z t470 first
