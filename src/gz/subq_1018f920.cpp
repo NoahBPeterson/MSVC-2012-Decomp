@@ -1,4 +1,4 @@
-// @ 0x1018f920 open 93% layout: x
+// @ 0x1018f920 open 94% layout: 14 of the 19 missing instructions are jumps; with the block order and cur in esi forced the size is 1238 of 1233 bytes, and registers and stack slots still differ (leaf->sym, indexOf, count)
 // build: ltcg
 // build: /GS
 // gz.obj: insert the /RTCu runtime checks into a function: a flag per tracked local,
@@ -124,10 +124,15 @@ extern void __fastcall RtcUninitUse(Tuple *, int, tagSYM *);
 extern void __fastcall RtcUninitDef(Tuple *, int, tagSYM *);
 
 CHECKED_READ(rtcCount)
+CHECKED_READ(line)
 
 __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
 {
-    return a.BaseType() == b.BaseType() && ((a.bits ^ b.bits) & 0xfff) == 0;
+    unsigned x = a.bits, y = b.bits, i;
+    for (i = 0; i < 32; i++)
+        if (((x >> i) ^ (y >> i)) & 1)
+            return false;
+    return true;
 }
 
 __declspec(noinline) unsigned char Tuple::get_kind()
@@ -155,6 +160,12 @@ __declspec(noinline) unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
 __declspec(noinline) void __fastcall RtcUninitDef(Tuple *t, int idx, tagSYM *)
 {
     Tuple::MakeUnary(0x510, g_103e79c4, tls_0.rtcFlags[idx], Tuple::MakeIntConst(g_103e79c4, 1), Tuple::InsertBefore, t);
+}
+
+// A second caller, as the original has many: with one, the link builds g_103e79c8 into EquivType.
+int IsFlagType(const TupleType &type)
+{
+    return TupleType::EquivType(type, g_103e79c4);
 }
 
 // The operand kinds that name a symbol. The mask is a value of its own here.
@@ -201,41 +212,43 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
     Tuple *next;
     for (Tuple *cur = f->graph->first->marker->next; cur != end; cur = next) {
         next = cur->next;
-        tls_0.lineOffset = cur->line;
-        if (cur->line != 0)
-            tls_0.lineNumber = cur->line + f->baseLine;
+        tls_0.lineOffset = Read_line(cur);
+        if (Read_line(cur) != 0)
+            tls_0.lineNumber = Read_line(cur) + f->baseLine;
         if (cur->kind == 0x16 && cur->opcode == 0x598) {
             // the pragma that opens a scope: clear the flags of its locals
             for (SCOPELOCAL *local = cur->locals; local; local = local->next) {
-                for (tagSYM *sym = SSGetBESym(local->symbol); sym; sym = sym->equivNext) {
-                    if (sym->key <= tls_0.rtcMaxKey) {
-                        int index = indexOf[sym->key];
-                        if (index != -1 && FbvTestBit(tracked, index))
-                            Tuple::MakeUnary(0x510, g_103e79c4, tls_0.rtcFlags[index],
+                for (tagSYM *member = SSGetBESym(local->symbol); member; member = member->equivNext) {
+                    if (member->key <= tls_0.rtcMaxKey) {
+                        int flag = indexOf[member->key];
+                        if (flag != -1 && FbvTestBit(tracked, flag))
+                            Tuple::MakeUnary(0x510, g_103e79c4, tls_0.rtcFlags[flag],
                                              Tuple::MakeIntConst(g_103e79c4, 0), Tuple::InsertAfter, cur);
                     }
                 }
             }
         } else if (cur->flags & 1) {
-            Tuple *inner = cur;
+            Tuple *inner;
             if (cur->kind == 0x15 && cur->opcode == 0x555)
                 inner = cur->field_3c;
+            else
+                inner = cur;
             do {
                 if (inner->flags & 1) {
                     Tuple *leaf;
                     for (leaf = inner->src; leaf; leaf = leaf->next) {
                         unsigned char kind = leaf->kind;
                         if (kind == 2) {
-                            tagSYM *sym = leaf->sym;
-                            tagSYM *base = sym->base;
-                            if (base == sym && (IsUncheckedType(leaf) ||
+                            tagSYM *used = leaf->sym;
+                            tagSYM *base = used->base;
+                            if (base == used && (IsUncheckedType(leaf) ||
                                   ((leaf->type.BaseType() == 6 || leaf->type.BaseType() == 7) && SizeOf(leaf) == 1))) {
-                                if (IsSymbolKind(leaf) && sym->def)
+                                if (IsSymbolKind(leaf) && used->def)
                                     depth--;
                                 continue;
                             } else {
-                                if (sym->key <= tls_0.rtcMaxKey) {
-                                    int index = indexOf[sym->key];
+                                if (used->key <= tls_0.rtcMaxKey) {
+                                    int index = indexOf[used->key];
                                     if (index != -1 && FbvTestBit(tracked, index)) {
                                         Tuple *q = inner->src;
                                         int found = 0;
@@ -265,10 +278,10 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
                                 }
                             }
                         } else if (kind == 3) {
-                            for (tagSYM *sym = leaf->sym->base; sym; sym = sym->equivNext) {
-                                if (sym->key <= tls_0.rtcMaxKey && indexOf[sym->key] != -1
-                                    && FbvTestBit(tracked, indexOf[sym->key]))
-                                    RtcUninitDef(cur, indexOf[sym->key], sym);
+                            for (tagSYM *part = leaf->sym->base; part; part = part->equivNext) {
+                                if (part->key <= tls_0.rtcMaxKey && indexOf[part->key] != -1
+                                    && FbvTestBit(tracked, indexOf[part->key]))
+                                    RtcUninitDef(cur, indexOf[part->key], part);
                             }
                         }
                         if (IsSymbolKind(leaf) && leaf->sym->def)
@@ -278,13 +291,13 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
                         if (((1 << leaf->kind) & 6) && leaf->sym->def)
                             depth++;
                         if (leaf->kind == 2) {
-                            tagSYM *sym = leaf->sym;
-                            for (tagSYM *other = sym->base; other; other = other->equivNext) {
+                            tagSYM *defined = leaf->sym;
+                            for (tagSYM *other = defined->base; other; other = other->equivNext) {
                                 if (other->key <= tls_0.rtcMaxKey
-                                    && (sym == other || (sym->offset < other->size + other->offset
-                                                         && other->offset < sym->size + sym->offset))
+                                    && (defined == other || (defined->offset < other->size + other->offset
+                                                         && other->offset < defined->size + defined->offset))
                                     && indexOf[other->key] != -1 && FbvTestBit(tracked, indexOf[other->key]))
-                                    RtcUninitDef(cur, indexOf[other->key], sym);
+                                    RtcUninitDef(cur, indexOf[other->key], defined);
                             }
                         }
                     }
