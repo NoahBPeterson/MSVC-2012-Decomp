@@ -19,11 +19,11 @@ class Tuple;
 class TupleType {
 public:
     unsigned bits;                              // the size in the low 12 bits, then the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     int CanEnreg() const;
     static bool EquivType(const TupleType &a, const TupleType &b);
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
 struct tagSYM {
@@ -81,6 +81,24 @@ struct ThreadState {
     int field_123f4;
 };
 extern __declspec(thread) ThreadState tls_e0;
+
+// EquivType is the body of src/fgopt/equivtype.cpp, CanEnreg a stand-in with the meaning of src/tupleType/canenreg.cpp
+// (it finds the index itself). With them the link sees that the address they are given is not kept, and the type's stack
+// slot is free for another value after the last of these calls.
+extern int g_10002820[];
+unsigned char TyMdCanEnReg(TupleType type);
+
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
+{
+    return a.bits == b.bits;
+}
+__declspec(noinline) int TupleType::CanEnreg() const
+{
+    int index = bits & 0x1f;
+    if (TyMdCanEnReg(*this) == 1)
+        return 1;
+    return g_10002820[index];
+}
 
 // The body from src/mdmisc/matches.cpp: with it the link sees that edx is left alone, and the divides keep the
 // quotient there over the call, as the original does.
@@ -147,21 +165,4 @@ static __forceinline Tuple *RemainderOf(const TupleType &type, Tuple *x, Tuple *
     Tuple *product = Tuple::MakeTmpBinary(OP_MUL, type, quotient->dst, t->src->next, Tuple::InsertBefore, t);
     MsGenMulShift(product);
     return Tuple::MakeTmpBinary(OP_SUB, type, x, product->dst, Tuple::InsertBefore, t);
-}
-
-// Moves the result into the destination of the divide and drops the divide.
-static __forceinline void ReplaceDivide(const TupleType &type, Tuple *result, Tuple *t)
-{
-    Tuple *dst = t->dst;
-    Tuple *def;
-    if (IS_WORD_SIZE(dst->type.Size()))
-        def = Tuple::MakeUnary(OP_COPY, type, dst, result->dst, Tuple::InsertBefore, t);
-    else if (MdmPutShorteningConverts())
-        def = Tuple::MakeUnary(OP_CONVERT, dst->type, dst, result->dst, Tuple::InsertBefore, t);
-    else
-        def = Tuple::MakeUnary(OP_COPY, dst->type, dst,
-                               SzoRetypeLeaf(Tuple::Copy(result->dst, MEMPOOL_0), dst->type, 0),
-                               Tuple::InsertBefore, t);
-    SetDefinition(dst, def);
-    Tuple::Remove(t, 0);
 }

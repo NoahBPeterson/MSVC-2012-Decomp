@@ -1,6 +1,5 @@
 // build: ltcg
 // Unsigned divide and remainder by a constant, as a multiply by a magic number and a shift.
-#define IS_WORD_SIZE(size) ((size) == 4 || (size) == 8)
 #include "divide_b240.h"
 
 struct umag {
@@ -19,7 +18,7 @@ umag64 *MsGetUnsignedMagic64(unsigned __int64 d);
 extern TupleType g_103e81bc;                    // unsigned, 4 bytes
 extern TupleType g_103e81cc;                    // unsigned, 8 bytes
 
-// @ 0x10194fe0 open 91% frame: the original shares one slot between the temporaries and the dividend (0x18 against 0x1c bytes); block order
+// @ 0x10194fe0 open 94% frame: the original shares one slot between the temporaries and the dividend (0x18 against 0x1c bytes); block order
 void MsUnsignedDivide(Tuple *t)
 {
     TupleType type;
@@ -63,5 +62,16 @@ void MsUnsignedDivide(Tuple *t)
         q = Tuple::MakeTmpBinary(OP_SHR, type, q->dst, Tuple::MakeIntConst(g_103e81bc, shift), Tuple::InsertBefore, t);
     if (t->opcode == OP_REM)
         q = RemainderOf(type, x, q, t);
-    ReplaceDivide(type, q, t);
+    // move the result into the destination of the divide and drop the divide
+    Tuple *dst = t->dst;
+    Tuple *def;
+    if (dst->type.Size() == 4 || dst->type.Size() == 8)
+        def = Tuple::MakeUnary(OP_COPY, type, dst, q->dst, Tuple::InsertBefore, t);
+    else if (MdmPutShorteningConverts())
+        def = Tuple::MakeUnary(OP_CONVERT, dst->type, dst, q->dst, Tuple::InsertBefore, t);
+    else
+        def = Tuple::MakeUnary(OP_COPY, dst->type, dst, SzoRetypeLeaf(Tuple::Copy(q->dst, MEMPOOL_0), dst->type, 0),
+                               Tuple::InsertBefore, t);
+    SetDefinition(dst, def);
+    Tuple::Remove(t, 0);
 }
