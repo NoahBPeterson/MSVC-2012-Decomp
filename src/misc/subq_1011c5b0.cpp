@@ -1,8 +1,7 @@
-// @ 0x1011c5b0 open 79% frame: the original 8-aligns esp (frame align on); profile-driven register allocation (compare edx, left edi, right esi, tail ebx) cannot be forced on 17.00-x86.
-// MscMergeSort<tagSYMLIST>: bottom-up merge sort of a tagSYMLIST list. merge is inlined in the
-// original, and inside it the comparator call is speculatively devirtualised for
-// CompareSymListOrder (its body calls CompareSymOrderInternal; the indirect call is cold).
-// Neighbours: src/unwindmd/merge_sort.cpp, src/unwindmd/wrap_lists.cpp, src/factor/canonsort.cpp.
+// build: /O2
+#define VV 1
+// build: /O2
+// @ 0x1011c5b0 open 79%
 struct tagSYMBOL;
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -57,25 +56,23 @@ T *MscMergeSort(T *list, int (*compare)(T *, T *), T **last)
         T *prev = &head;
         T *p = head.next;
         while (p) {
-            T *q = left = p;
-            for (int i = 1; q->next && i < k; i++)
-                q = q->next;
-            right = q->next;
+            left = p;
+            tail = p;
+            for (int i = 1; tail->next && i < k; i++)
+                tail = tail->next;
+            right = tail->next;
             if (!right) {
                 prev->next = left;
-                tail = q;
                 break;
             }
-            q->next = 0;
-            q = right;
+            tail->next = 0;
+            T *q = right;
             for (int i = 1; q->next && i < k; i++)
                 q = q->next;
             p = q->next;
             q->next = 0;
-            T *merged = merge(left, right, compare, &tail);
-            T *last = tail;
-            prev->next = merged;
-            prev = last;
+            prev->next = merge(left, right, compare, &tail);
+            prev = tail;
         }
     }
     if (last)
