@@ -1,6 +1,6 @@
 // Global initialisers from p2dpc.obj, and the exit function of its lock. The functions and the globals have no
 // public names and carry their addresses.
-#include "../include/tuple.h"
+#include "tuple.h"
 
 namespace Concurrency {
 class reader_writer_lock {
