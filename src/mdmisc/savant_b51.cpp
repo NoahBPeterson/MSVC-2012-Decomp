@@ -1,5 +1,5 @@
 ﻿// mdmisc.obj and switch.obj reconstructions: the entry/exit lowering of a function,
-// restoring the callee-saved registers, and choosing how a switch is emitted.
+// and choosing how a switch is emitted.
 #include "tuple.h"
 
 struct tagSYMBOL {
@@ -7,6 +7,11 @@ struct tagSYMBOL {
     int offset;              // 0x18
     char pad_1c[4];
     unsigned flags;          // 0x20
+    char pad_24[0x34 - 0x24];
+    unsigned char kind;      // 0x34
+    char pad_35[0x42 - 0x35];
+    unsigned char field_42 : 7; // 0x42
+    unsigned char isParameter : 1;
 };
 
 // A register or stack symbol of the current function, 0x64 bytes each.
@@ -83,12 +88,22 @@ static __inline tagSYM *RegSym(int reg)
     return (tagSYM *)((char *)tls_0.regTable + reg * 0x64);
 }
 
+struct ArgRegs {
+    char pad_0[0x1c];
+    unsigned *field_1c;      // 0x1c: the argument registers, 0 at the end
+};
+
+struct FuncBody {
+    char pad_0[0x1c];
+    Tuple *first;            // 0x1c
+};
+
 struct tagFUNC {
     tagSYMBOL *symbol;       // 0x00
     void *field_4;           // 0x04
-    void *field_8;           // 0x08
+    FuncBody **field_8;      // 0x08
     char pad_c[0x2c - 0xc];
-    void *field_2c;          // 0x2c
+    ArgRegs *field_2c;       // 0x2c
     char pad_30[0x4c - 0x30];
     int field_4c;            // 0x4c
     char pad_50[0x58 - 0x50];
@@ -111,7 +126,13 @@ struct tagFUNC {
     char pad_b0[0xb8 - 0xb0];
     int field_b8;            // 0xb8
     char pad_bc[0xe4 - 0xbc];
-    unsigned field_e4;       // 0xe4
+    union {
+        unsigned field_e4;   // 0xe4
+        struct {
+            unsigned field_e4_0 : 13;
+            unsigned field_e4_13 : 1;
+        };
+    };
     unsigned field_e8;       // 0xe8
 };
 
@@ -119,58 +140,103 @@ extern int tls_index;
 
 void __fastcall MdmRegArgInfoClear();
 void __fastcall MdmSetFramePointerRegs(tagFUNC *func);
-void __fastcall MdmGenProlog(tagFUNC *func);
-void __fastcall MdmGenEpilog(tagFUNC *func);
+unsigned long __fastcall MdmGenProlog(tagFUNC *func);
+void __fastcall MdmGenEpilog(tagFUNC *func, unsigned long prologFlags);
 tagSYMLIST *__fastcall StkGetOverlayedSyms(tagSYM *sym);
-void __fastcall StkUpdateOverlayOffsets();
-int __fastcall MdmGetRBPLocalOffset();
+void __fastcall StkUpdateOverlayOffsets(int, int);   // reads neither
+long __fastcall MdmGetRBPLocalOffset(tagFUNC *func, long offset);   // reads neither
 
-// @ 0x100922a0 open 86% layout: the profile moved the rare prolog/epilog blocks to a cold area; the frame-offset computation and the symbol-table walks are ordered differently
+// The thread's state as c2 reaches it in some places: through a pointer at offset 8.
+struct MdmStateAt8 {
+    char pad_8[0x113f4 - 8];
+    tagSYM *regTable;        // 0x113f4
+};
+extern __declspec(thread) MdmStateAt8 tls_8;
+
+static __forceinline tagSYM *RegSymAt8(int reg)
+{
+    MdmStateAt8 *state = &tls_8;
+    __assume(state != 0);
+    return &state->regTable[reg];
+}
+
+static __forceinline int IsParameterSymbol(tagSYMBOL *symbol)
+{
+    unsigned bit = symbol->isParameter;
+    __assume(symbol != 0);
+    return bit;
+}
+
+static __forceinline void ShiftSymbol(tagSYMBOL *symbol, int delta)
+{
+    int offset = symbol->offset;
+    __assume(symbol != 0);
+    symbol->offset = offset + delta;
+}
+
+// Move the locals that no parameter overlays.
+static __forceinline void ShiftLocals(int delta)
+{
+    for (SymChunk *chunk = tls_0.symTable->first; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym) {
+            unsigned char kind = sym->kind;
+            if (kind == 0x10)
+                continue;
+            unsigned char overlaid = (sym->flags2 >> 1) & 1;
+            if ((kind == 3 || kind == 4) && !overlaid) {
+                if (kind == 3) {
+                    if (sym->flags & 0x20)
+                        sym->stackOffset += delta;
+                } else if (kind == 4 && sym->base == sym) {
+                    sym->symbol->offset += delta;
+                }
+            }
+        }
+    }
+}
+
+static __forceinline int SavedRegs()
+{
+    int count = tls_0.regCount - 1;
+    __assume(count >= 0);
+    return count;
+}
+
+// @ 0x100922a0 open 91% layout: the profile moved the rare prolog/epilog blocks to a cold area; the frame-offset computation and the symbol-table walks are ordered differently
 void __fastcall MdmInsertEntryExit(tagFUNC *func)
 {
     tagSYMBOL *symbol = func->symbol;
-    int delta;               // ebp-4
-    int delta2;              // ebp-8
+    int delta;
+    int delta2;
 
-    unsigned *regs = *(unsigned **)((char *)func->field_2c + 0x1c);
-    if (regs) {
+    ArgRegs *args = func->field_2c;
+    unsigned *regs;
+    if (args && (regs = args->field_1c) != 0) {
         MdmRegArgInfoClear();
-        for (unsigned i = 0; regs[i]; ++i)
-            ((RegEntry *)((char *)tls_0.regTable + regs[i] * 0x64))->flags |= 0x10;
+        for (int i = 0; regs[i]; ++i)
+            RegSymAt8(regs[i])->flags |= 0x10;
     }
-
     if (symbol->flags & 0x400)
         return;
 
     MdmSetFramePointerRegs(func);
-
-    int bit;
-    if ((func->field_e4 & 0x1000) || (func->field_e8 & 0x100) || (func->field_5c & 1) ||
-        (func->field_e4 & 0x800))
-        bit = 0;
-    else if ((func->field_e8 & 0x4000000) && func->field_7c == RegSym(6))
-        bit = 0;
-    else
-        bit = 1;
-    func->field_e4 ^= (((bit << 13) ^ func->field_e4) & 0x2000);
-
-    MdmGenProlog(func);
-    MdmGenEpilog(func);
-
+    func->field_e4_13 = !(func->field_e4 & 0x1000) && !(func->field_e8 & 0x100) && !(func->field_5c & 1) &&
+                        !(func->field_e4 & 0x800) &&
+                        !((func->field_e8 & 0x4000000) && func->field_7c == RegSymAt8(6));
+    MdmGenEpilog(func, MdmGenProlog(func));
     if (func->field_e4 & 0x80000)
         return;
 
-    int v = func->field_70 + tls_0.regCount * 8;
     if ((func->field_e8 & 0x4000000) && func->field_78 == RegSym(6)) {
         delta = 8;
         delta2 = 8;
         if (func->field_74 == RegSym(5))
             delta2 = func->field_70 + 8 + tls_0.regCount * 8;
     } else {
+        delta = func->field_70 + tls_0.regCount * 8;
         if (func->field_78 != RegSym(5))
-            v -= func->field_b8;
-        delta = v;
-        delta2 = v;
+            delta -= func->field_b8;
+        delta2 = delta;
     }
 
     for (SymChunk *chunk = tls_0.symTable->first; chunk; chunk = chunk->next)
@@ -178,288 +244,62 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
             if (sym->kind != 0x10)
                 sym->flags2 &= ~2;
 
-    Tuple *t = *(Tuple **)((char *)func->field_8);
-    t = *(Tuple **)((char *)t + 0x1c);
-    t = t->next;
+    Tuple *t = (*func->field_8)->first->next;
     while (t && t->kind != 0x17)
         t = t->next;
-
-    for (Tuple *param = *(Tuple **)((char *)t + 0x2c); param; param = param->next) {
+    for (Tuple *param = t->parameters; param; param = param->next) {
         if (tls_0.stacked) {
-            tagSYMLIST *list = StkGetOverlayedSyms(*(tagSYM **)((char *)param + 0x24));
-            for (tagSYMLIST *p = list; p; p = p->next) {
+            for (tagSYMLIST *p = StkGetOverlayedSyms(param->sym); p; p = p->next) {
                 tagSYM *sym = p->sym;
                 if (sym->kind != 5) {
                     sym->flags2 |= 2;
                     if (sym->kind == 3)
                         sym->stackOffset += delta2;
                     else
-                        sym->symbol->offset += delta2;
+                        ShiftSymbol(sym->symbol, delta2);
                 }
             }
         }
-        tagSYM *sym = *(tagSYM **)((char *)param + 0x24);
-        sym->base->symbol->offset += delta;
+        param->sym->base->symbol->offset += delta;
     }
 
     if (func->field_5c & 1) {
         int adjust = 0;
-        if ((func->field_e8 & 0x4000000) && func->field_7c == RegSym(6)) {
-            adjust = (tls_0.regCount - 1) * -8 - func->field_70 + func->field_b8;
-        } else if (!(func->field_e4 & 0x1000) && !(func->field_e8 & 0x100) &&
-                   func->field_7c == RegSym(5)) {
+        if ((func->field_e8 & 0x4000000) && func->field_7c == RegSym(6))
+            adjust = SavedRegs() * -8 - func->field_70 + func->field_b8;
+        else if (!(func->field_e4 & 0x1000) && !(func->field_e8 & 0x100) && func->field_7c == RegSym(5))
             adjust = func->field_b8;
-        }
-        for (SymChunk *chunk = tls_0.symTable->first; chunk; chunk = chunk->next)
+        for (SymChunk *chunk = tls_0.symTable->first; chunk; chunk = chunk->next) {
             for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym) {
-                if (sym->kind == 0x10)
-                    continue;
-                if (sym->base != sym)
-                    continue;
-                tagSYMBOL *s = sym->symbol;
-                if (!s || *(unsigned char *)((char *)s + 0x34) != 1)
-                    continue;
-                if (((*(unsigned char *)((char *)s + 0x42)) >> 7) == 0)
-                    continue;
-                s->offset += func->field_4c + adjust;
+                if (sym->kind != 0x10 && sym->base == sym) {
+                    tagSYMBOL *s = sym->symbol;
+                    if (s && s->kind == 1 && IsParameterSymbol(s))
+                        s->offset += func->field_4c + adjust;
+                }
             }
+        }
     }
 
     if (func->field_e8 & 0x40)
         *(int *)(tls_0.field_115b4 + 0x18) = delta;
-
-    int e8 = func->field_e8;
-    if (e8 < 0) {
-        int v2 = delta - 8;
-        if (e8 & 0xc000000)
-            v2 -= 8;
-        *(int *)(tls_0.field_115b8 + 0x18) = v2;
+    if (func->field_e8 & 0x80) {
+        int offset = delta - 8;
+        if (func->field_e8 & 0xc000000)
+            offset -= 8;
+        *(int *)(tls_0.field_115b8 + 0x18) = offset;
     }
 
-    if ((func->field_e8 & 0x4000000) && func->field_74 == RegSym(6)) {
-        int local = MdmGetRBPLocalOffset();
-        for (SymChunk *chunk = tls_0.symTable->first; chunk; chunk = chunk->next)
-            for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym) {
-                if (sym->kind == 0x10)
-                    continue;
-                if (sym->base != sym)
-                    continue;
-                int flags2 = (sym->flags2 >> 1) & 1;
-                if (sym->kind == 3) {
-                    if (!flags2 && (sym->flags & 0x20))
-                        sym->stackOffset += local;
-                } else if (sym->kind == 4) {
-                    if (!flags2)
-                        sym->symbol->offset += local;
-                }
-            }
-    }
-
-    int count;
-    if (func->field_74 == RegSym(5)) {
-        count = func->field_b8;
-        if (count != func->field_a4)
-            count = func->field_a4 - count;
-    } else if (func->field_b8 != func->field_a4) {
-        count = func->field_a4 - func->field_b8;
-    } else {
-        count = 0;
-    }
-
+    if ((func->field_e8 & 0x4000000) && func->field_74 == RegSym(6))
+        ShiftLocals(MdmGetRBPLocalOffset(func, 0));
     if (func->field_74 == RegSym(5) || func->field_b8 != func->field_a4) {
-        for (SymChunk *chunk = tls_0.symTable->first; chunk; chunk = chunk->next)
-            for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym) {
-                unsigned char kind = sym->kind;
-                if (kind == 0x10)
-                    continue;
-                int flags2 = (sym->flags2 >> 1) & 1;
-                if (kind == 3) {
-                    if (!flags2 && (sym->flags & 0x20))
-                        sym->stackOffset += count;
-                } else if (kind == 4) {
-                    if (!flags2 && sym->base == sym)
-                        sym->symbol->offset += count;
-                }
-            }
+        int shift = func->field_b8;
+        if (shift != func->field_a4)
+            shift = func->field_a4 - shift;
+        ShiftLocals(shift);
     }
-
     if (tls_0.stacked)
-        StkUpdateOverlayOffsets();
+        StkUpdateOverlayOffsets(0, 0);
 }
-
-
-
-// Restoring the callee-saved registers before a return.
-
-extern const unsigned long RegAttrib[];
-extern TupleType g_103fa808, g_103fa804;
-
-Tuple *__fastcall MdmMakePopReg(int reg, Tuple *where);
-Tuple *__fastcall LoMakePopReg(int reg, Tuple *where);
-unsigned long __fastcall MapOpcode(unsigned long opcode);
-int __fastcall MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg);
-tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *sym, int which);
-Tuple *__fastcall MdmRestoreIntReg(tagFUNC *func, unsigned long reg, Tuple *where, int off);
-Tuple *__fastcall MdmRestoreFloatReg(tagFUNC *func, unsigned long reg, Tuple *where, int off);
-Tuple *__fastcall MakePhysReg(unsigned long reg, TupleType type,
-                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-void __fastcall InsertAfter(Tuple *where, Tuple *t);
-
-// @ 0x1006bdc0 open 77% regalloc: the register-table scans share their blocks differently and the TLS base is hoisted instead of reloaded
-Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int a3)
-{
-    Tuple *result = where;
-    Tuple *tail = where;           // the tuple new pops are inserted after
-    int count = 0;                // registers whose bit is set in field_ac
-    int regs = 0;                 // registers that still have to be restored
-    int index = 0x640;            // byte offset of the register-table slot
-    int remaining = a3;       // how many pops are still wanted
-
-    if (func->field_e4 & 0x80000) {
-        tagSYM *r = *(tagSYM **)((char *)func->field_80 + 0x20);
-        if (!(((RegEntry *)((char *)tls_0.regTable + r->field_20 * 0x64))->flags & 0x10))
-            result = MdmMakePopReg(r->field_20, result);
-    }
-
-    // Count the integer registers in use, from the highest down.
-    for (int reg = 0x10; reg >= 1; --reg, index -= 0x64) {
-        if ((RegAttrib[reg] & 3) != 1)
-            continue;
-        RegEntry *e = (RegEntry *)((char *)tls_0.regTable + index);
-        if (!(e->flags & 0x10))
-            continue;
-        if (MdmIsOneOfFrameRegs(func, reg))
-            continue;
-        unsigned bit = 1u << (e->field_2c + (reg > 0x10 ? 0x10 : 0));
-        if (func->field_ac & bit)
-            ++count;
-        else
-            ++regs;
-    }
-    if (a3 > count && a3 - count < regs)
-        regs -= a3 - count;
-
-    // Pop every free register that is still wanted.
-    if (regs) {
-        index = 0x640;
-        for (int reg = 0x10; reg >= 1; --reg, index -= 0x64) {
-            if ((RegAttrib[reg] & 3) != 1)
-                continue;
-            RegEntry *e = (RegEntry *)((char *)tls_0.regTable + index);
-            if (!(e->flags & 0x10))
-                continue;
-            unsigned bit = 1u << (e->field_2c + (reg > 0x10 ? 0x10 : 0));
-            if (func->field_ac & bit)
-                continue;
-            if (MdmIsOneOfFrameRegs(func, reg))
-                continue;
-            if (regs <= 0)
-                continue;
-            Tuple *t = LoMakePopReg(reg, result);
-            --regs;
-            t->opcode = MapOpcode(0x80);
-            result = t;
-        }
-    }
-
-    if (*(unsigned long *)((char *)func->field_74 + 0x20) != 5) {
-        if (func->field_74 != func->field_78)
-            result = MdmMakePopReg(*(unsigned long *)((char *)func->field_74 + 0x20), result);
-    }
-    if (func->field_e8 & 0x10000000) {
-        Tuple *p = MakePhysReg(5, g_103fa808, InsertAfter, where);
-        Tuple *q = MakePhysReg(2, g_103fa808, InsertAfter, where);
-        Tuple *u = Tuple::MakeUnary(0x1d4, g_103fa804, q, p, InsertAfter, where);
-        result = u;
-        Tuple::AppendDst(u, MakePhysReg(5, g_103fa808, InsertAfter, where));
-    }
-    if (*(unsigned long *)((char *)func->field_78 + 0x20) != 5)
-        result = MdmMakePopReg(*(unsigned long *)((char *)func->field_78 + 0x20), result);
-    if (func->field_58)
-        result = MdmMakePopReg(func->field_58, result);
-    if (func->field_e8 & 0x4000000) {
-        tagSYM *r6 = RegSym(6);
-        if (func->field_7c != r6 && func->field_74 != r6 && func->field_78 != r6)
-            result = MdmMakePopReg(6, result);
-    }
-
-    int frame = func->field_70;
-    tail = *(Tuple **)((char *)where + 0x18);
-    index = frame;
-
-    if (count != 0) {
-        // Low-to-high scan of the integer registers: restore the saved ones.
-        int reg = 1;
-        int off = 0x64;
-        for (;;) {
-            if ((RegAttrib[reg] & 3) == 1) {
-                RegEntry *e = (RegEntry *)((char *)tls_0.regTable + off);
-                if (e->flags & 0x10) {
-                    unsigned bit = 1u << (e->field_2c + (reg > 0x10 ? 0x10 : 0));
-                    if (!(func->field_ac & bit) && !MdmIsOneOfFrameRegs(func, reg)) {
-                        if (remaining) {
-                            int slot = func->field_98 + 1 + func->field_9e[func->field_9d - remaining];
-                            tail = MdmRestoreIntReg(func, reg, tail, frame + slot * 8);
-                            --remaining;
-                        } else {
-                            frame -= 8;
-                            index = frame;
-                            tail = MdmRestoreIntReg(func, reg, tail, frame);
-                        }
-                    }
-                }
-            }
-            ++reg;
-            off += 0x64;
-            if (reg > 0x10)
-                break;
-        }
-    }
-
-    if (remaining != 0) {
-        // The same scan once more, but now the wanted count goes down one at a time.
-        int reg = 1;
-        int off = 0x64;
-        for (;;) {
-            if ((RegAttrib[reg] & 3) == 1) {
-                RegEntry *e = (RegEntry *)((char *)tls_0.regTable + off);
-                if (e->flags & 0x10) {
-                    unsigned bit = 1u << (e->field_2c + (reg > 0x10 ? 0x10 : 0));
-                    if (!(func->field_ac & bit) && !MdmIsOneOfFrameRegs(func, reg) && remaining) {
-                        int slot = func->field_98 + 1 + func->field_9e[func->field_9d - remaining];
-                        tail = MdmRestoreIntReg(func, reg, tail, frame + slot * 8);
-                        --remaining;
-                    }
-                }
-            }
-            ++reg;
-            off += 0x64;
-            if (reg > 0x10)
-                break;
-        }
-    }
-
-    // The XMM registers 0x140..0x14f.
-    if (frame % 0x10) {
-        frame -= frame % 0x10;
-        index = frame;
-    }
-    int foff = index;
-    for (int reg = 0x140; reg <= 0x14f; ++reg) {
-        if ((RegAttrib[reg] & 3) == 1) {
-            tagSYM *r = (tagSYM *)((char *)tls_0.regTable + reg * 0x64);
-            tagSYM *x = MscGetCorrespondingXMMRegister(r, 1);
-            if (((RegEntry *)((char *)tls_0.regTable + x->field_20 * 0x64))->flags & 0x10) {
-                foff -= 0x10;
-                tail = MdmRestoreFloatReg(func, reg, tail, foff);
-            }
-        }
-    }
-    return result;
-}
-
-
-
 
 // Choosing how a switch is emitted: a jump table, a linear search or a binary split.
 
