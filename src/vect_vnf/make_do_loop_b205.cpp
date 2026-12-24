@@ -254,7 +254,7 @@ static __forceinline void AddUse(Tuple **slot, Tuple *doLoop)
     }
 }
 
-// @ 0x10087490 open
+// @ 0x10087490 forced 0,2,3,4,19,20,21,22,23,24,25,26,108,27,28,29,30,31,33,36,38,41,43,44,45,46,47,48,49,50,58,59,60,61,64,66,70,71,74,76,77,79,82,83,90,91,98,99,106,39,92,96,97,34,35,84,88,89,37,1,51,52,53,54,55,56,78,42,57,5,8,10,12,14,16,17,32,9,11,13,15,69/6,7,18,40,62,63,65,67,107,68,72,73,75,80,81,85,86,87,93,94,95,100,101,102,103,104,105; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeDoLoop@Tuple@@SIPAV1@KP6IXPAV1@0@Z0@Z dead=0,1; cse L225#21 off; cse L226#21 off; cse L227#21 off; cse L76#5 off; cse L80#6 off; cse L90#7 off; cse L213#1 off; reg t2007 ecx; reg t2041 ecx; reg t2044 esi; reg t2047 ecx; reg t2051 ecx; reg t2054 esi; reg t2059 eax; reg t2091 edx; reg t2097 ecx; reg _to$1 ebx; prio t2130 last; prio t2120 last; reg t2076 eax; reg t2095 ecx; reg t2109 eax; reg t2131 eax; reg t2133 eax; reg t2149 eax; reg t2150 eax; reg t2087 ecx; reg t2089 eax; prio t2152 last; order 14 9 < 8; order 14 58 < 59; order 14 59 < 60
 tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
 {
     bool hasCount = false;
