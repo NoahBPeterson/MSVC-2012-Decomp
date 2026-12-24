@@ -88,15 +88,16 @@ void __fastcall LurInvertBackEdge(tagLOOP *loop, tagFUNC *func, Tuple *target, T
     }
 }
 
-// @ 0x101d3980 open 88% frame: the original has two locals (func at -8, target at -4) and 4 bytes of padding; this build puts target into the stack slot of the parameter outside, and a slot line cannot make the frame larger. All other instructions are the same
-Tuple *__fastcall LurUndoBackEdge(tagLOOP *loop, tagFUNC *func, tagBLOCK **outside, int *branchesOnNotEqual)
+// @ 0x101d3980 forced frame align pad
+Tuple *__fastcall LurUndoBackEdge(tagLOOP *loop, tagFUNC *func, tagBLOCK **result, int *branchesOnNotEqual)
 {
     Tuple *branch = loop->latch->field_20->prev;
-    *outside = 0;
     LurThread *state = &tls_0.lur;
     __assume(state != 0);
     state->backBranch = branch;
     Tuple *target = ((tagSYMBOL *)branch->src->field_24)->label;
+    tagBLOCK **__restrict outside = result;
+    *outside = 0;
     for (LurExit *e = loop->exits; e; e = e->next) {
         tagBLOCK *block = LurBlockOutside(loop, e->block);
         if (!*outside)

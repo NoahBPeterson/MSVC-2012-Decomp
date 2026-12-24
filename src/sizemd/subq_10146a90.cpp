@@ -1,5 +1,3 @@
-// @ 0x10146a90 open 75% regalloc: the kind dispatch, float/size guards, TLS line update (tls_dcbc/tls_dcb0 from tls_dccc->firstLine), opcode switch and the widen sequence (Init, MakeTmpReg, SzoRetypeLeaf twice, MakeUnary 0x510, SymSetSyDef, Copy, ReplaceSrc) are all reconstructed; the original keeps the loop list in a saved-next local ([ebp-0x18], frame 0x1c vs our 0x14) and orders the kind tests as a jump chain around the shared return, which this spelling does not reproduce
-
 enum TyBaseType { TY_BASE_1 = 1 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -10,11 +8,16 @@ public:
     unsigned bits;
     TupleType() {}
     TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short size() const { return (unsigned short)(bits & 0xfff); }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short size() const { return (unsigned short)(bits & 0xfff); }
+    static __forceinline TupleType Make(TyBaseType base, unsigned short size)
+    {
+        TupleType type;
+        type.Init(base, size, TY_ALIGN_DEFAULT);
+        return type;
+    }
 private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-    friend Tuple *__fastcall SmdWidenImmediate(Tuple *t);
 };
 
 struct tagSYM;
@@ -67,66 +70,73 @@ Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int);
 void __fastcall SymSetSyDef(tagSYM *sym, Tuple *def);
 
 static __forceinline bool IsFloat(const Tuple &t) { return (t.type.bits & 0x1f000) == 0x5000; }
+static __forceinline bool FitsByte(const Tuple *leaf)
+{
+    int value = leaf->field_28;
+    return (signed char)value == value;
+}
 
-// Widens a 2-byte immediate to the 4-byte type its instruction needs.
+// @ 0x10146a90 open 80% other: the opcode switch subtracts 0x52c with sub, ours with add -0x52c (a switch, an if around it, counts lines tried); with speed on, conv ?Init@TupleType dead=3, result spilled and registers forced the rest agrees but for stack slots, one more load of the wide type and the block order
+// Widens the 2-byte immediates of an instruction: each goes into a 4-byte register first.
 Tuple *__fastcall SmdWidenImmediate(Tuple *t)
 {
     Tuple *result = 0;
     unsigned char kind = t->kind;
-    if (kind == 0x11)
+    if (kind >= 0xd && (kind >= 0x10 || kind < 0xe)
+        && (kind == 0x11 || kind == 0xd || (kind >= 0x10 && kind <= 0x1b)))
         return 0;
-    if (kind < 0xd || (kind >= 0x10 && kind <= 0x1b)) {
-        if (IsFloat(*t) || t->type.size() > 8)
-            return result;
-        Tuple *src = t->src;
-        if (src && (src->type.size() > 8 || IsFloat(*src)))
-            return result;
-        tls_dcbc = t->line;
-        if (t->line)
-            tls_dcb0 = t->line + tls_dccc->firstLine;
-        for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
-            if (leaf->kind == 7) {
-                leaf = leaf->next;
-                if (!leaf)
-                    break;
-            }
-            if (leaf->type.size() != 2)
-                continue;
-            switch (t->opcode) {
-            case 0x52d:
-                if (t->src != leaf->next)
-                    continue;
-                if ((int)(signed char)leaf->field_28 != leaf->field_28)
-                    continue;
-                break;
+    if (IsFloat(*t) || t->type.size() > 8)
+        return 0;
+    if (t->src && (t->src->type.size() > 8 || IsFloat(*t->src)))
+        return 0;
+    unsigned short line = t->line;
+    tls_dcbc = line;
+    if (t->line)
+        tls_dcb0 = t->line + tls_dccc->firstLine;
+    Tuple *next;
+    for (Tuple *leaf = t->src; leaf; leaf = next) {
+        next = leaf->next;
+        if (leaf->kind != 7 || leaf->type.size() != 2)
+            continue;
+        // An immediate that the instruction can hold as one byte stays.
+        unsigned opcode = t->opcode;
+        if (opcode >= 0x52c) {
+            switch (opcode) {
             case 0x52c:
-                if ((int)(signed char)leaf->field_28 != leaf->field_28)
-                    continue;
-                break;
             case 0x52e:
-                if (t->src != leaf->next)
+            case 0x531:
+            case 0x532:
+            case 0x533:
+                if (FitsByte(leaf))
                     continue;
                 break;
-            default:
-                continue;
+            case 0x52d:
+            case 0x53d:
+                if (leaf == t->src->next && FitsByte(leaf))
+                    continue;
+                break;
+            case 0x530:
+            case 0x537:
+                if (leaf == t->src->next)
+                    continue;
+                break;
             }
-            TupleType old = leaf->type;
-            TupleType type;
-            type.Init((TyBaseType)old.BaseType(), 4, TY_ALIGN_DEFAULT);
-            Tuple *r = Tuple::MakeTmpReg(type);
-            SzoRetypeLeaf(leaf, type, 0);
-            Tuple *w = Tuple::MakeUnary(0x510, type, r, leaf, Tuple::InsertBefore, t);
-            tagSYM *sym = r->sym;
-            if (sym->owner->field_10 != 0)
-                SymSetSyDef(sym, w);
-            else
-                sym->def = w;
-            Tuple *c = Tuple::Copy(r, MEMPOOL_DEFAULT);
-            SzoRetypeLeaf(c, old, 0);
-            Tuple::ReplaceSrc(t, leaf, c);
-            if (result == 0)
-                result = w;
         }
+        TupleType old = leaf->type;
+        TupleType type = TupleType::Make((TyBaseType)old.BaseType(), 4);
+        Tuple *reg = Tuple::MakeTmpReg(type);
+        SzoRetypeLeaf(leaf, type, 0);
+        Tuple *def = Tuple::MakeUnary(0x510, type, reg, leaf, Tuple::InsertBefore, t);
+        tagSYM *sym = reg->sym;
+        if (sym->owner->field_10)
+            SymSetSyDef(sym, def);
+        else
+            sym->def = def;
+        Tuple *copy = Tuple::Copy(reg, MEMPOOL_DEFAULT);
+        SzoRetypeLeaf(copy, old, 0);
+        Tuple::ReplaceSrc(t, leaf, copy);
+        if (!result)
+            result = def;
     }
     return result;
 }

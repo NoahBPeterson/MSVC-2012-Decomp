@@ -13,8 +13,10 @@ public:
     unsigned opcode;                // 0x08
     unsigned char kind;             // 0x0c
     unsigned char field_d[7];
-    unsigned tag : 2;               // 0x14: 1 and 2 a definition with a value number
-    unsigned valueNumber : 30;
+    union {
+        struct { unsigned tag : 2; unsigned valueNumber : 30; };
+        Tuple *instruction;        // 0x14: a pointer when both tag bits are clear
+    };
     Tuple *udLink;                  // 0x18
     unsigned char field_1c[0x28 - 0x1c];
     tagSYM *reg;                    // 0x28
@@ -30,7 +32,7 @@ extern const unsigned long RegAttrib[];
 // they leave edx alone.
 __declspec(noinline) Tuple *SsaDeriveInstrDef(Tuple *t)
 {
-    return t->tag ? t : 0;
+    return t->tag ? t : t->instruction;
 }
 
 __declspec(noinline) Tuple *SsaRipThroughLoad(Tuple *t)
@@ -70,7 +72,7 @@ static __forceinline int KindsAgree(unsigned char a, unsigned char b)
     return a == b || b == 7 || a == 7;
 }
 
-// @ 0x1017c150 open 91% frame: with the block order 0,1,5,6,10,12,13,14,15,21,22,23,26,34,11,37,36,35,27,28,16,17,20,29,30,33,18,19,31,32/2,3,4,7,8,9,24,25 and _a$1 edi, _defB$1#1 esi, s485 dl, s486 dh forced, all that is left is a second stack slot that nothing uses (defA is at -8, here at -4); the frame is 8-aligned without it, so it is not the padding
+// @ 0x1017c150 open 91% frame: defA spills to -4 vs -8, and forcing cwidth 8 with frame align pad grows the frame to twelve bytes
 int SsaCmpOpLeafs(Tuple *a, Tuple *b)
 {
     if (!CanHaveDefinition(a) || !CanHaveDefinition(b))

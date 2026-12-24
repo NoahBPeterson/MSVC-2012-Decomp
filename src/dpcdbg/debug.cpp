@@ -92,8 +92,5 @@ void sub_1023e180() {}
 // @ 0x1023e3e0 open other: tuple manipulation with internal helpers
 void sub_1023e3e0() {}
 
-// @ 0x10240340 open other: 64-bit seek with overflow checks
-void sub_10240340() {}
-
 // @ 0x1023fd20 open other: PDB/DIA line-number reader
 void sub_1023fd20() {}

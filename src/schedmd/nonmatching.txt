@@ -1,4 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100e6520  open  89% layout: the 0x163 type test uses eax instead of ecx, and the 0x151 and shift cases stay inline instead of in the cold piece
-10192790  open  92% regalloc: the original keeps func in ebx and pro in ecx across Unlink, which needs Unlink's body in a whole-program file; there, with epi forced to esi, p to edx and k600 spilled, the original still repeats loads of count and operand->next and keeps epi's destination in ecx, not edx. The repeated loads of the register table and of the symbol come from volatile members here
 10196210  open  90% regalloc: the TLS base stays in edi instead of esi and the prologue count differs across Tuple::Unlink

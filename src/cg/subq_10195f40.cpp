@@ -1,89 +1,101 @@
-// CgRemoveUnreachable: drop the call-graph nodes no path reaches (cg.obj).
-// Reconstructed from the disassembly and the older 2005 source (different IR).
-struct tagSSR_FUNC {
+// build: ltcg /Ob1
+// Mark reachable functions to a fixed point, then undo the reference
+// counts contributed by raw calls from unreachable functions.
+struct tagMOD;
+#pragma pack(push, 1)
+struct tagSYMBOL {
     char field_0[8];
-    void *module;                                   // 0x08
+    tagMOD *module;
     char field_c[0x14];
-    unsigned flags;                                 // 0x20
-    char field_24[0x17];
-    unsigned field_3b;                              // 0x3b
-    unsigned char field_3f;                         // 0x3f
+    unsigned flags;
+    char field_24[0x10];
+    unsigned char kind;
+    char field_35[6];
+    unsigned attributes;
+    unsigned char probeFlags;
     char field_40[0x1c];
-    unsigned field_5c;                              // 0x5c (its word at 0x5d is written too)
+    union {
+        unsigned instantiationFlags;
+        struct {
+            unsigned char field_5c;
+            unsigned short references;
+        } counts;
+    };
+    char field_60[0x4e];
+    unsigned profileFlags;
 };
+#pragma pack(pop)
 
 struct tagCGCALL {
-    tagCGCALL *next;                                // 0x00
-    unsigned keyOrSym;                              // 0x04
-    unsigned short field_8;                         // 0x08
-    unsigned char field_a;                          // 0x0a
+    tagCGCALL *next;
+    union { unsigned long key; tagSYMBOL *symbol; };
+    unsigned short count;
+    unsigned char resolved : 1;
 };
 
-struct tagCGNODE {
-    tagCGNODE *next;                                // 0x00
-    tagSSR_FUNC *entry;                             // 0x04
+struct tagCALLGRAPHNODE {
+    tagCALLGRAPHNODE *next;
+    tagSYMBOL *symbol;
     char field_8[0xc];
-    tagCGCALL *rawCalls;                            // 0x14
+    tagCGCALL *rawCalls;
     char field_18[0xe4];
-    unsigned char field_fc;                         // 0xfc
+    unsigned referenced : 1;
 };
 
-extern tagCGNODE *CGnodes;
-extern int UserProbe_Flag;
-extern int BottomOpt;
-extern int PogoMasterFlag;
-extern int tls_index;
-int __fastcall CgPropagateReferenced(tagCGNODE *n);
-void *__fastcall symlook(unsigned key, void *module);
-int __fastcall InlCanInlineDllImport(tagSSR_FUNC *e);
-void __fastcall und_name_aux(tagSSR_FUNC *e, int, int);
-void __cdecl PogoPrint(void *out, const char *format, ...);
-extern void *g_100276f0;
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
+extern AccessControlled<int, ValidateNoWorkerWrite> UserProbe_Flag;
+// In the standalone LTCG link this state begins at +0x60.
+struct ThreadState {
+    char field_60[0x1073c - 0x60];
+    int pogoFlag;
+};
+extern __declspec(thread) ThreadState tls_60;
+int CgPropagateReferenced(tagCALLGRAPHNODE *);
+tagSYMBOL *symlook(unsigned long, tagMOD *);
+int InlCanInlineDllImport(tagSYMBOL *, int);
+char *und_name_aux(tagSYMBOL *, int, int);
+int __cdecl PogoPrint(int, const char *, ...);
 
-// @ 0x10195f40 open 57% other: first pass loop is right, the rawCalls pass is only guessed from the 2005 source
-void __fastcall CgRemoveUnreachable()
+// @ 0x10195f40 open 76% layout: the probe check, import guard and profile diagnostic stay in the main body
+void CgRemoveUnreachable()
 {
-    tagCGNODE *n;
-    unsigned changed;
-    int probe = UserProbe_Flag;
-
+    int changed;
     do {
         changed = 0;
-        n = CGnodes;
-        if (n == 0)
-            break;
-        do {
-            tagSSR_FUNC *e = n->entry;
-            if (probe != 0 && (*(unsigned char *)((char *)e + 0x3f) & 8) != 0)
+        for (tagCALLGRAPHNODE *n = CGnodes.value; n; n = n->next) {
+            tagSYMBOL *e = n->symbol;
+            if (UserProbe_Flag.value && (e->probeFlags & 8))
                 e->flags |= 0x2000;
-            if ((e->flags & 0x2000) != 0)
-                n->field_fc |= 1;
-            if ((n->field_fc & 1) != 0)
+            if (e->flags & 0x2000)
+                n->referenced = 1;
+            if (n->referenced)
                 changed |= CgPropagateReferenced(n);
-            n = n->next;
-        } while (n != 0);
-        n = CGnodes;
-    } while (changed != 0);
-
-    for (; n != 0; n = n->next) {
-        tagSSR_FUNC *e = n->entry;
-        tagCGCALL *c;
-        if ((n->field_fc & 1) != 0)
-            continue;
-        if (((e->field_3b >> 0xa) & 1) != 0) {
-            if (!InlCanInlineDllImport(e))
-                continue;
         }
-        for (c = n->rawCalls; c != 0; c = c->next) {
-            if ((c->field_a & 1) == 0) {
-                if (c->keyOrSym != 0 && (*(unsigned char *)((char *)e + 0x34) & 1) == 0) {
-                    c->keyOrSym = (unsigned)symlook(c->keyOrSym, e->module);
-                    c->field_a |= 1;
-                } else {
-                    *(unsigned *)((char *)e + 0x5c) &= ~0x20u;
-                    *(unsigned short *)((char *)e + 0x5d) -= c->field_8;
+    } while (changed);
+
+    for (tagCALLGRAPHNODE *n = CGnodes.value; n; n = n->next) {
+        tagSYMBOL *e = n->symbol;
+        if (n->referenced)
+            continue;
+
+        if (!(e->attributes & 0x400) || InlCanInlineDllImport(e, 0)) {
+            for (tagCGCALL *c = n->rawCalls; c; c = c->next) {
+                if (!c->resolved) {
+                    c->symbol = symlook(c->key, e->module);
+                    c->resolved = 1;
                 }
+                tagSYMBOL *callee = c->symbol;
+                if (callee && callee->kind == 1)
+                    callee->counts.references -= c->count;
             }
+        }
+        e->instantiationFlags &= ~0x20u;
+        if (tls_60.pogoFlag) {
+            e->profileFlags |= 0x100;
+            PogoPrint(0x86, "INF:\t%s not allowed to be inlined (globally unreferenced)\n",
+                      und_name_aux(e, 0, 1));
         }
     }
 }

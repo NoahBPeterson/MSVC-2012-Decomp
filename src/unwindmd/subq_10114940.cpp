@@ -1,204 +1,202 @@
-// @ 0x10114940 open 62%
-// UWSetRunningCodeSize (unwindmd.obj): sizes and fills the per-function unwind
-// location tables (tls_119f0/tls_119f8) from the tuple lists of a function and
-// its funclets. Reconstructed from the disassembly; the rare paths (managed
-// code, special tuples) are approximations.
-#include "unwind.h"
+// build: /O2
+// @ 0x10114940 open 88% regalloc: the original keeps the tls base in edi and reads singleFunction again in every loop; ours hoists those reads and spills other values
+// UWSetRunningCodeSize (unwindmd.obj): numbers the instructions of a function and its funclets, records the
+// running code size at each, and divides them into segments.
+#include "tuple.h"
 
-struct tagEHFUNCLET;
+struct tagREGION {
+    char field_0[0x10];
+    tagREGION *parent;              // 0x10
+    int field_14;
+    int segment;                    // 0x18
+};
+struct tagBLOCK {
+    char field_0[0x1c];
+    Tuple *head;                    // 0x1c
+};
+struct tagFLOWGRAPH { tagBLOCK *first; };
+
+#pragma pack(push, 1)
+struct tagSYMBOL {
+    char field_0[0x18];
+    int offset;                     // 0x18
+    char field_1c[0x47 - 0x1c];
+    unsigned short startsSegment : 1;  // 0x47
+};
+#pragma pack(pop)
+
 struct tagFUNCLETLIST;
-struct tagBLOCK { char field_0[0x1c]; Tuple *head; };
-struct tagREGION { char field_0[0x10]; tagREGION *field_10; int field_14; int field_18; };
-struct SymOffset { char field_0[0x18]; int field_18; };
-
 struct tagFUNC {
-    void *symbol;                   // 0x00
-    char field_4[4];                // 0x04
-    tagBLOCK **blocks;              // 0x08
-    char field_c[0x20];             // 0x0c
-    tagEHFUNCLET *funclet;          // 0x2c
+    tagSYMBOL *symbol;              // 0x00
+    int field_4;
+    tagFLOWGRAPH *graph;            // 0x08
+    char field_c[0x24];
     tagFUNCLETLIST *funclets;       // 0x30
 };
-
 struct tagEHFUNCLET {
-    tagEHFUNCLET *next;             // 0x00
+    int field_0;
     int kind;                       // 0x04
-    Tuple *head;                    // 0x08
-    int field_c;                    // 0x0c
-    int field_10;                   // 0x10
-    int field_14;                   // 0x14
-    int field_18;                   // 0x18
-    int field_1c;                   // 0x1c
-    int field_20;                   // 0x20
-    char field_24[0x24];            // 0x24
+    char field_8[0x10];
+    int segment;                    // 0x18
+    char field_1c[0x2c];
     tagFUNC *func;                  // 0x48
 };
-
 struct tagFUNCLETLIST {
-    tagEHFUNCLET *funclet;          // 0x00
-    tagFUNCLETLIST *next;           // 0x04
+    tagEHFUNCLET *funclet;
+    tagFUNCLETLIST *next;
 };
 
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_11bfc;
-extern __declspec(thread) int tls_119ec;
-extern __declspec(thread) int tls_119f4;
-extern __declspec(thread) tagFUNCLOC *tls_119f0;
-extern __declspec(thread) tagUWLIST tls_119fc[];
-extern __declspec(thread) tagFUNC *tls_dccc;
+struct tagFUNCLOC {
+    Tuple *tuple;
+    int offset;                     // 0x04, code size up to and with this instruction
+    int field_8;
+    int segment;                    // 0x0c
+    unsigned char extra : 4;        // 0x10, size of what follows and has no entry of its own
+};
+struct tagSEGDSCR {
+    tagFUNC *func;
+    tagSYMBOL *symbol;
+    tagFUNCLOC *base;
+};
 
+// The thread state; only the fields this function touches.
+struct ThreadState {
+    char field_0[0xdccc];
+    tagFUNC *func;                  // 0xdccc
+    char field_dcd0[0x119ec - 0xdcd0];
+    int locations;                  // 0x119ec
+    tagFUNCLOC *location;           // 0x119f0
+    int segments;                   // 0x119f4
+    tagSEGDSCR *segment;            // 0x119f8
+    char field_119fc[0x200];        // 0x119fc
+    int field_11bfc;                // 0x11bfc
+    char field_11c00[0x123f4 - 0x11c00];
+    int singleFunction;             // 0x123f4
+};
+extern __declspec(thread) ThreadState tls_0;
+
+char *getmem(unsigned pool, unsigned size);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
-// Skips a function's tuples: instructions that are neither a switch jump
-// (0x54e) nor a label-like tuple (0x16a).
-static __forceinline int CountTuples(tagFUNC *f)
+// Steps from the root function to its funclets, in the order of its list.
+static __forceinline tagFUNC *NextUnwindFunc(tagFUNC *func, tagFUNC *root, tagFUNCLETLIST *&entry)
 {
-    int n = 0;
-    Tuple *t;
-    for (t = (*f->blocks)->head; t; t = t->next) {
-        if (!(t->flags & TUPLE_IS_INSTR))
-            continue;
-        if (t->opcode == 0x54e)
-            continue;
-        if (t->opcode == 0x16a)
-            continue;
-        ++n;
-    }
-    return n;
+    do {
+        if (func == root)
+            func = 0;
+        else
+            entry = entry->next;
+        if (tls_0.singleFunction || !entry)
+            break;
+    } while (entry->funclet->kind != 7 && entry->funclet->kind != 8 && entry->funclet->kind != 6 &&
+             entry->funclet->kind != 5);
+    return entry && !tls_0.singleFunction ? entry->funclet->func : 0;
 }
 
-void __fastcall UWSetRunningCodeSize(tagFUNC *func)
+void __fastcall UWSetRunningCodeSize(tagFUNC *root)
 {
-    tagFUNCLETLIST *link;
-    tagFUNC *f;
-    Tuple *t;
-    tagFUNCLOC *loc;
-    tagSEGDSCR *seg;
-    tagFUNC *saved;
-    int count, segments, offset, index, bytes, savedOffset, special;
-
-    if (tls_123f4) {
-        // Managed code: no native unwind tables. (guess: shared tail.)
+    if (tls_0.singleFunction)
         return;
-    }
-    tls_11bfc = 0;
-    memset(tls_119fc, 0, sizeof(tagUWLIST) * 32);
-    tls_119ec = 0;
-    tls_119f4 = 0;
-    for (link = func->funclets; link; link = link->next)
-        link->funclet->field_18 = -1;
 
-    saved = tls_dccc;
-    segments = 1;
-    for (link = func->funclets; link; link = link->next)
-        ++segments;
-    tls_dccc = func;
-    tls_119ec = CountTuples(func);
-    for (link = func->funclets; link; link = link->next) {
-        f = link->funclet->func;
-        tls_dccc = f;
-        tls_119ec += CountTuples(f);
-    }
+    tls_0.field_11bfc = 0;
+    tls_0.locations = 0;
+    tls_0.segments = 0;
+    memset(tls_0.field_119fc, 0, sizeof(tls_0.field_119fc));
+    for (tagFUNCLETLIST *p = root->funclets; p; p = p->next)
+        p->funclet->segment = -1;
 
-    tls_119f0 = (tagFUNCLOC *)getmem(0, tls_119ec * sizeof(tagFUNCLOC));
-    tls_119f8 = (tagSEGDSCR *)getmem(0, segments * sizeof(tagSEGDSCR));
-    tls_119f4 = segments;
-
-    seg = tls_119f8;
-    index = 0;
-    count = 0;
-    offset = 0;
-    bytes = 0;
-    f = func;
-    link = func->funclets;
-    for (;;) {
-        tls_dccc = f;
-        seg->primary = (SegmentSymbol **)f;
-        seg->symbol = (SegmentSymbol *)f->symbol;
-        seg->base = 0;
-        offset = 0;
-        for (t = (*f->blocks)->head; t; t = t->next) {
-            if (!(t->flags & TUPLE_IS_INSTR)) {
-                if (t->kind == KIND_LABEL) {
-                    // A label has no location of its own: it points at the
-                    // location before it.
-                    t->field_2c = count - 1;
-                } else if (t->opcode == 0x59f) {
-                    // A tuple that begins a segment of its own: the symbol of
-                    // the next label or instruction becomes the segment's.
-                    if (seg->base) {
-                        ++seg;
-                        ++index;
-                        seg->primary = (SegmentSymbol **)f;
-                        seg->base = 0;
-                    }
-                    Tuple *n = Tuple::FindNextLabelOrInstr(t);
-                    SegmentSymbol *sym = (SegmentSymbol *)n->field_2c;
-                    sym->flags |= 1;
-                    seg->symbol = sym;
-                    savedOffset = offset;
-                } else if (t->opcode == 0x590) {
-                    // A region boundary: the size is the distance between the
-                    // two symbols' offsets, added to the running size.
-                    SymOffset *a = (SymOffset *)t->field_2c;
-                    if ((void *)f->symbol == (void *)seg->symbol) {
-                        offset = a->field_18 - ((SymOffset *)f->symbol)->field_18;
-                    } else {
-                        int d = a->field_18 - ((SymOffset *)seg->symbol)->field_18;
-                        savedOffset += d;
-                        offset = d;
-                        t->field_2c = savedOffset;
-                    }
-                }
-                continue;
-            }
-            tagREGION *r = (tagREGION *)t->block;
-            if (r && r->field_18 != index) {
-                if (r->field_18 == -1) {
-                    do {
-                        r->field_18 = index;
-                        r = r->field_10;
-                    } while (r && r->field_18 == -1);
-                }
-            }
-            if (t->opcode == 0x54e) {
-                if (count > 0) {
-                    loc = &tls_119f0[count - 1];
-                    offset += (unsigned char)t->field_24;
-                    t->field_2c = count - 1;
-                    unsigned char old = (unsigned char)loc->field_10;
-                    loc->field_10 = (loc->field_10 & 0xf0) |
-                                    ((old + (unsigned char)bytes) & 0xf);
-                }
-                continue;
-            }
-            if (t->opcode == 0x16a) {
-                t->field_2c = count - 1;
-                continue;
-            }
-            loc = &tls_119f0[count];
-            offset += (unsigned char)t->field_24;
-            *(unsigned char *)&loc->field_10 &= 0xf0;
-            loc->field_8 = t->field_2c;
-            loc->segment = index;
-            loc->tuple = t;
-            loc->field_4 = offset;
-            t->field_2c = count;
-            ++count;
-            bytes += sizeof(tagFUNCLOC);
+    int marks = 0;
+    int functions = 0;
+    tagFUNCLETLIST *entry = root->funclets;
+    tagFUNC *saved = tls_0.func;
+    tagFUNC *func = root;
+    do {
+        tls_0.func = func;
+        for (Tuple *t = func->graph->first->head; t; t = t->next) {
+            if ((t->flags & TUPLE_IS_INSTR) && t->opcode != 0x54e && (t->opcode != 0x16a || !tls_0.locations))
+                tls_0.locations++;
+            else if (t->opcode == 0x59f)
+                marks++;
         }
-        seg->base = tls_119f0;
-        ++index;
-        ++seg;
-        if (!link)
-            break;
-        f = link->funclet->func;
-        link = link->next;
-        if (!f)
-            break;
-    }
-    tls_dccc = saved;
+        functions++;
+        func = NextUnwindFunc(func, root, entry);
+    } while (func);
+    tls_0.func = saved;
+
+    tls_0.location = (tagFUNCLOC *)getmem(0, tls_0.locations * sizeof(tagFUNCLOC));
+    int segments = marks + functions;
+    tls_0.segment = (tagSEGDSCR *)getmem(0, segments * sizeof(tagSEGDSCR));
+    tls_0.segments = segments;
+
+    int count = 0;
+    int index = 0;
+    tagSEGDSCR *seg = tls_0.segment;
+    entry = root->funclets;
+    saved = tls_0.func;
+    func = root;
+    do {
+        tls_0.func = func;
+        int offset = 0;
+        int segmentStart = 0;
+        seg->symbol = func->symbol;
+        seg->func = func;
+        seg->base = 0;
+        for (Tuple *t = func->graph->first->head; t; t = t->next) {
+            if ((t->flags & TUPLE_IS_INSTR) || t->kind == 0x1a) {
+                tagREGION *region = t->region;
+                if (region && region->segment != index) {
+                    while (region && region->segment == -1) {
+                        region->segment = index;
+                        region = region->parent;
+                    }
+                }
+            }
+            if (t->flags & TUPLE_IS_INSTR) {
+                if (t->opcode == 0x54e) {
+                    t->field_2c = count - 1;
+                } else if (t->opcode == 0x16a && count > 0) {
+                    unsigned char size = (unsigned char)t->field_24;
+                    offset += size;
+                    t->field_2c = count - 1;
+                    tls_0.location[count - 1].extra += size;
+                } else {
+                    tagFUNCLOC *loc = &tls_0.location[count];
+                    offset += (unsigned char)t->field_24;
+                    loc->extra = 0;
+                    loc->field_8 = t->field_2c;
+                    loc->segment = index;
+                    loc->tuple = t;
+                    loc->offset = offset;
+                    t->field_2c = count;
+                    count++;
+                    seg->base = loc;
+                }
+            } else if (t->opcode == 0x59f) {
+                if (seg->base) {
+                    seg++;
+                    index++;
+                    seg->func = func;
+                    seg->base = 0;
+                }
+                Tuple *label = Tuple::FindNextLabelOrInstr(t);
+                ((tagSYMBOL *)label->indirectSym)->startsSegment = 1;
+                seg->symbol = (tagSYMBOL *)label->indirectSym;
+                segmentStart = offset;
+            } else if (t->opcode == 0x590) {
+                tagSYMBOL *sym = (tagSYMBOL *)t->indirectSym;
+                if (func->symbol == seg->symbol) {
+                    offset = sym->offset - func->symbol->offset;
+                } else {
+                    offset = sym->offset - seg->symbol->offset;
+                    offset += segmentStart;
+                }
+            }
+        }
+        for (Tuple *t = func->graph->first->head; t; t = t->next)
+            ;
+        index++;
+        seg++;
+        func = NextUnwindFunc(func, root, entry);
+    } while (func);
+    tls_0.func = saved;
 }
-
-
-
