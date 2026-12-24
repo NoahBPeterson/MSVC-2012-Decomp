@@ -5,7 +5,7 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned int, ValidateNoWorkerWrite> NextDFSNumber;
 extern int g_103fa4f0, g_103fa544, g_103fa50c, g_103fa4cc, g_103fa53c,
     g_103fa548, g_103fa4ec, g_103fa540, g_103fa4ac, g_103fa51c,
-    g_103fa4e4, g_103fa4dc;
+    g_103fa4e4, g_103fa4dc, g_103fa534;
 // Volatile: the original stores the zero with mov, not and.
 extern volatile int g_103fa4b0;
 
@@ -91,4 +91,10 @@ void sub_10296870()
 void sub_10296880()
 {
     g_103fa4dc = 0x1008;
+}
+
+// @ 0x10296a50 exact
+void sub_10296a50()
+{
+    g_103fa534 = 0xe020;
 }
