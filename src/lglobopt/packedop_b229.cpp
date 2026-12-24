@@ -1,12 +1,15 @@
+// build: ltcg
 // Global optimisation: turning a scalar conversion or move into the packed operation on the whole XMM register, when
 // the upper lanes of its source are known to be zero (lglobopt.obj).
-struct tagBV;
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *fullReg;                                   // +0xc
-    char pad_10[0x10];
-    unsigned regNumber;                                // +0x20
+typedef unsigned __int64 BitWord;
+extern const BitWord BIT_masks[];
+struct tagBV {
+    BitWord *words;
+    int pool : 8;
+    unsigned bitCount : 24;
 };
+class TupleType;
+struct tagSYM;
 
 enum TyBaseType { TyBase0 };
 enum TyFEAlign { TyFEAlign0 };
@@ -15,10 +18,10 @@ class TupleType {
 public:
     unsigned bits;                                     // 12 bits of size, 5 bits of base type, the alignment
     TupleType() : bits(0) {}
-    TupleType(const TupleType &o) : bits(o.bits) {}
+    __forceinline TupleType(const TupleType &o) : bits(o.bits) {}
     TupleType(TyBaseType base, unsigned short size, TyFEAlign align = TyFEAlign0) { Init(base, size, align); }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    TyBaseType Base() const { return (TyBaseType)((bits >> 12) & 0x1f); }
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline TyBaseType Base() const { return (TyBaseType)((bits >> 12) & 0x1f); }
 private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
@@ -55,6 +58,19 @@ public:
     static void __fastcall RemoveVolatilePASes(Tuple *, int);
 };
 
+struct tagSYM {
+    TupleType type;                                    // 0x00
+    char pad_4[8];
+    tagSYM *fullReg;                                   // +0xc
+    tagSYM *nextPart;                                  // +0x10
+    char pad_14[0xc];
+    unsigned regNumber;                                // +0x20
+    unsigned size;                                     // +0x24, in bits
+    unsigned offset;                                   // +0x28, in bits
+    char pad_2c[0x38];
+};
+
+extern const TupleType g_103e8184, g_103e8188, g_103e818c;
 extern const TupleType g_103fa2b8;                     // a whole XMM register
 extern const TupleType g_103fa2bc;                     // one of 8 bytes: two floats or a double
 extern const TupleType g_103fa2c0;
@@ -64,16 +80,45 @@ void __fastcall FbvSetBit(tagBV *, unsigned long);
 unsigned char __fastcall FbvTestBit(tagBV *, unsigned long);
 unsigned long __fastcall MapOpcode(unsigned long);
 
-struct RegBaseInner {
-    char pad_0[0x20];
-    unsigned baseReg;                                  // +0x20
-};
-struct RegBaseOuter {
-    char pad_0[0x384c];
-    RegBaseInner *inner;                               // +0x384c
-};
-extern __declspec(thread) RegBaseOuter *tls_113f4;
+extern __declspec(thread) tagSYM *tls_113f4;           // the registers, by number
 extern __declspec(thread) int tls_ec38;                // whether volatile accesses are tracked
+
+// The bodies of three callees, as in src/bitvect/operations.cpp, src/tupleType/init.cpp and src/misc/subq_1006d040.cpp.
+// The link sees from them that they write no memory of the caller's and which argument is not used.
+__declspec(noinline) unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit)
+{
+    if (!(bv->words[bit >> 6] & BIT_masks[bit & 63]))
+        return 0;
+    return 1;
+}
+
+__declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
+{
+    bits = (size & 0xfff) | ((base & 0x1f) << 12);
+}
+
+static __forceinline tagSYM *Entry(unsigned long number) { tagSYM *regs = tls_113f4; return &regs[number]; }
+static __forceinline tagSYM *Full(tagSYM *s) { __assume(s != 0); return s->fullReg; }
+
+__declspec(noinline) tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *sym, int flag)
+{
+    tagSYM *part = sym->fullReg;
+    unsigned long r = Full(sym)->regNumber;
+    if (Entry(r)->type.bits == g_103e8184.bits || Entry(r)->type.bits == g_103e8188.bits ||
+        Entry(r)->type.bits == g_103e818c.bits ||
+        (Entry(r)->type.Base() == 0xc && Entry(r)->type.Size() <= 0x10) ||
+        (Entry(r)->type.Base() == 0xd && Entry(r)->type.Size() <= 0x10) ||
+        (Entry(r)->type.Base() == 0xe && Entry(r)->type.Size() <= 0x10)) {
+        if (!flag && sym->size > 0x80)
+            return sym;
+        if (sym->offset < 0x80) {
+            for (; part; part = part->nextPart)
+                if (part->size == 0x80 && !part->offset)
+                    break;
+        }
+    }
+    return part;
+}
 
 enum { NoOpcode = 0x4f6 };
 
@@ -85,12 +130,12 @@ static __forceinline tagSYM *RegOf(Tuple *t)
 }
 
 // An operand that is one of the XMM or YMM registers.
-#define IS_XMM(x) (x##Kind == 1 && ((RegOf(x)->regNumber >= 0x70 && RegOf(x)->regNumber <= 0x7f) || \
+#define IS_XMM(x) ((x)->kind == 1 && ((RegOf(x)->regNumber >= 0x70 && RegOf(x)->regNumber <= 0x7f) || \
                                       (RegOf(x)->regNumber >= 0x90 && RegOf(x)->regNumber <= 0x15f)))
 
 static __forceinline unsigned XmmIndex(tagSYM *reg)
 {
-    return MscGetCorrespondingXMMRegister(reg, 0)->fullReg->regNumber - tls_113f4->inner->baseReg;
+    return MscGetCorrespondingXMMRegister(reg, 0)->fullReg->regNumber - tls_113f4[0x90].fullReg->regNumber;
 }
 
 // The whole XMM register that the leaf's register belongs to, with the given type.
@@ -100,7 +145,7 @@ static __forceinline Tuple *WholeReg(Tuple *leaf, TupleType type)
 }
 
 // Four bits for each register: whether its 32-bit lane is known to be zero.
-// @ 0x1019e9e0 open 89%
+// @ 0x1019e9e0 open 93%
 int __fastcall LgoCheckNConvertToPackedOperation(Tuple *t, tagBV *zero, tagBV *written, tagBV *writtenScalar,
                                                  Tuple **volatileOut)
 {
@@ -110,7 +155,6 @@ int __fastcall LgoCheckNConvertToPackedOperation(Tuple *t, tagBV *zero, tagBV *w
     Tuple *dst = t->dst;
     unsigned dstReg = XmmIndex(dst->reg);
     unsigned srcReg;
-    unsigned char srcKind = src->kind;
 
     if (IS_XMM(src))
         srcReg = XmmIndex(src->reg);
