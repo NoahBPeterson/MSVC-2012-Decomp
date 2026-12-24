@@ -63,9 +63,11 @@ static __forceinline tagNCOLTUPRGN *newRange()
         tls_0.spare = p + bytes;
     } else {
         page->next = tls_0.pools;
+        char *cursor = tls_0.cursor;
+        unsigned remaining = tls_0.remaining;
+        tls_0.spare = cursor;
         tls_0.pools = page;
-        tls_0.spare = tls_0.cursor;
-        tls_0.spareRemaining = tls_0.remaining;
+        tls_0.spareRemaining = remaining;
         tls_0.cursor = p;
         tls_0.remaining = page->size - bytes;
         memset(p, 0, page->size & ~3u);
@@ -74,7 +76,7 @@ static __forceinline tagNCOLTUPRGN *newRange()
     return (tagNCOLTUPRGN *)p;
 }
 
-// @ 0x10108c80 open 93% frame: the original aligns the stack to eight and carries the end in edi through the two allocations
+// @ 0x10108c80 forced 0,1,3,4,8,10,11,15,16,2,9,12,14,5,7/6,13; frame align on; reg _tail$1 ebx; reg _range$1 edi; reg t579 ebx; reg t554 eax; reg t569 eax; reg t553 eax; reg t568 eax; reg t559 ecx; reg t574 ecx
 void NColInitializeAvailability(unsigned last)
 {
     tls_0.available = (tagNCOLTUPRGN **)getmem(8, sizeof(AvailabilityRow));
