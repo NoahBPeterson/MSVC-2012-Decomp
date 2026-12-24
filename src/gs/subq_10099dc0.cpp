@@ -1,9 +1,12 @@
 // GSOptAnalyzeFunc (gs.obj): finds the buffers and pointer parameters of a function whose uses are not known to stay in
 // bounds, and what is written through each pointer parameter.
+// build: ltcg /Ob1
 
 class TupleType {
 public:
-    unsigned bits;
+    unsigned short size : 12;
+    unsigned short : 4;
+    unsigned short field_2;
 };
 struct tagSYM;
 class Tuple {
@@ -20,7 +23,8 @@ public:
     unsigned short line;                    // 0x20
     unsigned short field_22;
     tagSYM *sym;                            // 0x24
-    char field_28[8];
+    int field_28;
+    Tuple *parameters;                      // 0x2c
     Tuple *src;                             // 0x30
     Tuple *dst;                             // 0x34
 
@@ -36,9 +40,7 @@ struct tagSYMBOL {
     char field_24[0x10];
     unsigned char kind;                     // 0x34; 1: a variable
     char field_35[0xa];
-    unsigned char : 1;                      // 0x3f
-    unsigned char storage : 3;              //       1: automatic, 3: parameter
-    unsigned char : 4;
+    unsigned char storageBits;              // 0x3f; bits 1 to 3, 1: automatic, 3: parameter
 };
 #pragma pack(pop)
 struct tagSYM {
@@ -66,6 +68,10 @@ struct tagFUNC {
     tagBLOCK **blocks;                      // 0x08
     char field_c[0x3c];
     unsigned firstLine;                     // 0x48
+    char field_4c[0x98];
+    unsigned : 3;                           // 0xe4
+    unsigned field_e4_3 : 1;
+    unsigned : 28;
 };
 // One pointer parameter: at most `scale` times the argument `countArg`, and `offset` bytes, are written through it.
 struct tagPARAMPTRGSINFO {
@@ -74,24 +80,94 @@ struct tagPARAMPTRGSINFO {
     unsigned short scale : 6;
     unsigned short offset;                  // 0x02
 };
-struct tagBV;
+struct tagBV {
+    void *head;
+};
 struct ThreadState {
     char field_0[0xdcb0];
     unsigned sourceLine;                    // 0xdcb0
     char field_dcb4[8];
     unsigned line;                          // 0xdcbc
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 
-int GSBufferCandidate(tagFUNC *func, tagSYMBOL *local);
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 int GSOptCheckUseIsSafe(Tuple *t, Tuple *use, tagSYM **pbase, unsigned __int64 *poffset, unsigned __int64 *pscale,
                         int *pflag);
 int GSCallArgIsVulnerable(Tuple *call, unsigned index);
-unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 void SbvSetBit(tagBV *bv, unsigned long bit);
 
-static __forceinline bool IsAuto(tagSYMBOL *sym) { return sym->kind == 1 && sym->storage == 1; }
-static __forceinline bool IsParameter(tagSYMBOL *sym) { return sym->kind == 1 && sym->storage == 3; }
+// The queries below have their matched bodies in bitvect, tuple and buffercandidate.cpp. They only read memory: the
+// link knows it, so the code here keeps what it read in registers over these calls.
+struct SparseWord {                         // a node of a sparse bit vector
+    unsigned long firstBit;
+    unsigned long bits[2];
+    SparseWord *next;
+};
+extern const unsigned long BIT_masks[][2];
+
+__declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
+{
+    SparseWord *n = (SparseWord *)bv->head;
+    while (n && n->firstBit < (bit & ~63))
+        n = n->next;
+    if (!n || n->firstBit != (bit & ~63))
+        return 0;
+    return ((n->bits[0] & BIT_masks[bit & 63][0]) | (n->bits[1] & BIT_masks[bit & 63][1])) != 0;
+}
+
+__declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *local)
+{
+    if (func->symbol->flags & 0x10000000)
+        return 0;
+    if (!(local->flags & 0x4000000))
+        return 0;
+    if (func->field_e4_3)
+        return 1;
+    return local->size > 4;
+}
+
+__declspec(noinline) int Tuple::GetParameterNumberFromSym(Tuple *entry, tagSYM *sym)
+{
+    sym = sym->base;
+    int number = 1;
+    for (Tuple *param = entry->parameters; param; param = param->next, ++number)
+        if (sym == param->sym->base)
+            return number;
+    return -1;
+}
+
+// By-value reads of a symbol; the __assume keeps them int-sized compares, as in the original.
+static __forceinline int Kind(tagSYMBOL *sym)
+{
+    int kind = sym->kind;
+    __assume(kind >= 0);
+    return kind;
+}
+static __forceinline int Storage(tagSYMBOL *sym)
+{
+    int storage = (sym->storageBits >> 1) & 7;
+    __assume(storage >= 0);
+    return storage;
+}
+static __forceinline int IsVariable(int kind, tagSYMBOL *sym)
+{
+    return kind == 1 && (Storage(sym) == 1 || Storage(sym) == 3);
+}
+static __forceinline int IsParameter(int kind, tagSYMBOL *sym) { return kind == 1 && Storage(sym) == 3; }
+static __forceinline tagSYM *Base(tagSYM *sym)
+{
+    tagSYM *base = sym->base;
+    __assume(base != 0);
+    return base;
+}
+// A second read of the same field; the barrier keeps the compiler from using the first one, as the original does.
+static __forceinline tagSYMBOL *SymbolAgain(tagSYM *sym)
+{
+    _ReadWriteBarrier();
+    return sym->base->symbol;
+}
 // The mask in a local, returned by value, keeps the `and` of the original (docs/codegen.md).
 static __forceinline int IsSymLeaf(Tuple *t)
 {
@@ -101,16 +177,17 @@ static __forceinline int IsSymLeaf(Tuple *t)
     return mask;
 }
 
-// @ 0x10099dc0 open 86% inline: whole body from the original; repeated reads of the symbol fields are shared here
+// @ 0x10099dc0 open 93% inline: whole body from the original; repeated reads of the symbol fields are shared here
 bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV *unsafe)
 {
-    bool vulnerable = false;
+    bool unsafeCall = false;
     Tuple *first = func->blocks[0]->first;
     Tuple *entry = Tuple::FindNext(first, 0x17);
     for (Tuple *t = first; t; t = t->next) {
         if (!t->isInstr)
             continue;
         tls_0.line = t->line;
+        _ReadWriteBarrier();
         if (t->line)
             tls_0.sourceLine = t->line + func->firstLine;
 
@@ -118,16 +195,18 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
             if (leaf->kind != 2)
                 continue;
             tagSYM *sym = leaf->sym;
-            if (!sym || !sym->base->symbol)
+            if (!sym)
                 continue;
-            tagSYM *base = sym->base;
+            tagSYM *base = Base(sym);
             tagSYMBOL *variable = base->symbol;
-            if ((IsAuto(variable) || IsParameter(variable)) && GSBufferCandidate(func, variable)) {
-                int size = sym->type.bits & 0xfff;
-                int offset = sym->offset - sym->base->offset;
+            if (!variable)
+                continue;
+            if (IsVariable(Kind(variable), variable) && GSBufferCandidate(func, variable)) {
+                int offset = sym->offset - Base(sym)->offset;
+                int size = sym->type.size;
                 if (offset < 0 || offset + size > variable->size)
-                    SbvSetBit(unsafe, base->number);
-            } else if (IsParameter(variable)) {
+                    SbvSetBit(unsafe, sym->base->number);
+            } else if (IsParameter(Kind(variable), variable)) {
                 SbvSetBit(unsafe, base->number);
             }
         }
@@ -135,60 +214,60 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
         for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
             tagSYM *target;
             unsigned __int64 offset, scale;
-            int flag;
+            int returned;
             if (leaf->kind == 3) {
                 if (leaf->opcode != 0x4fc && leaf->opcode != 0x500)
                     continue;
                 tagSYM *sym = leaf->sym;
-                tagSYM *base = sym->base;
+                tagSYM *base = Base(sym);
                 tagSYMBOL *variable = base->symbol;
                 if (SbvTestBit(unsafe, base->number))
                     continue;
-                if (IsParameter(variable)) {
+                if (IsParameter(Kind(variable), variable)) {
                     SbvSetBit(unsafe, base->number);
-                } else if (GSBufferCandidate(func, sym->base->symbol)) {
+                } else if (GSBufferCandidate(func, SymbolAgain(sym))) {
                     target = 0;
-                    offset = 0;
                     scale = 1;
-                    if (!GSOptCheckUseIsSafe(t, leaf, &target, &offset, &scale, &flag) || target
-                        || (unsigned __int64)variable->size < offset * scale)
+                    offset = 0;
+                    if (!GSOptCheckUseIsSafe(t, leaf, &target, &offset, &scale, &returned) || target
+                        || (unsigned __int64)variable->size < scale * offset)
                         SbvSetBit(unsafe, base->number);
                 }
             } else if (leaf->kind == 2) {
-                tagSYM *base = leaf->sym->base;
-                if (!base->symbol)
+                if (!Base(leaf->sym)->symbol)
                     continue;
+                tagSYM *base = Base(leaf->sym);
                 tagSYMBOL *variable = base->symbol;
-                if (!IsParameter(variable) || !base->field_b_5 || func->returnSymbol == variable)
+                if (!IsParameter(Kind(variable), variable) || !base->field_b_5 || func->returnSymbol == variable)
                     continue;
                 if (SbvTestBit(unsafe, base->number))
                     continue;
                 target = 0;
-                offset = 0;
                 scale = 1;
-                flag = 0;
-                int safe = GSOptCheckUseIsSafe(t, leaf, &target, &offset, &scale, &flag);
+                offset = 0;
+                returned = 0;
+                int safe = GSOptCheckUseIsSafe(t, leaf, &target, &offset, &scale, &returned);
                 int number = Tuple::GetParameterNumberFromSym(entry, base);
                 if (safe && target) {
                     if (SbvTestBit(unsafe, target->number) || target->base != target || !target->symbol
-                        || !IsParameter(target->symbol))
+                        || !IsParameter(Kind(target->symbol), target->symbol))
                         safe = 0;
                 }
-                if (safe && flag) {
-                    int countArg = 0;
+                if (safe && returned) {
+                    int countArg;
                     if (target)
                         countArg = Tuple::GetParameterNumberFromSym(entry, target->base);
+                    else
+                        countArg = 0;
                     if (SbvTestBit(unsafe, 0)) {
                         safe = 0;
-                    } else if (infos[0].index) {
-                        if (infos[0].index != number || infos[0].countArg != countArg || infos[0].scale != scale
-                            || infos[0].offset != offset) {
-                            infos[0].index = 0x1f;
-                            SbvSetBit(unsafe, 0);
-                            safe = 0;
-                        }
-                    }
-                    if (safe) {
+                    } else if (infos[0].index
+                               && (infos[0].index != number || infos[0].countArg != countArg
+                                   || infos[0].scale != scale || infos[0].offset != offset)) {
+                        infos[0].index = 0x1f;
+                        SbvSetBit(unsafe, 0);
+                        safe = 0;
+                    } else {
                         infos[0].index = number;
                         number = 0;
                     }
@@ -225,10 +304,10 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
                 int index = 0;
                 for (Tuple *arg = t->src->next; arg && arg != use; arg = arg->next)
                     ++index;
-                if (GSCallArgIsVulnerable(call, index))
-                    vulnerable = true;
+                if (!GSCallArgIsVulnerable(call, index))
+                    unsafeCall = true;
             }
         }
     }
-    return vulnerable;
+    return unsafeCall;
 }
