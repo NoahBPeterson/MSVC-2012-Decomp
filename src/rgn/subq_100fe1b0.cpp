@@ -1,4 +1,4 @@
-// @ 0x100fe1b0 open 71% regalloc: TLS block offset (tls_8 lands at 0x20 in this link, the original reads 0xdcf4 from offset 0), 0x18 vs 0xc frame, and the set-construction registers
+// @ 0x100fe1b0 forced 0,1,2,15,3,4,5,7,8,9,10,14~,6/11,12,13; frame align pad; prio t271 last
 // Sets the parent region's block set: builds the set of lexical blocks that
 // belong to the region opened for `parent`, walking the block chain.
 // build: ltcg /EHs-c-
@@ -47,33 +47,44 @@ struct ThreadState {
     void *rgnGraph;                                 // 0x113f8
     tagREGION *rgnCurrentParent;                    // 0x113fc
 };
-extern __declspec(thread) ThreadState tls_8;
+// Defined here, so that the link puts it at the start of the thread block.
+__declspec(thread) ThreadState tls_0;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-char *getmem(unsigned pool, unsigned size);
+typedef std::set<tagLOCBLK *, std::less<tagLOCBLK *>, UTCPoolAllocator<0, tagLOCBLK *> > LocBlkSet;
+typedef std::_Tree_alloc<false, std::_Tree_base_types<tagLOCBLK *, UTCPoolAllocator<0, tagLOCBLK *> > > LocBlkAlloc;
+
+// Out of line in the original.
+template <> __declspec(noinline) LocBlkAlloc::_Tree_alloc(const UTCPoolAllocator<0, tagLOCBLK *> &)
+{
+    this->_Myhead = _Buyheadnode();
+    this->_Mysize = 0;
+}
+
+template <> __declspec(noinline) std::pair<LocBlkSet::iterator, bool> LocBlkSet::insert(tagLOCBLK *const &value)
+{
+    return _Mybase::insert(value);
+}
 
 void RgnSetParentLocBlkSet(tagFUNC *func, tagLOCBLK *locBlk, short parent)
 {
-    typedef std::set<tagLOCBLK *, std::less<tagLOCBLK *>, UTCPoolAllocator<0, tagLOCBLK *> > LocBlkSet;
     if (!locBlk)
         return;
-    if (tls_8.wvm && !FWvmSafe.value)
+    if (tls_0.wvm && !FWvmSafe.value)
         return;
     if (!(*(unsigned *)(*(char **)(*(char **)func + 8) + 0x394) & 0x1000))
         return;
-    LocBlkSet *set = new (getmem(0, sizeof(LocBlkSet))) LocBlkSet;
-    if (!set)
-        return;
-    tls_8.rgnCurrentParent->locBlks = set;
+    tls_0.rgnCurrentParent->locBlks = new (getmem(0, sizeof(LocBlkSet))) LocBlkSet;
     tagLOCBLK *p = locBlk;
     while (p->id != parent)
         p = p->next;
-    set->insert(p);
+    _ReadWriteBarrier();
+    tls_0.rgnCurrentParent->locBlks->insert(p);
     for (p = p->next; p; p = p->next) {
-        if (p->id >= parent) {
-            set->insert(p);
+        if (p->id < parent) {
+            tls_0.rgnCurrentParent->locBlks->insert(p);
             parent = p->id;
         }
     }
