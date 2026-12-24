@@ -16,7 +16,7 @@ __declspec(noinline) int IsObjectParam(tagSYM *sym)
     return (s->bits & 0x1f) == 6 && !(s->flags & 0x40000000);
 }
 
-// @ 0x101c4dd0 open
+// @ 0x101c4dd0 forced conv ?BGIMakeProtectedCopy@@YIPAUtagSYMBOL@@PAUtagFUNC@@PAVTuple@@PAUtagSYM@@11PAPAV3@@Z dead=1; frame align pad; reg t348 eax
 void BGIShadowUnsafeParams(tagFUNC *fn)
 {
     int found = 0;
@@ -31,23 +31,34 @@ void BGIShadowUnsafeParams(tagFUNC *fn)
         if (HasVaAListName(sym))
             sym->unsafe = 0;
     }
-    Tuple *last = 0;
-    for (Tuple *p = entry->parameters; p; p = p->next) {
-        tagSYM *sym = p->sym->first;
-        if (sym->unsafe) {
+    Tuple *moved = 0;
+    {
+        // The list the calls add to lives in this block only: its stack slot is the one `variadic` had.
+        Tuple *last = moved;
+        for (Tuple *p = entry->parameters; p; p = p->next) {
+            tagSYM *sym = p->sym->first;
+            if (sym->unsafe) {
+                found = 1;
+                tagSYMBOL *symbol;
+                if (!IsObjectParam(sym))
+                    symbol = BGIMakeProtectedCopy(fn, 0, sym, p, next, &last);
+                else
+                    symbol = sym->symbol;
+                InsertSymbol(&TLS_STATE.unsafe, symbol);
+            }
+        }
+        moved = last;
+        if (fn->result && SSGetBESym(fn->result) && SSGetBESym(fn->result)->first->unsafe) {
+            tagSYM *sym = SymMakeUserVar(fn->result);
+            Tuple *leaf = Tuple::MakeSym(0x4fc, TLS_STATE.pointerType, sym);
             found = 1;
-            InsertSymbol(&TLS_STATE.unsafe, !IsObjectParam(sym) ? BGIMakeProtectedCopy(fn, 0, sym, p, next, &last) : sym->symbol);
+            BGIMakeProtectedCopy(fn, 0, sym, leaf, next, &last);
+            moved = last;
         }
     }
-    if (fn->result && SSGetBESym(fn->result) && SSGetBESym(fn->result)->first->unsafe) {
-        tagSYM *sym = SymMakeUserVar(fn->result);
-        Tuple *leaf = Tuple::MakeSym(0x4fc, TLS_STATE.pointerType, sym);
-        found = 1;
-        BGIMakeProtectedCopy(fn, 0, sym, leaf, next, &last);
-    }
     if (found) {
-        if (last)
-            Tuple::InsertBefore(next, last);
+        if (moved)
+            Tuple::InsertBefore(next, moved);
         GSVisitAllAppearancesFwd(fn, entry, next, BGIReplaceVulnerableAppearances);
     }
 }

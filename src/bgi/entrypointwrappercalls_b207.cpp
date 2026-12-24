@@ -38,11 +38,25 @@ __declspec(noinline) void InsertEntrypointWrapperCall(tagFUNC *fn, Tuple *callee
     }
 }
 
-// @ 0x101c7300 open
+// The absolute line is computed from the node's own line here, without the checked read.
+static __forceinline void SetLineOf(tagFUNC *fn, Tuple *t)
+{
+    TLS_STATE.line = Read_line(t);
+    if (t->line)
+        TLS_STATE.absoluteLine = t->line + fn->baseLine;
+}
+
+static __forceinline Tuple *MakeWrapperAddr(tagFUNC *fn, const char *prefix)
+{
+    char *name = fn->symbol->name;
+    return Tuple::MakeCodeAddr(0x505, GetWrapper(_GetWrapperName(name, prefix)));
+}
+
+// @ 0x101c7300 forced frame align on
 void InsertEntrypointWrapperCalls(tagFUNC *fn, int multiple)
 {
-    Tuple *enter = Tuple::MakeCodeAddr(0x505, GetWrapper(_GetWrapperName(fn->symbol->name, "_guardES_")));
-    Tuple *leave = Tuple::MakeCodeAddr(0x505, GetWrapper(_GetWrapperName(fn->symbol->name, "_guardEE_")));
+    Tuple *enter = MakeWrapperAddr(fn, "_guardES_");
+    Tuple *leave = MakeWrapperAddr(fn, "_guardEE_");
     InsertEntrypointWrapperCall(fn, enter, FirstInstruction(fn));
     if (multiple) {
         Tuple *end = fn->blocks->last->last;
@@ -50,13 +64,13 @@ void InsertEntrypointWrapperCalls(tagFUNC *fn, int multiple)
         for (Tuple *t = fn->blocks->first->first->next; t != end; t = next) {
             next = t->next;
             if (t->opcode == 0x528) {
-                SetLine(fn, t);
+                SetLineOf(fn, t);
                 InsertEntrypointWrapperCall(fn, Tuple::Copy(leave, POOL_0), t);
             }
         }
     } else {
         Tuple *t = Tuple::FindPrev(fn->blocks->last->last, 0x18);
-        SetLine(fn, t);
+        SetLineOf(fn, t);
         InsertEntrypointWrapperCall(fn, leave, t);
     }
 }
