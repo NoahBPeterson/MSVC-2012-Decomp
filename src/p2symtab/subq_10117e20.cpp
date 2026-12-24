@@ -313,14 +313,14 @@ static __forceinline void RemoveSegment(tagSYMBOL *sym)
 
 static __forceinline void RemoveFromMap(FESYMMAP *map, tagSYMBOL *sym)
 {
-    MapEntry **bucket = &map->buckets[sym->key & 0x3ff];
-    MapEntry *before = 0;
-    for (MapEntry *entry = *bucket; entry; entry = entry->next) {
+    unsigned index = sym->key & 0x3ff;
+    MapEntry *entry = map->buckets[index], *before = 0;
+    for (; entry; entry = entry->next) {
         if (entry->symbol == sym) {
             if (before)
                 before->next = entry->next;
             else
-                *bucket = entry->next;
+                map->buckets[index] = entry->next;
             break;
         }
         before = entry;
@@ -329,11 +329,11 @@ static __forceinline void RemoveFromMap(FESYMMAP *map, tagSYMBOL *sym)
 
 int SsrFree(tagSYMBOL *sym);
 
-// Frees the segment that was made for this symbol alone; the result is 1 when it did.
+// Frees the segment that was made for this symbol alone; the result is 1 when it did. (The kind is read three ways, or c2 knows it after the first test and drops the later compares, which the original has.)
 static __forceinline int FreeOwnSegment(tagSYMBOL *sym, tagSYMBOL *segment)
 {
     unsigned kind = Read_kind(sym);
-    if (kind == SSR_FUNCTION && Read_isDefined(sym) && Read_storage(sym) != 4) {
+    if (Read_kind(sym) == SSR_FUNCTION && Read_isDefined(sym) && Read_storage(sym) != sym->kind) {
         if (segment->related)
             SsrFree(segment->related);
         if (segment->related2)
@@ -348,7 +348,7 @@ static __forceinline int FreeOwnSegment(tagSYMBOL *sym, tagSYMBOL *segment)
     return 0;
 }
 
-// @ 0x10117e20 open 85% regalloc: the source is whole; with frame align on and branch counts for it and its inlined helpers 90%, and the walk over both has only registers, slots and merged tails left: the original keeps sym in edi and type in esi
+// @ 0x10117e20 forced 0,1,2,3,4,5,6,7,8,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,27,29,30,31,32,33,34,35,36,37,41,38,95,96,132,133,139,140,26~,61,62,63,64,68,69,77,78,120,121,122,123,124,94,66,67,49,42,43,44,19~,141,46,142,143,101,102,114,52,53,54,55,56,57,58,59,60,135,111,112,9,28,109,110,79,80,81,129,88,89,90,91,45,47,48,97,98,99,147,75,76,73,74,39,40~,70,71,134,72,104,105,106,107,146,130,131,138,136,137~,145,92,93,128~/108,86,144,84,85,113,50,51,100,65,87,115,116,117,118,119,125,126,127,82,83,103; lines docs/forced/10117e20.txt
 int SsrFree(tagSYMBOL *sym)
 {
     unsigned type = TypeOf(sym);
@@ -366,8 +366,8 @@ int SsrFree(tagSYMBOL *sym)
     }
     if (sym->kind == SSR_FUNCTION && Read_isInLibrary(sym))
         remove_libentry(sym);
-    if ((Read_kind(sym) == SSR_FUNCTION && Read_isDefined(sym)) || Read_kind(sym) == SSR_DEFINED_FUNCTION) {
-        if (Read_kind(sym) != SSR_VARIABLE && sym->callNode && sym->callNode->wpaAnalysis)
+    if (Read_kind(sym) == SSR_FUNCTION ? Read_isDefined(sym) : Read_kind(sym) == SSR_DEFINED_FUNCTION && Read_kind(sym) != SSR_VARIABLE) {
+        if (sym->callNode && sym->callNode->wpaAnalysis)    // the test of the kind stands above: c2 repeats it otherwise
             FreeWpaAnalysis(SSGetWpaAnalysis(sym));
     }
     if (type == SSR_DEFINED_FUNCTION)

@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100c42b0  open  92% frame: the block order, a fourth stack slot that nothing uses (sub esp, 0x10; `frame align pad` puts it at the top, the original has it at the bottom), and the last case, where the original moves the label's offset to ecx and loads the count into eax; tried: named locals for both, long long and unsigned counts, other uses of the float's slot, slot and corder lines

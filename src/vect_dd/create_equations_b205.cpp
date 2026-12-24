@@ -51,9 +51,11 @@ class DataDependence {
     static unsigned char DD_CollectConstant(Coefficient *, Tuple *, Tuple *);
     static Subscript *DD_CreateNPushSubscript(Tuple *);
     static Coefficient *DD_CreateNPushCoeff(Subscript *, Tuple *);
-    static Coefficient *DD_GetCoefficientNode(Tuple *, Tuple *, Coefficient *, int *, Subscript **);
-    static Coefficient *DD_GetCoefficientNodeDoubleIV(Tuple *, Tuple *, Coefficient *, int *, Subscript **);
-    static unsigned char DD_CreateEquations_ParseArrayBase(Tuple *, Tuple *, Tuple **, Tuple **, bool *, __int64 *, int *);
+    // noalias, on these three: the original was linked as a whole program and knew that they keep none of the addresses
+    // of locals they are given, so the subscript pointer stays in a register. (Inferred from the code; they were not read.)
+    __declspec(noalias) static Coefficient *DD_GetCoefficientNode(Tuple *, Tuple *, Coefficient *, int *, Subscript **);
+    __declspec(noalias) static Coefficient *DD_GetCoefficientNodeDoubleIV(Tuple *, Tuple *, Coefficient *, int *, Subscript **);
+    __declspec(noalias) static unsigned char DD_CreateEquations_ParseArrayBase(Tuple *, Tuple *, Tuple **, Tuple **, bool *, __int64 *, int *);
     static int DD_SimplifyAndClassifyEquations(Tuple *, Tuple *, int);
     static bool CollectTerms(Tuple *t, Coefficient *coeff);
     static Tuple *DD_CreateEquations(Tuple *, Tuple *, Tuple *, tagBLOCK *);
@@ -99,7 +101,13 @@ __declspec(noinline) int DataDependence::DD_SimplifyAndClassifyEquations(Tuple *
 }
 
 static __forceinline unsigned char kindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
-static __forceinline Tuple *reread(Tuple *&link) { return *(Tuple *volatile *)&link; }
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+// Reads behind a barrier: the original loads these fields again where c2 would reuse the first load.
+static __forceinline unsigned char conditionAgain(Tuple *p) { _ReadWriteBarrier(); return p->condition; }
+static __forceinline __int64 valueOf(Tuple *p) { __int64 value = *(__int64 *)&p->field_28; __assume(p != 0); return value; }
+static __forceinline Tuple *linkOf(Tuple *p) { _ReadWriteBarrier(); return p->ud_link; }
+static __forceinline Tuple *nextOf(Tuple *p) { _ReadWriteBarrier(); return p->next; }
 static __forceinline int kindMask(unsigned char kind)
 {
     int mask = (1u << kind) & 6;
@@ -116,8 +124,6 @@ static __forceinline int constantMask(unsigned char kind)
     return mask;
 }
 
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 static __forceinline unsigned char sameBaseType(Tuple *a, Tuple *b)
 {
     unsigned char same = !((a->type.bits ^ b->type.bits) & 0x1f000);
@@ -140,6 +146,13 @@ static __forceinline Tuple *definitionOf(Tuple *operand)
     return symDefinition(operandSym(operand));
 }
 
+static __forceinline Tuple *definitionOfKind(unsigned char kind, Tuple *operand)
+{
+    if (kindMask(kind) == 0)
+        return 0;
+    return symDefinition(operandSym(operand));
+}
+
 static __forceinline bool isDefinedBy(Tuple *operand, Tuple *instr)
 {
     return definitionOf(operand) && operand->sym->definition == instr;
@@ -149,8 +162,8 @@ static __forceinline bool isIv(Tuple *operand)
 {
     if (kindMask(kindOf(operand)) && !definitionOf(operand)) {
         Tuple *def = operandDef(operand);
-        if (def && reread(def->ud_link) != 0 && kindOf(reread(def->ud_link)) == KIND_DO_LOOP &&
-            def == loopIv(loopInfo(reread(def->ud_link))))
+        if (def && linkOf(def) != 0 && kindOf(linkOf(def)) == KIND_DO_LOOP &&
+            def == loopIv(loopInfo(linkOf(def))))
             return true;
     }
     return false;
@@ -181,8 +194,7 @@ __forceinline bool DataDependence::CollectTerms(Tuple *t, Coefficient *coeff)
         if (kind == KIND_CONST) {
             if (isExtent(s))
                 continue;
-            _ReadWriteBarrier();
-            if (isExtent(s))
+            if (kindOf(s) == KIND_CONST && (conditionAgain(s) & 0x1f) == 0x1f)
                 continue;
             if (!DD_CollectConstant(coeff, t, s))
                 return false;
@@ -200,13 +212,13 @@ __forceinline bool DataDependence::CollectTerms(Tuple *t, Coefficient *coeff)
                     return false;
                 second->iv = s;
                 if (negative)
-                    coeff->next->ivSign = -1;        // followed again, not through `second`
+                    second->ivSign = -1;
             }
             continue;
         }
         if (kind == 3 || kind == 4)
             return false;
-        if (definitionOf(s)) {
+        if (definitionOfKind(kind, s)) {
             if (t->opcode == OPCODE_SUB && s == t->src->next)
                 return false;
             continue;
@@ -229,7 +241,7 @@ __forceinline bool DataDependence::CollectTerms(Tuple *t, Coefficient *coeff)
     return true;
 }
 
-// @ 0x1015f940 open 97% regalloc: the opcode and the kinds of the operands are read once into locals, as in the original (93% to 95%). Before that change, counts filled in and 28 forced registers left 85 of 1600 instruction differences, with esi and edi pushed later than here and six stack slots different; that was not measured again. 95% to 97%: isExtent with two returns, used for both tests in CollectTerms (immediates, as in the original), `coeff->next->ivSign` and `sub->number = number`. Left in the plain build: the block order, `and [mem], 0` for `handled` and `coeff`, one stack slot, and register choices
+// @ 0x1015f940 forced 0,3,4,1,2,5,6,7,16,17,18,30,31,26,27,28,29,8,9,13,14,23,24,25,40,42,43,45,46,95,96,81,49,50,51,52,55,56,90,91,65,66,67,68,15,32,33,237,238,239,240,253,254,255,264,100,10,11,12,21,109,22,19,20,41,69,70,71,115,116,117,160,161,162,187,188,189,190,229,230,231,256,191,192,225,226,227,228,246,247,249,250,251,261,262,263,268,252,76,44,48,53,54,97,98,133,134,153,154,173,174,175,102,135,136,103,104,155,156,157,37,38,39,257,258,269,270,57,87,59,72,73,74,77,78,79,118,119,120,121,122,163,164,165,139,75,34,35,36,62,63,64,108~,146,147,148,182,183,193,194,195,196,197,198,112,137,138,113,114,158,159,178,179,180,181,209,210,211,241,242,88,89,140,144,145,141,142,143,110,111,184,185,186,212,213,214,215,216,217,47,80,105,106,107,218,219,233,234,235,232,220,221,265,266,267,243,244,248,259,260,236,176,177,199,200,222,223,224,82,83,123,124,125,168,169,170,84,101,166,58,201,202,203,204,205,206,207,208,85,86,126,149,150,129,130,131,132,167,127,151,152,128/245,171,172,60,61,99,92,93,94; lines docs/forced/1015f940.txt
 Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt, tagBLOCK *)
 {
     Tuple *handled = 0;
@@ -273,7 +285,7 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
         int opcode = t->opcode;
         if (opcode == OPCODE_ADD) {
             Tuple *s = t->src;
-            if (kindOf(reread(s->next)) == KIND_CONST && (reread(s->next)->condition & 0x1f) == 0x1e)
+            if (kindOf(nextOf(s)) == KIND_CONST && (nextOf(s)->condition & 0x1f) == 0x1e)
                 continue;
         }
         if (t->field_14 != (int)stmt)
@@ -307,12 +319,12 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
             t->field_2c = number;
             if (extent) {
                 if (extent->kind == KIND_CONST) {
-                    sub->number = (int)*(__int64 *)&extent->field_28;
-                    sub->extent = *(__int64 *)&extent->field_28;
+                    sub->number = (int)valueOf(extent);
+                    sub->extent = valueOf(extent);
                 } else {
                     // The extent is a variable: look for the multiplication that uses this product.
-                    Tuple *product = t;
                     Tuple *use = t->next;
+                    Tuple *product = t;
                     if (use->opcode == OPCODE_CONVERT && isDefinedBy(use->src, t) &&
                         definitionOf(use->dst)) {
                         product = use;
@@ -348,7 +360,7 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
                         break;
                     coeff = DD_CreateNPushCoeff(sub, t);
                     coeff->addend = other;
-                } else if (!definitionOf(other)) {
+                } else if (!definitionOfKind(kind, other)) {
                     if (kind != KIND_SYMBOL)
                         break;
                     coeff = DD_CreateNPushCoeff(sub, t);
@@ -371,7 +383,7 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
                     unsigned char kind = kindOf(s);
                     if (kind != KIND_SYMBOL && kind != KIND_CONST)
                         break;
-                    if (kindOf(reread(s->next)) != KIND_SYMBOL && kindOf(reread(s->next)) != KIND_CONST)
+                    if (kindOf(nextOf(s)) != KIND_SYMBOL && kindOf(nextOf(s)) != KIND_CONST)
                         break;
                     coeff = DD_CreateNPushCoeff(sub, t);
                 }
@@ -392,7 +404,7 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
             created = true;
         } else if (opcode == OPCODE_CONVERT) {
             Tuple *s = t->src;
-            if (!sameBaseType(s, t) || !baseTypeMask(s))
+            if (!sameBaseType(t, t->src) || !baseTypeMask(s))
                 break;
             unsigned char kind = kindOf(s);
             if (definitionOf(s))
@@ -402,10 +414,10 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
             Tuple *use = Tuple::FindUse(t, 0);
             if (!use)
                 break;
-            Tuple *left = use->src;
+            Tuple *left;
             if (use->opcode == OPCODE_MUL &&
-                (isExtent(left) || (kindOf(reread(left->next)) == KIND_CONST &&
-                                    (reread(left->next)->condition & 0x1f) == 0x1f) ||
+                (left = use->src, isExtent(left) || (kindOf(nextOf(left)) == KIND_CONST &&
+                                    (nextOf(left)->condition & 0x1f) == 0x1f) ||
                  DD_IsAPseudoDimension(left) || DD_IsAPseudoDimension(left->next))) {
                 coeff = DD_CreateNPushCoeff(sub, t);
                 if (isIv(s)) {
@@ -429,8 +441,9 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
         }
     }
 
-    bool any = *(volatile bool *)&created;
-    if (t != end->next || !any)
+    if (t != end->next)
+        return 0;
+    if (!created)
         return 0;
     Coefficient *left = sub->coefficients;
     if (left && (left->invariant || left->iv || left->symbol || left->addend || left->factor))

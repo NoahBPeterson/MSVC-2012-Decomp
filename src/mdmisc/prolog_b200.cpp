@@ -10,6 +10,7 @@ class TupleType {
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 public:
     unsigned bits;                  // bits 0..11 the size in bytes, 12..16 the base type
+    static bool EquivType(const TupleType &a, const TupleType &b);
     TupleType() {}
     __forceinline explicit TupleType(unsigned value) : bits(value) {}
     __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN_DEFAULT); }
@@ -83,6 +84,9 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     t->next->prev = t->prev;
     Free(t);
 }
+
+// A second caller, so that the opcode stays an argument, as it is for the original's other callers.
+Tuple *FindOpcodeAfter(Tuple *t, unsigned long opcode) { return Tuple::FindNextOpcode(t, opcode); }
 
 struct Block {
     char field_0[0x1c];
@@ -163,7 +167,8 @@ extern const int g_10009fc8[];      // the registers of the arguments
 
 int LoFindArgReg();
 Tuple *SavePushCallees(tagFUNC *, Tuple *, int);
-Tuple *SaveCallees(tagFUNC *, Tuple *, unsigned long *saved, int);
+// noalias: the link had its body and knew that it keeps no address, so `saved` shares its stack slot.
+__declspec(noalias) Tuple *SaveCallees(tagFUNC *, Tuple *, unsigned long *saved, int);
 Tuple *MdmGenChkstk(Tuple *size, Tuple *where);
 void MdmPatchSetJmps(tagFUNC *);
 void PogoGenEntry(tagFUNC *, Tuple *);
@@ -172,13 +177,15 @@ Tuple *RtcMDInsertStackInitialization(tagFUNC *, Tuple *, unsigned long);
 enum { REG_AX = 1, REG_SP = 5, REG_BP = 6, REG_95 = 0x95, REG_FLAGS = 0x161 };
 
 static __forceinline int Slots(int n) { int bytes = n; __assume(n < 100); return bytes * 8; }
-// The original keeps an unused copy of the type on the stack.
-static __forceinline TupleType Copy(const TupleType &type)
+// A physical register's operand, made in place. The original stores the type to the stack once more and never reads it.
+// c2 keeps such a store when the parameter's address goes to a function, also from a branch it later folds away. The
+// check here is a guess that does this; for a constant register it leaves no code.
+static __forceinline Tuple *PhysRegOperand(unsigned long reg, TupleType type)
 {
-    unsigned bits = type.bits;
-    TupleType copy;
-    *(volatile unsigned *)&copy.bits = bits;
-    return TupleType(bits);
+    if (reg == 0 && TupleType::EquivType(type, g_103fa804))
+        return 0;
+    tagSYM *sym = &tls_0.registers[reg];
+    return Tuple::MakeReg(0x4fb, type, sym, sym);
 }
 
 // Writes the start of the function between its two marks: the pushes, the frame register, the stack frame, the saved
@@ -188,10 +195,10 @@ static __forceinline TupleType Copy(const TupleType &type)
 static __forceinline bool IsMark(Tuple *t) { return t->opcode == 0x595 || t->opcode == 0x596; }
 // Each use reads the line again, as in the original.
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short n = t->line; __assume(t != 0); return n; }
-// @ 0x10092c80 open 86% frame: the calls, their arguments and the tests agree. With `frame align on` what is left is stack slots: the original keeps symbol, offset, both TupleType locals, xmm and saved in one slot, ours gives each local whose address is taken one of its own (cjoin is refused: LiveOnDef). Then registers (last in esi; the constants 0x80000 and 0x595, kept in registers here, go away with spill lines) and the block order. Inline helpers for the two stores, Init with and without a body, one variable for both types, and fit were tried
+// @ 0x10092c80 forced 0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,5,38,52,58,39,40,41,42,43,60,44,45,46,47,59,61,62,57,53,54,55,56,64,48,49,50,51,65,63/66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85; recalcload _symbol$1 off; cse L11#2 off; reg _t$1 ecx; reg _region$1 ecx; reg s2535 esi; reg t2051 eax; reg s2512 eax; order 0 5 < 12 < 13 < 11 < 14; order 1 2 < 3 < 4; counts entry=1000 fill L5#1=0/1 L5#2=1/2 L7=9/1 L14=9/1 L18=1/3 L26#1=1/0 L28#1=1/0 L38=9/1 L41=9/1 L42=9/1 L46=1/2 L49=1/3 L54=9/1 L59=2/1 L67=1/0 L69=1/0 L81=1/9 L82=9/1 L92=1/0 L101#1=1/0 L105=9/1 L107=0/1 L112=9/1 L121#2=1/0 L126=9/1 L131=1/0 L137#2=1/0 L148#2=9/1 L152#2=9/1 L164#1=1/9 L164#3=0/1 L164#4=1/0; speed off; frame align on
 unsigned long MdmGenProlog(tagFUNC *func)
 {
-    tagSYMBOL *symbol = *(tagSYMBOL *volatile *)&func->symbol;     // read first, as in the original
+    tagSYMBOL *symbol = func->symbol;
     tls_0.pushes = 0;
     Tuple *t = func->blocks->first->first->next;
     while (t && t->kind != 0x16)
@@ -259,8 +266,9 @@ unsigned long MdmGenProlog(tagFUNC *func)
     if (func->flags2 & 0x4000000)
         func->field_c0 = func->frameSize + Slots(tls_0.pushes - 1);
     if (func->flags2 & 0x8000000) {
-        int offset = Slots(tls_0.pushes - 1);
+        int pushes = tls_0.pushes - 1;
         TupleType type(TY_MULTIBYTE, 16);
+        int offset = Slots(pushes);
         Tuple *sp = Tuple::MakePhysReg(REG_SP, g_103fa808);
         TupleType vector = type;
         Tuple *xmm = Tuple::MakePhysReg(REG_95, vector);
@@ -274,11 +282,10 @@ unsigned long MdmGenProlog(tagFUNC *func)
             at = MdmGenChkstk(Tuple::MakeIntConst(g_103fa808, size), at->next);
         } else {
             at = Tuple::MakeBinary(0x29e, g_103fa808,
-                                   Tuple::MakeReg(0x4fb, Copy(g_103fa808), &tls_0.registers[REG_SP], &tls_0.registers[REG_SP]),
-                                   Tuple::MakeReg(0x4fb, Copy(g_103fa808), &tls_0.registers[REG_SP], &tls_0.registers[REG_SP]),
+                                   PhysRegOperand(REG_SP, g_103fa808),
+                                   PhysRegOperand(REG_SP, g_103fa808),
                                    Tuple::MakeIntConst(g_103fa808, size), Tuple::InsertAfter, at);
-            Tuple::AppendDst(at, Tuple::MakeReg(0x4fb, Copy(g_103fa810), &tls_0.registers[REG_FLAGS],
-                                                &tls_0.registers[REG_FLAGS]));
+            Tuple::AppendDst(at, PhysRegOperand(REG_FLAGS, g_103fa810));
         }
     }
     if (func->flags2 & 0x8000000) {

@@ -132,11 +132,6 @@ static __forceinline unsigned char KindOf(Tuple *leaf)
     return kind;
 }
 
-static __forceinline Tuple *NextOf(Tuple *t)
-{
-    return *(Tuple *volatile *)&t->next;
-}
-
 static __forceinline unsigned char KindOf(tagSYM *sym)
 {
     unsigned char kind = sym->kind;
@@ -149,7 +144,7 @@ static __forceinline unsigned short SizeOf(const TupleType &type)
     return (unsigned short)type.bits & 0xfff;
 }
 
-// @ 0x10042900 open 96% regalloc: conv dead=3 on TupleType::Init gives its arguments; the signed bits-- gives sub 1/sbb 0; limit before condition and a ?: in the switch give the original's edx:ecx limit and shared pushes; a dead Init body plus a second caller gives push ecx without forcing (not done); left are registers and stack slots: the original loads constant->next twice (NextOf is volatile for that, a plain or asserting load gives a frame 4 bytes smaller), keeps constant in the slot of the TupleType temporary, and has &freeIntervals and the value list in eax/ecx for our edx/ecx
+// @ 0x10042900 forced 0,4,5,7,8,9,10,14,11,12,13,15,16,19,27,28,30,31,33,46,49,26,51,52,53,54,55,56,57,59,60,61,62,63,64,65,67,68,69,34,35,36,37,39,41,17,18,1,2,3,44,45,42,43,20,25,21,23,24,40,29,32,38,50,66,47,58/6,22,48; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; cse L60#1 off; cse L60#2 off; cse L62#1 off; cse L62#2 off; copyprop L111#10 off; reg _value$1 edx; reg t1002 ecx; frame align pad
 int btopt::BTComputeSATs()
 {
     int base = firstBlock->number;
@@ -177,96 +172,97 @@ int btopt::BTComputeSATs()
     unsigned inIndex = inBlock->number - base;
     unsigned outIndex = outBlock->number - base;
 
-    int i = 0;
-    for (tagBLOCK *block = firstBlock; block != lastBlock->next; block = block->next) {
-        current = block;
-        count = firstBlock->number - block->number + 0x80;
-        i++;
-        int arcs = 0;
-        unsigned farthest = 0;
-        for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut) {
-            arcs++;
-            unsigned index = arc->destination->number - base;
-            if (farthest < index)
-                farthest = index;
-        }
-        if (farthest == outIndex)
-            farthest = outside;
-        else if (farthest == inIndex)
-            farthest = outside - 1;
-
-        if (arcs == 1) {
-            target0 = farthest;
-            target1 = 0;
-            field_1aec = 0;
-            field_1af0 = 0;
-            for (INTERVAL_LIST *p = intervals[i - 1]; p; p = p->next)
-                BtAddInterval(0, p->low, p->high, hasProfile ? p->cost : count);
-        } else {
-            Tuple *branch = block->last->prev;
-            Tuple *compare = branch->prev;
-            Tuple *constant = compare->src;
-            Tuple *value;
-            int swapped;
-            if (KindOf(NextOf(constant)) == 7) {
-                swapped = 0;
-                value = constant;
-                constant = NextOf(constant);
-            } else {
-                value = NextOf(constant);
-                swapped = 1;
+    tagBLOCK *block = firstBlock;
+    if (block != lastBlock->next) {
+        int i = 0;                                  // set only when there is a block: the original does so after the test
+        do {
+            current = block;
+            i++;
+            count = firstBlock->number - block->number + 0x80;
+            int arcs = 0;
+            unsigned farthest = 0;
+            for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut) {
+                arcs++;
+                unsigned index = arc->destination->number - base;
+                if (farthest < index)
+                    farthest = index;
             }
-            if (value->kind == 2) {
-                __int64 limit = constant->value;            // read first, and no if: keeps limit in edx:ecx
-                unsigned char condition = branch->condition & 0x1f;
-                switch (swapped ? TupCCReverse[condition] : condition) {
-                case 1:
-                    SetTargets(farthest, i);
-                    if (hasProfile)
-                        branchArc = getArcMatchingFirstIdx(farthest, i);
-                    BtSplitSatByEQ(i - 1, limit);
-                    break;
-                case 2:
-                    SetTargets(i, farthest);
-                    if (hasProfile)
-                        branchArc = getArcMatchingFirstIdx(i, farthest);
-                    BtSplitSatByEQ(i - 1, limit);
-                    break;
-                case 3:
-                    SetTargets(farthest, i);
-                    BtSplitSatByLT(i - 1, limit);
-                    break;
-                case 4:
-                    SetTargets(i, farthest);
-                    BtSplitSatByLE(i - 1, limit);
-                    break;
-                case 5:
-                    SetTargets(farthest, i);
-                    BtSplitSatByLE(i - 1, limit);
-                    break;
-                default:
-                    SetTargets(i, farthest);
-                    BtSplitSatByLT(i - 1, limit);
-                    break;
+            if (farthest == outIndex)
+                farthest = outside;
+            else if (farthest == inIndex)
+                farthest = outside - 1;
+
+            if (arcs == 1) {
+                SetTargets(farthest, 0);
+                for (INTERVAL_LIST *p = intervals[i - 1]; p; p = p->next)
+                    BtAddInterval(0, p->low, p->high, hasProfile ? p->cost : count);
+            } else {
+                Tuple *branch = block->last->prev;
+                Tuple *compare = branch->prev;
+                Tuple *constant = compare->src;
+                Tuple *value;
+                int swapped;
+                if (KindOf(constant->next) == 7) {
+                    swapped = 0;
+                    value = constant;
+                    constant = constant->next;
+                } else {
+                    value = constant->next;
+                    swapped = 1;
                 }
-            } else {
-                // value - first <= last
-                __int64 first = compare->prev->src->next->value;
-                __int64 last = first + constant->value;
-                SetTargets(farthest, i);
-                BtSplitSatByJA(i - 1, first, last);
+                if (value->kind == 2) {
+                    __int64 limit = constant->value;            // read first, and no if: keeps limit in edx:ecx
+                    unsigned char condition = branch->condition & 0x1f;
+                    switch (swapped ? TupCCReverse[condition] : condition) {
+                    case 1:
+                        SetTargets(farthest, i);
+                        if (hasProfile)
+                            branchArc = getArcMatchingFirstIdx(farthest, i);
+                        BtSplitSatByEQ(i - 1, limit);
+                        break;
+                    case 2:
+                        SetTargets(i, farthest);
+                        if (hasProfile)
+                            branchArc = getArcMatchingFirstIdx(i, farthest);
+                        BtSplitSatByEQ(i - 1, limit);
+                        break;
+                    case 3:
+                        SetTargets(farthest, i);
+                        BtSplitSatByLT(i - 1, limit);
+                        break;
+                    case 4:
+                        SetTargets(i, farthest);
+                        BtSplitSatByLE(i - 1, limit);
+                        break;
+                    case 5:
+                        SetTargets(farthest, i);
+                        BtSplitSatByLE(i - 1, limit);
+                        break;
+                    default:
+                        SetTargets(i, farthest);
+                        BtSplitSatByLT(i - 1, limit);
+                        break;
+                    }
+                } else {
+                    // value - first <= last
+                    __int64 first = compare->prev->src->next->value;
+                    __int64 last = first + constant->value;
+                    SetTargets(farthest, i);
+                    BtSplitSatByJA(i - 1, first, last);
+                }
             }
-        }
 
-        INTERVAL_LIST *list = intervals[i - 1];
-        if (list) {
-            INTERVAL_LIST *tail = list;
-            INTERVAL_LIST *next;
-            while ((next = tail->next) != 0)
-                tail = next;
-            tail->next = freeIntervals;
-            freeIntervals = list;
-        }
+            INTERVAL_LIST *list = intervals[i - 1];
+            if (list) {
+                INTERVAL_LIST *tail = list;
+                INTERVAL_LIST *next;
+                while ((next = tail->next) != 0)
+                    tail = next;
+                tail->next = freeIntervals;
+                freeIntervals = list;
+            }
+            block = block->next;
+        } while (block != lastBlock->next);
     }
     if (failed)
         return 0;
@@ -279,8 +275,8 @@ int btopt::BTComputeSATs()
             INTERVAL_LIST *p = list;
             while (p->next) {
                 row[n] = *(CaseRange *)p;
-                p = p->next;
                 n++;
+                p = p->next;
             }
             row[n] = *(CaseRange *)p;
             counts[group] = n + 1;

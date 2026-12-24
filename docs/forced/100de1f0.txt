@@ -1,0 +1,7 @@
+# BuildPASListForIndex (src/interf/buildpaslistforindex.cpp): how often each branch of its inlined helpers is taken,
+# measured in the original while it compiled ordinary C++. None of the numbers is a guess.
+counts ??$SetBit@$0A@@@YIXPAUtagBV@@I@Z entry=1000 fill @3=12237 @4=18561 @5=6214 @6=16560 @13=16560 @14=0
+counts ??$SetBit@$00@@YIXPAUtagBV@@I@Z entry=1000 fill @1=3715 @2=65419 @3=0 @4=69680 @5=69134 @6=65965 @13=65965 @14=0
+counts ??$SetBit@$01@@YIXPAUtagBV@@I@Z entry=1000 fill @3=18561 @4=51119 @5=40319 @6=46906 @9=22774 @10=46906 @13=46906 @14=0
+counts ?AllocateNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1000 fill @5=2503 @6=20271
+counts ?TestBit@@YIHPAUtagBV@@I@Z entry=1000 fill @1=7731 @2=660298 @9=12352 @10=867037

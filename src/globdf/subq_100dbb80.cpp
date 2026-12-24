@@ -1,9 +1,9 @@
-// build: /O2
+// build: ltcg /O2
 // Forward substitution of single-definition, single-use values: when an instruction defines a variable whose one
 // use can be moved to, both are renamed to a new register; then the sets of the backward scan are brought up to date
 // for the instruction's destinations and sources.
 extern "C" void *__cdecl memset(void *, int, unsigned);
-inline void *__cdecl operator new(unsigned, void *p) { return p; }
+__forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 
 typedef unsigned __int64 BitWord;
 
@@ -22,8 +22,8 @@ struct tagBV {
 class TupleType {
 public:
     unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 class Tuple;
@@ -83,13 +83,13 @@ public:
     TupleType type;
     char field_14[12];
     unsigned short line, field_22;
-    TupleBase(unsigned char k) : kind(k) {}
+    __forceinline TupleBase(unsigned char k) : kind(k) {}
 };
 class RegTuple : public TupleBase {
     virtual int virtual_function_to_aid_debuggability();
 public:
     tagSYM *sym, *reg;
-    RegTuple() : TupleBase(1) {}
+    __forceinline RegTuple() : TupleBase(1) {}
 };
 
 struct ThreadState {
@@ -107,7 +107,7 @@ struct ThreadBlock {
     char pad_0[8];                  // another module's
     ThreadState state;
 };
-extern __declspec(thread) ThreadBlock tls_0;
+__declspec(thread) ThreadBlock tls_0;
 
 static __forceinline ThreadState *State()
 {
@@ -136,6 +136,9 @@ extern "C" void _ReadWriteBarrier();
 
 // ---- sparse bit vectors ----
 
+// Site numbers the places that have one of these steps in line. It makes a function of its own of every copy, so that
+// each can have its own guessed share of the profile (docs/forced/100dbb80.txt); it changes nothing else.
+template <int Site>
 static __forceinline tagSBV *AllocateWord(tagBV *bv)
 {
     int pool = bv->pool;
@@ -161,8 +164,8 @@ static __forceinline tagSBV *AllocateWord(tagBV *bv)
 
 static __forceinline void FreeWord(tagBV *bv, tagSBV *node)
 {
-    tagSBV *prev = bv->head;
     int pool = bv->pool;
+    tagSBV *prev = bv->head;
     while (prev && prev->next != node)
         prev = prev->next;
     if (prev)
@@ -178,60 +181,57 @@ static __forceinline void FreeWord(tagBV *bv, tagSBV *node)
     State()->last[pool] = node;
 }
 
-static __forceinline tagSBV *FindWord(tagBV *bv, unsigned base)
-{
-    for (tagSBV *word = bv->head; word; word = word->next) {
-        if (word->firstBit < base)
-            continue;
-        if (word->firstBit == base)
-            return word;
-        break;
-    }
-    return 0;
-}
-
+template <int Site>
 static __forceinline unsigned char TestBit(tagBV *bv, unsigned index)
 {
-    tagSBV *word = FindWord(bv, index & ~63u);
-    if (word && (word->bits & BIT_masks[index & 63]))
-        return true;
-    return false;
+    unsigned base = index & ~63u;
+    tagSBV *word = bv->head;
+    while (word && word->firstBit < base)
+        word = word->next;
+    if (!word || word->firstBit != base)
+        return false;
+    return (word->bits & BIT_masks[index & 63]) != 0;
 }
 
-// The profile chose which copies have the allocator and the release in line.
-#define SET_BIT(NAME, ALLOCATE)                                 \
-static __forceinline void NAME(tagBV *bv, unsigned index)       \
-{                                                               \
-    unsigned base = index & ~63u;                               \
-    tagSBV **link = &bv->head;                                  \
-    tagSBV *word = *link;                                       \
-    while (word && word->firstBit < base) {                     \
-        link = &word->next;                                     \
-        word = *link;                                           \
-    }                                                           \
-    if (!word || word->firstBit != base) {                      \
-        word = ALLOCATE(bv);                                    \
-        word->firstBit = base;                                  \
-        word->next = *link;                                     \
-        *link = word;                                           \
-    }                                                           \
-    word->bits |= BIT_masks[index & 63];                        \
-}
-SET_BIT(SetBit, AllocateWord)
-SET_BIT(SetBitCold, SbvAlloc)
+// The original has the allocator and the release of a word in line at some sites and as calls at others.
+enum PoolUse { InLine, AsCall };
 
-#define CLEAR_BIT(NAME, RELEASE)                                \
-static __forceinline void NAME(tagBV *bv, unsigned index)       \
-{                                                               \
-    tagSBV *word = FindWord(bv, index & ~63u);                  \
-    if (word) {                                                 \
-        word->bits &= BIT_clear_masks[index & 63];              \
-        if (!word->bits)                                        \
-            RELEASE(bv, word);                                  \
-    }                                                           \
+template <int Site, PoolUse Pool>
+static __forceinline void SetBit(tagBV *bv, unsigned index)
+{
+    unsigned base = index & ~63u;
+    tagSBV **link = &bv->head;
+    tagSBV *word = *link;
+    while (word && word->firstBit < base) {
+        link = &word->next;
+        word = *link;
+    }
+    if (!word || word->firstBit != base) {
+        word = Pool == AsCall ? SbvAlloc(bv) : AllocateWord<Site>(bv);
+        word->firstBit = base;
+        word->next = *link;
+        *link = word;
+    }
+    word->bits |= BIT_masks[index & 63];
 }
-CLEAR_BIT(ClearBit, FreeWord)
-CLEAR_BIT(ClearBitCold, SbvFreeNode)
+
+template <int Site, PoolUse Pool>
+static __forceinline void ClearBit(tagBV *bv, unsigned index)
+{
+    unsigned base = index & ~63u;
+    tagSBV *word = bv->head;
+    while (word && word->firstBit < base)
+        word = word->next;
+    if (word && word->firstBit == base) {
+        word->bits &= BIT_clear_masks[index & 63];
+        if (!word->bits) {
+            if (Pool == AsCall)
+                SbvFreeNode(bv, word);
+            else
+                FreeWord(bv, word);
+        }
+    }
+}
 
 // ---- operands ----
 
@@ -324,7 +324,8 @@ static __forceinline Tuple *replaceSrc(Tuple *t, Tuple *old, Tuple *leaf)
         leaf = Tuple::UseLeaf(leaf);
     leaf->next = old->next;
     old->next = leaf;
-    if (leafKindMask(old->kind) && (old->operandFlags & 0x80))
+    unsigned char kind = old->kind;
+    if (leafKindMask(kind) && (old->operandFlags & 0x80))
         replaceMemRefReg(t, old, leaf);
 
     Tuple *prev = 0;
@@ -349,6 +350,8 @@ static __forceinline Tuple *replaceSrc(Tuple *t, Tuple *old, Tuple *leaf)
 
 // ---- symbols ----
 
+// The barrier in this step and the next keeps the answer a value that the caller tests, as in the original; without it
+// c2 branches straight from the load or the search.
 static __forceinline unsigned char liveFlag(tagSYM *sym)
 {
     unsigned char result = sym->live;
@@ -356,24 +359,27 @@ static __forceinline unsigned char liveFlag(tagSYM *sym)
     return result;
 }
 
+template <int Site>
 static __forceinline unsigned char testBitValue(tagBV *bv, unsigned index)
 {
-    unsigned char result = TestBit(bv, index);
+    unsigned char result = TestBit<Site>(bv, index);
     _ReadWriteBarrier();
     return result;
 }
 
-// The barrier keeps the answer a value that the caller tests; without it c2 branches straight from the search.
+template <int Site>
 static __forceinline unsigned char isLive(tagSYM *sym, tagBV *live)
 {
-    unsigned char result = sym->definition ? sym->live : TestBit(live, sym->index);
-    _ReadWriteBarrier();
-    return result;
+    if (sym->definition)
+        return sym->live;
+    return TestBit<Site>(live, sym->index);
 }
 
 static __forceinline bool contains(tagSYM *sym, tagSYM *part)
 {
-    return sym->offset <= part->offset && sym->offset + sym->size >= part->offset + part->size;
+    if (sym->offset > part->offset)
+        return false;
+    return sym->offset + sym->size >= part->offset + part->size;
 }
 
 static __forceinline bool overlaps(tagSYM *sym, tagSYM *other)
@@ -382,36 +388,33 @@ static __forceinline bool overlaps(tagSYM *sym, tagSYM *other)
 }
 
 // A definition: nothing inside the symbol is live before it.
-#define KILL_PARTS(NAME, CLEAR)                                             \
-static __forceinline void NAME(tagSYM *sym, tagBV *live, tagBV *kill)       \
-{                                                                           \
-    if (sym->definition) {                                                  \
-        for (tagSYM *s = sym->base; s; s = s->next)                         \
-            if (contains(sym, s))                                           \
-                s->live = 0, s->used = 1;                                   \
-    } else {                                                                \
-        for (tagSYM *s = sym->base; s; s = s->next) {                       \
-            if (contains(sym, s)) {                                         \
-                unsigned index = s->index;                                  \
-                CLEAR(live, index);                                         \
-                SetBitCold(kill, index);                                    \
-            }                                                               \
-        }                                                                   \
-    }                                                                       \
+template <int Site, PoolUse Pool>
+static __forceinline void killParts(tagSYM *sym, tagBV *live, tagBV *kill)
+{
+    if (!sym->definition) {
+        for (tagSYM *s = sym->base; s; s = s->next) {
+            if (contains(sym, s)) {
+                unsigned index = s->index;
+                ClearBit<Site, Pool>(live, index);
+                SetBit<Site, AsCall>(kill, index);
+            }
+        }
+    } else {
+        for (tagSYM *s = sym->base; s; s = s->next)
+            if (contains(sym, s))
+                s->live = 0, s->used = 1;
+    }
 }
-KILL_PARTS(killParts, ClearBit)
-KILL_PARTS(killPartsCold, ClearBitCold)
 
-// 0x4000 marks the last use of a value. The barrier keeps the later test from working on a copy of the flags.
+// 0x4000 marks the last use of a value.
 static __forceinline void clearLastUse(Tuple *leaf)
 {
     leaf->operandFlags &= ~0x4000;
-    _ReadWriteBarrier();
 }
 
 static __forceinline void markIfDead(Tuple *leaf, tagSYM *sym, tagBV *live)
 {
-    if (!isLive(sym, live)) {
+    if (!isLive<3>(sym, live)) {
         if (!State()->field_dd7c)
             leaf->operandFlags |= 0x4000;
     }
@@ -422,10 +425,9 @@ static __forceinline tagSYM *findCandidate(tagSYM *sym, tagBV *live, tagBV *avai
 {
     tagSYM *found = 0;
     for (tagSYM *s = sym->base; s; s = s->next) {
-        _ReadWriteBarrier();        // the original reads the head of the set again for each symbol
         unsigned index = s->index;
-        if (TestBit(live, index)) {
-            if (found || !TestBit(avail, index) || !s->candidate)
+        if (TestBit<1>(live, index)) {
+            if (found || !TestBit<2>(avail, index) || !s->candidate)
                 return 0;
             found = s;
         }
@@ -433,7 +435,14 @@ static __forceinline tagSYM *findCandidate(tagSYM *sym, tagBV *live, tagBV *avai
     return found;
 }
 
-// @ 0x100dbb80 open 90% regalloc: branches, calls and tests agree; the original spills one value more and has 4 bytes of padding, and keeps two copies of the GdfSetAliasSymsLive call and of the end of replaceMemRefReg where ours shares them. With frame align pad and about 40 forced registers, spills and priorities the differing lines of both listings go from 379 to 218 and stay there; speed off (569) and a flat profile (811) are worse, and ftail, tailmerge and crossjump off change nothing. The branches of the bit set helpers have no count keys as long as they are inlined, so writing those out in the body is the next thing to try
+// Can `from` be moved down to right before `to`?
+static __forceinline bool movable(Tuple *from, Tuple *to)
+{
+    Tuple *last = to->prev;
+    return (unsigned char)ItfMovableInRange(from->next, last, from) != 0;
+}
+
+// @ 0x100dbb80 forced 0,1,2,3,4,5,6,7,8,9,177,178,179,180,181,182,183,184,185,186,187,188,189,191,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,38,39,40,41,42,43,44,45,46,47,50,51,52,53,54,130,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,83,84,85,86,87,142,88,141~,89,90,92,93,94,48,49,61~,118,119,120,219,131,132,133,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,143,144,145,146,209,210,211,148,151,152,153,154,155,156,157,158,212,213,214,215,216,217,220,221,222,223,224,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,251,123,124,240,241,122,134,135,136,137,250,138,139,140,121,82~,95,96,194,195,196,197,205,206,198,199,200,207,208,235,237,201,202,233,234,218,203,204,55,56,57,58,114,115,116,59,60,247,248,267,244,245,246,117,236,36,37,91,242,225,226,227,228,229,125,126,127,128,129,238,239,149,150,230,231,232,249~,243,147,252,253/254,255,256,257,258,259,260,261,262,190,192,193,263,264,265,266,268,269,270,271,272,273; lines docs/forced/100dbb80.txt
 void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **)
 {
     Tuple *dst = instr->dst;
@@ -441,16 +450,15 @@ void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **
         tagSYM *sym = dst->sym;
         if (sym->kind == 3 && !sym->definition && !(sym->field_b & 4)) {
             tagSYM *found = findCandidate(sym, live, avail);
-            if (found && (unsigned char)ItfMovableInRange(instr->next, found->candidate->prev, instr) &&
+            if (found && movable(instr, found->candidate) &&
                 SduTypesCompatible(instr->type, found->type)) {
                 Tuple *candidate = found->candidate;
                 Tuple *use = found->use;
-                tagSYM *old = dst->sym;
-                markIfDead(dst, old, live);
-                killParts(old, live, kill);
+                markIfDead(dst, dst->sym, live);
+                killParts<4, InLine>(dst->sym, live, kill);
                 found->candidate = 0;
                 found->use = 0;
-                ClearBit(avail, found->index);
+                ClearBit<5, InLine>(avail, found->index);
 
                 TupleType type = dst->type;
                 tagSYM *reg = SymMakeTmpReg(type);
@@ -480,10 +488,9 @@ void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **
                 }
             }
             {
-                tagSYM *s = t->sym;
                 clearLastUse(t);
-                markIfDead(t, s, live);
-                killPartsCold(s, live, kill);
+                markIfDead(t, t->sym, live);
+                killParts<7, AsCall>(t->sym, live, kill);
                 tagSYM *killed = t->sym;
                 killed->candidate = 0;
                 killed->use = 0;
@@ -497,8 +504,8 @@ void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **
         case 2: {
             tagSYM *s = t->sym;
             t->operandFlags &= ~0x4000;
-            SetBit(avail, s->index);
-            if (isLive(s, live)) {
+            SetBit<8, InLine>(avail, s->index);
+            if (isLive<9>(s, live)) {
                 s->candidate = 0;
                 s->use = 0;
             } else {
@@ -516,14 +523,14 @@ void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **
                     if (p == sym || overlaps(sym, p))
                         p->used = 0;
             } else {
-                if (!testBitValue(live, sym->index)) {
+                if (!testBitValue<10>(live, sym->index)) {
                     t->operandFlags |= 0x4000;
-                    SetBit(live, sym->index);
+                    SetBit<11, InLine>(live, sym->index);
                 }
                 for (tagSYM *p = sym->base; p; p = p->next) {
                     unsigned index = p->index;
                     if (p == sym || overlaps(sym, p))
-                        ClearBitCold(kill, index);
+                        ClearBit<12, AsCall>(kill, index);
                     if (State()->checkSpecialOverlap && WvmIsMBSpecialOverlap(p, sym))
                         SbvSetBit(live, index);
                 }

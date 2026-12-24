@@ -1,0 +1,43 @@
+# GdfInstrSdsu (src/globdf/subq_100dbb80.cpp). No count here is a measured one as it stands: a search began at the counts
+# of the original's branches while it compiled ordinary C++, made to add up at every block, and changed their odds until
+# the registers came out. Branches that were never taken there have 0. A counts line that names a helper is one copy of
+# it in line (Site in the source tells the copies apart), and its entry is the number of visits there.
+# Not given by the counts: the padding, one priority, and which of two stack slots four values share.
+frame ?GdfInstrSdsu@@YIXPAVTuple@@PAUtagBV@@11PAPAV1@@Z align pad
+prio ?GdfInstrSdsu@@YIXPAVTuple@@PAUtagBV@@11PAPAV1@@Z _t$1#2 110
+slot ?GdfInstrSdsu@@YIXPAVTuple@@PAUtagBV@@11PAPAV1@@Z @5 -24
+slot ?GdfInstrSdsu@@YIXPAVTuple@@PAUtagBV@@11PAPAV1@@Z @6 -24
+slot ?GdfInstrSdsu@@YIXPAVTuple@@PAUtagBV@@11PAPAV1@@Z @12 -20
+slot ?GdfInstrSdsu@@YIXPAVTuple@@PAUtagBV@@11PAPAV1@@Z @21 -20
+counts ?GdfInstrSdsu@@YIXPAVTuple@@PAUtagBV@@11PAPAV1@@Z entry=10000000 fill L3#1=2848150/7151850 L5#1=1861183/4208623 L5#2=1861183/2347440 L5#3=282036/2065404 L23#1=2064891/0 L29#1=2063309/1582 @119=0 @120=6069806 L38#1=3730423/2548788 @117=6069806 @118=209405 @143=137227 @144=9862773 L62#1=3465637/1005808 L71#1=3717152/754293 L80#1=1857845/1859307 @203=0 @204=3717152 L86#1=2875136/976937 L88#1=3852073/0 @201=3717152 @202=134921 @141=9862773 @142=5819747 L8#1=21/2064891 L8#3=0/2064891 L72#1=0/754293 @175=0 @176=754293 L77#1=724909/29580 @173=754293 @174=196 v@1=2:2548782,3:6 v@2=2:2682867,4:1788578,6:950338,8:950338,10:950338,12:2932256,14:950338,16:950338,18:950338,20:1626456 vflags@2=2 L3#2=1082044/6069806 L88#2=976937/0
+counts ?registerKindMask@@YIHI@Z entry=7151850 fill @1=6069806 @2=1082044
+counts ?findCandidate@@YIPAUtagSYM@@PAU1@PAUtagBV@@1@Z entry=2065404 fill @3=0 @4=2065404 @13=5 @14=2196775 @25=2196288 @26=5 @1=2064912 @2=173107 @9=41731 @10=2196780 @21=482 @22=2196293
+counts ??$TestBit@$00@@YIEPAUtagBV@@I@Z entry=2238511 fill @3=0 @4=2238511 @5=2236578 @6=10649929 @1=1933 @2=10647996 @13=2236566 @14=12 @17=39786 @18=2196780 @9=1945 @10=2236566
+counts ?replaceSrc@@YIPAVTuple@@PAV1@00@Z entry=2064891 fill @1=2064891 @2=0 @33=2064886 @34=5 @43=0 @44=2064891 @45=2064891 @46=5 @49=2064891 @50=0 @97=2064891 @98=0 @41=0 @42=5 @5=0 @6=0 @9=0 @10=0 @89=0 @90=0 @17=0 @18=2064891 @29=0 @30=2064891 @57=0 @58=2064891 @65=2064891 @66=0 @77=0 @78=2064891 @85=2064891 @86=0
+counts ?memRefKindMask@@YIHH@Z entry=8259564 fill @1=0 @2=8259564
+counts ??$isLive@$02@@YIEPAUtagSYM@@PAUtagBV@@@Z entry=8344096 fill @1=4197544 @2=4146552
+counts ??$TestBit@$02@@YIEPAUtagBV@@I@Z entry=4197544 fill @3=0 @4=4197544 @5=2539866 @6=11340901 @1=1657678 @2=9683223 @13=2539860 @14=6 @17=8562 @18=2531298 @9=1564568 @10=500323
+counts ?markIfDead@@YIXPAVTuple@@PAUtagSYM@@PAUtagBV@@@Z entry=8344096 fill @5=1309048 @6=7035048 @13=0 @14=7035048
+counts ??$killParts@$06$00@@YIXPAUtagSYM@@PAUtagBV@@1@Z entry=6279205 fill @1=5900381 @2=378824 @27=0 @28=5900381 @7=0 @8=378824 @5=378824 @6=755243 @13=0 @14=6146581 @25=1133434 @26=633
+counts ?contains@@YI_NPAUtagSYM@@0@Z entry=11912029 fill @1=11186104 @2=725925 @5=407509 @6=10778595
+counts ??$SetBit@$07$0A@@@YIXPAUtagBV@@I@Z entry=4471445 fill @3=130623 @4=4340822 @5=2646547 @6=8073325 @1=1694275 @2=6379050 @13=2646512 @14=35 @9=1824898 @10=2646547
+counts ??$AllocateWord@$07@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1824933 fill @5=25203 @6=1799730 @23=0 @24=25203 @21=25203 @22=5210587
+counts ??$ClearBit@$06$00@@YIXPAUtagBV@@I@Z entry=633 fill @3=0 @4=633 @5=200 @6=434 @1=433 @2=1 @13=193 @14=7 @17=1 @18=6 @9=626 @10=7
+counts ??$SetBit@$06$00@@YIXPAUtagBV@@I@Z entry=633 fill @3=126 @4=507 @5=506 @6=2 @13=505 @14=1 @1=1 @2=1 @9=127 @10=506
+counts ??$isLive@$08@@YIEPAUtagSYM@@PAUtagBV@@@Z entry=4471445 fill @1=3444285 @2=1027160
+counts ??$TestBit@$08@@YIEPAUtagBV@@I@Z entry=3444285 fill @3=0 @4=3444285 @5=1085064 @6=9910976 @1=2359221 @2=7551755 @13=1085062 @14=2 @17=940973 @18=144089 @9=2359223 @10=1085062
+counts ??$TestBit@$09@@YIEPAUtagBV@@I@Z entry=3717152 fill @3=0 @4=3717152 @5=904112 @6=8072783 @1=2813040 @2=5259743 @13=904110 @14=2 @17=439009 @18=465101 @9=2813042 @10=904110
+counts ??$SetBit@$0L@$0A@@@YIXPAUtagBV@@I@Z entry=1859307 fill @3=0 @4=1859307 @5=1341505 @6=7748028 @1=517802 @2=7230226 @13=1341502 @14=3 @9=517802 @10=1341505
+counts ??$AllocateWord@$0L@@@YIPAUtagSBV@@PAUtagBV@@@Z entry=517805 fill @5=104700 @6=413105 @23=0 @24=104700 @21=104700 @22=0
+counts ??$ClearBit@$0M@$00@@YIXPAUtagBV@@I@Z entry=2875136 fill @3=1282554 @4=1592582 @5=1059618 @6=532966 @13=89799 @14=969819 @17=24 @18=969795 @1=532964 @2=2 @9=1905317 @10=969819
+counts ??$TestBit@$01@@YIEPAUtagBV@@I@Z entry=2196775 fill @3=50 @4=2196725 @5=2196699 @6=11418831 @1=26 @2=11418805 @13=2196555 @14=144 @17=262 @18=2196293 @9=220 @10=2196555
+counts ?movable@@YI_NPAVTuple@@0@Z entry=2064891 fill @5=0 @6=2064891
+counts ?overlaps@@YI_NPAUtagSYM@@0@Z entry=1006517 fill @1=1006423 @2=94 @5=93 @6=1
+counts ??$killParts@$03$0A@@@YIXPAUtagSYM@@PAUtagBV@@1@Z entry=2064891 fill @1=0 @2=2064891 @7=0 @8=2064891 @5=2064891 @6=2566490 @27=0 @28=0 @13=0 @14=0 @25=0 @26=4631381
+counts ??$ClearBit@$03$0A@@@YIXPAUtagBV@@I@Z entry=4631381 fill @3=0 @4=4631381 @5=965780 @6=3665615 @1=3665601 @2=14 @13=87 @14=965693 @17=24 @18=965669 @9=3665688 @10=965693
+counts ??$SetBit@$03$00@@YIXPAUtagBV@@I@Z entry=4631381 fill @3=346058 @4=4285323 @5=3600478 @6=49211370 @1=684845 @2=48526525 @13=3599997 @14=481 @9=1030903 @10=3600478
+counts ??$ClearBit@$04$0A@@@YIXPAUtagBV@@I@Z entry=2064891 fill @3=0 @4=2064891 @5=2064891 @6=24011593 @1=0 @2=24011593 @13=0 @14=2064891 @17=50 @18=2064841 @9=0 @10=2064891
+counts ?FreeWord@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=3030510 fill @3=0 @4=3030510 @5=3030509 @6=17991552 @1=1 @2=17991551 @13=2356 @14=3028154 @9=1 @10=3030509
+counts ?makeReg@@YIPAVTuple@@KVTupleType@@PAUtagSYM@@1@Z entry=2064891 fill @1=5 @2=2064886
+counts ?replaceDst@@YIPAVTuple@@PAV1@00@Z entry=2064891 fill @7=0 @8=2064891 @9=2064891 @10=0 @13=2064891 @14=0 @45=0 @46=0 @5=0 @6=0
+counts ?replaceMemRefReg@@YIXPAVTuple@@00@Z entry=5 fill @5=0 @6=5

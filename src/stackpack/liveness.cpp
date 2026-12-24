@@ -1,4 +1,4 @@
-// build: /O2 /Oy-
+// build: ltcg /O2 /Oy-
 #include "tuple.h"
 
 // Stack slot coloring. The local pass records first references on operands.
@@ -34,23 +34,27 @@ struct VectorPools {
 struct ThreadState {
     char field_0[0x448];
     VectorPools pools;
+    char field_67c[0xe594];
+    tagBV *excluded;            // 0xec18 of the block
 };
-extern __declspec(thread) ThreadState tls_8;
+struct ThreadBlock {
+    char field_0[8];
+    ThreadState state;
+};
+__declspec(thread) ThreadBlock tls_0;
 
 // As in BvAllocPbv the pools are addressed relative to the thread state.
 static __forceinline ThreadState *getState()
 {
-    ThreadState *s = &tls_8;
+    ThreadState *s = &tls_0.state;
     __assume(s != 0);
     return s;
 }
 
-extern __declspec(thread) tagBV *tls_ec18;
-
 // Read again at each use, like the other fields of the thread state.
 static __forceinline tagBV *excludedSymbols()
 {
-    tagBV **set = &tls_ec18;
+    tagBV **set = &tls_0.state.excluded;
     __assume(set != 0);
     return *set;
 }
@@ -89,6 +93,10 @@ struct tagSYM {
 };
 
 enum { FirstRef = 0x20000 };
+
+// The number At of this and the later helpers names the place of use and does nothing else: each place then has a copy of
+// its own, with its own branch counts, as the profile of the original has them.
+template<int At>
 static __forceinline unsigned pasIndex(Tuple *op)
 {
     return op->kind == 6 ? op->field_28 : op->field_24;
@@ -133,6 +141,7 @@ static __forceinline tagBV *newSet()
     return set;
 }
 
+template<int At>
 static __forceinline bool contains(tagBV *set, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
@@ -143,11 +152,10 @@ static __forceinline bool contains(tagBV *set, unsigned long bit)
     return false;
 }
 
+template<int At>
 static __forceinline tagSBV *findOrInsert(tagBV *set, unsigned long first)
 {
-    // The place in the list is in a stack slot in the original, read once after the allocation;
-    // volatile stands in for that.
-    tagSBV **volatile link = &set->head;
+    tagSBV **link = &set->head;
     tagSBV *p = set->head;
     while (p) {
         if (p->firstBit >= first) {
@@ -160,22 +168,20 @@ static __forceinline tagSBV *findOrInsert(tagBV *set, unsigned long first)
     }
     p = SbvAlloc(set);
     p->firstBit = first;
-    tagSBV **at = link;
-    p->next = *at;
-    *at = p;
+    p->next = *link;
+    *link = p;
     return p;
 }
 
+template<int At>
 static __forceinline void addSlot(tagBV *set, unsigned long slot)
 {
-    BitWord mask;       // declared before the node: the registers follow the order
-    tagSBV *node = findOrInsert(set, slot & ~63UL);
-    mask = BIT_masks[slot & 63];
-    node->bits |= mask;
+    findOrInsert<At>(set, slot & ~63UL)->bits |= BIT_masks[slot & 63];
 }
 
 // A points-at set can include one level of grouped symbols. Resume the
 // outer list when the last member of a group has been visited.
+template<int At>
 struct Slots {
     tagPAS *p, *group;
 
@@ -187,8 +193,8 @@ struct Slots {
             group = p;
             p = sym->members;
             if (!p) {
-                // The empty-group branch skips directly to the next entry,
-                // retaining the saved group until advance reaches list end.
+                // An empty group: on to the next entry. The group stays
+                // saved until advance reaches the end of the list.
                 p = group->next;
                 return false;
             }
@@ -199,11 +205,11 @@ struct Slots {
     }
 
     __forceinline void advance() {
-        tagPAS *outer = group;
         p = p->next;
-        if (!p && outer) {
+        if (!p && group) {
+            tagPAS *next = group->next;
             group = 0;
-            p = outer->next;
+            p = next;
         }
     }
 };
@@ -217,8 +223,8 @@ static __forceinline tagSBV *allocateNode(tagBV *bv)
         getState()->pools.first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
-        tagSBV *item = node + 1;
         tagSBV *end = node + 9;
+        tagSBV *item = node + 1;
         getState()->pools.first[pool] = item;
         while (item < end) {
             item->next = item + 1;
@@ -233,19 +239,26 @@ static __forceinline tagSBV *allocateNode(tagBV *bv)
     return node;
 }
 
+// Forward in this and the next helpers: used by the forward pass, false in the backward one.
+template<bool Forward>
 static __forceinline tagSBV *insertAfter(tagBV *bv, tagSBV *prev, tagSBV *node)
 {
-    if (prev) {
-        node->next = prev->next;
-        prev->next = node;
-    } else {
+    if (!prev) {
         node->next = bv->head;
         bv->head = node;
+    } else {
+        node->next = prev->next;
+        prev->next = node;
     }
     return node;
 }
 
-// Only the forward pass inlines allocation when copying into an empty set.
+// Only the forward pass has the allocation in line when it copies into a shorter set.
+template<bool Forward> static __forceinline tagSBV *newNode(tagBV *bv);
+template<> __forceinline tagSBV *newNode<false>(tagBV *bv) { return SbvAlloc(bv); }
+template<> __forceinline tagSBV *newNode<true>(tagBV *bv) { return allocateNode(bv); }
+
+// The nodes that dst has are used again; missing ones are added and those left over are freed.
 template<bool Forward>
 static __forceinline void copyWords(tagBV *dst, tagBV *src)
 {
@@ -253,11 +266,11 @@ static __forceinline void copyWords(tagBV *dst, tagBV *src)
     tagSBV *p = dst->head;
     tagSBV *prev = p;
     while (s) {
-        if (p) {
+        if (!p) {
+            prev = insertAfter<Forward>(dst, prev, newNode<Forward>(dst));
+        } else {
             prev = p;
             p = p->next;
-        } else {
-            prev = insertAfter(dst, prev, Forward ? allocateNode(dst) : SbvAlloc(dst));
         }
         prev->firstBit = s->firstBit;
         prev->bits = s->bits;
@@ -288,8 +301,8 @@ static __forceinline void merge(tagBV *dst, tagBV *src)
         if (current >= base) {
             if (current > base) {
                 tagSBV *node = SbvAlloc(dst);
-                node->next = p;
                 node->firstBit = base;
+                node->next = p;
                 *link = node;
                 p = node;
             }
@@ -309,6 +322,8 @@ static __forceinline void merge(tagBV *dst, tagBV *src)
     }
 }
 
+// Gives the whole list back to the pool; the walk finds its last node.
+template<bool Forward>
 static __forceinline void recycleWords(tagBV *set)
 {
     if (set->head) {
@@ -327,31 +342,51 @@ static __forceinline void recycleWords(tagBV *set)
     }
 }
 
-template<bool Def>
-static __forceinline void scanIndirect(tagBLOCK *b, Tuple *op)
+static __forceinline void scanIndirectUse(tagBLOCK *b, Tuple *op)
 {
-    unsigned index = pasIndex(op);
+    unsigned index = pasIndex<0>(op);
     op->operandFlags &= ~FirstRef;
-    Slots it(index);
+    Slots<0> it(index);
     while (it.p) {
         int slot;
         if (!it.current(slot))
             continue;
-        if (slot >= 0 && !contains(Def ? b->defs : b->kills, slot)) {
-            addSlot(Def ? b->defs : b->uses, slot);
-            if (Def || !contains(b->defs, slot)) {
+        if (slot >= 0 && !contains<0>(b->kills, slot)) {
+            addSlot<0>(b->uses, slot);
+            if (!contains<1>(b->defs, slot)) {
                 if (!(op->operandFlags & FirstRef)) {
                     op->operandFlags |= FirstRef;
                     op->ud_link = (Tuple *)newSet();
                 }
-                addSlot(firstSlots(op), slot);
+                addSlot<1>(firstSlots(op), slot);
             }
         }
         it.advance();
     }
 }
 
-// @ 0x100d4540 open 93% regalloc: whole body; addSlot's link is in a slot as in the original. Left: 32 local bytes versus 40 (the original also keeps the word's first bit and the slot number in memory there, and merge's link in its first loop; a volatile one there loses instructions), the zero kept in a register, and the block order, which follows the profile
+static __forceinline void scanIndirectDef(tagBLOCK *b, Tuple *op)
+{
+    unsigned index = pasIndex<1>(op);
+    op->operandFlags &= ~FirstRef;
+    Slots<1> it(index);
+    while (it.p) {
+        int slot;
+        if (!it.current(slot))
+            continue;
+        if (slot >= 0 && !contains<2>(b->defs, slot)) {
+            addSlot<2>(b->defs, slot);
+            if (!(op->operandFlags & FirstRef)) {
+                op->operandFlags |= FirstRef;
+                op->ud_link = (Tuple *)newSet();
+            }
+            addSlot<3>(firstSlots(op), slot);
+        }
+        it.advance();
+    }
+}
+
+// @ 0x100d4540 forced 0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,200,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,65,66,67,68,69,70,71,72,73,117,75,76,79,80,81,82,83,84,94,95,96,97,98,118,119,174,175,120,123,124,125,126,127,128,121,122,171,172,173,77,78,85,86,87,88,89,135,136,137,138,150,151,152,176,177,178,139,187,190,191,192,209,140,157,141,142,144,145,146,147,148,149,188,189,64,109,110,111,112,113,114,115,116,205,206,207,154,155,99,100,101,102,103,104,105,106,201,202,203,107,131,132,133,134,182,108,74,170,162,163,164,165,166,167,168,214,169,180,181,208,129,130,199~,212,90,91,92,158,159,184,185,179,153,186,183,156,143,193,160,161,2,93,213~,211,204,194,195,196,197,198,210/215,216,217,218,219,220; lines docs/forced/100d4540.txt
 void StackPack::ComputeLocalLiveness(tagFUNC *func)
 {
     // Both passes skip kinds below 2 before dispatching the remaining kinds.
@@ -389,7 +424,7 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
                 }
                 case 6:
                 case KIND_PAS:
-                    scanIndirect<false>(b, op);
+                    scanIndirectUse(b, op);
                     break;
                 }
             }
@@ -417,7 +452,7 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
                 }
                 case 6:
                 case KIND_PAS:
-                    scanIndirect<true>(b, op);
+                    scanIndirectDef(b, op);
                     break;
                 }
             }
@@ -431,12 +466,13 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
     do {
         changed = 0;
         for (tagBLOCK *b = func->graph->last; b; b = b->prev) {
-            recycleWords(temp);
+            recycleWords<false>(temp);
             for (Arc *a = b->outgoing; a; a = a->nextOut)
                 merge<false>(temp, a->to->liveIn);
-            if (!SbvCmp(temp, b->liveOut)) {
+            tagBV *liveOut = b->liveOut;
+            if (!SbvCmp(temp, liveOut)) {
                 changed = 1;
-                SbvCopy(b->liveOut, temp);
+                SbvCopy(liveOut, temp);
                 tagBV *uses = b->uses, *kills = b->kills, *in = b->liveIn;
                 SbvCopy(in, b->liveOut);
                 SbvMinus(in, kills);
@@ -448,12 +484,13 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
     do {
         changed = 0;
         for (tagBLOCK *b = func->graph->first; b; b = b->next) {
-            recycleWords(temp);
+            recycleWords<true>(temp);
             for (Arc *a = b->incoming; a; a = a->nextIn)
                 merge<true>(temp, a->from->reachOut);
-            if (!SbvCmp(temp, b->reachIn)) {
+            tagBV *reachIn = b->reachIn;
+            if (!SbvCmp(temp, reachIn)) {
                 changed = 1;
-                SbvCopy(b->reachIn, temp);
+                SbvCopy(reachIn, temp);
                 tagBV *out = b->reachOut, *defs = b->defs;
                 SbvCopy(out, b->reachIn);
                 SbvOr(out, defs);
@@ -483,7 +520,7 @@ static __forceinline void releaseLast(tagBV *set)
 {
     if (set) {
         SbvFreeList(set);
-        tagBV **head = &getState()->pools.vectors[set->pool];
+        tagBV **head = &tls_0.state.pools.vectors[set->pool];
         set->nextFree = *head;
         *head = set;
     }
@@ -497,40 +534,58 @@ static __forceinline unsigned char kindOf(Tuple *t)
     return kind;
 }
 
-// Keep the two set paths distinct. The reverse source scan emits one call
-// for a nonlocal use and another for a repeated local use.
+// A use makes the slot live, except the first use of a slot in localUse: those are used in the block but no definition
+// reaches them. The early pass has one call for both cases, the final pass one for each.
+template<bool Early>
 static __forceinline void directUse(tagBV *live, tagBV *localUse, Tuple *op)
 {
     int slot = op->sym->equiv->slot;
     if (slot >= 0) {
-        if (!SbvTestBit(localUse, slot))
+        if (Early) {
+            if (!SbvTestBit(localUse, slot) || !(op->operandFlags & FirstRef))
+                SbvSetBit(live, slot);
+        } else if (!SbvTestBit(localUse, slot)) {
             SbvSetBit(live, slot);
-        else if (!(op->operandFlags & FirstRef))
+        } else if (!(op->operandFlags & FirstRef)) {
             SbvSetBit(live, slot);
+        }
     }
 }
 
-// Early uses have to be visible to the definitions on the same tuple.
-// Only the final pass consults and releases the per-operand first-use set.
-template<bool Early>
-static __forceinline void indirectUse(tagBV *live, tagBV *localUse, Tuple *op, unsigned index)
+// Every slot of a points-at set becomes live.
+template<int At>
+static __forceinline void indirectUse(tagBV *live, unsigned index)
 {
-    Slots it(index);
+    Slots<At> it(index);
     while (it.p) {
         int slot;
         if (!it.current(slot))
             continue;
-        if (slot >= 0 && (Early || !contains(localUse, slot) ||
-                          !(op->operandFlags & FirstRef) || !SbvTestBit(firstSlots(op), slot)))
-            addSlot(live, slot);
+        if (slot >= 0)
+            addSlot<At>(live, slot);
         it.advance();
     }
-    if (!Early && (op->operandFlags & FirstRef))
+}
+
+// The same rule for a points-at set. Only the final pass looks at the operand's set of first uses, and releases it.
+static __forceinline void indirectFinalUse(tagBV *live, tagBV *localUse, Tuple *op, unsigned index)
+{
+    Slots<6> it(index);
+    while (it.p) {
+        int slot;
+        if (!it.current(slot))
+            continue;
+        if (slot >= 0 && (!contains<3>(localUse, slot) ||
+                          !(op->operandFlags & FirstRef) || !SbvTestBit(firstSlots(op), slot)))
+            addSlot<6>(live, slot);
+        it.advance();
+    }
+    if (op->operandFlags & FirstRef)
         SbvFree(firstSlots(op));
 }
 
-template<bool Early>
-static __forceinline void scanUses(Tuple *src, tagBV *live, tagBV *localUse)
+// Early uses have to be visible to the definitions on the same tuple.
+static __forceinline void scanEarlyUses(Tuple *src, tagBV *live, tagBV *localUse)
 {
     for (Tuple *op = src; op; op = op->next) {
         int kind = op->kind;
@@ -538,17 +593,35 @@ static __forceinline void scanUses(Tuple *src, tagBV *live, tagBV *localUse)
             continue;
         switch (kind) {
         case 2:
-            directUse(live, localUse, op);
+            directUse<true>(live, localUse, op);
             break;
         case 6:
         case KIND_PAS:
-            indirectUse<Early>(live, localUse, op, pasIndex(op));
+            indirectUse<4>(live, pasIndex<2>(op));
             break;
         }
     }
 }
 
-// @ 0x100d3980 open 90% regalloc: whole body; 48 local bytes versus 52. The original keeps the block in ebx, live in edi, and Slots::group in a slot everywhere (mov [slot],0); a volatile group gives those stores but loses as many other instructions. The rest is block order, which follows the profile
+static __forceinline void scanFinalUses(Tuple *src, tagBV *live, tagBV *localUse)
+{
+    for (Tuple *op = src; op; op = op->next) {
+        int kind = op->kind;
+        if (kind < 2)
+            continue;
+        switch (kind) {
+        case 2:
+            directUse<false>(live, localUse, op);
+            break;
+        case 6:
+        case KIND_PAS:
+            indirectFinalUse(live, localUse, op, pasIndex<3>(op));
+            break;
+        }
+    }
+}
+
+// @ 0x100d3980 forced 0,1,2,3,4,5,6,7,8,9,13,17,18,19,20,21,140,25,26,27,28,29,164,30,165,31,166,32,167,33,168,34,169,35,141,36,37,22,23,24,38,59,40,41,48,56,57,58,60,44,45,46,49,52,53,170,171,110,111,54,55,42,47,10,11,12,78,109,80,81,82,85,86,87,108,90,88,91,92,93,96,99,100,101,14,15,16,183,174,175,176,185,177,97,98,179,180,184,178,83,84,94,95,39,102,103,107,115,116,117,118,130,131,104,105,106,146,147,148,149,152,153,154,113,161,162,163,114,155,156,157,158,159,160,150,151,119,120,121,127,128,136,137,138,129,122,123,124,135,125,134,126,132,133,73,74,75,76,50,64,65,67,61,62,63,70,71,72,188,79,43,144,145,186,187,77,51~,66,68,69,172,173,139~,142,143,181,190,182,89,112,191,189~/192,193; lines docs/forced/100d3980.txt
 void StackPack::ComputeLiveOnDef(tagFUNC *func)
 {
     tagBV *live = BvAllocPbv(StackPool);
@@ -575,10 +648,10 @@ void StackPack::ComputeLiveOnDef(tagFUNC *func)
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
             if ((t->kind == 21 && t->opcode == 0x555) || t->kind == 14 || t->opcode == 0x20c) {
-                scanUses<true>(t->src, live, localUse);
+                scanEarlyUses(t->src, live, localUse);
                 for (Tuple *dst = t->dst; dst; dst = dst->next) {
                     if (kindOf(dst) == KIND_PAS)
-                        indirectUse<true>(live, localUse, dst, dst->field_24);
+                        indirectUse<5>(live, dst->field_24);
                 }
             }
             for (Tuple *def = t->dst; def; def = def->next) {
@@ -602,19 +675,19 @@ void StackPack::ComputeLiveOnDef(tagFUNC *func)
                 case KIND_PAS: {
                     // Accumulate the full indirect interference before removing
                     // any local definitions represented by this operand.
-                    unsigned index = pasIndex(def);
-                    Slots group(index);
+                    unsigned index = pasIndex<4>(def);
+                    Slots<2> group(index);
                     while (group.p) {
                         int slot;
                         if (!group.current(slot))
                             continue;
                         if (slot >= 0) {
                             SbvOr(liveOnDef[slot], live);
-                            addSlot(live, slot);
+                            addSlot<7>(live, slot);
                         }
                         group.advance();
                     }
-                    Slots kill(index);
+                    Slots<3> kill(index);
                     while (kill.p) {
                         int slot;
                         if (!kill.current(slot))
@@ -635,7 +708,7 @@ void StackPack::ComputeLiveOnDef(tagFUNC *func)
                 if (slot >= 0)
                     SbvOr(liveOnDef[slot], live);
             }
-            scanUses<false>(t->src, live, localUse);
+            scanFinalUses(t->src, live, localUse);
         }
         releaseSet(b->liveIn);
         releaseSet(b->liveOut);

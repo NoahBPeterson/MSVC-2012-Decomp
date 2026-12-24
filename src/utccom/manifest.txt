@@ -3,6 +3,7 @@ utccom/com_interfaces.cpp  ?Release@XObjHandler6@CC2@@UAGKXZ  100f2000
 utccom/com_interfaces.cpp  ?Release@XObjFile2@CC2@@UAGKXZ  100f2020
 utccom/com_interfaces.cpp  ?Release@XEnumPublics@CC2@@UAGKXZ  100f2040
 utccom/com_interfaces.cpp  ?Release@XCOFFObj@CC2@@UAGKXZ  100f2060
+utccom/subq_100f20b0.cpp  ??_GCC2@@QAEPAXI@Z  100f20b0  ltcg
 utccom/com_interfaces.cpp  ??3CCOFF@@SIXPAX@Z  100f20d0
 utccom/freerecycled.cpp  ?FreeAllRecycledObjects@@YIXXZ  100f2110
 utccom/cc2_dtor.cpp  ??1CC2@@QAE@XZ  100f2270

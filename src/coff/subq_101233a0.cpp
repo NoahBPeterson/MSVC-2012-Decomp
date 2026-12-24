@@ -108,8 +108,10 @@ struct tagSYMBOL {
     };
     unsigned char association;  // 0x62
 
-    // With the assertions after the reads, the fields are taken out before they are tested; the kind is read each time.
-    __forceinline unsigned getSsrKind() { unsigned v = ((volatile tagSYMBOL *)this)->ssrKind; __assume(this != 0); return v; }
+    // With the assertions after the reads, the fields are taken out before they are tested, and the tests of the kind are
+    // not joined into one: the original tests it again on the path where it is known to be 4.
+    __forceinline unsigned getKind() { unsigned value = kind; __assume(this != 0); return value; }
+    __forceinline unsigned getSsrKind() { unsigned v = ssrKind; __assume(this != 0); return v; }
     __forceinline unsigned getBit3b9() { unsigned v = field_3b_9; __assume(this != 0); return v; }
     __forceinline unsigned getBit3d0() { unsigned v = field_3d_0; __assume(this != 0); return v; }
     __forceinline unsigned getBit3f5() { unsigned v = field_3f_5; __assume(this != 0); return v; }
@@ -154,7 +156,9 @@ enum tagSSR_TYPE { SSR_SEGMENT = 9 };
 __declspec(noreturn) void __cdecl fatal(int, ...);
 int ssr_sizeof(tagSSR_TYPE);
 char *getmem(unsigned, unsigned);
-int SsrMapSectionAttributes(tagSYMBOL *, char **, unsigned long *);
+// noalias: the original was linked as a whole program and shares the slot of `attributes` in new_assocseg with later values,
+// so it knew that the callee keeps no address. (That is inferred from the code; the callee was not read for it.)
+__declspec(noalias) int SsrMapSectionAttributes(tagSYMBOL *, char **, unsigned long *);
 tagSYMBOL *ModPutSsr(tagSYMBOL *);
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 void SsrTryAddEntryPredefinedInfo(tagSYMBOL *);
@@ -169,10 +173,12 @@ static __forceinline unsigned long NewKey()
     return key - 1;
 }
 
-// Read again after the test.
+// The assertion keeps the read of the test and the one after it apart: the original loads the head of the list twice.
 static __forceinline tagSYMBOL *FreeSymbols()
 {
-    return *(tagSYMBOL *volatile *)&tls_0.freeSymbols[SSR_SEGMENT];
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state->freeSymbols[SSR_SEGMENT];
 }
 
 static __forceinline tagSYMBOL *NewSegment()
@@ -180,7 +186,7 @@ static __forceinline tagSYMBOL *NewSegment()
     int size = ssr_sizeof(SSR_SEGMENT);
     tagSYMBOL *sym;
     if (FreeSymbols()) {
-        sym = tls_0.freeSymbols[SSR_SEGMENT];
+        sym = FreeSymbols();
         tls_0.freeSymbols[SSR_SEGMENT] = sym->next;
         memset(sym, 0, size);
     } else {
@@ -216,46 +222,38 @@ static __forceinline void FixAddressTaken(tagSYMBOL *sym)
         sym->flags = flags | 0x2000;
         return;
     }
-    unsigned kind = sym->kind;
-    if (kind != 1 && kind != 4)
+    if (sym->getKind() != 1 && sym->getKind() != 4)
         return;
-    _ReadWriteBarrier();            // keeps the two tests of the kind apart
-    if (kind == 1 && (sym->getBit3f5() || (flags & 0x400))) {
+    if (sym->getKind() == 1 && (sym->getBit3f5() || (flags & 0x400))) {
         sym->flags = flags | 0x2000;
         return;
     }
-    unsigned updated;
-    if (kind == 4) {
+    if (sym->getKind() == 4) {
         if (sym->getBit3d0()) {
             tagSYMBOL *found = symlook(sym->field_5c, sym->module);
             if (found)
                 found->flags |= 0x2000;
         }
-        updated = sym->flags;
-        if (updated & 0x200000) {
-            sym->flags = updated | 0x2000;
+        if (sym->flags & 0x200000) {
+            sym->flags |= 0x2000;
             return;
         }
     } else if ((flags & 0x200000) && (flags & 0x1000000)) {
         sym->flags = flags | 0x2000;
         return;
-    } else {
-        updated = *(volatile unsigned *)&flags;     // two variables in the original: not merged with flags
     }
     if (sym->getBit3b9()) {
-        sym->flags = updated | 0x2000;
+        sym->flags |= 0x2000;
         return;
     }
     if (Ltcg.value && !Fcvtcil.value)
         return;
-    unsigned now = sym->kind;
-    if (now == 1 && sym->getSsrKind() != 4) {
-        sym->flags = updated | 0x2000;
+    if (sym->getKind() == 1 && sym->getSsrKind() != 4) {
+        sym->flags |= 0x2000;
         return;
     }
-    _ReadWriteBarrier();            // and these two
-    if (now == 4 && sym->getSsrKind() != 3)
-        sym->flags = updated | 0x2000;
+    if (sym->getKind() == 4 && sym->getSsrKind() != 3)
+        sym->flags |= 0x2000;
 }
 
 static __forceinline void AddSegment(tagSYMBOL *seg)
@@ -307,7 +305,7 @@ static __forceinline bool IsDebugType(unsigned char type)
     return type == 0 || type == 0x12 || type == 0x1b || type == 0x20 || type == 0x1f;
 }
 
-// @ 0x101233a0 open 80% other: with frame align on, a weight for each branch (counts, helpers too), prio 24 and ebx for base, edx for index, prio 10 and edx for kind, ecx for the thread block, ftail L34#10 off and the block order, all agrees but the slots and one instruction: `and eax, 1` (field_3f_5) comes out as `and eax, edx`, as kind is known to be 1 there; in the original the first test of the kind jumps straight to that block, so it has a label. A switch on the kind gives the and, but then tests with dec
+// @ 0x101233a0 forced lines docs/forced/101233a0.txt
 tagSYMBOL *new_assocseg(tagSYMBOL *base, tagSYMBOL *seg, int association)
 {
     unsigned char type = seg->sectionType;
@@ -329,6 +327,7 @@ tagSYMBOL *new_assocseg(tagSYMBOL *base, tagSYMBOL *seg, int association)
     unsigned long attributes;
     SsrMapSectionAttributes(sym, 0, &attributes);
     sym->attributes = attributes;
+    _ReadWriteBarrier();        // the original stores the attributes before it reads the type
     if (!IsDebugType(sym->sectionType))
         sym->alignment = seg->alignment;
     sym->attributes = seg->attributes;

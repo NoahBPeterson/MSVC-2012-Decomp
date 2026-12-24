@@ -1,0 +1,26 @@
+# SsaGoptRenameRvals (src/ssa_alias/rename_rvals.cpp). The odds of most branches are those that the shipped c2.dll showed
+# while it compiled sample files (c2scope's tools/c2count.py), made to add up at every block. Chosen, not measured: the
+# order of the four tests of sym->kind, the split of the opcodes that are no case of the switch (v@1), and small counts for
+# the ways that never ran in the samples.
+# conv: SsaGoptRenameRval does not read its last argument. reg: the size that BytesOf gives, in the two copies of IgnoreSrc.
+# Each inlined copy of a helper has a line of its own (the template argument Site).
+frame ?SsaGoptRenameRvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z align pad
+conv ?SsaGoptRenameRval@@YIXPAUtagBLOCK@@PAVTuple@@1H@Z dead=3
+counts ?SsaGoptRenameRvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z entry=10000000 fill L3#1=7171864/2828137 L4#1=2817975/2304681 @7=10162 @8=2817975 L6#1=2030106/3092550 L6#2=1379077/1713473 L6#3=1711090/2383 L8#1=100/5120173 L8#2=5090252/29921 L11#1=72/7171792 L12#1=6878042/5717505 @51=293750 @52=6878042 L13#1=9093551/3501996 L13#2=3494992/7004 L20#2=5270859/2460270 L20#3=2455349/4921 L22#1=12523233/63891 L24#1=7664290/4858943 L24#2=3671389/1187554 L24#3=8848131/3713 L26#1=7534539/1313592 L30#1=15069/7519470 L30#2=15039/7504431 L30#3=7489422/15009 L32#1=5641614/1847808 L34#1=14979/7474443 L34#2=14949/7459494 L34#3=4710393/2749101 L42#1=36/35 @203=36 @204=36 L45#1=35/36 L49#1=15/16
+counts ??$IgnoreSrc@$0A@@@YIHPAVTuple@@0@Z entry=1000000 fill @29=56 @30=19 v@1=1:4868,2:302,3:4868,6:29,8:101,13:26,16:26,19:5110033
+counts ??$HasValue@$0A@@@YI_NPAVTuple@@HH@Z entry=1000000 fill @1=37 @2=38
+counts ??$IsReg@$0A@@@YI_NPAVTuple@@@Z entry=1000000 fill @13=15 @14=138
+counts ??$IgnoreSrc@$00@@YIHPAVTuple@@0@Z entry=1000000 fill @13=2250 @14=2919 @17=943 @18=1976 @29=942 @30=1 @49=577 @50=1 @57=909 @58=32 @77=527 @78=69779 @89=2604 @90=67175 @113=3119 @114=64056 v@1=1:2395636,2:5169,3:188485,6:501,8:68832,13:396,16:396,19:9927330
+counts ??$HasValue@$02@@YI_NPAVTuple@@HH@Z entry=1000000 fill @1=941 @2=2
+counts ??$HasValue@$03@@YI_NPAVTuple@@HH@Z entry=1000000 fill @1=576 @2=2
+counts ??$HasValue@$04@@YI_NPAVTuple@@HH@Z entry=1000000 fill @1=30 @2=2
+counts ??$IsReg@$01@@YI_NPAVTuple@@@Z entry=1000000 fill @9=140 @10=69919 @13=140 @14=69779
+counts ??$IsReg@$02@@YI_NPAVTuple@@@Z entry=1000000 fill @13=135 @14=67175
+counts ??$IsFixedReg@$0A@@@YI_NPAVTuple@@E@Z entry=1000000 fill @5=8341 @6=4162279
+counts ??$IsUnaliased@$0A@@@YI_NPAVTuple@@E@Z entry=1000000 fill @5=8819251 @6=28880 @9=15743 @10=13137 @17=11110 @18=1067 @21=4666124 @22=4153127 @25=3480028 @26=1186096 @29=3433422 @30=46606 @37=2060053 @38=1373369 @45=824021 @46=549348 @53=494413 @54=54935 @61=54825 @62=110 @65=3225568 @66=153029
+counts ?Tos@@YIPAUtagOPTRENAME@@HPAVTuple@@@Z entry=1000000 fill @5=20469 @6=7514070
+counts ??$IsUnaliased@$00@@YI_NPAVTuple@@E@Z entry=1000000 fill @5=7507759 @6=26780 @17=11047 @18=22 @21=3366039 @22=4141720 @25=3366029 @26=10 @29=3359297 @30=6732 @37=2015579 @38=1343718 @45=806231 @46=537487 @53=510613 @54=26874 @65=3217204 @66=128656
+counts ?Dominates@@YI_NPAUtagOPTRENAME@@PAUtagBLOCK@@@Z entry=1000000 fill @5=14949 @6=7459494
+counts ??$IsFixedReg@$00@@YI_NPAVTuple@@E@Z entry=1000000 fill @5=6 @6=5
+reg ?SsaGoptRenameRvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1687 edi
+reg ?SsaGoptRenameRvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1688 edx

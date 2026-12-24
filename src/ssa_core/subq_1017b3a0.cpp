@@ -112,7 +112,8 @@ __declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
     return index;
 }
 
-// SbvNextEx for a vector that is already being read.
+// SbvNextEx for a vector that is already being read. The last test guards the update and there is one return, as in
+// SbvNext (bitvect/iterate.cpp): with an early return c2 loads the high half of `remaining` before the loop as well.
 static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
 {
     if (!pos->remaining) {
@@ -136,10 +137,10 @@ static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
         bit += base;
     else
         bit = ~0UL;
-    if (bit == ~0UL)
-        return ~0UL;
-    bit += pos->node->firstBit;
-    pos->remaining &= BIT_clear_masks[bit & 63];
+    if (bit != ~0UL) {
+        bit += pos->node->firstBit;
+        pos->remaining &= BIT_clear_masks[bit & 63];
+    }
     return bit;
 }
 
@@ -196,7 +197,7 @@ template<bool ALLOC> static __forceinline void SetBit(tagBV *bv, unsigned long b
     node->bits |= BIT_masks[bit & 63];
 }
 
-// @ 0x1017b3a0 open 94% regalloc: with shrinkwrap off, speed off and counts entry=1000 fill one instruction too many is left: mov edx, [ebp - 0x2c] at the top of the bit loop, the high half of pos.remaining, which the original loads only at the bottom; that load is dead, as edx is written on every path before the next use. No priority, spill, block count, speed setting or spelling of NextBit, of the loop or of the node search removed it; `reg _pos$3#1 ecx` does, but then the high half stays in ecx at the bottom too
+// @ 0x1017b3a0 forced 0,4,14,15,16,5,6,7,19,20,21,50,51,9,10,1,2,3,11,12,13,29,30,31,32,54,55,56,57,58,33,34,35,36,37,27,28,17,18,22,23,46,47,48,49,38,39,40,41,42,43,44,45,59,60,61,62,63,52,8,65,24,25,26,64,53; lines docs/forced/1017b3a0.txt
 void SsaConstructIDF(tagFUNC *func, int count)
 {
     tagBLOCK **work = tls_114d0;
