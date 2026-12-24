@@ -3,7 +3,7 @@
 class TupleType {
 public:
     unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 struct tagSYM;
@@ -86,7 +86,7 @@ static __forceinline unsigned char GetCondition(Tuple *t)
     return t->opcode == OPSETCC ? t->setCondition : t->condition;
 }
 
-// @ 0x101a9410 open 95%
+// @ 0x101a9410 open 95% regalloc: the source is right but for one copy: the original reads the kind of the destination into al, compares it with 0xb and copies it to cl for the shift; ours uses cl for both (tried: the kind as a local, a parameter, a wider type, assumptions on it, copyprop off at L11#29). With speed off; counts entry=1000 bi@137.0=0:0:0 fill; spill k0; reg i ebx; prio i 20; reg t#1 ebx; reg t#2 edi; reg copy ebx; corder copy < leaf < other < result < intrinsic everything else but the block order agrees
 int MscLockXorPeep(tagFUNC *, tagBLOCK *, Tuple *t, Tuple **out)
 {
     int intrinsic;
