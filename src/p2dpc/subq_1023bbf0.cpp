@@ -1,11 +1,13 @@
-// @ 0x1023bbf0 open 85% other: original calls basic_streambuf<char> members through the IAT; dllimport form lets c2 cache __imp_?pptr in edi (5 sites), a named IAT-slot pointer changes register allocation instead
+// build: ltcg
 // std::basic_stringbuf<char, std::char_traits<char>, UTCPoolAllocator<8, char> >::seekoff
-// The streambuf members are msvcp110 imports; the original calls them through their IAT slots.
-template<int _Pool, class _Ty> class UTCPoolAllocator {};
+// The streambuf members and _BADOFF come from msvcp110.dll; the original calls them
+// through their import slots, so they are declared here as dllimport.
+
+template<int Pool, class T> class UTCPoolAllocator {};
 
 namespace std {
 
-template<class _Elem> struct char_traits;
+template<class T> struct char_traits;
 
 struct ios_base {
     enum seekdir { beg, cur, end };
@@ -16,6 +18,7 @@ template<class _Statetype>
 class fpos {
 public:
     fpos(long long _Off = 0) : _Myoff(_Off), _Fpos(0), _Mystate() {}
+    operator long long() const { return _Myoff + _Fpos; }
 private:
     long long _Myoff;
     long long _Fpos;
@@ -24,42 +27,62 @@ private:
 
 extern __declspec(dllimport) const long long _BADOFF;
 
-template<class _Elem, class _Traits>
-class basic_streambuf {
+template<class E, class Tr>
+class __declspec(dllimport) basic_streambuf {
 public:
-    virtual ~basic_streambuf() {}
+    typedef E char_type;
+    typedef Tr traits_type;
+    virtual ~basic_streambuf();
 protected:
-    __declspec(dllimport) _Elem *eback() const;
-    __declspec(dllimport) _Elem *gptr() const;
-    __declspec(dllimport) _Elem *pptr() const;
-    __declspec(dllimport) _Elem *pbase() const;
-    __declspec(dllimport) _Elem *epptr() const;
-    __declspec(dllimport) void gbump(int _Off);
-    __declspec(dllimport) void pbump(int _Off);
-    __declspec(dllimport) void setp(_Elem *_First, _Elem *_Next, _Elem *_Last);
-    _Elem *_Gfirst, *_Glast, *_Gnext;
-    _Elem *_Pfirst, *_Plast, *_Pnext;
-    void *_Loc;
-    int _Nback;
-    _Elem *_Back;
-    int _Reserved[4];	// the original's basic_streambuf is 0x38 bytes
+    // The library defines these in the class. The original did not expand them, so each one is
+    // a call through its import slot.
+    __declspec(noinline) E *eback() const { return *_IGfirst; }
+    __declspec(noinline) E *gptr() const { return *_IGnext; }
+    __declspec(noinline) E *pbase() const { return *_IPfirst; }
+    __declspec(noinline) E *pptr() const { return *_IPnext; }
+    __declspec(noinline) E *epptr() const { return *_IPnext + *_IPcount; }
+    __declspec(noinline) void gbump(int _Off) { *_IGcount -= _Off; *_IGnext += _Off; }
+    __declspec(noinline) void pbump(int _Off) { *_IPcount -= _Off; *_IPnext += _Off; }
+    __declspec(noinline) void setp(E *_First, E *_Next, E *_Last)
+    {
+        *_IPfirst = _First;
+        *_IPnext = _Next;
+        *_IPcount = (int)(_Last - _Next);
+    }
+private:
+    E *_Gfirst;
+    E *_Pfirst;
+    E **_IGfirst;
+    E **_IPfirst;
+    E *_Gnext;
+    E *_Pnext;
+    E **_IGnext;
+    E **_IPnext;
+    int _Gcount;
+    int _Pcount;
+    int *_IGcount;
+    int *_IPcount;
+protected:
+    void *_Plocale;
 };
 
-template<class _Elem, class _Traits, class _Alloc>
-class basic_stringbuf : public basic_streambuf<_Elem, _Traits> {
+template<class E, class Tr, class Alloc>
+class basic_stringbuf : public basic_streambuf<E, Tr> {
 public:
-    typedef basic_streambuf<_Elem, _Traits> _Mysb;
+    typedef basic_streambuf<E, Tr> _Mysb;
+    typedef fpos<int> pos_type;
     typedef int _Strstate;
 protected:
-    virtual fpos<int> seekoff(long long _Off, int _Way, int _Which);
+    virtual pos_type seekoff(long long _Off, int _Way, int _Which);
 private:
-    _Elem *_Seekhigh;
+    E *_Seekhigh;
     _Strstate _Mystate;
-    _Alloc _Al;
+    Alloc _Al;
 };
 
 } // namespace std
 
+// @ 0x1023bbf0 exact
 std::fpos<int> std::basic_stringbuf<char, std::char_traits<char>, UTCPoolAllocator<8, char> >::seekoff(
     long long _Off, int _Way, int _Which)
 {

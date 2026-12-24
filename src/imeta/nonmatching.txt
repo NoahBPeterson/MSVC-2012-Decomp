@@ -1,24 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100ede90  open  86% regalloc: the call-site outputs are mapped from the listing, but argument order around IMetaGetSigInfo/getmem and the cold block's register roles differ; block order follows the profile
-100ee8b0  open  89% regalloc: the original keeps sig in ebx and homes the hasThis flag in the cch argument slot; ours keeps hasThis in ebx and sig in memory. The generic block is also in the cold area.
-100ee9e0  open  85%
-100eeaa0  open  95%
-100eebe0  open  85% regalloc: len/pos/sig swapped in registers vs original (ebx holds len there), _pos temp slots differ, block layout profile-arranged 85%
-100eedf0  open  95%
-100fad00  open  77% frame: the original realigns the stack (and esp,-8, locals from esp; needs the link-wide alignment decision) and takes its argument in ecx although its public name is cdecl (the whole-program build changed the convention); CheckAndSet is called with no this, and ForEachAllocator's lambda name cannot be written
-100ff920  open  91% frame: the original's frame is 4 bytes larger (an alignment pad) and its block order is the profiled one; db_envblock's argument is pushed from ecx there.
-1010e1e0  open  85% regalloc: the original keeps the thread-state base in ebx (lea [eax+8]) and rotates the entry loop the other way; ours folds the +8 into every access and keeps the chunk in a register.
-1013c0f0  open  67% layout: COM vtable call sequence and error/fatal paths are reconstructed but the profiled block order and register roles differ
-1013d1c0  open  94% layout: all code inline here vs the profiled original's 73-byte cold switch piece; prove_layout cannot map the blocks
-1013d410  open  87% regalloc: the original keeps token in esi, scope in ebx and len in edi (esi reused for 0x1000), and has no /GS GSCopy slot for scope; mine spills scope to a GSCopy slot, which shifts every stack slot by 8. Block order is profile-driven (hot/cold split, 137 cold bytes).
-1013db90  open  86% frame: with the fallback cold the holder starts at ebp-20 rather than ebp-16 and the name pointer is above it; GS prevents a slot swap
-1013dbe0  open  77% regalloc: original uses esi=key, edi=token, ebx=cbKey and spills key/token to the incoming slots; old path keeps hr in edi and re-tests it after Release; frame 0x18 vs 0x1c
-1013e440  open  75% frame: the original's 0x434 frame holds two 0x100-wchar buffers and more locals than this reconstruction (0x22c), the COM vtable argument setup and the runtime-release section are only approximated, and the block order is profile-driven (382 of 527 bytes are cold)
-1013e740  open  84% other: rebuilt from the 2005 source (imeta.c) and the 17.00 listing; the TypeSpec withPrefix tail, the vtable access shape and the profile block placement still differ
-101ee8d0  open  93% regalloc: the original keeps the signature in esi and reads its size from the argument each time
 101eecb0  open  regalloc: the original keeps pbSig in ebx, the running offset in esi and pcch in edi and uses a 0x14-byte frame; this build spills them differently and shares the element type with the loop count
 101ef710  open  other: COM interface calls and security-cookie code need the exact source layout to match; this reconstruction differs in register allocation
 101f0410  open  -
 101f0ec0  open  other: a large switch over token types with COM interface calls; exact reproduction needs the original struct layouts and call order
-101f1560  open  77% inline: the original inlines the constructor of the deque and calls pop_back and _Free_proxy, here it is the other way round
-101f1e60  open  77%

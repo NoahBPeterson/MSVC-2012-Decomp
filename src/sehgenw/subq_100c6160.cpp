@@ -1,4 +1,5 @@
-// @ 0x100c6160 open 92%
+// build: ltcg
+// @ 0x100c6160 forced 0,1,2,3,4,5,7,8,9,10,11,13,6/12; frame align pad; conv ?GetCorMethodSym@@YAPAUtagSYMBOL@@PBG0DPADPAUtagCORSIG@@HZZ align; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align
 // WvmEhMakeComCall: build a call to System.Runtime.InteropServices.Marshal.<name>()
 // and make its result the definition of dst.
 #include <wchar.h>
@@ -16,16 +17,23 @@ public:
     TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
+// Named by address: in a linked file the check also compares the padding behind a literal.
+extern const wchar_t g_1001ac90[];      // L"GetExceptionPointers"
+extern const wchar_t g_1001acc8[];      // L"System.Runtime.InteropServices.Marshal"
+
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 
 struct tagSYM {
     char field_0[9];
     unsigned char flags;
     char field_a[2];
-    tagSYM *base;               // 0x0c
-    int field_10;               // 0x10
+    tagSYM *root;               // 0x0c
+    tagSYM *nextEquiv;          // 0x10
     int field_14;
-    Tuple *definition;          // 0x18
+    Tuple *def;                 // 0x18
+    char field_1c[8];
+    long size;                  // 0x24
+    long offset;                // 0x28
 };
 
 class Tuple {
@@ -48,22 +56,24 @@ public:
     Tuple *dst;                 // 0x34
     static void InsertBefore(Tuple *, Tuple *);
     static Tuple *MakeCodeAddr(unsigned long op, tagSYMBOL *sym);
-    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *callee);
+    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *callee,
+                           unsigned char convention, Insert insert, Tuple *where);
 };
 
 char *getmem(unsigned pool, unsigned size);
-extern const wchar_t g_1001ac90[];
-extern const wchar_t g_1001acc8[];
-extern const wchar_t g_1001ac90[] = L"GetExceptionPointers";
-extern const wchar_t g_1001acc8[] = L"System.Runtime.InteropServices.Marshal";
-tagSYMBOL *__fastcall GetCorMethodSym(const unsigned short *, const unsigned short *, char, char *, ...);
-void __fastcall SymSetSyDef(tagSYM *, Tuple *);
+tagSYMBOL *__cdecl GetCorMethodSym(const unsigned short *, const unsigned short *, char, char *, tagCORSIG *, int, ...);
+
+// Its body stands in sym/setdef.cpp. It is here because the linked caller keeps the call in edx over the call.
+__declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
+{
+    for (tagSYM *s = sym->root; s; s = s->nextEquiv)
+        if (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset))
+            s->def = def;
+}
 
 Tuple *__fastcall WvmEhMakeComCall(Tuple *dst, unsigned short *name, Insert insert, Tuple *where)
 {
     unsigned char *sig = (unsigned char *)getmem(0, 5);
-    tagSYMBOL *m;
-    Tuple *target;
     Tuple *call;
 
     sig[4] = 8;
@@ -72,14 +82,14 @@ Tuple *__fastcall WvmEhMakeComCall(Tuple *dst, unsigned short *name, Insert inse
         sig[4] = 0x18;
         *(int *)sig = 1;
     }
-    m = GetCorMethodSym((const unsigned short *)g_1001acc8, name, 3, 0, (tagCORSIG *)sig, 0, (char *)name, 0xc, insert, where);
-    target = Tuple::MakeCodeAddr(0x505, m);
-    call = Tuple::MakeCall(0x545, dst->type, dst, target);
+    call = Tuple::MakeCall(0x545, dst->type, dst,
+        Tuple::MakeCodeAddr(0x505, GetCorMethodSym((const unsigned short *)g_1001acc8,
+                                               name, 3, 0, (tagCORSIG *)sig, 0)),
+        0xc, insert, where);
     if (dst->kind == 1) {
         tagSYM *s = dst->sym;
-        tagSYM *p = s->base;
-        if (p->field_10 == 0)
-            s->definition = call;
+        if (s->root->nextEquiv == 0)
+            s->def = call;
         else
             SymSetSyDef(s, call);
     }

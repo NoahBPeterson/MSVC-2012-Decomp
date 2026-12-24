@@ -1,0 +1,10 @@
+# ReachingOccurGenKill (src/globregs/reaching.cpp), for its marker's `lines`: counts of the helpers it has in line, measured in the
+# original (c2scope tools/c2count.py: branches taken / not taken while it compiles ordinary C++). A side that never ran is 0.
+# AddBit's are not the measured values but chosen: equal just at one half, so that `je` comes first at one of its four sites.
+counts ?AddBit@@YIXPAUtagBV@@I@Z entry=146689 fill @1=1466 @2=1467 @3=70410 @4=76279 @5=74813 @6=2933 @9=71876 @10=74813 @13=73347 @14=1466
+counts ?KillAliases@@YIXIPAUtagBV@@0@Z entry=12905 fill @5=12163 @6=24721 @7=742 @8=12163 @9=22700 @10=14184 @13=14176 @14=8 @17=5010 @18=31866 @21=1 @22=31865 @33=21947 @34=14929 @37=753 @38=14176
+counts ?IncludeSet@@YIXPAUtagBV@@0@Z entry=31866 fill @1=25973 @2=5893 @9=24149 @10=1824 @11=1 @12=25972 @13=1824 @14=25973 @17=200 @18=25773 @21=25640 @22=133 @29=600 @30=700 @31=25373 @32=600
+counts ?ExcludeSet@@YIXPAUtagBV@@0@Z entry=31866 fill @1=17652 @2=1819 @3=12395 @4=19471 @5=1819 @6=19471 @9=18871 @10=600 @13=18382 @14=489 @17=18295 @18=87
+counts ?WideType@@YI_NABVTupleType@@@Z entry=10 fill @5=1 @6=9 @13=1 @14=8 @21=1 @22=7 @29=0 @30=7 @37=7 @38=0 @45=0 @46=0 @53=0 @54=0 @61=0 @62=0 @69=0 @70=0
+counts ?IsSet@@YI_NPAUtagBV@@I@Z entry=59562 fill @1=1153 @2=457 @3=18757 @4=40805 @5=39652 @6=1610 @9=19910 @10=39652 @13=950 @14=38702 @17=35077 @18=3625
+counts ?RemoveBit@@YIXPAUtagBV@@I@Z entry=16094 fill @1=63 @2=795 @3=4285 @4=11809 @5=11746 @6=858 @9=4348 @10=11746 @13=46 @14=11700 @17=8471 @18=3229

@@ -50,24 +50,26 @@ static __forceinline tagBV *NewVector()
     return bv;
 }
 
-// The symbol of the function that begins at this tuple, if it is not the current one; else `entered` as it was.
+// Kind 0x17 supplies a function. The 0x59f path gets the symbol itself
+// from the next label and does not compare it with the current symbol.
 static __forceinline tagSYMBOL *EnteredFunction(Tuple *t, tagSYMBOL *const &current, tagSYMBOL *entered)
 {
-    tagFUNC *function;
-    if (t->kind == 0x17)
-        function = (tagFUNC *)t->field_28;
-    else if (t->kind == 0x16 && t->opcode == 0x59f)
-        function = (tagFUNC *)Tuple::FindNext(t, 0x1a)->field_2c;
-    else
-        return entered;
-    tagSYMBOL *symbol = (tagSYMBOL *)function->symbol;
-    if (current != symbol)
+    if (t->kind == 0x17) {
+        tagFUNC *function = (tagFUNC *)t->field_28;
+        tagSYMBOL *symbol = (tagSYMBOL *)function->symbol;
+        if (current == symbol) {
+            __assume(t != 0);   // already read above; keeps the function pointer in its own register web
+            return entered;
+        }
         return symbol;
-    return entered;
+    }
+    if (t->kind != 0x16 || t->opcode != 0x59f)
+        return entered;
+    return (tagSYMBOL *)Tuple::FindNext(t, 0x1a)->field_2c;
 }
 
 // Walk the code once in its final order and report, for every definition, the ranges in which it names its symbol.
-// @ 0x101e0ee0 open 97% schedule: with the dead this of GetGenKillSet dropped (conv) and the function pointer forced into ecx, what is left is that the original reads block back after t = t->next, and the loop test stands at the top
+// @ 0x101e0ee0 open 98% layout: with GetGenKillSet dead=0, _function$1 ecx and block 31 after 2, only two short branches differ: which unchanged-symbol edge reloads entered first
 void ReachingName::ReachingNameAnalyzer::CollectDefRanges()
 {
     GetMustOwnership();

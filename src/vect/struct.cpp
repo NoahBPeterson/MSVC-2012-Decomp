@@ -3,73 +3,113 @@
 #include "accessors.h"
 
 CHECKED_READ(kind)
+CHECKED_READ(def)
 
-extern "C" {
-    bool __fastcall VECT_ScalarIsInvariantUserVar(Tuple *t, Tuple *other);
-    int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
-    extern unsigned char RegAttrib[];
+struct LoopScope {
+    char pad_0[0x20];
+    Tuple *iv;                      // 0x20
+    Tuple *firstMarker;             // 0x24
+};
+
+struct tagSYM {
+    char pad_0[8];
+    unsigned char storage;          // 0x08
+    char pad_9[0xf];
+    Tuple *def;                     // 0x18
+    char pad_1c[4];
+    int reg;                        // 0x20
+};
+
+bool __fastcall VECT_ScalarIsInvariantUserVar(Tuple *t, Tuple *loop);
+int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
+extern const unsigned long RegAttrib[];
+
+static __forceinline int InMask(unsigned char bit, int mask)
+{
+    // Preserve the x86 shift count without an out-of-range C++ shift.
+    // Handling the high counts separately keeps the repeated mask tests.
+    unsigned char shift = bit;
+    if (shift > 31)
+        shift &= 31;
+    int hit = (1u << shift) & mask;
+    if (!hit)
+        return 0;
+    return hit;
+}
+static __forceinline int IsSym(Tuple *t) { return InMask(Read_kind(t), 6); }
+static __forceinline bool IsInt(Tuple *t) { return Read_kind(t) == 7; }
+static __forceinline bool IsAddressConst(Tuple *t) { return (t->condition & 0x1f) == 0x1e; }
+// Read again at every use in the original.
+static __forceinline Tuple *NextOf(Tuple *t)
+{ return *(Tuple *volatile *)&t->next; }
+static __forceinline Tuple *PrevOf(Tuple *t)
+{ return *(Tuple *volatile *)&t->prev; }
+static __forceinline LoopScope *ScopeOf(Tuple *t) { return (LoopScope *)t->field_3c; }
+
+// A use without a definition of its own that the loop's induction variable defines.
+static __forceinline bool IsLoopIv(Tuple *t)
+{
+    if (!IsSym(t))
+        return false;
+    if (IsSym(t) && t->sym->def)
+        return false;
+    Tuple *use = t->prev;
+    if (!use || !use->prev)
+        return false;
+    return Read_kind(PrevOf(use)) == 0x1f && use == ScopeOf(PrevOf(use))->iv;
 }
 
-static bool InMask(unsigned kind, unsigned mask) { return ((1u << kind) & mask) != 0; }
-static unsigned BaseType(const Tuple *t) { return (t->type.bits >> 12) & 0x1f; }
-static Tuple *&At24(Tuple *t) { return *(Tuple **)((char *)t + 0x24); }
-
-// @ 0x101606e0 open 60% layout: rare blocks were moved away; register masks and block order differ
-bool __fastcall VECT_IsInvariantStructAccess(Tuple *access, Tuple *other)
+// A leaf that is no candidate: its own definition is followed instead.
+static __forceinline bool IsCandidate(Tuple *t, Tuple *loop)
 {
-    if (!other || access->opcode != 0x512)
+    // Only an operand of kind 2 can pass the invariant-variable test.
+    if (Read_kind(t) != 2 || IsLoopIv(t))
         return false;
-    if (!InMask(BaseType(access), 0x1e))
+    if (IsSym(t) && t->sym->storage == 3)
         return false;
-    Tuple *base = access->src;
-    Tuple *ref = base->src;
-    if (!InMask(Read_kind(ref), 6) || At24(ref)->prev == 0)
+    if (!IsSym(t) && !InMask(Read_kind(t), 0x60))
         return false;
-    Tuple *member = At24(ref)->prev;
-    if (!member || member->opcode != 0x52c)
+    if (Read_kind(t) == 1 && t->reg && t->reg->storage == 1 && (RegAttrib[t->reg->reg] & 4))
         return false;
-    Tuple *field = member->src;
-    if (Read_kind(field) == 7)
+    if (!t->prev || !(t->prev->field_14 & ~3) || !t->prev->prev)
         return false;
-    if (BaseType(field) == 0x1e) {
-        if (Read_kind(field) == 2) {
-            Tuple *prev = field->prev ? field->prev->prev : 0;
-            if (InMask(Read_kind(field), 6) && At24(field)->prev == 0 && prev) {
-                if (Read_kind(prev) == 0x1f) {
-                    Tuple *chain = prev->prev;
-                    if (chain) {
-                        VectInfo *scope = (VectInfo *)chain->field_3c;
-                        if (scope && *(Tuple **)((char *)scope + 0x20) == prev)
+    return VECT_ScalarIsInvariantUserVar(t, loop);
+}
+
+// @ 0x101606e0 open 95% regalloc: the kind mask, late register save and cold blocks still differ
+bool __fastcall VECT_IsInvariantStructAccess(Tuple *access, Tuple *loop)
+{
+    if (!loop || access->opcode != 0x512)
+        return false;
+    unsigned base = access->type.BaseType();
+    if (!InMask(base, 0x1e) && base != 5)
+        return false;
+
+    Tuple *leaf = access->src;
+    Tuple *ref = leaf->src;
+    if (!IsSym(ref) || !ref->sym->def)
+        return false;
+
+    Tuple *def = Read_def(ref->sym);
+    while (def && def->opcode == 0x52c) {
+        Tuple *addr = def->src;
+        if (IsInt(addr) && IsAddressConst(addr))
+            addr = addr->next;
+        else if (Read_kind(NextOf(addr)) != 7 || !IsAddressConst(NextOf(addr)))
+            return false;
+
+        unsigned char kind = Read_kind(addr);
+        if (IsCandidate(addr, loop)) {
+            for (Tuple *t = ScopeOf(loop)->firstMarker; t; t = t->next)
+                if (t->flags & 1)
+                    for (Tuple *dst = t->dst; dst; dst = dst->next)
+                        if (ItfPartialInterf(dst, leaf))
                             return false;
-                    }
-                }
-            }
+            return true;
         }
-        if (!InMask(Read_kind(field), 6))
+        if (!((1u << (kind & 31)) & 6))
             return false;
-        if (*(unsigned char *)((char *)At24(field) + 8) == 3)
-            return false;
-        if (!InMask(Read_kind(field), 0x60))
-            return false;
-        if ((Read_kind(field) & 1) == 1 && *(int *)((char *)field->sym + 8) == 1 &&
-            (RegAttrib[*(unsigned char *)((char *)field->sym + 0x20)] & 4) != 0)
-            return false;
-        if (!VECT_ScalarIsInvariantUserVar(field, other))
-            return false;
-        VectInfo *info = (VectInfo *)other->field_3c;
-        Tuple *p = *(Tuple **)((char *)info + 0x74);
-        while (p) {
-            if ((p->flags & 1) && p->dst) {
-                Tuple *q = p->dst;
-                while (q) {
-                    if (ItfPartialInterf(q, base))
-                        return false;
-                    q = q->next;
-                }
-            }
-            p = p->next;
-        }
-        return true;
+        def = addr->sym->def;
     }
     return false;
 }

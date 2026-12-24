@@ -4,6 +4,10 @@
 
 CHECKED_READ(next)
 
+extern "C" int _tls_index;
+extern "C" unsigned long __readfsdword(unsigned long);
+#pragma intrinsic(__readfsdword)
+
 struct USE { Tuple **link; Tuple *t; };
 struct USES { int count; int capacity; USE *uses; };
 
@@ -37,6 +41,23 @@ void SsaOptPushDef(Tuple *t, SSA_CONTEXT ctx, Tuple *leaf, int hash);
 void SduMoveTreeBefore(Tuple *where, Tuple *t);
 int PogoBiasedBranch(Tuple *t, int percent);
 Tuple *SsaRewriteAliasedDef(Tuple *leaf, Tuple **out);
+
+static __forceinline int InSet(unsigned char kind, int set)
+{
+    int mask = (1 << kind) & set;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// The start of the thread's variables. The original keeps it in a register or on the stack; the address of tls_0 would
+// be computed with an addition.
+static __forceinline TLSBLOCK *ThreadBlock()
+{
+    // volatile: the original reads the index first
+    int index = *(volatile int *)&_tls_index;
+    return ((TLSBLOCK **)__readfsdword(0x2c))[index];
+}
 
 #pragma optimize("t", on)      // the profile had it compiled for speed
 // @ 0x10065d10 forced 0,1,2,11,12,13,16,17,18,19,20,21,22,23,24,14,15,3,4,5,6,7,8,9,10; frame align pad; reg _lists$1 edx
@@ -82,15 +103,8 @@ void SsaOptimizeEnd(tagFUNC *func)
 }
 #pragma optimize("", on)
 
-static __forceinline TLSBLOCK *Thread()
-{
-    TLSBLOCK *thread = &tls_0;
-    __assume(thread != 0);
-    return thread;
-}
-
 #pragma optimize("t", on)      // the profile had it compiled for speed
-// @ 0x10168f90 open
+// @ 0x10168f90 forced 0,1,2,3,5,6,7,8,9,10,17,18,19,20,22,27,28,32,33,34,35,36,37,23,24,25,21,26~,11,12,13,14,15,16,4~/29,30,31; prio _link$1 first; reg _link$1 ebx; reg _count$1 edi; frame align pad; cse L23#1 off; cse L23#2 off; reg _index$1 eax; reg t425 ecx
 void SsaFillForwardVects(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->tail; block; block = block->prev)
@@ -108,43 +122,33 @@ void SsaFillForwardVects(tagFUNC *func)
                     && opcode != 0x56f && opcode != 0x573)
                     continue;
             }
-#if VARIANT == 0
-#define THREAD (&tls_0)
-#elif VARIANT == 1
-#define THREAD thread
-            TLSBLOCK *thread = &tls_0;
-#elif VARIANT == 2
-#define THREAD Thread()
-#elif VARIANT == 3
-#define THREAD thread
-            TLSBLOCK *thread = &tls_0;
-            __assume(thread != 0);
-#endif
-            if (THREAD->haveDead && t->state == 0x12)
+            TLSBLOCK *thread = ThreadBlock();
+            if (thread->haveDead && t->state == 0x12)
                 continue;
             Tuple *leaf;
             for (Tuple **link = &t->src; (leaf = *link) != 0; link = &leaf->next) {
-                if (!((KindIn(leaf, 6) || 1 << leaf->kind & 0x60) && !IsFixedReg(leaf) || leaf->kind == 7))
+                unsigned char kind = leaf->kind;
+                if (!((InSet(kind, 6) || InSet(kind, 0x60)) && !(kind == 1 && leaf->reg && leaf->reg->kind == 1 && RegAttrib[leaf->reg->number] & 4) || leaf->kind == 7))
                     continue;
                 Tuple *def = leaf->link;
                 if (!def)
                     continue;
-                USES *uses = &THREAD->forward[def->defNo];
+                USES *uses = &thread->forward[def->defNo];
                 int count = uses->count;
                 if (count == uses->capacity) {
-                    int capacity = count ? count * 2 : 1;
+                    int capacity = count == 0 ? 1 : count * 2;
                     USE *grown = (USE *)getmem(0x1a, capacity * sizeof(USE));
                     memcpy(grown, uses->uses, count * sizeof(USE));
                     uses->uses = grown;
                     uses->capacity = capacity;
                 }
                 uses->count = count + 1;
-                uses->uses[count].link = link;
-                uses->uses[count].t = t;
+                USE *list = uses->uses;
+                list[count].link = link;
+                list[count].t = t;
             }
         }
 }
-#undef THREAD
 #pragma optimize("", on)
 
 // Whether the branch may stand before a conditional move: any conditional one, or one of these.
@@ -159,7 +163,7 @@ static __forceinline bool IsPlainBranch(Tuple *branch)
     return opcode < 0x71d && opcode != 0x627 && opcode != 0x63f && opcode != 0x6ae && opcode != 0x6af;
 }
 
-// @ 0x101ad000 open
+// @ 0x101ad000 forced 0,48,49,1,2,3,4,5,6,7,8,9,10,11,19,22,23,24,25,26,27,28,29,34,35,36,37,38,40,41,42,44,45,46,47,30,31,32,33,39/12,13,14,15,16,17,18,20,21,43; reg _index$1 ecx; reg _end$1 edx; reg _value$1 ecx; reg _def$1#1 ecx; reg _block$1#2 ecx; cse L11#1 off; cse L11#2 off; cse L11#3 off; cse L11#4 off; cse L11#5 off; cse L11#6 off; cse L11#7 off; reg t612 eax; reg t573 eax; reg t599 eax
 int SsaRewriteAndStoreForward(Tuple *t, Tuple *load, Tuple *dst, int hash, Tuple **out)
 {
     if (!(load->byte_3d & 1))
@@ -170,12 +174,14 @@ int SsaRewriteAndStoreForward(Tuple *t, Tuple *load, Tuple *dst, int hash, Tuple
     if (t->opcode != 0x510 || load->kind != 6 || load->next)
         return 0;
     Tuple *value = t->src;
-    if (value->kind == 6 || Read_next(value) && (!(Read_next(value)->leafFlags & 0x80) || Read_next(value)->next))
+    // The last test reads the operand even when there is none.
+    if (value->kind == 6 || Read_next(value) && !(Read_next(value)->leafFlags & 0x80) || Read_next(value)->next)
         return 0;
     Tuple *branch = block->incoming->source->last->link;
     if (branch->kind != 0x11 || !branch->field_3c && !IsPlainBranch(branch))
         return 0;
-    if (tls_0.field_1073c == 2 && tls_0.favorSpeed && PogoBiasedBranch(branch, 0x5a))
+    TLSBLOCK *thread = ThreadBlock();
+    if (thread->field_1073c == 2 && thread->favorSpeed && PogoBiasedBranch(branch, 0x5a))
         return 0;
     if (load->dst || !SsaValidateCmovBlock(block, t))
         return 0;
@@ -186,10 +192,10 @@ int SsaRewriteAndStoreForward(Tuple *t, Tuple *load, Tuple *dst, int hash, Tuple
     Tuple::Unlink(t);
     Tuple *phi = 0;
     tagBLOCK *join = block->outgoing->destination;
-    int stack = tls_0.defHash[load->defNo];
+    int stack = thread->defHash[load->defNo];
+    Tuple *p = join->first->next;
     Tuple *end = join->last;
-    Tuple *p;
-    for (p = join->first->next; p != end; p = p->next) {
+    for (; p != end; p = p->next) {
         if (!(p->flags & 1) || p->kind == 0x1a)
             continue;
         if (p->opcode != 0x529)

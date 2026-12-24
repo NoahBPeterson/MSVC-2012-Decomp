@@ -56,11 +56,17 @@ struct DepPool {
 };
 typedef void (__fastcall *DepCallback)(DepNode *, DepNode *, DepEdge *, unsigned);
 extern __declspec(thread) DepPool *tls_da30;
-extern __declspec(thread) unsigned tls_da4c;
-extern __declspec(thread) DepCallback tls_da54;
+// Accessing the two TLS fields through the same base puts the edge count
+// update before the callback read, as in the original.
+struct DependencyState {
+    unsigned edgeCount;
+    unsigned field_4;
+    DepCallback callback;
+};
+extern __declspec(thread) DependencyState tls_da4c;
 
 // Allocate an edge from the pool and link it into both ends of the graph.
-// @ 0x100e4920 forced 0,1,2,3,12,4,5,6,14,7,8,10,15,11,13/9; counts entry=1000 bi@13.0=0:0:0 bi@21.0=0:0:0 fill; speed off; frame align pad; order 6 8 < 9
+// @ 0x100e4920 forced 0,1,2,3,12,4,5,6,14,7,8,10,15,11,13/9; counts entry=1000 bi@13.0=0:0:0 bi@21.0=0:0:0 fill; speed off; frame align pad
 tagDAGEDGE *__fastcall DagMakeDep(tagDAGNODE *node, tagDAGNODE *on, unsigned mode)
 {
     DepPool *pool = tls_da30;
@@ -93,9 +99,9 @@ tagDAGEDGE *__fastcall DagMakeDep(tagDAGNODE *node, tagDAGNODE *on, unsigned mod
     e->field_14 = 0;
     ((DepNode *)node)->field_26++;
     ((DepNode *)on)->field_24++;
-    tls_da4c++;
-    if (tls_da54)
-        tls_da54((DepNode *)node, (DepNode *)on, e, mode);
+    ++tls_da4c.edgeCount;
+    if (tls_da4c.callback)
+        tls_da4c.callback((DepNode *)node, (DepNode *)on, e, mode);
     return (tagDAGEDGE *)e;
 }
 

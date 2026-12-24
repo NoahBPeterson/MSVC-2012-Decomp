@@ -1,53 +1,81 @@
-#include "ssa.h"
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[3];
+    tagSYM *root;
+    char field_10[0x10];
+    unsigned number;
+    char field_24[0x64 - 0x24];
+};
 
-struct SsaDefUses { unsigned count; unsigned capacity; void *list; };
+enum TyBaseType { TY_NONE, TY_BASE_MAX = 31 };
+enum TyFEAlign { TY_ALIGN };
+
+class TupleType {
+public:
+    unsigned bits;
+    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
+    unsigned short Size() const { return bits & 0xfff; }
+    TyBaseType Base() const { return (TyBaseType)((bits >> 12) & 31); }
+private:
+    void Init(TyBaseType, unsigned short, TyFEAlign);
+};
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    unsigned opcode;
+    unsigned char kind;
+    char field_d[3];
+    TupleType type;
+    unsigned field_14;
+    Tuple *prev;
+    char field_1c[0xc];
+    tagSYM *reg;
+    unsigned field_2c;
+    Tuple *src;
+    Tuple *dst;
+};
+
+extern __declspec(thread) tagSYM *tls_113f4;
+struct SsaUse { Tuple **link; Tuple *instruction; };
+struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 extern __declspec(thread) SsaDefUses *tls_114cc;
+void SsaRemoveUse(unsigned id, Tuple **link);
+void PpSsaTupRemove(Tuple *instruction);
+void SsaAddUse(unsigned id, Tuple **link, Tuple *instruction);
+tagSYM *RegGetSubReg(tagSYM *root, int width, int offset);
+Tuple *SzoRetypeLeaf(Tuple *leaf, TupleType type, int flags);
 
-unsigned __fastcall Init(unsigned *out, unsigned width, unsigned count);
-SsaRegister *__fastcall RegGetSubReg(unsigned addr, int lo, int hi, int extra);
-void __fastcall SzoRetypeLeaf(Tuple *t, unsigned type, int *out);
-void __fastcall SsaRemoveUse(unsigned id, Tuple *use);
-void __fastcall SsaAddUse(unsigned id, Tuple *use);
-
-// Widen a byte register definition to a word by retyping its leaf and
-// moving the uses over to the widened definition.
-// @ 0x1019b320 open regalloc: the original keeps def-use indices in ebx/esi and rotates them through the stack slots; the build uses a different register plan
-int __fastcall PpSsaExtendByteToWord(Tuple *t, Tuple **out)
+// @ 0x1019b320 open 85% regalloc: extra spill slot and different register choices in the use transfer loop
+int PpSsaExtendByteToWord(Tuple *t, Tuple **out)
 {
-    Tuple *src = t->dst;
-    unsigned bits = (src->type >> 12) & 0x1f;
-    unsigned type = 0;
-    Init(&type, bits, 4);
-    t->type = type;
-    unsigned addr = 0;
-    Tuple *reg = src->src;
-    if (reg && reg->reg)
-        addr = reg->reg->number * 0x64;
-    SsaRegister *sub = RegGetSubReg(addr, 0, 0x20, 0);
-    src->reg = sub;
-    int zero = 0;
-    SzoRetypeLeaf(t->dst, zero, &zero);
-    unsigned id = src->field_14 >> 2;
-    SsaDefUses *du = &tls_114cc[id];
-    if (du && du->count) {
-    for (unsigned i = 0; i < du->count; ++i) {
-        Tuple *use = ((Tuple **)du->list)[i];
-        if (use->opcode != 0x52a)
+    Tuple *dst = t->dst;
+    TupleType wider(dst->type.Base(), 4);
+    t->type = wider;
+    dst->reg = RegGetSubReg(&tls_113f4[dst->reg->root->number], 32, 0);
+    SzoRetypeLeaf(t->dst, wider, 0);
+
+    unsigned id = t->dst->field_14 >> 2;
+    unsigned count = tls_114cc[id].count;
+    SsaUse *use = tls_114cc[id].list;
+    for (unsigned i = 0; i < count; ++i, ++use) {
+        Tuple *u = use->instruction;
+        if (u->opcode != 0x52a || *use->link != u->src || u->field_2c != t->field_2c)
             continue;
-        if (((Tuple *)use->src)->src == src->src &&
-            use->field_2c == t->field_2c) {
-            unsigned uid = use->field_34->field_14 >> 2;
-            SsaDefUses *ud = &tls_114cc[uid];
-            if (ud->count <= i)
-                continue;
-            Tuple *target = ((Tuple **)ud->list)[i];
-            SsaRemoveUse(uid, target);
-            target->prev = t->dst;
-            SsaAddUse(uid, target);
-            if (((Tuple **)ud->list)[i] != target && i < ud->count)
-                break;
+        // Move every user before removing the redundant instruction.
+        unsigned uid = u->dst->field_14 >> 2;
+        for (unsigned j = 0; j < tls_114cc[uid].count; ) {
+            SsaUse target = tls_114cc[uid].list[j];
+            SsaRemoveUse(uid, target.link);
+            (*target.link)->prev = t->dst;
+            SsaAddUse(id, target.link, target.instruction);
+            if (tls_114cc[uid].list[j].link == target.link)
+                ++j;
         }
-    }
+        PpSsaTupRemove(u);
+        break;
     }
     *out = t;
     return 1;

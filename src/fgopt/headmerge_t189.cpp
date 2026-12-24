@@ -1,95 +1,187 @@
-// Common-head merging of flow-graph blocks (fgopt.obj).
+// build: ltcg
+// Common-head merging of flow-graph blocks (fgopt.obj): two jumps to one label whose code before the jump is the same
+// give one copy of it behind the label. The mirror of FgDoCommonTailMerge (commonTail.cpp).
+// Built at link time: the original knows that MdmCanShrinkWrap leaves ecx alone.
 #include "decls.h"
 
-// @ 0x10177ff0 open other: full 788-byte body present (a state machine); instruction selection, register
-// allocation and the profile's block order differ byte for byte
-int __fastcall FgDoCommonHeadMerge(tagFUNC *f, Tuple *a, Tuple *b)
-{
-    int canShrink = (MdmCanShrinkWrap(f) != 0 && *(int *)((char *)f + 0xac) != 0);
-    int result = 0, stage = 0, mode = 0, side = 0;
-    Tuple *pa = a, *pb = b, *na, *nb, *tmp = nullptr;
-    tagSYMBOL *label = nullptr;
-    int count = 0;
+enum {
+    KIND_CALL = 0x0e,
+    KIND_RETURN = 0x0f,
+    KIND_BRANCH = 0x11,
+    KIND_SWITCH = 0x13,
+    KIND_PRAGMA = 0x16,
+};
 
-    if ((int)a->opcode <= 0 || (int)a->opcode >= 0x4f5 ||
-        (int)b->opcode <= 0 || (int)b->opcode >= 0x4f5)
+enum {
+    OPUSERLABEL = 0x59e,
+    OPCBRANCH = 0x54d,       // a conditional branch whatever its condition
+    OPEXITGOTO = 0x54e,      // a jump to the function's exit
+    OPCOUNT = 0x4f5,         // ordinary opcodes are 1 .. OPCOUNT - 1
+};
+
+struct tagFUNC {
+    char pad_0[0x5c];
+    unsigned char field_5c;  // 0x5c
+    char pad_5d[0xac - 0x5d];
+    int field_ac;            // 0xac
+    char pad_b0[0xe4 - 0xb0];
+    unsigned attr;           // 0xe4
+    unsigned attr2;          // 0xe8
+};
+
+#pragma pack(push, 1)
+struct LabelSym {            // the symbol of a label tuple (Tuple +0x2c)
+    char pad_0[0x47];
+    unsigned short bits0 : 3;
+    unsigned short isEHLabel : 1;   // a label the exception tables refer to: never moved or merged over
+};
+struct BranchTargetSym {     // the symbol of a branch's target operand (src +0x24)
+    char pad_0[0x37];
+    Tuple *label;            // 0x37: the label tuple
+};
+#pragma pack(pop)
+
+// The thread's state from offset 8 on.
+struct FgState {
+    char pad_0[0xdcc4];
+    tagFUNC *func;           // 0xdccc of the thread's block: the function being compiled
+    char pad_1[0xdcec - 0xdcc8];
+    int field_dcf4;
+    char pad_2[0xdd00 - 0xdcf0];
+    int field_dd08;
+    char pad_3[0x10734 - 0xdd04];
+    int profileMode;         // 0x1073c
+};
+struct ThreadState {
+    char pad_0[8];
+    FgState state;
+};
+__declspec(thread) ThreadState tls_0;
+
+static __forceinline FgState *State()
+{
+    FgState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
+
+// Its body tells the link that ecx is left alone.
+__declspec(noinline) int __fastcall MdmCanShrinkWrap(tagFUNC *func)
+{
+    if (!tls_0.state.field_dcf4)
+        return 0;
+    if (FWvmSafe || !tls_0.state.field_dd08 || (func->attr & 0x4000000) || (func->attr2 & 0x60100)
+        || (func->attr & 0xa81800) || (func->field_5c & 1) || tls_0.state.profileMode == 1
+        || (func->attr2 & 0x2000000))
+        return 0;
+    return 1;
+}
+
+int __fastcall sub_10178a20(Tuple *a, Tuple *b, unsigned long n);
+
+#define IS_CBRANCH_OP(op)                                                                       \
+    ((op) == OPCBRANCH || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f &&   \
+                           (op) != 0x6ae && (op) != 0x6af))
+#define IS_UNCOND_BRANCH(t) (!(t)->field_3c && !IS_CBRANCH_OP((unsigned long)(t)->opcode))
+
+static __forceinline unsigned char kindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind != 0);
+    return kind;
+}
+
+static __forceinline int IS_EH_LABEL(Tuple *t)
+{
+    int isEHLabel = ((LabelSym *)t->indirectSym)->isEHLabel;
+    __assume(t != 0);
+    return isEHLabel;
+}
+
+// @ 0x10177ff0 open 90% regalloc: with the block order and frame:align=pad forced, 14 instructions differ: the original keeps j2, crossed1 and crossed2 in registers for a few blocks where ours goes to their stack slots. Orders of the locals, spill, unspill and prio lines did not change it
+int __fastcall FgDoCommonHeadMerge(tagFUNC *f, Tuple *j1, Tuple *j2)
+{
+    int sawSpecial = 0;
+    int checkSpecial;
+    if (MdmCanShrinkWrap(f) && f->field_ac)
+        checkSpecial = 1;
+    else
+        checkSpecial = 0;
+
+    if (!((unsigned long)j1->opcode > 0) || (unsigned long)j1->opcode >= OPCOUNT ||
+        !((unsigned long)j2->opcode > 0) || (unsigned long)j2->opcode >= OPCOUNT)
         return 0;
 
+    Tuple *t1 = j1;
+    Tuple *t2 = j2;
+    int sawBarrier = 0;
+    int crossed2 = 0;
+    int crossed1 = 0;
+    int matches = 0;
+
+    // Walk back from both jumps together, labels skipped, while the instructions match.
     for (;;) {
-        switch (stage) {
-        case 0:
-            na = (Tuple *)((char *)pa + 0x18);
-            nb = (Tuple *)((char *)pb + 0x18);
-            if (na->kind == 0x1a || nb->kind == 0x1a) { stage = 6; break; }
-            if (na == b || nb == a) { stage = 18; break; }
-            stage = 1;
-            break;
-        case 1:
-            if (side) { stage = 2; break; }
-            if (na->kind == 0xe || na->kind == 0x11) { mode = 1; stage = 2; break; }
-            stage = 2;
-            break;
-        case 2:
-            if (!FgMdInstrsMatch(na, nb)) { stage = 3; break; }
-            stage = 4;
-            break;
-        case 3:
-            if (!canShrink) {
-                FgMergeInterferenceInfo((Tuple *)((char *)a + 0x18), (Tuple *)((char *)b + 0x18),
-                                        (Tuple *)f, (Tuple *)((char *)f + 0x18), 0);
-                label = newlabel();
-                tmp = Tuple::MakeLabel(label);
-                Tuple::InsertBefore((Tuple *)((char *)a + 0x18), tmp);
-                Tuple::MoveRangeBefore(tmp, (Tuple *)((char *)b + 0x18), (Tuple *)((char *)b + 0x18));
-                Tuple::RemoveRange(a, (Tuple *)((char *)a + 0x18));
-                Tuple::ReplaceBranchTarget(a, tmp, 0);
-                Tuple::ReplaceBranchTarget(b, tmp, 0);
-                result = 1;
-            }
-            stage = 18;
-            break;
-        case 4:
-            sub_10178a20();
-            stage = 5;
-            break;
-        case 5:
-            if (mode) {
-                FgRelocateLabelsForMerge(pa, pb, a, b, 1, 0);
-                FgRemoveDeadRelocatedLabels();
-            }
-            stage = 18;
-            break;
-        case 6:
-            if (na->kind == 0x1a) { side = 1; }
-            else { side = 2; }
-            stage = 7;
-            break;
-        case 7:
-            if (side == 1) {
-                if (na->kind == 0x1a && na->opcode != 0x54d) {
-                    pa = pa->next; count++; stage = 0; break;
-                }
-            } else {
-                if (nb->kind == 0x1a && nb->opcode != 0x54d) {
-                    pb = pb->next; stage = 0; break;
-                }
-            }
-            stage = 8;
-            break;
-        case 8:
-            if (!Tuple::HasBranchLabel(pa)) { stage = 18; break; }
-            PogoFgFixMerge(pa, pb, a, b, (Tuple *)f);
-            stage = 18;
-            break;
-        case 18:
-            if (!Tuple::FindAnAdjacentLabel(a))
-                PogoOptExtendCodesegAfterTuple(a);
-            (void)count;
-            (void)canShrink;
-            return result;
-        default:
-            stage = 18;
-            break;
+        t2 = t2->prev;
+        for (t1 = t1->prev; kindOf(t1) == KIND_LABEL; t1 = t1->prev) {
+            if (IS_EH_LABEL(t1))
+                break;
+            crossed1 = 1;
         }
+        for (; kindOf(t2) == KIND_LABEL; t2 = t2->prev) {
+            if (IS_EH_LABEL(t2))
+                break;
+            crossed2 = 1;
+        }
+        if (t1 == j2 || t2 == j1)
+            break;
+        if (!sawBarrier && (kindOf(t1) == KIND_CALL || (kindOf(t1) == KIND_BRANCH && !IS_UNCOND_BRANCH(t1)))) {
+            sawBarrier = 1;
+            if (crossed1 && crossed2) {
+                FgRelocateLabelsForMerge(t1, j1, t2, j2, 0, 0);
+                FgRemoveDeadRelocatedLabels();
+                crossed1 = 0;
+            }
+        }
+        if (matches && (kindOf(t1) == KIND_RETURN || (kindOf(t1) == KIND_BRANCH && IS_UNCOND_BRANCH(t1)) ||
+                        kindOf(t1) == KIND_SWITCH))
+            break;
+        if ((t1->opcode == OPEXITGOTO || t2->opcode == OPEXITGOTO) && (State()->func->attr & 0x800000))
+            break;
+        if (checkSpecial && (t1->opcode == 0x7e || t1->opcode == 0x141 || t1->opcode == 0x81 ||
+                             t1->opcode == 0x80 || t1->opcode == 0x82))
+            sawSpecial = 1;
+        if (!FgMdInstrsMatch(t1, t2))
+            break;
+        if (t1->kind == KIND_PRAGMA && t1->opcode == OPUSERLABEL)
+            matches--;
+        matches++;
     }
+
+    if (sawSpecial && !sub_10178a20(j1, j2, matches))
+        return 0;
+    if (t1->kind == KIND_LABEL && IS_EH_LABEL(t1))
+        return 0;
+    if (t2->kind == KIND_LABEL && IS_EH_LABEL(t2))
+        return 0;
+    if (matches <= 0)
+        return 0;
+
+    if (State()->profileMode == 2)
+        PogoFgFixMerge(t1->next, j1, t2, j2, 0);
+    if (crossed1) {
+        FgRelocateLabelsForMerge(t1, j1, t2, j2, 0, 1);
+        FgRemoveDeadRelocatedLabels();
+    }
+    FgMergeInterferenceInfo(t1->next, j1->prev, t2->next, j2->prev, 0);
+    Tuple *label = ((BranchTargetSym *)j1->src->sym)->label;
+    Tuple *target = t2->next;
+    if (target->kind != KIND_LABEL) {
+        target = Tuple::MakeLabel(newlabel());
+        Tuple::InsertBefore(label, target);
+    }
+    Tuple::MoveRangeBefore(label, t2->next, j2->prev);
+    Tuple::RemoveRange(t1->next, j1);
+    Tuple::ReplaceBranchTarget(j1, target, 0);
+    Tuple::ReplaceBranchTarget(j2, target, 0);
+    return 1;
 }

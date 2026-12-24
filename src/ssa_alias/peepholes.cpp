@@ -1,5 +1,5 @@
 // SSA peepholes: late pattern rewrites.
-#include "fleet/tuple_s011.h"
+#include "tuple.h"
 
 // @ 0x10112630 forced 0,1,2,4,5,3
 void SsaMarkIndirPhi(Tuple *phi, Tuple *operand)
@@ -227,6 +227,8 @@ struct tagSYM {
     int field_18;
     int field_1c;
     unsigned field_20;
+    char field_24[0x20];
+    unsigned char field_44;
 };
 
 struct ScalarList {
@@ -352,11 +354,56 @@ int SsaOptHshEa(Tuple *t)
     return tls_114a4;
 }
 
-// @ 0x101e5b10 open other: large instruction hash function with many opcode cases not yet reconstructed
-__declspec(noinline) int SsaOptHshInstr(Tuple *t) { return 0; }
+extern const unsigned long RegAttrib[];
+Tuple *SsaDeriveLvalDef(Tuple *t);
+int SsaCmpOpLeafs(Tuple *a, Tuple *b);
 
-// 0x101e5640 SsaGoptPopTup: not yet reconstructed (MSVC name-compression mismatch prevents declaring the exact symbol)
+// Two returns keep the masks as values (docs/codegen.md, a kind test).
+static __forceinline int LeafKind(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
 
-// @ 0x101e60f0 open other: thread-kill-actions walk not yet reconstructed
-// Not under its name: c2 would see the empty body and drop the calls to SsaThreadKillActions above.
-void sub_101e60f0(Tuple *t, tagOPTRENAME *ren, int flag) {}
+// The `__assume`, true because t was just read, makes the compiler shift again.
+static __forceinline int MemRefKind(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    int mask = (1 << kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline bool TrackedSource(Tuple *leaf)
+{
+    if (!LeafKind(leaf) && !MemRefKind(leaf))
+        return false;
+    return !(leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 &&
+             (RegAttrib[leaf->reg->field_20] & 4));
+}
+
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
+extern __declspec(thread) SsaKillObject **tls_11484;
+
+static __forceinline bool ScalarSource(Tuple *leaf)
+{
+    if (NoCodeGenPass.value)
+        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->field_44 & 4));
+    if (leaf->kind == 1)
+        return true;
+    if (leaf->kind != 2)
+        return false;
+    tagSYM *sym = leaf->sym;
+    if (((tagSYM *)sym->field_c)->field_10)
+        return false;
+    // Compare the class in memory at each test, as in the scalar checks in core.cpp.
+    volatile unsigned char *kind = &sym->kind;
+    return (*kind == 3 || *kind == 4 || *kind == 5 || *kind == 6)
+        && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+}

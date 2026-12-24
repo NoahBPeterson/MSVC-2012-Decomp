@@ -1,20 +1,16 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10070e00  open  23%
-10099770  layout  -
 100f8690  open  90% regalloc: the prologue saves ebx early (original: `and [ebp-0x14],0` first, ebx/edi pushed after the null test), func/flags/line live in different slots and the operand walk around t->get_kind() has another shape (the dst pass is duplicated); the line scan, kind filter and inlined SbvSetBit blocks are reproduced
 100f9d00  open  90% regalloc: the body is the 2005 reconstruction adapted to the 2012 listing (0x5a3/0x5a4 catch markers, TLS fields 0xdcb0/0xdcbc/0xdce0 and WrnAutoSyms at 0x11558 read with __readfsdword(0x2c), flags2 bit 0x4000, warning/und_namew/GetWarnLevel/SetUserWarningLevel/ResetUserWarningLevel path) and every call target matches; c2 keeps the loop in rotated form, homes b/f/t/inCatch in other slots, and does not sink the WrnAutoSyms load into the body as the original does; the profile's cold-block split is not reproduced
 100f9fd0  open  94%
 100fa060  open  96% regalloc: the original keeps b in ebx and the flag in edi, this build keeps the walked tuple in ebx and spills the flag; the first iteration's opcode test is peeled
-101010a0  open  78% regalloc: the original is profile-compiled, so its block order and register picks differ (it keeps b in esi, never in edi and second in ebx; this build swaps b and never and keeps second in memory), which also flips the class==1 materialization (sete vs sbb) and the frame reservation (sub esp, 8 vs push ecx); c2scope says "not a layout function" and speed:on is worse (449 bytes)
 10101c00  open  83% frame: the child-loop recursion, the per-block bit-vector setup and the reaching fixpoint (SbvOr/SbvCmp/SbvCopy, SbvAnd on the non-loop predecessor path) are in place; the original has the double-aligned frame (and esp,-8) and keeps loop in ebx / flag in edi, and its final block copies both field_38 and field_3c
 101028c0  open  91% regalloc: loop/block/t/at land in edx/ebx/edi/esi instead of edi/edx/esi/ecx (c2force refuses those moves, prio first does not help); frame 0x10 vs 0x14; size read as dword mask instead of movzx word; block order is profile-driven
 101029b0  open  96% layout: with counts entry=1000 bi@1.0=0:0:0 bi@29.0=0:0:0 bi@61.0=0:0:0 fill, speed off and headmerge L8#1 off the loops stay top-tested and every instruction of the entry and of the first two masks stands as in the original; what is left: under that profile c2 folds the null test of at on the path that found the destination and sends the label exit straight to the return, where the original shares one block with a redundant `test edx, edx`; the plain build rotates the loops, copies the literal test to the back edge and pads the frame
 101047b0  open  38%
-10104da0  open  65% other: the 2012 source adds the WrnLookforCrossPtrSuccessPath slow path (fresh BVs and out-of-line SbvSetBit/SbvClrBit over the chain) which is only partly reconstructed, and the bit-vector node walk is not shaped as the original's
 10104ea0  open  91% regalloc: frame 0x2c vs 0x1c and out kept in edi instead of a stack slot; cold body reconstructed from the listing only
 101057b0  open  89% inline: profile-driven LTCG inlining mix and block order differ
 101a2260  open  90% layout: the original keeps the loop test at the top with 0x575 as an immediate; this build inverts the loop and holds the constant in a register. The original also has the 4-byte padding frame
 101ebf70  open  other: recursive use search with nesting depth, not byte-exact
-101ec340  open  other: finds multiple uses of a symbol, not byte-exact
-101ec520  open  other: searches for an HRESULT constraint, not byte-exact
-101ec810  open  other: injects a return of 0, not byte-exact
+101ec340  open  98% regalloc: with `frame align pad; reg t396 eax` only the final clear of *list differs (an immediate 0 here, the zero eax in the original)
+101ec810  open  90% regalloc: the original keeps the return type in esi and the function in edi with the p2type result in a temporary; here the type stays in its stack slot, which moves most registers

@@ -13,6 +13,8 @@ struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; };
 struct POGOSEGNODE { tagBLOCK *block; POGOSEGNODE *next; POGOSEGNODE *prev; };
 struct tagPOGOSEPCODE { tagSYMBOL *seg; int field_4; POGOSEGNODE *blocks; tagPOGOSEPCODE *next; };
 struct PogoOptState { char pad_0[0x107f4]; int separated; };
+// The thread block; the whole program is one link, so the state's place in it is a constant.
+struct ThreadBlock { char pad_0[8]; PogoOptState state; };
 
 void __fastcall PogoOptMoveBlock(tagBLOCK *, tagBLOCK *, tagFUNC *, int);
 char *__fastcall PogoOptExtractSegName(tagSYMBOL *, int);
@@ -22,7 +24,7 @@ tagSYMBOL *__fastcall newseg(const char *name, char *attributes, unsigned long k
 tagSYMBOL *__fastcall seginit(tagSYMBOL *);
 tagSYMBOL *__fastcall symadd(tagSYMBOL *, int);
 extern char g_10016728[];                                 // the attributes of a separated code segment
-extern __declspec(thread) PogoOptState tls_8;             // the thread's state from offset 8 on
+__declspec(thread) ThreadBlock tls_0;
 
 // This walk preserves edx, in which the caller keeps the function.
 __declspec(noinline) Tuple *__fastcall Tuple::FindNextInstr(Tuple *t)
@@ -33,7 +35,7 @@ __declspec(noinline) Tuple *__fastcall Tuple::FindNextInstr(Tuple *t)
     return 0;
 }
 
-// @ 0x10215630 open 87% other: with `frame align on; conv ?PogoOptMoveBlock@@YIXPAUtagBLOCK@@0PAUtagFUNC@@H@Z dead=2; reg t274 eax; reg t278 edx; reg t280 ecx` only the first loop differs: the original tests at its top without a second copy of the test in front
+// @ 0x10215630 forced frame align on; conv ?PogoOptMoveBlock@@YIXPAUtagBLOCK@@0PAUtagFUNC@@H@Z dead=2; speed off; counts entry=0 bi@5.0=0:0:0 fill; reg t274 eax; reg t279 edx; reg t280 ecx
 void __fastcall PogoOptRelocateSepCode(tagFUNC *func, tagPOGOSEPCODE *sep)
 {
     tagBLOCK *last = func->graph->last->prev;
@@ -63,7 +65,7 @@ void __fastcall PogoOptRelocateSepCode(tagFUNC *func, tagPOGOSEPCODE *sep)
         seginit(seg);
         pragma->field_28 = (int)symadd(seg, 0);
         Tuple::InsertAfter(b->prev->last, pragma);
-        PogoOptState *state = &tls_8;
+        PogoOptState *state = &tls_0.state;
         __assume(state != 0);                   // keeps the address in a register of its own
         ++state->separated;
         for (node = node->prev; node; node = node->prev) {

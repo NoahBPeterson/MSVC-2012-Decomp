@@ -88,7 +88,7 @@ int NColAllDefsSameMem(tagNCOLLIFETIME *life, Tuple *store)
     return 1;
 }
 
-// @ 0x100c78d0 open 93% regalloc: the original keeps pos in edi and the TLS base in ebx. With p set inside `if (extra && reg->kind == 1)` and the base coloured after the offsets (prio t282 16) only the null test of extra differs, a register for the memory operand
+// @ 0x100c78d0 forced 0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,5,16,17,18,19,20; speed off; counts entry=10000 fill L3#1=45/55 L5#1=45/55 L7#1=30/70 L10#1=1/99 L13#1=99/1 L16#1=1/99 L16#2=1/99 L21#1=99/1 L21#2=50/50 L21#3=1/99 L21#4=1/99 L24#1=80/20; prio _extra$1 last; prio t282 16; spill _extra$1#2
 int NColRecalcUsesExtraReg(tagNCOLLIFETIME *life, unsigned pos)
 {
     ExtraReg *extra = tls_0.extraRegs;
@@ -101,10 +101,11 @@ int NColRecalcUsesExtraReg(tagNCOLLIFETIME *life, unsigned pos)
         tagSYM *reg = src->reg;
         if (!reg) {
             reg = NColGetPhysregAssignedAtAppear(pos, &tls_0.lifetimes[src->sym->lifetime]);
+            p = extra; // no change of value: the original loads it again after the call
             if (!reg)
                 continue;
         }
-        if (p && reg->kind == 1) {
+        if (extra && reg->kind == 1) {
             do {
                 tagSYM *other = p->reg;
                 if (reg->root == other->root &&

@@ -87,9 +87,9 @@ int StkIsScopeSensitiveLocal(tagSYM *sym);
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 
 extern const unsigned long SymExtractOpcode[];
-// The thread's block of the compiler's state.
+// The thread's block of the compiler's state. This LTCG link places its first member at 0xb0.
 struct ThreadState {
-    unsigned char field_0[0x858];
+    unsigned char field_b0[0x858 - 0xb0];
     SymMapEntry *symbols[0x400];    // 0x858
     unsigned char field_1858[0xdcb0 - 0x1858];
     unsigned line;                  // 0xdcb0: the line of the instruction at work
@@ -100,11 +100,11 @@ struct ThreadState {
     unsigned char field_ec00[0x123f4 - 0xec00];
     int wvm;                        // 0x123f4: set for a WVM function
 };
-extern __declspec(thread) ThreadState tls_0;
+extern __declspec(thread) ThreadState tls_b0;
 
 static __forceinline tagSYM *Lookup(tagSYMBOL *symbol)
 {
-    SymMapEntry **map = tls_0.symbols;
+    SymMapEntry **map = tls_b0.symbols;
     __assume(map != 0);
     SymMapEntry *entry = map[symbol->key & 0x3ff];
     while (entry && entry->symbol != symbol)
@@ -129,7 +129,7 @@ __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
     return 0;
 }
 
-// @ 0x100cc6d0 open 87% regalloc: end is kept on the stack and compared there in the original, this build reloads it into eax before the loop and after each Remove. The rest follows from forced lines: the block order, conv Remove dead=1, cse L15#4, L15#6 and L15#7 off (all three together), func, symbol and except in ebx, next in edi
+// @ 0x100cc6d0 forced 0,1,41,42,2,4,39,40,5,6,7,8,9,10,12,13,15,16,17,19,20,22,35,36,37,38,3,11,18,23,24,25,33,34,26,27,28,29,30,31,32,14,21; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; cse L15#4 off; cse L15#6 off; cse L15#7 off; reg symbol ebx; spill end#2; reg __tls_index#2 ecx; reg __tls_array#1 ecx; reg __tls_array#2 edx; reg t536 edx
 void ItfRemoveScopes(tagFUNC *func)
 {
     Tuple *end = func->code->last->last;
@@ -137,15 +137,15 @@ void ItfRemoveScopes(tagFUNC *func)
         next = t->next;
         if (t->kind != 0x16)
             continue;
-        tls_0.lineInFunction = t->line;
+        tls_b0.lineInFunction = t->line;
         if (t->line)
-            tls_0.line = t->line + func->line;
+            tls_b0.line = t->line + func->line;
         if (t->opcode == 0x598) {
-            if (t->prev->opcode != 0x592 && !tls_0.wvm) {
+            if (t->prev->opcode != 0x592 && !tls_b0.wvm) {
                 for (ScopeLocal *local = t->locals; local; local = local->next) {
                     tagSYMBOL *symbol = local->symbol;
                     if (Lookup(symbol) && StkIsScopeSensitiveLocal(Lookup(symbol))
-                        && SbvTestBit(tls_0.field_ebfc, SSGetPASIndex(symbol))) {
+                        && SbvTestBit(tls_b0.field_ebfc, SSGetPASIndex(symbol))) {
                         tagSYM *sym = SSGetBESym(local->symbol);
                         Tuple *except = Tuple::MakeExcept(0x577, sym->type);
                         except->exceptFlags |= 1;
@@ -171,5 +171,5 @@ void ItfRemoveScopes(tagFUNC *func)
             Tuple::Remove(t, 0);
         }
     }
-    tls_0.lineInFunction = 0;
+    tls_b0.lineInFunction = 0;
 }

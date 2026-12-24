@@ -1,15 +1,71 @@
-// Remaining buffer-overflow instrumentation helpers.
-#include "fleet/bgi_s029.h"
+// Raising the alignment of a symbol of the front end and of the symbols the back end made for it.
 
-// WrapFunctionCall (0x101c9780) is in bgi/wrap_call.cpp.
+struct tagSYM {
+    char field_0[0xb];
+    unsigned char field_b_0 : 4;
+    unsigned char alignmentChanged : 1;  // 0x0b, bit 4
+    unsigned char field_b_5 : 3;
+    tagSYM *base;                        // 0x0c: what the symbol's offset counts from
+    tagSYM *next;                        // 0x10: the next symbol that shares the storage
+    char field_14[0x28 - 0x14];
+    int offset;                          // 0x28
+    char field_2c[4];
+    unsigned char align;                 // 0x30: the alignment as a power of two, plus one
+};
 
-// CreateGuardSymbol (0x101c6ae0) is in bgi/guard.cpp.
+struct tagSYMBOL {
+    char field_0[0x40];
+    unsigned char field_40 : 4;
+    unsigned char align : 4;             // 0x40, bits 4 to 7: the alignment as a power of two
+    unsigned char field_41;
+    unsigned char field_42 : 5;
+    unsigned char hasAlignment : 1;      // 0x42, bit 5
+    unsigned char field_42_6 : 2;
+};
 
-// @ 0x101c5c50 open
-void __fastcall ChangeSymbolAlignment(tagSYMBOL *sym, unsigned align)
+tagSYM *SSGetBESym(tagSYMBOL *);
+
+static __forceinline unsigned char Log2(unsigned value)
 {
-    if (align <= *(unsigned *)((char *)sym + 0x48))
+    int bits = 0;
+    while (value >>= 1)
+        bits++;
+    return bits;
+}
+
+static __forceinline void SetAlignment(tagSYM *sym, unsigned char align)
+{
+    sym->align = align;
+    sym->alignmentChanged = 1;
+}
+
+static __forceinline void SetAlignment(tagSYMBOL *symbol, unsigned char align)
+{
+    symbol->hasAlignment = 1;
+    symbol->align = align;
+}
+
+static __forceinline unsigned AlignmentOf(tagSYMBOL *symbol)
+{
+    unsigned align = symbol->align;
+    __assume(symbol != 0);
+    return align;
+}
+
+// @ 0x101c5c50 forced reg _bits$1#2 ebx
+void ChangeSymbolAlignment(tagSYMBOL *symbol, unsigned align)
+{
+    if (AlignmentOf(symbol) >= Log2(align))
         return;
-    *(unsigned *)((char *)sym + 0x48) = align;
-    SetStackAlignment((tagFUNC *)sym->field_10);
+    SetAlignment(symbol, Log2(align));
+    tagSYM *sym = SSGetBESym(symbol);
+    if (!sym)
+        return;
+    SetAlignment(sym, Log2(align) + 1);
+    do {
+        sym->alignmentChanged = 1;
+        unsigned value = (unsigned)(sym->offset - sym->base->offset) | align;
+        sym->align = Log2(value & ~(value - 1)) + 1;
+        sym = sym->next;
+    } while (sym);
 }

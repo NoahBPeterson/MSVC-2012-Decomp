@@ -1,0 +1,17 @@
+# NColRewriteCandidate (src/ncolor/rewritecandidate.cpp). The counts are solved from the original's block order: counts
+# measured in the shipped c2.dll, changed as little as possible until the layout gives that order. bi@353 and bi@369 are
+# the two loops that look for the place of a load; the original has them with their test at the top.
+# speed off: small code, so that the registers do not depend on the counts. prio and reg: which value gets its register
+# first, and two registers that c2 chooses otherwise. csplit: `mask` of IsSkipKind has a stack slot of its own, which
+# no instruction uses (the original's frame has one unused slot).
+speed ?NColRewriteCandidate@@YIXPAUtagNCOLLIFETIME@@PAUtagFUNC@@@Z off
+prio ?NColRewriteCandidate@@YIXPAUtagNCOLLIFETIME@@PAUtagFUNC@@@Z s1785 65
+prio ?NColRewriteCandidate@@YIXPAUtagNCOLLIFETIME@@PAUtagFUNC@@@Z _whole$1 78
+prio ?NColRewriteCandidate@@YIXPAUtagNCOLLIFETIME@@PAUtagFUNC@@@Z _size$1 79
+reg ?NColRewriteCandidate@@YIXPAUtagNCOLLIFETIME@@PAUtagFUNC@@@Z t1547 ecx
+reg ?NColRewriteCandidate@@YIXPAUtagNCOLLIFETIME@@PAUtagFUNC@@@Z t1588#5 edx
+csplit ?NColRewriteCandidate@@YIXPAUtagNCOLLIFETIME@@PAUtagFUNC@@@Z @16
+counts ?NColRewriteCandidate@@YIXPAUtagNCOLLIFETIME@@PAUtagFUNC@@@Z entry=1000000 fill @3=100 @4=999900 L5#1=1024201/2104 L6#1=100/2003 L6#2=100/1903 L8#1=1903/0 L8#2=0/0 @1=2167706 @2=48949 L14#1=959371/64830 @43=10242 @44=54588 L19#1=59368/342 L19#2=0/342 @41=54588 @42=5122 L46#1=957096/2275 @111=36002 @112=923269 L46#2=2175/100 L61#2=100/9084 L62#1=189/8895 L64#1=8139/945 L76#1=2188/1167469 L76#2=255121/912348 L76#3=912032/316 L76#4=100/216 L76#5=116/100 L76#6=2084/304 L76#7=100/204 L89#1=154591/1167676 L90#1=175797/991880 L90#2=287466/704414 L90#3=172114/532300 L90#4=163709/368591 L56#1=100/1178541 L58#1=1168361/10179 @109=923269 @110=255472 @279=2173 @280=957098 L96#1=100/2356813 @277=957098 @278=1399815 @339=891847 @340=67423 L129#1=49397/20160 L143#1=69202/356 L146#1=59770/9788 L151#1=2116/7672 @337=67423 @338=2134 @287=100 @288=2356713 L101#1=109/2960300 L101#2=406470/2553830 @285=469 @286=603696 L104#1=469/2356244 L106#1=2318834/37410 L132#1=49397/0 L136#1=48414/983 L138#1=649/688 L155#1=14064/45706 L156#1=20966/38803 L76#8=104/100 L76#9=103/2081 L76#10=100/1981 L78#1=100/1881 L25#1=0/0 L134#1=0/0 L134#2=0/0 L31#1=0/0 L37#1=0/0 L115#1=100/2318734 L115#2=2318405/329 L115#3=160/169 L101#3=197586/2356244 L115#4=269/0 L119#1=595729/2351443 L119#2=5740/2345703 L119#3=2318834/26869 L79#1=1881/0 L90#5=298966/69624 L90#6=100/233233 L90#7=51250/181984 L90#8=140280/41703 L61#1=1169454/9184 L138#2=334/354 bi@353.0=0:0:0 bi@369.0=0:0:0
+counts ?FindOperand@@YIPAVTuple@@PAV1@PAUtagSYM@@@Z entry=1179376 fill @3=100 @4=1178641 @9=776 @10=1178600 @13=117 @14=1178483 @17=130 @18=1178354
+counts ?TestBit@@YIEPAUtagBV@@K@Z entry=1178638 fill @5=1167628 @6=11010 @9=1826 @10=9184
+counts ?GetNode@@YIPAUtagSBV@@PAUtagBV@@K@Z fill @5=10587 @6=11222 @9=11119 @10=103 entry=1178741 @1=1167519 @2=21809

@@ -1,4 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-100ec300  -  0% partial: only the signature (private static __fastcall member) is pinned; the Banerjee bound computation is not reproduced
-10160880  -  25% partial: the early-exit checks and the reference setup are reconstructed; the loop-level bookkeeping (levels array at loopInfo+0x44, 0x80 entries, UseLeaf/DD_RecordInnerLoopUse) is not
-10167e80  -  17% partial: only the first validation block is written; the two long kind/sym/def chains, the 0x69/0x6a/0x62 reports and the cold-area copies are missing; profile-driven block order

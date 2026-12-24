@@ -1,100 +1,157 @@
-// Static live-instruction counting and annotation of one data set.
-#include "pogo.h"
+// Static live-instruction counting of one data set: reads the function's flow graph and counts, then sums the
+// instruction counts of the blocks that ran.
+struct tagFUNC;
+struct tagSYMBOL;
+struct tagFLOWGRAPH;
 
 #pragma pack(push, 1)
+struct tagPgoHandle {
+    char field_0[0xa];
+    unsigned short field_a;
+    char field_c[2];
+    unsigned short field_e;
+};
+
+struct tagARC {
+    tagARC *next;
+    char field_4[0x1c];
+    unsigned char visited;
+};
+
+struct tagBLOCK {
+    tagBLOCK *next;
+    char field_4[8];
+    tagARC *arcs;
+    char field_10[0x14];
+    unsigned short *instrCount;
+    char field_28[0x94];
+    unsigned char visited;
+    char field_bd[0x13];
+    __int64 count;
+};
+
+struct tagFLOWGRAPH {
+    tagBLOCK *blocks;
+};
 
 struct tagCgPgoInfo {
-    char gap[0x18];
-    DWORD field_18;
-    char gap2[0x34];
-    tagPgoHandle *handle_50;
-    char gap3[4];
+    char field_0[0x50];
+    tagPgoHandle *handle;
+    char field_54[4];
     tagFLOWGRAPH *fg;
-    DWORD field_5c;
+    int liveInstrs;
 };
 
-struct tagPgoFuncSym {
-    char gap[0xae];
-    DWORD flags_ae;
+struct tagSYMBOL {
+    char field_0[0xae];
+    unsigned flags;
 };
 
-struct tagArc {
-    tagArc *next;
-    char gap[0x1c];
-    BYTE field_20;
+struct tagCALLGRAPHNODE {
+    char field_0[4];
+    tagSYMBOL *sym;
+    char field_8[0x96];
+    tagCgPgoInfo *pgo;
 };
 
-struct tagBlock {
-    tagBlock *next;
-    char gap[0x8];
-    tagArc *arcs;
-    char gap2[0x14];
-    tagPgoHandle *ptr_24;
-    char gap3[0xc];
-    DWORD field_30;
-    DWORD field_34;
-    char gap4[0x80];
-    BYTE field_bc;
-    char gap5[0x13];
-    LONGLONG count_d0;
+struct tagPOGODATASET {
+    char field_0[0x10];
+    __int64 count;
+    char field_18[0x18];
+    int liveInstrs;
+    int field_34;
+    int field_38;
+};
+#pragma pack(pop)
+
+struct tagPogoInfo {
+    char field_0[0x18];
+    int *counts;
+    char field_1c[8];
+    int field_24;
+    int field_28;
+    char field_2c[8];
+    unsigned short numCounts;
 };
 
-struct tagFg {
-    tagBlock *blocks;
+struct PogoPrepTlsState {
+    char field_0[0xdd24];
+    tagSYMBOL *currentSym;
+    char field_dd28[0x107c0 - 0xdd28];
+    tagPogoInfo *volatile info;                 // volatile: the original reads it again for every use
+    char field_107c4[0x10814 - 0x107c4];
+    tagPgoHandle *handle;
+    char field_10818[0x108b4 - 0x10818];
+    int field_108b4;
 };
+extern __declspec(thread) PogoPrepTlsState tls_0;
 
-// @ 0x10218630 open
-// regalloc: the original keeps ds in edi, cg/fg in ebx and the handle in esi across calls; this source
-// makes the compiler put ds in ebx, the handle in edi and fg in esi and spill cg, so the prologue and
-// the call sequences differ even though every field offset and called address is right.
-void __fastcall PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
+extern int g_103fa254;
+extern int g_103fa258;
+
+extern "C" {
+__declspec(dllimport) void __stdcall PogoDbOpenFunction(tagPgoHandle *);
+__declspec(dllimport) void __stdcall PogoDbCloseFunction(void);
+void *__cdecl memset(void *, int, unsigned int);
+}
+int FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
+void PogoFgPrepForAnnotation(tagFUNC *, int);
+int PogoPrepReadCounts(tagCALLGRAPHNODE *, tagFLOWGRAPH *);
+int PogoGetProfileCount(unsigned, __int64 *);
+int PogoPrepPostRead(tagFLOWGRAPH *);
+void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *);
+
+// @ 0x10218630 open 93% schedule: whole body; with frame align pad and the unread arguments of PogoFgPrepForAnnotation (dead=0,1) and PogoPrepReadCounts (dead=0) every instruction matches, and only the reload of the profile info pointer for field_28 comes ahead of the read of the handle's field_e
+void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
 {
-    tagPOGODATASET *d = ds;
-    if (d->field_30 == -1) {
-        DWORD both = d->field_10 | d->field_14;
-        if (!both) {
-            d->field_30 &= both;
-            return;
-        }
-        if ((((tagPgoFuncSym *)cg->sym)->flags_ae & 0x60) == 0x20) {
-            d->field_30 = ((tagCgPgoInfo *)cg->pgo)->field_5c;
-            return;
-        }
-        DWORD saved = tls_108b4;
-        tagCgPgoInfo *pgo = (tagCgPgoInfo *)cg->pgo;
-        tagPgoHandle *handle = pgo->handle_50;
-        tls_108b4 = 0;
-        PogoDbOpenFunction(handle);
-        tagFg *fg = (tagFg *)pgo->fg;
-        tls_dd24 = (DWORD)cg->sym;
-        sub_1010b900(fg, cg->sym, 1);
-        sub_1020d6d0(fg, cg->sym);
-        tls_107c0->field_24 = handle->field_a;
-        tls_107c0->field_28 = handle->field_e;
-        tls_10814 = handle;
-        memset(tls_107c0->ptr_18, 0, tls_107c0->field_34 * 4);
-        int base = d->field_38 ? d->field_38 - g_103fa258 : 0;
-        g_103fa254 = base;
-        sub_10219640(cg, fg);
-        g_103fa254 = 0;
-        for (tagBlock *b = fg->blocks; b; b = b->next) {
-            b->field_bc = 0;
-            for (tagArc *a = b->arcs; a; a = a->next)
-                a->field_20 = 0;
-        }
-        sub_102043e0(0, &fg->blocks->count_d0);
-        fg->blocks->field_bc = 1;
-        sub_10219600(fg);
-        sub_10217eb0(fg);
-        PogoDbCloseFunction();
-        d->field_30 &= 0;
-        for (tagBlock *b = fg->blocks; b; b = b->next) {
-            if (b->count_d0) {
-                struct tagWordAt0 { WORD w; } *h = (tagWordAt0 *)b->ptr_24;
-                d->field_30 += h->w;
-            }
-        }
-        tls_108b4 = saved;
-        tls_dd24 = 0;
+    if (ds->liveInstrs != -1)
+        return;
+    if (ds->count == 0) {
+        ds->liveInstrs = 0;
+        return;
     }
+    if ((cg->sym->flags & 0x60) == 0x20) {
+        ds->liveInstrs = cg->pgo->liveInstrs;
+        return;
+    }
+    int saved = tls_0.field_108b4;
+    tls_0.field_108b4 = 0;
+    tagPgoHandle *handle = cg->pgo->handle;
+    PogoDbOpenFunction(handle);
+    tagFLOWGRAPH *fg = cg->pgo->fg;
+    tls_0.currentSym = cg->sym;
+    FgNumberBlocksHelper(fg, cg->sym, 1);
+    PogoFgPrepForAnnotation(0, 0);              // its arguments are never read; what the author passed is unknown
+    tls_0.info->field_24 = handle->field_a;
+    tls_0.info->field_28 = handle->field_e;
+    tls_0.handle = handle;
+    memset(tls_0.info->counts, 0, tls_0.info->numCounts * 4);
+    int base = ds->field_38 ? ds->field_38 - g_103fa258 : 0;
+    g_103fa254 = base;
+    PogoPrepReadCounts(cg, fg);
+    g_103fa254 = 0;
+    tagBLOCK *b = fg->blocks;
+    while (b) {
+        b->visited = 0;
+        tagARC *a = b->arcs;
+        while (a) {
+            a->visited = 0;
+            a = a->next;
+        }
+        b = b->next;
+    }
+    PogoGetProfileCount(0, &fg->blocks->count);
+    fg->blocks->visited = 1;
+    PogoPrepPostRead(fg);
+    PogoPrepAnnotateFlowGraph(fg);
+    PogoDbCloseFunction();
+    ds->liveInstrs = 0;
+    b = fg->blocks;
+    while (b) {
+        if (b->count)
+            ds->liveInstrs += *b->instrCount;
+        b = b->next;
+    }
+    tls_0.field_108b4 = saved;
+    tls_0.currentSym = 0;
 }

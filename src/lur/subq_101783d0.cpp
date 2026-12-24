@@ -1,5 +1,6 @@
 // The candidate assignment `*a = *b` can become a block move when the two ranges cannot overlap (lur.obj).
 #include "tuple.h"
+#include "accessors.h"
 
 struct tagSYM {
     char field_0[0x18];
@@ -18,18 +19,21 @@ struct tagLOOP {
     tagLUR *lur;                    // 0x40
 };
 
-extern "C" Tuple *__fastcall MakeBlock();
-extern "C" void __fastcall InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-extern "C" void __fastcall SduReplicatePureTree(tagSYM *t, Tuple **outList, Tuple **outTail);
-extern "C" Tuple *__fastcall MakeTmpVar(TupleType type);
-extern "C" Tuple *__fastcall GetListTail(Tuple *t);
-extern "C" Tuple *__fastcall MakeBinary(unsigned long opcode, Tuple *tmp, TupleType type, Tuple *a, Tuple *b,
-                                        void (__fastcall *insert)(Tuple *, Tuple *, Tuple *), Tuple *where);
-extern "C" Tuple *__fastcall OptExpr(Tuple *t);
-extern "C" void __fastcall FreeList(Tuple *t);
+Tuple *SduReplicatePureTree(tagSYM *t, Tuple **outList, Tuple **outTail);
+Tuple *OptExpr(Tuple *t);
 extern __declspec(thread) int tls_114e4;  // SsaFormIsValid
 
-// @ 0x101783d0 open 88%
+static __forceinline int IsVarLeaf(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    __assume(t != 0);
+    return mask;
+}
+
+CHECKED_READ(def)
+CHECKED_READ(dst)
+
+// @ 0x101783d0 open 91% regalloc: the original keeps the 1 of the first and last kind tests in edi and returns it (mov eax, edi); this build makes it again. Block order 0,1,4,5,6,7,8,9,10,11,12,13,15,17,19,20,2,3,14,18,16; fit found no registers that finish it
 int __fastcall LurBlockCandidateValid(Tuple *instr, tagLOOP *loop)
 {
     tagLUR *lur = loop->lur;
@@ -53,30 +57,32 @@ int __fastcall LurBlockCandidateValid(Tuple *instr, tagLOOP *loop)
         }
     }
     srcM = instr->src;
-    if (((1 << srcM->kind) & 6) && srcM->sym->def != 0) {
-        if (srcM->sym->def->opcode == 0x512 && srcM->sym->def->src->kind == 6) {
+    if (IsVarLeaf(srcM) && Read_def(srcM->sym) != 0) {
+        Tuple *def = Read_def(srcM->sym);
+        if (def->opcode == 0x512 && def->src->kind == 6) {
             dstB = instr->dst->src;     // the base of an indirection is its src at +0x30
-            srcB = srcM->sym->def->src->src;
-            if (((1 << dstB->kind) & 6) && dstB->sym->def != 0 && ((1 << srcB->kind) & 6) &&
+            srcB = def->src->src;
+            if (IsVarLeaf(dstB) && dstB->sym->def != 0 && IsVarLeaf(srcB) &&
                 srcB->sym->def != 0) {
-                blk = MakeBlock();
+                blk = Tuple::MakeBlock();
                 SduReplicatePureTree(dstB->sym, &list, &outA);
-                InsertListAfter(blk, list, 0);
+                Tuple::InsertListAfter(blk, list, 0);
                 SduReplicatePureTree(srcB->sym, &list, &outB);
-                InsertListAfter(blk, list, 0);
-                Tuple *tmp = MakeTmpVar(dstB->type);
-                last = GetListTail(list);
-                sub = MakeBinary(0x52d, tmp, dstB->type, outA->dst, outB->dst, InsertListAfter, last);
-                InsertListAfter(sub, MakeBlock(), 0);
+                Tuple::InsertListAfter(blk, list, 0);
+                Tuple *tmp = Tuple::MakeTmpVar(dstB->type);
+                last = Tuple::GetListTail(list);
+                sub = Tuple::MakeBinary(0x52d, dstB->type, tmp, outA->dst, Read_dst(outB), Tuple::InsertListAfter, last);
+                Tuple *end = Tuple::MakeBlock();
+                Tuple::InsertListAfter(sub, end, 0);
                 tls_114e4 = 0;
                 r = OptExpr(sub);
                 tls_114e4 = 1;
-                if (r->opcode != 0x52d || (((1 << r->src->kind) & 6) && r->src->sym->def != 0) ||
+                if (r->opcode != 0x52d || (IsVarLeaf(r->src) && r->src->sym->def != 0) ||
                     (((1 << r->src->next->kind) & 6) && r->src->next->sym->def != 0)) {
-                    FreeList(blk);
+                    Tuple::FreeList(blk);
                     return 0;
                 }
-                FreeList(blk);
+                Tuple::FreeList(blk);
             }
         }
     }

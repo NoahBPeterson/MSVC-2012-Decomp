@@ -1,6 +1,22 @@
-// @ 0x101002a0 open 68% regalloc: prologue and register homes differ; the module-list flag walks and BTree allocations are not wired exactly. Profile-split block order
+// build: ltcg
 // CoffInit: store the emitter's settings and create the COFF tables (coffemit.obj).
 // Adapted from the 2005 source (MSVC-2005-Decomp/c2/coffemit.c:54).
+struct tagMOD {
+    tagMOD *next;              // 0
+    char *name;                // 4
+    char field_8[0x380];
+    unsigned long field_388;   // 0x388
+    char field_38c[8];
+    union {
+        unsigned long field_394;   // 0x394
+        struct {
+            unsigned long : 16;
+            unsigned long field_394_16 : 1;
+        };
+    };
+    unsigned long field_398;   // 0x398
+};
+
 struct COFF_INIT {
     unsigned short version;    // 0
     unsigned short machine;    // 2
@@ -17,36 +33,55 @@ struct COFF_INIT {
 extern unsigned short g_103e6fa0;
 extern unsigned char g_103e6fa2;
 extern unsigned long g_103e6fa4, g_103e6fa8, g_103e6fac, g_103e6fb4, g_103e6fb8, g_103e6fbc;
-extern int g_103e6fb0, g_103e6fc0, g_103e6fc4, g_103e6fcc, g_103e6fd8, g_103e6fdc, g_103e6fe0, g_103e6fe4;
-extern void *g_10016410, *g_1001641c;
-extern int CilToObjPass;
-extern int Ltcg;
-extern int Fcvtcil;
-extern void *ModListHead;
+extern int g_103e6fb0, g_103e6fc0, g_103e6fc4, g_103e6fd8;
+extern char g_10016410[], g_1001641c[];    // symbol names
+class ValidateNoWorkerWrite;
+template <class T, class Policy> class AccessControlled {
+public:
+    T value;
+    operator T() const { return value; }
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass, Ltcg, Fcvtcil;
+extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
+extern int g_103e7760;
 
 struct TlsState {
     char field_0[0x854];
-    void *moduleName;          // 0x854
+    char *moduleName;          // 0x854
     char field_858[0x58e4 - 0x858];
     int field_58e4;            // 0x58e4
     int field_58e8;            // 0x58e8
     int field_58ec;            // 0x58ec
 };
-extern __declspec(thread) TlsState tls_0;
+__declspec(thread) TlsState tls_0;
 
-int __fastcall LtcgGetCilObjHeaderSize();
-void __fastcall CoffEmitSymbol(void *sym, int kind, long aux, int value, int a, int b);
+// The body of src/ltcg/module.cpp: the link sees from it which registers the call below leaves alone.
+__declspec(noinline) unsigned long LtcgGetCilObjHeaderSize()
+{
+    int flags = g_103e7760;
+    int version = (flags & 2) || ((flags & 8) && flags >= 0) ? 2 : 1;
+    switch (version) {
+    case 1: return 0x20;
+    default: return 0x2c;
+    }
+}
+struct tagSYMBOL;
+unsigned long __fastcall CoffEmitSymbol(char *name, long section, unsigned char storage, unsigned long value,
+    unsigned short type, tagSYMBOL *sym);
 
 struct tagCOFF_PHYSSECT;
 struct tagCOFF_SYM;
 
 template <int N, class T> class BTree;
+extern BTree<10, tagCOFF_PHYSSECT> *g_103e6fcc, *g_103e6fdc, *g_103e6fe0;
+extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
 
 template <int N, class T, class A, class B, class C>
-T *__fastcall Allocate(A &a, B &b, C &c);
+T *__fastcall Allocate(A &&a, B &&b, C &&c);
 template <int N, class T, class A, class B>
-T *__fastcall Allocate(A &a, B &b);
+T *__fastcall Allocate(A &&a, B &&b);
 
+// @ 0x101002a0 forced 0,2,4,5,7,8,9,10,11,13,15,16,18,20,24,21,23,22,26,25,27,28,30,32,33,34,35,36,37,38,40,42,43,3,6,1,14,19,39,41/12,17,29,31; shrinkwrap off; order 6 1 < 2 < 3; order 8 1 < 2 < 3; order 11 1 < 2 < 3; order 13 1 < 2 < 3; order 15 1 < 2 < 3
 int __fastcall CoffInit(COFF_INIT *ci)
 {
     if (ci->version != 1)
@@ -63,13 +98,10 @@ int __fastcall CoffInit(COFF_INIT *ci)
         g_103e6fc0 = LtcgGetCilObjHeaderSize();
     else
         g_103e6fc0 = 0;
-    int x = 7, y = 9, z = 1;
-    g_103e6fcc = (int)Allocate<9, BTree<9, tagCOFF_PHYSSECT>, int, int, int>(x, y, z);
-    x = 1; y = 8; z = 7;
-    g_103e6fdc = (int)Allocate<9, BTree<9, tagCOFF_PHYSSECT>, int, int, int>(x, y, z);
-    g_103e6fe0 = (int)Allocate<9, BTree<9, tagCOFF_PHYSSECT>, int, int, int>(x, y, z);
-    x = 6; z = 0xa;
-    g_103e6fe4 = (int)Allocate<9, BTree<9, tagCOFF_SYM>, int, int>(x, z);
+    g_103e6fcc = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 9, 1);
+    g_103e6fdc = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1);
+    g_103e6fe0 = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1);
+    g_103e6fe4 = Allocate<10, BTree<10, tagCOFF_SYM> >(6, Ltcg && !Fcvtcil ? 0xe : 0xa);
     g_103e6fc4 = 0;
     g_103e6fd8 = 0;
     tls_0.field_58e8 = 0;
@@ -78,60 +110,53 @@ int __fastcall CoffInit(COFF_INIT *ci)
     tls_0.field_58ec = 0;
 
     if (ci->featValue != 0)
-        CoffEmitSymbol(g_10016410, 3, -1, ci->featValue, 0, 0);
+        CoffEmitSymbol(g_10016410, -1, 3, ci->featValue, 0, 0);
 
-    int feat = 0;
-    void *mod = ModListHead;
-    if (mod) {
-        for (; mod; mod = *(void **)mod) {
-            tls_0.moduleName = ((void **)mod)[1];
-            if (((unsigned char *)mod)[0x398] & 1)
-                break;
-        }
-        if (!mod) {
+    unsigned long feat = 0;
+    tagMOD *mod;
+    for (mod = ModListHead; mod; mod = mod->next) {
+        tls_0.moduleName = mod->name;
+        if (!(mod->field_398 & 1))
+            break;
+    }
+    if (!mod)
+        feat |= 2;
+    for (mod = ModListHead; mod; mod = mod->next) {
+        tls_0.moduleName = mod->name;
+        if (mod->field_388 & 8)
+            break;
+    }
+    if (!mod)
+        feat |= 4;
+    for (mod = ModListHead; mod; mod = mod->next) {
+        tls_0.moduleName = mod->name;
+        if ((mod->field_398 & 8) && !(mod->field_398 & 0x80000000)) {
             feat |= 8;
-            mod = ModListHead;
-            for (; mod; mod = *(void **)mod) {
-                tls_0.moduleName = ((void **)mod)[1];
-                if (((unsigned char *)mod)[0x388] & 8)
-                    break;
-            }
-            feat |= 0x80000090;
+            break;
         }
     }
-    for (mod = ModListHead; mod; ) {
-        tls_0.moduleName = ((void **)mod)[1];
-        if (((unsigned char *)mod)[0x398] & 8)
+    feat |= 0x80000090;
+    for (mod = ModListHead; mod; mod = mod->next) {
+        tls_0.moduleName = mod->name;
+        if (!(mod->field_398 & 0x4000))
             break;
-        mod = *(void **)mod;
+    }
+    if (!mod)
+        feat |= 0x40000000;
+    for (mod = ModListHead; mod; mod = mod->next) {
+        tls_0.moduleName = mod->name;
+        if (!(mod->field_394_16))
+            break;
     }
     if (!mod)
         feat |= 0x100;
-    for (mod = ModListHead; mod; ) {
-        tls_0.moduleName = ((void **)mod)[1];
-        if (((unsigned char *)mod)[0x398] & 0x4000)
+    for (mod = ModListHead; mod; mod = mod->next) {
+        tls_0.moduleName = mod->name;
+        if (!(mod->field_394 & 0x20000))
             break;
-        mod = *(void **)mod;
     }
-    if (!mod) {
-        feat |= 0x40000000;
-        for (mod = ModListHead; mod; ) {
-            tls_0.moduleName = ((void **)mod)[1];
-            if (((unsigned char *)mod)[0x396] & 1)
-                break;
-            mod = *(void **)mod;
-        }
-        if (!mod)
-            feat |= 0x200;
-        for (mod = ModListHead; mod; ) {
-            tls_0.moduleName = ((void **)mod)[1];
-            if (((unsigned char *)mod)[0x394] & 0x20000)
-                break;
-            mod = *(void **)mod;
-        }
-        if (!mod)
-            feat |= 4;
-    }
-    CoffEmitSymbol(g_1001641c, 3, -1, feat, 0, 0);
+    if (!mod)
+        feat |= 0x200;
+    CoffEmitSymbol(g_1001641c, -1, 3, feat, 0, 0);
     return 1;
 }

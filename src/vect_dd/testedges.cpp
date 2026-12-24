@@ -1,4 +1,4 @@
-// build: /GS
+// build: ltcg /GS
 // Pairwise data-dependence tests on the references in each alias class.
 #include "vect.h"
 struct tagBLOCK {
@@ -45,7 +45,7 @@ class DataDependence {
 
 // Start with one group per real dimension. Coefficients that mention
 // the same loop join groups and no longer use the separable test.
-// @ 0x100ed150 open 94% layout: joining subscript groups stays in the hot region and the saved flags change slots
+// @ 0x100ed150 open 96% layout: the merge path stays hot, and the saved group mask changes slots
 int DataDependence::DD_PartitionSubscripts(unsigned char *const groups, tagDDReference *a,
                                           tagDDReference *b, int depth, Tuple **const)
 {
@@ -62,10 +62,13 @@ int DataDependence::DD_PartitionSubscripts(unsigned char *const groups, tagDDRef
             groups[n++] = (unsigned char)(1u << (y->number - 1));
         }
     }
-    for (int level = 0; level < depth; ++level) {
+    // The mask index counts up while the remaining depth counts down.
+    for (int level = 0; depth >= 1; ++level, --depth) {
         int first = -1;
         for (int i = 0; i < n; ++i) {
-            for (int bit = 0; bit < 8 && bit < n; ++bit) {
+            for (int bit = 0; bit <= 7; ++bit) {
+                if (bit >= n)
+                    break;
                 unsigned char group = groups[i];
                 if (!group || !(group & (1u << bit)))
                     continue;
@@ -141,7 +144,7 @@ void DataDependence::DD_TestAndAddEdges(tagDDReference *a, tagDDReference *b, Tu
     DD_CreateReferencePairEdges2(a, b, depth, loops, list, loop, dimension);
 }
 
-// @ 0x100ec9f0 open 93% regalloc: keeping the loop input for the pair test shifts the cursor and the fallback counter
+// @ 0x100ec9f0 open 94% frame: LTCG skips the unused loop load, but the frame is still 0x14 rather than 0x18
 void DataDependence::DD_TestReferences(tagFUNC *, Tuple *loop, bool *failed)
 {
     AliasClass *table = (AliasClass *)((VectInfo *)loop->field_3c)->field_a4;
@@ -173,7 +176,8 @@ void DataDependence::DD_TestReferences(tagFUNC *, Tuple *loop, bool *failed)
                 }
                 if (a->dimensions != b->dimensions || a->dimensions > a->depth || b->dimensions > b->depth) {
                     DD_AddAllEdges(a, b);
-                    if (++fallback > 100) {
+                    ++fallback;
+                    if (fallback > 100) {
                         *failed = true;
                         return;
                     }

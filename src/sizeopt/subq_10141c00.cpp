@@ -1,132 +1,155 @@
-// @ 0x10141c00 open 73% regalloc: 2012 split body differs from the 2005 source around SmdBestType; frame 4 bytes larger
-// SzoRemoveOpImp from sizeopt.obj: the body of SzoRemoveOp (delete a no-op
-// convert/assign, folding it into its source's definition when possible),
-// split out with an extra flag and type out-parameter. Transcribed from the
-// 2005 source (MSVC-2005-Decomp c2/sizeopt.c, SzoRemoveOp) against this listing.
+// SzoRemoveOpImp (sizeopt.obj): removes a conversion or an assignment that does nothing. When its source has a
+// definition that can write the destination itself, the instruction goes (the answer is 1); otherwise it becomes a plain
+// assignment of the better type of the two. Without `perform` it only answers, and tells the type.
+struct tagSYM;
 
+// With these two constructors the class is not plain data, so an argument of this type is built in its slot.
 class TupleType {
 public:
     unsigned bits;
+
+    TupleType() : bits(0) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
+
 class Tuple {
 public:
     void *vtable;                   // 0x00
     Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
+    unsigned opcode;                // 0x08
     unsigned char kind;             // 0x0c
     unsigned char flags;            // 0x0d
-    char field_e[0x16];
-    union { int field_24; struct tagSYM *sym; };   // 0x24
-    union { int field_28; struct tagSYM *reg; };   // 0x28
-    char field_2c[4];
+    unsigned char field_e;
+    unsigned char condition;
+    TupleType type;                 // 0x10
+    int field_14[4];
+    tagSYM *sym;                    // 0x24
+    tagSYM *reg;                    // 0x28
+    int field_2c;
     Tuple *src;                     // 0x30
     Tuple *dst;                     // 0x34
-    TupleType type;                 // 0x10 -> read through field_10
+
+    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
+    static void Remove(Tuple *t, int);
+    static void RemoveSrc(Tuple *t, Tuple *src);
+    static Tuple *ReplaceDst(Tuple *t, Tuple *a, Tuple *b);
+    static Tuple *FindUse(Tuple *t, Tuple **use);
 };
+
 #pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;                   // 0x0c
-    char field_10[8];
-    Tuple *definition;              // 0x18
-    char field_1c[0xc];
-    int offset;                     // 0x28
-    char field_2c[0xc];
-    unsigned short savedHz;          // 0x38
-    unsigned char savedSx;          // 0x3a
+struct HighBits {
+    unsigned short low;
+    unsigned char high;
 };
 #pragma pack(pop)
 
-int __fastcall MdTmpregIsColored(Tuple *);
-TupleType *__fastcall SmdBestType(TupleType *out, Tuple *src, Tuple *dst);
-Tuple *__fastcall UnlinkDst(Tuple *, Tuple *);
-void __fastcall Remove(Tuple *);
-void __fastcall SzoReplace(Tuple *, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *));
-void __fastcall SzoResetLeafHiZero(Tuple *);
-void __fastcall SymSetSyDef(tagSYM *, Tuple *);
-unsigned long __fastcall MapOpcode(unsigned long);
-void __fastcall SzoRetypeLeaf(Tuple *, TupleType, int);
-Tuple *__fastcall FindUse(Tuple *, Tuple **);
-void __fastcall RemoveSrc(Tuple *, Tuple *);
-void __fastcall TupReplaceDst(Tuple *, Tuple *);
+struct tagSYM {
+    char field_0[0xc];
+    tagSYM *base;                   // 0x0c
+    int field_10;                   // 0x10
+    int field_14;
+    Tuple *definition;              // 0x18
+    char field_1c[0xc];
+    int offset;                     // 0x28, in the base symbol
+    char field_2c[0xc];
+    HighBits highBits;              // 0x38: counts of known high bits
+};
 
-__forceinline int symLeafMask(Tuple *t)
+int MdTmpregIsColored(Tuple *t);
+TupleType SmdBestType(Tuple *src, Tuple *dst);
+int SzoReplace(Tuple *t, Tuple *a, Tuple *b, Tuple *(*f)(Tuple *, Tuple *, Tuple *));
+void SzoResetLeafHiZero(Tuple *t);
+void SymSetSyDef(tagSYM *sym, Tuple *definition);
+unsigned long MapOpcode(unsigned long op);
+Tuple *SzoRetypeLeaf(Tuple *leaf, TupleType type, int size);
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+static __forceinline tagSYM *Sym(Tuple *t)
+{
+    _ReadWriteBarrier();
+    return t->sym;
+}
+
+static __forceinline int IsSymbolOperand(Tuple *t)
 {
     int mask = (1 << t->kind) & 6;
     if (!mask)
         return 0;
     return mask;
 }
-int __fastcall SzoRemoveOpImp(Tuple *t, int arg, TupleType *type)
+
+static __forceinline void FindOwnReg(Tuple *t, tagSYM **reg)
+{
+    if (MdTmpregIsColored(t) && t->sym->base != t->reg->base)
+        *reg = t->reg;
+    else
+        *reg = 0;
+}
+
+static __forceinline void SetDefinition(Tuple *leaf, Tuple *definition)
+{
+    if (leaf->sym->base->field_10)
+        SymSetSyDef(Sym(leaf), definition);
+    else
+        Sym(leaf)->definition = definition;
+}
+
+// @ 0x10141c00 open 97% regalloc: with the lines conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1, conv ?SzoReplace... dead=3,
+// counts entry=1000 fill, speed off and reg _reg$1#1 ecx all instructions and registers are the original's but for the
+// store of reg: the original saves it after the branch on the base symbols, ours before it. Block order was not proven.
+// Tried for the store: a second variable, a barrier, a volatile, struct or union local, other branch counts
+int SzoRemoveOpImp(Tuple *t, int perform, TupleType *type)
 {
     Tuple *src = t->src;
-    Tuple *dst;
-    Tuple *def;
-    Tuple *use;
-    tagSYM *ssym;
-    TupleType ty;
-    unsigned op;
-    int one = 1;
-
-    if (symLeafMask(src)) {
-        ssym = src->sym;
-        def = ssym->definition;
-        dst = t->dst;
-        if (def != 0 && symLeafMask(dst) && dst->sym->definition != 0) {
-            tagSYM *hw;
-            unsigned short savedHz;
-            unsigned char savedSx;
-            if (MdTmpregIsColored(src) == 0 ||
-                (hw = src->reg, ssym->base == hw->base))
-                hw = 0;
-            savedHz = dst->sym->savedHz;
-            savedSx = dst->sym->savedSx;
-            if (def->dst->sym->offset <= 0 && ssym->offset <= 0) {
-                tagSYM *ns;
-                UnlinkDst(t, dst);
-                Remove(t);
+    if (IsSymbolOperand(src) && src->sym->definition) {
+        Tuple *dst = t->dst;
+        if (IsSymbolOperand(dst) && dst->sym->definition) {
+            tagSYM *reg;
+            FindOwnReg(src, &reg);
+            Tuple *definition = Sym(src)->definition;
+            HighBits highBits = dst->sym->highBits;
+            if (definition->dst->sym->offset <= 0 && Sym(src)->offset <= 0) {
+                if (!perform)
+                    return 1;
+                Tuple::UnlinkDst(t, dst);
+                Tuple::Remove(t, 0);
                 dst->sym->definition = 0;
-                SzoReplace(def, def->dst, dst, TupReplaceDst);
-                ns = def->dst->sym;
-                ns->savedHz = savedHz;
-                ns->savedSx = savedSx;
-                SzoResetLeafHiZero(def->dst);
-                ns = def->dst->sym;
-                if (ns->base->base == 0)
-                    ns->definition = def;
-                else
-                    SymSetSyDef(ns, def);
-                if (hw == 0)
-                    return 0;
-                def->dst->reg = hw;
-                FindUse(def, &use);
-                use->reg = hw;
-                return 0;
+                SzoReplace(definition, definition->dst, dst, Tuple::ReplaceDst);
+                definition->dst->sym->highBits = highBits;
+                SzoResetLeafHiZero(definition->dst);
+                SetDefinition(definition->dst, definition);
+                if (reg) {
+                    Tuple *use;
+                    definition->dst->reg = reg;
+                    Tuple::FindUse(definition, &use);
+                    use->reg = reg;
+                }
+                return 1;
             }
         }
     }
-    op = t->opcode;
-    if (op != 0x510 && (op < 0x514 || op > 0x516))
-        RemoveSrc(t, t->src->next);
-    t->opcode = MapOpcode((op == 0 || op > 0x4f5) ? 0x510 : 0x13b);
-    src = t->src;
-    dst = t->dst;
-    ty = *SmdBestType(&ty, src, dst);
+    TupleType best;
+    if (IsSymbolOperand(t->dst) && t->dst->sym->definition)
+        best = SmdBestType(src, t->dst);
+    else
+        best = t->dst->type;
     if (type)
-        *type = ty;
-    SzoRetypeLeaf(t->src, ty, 0);
-    SzoRetypeLeaf(t->dst, ty, 0);
-    t->type = ty;
-    dst = t->dst;
-    if (dst->sym->definition) {
-        tagSYM *ds = dst->sym;
-        if (ds->base->base == 0)
-            ds->definition = t;
-        else
-            SymSetSyDef(ds, t);
+        *type = best;
+    if (perform) {
+        if (t->opcode != 0x510 && (t->opcode <= 0x513 || t->opcode > 0x516))
+            Tuple::RemoveSrc(t, t->src->next);
+        unsigned long op;
+        if (t->opcode <= 0 || (op = 0x13b, t->opcode >= 0x4f5))
+            op = 0x510;
+        t->opcode = MapOpcode(op);
+        SzoRetypeLeaf(t->dst, best, 0);
+        SzoRetypeLeaf(t->src, best, 0);
+        t->type = best;
+        Tuple *dst = t->dst;
+        if (IsSymbolOperand(dst) && dst->sym->definition)
+            SetDefinition(dst, t);
     }
     return 0;
 }
-
-
-

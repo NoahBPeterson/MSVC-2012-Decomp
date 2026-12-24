@@ -1,10 +1,10 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10060ef0  open  93% regalloc: kind stays in dl where the original has al, and the map removal keeps the hash in ebx with the TLS base spilled in eax, where the original has the base in ebx and the hash in eax; layout: the map removal is inline here and out of line in the original, which is also where its extra stack slot comes from
+10090610  open  86% regalloc: registers and rare blocks agree under counts (entry=100000 fill, the rare branches 0) with reg lines, the class-3 test written out before the switch and codemotion L0, L4 off; left: the class is reloaded at the end of the inner loop, and the switch does `sub ecx, 3` where ours does `add ecx, -3`
+100a8210  open  81% regalloc: the original was compiled with a profile. With a guessed one (counts fill, a weight for each branch, conv dead=3 for Init and dead=2,3 for ParsePackLength) 59 instructions differ, 9 without the registers: the size is in edx, not ecx, the switch on the level compares with 2 and 4 instead of subtracting, the original relies on FeSymIsReadOnly leaving ecx alone (tried its body in the file, and ltcg), and the original compares the low 12 bits of the type with 16 once more; block order not searched
 100a8c60  open  53% inline: built with a profile, which inlined SbvSetBit into the frame and global cases and SbvAlloc into the frame case (forced inline lines and frame align pad give 87%); it also tests kind 3 ahead of the jump table, puts the block refills and the global reuse path out of line, and in the frame case keeps the thread context's address in ebx for every access where ours keeps the TLS block
 1011ab50  open  84% regalloc: forcing local to ebx, param to edi and the block and symbol to esi and edx recovers the frame; the two offset loops still allocate the adjustment differently
 10122980  open  87% regalloc: the frame is 0x34 against 0x44 (values kept in registers where the original spills them)
-10148340  open  83%
 10148610  open  35%
 10182950  open  88% regalloc: state and target swap esi and edi, and the frame keeps two extra spills (0xc bytes against the original's 4)
 101e6830  open  other: the 620-byte name-formatting decision tree has not been reconstructed
-101e6aa0  open  other: the iltype argument passing and newnametab argument list have not been reconstructed byte-exactly

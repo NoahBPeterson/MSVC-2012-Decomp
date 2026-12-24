@@ -1,115 +1,147 @@
-// The BLOCK sets of the parameter dataflow: reduce the symbols live across the inline cut to a
-// minimal set of parameters (ptinl.obj). Partial: the aggregate case is sketched.
+// The parameter sets of a partial inlining (ptinl.obj): of the symbols that live across the cut, the smallest set that
+// has to be passed, and the ones that are better written back.
 struct tagFUNC;
-struct tagBV;
-struct tagSYM;
+struct tagBLOCK;
 
-struct SbvIter { int field_0; int field_4; int field_8; };
+class TupleType {
+public:
+    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
+    static bool EquivType(const TupleType &a, const TupleType &b);
+    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    unsigned short Size() const { return bits & 0xfff; }
+};
 
 struct tagBV {
     int field_0;
-    unsigned char field_4;
+    unsigned char pool;                             // 0x04
 };
+
+struct tagSBVNEXTPOS { int field_0[3]; };
+enum tagMEMPOOL { POOL_9 = 9 };
 
 struct tagGREDGE {
     int field_0;
-    tagGREDGE *next;              // 0x04
-    struct tagBLOCK *dst;         // 0x08
-};
-struct tagBLOCK {
-    char field_0[0x18];
-    unsigned flags;               // 0x18
-    char field_1c[0x20];
-    tagBV *field_3c;              // 0x3c
-    tagBV *field_40;              // 0x40
-    tagBV *field_44;              // 0x44
-    tagBV *field_48;              // 0x48
-    tagGREDGE *succs;             // hmm
-};
-struct tagBLOCKLIST {
-    tagBLOCK *block;              // 0x00
-    tagBLOCKLIST *next;           // 0x04
-};
-struct tagSYM {
-    unsigned type;                // 0x00
-    char field_4[8];
-    tagSYM *base;                 // 0x0c
-    tagSYM *equivNext;            // 0x10
-    char field_14[0xc];
-    unsigned key;                 // 0x20
-    unsigned offset;              // 0x24
-    unsigned size;                // 0x28
+    tagGREDGE *next;                                // 0x04
+    tagBLOCK *block;                                // 0x08
 };
 
-tagBV *BvAllocPbv(unsigned);
+struct tagBLOCK {
+    char field_0[8];
+    tagGREDGE *successors;                          // 0x08
+    char field_c[0xc];
+    unsigned char flags;                            // 0x18: 1, the block goes into the part that is not inlined
+    char field_19[0x23];
+    tagBV *field_3c;
+    tagBV *field_40;
+    tagBV *field_44;
+    tagBV *field_48;
+};
+
+struct tagBLOCKLIST {
+    tagBLOCK *block;                                // 0x00
+    tagBLOCKLIST *next;                             // 0x04
+};
+
+struct tagSYM {
+    TupleType type;                                 // 0x00
+    char field_4[8];
+    tagSYM *base;                                   // 0x0c
+    tagSYM *nextEquiv;                              // 0x10
+    char field_14[0xc];
+    unsigned key;                                   // 0x20
+    int size;                                       // 0x24
+    int offset;                                     // 0x28
+};
+
+tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);
 void SbvAnd(tagBV *, tagBV *);
 void SbvOr(tagBV *, tagBV *);
-unsigned SbvNextEx(tagBV *, SbvIter *);
-void SbvClrBit(tagBV *, unsigned);
-void SbvSetBit(tagBV *, unsigned);
+void SbvClrBit(tagBV *, unsigned long);
+void SbvSetBit(tagBV *, unsigned long);
 void SbvFree(tagBV *);
 void SbvFreeList(tagBV *);
-tagSYM *SymKeyToSym(unsigned);
-int EquivType(tagSYM *, void *);
+unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);     // the set, then 0 for the numbers after the first
+tagSYM *SymKeyToSym(unsigned long);
+extern TupleType g_103ea4a4, g_103ea4a8, g_103ea4ac;
 
-extern void *g_103ea4a4;
-extern void *g_103ea4a8;
-extern void *g_103ea4ac;
-
-// @ 0x1017f150 open 72%
-void __fastcall PtInlGetMinParamSets(tagFUNC *f, tagBLOCKLIST *list, tagBV *a, tagBV *b, tagBV *c)
+static __forceinline void AddCommon(tagBV *result, tagBV *a, tagBV *b, tagBV *scratch)
 {
-    SbvIter it, it2;
-    tagBV *tmp = BvAllocPbv(8);
-    tmp->field_4 = 9;
-    for (; list != 0; list = list->next) {
-        SbvFreeList(tmp);
-        for (tagGREDGE *e = list->block->succs; e != 0; e = e->next) {
-            if (e->dst->flags & 1) {
-                SbvCopy(tmp, e->dst->field_44);
-                SbvAnd(tmp, list->block->field_40);
-                SbvOr(c, tmp);
-                SbvCopy(tmp, e->dst->field_3c);
-                SbvAnd(tmp, list->block->field_48);
-                SbvOr(b, tmp);
+    SbvCopy(scratch, a);
+    SbvAnd(scratch, b);
+    SbvOr(result, scratch);
+}
+
+static __forceinline int IsPassedByAddress(tagSYM *sym)
+{
+    unsigned base = sym->type.BaseType();
+    return base == 6 || base == 7
+        || TupleType::EquivType(sym->type, g_103ea4a4)
+        || TupleType::EquivType(sym->type, g_103ea4a8)
+        || TupleType::EquivType(sym->type, g_103ea4ac)
+        || (base == 0xc && sym->type.Size() <= 16)
+        || (base == 0xd && sym->type.Size() <= 16)
+        || (base == 0xe && sym->type.Size() <= 16);
+}
+
+// @ 0x1017f150 forced 0,8,9,13,14,15,16,17,20,21,18,19,22,24,25,26,27,28,29,31,33,40,41,42,1,2,3,4,5,6,7,10,11,12,23/30,32,34,35,36,37,38,39; reg _cut$1 ebx; reg _scratch$1 edi; reg _scratch$1#2 ebx; reg _edge$1 edi
+void PtInlGetMinParamSets(tagFUNC *, tagBLOCKLIST *cut, tagBV *addressed, tagBV *needed, tagBV *written)
+{
+    tagSBVNEXTPOS i, j;
+    unsigned long key;
+    tagBV *scratch = BvAllocPbv(POOL_9);
+    scratch->pool = POOL_9;
+    for (; cut; cut = cut->next) {
+        SbvFreeList(scratch);
+        tagBLOCK *block = cut->block;
+        for (tagGREDGE *edge = block->successors; edge; edge = edge->next) {
+            tagBLOCK *successor = edge->block;
+            if (successor->flags & 1) {
+                AddCommon(written, successor->field_44, block->field_40, scratch);
+                AddCommon(needed, successor->field_3c, block->field_48, scratch);
             }
         }
     }
-    for (unsigned k = SbvNextEx(c, &it); k != (unsigned)-1; k = SbvNextEx(c, &it)) {
-        for (tagSYM *m = SymKeyToSym(k); m != 0; m = m->equivNext)
-            SbvClrBit(b, m->key);
+
+    for (key = SbvNextEx(written, &j); key != -1; key = SbvNextEx(0, &j)) {
+        tagSYM *sym = SymKeyToSym(key);
+        do {
+            SbvClrBit(needed, sym->key);
+            sym = sym->nextEquiv;
+        } while (sym);
     }
-    SbvCopy(tmp, b);
-    for (unsigned k = SbvNextEx(tmp, &it); k != (unsigned)-1; k = SbvNextEx(tmp, &it)) {
-        tagSYM *s = SymKeyToSym(k);
-        tagSYM *o = 0;
-        for (unsigned k2 = SbvNextEx(a, &it2); k2 != (unsigned)-1; k2 = SbvNextEx(a, &it2)) {
-            o = SymKeyToSym(k2);
-            if (s->base == o->base && o->size <= s->size &&
-                s->offset + s->size <= o->offset + o->size)
-                break;                                  // s lies within o
-            o = 0;
-        }
-        if (o != 0 && o != s) {
-            SbvClrBit(b, s->key);
-            SbvSetBit(b, o->key);
-            s = o;
-        }
-        unsigned cls = (s->type >> 0xc) & 0x1f;
-        if (cls == 6 || cls == 7) {                      // aggregates: replaced by their whole object
-            tagSYM *base = s->base;
-            if (s != base) {
-                for (tagSYM *m = base; m != 0; m = m->equivNext) {
-                    SbvClrBit(b, m->key);
-                    SbvClrBit(a, m->key);
+
+    SbvCopy(scratch, needed);
+    key = SbvNextEx(scratch, &i);
+    if (key != -1) {
+        tagSYM *whole = 0;
+        do {
+            tagSYM *sym = SymKeyToSym(key);
+            for (key = SbvNextEx(addressed, &j); key != -1; key = SbvNextEx(0, &j)) {
+                whole = SymKeyToSym(key);
+                if (sym->base == whole->base && whole->offset <= sym->offset
+                    && whole->offset + whole->size >= sym->offset + sym->size)
+                    break;
+            }
+            if (sym != whole) {
+                SbvClrBit(needed, sym->key);
+                SbvSetBit(needed, whole->key);
+                sym = whole;
+            }
+            if (IsPassedByAddress(sym)) {
+                if (sym != sym->base) {
+                    sym = sym->base;
+                    for (tagSYM *part = sym; part; part = part->nextEquiv) {
+                        SbvClrBit(needed, part->key);
+                        SbvClrBit(addressed, part->key);
+                    }
+                    SbvSetBit(addressed, sym->key);
                 }
-                SbvSetBit(a, base->key);
-                s = base;
+                SbvClrBit(needed, sym->key);
+                SbvSetBit(written, sym->key);
             }
-            SbvClrBit(b, s->key);
-            SbvSetBit(c, s->key);
-        }
+            key = SbvNextEx(0, &i);
+        } while (key != -1);
     }
-    SbvFree(tmp);
+    SbvFree(scratch);
 }
