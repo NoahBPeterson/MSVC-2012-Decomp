@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100bfef0  open  91% frame: 8 bytes more stack in the original; a few register moves differ
+100bfef0  open  94% frame: the frame is 0x30 with the padding, the original's 0x28: the hash and path slots of the two calls are not shared. Also a zero is kept in esi where the original has immediates. Forced with a guessed profile and registers, 19 instructions still differ.
 100f5e80  open  67%
 100f63f0  open  77%
 100f6680  open  37%
@@ -8,4 +8,3 @@
 1011c9d0  open  77%
 1011dcc0  open  -
 10120960  open  84%
-101b6930  open  97% schedule: only the pop of `push 3; pop ebx` differs, which stands after the store of done in the original; no order line reaches it

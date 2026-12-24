@@ -14,6 +14,7 @@ typeSysInterface/typeisopen.cpp  ?TypeIsOpen@TypeSystem@@YIHPAUtagRICHTYPE@@@Z  
 typeSysInterface/types.cpp  ?AnnotateDetectedOpenTypes@TypeSystem@@YIEPAUtagBV@@@Z  1013b1e0  0,2,3,1; frame align pad
 typeSysInterface/subq_10184880.cpp  ?DevirtualizeCall@TypeSystem@@YIXIPAUtagFUNC@@PAVTuple@@IKPAUtagSYMBOL@@@Z  10184880  0,2,3,4,5,6,7,11,12/1,8,9,10; frame align pad
 typeSysInterface/ptrclass.cpp  ?IsPointerToClassOrStructure@TypeSystem@@YIHPAUtagRICHTYPE@@@Z  1018ac90  0,1,2,4,5,6,8,9,7,3
+typeSysInterface/subq_1018e3d0.cpp  ?ComputeTypeDerivedSizes@TypeSystem@@YIXXZ  1018e3d0  0,1,2,3,11,4,6,7,8,9,10,12,13,14,16,17,18,19,21,22,23,24,25,26,27,20/5,15; speed off; counts entry=1000 fill bi@41.0=0:0:0 bi@81.0=0:0:0 bi@105.0=0:0:0 L5=1/1000 L7#1=500/500 L7#2=10/490 L16=1/1000 L23=1/5 L26=9/1; reg _base$1 edx
 typeSysInterface/agentq10_list_insert.cpp  ??$_Insert@ABQAUtagRICHTYPE@@@?$list@PAUtagRICHTYPE@@V?$UTCPoolAllocator@$07PAUtagRICHTYPE@@@@@std@@QAEXV?$_List_unchecked_const_iterator@V?$_List_val@U?$_List_simple_types@PAUtagRICHTYPE@@@std@@@std@@U_Iterator_base0@2@@1@ABQAUtagRICHTYPE@@@Z  1018e530  conv ?_Incsize@?$list@PAUtagRICHTYPE@@V?$UTCPoolAllocator@$07PAUtagRICHTYPE@@@@@std@@QAEXI@Z dead=1; frame align pad
 typeSysInterface/subq_1018e570.cpp  ??$_Buynode@ABQAUtagRICHTYPE@@@?$_List_buy@PAUtagRICHTYPE@@V?$UTCPoolAllocator@$07PAUtagRICHTYPE@@@@@std@@QAEPAU?$_List_node@PAUtagRICHTYPE@@PAX@1@PAU21@0ABQAUtagRICHTYPE@@@Z  1018e570  frame align pad
 typeSysInterface/agentq08_list_nodes.cpp  ?_Buynode0@?$_List_alloc@$0A@U?$_List_base_types@PAUtagRICHTYPE@@V?$UTCPoolAllocator@$07PAUtagRICHTYPE@@@@@std@@@std@@QAEPAU?$_List_node@PAUtagRICHTYPE@@PAX@2@PAU32@0@Z  1018e5a0  0,2,3,4,5,6,7,1
@@ -33,3 +34,5 @@ typeSysInterface/readdevirtualizationparametersfromfile.cpp  ?ReadDevirtualizati
 typeSysInterface/types.cpp  ?AnnotateIfTypeIsKnownOpen@TypeSystem@@YIEI@Z  101e70f0  0,2,3,1; frame align pad
 typeSysInterface/types.cpp  ?DumpNamesOfAggregateTypes@TypeSystem@@YIXPAU_iobuf@@@Z  101e7110  0,5,1,2,3,4,6; corder _end$ < _it$
 typeSysInterface/types.cpp  ?GetTypeWithVftables@TypeSystem@@YIPAUtagRICHTYPE@@PBD@Z  101e7180  0,13,1,2,3,4,5,6,7,8,9,10,11,12,15,14,16,17; prio t77 first
+typeSysInterface/array_initializers_b156.cpp  sub_10294ef0  10294ef0  inline ??_H@YGXPAXIHP6EPAX0@Z@Z no; speed on
+typeSysInterface/array_initializers_b156.cpp  sub_10294f30  10294f30  inline ??_H@YGXPAXIHP6EPAX0@Z@Z no; speed on

@@ -18,6 +18,7 @@ cgintrin/cgiinvlpg.cpp  ?CgiInvlpg@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024b150
 cgintrin/cgilidtsidt.cpp  ?CgiLidtSidt@@YIPAVTuple@@PAV1@KPAPAV1@@Z  1024b430
 cgintrin/cgiloadprecolored.cpp  ?CgiLoadPrecolored@@YIPAVTuple@@KVTupleType@@PAV1@1@Z  1024b4e0
 cgintrin/ordering.cpp  ?CgiLockAdd@@YIPAVTuple@@KPAV1@PAPAV1@@Z  1024b580
+cgintrin/other.cpp  ?CgiLockCmpXchg128@@YIPAVTuple@@PAV1@PAPAV1@H@Z  1024b630
 cgintrin/expand.cpp  ?CgiMemcmpReplaceMemcmpDst@@YIXPAVTuple@@0@Z  1024d5f0
 cgintrin/memcmpzero.cpp  ?CgiMemcmpReturnZero@@YIPAVTuple@@PAV1@@Z  1024d690  ltcg
 cgintrin/movs.cpp  ?CgiMovs@@YIPAVTuple@@VTupleType@@PAV1@PAPAV1@@Z  1024d7d0  ltcg

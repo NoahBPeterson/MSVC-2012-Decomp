@@ -1,0 +1,120 @@
+// build: ltcg
+// vect_vnf.obj: when the guard in front of a loop and the test at its bottom compute the same value, compute it once
+// in front of the guard. It has no public name.
+#include "tuple.h"
+
+enum { KIND_CBRANCH = 0x11, OPCODE_ASSIGN = 0x510 };
+
+struct tagBLOCK {
+    char field_0[0x1c];
+    Tuple *marker;                                  // 0x1c
+    Tuple *end;                                     // 0x20
+};
+struct BlockEdge {
+    char field_0[8];
+    tagBLOCK *block;                                // 0x08
+};
+struct LoopEntry {
+    char field_0[8];
+    BlockEdge *edge;                                // 0x08
+};
+struct tagLOOP {
+    char field_0[0x10];
+    LoopEntry *guard;                               // 0x10
+    tagBLOCK *header;                               // 0x14
+    tagBLOCK *latch;                                // 0x18
+};
+struct tagSYM {
+    char field_0[0x18];
+    Tuple *definition;                              // 0x18
+};
+struct CondSetter {
+    char field_0[0x10];
+    Tuple *instr;                                   // 0x10
+};
+
+void SsaRemoveAllUses(Tuple *);
+void SsaAddAllUses(Tuple *);
+unsigned SsaAddForwardEdge();
+int LurInvariantTree(tagLOOP *, Tuple *, int);
+void SymPromoteTmpvar(tagSYM *, int);
+void SduRemoveTree(Tuple *);
+
+// The body of Tuple::set_ssa_DefNo (tupleGetSet/operands.cpp): it leaves ecx alone, and the caller uses that.
+__declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
+{
+    field_14 = (value << 2) | (field_14 & 3);
+}
+
+static __forceinline bool HasCondition(Tuple *t)
+{
+    unsigned op = t->opcode;
+    return t->field_3c || op == 0x54d ||
+           op > 0x5bb && op < 0x71d && op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af;
+}
+
+// Is the tuple a register or symbol leaf?
+static __forceinline int LeafMask(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline Tuple *CopyUse(Tuple *def)
+{
+    Tuple *use = Tuple::Copy(def, 0);
+    use->field_14 &= ~3;
+    use->set_ssa_DefNo(0);
+    use->ud_link = def;
+    return use;
+}
+
+// @ 0x10079580 open 94%
+void __fastcall sub_10079580(tagLOOP *loop)
+{
+    Tuple *branch = loop->latch->end->prev;
+    if (branch->kind != KIND_CBRANCH || !HasCondition(branch))
+        return;
+    Tuple *test = ((CondSetter *)branch->field_3c)->instr;
+    Tuple *guard = loop->guard->edge->block->end->prev;
+    if (guard->kind != KIND_CBRANCH || !HasCondition(guard))
+        return;
+    Tuple *guardTest = guard->prev;
+    SsaRemoveAllUses(test);
+    Tuple *next;
+    for (Tuple *s = test->src; s; s = next) {
+        next = s->next;
+        if (!LeafMask(s) || !s->sym->definition)
+            continue;
+        if (!LurInvariantTree(loop, s, 0))
+            continue;
+        SsaRemoveAllUses(guardTest);
+        Tuple *shared = 0;
+        bool found = false;
+        Tuple *nextLeaf;
+        for (Tuple *g = guardTest->src; g; g = nextLeaf) {
+            nextLeaf = g->next;
+            if (LeafMask(g) && g->sym->definition && !Tuple::CmpInstrs(g->sym->definition, s->sym->definition)) {
+                found = true;
+                shared = Tuple::MakeTmpVar(g->type);
+                SymPromoteTmpvar(shared->sym, 1);
+                Tuple *assign = Tuple::MakeUnary(OPCODE_ASSIGN, g->type, shared, g, Tuple::InsertBefore, guardTest);
+                unsigned edge = SsaAddForwardEdge();
+                shared->field_14 = (shared->field_14 & ~1) | 2;
+                shared->set_ssa_DefNo(edge);
+                shared->ud_link = assign;
+                SsaAddAllUses(assign);
+                Tuple::ReplaceSrc(guardTest, g, CopyUse(shared));
+                break;
+            }
+        }
+        SsaAddAllUses(guardTest);
+        if (found) {
+            SduRemoveTree(s->sym->definition);
+            Tuple::ReplaceSrc(test, s, CopyUse(shared));
+        }
+    }
+    SsaAddAllUses(test);
+}
