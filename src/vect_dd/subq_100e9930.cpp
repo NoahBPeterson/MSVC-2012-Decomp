@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
-// Checked dependence arithmetic: the bounds of a subscript equation for the direction "*": independent loop indices..
+// Checked dependence arithmetic: the bounds of a subscript equation for the direction "*": independent loop
+// indices. Each side uses the bounds of its own reference.
 class Tuple;
 struct tagDDReference;
 
@@ -133,9 +134,12 @@ template bool Coeff::operator>=<int>(int) const;
 
 typedef msl::utilities::Coeff Coeff;
 
-// Split signed coefficients before the checked arithmetic on each endpoint.
+// Split signed coefficients before the checked arithmetic on each endpoint. Macros, as the original computes the operand
+// once for the test and again for the value.
 #define POSITIVE_PART(x) ((x) >= 0 ? (x) : Coeff(0))
 #define NEGATIVE_PART(x) ((x) >= 0 ? Coeff(0) : -(x))
+// The same with the test done already: the whole-program build shares two tests of one coefficient when no call lies
+// between them. The compiler evaluates these operands from the right, so the later term makes the test.
 #define POSITIVE_IF(c, x) ((c) ? (x) : Coeff(0))
 #define NEGATIVE_IF(c, x) ((c) ? Coeff(0) : -(x))
 
@@ -145,7 +149,7 @@ class DataDependence {
                                       Coeff *const, int, Tuple **const, tagDDReference *, tagDDReference *);
 };
 
-// @ 0x100e9930 open 98% frame: checked expression temporaries and shared sign tests differ
+// @ 0x100e9930 forced 0,1,3,4,6,7,9,10,12,14,15,17,18,20,21,23,24,26,28,29,30,31,33,34,36,38,39,41,42,44,46,47,49,50,52,54,55,57,58,60,62,63,13,27,8,11,22,25,5,16,61/2,19,32,35,37,40,43,45,48,51,53,56,59; csplit @81; csplit @82; order 38 25 < 24 < 26 < 27
 void DataDependence::DD_ComputePositionAny(
     int level, Coeff *low, Coeff *high,
     Coeff *const lowSource, Coeff *const lowSink, Coeff *const highSource, Coeff *const highSink,
@@ -158,13 +162,15 @@ void DataDependence::DD_ComputePositionAny(
 
     tls_10.overflow = false;
     bool positive;
-    *low = *low - NEGATIVE_IF(positive, lowSource[level]) * upperA + POSITIVE_IF(positive = lowSource[level] >= 0, lowSource[level]) * lowerA
+    *low = *low - NEGATIVE_IF(positive, lowSource[level]) * upperA
+        + POSITIVE_IF(positive = lowSource[level] >= 0, lowSource[level]) * lowerA
         - POSITIVE_PART(lowSink[level]) * upperB + NEGATIVE_PART(lowSink[level]) * lowerB;
     if (tls_10.overflow)
         *low = Coeff((int)0x80000000);
     tls_10.overflow = false;
     *high = *high + POSITIVE_PART(highSource[level]) * upperA - NEGATIVE_PART(highSource[level]) * lowerA
-        + NEGATIVE_IF(positive, highSink[level]) * upperB - POSITIVE_IF(positive = highSink[level] >= 0, highSink[level]) * lowerB;
+        + NEGATIVE_IF(positive, highSink[level]) * upperB
+        - POSITIVE_IF(positive = highSink[level] >= 0, highSink[level]) * lowerB;
     if (tls_10.overflow)
         *high = Coeff(0x7fffffff);
 
@@ -175,7 +181,8 @@ void DataDependence::DD_ComputePositionAny(
         Coeff hiB = DD_ExtractLoopBoundCoeff_ForRef(level, i, true, common, loops, sink);
 
         tls_10.overflow = false;
-        lowSource[i] = lowSource[i] - NEGATIVE_IF(positive, lowSource[level]) * hiA + POSITIVE_IF(positive = lowSource[level] >= 0, lowSource[level]) * loA;
+        lowSource[i] = lowSource[i] - NEGATIVE_IF(positive, lowSource[level]) * hiA
+            + POSITIVE_IF(positive = lowSource[level] >= 0, lowSource[level]) * loA;
         if (tls_10.overflow)
             lowSource[i] = Coeff(0x7fffffff);
         tls_10.overflow = false;
@@ -187,7 +194,8 @@ void DataDependence::DD_ComputePositionAny(
         if (tls_10.overflow)
             highSource[i] = Coeff(0x7fffffff);
         tls_10.overflow = false;
-        highSink[i] = highSink[i] - NEGATIVE_IF(positive, highSink[level]) * hiB + POSITIVE_IF(positive = highSink[level] >= 0, highSink[level]) * loB;
+        highSink[i] = highSink[i] - NEGATIVE_IF(positive, highSink[level]) * hiB
+            + POSITIVE_IF(positive = highSink[level] >= 0, highSink[level]) * loB;
         if (tls_10.overflow)
             highSink[i] = Coeff(0x7fffffff);
     }
