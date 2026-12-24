@@ -17,44 +17,32 @@ struct SpillRangeNode {
 extern __declspec(thread) SpillRangeNode *tls_f660;
 extern __declspec(thread) SpillRangeNode *tls_f664;
 
-// @ 0x100c8a30 forced 0,10,19,20,11/1,2,3,4,5,6,7,8,9,12,13,14,15,16,17,18
-int NColInSpillRange(tagSYM *sym, unsigned pos)
+// Add in unsigned arithmetic so the 32-bit endpoint wraps before the signed comparison.
+static __forceinline int rangeEnd(const tagSYM *sym)
+{
+    return int(unsigned(sym->field_24) + sym->field_28);
+}
+
+static __forceinline int inRange(SpillRangeNode *node, tagSYM *sym, unsigned pos)
 {
     int type = sym->field_c;
-    for (SpillRangeNode *node = tls_f660; node; node = node->next) {
+    for (; node; node = node->next) {
         tagSYM *other = node->sym;
         if (other->field_c != type)
             continue;
-        if (sym != other) {
-            int otherEnd = other->field_24 + other->field_28;
-            if (sym->field_28 >= otherEnd)
-                continue;
-            int end = sym->field_24 + sym->field_28;
-            if (other->field_28 >= end)
-                continue;
-        }
-        if (node->start > pos)
+        if (sym != other && (sym->field_28 >= rangeEnd(other) ||
+                             other->field_28 >= rangeEnd(sym)))
             continue;
-        if (node->end >= pos)
-            return 1;
-    }
-    type = sym->field_c;
-    for (SpillRangeNode *node = tls_f664; node; node = node->next) {
-        tagSYM *other = node->sym;
-        if (other->field_c != type)
-            continue;
-        if (sym != other) {
-            int otherEnd = other->field_24 + other->field_28;
-            if (sym->field_28 >= otherEnd)
-                continue;
-            int end = sym->field_24 + sym->field_28;
-            if (other->field_28 >= end)
-                continue;
-        }
-        if (node->start > pos)
-            continue;
-        if (node->end >= pos)
+        if (node->start <= pos && node->end >= pos)
             return 1;
     }
     return 0;
+}
+
+// @ 0x100c8a30 forced 0,10,19,20,11/1,2,3,4,5,6,7,8,9,12,13,14,15,16,17,18
+int NColInSpillRange(tagSYM *sym, unsigned pos)
+{
+    if (inRange(tls_f660, sym, pos))
+        return 1;
+    return inRange(tls_f664, sym, pos);
 }

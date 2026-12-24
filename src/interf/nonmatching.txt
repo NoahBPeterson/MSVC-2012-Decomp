@@ -10,7 +10,7 @@
 100a42e0  open  67% regalloc: sparse-set and value-table accesses spill differently, and the switch is a compare tree here where the original has a jump table
 100b7e50  open  88% frame: local arrays and saved cursors are assigned different slots during sparse insertion
 100cf330  open  87% regalloc: the two read/write decisions and the PAS index share different registers
-100d07a0  open  89% layout: shared recursive paths and the special intrinsic branch have different placement
+100d07a0  open  90% frame: a smaller local frame, a duplicated tail test and the intrinsic case still inline
 100d0ba0  open  89% layout: intrinsic source recursion and the restrict checks have different placement
 100d0d40  open  87% frame: 0x44 vs 0x48. Padding and dropping the unused callee argument still leave a shared zero in ebx and different summary dispatch.
 100d1330  open  87% layout: argument loops and safe global fallback have different block order
@@ -25,7 +25,8 @@
 10103220  open  93% regalloc: padding, and the first set stays in eax beside its copy in edi; with frame align pad and copyprop L7#2 off all that differs besides block order is the second read of firstSet, which the original does after the loop and this inside it. Read after the loop (do-while, assumes, inlined helper, counts), both copies share edi
 1010be60  open  88% regalloc: with t, next and src forced to esi, ebx and edi the flow graph is the original's but for one copied `noThrow = 0` block; left are the spilled root and symbol of CanBeRestrict, stack slots and the order of a few loads
 1017a100  open  85% regalloc: one reload is all that is left when frame align on, the block order, cse L6#4 and L6#5 off (both together, one alone does nothing), prev and op#1 in ecx, scope in ebx and the slots of outer and the thread base exchanged are forced: the original reloads edi (the thread base) at the end of both arms that used it for owner, this build once where they join
-10180d60  open  84% layout: existing-value and capacity branches, definition-set spills
+10180d60  open  86% regalloc: the original keeps the current definition set in edi and reloads it on the back edge
+10189880  open  91% layout: tag eligibility tests and recursion over the definition vector branch differently
 1018acd0  open  91% regalloc: t is edi where the original has ebx (the operand cursor takes ebx), the scopes list is spilled, and the profile's cold blocks stand in line. Found on an earlier version (90%, ichxorya): a guessed profile (counts, main loop left unrotated by bi@9.0=0:0:0), speed off, scopes in ecx and depth in eax give the original's head and tail of the loop; the original loads last again only after the dst loop and after the call
 101a59b0  open  91% layout: block order follows the original profile; one extra stack slot and the intrinsic compare chain differ
 101a5d60  open  93% layout: block order and a few register picks follow the original profile
