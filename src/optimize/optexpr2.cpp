@@ -101,7 +101,12 @@ static __forceinline Tuple *DefinitionOf(const tagSYM *sym)
     return sym->definition;
 }
 
-#define HAS_TREE(t) (KindMask(t, 6) && DefinitionOf((t)->sym))
+static __forceinline int HasDefinition(const tagSYM *sym)
+{
+    __assume(sym != 0);
+    return sym->definition != 0;
+}
+#define HAS_TREE(t) (KindMask(t, 6) && HasDefinition((t)->sym))
 #define HAS_DEF2(t) (KindMask(t, 6) && (t)->sym->definition)
 #define HAS_DEF(t) (IS_REG(t) && (t)->sym->definition)
 
@@ -138,7 +143,7 @@ static __forceinline void DetachMemRefRegs(Tuple *instr)
     }
 }
 
-// @ 0x100b92d0 open 85% inline: the profile inlined the pure-expression path's Tuple::Unlink and Tuple::DetachInstrMemRefRegs (c2force inline ?Unlink@Tuple@@SIXPAV1@@Z#2 yes and ?DetachInstrMemRefRegs@Tuple@@SIXPAV1@@Z#2 yes: 80%, with frame align on 82%); frame: the 8-aligned frame with 12 bytes of locals (frame:align=on); regalloc: the original keeps the zero in ebx (a constant web this build never makes, so it compares definitions in memory and reads them again) and spills t, address and def; other: and where ours has test, 1 << kind computed again for each test; layout: the profile's block order, a kind-switch compare tree that tests 13 first, and the 117-byte cold piece
+// @ 0x100b92d0 open 89% inline: the profile inlined the pure-expression path's Tuple::Unlink and Tuple::DetachInstrMemRefRegs (c2force inline ?Unlink@Tuple@@SIXPAV1@@Z#2 yes and ?DetachInstrMemRefRegs@Tuple@@SIXPAV1@@Z#2 yes: 80%, with frame align on 82%); frame: the 8-aligned frame with 12 bytes of locals (frame:align=on); regalloc: the original keeps the zero in ebx (a constant web this build never makes, so it compares definitions in memory and reads them again) and spills t, address and def; other: and where ours has test, 1 << kind computed again for each test; layout: the profile's block order, a kind-switch compare tree that tests 13 first, and the 117-byte cold piece
 Tuple *__fastcall OptExpr2(Tuple *t, int address)
 {
     switch (t->kind) {
