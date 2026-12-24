@@ -63,7 +63,7 @@ public:
     Tuple *src;                                    // 0x30
     Tuple *dst;                                    // 0x34
     char field_38[8];
-    short elementSize;                             // 0x40
+    unsigned short elementSize;                    // 0x40: signed where it is used
     char field_42[6];
     unsigned short intrinNum;                      // 0x48
 
@@ -137,3 +137,14 @@ static __forceinline ThreadState *State()
     __assume(state != 0);
     return state;
 }
+
+// The size of the elements that a counted move or fill counts. The assertion keeps the unsigned read apart from the
+// extension, as in the original.
+static __forceinline int ElementSize(Tuple *instr)
+{
+    unsigned short size = instr->elementSize;
+    __assume(instr != 0);
+    return (short)size;
+}
+
+CHECKED_READ(value)

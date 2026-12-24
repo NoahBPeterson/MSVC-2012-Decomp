@@ -12,7 +12,7 @@ Tuple *CgiUnrollXMMBlockIntrin(Tuple *instr, Tuple **const args)
 {
     unsigned __int64 size = args[2]->value;
     if (instr->intrinNum == 0x96)
-        size *= (unsigned)instr->elementSize;
+        size *= (unsigned)ElementSize(instr);
     Tuple *to = args[0];
     Tuple *from = args[1];
     if (from->kind != KIND_VAR) {

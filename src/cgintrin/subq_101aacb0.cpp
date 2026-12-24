@@ -27,15 +27,15 @@ Tuple *CgiLoopForBlockIntrin(Tuple *instr, Tuple **const args)
     unsigned chunk;                                // what one turn of the loop moves
     switch (instr->intrinNum) {
     case 0x96:
-        size = instr->elementSize * args[2]->value;
-        piece = CgiGcpuBlockIntrinBreakAlignOracle(instr, args) ? 8 : instr->elementSize;
+        size = ElementSize(instr) * Read_value(args[2]);
+        piece = CgiGcpuBlockIntrinBreakAlignOracle(instr, args) ? 8 : ElementSize(instr);
         chunk = piece * 4;
         break;
     case 0x97:
         isFill = 1;
         source = args[1];
-        size = instr->elementSize * args[2]->value;
-        piece = CgiGcpuBlockIntrinBreakAlignOracle(instr, args) ? 8 : instr->elementSize;
+        size = ElementSize(instr) * Read_value(args[2]);
+        piece = CgiGcpuBlockIntrinBreakAlignOracle(instr, args) ? 8 : ElementSize(instr);
         chunk = piece * 8;
         break;
     case 0xac:
