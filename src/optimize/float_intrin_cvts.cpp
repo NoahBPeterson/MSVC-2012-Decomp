@@ -62,6 +62,10 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 CHECKED_READ(sym)
 CHECKED_READ(def)
 
+// Not in the original: it stands for the code elsewhere that takes the type's address, so that a store through a pointer
+// may change the type, and every use reads it again.
+const TupleType *SinglePrecision() { return &g_103e81fc; }
+
 // A register operand (kinds 1 and 2); the mask is kept as a value.
 static __forceinline int IsReg(const Tuple *t)
 {
@@ -72,7 +76,7 @@ static __forceinline int IsReg(const Tuple *t)
 
 enum { OP_CVT_DOUBLE = 0x514, OP_CVT_SINGLE = 0x510 };
 
-// @ 0x101dd6a0 open 87% other: whole body; the first loop is rotated, keeps the float type hoisted and spills the operand, where the original walks it unrotated with the type read each time
+// @ 0x101dd6a0 forced shrinkwrap off; prio t first; order 11 8 < 7
 void OptEliminateFloatIntrinCvts(Tuple *t)
 {
     unsigned short num = OptDemotedIntrinsicNum(t);
@@ -84,7 +88,10 @@ void OptEliminateFloatIntrinCvts(Tuple *t)
         if (!IsReg(operand) || !Read_def(Read_sym(operand)))
             return;
         Tuple *cvt = Read_def(Read_sym(operand));
-        if (cvt->opcode != OP_CVT_DOUBLE || cvt->src->type.bits != g_103e81fc.bits)
+        if (cvt->opcode != OP_CVT_DOUBLE)
+            return;
+        unsigned type = cvt->src->type.bits;
+        if (type != *(const volatile unsigned *)&g_103e81fc.bits)   // volatile: read on every turn
             return;
     }
     Tuple *result = t->dst;
