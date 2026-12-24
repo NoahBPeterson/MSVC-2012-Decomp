@@ -1,5 +1,5 @@
 // build: ltcg /GS /Ob1
-// @ 0x101afb30 open 92% regalloc: with `frame align pad; reg _v$2 edx; spill _t$GSCopy$1` only three instructions and the block order differ: the original stores the high half of the value to the spill slot at -0x2c in the three narrow cases, where nothing reads it. Tried: a union, pointer, helper, volatile and accessor for the value, the store before the switch, spill/prio/reg of its parts
+// @ 0x101afb30 open 94% regalloc: with `frame align pad; reg _v$2 edx; spill _t$GSCopy$1` only three instructions and the block order differ: the original stores the high half of the value to the spill slot at -0x2c in the three narrow cases, where nothing reads it. Tried: a union, pointer, helper, volatile and accessor for the value, the store before the switch, spill/prio/reg of its parts
 #include "tuple.h"
 #include "real_constant.h"
 
@@ -48,8 +48,8 @@ Tuple *__fastcall MscMakeRepConstTuple(Tuple *t, TupleType type, TupleType elem)
                 v.dbl[i] = v.dbl[0];
         }
     } else {
-        __int64 val = ((IntConstTuple *)t)->ival;
         int i = 1;
+        __int64 val = ((IntConstTuple *)t)->ival;
         switch (es.bits & 0xfff) {
         case 1:
             v.b[0] = (char)val;
