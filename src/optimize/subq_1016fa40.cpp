@@ -66,10 +66,11 @@ static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline unsigned long OpcodeOf(Tuple *t) { __assume(t != 0); return t->opcode; }
 #define BIT_SIZE(t) ((int)((unsigned short)(t)->type.bits & 0xfff) * 8)
 
-// @ 0x1016fa40 open 92% layout: whole body; with counts entry=1000 fill, speed off, frame align pad and
-// conv ?OptAdjustLongVal@@YI_JPAVTuple@@J@Z dead=1 the frame and most registers agree. Left: the profile's block order
-// (the zero-mask test and the shift of a shift are cold), the test for the two opcodes 0x52c and 0x52d, which the
-// original does as > 0x52b and <= 0x52d where ours subtracts, and in the constant's case eax and edx swapped
+// @ 0x1016fa40 open 92% layout: whole body; with counts entry=1000 fill, speed off, frame align pad,
+// conv ?OptAdjustLongVal@@YI_JPAVTuple@@J@Z dead=1, reg _constant$1 edx, prio _value$1 last and prio s954 first the
+// instructions and registers agree but for the test for the two opcodes 0x52c and 0x52d, which the original does as
+// > 0x52b and <= 0x52d where ours subtracts. Left besides that: the profile's block order (the zero-mask test and the
+// shift of a shift are cold). Other counts for the switch's branches do not bring the two comparisons back
 void OptPushCstMask(Tuple *t, Tuple *operand, unsigned __int64 mask)
 {
     for (;;) {
