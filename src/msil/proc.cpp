@@ -1,3 +1,4 @@
+// build: ltcg /Ob1
 // Read a managed procedure into a flow graph.
 struct tagCILMETASCOPE { void *image; };
 struct tagMOD {
@@ -19,8 +20,11 @@ struct tagSYMBOL {
     char pad_3f[0x15];
     MethodInfo *method;                                // 0x54
     char pad_58[10];
-    short formalCount;                                 // 0x62
+    unsigned short formals;                            // 0x62
     void *field_64;                                    // 0x64
+    unsigned Kind() { unsigned kind = type & 31; __assume(kind <= 31); return kind; }
+    short FormalCount() { return (short)formals; }
+    unsigned long Token() { return method->token; }
 };
 #pragma pack(pop)
 class Tuple;
@@ -53,16 +57,28 @@ struct tagFUNC {
     unsigned flags2;                                   // 0xe4
     union {
         unsigned flags3;
-        struct { unsigned : 14; unsigned initLocals : 1; };
+        struct { unsigned : 14; unsigned initLocals : 1, : 1, bit16 : 1; };
     };
     char pad_ec[0x20];
 };
 struct Options { char pad[0x398]; unsigned char flags; };
+enum TyBaseType { TY_INT = 1 };
+enum TyFEAlign { TY_DEFAULT = 0 };
+class TupleType {
+    void Init(TyBaseType, unsigned short, TyFEAlign);
+public:
+    unsigned bits;
+    TupleType() {}
+    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_DEFAULT); }
+    unsigned short Size() const { return bits & 0xfff; }
+    TupleType(const TupleType &t) : bits(t.bits) {}
+};
+// The thread block from the offset at which the link places this one variable.
 struct ProcState {
-    char pad[0x850];
+    char pad[0x850 - 0x240];
     Options *options;
     char pad_854[0xdca0 - 0x854];
-    unsigned type;
+    TupleType type;
     int field_dca4, field_dca8;
     unsigned field_dcac, lineBase, field_dcb4, field_dcb8, line;
     char pad_dcc0[0x10];
@@ -74,8 +90,10 @@ struct ProcState {
     char pad_12404[0x129b4 - 0x12404];
     int reorderEh;
 };
-extern __declspec(thread) ProcState tls_0;
-extern tagSYMBOL *NewMainSsr;
+extern __declspec(thread) ProcState tls_240;
+class ValidateNoWorkerWrite;
+template <class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> NewMainSsr;
 char *getmem(unsigned, unsigned);
 void IMetaGetFuncData(tagCILMETASCOPE *, void *, unsigned long, unsigned **, unsigned **,
                       tagCORSIG ***, unsigned **, unsigned **, tagCORSIG ***, unsigned *,
@@ -83,15 +101,6 @@ void IMetaGetFuncData(tagCILMETASCOPE *, void *, unsigned long, unsigned **, uns
 void IMetaExtractDebugInfo(tagCILMETASCOPE *, unsigned long, COMLINEINFO **, unsigned *, char ***, unsigned, int);
 unsigned MSILBuildLocalSyms(tagFUNC *, unsigned *, unsigned *, tagCORSIG **, int, int, char **);
 
-enum TyBaseType { TY_INT = 1 };
-enum TyFEAlign { TY_DEFAULT = 0 };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &t) : bits(t.bits) {}
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
 struct tagSYM { TupleType type; char pad[6]; unsigned char flags; };
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 class Tuple {
@@ -137,19 +146,18 @@ void FgBuildNullFlowGraph(tagFUNC *, Tuple *, Tuple *, int);
 static __forceinline void AppendFormal(tagFUNC *func, int index, Tuple *entry, Tuple *&last)
 {
     Tuple *arg = Tuple::MakeUserVar(func->args[index]);
-    if ((func->args[index]->type & 31) == 12) {
+    if (func->args[index]->Kind() == 12) {
         arg->sym->flags |= 0x40;
         arg->set_isGcPtrRef(1);
     }
     arg->flags2 |= 0x40;
-    if (last)
-        last->next = arg;
-    else
+    if (!last)
         entry->args = arg;
+    else
+        last->next = arg;
     last = arg;
 }
 
-extern TupleType g_103fa1ac;
 extern tagSYMBOL *g_103fa164;
 tagSYMBOL *funcnewlabel(tagFUNC *);
 void MSILBytesToTuples(tagCILMETASCOPE *, tagFUNC *, unsigned char *, unsigned,
@@ -161,11 +169,50 @@ extern int MSILOptSize, MSILOptSpeed;
 tagSYM *SSGetBESym(tagSYMBOL *);
 void MSILReorderEh(tagFUNC *);
 
-// @ 0x101ffbc0 open 89% frame: aligned frame, metadata output slots and list iterators differ
+extern TupleType g_103fa1ac;
+// Not a function of the original: it stands in for the other modules, some of which take the address of these
+// variables. The link then keeps a store to them before a later access through a pointer, as the original does.
+void ShareState(void **out)
+{
+    out[0] = &tls_240;
+    out[1] = &g_103fa1ac;
+}
+
+// Stand-ins for the two readers in imeta.obj. The link sees from their bodies that they do not keep the addresses of
+// the locals they get, so those share stack slots with later values, and that they ignore their last argument.
+__declspec(noinline) void IMetaGetFuncData(tagCILMETASCOPE *scope, void *body, unsigned long token,
+        unsigned **argTypes, unsigned **argSizes, tagCORSIG ***argSigs,
+        unsigned **localTypes, unsigned **localSizes, tagCORSIG ***localSigs, unsigned *nLocals,
+        unsigned char **bytes, unsigned *count, int *init, unsigned *nMarkers, void **markers, int)
+{
+    char *data = getmem((unsigned)scope->image, token);
+    *argTypes = (unsigned *)data;
+    *argSizes = (unsigned *)data + 1;
+    *argSigs = (tagCORSIG **)data + 2;
+    *localTypes = (unsigned *)data + 3;
+    *localSizes = (unsigned *)data + 4;
+    *localSigs = (tagCORSIG **)data + 5;
+    *nLocals = data[0];
+    *bytes = (unsigned char *)body;
+    *count = data[1];
+    *init = data[2];
+    *nMarkers = data[3];
+    *markers = data + 6;
+}
+__declspec(noinline) void IMetaExtractDebugInfo(tagCILMETASCOPE *scope, unsigned long token, COMLINEINFO **lines,
+                                                unsigned *nLines, char ***names, unsigned nLocals, int)
+{
+    char *data = getmem((unsigned)scope->image, token);
+    *lines = (COMLINEINFO *)data;
+    *nLines = data[0];
+    *names = (char **)getmem(0, nLocals);
+}
+
+// @ 0x101ffbc0 open 92% frame: aligned frame, metadata output slots and list iterators differ
 tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
 {
-    bool newMain = sym == NewMainSsr;
-    tls_0.reorderEh = 0;
+    int newMain = sym == NewMainSsr.value;
+    tls_240.reorderEh = 0;
 
     unsigned *argTypes, *argSizes, *localTypes, *localSizes;
     tagCORSIG **argSigs, **localSigs;
@@ -181,11 +228,11 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         void *eh;
         COMLINEINFO *lineData;
         char **localNames;
-        IMetaGetFuncData(&mod->scope, sym->field_64, sym->method->token,
+        IMetaGetFuncData(&mod->scope, sym->field_64, sym->Token(),
                          &argTypes, &argSizes, &argSigs, &localTypes, &localSizes, &localSigs,
                          &localsCount, &bytes, &count, &initFlag, &markerCount, &eh, 0);
+        IMetaExtractDebugInfo(&mod->scope, sym->Token(), &lineData, &linesCount, &localNames, localsCount, 0);
         nLocals = localsCount;
-        IMetaExtractDebugInfo(&mod->scope, sym->method->token, &lineData, &linesCount, &localNames, nLocals, 0);
         markers = eh;
         nMarkers = markerCount;
         init = initFlag;
@@ -194,17 +241,20 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         lines = lineData;
     } else {
         init = 0;
-        nLocals = nMarkers = localSize = nLines = 0;
+        nLocals = 0;
+        nMarkers = 0;
         markers = 0;
+        localSize = 0;
+        nLines = 0;
         names = 0;
         lines = 0;
     }
     tagFUNC *func = (tagFUNC *)getmem(0, sizeof(tagFUNC));
-    tls_0.func = func;
+    tls_240.func = func;
     func->symbol = sym;
     func->field_18 = getmem(0, 0x1000);
     func->initLocals = init;
-    Scope *args = 0, *locals = 0;
+    Scope *args, *locals;
     if (mod->flags & 0x1000) {
         Scope *root = (Scope *)getmem(0, sizeof(Scope));
         args = (Scope *)getmem(0, sizeof(Scope));
@@ -214,17 +264,20 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         root->next = args;
         args->next = locals;
         func->scopes = root;
+    } else {
+        args = 0;
+        locals = 0;
     }
     if (!newMain) {
         localSize = MSILBuildLocalSyms(func, localTypes, localSizes, localSigs, nLocals, 1, names);
-        MSILBuildLocalSyms(func, argTypes, argSizes, argSigs, sym->formalCount, 0, 0);
+        MSILBuildLocalSyms(func, argTypes, argSizes, argSigs, sym->FormalCount(), 0, 0);
     }
-    tls_0.field_dcac = 1;
-    tls_0.lineBase = 0;
-    tls_0.line = 0;
+    tls_240.field_dcac = 1;
+    tls_240.lineBase = 0;
+    tls_240.line = 0;
     LinResetInfo();
     func->lineBase = 0;
-    tls_0.field_dcb8 = 0;
+    tls_240.field_dcb8 = 0;
     Tuple *first = Tuple::MakeBlock();
     Tuple *end = Tuple::MakeBlock();
     Tuple::InsertListAfter(first, end, 0);
@@ -233,32 +286,28 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
     Tuple::InsertAfter(first, entry);
     Tuple *exit = Tuple::MakeExit(func);
     Tuple::InsertBefore(end, exit);
-    if (sym->formalCount > 0) {
+    if (sym->FormalCount() > 0) {
         Tuple *last = 0;
-        if ((sym->flags & 0x1c) == 12 && !(tls_0.options->flags & 2)) {
-            for (int i = sym->formalCount - 1; i >= 0; --i)
+        if ((sym->flags & 0x1c) == 12 && !(tls_240.options->flags & 2)) {
+            for (int i = sym->FormalCount() - 1; i >= 0; --i)
                 AppendFormal(func, i, entry, last);
         } else {
-            for (int i = 0; i < sym->formalCount; ++i)
+            for (int i = 0; i < sym->FormalCount(); ++i)
                 AppendFormal(func, i, entry, last);
         }
         if (args) {
             SymList *list = 0;
-            for (int i = 0; i < sym->formalCount; ++i) {
+            for (int a = 0; a < sym->FormalCount(); ++a) {
                 SymList *node = (SymList *)getmem(0, sizeof(SymList));
-                node->symbol = func->args[i];
+                node->symbol = func->args[a];
                 node->next = list;
                 list = node;
             }
             args->symbols = list;
         }
     }
-    tls_0.type = g_103fa1ac.bits;
-    {
-        TupleType intType;
-        intType.Init(TY_INT, tls_0.type & 0xfff, TY_DEFAULT);
-        tls_0.type = intType.bits;
-    }
+    tls_240.type = g_103fa1ac;
+    tls_240.type = TupleType(TY_INT, tls_240.type.Size());
     tagSYMBOL *labelSym = funcnewlabel(func);
     Tuple *label = Tuple::MakeLabel(labelSym);
     Tuple::InsertBefore(exit, label);
@@ -268,12 +317,11 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         Tuple::MakeBranch(0x547, 0, Tuple::MakeCodeAddr(0x505, g_103fa164), 0, 0, Tuple::InsertBefore, exit);
 
     SymList *list = 0;
-    unsigned i = 0;
-    while (i < nLocals) {
-        SymList *node = (SymList *)getmem(0, sizeof(SymList));
-        node->next = list;
-        node->symbol = func->locals[i++];
-        list = node;
+    for (unsigned n = 0; n < nLocals; ++n) {
+        SymList *item = (SymList *)getmem(0, sizeof(SymList));
+        item->symbol = func->locals[n];
+        item->next = list;
+        list = item;
     }
     Tuple *beginScope = Tuple::MakePragma(0x598);
     beginScope->symbols = list;
@@ -287,11 +335,12 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
     Tuple::InsertBefore(label, endScope);
     endScope->scope = locals;
 
-    if (tls_0.field_12400 && init && nLocals) {
-        tls_0.line = 0;
+    if (tls_240.field_12400 && init && nLocals) {
+        tls_240.line = 0;
         Tuple *where = func->blocks->first->first;
-        while (where && !(where->flags & 1) && where->kind != 0x1a)
-            where = where->next;
+        for (; where; where = where->next)
+            if ((where->flags & 1) || where->kind == 0x1a)
+                break;
         if (where) {
             for (unsigned i = 0; i < nLocals; ++i) {
                 tagSYM *local = SSGetBESym(func->locals[i]);
@@ -305,39 +354,43 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
                     Tuple *zero = Tuple::MakeTmpUnary(0x50d, g_103fa184, Tuple::MakeIntConst(g_103fa184, 0),
                                                       Tuple::InsertBefore, where);
                     Tuple *len = Tuple::MakeTmpUnary(0x50d, g_103fa184,
-                                                     Tuple::MakeIntConst(g_103fa184, (unsigned short)(ty.bits & 0xfff)),
+                                                     Tuple::MakeIntConst(g_103fa184, ty.Size()),
                                                      Tuple::InsertBefore, where);
                     Tuple::MakeIntrinsic(0, g_103fa180, 0, addr->dst, zero->dst, len->dst, 0, 0xad,
                                          Tuple::InsertBefore, where);
                 } else {
                     Tuple *zero;
-                    if (kind == 5)
-                        zero = Tuple::MakeFloatConst(ty, &Flzero);
-                    else
+                    if (kind != 5)
                         zero = Tuple::MakeIntConst(ty, 0);
+                    else
+                        zero = Tuple::MakeFloatConst(ty, &Flzero);
                     Tuple::MakeUnary(0x510, ty, Tuple::MakeSym(0x4fc, ty, local), zero, Tuple::InsertBefore, where);
                 }
             }
         }
     }
-    if ((!MSILOptSize && !MSILOptSpeed) || (func->flags3 & 2) || (func->flags2 & 0x4800000)) {
-        tls_0.field_dd00 = 1;
-        tls_0.field_dcf4 = 0;
-        tls_0.field_dcf8 = 0;
+    if (!MSILOptSize && !MSILOptSpeed) {
+        tls_240.field_dd00 = 1;
+        tls_240.field_dcf4 = 0;
+        tls_240.field_dcf8 = 0;
+    } else if (!(func->flags3 & 2) && !(func->flags2 & 0x4800000)) {
+        tls_240.field_dd00 = 0;
+        tls_240.field_dcf4 = 1;
+        tls_240.field_dcf8 = 1;
     } else {
-        tls_0.field_dd00 = 0;
-        tls_0.field_dcf4 = 1;
-        tls_0.field_dcf8 = 1;
+        tls_240.field_dd00 = 1;
+        tls_240.field_dcf4 = 0;
+        tls_240.field_dcf8 = 0;
     }
-    if (MSILOptSize)
-        tls_0.field_dd08 = 0;
+    if (!MSILOptSize)
+        tls_240.field_dd08 = 1;
     else
-        tls_0.field_dd08 = 1;
-    if (localSize > 40000 || (func->flags3 & 0x10000))
-        tls_0.field_dcf8 = 0;
-    tls_0.field_dd04 = 1;
+        tls_240.field_dd08 = 0;
+    if (localSize > 40000 || func->bit16)
+        tls_240.field_dcf8 = 0;
+    tls_240.field_dd04 = 1;
     func->flags |= 0x11080;
-    if (tls_0.reorderEh)
+    if (tls_240.reorderEh)
         MSILReorderEh(func);
     return func;
 }
