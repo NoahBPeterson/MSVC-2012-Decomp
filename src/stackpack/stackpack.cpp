@@ -88,7 +88,7 @@ char *getmem(unsigned, unsigned);
 long allotemp(long, long);
 
 // Rotate the colors between the two offset thresholds to the back.
-// @ 0x101e62c0 open 85% frame: the two threshold indices and the color-copy loop take four more frame bytes
+// @ 0x101e62c0 open 89% regalloc: this and last trade ebx and edi, first and base trade stack slots, and the copy loop keeps dst in memory where the original spills this
 void StackPack::PartitionSortedColors(tagFUNC *func, int)
 {
     struct Color {
@@ -104,7 +104,7 @@ void StackPack::PartitionSortedColors(tagFUNC *func, int)
     };
     struct Function { char field_0[0xa4]; int offset; };
     Pack *pack = (Pack *)this;
-    int first = -1, last = -1, base = -1;
+    int base = -1, first = -1, last = -1;
     int saved = tls_dd14;
     tls_dd14 = ((Function *)func)->offset;
     for (int i = pack->tempCount; i < pack->colorCount; ++i) {
@@ -118,11 +118,15 @@ void StackPack::PartitionSortedColors(tagFUNC *func, int)
     }
     if (first != -1 && last != -1) {
         int count = last - first;
-        Color *tmp = (Color *)getmem(8, count * sizeof(Color));
-        for (int i = 0; i < count; ++i)
-            tmp[i] = pack->colors[first + i];
+        unsigned size = count * sizeof(Color);
+        Color *tmp = (Color *)getmem(8, size);
+        Color *dst = tmp;
+        int i = first;
+        do
+            *dst++ = pack->colors[i++];
+        while (--count);
         memmove(pack->colors + first, pack->colors + last, (pack->colorCount - last) * sizeof(Color));
-        memcpy(pack->colors + (pack->colorCount - last + first), tmp, count * sizeof(Color));
+        memcpy(pack->colors + (pack->colorCount - last + first), tmp, size);
     }
     tls_dd14 = saved;
 }

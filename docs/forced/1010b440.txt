@@ -1,0 +1,14 @@
+# DoInline (0x1010b440), src/inline/savant_b69.cpp: with these c2force lines the function is byte-exact.
+# counts: a made-up profile, with nothing chosen but that there is one. conv: arguments the callees do not read.
+conv ?ApproxMulDiv@@YI_K_K00@Z dead=2
+conv ?FgWeightGraph@@YIXPAUtagFUNC@@PAPAUtagARC@@H@Z dead=1
+conv ?ConsiderCandidate@@YIHPAUtagCANDIDATES@@PAUtagFUNC@@HHPAJPAEHH_JPAPAUtagTUPLELIST@@@Z dead=8
+conv ?WvmComputeRegisterPressure@@YIEPAUtagFUNC@@P6IXPAUtagBLOCK@@PAVTuple@@E@ZEH@Z dead=2,3
+conv ?InlMemorizeCandidateRegPres@@YIXPAUtagFUNC@@PAUtagCANDIDATES@@@Z dead=0
+frame ?DoInline@@YIJPAUtagFUNC@@HJH_K@Z align on
+counts ?DoInline@@YIJPAUtagFUNC@@HJH_K@Z entry=1000 fill
+speed ?DoInline@@YIJPAUtagFUNC@@HJH_K@Z off
+prio ?DoInline@@YIJPAUtagFUNC@@HJH_K@Z _newTail$1 last
+reg ?DoInline@@YIJPAUtagFUNC@@HJH_K@Z _newWarnings$1 edx
+reg ?DoInline@@YIJPAUtagFUNC@@HJH_K@Z _target$1 ecx
+spill ?DoInline@@YIJPAUtagFUNC@@HJH_K@Z t987

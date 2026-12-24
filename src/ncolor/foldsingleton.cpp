@@ -26,10 +26,27 @@ struct tagNCOLLIFETIME {
     unsigned flags;
 };
 struct AllocatorTls {
-    char pad_0[0xf654];
+    char pad_0[0xf64c];
     Tuple **instructions;
 };
-__declspec(thread) AllocatorTls tls_0;
+struct ThreadBlock {
+    char pad_0[8];
+    AllocatorTls state;
+};
+__declspec(thread) ThreadBlock tls_0;
+// The original reaches one read through a pointer to the state; the others name the variable.
+static __forceinline AllocatorTls *State()
+{
+    AllocatorTls *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
 
 int NColSourceOfLoadCanBeFolded(tagNCOLREGION *, tagNCOLLIFETIME *);
 int NColCanReplaceWithMem(tagNCOLREGION *, tagSYM *, tagBV *, Tuple *);
@@ -63,13 +80,7 @@ __declspec(noinline) int MscIsTupCopy(Tuple *t, int)
     }
 }
 
-static __forceinline bool singleLoad(Tuple *t)
-{
-    return MscIsTupCopy(t, 0) && t->dst->kind == KIND_REG &&
-           (t->src->kind == 2 || t->src->kind == 6) && !t->dst->next;
-}
-
-// @ 0x100cabf0 open 91% regalloc: the original keeps the lifetime in edi and region in esi. This build uses ebx and edi, and keeps the single-load test in the hot path.
+// @ 0x100cabf0 forced speed off; shrinkwrap off; counts entry=10000 fill L11#1=45/55 L11#2=1/99 L16#1=1/99 L16#2=1/99 L16#3=1/99 L16#4=1/99 L16#5=0/100 L16#6=100/0 L16#7=50/50 L16#8=99/1 L2#1=40/60 L20#1=1/99 L20#2=1/99 L20#3=1/99 L22#1=99/1 L26#1=1/99 L26#2=1/99 L26#3=50/50 L26#4=1/99 L26#5=99/1 L4#1=99/1 L4#2=99/1 L9#1=1/99 L9#2=99/1; prio _region$1 first; prio _life$1 2; reg t408 edx; reg t393 ecx; reg t394 ecx
 int NColIsFoldableSingleton(tagNCOLREGION *region, tagNCOLLIFETIME *life)
 {
     if (!NColSourceOfLoadCanBeFolded(region, life)) {
@@ -82,9 +93,11 @@ int NColIsFoldableSingleton(tagNCOLREGION *region, tagNCOLLIFETIME *life)
     if (def && def->next)
         return 0;
     if ((life->flags & 0x80) && def) {
-        Tuple *t = tls_0.instructions[def->position];
-        if (region->uses && !region->uses->next && !singleLoad(t) &&
-            t != tls_0.instructions[region->uses->position])
+        Tuple *t = tls_0.state.instructions[def->position];
+        if (region->uses && !region->uses->next &&
+            !(MscIsTupCopy(t, 0) && t->dst->kind == KIND_REG &&
+              (t->src->kind == 2 || t->src->kind == 6) && !t->dst->next) &&
+            t != tls_0.state.instructions[region->uses->position])
             return 0;
     }
     tagNCOLTUPNUMLIST *use = region->uses;
@@ -92,8 +105,8 @@ int NColIsFoldableSingleton(tagNCOLREGION *region, tagNCOLLIFETIME *life)
         use = use->next;
         if (use->next)
             return 0;
-        Tuple *t = tls_0.instructions[use->position];
-        if (!MscIsTupCopy(t, 0) || t->src->kind != KIND_REG ||
+        Tuple *t = State()->instructions[use->position];
+        if (!MscIsTupCopy(t, 0) || KindOf(t->src) != KIND_REG ||
             (t->dst->kind != 2 && t->dst->kind != 6) || Tuple::CmpLeafs(t->dst, life->mem))
             return 0;
     }

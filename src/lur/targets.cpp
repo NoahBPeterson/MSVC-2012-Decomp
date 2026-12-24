@@ -236,7 +236,7 @@ static __forceinline void ClearTerm(DisamTerm *t)
     t->field_20 = 0;
 }
 
-// @ 0x101b1860 forced frame align pad; reg t356 eax; order 2 1 < 8; order 2 2 < 8; order 2 3 < 8; order 2 4 < 8; order 2 5 < 8; order 2 6 < 8; order 2 7 < 8
+// @ 0x101b1860 forced frame align pad; reg t356 eax; hold 2 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8
 Tuple *__fastcall DisamLinearizedLevelZero(Tuple *, unsigned)
 {
     tls_f300.termCount = 0;

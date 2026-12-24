@@ -1,6 +1,5 @@
 // build: ltcg /Ob1
 // MSIL opcodes that load or store a value: objects, fields and elements.
-#include <new>
 #include <string.h>
 #pragma function(memcpy)
 
@@ -97,15 +96,6 @@ public:
     void set_isGcPtrRef(unsigned char);
 };
 
-class SymTuple : public Tuple {
-public:
-    SymTuple() { kind = KIND_SYM; }
-};
-class IndirTuple : public Tuple {
-public:
-    IndirTuple() { kind = KIND_INDIR; }
-};
-
 // What the functions here read in the thread's block, seen from the state that starts at +8 there.
 struct ModuleFlags {
     char field_0[0x398];
@@ -143,14 +133,12 @@ __declspec(noinline) void Tuple::set_isGcPtrRef(unsigned char value)
 {
     flags = (unsigned char)((flags & 0x7f) | (value << 7));
 }
-// ChangeToExtract too leaves ecx alone. Its body is the matched one (0x1015a920, tuple/operands.cpp); of SetKind
-// (0x10148220, bgi/change_to_address.cpp) these are the two kinds that it asks for.
+// ChangeToExtract too leaves ecx alone. Its body is the matched one (0x1015a920, tuple/operands.cpp). SetKind (0x10148220,
+// bgi/change_to_address.cpp) constructs the operand again as another class; here it sets the kind alone, which shows
+// the link that no variable of the caller changes.
 __declspec(noinline) void Tuple::SetKind(Tuple *t, unsigned char kind)
 {
-    switch (kind) {
-    case KIND_SYM: new (t) SymTuple; break;
-    case KIND_INDIR: new (t) IndirTuple; break;
-    }
+    t->kind = kind;
 }
 __declspec(noinline) void Tuple::ChangeToExtract(Tuple *t)
 {
@@ -200,11 +188,12 @@ Tuple *MSILStoreIndir(Tuple *value, TupleType type, Tuple *where, unsigned char 
     return MSILUntangleExprs(below, store);
 }
 
-// @ 0x102010a0 open 87% regalloc: the original keeps value in ebx up to ChangeToExtract and reloads it after set_isGcPtrRef, and leaves where in memory
-Tuple *MSILStoreSym(Tuple *top, Tuple *target, Tuple *where)
+// @ 0x102010a0 forced frame align pad; reg t310 edx
+Tuple *MSILStoreSym(Tuple *value, Tuple *target, Tuple *where)
 {
+    // The promise lets c2 read the link before it stores `value` for RdrAddCvts to change.
+    Tuple *__restrict top = value;
     Tuple *below = top->link;
-    Tuple *value = top;
     TupleType type = value->type;
     Tuple::ChangeToExtract(target);
     target->type = target->sym->type;
@@ -369,7 +358,7 @@ Tuple *MSILLoadStaticField(tagCILMETASCOPE *scope, Tuple *stack, Tuple *field)
     return result;
 }
 
-// @ 0x101fe770 open 94% regalloc: the original keeps index, array and below in the frame, with an unused slot at -0x14; here they stay in registers
+// @ 0x101fe770 forced frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg s426 esi; reg t334 eax; prio t348 first
 Tuple *MSILLoadElem(Tuple *index, TupleType type, Tuple *where, int isGcRef)
 {
     Tuple *value;
