@@ -32,7 +32,10 @@ __declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)
     return !_interlockedbittestandset((long *)&sym->field_36, 0);
 }
 
-// @ 0x101c6950 open
+static __forceinline unsigned short *References(tagSYMBOL *sym) { unsigned short *p = &((GuardedSymbol *)sym)->references; __assume(sym != 0); return p; }
+static __forceinline void AddReference(tagSYMBOL *sym) { InterlockedSaturatedAdd16(References(sym), 1); }
+
+// @ 0x101c6950 forced shrinkwrap off; reg t275 edx; reg t291 ecx
 void CreateGlobalInitializers(_tag_NSYMLIST *list)
 {
     if (!list->count || CheckMode() < 0x8000000 || CheckMode() > 0x18000000)
@@ -42,11 +45,12 @@ void CreateGlobalInitializers(_tag_NSYMLIST *list)
     sprintf_s(name, 0x25, "%s_%u", "__guard_globals", number);
     tagSYMBOL *sym = CreateInitializerSymbol(name, g_103e7974, list->count * g_103e798c, (unsigned char)g_103e798c);
     initil *init = new_init(INIT_0);
+    tagSYMLIST *l = list->head;
     *(int *)((char *)init + 0x10) = sym->field_24[1];
     initil **at = &init->next;
-    for (tagSYMLIST *l = list->head; l; l = l->next) {
+    for (; l; l = l->next) {
         l->sym->flags |= 0x100;
-        InterlockedSaturatedAdd16(&((GuardedSymbol *)l->sym)->references, 1);
+        AddReference(l->sym);
         int size = SSGetBESym(l->sym) ? SSGetBESym(l->sym)->first->size : l->sym->size;
         at = InitCreateSymbolicSubrec(at, l->sym, 0, 8, INIT_2);
         *at = new_init(INIT_1);
