@@ -141,12 +141,14 @@ void db_to_be_emitted(tagSYMLIST **, tagSYMBOL *);
 void WvmCastArgumentFromVoidPtr(Tuple **, tagSYMBOL *, tagSYM *, tagSYM *);
 tagCORSIG *WvmGetCorsigFromSymbol(tagSYM *, unsigned char);
 tagCORSIG *WvmGetAddrOfSig(tagCORSIG *, int);
-int WvmWriteCEEType(unsigned char *, TupleType);
+int WvmWriteCEEType(unsigned char *, int, TupleType);
 
 extern const TupleType g_103e8208;
 extern const TupleType g_103e820c;
 extern const TupleType g_103e8210;
 
+// The assumptions in these accessors are needed for the registers; the one in TypesOf also keeps the field's
+// offset in a register.
 static __forceinline unsigned AddressTaken(tagSYMBOL *symbol)
 {
     unsigned taken = symbol->addressTaken;
@@ -159,12 +161,6 @@ static __forceinline unsigned AlignmentOf(tagSYMBOL *symbol)
     unsigned alignment = symbol->alignmentLog2;
     __assume(symbol != 0);
     return alignment;
-}
-
-static __forceinline hashtab *AddressTypes(tagMOD *module)
-{
-    __assume(module != 0);
-    return module->addressTypes;
 }
 
 // The three vector types that have a type of their own.
@@ -187,7 +183,21 @@ static __forceinline int PointerSize()
     return state->pointerType.size;
 }
 
-// @ 0x101dfba0 open 96% regalloc: with frame align pad, corder _byAddress$1 < tv1027 and corder _alignment < _byAddress$1 forced, 16 lines differ; the original keeps the offset of the module's hash table, 0x39c, in esi for its two loads, which no source tried and no force gives
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state;
+}
+
+static __forceinline hashtab **TypesOf(tagMOD *module)
+{
+    hashtab **types = &module->addressTypes;
+    __assume(types != 0);
+    return types;
+}
+
+// @ 0x101dfba0 forced frame align pad; conv ?WvmWriteCEEType@@YIHPAEHVTupleType@@@Z dead=1; reg t1015 ecx; reg t987 ecx; prio t987 first
 void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *table, Tuple *call, Tuple *after, int)
 {
     tagSYMBOL *symbol = sym->symbol;
@@ -211,8 +221,8 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
     int size;
     unsigned char alignment;
     if (byAddress) {
-        size = PointerSize();
         storage = 3;
+        size = PointerSize();
         alignment = 0;
     } else {
         size = symbol->size;
@@ -236,9 +246,9 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
         local->field_3f |= 1;
     if (symbol && symbol->typeIndex) {
         if (byAddress) {
-            if (AddressTypes(tls_0.module)) {
+            if (*TypesOf(State()->module)) {
                 int known;
-                unsigned long index = get_hashtab(AddressTypes(tls_0.module), symbol->typeIndex, &known);
+                unsigned long index = get_hashtab(*TypesOf(State()->module), symbol->typeIndex, &known);
                 if (known) {
                     local->typeIndex = index;
                     local->type = TypeSystem::GetType(local->module, local->typeIndex);
@@ -280,7 +290,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
         tagCORSIG *sig = WvmGetCorsigFromSymbol(sym, byAddress);
         if (!sig) {
             sig = (tagCORSIG *)getmem(0, 5);
-            sig->size = WvmWriteCEEType(sig->data, sym->type);
+            sig->size = WvmWriteCEEType(sig->data, 0, sym->type);
             if (byAddress)
                 sig = WvmGetAddrOfSig(sig, 0);
         }
@@ -290,7 +300,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
 
     Tuple *value;
     if (byAddress) {
-        if (sym->kind != 3) {
+        if (sym->kind == 3) {
             SymPromoteTmpvar(sym, 1);
             if (IsNamedVector(sym->type) || IsShortVector(sym->type, sym->type.BaseType())) {
                 tagSYM *m = sym;
@@ -298,10 +308,10 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
                     m->field_b |= 0x10;
                     m = m->next;
                 } while (m);
+                sym->owner->symbol->addressTaken = 1;
+                from->moreFlags |= 8;
             }
         }
-        sym->owner->symbol->addressTaken = 1;
-        from->moreFlags |= 8;
         value = Tuple::MakeDataAddr(0x4fc, sym);
     } else
         value = Tuple::MakeSymSimple(sym);
