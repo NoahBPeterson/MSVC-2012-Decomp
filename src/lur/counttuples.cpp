@@ -1,70 +1,137 @@
-#include "impl.h"
+// Counting what a loop is made of, for the choice of how often to unroll it (lur.obj).
 
-// Count the tuples of each interesting kind in a loop and report the counts
-// through the eleven out-parameters.  The original walks the loop's block
-// list, then each tuple's source tree, applying a handful of opcode/kind tests.
-// @ 0x10087f90 open other: the nested walks, opcode tables and the twelve
-// counters are reconstructed, but the compiler schedules and allocates them
-// differently (ours is 437 bytes with a 0x7c frame, the original 555 with 0x40).
-int __fastcall LurCountTuples(tagLOOP *loop, int *out,
-                             int *p1, int *p2, int *p3, int *p4, int *p5, int *p6,
-                             int *p7, int *p8, int *p9, int *p10, int *p11)
+struct tagSYM;
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind;
+    unsigned char flags;
+    unsigned char field_e;
+    unsigned char condition;
+    unsigned type;                                   // 0x10
+    int field_14;
+    Tuple *prev;                                     // 0x18
+    int field_1c;
+    int field_20;
+    tagSYM *sym;                                     // 0x24
+    int field_28;
+    int field_2c;
+    Tuple *src;                                      // 0x30
+    Tuple *dst;                                      // 0x34
+};
+
+enum { TUPLE_IS_INSTR = 1 };                         // Tuple::flags
+enum { KIND_INDIR = 6 };                             // Tuple::kind
+enum { OP_MUL = 0x52e, OP_DIV = 0x534, OP_REM = 0x535, OP_53D = 0x53d };
+enum { TYPE_BASE_MASK = 0x1f000, TYPE_FLOAT = 0x5000 };
+
+struct tagBLOCK {
+    tagBLOCK *next;                                  // 0
+    char field_4[0x18];
+    Tuple *first;                                    // 0x1c
+    Tuple *last;                                     // 0x20
+};
+
+struct tagLOOP {
+    char field_0[0x14];
+    tagBLOCK *header;                                // 0x14
+    tagBLOCK *latch;                                 // 0x18
+};
+
+int LurAdmissibleTuple(tagLOOP *loop, Tuple *t);
+int LurCheapDivision(tagLOOP *loop, Tuple *t);
+int LurIsDoubleIndirLoad(tagLOOP *loop, Tuple *leaf);
+
+// Is the leaf a constant? (The assertion keeps the read of the kind apart from the shift.)
+static __forceinline int isConstant(Tuple *t)
 {
-    int *a1 = p1, *a2 = p2, *a3 = p3, *a4 = p4, *a5 = p5, *a6 = p6;
-    int *a7 = p7, *a8 = p8, *a9 = p9, *a10 = p10, *a11 = p11;
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    int mask = (1 << kind) & 0x180;
+    if (!mask)
+        return 0;
+    return mask;
+}
 
-    int nBlocks = 0;
-    int c14 = 0, c30 = 0, c2c = 0, c28 = 0, c24 = 0, c20 = 0, c1c = 0, c10 = 0;
-    int c34 = 0;
-    Tuple *blk = (Tuple *)loop->header;
-    Tuple *latchHead = *(Tuple **)((char *)loop->latch);
+// Is the leaf a register, a symbol or memory?
+static __forceinline int isValue(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0x7e;
+    if (!mask)
+        return 0;
+    return mask;
+}
 
-    for (; blk != latchHead; blk = *(Tuple **)blk) {
-        ++nBlocks;
-        Tuple *t = *(Tuple **)((char *)blk + 0x1c);
-        for (; t; t = *(Tuple **)((char *)t + 4)) {
-            ++c34;
-            // A tuple is admissible only if it passes the admissibility test
-            // and has the "is instruction" flag.
-            if (!LurAdmissibleTuple(t, 0))
+// Returns 0 when the loop has a tuple that must not be copied. The link knows that LurAdmissibleTuple does not read
+// its first argument.
+// @ 0x10087f90 forced 0,1,18,19,20,23,24,25,26,27,28,29,31,32,33,34,35,2,3,4,7,12,13,16,17,21,22,5,6,8,9,10,36,37,39,40,41,30,38,14,15,11; conv ?LurAdmissibleTuple@@YIHPAUtagLOOP@@PAVTuple@@@Z dead=0
+int LurCountTuples(tagLOOP *loop, int *tupleCount, int *blockCount, int *loadCount, int *storeCount,
+                   int *sourceCount, int *destinationCount, int *floatCount, int *multiplyCount,
+                   int *divisionCount, int *float53dCount, int *doubleIndirCount, int *alwaysZero)
+{
+    int tuples = 0;
+    int divisions = 0;
+    int blocks = 0;
+    int stores = 0;
+    int loads = 0;
+    int doubleIndirs = 0;
+    int float53ds = 0;
+    int multiplies = 0;
+    int floats = 0;
+    int destinations = 0;
+    int sources = 0;
+
+    for (tagBLOCK *block = loop->header; block != loop->latch->next; block = block->next) {
+        ++blocks;
+        for (Tuple *t = block->first->next; t != block->last; t = t->next, ++tuples) {
+            if (!LurAdmissibleTuple(loop, t))
+                return 0;
+            if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
-            if (!(t->flags & 1))
-                continue;
-
-            unsigned long base = t->type.bits & 0x1f000;
-            int op = t->opcode;
-            if (base != 0x5000) {
-                if (op == 0x52e) { ++c24; if (op == 0x53d) ++c2c; }
-                else if (op == 0x534 || op == 0x535) { ++c24; }
-                else if (op == 0x53d) { ++c2c; }
-                else if (LurCheapDivision(t, 0)) { ++c10; }
-            } else {
-                ++c24;
-                if (op == 0x53d) ++c2c;
+            if ((t->type & TYPE_BASE_MASK) == TYPE_FLOAT) {
+                ++floats;
+                if (t->opcode == OP_53D)
+                    ++float53ds;
+            } else if (t->opcode == OP_MUL) {
+                if (!isConstant(t->src) && !isConstant(t->src->next))
+                    ++multiplies;
             }
-            if (LurIsDoubleIndirLoad(t, 0))
-                ++c14;
-
-            // Walk the source tree of the tuple's second operand.
-            Tuple *s = t->src;
-            if (!s)
-                continue;
-            unsigned char sk = *(unsigned char *)((char *)s + 0xc);
-            unsigned long smask = (1u << sk) & 0x180;
-            if (!smask) {
-                Tuple *s2 = *(Tuple **)((char *)s + 4);
-                unsigned char sk2 = *(unsigned char *)((char *)s2 + 0xc);
-                if (!((1u << sk2) & 0x180))
-                    ++c28;
+            if (t->opcode == OP_DIV || t->opcode == OP_REM) {
+                if (!LurCheapDivision(loop, t))
+                    ++divisions;
+            }
+            for (Tuple *s = t->src; s; s = s->next) {
+                if (isValue(s))
+                    ++sources;
+                if (s->kind == KIND_INDIR) {
+                    ++loads;
+                    if (LurIsDoubleIndirLoad(loop, s->src))
+                        ++doubleIndirs;
+                }
+            }
+            for (Tuple *d = t->dst; d; d = d->next) {
+                if ((1 << d->kind) & 0x7e)
+                    ++destinations;
+                if (d->kind == KIND_INDIR)
+                    ++stores;
             }
         }
     }
 
-    // Write all twelve results back through the out parameters.
-    *out = c34;
-    int *outs[11] = {a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11};
-    int vals[11] = {nBlocks, c14, c1c, c10, c24, c20, c28, c2c, c30, c34, c1c};
-    for (int i = 0; i < 11; ++i)
-        *outs[i] = vals[i];
+    *tupleCount = tuples;
+    *blockCount = blocks;
+    *loadCount = loads;
+    *storeCount = stores;
+    *sourceCount = sources;
+    *destinationCount = destinations;
+    *floatCount = floats;
+    *multiplyCount = multiplies;
+    *divisionCount = divisions;
+    *float53dCount = float53ds;
+    *doubleIndirCount = doubleIndirs;
+    *alwaysZero = 0;
     return 1;
 }

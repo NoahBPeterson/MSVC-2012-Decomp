@@ -1,4 +1,4 @@
-// @ 0x101028c0 open 91% regalloc: loop/block/t/at land in edx/ebx/edi/esi instead of edi/edx/esi/ecx (c2force refuses those moves, prio first does not help); frame 0x10 vs 0x14; size read as dword mask instead of movzx word; block order is profile-driven
+// @ 0x101028c0 forced 0,3,4,5,6,7,8,9,10,11,12,17,1,2,18,13,14/15,16,19,20,21,22,23; counts entry=100000 fill; speed off
 // build: ltcg
 #include "tuple.h"
 
@@ -59,14 +59,7 @@ __declspec(noinline) Tuple *Tuple::FindPrevInstrBB(Tuple *t)
     }
     return 0;
 }
-static __forceinline int IsBranchOpcode(unsigned op)
-{
-    if (op == 0x54d)
-        return 1;
-    if (op <= 0x5bb)
-        return 0;
-    return op < 0x71d && op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af;
-}
+#define IsBranchOpcode(op) ((op) == 0x54d || (op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f && (op) != 0x6ae && (op) != 0x6af)
 // Whether a loop may not iterate: the branch in front of the loop header is
 // compared when both of its values are knowable.
 int __fastcall WrnGetLoopMayNotIter(tagNATURALLOOP *loop)
@@ -74,26 +67,29 @@ int __fastcall WrnGetLoopMayNotIter(tagNATURALLOOP *loop)
     tagBLOCK *block = loop->blocks->block;
     Tuple *t = Tuple::FindPrevInstrBB(block->last);
     if (!t || t->kind != 0x11)
-        return 0;
-    if (!t->field_3c && !IsBranchOpcode(t->opcode))
-        return 0;
+        return 1;
+    // The assumption keeps the compare apart from the zero of `at` below.
+    int other = t->field_3c;
+    __assume(other >= 0);
+    if (!other && !IsBranchOpcode((unsigned)t->opcode))
+        return 1;
     tagSYM *sym = t->src->next->sym;
     Tuple *def = sym->definition;
     tagBLOCK *at = 0;
     for (tagARC *arc = block->incoming; arc; arc = arc->nextIn) {
         if (arc->source->loop == loop)
-            break;
+            continue;
         if (at)
-            return 0;
+            return 1;
         at = arc->source;
     }
     if (!at)
-        return 0;
+        return 1;
     __int64 a, b;
-    if (!WrnKnowableValueAnalysis(def->src, at->last, a, 0xa))
-        return 0;
-    if (WrnKnowableValueAnalysis(def->src->next, at->last, b, 0xa))
-        return GoptIntCmpEval(a, b, (def->type.bits & 0x1f000) == 0x1000, def->type.bits & 0xfff,
-                             t->condition & 0x1f);
-    return 1;
+    Tuple *src = def->src;
+    Tuple *last = at->last;
+    if (!WrnKnowableValueAnalysis(src, last, a, 0xa) || !WrnKnowableValueAnalysis(src->next, last, b, 0xa))
+        return 1;
+    return GoptIntCmpEval(a, b, (def->type.bits & 0x1f000) == 0x1000, (unsigned short)def->type.bits & 0xfff,
+                          t->condition & 0x1f);
 }

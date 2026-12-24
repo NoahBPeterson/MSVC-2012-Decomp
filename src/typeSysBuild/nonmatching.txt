@@ -14,7 +14,7 @@
 10131710  open  36% inline: inlining lower_bound and _Hashval with reg __Where$1 ecx and block order recovers all but the iterator store to the flags slot before loading second.
 101317b0  open  15%
 10131c90  open  76% regalloc: the original is `if (ti >= 0x1000) { if (!TestAndSetBit(visited, ti)) push_back } else SetBit(primitives, ti)` over the node loop of src/bitvect, for speed; written that way it differs in the registers (node stays in eax, the old high word is spilled) and scores lower than this body
-10131dc0  open  90%
+10131dc0  open  98% layout: two things are left. SkipPadding: the original adds -0xf0 to the byte and then that to the cursor, this build adds -0xf0 to the cursor; an assertion on the difference gives `sub eax, 0xf0` instead. The profile: with counts entry=1000 bi@5.0=0:0:0 fill, speed off, visitor in edi, record in ebx and layout 0,1,2,3,4,7,24,25,26,27,29,30,31,35,12,17,18,23,13,14,8,15,19,21,22,9,10,11,32,33,34,5,28,16,20/6 every other instruction is the original's, but the arm for one method goes to the cold section, because the filled counts give the default of a small switch no executions.
 10131f10  open  86% layout: with frame:align=pad every instruction agrees but the order of two tests: the original tests 0x1400 before 0x1205 (its profile), this build after; counts and the order of the cases do not turn them round. One body for each of 0x1504..0x1511 (not `case A: case B:`) gives the root 0x1503 and the table without a range check.
 101320e0  open  48% inline: the original inlines _Hashval (FNV-1a), _Buynode_if_nil (call _Buynode0 + _Incsize) and the splice pointer fixups; this explicit instantiation keeps _Hashval, _List::_Insert and _Unchecked_splice as calls
 10132710  open  19%

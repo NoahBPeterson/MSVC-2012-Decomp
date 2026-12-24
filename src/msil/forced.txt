@@ -24,6 +24,7 @@ msil/sym.cpp  ?MSILGetArgSym@@YIPAVTuple@@I@Z  101fd980  0,2,3,4,1,5; reg _index
 msil/msilgetlocsym.cpp  ?MSILGetLocSym@@YIPAVTuple@@I@Z  101fd9e0  0,2,3,4,1,5
 msil/rva.cpp  ?MSILGetRvaMapElem@@YIPAURVAMapStruct@@K@Z  101fda40  0,1,2,5,6,3,4; counts entry=1000 bi@1.0=0:0:0 fill; speed off; reg t163 edi; reg i esi; reg found edx; reg best ecx
 msil/stackfixup.cpp  ?MSILHandleNonEmptyStack@@YIPAVTuple@@PAV1@IPAPAUtag_TARGETFIXUPLIST@@0@Z  101fdaf0  frame align pad
+msil/module.cpp  ?MSILInit@@YIXPAUtagMOD@@PAGPAPAUtagSYMBOL@@G@Z  101fdc80  0,1,2,5,6,7,9,11,12,13,15,16,17,18,19,20,4,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,26,14,10,8,3; frame align on; conv ?MSILRvaToSection@@YIHPAU_IMAGE_SECTION_HEADER@@PAU_IMAGE_NT_HEADERS64@@PAXKPAPAU1@@Z dead=2; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg t1108 ecx; reg t1118 edx; reg t1122 edx; prio bytes 70; prio fixup 57; conv ?IMetaEnumerateDefdMethods@@YIXPAUtagCILMETASCOPE@@KH@Z dead=2
 msil/intrinsic.cpp  ?MSILInitObj@@YIPAVTuple@@PAV1@00@Z  101fe2d0  frame align pad
 msil/misc.cpp  ?MSILInitRvaMapElem@@YIXPAUtagCILMETASCOPE@@@Z  101fe370  counts entry=1000 bi@1.0=0:0:0 fill; speed off
 msil/msilinitblk.cpp  ?MSILInitblk@@YIPAVTuple@@PAV1@0PAEPAH@Z  101fe430  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg s393 edx
@@ -49,6 +50,7 @@ msil/symbols.cpp  ?MSILMakeTokenSym@@YIPAUtagSYMBOL@@PAUtagCILMETASCOPE@@KH@Z  1
 msil/msilnewarr.cpp  ?MSILNewArr@@YIPAVTuple@@PAV1@00@Z  101ff830  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg s29 ecx
 msil/unbox.cpp  ?MSILNewObj@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11PAUtagFUNC@@@Z  101ff8f0  conv ?MSILCall@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAV1@11HHHPAUtagFUNC@@H@Z dead=7
 msil/msilpop.cpp  ?MSILPop@@YIPAVTuple@@PAV1@0@Z  101ff9a0  frame align pad
+msil/proc.cpp  ?MSILReadProc@@YIPAUtagFUNC@@PAUtagMOD@@PAUtagSYMBOL@@@Z  101ffbc0  frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?IMetaGetFuncData@@YIXPAUtagCILMETASCOPE@@PAXKPAPAI2PAPAPAUtagCORSIG@@223PAIPAPAE4PAH4PAPAXH@Z dead=15; conv ?IMetaExtractDebugInfo@@YIXPAUtagCILMETASCOPE@@KPAPAUCOMLINEINFO@@PAIPAPAPADIH@Z dead=6; prio n last; prio func 68; reg func ebx; cjoin exit localSizes; cjoin label localTypes; cjoin a localTypes; slot @37 -24; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
 msil/msilreadr8.cpp  ?MSILReadR8@@YIPAVTuple@@PAUtagCILMETASCOPE@@PAPAEPAI@Z  102003e0  frame align on
 msil/msilrefanytype.cpp  ?MSILRefAnyType@@YIPAVTuple@@PAV1@0@Z  102006a0  frame align pad; reg s25 ecx
 msil/msilrefanyval.cpp  ?MSILRefAnyVal@@YIPAVTuple@@PAV1@00@Z  10200760  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad; reg s385 ecx
