@@ -4,4 +4,3 @@
 101766e0  open  55% other: the vector-source/type equivalence checks, the vectorize/unvectorize type path and the intrinsic construction are reconstructed; the kind 0xc/0xd/0xe cold blocks and the exact branch order are approximated, and no 2005 counterpart exists.
 10176b90  open  91% regalloc: one extra local slot, different register picks (ebx/esi/edi roles), match call passes this differently; profile layout
 10177310  open  89% regalloc: the source shape matches (source check, MakeTmpVar, VECT_CgVectorizeType, match, MakeIntConst/MakeFloatConst, MakeTmpUnary, MakeIntrinsic, VECT_WidenConverts_FeedLd, Copy, ReplaceAndUnlinkSrc/Dst, InsertAfter); the original keeps isa in ecx and pushes a dead 0x56b before match, ours loads vectorOpcodeTable into ecx, and the frame/loop head differ
-10177450  open  90%

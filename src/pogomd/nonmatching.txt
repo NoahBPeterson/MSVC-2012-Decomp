@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10103750  open  92% regalloc: TLS base, function pointer and counter registers differ per pass; out-of-line handler-walk stubs are placed inline
+10103750  open  94% regalloc: in the first pass the original keeps count in edi and reads tls_123f4 from memory for each test, ours loads it once; block order

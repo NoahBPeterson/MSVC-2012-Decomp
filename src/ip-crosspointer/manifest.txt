@@ -1,3 +1,4 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 ip-crosspointer/enabled.cpp  ?IsEnabled@InterProceduralCrossPointer@@YI_NXZ  101354e0
 ip-crosspointer/ip.cpp  ?CleanMarkedElements@InterProceduralCrossPointer@@YIXPAUtagFUNC@@@Z  101cd090
+ip-crosspointer/ip.cpp  ?MarkBlocks@InterProceduralCrossPointer@@YIXPAUtagFUNC@@K@Z  101cd190
