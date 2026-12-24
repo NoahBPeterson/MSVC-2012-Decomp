@@ -1,4 +1,4 @@
-// @ 0x10160360 open 95% frame: instructions, order and registers agree; left are the block order and the slots: the original puts key, the end() iterator, the result of insert and stmt in one slot and input in the home of the offset, and cjoin refuses all of these (LiveOnDef), as does ltcg with the callees' bodies
+// @ 0x10160360 forced 0,14,15,16,17,18,19,20,21,1,2,3,5,6,8,9,10,11,4,12,13/7; frame align pad; order 11 5 < 2; order 11 6 < 4
 
 #include "pool.h"
 #include <utility>
@@ -13,6 +13,8 @@ enum tagMEMPOOL { DefaultPool = 0 };
 struct tagBLOCK;
 struct tagSYM;
 struct VectRecord;
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 class Tuple {
 public:
@@ -36,7 +38,9 @@ public:
     static tagBLOCK *FindBlock(Tuple *);
     static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
     static void ChangeSDSUtoSDMU(Tuple *);
-    static Tuple *FindUse(Tuple *, Tuple **);
+    // noalias: the original was linked as a whole program, so the compiler knew that the address of the operand is not kept.
+    // The variable then shares its stack slot with values that are done with.
+    __declspec(noalias) static Tuple *FindUse(Tuple *, Tuple **);
 };
 
 struct tagSYM {
@@ -91,16 +95,20 @@ bool DataDependence::DD_HoistStructAccessesInAddressExpressions(Tuple *loop, Tup
                 record->refs = Allocate<33, RefMap>();
             Tuple *t = def->src->src->sym->definition->src;
             __int64 offset;
-            tagSYM *keySym;
-            // volatile: the original loads next again after this test.
-            if (KindOf(*(Tuple *volatile *)&t->next) == 7) {
+            unsigned long symbol;
+            // The barriers make c2 load next again after the test, as the original does. A volatile read does that too, but
+            // counts as a use of every local whose address is taken, and then these cannot share stack slots. The symbol's
+            // number is read on both paths: c2 merges the loads, but counts the uses first, and they decide the slots.
+            if (KindOf(Read_next(t)) == 7) {
+                _ReadWriteBarrier();
                 offset = Read_next(t)->value;
-                keySym = t->sym;
+                symbol = t->sym->field_20;
             } else {
+                _ReadWriteBarrier();
                 offset = t->value;
-                keySym = Read_next(t)->sym;
+                symbol = Read_next(t)->sym->field_20;
             }
-            std::pair<unsigned long, __int64> key(keySym->field_20, offset);
+            std::pair<unsigned long, __int64> key(symbol, offset);
             record = loop->loopInfo;
             RefMap::iterator it = record->refs->find(key);
             if (it == record->refs->end()) {
