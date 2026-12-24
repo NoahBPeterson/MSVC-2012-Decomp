@@ -147,7 +147,7 @@ static __forceinline Tuple *OuterExit(_eh_try_info *tr)
     return tr && tr->finally ? tr->finally->scopeExit : 0;
 }
 
-// @ 0x101834f0 open 94% regalloc: the block order aside, what is left is the spills of high and low (the original keeps low in ecx and stores it where each clause sets it) and the slots that follow; prio and reg lines for high, low, scope and the thread pointer did not give it
+// @ 0x101834f0 open 94% regalloc: with prio _high$1 last, prio _state$1#2 last, reg _line$1 ecx, reg _n$1 ecx, reg _line$1#2 edx and ftail L30#1 off, what is left besides the block order is where low is stored (the original keeps low in ecx and stores it in each clause, ours stores it once after them), the copy `mov esi, eax` of e in case 0x581 (eax first, then stored and moved; ours loads esi) and the slots that follow. A climb over all single reg, prio, spill and flow lines found nothing more
 void ComEhPostprocess(tagFUNC *f)
 {
     ComEhRecalcStates(f);

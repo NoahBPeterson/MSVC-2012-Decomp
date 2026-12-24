@@ -67,7 +67,7 @@ struct Vftable {
     ChildTables *children;
 };
 
-// @ 0x10190590 open 97% regalloc: table stays in esi instead of edi and the recursive result uses edi rather than ebx
+// @ 0x10190590 forced 0,3,4,2,5,6,7,8,1; speed off; counts entry=1000 bi@13.0=0:0:0 fill; reg _table$1 edi; slot _it$2771 -4; slot _end$2770 -8
 Vftable *GetChildVftable(Vftable *table, tagRICHTYPE *type)
 {
     if (table->owner == type)

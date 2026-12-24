@@ -66,6 +66,7 @@ static __forceinline int CollectConstInfo(Tuple *t, int mode)
 }
 
 // @ 0x1007a310 forced 0,2,3,4,5,6,7,8,9,27,10,11,12,13,17,19,20,21,22,25,26,18,23,24,28,29,30,53,14,16,15,31,33,34,35,48,36,37,38,39,40,42,43,44,45,47,46,49,50,51,52~,41,32~/1; copyprop L7#13 off
+// The structure was first decoded from the listing and the 2005 wpatd.c.
 // The second pass runs over the function again until neither analysis finds anything new.
 void __fastcall WpaTDCollectSSABasedInfo(tagFUNC *f, int, int doConst, int, int doRange)
 {

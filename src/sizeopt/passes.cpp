@@ -53,7 +53,7 @@ void SzoResetLeafHiZero(Tuple *);
 int SmdOpcodeIsShift(Tuple *);
 extern const unsigned g_103f337c;
 
-// @ 0x101422a0 open 91% regalloc: extra spill comparing the two widths and the narrowing arm remains inline
+// @ 0x101422a0 forced 0,1,14,15,2,7,8,10,11,13,12,9/3,4,5,6; prio _t$1 last; reg _t$1#1 ebx; reg _to$1 ebx; cse L22#2 off; order 2 7 < 4 < 8 < 6
 int __fastcall SzoUnnecessaryConvert(Tuple *t)
 {
     Tuple *src = t->src;

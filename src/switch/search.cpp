@@ -1,5 +1,5 @@
 // Emitting a switch as compares and branches, one case after the other.
-// @ 0x10164fd0 open 84%
+// @ 0x10164fd0 open 84% layout: with `frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; speed off` most of what is left is the block order, which needs branch counts
 struct tagPROBEINFO {
     int field_0;
     int kind;                       // +4

@@ -77,7 +77,7 @@ __forceinline int TupleType::IsCompatibleWith(TupleType other) const
     return IsVectorType(*this) && IsVectorType(other);
 }
 
-// @ 0x10148610 open 87%
+// @ 0x10148610 open 87% regalloc: with `frame align pad` and registers forced for about ten values (_type$1 esi, _sym$1 edi, _next$1 eax, _prev$1 ebx, _prev$1#3 edx, ...) about a third of the difference is left, block order not counted
 tagSYM *__fastcall SymFindEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset, tagSYM **pprev)
 {
     tagSYM *root = sym->root;

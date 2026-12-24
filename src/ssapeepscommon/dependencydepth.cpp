@@ -42,10 +42,17 @@ Tuple *PpSsaFindDef(Tuple *use, Tuple **definition)
 
 CHECKED_READ(kind)
 
+static __forceinline Tuple *DefinitionOf(Tuple *t)
+{
+    Tuple *definition = t->definition;
+    __assume(t != 0);
+    return definition;
+}
+
 static __forceinline int IsIn(Tuple *t, int mask)
 {
     // Returning the mask on its own path keeps c2's AND for both tests.
-    int bits = (1u << (Read_kind(t) & 31)) & mask;
+    int bits = (1u << Read_kind(t)) & mask;
     if (!bits)
         return 0;
     return bits;
@@ -67,12 +74,12 @@ static __forceinline int IsTracked(Tuple *t)
     return 1;
 }
 
-// @ 0x1007fc20 open 94% regalloc: the zero of `depth` is also the zero `definition` is compared with, so its register is live from there on; the original compares with an immediate and pushes edi only before the loop
+// @ 0x1007fc20 forced 0,1,2,8,9,10,19,20,3,11,12,13,14,15,21,23,24,25,26,16,17,18,5,22,28,29,27,4,30/6,7; speed off; counts entry=1000 fill L4#1=1/99 L4#2=1/3 L7#1=9/1 L9#1=99/1 L11#1=9/1 L2#1=9/1 L18#1=3/1 L19#1=1/1 L19#2=1/99 L21#1=1/1
 int PpSsaDependencyDepth(Tuple *t, int limit)
 {
     if (limit <= 0)
         return 0;
-    if (!IsTracked(t) || !t->definition)
+    if (!IsTracked(t) || !DefinitionOf(t))
         return 0;
     Tuple *def = FindDef(t);
     if (!def)
