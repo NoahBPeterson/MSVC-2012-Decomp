@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x101cddb0 open 94% other: the original keeps the default-constructed _Next (0) in a frame slot from the entry and passes false from the same zero register; ours drops that store, so its slots and one push differ (350 of 353 bytes)
+// @ 0x101cddb0 open 98% other: the zero store and its register now match; the original keeps the head node and the hint in registers across the iterator compares, ours reads them again after each compare
 // std::map<tagMOD *, ListerSet>::_Insert_hint from list.obj.
 #define _HAS_EXCEPTIONS 0
 #include "fleet/list_s050.h"
@@ -11,7 +11,8 @@ typedef std::pair<tagMOD *const, ListerSet> ModEntry;
 typedef std::_Tree_val<std::_Tree_simple_types<ModEntry> > ModTreeVal;
 
 // The original calls both of these out of line, under the names of the instantiations they were folded with
-// (less<unsigned int> and the string iterator's operator==).
+// (less<unsigned int> and the string iterator's operator==). The string iterator's operator== lives with the string
+// code, so it is only declared here: with its body in this file the store of the default-constructed _Next goes.
 namespace std {
 template <> __declspec(noinline) bool less<unsigned int>::operator()(
     const unsigned int &left, const unsigned int &right) const
@@ -19,11 +20,8 @@ template <> __declspec(noinline) bool less<unsigned int>::operator()(
     return left < right;
 }
 
-template <> __declspec(noinline) bool _String_const_iterator<_String_val<_Simple_types<char> > >::operator==(
-    const _String_const_iterator<_String_val<_Simple_types<char> > > &right) const
-{
-    return this->_Ptr == right._Ptr;
-}
+template <> bool _String_const_iterator<_String_val<_Simple_types<char> > >::operator==(
+    const _String_const_iterator<_String_val<_Simple_types<char> > > &right) const;
 
 template <> __forceinline bool less<tagMOD *>::operator()(tagMOD *const &left, tagMOD *const &right) const
 {
