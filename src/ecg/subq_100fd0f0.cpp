@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x100fd0f0 open 98% layout: the throw block is cross-jumped into a shared cold stub in the original (jae out of the function), and the rebalance blocks sit in a profile order; pairing them needs the throw block to pair
+// @ 0x100fd0f0 open 98% layout: with layout:0,2,4,5,6,3,9,21,22,10,11,16,20,7,8,15,17,18,19,12,14,13/1 the hot part has the original's listing throughout. The throw block is the cold piece at 102bf086, which the link shares with 0x100cef40; data/functions.csv lists it for that function only, so the check sees a jump out of this one
 // Library tree member from ecg.obj: _Tree::_Insert_at for the call graph node/symbol set.
 #include "pool.h"
 #include <set>

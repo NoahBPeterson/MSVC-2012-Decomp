@@ -1,6 +1,5 @@
 // storecombine: are two SSA sources compatible for combining their stores?
-// @ 0x10171cf0 open 76% other: reg-path shape (kind/reg gate duplicated, mask not folded) and 0xc frame not reproduced; profile block order 76%
-#include "chain_table.h"
+#include "tuple.h"
 
 struct tagSYM {
     char pad_0[8];
@@ -15,52 +14,89 @@ struct SSAUSEVEC {
     void *uses;             // 8
 };
 
+struct Chaintbl {
+    int chains;             // 0
+    int length;             // 4
+    Tuple *entries[4][10];  // 8
+    TupleType type;         // 0xa8
+    int minSize;            // 0xac
+    int elementSize;        // 0xb0
+};
+
 extern const unsigned long RegAttrib[];
-extern __declspec(thread) SSAUSEVEC *tls_114cc;
+struct ThreadState {
+    char field_0[0x114cc];
+    SSAUSEVEC *uses;
+};
+extern __declspec(thread) ThreadState tls_0;
 
 int __fastcall PpSsaIsMemLeaf(Tuple *leaf, long *offset);
-int __fastcall MscIsFloatOrVectorConstant(Tuple *t, void *value);
+union tagYMMVALTYPE;
+int __fastcall MscIsFloatOrVectorConstant(Tuple *t, tagYMMVALTYPE *value);
 int __fastcall PpSsaAreMemsCompatible(Tuple *a, Tuple *b, long distance);
 
-static __forceinline int kindMaskOf(unsigned kind, unsigned mask)
+static __forceinline int KindIn(unsigned char kind, int kinds)
 {
-    int m = (1u << kind) & mask;
-    if (!m)
+    int mask = (1 << kind) & kinds;
+    if (!mask)
         return 0;
-    return m;
+    return mask;
 }
 
-static __forceinline int hasDefinition(Tuple *leaf)
+static __forceinline unsigned char KindOf(Tuple *leaf) { unsigned char v = leaf->kind; __assume(leaf != 0); return v; }
+static __forceinline tagSYM *RegOf(Tuple *leaf) { tagSYM *v = leaf->reg; __assume(leaf != 0); return v; }
+static __forceinline int IsPhysReg(Tuple *leaf)
 {
-    unsigned char kind = leaf->kind;
-    if (!kindMaskOf(kind, 6) && !kindMaskOf(leaf->kind, 0x60))
+    if (KindOf(leaf) != 1)
         return 0;
-    if (kind == 1 && leaf->sym && leaf->sym->kind == 1 && (RegAttrib[leaf->sym->number] & 4))
-        return 0;
-    return leaf->ud_link != 0;
+    tagSYM *reg = RegOf(leaf);
+    return reg && reg->kind == 1;
 }
 
+// The definition an SSA leaf refers to; none for a register that takes no part in SSA.
+static __forceinline Tuple *SsaDef(Tuple *leaf)
+{
+    if (!KindIn(KindOf(leaf), 6) && !KindIn(KindOf(leaf), 0x60))
+        return 0;
+    if (IsPhysReg(leaf) && (RegAttrib[RegOf(leaf)->number] & 4))
+        return 0;
+    return leaf->ud_link;
+}
+
+static __forceinline int UseCount(ThreadState *state, Tuple *def)
+{
+    unsigned number = (unsigned)def->field_14 >> 2;
+    __assume(state != 0);
+    return state->uses[number].count;
+}
+// @ 0x10171cf0 forced 0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,18,19,20,21,22,23,24,25,26,27,28,30,31,32,33,35,34,29/10,17; frame align pad
 int __fastcall PpSsaAreSrcsCompatible(Tuple *a, Tuple *b, long offset, Chaintbl &chain)
 {
-    if (!hasDefinition(b) || !hasDefinition(a))
+    if (IsPhysReg(b)) {
+        if (!IsPhysReg(b) || !IsPhysReg(a))
+            return 0;
+        Tuple *db = SsaDef(b);
+        if (!db)
+            return 0;
+        Tuple *da = SsaDef(a);
+        if (!da)
+            return 0;
+        int count = UseCount(&tls_0, db);
+        if (count != UseCount(&tls_0, da))
+            return 0;
+        if (chain.elementSize * count < chain.minSize || db == da)
+            return 1;
         return 0;
-    Tuple *db = b->ud_link;
-    Tuple *da = a->ud_link;
-    int count = tls_114cc[db->field_14 >> 2].count;
-    if (count != tls_114cc[da->field_14 >> 2].count)
-        return 0;
-    if (chain.elementSize * count < chain.minSize)
-        return 0;
-    if (db == da)
-        return 1;
-    long offA, offB;
-    if (!PpSsaIsMemLeaf(da, &offA))
-        return 0;
-    if (!PpSsaIsMemLeaf(db, &offB))
-        return 0;
-    if (MscIsFloatOrVectorConstant(da, 0) && MscIsFloatOrVectorConstant(db, 0))
-        return 0;
-    if (!PpSsaAreMemsCompatible(da, db, chain.minSize))
-        return 0;
-    return offset == offA - offB;
+    } else {
+        long offA, offB;
+        if (!PpSsaIsMemLeaf(a, &offA) || !PpSsaIsMemLeaf(b, &offB))
+            return 0;
+        if (!(MscIsFloatOrVectorConstant(a, 0) && MscIsFloatOrVectorConstant(b, 0))) {
+            if (!PpSsaAreMemsCompatible(a, b, chain.minSize))
+                return 0;
+            if (offset != offA - offB)
+                return 0;
+        }
+    }
+    return 1;
 }

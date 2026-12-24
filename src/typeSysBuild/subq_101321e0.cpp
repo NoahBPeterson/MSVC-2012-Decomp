@@ -1,5 +1,4 @@
-// build: ltcg
-// @ 0x101321e0 open 71% schedule: _Done compare sunk after _Insert (this/_Last/_First in ebx/edi/esi, not edi/esi/eax); frame needs align on
+// @ 0x101321e0 forced frame align on
 // Library unordered_multimap member from typeSysBuild.obj:
 // std::_Hash<std::_Umap_traits<unsigned int, unsigned int,
 //     std::_Uhash_compare<unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int> >,
@@ -47,8 +46,10 @@ public:
     reference operator*() const
         { return (_Ptr->_Myval); }
 
-    bool operator==(const _Myiter &_Right) const
-        { return (_Ptr == _Right._Ptr); }        // inlined in the original
+    // Inlined in the original. The __assume after the compare keeps the result a value of its own,
+    // so _Reinsert holds it in bl over the _Insert call as the original does.
+    __forceinline bool operator==(const _Myiter &_Right) const
+        { bool _Same = _Ptr == _Right._Ptr; __assume(this != 0); return _Same; }
     __declspec(noinline) bool operator!=(const _Myiter &) const;
 
     _Nodeptr _Ptr;                              // pointer to node

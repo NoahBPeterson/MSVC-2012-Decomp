@@ -17,4 +17,15 @@ ecg/complexity_counter.cpp  ??Y?$AccessControlledBase@_KVValidateNoWorkerWrite@@
 ecg/queries.cpp  ?ECGInvasionAnalysisProcessGlobals@@YIXXZ  101a0bf0
 ecg/queries.cpp  ?ECGAddUnknownVirtualCallee@@YIXPAUtagCALLGRAPHNODE@@G@Z  101acc90
 ecg/inline.cpp  ?LTCGCanSpeculativelyInline@@YIHPAVTuple@@@Z  101c1120
+ecg/subq_101c18c0.cpp  ?erase@?$_Tree@V?$_Tset_traits@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@VCallGraphNodeSymbolPairLess@@V?$UTCPoolAllocator@$07U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@std@@@std@@@2@V32@@Z  101c18c0  ltcg
 ecg/subq_101c1b90.cpp  ?erase@?$_Tree@V?$_Tset_traits@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@$0A@@std@@@std@@QAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@PAVLISTER_BUFFER@@@std@@@std@@@2@V32@@Z  101c1b90  ltcg
+ecg/initializers.cpp  sub_10256280  10256280
+ecg/initializers.cpp  sub_10256290  10256290
+ecg/initializers.cpp  sub_102562a0  102562a0
+ecg/initializers.cpp  sub_102562b0  102562b0
+ecg/initializers.cpp  sub_102562c0  102562c0
+ecg/initializers.cpp  sub_102562d0  102562d0
+ecg/initializers.cpp  sub_102562e0  102562e0
+ecg/initializers.cpp  sub_10256300  10256300
+ecg/initializers.cpp  sub_10256310  10256310
+ecg/initializers.cpp  sub_10256320  10256320

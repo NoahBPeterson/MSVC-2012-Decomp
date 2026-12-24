@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100ee1e0  open  90% regalloc: hasBody/name stack slots swapped (hasBody -8 vs -4, name -4 vs -8) and len kept in edi where the original spills it to -0xc; flags and-then-or (original or-then-and); dead 3rd arg of pstrconcatdup pushed from eax vs ecx; the profiled build's cold blocks sit in our hot path
 100ee690  open  87%

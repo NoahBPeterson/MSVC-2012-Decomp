@@ -1,5 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 memallo/pool_cleanup.cpp  ?freelst@@YIXPAUMEMALLO@@PAUpool_header@@@Z  10060090  0,1,2,7,8,9,10,11,12,3,4,6,5; speed off; copyprop L6#1 off
+memallo/freemem.cpp  ?freemem@@YIXW4tagMEMPOOL@@@Z  10065f50  counts entry=10 fill L11#1=20/1; copyprop L9#1 off; reg _prev$1 ecx
 memallo/release.cpp  ?realfreefreedpools@@YIXXZ  100fb350  0,2,1; counts entry=1000 bi@5.0=0:0:0 fill; speed off; spill t130
 memallo/pool_cleanup.cpp  ?realfreeallpools@@YIXPAUMEMALLO@@@Z  100fb4b0  0,1,4,5,2,3
 memallo/getpool.cpp  ?GetPool@MEMALLO@@SIPAUpool@@XZ  10109380  0,2,1

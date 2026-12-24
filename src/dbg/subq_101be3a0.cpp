@@ -1,27 +1,36 @@
-// @ 0x101be3a0 open 78% inline: iterator == and _Destroy_if_not_nil inlined; LTCG whole-program choices differ
-// std::_Tree::_Insert_nohint for the symbol offsets map (dbg.obj).
 // build: ltcg
+// @ 0x101be3a0 exact
+// Library map member from dbg.obj: _Tree<_Tmap_traits<tagSYMBOL *, vector<unsigned long>, ...> >::_Insert_nohint.
 #define _HAS_EXCEPTIONS 0
 #include "pool.h"
 #include <map>
 #include <vector>
 
 struct tagSYMBOL;
+typedef std::vector<unsigned long> SymbolOffsets;
+typedef std::pair<tagSYMBOL *const, SymbolOffsets> SymbolOffsetsEntry;
+typedef std::_Tree_val<std::_Tree_simple_types<SymbolOffsetsEntry> > SymbolOffsetsVal;
+typedef std::_Tree<std::_Tmap_traits<tagSYMBOL *, SymbolOffsets, std::less<tagSYMBOL *>,
+    UTCPoolAllocator<4, std::pair<tagSYMBOL *, SymbolOffsets> >, false> > SymbolOffsetsTree;
 
 namespace std {
-// The comparator stays an out-of-line call in the original.
-template<> struct less<tagSYMBOL *> {
-    __declspec(noinline) bool operator()(tagSYMBOL *const &, tagSYMBOL *const &) const;
-};
-}
-
-typedef std::vector<unsigned long> SymbolOffsets;
-typedef std::map<tagSYMBOL *, SymbolOffsets, std::less<tagSYMBOL *>,
-                 UTCPoolAllocator<4, std::pair<tagSYMBOL *, SymbolOffsets> > > SymbolOffsetsMap;
-
-// Instantiates _Insert_nohint<pair<tagSYMBOL *const, SymbolOffsets> &, _Tree_node *>
-// through the value_type insert overload, as in the original.
-void offsets_insert(SymbolOffsetsMap &_Map, tagSYMBOL *_Key, const SymbolOffsets &_Val)
+// Calls in the original.
+template<> __declspec(noinline) bool less<tagSYMBOL *>::operator()(tagSYMBOL *const &left, tagSYMBOL *const &right) const
 {
-    _Map.insert(std::make_pair(_Key, _Val));
+    return left < right;
 }
+template<> __declspec(noinline) bool _Tree_const_iterator<SymbolOffsetsVal>::operator==(
+    const _Tree_const_iterator<SymbolOffsetsVal> &) const;
+template<> __declspec(noinline) void SymbolOffsetsTree::_Destroy_if_not_nil(SymbolOffsetsTree::_Nodeptr node)
+{
+    // A stand-in: the original destroys the node's vector. What matters here is that it reads only the node.
+    if (node->_Myval.second._Myfirst) {
+        node->_Myval.second._Myfirst = 0;
+        node->_Myval.second._Mylast = 0;
+        node->_Myval.second._Myend = 0;
+    }
+}
+}
+
+template class std::map<tagSYMBOL *, SymbolOffsets, std::less<tagSYMBOL *>,
+    UTCPoolAllocator<4, std::pair<tagSYMBOL *, SymbolOffsets> > >;

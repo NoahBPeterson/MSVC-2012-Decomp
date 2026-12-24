@@ -18,6 +18,7 @@ cgintrin/cgiinvlpg.cpp  ?CgiInvlpg@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024b150
 cgintrin/cgilidtsidt.cpp  ?CgiLidtSidt@@YIPAVTuple@@PAV1@KPAPAV1@@Z  1024b430
 cgintrin/cgiloadprecolored.cpp  ?CgiLoadPrecolored@@YIPAVTuple@@KVTupleType@@PAV1@1@Z  1024b4e0
 cgintrin/ordering.cpp  ?CgiLockAdd@@YIPAVTuple@@KPAV1@PAPAV1@@Z  1024b580
+cgintrin/other.cpp  ?CgiLockCmpXchg128@@YIPAVTuple@@PAV1@PAPAV1@H@Z  1024b630
 cgintrin/expand.cpp  ?CgiMemcmpReplaceMemcmpDst@@YIXPAVTuple@@0@Z  1024d5f0
 cgintrin/memcmpzero.cpp  ?CgiMemcmpReturnZero@@YIPAVTuple@@PAV1@@Z  1024d690  ltcg
 cgintrin/movs.cpp  ?CgiMovs@@YIPAVTuple@@VTupleType@@PAV1@PAPAV1@@Z  1024d7d0  ltcg
@@ -40,3 +41,28 @@ cgintrin/vm.cpp  ?CgiVmInstrWithDstAndSrc@@YIPAVTuple@@PAV1@KPAPAV1@@Z  1024fb30
 cgintrin/vm.cpp  ?CgiVmRead@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024fbf0
 cgintrin/vm.cpp  ?CgiVmWrite@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024fc60
 cgintrin/cgiwritefsgsbase.cpp  ?CgiWriteFSGSBase@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024ff40
+cgintrin/initializers.cpp  sub_10296ba0  10296ba0
+cgintrin/initializers.cpp  sub_10296bb0  10296bb0
+cgintrin/initializers.cpp  sub_10296bc0  10296bc0
+cgintrin/initializers.cpp  sub_10296bd0  10296bd0
+cgintrin/initializers.cpp  sub_10296be0  10296be0
+cgintrin/initializers.cpp  sub_10296bf0  10296bf0
+cgintrin/initializers.cpp  sub_10296c00  10296c00
+cgintrin/initializers.cpp  sub_10296c10  10296c10
+cgintrin/initializers.cpp  sub_10296c20  10296c20
+cgintrin/initializers.cpp  sub_10296c30  10296c30
+cgintrin/initializers_lane10.cpp  sub_10296c40  10296c40
+cgintrin/initializers_lane10.cpp  sub_10296c50  10296c50
+cgintrin/initializers_lane10.cpp  sub_10296c60  10296c60
+cgintrin/initializers_lane10.cpp  sub_10296c70  10296c70
+cgintrin/initializers_lane10.cpp  sub_10296c80  10296c80
+cgintrin/initializers_lane10.cpp  sub_10296c90  10296c90
+cgintrin/initializers_lane10.cpp  sub_10296ca0  10296ca0
+cgintrin/initializers_lane10.cpp  sub_10296cb0  10296cb0
+cgintrin/initializers_lane10.cpp  sub_10296cc0  10296cc0
+cgintrin/initializers_lane10.cpp  sub_10296cd0  10296cd0
+cgintrin/initializers_lane10.cpp  sub_10296ce0  10296ce0
+cgintrin/initializers_lane10.cpp  sub_10296cf0  10296cf0
+cgintrin/initializers_lane10.cpp  sub_10296d00  10296d00
+cgintrin/initializers_lane10.cpp  sub_10296d10  10296d10
+cgintrin/initializers_lane11.cpp  sub_10296d20  10296d20

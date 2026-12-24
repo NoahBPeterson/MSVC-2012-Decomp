@@ -32,7 +32,7 @@ Tuple *__fastcall FgGetInterfInfoToMerge(Tuple *t1, Tuple *t2)
     return result;
 }
 
-// @ 0x10178800 open 95% layout: backward scans and the separate source and destination chains
+// @ 0x10178800 forced 0,1,3,4,5,7,11,12,13,33,34,9,10,17,18,20,21,22,23,25,26,28,2,29,30,35,8,14,16,19,24,31,27,32/6,15; frame align pad; reg _a$1 edi; reg _b$1 esi; counts entry=1000 bi@1.0=0:0:0 fill; speed off
 void __fastcall FgMergeInterferenceInfo(Tuple *first, Tuple *a, Tuple *second, Tuple *b, Tuple *stop)
 {
     while (a && b) {
@@ -44,18 +44,20 @@ void __fastcall FgMergeInterferenceInfo(Tuple *first, Tuple *a, Tuple *second, T
             break;
 
         Tuple *list = FgGetInterfInfoToMerge(a->dst, b->dst);
+        Tuple *item = list;
         while (list) {
-            Tuple *item = list;
-            list = item->next;
+            list = list->next;
             item->next = 0;
             Tuple::AppendDst(b, item);
+            item = list;
         }
         list = FgGetInterfInfoToMerge(a->src, b->src);
+        item = list;
         while (list) {
-            Tuple *item = list;
-            list = item->next;
+            list = list->next;
             item->next = 0;
             Tuple::AppendSrc(b, item);
+            item = list;
         }
         while ((a->kind == 0x1a || a->kind == 0x16) && a != first)
             a = a->prev;

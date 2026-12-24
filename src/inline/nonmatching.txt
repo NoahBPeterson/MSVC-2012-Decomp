@@ -22,7 +22,6 @@
 1017c9f0  open  83%
 1018e810  open  layout: the profiled cold blocks and the TLS current-scope swap do not match byte-exactly
 10191ac0  open  65% regalloc: case bodies follow the 2005 source adapted to the 2012 helpers, so register roles, EquivType/SymMakeEquiv call shapes and the frame (0x10 here vs 0xc) differ; block order follows the profile
-10192070  open  95% regalloc: c2 keeps the callee, the argument and the loop tuple in other registers and slots (same frame); the profile block order and cold piece are not reproduced
 10192620  open  other: the tree-kill tests and the early-out flag checks do not match byte-exactly
 10193b00  open  layout: whole body present; the TLS-dependent compare and the tree-walk fallback live in cold blocks
 10197df0  open  65% layout: whole body present; the range-overlap and source-list probes live in the original's cold area
