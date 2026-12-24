@@ -1,51 +1,238 @@
-// Combine the arguments of an MM intrinsic using the unpack form (cgintrin.obj).
-// @ 0x1014cba0 open 3%
-struct TupleType {
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(unsigned b) : bits(b) {}
-    static bool __fastcall EquivType(TupleType *a, TupleType *b);
+// Combines the arguments of _mm_set_* and _mm256_set_*: each goes into a register, and unpacks join them two by two.
+enum tagMEMPOOL { MEMPOOL_0 = 0 };
+enum TyBaseType { FloatType = 5, XmmFloatType = 0xc, XmmDoubleType = 0xd, XmmIntType = 0xe };
+enum TyFEAlign { DefaultAlign = 0 };
+
+class TupleType {
+    __declspec(noalias) void Init(TyBaseType, unsigned short size, TyFEAlign);
+public:
+    union {
+        unsigned bits;                              // bits 0..11: the size, bits 12..16: the base type
+        unsigned short lowBits;
+    };
+    TupleType(TyBaseType base, unsigned short size) { Init(base, size, DefaultAlign); }
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 0x1f); }
+    unsigned short Size() const { return lowBits & 0xfff; }
+    static bool EquivType(const TupleType &, const TupleType &);
 };
+
+// Defined here too, so that the compiler knows that a call of it changes nothing.
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
+{
+    return a.bits == b.bits;
+}
+
+class Tuple;
+typedef void (*Insertion)(Tuple *, Tuple *);
+
 class Tuple {
 public:
-    char field_0[0x10];
-    TupleType type;             // +0x10
-    char field_14[0x34];
-    unsigned short intrinNum;   // +0x48
-};
-extern TupleType g_103fa5f4;
-extern TupleType g_103fa5f8;
-extern TupleType g_103fa5fc;
-extern unsigned char g_102faf5c[];
+    void *vtable;
+    Tuple *next;
+    unsigned long opcode;                           // 0x8
+    unsigned field_c;
+    TupleType type;                                 // 0x10
+    char field_14[0x1c];
+    Tuple *src;                                     // 0x30
+    Tuple *dst;
+    char field_38[0x10];
+    unsigned short intrinNum;                       // 0x48
 
-void __fastcall CgiMMCombineArgsUsingUnpack(Tuple *t, Tuple *t2, int op, Tuple **const args)
+    static Tuple *AppendSrc(Tuple *, Tuple *);
+    static Tuple *ChangeLeafType(Tuple *, TupleType);
+    static Tuple *Copy(Tuple *, tagMEMPOOL);
+    static void InsertBefore(Tuple *where, Tuple *t);
+    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Insertion, Tuple *where);
+    static Tuple *MakeInstrNoSrc(unsigned long, TupleType, Tuple *dst, Insertion, Tuple *where);
+    static Tuple *MakeIntConst(TupleType, __int64);
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
+    static Tuple *PrependDst(Tuple *, Tuple *);
+    static Tuple *UseLeaf(Tuple *);
+};
+
+struct IntrinsicInfo { unsigned flags, field_4, field_8; };
+extern const IntrinsicInfo g_102faf5c[];
+extern const int Vex_Opcodes[];           // the VEX form of each opcode
+// The types of the XMM registers' contents, of the YMM registers' contents, and of an immediate byte.
+extern TupleType g_103fa5f4, g_103fa5f8, g_103fa5fc, g_103e8184, g_103e8188, g_103e818c, g_103fa5c4;
+
+// The pairs to join, in order; the last pair is joined by the instruction itself.
+extern const signed char g_1001b2d0[];              // 2 values
+extern const signed char g_1001b2d4[];              // 4
+extern const signed char g_1003ee54[];              // 8
+extern const signed char g_1003ee64[];              // 16
+extern const signed char g_1003ee4c[];              // 4 in a YMM register
+extern const signed char g_1003ee3c[];              // 8 in a YMM register
+
+Tuple *CgiGetConstArg(Tuple *, Tuple *);
+int CgiHasAnyConstantArg(Tuple *, int count, Tuple **const args);
+void CgiMMCombineConstantArgs(Tuple *, int count, Tuple **const args, int);
+void CgiReverseArgs(Tuple **const args, int count);
+unsigned long LoMoveOpcode(TupleType);
+Tuple *LoMakeTmpVarReg(TupleType);
+unsigned long MapOpcode(unsigned long);
+
+// Whether a type is one of the integers; the mask stays in a local, as c2 keeps the `and`.
+static __forceinline int IsInteger(const TupleType &type)
 {
-    TupleType type = t->type;
-    unsigned short intrin = t2->intrinNum;
-    if (TupleType::EquivType(&type, &g_103fa5f4))
-        return;
-    if (TupleType::EquivType(&type, &g_103fa5f8))
-        return;
-    if (TupleType::EquivType(&type, &g_103fa5fc))
-        return;
-    int count = 0;
-    int kind = 0;
-    (void)kind;
-    if (intrin == 0x317) {
-        // ...
-    } else if (intrin > 0x1ff) {
-        if (intrin <= 0x2ae) {
-            // ...
-        } else if (intrin == 0x30d) {
-            int kind = 0x1fa;
-            unsigned char *tbl = g_102faf5c;
-            count = 4;
-            if (*(unsigned *)(tbl + intrin * 0xc) & 0x400)
-                return;
-        }
+    int mask = (1 << type.BaseType()) & 0x1e;
+    return mask;
+}
+
+// A float, or an XMM register of them.
+static __forceinline int IsFloatOrXmm(const TupleType &type)
+{
+    TyBaseType base = type.BaseType();
+    return base == FloatType || TupleType::EquivType(type, g_103fa5f4) || base == XmmFloatType && type.Size() <= 16 ||
+           TupleType::EquivType(type, g_103fa5f8) || base == XmmDoubleType && type.Size() <= 16;
+}
+
+// @ 0x1014cba0 open 87%
+void CgiMMCombineArgsUsingUnpack(Tuple *instr, Tuple *call, int, Tuple **const args)
+{
+    Tuple *values[32];
+    Tuple *constants[32];
+    int number = call->intrinNum;
+    TupleType type = instr->type;
+    int wide;
+    if (TupleType::EquivType(type, g_103fa5f4) || TupleType::EquivType(type, g_103fa5f8) ||
+        TupleType::EquivType(type, g_103fa5fc)) {
+        wide = 1;
+        type = TupleType(type.BaseType(), 16);
+    } else
+        wide = 0;
+
+    unsigned long opcode;
+    const signed char *pairs;
+    int count;
+    switch (number) {
+    case 0x1fe: case 0x1ff:
+        opcode = 0x2ab;
+        pairs = g_1001b2d4;
+        count = 4;
+        break;
+    case 0x2ad: case 0x2ae:
+        opcode = 0x2aa;
+        pairs = g_1001b2d0;
+        count = 2;
+        break;
+    case 0x30d: case 0x316:
+        opcode = 0x1fa;
+        pairs = g_1001b2d4;
+        count = 4;
+        break;
+    case 0x30e: case 0x317:
+        opcode = 0x1fc;
+        pairs = g_1003ee54;
+        count = 8;
+        break;
+    case 0x30f: case 0x318:
+        opcode = 0x1f9;
+        pairs = g_1003ee64;
+        count = 16;
+        break;
+    case 0x546:
+        opcode = 0x1fb;
+        pairs = g_1001b2d0;
+        count = 2;
+        break;
+    case 0x839: case 0x83f:
+        opcode = 0x3e6;
+        pairs = g_1003ee4c;
+        count = 4;
+        break;
+    case 0x83a: case 0x840:
+        opcode = 0x3e7;
+        pairs = g_1003ee3c;
+        count = 8;
+        break;
+    default:
+        __assume(0);
     }
-    (void)op;
-    (void)args;
-    (void)kind;
-    (void)count;
+    if (g_102faf5c[number].flags & 0x400)
+        CgiReverseArgs(args, count);
+
+    // Two constants that make a pair are joined here and now.
+    int hasConstants;
+    if (count == 4 && CgiHasAnyConstantArg(instr, count, args)) {
+        hasConstants = 1;
+        for (int i = 0; i < 4; i++)
+            constants[i] = CgiGetConstArg(instr, args[i]);
+        const signed char *pair = pairs;
+        for (int i = 0; i < 2; i++) {
+            if (!constants[pair[0]] || !constants[pair[1]]) {
+                constants[pair[0]] = 0;
+                constants[pair[1]] = 0;
+            }
+            pair += 2;
+        }
+    } else
+        hasConstants = 0;
+
+    for (int i = 0; i < count; i++) {
+        if (hasConstants && constants[i])
+            continue;
+        Tuple *arg = args[i];
+        int size = arg->type.Size();
+        if (IsInteger(arg->type) && size < 4) {
+            unsigned long extend = size == 2 ? 0x162 : 0x160;
+            TupleType wider(arg->type.BaseType(), 4);
+            Tuple *extended = LoMakeTmpVarReg(wider);
+            Tuple::MakeUnary(extend, wider, extended, arg, Tuple::InsertBefore, instr);
+            arg = extended;
+            size = 4;
+        }
+        TupleType argType = arg->type;
+        Tuple *value;
+        if (IsFloatOrXmm(argType)) {
+            TupleType moved(FloatType, size);
+            unsigned long move = LoMoveOpcode(moved);
+            if (wide)
+                move = Vex_Opcodes[move];
+            value = LoMakeTmpVarReg(moved);
+            Tuple::MakeUnary(move, moved, value, arg, Tuple::InsertBefore, instr);
+            value = Tuple::Copy(value, MEMPOOL_0);
+            Tuple::ChangeLeafType(value, type);
+        } else {
+            unsigned long move = LoMoveOpcode(TupleType(XmmIntType, size));
+            if (wide)
+                move = Vex_Opcodes[move];
+            value = LoMakeTmpVarReg(type);
+            Tuple::MakeUnary(move, type, value, arg, Tuple::InsertBefore, instr);
+        }
+        values[i] = value;
+    }
+
+    for (int left = count - 2; left > 0; left--) {
+        if (hasConstants && constants[pairs[1]]) {
+            Tuple *joined = LoMakeTmpVarReg(type);
+            Tuple *move = Tuple::MakeInstrNoSrc(0x13b, type, joined, Tuple::InsertBefore, instr);
+            Tuple *both[2];
+            both[0] = constants[pairs[1]];
+            both[1] = constants[pairs[0]];
+            CgiMMCombineConstantArgs(move, 2, both, 0);
+            if (wide)
+                move->opcode = MapOpcode(Vex_Opcodes[move->opcode]);
+            values[pairs[0]] = joined;
+        } else {
+            Tuple::MakeBinary(opcode, type, values[pairs[0]], values[pairs[0]], values[pairs[1]], Tuple::InsertBefore,
+                              instr);
+        }
+        pairs += 2;
+    }
+
+    const TupleType &result = instr->type;
+    if (TupleType::EquivType(result, g_103e8184) || TupleType::EquivType(result, g_103e8188) ||
+        TupleType::EquivType(result, g_103e818c)) {
+        // The halves of a YMM register: insert the second above the first.
+        Tuple::AppendSrc(instr, Tuple::UseLeaf(values[pairs[0]]));
+        Tuple::ChangeLeafType(instr->src, result);
+        Tuple::AppendSrc(instr, values[pairs[1]]);
+        Tuple::AppendSrc(instr, Tuple::MakeIntConst(g_103fa5c4, 1));
+    } else {
+        Tuple::AppendSrc(instr, values[pairs[0]]);
+        Tuple::AppendSrc(instr, values[pairs[1]]);
+    }
+    Tuple::PrependDst(instr, call->dst);
 }
