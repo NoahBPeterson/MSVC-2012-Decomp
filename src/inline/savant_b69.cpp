@@ -356,6 +356,7 @@ struct OutlinedCall {
 
 CHECKED_READ(kind)
 CHECKED_READ(definition)
+CHECKED_READ(substitute)
 static __forceinline InlSym *SymOf(Tuple *leaf)
 {
     InlSym *sym = (InlSym *)leaf->sym;
@@ -388,13 +389,11 @@ static __forceinline int IsInteger(const TupleType &type)
     __assume(mask <= 0x1e);
     return mask != 0;
 }
-static __forceinline int CountSubstitutes(tagARGMAP *map)
+static __forceinline void CountSubstitutes(tagARGMAP *map, int &count)
 {
-    int count = 0;
     for (tagARGMAP *arg = map; arg; arg = arg->next)
         if (arg->substitute)
             ++count;
-    return count;
 }
 static __forceinline void DropSubstitute(tagARGMAP *arg, int &count)
 {
@@ -420,7 +419,14 @@ static __forceinline int HasSideEffect(Tuple *t)
     return 0;
 }
 
-// @ 0x100bb180 open 79% regalloc: whole body. With counts entry=1000 fill it is 93%: registers, stack slots and block order are left
+static __forceinline int IsTemporary(Tuple *leaf)
+{
+    int temporary = KindMask(leaf, 6) && SymOf(leaf)->kind == 3;
+    _ReadWriteBarrier();
+    return temporary;
+}
+
+// @ 0x100bb180 open 80% regalloc: whole body. 96% with counts entry=1000 fill, frame align pad and about 25 registers forced; what is left: which of firstReturn, nested and labels stay in edi, edx and ecx over the loop, where the kind of a source is read again, and the block order
 int ExamineInlinee(Tuple *entry, tagARGMAP *map, Tuple **returnTuple)
 {
     int returns = 0;
@@ -432,8 +438,7 @@ int ExamineInlinee(Tuple *entry, tagARGMAP *map, Tuple **returnTuple)
     int nested = 0;
     Tuple *t = entry;
 
-    if (map)
-        count = CountSubstitutes(map);
+    CountSubstitutes(map, count);
 
     for (;;) {
         do {
@@ -448,11 +453,13 @@ int ExamineInlinee(Tuple *entry, tagARGMAP *map, Tuple **returnTuple)
                     Tuple *unused;
                     ExamineInlinee(((OutlinedCall *)t->field_3c)->info->func->flowGraph->firstBlock->firstTuple, map,
                                    &unused);
-                    count = CountSubstitutes(map);
+                    count = 0;
+                    CountSubstitutes(map, count);
                 } else if (t->opcode == 0x58d) {
                     Tuple *unused;
                     ExamineInlinee(t->inlineList, map, &unused);
-                    count = CountSubstitutes(map);
+                    count = 0;
+                    CountSubstitutes(map, count);
                 }
 
                 if (count > 0) {
@@ -509,7 +516,8 @@ int ExamineInlinee(Tuple *entry, tagARGMAP *map, Tuple **returnTuple)
                 }
 
                 for (Tuple *src = t->src; src; src = src->next) {
-                    if (src->kind == 2 && SymOf(src)->kind == 5) {
+                    unsigned char kind = src->kind;
+                    if (kind == 2 && SymOf(src)->kind == 5) {
                         if (!SymOf(src)->base->field_1c)
                             continue;
                         tagARGMAP *arg = SymOf(src)->base->argMap;
@@ -526,8 +534,11 @@ int ExamineInlinee(Tuple *entry, tagARGMAP *map, Tuple **returnTuple)
                             continue;
                         }
                         if (KindMask(value, 0x180)) {
-                            if (IsInteger(src->type) != IsInteger(arg->substitute->type) || arg->field_28)
-                                DropSubstitute(arg, count);
+                            if (IsInteger(src->type) != IsInteger(Read_substitute(arg)->type) || arg->field_28) {
+                                Tuple::Free(Read_substitute(arg));
+                                --count;
+                                arg->substitute = 0;
+                            }
                         } else if (KindMask(value, 0x18)) {
                             if (!IsInteger(src->type) || ((unsigned short)src->type.bits & 0xfff) != 4)
                                 DropSubstitute(arg, count);
@@ -538,17 +549,16 @@ int ExamineInlinee(Tuple *entry, tagARGMAP *map, Tuple **returnTuple)
                         }
                         if (arg->substitute)
                             arg->substitute->ud_link = (Tuple *)1;
-                    } else if (src->kind == 6 && (src->operandFlags & 0x100)) {
+                    } else if (kind == 6 && (src->operandFlags & 0x100)) {
                         if (src->src->kind == 2 && SymOf(src->src)->kind == 5 && SymOf(src->src)->base->field_1c) {
                             tagARGMAP *arg = SymOf(src->src)->base->argMap;
                             if (arg->substitute)
                                 DropSubstitute(arg, count);
                         }
-                    } else if (src->kind == 3 && SymOf(src)->kind == 5 && SymOf(src)->base->field_1c) {
+                    } else if (kind == 3 && SymOf(src)->kind == 5 && SymOf(src)->base->field_1c) {
                         tagARGMAP *arg = SymOf(src)->base->argMap;
                         Tuple *value = arg->substitute;
-                        if (value && ((KindMask(value, 6) && SymOf(value)->kind == 3) || KindMask(value, 0x180) ||
-                                      value->kind == 6))
+                        if (value && (IsTemporary(value) || KindMask(value, 0x180) || value->kind == 6))
                             DropSubstitute(arg, count);
                     }
                 }
