@@ -1,3 +1,4 @@
+// build: /EHs-c-
 #include "ssa.h"
 #include <list>
 #include "pool.h"
@@ -20,85 +21,74 @@ void __fastcall SsaAddAllUses(Tuple *t);
 // A phi whose sources all carry the same value is useless: it can be replaced by that value.
 extern bool __fastcall SsaIsUselessAliasedPhi(Tuple *t);
 
-typedef std::list<Tuple *, UTCPoolAllocator<33, Tuple *> > TupleList;
+struct SsaUse { Tuple **link; Tuple *instruction; };
+struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
+extern __declspec(thread) SsaDefUses *tls_114cc;
 
-// @ 0x1018a690 open other: the profile rotates the tuple walks and moves the SsaRemoveAllUses/RemoveEx rewrite to a
-// cold block; the original also uses one eagerly built list with EH_prolog, while this build needs two guarded lists.
-void __fastcall SsaPruneAliasedPhis(tagFUNC *func)
+typedef std::list<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleList;
+
+// @ 0x1018a690 open 88% inline: the list allocator constructor inlines here, with a separate _Buynode0 call and one extra frame slot
+void SsaPruneAliasedPhis(tagFUNC *func)
 {
     TupleList work;
-    TupleList pending;
-
-    // Seed: reset the visited bit on every phi and collect the useless aliased ones.
     for (tagBLOCK *block = *func->blocks; block; block = block->next) {
-        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-            t->field_24 = 0;
-            if (t->opcode == 0x529 && t->kind == 0x1a && SsaIsUselessAliasedPhi(t))
-                work.push_back(t);
+        Tuple *last = block->last;
+        for (Tuple *t = block->first->next; t != last; ) {
+            Tuple *next = t->next;
+            if (t->opcode == 0x529) {
+                t->field_24 = 0;
+                if (SsaIsUselessAliasedPhi(t))
+                    work.push_back(t);
+            } else if (t->kind != 0x1a) {
+                break;
+            }
+            t = next;
         }
     }
 
-    // Drain the worklist, rewiring the source of each removed phi.
     while (!work.empty()) {
         Tuple *phi = work.front();
         work.pop_front();
         if (phi->field_24)
             continue;
-        phi->field_24 = 1;
-
-        Tuple *src = phi->src;
         unsigned id = phi->field_34->field_14 >> 2;
-        Tuple *newSrc = 0;
-        if (src) {
-            unsigned sid = src->prev->field_14 >> 2;
-            if (sid != id) {
-                newSrc = src->prev;
-                SsaRemoveAllUses(src);
-                src->prev->next = newSrc;
+        Tuple *replacement = 0;
+        for (Tuple *src = phi->src; src; src = src->next) {
+            if ((src->prev->field_14 >> 2) != id) {
+                replacement = src->prev;
+                break;
             }
-            src = src->next;
         }
-        while (src) {
-            unsigned sid = src->prev->field_14 >> 2;
-            if (sid != id) {
-                if (!newSrc)
-                    newSrc = src->prev;
-                else if (newSrc->prev->field_14 >> 2 != sid) {
-                    Tuple *phiDef = newSrc->prev;
-                    if (phiDef->opcode == 0x529 && !phiDef->field_24 &&
-                        SsaIsUselessAliasedPhi(phiDef)) {
-                        pending.push_back(phiDef);
-                        SsaAddAllUses(phiDef);
-                    }
-                }
+
+        // Rebuilding a use list may replace the entry at the current position.
+        for (unsigned i = 0; i < tls_114cc[id].count; ) {
+            SsaUse u = tls_114cc[id].list[i];
+            if (u.instruction != phi) {
+                SsaRemoveAllUses(u.instruction);
+                (*u.link)->prev = replacement;
+                if (u.instruction->opcode == 0x529 && !u.instruction->field_24 &&
+                    SsaIsUselessAliasedPhi(u.instruction))
+                    work.push_back(u.instruction);
+                SsaAddAllUses(u.instruction);
             }
-            src = src->next;
+            if (tls_114cc[id].list[i].link == u.link)
+                ++i;
         }
-        Tuple::RemoveEx(phi);
-        while (!pending.empty()) {
-            work.push_back(pending.front());
-            pending.pop_front();
+        phi->field_24 = 1;
+    }
+
+    // Delay unlinking until all dependent phis have been visited.
+    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+        Tuple *last = block->last;
+        for (Tuple *t = block->first->next; t != last; ) {
+            Tuple *next = t->next;
+            if (t->opcode == 0x529) {
+                if (t->field_24)
+                    Tuple::RemoveEx(t);
+            } else if (t->kind != 0x1a) {
+                break;
+            }
+            t = next;
         }
     }
-    work.clear();
 }
-
-// A pair recorded while walking a copy chain: the tuple to fix and the use that led to it.
-struct SymList {
-    SymList *next;              // 0x00
-    Tuple *first;               // 0x04
-    Tuple *second;              // 0x08
-};
-
-extern "C" SymList *__fastcall MscListNew(unsigned pool, SymList **head);
-extern "C" void __fastcall freemem(unsigned pool);
-extern "C" void __fastcall Remove(Tuple *t);
-extern int RegAttrib[];
-extern __declspec(thread) struct PruneState {
-    char field_0[8];
-    int flag_114c0;
-} *tls_pruneState;
-
-void __fastcall SsaClearPhiVisited(tagFUNC *func);
-
-void __fastcall SsaPrunePhis(tagFUNC *func);

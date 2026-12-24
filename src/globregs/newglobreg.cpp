@@ -14,21 +14,19 @@ struct tagSYM {
     tagSYM *canonical;                      // 0x3c
     char pad_40[0x24];
 };
+#pragma pack(push, 4)
 struct tagSBV {
     unsigned base;
-    unsigned low;
-    unsigned high;
+    unsigned __int64 bits;
     tagSBV *next;
 };
+#pragma pack(pop)
 struct tagBV {
     tagSBV *head;
     signed char pool;
 };
 extern const int RegClass[];
-struct BitMask {
-    unsigned low, high;
-};
-extern const BitMask BIT_masks[];
+extern const unsigned __int64 BIT_masks[64];
 struct TlsState {
     char pad_0[0xca20];
     tagSYM *byNumber[1024];                    // 0xca20
@@ -38,48 +36,51 @@ struct TlsState {
     char pad_df24[0x74];
     unsigned counter;                          // 0xdf98
 };
-extern int tls_index;
-extern "C" unsigned long __readfsdword(unsigned long offset);
+extern __declspec(thread) TlsState tls_0;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagSBV *__fastcall SbvAlloc(tagBV *set);
 
-static __forceinline void SetBit(tagBV *set, unsigned number)
+// The word that holds `base`, added in front of the first larger one if the set has none.
+static __forceinline tagSBV *WordOf(tagBV *set, unsigned base)
 {
-    unsigned base = number & ~63u;
     tagSBV **link = &set->head;
     tagSBV *block = *link;
     while (block) {
-        if (block->base >= base)
+        if (block->base >= base) {
+            if (block->base == base)
+                return block;
             break;
+        }
         link = &block->next;
         block = *link;
     }
-    if (!block || block->base != base) {
-        block = SbvAlloc(set);
-        block->base = base;
-        block->next = *link;
-        *link = block;
-    }
-    unsigned bit = number & 63;
-    block->low |= BIT_masks[bit].low;
-    block->high |= BIT_masks[bit].high;
+    block = SbvAlloc(set);
+    block->base = base;
+    block->next = *link;
+    *link = block;
+    return block;
 }
 
-// @ 0x10188eb0 open 85% regalloc: one fewer spill, free-list load shared with the test and cold paths inline
+static __forceinline void SetBit(tagBV *set, unsigned number)
+{
+    tagSBV *word = WordOf(set, number & ~63u);
+    word->bits |= BIT_masks[number & 63];
+}
+
+// @ 0x10188eb0 forced 0,2,4,5,6,9,12,7,8,10,11,3,1; cse L6#5 off; reg _node$1#1 edi; prio _set$1 last
 tagSYM *__fastcall GrgNewGlobreg(tagSYM *sym)
 {
     if (sym->canonical)
         sym = sym->canonical;
-    TlsState *tls = ((TlsState **)__readfsdword(0x2c))[tls_index];
     tagSYM *node;
-    if (tls->freeGlobreg != 0) {
-        node = tls->freeGlobreg;
-        tls->freeGlobreg = node->next;
+    if (tls_0.freeGlobreg != 0) {
+        node = tls_0.freeGlobreg;
+        tls_0.freeGlobreg = node->next;
     } else {
         node = (tagSYM *)getmem(0xf, sizeof(tagSYM));
-        node->number = tls->counter;
-        ++tls->counter;
+        node->number = tls_0.counter;
+        ++tls_0.counter;
     }
     node->flags |= 1;
     node->source = sym;
@@ -87,11 +88,11 @@ tagSYM *__fastcall GrgNewGlobreg(tagSYM *sym)
     node->kind = 2;
 
     unsigned number = node->number;
-    tagBV *set = tls->byClass[RegClass[(sym->type >> 12) & 31]];
+    tagBV *set = tls_0.byClass[RegClass[(sym->type >> 12) & 31]];
     SetBit(set, number);
 
     unsigned bucket = node->number & 1023;
-    node->next = tls->byNumber[bucket];
-    tls->byNumber[bucket] = node;
+    node->next = tls_0.byNumber[bucket];
+    tls_0.byNumber[bucket] = node;
     return node;
 }

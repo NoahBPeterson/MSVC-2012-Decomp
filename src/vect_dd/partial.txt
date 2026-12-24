@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-100ec300  -  0% partial: only the signature (private static __fastcall member) is pinned; the Banerjee bound computation is not reproduced

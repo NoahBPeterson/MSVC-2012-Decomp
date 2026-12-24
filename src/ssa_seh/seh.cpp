@@ -71,14 +71,14 @@ __declspec(noinline) int __fastcall SsaTryRegionLCA(Tuple *t1, Tuple *unused, Tu
     return 0;
 }
 
-// @ 0x101e53b0 forced 0,2,3,4,1,5
+// @ 0x101e53b0 exact
 int __fastcall SsaReachesThroughHandler(tagREGION *a, tagREGION *b, tagREGION *c)
 {
-    if (RgnFindContainingHandler(b) != c)
-        return 1;
-    if (RgnIs1DominatedBy2(b, c) && !RgnIs1DominatedBy2(a, c))
-        return 1;
-    return 0;
+    if (RgnFindContainingHandler(b) == c) {
+        if (!RgnIs1DominatedBy2(b, c) || RgnIs1DominatedBy2(a, c))
+            return 0;
+    }
+    return 1;
 }
 
 // @ 0x101e4d40 exact

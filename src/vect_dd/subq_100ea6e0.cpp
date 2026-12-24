@@ -1,105 +1,124 @@
-// Computing whether two references have equal positions: intersects the loop
-// bound coefficients of each dimension, walking the 2-bit direction fields.
-#include "tuple.h"
-
+// Equal loop indices. The signed coefficient difference determines the endpoint.
 class Tuple;
 struct tagDDReference;
-
-extern __declspec(thread) bool tls_f5d6; // overflow during dependence analysis
-
-class DDSafeIntException {
-public:
-    static void Overflow();
-};
+class DDSafeIntException;
+struct DependenceState { char field_0[0xf5d6]; bool overflow; };
+extern __declspec(thread) DependenceState tls_0;
 
 namespace msl { namespace utilities {
-enum SafeIntError { Success, Overflow };
-
 template<class T, class Policy> class SafeInt {
     T value;
 public:
     SafeInt(T n) : value(n) {}
-    SafeInt(const SafeInt &other) : value(other.value) {}
     T Value() const { return value; }
     SafeInt operator-() const;
     SafeInt operator+(SafeInt) const;
     SafeInt operator-(SafeInt) const;
     SafeInt operator*(SafeInt) const;
-    template<class U> SafeInt &operator=(const U &);
-    template<class U> SafeInt operator+(U) const;
-    template<class U> SafeInt operator-(U) const;
     template<class U> SafeInt operator*(U) const;
-    template<class U> bool operator<=(U) const;
     template<class U> bool operator>=(U) const;
 };
+template<class U, class T, class Policy> SafeInt<T, Policy> operator+(U, SafeInt<T, Policy>);
 }}
 
 typedef msl::utilities::SafeInt<int, DDSafeIntException> Coeff;
 
+// The checked difference is evaluated both for its sign and for its contribution.
+#define POSITIVE_PART(x) ((x) >= 0 ? (x) : Coeff(0))
+#define NEGATIVE_PART(x) ((x) >= 0 ? Coeff(0) : -(x))
+
 class DataDependence {
-private:
-    static void __fastcall DD_ComputePositionEqual(
-        int dim, unsigned int directionBits, Coeff *posA, Coeff *posB,
-        Coeff * const lo1, Coeff * const hi1, Coeff * const lo2, Coeff * const hi2,
-        int common, Tuple ** const loops, tagDDReference *ref1, tagDDReference *ref2);
+    static int DD_ExtractLoopBoundCoeff(int, int, bool, int, Tuple *[], tagDDReference *, tagDDReference *);
+    static void DD_ComputePositionEqual(int, unsigned, Coeff *, Coeff *, Coeff *const, Coeff *const, Coeff *const,
+                                        Coeff *const, int, Tuple **const, tagDDReference *, tagDDReference *);
 };
 
-int __fastcall DD_ExtractLoopBoundCoeff(int level, int index, bool upper, int common,
-                                       Tuple *loops[], tagDDReference *ref1, tagDDReference *ref2);
-
-// @ 0x100ea6e0 open 45% frame: the expression chains and the per-dimension direction dispatch are approximated; the original reuses its SafeInt temporary slots (0x44-byte frame) where this source needs 0x70, and the peeled loop variants differ
+// @ 0x100ea6e0 open 92% frame: the checked expressions and branch placement use different stack slots
 void DataDependence::DD_ComputePositionEqual(
-    int dim, unsigned int directionBits, Coeff *posA, Coeff *posB,
-    Coeff * const lo1, Coeff * const hi1, Coeff * const lo2, Coeff * const hi2,
-    int common, Tuple ** const loops, tagDDReference *ref1, tagDDReference *ref2)
+    int level, unsigned directions, Coeff *low, Coeff *high,
+    Coeff *const lowSource, Coeff *const lowSink, Coeff *const highSource, Coeff *const highSink,
+    int common, Tuple **const loops, tagDDReference *source, tagDDReference *sink)
 {
-    Coeff c1 = DD_ExtractLoopBoundCoeff(dim, 0, false, common, loops, 0, 0);
-    Coeff c2 = DD_ExtractLoopBoundCoeff(dim, 0, true, common, loops, 0, 0);
-    Coeff zero = 0;
+    Coeff lower = DD_ExtractLoopBoundCoeff(level, 0, false, common, loops, source, sink);
+    Coeff upper = DD_ExtractLoopBoundCoeff(level, 0, true, common, loops, source, sink);
+    tls_0.overflow = false;
+    *low = *low - NEGATIVE_PART(lowSource[level] - lowSink[level]) * upper
+        + POSITIVE_PART(lowSource[level] - lowSink[level]) * lower;
+    if (tls_0.overflow)
+        *low = Coeff((int)0x80000000);
+    tls_0.overflow = false;
+    *high = *high + POSITIVE_PART(highSource[level] - highSink[level]) * upper
+        - NEGATIVE_PART(highSource[level] - highSink[level]) * lower;
+    if (tls_0.overflow)
+        *high = Coeff(0x7fffffff);
 
-    tls_f5d6 = false;
-
-    if (-lo1[dim] <= hi1[dim]) {
-        if (-lo1[dim] <= hi1[dim]) {
-            *posA = -*posA + zero * c2 + lo1[dim] * c1;
-            *posB = -*posB + zero * c2 + hi1[dim] * c1;
-        } else {
-            zero = 0;
-        }
-    } else {
-        zero = 0;
+    // Accumulate each endpoint's signed movement over the outer dimensions.
+    // Its sign selects the source or sink array for that endpoint.
+    int lowerDelta = 0, upperDelta = 0;
+    for (int i = 1; i < level; ++i) {
+        Coeff lo = DD_ExtractLoopBoundCoeff(level, i, false, common, loops, source, sink);
+        Coeff hi = DD_ExtractLoopBoundCoeff(level, i, true, common, loops, source, sink);
+        unsigned direction = (directions >> (2 * i)) & 3;
+        int weight = direction == 1 ? -1 : direction == 3 ? 0 : 1;
+        tls_0.overflow = false;
+        lowerDelta = (lowerDelta + lo * weight).Value();
+        if (tls_0.overflow)
+            lowerDelta = 0x7fffffff;
+        tls_0.overflow = false;
+        upperDelta = (upperDelta + hi * weight).Value();
+        if (tls_0.overflow)
+            upperDelta = 0x7fffffff;
     }
 
-    for (int i = 1, shift = 2; i < dim; i++, shift += 2) {
-        Coeff d1 = DD_ExtractLoopBoundCoeff(dim, 0, false, common, loops, 0, 0);
-        Coeff d2 = DD_ExtractLoopBoundCoeff(dim, 1, false, common, loops, 0, 0);
-        int dir = (directionBits >> shift) & 3;
-
-        tls_f5d6 = false;
-        switch (dir) {
-        case 1:
-            *posA = -*posA + zero * d2 + lo1[i] * dir;
-            if (-lo2[i] <= hi2[i]) {
-                *posB = -*posB + zero * d2 + hi1[i] * d1;
-            } else {
-                *posB = 0x7fffffff;
-            }
-            break;
-        case 3:
-            *posA = -*posA + zero * d2 + lo1[i] * dir;
-            if (-lo2[i] <= hi2[i])
-                *posB = -*posB + zero * d2 + hi1[i] * d1;
-            else
-                *posB = 0x7fffffff;
-            break;
-        default:
-            *posA = -*posA + zero * d2 + lo1[i] * dir;
-            *posB = -*posB + zero * d2 + hi1[i] * d1;
-            break;
+    if (lowerDelta > 0) {
+        for (int i = 1; i < level; ++i) {
+            Coeff bound = DD_ExtractLoopBoundCoeff(level, i, false, common, loops, source, sink);
+            tls_0.overflow = false;
+            lowSource[i] = lowSource[i] + POSITIVE_PART(lowSource[level] - lowSink[level]) * bound;
+            if (tls_0.overflow)
+                lowSource[i] = Coeff(0x7fffffff);
+            tls_0.overflow = false;
+            highSource[i] = highSource[i] - NEGATIVE_PART(highSource[level] - highSink[level]) * bound;
+            if (tls_0.overflow)
+                highSource[i] = Coeff(0x7fffffff);
         }
-        if (tls_f5d6) {
-            *posA = 0x7fffffff;
-            *posB = 0x7fffffff;
+    } else {
+        for (int i = 1; i < level; ++i) {
+            Coeff bound = DD_ExtractLoopBoundCoeff(level, i, false, common, loops, source, sink);
+            tls_0.overflow = false;
+            lowSink[i] = lowSink[i] - POSITIVE_PART(lowSource[level] - lowSink[level]) * bound;
+            if (tls_0.overflow)
+                lowSink[i] = Coeff(0x7fffffff);
+            tls_0.overflow = false;
+            highSink[i] = highSink[i] + NEGATIVE_PART(highSource[level] - highSink[level]) * bound;
+            if (tls_0.overflow)
+                highSink[i] = Coeff(0x7fffffff);
+        }
+    }
+
+    if (upperDelta > 0) {
+        for (int i = 1; i < level; ++i) {
+            Coeff bound = DD_ExtractLoopBoundCoeff(level, i, true, common, loops, source, sink);
+            tls_0.overflow = false;
+            lowSink[i] = lowSink[i] + NEGATIVE_PART(lowSource[level] - lowSink[level]) * bound;
+            if (tls_0.overflow)
+                lowSink[i] = Coeff(0x7fffffff);
+            tls_0.overflow = false;
+            highSink[i] = highSink[i] - POSITIVE_PART(highSource[level] - highSink[level]) * bound;
+            if (tls_0.overflow)
+                highSink[i] = Coeff(0x7fffffff);
+        }
+    } else {
+        for (int i = 1; i < level; ++i) {
+            Coeff bound = DD_ExtractLoopBoundCoeff(level, i, true, common, loops, source, sink);
+            tls_0.overflow = false;
+            lowSource[i] = lowSource[i] - NEGATIVE_PART(lowSource[level] - lowSink[level]) * bound;
+            if (tls_0.overflow)
+                lowSource[i] = Coeff(0x7fffffff);
+            tls_0.overflow = false;
+            highSource[i] = highSource[i] + POSITIVE_PART(highSource[level] - highSink[level]) * bound;
+            if (tls_0.overflow)
+                highSource[i] = Coeff(0x7fffffff);
         }
     }
 }

@@ -1,4 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10079f00  open  94% regalloc: the original keeps cur in ebx over the loop on the leaves, ours spills it there and gives ebx to entry. With the storage tests not volatile and speed off; cse L23#7 off; cse L23#10 off; cse L23#13 off; reg _kind$1 dl; reg _cur$1 ebx; reg _l$1 edi; reg _next$1 esi; reg _base$1 edi; prio _seen$1 last; reg _seen$1 esi forced, that spill and the block order are all that differs
 100bfa00  open  85% regalloc: every block is there; offset and table base sit in ecx/edx for the original's edx/eax, a dead store of the type (frame 0x14) is missing, and the block order differs; tried __assume accessors, one or two allocators, fit
-1021ee50  open  other: a 490-byte interference rewrite with many branches; not reproduced
+1021ee50  open  93% regalloc: the original computes the kind mask once per test and keeps it as a value; the dead argument of Remove is not loaded
