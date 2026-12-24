@@ -1,12 +1,9 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10057000  open  90% regalloc: the 0x3c frame agrees, but the entry block starts in ebx instead of edi. The build peels the first SbvTestBit in the group search and keeps cold set operations inline.
-100cc340  open  83% layout: the profile order; also `best` kept in ebx and in a slot across the type checks, and small returns 0 through a copy of ebx
+100cc340  open  83% regalloc: the best member spills to the frame across the type checks
 100cd7a0  open  88% frame: padding, and the opcode and operand scans have different spills. With frame align pad the first difference shifts from +3 to +8
 100d1e80  open  91% layout: destinations 6 and 11 duplicate the alias walk, and the frame is four bytes smaller
-100e01d0  open  92% layout: rejection loop duplicated and cold FP marking inline, type index spilled
-1016a8c0  open  96% frame: both reserve 0x28 bytes. The first block cursor spills at -0x10 instead of -0x14. The set comparison emits sete and the cold copy paths stay inline.
 1016ad10  open  86% frame: 0x38 vs 0x34 aligned frame, next cursor spilled and use target check kept inline
-1016ae80  open  83% frame: aligned frame, common-vector spill and cold tuple checks
 1016bc80  open  77% layout: line search and cold opcode exclusions
 10188c00  open  96% regalloc: the lookup keeps the chain in edi and the value in edx, opposite to the original. The hash call also sets a spare argument and the fallback alignment loop stays hot.
 10188eb0  open  85% regalloc: one fewer spill, free-list load shared with the test and cold paths inline

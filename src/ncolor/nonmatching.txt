@@ -1,24 +1,17 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10065930  open  83% layout: suffix scan, null names and parameter search have a different block order
-10066600  open  94% regalloc: the loops over the definitions and the uses keep their instruction, position and register elsewhere, and the four parts that never ran stay in the main body
-10068680  open  91% frame: the frame is now aligned but reserves 0x50 rather than 0x44 bytes, and block placement still differs
-10068d50  open  93% regalloc: definition loop now holds the state pointer, but the candidate set and both repeated-operand walks still spill differently
+10066600  open  95% regalloc: a constant 1 is held in a register in the loop over the definitions where the original compares with the number, and other registers follow from that
 100691f0  open  88% regalloc: different register assignments and block layout
 10069ad0  open  96% frame: holding the initial region through the variable-size definition array adds a spill
 10069e00  open  91% other: the compiler merges the flag tests into 0x22 and reloads the block map base. The fifth argument to NColUpdatePhysregAvail is unread.
-1006b120  open  87% regalloc: register alias extents held in registers, block count hoisted and frame 0x38 vs 0x34
 1006b660  open  89% frame: the original reserves 0x10 bytes and spills life; it keeps the tuple in edx and the destination in esi, the build the other way round
 1006b7b0  open  84% frame: padding moves the home and lock slots. The original shifts the register number before loading the overlap vector.
-10071950  open  94% layout: the frame size matches but spill slots and branches ranking gap costs differ
-100b98f0  open  86% regalloc: thread state and the source loop use different registers
-100c6830  open  91% regalloc: the second argument to NColMdGetSubreg is dead in the original. Forcing that convention alone leaves differences in the reference walk
 100c6940  open  88% regalloc: life stays in ebx and the requested size spills, the failure path also differs
 100c6a40  open  90% regalloc: the reload of end in the zone loop follows the first branch
 100c6e50  open  90% frame: the original spills the thread-local base and next load, and splits the no-reload transfer call into a cold block.
 100c7120  open  85% frame: the original reserves a padding slot. With frame align pad the save of last in ebx and the split of the clamp tests still differ
 100c78d0  open  93% regalloc: the original keeps pos in edi and the TLS base in ebx. With p set inside `if (extra && reg->kind == 1)` and the base coloured after the offsets (prio t282 16) only the null test of extra differs, a register for the memory operand
 100c7bb0  open  91% regalloc: the original keeps the TLS base in esi and spills the appearance cursor. This build uses a 0x30 frame instead of 0x2c and places the single-block shortcut before the long path.
-100c7f00  open  regalloc: the statements, their order and every load and store compare equal with registers and slots left out; what differs is NColor's region allocation, which the profile's zone weights steer: the original keeps i in edi and p in ebx, spills the TLS base to [ebp-0x14] and lends esi to lo, has 14 frame slots to our 12, and forms no lea of f68c+b*16 in the two fixpoint loops; forcing reg i=edi / p=ebx is refused past their first region (partial covers). The blocks also stand in profile order (rare arms moved after the return).
 100c8860  open  82% regalloc: range cursor and output index spill differently
 100c8a70  open  90% regalloc: the original saves esi after the type test and keeps start in it across three calls. This build saves esi up front, reloads start and uses esi for the register overlap checks.
 100c8ef0  open  90% regalloc: the original keeps the range in edi and its start in ecx. The build uses esi for the range and saves edi after the null check.
