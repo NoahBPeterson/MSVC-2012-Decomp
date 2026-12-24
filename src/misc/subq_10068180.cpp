@@ -1,73 +1,117 @@
-// @ 0x10068180 open 58% partial: the dispatch and the symbol/size walk are reconstructed, the exact constant-size checks and the YMM copy paths are not
-// MscIsFloatOrVectorConstant from misc.obj: is the tuple a float or vector constant, and of what
-// size; on success the constant's bytes are copied to out. The main path is not reconstructed.
-#include "tuple.h"
+// build: ltcg /Ob1
+// Is a leaf a float or vector constant, and what is its value? Returns the constant's size in bytes, 0 when it is none.
 #include <string.h>
 
-union tagYMMVALTYPE;
 
-extern unsigned g_103e7370;
-extern unsigned g_103e736c;
-extern unsigned g_103e7368;
+struct tagSYMBOL;
+struct s_realt {
+    double value;
+    short precision;
+};
+union tagXMMVALTYPE { unsigned __int64 lanes[2]; };
+union tagYMMVALTYPE { unsigned __int64 lanes[4]; };
 
-struct tagSYMCHAIN;
 struct tagSYM {
-    char field_0[0xc];
-    tagSYMCHAIN *field_c;                       // 0xc
-    char field_10[0x18];
-    unsigned long field_28;                     // 0x28
-};
-struct tagSYMCHAIN {
     char field_0[4];
-    tagSYM *field_4;                            // 4
+    tagSYMBOL *symbol;                              // 0x04
+    char field_8[4];
+    tagSYM *base;                                   // 0x0c, the whole object this symbol is a part of
+    char field_10[0x14];
+    int size;                                       // 0x24
+    long offset;                                    // 0x28
 };
 
-void *__fastcall MscFindFloatValue(tagSYM *sym, unsigned size, unsigned long off);
-int __fastcall MscIsXmmConst(Tuple *t, void *buf);
-int __fastcall MscGetMaximumVectorSize(int);
+class TupleType {
+public:
+    unsigned bits;                                  // the size in bits 0..11, the base type in bits 12..16
+};
 
-int __fastcall MscIsFloatOrVectorConstant(Tuple *t, tagYMMVALTYPE *out)
+class Tuple {
+public:
+    char field_0[0xc];
+    unsigned char kind;                             // 0x0c
+    char field_d[3];
+    TupleType type;                                 // 0x10
+    char field_14[0x10];
+    tagSYM *sym;                                    // 0x24
+};
+
+extern const TupleType g_103e7370, g_103e736c, g_103e7368;
+
+s_realt *MscFindFloatValue(tagSYMBOL *symbol, int size, long offset);
+tagSYMBOL *MscIsXmmConst(tagSYMBOL *symbol, tagXMMVALTYPE *value);
+tagSYMBOL *MscIsYmmConst(tagSYMBOL *symbol, tagYMMVALTYPE *value);
+int MscGetMaximumVectorSize(int isFloat);
+int __cdecl _FMcheck(double *value, short precision, int round);
+
+// The body stands here so that the link passes the arguments in registers; its marker is in fmath/fmrt_r4.cpp.
+extern "C" __declspec(noinline) int __cdecl _FMrt_r4(const s_realt *src, float *out)
 {
-    unsigned type = t->type.bits;
-    unsigned base = (type >> 12) & 0x1f;
-    unsigned size = type & 0xfff;
-    unsigned maxsize = 0x10;
+    double value = src->value;
+    *out = (float)(volatile double &)value;
+    return _FMcheck(&value, 4, 1);
+}
 
-    if (base != 5 && type != g_103e7370 && type != g_103e736c && type != g_103e7368
-        && base != 0xc && base != 0xd && base != 0xe)
+#define SIZE_OF(t) (*(unsigned short *)&(t)->type & 0xfff)
+#define BASE_OF(t) (((t)->type.bits >> 12) & 0x1f)
+
+// Whether the leaf's kind is one of the kinds in the mask.
+static __forceinline int In(unsigned kind, int kinds)
+{
+    int found = 1 << kind & kinds;
+    if (found)
+        found = 1;
+    return found;
+}
+
+// @ 0x10068180 forced 0,1,2,3,4,6,8,34,35,5,10,11,12,13,15,22,23,24,25,26,27,28,29,31,32,33,16,19,20,21,14~,17,18,9~,7,30; frame align pad; copyprop L32#4 off; reg _size$1 ebx
+int MscIsFloatOrVectorConstant(Tuple *t, tagYMMVALTYPE *out)
+{
+    int size = SIZE_OF(t);
+    int vectorSize = 16;
+    unsigned base = BASE_OF(t);
+    if (!(base == 5 || t->type.bits == g_103e7370.bits || t->type.bits == g_103e736c.bits || t->type.bits == g_103e7368.bits
+          || (base == 0xc && SIZE_OF(t) <= (unsigned short)vectorSize) || (base == 0xd && SIZE_OF(t) <= (unsigned short)vectorSize)
+          || (base == 0xe && SIZE_OF(t) <= (unsigned short)vectorSize)))
         return 0;
-    if (size > maxsize)
+    if (!In(t->kind, 6))
         return 0;
-    if (((1 << t->kind) & 6) == 0)
+    if (!t->sym)
         return 0;
-    tagSYM *sym = t->sym;
-    if (!sym)
+    tagSYMBOL *symbol = t->sym->base->symbol;
+    if (!symbol)
         return 0;
-    tagSYM *chain = sym->field_c->field_4;
-    if (!chain)
-        return 0;
-    if (size == 8) {
-        if (MscFindFloatValue(chain, size, sym->field_28) != 0)
-            return 0;
+    if (size == 8 || size == 4) {
+        s_realt *real = MscFindFloatValue(symbol, size, t->sym->offset);
+        if (real) {
+            if (size == 4) {
+                if (out)
+                    _FMrt_r4(real, (float *)out);
+            } else {
+                if (out)
+                    *(double *)out = real->value;
+            }
+            return size;
+        }
     }
-    unsigned count = (unsigned)chain->field_28;
-    if ((int)count < (int)maxsize)
+    tagSYM *sym = t->sym;
+    int length = sym->base->size;
+    int divisor = 16;       // a variable, as the original divides by it (idiv)
+    if (length < divisor || length % divisor != 0)
         return 0;
-    if (count % maxsize != 0)
+    if (length > MscGetMaximumVectorSize(1))
         return 0;
-    if ((int)count > MscGetMaximumVectorSize(1))
+    if (sym->base->offset != sym->offset)
         return 0;
-    char buf[0x30];
-    if (count != maxsize) {
-        if (!MscIsXmmConst(t, buf))
+    tagYMMVALTYPE value;
+    if (length == vectorSize) {
+        if (!MscIsXmmConst(symbol, (tagXMMVALTYPE *)&value))
             return 0;
     } else {
-        if (!MscIsXmmConst(t, buf))
+        if (!MscIsYmmConst(symbol, &value))
             return 0;
     }
-    if (out) {
-        memcpy(out, buf, count);
-        return (int)count;
-    }
-    return (int)count;
+    if (out)
+        memcpy(out, &value, length);
+    return length;
 }

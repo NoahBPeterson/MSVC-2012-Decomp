@@ -1,4 +1,4 @@
-// @ 0x101abe30 open 92%
+// @ 0x101abe30 forced 0,1,28,2,3,4,6,7,8,9,10,11,12,14,5,13/15,16,17,18,19,20,21,22,23,24,27,25,26; prio _t$1 26
 // WpaTDAddAlignToIntrinsic from wpatd.obj: adds the known alignment of a memory
 // reference operand to an intrinsic's alignment argument, or builds the constant
 // tuple for it.
@@ -49,12 +49,12 @@ public:
     unsigned short intrinNum;
     unsigned short field_4a;
 
-    static Tuple *InsertBefore(Tuple *, Tuple *);
+    static void InsertBefore(Tuple *, Tuple *);
     static Tuple *AppendSrc(Tuple *, Tuple *);
     static Tuple *InsertBeforeSrc(Tuple *, Tuple *, Tuple *);
     static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpUnary(unsigned long, Tuple *, TupleType,
-                               Tuple *(__fastcall *)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *,
+                               void (__fastcall *)(Tuple *, Tuple *), Tuple *);
     static __int64 FixIval(__int64, TupleType);
 };
 
@@ -88,14 +88,13 @@ unsigned char WpaTDRestrictAlignment(unsigned char, TupleType);
 int WpaTDIsOptionalAlignmentArg(Tuple *);
 
 // Alignment is stored as one plus the base-two logarithm.
-static __forceinline unsigned char encodeAlignment(unsigned char bytes)
+static __forceinline unsigned char encodeAlignment(unsigned bytes)
 {
     unsigned log = 0;
-    while (bytes >> 1) {
-        bytes >>= 1;
+    while (bytes >>= 1)
         ++log;
-    }
-    return (unsigned char)(log + 1);
+    unsigned char encoded = (unsigned char)log;
+    return ++encoded;
 }
 
 static __forceinline int OptionalMask(unsigned char kind)
@@ -104,6 +103,11 @@ static __forceinline int OptionalMask(unsigned char kind)
     if (!mask)
         return 0;
     return mask;
+}
+
+static __forceinline __int64 alignmentValue(unsigned char alignment, int decode)
+{
+    return decode ? (__int64)1 << (unsigned char)(alignment - 1) : alignment;
 }
 
 void __fastcall WpaTDAddAlignToIntrinsic(tagFUNC *func, Tuple *t, Tuple *mem, Tuple *arg,
@@ -125,8 +129,7 @@ void __fastcall WpaTDAddAlignToIntrinsic(tagFUNC *func, Tuple *t, Tuple *mem, Tu
             return;
         if (node)
             node->flags |= 2;
-        value->ival = Tuple::FixIval(flag ? (__int64)1 << (unsigned char)(restricted - 1) : restricted,
-                                     arg->type);
+        value->ival = Tuple::FixIval(alignmentValue(restricted, flag), arg->type);
     } else {
         if (node)
             node->flags |= 2;
@@ -134,10 +137,10 @@ void __fastcall WpaTDAddAlignToIntrinsic(tagFUNC *func, Tuple *t, Tuple *mem, Tu
         if (flag)
             encoded = (unsigned char)((__int64)1 << (unsigned char)(restricted - 1));
         Tuple *constant = Tuple::MakeIntConst(g_103f9868, encoded);
-        Tuple *tmp = Tuple::MakeTmpUnary(0x50d, constant, g_103f9868, Tuple::InsertBefore, t);
+        Tuple *tmp = Tuple::MakeTmpUnary(0x50d, g_103f9868, constant, Tuple::InsertBefore, t);
         Tuple *p;
         for (p = t->src; p; p = p->next) {
-            if (OptionalMask(p->kind) && p->sym->def)
+            if (!OptionalMask(p->kind) || !p->sym->def)
                 break;
         }
         if (!p)

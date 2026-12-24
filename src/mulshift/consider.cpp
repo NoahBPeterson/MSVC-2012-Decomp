@@ -39,7 +39,7 @@ int MsIntConsiderDiv(Tuple *t)
     return 0;
 }
 
-// @ 0x1004d9e0 open 89% regalloc: spill s257, recalc t195 on, reg t175 eax and reg s256 ebx leave only the block order and an empty push esi, push edi / pop edi, pop esi pair around the last or.
+// @ 0x1004d9e0 open 89% regalloc: spill s257, recalc t195 on, reg t175 eax and reg s256 ebx leave only the block order and an empty push esi, push edi / pop edi, pop esi pair around the last or. Those two registers held the halves of the multiplier: with the value read twice (v \& (v - 1) written out), spilling both halves makes c2 load them again from the leaf into registers it saves, and folds the loads into the two ands afterwards; it then takes ebx and esi, not esi and edi.
 int MsIntConsiderMul(Tuple *t)
 {
     unsigned base = (t->type >> 12) & 31;
