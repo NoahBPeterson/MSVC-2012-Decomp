@@ -43,7 +43,7 @@ public:
 
 class V7DebugSSectionWriter {
 public:
-    unsigned AddSubsection(DebugSSubsection &);
+    unsigned long AddSubsection(DebugSSubsection &);
 };
 
 class DebugSLines : public DebugSSubsection {
@@ -162,22 +162,6 @@ __declspec(noinline) void DebugInfoClasses::DebugSLines::InitLineNumbersForCon(t
     ResetFileBlock(0);
 }
 
-// The line of a tuple in the function it ended up in (TupGetFlatLineNumber, src/vlines/flatline.cpp).
-#define FLAT_LINE(name, lookup)                                         \
-    static __forceinline unsigned long name(Tuple *t)                   \
-    {                                                                   \
-        unsigned long line = t->line;                                   \
-        tagLINERANGE *range = lookup(line);                             \
-        if (range) {                                                    \
-            for (InlinedFrame *f = range->frame; f; f = f->outer)       \
-                line = f->line;                                         \
-            return line;                                                \
-        }                                                               \
-        return 0;                                                       \
-    }
-FLAT_LINE(FlatLineOfFirst, LinVirtualToLineRange)
-FLAT_LINE(FlatLine, LookUpLineRange)
-
 __declspec(noinline) Tuple *__fastcall Tuple::FindNextInstr(Tuple *t)
 {
     for (t = t->next; t; t = t->next)
@@ -205,14 +189,12 @@ using DebugInfoClasses::DebugSLines;
 using DebugInfoClasses::V7DebugSSectionWriter;
 using DebugInfoClasses::CV_Line_t;
 
-// @ 0x100bfef0 open 97% frame: with a guessed profile (counts, speed off) and the padding the frame is the original's 0x28 and the two calls share their hash and path slots, so the profile decides the frame. What is still different then: the original keeps last in edx and adds to offset in memory, has the thread's block in esi over the range lookup, and tests start and end again inside the lookup's loop where c2 joins the two pairs here. Holding the looked-up line in the record's flags puts offset in memory, and hash = 0 before last gives the original's `and [hash], eax`; a while loop or a state pointer in the lookup, and the order of the locals, change nothing; volatile offset and /Ot are further off.
+// @ 0x100bfef0 forced 0,1,2,8,9,11,12,13,14,15,16,24,25,26,27,29,30,31,33,34,35,37,38,39,40,41,42,48,49,50,51,52,32,36,43,45,46,47,3,4,5,6,7,10,44/17,18,19,20,21,22,23,28; frame align pad; prio func last
 void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigned long end)
 {
     unsigned short *file = 0;
     unsigned last = 0;
     int offset = 0;
-    // The record of the function's scope, and the looked-up line waits in its flags: nearer the original's code.
-    CV_Line_t entry;
     Tuple *t = func->funcdat->blocks->first->next;
     InitLineNumbersForCon(func->section, (int)func, func->field_6c, (unsigned long)func);
 
@@ -263,25 +245,32 @@ void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigne
             InitLineNumbersForCon(e->field_0, (int)&writer, e->field_10, (unsigned long)&writer);
             offset = 0;
         } else if (t->flags & TUPLE_IS_INSTR) {
-            unsigned flat = FlatLine(t);
-            if (flat && last != func->field_48 + flat) {
+            unsigned flat = t->line;
+            tagLINERANGE *range = LookUpLineRange(flat);
+            if (range) {
+                for (InlinedFrame *f = range->frame; f; f = f->outer)
+                    flat = f->line;
+            }
+            if (range && flat && last != func->field_48 + flat) {
                 last = func->field_48 + flat;
                 unsigned short *path = 0;
                 tagSOURCEHASH *hash = 0;
-                entry.flags = LinVirtualToPhysicalExtended(last, &path, &hash);
+                unsigned long phys = LinVirtualToPhysicalExtended(last, &path, &hash);
                 if (path != file) {
                     file = path;
                     StartNewFileBlock(path, hash->kind, hash->size, hash->checksum);
                 }
                 if (offset >= 0) {
+                    CV_Line_t entry;
                     entry.offset = offset;
-                    entry.flags = (entry.flags & 0xffffff) | 0x80000000;
+                    entry.flags = (phys & 0xffffff) | 0x80000000;
                     lines.Append(entry);
                     blockSize += sizeof(entry);
                 }
             }
+            // Only an instruction has a length: the other tuples leave the offset alone.
+            offset += (unsigned char)t->rangeNumber;
         }
-        offset += (unsigned char)t->rangeNumber;
     }
 
     FlushFileBlock();

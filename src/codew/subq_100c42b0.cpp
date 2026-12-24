@@ -95,7 +95,7 @@ extern tagENCODEW WvmInstrEncodeStd[];
 
 void WvmCoGenCallFixup(Tuple *call, long offset, DATABUF *buf);
 void WvmCoApplyFixup(Tuple *t, long offset, DATABUF *buf);
-extern "C" int __fastcall _FMrt_r4(const s_realt *src, float *out);
+int __cdecl _FMcheck(double *value, short precision, int round);
 void assert(const unsigned short *file, int line);
 
 // The compiler's assertion: it does not come back.
@@ -110,9 +110,12 @@ CHECKED_READ(src)
 CHECKED_READ(kind)
 CHECKED_READ(intValue)
 
-static __forceinline bool HasKind(Tuple *t, int kind)
+// The body stands here so that the link passes the arguments in registers; its marker is in fmath/fmrt_r4.cpp.
+extern "C" __declspec(noinline) int __cdecl _FMrt_r4(const s_realt *src, float *out)
 {
-    return *(volatile unsigned char *)&t->kind == kind;     // the original reads it again for the second test
+    double value = src->value;
+    *out = (float)(volatile double &)value;
+    return _FMcheck(&value, 4, 1);
 }
 
 // As in labeloffset.cpp: the caller relies on edx being kept.
@@ -127,7 +130,7 @@ __declspec(noinline) long WvmCoGetLabelOffset(Tuple *tuple)
 }
 
 // Returns the number of bytes written. `base` is the instruction's offset in the code; without `emit` no fixups are made.
-// @ 0x100c42b0 open 92% frame: the block order, a fourth stack slot that nothing uses (sub esp, 0x10; `frame align pad` puts it at the top, the original has it at the bottom), and the last case, where the original moves the label's offset to ecx and loads the count into eax; tried: named locals for both, long long and unsigned counts, other uses of the float's slot, slot and corder lines
+// @ 0x100c42b0 forced counts entry=100000 fill L4#1=1/99 L4#2=1/0 L8#1=0/1 L8#2=1/0 L12#1=98/2 L32#2=1/0 L39#1=1/0 L62#1=1/0 switch@L18=0:80000,1:6000,3:8000,4:1000,7:12000,9:7000,10:9000,11:2500,14:40000; speed off; frame align pad; reg t445 eax
 int WvmDecode(Tuple *t, char *out, long base, int emit, DATABUF *buf)
 {
     Tuple *src = t->src;
@@ -160,19 +163,17 @@ int WvmDecode(Tuple *t, char *out, long base, int emit, DATABUF *buf)
         break;
     case FORM_I4:
     case FORM_ADDRESS:
-        if (!(CurrentModule()->field_398 & 1)) {
-            if (HasKind(src, 4)) {
-                if (emit)
-                    WvmCoGenCallFixup(t, n, buf);
-                *(int *)out = 0;
-                n += 4;
-                break;
-            }
-            if (HasKind(src, 7)) {
-                *(int *)out = src->intValue;
-                n += 4;
-                break;
-            }
+        if (!(CurrentModule()->field_398 & 1) && src->kind == 4) {
+            if (emit)
+                WvmCoGenCallFixup(t, n, buf);
+            *(int *)out = 0;
+            n += 4;
+            break;
+        }
+        if (src->kind == 7) {
+            *(int *)out = src->intValue;
+            n += 4;
+            break;
         }
         if (emit)
             WvmCoApplyFixup(src, n, buf);
@@ -218,12 +219,13 @@ int WvmDecode(Tuple *t, char *out, long base, int emit, DATABUF *buf)
         n += 4;
         *(int *)out = WvmCoGetLabelOffset(src) - n - base;
         break;
-    case FORM_R4:
-        // The number goes through the slot of `emit`, as in the original.
-        _FMrt_r4(&t->src->real, (float *)&emit);
-        *(int *)out = emit;
+    case FORM_R4: {
+        int bits;                                   // shares the stack slot of `emit`
+        _FMrt_r4(&t->src->real, (float *)&bits);
+        *(int *)out = bits;
         n += 4;
         break;
+    }
     case FORM_R8:
         *(double *)out = t->src->real.value;
         n += 8;

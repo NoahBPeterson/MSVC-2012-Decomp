@@ -17,13 +17,14 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
     __forceinline explicit TupleType(unsigned short size) : bits(size) {}
-    unsigned short Size() const { return bits & 0xfff; }
+    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
     unsigned Base() const { return (bits >> 12) & 0x1f; }
-    int GetIndex() const;
-    static bool __fastcall EquivType(const TupleType &, const TupleType &);
-    int IsCompatibleWith(TupleType other) const;
+    // noalias: the whole-program build saw that these keep no address and touch no other memory
+    __declspec(noalias) int GetIndex() const;
+    static __declspec(noalias) bool __fastcall EquivType(const TupleType &, const TupleType &);
+    __declspec(noalias) int IsCompatibleWith(TupleType other) const;
 private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+    __declspec(noalias) void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
 struct tagSYMBOL;
@@ -96,7 +97,7 @@ public:
     Tuple() {}
     virtual void unknown_0();
     static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-    static Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
+    static __declspec(noalias) Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
     static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *src, Tuple *with);
     static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
                                           void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
@@ -124,11 +125,11 @@ public:
 extern BaseTypeMap<const BaseTypeMap<LoCvtOp> *> g_103fa0c8;
 extern TupleType g_103fa108, g_103fa10c, g_103fa114, g_103fa118, g_103fa11c, g_103fa124, g_103fa128, g_103fa12c;
 extern unsigned long g_103f9d10[];
-extern const char g_1003ac88[];
+extern const unsigned short g_1003ac88[];
 
 Tuple *WvmMakeInstr(unsigned long opcode, TupleType type);
 Tuple *WvmMakeUnary(unsigned long opcode, TupleType type, Tuple *src);
-void assert(const char *file, int line);
+__declspec(noreturn) void assert(const unsigned short *file, int line);
 
 static __forceinline int IsSymKind(Tuple *t) { int r = (1 << t->kind) & 6; __assume(t != 0); return r; }
 static __forceinline int IsValueKind(Tuple *t) { int r = (1 << t->kind) & 0x60; __assume(t != 0); return r; }
@@ -143,15 +144,15 @@ static __forceinline void WvmMakeMask(const TupleType &type)
     WvmMakeInstr(0x665, g_103fa10c);
 }
 
-// @ 0x101b0520 open 90% regalloc: every case is there; forced _toValue$1 into edi (and s601 into edx), what is left is the frame (0x1c, ours 0x20: the original's spilled fromBase and the copy of from share slots with the call temporaries, cjoin refuses that here), the 0xfff test of LO_CVT_F done in 16 bits (`and ax, di`), a load of g_103fa118 before the test of al, and the block order
+// @ 0x101b0520 forced 0,1,2,3,8,38,39,40,63,9,10,11,41/4,5,6,7,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62; frame align pad; reg _toValue$1 edi
 void WvmLoConvert(Tuple *t, unsigned char force)
 {
     Tuple *src = t->src;
-    TupleType from = src->type;
-    TupleType to = t->dst->type;
-    // The address of to and from is taken below, which keeps them in memory; these copies can stay in registers.
-    TupleType toValue = to;
-    TupleType fromValue = from;
+    TupleType fromValue = src->type;
+    TupleType toValue = t->dst->type;
+    // The address of from and to is taken below, which keeps them in memory; the values can stay in registers.
+    TupleType from = fromValue;
+    TupleType to = toValue;
 
     if ((src->flags & 0x80) || (IsSymKind(src) && (src->sym->flags_a & 0x40)))
         WvmMakeInstr(0x642, g_103fa10c);
@@ -170,23 +171,24 @@ void WvmLoConvert(Tuple *t, unsigned char force)
     }
     case LO_CVT_1:
     case LO_CVT_2: {
-        unsigned short toSize = toValue.Size(), fromSize = fromValue.Size();
-        if (toSize > fromSize && toSize == 4 && !force)
+        unsigned short fromSize = fromValue.Size();
+        if (toValue.Size() > fromSize && toValue.Size() == 4 && !force)
             return;
-        _ReadWriteBarrier();                        // the original compares the sizes again
-        if (toSize > fromSize) {
-            if (TupleType::EquivType(to, g_103fa11c))
-                WvmMakeInstr(0x647, g_103fa118);
-            else
-                WvmMakeInstr(0x646, g_103fa118);
+        if (toValue.Size() > fromSize) {
+            bool wide = TupleType::EquivType(to, g_103fa11c);
+            _ReadWriteBarrier();                    // no code; keeps the choice below from moving up to the call
+            unsigned long opcode = 0x647;
+            if (!wide)
+                opcode = 0x646;
+            WvmMakeInstr(opcode, g_103fa118);
         }
-        if (TupleType::EquivType(from, g_103fa128) && toSize < fromSize) {
+        if (TupleType::EquivType(from, g_103fa128) && toValue.Size() < fromSize) {
             if (TupleType::EquivType(TupleType(toValue.Size()), TupleType((unsigned short)4)))
                 WvmMakeInstr(0x646, g_103fa118);
             else
                 assert(g_1003ac88, 0x15ac);
         }
-        if (toSize < 4 || force)
+        if (toValue.Size() < 4 || force)
             WvmMakeInstr(g_103f9d10[to.GetIndex()], toValue);
         break;
     }
@@ -199,7 +201,7 @@ void WvmLoConvert(Tuple *t, unsigned char force)
             else
                 WvmMakeMask(to);
         }
-        if (fromBase == 2)
+        if (fromValue.Base() == 2)                  // the original computes the base again here
             WvmMakeInstr(0x663, g_103fa124);
         if (toValue.Size() == 4)
             WvmMakeInstr(0x648, g_103fa108);
@@ -213,7 +215,7 @@ void WvmLoConvert(Tuple *t, unsigned char force)
     case LO_CVT_8:
     case LO_CVT_9:
     case LO_CVT_A: {
-        unsigned short toSize = toValue.Size(), fromSize = fromValue.Size();
+        unsigned short fromSize = fromValue.Size(), toSize = toValue.Size();
         if (toSize > fromSize && toSize == 4 && !force)
             return;
         if (toSize == fromSize && (toSize >= 4 || fromBase == toBase) && !force)
@@ -247,7 +249,11 @@ void WvmLoConvert(Tuple *t, unsigned char force)
         break;
     }
     case LO_CVT_F: {
-        unsigned long opcode = toValue.Size() == 8 ? 0x649 : 0x648;
+        unsigned long opcode;
+        if (toValue.Size() == 8)
+            opcode = 0x649;
+        else
+            opcode = 0x648;
         WvmMakeInstr(opcode, toValue);
         break;
     }
@@ -296,22 +302,38 @@ extern __declspec(thread) tagBV *tls_5cc;
 extern const unsigned long RegAttrib[];
 
 
-// The volatile reads stand for accessors that c2 did not merge: the original loads these members again at each use.
-static __forceinline Tuple *NextOf(Tuple *t) { return *(Tuple *volatile *)&t->next; }
-static __forceinline unsigned char KindOf(Tuple *t) { return *(unsigned char volatile *)&t->kind; }
-static __forceinline Tuple *DefOf(Tuple *t) { return *(Tuple *volatile *)&t->def; }
-static __forceinline int IsSymKindOf(Tuple *t) { int r = (1 << KindOf(t)) & 6; __assume(t != 0); return r; }
-static __forceinline int IsValueKindOf(Tuple *t) { int r = (1 << KindOf(t)) & 0x60; __assume(t != 0); return r; }
+// Accessors that c2 did not merge: the original loads these members again at each use. The barrier makes no code; a
+// volatile read would keep the function's locals from sharing stack slots.
+static __forceinline Tuple *NextOf(Tuple *t) { _ReadWriteBarrier(); return t->next; }
+static __forceinline Tuple *DefOf(Tuple *t) { _ReadWriteBarrier(); return t->def; }
+static __forceinline Tuple *DefOf(tagSYM *s) { _ReadWriteBarrier(); return s->def; }
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    _ReadWriteBarrier();
+    unsigned char kind = t->kind;
+    _ReadWriteBarrier();
+    return kind;
+}
+static __forceinline int IsSymKindOf(Tuple *t) { unsigned char kind = KindOf(t); int r = (1 << kind) & 6; __assume(t != 0); return r; }
+static __forceinline int IsValueKindOf(Tuple *t) { unsigned char kind = KindOf(t); int r = (1 << kind) & 0x60; __assume(t != 0); return r; }
+
+// The same test; the signed type only keeps c2 from sharing the shift with IsSymKind's: the original shifts again.
+static __forceinline int IsValueKindAgain(Tuple *t)
+{
+    int r = (1 << (signed char)t->kind) & 0x60;
+    __assume(t != 0);
+    return r;
+}
 
 // A register that the machine reserves.
 static __forceinline bool IsFixedReg(Tuple *t)
 {
-    return KindOf(t) == 1 && t->reg && t->reg->storage == 1 && (RegAttrib[t->reg->number] & 4);
+    return t->kind == 1 && t->reg && t->reg->storage == 1 && (RegAttrib[t->reg->number] & 4);
 }
 
 static __forceinline ThreadState &State() { ThreadState *state = &tls_8; __assume(state != 0); return *state; }
 
-// @ 0x1019c280 open 89% regalloc: every block is there; copyprop off at the constant 8 (site L86#1 when it is a variable) gives the idiv; the original stores the action in a slot and keeps 1 in ebx and 8 in ecx, and shares its slots (frame 0x1c, ours 0x2c); fit with 700 builds did not settle the registers; the block order differs too
+// @ 0x1019c280 forced 0,79,1,2,3,5,9,10,13,14,15,16,64,66,67,68,70,71,78,11,12,17,18,19,29,30,31,6,7,65,43,44,45,46,53,54,55,57,61,62,63~,47,48,58,59,20,21,23,24,25,27,28/4,8,22,26,32,33,34,35,37,39,41,40,38,36,42,49,51,52,50,56,60,69,72,73,74,75,76,77; copyprop L71#2 off; copyprop L93#9 off; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; slot _use$1 -4; slot _leafType -12; slot _srcType -12; cse L13#2 off; prio _def$3 first; reg _low$1 ecx
 void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
 {
     Tuple *count = t->src;
@@ -319,44 +341,51 @@ void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
         return;
     if (!IsSymKindOf(NextOf(count)) && !IsValueKindOf(NextOf(count)))
         return;
-    if (IsFixedReg(NextOf(count)) || !NextOf(count)->def)
+    Tuple *index = NextOf(count);
+    if (IsFixedReg(index) || !index->def)
         return;
 
     int size = t->type.Size();
     Tuple *reduced = 0;
-    Tuple *iv = NextOf(count)->def->def;
+    Tuple *iv = count->next->def->def;
     TupleType type(TBT_INT, size, TFA_DEFAULT);
+    int bitsPerByte = 8;
     SR_Action action = SR_ACTION_4;
     if (size == 4) {
         if (LurIsIvInstr(iv, SR_ACTION_3))
             reduced = LurTryStrengthReduceVar(loop, iv, type, SR_ACTION_3);
-    } else if (size == 8) {
+    } else if (size == bitsPerByte) {
         if (LurIsIvInstr(iv, action))
             reduced = LurTryStrengthReduceVar(loop, iv, type, action);
     }
 
     if (!reduced) {
-        Tuple *def = NextOf(t->src)->def->def;
+        Tuple *src = t->src;
+        Tuple *def = NextOf(src)->def->def;
         while (def->opcode == 0x510) {
-            if (((unsigned short)NextOf(t->src)->type.bits ^ (unsigned short)def->type.bits) & 0xfff)
+            if (((unsigned short)NextOf(src)->type.bits ^ (unsigned short)def->type.bits) & 0xfff)
                 return;
             def = def->src;
-            if (!IsSymKind(def) && !IsValueKind(def))
+            if (!IsSymKind(def) && !IsValueKindAgain(def))
                 return;
-            if (def->kind == 1 && def->reg && def->reg->storage == 1 && (RegAttrib[def->reg->number] & 4))
+            if (IsFixedReg(def))
                 return;
-            if (!DefOf(def))
+            if (!def->def)
                 return;
-            def = DefOf(def)->def;
+            _ReadWriteBarrier();
+            Tuple *instr = def->def;
+            _ReadWriteBarrier();
+            src = t->src;
+            def = instr->def;
         }
-        int bits;
+        int bytes;
         Tuple *amount;
         __int64 value;
         unsigned char kind;
         switch (def->opcode) {
         case 0x531:                                 // and with a mask
             def = def->src;
-            kind = KindOf(NextOf(def));
+            kind = NextOf(def)->kind;
             if (kind != 7)
                 return;
             amount = NextOf(def);
@@ -369,22 +398,28 @@ void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
                 action = SR_ACTION_1;
             else if (amount->low == 0xf)
                 action = SR_ACTION_2;
-            else if (amount->low != 0x3f)
+            else if (amount->low == 0x3f)
+                action = SR_ACTION_4;
+            else
                 return;
-            bits = amount->low + 1;
+            {
+                int low = def->next->low;
+                __assume(low != 0);                 // keeps low a value of its own: the original adds with a lea
+                bytes = (low + 1) / bitsPerByte;
+            }
             break;
         case 0x535:                                 // remainder
             if ((def->type.bits & 0x1f000) == 0x1000)
                 return;
             def = def->src;
-            kind = KindOf(NextOf(def));
+            kind = NextOf(def)->kind;
             if (kind != 7)
                 return;
             amount = NextOf(def);
             value = amount->value;
             if (value & 0xffffffff00000000)
                 return;
-            if (amount->low == 8)
+            if (amount->low == bitsPerByte)
                 action = SR_ACTION_1;
             else if (amount->low == 0x10)
                 action = SR_ACTION_2;
@@ -392,17 +427,17 @@ void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
                 action = SR_ACTION_3;
             else if (amount->low != 0x40)
                 return;
-            bits = NextOf(def)->low;
+            bytes = NextOf(def)->low / bitsPerByte;
             break;
         default:
             return;
         }
-        int bytes = bits / 8;
         if (bytes > size)
             return;
         if (!IsSymKindOf(def) && !IsValueKindOf(def))
             return;
-        if (IsFixedReg(def) || !DefOf(def))
+        _ReadWriteBarrier();
+        if (IsFixedReg(def) || !def->def)
             return;
         Tuple *inner = DefOf(def)->def;
         TupleType innerType(TBT_INT, bytes, TFA_DEFAULT);
@@ -427,11 +462,13 @@ void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
     if (IsSymKind(t->dst) && t->dst->sym->def) {
         Tuple *leaf;
         Tuple *use = Tuple::FindUse(t, &leaf);
-        TupleType leafType = leaf->type;
+        TupleType leafValue = leaf->type;
+        TupleType leafType = leafValue;
         Tuple *with = Tuple::ReplaceSrc(use, leaf, reduced);
         if (!leafType.IsCompatibleWith(with->type))
-            with = Tuple::ChangeLeafType(with, leafType);
+            with = Tuple::ChangeLeafType(with, leafValue);
         with->def = reduced;
+        _ReadWriteBarrier();
         with->field_14 &= ~3;
         SduRemoveTree(t);
         LurInsertTreeForSrc(use, with);
@@ -440,11 +477,12 @@ void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
         Tuple *leaf = t->src;
         t->opcode = MapOpcode(0x510);
         if (IsSymKind(leaf) && leaf->sym->def)
-            SduRemoveTree(leaf->sym->def);
-        TupleType leafType = t->type;
+            SduRemoveTree(DefOf(leaf->sym));
+        TupleType srcValue = t->type;
+        TupleType srcType = srcValue;
         Tuple *with = Tuple::ReplaceSrc(t, leaf, reduced);
-        if (!leafType.IsCompatibleWith(with->type)) {
-            Tuple::ChangeLeafType(with, leafType);
+        if (!srcType.IsCompatibleWith(with->type)) {
+            Tuple::ChangeLeafType(with, srcValue);
             t->opcode = MapOpcode(0x514);
         }
         t->src->def = reduced;
