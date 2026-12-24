@@ -1,0 +1,29 @@
+# ComputeLifetimes (src/globregs/computelifetimes.cpp), for its marker's `lines`: counts of the helpers it has in line, measured in the
+# original (c2scope tools/c2count.py: branches taken / not taken while it compiles ordinary C++). A side that never ran is 0.
+# Not measured but chosen: the small counts of ensureNode's first copy (it never found a node in the original, 0) and of
+# its second copy's loop, and releaseNodes @5 (35 in the original). They only decide which jump comes first and that the
+# cold blocks stay in one piece.
+counts ?partitionSets@@YIXPAUtagBLOCK@@H@Z entry=5178 fill @11=0 @12=5178 @13=36727 @14=30 @9=5178 @10=31579
+counts ?freeSet@@YIXPAUtagBV@@@Z entry=110241 fill @1=0 @2=73484
+counts ?releaseNodes@@YIXPAUtagBV@@@Z entry=110241 fill @1=53407 @2=56834 @5=100 @6=56734 @11=0 @12=56834 @13=7994 @14=56834 @9=0 @10=7994
+counts ?copyNodes@@YIXPAUtagBV@@0@Z entry=73514 fill @3=37954 @4=35560 @15=66937 @16=6577 @5=84 @6=41457 @1=35560 @2=5981 @13=6577 @14=96
+counts ?pruneAliases@@YIXXZ entry=5178 fill @3=0 @4=5178 @7=5115 @8=28729 @9=328589 @10=123571 @5=28729 @6=423431 @1=5178 @2=28666 @13=29443 @14=94128 @17=17310 @18=76818 @23=0 @24=17310 @25=348 @26=17987 @29=247 @30=17740 @33=809 @34=16931 @21=17310 @22=1025
+counts ?defineOperands@@YIXPAVTuple@@PAUtagBV@@1AAPAUtagSYM@@AAH@Z entry=104062 fill @3=15705 @4=88357 @5=20610 @6=88943 @9=27809 @10=61134 @1=88357 @2=21196 @13=27809 @14=0 @17=25725 @18=2084 @21=25701 @22=24 @33=723 @34=25002 @57=17616 @58=2994 @61=1 @62=2993 @65=1 @66=2992 @87=0 @88=767 @89=767 @90=6997 @101=853 @102=73 @85=767 @86=6997 @105=5 @106=68
+counts ?useOperands@@YIXPAVTuple@@PAUtagBV@@1AAPAUtagSYM@@AAH@Z entry=104062 fill @3=5635 @4=98427 @1=58870 @9=59927 @10=53063 @13=59718 @14=209 @17=53623 @18=6304 @1=98427 @2=73433 @25=23218 @26=30405 vflags@1=2 v@1=2:112990,4:1583,6:14000,8:7330,5:35957
+counts ?findNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=71606 fill @3=23259 @4=48347 @5=564 @6=47842 @9=47842 @10=0 @1=505 @2=59
+counts ?clearBit@@YIXPAUtagBV@@K@Z entry=42738 fill @9=2238 @10=16736
+counts ?isEmpty@@YI_NPAUtagBV@@@Z entry=17310 fill @1=759 @2=16551
+counts ?freeVector@@YIXPAUtagBV@@@Z entry=16551 fill @1=0 @2=16551
+counts ??$ensureNode@$00@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=23218 fill @3=23188 @4=30 @5=20 @6=20 @1=10 @2=10 @9=10 @10=10
+counts ?addSymToList@@YIPAUtagSYM@@PAU1@0@Z entry=23218 fill @1=6284 @2=16934
+counts ?endLifetime@@YIXAAPAUtagSYM@@PAU1@@Z entry=25002 fill @1=9651 @2=15351 @5=5771 @6=9580 @9=3513 @10=6138
+counts ??$ensureNode@$01@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=25725 fill @3=13084 @4=12641 @5=500 @6=12698 @1=499 @2=1 @9=557 @10=12141
+counts ?hasOverlaps@@YI_NPAUtagSYM@@@Z entry=28719 fill @1=27952 @2=767
+counts ?covers@@YI_NPAUtagSYM@@0@Z entry=6997 fill @1=3236 @2=3761 @5=2835 @6=926
+counts ??$ensureNode@$02@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=75265 fill @3=17968 @4=57297 @5=212 @6=57568 @1=32 @2=180 @9=483 @10=57085
+counts ?joinLifetimes@@YIXPAUtagSYM@@PAUtagBV@@@Z entry=10047 fill @3=774 @4=9273 @7=0 @8=38882 @5=9932 @6=6437 @1=9273 @2=29609 @37=186 @38=3904 bi@37.0=0:0:0
+counts ?anyCommon@@YI_NPAUtagBV@@0@Z entry=45319 fill @1=0 @2=45319 @5=2200 @6=43119 @21=14011 @22=28950 @9=14169 @10=42
+counts ?findFrom@@YIPAUtagSBV@@PAUtagBV@@PAU1@K@Z entry=43069 fill @1=43099 @2=62 @5=30 @6=43069 @13=706 @14=42961 @9=138 @10=568
+counts ?testBit@@YIEPAUtagBV@@K@Z entry=28868 fill @9=3822 @10=25046
+counts ?addAliases@@YIXPAUtagBV@@PAUPasMember@@@Z entry=10356 fill @3=5144 @4=5212 @5=592 @6=11212 @9=11188 @10=24 @1=5212 @2=6592
+counts ?freeSetDirect@@YIXPAUtagBV@@@Z entry=1000 fill @1=0 @2=36757
