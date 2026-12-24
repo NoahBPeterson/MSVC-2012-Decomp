@@ -146,8 +146,8 @@ static __forceinline tagSYMBOL *ResolveWeak(CgWeakRef *ref, tagSYMBOL *sym, tagM
     return sym;
 }
 
-// Something else in the compiler takes the address of the symbol being walked, so a store through a pointer may
-// change it.
+// Not in the original: it takes the address of the symbol being walked, so that a store through a pointer may change it.
+// The original reads the symbol again after such a store; what makes it do so there is not known.
 void __fastcall Seen(tagSYMBOL **symbol);
 void __fastcall NoteWalk()
 {
@@ -156,7 +156,7 @@ void __fastcall NoteWalk()
 
 // Builds the call graph: one node per entry, its weak references resolved, the
 // call edges and call sites made, then the graph ordered.
-// @ 0x10115bb0 open 80% frame: the link pads 4 bytes (sub esp,0x1c against 0x18); the TLS base stays in ebx across the node loop in the original, and LTCG drops the unused pool argument of MscListNew at the call
+// @ 0x10115bb0 open 87% regalloc: with the stack padding, the pool argument of MscListNew left out and the block order forced, two things stay: the original copies the module into a second register (mov edx, eax) and goes on with the first, and it reloads the TLS base before it tests the next node
 void __fastcall CgBuildCallGraph()
 {
     unsigned int count = 0;
