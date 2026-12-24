@@ -134,7 +134,7 @@ static __forceinline void SkipRecords(tagILMAP *map, int perItem)
     }
 }
 
-// @ 0x1011e760 open 84% other: the source is whole; without the profile c2 orders the blocks otherwise
+// @ 0x1011e760 open 84% layout: the source is whole; the profiled switch of the original tests 0xf before the range and 0xa before 9, which no counts line gives; with frame align on, speed off and counts most of the rest agrees
 void process_initil(tagILMAP *stream)
 {
     while (stream->start + stream->size > stream->cur) {

@@ -88,7 +88,7 @@ char *getmem(unsigned, unsigned);
 long allotemp(long, long);
 
 // Rotate the colors between the two offset thresholds to the back.
-// @ 0x101e62c0 open 89% regalloc: this and last trade ebx and edi, first and base trade stack slots, and the copy loop keeps dst in memory where the original spills this
+// @ 0x101e62c0 forced counts entry=1000 L18#1=500/9000 L20#1=4000/5000 L20#2=2000/3000 L24#1=4000/5000 L24#2=2000/3000 L24#3=1000/2000 L27#1=400/600 L27#2=100/500 L35#1=5000/500 fill; speed off; reg _last$1 ebx; reg _dst$1 ebx; prio _dst$1 first; reg _tmp$1 ecx; reg t368 eax; order 7 15 < 12
 void StackPack::PartitionSortedColors(tagFUNC *func, int)
 {
     struct Color {
@@ -104,9 +104,9 @@ void StackPack::PartitionSortedColors(tagFUNC *func, int)
     };
     struct Function { char field_0[0xa4]; int offset; };
     Pack *pack = (Pack *)this;
-    int base = -1, first = -1, last = -1;
     int saved = tls_dd14;
     tls_dd14 = ((Function *)func)->offset;
+    int base = -1, first = -1, last = -1;
     for (int i = pack->tempCount; i < pack->colorCount; ++i) {
         int offset = allotemp(pack->colors[i].size, pack->colors[i].alignment);
         if (first == -1 && offset > 128) {

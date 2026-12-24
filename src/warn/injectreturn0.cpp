@@ -1,4 +1,7 @@
 // build: ltcg
+#include "accessors.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 // Warning passes (warn.obj): give a function whose end can be reached without a return value a "return 0".
 struct tagSYM;
 struct tagBV;
@@ -100,16 +103,45 @@ __declspec(noinline) Tuple *Tuple::FindPrevInstrBB(Tuple *t)
     return 0;
 }
 
-// @ 0x101ec810 open 90% regalloc: the original keeps the return type in esi and the function in edi with the p2type result in a temporary; here the type stays in its stack slot, which moves most registers
+CHECKED_READ(line)
+static __forceinline unsigned KindOf(tagSYMBOL *symbol)
+{
+    unsigned bits = symbol->bits;
+    __assume(symbol != 0);
+    return bits & 0x1f;
+}
+static __forceinline int BranchKind(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0xa0000;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline unsigned short LineOf(Tuple *t)
+{
+    unsigned short line = t->line;
+    __assume(t != 0);
+    return line;
+}
+static __forceinline bool IsType(TupleType a, const TupleType &b)
+{
+    return TupleType::EquivType(a, b);
+}
+
+// @ 0x101ec810 forced conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2
 void WrnInjectReturn0(tagFUNC *func, tagBLOCK *exit, int returns, tagBV *visited)
 {
     tagBLOCK *pred = exit->preds->block;
     Tuple *end = Tuple::FindPrev(func->graph->last->last, KIND_EXIT);
-    tls_0.relLine = end->line;
-    if (end->line)
-        tls_0.line = end->line + func->lineBase;
-    TupleType type = p2type(func->symbol->bits & 0x1f, func->symbol->field_44, end->line, end->line);
-    if (TupleType::EquivType(type, g_103f9838))
+    unsigned short line = LineOf(end);
+    _ReadWriteBarrier();
+    tls_0.relLine = line;
+    _ReadWriteBarrier();
+    if (LineOf(end))
+        tls_0.line = LineOf(end) + func->lineBase;
+    TupleType type;
+    type = p2type(KindOf(func->symbol), func->symbol->field_44, 0, 0);
+    if (IsType(type, g_103f9838))
         type = g_103f983c;
     else if (!(1 << BASE_TYPE(type) & 0x1e))
         return;
@@ -134,7 +166,7 @@ void WrnInjectReturn0(tagFUNC *func, tagBLOCK *exit, int returns, tagBV *visited
         }
     } else {
         Tuple *where = pred->last->prev;
-        if (KIND_BIT(where) & 0xa0000)
+        if (BranchKind(where))
             where = FgSplitBlock(func, pred, pred->last)->marker;
         Tuple::MakeReturn(OP_RETURN, type, 0, Tuple::MakeIntConst(type, 0), Tuple::InsertAfter, where);
     }

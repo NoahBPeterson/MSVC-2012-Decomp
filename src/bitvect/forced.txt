@@ -5,7 +5,8 @@ bitvect/sets.cpp  ?SbvFindNode@@YIPAUtagSBV@@PAUtagBV@@PAU1@K@Z  10053c90  0,2,3
 bitvect/flatnext.cpp  ?FbvNext@@YIKPAUtagBV@@@Z  10053d40  0,2,5,8,9,10,11,3,4,6,1,7; copyprop L17#5 off; reg t359 ecx; reg t360 ecx; reg _i$1 edx
 bitvect/sets.cpp  ?BvGetNextSetPos@@YIK_K@Z  10053e60  0,1,3,4,6,2,5
 bitvect/update.cpp  ?SbvTestAndSetBit@@YIEPAUtagBV@@K@Z  10055410  0,2,3,1; frame align pad
-bitvect/insert.cpp  ?SbvSetBit@@YIXPAUtagBV@@K@Z  10055950  0,3,4,1,2,5,14,6,7,13,8,9,10,11,12
+bitvect/insert.cpp  ?SbvSetBit@@YIXPAUtagBV@@K@Z  10055950  0,1,2,13,3,7,4,5,6,8,9,10,11,12; counts entry=1000 fill; speed off; reg t337#2 ecx
+bitvect/insert.cpp  ?SbvGetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z  10055a30  0,1,2,3,5,6,11,12,4~,7,8,9,10; frame align pad; reg _item$1 edx; reg t276 eax
 bitvect/minus.cpp  ?SbvMinus@@YIXPAUtagBV@@0@Z  10057e60  0,1,2,3,4,5,18,19,20,6,17,7,8,9,10,12,13,14,16,11,15; speed on; prio dst first; reg dst ebx; prio t268 last
 bitvect/sets.cpp  ?FbvCmp@@YIEPAUtagBV@@0@Z  1006f210  0,2,3,4,5,6,7,9,10,11,8,1
 bitvect/update.cpp  ?FbvSetAll@@YIXPAUtagBV@@K@Z  1006f260  0,2,4,5,6,3,1
