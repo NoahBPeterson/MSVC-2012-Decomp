@@ -132,6 +132,12 @@ static __forceinline Tuple *Definition(tagSYM *sym)
     return sym->definition;
 }
 
+// Reads the symbol again at every use, as the original does for the result.
+static __forceinline tagSYM *volatile &SymOf(Tuple *leaf)
+{
+    __assume(leaf != 0);
+    return (tagSYM *volatile &)leaf->sym;
+}
 static __forceinline unsigned short IntrinsicOf(Tuple *t)
 {
     unsigned short number = t->intrinNum;
@@ -147,13 +153,15 @@ static __forceinline void SetIntrinsic(Tuple *t, unsigned number)
 // `convert` shortens a double to a single. When its operand comes from an operation the vectoriser also has for
 // singles, and all the operands of that operation are singles made longer or constants, the operation itself is done
 // in single precision and the conversions go.
-// @ 0x101ea580 open
+// @ 0x101ea580 forced spill t831; frame align pad; spill use; corder _use$1$3408 < _width$1$3402; reg s504 eax; reg s510 eax
 void sub_101ea580(Tuple *convert, int width, ISA_AVAILABILITY &isa)
 {
     s_realt real;
     Tuple *from = convert->src;
+    if (!IsDouble(from))
+        return;
     TupleType &type = convert->type;
-    if (!IsDouble(from) || !IsSingleType(type))
+    if (!IsSingleType(type))
         return;
     if (!IsSymKind(from->kind) || !Definition(from->sym))
         return;
@@ -230,9 +238,9 @@ void sub_101ea580(Tuple *convert, int width, ISA_AVAILABILITY &isa)
     Tuple *dst = op->dst;
     if (IsSymKind(dst->kind) && Definition(dst->sym)) {
         if (dst->sym->storage->next == 0)
-            dst->sym->definition = op;
+            SymOf(dst)->definition = op;
         else
-            SymSetSyDef(dst->sym, op);
+            SymSetSyDef(SymOf(dst), op);
     }
     Tuple::RemoveEx(convert);
     OptRetypeOp(op, g_103f38c4);
