@@ -45,10 +45,11 @@ int MscCheckSymAlignmentConstraint(unsigned long opcode, tagSYM *sym, unsigned c
 int MscCheckSymSizeConstraint(Tuple *instr, Tuple *operand, int *size);
 unsigned long LoUnalignedMoveOpcode(TupleType type);
 
-// @ 0x100ccea0 open 93% schedule: two instructions stand the other way round (`mov edx, [esi + 8]` before `mov ecx, [ebp - 4]` after the checks), everything else is the original's with `conv ?MscCheckSymSizeConstraint@@YIHPAVTuple@@0PAH@Z dead=2; speed off; counts entry=1000 fill bi@17.0=0:0:0; reg _opcode$1 edx` and the order 0,3,4,5,6,7,13,14,15,1,2,8,9,16,12,10,11/17,18,20,19. The first of the two is probably no statement but a reload: neither check writes memory. No order line reaches it, and ltcg with both checks in the file spills the opcode instead
+// @ 0x100ccea0 forced 0,3,4,5,6,7,13,14,15,1,2,8,9,16,12,10,11/17,18,20,19; conv ?MscCheckSymSizeConstraint@@YIHPAVTuple@@0PAH@Z dead=2; speed off; counts entry=1000 fill bi@17.0=0:0:0; reg _opcode$1 edx
 Tuple *MscFixUpAlignmentAndSizeMismatch(Tuple *t)
 {
     int i = 0;
+    volatile int saved = 0;     // where i stays while the checks run
     Tuple *next = 0;
     unsigned long opcode = t->opcode;
     if (opcode && opcode < 0x4f5) {
@@ -61,7 +62,7 @@ Tuple *MscFixUpAlignmentAndSizeMismatch(Tuple *t)
             if (operand)
                 next = operand->next;
         }
-        for (; i < Opcode_oprnum[opcode]; ++i) {
+        for (; i < Opcode_oprnum[opcode];) {
             if (operand->kind == 2) {
                 if (!MscCheckSymAlignmentConstraint(t->opcode, operand->sym, operand->sym->field_30)
                     || !MscCheckSymSizeConstraint(t, operand, 0)) {
@@ -80,11 +81,13 @@ Tuple *MscFixUpAlignmentAndSizeMismatch(Tuple *t)
                     }
                     return move;
                 }
+                i = saved;
                 opcode = t->opcode;                 // read again: the calls may have changed it
             }
             operand = next;
             if (next)
                 next = next->next;
+            saved = ++i;
         }
     }
     return t;
