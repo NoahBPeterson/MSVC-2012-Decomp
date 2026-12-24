@@ -413,7 +413,7 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
     SetCopy(doLoop->info->field_94, lur->increment->src->prev);
     SetCopy(doLoop->info->field_8c, next);
     SetCopy(doLoop->info->field_98, branch->src->next->prev);
-    doLoop->info->field_9c = lur->field_4c->prev;
+    Tuple *start = lur->field_4c->prev; doLoop->info->field_9c = start;
     SsaRemoveAllUses(lur->increment);
     sub_100873f0(lur->increment->src->prev);
     VNF_CopyDebugTagsAndRegion(doLoop->info->beforePhi, lur->increment);
@@ -457,7 +457,7 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
     Tuple::UnlinkList(loop->after->marker, loop->after->end->prev);
     Tuple::UnlinkList(loop->header->marker, bodyEnd);
     doLoop->info->bodyStart = loop->header->marker;
-    loop->before->prev->end = loop->after->next->marker;
+    tagBLOCK *entry = loop->before->prev; entry->end = loop->after->next->marker;
     loop->before->end = beforeEnd;
     loop->latch->end = bodyEnd;
     loop->after->end = afterEnd;
