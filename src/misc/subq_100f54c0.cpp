@@ -1,3 +1,4 @@
+// build: ltcg
 // misc.obj: merge the interprocedural interface summary of one function symbol into another.
 #include "tuple.h"
 
@@ -48,12 +49,12 @@ public:
     void set_ipNoGlobalStateMods(bool);
     void set_ipNoGlobalStateRefs(bool);
     void set_ipHasOnlyCanCseIntrinsics(bool);
-    void set_ipKilledGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipKilledGlobs = p; }
-    void set_ipRefdGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipRefdGlobs = p; }
-    void set_ipKilledSafeGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipKilledSafeGlobs = p; }
-    void set_ipRefdSafeGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipRefdSafeGlobs = p; }
-    void set_ipRefDerefParamsBv(tagBV *p) { if (CanWriteRealValue()) ipRefDerefParamsBv = p; }
-    void set_ipKillDerefParamsBv(tagBV *p) { if (CanWriteRealValue()) ipKillDerefParamsBv = p; }
+    __forceinline void set_ipKilledGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipKilledGlobs = p; }
+    __forceinline void set_ipRefdGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipRefdGlobs = p; }
+    __forceinline void set_ipKilledSafeGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipKilledSafeGlobs = p; }
+    __forceinline void set_ipRefdSafeGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipRefdSafeGlobs = p; }
+    __forceinline void set_ipRefDerefParamsBv(tagBV *p) { if (CanWriteRealValue()) ipRefDerefParamsBv = p; }
+    __forceinline void set_ipKillDerefParamsBv(tagBV *p) { if (CanWriteRealValue()) ipKillDerefParamsBv = p; }
 };
 
 struct tagCALLGRAPHNODE {
@@ -73,12 +74,60 @@ void __fastcall SbvFree(tagBV *);
 enum tagMEMPOOL { POOL_8 = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SsrTreePopulateBvSyms(tagSSRTREE *, tagBV *);
-tagSSRTREE *SsrTreeAddTreeToTree(tagSSRTREE *, tagBV *, tagSSRTREE *, tagMEMPOOL);
 
-// @ 0x100f54c0 open 90% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
+char *getmem(unsigned, unsigned);
+int SsrTreeFindTreeInTree(tagSSRTREE *, tagSSRTREE *);
+int SsrTreeFindAddTreeInTreeBv(tagBV *, tagSSRTREE *);
+
+// What an interface summary is made of: trees of symbol sets.
+struct tagSSRTREE {
+    tagSSRTREE *next;
+    tagSSRTREE *child;
+};
+
+// The body of src/misc/tree_insert.cpp, which never reads its last argument: the original pushes any register for it.
+__declspec(noinline) tagSSRTREE *SsrTreeAddTreeToTree(tagSSRTREE *tree, tagBV *all, tagSSRTREE *child, tagMEMPOOL)
+{
+    if (!child)
+        return tree;
+    if (!tree) {
+        tree = (tagSSRTREE *)getmem(5, sizeof(tagSSRTREE));
+        if (all)
+            SsrTreePopulateBvSyms(child, all);
+    } else if (all ? SsrTreeFindAddTreeInTreeBv(all, child) : SsrTreeFindTreeInTree(tree, child)) {
+        return tree;
+    }
+    tagSSRTREE *link = (tagSSRTREE *)getmem(5, sizeof(tagSSRTREE));
+    link->next = tree->next;
+    tree->next = link;
+    link->child = child;
+    return tree;
+}
+
+class ValidateNoWorkerWrite;
+template <class T, class Validate> struct AccessControlled { T value; };
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
+__declspec(thread) struct { char field_0[0xdd00]; int field_dd00; } tls_0;
+
+// The body of src/gs/realvalue.cpp, which never reads this: the original passes nothing.
+__declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
+{
+    return CGnodes.value != 0 && tls_0.field_dd00 == 0;
+}
+
+// Holding the node in a local before the member call keeps `lea ecx, [ecx + 0x50]` where the original has it.
+static __forceinline BottomUpInformation *InterfOf(tagSYMBOL *symbol)
+{
+    tagCALLGRAPHNODE *node = symbol->info;
+    __assume(node != 0);
+    return &node->bui;
+}
+
+// @ 0x100f54c0 open 95% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
+// @ 0x100f54c0 open 95% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
 void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
 {
-    if (!a->info->bui.get_ipRefDerefParamsBv())
+    if (!InterfOf(a)->get_ipRefDerefParamsBv())
         return;
     if (!b->info || !b->info->bui.get_ipRefDerefParamsBv()) {
         a->info->bui.set_ipNoUnknownKills(false);
@@ -98,15 +147,15 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         a->info->bui.set_ipKillDerefParamsBv(0);
         return;
     }
-    SbvOr(a->info->bui.get_ipRefDerefParamsBv(), b->info->bui.get_ipRefDerefParamsBv());
-    SbvOr(a->info->bui.get_ipKillDerefParamsBv(), b->info->bui.get_ipKillDerefParamsBv());
+    SbvOr(InterfOf(a)->get_ipRefDerefParamsBv(), b->info->bui.get_ipRefDerefParamsBv());
+    SbvOr(InterfOf(a)->get_ipKillDerefParamsBv(), b->info->bui.get_ipKillDerefParamsBv());
 
-    if (a->info->bui.get_ipNoUnknownKills() && !b->info->bui.get_ipNoUnknownKills()) {
+    if (InterfOf(a)->get_ipNoUnknownKills() && !InterfOf(b)->get_ipNoUnknownKills()) {
         a->info->bui.set_ipNoUnknownKills(false);
-        if (a->info->bui.get_ipKilledGlobs())
+        if (InterfOf(a)->get_ipKilledGlobs())
             a->info->bui.set_ipKilledGlobs(0);
-    } else if (a->info->bui.get_ipNoUnknownKills() && b->info->bui.get_ipKilledGlobs()) {
-        tagSSRTREE *tree = a->info->bui.get_ipKilledGlobs();
+    } else if (InterfOf(a)->get_ipNoUnknownKills() && InterfOf(b)->get_ipKilledGlobs()) {
+        tagSSRTREE *tree = InterfOf(a)->get_ipKilledGlobs();
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
@@ -115,12 +164,12 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         SbvFree(symbols);
     }
 
-    if (a->info->bui.get_ipNoUnknownRefs() && !b->info->bui.get_ipNoUnknownRefs()) {
+    if (InterfOf(a)->get_ipNoUnknownRefs() && !InterfOf(b)->get_ipNoUnknownRefs()) {
         a->info->bui.set_ipNoUnknownRefs(false);
-        if (a->info->bui.get_ipRefdGlobs())
+        if (InterfOf(a)->get_ipRefdGlobs())
             a->info->bui.set_ipRefdGlobs(0);
-    } else if (a->info->bui.get_ipNoUnknownRefs() && b->info->bui.get_ipRefdGlobs()) {
-        tagSSRTREE *tree = a->info->bui.get_ipRefdGlobs();
+    } else if (InterfOf(a)->get_ipNoUnknownRefs() && InterfOf(b)->get_ipRefdGlobs()) {
+        tagSSRTREE *tree = InterfOf(a)->get_ipRefdGlobs();
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
@@ -129,12 +178,12 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         SbvFree(symbols);
     }
 
-    if (a->info->bui.get_ipSafeGlobalNotKilled() && !b->info->bui.get_ipSafeGlobalNotKilled()) {
+    if (InterfOf(a)->get_ipSafeGlobalNotKilled() && !InterfOf(b)->get_ipSafeGlobalNotKilled()) {
         a->info->bui.set_ipSafeGlobalNotKilled(false);
-        if (a->info->bui.get_ipKilledSafeGlobs())
+        if (InterfOf(a)->get_ipKilledSafeGlobs())
             a->info->bui.set_ipKilledSafeGlobs(0);
-    } else if (a->info->bui.get_ipSafeGlobalNotKilled() && b->info->bui.get_ipKilledSafeGlobs()) {
-        tagSSRTREE *tree = a->info->bui.get_ipKilledSafeGlobs();
+    } else if (InterfOf(a)->get_ipSafeGlobalNotKilled() && InterfOf(b)->get_ipKilledSafeGlobs()) {
+        tagSSRTREE *tree = InterfOf(a)->get_ipKilledSafeGlobs();
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
@@ -143,12 +192,12 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         SbvFree(symbols);
     }
 
-    if (a->info->bui.get_ipSafeGlobalNotRefd() && !b->info->bui.get_ipSafeGlobalNotRefd()) {
+    if (InterfOf(a)->get_ipSafeGlobalNotRefd() && !InterfOf(b)->get_ipSafeGlobalNotRefd()) {
         a->info->bui.set_ipSafeGlobalNotRefd(false);
-        if (a->info->bui.get_ipRefdSafeGlobs())
+        if (InterfOf(a)->get_ipRefdSafeGlobs())
             a->info->bui.set_ipRefdSafeGlobs(0);
-    } else if (a->info->bui.get_ipSafeGlobalNotRefd() && b->info->bui.get_ipRefdSafeGlobs()) {
-        tagSSRTREE *tree = a->info->bui.get_ipRefdSafeGlobs();
+    } else if (InterfOf(a)->get_ipSafeGlobalNotRefd() && InterfOf(b)->get_ipRefdSafeGlobs()) {
+        tagSSRTREE *tree = InterfOf(a)->get_ipRefdSafeGlobs();
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
@@ -157,10 +206,10 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         SbvFree(symbols);
     }
 
-    if (a->info->bui.get_ipNoGlobalStateMods() && !b->info->bui.get_ipNoGlobalStateMods())
+    if (InterfOf(a)->get_ipNoGlobalStateMods() && !InterfOf(b)->get_ipNoGlobalStateMods())
         a->info->bui.set_ipNoGlobalStateMods(false);
-    if (a->info->bui.get_ipNoGlobalStateRefs() && !b->info->bui.get_ipNoGlobalStateRefs())
+    if (InterfOf(a)->get_ipNoGlobalStateRefs() && !InterfOf(b)->get_ipNoGlobalStateRefs())
         a->info->bui.set_ipNoGlobalStateRefs(false);
-    if (a->info->bui.get_ipHasOnlyCanCseIntrinsics() && !b->info->bui.get_ipHasOnlyCanCseIntrinsics())
+    if (InterfOf(a)->get_ipHasOnlyCanCseIntrinsics() && !InterfOf(b)->get_ipHasOnlyCanCseIntrinsics())
         a->info->bui.set_ipHasOnlyCanCseIntrinsics(false);
 }
