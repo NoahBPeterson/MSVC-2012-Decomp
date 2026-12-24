@@ -7,6 +7,7 @@ hash/operand.cpp  ?HshOperand@@YIPAVTuple@@PAV1@@Z  100a5780  0,2,3,4,1,5,6,7
 hash/hash.cpp  ?HshGetLeafVal@@YIIPAVTuple@@@Z  100a57a0  0,2,3,4,6,7,8,9,10,5,1
 hash/hash.cpp  ?HshFreeSymsAndLeafTuples@@YIXXZ  100aa000  0,1,6,7,2,3,4,5
 hash/allocate.cpp  ??$Allocate@$0N@VIndirMap@@@@YIPAVIndirMap@@XZ  100cea80  0,1,3,2; conv ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBIPAUtagBV@@@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@2@XZ dead=0
+hash/update_kill_lists.cpp  ?HshUpdateKillLists@@YIXPAUtagSYM@@@Z  100cec40  0,9,13,7,1,2,3,4,11,12,8,5,6,10/14,15,21,22,25,16,17,18,19,26,23,20,24; speed off; counts entry=1000 bi@1.0=0:0:0 bi@13.0=0:0:0 fill
 hash/library_map_bv.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBIPAUtagBV@@@std@@V?$UTCPoolAllocator@$0N@U?$pair@IPAUtagBV@@@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@2@XZ  100ced60  frame align pad
 hash/hshenter.cpp  ?HshEnter@@YIPAUtagSYM@@KVTupleType@@PAVTuple@@1@Z  100cf2e0  frame align pad; counts entry=1000 L2#1=990/10 L2#2=1/9; speed off
 hash/source_list.cpp  ?HshUseSrcList@@YIPAVTuple@@XZ  100db7e0  shrinkwrap off
