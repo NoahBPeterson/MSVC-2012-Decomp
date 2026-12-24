@@ -9,5 +9,6 @@
 10190920  open  90% regalloc: profile-driven block order and loop rotation (test at top, jmp back; ours duplicates the test), inner opcode chain in the original tests 0x7e, 0x597, 0x141, func kept in ebx and block spilled across the call where the original spills func to [ebp-8] and keeps block in esi, number in edx vs ecx; 8-byte frame pad (0x68 vs 0x70), frame:align=pad forced once and still not exact
 10190a60  open  85% regalloc: profile-compiled; parent/codes loops rotated and registers assigned differently (counts forcing not available on this c2 build)
 10198560  open  97% regalloc: the profiled original keeps liveOut in ebx and spills func; ours spills liveOut
+10198670  open  84% frame: one extra spill and the two opcode constants survive the call to FindNextOpcodeBB
 1019a440  open  92% regalloc: where (the initil** cursor) stays in its stack slot here while the original keeps it in esi; value gets edi here where the original keeps it in [ebp-4]; the original's push ecx (old tail as the 4th RgnMdEmitSehXdata argument) and add eax,8 TLS offset are not reproduced
 10254240  open  93% other: the original finds the thread block anew in both arms of the distance (only fs:[0x2c] is shared), here the two arms share the whole address; the backward loop is entered at the top there
