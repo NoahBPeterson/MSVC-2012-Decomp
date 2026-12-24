@@ -2,7 +2,9 @@
 
 #include "lur.h"
 
-extern int NoCodeGenPass;
+class ValidateNoWorkerWrite;
+template<class T, class Policy> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 struct GCBlock { char pad_0[0xac]; void *field_ac; };  // 0xac
 
@@ -22,63 +24,42 @@ struct GCIndirInfo { char pad_0[0x10]; int field_10; };
 void __fastcall LurPushInstr(Tuple *t);
 void __fastcall LurGatherCycle(tagLOOP *loop, Tuple *t);
 
-// layout: the build keeps the cycle mark in memory and omits the recursion's post-call advance, and the profiled compiler moved the NoCodeGenPass and byte_8 dispatch blocks into a cold area; the build also inlines the shared push-and-return tail.
-// @ 0x10089ad0 open layout: the profiled compiler moved the NoCodeGenPass and byte_8 blocks to a cold area
-void __fastcall LurGatherCycle(tagLOOP *loop, Tuple *t)
+static __forceinline bool IsCycleOperand(Tuple *t)
 {
-    if (t->field_24 == 0) {
-        t->field_24 = 1;
+    if (NoCodeGenPass.value)
+        return t->kind == 1 || (t->kind == 2 && (((GCIndirSym *)t->sym)->flags_44 & 4));
+    if (t->kind == 1)
+        return true;
+    if (t->kind != 2)
+        return false;
+    GCIndirSym *s = (GCIndirSym *)t->sym;
+    return !s->info_c->field_10 &&
+        (s->byte_8 == 4 || s->byte_8 == 5 || s->byte_8 == 3 || s->byte_8 == 6) &&
+        (!(s->flags_9 & 2) || !(s->flags_a & 0x80));
+}
+
+// @ 0x10089ad0 open 84% layout: the NoCodeGenPass path, repeated kind tests and recursive call are placed differently
+void LurGatherCycle(tagLOOP *loop, Tuple *t)
+{
+    unsigned char &mark = *(unsigned char *)&t->field_24;
+    if (mark) {
         LurPushInstr(t);
-        t = t->src;
-    } else {
-        GCBlock *blk = (GCBlock *)t->field_28;
-        if (blk && blk->field_ac == loop)
-            LurGatherCycle(loop, t->prev);
+        return;
     }
-    while (t) {
-        unsigned char kind = t->kind;
-        bool push = false;
-        if (kind == 1) {
-            push = true;
-        } else if (kind == 2) {
-            GCIndirSym *s = (GCIndirSym *)t->sym;
-            if (NoCodeGenPass) {
-                if (s->flags_44 & 4)
-                    push = true;
-            } else if (s->info_c->field_10 != 0) {
-                if (!(s->flags_a & 0x80)) {
-                    unsigned char b = s->byte_8;
-                    if (b == 5 || b == 3 || b == 6)
-                        push = true;
-                }
-            } else {
-                unsigned char b = s->byte_8;
-                if (b == 4) {
-                    if (!(s->flags_9 & 2)) {
-                        Tuple *p = t->prev;
-                        if (p && p->prev) {
-                            Tuple *pp = p->prev;
-                            if (pp->kind == KIND_SSA_DEF) {
-                                push = false;
-                            } else if (pp->kind == KIND_BLOCK) {
-                                push = true;
-                            } else {
-                                pp = pp->prev;
-                                push = pp == 0;
-                            }
-                        }
-                    } else if (!(s->flags_a & 0x80)) {
-                        push = true;
-                    }
-                } else if (b == 5 || b == 3 || b == 6) {
-                    push = true;
-                }
-            }
-        }
-        if (push) {
-            LurPushInstr(t);
-            return;
-        }
-        t = t->next;
+    mark = 1;
+    LurPushInstr(t);
+    for (Tuple *src = t->src; src; src = src->next) {
+        // Kind 2 still follows its definition when the indirect-base test fails.
+        if (!IsCycleOperand(src) && src->kind != 2)
+            continue;
+        Tuple *link = src->prev;
+        if (!link || !link->prev || link->prev->kind == KIND_SSA_DEF)
+            continue;
+        Tuple *header = link->prev;
+        while (header->kind != KIND_BLOCK)
+            header = header->prev;
+        GCBlock *block = (GCBlock *)header->field_28;
+        if (block && block->field_ac == loop)
+            LurGatherCycle(loop, link->prev);
     }
 }
