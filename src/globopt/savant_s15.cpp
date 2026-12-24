@@ -50,7 +50,6 @@ struct HshNode {
 enum tagMEMPOOL { MEMPOOL_HASH = 13 };
 
 // Floating-point model operations, as fpmodel.obj numbers them.
-enum FPMOperation { FPMOperationMul = 3 };
 
 extern __declspec(thread) unsigned char tls_0[0x129c0];
 extern int g_100013b0[];
@@ -63,8 +62,6 @@ tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 unsigned long __fastcall SbvCount(tagBV *bv);
 template <int Pool, class T> T *__fastcall Allocate();
-unsigned char __fastcall FPMOperationIsAllowed(FPMOperation op);
-unsigned char GoptGetCondCode(Tuple *t);
 int __fastcall sub_1014e140(unsigned short mask, const void *a, const void *b);
 
 // The floating-point model's state, reached through the compiler's thread block.
@@ -137,159 +134,6 @@ struct HashState {
     char pad_ec20[0xec48 - 0xec20];
     unsigned field_ec48;                   // 0xec48
 };
-
-// @ 0x10061da0 open 76% regalloc: the original keeps the comparison results in registers where this build spills them to nine extra stack slots, and it tests the condition chain with dec where this build compares
-unsigned char __fastcall GoptCompareSpecialCase(Tuple *t, __int64 *sa, __int64 *sb,
-                                                unsigned __int64 *ua, unsigned __int64 *ub,
-                                                unsigned char *isUnsigned)
-{
-    Tuple *a = t->src;
-    Tuple *b = a->next;
-    unsigned base = t->type.bits & 0x1f000;
-    __int64 s = 0;
-    unsigned __int64 u1 = 0, u2 = 0;
-    unsigned char uns = 0;
-    unsigned char ret = 0;
-    for (;;) {
-        // A float operation the model does not allow is not compared by its leaves.
-        if (base != 0x5000 || !(((TlsFpModel *)((char *)tls_0 + 8))->state->flags & 0x80000000)
-            || FPMOperationIsAllowed(FPMOperationMul)) {
-            // Equal operands: the comparison is known, and only its signedness is interesting.
-            if (Tuple::CmpLeafs(a, b) == 0) {
-                unsigned bt = (t->type.bits >> 12) & 0x1f;
-                s = 1;
-                u1 = 1;
-                u2 = 1;
-                uns = bt == 5 ? 1 : bt == 1;
-                ret = 1;
-                break;
-            }
-        }
-
-        // Two floating constants: compare their real values for the condition code.
-        if (a->kind == 8 && b->kind == 8) {
-            if (sub_1014e140(1, &a->field_24, &a->field_24)
-                && sub_1014e140(1, &b->field_24, &b->field_24)) {
-                unsigned char cc = GoptGetCondCode(t);
-                if (cc == 1 || cc == 2) {
-                    __int64 r = (__int64)sub_1014e140(1, &a->field_24, &b->field_24);
-                    s = 1;
-                    u2 = 1;
-                    u1 = (unsigned __int64)r;
-                    ret = 1;
-                    break;
-                }
-                if (cc == 3) {
-                    __int64 r = (__int64)sub_1014e140(4, &a->field_24, &b->field_24);
-                    u1 = (unsigned __int64)(r == 0);
-                    u2 = (unsigned __int64)r;
-                    s = r;
-                    ret = 1;
-                    break;
-                }
-                if (cc == 5) {
-                    __int64 r = (__int64)sub_1014e140(5, &a->field_24, &b->field_24);
-                    u1 = (unsigned __int64)(r == 0);
-                    u2 = (unsigned __int64)r;
-                    s = r;
-                    ret = 1;
-                    break;
-                }
-                if (cc == 4) {
-                    __int64 r = (__int64)sub_1014e140(2, &a->field_24, &b->field_24);
-                    u1 = (unsigned __int64)r;
-                    u2 = (unsigned __int64)(r == 0);
-                    s = (__int64)(r == 0);
-                    ret = 1;
-                    break;
-                }
-                if (cc == 6) {
-                    __int64 r = (__int64)sub_1014e140(3, &a->field_24, &b->field_24);
-                    u1 = (unsigned __int64)r;
-                    u2 = (unsigned __int64)(r == 0);
-                    s = (__int64)(r == 0);
-                    ret = 1;
-                    break;
-                }
-            }
-        }
-
-        // One operand is a plain symbol with a value: order the two by their symbol numbers.
-        if (a->kind == 3) {
-            if (b->kind == 7 && (b->field_28 | b->field_2c) == 0 && base == 0x2000) {
-                GoptGetCondCode(t);
-                s = 0;
-                u1 = 1;
-                u2 = 0;
-                ret = 1;
-                break;
-            }
-        }
-
-        // Both operands are register-like: compare the definitions they stand for.
-        if (b->kind == 3) {
-            CmpSym *asym = (CmpSym *)a->field_24;
-            CmpSym *bsym = (CmpSym *)b->field_24;
-            if (asym->field_c == bsym->field_c) {
-                GoptGetCondCode(t);
-                s = 0;
-                u2 = 0;
-                u1 = (unsigned __int64)(__int64)asym->field_28;
-                ret = 1;
-                break;
-            }
-            if (asym->field_8 == 4 || asym->field_8 == 3 || asym->field_8 == 5 || asym->field_8 == 6
-                || bsym->field_8 == 4 || bsym->field_8 == 3 || bsym->field_8 == 5
-                || bsym->field_8 == 6) {
-                CmpSym *ac = asym->field_c;
-                CmpSym *bc = bsym->field_c;
-                if (ac->field_28 <= asym->field_28
-                    && ac->field_28 + ac->field_24 >= asym->field_24 + asym->field_28
-                    && asym->field_28 != asym->field_c->field_24
-                    && bc->field_28 <= bsym->field_28
-                    && bc->field_28 + bc->field_24 >= bsym->field_24 + bsym->field_28
-                    && bsym->field_28 != bsym->field_c->field_24) {
-                    unsigned char cc = GoptGetCondCode(t);
-                    if (cc == 1 || cc == 2) {
-                        s = 1;
-                        u1 = 0;
-                        u2 = 1;
-                        ret = 1;
-                        break;
-                    }
-                }
-            }
-        }
-
-        // Finally the condition the compare sets: only a plain symbol without a value helps.
-        if ((t->type.bits & 0x1f000) != 0x2000)
-            break;
-        Tuple *pos = 0;
-        Tuple *u = Tuple::FindUseSym(t, (tagSYM *)t->dst->field_24, &pos);
-        unsigned char code = u->kind == 0x10 ? u->field_3c : (u->condition & 0x1f);
-        if (code == 3 || code == 6) {
-            if (b->kind == 7 && (b->field_28 | b->field_2c) == 0) {
-                s = 0;
-                u1 = 1;
-                u2 = 0;
-                ret = 1;
-            }
-        } else if (code == 4 || code == 5) {
-            if (a->kind == 7 && (a->field_28 | a->field_2c) == 0) {
-                s = 1;
-                u1 = 0;
-                u2 = 1;
-                ret = 1;
-            }
-        }
-        break;
-    }
-    *ua = u1;
-    *ub = u2;
-    *sa = s;
-    *isUnsigned = uns;
-    return ret;
-}
 
 // The global optimiser's thread state, as the cleanup pass reads it.
 struct GoptTls {
