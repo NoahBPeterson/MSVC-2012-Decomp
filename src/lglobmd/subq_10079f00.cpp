@@ -118,7 +118,7 @@ static __forceinline int IsTracked(Tuple *t)
     return 0;
 }
 
-// @ 0x10079f00 open 94% regalloc: the original keeps cur in ebx over the loop on the leaves, ours spills it there and gives ebx to entry. With the storage tests not volatile and speed off; cse L23#7 off; cse L23#10 off; cse L23#13 off; reg _kind$1 dl; reg _cur$1 ebx; reg _l$1 edi; reg _next$1 esi; reg _base$1 edi; prio _seen$1 last; reg _seen$1 esi forced, that spill and the block order are all that differs
+// @ 0x10079f00 open 94% regalloc: the original keeps cur in ebx over the loop on the leaves, ours spills it there and gives ebx to entry. With the storage tests not volatile and speed off; cse L23#7 off; cse L23#10 off; cse L23#13 off; reg _kind$1 dl; reg _cur$1 ebx; reg _l$1 edi; reg _next$1 esi; reg _base$1 edi; prio _seen$1 last; reg _seen$1 esi forced, that spill and the block order are all that differs. Tried on top of that: counts for the two while loops, every flow line off, and a climb over all single reg, prio and spill lines
 void __fastcall LmdBegin(tagFUNC *f, int)
 {
     tagBV *seen = BvAllocPbv(MEMPOOL_8);

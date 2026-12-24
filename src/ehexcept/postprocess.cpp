@@ -282,7 +282,7 @@ __declspec(noinline) ThreadState *StateOfThread()
     return &tls_1b0;
 }
 
-// @ 0x10225080 open 94% regalloc: with frame align on and conv of Remove and MakeLabelRef dead=1 about 19 listing lines differ: registers in case 0x57b (p, `after`, t->except), the copy of the action walk's first load and of the depth loop's test in front of their loops, registers of the `where` loop; tried volatile reads, barriers, accessors, other spellings of the loops and 265 builds of fit
+// @ 0x10225080 open 94% regalloc: with frame align on and conv of Remove and MakeLabelRef dead=1 about 19 listing lines differ: registers in case 0x57b (p, `after`, t->except), the copy of the action walk's first load and of the depth loop's test in front of their loops, registers of the `where` loop; tried volatile reads, barriers, accessors, other spellings of the loops and 265 builds of fit. Forcing also reg _src$1 esi, _before$1 ecx, _region$1#2 edi, _finally$1#2 esi and prio _p$1#1 first halves the difference; counts lines that keep the tests of the depth, scopes and p loops at the top bring those loops closer and others further away
 void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 {
     unsigned short line = 0;

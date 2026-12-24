@@ -176,7 +176,7 @@ static __forceinline int IsNoReturnCall(Tuple *t)
 }
 
 // Reads what the profile counted at `t`, a call or an intrinsic, and gives it to the block.
-// @ 0x1020bd20 open 94% regalloc: frame align pad, reg _probe$1 edi, reg _number$1 esi, prio _t$1 50 and prio _returned$1 last leave the high half of returned (edi here, eax in the original), the constants 0x11e and 0x14c (edi in the original) and a slot they share with entered
+// @ 0x1020bd20 open 94% regalloc: with frame align pad, prio _number$1 first, prio _t$1 last, prio _returned$1 last and reg t499 edx the block order matches and four things are left: the original loads t and the constants 0x11e and 0x14c into edi (ours has t in eax and the constants, t519 and t522, on the stack), loads the low half of left after the compare of the high halves, sets probe->filled after the subtraction, and lets the slot of 0xdb overlap entered (frame 0x24, ours 0x28). With prio t519 first and t522 first the constants get edi, but then t stays in edi across the first compare and 0x14c becomes `add edi, 2eh`. Tried: ten spellings of the compare, 3000 register choices for t
 void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
 {
     int number = block->number;
