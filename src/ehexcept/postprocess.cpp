@@ -1,7 +1,12 @@
 // postprocess_CxxEH (ehexcept.obj): the pass over a function's tuples after the C++ exception constructs are known.
 // It joins neighbouring destructor actions, puts labels and scope exits around the try, catch and finally regions, and
 // moves the code that follows a return from a catch in front of the end of the try.
+// build: ltcg
 #include "accessors.h"
+
+CHECKED_READ(line)
+CHECKED_READ(source)
+CHECKED_READ(except)
 
 class Tuple;
 struct tagFUNC;
@@ -149,8 +154,9 @@ struct tagFILELIST {
     int field_c;
 };
 
+// The thread's state from offset 0x1b0 on: the link of this file alone puts it there.
 struct ThreadState {
-    char field_0[0xdb24];
+    char field_1b0[0xdb24 - 0x1b0];
     _eh_try_info *currentTry;   // db24
     char field_db28[0xdb3c - 0xdb28];
     _eh_info *states;           // db3c
@@ -163,14 +169,27 @@ struct ThreadState {
     char field_dd28[0x123f4 - 0xdd28];
     int wvm;                    // 123f4
 };
-extern __declspec(thread) ThreadState tls_0;
+extern __declspec(thread) ThreadState tls_1b0;
 extern TupleType g_103fa54c;    // the type of an int
 
 char *getmem(unsigned, unsigned);
 tagSYMBOL *newlabel();
 Tuple *ExceptMakeScopeExit(Tuple::Insert, Tuple *, Tuple *);
 _eh_try_info *ehtry_pop();
-int TupIsReturnFromCatch(Tuple *);
+// As in returnfromcatch.cpp: the caller relies on edx over the call.
+__declspec(noinline) int TupIsReturnFromCatch(Tuple *t)
+{
+    if (!(t->flags & 1))
+        return 0;
+    if (t->opcode == 0x528)
+        return 1;
+    if (t->opcode != 0x547)
+        return 0;
+    Tuple *target = t->src->symbol->label->next;
+    while (target->kind == 0x1a)
+        target = target->next;
+    return target->kind == 0x18;
+}
 int InDPStubProcessing();
 void CleanupEHStates(tagFUNC *);
 void MscSetSkipLinenumber(tagFUNC *);
@@ -185,11 +204,18 @@ static __forceinline void LinkBefore(Tuple *where, Tuple *t)
     t->prev->next = t;
 }
 
+static __forceinline unsigned short LineAfter(const Tuple *t)
+{
+    unsigned short line = t->line;
+    __assume(t != 0);
+    return line;
+}
+
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.line = t->line;
-    if (t->line)
-        tls_0.sourceLine = t->line + func->firstLine;
+    tls_1b0.line = t->line;
+    if (Read_line(t))
+        tls_1b0.sourceLine = Read_line(t) + func->firstLine;
 }
 
 static __forceinline int IsSymbolOperand(const Tuple *t)
@@ -208,7 +234,7 @@ static __forceinline unsigned char StorageOf(const tagSYMBOL *symbol)
 }
 
 // Ends the last catch of the try in front of `t`.
-static __forceinline void EndCatch(Tuple *t, _eh_try_info *region, _catch_info *last)
+static __forceinline void EndCatch(Tuple *t, _eh_try_info *region, _catch_info *&last)
 {
     Tuple *end = Tuple::MakeExcept(0x589, g_103fa54c);
     end->except = (ExceptData *)getmem(0, sizeof(ExceptData));
@@ -250,17 +276,23 @@ static __forceinline Tuple *FindLabelAfter(Tuple *t, Tuple *p, Tuple *&next)
     return 0;
 }
 
+// Hands out the address, so that c2 knows the state may change with every store through a pointer.
+__declspec(noinline) ThreadState *StateOfThread()
+{
+    return &tls_1b0;
+}
+
 // @ 0x10225080 open 94%
 void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 {
     unsigned short line = 0;
     Tuple *next;
-    tls_0.currentTry = 0;
+    tls_1b0.currentTry = 0;
     for (Tuple *t = func->blocks->first->first; t; t = next) {
-        tls_0.line = t->line;
         next = t->next;
-        if (t->line)
-            tls_0.sourceLine = t->line + func->firstLine;
+        tls_1b0.line = t->line;
+        if (Read_line(t))
+            tls_1b0.sourceLine = Read_line(t) + func->firstLine;
         if (!(t->flags & 1)) {
             if (t->kind == 0x16 && t->opcode == 0x599)
                 line = t->line;
@@ -270,8 +302,8 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
         case 0x57d: {
             _eh_try_info *region = t->except->tryInfo;
             if (!(t->except->flags & EXCEPT_NO_STACK)) {
-                region->outer = tls_0.currentTry;
-                tls_0.currentTry = region;
+                region->outer = tls_1b0.currentTry;
+                tls_1b0.currentTry = region;
             }
             region->last = 0;
             break;
@@ -281,16 +313,16 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
             _eh_try_info *region = t->except->tryInfo;
             _catch_info *handler = t->except->handler;
             if (handler == region->first) {
-                unsigned short last = t->line == line ? Tuple::FindPrevInstr(t)->line : line;
+                unsigned short last = LineAfter(t) == line ? Tuple::FindPrevInstr(t)->line : line;
                 Tuple *branch = Tuple::MakeBranch(0x547, 0, region->label->label, 0, 0, Tuple::InsertBefore, t);
                 branch->line = last;
                 t = branch->next;
-                if (tls_0.wvm) {
+                if (tls_1b0.wvm) {
                     region->end = Tuple::MakeLabel(newlabel());
                     LinkBefore(t, region->end);
                     region->scopeExit = ExceptMakeScopeExit(Tuple::InsertBefore, t, region->label->label);
                 }
-            } else if (tls_0.wvm) {
+            } else if (tls_1b0.wvm) {
                 region->last->end = Tuple::MakeLabel(newlabel());
                 LinkBefore(t, region->last->end);
                 EndCatch(t, region, region->last);
@@ -303,7 +335,7 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 
         case 0x57f: {
             _eh_try_info *region = t->except->tryInfo;
-            if (tls_0.wvm) {
+            if (tls_1b0.wvm) {
                 _catch_info *last = region->last;
                 if (last) {
                     Tuple *label = Tuple::MakeLabel(newlabel());
@@ -363,17 +395,18 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
             for (Tuple *p = end->next; p; p = after) {
                 after = p->next;
                 if ((p->flags & 1) && p->opcode == 0x57b) {
-                    if (t->except->state != p->except->state)
+                    ExceptData *data = t->except;
+                    if (data->state != Read_except(p)->state)
                         break;
-                    t->except->count += p->except->count;
+                    data->count += Read_except(p)->count;
                     DtorAction *action = t->except->actions;
-                    while (action->next)
-                        action = action->next;
-                    action->next = p->except->actions;
+                    while (DtorAction *following = action->next)
+                        action = following;
+                    action->next = Read_except(p)->actions;
                     _eh_list *tail = t->except->states->tail;
-                    tail->next = p->except->states;
-                    p->except->states->prev = tail;
-                    t->except->states->tail = p->except->states->tail;
+                    tail->next = Read_except(p)->states;
+                    Read_except(p)->states->prev = tail;
+                    t->except->states->tail = Read_except(p)->states->tail;
                     Tuple::Remove(end, 0);
                     while (after->opcode != 0x57c)
                         after = after->next;
@@ -391,7 +424,7 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 
         case 0x548:
         case 0x54f: {
-            _eh_try_info *region = tls_0.currentTry;
+            _eh_try_info *region = tls_1b0.currentTry;
             if (t->opcode == 0x548)
                 while (!region->last)
                     region = region->outer;
@@ -407,72 +440,71 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
                     depth++;
                 else if (stop->opcode == 0x57c)
                     depth--;
-                if (depth == 0 && (TupIsReturnFromCatch(stop) || stop->opcode == 0x547))
-                    break;
-            }
-            if (stop) {
-                Tuple *endTry = stop;
-                do
-                    endTry = Tuple::FindNextOpcode(endTry, 0x57f);
-                while (region != endTry->except->tryInfo);
-                if (stop->opcode != 0x547)
-                    stop = Tuple::FindNextInstr(stop);
-                Tuple *where;
-                for (where = endTry->next; where; where = where->next)
-                    if ((where->flags & 1) || (where->kind == 0x16 && where->opcode == 0x597) ||
-                        (where->kind == 0x16 && where->opcode == 0x598) || where->kind == 0x18 ||
-                        (where->kind == 0x1a && !StorageOf(where->label)) ||
-                        (where->kind == 0x1a && where == stop->src->symbol->label))
-                        break;
-                SetLine(func, where);
-                if (tls_0.compiland->source && tls_0.compiland->source->field_4) {
-                    unsigned short *name;
-                    tagSOURCEHASH *hash = 0;
-                    LinVirtualToPhysicalExtended(tls_0.sourceLine, &name, &hash);
-                    tagFILELIST file;
-                    file.name = name;
-                    file.field_c = 0;
-                    LinSetFilename(&file);
-                }
-                MscSetSkipLinenumber(func);
+                if (depth == 0 && (TupIsReturnFromCatch(stop) || stop->opcode == 0x547)) {
+                    Tuple *endTry = stop;
+                    do
+                        endTry = Tuple::FindNextOpcode(endTry, 0x57f);
+                    while (region != endTry->except->tryInfo);
+                    if (stop->opcode != 0x547)
+                        stop = Tuple::FindNextInstr(stop);
+                    Tuple *where;
+                    for (where = endTry->next; where; where = where->next)
+                        if ((where->flags & 1) || (where->kind == 0x16 && where->opcode == 0x597) ||
+                            (where->kind == 0x16 && where->opcode == 0x598) || where->kind == 0x18 ||
+                            (where->kind == 0x1a && !StorageOf(where->label)) ||
+                            (where->kind == 0x1a && where == stop->src->symbol->label))
+                            break;
+                    SetLine(func, where);
+                    if (Read_source(tls_1b0.compiland) && Read_source(tls_1b0.compiland)->field_4) {
+                        unsigned short *name;
+                        tagSOURCEHASH *hash = 0;
+                        LinVirtualToPhysicalExtended(tls_1b0.sourceLine, &name, &hash);
+                        tagFILELIST file;
+                        file.name = name;
+                        file.field_c = 0;
+                        LinSetFilename(&file);
+                    }
+                    MscSetSkipLinenumber(func);
 
-                Tuple *skip = Tuple::MakeLabel(newlabel());
-                Tuple::MakeBranch(0x547, 0, skip, 0, 0, Tuple::InsertBefore, where);
-                LinkBefore(where, skip);
-                Tuple *moved = Tuple::MakeLabel(newlabel());
-                LinkBefore(skip, moved);
+                    Tuple *skip = Tuple::MakeLabel(newlabel());
+                    Tuple::MakeBranch(0x547, 0, skip, 0, 0, Tuple::InsertBefore, where);
+                    LinkBefore(where, skip);
+                    Tuple *moved = Tuple::MakeLabel(newlabel());
+                    LinkBefore(skip, moved);
 
-                // Line markers whose scope ends in the moved range stay behind.
-                TupleList *scopes = 0;
-                next = t->next;
-                Tuple *before = next;
-                for (Tuple *p = next; p; p = p->next) {
-                    if (p == stop) {
-                        for (; scopes; scopes = scopes->next) {
-                            if (before != scopes->tuple)
-                                Tuple::MoveBefore(before, scopes->tuple);
-                            before = scopes->tuple;
+                    // Line markers whose scope ends in the moved range stay behind.
+                    TupleList *scopes = 0;
+                    next = t->next;
+                    Tuple *before = next;
+                    for (Tuple *p = next; p; p = p->next) {
+                        if (p == stop) {
+                            for (; scopes; scopes = scopes->next) {
+                                if (before != scopes->tuple)
+                                    Tuple::MoveBefore(before, scopes->tuple);
+                                before = scopes->tuple;
+                            }
+                            break;
                         }
-                        break;
+                        if (p->kind != 0x16)
+                            continue;
+                        if (p->opcode == 0x598) {
+                            TupleList *scope = (TupleList *)getmem(8, sizeof(TupleList));
+                            scope->next = scopes;
+                            scope->tuple = p;
+                            scopes = scope;
+                        } else if (p->opcode == 0x599) {
+                            if (scopes)
+                                scopes = scopes->next;
+                            else if (before != p)
+                                Tuple::MoveBefore(before, p);
+                        }
                     }
-                    if (p->kind != 0x16)
-                        continue;
-                    if (p->opcode == 0x598) {
-                        TupleList *scope = (TupleList *)getmem(8, sizeof(TupleList));
-                        scope->next = scopes;
-                        scope->tuple = p;
-                        scopes = scope;
-                    } else if (p->opcode == 0x599) {
-                        if (scopes)
-                            scopes = scopes->next;
-                        else if (before != p)
-                            Tuple::MoveBefore(before, p);
-                    }
+                    Tuple::MoveRangeBefore(skip, next, stop);
+                    Tuple::MakeBranch(0x547, 0, moved, 0, 0, Tuple::InsertAfter, t);
+                    first = t->next;
+                    next = first;
+                    break;
                 }
-                Tuple::MoveRangeBefore(skip, next, stop);
-                Tuple::MakeBranch(0x547, 0, moved, 0, 0, Tuple::InsertAfter, t);
-                first = t->next;
-                next = first;
             }
 
             Tuple *label = FindLabelAfter(t, first, next);
@@ -487,7 +519,7 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
         }
     }
 
-    for (_eh_info *info = tls_0.states; info; info = info->next) {
+    for (_eh_info *info = tls_1b0.states; info; info = info->next) {
         if (info->tuples && info->kind != 6 && info->kind != 7) {
             Tuple::FreeList(info->tuples);
             info->tuples = 0;
