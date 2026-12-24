@@ -1,71 +1,108 @@
-#include "peepdecls.h"
+#include "tuple.h"
+#include "accessors.h"
 
-// @ 0x10077f70 open other: the operand-pair tests, cold tests and the definition-list rewrite are not reproduced byte for byte
-int __fastcall PpSsaTryRemoveMOV(Tuple *t, Tuple **out)
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[3];
+    tagSYM *base;
+    char field_10[0x10];
+    unsigned number;
+    int field_24;
+    unsigned offset;
+};
+struct SsaUse { Tuple **link; Tuple *instruction; };
+struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
+extern __declspec(thread) int tls_1073c;
+extern __declspec(thread) SsaDefUses *tls_114cc;
+extern const unsigned long RegAttrib[];
+
+CHECKED_READ(kind)
+CHECKED_READ(reg)
+CHECKED_READ(ud_link)
+
+static __forceinline bool IsRegister(Tuple *operand)
 {
-    if (tls_state.mode == 1)
-        return 0;
+    return Read_kind(operand) == KIND_REG && Read_reg(operand) && Read_reg(operand)->kind == 1;
+}
 
+static __forceinline unsigned KindMask(unsigned char kind, unsigned mask)
+{
+    unsigned bits = (1u << kind) & mask;
+    if (!bits)
+        return 0;
+    return bits;
+}
+
+static __forceinline bool HasDefinition(Tuple *operand)
+{
+    unsigned char kind = Read_kind(operand);
+    if (!KindMask(kind, 6) && !KindMask(kind, 0x60))
+        return false;
+    if (IsRegister(operand) && (RegAttrib[operand->reg->number] & 4))
+        return false;
+    return Read_ud_link(operand) != 0;
+}
+
+struct MdState {
+    char field_0[0x7c];
+    tagSYM *reservedReg;
+    char field_80[0xe8 - 0x80];
+    unsigned flags;
+};
+extern __declspec(thread) MdState *tls_dccc;
+int PpSsaCanRewrite(Tuple *, Tuple *, Tuple *);
+int MscIsTupCopy(Tuple *, int);
+Tuple *PpSsaFindDef(Tuple *, Tuple **);
+void SsaRemoveAllUses(Tuple *);
+void SsaAddAllUses(Tuple *);
+void PpSsaTupRemove(Tuple *);
+
+// @ 0x10077f70 open 82% regalloc: the operand checks and the live index in the use walk have different spill slots
+int PpSsaTryRemoveMOV(Tuple *t, Tuple **out)
+{
+    if (tls_1073c == 1)
+        return 0;
     Tuple *dst = t->dst;
-    if (dst->kind != 1 || !dst->reg || dst->reg->kind != 1)
+    if (!IsRegister(dst))
         return 0;
     Tuple *src = t->src;
-    if (src->kind != 1 || !src->reg || src->reg->kind != 1)
+    if (!IsRegister(src))
         return 0;
 
-    unsigned srcNum = ((RegExtra *)((RegExtra *)src->reg)->field_c)->number;
-    unsigned dstNum = ((RegExtra *)((RegExtra *)dst->reg)->field_c)->number;
-
-    Tuple *dstPrev = 0, *srcPrev = 0;
-    if (!IsOperandWithDef(dst, &dstPrev) || !IsOperandWithDef(src, &srcPrev))
+    unsigned srcNum = src->reg->base->number;
+    unsigned dstNum = dst->reg->base->number;
+    unsigned i = 0;
+    if (dst->next && dst->next->kind == KIND_REG)
+        return 0;
+    if ((tls_dccc->flags & 0x4000000) && dst->reg == tls_dccc->reservedReg)
         return 0;
 
-    bool foundDef = false;
-    if (src->next) {
-        if (((FlagByte *)tls_state.p850)->flags & 0x40) {
-            if (((RegExtra *)src->reg)->field_c == (void *)dstNum)
-                return 0;
-        }
-    } else {
-        if (((FlagByte *)((char *)tls_state.pDccc))->flags & 0x4000000)
+    if (srcNum != dstNum) {
+        if (!PpSsaCanRewrite(t, src, dst))
             return 0;
-        foundDef = true;
+        *out = t;
+        return 1;
     }
-
-    if (!foundDef) {
-        if (dstNum != srcNum) {
-            if (!PpSsaCanRewrite(t, src, dst))
-                return 0;
-            *out = t;
-            return 1;
-        }
-
-        if (!MscIsTupCopy(t, 1))
-            return 0;
-        if (((unsigned short)src->type ^ (unsigned short)dst->type) & 0xfff)
-            return 0;
-        if (((RegExtra *)dst->reg)->number != ((RegExtra *)src->reg)->number)
-            return 0;
-
-        if (!IsOperandWithDef(dst, &dstPrev) || !IsOperandWithDef(src, &srcPrev))
-            return 0;
-    }
-
-    Tuple *def = 0;
-    if (!PpSsaFindDef(dst, &def))
+    if (!MscIsTupCopy(t, 1) || ((src->type.bits ^ dst->type.bits) & 0xfff) ||
+        dst->reg->offset != src->reg->offset)
+        return 0;
+    if (!HasDefinition(src) || !HasDefinition(dst))
+        return 0;
+    Tuple *def;
+    if (!PpSsaFindDef(src, &def))
         return 0;
 
-    SsaDefUses &uses = tls_state.defUses[src->field_14 >> 2];
-    if (uses.count == 0)
-        return 0;
-    for (unsigned i = 0; i < uses.count; ++i) {
-        if (uses.list[i].use == uses.list[i].sym)
-            continue;
-        Tuple *u = uses.list[i].use;
-        SsaRemoveAllUses(u);
-        Tuple *first = (Tuple *)uses.list[i].sym;
-        *((Tuple **)first + 6) = def;    // field_18: reaching definition
-        SsaAddAllUses(u);
+    unsigned id = (unsigned)dst->field_14 >> 2;
+    while (i < tls_114cc[id].count) {
+        Tuple *use = tls_114cc[id].list[i].instruction;
+        Tuple **link = tls_114cc[id].list[i].link;
+        SsaRemoveAllUses(use);
+        (*link)->ud_link = def;
+        SsaAddAllUses(use);
+        // Removing uses may have filled this slot with a different user.
+        if (tls_114cc[id].list[i].link == link)
+            ++i;
     }
     *out = t->next;
     PpSsaTupRemove(t);

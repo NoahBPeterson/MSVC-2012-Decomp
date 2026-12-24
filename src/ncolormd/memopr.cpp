@@ -37,6 +37,16 @@ public:
 unsigned long MapOpcode(unsigned long op);
 unsigned long LoMOVorLEA(Tuple *t);
 
+// Both directions inherit volatility from the operand and location from the instruction.
+static __forceinline void FinishMemOprMove(Tuple *mov, Tuple *mem, Tuple *instr)
+{
+    if (Tuple::HasVolatile(mem))
+        Tuple::Volatilize(mov, 0);
+    mov->opcode = MapOpcode(LoMOVorLEA(mem));
+    mov->set_region((tagREGION *)instr->block);
+    mov->line = instr->line;
+}
+
 // @ 0x1004d640 forced 0,2/1; frame align pad
 void __fastcall NColMdInsertMemOprLoad(Tuple *instr, Tuple *mem, tagSYM *sym, tagSYM *physreg)
 {
@@ -45,11 +55,7 @@ void __fastcall NColMdInsertMemOprLoad(Tuple *instr, Tuple *mem, tagSYM *sym, ta
                                   Tuple::MakeReg(0x4fb, ty, sym, physreg),
                                   mem,
                                   Tuple::InsertBefore, instr);
-    if (Tuple::HasVolatile(mem))
-        Tuple::Volatilize(mov, 0);
-    mov->opcode = MapOpcode(LoMOVorLEA(mem));
-    mov->set_region((tagREGION *)instr->block);
-    mov->line = instr->line;
+    FinishMemOprMove(mov, mem, instr);
 }
 
 // @ 0x101ab7e0 forced 0,2/1; frame align pad
@@ -60,9 +66,5 @@ void __fastcall NColMdInsertMemOprStore(Tuple *instr, Tuple *mem, tagSYM *sym, t
                                   mem,
                                   Tuple::MakeReg(0x4fb, ty, sym, physreg),
                                   Tuple::InsertAfter, instr);
-    if (Tuple::HasVolatile(mem))
-        Tuple::Volatilize(mov, 0);
-    mov->opcode = MapOpcode(LoMOVorLEA(mem));
-    mov->set_region((tagREGION *)instr->block);
-    mov->line = instr->line;
+    FinishMemOprMove(mov, mem, instr);
 }
