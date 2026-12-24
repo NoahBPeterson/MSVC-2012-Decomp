@@ -1,3 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100cf970  open  93% layout: with `speed off; frame align pad` and guessed branch counts only the block order differs
-1010dbb0  open  84% regalloc: the original keeps `mode` in its home slot (profile weights) while c2 promotes it to ebx here, which cascades into lflags/`checked` spills and flipped branches; the original also LTCG-partial-inlines the no-restrict setters and has an 8-aligned frame (`and esp,-8`).

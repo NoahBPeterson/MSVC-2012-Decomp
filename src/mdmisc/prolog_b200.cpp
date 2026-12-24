@@ -159,8 +159,6 @@ __declspec(thread) ThreadState tls_0;
 extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
 extern AccessControlled<long, ValidateNoWorkerWrite> StackThreshold;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> SecurityCookie;
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 extern const int g_10009fc8[];      // the registers of the arguments
 
 int LoFindArgReg();
@@ -186,7 +184,11 @@ static __forceinline TupleType Copy(const TupleType &type)
 // Writes the start of the function between its two marks: the pushes, the frame register, the stack frame, the saved
 // registers and the security cookie. Returns the size of the frame.
 
-// @ 0x10092c80 open 85% frame: the calls, their arguments and the tests agree. With `frame align on` what is left is stack slots: the original keeps symbol, offset, both TupleType locals, xmm and saved in one slot, ours gives each local whose address is taken one of its own (cjoin is refused: LiveOnDef). Then registers (last in esi; the constants 0x80000 and 0x595, kept in registers here, go away with spill lines) and the block order. Inline helpers for the two stores, Init with and without a body, and fit were tried
+// The two marks a prolog can stand before.
+static __forceinline bool IsMark(Tuple *t) { return t->opcode == 0x595 || t->opcode == 0x596; }
+// Each use reads the line again, as in the original.
+static __forceinline unsigned short LineOf(Tuple *t) { unsigned short n = t->line; __assume(t != 0); return n; }
+// @ 0x10092c80 open 86% frame: the calls, their arguments and the tests agree. With `frame align on` what is left is stack slots: the original keeps symbol, offset, both TupleType locals, xmm and saved in one slot, ours gives each local whose address is taken one of its own (cjoin is refused: LiveOnDef). Then registers (last in esi; the constants 0x80000 and 0x595, kept in registers here, go away with spill lines) and the block order. Inline helpers for the two stores, Init with and without a body, one variable for both types, and fit were tried
 unsigned long MdmGenProlog(tagFUNC *func)
 {
     tagSYMBOL *symbol = *(tagSYMBOL *volatile *)&func->symbol;     // read first, as in the original
@@ -194,18 +196,12 @@ unsigned long MdmGenProlog(tagFUNC *func)
     Tuple *t = func->blocks->first->first->next;
     while (t && t->kind != 0x16)
         t = t->next;
-    while (t->opcode != 0x595) {
-        _ReadWriteBarrier();
-        if (t->opcode == 0x596)
-            break;
+    while (!IsMark(t))
         t = t->next;
-    }
     Tuple *where = t->prev;
     tls_0.line = where->line;
-    _ReadWriteBarrier();                // the original reads the line again
-    unsigned short line = where->line;
-    if (line)
-        tls_0.field_dcb0 = line + func->firstLine;
+    if (LineOf(where))
+        tls_0.field_dcb0 = LineOf(where) + func->firstLine;
 
     if (symbol->flags & 0x40) {
         int offset = tls_0.field_116c0;

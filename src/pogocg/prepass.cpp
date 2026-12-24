@@ -72,8 +72,17 @@ extern __declspec(thread) TlsState tls_0;
 #define tls_10814 (tls_0.pgd)
 #define tls_123f4 (tls_0.wvm)
 
-extern int NoCodeGenPass;
-extern int FWvmSafe;
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, FWvmSafe;
+
+// The flags of the PGD function, copied out as a struct. The assertion after the copy keeps it a 16-bit value of its own.
+static __forceinline PGDFLAGS FlagsOf(tagPGDFUNC *pgd)
+{
+    PGDFLAGS flags = pgd->flags;
+    __assume(pgd != 0);
+    return flags;
+}
 
 // The body of PogoCgDontProbe as order.cpp has it; its marker is there.
 __declspec(noinline) void __fastcall PogoCgDontProbe(tagSYMBOL *sym)
@@ -96,7 +105,7 @@ static const char kWarnInlineAsm[] = "WRN:\t%s has 'dangerous' inline asm, won't
 static const char kWarnWvm[] = "WRN:\t%s not profiled (WVM)\n";
 static const char kWarnNonCpu[] = "Non CPU func:\t%s not profiled\n";
 
-// @ 0x10209710 open 89% other: one instruction is left: the original loads the 16-bit flags of the PGD function with a word move and widens it after, ours with one widening load; bit-fields of 1, 2 and 16 bits, a plain word, a signed word, a struct copy, an inline reader and a narrowed 32-bit field all give the single load
+// @ 0x10209710 exact
 void __fastcall PogoCgPrePass(int flag)
 {
     tagCALLGRAPHNODE *node = tls_dd24->cgnode;
@@ -107,18 +116,18 @@ void __fastcall PogoCgPrePass(int flag)
     if (tls_1073c == 2) {
         if ((long)PogoDbReadFunctionChecksum(tls_10814) != checksum) {
             node->checksum_ok = 0;
-            node->pgd_bit = tls_10814->flags.bit0;
+            node->pgd_bit = FlagsOf(tls_10814).bit0;
         } else {
             node->checksum_ok = 1;
         }
     }
 
     CgRemoveCallees(node);
-    NoCodeGenPass = 0;
+    NoCodeGenPass.value = 0;
     PogoCgExamineFunc(tls_dccc, node);
-    NoCodeGenPass = 1;
+    NoCodeGenPass.value = 1;
 
-    if (!tls_dcf4 || FWvmSafe) {
+    if (!tls_dcf4 || FWvmSafe.value) {
         DontProbe(tls_dd24);
         PogoPrint(0x7f, kWarnGlobalOpts, und_name_aux(tls_dd24, 0, 1));
     }

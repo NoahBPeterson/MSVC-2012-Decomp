@@ -166,7 +166,7 @@ static __forceinline bool Overlaps(tagSYM *o, tagSYM *s)
     return false;
 }
 
-// @ 0x100f10d0 open 95% regalloc: the calls, constants and conditions agree and the frame has the original's size; what is left is registers (table in ebx and the label list in edx in the numbering loop, s in ebx, def spilled above secondDef) and the block order (the loops are rotated by placement, two asserts sit in the middle, which stops the search). reg lines for s, inner, table, secondDef and list, prio lines and fit were tried: each fixes its loop and moves another variable
+// @ 0x100f10d0 open 95% regalloc: the calls, constants and conditions agree and the frame has the original's size; what is left is registers (table in ebx and the label list in edx in the numbering loop, s in ebx, def spilled above secondDef) and the block order (the loops are rotated by placement, two asserts sit in the middle, which stops the search). reg lines for s, inner, table, secondDef and list, prio lines and fit were tried: each fixes its loop and moves another variable; so were guessed counts with reg and prio lines by annealing (about 6,500 builds), which came no nearer than some 50 lines of other registers
 void WvmEliminateTmps(tagFUNC *func)
 {
     tagSYM *tmps = 0;

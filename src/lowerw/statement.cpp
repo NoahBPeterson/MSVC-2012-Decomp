@@ -41,7 +41,7 @@ static __forceinline Tuple *ValueOf(Tuple *t)
     return t->sym->definition->src;
 }
 
-// @ 0x100eb5d0 open 90% frame: with the block order, frame align on and nine temporaries in eax forced, all that is left is the stack slot of type: the original shares it with isElement, c2 says here that the two are live together (cjoin and slot are refused); a stand-in for WvmLoIndirAddr, noalias and scopes did not change it
+// @ 0x100eb5d0 forced 0,1,4,35,2,3,7,8,9,10,11,12,13,24,14,15,21,25,29,32,33,34,16,17,18,19,26,28,22,20,30/23,27,31,5,6; frame align on; corder func < shared; reg t610 eax; reg t611 eax; reg t612 eax; reg t623 eax; reg t624 eax; reg t625 eax; reg t626 eax; reg t627 eax; reg t628 eax
 void WvmLoStatement(tagFUNC *func, Tuple *t)
 {
     unsigned long check = 0x6c3;
@@ -53,9 +53,8 @@ void WvmLoStatement(tagFUNC *func, Tuple *t)
     Tuple *dst = t->dst;
     if (!WvmLoIsIndirectStore(t)) {
         WvmLoExpr(func, t);
-        if (t->dst) {
-            if (t->opcode != 0x525)
-                WvmLoDst(func, t->dst);
+        if (t->dst && t->opcode != 0x525) {
+            WvmLoDst(func, t->dst);
         } else if (t->opcode == 0x577 && t->src) {
             WvmMakeInstr(0x671, g_103f99c4);
         }
@@ -64,7 +63,10 @@ void WvmLoStatement(tagFUNC *func, Tuple *t)
 
     int isField = 0;
     int isChecked = 0;
-    int isElement = 0;
+    // The original keeps both in one stack slot, although the address of the type is taken: that this was a union is
+    // only inferred. With two variables c2 gives them two slots.
+    union { int isElement; unsigned type; } shared;
+    shared.isElement = 0;
     unsigned char alignment;
     Tuple *address;
     if (t->dst->kind == 6) {
@@ -75,13 +77,13 @@ void WvmLoStatement(tagFUNC *func, Tuple *t)
         } else if (InSet(kind, 6) && Read_definition(address->sym) && IsSetBy(address->sym, 0xba7)) {
             check = WvmLoCorArrElemAddrCheck(t, address);
             if (check == 0x6c3)
-                isElement = 1;
+                shared.isElement = 1;
             else
                 isChecked = 1;
         }
         if (!isField || t->type.BaseType() != 7) {
             alignment = WvmLoIndirAddr(func, t->dst, 1);
-            if (isElement)
+            if (shared.isElement)
                 WvmMakeUnary(0x682, g_103fa118, ValueOf(ValueOf(address)->next->next));
         }
     } else {
@@ -91,17 +93,17 @@ void WvmLoStatement(tagFUNC *func, Tuple *t)
 
     WvmLoExpr(func, t);
     dst = t->dst;
-    TupleType type = dst->type;
+    shared.type = dst->type.bits;
     if (isField) {
         Tuple *def = address->sym->definition;
         if (dst->operandFlags & 0x100)
             WvmMakeInstr(0x6aa, g_103f99c4);
-        WvmMakeUnary(0x692, type, ValueOf(def->src->next));
+        WvmMakeUnary(0x692, (TupleType &)shared.type, ValueOf(def->src->next));
     } else if (isChecked) {
-        Tuple *store = WvmMakeInstr(check, type);
+        Tuple *store = WvmMakeInstr(check, (TupleType &)shared.type);
         if (check == 0x68c)
             Tuple::AppendSrc(store, ValueOf(ValueOf(address)->next->next));
     } else {
-        WvmMakeIndirLoadStore(dst->flags & 0x80 ? g_103fa120 : type, alignment, dst->operandFlags >> 8 & 1, 0);
+        WvmMakeIndirLoadStore(dst->flags & 0x80 ? g_103fa120 : (TupleType &)shared.type, alignment, dst->operandFlags >> 8 & 1, 0);
     }
 }

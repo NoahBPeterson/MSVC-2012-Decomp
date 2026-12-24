@@ -1,7 +1,4 @@
 // The sbb form of a ?: (question.obj): `c ? a : b` from the carry flag of the compare, without a branch.
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-
 struct tagSYM;
 class Tuple;
 
@@ -77,11 +74,12 @@ extern const unsigned long g_10012710[];            // the opcode a pattern ends
 Tuple *LoMakeTmpVarReg(TupleType type);
 void LoRemoveSDSU(Tuple *t);
 
-// The column of the cost tables. The barrier: the original reads the variable again for every table.
+// The column of the cost tables. The original reads the variable again for every table.
 static __forceinline int ForSize()
 {
-    _ReadWriteBarrier();
-    return tls_0.state.forSpeed == 0;
+    ThreadBlock *thread = &tls_0;
+    __assume(thread != 0);
+    return thread->state.forSpeed == 0;
 }
 
 // These are read again for every test, as the original does.
@@ -119,7 +117,7 @@ static __forceinline ThreadState *State()
 }
 
 // With `emit` the instructions are made and the last one is returned, without it only `*cost` is set.
-// @ 0x10045180 open 87% regalloc: with registers forced 566 of 566 instructions; left are the thread block kept in edi (ours keeps the address of forSpeed), the zero of compareCost, four stack slots and the block order
+// @ 0x10045180 forced 0,2,13,14,15,16,18,19,20,21,22,23,29,30,32,33,34,50,61,62,63,64,65,66,74,87,112,113,3,4,1,17,46,111,24,26,27,28,5,11,12,43,44,45,36,37,39,40,42,47,48,49,51,52,54,59,60,67,69,72,73,6,7,9,10,70,71,41,38,25,35,88,89,91,94,95,101,100,109,110,8,31,53,58,68,99,98,108,92,93,90/55,56,57,75,76,77,78,79,80,81,82,83,84,85,86,96,97,102,103,104,105,106,107; frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; spill k7; reg _firstKind$1#1 ebx; order 0 16 < 11
 Tuple *QuesTrySBBPattern(Tuple *t, unsigned *cost, int emit)
 {
     Tuple *dst = t->dst;
@@ -237,9 +235,7 @@ Tuple *QuesTrySBBPattern(Tuple *t, unsigned *cost, int emit)
         if (isEquality) {
             int column = ForSize();
             int extraColumn = ForSize();
-            unsigned compareCost = 0;
-            if (needsCompare)
-                compareCost = g_10006148[ForSize()];
+            unsigned compareCost = needsCompare ? g_10006148[ForSize()] : 0;
             total = g_10006146[extraColumn] + (g_10006114[pattern][column] - g_10006142[ForSize()] + compareCost);
         } else {
             int column = ForSize();

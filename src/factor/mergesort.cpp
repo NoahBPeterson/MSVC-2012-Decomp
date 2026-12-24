@@ -90,44 +90,45 @@ __forceinline T *merge(T *left, T *right, int (*compare)(T *, T *), T **last)
         tail->next = right;
     else
         tail->next = left;
-    while (tail->next)
-        tail = tail->next;
+    while (T *next = tail->next)
+        tail = next;
     *last = tail;
     return head->next;
 }
 
 // A bottom-up merge sort of a linked list: runs of 1, 2, 4, ... elements merged in pairs until one run is left. Every
 // caller passes 0 for the last argument, which was to receive the list's tail: the original does not read it.
-// @ 0x1016ede0 open 81% regalloc: with `frame align on`, `counts entry=1000 bi@5.0=0:0:0 bi@17.0=0:0:0 bi@29.0=0:0:0 fill`, merge's `bi@25.0=0:0:0` and the block order forced, the blocks line up with the original's; the registers and stack slots (0x2c, ours 0x24) still differ
+// @ 0x1016ede0 open 85% regalloc: with frame align on, counts for the sort, merge and MakeIntConst (recycled tuples rare, a run of odd length rare), codemotion:L7#1=off (the loop head copied before the loop) and run->next read again in the loop, everything up to the first test is the original, and 0x2c of stack. Left: the two loops that find the end of a run, the walk to the tail and the outer loop are turned round (test at the end) in ours and not in the original, whatever the weights or the spelling; the second constant is in edx there, esi here
 template<class T>
 T *MscMergeSort(T *list, int (*compare)(T *, T *), T **)
 {
     T *head = MscDummy(list);
     T *left = 0, *right = 0;
     head->next = list;
-    for (int k = 1; left != head->next && right != head->next; k *= 2) {
+    for (int k = 1;; k *= 2) {
+        T *run = head->next;
+        if (left == run || right == run)
+            return run;
         T *prev = head;
-        T *p = head->next;
-        while (p) {
-            T *q = left = p;
-            for (int i = 1; q->next && i < k; i++)
-                q = q->next;
-            right = q->next;
+        while (run) {
+            T *next, *end = left = run;
+            for (int i = 1; (next = end->next) && i < k; i++)
+                end = next;
+            right = next;
             if (!right) {
                 prev->next = left;
                 break;
             }
-            q->next = 0;
-            q = right;
-            for (int i = 1; q->next && i < k; i++)
-                q = q->next;
-            p = q->next;
-            q->next = 0;
-            T *tail;
-            prev->next = merge(left, right, compare, &tail);
-            prev = tail;
+            end->next = 0;
+            T *rest, *stop = right;
+            for (int n = 1; (rest = stop->next) && n < k; n++)
+                stop = rest;
+            run = rest;
+            stop->next = 0;
+            T *last;
+            prev->next = merge(left, right, compare, &last);
+            prev = last;
         }
     }
-    return head->next;
 }
 template Tuple *MscMergeSort<Tuple>(Tuple *, int (*)(Tuple *, Tuple *), Tuple **);

@@ -62,7 +62,7 @@ static __forceinline unsigned long RegisterBit(unsigned long reg)
     return 1 << (Registers()[reg].encoding + high);
 }
 
-// @ 0x1006b900 open 83% regalloc: whole body. With a guessed profile (counts, loop 1 rare), speed off and homes in esi, saved in edx, arguments in edi, the thread pointer and the first loop's table offset in ecx, some 30 instructions differ: the original loads homes into esi only at the second loop, clears saved again after the first, and sums the rounding of field_dd14 in esi.
+// @ 0x1006b900 open 83% regalloc: whole body. Forced (speed off; counts with loop 1 rare, about L5=10/1 L6=1/16 L37=1000/1 L40=1000/1 L48=10/1 L56=1/10 L63=1/10; homes and size in esi, arguments in edi, the thread pointer t616 in ecx) some 9 instructions differ, all in or after loop 1: the original keeps homes in memory there and the thread array in esi, and clears saved again from a zero in esi at its end, where this reloads it from the stack. Not the cause: saved = 0 a second time after loop 1, in both arms, or only between the loops (all worse), recalcload of saved (never reached)
 unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long locals, int *savedSize, int *usesHomes,
                                    long *argumentSize, long *frameOffset)
 {
@@ -122,7 +122,8 @@ unsigned long MdmEstimateFrameInfo(tagFUNC *func, int homes, unsigned long local
     unsigned long noFrame = flags2 >> 19 & 1;
     if (!noFrame) {
         unsigned long below = tls_10.field_dd14;
-        size = (StackAlign() - 1 + below) & ~(StackAlign() - 1);
+        size = StackAlign() - 1 + below;
+        size &= ~(StackAlign() - 1);
     }
     size += locals + arguments;
     if (size + saved == 0 && savedEarly)

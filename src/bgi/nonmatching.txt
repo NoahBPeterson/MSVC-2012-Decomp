@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101c4430  open  90% regalloc: with conv dead=3,4 on p2type, dead=0 on MakeIntrinsic and frame align pad, what differs is a movzx of the size (twice) and the order of the pushes for one constant

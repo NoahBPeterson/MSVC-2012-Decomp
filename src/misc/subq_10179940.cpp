@@ -1,3 +1,4 @@
+// build: ltcg
 // misc.obj: a load that reads a part of what a wider store has just written would stall; read the wide value instead
 // and shift the part out of it.
 
@@ -144,20 +145,36 @@ static __forceinline bool IsPowerOfTwo(int size) { return size > 0 && !(size & (
 // The number of the instruction that stored last; 0 when it is not an instruction.
 static __forceinline unsigned StoreIndex(Tuple *store) { return IsInstr(store) ? store->dst->index : 0; }
 
+static __forceinline int OffsetOf(tagSYM *s) { __assume(s != 0); return s->offset; }
+static __forceinline int SizeOf(tagSYM *s) { __assume(s != 0); return s->size; }
+static __forceinline unsigned short LineOf(Tuple *t) { __assume(t != 0); return t->line; }
 static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
 {
-    return a == b || (a->offset < b->size + b->offset && b->offset < a->size + a->offset);
+    return a == b || (OffsetOf(a) < SizeOf(b) + OffsetOf(b) && OffsetOf(b) < SizeOf(a) + OffsetOf(a));
 }
 
 // The vector classes, when they are wider than 16 bytes.
 static __forceinline bool IsWide(unsigned size) { unsigned short n = (unsigned short)size; return n > 0x10; }
 
-// @ 0x10179940 open 86% regalloc: whole body; the original keeps the tuple, both counters, the store, its type and the distance in stack slots as well as registers (frame 0x44, ours 0x34). Forcing the unread argument of TupleType::Init away and the registers of the tuple, symbol, counters and distance does not bring them all back
+
+// The link sees that both read nothing else and leave the type alone.
+__declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
+{
+    bits = (size & 0xfff) | ((base & 0x1f) << 12);
+}
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
+{
+    return ((a.bits ^ b.bits) & 0x1ffff) == 0;
+}
+// Read from memory for the test, and again after it, as in the original.
+static __forceinline bool HasStore(tagSYM *s) { return *(Tuple *volatile *)&s->lastStore != 0; }
+static __forceinline Tuple *StoreOf(tagSYM *s) { Tuple *t = s->lastStore; __assume(s != 0); return t; }
+// @ 0x10179940 open 89% regalloc: whole body. The whole-program build with EquivType and Init in the file lets the type stay in a register across the calls, as in the original. Left: ours merges the ends of the two calls of SymMakeEquiv and Init, keeps the constant 8 and `changed` in registers, and has another block order; the thread-local offsets are those of the one-file link (state is at 8, below where the link starts, so no struct gives it). fit gets no closer than about 200 differing lines
 bool MscAvoidStoreForwardStalls(tagFUNC *func)
 {
     bool changed = false;
-    unsigned index = 0;
     unsigned barrier = 0;               // stores before this one are too far away
+    unsigned index = 0;
 
     for (Tuple *t = func->body->code->first; t; t = t->next) {
         if (IsInstr(t)) {
@@ -200,14 +217,14 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                 unsigned storeIndex = 0;
                 tagSYM *store = 0;
                 for (tagSYM *s = head; s; s = s->equivNext) {
-                    if (Overlap(s, sym) && s->lastStore) {
-                        if (!IsInstr(s->lastStore)) {
+                    if (Overlap(s, sym) && HasStore(s)) {
+                        if (!IsInstr(StoreOf(s))) {
                             storeIndex = 0;
                             store = s;
                             break;
                         }
-                        if (s->lastStore->dst->index > storeIndex) {
-                            storeIndex = s->lastStore->dst->index;
+                        if (StoreOf(s)->dst->index > storeIndex) {
+                            storeIndex = StoreOf(s)->dst->index;
                             store = s;
                         }
                     }
@@ -294,8 +311,8 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                 store->flags |= 4;
                 Tuple *wide = Tuple::MakeSym(SymExtractOpcode[store->kind], type, store);
                 tls_dcbc = t->line;
-                if (t->line)
-                    tls_dcb0 = t->line + func->firstLine;
+                if (LineOf(t))
+                    tls_dcb0 = LineOf(t) + func->firstLine;
                 Tuple *value;
                 if (distance)
                     value = Tuple::MakeTmpBinary(OPSHR, type, wide,

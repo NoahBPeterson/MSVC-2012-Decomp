@@ -45,25 +45,34 @@ template<size_t N> int __cdecl _snprintf_s(char (&to)[N], size_t count, const ch
 char *namestring2(tagSYMBOL *sym, unsigned char flags);
 int our_ltoa(long value, char *to, int size, int radix);
 int our_lltoa(__int64 value, char *to, int size, int radix);
-void assert(const unsigned short *file, int line);
+__declspec(noreturn) void assert(const unsigned short *file, int line);
 
 static __forceinline char *NameBuffer() { NameState *state = &tls_8; __assume(state != 0); return state->name; }
 static __forceinline char *PieceBuffer() { NameState *state = &tls_8; __assume(state != 0); return state->piece; }
 
+static __forceinline tagSYMBOL *SymbolOf(tagSYM *sym) { __assume(sym != 0); return sym->symbol; }
+
+// With two returns, and not `return kind == 1;`: that keeps c2 from copying this test to the end of SymName's outer loop.
+static __forceinline bool IsRegister(unsigned char kind)
+{
+    if (kind == 1)
+        return true;
+    return false;
+}
+
 // The accessors keep c2 from sharing the buffer's address between its uses.
-// @ 0x101e6830 open 85% layout: the original does not rotate the ComplexSym loop and keeps the first assert call in place
+// @ 0x101e6830 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,40,41,35,36,37,38,39,42,43,44,45,46,47,48; conv ?our_ltoa@@YIHJPADHH@Z dead=3; conv ?our_lltoa@@YIH_JPADHH@Z dead=2,3; reg __tls_array$1#2 ecx
 const char *SymName(tagSYM *sym)
 {
     unsigned char kind = sym->kind;
     for (;;) {
-        if (kind == 1)
+        if (IsRegister(kind))
             return RegName[sym->id];
         if (kind == 2) {
             char *name = tls_8.name;
-            char *p = NameBuffer();
-            p[0] = 'g';
-            p[1] = 'r';
-            p += 2;
+            char *p = tls_8.name;
+            *p++ = 'g';
+            *p++ = 'r';
             our_ltoa(sym->id, p, NAME_SIZE - 2, 10);
             if (sym->id && sym->physReg && !(sym->flags & 2)) {
                 strcat_s(p, tls_8.name + NAME_SIZE - p, ":");
@@ -73,9 +82,9 @@ const char *SymName(tagSYM *sym)
         }
         if (kind != 0xe)
             break;
+        if (!sym->hasWhole)
+            return "ComplexSym";
         do {
-            if (!sym->hasWhole)
-                return "ComplexSym";
             sym = sym->whole;
             kind = sym->kind;
         } while (kind == 0xe);
@@ -84,7 +93,7 @@ const char *SymName(tagSYM *sym)
     int offset = sym->offset - root->offset;
     tagSYM *p;
     int piece;
-    for (p = root, piece = 0; p != sym; p = p->nextPiece, ++piece)
+    for (p = sym->root, piece = 0; p != sym; p = p->nextPiece, ++piece)
         ;
     char *name;
     if (root->symbol) {
@@ -96,20 +105,20 @@ const char *SymName(tagSYM *sym)
     } else if (root->kind == 3 && !root->isVariable) {
         char *p = tls_8.name;
         *p++ = 't';
-        *p++ = 'v';
-        our_ltoa(root->id, p, NAME_SIZE - 2, 10);
+        *p = 'v';
+        our_ltoa(root->id, p + 1, NAME_SIZE - 2, 10);
         name = NameBuffer();
     } else if (root->kind == 6) {
         char *p = tls_8.name;
         *p++ = 't';
-        *p++ = 'a';
-        our_ltoa(root->id, p, NAME_SIZE - 2, 10);
+        *p = 'a';
+        our_ltoa(root->id, p + 1, NAME_SIZE - 2, 10);
         name = NameBuffer();
     } else if (root->kind == 9) {
         char *p = tls_8.name;
         *p++ = 's';
-        *p++ = 'c';
-        our_ltoa(root->offset, p, NAME_SIZE - 2, 10);
+        *p = 'c';
+        our_ltoa(root->offset, p + 1, NAME_SIZE - 2, 10);
         name = NameBuffer();
     } else {
         Tuple *c = root->constant;
@@ -119,7 +128,7 @@ const char *SymName(tagSYM *sym)
             name = NameBuffer();
             our_lltoa(c->value, name, NAME_SIZE, 10);
         } else if (c->kind == 3) {
-            name = namestring2(c->sym->root->symbol, 0);
+            name = namestring2(SymbolOf(c->sym->root), 0);
         } else {
             name = namestring2(c->feSym, 0);
         }
@@ -127,13 +136,11 @@ const char *SymName(tagSYM *sym)
     if (offset) {
         if (_snprintf_s(tls_8.piece, (size_t)-1, "%s+%d:%d", name, offset, piece) < 0) {
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\sym.c", 0xa23);
-            __assume(0);
         }
         name = PieceBuffer();
     } else if (root->nextPiece) {
         if (_snprintf_s(tls_8.piece, (size_t)-1, "%s:%d", name, piece) < 0) {
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\sym.c", 0xa2b);
-            __assume(0);
         }
         name = PieceBuffer();
     }

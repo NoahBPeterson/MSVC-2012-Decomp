@@ -1,0 +1,10 @@
+# MergeSymTab (src/inline/subq_100ba1a0.cpp). The profile is a guess: buckets and chains are mostly empty, few symbols are
+# static, the keys always change, and no symbol has an initializer. cse: the old key is masked again for its bucket.
+# prio: the base of the thread's block gets its register last. The block order stands in the marker.
+cse ?MergeSymTab@@YIXPAUtagSYMTAB@@0@Z L16#5 off
+counts ?MergeSymTab@@YIXPAUtagSYMTAB@@0@Z entry=1000 fill L3#1=0/1 L6#1=9/1 L8#1=99/1 L8#2=1/1 L9#1=1/0 L17#1=99/1 L17#2=1/1 L19#1=1/99 L22#1=99/1 L22#2=1/1 L25#1=9/1
+counts ?NewKey@@YIKXZ entry=1000 fill @1=0 @2=10 @5=10 @6=0
+counts ?SetKey@@YIXPAUtagSYMBOL@@K@Z entry=1000 fill @1=10 @2=990 @5=10 @6=990 @9=10 @10=990 @13=10 @14=990 @21=10 @22=0 @25=10 @26=10 @29=0 @30=10 @33=10 @34=10
+counts ?TransferEntry@FESYMMAP@@QAEHPAUtagSYMBOL@@KK@Z entry=1000 fill @9=990 @10=10 @17=0 @18=10 @21=10 @22=10
+counts ?GetEntry@FESYMMAP@@QAEPAUMapEntry@1@PAUtagSYMBOL@@K_N@Z entry=1000 fill @5=90 @6=10 @9=10 @10=990 @13=0 @14=10 @17=10 @18=90
+prio ?MergeSymTab@@YIXPAUtagSYMTAB@@0@Z s257 last
