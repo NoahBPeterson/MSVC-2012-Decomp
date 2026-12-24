@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 peeps/peeps_pass.cpp  ?Peeps@@YIXPAUtagFUNC@@@Z  100805c0  0,1,2,3,4,5,10,11,12,13,14,15,16,17,24,27,6,7,8,9,28,29,30,38,18,34,35,31,32,33,36,37,25,26,19,20,21,22,23,40,41,39; counts entry=1000 v@1=1:30,2:20,9:20,10:20,11:10,12:10,13:10,14:300,18:20,19:10,22:20,23:100,28:1,29:1,30:20,37:10,38:10 fill; speed off; reg next edi; reg func ebx; reg line ecx
 peeps/addr_fold.cpp  ?PpAddrFold@@YIHPAVTuple@@@Z  10080760  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,41,55,42,43,44,46,47,48,49,50,51,52,53,54~,38,39,40,19,18,20,25,26,21,22,23,27,37,28,29,30,31,45,33,34,35,36~,24,32/16,17~; speed off; counts entry=100000 bi@97.0=0:0:0 fill; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg uses eax; reg mem ecx; copyprop L21#1 off
+peeps/segment_offset.cpp  ?PpCreateSegOff@@YIXPAVTuple@@@Z  10080950  0,2,5,1,3,4,9,10,11,12,13,18,19,20,24,25,26,6,7,8,14,15,16,17,21,22,23,27,28/29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?ReplaceSrcVolatile@Tuple@@SIPAV1@PAV1@0H0H@Z dead=4; speed off; counts entry=1000 fill; reg _def$1 edi; prio _def$1 first; prio _dstKind$1 last
 peeps/ppexpandaddrmov.cpp  ?PpExpandAddrMov@@YIHPAVTuple@@@Z  10080a40  0,1,13,14,2,3,4,5,6,9,10,7,11,12,8; reg _src$1 ecx
 peeps/candelete.cpp  ?PpCanDeleteDefMov@@YIHPAVTuple@@0@Z  10080f40  copyprop L9#2 off
 peeps/condcode.cpp  ?CCPTupCondcode@@YIEPAVTuple@@@Z  10081320  0,1,24,2,3,8,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,26,20,21,22,23,25,27,28
