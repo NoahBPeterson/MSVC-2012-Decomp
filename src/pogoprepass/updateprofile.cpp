@@ -124,10 +124,7 @@ static __forceinline void OutputValues(void *counts, PgdFunction *function, int 
     PogoPrepOutputValueData((tagPGDVALUECOUNTRECORD *)counts, g_103fa25c, (tagPGDFUNCRECORD *)function, offset);
 }
 
-// @ 0x1021a3b0 open 91% regalloc: with frame align pad, swap 146 and swap 193 only the constant 1 differs besides stack slots
-// In the first loop over the functions it is in ecx where the original has an immediate, and in the second an immediate where
-// the original has edx (and eax, edx; test byte ptr [ebx + 0xfe], dl; mov [rewriteValues], edx). Tried: spill, recalc, reg and
-// prio lines on k1 and k0, alone and in pairs; 24 spellings of IsDeleted.
+// @ 0x1021a3b0 forced frame align pad; swap 193; spill k0#21
 void PogoPrepUpdateProfile()
 {
     History history = { 0 };
@@ -197,9 +194,7 @@ void PogoPrepUpdateProfile()
             }
         }
         PogoDbCloseFunction();
-        if (function)
-            node = NodeOf(function);
-        if (node && !IsDeleted(node)) {
+        if (function && (node = NodeOf(function)) != 0 && !IsDeleted(node)) {
             for (tagPOGODATASET *data = node->pogo->dataSets; data; data = data->next)
                 if (data->counts && data->flags & 2)
                     ++added;
@@ -215,9 +210,9 @@ void PogoPrepUpdateProfile()
         dataSetsModified = 0;
         functionsModified = 0;
     } else {
-        unsigned size = (kept + added) * sizeof(PgdDataSet);
         inPlace = 0;
         functionsModified = 1;
+        unsigned size = (kept + added) * sizeof(PgdDataSet);
         dataSets = (PgdDataSet *)p2malloc(size);
         next = dataSets;
         end = (PgdDataSet *)((char *)dataSets + size);
@@ -247,9 +242,7 @@ void PogoPrepUpdateProfile()
     PogoDbStreamTruncate(STREAM_PARTIAL_INLINEES, 0);
     for (PgdFunction *function = PogoDbReadFunction(0); function; function = PogoDbReadFunction(function)) {
         PogoDbOpenFunction(function);
-        if (function)
-            node = NodeOf(function);
-        if (node && !FlagsOf(node)->deleted) {
+        if (function && (node = NodeOf(function)) != 0 && !FlagsOf(node)->deleted) {
             if (function->bit0 != FlagsOf(node)->bit17) {
                 function->bit0 = FlagsOf(node)->bit17;
                 functionsModified = 1;

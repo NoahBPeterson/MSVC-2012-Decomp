@@ -52,7 +52,8 @@ struct TupleView {
     Tuple *definition;          // 0x18
 };
 
-unsigned char __fastcall FPMOperationIsAllowed(int op);
+enum FPMOperation { FPM_14 = 0x14 };
+unsigned char __fastcall FPMOperationIsAllowed(FPMOperation op);
 int __fastcall WpaEqualConstInfo(tagWPACONSTINFO *a, tagWPACONSTINFO *b);
 char *__fastcall getmem(unsigned pool, unsigned size);
 
@@ -85,107 +86,110 @@ static __forceinline unsigned IsMemory(Tuple *t)
 // By value: the original loads both halves before it stores them.
 static __forceinline long long Read_value(Tuple *t) { return *(long long *)&t->field_28; }
 
-// @ 0x1007a910 open 91% regalloc: with counts entry=1000 fill L34#1=100/0, speed off, shrinkwrap off, frame align pad and reg _d$1 eax; _i$1 eax; _e$1 eax; _index$1#1 esi; _index$1#2 ecx; _entry$1#1 edx, registers, frame and instructions are the original's but for two places, the block order apart: the early exit has mov al, bl (ours xor al, al; copyprop L99#1 off gives it, but then the index of the 0x529 case moves from eax to edi), and the original loads the zero into ebx again (push 0, pop ebx) after the test of the source's entry
+// Copies a constant that is known and says so. The answer is what the original tests: its zero is set again there.
+static __forceinline int CopyKnown(tagWPACONSTINFO *to, tagWPACONSTINFO *from)
+{
+    if (from->kind == 0)
+        return 0;
+    *to = *from;
+    return 1;
+}
+
+// @ 0x1007a910 open 94% regalloc: with counts entry=1000 fill L31#1=100/0; speed off; shrinkwrap off; frame align pad; reg _d$1 eax; reg _i$1 eax; reg _index$1#1 esi; reg _index$1#2 ecx; reg _entry$1#1 edx; spill _result$1; copyprop L5#3, L7#3, L11#2, L15#3, L18#2, L26#3 and L93#1 off the registers, frame and instructions are the original's but for one exit: the return after the test of the first source's entry goes to the xor al, al of the symbol test's return, where the original goes to the mov al, bl of the other early returns; copyprop L29#3 off gives that exit, but then the index of the first source's entry is computed in edi with an add, not in eax with a lea
 unsigned char __fastcall WpaAnalyzeConstInfo(Tuple *t, tagWPACONSTINFO *info, int force)
 {
     unsigned char result = 0;
-    // The original has two exits that return the result: this loop's end, for a tuple that is no candidate, and the one
-    // after the switch.
-    do {
-        Tuple *dst = t->dst;
-        if (!dst)
-            break;
-        if (!IsRegOrSym(dst) && !IsMemory(dst))
-            break;
-        if (dst->kind == 1) {
-            tagSYM *reg = (tagSYM *)dst->reg;
-            if (reg && reg->kind == 1 && (RegAttrib[reg->flags] & 4))
+    Tuple *dst = t->dst;
+    if (!dst)
+        return result;
+    if (!IsRegOrSym(dst) && !IsMemory(dst))
+        return result;
+    if (dst->kind == 1) {
+        tagSYM *reg = (tagSYM *)dst->reg;
+        if (reg && reg->kind == 1 && (RegAttrib[reg->flags] & 4))
+            return result;
+    }
+    unsigned index = (unsigned)dst->field_14 >> 2;
+    if (!index)
+        return result;
+    tagWPACONSTINFO *entry = &info[index];
+    if (entry->kind != 0)
+        return result;
+    if (!force && ((tagSYM *)dst->sym)->info->symbol)
+        return 0;
+    switch (t->opcode) {
+    case 0x529: {
+        Tuple *p = t->src;
+        Tuple *d = ((TupleView *)p)->definition;
+        if (!d)
+            return result;
+        unsigned first = (unsigned)d->field_14 >> 2;
+        if (info[first].kind == 0)
+            return result;
+        unsigned char differs = 0;
+        for (p = p->next; p && !differs; p = p->next) {
+            Tuple *d2 = ((TupleView *)p)->definition;
+            if (!d2) {
+                differs = 1;
                 break;
-        }
-        unsigned index = (unsigned)dst->field_14 >> 2;
-        if (!index)
-            break;
-        tagWPACONSTINFO *entry = &info[index];
-        if (entry->kind != 0)
-            break;
-        if (!force && ((tagSYM *)dst->sym)->info->symbol)
-            return 0;
-        switch (t->opcode) {
-        case 0x529: {
-            Tuple *p = t->src;
-            Tuple *d = ((TupleView *)p)->definition;
-            if (!d)
-                continue;
-            unsigned first = (unsigned)d->field_14 >> 2;
-            if (info[first].kind == 0)
-                continue;
-            unsigned char differs = 0;
-            for (p = p->next; p && !differs; p = p->next) {
-                Tuple *d2 = ((TupleView *)p)->definition;
-                if (!d2) {
-                    differs = 1;
-                    break;
-                }
-                differs = WpaEqualConstInfo(&info[first], &info[(unsigned)d2->field_14 >> 2]) == 0;
             }
-            if (differs)
-                break;
-            *entry = info[first];
+            differs = WpaEqualConstInfo(&info[first], &info[(unsigned)d2->field_14 >> 2]) == 0;
+        }
+        if (differs)
+            break;
+        *entry = info[first];
+        return 1;
+    }
+    case 0x50d:
+    case 0x510:
+    case 0x517: {
+        Tuple *src = t->src;
+        if (IsRegOrSym(src) || IsMemory(src)) {
+            int skipDef = 0;
+            if (src->kind == 1) {
+                tagSYM *reg = (tagSYM *)src->reg;
+                if (reg && reg->kind == 1 && (RegAttrib[reg->flags] & 4))
+                    skipDef = 1;
+            }
+            int known = 0;
+            if (!skipDef && ((TupleView *)src)->definition) {
+                unsigned i = (unsigned)((TupleView *)src)->definition->field_14 >> 2;
+                if (i)
+                    known = CopyKnown(entry, &info[i]);
+            }
+            if (known)
+                return 1;
+        }
+        if (src->kind == 7) {
+            entry->kind = 1;
+            entry->integer = Read_value(src);
+            result = 1;
+        }
+        if (Read_kind(src) == 8 && FPMOperationIsAllowed(FPM_14)) {
+            info[index].kind = 2;
+            s_realt *r = (s_realt *)getmem(5, sizeof(s_realt));
+            *r = *(s_realt *)&src->sym;
+            info[index].real = r;
             return 1;
         }
-        case 0x50d:
-        case 0x510:
-        case 0x517: {
-            Tuple *src = t->src;
-            if (IsRegOrSym(src) || IsMemory(src)) {
-                int skipDef = 0;
-                if (src->kind == 1) {
-                    tagSYM *reg = (tagSYM *)src->reg;
-                    if (reg && reg->kind == 1 && (RegAttrib[reg->flags] & 4))
-                        skipDef = 1;
-                }
-                if (!skipDef && ((TupleView *)src)->definition) {
-                    unsigned i = (unsigned)((TupleView *)src)->definition->field_14 >> 2;
-                    if (i) {
-                        tagWPACONSTINFO *e = &info[i];
-                        if (e->kind != 0) {
-                            *entry = *e;
-                            return 1;
-                        }
-                    }
-                }
-            }
-            if (src->kind == 7) {
-                entry->kind = 1;
-                entry->integer = Read_value(src);
-                result = 1;
-            }
-            if (Read_kind(src) == 8 && FPMOperationIsAllowed(0x14)) {
-                info[index].kind = 2;
-                s_realt *r = (s_realt *)getmem(5, sizeof(s_realt));
-                *r = *(s_realt *)&src->sym;
-                info[index].real = r;
-                return 1;
-            }
-            if (Read_kind(src) == 4 && src->sym) {
+        if (Read_kind(src) == 4) {
+            if (src->sym) {
                 entry->kind = 3;
                 entry->key = src->field_24;
                 return 1;
             }
-            if (Read_kind(src) == 3) {
-                tagSYM *sym = (tagSYM *)src->sym;
-                if (sym && sym->info->field_10 == 0 && sym->info->symbol && WpaSymIsGlobal(sym)) {
-                    entry->kind = 4;
-                    entry->key = sym->field_4;
-                    return 1;
-                }
+        } else if (Read_kind(src) == 3) {
+            tagSYM *sym = (tagSYM *)src->sym;
+            if (sym && sym->info->field_10 == 0 && sym->info->symbol && WpaSymIsGlobal(sym)) {
+                entry->kind = 4;
+                entry->key = sym->field_4;
+                return 1;
             }
-            break;
         }
-        default:
-            continue;
-        }
+        break;
+    }
+    default:
         return result;
-    } while (0);
+    }
     return result;
 }

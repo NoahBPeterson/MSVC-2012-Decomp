@@ -1,4 +1,6 @@
-// LgFindLoops (lg.obj): builds the loop tree of a function from its blocks and arcs.
+// build: ltcg
+// LgFindLoops (lg.obj): builds the loop tree of a function from its blocks and arcs. The whole-program link is needed
+// for the call of FgIsTransferTarget: the original counts on it leaving edx, the label, alone.
 #include "tuple.h"
 
 struct tagBV {
@@ -53,17 +55,21 @@ struct tagFUNC {
 enum { LOOP_IRREDUCIBLE = 1, LOOP_HAS_TRY = 4 };
 enum { FUNC_HAS_TRY = 0x4800000 };
 
-extern unsigned __int64 BIT_masks[];
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-extern __declspec(thread) int tls_1073c;     // 2: compiling with a profile
-extern __declspec(thread) int tls_10744;
-extern __declspec(thread) int tls_1074c;
+extern const unsigned __int64 BIT_masks[];
+// The thread's own data. One struct keeps the members at their places in the whole program.
+struct ThreadBlock {
+    char field_0[0x1073c];
+    int profileMode;                         // 0x1073c, 2: compiling with a profile
+    int field_10740;
+    int field_10744;
+    int field_10748;
+    int field_1074c;
+};
+__declspec(thread) ThreadBlock tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 unsigned char FbvTestBit(tagBV *, unsigned long);
 tagSYMBOL *newlabel();
-Tuple *FgIsTransferTarget(Tuple *, Tuple *);
 tagBLOCK *FgSplitBlock(tagFUNC *, tagBLOCK *, Tuple *);
 void FgChangeSink(tagARC *, tagBLOCK *, tagFUNC *);
 tagARC *FgAddArc(tagFUNC *, tagBLOCK *, tagBLOCK *);
@@ -73,11 +79,41 @@ void LgFindTryInLoop(tagLOOP *);
 void LgMarkLoopBody(tagLOOP *, tagBLOCK *);
 void LgMarkNRFLoopBody(tagLOOP *, tagBLOCK *, tagBLOCK *, tagBLOCK *);
 
+// The body of src/fg/transfer_t192.cpp: does the branch or switch `t` go to the label `target`?
+__declspec(noinline) Tuple *FgIsTransferTarget(Tuple *t, Tuple *target)
+{
+    switch (t->kind) {
+    case 0x11: {
+        Tuple *src = t->src;
+        int label = src->kind == 4 ? src->field_24 : 0;
+        return label == target->field_2c ? t : nullptr;
+    }
+    case 0x13: {
+        if (target == t->condSetterList)
+            return t;
+        for (Tuple *p = (Tuple *)t->field_40; p; p = p->next) {
+            if (target == p->prev)
+                return p;
+        }
+        return nullptr;
+    }
+    }
+    return nullptr;
+}
+
 static __forceinline tagLOOP *NewLoop() { return (tagLOOP *)getmem(3, sizeof(tagLOOP)); }
 
 static __forceinline bool TestBit(tagBV *v, unsigned long n)
 {
     return (v->bits[n >> 6] & BIT_masks[n & 63]) != 0;
+}
+
+// The block's number, read by itself: the comparison takes it from a register.
+static __forceinline int NumberOf(tagBLOCK *block)
+{
+    int number = block->number;
+    __assume(block != 0);
+    return number;
 }
 
 static __forceinline bool IsBackArc(tagARC *arc, tagBLOCK *header)
@@ -87,22 +123,38 @@ static __forceinline bool IsBackArc(tagARC *arc, tagBLOCK *header)
 
 static __forceinline int ProfileHasCounts()
 {
-    if (tls_1073c == 2 && !tls_1074c && tls_10744)
+    if (tls_0.profileMode == 2 && !tls_0.field_1074c && tls_0.field_10744)
         return 1;
     return 0;
 }
 
 static __forceinline int IsSwitchOrTable(Tuple *t)
 {
-    int mask = (1 << t->kind) & 0xa0000;
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    int mask = (1 << kind) & 0xa0000;
     if (!mask)
         return 0;
     return mask;
 }
 
-// Whether an arc from outside the loop comes from a jump that must be moved to a label of its own.
-static __forceinline bool NeedsPreheader(tagBLOCK *header, tagARC *arc)
+// Finds an arc back to the header from a block that it dominates.
+static __forceinline bool FindBackArc(tagBLOCK *header, tagARC *&back)
 {
+    for (tagARC *arc = header->incoming; arc; arc = arc->nextIncoming) {
+        tagBLOCK *source = arc->source;
+        if (TestBit(source->dominators, header->number) && source->number >= header->number) {
+            back = arc;
+            return true;
+        }
+    }
+    return false;
+}
+
+// Whether an arc from outside the loop comes from a jump that must be moved to a label of its own.
+static __forceinline bool NeedsPreheader(tagBLOCK *header)
+{
+    tagARC *arc = header->incoming;
     if (arc) {
         Tuple *label = header->first->next;
         do {
@@ -129,7 +181,7 @@ static __forceinline tagBLOCK *MakePreheader(tagFUNC *func, tagBLOCK *header)
     tagARC *next;
     for (tagARC *arc = header->incoming; arc; arc = next) {
         next = arc->nextIncoming;
-        if (FbvTestBit(arc->source->dominators, header->number) && arc->source->number >= header->number)
+        if (FbvTestBit(arc->source->dominators, header->number) && arc->source->number >= NumberOf(header))
             continue;
         if (!LgTransferDest(arc, label, old, func))
             FgChangeSink(arc, block, func);
@@ -144,7 +196,7 @@ static __forceinline tagBLOCK *MakePreheader(tagFUNC *func, tagBLOCK *header)
     return block;
 }
 
-// @ 0x10072360 open 91% regalloc: with `frame align pad`, `spill _arc$2`, `reg _child$1 ecx` and the bit test's four temporaries in the original's registers (t756 esi, t763 edx, t751 eax, t755 eax) 20 instructions differ: `arc` of the back-arc search lives in ebx and not only on the stack, the second read of block->number stands once in each branch and not before the test, `jump` is in ecx; reading the number before the test in the source (barrier, volatile, carried round the loop) gives other registers; then slots and block order
+// @ 0x10072360 forced 0,1,2,3,6,7,10,11,81,19,36,37,38,39,32,20,4,5~,44,45,46,62,63,64,76,77,78,79,80,65,74,75,57,59,60,58,12,13,21,22,24,35,26,28,29,17,42,9,8,14,16,15,33,34,47,48,49,50,51,52,53,54,55,56~,69,70,30,31~,18,43,40,41,25,23,61,27/67,68,72,73,71,66; frame align pad; counts entry=1000 bi@97.0=0:0:0 fill; speed off; cse L30#7 off; reg t829#2 eax; reg t801 eax; slot _split$1$3867 -8; slot _last$1$3872 -12; slot _counts$1$3888 -12; slot _label$1$3885 -12; slot _source$1$3882 -12
 int LgFindLoops(tagFUNC *func, int split)
 {
     tagLOOP *tail = NewLoop();
@@ -171,20 +223,11 @@ int LgFindLoops(tagFUNC *func, int split)
             loop->first = block;
             loop->last = last;
         } else {
-            tagARC *incoming = arc = block->incoming;
-            for (; arc; arc = arc->nextIncoming) {
-                tagBLOCK *source = arc->source;
-                if (TestBit(source->dominators, block->number)) {
-                    _ReadWriteBarrier();    // the number is read again
-                    if (source->number >= block->number)
-                        break;
-                }
-            }
-            if (!arc)
+            if (!FindBackArc(block, arc))
                 continue;
             if (!split) {
                 before = block->prev;
-                if (before->loop != block->loop || NeedsPreheader(block, incoming))
+                if (before->loop != block->loop || NeedsPreheader(block))
                     split = 1;
             }
             if (split)
