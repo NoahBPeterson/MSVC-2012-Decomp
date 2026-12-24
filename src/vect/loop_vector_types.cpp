@@ -3,9 +3,6 @@
 
 struct tagFUNC;
 
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-
 extern TupleType g_103e7368, g_103e736c, g_103e7370;    // the 8-byte vector types
 extern __declspec(thread) int tls_1073c;                // 2: a profile is in use
 extern __declspec(thread) int tls_1075c;
@@ -14,8 +11,8 @@ void __fastcall sub_1016e4d0(tagFUNC *func, Tuple *t, Tuple *original);
 
 static __forceinline bool FitsXmm(const TupleType &type)
 {
-    _ReadWriteBarrier();        // each base type's test loads the size again
-    return ((unsigned short)type.bits & 0xfff) <= 16;
+    // volatile: each base type's test loads the size again
+    return (*(const volatile unsigned short *)&type.bits & 0xfff) <= 16;
 }
 
 // A type of at most 16 bytes?
@@ -29,7 +26,7 @@ static __forceinline bool IsNarrowVector(const TupleType &type)
 }
 
 // Gives the vector operands of a vectorised loop their instruction's type, and takes the stride from `original`.
-// @ 0x1016e2e0 open
+// @ 0x1016e2e0 forced 0,1,2,3,4,5,19,20,34,21,22,23,24,27,26,28,30,33,35,36,38,39,40,41,43,44,45,46,49,6,7,8,9,12,11,13,15,18,37,17/10,14,16,25,29,31,32,42,47,48; conv ?sub_1016e4d0@@YIXPAUtagFUNC@@PAVTuple@@1@Z dead=2; frame align pad
 void __fastcall sub_1016e2e0(tagFUNC *func, Tuple *loop, Tuple *original)
 {
     LoopInfo *info = InfoOf(loop);
