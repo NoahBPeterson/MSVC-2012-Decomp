@@ -56,16 +56,17 @@ struct CompilerState {
 extern __declspec(thread) CompilerState tls_8;
 
 // Changes a move into an eight-byte sign or zero extension from the four-byte register.
-// @ 0x101add10 open 82% regalloc: the original keeps t in [ebp-4] and gives ebx to dst, edi to the register symbol; Init ignores its last argument (conv dead=3)
+// @ 0x101add10 open 84% regalloc: the original keeps t in [ebp-4] and gives ebx to dst, edi to the register symbol; Init ignores its last argument (conv dead=3)
 void PpSsaExtendMov(Tuple *t)
 {
+    Tuple *dst;
+    TupleType type;
     t->opcode = MapOpcode(0x161);
-    TupleType type = TupleType::Make((TyBaseType)((t->type.bits >> 12) & 0x1f), 8);
-    Tuple *dst = t->dst;
+    type = TupleType::Make((TyBaseType)((t->type.bits >> 12) & 0x1f), 8);
+    dst = t->dst;
     t->type = type;
     CompilerState *state = &tls_8;
     __assume(state != 0);
-    tagSYM *reg = &state->registers[dst->reg->info->number];
-    dst->reg = RegGetSubReg(reg, 0x40, 0);
+    dst->reg = RegGetSubReg(&state->registers[dst->reg->info->number], 0x40, 0);
     SzoRetypeLeaf(t->dst, type, 0);
 }

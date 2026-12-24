@@ -80,7 +80,7 @@ SymDefRangeInfo *CDbgInfoGenerator::GetDbgSymbol(tagSYM *sym)
     return info;
 }
 
-// @ 0x101dae80 open 90% frame: with frame align pad+callee the pad push of the prologue is right; left are the push/pop of ecx around the GetDbgSymbol call, probably the alignment the link keeps at calls to a function that is padded itself, which no force line gives, and eax and ecx swapped for the pushed values
+// @ 0x101dae80 forced frame align pad; conv ?GetDbgSymbol@CDbgInfoGenerator@OptDbg@@IAEPAUSymDefRangeInfo@2@PAUtagSYM@@@Z align; reg t169 eax; reg t170 ecx; reg t171 eax; reg t172 ecx; reg t173 ecx; reg t174 ecx
 void CDbgInfoGenerator::AddDefRangeForParamAtEntry(Tuple *param)
 {
     tagSYM *sym;

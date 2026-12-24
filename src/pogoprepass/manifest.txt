@@ -14,6 +14,7 @@ pogoprepass/pogoprepcombinezerotripcounts.cpp  ?PogoPrepCombineZeroTripCounts@@Y
 pogoprepass/staticlive_s052.cpp  ?PogoPrepComputeStaticLiveInstCG@@YIXPAUtagCALLGRAPHNODE@@@Z  10218600
 pogoprepass/create.cpp  ?PogoPrepCreatePGDDataSet@@YIPAUtagPGDSIMPLECOUNTRECORD@@PAUtagCALLGRAPHNODE@@@Z  10218900
 pogoprepass/deletearcs.cpp  ?PogoPrepDeleteLayoutArcs@@YIXPAUtagCALLGRAPHNODE@@@Z  10218b90  ltcg /Ob1
+pogoprepass/dynamicinfo.cpp  ?PogoPrepDynamicInfoDataSet@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@@Z  10218ce0
 pogoprepass/datasets.cpp  ?PogoPrepGetCombinedValueInfoSize@@YIHPAUtagPROBEINFO@@0@Z  10218ea0
 pogoprepass/dataset.cpp  ?PogoPrepLocateDataSet@@YIPAUtagPOGODATASET@@PAUtagCALLGRAPHNODE@@K@Z  10218f50
 pogoprepass/datasets.cpp  ?PogoPrepMassageSwitchInfo@@YIHPAUtagFLOWGRAPH@@@Z  10218fe0

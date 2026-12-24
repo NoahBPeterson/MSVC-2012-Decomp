@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100f20b0  open  88% inline: `delete p` gives a 5-byte `call ??3@YAXPAX@Z` thunk where the original has the
-1017c450  open  83% regalloc: the original saves ebx for the new CCOFFSym (ours keeps it in edx), and its cold

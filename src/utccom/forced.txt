@@ -37,6 +37,7 @@ utccom/enumerators.cpp  ?Next@XEnumAuxSym@CCOFFSym@@UAGJKPAPAUICOFFAuxSym@@PAK@Z
 utccom/enumerators.cpp  ?Next@XEnumCOFFSymRW@CCOFF@@UAGJKPAPAUICOFFSymRW@@PAK@Z  1011ffb0  0,1,2,4,5,6,8,9,11,13,14,16,20,10,15/3,7,12,17,18,19
 utccom/interface_queries.cpp  ?ExternalQueryInterface@CCOFFSym@@QAEHPBU_GUID@@PAPAX@Z  101200e0  0,1,2,3,4,5,6,10/7,8,9
 utccom/enumerators.cpp  ?Next@XEnumCOFFSymRO@CCOFF@@UAGJKPAPAUICOFFSymRO@@PAK@Z  1017b230  0,1,2,4,5,6,8,9,11,13,14,15,16,17,22,23,25,29,7,10,18,24/3,12,19,20,21,26,27,28
+utccom/subq_1017c450.cpp  ?GetCOFFSymRO@XCOFFSymTabRO@CCOFF@@UAGJKPAPAUICOFFSymRO@@@Z  1017c450  0,3,4,5,6,8,9,10,11,12,15,16,18,19,21,23,24,29,30,31,32,17,7,20,22/1,2,13,14,25,26,27,28
 utccom/recycle_interfaces.cpp  ?Release@XCOFFSymRO@CCOFFSym@@UAGKXZ  10187500  0,1,2,3,6,5/4; prio remaining first; reg remaining esi
 utccom/symbol_ro.cpp  ?StorageClass@XCOFFSymRO@CCOFFSym@@UAGJPAE@Z  10187cc0  0,4/1,2,3
 utccom/coff_symbol_rw.cpp  ?StorageClass@XCOFFSymRW@CCOFFSym@@UAGJPAE@Z  10187cf0  0,1,2,5,7,11,3,4,6/8,9,10

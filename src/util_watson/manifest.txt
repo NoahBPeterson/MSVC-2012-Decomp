@@ -1,5 +1,6 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 util_watson/watson.cpp  ?ErrorReportingCheckOptIn@@YI_NXZ  10223ba0
 util_watson/watson.cpp  ?ErrorReportingDisabled@@YI_NXZ  10223c30
+util_watson/filter.cpp  ?ErrorReportingFilter@@YAJPAU_EXCEPTION_POINTERS@@@Z  10223c60  ltcg /GS
 util_watson/watson_shared.cpp  sub_10224020  10224020
 util_watson/watson_shared.cpp  sub_102240c0  102240c0

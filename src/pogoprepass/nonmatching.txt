@@ -1,8 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10217710  open  81% regalloc: with the aligned frame and the unread argument forced, the original keeps the arc list in edx and the block number in ecx with a slot each, and saves the first block number minus 1 for the second sign test
 10217eb0  open  91% regalloc: with frame align on, conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0 and align, copyprop L43#11 off, swap 187, ftail L40#1 off, reg _link$1 edx and reg t626 ecx all instructions but about ten are the original's; it copies left through eax and ecx into both entered and enteredCount, ours stores left and reads leftCount again
-10218630  open  93% schedule: whole body; with frame align pad and the unread arguments of PogoFgPrepForAnnotation (dead=0,1) and PogoPrepReadCounts (dead=0) every instruction matches, and only the reload of the profile info pointer for field_28 comes ahead of the read of the handle's field_e
-102189b0  open  76% other: the original keeps the first loop's sum, which nothing reads; ours drops it. The rest is equal with the loop tests unrotated.
-10218ce0  open  98% regalloc: the original keeps the callee node across the multiply and reads its profile data again
 10219290  open  98% schedule: with shrinkwrap off every instruction is there; the second 64-bit compare tests below before above, and the shared tail of the two copies sits in the other arm
 1021a3b0  open  90% regalloc: whole body. Nearest under forcing is a variant of the last loop, `data = node ? node->pogo->dataSets : 0`

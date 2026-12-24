@@ -14,6 +14,7 @@ pogo/probe_info.cpp  ?PogoBiasedBranch@@YIHPAVTuple@@H@Z  10202470
 pogo/pogo.cpp  ?PogoBranchInverted@@YIHPAVTuple@@@Z  10202e10
 pogo/pogo.cpp  ?PogoBranchStatusIsLive@@YIHW4POGOBRANCHSTATUS@@@Z  10202e50
 pogo/pogo.cpp  ?PogoBranchStatusIsUncond@@YIHW4POGOBRANCHSTATUS@@@Z  10202e60
+pogo/tuple_probes.cpp  ?PogoCallNeedsProbes@@YIHPAVTuple@@@Z  10202e80  ltcg
 pogo/pogo.cpp  ?PogoCollectStatistics@@YIHXZ  10203020
 pogo/rest.cpp  ?PogoCreateFinalOrder@@YIXPAPAUtagSYMLIST@@@Z  102035a0  /GS
 pogo/rest.cpp  ?PogoDatabaseInit@@YIXPAG@Z  102035f0  /GS

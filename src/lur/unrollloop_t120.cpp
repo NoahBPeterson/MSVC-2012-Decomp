@@ -72,7 +72,7 @@ __declspec(noinline) void LurTieDupToOriginal(Tuple *dup, Tuple *orig)
     }
 }
 
-// @ 0x10172e90 open 96% regalloc: 10 bytes differ with speed off, shrinkwrap off, prio _compare$1 last, the dead arguments of PogoLurUnrollFixed (2), Tuple::Remove (1) and LurRemoveExtraPrefetches (0,3), and layout 0,1,2,3,4,5,6,8,...,20,23,...,33,38,39,34,35,36,37,21,22/7: copy is loaded into edx for LurRemoveExtraPrefetches and through eax for LurDeriveBottomOfCopy, ours the other way round; no set of reg _copy$1#1..#5 lines, copyprop off or spelling of last tried gives it
+// @ 0x10172e90 open 96% regalloc: 10 bytes differ with speed off, shrinkwrap off, prio _compare$1 last, the dead arguments of PogoLurUnrollFixed (2), Tuple::Remove (1) and LurRemoveExtraPrefetches (0,3), and layout 0,1,2,3,4,5,6,8,...,20,23,...,33,38,39,34,35,36,37,21,22/7: copy is loaded into edx for LurRemoveExtraPrefetches and through eax for LurDeriveBottomOfCopy, ours the other way round; no set of reg _copy$1#1..#5 lines, copyprop off or spelling of last tried gives it. Nor do the real bodies of the three callees in this file, or any single one of 319 reg and prio lines
 void LurCompletelyUnrollLoop(tagLOOP *loop, __int64 count)
 {
     Tuple *branch = loop->latch->last->prev;

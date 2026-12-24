@@ -17,7 +17,7 @@ class TupleType {
 public:
     unsigned bits;
     TupleType(TyBaseType base, unsigned short size);
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     static bool EquivType(const TupleType &a, const TupleType &b);
 };
 
@@ -117,7 +117,9 @@ static __forceinline ThreadState *State()
 
 static __forceinline int IsFloat(const TupleType &type) { return (type.bits & 0x1f000) == 0x5000; }
 
-static __forceinline unsigned short SizeOf(const TupleType &type) { return type.bits & 0xfff; }
+static __forceinline unsigned short SizeOf(const TupleType &type) { return (unsigned short)type.bits & 0xfff; }
+
+static __forceinline unsigned ByteSize(Tuple *t) { return (unsigned short)t->type.bits & 0xfff; }
 
 static __forceinline int IsVector(const TupleType &type)
 {
@@ -131,9 +133,10 @@ static __forceinline int IsVector(const TupleType &type)
 // The same with the comparisons in place, as the original has it for the load.
 static __forceinline int IsVectorInline(const TupleType &type)
 {
-    if (type.bits == g_103e7370.bits || type.bits == g_103e736c.bits || type.bits == g_103e7368.bits)
+    unsigned bits = type.bits;
+    if (bits == g_103e7370.bits || bits == g_103e736c.bits || bits == g_103e7368.bits)
         return 1;
-    unsigned base = type.BaseType();
+    unsigned base = (bits >> 12) & 0x1f;
     return base == 12 && SizeOf(type) <= 16 || base == 13 && SizeOf(type) <= 16 || base == 14 && SizeOf(type) <= 16;
 }
 
@@ -150,10 +153,10 @@ static __forceinline int SameAddress(Tuple *a, Tuple *b)
     return a->offset + first == b->offset + second;
 }
 
-// @ 0x100730b0 open 89% regalloc: every statement is there; registers, the profiled block order and a few spills are left
+// @ 0x100730b0 open 90% regalloc: every statement is there; with a guessed profile the statements line up, block order and registers do not: the original keeps t in ebx and the use in edi through the loop and spills the first vector test, ours t in edi and the use in ebx, with 4 more bytes of frame; about 1200 other guessed profiles did not change that
 int PpSsaIndirStore(Tuple *t, Tuple **out)
 {
-    if (t->src->kind != 1 || !SsaDef(t->src))
+    if (KindOf(t->src) != 1 || !SsaDef(t->src))
         return 0;
     Tuple *mem = t->dst;
     if (mem->flags & 0x2100)
@@ -171,7 +174,7 @@ int PpSsaIndirStore(Tuple *t, Tuple **out)
         return 0;
 
     Tuple *def = leaf->ud_link;
-    unsigned size = t->type.bits & 0xfff;
+    unsigned size = ByteSize(t);
     unsigned number = def->field_14 >> 2;
     if (State()->uses[number].count > 0x100)
         return 0;
@@ -184,18 +187,18 @@ int PpSsaIndirStore(Tuple *t, Tuple **out)
             load = load->next;
         if (!load || (load->flags & 0x100))
             continue;
-        if (use->get_kind() != 0xc || (use->type.bits & 0xfff) > size)
+        if (use->get_kind() != 0xc || ByteSize(use) > size)
             continue;
         if (IsFloat(use->get_tupleType()) != IsFloat(t->get_tupleType()))
             continue;
         if (IsVectorInline(load->type) != IsVector(t->src->get_tupleType()))
             continue;
-        if (!PpSsaIndir1Covers2(mem, load) && !SameAddress(load, mem))
+        if (!PpSsaIndir1Covers2(mem, load) || !SameAddress(load, mem))
             continue;
         if (IsFloat(load->type) != IsFloat(mem->get_tupleType()))
             continue;
         if (!MscCanReplaceMemWithReg(use, load, 0, 1)
-            || !MscCanResizeRegisterToSize(t->src->reg, load->type.bits & 0xfff)
+            || !MscCanResizeRegisterToSize(t->src->reg, ByteSize(load))
             || !PpSsaTupDominatesIndir(t, use, 0, mem)
             || !PpCanPropagateForward(mem, t, use)
             || !PpCanPropagateForward(t->src, t, use))

@@ -13,7 +13,7 @@ struct tagSYM {
 int GSOptCheckOffsetAndScale(Tuple *, tagSYM **, unsigned __int64 *, unsigned __int64 *);
 int MdmGSOptCheckIntrinUseIsSafe(Tuple *);
 
-// @ 0x101aee60 open 98% other: the original tests a7, a5, a6, a4, this build a4, a5, a6, a7, whatever the order of the cases here; nothing found swaps them. The registers match with reg t244 esi, reg _first$1 edi, reg t243 edi; what else is left is the block order.
+// @ 0x101aee60 forced 0,1,2,3,4,18,19,22,23,24,5,6,13,14,15,16,17,11,12,7,8,9,10,26,20,21,25; speed off; counts entry=100000 v@1=0:1000,2:3000,4:2000,6:5000,8:500,22:300 fill; reg _first$1 edi; copyprop L21#2 off
 int GSOptCheckIntrinUseIsSafe(Tuple *t, Tuple *use, tagSYM **base,
                             unsigned __int64 *offset, unsigned __int64 *scale)
 {

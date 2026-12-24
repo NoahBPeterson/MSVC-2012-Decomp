@@ -1,5 +1,5 @@
 // wpautl: whole-program analysis utilities.
-// @ 0x1013b950 open 88% regalloc: prologue saves esi/edi late (shrink-wrapped), keep/nkept stack slots are swapped and the scan/relink loops allocate registers differently; register forcing is not available for this build 88%
+// @ 0x1013b950 forced 0,1,31,32,2,3,11,18,19,20,21,22,23,26,29,30,4,5,6,8,9,10,12,16,17,7,13,15,14,24,25,28,27; shrinkwrap off; prio _q$1 first; reg _q$1 ebx; reg _p$1#2 ecx
 
 struct tagWPARANGEDESC;
 struct tagCONSTPARAMINFO;
@@ -38,10 +38,13 @@ void __fastcall WpaCompressRangeParamInfo(tagCALLGRAPHNODE *cg)
     tagWPARANGEPARAMINFO *info = cg->ranges;
     if (info == 0)
         return;
-    unsigned char i = 0, keep, nkept = 0;
+    unsigned char keep, nkept = 0, i = 0;
     while (info[i].param != 0) {
-        tagWPARANGEDESC *lst =
-            WpaParamIsConstProped(info[i].param, cg->constParams) ? 0 : info[i].range;
+        keep = 0;
+        int isConst = WpaParamIsConstProped(info[i].param, cg->constParams);
+        tagWPARANGEDESC *lst = info[i].range;
+        if (isConst)
+            lst = 0;
         while (lst != 0 && !keep) {
             if (((lst->flags >> 1) ^ lst->flags) & 1) {
                 keep = 1;
@@ -53,19 +56,20 @@ void __fastcall WpaCompressRangeParamInfo(tagCALLGRAPHNODE *cg)
         info[i].range = lst;
         if (keep) {
             tagWPARANGEDESC *prev = lst;
-            for (tagWPARANGEDESC *p = lst->next; p != 0; p = p->next) {
+            tagWPARANGEDESC *p;
+            for (p = lst->next; p != 0; p = p->next) {
                 if ((((p->flags >> 1) ^ p->flags) & 1) != 0) {
                     prev->next = p;
                     prev = p;
                 }
             }
-            prev->next = 0;
+            prev->next = p;         // 0 by now
         }
         i++;
     }
     if (nkept != 0) {
-        tagWPARANGEPARAMINFO *out = (tagWPARANGEPARAMINFO *)getmem(5, nkept * 8 + 8);
         unsigned char j = 0;
+        tagWPARANGEPARAMINFO *out = (tagWPARANGEPARAMINFO *)getmem(5, nkept * 8 + 8);
         i = 0;
         while (info[i].param != 0) {
             tagWPARANGEDESC *p = info[i].range;
@@ -74,14 +78,16 @@ void __fastcall WpaCompressRangeParamInfo(tagCALLGRAPHNODE *cg)
                 tagWPARANGEDESC *nd = (tagWPARANGEDESC *)getmem(5, 0x30);
                 *nd = *p;
                 out[j].range = nd;
-                for (p = p->next; p != 0; p = p->next) {
+                tagWPARANGEDESC *q = p->next;
+                while (q != 0) {
                     tagWPARANGEDESC *n2 = (tagWPARANGEDESC *)getmem(5, 0x30);
-                    *n2 = *p;
+                    *n2 = *q;
+                    q = q->next;
                     nd->next = n2;
                     nd = n2;
                 }
-                j++;
                 nd->next = 0;
+                j++;
                 if (j == nkept)
                     break;
             }

@@ -1,69 +1,129 @@
 // Loop unrolling performed while turning a do-loop into tuple form.
-#include "vect.h"
-#include "vnf.h"
+struct tagFUNC;
+struct tagSYMBOL;
+struct tagSYM;
+struct UnrollInfo;
 
-typedef void (__fastcall *InsCB)(Tuple *, Tuple *);
+enum { TUPLE_IS_INSTR = 1 };
 
-Tuple *__fastcall sub_1004b520(Tuple *, Tuple **);                         // Tuple::CopyUniqueList
-void   __fastcall sub_100a8b50(Tuple *, Tuple *);                          // Tuple::InsertListAfter
-__int64 __fastcall sub_100ae740(__int64, __int64, TupleType);              // Tuple::FixIval
-void   __fastcall sub_100db600(Tuple *, Tuple *);                          // Tuple::InsertAfter
-Tuple *__fastcall sub_100cec10(TupleType);                                 // Tuple::MakeTmpVar
-Tuple *__fastcall sub_100bf6e0(unsigned long, TupleType, Tuple *, Tuple *, InsCB, Tuple *); // MakeTmpBinary
-void   __fastcall sub_10111510(Tuple *, Tuple *);                          // Tuple::InsertBefore
+class TupleType {
+public:
+    unsigned bits;
+    TupleType(const TupleType &other) : bits(other.bits) {}
+};
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind;
+    unsigned char flags;
+    char field_e[2];
+    TupleType type;             // 0x10
+    char field_14[0x10];
+    tagSYM *sym;                // 0x24
+    __int64 value;              // 0x28: a constant's
+    Tuple *src;
+    Tuple *dst;
+    int field_38;
+    UnrollInfo *loopInfo;       // 0x3c: a loop tuple's
+
+    static Tuple *CopyUniqueList(Tuple *first, Tuple **last);
+    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
+    static void InsertBefore(Tuple *where, Tuple *t);
+    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *replacement);
+    static Tuple *MakeIntConst(TupleType type, __int64 value);
+    static __int64 FixIval(__int64 value, TupleType type);
+    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
+                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
+};
+
+struct tagSYM {
+    char field_0[0xc];
+    tagSYMBOL *symbol;
+};
 
 // The loop record reached from the loop tuple's field_3c.
 struct UnrollInfo {
-    char field_0[0x1c];
-    Tuple *stride;
-    char field_20[0x4c];
-    Tuple *body;                // +0x6c
-    char field_70[0x38];
+    char field_0[0xc];
+    Tuple *tripStep;            // 0xc
+    char field_10[0xc];
+    Tuple *stride;              // 0x1c
+    Tuple *iv;
+    Tuple *bodyFirst;           // 0x24
+    char field_28[0x2c];
+    Tuple *bodyLast;            // 0x54
+    char field_58[0x14];
+    Tuple *inner;               // 0x6c
+    char field_70[0x40];
     unsigned char field_b0;
-    unsigned char field_b1;
-    unsigned char field_b5;
-    char pad[0x28];
-    int unrollCount;            // +0xd8
+    unsigned char canUnroll;    // 0xb1
+    char field_b2[3];
+    unsigned char unrolled;     // 0xb5
+    char field_b6[0x22];
+    unsigned unrollCount;       // 0xd8
     int field_dc;
     int field_e0;
-    char field_e4[0x224];
-    Tuple *field_308;
 };
 
-// @ 0x101644c0 open regalloc: the original keeps the loop tuple in esi and reuses ebx for the zero count; this build keeps them in other registers and the first difference is in the prologue.
+static __forceinline tagSYM *SymOf(Tuple *t) { __assume(t != 0); return t->sym; }
+static __forceinline __int64 ValueOf(Tuple *t) { __assume(t != 0); return t->value; }
+
+static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
+
+// @ 0x101644c0 forced 0,1,27,28,2,3,4,5,26,6,7,8,9,11,12,13,14,15,16,19,20,21,22,23,24,25,17,18/10; reg t#1 esi; reg p edi; reg src ebx; recalc k0#1 off
 Tuple *__fastcall VNF_UnrollLoop(tagFUNC *func, Tuple *t)
 {
-    UnrollInfo *info = *(UnrollInfo **)&t->field_3c;
-    if (!info->field_b1) {
-        info->unrollCount = 0;
-        return info->body;
+    if (!t->loopInfo->canUnroll) {
+        t->loopInfo->unrollCount = 0;
+        return t->loopInfo->inner;
+    }
+    unsigned count;
+    if (t->loopInfo->field_e0 || t->loopInfo->unrolled || t->loopInfo->field_b0
+        || (count = t->loopInfo->unrollCount) == 0 || count > 0xff) {
+        t->loopInfo->unrollCount = 0;
+        return t->loopInfo->inner;
     }
 
-    if (info->field_e0 != 0 || info->field_b5 != 0 || info->field_b0 != 0)
-        return info->body;
-
-    int count = info->unrollCount;
-    if (count == 0 || (unsigned)count > 0xff) {
-        info->unrollCount = 0;
-        return info->body;
+    // Copy the body `count` times behind each other; copy i reads the induction variable plus i strides.
+    __int64 step = t->loopInfo->stride->value;
+    Tuple *first = 0;
+    Tuple *last = 0;
+    for (unsigned i = 1; i <= count; i++) {
+        Tuple *tail;
+        Tuple *copy = Tuple::CopyUniqueList(t->loopInfo->bodyFirst, &tail);
+        if (first)
+            Tuple::InsertListAfter(last, copy, 0);
+        else
+            first = copy;
+        last = tail;
+        Tuple *end = last->next;
+        Tuple *next;
+        for (Tuple *p = copy; p != end; p = next) {
+            next = p->next;
+            if (p->flags & TUPLE_IS_INSTR) {
+                Tuple *nextSrc;
+                for (Tuple *src = p->src; src; src = nextSrc) {
+                    nextSrc = src->next;
+                    if (KindOf(src) == 2 && SymOf(src)->symbol == t->loopInfo->iv->sym->symbol) {
+                        Tuple::ReplaceSrc(p, src,
+                            Tuple::MakeTmpBinary(0x52c, src->type, src,
+                                Tuple::MakeIntConst(src->type, (unsigned)step * i),
+                                Tuple::InsertBefore, p)->dst);
+                    }
+                }
+            }
+        }
     }
+    Tuple::InsertListAfter(t->loopInfo->bodyLast, first, 0);
+    t->loopInfo->bodyLast = last;
 
-    // Clone the body once per unroll factor and chain the copies together.
-    Tuple *first = info->stride;
-    Tuple *list = sub_1004b520(first, 0);
-    Tuple *prev = list;
-    for (int i = 1; i < count; ++i) {
-        Tuple *copy = sub_1004b520(first, 0);
-        sub_100a8b50(prev, copy);
-        prev = copy;
-    }
-
-    // Scale the loop invariant by the unroll factor.
-    __int64 scaled = sub_100ae740((__int64)count, 0, *(TupleType *)&first->type);
-    Tuple *ivar = sub_100cec10(*(TupleType *)&first->type);
-    Tuple *mul = sub_100bf6e0(0x53e, *(TupleType *)&ivar->type, ivar,
-                              (Tuple *)scaled, sub_10111510, t);
-    sub_100db600(list, mul);
-    info->field_308 = list;
-    return info->body;
+    // The loop now steps over count + 1 iterations. (The second constant is folded with the type of the first.)
+    Tuple *stride = t->loopInfo->stride;
+    stride->value = Tuple::FixIval(ValueOf(stride) * (unsigned __int64)(count + 1), stride->type);
+    Tuple *trip = t->loopInfo->tripStep;
+    trip->value = Tuple::FixIval(ValueOf(trip) * (unsigned __int64)(count + 1), stride->type);
+    t->loopInfo->unrolled = 1;
+    return t->loopInfo->inner;
 }

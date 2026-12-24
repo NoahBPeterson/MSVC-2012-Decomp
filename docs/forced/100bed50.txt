@@ -1,0 +1,14 @@
+# RdrEntry (src/reader/subq_100bed50.cpp): registers and one operand swap. The profile is a guess: the three loops
+# were not rotated in the instrumented build, the reader is seldom empty, and copying an iterator mostly finds the
+# same proxy.
+frame ?RdrEntry@@YIXPAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAUtagNODE@@W4RDRFUNCTYPE@@@Z align pad
+swap ?RdrEntry@@YIXPAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAUtagNODE@@W4RDRFUNCTYPE@@@Z 46
+reg ?RdrEntry@@YIXPAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAUtagNODE@@W4RDRFUNCTYPE@@@Z _returned$1#2 ecx
+reg ?RdrEntry@@YIXPAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAUtagNODE@@W4RDRFUNCTYPE@@@Z s1267 eax
+reg ?RdrEntry@@YIXPAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAUtagNODE@@W4RDRFUNCTYPE@@@Z __tls_index$1 edi
+reg ?RdrEntry@@YIXPAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAUtagNODE@@W4RDRFUNCTYPE@@@Z s1287 eax
+reg ?RdrEntry@@YIXPAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAUtagNODE@@W4RDRFUNCTYPE@@@Z s1271#1 ecx
+reg ?RdrEntry@@YIXPAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAUtagNODE@@W4RDRFUNCTYPE@@@Z s1277#1 ecx
+reg ?RdrEntry@@YIXPAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAUtagNODE@@W4RDRFUNCTYPE@@@Z s1262 ebx
+counts ?RdrEntry@@YIXPAUtagILMAP@@PAUtagFUNC@@PAPAUtagTUPSTACK@@PAUtagNODE@@W4RDRFUNCTYPE@@@Z entry=10000000 bi@33.0=0:0:0 bi@37.0=0:0:0 bi@45.0=0:0:0 fill @49=999 @50=1 @53=1 @54=9
+counts ??4IteratorBase@std@@QAEAAU01@ABU01@@Z entry=1000 fill @1=9 @2=1
