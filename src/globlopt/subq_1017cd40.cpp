@@ -100,7 +100,7 @@ static __forceinline tagSBVNODE *SbvFindNode(tagSBV *bv, unsigned bit)
     for (tagSBVNODE *node = bv->head; node; node = node->next) {
         if (node->base >= base) {
             if (node->base != base)
-                break;
+                return 0;
             return node;
         }
     }
@@ -124,12 +124,11 @@ __forceinline unsigned char LoptCanonInductionVariableRef(Tuple *o, Tuple *instr
             Tuple *c = Tuple::Copy(o, MEMPOOL_DEFAULT);
             TupleType mty = m->ty;
             Tuple::ChangeLeafType(c, mty);
-            int size = m->size;
-            if (s->size != size) {
+            if (s->size != m->size) {
                 if (mty.BaseType() == 6 || mty.BaseType() == 7) {
                     TupleType nty;
-                    unsigned narrow = (unsigned short)size;
-                    nty.Init(TY_BASE_2, (unsigned short)narrow, (TyFEAlign)size);
+                    int size = m->size;
+                    nty.Init(TY_BASE_2, (unsigned short)m->size, (TyFEAlign)m->size);
                     mty = nty;
                     c->sym = SymMakeEquiv(c->sym, mty, size, 0);
                     Tuple::ChangeLeafType(c, mty);
@@ -145,7 +144,7 @@ __forceinline unsigned char LoptCanonInductionVariableRef(Tuple *o, Tuple *instr
 }
 
 // Canonicalize every symbol operand in the loop body against the IVs; rehash changed instructions.
-// @ 0x1017cd40 open 95% regalloc: with conv MakeHshUnary dead=3, frame align pad, reg __tls_array$1 edx, corder _blk$1 < _c$1, corder _o$1 < _c$1 and prio _size$1 last, everything but the block order agrees except the size, which c2 keeps in edi where the original has it in ecx and spills it over Init; reading c->sym before the call moves it to ecx but then the load stands before the stored argument
+// @ 0x1017cd40 forced 0,1,23,22,26,27,36,37,38,39,40,42,43,44,2,3,4,5,6,7,8,9,10,13,11,12,15,16,18,19,20,25,14,17,24,45,46,47,21,28,29,30,32,33,35,41,34/31; reg __tls_array$1 edx; frame align pad; conv ?MakeHshUnary@Tuple@@SIPAV1@KVTupleType@@PAV1@P6IX11@Z1@Z dead=3
 unsigned char __fastcall LoptCanonInductionVariables(tagLOOP *loop)
 {
     unsigned char any = 0;

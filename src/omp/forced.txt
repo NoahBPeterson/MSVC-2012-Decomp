@@ -7,7 +7,11 @@ omp/critical.cpp  ?OmpDoCritical@@YIPAVTuple@@PAV1@@Z  101d7f10  conv ?MakeIntri
 omp/ompdoflush.cpp  ?OmpDoFlush@@YIPAVTuple@@PAV1@@Z  101d7fc0  frame align on; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; conv ?IMetaGetNewCorsigBuilder@@YIPAUtagCORSIGBUILDER@@KH@Z dead=0,1; conv ?WvmGetCorsigFromTupleList@@YIKPAUtagCORSIGBUILDER@@PAVTuple@@E@Z dead=2
 omp/ompdomaster.cpp  ?OmpDoMaster@@YIPAVTuple@@PAV1@@Z  101d8600  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeTmpCall@Tuple@@SIPAV1@KVTupleType@@PAV1@EP6IX11@Z1@Z dead=0; frame align on
 omp/omp.cpp  ?OmpDoReduction@@YIPAVTuple@@PAV1@@Z  101d8b30  conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad
+omp/dynamic_b241.cpp  ?OmpDynamicSchedule@@YIXHEPAUtagBLKNEST@@PAVTuple@@111110PAUtagSYM@@2222_JHH@Z  101d90c0  frame align on; conv ?MakeTmpCall@Tuple@@SIPAV1@KVTupleType@@PAV1@EP6IX11@Z1@Z dead=0
 omp/ompgetlibhelpermetadata.cpp  ?OmpGetLibHelperMetadata@@YIXPAUtagSYMBOL@@W4OMPHELPER_ENUM@@KPAUtagCORSIG@@@Z  101d9720  conv ?IMetaAddCustomAttribute@@YIKPAUtagCILMETASCOPE@@IPAIPADPBGH@Z dead=5
 omp/omp.cpp  ?OmpMakeHelperCall@@YIPAVTuple@@W4OMPHELPER_ENUM@@P6IXPAV1@1@Z1@Z  101d9890  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad
 omp/ompmakeinnerloopassume.cpp  ?OmpMakeInnerLoopAssume@@YIPAVTuple@@EPAUtagSYM@@0@Z  101d9920  conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; frame align on
 omp/omp.cpp  ?OmpStaticSchedule@@YIXEPAUtagBLKNEST@@PAVTuple@@11101PAUtagSYM@@2222_JHH@Z  101d9a50  frame align on; reg s1174 ecx; reg s1175 eax
+omp/chunkone_b241.cpp  ?OmpStaticScheduleChunkSizeOne@@YIXEPAUtagBLKNEST@@PAVTuple@@11101PAUtagSYM@@222HH@Z  101da080  frame align on; reg s638 eax
+omp/nochunk_b241.cpp  ?OmpStaticScheduleNoChunkSize@@YIXEPAUtagBLKNEST@@PAVTuple@@11101PAUtagSYM@@222HH@Z  101da4d0  frame align on; reg s683 eax; reg s684 ecx; reg s685 eax
+omp/transform_b241.cpp  ?OmpTransform@@YIHPAUtagFUNC@@@Z  101da850  frame align pad

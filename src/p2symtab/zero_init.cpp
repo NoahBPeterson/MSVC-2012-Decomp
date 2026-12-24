@@ -8,6 +8,7 @@ struct initil {
         short word;
         int dword;
         __int64 qword;
+        int dwords[2];
         char *data;
     };
 };
@@ -17,7 +18,8 @@ struct tagMOD {
     unsigned flags;
 };
 
-// @ 0x1019ad50 open 85% regalloc: the byte scans zero the accumulator directly rather than copying zero from ecx and sharing the conditional return with the eight-byte case.
+static __forceinline int is_zero(__int64 v) { return v == 0; }
+// @ 0x1019ad50 forced 0,2,3,13,14,15,22,25,4,5,6,7,8,9,12,19,21,27,28,24,20,16,17,18,10,11,23,1,26
 int init_object_is_zero(initil *init, tagMOD *module)
 {
     if (module->flags & 4)
@@ -31,7 +33,7 @@ int init_object_is_zero(initil *init, tagMOD *module)
         case 1: return !init->bytes[0];
         case 2: return !init->word;
         case 4: return !init->dword;
-        case 8: return init->qword == 0 ? 1 : 0;
+        case 8: return init->dwords[0] == 0 && init->dwords[1] == 0;
         }
         break;
     case 5: {
@@ -39,14 +41,14 @@ int init_object_is_zero(initil *init, tagMOD *module)
         int size = init->size;
         for (int i = 0; i < size; ++i)
             value |= init->bytes[i];
-        return value == 0 ? 1 : 0;
+        return is_zero(value);
     }
     case 6: {
         int value = 0;
         int size = init->size;
         for (int i = 0; i < size; ++i)
             value |= init->data[i];
-        return value == 0 ? 1 : 0;
+        return is_zero(value);
     }
     }
     return 0;

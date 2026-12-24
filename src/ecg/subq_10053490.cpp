@@ -1,4 +1,4 @@
-// @ 0x10053490 open 83% regalloc: the modifier-list copy and the second type-creation path keep different registers/slots; source uses the same vftable-slot scan and TypeTable push_back
+// @ 0x10053490 forced 0,3,4,13,14,15,12,1,2~,5,9,6,7,10,16,30,31,28,29,11,8,18,19,20,22,23,24,17,27,21,26,25; counts entry=1000 bi@1.0=0:0:0 bi@33.0=0:0:0 bi@73.0=0:0:0 fill; speed off; frame align pad; reg _m$1 esi; reg _slots$1 eax
 // ECGSynthesizeTypeForVirtualFunction from ecg.obj: finds the vftable slot that
 // a virtual member function occupies in its class type's virtual function list
 // and caches a synthesized pointer-to-member type (kind 7) on the symbol.
@@ -52,8 +52,8 @@ template <class T> struct _Simple_types { typedef T value_type; };
 template <class T> class _String_val { public: typedef T value_type; };
 template <class _Myval> class _String_const_iterator {
 public:
-    bool operator==(const _String_const_iterator &) const;
-    bool operator!=(const _String_const_iterator &_Right) const { return !(*this == _Right); }
+    __declspec(noinline) bool operator==(const _String_const_iterator &_Right) const { return _Ptr == _Right._Ptr; }
+    __forceinline bool operator!=(const _String_const_iterator &_Right) const { return !(*this == _Right); }
 protected:
     void *_Ptr;
 };
@@ -65,29 +65,34 @@ template <class _Vec> class _Vector_iterator
 public:
     typedef typename _Vec::value_type value_type;
     typedef value_type *pointer;
-    _Vector_iterator() { }
-    _Vector_iterator(pointer _Parg) { _Ptr = _Parg; }
-    value_type &operator*() const { return *(pointer)_Ptr; }
-    _Vector_iterator &operator++() { _Ptr = (pointer)_Ptr + 1; return (*this); }
+    __forceinline _Vector_iterator() { }
+    __forceinline _Vector_iterator(pointer _Parg) { _Ptr = _Parg; }
+    __forceinline value_type &operator*() const { return *(pointer)_Ptr; }
+    __forceinline _Vector_iterator &operator++() { _Ptr = (pointer)_Ptr + 1; return (*this); }
 };
 
 template <class T, class A> class vector {
 public:
     typedef T value_type;
     typedef _Vector_iterator<vector<T, A> > iterator;
-    iterator begin() { return (iterator(_Myfirst)); }
-    iterator end() { return (iterator(_Mylast)); }
-    void push_back(const T &);
+    __forceinline iterator begin() { return (iterator(_Myfirst)); }
+    __forceinline iterator end() { return (iterator(_Mylast)); }
+    // Only the call is compared. The body lets the compiler see that it does not keep the address it gets.
+    __declspec(noinline) void push_back(const T &_Val) {
+        *_Mylast++ = _Val;
+        const_cast<T &>(_Val) = _Mylast[-1];    // as far as the caller knows, _Val may have changed
+    }
     T *_Myfirst, *_Mylast, *_Myend;
 };
 
 }
 
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+
 namespace TypeSystem {
 typedef std::vector<Vftable *, UTCPoolAllocator<0x22, Vftable *> > VftableVector;
 typedef std::vector<tagRICHTYPE *, UTCPoolAllocator<0x22, tagRICHTYPE *> > TypeTable;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<TypeTable *, ValidateNoWorkerWrite> typeTable;
 }
 
@@ -95,7 +100,7 @@ char *getmem(unsigned, unsigned);
 
 struct ModNode {
     unsigned field_0;               // 0
-    unsigned field_4;               // 4
+    tagRICHTYPE *classPointer;      // 4: of an entry whose field_0 is 0
     ModNode *next;                  // 8
 };
 #pragma pack(push, 1)
@@ -110,36 +115,39 @@ static __forceinline bool FindFunction(VFNode *node, tagSYMBOL *function, int &i
     PtrVector *entries = node->entries;
     int count = (int)(entries->last - entries->first);
     for (index = 0; index < count; ++index) {
-        for (VFEntry *e = (VFEntry *)entries->first[index]; e; e = e->next) {
+        VFEntry *e = (VFEntry *)entries->first[index];
+        do {
             if (e->symbol == function)
                 return true;
-        }
+            e = e->next;
+        } while (e);
     }
     return false;
+}
+
+static __forceinline unsigned LastTypeId()
+{
+    return TypeSystem::typeTable.value->_Mylast - TypeSystem::typeTable.value->_Myfirst;
 }
 
 void __fastcall ECGSynthesizeTypeForVirtualFunction(tagSYMBOL *function, tagRICHTYPE *type)
 {
     int index = -1;
-    VFNode *node = type->vfList;
-
-    if (node) {
-        do {
-            if (FindFunction(node, function, index))
-                break;
-        } while (node = node->next);
+    VFNode *node;
+    for (node = type->vfList; node; node = node->next) {
+        if (FindFunction(node, function, index))
+            break;
     }
 
-    if (!node->slots)
+    TypeSystem::VftableVector *slots = (TypeSystem::VftableVector *)node->slots;
+    if (!slots)
         return;
 
     tagSYMBOL *source = 0;
-    TypeSystem::VftableVector *slots = (TypeSystem::VftableVector *)node->slots;
     TypeSystem::VftableVector::iterator it = slots->begin();
     TypeSystem::VftableVector::iterator end = slots->end();
     while (it != end) {
-        TypeSystem::Vftable *table = *it;
-        TypeSystem::VftableSlot *slot = table->GetSlot(index);
+        TypeSystem::VftableSlot *slot = (*it)->GetSlot(index);
         if (slot) {
             for (TypeSystem::VftableSlot *s = slot; s; s = s->next) {
                 if (s->sym->type) {
@@ -159,22 +167,26 @@ void __fastcall ECGSynthesizeTypeForVirtualFunction(tagSYMBOL *function, tagRICH
     tagRICHTYPE *newType = (tagRICHTYPE *)getmem(0x22, 0x30);
     TypeSystem::typeTable.value->push_back(newType);
     *newType = *base;
-    newType->id = TypeSystem::typeTable.value->_Mylast - TypeSystem::typeTable.value->_Myfirst;
+    newType->id = LastTypeId();
 
     ModNode *prev = 0;
     for (ModNode *m = ((ModList *)base->classType)->list; m; m = m->next) {
         ModNode *copy = (ModNode *)getmem(0x22, 0xc);
         *copy = *m;
-        if (copy->field_0) {
-            if (!prev)
-                ((ModList *)newType->classType)->list = copy;
-            else
-                prev->next = copy;
-            prev = copy;
+        if (!copy->field_0) {
+            tagRICHTYPE *pointer = (tagRICHTYPE *)getmem(0x22, 0x30);
+            TypeSystem::typeTable.value->push_back(pointer);
+            pointer->id = LastTypeId();
+            pointer->kind = 7;
+            pointer->classType = type;
+            copy->classPointer = pointer;
         }
+        if (prev)
+            prev->next = copy;
+        else
+            ((ModList *)newType->classType)->list = copy;
+        prev = copy;
     }
 
-    newType->kind = 7;
-    newType->classType = type;
     function->type = newType;
 }
