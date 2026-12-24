@@ -1,73 +1,97 @@
-// @ 0x1013a120 open 74% other: body reconstructed from the listing only; the 0x57d/0x57e/0x57f cases and the try/catch node wiring are approximations, block order follows the profile
-// InterProceduralExceptionOptimization::BuildCppRegionTree from ip-except.obj: walks a
-// function's tuple list and builds the C++ EH region tree, calling a factory for nodes.
-// Reconstructed from the listing; helper names are the ones the original calls.
+// @ 0x1013a120 forced 0,1,2,3,4,18,23,24,25,27,28,29,26,19,20,21,22,8,9,11,13,14,15,16,17,5,7,10,12,6; frame align pad; reg t313 edx
+// The C++ exception regions of a function, read from its tuple list (ip-except.obj).
+#include "accessors.h"
 #include "tuple.h"
+CHECKED_READ(intrinNum)
 
-struct tagFUNC;
+// The first test reads the number for itself: the original compares one copy of it three times.
+static __forceinline bool IsB97OrB95(unsigned short intrinsic) { return intrinsic == 0xb97 || intrinsic == 0xb95; }
+static __forceinline bool IsUnwindIntrinsic(Tuple *t)
+{
+    return Read_intrinNum(t) == 0xb94 || IsB97OrB95(Read_intrinNum(t));
+}
 
-// The function's tuple list: tagFUNC+8 points at a record whose +0x1c is the list.
-struct TupleListHolder { char field_0[0x1c]; Tuple *first; };
-struct tagFUNC { char field_0[8]; TupleListHolder *field_8; };
+struct FunctionBody { char field_0[0x1c]; Tuple *first; };
+struct FunctionRecord { FunctionBody *body; };
+struct tagFUNC { char field_0[8]; FunctionRecord *record; };
 
 namespace InterProceduralExceptionOptimization {
 
+struct HandlerType { char field_0[4]; tagSYMBOL *type; unsigned catchObject; };
+
 class CppEHRegionNode {
 public:
-    enum Kind { KIND_0 = 0, KIND_1 = 1, KIND_2 = 2, KIND_3 = 3 };
-    CppEHRegionNode *next, *firstCatch;     // 0x00, 0x04
-    char field_8[8];                        // 0x08
-    CppEHRegionNode *nextCatch;             // 0x0c
-    char field_14[0x20];                    // 0x10
-    unsigned char flags;                    // 0x34
+    CppEHRegionNode *next;
+    tagSYMBOL *type;                                // of a catch: what it catches
+    unsigned catchObject;
+    CppEHRegionNode *tryRegion;
+    CppEHRegionNode *nextCatch;
+    CppEHRegionNode *firstChild;
+    CppEHRegionNode *parent;
+    Tuple *firstTuple;
+    Tuple *lastTuple;
+    char field_24[0x10];
+    unsigned char field_34 : 4;
+    unsigned char hasLocalUnwind : 1;
+    unsigned char field_34_5 : 1;
+    unsigned char catchesAll : 1;
+    unsigned char dead : 1;
+
+    enum Kind { Root = 1, Try, Catch };
+    bool IsTry() const;
+    void SetTryRegion(CppEHRegionNode *region);
 };
 
-typedef CppEHRegionNode *(__fastcall *RegionFactory)(CppEHRegionNode::Kind, CppEHRegionNode *, unsigned);
+typedef CppEHRegionNode *(*RegionFactory)(CppEHRegionNode::Kind, CppEHRegionNode *, unsigned);
 
-bool __fastcall IsTry(CppEHRegionNode *node);
-void __fastcall SetTryRegion(CppEHRegionNode *node, CppEHRegionNode *region);
-bool __fastcall TypeDescriptorIsEllipsis(void *typeDescriptor);
-void __fastcall ProcessCallInstruction(Tuple *t, CppEHRegionNode *node);
+bool TypeDescriptorIsEllipsis(tagSYMBOL *descriptor);
+void ProcessCallInstruction(Tuple *t, CppEHRegionNode *node);
 
-CppEHRegionNode *__fastcall BuildCppRegionTree(tagFUNC *, RegionFactory, bool);
+enum { OP_TRY = 0x57d, OP_CATCH, OP_END_CATCH };
 
-CppEHRegionNode *__fastcall BuildCppRegionTree(
-    tagFUNC *func, RegionFactory makeRegion, bool flag)
+CppEHRegionNode *BuildCppRegionTree(tagFUNC *func, RegionFactory makeRegion, bool recordTuples)
 {
-    CppEHRegionNode *root = makeRegion(CppEHRegionNode::KIND_1, 0, 0);
-    Tuple *t = func->field_8->first;
+    CppEHRegionNode *root = makeRegion(CppEHRegionNode::Root, 0, 1);
     unsigned count = 2;
     CppEHRegionNode *node = root;
-
-    while (t) {
-        int op = t->opcode - 0x57d;
-        if (op == 0) {
-            node = makeRegion(CppEHRegionNode::KIND_2, node, count++);
-            if (flag)
-                *(Tuple **)((char *)node + 0x1c) = t;
-        } else if (op == 1) {
-            if (!flag)
-                node = *(CppEHRegionNode **)((char *)node + 0x18);
-        } else if (op == 2) {
-            *(Tuple **)((char *)node + 0x20) = t;
-        } else if (t->kind == 0x12) {
-            if (IsTry(node)) {
-                if (!flag) {
-                    CppEHRegionNode *r = makeRegion(CppEHRegionNode::KIND_3,
-                        *(CppEHRegionNode **)((char *)node + 0x18), count++);
-                    SetTryRegion(node, r);
-                    r->next = *(CppEHRegionNode **)((char *)node + 0xc);
-                    r->firstCatch = *(CppEHRegionNode **)((char *)node + 8);
-                    if (TypeDescriptorIsEllipsis((void *)r->firstCatch))
-                        r->flags |= 0x40;
-                }
-            }
-        } else if (!flag && (t->flags & 1) != 0 && t->kind == 0xe) {
-            ProcessCallInstruction(t, node);
+    for (Tuple *t = func->record->body->first; t; t = t->next) {
+        switch (t->opcode) {
+        case OP_TRY:
+            node = makeRegion(CppEHRegionNode::Try, node, count++);
+            if (recordTuples)
+                node->firstTuple = t;
+            break;
+        case OP_CATCH: {
+            CppEHRegionNode *tryRegion = node->IsTry() ? node : node->tryRegion;
+            if (recordTuples)
+                node->lastTuple = t;
+            node = makeRegion(CppEHRegionNode::Catch, node->parent, count++);
+            node->SetTryRegion(tryRegion);
+            HandlerType *handler = (HandlerType *)t->field_3c;
+            tagSYMBOL *type = handler->type;
+            unsigned catchObject = handler->catchObject;
+            node->type = type;
+            node->catchObject = catchObject;
+            if (TypeDescriptorIsEllipsis(type))
+                node->catchesAll = 1;
+            if (recordTuples)
+                node->firstTuple = t;
+            break;
         }
-        t = t->next;
+        case OP_END_CATCH:
+            if (recordTuples)
+                node->lastTuple = t;
+            node = node->parent;
+            break;
+        }
+        if (t->kind == 0x12) {
+            if (IsUnwindIntrinsic(t))
+                node->hasLocalUnwind = 1;
+        }
+        if (!recordTuples && (t->flags & 1) && t->kind == 0xe)
+            ProcessCallInstruction(t, node);
     }
     return root;
 }
 
-} // namespace InterProceduralExceptionOptimization
+}

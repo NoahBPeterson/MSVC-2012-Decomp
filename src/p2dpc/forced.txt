@@ -24,6 +24,8 @@ p2dpc/subq_10228e30.cpp  ??$_Regex_search@PBDV?$UTCPoolAllocator@$07V?$sub_match
 p2dpc/subq_10228f10.cpp  ??$_Reset@PBD@?$basic_regex@DV?$regex_traits@D@std@@@std@@AAEXPBD0W4syntax_option_type@regex_constants@1@Uforward_iterator_tag@1@@Z  10228f10  frame align pad
 p2dpc/subq_102290c0.cpp  ??$_Uninit_copy@V?$_String_iterator@V?$_String_val@U?$_Simple_types@D@std@@@std@@@std@@PADV?$allocator@D@2@@std@@YIPADV?$_String_iterator@V?$_String_val@U?$_Simple_types@D@std@@@std@@@0@0PADAAU?$_Wrap_alloc@V?$allocator@D@std@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z  102290c0  counts entry=1000 bi@9.0=0:0:0 fill; speed off
 p2dpc/subq_10229130.cpp  ??$_Uninit_copy@V?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@U_Grp_t@?$_Tgt_state_t@PBD@std@@@std@@@std@@@std@@PAU_Grp_t@?$_Tgt_state_t@PBD@2@V?$allocator@U_Grp_t@?$_Tgt_state_t@PBD@std@@@2@@std@@YIPAU_Grp_t@?$_Tgt_state_t@PBD@0@V?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@U_Grp_t@?$_Tgt_state_t@PBD@std@@@std@@@std@@@0@0PAU120@AAU?$_Wrap_alloc@V?$allocator@U_Grp_t@?$_Tgt_state_t@PBD@std@@@std@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z  10229130  0,1,3,2; counts entry=1000 bi@5.0=0:0:0 fill; speed off
+p2dpc/subq_10229230.cpp  ??$copy@V?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@V12@@std@@YI?AV?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@0@V10@00@Z  10229230  frame align pad; inline ??$_Copy_impl@V?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@V12@@std@@YI?AV?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@0@V10@00@Z#1 no
+p2dpc/subq_10229270.cpp  ??$copy_backward@V?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@V12@@std@@YI?AV?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@0@V10@00@Z  10229270  inline ??$_Copy_backward@V?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@V12@@std@@YI?AV?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@0@V10@00@Z#1 no
 p2dpc/subq_102292e0.cpp  ??$insert@U?$pair@IUptrInfo@@@std@@@?$_Tree@V?$_Tmap_traits@IUptrInfo@@U?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIUptrInfo@@@std@@@std@@@std@@@std@@_N@1@$$QAU?$pair@IUptrInfo@@@1@@Z  102292e0  frame align pad
 p2dpc/subq_10229320.cpp  ??$insert@U?$pair@PAEPAUtagSYM@@@std@@@?$_Tree@V?$_Tmap_traits@PBEPAUtagSYM@@VCompareUTFStrings@@V?$UTCPoolAllocator@$0A@U?$pair@PBEPAUtagSYM@@@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QBEPAUtagSYM@@@std@@@std@@@std@@@std@@_N@1@$$QAU?$pair@PAEPAUtagSYM@@@1@@Z  10229320  frame align pad
 p2dpc/subq_10229360.cpp  ??$insert@U?$pair@II@std@@@?$_Tree@V?$_Tmap_traits@IIU?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@II@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@std@@_N@1@$$QAU?$pair@II@1@@Z  10229360  frame align pad
@@ -107,9 +109,15 @@ p2dpc/prepare_inline.cpp  ?PrepareForAddrOfAnalysis@PointsToAnalysis@@AAEXXZ  10
 p2dpc/stubinfo.cpp  sub_10236040  10236040  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad
 p2dpc/stubinfo.cpp  sub_10236160  10236160  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; shrinkwrap off
 p2dpc/stubinfo.cpp  sub_102361d0  102361d0  0,1,2,5,6,8,9,10,11,12,13,14,15,16,17,19,3,4,18,7; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; counts entry=0 fill; speed off
+p2dpc/shader_state_b141.cpp  sub_10236310  10236310  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg t edi; reg offset esi
+p2dpc/resource_info_b141.cpp  sub_10236360  10236360  0,1,2,3,4,5,6,9,11,13,15,12,8,10,7,14; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+p2dpc/resource_info_b141.cpp  sub_10236440  10236440  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; reg src edi; reg n ebx
+p2dpc/shader_state_b141.cpp  sub_10236600  10236600  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align on
+p2dpc/shader_state_b141.cpp  sub_10236640  10236640  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad
 p2dpc/replace.cpp  ?ReplaceDerefInInstr@PointsToAnalysis@@AAEXPAVTuple@@PATAddrOf@1@@Z  102366b0  reg t edi; reg src ecx; prio t first; cwidth a 8; frame align pad
 p2dpc/points_to_s015.cpp  ?SetAddrOf@PointsToAnalysis@@CIXPAUtagSYM@@PATAddrOf@1@T31@@Z  10236ca0  0,1,2,3; codemotion L5 off
 p2dpc/setcurrent.cpp  ?SetCurrentTuple@DPCCodeEmitter@@IAEXPAVTuple@@@Z  10236cd0  frame align pad
+p2dpc/resource_info_b141.cpp  sub_10236f60  10236f60  reg start ebx; reg t188 eax; reg code esi
 p2dpc/skipnoncpu.cpp  ?SkipCodeGenForNonCPUFunc@@YIXPAUtagSYMBOL@@@Z  10237030  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1
 p2dpc/starttuple.cpp  ?StartTuple@TupleToHLSLCodeSegLocMap@@QAEXPAVTuple@@IFII@Z  10237160  frame align pad
 p2dpc/multidep.cpp  ?TrackMultiDep@PointsToAnalysis@@AAEHPAUtagSYM@@0@Z  10237230  frame align pad

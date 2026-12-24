@@ -1,0 +1,23 @@
+# LoptBlockMoveInit: a recorded profile and the whole-program link steered the original; these lines stand in for both.
+speed ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z off
+counts ?IsSymLeaf@@YIHPAVTuple@@@Z entry=100 fill @1=99 @2=1
+counts ?AlignOf@@YIEK@Z entry=100 fill @1=100 @2=200 @3=0 @4=100
+counts ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z entry=1307 fill bi@33.0=0:0:0 @5=16 @6=0 @9=16 @10=0 @13=16 @14=16 @17=539 @18=768 @25=67 @26=472 @33=67 @34=124 @45=16 @46=124 @57=104 @58=20 @73=16 @74=103 @85=103 @86=16 @101=16 @102=103 @109=16 @110=16 @113=16 @114=16 @121=16 @122=16 @133=16 @134=0 @137=16 @138=16 @145=16 @146=16 @149=16 @150=16 @153=16 @154=16 @173=99 @174=16 @181=16 @182=99 @189=16 @190=99 @193=16 @194=99 @209=99 @210=16 @225=16 @226=16 @241=16 @242=16 @249=16 @250=16 @253=16 @254=16 @269=99 @270=16 @289=999 @290=16 @297=999 @298=16 @301=999 @302=16 @305=999 @306=16 @313=999 @314=16 @321=999 @322=16 @329=94 @330=16 @337=99 @338=16 @341=16 @342=97 @349=16 @350=98 @353=16 @354=16 @357=16 @358=16 @365=16 @366=0 @369=16 @370=16 @377=16 @378=16 @381=16 @382=16 @389=16 @390=16 @393=97 @394=16 @401=40 @402=58 @405=40 @406=16 @409=16 @410=16 @413=33 @414=16 @417=99 @418=16 @421=99 @422=16 @433=16 @434=33 @453=16 @454=16 @465=16 @466=0 @473=16 @474=32 @489=16 @490=16
+conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+reg ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z _isSet$1 dl
+reg ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z _line$1 ecx
+reg ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z _base$1 eax
+reg ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z _copy$1 ecx
+reg ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z _value$1 ecx
+reg ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z _value$1#8 eax
+order ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z 8 20 < 17 < 18 < 19 < 14 < 16
+order ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z 47 6 < 5 < 4
+order ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z 36 11 < 8
+reg ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z t1078 eax
+reg ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z t1077 eax
+reg ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z t1124#2 eax
+reg ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z t1060 eax
+corder ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z @35 < @32 < @30 < @36 < @27 < @20 < @28 < @24 < @23 < @25 < @21 < @16 < @22 < @14 < @37 < @13 < @9 < @12 < @15 < @11 < @5 < @10 < @7 < @8 < @4 < @6 < @17 < @3 < @1 < @2 < @0
+slot ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z @26 -68
+slot ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z @19 -20
+frame ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z align pad

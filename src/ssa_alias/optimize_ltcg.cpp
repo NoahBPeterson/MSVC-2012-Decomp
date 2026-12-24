@@ -44,7 +44,7 @@ void set_ssa_DefNo_elsewhere(Tuple *t, unsigned value)
 
 typedef std::list<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleList;
 
-// @ 0x10065b40 open
+// @ 0x10065b40 forced 0,2,4,24,25,27,1,5,6,7,18,19,8,9,17,10,12,13,14,16,11,15,20,22,21,23,3/26; frame align on; conv ?SsaOptRenameInit@@YIXPAUtagFUNC@@H@Z dead=1; conv ?SsaPostPass@@YIXPAUtagFUNC@@HH@Z dead=1; conv ?SsaPartiallyAvailable@@YIXPAUtagFUNC@@H@Z dead=1; conv ?SsaOptCleanup@@YIXPAUtagFUNC@@HH@Z dead=1,2; inline ??0?$_List_alloc@$0A@U?$_List_base_types@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07PAVTuple@@@@@Z no; inline ??9?$_List_const_iterator@V?$_List_val@U?$_List_simple_types@PAVTuple@@@std@@@std@@@std@@QBE_NABV01@@Z no; order 0 11 < 14 < 4 < 13 < 12
 void SsaOptimize(tagFUNC *func, int aliased, int cleanup, int c, int rangeCheck, int e, int partial)
 {
     tls_110.field_114e4 = 0;
@@ -56,14 +56,16 @@ void SsaOptimize(tagFUNC *func, int aliased, int cleanup, int c, int rangeCheck,
     freemem((tagMEMPOOL)0x18);
     freemem((tagMEMPOOL)0x19);
     freemem((tagMEMPOOL)0x1a);
-    int variables, classes;
-    SsaOptInitialize(func, &variables, &classes, aliased);
-    SsaConstructIDF(func, variables);
-    SsaOptRenameInit(func, variables);
-    SsaGoptRename(func, classes, SSACLASS_UNALIASED);
-    if (aliased) {
-        GrInitUnvisited((tagGRAPH *)func->blocks);
-        SsaGoptRename(func, classes, SSACLASS_ALIASED);
+    {
+        int variables, classes;
+        SsaOptInitialize(func, &variables, &classes, aliased);
+        SsaConstructIDF(func, variables);
+        SsaOptRenameInit(func, variables);
+        SsaGoptRename(func, classes, SSACLASS_UNALIASED);
+        if (aliased) {
+            GrInitUnvisited((tagGRAPH *)func->blocks);
+            SsaGoptRename(func, classes, SSACLASS_ALIASED);
+        }
     }
     if (rangeCheck)
         SsaOptRangeCheck(func);
@@ -79,13 +81,12 @@ void SsaOptimize(tagFUNC *func, int aliased, int cleanup, int c, int rangeCheck,
                     continue;
                 for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
                     if ((leaf->tag & 3) == 1)
-                        leaf->link = 0;
-                    else if (leaf->link && leaf->link->link->flags & 1 && (leaf->link->tag & 3) == 1)
                         stale.push_back(leaf);
+                    else if (leaf->link && leaf->link->link->flags & 1 && (leaf->link->tag & 3) == 1)
+                        leaf->link = 0;
                 }
             }
-            for (TupleList::iterator i = stale.begin(); i != stale.end(); ++i) {
-                Tuple *leaf = *i;
+            for (Tuple *leaf : stale) {
                 leaf->link = 0;
                 leaf->set_ssa_DefNo(0);
                 leaf->tag &= ~3;

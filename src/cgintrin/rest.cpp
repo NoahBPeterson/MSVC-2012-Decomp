@@ -169,14 +169,17 @@ Tuple *CgiStos(Tuple *instr, TupleType type, Tuple **const args)
     return t;
 }
 
-// @ 0x1024fdd0 open 74% type: the original reads both halves of the value again for each comparison, against a zero in eax
+static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
+static __forceinline const __int64 &ValueOf(Tuple *t) { __assume(t != 0); return t->value; }
+// @ 0x1024fdd0 forced cse L4#3 off
 Tuple *CgiWriteDR(Tuple *instr, Tuple **args)
 {
     unsigned long reg = 0x58; // DR0
     Tuple *number = args[0];
-    if (number->kind == 7 && number->value >= 0 && number->value < 8)
-        reg += (unsigned long)number->value;
+    if (KindOf(number) == 7 && ValueOf(number) >= 0 && ValueOf(number) < 8)
+        reg += (unsigned long)ValueOf(number);
     else
         error(0x349);
     return CgiWriteCR(reg, instr, args + 1);
 }
+

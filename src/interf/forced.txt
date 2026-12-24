@@ -4,6 +4,7 @@ interf/userglobals.cpp  ?ItfMakeSymSet@@YIXI@Z  10047db0  frame align pad
 interf/a2_realindex.cpp  ?ItfChangeToRealIndex@@YIXPAVTuple@@@Z  10049b90  0,1,5,2,4,6,10,11,12,7,9,3,8
 interf/checkconserv.cpp  ?ItfCheckConservAggregatePasIndex@@YIXIPAH0@Z  10050f70  0,1,2,3,5/4
 interf/addrtrackable.cpp  ?RemoveAddressTrackableLocals@@YIXXZ  10051f40  0,1,2,6,3,4,7,8,9,5
+interf/globaldummydefs.cpp  ?InsertGlobalDummyDefs@@YIXPAUtagFUNC@@@Z  10051fc0  0,34,1,2,3,4,31,32,33,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,27,28,29,30,12~/22,23,24,25,26; reg _sym$1 eax
 interf/enumeratedefinitions.cpp  ?EnumerateDefinitions@@YIIPAVTuple@@I@Z  10052430  0,1,2,3,4,5,24,25,26,27,28,29,6,7,8,9,10,12,13,11,14,15,16,17,18,20,21,19,22,23
 interf/inlineasm.cpp  ?ItfInlineAssumptions@@YIXPAUtagFUNC@@@Z  10052570  0,1,2,8,9,3,6,4,7,5
 interf/outlineassume.cpp  ?ItfOutlineAssumptions@@YIXPAUtagFUNC@@@Z  100525e0  0,1,2,7,8,3,4,6,5

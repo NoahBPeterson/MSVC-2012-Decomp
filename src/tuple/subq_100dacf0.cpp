@@ -69,50 +69,49 @@ extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 static __forceinline int IsLeaf(Tuple *t)
 {
     int mask = (1 << t->kind) & 0xffe;
-    if (!mask)
-        return 0;
+    __assume(t != 0);
     return mask;
 }
 
-static __forceinline void MarkOperand(Tuple *t)
-{
-    if (IsLeaf(t))
-        t->operandFlags |= 0x40;
-}
-
-static __forceinline Tuple *Read(Tuple *&list)
-{
-    __assume(&list != 0);
-    return list;
-}
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 static __forceinline void CopyLoopList(Tuple *t, Tuple *copy, int which)
 {
     LoopInfo *from = t->loop;
     if (from->lists[which]) {
+        _ReadWriteBarrier();                    // the original reads the list twice
         LoopInfo *to = copy->loop;
-        to->lists[which] = Tuple::CopyUniqueList(Read(from->lists[which]), &to->maps[which]);
+        to->lists[which] = Tuple::CopyUniqueList(from->lists[which], &to->maps[which]);
     }
 }
 
-// @ 0x100dacf0 open 85%
+static __forceinline Tuple *LabelOf(Tuple *leaf)
+{
+    tagSYMBOL *symbol = leaf->symbol;
+    Tuple *label = symbol->label;
+    __assume(symbol != 0);
+    return label;
+}
+
+// @ 0x100dacf0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,38,34,35,39,36,37,33,41,42,43,44,45,55,56,57,46,47,48,49,50,51,40/54,52,53,58,59,60,61,62,64,63,65,66,67,68,69; frame align on; counts entry=100000 switch@L9=1:60000,0:1000,2:10000,3:3000,4:5000,5:5000,6:500,7:500,9:500,10:500,11:1000,12:1000,16:1000,19:500,30:100,21:30,22:30,default:0 L17=10/90 L22=90/10 L32=99/1 L38=1/0 L40=95/5 L50=1/0 L56=10/90 L59=5/95 L61=10/90 L62=50/50 L62#2=90/10 L68=5/95 L74=10/90 L77=5/95 L79=90/10 L83=5/95 L87=90/10 L91=80/20 L93=1/0 L107=80/20 L107#2=50/50 L118=1/0 fill v@1=4:80000 vflags@1=2; prio _src$1 last; reg _lastSrc$1 edi; reg _firstDst$1 edi; prio _firstDst$1 first; reg _index$1 edi
 Tuple *Tuple::Copy(Tuple *t, tagMEMPOOL pool)
 {
     unsigned char kind = t->kind;
     Tuple *copy = Alloc(kind, pool);
     unsigned heap = copy->heap;
-    memcpy(copy, t, TupKindSize[kind]);
+    int index = kind;
+    memcpy(copy, t, TupKindSize[index]);
     copy->heap = heap;
     copy->next = 0;
-    switch (kind) {
-    case 1:
-    case 2:
+    switch (index) {
+    case 1: case 2:
         copy->operandFlags &= ~0x40c0;
         break;
     case 3: case 4: case 7: case 8: case 10: case 11:
         copy->operandFlags &= ~0x40;
         break;
-    case 5: case 6:
+    case 5: case 6: {
         if (t->src) {
             copy->src = Copy(t->src, MP_HEAP);
             copy->src->operandFlags |= 0x40;
@@ -123,9 +122,10 @@ Tuple *Tuple::Copy(Tuple *t, tagMEMPOOL pool)
             copy->dst->operandFlags |= 0x40;
             copy->dst->operandFlags |= 0x80;
         }
+        unsigned char scale = t->scale;
         copy->operandFlags &= ~0x40;
-        copy->scale = t->scale;
-        break;
+        copy->scale = scale;
+        break; }
     case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20: case 21: case 31: {
         if (t->kind == 0x1f) {
             copy->loop = (LoopInfo *)getmem(MP_HEAP, sizeof(LoopInfo));
@@ -150,42 +150,48 @@ Tuple *Tuple::Copy(Tuple *t, tagMEMPOOL pool)
         }
 
         unsigned char hasMemRefRegs = 0;
-        Tuple *leaf = t->src;
-        if (leaf) {
-            Tuple *last = Copy(leaf, MP_HEAP);
-            copy->src = last;
-            MarkOperand(last);
-            for (leaf = leaf->next; leaf; leaf = leaf->next) {
-                if (IsLeaf(leaf) && (leaf->operandFlags & 0x80)) {
+        Tuple *firstSrc = t->src;
+        if (firstSrc) {
+            Tuple *lastSrc = Copy(firstSrc, MP_HEAP);
+            copy->src = lastSrc;
+            if (IsLeaf(lastSrc))
+                lastSrc->operandFlags |= 0x40;
+            for (Tuple *src = firstSrc->next; src; src = src->next) {
+                if (IsLeaf(src) && (src->operandFlags & 0x80)) {
                     hasMemRefRegs = 1;
                 } else {
-                    last->next = Copy(leaf, MP_HEAP);
-                    last = last->next;
-                    MarkOperand(last);
+                    Tuple *added = Copy(src, MP_HEAP);
+                    lastSrc->next = added;
+                    lastSrc = added;
+                    if (IsLeaf(added))
+                        added->operandFlags |= 0x40;
                 }
             }
         }
-        leaf = t->dst;
-        if (leaf) {
-            Tuple *last = Copy(leaf, MP_HEAP);
-            copy->dst = last;
-            MarkOperand(last);
-            for (leaf = leaf->next; leaf; leaf = leaf->next) {
-                last->next = Copy(leaf, MP_HEAP);
-                last = last->next;
-                MarkOperand(last);
+        Tuple *firstDst = t->dst;
+        if (firstDst) {
+            Tuple *lastDst = Copy(firstDst, MP_HEAP);
+            copy->dst = lastDst;
+            if (IsLeaf(lastDst))
+                lastDst->operandFlags |= 0x40;
+            for (Tuple *dst = firstDst->next; dst; dst = dst->next) {
+                Tuple *added = Copy(dst, MP_HEAP);
+                lastDst->next = added;
+                lastDst = added;
+                if (IsLeaf(added))
+                    added->operandFlags |= 0x40;
             }
         }
         if (hasMemRefRegs)
             AppendSrcInstrMemRefRegs(copy);
 
         unsigned char copyKind = copy->kind;
-        if (copyKind == 0x11 && HasBranchLabel(copy)) {
-            AddToBranchList(copy->src->symbol->label, copy);
+        if (copy->kind == 0x11 && HasBranchLabel(copy)) {
+            AddToBranchList(LabelOf(copy->src), copy);
         } else if (copyKind == 0x13) {
             AddToBranchList(copy->target, copy);
-            Tuple *first = 0;
             Tuple *last = 0;
+            Tuple *first = 0;
             for (Tuple *item = copy->cases; item; item = item->next) {
                 Tuple *added = MakeCaseListNext(copy, item->prev, item->low, item->high, 0);
                 if (first)

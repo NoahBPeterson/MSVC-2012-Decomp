@@ -1,121 +1,194 @@
-// sym.obj: the view of a symbol's variable with a type, size and offset; finds or creates it and
-// fixes the base's extent. Logic follows the 2005 reference (MSVC-2005-Decomp/c2/sym.c:614),
-// names and layouts are the 2012 ones read off this object and src/sym.
-#include "equiv_types.h"
+// build: ltcg
+// SymMakeEquiv (sym.obj): the symbol for a part of sym's variable with a type, a size and an offset. Finds it, or
+// makes it and puts it into the list of the variable's symbols; when the new part reaches beyond the variable's base
+// symbol, a larger base symbol is made as well.
 
-int InDPStubProcessing();
+enum TyBaseType { TyBlock = 6, TyVector0 = 0xc, TyVector1 = 0xd, TyVector2 = 0xe };
+enum TyFEAlign { TyAlignDefault = 0 };
+
+class TupleType {
+    void Init(TyBaseType, unsigned short, TyFEAlign);
+public:
+    union {
+        unsigned bits;
+        struct { unsigned size : 12, base : 5; };
+    };
+    TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+    __forceinline TupleType *Set(TyBaseType base, unsigned short size)
+    {
+        Init(base, size, TyAlignDefault);
+        return this;
+    }
+    // The size field has 12 bits: a larger block is given the size 0.
+    __forceinline TupleType *SetBlock(unsigned long size)
+    {
+        if (size < 0x1000) {
+            Init(TyBlock, (unsigned short)size, TyAlignDefault);
+            return this;
+        }
+        Init(TyBlock, 0, TyAlignDefault);
+        return this;
+    }
+    __forceinline unsigned BaseType() const { return base; }
+    __forceinline unsigned short Size() const { return (unsigned short)size; }
+};
+
+struct tagSYMBOL {
+    char field_0[0x1c];
+    long size;                                  // 1c
+};
+
+struct tagSYM {
+    TupleType type;                             // 00
+    tagSYMBOL *symbol;                          // 04
+    unsigned char storage, flags_9, flags_a, flags_b;
+    tagSYM *base, *nextEquiv;                   // 0c, 10
+    char field_14[0x10];
+    long size, offset;                          // 24, 28
+};
+
+extern "C" __declspec(thread) int tls_dd24;
+struct DpContext {
+    char field_0[0x5c];
+    unsigned long flags;                        // 5c
+};
+
+// p2dpc.obj's function, repeated here (src/p2dpc/stubprocessing.cpp has the marker): c2 has to see that the call
+// leaves edx alone.
+__declspec(noinline) int InDPStubProcessing()
+{
+    DpContext *context = (DpContext *)tls_dd24;
+    if (context && (context->flags & 0x8000000))
+        return 1;
+    return 0;
+}
+
 void ItfChangePasSymEquivBase(tagSYM *, tagSYM *);
 void SSSetBESym(tagSYMBOL *, tagSYM *);
-unsigned char MscRestrictAlign(TupleType, int);
-void Init(TupleType *, int, unsigned long, int);
-struct SymExtra { char pad_0[0x34]; unsigned char kind; };
-struct SymName { char pad_0[0x1c]; long offset; };
+unsigned char MscRestrictAlign(TupleType, unsigned char);
+tagSYM *SymFindEquiv(tagSYM *, TupleType, unsigned long, long, tagSYM **);
+tagSYM *SymNewEquiv(tagSYM *, TupleType, unsigned long, long);
+void SymNewBaseEquiv(tagSYM *, tagSYM *, tagSYM *);
+void SymChangeAlignment(tagSYM *, unsigned char);
+void SymInsertEquivAt(tagSYM *, tagSYM *, tagSYM *);
 
-tagSYM *__fastcall SymFindEquiv(tagSYM *, TupleType, unsigned long, unsigned long, tagSYM **);
-tagSYM *__fastcall SymNewEquiv(tagSYM *, TupleType, unsigned long, long);
-void __fastcall SymNewBaseEquiv(tagSYM *, tagSYM *, tagSYM *);
-void __fastcall SymChangeAlignment(tagSYM *, unsigned char);
-void __fastcall SymInsertEquivAt(tagSYM *, tagSYM *, tagSYM *);
-
-// @ 0x10148340 open 63% frame: the original aligns the frame (and esp, -8) for an 8-byte local that a volatile double does not reproduce; block order (profile cold split) and register allocation also differ
-tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset)
+static __forceinline unsigned short SizeOf(const TupleType &type)
 {
-    volatile double aligner = (double)(unsigned)sym;
+    unsigned short bytes = (unsigned short)type.size;
+    __assume(&type != 0);
+    return bytes;
+}
+
+// Written as macros because the original keeps the 16 and the base type for both tests.
+#define IS_VECTOR(type) ((type).BaseType() == 0xc && SizeOf(type) <= 16 || (type).BaseType() == 0xd && SizeOf(type) <= 16 \
+        || (type).BaseType() == 0xe && SizeOf(type) <= 16)
+#define IS_VECTOR_SIZE(size) ((unsigned long)((size) - 1) <= 15 && (size) > 0 && ((size) & (unsigned long)((size) - 1)) == 0)
+#define IS_LOCAL(storage) ((storage) == 3 || (storage) == 4 || (storage) == 5 || (storage) == 6)
+
+static __forceinline int IsBlock(const TupleType &type)
+{
+    return type.BaseType() == 6 || type.BaseType() == 7;
+}
+
+static __forceinline int Log2(unsigned value)
+{
+    int log = 0;
+    while (value >>= 1)
+        ++log;
+    return log;
+}
+
+// volatile: the original reads the field twice in a row.
+static __forceinline tagSYM *BaseOf(tagSYM *sym)
+{
+    return *(tagSYM *volatile *)&sym->base;
+}
+
+static __forceinline long OffsetOf(tagSYM *sym)
+{
+    __assume(sym != 0);
+    return sym->offset;
+}
+
+static __forceinline long EndOf(tagSYM *sym)
+{
+    return sym->size + OffsetOf(sym);
+}
+
+// @ 0x10148340 forced 0,1,2,3,4,5,6,9,10,7,8,11,12,13,14,15,16,17,26,27,28,29,30,41,42,77,43,21,22,23,24,25,18,19,20,44,46,47,31,32,33,34,35,36,37,38,39,40,45,50,51,48,49/52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76; frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; counts entry=1000000 L5=10/90 L8=30/70 L12=10/90 L12#2=90/10 L12#3=30/70 L19=20/80 L19#2=10/90 L19#3=10/90 L19#4=90/10 L19#5=1/0 L19#7=1/0 L19#9=1/0 L19#14=50/50 L19#15=1/0 L20=60/40 L22=50/50 L25=70/30 L25#2=30/70 L41=1/0 L41#3=1/0 L41#5=1/0 L46=10/90 L46#2=10/90 L57=60/40 L57#2=90/10 L57#3=30/70 L59=0/1 fill; speed off; reg _equiv$2 edi; reg _sym$1 ebx; reg _start$1 esi; reg _size$1 edi; reg _log$1 ebx; reg _newSize$1 esi; copyprop L44#18 off; unspill _baseOffset$1; reg s916 esi; prio s916 first; reg t746 eax; prio t746 last; prio _base$1 45; slot _made$1$3170 -4; slot _build$2744 -8
+tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset)
+{
     tagSYM *base = sym->base;
     tagSYM *prev;
-    tagSYM *n;
-    unsigned long newSize;
-    long boff, noff;
-    long abs = sym->offset + offset;
-    TupleType ty = type;
-
-    (void)aligner;
-    if ((size & 0xfff) != 0)
-        ty.bits = size & 0xfff;
-    n = SymFindEquiv(sym, ty, size, abs, &prev);
-    if (n == 0) {
-        n = SymNewEquiv(sym, ty, size, abs);
-        boff = base->offset;
-        noff = n->offset;
-        if ((boff > noff || (long)(base->size + boff) < (long)(n->size + noff)) && base->base->symbol != 0) {
-            unsigned char nk = ((SymExtra *)n)->kind;
-            unsigned cls = (type.bits >> 12) & 0x1f;
-            newSize = (unsigned long)(n->size - boff) + noff;
-            if (((nk != 3 && nk != 4 && nk != 5 && nk != 6 && nk != 8) ||
-                 ((cls == 0xd || cls == 0xe || cls == 0xf) &&
-                  ((newSize - 1 <= 0xf && (int)newSize > 0) && (newSize & (newSize - 1)) == 0))) ||
-                (int)(newSize - ((SymName *)base->base)->offset) <= 4) {
-                if ((base->type.bits & 0xfff) != 0) {
-                    if (noff == 0) {
-                        tagSYM *orig = n;
-                        unsigned bc = (base->type.bits >> 12) & 0x1f;
-                        if ((bc == 6 || bc == 7) && cls != 6 && cls != 7) {
-                            tagSYM *t2;
-                            n->base = base;
-                            n->nextEquiv = prev->nextEquiv;
-                            prev->nextEquiv = n;
-                            TupleType t2type; t2type.bits = (type.bits & 0xf000) | 0x6000; t2 = SymNewEquiv(base, t2type, newSize, noff);
-                            prev = n;
-                            n = t2;
-                        }
-                        ItfChangePasSymEquivBase(base, n);
-                        n->symbol = base->symbol;
-                        SSSetBESym(n->symbol, n);
-                        SSSetBESym(n->symbol, n);
-                        base->symbol = 0;
-                        SymNewBaseEquiv(base, n, prev);
-                        return orig;
-                    }
-                    {
-                        TupleType t3;
-                        tagSYM *r;
-                        if ((cls == 0xd || cls == 0xe || cls == 0xf) &&
-                            ((newSize - 1 <= 0xf && (int)newSize > 0) && (newSize & (newSize - 1)) == 0))
-                            t3.bits = (type.bits & 0xf000) | (newSize & 0xffff);
-                        else if (newSize < 0x1000)
-                            t3.bits = (newSize & 0xffff) | 0x6000;
-                        else
-                            t3.bits = 0x6000;
-                        if (prev == base && noff >= 0) {
-                            r = SymMakeEquiv(base, t3, newSize, 0);
-                            n->base = r;
-                            n->nextEquiv = r->nextEquiv;
-                            r->nextEquiv = n;
-                            return n;
-                        }
-                        r = SymMakeEquiv(base, t3, newSize, 0);
-                        n->base = r;
-                        n->nextEquiv = prev->nextEquiv;
-                        prev->nextEquiv = n;
-                        return n;
-                    }
-                }
+    long start = sym->offset + offset;
+    if (type.Size() > 0)
+        size = type.Size();
+    tagSYM *equiv = SymFindEquiv(sym, type, size, start, &prev);
+    if (equiv)
+        return equiv;
+    equiv = SymNewEquiv(sym, type, size, start);
+    long baseOffset = base->offset;
+    if ((baseOffset > OffsetOf(equiv) || base->size + baseOffset < EndOf(equiv)) && base->base->symbol) {
+        long newSize = equiv->size - baseOffset + OffsetOf(equiv);
+        if ((!IS_LOCAL(equiv->storage)
+             || IS_VECTOR(type)
+             && IS_VECTOR_SIZE(newSize)
+             || newSize - base->symbol->size <= 4)
+            && !(InDPStubProcessing()
+                 && (IS_LOCAL(equiv->storage) || equiv->storage == 8))) {
+            if (base->size == 0) {
                 base->size = newSize;
+            } else if (equiv->offset == 0) {
+                tagSYM *made = equiv;
+                tagSYM *before;
+                if (IsBlock(base->type) && !IsBlock(type)) {
+                    SymInsertEquivAt(base, prev, equiv);
+                    before = equiv;
+                    equiv = SymNewEquiv(base, TupleType(TyBlock, (unsigned short)newSize, TyAlignDefault), newSize, 0);
+                } else {
+                    before = prev;
+                }
+                ItfChangePasSymEquivBase(base, equiv);
+                equiv->symbol = base->symbol;
+                SSSetBESym(equiv->symbol, 0);
+                SSSetBESym(equiv->symbol, equiv);
+                base->symbol = 0;
+                SymNewBaseEquiv(equiv, base, before);
+                return made;
+            } else {
+                TupleType build, larger;
+                if (IS_VECTOR(type) && IS_VECTOR_SIZE(newSize)) {
+                    larger = *build.Set((TyBaseType)type.BaseType(), (unsigned short)newSize);
+                } else {
+                    larger = *build.SetBlock(newSize);
+                }
+                if (prev == base && equiv->offset >= 0) {
+                    tagSYM *made = SymMakeEquiv(base, larger, newSize, 0);
+                    SymInsertEquivAt(BaseOf(made), BaseOf(made), equiv);
+                } else {
+                    tagSYM *made = SymMakeEquiv(base, larger, newSize, 0);
+                    SymInsertEquivAt(made->base, prev, equiv);
+                }
+                return equiv;
             }
         }
-        if (((SymExtra *)n)->kind == 3 && n->size > base->size && n->offset == 0) {
-            unsigned sz = n->type.bits & 0xfff;
-            unsigned v;
-            int k = 0;
-            SymNewBaseEquiv(base, n, prev);
-            if (sz != 0) {
-                v = sz * 2 - 1;
-                while ((v >>= 1) != 0)
-                    k++;
-                SymChangeAlignment(n, MscRestrictAlign(n->type, k + 1));
-                return n;
-            }
-            v = 4;
-            do {
-                k++;
-                v >>= 1;
-            } while (v != 0);
-            SymChangeAlignment(n, MscRestrictAlign(n->type, k + 1));
-            return n;
-        }
-        n->base = base;
-        n->nextEquiv = prev->nextEquiv;
-        prev->nextEquiv = n;
     }
-    return n;
+    if (equiv->storage == 3 && equiv->size > base->size && equiv->offset == 0) {
+        SymNewBaseEquiv(equiv, base, prev);
+        unsigned char log = (unsigned char)(equiv->type.Size() ? Log2(equiv->type.Size() * 2 - 1) : Log2(8)); ++log;
+        SymChangeAlignment(equiv, MscRestrictAlign(equiv->type, log));
+        return equiv;
+    }
+    equiv->base = base;
+    tagSYM *after = prev;
+    equiv->nextEquiv = after->nextEquiv; after->nextEquiv = equiv;
+    return equiv;
+}
+
+// Invented: a caller with another offset. Without one the link sees only the calls above, and replaces offset by their 0.
+tagSYM *SymMakeEquivAt(tagSYM *sym, TupleType type, unsigned long size, long offset)
+{
+    return SymMakeEquiv(sym, type, size, offset);
 }

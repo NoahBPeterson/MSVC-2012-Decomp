@@ -1,201 +1,260 @@
-// @ 0x100c5070 open 77% regalloc: the original keeps f at [ebp-8] and the thread block at [ebp-0xc] and reuses registers (esi/edi swap) where ours re-promotes; the CxxEH token clear comes out as an and-loop there and stosd here; the OPEHFINALLY/OPEHENDTRY record fields are approximated.
-// ehexcept.obj: preprocess the exception-handling tuples of a function, building
-// the try/catch/finally records and the label names of the unwind paths.
-#include "catch_records.h"
+// ehexcept.obj: the first pass over a function's exception handling: a record for each try, catch and finally, and
+// the names of the labels that unwinding leaves through.
+#include <string.h>
+#include <intrin.h>
+#pragma intrinsic(strlen)
 
+class Tuple;
+struct tagSYMLIST;
+struct tagFUNC;
+struct _eh_info;
+
+#pragma pack(push, 1)
 struct tagSYMBOL {
     int field_0;
-    char *name;              // 0x04
+    char *name;                     // +4
     char field_8[0x2d];
-    unsigned char field_35;  // 0x35
+    signed char storage;            // +0x35: 'G' and 'H' are the two kinds of unwinding label
+    char field_36[5];
+    int state;                      // +0x3b
 };
-
+#pragma pack(pop)
 struct tagSYM {
-    char field_0[8];
-    int field_8;              // 0x08
-    char field_c[0x2c];
-    Tuple *def;               // 0x38
+    char field_0[0x18];
+    Tuple *def;                     // +0x18
 };
-
-struct tagFUNC {
-    tagSYMBOL *symbol;        // 0x00
-    void *field_4;
-    void *graph;              // 0x08
-    char field_c[0x3c];
-    int field_48;             // 0x48
-    char field_4c[0x98];
-    unsigned field_e4;        // 0xe4
-    unsigned char field_e8;   // 0xe8
-    char field_e9[0xdbe3];
-    void *field_dccc;         // 0xdccc: the global Function whose entry names the labels
-    char field_dcd0[0x38];
+class TupleType {
+public:
+    unsigned bits;
+    TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
-
-struct EntryHolder {
-    tagSYMBOL *entry;         // 0x00
+struct _catch_info {
+    _catch_info *next;
+    int field_4;
+    unsigned char nested;           // +8: another try stands inside it
 };
-
-struct tagGRAPHBLOCK {
+struct _finally_info { int isFault; };
+struct _eh_try_info {
+    _eh_try_info *next;             // +0: in the order they end
+    _eh_try_info *stackNext;        // +4
+    _eh_info *info;
+    int number;                     // +0xc
+    char field_10[0x14];
+    _catch_info *lastCatch;         // +0x24
+    Tuple *start;                   // +0x28
+    char field_2c[0x14];
+    _finally_info *finally;         // +0x40
+    unsigned inFinally : 1;         // +0x44
+    unsigned field_44_1 : 31;
+};
+struct EHAUX {
+    _catch_info *handler;           // of a catch, before the pass: its variable
+    tagSYMBOL *field_4;
+    union { unsigned long catchFlags; _finally_info *finally; };
+    int field_c;
+    _eh_try_info *tryInfo;          // +0x10
+    int field_14;
+    int field_18;
+};
+class Tuple {
+public:
+    void *field_0;
+    Tuple *next;
+    unsigned long opcode;
+    unsigned char kind;
+    unsigned char flags;
+    unsigned char field_e;
+    unsigned char condition;
+    TupleType type;
+    int field_14;
+    Tuple *prev;
+    void *block;
+    unsigned short line;            // +0x20
+    unsigned short field_22;
+    union { tagSYM *sym; tagSYMBOL *symbol; int value; };
+    int field_28;
+    tagSYMBOL *label;               // +0x2c
+    Tuple *src;
+    Tuple *dst;
+    int field_38;
+    EHAUX *aux;                     // +0x3c
+    int field_40;
+    int field_44;
+    unsigned short intrinNum;       // +0x48
+    static void Remove(Tuple *, int);
+    static void InsertBefore(Tuple *, Tuple *);
+    static Tuple *MakeExcept(unsigned long, TupleType);
+};
+struct tagBLOCK {
     char field_0[0x1c];
-    Tuple *marker;            // 0x1c
+    Tuple *first;                   // +0x1c
 };
-
-struct tagGRAPH {
-    tagGRAPHBLOCK *first;     // 0x00
+struct tagFLOWGRAPH { tagBLOCK *first; };
+struct tagFUNC {
+    tagSYMBOL *symbol;
+    int field_4;
+    tagFLOWGRAPH *graph;            // +8
+    char field_c[0x3c];
+    int firstLine;                  // +0x48
+    char field_4c[0x98];
+    unsigned flags;                 // +0xe4
+    unsigned field_e8;
 };
+struct EhState {
+    char field_0[0x123ec];
+    int transformComEh;             // +0x123ec
+    char field_123f0[0x12960 - 0x123f0];
+    int cxxEhTokens[5];    // +0x12960: volatile here because the original stores them one by one
+};
+extern __declspec(thread) EhState tls_8;
+extern __declspec(thread) Tuple *tls_db14;
+extern __declspec(thread) _eh_try_info *tls_db20;   // the last try that has ended
+extern __declspec(thread) _eh_try_info *tls_db24;   // the stack of open tries
+extern __declspec(thread) _eh_try_info *tls_db38;   // the first try that has ended
+extern __declspec(thread) int tls_db48;             // numbers the label names
+extern __declspec(thread) int tls_dcb0;
+extern __declspec(thread) int tls_dcbc;
+extern __declspec(thread) tagFUNC *tls_dccc;        // the function being compiled
+extern TupleType g_103fa54c;                        // the type of an int
 
-extern __declspec(thread) char tls_0[];   // the thread block
-extern __declspec(thread) int ssrCxxEHTokens[5];
-extern int Wvm_flag;
-extern int nextId;
-extern char g_1001b0b8[], g_1001b0c8[];
+void ComEHTryCatchFinallyTransform(tagFUNC *);
+Tuple *move_na_unwind(Tuple *, Tuple **);
+_eh_try_info *new_ehtry();
+_eh_try_info *ehtry_pop();
+_catch_info *new_catch(Tuple *, _eh_try_info *, unsigned long, tagSYMBOL *, tagSYMBOL *);
+_finally_info *new_finally();
+char *getmem(unsigned, unsigned);
+extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 
-void __fastcall ComEHTryCatchFinallyTransform(tagFUNC *);
-Tuple *__fastcall move_na_unwind(Tuple *, Tuple **);
-_eh_try_info *__fastcall new_ehtry();
-_catch_info *__fastcall new_catch(Tuple *, _eh_try_info *, tagSYMBOL *, tagSYM *, tagSYM *);
-void *__fastcall new_finally();
-void __fastcall Remove(Tuple *);
-Tuple *__fastcall ehtry_pop();
-Tuple *__fastcall MakeExcept(unsigned, TupleType);
-void __fastcall InsertBefore(Tuple *, Tuple *);
-int sprintf_s(char *, unsigned, const char *, ...);
-
-// kinds and opcodes used here
-enum { TK_BRANCH = 0x11, TK_INTRINSIC = 0x12, TK_EHINSTR = 0x14, TK_ENTRY = 0x17, TK_LABEL = 0x1a };
-enum { OPGOTO = 0x547, OPEHTRY = 0x57d, OPCATCH = 0x57e, OPEHENDTRY = 0x57f, OPEHFINALLY = 0x586, OPEHFAULT = 0x58b };
-
-void __fastcall preprocess_EH(tagFUNC *f, int param_4)
+static __forceinline unsigned short LineOf(Tuple *t) { __assume(t != 0); return t->line; }
+static __forceinline signed char StorageOf(tagSYMBOL *symbol) { signed char storage = symbol->storage; __assume(storage < 127); return storage; }
+static __forceinline unsigned short IntrinOf(Tuple *t) { __assume(t != 0); return t->intrinNum; }
+static __forceinline EhState *State() { EhState *s = &tls_8; __assume(s != 0); return s; }
+static __forceinline bool TransformsComEh()
 {
-    Tuple *nextT;
-    int tokens[2];
+    EhState *state = &tls_8;
+    __assume(state != 0);
+    return state->transformComEh != 0;
+}
+static __forceinline char *FunctionName() { return tls_dccc->symbol->name; }
 
-    tokens[0] = 0;
-    f->field_e4 |= 0x10000000;
-    if ((f->field_e8 & 2) || (f->field_e4 & 0x800000)) {
-        if (*(int *)(tls_0 + 0x123ec) != 0)
-            ComEHTryCatchFinallyTransform(f);
-    }
+// @ 0x100c5070 forced 0,1,4,5,6,7,8,9,10,11,12,13,63,64,65,35,36,37,38,39,40,41,60,61,62,14,21,22,23,24,25,26,27,33,34,15,16,19,20,49,42,28,29,43,45,46,48,50,53,2,3,18~,54,55,56,57,58,59,47,51,52,30,31,32,44/17; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; spill t875; frame align pad; spill _again$1; reg _line$1 edx
+void preprocess_EH(tagFUNC *func, int again)
+{
+    Tuple *unwind = 0;
+    func->flags |= 0x10000000;
+    if ((func->field_e8 & 2) || ((func->flags & 0x800000) && TransformsComEh()))
+        ComEHTryCatchFinallyTransform(func);
     for (int i = 0; i < 5; i++)
-        ssrCxxEHTokens[i] = 0;
-    *(void **)(tls_0 + 0xdb24) = 0;
-    for (Tuple *t = (*(tagGRAPH **)((char *)f + 8))->first->marker; t; t = nextT) {
-        nextT = t->next;
-        unsigned line = t->line;
-        *(int *)(tls_0 + 0xdcbc) = line;
-        if (line != 0)
-            *(int *)(tls_0 + 0xdcb0) = line + f->field_48;
+        State()->cxxEhTokens[i] = 0;
+    tls_db24 = 0;
+
+    Tuple *next;
+    for (Tuple *t = func->graph->first->first; t; t = next) {
+        next = t->next;
+        tls_dcbc = t->line;
+        unsigned short line = LineOf(t);
+        if (line)
+            tls_dcb0 = line + func->firstLine;
         switch (t->kind) {
-        case TK_BRANCH:
-            if (t->opcode == OPGOTO) {
-                Tuple *s = t->src;
-                if (*(unsigned char *)((char *)s->sym + 0x35) == 'G')
-                    nextT = move_na_unwind(t, (Tuple **)tokens);
-            }
+        case 0x11:
+            if (t->opcode == 0x547 && t->src->symbol->storage == 'G')
+                next = move_na_unwind(t, &unwind);
             break;
-        case TK_INTRINSIC:
-            if (t->intrinNum == 0x328) {
+        case 0x12:
+            if (IntrinOf(t) == 0x328) {
                 int i = 0;
-                for (Tuple *s = t->src; s; s = s->next) {
-                    tagSYM *sym = s->sym;
-                    Tuple *def = sym->def;
-                    ssrCxxEHTokens[i] = def->src->field_24;
-                    i++;
-                    Remove(def);
+                for (Tuple *src = t->src; src; src = src->next) {
+                    Tuple *def = src->sym->def;
+                    State()->cxxEhTokens[i++] = def->src->value;
+                    Tuple::Remove(def, 0);
                 }
-                Remove(t);
+                Tuple::Remove(t, 0);
             }
             break;
-        case TK_EHINSTR:
-            if ((f->field_e4 & 0x800000) != 0) {
-                switch (t->opcode) {
-                case OPEHTRY: {
-                    _eh_try_info *stack = *(_eh_try_info **)(tls_0 + 0xdb24);
-                    if (stack && stack->last)
-                        stack->last->field_8 = 1;
-                    _eh_try_info *try_ = new_ehtry();
-                    exceptData(t)->tryInfo = try_;
-                    try_->field_28 = (int)t;
-                    try_->next = stack;
-                    *(void **)(tls_0 + 0xdb24) = try_;
-                    break;
-                }
-                case OPCATCH: {
-                    _eh_try_info *stack = *(_eh_try_info **)(tls_0 + 0xdb24);
-                    exceptData(t)->handler = new_catch(t, stack, (tagSYMBOL *)exceptData(t)->info,
-                                                      (tagSYM *)exceptData(t)->field_8, (tagSYM *)exceptData(t)->handler);
-                    exceptData(t)->tryInfo = stack;
-                    break;
-                }
-                case OPEHENDTRY: {
-                    _eh_try_info *try_ = *(_eh_try_info **)(tls_0 + 0xdb24);
-                    *(void **)(tls_0 + 0xdb24) = try_->next;
-                    if (try_->finallyInfo) {
-                        TupleType ty;
-                        ty.bits = 0x1004;
-                        Tuple *x = MakeExcept(try_->finallyInfo->field_0 ? 0x58c : 0x587, ty);
-                        x->field_3c = (int)getmem(0, 0x1c);
-                        exceptData(x)->tryInfo = try_;
-                        exceptData(x)->field_8 = (int)try_->finallyInfo;
-                        InsertBefore(t, x);
-                    }
-                    exceptData(t)->tryInfo = try_;
-                    if (*(void **)(tls_0 + 0xdb38) == 0) {
-                        *(void **)(tls_0 + 0xdb20) = try_;
-                        *(void **)(tls_0 + 0xdb38) = try_;
-                    } else {
-                        *(void **)(tls_0 + 0xdb38) = try_;
-                    }
-                    t->line = 0;
-                    break;
-                }
-                case OPEHFINALLY:
-                case OPEHFAULT: {
-                    _eh_try_info *stack = *(_eh_try_info **)(tls_0 + 0xdb24);
-                    void *fin = new_finally();
-                    exceptData(t)->field_8 = (int)fin;
-                    stack->finallyInfo = (FinallyInfo *)fin;
-                    stack->finallyInfo->field_0 = (t->opcode == OPEHFAULT);
-                    *(unsigned *)((char *)stack + 0x44) |= 1;
-                    exceptData(t)->tryInfo = stack;
-                    break;
-                }
-                }
-            }
-            break;
-        case TK_ENTRY:
-            if (param_4 == 0)
-                *(Tuple **)(tls_0 + 0xdb14) = t;
-            break;
-        case TK_LABEL: {
-            tagSYMBOL *lab = (tagSYMBOL *)t->sym;
-            int state = -1;
-            const char *fmt;
-            char *name;
-            unsigned n;
-            for (_eh_try_info *try_ = *(_eh_try_info **)(tls_0 + 0xdb24); try_; try_ = try_->next) {
-                if (try_->last == 0 && (try_->finallyInfo == 0 || !(*(unsigned *)((char *)try_ + 0x44) & 1))) {
-                    state = try_->field_4;
-                    break;
-                }
-            }
-            *(int *)((char *)lab + 0x24) = state;
-            if (*(unsigned char *)((char *)lab + 0x35) == 'G')
-                fmt = g_1001b0b8;
-            else if (*(unsigned char *)((char *)lab + 0x35) == 'H')
-                fmt = g_1001b0c8;
-            else
+        case 0x14:
+            if (!(func->flags & 0x800000))
                 break;
-            {
-                char *entryName = (*(EntryHolder **)((char *)f + 0xdccc))->entry->name;
-                const char *p = entryName + 1;
-                while (*entryName++)
-                    ;
-                n = (unsigned)(entryName - p) + 0x16;
+            switch (t->opcode) {
+            case 0x57d: {
+                if (tls_db24 && tls_db24->lastCatch)
+                    tls_db24->lastCatch->nested = 1;
+                _eh_try_info *info = new_ehtry();
+                t->aux->tryInfo = info;
+                info->start = t;
+                info->stackNext = tls_db24;
+                tls_db24 = info;
+                break;
             }
-            name = getmem(4, n);
-            sprintf_s(name, n, fmt, (*(EntryHolder **)((char *)f + 0xdccc))->entry->name, nextId++);
-            t->field_2c = (int)name;
+            case 0x57e: {
+                EHAUX *aux = t->aux;
+                _eh_try_info *info = tls_db24;
+                aux->handler = new_catch(t, info, aux->catchFlags, aux->field_4, (tagSYMBOL *)aux->handler);
+                t->aux->tryInfo = info;
+                break;
+            }
+            case 0x57f: {
+                _eh_try_info *info = ehtry_pop();
+                _finally_info *finally = info->finally;
+                if (finally) {
+                    unsigned long opcode = finally->isFault ? 0x58c : 0x587;
+                    Tuple *end = Tuple::MakeExcept(opcode, g_103fa54c);
+                    end->aux = (EHAUX *)getmem(0, sizeof(EHAUX));
+                    end->aux->tryInfo = info;
+                    end->aux->finally = info->finally;
+                    Tuple::InsertBefore(t, end);
+                }
+                t->aux->tryInfo = info;
+                if (!tls_db38) {
+                    tls_db20 = info;
+                    _ReadWriteBarrier();    // keeps this store here; the original does not share it with the else
+                    tls_db38 = info;
+                } else {
+                    tls_db20->next = info;
+                    tls_db20 = info;
+                }
+                t->line = 0;
+                break;
+            }
+            case 0x586:
+            case 0x58b: {
+                _eh_try_info *info = tls_db24;
+                EHAUX *aux = t->aux;
+                aux->finally = new_finally();
+                info->finally = t->aux->finally;
+                t->aux->finally->isFault = t->opcode == 0x58b;
+                info->inFinally = 1;
+                t->aux->tryInfo = info;
+                break;
+            }
+            }
+            break;
+        case 0x17:
+            if (!again)
+                tls_db14 = t;
+            break;
+        case 0x1a: {
+            _eh_try_info *info = tls_db24;
+            while (info && (info->lastCatch || (info->finally && info->inFinally)))
+                info = info->stackNext;
+            t->label->state = info ? info->number : -1;
+            switch (StorageOf(t->label)) {
+            case 'G': {
+                unsigned size = strlen(FunctionName()) + 0x16;
+                char *name = getmem(4, size);
+                sprintf_s(name, size, "__unwind$%s$%d", FunctionName(), tls_db48++);
+                t->label->name = name;
+                break;
+            }
+            case 'H': {
+                unsigned size = strlen(FunctionName()) + 0x16;
+                char *name = getmem(4, size);
+                sprintf_s(name, size, "__tryend$%s$%d", FunctionName(), tls_db48++);
+                t->label->name = name;
+                break;
+            }
+            }
             break;
         }
         }
