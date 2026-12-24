@@ -83,12 +83,7 @@ static __forceinline int IsBranch(Tuple *t)
                && t->opcode != 0x6ae && t->opcode != 0x6af);
 }
 
-static __forceinline int IsPrefix(Tuple *t)
-{
-    return !State()->isWvm && (Opcode_dope[t->opcode] & 0x100);
-}
-
-// @ 0x101cfb10 open 92% regalloc: with decode's 1st, WvmMdPrintInstr's 2nd and LiMdPrintValidInstr's 3rd argument dead (conv), `frame align pad` and headmerge L16#1 off, what is left is where offset and last live: the original keeps both in memory and puts t back into its register before the second Decode
+// @ 0x101cfb10 open 94% regalloc: with decode's 1st, WvmMdPrintInstr's 2nd and LiMdPrintValidInstr's 3rd argument dead (conv) and `frame align pad`, two things are left: the original ends the decode loop in a jump to its top, ours in a copy of the test, and length and the thread block have each other's register (esi, edi). With the loop test in an inline helper both agree, but offset and last then live elsewhere
 Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
 {
     char buffer[0x40];
@@ -101,7 +96,7 @@ Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
     }
     int length = 0;
     if (State()->module->listing) {
-        while (IsPrefix(last)) {
+        while (!State()->isWvm && (Opcode_dope[last->opcode] & 0x100)) {
             length += Decode(f, last, buffer, offset, length);
             last = last->next;
         }
