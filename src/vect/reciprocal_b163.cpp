@@ -1,6 +1,8 @@
 // build: ltcg
 // Divisions become multiplications by a reciprocal, 1/sqrt(x) a reciprocal square root.
 #include "statements_b163.h"
+// Reads the symbol again at each use, as the original does.
+static __forceinline tagSYM *SymV(Tuple *t) { return *(tagSYM *volatile *)&t->sym; }
 
 struct s_realt { double value; short field_8, precision; };
 extern s_realt Flone, Flnegone;
@@ -26,9 +28,9 @@ bool VECT_IsAddressInstruction(Tuple *);
 bool VECT_CgMdUseReciprocal(Tuple *);
 unsigned long MapOpcode(unsigned long);
 
-static __forceinline unsigned short IntrinsicOf(Tuple *leaf) { return DefOf(SymOf(leaf))->intrinNum; }
+static __forceinline unsigned short IntrinsicOf(Tuple *leaf) { return DefOf(SymV(leaf))->intrinNum; }
 
-// @ 0x10175a20 open
+// @ 0x10175a20 open 95% layout: with counts entry=1000 bi@21.0=0:0:0 fill, speed off, cse L16#3 off, cse L13#1 off and reg s850 eax only the block order differs; no forced order tried gives the original's cold piece (557 bytes, ours 544: the link starts it at another block)
 void __fastcall sub_10175a20(Tuple *loop)
 {
     tagBLOCK *end = BlockOf(LoopOf(loop)->exit);
@@ -44,10 +46,11 @@ void __fastcall sub_10175a20(Tuple *loop)
             if (a->kind == 8 && (_FMcompare(1, (s_realt *)&a->sym, &Flone) ||
                                  (_FMcompare(1, (s_realt *)&a->sym, &Flnegone) && (negate = true)))) {
                 Tuple *b = a->next;
-                if (SymMask(b) && DefOf(SymOf(b)) && KindOf(DefOf(SymOf(b))) == 0x12 && (IntrinsicOf(b) == 0x5c || IntrinsicOf(b) == 0xe6)) {
+                tagSYM *sym;
+                if (SymMask(b) && DefOf(sym = b->sym) && KindOf(DefOf(sym)) == 0x12 && (IntrinsicOf(b) == 0x5c || IntrinsicOf(b) == 0xe6)) {
                     Tuple *dst = Tuple::UnlinkDst(t, t->dst);
                     Tuple *copy = DefOf(t->src->next->sym);
-                    Tuple *root = DefOf(copy->src->sym);
+                    Tuple *root = DefOf(SymOf(copy->src));
                     Tuple *arg = Tuple::UnlinkSrc(root, root->src);
                     Tuple *recip = Tuple::MakeUnary(0x55a, t->type, dst, arg, Tuple::InsertAfter, t);
                     SetLeafDef(dst, recip);
@@ -68,7 +71,8 @@ void __fastcall sub_10175a20(Tuple *loop)
                     SetLeafDef(dst, neg);
                 }
             } else {
-                Tuple *recip = Tuple::MakeTmpUnary(0x55b, t->type, Tuple::UnlinkSrc(t, a->next), Tuple::InsertBefore, t);
+                Tuple *b = Tuple::UnlinkSrc(t, a->next);
+                Tuple *recip = Tuple::MakeTmpUnary(0x55b, t->type, b, Tuple::InsertBefore, t);
                 t->opcode = MapOpcode(0x52e);
                 Tuple::AppendSrc(t, recip->dst);
             }

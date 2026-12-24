@@ -70,19 +70,6 @@ const char *__fastcall namestring(tagSYMBOL *);
 #define BE_FIELD(s, off, T) (*(T *)((char *)(s) + (off)))
 
 // Turn a temporary variable's symbol into a full symbol in the given table.
-// @ 0x101e6aa0 open other: the iltype argument passing and newnametab argument list have not been reconstructed byte-exactly
-void __fastcall sub_101e6aa0(tagSYM *sym, tagSYMTAB *tab)
-{
-    tagSYM *be = sym->be_sym;
-    TupleType type = { *(unsigned *)sym->symbol };
-    tagSYMBOL *created = newnametab(tab, iltype(type), 0, 1, 0, 4, 0, 0);
-    SSSetBESym(created, be);
-    unsigned char align = (unsigned char)(BE_FIELD(be, 0xb, unsigned char) << 1) ^ BE_FIELD(created, 0x42, unsigned char);
-    BE_FIELD(created, 0x42, unsigned char) ^= (align & 0x20);
-    SsrChangeAlignment(created, (unsigned char)(BE_FIELD(be, 0x30, unsigned char) - 1));
-    SbvSetBit(BE_FIELD(tls_11534, 0x40, void *), (unsigned long)BE_FIELD(be, 0x20, unsigned long));
-}
-
 // Return the printable name of a symbol, building compound names in a thread-local buffer.
 // @ 0x101e6830 open other: the 620-byte name-formatting decision tree has not been reconstructed
 const char *__fastcall sub_101e6830(tagSYM *sym)

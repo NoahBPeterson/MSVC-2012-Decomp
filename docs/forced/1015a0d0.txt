@@ -1,0 +1,14 @@
+# LoptScalarReplace (src/globopt/savant_b8.cpp). The counts are a guess, not a measured profile: the loops over the
+# instructions keep their test at the top, a multi-byte type is never met, and an access that rules a symbol out is rare.
+# The registers then follow from three places in the allocator's order, one register, two shared stack slots and one copy kept.
+prio ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z bv 80
+prio ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z node$1#1 79
+prio ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z node$1#2 79
+counts ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z entry=100000 bi@13.0=0:0:0 bi@85.0=0:0:0 fill L14=1/20 L45=1/20 L58#1=0/1 L58#2=0/1 L78#1=0/1 L78#2=0/1 L155=3/1
+speed ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z off
+conv ?MakeHshUnary@Tuple@@SIPAV1@KVTupleType@@PAV1@P6IX11@Z1@Z dead=3
+cjoin ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z @20 @7
+cjoin ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z @21 @7
+counts ?MakeStandIn@@YIPAVTuple@@VTupleType@@PAV1@@Z entry=1000 fill @1=0 @2=1
+copyprop ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z L197#5 off
+reg ?LoptScalarReplace@@YIEPAUtagLOOP@@PAUtagFUNC@@@Z t1902 ecx

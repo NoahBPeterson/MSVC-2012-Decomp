@@ -1,47 +1,62 @@
 #include "lur.h"
 
-enum SR_Action { SR_None = 0, SR_Other = 1 };
-struct RegInfo { char pad[8]; char kind; };
-struct BlockInfo2 { char pad[0xac]; tagLOOP *owner; };
-extern unsigned char RegAttrib[];
+enum SR_Action { SR_None = 0, SR_Byte, SR_Word, SR_Dword };
 
-int __fastcall LurFindVar(Tuple *t, int n);
+struct tagSYM {
+    char pad_0[8];
+    unsigned char kind;
+    char pad_9[0xf];
+    Tuple *definition;
+    int field_1c;
+    unsigned number;
+};
 
-// @ 0x1004ab70 open layout: the action switch and the range check live in a cold block in the original; the build keeps
-// them in the main path, and the success test is a jump to a shared return rather than a fall-through.
-int __fastcall LurIsIvSrc(tagLOOP *l, Tuple *t, Tuple *u, Tuple **arr, int *count, SR_Action action)
+extern const unsigned long RegAttrib[];
+
+struct IntegerOperand {
+    char pad_0[0x28];
+    __int64 value;
+};
+
+static __forceinline __int64 IntegerValue(Tuple *t)
 {
-    int result = 0;
-    if (action != 0) {
-        switch (action) {
-        case 1:  return 0;
-        case 2:  return 1;
-        case 3:  break;
-        default: return 0;
-        }
+    return ((IntegerOperand *)t)->value;
+}
+
+int LurFindVar(Tuple *, Tuple **, int);
+
+// @ 0x1004ab70 open 87% layout: action selection and signed 64-bit range checks are distributed differently across the hot and cold blocks
+int LurIsIvSrc(tagLOOP *, Tuple *instr, Tuple *src, Tuple **vars, int *count, SR_Action action)
+{
+    int width;
+    switch (action) {
+    case SR_None: width = 0; break;
+    case SR_Byte: width = 8; break;
+    case SR_Word: width = 16; break;
+    case SR_Dword: width = 32; break;
+    default: width = 64; break;
     }
-    unsigned int bit = 1u << t->kind;
-    if (bit & 0x180) {
-        RegInfo *ri = (RegInfo *)t->reg;
-        if (!ri || ri->kind != 1)
-            return 0;
+    unsigned mask = 1u << (src->kind & 31);
+    if (mask & 0x180) {
+        if (action != SR_None && instr->opcode == 0x510)
+            return IntegerValue(src) >= 0 && IntegerValue(src) < width;
+        return 1;
     }
-    if (!(bit & 0x66))
+    if (!(mask & 0x66))
         return 0;
-    if (t->kind == 1)
+    if (src->kind == KIND_REG && src->reg && src->reg->kind == 1 &&
+        (RegAttrib[src->reg->number] & 4))
         return 0;
-    Tuple *blk = (Tuple *)t->block;
-    if (!blk)
+
+    Tuple *def = src->prev;
+    if (!def)
         return 0;
     int n = *count;
-    if (!LurFindVar(t, n)) {
-        if (n >= 0x10)
+    if (!LurFindVar(src, vars, n)) {
+        if (n == 16)
             return 0;
-        arr[n] = blk;
+        vars[n] = def;
         *count = n + 1;
-        result = 1;
-    } else {
-        result = 1;
     }
-    return result;
+    return 1;
 }

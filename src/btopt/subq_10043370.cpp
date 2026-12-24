@@ -36,7 +36,7 @@ class btopt {
 
 __declspec(noalias) unsigned __int64 bitMasks(int low, int high);
 
-// @ 0x10043370 open 90% other: x
+// @ 0x10043370 open 90% regalloc: the original keeps iv[i].high in edi and low in edx, spills this and hasProfile in the loop and has no register for zero; an entry count, speed off and _mask$2, t357 in ebx, t330 in eax take away about 40% of the difference, the rest are registers and slots
 void btopt::BtCodeGenBasedOnMatch(short group)
 {
     int i = count[group];

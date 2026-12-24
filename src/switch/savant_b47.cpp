@@ -279,32 +279,36 @@ int __fastcall LurHasUnknownLeaf(Tuple *t, tagLOOP *loop);                      
 Tuple *__fastcall DisamCalcBinary(Tuple *a, Tuple *b, unsigned long c, tagLOOP *loop);  // 0x1008b100
 Tuple *__fastcall DisamLinearizedLevelZero(Tuple *t, unsigned mask);                    // 0x101b1860
 unsigned __fastcall ItfGetRealIndex(unsigned pas);                                      // 0x10050e60
-unsigned __fastcall ItfNewPAS(unsigned pas, unsigned low, long high, unsigned index);   // 0x101724a0
+unsigned __fastcall ItfNewPAS(unsigned pas, long delta, unsigned index);   // 0x101724a0
 unsigned __fastcall ItfNewValuePas(unsigned pas);                                       // 0x10172510
 void __fastcall ItfUpdatePasIndex(Tuple *t, unsigned pas);                              // 0x10172440
 
-// @ 0x1008a6f0 open 84% frame: the original keeps three locals (sub esp,0xc), this build keeps two of them in registers, and the cold walks assign differently
+static __forceinline unsigned LurKindMask(Tuple *leaf)
+{
+    __assume(leaf != 0);
+    return 1u << leaf->kind;
+}
+
+// @ 0x1008a6f0 open 85% frame: the build keeps one spill slot instead of three and inlines both previous-instruction tests into the hot walk
 void __fastcall LurProcessIndirInterf(unsigned a1, Tuple *a2, Tuple *a3, Tuple *a4, Tuple *a5,
                                       tagLOOP *a6)
 {
-    Tuple *t1 = a2->src;
     Tuple *t2 = a3->src;
+    Tuple *t1 = a2->src;
     Tuple *saved = a4;
-    Tuple *res = (Tuple *)a6;
     Tuple *r;
-    unsigned mask;
 
     (void)a1;
-    if (!(((1 << t1->kind) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)) {
-        if (((1 << t1->kind) & 6) != 0 && ((OperandSym *)t1->field_24)->field_8 == 3 &&
+    if (!((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)) {
+        if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->field_8 == 3 &&
             !((OperandSym *)t1->field_24)->definition) {
-            if (((1 << t2->kind) & 6) != 0 && ((OperandSym *)t2->field_24)->field_8 == 3 &&
+            if ((LurKindMask(t2) & 6) != 0 && ((OperandSym *)t2->field_24)->field_8 == 3 &&
                 !((OperandSym *)t2->field_24)->definition && t1->field_24 == t2->field_24)
                 return;
-            Tuple *y = saved;
-            saved = y->prev;
+            Tuple *y = saved->prev;
+            saved = y;
             if (!(y->flags & 1) || y->opcode != 0x510 ||
-                !(((1 << y->src->kind) & 6) != 0 && ((OperandSym *)y->src->field_24)->definition) ||
+                !((LurKindMask(y->src) & 6) != 0 && ((OperandSym *)y->src->field_24)->definition) ||
                 Tuple::CmpLeafs(t1, y->dst) != 0) {
                 a2->field_28 = ItfGetRealIndex((unsigned)a2->field_28);
                 return;
@@ -312,14 +316,14 @@ void __fastcall LurProcessIndirInterf(unsigned a1, Tuple *a2, Tuple *a3, Tuple *
             t1 = y->src;
         }
     }
-    if (!(((1 << t2->kind) & 6) != 0 && ((OperandSym *)t2->field_24)->definition)) {
-        if (((1 << t2->kind) & 6) != 0 && ((OperandSym *)t2->field_24)->field_8 == 3 &&
+    if (!((LurKindMask(t2) & 6) != 0 && ((OperandSym *)t2->field_24)->definition)) {
+        if ((LurKindMask(t2) & 6) != 0 && ((OperandSym *)t2->field_24)->field_8 == 3 &&
             !((OperandSym *)t2->field_24)->definition) {
             Tuple *y = (Tuple *)a5;
             y = y->prev;
             saved = y;
             if (!(y->flags & 1) || y->opcode != 0x510 ||
-                !(((1 << y->src->kind) & 6) != 0 && ((OperandSym *)y->src->field_24)->definition) ||
+                !((LurKindMask(y->src) & 6) != 0 && ((OperandSym *)y->src->field_24)->definition) ||
                 Tuple::CmpLeafs(t2, y->dst) != 0) {
                 a2->field_28 = ItfGetRealIndex((unsigned)a2->field_28);
                 return;
@@ -333,37 +337,34 @@ void __fastcall LurProcessIndirInterf(unsigned a1, Tuple *a2, Tuple *a3, Tuple *
         a2->field_28 = ItfGetRealIndex((unsigned)a2->field_28);
         return;
     }
-    if (((1 << t1->kind) & 6) != 0 && ((OperandSym *)t1->field_24)->definition) {
+    if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition) {
         Tuple *d = ((OperandSym *)t1->field_24)->definition;
         saved = (Tuple *)d->field_2c;
         d->field_2c = 0;
     } else {
-        saved = res;
+        saved = (Tuple *)a6;
     }
-    r = DisamCalcBinary(t1, t2, (unsigned long)t1->field_24, a6);
-    mask = 1 << r->src->kind;
-    if (r->opcode != 0x510 || !(mask & 0x180))
-        r = DisamLinearizedLevelZero(r->src, mask);
-    if (r != 0 && ((1 << r->kind) & 0xffe) != 0 && ((1 << r->kind) & 0x180) != 0) {
-        a2->field_28 = ItfNewPAS((unsigned)a2->field_28, (unsigned)r->src->field_28,
-                                r->src->field_2c, a2->typeBits & 0xfff);
-        if (((1 << t2->kind) & 6) != 0 && ((OperandSym *)t2->field_24)->definition)
-            ((OperandSym *)t2->field_24)->definition->field_2c = (int)saved;
+    r = DisamCalcBinary(t1, t2, 0x52d, a6);
+    if (r->opcode != 0x510 || !(LurKindMask(r->src) & 0x180))
+        r = DisamLinearizedLevelZero(r, 0);
+    if (r != 0 && (LurKindMask(r) & 0xffe) != 0 && (LurKindMask(r) & 0x180) != 0) {
+        a2->field_28 = ItfNewPAS((unsigned)a2->field_28, r->field_28, a2->typeBits & 0xfff);
+        if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)
+            ((OperandSym *)t1->field_24)->definition->field_2c = (int)saved;
         return;
     }
-    if (((1 << r->src->kind) & 0x180) != 0 && (r->src->field_28 | r->src->field_2c) != 0) {
-        a2->field_28 = ItfNewPAS((unsigned)a2->field_28, (unsigned)r->src->field_28,
-                                r->src->field_2c, a2->typeBits & 0xfff);
-        if (((1 << t2->kind) & 6) != 0 && ((OperandSym *)t2->field_24)->definition)
-            ((OperandSym *)t2->field_24)->definition->field_2c = (int)saved;
+    if (r && (LurKindMask(r->src) & 0x180) != 0 && (r->src->field_28 | r->src->field_2c) != 0) {
+        a2->field_28 = ItfNewPAS((unsigned)a2->field_28, r->src->field_28, a2->typeBits & 0xfff);
+        if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)
+            ((OperandSym *)t1->field_24)->definition->field_2c = (int)saved;
         return;
     }
-    if (((1 << r->src->kind) & 0x180) != 0 && (r->src->field_28 | r->src->field_2c) == 0) {
-        if (((1 << t2->kind) & 6) != 0 && ((OperandSym *)t2->field_24)->definition)
-            ((OperandSym *)t2->field_24)->definition->field_2c = (int)saved;
+    if (r && (LurKindMask(r->src) & 0x180) != 0 && (r->src->field_28 | r->src->field_2c) == 0) {
+        if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)
+            ((OperandSym *)t1->field_24)->definition->field_2c = (int)saved;
         return;
     }
     ItfUpdatePasIndex(a2, ItfNewValuePas((unsigned)a2->field_28));
-    if (((1 << t2->kind) & 6) != 0 && ((OperandSym *)t2->field_24)->definition)
-        ((OperandSym *)t2->field_24)->definition->field_2c = (int)saved;
+    if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)
+        ((OperandSym *)t1->field_24)->definition->field_2c = (int)saved;
 }

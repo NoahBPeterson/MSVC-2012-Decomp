@@ -175,7 +175,9 @@ Tuple *RefCounting::DefinedByRefBirth(Tuple *operand)
 }
 
 CHECKED_READ(opcode)
-// @ 0x1004e970 open 97% layout: with speed off only the first test differs: c2 sends the known 0x521 straight to the src arm, the original tests it again
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+// @ 0x1004e970 forced 0,1,2,3,4,5,6,11,12,13,7,8,10,9
 void RefCounting::FindRefPtrLifetimes(tagFUNC *func)
 {
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
@@ -183,7 +185,10 @@ void RefCounting::FindRefPtrLifetimes(tagFUNC *func)
             continue;
         int op = Read_opcode(t);
         if (op == 0x521 || op == 0x520 || op == 0x522 || op == 0x523) {
-            CreateRefLifetime(t, Read_opcode(t) == 0x521 ? t->src : t->dst);
+            // Keep all four edges on the shared opcode test. Without the barrier
+            // c2 sends 0x521 straight to the source load.
+            _ReadWriteBarrier();
+            CreateRefLifetime(t, op == 0x521 ? t->src : t->dst);
         }
     }
 }

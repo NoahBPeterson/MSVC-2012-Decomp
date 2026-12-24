@@ -1,4 +1,5 @@
-// @ 0x1009a350 open 65% regalloc: the operand-flag/memref path, the 0x50d call/intrinsic dispatch, 0x514 success, the 0x52c recursion with GSOptCheckOffsetAndScale + allmul + FixIval are reconstructed; the original reuses its parameter slots for the locals (frame 0x14 vs our 0x20), keeps the memref and dst in registers, and has 67 bytes of cold code
+// GSOptCheckUseIsSafe (gs.obj): can this use of a parameter's value be followed to one base symbol, offset and scale?
+#include "accessors.h"
 
 struct tagSYM;
 class Tuple;
@@ -6,8 +7,9 @@ class Tuple;
 class TupleType {
 public:
     unsigned bits;
-    unsigned base() const { return (bits >> 12) & 0x1f; }
-    unsigned size() const { return bits & 0xfff; }
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}   // makes c2 build the arguments in place
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
 class Tuple {
 public:
@@ -25,10 +27,14 @@ public:
     unsigned short line;            // 0x20
     unsigned short field_22;        // 0x22
     tagSYM *sym;                    // 0x24
-    union { __int64 value; struct { int offset; int field_2c; }; };  // 0x28
+    __int64 value;                  // 0x28
     Tuple *src;                     // 0x30
     Tuple *dst;                     // 0x34
     int field_38;                   // 0x38
+
+    static Tuple *FindUse(Tuple *instr, Tuple **leaf);
+    static __int64 FixIval(__int64 value, TupleType type);
+    static Tuple *FindMemRef(Tuple *instr, Tuple *leaf, Tuple **out);
 };
 struct tagSYM {
     unsigned type;                  // 0x00
@@ -39,68 +45,104 @@ struct tagSYM {
 int GSOptCheckOffsetAndScale(Tuple *, tagSYM **, unsigned __int64 *, unsigned __int64 *);
 int GSOptCheckCallUseIsSafe(Tuple *, Tuple *, tagSYM **, unsigned __int64 *, unsigned __int64 *, int *);
 int GSOptCheckIntrinUseIsSafe(Tuple *, Tuple *, tagSYM **, unsigned __int64 *, unsigned __int64 *);
-Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
-Tuple *__fastcall FindMemRef(Tuple *instr, Tuple *leaf, Tuple **out);
-__int64 __fastcall FixIval(TupleType, __int64);
-__int64 allmul(__int64, __int64);
 
-// Checks that a use of a value can be tracked back to one base symbol with a constant offset and scale.
-int __fastcall GSOptCheckUseIsSafe(Tuple *t, Tuple *use, tagSYM **pbase, unsigned __int64 *poffset,
-                                   unsigned __int64 *pscale, int *pflag)
+// The size bits of the type, computed in 16 bits.
+static __forceinline unsigned short SizeOf(Tuple *t)
 {
-    if (use->operandFlags & 0x80) {
-        Tuple *mem = 0;
-        FindMemRef(t, use, &mem);
-        if (mem != t->dst) {
-            *poffset = 0;
-            *pbase = 0;
-            return 0;
-        }
-        if (mem->type.size() == 0) {
-            *pbase = t->sym;
-        } else {
-            *poffset = (unsigned __int64)(int)mem->type.size();
-            *pscale = 1;
-        }
-        return 1;
-    }
-    *pbase = 0;
-    *poffset = 0;
-    *pscale = 1;
-    if (t->opcode == 0x50d) {
-        Tuple *found = 0;
-        FindUse(t, &found);
-        if (found->kind == 0xe)
-            return GSOptCheckCallUseIsSafe(found, use, pbase, poffset, pscale, pflag);
-        if (found->kind == 0x12)
-            return GSOptCheckIntrinUseIsSafe(found, use, pbase, poffset, pscale);
-        return 0;
-    }
-    if (t->opcode == 0x514) {
-        *pflag = 1;
-        return 1;
-    }
-    if (t->opcode != 0x52c)
-        return 0;
-    Tuple *first = t->src;
-    if (use == first)
-        first = first->next;
-    Tuple *dst = t->dst;
-    if (((1 << dst->kind) & 6) == 0 || dst->sym->def == 0)
-        return 0;
-    Tuple *found = 0;
-    FindUse(t, &found);
-    if (!GSOptCheckUseIsSafe(found, use, pbase, poffset, pscale, pflag))
-        return 0;
-    tagSYM *sym = 0;
+    unsigned short size = (unsigned short)t->type.bits & 0xfff;
+    return size;
+}
+
+static __forceinline bool IsIntegral(Tuple *t)
+{
+    return ((1 << t->type.BaseType()) & 0x1e) != 0;
+}
+
+static __forceinline int AddOperand(Tuple *other, tagSYM **pbase, unsigned __int64 *poffset, unsigned __int64 *pscale)
+{
     unsigned __int64 offset = 0;
     unsigned __int64 scale = 1;
-    if (!GSOptCheckOffsetAndScale(first, &sym, &offset, &scale))
+    tagSYM *sym = 0;
+    if (!GSOptCheckOffsetAndScale(other, &sym, &offset, &scale))
         return 0;
-    if (sym != 0)
-        return 0;
+    if (sym != 0) {
+        if (*pbase != 0)
+            return 0;
+        *pbase = sym;
+    }
     *poffset += offset;
-    *pscale = (unsigned __int64)allmul((__int64)scale, (__int64)*pscale);
-    *poffset = (unsigned __int64)FixIval(found->type, (__int64)*poffset);
+    *pscale *= scale;
     return 1;
+}
+
+// @ 0x1009a350 open 96% layout: with `counts entry=1000 bi@1.0=0:0:0 fill` and `speed off` every instruction is the original's but for the jumps, and prove finds the block order; but the comparisons of the switch have no count in a guessed profile, so c2 moves them to the cold section (51 bytes stay in the main one). Tried 13 sets of branch weights, `switch@` and `v@` keys (refused), the tail as a recursive call (c2 keeps the call: a local has its address taken)
+int GSOptCheckUseIsSafe(Tuple *t, Tuple *use, tagSYM **pbase, unsigned __int64 *poffset,
+                        unsigned __int64 *pscale, int *pflag)
+{
+    // The whole-program link knew that these point to different variables: __restrict tells this build.
+    tagSYM **__restrict base = pbase;
+    unsigned __int64 *__restrict offsetOut = poffset;
+    unsigned __int64 *__restrict scaleOut = pscale;
+    for (;;) {
+        Tuple *__restrict leaf = use;
+        Tuple *found = 0;
+        *base = 0;
+        *offsetOut = 0;
+        *scaleOut = 1;
+        if (leaf->operandFlags & 0x80) {
+            Tuple *owner;
+            Tuple *ref = Tuple::FindMemRef(t, use, &owner);
+            if (owner == t->dst) {
+                *offsetOut = (int)SizeOf(ref);
+            } else {
+                *offsetOut = 0;
+                *base = 0;
+            }
+            return 1;
+        }
+        Tuple *user;
+        Tuple *dst;
+        switch (t->opcode) {
+        case 0x50d:
+            user = Tuple::FindUse(t, &found);
+            if (user->kind == 0xe)
+                return GSOptCheckCallUseIsSafe(user, found, base, offsetOut, scaleOut, pflag);
+            if (user->kind == 0x12)
+                return GSOptCheckIntrinUseIsSafe(user, found, base, offsetOut, scaleOut);
+            return 0;
+        case 0x52c: {
+            Tuple *other = t->src;
+            if (use == other)
+                other = other->next;
+            dst = t->dst;
+            if (!((1 << dst->kind) & 6) || dst->sym->def == 0)
+                return 0;
+            user = Tuple::FindUse(t, &found);
+            if (!GSOptCheckUseIsSafe(user, found, base, offsetOut, scaleOut, pflag))
+                return 0;
+            if (!AddOperand(other, base, offsetOut, scaleOut))
+                return 0;
+            *offsetOut = Tuple::FixIval(*offsetOut, user->type);
+            return 1;
+        }
+        case 0x514:
+        case 0x579:
+            dst = t->dst;
+            if (dst == 0)
+                return 1;
+            if (!((1 << dst->kind) & 6) || dst->sym->def == 0)
+                return 0;
+            if (!IsIntegral(dst) || !IsIntegral(t->src))
+                return 0;
+            t = Tuple::FindUse(t, &found);
+            use = found;
+            continue;
+        case 0x528:
+            *pflag = 1;
+            return 1;
+        case 0x53d:
+            return 1;
+        }
+        return 0;
+    }
 }
