@@ -241,7 +241,7 @@ static __forceinline int SzoNeedsCopy(Tuple *t)
     return 0;
 }
 
-// @ 0x10143220 open 93% regalloc: the original keeps 0xfff in edi and next in ebx, spills the constants 8 and 0x10 as words, and folds `line` into one register; the rest is the block order
+// @ 0x10143220 forced 0,1,2,5,6,7,10,4,13,14,15,17,19,21,22,23,24,12,25,26,27,37,42,52,53,61,62,63,64,65,66,67,68,69,70,71,73,75,77,80,81,82,8,9,43,44,45,48,49,50,51~,11~,28,36,39,40,41,3~,29,30,54,55,56,57,58,60,78,72,46,47,38,76,20,74,18,16/31,32,33,34,35,59,79; conv ?ReplaceSrcVolatile@Tuple@@SIPAV1@PAV1@0H0H@Z dead=4
 int __fastcall SzoHiZero(tagBLOCK *block)
 {
     int changed = 0;
@@ -282,12 +282,12 @@ int __fastcall SzoHiZero(tagBLOCK *block)
         }
 
         if (SzoNeedsCopy(t)) {
-            Tuple *tmp = Tuple::MakeTmpUnary(0x510, t->type, t->src, Tuple::InsertBefore, t);
+            next = Tuple::MakeTmpUnary(0x510, t->type, t->src, Tuple::InsertBefore, t);
             if (Tuple::HasVolatile(t->src)) {
-                Tuple::Volatilize(tmp, 0);
-                Tuple::ReplaceSrcVolatile(t, t->src, 1, tmp->dst, 0);
+                Tuple::Volatilize(next, 0);
+                Tuple::ReplaceSrcVolatile(t, t->src, 1, next->dst, 0);
             } else {
-                Tuple::ReplaceSrc(t, t->src, tmp->dst);
+                Tuple::ReplaceSrc(t, t->src, next->dst);
             }
             continue;
         }
@@ -302,13 +302,13 @@ int __fastcall SzoHiZero(tagBLOCK *block)
                     part->field_38 = (unsigned char)(left > 0 ? left : 0);
                 }
             }
+            if (SzoInstrHiSignExtensionOfLo32(t))
+                t->dst->sym->field_3a |= 4;
+            if (SzoInstrHiSignExtensionOfLo16(t))
+                t->dst->sym->field_3a |= 2;
+            if (SzoInstrHiSignExtensionOfLo8(t))
+                t->dst->sym->field_3a |= 1;
         }
-        if (SzoInstrHiSignExtensionOfLo32(t))
-            t->dst->sym->field_3a |= 4;
-        if (SzoInstrHiSignExtensionOfLo16(t))
-            t->dst->sym->field_3a |= 2;
-        if (SzoInstrHiSignExtensionOfLo8(t))
-            t->dst->sym->field_3a |= 1;
         if (t->opcode == 0x514 && SzoUnnecessaryConvert(t)) {
             SzoRemoveOpImp(t, 1, 0);
             changed = 1;
