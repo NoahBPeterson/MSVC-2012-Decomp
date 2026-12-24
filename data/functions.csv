@@ -379,7 +379,7 @@ va,size,cold,trained,object,older,names
 10061010,101,,y,sdsu.obj,2005 2008,?SduTreeRoot@@YIPAVTuple@@PAV1@@Z
 10061080,184,,y,globopt.obj,2005 2008,?GoptSimpleConstantFoldFunc@@YIXPAUtagFUNC@@@Z
 10061140,2101,102a1943:463,y,globopt.obj,2005 2008,?GoptConstantFold@@YIPAVTuple@@PAV1@PAUtagBLOCK@@PAUtagFUNC@@@Z
-10061980,575,,y,optimize.obj,2005 2008,?OptApplyIntArith@@YIPAVTuple@@PAV1@VTupleType@@00@Z
+10061980,575,102ae72e:42,y,optimize.obj,2005 2008,?OptApplyIntArith@@YIPAVTuple@@PAV1@VTupleType@@00@Z
 10061bc0,479,102ae6eb:67,y,optimize.obj,2005 2008,?OptApplyFloatArith@@YIPAVTuple@@PAV1@VTupleType@@00@Z
 10061da0,1065,,y,globopt.obj,2005 2008,?GoptCompareSpecialCase@@YIEPAVTuple@@PA_J1PA_K2PAE@Z
 100621d0,154,102be59a:77,y,tuple.obj,,?FindUseSym@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@@Z
@@ -607,7 +607,7 @@ va,size,cold,trained,object,older,names
 1007eff0,74,,y,ssapeepscommon.obj,,?PpSsaDeadStoreWriteToSameMemCanUnkill@@YIHPAVTuple@@@Z
 1007f040,3030,102cb9c1:205,y,ssapeepscommon.obj,,?PpSsaAddImmed@@YIHPAVTuple@@PAPAV1@@Z
 1007fc20,220,102cbee1:19,y,ssapeepscommon.obj,,?PpSsaDependencyDepth@@YIHPAVTuple@@H@Z
-1007fd00,646,,y,ssapeepscommon.obj,,?PpSsaSrcTest@@YIHPAVTuple@@PAPAV1@@Z
+1007fd00,646,102cd2dd:13,y,ssapeepscommon.obj,,?PpSsaSrcTest@@YIHPAVTuple@@PAPAV1@@Z
 1007ff90,1364,102cd389:111,y,ssapeepscommon.obj,,?PpSsaTest@@YIHPAVTuple@@PAPAV1@@Z
 100804f0,27,,y,ssapeepscommon.obj,,?PpSsaFindDef@@YIPAVTuple@@PAV1@PAPAV1@@Z
 10080510,174,,y,ssapeepscommon.obj,,?PpSsaNotUseCarryOverflow@@YIHPAVTuple@@0H@Z
@@ -937,7 +937,7 @@ va,size,cold,trained,object,older,names
 10095e60,29,,y,main.obj,,?EndTiming@WorkQueue@@EAEXPAUtagSYMBOL@@@Z
 10095e80,26,,y,main.obj,,?StartTiming@WorkQueue@@EAEXPAUtagSYMBOL@@@Z
 10095ea0,130,,y,main.obj,,??A?$map@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@@std@@QAEAAU?$pair@T_LARGE_INTEGER@@T1@@1@ABQAUtagSYMBOL@@@Z
-10095f30,296,,y,main.obj,,??$_Insert_at@AAU?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAX@1@AAU?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@1@1@Z
+10095f30,296,102a9056:23,y,main.obj,,??$_Insert_at@AAU?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAX@1@AAU?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@1@1@Z
 10096060,54,,y,main.obj,,?_Erase@?$_Tree@V?$_Tmap_traits@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@$0A@@std@@@std@@IAEXPAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAX@2@@Z
 100960a0,51,,y,main.obj,,?_Buynode0@?$_Tree_buy@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAX@2@XZ
 100960e0,194,102a906d:119,y,main.obj,,??$_Insert_hint@AAU?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@std@@@std@@@1@AAU?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@1@PAU?$_Tree_node@U?$pair@QAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@PAX@1@@Z
@@ -1084,7 +1084,7 @@ va,size,cold,trained,object,older,names
 100a7370,157,,y,sym.obj,2005 2008,?SymMakeTmpVar@@YIPAUtagSYM@@VTupleType@@@Z
 100a7410,155,102bc048:10,y,sym.obj,2005 2008,?SymMakeHashVar@@YIPAUtagSYM@@VTupleType@@@Z
 100a74b0,484,102aecab:27,y,optimize.obj,2005 2008,?OptFuncExpr@@YIXPAUtagFUNC@@H@Z
-100a76a0,1836,102ae98c:216 102e08fc:45,y,optimize.obj,2005 2008,?OptExpr@@YIPAVTuple@@PAV1@@Z
+100a76a0,1836,102ae98c:216,y,optimize.obj,2005 2008,?OptExpr@@YIPAVTuple@@PAV1@@Z
 100a7dd0,1073,102b6831:285,y,reader.obj,2005 2008,?RdrOpName@@YIXPAPAUtagTUPSTACK@@PAUtagNODE@@PAUtagFUNC@@@Z
 100a8210,1304,102bc052:108,y,sym.obj,2005 2008,?SymMakeUserVar@@YIPAUtagSYM@@PAUtagSYMBOL@@@Z
 100a8730,1056,102b387e:1067,y,reader.obj,2005 2008,?RdrArgument@@YIXPAUtagTUPSTACK@@PAUtagNODE@@@Z
@@ -1156,7 +1156,7 @@ va,size,cold,trained,object,older,names
 100b4e10,1418,1029cafe:417,y,fgopt.obj,2005 2008,?FgDoCommonTailMerge@@YIHPAUtagFUNC@@PAVTuple@@1KPAH@Z
 100b53a0,452,1029b91f:26,y,fg.obj,2005 2008,?FgMdInstrsMatch@@YIEPAVTuple@@0@Z
 100b5570,97,,y,tuple.obj,,?LeafListsAreEquivalent@Tuple@@SIEPAV1@0@Z
-100b55e0,268,,y,tuple.obj,,?AreSameFinalLeaf@Tuple@@SIEPAV1@0@Z
+100b55e0,268,102be097:25,y,tuple.obj,,?AreSameFinalLeaf@Tuple@@SIEPAV1@0@Z
 100b56f0,30,,y,finlower.obj,,?LoFinalIsBranchTarget@@YIHPAVTuple@@@Z
 100b5710,73,,y,finlower.obj,,?LoFinalOptimizeRet@@YIXPAVTuple@@@Z
 100b5760,32,102d9939:85,y,finlower.obj,,?LoFinalIsBranchFallThru@@YIHPAVTuple@@@Z
@@ -1670,7 +1670,7 @@ va,size,cold,trained,object,older,names
 100eb4c0,263,,y,lowerw.obj,2005 2008,?WvmLower@@YIXPAUtagFUNC@@@Z
 100eb5d0,589,102c7bc0:121,y,lowerw.obj,2005 2008,?WvmLoStatement@@YIXPAUtagFUNC@@PAVTuple@@@Z
 100eb820,494,102c7ac2:233,y,lowerw.obj,2005 2008,?WvmLoOperand@@YIXPAUtagFUNC@@PAVTuple@@@Z
-100eba10,305,,y,lowerw.obj,2005 2008,?WvmLoExpr@@YIXPAUtagFUNC@@PAVTuple@@@Z
+100eba10,305,102c66f4:12,y,lowerw.obj,2005 2008,?WvmLoExpr@@YIXPAUtagFUNC@@PAVTuple@@@Z
 100ebb50,88,102c7cf0:14,y,lowerw.obj,2005 2008,?WvmLoUnary@@YIXPAUtagFUNC@@PAVTuple@@@Z
 100ebbb0,63,,y,lowerw.obj,2005 2008,?WvmLoIsIndirectStore@@YIHPAVTuple@@@Z
 100ebbf0,330,102c7899:99,y,lowerw.obj,2005 2008,?WvmLoLoadSym@@YIXPAVTuple@@@Z
@@ -2168,7 +2168,7 @@ va,size,cold,trained,object,older,names
 100fcfc0,45,,y,ecg.obj,,?insert@?$_Tree@V?$_Tset_traits@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@VCallGraphNodeSymbolPairLess@@V?$UTCPoolAllocator@$07U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@std@@@std@@@std@@_N@2@$$QAU?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@2@@Z
 100fcff0,189,,y,ecg.obj,,??$_Insert_nohint@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@U_Nil@2@@?$_Tree@V?$_Tset_traits@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@VCallGraphNodeSymbolPairLess@@V?$UTCPoolAllocator@$07U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@std@@@std@@@std@@_N@1@_N$$QAU?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@1@U_Nil@1@@Z
 100fd0b0,50,,y,ecg.obj,,??RCallGraphNodeSymbolPairLess@@QBE_NABU?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@0@Z
-100fd0f0,274,,y,ecg.obj,,??$_Insert_at@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@U_Nil@2@@?$_Tree@V?$_Tset_traits@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@VCallGraphNodeSymbolPairLess@@V?$UTCPoolAllocator@$07U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@PAX@1@$$QAU?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@1@U_Nil@1@@Z
+100fd0f0,274,102bf086:12,y,ecg.obj,,??$_Insert_at@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@U_Nil@2@@?$_Tree@V?$_Tset_traits@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@VCallGraphNodeSymbolPairLess@@V?$UTCPoolAllocator@$07U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@PAX@1@$$QAU?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@1@U_Nil@1@@Z
 100fd210,57,,y,ecg.obj,,??E?$_Tree_unchecked_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@K@std@@@std@@U_Iterator_base0@2@@std@@QAEAAV01@XZ ??E?$_Tree_unchecked_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@std@@@std@@U_Iterator_base0@2@@std@@QAEAAV01@XZ
 100fd250,24,,y,ecg.obj,,??$_Fn@V?$UTCPoolAllocator@$03U?$_List_node@U?$pair@QBDI@std@@PAX@std@@@@U?$pair@QBDI@std@@U23@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$03U?$_List_node@U?$pair@QBDI@std@@PAX@std@@@@PAU?$pair@QBDI@1@$$QAU41@@Z ??$_Fn@V?$UTCPoolAllocator@$0CF@U?$_List_node@U?$pair@$$CBII@std@@PAX@std@@@@U?$pair@$$CBII@std@@U23@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0CF@U?$_List_node@U?$pair@$$CBII@std@@PAX@std@@@@PAU?$pair@$$CBII@1@$$QAU41@@Z ??$_Fn@V?$UTCPoolAllocator@$07U?$_Tree_node@U?$pair@$$CBIJ@std@@PAX@std@@@@U?$pair@$$CBIJ@std@@U?$pair@IJ@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$07U?$_Tree_node@U?$pair@$$CBIJ@std@@PAX@std@@@@PAU?$pair@$$CBIJ@1@$$QAU?$pair@IJ@1@@Z ??$_Fn@V?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@$$CBII@std@@PAX@std@@@@U?$pair@$$CBII@std@@U?$pair@II@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@$$CBII@std@@PAX@std@@@@PAU?$pair@$$CBII@1@$$QAU?$pair@II@1@@Z ??$_Fn@V?$UTCPoolAllocator@$07U?$_Tree_node@UBytecodeRange@DebugInfoClasses@@PAX@std@@@@UBytecodeRange@DebugInfoClasses@@ABU23@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$07U?$_Tree_node@UBytecodeRange@DebugInfoClasses@@PAX@std@@@@PAUBytecodeRange@DebugInfoClasses@@ABU45@@Z ??$_Fn@V?$UTCPoolAllocator@$07U?$_Tree_node@UBytecodeRange@DebugInfoClasses@@PAX@std@@@@UBytecodeRange@DebugInfoClasses@@U23@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$07U?$_Tree_node@UBytecodeRange@DebugInfoClasses@@PAX@std@@@@PAUBytecodeRange@DebugInfoClasses@@$$QAU45@@Z ??$_Fn@V?$UTCPoolAllocator@$03U?$_Tree_node@U?$pair@QAUtagMOD@@K@std@@PAX@std@@@@U?$pair@QAUtagMOD@@K@std@@U?$pair@PAUtagMOD@@H@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$03U?$_Tree_node@U?$pair@QAUtagMOD@@K@std@@PAX@std@@@@PAU?$pair@QAUtagMOD@@K@1@$$QAU?$pair@PAUtagMOD@@H@1@@Z ??$_Fn@V?$UTCPoolAllocator@$0N@U?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@std@@@@U?$pair@$$CBIPAUtagBV@@@std@@U?$pair@IPAUtagBV@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0N@U?$_Tree_node@U?$pair@$$CBIPAUtagBV@@@std@@PAX@std@@@@PAU?$pair@$$CBIPAUtagBV@@@1@$$QAU?$pair@IPAUtagBV@@@1@@Z ??$_Fn@V?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@QBEPAUtagSYM@@@std@@PAX@std@@@@U?$pair@QBEPAUtagSYM@@@std@@U?$pair@PAEPAUtagSYM@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@QBEPAUtagSYM@@@std@@PAX@std@@@@PAU?$pair@QBEPAUtagSYM@@@1@$$QAU?$pair@PAEPAUtagSYM@@@1@@Z ??$_Fn@V?$UTCPoolAllocator@$0CF@U?$_List_node@U?$pair@QAGPAVPdbTRP@TypeSystem@@@std@@PAX@std@@@@U?$pair@QAGPAVPdbTRP@TypeSystem@@@std@@U23@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0CF@U?$_List_node@U?$pair@QAGPAVPdbTRP@TypeSystem@@@std@@PAX@std@@@@PAU?$pair@QAGPAVPdbTRP@TypeSystem@@@1@$$QAU41@@Z ??$_Fn@V?$UTCPoolAllocator@$07U?$_Tree_node@U?$pair@QBEPBUDATASYMHLSL@@@std@@PAX@std@@@@U?$pair@QBEPBUDATASYMHLSL@@@std@@U?$pair@PBEPBUDATASYMHLSL@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$07U?$_Tree_node@U?$pair@QBEPBUDATASYMHLSL@@@std@@PAX@std@@@@PAU?$pair@QBEPBUDATASYMHLSL@@@1@$$QAU?$pair@PBEPBUDATASYMHLSL@@@1@@Z ??$_Fn@V?$UTCPoolAllocator@$0CB@U?$_List_node@U?$pair@PAUtagDDSortedReferences@@PAU1@@std@@PAX@std@@@@U?$pair@PAUtagDDSortedReferences@@PAU1@@std@@U23@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0CB@U?$_List_node@U?$pair@PAUtagDDSortedReferences@@PAU1@@std@@PAX@std@@@@PAU?$pair@PAUtagDDSortedReferences@@PAU1@@1@$$QAU41@@Z ??$_Fn@V?$UTCPoolAllocator@$07U?$_Tree_node@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@PAX@std@@@@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@U23@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$07U?$_Tree_node@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@PAX@std@@@@PAU?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@1@$$QAU41@@Z ??$_Fn@V?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@QAUtagSYM@@PAUtagSYMBOL@@@std@@PAX@std@@@@U?$pair@QAUtagSYM@@PAUtagSYMBOL@@@std@@U?$pair@PAUtagSYM@@PAUtagSYMBOL@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@QAUtagSYM@@PAUtagSYMBOL@@@std@@PAX@std@@@@PAU?$pair@QAUtagSYM@@PAUtagSYMBOL@@@1@$$QAU?$pair@PAUtagSYM@@PAUtagSYMBOL@@@1@@Z ??$_Fn@V?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@QAUtagSYMBOL@@PAUtagSYM@@@std@@PAX@std@@@@U?$pair@QAUtagSYMBOL@@PAUtagSYM@@@std@@U?$pair@PAUtagSYMBOL@@PAUtagSYM@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@QAUtagSYMBOL@@PAUtagSYM@@@std@@PAX@std@@@@PAU?$pair@QAUtagSYMBOL@@PAUtagSYM@@@1@$$QAU?$pair@PAUtagSYMBOL@@PAUtagSYM@@@1@@Z ??$_Fn@V?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@QAVTuple@@PAUHLSLCodeSegLoc@@@std@@PAX@std@@@@U?$pair@QAVTuple@@PAUHLSLCodeSegLoc@@@std@@U?$pair@PAVTuple@@PAUHLSLCodeSegLoc@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@QAVTuple@@PAUHLSLCodeSegLoc@@@std@@PAX@std@@@@PAU?$pair@QAVTuple@@PAUHLSLCodeSegLoc@@@1@$$QAU?$pair@PAVTuple@@PAUHLSLCodeSegLoc@@@1@@Z ??$_Fn@V?$UTCPoolAllocator@$0CB@U?$_Tree_node@U?$pair@QAUtagDDSortedReferences@@PAUCoefficient@@@std@@PAX@std@@@@U?$pair@QAUtagDDSortedReferences@@PAUCoefficient@@@std@@U?$pair@PAUtagDDSortedReferences@@PAUCoefficient@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0CB@U?$_Tree_node@U?$pair@QAUtagDDSortedReferences@@PAUCoefficient@@@std@@PAX@std@@@@PAU?$pair@QAUtagDDSortedReferences@@PAUCoefficient@@@1@$$QAU?$pair@PAUtagDDSortedReferences@@PAUCoefficient@@@1@@Z ??$_Fn@V?$UTCPoolAllocator@$0CN@U?$_Tree_node@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAX@std@@@@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0CN@U?$_Tree_node@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAX@std@@@@PAU?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@1@$$QAU?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@1@@Z
 100fd270,30,,y,ecg.obj,,?ECGGetFunctionSymbolNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@Z
@@ -2263,7 +2263,7 @@ va,size,cold,trained,object,older,names
 10100550,42,,y,coffemit.obj,,??$Allocate@$09V?$BTree@$09UtagCOFF_SYM@@@@HH@@YIPAV?$BTree@$09UtagCOFF_SYM@@@@$$QAH0@Z
 10100580,68,,y,coffemit.obj,,??0?$BTree@$09UtagCOFF_SYM@@@@QAE@IIH@Z
 101005d0,51,,y,emit.obj,2005 2008,?obj_comments@@YIXH@Z
-10100610,148,,y,coff.obj,2005 2008,?coff_ltcg_comment@@YIXPAUcomment@@@Z
+10100610,148,10297fe4:52,y,coff.obj,2005 2008,?coff_ltcg_comment@@YIXPAUcomment@@@Z
 101006b0,296,102a778a:34,y,ltcg.obj,2005 2008,?LtcgDirective@@YIXPBDPAD0H@Z
 101007e0,57,,y,ltcg.obj,2005 2008,?LtcgWriteMbyte@@YIXPBDH@Z
 10100820,380,10297ca5:34,y,coff.obj,2005 2008,?coff_directive@@YIXPBD00H@Z
@@ -2439,7 +2439,7 @@ va,size,cold,trained,object,older,names
 1010b410,47,,y,dbg.obj,,?CompilingDynamicInitializer@@YI_NXZ
 1010b440,1201,102a4034:107,y,inline.obj,2005 2008,?DoInline@@YIJPAUtagFUNC@@HJH_K@Z
 1010b900,66,1029b992:42,y,fg.obj,2005 2008,?FgNumberBlocksHelper@@YIHPAUtagFLOWGRAPH@@PAUtagSYMBOL@@H@Z
-1010b950,71,,y,fg.obj,2005 2008,?FgNumberArcs@@YIHPAUtagFUNC@@@Z
+1010b950,71,1029b982:16,y,fg.obj,2005 2008,?FgNumberArcs@@YIHPAUtagFUNC@@@Z
 1010b9a0,656,102a3f75:105,y,inline.obj,2005 2008,?ConsiderCandidate@@YIHPAUtagCANDIDATES@@PAUtagFUNC@@HHPAJPAEHH_JPAPAUtagTUPLELIST@@@Z
 1010bc30,365,102a550c:301,y,inline.obj,2005 2008,?ShouldInlineCallTuple@@YIHPAUtagCANDIDATES@@PAUtagFUNC@@HHJE_J@Z
 1010bda0,62,,y,interf.obj,,?get_ipIsNoThrow@BottomUpInformation@@QAE_NXZ
@@ -2711,7 +2711,7 @@ va,size,cold,trained,object,older,names
 1011edf0,24,,y,emit.obj,,?obj_initsyms@@YIXPAUtagSYMLIST@@@Z
 1011ee10,658,1029abe7:76,y,emit.obj,2005 2008,?obj_initializer@@YIXPAUinitil@@@Z
 1011f0b0,2008,10297dd8:524,y,coff.obj,2005 2008,?coff_initrec@@YIJPAUinitil@@PAUtagSYMBOL@@1H@Z
-1011f890,461,,y,coffemit.obj,2005 2008,?IfilePutNbytes@@YIXPBDIH@Z
+1011f890,461,10298856:16,y,coffemit.obj,2005 2008,?IfilePutNbytes@@YIXPBDIH@Z
 1011fa60,150,102b1fac:17,y,p2symtab.obj,2005 2008,?symlookglobal@@YIPAUtagSYMBOL@@KPAUtagMOD@@@Z
 1011fb00,149,,y,coffemit.obj,2005 2008,?HashRelocInsert@@YIXPAUtagSYMBOL@@PAU_IMAGE_RELOCATION@@@Z
 1011fba0,567,102b2014:81,y,p2symtab.obj,2005 2008,?symtablook@@YIPAUtagSYMBOL@@PAUtagMOD@@PAUtagSYMTAB@@K@Z
@@ -3054,7 +3054,7 @@ va,size,cold,trained,object,older,names
 10136eb0,97,,y,ip-restrict.obj,,??A?$map@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@U?$less@K@std@@V?$UTCPoolAllocator@$0CN@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@@@std@@QAEAAPAVRestrictnessNode@InterProceduralRestrictAnalysis@@$$QAK@Z
 10136f20,40,,y,ip-restrict.obj,,??$insert@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@?$_Tree@V?$_Tmap_traits@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@U?$less@K@std@@V?$UTCPoolAllocator@$0CN@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@std@@@std@@@1@$$QAU?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@1@@Z
 10136f50,243,102a68cd:122,y,ip-restrict.obj,,??$_Insert_hint@AAU?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAU?$_Tree_node@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@U?$less@K@std@@V?$UTCPoolAllocator@$0CN@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@std@@@std@@@1@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@std@@@std@@@1@AAU?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@1@PAU?$_Tree_node@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAX@1@@Z
-10137050,274,,y,ip-restrict.obj,,??$_Insert_at@AAU?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAU?$_Tree_node@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@U?$less@K@std@@V?$UTCPoolAllocator@$0CN@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAX@1@AAU?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@1@1@Z
+10137050,274,102bf086:12,y,ip-restrict.obj,,??$_Insert_at@AAU?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAU?$_Tree_node@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@U?$less@K@std@@V?$UTCPoolAllocator@$0CN@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAX@1@AAU?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@1@1@Z
 10137170,33,,y,ip-restrict.obj,,??$Allocate@$0CN@VSymbolRestrictnessNode@InterProceduralRestrictAnalysis@@AAPAUtagSYMBOL@@@@YIPAVSymbolRestrictnessNode@InterProceduralRestrictAnalysis@@AAPAUtagSYMBOL@@@Z
 101371a0,36,,y,ip-restrict.obj,,??$_Buynode@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@?$_Tree_buy@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@V?$UTCPoolAllocator@$0CN@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAX@1@$$QAU?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@1@@Z
 101371d0,44,,y,ip-restrict.obj,,?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@V?$UTCPoolAllocator@$0CN@U?$pair@KPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBKPAVRestrictnessNode@InterProceduralRestrictAnalysis@@@std@@PAX@2@XZ
@@ -3378,7 +3378,7 @@ va,size,cold,trained,object,older,names
 10147ae0,912,102daf9b:167,y,lower.obj,,?LoLoadArgIntoReg@@YIXPAVTuple@@00H@Z
 10147e70,320,,y,linscnrg.obj,,?LsraColorInterval@@YIXPAUtagLSRAINTERVAL@@@Z
 10147fb0,615,102b7ead:73,y,reader.obj,2005 2008,?const_cvt@@YIPAVTuple@@PAV1@VTupleType@@0@Z
-10148220,276,,y,tuple.obj,,?SetKind@Tuple@@SIXPAV1@E@Z
+10148220,276,102bee65:418,y,tuple.obj,,?SetKind@Tuple@@SIXPAV1@E@Z
 10148340,718,102bbf44:260,y,sym.obj,2005 2008,?SymMakeEquiv@@YIPAUtagSYM@@PAU1@VTupleType@@KJ@Z
 10148610,1135,102bbda2:65,y,sym.obj,2005 2008,?SymFindEquiv@@YIPAUtagSYM@@PAU1@VTupleType@@KJPAPAU1@@Z
 10148a80,1168,102b47cd:165,y,reader.obj,2005 2008,?RdrExtract@@YIPAVTuple@@PAUtagTUPSTACK@@VTupleType@@KGE@Z
@@ -3979,7 +3979,7 @@ va,size,cold,trained,object,older,names
 10174630,54,,y,vect.obj,,??$insert@U?$pair@HU?$pair@PAVTuple@@PAV1@@std@@@std@@@?$_Tree@V?$_Tmap_traits@HU?$pair@PAVTuple@@PAV1@@std@@U?$less@H@2@V?$UTCPoolAllocator@$0CB@U?$pair@HU?$pair@PAVTuple@@PAV1@@std@@@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@@std@@@std@@@std@@_N@1@$$QAU?$pair@HU?$pair@PAVTuple@@PAV1@@std@@@1@@Z ??$insert@U?$pair@KU?$pair@PAVTuple@@PAV1@@std@@@std@@@?$_Tree@V?$_Tmap_traits@HU?$pair@PAVTuple@@PAV1@@std@@U?$less@H@2@V?$UTCPoolAllocator@$0CB@U?$pair@HU?$pair@PAVTuple@@PAV1@@std@@@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@@std@@@std@@@std@@_N@1@$$QAU?$pair@KU?$pair@PAVTuple@@PAV1@@std@@@1@@Z
 10174670,296,102bf958:51,y,vect.obj,,?VECT_ScalarPromote_AfterCommit@@YIXPAUtagFUNC@@PAVTuple@@HW4ISA_AVAILABILITY@@@Z
 101747a0,173,102bf092:14,y,vect.obj,,??$_Insert_nohint@AAU?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAU?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@HU?$pair@PAVTuple@@PAV1@@std@@U?$less@H@2@V?$UTCPoolAllocator@$0CB@U?$pair@HU?$pair@PAVTuple@@PAV1@@std@@@std@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@@std@@@std@@@std@@_N@1@_NAAU?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@1@PAU?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@1@@Z
-10174850,274,,y,vect.obj,,??$_Insert_at@AAU?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAU?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@HU?$pair@PAVTuple@@PAV1@@std@@U?$less@H@2@V?$UTCPoolAllocator@$0CB@U?$pair@HU?$pair@PAVTuple@@PAV1@@std@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@1@AAU?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@1@1@Z
+10174850,274,102bf086:12,y,vect.obj,,??$_Insert_at@AAU?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAU?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@HU?$pair@PAVTuple@@PAV1@@std@@U?$less@H@2@V?$UTCPoolAllocator@$0CB@U?$pair@HU?$pair@PAVTuple@@PAV1@@std@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@1@AAU?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@1@1@Z
 10174970,35,,y,vect_cg.obj,,?match@VectorOpcodeTable@@QBEGKVTupleType@@HW4ISA_AVAILABILITY@@@Z
 101749a0,46,,y,vect_opcode.obj,,?match@VectorOpcodeTable@@QBEGKVTupleType@@0HW4ISA_AVAILABILITY@@@Z
 101749d0,712,102bf98b:62,y,vect.obj,,?VECT_ScalarPromote_BeforeCommit@@YIXPAUtagFUNC@@PAVTuple@@HAAW4ISA_AVAILABILITY@@@Z
@@ -4027,7 +4027,7 @@ va,size,cold,trained,object,older,names
 10176f10,37,,y,tuple.obj,,?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@P6IX11@Z1@Z
 10176f40,732,,y,vect.obj,,
 10177220,179,,y,vect.obj,,
-101772e0,37,,y,vect_cg_md.obj,,?VECT_CgMdUseReciprocal@@YI_NPAVTuple@@@Z
+101772e0,37,102e08fc:45,y,vect_cg_md.obj,,?VECT_CgMdUseReciprocal@@YI_NPAVTuple@@@Z
 10177310,320,102c0bea:28,y,vect_cg.obj,,?VECT_UnrollReduction@@YIPAVTuple@@PAV1@000HW4ISA_AVAILABILITY@@@Z
 10177450,262,,y,vect_cg.obj,,?VECT_WidenConverts_FeedLd@@YI?AU?$pair@PAVTuple@@PAV1@@std@@PAVTuple@@H@Z
 10177560,153,,y,vect_cg.obj,,?VECT_GenIntrinsicIntrinsic@@YIXPAVTuple@@HW4ISA_AVAILABILITY@@@Z
@@ -4731,7 +4731,7 @@ va,size,cold,trained,object,older,names
 10195960,6,,y,mulshift.obj,,?MsEstimateCost@@YIIPAVTuple@@_J@Z
 10195970,450,,y,mulshift.obj,2005 2008,?MsFindSequence@@YIPAUmsnode@@_JI@Z
 10195b40,57,,y,mulshift.obj,2005 2008,?MsMakeOdd@@YI_J_JPA_J@Z
-10195b80,384,,y,mulshift.obj,2005 2008,?MsEmitCode@@YI_JPAUmsnode@@PAPAVTuple@@PAV2@@Z
+10195b80,384,102ae028:286,y,mulshift.obj,2005 2008,?MsEmitCode@@YI_JPAUmsnode@@PAPAVTuple@@PAV2@@Z
 10195d00,155,,y,mulshift.obj,2005 2008,?MsEmitShift@@YIX_J0PAPAVTuple@@PAV1@@Z
 10195da0,65,102ae25d:19,y,mulshift.obj,2005 2008,?MsTryOption@@YIX_JPAUmsnode@@W4MulOp@@0@Z
 10195df0,257,102ae019:15,y,mulshift.obj,2005 2008,?MsCreateRealCopy@@YIXPAPAVTuple@@0H@Z
@@ -5257,7 +5257,7 @@ va,size,cold,trained,object,older,names
 101a8800,36,,y,vect_dd.obj,,??$_Buynode@U?$pair@U?$pair@K_J@std@@PAVTuple@@@std@@@?$_Tree_buy@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@V?$UTCPoolAllocator@$0CB@U?$pair@U?$pair@K_J@std@@PAVTuple@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@1@$$QAU?$pair@U?$pair@K_J@std@@PAVTuple@@@1@@Z
 101a8830,36,,y,vect_dd.obj,,??$_Fn@V?$UTCPoolAllocator@$0CB@U?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@std@@@@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@U?$pair@U?$pair@K_J@std@@PAVTuple@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0CB@U?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@std@@@@PAU?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@1@$$QAU?$pair@U?$pair@K_J@std@@PAVTuple@@@1@@Z
 101a8860,168,102bfd4d:14,y,vect_dd.obj,,??$_Insert_nohint@AAU?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAU?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@U?$pair@K_J@std@@PAVTuple@@U?$less@U?$pair@K_J@std@@@2@V?$UTCPoolAllocator@$0CB@U?$pair@U?$pair@K_J@std@@PAVTuple@@@std@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@@std@@@std@@@std@@_N@1@_NAAU?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@1@PAU?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@1@@Z
-101a8910,269,,y,vect_dd.obj,,??$_Insert_at@AAU?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAU?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@U?$pair@K_J@std@@PAVTuple@@U?$less@U?$pair@K_J@std@@@2@V?$UTCPoolAllocator@$0CB@U?$pair@U?$pair@K_J@std@@PAVTuple@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@1@AAU?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@1@1@Z
+101a8910,269,102bf086:12,y,vect_dd.obj,,??$_Insert_at@AAU?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAU?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@U?$pair@K_J@std@@PAVTuple@@U?$less@U?$pair@K_J@std@@@2@V?$UTCPoolAllocator@$0CB@U?$pair@U?$pair@K_J@std@@PAVTuple@@@std@@@@$0A@@std@@@std@@IAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@@std@@@std@@@1@_NPAU?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@1@AAU?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@1@1@Z
 101a8a20,44,,y,vect_dd.obj,,?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@V?$UTCPoolAllocator@$0CB@U?$pair@U?$pair@K_J@std@@PAVTuple@@@std@@@@@std@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@2@XZ
 101a8a50,54,,y,vect_dd.obj,,?_Buynode0@?$_Tree_buy@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@V?$UTCPoolAllocator@$0CB@U?$pair@U?$pair@K_J@std@@PAVTuple@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@PAX@2@XZ
 101a8a90,82,,y,vect_dd.obj,,?find@?$_Tree@V?$_Tmap_traits@U?$pair@K_J@std@@PAVTuple@@U?$less@U?$pair@K_J@std@@@2@V?$UTCPoolAllocator@$0CB@U?$pair@U?$pair@K_J@std@@PAVTuple@@@std@@@@$0A@@std@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBU?$pair@K_J@std@@PAVTuple@@@std@@@std@@@std@@@2@ABU?$pair@K_J@2@@Z
@@ -5564,7 +5564,7 @@ va,size,cold,trained,object,older,names
 101b0f00,41,,y,lowerw.obj,2005 2008,?WvmCorsigSkipCMod@@YIPAEPAUtagCORSIG@@@Z
 101b0f30,14,102c4e84:17,y,lowerw.obj,2005 2008,?WvmCorsigCompressedDataSize@@YIHPAE@Z
 101b0f40,48,,y,dll.obj,,?GetCurrentThreadRealHandle@@YIPAXXZ
-101b0f70,76,,y,reader.obj,2005 2008,?RdrBinaryOps@@YIXPAPAUtagTUPSTACK@@W4p1opcodes_e@@@Z
+101b0f70,76,102b3f13:90,y,reader.obj,2005 2008,?RdrBinaryOps@@YIXPAPAUtagTUPSTACK@@W4p1opcodes_e@@@Z
 101b0fc0,35,,y,ip-restrict.obj,,??$Allocate@$0CN@VFunctionRestrictnessNode@InterProceduralRestrictAnalysis@@AAPAUtagSYMBOL@@@@YIPAVFunctionRestrictnessNode@InterProceduralRestrictAnalysis@@AAPAUtagSYMBOL@@@Z
 101b0ff0,55,,y,regtab.obj,,?RegGetSubRegIfCan@@YIPAUtagSYM@@PAU1@HH@Z
 101b1030,228,102a83ef:20,y,lur.obj,2005 2008,?LurInitialModuloReductionCode@@YIXPAUtagLOOP@@PAUtagBLOCK@@@Z
@@ -5701,7 +5701,7 @@ va,size,cold,trained,object,older,names
 101b3df0,22,,y,tuple.obj,,?QueryDefsLeaf@Tuple@@SIEPAV1@0@Z
 101b3e10,26,102d1dbd:13,y,cstream.obj,2005 2008,?Release@CStream@@UAGKXZ
 101b3e30,182,102d021c:459,y,ncolor.obj,,?NColDoLoadFold@@YIXPAUtagNCOLREGION@@PAUtagNCOLLIFETIME@@@Z
-101b3ef0,20,,y,wpautl.obj,,?WpaSymbolIsListMember@@YIHPAUtagSYMLIST@@PAUtagSYMBOL@@@Z
+101b3ef0,20,102c2f0e:4,y,wpautl.obj,,?WpaSymbolIsListMember@@YIHPAUtagSYMLIST@@PAUtagSYMBOL@@@Z
 101b3f10,101,102bcd3e:7,y,typeSysBuild.obj,,?Validate@PdbTRP@TypeSystem@@QAEHU_GUID@@I@Z
 101b3f80,15,,y,typeSysBuild.obj,,@!=@8
 101b3f90,12,,y,typeSysBuild.obj,,@==@8
@@ -10268,11 +10268,3 @@ va,size,cold,trained,object,older,names
 10297860,11,,n,globals-persistent.obj,,
 10297870,11,,n,globals-persistent.obj,,
 10297880,11,,n,p2dpc.obj,,
-10297fe4,52,,n,coff.obj,,
-102ae028,286,,n,mulshift.obj,,
-102ae72e,42,,n,optimize.obj,,
-102b3f13,90,,n,reader.obj,,
-102be097,25,,n,tuple.obj,,
-102bee65,418,,n,tuple.obj,,
-102c66f4,12,,n,lowerw.obj,,
-102cd2dd,13,,n,ssapeepscommon.obj,,
