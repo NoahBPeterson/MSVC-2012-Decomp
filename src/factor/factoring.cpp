@@ -139,20 +139,33 @@ static __forceinline Tuple *NextOf(Tuple *t)
     return t->next;
 }
 
+// Whether a condition code is a or b. The assumption about the copy keeps c2 from carrying the answer of one such
+// question over to the next one, which the original asks again.
+static __forceinline int IsEither(unsigned char code, unsigned char a, unsigned char b)
+{
+    __assume(code <= 0x7f);
+    return code == a || code == b;
+}
+
 // Factors expr, a node of the tree OptPeeps works on (parent is the node above it, or 0), and returns the new node.
 // A sum factors over products (shifts by a constant become products first), an and over ors, an or or a xor over
 // ands, and the three of them over shifts by the same amount. In the second pass a compare whose condition is taken
 // from parent or from the branch drops a common shift for a mask, (x >> k) == (y >> k) becoming
 // (x & m) == (y & m), and for == or != turns (x & k) == (y & k) into ((x ^ y) & k) == 0.
-// @ 0x100ae870 open 94% regalloc: the original keeps parent in ebx, the zero in esi (compares, stores and push esi use it) and the shift in a stack slot, where ours spills parent and keeps 0x530 in ebx (prio _parent first with reg _parent ebx gives it back; speed off with counts entry=1000 fill gives the loops); layout: the profile\'s block order, with one FactXor call that the add and the or/xor arms share
+// @ 0x100ae870 forced 0,1,2,3,63,64,4,5,6,7,9,10,11,12,14,15,18,21,22,23,25,26,34,35,36,37,38,39,55,60,56,59,61,47,48,19,20,50,51,53,54,52,49,62,40,41,43,45,46,8,42~,17,29,31,33,44~,57,58,28,32,13,24,16,27/30; prio _parent$1 first; reg _parent$1 ebx; reg _compare$1 edx; reg _operand$1 ecx; reg t610 esi; reg s743 ecx
 Tuple *Factoring(Tuple *expr, Tuple *parent)
 {
-    switch (expr->opcode) {
+    // This test before the switch gives the original's ja, je and early return for the opcodes below OPAND.
+    unsigned long op = expr->opcode;
+    if (op != OPADD && op <= OPAND && op != OPAND) return expr;
+    switch (op) {
     case OPADD:
         for (Tuple *s = expr->src; s; s = s->next)
             if (s->opcode == OPSHL && OptShlToMul(s))
                 FactCanonSort(s);
-        if (FactVar(expr, OPMUL, OPNEG) || FactXor(expr, parent))
+        if (FactVar(expr, OPMUL, OPNEG))
+            return OptPeeps(expr, parent);
+        if (FactXor(expr, parent))
             return OptPeeps(expr, parent);
         break;
     case OPAND:
@@ -175,7 +188,7 @@ Tuple *Factoring(Tuple *expr, Tuple *parent)
         unsigned char cc = parent ? parent->field_3c : tls_0.statement->condition & 0x1f;
         // A left shift keeps the order of signed values only for == and != (condition codes 1 and 2).
         if (HasCandidate(expr, OPSHR) && FactConst(expr, OPSHR, OPNOP)
-            || ((expr->type.bits & 0x1f000) != 0x1000 || cc == 2 || cc == 1)
+            || ((expr->type.bits & 0x1f000) != 0x1000 || IsEither(cc, 2, 1))
                && HasCandidate(expr, OPSHL) && FactConst(expr, OPSHL, OPNOP)) {
             // expr's operand is now (x cmp y) shift k: expr takes x and y back, and the shift, made an and with
             // the mask of the bits it keeps, takes expr's place and is distributed over its operands.
@@ -184,23 +197,27 @@ Tuple *Factoring(Tuple *expr, Tuple *parent)
                 expr->src->next = 0;
             }
             Tuple *shift = expr->src;
-            Tuple *t = shift->src;              // the merged compare; then the node returned
-            expr->src = t->src;
-            t->src = 0;
+            Tuple *compare = shift->src;        // the merged compare
+            Tuple *t = compare;                 // the same; then the node returned
+            expr->src = compare->src;
+            compare->src = 0;
             if (parent) {
                 Tuple::InsertAfterLeaf(parent, expr, shift);
                 Tuple::UnlinkSrc(parent, expr);
+                compare = *(Tuple *volatile *)&t;   // the original reads its slot again on this path only
             }
-            Tuple::ReplaceSrc(shift, t, expr);
-            shift->src->next->ival = Tuple::FixIval(OptAndMask(shift), shift->type);
+            Tuple::ReplaceSrc(shift, compare, expr);
+            __int64 mask = Tuple::FixIval(OptAndMask(shift), shift->type);
+            Tuple *operand = shift->src;
             t = shift;
+            operand->next->ival = mask;
             shift->src->next->type = shift->type;
             shift->opcode = MapOpcode(OPAND);
             OptDistrib(&t, OPCMP, parent);
             expr = t;
             break;
         }
-        if ((cc == 1 || cc == 2) && expr->src->opcode == OPAND && expr->src->next->opcode == OPAND
+        if (IsEither(cc, 1, 2) && expr->src->opcode == OPAND && expr->src->next->opcode == OPAND
             && FactConst(expr, OPAND, OPNOP)) {
             // expr's operand is now k & (x cmp y): the inner compare becomes x ^ y, and expr compares with 0.
             Tuple::AppendSrc(expr, Tuple::MakeIntConst(expr->type, 0));
