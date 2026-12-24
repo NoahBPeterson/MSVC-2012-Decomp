@@ -221,14 +221,14 @@ static __forceinline int ModOf(Tuple *instr, Tuple *op, int &size)
             rex |= 4;      \
     }
 
-// @ 0x100c2d20 open 76% other: whole body. The original is profiled code with 872 bytes moved away. A guessed profile (speed off, counts for this function and its inlined helpers) brings back the shape, but the registers still differ: rex stays in its stack byte and cl, `size` in edx, and the thread's block is taken before the call of get_mod
+// @ 0x100c2d20 open 76% regalloc: whole body, and no call or path is missing. The original is profiled code with 872 bytes moved away, and pushes ecx for `extra`, which immed never reads (conv immed dead=5). With a guessed profile for this function and each inlined helper, searched branch by branch, and some 40 register and priority lines, about 75 of the 860 instructions still have another register or form and the block order is not done: left are the byte of rex (cl or its stack byte), the register of `base` in the copies of LocalBase, and `lea esi, [type]` in IndexReg
 void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsigned char flag)
 {
     int size;
     int reg = number;
     if (number > 0xf)
         number -= 0xf;
-    unsigned char modrm = (number & 7) << 3;
+    int modrm = (number & 7) << 3;
     unsigned char rex = 0;
 
     switch (op->opcode) {
