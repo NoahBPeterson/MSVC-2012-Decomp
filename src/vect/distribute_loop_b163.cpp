@@ -49,6 +49,17 @@ void InsertRangeAfter(Tuple *where, Tuple *list, Tuple *tail)
     Tuple::InsertListAfter(where, list, tail);
 }
 
+__declspec(noinline) Tuple *Tuple::FindNextOpcode(Tuple *t, unsigned long opcode)
+{
+    while ((t = t->next) != 0) {
+        if (t->opcode == opcode)
+            return t;
+    }
+    return 0;
+}
+
+Tuple *FindOpcodeAfter(Tuple *t, unsigned long opcode) { return Tuple::FindNextOpcode(t, opcode); }
+
 static __forceinline void Link(tagBLOCK *a, tagBLOCK *b)
 {
     a->next = b;
@@ -70,7 +81,7 @@ static __forceinline void LinkLoop(Tuple *loop, tagBLOCK *before, tagBLOCK *afte
     Link(exitEnd, after);
 }
 
-// @ 0x101a9de0 open
+// @ 0x101a9de0 forced 0,1,2,3,4,10,5,7,8,9,6; conv ?MakeDoLoop@Tuple@@SIPAV1@KP6IXPAV1@0@Z0@Z dead=0,1; counts entry=1000 bi@225.0=0:0:0 fill; speed off
 Tuple *__fastcall sub_101a9de0(tagFUNC *func, Tuple *loop, tagBLOCK *stmt)
 {
     Tuple *copy = Tuple::MakeDoLoop(0x556, Tuple::InsertAfter, loop);
@@ -128,8 +139,12 @@ Tuple *__fastcall sub_101a9de0(tagFUNC *func, Tuple *loop, tagBLOCK *stmt)
     LoopOf(loop)->sibling = copy;
     LoopOf(copy)->outer = LoopOf(loop)->outer;
     // Not a slip here: the original starts from the first instruction every time and would never get past a nested loop.
-    while (Tuple *inner = Tuple::FindNextOpcode(LoopOf(copy)->body, 0x556))
+    for (;;) {
+        Tuple *inner = Tuple::FindNextOpcode(LoopOf(copy)->body, 0x556);
+        if (!inner)
+            break;
         LoopOf(inner)->outer = copy;
+    }
     LoopOf(copy)->level = LoopOf(loop)->level;
     LoopOf(loop)->field_b0 = true;
     LoopOf(copy)->field_b0 = true;
