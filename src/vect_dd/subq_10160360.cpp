@@ -90,7 +90,7 @@ bool DataDependence::DD_HoistStructAccessesInAddressExpressions(Tuple *loop, Tup
             if (!record->refs)
                 record->refs = Allocate<33, RefMap>();
             Tuple *t = def->src->src->sym->definition->src;
-__int64 offset;
+            __int64 offset;
             tagSYM *keySym;
             // volatile: the original loads next again after this test.
             if (KindOf(*(Tuple *volatile *)&t->next) == 7) {
