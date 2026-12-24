@@ -66,36 +66,6 @@ void __fastcall SsaOptPutPhiInTupleStream(tagBLOCK *block, Tuple *phi, tagOPTREN
 void __fastcall SsaOptPushDefRename(Tuple *t, SSA_CONTEXT ctx, Tuple *def, int hash, tagBLOCK *block);
 Tuple *__fastcall Copy(Tuple *t, int pool);
 
-// @ 0x1008f200 open layout: the phi-selection checks sit in a cold section in the original
-void __fastcall SsaGoptCseWithPhi(tagBLOCK *block, Tuple *t1, Tuple *t2, tagOPTRENAME *ren)
-{
-    Tuple *def = ren->field_8;
-    if ((def->field_14 & 3) != 2) {
-        t2->set_ssa_DefNo(0);
-        t2->field_14 &= ~3;
-        return;
-    }
-    Tuple *other = ((SsaTuple *)def)->def18;
-    if (other->opcode != 0x529)
-        return;
-    int kind = t2->kind;
-    if (NoCodeGenPass) {
-        if (kind != 1 && kind != 2)
-            return;
-        Tuple *sym = ((SsaTuple *)t2)->def18;
-        if (!(sym->field_14 & 4) && !(sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6))
-            return;
-        if (sym->kind == 6 && !(sym->field_e & 2) && !(sym->condition & 0x80))
-            return;
-    }
-    if (kind == 2) {
-        Tuple *sym = ((SsaTuple *)t2)->def18;
-        if (!sym->type.bits)
-            return;
-        SsaOptPushDefRename(t1, SSA_CONTEXT_2, t2, ren->field_c, block);
-    }
-}
-
 // @ 0x10158770 open 78% regalloc: with layout 0,2,4,6,1,7,3,5, frame align on, t in edi, instr in esi, t163 in ecx, headmerge L9#1 off and store spilled, only the eax copy of store in the first block is missing
 Tuple *SsaRewriteAliasedDef(Tuple *t, Tuple **store)
 {
