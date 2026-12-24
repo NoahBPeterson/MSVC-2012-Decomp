@@ -3,7 +3,7 @@
 #pragma once
 #include "accessors.h"
 #include <intrin.h>
-#pragma intrinsic(_BitScanForward)
+#pragma intrinsic(_BitScanForward, _ReadWriteBarrier)
 
 class Tuple;
 struct tagBLOCK;
@@ -207,11 +207,14 @@ char *getmem(unsigned pool, unsigned size);
 void freemem(tagMEMPOOL pool);
 extern "C" void *__cdecl memset(void *dst, int value, unsigned n);
 
-// Room in one of this thread's pools, as getmem does it, for a size known to fit into a pool block.
+void *p2malloc(unsigned size);
+
+// getmem (0x10128440), inlined.
 static __forceinline char *PoolAlloc(int index, unsigned size)
 {
     MEMALLO *m = &tls_8;
     pool_header *h = &m->pools[index];
+    size = (size + 7) & ~7u;
     if (size <= h->spareLeft) {
         char *p = h->spare;
         h->spare = p + size;
@@ -223,6 +226,22 @@ static __forceinline char *PoolAlloc(int index, unsigned size)
         h->next = p + size;
         h->left -= size;
         return p;
+    }
+    if (size > 0xff8) {
+        pool *b = (pool *)p2malloc(size + 8);
+        if (h->blocks) {
+            b->next = h->blocks->next;
+            h->blocks->next = b;
+            h->spareLeft = 0;
+        } else {
+            h->blocks = b;
+            b->next = 0;
+            h->left = 0;
+        }
+        b->size = size;
+        b++;
+        memset(b, 0, size & ~3u);
+        return (char *)b;
     }
     pool *b = MEMALLO::GetPool();
     char *data = (char *)(b + 1);
@@ -261,4 +280,77 @@ static __forceinline tagSYM *UnaliasedScalarSym(Tuple *t)
     if (t->kind == 1 && t->reg && t->reg->kind == 2 && GrgIsDummyGlobreg(t->reg))
         return t->sym;
     return t->reg ? t->reg : t->sym;
+}
+
+// Reads the kind each time: the original compares it in memory, once for every test.
+template<class T> static __forceinline unsigned char Read_kind(T *p)
+{
+    return *(volatile unsigned char *)&p->kind;
+}
+
+// The barrier keeps a size that is too large from skipping the tests of the other types.
+static __forceinline bool IsShortVector(tagSYM *sym, unsigned base, unsigned type)
+{
+    _ReadWriteBarrier();
+    return base == type && ((unsigned short)sym->type & 0xfff) <= 0x10;
+}
+
+// Whether a partial definition of the symbol defines all of it: a register of at least four bytes.
+static __forceinline bool IsWholeReg(tagSYM *sym)
+{
+    if (sym->kind != 1)
+        return false;
+    unsigned base = (sym->type >> 12) & 0x1f;
+    if (((1 << base) & 0x1e) && ((unsigned short)sym->type & 0xfff) >= 4)
+        return true;
+    if (base == 5)
+        return true;
+    if ((IsShortVector(sym, base, 12) || IsShortVector(sym, base, 13) || IsShortVector(sym, base, 14)) &&
+        sym->size == 0x80)
+        return true;
+    return false;
+}
+
+// SbvNextEx (0x100d8c80), inlined, with the cursor in locals.
+static __forceinline unsigned long NextBitOf(tagBV *bv, tagSBV *&node, BitWord &bits)
+{
+    if (bv) {
+        node = bv->head;
+        if (node)
+            bits = node->bits;
+        else
+            bits = 0;
+    } else if (!bits) {
+        if (!node)
+            return ~0UL;
+        node = node->next;
+        if (!node)
+            return ~0UL;
+        bits = node->bits;
+    }
+    unsigned long low = (unsigned long)bits;
+    unsigned long word, base;
+    if (low) {
+        word = low;
+        base = 0;
+    } else {
+        word = (unsigned long)(bits >> 32);
+        base = 32;
+    }
+    unsigned long offset;
+    if (!_BitScanForward(&offset, word))
+        return ~0UL;
+    unsigned long pos = offset + base;
+    __assume(pos < 64);                                 // keeps the sum apart from the next one
+    unsigned long bit = node->firstBit + pos;
+    bits &= BIT_clear_masks[bit & 63];
+    return bit;
+}
+
+// The assertion behind the inlined call keeps the jumps of its `return -1` from being threaded through the caller's test.
+static __forceinline unsigned long NextBit(tagBV *bv, tagSBV *&node, BitWord &bits)
+{
+    unsigned long bit = NextBitOf(bv, node, bits);
+    __assume(bit == ~0UL || node != 0);
+    return bit;
 }

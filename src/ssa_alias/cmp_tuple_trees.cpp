@@ -2,8 +2,9 @@
 #include "decls.h"
 
 CHECKED_READ(opcode)
+CHECKED_READ(def)
 
-// @ 0x1017be00 open
+// @ 0x1017be00 open 94%
 int SsaCmpTupleTrees(Tuple *a, Tuple *b)
 {
     if (a == b)
@@ -17,8 +18,8 @@ int SsaCmpTupleTrees(Tuple *a, Tuple *b)
             return 0;
         if (a->kind != b->kind)
             return 0;
-        if (IsKind(a, 6) && a->sym->def && IsKind(b, 6) && b->sym->def)
-            return SsaCmpTupleTrees(a->sym->def, b->sym->def);
+        if (IsKind(a, 6) && Read_def(a->sym) && IsKind(b, 6) && Read_def(b->sym))
+            return SsaCmpTupleTrees(Read_def(a->sym), Read_def(b->sym));
         if (!IsKind(a, 0x60))
             return SsaCmpOpLeafs(a, b);
         if (!a->type.IsCompatibleWith(b->type))
@@ -41,10 +42,11 @@ int SsaCmpTupleTrees(Tuple *a, Tuple *b)
         return 0;
     if (a->opcode != 0x514 && a->opcode != 0x510 && (a->opcode <= 0x52b || a->opcode > 0x52e))
         return 0;
-    if (a->type.bits != b->type.bits) {
+    TupleType type = b->type;
+    if (a->type.bits != type.bits) {
         if (Tuple::IsOpcodeSignSensitive(a->opcode))
             return 0;
-        if (!a->type.IsCompatibleWith(b->type))
+        if (!a->type.IsCompatibleWith(type))
             return 0;
     }
     if (Read_opcode(a) == 0x514) {

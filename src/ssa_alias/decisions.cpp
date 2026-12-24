@@ -2,7 +2,7 @@
 // The renaming passes of ssa_alias.obj: the walks over the blocks, the rename stacks and the hash values of the leaves.
 #include "decls.h"
 
-CHECKED_READ(kind)
+CHECKED_READ(sym)
 
 // Whether nothing but its own name can touch the operand: a register, or a scalar whose address nobody takes.
 static __forceinline bool IsUnaliased(Tuple *t)
@@ -25,17 +25,42 @@ static __forceinline bool IsUnaliased(Tuple *t)
     return false;
 }
 
+static __forceinline bool IsRenamedClass(tagSYM *sym)
+{
+    return Read_kind(sym) == 3 || Read_kind(sym) == 4 || Read_kind(sym) == 5 || Read_kind(sym) == 6;
+}
+
+// The same with the class of the symbol read again for every test, and the symbol once.
+static __forceinline bool IsUnaliasedKind(unsigned char kind, Tuple *t)
+{
+    if (!NoCodeGenPass) {
+        if (kind == 1)
+            return true;
+        if (kind == 2) {
+            tagSYM *sym = t->sym;
+            if (!sym->base->field_10 &&
+                (Read_kind(sym) == 4 || Read_kind(sym) == 3 || Read_kind(sym) == 5 || Read_kind(sym) == 6) &&
+                (!(sym->field_9 & 2) || !(sym->field_a & 0x80)))
+                return true;
+        }
+    } else {
+        if (kind == 1)
+            return true;
+        if (kind == 2 && (t->sym->field_44 & 4))
+            return true;
+    }
+    return false;
+}
+
 // The same with the class of the symbol read again for every test.
 static __forceinline bool IsUnaliasedLeaf(Tuple *t)
 {
     if (!NoCodeGenPass) {
         if (t->kind == 1)
             return true;
-        if (t->kind == 2) {
-            tagSYM *sym = t->sym;
-            if (!sym->base->field_10 &&
-                (Read_kind(sym) == 3 || Read_kind(sym) == 4 || Read_kind(sym) == 5 || Read_kind(sym) == 6) &&
-                (!(sym->field_9 & 2) || !(sym->field_a & 0x80)))
+        if (t->kind == 2 && !t->sym->base->field_10) {
+            tagSYM *sym = Read_sym(t);
+            if (IsRenamedClass(sym) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80)))
                 return true;
         }
     } else {
@@ -44,23 +69,6 @@ static __forceinline bool IsUnaliasedLeaf(Tuple *t)
         if (t->kind == 2 && (t->sym->field_44 & 4))
             return true;
     }
-    return false;
-}
-
-// Whether a partial definition of the symbol defines all of it: a register of at least four bytes.
-static __forceinline bool IsWholeReg(tagSYM *sym)
-{
-    if (sym->kind != 1)
-        return false;
-    unsigned base = (sym->type >> 12) & 0x1f;
-    if (((1 << base) & 0x1e) && ((unsigned short)sym->type & 0xfff) >= 4)
-        return true;
-    if (base == 5)
-        return true;
-    if (((base == 12 && ((unsigned short)sym->type & 0xfff) <= 0x10) ||
-         (base == 13 && ((unsigned short)sym->type & 0xfff) <= 0x10) ||
-         (base == 14 && ((unsigned short)sym->type & 0xfff) <= 0x10)) && sym->size == 0x80)
-        return true;
     return false;
 }
 
@@ -100,47 +108,6 @@ static __forceinline void ReturnList(tagBV *bv)
         }
         bv->head = 0;
     }
-}
-
-static __forceinline unsigned long NextSetPos(BitWord bits)
-{
-    unsigned long word = (unsigned long)bits;
-    unsigned long base;
-    if (word) {
-        base = 0;
-    } else {
-        word = (unsigned long)(bits >> 32);
-        base = 32;
-    }
-    unsigned long bit;
-    if (_BitScanForward(&bit, word))
-        return bit + base;
-    return ~0UL;
-}
-
-// SbvNextEx (0x100d8c80), inlined.
-static __forceinline unsigned long NextBit(tagBV *bv, tagSBVNEXTPOS *pos)
-{
-    if (bv) {
-        pos->node = bv->head;
-        if (pos->node)
-            pos->bits = pos->node->bits;
-        else
-            pos->bits = 0;
-    } else if (!pos->bits) {
-        if (!pos->node)
-            return ~0UL;
-        pos->node = pos->node->next;
-        if (!pos->node)
-            return ~0UL;
-        pos->bits = pos->node->bits;
-    }
-    unsigned long bit = NextSetPos(pos->bits);
-    if (bit != ~0UL) {
-        bit += pos->node->firstBit;
-        pos->bits &= BIT_clear_masks[bit & 63];
-    }
-    return bit;
 }
 
 static __forceinline tagSBV *AllocateNode(tagBV *bv)
@@ -202,10 +169,13 @@ static __forceinline void WirePhiArg(Tuple *arg, int index, tagOPTRENAME *top)
 // Whether the leaf is the flags register, which is not renamed over the end of a block.
 static __forceinline bool IsFlagsReg(Tuple *t)
 {
-    return t->kind == 1 && t->reg && t->reg->kind == 1 && t->reg->base == (tagSYM *)(tls_113f4 + 0x89e4);
+    if (Read_kind(t) != 1)
+        return false;
+    tagSYM *reg = t->reg;
+    return reg && Read_kind(reg) == 1 && reg->base == (tagSYM *)(tls_113f4 + 0x89e4);
 }
 
-// @ 0x10169a70 open
+// @ 0x10169a70 open 91%
 void SsaOptEnd(tagBLOCK *block, int arg, int, SSACLASS cls)
 {
     if (!arg)
@@ -230,12 +200,13 @@ void SsaOptEnd(tagBLOCK *block, int arg, int, SSACLASS cls)
             }
         }
     } else if (cls == SSACLASS_THREE) {
-        for (unsigned long i = NextBit(tls_11474, &pos); i != ~0UL; i = NextBit(0, &pos)) {
+        tagSBV *node = pos.node;                        // only set here when there is no vector
+        BitWord bits = pos.bits;
+        for (unsigned long i = NextBit(tls_11474, node, bits); i != ~0UL; i = NextBit(0, node, bits)) {
             tagOPTRENAME *ren = tls_11464[i];
             Tuple *def = ren->def;
             if (def && def->ssaKind != 1 && ren->block == block) {
-                if (!(Read_kind(def) == 1 && def->reg && Read_kind(def->reg) == 1 &&
-                      def->reg->base == (tagSYM *)(tls_113f4 + 0x89e4))) {
+                if (!IsFlagsReg(def)) {
                     if (!IsKind(def, 6) || !def->sym->def || (Read_kind(def) == 1 && Read_kind(def->reg) == 1))
                         SsaInsertVirtualDominanceFrontier(ren, block, 4);
                 }
@@ -259,7 +230,7 @@ void SsaOptEnd(tagBLOCK *block, int arg, int, SSACLASS cls)
     }
 }
 
-// @ 0x1005d5c0 open
+// @ 0x1005d5c0 open 86%
 void SsaGoptRenamePhis(tagARC *arc, SSACLASS cls)
 {
     tagBLOCK *block = arc->destination;
@@ -291,8 +262,11 @@ void SsaGoptRenamePhis(tagARC *arc, SSACLASS cls)
                 return;
             }
         }
-    } else if (cls == SSACLASS_ONE) {
-        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+        return;
+    }
+    Tuple *t = block->first->next;
+    if (cls == SSACLASS_ONE) {
+        for (; t != block->last; t = t->next) {
             if (t->opcode == 0x529 && !IsUnaliasedLeaf(t->dst)) {
                 Tuple *leaf = t->src;
                 tagOPTRENAME *top;
@@ -308,7 +282,7 @@ void SsaGoptRenamePhis(tagARC *arc, SSACLASS cls)
             }
         }
     } else {
-        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+        for (; t != block->last; t = t->next) {
             if (t->opcode == 0x529 && t->dst->kind == 7 && !(t->flags & 8))
                 SsaOptRenamePhiArg(t, index);
             else if (t->kind != 0x1a)
@@ -317,42 +291,50 @@ void SsaGoptRenamePhis(tagARC *arc, SSACLASS cls)
     }
 }
 
-// @ 0x1005e290 open
+// @ 0x1005e290 open 85%
 tagOPTRENAME *SsaOptCheckAssociateDef(tagOPTRENAME *ren, Tuple *leaf, Tuple *t, tagBLOCK *block, int hash)
 {
     tagSYM *sym = UnaliasedScalarSym(leaf);
-    if (!ren)
-        return ren;
     tagOPTRENAME *top = ren;
-    while (top) {
-        tagSYM *defSym = UnaliasedScalarSym(top->def);
-        if (Covers(defSym, sym))
-            break;
-        if (IsWholeReg(defSym))
-            break;
-        if (Overlaps(defSym, sym)) {
-            if (t->opcode != 0x52a) {
-                SsaOptInsertRho(leaf, t, ren, block);
-                top = SsaOptTos(hash, leaf);
+    if (top) {
+        do {
+            tagSYM *defSym = UnaliasedScalarSym(top->def);
+            if (Covers(defSym, sym))
                 break;
+            if (IsWholeReg(defSym))
+                break;
+            if (Overlaps(defSym, sym)) {
+                if (t->opcode != 0x52a) {
+                    SsaOptInsertRho(leaf, t, ren, block);
+                    top = SsaOptTos(hash, leaf);
+                    break;
+                }
+                tagOPTRENAME *part = top->parts;
+                if (part) {
+                    Tuple *def = part->def;
+                    do {
+                        if (Covers(SsaOptUnaliasedScalarSym(def), sym))
+                            return top->parts;
+                        part = part->parts;
+                    } while (part);
+                }
             }
-            tagOPTRENAME *part = top->parts;
-            if (part) {
-                Tuple *def = part->def;
-                do {
-                    if (Covers(SsaOptUnaliasedScalarSym(def), sym))
-                        return top->parts;
-                    part = part->parts;
-                } while (part);
-            }
+            top = top->covering;
+        } while (top);
+        _ReadWriteBarrier();                            // keeps the breaks from skipping the next test
+        if (!top && t->opcode != 0x52a) {
+            SsaOptInsertRho(leaf, t, ren, ren->block);
+            top = SsaOptTos(hash, leaf);
         }
-        top = top->covering;
-    }
-    if (!top && t->opcode != 0x52a) {
-        SsaOptInsertRho(leaf, t, ren, ren->block);
-        top = SsaOptTos(hash, leaf);
     }
     return top;
+}
+
+static __forceinline unsigned Capacity()
+{
+    unsigned *capacity = &tls_114a8;
+    __assume(capacity != 0);
+    return *capacity;
 }
 
 // SsaOptPushDef (0x10158480), inlined.
@@ -364,12 +346,13 @@ static __forceinline void PushDef(Tuple *t, SSA_CONTEXT context, Tuple *leaf, in
             leaf->ud_link = 0;
     }
     if (!leaf->ssaKind) {
-        leaf->set_ssa_DefNo(++tls_114dc);
+        ++tls_114dc;
+        leaf->set_ssa_DefNo(tls_114dc);
         leaf->ssaKind = context;
         if (context == SSA_CONTEXT_TWO)
             leaf->ud_link = t;
         if (tls_114dc >= tls_114a8)
-            SsaRealloc(tls_114a8, 1);
+            SsaRealloc(Capacity(), 1);
     }
     tls_11488[leaf->defNo] = hash;
 }
@@ -379,7 +362,7 @@ inline void Tuple::set_ssa_DefNo(unsigned value)
     defNo = value;
 }
 
-// @ 0x1005dbf0 open
+// @ 0x1005dbf0 open 81%
 tagOPTRENAME *SsaOptPushDefRename(Tuple *t, SSA_CONTEXT context, Tuple *leaf, int hash, tagBLOCK *block)
 {
     PushDef(t, context, leaf, hash);
@@ -395,11 +378,12 @@ tagOPTRENAME *SsaOptPushDefRename(Tuple *t, SSA_CONTEXT context, Tuple *leaf, in
     ren->uses = 0;
     if (tls_114b8)
         ren = SsaOptMaintainAssociateSet(leaf, t, hash, ren, old, block);
-    ren->prev = *stack;
+    tagOPTRENAME *below = *stack;
+    ren->prev = below;
     *stack = ren;
     GetOrAddNode(inUse, hash)->bits |= BIT_masks[hash & 63];
     if (t->opcode == 0x529)
-        ren->killActions = ren->prev->killActions;
+        ren->killActions = below->killActions;
     tls_11484[leaf->defNo] = ren;
     return ren;
 }
@@ -442,19 +426,20 @@ static __forceinline int HshAliasedSym(Tuple *t)
     return tls_1149c;
 }
 
-// @ 0x1005d820 open
+// @ 0x1005d820 open 81%
 int SsaOptHshLeaf(Tuple *t)
 {
     int value;
-    if (IsUnaliasedLeaf(t))
+    unsigned char kind = t->kind;
+    if (IsUnaliasedKind(t->kind, t))
         value = HshRegOrUnaliasedSym(UnaliasedScalarSym(t));
-    else if (t->kind == 2)
+    else if (kind == 2)
         value = HshAliasedSym(t);
-    else if ((1 << t->kind) & 0x18)
+    else if ((1 << kind) & 0x18)
         value = SsaOptHshSymAddr(t);
-    else if (t->kind == 6)
+    else if (kind == 6)
         value = SsaOptHshIndir(t);
-    else if (t->kind == 5)
+    else if (kind == 5)
         value = SsaOptHshConst(t);
     else
         value = SsaOptHshEa(t);
@@ -464,22 +449,41 @@ int SsaOptHshLeaf(Tuple *t)
 }
 
 // Whether the instruction is one whose operands are renamed.
-static __forceinline bool IsRenamedInstr(Tuple *t)
+static __forceinline int IsRenamedInstr(Tuple *t)
 {
     if (!(t->flags & 1))
-        return false;
+        return 0;
     if (t->kind == 0x15 && t->opcode == 0x555)
-        return false;
+        return 0;
     if (t->opcode != 0x577) {
         if (t->opcode == 0x547 || t->opcode == 0x54e || t->opcode == 0x54d || t->opcode == 0x54c)
-            return false;
+            return 0;
         if (t->kind == 0x14 && t->opcode != 0x574 && t->opcode != 0x58f && t->opcode != 0x583 &&
             t->opcode != 0x571 && t->opcode != 0x56f && t->opcode != 0x573)
-            return false;
+            return 0;
     }
     if (tls_114c8 && t->state == 0x12)
-        return false;
-    return true;
+        return 0;
+    return 1;
+}
+
+// The same with the tests in the order the second call has them.
+static __forceinline int IsRenamedInstr2(Tuple *t)
+{
+    if (!(t->flags & 1))
+        return 0;
+    if (t->kind == 0x15 && t->opcode == 0x555)
+        return 0;
+    if (t->opcode != 0x577) {
+        if (t->opcode == 0x54e || t->opcode == 0x54c || t->opcode == 0x547 || t->opcode == 0x54d)
+            return 0;
+        if (t->kind == 0x14 && t->opcode != 0x574 && t->opcode != 0x58f && t->opcode != 0x583 &&
+            t->opcode != 0x571 && t->opcode != 0x56f && t->opcode != 0x573)
+            return 0;
+    }
+    if (tls_114c8 && t->state == 0x12)
+        return 0;
+    return 1;
 }
 
 // Renames the operands of one instruction that other names can touch.
@@ -499,7 +503,7 @@ static __forceinline void RenameInstrAliased(Tuple *t, tagBLOCK *block, int isIn
     }
 }
 
-// @ 0x1005bb60 open
+// @ 0x1005bb60 open 86%
 void SsaLoptRename(tagFUNC *func, int arg, SSACLASS cls)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
@@ -507,7 +511,7 @@ void SsaLoptRename(tagFUNC *func, int arg, SSACLASS cls)
             if (t->kind == 0x17)
                 SsaLoptPushEntryTup(t, block, cls);
             if (IsRenamedInstr(t) || (t->kind == 0x15 && t->opcode == 0x555)) {
-                int isInstr = IsRenamedInstr(t);
+                int isInstr = IsRenamedInstr2(t);
                 if (cls == SSACLASS_ONE)
                     RenameInstrAliased(t, block, isInstr);
                 else if (cls == SSACLASS_THREE)
