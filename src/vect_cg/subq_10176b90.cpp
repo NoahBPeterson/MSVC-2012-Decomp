@@ -15,7 +15,7 @@ public:
     unsigned short match(unsigned long, TupleType, int, ISA_AVAILABILITY) const;
 };
 extern VectorOpcodeTable g_10304000;
-extern int Flzero;
+extern s_realt Flzero;
 
 struct tagSYM {
     char field_0[0x20];
@@ -59,7 +59,7 @@ public:
     int field_3c;                   // 0x3c
     static void InsertBefore(Tuple *, Tuple *);
     static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, Insert, Tuple *);
+    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Insert, Tuple *);
     static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
     static Tuple *AppendSrc(Tuple *, Tuple *);
     static Tuple *MakeIntConst(TupleType, __int64);
@@ -71,27 +71,33 @@ public:
 
 unsigned char __fastcall sub_10176e50(Tuple *, Tuple *);
 TupleType VECT_CgVectorizeType(TupleType, int, TupleType *);
-Tuple *VECT_UnrollReduction(Tuple *, Tuple *, Tuple *, int);
+// The first argument is not read (the original leaves ecx as it is); which one it was is not known.
+Tuple *VECT_UnrollReduction(Tuple *, Tuple *, Tuple *, Tuple *, int, ISA_AVAILABILITY);
 void VECT_CgReductionVectorToScalar(Tuple *, Tuple *, Tuple *, Tuple *, int, ISA_AVAILABILITY);
 
-// @ 0x10176b90 open 91% regalloc: one extra local slot, different register picks (ebx/esi/edi roles), match call passes this differently; profile layout
+// Returns its argument: the result of the call stays a temporary, and the copy of it is what the function works on.
+static __forceinline TupleType Same(TupleType type) { return type; }
+
+// @ 0x10176b90 forced 0,2,3,4,5,6,7,11,8,9,13,12,14,15,17,18,19,16,10/1; conv ?match@VectorOpcodeTable@@QBEGKVTupleType@@HW4ISA_AVAILABILITY@@@Z dead=0,4; conv ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@P6IX11@Z1@Z dead=3; conv ?VECT_UnrollReduction@@YIPAVTuple@@PAV1@000HW4ISA_AVAILABILITY@@@Z dead=0,5; conv ?VECT_CgReductionVectorToScalar@@YIXPAVTuple@@000HW4ISA_AVAILABILITY@@@Z dead=5; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; headmerge L11#1 off; reg last edi; reg p esi; reg intrinsic ecx; reg t466 edx
 void __fastcall VECT_GenerateScalarReductionCode(Tuple *a, Tuple *b, Tuple *c, Tuple *d, Tuple *e,
                                                 int width, ISA_AVAILABILITY isa)
 {
     unsigned char flag = sub_10176e50(d, e);
     TupleType type = c->type;
-    TupleType vecType = VECT_CgVectorizeType(type, width, 0);
+    TupleType vecType(Same(VECT_CgVectorizeType(type, width, 0)));
     Tuple *tmp = Tuple::MakeTmpVar(vecType);
     unsigned short op = g_10304000.match(0x56c, type, width, isa);
-    Tuple *intrinsic = Tuple::MakeIntrinsic(op, vecType, tmp, a, Tuple::InsertBefore, 0);
+    Tuple *intrinsic = Tuple::MakeIntrinsic(op, vecType, tmp, Tuple::InsertBefore, a);
     Tuple *copy = Tuple::MakeTmpUnary(0x50d, type, c->dst, Tuple::InsertBefore, intrinsic);
     Tuple::AppendSrc(intrinsic, copy->dst);
     Tuple *zero;
     if ((type.bits & 0x1f000) == 0x5000)
-        zero = Tuple::MakeFloatConst(type, (s_realt *)&Flzero);
+        zero = Tuple::MakeFloatConst(c->type, &Flzero);
     else
-        zero = Tuple::MakeIntConst(type, 0);
-    int count = (vecType.bits & 0xfff) / (type.bits & 0xfff);
+        zero = Tuple::MakeIntConst(c->type, 0);
+    unsigned size = type.bits & 0xfff;
+    __assume(size != 0);
+    int count = (int)(vecType.bits & 0xfff) / (int)size;
     for (int i = 1; i < count; i++) {
         Tuple *part = Tuple::MakeTmpUnary(0x50d, type, zero, Tuple::InsertBefore, intrinsic);
         Tuple::AppendSrc(intrinsic, part->dst);
@@ -105,14 +111,11 @@ void __fastcall VECT_GenerateScalarReductionCode(Tuple *a, Tuple *b, Tuple *c, T
     }
     Tuple::ReplaceAndUnlinkSrc(e, last, tmp);
     Tuple::ReplaceAndUnlinkDst(e, e->dst, tmp);
+    Tuple *unrolled = flag ? VECT_UnrollReduction(d, c, intrinsic, e, width, isa) : 0;
+    VECT_CgReductionVectorToScalar(d, ((tagReduction *)a->field_3c)->field_5c, tmp, unrolled, width, isa);
     if (flag) {
-        Tuple *unrolled = VECT_UnrollReduction(c, e, intrinsic, width);
-        VECT_CgReductionVectorToScalar(d, ((tagReduction *)a->field_3c)->field_5c, tmp, unrolled,
-                                       width, isa);
-        if (flag) {
-            ((tagReduction *)a->field_3c)->field_1c->field_28 <<= 1;
-            ((tagReduction *)a->field_3c)->field_c->field_28 <<= 1;
-        }
+        ((tagReduction *)a->field_3c)->field_1c->field_28 <<= 1;
+        ((tagReduction *)a->field_3c)->field_c->field_28 <<= 1;
     }
     Tuple::Remove(b, 0);
 }
