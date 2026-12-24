@@ -95,7 +95,22 @@ struct tagFUNC {
 extern __declspec(thread) int tls_123f4;
 Tuple *__fastcall RgnBacktrackFromLabelForRgnTup(Tuple *);
 
-// @ 0x10106290 open 91% layout: profile-split; the hot blocks are ordered differently and end is compared in memory
+// The next instruction or label that has a region, if the code can run on into it.
+static __forceinline tagREGION *FindRegionBelow(Tuple *t, Tuple *from)
+{
+    while (t) {
+        if ((t->flags & TUPLE_IS_INSTR) || t->kind == KIND_LABEL) {
+            if (t->region)
+                return t->region;
+            if ((t->flags & TUPLE_IS_INSTR) && !Tuple::HasFallThrough(t))
+                break;
+        }
+        t = t->next;
+    }
+    return RgnBacktrackFromLabelForRgnTup(from)->region;
+}
+
+// @ 0x10106290 forced 0,1,4,5,6,7,8,12,13,14,2,3,9,10,18,22,23,24,19,20,29,30,15,16,17,25,11,26,27,31,32,37,35,36,21/33,34,38,39,28; lines docs/forced/10106290.txt
 void __fastcall RgnPropagateRegionInfo(tagFUNC *func)
 {
     Tuple *prev = 0;
@@ -110,8 +125,8 @@ void __fastcall RgnPropagateRegionInfo(tagFUNC *func)
         if ((t->flags & TUPLE_IS_INSTR) || t->kind == KIND_LABEL) {
             if (t->region) {
                 region = t->region;
-                int opcode = t->opcode;
-                if (opcode >= 0x548 && opcode <= 0x54a || opcode == 0x57f || opcode == 0x56e) {
+                unsigned opcode = t->opcode;
+                if (opcode >= 0x548 && (opcode <= 0x54a || opcode == 0x57f || opcode == 0x56e)) {
                     if (region->kind == 3 || region->kind == 2 || region->kind == 7)
                         region = region->parent;
                     else
@@ -119,20 +134,7 @@ void __fastcall RgnPropagateRegionInfo(tagFUNC *func)
                 }
             } else {
                 if (prev && prev->kind != KIND_LABEL && !Tuple::HasFallThrough(prev)) {
-                    tagREGION *found = 0;
-                    Tuple *look = next;
-                    while (look) {
-                        if ((look->flags & TUPLE_IS_INSTR) || look->kind == KIND_LABEL) {
-                            if (look->region) {
-                                found = look->region;
-                                break;
-                            }
-                            if ((look->flags & TUPLE_IS_INSTR) && !Tuple::HasFallThrough(look))
-                                break;
-                        }
-                        look = look->next;
-                    }
-                    region = found ? found : RgnBacktrackFromLabelForRgnTup(t)->region;
+                    region = FindRegionBelow(next, t);
                 }
                 t->region = tls_123f4 ? 0 : region;
             }

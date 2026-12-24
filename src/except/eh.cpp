@@ -44,12 +44,3 @@ void __fastcall SehSymAddFilterDef(tagSYM *sym)
         }
     }
 }
-
-// @ 0x10225950 open
-// other: 377 bytes; the clone walks the copied tuple list and rewrites several
-// opcodes. The register pressure and the stack probe at the top differ.
-Tuple *__fastcall SehCloneFinally(Tuple *t)
-{
-    return t;
-}
-

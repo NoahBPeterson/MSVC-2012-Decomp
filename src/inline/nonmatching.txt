@@ -9,10 +9,10 @@
 100b9e10  open  93% regalloc: registers, block order and a frame of 0x18 where this build has 0x1c, one slot more; nearest with `spill k0`, `reg func edi`, `reg arg ebx`, `reg map esi`, `reg head edx` and a few more, which still leaves 37 instructions different
 100ba1a0  open  74% regalloc: the original keeps the bucket pointer in esi, sym in ebx and spills the new key; it loads the TLS block and masks the old key twice, and branches for the bool moves where ours uses setne
 100baf10  open  layout: the original walks the actual arguments and the source list together, with the rare
-100bb180  open  71% other: whole body; the original recomputes 1 << kind at each test and keeps more values in memory where this build reuses a register; block order comes from the profile
+100bb180  open  80% regalloc: whole body. 96% with counts entry=1000 fill, frame align pad and about 25 registers forced; what is left: which of firstReturn, nested and labels stay in edi, edx and ecx over the loop, where the kind of a source is read again, and the block order
 100bb710  open  layout: the profiled rare blocks are moved to the cold area; the reference walk and kind tests do not match byte-exactly
 100bba70  open  41% regalloc: the 2012 signature adds the candidate head and a TUPLELIST out-param, and the non-real tuple cases (labels, blocks, asm) are only partly reproduced against the 2005 reference; profile block order and register allocation differ
-100bc330  open  82% layout: whole body present; the original is a profiled build whose rare blocks sit in cold areas,
+100bc330  open  90% regalloc: whole body. 94% with counts entry=1000 fill, speed off, frame align pad and the callee's unread second argument (conv dead=1): the registers around the 0x21e test are left
 100bc550  open  regalloc: whole body present; the build keeps the two list walkers in opposite registers
 1010bc30  open  layout: 301 bytes of rare blocks were moved away; the decision chain does not match byte-exactly
 1018e810  open  layout: the profiled cold blocks and the TLS current-scope swap do not match byte-exactly

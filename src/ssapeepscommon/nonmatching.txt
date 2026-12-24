@@ -23,13 +23,12 @@
 1007fd00  open  90% layout: the producer opcode test and the condition-code dispatch form different blocks
 1007ff90  open  79% regalloc: the original reloads t, src and the flag from the frame around calls and builds its switch tree differently
 100814e0  open  77% frame: missing the aligned stack frame and the out-of-line register check and single-use removal paths
-10083710  open  92% regalloc: the TLS base loses edi to the node pointer and spills to a sixth stack slot (frame 0x18 against 0x14)
 1008f170  open  82% layout: the eight register cases share a cold test and the mask test is also cold
 100a3060  open  frame: the original keeps a frame pointer and a stack slot and orders the four operand walks differently; the build folds them and uses different registers
 100dcb00  open  77% regalloc: the switch cases, shared tail and type tests are reconstructed, but the build keeps 0x18 of locals against 0x10 and puts the switch tables in .rdata where the original has them inline in .text
 100dd320  open  90% layout: whole body, for speed; the original has the two operand scans, SbvAlloc's callers and the unkill test at the end, and other registers for the block and list cursors
 100dd970  open  79% layout: the mode-1 register test is cold and the original retains ecx through both get_reg calls
-100e5300  open  95% schedule: after block placement the limit reload still precedes the tuple advance on the instruction path
+100e5300  open  95% regalloc: with `counts entry=1000 bi@5.0=0:0:0 bi@17.0=0:0:0 bi@29.0=0:0:0 fill; speed off` the loops keep their test at the top as in the original; what is left is the reload of limit: ours stands on the call path only (before `p = p->next`), the original's after it, where the path of the other tuples passes too. Loop spellings, barriers, accessors, branch weights, spill and prio of limit don't move it
 100e7920  open  93% regalloc: the statements and calls are the original's; t, dst and the parts of the address get other
 100e7fc0  open  other: the opcode dispatch, 64-bit range tests and MakeEa rewrite sequence are not reproduced
 100e8cb0  open  83% layout: the original splits the subregister resize and uncommon tracked kinds into cold blocks

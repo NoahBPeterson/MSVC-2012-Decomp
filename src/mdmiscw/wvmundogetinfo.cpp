@@ -16,7 +16,7 @@ static __forceinline int IsCounted(tagSYM *sym)
     return ((1 << sym->type.BaseType()) & 0x1e) && !sym->owner->field_10;
 }
 
-// @ 0x101f90c0 open 99% regalloc: position is in ebx and block in memory in the original, the other way round here
+// @ 0x101f90c0 open 99% regalloc: with `prio _block$1 last; reg _func$1 ecx; reg _block$2 eax; reg _block$2#3 ecx; prio s1160 last; reg _live$1#7 edx; reg _dst$1#1 edi; prio _undo$1#5 last` and the block order 0..24,26,25,27..62,64..85,63,86..90 one instruction is left: at the end of the second loop the original reloads points after t = t->prev, ours before position--
 void WvmUndoGetInfo(tagFUNC *func)
 {
     tagBLOCK *block = 0;
@@ -59,22 +59,23 @@ void WvmUndoGetInfo(tagFUNC *func)
                 if (!last)
                     sym->undoInfo = undo;
                 else {
-                    tagWVMUNDOINFO *previous;
+                    tagWVMUNDOINFO *next;
                     do {
-                        previous = last;
-                        last = last->next;
-                    } while (last);
-                    previous->next = undo;
+                        next = last->next;
+                        if (next)
+                            last = next;
+                    } while (next);
+                    last->next = undo;
                 }
             }
         }
         position++;
     }
 
-    block = func->graph->lastBlock;
     int live = 0;
     LivePoint *points = 0;
     position--;
+    block = func->graph->lastBlock;
     for (Tuple *t = block->last; t; t = t->prev) {
         unsigned char kind = KindOf(t);
         if (!(t->flags & TUPLE_IS_INSTR)) {
