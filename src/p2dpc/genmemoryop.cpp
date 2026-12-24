@@ -35,10 +35,13 @@ struct ptrInfo {
 };
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 template<> void TupleVector::push_back(Tuple *const &);
-typedef std::map<unsigned, ptrInfo, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > TagMap;
-typedef std::_Tree<std::_Tmap_traits<unsigned, ptrInfo, std::less<unsigned>,
-                                     UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> >, false> > TagTree;
-template<> TagTree::iterator TagTree::find(const unsigned &);
+// The lookup in the map of buffers has the same code as the one in a map of longs, and the linker kept that name.
+typedef std::map<unsigned, long, std::less<unsigned>, UTCPoolAllocator<8, std::pair<unsigned, long> > > BufferMap;
+typedef std::_Tree<std::_Tmap_traits<unsigned, long, std::less<unsigned>,
+                                     UTCPoolAllocator<8, std::pair<unsigned, long> >, false> > BufferTree;
+template<> BufferTree::iterator BufferTree::find(const unsigned &);
+// Only ever called inside an assertion: it is what makes the compiler store the iterator the assertion looks at.
+bool IsEnd(const BufferMap *, const BufferMap::const_iterator &);
 struct PosState {
     char field_0[0x7c];
     TupleVector *lines;                 // 0x7c
@@ -62,7 +65,7 @@ public:
     };
     char field_0[0xc];
     Tuple *current;                     // 0xc
-    TagMap *infos;                      // 0x10
+    BufferMap *infos;                   // 0x10
     PosState *state;                    // 0x14
     TextBuffer text;                    // 0x18
     unsigned bufferCount;               // 0xd8
@@ -79,13 +82,6 @@ protected:
         state->lines->push_back(current);
         text.NewLine();
     }
-    __forceinline void InfoOf(unsigned number, ptrInfo &info)
-    {
-        TagMap::const_iterator it = infos->find(number);
-        info = it->second;
-        // The original keeps the node in the frame although nothing reads it again; volatile keeps the store.
-        const void *volatile node = it._Ptr;
-    }
 };
 
 template<int Op>
@@ -93,19 +89,21 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
 {
     Tuple *address = sub_10234230(t, 1);
     tagBV *targets = address->sym->targets;
+    ptrInfo info;
     int anyTarget = 0;
     if (!targets || !SbvCount(targets)) {
         targets = allTargets;
         anyTarget = 1;
     }
-    int nothingDone;
     unsigned long targetCount = SbvCount(targets);
-    _ReadWriteBarrier();
-    nothingDone = 1;
-    ptrInfo info;
+    _ReadWriteBarrier();                // keeps the flag's store behind the count
+    int nothingDone = 1;
     if (targetCount == 1 && !anyTarget) {
-        unsigned number = SymKeyToSym(SbvNext(targets))->number;
-        InfoOf(number, info);
+        const unsigned number = SymKeyToSym(SbvNext(targets))->number;
+        const unsigned tag = number;
+        BufferMap::const_iterator it = infos->find(tag);
+        __assume(!IsEnd(infos, it));
+        info = *(const ptrInfo *)&it->second;
         if (!GenNoOp<Op>(number, info, t, width, type, count)) {
             nothingDone = 0;
             GenMemoryOp<Op>(number, info, t, width, offset, type, count);
@@ -114,8 +112,11 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
         int switchOpen = 0;
         tagSBVNEXTPOS pos;
         for (unsigned long key = SbvNextEx(targets, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos)) {
-            unsigned number = SymKeyToSym(key)->number;
-            InfoOf(number, info);
+            const unsigned number = SymKeyToSym(key)->number;
+            const unsigned tag = number;
+            BufferMap::const_iterator it = infos->find(tag);
+            __assume(!IsEnd(infos, it));
+            info = *(const ptrInfo *)&it->second;
             if (!GenNoOp<Op>(number, info, t, width, type, count)) {
                 if (!switchOpen) {
                     text.Append<char *>("switch(");
@@ -145,5 +146,5 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned width, unsigned offset, BASE
     }
 }
 
-// @ 0x10226e90 open 91% frame: with conv dead=3,4,5,6 on GenNoOp, dead=4,5,6,7 on GenMemoryOp and dead=3,4 on GenSizeCheck the size, the frame size and the registers agree; left are which locals share a word of the frame (the original: the flag with the first key argument, the first number with switchOpen, address with the first iterator result; cjoin and csplit are refused under /GS) and the place of the store of the node
+// @ 0x10226e90 forced conv ??$GenNoOp@$01@DPCCodeEmitter@@IAEHIABUptrInfo@@PAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z dead=3,4,5,6; conv ??$GenMemoryOp@$01@DPCCodeEmitter@@IAEXIABUptrInfo@@PAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=4,5,6,7; conv ??$GenSizeCheck@$01@DPCCodeEmitter@@IAEXPAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z dead=3,4; frame align pad
 template void DPCCodeEmitter::GenMemoryOp<2>(Tuple *, unsigned, unsigned, BASE_TYPE_ID_TYPE, unsigned);
