@@ -193,26 +193,49 @@ static __forceinline int KindMask(unsigned char kind)
 }
 
 // Whether the function carries one of the flags that make the inliner use the profile's cost.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 static __forceinline int HasSpecialFlags(tagFUNC *func)
 {
     if (func->flags & 0x200000)
         return 1;
-    if (func->flags & 0x800000)
+    _ReadWriteBarrier();
+    if (func->flags & 0x800000) {
+        _ReadWriteBarrier();
         return 1;
+    }
     return 0;
 }
 
-// The first of these tuples that is a variable set by one of the two constant loads.
-static __forceinline Tuple *FindConstArgument(Tuple *t)
+static __forceinline tagSYM *SymOf(Tuple *t)
 {
-    for (; t; t = t->next) {
-        if (KindMask(t->kind) && t->sym->field_18) {
-            unsigned op = t->sym->field_18->opcode;
-            if (op == 0x50d || op == 0x524)
-                break;
-        }
+    tagSYM *sym = *(tagSYM *volatile *)&t->sym;
+    return sym;
+}
+
+static __forceinline Tuple *DefOf(Tuple *t)
+{
+    Tuple *def = *(Tuple *volatile *)&t->sym->field_18;
+    return def;
+}
+
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// The first of these tuples that is a variable set by one of the two constant loads.
+static __forceinline int IsConstArgument(Tuple *t)
+{
+    tagSYM *sym;
+    if (KindMask(t->kind) && *(Tuple *volatile *)&(sym = t->sym)->field_18) {
+        unsigned op = (*(Tuple *volatile *)&sym->field_18)->opcode;
+        if (op == 0x50d || op == 0x524)
+            return 1;
     }
-    return t;
+    return 0;
 }
 
 static __forceinline Tuple *FindFrom(Tuple *t, Tuple *target)
@@ -223,7 +246,7 @@ static __forceinline Tuple *FindFrom(Tuple *t, Tuple *target)
     return t;
 }
 
-// @ 0x101980b0 open 86% other: not worked out yet
+// @ 0x101980b0 forced 0,5,1,2,3,4,6,7,8,9,13,14,15,16,17,18,19,57,58,59,61,62,23,24,25,26,27,28,29,31,32,33,34,38,39,41,42,43,44,55,56,20,22,60,40,10,11,12,45,46,53,21,47,48,49,50,51,52,30,54/35,36,37; speed off; reg _regCount$1 ebx; reg _volume$1 esi; reg _t$1 ebx; reg _extra$1 edi; reg _x$1 edi; reg _v$1 edi; reg _u$1 edx; prio _volume$1 first; prio _cost$1 31; reg _z$1 ecx; reg _type$1 edi; reg _x$1#2 eax; reg _z$1#2 eax; reg _acc$1#1 ebx; reg _acc$1#2 edx; reg _cost$1#1 ebx; reg _cost$1#2 ecx; reg _sym$1 eax; reg _func$1 eax; corder _acc$1 < _cost$1; reg t644 ecx
 int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
 {
     int regCount = 0;
@@ -232,14 +255,17 @@ int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
         if (KindMask(s->kind) && s->sym->field_18 != 0)
             ++regCount;
     }
-    int volume = InliningVolume;
+    int volume = InliningVolume.value;
     int cost = (regCount + 2) * volume;
     if (tls_dd08)
         cost += volume;
-    int extra = 0;
-    if (HasSpecialFlags(tls_dccc) && (tls_dccc->flags & 0x20)) {
+    int extra;
+    tagFUNC *cur = tls_dccc;
+    if (HasSpecialFlags(cur) && (cur->flags & 0x20)) {
         cost += 2 * volume;
         extra = 1;
+    } else {
+        extra = 0;
     }
 
     int acc = 0;
@@ -251,25 +277,30 @@ int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
                 Tuple *x = t->src;
                 Tuple *y;
                 tagSYM *sym;
-                if (x->kind == 2 && x->sym->field_8 == 5 && x->next->kind == 7
-                    && (y = t->next)->opcode == 0x546 && (sym = x->sym)->field_c->field_10 == 0) {
+                if (x->kind == 2 && SymOf(x)->field_8 == 5 && KindOf(x->next) == 7
+                    && (y = t->next)->opcode == 0x546 && (sym = SymOf(x))->field_c->field_10 == 0) {
                     Tuple *u = src->next;
                     if (func->field_4)
                         u = u->next;
                     Tuple *v = t2->parameters;
-                    u = FindConstArgument(u);
-                    while (u && v->sym != sym) {
-                        u = FindConstArgument(u->next);
+                    while (u) {
+                        while (u && !IsConstArgument(u))
+                            u = u->next;
+                        if (!u || v->sym == sym)
+                            break;
+                        u = u->next;
                         v = v->next;
                     }
                     if (u && v && v->sym == sym) {
-                        Tuple *z = u->sym->field_18->src;
+                        Tuple *z = DefOf(u)->src;
                         if (z->kind == 7) {
                             const TupleType *type = &t->type;
                             if (TupleType::EquivType(z->type, *type)) {
-                                if (GoptIntCmpEval(*(__int64 *)&z->field_28, *(__int64 *)&x->next->field_28,
-                                                   (type->bits & 0x1f000) == 0x1000, type->bits & 0xfff,
-                                                   (unsigned char)(y->condition & 0x1f))) {
+                                int isInt = (type->bits & 0x1f000) == 0x1000;
+                                __int64 b = *(__int64 *)&x->next->field_28;
+                                unsigned char cond = y->condition;
+                                if (GoptIntCmpEval(*(__int64 *)&z->field_28, b, isInt,
+                                                   *(unsigned short *)&type->bits & 0xfff, (unsigned char)(cond & 0x1f))) {
                                     Tuple *q = FindFrom(y, y->src->sym->field_37);
                                     if (q)
                                         t = q;
