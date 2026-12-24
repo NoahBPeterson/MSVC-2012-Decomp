@@ -276,13 +276,22 @@ static __forceinline Tuple *FindLabelAfter(Tuple *t, Tuple *p, Tuple *&next)
     return 0;
 }
 
+// The linked Remove discards its second argument.
+void Free(void *);
+__declspec(noinline) void Tuple::Remove(Tuple *t, int)
+{
+    t->prev->next = t->next;
+    t->next->prev = t->prev;
+    Free(t);
+}
+
 // Hands out the address, so that c2 knows the state may change with every store through a pointer.
 __declspec(noinline) ThreadState *StateOfThread()
 {
     return &tls_1b0;
 }
 
-// @ 0x10225080 open 94% regalloc: with frame align on and conv of Remove and MakeLabelRef dead=1 about 19 listing lines differ: registers in case 0x57b (p, `after`, t->except), the copy of the action walk's first load and of the depth loop's test in front of their loops, registers of the `where` loop; tried volatile reads, barriers, accessors, other spellings of the loops and 265 builds of fit. Forcing also reg _src$1 esi, _before$1 ecx, _region$1#2 edi, _finally$1#2 esi and prio _p$1#1 first halves the difference; counts lines that keep the tests of the depth, scopes and p loops at the top bring those loops closer and others further away
+// @ 0x10225080 open 96% regalloc: and esp,-8 is missing without frame align; a Remove body here drops its dead argument, and the scope loop is written after the p loop (closer than inside it). Measured before these two: with frame align on and conv of Remove and MakeLabelRef dead=1 about 19 listing lines differ: registers in case 0x57b (p, `after`, t->except), the copy of the action walk's first load and of the depth loop's test in front of their loops, registers of the `where` loop; tried volatile reads, barriers, accessors, other spellings of the loops and 265 builds of fit. Forcing also reg _src$1 esi, _before$1 ecx, _region$1#2 edi, _finally$1#2 esi and prio _p$1#1 first halves the difference; counts lines that keep the tests of the depth, scopes and p loops at the top bring those loops closer and others further away
 void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 {
     unsigned short line = 0;
@@ -476,15 +485,10 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
                     TupleList *scopes = 0;
                     next = t->next;
                     Tuple *before = next;
-                    for (Tuple *p = next; p; p = p->next) {
-                        if (p == stop) {
-                            for (; scopes; scopes = scopes->next) {
-                                if (before != scopes->tuple)
-                                    Tuple::MoveBefore(before, scopes->tuple);
-                                before = scopes->tuple;
-                            }
+                    Tuple *p;
+                    for (p = next; p; p = p->next) {
+                        if (p == stop)
                             break;
-                        }
                         if (p->kind != 0x16)
                             continue;
                         if (p->opcode == 0x598) {
@@ -499,6 +503,12 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
                                 Tuple::MoveBefore(before, p);
                         }
                     }
+                    if (p)
+                        for (; scopes; scopes = scopes->next) {
+                            if (before != scopes->tuple)
+                                Tuple::MoveBefore(before, scopes->tuple);
+                            before = scopes->tuple;
+                        }
                     Tuple::MoveRangeBefore(skip, next, stop);
                     Tuple::MakeBranch(0x547, 0, moved, 0, 0, Tuple::InsertAfter, t);
                     first = t->next;
