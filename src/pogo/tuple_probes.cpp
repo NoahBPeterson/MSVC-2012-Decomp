@@ -191,7 +191,7 @@ void __fastcall PogoBindCallProbe(tagBLOCK *, Tuple *call)
     PogoPlaceMultiProbeAssignments(0, where, loopBranch, after);
 }
 
-// @ 0x10202e80 open 91% frame: byte-exact with c2force's `shrinkwrap esi entry`, a line markers do not take (`shrinkwrap off` saves ebx early too); ours saves esi after the early returns
+// @ 0x10202e80 exact
 int __fastcall PogoCallNeedsProbes(Tuple *call)
 {
     tagPROBEINFO *info = ProbeOf(call);
@@ -203,10 +203,20 @@ int __fastcall PogoCallNeedsProbes(Tuple *call)
         return 0;
     if (!(tls_0.func->flags & 0x4a00000)) {
         tagSYMBOL *callee = Tuple::GetCallFeSym(call);
-        if (!info->call.field_14 && callee && (callee->field_3b & 0x8000) && Read_node(callee)->bui.get_ipPogoWillReturn()
-            && callee != tls_0.funcSymbol
-            && !(PogoMasterFlag.value == 1 && callee->thunkTarget == tls_0.funcSymbol))
-            return 0;
+        // One return for each test: with a single condition esi is saved after the early returns.
+        if (info->call.field_14)
+            return 1;
+        if (!callee)
+            return 1;
+        if (!(callee->field_3b & 0x8000))
+            return 1;
+        if (!Read_node(callee)->bui.get_ipPogoWillReturn())
+            return 1;
+        if (callee == tls_0.funcSymbol)
+            return 1;
+        if (PogoMasterFlag.value == 1 && callee->thunkTarget == tls_0.funcSymbol)
+            return 1;
+        return 0;
     }
     return 1;
 }
