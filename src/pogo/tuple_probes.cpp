@@ -316,7 +316,20 @@ int __fastcall PogoTupNeedsValueProbe(Tuple *t)
     return needs;
 }
 
-// @ 0x10207a90 open 90% frame: with frame align pad, `first` sits at ebp-0x10 here and at ebp-8 in the original
+// The real body is in counts.cpp; here the link sees that it does not keep the address it gets.
+struct CountTable { __int64 counts[1]; };
+struct SiteCounts { char field_0[0x1c]; CountTable *table; };
+__declspec(noinline) int __fastcall PogoGetProfileCount(unsigned index, __int64 *out)
+{
+    __int64 count = ((SiteCounts *)tls_0.callsite)->table->counts[index];
+    if (count != -1) {
+        *out = count;
+        return 1;
+    }
+    return 0;
+}
+
+// @ 0x10207a90 forced frame align pad
 void __fastcall PogoTupRemoveBranch(Tuple *t)
 {
     tagPROBEINFO *info = ProbeOf(t);
@@ -329,12 +342,8 @@ void __fastcall PogoTupRemoveBranch(Tuple *t)
         tls_0.callsite = info->callsite;
         if (info->branch.type < PBT_LAST_REAL) {
             unsigned id = info->id + info->branch.site * 2;
-            __int64 first;
-            __int64 second;
-            if (!PogoGetProfileCount(id, &first) || !PogoGetProfileCount(id + 1, &second))
+            if (!PogoGetProfileCount(id, &taken) || !PogoGetProfileCount(id + 1, &notTaken))
                 return;
-            taken = first;
-            notTaken = second;
         } else {
             taken = info->branch.taken;
             notTaken = info->branch.notTaken;

@@ -1,5 +1,7 @@
-// @ 0x1016c410 open 93% regalloc: frame 0x1c, the dstArg/srcArg stack slots and the call-temp registers differ; instructions and calls match
+// build: ltcg /Ob1
+// @ 0x1016c410 forced 0,2,3,1; frame align pad
 // Expands a strcpy/wcscpy intrinsic into a byte/word copy loop; returns the result copy (misc.obj).
+enum tagMEMPOOL { MPOOL_0 = 0, MPOOL_1 = 1, MPOOL_4 = 4 };
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -44,7 +46,8 @@ public:
     static Tuple *MakeTmpVar(TupleType);
     static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
     static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *Copy(Tuple *, int);
+    static Tuple *Copy(Tuple *, tagMEMPOOL);
+    static void ChangeSDSUtoSDMU(Tuple *);
     static void Unlink(Tuple *);
     static void Free(Tuple *);
 };
@@ -58,32 +61,45 @@ struct tagFUNC;
 tagSYMBOL *funcnewlabel(tagFUNC *);
 extern TupleType g_103e8178, g_103e8174;
 unsigned long MapOpcode(unsigned long);
-void ChangeSDSUtoSDMU(Tuple *);
+
+// The link knows that Unlink leaves its argument in ecx.
+__declspec(noinline) void Tuple::Unlink(Tuple *t)
+{
+    if (t->prev)
+        t->prev->next = t->next;
+    if (t->next)
+        t->next->prev = t->prev;
+    t->prev = 0;
+    t->next = 0;
+}
 
 Tuple *MscStringCopy(tagFUNC *func, Tuple *t, int wide)
 {
-    TupleType ty = g_103e8178;
-    int sz = 1;
+    TupleType ty;
+    int sz;
     if (wide) {
         ty = g_103e8174;
         sz = 2;
+    } else {
+        ty = g_103e8178;
+        sz = 1;
     }
     Tuple *dstArg = t->src;
     Tuple *srcArg = dstArg->next;
     Tuple *res;
     Tuple *tmp;
     Tuple *top;
-    Tuple *c;
-    Tuple *ld;
-    Tuple *p;
-    Tuple *i2;
+    Tuple *sum;
+    Tuple *compare;
     Tuple *i1;
     Tuple *resultCopy;
 
-    srcArg->sym->value->opcode = MapOpcode(0x510);
-    ChangeSDSUtoSDMU(srcArg->sym->value);
-    dstArg->sym->value->opcode = MapOpcode(0x510);
-    ChangeSDSUtoSDMU(dstArg->sym->value);
+    Tuple *def = srcArg->sym->value;
+    def->opcode = MapOpcode(0x510);
+    Tuple::ChangeSDSUtoSDMU(def);
+    def = dstArg->sym->value;
+    def->opcode = MapOpcode(0x510);
+    Tuple::ChangeSDSUtoSDMU(def);
     i1 = Tuple::MakeUnaryNoDst(0x510, t->type, dstArg, Tuple::InsertBefore, t);   // keeps the result: dst pointer
     res = t->dst;
     i1->dst = res;
@@ -91,26 +107,21 @@ Tuple *MscStringCopy(tagFUNC *func, Tuple *t, int wide)
     tmp = Tuple::MakeTmpVar(ty);
     top = Tuple::MakeLabel(funcnewlabel(func));
     Tuple::InsertBefore(t, top);
-    ld = Tuple::MakeIndir(0x4fe, ty, 0, 0, srcArg, 0, 0, 0xff);
-    p = Tuple::MakeUnary(0x510, ty, tmp, ld, Tuple::InsertBefore, t);
-    ld = Tuple::MakeIndir(0x4fe, ty, 0, 0, dstArg, 0, 0, 0xff);
-    p = Tuple::MakeUnary(0x510, ty, ld, p->dst, Tuple::InsertBefore, t);
-    c = Tuple::MakeIntConst(srcArg->type, sz);
-    i2 = Tuple::MakeTmpBinary(0x52c, srcArg->type, srcArg, c, Tuple::InsertBefore, t);
-    Tuple::MakeUnary(0x510, srcArg->type, srcArg, i2->dst, Tuple::InsertBefore, t);
-    c = Tuple::MakeIntConst(dstArg->type, sz);
-    i2 = Tuple::MakeTmpBinary(0x52c, dstArg->type, dstArg, c, Tuple::InsertBefore, t);
-    Tuple::MakeUnary(0x510, dstArg->type, i2->dst, i2->dst, Tuple::InsertBefore, t);
-    c = Tuple::MakeIntConst(ty, 0);
-    i2 = Tuple::MakeTmpCompare(0x53d, ty, tmp, c, Tuple::InsertBefore, t);
-    Tuple::MakeBranch(0x546, 2, top, i2->dst, i2, Tuple::InsertBefore, t);
-    resultCopy = Tuple::Copy(res, 0);
+    Tuple::MakeUnary(0x510, ty, tmp, Tuple::MakeIndir(0x4fe, ty, 0, 0, srcArg, 0, 0, 0xff),
+                     Tuple::InsertBefore, t);
+    Tuple::MakeUnary(0x510, ty, Tuple::MakeIndir(0x4fe, ty, 0, 0, dstArg, 0, 0, 0xff), tmp,
+                     Tuple::InsertBefore, t);
+    sum = Tuple::MakeTmpBinary(0x52c, srcArg->type, srcArg, Tuple::MakeIntConst(srcArg->type, sz),
+                               Tuple::InsertBefore, t);
+    Tuple::MakeUnary(0x510, srcArg->type, srcArg, sum->dst, Tuple::InsertBefore, t);
+    sum = Tuple::MakeTmpBinary(0x52c, dstArg->type, dstArg, Tuple::MakeIntConst(dstArg->type, sz),
+                               Tuple::InsertBefore, t);
+    Tuple::MakeUnary(0x510, dstArg->type, dstArg, sum->dst, Tuple::InsertBefore, t);
+    compare = Tuple::MakeTmpCompare(0x53d, ty, tmp, Tuple::MakeIntConst(ty, 0), Tuple::InsertBefore, t);
+    Tuple::MakeBranch(0x546, 2, top, compare->dst, compare, Tuple::InsertBefore, t);
+    resultCopy = Tuple::Copy(res, MPOOL_0);
     Tuple::InsertBefore(t, resultCopy);
     Tuple::Unlink(t);
     Tuple::Free(t);
     return resultCopy;
 }
-
-
-
-

@@ -10,11 +10,8 @@
 10228540  open  97% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot, ours is last. The test also stands at the top of the loop there, ours at the bottom
 102285b0  open  88% frame: 4-byte align pad; the original passes the empty tag in the first stack slot (its callee's ABI), which cl 17.00.61030 cannot produce while keeping the tag-last callee symbol
 102285e0  open  91% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot; ours is last with /GL too, whatever members, constructors or destructor the tag has. The test also stands at the top of the loop there, ours at the bottom
-10228810  open  95% regalloc: _Mylast (ecx) reloaded after the _Xlen call; lea operand order
-10228b50  open  91% inline: the original keeps basic_string ctor/end/assign/operator=/_Tidy/operator== out of line (LTCG), begin/_Myptr/_Buf accessors and ~basic_string inlined; the small-TU build inlines more, and with ltcg the stand-in callees get inlined instead
 10228c90  open  -
 10229540  open  89% frame: under frame align pad only the original's push ecx/pop ecx around the _Getcoll call is left (conv align is refused as untrue of the callee)
-10229a90  open  94% regalloc: the count is reloaded from [ebp+8] after the _Tidy call; the original pushes it from ecx
 10229e90  open  other: constructor copies fields from tagFUNC; helper layout not reconstructed
 1022acc0  open  other: needs the array allocations and the AddressOfPhase1 calls
 1022afd0  open  other: needs the thread-local state and symbol-table walk
@@ -32,19 +29,13 @@
 10234c90  open  other: large intrinsic switch with exact opcode constants
 102356d0  open  other: needs the thread-local list walk and symbol flag updates
 10235be0  open  type: the nested TAddrOf* parameter's tag cannot be reproduced by a C++ declaration
-102367c0  open  95% schedule: the destination mask becomes test al,6 instead of and eax,6; materializing the mask with __assume recovers the and but adds a stack slot.
 102368b0  open  other: needs FindDefSym and the exact opcode constants
 10236d50  open  other: needs the ID3D10Blob reflection calls and string globals
 10237300  open  other: needs the thread-local symbol flags and their exact offsets
 102389c0  open  100% other: redundant movzx eax,al after and al,1 before push eax
-10238a40  open  93% other: signed % 32 stays mask-and-sign-fix; the original uses cdq/idiv (profile speed off)
-10238ca0  open  98% regalloc: ebx/esi saved late (shrinkwrap) and loop head duplicated at the else back edge; header source is right (all instructions present)
-10239030  open  92%
-102391b0  open  93%
 10239db0  open  93%
 10239e40  open  89% type: the original's older <vector> passes _Count first on the stack and keeps _Xlen and _Vb_const_iterator::operator+= as calls; the shipped header declares (_Where, _Count) and inlines both
 1023a040  open  89%
-1023a740  open  95% regalloc: _Nx/_First/_Last get different registers and _Nx spills to the _Node_arg slot
 1023af00  open  86% inline: LTCG-specialized clone of basic_string::compare(const char*); the original passes a global buffer, calls char_traits::length with the arg in ecx, and pushes a dead _Off
 1023b280  open  98% frame: the original frame is 4 bytes larger (sub esp,0x1c vs 0x18) with the unused slot below the locals; c2force frame:align=pad adds the pad above them and shifts every local, so it cannot be proven
 1023b860  open  86% regalloc: c2 caches the __imp_?gptr address in ebx, the original keeps _Meta there
