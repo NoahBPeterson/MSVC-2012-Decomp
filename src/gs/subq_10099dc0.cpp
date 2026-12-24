@@ -93,7 +93,8 @@ __declspec(thread) ThreadState tls_0;
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-int GSOptCheckUseIsSafe(Tuple *t, Tuple *use, tagSYM **pbase, unsigned __int64 *poffset, unsigned __int64 *pscale,
+// noalias: it does not keep the address of the results, so their stack slots are free again after the last read.
+__declspec(noalias) int GSOptCheckUseIsSafe(Tuple *t, Tuple *use, tagSYM **pbase, unsigned __int64 *poffset, unsigned __int64 *pscale,
                         int *pflag);
 int GSCallArgIsVulnerable(Tuple *call, unsigned index);
 void SbvSetBit(tagBV *bv, unsigned long bit);
@@ -115,6 +116,14 @@ __declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
     if (!n || n->firstBit != (bit & ~63))
         return 0;
     return ((n->bits[0] & BIT_masks[bit & 63][0]) | (n->bits[1] & BIT_masks[bit & 63][1])) != 0;
+}
+
+__declspec(noinline) Tuple *Tuple::FindNext(Tuple *t, unsigned char kind)
+{
+    for (t = t->next; t; t = t->next)
+        if (t->kind == kind)
+            return t;
+    return 0;
 }
 
 __declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *local)
@@ -168,6 +177,12 @@ static __forceinline tagSYMBOL *SymbolAgain(tagSYM *sym)
     _ReadWriteBarrier();
     return sym->base->symbol;
 }
+static __forceinline unsigned short Line(Tuple *t)
+{
+    unsigned short line = t->line;
+    __assume(line != 0xffff);
+    return line;
+}
 // The mask in a local, returned by value, keeps the `and` of the original (docs/codegen.md).
 static __forceinline int IsSymLeaf(Tuple *t)
 {
@@ -177,7 +192,7 @@ static __forceinline int IsSymLeaf(Tuple *t)
     return mask;
 }
 
-// @ 0x10099dc0 open 93% inline: whole body from the original; repeated reads of the symbol fields are shared here
+// @ 0x10099dc0 open 95% regalloc: with frame align pad, spill _returnedCountArg$1, reg __tls_index$1 ecx, reg __tls_array$1 edx, reg t915 ecx and the original's block order forced, two differences are left: the original tests base->symbol through eax and copies eax to edx after the test, here base is in edx from the start; and it reads the tls array before the tls index. About thirty ways to write the second read of base (accessors, a second or shared variable, barrier, __restrict) did not give the copy
 bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV *unsafe)
 {
     bool unsafeCall = false;
@@ -188,11 +203,13 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
             continue;
         tls_0.line = t->line;
         _ReadWriteBarrier();
-        if (t->line)
-            tls_0.sourceLine = t->line + func->firstLine;
+        if (Line(t))
+            tls_0.sourceLine = Line(t) + func->firstLine;
 
         for (Tuple *leaf = t->dst; leaf; leaf = leaf->next) {
-            if (leaf->kind != 2)
+            unsigned char kind = leaf->kind;
+            __assume(kind != 0);
+            if (kind != 2)
                 continue;
             tagSYM *sym = leaf->sym;
             if (!sym)
@@ -254,15 +271,15 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
                         safe = 0;
                 }
                 if (safe && returned) {
-                    int countArg;
+                    int returnedCountArg;
                     if (target)
-                        countArg = Tuple::GetParameterNumberFromSym(entry, target->base);
+                        returnedCountArg = Tuple::GetParameterNumberFromSym(entry, target->base);
                     else
-                        countArg = 0;
+                        returnedCountArg = 0;
                     if (SbvTestBit(unsafe, 0)) {
                         safe = 0;
                     } else if (infos[0].index
-                               && (infos[0].index != number || infos[0].countArg != countArg
+                               && (infos[0].index != number || infos[0].countArg != returnedCountArg
                                    || infos[0].scale != scale || infos[0].offset != offset)) {
                         infos[0].index = 0x1f;
                         SbvSetBit(unsafe, 0);
@@ -310,4 +327,10 @@ bool GSOptAnalyzeFunc(tagFUNC *func, int, tagPARAMPTRGSINFO *const infos, tagBV 
         }
     }
     return unsafeCall;
+}
+
+// A second caller: with one only, the link would build the kind into FindNext.
+Tuple *NextOfKind(Tuple *t, unsigned char kind)
+{
+    return Tuple::FindNext(t, kind);
 }
