@@ -95,32 +95,18 @@ public:
     static void Free(Tuple *t);
 };
 
-struct SsaTlsBlock {
-    char pad_0[0x11460];
-    void **table11460;                                  // 0x11460: rename table by hash
-    void **table11464;                                  // 0x11464
-    void **table11468;                                  // 0x11468
-    char pad_1146c[0x11490 - 0x1146c];
-    void **hash11490;                                   // 0x11490: symbol hash buckets
-    char pad_11494[0x114a0 - 0x11494];
-    int count114a0;                                     // 0x114a0
-    char pad_114a4[0x114b8 - 0x114a4];
-    int flag114b8;                                      // 0x114b8
-    char pad_114bc[0x11cc4 - 0x114bc];
-    int field_11cc4;                                    // 0x11cc4: non-zero during the SSA peephole pass
-    char pad_11cc8[0x11cd0 - 0x11cc8];
-    void **tupleTable;                                  // 0x11cd0: def number -> Tuple *
-    unsigned *setTable;                                 // 0x11cd4
-    char pad_11cd8[0x123e8 - 0x11cd8];
-    void **setMembers;                                  // 0x123e8
+struct SsaState {                                       // the thread's SSA state, which starts at offset 8 of its block
+    char pad_0[0x11cbc];
+    int inSsaPeeps;                                     // 0x11cbc: non-zero during the SSA peephole pass
+    char pad_11cc0[0x11cc8 - 0x11cc0];
+    Tuple **tuples;                                     // 0x11cc8: def number -> tuple
+    unsigned sets[(0x123e0 - 0x11ccc) / 4];             // 0x11ccc: symbol number -> register set
+    unsigned *members;                                   // 0x123e0
 };
-
-extern "C" unsigned long __readfsdword(unsigned long offset);
-extern int tls_index;                                   // __tls_index: the module's TLS slot
-#define TLS ((SsaTlsBlock *)((unsigned *)__readfsdword(0x2c))[tls_index])
+struct ThreadBlock { char pad_0[8]; SsaState state; };
+extern __declspec(thread) ThreadBlock tls_0;
 
 extern const unsigned long long BIT_masks[];
-extern const unsigned long long g_100013b4[];
 extern TupleType g_103e7370;
 extern TupleType g_103e736c;
 extern TupleType g_103e7368;
@@ -140,6 +126,17 @@ unsigned __fastcall MapOpcode(unsigned opcode);
 void __fastcall SsaRemoveAllUses(Tuple *t);
 void __fastcall SsaAddAllUses(Tuple *t);
 
+static __forceinline unsigned OpcodeOf(Tuple *t) { __assume(t != 0); return t->opcode; }
+static __forceinline Tuple *PrevOf(Tuple *t) { __assume(t != 0); return t->prev; }
+static __forceinline bool IsCallBoundary(Tuple *t) { return OpcodeOf(t) == 0x529 || OpcodeOf(t) == 0x52a; }
+static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
+static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
+static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
+static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
+static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
+static __forceinline unsigned short WidthOf(Tuple *t) { unsigned short w = t->type.type & 0xfff; __assume(t != 0); return w; }
+static __forceinline bool IsRealReg(Tuple *t) { return t->kind == 1 && t->reg && t->reg->kind == 1; }
+
 // Whether the tuple is a register operand (or directly reads/writes one).
 static __forceinline bool IsRenameReg(Tuple *t)
 {
@@ -154,117 +151,126 @@ static __forceinline bool IsRenameReg(Tuple *t)
     return false;
 }
 
-// @ 0x100dcb00 open 77% regalloc: the switch cases, shared tail and type tests are reconstructed, but the build keeps 0x18 of locals against 0x10 and puts the switch tables in .rdata where the original has them inline in .text
+static __forceinline int MemRefMask(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0x180;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// Whether the type is one of three known types, or a vector element type of at most 16 bytes.
+static __forceinline bool IsShortVector(const TupleType &type)
+{
+    return TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
+        TupleType::EquivType(type, g_103e7368) ||
+        (((type.bits >> 12) & 0x1f) == 0xc && (type.type & 0xfff) <= 16) ||
+        (((type.bits >> 12) & 0x1f) == 0xd && (type.type & 0xfff) <= 16) ||
+        (((type.bits >> 12) & 0x1f) == 0xe && (type.type & 0xfff) <= 16);
+}
+
+// A move or conversion from a register to a register or memory operand.
+static __forceinline bool IsRegisterStore(Tuple *t)
+{
+    switch (t->opcode) {
+    case 0x152: case 0x33c:
+        if (!IsShortVector(t->src->type) || !IsShortVector(t->dst->type))
+            return false;
+        // fall through
+    case 0x155: case 0x15a: case 0x33e: case 0x342:
+        if ((t->type.type & 0xfff) >= 16)
+            return false;
+        // fall through
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15f:
+    case 0x326: case 0x327: case 0x32a: case 0x32b: case 0x344: case 0x345:
+        return KindOf(t->src) == 1 && (KindOf(t->dst) == 6 || KindOf(t->dst) == 2);
+    }
+    return false;
+}
+
+static __forceinline bool AnyOperandsOverlap(Tuple *t)
+{
+    for (Tuple *dst = t->dst; dst; dst = dst->next)
+        for (Tuple *src = t->src; src; src = src->next)
+            if (ItfPartialInterf(dst, src))
+                return true;
+    return false;
+}
+
+// @ 0x100dcb00 open 93% regalloc: the same instructions but for the constants 16 and 0xfff kept in registers and loops the profile did not turn round
 int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
 {
-    if ((1 << t1->kind) & 0x180)
+    if (MemRefMask(t1))
         return 1;
-    if (t3->opcode == 0x529 || t3->opcode == 0x52a)
+    if (IsCallBoundary(t3))
         return 0;
-    if (TLS->field_11cc4 == 0 && t1->kind == 1 && t1->reg && t1->reg->kind == 1) {
+    if (tls_0.state.inSsaPeeps == 0 && t1->kind == 1 && t1->reg && t1->reg->kind == 1) {
         unsigned base = (t1->type.bits >> 12) & 0x1f;
         if (base == 6 || base == 7)
             return 0;
-        tagSYM *inl = t1->inlineOp;
-        if (inl->field_c->field_10 != 0)
+        if (t1->sym->field_c->field_10 != 0)
             return 0;
-        if (inl->kind == 1)
+        if (t1->sym->kind == 1)
             return 0;
         Tuple *def;
         if (!PpSsaFindDef(t1, &def))
             return 0;
-        if (((tagSYM *)def->inlineOp)->kind == 1)
+        if (def->sym->kind == 1)
             return 0;
         if (t2->block != t3->block)
             return 0;
-        return ItfDefInRange(t2, t3->prev, t1) != 0;
+        return !ItfDefInRange(t2, t3->prev, t1);
     }
 
-    int check = 0;
-    switch (t2->opcode) {
-    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15f:
-    case 0x326: case 0x327: case 0x32a: case 0x32b: case 0x344: case 0x345:
-        check = 1;
-        break;
-    case 0x152: case 0x33c: {
-        const TupleType *a = &t2->src->type;
-        const TupleType *b = &t2->dst->type;
-        unsigned abase = (a->bits >> 12) & 0x1f, awidth = a->type & 0xfff;
-        unsigned bbase = (b->bits >> 12) & 0x1f, bwidth = b->type & 0xfff;
-        check = (TupleType::EquivType(*a, g_103e7370) ||
-                 TupleType::EquivType(*a, g_103e736c) ||
-                 TupleType::EquivType(*a, g_103e7368) ||
-                 ((abase == 0xc || abase == 0xd || abase == 0xe) && awidth <= 16)) &&
-                (TupleType::EquivType(*b, g_103e7370) ||
-                 TupleType::EquivType(*b, g_103e736c) ||
-                 TupleType::EquivType(*b, g_103e7368) ||
-                 ((bbase == 0xc || bbase == 0xd || bbase == 0xe) && bwidth <= 16)) &&
-                (t2->type.type & 0xfff) < 16;
-        break;
+    Tuple *from;
+    if (IsRegisterStore(t2)) {
+        from = t2->next;
+    } else if (t1->prev && t2 == t1->prev) {
+        if (AnyOperandsOverlap(t2))
+            return 0;
+        from = t2->next;
+    } else {
+        from = t2;
     }
-    case 0x155: case 0x15a: case 0x33e: case 0x342:
-        check = (t2->type.type & 0xfff) < 16;
-        break;
-    }
-    Tuple *p = t2;
-    if (check && t2->src->kind == 1 && (t2->dst->kind == 6 || t2->dst->kind == 2))
-        p = t2->next;
 
-    Tuple *t3first = t3;
-    tagBLOCK *block = t2->block;
-    if (block == t3->block) {
-        while (t3->opcode != 0x529 && t3->opcode != 0x52a) {
-            if (p == t3 || t3->opcode == 0x51b)
-                return PpSsaDefInRange(p, t3, t1) != 0;
+    tagBLOCK *const &target = t3->block;
+    if (t2->block == target) {
+        while (!IsCallBoundary(t3)) {
+            if (from == t3 || OpcodeOf(t3) == 0x51b)
+                return !PpSsaDefInRange(from, t3, t1);
             t3 = t3->prev;
         }
     }
-    if (PpSsaDefInRange(p, block->last, t1))
+    if (PpSsaDefInRange(from, t2->block->last, t1))
         return 0;
-    if (t3->opcode != 0x51b && !(TLS->field_11cc4 == 0 && IsRenameReg(t1)))
+    if (OpcodeOf(t3) != 0x51b && !(tls_0.state.inSsaPeeps == 0 && IsRenameReg(t1)))
         t3 = t3->prev;
-    if (PpSsaDefInRange(t3first->block->first, t3, t1))
+    if (PpSsaDefInRange(target->first, t3, t1))
         return 0;
-    if (TLS->field_11cc4 != 0) {
-        for (tagBLOCK *q = block->field_0; q; q = q->field_0)
-            q->flags &= ~0x100000;
-        for (tagBLOCK *q = block->next; q; q = q->next) {
-            BitWord *w = &q->dom->words[block->bitNumber >> 6];
-            if (((unsigned)BIT_masks[block->bitNumber & 63] & w->low) |
-                ((unsigned)g_100013b4[block->bitNumber & 63] & w->high))
-                q->flags &= ~0x100000;
+
+    // Clear the visit marks of the blocks the walk may enter.
+    if (tls_0.state.inSsaPeeps != 0) {
+        for (tagBLOCK *b = t2->block->field_0; b; b = b->field_0)
+            b->flags &= ~0x100000;
+        for (tagBLOCK *b = t2->block->next; b; b = b->next) {
+            unsigned bit = t2->block->bitNumber;
+            if (b->dom->words[bit >> 6].bits & BIT_masks[bit & 63])
+                b->flags &= ~0x100000;
         }
     } else {
-        for (tagBLOCK *q = block->field_0; q; q = q->field_0)
-            q->flags &= ~0x100000;
+        for (tagBLOCK *b = t2->block->field_0; b; b = b->field_0)
+            b->flags &= ~0x100000;
     }
-    block->flags |= 0x100000;
-    for (tagARC *arc = t3first->block->arcs; arc; arc = arc->next) {
-        tagBLOCK *child = arc->child;
-        if (child->flags & 0x100000)
+    t2->block->flags |= 0x100000;
+    for (tagARC *arc = target->arcs; arc; arc = arc->next) {
+        if (arc->child->flags & 0x100000)
             continue;
-        if (!PpCanPropagateForwardStep(t1, child))
+        if (!PpCanPropagateForwardStep(t1, arc->child))
             return 0;
     }
     return 1;
 }
 
-struct SsaState {                                       // the thread's SSA state, which starts at offset 8 of its block
-    char pad_0[0x11cc8];
-    Tuple **tuples;                                     // 0x11cc8: def number -> tuple
-    unsigned sets[(0x123e0 - 0x11ccc) / 4];             // 0x11ccc: symbol number -> register set
-    unsigned *members;                                   // 0x123e0
-};
-struct ThreadBlock { char pad_0[8]; SsaState state; };
-extern __declspec(thread) ThreadBlock tls_0;
-
-static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
-static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
-static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
-static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
-static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
-static __forceinline unsigned short WidthOf(Tuple *t) { unsigned short w = t->type.type & 0xfff; __assume(t != 0); return w; }
-static __forceinline bool IsRealReg(Tuple *t) { return t->kind == 1 && t->reg && t->reg->kind == 1; }
 static __forceinline bool NoDef(unsigned def) { return def == -1 || def == 0; }
 
 // Called at every use: the address then stays a lea and one pointer is kept, as in the original.
