@@ -1,0 +1,36 @@
+# StackPack::ComputeLocalLiveness (src/stackpack/liveness.cpp). The branch counts are a model, not the original's profile:
+# about half of the branches have the odds that the original showed while it compiled sample files, the odds of the others
+# (63 of 130) were solved, so that registers and block order come out as in the original. Each inlined helper has a line of
+# its own, one for each place of use (the template argument At or Forward).
+# prio: three variables whose place in the colouring order the model does not give. reg and slot: single pieces and frame
+# elements that c2 would put elsewhere with these counts.
+counts ?ComputeLocalLiveness@StackPack@@IAEXPAUtagFUNC@@@Z entry=100000 fill L4#1=99530/1269225 @7=470 @8=99530 L12#1=501545/867210 L16#1=1368437/6789555 @51=318 @52=1368437 L17#1=5183633/2974359 L19#1=5041419/12655582 @59=142214 @60=5041419 L21#1=7343062/10353939 L26#1=23648/1798009 L26#2=34365/1763644 L28#1=1243871/519773 L41#1=5171887/2821490 @99=11746 @100=5171887 L43#1=2007684/5985693 L50#1=13129/327787 L58#1=63099/277817 L58#2=1542/276275 L58#3=86078/190197 L58#4=190135/62 L78#1=208590/3302655 @179=1341 @180=208590 L80#1=3501081/1688355 @187=10164 @188=3501081 L83#1=2227864/1283381 L92#1=109931/98659 L96#1=239276/3194091 L98#1=2941570/1706599 @231=491797 @232=2941570 L101#1=5601/3427766 L109#1=143817/95459 L111#1=99930/1240450 v@1=2:1821657,4:1108912,6:3657327,3:755166 v@2=2:383009,4:611736,6:623786,3:389153
+counts ?scanIndirectUse@@YIXPAUtagBLOCK@@PAVTuple@@@Z entry=1000000 fill @9=2199381 @10=4737723 @11=28516 @12=4737723 @17=6895172 @18=41932 @21=6110547 @22=784625 @29=163612 @30=621013 @41=127551 @42=493462 @45=325348 @46=168114
+counts ??$pasIndex@$0A@@@YIIPAVTuple@@@Z entry=1000000 fill @1=3657327 @2=1108912
+counts ??$contains@$0A@@@YI_NPAUtagBV@@K@Z entry=1000000 fill @1=22320 @2=21932 @5=44252 @6=318475
+counts ??$findOrInsert@$0A@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=225535 @2=403499 @3=258543 @4=362470 @5=629034 @6=136935
+counts ??$contains@$00@@YI_NPAUtagBV@@K@Z entry=1000000 fill @1=409015 @2=29684 @3=44547 @4=576466 @5=438699 @6=167451
+counts ??$findOrInsert@$00@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=25879 @2=317181 @3=5462 @4=488000 @5=343060 @6=462121 @9=140574 @10=321547
+counts ?scanIndirectDef@@YIXPAUtagBLOCK@@PAVTuple@@@Z entry=1000000 fill @9=1459366 @10=767084 @11=468438 @12=767084 @17=2221366 @18=5084 @21=150 @22=2221216 @29=56814 @30=2164402 @37=1276366 @38=888036
+counts ??$pasIndex@$00@@YIIPAVTuple@@@Z entry=1000000 fill @1=623786 @2=611736
+counts ??$contains@$01@@YI_NPAUtagBV@@K@Z entry=1000000 fill @3=2130432 @4=90784 @13=2441 @14=56814
+counts ??$findOrInsert@$01@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=719315 @2=335378 @3=62636 @4=2101766 @5=1054693 @6=1382451 @9=1375023 @10=7428
+counts ??$findOrInsert@$02@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=303181 @2=5419 @3=315819 @4=1848583 @5=308600 @6=1545402 @9=231151 @10=1314251
+counts ??$recycleWords@$0A@@@YIXPAUtagBV@@@Z entry=1000000 fill @1=1545744 @2=1965501 @9=125443 @10=1840058 @21=3388 @22=902 @23=400 @24=1965101 @25=4290 @26=1961713
+counts ??$merge@$0A@@@YIXPAUtagBV@@0@Z entry=1000000 fill @1=1667697 @2=3521739 @9=1216046 @10=453416 @13=2432 @14=1213614 @17=1213462 @18=152 @25=1765 @26=1214281 @31=1211595 @32=2686
+counts ??$copyWords@$0A@@@YIXPAUtagBV@@0@Z entry=1000000 fill @1=2065143 @2=7942 @3=1456596 @4=2065143 @5=0 @6=2073085 @19=2065143 @20=0
+counts ??$insertAfter@$0A@@@YIPAUtagSBV@@PAUtagBV@@PAU0@1@Z entry=1000000 fill @1=99 @2=2072986
+counts ??$recycleWords@$00@@YIXPAUtagBV@@@Z entry=1000000 fill @1=296084 @2=3137283 @9=262360 @10=2874923 @23=6275 @24=3131008 @25=206092 @26=3027962
+counts ??$merge@$00@@YIXPAUtagBV@@0@Z entry=1000000 fill @1=1172541 @2=3475628 @9=1138007 @10=38053 @13=1032 @14=1136975 @17=1136450 @18=525 @25=3519 @26=1134488 @31=1132219 @32=2269
+counts ??$copyWords@$00@@YIXPAUtagBV@@0@Z entry=1000000 fill @1=3468677 @2=6743 @3=6951 @4=3468677 @5=0 @6=3475420 @19=3468677 @20=0
+counts ?allocateNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1000000 fill @5=6951 @6=3468469
+counts ??$insertAfter@$00@@YIPAUtagSBV@@PAUtagBV@@PAU0@1@Z entry=1000000 fill @1=2184 @2=3473236
+prio ?ComputeLocalLiveness@StackPack@@IAEXPAUtagFUNC@@@Z _op$1#1 86
+prio ?ComputeLocalLiveness@StackPack@@IAEXPAUtagFUNC@@@Z _sym$1#2 123
+prio ?ComputeLocalLiveness@StackPack@@IAEXPAUtagFUNC@@@Z _b$1#4 158
+reg ?ComputeLocalLiveness@StackPack@@IAEXPAUtagFUNC@@@Z _first$1#7 ecx
+reg ?ComputeLocalLiveness@StackPack@@IAEXPAUtagFUNC@@@Z _it$2#4 eax
+reg ?ComputeLocalLiveness@StackPack@@IAEXPAUtagFUNC@@@Z _it$2#7 eax
+slot ?ComputeLocalLiveness@StackPack@@IAEXPAUtagFUNC@@@Z @4 -8
+slot ?ComputeLocalLiveness@StackPack@@IAEXPAUtagFUNC@@@Z @10 -12
+slot ?ComputeLocalLiveness@StackPack@@IAEXPAUtagFUNC@@@Z @12 -12
