@@ -569,7 +569,7 @@ static __forceinline void ClearSymValues()
 }
 
 #pragma optimize("t", on)
-// @ 0x100a42e0 open 84% layout: the profile repeats the call of ItfCSEClearInfo in each branch (ftail and codemotion lines with counts give it); value, the loop counter and sym are in edi in the original
+// @ 0x100a42e0 open 84% regalloc: the original keeps the table offset in edx over the call of IsOpcodeCommutative, which leaves edx alone: it wants a ltcg file with that body; layout: the profile repeats the call of ItfCSEClearInfo in each branch
 void __fastcall ItfCSERefineInfo(tagFUNC *func)
 {
     if (tls_0.mergeAliases)
