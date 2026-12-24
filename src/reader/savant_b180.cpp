@@ -1,5 +1,4 @@
-// Batch 180: SduHoistTuple (sdsu.obj), RdrAddVolatileAssignment (reader.obj) and
-// PtInlThwartedTup (ptinl.obj).
+// Batch 180: RdrAddVolatileAssignment (reader.obj) and PtInlThwartedTup (ptinl.obj).
 //
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
@@ -104,42 +103,6 @@ struct ThreadState {
 };
 extern __declspec(thread) char tls_0[];
 
-// ---- sdsu.obj ----
-
-// @ 0x1015d730 open 92% regalloc: 4 bytes of stack padding (frame:align=pad), the type size kept as a 16-bit mask, and a stack slot swapped; the rare block is laid out hot without the profile
-void __fastcall SduHoistTuple(Tuple *t)
-{
-    Tuple *dst = t->dst;
-    TupleType type = t->type;
-    unsigned size = type.size();
-    Tuple *tmp = 0;
-    unsigned base = type.BaseType();
-    if (base == 6 || base == 7) {
-        ThreadState *state = (ThreadState *)(tls_0 + 8);
-        __assume(state != 0);
-        tmp = Tuple::MakeUserVar(newnametab(state->field_dcc8->field_18, 6, size, 1,
-                                           MEMPOOL_ZERO, 4, 0, 0));
-    } else {
-        tmp = Tuple::MakeTmpVar(dst->type);
-        tmp->sym->field_b |= 4;
-    }
-    Tuple *out;
-    Tuple *use = Tuple::FindUse(t, &out);
-    Tuple::ReplaceDst(t, dst, tmp);
-    Tuple *leaf = Tuple::UseLeaf(tmp);
-    if (out) {
-        leaf->sym = SymMakeEquiv(leaf->sym, out->type, out->type.size(), 0);
-        leaf->type = out->type;
-    }
-    if (use)
-        Tuple::ReplaceSrc(use, out, leaf);
-    else {
-        Tuple::InsertBefore(out, leaf);
-        Tuple::Unlink(out);
-        Tuple::Free(out);
-    }
-}
-
 // ---- reader.obj ----
 
 // @ 0x101a9110 forced 0,1,17,18,2,4,5,3/6,7,8,9,10,11,12,13,14,15,16
@@ -199,9 +162,11 @@ struct tagFUNC {
     tagSYMBOL *symbol;                              // 0x00
 };
 
+// Read through an accessor so that each test of the flags stays a test in memory.
+static __forceinline InlineData *Data(tagFUNC *f) { __assume(f != 0); return f->symbol->inlineData; }
 struct tagINTR_INFO {
-    unsigned attrs;                                 // 0x00
-    char field_4[0x14];                              // 0x04
+    unsigned __int64 attrs;                         // 0x00: tested as 64 bits (`or eax, 0`)
+    int field_8[4];                                 // 0x08
 };
 extern const tagINTR_INFO Intrin_attrs[];
 
@@ -210,13 +175,19 @@ tagSYMBOL *__fastcall GetCandidateEntry(Tuple *);
 bool __fastcall SSGetEEAlwaysPartialInline(tagSYMBOL *);
 int __fastcall PtInlCGCycle(tagCALLGRAPHNODE *, tagCALLGRAPHNODE *, tagCALLGRAPHNODE *);
 
-// @ 0x1017fc30 open 89% regalloc: 4 bytes of stack padding (frame:align=pad), the inline-data flag tests kept as two memory tests, and the intrinsic-attribute test branchy instead of shr/not; the profile's block order differs
+static __forceinline bool IsOtherSymbol(tagSYM *sym)
+{
+    unsigned char k = sym->field_8;
+    return !(k == 4 || k == 3 || k == 5 || k == 6);
+}
+
+// @ 0x1017fc30 forced 0,1,2,3,4,5,33,34,35,43,44,46,47,36,41,42,23,24,25,32,20,21,22,37,38,39,40,45,9,28,26,27,29,30,31~,13,14,16,17,18,19,15/6,7,8,10,11,12; frame align pad; reg t327 eax
 int __fastcall PtInlThwartedTup(tagFUNC *func, Tuple *t, int *flag)
 {
     switch (t->kind) {
     case 0xe:
         if (!PogoMasterFlag.value) {
-            if ((func->symbol->inlineData->field_b2 & 1) || (func->symbol->inlineData->field_b2 & 2)) {
+            if ((Data(func)->field_b2 & 1) || (Data(func)->field_b2 & 2)) {
                 if (InlIsNormalCall(t)) {
                     tagSYMBOL *entry = GetCandidateEntry(t);
                     if (func->symbol == entry)
@@ -236,7 +207,7 @@ int __fastcall PtInlThwartedTup(tagFUNC *func, Tuple *t, int *flag)
         break;
     case 0x12: {
         unsigned n = t->field_48;
-        *flag |= (Intrin_attrs[n].attrs & 0x10) ? 0 : 1;
+        *flag |= !(Intrin_attrs[n].attrs & 0x10);
         switch (n) {
         case 0xd8:
         case 0xdb:
@@ -263,13 +234,8 @@ int __fastcall PtInlThwartedTup(tagFUNC *func, Tuple *t, int *flag)
     if (!(t->flags & 1))
         return 0;
     for (Tuple *d = t->dst; d; d = d->next) {
-        if (d->kind == 2) {
-            unsigned char k = d->sym->field_8;
-            if (k == 4 || k == 3 || k == 5 || k == 6)
-                continue;
-        } else if (!((1 << d->kind) & 0x60)) {
+        if (!(d->kind == 2 && IsOtherSymbol(d->sym)) && !((1 << d->kind) & 0x60))
             continue;
-        }
         *flag = 1;
         return 0;
     }

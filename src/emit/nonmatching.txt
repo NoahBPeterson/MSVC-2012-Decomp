@@ -1,3 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101001c0  open  89% layout: the profile moved the erase loop to the cold area; ours keeps it hot, sinks the ++ after the erase call and keeps `this` in esi where the original has it in edi
-1011ee10  open  40%
+1011ee10  open  84% regalloc: the original keeps `t` in esi, the thread block in ebx over the scan and `count` in memory, c2 gives `count` edi here, `t` ebx, and computes the thread block again; reg and prio of these, spill count, frame align pad and 368 builds of fit do not bring it back; also c2 writes `kind >= 1` as test and jg here

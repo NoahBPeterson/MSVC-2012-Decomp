@@ -31,9 +31,17 @@ struct OptHashSymbol {
 #define OPT_FOLD(x) (((x) >> 16) ^ ((x) & 0xffff))
 
 // Operand kinds 1 and 2: a register or a variable.
-#define OPT_IS_REG_OR_VAR(t) ((1 << (t)->kind) & ((1 << 1) | (1 << 2)))
+static __forceinline int KindMask(const Tuple *t, int kinds)
+{
+    int mask = (1 << t->kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
 
-// @ 0x100ac8c0 open 88% regalloc: the original keeps the operand kind in cl, ours in ebx (one more push); the profile put the call for a symbol's definition in the cold area before allocation, so the kind's range no longer spans a call (forced block order does not move it: c2force refuses reg cl, interferes). The original also computes the kind test twice where ours reuses it; block order and the frame's padding are the profile's
+#define OPT_IS_REG_OR_VAR(t) KindMask(t, 6)
+
+// @ 0x100ac8c0 open 95% regalloc: the original keeps the operand kind in cl, ours in ebx (one more push); the profile put the call for a symbol's definition in the cold area before allocation, so the kind's range no longer spans a call (forced block order does not move it: c2force refuses reg cl, interferes). The original also computes the kind test twice where ours reuses it; block order and the frame's padding are the profile's
 unsigned __fastcall OptHashNode(Tuple *t)
 {
     int h = 0;

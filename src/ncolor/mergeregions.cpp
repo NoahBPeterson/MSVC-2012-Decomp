@@ -1,11 +1,11 @@
-// Joining tuple regions that cover consecutive points on the same block.
+// Join consecutive tuple ranges only when the next block is a control-flow successor.
 struct tagBLOCK {
-    tagBLOCK *field_0;                          // 0
+    tagBLOCK *next;                             // 0
 };
 
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;                        // 0
-    tagNCOLTUPRGN *field_4;                     // 4
+    tagNCOLTUPRGN *prev;                        // 4
     unsigned start;                             // 8
     unsigned end;                               // 0xc
 };
@@ -24,12 +24,12 @@ void __fastcall NColMergeAdjacentRanges(tagNCOLTUPRGN *list)
         unsigned end = list->end;
         if (end + 1 == cur->start) {
             tagBLOCK *block = tls_f64c[tls_f650[end]];
-            tagBLOCK *succ = block->field_0;
+            tagBLOCK *succ = block->next;
             if (NColBlIsSucc(succ, block)) {
                 list->end = cur->end;
                 list->next = cur->next;
                 if (list->next)
-                    list->next->field_4 = list;
+                    list->next->prev = list;
                 continue;
             }
         }

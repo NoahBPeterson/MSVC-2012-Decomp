@@ -91,7 +91,8 @@ __declspec(noinline) void Tuple::set_isGcPtrRef(unsigned char value)
 // Whether the operand is a register or a memory reference.
 static __forceinline int HasSym(Tuple *leaf)
 {
-    int mask = (1 << leaf->kind) & (1 << KIND_REG | 1 << KIND_SYM);
+    unsigned char kind = leaf->kind;
+    int mask = (1 << kind) & (1 << KIND_REG | 1 << KIND_SYM);
     if (!mask)
         return 0;
     return mask;
@@ -120,7 +121,7 @@ static __forceinline bool IsPlainTemp(Tuple *leaf)
     return HasSym(leaf) && leaf->sym->kind == SYM_TEMP && !leaf->sym->definer;
 }
 
-// @ 0x101fd200 open 97% regalloc: with conv Init dead=3, MakeIntrinsic dead=0, Remove dead=1 and frame align pad forced, 5 bytes differ: the original loads variable into eax first, ours into ecx
+// @ 0x101fd200 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad
 void MSILFixMkRefAny(tagFUNC *func)
 {
     TupleType type;

@@ -1,5 +1,7 @@
 // Remaining outline.obj functions, recorded as open pending a byte-exact source.
 #include "fleet/tuple_s062.h"
+#include <string.h>
+#pragma intrinsic(memset)
 
 struct tagFUNC;
 struct tagSYM;
@@ -34,7 +36,32 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagMOD { char field_0[0x2f4]; char scope[0x44]; unsigned attributeCtor; };
-struct OutlineTls { char field_0[0x850]; tagMOD *mod; };
+
+// One entry of the per-thread symbol table.
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;                 // +8
+    char field_9[0x38 - 9];
+    unsigned char nestDepth;            // +0x38: the block nesting depth of a local
+    char field_39[0x64 - 0x39];
+};
+struct SymChunk {
+    SymChunk *next;
+    tagSYM *end;
+    unsigned field_8;
+    tagSYM items[1];                    // +0xc
+};
+struct SymTable { char field_0[0x10]; SymChunk *head; };
+struct OutlineTls {
+    char field_0[0x850];
+    tagMOD *mod;                        // +0x850
+    char field_854[0x11534 - 0x854];
+    SymTable *symbols;                  // +0x11534
+    char field_11538[0x11570 - 0x11538];
+    tagBLKNEST *nestRoot;               // +0x11570
+    tagBLKNEST **nestLookup;            // +0x11574: the nest node of every block number
+    int field_11578;
+};
 extern __declspec(thread) OutlineTls tls_0;
 extern const unsigned short g_1002a6b0[];
 
@@ -85,12 +112,6 @@ void __fastcall OtlSplitSymtabCallbackRewrite(tagSYMWALKDATA *d)
     (void)d;
 }
 
-// @ 0x101defe0 open frame: the original realigns the stack with 'and esp,0xfffffff8'; not reproduced
-void __fastcall OtlPrepareOutlinePass(tagFUNC *f)
-{
-    (void)f;
-}
-
 // One node of the debug-scope list: a nesting level and the neighbours.
 struct DebugScope {
     unsigned short level;
@@ -103,13 +124,14 @@ struct DebugScope {
 struct tagBLKNEST {
     tagBLKNEST *next;
     tagBLKNEST *child;
-    char pad_8[4];
-    tagBLKNEST *field_c;
+    tagBLKNEST *lastChild;
+    tagBLKNEST *field_c;                // the parent
     Tuple *field_10;
     Tuple *field_14;
-    int field_18;
+    int field_18;                       // the nesting depth
     DebugScope *first_scope;
     DebugScope *last_scope;
+    unsigned char flag;                 // +0x24
 };
 
 struct tagBLOCK {
@@ -128,7 +150,83 @@ struct tagFUNC {
     DebugScope *scopes;                 // +0x28
 };
 
-// @ 0x101dfae0 open 96% regalloc: the original saves ebx/esi before the first test (shrinkwrap off gives that) and stores the two zeros with and [mem], 0 where this build keeps 0 in edi
+// The symbols a block-begin tuple declares.
+struct SymList {
+    SymList *next;
+    tagSYMBOL *symbol;
+};
+
+tagSYM *__fastcall SSGetBESym(tagSYMBOL *);
+void __fastcall OtlFillBlkNestLookup(tagBLKNEST *);
+
+// The block number kept in a block tuple.
+#define NEST_INDEX(t) (*(unsigned short *)&(t)->field_24)
+
+// @ 0x101defe0 open 84% regalloc: with frame align on and reg t514 eax (the thread block base) bag 12 is left: the original keeps depth's first value 1 in ebx and stores bl/ebx where this build stores the constant
+// Builds the tree of nested blocks of the function, numbers the block tuples and records
+// the nesting depth of every local declared in a block.
+void __fastcall OtlPrepareOutlinePass(tagFUNC *f)
+{
+    DebugScope *scope = 0;
+    int depth = 1;
+    for (SymChunk *chunk = tls_0.symbols->head; chunk; chunk = chunk->next)
+        for (tagSYM *s = chunk->items; s < chunk->end; ++s)
+            if (s->kind != 0x10 && s->kind == 4)    // both tests are in the original
+                s->nestDepth = depth;
+    if (f->scopes)
+        scope = f->scopes->next;
+    tagBLKNEST root;
+    memset(&root, 0, sizeof(root));
+    root.flag = 0;                      // stored again after the clear, as in the original
+    tls_0.field_11578 = -1;
+    unsigned count = 0;
+    root.field_18 = depth;
+    tagBLKNEST *current = &root;
+    for (Tuple *t = f->graph->first->first; t; t = t->next) {
+        if (t->kind != 0x16)
+            continue;
+        if (t->opcode == 0x598) {
+            NEST_INDEX(t) = ++count;
+            tagBLKNEST *node = (tagBLKNEST *)getmem(8, sizeof(tagBLKNEST));
+            node->field_18 = ++depth;
+            node->field_c = current;
+            node->field_10 = t;
+            node->flag = current->flag;
+            if (t->prev->kind == 0x14 && (t->prev->opcode == 0x56d || t->prev->opcode == 0x57d))
+                node->flag = 1;
+            if (!current->child)
+                current->child = node;
+            else
+                current->lastChild->next = node;
+            current->lastChild = node;
+            for (SymList *l = (SymList *)t->field_28; l; l = l->next)
+                if (SSGetBESym(l->symbol))
+                    SSGetBESym(l->symbol)->nestDepth = depth;
+            if (scope) {
+                if (t->field_2c) {
+                    ((DebugScope *)t->field_2c)->prev = scope;
+                    scope = (DebugScope *)t->field_2c;
+                }
+                node->first_scope = scope;
+            }
+            current = node;
+        } else if (t->opcode == 0x599) {
+            NEST_INDEX(t) = ++count;
+            depth--;
+            current->last_scope = scope;
+            current->field_14 = t;
+            current = current->field_c;
+        } else if (t->opcode == 0x59a) {
+            tls_0.field_11578 = t->field_28;
+        }
+    }
+    tls_0.nestRoot = root.child;
+    root.child->field_c = 0;
+    tls_0.nestLookup = (tagBLKNEST **)getmem(8, (count + 1) * sizeof(tagBLKNEST *));
+    OtlFillBlkNestLookup(tls_0.nestRoot);
+}
+
+// @ 0x101dfae0 forced shrinkwrap off; recalc k0 on
 void __fastcall OtlSplitDebugInfo(tagFUNC *a, tagFUNC *b, tagBLKNEST *nest)
 {
     if (a->scopes == 0)

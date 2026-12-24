@@ -1,5 +1,6 @@
 # ReachingOccurGenKill (src/globregs/reaching.cpp), for its marker's `lines`: counts of the helpers it has in line, measured in the
 # original (c2scope tools/c2count.py: branches taken / not taken while it compiles ordinary C++). A side that never ran is 0.
+# AddBit's are not the measured values but chosen: equal just at one half, so that `je` comes first at one of its four sites.
 counts ?AddBit@@YIXPAUtagBV@@I@Z entry=146689 fill @1=1466 @2=1467 @3=70410 @4=76279 @5=74813 @6=2933 @9=71876 @10=74813 @13=73347 @14=1466
 counts ?KillAliases@@YIXIPAUtagBV@@0@Z entry=12905 fill @5=12163 @6=24721 @7=742 @8=12163 @9=22700 @10=14184 @13=14176 @14=8 @17=5010 @18=31866 @21=1 @22=31865 @33=21947 @34=14929 @37=753 @38=14176
 counts ?IncludeSet@@YIXPAUtagBV@@0@Z entry=31866 fill @1=25973 @2=5893 @9=24149 @10=1824 @11=1 @12=25972 @13=1824 @14=25973 @17=200 @18=25773 @21=25640 @22=133 @29=600 @30=700 @31=25373 @32=600

@@ -1,30 +1,17 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10044780  open  91% layout: whole body present; the profiled original orders the blocks differently (its rare IsUncondBranch/getmem paths are out of line) and keeps other register homes, and its frame has one unused padding slot
-10044900  open  94% layout: whole body present; the profiled original orders the splice path out of line and homes blk/dup in the opposite registers, and its frame has one unused padding slot
 10044c30  open  87%
 1006f2d0  open  81% regalloc: the thread-state pointer and func swap registers (ebx/esi), so the prologue and every TLS reload differ; the variable-size fill of setAllBits stays a copy loop, not rep movsd
-1007a910  open  80% regalloc: the original keeps t in eax and spills it, with the const-info entry in edx; this build carries 4 bytes of stack padding and a different register order, and the profile's cold piece is not reproduced
 100825e0  open  86% other: the 2005 source's `jump done` skips the second parameter check; without jump c2 merges the two checks, so the second shift sequence is lost. Registers also differ (no whole-program knowledge of the callees), and the InlBenefit third argument is f reloaded from the frame instead of the entry kept in ecx.
 100f4610  open  82% regalloc: the original keeps the sorted-list head in ebx and the insertion hint in edi; this build needs an 8-byte larger frame and other registers, and the profile's cold piece is not reproduced
 100ffe40  open  51% layout: the profile puts the Obj_name==0 path at the end; ours falls into it, and the frame is not 8-aligned
 10170d30  open  88% regalloc: the original keeps t in ebx and the old type in esi; this build swaps them and spills one value fewer (a 0x10 frame against 0x18)
-1017d2e0  open  95% regalloc: the original keeps t in ebx and defs in a stack slot, this build keeps defs in ebx and t in edi, and its 0x1c frame puts the SbvNextEx cursor at -0x1c where the original has -0x18; the profile's cold piece is not reproduced
-1017d4f0  open  90%
-1017d5c0  open  93% layout: the profile moves the first split and the block-list allocation into the cold area and numbers the stack slots differently (entry at [ebp-4], changed at [ebp-8], p at [ebp-0x10], next at [ebp-0x18])
-1017d850  open  93% regalloc: the original loads the leaf kind into al before testing 3 and keeps the phase-1 bit set out of line; ours compares memory and inlines it
-1017da80  open  78% regalloc: first half reconstructed from the 2005 reference; the opcode range check, symbol kind tests and the tTrue/tFalse insertion differ in layout and registers (500 vs 522 hot bytes)
-1017dd90  open  94% layout: the profiled switch compares the operand kind 2 first; this build compares 1 first, and the entry block sits last
+1017da80  open  84% other: the original reads sym->kind from memory for each of its four tests and source->next again for the swapped operands; volatile reads give that, but then the slots of use, taken and notTaken are no longer shared. The rest is registers (conv PtInlAssertExpr dead 3, known edi, sym esi, operand ebx) and block order
+1017dd90  open  96% layout: the profiled switch compares the operand kind 2 first, this build 1 first (switch weights change nothing, a v@1 histogram makes c2 drop the profile, and ifs lose the copy in al); with counts entry=1000 fill and speed off also one reload of defs too many
 1017dfb0  open  81%
-1017e0e0  open  93%
 1017e2c0  open  88%
-1017e380  open  92% regalloc: frame 0x18 vs 0x14 and different slot assignment for list/f/tls (the original keeps list at [ebp-0x10], f at [ebp-8], tls at [ebp-0xc]), a/b land in ebx/edi here vs ebx/slot there, and the Pogo remap path is a guess 92%
 1017e4c0  open  85% frame: original aligns ESP to eight (frame align on) and the profile moved the dtor-run blocks to the cold area; the 2005-based reconstruction also differs in the moveEh case set
-1017e630  open  90% regalloc: f and list land in different registers, the TLS base is read in another form, and the profile block order differs
-1017e860  open  68% frame: the original has `and esp,-8` (8-byte aligned frame, a 64-bit temporary) plus profile-moved cold blocks; opcode switch, flag sets and operand rewrite are in place
+1017e630  open  93% regalloc: with registers forced, left are the first loop (the original keeps its list head in ecx and copies it to ebx inside the loop), a few temporaries around it, and the slot of `entries`, which `defined` shares there
 1017ec90  open  80% regalloc: the frame is 0x28 against 0x30 and the spill/register choices of the formals and sorted-symbol loops differ; the profile block order differs too
-1017f150  open  72%
 1017f730  open  85%
-1017fb10  open  95% layout: the profiled order puts the kind-0x11 block and the tail out of line, and block/tuple sit in each other's registers
-10180100  open  2% other: only the opening MakeCall block is ported from the 2005 source
-10180760  open  94% frame: the original has a fifth stack slot and saves esi at entry; ours shrink-wraps it and keeps the counter in a register
-101a6670  open  92% layout: the profile puts case 9 after the dispatch and cases 3, 4 and 7 behind the loop; case 9 keeps the symbol in edi and reloads its offset after the assert
+10180100  open  94% regalloc: every block is there; func and block want edi and ebx, and the original tests for the end of the sorted list at the top of the loop only
+10180760  open  96% regalloc: with counts entry=1000 fill L3#1=1/10, speed off, shrinkwrap off and reg _n$1#1 eax one instruction is left: the original loads leaf->sym into eax and copies it to ebx, ours loads ebx (a second variable, an accessor, a volatile read and a barrier do not bring the copy)

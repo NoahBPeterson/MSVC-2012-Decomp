@@ -1,186 +1,218 @@
 // build: ltcg
-// mulshift.obj, codew.obj and warn.obj pieces (batch 141).
-#include "symtab.h"
-#include "tuple.h"
-
-// ---------------------------------------------------------------------------
-// MsFindSequence (mulshift.obj): the cheapest multiply/shift sequence for a
-// constant, memoised in the node that MsLookup keeps for it.
-
-enum MulOp { MUL_NONE = 0, MUL_2 = 2, MUL_3 = 3, MUL_4 = 4 };  // the option numbers of the arms below
-
-struct msnode {
-    msnode *previous;                               // 0x00
-    __int64 value;                                  // 0x08
-    unsigned cost;                                  // 0x10
-    MulOp op;                                       // 0x14
-    msnode *next;                                   // 0x18
-};
-
-msnode *MsLookup(msnode **table, __int64 value);
-MulOp MsFindLea(__int64 factor);
-void MsTryOption(__int64 value, msnode *node, MulOp op, __int64 divisor);
-__int64 MsMakeOdd(__int64 n, __int64 *shift);
-
-msnode *__fastcall MsFindSequence(__int64 value, unsigned cost);
-
-// ---------------------------------------------------------------------------
-// WvmEmitEITForEH (codew.obj): emits the EIT record of every exception clause
-// of a method into a data buffer.
-
-struct DATABUF;
+// The exception table of a method with C++ handlers (codew.obj) and a check of the uninitialised-variable warning
+// (warn.obj).
+struct tagFUNC;
+struct tagSYMBOL;
 struct tagCILMETASCOPE;
-extern const unsigned short g_1001abfc[];
-unsigned long IMetaClassToken(tagCILMETASCOPE *scope, const unsigned short *name);
-void WvmEmitEITHeader(unsigned count, DATABUF *buf);
-long __fastcall WvmCoGetLabelOffset(Tuple *tuple);
-void __fastcall WvmEmitEITRecord(unsigned long a, unsigned long b, unsigned long c, unsigned long d,
-                                 unsigned long e, unsigned long f, int handler, tagSYMBOL *sym,
-                                 DATABUF *buf);
+struct DATABUF;
+struct tagSYM;
 
-// One clause of the method's EH table: the label tuples of its try, handler and
-// filter, a kind, and the next clause.
-struct EitEntry {
-    Tuple *field_0;
-    Tuple *field_4;
-    Tuple *field_8;
-    int field_c;
-    EitEntry *field_10;
+class TupleType {
+public:
+    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
 };
-extern __declspec(thread) EitEntry *tls_1241c;
-extern __declspec(thread) unsigned tls_12424;
+class Tuple {
+public:
+    char field_0[8];
+    int opcode;                                     // 0x08
+    unsigned char kind;                             // 0x0c
+    char field_d[3];
+    TupleType type;                                 // 0x10
+    char field_14[4];
+    long offset;                                    // 0x18: a label's offset in the code
+    char field_1c[8];
+    union { Tuple *field_24; tagSYM *sym; };        // 0x24
+    char field_28[4];
+    Tuple *label;                                   // 0x2c
+    char field_30[4];
+    Tuple *dst;                                     // 0x34
+    static Tuple *FindUse(Tuple *t, Tuple **iterator);
+};
 
-// The tuple chain of a typed clause: a symbol tuple with a label tuple at 0x10.
-struct ClauseNode {
-    char field_0[0x18];
-    long field_18;                                  // a code offset
-    char field_1c[0x10];
-    ClauseNode *field_2c;
+// ---- codew.obj ----
+
+struct EitTry {
+    char field_0[0x34];
+    Tuple *start;                                   // 0x34
+    char field_38[4];
+    Tuple *end;                                     // 0x3c
 };
-struct ClauseSym {
+struct EitCatch {
     char field_0[0xc];
-    tagSYMBOL *field_c;
-    ClauseNode *field_10;
-    ClauseNode *field_1c;
+    tagSYMBOL *type;                                // 0x0c
+    Tuple *start;                                   // 0x10
+    char field_14[8];
+    Tuple *end;                                     // 0x1c
     char field_20[4];
-    ClauseNode *field_24;
+    Tuple *filter;                                  // 0x24
 };
-struct ClauseAux {
+struct EitFinally {
     char field_0[4];
-    ClauseNode *field_4;
+    Tuple *start;                                   // 0x04
     char field_8[4];
-    ClauseNode *field_c;
+    Tuple *end;                                     // 0x0c
 };
 struct EitClause {
-    ClauseSym *field_0;
+    EitCatch *handler;                              // none: a finally clause
     char field_4[4];
-    ClauseAux *field_8;
+    EitFinally *finally;                            // 0x08
     char field_c[4];
-    Tuple *field_10;
+    EitTry *guarded;                                // 0x10
+};
+// One clause: a record of the region, or three labels when separate is set.
+struct EitEntry {
+    union { EitClause *clause; Tuple *tryStart; };
+    Tuple *handlerStart;
+    Tuple *handlerEnd;
+    int separate;
+    EitEntry *next;
 };
 
-// @ 0x100c4940 open 88% regalloc: the original keeps the thread state in esi and shares one slot between two record arguments; this build has a 4-byte larger frame
-void __fastcall WvmEmitEITForEH(tagFUNC *func, long offset, DATABUF *buf)
+struct tagMOD {
+    char field_0[0x2f4];
+    char scope[4];                                  // 0x2f4: a tagCILMETASCOPE
+};
+
+// The part of the compiler's thread state that this file reads. One struct, because the file is linked by itself and the
+// link gives every thread-local name the next 16 bytes.
+struct ThreadState {
+    char field_60[0x850 - 0x60];
+    tagMOD *module;                                 // 0x850
+    char field_854[0x1241c - 0x854];
+    EitEntry *clauses;                              // 0x1241c
+    char field_12420[4];
+    unsigned clauseCount;                           // 0x12424
+};
+extern __declspec(thread) ThreadState tls_60;
+
+unsigned long IMetaClassToken(tagCILMETASCOPE *scope, const unsigned short *name);
+void WvmEmitEITHeader(unsigned count, DATABUF *buf);
+void WvmEmitEITRecord(unsigned long kind, unsigned long tryStart, unsigned long tryEnd, unsigned long handlerStart,
+                      unsigned long handlerEnd, unsigned long token, int isClass, tagSYMBOL *type, DATABUF *buf);
+
+// As in labeloffset.cpp: the caller relies on edx being kept.
+__declspec(noinline) long WvmCoGetLabelOffset(Tuple *tuple)
 {
-    (void)func;
-    WvmEmitEITHeader(tls_12424, buf);
-    offset += 0xc;
-    EitEntry *entry = tls_1241c;
-    while (entry) {
-        unsigned long a, b, c, d, e, f, handler, sym;
-        if (entry->field_c) {
-            a = 4;
-            b = WvmCoGetLabelOffset(entry->field_0) - offset;
-            c = d = WvmCoGetLabelOffset(entry->field_4) - offset;
-            e = WvmCoGetLabelOffset(entry->field_8) - offset;
-            f = IMetaClassToken((tagCILMETASCOPE *)((char *)tls_850 + 0x2f4), g_1001abfc);
-            handler = 1;
-            sym = 0;
+    Tuple *label;
+    if (tuple->kind == 0x1a)
+        label = tuple->label;
+    else
+        label = tuple->field_24;
+    return label->offset;
+}
+
+static __forceinline unsigned long ClassToken()
+{
+    return IMetaClassToken((tagCILMETASCOPE *)tls_60.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
+}
+
+// @ 0x100c4940 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; counts entry=1000 bi@5.0=0:0:0 fill; speed off; reg _offset$1 ebx; reg _entry$1 edi; slot _tryEnd$1$2915 -28; slot _handlerEnd$1$2917 -4
+void WvmEmitEITForEH(tagFUNC *, long offset, DATABUF *buf)
+{
+    WvmEmitEITHeader(tls_60.clauseCount, buf);
+    offset += 12;
+    for (EitEntry *entry = tls_60.clauses; entry; entry = entry->next) {
+        unsigned long kind, tryStart, tryEnd, handlerStart, handlerEnd, token;
+        int isClass;
+        tagSYMBOL *type;
+        if (entry->separate) {
+            kind = 4;
+            tryStart = WvmCoGetLabelOffset(entry->tryStart) - offset;
+            tryEnd = WvmCoGetLabelOffset(entry->handlerStart) - offset;
+            handlerStart = tryEnd;
+            handlerEnd = WvmCoGetLabelOffset(entry->handlerEnd) - offset;
+            token = ClassToken();
+            type = 0;
+            isClass = 1;
         } else {
-            EitClause *clause = (EitClause *)entry->field_0;
-            Tuple *p = clause->field_10;
-            c = (unsigned long)p;                   // the label tuple sits in the first argument's slot until it is overwritten
-            b = WvmCoGetLabelOffset(p->dst) - offset;
-            ClauseSym *q = clause->field_0;
-            if (!q) {
-                f = IMetaClassToken((tagCILMETASCOPE *)((char *)tls_850 + 0x2f4), g_1001abfc);
-                sym = 0;
-                c = d = clause->field_8->field_4->field_18 - offset;
-                a = 2;
-                e = clause->field_8->field_c->field_2c->field_18 - offset;
-                handler = 1;
-            } else {
-                if (q->field_24) {
-                    f = q->field_24->field_2c->field_18 - offset;
-                    sym = 0;
-                    handler = 0;
-                    a = 1;
+            EitClause *clause = entry->clause;
+            EitTry *guarded = clause->guarded;
+            tryStart = WvmCoGetLabelOffset(guarded->start) - offset;
+            EitCatch *handler = clause->handler;
+            if (handler) {
+                if (handler->filter) {
+                    kind = 1;
+                    token = handler->filter->label->offset - offset;
+                    isClass = 0;
+                    type = 0;
                 } else {
-                    f = 0;
-                    sym = (unsigned long)q->field_c;
-                    handler = 1;
-                    a = 0;
+                    token = 0;
+                    kind = 0;
+                    isClass = 1;
+                    type = handler->type;
                 }
-                c = WvmCoGetLabelOffset((Tuple *)p->field_3c) - offset;
-                d = q->field_10->field_18 - offset;
-                e = q->field_1c->field_2c->field_18 - offset;
+                tryEnd = WvmCoGetLabelOffset(guarded->end) - offset;
+                handlerStart = handler->start->offset - offset;
+                handlerEnd = handler->end->label->offset - offset;
+            } else {
+                EitFinally *finally = clause->finally;
+                token = ClassToken();
+                kind = 2;
+                type = 0;
+                isClass = 1;
+                tryEnd = finally->start->offset - offset;
+                handlerStart = tryEnd;
+                handlerEnd = finally->end->label->offset - offset;
             }
         }
-        WvmEmitEITRecord(a, b, c, d, e, f, handler, (tagSYMBOL *)sym, buf);
-        entry = entry->field_10;
+        WvmEmitEITRecord(kind, tryStart, tryEnd, handlerStart, handlerEnd, token, isClass, type, buf);
     }
 }
 
-// ---------------------------------------------------------------------------
-// WrnIsMMIntrinApparentlyLegalUseBeforeDef (warn.obj): whether a use of a
-// multimedia intrinsic before its definition is apparently legal.
+// ---- warn.obj ----
 
 struct tagSYM {
     char field_0[0xc];
     tagSYM *root;                                   // 0x0c
     char field_10[8];
     Tuple *definition;                              // 0x18
-    int field_1c;
-    int field_20;
+    char field_1c[8];
     int size;                                       // 0x24
     int offset;                                     // 0x28
 };
 
-int __fastcall WrnIsPackedBitfieldIntrin(Tuple *t);
-int __fastcall WrnIsMMIntrinProvidesDefOfArg(Tuple *t, Tuple *arg);
+int WrnIsPackedBitfieldIntrin(Tuple *t);
+int WrnIsMMIntrinProvidesDefOfArg(Tuple *t, Tuple *arg);
 
-// @ 0x100faa00 open 88% layout: the original's rare blocks are moved to a cold piece and its prologue saves every register; this build keeps them in line and puts the first use in edi
-int __fastcall WrnIsMMIntrinApparentlyLegalUseBeforeDef(Tuple *t, Tuple *b)
+static __forceinline unsigned short SizeOf(Tuple *t)
 {
-    if (t->opcode != 0x50d && t->opcode != 0x524)
+    __assume(t != 0);
+    return (unsigned short)t->type.bits & 0xfff;
+}
+static __forceinline int Overlap(tagSYM *a, tagSYM *b)
+{
+    if (a->root != b->root)
         return 0;
-    unsigned short size = (unsigned short)t->type.bits & 0xfff;
-    unsigned base = t->type.BaseType();
-    if (base == 0xf || (base == 0xc && size <= 0x10) || (base == 0xd && size <= 0x10) ||
-        (base == 0xe && size <= 0x10)) {
-        Tuple *use;
-        Tuple *u = Tuple::FindUse(t, &use);
-        if (u->kind != 0x12)
-            return 0;
-        Tuple *walk = u;
-        int flag = WrnIsPackedBitfieldIntrin(u);
-        Tuple *dst;
-        for (;;) {
-            dst = walk->dst;
-            if (!dst || !((1 << dst->kind) & 6) || !dst->sym->definition)
-                break;
-            walk = Tuple::FindUse(walk, 0);
-            if (WrnIsPackedBitfieldIntrin(u))
-                flag = 1;
+    return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
+}
+
+// Whether a use of a multimedia intrinsic's result before its definition is apparently legal.
+// @ 0x100faa00 forced 0,1,7,9,10,22,3,4,5,6/8,21,23,24,2,11,12,15,16,17,25,26,13,18,19,20,27,28,29,30,31,14; counts entry=1000 bi@61.0=0:0:0 fill; speed off; reg _packed$1 ebx; reg _last$1 edi
+int WrnIsMMIntrinApparentlyLegalUseBeforeDef(Tuple *t, Tuple *var)
+{
+    if (t->opcode == 0x50d || t->opcode == 0x524) {
+        unsigned base = (t->type.bits >> 12) & 0x1f;
+        if (base == 0xf || (base == 0xc && SizeOf(t) <= 16) || (base == 0xd && SizeOf(t) <= 16) ||
+            (base == 0xe && SizeOf(t) <= 16)) {
+            Tuple *argument;
+            Tuple *use = Tuple::FindUse(t, &argument);
+            if (use->kind == 0x12) {
+                int packed = WrnIsPackedBitfieldIntrin(use);
+                Tuple *last = use;
+                Tuple *dst;
+                for (;;) {
+                    dst = last->dst;
+                    if (!dst || !((1 << dst->kind) & 6) || !dst->sym->definition)
+                        break;
+                    last = Tuple::FindUse(last, 0);
+                    if (WrnIsPackedBitfieldIntrin(use))
+                        packed = 1;
+                }
+                if (packed && dst && dst->kind == 2 && Overlap(dst->sym, var->sym))
+                    return 1;
+                return WrnIsMMIntrinProvidesDefOfArg(use, argument) != 0;
+            }
         }
-        if (flag && dst && dst->kind == 2) {
-            tagSYM *s = dst->sym;
-            tagSYM *sym = b->sym;
-            if (s->root == sym->root &&
-                (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
-                return 1;
-        }
-        return WrnIsMMIntrinProvidesDefOfArg(u, use) != 0;
     }
     return 0;
 }

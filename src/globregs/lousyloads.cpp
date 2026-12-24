@@ -35,13 +35,18 @@ struct tagLOOP {
     unsigned char flags;
 };
 
+static __forceinline tagBV *NewLoopSet()
+{
+    tagBV *set = BvAllocPbv(tagMEMPOOL_9);
+    set->pool = tagMEMPOOL_9;
+    return set;
+}
+
 // @ 0x1016b740 forced 0,11,12,1,3,4,5,6,7,8,9,10,2; frame align on
 void __fastcall GrgAvoidLousyLoadsInLoops(tagFUNC *func, tagLOOP *loop)
 {
-    tagBV *seen = BvAllocPbv(tagMEMPOOL_9);
-    seen->pool = 9;
-    tagBV *loads = BvAllocPbv(tagMEMPOOL_9);
-    loads->pool = 9;
+    tagBV *seen = NewLoopSet();
+    tagBV *loads = NewLoopSet();
     for (; loop; loop = loop->next) {
         if (loop->child)
             GrgAvoidLousyLoadsInLoops(func, loop->child);

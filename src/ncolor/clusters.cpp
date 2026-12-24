@@ -24,7 +24,7 @@ struct AllocatorTls {
 };
 __declspec(thread) AllocatorTls tls_0;
 
-// @ 0x10188ac0 open 90% regalloc: the original keeps dest in edx and the head in edi. With dest first in the allocation order the loop still hoists the TLS slot table address and reverses base and index.
+// @ 0x10188ac0 open 90% regalloc: forced with speed off, counts entry=1000 L18#1=1/99 L19#1=99/1 L21#1=55/45 fill, cse L0#4 off, reg t325 ecx, spill t336, prio t348 last, only the loop over the slots differs: the original has the TLS block in ebx and the table in edi and addresses it as edi+eax, ours has them the other way round and eax first
 tagNCOLCLUSTER *NColMergeClusters(tagNCOLCLUSTER *head, tagNCOLCLUSTER *dest,
                                   unsigned block, int atStart)
 {

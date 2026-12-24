@@ -80,12 +80,11 @@ unsigned long IMetaCopySig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const uns
     return size;
 }
 
-// @ 0x101ee8d0 forced frame align pad; reg _at$1 edi; reg _used$GSCopy$1 ebx; reg _sig$GSCopy$1 esi; reg _n$1 esi; reg _left$1 esi; prio _left$1 first; prio _n$1 first; order 0 10 < 8
+// @ 0x101ee8d0 forced frame align pad; reg t232 esi
 unsigned long IMetaCopyMethodSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
                                  const unsigned char **out, unsigned long size, unsigned long *used)
 {
     unsigned char buffer[2000];
-    const unsigned char *volatile kept = sig;   // volatile: read from memory at each type, as the original does
     unsigned long convention = 0;
     unsigned long count;
     VERIFY_AT(0xbb4, size <= 1000);
@@ -100,19 +99,15 @@ unsigned long IMetaCopyMethodSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, con
     if (convention == 10) {                     // instantiation
         at += CorSigUncompressData(sig + at, &count);
         *used += CorSigCompressData(10, buffer + *used);
-        unsigned long n = count;
-        while (n--)
-            at += IMetaCopyTypeSig(to, from, kept + at, buffer, size - at, used);
-        count = n;
-        sig = kept;
+        while (count--)
+            at += IMetaCopyTypeSig(to, from, sig + at, buffer, size - at, used);
     }
     at += CorSigUncompressData(sig + at, &count);
     *used += CorSigCompressData(convention, buffer + *used);
     if (convention != 7)                        // local variables have no return type
-        at += IMetaCopyTypeSig(to, from, kept + at, buffer, size - at, used);
-    unsigned long left = count;                 // the types of the parameters or locals
-    for (; left; left--)
-        at += IMetaCopyTypeSig(to, from, kept + at, buffer, size - at, used);
+        at += IMetaCopyTypeSig(to, from, sig + at, buffer, size - at, used);
+    while (count--)
+        at += IMetaCopyTypeSig(to, from, sig + at, buffer, size - at, used);
     VERIFY_AT(0xbe0, at == size);
     *out = (unsigned char *)getmem(8, *used);
     memcpy((void *)*out, buffer, *used);

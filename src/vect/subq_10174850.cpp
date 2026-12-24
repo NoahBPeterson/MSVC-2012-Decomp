@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x10174850 open 98% other: the original's _Xlength_error block is a cold piece folded into 0x100cef40's, so it is outside this function's recorded bytes; with layout:*/1 forced it matches except that cold piece count
+// @ 0x10174850 open 98% layout: with layout:0,2,4,7,8,3,9,21,22,10,15,17,19,20,5,6,11,16,12,14,18,13/1 forced only the _Xlength_error block differs: the original's is 0x102bf086 (12 bytes), folded with 0x100cef40's, and data/functions.csv lists that cold piece only there
 // std::_Tree<std::_Tmap_traits<int, std::pair<Tuple *, Tuple *>, std::less<int>,
 //     UTCPoolAllocator<33, std::pair<int, std::pair<Tuple *, Tuple *> > >, false> >::_Insert_at
 // from vect.obj, instantiated for pair<const int, pair<Tuple*,Tuple*>>& and a node pointer.

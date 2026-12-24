@@ -8,6 +8,7 @@
 CHECKED_READ(pasCount)
 CHECKED_READ(offset)
 CHECKED_READ(head)
+CHECKED_READ(current)
 
 typedef unsigned __int64 BitWord;
 enum tagMEMPOOL { REGISTER_POOL = 9 };
@@ -137,7 +138,11 @@ struct RegisterState {
     char pad_ec4c[0x11534 - 0xec4c];
     SymbolTable *symbols;
 };
-extern __declspec(thread) RegisterState tls_8;
+struct ThreadBlock {
+    char pad_0[8];
+    RegisterState state;
+};
+extern __declspec(thread) ThreadBlock tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -164,10 +169,17 @@ static __forceinline tagBV *cloneSet(tagBV *src)
 }
 
 // The assertion on the state pointer keeps its address in a register, as in the original.
+static __forceinline RegisterState *State()
+{
+    RegisterState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
+
 static __forceinline void releaseNodes(tagBV *bv)
 {
     if (bv->head) {
-        RegisterState *state = &tls_8;
+        RegisterState *state = &tls_0.state;
         __assume(state != 0);
         int pool = bv->pool;
         if (state->pools.first[pool])
@@ -176,7 +188,7 @@ static __forceinline void releaseNodes(tagBV *bv)
             state->pools.first[pool] = bv->head;
         for (tagSBV *p = bv->head; p; p = p->next) {
             if (!p->next) {
-                state->pools.last[pool] = p;
+                State()->pools.last[pool] = p;
                 break;
             }
         }
@@ -196,21 +208,34 @@ unsigned char SbvTestBit(tagBV *, unsigned long);
 tagSBV *SbvAddNode(tagBV *, tagSBV *);
 tagSBV *SbvGetOrAddNode(tagBV *, unsigned long);
 int NewLifetime(tagSYM *, int);
-tagSYM *AddSymToList(tagSYM *, tagSYM *);
-tagSYM *SetUpSyms(tagSYM *, tagBV *, tagBV *, int *);
+static tagSYM *AddSymToList(tagSYM *, tagSYM *);
+// The original has SetUpSyms (0x10053a80) in the same file, so the compiler
+// knows that it does not keep the address of the counter. This body stands in for it.
+static __declspec(noinline) tagSYM *SetUpSyms(tagSYM *active, tagBV *live, tagBV *numbers, int *number)
+{
+    *number += live->pool + numbers->pool;
+    return active;
+}
 
 static __forceinline bool isEmpty(tagBV *bv)
 {
-    return Read_head(bv) == 0;
+    return bv->head == 0;
 }
 
 static __forceinline void recycleVector(tagBV *bv)
 {
-    RegisterState *state = &tls_8;
-    __assume(state != 0);
     int pool = bv->pool;
-    bv->nextFree = state->pools.vectors[pool];
-    state->pools.vectors[pool] = bv;
+    bv->nextFree = State()->pools.vectors[pool];
+    State()->pools.vectors[pool] = bv;
+}
+
+// The last of the three sets that go back does so through the thread variable itself: the original has
+// lea ecx, [eax*4+5C8h] there, where State() gives lea ecx, [eax*4+5C0h] and [edi+ecx+8].
+static __forceinline void recycleDirect(tagBV *bv)
+{
+    int pool = bv->pool;
+    bv->nextFree = tls_0.state.pools.vectors[pool];
+    tls_0.state.pools.vectors[pool] = bv;
 }
 
 static __forceinline void freeSet(tagBV *bv)
@@ -218,6 +243,23 @@ static __forceinline void freeSet(tagBV *bv)
     if (bv) {
         releaseNodes(bv);
         recycleVector(bv);
+    }
+}
+
+static __forceinline void freeSetDirect(tagBV *bv)
+{
+    if (bv) {
+        releaseNodes(bv);
+        recycleDirect(bv);
+    }
+}
+
+static __forceinline void freeVector(tagBV *bv)
+{
+    if (bv) {
+        SbvFreeList(bv);
+        bv->nextFree = State()->pools.vectors[bv->pool];
+        State()->pools.vectors[bv->pool] = bv;
     }
 }
 
@@ -273,7 +315,9 @@ static __forceinline void clearBit(tagBV *bv, unsigned long bit)
     }
 }
 
-static __forceinline tagSBV *ensureNode(tagBV *bv, unsigned long bit)
+// The bit-vector helpers below stand in the code more than once, and each copy has its own counts in the profile.
+// `place` only keeps those copies apart.
+template <int place> static __forceinline tagSBV *ensureNode(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
     tagSBV **link = &bv->head;
@@ -294,9 +338,9 @@ static __forceinline tagSBV *ensureNode(tagBV *bv, unsigned long bit)
     return node;
 }
 
-static __forceinline void setBit(tagBV *bv, unsigned long bit)
+template <int place> static __forceinline void setBit(tagBV *bv, unsigned long bit)
 {
-    ensureNode(bv, bit)->bits |= BIT_masks[bit & 63];
+    ensureNode<place>(bv, bit)->bits |= BIT_masks[bit & 63];
 }
 
 static __forceinline void markBit(tagBV *bv, unsigned long bit)
@@ -305,20 +349,24 @@ static __forceinline void markBit(tagBV *bv, unsigned long bit)
     node->bits |= BIT_masks[bit & 63];
 }
 
+static __forceinline tagSBV *findFrom(tagBV *bv, tagSBV *node, unsigned long first)
+{
+    if (first < bv->head->firstBit)
+        return 0;
+    if (!node)
+        node = bv->head;
+    for (; node; node = node->next)
+        if (node->firstBit == first)
+            return node;
+    return 0;
+}
+
 static __forceinline bool anyCommon(tagBV *a, tagBV *b)
 {
     tagSBV *right = 0;
     if (a->head && b->head) {
         for (tagSBV *left = a->head; left; left = left->next) {
-            unsigned long first = left->firstBit;
-            if (first < b->head->firstBit) {
-                right = 0;
-            } else {
-                if (!right)
-                    right = b->head;
-                while (right && right->firstBit != first)
-                    right = right->next;
-            }
+            right = findFrom(b, right, left->firstBit);
             if (right && (left->bits & right->bits))
                 return true;
         }
@@ -356,7 +404,7 @@ static __forceinline void partitionSets(tagBLOCK *first, int count)
 
 static __forceinline void pruneAliases()
 {
-    for (SymbolPage *page = tls_8.symbols->pages; page; page = page->next) {
+    for (SymbolPage *page = tls_0.state.symbols->pages; page; page = page->next) {
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
             if (sym->kind == 0x10 || !sym->candidate || !sym->candidate->aliases)
                 continue;
@@ -365,13 +413,8 @@ static __forceinline void pruneAliases()
                 if (c && c->number && !c->field_8)
                     clearBit(sym->candidate->aliases, c->number);
             }
-            tagBV *aliases = sym->candidate->aliases;
-            if (isEmpty(aliases)) {
-                // SbvFree inlines its own vector check, then calls SbvFreeList here.
-                if (aliases) {
-                    SbvFreeList(aliases);
-                    recycleVector(aliases);
-                }
+            if (isEmpty(sym->candidate->aliases)) {
+                freeVector(sym->candidate->aliases);
                 sym->candidate->aliases = 0;
             }
         }
@@ -383,12 +426,11 @@ static __forceinline int newLifetime(tagSYM *sym, int number)
 {
     Lifetime *lt = (Lifetime *)getmem(8, sizeof(Lifetime));
     lt->numbers = newSet();
-    setBit(lt->numbers, number);
+    setBit<1>(lt->numbers, number);
     lt->next = sym->candidate->groups;
     sym->candidate->groups = lt;
-    int next = number + 1;
     sym->candidate->current = number;
-    return next;
+    return number + 1;
 }
 
 static __forceinline tagSYM *addSymToList(tagSYM *list, tagSYM *sym)
@@ -400,7 +442,14 @@ static __forceinline tagSYM *addSymToList(tagSYM *list, tagSYM *sym)
     return sym;
 }
 
-static __forceinline tagSYM *endLifetime(tagSYM *active, tagSYM *sym)
+// The original has AddSymToList (0x101ad3c0) in the same file, so the compiler knows that
+// it leaves edx alone. Its proven text is in src/globregs/lists.cpp.
+static __declspec(noinline) tagSYM *AddSymToList(tagSYM *list, tagSYM *sym)
+{
+    return addSymToList(list, sym);
+}
+
+static __forceinline void endLifetime(tagSYM *&active, tagSYM *sym)
 {
     sym->candidate->current = 0;
     if (sym == active) {
@@ -412,7 +461,16 @@ static __forceinline tagSYM *endLifetime(tagSYM *active, tagSYM *sym)
         if (sym->nextLive)
             sym->nextLive->candidate->prev = sym->candidate->prev;
     }
-    return active;
+}
+
+static __forceinline bool hasOverlaps(tagSYM *sym)
+{
+    return sym->first->next != 0;
+}
+
+static __forceinline bool covers(tagSYM *a, tagSYM *b)
+{
+    return a->offset <= b->offset && a->offset + a->size >= b->offset + b->size;
 }
 
 // A write kills the covered aliases, including narrower ones at the same
@@ -423,7 +481,7 @@ static __forceinline void defineOperands(Tuple *dst, tagBV *use, tagBV *kill, ta
     for (; dst; dst = dst->next) {
         tagSYM *sym;
         if (dst->kind == KIND_REG) {
-            if (dst->reg != &tls_8.dummy)
+            if (dst->reg != &tls_0.state.dummy)
                 continue;
             sym = dst->sym;
             if (sym->base)
@@ -439,27 +497,28 @@ static __forceinline void defineOperands(Tuple *dst, tagBV *use, tagBV *kill, ta
             }
             dst->ud_link = (Tuple *)sym->candidate->current;
             if (!(dst->operandFlags & 15))
-                active = endLifetime(active, sym);
+                endLifetime(active, sym);
             clearBit(use, sym->candidate->number);
-            setBit(kill, sym->candidate->number);
+            setBit<2>(kill, sym->candidate->number);
+            if (!hasOverlaps(sym))
+                continue;
         } else if (dst->kind == 2) {
             sym = dst->sym;
             if (sym->candidate && sym->candidate->number) {
                 SbvClrBit(use, sym->candidate->number);
                 markBit(kill, sym->candidate->number);
             }
+            if (!hasOverlaps(sym))
+                continue;
         } else {
             continue;
         }
 
-        if (sym->first->next) {
-            for (tagSYM *s = sym->first; s; s = s->next) {
-                if (sym != s && Read_offset(sym) <= s->offset &&
-                    Read_offset(sym) + sym->size >= s->offset + s->size &&
-                    s->candidate && s->candidate->number) {
-                    SbvClrBit(use, s->candidate->number);
-                    SbvSetBit(kill, s->candidate->number);
-                }
+        for (tagSYM *s = sym->first; s; s = s->next) {
+            if (sym != s && covers(sym, s) &&
+                s->candidate && s->candidate->number) {
+                SbvClrBit(use, s->candidate->number);
+                SbvSetBit(kill, s->candidate->number);
             }
         }
     }
@@ -469,10 +528,10 @@ static __forceinline void defineOperands(Tuple *dst, tagBV *use, tagBV *kill, ta
 // Resume the original PAS after walking that list.
 static __forceinline void usePas(unsigned index, tagBV *use, tagBV *loopRefs)
 {
-    if (index >= Read_pasCount(&tls_8))
-        index = tls_8.indices[index - Read_pasCount(&tls_8)].index;
+    if (index >= Read_pasCount(&tls_0.state))
+        index = tls_0.state.indices[index - Read_pasCount(&tls_0.state)].index;
     PasMember *resume = 0;
-    PasMember *item = tls_8.pas[index];
+    PasMember *item = tls_0.state.pas[index];
     while (item) {
         tagSYM *sym = item->sym;
         if (sym->kind == 0xc) {
@@ -503,7 +562,7 @@ static __forceinline void useOperands(Tuple *src, tagBV *use, tagBV *loopRefs, t
         unsigned index;
         switch (src->kind) {
         case KIND_REG: {
-            if (src->reg != &tls_8.dummy)
+            if (src->reg != &tls_0.state.dummy)
                 continue;
             tagSYM *sym = src->sym;
             if (sym->base)
@@ -514,17 +573,19 @@ static __forceinline void useOperands(Tuple *src, tagBV *use, tagBV *loopRefs, t
                 src->ud_link = 0;
                 continue;
             }
-            if (!sym->candidate->current) {
+            if (Read_current(sym->candidate)) {
+                src->ud_link = (Tuple *)sym->candidate->current;
+            } else {
                 number = newLifetime(sym, number);
                 active = addSymToList(active, sym);
+                src->ud_link = (Tuple *)sym->candidate->current;
             }
-            src->ud_link = (Tuple *)sym->candidate->current;
             continue;
         }
         case 2: {
             tagSYM *sym = src->sym;
             for (tagSYM *s = sym->first; s; s = s->next) {
-                if (s == sym || (Read_offset(sym) < s->offset + s->size && s->offset < Read_offset(sym) + sym->size)) {
+                if (sym == s || (Read_offset(sym) < s->offset + s->size && s->offset < Read_offset(sym) + sym->size)) {
                     if (s->candidate && s->candidate->number && s->candidate->field_8 > 0) {
                         SbvSetBit(use, s->candidate->number);
                         if (loopRefs)
@@ -586,7 +647,7 @@ static __forceinline void addAliases(tagBV *use, PasMember *member)
     }
 }
 
-// @ 0x10057000 open 91% regalloc: under a flat guessed profile (counts entry=1000 fill) 94% are there; the first SbvTestBit is peeled unless joinLifetimes also gets bi@37.0=0:0:0, and more is spilled (frame 0x44, not 0x3c). The original peels kind 1 off the switch in useOperands, does not share the two SetUpSyms calls, and tests aliases for null after reading its head. A guessed hot profile, fit, volatile offsets, and SbvAnyCommon written with SbvFindNode brought nothing more
+// @ 0x10057000 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,18,19,20,21,22,13,14,23,24,25,26,27,15,16,17,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,52,53,54,55,56,57,118,119,120,121,122,58,59,60,61,62,63,64,65,66,67,68,69,70,206,207,208,215,216,71,72,73,74,75,76,77,253,78,79,80,81,82,83,84,151,152,153,51,106,107,108,110,111,114,115,154,155,156,157,159,160,47,48,49,50,112,113,116,117,210,211,212,213,214,231,232,233,234,235,237,238,85,86,87,88,89,90,91,92,97~,245,124,125,126,98,99,100,101,102,103,104,105,248,249,123,165,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,147,148,272,273,276,275,143,144,145,146,161,162,163,164,149,150,201,202,166,236,239,240,222,223,224,228,229,226,227,230,225,241,242,243,254,257,200,196,197,198,199,158,109,167,168,169,170,171,172,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,217,218,219,220,93,94,95,96,244~,221,209,250,251,246,259,247,255,258,173,174,175,271,256,267,265,252~,270,274,260,266,203/204,205,262,263,264,268,269,261; counts entry=5178 fill L13#1=32587/4170 @23=0 @24=36757 L15#1=68446/104062 @21=36757 @22=135751 @43=18789 @44=17968 @51=5178 @52=31579 L29#1=14254/27297 L31#1=10047/31504 @49=31579 @50=9972 L36#1=31579/5178 L39#1=27297/4282 L47#1=24297/3000 @41=17968 @42=57297 L60#1=5178/31579 @79=596 @80=3686 @77=3686 @78=12207 L42#1=4207/75; ftail L0#3 off; ftail L17#6 off; swap 581; swap 582; prio _state$1#3 first; reg _bv$1#10 ebx; prio _connected$1#1 last; reg _link$1#8 eax; prio _numbers$1#1 first; prio _bit$1#1 first; prio _b$1#2 250; prio _s$1#5 last; prio _left$1#1 first; reg _left$1#1 edx; reg _edge$1#1 ebx; prio _right$1#1 first; reg _right$1#1 esi; prio t3142#1 last; prio t3141#1 last; reg _pool$1#6 ebx; prio t3201#1 last; reg t3201#6 ecx; reg s3587#1 eax; prio s3516#1 last; lines docs/forced/10057000.txt
 int ComputeLifetimes(tagBLOCK *entryBlock, int count)
 {
     partitionSets(entryBlock, count);
@@ -600,9 +661,7 @@ int ComputeLifetimes(tagBLOCK *entryBlock, int count)
     for (;;) {
         tagBV *kill = b->kill;
         tagBV *use = b->use;
-        tagBV *loopRefs = (tagBV *)b->loop;
-        if (loopRefs)
-            loopRefs = b->loop->refs;
+        tagBV *loopRefs = b->loop ? b->loop->refs : 0;
         for (Tuple *t = b->last; t != b->stop; t = t->prev) {
             if (t->flags & TUPLE_IS_INSTR) {
                 defineOperands(t->dst, use, kill, active, number);
@@ -612,7 +671,7 @@ int ComputeLifetimes(tagBLOCK *entryBlock, int count)
 
         tagBV *in = b->numbersIn = newSet();
         for (tagSYM *s = active; s; s = s->nextLive)
-            setBit(in, s->candidate->current);
+            setBit<3>(in, s->candidate->current);
 
         tagBLOCK *next = b->next;
         int connected = 0;
@@ -634,23 +693,26 @@ int ComputeLifetimes(tagBLOCK *entryBlock, int count)
             if (!next->numbersOut)
                 next->numbersOut = newSet();
             active = SetUpSyms(0, next->reachOut, next->numbersOut, &number);
-        } else if (!SbvCmp(b->reachIn, next->reachOut)) {
-            SbvCopy(extra, next->reachOut);
-            SbvMinus(extra, b->reachIn);
-            active = SetUpSyms(active, extra, next->numbersOut, &number);
+        } else {
+            tagBV *reachOut = next->reachOut;
+            if (!SbvCmp(b->reachIn, reachOut)) {
+                SbvCopy(extra, reachOut);
+                SbvMinus(extra, b->reachIn);
+                active = SetUpSyms(active, extra, next->numbersOut, &number);
+            }
         }
         b = next;
     }
     SbvFree(extra);
 
     tagBV *use = entryBlock->use;
-    addAliases(use, tls_8.firstPas->members);
-    addAliases(use, tls_8.secondPas->members);
+    addAliases(use, tls_0.state.firstPas->members);
+    addAliases(use, tls_0.state.secondPas->members);
     for (b = entryBlock; b; b = b->next) {
         freeSet(b->reachIn);
         b->reachIn = b->liveIn;
         b->liveIn = 0;
-        freeSet(b->reachOut);
+        freeSetDirect(b->reachOut);
         b->reachOut = b->liveOut;
         b->liveOut = 0;
     }

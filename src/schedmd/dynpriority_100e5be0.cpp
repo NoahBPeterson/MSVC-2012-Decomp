@@ -6,28 +6,26 @@
 struct tagDAGNODE;
 
 struct tagDAGEDGE {
-    tagDAGEDGE *nextDependent;      // 0: next edge from the same producer
-    tagDAGEDGE *next;               // 4
-    tagDAGNODE *node;               // 8: the producer
-    tagDAGNODE *field_c;            // 0xc: the consumer
-    int field_10;
-    unsigned short stallCount;      // 0x14: cycles between the two
+    tagDAGEDGE *nextSucc;           // 0: next edge from the same producer
+    tagDAGEDGE *nextPred;           // 4: next edge to the same consumer
+    tagDAGNODE *from;               // 8: the producer
+    tagDAGNODE *to;                 // 0xc: the consumer
+    unsigned mode;
+    unsigned short latency;         // 0x14: cycles between the two
 };
 
 struct tagDAGNODE {
-    int field_0;
-    int field_4;
-    tagDAGEDGE *successors;         // 8
-    tagDAGEDGE *predecessors;       // 0xc: the edges to the instructions that wait for this one
-    tagDAGNODE *field_10;           // 0x10: next on the ready list
-    unsigned short field_14;
-    unsigned short field_16;
+    tagDAGNODE *next, *prev;
+    tagDAGEDGE *preds;              // 8: incoming edges from producers
+    tagDAGEDGE *succs;              // 0xc: outgoing edges to consumers
+    tagDAGNODE *nextReady;          // 0x10: next on the ready list
+    tagDAGNODE *prevReady;
     int field_18;
     Tuple *atom;                    // 0x1c
     int field_20;
-    unsigned short count_a;         // 0x24: dependences not yet satisfied
-    unsigned short field_26;
-    unsigned short count_b;         // 0x28: those of them that can be broken
+    unsigned short predCount;       // 0x24: dependences not yet satisfied
+    unsigned short succCount;
+    unsigned short breakablePreds;  // 0x28: those of them that can be broken
     unsigned short field_2a;
     int heuristic;                  // 0x2c: the static priority
     int priority;                   // 0x30
@@ -75,13 +73,13 @@ static __forceinline unsigned HeurVal(unsigned value, int shift)
 // only waits for `node`, and without delay.
 static __forceinline bool FindPartner(tagDAGNODE *node, tagDAGNODE *ready, unsigned cycle, tagDAGNODE *&partner)
 {
-    for (partner = ready; partner; partner = partner->field_10) {
+    for (partner = ready; partner; partner = partner->nextReady) {
         if (partner->atom && partner->position <= cycle && node != partner)
             return true;
     }
-    for (tagDAGEDGE *edge = node->predecessors; edge; edge = edge->nextDependent) {
-        partner = edge->field_c;
-        if (partner->count_a == 1 && edge->stallCount == 0 && partner->position <= cycle)
+    for (tagDAGEDGE *edge = node->succs; edge; edge = edge->nextSucc) {
+        partner = edge->to;
+        if (partner->predCount == 1 && edge->latency == 0 && partner->position <= cycle)
             return true;
     }
     return false;
@@ -94,14 +92,14 @@ void __fastcall SchmdComputeDynamicPriority(tagDAGNODE *ready, unsigned cycle)
         SchAtomPairing(ready, cycle);
         return;
     }
-    if (!ready || !ready->field_10)
+    if (!ready || !ready->nextReady)
         return;
     if (!tls_11450 && tls_1140c->field_8 < 0)
         return;
 
     if (tls_11450) {
         if (tls_11cb0 + tls_11cb2 >= 8 && ready->priority != 0) {
-            for (tagDAGNODE *node = ready; node; node = node->field_10) {
+            for (tagDAGNODE *node = ready; node; node = node->nextReady) {
                 if (node->atom) {
                     node->priority = 0;
                     node->position = cycle;
@@ -110,7 +108,7 @@ void __fastcall SchmdComputeDynamicPriority(tagDAGNODE *ready, unsigned cycle)
             for (int i = 0; i < tls_11c00.unitCount; ++i)
                 tls_11c00.units[i].avail = 0;
         } else if (ready->priority == 0 && tls_11cb0 + 2 < 8) {
-            for (tagDAGNODE *node = ready; node; node = node->field_10) {
+            for (tagDAGNODE *node = ready; node; node = node->nextReady) {
                 if (node->atom)
                     node->priority = node->heuristic;
             }
@@ -118,7 +116,7 @@ void __fastcall SchmdComputeDynamicPriority(tagDAGNODE *ready, unsigned cycle)
         return;
     }
 
-    for (tagDAGNODE *node = ready; node; node = node->field_10) {
+    for (tagDAGNODE *node = ready; node; node = node->nextReady) {
         if (!node->atom)
             continue;
         int heuristic = node->heuristic;
@@ -132,9 +130,7 @@ void __fastcall SchmdComputeDynamicPriority(tagDAGNODE *ready, unsigned cycle)
 
         tagDAGNODE *other;
         if (!FindPartner(node, ready, cycle, other))
-            continue;
-
-        // Both need the complex decoder, or neither does.
+            continue;               // Both need the complex decoder, or neither does.
         int decoder = SchmdDagDecoder(node);
         int otherDecoder = SchmdDagDecoder(other);
         if ((decoder != 3 && otherDecoder != 3) || (decoder == 3 && otherDecoder == 3)) {

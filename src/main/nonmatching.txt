@@ -1,14 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1004ef00  open  83% layout: the 16 AbortInProgress/ExitPass checks stand out of line in the original (profiled function); the rest matches modulo registers
-10094940  open  66% frame: and esp,-8 alignment missing; the profile puts the abort and error paths out of line (they are inline here) and reloads tls_dd24 before each use
-10095ea0  open  89%
 10095f30  open  98% layout: byte-exact with `layout 0,2,4,7,9,21,10,15,16,20,22,11,12,13,14,17,19,5,6,8,18,3/1` forced, but its cold piece (0x102a9056, 23 bytes) was folded with the one of 0x10093f70, and data/functions.csv gives it to that function only: the check then sees a jump out of the function. It is proven as soon as the table lists the piece here too
 100960e0  open  90% inline: the source is right; the profile inlined less at the two hot compares and == against begin and end, and left the other four less and one == as calls (forced with inline lines on the second half of _Insert_hint: less #7 #8 #11 #12, == #6). Left then: 0 kept in edi, the address of the hint key shared with the cold compare, and the registers
-100f30f0  open  59% layout: the call sequence (queue ctor, graph ctor/Schedule, worker
-100faf20  open  54%
-100fb730  open  72% regalloc: full pipeline reconstructed in the original order from the listing plus the 2005 dop2; the original is a profiled build (eager callee-saved pushes, out-of-line module loop) so registers and block layout differ
-100ff2b0  open  81% other: 'f' falls through the switch in the original, so its zero stays in eax for the loading check; the layout of this build makes it a jump target
-1011b150  open  80% other: the dead bool argument of FgBuildFlowGraphMinimal is left in edx by the plain build; the original LTCG build dropped it
-101206c0  open  66% schedule: the TLS base load is hoisted above the prologue pushes; after that the register roles differ
-101b0ca0  open  82% frame: 0x10 frame against 0xc; the original drops dead arguments (Remove's second, MakeReturn's unused Tuple) and its block order is the profile's
-101d4620  open  other: long pass pipeline with many globals; source shape not recovered
+100faf20  open  75% regalloc: with counts entry=1000 fill, frame align on, speed off, the block order, copyprop off for globalMap and eax/edx/ecx for current and objects, three places differ: movzx eax, cx for mov ax, cx, push 0 for the first push ebx, and one push 0 two instructions late
+100ff2b0  open  83% other: the original keeps data + 1 in ecx for the last three bytes of the count without storing it in the stream first; this build stores it, or folds it into [esi+1..3] when it is a local. All else matches with speed off; counts entry=1000 bi@65.0=0:0:0 fill (the loop test stays at the top); layout 0,3,7,26,27,28,17,18,19,20,4,10,11,12,16,1,2,29,21,22,23,24,25,8,9,5,13,14,15/6
+101206c0  open  81% regalloc: the original reads fs:[0x2c] and _tls_index again in each arm and keeps a zero in ebx; this build keeps both in ebx and edi for the whole function, so a third stack slot is needed

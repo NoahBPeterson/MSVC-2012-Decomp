@@ -1,2 +1,3 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 cap/cap.cpp  ?CapChangeSDSUtoSDMU@@YIPAVTuple@@PAV1@@Z  102230c0  frame align pad; reg s11 ecx
+cap/probes.cpp  ?CapInsertProbes@@YIXPAUtagFUNC@@@Z  10223120  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; cse L23#2 off; cse L29#10 off; cse L29#5 off; reg s849 ecx
