@@ -119,7 +119,7 @@ __declspec(noalias) bool MatchPattern1(Tuple *op, Tuple *store, Tuple *&load);
 __declspec(noalias) bool MatchPattern2(Tuple *op, Tuple *store, Tuple *&load);
 bool MatchPattern3(Tuple *op, Tuple *store);
 
-// @ 0x10185610 open 93% regalloc: with a guessed profile, the block order, three registers and one schedule region forced, one difference is left: the first SSA test copies the kind (mov al, cl) before comparing it with 1, which no spelling of the helpers and no reg, prio, spill or copyprop line gave
+// @ 0x10185610 forced 0,1,8,9,10,15,16,2,3,11,12,13,14,17,4,5,18,19,20,34,35,36,45,46,21,22,23,37,38,24,25,26,39,40,41,27,28,29,30,31,32,33,42,43,44,70,71,47,48,78,50,51,52,53,54,55,56,58,59,60,72,61,62,73,64,65,79,80,66,67,97,57,74,63,49/6,7,81,82,91,92,93,68,69,83,84,85,94,95,96,75,76,77,89,90,86,87,88; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PpCanPropagateBackward@@YIHPAVTuple@@000P6IPAV1@000@Z@Z dead=4; reg _other$1 ecx; reg _type$1 edi; reg _second$1 ecx; reg s1229 edx; cse L2#2 off; cse L2#5 off; order 31 6 < 8; counts entry=1000000 total=1000 fill L35#1=1/0
 bool PpSsaFoldMemOpEq(Tuple *store, Tuple **out)
 {
     if (!SsaDef(store->src))
