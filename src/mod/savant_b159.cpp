@@ -197,6 +197,7 @@ template void BTree<10, tagCOFF_VIRTSECT>::Add(unsigned, tagCOFF_VIRTSECT *);
 class TupleType {
 public:
     unsigned bits;
+    TupleType(const TupleType &other) : bits(other.bits) {}
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 };
 
@@ -222,7 +223,9 @@ public:
     unsigned char kind;         // 0xc
     unsigned char flags;        // 0xd
     unsigned char field_e;      // 0xe
-    unsigned char condition;    // 0xf
+    unsigned char condition : 5;  // 0xf
+    unsigned char field_f_5 : 1;  // 0xf
+    unsigned char field_f_6 : 2;  // 0xf
     TupleType type;             // 0x10
     int field_14;               // 0x14
     Tuple *prev;                // 0x18
@@ -272,19 +275,23 @@ Tuple *__fastcall OptExpr(Tuple *t);
 // The source line of the tuple being worked on.
 static __forceinline void SetLine(Tuple *t, tagFUNC *func)
 {
-    tls_dcbc = t->line;
-    if (t->line)
-        tls_dcb0 = t->line + func->lineBase;
+    unsigned short first = t->line;
+    __assume(t != 0);
+    tls_dcbc = first;
+    unsigned short number = t->line;
+    __assume(t != 0);
+    if (number)
+        tls_dcb0 = number + func->lineBase;
 }
 
-// @ 0x101815b0 open 79% layout: the original profile moves both EquivType failure arms to the cold area; the linked build also drops the dead arguments of MakeTmpQuestion and MakeReturn, which this build passes
+// @ 0x101815b0 open 90% other: with conv dead=0 on MakeTmpQuestion, dead=2 on MakeReturn and reg number ecx forced, what differs but the block order and a scratch register is the bool given to MscIsQuestionable: the original computes it in cl and pushes ecx as it is, this build extends it first (movzx) or, from a local, spills it; a bool bit-field, accessors and a one-file link (ltcg) did not change that
 Tuple *__fastcall BuildQuestion(tagFUNC *func, QuestionInfo &info, int flag)
 {
     Tuple *branch = *(Tuple **)info.field_0;
+    Tuple *x = info.field_1c;
     Tuple *a = info.field_20;
     Tuple *b = info.field_24;
     unsigned char cc = info.field_28;
-    Tuple *x = info.field_1c;
 
     if (!TupleType::EquivType(a->type, b->type))
         Tuple::ChangeLeafType(b, a->type);
@@ -294,19 +301,20 @@ Tuple *__fastcall BuildQuestion(tagFUNC *func, QuestionInfo &info, int flag)
     SetLine(branch, func);
 
     Tuple *def = branch->src->next->sym->field_18;
-    unsigned char inv = TupCCInverse[cc];
-    if (!MscIsQuestionable(a->type, def, a, b, inv, flag, (branch->condition >> 5) & 1))
+    unsigned inv = TupCCInverse[cc];
+    if (!MscIsQuestionable(a->type, def, a, b, inv, flag, (bool)branch->field_f_5))
         return branch;
     Tuple *copy = Tuple::Copy(b, MEMPOOL_DEFAULT);
     copy->operandFlags &= 0xffffdfff;
-    Tuple *q = Tuple::MakeTmpQuestion(0x546, a->type, branch->src->next, a, copy, cc, Tuple::InsertBefore, branch);
-    q->field_3d = (branch->condition >> 5) & 1;
+    Tuple *cond = branch->src->next;
+    Tuple *q = Tuple::MakeTmpQuestion(0x546, a->type, cond, a, copy, cc, Tuple::InsertBefore, branch);
+    q->field_3d = branch->field_f_5;
     if (x) {
         Tuple *y = Tuple::MakeUnary(0x510, a->type, x, q->dst, Tuple::InsertAfter, q);
         if (Tuple::ReadsVolatile(x))
             Tuple::Volatilize(y, 0);
     } else {
-        Tuple::MakeReturn(0x528, a->type, 0, 0, 0, 0);
+        Tuple::MakeReturn(0x528, a->type, 0, q->dst, Tuple::InsertAfter, q);
     }
     MscQuestionRemoveBranch(info);
     if (flag && q->prev == q->src->sym->field_18)
