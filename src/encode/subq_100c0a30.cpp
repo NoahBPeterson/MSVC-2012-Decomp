@@ -3,10 +3,7 @@
 #include <intrin.h>
 #include "accessors.h"
 
-template<class T> static __forceinline unsigned short Read_line(const T *p)
-{
-    return *(const volatile unsigned short *)&p->line;
-}
+CHECKED_READ(line)
 
 class ValidateNoWorkerWrite {
 };
@@ -131,7 +128,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoPagePacker;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *, DATABUF *), ValidateNoWorkerWrite> obj_entry;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_entryend;
-extern const char g_10016428[];
+extern const unsigned short g_10016428[];
 
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -144,7 +141,7 @@ unsigned long LinVirtualToPhysicalExtended(unsigned long, unsigned short **, tag
 int WvmEmitFunctionHeader(tagFUNC *, long, DATABUF *);
 long WvmEmitEHTable(tagFUNC *, long, DATABUF *);
 void PogoRecordSegmentSize(tagSYMBOL *, long);
-void __declspec(noreturn) assert(const char *, int);
+void __declspec(noreturn) assert(const unsigned short *, int);
 
 // The address of the state gets out, so that c2 reads it again after a store through a pointer.
 __declspec(noinline) ThreadState *StateOfThread()
@@ -173,7 +170,7 @@ __forceinline void DATABUF::Append(const char *bytes, unsigned count, unsigned c
 }
 
 #pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
-// @ 0x100c0a30 open 88%
+// @ 0x100c0a30 open 91%
 void Encode(tagFUNC *func)
 {
     int saved78 = func->field_78;
@@ -201,11 +198,10 @@ void Encode(tagFUNC *func)
             tls_0.state.sourceLine = Read_line(t) + func->firstLine;
 
         if ((t->flags & TUPLE_IS_INSTR) && Read_line(t)) {
-            int source = Read_line(t) + func->firstLine;
-            tls_0.state.sourceLine = source;
-            if (lastLine != source) {
-                lastLine = source;
-                tagLINERANGE *range = LinVirtualToLineRange(source);
+            tls_0.state.sourceLine = Read_line(t) + func->firstLine;
+            if (lastLine != tls_0.state.sourceLine) {
+                lastLine = tls_0.state.sourceLine;
+                tagLINERANGE *range = LinVirtualToLineRange(lastLine);
                 int file;
                 if (range) {
                     tls_0.state.lineRange = range;
@@ -237,10 +233,14 @@ void Encode(tagFUNC *func)
                 if (special) {
                     int source = tls_0.state.sourceLine;
                     tls_0.state.sourceLine = LinSetLinenum(special);
-                    if ((unsigned)(tls_0.state.sourceLine - func->firstLine) > 0xffff)
+                    int first = func->firstLine;
+                    if ((unsigned)(tls_0.state.sourceLine - first) > 0xffff) {
                         t->line = 0xffff;
-                    else
-                        t->line = tls_0.state.sourceLine - func->firstLine;
+                    } else {
+                        int relative = *(volatile int *)&tls_0.state.sourceLine - first;
+                        __assume(relative <= 0xffff);
+                        t->line = relative;
+                    }
                     tls_0.state.sourceLine = source;
                 }
             }
@@ -249,7 +249,7 @@ void Encode(tagFUNC *func)
                 count = WvmDecode(t, code, offset, 1, out);
             else
                 count = decode(func, t, code, offset, 1, segment, out);
-            out->Append(code, count, tls_0.state.mark);
+            out->Append(code, count, *(volatile unsigned char *)&tls_0.state.mark);
             offset += count;
             break;
         }
@@ -274,10 +274,10 @@ void Encode(tagFUNC *func)
         case KIND_ENTRY: {
             tagSYMBOL *entry = t->entry->symbol;
             left = 0;
-            if (t->line) {
+            if (Read_line(t)) {
                 unsigned short *file;
                 tagSOURCEHASH *hash = 0;
-                line = LinVirtualToPhysicalExtended(t->line + func->firstLine, &file, &hash);
+                line = LinVirtualToPhysicalExtended(Read_line(t) + func->firstLine, &file, &hash);
                 if (line)
                     tls_0.state.file = file;
             }
@@ -286,7 +286,10 @@ void Encode(tagFUNC *func)
             out = CoffGetDataBuffer(segment, 1);
             if (offset != (SymbolEmission::DeferSymbolEmission ? out->used : segment->position + out->used)) {
                 long gap = offset - (SymbolEmission::DeferSymbolEmission ? out->used : segment->position + out->used);
-                memset(code, tls_0.state.isManaged ? 0 : 0xcc, gap);
+                if (tls_0.state.isManaged)
+                    memset(code, 0, gap);
+                else
+                    memset(code, 0xcc, gap);
                 out->Write(code, gap);
             }
             if (tls_0.state.isManaged) {

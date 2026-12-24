@@ -175,11 +175,11 @@ struct ThreadBlock {
 };
 __declspec(thread) ThreadBlock tls_0;
 extern TupleType g_103fa54c;    // the type of an int
-extern const char g_1003d878[];
+extern const unsigned short g_1003d878[];
 
 char *getmem(unsigned, unsigned);
 tagSYMBOL *newlabel();
-void __declspec(noreturn) assert(const char *, int);
+void __declspec(noreturn) assert(const unsigned short *, int);
 _eh_try_info *ehtry_pop();
 int canon_OPPUSHSTATE(tagFUNC *, Tuple *, int);
 void canon_OPPOPSTATE(Tuple *);

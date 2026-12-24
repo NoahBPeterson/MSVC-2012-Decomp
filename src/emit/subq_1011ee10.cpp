@@ -87,12 +87,12 @@ extern AccessControlled<void (__fastcall *)(tagSYMBOL *, tagSYMBOL *, int, unsig
     pob_funcptrreloc;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *, tagSYMBOL *, int, unsigned), ValidateNoWorkerWrite>
     pob_tokenfuncptrreloc;
-extern const char g_10016688[];
+extern const unsigned short g_10016688[];
 
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 tagSYMBOL *get_nonimport(tagSYMBOL *);
 tagSYMBOL *EmitGetSsrFromKey(unsigned long);
-void __declspec(noreturn) assert(const char *, int);
+void __declspec(noreturn) assert(const unsigned short *, int);
 
 static __forceinline tagMOD *CurrentCompiland()
 {
