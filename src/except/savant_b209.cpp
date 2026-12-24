@@ -400,7 +400,7 @@ tagFUNC *__fastcall dop2_GetInitialTuples();
 void __fastcall WpaTDProcessFunc(tagFUNC *func);
 void __fastcall endproc();
 void __fastcall PogoFunctionInit(tagSYMBOL *sym);
-__declspec(dllimport) void __stdcall PogoDbCloseFunction();
+extern "C" __declspec(dllimport) void __stdcall PogoDbCloseFunction();
 void __fastcall WpaCompressConstParamInfo(tagCALLGRAPHNODE *node);
 void __fastcall WpaCompressConstGlobInfo(tagCALLGRAPHNODE *node);
 void __fastcall WpaCompressRangeParamInfo(tagCALLGRAPHNODE *node);
@@ -409,7 +409,28 @@ void __fastcall PtInlDecision(tagCALLGRAPHNODE *node);
 void __fastcall ECGFinalizeAfterWpaTopDown();
 void __fastcall PogoCreateVCallTableSymbol(int key);
 
-// @ 0x1013b700 open 79% layout: the profile's block order; the saved thread state stays in registers where the original spills it (frame 0x18 against 0x1c)
+// By-value readers: the original loads these fields again at every use.
+static __forceinline tagMOD *CurrentModule()
+{
+    tagMOD *module = tls_0.module;
+    __assume(module != 0);
+    return module;
+}
+
+static __forceinline tagSYMBOL *ReadField8(tagCALLGRAPHNODE *node)
+{
+    __assume(node != 0);
+    return node->field_8;
+}
+
+static __forceinline unsigned FlagsAe(tagSYMBOL *sym)
+{
+    unsigned flags = sym->flags_ae;
+    __assume(sym != 0);
+    return flags;
+}
+
+// @ 0x1013b700 forced 0,1,2,3,14,15,16,17,18,4,5,11,12,39,40,43,45,47,55,56,48,49,50,52,54,13,6,7,8,20,22,23,24,25,26,28,30,31,32,34,21,27,29/53~,44,46,51,9,10,41,42,35,36,37,38,19,33; frame align pad; counts entry=1000 bi@9.0=0:0:0 fill; speed off
 void __fastcall WpaTopDown(tagSYMLIST *list)
 {
     tagCALLGRAPHNODE *node;
@@ -438,19 +459,19 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
         }
     }
     WpaSbvMinusDestructive(&WpaInitializedTrackableGlobals.value, WpaDynInitializerSideEffect.value);
-    ResetContext();
-    while (list) {
+    for (;;) {
+        ResetContext();
+        if (!list)
+            break;
         sym = list->sym;
         tls_0.field_dd24 = sym;
-        module = sym->module;
-        tls_0.module = module;
-        tls_0.field_854 = module->field_4;
-        saved18 = module->field_18;
-        saved1c = module->field_1c;
-        if (!(sym->flags_5c & 0x20) && !(module->field_388 & 4)) {
+        tls_0.module = sym->module;
+        tls_0.field_854 = tls_0.module->field_4;
+        saved18 = CurrentModule()->field_18;
+        saved1c = CurrentModule()->field_1c;
+        if ((sym->flags_5c & 0x20) && !(CurrentModule()->field_388 & 4)) {
             if (PogoMasterFlag.value != 1 || !(sym->flags_ae & 0x400)) {
                 startproc(sym);
-                saved = 0;
                 if (PogoMasterFlag.value) {
                     PogoFunctionInit((tagSYMBOL *)tls_0.field_dd24);
                     saved = tls_0.field_1073c;
@@ -465,9 +486,8 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
                 if (PogoMasterFlag.value == 2)
                     PogoDbCloseFunction();
                 tls_0.field_1073c = PogoMasterFlag.value;
-                module = tls_0.module;
-                module->field_18 = 0;
-                module->field_1c = 0;
+                tls_0.module->field_18 = 0;
+                tls_0.module->field_1c = 0;
                 endproc();
                 sym->module->field_18 = saved18;
                 sym->module->field_1c = saved1c;
@@ -479,10 +499,11 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
     for (node = g_103e5f30; node; node = node->next) {
         if (PogoMasterFlag.value == 1) {
             sym = node->symbol;
-            unsigned char flags = (unsigned char)sym->flags_ae;
+            unsigned flags = FlagsAe(sym);
             if (!(flags & 0x80) || (flags & 0x60) == 0x20) {
-                tagSYMBOL *x = node->field_8 ? node->field_8 : sym;
-                if (x->flags & 0x2000)
+                if (ReadField8(node))
+                    sym = ReadField8(node);
+                if (sym->flags & 0x2000)
                     count++;
             }
         }
