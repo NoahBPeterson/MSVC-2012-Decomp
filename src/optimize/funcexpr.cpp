@@ -1,6 +1,7 @@
 // build: /O2
 // The per-function driver of the expression optimizer: clears the operand marks of the whole function, then hands
 // every expression root to OptExpr, once in pass 1 (Vectorize_Finish) and once in pass 2 (dop2_PreLowerGlobalOpts).
+#include <intrin.h>
 #include "tuple.h"
 #include "sym.h"
 
@@ -90,6 +91,7 @@ void __fastcall OptFuncExpr(tagFUNC *func, int pass)
             }
         }
         tls_f6fc = 0;
+        _ReadWriteBarrier();
         if (!tls_f5b4)
             continue;
         switch (t->kind) {

@@ -7,8 +7,8 @@
 class TupleType {
 public:
     unsigned bits;                  // bits 12..16: the base type (6 and 7: blocks); bits 0..11: the size in bytes
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
 struct tagSYM;
@@ -201,7 +201,7 @@ static __forceinline tagSYM *RegOf(Tuple *t)
     return reg;
 }
 #pragma optimize("t", on)
-// @ 0x100b9590 open 92% frame: the original has an ebp frame with a 4-byte pad (push ebp; mov ebp, esp; push ecx), which neither /Oy- nor c2force frame:align=pad gives this function (it uses no stack, and the pad adds nothing to its 16-byte frame); other: and where ours has test, and the original tests dst->reg twice (no spelling kept the second test); layout: the profile's block order, the memory-leaf test in the 50-byte cold piece, the hot opcode range 0x51e..0x552 peeled off the jump table (sub where ours has add) and copied epilogues
+// @ 0x100b9590 forced 0,1,2,3,7,8,9,10,11,12,13,27,28,14,15,16,17,18,19,20,40,21,22,23,38,24,25,26,29,30,31,32,33,34,35,39~,4,5,6,36,37~/41,42,43,44,45; counts entry=5000 fill L6#1=1/1000 L6#2=1/1000 L6#4=1/100 L27#3=1/1000 L27#4=1000/1 L29#1=1000/1 L37#3=1000/1 L38#1=1/0 L27#1=0/1 L15#1=3/1 L6#3=0/1 L11#5=1/10 @127=0 @128=1 L31#1=9/10 L19#2=1/10 L19#1=1/0 v@1=1:100,2:50,3:100,9:3000,10:1; reg t449 eax; headmerge L15#1 off
 int __fastcall OptEndOfPureExpr(Tuple *t, Tuple *use)
 {
     Tuple *dst = t->dst;
