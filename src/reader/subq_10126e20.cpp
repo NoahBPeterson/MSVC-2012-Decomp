@@ -436,7 +436,7 @@ static __forceinline unsigned FlagSet(unsigned flags, unsigned mask)
     return 0;
 }
 
-// @ 0x10126e20 open 89% layout: whole body; the original was compiled with a profile, which moves its rare blocks and keeps the branches FlagSet has a barrier for
+// @ 0x10126e20 open 90% layout: whole body; the original was compiled with a profile, which moves its rare blocks and keeps the branches FlagSet has a barrier for. With a guessed profile and frame align on (without /Oy and align(8), FlagSet as `? 1 : 0`) and the thread block in edi, c2 puts the blocks nearly in the original's order; left are the frame (0x2c, original 0x24), the counters of the inlined allocators, and the arguments nobody reads (set_hasNoIEEE, set_bit0)
 tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
 {
     __declspec(align(8)) tagTUPSTACK *stack = 0;        // aligned for the original's `and esp, -8`
@@ -498,10 +498,12 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     tls_8.scope = (Scope *)getmem(MP_HEAP, sizeof(Scope));
 
     tagILMAP map;
+    const tagILMAP *source;
     if (sym->flags_5c & 1)
-        map = *ModGetPchData(tls_8.module);
+        source = ModGetPchData(tls_8.module);
     else
-        map = *ModGetILMap(&tls_8.module->symbolMap, tls_8.module->files, tls_8.module->objects, 1);
+        source = ModGetILMap(&tls_8.module->symbolMap, tls_8.module->files, tls_8.module->objects, 1);
+    map = *source;
     map.current = (char *)(sym->symbolOffset + map.base);
     getsym(&map, f);
     while (tls_8.scope->parent)
@@ -509,9 +511,10 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     tls_8.scope = tls_8.scope->first;
     tls_8.field_108c0 = 0;
     if (sym->flags_5c & 1)
-        map = *ModGetPchData(tls_8.module);
+        source = ModGetPchData(tls_8.module);
     else
-        map = *ModGetILMap(&tls_8.module->codeMap, tls_8.module->files, tls_8.module->objects, 2);
+        source = ModGetILMap(&tls_8.module->codeMap, tls_8.module->files, tls_8.module->objects, 2);
+    map = *source;
     map.current = (char *)(sym->codeOffset + map.base);
     tls_8.field_dd2c = 1;
 
