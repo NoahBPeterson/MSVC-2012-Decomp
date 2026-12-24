@@ -3,6 +3,9 @@
 
 #include "accessors.h"
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 struct tagSYM {
     unsigned char field_0[0xc];
     void *base;                     // 0x0c: the variable the symbol is a part of
@@ -35,6 +38,7 @@ int GdfSDSUInterfHelper(Tuple *def, Tuple *t, Tuple *use);
 
 CHECKED_READ(sym)
 CHECKED_READ(kind)
+CHECKED_READ(intrinsic)
 
 // The masks in locals keep the original's `and` where a test of the expression would be a `test`.
 static __forceinline int IsLeaf(Tuple *t)
@@ -63,33 +67,36 @@ static __forceinline int IsSameStorage(Tuple *t, tagSYM *sym)
     return Read_sym(t) == sym || (Read_sym(t)->base == sym->base && Overlap(Read_sym(t), sym));
 }
 
-static __forceinline Tuple *FindSrcSym(Tuple *t, tagSYM *sym)
-{
-    Tuple *leaf;
-    for (leaf = t->src; leaf; leaf = leaf->next)
-        if (IsSymOrReg(leaf) && IsSameStorage(leaf, sym))
-            break;
-    return leaf;
-}
-
 static __forceinline int IsStructType(Tuple *t)
 {
     unsigned kind = (t->type >> 12) & 0x1f;
     return kind == 6 || kind == 7;
 }
 
-// @ 0x1016c230 open 94% layout: with `reg:found=eax` and `layout:0,22,1,2,10,3,4,12,24,27,28,29,32,39,42,38,44,5,9,11,13,21,33,34,35,36,37,43,30,31,40,41,6,7,8,23,26/14,15,16,17,18,19,20,25` three spots differ: the original has a second leaf test at the end of the inner loop (a profile duplicates it), tests kind > 0xd before kind == 0xd, and keeps the intrinsic in ecx with 0xba5 in esi
+// @ 0x1016c230 forced 0,20,21,1,2,3,4,10,11,22,26,27,28,32,38,41,29,43,5,9,19,33,34,35,36,37~,42,30,31,39,40~,6,7,8,24/12,13,14,15,16,17,18,23,25
 int GdfSDSUInterfInstr(Tuple *t)
 {
     Tuple *found = 0;
     tagSYM *sym = t->dst->sym;
     Tuple *use;
-    for (use = t->next; use; use = use->next) {
+    for (use = t->next;; use = use->next) {
+        if (!use) {
+            use = 0;            // the original clears it again here
+            break;
+        }
         if (use->flags & 1) {
-            Tuple *leaf = FindSrcSym(use, sym);
+            Tuple *leaf = use->src;
             if (leaf) {
-                found = leaf;
-                break;
+                do {
+                    if (IsSymOrReg(leaf) && IsSameStorage(leaf, sym))
+                        break;
+                    leaf = leaf->next;
+                } while (leaf);
+                _ReadWriteBarrier();    // keeps the test below, which the end of the loop above already decides
+                if (leaf) {
+                    found = leaf;
+                    break;
+                }
             }
         } else if (IsLeaf(use) && IsSymOrReg(use) && IsSameStorage(use, sym)) {
             found = use;
@@ -98,23 +105,18 @@ int GdfSDSUInterfInstr(Tuple *t)
         }
     }
     if (!(found->leafFlags & 0x80)) {
-        switch (use->kind) {
-        case 0xd:
+        unsigned char kind = use->kind;
+        if (kind <= 0xd) {
+            if (kind == 0xd)
+                return 0;
+        } else if (kind <= 0xf || (unsigned char)(kind - 0x11) <= 3)
             return 0;
-        case 0xe:
-        case 0xf:
-        case 0x11:
-        case 0x12:
-        case 0x13:
-        case 0x14:
-            return 0;
-        }
         if (use->opcode == 0x510 && IsStructType(use))
             return 0;
         if (use->opcode == 0x510 && IsStructType(use))
             return 0;
     }
-    if (t->kind == 0x12 && (t->intrinsic == 0xba5 || t->intrinsic == 0xba6))
+    if (t->kind == 0x12 && (Read_intrinsic(t) == 0xba5 || Read_intrinsic(t) == 0xba6))
         return 0;
     if (t->next == use)
         return 0;

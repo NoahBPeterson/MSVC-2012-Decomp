@@ -31,3 +31,9 @@ mdmiscw/rpc.cpp  ?WvmTupIsRPCandidate@@YIHPAVTuple@@PAK@Z  101f8870
 mdmiscw/lifetimes.cpp  ?WvmUndoGetUndoInfo@@YIPAUtagWVMUNDOINFO@@PAUtagSYM@@PAVTuple@@@Z  101f9450
 mdmiscw/wvmundorecalcs.cpp  ?WvmUndoRecalcs@@YIXPAUtagFUNC@@@Z  101f9470  ltcg
 mdmiscw/rest.cpp  ?WvmUndoRemoveDeadPhis@@YIXPAUtagFUNC@@@Z  101f95b0
+mdmiscw/initializers.cpp  sub_10295c80  10295c80
+mdmiscw/initializers.cpp  sub_10295c90  10295c90
+mdmiscw/initializers.cpp  sub_10295ca0  10295ca0
+mdmiscw/initializers.cpp  sub_10295cb0  10295cb0
+mdmiscw/initializers.cpp  sub_10295cc0  10295cc0
+mdmiscw/initializers.cpp  sub_10295cd0  10295cd0

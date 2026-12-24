@@ -1,44 +1,65 @@
 // Builds the iterated dominance frontier of the blocks in the work list.
 #include <intrin.h>
+#pragma intrinsic(_BitScanForward)
 
-struct tagBVNODE;
+// Sparse vectors, as in src/bitvect/storage.h.
+typedef unsigned __int64 BitWord;
+char *getmem(unsigned pool, unsigned bytes);
+
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;
+    BitWord bits;
+    tagSBV *next;
+};
+#pragma pack(pop)
+
 struct tagBV {
-    tagBVNODE *head;         // 0x00
+    union {
+        BitWord *words;
+        tagSBV *head;
+        tagBV *nextFree;
+    };
+    int pool : 8;
+    unsigned bitCount : 24;
 };
-struct tagBVNODE {
-    unsigned base;           // 0x00
-    unsigned bits_lo;        // 0x04
-    unsigned bits_hi;        // 0x08
-    tagBVNODE *next;         // 0x0c
+
+struct VectorPools {
+    tagSBV *first[47];
+    tagSBV *last[47];
+    tagBV *vectors[47];
 };
-struct tagSBVITER {
-    tagBVNODE *node;         // 0x00
-    unsigned bits_lo;        // 0x04
-    unsigned bits_hi;        // 0x08
+extern __declspec(thread) VectorPools tls_450;
+
+#pragma pack(push, 4)
+struct tagSBVNEXTPOS {
+    tagSBV *node;
+    BitWord remaining;
 };
+#pragma pack(pop)
 
 struct tagBLOCK;
 struct tagARC {
-    tagARC *next;            // 0x00
+    tagARC *next;                   // 0x00
     char pad_04[8];
-    tagBLOCK *dst;           // 0x0c
+    tagBLOCK *dst;                  // 0x0c
 };
 struct tagBLOCK {
-    tagBLOCK *next;          // 0x00
+    tagBLOCK *next;                 // 0x00
     char pad_04[8];
-    tagARC *succs;           // 0x0c
+    tagARC *succs;                  // 0x0c
     char pad_10[8];
-    unsigned flags;          // 0x18
+    unsigned flags;                 // 0x18
     char pad_1c[0x50];
-    tagBV *df;               // 0x6c
-    int nchild;              // 0x70
-    tagBLOCK *idom;          // 0x74
+    tagBV *df;                      // 0x6c
+    int nchild;                     // 0x70
+    tagBLOCK *idom;                 // 0x74
     char pad_78[0x40];
-    int number;              // 0xb8
+    int number;                     // 0xb8
 };
 struct SSABLKLIST {
-    tagBLOCK *block;         // 0x00
-    SSABLKLIST *next;        // 0x04
+    tagBLOCK *block;                // 0x00
+    SSABLKLIST *next;               // 0x04
 };
 
 struct tagFLOWGRAPH {
@@ -47,109 +68,161 @@ struct tagFLOWGRAPH {
 };
 struct tagFUNC {
     char pad_00[8];
-    tagFLOWGRAPH *graph;     // 0x08
+    tagFLOWGRAPH *graph;            // 0x08
 };
 
-struct ThreadState {
-    tagBLOCK **ssapdl;             // tls_114d0
-    char pad_04[0x18];
-    tagBLOCK **ssaBlockUniv;       // tls_114ec
-    SSABLKLIST **domTreeChildren;  // tls_114f0
-};
-extern __declspec(thread) ThreadState tls_114d0;
+extern __declspec(thread) tagBLOCK **tls_114d0;             // the work list
+extern __declspec(thread) tagBLOCK **tls_114ec;             // the blocks by number
+extern __declspec(thread) SSABLKLIST **tls_114f0;           // each block's children in the dominator tree
 
-struct MaskPair {
-    unsigned lo;
-    unsigned hi;
-};
-extern MaskPair BIT_masks[];
-extern MaskPair BIT_clear_masks[];
-extern MaskPair g_100011b4[];
-extern MaskPair g_100013b4[];
+extern const BitWord BIT_masks[];
+extern const BitWord BIT_clear_masks[];
 
-unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVITER *it);
-tagBVNODE *__fastcall SbvAlloc();
-
-// Inlined SbvSetBit: find or make the node for the bit's 64-bit block, then set the bit.
-static __forceinline void SbvSetBitInl(tagBV *set, unsigned bit)
+tagSBV *SbvAlloc(tagBV *bv);
+// SbvNextEx (bitvect.obj, bitvect/iterate.cpp) as the whole program's build sees it: it does not keep `pos`.
+__declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
 {
-    unsigned base = bit & ~63u;
-    tagBVNODE *node = set->head;
-    while (node && node->base < base)
-        node = node->next;
-    if (!node || node->base != base) {
-        tagBVNODE *fresh = SbvAlloc();
-        fresh->base = base;
-        fresh->next = set->head;
-        set->head = fresh;
-        node = fresh;
+    if (bv) {
+        pos->node = bv->head;
+        if (pos->node)
+            pos->remaining = pos->node->bits;
+        else
+            pos->remaining = 0;
+    } else if (!pos->remaining) {
+        if (!pos->node)
+            return ~0UL;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return ~0UL;
+        pos->remaining = pos->node->bits;
     }
-    node->bits_lo |= BIT_masks[bit & 63].lo;
-    node->bits_hi |= g_100013b4[bit & 63].lo;
+    unsigned long low = (unsigned long)pos->remaining;
+    unsigned long base, word, bit;
+    if (low) {
+        word = low;
+        base = 0;
+    } else {
+        word = (unsigned long)(pos->remaining >> 32);
+        base = 32;
+    }
+    if (!_BitScanForward(&bit, word))
+        return ~0UL;
+    unsigned long index = pos->node->firstBit + bit + base;
+    pos->remaining &= BIT_clear_masks[index & 63];
+    return index;
 }
 
-// Inlined continuation of SbvNextEx: takes the next set bit out of the iterator.
-static __forceinline unsigned SsaSbvNextExCont(tagSBVITER *it)
+// SbvNextEx for a vector that is already being read.
+static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
 {
-    unsigned bit;
-    unsigned r;
-    if (it->bits_lo == 0) {
-        if (!it->node)
-            return (unsigned)-1;
-        tagBVNODE *n = it->node->next;
-        it->node = n;
-        if (!n)
-            return (unsigned)-1;
-        it->bits_lo = n->bits_lo;
-        it->bits_hi = n->bits_hi;
+    if (!pos->remaining) {
+        if (!pos->node)
+            return ~0UL;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return ~0UL;
+        pos->remaining = pos->node->bits;
     }
-    {
-        unsigned lo = it->bits_lo, hi = it->bits_hi;
-        unsigned long i;
-        bit = 0;
-        if (lo == 0) {
-            bit = 32;
-            lo = hi;
-        }
-        if (!_BitScanForward(&i, lo))
-            return (unsigned)-1;
-        bit += i;
+    unsigned long low = (unsigned long)pos->remaining;
+    unsigned long word, base, bit;
+    if (low) {
+        base = 0;
+        word = low;
+    } else {
+        base = 32;
+        word = (unsigned long)(pos->remaining >> 32);
     }
-    r = it->node->base + bit;
-    it->bits_lo &= BIT_clear_masks[r & 63].lo;
-    it->bits_hi &= g_100011b4[r & 63].lo;
-    return r;
+    if (_BitScanForward(&bit, word))
+        bit += base;
+    else
+        bit = ~0UL;
+    if (bit == ~0UL)
+        return ~0UL;
+    bit += pos->node->firstBit;
+    pos->remaining &= BIT_clear_masks[bit & 63];
+    return bit;
 }
 
-// @ 0x1017b3a0 open 72%
-void __fastcall SsaConstructIDF(tagFUNC *f, int n)
+// SbvAlloc, inlined: a refill reserves ten nodes and returns the first.
+static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
-    ThreadState *state = &tls_114d0;
-    tagBLOCK **work = state->ssapdl;
-    for (int i = 0; i < n; i++) {
-        tagBLOCK *b = work[i];
-        for (tagARC *e = b->succs; e; e = e->next) {
-            if (e->dst->idom != b && b->df != 0)
-                SbvSetBitInl(b->df, e->dst->number);
+    int pool = bv->pool;
+    tagSBV *node = tls_450.first[pool];
+    if (node) {
+        tls_450.first[pool] = node->next;
+    } else {
+        node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
+        tagSBV *item = node + 1;
+        tagSBV *end = node + 9;
+        tls_450.first[pool] = item;
+        while (item < end) {
+            item->next = item + 1;
+            ++item;
         }
-        for (SSABLKLIST *c = state->domTreeChildren[b->number]; c != 0 && c->block != 0; c = c->next) {
-            tagSBVITER it;
-            for (unsigned bit = SbvNextEx(c->block->df, &it); bit != (unsigned)-1;
-                 bit = SsaSbvNextExCont(&it)) {
-                tagBLOCK *w = state->ssaBlockUniv[bit];
-                if (w->idom != b && b->df != 0)
-                    SbvSetBitInl(b->df, w->number);
+        tls_450.last[pool] = end;
+        end->next = 0;
+    }
+    node->firstBit = 0;
+    node->next = 0;
+    node->bits = 0;
+    return node;
+}
+
+// SbvSetBit, inlined; ALLOC says whether SbvAlloc was too.
+template<bool ALLOC> static __forceinline tagSBV *NodeFor(tagBV *bv, unsigned long bit)
+{
+    unsigned long first = bit & ~63UL;
+    tagSBV **link = &bv->head;
+    tagSBV *node = *link;
+    while (node) {
+        if (node->firstBit >= first) {
+            if (node->firstBit == first)
+                return node;
+            break;
+        }
+        link = &node->next;
+        node = *link;
+    }
+    node = ALLOC ? AllocateNode(bv) : SbvAlloc(bv);
+    node->firstBit = first;
+    node->next = *link;
+    *link = node;
+    return node;
+}
+
+template<bool ALLOC> static __forceinline void SetBit(tagBV *bv, unsigned long bit)
+{
+    tagSBV *node = NodeFor<ALLOC>(bv, bit);
+    node->bits |= BIT_masks[bit & 63];
+}
+
+// @ 0x1017b3a0 open 94% regalloc: with shrinkwrap off, speed off and counts entry=1000 fill one instruction too many is left: mov edx, [ebp - 0x2c] at the top of the bit loop, the high half of pos.remaining, which the original loads only at the bottom; no priority, spill or spelling of NextBit removed it
+void SsaConstructIDF(tagFUNC *func, int count)
+{
+    tagBLOCK **work = tls_114d0;
+    for (int i = 0; i < count; i++) {
+        tagBLOCK *block = work[i];
+        for (tagARC *arc = block->succs; arc; arc = arc->next) {
+            tagBLOCK *to = arc->dst;
+            if (to->idom != block && block->df)
+                SetBit<true>(block->df, to->number);
+        }
+        for (SSABLKLIST *child = tls_114f0[block->number]; child && child->block; child = child->next) {
+            tagSBVNEXTPOS pos;
+            for (unsigned long bit = SbvNextEx(child->block->df, &pos); bit != ~0UL; bit = NextBit(&pos)) {
+                tagBLOCK *w = tls_114ec[bit];
+                if (w->idom != block && block->df)
+                    SetBit<false>(block->df, w->number);
             }
         }
-        tagBLOCK *parent = b->idom;
-        if (parent != 0 && (parent->flags & 1) != 0 && parent->nchild != 0) {
-            parent->nchild--;
-            if (b->idom->nchild == 0) {
-                b->idom->flags &= ~1u;
-                work[n] = b->idom;
-                n++;
+        tagBLOCK *parent = block->idom;
+        if (parent && (parent->flags & 1) && parent->nchild) {
+            if (--parent->nchild == 0) {
+                block->idom->flags &= ~1u;
+                work[count++] = block->idom;
             }
         }
     }
+    for (tagBLOCK *block = func->graph->first; block; block = block->next)
+        ;
 }
-

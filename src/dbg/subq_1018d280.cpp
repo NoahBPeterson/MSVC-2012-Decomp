@@ -41,15 +41,14 @@ typedef HashedArray<ThePair, 256, TheMap::PairHash, PooledMemoryAllocator<4> > T
 
 extern "C" __declspec(dllimport) unsigned __cdecl SigForPbCb(const unsigned char *, unsigned, unsigned);
 
-// @ 0x1018d280 open 92% regalloc: the profile puts the *idx store, the found-copy and the loop back edge in other blocks; the original spills j into the idx argument slot and keeps rows.count out of a register
+// @ 0x1018d280 forced 0,1,2,5,6,7,14,15,16,18,4,9,10,11,12,3,8,13,17; speed off; counts entry=1000 bi@9.0=0:0:0 fill; reg t198 ecx
 bool TheArray::Find(const ThePair &key, ThePair *out, unsigned *idx) const
 {
-    unsigned start, i, n;
-    start = SigForPbCb((const unsigned char *)&key, 8, 0) % rows.count;
     if (idx) *idx = 0x80000000;
-    n = rows.count;
-    for (i = start; i < n + start; i++) {
-        unsigned j = i % n;
+    unsigned hash = SigForPbCb((const unsigned char *)&key, 8, 0);
+    unsigned start = hash % rows.count;
+    for (unsigned i = start; i < start + rows.count; i++) {
+        unsigned j = i % rows.count;
         if (((Row *)rows.data)[j].state == 0x55555555) {
             if (((Row *)rows.data)[j].item == key) {
                 if (out) *out = ((Row *)rows.data)[j].item;
@@ -60,7 +59,6 @@ bool TheArray::Find(const ThePair &key, ThePair *out, unsigned *idx) const
             if (idx && *idx == 0x80000000) *idx = j;
             if (((Row *)rows.data)[j].state != 0x5a5a5a5a) return false;
         }
-        n = rows.count;
     }
     return false;
 }

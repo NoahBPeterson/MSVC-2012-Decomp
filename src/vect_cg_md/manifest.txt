@@ -1,3 +1,14 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 vect_cg_md/md.cpp  ?VECT_CgMdGetPermuteIntrinsic@@YIGVTupleType@@@Z  10254d70
 vect_cg_md/md.cpp  ?VECT_CgMdTranslateSet64@@YIPAVTuple@@PAV1@@Z  10255760
+vect_cg_md/initializers_b167.cpp  sub_10297490  10297490
+vect_cg_md/initializers_b167.cpp  sub_102974a0  102974a0
+vect_cg_md/initializers_b167.cpp  sub_102974b0  102974b0
+vect_cg_md/initializers_b167.cpp  sub_102974c0  102974c0
+vect_cg_md/initializers_b167.cpp  sub_102974d0  102974d0
+vect_cg_md/initializers_b167.cpp  sub_102974e0  102974e0
+vect_cg_md/initializers_b167.cpp  sub_102974f0  102974f0
+vect_cg_md/initializers_b167.cpp  sub_10297500  10297500
+vect_cg_md/initializers_b167.cpp  sub_10297510  10297510
+vect_cg_md/initializers_b167.cpp  sub_10297520  10297520
+vect_cg_md/initializers_b167.cpp  sub_10297530  10297530

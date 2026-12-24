@@ -1,4 +1,4 @@
-// @ 0x101cda80 open 89% frame: the original has a 4-byte pad slot (push ecx/pop ecx) and calls _Min/_Max, whose COMDATs were folded with the unsigned long tree's in the original link; here they stay the LISTER_BUFFER instantiation (and the arg arrives in eax, one mov more)
+// @ 0x101cda80 forced frame align pad; reg t262 ecx
 // Library container members from list.obj.
 #include "fleet/list_s050.h"
 #include <set>

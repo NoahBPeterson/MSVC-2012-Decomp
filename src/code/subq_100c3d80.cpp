@@ -1,5 +1,7 @@
-// @ 0x100c3d80 open 74%
+// @ 0x100c3d80 open 91% regalloc: the original copies the current function from eax to ebx in one branch and to edi in the other, and reads its field_58 again
 // get_local_base_reg: the base register symbol and displacement of a local-variable operand.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 struct tagSYM;
 class Tuple;
 struct tagFUNC;
@@ -21,10 +23,12 @@ public:
 
 struct tagSYM {
     char field_0[8];
-    int field_8;               // 8
+    unsigned char field_8;     // 8
+    char field_9[3];
     Tuple *field_c;            // c
     char field_10[0x18];
     int offset;                // 28
+    char field_2c[0x64 - 0x2c];
 };
 
 struct tagFUNC {
@@ -47,51 +51,48 @@ struct TlsState {
     char pad_0[0xdccc];
     tagFUNC *func;             // dccc
     char pad_dcd0[0x113f4 - 0xdcd0];
-    unsigned char *regs;       // 113f4
+    tagSYM *regs;       // 113f4
 };
 extern __declspec(thread) TlsState tls_0;
 
-static __forceinline int bit7(Tuple *t) { return t->field_42 >> 7; }
+// The barriers keep a value the compiler would otherwise fold into the test, and one load, as the original has them.
+static __forceinline int flag7(Tuple *t) { int v = t->field_42 >> 7; _ReadWriteBarrier(); return v; }
+static __forceinline bool IsByte(int v) { return v >= -128 && v <= 127; }
 
 tagSYM *__fastcall get_local_base_reg(Tuple *t, long *out)
 {
     tagSYM *base;
-    tagSYM *reg;
-    int disp = 0;
-    int d;
-
+    int disp;
     if (t->opcode == 0x4fc) {
         base = t->sym;
-        disp += base->offset;
-        if (base->field_8 == 5 || bit7(base->field_c->next))
-            reg = tls_0.func->field_78;
-        else
-            reg = tls_0.func->field_74;
+        disp = 0;
     } else {
         base = t->indirectSym;
-        disp = t->field_38 + base->offset;
-        reg = tls_0.func->field_74;
+        disp = t->field_38;
     }
+    disp += base->offset;
 
-    if (tls_0.func->field_58 == 0) {
-        if (!(tls_0.func->field_e4 & 0x80000) && (tls_0.func->field_e8 & 0x4000000)) {
-            if (!(tls_0.func->field_5c & 1)) {
-                tagSYM *sp = (tagSYM *)((char *)tls_0.regs + 6 * 0x64);
-                if (reg != sp) {
-                    d = disp - tls_0.func->field_c0;
-                    if ((unsigned)(disp + 0x80) > 0xff && (unsigned)(d + 0x80) <= 0xff) {
-                        disp = d;
-                        reg = sp;
-                    }
-                }
-            }
+    tagSYM *reg;
+    if (base->field_8 == 5 || base->field_c->next && flag7(base->field_c->next))
+        reg = tls_0.func->field_78;
+    else
+        reg = tls_0.func->field_74;
+
+    _ReadWriteBarrier();
+    if (tls_0.func->field_58) {
+        int d = disp - tls_0.func->field_50;
+        if (disp < -128 || disp > 127 || d >= -128 && d <= 127) {
+            reg = &tls_0.regs[tls_0.func->field_58];
+            disp = d;
         }
-    } else {
-        d = disp - tls_0.func->field_50;
-        if ((unsigned)(disp + 0x80) <= 0xff) {
-            if ((unsigned)(d + 0x80) <= 0xff) {
-                reg = (tagSYM *)((char *)tls_0.regs + tls_0.func->field_58 * 0x64);
+    } else if (!(tls_0.func->field_e4 & 0x80000) && (tls_0.func->field_e8 & 0x4000000)
+            && !(tls_0.func->field_5c & 1)) {
+        tagSYM *sp = &tls_0.regs[6];
+        if (reg != sp) {
+            int d = disp - tls_0.func->field_c0;
+            if ((disp < -128 || disp > 127) && d >= -128 && d <= 127) {
                 disp = d;
+                reg = sp;
             }
         }
     }

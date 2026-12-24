@@ -1,4 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10067bc0  open  89% frame: the aligned frame uses 0x40 bytes and saves two registers instead of 0x3c and three. The block-size flag and empty walk remain inline, and MscIsTupCopy keeps a second argument.
-100d28a0  open  84% layout: the special opcode and paired-register cases are cold. This build combines the first opcode range and shares an exit.
-1018dac0  open  90% layout: both opcode tables are present. The original splits the high opcodes into a cold section and puts the 0x13b test before the low-opcode subtree. This build reverses the subtrees and keeps them together.
+10067bc0  open  89% frame: the original's 8-aligned frame is the whole-program one: without the align(8) on value and with c2force's frame:align=on, conv of MscIsTupCopy dead=1, prio:k0xfff=first and a guessed profile, the frame is 0x3c with ebx saved, and 67 instructions still differ. Left: the TupleType copy for MakeTmpUnary is called instead of inlined, the 0xfff in esi, and block order.
+100d28a0  open  87% layout: the two opcode comparisons remain separate but the paired-register path and special opcode share a different exit
+1018dac0  open  93% layout: the original puts the 0x13b case before the low opcodes and the opcodes above 0x2c0 in a cold piece. It also has the operand of the 0x13b case in edx, which leaves the zero of the compare chain in eax, and sub eax, N before both jump tables where this has add eax, -N. A switch on the signed opcode gives the sub, but then jg for the original's ja.

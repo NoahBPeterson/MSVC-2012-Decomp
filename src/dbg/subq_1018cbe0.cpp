@@ -1,4 +1,3 @@
-// build: ltcg /EHs-c-
 // dbg.obj: _Hash::_End of the string-offset map (std::unordered_map<const char *, unsigned, ...>).
 // The std classes are declared here by hand; what is a call in the original has no inline body.
 namespace Stl {
@@ -95,7 +94,7 @@ __declspec(noinline) bool std::_String_const_iterator<std::_String_val<std::_Sim
     return (_Ptr == _Right._Ptr);
 }
 
-// @ 0x1018cbe0 open 92% regalloc: the original keeps &_Vec[2*_Bucket] in edi and _Myhead in esi across the == call; ours uses esi for the address and edx for _Myhead (one push less)
+// @ 0x1018cbe0 forced 0,1,3,2
 template <class Traits>
 typename std::_Hash<Traits>::_Unchecked_iterator std::_Hash<Traits>::_End(size_type _Bucket)
 {

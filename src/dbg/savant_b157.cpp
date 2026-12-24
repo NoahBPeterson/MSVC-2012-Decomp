@@ -24,17 +24,14 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-extern "C" unsigned long __readfsdword(unsigned long);
-extern int tls_index;
 
 // The thread block of dbg.obj: only what db_procinfo reads.
-struct ThreadBlock {
-    char pad_0[0xdccc];
-    struct tagFUNC *func;     // 0xdccc
-    char pad_dcd0[0x123f4 - 0xdcd0];
-    int stubProcessing;       // 0x123f4
-};
+// volatile: the original loads the current function again for every test
+extern __declspec(thread) struct tagFUNC *volatile tls_dccc;
+extern __declspec(thread) int tls_123f4;
+#include "accessors.h"
 
+#pragma pack(push, 1)
 // What tagFUNC::field_0 points at, as far as db_procinfo reads it.
 union SymbolFlags3b {
     unsigned long dword;
@@ -53,6 +50,7 @@ struct tagFuncRoot {
     char field_3f[0x19];
     void *field_58;           // 0x58
 };
+#pragma pack(pop)
 
 struct tagFUNC {
     tagFuncRoot *field_0;     // 0x00
@@ -60,6 +58,10 @@ struct tagFUNC {
     unsigned field_e4;        // 0xe4
 };
 
+static __forceinline tagFuncRoot *Root(tagFUNC *f) { __assume(f != 0); return f->field_0; }
+static __forceinline unsigned NoReturn(tagFuncRoot *r) { unsigned v = r->field_3b.bits.isNoReturn; __assume(r != 0); return v; }
+CHECKED_READ(field_0) CHECKED_READ(field_20) CHECKED_READ(field_58) CHECKED_READ(field_e4)
+static __forceinline tagFUNC *CurFunc() { tagFUNC *f = tls_dccc; __assume(f != 0); return f; }
 namespace DebugInfoClasses {
 
 using CPPCollectionClasses::Array;
@@ -74,6 +76,7 @@ public:
         AppendWord(words[0]);
         AppendWord(words[1]);
     }
+    void AppendByte(unsigned char value) { Append(value); }
 };
 
 struct Relocation {
@@ -97,12 +100,11 @@ private:
     void db_procinfo(tagSYMBOL *);
 };
 
-// @ 0x1011a000 open 72% regalloc: the TLS base spills where the original keeps it in edi, sym and this swap registers, and the frame is 8 bytes where the original has 16
+// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T3847 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T3847 < $T3805 < _this$1$3851
 void DebugSSymbols::db_procinfo(tagSYMBOL *sym)
 {
     bytes.AppendDWord(sym->field_2c);
-    ThreadBlock *tls = (ThreadBlock *)((void **)__readfsdword(0x2c))[tls_index];
-    if (tls->stubProcessing)
+    if (tls_123f4)
         GenerateReloc(2, sym, 0);
     else
         GenerateReloc(0, sym, 0);
@@ -110,17 +112,16 @@ void DebugSSymbols::db_procinfo(tagSYMBOL *sym)
     bytes.AppendWord(0);
     bytes.AppendWord(0);
     unsigned char flags = 0;
-    if (!(tls->func->field_e4 & 0x80000)) {
-        tagFuncRoot *root = tls->func->field_0;
-        if (root->field_20 & 0x80)
-            flags = 8;
-        else if (root->field_34 == 4 && root->field_3b.bits.isNoReturn
-                 && ((BottomUpInformation *)((char *)root->field_58 + 0x50))->get_ipIsNoReturn())
+    tagFUNC *func = tls_dccc;
+    if (!(func->field_e4 & 0x80000)) {
+        if ((func->field_0->field_20 & 0x80)
+            || (Root(CurFunc())->field_34 == 4 && NoReturn(Root(CurFunc()))
+                 && ((BottomUpInformation *)((char *)Read_field_58(Root(CurFunc())) + 0x50))->get_ipIsNoReturn()))
             flags = 8;
     }
     if (sym->field_5c & 0x800000)
         flags |= 0x40;
-    bytes.Append(flags);
+    bytes.AppendByte(flags);
 }
 
 }

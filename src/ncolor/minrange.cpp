@@ -88,9 +88,29 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-unsigned NColGetLoopStart(unsigned block);
+extern __declspec(thread) unsigned *tls_f670;       // tuple -> loop depth
 
-// @ 0x100c7f00 open regalloc: the statements, their order and every load and store compare equal with registers and slots left out; what differs is NColor's region allocation, which the profile's zone weights steer: the original keeps i in edi and p in ebx, spills the TLS base to [ebp-0x14] and lends esi to lo, has 14 frame slots to our 12, and forms no lea of f68c+b*16 in the two fixpoint loops; forcing reg i=edi / p=ebx is refused past their first region (partial covers). The blocks also stand in profile order (rare arms moved after the return).
+// The first tuple of the loop that a tuple is in (its own marker is in loopstart.cpp).
+// Its body has to be here: that it stores nothing lets the compiler keep tls_f68c over the call.
+__declspec(noinline) unsigned NColGetLoopStart(unsigned tup)
+{
+    tagNCOLBLOCKDATA *blocks = tls_f648;
+    unsigned *levels = tls_f670;
+    unsigned res = blocks[tup].start;
+    --tup;
+    __assume(tup != (unsigned)-1);
+    tagNCOLBLOCKDATA *cur = &blocks[tup];
+    unsigned best = levels[res];
+    unsigned at = cur->start;
+    while (best <= levels[at]) {
+        res = at;
+        cur--;
+        at = cur->start;
+    }
+    return res;
+}
+
+// @ 0x100c7f00 forced 0,1,2,3,4,5,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,121,122,123,131,109,110,111,112,113,26,27,28,29,30,31,32,33,34,37,38,35,36,49,50,51,52,53,56,57,58,59,60,61,62,64,65,66,67,68,69,39,6,7,8,20,40,41,42,43,88,89,84,85,86,87,114,115,54,70,71,72,73,74,55,78,79,80,81,98,99,118,119,120,133,134,63,75,76,77,95,96,97,116,117,82,83,124,125,126,44,45,90,91,92,127,128,129,103,104,105,106,107,108,136,137,100,130,93,94,132,46,47,48,101,102,135; lines docs/forced/100c7f00.txt
 tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ranges, int n, unsigned first,
                                         unsigned last, unsigned b0, unsigned b1)
 {
@@ -143,13 +163,16 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
                 int j;
                 for (j = i; ; j--) {
                     tagNCOLRANGE *q = &ranges[j];
-                    if (q->lastAppear) {
-                        if (q->lastAppear <= hfirst)
+                    if (!q->lastAppear) {
+                        if (j == 0)
                             break;
-                        if (tls_f650[q->begin] != tls_f650[q->end] || !(tls_f654[q->begin]->flags & 1)) {
-                            j = i + 1;
-                            break;
-                        }
+                        continue;
+                    }
+                    if (q->lastAppear <= hfirst)
+                        break;
+                    if (tls_f650[q->begin] != tls_f650[q->end] || !(tls_f654[q->begin]->flags & 1)) {
+                        j = i + 1;
+                        break;
                     }
                     if (j == 0)
                         break;
@@ -233,12 +256,11 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
         changed = 0;
         for (unsigned b = b0; b <= b1; b++) {
             if (tls_f648[b].depth == 1) {
-                tagNCOLMINLIVE *live = tls_f68c;
-                if (!live[b].exitTouched && !live[b].last && live[b].exitKept && b < b1 && tls_f648[b + 1].depth == 0
-                    && live[b + 1].entryUsed) {
+                if (!tls_f68c[b].exitTouched && !tls_f68c[b].last && tls_f68c[b].exitKept && b < b1
+                    && tls_f648[b + 1].depth == 0 && tls_f68c[b + 1].entryUsed) {
                     unsigned start = tls_f650[NColGetLoopStart(b)];
-                    if (live[start].entryKept && live[start].entryUsed)
-                        live[b].exitTouched = 1;
+                    if (tls_f68c[start].entryKept && tls_f68c[start].entryUsed)
+                        tls_f68c[b].exitTouched = 1;
                 }
             }
             if (tls_f68c[b].entryKept || !tls_f68c[b].entered)

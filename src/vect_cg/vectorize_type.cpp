@@ -10,33 +10,38 @@ public:
 };
 extern TupleType g_103f38cc;
 
-// @ 0x10175000 open 72% layout: counts entry=1 fill and speed off recover idiv, but the integer type tests and shared tail of the Init calls differ.
+// @ 0x10175000 forced 0,1,2,3,10,11,12,14,6,7,8,4,5,9,13; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; counts entry=0 fill; speed off
 TupleType VECT_CgVectorizeType(TupleType type, int width, TupleType *scalar)
 {
     int bytes = width / 8;
-    __assume((unsigned)bytes <= 0xffff);
     TupleType vector, element;
-    if (type.bits == 0x1004 || type.bits == 0x1008 ||
-        type.bits == 0x2004 || type.bits == 0x2008) {
-        unsigned size = type.bits & 0xfff;
+    unsigned bits = type.bits;
+    switch (bits) {
+    case 0x1004: case 0x1008: case 0x2004: case 0x2008:
         type.Init(VectorInteger, bytes);
         vector = type;
-        type.Init(VectorInteger, size);
+        type.Init(VectorInteger, bits & 0xfff);
         element = type;
-    } else if (type.bits < 0x2004) {
+        break;
+    case 0x1001: case 0x1002: case 0x2001: case 0x2002:
         type.Init(VectorInteger, bytes);
         vector = type;
         element = g_103f38cc;
-    } else if (type.bits == 0x5004) {
+        break;
+    case 0x5004:
         type.Init(VectorFloat, bytes);
         vector = type;
         type.Init(VectorFloat, 4);
         element = type;
-    } else {
+        break;
+    case 0x5008:
         type.Init(VectorDouble, bytes);
         vector = type;
         type.Init(VectorDouble, 8);
         element = type;
+        break;
+    default:
+        __assume(0);
     }
     if (scalar)
         *scalar = element;
