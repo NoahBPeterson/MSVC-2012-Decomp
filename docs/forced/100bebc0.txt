@@ -1,0 +1,10 @@
+# Tuple::AppendSrc (src/tuple/subq_100bebc0.cpp). The profile is a guess: every branch even, the last loop not rotated.
+counts ?AppendSrc@Tuple@@SIPAV1@PAV1@0@Z entry=1000000 bi@105.0=0:0:0 fill
+frame ?AppendSrc@Tuple@@SIPAV1@PAV1@0@Z align pad
+reg ?AppendSrc@Tuple@@SIPAV1@PAV1@0@Z _t$1 esi
+reg ?AppendSrc@Tuple@@SIPAV1@PAV1@0@Z _after$1 esi
+reg ?AppendSrc@Tuple@@SIPAV1@PAV1@0@Z _next$1 ecx
+prio ?AppendSrc@Tuple@@SIPAV1@PAV1@0@Z _leaf$1 first
+prio ?AppendSrc@Tuple@@SIPAV1@PAV1@0@Z _after$1 first
+prio ?AppendSrc@Tuple@@SIPAV1@PAV1@0@Z _following$1 first
+prio ?AppendSrc@Tuple@@SIPAV1@PAV1@0@Z _rest$1 last

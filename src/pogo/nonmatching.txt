@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10202e80  open  91% frame: byte-exact with c2force's `shrinkwrap esi entry`, a line markers do not take (`shrinkwrap off` saves ebx early too); ours saves esi after the early returns

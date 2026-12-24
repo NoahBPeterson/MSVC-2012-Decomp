@@ -139,41 +139,43 @@ static __forceinline void InsertNonNull(tagFUNC *func, Tuple *t, Tuple *address)
     op->useKind = 2;
 }
 
-// @ 0x100c0280 open 86% layout: register lifetimes across the two operand lists and the recycled-tuple branches differ
+// @ 0x100c0280 open 87% layout: register lifetimes across the two operand lists and the recycled-tuple branches differ
 void GdfInsertAssertions(tagFUNC *func)
 {
     tagBLOCK *block = 0;
     for (Tuple *t = func->blocks[0]->first; t; t = t->next) {
         if (t->kind == 0x19)
             block = t->block;
-        if (t->opcode == 0x53d || t->opcode == 0x58d)
+        if (t->opcode == 0x53d || t->opcode == 0x58d) {
             GdfInsertAssertion(func, t, block);
-        if (!(t->flags & 1))
-            continue;
-
-        Instruction *instr = (Instruction *)t;
-        Tuple *operand = instr->src;
-        unsigned pass = 0;
-        for (;;) {
-            if (!operand) {
-                if (pass++)
-                    break;
-                operand = instr->dst;
-                if (!operand)
-                    break;
-            }
-            if (operand->kind == 6) {
-                Tuple *address = AddressLeaf(operand);
-                if (address) {
-                    Tuple *dst;
-                    for (dst = instr->dst; dst; dst = dst->next)
-                        if (ItfPartialInterf(address, dst))
-                            break;
-                    if (!dst)
-                        InsertNonNull(func, t, address);
+        } else if (t->flags & 1) {
+            Instruction *instr = (Instruction *)t;
+            Tuple *operand = instr->src;
+            unsigned pass = 0;
+            for (;;) {
+                if (operand) {
+                    if (operand->kind == 6) {
+                        Tuple *address = AddressLeaf(operand);
+                        if (address) {
+                            Tuple *dst;
+                            for (dst = instr->dst; dst; dst = dst->next)
+                                if (ItfPartialInterf(address, dst))
+                                    break;
+                            if (!dst)
+                                InsertNonNull(func, t, address);
+                        }
+                    }
+                    operand = operand->next;
+                } else {
+                    unsigned old = pass;
+                    pass++;
+                    if (old)
+                        break;
+                    operand = instr->dst;
+                    if (!operand)
+                        break;
                 }
             }
-            operand = operand->next;
         }
     }
 }

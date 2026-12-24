@@ -170,7 +170,7 @@ __forceinline void DATABUF::Append(const char *bytes, unsigned count, unsigned c
 }
 
 #pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
-// @ 0x100c0a30 open 91% regalloc: whole body, nearly every statement agrees (needs frame align pad); the original keeps the thread block in ebx and func in esi, and `count` and `offset` in memory, c2 gives func ebx, `count` ebx and `offset` edx here; spill, prio and reg of these and 253 builds of fit do not bring it back; then block order
+// @ 0x100c0a30 open 91% regalloc: `frame align pad; reg _func$GSCopy$1 esi; reg t888 ebx; spill _offset$1; reg _lastLine$1 edx; reg t893 edx; reg t854 cl; reg s1023 esi; spill _to$1; reg _out$1 eax; reg _homeEnd$1#1 eax; reg _left$1#1 ebx; reg t844 ecx; reg _offset$1 eax; spill s1034` puts the thread block into ebx and func into esi as in the original (the name is _func$GSCopy$1: lines for _func$1 are not reached) and brings the instructions that differ from about 180 to 48; left are mostly the inlined Append (out in esi, count in memory and copied to ecx for the size test, itself counted down), the frame 8 bytes too large, and the block order
 void Encode(tagFUNC *func)
 {
     int saved78 = func->field_78;

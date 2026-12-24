@@ -1,4 +1,4 @@
-﻿// Batch 231: dop2_Codegen (main.obj), WpaRangeGlobopt (wpautl.obj) and RdrEmitPostList (reader.obj).
+﻿// Batch 231: dop2_Codegen (main.obj) and WpaRangeGlobopt (wpautl.obj).
 //
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
@@ -29,6 +29,7 @@ public:
     unsigned bits;                                  // 0x00: bits 0..11 the size, 12..16 the base type
     TupleType() : bits(0) {}
     TupleType(const TupleType &other) : bits(other.bits) {}
+    explicit TupleType(unsigned value) : bits(value) {}
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     unsigned short size() const { return (unsigned short)bits & 0xfff; }
 };
@@ -145,7 +146,7 @@ void __fastcall Lower(tagFUNC *);
 void __fastcall MscVolatileCleanup(tagFUNC *);
 void __fastcall LoProcessFormalParams(tagFUNC *);
 
-// @ 0x100971a0 open 78% layout: the profile keeps the ExitPass checks in a cold piece and the TLS base in a local; the pass sequence itself matches
+// @ 0x100971a0 forced 0,4,6,7,9,11,12,14,15,17,23,31,36,38,40,42,53,55,57,59,61,62,5,10,18,20,21,22,32,33,35,43,44,45,47,48,49,50,52,58,41,24,28,30,16,29,51/1,2,3,8,13,19,25,26,27,34,37,39,46,54,56,60; prio k0 first; reg k0 ebx; cse L102#4 off
 int __fastcall dop2_Codegen(tagFUNC *func)
 {
     if (tls_0.mod->field_398 & 0x78000000) {
@@ -193,6 +194,7 @@ int __fastcall dop2_Codegen(tagFUNC *func)
         tls_0.field_dcbc = 0;
         GCPropogateGCRefs(func);
         WvmCodegen(func);
+        tls_0.field_dcbc = 0;
         return 1;
     }
     if (tls_0.field_dcf4 && !FWvmSafe.value) {
@@ -247,6 +249,7 @@ int __fastcall dop2_Codegen(tagFUNC *func)
         ExitPass(0x80);
     tls_0.field_dcbc = 0;
     LoProcessFormalParams(func);
+    tls_0.field_dcbc = 0;
     return 0;
 }
 
@@ -279,74 +282,6 @@ unsigned char __fastcall RdrGetCondCode(tagTUPSTACK **);
 Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *, int, TupleType);
 void __fastcall RdrAppendPostList(tagTUPSTACK *);
 void __fastcall RdrMoveCmpToBranch(Tuple *, tagTUPSTACK *);
-
-// @ 0x1016c9d0 open 85% layout: the profile moves the conversion tail into a cold piece and the original keeps a 0x14 frame with separate slots for the stack pointer
-void __fastcall RdrEmitPostList(tagTUPSTACK **stack, tagNODE *node)
-{
-    tagTUPSTACK *s = *stack;
-    int flag = 0;
-    if (!tls_0.field_dce0) {
-        if (node->opcode == 0x38 || node->opcode == 0x39) {
-            RdrGetCondCode(&s);
-            flag = 1;
-        }
-    }
-    Tuple *t = RdrTopStackDst(s, flag, g_103ea4cc);
-    if (tls_0.field_dce0 || node->opcode == 0xbd || node->opcode == 0x41 || node->opcode == 0x3b ||
-        node->opcode == 0x3e || node->opcode == 0x40) {
-        if (!(((1 << t->kind) & 6) && t->sym->field_8 == 3) || t->sym->definition != 0) {
-            if (t->type.BaseType() == 6 || t->type.BaseType() == 7) {
-                tagSYMBOL *sym = newnametab(tls_0.field_dcd0->field_18, 6, t->type.size(), 1,
-                                            MEMPOOL_ZERO, 4, 0, 0);
-                Tuple *uv = Tuple::MakeUserVar(sym);
-                unsigned long op = tls_0.field_dd44 ? 0x525 : (Tuple::HasVolatile(t) ? 0x527 : 0x525);
-                s->tail = Tuple::MakeMbUnary(op, t->type, uv, t,
-                                             Tuple::MakeIntConst(g_103ea4bc, t->type.size()),
-                                             Tuple::InsertListAfter, s->tail);
-                t = uv;
-            } else {
-                Tuple *tmp = Tuple::MakeTmpVar(t->type);
-                tmp->sym->field_b |= 4;
-                s->tail = Tuple::MakeUnary(0x510, t->type, tmp, t, Tuple::InsertListAfter, s->tail);
-                t = tmp;
-            }
-        }
-    }
-    if (!(((1 << t->kind) & 6) && t->sym->field_8 == 3)) {
-        TupleType type = t->type;
-        unsigned base = type.BaseType();
-        int limit = 8;
-        if (base == 6 || base == 7) {
-            unsigned size = type.size();
-            if (size != 0 && size <= (unsigned short)limit && !(size & (size - 1)) && tls_0.field_123f4 == 0) {
-                t = Tuple::MakeTmpReg(type);
-            } else {
-                Tuple *uv = Tuple::MakeUserVar(newnametab(tls_0.field_dcd0->field_18, 6,
-                                                          (unsigned short)size, 1, MEMPOOL_ZERO, 4, 0, 0));
-                Tuple *mb = Tuple::MakeMbUnary(0x525, t->type, uv, t,
-                                               Tuple::MakeIntConst(g_103ea4bc, t->type.size()),
-                                               Tuple::InsertListAfter, s->tail);
-                t = mb->dst;
-                if ((size != 0 && (unsigned short)size <= 8) && !(size & (size - 1)) && tls_0.field_123f4 == 0)
-                    t->sym->definition = mb;
-                s->tail = mb;
-            }
-        } else {
-            Tuple *u = Tuple::MakeTmpUnary(0x510, t->type, t, Tuple::InsertListAfter, s->tail);
-            s->tail = u;
-            t = u->dst;
-        }
-    }
-    RdrAppendPostList(s);
-    if (((1 << t->kind) & 6) && t->sym->definition) {
-        if (t->sym->definition->opcode == 0x53d && tls_0.field_dcf4 && !FWvmSafe.value) {
-            RdrMoveCmpToBranch(t->sym->definition, s);
-            return;
-        }
-    }
-    Tuple::InsertListAfter(s->tail, t, 0);
-    s->tail = t;
-}
 
 // ---- wpautl.obj ----
 
@@ -418,7 +353,7 @@ static __forceinline Tuple *NextOf(Tuple *t)
     return next;
 }
 
-// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$3270; corder _constant$1$3270 < _relation$1
+// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$3103; corder _constant$1$3103 < _relation$1
 void __fastcall WpaRangeGlobopt(tagFUNC *func)
 {
     tagWPARANGEDESC **ranges = (tagWPARANGEDESC **)getmem(0, (tls_0.field_114dc + 1) * 4);

@@ -63,7 +63,7 @@ static __forceinline void BreakLeaf(Tuple *leaf)
         Tuple::ChangeSDSUtoSDMU(Read_def(leaf->sym));
 }
 
-// @ 0x101c5150 open 92% regalloc: with frame align on, reg t894 ebx, reg s543 ecx and cse L24#5 off, 1024 bytes for 1020: the original keeps `kind` in cl and a byte slot and skips the third read, which a volatile cannot; without volatile it is widened to 32 bits. Also left: ecx for the type passed to MakeTmpVar, and which copy of the shared loop end stays
+// @ 0x101c5150 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,33,34,35,36,37,38,39,40,41,42,32,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62; frame align on; cse L56#1 off; cse L56#2 off; cse L56#3 off; cse L56#4 off; cse L56#5 off; reg s1089 eax; reg s1094 eax; reg s1113 edx; reg t929 ecx; prio s1109 first; reg s1109 ecx
 Tuple *BreakCallSDSU(Tuple *t)
 {
     Tuple *last = t;
@@ -109,7 +109,7 @@ Tuple *BreakCallSDSU(Tuple *t)
             isReturn = 1;
         else
             isReturn = 0;
-        volatile unsigned char kind = src->kind;     // volatile: read again for each test, as in the original
+        unsigned char kind = KindOf(src);
         if (InByte(kind, 6) && Read_def(src->sym) && KindOf(Read_def(src->sym)) == 0x12
             && IntrinsicOf(Read_def(src->sym)) == 0xba0) {
             Tuple::Unlink(def);

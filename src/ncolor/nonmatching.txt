@@ -1,4 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100c8860  open  82% regalloc: range cursor and output index spill differently
-10108100  open  91% regalloc: with frame align on and layout 0,1,3,4,8,9,10,11,12,13,14,2,5,7/6 forced, head shares the register of prev; the original keeps head in ebx and copies it to edi. A loop left unrotated by its profile (counts bi@13.0=0:0:0) keeps the two apart, but then its test is not copied
 10221640  open  97% regalloc: two registers and two spots are left. With `reg _size$1 ecx` and `reg _bv$1#1 ebx` (the work set) forced, only these differ: the original copies the blockOf pointer (mov eax, ecx) in the test of first against last, and does not fold the pool offset into the load in the second loop that copies a set (lea ecx / mov esi, [ecx + edi]). No single copyprop or cse line changes either; neither did 40 shapes of the two accessors.

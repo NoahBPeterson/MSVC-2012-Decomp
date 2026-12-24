@@ -72,10 +72,11 @@ static __forceinline int IsRegister(Tuple *leaf)
 static __forceinline bool IsDefined(Tuple *leaf)
 {
     tagSYM *sym = leaf->sym;
-    bool defined = sym->definition != 0;
-    __assume(sym != 0);             // after these two the symbol and its definition are read again
+    if (!sym->definition)
+        return false;
+    __assume(sym != 0);
     __assume(leaf != 0);
-    return defined;
+    return true;
 }
 
 static __forceinline void SetDefinition(Tuple *leaf, Tuple *definition)
@@ -98,7 +99,7 @@ static __forceinline void SetNewDefinition(Tuple *leaf, Tuple *definition)
     }
 }
 
-// @ 0x1018ed30 open 93% regalloc: with a guessed profile (counts), speed off, frame align pad, MakeIntrinsic's first argument dead, the block order and the registers of eight variables forced, two places differ: the original copies `yes` to eax before it reads `no`, and it stores `negation` once after the if instead of in both arms; a second variable for either and the order of the assignments did not give that
+// @ 0x1018ed30 open 93% regalloc: with reg _symbol$1 ebx, _sym$1#4 ecx, t796 ebx and _t$1#1 ecx all but 6 instructions agree in some order; left: the original copies `yes` to eax before it reads `no`, it stores `negation` once after the if instead of in both arms, and it leaves out the zero for MakeIntrinsic's first argument; second variables, cursors, out-parameters, a helper that returns the negation, memory reads, and spill and prio at any place did not give the first two
 // Without `apply` it only says whether the question can be replaced.
 int MscQuestionToAbs(Tuple *t, int apply, Tuple **result)
 {

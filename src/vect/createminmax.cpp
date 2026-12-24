@@ -173,7 +173,7 @@ static __forceinline CmmListsPair *PairOf(Tuple *leaf)
     return owner ? owner->pair : 0;
 }
 
-// @ 0x101ea2a0 open 92% regalloc: with frame align on, Remove dead=1 and 13 reg/prio lines four things are left: the copy "mov eax, edx" before the second read of the leaf's symbol, q reloaded into eax and then ebx (ours: ebx at once), and the order of two blocks; order lines change nothing
+// @ 0x101ea2a0 open 92% regalloc: with frame align on, Remove dead=1 and 13 reg/prio lines four things are left: the copy "mov eax, edx" before the second read of the leaf's symbol, q reloaded into eax and then ebx (ours: ebx at once), and the order of two blocks; order lines change nothing; the copy does not come from __assume in DefOf, from reading dstLeaf->src again, or from a plain first read of the symbol (that merges both reads)
 void __fastcall VECT_CreateMinMaxStmt(Tuple *t, QuestionInfo &q, unsigned long op, Tuple *loopTuple)
 {
     Tuple *src1 = Tuple::UnlinkSrc(t, t->src);
