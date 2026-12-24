@@ -137,7 +137,7 @@ Tuple *__fastcall CgiOverflowCheck(Tuple *instr, Tuple **const args)
     return Tuple::MakeUnary(0x13b, type, instr->dst, tmp, Tuple::InsertBefore, instr);
 }
 
-// @ 0x10065550 open 86% regalloc: the original keeps the TLS base in ecx, block->number spilled at [ebp-18] and the block in esi, with the loop body laid out after the return; ours orders the test the other way and uses one local less (no dead store of arc).
+// @ 0x10065550 forced 0,1,2,3,6,7,8,9,10,14,20,15,18,17,19,4,5,16,21,22,23,24,25,26,27,11,12,13; counts entry=100000 fill; speed off; prio _a$1 last
 void __fastcall WGIdentifyBackArcs(tagFUNC *func)
 {
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
@@ -151,8 +151,8 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
                     do {
                         if (arc->source->number >= block->number) {
                             tls_dc74[arc->id] = block->field_ac;
-                            found = 1;
                             tagARC *a = arc;
+                            found = 1;
                             while (a->destination->outgoing) {
                                 if (a->destination->outgoing->nextOut)
                                     break;
