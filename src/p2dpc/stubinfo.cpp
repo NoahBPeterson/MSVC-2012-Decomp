@@ -83,7 +83,7 @@ tagSYM *sub_10236040(Tuple *t, int create, TagInfoMap *tags)
     ASSERT_AT(0x3f4, count == 2);
     if (create) {
         ptrInfo info;
-        ptrInfo &r = info;
+        ptrInfo &r = info;                          // the reference gives info its stack slot beside the pair's
         r.field_0 = 1;
         info.readOnly = 0;
         if (values[0] == 0) {
@@ -121,15 +121,16 @@ void sub_10236160(Tuple *t, TagMap *tags)
 }
 
 // Takes the constant buffer's symbol, slot and bounds from the intrinsic, and removes it.
-// @ 0x102361d0 open
+// @ 0x102361d0 forced 0,1,2,5,6,8,9,10,11,12,13,14,15,16,17,19,3,4,18,7; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; counts entry=0 fill; speed off
 void sub_102361d0(Tuple *t)
 {
     Tuple *def = 0;
     Tuple *src = t->src;
-    if (SymbolKind(src) && src->sym->def)
+    if (SymbolKind(src) && src->sym->def) {
         def = Tuple::FindDefSym(t, src->sym, 0);
-    ASSERT_AT(0x4a6, def->opcode == 0x50d);
-    src = def->src;
+        ASSERT_AT(0x4a6, def->opcode == 0x50d);
+        src = def->src;
+    }
     ASSERT_AT(0x4a9, src->kind == 3);
     tagSYM *sym = src->sym;
     sub_102342d0()->constants = sym->base;
