@@ -104,7 +104,7 @@ static __forceinline tagBV *NewSet()
     return bv;
 }
 
-// @ 0x101935a0 open 92% layout: block order, the padding, and the register of `wanted`
+// @ 0x101935a0 forced 0,11,12,1,2,3,4,5,6,7,8,9,10,70,13,18,19,20,21,14,15,16,17,22,23,24,28,29,30,25,26,68,69,27~,36,37,38,39,31,32,33,34,35,72,65,66,67,42,43,44,45,46,47,48,49,50,51,52,60,61,75,76,77,78,83,84,85,86,87,90,56,57,58,59,53,54,55,73,74,62,63,64,71,79,80,81,82,96,97,95,91,92,93,98,94,40,41,88,89; frame align pad; speed off; counts entry=1000000 L3#1=900000/100000 L8#1=900000/3000000 L9#1=3000000/9000000 L10#1=8900000/100000 L12#1=300000/600000 L18#1=300000/1000000 L19#1=200000/800000 L21#1=800000/1000000 L23#1=900000/100000 L31#1=300000/1000000 L37#1=900000/100000 L40#1=500000/50000 L41#1=10000/40000 L52#1=450000/50000 L55#1=300000/1000000 L58#1=1000/999000 L60#1=999000/300000 L63#1=1000000/3000000 L64#1=2900000/100000 L71#1=300000/500000 L76#1=500000/5000000 L77#1=500000/4500000 L77#2=4000000/500000 L77#3=100000/400000 L80#1=90000/10000 L86#1=100000/80000 L87#1=10000/70000 L93#1=10000/10000 L94#1=5000/5000 L95#1=4000/1000 L97#1=3000/2000 L97#2=2000/1000 L106#1=90000/10000 L116#1=300000/1000000 L117#1=1000000/3000000 L118#1=2900000/100000 L118#2=50000/50000 L128#1=300000/1000000 bi@41.0=0:0:0 bi@117.0=0:0:0 bi@261.0=0:0:0 bi@305.0=0:0:0 v@1=2:300000,3:200000 v@2=2:50000,3:50000 fill; prio _other$1 74; prio _bv$1#4 72; reg t861 eax; reg t876 eax
 unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
 {
     tagSBVNEXTPOS outer, pos;
@@ -141,16 +141,23 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
         Tuple *src = SymKeyToSym(bit)->expression->src;
         LoptGenExpression(src->type, src, tls_ddf0, 0);
         bool ok = true;
-        for (Tuple *t = tls_ddf0->prev; ok && t->kind != 0x19; t = t->prev) {
+        Tuple *t = tls_ddf0->prev;
+        if (t->kind == 0x19)
+            continue;
+        do {
+            if (t->kind == 0x19) {
+                if (ok)
+                    SbvSetBit(before, bit);
+                break;
+            }
             switch (t->opcode) {
             case 0x510: case 0x52e:
                 break;
             default:
                 ok = false;
             }
-        }
-        if (ok)
-            SbvSetBit(before, bit);
+            t = t->prev;
+        } while (ok);
     }
 
     for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
@@ -167,7 +174,7 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
     }
 
     // At the loop's end, those are available too that differ from an available one by something harmless.
-    tagBV *after = loop->last->converted;
+    tagBV *after = (*(tagBLOCK *volatile *)&loop->last)->converted;      // volatile: read again after the loop's test
     tagBV *more = NewSet();
     for (unsigned long bit = SbvNextEx(after, &outer); bit != ~0UL; bit = SbvNextEx(0, &outer)) {
         LoptScratchClear();
@@ -180,9 +187,15 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
             Tuple *wanted = SymKeyToSym(other)->expression->src;
             if (!have->type.IsCompatibleWith(wanted->type))
                 continue;
+            Tuple *generated = LoptGenExpression(wanted->type, wanted, tls_ddf0, 0);
+            Tuple *t = LoptCalcBinary(generated, have, 0x52d);
             bool ok = true;
-            for (Tuple *t = LoptCalcBinary(LoptGenExpression(wanted->type, wanted, tls_ddf0, 0), have, 0x52d);
-                 ok && t->kind != 0x19; t = t->prev) {
+            do {
+                if (t->kind == 0x19) {
+                    if (ok)
+                        SbvSetBit(more, other);
+                    break;
+                }
                 switch (t->opcode) {
                 case 0x510: case 0x52c: case 0x52e:
                     for (Tuple *operand = t->src; operand; operand = operand->next) {
@@ -197,9 +210,8 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
                 default:
                     ok = false;
                 }
-            }
-            if (ok)
-                SbvSetBit(more, other);
+                t = t->prev;
+            } while (ok);
             LoptScratchPartialClear(end);
         }
     }
