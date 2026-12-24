@@ -330,6 +330,10 @@ protected:
     void _Reinsert();
 
 public:
+    pair<iterator, bool> insert(value_type &&);  // a call
+    __declspec(noinline) iterator lower_bound(const key_type &_Keyval)      // a call
+        { return (lower_bound_inline(_Keyval)); }
+
     __forceinline size_type size() const
         { return (_List._Mysize); }
     __forceinline size_type bucket_count() const
@@ -339,7 +343,7 @@ public:
     __forceinline float max_load_factor() const
         { return (_Max_bucket_size); }
 
-    __forceinline iterator lower_bound(const key_type &_Keyval)
+    __forceinline iterator lower_bound_inline(const key_type &_Keyval)
         {   // find leftmost not less than _Keyval
         size_type _Bucket = _Hashval(_Keyval);
         for (_Unchecked_iterator _Where = _Begin(_Bucket); !(_Where == _End(_Bucket)); ++_Where)

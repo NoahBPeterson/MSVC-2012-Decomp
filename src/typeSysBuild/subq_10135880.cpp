@@ -95,10 +95,10 @@ void Builder::CreateLocalTI2TypeMap(tagBV *set, LookupContext *context, TRP *trp
 
     tagSBVNEXTPOS pos;
     for (unsigned index = SbvNextEx(set, &pos); index != ~0u; index = NextMember(&pos)) {
-        IndexMap::iterator it = merged->lower_bound(index);
+        IndexMap::iterator it = merged->lower_bound_inline(index);
         if (!(it == merged->end())) {
             unsigned target = it._Ptr->_Myval.second;
-            TypeMap::iterator found = context->types->lower_bound(target);
+            TypeMap::iterator found = context->types->lower_bound_inline(target);
             if (!(found == context->types->end())) {
                 tagRICHTYPE *type = found._Ptr->_Myval.second;
                 if (type)
