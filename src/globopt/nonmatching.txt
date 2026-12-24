@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10059380  open  88% frame: the original has the double-aligned frame (and esp,-8) and more spills; the body follows its bit-vector walk. Not in this source: the profile makes the original test kind 2 (cmp eax, 2 / jne) before the switch's jump table
-1005a0d0  open  86% regalloc: the source looks complete. With block counts measured in the original, the stack padding, GoptConstantReturnBlk's second argument dropped and registers forced, the best build has 495 instructions against 504 and differs in about 60 lines, mostly in how the two copies into the working sets share edi between the vector, the thread block and the refill loop
 10061140  open  93% regalloc: the steps are the original's, but t and the second operand trade esi and edi. Forcing reg s2524 edi, prio b first and prio a 2 gives both and a the registers of the original; then the frame is still 8 bytes larger (the two halves of x and y share slots with b there) and the folding cases do not all run into one test of the old operand
 1009ea20  open  91% other: zero-store idiom and inferred loop data-flow update
 100a0490  open  66% other: inlined bit-vector helpers and the profile block layout
