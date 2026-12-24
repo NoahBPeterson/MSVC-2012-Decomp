@@ -1,4 +1,4 @@
-// @ 0x10160360 open 89% regalloc: reference map and operand traversal still allocate different registers
+// @ 0x10160360 open 95% frame: instructions, order and registers agree; left are the block order and the slots: the original puts key, the end() iterator, the result of insert and stmt in one slot and input in the home of the offset, and cjoin refuses all of these (LiveOnDef), as does ltcg with the callees' bodies
 
 #include "pool.h"
 #include <utility>
@@ -51,6 +51,10 @@ struct tagSYM {
 typedef std::map<std::pair<unsigned long, __int64>, Tuple *, std::less<std::pair<unsigned long, __int64> >,
                  UTCPoolAllocator<33, std::pair<std::pair<unsigned long, __int64>, Tuple *> > > RefMap;
 
+// Without a body: the original calls this operator.
+typedef std::_Tree_val<std::_Tree_simple_types<std::pair<const std::pair<unsigned long, __int64>, Tuple *> > > RefVal;
+template<> __declspec(noinline) bool std::_Tree_const_iterator<RefVal>::operator==(const std::_Tree_const_iterator<RefVal> &) const;
+
 struct VectRecord {
     char field_0[0x58];
     Tuple *insertionPoint;
@@ -58,6 +62,13 @@ struct VectRecord {
     RefMap *refs;
 };
 
+// The assertion after the read keeps the load apart from the compare.
+static __forceinline unsigned char KindOf(const Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
 template<int Pool, class T> T *Allocate();
 
 bool VECT_IsInvariantStructAccess(Tuple *, Tuple *);
@@ -79,16 +90,17 @@ bool DataDependence::DD_HoistStructAccessesInAddressExpressions(Tuple *loop, Tup
             if (!record->refs)
                 record->refs = Allocate<33, RefMap>();
             Tuple *t = def->src->src->sym->definition->src;
-            const Tuple *offset;
+__int64 offset;
             tagSYM *keySym;
-            if (Read_kind(Read_next(t)) == 7) {
-                offset = Read_next(t);
+            // volatile: the original loads next again after this test.
+            if (KindOf(*(Tuple *volatile *)&t->next) == 7) {
+                offset = Read_next(t)->value;
                 keySym = t->sym;
             } else {
-                offset = t;
+                offset = t->value;
                 keySym = Read_next(t)->sym;
             }
-            std::pair<unsigned long, __int64> key(keySym->field_20, offset->value);
+            std::pair<unsigned long, __int64> key(keySym->field_20, offset);
             record = loop->loopInfo;
             RefMap::iterator it = record->refs->find(key);
             if (it == record->refs->end()) {
@@ -122,7 +134,7 @@ bool DataDependence::DD_HoistStructAccessesInAddressExpressions(Tuple *loop, Tup
     for (Tuple *t = def->src; t;) {
         // Recursion can replace a source in this list.
         Tuple *next = t->next;
-        if (((1u << (t->kind & 31)) & 6) && Read_definition(t->sym))
+        if (((1 << t->kind) & 6) && Read_definition(t->sym))
             result |= DD_HoistStructAccessesInAddressExpressions(loop, stmt, Read_definition(t->sym));
         t = next;
     }
