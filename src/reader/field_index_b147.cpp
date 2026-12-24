@@ -132,6 +132,7 @@ static __forceinline int IsLeaf(Tuple *t)
         return 0;
     return mask;
 }
+// What the flag means is a guess: when it is set, no constant is marked as part of a type signature.
 static __forceinline int NoTypeSigs()
 {
     ReaderState *state = &tls_0.state;
@@ -139,8 +140,9 @@ static __forceinline int NoTypeSigs()
     return state->field_123ec;
 }
 
-// Stand-ins for the two real callees, which do not keep the address of the caller's stack pointer: the link then
-// leaves that pointer in a register over the calls that follow.
+// Invented bodies, not the real ones (0x10148f10, 0x10176540), and an invented caller that keeps their arguments from
+// being folded. As the real ones they do not keep the address of the caller's stack pointer. The link sees that, and
+// leaves the pointer in a register over the calls that follow.
 void Opaque(tagTUPSTACK *, Tuple **, Tuple **, unsigned long, int);
 __declspec(noinline) void RdrBinaryOp(tagTUPSTACK **stack, unsigned long opcode, int flag)
 {
@@ -212,7 +214,7 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
         Tuple *left = Tuple::MakeTmpUnary(0x50d, base->type, base, Tuple::InsertListAfter, top->tail);
         Tuple *right = Tuple::MakeTmpUnary(0x50d, field->type, field, Tuple::InsertListAfter, left);
         Tuple *sum = Tuple::MakeTmpIntrinsic(0x553, g_103ea4b0, left->dst, right->dst, 0, 0, 0xba5,
-                                            Tuple::InsertListAfter, right);
+                                              Tuple::InsertListAfter, right);
         top->tail = sum;
     }
     if (node->flags & 0x4000)
@@ -228,7 +230,7 @@ static __forceinline Tuple *FindPrevOpcode(Tuple *t, unsigned long opcode)
     return 0;
 }
 
-// @ 0x10176030 open
+// @ 0x10176030 forced 0,1,2,3,4,7,5,9,13,19,10,11,12,14,16,17,18,6,8/15; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@111GP6IX11@Z1@Z dead=0,5; frame align pad; reg _leaf$1 ecx; corder _top < _base
 void RdrOpIndex(tagTUPSTACK **stack, tagNODE *node)
 {
     Tuple *base, *index;
@@ -267,7 +269,7 @@ void RdrOpIndex(tagTUPSTACK **stack, tagNODE *node)
             size = t->dst;
         }
         top->tail = Tuple::MakeTmpIntrinsic(0x553, g_103ea4b0, base, index, size, 0, 0xba7,
-                                            Tuple::InsertListAfter, t);
+                                              Tuple::InsertListAfter, t);
     }
     *stack = top;
 }
