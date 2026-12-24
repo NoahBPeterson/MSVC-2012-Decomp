@@ -68,8 +68,8 @@ struct SymNode {
     HashSym *sym;                       // 0x04
 };
 
-struct SymListPair {
-    SymNode *list;
+struct SymListRef {
+    unsigned index;                     // 0x00  whose list it has
     void *field_4;
     void *field_8;
     void *field_c;
@@ -106,7 +106,7 @@ struct ThreadState {
     tagBV *set_ebfc;                    // 0xebfc
     tagBV *set_ec00;                    // 0xec00
     char pad_ec04[0xec1c - 0xec04];
-    SymListPair *moreLists;             // 0xec1c  of the indices after them
+    SymListRef *moreLists;              // 0xec1c  of the indices after them
     char pad_ec20[0xec48 - 0xec20];
     unsigned listCount;                 // 0xec48
 };
@@ -201,13 +201,14 @@ static __forceinline tagBV *NewVector()
     return bv;
 }
 
+// The assertion keeps the two reads of the count apart, as in the original.
 static __forceinline unsigned ListCount(ThreadState *state)
 {
     __assume(state != 0);
     return state->listCount;
 }
 
-// @ 0x101268a0 open 91% regalloc: the source agrees; a guessed profile (`counts`) with the padded frame brings the block order and most registers
+// @ 0x101268a0 open 92% regalloc: calls, branches and memory accesses agree; with the lines of docs/forced/101268a0.txt (padded frame, a guessed profile) about 25 instructions still differ besides the block order, in registers and spills, and the frame is 8 bytes smaller: the original keeps the thread block in memory in the walk over the symbols and loads it for each use, here ebx holds it
 #pragma optimize("t", on)
 void __fastcall HshInit()
 {
@@ -235,11 +236,10 @@ void __fastcall HshInit()
         tls_0.sets_e29c[index] = AllocateVector(MEMPOOL_HASH);
         tls_0.sets_e2a0[index] = AllocateVector(MEMPOOL_HASH);
 
-        SymNode *node;
-        if (index < ListCount(&tls_0))
-            node = tls_0.lists[index];
-        else
-            node = tls_0.moreLists[index - ListCount(&tls_0)].list;
+        unsigned list = index;
+        if (list >= ListCount(&tls_0))
+            list = tls_0.moreLists[list - ListCount(&tls_0)].index;
+        SymNode *node = tls_0.lists[list];
         SymNode *outer = 0;                 // the node whose members are being read
         while (node) {
             HashSym *sym = node->sym;

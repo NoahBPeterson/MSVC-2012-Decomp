@@ -2,5 +2,4 @@
 10075230  open  82%
 100b00b0  open  52%
 100e0760  open  83% other: every arm, call and table of the original is there. Left: the profile tests 0x13b first and splits the main switch by hand-like compares; get_opcode and get_kind leave ecx alone and Remove takes no second argument (whole-program link); the current instruction lives in edi and the operand of the definition walk in ebx, both in the stack here
-1014d5f0  open  80% other: the abs-value dispatch, the sub-register construction and the power-of-two mask are
-1016cba0  open  83%
+1014d5f0  open  92% regalloc: with the counts, the block order and the divisor and shift slots forced, what differs is the high half of `divisor -= 1` in memory (ebx in the original), two reloads of the thread block, one tail merge and an inc before two stores
