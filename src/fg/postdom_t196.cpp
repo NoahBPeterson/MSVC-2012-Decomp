@@ -86,7 +86,7 @@ static __forceinline int TestBit(tagBV *bv, unsigned long bit)
     return (bv->words[bit >> 6] & BIT_masks[bit & 63]) != 0;
 }
 
-// @ 0x1006ebd0 open 93% regalloc: with a guessed profile, the registers and two reads of postDom kept apart (all c2force) only one copy is left, `mov eax, ecx` for `at` before the word pointer is read; the block order is then the rest
+// @ 0x1006ebd0 forced 0,1,2,6,4,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,36,37,30,31,32,33,34,35,26,27,28,29,38,3,39; lines docs/forced/1006ebd0.txt
 static __forceinline tagBV *PostDom(tagBLOCK *b)
 {
     __assume(b != 0);
