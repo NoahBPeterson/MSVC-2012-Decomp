@@ -1,4 +1,4 @@
-// @ 0x1017e0e0 open 93%
+// @ 0x1017e0e0 forced 0,2,3,4,5,6,7/1; reg _tmp ebx; prio _ent$1 last; prio _tmp$1 first
 // A fresh block in front of an entry block of the remainder, collecting the arcs coming from the
 // cut (ptinl.obj). Reconstructed from the 2005 source (ptinl.c, PtInlNewEntryBlock) and the 2012
 // disassembly; the fields it reads are only named here.
@@ -13,7 +13,7 @@ enum tagMEMPOOL { MEMPOOL_9 = 9 };
 class Tuple {
 public:
     char pad_00[0x20];
-    unsigned short field_20;                      // 0x20
+    unsigned short line;                          // 0x20
 };
 
 struct tagBLOCK;
@@ -52,15 +52,11 @@ struct tagBLOCKLIST {
     tagBLOCK *block;                              // 0x00
 };
 
-// Thread state at thread offset 8 in the original; nothing precedes it in this file, so the
-// members carry the absolute offsets.
-struct TLSSTATE {
-    char field_0[0xdcb0];
-    int field_dcb0;                               // 0xdcb0
-    char pad_dcb4[8];
-    int field_dcbc;                               // 0xdcbc
-};
-extern __declspec(thread) TLSSTATE tls_8;
+extern __declspec(thread) int tls_dcb0;           // the source line of the instructions made next
+extern __declspec(thread) int tls_dcbc;           // the same, counted from the function's first line
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 tagBLOCK *__fastcall FgSplitArc(tagFUNC *, tagBLOCK *, Tuple *);
 tagBLOCK *__fastcall FgSplitBlock(tagFUNC *, tagBLOCK *, Tuple *);
@@ -81,9 +77,16 @@ tagBLOCK *__fastcall PtInlNewEntryBlock(tagFUNC *f, tagBLOCKLIST *el)
     tagARC *nx;
     tagBLOCK *src;
 
-    tls_8.field_dcbc = ent->first->field_20;
-    if (ent->first->field_20 != 0)
-        tls_8.field_dcb0 = f->baseLine + ent->first->field_20;
+    unsigned short line = ent->first->line;
+    __assume(ent != 0);                 // keeps the line in a register of its own before the store
+    tls_dcbc = line;
+    Tuple *t = ent->first;
+    unsigned short start = t->line;
+    __assume(t != 0);                   // keeps the load and the test two instructions
+    if (start != 0) {
+        _ReadWriteBarrier();            // the line is loaded again
+        tls_dcb0 = f->baseLine + t->line;
+    }
 
     nb = FgSplitBlock(f, ent->prev, ent->first);
     nb->bv_48 = SbvCreateFrom(ent->bv_48);

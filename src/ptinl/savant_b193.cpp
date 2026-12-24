@@ -130,7 +130,7 @@ int __fastcall PogoInlineDecodeInlineeShape(tagFUNC *, tagPROBEINFO *, tagBLOCKL
 
 extern __declspec(thread) int tls_1073c;
 
-// @ 0x1017fb10 open 95% layout: the profiled order puts the kind-0x11 block and the tail out of line, and block/tuple sit in each other's registers
+// @ 0x1017fb10 forced 0,1,6,7,8,9,18,19,20,21,39,28,29,30,40,14,15,16,17,2,3,4,5,31,32,33,10,11,12,13,22,23,24,25,26,27/34,35,36,37,38; counts entry=100000 fill bi@21.0=0:0:0 L8#1=1000/1; speed off; reg _t$1 edi
 int __fastcall PtInlFindInitialPartialInlineeAux(tagFUNC *func, tagBV *bv, int *out)
 {
     BpComputeFlowgraphProbabilities(func);
@@ -187,14 +187,14 @@ int __fastcall PtInlFindInitialPartialInlineeAux(tagFUNC *func, tagBV *bv, int *
     if (!PtInlFindRmdrEntry(func))
         return 0;
     tagBLOCKREF *r = block->refs;
-    unsigned number = block->number;
-    while (r) {
-        tagBLOCK *b = r->block;
-        if (FbvTestBit(b->field_9c, number)) {
-            if (!(b->flags & 1))
+    if (r) {
+        unsigned number = block->number;
+        do {
+            tagBLOCK *b = r->block;
+            if (FbvTestBit(b->field_9c, number) && !(b->flags & 1))
                 return 0;
-        }
-        r = r->next;
+            r = r->next;
+        } while (r);
     }
     return 1;
 }
