@@ -17,7 +17,7 @@ public:
         };
     };
     TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
     unsigned short Size() const { return bits & 0xfff; }
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
@@ -184,27 +184,49 @@ static __forceinline int IntegerMask(TupleType type)
 // The original reads the operand of the inner convert anew at each use.
 static __forceinline Tuple *Src(Tuple *t) { return *(Tuple *volatile *)&t->src; }
 
+// The leaf test's mask, returned as a value for the same reason.
+static __forceinline int LeafMask(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0xffe;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline TupleType TypeOf(Tuple *t)
+{
+    TupleType type = t->type;
+    __assume(t != 0);
+    return type;
+}
+
 // A convert of a convert folds into one, or goes away when it changes nothing.
-// @ 0x101dd810 open 83% regalloc: whole body; the original keeps instr in edi and its operand in ebx and keeps the type word and its size in stack slots for SymMakeEquiv; ours swaps the two registers, recomputes them, and copies the loop test to the bottom
+// @ 0x101dd810 open 87% regalloc: whole body; with counts entry=0 bi@1.0=0:0:0 fill, speed off and instr in edi, src in ebx, mask in eax, some twenty instructions differ: the original ands the size in 16 bits (ours widens the local), gives the first return a copy of src in esi and has 4 bytes less of frame. It probably had no saved locals: the link knows that EquivType writes nothing and shares the two values over its call
 Tuple *__fastcall OptFoldConvert(Tuple *instr, Tuple *parent)
 {
     while (instr->opcode == OP_CONVERT) {
+        // Volatile: the original keeps the type and its size in the frame from here to SymMakeEquiv.
+        TupleType savedType;
+        volatile unsigned short savedSize;
         Tuple *src = instr->src;
         if (TupleType::EquivType(instr->type, src->type)) {
             OptLiftSrc(instr, parent);
             tls_f6ec = 1;
             return src;
         }
-        if (!IntegerMask(instr->type))
+        TupleType type = instr->type;
+        *(volatile unsigned *)&savedType.bits = type.bits;
+        if (!IntegerMask(type))
             break;
-        if (TYPE_SIZE(instr->type) > TYPE_SIZE(src->type))
+        unsigned short size = TYPE_SIZE(instr->type);
+        savedSize = size;
+        if (size > TYPE_SIZE(src->type))
             break;
         if (src->opcode != OP_CONVERT)
             break;
-        if (!IntegerMask(Src(src)->type))
+        if (!IntegerMask(TypeOf(Src(src))))
             break;
         if (TYPE_SIZE(src->type) <= TYPE_SIZE(Src(src)->type)
-            && (State()->field_123ec ? 4 : 8) >= TYPE_SIZE(Src(src)->type)) {
+            && TYPE_SIZE(Src(src)->type) <= (State()->field_123ec ? 4 : 8)) {
             OptLiftSrc(src, instr);
             tls_f6ec = 1;
             break;
@@ -213,10 +235,10 @@ Tuple *__fastcall OptFoldConvert(Tuple *instr, Tuple *parent)
             break;
         if (!TupleType::EquivType(Src(src)->type, instr->type))
             break;
-        if ((1 << Src(src)->kind) & 0xffe)
+        if (LeafMask(Src(src)))
             break;
         Tuple *dst = src->dst;
-        dst->sym = SymMakeEquiv(dst->sym, instr->type, TYPE_SIZE(instr->type), 0);
+        dst->sym = SymMakeEquiv(dst->sym, savedType, savedSize, 0);
         dst->type = instr->type;
         src->type = instr->type;
         OptLiftSrc(instr, parent);
