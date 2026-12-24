@@ -261,7 +261,7 @@ static __forceinline Tuple *FoldSwitch(Tuple *t, tagBLOCK *block, tagFUNC *func,
 static __forceinline Tuple *FoldBitTest(Tuple *t, tagBLOCK *block, tagFUNC *func, __int64 x, __int64 y);
 
 #pragma optimize("t", on)
-// @ 0x10061140 open 93% regalloc: the steps are the original's, but t gets esi and the second operand edi where the original has them the other way round, the frame is 8 bytes larger, and the block order follows a profile
+// @ 0x10061140 open 93% regalloc: the steps are the original's, but t and the second operand trade esi and edi. Forcing reg s2524 edi, prio b first and prio a 2 gives both and a the registers of the original; then the frame is still 8 bytes larger (the two halves of x and y share slots with b there) and the folding cases do not all run into one test of the old operand
 Tuple *__fastcall GoptConstantFold(Tuple *t, tagBLOCK *block, tagFUNC *func)
 {
     for (Tuple *s = t->src; s; s = s->next) {
@@ -452,7 +452,7 @@ static __forceinline Tuple *FoldCompare(Tuple *t, tagBLOCK *block, tagFUNC *func
         if (!taken)
             chosen = chosen->next;
         Tuple *move = Tuple::MakeUnary(0x510, use->type, use->dst, chosen, Tuple::InsertAfter, use);
-        SetDefinition(use->dst, move);
+        SetDefinition(move->dst, move);
         GoptRemove(t);
         GoptRemove(use);
         ((GoptThreadState *)tls_0)->field_de40 = move->next;
