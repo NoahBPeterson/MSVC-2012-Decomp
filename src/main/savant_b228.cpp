@@ -1,6 +1,7 @@
 ﻿// Functions of batch 228: main.obj, sehgenw.obj and dbg.obj.
 #include "buffer.h"
 #include "tuple.h"
+#include <intrin.h>
 
 struct tagFLOWGRAPH;
 struct tagSYMBOL;
@@ -63,7 +64,7 @@ void __fastcall WvmInitFuncFlags(tagSYMBOL *);
 tagFUNC *__fastcall RdrReadProc(tagSYMBOL *);
 tagFUNC *__fastcall OtlRetrieveOutlinedProc(tagSYMBOL *);
 tagFUNC *__fastcall MSILReadProc(tagMOD *, tagSYMBOL *);
-unsigned __fastcall WvmCheckFunc(tagFUNC *);
+int __fastcall WvmCheckFunc(tagFUNC *);
 tagSYMBOL *__fastcall get_nonimport(tagSYMBOL *);
 unsigned short *__fastcall und_namew(tagSYMBOL *, int);
 void __cdecl error(int, ...);
@@ -74,7 +75,7 @@ void __fastcall MscRVOCleanup(tagFUNC *);
 void __fastcall init_ehinfo();
 void __fastcall preprocess_EH(tagFUNC *, int);
 void __fastcall CxxEH_canons(tagFUNC *, int);
-void __fastcall postprocess_CxxEH(tagFUNC *);
+void __fastcall postprocess_CxxEH(tagFUNC *, int);
 void __fastcall FgCppDestructorMerge(tagFUNC *);
 void __fastcall canon_SEH(tagFUNC *);
 void __fastcall FgBuildFlowGraphMinimal(tagFUNC *, bool);
@@ -82,9 +83,17 @@ int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
 void __fastcall FgFreeExistingGraph(tagFUNC *);
 int __fastcall MscCheckAsm(tagFUNC *);
 int __fastcall MscIsAsmOnly(tagFUNC *);
-void __cdecl warning(unsigned, ...);
+void __cdecl warning(unsigned, int, ...);
 
-// @ 0x10094940 open 66% frame: and esp,-8 alignment missing; the profile puts the abort and error paths out of line (they are inline here) and reloads tls_dd24 before each use
+// The original reads this member again after testing it.
+static __forceinline SymbolAux *Aux(tagSYMBOL *sym)
+{
+    SymbolAux *aux = sym->field_b2;
+    __assume(sym != 0);
+    return aux;
+}
+
+// @ 0x10094940 forced 0,2,5,7,8,11,17,19,20,22,26,28,30,38,42,44,57,58,45,46,52,53,54,56,31,33,34,35,37,18,9,39,41,36,40/1,3,4,6,15,16,10,12,13,14,21,23,24,25,27,29,32,43,47,48,49,50,51,55; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?postprocess_CxxEH@@YIXPAUtagFUNC@@H@Z dead=1
 tagFUNC *__fastcall dop2_GetInitialTuples()
 {
     tagFUNC *func;
@@ -94,13 +103,19 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
     if (AbortInProgress)
         ExitPass(0x80);
     tls_dcbc = 0;
-    if (tls_dd24->field_b2 && tls_dd24->field_b2->field_4)
+    _ReadWriteBarrier();
+    // The barriers make each arm read the thread's symbol and module again, as the original does.
+    if (Aux(tls_dd24) && Aux(tls_dd24)->field_4) {
+        _ReadWriteBarrier();
         func = OtlRetrieveOutlinedProc(tls_dd24);
-    else if (tls_850->flags_388 & 4) {
+    } else if (tls_850->flags_388 & 4) {
+        _ReadWriteBarrier();
         MSILLowered.value = MSILLoweredReader.value;
         func = MSILReadProc(tls_850, tls_dd24);
-    } else
+    } else {
+        _ReadWriteBarrier();
         func = RdrReadProc(tls_dd24);
+    }
 
     if ((tls_850->flags_398 & 2) && !WvmCheckFunc(func))
         return 0;
@@ -159,7 +174,7 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
         init_ehinfo();
         preprocess_EH(func, 0);
         CxxEH_canons(func, 0);
-        postprocess_CxxEH(func);
+        postprocess_CxxEH(func, 0);
         tls_dcbc = 0;
         if (tls_dcf4 && !FWvmSafe.value) {
             if (AbortInProgress)
@@ -190,8 +205,8 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
                     tls_dd00 = 1;
                     tls_dcf4 = 0;
                 }
+                tls_dcbc = 0;
             }
-            tls_dcbc = 0;
         }
     }
     if (tls_dcf4 && !FWvmSafe.value) {
