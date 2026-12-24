@@ -23,6 +23,7 @@ public:
     __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short Size() const { return bits & 0xfff; }
     static bool EquivType(const TupleType &a, const TupleType &b);
 };
 
@@ -69,10 +70,10 @@ struct SSAUSEVEC {
 
 extern const unsigned long RegAttrib[];
 struct ThreadState {
-    char field_d0[0x114cc - 0xd0];
+    char field_0[0x114cc];
     SSAUSEVEC *uses;
 };
-extern __declspec(thread) ThreadState tls_d0;
+__declspec(thread) ThreadState tls_0;
 
 int PpSsaIndir1Covers2(Tuple *, Tuple *);
 int MscCanReplaceMemWithReg(Tuple *, Tuple *, tagSYM *, int);
@@ -82,6 +83,9 @@ int PpCanPropagateForward(Tuple *, Tuple *, Tuple *);
 int PpDstUse(Tuple *, Tuple *);
 int PpSsaIndir1Compatible2(Tuple *, Tuple *);
 void PpSsaTupReplaceSrc(Tuple *, Tuple *, Tuple *);
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 
 // The accessors stay calls; the link sees that they keep ecx.
 __declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
@@ -94,6 +98,7 @@ __declspec(noinline) void Tuple::set_ssa_DefNo(unsigned number) { field_14 = (nu
 __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
 {
     bits = (size & 0xfff) | ((base & 0x1f) << 12);
+    _ReadWriteBarrier();                    // the call stays although nobody uses the type
 }
 
 static __forceinline int KindIn(unsigned char kind, int kinds)
@@ -126,7 +131,7 @@ static __forceinline Tuple *SsaDef(Tuple *leaf)
 
 static __forceinline ThreadState *State()
 {
-    ThreadState *state = &tls_d0;
+    ThreadState *state = &tls_0;
     __assume(state != 0);
     return state;
 }
@@ -147,8 +152,7 @@ static __forceinline int IsVector(const TupleType &type)
     if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c)
         || TupleType::EquivType(type, g_103e7368))
         return 1;
-    unsigned base = type.BaseType();
-    return base == 12 && SizeOf(type) <= 16 || base == 13 && SizeOf(type) <= 16 || base == 14 && SizeOf(type) <= 16;
+    return type.BaseType() == 12 && type.Size() <= 16 || type.BaseType() == 13 && type.Size() <= 16 || type.BaseType() == 14 && type.Size() <= 16;
 }
 
 // The same with the comparisons in place, as the original has it for the load.
@@ -219,11 +223,32 @@ static __forceinline int IsCopy(Tuple *t)
     return 0;
 }
 
-static __forceinline int IsMemory(Tuple *leaf) { return leaf->kind == 6 || leaf->kind == 2; }
-static __forceinline int IsMemory2(Tuple *leaf) { return leaf->kind == 2 || leaf->kind == 6; }
-static __forceinline int IsIndirect(Tuple *leaf) { return leaf->kind == 6; }
 
-// @ 0x10073630 open 88% regalloc: whole body; the use looked at is on the stack all through the loop in the original, and the block order is not worked out yet
+// Kind 6 only, after a test for either kind of memory.
+static __forceinline int IsIndirectStore(Tuple *leaf)
+{
+    unsigned char kind = leaf->kind;
+    if (kind != 2 && kind != 6)
+        return 0;
+    _ReadWriteBarrier();
+    if (kind != 6)
+        return 0;
+    return 1;
+}
+
+// Whether the leaf is a memory operand of kind 6 that holds all of mem.
+static __forceinline int HoldsAll(Tuple *leaf, Tuple *mem)
+{
+    unsigned char kind = leaf->kind;
+    if (kind != 6 && kind != 2)
+        return 0;
+    _ReadWriteBarrier();                    // two tests of the kind, one after the other
+    if (kind != 6)
+        return 0;
+    return Covers(leaf, mem);
+}
+
+// @ 0x10073630 open 90% regalloc: whole body. The original is made for size although it has a profile: with the measured counts, `speed off`, `frame align pad` and `conv PpSsaTupDominatesIndir dead=2` about 500 lines still differ, nearly all registers, stack slots and block order. Not explained: the symbol of a leaf is compared in memory (cmp [edx+2ch], 0) in the first two uses of SameAddress, and the size word of the store stays in a register across the calls (EquivType and MscCanResizeRegisterToSize in the file make it worse)
 int PpSsaIndirLoad(Tuple *t, Tuple **out)
 {
     Tuple *mem = t->src;
@@ -252,8 +277,7 @@ int PpSsaIndirLoad(Tuple *t, Tuple **out)
         Tuple *use = State()->uses[number].uses[i].instr;
 
         // An earlier load of the place: use its register.
-        if (IsCopy(use) && KindOf(use->dst) == 1 && IsMemory(use->src) && IsIndirect(use->src)
-            && Covers(use->src, mem) && SameAddress(use->src, mem) && !(use->src->flags & 0x100)
+        if (IsCopy(use) && KindOf(use->dst) == 1 && HoldsAll(use->src, mem) && SameAddress(use->src, mem) && !(use->src->flags & 0x100)
             && ByteSize(use) <= size && use != t) {
             unsigned bits = use->type.bits;
             int isVector = IsVectorInline(use->type, bits);
@@ -264,10 +288,10 @@ int PpSsaIndirLoad(Tuple *t, Tuple **out)
                 if (loaded->reg->offset == 0
                     && PpSsaTupDominatesIndir(use, t, 0, mem) && !PpDstUse(t->src, t)
                     && PpCanPropagateForward(loaded, use, t) && PpCanPropagateForward(use->src, use, t)) {
-                    SSAUSEVEC &vec = State()->uses[use->dst->field_14 >> 2];
-                    if (vec.count == 0)
+                    unsigned copies = use->dst->field_14 >> 2;
+                    if (State()->uses[copies].count == 0)
                         continue;
-                    Tuple **copy = vec.uses[0].link;
+                    Tuple **copy = State()->uses[copies].uses[0].link;
                     Tuple *dst = t->dst;
                     TupleType((TyBaseType)dst->type.BaseType(), SizeOf(dst->type), ALIGN_0);
                     if (!MscCanResizeRegisterToSize((*copy)->reg, ByteSize(dst)))
@@ -282,7 +306,7 @@ int PpSsaIndirLoad(Tuple *t, Tuple **out)
         // An earlier store to the place: use the register it stored.
         if (IsCopy(use) && use->src->kind == 1) {
             Tuple *store = use->dst;
-            if (IsMemory2(store) && IsIndirect(store) && link != &use->src && ByteSize(use) <= size) {
+            if (IsIndirectStore(store) && link != &use->src && ByteSize(use) <= size) {
                 Tuple *load = t->src;
                 if (MscCanResizeRegisterToSize(use->src->reg, ByteSize(load)) && SameAddress(store, mem)
                     && IsFloat(store->type) == IsFloat(mem->get_tupleType()) && !(use->src->flags & 0x100)) {
