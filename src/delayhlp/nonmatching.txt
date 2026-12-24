@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+101b5c86  open  89% other: two instructions differ. The library was compiled with /hotpatch (mov edi, edi at the start), which build lines do not take; and the first test is test dword ptr [ebx], 1, ours test byte ptr (bit-field, volatile and accessor reads load it into a register instead)

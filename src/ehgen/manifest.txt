@@ -1,0 +1,3 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+ehgen/initializers.cpp  sub_10296da0  10296da0
+ehgen/initializers.cpp  sub_10296db0  10296db0

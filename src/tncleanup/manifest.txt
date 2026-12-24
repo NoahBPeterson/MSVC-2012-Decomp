@@ -1,0 +1,2 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+tncleanup/tncleanup.cpp  ___clean_type_info_names  101b5c68

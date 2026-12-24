@@ -1,3 +1,23 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 regtab/create.cpp  ?RegCreateRegTable@@YIPAUtagSYM@@XZ  10093c30  ltcg /Ob1 /Ot /EHs-c-
 regtab/regtab.cpp  ?RegAllocate@@YIXK@Z  101e40d0
+regtab/initializers.cpp  sub_10294bb0  10294bb0
+regtab/initializers.cpp  sub_10294bc0  10294bc0
+regtab/initializers.cpp  sub_10294bd0  10294bd0
+regtab/initializers.cpp  sub_10294be0  10294be0
+regtab/initializers.cpp  sub_10294bf0  10294bf0
+regtab/initializers.cpp  sub_10294c00  10294c00
+regtab/initializers.cpp  sub_10294c10  10294c10
+regtab/initializers.cpp  sub_10294c20  10294c20
+regtab/initializers.cpp  sub_10294c30  10294c30
+regtab/initializers.cpp  sub_10294c40  10294c40
+regtab/initializers.cpp  sub_10294c50  10294c50
+regtab/initializers.cpp  sub_10294c60  10294c60
+regtab/initializers_lane14.cpp  sub_10294c70  10294c70
+regtab/initializers_lane14.cpp  sub_10294c80  10294c80
+regtab/initializers_lane14.cpp  sub_10294c90  10294c90
+regtab/initializers_lane14.cpp  sub_10294ca0  10294ca0
+regtab/initializers_lane14.cpp  sub_10294cb0  10294cb0
+regtab/initializers_lane14.cpp  sub_10294cc0  10294cc0
+regtab/initializers_lane14.cpp  sub_10294cd0  10294cd0
+regtab/initializers_lane14.cpp  sub_10294ce0  10294ce0

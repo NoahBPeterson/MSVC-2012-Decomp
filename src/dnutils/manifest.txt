@@ -1,0 +1,5 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+dnutils/msilnames.cpp  ?ConvertDName@@YG_NPBDPADI@Z  101b46cd  /GS
+dnutils/assemblyref.cpp  ?GetAssemblyRefForMSCORLIB@@YGJPAUIMetaDataEmit@@PAI@Z  101b4b54  /GS /Zc:wchar_t-
+dnutils/assemblyref.cpp  ?GetAssemblyRefFromName@@YGJPAUIMetaDataEmit@@PAIPBG@Z  101b4b9d  /GS /Zc:wchar_t-
+dnutils/msilnames.cpp  ?IsMSILSymbol@@YG_NPBD@Z  101b4ce3  /GS

@@ -1,0 +1,3 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+gs_report/report.cpp  ___raise_securityfailure  101b5264
+gs_report/report.cpp  ___report_rangecheckfailure  101b539a

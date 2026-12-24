@@ -25,6 +25,7 @@ list/liaddlinenum_101ce470.cpp  ?LiAddLineNum@@YIXK@Z  101ce470
 list/free.cpp  ?LiAlignToSz@@YIPADH@Z  101ce530
 list/comdat.cpp  ?LiComdatAttrib@@YIPADE@Z  101ce560
 list/lifsetnewfile_101ce730.cpp  ?LiFSetNewFile@@YIEXZ  101ce730  /Zc:wchar_t-
+list/openlisting.cpp  sub_101ce7e0  101ce7e0  /Zc:wchar_t-
 list/ligetsrcline.cpp  ?LiGetSrcLine@@YIHPADK@Z  101ce8b0
 list/liinitlinenumberlist.cpp  ?LiInitLineNumberList@@YIXPAUtagFUNC@@@Z  101ceaf0
 list/tls_test.cpp  ?LiMarkSymListed@@YIXPAUtagSYMBOL@@@Z  101cec20
@@ -57,6 +58,7 @@ list/library_containers_ltcg.cpp  ?_Erase@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@V?$
 list/library_containers_ltcg.cpp  ?_Swap_bx@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$0DA@D@@@std@@QAEXAAV12@@Z  101d0e20  ltcg
 list/library_containers.cpp  ?_Tidy@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@U?$less@PAUtagMOD@@@3@V?$UTCPoolAllocator@$07U?$pair@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@@@$0A@@std@@@std@@IAEXXZ  101d0e80
 list/library_containers.cpp  ?_Tidy@?$_Tree@V?$_Tset_traits@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@$0A@@std@@@std@@IAEXXZ  101d0ea0
+list/string_tidy.cpp  ?_Tidy@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$0DA@D@@@std@@QAEX_NI@Z  101d0ec0  ltcg
 list/library_ob0.cpp  ?append@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$0DA@D@@@std@@QAEAAV12@PBD@Z  101d1010  ltcg /Ob0
 list/subq_101d10d0.cpp  ?assign@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$0DA@D@@@std@@QAEAAV12@ABV12@II@Z  101d10d0  ltcg
 list/library_containers.cpp  ?clear@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@U?$less@PAUtagMOD@@@3@V?$UTCPoolAllocator@$07U?$pair@PAUtagMOD@@V?$set@PAVLISTER_BUFFER@@UListBufferSorter@1@V?$UTCPoolAllocator@$07PAVLISTER_BUFFER@@@@@std@@@std@@@@$0A@@std@@@std@@QAEXXZ  101d1140
@@ -68,3 +70,9 @@ list/unspill.cpp  ?resize@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAlloca
 list/subq_101d1600.cpp  ?swap@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$0DA@D@@@std@@QAEXAAV12@@Z  101d1600
 list/switch.cpp  ?utcIsPrint@@YIHH@Z  101d1640
 list/library_ob0.cpp  ?allocate@?$UTCPoolAllocator@$07U?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@std@@@@QBEPAU?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@std@@I@Z  10240890  ltcg /Ob0
+list/initializers.cpp  sub_10283ed0  10283ed0
+list/initializers.cpp  sub_10283ee0  10283ee0
+list/initializers.cpp  sub_10283ef0  10283ef0
+list/initializers.cpp  sub_10283f00  10283f00
+list/initializers.cpp  sub_10283f10  10283f10
+list/initializers.cpp  sub_10283f20  10283f20

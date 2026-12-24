@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+101b523c  open  50% other: the original returns with `rep ret`, the only one in the DLL: hand-written assembly, most likely. With layout:0,2,1 forced that prefix is all that differs

@@ -1,3 +1,4 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 get_err/messages.cpp  ?__NMSG_FIND@@YIPAGI@Z  101edd10
 get_err/messages.cpp  ?__NMSG_TEXT@@YIPAGI@Z  101edd30
+get_err/initializers.cpp  sub_102953b0  102953b0

@@ -1,0 +1,4 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+crtdll/dllinit.cpp  sub_101b5599  101b5599  /GS
+crtdll/dllinit.cpp  __CRT_INIT@12  101b55e5  /GS
+crtdll/dllinit.cpp  __DllMainCRTStartup@12  101b57da  /GS

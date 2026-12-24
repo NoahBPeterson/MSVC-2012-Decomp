@@ -1,0 +1,4 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+pesect/pesect.cpp  __FindPESection  101b5a40  /O2 /GS
+pesect/pesect.cpp  __IsNonwritableInCurrentImage  101b5a90  /O2 /GS
+pesect/pesect.cpp  __ValidateImageBase  101b5b50  /O2 /GS

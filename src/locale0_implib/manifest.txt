@@ -1,0 +1,6 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+locale0_implib/facet_register.cpp  ??1_Fac_node@std@@QAE@XZ  101b45de
+locale0_implib/facet_register.cpp  ??1_Fac_tidy_reg_t@std@@QAE@XZ  101b45f3
+locale0_implib/facet_register.cpp  ?_Facet_Register@std@@YAXPAV_Facet_base@1@@Z  101b4617
+locale0_implib/facet_register.cpp  sub_10255e60  10255e60
+locale0_implib/facet_register.cpp  sub_102977e0  102977e0

@@ -7,3 +7,4 @@ except/finally.cpp  ?SehFreeOPFINALLYRET@@YIXPAVTuple@@@Z  10225b80
 except/seh.cpp  ?SehSymLook@@YIPAUtagSYM@@PAUsehSymFilterDefTab@@K@Z  10225c50
 except/seh.cpp  ?SehSymPutSym@@YIXPAUsehSymFilterDefTab@@PAUtagSYM@@@Z  10225c70
 except/label.cpp  ?free_seh_label@@YIXPAUtagFUNC@@PAUtagSYMBOL@@@Z  10225ca0
+except/initializers.cpp  sub_10296aa0  10296aa0
