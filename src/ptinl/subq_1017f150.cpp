@@ -49,8 +49,8 @@ struct tagSYM {
     tagSYM *nextEquiv;                              // 0x10
     char field_14[0xc];
     unsigned key;                                   // 0x20
-    int offset;                                     // 0x24
-    int size;                                       // 0x28
+    int size;                                       // 0x24
+    int offset;                                     // 0x28
 };
 
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -119,7 +119,7 @@ void PtInlGetMinParamSets(tagFUNC *, tagBLOCKLIST *cut, tagBV *addressed, tagBV 
             tagSYM *sym = SymKeyToSym(key);
             for (key = SbvNextEx(addressed, &j); key != -1; key = SbvNextEx(0, &j)) {
                 whole = SymKeyToSym(key);
-                if (sym->base == whole->base && whole->size <= sym->size
+                if (sym->base == whole->base && whole->offset <= sym->offset
                     && whole->offset + whole->size >= sym->offset + sym->size)
                     break;
             }
