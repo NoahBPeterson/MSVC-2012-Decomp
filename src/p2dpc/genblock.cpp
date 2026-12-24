@@ -1,4 +1,9 @@
+// build: ltcg /Ob1
 // DPCCodeEmitter declarations and expression emission.
+#include "accessors.h"
+CHECKED_READ(dst)
+CHECKED_READ(kind)
+CHECKED_READ(pred)
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 struct tagBV;
 struct tagFBVNEXTPOS { unsigned field_0, field_4, field_8, field_c; tagBV *bv; };
@@ -43,8 +48,28 @@ public:
     CaseLabel *target;                   // 0x3c
     CaseRange *cases;                    // 0x40
 
-    bool HasSymbol() const { return ((1u << kind) & 6) != 0; }
-    __forceinline bool NeedsDecl() const { return HasSymbol() && sym->field_18; }
+    // The mask is kept in a local for the original's `and` (docs/codegen.md).
+    __forceinline unsigned HasSymbol() const
+    {
+        unsigned mask = (1u << kind) & 6;
+        if (!mask)
+            return 0;
+        return mask;
+    }
+    __forceinline int DefinedSymbolMask() const
+    {
+        unsigned char k = kind;
+        __assume(this != 0);
+        int mask = (1 << k) & 6;
+        if (!mask)
+            return 0;
+        return mask;
+    }
+    __forceinline int NeedsDecl() const { return DefinedSymbolMask() && sym->field_18; }
+    __forceinline int DstNeedsDecl() const
+    {
+        return Read_dst(this)->DefinedSymbolMask() && Read_dst(this)->sym->field_18;
+    }
 };
 struct tagLOOP {
     char pad[8];
@@ -107,6 +132,19 @@ extern char g_1003a648[];
 extern char g_1002853c[];
 extern char g_1003afdc[];
 extern char g_1003de5c[];
+
+static __forceinline tagSYM *SymOf(Tuple *t) { return t->sym; }
+// Is this one of the branches that test something?
+static __forceinline int IsConditional(unsigned op)
+{
+    if (op == 0x54d)
+        return 1;
+    if (op <= 0x5bb)
+        return 0;
+    if (op >= 0x71d)
+        return 0;
+    return op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af;
+}
 
 class DPCCodeEmitter {
 public:
@@ -171,16 +209,21 @@ protected:
         buf.Append(g_10019430);
         Line(value);
     }
+    __forceinline CFInfo *Info(unsigned n)
+    {
+        CFInfo *infos = flow;
+        __assume(this != 0);
+        return &infos[n];
+    }
     __forceinline void EmitChild(CFInfo *parent, unsigned n) {
-        GenBlock(flow[n].block);
+        GenBlock(Info(n)->block);
         SetCurrentTuple(sub_102342d0()->current);
         FbvClrBit(parent->children, n);
     }
     __forceinline void EmitCase(CFInfo *parent, unsigned n) {
-        if (flow[n].predecessors == 1) {
-            if (FbvTestBit(parent->children, n))
-                EmitChild(parent, n);
-        } else if (flow[n].needsFlag) {
+        if (Info(n)->predecessors == 1 && FbvTestBit(parent->children, n)) {
+            EmitChild(parent, n);
+        } else if (Info(n)->needsFlag) {
             SetFlag(n, g_1003de18);
         }
         Line(g_1002d548);
@@ -193,7 +236,15 @@ protected:
     template<int N> void GenMemoryOp(Tuple*, unsigned int, unsigned int, BASE_TYPE_ID_TYPE, unsigned int);
 };
 
-// @ 0x1022d4b0 open 89% inline: statement helpers, memory operation arguments and block traversal spills differ
+// A stand-in, for its calls only: the original does not load the arguments after the first, so they are not read.
+template<int N> __declspec(noinline)
+void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned, unsigned, BASE_TYPE_ID_TYPE, unsigned)
+{
+    current = t;
+    GenVarUse(t->src, N, 0, 0);
+}
+
+// @ 0x1022d4b0 open 92% regalloc: same instructions but for what follows from registers; the loop over the block keeps cf in esi and the pending compare in edx
 void DPCCodeEmitter::GenBlock(tagBLOCK *block)
 {
     unsigned number = block->number;
@@ -236,8 +287,7 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
             SetCurrentTuple(sub_102342d0()->current);
             for (CaseRange *r = t->cases; r; r = r->next) {
                 unsigned n = r->label->block->number;
-                int high = r->high;
-                for (int i = r->low; i <= high; ++i) {
+                for (int i = r->low, high = r->high; i <= high; ++i) {
                     buf.Format(g_1003de44, i);
                     EndLine();
                 }
@@ -255,17 +305,18 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
         case 0x11: {
             int conditional = 0;
             int kind = cf->branchKind;
-            unsigned op = t->opcode;
-            if (t->target || op == 0x54d ||
-                (op > 0x5bb && op < 0x71d && op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af)) {
+            if (t->target || IsConditional(t->opcode)) {
                 Tuple *cmp = t->prev;
-                if (cmp->opcode == 0x53d && cmp->src->type != 0x5008 && t->src->next->sym == cmp->dst->sym &&
-                    !IsTuplePtr(cmp->src) && !IsTuplePtr(cmp->src->next)) {
+                Tuple *compared;
+                if (cmp->opcode == 0x53d && (compared = cmp->src, compared->type != 0x5008) &&
+                    SymOf(t->src->next) == SymOf(cmp->dst) &&
+                    !IsTuplePtr(*(Tuple *volatile *)&cmp->src) &&     // read again there
+                    !IsTuplePtr(compared->next)) {
                     buf.Append(g_1003de00);
                     if (kind == 1)
-                        GenOpCmp(cmp, cmp->dst->NeedsDecl(), 1, 1);
+                        GenOpCmp(cmp, cmp->DstNeedsDecl(), 1, 1);
                     else
-                        GenOpCmp(cmp, cmp->dst->NeedsDecl(), 0, 1);
+                        GenOpCmp(cmp, cmp->DstNeedsDecl(), 0, 1);
                 } else {
                     buf.Append(g_1003de08);
                     if (kind == 1)
@@ -274,7 +325,7 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
                 }
                 Line(g_1003de14);
                 conditional = 1;
-            } else if (op == 0x54e) {
+            } else if (t->opcode == 0x54e) {
                 kind = 1;
             }
             unsigned n = kind == 3 || kind == 2 || cf->successors == 1 ? cf->target : number + 1;
@@ -332,9 +383,7 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
             }
             if (dst->NeedsDecl())
                 GenVarDecl(dst, 0);
-            int mode = 0;
-            if (field_e8 && t->field_2c)
-                mode = 1;
+            int mode = field_e8 && t->field_2c ? 1 : 0;
             GenVarUse(dst, 0, 0, 0);
             int close = GenAssignmentOperator(dst);
             GenVarUse(t->src, 1, 0, 0);
@@ -351,13 +400,21 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
             unsigned op = t->opcode;
             Tuple *dst = t->dst;
             if (op == 0x510 || op == 0x525) {
-                if (dst->kind == 6) {
+                Tuple *src = t->src;
+                if (Read_kind(dst) == 6) {
                     GenMemoryOp<1>(t, 0, 0, BT_INVALID, 0);
                     break;
                 }
-                if (t->src->kind == 6) {
-                    if (dst->NeedsDecl() && (dst->sym->flags & (op == 0x510 ? 1 : 4)))
-                        GenVarDecl(dst, 1);
+                if (Read_kind(src) == 6) {
+                    if (dst->NeedsDecl()) {
+                        if (op == 0x510) {
+                            if (dst->sym->flags & 1)
+                                GenVarDecl(dst, 1);
+                        } else if (op == 0x525) {
+                            if (dst->sym->flags & 4)
+                                GenVarDecl(dst, 1);
+                        }
+                    }
                     if (dst->NeedsDecl())
                         GenVarDecl(dst, 0);
                     GenMemoryOp<0>(t, 0, 0, BT_INVALID, 0);
@@ -387,15 +444,17 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
     tagFBVNEXTPOS pos;
     for (unsigned long n = FbvNextEx(children, &pos); n != -1UL; n = FbvNextEx(0, &pos)) {
         tagBLOCK *child = flow[n].block;
-        int guard = 0;
+        int guard;
         if (flow[n].needsFlag && !flow[n].loopHead) {
             guard = 1;
             if (flow[n].predecessors == 1)
-                SetCurrentTuple(GetLastInstrTup(child->pred->block));
+                SetCurrentTuple(GetLastInstrTup(Read_pred(child)->block));
             else
                 SetCurrentTuple(sub_102342d0()->current);
             buf.Format(g_1003de5c, child->number);
             EndLine();
+        } else {
+            guard = 0;
         }
         GenBlock(child);
         if (guard)
