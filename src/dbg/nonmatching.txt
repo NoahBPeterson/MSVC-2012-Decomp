@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100feab0  open  82% regalloc: with the thread block forced into edi, count esi, whole ecx and outer edx most of the code agrees; left: the original has the address of tls_dbd4 in ebx only from the found path on (earlier reads go through edi), spills the outermost flag, loads tls_dccc into eax, has 8 more bytes of frame and another block order; tried guessed counts, priorities, speed on, spills and accessors
-1018c350  open  93% other: with a guessed profile and the block order forced, 802 of 804 hot bytes: the original copies the id to a second register before it stores globalId

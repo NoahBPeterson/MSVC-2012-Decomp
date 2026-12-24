@@ -72,7 +72,7 @@ static __forceinline unsigned SavedBit(unsigned reg)
     return 1u << (tls_d0.regTable[reg].encoding + (reg > 0x10 ? 0x10 : 0));
 }
 
-// @ 0x1006bdc0 open 85% regalloc: the first loop's counter stands in edx instead of ebx, and offset % 0x10 is not done with idiv; the volatile table read gives the original's two loads. Forcing _counted$1 to ebx is refused, fit gets no closer
+// @ 0x1006bdc0 open 85% regalloc: the first loop's counter stands in edx instead of ebx, and offset % 0x10 is not done with idiv; the volatile table read gives the original's two loads. Tried without gain: Remainder as a helper with __assume, every order of the counters, sums and tests (about 200 combinations), the thread's state through a pointer in the first block. Forcing _counted$1 to ebx is refused, fit gets no closer
 Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
 {
     Tuple *result = where;
@@ -112,7 +112,7 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
         result = MdmMakePopReg(func->field_74->field_20, result);
     if (func->field_e8 & 0x10000000) {
         result = Tuple::MakeUnary(0x1d4, g_103fa804, Tuple::MakePhysReg(2, g_103fa808), Tuple::MakePhysReg(5, g_103fa808),
-                                  Tuple::InsertAfter, where);
+                                  Tuple::InsertAfter, result);
         Tuple::AppendDst(result, Tuple::MakePhysReg(5, g_103fa808));
     }
     if (func->field_78->field_20 != 5)

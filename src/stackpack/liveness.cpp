@@ -145,8 +145,10 @@ static __forceinline bool contains(tagBV *set, unsigned long bit)
 
 static __forceinline tagSBV *findOrInsert(tagBV *set, unsigned long first)
 {
-    tagSBV **link = &set->head;
-    tagSBV *p = *link;
+    // The place in the list is in a stack slot in the original, read once after the allocation;
+    // volatile stands in for that.
+    tagSBV **volatile link = &set->head;
+    tagSBV *p = set->head;
     while (p) {
         if (p->firstBit >= first) {
             if (p->firstBit == first)
@@ -158,8 +160,9 @@ static __forceinline tagSBV *findOrInsert(tagBV *set, unsigned long first)
     }
     p = SbvAlloc(set);
     p->firstBit = first;
-    p->next = *link;
-    *link = p;
+    tagSBV **at = link;
+    p->next = *at;
+    *at = p;
     return p;
 }
 
@@ -348,7 +351,7 @@ static __forceinline void scanIndirect(tagBLOCK *b, Tuple *op)
     }
 }
 
-// @ 0x100d4540 open 91% regalloc: the blocks pair up with the original's but for reloads; 32 local bytes versus 40, other spills in the sparse merges and operand scans
+// @ 0x100d4540 open 93% regalloc: whole body; addSlot's link is in a slot as in the original. Left: 32 local bytes versus 40 (the original also keeps the word's first bit and the slot number in memory there, and merge's link in its first loop; a volatile one there loses instructions), the zero kept in a register, and the block order, which follows the profile
 void StackPack::ComputeLocalLiveness(tagFUNC *func)
 {
     // Both passes skip kinds below 2 before dispatching the remaining kinds.
@@ -545,7 +548,7 @@ static __forceinline void scanUses(Tuple *src, tagBV *live, tagBV *localUse)
     }
 }
 
-// @ 0x100d3980 open 90% regalloc: the blocks pair up with the original's but for reloads; 48 local bytes versus 52: the original keeps live in edi and the block in ebx
+// @ 0x100d3980 open 90% regalloc: whole body; 48 local bytes versus 52. The original keeps the block in ebx, live in edi, and Slots::group in a slot everywhere (mov [slot],0); a volatile group gives those stores but loses as many other instructions. The rest is block order, which follows the profile
 void StackPack::ComputeLiveOnDef(tagFUNC *func)
 {
     tagBV *live = BvAllocPbv(StackPool);

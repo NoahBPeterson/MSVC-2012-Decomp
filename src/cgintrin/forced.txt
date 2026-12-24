@@ -69,6 +69,7 @@ cgintrin/barriers.cpp  ?CgiReadWriteBarrier@@YIPAVTuple@@PAV1@@Z  101b4470  0,3,
 cgintrin/simple.cpp  ?CgiAddGS@@YIPAVTuple@@PAV1@PAPAV1@@Z  10248d80  reg amount esi
 cgintrin/cgiaddmask.cpp  ?CgiAddMask@@YIXPAVTuple@@PAUtagSYMBOL@@PAPAV1@@Z  10248dc0  frame align pad; reg s17 eax
 cgintrin/cgiadjustthis.cpp  ?CgiAdjustThis@@YIPAVTuple@@PAV1@@Z  10248e20  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align on
+cgintrin/other.cpp  ?CgiBEXTR@@YIPAVTuple@@PAV1@PAPAV1@@Z  10248fb0  frame align on; reg _bits$1 edi; reg _bits$2 ecx; reg t638 edx
 cgintrin/rest.cpp  ?CgiBinaryImmInstr@@YIPAVTuple@@PAV1@PAPAV1@K@Z  102492a0  frame align pad
 cgintrin/operands.cpp  ?CgiBinaryInstr@@YIPAVTuple@@PAV1@PAPAV1@K@Z  10249320  frame align pad; reg _first$1 ebx
 cgintrin/cgibitscan.cpp  ?CgiBitScan@@YIPAVTuple@@PAV1@VTupleType@@KPAPAV1@@Z  10249400  frame align pad
@@ -93,6 +94,7 @@ cgintrin/system.cpp  ?CgiInvlpga@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024b1d0  frame al
 cgintrin/cgilzpopcnt.cpp  ?CgiLZPopCnt@@YIPAVTuple@@KPAV1@PAPAV1@VTupleType@@@Z  1024b290  frame align pad
 cgintrin/expand.cpp  ?CgiLargeMbarg@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024b2f0  0,1,2,3,4,5,6,8,7,9,10; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; frame align pad; reg _source$1 ecx; reg t345 eax
 cgintrin/cgilockop.cpp  ?CgiLockOp@@YIPAVTuple@@KKPAV1@PAPAV1@HH@Z  1024b9f0  frame align pad; reg s937 eax
+cgintrin/other.cpp  ?CgiMMCombineArgsUsingInsert@@YIXPAVTuple@@0HQAPAV1@@Z  1024bd80  conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; reg t589 edx; reg _t$1#1 ecx; reg t572 eax; order 0 26 < 24
 cgintrin/simple.cpp  ?CgiMMIntrinFMA3Reorder@@YIXPAVTuple@@@Z  1024c3b0  frame align pad
 cgintrin/other.cpp  ?CgiMULX@@YIPAVTuple@@PAV1@PAPAV1@@Z  1024c400  frame align pad; reg _low$1 ecx; reg _leaf$1 ecx
 cgintrin/aligned_string.cpp  ?CgiMakeAlignedStringInstrConstCount@@YIPAVTuple@@KVTupleType@@PAV1@1_J1II@Z  1024c630  frame align on; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; cse L4#1 off; csplit _nextSource$2850; csplit _count$1$3030; corder _count$1$3030 < _nextSource$2850; prio x first; reg x esi; reg type$2 ecx
