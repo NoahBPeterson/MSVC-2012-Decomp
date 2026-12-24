@@ -27,20 +27,28 @@ static __forceinline Tuple *definition(Tuple *operand)
     return 0;
 }
 
+CHECKED_READ(prev)
+CHECKED_READ(kind)
+
+static __forceinline int registerMask(unsigned char kind)
+{
+    // The explicit zero branch keeps both mask operations in the generated code.
+    int mask = (1u << (kind & 31)) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 static __forceinline bool inductionVariable(Tuple *operand)
 {
-    if ((1u << (operand->kind & 31)) & 6) {
-        if (!definition(operand)) {
-            Tuple *link = operand->prev;
-            if (link && link->prev && link->prev->kind == 0x1f)
-                return ((VectInfo *)link->prev->field_3c)->iv == link;
-        }
+    // The original checks the register class here and again on the definition lookup.
+    if (registerMask(Read_kind(operand)) && !(registerMask(Read_kind(operand)) && operand->sym->sdsu.definition)) {
+        Tuple *link = operand->prev;
+        if (link && Read_prev(link) && Read_kind(Read_prev(link)) == 0x1f)
+            return ((VectInfo *)Read_prev(link)->field_3c)->iv == link;
     }
     return false;
 }
-
-CHECKED_READ(prev)
-CHECKED_READ(kind)
 
 // @ 0x1015f870 open 89% frame: the local slots and the reloaded induction-variable link still differ
 Tuple *DataDependence::DD_MarkIndexExpression(Tuple *statement, Tuple *expr, int earliest)
@@ -73,10 +81,10 @@ Tuple *DataDependence::DD_MarkIndexExpression(Tuple *statement, Tuple *expr, int
     return start;
 }
 
-// @ 0x101a9030 open 71% other: the duplicated kind mask collapses and the physical register test stays in the main body
+// @ 0x101a9030 open 84% regalloc: kind reloads and the placement of the physical register test differ
 bool DataDependence::DD_IsAPseudoDimension(Tuple *operand)
 {
-    if (operand->kind == 7 && (operand->condition & 31) == 31)
+    if (Read_kind(operand) == 7 && (operand->condition & 31) == 31)
         return false;
     if (inductionVariable(operand))
         return false;

@@ -29,9 +29,15 @@ struct casenode_st {
 struct tagSYM;
 
 extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) int tls_1073c;
+// The thread's state from where this file's link puts it (docs/codegen.md, "Thread-local state"): the list mode
+// is at 0x1073c.
+struct ThreadState {
+    char field_0[0x1073c];
+    int listMode;           // +0x1073c
+};
+extern __declspec(thread) ThreadState tls_0;
 // volatile: the original reads the mode again at each use, although the search writes nothing.
-#define LIST_MODE (*(volatile int *)&tls_1073c)
+#define LIST_MODE (*(volatile int *)&tls_0.listMode)
 
 unsigned long __fastcall SwMdJumpTableSize(long, unsigned long, unsigned int);
 unsigned long __fastcall SwMdLinearSearchSize(casenode_st *, int);
@@ -50,7 +56,7 @@ __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
 #define SW_IS_CONDBR(t) ((t)->f3c != 0 || OPC(t) == 0x54d || \
         (OPC(t) > 0x5bb && OPC(t) < 0x71d && OPC(t) != 0x627 && OPC(t) != 0x63f && OPC(t) != 0x6ae && OPC(t) != 0x6af))
 
-// @ 0x101e6490 open 91% regalloc: the original keeps 0x54e in ebx for its two compares; the rest matches
+// @ 0x101e6490 forced recalc k0 on; shrinkwrap off
 int __fastcall SwNoDefPossibleCollapseCount(casenode_st *node, Tuple *t)
 {
     Tuple *x = Tuple::FindNextInstr(t);

@@ -1,9 +1,9 @@
-// @ 0x1004eb60 open 85% layout: the erase loop is inlined here while the original's profile moved it to the cold area; prove_layout cannot map the blocks (hot part 101 vs 80 bytes), registers otherwise match (this=edi, _Myhead=esi)
+// @ 0x1004eb60 forced 0,1,2,6/4,3,5
 // refcounting.obj: _Tree<_Tmap_traits<int, RefLifetimeInfo *, less<int>,
 //     UTCPoolAllocator<8, pair<int, RefLifetimeInfo *> >, false> >::erase(first, last).
 // The original link folded the calls, so the declarations carry the kept names:
 //  - the iterator comparisons with _String_const_iterator<_String_val<_Simple_types<char> > >'s,
-//  - _Tree_unchecked_const_iterator::operator++ stays a call,
+//  - _Tree_unchecked_const_iterator::operator++ stays a call, to the one of the LISTER_BUFFER set's tree,
 //  - clear with the LISTER_BUFFER set tree's (list.obj).
 #include "pool.h"
 #include <utility>
@@ -105,7 +105,7 @@ public:
     size_type _Mysize;
     };
 
-template<class _Mytree> class _Tree_unchecked_const_iterator
+template<class _Mytree, class _Base = _Iterator_base0> class _Tree_unchecked_const_iterator
     : public _String_const_iterator<_String_val<_Simple_types<char> > > {
 public:
     typedef _Tree_unchecked_const_iterator<_Mytree> _Myiter;
@@ -120,19 +120,8 @@ public:
     _Nodeptr _Mynode() const
         { return ((_Nodeptr)_Mybase::_Ptr); }
 
-    __declspec(noinline) _Myiter &operator++();
+    _Myiter &operator++();
     };
-
-template<class _Mytree>
-__declspec(noinline) _Tree_unchecked_const_iterator<_Mytree> &
-    _Tree_unchecked_const_iterator<_Mytree>::operator++()
-    {   // stand-in: the real body is a separate function, it walks the tree in order
-    _Nodeptr _Pnode = _Mynode();
-    if (_Pnode->_Right != 0)
-        _Pnode = _Pnode->_Right;
-    _Mybase::_Ptr = _Pnode;
-    return (*this);
-    }
 
 template<class _Mytree> class _Tree_const_iterator
     : public _Tree_unchecked_const_iterator<_Mytree> {
@@ -147,7 +136,10 @@ public:
         : _Mybase(_Pnode, _Plist) { }
 
     _Myiter &operator++()
-        { ++(*(_Tree_unchecked_const_iterator<_Mytree> *)this); return (*this); }
+        {
+        ++(*(_Tree_unchecked_const_iterator<_Tree_val<_Tree_simple_types<LISTER_BUFFER *> > > *)this);
+        return (*this);
+        }
 
     _Myiter operator++(int)
         { _Myiter _Tmp = *this; ++*this; return (_Tmp); }
@@ -208,11 +200,8 @@ public:
         this->_Mysize = 0;
         }
 
-    __declspec(noinline) iterator erase(const_iterator _Where)
-        {   // stand-in: the real body is a separate function
-        _Where._Ptr = this->_Myhead;
-        return (iterator(this->_Myhead, this));
-        }
+    // Declared only: with a body here that has no side effects, the compiler drops the call from the loop.
+    iterator erase(const_iterator _Where);
 
     iterator erase(const_iterator _First, const_iterator _Last)
         {   // erase [_First, _Last)

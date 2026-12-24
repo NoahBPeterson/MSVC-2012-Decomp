@@ -29,25 +29,36 @@ struct tagSYM {
 };
 
 // A node of the PAS list returned by ItfGetPas.
-struct TagPasNode {
-    TagPasNode *next;               // 0x00
+struct tagPAS {
+    tagPAS *next;               // 0x00
     tagSYM *sym;                    // 0x04
 };
 
-TagPasNode *__fastcall ItfGetPas(unsigned index);
+tagPAS *__fastcall ItfGetPas(unsigned index);
 
-extern const unsigned RegAttrib[];
-extern int NoCodeGenPass;
+extern const unsigned long RegAttrib[];
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T v; };
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern __declspec(thread) int tls_114a8;
 
-// @ 0x10084a70 open 85%
+// Whether a kind is an operand; the mask is returned by value, which keeps the original's `and edx, 0xffe`.
+static __forceinline int LeafMask(Tuple *leaf)
+{
+    int mask = (1 << leaf->kind) & 0xffe;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// @ 0x10084a70 forced 0,1,4,5,6,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,25,2,3,26,43,7,8,27,28,29,30,31,32,33,37,38,39,42,34,36,40,41,35/23; prio _leaf$1 1; prio _t$1 2; prio _pass$1 3; prio __tls_index$1 4; prio __tls_array$1 last; reg _leaf$1 eax; reg _t$1 esi; reg _pass$1 edi; reg __tls_index$1 ebx; copyprop L46#1 off; copyprop L46#4 off; copyprop L46#13 off; reg _op$1 eax; reg _wide$1 ecx
 void __fastcall SsaOptInitializeInstr(Tuple *t, int flag)
 {
     Tuple *leaf = t->src;
     t->field_14 = 0;
     int pass = 0;
     while (leaf || (!pass++ && (leaf = t->dst))) {
-            if ((1 << leaf->kind) & 0xffe) {
+            if (LeafMask(leaf)) {
                 leaf->prev = 0;
                 leaf->field_14 = 0;
             }
@@ -60,9 +71,15 @@ void __fastcall SsaOptInitializeInstr(Tuple *t, int flag)
                     ++tls_114a8;
                 else if (leaf->kind == 2) {
                     tagSYM *sym = (tagSYM *)leaf->field_24;
-                    if (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6
-                        || (NoCodeGenPass && (sym->field_44 & 4)))
+                    if (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6)
                         ++tls_114a8;
+                    else if (NoCodeGenPass.v) {
+                        if (!(sym->field_44 & 4)) {
+                            leaf = leaf->next;
+                            continue;
+                        }
+                        ++tls_114a8;
+                    }
                 }
             } else if ((1 << leaf->kind) & 0x66) {
                 if (leaf->kind == 1) {
@@ -77,26 +94,31 @@ void __fastcall SsaOptInitializeInstr(Tuple *t, int flag)
     }
 
     if (t->kind == 0x12) {
-        unsigned short op = t->field_48;
-        if (op == 0xdb || op == 0x11e || op == 0x14c) {
+        // The original keeps the number twice, as read and cut to 16 bits, and cuts it again for the last test;
+        // the __assume keeps the first copy alive until there.
+        unsigned wide = t->field_48;
+        unsigned short op = (unsigned short)(short)wide;
+        if (op == 0xdb || op == 0x11e || (op = (unsigned short)(short)wide, __assume(wide != 0), op == 0x14c)) {
             for (Tuple *p = t->dst; p; p = p->next) {
                 if (p->kind != 0xb)
                     continue;
-                TagPasNode *node = ItfGetPas((unsigned)p->field_24);
-                TagPasNode *outer = 0;
+                tagPAS *node = ItfGetPas((unsigned)p->field_24);
+                tagPAS *outer = 0;
                 while (node) {
                     tagSYM *sym = node->sym;
                     if (sym->kind == 0xc) {
                         outer = node;
-                        node = (TagPasNode *)sym->field_38;
+                        node = (tagPAS *)sym->field_38;
                         if (!node) {
                             node = outer->next;
                             continue;
                         }
                         sym = node->sym;
                     }
-                    for (; sym; sym = sym->field_10)
+                    do {
                         sym->field_a |= 0x80;
+                        sym = sym->field_10;
+                    } while (sym);
                     node = node->next;
                     if (!node && outer) {
                         node = outer->next;

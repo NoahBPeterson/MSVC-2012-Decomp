@@ -1,55 +1,63 @@
-// Removing back-edge symbols from an inlinee's scope list.
-#include "fleet/tuple_s012.h"
+// Freeing the instructions of an inlinee together with the symbols that only it uses.
+#include "inl_b226.h"
 
+struct tagENTRY {
+    char field_0[0x1c];
+    Tuple *first;                                       // 0x1c
+};
 struct tagFUNC {
-    char pad_0[8];
-    void *list;
-    char pad_c[0xdccc - 0xc];
+    int field_0;
+    int field_4;
+    tagENTRY **entry;                                   // 0x08
 };
-
-struct TlsScope {
-    char pad_dccc[0xdccc];
-    void *current;
+struct TLSSTATE {
+    char field_0[0xdccc];
+    tagFUNC *func;                                      // 0xdccc  the function whose tuples are freed
+    char field_dcd0[0x1073c - 0xdcd0];
+    int pogo;                                           // 0x1073c
 };
-extern __declspec(thread) TlsScope tls_dccc;
+extern __declspec(thread) TLSSTATE tls_0;
 
-extern int __fastcall SymIsEHCondVar(Tuple *t);
-extern void __fastcall SymFree(Tuple *t);
-extern void __fastcall Free(void *p);
+int SymIsEHCondVar(tagSYM *sym);
+void SymFree(tagSYM *sym);
 
-// @ 0x1018e810 open layout: the profiled cold blocks and the TLS current-scope swap do not match byte-exactly
-void __fastcall RemoveBESyms(tagFUNC *f, int flag)
+static __forceinline bool IsLocal(tagSYM *sym)
 {
-    Tuple *head = *(Tuple **)(*(void **)((char *)f + 8));
-    head = *(Tuple **)((char *)head + 0x1c);
-    while (head) {
-        Tuple *next = head->next;
-        if (head->flags & 1) {
-            Tuple *p = *(Tuple **)((char *)head + 0x34);
-            while (p) {
-                if (((1u << (p->kind & 0x1f)) & 6) != 0) {
-                    Tuple *instr = *(Tuple **)((char *)p + 0x24);
-                    if (instr->kind == 3 && !SymIsEHCondVar(instr)) {
-                        Tuple *sym = *(Tuple **)((char *)instr + 0xc);
-                        if (*(int *)((char *)sym + 0x44) == flag)
-                            SymFree(instr);
-                    }
-                }
-                p = p->next;
+    unsigned char kind = sym->kind;
+    return kind != 0x10 && (kind == 5 || kind == 4 || kind == 3 || kind == 6);
+}
+static __forceinline void FreeDeeper(tagSYM *sym, int depth)
+{
+    if (IsLocal(sym) && !SymIsEHCondVar(sym)) {
+        tagSYM *base = sym->base;
+        if (base->depth == 0 || base->depth > depth)
+            SymFree(base);
+    }
+}
+
+// @ 0x1018e810 open 92% other: whole body, not tuned yet: registers and block order
+void RemoveBESyms(tagFUNC *func, int depth)
+{
+    Tuple *next;
+    for (Tuple *t = (*func->entry)->first; t; t = next) {
+        next = t->next;
+        if (t->flags & TUPLE_IS_INSTR) {
+            for (Tuple *dst = t->dst; dst; dst = dst->next) {
+                if (IsReg(dst))
+                    FreeDeeper(dst->sym, depth);
             }
-            p = *(Tuple **)((char *)head + 0x30);
-            while (p) {
-                if (((1u << (p->kind & 0x1f)) & 0xc) == 0)
-                    break;
-                p = p->next;
+            for (Tuple *src = t->src; src; src = src->next) {
+                if (KindIn(src->kind, 0xc))
+                    FreeDeeper(src->sym, depth);
             }
         }
-        if (head->kind == 0x1a)
-            break;
-        void *save = tls_dccc.current;
-        tls_dccc.current = f;
-        Free(head);
-        tls_dccc.current = save;
-        head = next;
+        if (t->kind != KIND_LABEL) {
+            tagFUNC *save = tls_0.func;
+            if (tls_0.pogo == 2 && (t->flags & TUPLE_IS_INSTR))
+                t->call = 0;
+            tls_0.func = func;
+            Tuple::Free(t);
+            tls_0.func = save;
+        }
     }
 }

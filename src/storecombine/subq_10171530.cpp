@@ -1,108 +1,88 @@
-// build: ltcg
-// Finds a chain of stored values from one store tuple (storecombine.obj).
-struct Tuple;
-
-extern int tls_index;
-extern "C" unsigned long __readfsdword(unsigned long);
-extern int Opcode_dope[];
-extern int Opcode_oprnum;
-extern unsigned char RegAttrib[];
-
-struct ThreadState {
-    char field_0[0x114cc];
-    int *field_114cc;           // 0x114cc
-};
+// Follow a store's SSA operands until the chain reaches memory or a broadcast.
+#include "tuple.h"
 
 struct Chaintbl {
-public:
-    char field_0[8];
-    char entries[0xa0];         // 0x08, stride 0x28
-    char field_a8[4];
-    int field_ac;               // 0xac
-    int field_b0;               // 0xb0
+    int chains, length;
+    Tuple *entries[4][10];
+    TupleType vectorType;
+    int width, elementSize;
 };
 
 struct tagSYM {
     char field_0[8];
-    unsigned char kind;         // 0x08
-    char field_9[0x17];
-    unsigned field_20;          // 0x20
+    unsigned char kind;
+    char field_9[0x20 - 9];
+    unsigned number;
 };
 
-class Tuple {
-public:
-    int field_0;                // 0x00
-    Tuple *next;                // 0x04
-    int opcode;                 // 0x08
-    unsigned char kind;         // 0x0c
-    char field_d[3];
-    struct TupleType { unsigned bits; } type;  // 0x10
-    int field_14;               // 0x14
-    Tuple *prev;                // 0x18
-    int field_1c;               // 0x1c
-    int line;                   // 0x20
-    tagSYM *sym;                // 0x24
-    int field_28;               // 0x28
-    int field_2c;               // 0x2c
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
+struct UseList {
+    int count;
+    int field_4;
+    void *uses;
 };
 
-int __fastcall PpSsaGetPackedOpcode(Tuple *);
-Tuple *__fastcall PpSsaHasMemLeaf(Tuple *);
-int __fastcall PpSsaAddTupleToChaintbl(Chaintbl &, Tuple *, int, int);
-int __fastcall PpSsaCanBroadcast(Tuple *, Chaintbl &);
+extern const __int64 Opcode_dope[];
+extern const char Opcode_oprnum[];
+extern const unsigned long RegAttrib[];
+extern __declspec(thread) UseList *tls_114cc;
 
-// @ 0x10171530 open 59% other: 2012-only function; inner source-list walk and chain-table bookkeeping reconstructed from the listing, struct layouts guessed
-int __fastcall PpSsaFindChainFromStoreHelper(Chaintbl &chain, Tuple *t, int n, int count)
+unsigned long PpSsaGetPackedOpcode(Tuple *, int);
+Tuple *PpSsaHasMemLeaf(Tuple *, long *);
+int PpSsaAddTupleToChaintbl(Chaintbl &, Tuple *, int, int);
+int PpSsaCanBroadcast(Tuple *, Chaintbl &);
+
+static __forceinline bool HasRegisterDef(Tuple *leaf)
 {
-    int idx = n * 0x28;
-    Tuple *cur = t;
+    return leaf->kind == KIND_REG && leaf->reg && leaf->reg->kind == 1 &&
+           !(RegAttrib[leaf->reg->number] & 4) && leaf->ud_link;
+}
 
+static __forceinline int Uses(Tuple *def)
+{
+    return tls_114cc[(unsigned)def->field_14 >> 2].count;
+}
+
+// @ 0x10171530 open 91% layout: second operand checks and loop back edge
+int PpSsaFindChainFromStoreHelper(Chaintbl &chain, Tuple *t, int row, int index)
+{
     for (;;) {
-        Tuple *dst = *(Tuple **)&chain.entries[idx + 8];
-        if (dst->field_2c != cur->field_2c)
+        if (chain.entries[row][0]->field_2c != t->field_2c)
             return 0;
-        if (PpSsaGetPackedOpcode(cur) == 0x4f6)
+        if (PpSsaGetPackedOpcode(t, chain.width) == 0x4f6)
             return 0;
-        Tuple *mem = PpSsaHasMemLeaf(cur);
-        if (mem) {
-            if (mem->field_1c & 0x100)
-                return 0;
-            if ((mem->type.bits & 0xfff) != chain.field_b0)
-                return 0;
-        }
-        Tuple *leaf = cur->src;
-        for (;;) {
-            int op = cur->opcode;
-            if (Opcode_dope[op * 2] & 0x800)
-                break;
-            Tuple *x = leaf->next;
-            if (x->kind == 1)
-                break;
-            if (mem != x)
-                return 0;
-            cur = x;
-        }
-        int level = leaf->prev->field_14 >> 2;
-        ThreadState *tls = (ThreadState *)((void **)__readfsdword(0x2c))[tls_index];
-        int stride = tls->field_114cc[level * 3];
-        if (chain.field_b0 * stride < chain.field_ac) {
-            if (stride != 1)
-                return 0;
-            if (!PpSsaAddTupleToChaintbl(chain, cur, n, count))
-                return 0;
-            ++count;
-            cur = leaf->prev->prev;
-            continue;
-        }
-        if (n != 0) {
-            if (!PpSsaCanBroadcast(leaf->prev->prev, chain))
-                return 0;
-        } else {
-            if (!PpSsaCanBroadcast(leaf->prev, chain))
+        Tuple *mem = PpSsaHasMemLeaf(t, 0);
+        if (mem && ((mem->operandFlags & 0x100) ||
+                    (int)(mem->type.bits & 0xfff) != chain.elementSize))
+            return 0;
+
+        if (!(Opcode_dope[t->opcode] & 0x800) || Opcode_oprnum[t->opcode] != 2) {
+            Tuple *other = t->src->next;
+            if (HasRegisterDef(other)) {
+                Tuple *def = other->ud_link;
+                if (Uses(def) * chain.elementSize < chain.width)
+                    return 0;
+                if (row == 0 && !PpSsaCanBroadcast(def->prev, chain))
+                    return 0;
+            } else if (mem != other)
                 return 0;
         }
-        return PpSsaAddTupleToChaintbl(chain, cur, n, count);
+
+        Tuple *first = t->src;
+        if (first != mem) {
+            if (!HasRegisterDef(first))
+                return 0;
+            int count = Uses(first->ud_link);
+            if (count * chain.elementSize < chain.width) {
+                // Continue through a single use. Adding a tuple may change its links.
+                if (count != 1 || !PpSsaAddTupleToChaintbl(chain, t, row, index))
+                    return 0;
+                t = first->ud_link->prev;
+                ++index;
+                continue;
+            }
+            if (row == 0 && !PpSsaCanBroadcast(first->ud_link->prev, chain))
+                return 0;
+        }
+        return PpSsaAddTupleToChaintbl(chain, t, row, index);
     }
 }

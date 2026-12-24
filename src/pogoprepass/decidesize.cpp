@@ -1,14 +1,75 @@
-// Decide which functions are compiled for size rather than speed.
-#include "pogo.h"
-
+// Decide which functions are compiled for speed: those above the speed threshold of the dynamic instruction count.
+struct tagSYMBOL;
+struct tagPGDINFO;
 #pragma pack(push, 1)
-
-// @ 0x102189b0 open
-// other: iterates the call graph and applies PogoSpeedThreshold / PogoInlineThreshold to choose
-// per-function optimization goals; reproducing the exact iteration and threshold arithmetic
-// would require more than ten compile-and-compare cycles.
-void __fastcall PogoPrepDecideSizeSpeed(void)
-{
-}
-
+struct tagCALLGRAPHNODE {
+    tagCALLGRAPHNODE *next;
+    tagSYMBOL *sym;
+    char field_8[0x96];
+    tagPGDINFO *pgd;                // 0x9e
+    char field_a2[0x5a];
+    unsigned flags;                 // 0xfc
+};
 #pragma pack(pop)
+struct tagPGDINFO {
+    char field_0[0x60];
+    __int64 dynInst;                // 0x60
+    unsigned rank;                  // 0x68, the node's place when ordered by dynInst
+};
+struct ProfileSummary {
+    char field_0[0x48];
+    __int64 hotCount;               // 0x48, dynInst of the last node inside the hot region
+};
+
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled {
+public:
+    T value;
+};
+extern AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
+extern AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalDynInst;
+extern AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalStaInst;
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoSpeedThreshold;
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoHotRegionThreshold;
+extern tagCALLGRAPHNODE **g_103fa260;   // the nodes, PogoPrepNodeCount of them
+extern ProfileSummary *g_103fa244;
+extern const char g_1003ce50[], g_1003ce7c[], g_1003ceb8[], g_100163b1[];
+
+extern "C" __declspec(dllimport) void __cdecl qsort(void *, unsigned, unsigned, int (__cdecl *)(const void *, const void *));
+int __cdecl FCmpNodeDynInstr(const void *a, const void *b);
+int __cdecl dbprint(const char *format, ...);
+
+enum { NODE_FOR_SPEED = 0x20000, MIN_STATIC_INSTRS = 6000 };
+
+// @ 0x102189b0 open 76% other: the original keeps the first loop's sum, which nothing reads; ours drops it. The rest is equal with the loop tests unrotated.
+void __fastcall PogoPrepDecideSizeSpeed()
+{
+    unsigned speed = 0;
+    unsigned total = 0;
+    unsigned i;
+    qsort(g_103fa260, PogoPrepNodeCount.value, sizeof(tagCALLGRAPHNODE *), FCmpNodeDynInstr);
+    __int64 sum = 0;
+    for (i = 0; i < PogoPrepNodeCount.value; i++) {
+        g_103fa260[i]->pgd->rank = i;
+        sum += g_103fa260[i]->pgd->dynInst;
+    }
+    __int64 speedLimit = (__int64)((double)(PogoSpeedThreshold.value * PogoPrepTotalDynInst.value) / 100000.0);
+    __int64 hotLimit = (__int64)((double)(PogoHotRegionThreshold.value * PogoPrepTotalDynInst.value) / 100.0);
+    sum = 0;
+    for (i = 0; i < PogoPrepNodeCount.value; i++) {
+        tagCALLGRAPHNODE *node = g_103fa260[i];
+        tagPGDINFO *pgd = node->pgd;
+        if (pgd->dynInst > speedLimit || PogoPrepTotalStaInst.value < MIN_STATIC_INSTRS) {
+            node->flags |= NODE_FOR_SPEED;
+            speed++;
+        }
+        total++;
+        if (sum <= hotLimit)
+            g_103fa244->hotCount = pgd->dynInst;
+        sum += node->pgd->dynInst;
+    }
+    if (total == 0)
+        dbprint(g_1003ce50);
+    else
+        dbprint(g_1003ceb8, speed, total, (double)speed / (double)total * 100.0, speed == total ? g_100163b1 : g_1003ce7c);
+}

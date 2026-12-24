@@ -1,4 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10057000  open  91% regalloc: under a flat guessed profile (counts entry=1000 fill) 94% are there; the first SbvTestBit is peeled unless joinLifetimes also gets bi@37.0=0:0:0, and more is spilled (frame 0x44, not 0x3c). The original peels kind 1 off the switch in useOperands, does not share the two SetUpSyms calls, and tests aliases for null after reading its head. A guessed hot profile, fit, volatile offsets, and SbvAnyCommon written with SbvFindNode brought nothing more
 100cc340  open  83% regalloc: the best member spills to the frame across the type checks
-10188eb0  open  85% regalloc: one fewer spill, free-list load shared with the test and cold paths inline
