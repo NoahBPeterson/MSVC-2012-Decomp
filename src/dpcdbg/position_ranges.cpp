@@ -111,7 +111,7 @@ using namespace DebugInfoClasses;
 #define LOC_FIRST_LINE(k) (locs[k].packed & 0xffffff)
 #define LOC_LAST_LINE(k) (LOC_FIRST_LINE(k) + (locs[k].packed >> 24 & 0x7f))
 
-// @ 0x1023f700 open 99% frame: one byte left, 4 unused bytes at the bottom of the frame (sub esp, 0x30; ours 0x2c). frame align pad gives the size but moves every slot down by 4; no unused or by-reference local that was tried leaves a slot; frame align pad+callee, pad-callee and on, slot and csplit on each of the 13 elements do not give it either. The three 8-byte objects and esp are all 8-aligned with the 4 bytes at the bottom, so it looks like padding below the frame, not a variable
+// @ 0x1023f700 forced frame align pad+untrained
 // HLSLDbgInfo::GetBytecodeRangesForHLSLSourceRange: adds the bytecode ranges of the
 // code-segment locations that overlap a source range.
 void HLSLDbgInfo::GetBytecodeRangesForHLSLSourceRange(
