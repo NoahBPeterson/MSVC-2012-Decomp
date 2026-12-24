@@ -1,0 +1,18 @@
+# GoptRehashDst (src/globopt/rehashdst.cpp), for its marker's `lines`: counts of the helpers it has in line, from the
+# branch counts measured in the original (c2scope tools/c2count.py), scaled to 37,737,000 calls so that they add up; a side that
+# never ran but does not stand in the cold piece has a small weight.
+# The value counts of the switches (v@1) are not measured: they are chosen after the order of the comparisons in the original.
+counts ?UpdateKillLists@@YIXPAUtagSYM@@@Z entry=62741746 fill @3=755 @4=37736245 @9=36510271 @10=26231475 @21=22198557 @22=14311714 @29=22160557 @30=38000 @1=37736245 @2=25005501 @39=1 @40=37999 @41=41999 @42=27000 @45=26999 @46=1 @53=35999 @54=68998 @57=30999 @58=37999 @61=11000 @62=26999 @37=26999 @38=1
+counts ??$Allocate@VSymTuple@@$0CM@@@YIPAVTuple@@AAPAV0@@Z entry=35686000 fill @1=3517000 @2=32169000
+counts ??$ReplaceDstLeaf@$00@@YIXPAVTuple@@00@Z entry=27085458 fill @13=27085458 @14=0 @17=0 @18=0
+counts ??$AddKill@$00@@YIXPAUtagSYM@@0@Z entry=59142818 fill @3=183996 @4=26047479 @5=59142818 @6=22526549 @1=3520930 @2=55621888
+counts ??$AddKill@$01@@YIXPAUtagSYM@@0@Z entry=1075979 fill @3=1409972 @4=12901742 @5=1075979 @6=12890742 @1=11000 @2=1064979
+counts ??$Allocate@VOpTuple@@$0EA@@@YIPAVTuple@@AAPAV0@@Z entry=8600542 fill @1=3217203 @2=5383339
+counts ??$MakeOperand@$00@@YIXAAPAVTuple@@@Z entry=8600542 fill @5=172 @6=8600370 @9=172 @10=8600198
+counts ??$MakeOperand@$01@@YIXAAPAVTuple@@@Z entry=8600542 fill @5=172 @6=8600370 @9=7959342 @10=641028
+counts ?MakeAssign@@YIPAVTuple@@VTupleType@@PAV1@1P6IX11@Z1@Z entry=8600542 fill @17=172 @18=8600370 @25=172 @26=8600198 @41=172 @42=8600370
+counts ??$ReplaceDstLeaf@$01@@YIXPAVTuple@@00@Z entry=8600542 fill @13=8600542 @14=0 @17=0 @18=0
+counts ??$IsPlainVariable@$00@@YI_NPAVTuple@@@Z entry=8600542 fill @1=172 @2=8600370 @5=172 @6=8600198 @9=172 @10=8600026
+counts ??$IsPlainVariable@$01@@YI_NPAVTuple@@@Z entry=8600026 fill @1=172 @2=8599854 @5=516991 @6=8082863 @9=162 @10=8082701
+counts ?IsAssertion@@YI_NK@Z entry=8600000 fill v@1=1:4650000,2:20000,4:3058000,6:100000,8:100000,10:100000,12:529000,13:43000
+counts ?TestBit@@YIEPAUBvList@@I@Z entry=8496000 fill @1=1 @2=14347999 @5=5852000 @6=8496000 @9=8130000 @10=366000 @13=8129000 @14=1000

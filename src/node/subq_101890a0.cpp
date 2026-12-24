@@ -1,4 +1,5 @@
-// @ 0x101890a0 open 87% regalloc: force lines unproven (conv dead args invalid); plain build 87%
+// build: ltcg
+// @ 0x101890a0 forced 0,1,5,7,8,9,6/2,3,4; frame align pad
 // std::vector<tagILTREE *, UTCPoolAllocator<28, tagILTREE *> >::push_back from node.obj.
 // The std pieces are declared by hand so the calls keep the original's ICF-folded
 // names: vector<tagILTREE *, ...>::_Reserve and allocator<unsigned int>::construct.

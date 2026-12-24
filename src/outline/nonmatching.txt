@@ -1,7 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101de350  open  86% frame: with conv dead=0,1 (IMetaGetNewCorsigBuilder), dead=2 (WvmGetCorsigFromTupleList), dead=5 (IMetaAddCustomAttribute) and dead=3,6,7 (IMetaAddNewMemberDef) the original still reserves the dead slots with sub esp, 0xc / pop ecx and keeps the thread block in a stack slot
-101de750  open  other: a 1281-byte function with alloca, sprintf and security-cookie frame; not reduced to source
-101defe0  open  84% regalloc: with frame align on and reg t514 eax (the thread block base) bag 12 is left: the original keeps depth's first value 1 in ebx and stores bl/ebx where this build stores the constant
-101dfba0  open  -
 101e0040  open  other: a 554-byte symbol-table rebuild with SymSwapSymtab; not reduced to source
 101e0300  open  other: a 497-byte symtab-walk callback with many opcode branches; not reduced to source
