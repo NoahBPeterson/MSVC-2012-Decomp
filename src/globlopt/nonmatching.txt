@@ -2,11 +2,10 @@
 1008b4c0  open  other: the original keeps the sorted-node list in esi and the result in ebx with profile-driven block order; the build differs in frame and register allocation.
 100cd090  open  layout: the original moves an 80-byte cold block away and keeps the tuple in edi; the build differs in register allocation and frame.
 100d2990  open  85% regalloc: whole body reconstructed from the 2005 source (same function) and the 2012 listing; every block is present but the profiled original orders them differently, keeps a smaller 0x34 frame and inlines the bit-vector sets at different sites, so the instruction multisets differ by ~15%
-100e8380  open  layout: the original has a profile-split switch on the tuple kind and a 64-bit bounds check in the kind-7 case; the build's block placement and registers differ.
+100e8380  open  83% frame: the build keeps the opcode in a register and shares the index clear between the immediate and symbol arms. The original uses separate clears.
 10102030  open  layout: the original moves a 145-byte cold block away and uses a different register allocation and frame.
 1010e380  open  85% schedule: TLS loads are reversed and the two list insertions and sparse scans use different registers
-1010ffa0  open  regalloc: the original computes the key in edx, the node in ecx and the mask words in esi/eax; the build keeps the symbol in edi and rotates the loop.
-10111530  open  regalloc: the original keeps the kind mask in edx, the sym in edx and the sparse-bit-vector node in ecx, with no ebx save; this build needs a seventh live value and spills tls_index into ebx
+10111530  open  88% layout: with the register choices and order restored the build still delays saving edi past the kind test and duplicates the early false return.
 10157b50  open  layout: the original moves the type-tag fixup and the existing-count scan into a cold piece; the build keeps them in line with a different loop rotation
 10159870  open  94% regalloc: instruction set matches; left are register/slot homes and the profile-moved block order (negation block, shared return-0 tail)
 10159ab0  open  regalloc: the build keeps the two operands in edi/esi with a different spill set; the original rereads the combine data and the candidate through its frame slots
@@ -16,6 +15,7 @@
 1015edb0  open  82% schedule: the build hoists the GoptOptimizeBlock call and merges the two inner overload tests; the original keeps a redundant loop-boundary comparison on each path
 1015eef0  open  regalloc: the build keeps the current block in esi and the last block in eax with a different spill set; the original tests the 0xde60 flag again after the nested-init path
 10161000  open  94% layout: the profile order (the canonical-IV checks in line, the live-in test and the cold blocks out of line); also a frame of 0x54 for 0x4c, registers, two LoptAddScratch tails that ours merges, and the arguments ltcg drops (Remove's second, LoptGetCanonIV's loop)
+10162900  open  95% regalloc: the flow graph is the original's but for the order of the three tests of `increment == 1 && exact`
 1017cd40  open  93% layout: the 2005 source of this function is in the 2005 tree; the 2012 rewrite is reproduced (block walk, do-while over t->src, inlined LoptCanonInductionVariableRef with SbvTestBit inline, MakeHshUnary 0x514, GoptRehashLexicalHelper) but the profiled original duplicates the loop body with two register/slot states and splits rare blocks to the cold area, so its blocks do not line up with one loop body
 101844c0  open  90% regalloc: frame 0x20 vs the original's 0x1c (one extra local) and the fail-block copies are not folded the same way; block order is profile-split
 101935a0  open  schedule: the original walks the two instruction chains with edi/esi and keeps the bit-vector state in stack slots; the build differs in register allocation.

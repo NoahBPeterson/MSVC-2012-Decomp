@@ -4,7 +4,7 @@
 
 struct SymInfo {
     unsigned char pad[0x20];
-    unsigned short field_20;
+    unsigned int field_20;
 };
 struct tagSYM {
     unsigned char pad_c[0xc];
@@ -71,34 +71,37 @@ int __fastcall addtmp(symtable *table, tagSYM *sym)
     return 1;
 }
 
-// @ 0x101bde70 open
-// regalloc: the original keeps sym in edx and its SymInfo in ebx; cl 17 picks other registers.
+// Puts a node back on a thread's free list.
+template <class T> __forceinline void MscListFree(T *node, T **freeList)
+{
+    node->next = *freeList;
+    *freeList = node;
+}
+
+// @ 0x101bde70 exact
 int __fastcall removetmp(symtable *table, tagSYM *sym)
 {
-    if (!table->count)
+    if (table->count == 0)
         return 0;
-    unsigned index = sym->field_c->field_20 & 0x3fc;
+    SymInfo *info = sym->field_c;
+    unsigned index = info->field_20 & 0x3fc;
     symlist *p = table->buckets[index];
-    if (!p)
+    if (p == 0)
         return 0;
-    if (p->sym->field_c == sym->field_c && p->sym->field_18 == sym->field_18) {
+    if (p->sym->field_c == info && p->sym->field_18 == sym->field_18) {
         table->buckets[index] = p->next;
-        p->next = tls_0.free;
-        tls_0.free = p;
+        MscListFree(p, &tls_0.free);
         --table->count;
         return 1;
     }
-    for (;;) {
-        symlist *n = p->next;
-        if (n->sym->field_c == sym->field_c && n->sym->field_18 == sym->field_18) {
+    for (; p->next; p = p->next) {
+        if (p->next->sym->field_c == info && p->next->sym->field_18 == sym->field_18) {
+            symlist *n = p->next;
             p->next = n->next;
-            n->next = tls_0.free;
-            tls_0.free = n;
+            MscListFree(n, &tls_0.free);
             --table->count;
             return 1;
         }
-        p = n;
-        if (!p->next)
-            return 0;
     }
+    return 0;
 }

@@ -4,17 +4,20 @@ ncolor/rewrite.cpp  ?NColRewriteAppearOnList@@YIXPAVTuple@@0PAUtagSYM@@1@Z  100c
 ncolor/queries.cpp  ?NColBlDominatesBl@@YIHII@Z  100c6ce0
 ncolor/addavails.cpp  ?NColAddToAvails@@YIPAUtagNCOLPHYSREGAVAILS@@IIPAUtagSYM@@PAU1@@Z  100c7470
 ncolor/walks.cpp  ?NColGetPhysregAssignedAtAppear@@YIPAUtagSYM@@IPAUtagNCOLLIFETIME@@@Z  100c79a0
+ncolor/removeuse.cpp  ?NColTupInRegion@@YIPAUtagNCOLTUPRGN@@PAUtagNCOLREGION@@I@Z  100c7b90  ltcg
 ncolor/walks.cpp  ?NColReverseTupNumList@@YIPAUtagNCOLTUPNUMLIST@@PAU1@@Z  100c7ee0
 ncolor/rewritetree.cpp  ?NColRewriteAsTree@@YIXPAUtagNCOLLIFETIME@@@Z  100c8710  ltcg
 ncolor/queries.cpp  ?NColRegAvailAtExit@@YIHPAUtagSYM@@I@Z  100c8ec0
 ncolor/queries.cpp  ?NColBlReachesBl@@YIHII@Z  100ca040
 ncolor/zerosym.cpp  ?NColZeroSymScratch@@YIXXZ  10179100  /O2
+ncolor/calcgenkill.cpp  ?NColDdsCalcGenKill@@YIXPAUtagFUNC@@@Z  1017a600  ltcg
 ncolor/ddsconsider.cpp  ?NColDdsConsider@@YIXPAUtagSYM@@00@Z  1017ae70
 ncolor/queries.cpp  ?NColDdsDeleteListItem@@YIXPAUtagNCOLDDSSYM@@@Z  1017aec0
 ncolor/sortlists.cpp  ?NColSortAndOrderLists@@YIPAPAUtagNCOLLIFETIME@@QAPAU1@II@Z  10185200
 ncolor/queries.cpp  ?NColInsertInNumList@@YIXPAPAUtagNCOLTUPNUMLIST@@I@Z  10186f70
 ncolor/liveness_t045.cpp  ?NColUpdateLiveness@@YIXPAUtagNCOLLIFETIME@@0H@Z  10187060
 ncolor/insertrange.cpp  ?NColInsertRange@@YIPAUtagNCOLTUPRGN@@PAUtagNCOLLIFETIME@@II@Z  10187440
+ncolor/walks.cpp  ?NColFindNearestRange@@YIPAUtagNCOLTUPRGN@@PAU1@I@Z  10187480
 ncolor/appearsloop.cpp  ?NColAppearsInLoop@@YIHPAUtagBLOCK@@@Z  1018a140
 ncolor/coverage.cpp  ?NColIsLousyCoverage@@YIHPAUtagNCOLREGION@@HPAI1II@Z  10190c70
 ncolor/spill_t047.cpp  ?NColAddToPhysregSpillList@@YIXPAUtagSYM@@II@Z  10220ea0
