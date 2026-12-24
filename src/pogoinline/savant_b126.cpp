@@ -35,14 +35,15 @@ extern "C" unsigned long __readfsdword(unsigned long);
 long __fastcall coff_sectid(tagSYMBOL *);
 void __fastcall coff_fixup(unsigned long, tagSYMBOL *, unsigned short);
 
-// Not in the figure: read the thread's block as `&tls_0.field_8` in an inline helper (`state = &tls_0.field_8; return
-// state && state->field_6e4;`) called for each test, and with `reg off esi; reg state#1 edi; recalc k0#4 off; reg k0
-// ecx; order 14 3 < 2` one instruction is misplaced: the original clears ecx for the third test right after the call,
-// that build after the test of the state's address. Plain, it is 92%: `fs:[0x2c]` is a symbol there. That form also wants
-// the name `class AccessControlled`, which the header here declares a struct. The clear of ecx stayed behind the test with
-// 20 spellings of the helper (a result variable, ?:, a zero kept in a local, `__assume`) and with every recalc, prio and
-// reg line of the constant 0.
-// @ 0x101b63a0 open 93% regalloc: off and the TLS index take each other's registers (original: off esi, index/state edi); every instruction matches otherwise
+// Not in the figure. Closer to the original under forcing, but 92% plain (fs:[0x2c] is a symbol there): read the block
+// as `CoffTls *state = &tls_0.state` (`state` at offset 8 of `tls_0`, so a member of PogoInlineTls below) in an inline
+// `InWorker()` returning `state && state->field_6e4`, called for all six tests. With `reg off esi; reg state#1 edi;
+// recalc k0#4 off; reg k0 ecx; order 14 3 < 2` only one instruction is then out of place (10 bytes differ): the original
+// clears ecx for the third test before it loads the state, that build after the test of the state's address. That form
+// also needs `class AccessControlled` and `class ValidateNoWorkerWrite`, which the header declares struct (#define them
+// away around the include). The clear stayed behind the test with every spelling of the helper and every recalc, prio
+// and reg line of the constant 0. `off += N` between the calls gives off=esi and index=edi with no force, but adds `add`s.
+// @ 0x101b63a0 open 93% regalloc: off and the TLS index take each other's registers (original: off esi, index/state edi); also the original compares the third test with a cleared ecx
 void __fastcall coff_fix2faroffsets48(unsigned long off, tagSYMBOL *sym1, tagSYMBOL *sym2, DATABUF *buf)
 {
     CoffSymbolView *s1 = (CoffSymbolView *)sym1;
