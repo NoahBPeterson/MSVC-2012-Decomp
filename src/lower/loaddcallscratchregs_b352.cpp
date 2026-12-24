@@ -249,8 +249,9 @@ static __forceinline bool HasEbp(tagBV *set)               // TestBit(set, 0x70)
 
 static __forceinline int OffsetOf(tagSYM *s) { int offset = s->offset; __assume(s != 0); return offset; }
 
-// Whether the instruction writes a part of the register.
-static __forceinline bool Defines(Tuple *t, tagSYM *reg)
+// Whether the instruction writes a part of the register. `Loop` tells the two inlined copies apart: each has its own
+// branch counts in docs/forced/100be5f0.txt.
+template<int Loop> static __forceinline bool Defines(Tuple *t, tagSYM *reg)
 {
     tagSYM *base = reg->base;
     for (Tuple *dst = t->dst; dst; dst = dst->next) {
@@ -289,10 +290,9 @@ public:
 static __forceinline tagBV *KilledRegs(ThreadState *state, Tuple *callee)
 {
     tagSYMBOL *symbol;
+    // The function that is called: named directly, or through a variable that is known to hold it.
     if (callee->kind == 4) {
         symbol = (tagSYMBOL *)callee->sym;
-        if (!symbol || symbol->kind != 4 || !Flag15(symbol))
-            return 0;
     } else {
         if (!IsCallKind(callee))
             return 0;
@@ -300,6 +300,8 @@ static __forceinline tagBV *KilledRegs(ThreadState *state, Tuple *callee)
         if (!symbol || !Flag10(symbol))
             return 0;
     }
+    if (!symbol || symbol->kind != 4 || !Flag15(symbol))
+        return 0;
     CallInfo *info = symbol->info;
     if (!CGnodes)
         return 0;
@@ -311,7 +313,7 @@ static __forceinline tagBV *KilledRegs(ThreadState *state, Tuple *callee)
     return node->bottomUp.get_ipKilledRegsBv();
 }
 
-// @ 0x100be5f0 open 88% layout: closer than the figure says: with the lines and the block order in docs/forced/100be5f0.txt one instruction differs, cmp byte ptr [esi + 0x34], 4, which has cl for the 4 in ours. MscClean (0x1013fa90) knows that cl is 4 only when the cmp before it is followed by jne; the original still had je 10; jmp 3 there and folded it later. c2force inverts the jcc at once when block 10 follows block 2 (2~ is refused); with any other block between them the 4 is right and a jmp too many stays
+// @ 0x100be5f0 forced 0,1,2,3,4,5,6,81,106,7,8,9,10,11,12,29,30,31,45,49,50,47,48,32,33,34,35,36,37,13,14,15,23,24,17,18,19,20,21,22,16~,38,39,40,41,42,43,44,59,60,88,90,91,46~,61,62,63,64,68,66,67,26,27,28,52,53,54,55,56,57,58,25,71,72,96,97,98,107,73,74,75,76,69,70,65,82,83,84,85,86,77,78,79,80,99,51,92,93,94,95,89,100,101,102,103,104,87,105/108,109,110,111,112,113; lines docs/forced/100be5f0.txt
 void LoAddCallScratchRegs(Tuple *t)
 {
     ThreadState *state = State();
@@ -327,10 +329,10 @@ void LoAddCallScratchRegs(Tuple *t)
 
     for (unsigned i = 1; i <= 0x10; i++)
         if (!(RegAttrib[i] & 0xb) && (!killed || SbvTestBit(killed, i))
-                && !Defines(t, &state->registers[i]))
+                && !Defines<1>(t, &state->registers[i]))
             SET_BIT(scratch, i)
     for (unsigned i = 0x70; i <= 0x7f; i++)
-        if ((!killed || TestBit(killed, i)) && !Defines(t, &state->registers[i]))
+        if ((!killed || TestBit(killed, i)) && !Defines<2>(t, &state->registers[i]))
             SET_BIT(scratch, i)
 
     if (!HasEbp(scratch) && (!killed || SbvTestBit(killed, 0x70))
