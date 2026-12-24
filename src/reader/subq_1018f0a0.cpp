@@ -212,13 +212,14 @@ static __forceinline int IsIntrinsic(Tuple *t, unsigned short number)
     return intrin == number || intrin == INTRIN_BA0;
 }
 
-// @ 0x1018f0a0 open 94% regalloc: the original reads arg->next through arg each time, ours keeps its address in the frame; arg is in esi and the leaf in ebx there, and the frame has 4 more bytes. A barrier before the last test of `def` stops c2 from splitting that join; the body of MdmHoistIntrinsicCalls is here because edx stays live across it
+// @ 0x1018f0a0 open 94% regalloc: c2 shares the address of arg->next here (`lea esi, [ecx+4]`), the original reads through arg each time; with `cse L28#1 off` it does too, but no spelling of `arg = arg->next` gave that without other losses (accessors, a variable for the second operand, source again). With that line and the padding the leaf is still in edx and a constant 1 in ebx, where the original has the leaf in ebx and 0 in edx. A barrier before the last test of `def` stops c2 from splitting that join; the body of MdmHoistIntrinsicCalls is here because edx stays live across it
 void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
 {
     Tuple *top = s->tail;
     Tuple *arg = top->src;
     Tuple *third = Read_next(arg)->next;
-    volatile unsigned intrin = INTRIN_DE;       // stays in memory in the original
+    unsigned intrin;
+    *(volatile unsigned *)&intrin = INTRIN_DE;  // stored for good, so that the tests below compare with memory
     Tuple *source = third->next ? Read_next(arg) : arg;
     tagTUPSTACK *stack;
     Tuple *call;
