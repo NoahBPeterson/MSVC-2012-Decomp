@@ -1,0 +1,95 @@
+# GdfInstrLiveDead (src/globdf/removedeadstores.cpp). The counts are worked out from the original's block order and registers, not measured.
+counts ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z entry=727198000 fill @1=2334 @2=724864 @5=724864 @6=0 @9=710055 @10=14809 @17=14755 @18=54 @25=603289 @26=121725 @29=121717 @30=8 @33=0 @34=8 @37=0 @38=8 @45=28041 @46=93676 @57=3970 @58=61692 @65=76293 @66=847 @69=60803 @70=15490 @73=15448 @74=42 @81=42 @82=0 @85=0 @86=76251 @89=76251 @90=0 @97=15448 @98=60803 @109=74 @110=0 @117=461113 @118=142176 @125=142167 @126=9 @133=0 @134=9 @173=19597 @174=150 @185=414 @186=19333 @189=0 @190=414 @193=360 @194=54 @209=0 @210=0 @213=0 @214=0 @221=0 @222=0 @233=0 @234=0 @245=0 @246=0 @261=0 @262=0 @269=0 @270=0 @277=0 @278=0 @281=0 @282=0 @301=0 @302=0 @313=0 @314=0 @329=0 @330=0 @341=0 @342=0 @353=0 @354=0 @381=160 @382=254 @385=155 @386=99 @389=99 @390=0 @397=0 @398=0 @405=80 @406=130 @409=5 @410=125 @413=120 @414=5 @445=190 @446=20 @449=8 @450=12 @453=6 @454=6 @457=3 @458=3 @477=3 @478=0 @489=204 @490=0 @501=204 @502=0 @509=579505 @510=125547 @529=17806 @530=2860
+counts ??$NextLabelOrInstruction@$00@@YIPAVTuple@@PAV0@PAH@Z entry=153568 fill @3=0 @4=77140 @1=847 @2=78544 @17=60803 @18=92765 @21=77275 @22=15490
+counts ?JoinCopy@@YI_NPAVTuple@@PAUtagBV@@1@Z entry=125547 fill @1=13007 @2=112540 @9=4615 @10=8392 @17=5183 @18=3209 @37=3729 @38=502 @45=25 @46=4656 @53=4656 @54=0 @57=6 @58=1070 @73=6 @74=1070 @93=0 @94=854 @101=854 @102=0 @105=854 @106=0 @113=0 @114=0 @121=0 @122=74 @125=74 @126=0 @129=846 @130=8 @145=8 @146=0 @161=40 @162=196 @165=196 @166=0 @169=0 @170=0 @177=0 @178=0 @193=74 @194=780 @209=780 @210=0 @213=0 @214=0 @217=0 @218=0 @225=780 @226=0 @233=0 @234=0 @237=0 @238=0 @241=0 @242=0 @245=0 @246=0 @253=0 @254=0 @257=0 @258=74 @261=42 @262=32 @269=814 @270=40 @277=814 @278=40 @309=780 @310=0
+counts ?KillResults@@YIXPAVTuple@@PAUtagBV@@1@Z entry=704198 fill @3=121675 @4=582523 @69=24627 @70=20231 @73=168 @74=20063 @1=582523 @2=12311 @125=704198 @126=0 @13=520179 @14=2853 @21=214183 @22=308849 @39=0 @40=214183 @37=214183 @38=15099 @129=0 @130=0 @133=0 @134=0 @157=0 @158=0 @81=25623 @82=1321 @97=342 @98=831 @101=6 @102=825 @113=0 @114=825 @17=2613 @18=240 @27=0 @28=308849 @25=308849 @26=1826 @57=499073 @58=23959 @61=23210 @62=749 @117=0 @118=825 @193=0 @194=0 @197=0 @198=0 @201=0 @202=0 @205=0 @206=0 @209=0 @210=0 @213=0 @214=0
+counts ?ReadOperands@@YIXPAVTuple@@PAUtagBV@@1@Z entry=1246936 fill @3=4622 @4=699576 @1=840000 @2=406936 @9=308849 @10=434486 @65=0 @66=308849 @71=0 @72=308849 @73=308849 @74=1826 @69=308849 @70=1826 @17=193849 @18=240637 @27=0 @28=434486 @29=434486 @30=27492 @45=0 @46=0 @53=0 @54=0 @25=434486 @26=27492 v@1=2:1680,4:1680,6:410,8:410,10:410,12:820,14:410,16:410,18:410,20:1680,22:1680
+counts ?DirectOperand@@YIPAVTuple@@PAV1@@Z entry=603280 fill @1=558152 @2=45128 @17=31637 @18=13491 @25=0 @26=13491 @37=9159 @38=4332 @49=1526 @50=2806 @61=2806 @62=0
+counts ??$IsSymbol@$0HE@@@YIHPAVTuple@@@Z entry=603280 fill @1=543265 @2=60015
+counts ?IsWriteRemovable@@YI_NPAVTuple@@0PAUtagBV@@1@Z entry=60015 fill @1=14887 @2=45128 @5=24669 @6=20459 @17=24669 @18=14887 @25=13406 @26=1481 @41=322 @42=1055 @53=224 @54=896 @65=0 @66=896 @77=896 @78=0 @85=25135 @86=13366 @89=0 @90=13366
+counts ?IsCallRemovable@@YI_NPAVTuple@@PAUtagBV@@1@Z entry=44599 fill @3=0 @4=13366 @1=13366 @2=31233 @63=0 @64=13366 @69=13366 @70=0 @73=13366 @74=0 @81=0 @82=13366 @97=11869 @98=0 @13=0 @14=31233 @21=28849 @22=2384 @33=2384 @34=0 @45=0 @46=0 @57=0 @58=0 @101=0 @102=11869 @105=8623 @106=3246 @109=8592 @110=31 @121=0 @122=31 @129=31 @130=0 @61=0 @62=0
+counts ??$IsLive@$0HK@@@YIEPAUtagSYM@@PAUtagBV@@@Z entry=523032 fill @1=308849 @2=214183
+counts ?Covers@@YI_NPAUtagSYM@@0@Z entry=229282 fill @1=6741 @2=222541 @5=5324 @6=217217
+counts ??$IsUnusedInLine@$0GK@@@YI_NPAVTuple@@PAUtagBV@@1@Z entry=545383 fill @5=541731 @6=1534 @11=0 @12=541731 @13=540056 @14=5327 @29=21145 @30=523518 @9=18213 @10=3652
+counts ?IsBlockFill@@YI_NPAVTuple@@@Z entry=2802 fill @5=2046 @6=756 @13=257 @14=148
+counts ??$NodeOf@$0HK@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=410374 fill @3=0 @4=214183 @5=196414 @6=213960 @1=223 @2=196191 @9=213939 @10=21
+counts ?IsStoreRemovable@@YI_NPAVTuple@@0@Z entry=20459 fill @1=364 @2=20095 @13=364 @14=0 @27=0 @28=364 @81=196 @82=0 @89=196 @90=0 @29=1086 @30=0 @35=0 @36=1086 @25=0 @26=722 @37=430 @38=656 @45=292 @46=364 @53=196 @54=168 @33=722 @34=0
+counts ??$SetAliasSymsLive@$0HI@@@YIXIPAUtagBV@@0@Z entry=347280 fill @1=81206 @2=40891 @11=2187 @12=119910 @13=201829 @14=145451 @17=145451 @18=0 @9=117023 @10=28428 @33=308363 @34=1836 @51=0 @52=310199 @57=198942 @58=148338 @61=2887 @62=145451
+counts ??$SetAliasSymsLive@$0IC@@@YIXIPAUtagBV@@0@Z entry=433873 fill @1=26535 @2=76 @11=0 @12=26611 @13=66430 @14=33553 @17=33268 @18=285 @9=24957 @10=8596 @33=84353 @34=7129 @51=0 @52=91482 @57=64776 @58=34922 @61=1654 @62=33268 @49=401681 @50=32192
+counts ??$TestBit@$0HK@@@YIEPAUtagBV@@K@Z entry=213939 fill @9=1476 @10=212463
+counts ??$IsLive@$0HI@@@YIEPAUtagSYM@@PAUtagBV@@@Z entry=310199 fill @1=0 @2=310199
+counts ?TakeNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=109402 fill @5=2894 @6=106508 @23=0 @24=2894 @21=2894 @22=20258
+counts ?LeadsToExit@@YI_NPAVTuple@@@Z entry=62260 fill @5=59863 @6=2397 @9=0 @10=59863 @13=59863 @14=0 @17=610 @18=59253
+counts ??$RemoveBit@$0HL@@@YIXPAUtagBV@@K@Z entry=216828 fill @9=99130 @10=117698
+counts ??$ReturnNode@$0HL@@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=139071 fill @3=0 @4=117698 @17=6264 @18=111434 @5=117698 @6=21373 @1=0 @2=21373
+counts ??$NodeOf@$0HJ@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=285804 @2=714196 @3=489514 @4=510486 @5=79077 @6=920923 @9=653644 @10=346356
+counts ??$NodeOf@$0HI@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=310199 fill @3=0 @4=310199 @5=0 @6=310199 @1=0 @2=0 @9=310199 @10=0
+counts ??$IsUnused@$00@@YI_NPAUtagSYM@@PAUtagBV@@1@Z entry=1055 fill @5=1055 @6=0 @11=0 @12=1055 @13=1055 @14=0 @29=224 @30=831 @9=224 @10=0
+counts ??$ClearBit@$0HJ@@@YIXPAUtagBV@@K@Z entry=1000000 fill @9=926805 @10=73195
+counts ??$TestBit@$0HI@@@YIEPAUtagBV@@K@Z entry=310199 fill @9=1836 @10=308363
+counts ??$NodeOf@$0HC@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=13366 fill @3=1053 @4=12313 @5=1000 @6=11313 @9=0 @10=11313
+counts ?WritesGlobal@@YI_NPAVTuple@@@Z entry=5720 bi@1.0=0:0:0 fill @1=2860 @2=2860 @17=2860 @18=0 @21=0 @22=0
+frame ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z align on
+cse ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z L50#62 off
+csplit ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z @35
+cjoin ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z @26 @58
+corder ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z @35 < @25 < @26
+order ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z 75 4 < 2
+order ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z 77 5 < 2
+order ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z 79 5 < 4
+order ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z 80 5 < 4
+order ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z 197 5 < 4
+counts ?KeepDeadIndirs@@YIXI@Z entry=122097 fill @1=122097 @2=0 @7=0 @8=0 @5=0 @6=0 @11=113348 @12=8749 @21=2201 @22=9222 @9=8749 @10=2674
+counts ?SetBit@@YIXPAUtagBV@@K@Z entry=7135 fill @3=0 @4=7129 @13=7081 @14=0 @5=7081 @6=54 @1=48 @2=6
+slot ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z @7 -32
+slot ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z @8 -36
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t6970 31
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _node$1#6 90
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8273 239
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _sym$1#3 261
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _part$1#3 269
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _first$1#7 273
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _node$1#10 280
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _first$1#10 285
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _first$1#5 285
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _part$1#5 303
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _first$1#12 314
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _first$1#9 320
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _kind$1#23 324
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t7244 325
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t7257 327
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t7100 356
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _src$1#2 380
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _live$1 380
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8202 381
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8204 381
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8203 382
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8272 383
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _first$1#13 384
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8151 397
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t7208 399
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t7205 400
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t7206 401
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _next$1#2 405
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t7019 424
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t7270 427
+prio ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _parent$1#1 448
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _part$1#1 esi
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _part$1#9 ebx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8313#1 ecx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t7270#1 ebx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _address$1#2 edx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8170#1 eax
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8171#1 edx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8175#1 eax
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t6982#1 eax
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8273#1 esi
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _argument$1#1 esi
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _first$1#6 ecx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8146#1 esi
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8124#1 ecx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _sym$1#7 ebx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z t6973#1 ecx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8202#1 edx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z s8209#1 ecx
+reg ?GdfInstrLiveDead@@YIXPAVTuple@@PAUtagBV@@1PAPAV1@@Z _first$1#9 edi

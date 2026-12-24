@@ -1,0 +1,12 @@
+# SsaOptEnd (src/ssa_alias/opt_end.cpp). A guessed profile, also for its inlined helpers (the counts lines that name
+# them), two scratch registers, one read kept apart and two tails merged.
+counts ?IsFlagsReg@@YI_NPAVTuple@@@Z L56#2=3/1
+counts ?FirstBitOf@@YIKPAUtagBV@@ABUtagSBVNEXTPOS@@AAPAUtagSBV@@AA_K@Z L68#1=1/3 L69#1=1/99 L79#1=3/1 L87#1=1/9
+counts ?FollowingBitOf@@YIKPAUtagBV@@AAPAUtagSBV@@AA_K@Z L59#1=9/1 L66#1=99/1 L69#1=1/3 L75#1=1/99 L83#1=1/99
+frame ?SsaOptEnd@@YIXPAUtagBLOCK@@HHW4SSACLASS@@@Z align pad
+cse ?SsaOptEnd@@YIXPAUtagBLOCK@@HHW4SSACLASS@@@Z L30#7 off
+reg ?SsaOptEnd@@YIXPAUtagBLOCK@@HHW4SSACLASS@@@Z t734 ecx
+reg ?SsaOptEnd@@YIXPAUtagBLOCK@@HHW4SSACLASS@@@Z t773 ecx
+tailmerge ?SsaOptEnd@@YIXPAUtagBLOCK@@HHW4SSACLASS@@@Z L26,L26#1 on
+tailmerge ?SsaOptEnd@@YIXPAUtagBLOCK@@HHW4SSACLASS@@@Z L26,L26#3 on
+counts ?SsaOptEnd@@YIXPAUtagBLOCK@@HHW4SSACLASS@@@Z entry=1000 L2#1=3/1 L23#1=0/1 L26#1=1/9 L29#1=1/99 L29#2=1/99 L29#3=1/99 L30#1=3/1 L31#1=1/9 L31#2=1/9 L31#3=99/1 L31#4=1/9 L5#1=3/1 L6#1=3/1 L8#1=99/1 fill

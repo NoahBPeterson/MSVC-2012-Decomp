@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1021a3b0  open  91% regalloc: with frame align pad, swap 146 and swap 193 only the constant 1 differs besides stack slots

@@ -57,6 +57,7 @@ class DataDependence {
     static void DD_MarkNestWithBadDD(Tuple *);
     static void DD_RecordInnerLoopUse(tagBV **, int);
     static void DD_AddReferenceToLoopNest(Tuple *, Tuple *, tagBLOCK *);
+    static void RecordUse(Tuple *, ReferenceSlot *, int, Tuple *);
 };
 
 static __forceinline LoopInfo *Info(Tuple *loop)
@@ -73,9 +74,19 @@ static __forceinline unsigned char kindOf(Tuple *t)
     return kind;
 }
 
-// @ 0x10160880 open 91% regalloc: with frame align pad and block ebx, inner ebx, slots edi, outer edi, slot esi, match eax, loop and stmt edi forced,
-// what is left is where edges and depth live around the loop over the parents (the original clears the edge lists through edi and reloads depth after),
-// the save of loop, and the block order
+// Marks the slot written, or notes that the inner loop reads or writes it.
+__forceinline void DataDependence::RecordUse(Tuple *stmt, ReferenceSlot *slots, int slot, Tuple *inner)
+{
+    if (stmt->opcode == 0x510) {
+        slots[slot].written = 1;
+        if (inner)
+            DD_RecordInnerLoopUse(&slots[slot].writes, Info(inner)->number);
+    } else if (inner) {
+        DD_RecordInnerLoopUse(&slots[slot].reads, Info(inner)->number);
+    }
+}
+
+// @ 0x10160880 open 94% regalloc: with a guessed profile, speed off, frame align pad, edges edi, depth ebx and the slots of four spilled values forced, every instruction of the original is there; what differs is that the original reloads stmt before the test of match and this build in the block that links to a used slot, and the block order
 void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOCK *block)
 {
     tagDDReference *ref = DD_AllocateReference();
@@ -101,11 +112,11 @@ void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOC
         stmt->src->prev = (Tuple *)ref;
     else if (stmt->opcode == 0x510 && stmt->dst->kind == 6)
         stmt->dst->prev = (Tuple *)ref;
-    int depth = 1;
     edges->incoming = 0;
     edges->outgoing = 0;
 
     loop = block->loop;
+    int depth = 1;
     Tuple *inner = Info(loop)->field_68 ? 0 : loop;
     for (;;) {
         _ReadWriteBarrier();
@@ -152,22 +163,16 @@ void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOC
     }
 
     if (match == -1) {
-        slot = unused;
-        slots[slot].base = Tuple::UseLeaf(base);
-        slots[slot].qualified = sub->qualified;
-        slots[slot].low = sub->low;
-        slots[slot].high = sub->high;
-        slots[slot].head = ref;
+        slots[unused].base = Tuple::UseLeaf(base);
+        slots[unused].qualified = sub->qualified;
+        slots[unused].low = sub->low;
+        slots[unused].high = sub->high;
+        slots[unused].head = ref;
+        RecordUse(stmt, slots, unused, inner);
     } else {
         tagDDReference *previous = slots[slot].head;
         slots[slot].head = ref;
         ref->next = previous;
-    }
-    if (stmt->opcode == 0x510) {
-        slots[slot].written = 1;
-        if (inner)
-            DD_RecordInnerLoopUse(&slots[slot].writes, Info(inner)->number);
-    } else if (inner) {
-        DD_RecordInnerLoopUse(&slots[slot].reads, Info(inner)->number);
+        RecordUse(stmt, slots, slot, inner);
     }
 }
