@@ -1,4 +1,4 @@
-// @ 0x10187770 open 86%
+// @ 0x10187770 open 95% regalloc: with a profile (counts L24=1000/1 L27=1000/1), speed and shrinkwrap off, the second argument of Remove dropped and func edi, next ebx, link ebx, end eax, isInstr cl forced, the registers agree; what is left is one reload of end, which the original has after the tests of a region and this build before them, and the block order
 // RgnDeadRegionElimination from rgn.obj: marks the regions that still own code,
 // lets the region pass mark the dead ones, then drops their instructions and
 // finally the regions themselves.
@@ -40,6 +40,13 @@ public:
     static void Remove(Tuple *, int);
     static void RemoveLabel(Tuple *);
 };
+
+#pragma pack(push, 1)
+struct tagSYM {
+    char field_0[0x37];
+    Tuple *label;                   // +0x37
+};
+#pragma pack(pop)
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -90,54 +97,55 @@ void RgnKillDeadRegionsInList(tagREGIONLIST **);
 void RgnDREHandleRegion(tagREGION *);
 void RgnDeleteDeadRegions(tagREGION *);
 void RgnMdOptimize(tagFUNC *);
-unsigned MapOpcode(unsigned);
+unsigned long MapOpcode(unsigned long);
+
+static __forceinline unsigned char IsInstr(Tuple *t)
+{
+    return t->flags & 1;
+}
 
 void __fastcall RgnDeadRegionElimination(tagFUNC *func)
 {
-    tagREGIONLIST **link = &func->regions;
-    if (!(func->field_e4 & 0x80000)) {
-        for (tagREGIONLIST *l = *link; l; l = l->next) {
-            tagREGION *region = l->region;
-            region->replacement = 0;
-            region->state &= ~3u;
-        }
-        for (Tuple *t = func->blocks->first->first; t; t = t->next) {
-            if ((t->flags & 1) && t->region)
-                t->region->state |= 1;
-        }
-        func->region->state |= 1;
-        for (tagREGIONLIST *l = *link; l; l = l->next) {
-            tagREGION *region = l->region;
-            if (region->kind == 7)
-                region->state |= 1;
-        }
+    if (func->field_e4 & 0x80000)
+        return;
+    for (tagREGIONLIST *l = func->regions; l; l = l->next) {
+        tagREGION *region = l->region;
+        region->replacement = 0;
+        region->state &= ~3u;
+    }
+    for (Tuple *t = func->blocks->first->first; t; t = t->next) {
+        if ((t->flags & 1) && t->region)
+            t->region->state |= 1;
+    }
+    func->region->state |= 1;
+    for (tagREGIONLIST *l = func->regions; l; l = l->next) {
+        if (l->region->kind == 7)
+            l->region->state |= 1;
     }
     RgnPreOrderTraversal(func->region, RgnDREHandleRegion);
+
     Tuple *end = func->blocks->last->last;
-    for (Tuple *t = func->blocks->first->first->next; t != end;) {
-        Tuple *next = t->next;
+    Tuple *next;
+    for (Tuple *t = func->blocks->first->first->next; t != end; t = next) {
+        next = t->next;
+        if (!IsInstr(t) && t->kind != 0x1a)
+            continue;
         tagREGION *region = t->region;
-        if (((t->flags & 1) || t->kind == 0x1a) && region) {
-            if (t->kind == 0x1a) {
-                if (region->replacement)
-                    t->set_region(region->replacement);
-                else
-                    Tuple::Remove(t, 0);
-            } else if (region->state & 2) {
-                if (region->replacement)
-                    t->set_region(region->replacement);
-                else
-                    Tuple::Remove(t, 0);
-            } else if (region->replacement) {
-                if (t->opcode == 0x54f && *(tagREGION **)(*(char **)((char *)t->src->sym + 0x37) + 0x1c) == region->replacement)
-                    t->set_region(region->replacement);
-                else if (region->replacement->kind == 8)
-                    t->opcode = MapOpcode(0x103);
-            }
+        if (!region)
+            continue;
+        if (t->kind == 0x1a && region->replacement) {
+            t->set_region(region->replacement);
+        } else if (IsInstr(t) && (region->state & 2)) {
+            Tuple::Remove(t, 0);
+        } else if (IsInstr(t) && region->replacement) {
+            tagREGION *replacement = region->replacement;
+            if (t->opcode == 0x54f && (((tagSYM *)t->src->sym)->label->region == replacement || replacement->kind == 8))
+                t->opcode = MapOpcode(0x103);
+            else
+                t->set_region(replacement);
         }
-        t = next;
     }
     RgnMdOptimize(func);
     RgnPreOrderTraversal(func->region, RgnDeleteDeadRegions);
-    RgnKillDeadRegionsInList(link);
+    RgnKillDeadRegionsInList(&func->regions);
 }
