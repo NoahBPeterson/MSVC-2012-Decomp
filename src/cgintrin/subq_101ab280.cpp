@@ -2,57 +2,62 @@
 #include "block_b211.h"
 
 // Doubles the part of the register that is filled.
-static __forceinline void Double(Tuple *result, TupleType type, Tuple *part, int bits, Tuple *instr)
+static __forceinline void Double(Tuple *result, const TupleType &type, Tuple *part, int bits, Tuple *instr)
 {
     Tuple::MakeUnary(0x13b, type, part, result, Tuple::InsertBefore, instr);
     Tuple::MakeBinary(0x288, type, result, result, Tuple::MakeIntConst(g_103fa5dc, bits), Tuple::InsertBefore, instr);
     Tuple::MakeBinary(0x16d, type, result, result, part, Tuple::InsertBefore, instr);
 }
 
-// @ 0x101ab280 open 82%
+// @ 0x101ab280 forced 0,1,36,2,3,4,21,35,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20/22,23,24,25,26~,28,29,30,31,27,32,33,34; frame align on; copyprop L12#2 off; reg _type eax; reg _bit eax; reg s888 edx; reg t526 ecx
 Tuple *CgiSetupRepeatedPatternForBlockInit(Tuple *fill, TupleType type, Tuple *instr)
 {
-    if (type.Size() == fill->type.Size())
+    const TupleType fillType = fill->type;
+    if (fillType.Size() == type.Size())
         return Tuple::Copy(fill, MEMPOOL_0);
+    Tuple *result;
     if (fill->kind == KIND_CONST) {
         unsigned __int64 pattern = fill->value;
         if (pattern == 0)
-            return Tuple::MakeIntConst(type, 0);
-        unsigned __int64 bits = fill->type.Size() * 8;
-        for (unsigned __int64 bit = bits; bit < 64; bit++)
-            pattern &= ~(1ui64 << bit);
-        unsigned __int64 repeated = 0;
-        unsigned __int64 width = type.Size() * 8;
-        for (unsigned __int64 shift = 0; shift < width; shift += bits)
-            repeated += pattern << shift;
-        return Tuple::MakeIntConst(type, repeated);
-    }
-    Tuple *result = LoMakeTmpVarReg(type);
-    if (type.Size() * 8 == 64 && fill->type.Size() * 8 == 8) {
-        result->reg = RegGetSubReg(State()->registers + 1, 64, 0);
-        Tuple::MakeUnary(0x160, type, result, LoForceOprToType(Tuple::Copy(fill, MEMPOOL_0), g_103fa5dc, instr),
-                         Tuple::InsertBefore, instr);
-        Tuple::MakeBinary(0x163, g_103fa5e8, result, Tuple::MakeIntConst(g_103fa5e8, 0x0101010101010101), result,
-                          Tuple::InsertBefore, instr);
-        return result;
-    }
-    Tuple::MakeUnary(PpZeroExtendPeepGetOpCode(fill->type.Size()), type, result, fill, Tuple::InsertBefore, instr);
-    Tuple *part = LoMakeTmpVarReg(type);
-    switch (fill->type.Size()) {
-    case 1:
-        if (type.Size() == 1)
-            return result;
-        Double(result, type, part, 8, instr);
-        // fall through
-    case 2:
-        if (type.Size() == 2)
-            return result;
-        Double(result, type, part, 16, instr);
-        // fall through
-    default:
-        if (type.Size() == 4)
-            return result;
-        Double(result, type, part, 32, instr);
+            result = Tuple::MakeIntConst(type, 0);
+        else {
+            unsigned __int64 bits = fillType.Size() * 8;
+            for (unsigned __int64 bit = bits; bit < 64; bit++)
+                pattern &= ~(1ui64 << bit);
+            unsigned __int64 repeated = 0;
+            for (unsigned __int64 shift = 0; shift < type.Size() * 8; shift += bits)
+                repeated += pattern << shift;
+            result = Tuple::MakeIntConst(type, repeated);
+        }
+    } else {
+        result = LoMakeTmpVarReg(type);
+        if (type.Size() * 8 == 64 && fillType.Size() * 8 == 8) {
+            result->reg = RegGetSubReg(State()->registers + 1, 64, 0);
+            Tuple::MakeUnary(0x160, type, result, LoForceOprToType(Tuple::Copy(fill, MEMPOOL_0), g_103fa5dc, instr),
+                             Tuple::InsertBefore, instr);
+            Tuple::MakeBinary(0x163, g_103fa5e8, result, Tuple::MakeIntConst(g_103fa5e8, 0x0101010101010101), result,
+                              Tuple::InsertBefore, instr);
+        } else {
+            Tuple::MakeUnary(PpZeroExtendPeepGetOpCode(fill->type.Size()), type, result, fill, Tuple::InsertBefore,
+                             instr);
+            Tuple *part = LoMakeTmpVarReg(type);
+            switch (fillType.Size()) {
+            case 1:
+                if (type.Size() == 1)
+                    return result;
+                Double(result, type, part, 8, instr);
+                // fall through
+            case 2:
+                if (type.Size() == 2)
+                    return result;
+                Double(result, type, part, 16, instr);
+                // fall through
+            default:
+                if (type.Size() == 4)
+                    return result;
+                Double(result, type, part, 32, instr);
+            }
+        }
     }
     return result;
 }

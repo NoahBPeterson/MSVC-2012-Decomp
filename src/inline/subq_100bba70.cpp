@@ -1,213 +1,442 @@
-// inline.obj: collect the inline candidate calls of a function.
-// Logic follows the 2005 reference (MSVC-2005-Decomp/c2/inline.c:2289); names are the 2012
-// ones read off this object's listing.
-#include "tuple.h"
+// build: ltcg /Ob1
+// GetInlineCandidates (inline.obj): walks a function's code and lists the calls that may be put in line, with what
+// surrounds each. On the way it counts the instructions and brings trees that would be live across a statement end to
+// their uses.
+// InDPStubProcessing has its body here because GetInlineCandidates relies on the registers that it leaves alone.
+#include "accessors.h"
 
+extern "C" void _ReadWriteBarrier(void);        // makes the line be read again after its first store
+#pragma intrinsic(_ReadWriteBarrier)
 struct tagTUPLELIST;
-struct tagSYMBOL;
+struct tagSYM;
+class Tuple;
+
+struct tagSYMBOL {
+    char field_0[0x28];
+    unsigned long number;           // 0x28
+    char field_2c[0x5c - 0x2c];
+    unsigned flags;                 // 0x5c: 0x2000 may be inlined inside a __try, 0x20000000 a function call operator
+};
+
 struct tagSYM {
-    TupleType type;                                    // 0x00
-    tagSYMBOL *symbol;                                 // 0x04
-    unsigned char kind;                                // 0x08
-    unsigned char field_9, field_a, field_b;
-    tagSYM *base;                                      // 0x0c
-    tagSYM *nextEquiv;                                  // 0x10
-    char field_14[4];
-    Tuple *definition;                                 // 0x18
+    char field_0[4];
+    tagSYMBOL *symbol;              // 0x04
+    char field_8[4];
+    tagSYM *base;                   // 0x0c
+    char field_10[8];
+    Tuple *definition;              // 0x18: the single definition of an expression temporary
 };
-struct tagBLOCK { char pad_0[0x1c]; Tuple *first; };
-struct tagCANDIDATES {
-    tagCANDIDATES *next;                               // 0x00
-    Tuple *call;                                       // 0x04
-    int depth;                                         // 0x08
-    int field_c;                                       // 0x0c
-    unsigned wlo;                                      // 0x10
-    unsigned whi;                                      // 0x14
-    unsigned char f18;                                 // 0x18
-    char pad_19[3];
-    unsigned flags;                                    // 0x1c
+
+struct tagBLOCK {
+    char field_0[0x1c];
+    Tuple *first;                   // 0x1c
+    char field_20[0xbe - 0x20];
+    short loopDepth;                // 0xbe
+    char field_c0[0xd0 - 0xc0];
+    __int64 count;                  // 0xd0: how often the profile saw it run
 };
-struct SymLink {
-    SymLink *next;                                     // 0x00
-    tagSYM *key;                                       // 0x04
-    unsigned char seen;                                // 0x08
+struct Pragma {
+    char field_0[0x35];
+    unsigned char kind;             // 0x35
 };
-struct tagBLOCKS { tagBLOCK *first; tagBLOCK *last; };
+struct Region {
+    char field_0[0x20];
+    int label;                      // 0x20
+};
+struct RegionEnd {
+    int label;                      // 0x00
+    char field_4[0xc];
+    Region *region;                 // 0x10
+};
+
+class Tuple {
+public:
+    char field_0[4];
+    Tuple *next;                    // 0x04
+    int opcode;                     // 0x08
+    unsigned char kind;             // 0x0c
+    unsigned char flags;            // 0x0d
+    char field_e[0x18 - 0xe];
+    Tuple *prev;                    // 0x18
+    char field_1c[4];
+    unsigned short line;            // 0x20
+    char field_22[2];
+    union {
+        tagSYM *sym;                // 0x24
+        tagSYMBOL *symbol;
+        unsigned short stackDepth;  // of an instruction
+    };
+    union {
+        __int64 value;              // 0x28, of a constant
+        tagBLOCK *block;
+        int inlineDepth;
+        struct {
+            int field_28;
+            Pragma *pragma;         // 0x2c
+        };
+    };
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
+    char field_38[4];
+    union {
+        Tuple *asmOperands;         // 0x3c
+        RegionEnd *regionEnd;
+    };
+    char field_40[8];
+    unsigned char callFlags;        // 0x48
+
+    static void Free(Tuple *);
+};
+
+struct tagBLOCKS {
+    tagBLOCK *first;
+};
 struct tagFUNC {
-    char field_0[8];
-    tagBLOCKS *blocks;                                 // 0x08
-    char field_c[0x3c];
-    int baseLine;                                      // 0x48
+    tagSYMBOL *symbol;              // 0x00
+    int field_4;
+    tagBLOCKS *blocks;              // 0x08
+    char field_c[0x48 - 0xc];
+    int baseLine;                   // 0x48
+    char field_4c[0xe4 - 0x4c];
+    unsigned flags;                 // 0xe4
 };
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
-extern unsigned InlFuncSize;
+struct tagCANDIDATES {
+    tagCANDIDATES *next;            // 0x00
+    Tuple *call;                    // 0x04
+    int inlineDepth;                // 0x08
+    int field_c;
+    __int64 count;                  // 0x10
+    unsigned char callsOfCallee;    // 0x18
+    char field_19[3];
+    unsigned inHandler : 1;         // 0x1c
+    unsigned inTry : 1;
+    unsigned inLoop : 1;
+    unsigned inCatch : 1;
+    unsigned onlyPartly : 1;
+    unsigned : 27;
+};
 
-Tuple *__fastcall SduMoveExpr(Tuple *);
-int __fastcall InlIsNormalCall(Tuple *);
-int __fastcall InlCallTupleIsCandidate(Tuple *, tagFUNC *, int, int, int);
-void __fastcall WarnForFailedInline(tagSYM *, Tuple *);
-void __fastcall FlagAsmAliasedVars(Tuple *);
-void __fastcall WrnUpdateMarklist(Tuple *, Tuple *, int);
-void *__fastcall getmem(int, unsigned);
+// How often a callee that is marked in the hash table is called.
+struct CalleeCount {
+    CalleeCount *next;
+    tagSYMBOL *callee;              // 0x04
+    unsigned char calls;            // 0x08
+};
 
-// @ 0x100bba70 open 41% regalloc: the 2012 signature adds the candidate head and a TUPLELIST out-param, and the non-real tuple cases (labels, blocks, asm) are only partly reproduced against the 2005 reference; profile block order and register allocation differ
-tagCANDIDATES *__fastcall GetInlineCandidates(tagFUNC *f, int *count, int inlineFlag, int hasFg, tagTUPLELIST **out)
+struct SymbolEntry {
+    SymbolEntry *next;
+    tagSYMBOL *symbol;              // 0x04
+    int field_8;
+    unsigned char flags;            // 0x0c: 1 when its calls are counted
+};
+
+struct DpContext {
+    char field_0[0x5c];
+    unsigned field_5c;
+};
+
+struct ThreadState {
+    char field_0[0x858];
+    SymbolEntry *symbols[0x400];    // 0x858
+    char field_1858[0xdcb0 - 0x1858];
+    int absoluteLine;               // 0xdcb0
+    char field_dcb4[8];
+    int line;                       // 0xdcbc
+    char field_dcc0[0xdd24 - 0xdcc0];
+    DpContext *dpContext;           // 0xdd24
+    char field_dd28[0xeae0 - 0xdd28];
+    int instrCount;                 // 0xeae0
+    char field_eae4[0x11598 - 0xeae4];
+    int field_11598;                // the stub has an error
+    char field_1159c[0x123f4 - 0x1159c];
+    int hasMetadata;                // 0x123f4
+};
+// Defined here, not extern: the linked image then has it at offset 0, as the original has.
+__declspec(thread) ThreadState tls_0;
+
+char *getmem(unsigned, unsigned);
+int InlIsNormalCall(Tuple *);
+int InlCallTupleIsCandidate(Tuple *, tagFUNC *, int, int, int);
+void WarnForFailedInline(tagSYMBOL *, Tuple *);
+void FlagAsmAliasedVars(Tuple *);
+int WrnUpdateMarklist(tagTUPLELIST **, Tuple *, Tuple *);
+Tuple *SduMoveExpr(Tuple *);
+bool SSGetEEAlwaysPartialInline(tagSYMBOL *);
+void SetVLineToDPCallSite();
+wchar_t *GetDPCallSiteInfoStr();
+wchar_t *und_namew(tagSYMBOL *, int);
+void __cdecl error(int, ...);
+__declspec(noreturn) void assert(const wchar_t *, int);
+extern "C" int sub_102349a0(tagSYMBOL *);       // a function call operator?
+
+// Is a stub for a data-parallel region being compiled? (src/p2dpc/stubprocessing.cpp)
+__declspec(noinline) int InDPStubProcessing()
 {
-    tagCANDIDATES *head = 0, *tail = 0, *c;
-    SymLink *recSeen = 0;
-    Tuple *t, *nx;
-    int pragDepth = 0, stack = 0, inTry = 0, inHandler = 0, inCatch = 0, nReal = 0, wantInLoop = 0;
-    short loopCnt = 0;
-    unsigned wlo = 0xffffffff, whi = 0xffffffff;
+    DpContext *ctx = tls_0.dpContext;
+    if (ctx && (ctx->field_5c & 0x8000000))
+        return 1;
+    return 0;
+}
 
-    (void)hasFg;
+CHECKED_READ(next)
+CHECKED_READ(kind)
+CHECKED_READ(value)
+CHECKED_READ(definition)
+CHECKED_READ(sym)
+
+static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }
+static __forceinline void SetLine(Tuple *t, tagFUNC *func)
+{
+    tls_0.line = t->line;
+    _ReadWriteBarrier();
+    if (LineOf(t))
+        tls_0.absoluteLine = LineOf(t) + func->baseLine;
+}
+
+static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
+{
+    Tuple *target = call->src;
+    if (target->kind == 4)
+        return target->symbol;
+    return target->sym->base->symbol;
+}
+
+static __forceinline int IsRegister(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;              // kept in a variable: c2 then tests it with `and`, as the original does
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int IsExprTemp(Tuple *t) { return IsRegister(t) && t->sym->definition != 0; }
+
+static __forceinline SymbolEntry *FindEntry(tagSYMBOL *symbol)
+{
+    SymbolEntry *e;
+    for (e = tls_0.symbols[symbol->number & 0x3ff]; e; e = e->next)
+        if (e->symbol == symbol)
+            break;
+    return e;
+}
+static __forceinline int CountBit(SymbolEntry *e)
+{
+    int bit = e->flags & 1;
+    if (!bit)
+        return 0;
+    return bit;
+}
+static __forceinline bool CountsCalls(tagSYMBOL *symbol)
+{
+    SymbolEntry *e = FindEntry(symbol);
+    return e && CountBit(e);
+}
+
+static __forceinline CalleeCount *FindCount(CalleeCount *list, tagSYMBOL *callee)
+{
+    CalleeCount *n;
+    for (n = list; n; n = n->next)
+        if (n->callee == callee)
+            break;
+    return n;
+}
+
+// Adding or subtracting 0, or multiplying or dividing by 1.
+static __forceinline bool IsIdentity(Tuple *t)
+{
+    Tuple *a = t->src;
+    bool zero1 = a && Read_kind(a) == 7 && a->value == 0;
+    bool one1 = a && Read_kind(a) == 7 && a->value == 1;
+    bool zero2 = a->next && Read_kind(Read_next(a)) == 7 && Read_next(a)->value == 0;
+    bool one2 = a->next && Read_kind(Read_next(a)) == 7 && Read_next(a)->value == 1;
+    bool add = t->opcode == 0x52c && (zero1 || zero2);
+    bool sub = t->opcode == 0x52d && zero2;
+    bool mul = t->opcode == 0x52e && (one1 || one2);
+    bool div = t->opcode == 0x534 && one2;
+    return add || sub || mul || div;
+}
+
+#pragma optimize("t", on)      // the profile made the original one of the functions compiled for speed
+// @ 0x100bba70 open 90% frame: 8-aligned (frame align on gives it), and registers: the original keeps nearly every counter on the stack; the counts and flags of a candidate are set with setne here and with branches there
+tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, int useCounts, tagTUPLELIST **marks)
+{
+    tagCANDIDATES *first = 0, *last = 0;
+    CalleeCount *callees = 0;
+    int inTry = 0, inHandler = 0, inCatch = 0;
+    int stack = 0, moving = 0, inlineDepth = 0, loopDepth = 0, instrs = 0;
+    __int64 blockCount = -1;
+
     *count = 0;
-    for (t = f->blocks->first->first; ; t = nx) {
-        if (t == 0) {
-            if (InlFuncSize == (unsigned)-1)
-                InlFuncSize = nReal;
-            for (c = head; c != 0; c = c->next) {
-                tagSYM *e = (tagSYM *)c->call->src->sym;
-                if (*(unsigned *)((char *)e + 0x50) & 0x10) {
-                    for (SymLink *s = recSeen; s != 0; s = s->next) {
-                        if (s->key == e) {
-                            c->f18 = s->seen;
-                            break;
-                        }
-                    }
+    for (Tuple *t = func->blocks->first->first, *next; t; t = next) {
+        SetLine(t, func);
+        next = t->next;
+        if (!(t->flags & 1)) {
+            unsigned char kind = t->kind;
+            if (kind == 0x16) {
+                if (t->opcode == 0x59a) {
+                    inlineDepth = t->inlineDepth;
+                    WrnUpdateMarklist(marks, t, 0);
+                    t->prev->next = t->next;
+                    t->next->prev = t->prev;
+                    Tuple::Free(t);
+                }
+            } else if (kind == 0x1a) {
+                if (Read_kind(t->pragma) == 0x54) {
+                    while (next->opcode != 0x580)
+                        next = next->next;
+                    next = next->next;
+                }
+            } else if (kind == 0x19) {
+                if (t->block && useCounts) {
+                    blockCount = t->block->count;
+                    loopDepth = t->block->loopDepth;
                 }
             }
-            return head;
-        }
-        if (t->line != 0) {
-            tls_dcbc = t->line;
-            tls_dcb0 = f->baseLine + t->line;
-        }
-        nx = t->next;
-        if (!(t->flags & 1))
             continue;
-        nReal++;
-        {
-            Tuple *l;
-            int any = 0;
-            for (l = t->src; l != 0; l = l->next)
-                if ((l->kind == 1 || l->kind == 6) && l->sym->definition != 0)
-                    stack--;
-            for (l = *(Tuple **)((char *)t + 0x2c); l != 0; l = l->next)
-                if ((l->kind == 1 || l->kind == 6) && l->sym->definition != 0) {
-                    any = 1;
-                    stack++;
-                }
-            *(unsigned short *)((char *)t + 0x1c) = (unsigned short)stack;
-            if (!any) {
-                if (nReal == 0 || stack <= 0) {
-                    if (wantInLoop == 0 && stack > 0)
-                        wantInLoop = 1;
-                }
+        }
+
+        switch (t->opcode) {
+        case 0x52c: case 0x52d: case 0x52e: case 0x530: case 0x531: case 0x532: case 0x533: case 0x534:
+        case 0x535: case 0x536: case 0x537: case 0x538: case 0x53d: case 0x53f: case 0x540: case 0x541:
+        case 0x542: case 0x543: case 0x544:
+            if (IsIdentity(t))
+                break;
+        default:
+            ++instrs;
+            break;
+        }
+
+        for (Tuple *o = t->src; o; o = o->next)
+            if (IsExprTemp(o))
+                --stack;
+        int before = stack;
+        int defines = 0;
+        for (Tuple *o = t->dst; o; o = o->next)
+            if (IsExprTemp(o)) {
+                ++stack;
+                defines = 1;
             }
-            if (wantInLoop == 0) {
-                if (stack > 0)
-                    wantInLoop = 1;
-            } else {
+        if (!defines) {
+            if (moving) {
                 Tuple *root = t;
-                if (t->kind == 0x12) {
-                    if (t->src && ((1u << (t->src->kind & 0x1f)) & 6) && t->src->sym->definition)
-                        root = t->src->sym->definition;
-                    else
-                        root = 0;
+                if (t->kind == 0x11) {
+                    Tuple *a = t->src;
+                    if (a->next && IsRegister(Read_next(a)) && Read_sym(Read_next(a))->definition)
+                        root = Read_definition(Read_sym(Read_next(a)));
                 }
-                if (root)
-                    SduMoveExpr(root);
+                SduMoveExpr(root);
                 if (stack == 0)
-                    wantInLoop = 0;
+                    moving = 0;
+            } else if (stack > 0) {
+                moving = 1;
             }
         }
-        if (t->kind == 0x16) {
-            int ok, bottomUpLeaf;
-            tagSYM *e;
-            if (t->line != 0) {
-                tls_dcbc = t->line;
-                tls_dcb0 = f->baseLine + t->line;
-            }
-            if (InlIsNormalCall(t) && !(*(unsigned char *)((char *)t + 0x30) & 1)) {
-                Tuple *s = t->src;
-                if (s->kind == 2)
-                    e = s->sym;
-                else
-                    e = s->sym->base;
-                ok = InlCallTupleIsCandidate(t, f, inlineFlag, pragDepth, 0);
-                if (ok == 0 && *(int *)((char *)e + 0x50) & 0x400) {
-                    bottomUpLeaf = 1;
-                } else {
-                    bottomUpLeaf = 0;
-                    if (ok == 0) {
-                        WarnForFailedInline(e, t);
-                        continue;
-                    }
-                }
-                c = (tagCANDIDATES *)getmem(0x18, 0x20);
-                c->call = t;
-                *(unsigned short *)((char *)t + 0x1c) = 0;
-                c->depth = pragDepth;
-                c->f18 = 1;
-                c->flags = (c->flags & ~0x1fu) | (inHandler != 0) | (loopCnt != 0) << 2 |
-                    (inCatch != 0) << 3 | bottomUpLeaf << 4;
-                c->flags = (c->flags & ~2u) |
-                    ((inTry == 0 || (*(unsigned char *)((char *)f + 0xac) & 8) && inlineFlag == 0 ||
-                      *(unsigned *)((char *)e + 0x50) & 0x2000) ? 0 : 2);
-                if ((wlo & whi) == 0xffffffff)
-                    wlo = whi = 0;
-                c->wlo = wlo;
-                c->whi = whi;
-                if (tail)
-                    tail->next = c;
-                else
-                    head = c;
-                tail = c;
-                (*count)++;
-                if (*(unsigned *)((char *)e + 0x50) & 0x10) {
-                    SymLink *s2;
-                    for (s2 = recSeen; s2 != 0; s2 = s2->next)
-                        if (s2->key == e)
-                            break;
-                    if (s2 != 0) {
-                        if (s2->seen != 0xff)
-                            s2->seen++;
+        t->stackDepth = (unsigned short)before;
+
+        unsigned char kind = t->kind;
+        if (kind == 0xe) {
+            SetLine(t, func);
+            if (!InlIsNormalCall(t)) {
+                if (InDPStubProcessing()) {
+                    if (tls_0.hasMetadata)
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\inline.c", 0x16ca);
+                    tagSYMBOL *callee = CalleeOf(t);
+                    int atCallSite;
+                    if (tls_0.dpContext == (DpContext *)func->symbol
+                        && ((callee->flags & 0x20000000) || sub_102349a0(callee))) {
+                        atCallSite = 1;
+                        SetVLineToDPCallSite();
                     } else {
-                        s2 = (SymLink *)getmem(0x18, 0xc);
-                        s2->key = e;
-                        s2->seen = 1;
-                        s2->next = recSeen;
-                        recSeen = s2;
+                        atCallSite = 0;
                     }
+                    wchar_t *name = und_namew(callee, 1);
+                    error(0x618, name, GetDPCallSiteInfoStr());
+                    tls_0.field_11598 = 1;
+                    if (atCallSite)
+                        SetLine(t, func);
+                }
+                continue;
+            }
+            if (t->callFlags & 1)
+                continue;
+            tagSYMBOL *callee = CalleeOf(t);
+            int candidate = InlCallTupleIsCandidate(t, func, inlineFlag, inlineDepth, 0);
+            int partly = 0;
+            if (!candidate && SSGetEEAlwaysPartialInline(callee))
+                partly = 1;
+            else if (!candidate) {
+                WarnForFailedInline(callee, t);
+                continue;
+            }
+            tagCANDIDATES *c = (tagCANDIDATES *)getmem(8, sizeof(tagCANDIDATES));
+            c->call = t;
+            t->stackDepth = 0;
+            c->inlineDepth = inlineDepth;
+            c->inHandler = inHandler ? 1 : 0;
+            c->inLoop = loopDepth ? 1 : 0;
+            c->inCatch = inCatch ? 1 : 0;
+            c->onlyPartly = partly;
+            c->callsOfCallee = 1;
+            c->inTry = (inTry && (!(func->flags & 0x20) || inlineFlag) && !(callee->flags & 0x2000)) ? 1 : 0;
+            c->count = blockCount == -1 ? 0 : blockCount;
+            if (last)
+                last->next = c;
+            else
+                first = c;
+            last = c;
+            ++*count;
+            if (CountsCalls(callee)) {
+                CalleeCount *n = FindCount(callees, callee);
+                if (n) {
+                    if (n->calls < 0xff)
+                        ++n->calls;
+                } else {
+                    n = (CalleeCount *)getmem(8, sizeof(CalleeCount));
+                    n->callee = callee;
+                    n->calls = 1;
+                    n->next = callees;
+                    callees = n;
                 }
             }
-        } else if (t->kind == 0x19 && t->opcode == 0x555) {
-            FlagAsmAliasedVars(t->src);
-        } else if (t->kind == 0x16) {
+        } else if (kind == 0x15) {
+            if (t->opcode == 0x555)
+                FlagAsmAliasedVars(t->asmOperands);
+        } else if (kind == 0x14) {
             switch (t->opcode) {
-            case 0x2cf: case 0x2df:
-                inTry++;
+            case 0x56d: case 0x57d:
+                ++inTry;
                 break;
-            case 0x2e0:
-                if (*(int *)t->src != *(int *)(*(char **)t->src + 0x20))
+            case 0x57e:
+                if (t->regionEnd->label != t->regionEnd->region->label)
                     break;
-                // fall through
-            case 0x2d1: case 0x2d5: case 0x2e8:
-                inHandler++;
-                inTry--;
-                if (t->opcode == 0x2d1)
-                    inCatch++;
+            case 0x56f: case 0x573:
+                ++inHandler;
+                --inTry;
+                if (t->opcode == 0x56f)
+                    ++inCatch;
                 break;
-            case 0x2d2: case 0x2d7: case 0x2e1:
-                inHandler--;
-                if (t->opcode == 0x2d2)
-                    inCatch--;
+            case 0x570: case 0x575: case 0x57f:
+                --inHandler;
+                if (t->opcode == 0x570)
+                    --inCatch;
+                break;
+            case 0x586:
+                ++inHandler;
+                --inTry;
                 break;
             }
         }
     }
+
+    if (tls_0.instrCount == -1)
+        tls_0.instrCount = instrs;
+    for (tagCANDIDATES *c = first; c; c = c->next) {
+        tagSYMBOL *callee = CalleeOf(c->call);
+        if (CountsCalls(callee)) {
+            CalleeCount *n = FindCount(callees, callee);
+            if (n)
+                c->callsOfCallee = n->calls;
+        }
+    }
+    return first;
 }

@@ -18,7 +18,7 @@ static __forceinline tagFUNC *CurrentFunction()
 
 // A complete overwrite ends the search. Stop conservatively at a block
 // boundary, a possible use, or after scanning 31 instructions.
-// @ 0x100e5300 open 95% schedule: after block placement the limit reload still precedes the tuple advance on the instruction path
+// @ 0x100e5300 open 95% regalloc: with `counts entry=1000 bi@5.0=0:0:0 bi@17.0=0:0:0 bi@29.0=0:0:0 fill; speed off` the loops keep their test at the top as in the original; what is left is the reload of limit: ours stands on the call path only (before `p = p->next`), the original's after it, where the path of the other tuples passes too. Loop spellings, barriers, accessors, branch weights, spill and prio of limit don't move it
 int PpSsaOperandTupleIsLive(Tuple *t, Tuple *other)
 {
     unsigned steps = 0;

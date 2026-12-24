@@ -1,4 +1,4 @@
-// @ 0x101333d0 open 91% schedule: the original computes _First == _Last before the _Insert call and keeps the bool in bl; this build rematerializes the compare after the call and keeps both iterators in callee-saved registers (c2 under the recorded profile).
+// @ 0x101333d0 forced frame align pad
 // Library unordered_map member from typeSysBuild.obj:
 // std::_Hash<std::_Umap_traits<unsigned int, tagRICHTYPE *,
 //     std::_Uhash_compare<unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int> >,
@@ -152,6 +152,7 @@ protected:
                 {   // reinsert elements in [begin(), _Last]
                 _Unchecked_iterator _First = _Unchecked_begin();
                 bool _Done = (_First == _Last);
+                __assume(_Done != 2);            // keeps the comparison ahead of the call
                 _Insert(*_First, _First);
                 if (_Done)
                     break;
