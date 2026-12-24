@@ -170,26 +170,7 @@ static __forceinline bool IsShortVector(const TupleType &type)
         (((type.bits >> 12) & 0x1f) == 0xe && (type.type & 0xfff) <= 16);
 }
 
-// A move or conversion from a register to a register or memory operand.
-static __forceinline bool IsRegisterStore(Tuple *t)
-{
-    switch (t->opcode) {
-    case 0x152: case 0x33c:
-        if (!IsShortVector(TypeOf(t->src)) || !IsShortVector(TypeOf(t->dst)))
-            return false;
-        // fall through
-    case 0x155: case 0x15a: case 0x33e: case 0x342:
-        if ((t->type.type & 0xfff) >= 16)
-            return false;
-        // fall through
-    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15f:
-    case 0x326: case 0x327: case 0x32a: case 0x32b: case 0x344: case 0x345:
-        return KindOf(t->src) == 1 && (KindOf(t->dst) == 6 || KindOf(t->dst) == 2);
-    }
-    return false;
-}
-
-// @ 0x100dcb00 open 93% regalloc: the same instructions but for the constants 16 and 0xfff kept in registers and loops the profile did not turn round
+// @ 0x100dcb00 forced 0,2,3,4,16,17,18,19,49,50,51,52,53,62,63,71,72,73,86,87,88,89,91,90,97,101,102,106,107,103,104,108,109,92,96,93,95,64,65,66,67,68,69,70,54,60,61,55,58,56,57,59,105,1,48~,94,28,29,30,31,33,35,36,37,38,39,40,42,44,47/5,6,7,8,9,10,11,12,13,14,15,20,21,22,23,24,25,26,27,32,34,41,43,45,46,74,75,76,77,78,79,80,81,82,83,84,85,98,99,100; lines docs/forced/100dcb00.txt
 int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
 {
     if (MemRefMask(t1))
@@ -214,8 +195,28 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
         return !ItfDefInRange(t2, t3->prev, t1);
     }
 
+    // A move or conversion from a register to a register or memory operand.
+    bool isRegisterStore = false;
+    switch (t2->opcode) {
+    case 0x151: case 0x33c:
+        if (!IsShortVector(TypeOf(t2->src)) || !IsShortVector(TypeOf(t2->dst)))
+            break;
+        // fall through
+    case 0x154: case 0x159: case 0x33e: case 0x342:
+        if ((t2->type.type & 0xfff) >= 16)
+            break;
+        // fall through
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15e: case 0x15f:
+    case 0x326: case 0x327: case 0x32a:
+        isRegisterStore = KindOf(t2->src) == 1 && (KindOf(t2->dst) == 6 || KindOf(t2->dst) == 2);
+        break;
+    // Two groups with the same test: the original compares with 0x32a and 0x32b one by one, not as a range.
+    case 0x32b: case 0x344: case 0x345:
+        isRegisterStore = KindOf(t2->src) == 1 && (KindOf(t2->dst) == 6 || KindOf(t2->dst) == 2);
+        break;
+    }
     Tuple *from;
-    if (IsRegisterStore(t2)) {
+    if (isRegisterStore) {
         from = t2->next;
     } else if (t1->prev && t2 == t1->prev) {
         for (Tuple *dst = t2->dst; dst; dst = dst->next)
@@ -244,10 +245,10 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
     if (tls_0.state.inSsaPeeps != 0) {
         for (tagBLOCK *b = t2->block->field_0; b; b = b->field_0)
             b->flags &= ~0x100000;
-        for (tagBLOCK *b = t2->block->next; b; b = b->next) {
+        for (tagBLOCK *later = t2->block->next; later; later = later->next) {
             unsigned bit = t2->block->bitNumber;
-            if (b->dom->words[bit >> 6].bits & BIT_masks[bit & 63])
-                b->flags &= ~0x100000;
+            if (later->dom->words[bit >> 6].bits & BIT_masks[bit & 63])
+                later->flags &= ~0x100000;
         }
     } else {
         for (tagBLOCK *b = t2->block->field_0; b; b = b->field_0)
