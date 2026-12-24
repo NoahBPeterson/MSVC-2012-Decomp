@@ -75,7 +75,7 @@ static __forceinline int AddOperand(Tuple *other, tagSYM **pbase, unsigned __int
     return 1;
 }
 
-// @ 0x1009a350 open 96% layout: with `counts entry=1000 bi@1.0=0:0:0 fill` and `speed off` every instruction is the original's but for the jumps, and prove finds the block order; but the comparisons of the switch have no count in a guessed profile, so c2 moves them to the cold section (51 bytes stay in the main one). Tried 13 sets of branch weights, `switch@` and `v@` keys (refused), the tail as a recursive call (c2 keeps the call: a local has its address taken)
+// @ 0x1009a350 forced 0,1,2,26,27,3,4,5,14,15,16,17,18,19,20,23,32,34,35,30,33,31,6,7,24,25,21,22,8,9,10,28,29/11,12,13; counts entry=0 bi@1.0=0:0:0 fill; speed off
 int GSOptCheckUseIsSafe(Tuple *t, Tuple *use, tagSYM **pbase, unsigned __int64 *poffset,
                         unsigned __int64 *pscale, int *pflag)
 {

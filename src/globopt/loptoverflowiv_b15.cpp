@@ -66,7 +66,7 @@ static __forceinline bool IsMinusOne(__int64 value)
     return (int)value == -1 && (int)((unsigned __int64)value >> 32) == -1;
 }
 
-// @ 0x1015b100 open 96% frame: with reg _step$1 edi, spill _loop$GSCopy$1, reg _compare$GSCopy$1#1 esi and reg _leaves$1 dh forced, only iv's stack slot differs (-0x24, original -0x18, shared with its second value) and the block order; slot and cjoin lines are refused in a /GS function
+// @ 0x1015b100 forced 0,1,2,5,7,9,10,11,12,15,16,4,36,17,18,19,35,3,13,14~,20,21,22,23,24,25,26,30,31,32,33,34,8,6/27,28,29; frame align pad; reg _loop$GSCopy$1#1 eax
 int LoptOverflowIV(Tuple *compare, Tuple *iv, Tuple *bound, tagLOOP *loop, unsigned char up, unsigned char down,
                    Tuple *step)
 {
@@ -93,16 +93,19 @@ int LoptOverflowIV(Tuple *compare, Tuple *iv, Tuple *bound, tagLOOP *loop, unsig
         return 1;
     if (condition != 2 && condition != 1)
         return 0;
-    if (!step || step->kind != 7)
+    // One local for the step and the initial value: step is copied at the entry (its $GSCopy) only when
+    // a variable that takes its value is passed to a call.
+    Tuple *t = step;
+    if (!t || t->kind != 7)
         return 1;
-    __int64 stepValue = step->value;
-    iv = LoptGetIVInitialValue(iv, loop);
-    if (!LoptIsRegionConstant(iv) || !LoptIsRegionConstant(bound))
+    __int64 stepValue = t->value;
+    t = LoptGetIVInitialValue(iv, loop);
+    if (!LoptIsRegionConstant(t) || !LoptIsRegionConstant(bound))
         return 1;
-    iv = LoptCalcRegionConstantValue(iv, loop);
-    if (iv->kind != 7)
+    t = LoptCalcRegionConstantValue(t, loop);
+    if (t->kind != 7)
         return 1;
-    __int64 first = iv->value;
+    __int64 first = t->value;
     bound = LoptCalcRegionConstantValue(bound, loop);
     if (bound->kind != 7)
         return 1;

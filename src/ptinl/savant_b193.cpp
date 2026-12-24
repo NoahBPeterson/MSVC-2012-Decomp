@@ -204,7 +204,7 @@ static __forceinline unsigned BaseTypeOf(tagSYM *sym)
     return (*(unsigned *)&sym->type >> 12) & 0x1f;
 }
 
-// @ 0x10180760 open 96% regalloc: with counts entry=1000 fill L3#1=1/10, speed off, shrinkwrap off and reg _n$1#1 eax one instruction is left: the original loads leaf->sym into eax and copies it to ebx, ours loads ebx (a second variable, an accessor, a volatile read and a barrier do not bring the copy)
+// @ 0x10180760 open 96% regalloc: with counts entry=1000 fill L3#1=1/10, speed off, shrinkwrap off and reg _n$1#1 eax one instruction is left: the original loads leaf->sym into eax and copies it to ebx, ours loads ebx (a second variable, an accessor, assertions, a volatile read and a barrier do not bring the copy, nor does any cse or copyprop site switched off, nor 850 sets of branch weights)
 unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *bv, tagBV *bv2, tagBV *bv3)
 {
     unsigned int n = 0;
