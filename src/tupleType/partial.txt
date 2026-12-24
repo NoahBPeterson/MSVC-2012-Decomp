@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-100e0460  -  10% partial: only the base-type dispatch skeleton is written; the jump-table arms (g_100e0644, not in the listing) and the per-size returns are not decoded yet

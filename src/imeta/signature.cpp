@@ -23,7 +23,7 @@ enum {
         *used = end + n;                          \
     }
 
-// @ 0x101eecb0 open 98% regalloc: with `frame align pad` all but the copy of an array's rank agrees: the original leaves `end` there without a register (add ecx, [edi] ... add [edi], eax) and keeps `at` in esi, ours takes esi for `end`; the two one-call cases also stand in the other order. Direct use of *used for the rank, a local for the pointer, __assume and forced spill, prio, recalcload and swap lines did not give both
+// @ 0x101eecb0 open 98% regalloc: with `frame align pad` all but the copy of an array's rank agrees: the original leaves `end` there without a register (add ecx, [edi] ... add [edi], eax) and keeps `at` in esi, ours takes esi for `end`; the two one-call cases also stand in the other order. *used read directly there, with prio _out last and recalcload * off, leaves the order of out and *used in the address, and `at`, which the original moves to ecx after that copy. Tried on top: a variable of its own for the rank's end, spilled or recalculated, &out[*used], a pointer that is advanced, every cse and copyprop site off, swap lines, registers and prio of every variable
 unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
                                     const unsigned char *out, unsigned long size, unsigned long *used)
 {

@@ -4,12 +4,12 @@
 class TupleType {
 public:
     unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &t) : bits(t.bits) {}
+    __forceinline TupleType() : bits(0) {}
+    __forceinline TupleType(const TupleType &t) : bits(t.bits) {}
     int GetIndex() const;
     static bool EquivType(const TupleType &, const TupleType &);
-    unsigned BaseType() const { return (bits >> 12) & 31; }
-    unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 31; }
+    __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
 };
 
 struct tagSYM {
@@ -34,19 +34,19 @@ __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleTy
     return a.bits == b.bits;
 }
 
-static __forceinline bool SmallVector(const TupleType &type, unsigned base)
+static __forceinline int SmallVector(const TupleType &type, unsigned base)
 {
     return type.BaseType() == base && type.Size() <= 16;
 }
 
-static __forceinline bool Ordinary(const TupleType &type)
+static __forceinline int Ordinary(const TupleType &type)
 {
     return type.BaseType() != 5 && type.BaseType() != 15 &&
         type.bits != g_103e793c.bits && type.bits != g_103e7940.bits && type.bits != g_103e7944.bits &&
         !SmallVector(type, 12) && !SmallVector(type, 13) && !SmallVector(type, 14);
 }
 
-static __forceinline bool Compatible(const TupleType &from, const TupleType &to)
+static __forceinline int Compatible(const TupleType &from, const TupleType &to)
 {
     if (!TupleType::EquivType(to, g_103e793c) && !TupleType::EquivType(to, g_103e7940) &&
         !TupleType::EquivType(to, g_103e7944) && !SmallVector(to, 12) &&
@@ -62,27 +62,30 @@ static __forceinline bool Compatible(const TupleType &from, const TupleType &to)
     return (to.bits == g_103e7948.bits || to.bits == g_103e7940.bits) && fromBase == 5;
 }
 
-// @ 0x100cc340 open 83% regalloc: the best member spills to the frame across the type checks
+static __forceinline int CanUseRegister(tagSYM *sym)
+{
+    int index = sym->type.GetIndex();
+    if (TyMdCanEnReg(sym->type) == 1)
+        return 1;
+    return g_10002820[index];
+}
+
+// @ 0x100cc340 open 90% regalloc: with speed off, measured counts and three allocator lines 68 of 71 blocks agree; the one real difference is where sym is loaded again: before the compare of the two offsets in the original, behind its branch in ours
 tagSYM *FindMapSym(tagSYM *sym, tagSYM *head)
 {
     tagSYM *best = 0;
     int ordinary = sym->size < 8 && Ordinary(sym->type);
     int small = sym->size <= 8;
-    if (!ordinary && !small)
-        return best;
-    if (sym->size >= head->size && sym->kind != 3)
-        return best;
-    if (!head->field_40) {
+    if ((ordinary || small) && (sym->size < head->size || sym->kind == 3) && !head->field_40) {
         for (tagSYM *p = head; p; p = p->nextEquiv) {
             if (p == sym)
                 continue;
-            int index = p->type.GetIndex();
-            if (TyMdCanEnReg(p->type) != 1 && !g_10002820[index])
+            if (!CanUseRegister(p))
                 continue;
             if (!(ordinary && Ordinary(p->type)) && !(small && Compatible(sym->type, p->type)))
                 continue;
             if (p->offset <= sym->offset && p->offset + p->size >= sym->offset + sym->size &&
-                p->offset == sym->offset && p->size > sym->size &&
+                sym->offset == p->offset && p->size > sym->size &&
                 (!best || p->size > best->size))
                 best = p;
         }

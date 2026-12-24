@@ -3,6 +3,7 @@ bp/subq_10067b40.cpp  ?BpStoreHeuristic@@YIHPAUtagBLOCK@@00@Z  10067b40  0,1,5,6
 bp/loop_header.cpp  ?BpLoopHeaderHeuristic@@YIHPAUtagBLOCK@@00@Z  100721b0  0,1,2,3,5,6,7,8,10,11,12,14,13,9,4
 bp/probabilities.cpp  ?BpComputeFlowgraphProbabilities@@YIXPAUtagFUNC@@@Z  100829a0  frame align pad
 bp/probabilities.cpp  ?BpComputeFlowgraphStaticProbabilities@@YIXPAUtagFUNC@@@Z  100829e0  frame align on
+bp/subq_10082a10.cpp  ?BpBlockProbabilities@@YIXPAUtagBLOCK@@@Z  10082a10  0,1,2,3,4,5,6,7,8,9,10,12,15,16,17,18,19,20,21,22,23,24,25,26,33,34,36,27,28,29,30,31,53,51,52,39,40,41,42,48,45,46,47,44,49,50,11~,35~,37,38,43,32/54,55,56,57,58,59,60,13,14,61,62,63,64,65,66,67,68,69,70; speed off; frame align pad; counts entry=10000 fill @5=1 @6=3 @9=1 @10=0 @13=1 @14=3 @21=0 @22=1 @25=1 @26=999 @29=1 @30=99 @37=1 @38=0 @67=3 @68=1 @69=9 @70=1 @73=3 @74=1 @85=9 @86=1 @107=1 @108=0 @133=99 @134=1 @145=1 @146=0 @177=999 @178=1; reg _last$1 ecx; order 24 3 < 2
 bp/annotatebranch.cpp  ?BpAnnotateBranchTuple@@YIXPAVTuple@@PAUtagBLOCK@@@Z  10082cc0  0,1,2,4,6,7,3,5,8
 bp/subq_10082d10.cpp  ?BpRareCallHeuristic@@YIHPAUtagBLOCK@@00@Z  10082d10  0,1,8,9,17,2,3,4,10,13,23,24,25,28,5,14,15,16,18,19,20,26,27,11,12,6,7,21,22; counts entry=1000 fill; speed off
 bp/rare_call.cpp  ?BpIsRareCall@@YIHPAVTuple@@@Z  10082e20  0,2,3,4,5,6,7,8,9,10,11,1,13,12; shrinkwrap off
@@ -19,3 +20,4 @@ bp/processloop.cpp  ?BpProcessLoop@@YIXPAUtagFUNC@@PAUtagLOOP@@@Z  10083490  0,4
 bp/annotateswitch.cpp  ?BpAnnotateSwitchTuple@@YIXPAVTuple@@PAUtagBLOCK@@@Z  10191e30  0,1,7,2,6,3,4,5,8,16,17,18,9,15,10,14,11,12,13
 bp/exitblock.cpp  ?BpIsExitBlock@@YIHPAUtagLOOP@@PAUtagBLOCK@@@Z  101a12c0  0,3,4,1,2,6,7,5
 bp/bpisnot0result.cpp  ?BpIsNot0Result@@YIHPAVTuple@@@Z  10222db0  conv ?FindProperDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z dead=2,3
+bp/bpopcode.cpp  ?BpOpcodeHeuristicHelper@@YIHPAVTuple@@@Z  10222e70  conv ?FindProperDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z dead=2,3; cse L17#1 off

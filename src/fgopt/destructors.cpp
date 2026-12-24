@@ -90,7 +90,7 @@ static __forceinline Tuple *ValueOf(Tuple *leaf) { return Read_src(DefOf(leaf));
 static __forceinline bool HasNext(Tuple *leaf) { return *(Tuple *volatile *)&leaf->next != 0; }
 static __forceinline Tuple *NextOf(Tuple *leaf) { Tuple *next = leaf->next; __assume(leaf != 0); return next; }
 
-// @ 0x10166c10 open 94% regalloc: the original keeps the operand (edx) and its successor (ebx) in two registers and copies one to the other; ours merges them. With a volatile read of the step they stay apart, but the step loads again. The loop at the top has its test first there
+// @ 0x10166c10 open 94% regalloc: the original keeps the operand (edx) and its successor (ebx) in two registers and copies one to the other; ours merges them. With a volatile read of the step they stay apart, but the step loads again. With the next operand in a variable (one or four, 48 spellings of the reads) c2 merges the copy too, whatever copyprop site is off. The loop at the top has its test first there
 Tuple *MatchDestructor(Tuple *t, Tuple *&out)
 {
     if (t->opcode != 0x545)

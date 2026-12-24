@@ -52,21 +52,6 @@ static __forceinline unsigned TypeIndex(tagSYMBOL *symbol, unsigned char kind)
     return index;
 }
 
-// @ 0x101350a0 open 93% regalloc: the kind in a local gives the original's ebp frame with its one word, but this build stores the byte there and loads it back after GetType, where the original reads s->kind again and leaves the word unused. With AddEllipsisParameter dead=0 only that and the block order are left. recalc:kind=on is refused (not recalculable); a GetType that writes no memory (ltcg) or is noalias changes nothing; two reads of s->kind lose the frame
-void Builder::TypeSymbolsInPrivateTable()
-{
-    if (!symbols)
-        return;
-    for (int i = 0; i < 0x400; ++i) {
-        for (tagSYMBOL *s = symbols->buckets[i]; s; s = s->next) {
-            unsigned char kind = s->kind;
-            s->type = GetType(s->module, TypeIndex(s, kind));
-            if (kind == 4 || kind == 14)
-                AddEllipsisParameter(s, s->type);
-        }
-    }
-}
-
 // @ 0x10135110 forced 0,1,11,2,3,4,5,7,8,10,12,13,6,9; conv ?AddEllipsisParameter@Builder@TypeSystem@@QAEXPAUtagSYMBOL@@PAUtagRICHTYPE@@@Z dead=0
 void Builder::TypeAllGlobalSymbols()
 {

@@ -33,7 +33,15 @@ extern tagPGDVALUEDATARECORD *g_103fa25c; // the value data of the database
 #define COPY_VALUE(out, in, addCounts) \
     ((out)->value = (in)->value, ((out)++)->count = (addCounts) ? (in)->count : 0)
 
-// @ 0x10219290 open 98% schedule: with shrinkwrap off every instruction is there; the second 64-bit compare tests below before above, and the shared tail of the two copies sits in the other arm
+// Which of the two sorted lists gives the next record: below 0 the first, above 0 the second, 0 for the same value in
+// both.
+static __forceinline int CompareNext(const tagPGDVALUEDATARECORD *a, unsigned left, const tagPGDVALUEDATARECORD *b,
+                                     unsigned otherLeft)
+{
+    return otherLeft == 0 ? -1 : left == 0 ? 1 : a->value < b->value ? -1 : a->value > b->value;
+}
+
+// @ 0x10219290 forced shrinkwrap off
 void PogoPrepMergeValueProbes(unsigned short runs, tagPGDVALUECOUNTRECORD *into,
                               tagPGDVALUECOUNTRECORD *from, int addCounts)
 {
@@ -60,25 +68,25 @@ void PogoPrepMergeValueProbes(unsigned short runs, tagPGDVALUECOUNTRECORD *into,
         tagPGDVALUEDATARECORD *out = block->values;
         unsigned n = 0;
         while (nFrom != 0 || nInto != 0) {
-            if (nFrom != 0 && (nInto == 0 || dst->value >= src->value)) {
-                if (nInto != 0 && dst->value <= src->value) {
-                    // The same value in both: one record with both counts.
+            int order = CompareNext(dst, nInto, src, nFrom);
+            if (order > 0) {
+                COPY_VALUE(out, src, addCounts);
+                ++src;
+                fromCount = --nFrom;
+                ++n;
+            } else {
+                if (order == 0) {
+                    // One record with both counts.
                     if (addCounts)
                         dst->count += src->count;
                     ++src;
                     fromCount = --nFrom;
-                } else {
-                    COPY_VALUE(out, src, addCounts);
-                    ++src;
-                    fromCount = --nFrom;
-                    ++n;
-                    continue;
                 }
+                COPY_VALUE(out, dst, addCounts);
+                ++dst;
+                intoCount = --nInto;
+                ++n;
             }
-            COPY_VALUE(out, dst, addCounts);
-            ++dst;
-            intoCount = --nInto;
-            ++n;
         }
         block->count = n;
         if (into->packed & 1) {

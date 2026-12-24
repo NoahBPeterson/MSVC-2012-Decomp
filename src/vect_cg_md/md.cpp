@@ -1,33 +1,5 @@
-// Vector code generation, x64 machine description.
-// The helpers below are the Tuple static methods that build the replacement instruction list.
+// Vector code generation, x64 machine description: the small functions.
 #include "fleet/tuple_s077.h"
-
-struct s_realt { float value; };
-enum ISA_AVAILABILITY { ISA_ANY = 0x1c1 };
-
-typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
-
-// Declarations only: the real definitions live in tuple.obj and the code generator.
-extern Tuple *MakeIntConst(const TupleType, __int64);
-extern Tuple *MakeFloatConst(const TupleType, s_realt *);
-extern Tuple *MakeTmpUnary(const TupleType, Tuple *, InsertFn, Tuple *);
-extern Tuple *MakeTmpIntrinsic(unsigned short, const TupleType, Tuple *, Tuple *);
-extern Tuple *MakeIntrinsic(unsigned short, const TupleType, Tuple *, Tuple *);
-extern Tuple *MakeUnary(const TupleType, Tuple *, Tuple *);
-extern Tuple *MakeTmpVar(const TupleType);
-extern Tuple *UnlinkSrc(Tuple *, Tuple *);
-extern Tuple *UnlinkDst(Tuple *, Tuple *);
-extern Tuple *AppendSrc(Tuple *, Tuple *);
-extern Tuple *AppendDst(Tuple *, Tuple *);
-extern void InsertAfter(Tuple *, Tuple *);
-extern void SymSetSyDef(void *, Tuple *);
-extern unsigned short match(const TupleType, unsigned, unsigned short);
-extern void VECT_CgUnvectorizeType(TupleType &, TupleType &);
-
-extern TupleType g_103fa874;
-extern TupleType g_103fa87c;
-extern float Flthree;
-extern float Flnegzeropointfive;
 
 // A stub: the 256-bit form of this translate is the one that is used.
 // @ 0x10255760 exact
@@ -56,20 +28,4 @@ void VECT_CgMdStoreNoncontiguous_i32x4(Tuple *t, Tuple **bases, Tuple *dst)
 }
 
 void VECT_CgMdStoreNoncontiguous_i32xN(Tuple *t, Tuple **bases, Tuple *dst, int n);
-// @ 0x102548b0 open other: not yet reconstructed; the error term is built from matched patterns
-void VECT_CgMdGenErrorTerm(Tuple *t, Tuple *insert, ISA_AVAILABILITY isa)
-{
-    TupleType scalar = g_103fa874;
-    TupleType wide = t->type;
-    Tuple *a = MakeTmpVar(wide);
-    Tuple *b = MakeTmpVar(wide);
-    Tuple *src = t->src;
-    UnlinkSrc(src, a);
-    AppendSrc(src, MakeUnary(wide, a, t));
-    UnlinkDst(t, b);
-    AppendDst(t, MakeUnary(wide, b, t));
-    (void)scalar;
-    (void)isa;
-}
-
 // The two 256-bit helpers are templates on the store/reduction function; their instantiation names are not reconstructed.

@@ -3,6 +3,8 @@
 #include "tuple.h"
 
 struct tagFUNC;
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 // The thread's state; members are named after their offsets in it. The link of this file puts the variable at 0x110.
 struct ThreadState {
@@ -99,7 +101,8 @@ static __forceinline int IsSymbolOrReg(unsigned char kind)
 }
 static __forceinline Tuple *DefinitionOf(InlOperand *s)
 {
-    return *(Tuple *volatile *)&s->definition;
+    __assume(s != 0);
+    return s->definition;
 }
 static __forceinline int OpcodeOf(Tuple *t)
 {
@@ -111,9 +114,15 @@ static __forceinline int IsParameterDef(InlOperand *s)
     Tuple *def = DefinitionOf(s);
     return OpcodeOf(def) == 0x50d || OpcodeOf(def) == 0x524;
 }
-// The original reads it from memory at each test.
-static __forceinline int PgoInline() { return *(volatile int *)&tls_110.pgoInline; }
-// @ 0x100bdb10 open 93% frame: the instructions agree but for the slot of the second type: the original has it in the home of flag, [ebp+0xc], ours in a slot of its own (cjoin and slot are refused: c2 has flag live there). Tried: the type as a local, a temporary, a reference, in a block and in the helper; bodies for all callees. Then the block order and the cold pieces
+// The original reads it from memory at each test. Not volatile: a volatile read counts as a use of every local whose
+// address was taken, and then the second type can't share the stack slot of flag.
+static __forceinline int PgoInline()
+{
+    ThreadState *state = &tls_110;
+    __assume(state != 0);
+    return state->pgoInline;
+}
+// @ 0x100bdb10 forced 0,9,17,18,19,20,21,22,24,25,26,27,29,30,31,1,3,4,5,6,8,23~,28,2/7,10,11,12,13,14,15,16; prio _count$1 last; recalcload _count$1 off
 int __fastcall InlCallTupleIsPtInlCandidate(Tuple *t, tagFUNC *func, tagSYMBOL *sym, int flag)
 {
     if (t->dst) {
@@ -145,8 +154,11 @@ int __fastcall InlCallTupleIsPtInlCandidate(Tuple *t, tagFUNC *func, tagSYMBOL *
     for (Tuple *p = t->src->next; p; p = p->next) {
         if (IsSymbolOrReg(p->kind)) {
             InlOperand *s = (InlOperand *)p->field_24;
-            if (DefinitionOf(s) && IsParameterDef(s))
-                ++count;
+            if (s->definition) {
+                _ReadWriteBarrier();                // the definition is read again after the test
+                if (IsParameterDef(s))
+                    ++count;
+            }
         }
     }
     int formal = MscNumFormalParameters(sym);

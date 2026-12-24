@@ -9,9 +9,11 @@ sym/temporary.cpp  ?SymMakeHashVar@@YIPAUtagSYM@@VTupleType@@@Z  100a7410  0,1,2
 sym/temporary.cpp  ?SymMakeTmpReg@@YIPAUtagSYM@@VTupleType@@@Z  100a8bc0  0,1,2,3,4,7,8,14,15,5,6,9,10,11,12,13
 sym/setdef.cpp  ?SymSetSyDef@@YIXPAUtagSYM@@PAVTuple@@@Z  101137a0  0,6,1,4,5,7,2,3~
 sym/changealignment.cpp  ?SymChangeAlignment@@YIXPAUtagSYM@@E@Z  10117090  reg _bits$1 ebx
+sym/equiv_classes.cpp  ?SymSetOffsets@@YIXPAUtagFUNC@@@Z  1011ab50  0,21,1,22,2,3,4,20,5,16,17,18,19~,6,12,13,14,11,15,7,8,9,10~; speed off; reg _local$1 ebx; reg _param$1 edi; reg _b$1 esi; reg _s$1 edx; reg t481 ecx; counts entry=0 bi@1.0=0:0:0 bi@5.0=0:0:0 fill
 sym/subq_10148340.cpp  ?SymMakeEquiv@@YIPAUtagSYM@@PAU1@VTupleType@@KJ@Z  10148340  0,1,2,3,4,5,6,9,10,7,8,11,12,13,14,15,16,17,26,27,28,29,30,41,42,77,43,21,22,23,24,25,18,19,20,44,46,47,31,32,33,34,35,36,37,38,39,40,45,50,51,48,49/52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76; frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; counts entry=1000000 L5=10/90 L8=30/70 L12=10/90 L12#2=90/10 L12#3=30/70 L19=20/80 L19#2=10/90 L19#3=10/90 L19#4=90/10 L19#5=1/0 L19#7=1/0 L19#9=1/0 L19#14=50/50 L19#15=1/0 L20=60/40 L22=50/50 L25=70/30 L25#2=30/70 L41=1/0 L41#3=1/0 L41#5=1/0 L46=10/90 L46#2=10/90 L57=60/40 L57#2=90/10 L57#3=30/70 L59=0/1 fill; speed off; reg _equiv$2 edi; reg _sym$1 ebx; reg _start$1 esi; reg _size$1 edi; reg _log$1 ebx; reg _newSize$1 esi; copyprop L44#18 off; unspill _baseOffset$1; reg s916 esi; prio s916 first; reg t746 eax; prio t746 last; prio _base$1 45; slot _made$1$3170 -4; slot _build$2744 -8
 sym/promote.cpp  ?FeSymIsReadOnly@@YIEPAUtagSYMBOL@@@Z  10156290  0,1,2,3,4,10,11,12/5,6,7,8,9
 sym/equiv_classes.cpp  ?SymGetMaxEquivClassCount@@YIIXZ  10169a00  0,1,2,3,4,5,6,7,9,10,11,12,8; reg maximum edi; reg end esi; reg s ecx; reg count eax; reg p edx; speed on
+sym/savant_b146.cpp  ?WvmEhStateChange@@YIPAVTuple@@PAV1@HH@Z  10182950  0,1,2,3,25,26,27,28,5,6,7,10,12,22,13,14,15,16,18,20,21,23,24,17/4,8,9,11,19; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 sym/equiv_classes.cpp  ?SymNewEquiv@@YIPAUtagSYM@@PAU1@VTupleType@@KJ@Z  1018a390  0,1,2,3,6,4,5; frame align pad; speed off
 sym/newbase.cpp  ?SymNewBaseEquiv@@YIXPAUtagSYM@@00@Z  1019de60  0,1,3,4,5,2
 sym/checkequiv.cpp  ?SymCheckEquiv@@YIEPAUtagSYM@@J@Z  101b2230  0,2,3,1

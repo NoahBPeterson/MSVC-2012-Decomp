@@ -16,6 +16,7 @@ template<class A, class B> struct pair {
     B second;
 };
 template<class T> struct less;
+template<class T> class allocator;
 
 template<class T> struct _Simple_types { typedef T value_type; };
 template<class Types> class _Vector_val;
@@ -163,6 +164,7 @@ struct tagLocalIdAndGlobalIdPair {
 typedef unsigned long Id;
 typedef std::vector<Id, UTCPoolAllocator<8, Id> > IdBuffer;
 typedef std::vector<Id, UTCPoolAllocator<4, Id> > IdList;
+typedef std::vector<Id, std::allocator<Id> > FileList;           // the library's own allocator, says the public name of find
 typedef std::vector<CodeViewInfo::tagLocalIdAndGlobalIdPair,
     UTCPoolAllocator<8, CodeViewInfo::tagLocalIdAndGlobalIdPair> > IdPairs;
 typedef std::vector<IdList, UTCPoolAllocator<4, IdList> > IdLists;
@@ -179,8 +181,8 @@ class IdScopeManager {
     IdLists moduleIds;                                                                                  // 0x28
     std::map<tagSYMBOL *, FileLine, std::less<tagSYMBOL *>,
         UTCPoolAllocator<4, std::pair<tagSYMBOL *, FileLine> > > sourceLines;                           // 0x34
-    std::map<tagSYMBOL *, IdList, std::less<tagSYMBOL *>,
-        UTCPoolAllocator<4, std::pair<tagSYMBOL *, IdList> > > extraFiles;                              // 0x3c
+    std::map<tagSYMBOL *, FileList, std::less<tagSYMBOL *>,
+        UTCPoolAllocator<4, std::pair<tagSYMBOL *, FileList> > > extraFiles;                            // 0x3c
     bool hasExtraFiles;                                         // 0x44
 public:
     Id EncodeIdCrossScope(tagMOD *, bool, Id);
@@ -234,11 +236,7 @@ extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
 extern "C" unsigned __fastcall DbgAddStringToStringTable(const char *);
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 
-// With c2force's lines `speed:off`, `counts:entry=1000 fill L4#1=1000/0 bi@21.0=0:0:0 L30#1=1000/0 L37#1=800/200
-// bi@177.0=0:0:0 L42#1=600/400 L48#1=800/200 bi@233.0=0:0:0 L58#1=800/200` (a guessed profile: no user-defined types)
-// and `layout:0,1,2,3,4,5,6,7,8,9,15,10,11,14,18,19/27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,16,17,22,12,13,23,
-// 24,25,20,21,26` everything but the body of the loop over `used` is the original's, the stack slots included.
-// @ 0x1018c350 open 93% other: with a guessed profile and the block order forced, 802 of 804 hot bytes: the original copies the id to a second register before it stores globalId
+// @ 0x1018c350 forced 0,1,2,3,4,5,6,7,8,9,15,10,11,14,18,19/27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,16,17,22,12,13,23,24,25,20,21,26; lines docs/forced/1018c350.txt
 void IdScopeManager::Emit()
 {
     IdBuffer lines;
@@ -263,7 +261,7 @@ void IdScopeManager::Emit()
             if (extra == extraFiles.end()) {
                 lines.push_back(0);
             } else {
-                IdList &files = extra->second;
+                FileList &files = extra->second;
                 lines.push_back(files.size());
                 lines.insert(lines.end(), files.begin(), files.end());
             }
@@ -277,9 +275,9 @@ void IdScopeManager::Emit()
     IdPairs pairs(used.size());
     unsigned n = 0;
     for (auto it = used.begin(); it != used.end(); ++it, ++n) {
-        Id id = *it;
-        pairs[n].localId = id;
-        pairs[n].globalId = id;
+        // One statement: the original copies the id to a second register
+        // and reads the vector's start again in between.
+        pairs[n].globalId = pairs[n].localId = *it;
     }
     if (pairs.size() != 0) {
         V7DebugSSectionWriter writer(symlook(7, module));
