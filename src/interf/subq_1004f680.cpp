@@ -41,9 +41,9 @@ public:
     tagBV *get_ipReturnedParamsBv();
     tagBV *get_ipKillDerefParamsBv();
     tagBV *get_ipRefDerefParamsBv();
-    void set_ipReturnedParamsBv(tagBV *bv) { if (CanWriteRealValue()) ipReturnedParamsBv = bv; }
-    void set_ipKillDerefParamsBv(tagBV *bv) { if (CanWriteRealValue()) ipKillDerefParamsBv = bv; }
-    void set_ipRefDerefParamsBv(tagBV *bv) { if (CanWriteRealValue()) ipRefDerefParamsBv = bv; }
+    __forceinline void set_ipReturnedParamsBv(tagBV *bv) { if (CanWriteRealValue()) ipReturnedParamsBv = bv; }
+    __forceinline void set_ipKillDerefParamsBv(tagBV *bv) { if (CanWriteRealValue()) ipKillDerefParamsBv = bv; }
+    __forceinline void set_ipRefDerefParamsBv(tagBV *bv) { if (CanWriteRealValue()) ipRefDerefParamsBv = bv; }
     void set_ipNoGlobalStateMods(bool value);
     void set_ipNoGlobalStateRefs(bool value);
     void set_ipNoUnknownKills(bool value);
@@ -268,22 +268,13 @@ static __forceinline int IsRegister(Tuple *t)
     return mask;
 }
 
-CHECKED_READ(kind)
-static __forceinline bool IsGlobal(tagSYM *sym)
-{
-    if (((volatile tagSYM *)sym)->kind == 7)
-        return true;
-    if (((volatile tagSYM *)sym)->kind == 8)
-        return true;
-    return false;
-}
 static __forceinline unsigned char Kind(Tuple *t) { unsigned char v = t->kind; __assume(t != 0); return v; }
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }
 static __forceinline unsigned char NoKills(Tuple *t) { unsigned char v = t->noKills; __assume(t != 0); return v; }
 static __forceinline unsigned char NoRefs(Tuple *t) { unsigned char v = t->noRefs; __assume(t != 0); return v; }
-CHECKED_READ(killed)
 CHECKED_READ(definition)
 
+// The summary of a function that is known to have one, plainly and through a checked pointer.
 static __forceinline BottomUpInformation *Info(tagSYMBOL *symbol) { return &symbol->summary->bottomUp; }
 static __forceinline BottomUpInformation *Known(tagSYMBOL *symbol)
 {
@@ -292,12 +283,27 @@ static __forceinline BottomUpInformation *Known(tagSYMBOL *symbol)
     return &summary->bottomUp;
 }
 
-// @ 0x1004f680 open 93% regalloc: whole body. The original keeps the thread block in edi and has symbol, the operands and the two flags of a parameter (bl, bh) in ebx; this build has them the other way round, with the flags on the stack. Forcing the thread block into edi, or counts entry=1000 fill with speed off, removes a third of the difference. Also left: the first loop has its test copied in front, and the last two setters get a movzx for their bool; fit does not prove it, and with registers and a profile searched 87 instructions still differ at best
+// The thread block through a checked pointer; most places name tls_0 directly.
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state;
+}
+
+// The instruction at which the function is entered: it holds the parameters.
+static __forceinline Tuple *EntryOf(tagFUNC *func)
+{
+    Tuple *t = func->blocks->first->first;
+    while (t->kind != 0x17)
+        t = t->next;
+    return t;
+}
+
+// @ 0x1004f680 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,142,141,20,21,22,23,24,25,26,27,28,29,30,31,32,33,129,34,35,36,37,38,39,40,41,42,108,109,155,156,143,144,43,44,45,46,47,48,49,126,127,128,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,110,111,114,115,74,75,76,77,78,79,80,81,82,83,84,85,86,87,105,106,107,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,130,118,119,120,121,122,147,148,149,123,124,137,116,117,131,132,133,139,134,135,136,125,150,151,152,138,72,73,112,113,145,146,140,153,154,164,166,159,160,161,162,163,165,170,171,172,173,174,169,168,176,157,158,175,167,180,181,182,183,184,185,186/187,188,189,190,191,192,193,194,195,197,196,198,199,200,177,178,179,201,202; speed off; prio _param$1 126; reg _summary$1#4 eax; counts entry=100000 fill L4#1=99800/200 L4#2=100/100 L7#1=100000/207831 L8#1=46310/161521 L24#1=100000/0 L30#1=3049/96951 L32#1=193902/113929 L35#1=9261/90739 L36#1=90557/182 L37#1=182/182 L45#1=90739/198040 L47#1=157242/40798 L49#1=157242/0 L49#2=0/0 L50#1=314/156928 L50#2=608/156320 L50#3=156007/313 L58#1=118759/37248 L60#1=97841/58166 L64#1=67535/88472 L71#1=13731/142276 L71#2=19117/123159 L72#1=92075/31084 L72#2=18529/12555 L73#1=96892/256806 L75#1=156424/100382 L75#2=92341/8041 L75#3=303/7738 L90#1=153806/166358 L92#1=156005/10353 L92#2=2805/7548 L94#1=341/2464 L94#2=1479/985 L94#3=682/303 L99#1=76/606 L99#2=1/605 L99#3=604/1 L105#1=2202/153805 L106#1=153805/102407 L108#1=102407/0 L108#2=0/0 L112#1=148533/5272 L113#1=5272/11797 L114#1=10469/1328 L116#1=11797/0 L116#2=0/0 L127#1=100000/0 L130#1=0/0 L131#1=0/0 L136#1=0/0 L136#2=0/0 L140#1=100000/4692616 L141#1=2762015/1930601 L145#1=44823/2717192 L147#1=2756491/5524 L150#1=16962/5524 L153#1=2629773/126718 L155#1=125255/1463 L157#1=125004/251 L157#2=125/126 L157#3=63/63 L160#1=5510/2749455 L160#2=1072468/1676987 L160#3=1488711/188276 L161#1=1260744/1039136 L163#1=971752/67384 L164#1=67384/0 L167#1=919838/51914 L170#1=705254/214584 L171#1=213047/1537 L174#1=3929/210655 L174#2=210234/421 L179#1=91775/27523 L181#1=7687/84088 L182#1=59165/24923 L185#1=50/24873 L187#1=1215/23708 L189#1=43638/15527 L191#1=2126/41512 L197#1=7600/2747365 L197#2=454151/2293214 L197#3=1868552/424662 L198#1=878813/1569008 L200#1=1445617/123391 L201#1=123125/266 L204#1=1405564/40053 L207#1=993024/412540 L208#1=411715/825 L211#1=3021/409519 L211#2=408700/819 L216#1=138268/25176 L218#1=2698/135570 L219#1=114156/21414 L222#1=133/21281 L224#1=43/21371 L226#1=96143/18013 L228#1=192/95951 L237#1=100000/0 L239#1=43559/56441 L239#2=14596/41845 L240#1=49733/50267 L240#2=21075/29192 L241#1=50000/50000 L242#1=50000/50000 bi@497.0=0:0:0; lines docs/forced/1004f680.txt
 void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
 {
-    Tuple *entry = func->blocks->first->first;
-    while (entry->kind != 0x17)
-        entry = entry->next;
+    Tuple *entry = EntryOf(func);
 
     int number = func->returnAddress && SSGetBESym(func->returnAddress) ? 1 : 0;
     int count = number;
@@ -310,11 +316,11 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
 
     tagSYMBOL *symbol = func->symbol;
     tagBV *summary = NewBv(MEMPOOL_SUMMARY);
-    Info(symbol)->set_ipKillDerefParamsBv(summary);
+    Known(symbol)->set_ipKillDerefParamsBv(summary);
     summary = NewBv(MEMPOOL_SUMMARY);
-    Info(symbol)->set_ipRefDerefParamsBv(summary);
+    Known(symbol)->set_ipRefDerefParamsBv(summary);
     summary = NewBv(MEMPOOL_SUMMARY);
-    Info(symbol)->set_ipReturnedParamsBv(summary);
+    Known(symbol)->set_ipReturnedParamsBv(summary);
 
     tagBV *known = NewBv(MEMPOOL_LOCAL);
     int isCtor;
@@ -344,9 +350,7 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
             tagSYM *param = p->sym->base;
             if (!IsPointer(param->symbol))
                 continue;
-            int isThis = 0;
-            if (tls_0.field_123f4 && isCtor)
-                isThis = WpaIsCtorThisParam(func, entry, param);
+            int isThis = tls_0.field_123f4 && isCtor ? WpaIsCtorThisParam(func, entry, param) : 0;
             if ((func->symbol->flags & 0x400) || (param->flags & 2) || param->base->field_10) {
                 SbvSetBit(Known(symbol)->get_ipKillDerefParamsBv(), number);
                 SbvSetBit(Known(symbol)->get_ipRefDerefParamsBv(), number);
@@ -371,7 +375,7 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                 && SbvTestBit(Known(symbol)->get_ipNotGlobalParamsBv(), number)) {
                 if (!killed || !referenced) {
                     for (unsigned d = firstDef; d < endDef; ++d) {
-                        if (Read_killed(&tls_0.field_ec28[d]) && SbvAnyCommon(Read_killed(&tls_0.field_ec28[d]), definitions)
+                        if (State()->field_ec28[d].killed && SbvAnyCommon(State()->field_ec28[d].killed, definitions)
                             && !SbvTestBit(definitions, d)) {
                             SbvSetBit(Known(symbol)->get_ipKillDerefParamsBv(), number);
                             SbvSetBit(Known(symbol)->get_ipRefDerefParamsBv(), number);
@@ -384,22 +388,22 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                 SbvSetBit(Known(symbol)->get_ipRefDerefParamsBv(), number);
             }
 
-            // Every instruction that may define the parameter has to be a plain copy of it.
+            // Every instruction that may define the parameter has to be a plain copy of it. (SbvNextEx goes on from pos when set is 0.)
             tagSBVNEXTPOS pos;
-            for (unsigned long d = SbvNextEx(definitions, &pos); d != (unsigned long)-1; d = SbvNextEx(0, &pos)) {
+            unsigned long d;
+            for (tagBV *set = definitions; (d = SbvNextEx(set, &pos)) != (unsigned long)-1; set = 0) {
                 Tuple *t = tls_0.field_ec28[d].instr;
                 if (!t || NoRefs(t))
                     continue;
-                if (t->opcode == 0x510) {
-                    Tuple *src = t->src;
-                    if (IsRegister(src) && Read_definition(src->sym)) {
-                        Tuple *from = Read_definition(src->sym);
-                        if (from->opcode == 0x52c && from->src->kind == 2 && from->src->sym == param)
-                            continue;
-                    }
+                if (t->opcode != 0x510 || !IsRegister(t->src) || !t->src->sym->definition) {
+                    definitions = 0;
+                    break;
                 }
-                definitions = 0;
-                break;
+                Tuple *from = Read_definition(t->src->sym);
+                if (from->opcode != 0x52c || Kind(from->src) != 2 || from->src->sym != param) {
+                    definitions = 0;
+                    break;
+                }
             }
 
             if (definitions) {
@@ -410,13 +414,12 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                     SbvSetBit(tls_0.field_ecd0[number], ItfGetRealIndex(e->index));
                 }
                 if (tls_0.field_ec5c) {
-                    for (PasEntry *e = tls_0.field_ec5c->pointsTo->entries; e; e = e->next) {
-                        if (SbvAnyCommon(definitions, e->definitions)) {
+                    for (PasEntry *e = State()->field_ec5c->pointsTo->entries; e; e = e->next) {
+                        if (SbvAnyCommon(definitions, e->definitions))
                             SbvSetBit(known, e->index);
-                            if (tls_0.field_123f4 && isThis)
-                                SbvSetBit(throughThis, e->index);
-                            SbvSetBit(tls_0.field_ecd0[number], ItfGetRealIndex(e->index));
-                        }
+                        if (tls_0.field_123f4 && isThis)
+                            SbvSetBit(throughThis, e->index);
+                        SbvSetBit(tls_0.field_ecd0[number], ItfGetRealIndex(e->index));
                     }
                 }
             }
@@ -471,7 +474,8 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                     if (o->kind == 2) {
                         if (o->operandFlags & 0x100)
                             unknownKills = 1;
-                        if (IsGlobal(o->sym))
+                        volatile tagSYM *sym = o->sym;  // volatile: c2 reads the kind once for each test
+                        if (sym->kind == 7 || sym->kind == 8)
                             globalKills = 1;
                     }
                     continue;
@@ -507,7 +511,8 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                     if (o->kind == 2) {
                         if (o->operandFlags & 0x100)
                             globalKills = 1;
-                        if (IsGlobal(o->sym))
+                        volatile tagSYM *sym = o->sym;  // volatile: c2 reads the kind once for each test
+                        if (sym->kind == 7 || sym->kind == 8)
                             globalRefs = 1;
                     }
                     continue;
