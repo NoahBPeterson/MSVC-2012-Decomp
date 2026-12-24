@@ -2,7 +2,7 @@
 // elements of the wanted type, then single ones of half the size each for the bytes that are left.
 #include "expand_memory.h"
 
-// @ 0x1024c630 open
+// @ 0x1024c630 forced frame align on; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; cse L4#1 off; csplit _nextSource$2850; csplit _count$1$3030; corder _count$1$3030 < _nextSource$2850; prio x first; reg x esi; reg type$2 ecx
 Tuple *CgiMakeAlignedStringInstrConstCount(unsigned long opcode, TupleType type, Tuple *target, Tuple *source,
                                            __int64 bytes, Tuple *where, unsigned targetPas, unsigned sourcePas)
 {
@@ -11,18 +11,19 @@ Tuple *CgiMakeAlignedStringInstrConstCount(unsigned long opcode, TupleType type,
     __int64 rest = bytes % (int)type.Size();
     Tuple *count = Tuple::MakeIntConst(g_103fa5e8, bytes / size);
     Tuple *operand;
-    Tuple *nextTarget;                              // set only when bytes are left
+    Tuple *nextTarget;                              // both set only when bytes are left
     Tuple *nextSource;
     switch (opcode) {
     case 0x20c:
         operand = source;
         break;
-    case 0x20f:
-    default: {
+    case 0x20f: {
         Tuple *x = CgiSetupXVal(type, source, where);
         operand = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(x->sym, type, type.Size(), 0), x->reg);
         break;
     }
+    default:
+        __assume(0);
     }
     if (rest) {
         nextTarget = LoMakeTmpVarReg(g_103fa5e8);
@@ -60,7 +61,8 @@ Tuple *CgiMakeAlignedStringInstrConstCount(unsigned long opcode, TupleType type,
             break;
         }
         while ((size >>= 1) >= 1) {
-            TupleType part(TYBT_2, size, TYFEA_DEFAULT);
+            TupleType part;                         // assigned, not initialised: the loop keeps it in a register
+            part = TupleType(TYBT_2, size, TYFEA_DEFAULT);
             while (rest >= size) {
                 t = Tuple::MakeMultiSrc(opcode, part, nextTarget, nextSource, 0, 0, 0, Tuple::InsertBefore, where);
                 rest -= size;

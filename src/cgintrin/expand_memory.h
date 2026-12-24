@@ -10,10 +10,7 @@ enum TyFEAlign { TYFEA_DEFAULT = 0 };
 
 class TupleType {
 public:
-    union {
-        unsigned bits;
-        struct { unsigned size : 12, base : 5; };
-    };
+    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
     TupleType() {}
     TupleType(const TupleType &other) : bits(other.bits) {}
     TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
