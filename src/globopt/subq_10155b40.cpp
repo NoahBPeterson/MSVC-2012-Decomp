@@ -82,7 +82,7 @@ public:
                                 void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
     static Tuple *ReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *nw);
     static void SwapSrcs(Tuple *t);
-    static void Remove(Tuple *t);
+    static void Remove(Tuple *t, int);
     static void RemoveBranch(Tuple *t);
     static tagBLOCK *FindBlock(Tuple *t);
     static void InsertBefore(Tuple *where, Tuple *t);
@@ -142,7 +142,7 @@ static __forceinline Tuple *NextLabelOrInstr(Tuple *t)
     return 0;
 }
 
-// @ 0x10155b40 open 95% regalloc:
+// @ 0x10155b40 forced 0,1,2,3,4,5,7,8,9,10,11,16,17,19,20,21,23,24,22,26,27,29,74,75,28,30,31,32,33,34,37,38,39,40,41,42,43,45,46,47,48,49,50,51,52,54,55,56,6,18,35,36,44,59,60,63,64,65,66,67,68,70,72,73,25,61,62,53,69,57,58/12,13,14,15,71; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg _s$1 ecx; reg _c2$2#1 eax; reg _c2$1#3 ecx; reg _next2$1#1 edx; reg _next2$1#2 ecx; prio _k2$1 last; reg _k2$1#1 ecx; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 int GoptRangeCmpFold(Tuple *cmp, tagFUNC *f)
 {
     if (tls_100.foldMode == 1)
@@ -190,16 +190,18 @@ int GoptRangeCmpFold(Tuple *cmp, tagFUNC *f)
         return 0;
 
     Tuple *s2 = cmp2->src;
-    Tuple *k2 = s2->next;
+    Tuple *next2 = s2->next;
+    Tuple *k2;
     int swapped2;
     if (s2->kind == TK_ICONST) {
-        if (Tuple::CmpLeafs(k2, x))
+        if (Tuple::CmpLeafs(next2, x))
             return 0;
         k2 = s2;
         swapped2 = 1;
     } else {
-        if (k2->kind != TK_ICONST || Tuple::CmpLeafs(s2, x))
+        if (next2->kind != TK_ICONST || Tuple::CmpLeafs(s2, x))
             return 0;
+        k2 = next2;
         swapped2 = 0;
     }
     __int64 c2 = k2->value;
@@ -263,7 +265,7 @@ int GoptRangeCmpFold(Tuple *cmp, tagFUNC *f)
     cmp->type = TupleType(TY_UNSIGNED, (unsigned short)cmp->type.bits & 0xfff, TY_ALIGN_0);
     br1->cc = 4;                                    // above
     GoptDeleteFlowArc(Tuple::FindBlock(br2), Tuple::FindBlock(lab2), f, 0);
-    Tuple::Remove(cmp2);
+    Tuple::Remove(cmp2, 0);
     Tuple::RemoveBranch(br2);
     GoptRehashLexicalHelper(cmp, 0, 0, 0, 0);
     GoptRehashLexicalHelper(sub, 0, 0, 0, 0);
