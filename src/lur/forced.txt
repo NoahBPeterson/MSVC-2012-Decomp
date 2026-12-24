@@ -80,6 +80,7 @@ lur/unrolldo.cpp  ?LurUnrollDoLoop@@YIHPAUtagLOOP@@PAUtagLUR@@PAUtagFUNC@@@Z  10
 lur/canremove.cpp  ?LurCanRemoveEntireLoop@@YIHPAUtagLOOP@@@Z  10172da0  0,5,6,7,1,2,3,4,9,11,8,10; frame align pad
 lur/stride_t113.cpp  ?LurLinearStrideOverhead@@YIHPAVTuple@@PAUtagLOOP@@@Z  10172e00  0,1,2,6,7,9,3,4,5,8
 lur/divisable.cpp  ?LurDivisableFixedTrip@@YIHPAUtagLOOP@@H@Z  10172e60  copyprop L4#1 off; copyprop L4#5 off
+lur/unrollloop_t120.cpp  ?LurCompletelyUnrollLoop@@YIXPAUtagLOOP@@_J@Z  10172e90  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,23,24,25,26,27,28,29,30,31,32,33,38,20,34,35,36,37,21/22; speed off; shrinkwrap off; counts entry=1000 fill L8#1=300/700 L8#2=0/700 L11#1=1000/0 L26#1=0/1000 L31#1=1000/3000; prio _copy$1 last; prio _tail$1 last; conv ?PogoLurUnrollFixed@@YIXPAUtagLOOP@@HPAVTuple@@@Z dead=2; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?LurRemoveExtraPrefetches@@YIXPAUtagLOOP@@PAVTuple@@HH@Z dead=0,3
 lur/small.cpp  ?LurTieDupToOriginal@@YIXPAVTuple@@0@Z  101730c0  0,4,1,2,3,5
 lur/removeprefetch.cpp  ?LurRemoveExtraPrefetches@@YIXPAUtagLOOP@@PAVTuple@@HH@Z  101730e0  0,1,2,3,15,16,4/5,6,7,8,9,10,11,12,13,14; speed off; counts entry=0 fill; shrinkwrap off
 lur/copy.cpp  ?LurDeriveBottomOfCopy@@YIPAVTuple@@PAV1@@Z  10173130  0,2,1,3
