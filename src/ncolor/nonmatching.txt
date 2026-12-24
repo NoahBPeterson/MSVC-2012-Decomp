@@ -10,18 +10,14 @@
 100c7120  open  85% frame: the original reserves a padding slot. With frame align pad the save of last in ebx and the split of the clamp tests still differ
 100c78d0  open  93% regalloc: the original keeps pos in edi and the TLS base in ebx. With p set inside `if (extra && reg->kind == 1)` and the base coloured after the offsets (prio t282 16) only the null test of extra differs, a register for the memory operand
 100c8860  open  82% regalloc: range cursor and output index spill differently
-100c8a70  open  90% regalloc: the original saves esi after the type test and keeps start in it across three calls. This build saves esi up front, reloads start and uses esi for the register overlap checks.
 100c8ef0  open  90% regalloc: the original keeps the range in edi and its start in ecx. The build uses esi for the range and saves edi after the null check.
-100c9120  open  82% regalloc: the build hoists the TLS table and limit, while the original keeps the TLS base at ebp-4 and the row offset in ebx.
 100c9ee0  open  93% regalloc: the build keeps the multiple flag in esi and spills the list node. The original keeps the node in ebx and the output base in esi.
 100cabf0  open  91% regalloc: the original keeps the lifetime in edi and region in esi. This build uses ebx and edi, and keeps the single-load test in the hot path.
 10108100  open  91% regalloc: even with frame alignment and block order the head and previous range share edi instead of separate registers
 10108870  open  84% frame: align on restores the 0x2c frame but the first vector stays in esi instead of ebx and lock setup remains inline
 10108c80  open  93% frame: the original aligns the stack to eight and carries the end in edi through the two allocations
-1017a870  open  93% regalloc: with x in edx two things differ: the original loads the kind again for the second kind test, and at the end of the list it keeps the thread's base in memory and adds the offset again at each loop test
 10186880  open  92% regalloc: the work-list block number stays in esi, spilling the vector. The original keeps the vector in esi and uses a stack slot for the number.
 10188ac0  open  90% regalloc: the original keeps dest in edx and the head in edi. With dest first in the allocation order the loop still hoists the TLS slot table address and reverses base and index.
 1018d6a0  open  79% regalloc: the original keeps out in esi and count in edi, reloading TLS for each single-block boundary check. Here count spills and the checks share a slot table load.
 10190e50  open  79% regalloc: the original holds the TLS base in edi and the range in esi. This build saves edi later and keeps the block map in ebx across the list scans.
-101a5750  open  87% layout: definition and use loop order, TLS base registers and cold destination fixup differ
 10221640  open  95% regalloc: the numbering loop keeps the thread state in ebx and position in edi where the original uses edi and ebx. Set iteration and branch order also differ.
