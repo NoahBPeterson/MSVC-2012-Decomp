@@ -68,14 +68,16 @@ void SymSetAddrTaken(tagSYM *);
 tagUSERSCOPELIST *ItfPushNestedLocals(tagUSERSCOPELIST *, Tuple *);
 int ItfSymIsInScopes(tagUSERSCOPELIST *, tagSYM *);
 
-// @ 0x1018acd0 open 91% regalloc: with a measured profile (outer loop unrotated, bi@9.0=0:0:0), speed off, t ebx, depth eax, scopes ecx and scopes and last in the lower stack slots, only the reload of last differs: the original loads it after the operand loops and after ItfPushNestedLocals, ours once at the end of the loop
+CHECKED_READ(kind)
+
+// @ 0x1018acd0 forced 0,3,4,66,5,13,21,65,22,23,24,25,26,45,46,47,48,49,50,62,63,64,28,29,30,31,33,34,35,37,38,40,44,41,43,36,52,53,54,55,57,58,59,61,6,12,14,17,18,19,20,7,10,11,67,15,16,56,1,2,8,9,27,42,51/32,39,60; frame align pad; speed off; reg _depth$1 eax; reg _scopes$1 ecx; reg _t$1 ebx; corder _scopes$1 < _depth$1; prio _depth$1 17
 void __fastcall ProcessEhAliasing(Tuple *first, Tuple *last, int, int doSrc, int flag, int doScopes)
 {
     tagUSERSCOPELIST *scopes = 0;
     int isLabelEnd = last && last->kind == KIND_LABEL;
     int depth = 0;
     for (Tuple *t = first; t != last; t = t->next) {
-        if (isLabelEnd && t->kind == KIND_LABEL) {
+        if (isLabelEnd && Read_kind(t) == KIND_LABEL) {
             Tuple *p = t->dst;
             while (p && p != last)
                 p = p->next;
@@ -83,16 +85,12 @@ void __fastcall ProcessEhAliasing(Tuple *first, Tuple *last, int, int doSrc, int
                 return;
         }
         if (doScopes) {
-            if (t->opcode == 0x598) {
-                if (t->field_28) {
-                    ++depth;
-                    scopes = ItfPushNestedLocals(scopes, t);
-                }
-            } else if (t->opcode == 0x599) {
-                if (t->field_28 && depth > 0) {
-                    --depth;
-                    scopes = scopes->next;
-                }
+            if (t->opcode == 0x598 && t->field_28) {
+                ++depth;
+                scopes = ItfPushNestedLocals(scopes, t);
+            } else if (t->opcode == 0x599 && t->field_28 && depth > 0) {
+                --depth;
+                scopes = scopes->next;
             }
         }
         if (!(t->flags & TUPLE_IS_INSTR))

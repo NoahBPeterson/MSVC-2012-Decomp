@@ -18,7 +18,7 @@ static __forceinline unsigned RegNumber(tagSYM *sym)
     return ((RegSymbol *)sym)->info->number;
 }
 
-// @ 0x10074bf0 open 95% layout: with t in edi and result in ecx only the block order is left, and one test: below opcode 0x14c the original compares with 0x13e before 0x118 and 0x11a, which no order of the cases, counts or ltcg gave
+// @ 0x10074bf0 open 95% layout: with t in edi and result in ecx only the block order is left, and one test: below opcode 0x14c the original compares with 0x13e before 0x118 and 0x11a, which no order of the cases, counts or ltcg gave; switch counts and value histograms in the forced profile do not change the order in which 0x13e is tested
 int __fastcall MscCanReplaceMemWithReg(Tuple *t, Tuple *use, tagSYM *reg, int isReg)
 {
     if (t->opcode == 0 || (unsigned)t->opcode >= 0x4f5)
