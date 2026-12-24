@@ -1,10 +1,10 @@
 // build: /GS
-// Late-global value table, hash-table entry for assertions, and initial-value lookup: three
-// functions of the global optimiser's symbol machinery.
+// Late-global value table and hash-table entry for assertions: two functions of the global
+// optimiser's symbol machinery.
 #include "tuple.h"
 
 // ---------------------------------------------------------------------------------------------------
-// Types of the symbols, as the three objects use them.  One definition serves all three: the
+// Types of the symbols, as the two objects use them.  One definition serves both: the
 // fields they read do not overlap, except where a union is noted.
 
 #pragma pack(push, 1)
@@ -371,136 +371,4 @@ tagSYM *__fastcall HshEnterAssertion(unsigned long key, TupleType type, Tuple *a
     if (symB)
         addKillAndDependent<false>(symB, entrySym);
     return entrySym;
-}
-
-// ---------------------------------------------------------------------------------------------------
-// globopt.obj: the initial value of a copy, looked up in the assignment entries of a symbol.
-#include "real_constant.h"
-
-#pragma pack(push, 1)
-struct tagSSRENTRY {
-    int kind;                                       // 0x00
-    tagSSRENTRY *next;                              // 0x04
-    int field_8;                                    // 0x08
-    unsigned short field_c;                         // 0x0c
-    unsigned short field_e;                         // 0x0e
-    signed char field_10;                           // 0x10
-    char pad_11[0x1a - 0x11];
-    int field_1a;                                   // 0x1a
-};
-#pragma pack(pop)
-
-extern s_realt Flzero;
-extern const unsigned long SymAddressOpcode[];      // ?SymAddressOpcode@@3QBKB
-extern const unsigned short g_10027cc0[];
-extern "C" unsigned long __security_cookie;
-extern "C" void __cdecl __security_check_cookie(unsigned long);
-extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
-__declspec(noreturn) void __fastcall assert(const unsigned short *msg, int line);
-
-tagSYMBOL *__fastcall SsrInitSymLookup(tagFUNC *func, tagSYMBOL *symbol, int a);
-tagSYM *__fastcall SSGetBESym(tagSYMBOL *symbol);
-tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *symbol);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *a, unsigned long b, TupleType type, long c);
-tagSYM *__fastcall MscFloatConst(Tuple *t, bool b);
-
-// A constant tuple of the given type, read from n bytes at data.
-static __forceinline Tuple *makeConstant(TupleType type, const void *data, unsigned n, tagSYM *sym)
-{
-    unsigned base = (type.bits >> 12) & 0x1f;
-    if (((1 << base) & 0x1e) != 0)
-        return Tuple::MakeIntConst(type, *(__int64 *)data);
-    s_realt r;
-    if ((type.bits & 0xfff) == 4)
-        r.value = *(const float *)data;
-    else
-        r.value = *(const double *)data;
-    r.precision = (short)n;
-    Tuple *t = Tuple::MakeFloatConst(type, &r);
-    if (sym->field_b & 0x80)
-        MscFloatConst(t, false);
-    return t;
-}
-
-// @ 0x1012d020 open 83% regalloc: eight bytes more frame than the original, and accumulated is spilled where the original keeps it in ebx
-Tuple *__fastcall GoptFindCopyInitValue(tagFUNC *func, tagSYM *sym, TupleType type, int flag)
-{
-    tagSYMBOL *symbol = sym->root->symbol;
-    if (!symbol)
-        return 0;
-    if (symbol->field_34 == 1 && ((symbol->field_3f >> 1) & 7) == 6) {
-        unsigned base = (type.bits >> 12) & 0x1f;
-        if (base == 5)
-            return Tuple::MakeFloatConst(type, &Flzero);
-        if (((1 << base) & 0x1e) == 0)
-            return 0;
-        return Tuple::MakeIntConst(type, 0);
-    }
-    if ((symbol->field_20 & 0x480) == 0)
-        return 0;
-    unsigned base = (type.bits >> 12) & 0x1f;
-    if (((1 << base) & 0x1e) == 0 && base != 5)
-        return 0;
-    if (flag != 0 && !(sym->field_b & 0x80))
-        return 0;
-    tagSSRENTRY *entry = (tagSSRENTRY *)symbol->field_37;
-    if (!entry)
-        return 0;
-    if (entry->kind != 0)
-        return 0;
-    int delta = sym->offset - sym->root->offset;
-    unsigned size = sym->size;
-    int accumulated = 0;
-    for (entry = entry->next; entry; entry = entry->next) {
-        switch (entry->kind) {
-        case 1: {
-            int count = entry->field_1a;
-            while (count > 0) {
-                if (accumulated <= delta &&
-                    entry->field_c + accumulated >= size + delta) {
-                    int within = delta - accumulated;
-                    if (entry->field_8 == 6) {
-                        unsigned width = entry->field_c;
-                        if (width <= within)
-                            assert(g_10027cc0, 0x28de);
-                        unsigned n = width - within;
-                        if (n > 8)
-                            n = 8;
-                        char buf[8];
-                        memcpy(buf, (const char *)entry->field_e + within, n);
-                        return makeConstant(type, buf, n, sym);
-                    }
-                    return makeConstant(type, (char *)entry + 0xe + within, 8, sym);
-                }
-                accumulated += entry->field_c;
-                --count;
-            }
-            continue;
-        }
-        case 2:
-            if (accumulated == delta && sym->size == entry->field_10) {
-                tagSYMBOL *found = SsrInitSymLookup(func, symbol, entry->field_8);
-                if (!SSGetBESym(found) && tls_0.field_ebc0 != 0)
-                    break;
-                if (found->field_34 == 4)
-                    return 0;
-                tagSYM *userVar = SymMakeUserVar(found);
-                int id = entry->field_c;
-                if (id < 0)
-                    return 0;
-                if (id != 0)
-                    userVar = SymMakeEquiv(userVar, sym->size, sym->type, id);
-                return Tuple::MakeDataAddr(SymAddressOpcode[userVar->storage], userVar);
-            }
-            break;
-        case 8:
-        case 14:
-            accumulated += entry->field_8;
-            continue;
-        default:
-            break;
-        }
-        accumulated += entry->field_10;
-    }
-    return 0;
 }

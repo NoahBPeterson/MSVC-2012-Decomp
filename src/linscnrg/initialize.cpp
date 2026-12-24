@@ -1,6 +1,7 @@
 // build: /O2
 // Set up linear scan's instruction arrays and one interval for each distinct virtual register.
 #include "tuple.h"
+#include "accessors.h"
 // Inlined operations on the sparse bit vectors from bitvect/storage.h.
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -19,7 +20,6 @@ struct tagBV {
     unsigned bitCount : 24;
 };
 struct VectorPools { char pad_0[0x5c0]; tagBV *vectors[47]; };
-extern __declspec(thread) VectorPools tls_8;
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 
@@ -66,7 +66,9 @@ struct tagSBVNEXTPOS {
 extern const BitWord BIT_clear_masks[];
 extern unsigned RegAttrib[];
 struct ThreadState {
-    char pad_0[0xed34];
+    char pad_0[8];
+    VectorPools pools;
+    char pad_684[0xed34 - 8 - sizeof(VectorPools)];
     int physicalDefs;
     int instructionCount;
     Tuple **instructions;
@@ -133,26 +135,36 @@ static __forceinline unsigned long nextBit(tagSBVNEXTPOS *pos)
         pos->remaining = pos->node->bits;
     }
     unsigned long word = (unsigned long)pos->remaining;
-    unsigned long base = 0;
+    unsigned long half = 0;
     if (!word) {
         word = (unsigned long)(pos->remaining >> 32);
-        base = 32;
+        half = 32;
     }
     unsigned long bit;
     if (!_BitScanForward(&bit, word))
         return ~0UL;
-    bit += base + pos->node->firstBit;
+    bit = pos->node->firstBit + (bit + half);
     pos->remaining &= BIT_clear_masks[bit & 63];
     return bit;
 }
 
+static __forceinline VectorPools *getState()
+{
+    VectorPools *state = &tls_0.pools;
+    __assume(state != 0);
+    return state;
+}
+
+CHECKED_READ(kind)
+CHECKED_READ(reg)
+
 // An existing register assignment is eligible only when it names a machine register.
 static __forceinline bool hasMachineRegister(Tuple *dst)
 {
-    return dst->kind == KIND_REG && dst->reg && dst->reg->kind == 1;
+    return Read_kind(dst) == KIND_REG && Read_reg(dst) && Read_reg(dst)->kind == 1;
 }
 
-// @ 0x100911b0 open 92% regalloc: the build still passes the unused bool to FgBuildFlowGraphMinimal, delays saving edi and keeps the destination in edi instead of ebx
+// @ 0x100911b0 open 94% layout: with the unused bool of FgBuildFlowGraphMinimal dead, shrinkwrap off and about fifteen registers forced, what is left is the loop over the words of a sparse set, which c2 rotates here and not in the original (counts that make it cold stop that, but then the registers change), and the order of old and mask in the 64-bit or
 void LsraInitialize(tagFUNC *func)
 {
     // The target omits the unused bool. Use the same source argument as fg/natloop.cpp.
@@ -175,7 +187,7 @@ void LsraInitialize(tagFUNC *func)
             continue;
         ++tls_0.instructionCount;
         for (Tuple *dst = t->dst; dst; dst = dst->next) {
-            if (dst->kind == KIND_REG && (!dst->reg || hasMachineRegister(dst))) {
+            if (Read_kind(dst) == KIND_REG && (!Read_reg(dst) || hasMachineRegister(dst))) {
                 tagSYM *sym = dst->sym;
                 if (sym->kind == 1) {
                     if (!(RegAttrib[sym->number] & 2))
@@ -197,8 +209,9 @@ void LsraInitialize(tagFUNC *func)
         }
     }
     SbvFreeList(seen);
-    seen->nextFree = tls_8.vectors[seen->pool];
-    tls_8.vectors[seen->pool] = seen;
+    int pool = seen->pool;
+    seen->nextFree = getState()->vectors[pool];
+    getState()->vectors[pool] = seen;
 
     for (tagSYM *sym = tls_0.symbols; sym; sym = sym->next) {
         sym->index = 0;

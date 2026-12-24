@@ -79,21 +79,6 @@ void RdrInsertPrelist(tagTUPSTACK *stack)
     Tuple::Free(head);
 }
 
-extern TupleType g_103ea4cc, g_103ea4bc;
-Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);
-TupleType type_aryth(TupleType, TupleType);
-Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);
-
-// @ 0x10164be0 open 92% schedule: only the padding (forced: frame align pad) and the first load of *stack differ; it stays behind the store of the type argument, which the link knows not to alias (the one caller, RdrGetTuples, passes the address of a local)
-void RdrUnaryOp(tagTUPSTACK **stack, unsigned long opcode)
-{
-    TupleType type;
-    Tuple *src = RdrTopStackDst(*stack, 0, g_103ea4cc);
-    type = type_aryth(src->type, g_103ea4bc);
-    RdrAddCvts(&src, type, &(*stack)->tail);
-    (*stack)->tail = Tuple::MakeTmpUnary(opcode, src->type, src, Tuple::InsertListAfter, (*stack)->tail);
-}
-
 enum p1opcodes_e { Compare31 = 31, Compare32, Compare33, Compare34, Compare35 };
 void RdrBinaryOp(tagTUPSTACK **, unsigned long, int);
 struct ComparisonFlags {

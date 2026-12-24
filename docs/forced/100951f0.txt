@@ -1,0 +1,11 @@
+# PrepareInlinee (0x100951f0), src/inline/savant_b69.cpp: with these c2force lines the function is byte-exact.
+# counts: a made-up profile, with nothing chosen but that there is one. conv: arguments the callees do not read.
+conv ?InlAllocaRelatedChecks@@YIHPAUtagFUNC@@PAUtagSYMBOL@@HHH@Z dead=0
+conv ?postprocess_CxxEH@@YIXPAUtagFUNC@@H@Z dead=1
+frame ?PrepareInlinee@@YIHPAUtagFUNC@@0PAUtagCANDIDATES@@PAJHHHH@Z align pad
+counts ?PrepareInlinee@@YIHPAUtagFUNC@@0PAUtagCANDIDATES@@PAJHHHH@Z entry=1000 fill
+speed ?PrepareInlinee@@YIHPAUtagFUNC@@0PAUtagCANDIDATES@@PAJHHHH@Z off
+reg ?PrepareInlinee@@YIHPAUtagFUNC@@0PAUtagCANDIDATES@@PAJHHHH@Z _cand$1#1 ecx
+reg ?PrepareInlinee@@YIHPAUtagFUNC@@0PAUtagCANDIDATES@@PAJHHHH@Z _entry$1 ecx
+reg ?PrepareInlinee@@YIHPAUtagFUNC@@0PAUtagCANDIDATES@@PAJHHHH@Z _target$1 ecx
+reg ?PrepareInlinee@@YIHPAUtagFUNC@@0PAUtagCANDIDATES@@PAJHHHH@Z _node$1 esi

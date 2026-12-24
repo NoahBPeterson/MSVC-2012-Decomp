@@ -1,5 +1,8 @@
 // SSA partially-available and pop peepholes (ssa_alias.obj, 17.00.61030).
+// build: /O2
 // Tuple, block and thread-state layouts are read off the code of that build.
+
+#include <intrin.h>
 
 struct tagBLOCK;
 struct tagFUNC;
@@ -80,78 +83,118 @@ struct tagSYM {
 
 extern const unsigned long RegAttrib[];
 
-// Thread-local state; the compiler reaches it at +8 of the thread block.
+// Thread-local state from offset 8 of the thread's block on.
 struct SsaTls {
-    char pad_114c8[0x114c8];
-    int partialMode;                                   // 0x114c8
+    char pad_0[0x114c0];
+    int partialMode;                                   // 0x114c0
 };
-extern __declspec(thread) char tls_block[];
-#define TLS ((SsaTls *)(tls_block + 8))
+extern __declspec(thread) SsaTls tls_8;
 
 void __fastcall SsaPotentialPRE(Tuple *t1, Tuple *t2);
 
-// @ 0x1008eb30 open 81% regalloc: the logic is all reconstructed, but the profiled build keeps block, first and next in stack slots (frame 0x10) and recomputes the kind masks, where this build keeps them in registers; the tls state is also reached at +8 there
+// The masks of a kind, returned by value: that keeps the original's `and eax, ...` before the jump.
+static __forceinline unsigned IsSymbolLeaf(unsigned char kind)
+{
+    unsigned mask = (1u << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline unsigned IsMemoryLeaf(unsigned char kind)
+{
+    unsigned mask = (1u << kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline unsigned IsLeaf(unsigned char kind)
+{
+    unsigned mask = (1u << kind) & 0xffe;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// A symbol or a memory operand that SSA renames: anything but a register the target keeps for itself.
+static __forceinline bool IsRenamedLeaf(Tuple *leaf)
+{
+    unsigned char kind = leaf->kind;
+    if (!IsSymbolLeaf(kind)) {
+        unsigned char again = kind;
+        __assume(again != 0xff);
+        if (!IsMemoryLeaf(again))
+            return false;
+    }
+    if (kind == 1) {
+        tagSYM *reg = (tagSYM *)leaf->field_28;
+        if (reg && reg->kind == 1 && (RegAttrib[reg->field_20] & 4))
+            return false;
+    }
+    return true;
+}
+
+static __forceinline bool IsCandidate(Tuple *t)
+{
+    if (t->kind == 0x15 && t->opcode == 0x555)
+        return false;
+    int op = t->opcode;
+    if (op != 0x577) {
+        if (op == 0x547 || op == 0x54e || op == 0x54d || op == 0x54c)
+            return false;
+        if (t->kind == 0x14 && op != 0x574 && op != 0x58f && op != 0x583 && op != 0x571 && op != 0x56f && op != 0x573)
+            return false;
+    }
+    SsaTls *state = &tls_8;
+    __assume(state != 0);
+    return !(state->partialMode && t->field_25 == 0x12);
+}
+
+// @ 0x1008eb30 forced 0,1,2,3,4,6,7,8,9,10,11,18,19,20,21,23,29,30,32,33,37,39,40,41,42,45,46,47,48,54,55,56,57,58,22,27,28~,24,25,26,43,44,34,35,36,12,13,14,15,16,17,5~,38,31/49,50,51,52,53; copyprop L10#25 off; copyprop L9#6 off; prio _t$1 1; reg _t$1 edi; reg _first$1 ebx; reg _prev$1 edx; reg _def$1 ebx; reg _block$1 ecx; reg t583 eax
 void __fastcall SsaGoptPartial(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
         Tuple *first = block->first;
-        for (Tuple *t = block->last->prev; t != first; t = t->prev) {
-            if (!(t->flags & 1))
-                continue;
-            if (t->kind == 0x15) {
-                if (t->opcode == 0x555)
-                    continue;
-            }
-            if (t->opcode != 0x577) {
-                if (t->opcode == 0x547 || t->opcode == 0x54e || t->opcode == 0x54d || t->opcode == 0x54c)
-                    continue;
-                if (t->kind == 0x14) {
-                    unsigned long op = t->opcode;
-                    if (op != 0x574 && op != 0x58f && op != 0x583 && op != 0x571 && op != 0x56f && op != 0x573)
-                        continue;
-                }
-            }
-            if (TLS->partialMode && t->field_25 == 0x12)
+        Tuple *prev;
+        for (Tuple *t = block->last->prev; t != first; t = prev) {
+            prev = t->prev;
+            if (!(t->flags & 1) || !IsCandidate(t))
                 continue;
             for (Tuple *src = t->src; src; src = src->next) {
-                unsigned char kind = src->kind;
-                if ((1u << kind) & 6) {
-                    if (kind == 1) {
-                        tagSYM *u = (tagSYM *)src->field_28;
-                        if (u && u->kind == 1 && (RegAttrib[u->field_20] & 4))
-                            continue;
-                    }
-                } else if (!((1u << kind) & 0x60) && !(t->opcode == 0x529 && kind == 7)) {
+                if (!IsRenamedLeaf(src) && (t->opcode != 0x529 || src->kind != 7))
                     continue;
-                }
-                Tuple *p = src->prev;
-                if (p) {
-                    if ((src->field_14 & 3) == 1)
-                        SsaPotentialPRE(src, p->prev);
-                    else if (((1u << p->kind) & 0xffe) && (p->field_14 & 3) == 1) {
-                        Tuple *q = p->prev;
-                        if (q && q->kind != 0x17)
-                            q = q->prev;
-                        SsaPotentialPRE(p, q);
+                Tuple *def = src->prev;
+                if (def) {
+                    if ((src->field_14 & 3) == 1) {
+                        SsaPotentialPRE(src, def->prev);
+                    } else {
+                        if (IsLeaf(def->kind) && (def->field_14 & 3) == 1) {
+                            Tuple *last = def->prev;
+                            if (last && last->kind != 0x17)
+                                SsaPotentialPRE(def, last->prev);
+                        }
+                        if (!(src->prev->field_14 & 3))
+                            src->prev = src->prev->prev;
                     }
-                    if ((src->prev->field_14 & 3) == 0)
-                        src->prev = src->prev->prev;
                 }
-                Tuple *d = src->prev;
-                if (d && (d->field_14 & 3) == 2) {
-                    Tuple *q = d->prev;
-                    if (q && q->opcode == 0x529 && q->field_24_byte)
-                        src->prev = 0;
+                Tuple *phi = src->prev;
+                if (phi && (phi->field_14 & 3) == 2) {
+                    Tuple *copy = phi->prev;
+                    if (copy && copy->opcode == 0x529) {
+                        unsigned char live = copy->field_24_byte;
+                        __assume(copy != 0);
+                        if (live)
+                            src->prev = 0;
+                    }
                 }
             }
-            int def = t->field_14;
-            if (def & 3)
-                continue;
-            if (def) {
-                Tuple *p = (Tuple *)def;
-                if ((p->field_14 & 3) == 2) {
-                    Tuple *q = p->prev;
-                    if (q && q->opcode == 0x529 && q->field_24_byte)
+            int state = t->field_14;
+            if (!(state & 3) && state) {
+                Tuple *phi = (Tuple *)state;
+                if ((phi->field_14 & 3) == 2) {
+                    Tuple *copy = phi->prev;
+                    if (copy && copy->opcode == 0x529 && copy->field_24_byte)
                         t->field_14 = 0;
                 }
             }
@@ -175,144 +218,106 @@ struct tagOPTRENAME {
 
 tagOPTRENAME *__fastcall SsaGoptPopDef(Tuple *a, Tuple *b, tagBLOCK *block);
 tagOPTRENAME *__fastcall SsaGoptPopAliased(Tuple *t, tagBLOCK *block);
-tagOPTRENAME *__fastcall SsaGoptPopTup(Tuple *t, int cls);
+tagOPTRENAME *__fastcall SsaGoptPopTup(Tuple *t, tagBLOCK *block);
 tagOPTRENAME *__fastcall SsaGoptProbeTos(Tuple *t, tagBLOCK *block);
 
-// The candidate test every SSA peephole walk shares: not a label, not one of the
-// opcodes that carry no definition, and not a memory operand to ignore.
-static __forceinline int SsaIsPeepholeCandidate(Tuple *t)
+// As IsCandidate, with the byte at 0x25 read into a register first, as the original does here.
+static __forceinline bool IsPoppable(Tuple *t)
 {
     if (t->kind == 0x15 && t->opcode == 0x555)
-        return 0;
-    if (t->opcode != 0x577) {
-        if (t->opcode == 0x547 || t->opcode == 0x54e || t->opcode == 0x54d || t->opcode == 0x54c)
-            return 0;
-        if (t->kind == 0x14) {
-            unsigned long op = t->opcode;
-            if (op != 0x574 && op != 0x58f && op != 0x583 && op != 0x571 && op != 0x56f && op != 0x573)
-                return 0;
-        }
+        return false;
+    int op = t->opcode;
+    if (op != 0x577) {
+        if (op == 0x547 || op == 0x54e || op == 0x54d || op == 0x54c)
+            return false;
+        if (t->kind == 0x14 && op != 0x574 && op != 0x58f && op != 0x583 && op != 0x571 && op != 0x56f && op != 0x573)
+            return false;
     }
-    return 1;
+    SsaTls *state = &tls_8;
+    __assume(state != 0);
+    if (!state->partialMode)
+        return true;
+    unsigned char kind = t->field_25;
+    _ReadWriteBarrier();
+    if (kind == 0x12)
+        return false;
+    return true;
 }
 
-// Whether an operand of the instruction being popped may be popped itself.
-static __forceinline int SsaGoptPopOperandCandidate(Tuple *p)
+// Whether nothing else can reach the value an operand names: a register, or a scalar whose address is not taken.
+static __forceinline bool IsUnaliased(Tuple *t)
 {
-    unsigned mask = 1u << p->kind;
-    if (mask & 6) {
-        if (((tagSYM *)p->field_24)->field_18 && p->kind != 1)
-            return 0;
-    } else if (!(mask & 0x60))
-        return 0;
-    if (p->kind == 1) {
-        tagSYM *u = (tagSYM *)p->field_28;
-        if (u && u->kind == 1 && (RegAttrib[u->field_20] & 4))
-            return 0;
-    }
-    return 1;
-}
-
-// The cold half of the pop check: the symbol an operand refers to must be
-// ready to go (a phi base with nothing left, or a plain scalar operand).
-static __forceinline int SsaGoptPopSymReady(Tuple *t)
-{
+    if (NoCodeGenPass.v)
+        return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->field_44 & 4));
+    if (t->kind == 1)
+        return true;
+    if (t->kind != 2)
+        return false;
     tagSYM *sym = (tagSYM *)t->field_24;
     if (((tagSYM *)sym->field_c)->field_10)
-        return 0;
-    unsigned char kind = sym->kind;
-    if (!(kind == 3 || kind == 4 || kind == 5 || kind == 6))
-        return 0;
-    if (!(sym->field_9 & 2))
-        return 0;
-    if (sym->field_a & 0x80)
-        return 0;
-    return 1;
+        return false;
+    if (sym->kind != 3 && sym->kind != 4 && sym->kind != 5 && sym->kind != 6)
+        return false;
+    return !(sym->field_9 & 2) || !(sym->field_a & 0x80);
 }
 
-// @ 0x10169490 open 85%
+// @ 0x10169490 forced 0,1,2,4,5,6,7,8,9,16,17,20,22,23,24,25,27,28,30,31,32,34,35,36,37,40,41,76,77,26~,21,39,33~,10,11,12,13,14,15,18,42,43,44,49,50,29,59,60,65,66,74,75,3~,45,46/19,38,47,48,51,52,53,54,55,56,57,58,61,62,63,64,67,68,69,70,71,72,73; conv ?SsaGoptPopDef@@YIPAUtagOPTRENAME@@PAVTuple@@0PAUtagBLOCK@@@Z dead=0,2; conv ?SsaGoptPopAliased@@YIPAUtagOPTRENAME@@PAVTuple@@PAUtagBLOCK@@@Z dead=1; conv ?SsaGoptPopTup@@YIPAUtagOPTRENAME@@PAVTuple@@PAUtagBLOCK@@@Z dead=1; conv ?SsaGoptProbeTos@@YIPAUtagOPTRENAME@@PAVTuple@@PAUtagBLOCK@@@Z dead=1; prio _t$1 1; reg _t$1 esi; prio _prev$1 2; reg _prev$1 ebx; reg _dst$1 edi; prio _def$1 3; reg _def$1 edx; reg _first$1 ebx; reg _cls$1 edi; reg _tos$1 eax; frame align pad; reg t630 eax; slot _savedSymbol$8582 -4; slot _savedBit$8579 -8; slot _cls$1$8752 -12
 void __fastcall SsaOptPop(tagBLOCK *block, SSACLASS cls)
 {
     Tuple *first = block->first;
-    for (Tuple *t = block->last->prev; t != first; t = t->prev) {
-        tagOPTRENAME *def;
-        if (!(t->flags & 1) || !SsaIsPeepholeCandidate(t)) {
-            if (t->kind != 0x15 || t->opcode != 0x555)
+    Tuple *prev;
+    for (Tuple *t = block->last->prev; t != first; t = prev) {
+        prev = t->prev;
+        if (!(t->flags & 1) || !IsPoppable(t)) {
+            unsigned char kind = t->kind;
+            _ReadWriteBarrier();   // the original compares the register, not the memory
+            if (kind != 0x15 || t->opcode != 0x555)
                 continue;
-        } else if (TLS->partialMode && t->field_25 == 0x12) {
-            continue;
         }
+        tagOPTRENAME *def;
         if (cls == SSA_ALIASED) {
             def = SsaGoptPopAliased(t, block);
         } else if (cls == SSA_OTHER) {
             def = 0;
-            for (Tuple *p = t->dst; p; p = p->next) {
-                unsigned mask = 1u << p->kind;
-                int m6 = mask & 6;
-                if (m6) {
-                    if (((tagSYM *)p->field_24)->field_18 && p->kind != 1)
+            for (Tuple *dst = t->dst; dst; dst = dst->next) {
+                // volatile: the original keeps both on the stack and reads them back for the second test
+                unsigned char kind = dst->kind;
+                unsigned bit = 1u << kind;
+                unsigned savedBit;
+                *(volatile unsigned *)&savedBit = bit;
+                unsigned symbol = bit & 6;
+                volatile unsigned savedSymbol = symbol;
+                if (symbol) {
+                    if (((tagSYM *)dst->field_24)->field_18 && kind != 1)
                         continue;
-                } else if (!(mask & 0x60)) {
+                    symbol = savedSymbol;
+                }
+                _ReadWriteBarrier();
+                if (!symbol && !(savedBit & 0x60))
                     continue;
-                }
-                if (p->kind == 1) {
-                    tagSYM *u = (tagSYM *)p->field_28;
-                    if (u && u->kind == 1 && (RegAttrib[u->field_20] & 4))
+                if (kind == 1) {
+                    tagSYM *reg = (tagSYM *)dst->field_28;
+                    if (reg && reg->kind == 1 && (RegAttrib[reg->field_20] & 4))
                         continue;
                 }
-                if (p->field_14 & 3)
-                    def = SsaGoptPopDef(p, p, block);
+                if (dst->field_14 & 3)
+                    def = SsaGoptPopDef(dst, dst, block);
             }
+            _ReadWriteBarrier();   // the original tests def here even when there was no dst
         } else {
-            def = SsaGoptPopTup(t, cls);
+            def = SsaGoptPopTup(t, block);
         }
-        if (!def || t->opcode != 0x529)
+        if (!def || t->opcode != 0x529 || def->field_10)
             continue;
-        if (def->field_10)
-            continue;
-        int probe;
         if (cls == SSA_OTHER) {
-            if (!NoCodeGenPass.v) {
-                if (t->kind == 1)
-                    probe = 1;
-                else if (t->kind == 2)
-                    probe = SsaGoptPopSymReady(t);
-                else
-                    continue;
-            } else {
-                if (t->kind == 1)
-                    probe = 1;
-                else if (t->kind == 2)
-                    probe = ((tagSYM *)t->field_24)->field_44 & 4;
-                else
-                    continue;
-            }
+            if (!IsUnaliased(t))
+                continue;
         } else if (cls == SSA_ALIASED) {
-            if (!NoCodeGenPass.v) {
-                if (t->kind == 1)
-                    continue;
-                if (t->kind == 2) {
-                    tagSYM *sym = (tagSYM *)t->field_24;
-                    probe = !(((tagSYM *)sym->field_c)->field_10) &&
-                            (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6) &&
-                            (sym->field_9 & 2) && !(sym->field_a & 0x80);
-                } else
-                    probe = 1;
-            } else {
-                if (t->kind == 1)
-                    continue;
-                if (t->kind == 2)
-                    probe = !(((tagSYM *)t->field_24)->field_44 & 4);
-                else
-                    probe = 1;
-            }
-        } else {
-            probe = 1;
+            if (IsUnaliased(t))
+                continue;
         }
-        if (probe) {
-            tagOPTRENAME *tos = SsaGoptProbeTos(t, block);
-            if (tos)
-                --tos->field_10;
-        }
+        tagOPTRENAME *tos = SsaGoptProbeTos(t, block);
+        if (tos)
+            --tos->field_10;
     }
 }

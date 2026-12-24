@@ -7,12 +7,17 @@ rgn/library_tree.cpp  ?_Buynode0@?$_Tree_buy@PAUtagLOCBLK@@V?$UTCPoolAllocator@$
 rgn/library_tree.cpp  ?_Buyheadnode@?$_Tree_alloc@$0A@U?$_Tree_base_types@PAUtagLOCBLK@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@std@@@std@@QAEPAU?$_Tree_node@PAUtagLOCBLK@@PAX@2@XZ  100fe180  frame align pad
 rgn/subq_100fe1b0.cpp  ?RgnSetParentLocBlkSet@@YIXPAUtagFUNC@@PAUtagLOCBLK@@F@Z  100fe1b0  0,1,2,15,3,4,5,7,8,9,10,14~,6/11,12,13; frame align pad; prio t271 last
 rgn/library_tree.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@PAUtagLOCBLK@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@@Z  100fe270  frame align pad
+rgn/subq_100fe290.cpp  ??$_Insert_at@ABQAUtagLOCBLK@@U_Nil@std@@@?$_Tree@V?$_Tset_traits@PAUtagLOCBLK@@U?$less@PAUtagLOCBLK@@@std@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@$0A@@std@@@std@@IAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@PAUtagLOCBLK@@@std@@@std@@@1@_NPAU?$_Tree_node@PAUtagLOCBLK@@PAX@1@ABQAUtagLOCBLK@@U_Nil@1@@Z  100fe290  0,2,3,9,21,22,1/4,5,6,7,8,10,11,12,13,14,15,17,18,19,20,16
 rgn/subq_100fe360.cpp  ??$_Insert_nohint@ABQAUtagLOCBLK@@U_Nil@std@@@?$_Tree@V?$_Tset_traits@PAUtagLOCBLK@@U?$less@PAUtagLOCBLK@@@std@@V?$UTCPoolAllocator@$0A@PAUtagLOCBLK@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@PAUtagLOCBLK@@@std@@@std@@@std@@_N@1@_NABQAUtagLOCBLK@@U_Nil@1@@Z  100fe360  0,6,7,8,9,14/1,2,3,4,5,10,11,12,13
 rgn/containedby.cpp  ?RgnIs1ContainedBy2@@YIHPAUtagREGION@@0@Z  101036f0  0,1,2,15,3,7,8,9,13,14,16,17,4,5,6,10,11,12
 rgn/rethread.cpp  ?RgnRethreadRegions@@YIXPAUtagFUNC@@H@Z  10103d20  0,2,1; shrinkwrap off
 rgn/rgn.cpp  ?RgnFindContainingKind@@YIPAUtagREGION@@PAU1@W4REGIONKIND@@@Z  10104ff0  0,7,1,2,6,8,3,4,5
+rgn/subq_101050b0.cpp  ?RgnWalkRegionBoundaries@@YIXPAUtagFUNC@@P6IXPAVTuple@@PAUtagREGION@@@Z3HHH@Z  101050b0  0,16,2,3,4,5,6,7,8,10,11,12,33,17,24,25,18,19,20,22,23,14,15,32,29,30,13~,31,9,26,27,37,28,38,40,41,42,44,39,21~,1/34,35,36,43; counts entry=1000 bi@37.0=0:0:0 bi@89.0=0:0:0 bi@97.0=0:0:0 fill; speed off
+rgn/cleanup_initial_eh_b35.cpp  ?RgnCleanupInitialEh@@YIXPAUtagFUNC@@@Z  101051e0  0,1,15,2,3,4,5,6,9,14,7,8,16,18,22,23,24,25,26,27,29,42,43,28,30,41,38,39,40,36,37,35,13,31,32,33,34,10,12,17,19,11/20,21; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?RgnAllocateSEHSymbols@@YIXPAUtagFUNC@@H@Z dead=1; shrinkwrap off; reg _info$1 ecx
+rgn/subq_10105410.cpp  ?RgnCleanupTransfer@@YIXPAUtagFUNC@@PAVTuple@@@Z  10105410  0,11,1,6,77,12,3,5,4,10~,13,44,45,55,56,14,41,57,42,47,58,59,51,52,53,46,54,2,15,36,18,19,37,21,31,33,34,23,24,17,61,20,16,7,8,9,29,25,26,28,30,38/32,35,22,27,39,40,65,66,67,68,76,60,69,70,71,78,79,80,81,48,49,62,63,64,72,73,74,75,82,83,84,50,43; counts entry=1000000 bi@25.0=0:0:0 bi@89.0=0:0:0 fill; speed off; reg sw ecx; prio k0x71d first; reg k0x5bb ecx; reg region edx; reg k0x71d edi
 rgn/new_states.cpp  ?RgnCleanupNewStates@@YIXPAUtagFUNC@@PAVTuple@@@Z  101055f0  0,1,16,2,3,4,5,9,10,11,14,15,12,13~/6,7,8; cse L9#5 off; speed off
 rgn/walkpath.cpp  ?RgnWalkRegionPath@@YIXPAVTuple@@PAUtagREGION@@1P6IX01@Z@Z  10106030  0,7,1,2,6,8,3,4,5
+rgn/savant_b175.cpp  ?RgnPropagateRegionInfo@@YIXPAUtagFUNC@@@Z  10106290  0,1,4,5,6,7,8,12,13,14,2,3,9,10,18,22,23,24,19,20,29,30,15,16,17,25,11,26,27,31,32,37,35,36,21/33,34,38,39,28; lines docs/forced/10106290.txt
 rgn/rgnmakefuncletentry.cpp  ?RgnMakeFuncletEntry@@YIPAUtagSYMBOL@@PADPAU1@H@Z  101164f0  0,2,3,5,8,9,10,11,13,1,4,12/6,7
 rgn/region_walk.cpp  ?RgnRethreadRegion@@YIXPAUtagREGION@@@Z  10177f10  0,1,2,3,4,16,5,6,13,7,8,12,14,15,9,11,10; reg t229 ecx; speed off
 rgn/state_table.cpp  ?RgnBuildStateTable@@YIXPAUtagFUNC@@@Z  10182ac0  0,1,2,3,8,10,11,12,13,14,15,16,17,18,4,6,7,5/9; shrinkwrap off
@@ -26,9 +31,11 @@ rgn/new_states.cpp  ?RgnTranslateTry@@YIXPAUtagREGION@@@Z  101a3690  0,1,2,3,4,8
 rgn/rgn.cpp  ?RgnPushRegionChild@@YIXPAUtagREGION@@0@Z  101a4d00  0,5,6,1,3,4,2
 rgn/rgncreateandpushtry.cpp  ?RgnCreateAndPushTry@@YIXHPAVTuple@@@Z  101a7c60  0,2,6,7,3,4,1,5; frame align pad
 rgn/new_states.cpp  ?RgnCleanupNewStatesHelper@@YIXPAVTuple@@PAUtagREGION@@1@Z  101b16b0  0,1,2,3,4,5,6,7,9,10,12,13,14,15,16,8,11; reg sym eax; speed off
+rgn/subq_101b3420.cpp  ?RgnAllocateSEHSymbols@@YIXPAUtagFUNC@@H@Z  101b3420  0,18,1,4,11,17,5,6,7,8,10,12,19/2,3,9,13,14,15,16; frame align pad
 rgn/translate.cpp  ?RgnTranslateExcept@@YIXPAUtagREGION@@@Z  101b4210  0,1,4,2,5,6,3
 rgn/translate.cpp  ?RgnTranslateFilter@@YIXPAUtagREGION@@@Z  101b4260  0,6,1/2,3,4,5
 rgn/create.cpp  ?RgnCreateAndPushFilter@@YIXHPAVTuple@@@Z  101b42d0  frame align pad
 rgn/create.cpp  ?RgnCreateAndPushExcept@@YIXHPAVTuple@@@Z  101b4310  frame align pad
 rgn/rgn.cpp  ?RgnPopFilter@@YIXH@Z  101b44f0  0,2,1
 rgn/rgn.cpp  ?RgnCreateAndPushFinally@@YIXHPAVTuple@@@Z  101e41b0  frame align pad
+rgn/rgnmakereturnstubforlocalunwind.cpp  ?RgnMakeReturnStubForLocalUnwind@@YIPAVTuple@@PAV1@00@Z  101e4300  frame align on; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1; reg t477 ecx

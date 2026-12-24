@@ -35,8 +35,8 @@ public:
 
 // An entry on SduTreeTop's pending list of tree temps.
 struct SDUTMP {
-    tagSYM *sym;
     SDUTMP *next;
+    tagSYM *sym;
 };
 
 // The pool-header-like state at 0x80 is five words.
@@ -72,28 +72,28 @@ static __forceinline int In(unsigned kind, int kinds)
     return mask;
 }
 
+static __forceinline SDUTMP *Tmps() { SdsuState *state = &tls_0; __assume(state != 0); return state->treeTopTmps; }
+static __forceinline SDUTMP *Next(SDUTMP *p) { __assume(p != 0); return p->next; }
 // Takes the temp for s off SduTreeTop's pending list (same equivalence base and def).
 static __forceinline int RemoveSym(tagSYM *s)
 {
-    if (tls_0.treeTopTmps == 0)
+    if (Tmps() == 0)
         return 0;
-    SDUTMP *p = tls_0.treeTopTmps;
-    if (p->sym->uses == s->uses && p->sym->def == s->def) {
-        tls_0.treeTopTmps = p->next;
+    if (Tmps()->sym->uses == s->uses && Tmps()->sym->def == s->def) {
+        tls_0.treeTopTmps = Tmps()->next;
         return 1;
     }
-    while (p->next != 0) {
-        SDUTMP *q = p->next;
+    for (SDUTMP *p = Tmps(); Next(p) != 0; p = Next(p)) {
+        SDUTMP *q = Next(p);
         if (q->sym->uses == s->uses && q->sym->def == s->def) {
             p->next = q->next;
             return 1;
         }
-        p = q;
     }
     return 0;
 }
 
-// @ 0x1005fd90 open 90% regalloc: TLS index and `first` swap ecx/edx, and the inlined removesym is rotated (ours branches from p->next, the original tests p first then loops)
+// @ 0x1005fd90 open 96% regalloc: with conv freelst dead=0 and reg t506 eax, t505 ecx, t527 edx, first edx, q esi, s579 edx, t516 eax, sym eax, n ecx one instruction is left: the original loads d->sym into eax and copies it to edx where RemoveSym begins; here it is loaded into edx
 Tuple *__fastcall SduTreeTop(Tuple *t)
 {
     int first = 1;

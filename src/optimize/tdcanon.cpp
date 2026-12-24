@@ -377,7 +377,7 @@ static __forceinline int OptDistribSum(Tuple **pt, Tuple *parent)
     return 1;
 }
 
-// @ 0x1004c1f0 open 91% inline: the original inlines the OPMUL call to OptDistrib (profile); its bit tests use and where ours use test; it keeps more values in memory (one more slot), its block order is the profile's and its table has an entry for OPCMP
+// @ 0x1004c1f0 open 91% regalloc: the original keeps the factor in memory for part of its life ([ebp-8]) and has a separate end for OPOR where ours shares one; the block order is the profile's
 Tuple *OptTdCanonTree(Tuple *t, Tuple *parent)
 {
     Tuple *src;

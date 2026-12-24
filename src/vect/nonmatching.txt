@@ -1,7 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101606e0  open  91% regalloc: with reg _leaf$1#1 ebx, left are the constant 6 kept in edx (ours: immediates), the second read of the kind (the original keeps it in bl), the late push of ebx and the block order
+101606e0  open  95% regalloc: the kind mask, late register save and cold blocks still differ
 101620a0  open  layout: rare blocks were moved away; the build's register allocation also differs
-10163320  open  90% layout: most of what differs is where the reports stand, which guessed counts did not give; with speed off, _info$2 first and in edi, and the address of info->type spilled it is 73 lines off. Left: that address is computed again at each use, and the kind is stored in the frame and read again after VNF_IsAllowableStmtFormIntrinsic
+10163320  open  93% layout: diagnostic branches and spills around VNF_IsAllowableStmtFormIntrinsic differ, and the second and third type checks reload the record
 10173ff0  open  other: profiled block order and the add-eax,8 TLS addressing keep this from being byte-exact
 10174850  open  98% other: the original's _Xlength_error block is a cold piece folded into 0x100cef40's, so it is outside this function's recorded bytes; with layout:*/1 forced it matches except that cold piece count
 10174dc0  open  89% regalloc: the second kind shift is merged into the first (test eax, eax after one and eax, 6 where the original shifts twice), other and kind sit in ebx and dl where the original keeps them in edx and bl, p->prev is loaded and tested in a register where the original compares it in memory and loads it again, and the false and true returns are not moved to the cold area
@@ -10,10 +10,7 @@
 101a3fa0  open  93% regalloc: edx now holds `target` over both calls; left: the original loads last->prev again at each use, this build once
 101afdf0  open  other: the rebuilt branch/compare chain uses a different frame and register assignment than the profiled original
 101b1280  open  layout: rare blocks were moved away; the TLS flags and inline constants also differ
-101e88c0  open  other: std::string with UTCPoolAllocator cannot be reproduced with the public headers
+101e88c0  open  87% regalloc: with `frame align on; reg s320 esi; spill _il$1` only the register that addresses the TupleType argument of iltype differs (esi here, ecx in the original)
 101ea2a0  open  92% regalloc: with frame align on, Remove dead=1 and 13 reg/prio lines four things are left: the copy "mov eax, edx" before the second read of the leaf's symbol, q reloaded into eax and then ebx (ours: ebx at once), and the order of two blocks; order lines change nothing
-101ea8f0  open  other: many nested loops over instruction chains, too large to reproduce byte-exactly here
-101eabe0  open  other: long dependence chain with many register masks and block comparisons
-101eae00  open  95% other: with frame align pad 5 lines differ: after the first match the original loads sub2 into eax ahead of the branch both ways use it on, and pushes eax; here each way pushes it from memory. A named copy (one, or one per way) does not give it
-101eaf20  open  87% inline: the original calls list-iterator operator!= in both list loops; this build inlines it to a node compare. TLS temp order (esi/eax) and one frame slot also differ.
-101eb130  open  98% schedule: the stores of *ppSym2 and of the lower bound come after the next loads in the original; no setting or swap moves them
+101ea8f0  open  91% regalloc: the original keeps t, the last block and the end of the body in memory inside the loops and gives ebx to the last tuple of the block (ours gives ebx to the last block and spills p and ins); after the loops it reads the tail and the first marker again where ours keeps them over the calls
+101eabe0  open  99% schedule: the copy of the first statement into ebx comes two instructions later in the original, which saves it from eax

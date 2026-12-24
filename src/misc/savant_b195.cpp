@@ -1,6 +1,8 @@
 // misc.obj: MscCxxGetSDMUSrc; ehexcept.obj: EhGenFunclet; mod.obj: ModMarkSymAsReferenced.
 #include "mod.h"
 #include "tuple.h"
+#include "accessors.h"
+CHECKED_READ(field_18)
 
 // The symbol as this code reads it (the offsets of src/include/internal.h, whose field_18 is an int).
 struct tagSYM {
@@ -15,23 +17,32 @@ struct tagSYM {
 
 Tuple *__fastcall SduReplicateDeftree(Tuple *def, Tuple *src, Tuple **first, Tuple **last);
 
-// @ 0x101a4350 open 89% regalloc: the original keeps 0 in esi and reloads field_18 where ours caches it, and uses and/mask where ours tests the low byte
+// Whether the tuple names a symbol (kinds 1 and 2). By value, so that the mask is an `and`.
+static __forceinline int SymMask(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// @ 0x101a4350 forced 0,9,10,18,19,1,2,3,4,7,8,11,12,13,17,14,15,16/5,6; frame align pad; reg _first$1 edx; order 0 9 < 8
 Tuple *__fastcall MscCxxGetSDMUSrc(Tuple *t, Tuple *where)
 {
     if (t->kind == 6) {
         Tuple *u = t->src;
-        if (!u || (((1u << u->kind) & 6) && u->sym->field_18)) {
+        if (!u || (SymMask(u) && u->sym->field_18)) {
             Tuple *v = t->dst;
-            if (!v || (((1u << v->kind) & 6) && v->sym->field_18)) {
+            if (!v || (SymMask(v) && v->sym->field_18)) {
                 Tuple *tmp = Tuple::MakeTmpVar(t->type);
                 Tuple::MakeUnary(0x510, t->type, tmp, t, Tuple::InsertBefore, where);
                 return tmp;
             }
         }
     }
-    if (((1u << t->kind) & 6) && t->sym->field_18) {
+    if (SymMask(t) && t->sym->field_18) {
         Tuple *first, *last;
-        Tuple *src = t->sym->field_18;
+        Tuple *src = Read_field_18(t->sym);
         Tuple *def = src->dst;
         Tuple *copy = SduReplicateDeftree(def, src, &first, &last);
         if (((1u << copy->kind) & 6) && copy->sym->byte_8 == 3 && !copy->sym->field_18
@@ -72,9 +83,7 @@ struct EhThreadState {
     char pad_dd48[0x123f4 - 0xdd48];
     int field_123f4;                    // 0x123f4
 };
-extern "C" int __tls_index;
-extern "C" unsigned long __readfsdword(unsigned long);
-#pragma intrinsic(__readfsdword)
+extern __declspec(thread) EhThreadState tls_0;
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -112,17 +121,17 @@ void __fastcall WvmLower(tagFUNC *func);
 void __fastcall WvmCalculateStackLevels(tagFUNC *func);
 void __fastcall Lower(tagFUNC *func);
 void __fastcall EhgColor(tagFUNC *func);
-void __fastcall FgDoLateFlowOpts(tagFUNC *func, int merge);
+enum FG_MERGE_ENUM { FG_MERGE_0 = 0 };
+void __fastcall FgDoLateFlowOpts(tagFUNC *func, FG_MERGE_ENUM merge);
 void __fastcall LoFinalLower(tagFUNC *func);
 
-// @ 0x100988b0 open 90% regalloc: saved tls_dd44 goes to ebx and 0 to eax in the original, ours swaps them; its cold Lower path is inline here
+// @ 0x100988b0 forced 0,1,20,2,4,6,7,8,9,10,11,12,19,3,5/13,14,15,16,17,18; frame align pad
 int __fastcall EhGenFunclet(Tuple *t)
 {
-    EhThreadState *tls = (EhThreadState *)((void **)__readfsdword(0x2c))[__tls_index];
-    if (tls->field_123f4 == 0) {
-        int saved = tls->field_dd44;
+    if (tls_0.field_123f4 == 0) {
+        int saved = tls_0.field_dd44;
         int result = EhMdGenFunclet(t);
-        tls->field_dd44 = saved;
+        tls_0.field_dd44 = saved;
         return result;
     }
     tagFUNC *func;
@@ -131,8 +140,8 @@ int __fastcall EhGenFunclet(Tuple *t)
         MscSetSkipLinenumber(func);
         Tuple::SetLinenumbers(func->blocks->head->first, 0);
     } else {
-        tls->field_dcb0 = 0;
-        tls->field_dcbc = 0;
+        tls_0.field_dcb0 = 0;
+        tls_0.field_dcbc = 0;
         func = ((EhChain *)t->field_3c)->field_4->field_34;
         if (func->field_e4 & 0x100000)
             return 0;
@@ -141,28 +150,30 @@ int __fastcall EhGenFunclet(Tuple *t)
     }
     if (!NoCodeGenPass)
         MscRemoveDeadArguments(func);
-    int saved = tls->field_dd44;
+    int saved = tls_0.field_dd44;
     MscConvertVolatileOps(func);
-    tls->field_dd44 = 1;
-    if (tls->field_123f4) {
+    tls_0.field_dd44 = 1;
+    if (tls_0.field_123f4) {
         WvmFuncInit(func);
         WvmCanon(func);
         WvmTypeTmps(func);
         WvmLower(func);
         if (!NoCodeGenPass)
             WvmCalculateStackLevels(func);
+        tls_0.field_dd44 = saved;
+        return 1;
     } else if (!NoCodeGenPass) {
-        int old = tls->field_dcf4 && !FWvmSafe;
-        tls->field_dd00 = 1;
-        tls->field_dcf4 = 0;
+        int old = tls_0.field_dcf4 && !FWvmSafe;
+        tls_0.field_dd00 = 1;
+        tls_0.field_dcf4 = 0;
         Lower(func);
-        tls->field_dd00 = !old;
-        tls->field_dcf4 = old;
+        tls_0.field_dd00 = !old;
+        tls_0.field_dcf4 = old;
         EhgColor(func);
-        FgDoLateFlowOpts(func, 0);
+        FgDoLateFlowOpts(func, FG_MERGE_0);
         LoFinalLower(func);
     }
-    tls->field_dd44 = saved;
+    tls_0.field_dd44 = saved;
     return 1;
 }
 

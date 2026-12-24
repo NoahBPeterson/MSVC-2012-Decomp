@@ -86,7 +86,7 @@ void GrDeleteNode(tagGRAPH *graph, tagGRAPHNODE *node)
     graph->freeNodes = node;
 }
 
-// @ 0x10106a40 forced 0,3,1,5,2,4; speed off
+// @ 0x10106a40 forced 0,3,1,5,2,4
 tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *source, tagGRAPHNODE *sink)
 {
     for (tagGRAPHEDGE *edge = source->outgoing; edge; edge = edge->nextOut)
@@ -95,7 +95,7 @@ tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *source, tagGRAPHNODE *sink)
     return 0;
 }
 
-// @ 0x10106550 forced 0,1,3,2; reg sink ecx; reg t155 eax; reg t156 eax
+// @ 0x10106550 forced 0,1,3,2; reg t155 eax; reg t156 eax
 tagGRAPHEDGE *GrAddEdge(tagGRAPH *graph, tagGRAPHNODE *source, tagGRAPHNODE *sink)
 {
     tagGRAPHEDGE *edge = graph->freeEdges;

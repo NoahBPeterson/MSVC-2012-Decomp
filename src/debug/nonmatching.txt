@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101bf3d0  open  89% inline: the sentry destructor stays a call to ??1sentry; the original's LTCG expands it into _Osfx + ~_Sentry_base
-101bf740  open  85% regalloc: this in ebx vs edi, shrink-wrapped esi save and _Val kept in memory in the original
+101bf740  open  95% regalloc: esi is saved in the prologue (original: after the empty-tree test), so the two _Insert_at calls share one tail, and _Next after operator-- is in esi (original: edi); the name is too long for forcing

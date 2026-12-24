@@ -1,16 +1,13 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1004f200  open  72% other: the early kind checks, the vector length computation (allshl/MscGetMaximumVectorSize), the element-size division, the type dispatch to an opcode, the RdrConstantVectorInitHelper call and the MakeTmpReg/MakeIntrinsic/MakeSym/MakeUnary sequence are in place; the exact opcode chain and the final loop's bookkeeping differ
 1008bca0  open  81%
 1008bee0  open  -
-1008c6d0  open  77% regalloc: block order and registers around the 2012-refactored peel/replicate paths (structure rebuilt from the 2005 source)
 1008c880  open  85% regalloc: profile block order and register allocation differ (pstk in esi not edi, no ebp frame/local, mask not kept in a register, and al not cl for the setcc); the body otherwise follows the 2005 source with the 2012 helpers.
 100971a0  open  78% layout: the profile keeps the ExitPass checks in a cold piece and the TLS base in a local; the pass sequence itself matches
 100bce90  open  33% other: only the top-stack destination, the temporary-value redirect and the RdrAddCvts call are reconstructed from the 2005 RdrReturn (reader.c:1715) and the 17.00 listing; the struct-return half (MakeIndir/MakeIntConst/MakeReturn, RdrTupStackPush/RdrMemcpy) and the 176-byte cold area are approximated or missing, and the 2012 helper signatures differ from 2005.
-100c4c60  open  93% layout: the profiled catch/finally block sits in the cold area, and tls, func and t are in each other's registers
 100cf840  open  83% layout: switch comparison order and the profile's cold block placement differ
 10112720  open  39% other: ported the first half of the 2005 source (reader.c:3604) with the 2012 helper names; the 2012 body is 3557 bytes and its relinking/else-arm half is condensed even in the 2005 reference, so the overlap is the arm handling, type unification and cheap-form question tuple
 101133e0  open  84% layout: speed on emits the indexed dispatch but changes the case table and duplicates the epilogue; the size build uses comparisons
-10113550  open  78%
+10113550  open  90% frame: with spill k0, corder _rest<_instr$1 and reg _info$1 eax forced two instructions are left: the second loop starts with `mov esi, [ebp-0x10]` (ours: mov esi, eax) and ours loads rest into ebx again after the tests of src; tried counts, speed, prio, the flow sites
 10123280  open  80% regalloc: the profile's block order repeats the kind dispatch (kind 1 body shared) and picks other registers; the symbol's flags are kept in a register here. Found on an earlier version (79%): shrinkwrap off, spill k0x1e0 and reg k0x2000 edi recover the masks
 1012d5b0  open  80% layout: the profile splits the range checks away and the original spells several kind masks as and where ours uses test
 1012d7c0  open  85% frame: 4 bytes of alignment padding (frame align pad), and the profile-ordered blocks and switch dispatch differ
@@ -18,19 +15,10 @@
 10148a80  open  52% inline: the original inlines MakeIndir/MakeTmpUnary/MakeSym and the tuple makers, ours keeps calls; profile block order; frame align on forceable
 10148f10  open  26% inline: the original is 3511 bytes because it inlines RdrTopStackMerge, type_aryth, RdrAppendTuple, RdrCheckBasedComp and the MakeTmp* tuple makers (operator new -> getmem); this attempt reproduces the 2005 RdrBinaryOp logic with the 2012 helper calls and only part of that inlining
 10149ae0  open  39% regalloc: the conversion ladder follows the 2005 reference but the 2012 narrowing/widening path and its many early exits are simplified (no jumps in source), so the block layout and register allocation differ
-1014a330  open  66% layout: profile block order (cold piece); the tail's inlined fix/hoist code is reconstructed from the listing and still differs
-1015d730  open  92% regalloc: 4 bytes of stack padding (frame:align=pad), the type size kept as a 16-bit mask, and a stack slot swapped; the rare block is laid out hot without the profile
+1014a330  open  87% frame: 94% with counts entry=1000 fill and frame align on forced, the block order apart; what is left is that the original keeps `stack` and `first` in one slot (sub esp, 0xc, ours 0x14; cjoin is refused, and `stack` in an inner block moves its store down), and `lea esi, [ty]` before its test
 10163160  open  87% regalloc: the profile build keeps the return slot in ebx and the arguments in edi/esi, hoists no constants (0xfff/0x1f000/0x5000 stay immediates), lays the FPM retry and the both-float size pick out cold, and keeps separate return stores where this build merges them; the EquivType shortcut, FPM guard and Init(&b,...) structure match
-10164be0  open  92% schedule: only the padding (forced: frame align pad) and the first load of *stack differ; it stays behind the store of the type argument, which the link knows not to alias (the one caller, RdrGetTuples, passes the address of a local)
 1016c9d0  open  85% layout: the profile moves the conversion tail into a cold piece and the original keeps a 0x14 frame with separate slots for the stack pointer
-10176200  open  92% layout: the original is profile-built, so its ICONST arm sits cold after the epilogue (the plain build keeps it inline, which also changes the CSE of `mask << bitSize`); registers differ too (orig n=edi, pstk=ebx, ty=esi; ours n=esi, ty=ebx, pstk=edi) and the frame is 4 bytes smaller.
-10176540  open  65%
-1017fc30  open  89% regalloc: 4 bytes of stack padding (frame:align=pad), the inline-data flag tests kept as two memory tests, and the intrinsic-attribute test branchy instead of shr/not; the profile's block order differs
 10198e60  open  83% layout: the original keeps only the check chain hot (214 bytes) and the whole cmp-to-sub rewrite in the cold area; registers and some check shapes differ
-101a3390  open  63% regalloc: 2012 WVM and signed/unsigned shift paths differ from the 2005 source (extra RdrTopStackDst call, 0x537/0x531 with a mask); frame 0xc vs 0x18
-101a5670  open  94% regalloc: forcing t283 to ebx and lowering the priority of instr and active restores the 12-byte frame, but the source cursor test and spills still differ.
-101a6760  open  92% inline: counts entry=1000 bi@1.0=0:0:0 fill and speed off restore the bottom loop test but leave the TupleType copy out of line and drop the second null check.
-101a6810  open  95% regalloc: the original keeps the equivalent symbol in ebx and the third argument's value in the offset slot [ebp+0xc]; this build keeps type.bits in ebx, spills the equivalent symbol and reuses src->next in a register, and the profile-split cold piece is not reproduced
-101a9ad0  open  91% regalloc: the original keeps arg1/arg2/arg3 in stack slots (frame 0x1c, ours 0xc) and orders the cold blocks differently
+101a9ad0  open  91% regalloc: with frame align pad, speed off, counts entry=1000 bi@17.0=0:0:0 fill, recalc k0#1 off, arg1 last, arg2#1 edi, arg2#2 eax, arg3 edx, next edi, last edx and call->src ecx forced every instruction agrees but the place of one: the zero for the second ClearDef is loaded before the test of arg2's kind here and after it in the original
 101b0f70  open  55% layout: frame align pad and an unreachable default recover the dispatch; the recorded range omits the nine cold cases and the checker stops at the jump table holes
 101e2300  open  91% regalloc: this build keeps 0 in ebx, the original pushes it as a constant and reads the operands through edx

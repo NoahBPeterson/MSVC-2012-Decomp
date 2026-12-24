@@ -37,54 +37,57 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_0;
 
-extern int FWvmSafe;
+class ValidateNoWorkerWrite {};
+template <class T, class V> class AccessControlled {
+    T value;
+public:
+    __forceinline operator T() const { return value; }
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern unsigned char g_10006140[];
 typedef Tuple *(*Pattern)(Tuple *, unsigned *, int);
 extern Pattern const g_100060c4[3];
 
 int __fastcall LoIsAlignedLoadCandidate(Tuple *t);
 
-static __forceinline int HasIntBase(unsigned bits)
+// Written out at every test, not kept in a local: the original tests the mask twice.
+static __forceinline int IsInt(unsigned bits)
 {
-    int mask = (1 << (bits >> 12 & 0x1f)) & 0x1e;
-    if (!mask)
-        return 0;
-    return mask;
+    return (1 << (bits >> 12 & 0x1f)) & 0x1e;
 }
 
-static __forceinline int IsSymLeaf(Tuple *t)
+// A register or variable leaf that has a definition of its own.
+static __forceinline int IsDefinedLeaf(Tuple *t)
 {
-    return ((1 << t->kind) & 6) && t->sym->def;
+    return t->kind != 7 && ((1 << t->kind) & 6) && t->sym->def;
 }
 
-// @ 0x10045050 open 79% regalloc: TLS access order differs (tls_index before fs:[0x2c] in the original), the pattern loop is a pointer walk instead of an index, and the [t+0x3c] / tls 0x123f4 tests are ordered after the leaf-kind tests
+// @ 0x10045050 forced 0,1,2,5,7,8,9,10,11,14,17,18,21,23,19,20,22,15,16~,12,13~,3,4~,6~
 int __fastcall QuesNoJumpsNeeded(Tuple *t)
 {
     Tuple *l;
     Tuple *d;
-    unsigned cost;
-    unsigned limit;
 
     if (tls_0.field_dcf4 == 0 || FWvmSafe != 0)
         return 0;
-    if (!HasIntBase(t->src->sym->def->type))
+    if (!IsInt(t->src->sym->def->type) && (t->field_3c == 1 || t->field_3c == 2))
         return 0;
-    if (!HasIntBase(t->dst->type))
+    if (!IsInt(t->src->sym->def->type) && tls_0.field_123f4 != 0)
+        return 0;
+    if (!IsInt(t->dst->type))
         return 0;
     l = t->src->next;
     d = l->next;
     if (LoIsAlignedLoadCandidate(l) || LoIsAlignedLoadCandidate(d))
         return 0;
-    if (!IsSymLeaf(l) || !IsSymLeaf(d))
+    if (tls_0.field_dd08 != 0 && (IsDefinedLeaf(l) || IsDefinedLeaf(d)))
         return 0;
-    if (t->field_3c == 1 || t->field_3c == 2)
-        return 0;
-    if (tls_0.field_123f4 != 0)
-        return 0;
-    for (int i = 0; i < 3; ++i) {
+    for (unsigned i = 0; i < 3; ++i) {
+        unsigned cost;
+        unsigned limit;
         g_100060c4[i](t, &cost, 0);
         limit = g_10006140[tls_0.field_dd08 == 0];
-        if (cost <= limit)
+        if (cost < limit)
             return 1;
     }
     return 0;

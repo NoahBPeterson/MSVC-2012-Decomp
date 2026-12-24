@@ -1,0 +1,38 @@
+# CgiExpandMMIntrin (0x10151250, src/cgintrin/subq_10151250.cpp): what c2force forces besides the block order in the marker.
+# The lines belong to exactly this source: a change to it can rename the temporaries (t2087, s2472) and renumber region 24.
+frame ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z align on
+conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
+conv ?CgiMMPickBaseType@@YI?AVTupleType@@PAVTuple@@HQAPAV2@@Z dead=2,3
+conv ?newname_mustalign@@YIPAUtagSYMBOL@@IJGW4tagMEMPOOL@@HKE@Z dead=2,3
+conv ?CgiMMIntrinHandleIndirs@@YIXHHPAVTuple@@0HQAPAV1@@Z dead=0,4,5
+conv ?CgiMMIntrinExtraWorkNeeded@@YIXHPAVTuple@@0HQAPAV1@@Z dead=2,3
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAbsFloatMask@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegFloatMask@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegDoubleMask@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAbsDoubleMask@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAbsDoubleMask256@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAbsFloatMask256@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAllOnesMask256@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAllOnesMask@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegDoubleMask256@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegFloatMask256@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegFloatMask@@@@QAEPAUtagSYMBOL@@XZ align
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegDoubleMask@@@@QAEPAUtagSYMBOL@@XZ align
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAbsDoubleMask256@@@@QAEPAUtagSYMBOL@@XZ align
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAbsFloatMask256@@@@QAEPAUtagSYMBOL@@XZ align
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAllOnesMask256@@@@QAEPAUtagSYMBOL@@XZ align
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantAllOnesMask@@@@QAEPAUtagSYMBOL@@XZ align
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegDoubleMask256@@@@QAEPAUtagSYMBOL@@XZ align
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitSSEConstantNegFloatMask256@@@@QAEPAUtagSYMBOL@@XZ align
+prio ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z _flagsType$1 first
+prio ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z _log$1 first
+reg ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z _log$1 edx
+reg ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z _var$1 ebx
+spill ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z k0x4fc
+reg ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z t2087 edx
+reg ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z s2472 esi
+reg ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z t2024 edx
+reg ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z s2482 ecx
+reg ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z _clear$1 eax
+reg ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z s2502 eax
+order ?CgiExpandMMIntrin@@YIPAVTuple@@PAV1@HQAPAV1@@Z 24 18 < 9

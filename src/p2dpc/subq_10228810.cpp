@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x10228810 open 95% regalloc: _Mylast (ecx) reloaded after the _Xlen call; lea operand order
+// @ 0x10228810 forced 0,1,2,3,4,5,6,7,8
 // std::vector<char>::_Insert for a forward range of string iterators, from
 // p2dpc.obj. Hand-declared std pieces: the original keeps _Xlen, _Grow_to,
 // _Allocate, _Uninit_copy and rotate out of line, and calls
@@ -120,7 +120,7 @@ _Ty2 *_Uninit_move(_Ty1 *_First, _Ty1 *_Last, _Ty2 *_Dest,
     _Wrap_alloc<_Alloc> &, _Scalar_ptr_iterator_tag)
 {   // move [_First, _Last) to raw _Dest, scalar type
     unsigned _Count = (unsigned)(_Last - _First);
-    return ((_Ty2 *)::memmove(&*_Dest, &*_First, _Count * sizeof (*_First)) + _Count);
+    _Ty2 *_Moved = (_Ty2 *)::memmove(&*_Dest, &*_First, _Count * sizeof (*_First)); return _Moved + _Count;
 }
 
 template <class _InIt, class _FwdIt, class _Alloc>
@@ -132,7 +132,7 @@ _FwdIt _Uninitialized_move(_InIt _First, _InIt _Last, _FwdIt _Dest, _Alloc &_Al)
 template <class _FwdIt>
 _FwdIt rotate(_FwdIt _First, _FwdIt _Mid, _FwdIt _Last);
 
-__declspec(dllimport) void __cdecl _Xlength_error(const char *);
+__declspec(dllimport) __declspec(noreturn) void __cdecl _Xlength_error(const char *);
 
 template <class _Ty, class _Alloc> class vector;
 
