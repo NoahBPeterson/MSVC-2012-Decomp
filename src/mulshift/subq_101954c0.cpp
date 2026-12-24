@@ -1,31 +1,47 @@
-// @ 0x101954c0 open 8% partial: only the entry is reconstructed (the small-divisor fast path returning &g_100016b0[d-3] - 16-byte umag64 entries - and the clear of the thread state's 0xf638 cache flag, reached with __readfsdword(0x2c)); the 64-bit Granlund-Montgomery magic computation (aullrem/aulldiv/allmul on the divisor, the correction loop with the 0x3f shift counter, and the writes of magic/shift to TLS 0xf630/0xf63c) is not reconstructed - there is no 2005/2008 reference for this function
-#include <intrin.h>
-
-// Magic number for an unsigned 64-bit division: 16 bytes each.
+// The multiplier, add flag and shift that divide an unsigned 64-bit number by a constant (Hacker's Delight, figure 10-2).
 struct umag64 {
-    unsigned __int64 magic;         // 0
-    int shift;                      // 8
-    int field_c;                    // 0xc
+    unsigned __int64 multiplier;
+    int add;
+    int shift;
 };
-extern umag64 g_100016b0[];          // precomputed magics, indexed by divisor - 3
-
-// Thread state fields this function uses, at the offsets the original code shows.
-struct ThreadState {
-    char pad_0[0xf630];
-    unsigned __int64 magic;         // 0xf630
-    int field_f638;                 // 0xf638
-    int field_f63c;                 // 0xf63c
-};
-extern "C" unsigned long _tls_index;
-
-// The magic multiplier and shift for dividing by d (Granlund-Montgomery); the
-// last result is cached in the thread state.
-umag64 *__fastcall MsGetUnsignedMagic64(unsigned __int64 d)
+extern umag64 g_100016b0[];
+extern __declspec(thread) umag64 tls_f630;
+// @ 0x101954c0 forced 0,1,2,4,5,6,7,9,10,11,12,18,19,20,22,23,24,25,26,27,28,30,31,13,14,15,17,8,3,21,16/29
+umag64 *MsGetUnsignedMagic64(unsigned __int64 d)
 {
-    unsigned lo = (unsigned)d, hi = (unsigned)(d >> 32);
-    if ((__int64)(d - 3) <= 9)
-        return &g_100016b0[lo - 3];
-    ThreadState *tls = *(ThreadState **)((char *)__readfsdword(0x2c) + _tls_index * 4);
-    tls->field_f638 = 0;
-    (void)hi;
+    if (d >= 3 && d <= 12)
+        return &g_100016b0[d - 3];
+    tls_f630.add = 0;
+    unsigned __int64 nc = 0xffffffffffffffff - (0 - d) % d;
+    int p = 63;
+    unsigned __int64 q1 = 0x8000000000000000 / nc;
+    unsigned __int64 r1 = 0x8000000000000000 - q1 * nc;
+    unsigned __int64 q2 = 0x7fffffffffffffff / d;
+    unsigned __int64 r2 = 0x7fffffffffffffff - q2 * d;
+    unsigned __int64 delta;
+    do {
+        p++;
+        if (r1 >= nc - r1) {
+            q1 = 2 * q1 + 1;
+            r1 = 2 * r1 - nc;
+        } else {
+            q1 = 2 * q1;
+            r1 = 2 * r1;
+        }
+        if (r2 + 1 >= d - r2) {
+            if (q2 >= 0x7fffffffffffffff)
+                tls_f630.add = 1;
+            q2 = 2 * q2 + 1;
+            r2 = 2 * r2 + 1 - d;
+        } else {
+            if (q2 >= 0x8000000000000000)
+                tls_f630.add = 1;
+            q2 = 2 * q2;
+            r2 = 2 * r2 + 1;
+        }
+        delta = d - 1 - r2;
+    } while (p < 128 && (q1 < delta || (q1 == delta && r1 == 0)));
+    tls_f630.multiplier = q2 + 1;
+    tls_f630.shift = p - 64;
+    return &tls_f630;
 }
