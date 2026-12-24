@@ -1,4 +1,4 @@
-// @ 0x10114dd0 open 100% regalloc: whole-program dead argument and callee-preserved registers; block order
+// build: ltcg
 
 struct tagFUNC;
 
@@ -27,14 +27,37 @@ struct tagWRAPRGN {
     unsigned char flags;            // 0x58
 };
 
-int UWShouldEmitEpilogUnwind();
-tagWRAPRGN *__fastcall UWFindEmittedParent(tagWRAPRGN *r);
+struct UnwindOptions {
+    char field_0[0x394];
+    unsigned int flags;              // 0x394
+};
+extern __declspec(thread) UnwindOptions *tls_850;
+
+// These two (0x10114df0 and 0x10254490) are here with their bodies because the original was linked as one program:
+// c2 sees that neither changes edx, where w still is.
+__declspec(noinline) int UWShouldEmitEpilogUnwind()
+{
+    return (tls_850->flags >> 29) & 1;
+}
+
+__declspec(noinline) tagWRAPRGN *__fastcall UWFindEmittedParent(tagWRAPRGN *r)
+{
+    r = r->parent;
+    while (r) {
+        if (!(r->flags & 8))
+            return r;
+        r = r->parent;
+    }
+    return 0;
+}
+
 tagUWLIST *__fastcall UWBuildEpilogUnwindOpList(tagFUNC *f, tagWRAPRGN *w,
                                                 unsigned int &a, int &b, int &c);
 tagUWLIST *__fastcall UWMakeEpilogUnwindOp(tagUWLIST *prev, unsigned char b, unsigned char a);
 template <class T> T *__fastcall MscRevList(T *list);
 extern template tagUWLIST *__fastcall MscRevList<tagUWLIST>(tagUWLIST *);
 
+// @ 0x10114dd0 forced 0,1,2/3,8,9,4,5,6,7,12,13,14,23,24,15,16,17,18,19,20,21,22,10,11; frame align pad; counts entry=1000 fill; speed off; conv ?UWBuildEpilogUnwindOpList@@YIPAUtagUWLIST@@PAUtagFUNC@@PAUtagWRAPRGN@@AAIAAH3@Z dead=0; spill _c$1
 int __fastcall UWBuildEpilogUnwindCodes(tagFUNC *f, tagWRAPRGN *w)
 {
     if (!UWShouldEmitEpilogUnwind())
@@ -47,38 +70,38 @@ int __fastcall UWBuildEpilogUnwindCodes(tagFUNC *f, tagWRAPRGN *w)
     int b;
     int c;
     tagUWLIST *list = UWBuildEpilogUnwindOpList(f, w, a, b, c);
-    if (!c)
-        return c;
-    int nonEmpty = list != 0;
-    int total = 0;
-    int odd = 0;
-    for (tagUWLIST *p = list; p; p = p->next)
-        total += p->slots;
-    if (!nonEmpty && !b) {
-        w->field_2c = (unsigned char)((w->field_2c & 0xfa) | 2);
-        return 0;
-    }
-    total++;
-    if (total & 1) {
-        odd = 1;
+    if (c) {
+        int nonEmpty = list != 0;
+        unsigned int total = 0;
+        int odd = 0;
+        for (tagUWLIST *p = list; p; p = p->next)
+            total += p->slots;
+        if (!nonEmpty && !b) {
+            w->field_2c = (unsigned char)((w->field_2c & 0xfa) | 2);
+            return 0;
+        }
         total++;
-    }
-    if (w->slots + total > 0x100)
-        return 0;
-    w->field_2c = (unsigned char)((w->field_2c & 0xfa) | 2);
-    list = MscRevList(list);
-    if (odd)
-        list = UWMakeEpilogUnwindOp(list, 0, 0);
-    while (list) {
-        tagUWLIST *next = list->next;
-        list->next = w->codes;
+        if (total & 1) {
+            odd = 1;
+            total++;
+        }
+        if (w->slots + total > 0x100)
+            return 0;
+        w->field_2c = (unsigned char)((w->field_2c & 0xfa) | 2);
+        list = MscRevList(list);
+        if (odd)
+            list = UWMakeEpilogUnwindOp(list, 0, 0);
+        while (list) {
+            tagUWLIST *next = list->next;
+            list->next = w->codes;
+            w->slots++;
+            w->codes = list;
+            list = next;
+        }
+        tagUWLIST *op = UWMakeEpilogUnwindOp(w->codes, (unsigned char)a, b == 1);
+        op->slots = 1;
         w->slots++;
-        w->codes = list;
-        list = next;
+        w->codes = op;
     }
-    tagUWLIST *op = UWMakeEpilogUnwindOp(w->codes, (unsigned char)a, b == 1);
-    op->slots = 1;
-    w->slots++;
-    w->codes = op;
     return c;
 }

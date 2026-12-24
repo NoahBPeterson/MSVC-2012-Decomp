@@ -253,7 +253,7 @@ static __forceinline void TCFpop()
     tls_0.field_129a4 = outer;
 }
 
-// @ 0x10183b80 open 96% regalloc: with a guessed profile forced only registers and the block order differ, and one copy (`mov ecx, eax`) of the list head in TCFpop
+// @ 0x10183b80 open 96% regalloc: with a guessed profile and registers forced, left are one copy (`mov ecx, eax`) of the list head in each TCFpop, the order of the two instructions after MapOpcode, and the block order
 void __fastcall ComEhRecalcStates(tagFUNC *func)
 {
     tls_0.field_1298c = 0;

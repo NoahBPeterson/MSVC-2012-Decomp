@@ -90,7 +90,7 @@ void __fastcall SbvFreeList(tagBV *bv);
 tagSYMPOOL *__fastcall SymAllocPool();
 tagSYM *__fastcall SymAlloc(unsigned char kind);
 
-// @ 0x10093940 open 96% regalloc: with `frame align pad` (it puts the pops at the end) and `reg t308 ecx` one thing is left: for blocksEnd = blocks the original loads the table to eax and copies it to ecx (mov eax, [symtab]; mov ecx, eax; mov eax, [eax+4]; mov [ecx+8], eax), ours loads it to ecx at once. About 30 spellings (accessors, __assume, unions, barriers, aliases, memcpy, a struct copy) did not give the copy
+// @ 0x10093940 forced frame align pad; cse L4#9 off; reg t307 ecx
 void __fastcall SymInit()
 {
     tls_0.symtab = (tagBESYMTAB *)getmem(0, sizeof(tagBESYMTAB));
@@ -252,4 +252,3 @@ int __fastcall WpaSymbolIsListMember(tagSYMLIST *list, tagSYMBOL *symbol);
 void __fastcall WpaGenEntryPointConstGlobInfoUse(tagFUNC *func, tagBV *bv);
 
 void __fastcall WpaTDEnterFunc(tagFUNC *func);
-
