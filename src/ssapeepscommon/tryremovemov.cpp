@@ -56,7 +56,7 @@ void SsaRemoveAllUses(Tuple *);
 void SsaAddAllUses(Tuple *);
 void PpSsaTupRemove(Tuple *);
 
-// @ 0x10077f70 open 88% regalloc: t in ebx, dst in esi, src in edi and the constant 1 in a register; the order of the blocks
+// @ 0x10077f70 open 88% regalloc: with t, dst, src, id and out, the padding, five cse sites and two swaps forced, only this is left: the zero of i is in eax for its store and for the test of dst->next (`and [ebp-8], 0` and `cmp [esi+4], 0` here), the flags word pointer is in eax (edx here), and the block order
 int PpSsaTryRemoveMOV(Tuple *t, Tuple **out)
 {
     if (tls_1073c == 1)
