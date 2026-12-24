@@ -96,10 +96,7 @@ static __forceinline void SetDefinition(Tuple *leaf, Tuple *definition)
         Sym(leaf)->definition = definition;
 }
 
-// @ 0x10141c00 open 97% regalloc: with the lines conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1, conv ?SzoReplace... dead=3,
-// counts entry=1000 fill, speed off and reg _reg$1#1 ecx all instructions and registers are the original's but for the
-// store of reg: the original saves it after the branch on the base symbols, ours before it. Block order was not proven.
-// Tried for the store: a second variable, a barrier, a volatile, struct or union local, other branch counts
+// @ 0x10141c00 forced 0,8,1,11,12,21,3,4,5,6,7,9,10,24,25,26,32,33,34,35,38,39,40,41,42,13,14,29,30,16,22,23,17,18,19,20,27,31,28,2/36,37,44,43,15; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?SzoReplace@@YIHPAVTuple@@00P6IPAV1@000@Z@Z dead=3; counts entry=1000 fill; speed off; cse L7#5 off
 int SzoRemoveOpImp(Tuple *t, int perform, TupleType *type)
 {
     Tuple *src = t->src;
