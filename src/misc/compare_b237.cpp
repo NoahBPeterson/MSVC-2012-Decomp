@@ -7,6 +7,7 @@ class TupleType {
 public:
     unsigned bits;
     TupleType() {}
+    TupleType(unsigned value) : bits(value) {}
     TupleType(const TupleType &other) : bits(other.bits) {}
 };
 class Tuple {
@@ -38,9 +39,8 @@ public:
     static void Free(Tuple *);
     static Tuple *UnlinkDst(Tuple *, Tuple *);
     static void Unlink(Tuple *);
-    static void Remove(Tuple *);
+    static void Remove(Tuple *, int);
     static void RemoveSrc(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, int);
     static Tuple *MakeTmpVar(TupleType);
     static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
     static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
@@ -97,7 +97,7 @@ static __forceinline unsigned short IntrinOf(Tuple *t) { __assume(t != 0); retur
 enum { INTRIN_STRCMP = 0xa5, INTRIN_MEMCMP = 0xaa };
 enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_SUB = 0x52d, OP_COMPARE = 0x53d, OP_CBRANCH = 0x546, OP_GOTO = 0x547 };
 
-// @ 0x101d5980 open other: work
+// @ 0x101d5980 forced frame align pad; conv ?Free@Tuple@@SIXPAV1@@Z dead=0; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg t1155 eax; reg t1156 eax; prio t1219 last; reg s1406 esi; reg s1407 esi; reg s1405 ecx; reg s1410 ecx; reg s1411 ecx; reg _pointerType$1#2 eax; reg _pointerType$1#5 ecx
 Tuple *MscCompare(tagFUNC *func, Tuple *t)
 {
     TupleType charType;
@@ -116,11 +116,11 @@ Tuple *MscCompare(tagFUNC *func, Tuple *t)
         count = def->dst;
         Tuple *leaf = t->src->next->next->next;
         if (leaf && In(leaf->kind, 6) && DefOf(leaf->sym)) {
-            Tuple::Remove(DefOf(leaf->sym));
+            Tuple::Remove(DefOf(leaf->sym), 0);
             Tuple *next = leaf->next;
             Tuple::RemoveSrc(t, leaf);
             if (next && In(next->kind, 6) && DefOf(next->sym)) {
-                Tuple::Remove(DefOf(next->sym));
+                Tuple::Remove(DefOf(next->sym), 0);
                 Tuple::RemoveSrc(t, next);
             }
         }
@@ -141,7 +141,7 @@ Tuple *MscCompare(tagFUNC *func, Tuple *t)
     def->opcode = MapOpcode(OP_ASSIGN);
     Tuple::ChangeSDSUtoSDMU(def);
     Tuple *second = def->dst;
-    TupleType pointerType = first->type;
+    unsigned pointerType = first->type.bits;        // as a TupleType it would be one of the first to get a register
     Tuple *step = Tuple::MakeIntConst(pointerType, unit);
     Tuple *dst = t->dst;
     TupleType resultType = dst->type;
