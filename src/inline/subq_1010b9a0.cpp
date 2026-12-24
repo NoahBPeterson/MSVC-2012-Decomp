@@ -2,8 +2,6 @@
 // ConsiderCandidate (inline.obj): decides whether one call is put in line, and does it.
 // InDPStubProcessing and LinReleaseInlineeLineNumber have their bodies here because ConsiderCandidate relies on the
 // registers and the argument that they leave alone.
-extern "C" void _ReadWriteBarrier(void);        // makes the line be read again after its first store
-#pragma intrinsic(_ReadWriteBarrier)
 struct tagFUNC;
 struct tagTUPLELIST;
 
@@ -19,8 +17,6 @@ struct tagSYMBOL {
     tagMOD *module;                 // 0x08
     char field_c[0x5c - 0xc];
     unsigned inlineFlags;           // 0x5c
-    char field_60[0xdc - 0x60];
-    unsigned char field_dc;         // 0xdc: added to the caller's count when flags_398 has 2
 };
 
 struct SymInfo {
@@ -61,7 +57,9 @@ struct tagFUNC {
     tagBLOCKS *blocks;              // 0x08
     char field_c[0x48 - 0xc];
     int baseLine;                   // 0x48
-    char field_4c[0xe4 - 0x4c];
+    char field_4c[0xdc - 0x4c];
+    unsigned char field_dc;         // 0xdc: added to the caller's count when flags_398 has 2
+    char field_dd[0xe4 - 0xdd];
     unsigned flags_e4;              // 0xe4
 };
 
@@ -129,7 +127,7 @@ bool LinSetInlineeLineNumber(tagFUNC *, tagCANDIDATES *, unsigned long);
 void RemoveBESyms(tagFUNC *, int);
 bool SSGetEEAlwaysPartialInline(tagSYMBOL *);
 
-static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }
+static __forceinline unsigned short LineOf(Tuple *t) { __assume(t != 0); return t->line; }
 static __forceinline tagMOD *Module() { tagMOD *module = tls_0.module; __assume(module != 0); return module; }
 
 // Is a stub for a data-parallel region being compiled? (src/p2dpc/stubprocessing.cpp)
@@ -157,16 +155,14 @@ __declspec(noinline) void LinReleaseInlineeLineNumber(tagFUNC *, unsigned long l
     tls_0.candidate = 0;
 }
 
-// @ 0x1010b9a0 open 91% regalloc: whole body, but field_dc is read from the inlinee (tagFUNC +0xdc, esi in the cold piece at 0x102a3f93), not from callee; written that way the plain build falls to 86%, as inlinee then takes a register for good. That source with ShouldInlineCallTuple dead=6, InlineInlinee dead=5, frame align pad, speed off and a guessed profile (all give-up arms and option tests 100/1, L63#1 and L70#1 1/0, bi@73.0=0:0:0) has the original's instructions and cold blocks but for the registers of the thread block, callee and cand before the first call, the stack slots and the join of the two give-up paths
+// @ 0x1010b9a0 forced 0,1,2,3,4,5,36,6,7,8,9,10,11,12,13,14,15,16,17,18,19,28,29,20,21,22,23,24,25,26,27,32,33,40,37,30,31,34,35,41,44,38,39,42/43,45,46,47,48,49,50,51,52,53; conv ?ShouldInlineCallTuple@@YIHPAUtagCANDIDATES@@PAUtagFUNC@@HHJE_J@Z dead=6; conv ?InlineInlinee@@YIHPAUtagFUNC@@0PAVTuple@@11HHPAPAUtagTUPLELIST@@@Z dead=5; frame align pad; speed off; counts entry=100000 fill L4#1=1/100 L7#1=1/1000 L11#1=1/100 L11#2=100/1 L11#3=100/1 L11#4=2/1 L11#5=100/10 L12#1=1/100 L20#1=100/1 L27#1=100/1 L31#1=1/100 L31#2=1000/1 L34#1=100/1 L36#1=100/1 L38#1=100/1 L40#1=100/1 L42#1=100/1 L45#1=1/10 L52#1=1/100 L53#1=1000/1 L57#1=1/50 L57#2=1/50 L60#1=1000/1 bi@137.0=0:0:0; cse L4#2 off; reg _depth$1 ebx; prio _callee$1 26; reg t599 ecx; reg t610 ecx; reg t611#1 esi; reg _entry$1 edx; prio _depth$1 20; order 0 13 < 5 < 14 < 15 < 4
 int ConsiderCandidate(tagCANDIDATES *cand, tagFUNC *func, int depth, int b, long *savings, unsigned char *count,
                       int options, int f, __int64 g, tagTUPLELIST **removed)
 {
     Tuple *call = cand->call;
     tls_0.line = LineOf(call);
-    _ReadWriteBarrier();
-    unsigned short line0 = LineOf(call);
-    if (line0)
-        tls_0.absoluteLine = line0 + func->baseLine;
+    if (LineOf(call))
+        tls_0.absoluteLine = LineOf(call) + func->baseLine;
 
     tagSYMBOL *callee = call->src->kind == 4 ? call->src->symbol : call->src->sym->info->symbol;
     tagMOD *module = Module();
@@ -178,61 +174,59 @@ int ConsiderCandidate(tagCANDIDATES *cand, tagFUNC *func, int depth, int b, long
         cand->flags |= 0x10;
     }
 
-    int where;
-    Tuple *insertion = GetCandidateInsertionPoint(call, func, &where);
-    if (!insertion)
-        return 0;
+    {   // `where` has a scope of its own: the original gives it the stack slot that `cand` had before
+        int where;
+        Tuple *insertion = GetCandidateInsertionPoint(call, func, &where);
+        if (!insertion)
+            return 0;
 
-    unsigned long line = tls_0.virtualLine;
-    unsigned short *fileName = tls_0.fileName;
-    tls_0.candidate = cand;
-    tagFUNC *inlinee = GetInlinee(cand, func, savings, depth, f, options, where);
-    if (!inlinee)
-        return 0;
+        unsigned long line = tls_0.virtualLine;
+        unsigned short *fileName = tls_0.fileName;
+        tls_0.candidate = cand;
+        tagFUNC *inlinee = GetInlinee(cand, func, savings, depth, f, options, where);
+        if (!inlinee)
+            return 0;
 
-    Tuple *entry = inlinee->blocks->first->first->next;
-    while (entry && entry->kind != 0x17)
-        entry = entry->next;
+        Tuple *entry = inlinee->blocks->first->first->next;
+        while (entry && entry->kind != 0x17)
+            entry = entry->next;
 
-    if (Flags(func) & 0x4000000)
-        options |= 1;
-    if (Flags(func) & 4)
-        options |= 0x10;
-    if (Flags(cand) & 4)
-        options |= 2;
-    if (Flags(cand) & 1)
-        options |= 4;
-    if (Flags(cand) & 8)
-        options |= 8;
+        if (Flags(func) & 0x4000000)
+            options |= 1;
+        if (Flags(func) & 4)
+            options |= 0x10;
+        if (Flags(cand) & 4)
+            options |= 2;
+        if (Flags(cand) & 1)
+            options |= 4;
+        if (Flags(cand) & 8)
+            options |= 8;
 
-    if (!ShouldInlineInlinee(inlinee, func, entry, call, savings, where, options)) {
+        if (ShouldInlineInlinee(inlinee, func, entry, call, savings, where, options)) {
+            int lines = 0;
+            for (tagLINERANGE *range = LinVirtualToLineRange(line + 1); range && range->candidate == cand;
+                 range = range->next)
+                lines += range->last - range->first;
+            MergeInlineeLexicalScope(inlinee, call, lines);
+
+            if (InlineInlinee(inlinee, func, entry, insertion, call, where, options, removed)) {
+                if (tls_0.module->flags_398 & 2) {
+                    unsigned total = inlinee->field_dc + *count;
+                    *count = (unsigned char)(total < 0xffffffff ? total : 0xffffffff);
+                }
+                if (!LinSetInlineeLineNumber(inlinee, cand, line) && !InDPStubProcessing())
+                    LinReleaseInlineeLineNumber(inlinee, line, fileName);
+
+                if (InlineLog.value) {
+                    for (int i = 0; i < depth; ++i)
+                        printf("  ");
+                    printf("[%d]%s \n", depth, callee->name);
+                }
+                return 1;
+            }
+        }
         LinReleaseInlineeLineNumber(inlinee, line, fileName);
         RemoveBESyms(inlinee, depth);
         return 0;
     }
-
-    int lines = 0;
-    for (tagLINERANGE *range = LinVirtualToLineRange(line + 1); range && range->candidate == cand; range = range->next)
-        lines += range->last - range->first;
-    MergeInlineeLexicalScope(inlinee, call, lines);
-
-    if (!InlineInlinee(inlinee, func, entry, insertion, call, where, options, removed)) {
-        LinReleaseInlineeLineNumber(inlinee, line, fileName);
-        RemoveBESyms(inlinee, depth);
-        return 0;
-    }
-
-    if (tls_0.module->flags_398 & 2) {
-        unsigned total = callee->field_dc + *count;
-        *count = (unsigned char)(total < 0xffffffff ? total : 0xffffffff);
-    }
-    if (!LinSetInlineeLineNumber(inlinee, cand, line) && !InDPStubProcessing())
-        LinReleaseInlineeLineNumber(inlinee, line, fileName);
-
-    if (InlineLog.value) {
-        for (int i = 0; i < depth; ++i)
-            printf("  ");
-        printf("[%d]%s \n", depth, callee->name);
-    }
-    return 1;
 }

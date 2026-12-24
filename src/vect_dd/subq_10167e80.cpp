@@ -1,8 +1,6 @@
 // Runtime-check subscript terms consist of an offset, a possible index and
 // a single additional operand. The diagnostics distinguish the two terms.
 #include "tuple.h"
-#include <intrin.h>
-#pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM {
     char pad_0[0x18];
@@ -52,14 +50,10 @@ static __forceinline bool Clean(Term *t)
     return !t->field_18 && !t->field_14 && !t->field_10 && !t->field_1b;
 }
 
-static __forceinline Tuple *LoopIndex(Tuple *loop)
-{
-    return ((LoopInfo *)loop->field_3c)->index;
-}
-
 static __forceinline int hasSymbol(Tuple *t)
 {
-    int mask = (1 << t->kind) & 6;
+    unsigned char kind = t->kind;
+    int mask = (1 << kind) & 6;
     return mask;
 }
 
@@ -67,41 +61,25 @@ static __forceinline Tuple *definitionOf(tagSYM *sym) { __assume(sym != 0); retu
 
 static __forceinline bool isDefined(Tuple *t)
 {
-    unsigned char kind = t->kind;
-    int mask = 6 & (1 << kind);
+    __assume(t != 0);
+    int mask = 6 & (1 << t->kind);
     if (mask && definitionOf(t->sym))
         return true;
     return false;
 }
 
-// The original loads the links again for each test, and the kind before it compares.
+static __forceinline unsigned char kindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 static __forceinline Tuple *linkOf(Tuple *t) { __assume(t != 0); return t->prev; }
-static __forceinline unsigned char kindOf(Tuple *t) { unsigned char kind = t->kind; _ReadWriteBarrier(); return kind; }
+static __forceinline Tuple *inductionOf(LoopInfo *info) { __assume(info != 0); return info->index; }
+static __forceinline Tuple *indexOf(Term *term) { __assume(term != 0); return term->index; }
 
-static __forceinline bool isLoopVariable(Tuple *t)
-{
-    if (isDefined(t))
-        return false;
-    if (!linkOf(t))
-        return false;
-    _ReadWriteBarrier();
-    if (!linkOf(linkOf(t)))
-        return false;
-    if (kindOf(linkOf(linkOf(t))) != 0x1f)
-        return false;
-    if (linkOf(t) != LoopIndex(linkOf(linkOf(t))))
-        return false;
-    return true;
-}
-
-static __forceinline bool IsIndex(Tuple *loop, Tuple *t)
-{
-    if (t == LoopIndex(loop))
-        return true;
-    if (hasSymbol(t) && isLoopVariable(t) && LoopIndex(loop) == linkOf(t))
-        return true;
-    return false;
-}
+// Macros, so each test reads the term's index and the links again.
+#define LOOP_INDEX(loop) inductionOf((LoopInfo *)(loop)->field_3c)
+#define IS_LOOP_VARIABLE(t) \
+    (hasSymbol(t) && !isDefined(t) && linkOf(t) && linkOf(linkOf(t)) && kindOf(linkOf(linkOf(t))) == 0x1f && \
+     linkOf(t) == LOOP_INDEX(linkOf(linkOf(t))))
+#define IS_INDEX(loop, t) \
+    ((t) == LOOP_INDEX(loop) || (IS_LOOP_VARIABLE(t) && LOOP_INDEX(loop) == linkOf(t)))
 
 static __forceinline __int64 Offset(Term *term)
 {
@@ -109,7 +87,7 @@ static __forceinline __int64 Offset(Term *term)
     return c ? *(__int64 *)&c->field_28 : 0;
 }
 
-// @ 0x10167e80 open 96% regalloc: with the terms, their indexes and the loop record in locals and their registers forced, what is left is a copy of the link (mov eax, ecx) before the first two comparisons with the loop index, and the block order
+// @ 0x10167e80 forced 0,1,2,3,4,11,13,14,19,24,25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,41,42,43,44,45,46,50,78,81,12,35,80,79,47,48/5,6,7,8,9,10,15,16,17,18,20,21,22,23,49,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77; prio s1719 first; prio s1748 first
 bool DataDependence::DD_RuntimeChecksParseSubscript(
     Tuple *owner, Subscript *sub, int *offset, Tuple **operand, char *level)
 {
@@ -122,40 +100,43 @@ bool DataDependence::DD_RuntimeChecksParseSubscript(
     *offset = (int)Offset(a);
     if (b)
         *offset += (int)Offset(b);
-    *operand = a->operand;
-    *level = a->operandLevel;
+    Tuple *first = a->operand;
+    char firstLevel = a->operandLevel;
+    *operand = first;
+    *level = firstLevel;
     if (b) {
         // The second term supplies the operand and level even if that operand is null.
-        if (*operand && b->operand)
+        if (first && b->operand)
             return Report(owner, TwoOperands);
         *operand = b->operand;
         *level = b->operandLevel;
     }
 
     Tuple *index = 0;
-    if (a->index && IsIndex(owner, a->index)) {
+    if (indexOf(a) && IS_INDEX(owner, indexOf(a))) {
         if (a->indexLevel)
             return Report(owner, FirstIndexLevel);
-        index = a->index;
+        index = indexOf(a);
     }
-    if (a->index && !IsIndex(owner, a->index)) {
+    if (indexOf(a) && !IS_INDEX(owner, indexOf(a))) {
         if (*operand)
             return Report(owner, ExtraFirstIndex);
-        *operand = a->index;
+        *operand = indexOf(a);
         *level = a->indexLevel;
     }
     if (b) {
-        if (b->index && IsIndex(owner, b->index)) {
+        if (indexOf(b) && IS_INDEX(owner, indexOf(b))) {
             if (b->indexLevel)
                 return Report(owner, SecondIndexLevel);
             if (index)
                 return Report(owner, TwoIndices);
         }
-        if (b->index && !IsIndex(owner, b->index)) {
+        if (indexOf(b) && !IS_INDEX(owner, indexOf(b))) {
             if (*operand)
                 return Report(owner, ExtraSecondIndex);
-            *operand = b->index;
-            *level = b->indexLevel;
+            char indexLevel = b->indexLevel;
+            *operand = indexOf(b);
+            *level = indexLevel;
         }
     }
     return true;
