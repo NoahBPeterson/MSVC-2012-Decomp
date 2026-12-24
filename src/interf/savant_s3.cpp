@@ -1,4 +1,4 @@
-// interf.obj: PAS lists, parameter globality and CSE info refinement.
+// interf.obj: which parameters go global.
 #include "tuple.h"
 #include <intrin.h>
 #include "accessors.h"
@@ -25,156 +25,7 @@ struct tagBV {
 
 enum tagMEMPOOL { PERMANENT = 0, PASPOOL = 5, INTERF = 8, TEMP = 9 };
 
-extern const unsigned __int64 BIT_masks[];
-extern int tls_index;
-
-tagSBV *SbvAlloc(tagBV *bv);
 tagBV *BvAllocPbv(tagMEMPOOL pool);
-char *getmem(unsigned pool, unsigned size);
-int ItfPasInterf(unsigned a, unsigned b);
-
-// ---------------------------------------------------------------------------
-// BuildPASListForIndex
-// ---------------------------------------------------------------------------
-
-// The compiler's thread state from offset 8 of the thread block.
-extern __declspec(thread) char tls_8[];
-
-struct PasState {
-    char pad_0[0x448];
-    tagSBV *freeNodes[47];                  // 0x448: free sparse nodes by pool
-    tagSBV *lastNodes[47];                  // 0x504: last node of each pool
-    char pad_5c0[0xebbc - 0x5c0];
-    unsigned count;                        // 0xebbc: highest PAS index
-    tagBV **pasLists;                      // 0xebc0: sparse set per PAS index
-    char pad_ebc4[0xebec - 0xebc4];
-    tagBV **pasIndexSyms;                  // 0xebec: PAS index is in use
-    tagBV *pasBits;                        // 0xebf0: PAS indices with a set
-    char pad_ebf4[0xec20 - 0xebf4];
-    struct DEFINFO *defs;                  // 0xec20
-    unsigned firstIndirect;                // 0xec24
-    char pad_ec28[0xec40 - 0xec28];
-    unsigned pasCount;                     // 0xec40
-    char pad_ec44[0xec60 - 0xec44];
-    unsigned globalStart;                  // 0xec60
-};
-
-static __forceinline int hasPasBit(tagBV *bv, unsigned index)
-{
-    unsigned base = index & ~63u;
-    tagSBV *node = bv->head;
-    while (node) {
-        if (node->firstBit >= base) {
-            if (node->firstBit == base)
-                return (node->bits & BIT_masks[index & 63]) != 0;
-            break;
-        }
-        node = node->next;
-    }
-    return 0;
-}
-
-// The word for `base`, added through the ordinary node allocator.
-static __forceinline tagSBV *findOrInsertWord(tagBV *bv, unsigned base)
-{
-    tagSBV **link = &bv->head;
-    tagSBV *node;
-    while ((node = *link) != 0) {
-        if (node->firstBit >= base) {
-            if (node->firstBit == base)
-                return node;
-            break;
-        }
-        link = &node->next;
-    }
-    node = SbvAlloc(bv);
-    node->firstBit = base;
-    node->next = *link;
-    *link = node;
-    return node;
-}
-
-// Set one bit through the ordinary node allocator.
-static __forceinline void setPasBit(tagBV *bv, unsigned index)
-{
-    tagSBV *node = findOrInsertWord(bv, index & ~63u);
-    node->bits |= BIT_masks[index & 63];
-}
-
-// Set one bit, reserving the node from the pool inline.
-static __forceinline void setPasBitInline(PasState *st, tagBV *bv, unsigned index)
-{
-    unsigned base = index & ~63u;
-    tagSBV **link = &bv->head;
-    tagSBV *node = *link;
-    while (node && node->firstBit < base) {
-        link = &node->next;
-        node = *link;
-    }
-    if (!node || node->firstBit != base) {
-        int pool = bv->pool;
-        node = st->freeNodes[pool];
-        if (node) {
-            st->freeNodes[pool] = node->next;
-        } else {
-            node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
-            tagSBV *item = node + 1, *end = node + 9;
-            st->freeNodes[pool] = item;
-            while (item < end) {
-                item->next = item + 1;
-                ++item;
-            }
-            st->lastNodes[pool] = end;
-            end->next = 0;
-        }
-        node->next = 0;
-        node->bits = 0;
-        node->firstBit = base;
-        node->next = *link;
-        *link = node;
-    }
-    node->bits |= BIT_masks[index & 63];
-}
-
-CHECKED_READ(globalStart)
-CHECKED_READ(firstIndirect)
-
-#pragma optimize("t", on)
-// @ 0x100de1f0 open 84% regalloc: with `recalc s271 on; recalc s272 on` (the two range bounds stay in memory) and about ten register lines all but 11 of the instructions agree; the original keeps st in ebx, spilled in parts, and i in edi. Also tried, with `build: ltcg` and the thread block defined whole (st is then `lea reg, [eax+8]`, as in the original): 84% plain; two searches over forced lines from `counts entry=0 bi@13.0=0:0:0 fill` still leave well over 100 lines different. Reading `&tls_0.state` again for setPasBitInline gives 85% there but is further off when forced
-void __fastcall BuildPASListForIndex(unsigned index, unsigned next)
-{
-    PasState *st = (PasState *)tls_8;
-    __assume(st != 0);
-    unsigned count = st->count;
-    unsigned limit = st->pasCount;
-    if (!st->pasLists[index]) {
-        tagBV *list = BvAllocPbv(PERMANENT);
-        list->pool = 0;
-        st->pasLists[index] = list;
-    }
-    setPasBit(st->pasLists[index], index);
-    for (unsigned i = next; i <= count; i++) {
-        if (i == index)
-            continue;
-        if (!hasPasBit(st->pasBits, i))
-            continue;
-        if (i < limit && !st->pasIndexSyms[i])
-            continue;
-        if (Read_globalStart(st) <= index && index < Read_firstIndirect(st) &&
-            Read_globalStart(st) <= i && i < Read_firstIndirect(st))
-            continue;
-        if (!ItfPasInterf(index, i))
-            continue;
-        if (!st->pasLists[i]) {
-            tagBV *list = BvAllocPbv(PERMANENT);
-            list->pool = 0;
-            st->pasLists[i] = list;
-        }
-        setPasBit(st->pasLists[index], i);
-        setPasBitInline(st, st->pasLists[i], index);
-    }
-}
-#pragma optimize("", on)
 
 // ---------------------------------------------------------------------------
 // Symbols, tuples and the thread state
@@ -320,6 +171,11 @@ void SbvFree(tagBV *bv);
 // ---------------------------------------------------------------------------
 
 CHECKED_READ(field_8)
+
+struct PasState {
+    char pad_0[0xec20];
+    DEFINFO *defs;                         // 0xec20
+};
 
 // The definitions table, through a pointer to the thread's state at offset 8.
 static __forceinline DEFINFO *definition(unsigned index)
