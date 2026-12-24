@@ -11,4 +11,4 @@
 10103e40  open  82% layout: loop rotation, tls_index hoisting and the shared instruct tail differ; IsEnabled is RefCountingOpt::IsEnabled
 1017b900  open  82%
 10198f40  open  -
-101e26e0  open  other: a 122-instruction tree rewrite with many conditionally taken branches; not reproduced
+101e26e0  open  90% regalloc: the original keeps the constant 1 in ebx for every kind mask and the TLS store and so spills call to the stack; ours keeps call in ebx

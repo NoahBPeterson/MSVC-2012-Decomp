@@ -12,5 +12,4 @@
 101206c0  open  66% schedule: the TLS base load is hoisted above the prologue pushes; after that the register roles differ
 101b0ca0  open  82% frame: 0x10 frame against 0xc; the original drops dead arguments (Remove's second, MakeReturn's unused Tuple) and its block order is the profile's
 101d4300  open  77% inline: less/iterator calls inlined; LTCG whole-program choices differ
-101d43f0  open  other: switch over exception codes with fatalnoexit calls; source shape not recovered
 101d4620  open  other: long pass pipeline with many globals; source shape not recovered

@@ -1,6 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1011b3f0  open  25%
-101cddb0  open  88% regalloc: 350/353 bytes; the remaining call targets are ICF-folded aliases (less<unsigned int> for less<tagMOD*>)
+101cddb0  open  94% other: the original keeps the default-constructed _Next (0) in a frame slot from the entry and passes false from the same zero register; ours drops that store, so its slots and one push differ (350 of 353 bytes)
 101cdfe0  open  90% regalloc: stack slots and registers differ (this at -8 vs -4, _Where not joined with the dead _Val slot, _Addleft in dl vs al)
 101ce110  open  65% inline: c2 inlines the pair constructors
 101ce260  open  78% inline: pair ctor and insert<_Valty> inlined; original STL revision differs

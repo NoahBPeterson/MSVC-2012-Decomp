@@ -18,4 +18,4 @@
 101eabe0  open  other: long dependence chain with many register masks and block comparisons
 101eae00  open  95% other: with frame align pad 5 lines differ: after the first match the original loads sub2 into eax ahead of the branch both ways use it on, and pushes eax; here each way pushes it from memory. A named copy (one, or one per way) does not give it
 101eaf20  open  87% inline: the original calls list-iterator operator!= in both list loops; this build inlines it to a node compare. TLS temp order (esi/eax) and one frame slot also differ.
-101eb130  open  95%
+101eb130  open  98% schedule: the stores of *ppSym2 and of the lower bound come after the next loads in the original; no setting or swap moves them

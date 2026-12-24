@@ -27,3 +27,4 @@ ip-except/throwinfo.cpp  ?AddInFlightThrowInfoSymbol@CppEHRegionNode@InterProced
 ip-except/postorder.cpp  ?RunAfterBottomUpPass@InterProceduralExceptionOptimization@@YIXXZ  1013a890  frame align pad
 ip-except/regions.cpp  ??$Allocate@$0CM@VThrownExceptionSolver@InterProceduralExceptionOptimization@@@@YIPAVThrownExceptionSolver@InterProceduralExceptionOptimization@@XZ  1013be10  frame align pad
 ip-except/visitors.cpp  ??0PropagateThrownTypesVisitor@InterProceduralExceptionOptimization@@QAE@W4tagMEMPOOL@@@Z  1013be70  frame align pad
+ip-except/callinstr.cpp  ?ProcessCallInstruction@InterProceduralExceptionOptimization@@YIXPAVTuple@@PAVCppEHRegionNode@1@@Z  101cd520  shrinkwrap off; reg _region$1 ecx

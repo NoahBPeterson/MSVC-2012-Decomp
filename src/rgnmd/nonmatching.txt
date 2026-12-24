@@ -6,4 +6,3 @@
 1011a8b0  open  69% regalloc: esp-based double-aligned frame (frame align on), region-completion block with tls_dcf4/RgnMdPadEh/dop2_EncodeAndRelated and the 0x579/0x57d early exit only approximated, profile-driven block order
 1019a620  open  92% regalloc: profile-compiled; the libentry and handlerKind==0 blocks are inline instead of cold, the InitCreateSymbolicSubrec argument loads are scheduled differently, and the 4-byte frame pad needs frame:align=pad forcing (reg forcing is not ported to this c2 build)
 101b3c50  open  18% other: only the hot path (field_48 0xd7/0xd9 dispatch, GetRegion kind 4/6 arm, MakeSym/MakeUnary/set_region/SymSetSyDef) is present; 734 of 926 bytes are cold and the region-kind arms were not reconstructed.
-102537a0  open  other: the original walks a tuple chain, splitting the state map at each function-location change and building a symbolic subrecord; reproducing the exact 236-byte body needs the full initil layout and loop structure.
