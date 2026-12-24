@@ -34,6 +34,13 @@ struct ptrInfo {
 typedef std::map<unsigned, ptrInfo, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > TagInfoMap;
 typedef std::map<unsigned, unsigned, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, unsigned> > > TagMap;
 
+// Declared without a body: the compiler must not see that insert only reads the pair, or sub_10236040 loses its stack
+// cookie.
+typedef std::_Tree<std::_Tmap_traits<unsigned, ptrInfo, std::less<unsigned>,
+    UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> >, false> > TagInfoTree;
+template<> template<>
+std::pair<TagInfoTree::iterator, bool> TagInfoTree::insert<std::pair<unsigned, ptrInfo> >(std::pair<unsigned, ptrInfo> &&);
+
 enum tagMEMPOOL { Permanent };
 struct tagBV;
 struct DPCState {
@@ -47,7 +54,7 @@ struct DPCState {
 };
 DPCState *sub_102342d0();
 tagSYM *sub_10230390();
-tagSYM *sub_10234300(unsigned tag, TagInfoMap *tags);
+extern "C" tagSYM *sub_10234300(unsigned tag, TagInfoMap *tags);
 unsigned sub_10234380(Tuple *instr, Tuple *src, Tuple **def);
 tagBV *FbvCreate(tagMEMPOOL, unsigned long);
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -57,25 +64,27 @@ __declspec(noreturn) void assert(const unsigned short *, int);
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.cpp", line)
 
 // Reads the buffer intrinsic's two constants; gives back the buffer's symbol, a new one when `create` is set.
-// @ 0x10236040 open
+// @ 0x10236040 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad
 tagSYM *sub_10236040(Tuple *t, int create, TagInfoMap *tags)
 {
     unsigned values[2];
-    int count = 0;
     DPCState *state = sub_102342d0();
+    int count = 0;
     Tuple *next;
     for (Tuple *src = t->src; src; src = next) {
-        Tuple *def = 0;
         next = src->next;
+        Tuple *def = 0;
         values[count++] = sub_10234380(t, src, &def);
-        if (def)
+        if (def) {
             Tuple::Remove(def, 0);
-        Tuple::ReplaceSrc(t, src, Tuple::MakeIntConst(src->type, values[count - 1]));
+            Tuple::ReplaceSrc(t, src, Tuple::MakeIntConst(src->type, values[count - 1]));
+        }
     }
     ASSERT_AT(0x3f4, count == 2);
     if (create) {
         ptrInfo info;
-        info.field_0 = 1;
+        ptrInfo &r = info;
+        r.field_0 = 1;
         info.readOnly = 0;
         if (values[0] == 0) {
             state->readOnlyCount++;
