@@ -1,5 +1,7 @@
 // build: ltcg
 // Post-process SEH scopes and control transfers.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagSEHINFO;
@@ -139,6 +141,55 @@ void except_push(tagSEHINFO *);
 tagSYMBOL *newlabel();
 void ExceptInsertScopeExit(Tuple *, Tuple *, Tuple *, Tuple *);
 
+// The two readers load the field before they promise that the pointer is not null.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+static __forceinline unsigned short LineOf(Tuple *t)
+{
+    unsigned short line = t->line;
+    __assume(t != 0);
+    return line;
+}
+
+static __forceinline tagSYM *SymOf(Tuple *t)
+{
+    tagSYM *sym = t->sym;
+    __assume(t != 0);
+    return sym;
+}
+
+static __forceinline unsigned IsHandler(tagSYM *sym)
+{
+    unsigned handler = sym->isHandler;
+    __assume(sym != 0);
+    return handler;
+}
+
+static __forceinline Tuple *FilterOf(tagSEHINFO *info)
+{
+    Tuple *filter = info->field_5c;
+    __assume(info != 0);
+    return filter;
+}
+
+static __forceinline Tuple *HandlerOf(tagSEHINFO *info)
+{
+    Tuple *handler = info->field_60;
+    __assume(info != 0);
+    return handler;
+}
+
+static __forceinline tagSYMBOL *newTemp(unsigned storage)
+{
+    unsigned short size = intType().size;
+    return newname(storage, size, 1, PoolZero, 4, 0);
+}
+
 static __forceinline void popScope()
 {
     Scope *next = tls_1a0.top->next;
@@ -147,9 +198,8 @@ static __forceinline void popScope()
     tls_1a0.top = next;
 }
 
-static __forceinline void pushHandler(Tuple *t, tagSEHINFO *info)
+static __forceinline void insertMarker(Tuple *t, tagSEHINFO *info)
 {
-    except_push(info);
     if (!(tls_1a0.module->flags & 4)) {
         Tuple *marker = Tuple::MakeExcept(0x588, intType());
         Tuple::InsertAfter(t, marker);
@@ -159,28 +209,66 @@ static __forceinline void pushHandler(Tuple *t, tagSEHINFO *info)
 
 static __forceinline void insertExit(Tuple *t, Tuple *target, tagSEHINFO *info)
 {
-    if (info->flags & 8)
-        ExceptInsertScopeExit(t, target, info->field_5c, 0);
-    else
-        ExceptInsertScopeExit(t, target, info->field_60, info->kind == 2 ? info->field_5c : 0);
+    Tuple *handler, *filter;
+    if (info->flags & 8) {
+        handler = FilterOf(info);
+        filter = 0;
+    } else {
+        handler = HandlerOf(info);
+        filter = info->kind == 2 ? FilterOf(info) : 0;
+    }
+    ExceptInsertScopeExit(t, target, handler, filter);
 }
 
-// @ 0x101f9890 open 92% frame: double alignment and cursor spills differ
+static __forceinline int IsSymbolLeaf(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    __assume(t != 0);
+    return mask;
+}
+
+static __forceinline Tuple *DefinitionOf(tagSYM *sym)
+{
+    Tuple *definition = sym->definition;
+    __assume(sym != 0);
+    return definition;
+}
+
+static __forceinline tagSYM *BaseOf(tagSYM *sym)
+{
+    tagSYM *base = sym->base;
+    __assume(sym != 0);
+    return base;
+}
+
+static __forceinline const TupleType &TypeOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->type;
+}
+
+static __forceinline Tuple *TargetsOf(Tuple *t)
+{
+    Tuple *targets = t->targets;
+    __assume(t != 0);
+    return targets;
+}
+
+// @ 0x101f9890 forced frame align on; spill k0; spill _depth$1; prio _old$1 first; prio _p$1 last; cse L60#1 off; prio _entered$1 last; reg _left$1 ecx
 void __fastcall WvmPostProcessSEH(tagFUNC *func)
 {
-    int depth;
+    int depth = 0;
     ComEhRecalcStates(func);
     tls_1a0.freeList = 0;
     tls_1a0.top = 0;
-    depth = 0;
     Tuple *end = func->blocks[1]->last;
     Tuple *cursor = func->blocks[0]->first->next;
     while (cursor != end) {
         Tuple *t = cursor;
         Tuple *next = t->next;
         tls_1a0.line = t->line;
-        if (t->line)
-            tls_1a0.absLine = func->lineBase + t->line;
+        if (LineOf(t))
+            tls_1a0.absLine = LineOf(t) + func->lineBase;
 
         switch (t->opcode) {
         case 0x549:
@@ -190,8 +278,8 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
             switch (t->intrinNum) {
             case 0xb94:
             case 0xb97:
-                if (t->next->opcode == 0x528)
-                    next = Tuple::FindNextInstr(t->next);
+                if (next->opcode == 0x528)
+                    next = Tuple::FindNextInstr(next);
                 if (depth != 0) {
                     tagSEHINFO *info = current_try();
                     if (!(info->flags & 8) && info->field_18 >= 0)
@@ -224,17 +312,22 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
                     value = Tuple::UseLeaf(Tuple::MakeUserVar(info->abnormal));
                 else
                     value = Tuple::MakeIntConst(t->type, 0);
-                if (t->dst) {
-                    if (!TupleType::EquivType(value->type, t->dst->type))
-                        Tuple::ChangeLeafType(value, t->dst->type);
+                Tuple *old = t->dst;
+                if (old) {
+                    if (!TupleType::EquivType(TypeOf(value), TypeOf(old)))
+                        Tuple::ChangeLeafType(value, old->type);
                     Tuple *copy = Tuple::MakeUnary(0x510, t->dst->type, t->dst, value,
                                                    Tuple::InsertBefore, t);
                     Tuple *dst = copy->dst;
-                    if (((1u << dst->kind) & 6) && dst->sym->definition) {
-                        if (!dst->sym->base->field_10)
+                    // The symbol is read again for either way of setting the definition, as in the original: hence the barriers.
+                    if (IsSymbolLeaf(dst) && dst->sym->definition) {
+                        if (!BaseOf(dst->sym)->field_10) {
+                            _ReadWriteBarrier();
                             dst->sym->definition = copy;
-                        else
+                        } else {
+                            _ReadWriteBarrier();
                             SymSetSyDef(dst->sym, copy);
+                        }
                     }
                 }
                 Tuple::Remove(t, 0);
@@ -246,11 +339,13 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
             tagSEHINFO *info = current_try();
             if (info) {
                 int state = info->state;
-                Tuple *p = t->targets;
-                for (; p; p = p->next) {
-                    if (state != p->prev->label->state) {
-                        insertExit(t, p, info);
-                    }
+                Tuple *p = TargetsOf(t);
+                if (p) {
+                    do {
+                        if (state != p->prev->label->state)
+                            insertExit(t, p, info);
+                        p = p->next;
+                    } while (p);
                 }
             }
             break;
@@ -262,10 +357,19 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
                 break;
             int state = t->src->sym->state;
             if (info->state != state) {
-                if ((info->flags & 12) == 4)
-                    Tuple::Remove(t, 0);
-                else
-                    insertExit(t, 0, info);
+                Tuple *handler, *filter;
+                if (info->flags & 8) {
+                    handler = FilterOf(info);
+                    filter = 0;
+                } else {
+                    if (info->flags & 4) {
+                        Tuple::Remove(t, 0);
+                        break;
+                    }
+                    handler = HandlerOf(info);
+                    filter = info->kind == 2 ? FilterOf(info) : 0;
+                }
+                ExceptInsertScopeExit(t, 0, handler, filter);
             }
             break;
         }
@@ -273,20 +377,18 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
             tagSEHINFO *info = t->info;
             except_push(info);
             if (info->field_50 & 8) {
-                unsigned short size = intType().size;
-                info->abnormal = newname(3, size, 1, PoolZero, 4, 0);
-                Tuple *var = Tuple::MakeUserVar(info->abnormal);
-                tagSYM *sym = var->sym;
+                info->abnormal = newTemp(3);
+                Tuple *temp = Tuple::MakeUserVar(info->abnormal);
+                tagSYM *sym = SymOf(temp);
                 if (!sym->base->field_10)
                     sym->flags |= 2;
                 else
                     SymSetAddrTaken(sym);
-                Tuple *one = Tuple::MakeIntConst(intType(), 1);
-                Tuple::MakeUnary(0x510, intType(), var, one,
+                Tuple::MakeUnary(0x510, intType(), temp, Tuple::MakeIntConst(intType(), 1),
                                  Tuple::InsertBefore, t);
             }
             if (info->kind != 2)
-                info->field_94 = newname(12, intType().size, 1, PoolZero, 4, 0);
+                info->field_94 = newTemp(12);
             Tuple::MakeBranch(0x54d, 0, info->handler->target, 0, 0, Tuple::InsertAfter, t);
             break;
         }
@@ -294,7 +396,7 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
             tagSEHINFO *info = current_try();
             if (info->field_50 & 8) {
                 Tuple *prev = ExceptPrevInstrOrLab(t);
-                if (prev->kind == 0x1a ? prev->label->isHandler : 0)
+                if (KindOf(prev) == 0x1a && IsHandler(prev->label))
                     prev = prev->prev;
                 Tuple::MakeUnary(0x510, intType(), Tuple::MakeUserVar(info->abnormal),
                                  Tuple::MakeIntConst(intType(), 0), Tuple::InsertAfter, prev);
@@ -316,25 +418,30 @@ void __fastcall WvmPostProcessSEH(tagFUNC *func)
             t->info->flags &= ~8;
             popScope();
             break;
-        case 0x571:
-            t->info->flags |= 8;
-            pushHandler(t, t->info);
+        case 0x571: {
+            tagSEHINFO *entered = t->info;
+            entered->flags |= 8;
+            insertMarker(t, entered);
             break;
-        case 0x573:
-            t->info->flags |= 4;
-            pushHandler(t, t->info);
+        }
+        case 0x573: {
+            tagSEHINFO *entered = t->info;
+            entered->flags |= 4;
+            except_push(entered);
+            insertMarker(t, entered);
             break;
+        }
         case 0x572: {
             Tuple *label = t->prev;
-            tagSEHINFO *info = t->info;
+            tagSEHINFO *left = t->info;
             if (label->kind != 0x1a) {
                 label = Tuple::MakeLabel(newlabel());
-                label->label->state = info->field_14 > info->field_18 ? info->field_14 : info->field_18;
+                label->label->state = left->field_14 > left->field_18 ? left->field_14 : left->field_18;
                 Tuple::InsertBefore(t, label);
             }
-            Tuple *branch = Tuple::MakeBranch(0x547, 0, info->exitLabel->target, 0, 0,
+            Tuple *branch = Tuple::MakeBranch(0x547, 0, left->exitLabel->target, 0, 0,
                                               Tuple::InsertBefore, label);
-            info = current_try();
+            tagSEHINFO *info = current_try();
             ExceptInsertScopeExit(branch, 0, info->field_5c, 0);
             info->flags &= ~8;
             popScope();
