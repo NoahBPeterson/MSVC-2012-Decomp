@@ -1,3 +1,4 @@
+// build: ltcg
 // SmdResizeWorthIt: is it worth shrinking this instruction to `size` bytes?
 
 struct tagSYM;
@@ -18,7 +19,7 @@ class Tuple {
 public:
     void *vtable;               // 0x00
     Tuple *next;                // 0x04
-    int opcode;                 // 0x08
+    unsigned long opcode;                 // 0x08
     unsigned char kind;         // 0x0c
     unsigned char flags;        // 0x0d
     unsigned char field_e;      // 0x0e
@@ -52,15 +53,29 @@ struct Options {
     char field_0[0x398];
     unsigned char flags;        // 0x398: 0x40 when 16-bit immediates cost nothing
 };
-struct ThreadState {
+struct CompilerState {
     char field_0[0x848];
-    Options *options;           // 0x850
-    char field_84c[0xd4b4];
+    Options *options;           // 0x850 of the thread's block
+};
+struct ThreadState {
+    char field_0[8];
+    CompilerState state;        // 0x8
+    char field_854[0xd4b4];
     int favorSpeed;             // 0xdd08
 };
-extern __declspec(thread) ThreadState tls_8;
+__declspec(thread) ThreadState tls_0;
 
-int SmdOpcodeIsShift(Tuple *t);
+// The body of isshift.cpp: SmdResizeWorthIt relies on the registers that it leaves alone.
+__declspec(noinline) int SmdOpcodeIsShift(Tuple *t)
+{
+    switch (t->opcode) {
+    case 0x21a:
+    case 0x288:
+    case 0x28a:
+        return 1;
+    }
+    return 0;
+}
 
 static __forceinline int IsTemp(Tuple *leaf)
 {
@@ -79,25 +94,38 @@ static __forceinline Tuple *Next(Tuple *t)
     __assume(t != 0);
     return t->next;
 }
+static __forceinline unsigned char Kind(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+static __forceinline int Value(Tuple *t)
+{
+    __assume(t != 0);
+    return t->value;
+}
 static __forceinline int IsMemory(Tuple *leaf) { return (1 << leaf->kind) & 0x60; }
 static __forceinline __int64 Alignment(unsigned char align) { return 1i64 << (unsigned char)(align - 1); }
 static __forceinline int IsInteger(Tuple *t) { int mask = (1 << t->type.BaseType()) & 0x1e; if (!mask) return 0; return mask; }
-static __forceinline int CheapImmediates() { return tls_8.options->flags & 0x40; }
-
-// The instruction that makes a 16-bit value for this operand: a widening of one, or a 16-bit move.
-static __forceinline Tuple *NarrowDef(Tuple *leaf)
+static __forceinline int CheapImmediates()
 {
-    if (IsTemp(leaf) && Def(leaf->sym)) {
-        Tuple *def = Def(leaf->sym);
-        if (def->opcode == 0x514 && IsInteger(def->src) && def->src->type.size == 2)
-            return def;
-        if (def->type.size == 2 && def->opcode == 0x510)
-            return def;
-    }
+    CompilerState *state = &tls_0.state;
+    __assume(state != 0);
+    return state->options->flags & 0x40;
+}
+
+// Does this instruction make a 16-bit value: a widening of one, or a 16-bit move?
+static __forceinline int IsNarrow(Tuple *def)
+{
+    if (def->opcode == 0x514 && IsInteger(def->src) && def->src->type.size == 2)
+        return 1;
+    if (def->type.size == 2 && def->opcode == 0x510)
+        return 1;
     return 0;
 }
 
-// @ 0x10142330 open 90% other: x
+// @ 0x10142330 open 96% regalloc: with reg _t$1 edi; reg _size$1 esi and a few temporaries forced, three things are left: the original copies the kind of a copy's source with mov bl, al where this build has movzx ebx, al, copies the constant once more before its (char) test, and has 4 bytes of frame, not 8
 int SmdResizeWorthIt(Tuple *t, int size)
 {
     Tuple *leaf;
@@ -108,12 +136,11 @@ int SmdResizeWorthIt(Tuple *t, int size)
         if (size < 4 && t->dst && t->dst->type.size >= 1 && IsTemp(t->dst) && Def(t->dst->sym)) {
             Tuple *use = Tuple::FindUse(t, &leaf);
             if (use) {
+                Tuple *read = leaf;
                 // The count of a shift does not have to be as wide.
-                if ((use->opcode != 0x537 && use->opcode != 0x530 && !SmdOpcodeIsShift(use))
-                    || leaf != use->src->next) {
-                    if (size < leaf->type.size)
-                        return 0;
-                }
+                int isCount = (use->opcode == 0x537 || use->opcode == 0x530 || SmdOpcodeIsShift(use)) && read == use->src->next;
+                if (!isCount && size < read->type.size)
+                    return 0;
             }
         }
     }
@@ -126,13 +153,16 @@ int SmdResizeWorthIt(Tuple *t, int size)
         switch (t->opcode) {
         case 0x13b:
         case 0x510: {
+            // A copy.
             Tuple *src = t->src;
-            unsigned char kind = src->kind;
-            if (kind == KIND_CONST && src->value != 0) {
-                if (CheapImmediates())
+            if (Kind(src) == KIND_CONST && src->value != 0) {
+                if (tls_0.state.options->flags & 0x40)
                     return 1;
                 return size != 2;
             }
+            int wide = Kind(src);          // the int keeps this copy apart from the kind tested above
+            unsigned char kind = (unsigned char)wide;
+            __assume(kind < 32);
             if (((1 << kind) & 0x60) && Alignment(src->align) < 4)
                 return 1;
             if (kind == KIND_REG && src->sym->align && Alignment(src->sym->align) < 4)
@@ -141,14 +171,14 @@ int SmdResizeWorthIt(Tuple *t, int size)
         }
         case 0x531:
             if (size == 2) {
-                if (tls_8.favorSpeed)
+                if (tls_0.favorSpeed)
                     return 0;
-                if (Next(t->src)->kind != KIND_CONST)
+                if (Kind(Next(t->src)) != KIND_CONST)
                     return 0;
-                int value = Next(t->src)->value;
+                int value = Value(Next(t->src));
                 if ((char)value == value)
                     return 0;
-                return (tls_8.options->flags >> 6) & 1;
+                return (tls_0.state.options->flags >> 6) & 1;
             }
             if (size == 1) {
                 Tuple *dst = t->dst;
@@ -157,14 +187,13 @@ int SmdResizeWorthIt(Tuple *t, int size)
                 Tuple *use = Tuple::FindUse(t, &leaf);
                 if (use->opcode != 0x53d)
                     return 0;
-                Tuple *src = use->src;
-                if (Next(src)->kind != KIND_CONST)
+                if (Kind(Next(use->src)) != KIND_CONST)
                     return 0;
-                if (Next(src)->value == 0)
+                if (Value(Next(use->src)) == 0)
                     return 1;
-                if (Next(src)->value < 0 || (Next(src)->value & (Next(src)->value - 1)))
+                if (Value(Next(use->src)) <= 0 || ((Value(Next(use->src)) - 1) & Next(use->src)->value))
                     return 0;
-                if (Tuple::CmpLeafs(t->src->next, Next(src)))
+                if (Tuple::CmpLeafs(t->src->next, Next(use->src)))
                     return 1;
             }
             return 0;
@@ -174,16 +203,16 @@ int SmdResizeWorthIt(Tuple *t, int size)
                 return 1;
             if (size == 2) {
                 Tuple *src = t->src;
-                Tuple *def = NarrowDef(src);
-                if (!def)
-                    def = NarrowDef(src->next);
-                if (def) {
+                Tuple *def;
+                if ((IsTemp(src) && Def(src->sym) && IsNarrow(def = Def(src->sym)))
+                    || (IsTemp(src->next) && Def(src->next->sym) && IsNarrow(def = Def(src->next->sym)))) {
                     if (CheapImmediates())
                         return 1;
                     if (def->src->kind != KIND_CONST)
                         return 1;
                     int value = def->src->value;
-                    return (char)value == value;
+                    if ((char)value == value)
+                        return 1;
                 }
             }
             return 0;
@@ -192,26 +221,33 @@ int SmdResizeWorthIt(Tuple *t, int size)
     case 8:
         if (size == 4 || size == 2) {
             Tuple *opr;
-            switch (t->opcode) {
-            case 0x13b:
-            case 0x510:
+            if (t->opcode == 0x510) {
                 opr = t->src;
-                break;
-            case 0x52c:
-            case 0x52d:
-            case 0x52e:
-            case 0x531:
-            case 0x532:
-            case 0x533:
-                opr = t->src->next;
-                break;
-            default:
-                return 0;
+            } else {
+                switch (t->opcode) {
+                case 0x13b:
+                    opr = t->src;
+                    break;
+                case 0x52c:
+                case 0x52d:
+                case 0x52e:
+                case 0x531:
+                case 0x532:
+                case 0x533:
+                    opr = t->src->next;
+                    break;
+                default:
+                    return 0;
+                }
             }
-            if (IsMemory(opr))
-                return Alignment(opr->align) < 8 || size == 4;
-            if (opr->kind == KIND_REG && opr->sym->align && Alignment(opr->sym->align) < 8)
+            if (IsMemory(opr)) {
+                if (Alignment(opr->align) < 8)
+                    return 1;
+                if (size == 4)
+                    return 1;
+            } else if (opr->kind == KIND_REG && opr->sym->align && Alignment(opr->sym->align) < 8) {
                 return 1;
+            }
             return 0;
         }
         return 1;
