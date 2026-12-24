@@ -34,6 +34,7 @@ interf/uservarsaux.cpp  ?GetUserVarsAux@@YIHPAUtagSYM@@PAUtagBV@@PAPAU1@PAPAU2@P
 interf/pasqueries.cpp  ?ItfIsAggregatePasIndex@@YIHI@Z  100d1b90  0,1,3,4,2
 interf/symsaliased.cpp  ?GetSymsAliased@@YIHPAUtagSYM@@PAPAU1@H@Z  100d1bc0  0,1,2,5,9,10,29,11,12,13,14,15,19,32,42,45,18,16,4,43,44,36,46,30,31,50,47,20,21,17,6,7,26,22,27,37,3,48,49~,40,41,23,28,24/25,8,38,39,33,34,35; reg _def$1 edx; reg __tls_index$1 esi; reg _sym$1 ecx; reg _src$1 esi; reg _count$1 edi; reg _allow$1 ebx; frame align pad; speed off; counts entry=1000 bi@1.0=0:0:0 bi@117.0=0:0:0 fill
 interf/conservativepas.cpp  ?ItfComputeConservativeAggregatePasIndices@@YIXPAUtagBV@@@Z  100d1d70  0,1,2,3,4,8,9,10,11,12,17,5,6,7,15,16,19,20,18,13,14; counts entry=1000 fill; speed off; slot tv295 -8; slot _direct$1$2640 -4; reg t295#2 edx
+interf/indirpasaux.cpp  ?IndirPasAux@@YIIPAUtagSYM@@PAUtagBV@@IPAUtagBLOCK@@PAH@Z  100d3150  0,1,2,26,27,24,29,3,10,11,12,14,15,20,25,16,28,13,4,5,17,18,19,21,23,22,6,7,8,9; order 9 2 < 1
 interf/itfmarkparamderef.cpp  ?ItfMarkParamDeref@@YIXPAUtagSYM@@@Z  100d36e0  0,2,3,1,4,5,6,8,10,11,9,7,12,13; frame align pad; counts entry=1000 fill; speed off
 interf/samevalue.cpp  ?ItfSameValue@@YIHPAUtagPASRDLIST@@PAUtagBLOCK@@PAUtagBV@@H@Z  100d3790  0,1,2,8,10,3,4,5,7,9,6; frame align pad
 interf/indirpas.cpp  ?IndirPas@@YIIPAVTuple@@PAUtagBV@@IPAUtagBLOCK@@@Z  100d3830  shrinkwrap off
