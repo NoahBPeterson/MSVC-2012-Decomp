@@ -15,7 +15,7 @@ enum p1opcodes_e {
 
 void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int flag);
 
-// @ 0x101b0f70 open 85% layout: frame align pad and an unreachable default recover the dispatch; the nine cold cases (0x102b3f13) are compared since the function table lists them
+// @ 0x101b0f70 forced 0,1,11/8,9,10,3,4,5,6,7,2; frame align pad
 void __fastcall RdrBinaryOps(tagTUPSTACK **stack, p1opcodes_e p1op)
 {
     unsigned long op;
