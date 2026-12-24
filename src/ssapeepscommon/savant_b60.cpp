@@ -80,8 +80,7 @@ public:
     int field_1c;                                       // 0x1c
     unsigned field_20;                                  // 0x20
     union { void *field_24; tagSYM *inlineOp; tagSYM *sym; };  // 0x24
-    union { tagSYM *reg; int field_28; };                // 0x28
-    union { tagBLOCK *block; int field_2c; };            // 0x2c
+    union { __int64 value; struct { int valueLow; int valueHigh; }; struct { tagSYM *reg; union { tagBLOCK *block; int field_2c; }; }; };  // 0x28
     Tuple *src;                                         // 0x30
     Tuple *dst;                                         // 0x34
 
@@ -130,7 +129,6 @@ static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
 static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
 static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
-static __forceinline unsigned short WidthOf(Tuple *t) { unsigned short w = t->type.type & 0xfff; __assume(t != 0); return w; }
 static __forceinline bool IsRealReg(Tuple *t) { return t->kind == 1 && t->reg && t->reg->kind == 1; }
 
 // Whether the tuple is a register operand (or directly reads/writes one).
@@ -302,6 +300,17 @@ extern __declspec(thread) RenameSymbol **tls_11490;
 extern __declspec(thread) int tls_114a0;
 extern __declspec(thread) int tls_114b8;
 
+static __forceinline bool IsRegister(Tuple *t) { return KindOf(t) == 1 && t->reg && t->reg->kind == 1; }
+static __forceinline unsigned short SizeOf(Tuple *t) { return (unsigned short)(t->type.bits & 0xfff); }
+static __forceinline __int64 ValueOf(Tuple *t) { return t->value; }
+static __forceinline int IsIndirect(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 static __forceinline bool UnaliasedRval(Tuple *leaf)
 {
     if (NoCodeGenPass)
@@ -324,14 +333,15 @@ static __forceinline bool Dominates(tagBLOCK *def, tagBLOCK *block)
 
 // Recover the index of a covering definition by owner bucket, keying on the
 // owner itself when the associate set is active.
+static __forceinline tagSYM *SymOf(RenameSymbol *entry) { __assume(entry != 0); return entry->sym; }
 static __forceinline int RenameHash(tagSYM *part)
 {
     unsigned bucket = part->field_c->field_20 % 0xd3;
     for (RenameSymbol *entry = tls_11490[bucket]; entry; entry = entry->next) {
         if (tls_114b8) {
-            if (part->field_c->field_20 != entry->sym->field_20 || part->field_c->kind != entry->sym->kind)
+            if (part->field_c->field_20 != SymOf(entry)->field_20 || part->field_c->kind != SymOf(entry)->kind)
                 continue;
-        } else if (part->field_20 != entry->sym->field_20 || part->kind != entry->sym->kind)
+        } else if (part->field_20 != SymOf(entry)->field_20 || part->kind != SymOf(entry)->kind)
             continue;
         return entry->hash;
     }
@@ -343,7 +353,7 @@ static __forceinline int RenameHash(tagSYM *part)
     return tls_114a0;
 }
 
-// @ 0x1005d060 open 79% regalloc: frame size now agrees but the class and instruction use different registers and the alias checks and bucket misses need the profile split
+// @ 0x1005d060 open 80% regalloc: t2 is ebx, cls edi and the table entry ebx in the original (t2 in memory here); speed:on, a guessed profile and those registers forced still leave about 48 blocks different. Left: the bucket index and entry are kept on the stack over the hash loop, sym->kind is compared in memory, hash is edi. Tried without gain: table or entry picked in the arms, kind read once, part end in locals
 void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLASS cls)
 {
     tagOPTRENAME *ren;
@@ -357,38 +367,28 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
         return;
 
     switch (t2->opcode) {
-    case 0x16d: {
-        Tuple *src = t2->src;
-        Tuple *n = src->next;
-        if (n->kind != 7 || t1 != src)
+    case 0x16d:
+        if (KindOf(NextOf(t2->src)) != 7 || t1 != t2->src)
             break;
-        if (n->field_28 == -1 && n->field_2c == -1)
+        if (NextOf(t2->src)->valueLow == -1 && NextOf(t2->src)->valueHigh == -1)
             return;
-        unsigned short w = t2->type.type & 0xfff;
-        if (w == 4 && n->field_28 == -1 && n->field_2c == 0)
+        if (SizeOf(t2) == 4 && ValueOf(NextOf(t2->src)) == 0xffffffff)
             return;
-        if (w == 2 && n->field_28 == 0xffff && n->field_2c == 0)
+        if (SizeOf(t2) == 2 && ValueOf(NextOf(t2->src)) == 0xffff)
             return;
         break;
-    }
     case 0x1ff: case 0x21b: case 0x2b5: case 0x2b6: case 0x2b7:
-    case 0x3cc: case 0x3e8: case 0x3e9: {
-        Tuple *src = t2->src;
-        if (src->kind != 1 || !src->reg || src->reg->kind != 1)
+    case 0x3cc: case 0x3e8: case 0x3e9:
+        if (!IsRegister(t2->src) || !IsRegister(NextOf(t2->src)))
             break;
-        Tuple *n = src->next;
-        if (n->kind != 1 || !n->reg || n->reg->kind != 1)
+        if (RegOf(t2->src)->field_20 != RegOf(NextOf(t2->src))->field_20)
             break;
-        if (src->reg->field_20 != n->reg->field_20)
-            break;
-        if (t1 == src || t1 == src->next)
+        if (t1 == t2->src || t1 == NextOf(t2->src))
             return;
         break;
-    }
     }
 
-    unsigned indirect = (1u << t1->kind) & 0x60;
-    if (indirect) {
+    if (IsIndirect(t1)) {
         if (cls == SSACLASS_TWO) {
             if (t1->src)
                 SsaLoptRenameRval(t1->src, t2, block, SSACLASS_TWO);
