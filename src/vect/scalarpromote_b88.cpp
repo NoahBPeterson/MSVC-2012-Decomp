@@ -230,7 +230,7 @@ static __forceinline bool IsSpecialRegister(Tuple *leaf, unsigned char kind)
 
 static __forceinline bool IsWide(TupleType &type) { return type.BaseType() == 6 || type.BaseType() == 7; }
 
-// @ 0x101749d0 open 94% regalloc: the constant 6 and the loop variables get other registers
+// @ 0x101749d0 forced 0,1,4,5,11,6,7,8,10,2,3~,12,13,14,15,16,17,18,24,25,26,27,28,20,21,22,23,29,30,31,32,39,40,41,44,45,46,47,48,49,50,51,19,56,57,52,58,54,55,42,43,53,9/33,34,35,36,37,38; speed off; conv ?exists@VectorOpcodeTable@@QBE_NKVTupleType@@HAAW4ISA_AVAILABILITY@@@Z dead=0; recalc k6#1 off; prio _map$1 last; reg t939 ecx; reg s1075 eax; frame align pad; counts entry=1000 @53=1 @54=9 @29=1 @30=99 @37=1 @38=3 @117=9 @118=1 @61=1 @62=99 fill
 void VECT_ScalarPromote_BeforeCommit(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY &isa)
 {
     tls_0.byVersion = Allocate<33, PromoteMap>();
