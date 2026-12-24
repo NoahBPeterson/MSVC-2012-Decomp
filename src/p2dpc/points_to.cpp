@@ -1,19 +1,729 @@
-// PointsToAnalysis: address-of propagation and preprocessing passes.
-#include "fleet/p2dpc_main.h"
+// build: /Zc:wchar_t-
+// PointsToAnalysis: the preprocessing pass, and the propagation of known addresses through the data-parallel code, so
+// that loads and stores through a pointer become plain uses of the symbol it points to.
+#include "tuple.h"
+#include "pool.h"
+#include "accessors.h"
+#include <map>
+#include <string.h>
 
-// @ 0x1022acc0 open other: needs the array allocations and the AddressOfPhase1 calls
-void PointsToAnalysis::AddressOfPropagation() {}
+struct tagSYM {
+    TupleType type;
+    unsigned field_4;
+    unsigned char kind;
+    tagSYM *base;                                   // 0xc: the symbol this one is a part of, or itself
+    tagSYM *equiv;                                  // 0x10: the next part
+    int field_14;
+    Tuple *def;                                     // 0x18: the only definition, if there is one
+    int field_1c;
+    unsigned key;                                   // 0x20
+    unsigned long size;                             // 0x24
+    long offset;                                    // 0x28
+    char field_2c[0xc];
+    unsigned tag;                                   // 0x38
+    unsigned index;                                 // 0x3c
+    unsigned addrKey;                               // 0x40: the address a symbol with one definition holds
+    long addrOffset;                                // 0x44
+    char field_48[8];
+    unsigned char flags;                            // 0x50
+    char field_51[0x13];
+};
 
-// @ 0x1022afd0 open other: needs the thread-local state and symbol-table walk
-void PointsToAnalysis::AddressOfPropagationPhase1() {}
+struct tagEDGE {
+    void *field_0;
+    tagEDGE *next;
+    tagBLOCK *block;
+};
+struct tagBLOCK {
+    tagBLOCK *next;
+    void *field_4;
+    tagEDGE *preds;                                 // 0x8
+    char field_c[0x10];
+    Tuple *first, *last;                            // 0x1c
+    char field_24[0x94];
+    unsigned index;                                 // 0xb8
+};
+struct BlockRange { tagBLOCK *first, *last; };
+struct tagFUNC {
+    char field_0[8];
+    BlockRange *blocks;                             // 0x8
+    char field_c[0x3c];
+    unsigned lineBase;                              // 0x48
+};
 
-// @ 0x10235be0 open type: the nested TAddrOf* parameter's tag cannot be reproduced by a C++ declaration
-void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *, TAddrOf *) {}
-// Publish the address as well: the decorated name above differs in the TAddrOf tag from the original.
-void sub_10235be0() {}
+struct SymChunk {
+    SymChunk *next;
+    tagSYM *end;
+    unsigned field_8;
+    tagSYM items[1];
+};
+struct SymTable { char field_0[0x10]; SymChunk *head; };
 
-// @ 0x102368b0 open other: needs FindDefSym and the exact opcode constants
-void PointsToAnalysis::ReplaceMemsetMemcpy(Tuple *) {}
+struct ptrInfo {
+    int field_0[8];
+    tagSYM *sym;                                    // 0x20
+};
+typedef std::map<unsigned, ptrInfo, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > TagInfoMap;
 
-// @ 0x102356d0 open other: needs the thread-local list walk and symbol flag updates
-void PointsToAnalysis::Preprocess() {}
+struct DPCState {
+    char field_0[0x38];
+    int field_38;
+    char field_3c[0x10];
+    int field_4c;
+};
+
+extern __declspec(thread) unsigned tls_dcb0, tls_dcbc;
+extern __declspec(thread) tagFUNC *tls_dccc;
+extern __declspec(thread) int tls_dcf4;
+extern __declspec(thread) SymTable *tls_11534;
+extern TupleType g_103fa594, g_103fa59c, g_103fa5a0;
+extern const unsigned long SymExtractOpcode[];
+
+enum tagMEMPOOL { Permanent, Scratch = 8 };
+typedef void (__fastcall *Insert)(Tuple *, Tuple *);
+template<int Pool, class T> T *AllocateArray(unsigned);
+void freemem(tagMEMPOOL);
+__declspec(noreturn) void assert(const unsigned short *, int);
+int IsDPDebugCodegen();
+void GenMayNeedSideEffectFlag(tagFUNC *);
+void SymSetSyDef(tagSYM *, Tuple *);
+tagSYM *SymKeyToSym(unsigned long);
+tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
+tagSYM *SymFindEquiv(tagSYM *, TupleType, unsigned long, long, tagSYM **);
+extern "C" {
+DPCState *sub_102342d0();
+unsigned sub_10234380(Tuple *instr, Tuple *src, Tuple **def);           // the constant an operand holds
+int sub_10234870(unsigned short intrinsic);
+int sub_102348c0(unsigned short intrinsic);
+int sub_102348f0(unsigned short intrinsic);
+int sub_10234a20(tagSYM *);                                             // can it hold an address?
+int sub_10234a50(Tuple *);
+Tuple *sub_10235210(Tuple *instr, Tuple *dst, Tuple *src, Insert, Tuple *where);
+Tuple *sub_102352a0(Tuple *instr, Tuple *src, Insert, Tuple *where);    // copies src into a new variable
+void sub_10236580(unsigned short intrinsic, unsigned block, unsigned blockCount);
+void sub_10236600(Tuple *);
+void sub_10236d30(unsigned short intrinsic);
+}
+
+#define ASSERT_AT(line, condition) \
+    if (!(condition)) \
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.cpp", line)
+
+class PointsToAnalysis {
+public:
+    union AddrOf {
+        struct { unsigned key; long offset; };      // key ~0: more than one address
+        unsigned __int64 bits;
+        AddrOf();
+        AddrOf(unsigned k, long o) : key(k), offset(o) {}
+    };
+    void Preprocess();
+    void AddressOfPropagation();
+private:
+    tagFUNC *func;
+    unsigned count;                                 // 0x4: symbols numbered
+    tagSYM **symbols;
+    TagInfoMap *tags;                               // 0xc
+    unsigned nextTag, firstTag;                     // 0x10
+
+    void AddressOfPropagationPhase1();
+    void PrepareForAddrOfAnalysis();
+    void ComputeSymToAddrMeet(AddrOf *, const AddrOf *);
+    int IsSymToAddrArrsDifferent(const AddrOf *, const AddrOf *);
+    void ProcessInstrForAddrOfPropagation(Tuple *, AddrOf *);
+    void ReplaceDerefInInstr(Tuple *, AddrOf *);
+    void InvalidateAddrOf(AddrOf *);
+    void InvaidateMBSym(tagSYM *, AddrOf *);
+    static void CalcOffset(unsigned long &, unsigned long, Tuple *, Tuple *);
+    static AddrOf GetAddrOf(tagSYM *, const AddrOf *);
+    static void SetAddrOf(tagSYM *, AddrOf *, AddrOf);
+    static void PropagateAddrOfForMBSyms(tagSYM *, tagSYM *, AddrOf *);
+    static void ReplaceMemsetMemcpy(Tuple *);
+    static void ReplaceLGOpmbarg(Tuple *);
+};
+
+CHECKED_READ(line)
+CHECKED_READ(sym)
+
+static __forceinline unsigned char KindOf(Tuple *leaf)
+{
+    unsigned char kind = leaf->kind;
+    __assume(leaf != 0);
+    return kind;
+}
+
+static __forceinline unsigned short SizeOf(Tuple *t)
+{
+    unsigned short size = (unsigned short)t->type.bits & 0xfff;
+    __assume(size <= 0xfff);
+    return size;
+}
+
+static __forceinline void SetCurrentLine(Tuple *t)
+{
+    tls_dcbc = Read_line(t);
+    if (Read_line(t))
+        tls_dcb0 = Read_line(t) + tls_dccc->lineBase;
+}
+
+// The leaf's kind, if it is one that names a symbol. The local keeps the `and`, which the original has.
+static __forceinline int SymbolKind(Tuple *leaf)
+{
+    int mask = (1 << leaf->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline int HasDef(Tuple *leaf)
+{
+    return SymbolKind(leaf) && leaf->sym->def;
+}
+
+static __forceinline void SetDef(Tuple *leaf, Tuple *def)
+{
+    if (!leaf->sym->base->equiv)
+        leaf->sym->def = def;
+    else
+        SymSetSyDef(leaf->sym, def);
+}
+
+// The leaf's kind tested once more, as the original does before it looks at a definition.
+static __forceinline int IsSymbolAgain(Tuple *leaf)
+{
+    unsigned char kind = leaf->kind;
+    __assume(kind <= 0x7f);
+    int found = 1 << kind & 6;
+    if (found)
+        found = 1;
+    return found;
+}
+
+// @ 0x1022acc0 open 88%
+void PointsToAnalysis::AddressOfPropagation()
+{
+    AddressOfPropagationPhase1();
+    PrepareForAddrOfAnalysis();
+    unsigned blockCount = func->blocks->last->index + 1;
+    AddrOf **in = AllocateArray<8, AddrOf *>(blockCount);
+    AddrOf **out = AllocateArray<8, AddrOf *>(blockCount);
+    AddrOf *meet = AllocateArray<8, AddrOf>(count);
+    for (unsigned i = 0; i < blockCount; i++) {
+        in[i] = 0;
+        out[i] = AllocateArray<8, AddrOf>(count);
+        for (unsigned j = 0; j < count; j++) {
+            AddrOf &a = out[i][j];
+            a.key = 0;
+            a.offset = 0;
+        }
+    }
+
+    int first = 1;
+    int changed;
+    do {
+        changed = 0;
+        for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
+            unsigned index = block->index;
+            AddrOf *merged = 0;
+            int firstPred = 1;
+            for (tagEDGE *edge = block->preds; edge; edge = edge->next) {
+                tagBLOCK *pred = edge->block;
+                if (firstPred) {
+                    merged = meet;
+                    memcpy(meet, out[pred->index], count * sizeof(AddrOf));
+                    firstPred = 0;
+                } else {
+                    ComputeSymToAddrMeet(merged, out[pred->index]);
+                }
+            }
+            if ((!merged && first) || IsSymToAddrArrsDifferent(merged, in[index])) {
+                if (!in[index] && merged)
+                    in[index] = AllocateArray<8, AddrOf>(count);
+                if (merged) {
+                    memcpy(in[index], merged, count * sizeof(AddrOf));
+                    memcpy(out[index], in[index], count * sizeof(AddrOf));
+                }
+                for (Tuple *t = block->first->next; t != block->last; t = t->next)
+                    if (t->flags & TUPLE_IS_INSTR)
+                        ProcessInstrForAddrOfPropagation(t, out[index]);
+                changed = 1;
+            }
+        }
+        first = 0;
+    } while (changed);
+
+    for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
+        unsigned index = block->index;
+        if (!in[index]) {
+            in[index] = AllocateArray<8, AddrOf>(count);
+            for (unsigned j = 0; j < count; j++) {
+                AddrOf &a = in[index][j];
+                a.key = 0;
+                a.offset = 0;
+            }
+        }
+        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+            if (t->flags & TUPLE_IS_INSTR) {
+                SetCurrentLine(t);
+                ProcessInstrForAddrOfPropagation(t, in[index]);
+                ReplaceDerefInInstr(t, in[index]);
+            }
+        }
+    }
+    freemem(Scratch);
+}
+
+// Finds the one operand of an address computation that is an address, and what it is the address of.
+static __forceinline int FindAddress(Tuple *src, unsigned &key, long &offset, Tuple *&address)
+{
+    address = 0;
+    int several = 0;
+    for (Tuple *p = src; p; p = p->next) {
+        Tuple *found = address;
+        address = 0;
+        unsigned char kind = p->kind;
+        if (kind != 7 && kind != 6 && !(p->operandFlags & 0x80)) {
+            tagSYM *sym = p->sym;
+            if (kind == 3) {
+                key = sym->base->key;
+                offset = sym->offset;
+            } else {
+                if (!SymbolKind(p) || !sym->def)
+                    return 0;
+                key = sym->addrKey;
+                if (!key)
+                    return 0;
+                offset = sym->addrOffset;
+            }
+            address = p;
+        }
+        if (found) {
+            if (address)
+                several = 1;
+            else
+                address = found;
+        }
+    }
+    return address && !several;
+}
+
+// Replaces what is read or written through a pointer to one known symbol by that symbol.
+static __forceinline void ReplaceDerefs(Tuple *t)
+{
+    Tuple *leaf = t->src;
+    int pass = 0;
+    for (;;) {
+        if (!leaf) {
+            if (pass++)
+                break;
+            leaf = t->dst;
+            if (!leaf)
+                break;
+        }
+        Tuple *next = leaf->next;
+        if (leaf->kind == 6) {
+            Tuple *address = leaf->src;
+            if (HasDef(address)) {
+                unsigned key = address->sym->addrKey;
+                long offset = address->sym->addrOffset;
+                if (key) {
+                    tagSYM *sym = SymKeyToSym(key);
+                    if (!(sym->flags & 2)) {
+                        tagSYM *equiv = SymMakeEquiv(sym, t->type, SizeOf(t), offset);
+                        Tuple *value = Tuple::MakeSym(SymExtractOpcode[sym->kind], t->type, equiv);
+                        if (leaf == t->dst)
+                            Tuple::ReplaceAndUnlinkDst(t, leaf, value);
+                        else
+                            Tuple::ReplaceAndUnlinkSrc(t, leaf, value);
+                        sub_10236600(address->sym->def);
+                    }
+                }
+            }
+        }
+        leaf = next;
+    }
+}
+
+static __forceinline __int64 ValueOf(Tuple *leaf)
+{
+    __int64 value = leaf->field_28;
+    __assume(leaf != 0);
+    return value;
+}
+
+// @ 0x1022afd0 open 95%
+void PointsToAnalysis::AddressOfPropagationPhase1()
+{
+    Tuple *end = func->blocks->last->last;
+    Tuple *next;
+    for (Tuple *t = func->blocks->first->first->next; t != end; t = next) {
+        next = t->next;
+        if (!(t->flags & TUPLE_IS_INSTR))
+            continue;
+        SetCurrentLine(t);
+        unsigned long op = t->opcode;
+        if (op == 0x514) {
+            if (KindOf(t->src) == 7 && sub_10234a50(t->dst) && HasDef(t->dst)) {
+                Tuple *value = Tuple::MakeIntConst(t->type, t->src->field_28);
+                Tuple *operand;
+                Tuple *use = Tuple::FindUse(t, &operand);
+                Tuple::ReplaceSrc(use, operand, value);
+                Tuple::Remove(t, 0);
+                continue;
+            }
+        } else if (op == 0x52e) {
+            if (t->src->kind == 7 && KindOf(t->src->next) == 7 && HasDef(t->dst)) {
+                Tuple *value = Tuple::MakeIntConst(t->type, ValueOf(t->src) * ValueOf(t->src->next));
+                Tuple *operand;
+                Tuple *use = Tuple::FindUse(t, &operand);
+                Tuple::ReplaceSrc(use, operand, value);
+                Tuple::Remove(t, 0);
+                continue;
+            }
+        } else if (op == 0x510 || op == 0x52c || op == 0x52d) {
+            if (HasDef(t->dst) && sub_10234a50(t->dst)) {
+                Tuple *dst = t->dst;
+                Tuple *src = t->src;
+                unsigned key = 0;
+                long offset = 0;
+                Tuple *address;
+                if (FindAddress(src, key, offset, address)) {
+                    Tuple *other = address == src ? src->next : src;
+                    if (src->next && other->kind == 7)
+                        CalcOffset((unsigned long &)offset, op, src, other);
+                    tagSYM *sym = dst->sym;
+                    sym->addrKey = key;
+                    sym->addrOffset = offset;
+                    continue;
+                }
+            }
+        }
+        ReplaceDerefs(t);
+    }
+}
+
+static __forceinline bool IsKnown(unsigned __int64 bits)
+{
+    return bits != 0 && bits != 0xffffffff;
+}
+
+static __forceinline tagSYM *MakePart(tagSYM *sym, Tuple *leaf, long offset)
+{
+    tagSYM *part = SymMakeEquiv(sym, leaf->type, SizeOf(leaf), offset);
+    if ((sym->flags & 8) && sym != sym->base)
+        sym->base->flags |= 8;
+    return part;
+}
+
+// @ 0x10235be0 open 96%
+void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *t, AddrOf *list)
+{
+    unsigned long op = t->opcode;
+    if (op != 0x525 && !((op == 0x510 || op == 0x52c || op == 0x52d) && sub_10234a50(t->dst)))
+        return;
+    Tuple *dst = t->dst;
+    Tuple *src = t->src;
+    Tuple *second = src->next;
+    if (src->kind == 6) {
+        AddrOf a = GetAddrOf(src->src->sym, list);
+        if (IsKnown(a.bits)) {
+            tagSYM *sym = SymKeyToSym(a.key)->base;
+            if (op == 0x525) {
+                PropagateAddrOfForMBSyms(dst->sym, MakePart(sym, src, a.offset), list);
+            } else {
+                tagSYM *part = SymFindEquiv(sym, src->type, SizeOf(src), a.offset, 0);
+                if (part && (part->def || part->index))
+                    {
+                    AddrOf b = GetAddrOf(part, list);
+                    SetAddrOf(dst->sym, list, b);
+                }
+                else
+                    SetAddrOf(dst->sym, list, AddrOf(~0u, 0));
+            }
+        } else if (op == 0x525) {
+            InvaidateMBSym(dst->sym, list);
+        } else {
+            SetAddrOf(dst->sym, list, AddrOf(~0u, 0));
+        }
+    } else if (dst->kind == 6) {
+        AddrOf a = GetAddrOf(dst->src->sym, list);
+        if (IsKnown(a.bits)) {
+            tagSYM *sym = SymKeyToSym(a.key)->base;
+            if (op == 0x525) {
+                PropagateAddrOfForMBSyms(MakePart(sym, src, a.offset), src->sym, list);
+            } else if (SymbolKind(src) && sub_10234a20(src->sym)) {
+                tagSYM *part = SymFindEquiv(sym, dst->type, SizeOf(dst), a.offset, 0);
+                if (part && (part->def || part->index))
+                    {
+                    AddrOf b = GetAddrOf(src->sym, list);
+                    SetAddrOf(part, list, b);
+                }
+            }
+        } else {
+            InvalidateAddrOf(list);
+        }
+    } else if (op == 0x525) {
+        PropagateAddrOfForMBSyms(dst->sym, src->sym, list);
+    } else if (op == 0x552) {
+        SetAddrOf(dst->sym, list, AddrOf(~0u, 0));
+    } else {
+        Tuple *address = 0;
+        int several = 0;
+        AddrOf a(0, 0);
+        for (Tuple *p = src; p; p = p->next) {
+            Tuple *found = address;
+            if (p->kind != 7) {
+                tagSYM *sym = p->sym;
+                if (p->kind == 3) {
+                    address = p;
+                    a.key = sym->base->key;
+                    a.offset = sym->offset;
+                } else if (sub_10234a20(sym)) {
+                    a = GetAddrOf(sym, list);
+                    if (IsKnown(a.bits))
+                        address = p;
+                }
+                if (found && address == p)
+                    several = 1;
+            }
+        }
+        Tuple *other = address == src ? second : src;
+        if (address && !several && (!other || other->kind == 7)) {
+            if (second)
+                CalcOffset((unsigned long &)a.offset, op, src, other);
+            SetAddrOf(dst->sym, list, a);
+        } else {
+            SetAddrOf(dst->sym, list, AddrOf(~0u, 0));
+        }
+    }
+}
+
+static __forceinline unsigned short CountOf(Tuple *t)
+{
+    unsigned short count = *(unsigned short *)&t->field_40;
+    __assume(t != 0);
+    return count;
+}
+
+// The constant an argument holds; its definition goes.
+static __forceinline unsigned TakeConstant(Tuple *t, Tuple *leaf)
+{
+    Tuple *operand = 0;
+    unsigned value = sub_10234380(t, leaf, &operand);
+    if (operand)
+        Tuple::Remove(operand, 0);
+    return value;
+}
+
+static __forceinline void RemoveDefOf(Tuple *t, Tuple *leaf)
+{
+    Tuple *operand;
+    Tuple *def = Tuple::FindDefSym(t, leaf->sym, &operand);
+    if (def)
+        Tuple::Remove(def, 0);
+}
+
+// Writes a memset or memcpy intrinsic of a known size as single stores.
+// @ 0x102368b0 open 87%
+void PointsToAnalysis::ReplaceMemsetMemcpy(Tuple *t)
+{
+    unsigned short op = t->intrinNum;
+    int isMemset = op == 0xad || op == 0x97;
+    Tuple *second = t->src->next;
+    Tuple *third = second->next;
+    Tuple *def;
+    tagSYM *dstSym;
+    long dstOffset;
+    {
+    Tuple *operand;
+    def = Tuple::FindDefSym(t, t->src->sym, &operand);
+    ASSERT_AT(0x6ad, def->opcode == 0x50d);
+    ASSERT_AT(0x6ae, def->src->kind == 3);
+    dstSym = def->src->sym->base;
+    dstOffset = def->src->sym->offset;
+    Tuple::Remove(def, 0);
+    }
+    unsigned size = TakeConstant(t, third);
+    if (op == 0x97 || op == 0x96)
+        size *= (short)CountOf(t);
+    Tuple *extra = t->src->next->next->next;
+    if (extra)
+        RemoveDefOf(t, extra);
+    if (isMemset) {
+        unsigned value = TakeConstant(t, second);
+        ASSERT_AT(0x6d9, value == 0);
+        if (size == 1) {
+            tagSYM *to = SymMakeEquiv(dstSym, g_103fa59c, 1, dstOffset);
+            Tuple::MakeUnary(0x510, g_103fa59c, Tuple::MakeSym(0x4fc, g_103fa59c, to),
+                             Tuple::MakeIntConst(g_103fa59c, 0), Tuple::InsertAfter, t);
+        } else {
+            Tuple *where = t;
+            for (unsigned i = 0; i < size; i += 4) {
+                tagSYM *to = SymMakeEquiv(dstSym, g_103fa594, 4, dstOffset + i);
+                where = Tuple::MakeUnary(0x510, g_103fa594, Tuple::MakeSym(0x4fc, g_103fa594, to),
+                                         Tuple::MakeIntConst(g_103fa594, 0), Tuple::InsertAfter, where);
+            }
+        }
+    } else {
+        extra = t->src->next->next->next->next;
+        if (extra)
+            RemoveDefOf(t, extra);
+        tagSYM *srcSym;
+        long srcOffset;
+        {
+        Tuple *operand = 0;
+        def = Tuple::FindDefSym(t, second->sym, &operand);
+        ASSERT_AT(0x6fc, def->opcode == 0x50d);
+        ASSERT_AT(0x6fd, def->src->kind == 3);
+        srcSym = def->src->sym->base;
+        srcOffset = def->src->sym->offset;
+        Tuple::Remove(def, 0);
+        }
+        if (size == 1) {
+            tagSYM *to = SymMakeEquiv(dstSym, g_103fa59c, 1, dstOffset);
+            tagSYM *from = SymMakeEquiv(srcSym, g_103fa59c, 1, srcOffset);
+            Tuple::MakeUnary(0x510, g_103fa59c, Tuple::MakeSym(0x4fc, g_103fa59c, to),
+                             Tuple::MakeSym(0x4fc, g_103fa59c, from), Tuple::InsertAfter, t);
+        } else {
+            Tuple *where = t;
+            for (unsigned i = 0; i < size; i += 4) {
+                tagSYM *to = SymMakeEquiv(dstSym, g_103fa594, 4, dstOffset + i);
+                tagSYM *from = SymMakeEquiv(srcSym, g_103fa594, 4, srcOffset + i);
+                where = Tuple::MakeUnary(0x510, g_103fa594, Tuple::MakeSym(0x4fc, g_103fa594, to),
+                                         Tuple::MakeSym(0x4fc, g_103fa594, from), Tuple::InsertAfter, where);
+            }
+        }
+    }
+    Tuple::Remove(t, 0);
+}
+
+// The memory a symbol names, read or written through its address instead.
+static __forceinline Tuple *MakeIndirect(Tuple *leaf, Tuple *t)
+{
+    Tuple *address = Tuple::MakeTmpUnary(0x510, g_103fa5a0, Tuple::MakeDataAddr(0x4fc, leaf->sym),
+                                         Tuple::InsertBefore, t);
+    Tuple *tmp = address->dst;
+    if (!tmp->sym->base->equiv)
+        Read_sym(tmp)->def = address;
+    else
+        SymSetSyDef(Read_sym(tmp), address);
+    return Tuple::MakeIndir(0x4fe, leaf->type, 0, 0, address->dst, 0, 1, 0xff);
+}
+
+// @ 0x102356d0 open 95%
+void PointsToAnalysis::Preprocess()
+{
+    nextTag = firstTag;
+    for (SymChunk *chunk = tls_11534->head; chunk; chunk = chunk->next) {
+        for (tagSYM *s = chunk->items; s < chunk->end; ++s) {
+            if (s->kind != 0x10) {
+                s->flags &= 0xd5;
+                s->tag = 0;
+                s->addrKey = 0;
+                s->addrOffset = 0;
+                s->index = 0;
+            }
+        }
+    }
+    for (TagInfoMap::iterator it = tags->begin(); it != tags->end(); ++it) {
+        tagSYM *sym = it->second.sym;
+        unsigned tag = it->first;
+        tagSYM *base = sym->base;
+        if (sym != base) {
+            sym->flags &= ~2;
+            sym->tag = 0;
+            it->second.sym = base;
+            sym = base;
+        }
+        sym->flags |= 2;
+        sym->tag = tag;
+    }
+    if (IsDPDebugCodegen())
+        GenMayNeedSideEffectFlag(func);
+
+    unsigned blockCount = func->blocks->last->index + 1;
+    for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
+        Tuple *end = block->last;
+        Tuple *next;
+        for (Tuple *t = block->first->next; t != end; t = next) {
+            next = t->next;
+            if (!(t->flags & TUPLE_IS_INSTR))
+                continue;
+            SetCurrentLine(t);
+            unsigned long op = t->opcode;
+            if (t->kind == 0x12) {
+                unsigned short id = t->intrinNum;
+                switch (id) {
+                case 0x96: case 0x97: case 0xac: case 0xad:
+                    ReplaceMemsetMemcpy(t);
+                    continue;
+                case 0xba0:
+                    ReplaceLGOpmbarg(t);
+                    continue;
+                }
+                if (sub_102348c0(id))
+                    sub_102342d0()->field_38 = 1;
+                if (sub_102348f0(id)) {
+                    sub_10236d30(id);
+                    sub_10236580(id, block->index, blockCount);
+                }
+                if (sub_10234870(id))
+                    sub_102342d0()->field_4c = 1;
+            } else if (op == 0x577) {
+                Tuple::Remove(t, 0);
+                continue;
+            }
+
+            if (tls_dcf4) {
+                Tuple *dst = t->dst;
+                if (dst && SymbolKind(dst) && (dst->sym->base->flags & 2))
+                    Tuple::ReplaceDst(t, dst, MakeIndirect(dst, t));
+                Tuple *nextSrc;
+                for (Tuple *src = t->src; src; src = nextSrc) {
+                    nextSrc = src->next;
+                    if (SymbolKind(src) && (src->sym->base->flags & 2))
+                        Tuple::ReplaceSrc(t, src, MakeIndirect(src, t));
+                }
+            }
+
+            if ((op == 0x510 || op == 0x525) && KindOf(t->dst) == 6 && t->src->kind == 6) {
+                Tuple *copy = sub_102352a0(t, t->src, Tuple::InsertBefore, t);
+                Tuple::ReplaceAndUnlinkSrc(t, t->src, copy->dst);
+                continue;
+            }
+            Tuple *nextLeaf;
+            for (Tuple *src = t->src; src; src = nextLeaf) {
+                nextLeaf = src->next;
+                if (src->kind == 6 && op != 0x510 && op != 0x525) {
+                    Tuple *copy = sub_102352a0(t, src, Tuple::InsertBefore, t);
+                    Tuple::ReplaceAndUnlinkSrc(t, src, copy->dst);
+                }
+            }
+            for (Tuple *dst = t->dst; dst; dst = nextLeaf) {
+                nextLeaf = dst->next;
+                if (dst->kind == 6 && op != 0x510 && op != 0x525) {
+                    Tuple *tmp = Tuple::MakeTmpVar(dst->type);
+                    Tuple::ReplaceAndUnlinkDst(t, dst, tmp);
+                    SetDef(tmp, t);
+                    sub_10235210(t, dst, tmp, Tuple::InsertAfter, t);
+                }
+            }
+
+            if (op == 0x510 || op == 0x525) {
+                Tuple *src = t->src;
+                Tuple *dst = t->dst;
+                if (SymbolKind(src) && IsSymbolAgain(src) && Read_sym(src)->def && !(src->sym->flags & 0x20)) {
+                    Tuple *def = src->sym->def;
+                    if (dst->kind != 6 || ((def->opcode == 0x510 || def->opcode == 0x525) && KindOf(def->src) != 6)) {
+                        Tuple::MoveBefore(t, def);
+                        Tuple::ReplaceDst(def, def->dst, dst);
+                        if (SymbolKind(dst) && IsSymbolAgain(dst) && dst->sym->def)
+                            SetDef(dst, def);
+                        def->line = t->line;
+                        Tuple::Remove(t, 0);
+                    }
+                }
+            }
+        }
+    }
+}
