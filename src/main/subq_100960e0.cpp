@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x100960e0 open 90% inline: the source is right; the profile inlined less at the two hot compares and == against begin and end, and left the other four less and one == as calls (forced with inline lines on the second half of _Insert_hint: less #7 #8 #11 #12, == #6). Left then: 0 kept in edi, the address of the hint key shared with the cold compare, and the registers
+// @ 0x100960e0 open 90% frame: 2 bytes from forced. Without the noinline on less and without the == below (inline lines: less #7 #8 #11 #12 and == #6, counted over both _Insert_hint, are calls: `inline:...=no`), with `layout 0,4,8,11,12,13,14,15,3,25,16,2,9,10,7,5,6,1,17/18,19,20,21,22,23,24`, and a specialized _Tree_unchecked_const_iterator() that stores null through a volatile pointer (the original keeps that dead store, and with it 0 in edi), all is equal except the frame: 0x10 for 0xc, a hole at ebp-0xc that the volatile store brings. Needed: another way to keep the store (barrier, memset, bit fields, __assume are all optimized away)
 // std::_Tree::_Insert_hint for the symbol timing map (main.obj).
 #define _HAS_EXCEPTIONS 0
 #include "pool.h"
