@@ -4,10 +4,14 @@ extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *, const char *, unsigned);
-extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
+extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
+// The import itself: the original calls memcpy both ways, as it was linked from several files.
+extern "C" void *(__cdecl *const _imp__memcpy)(void *, const void *, unsigned);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" unsigned __cdecl strlen(const char *);
 extern "C" long _InterlockedIncrement(volatile long *);
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 extern "C" long _InterlockedDecrement(volatile long *);
 #pragma intrinsic(strlen, memset, _InterlockedIncrement, _InterlockedDecrement)
 
@@ -80,6 +84,8 @@ struct tagSYMBOL {
 
     // With the assertions after the reads, the fields are taken out before they are tested.
     __forceinline unsigned Exported() { unsigned v = exported; __assume(this != 0); return v; }
+    __forceinline unsigned long NativeKey() { return *(volatile unsigned long *)&nativeKey; }
+    __forceinline bool Written() { unsigned char v = written; __assume(this != 0); return v; }
     __forceinline unsigned Alias() { unsigned v = alias; __assume(this != 0); return v; }
     __forceinline unsigned Instantiated() { unsigned v = instantiated; __assume(this != 0); return v; }
     __forceinline unsigned Storage() { unsigned v = storage; __assume(this != 0); return v; }
@@ -210,11 +216,24 @@ struct FunctionState {
     char field_0[0xe0];
     unsigned long tokenSymbol;  // 0xe0
 };
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) tagCOFF_VIRTSECT *tls_58e4;
-extern __declspec(thread) FunctionState *tls_dccc;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
-extern __declspec(thread) int tls_123f4;
+// The thread's block, from its start.
+struct ThreadState {
+    char field_0[0x850];
+    tagMOD *module;             // 0x850
+    char field_854[0x5090];
+    tagCOFF_VIRTSECT *section;  // 0x58e4: the current section
+    char field_58e8[0x83e4];
+    FunctionState *function;    // 0xdccc
+    char field_dcd0[0x54];
+    tagSYMBOL *native;          // 0xdd24
+    char field_dd28[0x46cc];
+    int field_123f4;            // 0x123f4
+
+    // Read again at each use.
+    __forceinline tagMOD *Module() { return *(tagMOD *volatile *)&module; }
+    __forceinline tagSYMBOL *Native() { return *(tagSYMBOL *volatile *)&native; }
+};
+extern __declspec(thread) ThreadState tls_0;
 
 char *getmem(unsigned, unsigned);
 char *namestring2(tagSYMBOL *, unsigned char);
@@ -236,12 +255,11 @@ unsigned long CoffEmitTokenRef(tagSYMBOL *, unsigned long, unsigned short, unsig
 unsigned long CoffEmitTokenDef(tagSYMBOL *, long, unsigned long, unsigned long, unsigned short, unsigned long);
 
 // share_namestring, inlined: whether the symbol's own name can be used.
-static __forceinline int ShareName(tagSYMBOL *sym)
+static __forceinline int ShareName(tagSYMBOL *sym, char *name)
 {
-    char *name = sym->name;
     if (!name)
         return 0;
-    if (tls_850->maxSharedName && strlen(name) > tls_850->maxSharedName)
+    if (tls_0.Module()->maxSharedName > 0 && strlen(name) > tls_0.Module()->maxSharedName)
         return 0;
     switch (sym->kind) {
     case 1:
@@ -256,14 +274,15 @@ static __forceinline int ShareName(tagSYMBOL *sym)
 // coff_namestring, inlined.
 static __forceinline char *SymbolName(tagSYMBOL *sym)
 {
-    if (ShareName(sym))
-        return sym->name;
-    char *name = namestring2(sym, 0);
-    unsigned length = strlen(name);
-    if (length > 8) {
-        char *copy = getmem(4, length + 1);
-        memcpy(copy, name, length + 1);
-        name = copy;
+    char *name = sym->name;
+    if (!ShareName(sym, name)) {
+        name = namestring2(sym, 0);
+        unsigned length = strlen(name);
+        if (length > 8) {
+            char *copy = getmem(4, length + 1);
+            memcpy(copy, name, length + 1);
+            name = copy;
+        }
     }
     return name;
 }
@@ -304,7 +323,7 @@ static __forceinline unsigned long EmitSymbol(char *name, long section, unsigned
         record->longName.zero = 0;
         record->longName.index = index;
     } else {
-        memcpy(record->name, name, length);
+        _imp__memcpy(record->name, name, length);
         memset(record->name + length, 0, 8 - length);
     }
     entry->record = record;
@@ -329,16 +348,14 @@ static __forceinline void EmitFunctionTokenRef(tagSYMBOL *sym, unsigned long tok
 }
 
 // Whether a function that is only referenced is known by its token alone.
-static __forceinline bool HasOnlyToken(tagSYMBOL *sym)
+static __forceinline bool HasOnlyToken(FunctionInfo *function)
 {
-    if (!(sym->flags & 0x200000))
-        return false;
-    FunctionInfo *function = sym->function;
     return !function || function->kind != 6 || IsToken(function->token, 0x2b000000);
 }
 
 static __forceinline void EmitFunction(tagSYMBOL *sym)
 {
+    FunctionInfo *function;
     unsigned short type = coff_type(sym);
     if (sym->Exported())
         coff_directive("/EXPORT:", namestring2(sym, 0), 0, 0);
@@ -352,8 +369,9 @@ static __forceinline void EmitFunction(tagSYMBOL *sym)
             coff_symbol(target);
         if (!target->coffIndex)
             target->coffIndex = CoffEmitSymbol(coff_namestring(target), 0, 2, 0, coff_type(target), target);
-        if (HasOnlyToken(sym)) {
-            EmitFunctionTokenRef(sym, sym->function->token);
+        if ((sym->flags & 0x200000) && HasOnlyToken(function = sym->function)) {
+            unsigned long reference = CoffEmitTokenRef(sym, function->token, coff_type(sym), 0);
+            sym->function->tokenSymbol = reference;
             sym->coffIndex = 0;
             return;
         }
@@ -361,9 +379,11 @@ static __forceinline void EmitFunction(tagSYMBOL *sym)
         unsigned long offset = sym->offset;
         _IMAGE_AUX_SYMBOL *aux;
         unsigned short aliasType = coff_type(sym);
-        unsigned long symbol = CoffEmitSymAndAux(coff_namestring(sym), 0, 0x69, offset, aliasType, &aux, sym);
-        aux->weak.index = index;
-        aux->weak.characteristics = 2;
+        char *name = coff_namestring(sym);
+        unsigned long symbol = CoffEmitSymAndAux(name, 0, 0x69, offset, aliasType, &aux, sym);
+        _IMAGE_AUX_SYMBOL *record = aux;
+        record->weak.index = index;
+        record->weak.characteristics = 2;
         sym->coffIndex = symbol;
         if (sym->flags & 0x200000)
             EmitFunctionTokenRef(sym, sym->function->token);
@@ -374,8 +394,9 @@ static __forceinline void EmitFunction(tagSYMBOL *sym)
     unsigned long offset;
     switch (sym->Storage()) {
     case STORAGE_EXTERN:
-        if (HasOnlyToken(sym)) {
-            EmitFunctionTokenRef(sym, sym->function->token);
+        if ((sym->flags & 0x200000) && HasOnlyToken(function = sym->function)) {
+            unsigned long reference = CoffEmitTokenRef(sym, function->token, coff_type(sym), 0);
+            sym->function->tokenSymbol = reference;
             sym->coffIndex = 0;
             return;
         }
@@ -401,7 +422,7 @@ static __forceinline void EmitFunction(tagSYMBOL *sym)
         EmitFunctionTokenRef(sym, sym->function->token);
         return;
     }
-    if (!tls_123f4)
+    if (!tls_0.field_123f4)
         return;
     offset = sym->offset;
     unsigned long token = sym->function->token;
@@ -409,9 +430,9 @@ static __forceinline void EmitFunction(tagSYMBOL *sym)
         EmitFunctionTokenRef(sym, token);
     unsigned long definition = CoffEmitTokenDef(sym, coff_sectid(sym->segment), sym->nativeToken, offset,
                                                 coff_type(sym), sym->coffIndex);
-    tls_dccc->tokenSymbol = definition;
+    tls_0.function->tokenSymbol = definition;
     if (sym->function->token == sym->nativeToken)
-        sym->function->tokenSymbol = tls_dccc->tokenSymbol;
+        sym->function->tokenSymbol = tls_0.function->tokenSymbol;
 }
 
 // Whether data of managed code has a field token and an address relative to the image.
@@ -422,8 +443,20 @@ static __forceinline bool HasFieldToken(tagSYMBOL *sym)
 
 static __forceinline bool IsNativeEntry(tagSYMBOL *sym)
 {
-    return (sym->flags & 0x200000) && tls_dd24 && tls_dd24->nativeKey
-        && sym == symlook(tls_dd24->nativeKey, tls_dd24->module);
+    _ReadWriteBarrier();            // the flags are read again
+    if (!(sym->flags & 0x200000) || !tls_0.Native())
+        return false;
+    tagSYMBOL *native = tls_0.native;
+    return native->NativeKey() && sym == symlook(native->nativeKey, native->module);
+}
+
+// The symbol is written with its second offset, as an absolute one.
+static __forceinline void UseOtherOffset(tagSYMBOL *sym, long &section, unsigned long &value)
+{
+    section = -1;
+    unsigned long offset = sym->field_1c;
+    sym->segment = 0;
+    value = offset;
 }
 
 static __forceinline void EmitData(tagSYMBOL *sym)
@@ -439,52 +472,57 @@ static __forceinline void EmitData(tagSYMBOL *sym)
         return;
     if (sym->Exported())
         coff_directive("/EXPORT:", namestring2(sym, 0), ",DATA", 0);
-    long section = -1;
-    int storage = 2;
+    long section;
+    unsigned char storage;
     unsigned long value;
     switch (sym->Storage()) {
     case STORAGE_1:
+        storage = 2;
         value = sym->flags & 0x80000 ? sym->init->next->offset : sym->offset;
         if (HasFieldToken(sym) && strncmp(sym->name, g_1001639c, 7) != 0) {
-            value = sym->field_1c;
-            sym->segment = 0;
+            UseOtherOffset(sym, section, value);
         } else {
             section = coff_sectid(sym->segment);
         }
         break;
     case STORAGE_2:
+        storage = 2;
         value = 0;
         section = 0;
         break;
     case STORAGE_3:
         value = sym->field_1c;
-        if (HasFieldToken(sym))
-            sym->segment = 0;
-        else
+        storage = 2;
+        if (HasFieldToken(sym)) {
+            UseOtherOffset(sym, section, value);
+        } else {
             section = 0;
+        }
         break;
     default:
         storage = 3;
         value = sym->offset;
         if ((sym->flags & 0x200000) && (sym->flags & 0x20000000) && IsToken(sym->token, 0x4000000)) {
-            value = sym->field_1c;
-            sym->segment = 0;
-        } else if (!IsNativeEntry(sym)) {
+            UseOtherOffset(sym, section, value);
+        } else if (IsNativeEntry(sym)) {
+            section = -1;
+        } else {
             section = coff_sectid(sym->segment);
         }
         break;
     }
-    tagSYMBOL *owner = sym->permanent ? sym : 0;
     unsigned long index;
     if (sym->flags & 0x20000000) {
         _IMAGE_AUX_SYMBOL *aux;
-        unsigned short type = coff_type(sym);
-        index = CoffEmitSymAndAux(coff_namestring(sym), section, (unsigned char)storage, value, type, &aux, owner);
-        memset(aux, 0, sizeof(*aux));
-        aux->section.selection = (sym->flags & 0x20) ? 2 : 1;
+        index = CoffEmitSymAndAux(coff_namestring(sym), section, storage, value, coff_type(sym), &aux,
+                                  sym->permanent ? sym : 0);
+        _IMAGE_AUX_SYMBOL *record = aux;
+        memset(record, 0, sizeof(*record));
+        record->section.selection = (sym->flags & 0x20) ? 2 : 1;
     } else {
+        tagSYMBOL *owner = sym->permanent ? sym : 0;
         char *name = SymbolName(sym);
-        index = EmitSymbol(name, section, (unsigned char)storage, value, coff_type(sym), owner);
+        index = EmitSymbol(name, section, storage, value, coff_type(sym), owner);
     }
     sym->coffIndex = index;
     if (sym->flags & 0x200000) {
@@ -510,10 +548,10 @@ static __forceinline void EmitLabel(tagSYMBOL *sym)
 }
 
 // Writes the symbol, and the one of its metadata token, once.
-// @ 0x10121a80 open 84% regalloc: first whole body; needs frame align on, and registers and stack slots differ
+// @ 0x10121a80 open 91% regalloc: first whole body; needs frame align on, and registers and stack slots differ
 void coff_symbol(tagSYMBOL *sym)
 {
-    if (sym->written)
+    if (sym->Written())
         return;
     sym->written = 1;
     switch (sym->kind) {
@@ -528,7 +566,7 @@ void coff_symbol(tagSYMBOL *sym)
         break;
     default:
         CoffSetSection(coff_sectid(sym));
-        CoffProcessSection(tls_58e4->physical);
+        CoffProcessSection(tls_0.section->physical);
         break;
     }
 }
