@@ -35,7 +35,7 @@ static __forceinline void FreeDeeper(tagSYM *sym, int depth)
     }
 }
 
-// @ 0x1018e810 open 92% other: whole body, not tuned yet: registers and block order
+// @ 0x1018e810 open 93% other: whole body, not tuned yet: registers and block order
 void RemoveBESyms(tagFUNC *func, int depth)
 {
     Tuple *next;
@@ -47,7 +47,7 @@ void RemoveBESyms(tagFUNC *func, int depth)
                     FreeDeeper(dst->sym, depth);
             }
             for (Tuple *src = t->src; src; src = src->next) {
-                if (KindIn(src->kind, 0xc))
+                if (KindIn(src, 0xc))
                     FreeDeeper(src->sym, depth);
             }
         }
