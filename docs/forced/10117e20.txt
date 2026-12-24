@@ -1,0 +1,34 @@
+counts ?SsrFree@@YIHPAUtagSYMBOL@@@Z entry=10000000 fill L3#1=0/1 L3#2=1/3 L5#1=999/1 L6#1=99/1 L6#2=1/1 L8#1=1/999 L8#2=1/0 L9#1=99/1 L9#2=99/1 L11#1=3/1 L15#1=1/9 L15#2=99/1 L17#1=1/0 L17#2=3/1 L17#3=1/0 L18#1=1/99 L18#2=1/9 L18#3=0/1 L21#1=9/1 L23#1=9/1 L25#1=3/1 L25#2=1/999 L27#1=1/1 L27#2=999/1 L29#1=1/1 L31#1=999/1 L31#2=1/3 L31#3=1/0 L34#1=9/1 L34#2=1/999 L34#3=0/1 L34#4=1/1 L36#1=3/1 L36#2=0/1 L36#3=1/9 L38#1=999/1 L40#1=9/1 L42#1=99/1 L47#1=999/1 L47#2=3/1 L47#3=1/3 L48#1=1/9 L50#1=1/1 L51#1=3/1 L53#1=1/9 L54#1=9/1
+counts ?TypeOf@@YIIPAUtagSYMBOL@@@Z entry=10000000 fill L65#1=3/1 L66#1=1/9 L68#1=1/999 L70#1=999/1 L71#1=0/1
+counts ?RemoveFromProgram@@YIXPAUtagSYMBOL@@@Z entry=10000000 fill L64#1=1/999 L65#1=0/1 L66#1=999/1 L72#1=999/1
+counts ?RemoveName@@YIXPAUtagSYMBOL@@@Z entry=10000000 fill L85#1=999/1 L86#1=1/99
+counts ?RemoveFromSegment@@YIXPAUtagSYMBOL@@@Z entry=10000000 fill L65#1=1/1 L65#2=99/1 L65#3=1/1 L67#1=1/9 L69#1=1/9 L70#1=1/99 L74#1=9/1 L75#1=1/0
+counts ?IsAtMost4@@YI_NI@Z entry=10000000 fill L86#1=3/1
+counts ?RemoveCallNode@@YIXPAUtagSYMBOL@@@Z entry=10000000 fill L65#1=1/9 L66#1=9/1 L75#1=1/999 L77#1=1/1 L87#1=3/1 L89#1=1/3
+counts ?RemoveSegment@@YIXPAUtagSYMBOL@@@Z entry=10000000 fill L64#1=99/1 L69#1=1/0 L75#1=3/1
+counts ?FreeOwnSegment@@YIHPAUtagSYMBOL@@0@Z entry=10000000 fill L65#1=1/99 L65#2=3/1 L65#3=99/1 L66#1=0/1 L68#1=1/9 L73#1=1/999
+counts ?RemoveFromMap@@YIXPAUFESYMMAP@@PAUtagSYMBOL@@@Z entry=10000000 fill L66#1=1/1 L67#1=99/1 L68#1=9/1
+frame ?SsrFree@@YIHPAUtagSYMBOL@@@Z align on
+conv ?CgRemoveOneCallee@@YIXPAUtagCALLGRAPHEDGE@@@Z dead=0
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z _before$1#2 10
+reg ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1138 eax
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z _freedSegment$1 last
+reg ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1159 ecx
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1103 70
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1121 70
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z _type$1#3 first
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z _segment$1#3 5
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1139 5
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z _item$2 first
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1111 first
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1100 70
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1113 5
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1109 5
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1140 60
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1151 70
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z __tls_index$1#2 50
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z _before$1#3 50
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1110 20
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1143 first
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1116 60
+prio ?SsrFree@@YIHPAUtagSYMBOL@@@Z t1115 last

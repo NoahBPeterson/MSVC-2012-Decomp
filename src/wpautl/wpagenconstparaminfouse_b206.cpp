@@ -36,7 +36,7 @@ class TupleType {
 public:
     unsigned bits;
     TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     static bool EquivType(const TupleType &, const TupleType &);
 };
 class Tuple {
@@ -65,7 +65,7 @@ public:
     static Tuple *MakeFloatConst(TupleType, s_realt *);
     static Tuple *MakeUserAddr(tagSYMBOL *);
     static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *MakeUnary(unsigned long, Tuple *, TupleType, Tuple *, Insert, Tuple *);
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
     static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
 };
 struct tagBLOCK { int field_0[7]; Tuple *first; };
@@ -84,8 +84,9 @@ struct tagCONSTPARAMINFO {
         tagSYMBOL *symbol;
     };
 };
-struct ThreadState { char field_8[0x10734]; int inDPStub; };    // starts at 8 of the thread's block
-__declspec(thread) ThreadState tls_8;
+struct ThreadState { char field_0[0x10734]; int inDPStub; };
+struct ThreadBlock { char field_0[8]; ThreadState state; };
+__declspec(thread) ThreadBlock tls_block;
 
 char *getmem(unsigned pool, unsigned size);
 int initializers_available(tagSYMBOL *);
@@ -175,7 +176,7 @@ static __forceinline int InDPStub(ThreadState *state)
 
 static __forceinline int IsParam(Tuple *op) { return op->kind == 2 && op->sym->kind == 5; }
 
-// @ 0x10106c30 open 96% regalloc: with the padding and about 40 forced lines, nearly all registers, only `uses` differs (3 instructions; jumps and block order not compared): the original clears it after the test of `t` (mov ebx, edx) and keeps it in ebx over that loop, while `info` leaves ebx there; ours stores the 0 and loads it. The callees' bodies matter (they tell which registers survive), and so do a second copy of the type for EquivType and cases 3 and 4 written apart. Tried on `uses`: one variable for both loops, a loop in an inline function, if (t) around it, copyprop off, numbered prio
+// @ 0x10106c30 open 96% schedule: with the padding, the block order and the register lines forced only one pair of instructions stands the other way round (8 bytes): in the second loop over the parameters the original reads the kind of the constant before it stores `wanted`, ours after it
 void WpaGenConstParamInfoUse(tagFUNC *func)
 {
     if (PogoMasterFlag.value == 1)
@@ -219,7 +220,7 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
                 if (!(1 << type & 0x1e))
                     WpaClearConstParamInfo(index, info);
             } else if (kind == 3) {
-                if (!NoCodeGenPass.value && !(sym->field_9 & 6) && !sym->owner->field_10 && !InDPStub(&tls_8)) {
+                if (!NoCodeGenPass.value && !(sym->field_9 & 6) && !sym->owner->field_10 && !InDPStub(&tls_block.state)) {
                     if (!addresses) {
                         addresses = BvAllocPbv(MEMPOOL_9);
                         addresses->pool = MEMPOOL_9;
@@ -238,23 +239,19 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
         ++param;
     }
     if (addresses) {
-        int changed = 0;            // a parameter is assigned to: none of the uses is replaced
         tagTUPLIST *uses = 0;
-        for (Tuple *t = func->body->first->first; t; t = t->next) {
-            if (t->flags & 1) {
+        int changed = 0;            // a parameter is assigned to: none of the uses is replaced
+        Tuple *t = func->body->first->first;
+        if (t) {
+            for (; t; t = t->next) {
+                if (!(t->flags & 1))
+                    continue;
                 if (t->opcode == 0x555) {
                     for (Tuple *member = t->members; member; member = member->next) {
                         if (!(member->flags & 1))
                             continue;
                         int pass = 0;
-                        for (Tuple *part = member->dst;; part = part->next) {
-                            if (!part) {
-                                if (pass++)
-                                    break;
-                                part = member->src;
-                                if (!part)
-                                    break;
-                            }
+                        for (Tuple *part = member->dst; part || (!pass++ && (part = member->src) != 0); part = part->next) {
                             if (IsParam(part) && WpaSymIsPosSymListMember(list, part->sym, &index)) {
                                 SbvClrBit(addresses, index);
                                 if (SbvNext(addresses) == (unsigned long)-1) {
@@ -277,22 +274,22 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
                         }
                     }
                 }
+                if (changed)
+                    break;
+                if (t->kind == 0xe && IsParam(t->src) && WpaSymIsPosSymListMember(list, t->src->sym, &index)) {
+                    tagTUPLIST *use = (tagTUPLIST *)getmem(8, sizeof(tagTUPLIST));
+                    use->next = uses;
+                    use->tuple = t;
+                    uses = use;
+                }
             }
-            if (changed)
-                break;
-            if (t->kind == 0xe && IsParam(t->src) && WpaSymIsPosSymListMember(list, t->src->sym, &index)) {
-                tagTUPLIST *use = (tagTUPLIST *)getmem(8, sizeof(tagTUPLIST));
-                use->next = uses;
-                use->tuple = t;
-                uses = use;
+            for (tagTUPLIST *replaced = uses; replaced; replaced = replaced->next) {
+                Tuple *user = replaced->tuple;
+                WpaSymIsPosSymListMember(list, user->src->sym, &index);
+                unsigned bit = index;
+                if (SbvTestBit(addresses, bit))
+                    Tuple::ReplaceSrc(user, user->src, Tuple::MakeUserAddr(info[bit].symbol));
             }
-        }
-        for (tagTUPLIST *replaced = uses; replaced; replaced = replaced->next) {
-            Tuple *user = replaced->tuple;
-            WpaSymIsPosSymListMember(list, user->src->sym, &index);
-            unsigned bit = index;
-            if (SbvTestBit(addresses, bit))
-                Tuple::ReplaceSrc(user, user->src, Tuple::MakeUserAddr(info[bit].symbol));
         }
     }
     unsigned char number = (func->hiddenParam != 0) + 1;
@@ -320,10 +317,10 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
                 break;
             }
             if (TupleType::EquivType(wanted, value->type)) {
-                Tuple::MakeUnary(0x510, q, type2, value, Tuple::InsertAfter, after);
+                Tuple::MakeUnary(0x510, type2, q, value, Tuple::InsertAfter, after);
             } else {
                 Tuple *convert = Tuple::MakeTmpUnary(0x514, type2, value, Tuple::InsertAfter, after);
-                Tuple::MakeUnary(0x510, q, type2, convert->dst, Tuple::InsertAfter, convert);
+                Tuple::MakeUnary(0x510, type2, q, convert->dst, Tuple::InsertAfter, convert);
             }
         }
         if (++number == 0xfe)

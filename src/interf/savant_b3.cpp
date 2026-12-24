@@ -211,7 +211,7 @@ tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SbvMinus(tagBV *a, tagBV *b);
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 tagPAS *__fastcall AddToPas(tagPAS *list, tagSYM *sym, int pool);
-tagPAS *__fastcall AddPasToPas(tagPAS *a, tagPAS *b);
+tagPAS *__fastcall AddPasToPas(tagPAS *a, tagPAS *b, int);     // the last one is never read
 tagPAS *__fastcall ItfGetPas(unsigned index);
 void __fastcall ComputeSymPointsAtSets(tagSYM *sym, unsigned first, unsigned size, int clear);
 void __fastcall ComputeAliasedSymPointsAtSets(tagSYM *sym, unsigned size, tagSYM *root);
@@ -253,10 +253,11 @@ static __forceinline tagBV *BitsOf(tagSYM *sym)
     return sym->bits;
 }
 
-static __forceinline SymSet *MembersOf(tagSYM *sym)
+// Another of the kind: read as an instruction of its own and only then compared with zero.
+static __forceinline int Flag_ebe0(ThreadState *state)
 {
-    __assume(sym != 0);
-    return sym->members;
+    __assume(state != 0);
+    return state->field_ebe0;
 }
 
 static __forceinline tagPAS *NewPas(tagSYM *sym)
@@ -302,7 +303,7 @@ static __forceinline void MarkAddrTaken(tagSYM *sym)
         sym->flags |= 2;
 }
 
-// @ 0x1006fe90 open 92% regalloc: whole body; firstBits is the zero of the first stores, as in the original. Left: the original keeps bits in ebx from the second half on and the new sets in a slot (a copy of bits, or a volatile set, does not give that), compares fields with an immediate 0, passes ItfGetPas and one AddPasToPas an unread argument (push ecx), and the block order follows the profile
+// @ 0x1006fe90 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,29,30,71,72,80,81,90,91,92,31,32,33,34,35,36,37,38,39,49,50,51,52,53,54,40,41,42,68,69,44,45,46,47,48,58,59,55,56,143,144,145,146,147,27,28,126,93,94,73,74,75,76,77,78,79,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,120,63,64,65,66,67,149,162,151,121,122,123,124,125,60,61,158,128,129,130,131,135,136,137,138,139,140,141,142,156,157,160,127,57,43,62,132,148,116/70,159,133,134,161,152,153,154,155,117,118,119,82,83,84,85,86,87,88,89,150; lines docs/forced/1006fe90.txt
 void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned first, unsigned bits)
 {
     ThreadState &T = tls_0;
@@ -372,7 +373,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
             }
             T.pasAt[index] = AddToPas(T.pasAt[index], T.first, 0);
             FbvOr(T.sets[index], T.first->bits);
-            if (MembersOf(T.second) && T.field_ec74) {
+            if (T.second->members && T.field_ec74) {
                 T.pasAt[index] = AddToPas(T.pasAt[index], T.second, 0);
                 FbvOr(T.sets[index], T.second->bits);
             }
@@ -402,7 +403,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                 for (tagSYM *alias = sym->members->aliases; alias; alias = alias->next)
                     if (alias->members)
                         ComputeAliasedSymPointsAtSets(alias, bits, sym);
-            } else if (sym->owner == sym && T.field_ebe0 && sym->bits) {
+            } else if (sym->owner == sym && Flag_ebe0(&T) && sym->bits) {
                 T.pasAt[1] = AddToPas(T.pasAt[1], sym, 0);
             }
         }
@@ -422,7 +423,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
         for (InterfNode *node = T.field_ecf4; node; node = node->next) {
             if (node->index) {
                 if (node->flags & 1)
-                    node->pas = AddPasToPas(node->pas, T.pasAt[T.field_ec3c]);
+                    node->pas = AddPasToPas(node->pas, T.pasAt[T.field_ec3c], 0);
                 SbvSetBit(T.field_ec84, node->index);
                 tagBV *nv = FbvCreate(Pool1, bits);
                 T.sets[node->index] = nv;
@@ -447,7 +448,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                     FbvOr(nv, T.sets[7]);
                 if (node->bv) {
                     for (unsigned i = SbvNextEx(node->bv, &pos); i != -1; i = SbvNextEx(0, &pos)) {
-                        node->pas = AddPasToPas(node->pas, ItfGetPas(i));
+                        node->pas = AddPasToPas(node->pas, ItfGetPas(i), 0);
                         FbvOr(nv, T.sets[i]);
                     }
                 }

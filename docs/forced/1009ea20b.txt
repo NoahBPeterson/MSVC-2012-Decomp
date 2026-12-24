@@ -1,0 +1,93 @@
+# GdfRemoveDeadStores (src/globdf/removedeadstores.cpp). The counts are worked out from the original's block order and registers, not measured.
+counts ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z entry=28528000 fill @39=0 @40=28528 @131=206028 @132=6937 @129=6937 @130=2514 @139=14021 @140=198944 @137=198944 @138=650339 @37=28528 @38=184437 @71=0 @72=9817 @99=68268 @100=65757 @69=9817 @70=42730 @97=65757 @98=539 L2#1=3045/25483 L27#1=25483/187482 L53#1=122085/727198 L54#1=157018/570180 L64#1=0/28528 L19#1=0/9817 L27#2=53457/134025 L60#1=87839/125126 L19#2=0/9817 L19#3=72/9745 L36#1=124208/9817 L36#2=6270/3547 @49=203148 @50=9817 @165=124529 @166=597
+counts ?ClearSymbolMarks@@YIXPAUtagBLOCK@@0@Z entry=849283 fill @3=0 @4=28528 @7=14021 @8=198944 @9=727198 @10=122085 @5=198944 @6=650339 @1=28528 @2=184437 @13=722513 @14=4685 @21=4685 @22=0 @29=0 @30=0 @45=0 @46=0 @53=0 @54=0 @61=0 @62=0 @69=0 @70=0
+counts ?ClosesLoop@@YI_NPAUtagBLOCK@@@Z entry=253654 fill @3=25483 @4=187482 @5=243837 @6=9817 @1=177665 @2=66172
+counts ??$IntersectSet@$02$00@@YIXPAUtagBV@@0@Z entry=212965 fill @1=20352 @2=192613 @19=10796 @20=9556 @21=12378 @22=5567 @29=6682 @30=5696 @33=2132 @34=3564 @17=3989 @18=8389 @41=5448 @42=1234
+counts ??$ReturnNodes@$0L@@@YIXPAUtagBV@@@Z entry=52547 fill @1=52466 @2=81 @9=0 @10=81 @23=0 @24=81 @25=0 @26=81 @21=0 @22=0
+counts ??$ClearMarks@$00@@YIXPAVTuple@@@Z entry=1278081 fill @3=4648 @4=722550 @1=722550 @2=555531 @13=390599 @14=123173 @17=65765 @18=57408 @9=513772 @10=764309
+counts ??$ClearMarks@$01@@YIXPAVTuple@@@Z entry=727198 fill @3=121725 @4=605473 @1=605473 @2=12515 @13=27168 @14=45054 @17=24627 @18=20427 @9=72222 @10=545766
+counts ??$CopySet@$00$00@@YIXPAUtagBV@@0@Z entry=265753 fill @3=0 @4=134025 @5=63021 @6=202732 @1=212965 @2=52788 @27=130233 @28=3792 @25=3792 @26=852 @17=36541 @18=166191
+counts ??$CopySet@$01$0A@@@YIXPAUtagBV@@0@Z entry=134025 fill @3=133074 @4=951 @5=31 @6=946 @1=951 @2=96 @27=134025 @28=189 @25=189 @26=0
+counts ??$JoinSet@$02@@YIXPAUtagBV@@0@Z entry=81883 fill @1=66296 @2=0 @9=79745 @10=2138 @13=423 @14=79322 @25=15587 @26=64158 @31=57873 @32=6285 @29=6285 @30=953 @17=78891 @18=431
+counts ??$IntersectSet@$01$00@@YIXPAUtagBV@@0@Z entry=66296 fill @1=777 @2=65519 @19=559 @20=218 @21=218 @22=0 @29=0 @30=218 @33=174 @34=44 @17=218 @18=0 @41=0 @42=0
+counts ??$ReturnNodes@$02@@YIXPAUtagBV@@@Z entry=192613 fill @1=126192 @2=66421 @9=3449 @10=62972 @23=0 @24=66421 @25=19116 @26=66421 @21=0 @22=19116
+counts ?FindInstruction@@YIPAVTuple@@PAV1@@Z entry=182109 fill @3=0 @4=125126 @5=57580 @6=124529 @9=56983 @10=597 @1=0 @2=56983
+counts ??$ReturnNodes@$0P@@@YIXPAUtagBV@@@Z entry=52547 fill @1=26000 @2=26547 @9=0 @10=26547 @23=0 @24=26547 @25=9232 @26=26547 @21=0 @22=9232
+counts ?BlockLiveDead@@YIXPAUtagBLOCK@@@Z entry=52547 fill @49=52547 @50=0 @59=9129 @60=43418 @61=24384 @62=255590 @57=43418 @58=236556 @65=255590 @66=0 @69=239339 @70=16251 @77=13517 @78=2734 @81=2856 @82=250000 @85=250000 @86=0 @89=248846 @90=1154 @99=34822 @100=214024 @97=214024 @98=2997 @183=483 @184=248363 @93=0 @94=1154 @181=248363 @182=201962 @127=0 @128=108516 @125=108516 @126=2623 @169=28943 @170=79573 @173=79573 @174=0 @227=0 @228=174453 @229=174453 @230=15953 @257=190406 @258=0 @265=0 @266=0 @225=174453 @226=15953 @113=108516 @114=55116 @121=108516 @122=0 @133=2067 @134=109072 @197=174453 @198=93518 @205=174453 @206=0 @237=14217 @238=1736 v@1=2:93677,4:112000,6:14804 v@2=1:0,2:133985,4:133986,6:62912,8:0,10:0,12:51602,14:62912,16:0,18:0,19:0,20:4928,21:0 vflags@2=2
+counts ??$IntersectSet@$00$0A@@@YIXPAUtagBV@@0@Z entry=52547 fill @1=7662 @2=44885 @19=3530 @20=4132 @21=4932 @22=0 @29=3324 @30=1608 @33=189 @34=1419 @17=1003 @18=4027 @41=1700 @42=1624
+counts ?TakeNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=202732 fill @5=11803 @6=190929 @23=0 @24=11803 @21=11803 @22=82621
+counts ??$ReturnNodes@$01@@YIXPAUtagBV@@@Z entry=65519 fill @1=65191 @2=328 @9=2 @10=326 @23=0 @24=328 @25=80 @26=328 @21=0 @22=80
+counts ??$IsExcluded@$00@@YI_NPAUtagSYM@@@Z entry=108516 fill @1=81431 @2=27085 @5=0 @6=27085 @9=27085 @10=0
+counts ?Covers@@YI_NPAUtagSYM@@0@Z entry=111139 fill @1=1097 @2=110042 @5=970 @6=109072
+counts ??$IsExcluded@$01@@YI_NPAUtagSYM@@@Z entry=174453 fill @1=85312 @2=89141 @5=0 @6=89141 @9=89141 @10=0
+counts ??$AddBit@$0BH@@@YIXPAUtagBV@@K@Z entry=174453 fill @3=38136 @4=136317 @5=88377 @6=85296 @1=51021 @2=37356 @13=81292 @14=4004 @9=85296 @10=89157
+counts ??$IncludeSet@$00@@YIXPAUtagBV@@0@Z entry=51602 fill @1=32942 @2=18660 @9=32515 @10=6034 @13=0 @14=32515 @25=5607 @26=26908 @31=26908 @32=0 @29=0 @30=0 @17=31273 @18=1242
+counts ??$ExcludeSet@$00@@YIXPAUtagBV@@0@Z entry=71436 fill @3=12475 @4=39127 @5=32646 @6=38790 @9=38790 @10=0 @1=6481 @2=32309 @13=17220 @14=21570 @17=17220 @18=0
+counts ??$IncludeSet@$01@@YIXPAUtagBV@@0@Z entry=51602 fill @1=32978 @2=18624 @9=33031 @10=6022 @13=640 @14=32391 @25=6075 @26=26956 @17=31752 @18=639 @31=26956 @32=0 @29=0 @30=0
+counts ??$AddBit@$0BF@@@YIXPAUtagBV@@K@Z entry=109072 fill @3=32981 @4=76091 @5=42184 @6=66744 @1=9347 @2=32837 @13=55215 @14=11529 @9=66744 @10=42328
+counts ??$NodeOf@$0HJ@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=174453 fill @3=52247 @4=122206 @5=49177 @6=112510 @1=9696 @2=39481 @9=81588 @10=30922
+counts ??$RemoveBit@$0BP@@@YIXPAUtagBV@@K@Z entry=109072 fill @9=27925 @10=68076 @5=13071 @6=96001
+counts ??$ReturnNode@$0BP@@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=68076 fill @3=0 @4=68076 @5=48174 @6=26264 @1=19902 @2=6362 @17=2812 @18=65264 @9=19902 @10=48174
+counts ??$RemoveBit@$0CB@@@YIXPAUtagBV@@K@Z entry=174453 fill @9=67887 @10=13701 @5=92865 @6=81588
+counts ??$ReturnNode@$0CB@@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=68076 fill @3=0 @4=68076 @5=517 @6=23173 @1=13184 @2=9989 @17=441 @18=13260 @9=67559 @10=517
+counts ??$HasDefinition@$02@@YI_NPAVTuple@@@Z entry=202169 fill @9=108516 @10=93653 @5=0 @6=202169
+frame ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z align on
+tailmerge ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z L0,L60#2 on
+order ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z 257 8 < 6
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @6 -44
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @7 -44
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @5 -40
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @8 -40
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @22 -32
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @19 -28
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @21 -28
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @26 -28
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @18 -40
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @20 -40
+slot ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z @25 -36
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z t6850 60
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z t6846 70
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _node$1#6 78
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _found$1#4 79
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _node$1#7 93
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _entry$1#2 123
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _copy$1#4 126
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _item$1#4 138
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _common$1#1 147
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z t6851 149
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z t6847 153
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z s7327 164
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _from$1#3 168
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _common$1#2 171
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z t6863 196
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _node$1#14 197
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _node$1#14 199
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _item$1#5 200
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _part$1 202
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _first$1#2 209
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z s7451 215
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _copy$1#3 220
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _from$1#4 230
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z t6827 268
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z t6818 269
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _pool$1#10 270
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _link$1#2 271
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _pool$1#9 272
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _pool$1#6 273
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _link$1#1 288
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _used$1 304
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _pool$1#2 305
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z s7545 327
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _before$1#5 349
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _src$1 349
+prio ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _pool$1#12 376
+reg ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z s7611#1 ecx
+reg ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z s7451#1 esi
+reg ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _block$1#2 esi
+reg ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _other$1#1 edx
+reg ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _item$1#2 esi
+reg ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _pool$1#4 eax
+reg ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _bit$1#1 esi
+reg ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _block$1#6 edi
+reg ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _slot$1#6 esi
+reg ?GdfRemoveDeadStores@@YIXPAUtagBLOCK@@0@Z _slot$1#8 esi

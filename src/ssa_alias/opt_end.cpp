@@ -26,11 +26,11 @@ static __forceinline unsigned long FirstBitOf(tagBV *bv, const tagSBVNEXTPOS &cu
     unsigned long low = (unsigned long)bits;
     unsigned long word, base;
     if (low) {
-        word = low;
         base = 0;
+        word = low;
     } else {
-        word = (unsigned long)(bits >> 32);
         base = 32;
+        word = (unsigned long)(bits >> 32);
     }
     unsigned long offset;
     if (!_BitScanForward(&offset, word))
@@ -48,16 +48,66 @@ static __forceinline unsigned long FirstBit(tagBV *bv, const tagSBVNEXTPOS &curs
     return bit;
 }
 
+// The later calls: NextBit of decls.h, but with the base set before the word, as the original does in both scans.
+static __forceinline unsigned long FollowingBitOf(tagBV *bv, tagSBV *&node, BitWord &bits)
+{
+    if (bv) {
+        node = bv->head;
+        if (node)
+            bits = node->bits;
+        else
+            bits = 0;
+    } else if (!bits) {
+        if (!node)
+            return ~0UL;
+        node = node->next;
+        if (!node)
+            return ~0UL;
+        bits = node->bits;
+    }
+    unsigned long low = (unsigned long)bits;
+    unsigned long word, base;
+    if (low) {
+        base = 0;
+        word = low;
+    } else {
+        base = 32;
+        word = (unsigned long)(bits >> 32);
+    }
+    unsigned long offset;
+    if (!_BitScanForward(&offset, word))
+        return ~0UL;
+    unsigned long pos = offset + base;
+    __assume(pos < 64);                                 // keeps the sum apart from the next one
+    unsigned long bit = node->firstBit + pos;
+    bits &= BIT_clear_masks[bit & 63];
+    return bit;
+}
+
+static __forceinline unsigned long FollowingBit(tagBV *bv, tagSBV *&node, BitWord &bits)
+{
+    unsigned long bit = FollowingBitOf(bv, node, bits);
+    __assume(bit == ~0UL || node != 0);
+    return bit;
+}
+
+// Whether a register is the flags register or a part of it. The assertion keeps the read of the argument in front of the
+// one of the register symbols.
+static __forceinline bool IsFlagsSym(tagSYM *reg)
+{
+    __assume(reg != 0);
+    return reg->base == (tagSYM *)(tls_113f4 + 0x89e4);
+}
+
 // Whether the leaf is the flags register, which is not renamed over the end of a block.
 static __forceinline bool IsFlagsReg(Tuple *t)
 {
     if (Read_kind(t) != 1)
         return false;
-    tagSYM *reg = t->reg;
-    return reg && Read_kind(reg) == 1 && reg->base == (tagSYM *)(tls_113f4 + 0x89e4);
+    return t->reg && t->reg->kind == 1 && IsFlagsSym(t->reg);
 }
 
-// @ 0x10169a70 open 91% regalloc: with `frame align pad; reg _node$1 ebx; reg _bits$1 edi; reg t680 ecx; reg t681 ecx; reg t720 ecx; prio _ren$1#3 first; reg _ren$1#3 esi; prio _def$1#1 2; reg _def$1#1 eax; reg _ren$1#2 edi; reg t692 eax; reg t701 eax; reg t736 edx; reg _bits$2#1 esi; reg t704 ecx; corder tv736<_block$1` three things differ besides the block order: the high half of the first inlined scan is in edx and not in esi, and in the second loop the register symbol is loaded into edx where the original has it in ecx and copies it to edx before the flags test
+// @ 0x10169a70 forced 0,1,2,3,4,36,37,38,43,7,44,9,10,11,12,13,14,15,30,16,17,18,34,19,20,21,22,46,24,25,35,45,26,27,23,29~,5,6,39,40,49,50,51,52,55,59,57,58,41,42,8,28,56/60,61,62,63,53,54,31,32,33,47,48,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78; lines docs/forced/10169a70.txt
 void SsaOptEnd(tagBLOCK *block, int arg, int, SSACLASS cls)
 {
     if (!arg)
@@ -84,7 +134,7 @@ void SsaOptEnd(tagBLOCK *block, int arg, int, SSACLASS cls)
     } else if (cls == SSACLASS_THREE) {
         tagSBV *node;
         BitWord bits;
-        for (unsigned long i = FirstBit(tls_11474, pos, node, bits); i != ~0UL; i = NextBit(0, node, bits)) {
+        for (unsigned long i = FirstBit(tls_11474, pos, node, bits); i != ~0UL; i = FollowingBit(0, node, bits)) {
             tagOPTRENAME *ren = tls_11464[i];
             Tuple *def = ren->def;
             if (def && def->ssaKind != 1 && ren->block == block) {
