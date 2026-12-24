@@ -98,7 +98,7 @@ __declspec(noinline) int DPCCodeEmitter::InLoopNest(tagLOOP *loop, tagBLOCK *blo
     return 0;
 }
 
-// @ 0x1022c3b0 open 96%
+// @ 0x1022c3b0 open 96% regalloc: with frame align pad, _info$1#2 and t584 in edi, _count$1 in esi, _loop$1 last and _changed$1 split only the start of the inner loop differs: the original moves the number of the child to edx and reads the loop once into eax for its head and for InLoopNest, c2 here keeps the number in eax and reads the loop twice into ecx; forcing those registers is refused, other spellings of the loop and of the entry are further off
 void DPCCodeEmitter::CollectControlFlowInformation()
 {
     FgFindDominatedGraph(func->graph);
