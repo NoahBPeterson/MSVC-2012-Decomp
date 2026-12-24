@@ -1,5 +1,5 @@
 // build: /Zc:wchar_t-
-// The parser of the /map options of the form `:from="to"`.
+// The parser of the PCH, PDB and WinMD file name maps (filename_maps.cpp): options of the form `:from="to"`.
 #include <string.h>
 #include <wchar.h>
 
