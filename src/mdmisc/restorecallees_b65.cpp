@@ -59,17 +59,20 @@ __declspec(noinline) int MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg)
 
 static __forceinline tagSYM *RegTable()
 {
-    tagSYM *table = tls_d0.regTable;
-    __assume(table != 0);
-    return table;
+    return *(tagSYM *volatile *)&tls_d0.regTable;
 }
 
-static __forceinline unsigned SavedBit(unsigned reg)
+static __forceinline unsigned SavedBitAt(unsigned reg)
 {
     return 1u << (RegTable()[reg].encoding + (reg > 0x10 ? 0x10 : 0));
 }
 
-// @ 0x1006bdc0 open 85%
+static __forceinline unsigned SavedBit(unsigned reg)
+{
+    return 1u << (tls_d0.regTable[reg].encoding + (reg > 0x10 ? 0x10 : 0));
+}
+
+// @ 0x1006bdc0 open 85% regalloc: the first loop's counter stands in edx instead of ebx, and offset % 0x10 is not done with idiv; the volatile table read gives the original's two loads. Forcing _counted$1 to ebx is refused, fit gets no closer
 Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
 {
     Tuple *result = where;
@@ -81,9 +84,9 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
         if (!(tls_d0.regTable[reg].flags & 0x10))
             result = MdmMakePopReg(reg, result);
     }
-    for (unsigned reg = 0x10; reg >= 1; --reg) {
-        if ((RegAttrib[reg] & 3) == 1 && (RegTable()[reg].flags & 0x10) && !MdmIsOneOfFrameRegs(func, reg)) {
-            if (func->field_ac & SavedBit(reg))
+    for (unsigned counted = 0x10; counted >= 1; --counted) {
+        if ((RegAttrib[counted] & 3) == 1 && (RegTable()[counted].flags & 0x10) && !MdmIsOneOfFrameRegs(func, counted)) {
+            if (func->field_ac & SavedBitAt(counted))
                 ++count;
             else
                 ++pops;
@@ -94,11 +97,11 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
 
     if (pops != 0) {
         Tuple *last = result;
-        for (unsigned reg = 0x10; reg >= 1; --reg) {
-            if ((RegAttrib[reg] & 3) == 1 && (RegTable()[reg].flags & 0x10) &&
-                !(func->field_ac & SavedBit(reg)) && !MdmIsOneOfFrameRegs(func, reg) && pops > 0) {
+        for (unsigned popped = 0x10; popped >= 1; --popped) {
+            if ((RegAttrib[popped] & 3) == 1 && (RegTable()[popped].flags & 0x10) &&
+                !(func->field_ac & SavedBitAt(popped)) && !MdmIsOneOfFrameRegs(func, popped) && pops > 0) {
                 --pops;
-                last = LoMakePopReg(reg, last);
+                last = LoMakePopReg(popped, last);
                 last->opcode = MapOpcode(0x80);
             }
         }
@@ -125,39 +128,41 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
     int offset = func->field_70;
     Tuple *tail = where->prev;
     if (count) {
-        for (unsigned reg = 1; reg <= 0x10; ++reg) {
-            if ((RegAttrib[reg] & 3) == 1 && (RegTable()[reg].flags & 0x10) &&
-                (func->field_ac & SavedBit(reg)) && !MdmIsOneOfFrameRegs(func, reg)) {
+        for (unsigned moved = 1; moved <= 0x10; ++moved) {
+            if ((RegAttrib[moved] & 3) == 1 && (tls_d0.regTable[moved].flags & 0x10) &&
+                (func->field_ac & SavedBit(moved)) && !MdmIsOneOfFrameRegs(func, moved)) {
                 if (moves) {
-                    tail = MdmRestoreIntReg(func, reg, tail,
+                    tail = MdmRestoreIntReg(func, moved, tail,
                         offset + (func->field_9e[func->field_9d - moves] + 1 + func->field_98) * 8);
                     --moves;
                 } else {
                     offset -= 8;
-                    tail = MdmRestoreIntReg(func, reg, tail, offset);
+                    tail = MdmRestoreIntReg(func, moved, tail, offset);
                 }
             }
         }
     }
     if (moves) {
-        for (unsigned reg = 1; reg <= 0x10; ++reg) {
-            if ((RegAttrib[reg] & 3) == 1 && (RegTable()[reg].flags & 0x10) &&
-                !(func->field_ac & SavedBit(reg)) && !MdmIsOneOfFrameRegs(func, reg) && moves) {
-                tail = MdmRestoreIntReg(func, reg, tail,
+        for (unsigned restored = 1; restored <= 0x10; ++restored) {
+            if ((RegAttrib[restored] & 3) == 1 && (tls_d0.regTable[restored].flags & 0x10) &&
+                !(func->field_ac & SavedBit(restored)) && !MdmIsOneOfFrameRegs(func, restored) && moves) {
+                tail = MdmRestoreIntReg(func, restored, tail,
                     offset + (func->field_98 + 1 + func->field_9e[func->field_9d - moves]) * 8);
                 --moves;
             }
         }
     }
 
-    if (offset % 0x10)
-        offset -= offset % 0x10;
-    for (unsigned reg = 0x140; reg <= 0x14f; ++reg) {
-        if ((RegAttrib[reg] & 3) == 1) {
+    int unit = 0x10;
+    int excess = offset % unit;
+    if (excess)
+        offset -= excess;
+    for (unsigned xmm = 0x140; xmm <= 0x14f; ++xmm) {
+        if ((RegAttrib[xmm] & 3) == 1) {
             tagSYM *table = tls_d0.regTable;
-            if (table[MscGetCorrespondingXMMRegister(&table[reg], 1)->field_20].flags & 0x10) {
+            if (table[MscGetCorrespondingXMMRegister(&table[xmm], 1)->field_20].flags & 0x10) {
                 offset -= 0x10;
-                tail = MdmRestoreFloatReg(func, reg, tail, offset);
+                tail = MdmRestoreFloatReg(func, xmm, tail, offset);
             }
         }
     }
