@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10187e80  open  92% regalloc: the build hoists the TLS base and keeps the worklist head in EBX

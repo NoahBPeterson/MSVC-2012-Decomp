@@ -99,7 +99,7 @@ static __forceinline int ForSize()
     return tls_0.state.forSpeed == 0;
 }
 
-// @ 0x10045940 open 77% regalloc: every block is there and the original has frame align on; it keeps t, pattern and result in ebx and edi, this build keeps the masks 0xfff, 4 and 8 in stack slots
+// @ 0x10045940 open 79% regalloc: every block is there and the original has frame align on; it uses 0xfff, 3 and 4 as immediates and shares only the constant 1, this build keeps 0xfff and 4 in stack slots; with frame align on, pattern and t forced to ebx and result to edi about 240 instructions still differ; the original also branches where `exchange` is set for pattern 5 (a barrier there gives the branch but no closer code)
 Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
 {
     Tuple *condition = t->src;
@@ -128,7 +128,13 @@ Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
         }
         if (pattern == 0) {
             difference = valueA - valueB;
-            __int64 distance = difference < 0 ? -difference : difference;
+            __int64 distance;
+            if (difference < 0) {
+                distance = -difference;
+            } else {
+                _ReadWriteBarrier();                    // keeps the branch
+                distance = difference;
+            }
             if (distance == 1) {
                 pattern = 4;
                 // The two ends of the range are neighbours too.

@@ -88,8 +88,19 @@ Tuple *LoptCountLimitCalculator(Tuple *init, Tuple *step, Tuple *count, TupleTyp
                                 unsigned char postTest, unsigned char constant, unsigned char swapped);
 void GoptRehashLexicalHelper(Tuple *t, unsigned char, unsigned char, unsigned char, unsigned char);
 
-// These stand here for the whole-program link: it drops the arguments that Init and Remove do not read, and sees that
+// These stand here for the whole-program link: it drops the arguments that Init and Remove do not read, sees that
+// FixIval writes no memory, so that `after` below is the value read for the sum, and that
 // MinInt and MaxInt (src/tupleType/maxint.cpp) do not keep the address they get, so that the slot can be used again.
+__declspec(noinline) __int64 Tuple::FixIval(__int64 value, TupleType type)
+{
+    unsigned shift = (8 - (type.bits & 0xfff)) * 8;
+    unsigned base = (type.bits >> 12) & 31;
+    if (base == 2 || base == 4)
+        value &= ~0ui64 >> shift;
+    else
+        value = (value << shift) >> shift;
+    return value;
+}
 __declspec(noinline) __int64 TupleType::MinInt() const
 {
     if ((bits & 0x1f000) == 0x1000)
@@ -132,13 +143,19 @@ static __forceinline __int64 ValueOf(Tuple *t)
     return value;
 }
 
+static __forceinline tagSYM *SymOf(Tuple *t)
+{
+    tagSYM *sym = t->sym;
+    __assume(t != 0);
+    return sym;
+}
 static __forceinline int IsOperand(Tuple *t)
 {
     unsigned char kind = KindOf(t);
     return kind == KIND_INT || kind == KIND_REG || kind == KIND_ADDRESS;
 }
 
-// @ 0x10162900 open 96% regalloc: with frame align pad and reg _isDown$1#2 ecx, prio t1164 first, reg _kind$1 al, spill _last$1 all but the first blocks are the original's; left is init in ecx and limit in eax where the original has them the other way round, and the registers of before/after; tried single and paired reg lines and a random search
+// @ 0x10162900 forced 0,16,17,18,22,24,25,26,27,28,34,37,38,40,41,44,45,46,71,72,73,74,75~,77,78,84,85,86,87,88,90,91,93,94,95,97,98,99,100,101,102,103,105,110,116,115,117,123,124,125,126,138,140,141,39,35,36,42,43,92,139,29,30,31,33,104~,107,108,109,111,112,114~,83,118,119,120,136,76,137,47,48,49,50,51,52,53,89,127,128,129,131,132,133,134,135,58,59,60,61,62,63,32,113~,54,55,56,57,106,64,65,130,1,15,19,23,121,122/2,3,4,5,6,7,8,9,10,11,12,13,14,20,21,66,67,68,69,81,82,70,79,80,96; frame align pad; reg _limit$1#2 ecx; reg _init$1#1 ecx; reg _isDown$1#2 ecx
 Tuple *LoptCalcLoopLength(tagLOOP *, Tuple *init, Tuple *limit, Tuple *step, unsigned char postTest, Tuple *branch)
 {
     TupleType stepType = step->type;
@@ -152,12 +169,13 @@ Tuple *LoptCalcLoopLength(tagLOOP *, Tuple *init, Tuple *limit, Tuple *step, uns
 
     // Two addresses in the same symbol: count with their offsets.
     Tuple *first;
-    if (init->kind == KIND_ADDRESS && limit->kind == KIND_ADDRESS && init->sym->root == limit->sym->root) {
+    if (KindOf(init) != KIND_ADDRESS)
+        first = Tuple::Copy(init, MEMPOOL_DEFAULT);
+    else if (limit->kind == KIND_ADDRESS && SymOf(init)->root == limit->sym->root) {
         first = Tuple::MakeIntConst(init->type, init->sym->offset);
         __int64 before = first->value;
-        _ReadWriteBarrier();
+        Tuple::FixIval(ValueOf(step) + first->value, type);
         __int64 after = first->value;
-        Tuple::FixIval(ValueOf(step) + after, type);      // the sum is not used
         if (type.Base() == 0x2000 && (before <= after) != (step->value >= 0)) {
             Tuple::Free(first);
             return 0;
@@ -165,7 +183,9 @@ Tuple *LoptCalcLoopLength(tagLOOP *, Tuple *init, Tuple *limit, Tuple *step, uns
     } else
         first = Tuple::Copy(init, MEMPOOL_DEFAULT);
     Tuple *last;
-    if (limit->kind == KIND_ADDRESS && init->kind == KIND_ADDRESS && init->sym->root == limit->sym->root)
+    if (limit->kind != KIND_ADDRESS)
+        last = Tuple::Copy(limit, MEMPOOL_DEFAULT);
+    else if (init->kind == KIND_ADDRESS && SymOf(init)->root == limit->sym->root)
         last = Tuple::MakeIntConst(limit->type, limit->sym->offset);
     else
         last = Tuple::Copy(limit, MEMPOOL_DEFAULT);

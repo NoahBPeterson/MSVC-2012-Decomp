@@ -30,7 +30,7 @@ int WvmTryMBCopyProp(Tuple *, tagBV *, int);
 
 // The thread's compiler state, from where the link puts it in this file.
 struct ThreadState {
-    char field_330[0xdcb0 - 0x330];
+    char field_310[0xdcb0 - 0x310];
     int line;                               // tls_dcb0: the current line of the file
     char field_dcb4[8];
     int functionLine;                       // tls_dcbc: the same, counted from the first line of the function
@@ -39,16 +39,16 @@ struct ThreadState {
     char field_dcf8[0x3c];
     int field_dd34;
 };
-extern __declspec(thread) ThreadState tls_330;
+extern __declspec(thread) ThreadState tls_310;
 
 // The instructions that follow belong to the line of t. The original reads the line twice.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_330.functionLine = t->line;
+    tls_310.functionLine = t->line;
     _ReadWriteBarrier();
     unsigned short line = t->line;
     if (line)
-        tls_330.line = line + func->firstLine;
+        tls_310.line = line + func->firstLine;
 }
 
 static __forceinline bool IsGotoOpcode(unsigned long opcode)
@@ -156,7 +156,30 @@ static __forceinline bool IsLeaf(Tuple *t)
     return In(t->kind, 0x7e) != 0;
 }
 
-// @ 0x100f0310 open 93% regalloc: whole body, the instructions agree but for registers, block order (about 30 jumps) and constants kept in registers; the original has frame align on and stores 0 as an immediate (spill k0); fit does not prove it, a block order was not tried by hand
+// The bodies of findsrcsym.cpp and finduse.cpp: the link sees that both leave edx alone.
+__declspec(noinline) Tuple *Tuple::FindSrcSym(Tuple *t, tagSYM *sym)
+{
+    Tuple *leaf;
+    for (leaf = t->src; leaf; leaf = leaf->next)
+        if ((1 << leaf->kind) & 6) {
+            tagSYM *s = leaf->sym;
+            if (s == sym || (s->base == sym->base && (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+                break;
+        }
+    return leaf;
+}
+__declspec(noinline) Tuple *Tuple::FindNextUseBB(Tuple *t, tagSYM *sym)
+{
+    for (Tuple *p = t->next; p; p = p->next) {
+        if (p->kind == 0x19)
+            return 0;
+        if ((p->flags & 1) && Tuple::FindSrcSym(p, sym))
+            return p;
+    }
+    return 0;
+}
+
+// @ 0x100f0310 open 93% regalloc: with frame align on, spill k0, conv dead=1 on Tuple::Remove and dead=2 on MakeReturn, spill t2836, t2865, t2973 and s3639, reg _line$1 ecx, _line$1#1 edx, _result$1 edi, _result$1#1 eax, _variable$1 ecx, _variable$1#4 eax, _size$1 esi, _dst$1#4 ecx, _shift$1#1 dl, t2864, t3025, t3027 and s3624 ecx, t2979, t2980, t3004 and s3562 edx and t2943 esi, about 40 differences are left besides the block order: a frame of 0x2c (ours 0x34), one ReplaceDst for both arms of 0xd8, dst->kind copied from al to cl after the test for 0xb, and base->sym read again in IsSetBy
 void WvmCanon(tagFUNC *func)
 {
     Tuple *exitLabel = 0;
@@ -185,7 +208,7 @@ void WvmCanon(tagFUNC *func)
                     SduMoveTreeBefore(use, t);
             }
             if (t->dst && (t->type.bits & 0x1f000) == 0x5000 && SizeOf(t->type) == 4
-                && (!tls_330.field_dcf4 || FPMOperationIsAllowed(FPM_8)) && t->dst->kind == 2
+                && (!tls_310.field_dcf4 || FPMOperationIsAllowed(FPM_8)) && t->dst->kind == 2
                 && IsMemory(t->dst->sym)) {
                 if (t->opcode == 0x510) {
                     if (DefinitionOf(t->src) && t->src->sym->definition->opcode != 0x514) {
@@ -306,7 +329,7 @@ void WvmCanon(tagFUNC *func)
                         Tuple::RemoveVolatilePASes(t, 0);
                 }
             }
-            if (tls_330.field_dcf4)
+            if (tls_310.field_dcf4)
                 break;
             tagSYMBOL *symbol = func->symbol;
             tagCORSIG *signature = symbol->function->signature;
@@ -328,7 +351,7 @@ void WvmCanon(tagFUNC *func)
                 tagSYMBOL *variable = result->sym->symbol;
                 variable->flags |= 0x2000000;
                 variable->signature = signature;
-                if (tls_330.field_dd34 && (1 << t->type.BaseType()) & 0x1e) {
+                if (tls_310.field_dd34 && (1 << t->type.BaseType()) & 0x1e) {
                     // Set the variable to 0 at the start of the function.
                     Tuple *entry = Tuple::FindNext(func->graph->first->begin, 0x17);
                     Tuple *instr = entry;
@@ -352,7 +375,7 @@ void WvmCanon(tagFUNC *func)
             if (!IsGoto(t) && !IsConditional(t)) {
                 Tuple::RemoveBranch(t);
             } else if (t->opcode == 0x54e) {
-                if (tls_330.field_dcf4) {
+                if (tls_310.field_dcf4) {
                     if (!exitLabel)
                         exitLabel = Tuple::MakeLabel(newlabel());
                     Tuple::ReplaceBranchTarget(t, exitLabel, 0);
@@ -384,7 +407,7 @@ void WvmCanon(tagFUNC *func)
             break;
         }
         case 0x18:
-            if (!tls_330.field_dcf4 && result)
+            if (!tls_310.field_dcf4 && result)
                 Tuple::MakeReturn(0x528, result->type, 0, result, Tuple::InsertBefore, t);
             break;
         }

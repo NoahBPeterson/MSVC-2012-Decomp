@@ -256,8 +256,23 @@ static __forceinline bool IsIdentity(Tuple *t)
     return add || sub || mul || div;
 }
 
+// 1 for anything but 0. The first comes out as a setne and the second as a branch.
+static __forceinline unsigned AsBit(int x)
+{
+    if (x)
+        return 1;
+    return 0;
+}
+static __forceinline unsigned AsFlag(int x)
+{
+    unsigned flag = 0;
+    if (x)
+        flag = 1;
+    return flag;
+}
+
 #pragma optimize("t", on)      // the profile made the original one of the functions compiled for speed
-// @ 0x100bba70 open 90% frame: 8-aligned (frame align on gives it), and registers: the original keeps nearly every counter on the stack; the counts and flags of a candidate are set with setne here and with branches there
+// @ 0x100bba70 open 92% frame: 8-aligned (frame align on gives it), and registers: the original keeps nearly every counter on the stack; it sets all four flags of a candidate with branches, but with AsFlag for inHandler too the plain build has 89%, not 92% (with frame align on it is the nearer one); guessed branch weights alone do not settle the registers
 tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, int useCounts, tagTUPLELIST **marks)
 {
     tagCANDIDATES *first = 0, *last = 0;
@@ -372,12 +387,12 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
             c->call = t;
             t->stackDepth = 0;
             c->inlineDepth = inlineDepth;
-            c->inHandler = inHandler ? 1 : 0;
-            c->inLoop = loopDepth ? 1 : 0;
-            c->inCatch = inCatch ? 1 : 0;
+            c->inHandler = AsBit(inHandler);
+            c->inLoop = AsFlag(loopDepth);
+            c->inCatch = AsFlag(inCatch);
             c->onlyPartly = partly;
             c->callsOfCallee = 1;
-            c->inTry = (inTry && (!(func->flags & 0x20) || inlineFlag) && !(callee->flags & 0x2000)) ? 1 : 0;
+            c->inTry = AsFlag(inTry && (!(func->flags & 0x20) || inlineFlag) && !(callee->flags & 0x2000));
             c->count = blockCount == -1 ? 0 : blockCount;
             if (last)
                 last->next = c;
@@ -402,6 +417,8 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
             if (t->opcode == 0x555)
                 FlagAsmAliasedVars(t->asmOperands);
         } else if (kind == 0x14) {
+            if (t->opcode >= 0x576 && t->opcode < 0x57d)      // tested before the table, as in the original
+                continue;
             switch (t->opcode) {
             case 0x56d: case 0x57d:
                 ++inTry;
