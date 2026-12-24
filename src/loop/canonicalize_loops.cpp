@@ -1,6 +1,7 @@
+// build: ltcg
 #include "tuple.h"
 
-// ---- LpCanonicalizeLoops (loop.obj) ----
+// LpCanonicalizeLoops (loop.obj)
 // Gives a natural loop with several back edges one canonical entry block.
 
 struct tagBLOCK;
@@ -63,63 +64,65 @@ static __forceinline int IsInSet(tagBV *set, unsigned long bit)
     return (((unsigned __int64 *)set->words)[bit >> 6] & BIT_masks[bit & 0x3f]) != 0;
 }
 
-tagBV *FbvTestBit(tagBV *, unsigned long);
+unsigned char FbvTestBit(tagBV *, unsigned long);
 tagBLOCK *FgInsertBlock(tagFUNC *, tagBLOCK *, Tuple *, Tuple *);
 tagARC *FgAddArc(tagFUNC *, tagBLOCK *, tagBLOCK *);
 void FgChangeSink(tagARC *, tagBLOCK *, tagFUNC *);
 void FgRedirectTransfer(tagFUNC *, tagARC *, tagBLOCK *);
 
-// @ 0x101082b0 open 86% regalloc: the original saves ebx/esi at the entry where ours shrink-wraps them, and has one more frame slot (0x2c against 0x28); the first walk's bit test is inlined in both, the later ones call FbvTestBit in both
+// @ 0x101082b0 forced 0,1,2,3,4,15,16,25,26,27,5,6,7,8,9,11,12,13,14,10,17,18,19,20,22,23,24/21; conv ?FgRedirectTransfer@@YIXPAUtagFUNC@@PAUtagARC@@PAUtagBLOCK@@@Z dead=0; frame align pad
 int __fastcall LpCanonicalizeLoops(tagFUNC *func)
 {
     int changed = 0;
     for (tagBLOCK *block = func->graph->dfoHead; block; block = block->dfoNext) {
         if (block->number == -1)
             continue;
-        tagARC *arc = block->incoming;
-        tagBLOCK *cur = block;
-        tagBLOCK *split = 0;
-        int n = 0;
-        if (!arc)
-            continue;
-        do {
-            tagARC *next = arc->nextIn;
-            tagBLOCK *pred = arc->source;
-            if (pred->number != -1 && IsInSet(pred->dominators, block->number)) {
-                n++;
-                if (n > 1) {
-                    changed = 1;
-                    Tuple *t = Tuple::MakeBlock();
-                    t->line = cur->marker->line;
-                    Tuple::InsertBefore(cur->marker, t);
-                    split = FgInsertBlock(func, cur, t, cur->marker);
-                    unsigned __int64 weight = 0;
-                    int flag = 1;
-                    for (tagARC *a = block->incoming; a; a = a->nextIn) {
-                        if (a->source->number == -1 ||
-                            !FbvTestBit(a->source->dominators, block->number)) {
-                            weight += a->weight;
-                            flag &= a->field_20 != 0;
-                        }
-                    }
-                    split->field_bc = (block->field_bc == 0 ? 0 : 0xff) & flag;
-                    split->weight = weight;
-                    FgRedirectTransfer(func, arc, split);
-                    FgChangeSink(arc, cur, func);
-                    FgAddArc(func, cur, split);
-                    cur = split;
+        int backEdges = 0;
+        tagBLOCK *header = block;       // where the back edges go from now on
+        tagBLOCK *split;
+        tagARC *next;
+        for (tagARC *arc = block->incoming; arc; arc = next) {
+            next = arc->nextIn;
+            tagBLOCK *source = arc->source;
+            if (source->number == -1 || !IsInSet(source->dominators, block->number))
+                continue;
+            if (++backEdges <= 1)
+                continue;
+            changed = 1;
+            Tuple *label = Tuple::MakeBlock();
+            label->line = header->marker->line;
+            Tuple::InsertBefore(header->marker, label);
+            split = FgInsertBlock(func, header, label, header->marker);
+
+            // The new block takes what enters from outside the loop.
+            int flag = 1;
+            unsigned __int64 weight = 0;
+            tagARC *nextEntry;
+            for (tagARC *entry = block->incoming; entry; entry = nextEntry) {
+                tagBLOCK *from = entry->source;
+                nextEntry = entry->nextIn;
+                if (from->number != -1 && !FbvTestBit(from->dominators, block->number)) {
+                    if (!entry->field_20)
+                        flag = 0;
+                    weight += entry->weight;
                 }
             }
-            arc = next;
-        } while (arc);
-        if (n > 1) {
-            for (tagARC *a = block->incoming; a; a = a->nextIn) {
-                tagBLOCK *pred = a->source;
-                if (pred->number != -1 && FbvTestBit(pred->dominators, block->number)) {
-                    if (cur->prev != pred)
-                        FgRedirectTransfer(func, a, split);
-                    FgChangeSink(a, cur, func);
-                }
+            split->field_bc = block->field_bc ? flag : 0;
+            split->weight = weight + arc->weight;
+            FgRedirectTransfer(func, arc, split);
+            FgChangeSink(arc, split, func);
+            FgAddArc(func, split, header);
+            header = split;
+        }
+        if (backEdges > 1) {
+            for (tagARC *arc = block->incoming; arc; arc = next) {
+                tagBLOCK *source = arc->source;
+                next = arc->nextIn;
+                if (source->number == -1 || FbvTestBit(source->dominators, block->number))
+                    continue;
+                if (header->prev != source)
+                    FgRedirectTransfer(func, arc, split);
+                FgChangeSink(arc, header, func);
             }
         }
     }
