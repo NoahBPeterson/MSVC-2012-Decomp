@@ -1,4 +1,4 @@
-// @ 0x10187770 open 95% regalloc: with a profile (counts L24=1000/1 L27=1000/1), speed and shrinkwrap off, the second argument of Remove dropped and func edi, next ebx, link ebx, end eax, isInstr cl forced, the registers agree; what is left is one reload of end, which the original has after the tests of a region and this build before them, and the block order
+// @ 0x10187770 open 95% regalloc: with counts entry=1000000 fill, speed and shrinkwrap off, the second argument of Remove dropped, and func edi, next ebx, end eax forced, the instructions agree but for the reloads of the spilled end into eax: the original has them after the kind test and once after the region test; line weights for the tests at lines 24 to 35 move them but did not give that; the block order is not proven
 // RgnDeadRegionElimination from rgn.obj: marks the regions that still own code,
 // lets the region pass mark the dead ones, then drops their instructions and
 // finally the regions themselves.
