@@ -1,4 +1,4 @@
-// @ 0x10175ea0 open 92%
+// @ 0x10175ea0 forced 0,1,2,3,4,5,6,7,8,9,12,14/10,11,13; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@1P6IX11@Z1@Z dead=4; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@P6IX11@Z1@Z dead=3; conv ?match@VectorOpcodeTable@@QBEGKVTupleType@@HW4ISA_AVAILABILITY@@@Z dead=0,4
 // VECT_CgMdTranslateReduce_i128 (vect_cg_md.obj): translates a 128-bit vector reduction:
 // shifts the vector by half its width and combines both halves until one element is left,
 // then reads that element. Reconstructed from the 2012 listing only (no 2005/2008 source exists).
@@ -77,7 +77,8 @@ Tuple *__fastcall VECT_CgMdTranslateReduce_i128(Tuple *a, TupleType element, Tup
         Tuple *whole = Tuple::MakeTmpUnary(0x50d, type, a, Tuple::InsertBefore, before);
         Tuple *count = Tuple::MakeTmpUnary(0x50d, g_103fa87c, Tuple::MakeIntConst(g_103fa87c, half),
                                            Tuple::InsertBefore, before);
-        Tuple *upper = Tuple::MakeTmpIntrinsic(0x2e6, type, whole->dst, count->dst, Tuple::InsertBefore, before);
+        Tuple *source = whole->dst;
+        Tuple *upper = Tuple::MakeTmpIntrinsic(0x2e6, type, source, count->dst, Tuple::InsertBefore, before);
         if (kindMask(a->kind) && definition(a->sym))
             Tuple::ChangeSDSUtoSDMU(definition(a->sym));
         whole = Tuple::MakeTmpUnary(0x50d, type, a, Tuple::InsertBefore, before);
