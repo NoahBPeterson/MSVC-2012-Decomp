@@ -92,7 +92,6 @@ ncolor/singletonptr.cpp  ??B?$SingletonPtr@PAPAUtagBV@@$E?global_symtab_lock@@3P
 ncolor/combine.cpp  ?NColCombineLifetimes@@YIXPAUtagNCOLLIFETIME@@0@Z  101475b0  lines docs/forced/101475b0.txt
 ncolor/initsyms.cpp  ?NColInitializeSyms@@YIIPAUtagFUNC@@PAI1@Z  1017a350  0,1,2,3,5,6,7,8,9,10,11,12,15,17,18,19,20,28,29,30,4,13,14,21,23,25,26,27,16,22,24
 ncolor/verifyrenames.cpp  ?NColDdsVerifyLegalRenames@@YIXPAUtagFUNC@@@Z  1017a490  0,47,48,1,46,2,3,40,4,39,41,42,43,44,45,5,6,7,8,9,10,11,12,13,14,15,16,17,38,49,19,21,22,23,27,28,29,30,31,32,33,34,35,36,37,24,26,18,20,25; conv ?NColDdsGetLeafBits@@YIIPAVTuple@@H@Z dead=1; frame align pad; prio _t$1 12
-ncolor/calcgenkill.cpp  ?NColDdsCalcGenKill@@YIXPAUtagFUNC@@@Z  1017a600  conv ?NColDdsGetLeafBits@@YIIPAVTuple@@H@Z dead=1
 ncolor/leaf_bits.cpp  ?NColDdsGetLeafBits@@YIIPAVTuple@@H@Z  1017a6c0  0,2,3,4,5,7,8,9,10,14,21,15,18,20,22,23,24,25,26,27,28,16,17~,11,13,1,6,19,12
 ncolor/ddsflags.cpp  ?NColDdsGetSymBits@@YIIPAUtagSYM@@@Z  1017a780  0,6,1,2,3,5,4,7
 ncolor/detectdups.cpp  ?NColDetectDuplicateSpills@@YIXPAUtagFUNC@@@Z  1017a7c0  0,13,1,2,8,9,10,11,12,3,7,4,6,5; shrinkwrap off
