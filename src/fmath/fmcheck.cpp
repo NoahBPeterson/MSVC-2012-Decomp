@@ -42,14 +42,17 @@ int __cdecl _FMrt_r4(const s_realt *src, float *out)
     return _FMcheck(&value, 4, 1);
 }
 
-// @ 0x101afc50 open 88% frame: the float occupies a four-byte frame instead of the original twelve bytes, and edi is saved only on the narrowing path
+// @ 0x101afc50 forced 0,1,4,2,3; shrinkwrap off
 int __cdecl _FMrt_trunc(s_realt *src, int precision)
 {
     int status = 0;
     if (precision == 8)
         src->precision = 8;
     else if (precision == 4) {
-        float value;
+        // Twelve bytes, of which the middle four are used: the original's frame has this size and place.
+        // What the other two words were is not known.
+        float slots[3];
+        float &value = slots[1];
         status = _FMrt_r4(src, &value);
         src->value = value;
         src->precision = 4;
