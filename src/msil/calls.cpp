@@ -136,55 +136,6 @@ void MarkResult(Tuple *t, int gc)
     t->set_isGcPtrRef((unsigned char)gc);
 }
 
-enum { MAX_ARGUMENTS = 0x401 };
-
-// @ 0x101ff160 open 88% frame: EnterCallSignature takes args in the stack slot before the result type, which no declaration gives; the array constructor ??_H is inlined here
-Tuple *MSILLoweredCall(unsigned long opcode, tagCILMETASCOPE *scope, Tuple *callee, Tuple *where, tagFUNC *)
-{
-    int isIndirect = opcode == 0x61c;
-    tagCALLSIGNATURETYPE arguments[MAX_ARGUMENTS];
-    unsigned long token;
-    Tuple *site = 0;
-    if (!isIndirect) {
-        token = callee->token;
-    } else {
-        site = callee;
-        token = site->sym->symbol->token;
-        callee = Tuple::MakeIndir(0x4fe, GetThreadState()->objectType, SymMakeUserVar(WvmIndirCallSymbol.value), 0, 0, 0, 6,
-                                  0xff);
-    }
-    unsigned convention, base, size;
-    int count, hasThis;
-    unsigned *bases, *sizes;
-    IMetaGetCallSiteInfo(scope, token, &convention, &base, &size, &count, &hasThis, &bases, &sizes, 0, 8, 0);
-    TupleType type;
-    if (opcode == 0x68e) {
-        type = g_103fa17c;
-        --count;
-    } else if (base != TYBT_BLOCK) {
-        type = p2type(base, size, 0, 0);
-    } else {
-        type = g_103fa180;
-    }
-    if (count > MAX_ARGUMENTS)
-        assert(g_1003be00, 0x190);
-    CallTuple *call = (CallTuple *)Tuple::MakeCall(opcode, type, 0, callee, convention, Tuple::InsertBefore, where);
-    memset(arguments, 0, count * sizeof(arguments[0]));
-    tagCALLSIGNATURE *signature = Tuple::EnterCallSignature(convention, count, tagCALLSIGNATURETYPE(type, size), arguments);
-    CallDescriptor *descriptor = (CallDescriptor *)getmem(0, sizeof(CallDescriptor));
-    descriptor->next = 0;
-    descriptor->signature = signature;
-    call->descriptor = descriptor;
-    if (isIndirect) {
-        descriptor->callee = site->sym->symbol;
-        if (!site->mustCopy)
-            Tuple::Free(site);
-    } else {
-        descriptor->callee = WvmHashLookupToken(token);
-    }
-    return call;
-}
-
 // @ 0x101fbe50 forced conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; frame align pad
 Tuple *MSILCall(tagCILMETASCOPE *scope, Tuple *top, Tuple *callee, Tuple *where, int isIndirect, int isVirtual, int isNew,
                 tagFUNC *, int methodType)
