@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10059380  open  88% frame: the original has the double-aligned frame (and esp,-8) and more spills; the body follows its bit-vector walk. Not in this source: the profile makes the original test kind 2 (cmp eax, 2 / jne) before the switch's jump table
-10061140  open  93% regalloc: the steps are the original's, but t and the second operand trade esi and edi. Forcing reg s2524 edi, prio b first and prio a 2 gives both and a the registers of the original; then the frame is still 8 bytes larger (the two halves of x and y share slots with b there) and the folding cases do not all run into one test of the old operand
 100bf0f0  open  80% layout: the selected-value fallback and the label tests are split into cold blocks
 100c0280  open  87% layout: register lifetimes across the two operand lists and the recycled-tuple branches differ
 100ced90  open  90% inline: all less calls stay out of line, while only three and an iterator comparison survive in the cold path
