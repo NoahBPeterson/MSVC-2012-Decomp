@@ -38,7 +38,7 @@ public:
     static void RemoveSrc(Tuple *t, Tuple *src);
     static Tuple *PrependSrc(Tuple *t, Tuple *a);
     static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static void Remove(Tuple *t);
+    static void Remove(Tuple *t, int);
 };
 
 struct tagSYM {
@@ -86,7 +86,7 @@ static __forceinline unsigned char GetCondition(Tuple *t)
     return t->opcode == OPSETCC ? t->setCondition : t->condition;
 }
 
-// @ 0x101a9410 open 95% regalloc: the source is right but for one copy: the original reads the kind of the destination into al, compares it with 0xb and copies it to cl for the shift; ours uses cl for both (tried: the kind as a local, a parameter, a wider type, assumptions on it, copyprop off at L11#29). With speed off; counts entry=1000 bi@137.0=0:0:0 fill; spill k0; reg i ebx; prio i 20; reg t#1 ebx; reg t#2 edi; reg copy ebx; corder copy < leaf < other < result < intrinsic everything else but the block order agrees
+// @ 0x101a9410 open 95% layout: with speed off; corder copy < leaf < other < result < intrinsic; cse L11#3 off; conv Remove dead=1; counts entry=100 fill L11#1=0/1 L11#2=0/1 L11#3=1/0 bi@137.0=0:0:0 only the first case jump differs: c2 makes jne plus a jmp-only block of it, and with order 0,8,9,10,5,6,11,12,13,1,7/2,3,4,14..55 the je is the 6-byte form (+4 bytes). With L40#2=1/9 instead the je is right, but the 0x6af test moves to the front of the opcode tests
 int MscLockXorPeep(tagFUNC *, tagBLOCK *, Tuple *t, Tuple **out)
 {
     int intrinsic;
@@ -151,7 +151,7 @@ int MscLockXorPeep(tagFUNC *, tagBLOCK *, Tuple *t, Tuple **out)
     Tuple::PrependSrc(compare, Tuple::MakeIntConst(g_103e817c, 0));
     Tuple::PrependSrc(compare, t->dst);
     if (copy)
-        Tuple::Remove(copy);
+        Tuple::Remove(copy, 0);
     *out = t;
     return 1;
 }

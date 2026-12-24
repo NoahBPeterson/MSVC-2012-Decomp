@@ -178,7 +178,7 @@ unsigned char FeSymIsReadOnly(tagSYMBOL *sym)
            kind == 0x1f || kind == 5 || kind == 0x23;
 }
 
-// @ 0x100a8210 open 81% regalloc: the original was compiled with a profile. With a guessed one (counts fill, a weight for each branch, conv dead=3 for Init and dead=2,3 for ParsePackLength) 59 instructions differ, 9 without the registers: the size is in edx, not ecx, the switch on the level compares with 2 and 4 instead of subtracting, the original relies on FeSymIsReadOnly leaving ecx alone (tried its body in the file, and ltcg), and the original compares the low 12 bits of the type with 16 once more; block order not searched
+// @ 0x100a8210 open 81% regalloc: with frame align pad, conv dead=3 for Init and dead=2,3 for ParsePackLength, a weight for each branch and case (counts fill; v@1 with vflags@1=2, so that kind 1 is tested first; no weight for storage class 5, type 13 and the default of the type; L79#1=100/1), prio 5 and edi for frontType and ecx for size, the switches come out as in the original and 61 instructions differ: in case 3 the original has the base type in eax and masks size in ecx, so that size is read from its slot (into eax) at the end; ours the other way round. The thread block is reloaded into ecx, not eax, and ecx is loaded again before WpaSymbolIsGlobConst, although FeSymIsReadOnly stands in the file
 tagSYM *SymMakeUserVar(tagSYMBOL *sym)
 {
     int isPacked = 0;
