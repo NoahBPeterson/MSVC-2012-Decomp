@@ -14,5 +14,5 @@
 1023fd20  open  other: PDB/DIA line-number reader
 1023ffb0  open  other: PDB/DIA symbol reader
 10240160  open  type: needs SYMBOL/SYM internals and helper calls
-10240340  open  other: 64-bit seek with overflow checks
+10240340  open  92% other: the original stores position through one merged tail (address in eax) and adds move.LowPart in both arms; here each case stores through its own base
 10240bb0  open  96% frame: only the frame size differs. The original has a dead 4-byte slot at [ebp-12], below the pair at [ebp-8]; frame:align=pad puts it on top and moves the pair. The pair and the erase result are one slot colour, so slot/corder/sswap are refused. Naming the results, the tag or a copy of _First, and the plain library body, change nothing.

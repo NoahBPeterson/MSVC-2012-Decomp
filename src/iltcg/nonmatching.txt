@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100ff000  open  72% layout: the 2012 source's file-mapping paths are in the cold piece and local slots/registers differ (tls_850 cached, off reused for the section count)

@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100aa060  open  72% other: the full body is here; the inlined pool allocator and the profile's block order differ
 100b2a00  open  85% regalloc: the original spills f to [ebp-4] (push ecx frame) and rotates the p/ref loops its own way; ours keeps f in ebx, has no frame, and duplicates the IS_GOTO walks
 100b31b0  open  82% layout: profile block order (hot/cold split, extra jmps) and regalloc; the and esp,-8 frame comes from an align(8) local, frame 0x1c vs 0x14
 100b3550  open  other: the full body is here; the large profiled cleanup region and the stack layout of FgDoLateFlowOptsOnce's arguments have not been reproduced byte-exactly
@@ -7,20 +6,17 @@
 100b4140  open  98% regalloc: with speed off, shrinkwrap off and counts entry=1000 bi@1.0=0:0:0 bi@41.0=0:0:0 fill one difference is left: the original sets ebx to 0 and pushes it before the test of HasBranchLabel's result, here each of the two arms does; order 8:6<1 makes both arms start alike and c2 still does not merge them
 100b4240  open  schedule: complete body; profile-chosen block order and register choices are not proved
 100b48c0  open  98% regalloc: every call and store is there; the original also spills atom1/atom2 while they stay in ecx, and shares the reload of n1->atom after MoveBefore between the store and the argument
-100b4910  open  80% layout: profile-chosen block order and register choices; whole body
 100b4bb0  open  layout: profiled function with a cold area; whole body present, choices unproven
 100b4d10  open  93% regalloc: with `shrinkwrap off; reg _a$2 ecx` every instruction of the original but `b = a->next`, which it has
-100b4e10  open  91% other: whole body; the walk, the size rule and the merge as the original. Left: the size
 100b6d60  open  other: full 782-byte body present (a state machine); the compiler's register allocation
 1010af70  open  90% layout: profile-chosen block order and register choices; whole body
 10166c10  open  other: too many instructions; source structure and register allocation differ
 10166f60  open  83% inline: insert and pair ctor are calls in the original, vector ctor inlined; this whole-program LTCG build inlines insert and _Buynode instead
 1016b3f0  open  88% regalloc: full body reconstructed from the 2005 fgopt.c source; the original is a profiled build
-10177ff0  open  other: full 788-byte body present (a state machine); instruction selection, register
+10177ff0  open  57% other: full 788-byte body present (a state machine); instruction selection, register
 101892a0  open  84%
 10189530  open  86% layout: profile-chosen block order (cold area) and register choices; whole body
 1018e9a0  layout  -
-101980b0  open  81% other: the full body is here; the profile's block order and some inlined condition checks differ
 1019d8f0  open  other: the full decision tree and the cold merge chain are present, but the 1016-byte profiled region with its many helpers has not been reproduced byte-exactly
 101c2250  open  97% other: only the dead store of _Next (and dword ptr [ebp-4], 0) is missing
 101c2520  open  other: not attempted; 602-byte function with many branches

@@ -1,159 +1,155 @@
-// @ 0x1011b560 open 71% regalloc: adapted from the 2005 reconstruction of the same function to the 2012 listing (kinds 0x16 entry / 0x17 align-or-seg / 0x1a label / 0x11 branch, opcodes 0x59c/0x59f, label fields at 0x18/0x35/0x37/0x47, size byte at Tuple+0x24, MdAdjustBranchLength/WvmMdAdjustBranchLength taking &t, AlignmentWins, CoffGetDataBuffer, TLS fields 0x123f4/0xdd08/0xdcf4 with __readfsdword(0x2c)); the jump L_8c of the 2005 source was rewritten as two copies of the changed check; c2 uses a 0x20 frame where the original has 0x2c, assigns registers differently, and does not rotate the fixpoint loop the same way; the profile's cold-block split is not reproduced
-#include <intrin.h>
+class Tuple;
+struct tagFUNC;
 
-// Thread state fields this function reads, at the offsets the original code shows.
-struct ThreadState {
-    char pad_0[0xdcf4];
-    int globoptFlag;            // 0xdcf4
-    char pad_dcf8[0x10];
-    int speed;                  // 0xdd08
-    char pad_dd0c[0x46e8];
-    int wvmFlag;                // 0x123f4
-};
-extern "C" unsigned long _tls_index;
-static __forceinline ThreadState *Tls()
-{
-    return *(ThreadState **)((char *)__readfsdword(0x2c) + _tls_index * 4);
-}
+extern __declspec(thread) int tls_dcf4;
+extern __declspec(thread) int tls_dd08;
+extern __declspec(thread) int tls_123f4; // compiling for WVM
 
 class ValidateNoWorkerWrite;
+class ValidateReadOnly;
 template<class T, class V> class AccessControlled { public: T value; };
-extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, DeferSymbolEmission;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
+class SymbolEmission {
+public:
+    static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
+};
 
-class Tuple;
 #pragma pack(push, 1)
-// A segment/SSR entry: offset 0x18, class char 0x35, tuple 0x37, flags 0x47, segment 0xc.
-struct tagSEG {
+struct tagSYMBOL {
     char field_0[0xc];
-    tagSEG *seg;                // 0xc
-    int field_10;
-    int field_14;
-    int field_18;               // 0x18: offset
+    tagSYMBOL *segment;             // 0x0c
+    char field_10[8];
+    int offset;                     // 0x18
     char field_1c[0x19];
-    char cls;                   // 0x35
+    char kind;                      // 0x35
     char field_36;
-    Tuple *tup;                 // 0x37
+    Tuple *label;                   // 0x37: the label's tuple
     char field_3b[0xc];
-    unsigned char flags;        // 0x47
+    unsigned short field_47_0 : 2;  // 0x47
+    unsigned short alignLoop : 1;
+    unsigned short field_47_3 : 1;
+    unsigned short noAlign : 1;
+
+    __forceinline int AlignLoop() const { int v = alignLoop; __assume(this != 0); return v; }
+    __forceinline int NoAlign() const { int v = noAlign; __assume(this != 0); return v; }
 };
 #pragma pack(pop)
+
 class Tuple {
 public:
-    void *vtable;               // 0
-    Tuple *next;                // 4
-    int opcode;                 // 8
-    unsigned char kind;         // c
-    unsigned char flags;        // d
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned type;             // 0x10
-    unsigned short line;        // 0x20
-    unsigned short field_22;
-    struct tagSYM *sym;         // 0x24
-    int field_28;               // 0x28
-    int field_2c;               // 0x2c
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
+    void *vtable;                   // 0x00
+    Tuple *next;                    // 0x04
+    int opcode;                     // 0x08
+    unsigned char kind;             // 0x0c
+    unsigned char emits : 1;        // 0x0d
+    unsigned char field_d_1 : 7;
+    unsigned char field_e[2];
+    unsigned short type;            // 0x10: the size in the low 12 bits
+    unsigned short field_12;
+    char field_14[0x10];
+    unsigned char length;           // 0x24: bytes of code; for a label, the last pass
+    char field_25[3];
+    union {
+        tagSYMBOL **entry;          // 0x28
+        tagSYMBOL *segment;
+        int alignment;
+    };
+    tagSYMBOL *symbol;              // 0x2c
 };
-struct Entry {
-    char field_0[0xc];
-    tagSEG *seg;                // 0xc
-};
-struct BlockList {
+struct Block {
     char field_0[0x1c];
-    Tuple *first;               // 0x1c
+    Tuple *first;                   // 0x1c
 };
-struct FgGraph {
-    BlockList *g;               // 0
+struct FlowGraph {
+    Block *first;
 };
 struct tagFUNC {
-    Entry *entry;               // 0
+    tagSYMBOL *symbol;              // 0x00
     char field_4[4];
-    FgGraph *fg;                // 8
+    FlowGraph *graph;               // 0x08
+};
+struct DATABUF {
+    char field_0[8];
+    int length;                     // 0x08
 };
 
-int __fastcall AlignmentWins(Tuple *, unsigned);
-int __fastcall MdAdjustBranchLength(Tuple **, long, int, long, tagSEG *);
-int __fastcall WvmMdAdjustBranchLength(Tuple **, long, int, long);
-void *__fastcall CoffGetDataBuffer(tagFUNC *, int);
+int __fastcall AlignmentWins(Tuple *, int);
+long __fastcall MdAdjustBranchLength(Tuple **, long, unsigned char, long, tagSYMBOL *);
+long __fastcall WvmMdAdjustBranchLength(Tuple **, long, unsigned char, long);
+DATABUF *__fastcall CoffGetDataBuffer(tagSYMBOL *, int);
 
-// Iterate the offsets, growing short branches that no longer reach; repeat while something changed.
-void __fastcall EncLengthenBranches(tagFUNC *f)
+// Assign the offsets again and again, growing short branches that no longer reach, until nothing changes.
+// @ 0x1011b560 open 74% regalloc: with `spill _changed$1; counts entry=1000 bi@1.0=0:0:0 fill` the frame size and nearly every instruction agree when registers are left out; the original keeps offset (ebx), segment (ecx) and adjust (edx) in registers with a home in memory, and t in edi; about 12000 builds with registers, priorities and spills forced did not reach that
+void __fastcall EncLengthenBranches(tagFUNC *func)
 {
-    tagSEG *seg0 = f->entry->seg;
-    unsigned off = 0;
-    tagSEG *curSeg = 0;
+    tagSYMBOL *home = func->symbol->segment;
+    long offset = 0;
+    tagSYMBOL *segment = 0;
     unsigned char pass = 0;
 
     do {
-        int changed = 0;
-        long adj = 0;
-        Tuple *t;
-        Tuple *next;
-
         ++pass;
-        t = f->fg->g->first;
-        if (t == 0)
+        long adjust = 0;
+        bool changed = false;
+        Tuple *t = func->graph->first->first;
+        if (!t)
             return;
         do {
-            next = t->next;
-            if (t->kind == 0x16) {
-                tagSEG *sym = (tagSEG *)t->field_28;
-                off = sym->field_18;
-                curSeg = sym->seg;
-            } else if (t->kind == 0x17) {
-                if (t->opcode == 0x59c) {
-                    unsigned al = (unsigned)t->field_28;
-                    off = (off + al - 1) & ~(al - 1);
-                } else if (t->opcode == 0x59f) {
-                    curSeg = (tagSEG *)t->field_28;
-                    if (DeferSymbolEmission.value)
-                        off = 0;
-                    else
-                        off = curSeg->field_18;
+            Tuple *next = t->next;
+            if (t->kind == 0x17) {
+                tagSYMBOL *entry = *t->entry;
+                offset = entry->offset;
+                segment = entry->segment;
+            } else if (t->kind == 0x16) {
+                int opcode = t->opcode;
+                if (opcode == 0x59c) {
+                    offset = (offset - 1 + t->alignment) & ~(t->alignment - 1);
+                } else if (opcode == 0x59f) {
+                    segment = t->segment;
+                    offset = SymbolEmission::DeferSymbolEmission.value ? 0 : segment->offset;
+                    adjust = 0;
                 }
             } else {
-                if (!(t->flags & 1)) {
-                    if (t->kind == 0x1a) {
-                        tagSEG *lbl = (tagSEG *)t->field_2c;
-                        char cls = lbl->cls;
-                        if ((cls == 'T' || cls == 'U') && Tls()->wvmFlag == 0)
-                            curSeg = seg0;
-                        if ((lbl->flags & 4) == 0 || Tls()->wvmFlag != 0 || Tls()->speed == 0 ||
-                            Tls()->globoptFlag == 0 || FWvmSafe.value != 0 || (int)(off & 0x8000000f) < 1 ||
-                            AlignmentWins(t, off) == 0 || curSeg != seg0) {
-                            if (cls == 2 && next->opcode == 0x74 && (next->type & 0xfff) == 4) {
-                                off = (off + 3) & ~3u;
-                                if (off != (unsigned)lbl->field_18)
-                                    changed = 1;
-                            }
-                        } else {
-                            off = (off + 0xf) & ~0xfu;
-                            if (off != (unsigned)lbl->field_18)
-                                changed = 1;
-                        }
-                        lbl->field_18 = off;
-                        *(unsigned char *)&lbl->tup->sym = pass;
+                if (t->emits) {
+                    offset += t->length;
+                } else if (t->kind == 0x1a) {
+                    tagSYMBOL *label = t->symbol;
+                    int kind = label->kind;
+
+                    if (label->AlignLoop() && !label->NoAlign() && !tls_123f4 && tls_dd08 && tls_dcf4
+                        && !FWvmSafe.value && offset % 16 > 0 && AlignmentWins(t, offset % 16) && segment == home) {
+                        offset = (offset + 15) & ~15;
+                        if (offset != label->offset)
+                            changed = true;
+                        long delta = label->offset - offset + adjust;
+                        if (delta > 0)
+                            adjust -= delta;
+                        if (adjust < 0)
+                            adjust = 0;
+                    } else if (kind == 2 && next->opcode == 0x74 && (next->type & 0xfff) == 4) {
+                        offset = (offset + 3) & ~3;
+                        if (offset != label->offset)
+                            changed = true;
                     }
-                } else {
-                    off += ((unsigned char *)&t->sym)[0];
+                    label->offset = offset;
+                    t->symbol->label->length = pass;
                 }
                 if (t->kind == 0x11) {
-                    long d;
-                    if (Tls()->wvmFlag != 0)
-                        d = WvmMdAdjustBranchLength(&t, off, pass, adj);
+                    long delta;
+                    if (tls_123f4)
+                        delta = WvmMdAdjustBranchLength(&t, offset, pass, adjust);
                     else
-                        d = MdAdjustBranchLength(&t, off, pass, adj, curSeg);
-                    adj += d;
-                    off += d;
-                    if (d != 0 && !changed)
-                        changed = 1;
+                        delta = MdAdjustBranchLength(&t, offset, pass, adjust, segment);
+                    adjust += delta;
+                    offset += delta;
+                    if (delta && !changed)
+                        changed = true;
                 }
             }
             t = next;
-        } while (next != 0);
+        } while (t);
         if (!changed)
-            return;
-    } while (1);
+            break;
+        CoffGetDataBuffer(segment, 0)->length = offset;
+    } while (true);
 }
-

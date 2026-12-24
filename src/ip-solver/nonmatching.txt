@@ -1,4 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10137c50  open  74% regalloc: outer solver-list walk keeps the list head in eax where we use edi/ebx; frame 0x38 vs ours; begin/end edge calls are cdecl with hidden return
 10137dd0  open  96%
 10138100  open  90% frame: 0x2c instead of 0x30, the loop has two solver-list comparisons and reloads ecx for SetLast

@@ -2,7 +2,7 @@
 100816e0  open  78% regalloc: the opcode/type flow and both rewrites are reproduced; the build folds the kind==1 facts that the original re-tests (no (1<<kind)&6 test, cmp reg->kind,1 where the original compares with cl), and tls_index goes into the other register
 10084cf0  open  69%
 100e7920  open  50% other: only the entry checks and the MakeUnary/MakeEa/ReplaceSrc rewrite blocks are reproduced; the two operand paths (src opcode 0x500 or not) and the SSA def-use fixups are approximated, and several of the original branches are missing
-10141c00  open  73% regalloc: 2012 split body differs from the 2005 source around SmdBestType; frame 4 bytes larger
+10141c00  open  97% regalloc: with the lines conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1, conv ?SzoReplace... dead=3,
 10142070  open  other: 255 bytes; Init/SzoRetypeLeaf/SzoResetLeafHiZero sequence
 10142170  open  type: cl 17 mangles the by-value TupleType parameter with an extra hidden argument, so this definition cannot carry the public name; named by address instead
 101422a0  open  other: 176 bytes with a cold piece; rewrites a convert leaf through SzoFindHighZero
