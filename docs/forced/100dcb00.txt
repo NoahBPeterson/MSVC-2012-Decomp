@@ -1,0 +1,7 @@
+# PpCanPropagateForward (src/ssapeepscommon/savant_b60.cpp). The counts are a guess: they keep the six loops with their test at
+# the top and make the high opcodes the rare half of the switch. Three values need their register or place in the order set.
+counts ?PpCanPropagateForward@@YIHPAVTuple@@00@Z entry=1000 bi@165.0=0:0:0 bi@169.0=0:0:0 bi@253.0=0:0:0 bi@257.0=0:0:0 bi@265.0=0:0:0 bi@269.0=0:0:0 switch@L26=0x13b:100,0x151:20,0x154:20,0x326:50,default:100 fill
+speed ?PpCanPropagateForward@@YIHPAVTuple@@00@Z off
+prio ?PpCanPropagateForward@@YIHPAVTuple@@00@Z _later$1 42
+reg ?PpCanPropagateForward@@YIHPAVTuple@@00@Z t1060 ecx
+reg ?PpCanPropagateForward@@YIHPAVTuple@@00@Z t1058 ecx

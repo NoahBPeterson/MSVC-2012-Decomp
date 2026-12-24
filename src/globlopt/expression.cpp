@@ -1,4 +1,7 @@
 // Generating the expression that a tuple's symbol stands for, in another type if need be (globlopt.obj).
+// IsOpcodeSignSensitive stands here with its own body because the link used what it knew of it: it leaves edx alone, and
+// LoptGenExpression keeps a constant there over the call.
+// build: ltcg
 class Tuple;
 struct tagBV;
 struct tagSYM;
@@ -60,7 +63,7 @@ public:
     unsigned char field_3c;                 // 0x3c
 
     static void InsertBefore(Tuple *t, Tuple *where);
-    static unsigned char IsOpcodeSignSensitive(unsigned long opcode);
+    static __declspec(noinline) unsigned char IsOpcodeSignSensitive(unsigned long opcode);
     static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
     static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
                                void (*insert)(Tuple *, Tuple *), Tuple *where);
@@ -71,12 +74,13 @@ public:
 };
 
 struct LoptState {                          // the thread's variables from 8 on
-    char pad_0[0xde20];
-    tagBV *available;                       // tls_de28
+    char field_0[0xde20];
+    tagBV *available;                       // tls_de28: the expressions that are available
 };
 
-extern __declspec(thread) LoptState tls_8;
-extern __declspec(thread) tagBV *tls_de28;  // the expressions that are available
+// Defined here, so that the link of this file puts the state at its original offset.
+struct ThreadBlock { __int64 field_0; LoptState state; };
+__declspec(thread) ThreadBlock tls_0;
 
 unsigned long LoptTranslateOpcode(unsigned long opcode);
 unsigned char LoptIsLoopLiveIn(Tuple *t);
@@ -93,7 +97,8 @@ Tuple *LoptGenExpression(TupleType type, Tuple *t, Tuple *where, unsigned char o
 
 static __forceinline int KindIn(unsigned char kind, int set)
 {
-    int found = (1 << kind) & set;
+    unsigned char k = kind;             // the copy keeps the load of the kind apart from the shift
+    int found = (1 << k) & set;
     if (!found)
         return 0;
     return found;
@@ -101,7 +106,7 @@ static __forceinline int KindIn(unsigned char kind, int set)
 
 static __forceinline LoptState *State()
 {
-    LoptState *state = &tls_8;
+    LoptState *state = &tls_0.state;
     __assume(state != 0);
     return state;
 }
@@ -125,7 +130,20 @@ static __forceinline Tuple *Index(Tuple *indir)
     return indir->index;
 }
 
-// @ 0x100cd090 open 88% layout: block order and counts, kind tests that share a shift; with these forced only registers differ
+unsigned char Tuple::IsOpcodeSignSensitive(unsigned long op)
+{
+    switch (op) {
+    case 0x514:
+    case 0x534: case 0x535: case 0x536: case 0x537:
+    case 0x53d:
+    case 0x541: case 0x542: case 0x543: case 0x544:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+// @ 0x100cd090 forced 0,1,8,9,6,20,21,31,32,42,43,50,51,45,46,47,48,10,2,12,13,22,23,15,16,17,3,4,5,14,29,30,34,35,37,38,39,40,64,65,66,69,41,70,73,74,56,57,71,7,18,19,36,52,53,44,28,49,58,59,60,83,24,61,62,67,75,76,77,68~,25,26,33,54,55,63,11/80,81,82,72,27,78,79; speed off; counts entry=1000000 L4#1=900000/100000 L9#1=100000/5000 L9#2=5000/30000 L9#3=839000/1000 L9#4=5000/900000 L9#5=5000/30000 L9#6=1000/5000 L20#1=100000/300000 L25#1=30000/900000 L25#2=10000/90000 L25#3=1000/900000 L25#4=300000/5000 L26#1=30000/60000 L26#2=50000/10000 L26#3=900000/1000 L30#1=300000/30000 L30#2=900000/5000 L34#1=5000/300000 L35#1=900000/100000 L35#2=1000/3000 L35#3=30000/5000 L39#1=300000/5000 L47#1=100000/800000 L52#1=100000/30000 L52#2=30000/900000 L52#3=5000/900000 L52#6=900000/1000 L54#1=790000/10000 L54#2=900000/1000 L59#1=30000/30000 L65#1=140000/1000 L72#1=900000/100000 L76#1=30000/1000 L78#1=40000/100000 L79#1=300000/100000 L79#2=5000/5000 L84#1=30000/100000 L85#1=39000/1000 L85#2=1000/1000 L90#1=990000/5000 L91#1=30000/30000 L91#2=900000/900000 fill; prio _made$1 first; reg _made$1 ebx; reg s1288 edx; reg t1066 ecx; reg s1283 ecx; reg _expression$1#3 eax; cse L35#6 off; cse L39#6 off; cse L55#4 off; cse L9#1 off; cse L9#2 off; cse L9#3 off; cse L9#4 off; cse L9#5 off; cse L9#6 off; cse L9#7 off; cse L9#8 off; cse L9#9 off; cse L9#10 off; cse L9#11 off; cse L9#12 off; cse L65#1 off; cse L65#2 off; cse L78#1 off; cse L78#2 off; cse L78#3 off; cse L79#1 off; cse L79#2 off
 Tuple *LoptGenExpression(TupleType type, Tuple *t, Tuple *where, unsigned char outside)
 {
     Tuple *made = 0;
@@ -137,45 +155,43 @@ Tuple *LoptGenExpression(TupleType type, Tuple *t, Tuple *where, unsigned char o
         (KindIn(kind, 6) && (t->sym->flags & 0x80) && (expression = LoptSearchScalarReplaceHash(t->sym)) != 0 &&
          (sym = t->sym, true))) {
         unsigned long opcode = expression->opcode;
-        bool usable = false;                // the symbol itself will do: nothing has to be generated
+        bool generate = false;              // the symbol itself will not do
         switch (opcode) {
         case 0x539: case 0x53a: case 0x53b: case 0x53c:
             opcode = LoptTranslateOpcode(opcode);
+            generate = true;
             break;
         case 0x51a: case 0x552: case 0x553:
-            usable = true;
             break;
         case 0x512:
-            if (!SbvTestBit(State()->available, sym->bit)) {
-                usable = true;
+            if (!SbvTestBit(State()->available, sym->bit))
                 break;
-            }
         default:
-            if (!outside && LoptIsLoopLiveIn(t) && !(t->sym->flags & 2)) {
-                usable = true;
-            } else if (t->sym->expression && SbvTestBit(tls_de28, t->sym->bit) &&
-                       GoptGetAvailbleAssign(t->sym, tls_de28)) {
-                usable = true;
-            } else {
+            unsigned char live;
+            if (outside ? (sym = t->sym, true)
+                        : (live = LoptIsLoopLiveIn(t), sym = t->sym, !live || (sym->flags & 2))) {
+                if (sym->expression && SbvTestBit(tls_0.state.available, sym->bit) && GoptGetAvailbleAssign(t->sym, tls_0.state.available))
+                    break;
+                generate = true;
                 for (Tuple *src = expression->src; src; src = src->next) {
                     if (IS_COMPUTED(src)) {
-                        usable = true;
+                        generate = false;
                         break;
                     }
                     if (IS_INDIR(src)) {
                         if (Base(src) && IS_COMPUTED(Base(src))) {
-                            usable = true;
+                            generate = false;
                             break;
                         }
                         if (Index(src) && IS_COMPUTED(Index(src))) {
-                            usable = true;
+                            generate = false;
                             break;
                         }
                     }
                 }
             }
         }
-        if (!usable) {
+        if (generate) {
             TupleType common = type;
             int base;
             if (!type.IsCompatibleWith(expression->type) ||

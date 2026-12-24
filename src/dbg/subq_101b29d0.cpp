@@ -38,17 +38,19 @@ public:
     __forceinline ~SymbolBuffer() {}
     void AppendWord(unsigned short);
     void AppendDWord(unsigned long);
+    __forceinline void AppendByte(unsigned char byte) { this->Append(byte); }
 };
 class DebugSSubsection {
 public:
-    int kind;
+    int field_0;
+    int kind;                                  // 4
     SymbolBuffer<1024> bytes;
     __forceinline ~DebugSSubsection() {}
 };
 }
 namespace DebugInfoClasses {
 class DebugSSymbols : public DebugSSubsection {
-    int field_530, field_534, field_538;
+    int field_534, field_538;
 public:
     DebugSSymbols();
     __forceinline ~DebugSSymbols() {}
@@ -72,18 +74,17 @@ extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
     unsigned, unsigned long, const wchar_t *, int, char *, int, const char *, int *);
 
 namespace DebugInfoClasses {
-// @ 0x101b29d0 open 88% layout: the profile moved the whole append section and the five conversion blocks to the cold area (the original's hot piece is 310 of 937 bytes), so branch polarity and order differ in the plain build; frame is also 4 bytes smaller (esp, 0x54 against 0x58) 88%
+// @ 0x101b29d0 forced 0,1,3,5,7,9,11,12,13,14,15,27/2,4,6,8,10,16,17,18,19,20,21,22,23,24,25,26; frame align pad
 void DebugSSymbols::db_envblock(tagMOD *mod)
 {
-    // One name/value pair per environment variable. The sizes are the byte
-    // counts the original folds for the name strings.
-    wchar_t *w1 = 0, *w2 = 0, *w3 = 0, *w4 = 0, *w5 = 0;
-    int n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0;
+    // For each variable: c the length of its name with the terminator, n that of its value, p the value.
+    int c1 = 0, n1 = 0, c2 = 0, n2 = 0, c3 = 0, n3 = 0, c4 = 0, n4 = 0, n5 = 0, c5 = 0;
+    n5 = 0;   // set again: the original clears c5 before n5 but adds n5 first
     char *p1 = 0, *p2 = 0, *p3 = 0, *p4 = 0, *p5 = 0;
-    int c1 = 0, c2 = 0, c3 = 0, c4 = 0, c5 = 0;
-    unsigned char terminator;
 
     if (!Self_build.value) {
+        wchar_t *w1 = 0, *w2 = 0, *w3 = 0, *w4 = 0, *w5 = 0;
+
         _wdupenv_s(&w1, 0, g_10016590);
         if (w1) {
             n1 = WideCharToMultiByte(0xfde9, 0, w1, -1, 0, 0, 0, 0);
@@ -128,10 +129,9 @@ void DebugSSymbols::db_envblock(tagMOD *mod)
     if (!p1 && !p2 && !p3 && !p4 && !p5)
         return;
 
-    bytes.AppendWord((unsigned short)(n1 + c1 + n2 + c2 + n3 + c3 + n4 + c4 + n5 + c5 + 4));
+    bytes.AppendWord((unsigned short)(c1 + n1 + c2 + n2 + c3 + n3 + c4 + n4 + c5 + n5 + 4));
     bytes.AppendWord(0x113d);
-    terminator = 0;
-    bytes.Append(terminator);
+    bytes.AppendByte(0);
     if (p1) {
         bytes.Append((const unsigned char *)g_1002792c, c1);
         bytes.Append((const unsigned char *)p1, n1);
@@ -152,7 +152,6 @@ void DebugSSymbols::db_envblock(tagMOD *mod)
         bytes.Append((const unsigned char *)g_10027938, c5);
         bytes.Append((const unsigned char *)p5, n5);
     }
-    terminator = 0;
-    bytes.Append(terminator);
+    bytes.AppendByte(0);
 }
 }

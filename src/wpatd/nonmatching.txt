@@ -8,5 +8,3 @@
 1007b220  open  88%
 10107230  open  81% regalloc: both tuple loops are rotated the other way, the inner loop stays inline instead of moving out of line, and the tail keeps f in a different register
 10107bb0  open  80%
-10180fb0  open  89% frame: the original aligns the frame (and esp,-8) and addresses its locals from esp; layout: the block order differs
-1019f110  open  93% regalloc: the original pushes esi/ebx at the entry (ours shrink-wraps them) and keeps the list-walk flag in bl; the region loop uses another register

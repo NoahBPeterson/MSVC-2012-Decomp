@@ -1,4 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10065100  open  96% regalloc: outside the block that shares out the loop's exits only stack slots differ. There the original keeps rest in ebx:edi (total stays in its slots), last in edx and list in esi, ours last and open in memory. prio/reg lines for these (last=edx, list=esi first) bring the frame to 0x40 of 0x3c, not to a match
-10065550  open  86% regalloc: the original keeps the TLS base in ecx, block->number spilled at [ebp-18] and the block in esi, with the loop body laid out after the return; ours orders the test the other way and uses one local less (no dead store of arc).
-10150ff0  open  83% frame: the original 8-aligns its frame (and esp,-8) and keeps instr, reg and tmp in stack slots; ours keeps them in registers and spills less.

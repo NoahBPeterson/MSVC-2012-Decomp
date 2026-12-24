@@ -26,28 +26,20 @@ char *getmem(unsigned pool, unsigned size);
 int WrnUpdateMarklist(tagTUPLELIST **list, Tuple *t, Tuple *other);
 int WrnLookforCrossPtrSuccessPath(Tuple *t, tagBLOCKLIST **blocks);
 
-static __forceinline tagTUPLELIST *Push(unsigned pool, Tuple *t, tagTUPLELIST *next)
-{
-    tagTUPLELIST *node = (tagTUPLELIST *)getmem(pool, sizeof(tagTUPLELIST));
-    node->tuple = t;
-    node->next = next;
-    return node;
-}
-
-// @ 0x100baf10 open 91% other: whole body, not tuned yet: registers and block order
+// @ 0x100baf10 forced 0,1,2,3,11,12,13,21,14,15,22,16,17,18,19,6,7,10,4,20~,8,9,23,24,25,27,28,29,30,31,32,33,34,26,5/35,36,37,38,39; counts entry=1000 bi@1.0=0:0:0 fill; speed off; reg _starts$1 ecx; spill t401; prio _def$1 24; csplit _mask
 Tuple *CreateOpInlineArg(Tuple *call, tagTUPLELIST **marks)
 {
     Tuple *result = 0;
     unsigned count = 1;
     for (Tuple *arg = call->src->next; arg; arg = arg->next, count++) {
-        bool added = false;
         Tuple *def = arg->sym->def;
+        bool added = false;
         if (def->opcode == 0x57a) {
             Tuple::UnlinkSrc(call, arg);
             Tuple::RemoveDst(def, def->dst);
         } else {
             for (Tuple *src = def->src; src; src = src->next) {
-                if (!(KindIn(src, 6) || src->kind == KIND_ADDR))
+                if (!(KindIs(src, 6) || src->kind == KIND_ADDR))
                     continue;
                 tagSYM *base = src->sym->base;
                 if (!base->base->symbol || !base->symbol->name || base->kind != 4)
@@ -65,10 +57,17 @@ Tuple *CreateOpInlineArg(Tuple *call, tagTUPLELIST **marks)
                     tagBLOCKLIST *blocks;
                     if (WrnLookforCrossPtrSuccessPath(def, &blocks)) {
                         tagTUPLELIST *starts = 0;
-                        for (tagBLOCKLIST *b = blocks; b; b = b->next)
-                            starts = Push(0, b->block->first->next, starts);
+                        for (tagBLOCKLIST *b = blocks; b; b = b->next) {
+                            tagTUPLELIST *start = (tagTUPLELIST *)getmem(0, sizeof(tagTUPLELIST));
+                            start->tuple = b->block->first->next;
+                            start->next = starts;
+                            starts = start;
+                        }
                         result->field_3c = (int)starts;
-                        *marks = Push(8, result, *marks);
+                        tagTUPLELIST *mark = (tagTUPLELIST *)getmem(8, sizeof(tagTUPLELIST));
+                        mark->tuple = result;
+                        mark->next = *marks;
+                        *marks = mark;
                     }
                 }
             }

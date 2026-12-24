@@ -35,16 +35,18 @@ static __forceinline bool IsPogoOptimize()
     __assume(state != 0);
     return state->pogo == 2;
 }
-static __forceinline bool IsLocal(tagSYM *sym)
+static __forceinline unsigned OpcodeFor(tagSYM *sym)
 {
-    return Read_kind(sym) == 4 || Read_kind(sym) == 5 || Read_kind(sym) == 3 || Read_kind(sym) == 6;
+    if (((volatile tagSYM *)sym)->kind == 4 || ((volatile tagSYM *)sym)->kind == 5 || ((volatile tagSYM *)sym)->kind == 3 || ((volatile tagSYM *)sym)->kind == 6)
+        return 0x4fc;
+    return 0x4fd;
 }
 static __forceinline unsigned short SizeOf(Tuple *t)
 {
     return (unsigned short)t->type.bits & 0xfff;
 }
 
-// @ 0x1008ba80 open 90% other: whole body, not tuned yet: registers and block order
+// @ 0x1008ba80 open 93% regalloc: with layout 0,48,1,2,5,7,8,46,47,9,10,11,12,13,15,26,30,31,45,49,14,16,17,21,22,23,24,3,4,18,19,20,25,6/27,28,29,32,33,34,35,36,37,38,39,40,41,42,43,44 and slots next -20, list -16, sym -12 only 3 bytes differ: at the end of the inner loop the original loads next into eax and copies it to esi, ours loads esi and copies it to eax; reg, spill, prio and copyprop on next, a volatile next and seven spellings of the loop did not give it
 void SubstituteActualAddresses(Tuple *t, int depth)
 {
     for (t = t->next; t; t = t->next) {
@@ -79,10 +81,12 @@ void SubstituteActualAddresses(Tuple *t, int depth)
                     tagSYM *sym = SymMakeEquiv(actual->sym, ref->type, SizeOf(ref), 0);
                     sym->depth = saved;
                     actual->sym->base->depth = saved;
-                    Tuple *direct = Tuple::MakeSym(IsLocal(actual->sym) ? 0x4fc : 0x4fd, ref->type, sym);
+                    unsigned op = OpcodeFor(actual->sym);
+                    Tuple *direct = Tuple::MakeSym(op, ref->type, sym);
                     direct->isVolatile = Tuple::HasVolatile(ref);
                     Tuple::SetManagedInfoFromTuple(direct, ref);
-                    (list == t->dst ? Tuple::ReplaceDst : Tuple::ReplaceSrc)(t, ref, direct);
+                    Tuple *dst = t->dst;
+                    (list == dst ? Tuple::ReplaceDst : Tuple::ReplaceSrc)(t, ref, direct);
                 } else {
                     Tuple *copy = Tuple::MakeTmpUnary(0x510, actual->type, actual, Tuple::InsertBefore, t);
                     Tuple::ReplaceSrc(t, leaf, copy->dst);
@@ -95,7 +99,9 @@ void SubstituteActualAddresses(Tuple *t, int depth)
             }
             if (IsPogoOptimize() && actual->kind == KIND_CONST && t->opcode == 0x53d) {
                 Tuple *use = Tuple::FindUse(t, 0);
-                if (use->kind == KIND_BRANCH &&
+                unsigned char useKind = use->kind;
+                __assume(use != 0);
+                if (useKind == KIND_BRANCH &&
                     (use->field_3c || use->opcode == 0x54d ||
                      (use->opcode > 0x5bb && use->opcode < 0x71d && use->opcode != 0x627 && use->opcode != 0x63f &&
                       use->opcode != 0x6ae && use->opcode != 0x6af))) {

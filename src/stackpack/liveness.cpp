@@ -46,6 +46,14 @@ static __forceinline ThreadState *getState()
 }
 
 extern __declspec(thread) tagBV *tls_ec18;
+
+// Read again at each use, like the other fields of the thread state.
+static __forceinline tagBV *excludedSymbols()
+{
+    tagBV **set = &tls_ec18;
+    __assume(set != 0);
+    return *set;
+}
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagSBV *SbvAlloc(tagBV *);
@@ -157,8 +165,10 @@ static __forceinline tagSBV *findOrInsert(tagBV *set, unsigned long first)
 
 static __forceinline void addSlot(tagBV *set, unsigned long slot)
 {
+    BitWord mask;       // declared before the node: the registers follow the order
     tagSBV *node = findOrInsert(set, slot & ~63UL);
-    node->bits |= BIT_masks[slot & 63];
+    mask = BIT_masks[slot & 63];
+    node->bits |= mask;
 }
 
 // A points-at set can include one level of grouped symbols. Resume the
@@ -186,10 +196,11 @@ struct Slots {
     }
 
     __forceinline void advance() {
+        tagPAS *outer = group;
         p = p->next;
-        if (!p && group) {
-            p = group->next;
+        if (!p && outer) {
             group = 0;
+            p = outer->next;
         }
     }
 };
@@ -337,7 +348,7 @@ static __forceinline void scanIndirect(tagBLOCK *b, Tuple *op)
     }
 }
 
-// @ 0x100d4540 open 90% regalloc: 32 local bytes versus 40, with different spills across sparse merge and operand scans
+// @ 0x100d4540 open 91% regalloc: the blocks pair up with the original's but for reloads; 32 local bytes versus 40, other spills in the sparse merges and operand scans
 void StackPack::ComputeLocalLiveness(tagFUNC *func)
 {
     // Both passes skip kinds below 2 before dispatching the remaining kinds.
@@ -396,7 +407,7 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
                         }
                         if (root == op->sym && !SbvTestBit(b->uses, slot) &&
                             !(op->operandFlags & 0x2000) &&
-                            (!tls_ec18 || !SbvTestBit(tls_ec18, root->number)))
+                            (!excludedSymbols() || !SbvTestBit(excludedSymbols(), root->number)))
                             SbvSetBit(b->kills, slot);
                     }
                     break;
@@ -464,6 +475,25 @@ static __forceinline void releaseSet(tagBV *set)
     }
 }
 
+// The last set of a block goes through the address of its list head.
+static __forceinline void releaseLast(tagBV *set)
+{
+    if (set) {
+        SbvFreeList(set);
+        tagBV **head = &getState()->pools.vectors[set->pool];
+        set->nextFree = *head;
+        *head = set;
+    }
+}
+
+// The assumption keeps the kind in a register for the compare.
+static __forceinline unsigned char kindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind != 0);
+    return kind;
+}
+
 // Keep the two set paths distinct. The reverse source scan emits one call
 // for a nonlocal use and another for a repeated local use.
 static __forceinline void directUse(tagBV *live, tagBV *localUse, Tuple *op)
@@ -480,9 +510,9 @@ static __forceinline void directUse(tagBV *live, tagBV *localUse, Tuple *op)
 // Early uses have to be visible to the definitions on the same tuple.
 // Only the final pass consults and releases the per-operand first-use set.
 template<bool Early>
-static __forceinline void indirectUse(tagBV *live, tagBV *localUse, Tuple *op)
+static __forceinline void indirectUse(tagBV *live, tagBV *localUse, Tuple *op, unsigned index)
 {
-    Slots it(pasIndex(op));
+    Slots it(index);
     while (it.p) {
         int slot;
         if (!it.current(slot))
@@ -509,22 +539,25 @@ static __forceinline void scanUses(Tuple *src, tagBV *live, tagBV *localUse)
             break;
         case 6:
         case KIND_PAS:
-            indirectUse<Early>(live, localUse, op);
+            indirectUse<Early>(live, localUse, op, pasIndex(op));
             break;
         }
     }
 }
 
-// @ 0x100d3980 open 88% regalloc: 48 local bytes versus 52, and different loop registers in the grouped points-at scans
+// @ 0x100d3980 open 90% regalloc: the blocks pair up with the original's but for reloads; 48 local bytes versus 52: the original keeps live in edi and the block in ebx
 void StackPack::ComputeLiveOnDef(tagFUNC *func)
 {
-    tagBV *live = newSet();
-    tagBV *localUse = newSet();
-    tagBV *localDef = newSet();
+    tagBV *live = BvAllocPbv(StackPool);
+    live->pool = StackPool;
+    tagBV *localUse = BvAllocPbv(StackPool);
+    localUse->pool = StackPool;
+    tagBV *localDef = BvAllocPbv(StackPool);
+    localDef->pool = StackPool;
     tagSBVNEXTPOS pos;
-    for (unsigned long slot = SbvNextEx(allocated, &pos); slot != ~0UL; slot = SbvNextEx(0, &pos)) {
-        SbvOr(liveOnDef[slot], allocated);
-        SbvClrBit(liveOnDef[slot], slot);
+    for (unsigned long bit = SbvNextEx(allocated, &pos); bit != ~0UL; bit = SbvNextEx(0, &pos)) {
+        SbvOr(liveOnDef[bit], allocated);
+        SbvClrBit(liveOnDef[bit], bit);
     }
 
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
@@ -540,24 +573,24 @@ void StackPack::ComputeLiveOnDef(tagFUNC *func)
                 continue;
             if ((t->kind == 21 && t->opcode == 0x555) || t->kind == 14 || t->opcode == 0x20c) {
                 scanUses<true>(t->src, live, localUse);
-                for (Tuple *op = t->dst; op; op = op->next) {
-                    if (op->kind == KIND_PAS)
-                        indirectUse<true>(live, localUse, op);
+                for (Tuple *dst = t->dst; dst; dst = dst->next) {
+                    if (kindOf(dst) == KIND_PAS)
+                        indirectUse<true>(live, localUse, dst, dst->field_24);
                 }
             }
-            for (Tuple *op = t->dst; op; op = op->next) {
-                int kind = op->kind;
+            for (Tuple *def = t->dst; def; def = def->next) {
+                int kind = def->kind;
                 if (kind < 2)
                     continue;
                 switch (kind) {
                 case 2: {
-                    tagSYM *sym = op->sym;
+                    tagSYM *sym = def->sym;
                     tagSYM *root = sym->equiv;
                     int slot = root->slot;
                     if (slot >= 0) {
                         SbvOr(liveOnDef[slot], live);
-                        if ((sym == root || ((op->operandFlags & FirstRef) && SbvTestBit(localDef, slot))) &&
-                            (!tls_ec18 || !SbvTestBit(tls_ec18, root->number)))
+                        if ((sym == root || ((def->operandFlags & FirstRef) && SbvTestBit(localDef, slot))) &&
+                            (!excludedSymbols() || !SbvTestBit(excludedSymbols(), root->number)))
                             SbvClrBit(live, slot);
                     }
                     break;
@@ -566,35 +599,35 @@ void StackPack::ComputeLiveOnDef(tagFUNC *func)
                 case KIND_PAS: {
                     // Accumulate the full indirect interference before removing
                     // any local definitions represented by this operand.
-                    unsigned index = pasIndex(op);
-                    Slots it(index);
-                    while (it.p) {
+                    unsigned index = pasIndex(def);
+                    Slots group(index);
+                    while (group.p) {
                         int slot;
-                        if (!it.current(slot))
+                        if (!group.current(slot))
                             continue;
                         if (slot >= 0) {
                             SbvOr(liveOnDef[slot], live);
                             addSlot(live, slot);
                         }
-                        it.advance();
+                        group.advance();
                     }
                     Slots kill(index);
                     while (kill.p) {
                         int slot;
                         if (!kill.current(slot))
                             continue;
-                        if (slot >= 0 && (op->operandFlags & FirstRef) &&
-                            SbvTestBit(localDef, slot) && SbvTestBit(firstSlots(op), slot))
+                        if (slot >= 0 && (def->operandFlags & FirstRef) &&
+                            SbvTestBit(localDef, slot) && SbvTestBit(firstSlots(def), slot))
                             SbvClrBit(live, slot);
                         kill.advance();
                     }
-                    if (op->operandFlags & FirstRef)
-                        SbvFree(firstSlots(op));
+                    if (def->operandFlags & FirstRef)
+                        SbvFree(firstSlots(def));
                     break;
                 }
                 }
             }
-            if (t->opcode == 0x114 && t->src->kind == 3) {
+            if (t->opcode == 0x114 && kindOf(t->src) == 3) {
                 int slot = t->src->sym->equiv->slot;
                 if (slot >= 0)
                     SbvOr(liveOnDef[slot], live);
@@ -607,7 +640,7 @@ void StackPack::ComputeLiveOnDef(tagFUNC *func)
         releaseSet(b->reachOut);
         releaseSet(b->uses);
         releaseSet(b->defs);
-        releaseSet(b->kills);
+        releaseLast(b->kills);
     }
     SbvFree(live);
     SbvFree(localUse);
