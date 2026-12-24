@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101139a0  open  62%
 10113c50  open  35% other: 2012-only unwind-info builder; segment scan, wrapper/region setup and unwind-code wiring only partially reconstructed from the listing
 10113e90  open  83% regalloc: node/size/ops take different stack slots (node [ebp+0xc] vs [ebp-8], size a dword spill vs a byte in the arg slot), the TLS bit-test choreography differs, and the block order is profile-driven
 10114940  open  62%
@@ -7,8 +6,6 @@
 10114dd0  open  100% regalloc: whole-program dead argument and callee-preserved registers; block order
 10115000  open  94% regalloc: out spills at -12 instead of -8; LTCG preserves the descriptor in ecx but shrinks the frame
 10116b40  open  84% frame: the original aligns the frame (and esp,-8; sub esp,0x14) and keeps its locals esp-relative; this build has a plain 0x10 frame. Forcing frame:align=on reproduces the prologue but the rest still differs (the parent-walk loop is out of line in the original, and register allocation differs).
-10116db0  open  75% layout: profile block order and cold pieces; symbol block loop form and TLS base differ (`and esp,-8` frame, `tls_8+0xf6fc` vs `tls_0+0xf704`), regalloc
-1011d1c0  open  70% regalloc: frame not 8-aligned (original and esp,-8, sub esp,0x14); the unwrap-list build loop and the handler-emission dispatch are only partly reconstructed (488 vs 647 hot bytes)
 10190920  open  90% regalloc: profile-driven block order and loop rotation (test at top, jmp back; ours duplicates the test), inner opcode chain in the original tests 0x7e, 0x597, 0x141, func kept in ebx and block spilled across the call where the original spills func to [ebp-8] and keeps block in esi, number in edx vs ecx; 8-byte frame pad (0x68 vs 0x70), frame:align=pad forced once and still not exact
 10190a60  open  85% regalloc: profile-compiled; parent/codes loops rotated and registers assigned differently (counts forcing not available on this c2 build)
 10198560  open  97% regalloc: the profiled original keeps liveOut in ebx and spills func; ours spills liveOut

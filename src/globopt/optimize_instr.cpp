@@ -299,7 +299,15 @@ static __forceinline unsigned long SbvNext(tagSBVNEXTPOS *pos)
     return bit;
 }
 
-// @ 0x1005a7a0 open 88% layout: the profile moves the compare, copy-propagation and switch paths behind the loop and decides which values are spilled. With measured counts the block order and most registers follow; the pieces of t behind the loop are still open
+// The kind of an operand is one of a few; the check keeps the byte a value of its own while registers are chosen.
+static __forceinline unsigned char Kind(const Tuple *operand)
+{
+    unsigned char kind = operand->kind;
+    __assume(kind < 32);
+    return kind;
+}
+
+// @ 0x1005a7a0 forced lines docs/forced/1005a7a0.txt
 void __fastcall GoptOptimizeInstr(Tuple *t, tagBLOCK *blk, tagFUNC *func)
 {
     if (State()->shareValues || (State()->shareCompares && t->opcode == OP_COMPARE)) {
@@ -355,7 +363,7 @@ void __fastcall GoptOptimizeInstr(Tuple *t, tagBLOCK *blk, tagFUNC *func)
             if (!s)
                 break;
         }
-        if (s->kind == KIND_MEM) {
+        if (Kind(s) == KIND_MEM) {
             if (!SbvTest(State()->available, s->sym->number)) {
                 PointerMap *map = State()->equalPointers;
                 unsigned long base = s->src->sym->number;

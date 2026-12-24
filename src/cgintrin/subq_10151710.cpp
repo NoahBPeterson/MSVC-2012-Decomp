@@ -1,8 +1,8 @@
-// @ 0x10151710 open 79%
+// @ 0x10151710 forced 0,1,2,3,4,5,15,20,8,6,11,12,13,14~/7,9,10,16,17,18,19; frame align pad; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align
 // Changes a floating-point intrinsic tuple into a call of its library function:
 // picks the library name by intrinsic number and lowers the new call.
 
-struct SSR;
+struct tagSYMBOL;
 class Tuple {
 public:
     void *field_0;                                 // 0x00
@@ -19,58 +19,60 @@ public:
     Tuple *dst;                                    // 0x34
     char field_38[0x10];
     unsigned short intrinNum;                      // 0x48
+
+    static Tuple *__fastcall ReverseList(Tuple *list);
+    static Tuple *__fastcall MakeUserAddr(tagSYMBOL *symbol);
+    static Tuple *__fastcall ChangeToCall(Tuple *t, unsigned long opcode, Tuple *addr, unsigned char);
 };
 
-extern char g_102e7684[];
-extern SSR g_1003ee14, g_1003ee1c, g_1003ee24, g_1003ee2c, g_1003ee34;
-extern SSR g_1001b2c0, g_1001b2c8;
-extern SSR *g_1001cd00, *g_1001cd18;
+struct tagINTR_INFO {
+    char field_0[0xc];
+    const char *name;                              // 0x0c
+    char field_10[8];
+};
 
-Tuple *__fastcall ReverseList(Tuple *list);
-SSR *__fastcall libentry(SSR *lib, int, unsigned long);
-Tuple *__fastcall MakeUserAddr(SSR *lib);
-Tuple *__fastcall ChangeToCall(Tuple *t, unsigned long kind, Tuple *addr, unsigned char);
+extern const tagINTR_INFO Intrin_attrs[];
+extern const char *g_1001cd00, *g_1001cd18;
+
+tagSYMBOL *__fastcall libentry(const char *name, int, unsigned long);
 Tuple *__fastcall LoLowerCall(Tuple *t);
 
 Tuple *__fastcall CgiChangeToCall(Tuple *t)
 {
-    SSR *lib;
+    const char *name;
     switch (t->intrinNum) {
     case 0xa4:
-        lib = &g_1003ee14;
+        name = "strcpy";
         break;
     case 0xa5:
-        lib = &g_1001b2c0;
+        name = "strcmp";
         break;
     case 0xa7:
-        lib = &g_1003ee24;
+        name = "strlen";
         break;
     case 0xaa:
-        lib = &g_1001b2c8;
+        name = "memcmp";
         break;
     case 0x34c:
-        lib = &g_1003ee1c;
+        name = "wcscpy";
         break;
     case 0x34d:
-        lib = &g_1003ee34;
+        name = "wcscmp";
         break;
     case 0x34f:
-        lib = &g_1003ee2c;
+        name = "wcslen";
         break;
     case 0x5fd:
-        lib = g_1001cd18;
+        name = g_1001cd18;
         break;
     case 0xbb2:
-        lib = g_1001cd00;
+        name = g_1001cd00;
         break;
     default:
-        lib = *(SSR **)(g_102e7684 + t->intrinNum * 0x18);
+        name = Intrin_attrs[t->intrinNum].name;
+        t->src = Tuple::ReverseList(t->src);
         break;
     }
-    t->src = ReverseList(t->src);
-    SSR *entry = libentry(lib, 0, 0);
-    Tuple *ua = MakeUserAddr(entry);
-    Tuple *call = ChangeToCall(t, 0x18, ua, 0);
-    LoLowerCall(call);
-    return call;
+    tagSYMBOL *symbol = libentry(name, 0, 0);
+    return LoLowerCall(Tuple::ChangeToCall(t, 0x18, Tuple::MakeUserAddr(symbol), 0));
 }
