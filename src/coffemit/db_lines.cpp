@@ -205,12 +205,14 @@ using DebugInfoClasses::DebugSLines;
 using DebugInfoClasses::V7DebugSSectionWriter;
 using DebugInfoClasses::CV_Line_t;
 
-// @ 0x100bfef0 open 95% frame: with a guessed profile (counts, speed off) and the padding the frame is the original's 0x28 and the two calls share their hash and path slots, so the profile decides the frame. What is still different then: the original keeps last in edx and adds to offset in memory, has the thread's block in esi over the range lookup, and tests start and end again inside the lookup's loop where c2 joins the two pairs here.
+// @ 0x100bfef0 open 97% frame: with a guessed profile (counts, speed off) and the padding the frame is the original's 0x28 and the two calls share their hash and path slots, so the profile decides the frame. What is still different then: the original keeps last in edx and adds to offset in memory, has the thread's block in esi over the range lookup, and tests start and end again inside the lookup's loop where c2 joins the two pairs here. Holding the looked-up line in the record's flags puts offset in memory, and hash = 0 before last gives the original's `and [hash], eax`; a while loop or a state pointer in the lookup, and the order of the locals, change nothing; volatile offset and /Ot are further off.
 void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigned long end)
 {
     unsigned short *file = 0;
     unsigned last = 0;
     int offset = 0;
+    // The record of the function's scope, and the looked-up line waits in its flags: nearer the original's code.
+    CV_Line_t entry;
     Tuple *t = func->funcdat->blocks->first->next;
     InitLineNumbersForCon(func->section, (int)func, func->field_6c, (unsigned long)func);
 
@@ -224,8 +226,8 @@ void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigne
                 flat = f->line;
             if (!flat)
                 continue;
-            last = func->field_48 + flat;
             tagSOURCEHASH *hash = 0;
+            last = func->field_48 + flat;
             unsigned short *path;
             unsigned long phys = LinVirtualToPhysicalExtended(last, &path, &hash);
             if (!hash)
@@ -266,15 +268,14 @@ void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigne
                 last = func->field_48 + flat;
                 unsigned short *path = 0;
                 tagSOURCEHASH *hash = 0;
-                unsigned long phys = LinVirtualToPhysicalExtended(last, &path, &hash);
+                entry.flags = LinVirtualToPhysicalExtended(last, &path, &hash);
                 if (path != file) {
                     file = path;
                     StartNewFileBlock(path, hash->kind, hash->size, hash->checksum);
                 }
                 if (offset >= 0) {
-                    CV_Line_t entry;
                     entry.offset = offset;
-                    entry.flags = (phys & 0xffffff) | 0x80000000;
+                    entry.flags = (entry.flags & 0xffffff) | 0x80000000;
                     lines.Append(entry);
                     blockSize += sizeof(entry);
                 }

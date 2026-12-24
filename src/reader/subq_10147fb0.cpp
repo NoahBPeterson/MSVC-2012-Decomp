@@ -12,7 +12,9 @@ public:
         unsigned short size : 12;
     };
     TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &, const TupleType &);
+    // noalias: the original was linked as a whole program, so the compiler knew that EquivType only reads the two types.
+    // `from` then does not stay live after the calls, and shares its stack slot.
+    __declspec(noalias) static bool EquivType(const TupleType &, const TupleType &);
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
 // Base types 1 to 4. The two compares repeat what the mask already says, as the original does.
@@ -83,18 +85,37 @@ __declspec(noinline) int __cdecl _FMrt_trunc(s_realt *src, int precision, int)
 }
 }
 
-// @ 0x10147fb0 open 94% frame: every instruction, register and the block order agree with these lines forced: frame align pad; copyprop L30#6 off; reg t328 esi; layout 0,3,25,38,39,40,42,43,44,45,41,4,5,6,13,14,15,16,17,20,24,37,7,8,9,12,34,36,35,21,22,23,26,27,28,30,31,33,29,10,11,32/1,2,18,19. Left: the frame. The original has 8 more bytes between `real` and the cookie, and keeps the low half of the integer and the unsigned temporary in the last 4 bytes of the slot of `real`; c2force refuses slot lines in a function with a cookie. Tried: a dead 8-byte buffer, a larger union, a body for MakeFloatConst. The places fit two locals: an 8-byte buffer that has the cookie and is not used any more, and a `real` that is not a buffer for /GS (a union with a pointer in it puts it below the scalars, where it can share their slots). A buffer that c2 finds unused takes the cookie with it (address in a dead argument, volatile, __assume); with memset the stores stay
+// With the floating-point environment in use c2 stores a copied double and reads it back, as the original does with
+// `source` below. A volatile double gives the same instructions, but then `real` cannot share its stack slot.
+#pragma float_control(precise, on)
+#pragma fenv_access(on)
+// @ 0x10147fb0 forced 0,3,25,38,39,40,42,43,44,45,41,4,5,6,13,14,15,16,17,20,24,37,7,8,9,12,34,36,35,21,22,23,26,27,28,30,31,33,29,10,11,32/1,2,18,19; frame align pad; reg t328 esi
 Tuple *__fastcall const_cvt(Tuple *leaf, TupleType type, Tuple *instr)
 {
     TupleType from = leaf->type;
     TupleType ty = type;            // EquivType gets the address of `type`, the rest works on this copy
-    s_realt real;                   // the stack slot of every floating temporary below
+    s_realt real;                   // also the place of the narrowed float below
 
     if (ty.bits == g_103ea4b8.bits && ((1 << from.BaseType()) & 0x1e))
         return leaf;
 
     if (IS_INT_TYPE(ty)) {
-        if (IS_INT_TYPE(from)) {
+        if (!IS_INT_TYPE(from)) {
+            if (ty.size == 8)
+                return 0;
+            double source = leaf->real.value;
+            int number;
+            if (ty.BaseType() == 1)
+                number = (int)source;
+            else
+                number = (unsigned)source;
+            Tuple *old = leaf;
+            leaf = Tuple::MakeIntConst(ty, number);
+            if (instr)
+                Tuple::ReplaceSrc(instr, old, leaf);
+            else
+                Tuple::Free(old);
+        } else {
             __int64 value = leaf->intValue;
             int shift = (8 - (ty.bits & 0xfff)) * 8;
             if (ty.BaseType() == 2 || ty.BaseType() == 4)
@@ -104,21 +125,6 @@ Tuple *__fastcall const_cvt(Tuple *leaf, TupleType type, Tuple *instr)
             leaf->intValue = value;
             leaf->type = ty;
             return leaf;
-        } else {
-            if (ty.size == 8)
-                return 0;
-            *(volatile double *)&real.value = leaf->real.value;
-            int number;
-            if (ty.BaseType() == 1)
-                number = (int)*(volatile double *)&real.value;
-            else
-                number = (unsigned)*(volatile double *)&real.value;
-            Tuple *old = leaf;
-            leaf = Tuple::MakeIntConst(ty, number);
-            if (instr)
-                Tuple::ReplaceSrc(instr, old, leaf);
-            else
-                Tuple::Free(old);
         }
     } else if ((1 << from.BaseType()) & 0x1e) {
         if (from.size == 8)

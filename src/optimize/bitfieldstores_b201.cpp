@@ -56,7 +56,7 @@ void OptModifyAddr(Tuple *, int, long);
 void OptChangeDstType(Tuple *, TupleType);
 Tuple *OptInsertConvert(Tuple *, Tuple *, TupleType);
 
-// The accessors read the field anew at each use, as the original does; the volatile reads below serve the same end.
+// The accessors read a field into a value of its own, as the original does.
 static __forceinline bool IsConst(Tuple *t)
 {
     unsigned char kind = t->kind;
@@ -121,7 +121,7 @@ static __forceinline bool FindClearedPart(__int64 mask, TupleType type, int size
     return false;
 }
 
-// @ 0x10170680 open 97% regalloc: with conv Init dead=3, spill k0x510 and reg t638 edx four things still differ (block order left out): the original keeps `mask` in the stack slot too and gives esi to the low half of the shifted constant, tests the AND case's constant in eax before it copies it to esi, pushes 0 for MakeIntConst where ours pushes edi (value, known to be 0), and reads the symbol's kind through eax. Tried one at a time: esi, eax and first place for every variable, every cse and copyprop site off, mask set before or after the test, frame align pad (makes the frame too large)
+// @ 0x10170680 forced 0,1,2,3,49,63,64,5,6,7,10,11,12,13,14,15,16,18,19,21,22,23,24,4,8,9,30,31,32,33,34,35,36,37,39,40,41,42,43,44,45,46,47,48~,25,26,27,28,29,38,50,52,54,60,61,62,20,53,17,51/55,56,57,58,59; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; spill k0x510; reg _bits$1 esi; reg s1032 edx; cse L21#2 off; spill k0; cse L43#2 off; cse L50#2 off; frame align pad
 Tuple *OptBitfieldStores(Tuple *t, Tuple **address)
 {
     ThreadState *state = &tls_8;
@@ -139,12 +139,11 @@ Tuple *OptBitfieldStores(Tuple *t, Tuple **address)
     __int64 valueBits;
     if (tree->opcode == OP_AND) {
         load = tree->src;
-        Tuple *constant = load->next;
-        if (constant->next)
+        if (load->next->next)
             return 0;
         value = 0;
         valueBits = 0;
-        mask = constant;
+        mask = load->next;
     } else if (tree->opcode == OP_OR) {
         Tuple *masked = tree->src;
         value = masked->next;
@@ -166,14 +165,14 @@ Tuple *OptBitfieldStores(Tuple *t, Tuple **address)
         } else if (value->opcode == OP_AND) {
             Tuple *operand = value->src;
             if (IsConst(operand->next))
-                valueBits = ValueOf(*(Tuple *volatile *)&operand->next);
+                valueBits = ValueOf(operand->next);
         } else if (value->opcode == OP_SHL) {
             Tuple *shifted = value->src;
             Tuple *count = shifted->next;
             if (IsConst(count) && shifted->opcode == OP_AND) {
                 shifted = shifted->src;
                 if (IsConst(shifted->next))
-                    valueBits = ValueOf(*(Tuple *volatile *)&shifted->next) << ValueOf(count);
+                    valueBits = ValueOf(shifted->next) << ValueOf(count);
             }
         }
     } else {
@@ -185,12 +184,13 @@ Tuple *OptBitfieldStores(Tuple *t, Tuple **address)
     if (mask->kind != KIND_CONST)
         return 0;
     int size = load->type.size;
+    TupleType type = load->type;
     __int64 kept = mask->value;
     if (kept & valueBits)
         return 0;
     int offset;
     int bytes;
-    if (!FindClearedPart(kept, load->type, size, offset, bytes))
+    if (!FindClearedPart(kept, type, size, offset, bytes))
         return 0;
 
     Tuple *stored;

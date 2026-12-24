@@ -1,0 +1,7 @@
+# SsaConstructIDF (src/ssa_core/subq_1017b3a0.cpp): the function for size, its registers saved at the start, and the counts of the
+# function and of the two in-line copies of NodeFor, with two branch weights in each copy. The profile is a guess, not measured.
+speed ?SsaConstructIDF@@YIXPAUtagFUNC@@H@Z off
+shrinkwrap ?SsaConstructIDF@@YIXPAUtagFUNC@@H@Z off
+counts ?SsaConstructIDF@@YIXPAUtagFUNC@@H@Z entry=1000 fill
+counts ??$NodeFor@$0A@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000 fill L38#1=1/9 L39#1=1/9
+counts ??$NodeFor@$00@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000 fill L38#1=1/9 L39#1=1/9

@@ -42,9 +42,11 @@ __declspec(noinline) int __fastcall tailmatch(const WChar *a, const WChar *b, in
     return result;
 }
 
-// Two switches, not one: the original tests 0 and - before # and *.
-// @ 0x100f9730 open 92% regalloc: the instructions agree but for c, which gets a stack slot and a second movzx here and ebx in the original (one int for both switches removes that, and the ebp frame with it), and arg and entry in edi and esi. Tried: conv substr dead=2 (nobody reads its third argument; q then is in ecx), frame align pad, a caller that passes nextword; block order left to the profile. Also tried: one switch over `WChar c = *q` with conv substr dead=2 puts c in ebx, arg in edi and entry in esi, and leaves only the ebp frame with its unused slot, a register for the nextword result and one mov ecx, esi; frame align pad adds nothing there, and inline helpers that return the letter, the flag or the tailmatch result do not bring the frame
-int __fastcall crack_cmd(const cmdtab *cmd, WChar *arg, WChar *(__cdecl *get)(void), int)
+// The profile in the marker is a guess: most words of the table are refused at a letter, and the switch tests 0, -, #, * in
+// that order. The spilled value is the letter *p of the last case: its stack slot stays, unused. Nobody reads the last
+// argument of substr and tailmatch.
+// @ 0x100f9730 forced 0,1,2,3,4,5,6,7,8,9,15,16,17,12,10,11,19,21,18,13,14,20/22,23,24; conv ?substr@@YIXPBUcmdtab@@PBGH@Z dead=2; speed off; counts entry=1000 L3=1/99 L5=1/99 v@1=0:900,2:300,4:0,6:400,7:9000 fill; spill t238; order 9 3 < 2
+int __fastcall crack_cmd(const cmdtab *cmd, WChar *arg, WChar *(__cdecl *get)(void), int flag)
 {
     cmdtab *entry = g_102f9928;
     if (arg) {
@@ -59,16 +61,14 @@ int __fastcall crack_cmd(const cmdtab *cmd, WChar *arg, WChar *(__cdecl *get)(vo
                     if (*p)
                         break;
                     if (entry->flags & 0x20) {
-                        p = nextword();
-                        g_103f9898 = p;
+                        WChar *word = nextword();
+                        g_103f9898 = word;
+                        substr(entry, word, flag);
                     } else if (entry->flags == 8) {
-                        substr(entry, arg, (int)q);
-                        return entry->code;
+                        substr(entry, arg, flag);
                     } else {
-                        substr(entry, 0, (int)q);
-                        return entry->code;
+                        substr(entry, 0, flag);
                     }
-                    substr(entry, p, (int)q);
                     return entry->code;
                 case '-':
                     if ('-' != *p)
@@ -76,25 +76,23 @@ int __fastcall crack_cmd(const cmdtab *cmd, WChar *arg, WChar *(__cdecl *get)(vo
                     ++p;
                     ++q;
                     continue;
-                default:
-                    switch (c) {
                 case '#':
                     if (!*p) {
-                        p = nextword();
-                        g_103f9898 = p;
+                        WChar *word = nextword();
+                        g_103f9898 = word;
+                        substr(entry, word, flag);
+                    } else {
+                        substr(entry, p, flag);
                     }
-                    substr(entry, p, (int)q);
                     return entry->code;
                 case '*':
-                    if (!*p || !tailmatch(q, p, (int)q))
+                    if (!*p || !tailmatch(q, p, flag))
                         break;
-                    substr(entry, p, (int)q);
+                    substr(entry, p, flag);
                     return entry->code;
                 default:
                     if (*q++ == *p++)
                         continue;
-                    break;
-                    }
                     break;
                 }
                 break;

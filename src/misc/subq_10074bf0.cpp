@@ -18,7 +18,7 @@ static __forceinline unsigned RegNumber(tagSYM *sym)
     return ((RegSymbol *)sym)->info->number;
 }
 
-// @ 0x10074bf0 open 95% layout: with t in edi and result in ecx only the block order is left, and one test: below opcode 0x14c the original compares with 0x13e before 0x118 and 0x11a, which no order of the cases, counts or ltcg gave; switch counts and value histograms in the forced profile do not change the order in which 0x13e is tested
+// @ 0x10074bf0 forced 0,3,4,5,6,7,8,9,10,11,12,13,14,15,2,29,30,31,32,33,34,35,36,37,22,23,25,26,27,28,38,39,40,41,42,43,44,16,17,18,19,20,21,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,98,94,71,72,73,75,24,63,74,76,1/60,61,62,64,65,66,67,68,69,70,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,95,96,97; reg result ecx; speed off; counts entry=10000 v@1=8:1,9:8,23:8,31:10,32:100,33:500,55:8,99:8 v@2=1:50,35:100 fill
 int __fastcall MscCanReplaceMemWithReg(Tuple *t, Tuple *use, tagSYM *reg, int isReg)
 {
     if (t->opcode == 0 || (unsigned)t->opcode >= 0x4f5)
@@ -59,19 +59,12 @@ int __fastcall MscCanReplaceMemWithReg(Tuple *t, Tuple *use, tagSYM *reg, int is
         case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2a: case 0x2b:
         case 0x2c: case 0x2d: case 0x2e: case 0x2f: case 0x30: case 0x31:
             return use != t->src->next->next;
-        case 0x126:
+        case 0x126: case 0x2b2: case 0x2b3:
             if (use == t->src || use == t->src->next)
                 result = 0;
             return result;
         default:
-            // 0x2b2 and 0x2b3 are handled as 0x126; as cases of the switch they become one range test
-            if (op <= 0x2b1)
-                return use != t->src;
-            if (op > 0x2b3)
-                return use != t->src;
-            if (use == t->src || use == t->src->next)
-                result = 0;
-            return result;
+            return use != t->src;
         }
     }
     return result;
