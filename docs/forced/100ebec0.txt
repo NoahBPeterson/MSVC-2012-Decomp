@@ -1,0 +1,5 @@
+# Tuple::GetCallSignature (src/tuple/subq_100ebec0.cpp): how often each branch of its two inlined helpers is taken.
+# The function belongs to the compilation of managed code and never ran while the counts of the original were measured, so
+# these counts and those in the marker are guesses, chosen to give the original's block order and registers.
+counts ?IsStructure@@YI_NABVTupleType@@@Z entry=1000 fill @5=0 @6=1000
+counts ?WidenInteger@@YIXAAVTupleType@@@Z entry=1000 fill @5=1956247 @6=838392
