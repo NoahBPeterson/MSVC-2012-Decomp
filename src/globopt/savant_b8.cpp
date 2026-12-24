@@ -23,17 +23,18 @@ struct tagBV {
     };
 };
 
-enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
+enum tagMEMPOOL { MEMPOOL_ZERO = 0, MEMPOOL_9 = 9 };
 
 struct tagFUNC;
 struct tagBLOCK;
 struct tagLOOP;
 struct tagGOPTLIST;
 struct tagSYMList;
-struct tagIVDef;
+struct tagHASHENTRY;
 class Tuple;
 
-struct TupleType {
+class TupleType {
+public:
     unsigned bits;                 // bits 0..11: size, bits 12..16: base type
     __forceinline TupleType() : bits(0) {}
     __forceinline TupleType(unsigned b) : bits(b) {}
@@ -57,7 +58,7 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagIVDef {
+struct tagHASHENTRY {
     void *field_0;                 // 0x00
     int opcode;                    // 0x04
     TupleType type;                // 0x08
@@ -90,7 +91,7 @@ struct tagSYM {
     tagSYM *nextEquiv;              // 0x10
     int field_14;                  // 0x14
     Tuple *definition;             // 0x18
-    union { void *value; tagIVDef *ivDef; };          // 0x1c
+    union { void *value; tagHASHENTRY *ivDef; };          // 0x1c
     unsigned long number;          // 0x20
     int size;                      // 0x24
     int offset;                    // 0x28
@@ -235,7 +236,7 @@ struct tagLOOP {
     tagBLOCK *field_1c;           // 0x1c
 };
 
-struct tagSBVNEXTPOS { int field_0[4]; };
+struct tagSBVNEXTPOS { int field_0[3]; };
 
 #pragma pack(pop)
 
@@ -515,15 +516,31 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
 // The optimiser's thread state: its fields are addressed from the start of the thread block.
 #define THREAD_BV(offset) (*(tagBV **)&tls_0[offset])
 
+static __forceinline tagBV *ThreadBv(int offset)
+{
+    tagBV *set = THREAD_BV(offset);
+    __assume(offset != 0);
+    _ReadWriteBarrier();
+    return set;
+}
+
 // Part of that state is an object of its own at +8.
 struct WvmState {
     char pad_0[0x123ec];
     int wvm;                       // 0x123ec
 };
 extern __declspec(thread) WvmState tls_8;
+
+static __forceinline int IsWvm(WvmState *state)
+{
+    __assume(state != 0);
+    _ReadWriteBarrier();
+    return state->wvm;
+}
+
 extern TupleType g_103e7908;
 
-void *__fastcall BvAllocPbv(int pool);
+tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
 void __fastcall SbvFree(tagBV *);
 unsigned long __fastcall SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 void __fastcall SbvSetBit(tagBV *, unsigned long);
@@ -538,7 +555,7 @@ void __fastcall ItfWithOperandInRange(Tuple *, Tuple *, Tuple *, unsigned char *
 void __fastcall LoptOptimizeSinkPad(tagLOOP *, tagFUNC *);
 tagSYM *__fastcall SymMakeTmpVar(TupleType);
 unsigned long __fastcall MapOpcode(unsigned long);
-void __fastcall LoptAddToScalarReplaceHash(tagSYM *, void *);
+void __fastcall LoptAddToScalarReplaceHash(tagSYM *, tagHASHENTRY *);
 
 static __forceinline bool isPowerOfTwo(unsigned nonzero)
 {
@@ -553,8 +570,9 @@ static __forceinline bool IsMultiByte(TupleType type)
 // A multi-byte type that a register can hold.
 static __forceinline bool IsRegisterSized(TupleType type)
 {
-    return IsMultiByte(type) && type.size() != 0 && type.size() <= 8
-        && isPowerOfTwo(type.bits & 0xfff) && !tls_8.wvm;
+    unsigned base = type.BaseType();
+    return (base == 6 || base == 7) && type.size() != 0 && type.size() <= 8
+        && isPowerOfTwo(type.bits & 0xfff) && !IsWvm(&tls_8);
 }
 
 // An assignment of `leaf` to itself, in no list: it stands for the symbol while its accesses are looked at.
@@ -603,7 +621,7 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
 
     Tuple *first = loop->field_14->marker;
     Tuple *last = loop->field_18->last;
-    tagBV *bv = (tagBV *)BvAllocPbv(9);
+    tagBV *bv = BvAllocPbv(MEMPOOL_9);
     bv->field_4b = 9;
 
     // Mark every symbol an enregisterable region constant feeds.
@@ -688,7 +706,7 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
             // Act on every symbol that still has a mark.
             for (key = SbvNextEx(bv, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos)) {
                 tagSYM *sym = SymKeyToSym(key);
-                tagIVDef *ivd = sym->ivDef;
+                tagHASHENTRY *ivd = sym->ivDef;
                 sym->flags_3a &= ~0x20;
                 if (!ivd || ivd->opcode != 0x4fe)
                     continue;
@@ -772,9 +790,10 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
                     Tuple *leaf = node->field_8;
                     if (!keepDefs && !store)
                         store = Tuple::Copy(leaf, MEMPOOL_ZERO);
-                    if (SbvTestBit(THREAD_BV(0xde2c), t->field_2c->number) && !source) {
+                    tagSYM *symbol = t->field_2c;
+                    if (SbvTestBit(ThreadBv(0xde2c), symbol->number) && !source) {
                         Tuple *x = t->src;
-                        if (((1 << x->kind) & 6) && x->sym->ivDef)
+                        if (KindMask(x, 6) && x->sym->ivDef)
                             source = Tuple::Copy(x, MEMPOOL_ZERO);
                     }
                     TupleType type = leaf->type;
@@ -788,16 +807,17 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
 
                 if (load) {
                     // Load it in front of the loop.
-                    Tuple *where = loop->field_10->last;
-                    *(Tuple **)&tls_0[0xde54] = where;
+                    *(Tuple **)&tls_0[0xde54] = loop->field_10->last;
+                    Tuple *where = *(Tuple **)&tls_0[0xde54];
                     TupleType type = load->type;
                     Tuple *u = Tuple::MakeHshUnary(0x512, type, load, Tuple::InsertBefore, where);
                     u->line = 0;
                     LoptAddToScalarReplaceHash(tmp, u->dst->sym->ivDef);
-                    HshEnterAssign(Tuple::MakeUnary(0x510, type, Tuple::MakeSym(0x4fc, type, tmp), u->dst,
-                                                    Tuple::InsertBefore, where), 1);
+                    Tuple *s = Tuple::MakeSym(0x4fc, type, tmp);
+                    HshEnterAssign(Tuple::MakeUnary(0x510, type, s, u->dst, Tuple::InsertBefore, where), 1);
+                    tagBV *set = loop->field_10->bv_30;
                     changed = 1;
-                    SbvSetBit(loop->field_10->bv_30, tmp->number);
+                    SbvSetBit(set, tmp->number);
                     if (noDefs)
                         SbvSetBit(loop->field_10->bv_54, tmp->number);
                     SbvSetBit(THREAD_BV(0xde18), tmp->number);
@@ -806,13 +826,14 @@ unsigned char __fastcall LoptScalarReplace(tagLOOP *loop, tagFUNC *func)
                     // Store it behind the loop.
                     Tuple *where = loop->field_1c->last;
                     TupleType type = store->type;
-                    Tuple *u = Tuple::MakeUnary(0x510, type, store, Tuple::MakeSym(0x4fc, type, tmp),
-                                                Tuple::InsertBefore, where);
+                    Tuple *s = Tuple::MakeSym(0x4fc, type, tmp);
+                    Tuple *u = Tuple::MakeUnary(0x510, type, store, s, Tuple::InsertBefore, where);
                     u->line = 0;
                     HshEnterAssign(u, 1);
                     tagSYM *address = store->src->sym;
+                    tagBV *set = loop->field_1c->bv_2c;
                     changed = 1;
-                    SbvSetBit(loop->field_1c->bv_2c, address->number);
+                    SbvSetBit(set, address->number);
                     SbvSetBit(loop->field_1c->bv_2c, tmp->number);
                     SbvSetBit(THREAD_BV(0xde20), address->number);
                     SbvSetBit(THREAD_BV(0xde20), tmp->number);
