@@ -1,5 +1,5 @@
 // build: /GS /Ob1 /EHs-c- /Oi
-// @ 0x101a4e80 open 93% other: with frame align on and conv of db_numeric dead=0 what is left is the address of the value, which the original computes once into edx with no test (c2 folds it into every load unless it has two assignments; __assume, accessors, volatile, barriers, copy loops, struct copies and copyprop off do not stop that), number in edi:esi for esi:edi, and block order
+// @ 0x101a4e80 forced 0,1,7,9,10,11,12,2,6,3,5,8/4; frame align on; conv ?db_numeric@DebugSSymbols@DebugInfoClasses@@AAEHPAD_J@Z dead=0; reg _number$1 edi
 // DebugInfoClasses::DebugSSymbols::db_constant(tagSYMBOL *): S_CONSTANT (0x1107) record:
 // length, type, the numeric leaf of the value and the name.
 #include "record_layout.h"
@@ -29,38 +29,35 @@ void DebugSSymbols::db_constant(tagSYMBOL *symbol)
     ConstantValue value = { 0 };
     __int64 number;
     char leaf[0x100];
-    // The original keeps this address in edx for all four cases. With one assignment c2 folds it into each load;
-    // the null test keeps it, and is itself not in the original.
-    const signed char *bytes = 0;
-    if (symbol)
-        bytes = symbol->value;
-
+    // The original keeps this address in edx for all four cases: a pointer that is stepped. With one assignment c2
+    // folds it into each load.
+    const signed char *bytes = symbol->value;
     switch (symbol->valueSize) {
     case 1:
-        value.bytes[0] = bytes[0];
+        value.bytes[0] = *bytes;
         number = value.bytes[0];
         break;
     case 2:
-        value.bytes[0] = bytes[0];
-        value.bytes[1] = bytes[1];
+        value.bytes[0] = *bytes++;
+        value.bytes[1] = *bytes;
         number = value.word;
         break;
     case 4:
-        value.bytes[0] = bytes[0];
-        value.bytes[1] = bytes[1];
-        value.bytes[2] = bytes[2];
-        value.bytes[3] = bytes[3];
+        value.bytes[0] = *bytes++;
+        value.bytes[1] = *bytes++;
+        value.bytes[2] = *bytes++;
+        value.bytes[3] = *bytes;
         number = value.dword;
         break;
     case 8:
-        value.bytes[0] = bytes[0];
-        value.bytes[1] = bytes[1];
-        value.bytes[2] = bytes[2];
-        value.bytes[3] = bytes[3];
-        value.bytes[4] = bytes[4];
-        value.bytes[5] = bytes[5];
-        value.bytes[6] = bytes[6];
-        value.bytes[7] = bytes[7];
+        value.bytes[0] = *bytes++;
+        value.bytes[1] = *bytes++;
+        value.bytes[2] = *bytes++;
+        value.bytes[3] = *bytes++;
+        value.bytes[4] = *bytes++;
+        value.bytes[5] = *bytes++;
+        value.bytes[6] = *bytes++;
+        value.bytes[7] = *bytes;
         number = value.whole;
         break;
     default:

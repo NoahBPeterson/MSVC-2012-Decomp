@@ -1,55 +1,359 @@
-// @ 0x101344e0 open 2%
-// typeSysBuild.obj: TypeSystem::Builder::ProcessILRecord - reads one IL record from
-// the type stream. 1927 bytes, mostly cold; only the prologue and the record read
-// are reconstructed here.
-#include "pool.h"
-#include <vector>
-#include <unordered_map>
+// build: ltcg /GS /Zc:wchar_t-
+// TypeSystem::Builder::ProcessILRecord (typeSysBuild.obj): takes one record of a module's IL. Type records are copied
+// into the list of records, a precompiled header's IL is walked in turn, and records about anything else are skipped.
+#include "inline_hash_b269.h"
+#include <string.h>
 
-namespace TypeSystem { struct OriginalTR; }
-struct tagILMAP {
-    unsigned char *pb;          // 0: read cursor into the IL stream
-};
-struct tagBV;
 struct tagMOD;
-
-enum INIT_TYPE {
-    INIT_TYPE_ERROR = -1,
-    INIT_TYPE_NONE = 0
-    };
-
-namespace TypeSystem {
-class Builder {
-public:
-    INIT_TYPE ProcessILRecord(tagILMAP *,
-        std::vector<OriginalTR, UTCPoolAllocator<38, OriginalTR> > *,
-        std::unordered_map<unsigned int, unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int>,
-            UTCPoolAllocator<35, std::pair<unsigned int, unsigned int> > > *,
-        unsigned int &,
-        std::unordered_map<unsigned int, std::pair<int, long>, std::hash<unsigned int>, std::equal_to<unsigned int>,
-            UTCPoolAllocator<36, std::pair<unsigned int, std::pair<int, long> > > > *,
-        tagBV *, int, int &, int &, int &, tagMOD *);
+struct tagBV;
+struct tagILMAP {
+    const char *next;
+    const char *base;
+    unsigned length;
 };
+enum tagMEMPOOL { POOL_39 = 39 };
+enum INIT_TYPE { INIT_FAILED = -1 };
+
+long loread(tagILMAP *);
+short shread(tagILMAP *);
+unsigned long tiread(tagILMAP *);
+void nread(tagILMAP *, int count, char *to);
+void SbvSetBit(tagBV *, unsigned long);
+tagILMAP *ModGetPchData(tagMOD *);
+void freemem(tagMEMPOOL);
+void assert(const unsigned short *file, int line);
+#define FILE_NAME L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\typesysbuild.cpp"
+
+// getmem (memallo/getmem.cpp), which the original has inline here.
+struct pool {
+    pool *next;
+    unsigned size;
+};
+struct pool_header {
+    pool *blocks;
+    char *next;
+    unsigned left;
+    char *spare;
+    unsigned spareLeft;
+};
+class MEMALLO {
+public:
+    pool_header pools[47];
+    static pool *GetPool();
+};
+extern __declspec(thread) MEMALLO tls_8;
+void *p2malloc(unsigned size);
+
+static __forceinline char *GetMemory(unsigned pool_number, unsigned size)
+{
+    MEMALLO *m = &tls_8;
+    __assume(m != 0);
+    pool_header *h = &m->pools[pool_number];
+    size = (size + 7) & ~7u;
+    if (size <= h->spareLeft) {
+        char *p = h->spare;
+        h->spare = p + size;
+        h->spareLeft -= size;
+        return p;
+    }
+    if (size <= h->left) {
+        char *p = h->next;
+        h->next = p + size;
+        h->left -= size;
+        return p;
+    }
+    if (size > 0xff8) {
+        pool *b = (pool *)p2malloc(size + 8);
+        if (h->blocks) {
+            b->next = h->blocks->next;
+            h->blocks->next = b;
+            h->spareLeft = 0;
+        } else {
+            h->blocks = b;
+            b->next = 0;
+            h->left = 0;
+        }
+        b->size = size;
+        b++;
+        memset(b, 0, size & ~3u);
+        return (char *)b;
+    }
+    pool *b = MEMALLO::GetPool();
+    char *data = (char *)(b + 1);
+    if (0xff8 - size < h->left) {
+        b->next = h->blocks->next;
+        h->blocks->next = b;
+        h->spareLeft = b->size - size;
+        memset(data, 0, b->size & ~3u);
+        h->spare = data + size;
+        return data;
+    }
+    b->next = h->blocks;
+    h->spareLeft = h->left;
+    h->spare = h->next;
+    h->blocks = b;
+    h->next = data;
+    h->left = b->size - size;
+    memset(data, 0, b->size & ~3u);
+    h->next += size;
+    return data;
 }
 
-INIT_TYPE TypeSystem::Builder::ProcessILRecord(tagILMAP *_Ilmap,
-    std::vector<TypeSystem::OriginalTR, UTCPoolAllocator<38, TypeSystem::OriginalTR> > *,
-    std::unordered_map<unsigned int, unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int>,
-        UTCPoolAllocator<35, std::pair<unsigned int, unsigned int> > > *,
-    unsigned int &, 
-    std::unordered_map<unsigned int, std::pair<int, long>, std::hash<unsigned int>, std::equal_to<unsigned int>,
-        UTCPoolAllocator<36, std::pair<unsigned int, std::pair<int, long> > > > *,
-    tagBV *, int, int &, int &, int &, tagMOD *)
+// Numbers in the IL take one byte, or a marker and then all their bytes.
+static __forceinline unsigned short ReadShort(tagILMAP *il)
 {
-    unsigned char *_Pb = _Ilmap->pb;
-    int _Record = (signed char)*_Pb;
-    _Ilmap->pb = _Pb + 1;
-    if (_Record == 0xb)
-        {
-        int _Kind = *_Ilmap->pb;
-        _Ilmap->pb = _Ilmap->pb + 1;
-        if (_Kind != 0x80)
-            _Kind = (unsigned short)(signed char)_Kind;
+    char c = *il->next++;
+    if (c == -128) {
+        union {
+            unsigned short value;
+            char bytes[2];
+        } number;
+        number.value = 0;
+        number.bytes[0] = *il->next++;
+        number.bytes[1] = *il->next++;
+        return number.value;
+    }
+    return (unsigned short)(short)c;
+}
+static __forceinline void SkipNumber(tagILMAP *il, int size)
+{
+    if (*il->next++ == -128)
+        il->next += size;
+}
+static __forceinline void SkipIndex(tagILMAP *il)
+{
+    if (*il->next++ < 0)
+        il->next += 2;
+}
+static __forceinline void SkipConstant(tagILMAP *il)
+{
+    int type = *il->next++;
+    int size = *il->next++;
+    switch (size) {
+    case 1:
+        il->next++;
+        break;
+    case 2:
+        SkipNumber(il, 2);
+        break;
+    case 4:
+        if (type == 5)                          // floating point: always all the bytes
+            il->next += 4;
+        else
+            SkipNumber(il, 4);
+        break;
+    case 8:
+        if (type == 5)
+            il->next += 8;
+        else
+            SkipNumber(il, 8);
+        break;
+    }
+}
+
+namespace std {
+template<class _Ty, class _Alloc> class vector {
+public:
+    typedef unsigned int size_type;
+    __forceinline size_type size() const { return (_Mylast - _Myfirst); }
+    __forceinline bool empty() const { return (size() == 0); }
+    void push_back(const _Ty &);                // a call
+    __forceinline void push_back_inline(const _Ty &_Val)
+        {   // insert element at end
+        if (_Inside(&_Val))
+            {   // push back an element
+            size_type _Idx = &_Val - _Myfirst;
+            if (_Mylast == _Myend)
+                _Reserve(1);
+            construct(_Mylast, _Myfirst[_Idx]);
+            }
+        else
+            {   // push back a non-element
+            if (_Mylast == _Myend)
+                _Reserve(1);
+            if (_Mylast)
+                *_Mylast = _Val;
+            }
+        ++_Mylast;
         }
-    return INIT_TYPE_NONE;
+    __forceinline bool _Inside(const _Ty *_Ptr) const
+        { return (_Ptr < _Mylast && _Myfirst <= _Ptr); }
+    static void __stdcall construct(_Ty *, const _Ty &);
+    _Ty *_Myfirst;
+    _Ty *_Mylast;
+    _Ty *_Myend;
+protected:
+    void _Reserve(size_type);
+    };
+}
+
+namespace TypeSystem {
+#pragma pack(push, 1)
+struct TypeRecord {
+    unsigned short leaf;                        // 0x1509: LF_PRECOMP, 0x151d: LF_VFTABLE
+    unsigned start;                             // 2
+    unsigned count;                             // 6: of LF_PRECOMP
+};
+#pragma pack(pop)
+struct OriginalTR {
+    const TypeRecord *record;
+    int length;
+};
+struct PchHeader {                              // starts a precompiled header's IL
+    int field_0[10];
+    int sizes[5];                               // 28
+    int field_3c;
+    int field_40;
+    int field_44[5];
+};
+typedef std::vector<OriginalTR, UTCPoolAllocator<38, OriginalTR> > Records;
+typedef std::unordered_map<unsigned, unsigned, std::hash<unsigned>, std::equal_to<unsigned>,
+    UTCPoolAllocator<35, std::pair<unsigned, unsigned> > > TypeMap;
+typedef std::unordered_map<unsigned, std::pair<int, long>, std::hash<unsigned>, std::equal_to<unsigned>,
+    UTCPoolAllocator<36, std::pair<unsigned, std::pair<int, long> > > > VftableMap;
+
+class Builder {
+public:
+    INIT_TYPE ProcessILRecord(tagILMAP *, Records *, TypeMap *, unsigned &, VftableMap *,
+                              tagBV *, int, int &, int &, int &, tagMOD *);
+    void WalkRecordsInPCHIL(tagILMAP *, Records *, TypeMap *, unsigned &, VftableMap *,
+                            tagBV *, int &, int &, int &, tagMOD *, unsigned);
+    int ReadTypeInfo(tagILMAP *, tagMOD *, Records *, TypeMap *, VftableMap *, tagBV *, int, int);
+    void DestroyTypes();
+};
+
+// @ 0x101344e0 open 85% layout: the original is built under a profile, frame align on, with most of the switch cold; with `counts entry=1000 fill; frame align on` the frame is 8 bytes larger and `kind` stays in ebx (in memory in the original); weights for the branches were not worked out
+INIT_TYPE Builder::ProcessILRecord(tagILMAP *il, Records *records, TypeMap *types, unsigned &missing,
+    VftableMap *vftables, tagBV *seen, int inModule, int &moduleVftables, int &pchVftables, int &indexesRead,
+    tagMOD *module)
+{
+    int kind = *il->next++;
+    if (kind == 11) {                           // a type record
+        long offset = il->next - il->base;
+        unsigned short length = ReadShort(il);
+        const TypeRecord *record = (const TypeRecord *)il->next;
+        OriginalTR copy;
+        copy.record = 0;
+        copy.length = length;
+        // The original compares with LF_PRECOMP first, although LF_VFTABLE alone decides here.
+        if (record->leaf != 0x1509 && record->leaf == 0x151d) {
+            (inModule ? moduleVftables : pchVftables) = 1;
+            vftables->insert(VftableMap::value_type(missing + 0x1000 + records->size(),
+                std::pair<int, long>(inModule, offset)));
+            ++missing;
+            il->next += length;
+            return (INIT_TYPE)kind;
+        }
+        char *memory = GetMemory(38, length);
+        char *to = memory;
+        for (int i = 0; i < length; i++)
+            *to++ = *il->next++;
+        copy.record = (const TypeRecord *)memory;
+        if (records->empty() && record->leaf == 0x1509) {
+            tagILMAP *pch = ModGetPchData(module);
+            PchHeader header;
+            pch->next = pch->base;
+            nread(pch, sizeof(header), (char *)&header);
+            pch->next = pch->base + header.sizes[1] + header.sizes[3] + header.sizes[0] + header.sizes[2] + header.field_40;
+            WalkRecordsInPCHIL(pch, records, types, missing, vftables, seen, moduleVftables, pchVftables, indexesRead,
+                module, record->count);
+            return (INIT_TYPE)kind;
+        }
+        while (missing) {
+            OriginalTR none;
+            none.record = 0;
+            none.length = length;
+            records->push_back(none);
+            --missing;
+        }
+        records->push_back_inline(copy);
+        return (INIT_TYPE)kind;
+    }
+
+    switch (kind) {
+    case -1:
+    case 6:
+    case 7:
+    case 15:
+        break;
+    case 0:
+    case 25:
+        il->next++;
+        SkipIndex(il);
+        SkipNumber(il, 4);
+        break;
+    case 5:
+        SkipNumber(il, 4);
+        switch (*il->next++) {
+        case 1:
+            SkipConstant(il);
+            break;
+        case 3:
+            il->next += (unsigned short)shread(il);
+            break;
+        default:
+            assert(FILE_NAME, 0x152);
+            __assume(0);
+        }
+        break;
+    case 16:
+        while (kind != 17) {
+            il->next += 2;
+            kind = *il->next++;
+        }
+        SkipConstant(il);
+        break;
+    case 1:
+        SkipConstant(il);
+        break;
+    case 2:
+    case 18:
+    case 20:
+        il->next++;
+        SkipIndex(il);
+        SkipNumber(il, 4);
+        il->next++;
+        break;
+    case 3:
+        il->next += (unsigned short)shread(il);
+        break;
+    case 4:
+    case 12:
+        il->next++;
+        break;
+    case 8:
+    case 10:
+    case 22:
+        SkipNumber(il, 4);
+        break;
+    case 9:
+        il->next++;
+        SkipIndex(il);
+        break;
+    case 19: {                                  // a part of the precompiled header's IL
+        long offset = loread(il);
+        tagILMAP *pch = ModGetPchData(module);
+        pch->next = pch->base + offset;
+        ProcessILRecord(pch, records, types, missing, vftables, seen, 0, moduleVftables, pchVftables, indexesRead,
+            module);
+        break;
+    }
+    case 21:                                    // the end: which types are used
+        if (!indexesRead || !ReadTypeInfo(il, module, records, types, vftables, seen, moduleVftables, pchVftables)) {
+            DestroyTypes();
+            freemem(POOL_39);
+            return INIT_FAILED;
+        }
+        break;
+    case 24:
+        for (int i = 0, n = loread(il); i < n; i++)
+            SbvSetBit(seen, tiread(il));
+        indexesRead = 1;
+        break;
+    default:
+        assert(FILE_NAME, 0x20f);
+        __assume(0);
+    }
+    return (INIT_TYPE)kind;
+}
 }
