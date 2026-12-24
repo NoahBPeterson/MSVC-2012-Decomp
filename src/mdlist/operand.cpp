@@ -74,43 +74,46 @@ static __forceinline void printOffsetPrefix()
         tls_1a0.column += LiPrint(g_10028680);
 }
 
-static __forceinline const char *indexName(Tuple *index)
+static __forceinline unsigned indexNumber(Tuple *index)
 {
     tagSYM *reg = index->reg;
     const TupleType &type = index->type;
     if (TupleType::EquivType(type, g_103e7370) ||
         TupleType::EquivType(type, g_103e736c) ||
         TupleType::EquivType(type, g_103e7368) || shortVector(type))
-        return RegName[reg->reg];
-    return RegName[reg->base->reg];
+        return reg->reg;
+    return reg->base->reg;
 }
 
-static __forceinline void printScale(Tuple *o)
+static __forceinline void printScale(Tuple *o, int &column)
 {
     unsigned shift = o->operandFlags & 15;
-    if (shift)
-        tls_1a0.column += LiPrint(g_1002d63c, 1 << shift);
+    if (shift > 0)
+        column += LiPrint(g_1002d63c, 1 << shift);
 }
 
-static __forceinline void finishAddress(Tuple *o, long offset, int n)
+static __forceinline void finishAddress(Tuple *o, long offset, int n, int &column)
 {
     tagSYM *sym = o->indirectSym;
     if (sym)
         offset += sym->offset - sym->base->offset;
     MdPrintOffset(offset, n);
-    tls_1a0.column += LiPrint(g_1002bb3c);
+    column += LiPrint(g_1002bb3c);
 }
 
-// @ 0x10252030 open 80% regalloc: TLS base, displacement and register type checks differ
+// @ 0x10252030 open 83% regalloc: case 0x504 holds its value in eax instead of ecx, so the TLS reads are not hoisted; column address by add instead of lea, and case 0x4fe has it in esi, so its tail is not merged. check.py says layout only because it stops at the first unused entry of the jump table
 void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
 {
+    int *column;
     MdPrintPrefix(t, o, n);
     switch (o->opcode) {
     case 0x4fb: {
         tagSYM *reg = o->reg;
         unsigned number = reg->reg;
-        TupleType type = tls_1a0.registers[number].type;
-        if (type.BaseType() == 5 || shortVector(type))
+        if (tls_1a0.registers[number].type.BaseType() == 5 ||
+            (tls_1a0.registers[number].type.BaseType() == 12 && ((unsigned short)tls_1a0.registers[number].type.bits & 0xfff) <= 16) ||
+            (tls_1a0.registers[number].type.BaseType() == 13 && ((unsigned short)tls_1a0.registers[number].type.bits & 0xfff) <= 16) ||
+            (tls_1a0.registers[number].type.BaseType() == 14 && ((unsigned short)tls_1a0.registers[number].type.bits & 0xfff) <= 16))
             number = MscGetCorrespondingXMMRegister(reg, 0)->reg;
         tls_1a0.column += LiPrint(RegName[number]);
         break;
@@ -123,16 +126,17 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
             tls_1a0.column += LiPrint(g_1003f1c4, o->field_28);
         break;
     case 0x504:
-        if (!o->indirectSym) {
-            if (!(o->operandFlags & 0x1c00))
-                tls_1a0.column += LiPrint(g_1003f184);
-            if (o->src)
-                tls_1a0.column += LiPrint(g_1003a660, o->src->field_28, o->src->field_2c);
-            else
-                tls_1a0.column += LiPrint(g_1003f1c4, o->field_38);
-        } else {
+        if (o->indirectSym) {
             LiPrintBeSym(o->indirectSym);
             MdPrintOffset(o->field_38, n);
+        } else {
+            if (!(o->operandFlags & 0x1c00))
+                tls_1a0.column += LiPrint(g_1003f184);
+            Tuple *value = o->src;
+            if (!value)
+                tls_1a0.column += LiPrint(g_1003f1c4, o->field_38);
+            else
+                tls_1a0.column += LiPrint(g_1003a660, value->field_28, value->field_2c);
         }
         break;
     case 0x4fd:
@@ -157,33 +161,38 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
         LiPrintFeSym((tagSYMBOL *)o->sym);
         break;
     case 0x4ff:
-    case 0x501:
+    case 0x501: {
         LiPrintBeSym(o->indirectSym);
-        tls_1a0.column += LiPrint(g_1002bb38);
+        column = &tls_1a0.column;
+        *column += LiPrint(g_1002bb38);
         if (o->opcode == 0x4ff) {
-            tls_1a0.column += LiPrint(g_10028320, RegName[o->src->reg->base->reg]);
-            tls_1a0.column += LiPrint(g_1003f190, indexName(o->dst));
+            *column += LiPrint(g_10028320, RegName[o->src->reg->base->reg]);
+            *column += LiPrint(g_1003f190, RegName[indexNumber(o->dst)]);
         } else {
-            tls_1a0.column += LiPrint(g_10028320, indexName(o->dst));
+            *column += LiPrint(g_10028320, RegName[indexNumber(o->dst)]);
         }
-        printScale(o);
-        finishAddress(o, o->field_38, n);
+        printScale(o, *column);
+        finishAddress(o, o->field_38, n, *column);
         break;
-    case 0x4fe:
+    }
+    case 0x4fe: {
         LiPrintBeSym(o->indirectSym);
-        tls_1a0.column += LiPrint(g_1003f194, RegName[o->src->reg->base->reg]);
-        finishAddress(o, o->field_38, n);
+        column = &tls_1a0.column;
+        *column += LiPrint(g_1003f194, RegName[o->src->reg->base->reg]);
+        finishAddress(o, o->field_38, n, *column);
         break;
+    }
     case 0x500: {
         long offset;
         tagSYM *base = get_local_base_reg(o, &offset);
         LiPrintBeSym(o->indirectSym);
-        tls_1a0.column += LiPrint(g_1002bb38);
-        tls_1a0.column += LiPrint(g_10028320, RegName[base->reg]);
-        long displacement = offset - o->indirectSym->offset;
-        tls_1a0.column += LiPrint(g_1003f190, indexName(o->dst));
-        printScale(o);
-        finishAddress(o, displacement, n);
+        column = &tls_1a0.column;
+        *column += LiPrint(g_1002bb38);
+        *column += LiPrint(g_10028320, RegName[base->reg]);
+        offset -= o->indirectSym->offset;
+        *column += LiPrint(g_1003f190, RegName[indexNumber(o->dst)]);
+        printScale(o, *column);
+        finishAddress(o, offset, n, *column);
         break;
     }
     case 0x4fc: {

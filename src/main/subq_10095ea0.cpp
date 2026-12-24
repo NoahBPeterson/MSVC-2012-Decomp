@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x10095ea0 open 89%
+// @ 0x10095ea0 forced 0,1,2,3,5,6,7,11,4,8,9,10; frame align on
 // std::map<tagSYMBOL *, std::pair<_LARGE_INTEGER, _LARGE_INTEGER>, std::less<tagSYMBOL *>,
 //     UTCPoolAllocator<48, std::pair<tagSYMBOL *, std::pair<_LARGE_INTEGER, _LARGE_INTEGER> > > >::operator[]
 // from main.obj. The timing map of the compiler, keyed by symbol. operator[] is written
@@ -66,7 +66,8 @@ TimingMap::operator[](tagSYMBOL *const &_Keyval)
         _Color(_Newnode) = _Red;
         _Isnil(_Newnode) = false;
         ::new ((void *)&_Myval(_Newnode)) value_type(_Key, mapped_type());
-        _Where = _Insert_hint(_Where, _Myval(_Newnode), _Newnode);
+        iterator _Inserted = _Insert_hint(_Where, _Myval(_Newnode), _Newnode);
+        _Where = _Inserted;
         }
     return ((*_Where).second);
 }
