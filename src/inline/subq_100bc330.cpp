@@ -71,10 +71,10 @@ struct SymbolMap {
 
     __forceinline tagMAPENTRY *GetEntry(tagSYMBOL *symbol)
     {
-        for (tagMAPENTRY *entry = buckets[symbol->field_28 & 0x3ff]; entry; entry = entry->next)
-            if (entry->symbol == symbol)
-                return entry;
-        return 0;
+        tagMAPENTRY *entry = buckets[symbol->field_28 & 0x3ff];
+        while (entry && entry->symbol != symbol)
+            entry = entry->next;
+        return entry;
     }
     __forceinline int GetIsExpanding(tagSYMBOL *symbol)
     {
@@ -103,11 +103,13 @@ struct ThreadState {
 };
 
 extern "C" unsigned long __readfsdword(unsigned long offset);
-extern int tls_index;
+extern "C" int _tls_index;
 
 static __forceinline ThreadState *State()
 {
-    ThreadState *state = (ThreadState *)((void **)__readfsdword(0x2c))[tls_index];
+    int index = _tls_index;
+    _ReadWriteBarrier();
+    ThreadState *state = (ThreadState *)((void **)__readfsdword(0x2c))[index];
     __assume(state != 0);
     return state;
 }
@@ -147,7 +149,10 @@ static __forceinline int InModule(ThreadState *state)
 
 void __fastcall PogoInlineWarn(tagFUNC *f, Tuple *t, char *msg);
 int __fastcall SSGetIsExpanding(tagSYMBOL *sym);
-unsigned char __fastcall IsReadDeterministic(tagSYMBOL *sym);
+class BottomUpInformation {
+public:
+    static bool __fastcall IsReadDeterministic(tagSYMBOL *sym);
+};
 unsigned short *__fastcall und_namew(tagSYMBOL *sym, int flags);
 unsigned short *__fastcall GetDPCallSiteInfoStr();
 void __cdecl error(int number, ...);
@@ -156,9 +161,9 @@ extern char g_10028148[];
 
 static __forceinline unsigned KindMask(Tuple *leaf)
 {
-    unsigned mask = (1u << leaf->kind) & 6;
-    if (!mask)
-        return 0;
+    unsigned char kind = leaf->kind;
+    unsigned mask = (1u << kind) & 6;
+    __assume(mask <= 6);
     return mask;
 }
 static __forceinline unsigned char HasSummary(ThreadState *state, tagSYMBOL *callee)
@@ -185,7 +190,7 @@ static __forceinline int TakesIntrinsicResult(Tuple *call)
     return 0;
 }
 
-// @ 0x100bc330 open 90% regalloc: whole body. 94% with counts entry=1000 fill, speed off, frame align pad and the callee's unread second argument (conv dead=1): the registers around the 0x21e test are left
+// @ 0x100bc330 forced 0,1,2,3,10,21,22,23,46,12,14,15,18,28,19,31,32,33,34,40,35,36,37,47,48,50,51,53,30,55,5,44,45,39,4,20,38,13,11,59,60,54/6,7,8,9,24,26,41,42,64,65,43,61,62,63,69,70,74,75,76,27,25~,16,17,29,58,56,57,49,71,72,73,52,66,67,68,77,78,79,80,81; lines docs/forced/100bc330.txt
 int __fastcall InlCallTupleIsCandidate(Tuple *call, tagFUNC *func, int a3, int flags, int a5)
 {
     Tuple *target = call->src;
@@ -224,21 +229,18 @@ int __fastcall InlCallTupleIsCandidate(Tuple *call, tagFUNC *func, int a3, int f
     if (a3 && (callee->field_5c & 0x100))
         return 0;
 
-    if (!(callee->field_5c & 0x2000) && (callee->field_5c & 0x200) && state->field_dcf4 && !FWvmSafe.value) {
+    unsigned forced = callee->field_5c & 0x2000;
+    if (!forced && (callee->field_5c & 0x200) && state->field_dcf4 && !FWvmSafe.value) {
         if (state->field_1073c == 2)
             PogoInlineWarn(func, call, g_10028148);
         return 0;
     }
     if (state->field_1073c == 2 && !PogoIsNormalInlinee(call))
         return 1;
-    if (!state->field_dd08 && callee->field_60 >= MaxInlineeSize.value && !(callee->field_5c & 0x2000)) {
-        if (!state->field_dcf4 || !callee->cg)
-            return 0;
-        if (!IsReadDeterministic(callee) && !NoCodeGenPass.value)
-            return 0;
-        if (SSGetIsExpanding(callee))
-            return 0;
-    }
+    if (!state->field_dd08 && callee->field_60 >= MaxInlineeSize.value && !forced &&
+        (!state->field_dcf4 || !callee->cg ||
+         (!BottomUpInformation::IsReadDeterministic(callee) && !NoCodeGenPass.value) || SSGetIsExpanding(callee)))
+        return 0;
     if (!state->field_dcf4 && !(callee->field_5c & 0x2080))
         return 0;
     return 1;
