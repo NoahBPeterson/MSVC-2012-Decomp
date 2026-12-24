@@ -1,59 +1,72 @@
-// Folding an address computation into a memory reference.
-#include "peeps.h"
+// Folding an address computation into the memory references that use it.
+#include "peep_types.h"
 
-extern int SymExtractOpcode[];
-
-// @ 0x10080760 open layout: the original moves a rare failure path into the cold area; the plain build leaves it in
-// the hot block order, which changes both the branch polarity and the register assignment.
-int __fastcall PpAddrFold(Tuple *t)
+// When a register that holds a symbol's address is only used to address memory, name the symbol in those references
+// and drop the instruction.
+// @ 0x10080760 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,41,55,42,43,44,46,47,48,49,50,51,52,53,54~,38,39,40,19,18,20,25,26,21,22,23,27,37,28,29,30,31,45,33,34,35,36~,24,32/16,17~; speed off; counts entry=100000 bi@97.0=0:0:0 fill; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg uses eax; reg mem ecx; copyprop L21#1 off
+int PpAddrFold(Tuple *t)
 {
-    if (t->opcode == 0x13b) {
-        Tuple *src = (Tuple *)t->src;
-        if (src->kind != 3)
-            return 0;
-    } else if (t->opcode != 0x114) {
+    if (t->opcode != 0x13b && t->opcode != 0x114)
         return 0;
-    }
-
-    Tuple *dst = (Tuple *)t->dst;
-    if (dst->kind != 1 || dst->reg)
+    Tuple *src = t->src;
+    if (src->kind != KIND_SYM)
         return 0;
-    tagSYM *sym = (tagSYM *)dst->sym;
-    if (sym->byte_8 != 3 || !sym->field_c || sym->field_c->field_10)
+    Tuple *dst = t->dst;
+    if (dst->kind != KIND_REG || dst->reg)
         return 0;
-    int count = sym->field_44;
-    if (!count || sym->field_40 != 1)
+    tagSYM *sym = dst->sym;
+    if (sym->kind != 3 || sym->base->field_10)
+        return 0;
+    int uses = sym->uses;
+    if (!uses || sym->defs != 1)
         return 0;
 
-    Tuple *use = (Tuple *)sym->field_3c;
-    if (!use)
-        return 0;
-    Tuple *newsym = 0;
-    while (use) {
+    Tuple *parent;
+    int left = uses;
+    Tuple *user = sym->use;
+    Tuple *use = user;
+    for (; use && left > 0; use = use->prev) {
         if (!(use->flags & 1))
-            break;
-        Tuple *found = (Tuple *)FindSrcSym(use, sym);
-        if (!found)
-            return 0;
-        if (count-- <= 0)
-            return 0;
-        if (!(((Tuple *)found)->flags & 0x80))
-            return 0;
-        Tuple *mem = (Tuple *)FindMemRef(use, found, 0);
-        if (!mem || mem->kind != 6 || mem->opcode != 0x4fe || mem->field_2c || mem->field_38 < 0)
-            return 0;
-
-        tagSYM *equiv = (tagSYM *)SymMakeEquiv(mem->sym, mem->type, mem->field_38, (void *)mem->field_28);
-        unsigned long op = (unsigned long)SymExtractOpcode[((tagSYM *)mem->sym)->byte_8];
-        newsym = (Tuple *)MakeSym(op, mem->type, equiv);
-        if (((tagSYM *)newsym->sym)->field_1c & 0x100)
-            ((tagSYM *)newsym->sym)->field_1c |= 0x100;
-        ReplaceSrc(use, found, newsym, 0);
-        use = (Tuple *)use->next;
+            continue;
+        for (Tuple *leaf = Tuple::FindSrcSym(use, sym); leaf;) {
+            left--;
+            if (leaf->operandFlags & 0x80) {
+                Tuple *mem = Tuple::FindMemRef(use, leaf, &parent);
+                if (mem->kind != KIND_INDIR || mem->opcode != 0x4fe || mem->field_2c || mem->offset < 0)
+                    return 0;
+            } else {
+                return 0;
+            }
+            for (leaf = leaf->next; leaf; leaf = leaf->next)
+                if (leaf->kind == KIND_REG && leaf->sym == sym)
+                    break;
+        }
     }
+    if (left > 0)
+        return 0;
 
-    if (newsym)
-        ReplaceDst(t, t->dst, newsym, 0);
-    Remove(t);
+    tagSYM *target = src->sym;
+    for (; uses > 0; user = user->prev) {
+        if (!(user->flags & 1))
+            continue;
+        for (Tuple *leaf = Tuple::FindSrcSym(user, sym); leaf;) {
+            uses--;
+            Tuple *mem = Tuple::FindMemRef(user, leaf, &parent);
+            TupleType type = mem->type;
+            tagSYM *part = SymMakeEquiv(target, type, type.bits & 0xfff, mem->offset);
+            Tuple *by = Tuple::MakeSym(SymExtractOpcode[target->kind], type, part);
+            if (mem->operandFlags & 0x100)
+                by->operandFlags |= 0x100;
+            Tuple *next = leaf->next;
+            if (parent == user->dst)
+                Tuple::ReplaceDst(user, mem, by);
+            else
+                Tuple::ReplaceSrc(user, mem, by);
+            for (leaf = next; leaf; leaf = leaf->next)
+                if (leaf->kind == KIND_REG && leaf->sym == sym)
+                    break;
+        }
+    }
+    Tuple::Remove(t, 0);
     return 1;
 }

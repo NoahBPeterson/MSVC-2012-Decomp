@@ -1,7 +1,6 @@
-// @ 0x1017e4c0 open 85% frame: original aligns ESP to eight (frame align on) and the profile moved the dtor-run blocks to the cold area; the 2005-based reconstruction also differs in the moveEh case set
-// PtInlDeleteBlock(tagFUNC *, tagBLOCK *, Tuple **, int) from ptinl.obj, reconstructed
-// from the 2005 reference (MSVC-2005-Decomp/c2/ptinl.c) with the 2012 opcode numbers
-// read off the listing.
+// @ 0x1017e4c0 forced 0,1,2,5,8,33,34,6,7,3,4,25,32,9,10,11,12,13,14,15,16,31,26/17,18,19,20,23,21,22,24,27,28,29,30; frame align on
+// PtInlDeleteBlock: deletes a block of a partial inlinee, moving what has to survive before the end of the block in
+// front of it. Tuples 0x598 and 0x599 open and close a scope; `pending` keeps the open ones across blocks.
 #include "tuple.h"
 
 struct tagFUNC;
@@ -14,57 +13,52 @@ struct tagBLOCK {
 };
 void FgDeleteBlockAndTuples(tagFUNC *, tagBLOCK *);
 
-void __fastcall PtInlDeleteBlock(tagFUNC *f, tagBLOCK *blk, Tuple **pending, int moveEh)
+void PtInlDeleteBlock(tagFUNC *f, tagBLOCK *blk, Tuple **pending, int moveEh)
 {
+    Tuple *stack = *pending;
     Tuple *end = blk->last;
     Tuple *t = blk->first->next;
-    Tuple *stack = *pending;
-    tagBLOCK *prev = blk->prev;
 
     while (t != end) {
         Tuple *next = t->next;
         unsigned op = t->opcode;
-        if (op == 0x599) {                  // block start: push
+        if (op == 0x598) {                  // push
             Tuple::Unlink(t);
             t->next = stack;
             stack = t;
-        } else if (op == 0x598) {            // block end: pop, or move before the previous block
-            if (stack == 0) {
-                Tuple::Unlink(t);
-                Tuple::MoveBefore(prev->last, t);
-            } else {
-                Tuple *s = stack->next;
+        } else if (op == 0x599) {           // pop, or move before the previous block's end
+            if (stack) {
+                Tuple *rest = stack->next;
                 Tuple::Free(stack);
-                stack = s;
+                stack = rest;
+            } else {
+                Tuple::MoveBefore(blk->prev->last, t);
             }
-        } else if (moveEh != 0) {
-            if (op == 0x57a || op == 0x581 || op == 0x57c || op == 0x5a7 || op == 0x5a8) {
-                Tuple::Unlink(t);
-                Tuple::MoveBefore(prev->last, t);
-            } else if (op == 0x579) {
-                if (t->src != 0) {
-                    Tuple::ReplaceSrc(t, t->src, Tuple::MakeIntConst(t->src->type, 0));
-                    if (t->dst != 0)
+        } else if (moveEh) {
+            if (op == 0x57a || op == 0x579 || op == 0x581 || op == 0x57c || op == 0x5a7 || op == 0x5a8) {
+                if (op == 0x579) {
+                    if (t->src)
+                        Tuple::ReplaceSrc(t, t->src, Tuple::MakeIntConst(t->src->type, 0));
+                    if (t->dst)
                         Tuple::RemoveDst(t, t->dst);
                 }
-            } else if (op == 0x57b) {        // run of dtor actions: move them, stop at 0x57c
-                Tuple *m = t;
-                int hitEnd = 0;
-                while (m != 0) {
-                    Tuple *nx = m->next;
-                    if (m == blk->last)
-                        hitEnd = 1;
-                    if (m->kind != 0x19)
-                        Tuple::MoveBefore(prev->last, m);
-                    if (m->opcode == 0x57c) {
-                        next = nx;
-                        break;
+                Tuple::MoveBefore(blk->prev->last, t);
+            } else if (op == 0x57b) {       // a run of destructor actions: move all of it, up to its 0x57c
+                int reachedEnd = 0;
+                do {
+                    Tuple *following = t->next;
+                    if (t == blk->last)
+                        reachedEnd = 1;
+                    if (t->kind != 0x19) {
+                        Tuple::MoveBefore(blk->prev->last, t);
+                        if (t->opcode == 0x57c) {
+                            next = following;
+                            break;
+                        }
                     }
-                    m = nx;
-                }
-                if (m == 0)
-                    next = 0;
-                if (hitEnd)
+                    t = following;
+                } while (t);
+                if (reachedEnd)
                     break;
             }
         }

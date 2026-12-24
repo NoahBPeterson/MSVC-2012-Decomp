@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x10134d00 open 87% layout: profile moved the _Inside arm to the cold area and merged the two _Reserve/construct tails; forcing the block order plus ftail/headmerge off did not reproduce it byte-exactly
+// @ 0x10134d00 forced 0,4,6,7,5/1,2,3; frame align pad; ftail L7 off
 // std::vector<TypeSystem::Vftable *, UTCPoolAllocator<34, TypeSystem::Vftable *> >::push_back(T *const &)
 // from typeSysBuild.obj. The std pieces are declared by hand so the calls keep the
 // original's ICF-folded names: vector<unsigned long, UTCPoolAllocator<4, ...> >::_Inside,
@@ -56,11 +56,10 @@ void Vftables::push_back(Vftable *const &_Val)
         if (_Mylast == _Myend)
             _Reserve(1);
         ((std::allocator<unsigned int> *)&_Alval)->construct((unsigned int *)_Mylast, (const unsigned int &)_Myfirst[_Idx]);
-        ++_Mylast;
     } else {
         if (_Mylast == _Myend)
             _Reserve(1);
         ((std::allocator<unsigned int> *)&_Alval)->construct((unsigned int *)_Mylast, (const unsigned int &)_Val);
-        ++_Mylast;
     }
+    ++_Mylast;
 }

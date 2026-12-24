@@ -286,6 +286,7 @@ p2dpc/library_vector.cpp  ?_Xlen@?$vector@_NV?$allocator@_N@std@@@std@@QBEXXZ  1
 p2dpc/library_map_ltcg.cpp  ?allocate@?$UTCPoolAllocator@$0A@U?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@std@@@@QBEPAU?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@std@@I@Z  1023acd0  ltcg
 p2dpc/library_regex_ltcg.cpp  ?compare@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEHABV12@@Z  1023ae90  ltcg
 p2dpc/library_regex_ltcg.cpp  ?compare@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEHIIPBDI@Z  1023aeb0  ltcg
+p2dpc/subq_1023af00.cpp  ?compare@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEHPBD@Z  1023af00  ltcg /Ob0
 p2dpc/subq_1023af50.cpp  ?construct@?$allocator@U_Loop_vals_t@std@@@std@@QAEXPAU_Loop_vals_t@2@@Z  1023af50
 p2dpc/library_regex.cpp  ?do_compare@?$collate@D@std@@MBEHPBD000@Z  1023b030
 p2dpc/library_regex.cpp  ?do_hash@?$collate@D@std@@MBEJPBD0@Z  1023b070

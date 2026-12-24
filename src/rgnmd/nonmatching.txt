@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10115060  open  53% other: no 2005 reference; the tuple/type-class walk and the init-record field meanings are only structurally reconstructed from the listing, and the two symbol-emission blocks are approximated. Control flow of the original (strided arrays, 0x14-byte state table) is partly recovered.
-10115390  open  43% other: the init-node chain builder is only structurally reconstructed; the exact branch order, node field offsets and the deferred-symbol paths were not recovered from the listing 43%
+10115060  open  89%
 1011a8b0  open  81% regalloc: frame align on and four reg lines help; left are the function pointer that the original copies (mov ecx, eax) before each save and restore, the registers of the unlinking, and the block order; accessors, volatile, casts, barriers and cse/copyprop off do not give the copy
 101b3c50  open  18% other: only the hot path (field_48 0xd7/0xd9 dispatch, GetRegion kind 4/6 arm, MakeSym/MakeUnary/set_region/SymSetSyDef) is present; 734 of 926 bytes are cold and the region-kind arms were not reconstructed.
