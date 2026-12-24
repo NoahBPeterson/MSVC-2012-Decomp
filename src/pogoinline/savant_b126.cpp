@@ -35,15 +35,18 @@ extern "C" unsigned long __readfsdword(unsigned long);
 long __fastcall coff_sectid(tagSYMBOL *);
 void __fastcall coff_fixup(unsigned long, tagSYMBOL *, unsigned short);
 
-// Not in the figure. Closer to the original under forcing, but 92% plain (fs:[0x2c] is a symbol there): read the block
-// as `CoffTls *state = &tls_0.state` (`state` at offset 8 of `tls_0`, so a member of PogoInlineTls below) in an inline
-// `InWorker()` returning `state && state->field_6e4`, called for all six tests. With `reg off esi; reg state#1 edi;
-// recalc k0#4 off; reg k0 ecx; order 14 3 < 2` only one instruction is then out of place (10 bytes differ): the original
-// clears ecx for the third test before it loads the state, that build after the test of the state's address. That form
-// also needs `class AccessControlled` and `class ValidateNoWorkerWrite`, which the header declares struct (#define them
-// away around the include). The clear stayed behind the test with every spelling of the helper and every recalc, prio
-// and reg line of the constant 0. `off += N` between the calls gives off=esi and index=edi with no force, but adds `add`s.
-// @ 0x101b63a0 open 93% regalloc: off and the TLS index take each other's registers (original: off esi, index/state edi); also the original compares the third test with a cleared ecx
+// The original clears ecx before it reads the state for the third test, and compares with it: probably the first value of a
+// local, not the constant of the compare. Tried and not kept: `DATABUF *target = 0;` set to `buf` by one test of the state and
+// used after a second, which c2 folds into the first. It gives the clear where the original has it, but leaves a test the
+// original does not have (317 bytes; the original has 310, this body 312). A flag, or `target` tested or set inside the
+// branch, loses the clear.
+// Nearer under forcing, but lower in the figure (it counts fs:[0x2c] as different there): the state read as `&tls_0.state`
+// (`state` at offset 8 of `tls_0`, a member of PogoInlineTls below) in all tests, with that `target`. With `reg off esi;
+// reg state#1 edi` every register and the clear are then right, the size is the original's, and three places are left
+// (18 bytes): how the third state address is formed (lea or add), its field read into eax and tested instead of compared
+// with ecx, and the last lea one place early. That form needs `class AccessControlled` and `class ValidateNoWorkerWrite`,
+// which the header declares struct.
+// @ 0x101b63a0 open 93% regalloc: off and the TLS index take each other's registers (original: off esi, index/state edi); also the original compares the third test with a cleared ecx, which is probably the first value of a local
 void __fastcall coff_fix2faroffsets48(unsigned long off, tagSYMBOL *sym1, tagSYMBOL *sym2, DATABUF *buf)
 {
     CoffSymbolView *s1 = (CoffSymbolView *)sym1;
