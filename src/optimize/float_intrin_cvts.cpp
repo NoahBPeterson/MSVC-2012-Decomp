@@ -2,6 +2,8 @@
 // becomes the float intrinsic on the floats.
 // build: ltcg
 #include "accessors.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 class Tuple;
 
@@ -74,7 +76,7 @@ static __forceinline int IsReg(const Tuple *t)
 
 enum { OP_CVT_DOUBLE = 0x514, OP_CVT_SINGLE = 0x510 };
 
-// @ 0x101dd6a0 open 90% regalloc: left are the late register pushes (shrinkwrap:off removes them), eax for ecx after FindUse (reg forces it), the first loop's compare (the original loads the operand's type and compares the global in memory; ours the reverse) and the order of two loads before the second MapOpcode store
+// @ 0x101dd6a0 forced frame align pad; reg _leaf$1 edi; reg ?g_103e81fc@@3PAVTupleType@@A$1 ecx; reg t415 ecx
 void OptEliminateFloatIntrinCvts(Tuple *t)
 {
     unsigned short num = OptDemotedIntrinsicNum(t);
@@ -88,6 +90,9 @@ void OptEliminateFloatIntrinCvts(Tuple *t)
         Tuple *cvt = Read_def(Read_sym(operand));
         if (cvt->opcode != OP_CVT_DOUBLE || cvt->src->type.bits != g_103e81fc[0].bits)
             return;
+        // No code. Without it c2 takes the type for the same in every round and loads it into a register for the
+        // compare; the original compares with it in memory.
+        _ReadWriteBarrier();
     }
     Tuple *result = t->dst;
     if (!result || !IsReg(result) || !Read_def(Read_sym(result)))
@@ -99,7 +104,9 @@ void OptEliminateFloatIntrinCvts(Tuple *t)
     result->type = g_103e81fc[0];
     result->sym->type = g_103e81fc[0];
     result->sym->width = 4;
-    use->type = g_103e81fc[0];
+    Tuple *user = use;
+    _ReadWriteBarrier();                                // the original reads `use` before the type
+    user->type = g_103e81fc[0];
     narrow->opcode = MapOpcode(OP_CVT_SINGLE);
     t->type = g_103e81fc[0];
     t->intrinsic = num;
