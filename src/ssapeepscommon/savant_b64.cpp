@@ -106,8 +106,6 @@ Tuple *__fastcall PpSsaDefInRange(Tuple *, Tuple *, Tuple *);
 void __fastcall PpSsaTupReplaceSrc(Tuple *, Tuple *, Tuple *);
 tagSYM *__fastcall RegGetSubRegIfCan(tagSYM *, int, int);
 
-// The kind tests keep their mask in a value: the compiler then leaves the
-// `shl`/`and` pair alone instead of turning it into a `test` (docs/codegen.md).
 // Fields are read through accessors that assert the pointer: the originals load them again at each use.
 #define READER(type, name, owner, field) \
     __forceinline type name(owner *p) { __assume(p != 0); return p->field; }
@@ -132,10 +130,12 @@ __forceinline SsaDefUses *UsesOf(unsigned def)
 __forceinline SsaDefUses *UsesAgain(unsigned def) { return &(*(SsaDefUses *volatile *)&tls_114cc)[def]; }
 // Fields the original loads once more although it has them already.
 template<class T> __forceinline T Again(const T &field) { return *(const volatile T *)&field; }
-// The first setting at +0x35c of the options block.
+// The word at +0x35c of the options block is 1.
 __forceinline bool SettingIsOne() { unsigned short v = *(unsigned short *)(tls_850 + 0x35c); return v == 1; }
 __forceinline tagSYM *Flags() { return (tagSYM *)(tls_113f4 + 0x89e4); }
 
+// The kind tests keep their mask in a value: the compiler then leaves the
+// `shl`/`and` pair alone instead of turning it into a `test` (docs/codegen.md).
 __forceinline int Reg12Mask(unsigned char kind)
 {
     int mask = (1 << kind) & 6;
@@ -447,7 +447,7 @@ __forceinline void NarrowDef(Tuple *def, Tuple *use, TupleType type)
     def->opcode = MapOpcode(0x13b);
 }
 
-// @ 0x1007ec40 open 93% regalloc: the source now has the original's loads and calls; left: the original keeps 1 in a frame slot from the start and passes the align argument of Init as dead
+// @ 0x1007ec40 open 93% regalloc: the source now has the original's loads and calls; left: the original keeps 1 in a frame slot from the start and passes the align argument of Init as dead (conv:?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z=dead=2 gives the push ecx); fit does not prove it
 int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
 {
     Tuple *src1 = t->src;
