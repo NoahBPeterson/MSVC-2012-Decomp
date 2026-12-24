@@ -1,4 +1,4 @@
-// Three functions of the metadata/flow side of the compiler, from oograph.obj, warn.obj and sym.obj.
+// Two functions, from oograph.obj and sym.obj.
 // build: ltcg /GS
 #include "tuple.h"
 #include "flowblocks.h"
@@ -164,13 +164,13 @@ struct tagSYMFUNC {
     signed char field_55;           // +0x55
     char field_56[2];
 };
-// The thread's state. The link of this file gives the variable the offset 0xa0, so the struct starts there and the
+// The thread's state. The link of this file gives the variable the offset 0x90, so the struct starts there and the
 // padding puts the member where the original has it.
 struct ThreadState {
-    char field_a0[0xdccc - 0xa0];
+    char field_90[0xdccc - 0x90];
     tagSYMFUNC *field_dccc;         // +0xdccc
 };
-extern __declspec(thread) ThreadState tls_a0;
+extern __declspec(thread) ThreadState tls_90;
 
 // Small accessors that check their pointer (an __assume in the release build).
 static __forceinline long OffsetOf(tagSYMBOL *s) { __assume(s != 0); return s->offset; }
@@ -224,7 +224,7 @@ int __fastcall SymCmpSym(tagSYM *a, tagSYM *b)
         unsigned long ao, bo;
         ao = OffsetFromRoot(a);
         bo = OffsetFromRoot(b);
-        tagSYMFUNC *func = tls_a0.field_dccc;
+        tagSYMFUNC *func = tls_90.field_dccc;
         ao += a->storage == 5 ? func->field_55 : func->field_54;
         bo += b->storage == 5 ? func->field_55 : func->field_54;
         if (ao == bo)
@@ -236,71 +236,4 @@ int __fastcall SymCmpSym(tagSYM *a, tagSYM *b)
     if (a->root->symbol->field_28 != b->root->symbol->field_28)
         return (unsigned long)a->root->symbol->field_28 >= (unsigned long)b->root->symbol->field_28 ? 1 : -1;
     return 0;
-}
-
-void Tuple::InsertBefore(Tuple *where, Tuple *t)
-{
-    t->prev = where->prev;
-    where->prev = t;
-    t->next = where;
-    t->prev->next = t;
-}
-
-void Tuple::InsertAfter(Tuple *where, Tuple *t)
-{
-    t->next = where->next;
-    where->next = t;
-    t->prev = where;
-    t->next->prev = t;
-}
-
-// Put the matching pragma pair around a warning-related tuple: a 0x5a4 before a 0x5a3 after while one
-// 0x5a3 is open, a 0x5a8/0x5a7 pair while one 0x5a7 is open, and a 0x5ae pair while one 0x5ae with a
-// non-zero field_28 is open.
-// @ 0x100977a0 open 51% inline: the original inlines MakePragma and InsertBefore/InsertAfter at the first pragma pair (and the counters then live in memory), it lowers the switch to a jump table, and the profile moves the 0x5ae case to a cold piece
-void __fastcall WrnInsertWarnPragmas(tagFUNC *func)
-{
-    Tuple *end = func->graph->last->last;
-    int warnDepth = 0, otherDepth = 0, last = 0;
-    Tuple *next;
-    for (Tuple *t = func->graph->first->marker->next; t != end; t = next) {
-        next = t->next;
-        switch (t->opcode) {
-        case 0x5a3:
-            ++warnDepth;
-            break;
-        case 0x5a4:
-            warnDepth = 0;
-            break;
-        case 0x5a7:
-            ++otherDepth;
-            break;
-        case 0x5a8:
-            otherDepth = 0;
-            break;
-        case 0x5ae:
-            if (t->field_28)
-                ++last;
-            else
-                last = 0;
-            break;
-        default:
-            if (!((1u << t->kind) & 0xa0000) && t->kind != 0x1a)
-                break;
-            if (warnDepth == 1) {
-                Tuple::InsertBefore(t, Tuple::MakePragma(0x5a4));
-                Tuple::InsertAfter(t, Tuple::MakePragma(0x5a3));
-            } else if (otherDepth == 1) {
-                Tuple::InsertBefore(t, Tuple::MakePragma(0x5a8));
-                Tuple::InsertAfter(t, Tuple::MakePragma(0x5a7));
-            } else if (last == 1) {
-                Tuple *p = Tuple::MakePragma(0x5ae);
-                p->field_28 = 0;
-                Tuple::InsertBefore(t, p);
-                p = Tuple::MakePragma(0x5ae);
-                p->field_28 = 1;
-                Tuple::InsertAfter(t, p);
-            }
-        }
-    }
 }
