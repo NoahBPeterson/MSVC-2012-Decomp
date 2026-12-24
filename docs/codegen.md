@@ -266,6 +266,17 @@ The check compares mangled names, so a callee declared with other types is a dif
   (0x101863a0), `RgnTranslateExcept` (0x101b4210), `RgnTranslateFilter` (0x101b4260).
 * `mov word ptr [x], imm16` can be two stores of a byte each: they are joined into one with an immediate, where one
   16-bit store goes through a register (`WvmCastArgumentFromVoidPtr`, 0x101f6870; `WvmCastArgumentToVoidPtr`, 0x101f6900).
+* The original loads a value from memory into one register, uses it there (a test, a push), and copies it to a second
+  register for a later use, where yours keeps the one register: the original has two values there, not one value in two
+  places. A second variable on the same read does not give that, since c2 merges a copy whenever neither side changes
+  while the other lives. Write the read out again at the later use (`op->src->next` a second time), then force the
+  sharing of that second read off: `cse L7#5 off` (`flowlog:` prints the sites). An address made of two loads needs both
+  sites off, and either one alone changes nothing. When `ncollog:` says that the first value was folded (computed again
+  at its uses), add `recalc VAR off`. Proven by forcing in `opeq_tryToCreateOpeq` (0x1019b5d0, two sites),
+  `LoSpecialDivRem` (0x1014d4a0, one site and two `recalc`) and `GoptCanonicalize` (0x10110030,
+  `docs/forced/10110030.txt`). With one read in the source there is no site to switch off, so a sweep of `cse` lines on
+  such a source shows nothing. Seen once without a `cse` line: the first value has a later use across a call that c2
+  knows writes no memory, because the callee's body stands in the file (`PtInlProcessRmdrBlockForBenefit`, 0x10180760).
 
 ## The frame
 
@@ -285,7 +296,7 @@ The check compares mangled names, so a callee declared with other types is a dif
   c2force forces both forms: `frame:align=pad` (c2scope 4d5054d or later) and `frame:align=on`. Of 366 open functions with
   such a local, 117 are byte-exact with `pad` alone and 18 more with the block order forced too
   (`prove_layout.py ADDRESS --with frame:align=pad`). `frame align pad` counts for a
-  `forced` marker, `frame align on` does not (AGENTS.md, *The unused stack slot*).
+  `forced` marker, and so does `frame align on` (AGENTS.md, *The unused stack slot*; `docs/acceptance.md`).
 
   The padding also decides where registers are saved. This compiler delays `push esi` past an early exit that doesn't
   need it, and ends that exit with a `ret` of its own, but never in a function whose stack it keeps aligned
