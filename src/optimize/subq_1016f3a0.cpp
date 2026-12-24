@@ -1,23 +1,43 @@
-// @ 0x1016f3a0 open 86% regalloc: profile-moved cold blocks and register/spill assignment differ; call shapes and logic match
+// @ 0x1016f3a0 forced 0,1,2,3,4,5,8,9,10,19,20,11,12,13,14,15,22,30,31,32,34,35,36,37,38,41,16,27,28,29,45,46,47,57,49,50,51,33,43,21/17,18,6,7,48,52,53,54,56,55,23,24,25,26,42,39,44,40; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; speed off; counts entry=1000000000 fill; frame align pad
 // build: ltcg
 // OptFoldShifts: folds a shift of a multiply/shift by a constant.
 
-struct tagSYM;
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+struct tagSYM {
+    char field_0[8];
+    unsigned char storage;              // 0x08
+};
 struct tagBLOCK;
-struct tagPROBEINFO;
+
+enum TyBaseType { TY_BASE_CHAR = 1, TY_BASE_INT = 2 };
+enum TyFEAlign { TY_FE_ALIGN_UNKNOWN = 0 };
 
 class TupleType {
 public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned bits;                      // size in bytes: 12 bits, then the base type: 5 bits
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+    __forceinline TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 0x1f); }
+    __forceinline unsigned short Size() const { return bits & 0xfff; }
+    __forceinline int IsInteger() const 
+    {
+        int mask = (1 << BaseType()) & 0x1e;
+        if (!mask)
+            return 0;
+        return mask;
+    }
+    static bool EquivType(const TupleType &, const TupleType &);
+private:
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
 class Tuple {
 public:
     void *field_0;
     Tuple *next;                        // 0x04
-    int opcode;                         // 0x08
+    unsigned long opcode;               // 0x08
     unsigned char kind;                 // 0x0c
     unsigned char flags;
     unsigned char field_e;
@@ -28,117 +48,143 @@ public:
     tagBLOCK *block;                    // 0x1c
     int line;                           // 0x20
     union { tagSYM *sym; unsigned char mark; };              // 0x24
-    union { int field_28; tagSYM *reg; __int64 iconst; };    // 0x28
-    union { int field_2c; tagSYM *indirect; };               // 0x2c
+    __int64 iconst;                     // 0x28
     Tuple *src;                         // 0x30
     Tuple *dst;                         // 0x34
+    int field_38;
+    unsigned char field_3c;             // 0x3c
+    static __int64 FixIval(__int64, TupleType);
+    static Tuple *MakeIntConst(TupleType, __int64);
+    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
+    static void RemoveSrc(Tuple *, Tuple *);
+    static Tuple *UnlinkSrc(Tuple *, Tuple *);
+    static Tuple *AppendSrc(Tuple *, Tuple *);
+    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
+    static void DetachInstrMemRefRegs(Tuple *);
+    static void Free(Tuple *);
 };
+
+Tuple *OptInsertConvert(Tuple *, Tuple *, TupleType);
+__int64 OptLog2(unsigned __int64);
+
+// The mask is kept in a local and returned by value: that keeps the `and` (docs/codegen.md).
+static __forceinline int KindIn(Tuple *t, int kinds)
+{
+    int mask = (1 << t->kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int IsLeaf(Tuple *t) { return KindIn(t, 0xffe); }
+
+unsigned long MapOpcode(unsigned long);
+Tuple *OptLiftSrc(Tuple *, Tuple *);
+Tuple *OptIdentityCst(unsigned long, TupleType);
+__int64 OptAndMask(Tuple *);
+void OptModifyAddr(Tuple *, int size, long offset);
 
 enum {
     OPMUL = 0x52e,
     OPSHL = 0x530,
     OPAND = 0x531,
     OPSHR = 0x537,
-    TK_ICONST = 7,
 };
+enum { TK_ICONST = 7 };
 
-__int64 __fastcall OptAndMask(Tuple *);
-__int64 __fastcall FixIval(__int64, TupleType);
-int __fastcall MapOpcode(int);
-void __fastcall RemoveSrc(Tuple *, Tuple *);
-Tuple *__fastcall OptLiftSrc(Tuple *, Tuple *);
-Tuple *__fastcall OptInsertConvert(Tuple *, Tuple *, TupleType);
-int __fastcall OptIsDataRef(Tuple *);
-void __fastcall OptModifyAddr(Tuple *, unsigned, long);
-__int64 __fastcall OptLog2(unsigned __int64);
-void __fastcall UnlinkSrc(Tuple *, Tuple *);
-Tuple *__fastcall MakeTmpUnary(int, Tuple *, TupleType, Tuple *, Tuple *);
-void __fastcall DetachInstrMemRefRegs(Tuple *);
-void __fastcall AppendSrc(Tuple *, Tuple *);
-Tuple *__fastcall OptIdentityCst(int, TupleType);
-
-Tuple *__fastcall OptFoldShifts(Tuple *c, Tuple *cp, Tuple *t, Tuple *parent)
+// As in optimize/isdataref.cpp. It stands here because the whole-program link knows that it leaves ecx alone.
+__declspec(noinline) int OptIsDataRef(Tuple *t)
 {
-    Tuple *p, *k, *sh, *n, *r;
-    __int64 cv, tv, diff;
-    unsigned avail;
+    if (t->kind == 6)
+        return 1;
+    if (t->kind == 2 && t->sym->storage != 4 && t->sym->storage != 3 && t->sym->storage != 5 && t->sym->storage != 6)
+        return 1;
+    return 0;
+}
+static __forceinline Tuple *SrcOf(Tuple *t) { Tuple *src = t->src; __assume(t != 0); return src; }
 
-    if (t->opcode == OPSHR || c->opcode != OPMUL) {
-        if (c->opcode != (t->opcode != OPSHR ? OPSHR : OPSHL))
-            return 0;
-        sh = c->src->next;
-        if (sh->kind != TK_ICONST)
-            return 0;
-        cv = sh->iconst;
-        for (k = t->src; k != 0 && k->kind != TK_ICONST; k = k->next)
-            ;
-        tv = k->iconst;
-        if (tv < 0)
-            return 0;
-        if (t->opcode != OPSHR || (t->type.bits & 0x1f000) != 0x1000) {
-            OptAndMask(t);
-            if (t->opcode == OPMUL) {
-                unsigned __int64 low = (unsigned __int64)tv & (unsigned __int64)-tv;
-                if (OptLog2(low) < cv)
-                    return 0;
-                k->iconst = FixIval(tv >> cv, k->type);
-            } else {
-                diff = cv - tv;
-                if (diff < 0)
-                    diff = -diff;
-                if (tv <= cv && (tv < cv || 0))
-                    t->opcode = c->opcode;
-                k->iconst = FixIval(diff, k->type);
-            }
-            sh->iconst = FixIval(OptAndMask(c), sh->type);
-            sh->type = c->type;
-            c->opcode = MapOpcode(OPAND);
-            if (cp != 0) {
-                UnlinkSrc(cp, c);
-                n = MakeTmpUnary(cp->opcode, c, cp->type, 0, 0);
-                if (((1u << n->kind) & 0xffe) != 0) {
-                    DetachInstrMemRefRegs(n);
-                    n->mark = 2;
-                }
-                UnlinkSrc(t, cp);
-                n->src->next = t->src;
-                AppendSrc(cp, n);
-                t->src = cp;
-                AppendSrc(t, OptIdentityCst(t->opcode, t->type));
-            }
-            return t;
-        }
-        if (tv & 7)
-            return 0;
-        avail = (t->type.bits & 0xfff) - (unsigned)(tv / 8);
-        if ((int)avail < 1)
-            return 0;
-        if ((avail & (avail - 1)) != 0)
-            return 0;
-        if (tv - cv - 1 < 0x1f && ((tv - cv) & 7) == 0) {
-            p = c->src;
-            if (OptIsDataRef(p) != 0 && (avail == 1 || avail == 2)) {
-                OptModifyAddr(p, avail, (long)((tv - cv) / 8));
-            } else if (tv != cv) {
-                return 0;
-            }
-        } else if (tv != cv) {
-            return 0;
-        }
-        RemoveSrc(t, t->src->next);
-        r = OptLiftSrc(t, parent);
-        RemoveSrc(r, r->src->next);
-        r = OptLiftSrc(r, 0);
-        TupleType ty;
-        ty.bits = (r->type.bits & 0xf000) | avail;
-        OptInsertConvert(r, 0, ty);
-        return OptInsertConvert(r, 0, t->type);
-    } else {
-        for (p = c->src; p != 0; p = p->next) {
-            r = OptFoldShifts(p, c, t, parent);
-            if (r != 0)
+Tuple *OptFoldShifts(Tuple *c, Tuple *cp, Tuple *t, Tuple *parent)
+{
+    if (t->opcode != OPSHR && c->opcode == OPMUL) {
+        for (Tuple *p = c->src; p; p = p->next) {
+            Tuple *r = OptFoldShifts(p, c, t, parent);
+            if (r)
                 return r;
         }
         return 0;
     }
+    if (c->opcode != (t->opcode == OPSHR ? OPSHL : OPSHR))
+        return 0;
+    Tuple *src = c->src;
+    Tuple *sh = src->next;
+    if (sh->kind != TK_ICONST)
+        return 0;
+    __int64 cv = sh->iconst;
+    Tuple *k = t->src;
+    while (k && k->kind != TK_ICONST)
+        k = k->next;
+    __int64 tv = k->iconst;
+    if (tv < 0)
+        return 0;
+    if (t->opcode == OPSHR) {
+        TupleType type = t->type;
+        if (type.BaseType() == TY_BASE_CHAR) {
+            __int64 bytes = tv / 8;
+            if (tv % 8)
+                return 0;
+            int size = type.Size() - (int)bytes;
+            if (size <= 0)
+                return 0;
+            if (size & (size - 1))
+                return 0;
+            int bits = (int)tv - (int)cv;
+            if (bits > 0) {
+                _ReadWriteBarrier();        // keeps the two bounds from becoming one unsigned compare
+                if (bits < 64) {
+                int offset = bits / 8;
+                if (bits % 8 == 0 && OptIsDataRef(src) && (size == 1 || bits == 2)) {
+                    cv = tv;
+                    OptModifyAddr(src, size, offset);
+                }
+                }
+            }
+            if (tv != cv)
+                return 0;
+            Tuple::RemoveSrc(t, t->src->next);
+            t = OptLiftSrc(t, parent);
+            Tuple::RemoveSrc(t, t->src->next);
+            t = OptLiftSrc(t, parent);
+            t = OptInsertConvert(t, parent, TupleType(t->type.BaseType(), size, TY_FE_ALIGN_UNKNOWN));
+            return OptInsertConvert(t, parent, type);
+        }
+    }
+    __int64 mask = OptAndMask(c);
+    if (t->opcode == OPMUL) {
+        if (OptLog2(tv & -tv) < cv)
+            return 0;
+        k->iconst = Tuple::FixIval(tv >> cv, k->type);
+    } else {
+        __int64 diff = cv - tv >= 0 ? cv - tv : tv - cv;
+        if (cv > tv)
+            t->opcode = MapOpcode(c->opcode);
+        k->iconst = Tuple::FixIval(diff, k->type);
+    }
+    sh->iconst = Tuple::FixIval(mask, c->type);
+    sh->type = c->type;
+    c->opcode = MapOpcode(OPAND);
+    if (cp) {
+        Tuple::UnlinkSrc(cp, c);
+        Tuple *n = Tuple::MakeTmpUnary(t->opcode, t->type, c, 0, 0);
+        if (!IsLeaf(n)) {
+            Tuple::DetachInstrMemRefRegs(n);
+            n->mark = 2;
+        }
+        Tuple::UnlinkSrc(t, cp);
+        Tuple *rest = SrcOf(t);
+        n->src->next = rest;
+        Tuple::AppendSrc(cp, n);
+        t->src = cp;
+        Tuple::AppendSrc(t, OptIdentityCst(t->opcode, t->type));
+    }
+    return t;
 }
