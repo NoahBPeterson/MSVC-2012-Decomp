@@ -9,7 +9,7 @@ class TupleType {
 public:
     unsigned bits;
     TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     // The size is read as 16 bits, as in the original.
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
     int IsCompatibleWith(TupleType other) const;
@@ -93,8 +93,9 @@ struct tagSYM {
     int field_18;
     int field_1c;
     int field_20;
-    int field_24;
-    __int64 field_28;               // 0x28
+    int size;                       // 0x24
+    int offset;                     // 0x28: in base
+    int field_2c;
     int field_30;
     int field_34;
     Tuple *def;                     // 0x38

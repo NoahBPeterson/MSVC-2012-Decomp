@@ -21,16 +21,18 @@ void PpBitOp(Tuple *t, unsigned long opcode)
         if (kind != KIND_REG)
             return;
     }
-    unsigned char kind = t->src->next->kind;
+    Tuple *src = t->src;
+    unsigned char kind = Read_next(src)->kind;
     __assume(kind <= 0x1f);
     if (kind != KIND_CONST)
         return;
-    if (t->type.Size() < 4)
+    unsigned short type = (unsigned short)t->type.bits;
+    if ((unsigned short)(type & 0xfff) < 4)
         return;
-    unsigned __int64 value = t->src->next->Value();
+    unsigned __int64 value = Read_next(src)->Value();
     if (opcode == 0x14) {
         value = ~value;
-        if (t->type.Size() == 4)
+        if ((unsigned short)(type & 0xfff) == 4)
             value &= 0xffffffff;
     }
     if (!IsPowerOf2(value))

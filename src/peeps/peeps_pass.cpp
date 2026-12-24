@@ -3,6 +3,9 @@
 
 CHECKED_READ(line)
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 extern __declspec(thread) int tls_dcb0;         // the current line
 extern __declspec(thread) int tls_dcbc;         // the same, counted from the function's first
 
@@ -16,6 +19,7 @@ void Peeps(tagFUNC *func)
     for (Tuple *t = func->blocks->first->first->next; t != last; t = next) {
         tls_dcbc = Read_line(t);
         next = t->next;
+        Tuple *after = next;
         if (Read_line(t))
             tls_dcb0 = Read_line(t) + func->firstLine;
         if (!(t->flags & 1))
@@ -41,7 +45,9 @@ void Peeps(tagFUNC *func)
         case 0x32: {
             tagSYM *sym;
             int found;
-            if (!PpGenBitTest(t, &next))
+            if (PpGenBitTest(t, &after))
+                next = after;
+            else
                 next = PpExtraCompare(t, &sym, 1, 0, &found);
             break;
         }
@@ -56,6 +62,14 @@ void Peeps(tagFUNC *func)
         case 0x2d6:
         case 0x2d7:
             PpCommutativePeep(t);
+            break;
+        case 0x15b:
+        case 0x15c:
+        case 0x15d:
+        case 0x15e:
+        case 0x15f:
+            // Something that left no code: the original still tests this range on its own.
+            _ReadWriteBarrier();
             break;
         case 0x160:
         case 0x161:
