@@ -1,4 +1,4 @@
-// @ 0x1018cc20 open 97% schedule: loop test duplicated after --_Where and the splice temporaries use other registers; the block structure differs too much for layout forcing
+// @ 0x1018cc20 forced 0,1,8,2,4,5,6,7/9,3,10; speed off; conv ??R?$_Uhash_compare@PBDVByteStringHash@Stl@@UByteStringEqualTo@2@@std@@QBE_NABQBD0@Z dead=0; counts entry=1000 bi@25.0=0:0:0 fill
 // dbg.obj: _Hash::_Insert of the string-offset map (std::unordered_map<const char *, unsigned, ...>).
 // The std classes are declared here by hand; what is a call in the original has no inline body.
 namespace Stl {
@@ -13,7 +13,7 @@ namespace std {
 template <class K, class V> struct pair {
     K first;
     V second;
-    pair(const K &k, const V &v) : first(k), second(v) {}
+    __forceinline pair(const K &k, const V &v) : first(k), second(v) {}
 };
 
 template <class T> class _Vector {
@@ -79,11 +79,19 @@ public:
     __forceinline _List_iterator(_Nodeptr _Pnode) : _Mybase(_Pnode) {}
 };
 
+template <class _Mylist> class _List_const_iterator
+    : public _List_unchecked_const_iterator<_Mylist> {
+public:
+    typedef typename _Mylist::_Nodeptr _Nodeptr;
+    __forceinline _List_const_iterator(_Nodeptr _Pnode) : _List_unchecked_const_iterator<_Mylist>(_Pnode) {}
+};
+
 template <class T, class A> class list {
 public:
     typedef _List_val<_List_simple_types<T> > _Mylist;
     typedef _List_iterator<_Mylist> iterator;
-    __declspec(noinline) iterator erase(iterator _Where);
+    typedef _List_const_iterator<_Mylist> const_iterator;
+    iterator erase(const_iterator _Where);
     unsigned _Mysize;
 };
 
@@ -144,7 +152,7 @@ protected:
     __forceinline void _Destroy_if_not_nil(_Unchecked_iterator _Pnode)
     {
         reinterpret_cast<list<Tuple *, UTCPoolAllocator<8, Tuple *> > &>(*this).erase(
-            list<Tuple *, UTCPoolAllocator<8, Tuple *> >::iterator(
+            list<Tuple *, UTCPoolAllocator<8, Tuple *> >::const_iterator(
                 reinterpret_cast<list<Tuple *, UTCPoolAllocator<8, Tuple *> >::_Mylist::_Nodeptr>(
                     _Pnode._Mynode())));
     }
@@ -206,15 +214,6 @@ typedef std::_Umap_traits<const char *, unsigned, std::_Uhash_compare<const char
                           UTCPoolAllocator<4, std::pair<const char *, unsigned> >, false> StringOffsetTraits;
 
 typedef std::_Hash<StringOffsetTraits> StringOffsetHash;
-
-template <class T, class A>
-__declspec(noinline) typename std::list<T, A>::iterator std::list<T, A>::erase(iterator _Where)
-{
-    _Where._Mynode()->_Prev->_Next = _Where._Mynode()->_Next;
-    _Where._Mynode()->_Next->_Prev = _Where._Mynode()->_Prev;
-    --_Mysize;
-    return (iterator(_Where._Mynode()->_Next));
-}
 
 extern void CheckSizeSideEffect(unsigned);
 
