@@ -41,6 +41,8 @@ int __fastcall LurStillInLoop(tagLOOP *loop, Tuple *t);
 int __fastcall SsaCountRealUses(int n);
 int __fastcall LurReductionOnlyInStride(tagLOOP *loop, Tuple *t, tagSYM *sym);
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 // The kind of a tuple or a symbol, read again at each use as the original does.
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 static __forceinline unsigned char SymKind(tagSYM *sym) { return *(volatile unsigned char *)&sym->kind; }
@@ -96,7 +98,7 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
     return 0;
 }
 
-// @ 0x10089790 open 87% regalloc: the original keeps loop, last and flag on the stack, count in ebx and the operand in edx; ours gives edi and ebx to other values, and rare blocks stand elsewhere
+// @ 0x10089790 open 92% regalloc: with registers forced (noCodeGen esi, q edi, p edx, kind bl, seen ebx, count eax) and slots, two things stay besides the block order: the original does not turn the first loop round (it jumps back to the test at its top), and it loads last again after the second test of q's prev instead of before the test of q
 Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple **b)
 {
     Tuple *last = 0;
@@ -110,13 +112,11 @@ Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple *
         if (++n > 2)
             return 0;
     }
-    if (!src)
-        return 0;
     for (Tuple *p = src; p; p = p->next) {
         Tuple *q = p->prev;
         if (q && PrevOf(q) && LurStillInLoop(loop, PrevOf(q)))
             last = PrevOf(q);
-        else if (q && PrevOf(q)) {
+        else if (_ReadWriteBarrier(), q && PrevOf(q)) {
             *b = PrevOf(q);
             found = 1;
         }
@@ -142,25 +142,41 @@ Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple *
         if (SsaCountRealUses((unsigned)d->field_14 >> 2) != 1)
             return 0;
     }
-    int count = 0, flag = 0, idx = 0;
-    Tuple *dst = t->dst;
-    for (Tuple *p = q->src; p; p = p->next, ++idx) {
-        if (p->prev == dst) {
-            if (OpOf(q) == 0x52d && idx > 0)
-                return 0;
-            if (!count)
-                count = 1;
-        } else {
-            unsigned char kind = p->kind;
-            if ((HasSym(kind) && SymOf(p)->field_18) ||
-                (Admissible(p, kind, noCodeGen) && p->prev &&
-                 loop == *(tagLOOP **)((char *)Tuple::FindBlock(p->prev->prev) + 0xac)))
-                flag = 1;
-            if (kind != 2 && !(HasSym2(kind) && SymOf(p)->kind == 3))
-                return 0;
-        }
+    int seen = 0;
+    volatile int count = seen;          // the original writes it to the stack and reads it back
+    int flag = 0, idx = 0, found2 = 0;
+    Tuple *p = q->src;
+    if (p) {
+        Tuple *dst = t->dst;
+        do {
+            Tuple *prev = PrevOf(p);
+            if (prev == dst) {
+                if (OpOf(q) == 0x52d && idx > 0)
+                    return 0;
+                if (seen) {
+                    found2 = count;
+                } else {
+                    count = 1;
+                    found2 = 1;
+                }
+            } else {
+                unsigned char kind = p->kind;
+                if ((HasSym(kind) && SymOf(p)->field_18) ||
+                    (Admissible(p, kind, noCodeGen) && p->prev &&
+                     loop == *(tagLOOP **)((char *)Tuple::FindBlock(p->prev->prev) + 0xac)))
+                    flag = 1;
+                if (kind != 2 && !(HasSym2(kind) && SymOf(p)->kind == 3))
+                    return 0;
+                found2 = count;
+            }
+            p = p->next;
+            ++idx;
+            if (!p)
+                break;
+            seen = count;
+        } while (1);
     }
-    if (count && flag && LurReductionOnlyInStride(loop, q, last->dst->sym))
+    if (found2 && flag && LurReductionOnlyInStride(loop, q, last->dst->sym))
         return last;
     return 0;
 }
