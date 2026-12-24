@@ -23,14 +23,28 @@ struct tagNCOLRANGE {
     int field_14;                                   // 0x14
 };
 
-extern __declspec(thread) tagNCOLRANGE *tls_f668;
+struct AllocatorState {
+    char pad_0[0xf668];
+    tagNCOLRANGE *ranges;                           // 0xf668
+};
+__declspec(thread) AllocatorState tls_0;
+
+// The allocator's state, read through a pointer: its address is worked out once, and a store through another pointer
+// makes the fields be read again.
+static __forceinline AllocatorState *State()
+{
+    AllocatorState *state = &tls_0;
+    __assume(state != 0);
+    return state;
+}
+
 unsigned NColFillInRangesAppears(tagNCOLTUPNUMLIST *, tagNCOLRANGE *, int);
 
-// @ 0x100c7120 open 85% frame: the original reserves a padding slot. With frame align pad the save of last in ebx and the split of the clamp tests still differ
+// @ 0x100c7120 forced 0,2,3,4,9,10,1,5,6,11,12,7,8,14,13; speed off; counts entry=1000 fill; reg out$1 edx; reg n$1 edi; reg t224 ecx; order 3 5 < 1
 void NColNewTupleRangesFromWindow(unsigned first, unsigned last,
         tagNCOLLIFETIME *life, tagNCOLREGION *rgn, int *count)
 {
-    tagNCOLRANGE *out = tls_f668;
+    tagNCOLRANGE *out = State()->ranges;
     int n = 0;
     for (RgnLink *r = (RgnLink *)rgn->field_10; r; r = r->next) {
         if (r->start > last)
@@ -49,6 +63,8 @@ void NColNewTupleRangesFromWindow(unsigned first, unsigned last,
         out++;
         n++;
     }
+    tagNCOLRANGE *ranges = State()->ranges;
+    tagNCOLTUPNUMLIST *appears = life->appears;
     *count = n;
-    NColFillInRangesAppears(life->appears, tls_f668, n);
+    NColFillInRangesAppears(appears, ranges, n);
 }

@@ -1,5 +1,5 @@
-// @ 0x10116b40 open 84% frame: the original aligns the frame (and esp,-8; sub esp,0x14) and keeps its locals esp-relative; this build has a plain 0x10 frame. Forcing frame:align=on reproduces the prologue but the rest still differs (the parent-walk loop is out of line in the original, and register allocation differs).
-// build: /Ob1
+// @ 0x10116b40 forced 0,1,4,10,11,28,15,16,17,18,19,20,21,22,23,7,8,9,2,3/5,6,26,27,12,29,13,14,24,25; counts entry=1000 fill; speed off; frame align on; reg t324 eax
+// build: ltcg /Ob1
 #include "tuple.h"
 
 struct tagSYMBOL;
@@ -41,7 +41,9 @@ struct tagSYMBOL {
     tagSYMBOL *segment;         // 0x0c
     char field_10[0x27];
     Tuple *field_37;            // 0x37
-    char field_3b[0x1f];
+    char field_3b[0xc];
+    unsigned char flags;        // 0x47
+    char field_48[0x12];
     tagSYMBOL *field_5a;        // 0x5a
 };
 #pragma pack(pop)
@@ -63,71 +65,82 @@ public:
 enum tagMEMPOOL { MEMPOOL_0 = 0, MEMPOOL_4 = 4 };
 enum PutSymFlags { PUTSYM_2 = 2 };
 
-extern char Symtab0[];
-extern const char *g_1001b4b8;
-extern "C" unsigned long __readfsdword(unsigned long);
-extern int tls_index;
+extern tagSYMTAB Symtab0;
+// The link of this file alone puts the block at 0xa0, so the padding brings the member to its real offset.
+struct ThreadState {
+    char field_a0[0xf704 - 0xa0];
+    tagSYMTAB *symtab;          // 0xf704
+};
+extern __declspec(thread) ThreadState tls_a0;
 
-int __fastcall UWIsSepSeg(tagSEGDSCR *segment);
+// Kept a call; its body is here because the caller relies on ecx, which it leaves alone.
+__declspec(noinline) int __fastcall UWIsSepSeg(tagSEGDSCR *segment)
+{
+    if (segment->symbol == *segment->primary)
+        return 0;
+    return (unsigned char)~segment->symbol->flags >> 7;
+}
 int __fastcall UWGetSegNum(tagSEGDSCR *s);
 tagFUNCLOC *__fastcall UWGetFuncLoc(Tuple *t);
-tagSYMBOL *__fastcall newnametabwithname(char *name, tagSYMTAB *tab, int, unsigned, int,
-                                         tagMEMPOOL, int, unsigned long, char, int, int);
+tagSYMBOL *__fastcall newnametabwithname(char *name, tagSYMTAB *tab, unsigned, long, unsigned short,
+                                         tagMEMPOOL, int, unsigned long, unsigned char, int, int);
 void __fastcall RgnMdMakeSymName(tagSYMBOL *, const char *, const char *, int);
 void __fastcall SsrChangeAlignment(tagSYMBOL *, unsigned char);
 tagSYMBOL *__fastcall putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 
-static __forceinline tagSYMTAB *GetTlsSymtab()
+static __forceinline tagSYMTAB *CurrentSymtab()
 {
-    return *(tagSYMTAB **)((char *)((void **)__readfsdword(0x2c))[tls_index] + 0xf704);
+    if (SymbolEmission::DeferSymbolEmission.value)
+        return &Symtab0;
+    return tls_a0.symtab;
 }
 
+// The outermost region that `rgn` lies in without leaving its segment.
+static __forceinline tagWRAPRGN *OutermostInSegment(tagWRAPRGN *rgn)
+{
+    while (rgn->parent) {
+        if (rgn->parent->segment != rgn->segment)
+            return rgn;
+        rgn = rgn->parent;
+    }
+    return rgn;
+}
+
+// Makes the .pdata symbol of a region. Regions nested in the same segment share the outermost one's segment and end.
 void __fastcall UWBuildPDataRecord(tagFUNC *func, tagWRAPRGN *rgn)
 {
-    tagWRAPRGN *p = rgn;
     int segnum = 0;
-    for (tagWRAPRGN *q = rgn->parent; q; q = q->parent) {
-        if (q->segment != p->segment)
-            break;
-        p = q;
-    }
-    if (p != rgn)
+    tagWRAPRGN *outer = OutermostInSegment(rgn);
+    if (outer != rgn)
         segnum = rgn->id;
-    tagSEGDSCR *seg = p->segment;
+    tagSEGDSCR *seg = outer->segment;
     tagSYMBOL *sym = seg->symbol;
-    int sep = UWIsSepSeg(seg);
-    rgn->field_18 = sym;
-    if (sep) {
-        if (p == rgn) {
+    if (UWIsSepSeg(seg)) {
+        rgn->field_18 = sym;
+        if (outer == rgn) {
             segnum = UWGetSegNum(seg);
             if (!rgn->start)
                 rgn->start = UWGetFuncLoc(Tuple::FindNextInstr(sym->field_37));
         }
-    } else if (p == rgn) {
-        segnum = 0;
-        if (!rgn->start) {
-            Tuple *t = *(Tuple **)(*(char **)func->field_8 + 0x1c);
-            rgn->start = UWGetFuncLoc(Tuple::FindNextInstr(t));
+    } else {
+        rgn->field_18 = sym;
+        if (outer == rgn) {
+            segnum = 0;
+            if (!rgn->start)
+                rgn->start = UWGetFuncLoc(Tuple::FindNextInstr(*(Tuple **)(*(char **)func->field_8 + 0x1c)));
         }
     }
     if (!rgn->end)
-        p->end = seg->base;
-    bool defer = SymbolEmission::DeferSymbolEmission.value;
-    tagMEMPOOL pool = defer ? MEMPOOL_4 : MEMPOOL_0;
-    tagSYMTAB *tab = defer ? (tagSYMTAB *)Symtab0 : GetTlsSymtab();
-    tagSYMBOL *newSym = newnametabwithname(0, tab, 6, 0xc, 4, pool, 4, 0x80, 0, 0, 0);
-    RgnMdMakeSymName(newSym, g_1001b4b8, func->sym->name, segnum);
+        outer->end = seg->base;
+    tagMEMPOOL pool = SymbolEmission::DeferSymbolEmission.value ? MEMPOOL_4 : MEMPOOL_0;
+    tagSYMBOL *newSym = newnametabwithname(0, CurrentSymtab(), 6, 0xc, 4, pool, 4, 0x80, 0, 0, 0);
+    RgnMdMakeSymName(newSym, "pdata", func->sym->name, segnum);
     int align = 0;
     for (unsigned m = 2; m != 0; m >>= 1)
         align++;
     SsrChangeAlignment(newSym, (unsigned char)align);
     newSym->segment = sym->segment->field_5a;
     SymbolEmission::AssociateInitSymbol(newSym);
-    if (SymbolEmission::DeferSymbolEmission.value)
-        putsym((tagSYMTAB *)Symtab0, newSym, PUTSYM_2);
-    else
-        putsym(GetTlsSymtab(), newSym, PUTSYM_2);
+    putsym(CurrentSymtab(), newSym, PUTSYM_2);
     *(void **)rgn = newSym;
 }
-
-

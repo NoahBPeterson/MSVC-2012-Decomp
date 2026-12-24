@@ -20,7 +20,7 @@ __declspec(noinline) int __cdecl _FMcheck(double *value, short precision, int ro
     return 0;
 }
 
-// @ 0x100f52e0 open 100% frame: with speed off only push ecx / pop ecx is too much: c2 orders the stack parameters as the original does only when it also pads this function (`c2's own: pad, all callers aligned`), and the original has no padding
+// Its marker is in fmput.cpp.
 int __cdecl _FMput(s_realt *out, double value, short precision, int round)
 {
     int status = _FMcheck(&value, precision, round);

@@ -184,17 +184,31 @@ void PogoPrepOutputValueData(tagPGDVALUECOUNTRECORD *counts, tagPGDVALUEDATARECO
     }
 }
 
-// @ 0x1021a000 open 81% other: the original compares valueProbes in memory three times and falls through after fatal, which it knows does not return; this build keeps the value in a register and moves the call to the end
+// The two numbers of value probes of a function, where they stand: the original reads them from memory at each use.
+static __forceinline unsigned short &ValueCountOf(PogoProbeCounts *counts)
+{
+    __assume(counts != 0);
+    return counts->valueCount;
+}
+
+static __forceinline unsigned short &ValueProbesOf(PogoProbeCounts *counts)
+{
+    __assume(counts != 0);
+    return counts->valueProbes;
+}
+
+// @ 0x1021a000 forced 0,1,2,3,4,5,7,8,9,11,12,13,14,10,15,6,16,17,18; frame align pad; counts entry=0 bi@41.0=0:0:0 bi@49.0=0:0:0 fill; speed off; reg _recorded$1 ecx; cse L2#5 off
 int PogoPrepReadValueCounts(tagFLOWGRAPH *graph)
 {
-    tls_107c0->valueProbes = tls_107c0->valueCount;
-    if (tls_107c0->valueProbes != tls_10814->valueCount) {
+    ValueProbesOf(tls_107c0) = ValueCountOf(tls_107c0);
+    unsigned short recorded = tls_10814->valueCount;
+    if (ValueProbesOf(tls_107c0) != recorded) {
         if (PogoIncrementalAllowed.value)
             return 0;
         fatal(0x133, PogoPGDName.value);
     }
-    if (tls_107c0->valueProbes) {
-        tagPROBEINFO **probes = (tagPROBEINFO **)getmem(8, tls_107c0->valueProbes * sizeof(tagPROBEINFO *));
+    if (ValueProbesOf(tls_107c0)) {
+        tagPROBEINFO **probes = (tagPROBEINFO **)getmem(8, ValueProbesOf(tls_107c0) * sizeof(tagPROBEINFO *));
         for (tagBLOCK *block = graph->blocks; block; block = block->next) {
             if (block->info->kind == 2)
                 probes[block->info->probe->index] = block->info->probe;
