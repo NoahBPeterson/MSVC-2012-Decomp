@@ -16,3 +16,4 @@ pogoinline/inline2.cpp  ?PogoInlinePtInlTest@@YIXPAUtagSYMBOL@@@Z  10211400
 pogoinline/inline3.cpp  ?PogoInlineReadPartialInlinee@@YIPAUtagPGDPARTIALINLINEESRECORD@@PAUtagSYMBOL@@K@Z  10211440
 pogoinline/remainder.cpp  ?PogoInlineRmdrPathTooShort@@YIHPAUtagFLOWGRAPH@@PAUtagBLOCK@@H@Z  10211480  /Zc:wchar_t-
 pogoinline/inline4.cpp  ?PogoInlineSetParamMapping@@YIXPAUtagCALLGRAPHNODE@@KKKK@Z  10211500
+pogoinline/initializers.cpp  sub_10296020  10296020

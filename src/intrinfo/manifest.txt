@@ -1,0 +1,22 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+intrinfo/initializers_lane12.cpp  sub_10283bf0  10283bf0  /O2
+intrinfo/initializers_lane12.cpp  sub_10283c00  10283c00  /O2
+intrinfo/initializers_lane12.cpp  sub_10283c10  10283c10  /O2
+intrinfo/initializers_lane12.cpp  sub_10283c20  10283c20  /O2
+intrinfo/initializers_lane12.cpp  sub_10283c30  10283c30  /O2
+intrinfo/initializers_lane12.cpp  sub_10283c40  10283c40  /O2
+intrinfo/initializers_lane12.cpp  sub_10283c50  10283c50  /O2
+intrinfo/initializers_lane12.cpp  sub_10283c60  10283c60  /O2
+intrinfo/initializers_lane12.cpp  sub_10283c70  10283c70  /O2
+intrinfo/initializers_lane12.cpp  sub_10283c80  10283c80  /O2
+intrinfo/initializers_lane12.cpp  sub_10283c90  10283c90  /O2
+intrinfo/initializers_lane12.cpp  sub_10283ca0  10283ca0  /O2
+intrinfo/initializers_lane12.cpp  sub_10283cb0  10283cb0  /O2
+intrinfo/initializers_lane12.cpp  sub_10283cc0  10283cc0  /O2
+intrinfo/initializers.cpp  sub_10283cd0  10283cd0
+intrinfo/initializers.cpp  sub_10283ce0  10283ce0
+intrinfo/initializers.cpp  sub_10283cf0  10283cf0
+intrinfo/initializers.cpp  sub_10283d00  10283d00
+intrinfo/initializers.cpp  sub_10283d10  10283d10
+intrinfo/initializers.cpp  sub_10283d20  10283d20
+intrinfo/initializers.cpp  sub_10283d30  10283d30
