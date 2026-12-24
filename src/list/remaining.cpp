@@ -126,13 +126,3 @@ Tuple *LiPrintInstr(tagFUNC *f, Tuple *a, long *c)
 {
     return a;
 }
-
-// @ 0x101d0130 open
-// other: uninitialised-symbol reporting has many size/format branches that are not yet reconstructed.
-void LiPrintUninit(tagSYMBOL *sym)
-{
-    LiStartComment();
-    tls_0.column += LiPrint(g_10028320, 0);
-    tls_0.column = 0;
-    LiPrint(szNewline);
-}
