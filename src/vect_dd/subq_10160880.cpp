@@ -1,5 +1,7 @@
 // Attach an access to its outer loop's reference table.
 #include "tuple.h"
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM {
     char pad_0[0x20];
@@ -59,10 +61,21 @@ class DataDependence {
 
 static __forceinline LoopInfo *Info(Tuple *loop)
 {
+    __assume(loop != 0);
     return (LoopInfo *)loop->field_3c;
 }
 
-// @ 0x10160880 open 82% regalloc: loop-depth traversal and slot search use a 0x10 frame instead of 0x18
+// The original loads the kind into a register before it compares.
+static __forceinline unsigned char kindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    _ReadWriteBarrier();
+    return kind;
+}
+
+// @ 0x10160880 open 91% regalloc: with frame align pad and block ebx, inner ebx, slots edi, outer edi, slot esi, match eax, loop and stmt edi forced,
+// what is left is where edges and depth live around the loop over the parents (the original clears the edge lists through edi and reloads depth after),
+// the save of loop, and the block order
 void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOCK *block)
 {
     tagDDReference *ref = DD_AllocateReference();
@@ -88,12 +101,16 @@ void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOC
         stmt->src->prev = (Tuple *)ref;
     else if (stmt->opcode == 0x510 && stmt->dst->kind == 6)
         stmt->dst->prev = (Tuple *)ref;
-    edges->incoming = edges->outgoing = 0;
+    int depth = 1;
+    edges->incoming = 0;
+    edges->outgoing = 0;
 
     loop = block->loop;
     Tuple *inner = Info(loop)->field_68 ? 0 : loop;
-    int depth = 1;
-    while (Info(loop)->parent) {
+    for (;;) {
+        _ReadWriteBarrier();
+        if (!Info(loop)->parent)
+            break;
         loop = Info(loop)->parent;
         ++depth;
     }
@@ -102,49 +119,55 @@ void DataDependence::DD_AddReferenceToLoopNest(Tuple *base, Tuple *stmt, tagBLOC
     LoopInfo *outer = Info(loop);
     if (!outer->slots)
         outer->slots = (ReferenceSlot *)getmem(0x21, 128 * sizeof(ReferenceSlot));
+    _ReadWriteBarrier();
     ReferenceSlot *slots = Info(loop)->slots;
+    int slot = 0;
+    int unused = -1;
+    int match = -1;
     if (slots[127].base)
         return;
 
-    int slot = -1;
-    bool found = false;
-    if (stmt->kind == 0xe) {
-        // The special reference initializes slot 1 but links existing uses at slot 0.
+    if (kindOf(stmt) == 0xe) {
+        // The special reference starts slot 1 but links existing uses at slot 0.
         base = stmt->src;
         ref->base = base;
-        found = slots[1].base != 0;
-        slot = found ? 0 : 1;
+        if (slots[1].base)
+            match = 0;
+        else
+            unused = 1;
     } else {
         ref->dimension = sub->dimensions - 1;
         for (slot = 2; slot < 128; ++slot) {
-            ReferenceSlot &s = slots[slot];
-            if (!s.base)
-                break;
-            if (base->sym->number == s.base->sym->number &&
-                (!sub->qualified || (s.low == sub->low && s.high == sub->high))) {
-                found = true;
-                break;
-            }
+            if (!slots[slot].base) {
+                unused = slot;
+                match = -1;
+            } else if (base->sym->number == slots[slot].base->sym->number &&
+                     (!sub->qualified || (sub->low == slots[slot].low && sub->high == slots[slot].high)))
+                match = slot;
+            else
+                continue;
+            _ReadWriteBarrier();
+            break;
         }
     }
 
-    ReferenceSlot &entry = slots[slot];
-    if (!found) {
-        entry.base = Tuple::UseLeaf(base);
-        entry.qualified = sub->qualified;
-        entry.low = sub->low;
-        entry.high = sub->high;
-        entry.head = ref;
+    if (match == -1) {
+        slot = unused;
+        slots[slot].base = Tuple::UseLeaf(base);
+        slots[slot].qualified = sub->qualified;
+        slots[slot].low = sub->low;
+        slots[slot].high = sub->high;
+        slots[slot].head = ref;
     } else {
-        tagDDReference *previous = entry.head;
-        entry.head = ref;
+        tagDDReference *previous = slots[slot].head;
+        slots[slot].head = ref;
         ref->next = previous;
     }
     if (stmt->opcode == 0x510) {
-        entry.written = 1;
+        slots[slot].written = 1;
         if (inner)
-            DD_RecordInnerLoopUse(&entry.writes, Info(inner)->number);
+            DD_RecordInnerLoopUse(&slots[slot].writes, Info(inner)->number);
     } else if (inner) {
-        DD_RecordInnerLoopUse(&entry.reads, Info(inner)->number);
+        DD_RecordInnerLoopUse(&slots[slot].reads, Info(inner)->number);
     }
 }
