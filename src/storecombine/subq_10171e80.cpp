@@ -1,5 +1,5 @@
 // build: /GS
-// @ 0x10171e80 open 88% layout: the profile puts the float-constant path after the epilogue and the uses loop first, and the frame is 4 bytes bigger (padding); registers also differ (total stays in edx in the original)
+// @ 0x10171e80 forced 0,8,9,17,18,19,20,21,22,23,24,25,26,27,28,29,10,11,12,13,14,15,16/1,2,3,4,5,6,7; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; frame align pad; reg _size$1 eax; prio _i$1 last
 // Whether a store chain can be turned into a broadcast: every use of the first store's
 // definition has to be a copy of a single element or a compare against a float constant.
 #include <string.h>
@@ -79,58 +79,65 @@ extern __declspec(thread) ThreadState tls_0;
 extern const unsigned long RegAttrib[];
 
 int PpSsaIsBroadcast(Tuple *, int);
-int MscIsTupCopy(Tuple *);
-int MscIsFloatOrVectorConstant(Tuple *, void *);
+int MscIsTupCopy(Tuple *, int);
+union tagYMMVALTYPE { unsigned char bytes[0x20]; __int64 quads[4]; };
+int MscIsFloatOrVectorConstant(Tuple *, tagYMMVALTYPE *);
 
-int __fastcall PpSsaCanBroadcast(Tuple *tuple, Chaintbl &chain)
+// Keeps the two halves of a range test apart, as the original has them.
+static __forceinline int AtMost(unsigned value, unsigned limit)
 {
-    Tuple *t = tuple;
+    __assume(value != 0);
+    return value <= limit;
+}
+
+int __fastcall PpSsaCanBroadcast(Tuple *t, Chaintbl &chain)
+{
     Chaintbl *tbl = &chain;
-    int total = tbl->total;
-    if (total >= 0x20) {
+    if (tbl->total >= 0x20) {
         Tuple *dst = t->dst;
         if (dst->kind == 1) {
             unsigned number = dst->reg->number;
-            if ((number >= 0x70 && number <= 0x7f) || (number >= 0x90 && number <= 0x15f)) {
+            if ((number >= 0x70 && number <= 0x7f) || (number >= 0x90 && AtMost(number, 0x15f))) {
                 if (RegAttrib[number] & 1)
                     return 0;
             }
         }
     }
-    if (PpSsaIsBroadcast(t, total))
+    if (PpSsaIsBroadcast(t, tbl->total))
         return 1;
-    if (MscIsTupCopy(t)) {
-        union { unsigned char bytes[0x20]; __int64 quads[4]; } value;
-        int size = MscIsFloatOrVectorConstant(t->src, &value);
-        if (size >= total) {
-            int elem = tbl->elemSize;
-            while (elem < total) {
-                if (memcmp(&value, &value.bytes[elem], tbl->elemSize) != 0)
+    if (MscIsTupCopy(t, 0)) {
+        tagYMMVALTYPE value;
+        int total = tbl->total;
+        if (MscIsFloatOrVectorConstant(t->src, &value) >= total) {
+            int elem;
+            int size = tbl->elemSize;
+            for (elem = tbl->elemSize; elem < total; elem += size) {
+                if (memcmp(&value, &value.bytes[elem], size) != 0)
                     break;
-                elem += tbl->elemSize;
             }
             if (elem == total)
                 return 1;
         }
     }
-    {
-        SsaDefUses *uses = tls_0.ssaDefUses;
-        unsigned index = t->dst->defNo;
-        if (!uses[index].count)
-            return 1;
-        SsaUse *list = uses[index].list;
-        for (unsigned i = 0; i < uses[index].count; i++) {
-            Tuple *use = list[i].use;
-            if (use->opcode == 0x52a)
+    unsigned index = t->dst->defNo;
+    unsigned i = 0;
+    unsigned count = tls_0.ssaDefUses[index].count;
+    if (count) {
+        SsaUse *use = tls_0.ssaDefUses[index].list;
+        do {
+            Tuple *user = use->use;
+            if (user->opcode == 0x52a)
                 return 0;
-            if (MscIsTupCopy(use) && use->dst->kind == 1 && use->src->kind == 1)
+            int size;
+            if (MscIsTupCopy(user, 0) && user->dst->kind == 1 && user->src->kind == 1)
+                size = user->type.size();
+            else if (user->opcode == 0x529)
                 continue;
-            if (use->opcode == 0x529)
-                continue;
-            unsigned size = (unsigned short)(*list[i].slot)->type.bits & 0xfff;
+            else
+                size = (*use->slot)->type.size();
             if (size > tbl->elemSize)
                 return 0;
-        }
+        } while (i++, use++, i < count);
     }
     return 1;
 }

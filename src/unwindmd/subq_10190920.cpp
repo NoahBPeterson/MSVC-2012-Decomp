@@ -34,7 +34,8 @@ struct tagWRAPRGN {
     unsigned char field_2c;        // 0x2c
     unsigned char prologSize;     // 0x2d
     unsigned char slots;          // 0x2e
-    unsigned char field_2f;       // 0x2f
+    unsigned char frameRegister : 4;   // 0x2f
+    unsigned char frameOffset : 4;
     char field_30[0x28];
     unsigned char flags;          // 0x58
     char field_59[3];
@@ -57,7 +58,7 @@ struct tagSYM {
 
 struct RegisterEntry {
     char field_0[0x2c];
-    unsigned field_2c;             // 0x2c
+    unsigned encoding;             // 0x2c
     char field_30[0x34];
 };
 struct RegisterState {
@@ -69,12 +70,10 @@ extern __declspec(thread) RegisterState tls_0;
 tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *, int);
 int __fastcall UWInsertUnwindOpcode(tagFUNC *, Tuple *, tagWRAPRGN *, int, int);
 
-static __forceinline long RegBit(tagSYM *reg)
+// The bit of a register in the masks of a block; the registers above 16 have the upper half.
+static __forceinline long RegBit(unsigned number, unsigned encoding)
 {
-    unsigned number = reg->number;
-    unsigned index = number > 16 ? 16 : 0;
-    index += tls_0.registers[number].field_2c;
-    return 1u << (index & 31);
+    return 1u << (encoding + (number > 16 ? 16 : 0));
 }
 
 static __forceinline void HandleRegOp(tagFUNC *func, tagBLOCK *block, Tuple *t)
@@ -86,22 +85,24 @@ static __forceinline void HandleRegOp(tagFUNC *func, tagBLOCK *block, Tuple *t)
     else
         operand = t->dst;
     tagSYM *reg = MscGetCorrespondingXMMRegister(operand->reg, 0);
-    if (func->savedRegs & RegBit(reg)) {
+    unsigned number = reg->number;
+    unsigned upper = number > 16 ? 16 : 0;
+    unsigned encoding = tls_0.registers[number].encoding;
+    if (func->savedRegs & (1u << (encoding + upper))) {
         if (isSave) {
-            block->generated |= RegBit(reg);
+            block->generated |= RegBit(number, encoding);
             tagWRAPRGN wrap;
             memset(&wrap, 0, sizeof(wrap));
             wrap.flags |= 0x11;
-            wrap.field_2f = (func->regions->region->field_2f ^ wrap.field_2f) & 0xf;
-            wrap.field_2f ^= func->regions->region->field_2f;
+            wrap.frameOffset = func->regions->region->frameOffset;
             UWInsertUnwindOpcode(func, t, &wrap, 0, 0);
         } else {
-            block->killed |= RegBit(reg);
+            block->killed |= RegBit(number, encoding);
         }
     }
 }
 
-// @ 0x10190920 open 91% frame: c2 reserves 0x68 rather than 0x70 and rotates the block and tuple loops
+// @ 0x10190920 forced 0,5,1,2,3,4,6,11,12,13,10,7,8,9,15,17,14,16; frame align pad-callee; counts entry=1000 fill; speed off
 void __fastcall UWCalcLocalLiveRegs(tagFUNC *func)
 {
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
@@ -110,11 +111,13 @@ void __fastcall UWCalcLocalLiveRegs(tagFUNC *func)
         block->liveOut = 0;
         block->liveIn = 0;
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-            if (t->opcode == 0x7e || t->opcode == 0x141) {
-                HandleRegOp(func, block, t);
-            } else if (t->opcode == 0x597) {
-                break;
+            if (t->opcode != 0x7e) {
+                if (t->opcode == 0x597)
+                    break;
+                if (t->opcode != 0x141)
+                    continue;
             }
+            HandleRegOp(func, block, t);
         }
     }
 }

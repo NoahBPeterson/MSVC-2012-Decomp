@@ -1,94 +1,103 @@
-// Adjusting a jump to the exit goto in the fg DAG.
+// FgAdjustJumpToExitGoto (fgopt.obj): a jump to a label whose first instruction is an exit goto.
+#include "accessors.h"
+
 struct tagREGION;
+enum tagMEMPOOL;
 class Tuple;
-#pragma pack(1)
-struct S4 { char pad[4]; Tuple *field_4; };
-struct S37 { char pad[0x37]; S4 *field_37; };
-struct S24 { char pad[0x24]; S37 *field_24; };
-struct SCount { char pad[4]; int field_4; };
-#pragma pack()
+struct PragmaInfo { int field_0; int code; };
+#pragma pack(push, 1)
+// The record a branch target operand names: the label stands unaligned at 0x37.
+struct BranchTarget { char field_0[0x37]; Tuple *label; };
+#pragma pack(pop)
+struct tagBLOCK { int field_0; int kind; };
 
 class Tuple {
 public:
-    void *vtable;        // +0
-    Tuple *next;         // +4
-    int opcode;          // +8
-    unsigned char kind;  // +0xc
-    unsigned char flags; // +0xd
-    char pad_e[0xa];
-    Tuple *field_18;     // +0x18
-    Tuple *field_1c;     // +0x1c
-    char pad20[8];
-    SCount *field_28;    // +0x28
-    char pad2c[4];
-    S24 *field_30;       // +0x30
-    char pad34[8];
-    int field_3c;        // +0x3c
-    // ...
-    static Tuple *__fastcall FindNextInstr(Tuple *);
-    static Tuple *__fastcall MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *,
-                                        void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static tagREGION *__fastcall GetRegion(Tuple *);
-    void __fastcall set_region(tagREGION *);
-    static void __fastcall Remove(Tuple *, int);
-    static Tuple *__fastcall Copy(Tuple *, int);
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-};
-extern __declspec(thread) int tls_1073c;
-void __fastcall PogoTupCondToUncondBranch(Tuple *, int);
-void __fastcall FgRemoveBranch(Tuple *);
+    void *vtable;                  // 0x00
+    Tuple *next;                   // 0x04
+    unsigned opcode;               // 0x08
+    unsigned char kind;            // 0x0c
+    unsigned char flags;           // 0x0d
+    char field_e[0x18 - 0xe];
+    Tuple *prev;                   // 0x18
+    tagBLOCK *block;               // 0x1c
+    int field_20;                  // 0x20
+    BranchTarget *target;          // 0x24
+    PragmaInfo *pragma;            // 0x28
+    int field_2c;                  // 0x2c
+    Tuple *src;                    // 0x30
+    Tuple *dst;                    // 0x34
+    int field_38;                  // 0x38
+    int field_3c;                  // 0x3c: set on a branch that tests a condition
 
-// @ 0x100b3fc0 open other: the full body is here, but the PGO loop shape and the separate opcode comparisons have not been reproduced byte-exactly
-int __fastcall FgAdjustJumpToExitGoto(Tuple *t)
+    static Tuple *FindNextInstr(Tuple *);
+    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *,
+                             void (__fastcall *)(Tuple *, Tuple *), Tuple *);
+    static tagREGION *GetRegion(Tuple *);
+    void set_region(tagREGION *);
+    static void Remove(Tuple *, int);
+    static Tuple *Copy(Tuple *, tagMEMPOOL);
+    static void InsertBefore(Tuple *, Tuple *);
+};
+extern __declspec(thread) int tls_1073c;      // the profile mode
+void PogoTupCondToUncondBranch(Tuple *, int);
+void FgRemoveBranch(Tuple *);
+
+CHECKED_READ(opcode)
+
+static __forceinline Tuple *TargetOf(Tuple *branch)
 {
-    int zero = 0;
-    Tuple *s = ((S24 *)t->field_30)->field_24->field_37->field_4;
-    while (s) {
-        if (!(s->flags & 1)) {
-            s = s->next;
-            continue;
-        }
-        if (s->kind == 0x14 && s->opcode == 0x58f && s->field_28->field_4 == 5)
-            s = Tuple::FindNextInstr(s);
-        if (!s)
-            return 0;
-        if (s->opcode == 0x54e || s->opcode == 0x54c) {
-            if (t->kind == 0x11) {
-                if (t->field_3c != zero) {
-                    if (s->opcode != 0x54c)
-                        return 0;
-                    Tuple *copy = Tuple::Copy(s, zero);
-                    Tuple::InsertBefore(t, copy);
-                    Tuple::MakeBranch(0x54c, 0, (Tuple *)((S24 *)s->field_30)->field_24->field_37,
-                                      0, 0, Tuple::InsertBefore, t);
-                    return 1;
-                }
-                unsigned long op = (unsigned long)t->opcode;
-                bool bad_range = op == 0x54d || op <= 0x5bb || op >= 0x71d ||
-                                 op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
-                if (!bad_range) {
-                    if (tls_1073c == zero) {
-                        Tuple *br = Tuple::MakeBranch(0x54e, 0, (Tuple *)((S24 *)s->field_30)->field_24->field_37,
-                                                      0, 0, Tuple::InsertBefore, t);
-                        tagREGION *r = Tuple::GetRegion(br);
-                        t->field_18->set_region(r);
-                        Tuple::Remove(t, zero);
-                        return 1;
-                    }
-                    PogoTupCondToUncondBranch(t, zero);
-                    FgRemoveBranch(t);
-                    if (s->opcode != 0x54c)
-                        return 0;
-                    Tuple *copy = Tuple::Copy(s, zero);
-                    Tuple::InsertBefore(t, copy);
-                    Tuple::MakeBranch(0x54c, 0, (Tuple *)((S24 *)s->field_30)->field_24->field_37,
-                                      0, 0, Tuple::InsertBefore, t);
-                    return 1;
-                }
-                if (((SCount *)t->field_1c)->field_4 != 5)
-                    return 0;
-            }
-        }
-        return 0;
+    return branch->src->target->label;
+}
+
+// Tuple::FindNextInstr's body.
+static __forceinline Tuple *NextInstr(Tuple *t)
+{
+    for (t = t->next; t; t = t->next) {
+        if (t->flags & 1)
+            return t;
     }
+    return 0;
+}
+
+// The opcodes in and above the branch range that are not plain conditional or unconditional jumps.
+static __forceinline bool IsExtendedBranch(unsigned op)
+{
+    return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
+}
+
+static __forceinline bool IsOtherBranch(unsigned op)
+{
+    return op != 0x54d && (op <= 0x5bb || IsExtendedBranch(op));
+}
+
+// @ 0x100b3fc0 forced 0,3,1,5,6,10,11,12,31,32,2,7,4/8,9,13,14,15,16,17,18,19,20,21,22,23,24,30,28,25,26,27,29; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+int FgAdjustJumpToExitGoto(Tuple *t)
+{
+    Tuple *exit = NextInstr(TargetOf(t));
+    // Step over the profile marker in front of the goto.
+    if (exit && exit->kind == 0x14 && exit->opcode == 0x58f && exit->pragma->code == 5)
+        exit = Tuple::FindNextInstr(exit);
+    if (exit && (Read_opcode(exit) == 0x54e || Read_opcode(exit) == 0x54c)) {
+        if (t->kind == 0x11 && (t->field_3c != 0 || !IsOtherBranch(t->opcode))) {
+            if (tls_1073c)
+                PogoTupCondToUncondBranch(t, 0);
+            FgRemoveBranch(t);
+            return 1;
+        }
+        if (Read_opcode(exit) == 0x54c) {
+            // The goto returns a value: its assignment comes along.
+            Tuple::InsertBefore(t, Tuple::Copy(exit->prev, (tagMEMPOOL)0));
+            Tuple::MakeBranch(0x54c, 0, TargetOf(exit), 0, 0, Tuple::InsertBefore, t);
+            Tuple::Remove(t, 0);
+            return 1;
+        }
+        if (t->block->kind != 5) {
+            Tuple::MakeBranch(0x54e, 0, TargetOf(exit), 0, 0, Tuple::InsertBefore, t);
+            t->prev->set_region(Tuple::GetRegion(t));
+            Tuple::Remove(t, 0);
+            return 1;
+        }
+    }
+    return 0;
 }
