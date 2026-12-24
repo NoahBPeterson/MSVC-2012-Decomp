@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1007de40  open  52% layout: /O2 is the build that matches best and the leaf-type helper is inlined twice as in the original, but the switch's case bodies (jump table g_1007e0a8/g_1007e0b8) are only sketched; then the profile's block order and the and esp,-8 frame
-10171740  open  91% other: the lines of docs/forced/10171740.txt make it byte-exact (586 bytes, cold piece and tables too), but the check cannot see it: tools/lib/linked.py sizes the byte table of a cold jump table by the last `cmp reg, N` it met in the cold piece, and here that range check (cmp eax, 0x11) stands in the hot piece, so it takes 1 byte of the table for 18 and says "a cold piece of 161 bytes, the original's has 178"
 10171fd0  open  83% layout: shuffle cases and register checks split across hot and cold paths
 10172560  open  85% regalloc: the frame is 0x28 instead of 0x18 (SsaDef temporaries spill), b lives in ebx where the original spills it to the stack, and the profile's cold blocks are not reproduced
 101a4a40  open  83%

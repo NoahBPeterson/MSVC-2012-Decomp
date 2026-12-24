@@ -50,7 +50,7 @@ __declspec(noinline) int MscIsMisAligned(Tuple *t, int align)
 }
 int MscIsFloatOrVectorConstant(Tuple *, tagYMMVALTYPE *);
 
-// @ 0x10171740 open 91% other: the lines of docs/forced/10171740.txt make it byte-exact (586 bytes, cold piece and tables too), but the check cannot see it: tools/lib/linked.py sizes the byte table of a cold jump table by the last `cmp reg, N` it met in the cold piece, and here that range check (cmp eax, 0x11) stands in the hot piece, so it takes 1 byte of the table for 18 and says "a cold piece of 161 bytes, the original's has 178"
+// @ 0x10171740 forced 0,1,2,11,12,20,21,22,23,54,17,18,25,26,10,31,32,47,48,33,13,14,38,35,40,15,16,27,36,37,45,46,50,51,3,4,5,9,34,39,6,7,29,28,30,56,66,49,19,24,8,41,44/55,65,42,52,53,43,57,58,59,60,61,62,63,64,67,69,68; counts entry=1000 fill v@1=1:100,2:20,4:20,6:20,10:20,12:10,13:50,14:20,16:20,20:20,24:150,26:310,28:170,30:30,34:20,36:20; reg t297 edx; speed off
 unsigned long PpSsaGetPackedOpcode(Tuple *t, int width)
 {
     unsigned long result = 0x4f6;
