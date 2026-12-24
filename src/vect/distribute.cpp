@@ -136,15 +136,17 @@ static __forceinline Tuple *FirstMarkerOf(DistInfo *info) { Tuple *marker = info
 static __forceinline tagBLOCK *BlockMarkedBy(Tuple *marker) { tagBLOCK *block = MarkedBlock(marker); __assume(block != 0); return block; }
 static __forceinline Tuple *PrevOf(Tuple *t) { Tuple *prev = t->prev; __assume(prev != 0); return prev; }
 
+static __forceinline int NumberOf(tagBLOCK *block) { int number = block->number; __assume(number >= 0); return number; }
+
 // Loads the byte into a register of its own before the test, as the original does.
 static __forceinline unsigned char KindOf(Tuple *t)
 {
-    unsigned char kind = *(volatile unsigned char *)&t->kind;
+    unsigned char kind = t->kind;
     __assume(kind < 0x40);
     return kind;
 }
 
-// @ 0x101ea8f0 open 96% regalloc: the original keeps t in ebx, the block in ecx, the statement in edx and the leaf and its uses in edi, and spills maxBlock inside the loops; ours keeps maxBlock in a register and spills the block and the statement. Forcing registers and priorities (with counts entry=1000 fill, speed off) moves some of them but does not reach the original
+// @ 0x101ea8f0 forced 0,3,4,1,5,6,15,16,18,22,23,27,28,19,20,21,29,30,31,36,39,40,41,42,47,48,49,37,38,7,8,9,10,17,11,12,13,14,24,25,26,32,33,34,35,43,44,50,51,52,53,45,46,2; speed off; counts entry=1000000 fill; prio _use 3; reg _use edi; reg _leaf edi; reg _def edi; cse L55#5 off; frame align pad; reg _marker$1#2 edx; reg _info$1#2 eax; reg _block$1#3 eax; order 0 9 < 11 < 12 < 13 < 14 < 8
 void __fastcall VECT_DistributeInner(tagFUNC *func, Tuple *t, int)
 {
     DistInfo *info = (DistInfo *)t->field_3c;
@@ -186,7 +188,8 @@ void __fastcall VECT_DistributeInner(tagFUNC *func, Tuple *t, int)
                 tagBLOCK *block = BlockOf(use->user);
                 if (use->level < info->level)
                     continue;
-                if (block->number > BlockOf(ins)->number)
+                tagBLOCK *insBlock = BlockOf(ins);
+                if (NumberOf(block) > insBlock->number)
                     continue;
                 if (block->number < minNumber) {
                     minNumber = block->number;

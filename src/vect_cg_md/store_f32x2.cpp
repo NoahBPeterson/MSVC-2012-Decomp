@@ -1,9 +1,10 @@
-// @ 0x10255030 open 85% regalloc: the original keeps the scalar type in esi and the wide type in a frame slot, and pushes a dead insert function for the four-operand MakeIntrinsic (conv dead=6)
+// @ 0x10255030 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@111P6IX11@Z1@Z dead=6; frame align pad
 // VECT_CgMdStoreNoncontiguous_f32x2 from vect_cg_md.obj: stores the two lanes of a vector to two addresses, the low
 // lane straight from a copy, the high lane after a shuffle.
 class TupleType {
 public:
     unsigned bits;
+    static bool EquivType(const TupleType &a, const TupleType &b);
     TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
@@ -39,14 +40,16 @@ extern const TupleType g_103fa87c;                        // the type of a shuff
 
 void __fastcall VECT_CgMdStoreNoncontiguous_f32x2(Tuple *t, Tuple **bases, Tuple *where)
 {
+    TupleType scalar = g_103fa874;
     TupleType wide = t->type;
+    __assume(TupleType::EquivType(wide, wide));     // its address is taken, so it stays in the frame
     Tuple *low = Tuple::MakeTmpUnary(0x50d, wide, t, Tuple::InsertBefore, where);
-    Tuple::MakeIntrinsic(0x756, g_103fa874, bases[0], low->dst, Tuple::InsertBefore, where);
+    Tuple::MakeIntrinsic(0x756, scalar, bases[0], low->dst, Tuple::InsertBefore, where);
     Tuple *a = Tuple::MakeTmpUnary(0x50d, wide, t, Tuple::InsertBefore, where);
     Tuple *b = Tuple::MakeTmpUnary(0x50d, wide, t, Tuple::InsertBefore, where);
     Tuple *control = Tuple::MakeTmpUnary(0x50d, g_103fa87c, Tuple::MakeIntConst(g_103fa87c, 0xe5),
         Tuple::InsertBefore, where);
     Tuple::MakeIntrinsic(0x1ea, wide, t, a->dst, b->dst, control->dst, Tuple::InsertBefore, where);
-    Tuple *high = Tuple::MakeTmpUnary(0x50d, wide, t, Tuple::InsertBefore, where);
-    Tuple::MakeIntrinsic(0x756, g_103fa874, bases[1], high->dst, Tuple::InsertBefore, where);
+    low = Tuple::MakeTmpUnary(0x50d, wide, t, Tuple::InsertBefore, where);
+    Tuple::MakeIntrinsic(0x756, scalar, bases[1], low->dst, Tuple::InsertBefore, where);
 }

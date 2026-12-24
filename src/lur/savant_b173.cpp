@@ -147,7 +147,7 @@ static __forceinline int IsRegister(Tuple *t)
     return t != 0 && In(t->kind, 6);
 }
 
-// @ 0x10184170 open 94% layout: with the block order, frame align on and three registers forced, left are a second test of src, a dead cmp with 0xdc and one cmp with 0 for eax
+// @ 0x10184170 open 94% layout: with the block order, frame align on and reg s849 and t685 eax, left are a second test of src, the loads of the 0xdc compare without its cmp, and one cmp with 0 for eax. src = t->src in the 0xdc branch brings the second test back, but leaves its load, the cmp and a jump; the volatile reads of def are needed. 6000 random register, priority and spill settings found nothing better
 unsigned char WvmLoIndirAddr(tagFUNC *func, Tuple *t, int wantAddress)
 {
     Tuple *src = t->src;

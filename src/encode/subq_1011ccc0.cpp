@@ -1,4 +1,4 @@
-// build: /GS /O2
+// build: /GS /O2 ltcg
 // EncProcessSymbols (encode.obj): marks every symbol that a function's code refers to as one that the object file needs.
 #include <string.h>
 #include <intrin.h>
@@ -132,7 +132,7 @@ struct ThreadState {
     char pad_dcc0[0x123f4 - 0xdcc0];
     int managedHandlers;                // 0x123f4
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 
 class SymbolEmission {
 public:
@@ -153,7 +153,7 @@ unsigned long SSSetKey(tagSYMBOL *symbol, unsigned long key);
 unsigned long newkey();
 tagSYMBOL *newlabel();
 tagSYMBOL *dupsym(tagSYMBOL *symbol, tagMEMPOOL pool);
-void putsym(tagSYMTAB *table, tagSYMBOL *symbol, PutSymFlags flags);
+tagSYMBOL *putsym(tagSYMTAB *table, tagSYMBOL *symbol, PutSymFlags flags);
 int our_ltoa(long value, char *text, int size, int radix);
 
 enum { OP_CALL = 0x74, OP_ADDRESS = 0x506, OP_LABEL = 0x59e, OP_LABEL_HERE = 0x59f };
@@ -176,6 +176,20 @@ static __forceinline int HasBit(unsigned flags, int shift)
     return bit;
 }
 
+// Here so that the compiler knows that it leaves ecx alone.
+__declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *symbol)
+{
+    return !_interlockedbittestandset((long *)&symbol->flags_36, 0);
+}
+
+// HasBit without a variable of its own: a variable that no code is left of still takes part in the stack layout.
+static __forceinline int BitOf(unsigned flags, int shift)
+{
+    flags = flags >> shift & 1;
+    __assume(shift >= 0);
+    return flags;
+}
+
 // A label that is defined twice gets a copy of its symbol under the name _NAME with a number after it.
 static __forceinline tagSYMBOL *CopyLabelSymbol(tagFUNC *func, tagSYMBOL *symbol, int &copies)
 {
@@ -194,11 +208,10 @@ static __forceinline tagSYMBOL *CopyLabelSymbol(tagFUNC *func, tagSYMBOL *symbol
     return copy;
 }
 
+// volatile: it is read for the test and once more for the link.
 static __forceinline DeferredSymbol *LastDeferred()
 {
-    DeferredSymbol *entry = tls_0.lastDeferred;
-    __assume(&tls_0 != 0);
-    return entry;
+    return *(DeferredSymbol *volatile *)&tls_0.lastDeferred;
 }
 
 static __forceinline void DeferSymbol(tagSYMBOL *symbol)
@@ -207,7 +220,7 @@ static __forceinline void DeferSymbol(tagSYMBOL *symbol)
     entry->symbol = symbol;
     entry->next = 0;
     if (LastDeferred())
-        tls_0.lastDeferred->next = entry;
+        LastDeferred()->next = entry;
     tls_0.lastDeferred = entry;
     if (!tls_0.firstDeferred)
         tls_0.firstDeferred = entry;
@@ -227,9 +240,10 @@ static __forceinline void NoteFirstUse(tagSYMBOL *symbol, int emitted)
     int storage = symbol->storage;
     if (storage == STORAGE_DATA) {
         int scope = symbol->flags_3f >> 1 & 7;
-        if (scope == 3 || scope == 1)
+        if (scope == 3 || scope == storage)
             return;
     }
+    storage = symbol->storage;          // read again: what the test above says about it is not used below
     if (storage == 7 || storage == 11 || storage == 8)
         return;
     if (!SymbolEmission::DeferSymbolEmission.value)
@@ -241,46 +255,97 @@ static __forceinline void NoteFirstUse(tagSYMBOL *symbol, int emitted)
 static __forceinline void MarkFunction(tagSYMBOL *symbol)
 {
     unsigned flags = symbol->flags_3b;
-    if (HasBit(flags, 10))
+    if (BitOf(flags, 10))
         return;
     if (HasBit(flags, 15)) {
         if (!(symbol->flags_5c & 0x20))
             CgMarkInstantiateAndPropagate(symbol, 0);
     } else if (symbol->alias && !HasBit(flags, 17)) {
-        tagSYMBOL *real = *symbol->alias;
-        if (real && HasBit(real->flags_3b, 15) && !(real->flags_5c & 0x10000) && !HasBit(real->flags_3b, 17)
-            && !(real->flags_5c & 0x20) && !(real->flags_5c & 0x1000000))
-            CgMarkInstantiateAndPropagate(real, 0);
+        tagSYMBOL *actual = *symbol->alias;
+        if (actual && HasBit(actual->flags_3b, 15) && !(actual->flags_5c & 0x10000) && !HasBit(actual->flags_3b, 17)
+            && !(actual->flags_5c & 0x20) && !(actual->flags_5c & 0x1000000))
+            CgMarkInstantiateAndPropagate(actual, 0);
     }
 }
 
-enum { LABEL_UNUSED, LABEL_EMITTED, LABEL_DEBUG };
+// The assumption keeps the store of the 0.
+static __forceinline tagSYMBOL *BaseSymbol(Tuple *leaf)
+{
+    tagSYMBOL *symbol = 0;
+    SymbolRef *base = leaf->base;
+    if (base)
+        symbol = base->use->symbol;
+    __assume(leaf != 0);
+    return symbol;
+}
 
-static __forceinline int UseOfLabel(tagSYMBOL *label)
+// Notes a label for the debug information if it needs that; whether it is to be written at all.
+static __forceinline int NoteLabel(tagFUNC *func, tagSYMBOL *label)
 {
     int kind = label->kind;
     if (kind < 3 || kind >= SYMBOL_LABEL_5A) {
         switch (kind) {
         case 0:
-            return LABEL_EMITTED;
+            return 1;
         case SYMBOL_LABEL_2:
         case SYMBOL_LABEL_5A:
-            return LABEL_DEBUG;
+            db_to_be_emitted(&func->lists->emitted, label);
+            return 1;
         }
     }
-    return HasBit(label->flags_47, 0) ? LABEL_DEBUG : LABEL_UNUSED;
+    if (!HasBit(label->flags_47, 0))
+        return 0;
+    db_to_be_emitted(&func->lists->emitted, label);
+    return 1;
 }
 
-// @ 0x1011ccc0 open 90% regalloc: with `frame align on` and the radix argument of our_ltoa left out; the original keeps the used symbol on the stack, the tuple in edi and the operand in esi, and pops after each of strcpy_s and strcat_s
+// @ 0x1011ccc0 forced 0,1,2,3,4,5,30,33,34,35,89,90,91,36,37,88,38,39,40,46,47,48,49,50,73,74,75,76,77,87,6,12,13,17,18,27,28,41,42,43,44,45,51,52,54,55,60,61,62,63,64,65,66,68,69,70,71,72,29,78,79,80,56,57,58,59,19,20,24,25,26,53,31,32,67,14,15,16/7,8,9,10,11,21,22,23,81,82,83,84,85,86; frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?our_ltoa@@YIHJPADHH@Z dead=3 align; reg t edi; reg leaf esi; reg used ecx; reg pass ebx; reg func$GSCopy edx; reg storage edx; reg entry edx; reg noted esi; reg line ecx; reg scope eax; prio pass first; prio leaf first; prio t first; reg base eax; reg ref eax; reg actual#1 edx; reg actual#2 ecx; reg real ecx; prio entry first; recalcload actual off; order 40 3 < 2; order 45 6 < 7; reg t964 eax; reg t997 eax; reg t998 eax; reg t1004 ecx; prio t1004 first
 void EncProcessSymbols(tagFUNC *func)
 {
     tagSYMBOL *symbol = func->symbol;
     int copies = 0;
     for (Tuple *t = (*func->blocks)->first; t; t = t->next) {
         tls_0.lineOffset = t->line;
-        if (t->line)
-            tls_0.line = t->line + func->line;
+        unsigned short line = t->line;
+        if (line)
+            tls_0.line = line + func->line;
         switch (t->kind) {
+        case KIND_LABEL_PRAGMA:
+            if (t->opcode == OP_LABEL_HERE) {
+                Tuple *label = Tuple::FindNextLabelOrInstr(t);
+                if (!label || label->kind != KIND_LABEL) {
+                    label = Tuple::MakeLabel(newlabel());
+                    Tuple::InsertAfter(t, label);
+                }
+                if (symbol->module->flags_394 & 0x1000)
+                    to_be_emitted(label->label, WasEmitted(label->label));
+                break;
+            }
+            if (t->opcode != OP_LABEL)
+                break;
+            {
+                tagSYMBOL *target = t->target;
+                Tuple *label;
+                if (target->label)
+                    label = Tuple::MakeLabel(CopyLabelSymbol(func, target, copies));
+                else
+                    label = Tuple::MakeLabel(target);
+                Tuple::InsertAfter(t, label);
+                Tuple::Remove(t, 0);
+                t = label;
+            }
+            // fall through
+        case KIND_LABEL:
+            if (tls_0.module->flags_394 & 0x1000) {
+                tagSYMBOL *noted = t->label;
+                if (NoteLabel(func, noted))
+                    to_be_emitted(t->label, WasEmitted(t->label));
+            } else if (HasBit(t->label->flags_47, 0))
+                to_be_emitted(t->label, WasEmitted(t->label));
+            break;
+        case KIND_FUNCTION_START:
+            to_be_emitted(*t->function, WasEmitted(*t->function));
+            break;
         case 0xc: case 0xd: case 0xe: case 0xf: case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
         case 0x1f: {
             if (tls_0.managedHandlers && t->kind == KIND_EXCEPT)
@@ -288,21 +353,23 @@ void EncProcessSymbols(tagFUNC *func)
             int pass = 0;
             for (Tuple *leaf = t->dst; leaf || (!pass++ && (leaf = t->src) != 0); leaf = leaf->next) {
                 tagSYMBOL *used;
+                SymbolRef *base, *ref;
                 int kind = leaf->kind;
                 if (kind < OPERAND_REG)     // the profile says that these are the most frequent
                     continue;
+                kind -= OPERAND_REG;
+                __assume(leaf != 0);        // keeps the subtraction apart from the switch
                 switch (kind) {
-                case OPERAND_REG:
-                case OPERAND_SYM:
-                    used = leaf->ref->use->symbol;
+                case OPERAND_REG - OPERAND_REG:
+                case OPERAND_SYM - OPERAND_REG:
+                    ref = leaf->ref;
+                    used = ref->use->symbol;
                     break;
-                case OPERAND_MEMORY:
-                case OPERAND_INDIRECT:
-                    used = 0;
-                    if (leaf->base)
-                        used = leaf->base->use->symbol;
+                case OPERAND_MEMORY - OPERAND_REG:
+                case OPERAND_INDIRECT - OPERAND_REG:
+                    used = BaseSymbol(leaf);
                     break;
-                case OPERAND_ADDRESS:
+                case OPERAND_ADDRESS - OPERAND_REG:
                     used = leaf->symbol;
                     if (t->opcode != OP_CALL && used->storage == STORAGE_LABEL && leaf->opcode == OP_ADDRESS)
                         continue;
@@ -321,43 +388,6 @@ void EncProcessSymbols(tagFUNC *func)
             }
             break;
         }
-        case KIND_LABEL_PRAGMA:
-            if (t->opcode == OP_LABEL_HERE) {
-                Tuple *label = Tuple::FindNextLabelOrInstr(t);
-                if (!label || label->kind != KIND_LABEL) {
-                    label = Tuple::MakeLabel(newlabel());
-                    Tuple::InsertAfter(t, label);
-                }
-                if (symbol->module->flags_394 & 0x1000)
-                    to_be_emitted(label->label, WasEmitted(label->label));
-                break;
-            }
-            if (t->opcode != OP_LABEL)
-                break;
-            {
-                tagSYMBOL *target = t->target;
-                if (target->label)
-                    target = CopyLabelSymbol(func, target, copies);
-                Tuple *label = Tuple::MakeLabel(target);
-                Tuple::InsertAfter(t, label);
-                Tuple::Remove(t, 0);
-                t = label;
-            }
-            // fall through
-        case KIND_LABEL:
-            if (tls_0.module->flags_394 & 0x1000) {
-                tagSYMBOL *label = t->label;
-                int use = UseOfLabel(label);
-                if (use == LABEL_DEBUG)
-                    db_to_be_emitted(&func->lists->emitted, label);
-                if (use != LABEL_UNUSED)
-                    to_be_emitted(t->label, WasEmitted(t->label));
-            } else if (HasBit(t->label->flags_47, 0))
-                to_be_emitted(t->label, WasEmitted(t->label));
-            break;
-        case KIND_FUNCTION_START:
-            to_be_emitted(*t->function, WasEmitted(*t->function));
-            break;
         }
     }
 }

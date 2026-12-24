@@ -61,7 +61,7 @@ static __forceinline int KindMask(unsigned char kind)
 // An operand that is defined by an expression tree (a SpecInfo with a tuple).
 #define IS_TREE_LEAF(s) (KindMask((s)->kind) && ((SpecInfo *)(s)->field_24)->tuple)
 
-// @ 0x101e4860 open 95% regalloc: with reg _info$1 eax; reg _line$1 edx; reg _src$1 ebx forced, only the two stores of inTree differ: the original sets eax to 0 or 1 and shares one mov [ebp-8], eax, this build stores the constants. Forcing, spilling or reordering inTree (three webs, 4 registers each), a profile, a shared store in the source and a flag setter do not give it
+// @ 0x101e4860 open 96% regalloc: src is in ebx and info in eax in the original; with reg _info$1 eax; reg _src$1 ebx forced only the two stores of inTree differ: the original sets eax to 0 or 1 and shares one mov [ebp-8], eax, this build stores the constants. A volatile inTree stored once from a local gives that store, but then func is reloaded once at the end of the loop, not in three blocks. Forcing, spilling or reordering inTree, a profile and a flag setter do not give it
 void __fastcall SduUnnestTrees(tagFUNC *func)
 {
     int depth = 0;
@@ -69,9 +69,8 @@ void __fastcall SduUnnestTrees(tagFUNC *func)
     for (Tuple *t = func->entry->body->first; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR) {
             tls_0.line = Read_line(t);
-            unsigned short line = Read_line(t);
-            if (line)
-                tls_0.absLine = line + func->lineBase;
+            if (Read_line(t))
+                tls_0.absLine = Read_line(t) + func->lineBase;
             for (Tuple *s = t->src; s; s = s->next) {
                 if (IS_TREE_LEAF(s))
                     --depth;

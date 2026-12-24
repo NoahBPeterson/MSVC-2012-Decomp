@@ -15,10 +15,10 @@ public:
         unsigned bits;                          // bits 12..16: the base type
         struct { unsigned short size : 12; };
     };
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { unsigned short n = size; __assume(this != 0); return n; }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short Size() const { unsigned short n = size; __assume(this != 0); return n; }
     TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 enum { TUPLE_IS_INSTR = 1 };
@@ -139,6 +139,9 @@ struct tagSYM {
     tagSYM *next;                               // 0x10
     int field_14;
     Tuple *definition;                          // 0x18
+    char field_1c[8];
+    int size;                                   // 0x24
+    int offset;                                 // 0x28
 };
 struct tagBLOCK {
     char field_0[0x1c];
@@ -275,13 +278,52 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     t->next->prev = t->prev;
     Free(t);
 }
-__declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
+
+static __forceinline int IsReg(const Tuple *t) { return (1 << t->kind) & 6; }
+
+// Do two symbols name the same storage, in whole or in part?
+static __forceinline bool Overlaps(const tagSYM *a, const tagSYM *b)
 {
-    for (Tuple *leaf = t->dst; leaf; leaf = leaf->next)
-        if (((1 << leaf->kind) & 6) && leaf->sym->root == sym->root)
-            return leaf;
+    return a == b || (a->root == b->root && a->offset < b->offset + b->size && b->offset < a->offset + a->size);
+}
+
+// The next instruction that uses the symbol; *out is the operand that names it.
+__declspec(noinline) Tuple *Tuple::FindUseSym(Tuple *t, tagSYM *sym, Tuple **out)
+{
+    for (Tuple *use = t->next; use; use = use->next) {
+        if (use->flags & 1) {
+            Tuple *s = use->src;
+            while (s && !(IsReg(s) && Overlaps(s->sym, sym)))
+                s = s->next;
+            if (s) {
+                if (out)
+                    *out = s;
+                return use;
+            }
+        } else if (((1 << use->kind) & 0xffe) && IsReg(use) && Overlaps(use->sym, sym)) {
+            if (out)
+                *out = use;
+            break;
+        }
+    }
     return 0;
 }
+// The body of tuple/finddstsym.cpp (0x10069360): the link sees that it does not write edx, and sym stays there over the
+// call.
+__declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
+{
+    Tuple *leaf;
+    for (leaf = t->dst; leaf; leaf = leaf->next)
+        if ((1 << leaf->kind) & 6) {
+            tagSYM *s = leaf->sym;
+            if (s->root == sym->root &&
+                (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+                break;
+        }
+    return leaf;
+}
+
+// The memory operand of t that has leaf in its address; *list is the operand list it stands in.
 
 __forceinline bool BottomUpInformation::IsNoThrow()
 {
@@ -312,13 +354,25 @@ static __forceinline unsigned short IntrinOf(Tuple *t)
         __assume(p != 0); \
         return value; \
     }
-VALUE_OF(IsVolatile, Tuple, isVolatile)
+static __forceinline unsigned IsVolatile(const Tuple *p)
+{
+    unsigned isVolatile = p->isVolatile;
+    __assume(p != 0);
+    return isVolatile;
+}
 VALUE_OF(SymbolKind, tagSYMBOL, kind)
 VALUE_OF(HasSummary, tagSYMBOL, hasSummary)
 VALUE_OF(IsNoThrowSymbol, tagSYMBOL, isNoThrow)
 VALUE_OF(IsRestrict, tagSYMBOL, isRestrict)
 VALUE_OF(StorageOf, tagSYMBOL, storage)
 VALUE_OF(IsWpaNoRestrict, tagSYMBOL, isWpaNoRestrict)
+// (The barrier keeps the load in front of the arguments that follow it.)
+static __forceinline Tuple *LabelOf(tagSYMBOL *symbol)
+{
+    Tuple *label = symbol->label;
+    _ReadWriteBarrier();
+    return label;
+}
 static __forceinline unsigned char FlagsOf(tagSYM *sym)
 {
     unsigned char flags = sym->flags;
@@ -330,7 +384,7 @@ static __forceinline tagSYM *RootOf(tagSYM *sym)
     _ReadWriteBarrier();
     return sym->root;
 }
-static __forceinline unsigned char SymKind(tagSYM *sym)
+static __forceinline int SymKind(tagSYM *sym)
 {
     _ReadWriteBarrier();
     return sym->kind;
@@ -344,8 +398,8 @@ static __forceinline tagSYMBOL *CallFeSym(Tuple *callee)
     int mask = (1 << callee->kind) & 0x1e;
     if (mask) {
         tagSYMBOL *symbol = callee->sym->root->symbol;
-        if (symbol && IsNoThrowSymbol(symbol))
-            return symbol;
+        if (symbol)
+            return IsNoThrowSymbol(symbol) ? symbol : 0;
     }
     return 0;
 }
@@ -360,26 +414,25 @@ static __forceinline int IsNoThrowCall(Tuple *t)
     return SymbolKind(symbol) == 4 && HasSummary(symbol) && symbol->summary->info.IsNoThrow();
 }
 
-static __forceinline int IsUserRestrict(tagSYM *sym)
+static __forceinline int IsUserRestrict(Tuple *leaf)
 {
-    sym = sym->root;
-    if (!sym->root->symbol || !(sym->flags_b & 0x20))
+    tagSYM *root = leaf->sym->root;
+    if (!root->root->symbol || !(root->flags_b & 0x20))
         return 0;
-    tagSYMBOL *symbol = sym->symbol;
+    tagSYMBOL *symbol = root->symbol;
     return symbol && symbol->kind == 1 && IsRestrict(symbol);
 }
 
-static __forceinline int CanBeRestrict(tagSYM *sym)
+static __forceinline int CanBeRestrict(Tuple *leaf)
 {
     if (!State()->isWpa || FWvmSafe.value)
         return 0;
-    tagSYM *root = sym->root;
-    tagSYMBOL *symbol = root->symbol;
-    if (!symbol || !(sym->flags_b & 0x20) || (sym->flags & 4) || root->next)
+    tagSYMBOL *symbol = leaf->sym->root->symbol;
+    if (!symbol || !(leaf->sym->flags_b & 0x20) || (leaf->sym->flags & 4) || leaf->sym->root->next)
         return 0;
     if (SymbolKind(symbol) != 1 || StorageOf(symbol) == 2 || (symbol->flags & 0x2080))
         return 0;
-    return Ltcg.value || sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6;
+    return Ltcg.value || leaf->sym->kind == 3 || leaf->sym->kind == 4 || leaf->sym->kind == 5 || leaf->sym->kind == 6;
 }
 
 static __forceinline SymEntry *FindEntry(ThreadState *state, tagSYMBOL *symbol)
@@ -393,23 +446,25 @@ static __forceinline SymEntry *FindEntry(ThreadState *state, tagSYMBOL *symbol)
 
 static __forceinline unsigned IsNoRestrict(tagSYMBOL *symbol)
 {
-    unsigned result = IsWpaNoRestrict(symbol);
+    unsigned noRestrict = IsWpaNoRestrict(symbol);
     ThreadState *state = &tls_0.state;
-    if (state && state->isWorker) {
-        unsigned extra = 0;
+    if (state && tls_0.state.isWorker) {
         SymEntry *entry = FindEntry(state, symbol);
+        unsigned extra;
         if (entry)
             extra = entry->isWpaNoRestrict;
-        result |= extra;
+        else
+            extra = 0;
+        noRestrict |= extra;
     }
-    return result;
+    return noRestrict;
 }
 
 static __forceinline int IsKnownRestrict(tagSYMBOL *symbol)
 {
     if (!symbol)
         return 0;
-    for (GlobalNode *p = State()->restrictVars; p; p = p->next)
+    for (GlobalNode *p = tls_0.state.restrictVars; p; p = p->next)
         if (symbol == p->sym->symbol)
             return 1;
     return 0;
@@ -448,27 +503,26 @@ static __forceinline void MarkAddrTaken(tagSYM *sym)
 
 static __forceinline int IsObjectWrite(Tuple *t)
 {
-    unsigned short n = IntrinOf(t);
-    return n == 0x7a6 || n == 0x7a7;
+    return IntrinOf(t) == 0x7a6 || IntrinOf(t) == 0x7a7;
 }
 
 // 1 when the function is too big for the interference pass; else how many pragmas 0x598 with a number it has, and one.
-// @ 0x1010be60 open 88% regalloc: with t, next and src forced to esi, ebx and edi the flow graph is the original's but for one copied `noThrow = 0` block; left are root and symbol of CanBeRestrict (rebuilt here, spilled in the original), stack slots and the order of a few loads; tried single reg, prio and spill lines
+// @ 0x1010be60 forced 0,1,2,3,4,7,8,9,10,11,22,77,42,43,14,15,16,17,18,19,20,21,12,13,53,54,55,56,57,5,6,62,63,64,65,66,67,68,69,70,71,72,78,81,92,93,94,102,103,82,83,98,99,100,110,111,112,113,133,134,135,142,144,145,87,104,117,118,119,120,169,170,136,44,45,46,84,88,89,90,91,121,122,123,124,157,158,159,160,161,171,137,138,139,140,141,146,147,148,149,86,23,34,35,36,50,38,39,37,40,41,24,25,26,27,28,29,30,31,32,49,47,48,105,106,107,108,101,51,52,73,74,75,150,151,85,33,61,166,167,172,79,125,126,127,164,58,59,60,129,130,95,156,76,168,114,128,116,115/152,96,97,109,80,143,153,154,155,162,163,131,132,165; lines docs/forced/1010be60.txt
 unsigned ComputeAddressTaken(tagFUNC *func, Tuple *t)
 {
     unsigned result = 1;
-    State()->usedGlobals = 0;
-    State()->restrictVars = 0;
-    State()->field_ebe4 = 0;
     int instructions = 0;
     int calls = 0;
     int globals = 0;
     int noThrow = 1;
+    State()->usedGlobals = 0;
+    State()->restrictVars = 0;
+    State()->field_ebe4 = 0;
     if (State()->pragmaNumber) {
         Tuple *entry = Tuple::FindNext(func->graph->first->first, 0x17);
         Tuple *pragma = Tuple::MakePragma(0x598);
         Tuple::InsertAfter(entry, pragma);
-        pragma->field_28 = tls_0.state.pragmaNumber;
+        pragma->field_28 = State()->pragmaNumber;
         Tuple *exit = Tuple::FindPrev(func->graph->last->last, 0x18);
         pragma = Tuple::MakePragma(0x599);
         Tuple::InsertBefore(exit, pragma);
@@ -504,7 +558,7 @@ unsigned ComputeAddressTaken(tagFUNC *func, Tuple *t)
         ++instructions;
         t->rangeBytes[0] = 0;
         t->rangeBytes[1] = 0;
-        if (opcode >= 0x53d) switch (opcode) {
+        if (opcode >= 0x53d) switch ((unsigned)t->opcode) {
         case 0x53d:
             continue;
         case 0x545:
@@ -522,7 +576,7 @@ unsigned ComputeAddressTaken(tagFUNC *func, Tuple *t)
         case 0x56d: {
             EhScope *scope = (EhScope *)t->field_3c;
             tagSYMBOL *end = scope->state == 2 ? scope->otherEnd : scope->end;
-            ProcessEhAliasing(t, end->label, 0, 0, func->hasEh, 1);
+            ProcessEhAliasing(t, LabelOf(end), 0, 0, func->hasEh, 1);
             continue;
         }
         case 0x579:
@@ -550,17 +604,19 @@ unsigned ComputeAddressTaken(tagFUNC *func, Tuple *t)
         for (Tuple *src = t->src; src; src = src->next) {
             if (KindOf(src) == 3) {
                 tagSYM *sym = src->sym;
+                Tuple *use;
                 if (t->opcode == 0x52c && src == t->src && KindOf(src->next) == 7 && IsSymLeaf(t->dst) &&
                     t->dst->get_sym()->definition && src->next->field_28 >= 0 && !(sym->flags_a & 0x40)) {
                     // An address plus a constant whose only use is a memory operand: use the part of the symbol there.
                     Tuple *leaf;
-                    Tuple *use = Tuple::FindUse(t, &leaf);
+                    use = Tuple::FindUse(t, &leaf);
                     if (leaf->isSingleUse) {
                         Tuple *list;
                         Tuple *memory = Tuple::FindMemRef(use, leaf, &list);
                         if (memory->kind == 6) {
-                            tagSYM *part = SymMakeEquiv(sym, memory->type, memory->type.Size(),
-                                                        src->next->field_28);
+                            long offset = src->next->field_28;
+                            unsigned long size = memory->type.Size();
+                            tagSYM *part = SymMakeEquiv(sym, memory->type, size, offset);
                             Tuple *operand = Tuple::MakeSym(SymExtractOpcode[sym->kind], memory->type, part);
                             operand->isVolatile = IsVolatile(memory);
                             Tuple::SetManagedInfoFromTuple(operand, memory);
@@ -573,19 +629,21 @@ unsigned ComputeAddressTaken(tagFUNC *func, Tuple *t)
                         }
                     }
                 }
-                if (t->opcode == 0x50d && IsSymLeaf(t->dst) && t->dst->get_sym()->definition &&
-                    (sym->kind == 4 || sym->kind == 5 || sym->kind == 3 || sym->kind == 6)) {
-                    Tuple *use;
-                    use = Tuple::FindUseSym(t, t->dst->sym, &use);
-                    if (use->opcode == 0x553 && IsObjectWrite(use)) {
-                        if (!Tuple::FindDstSym(use, sym))
-                            Tuple::AppendDst(use, Tuple::MakeSym(0x4fc, *(TupleType *)&sym->type, sym));
-                        break;
+                if (t->opcode == 0x50d) {
+                    if (IsSymLeaf(t->dst) && t->dst->get_sym()->definition &&
+                        (sym->kind == 4 || sym->kind == 5 || sym->kind == 3 || sym->kind == 6)) {
+                        // (the operand it finds is not needed)
+                        use = Tuple::FindUseSym(t, t->dst->sym, &use);
+                        if (use->opcode == 0x553 && IsObjectWrite(use)) {
+                            if (!Tuple::FindDstSym(use, sym))
+                                Tuple::AppendDst(use, Tuple::MakeSym(0x4fc, *(TupleType *)&sym->type, sym));
+                            break;
+                        }
                     }
                 }
                 MarkAddrTaken(sym);
-            } else if (KindOf(src) == 2 && (IsUserRestrict(src->sym) ||
-                                          (CanBeRestrict(src->sym) && !IsNoRestrict(src->sym->root->symbol)))) {
+            } else if (KindOf(src) == 2 && (IsUserRestrict(src) ||
+                                          (CanBeRestrict(src) && !IsNoRestrict(src->sym->root->symbol)))) {
                 if (!IsKnownRestrict(src->sym->symbol))
                     AddRestrictUserVar(src->sym);
             } else if (KindOf(src) == 2 && IsNewUnaliasedGlobal(src->sym)) {

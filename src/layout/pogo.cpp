@@ -169,7 +169,7 @@ void LayoutSetPogoLiveData(tagFUNC *f)
     }
 }
 
-// @ 0x102132a0 open 87% layout: with conv dead=3 for LayoutFormSegments left: this build copies the head of the final walk into the end of the node loop, keeps prev in ebx where the original keeps the node array there, and gives the final walk other registers
+// @ 0x102132a0 forced 0,1,2,3,4,5,6,7,8,9,10,11,14,15,16,17,18,19,20,21,22,23,24,25,26,12,13,27,29,30,31,32,33,34,35,28,36,37; conv ?LayoutFormSegments@@YIXQAPAUtagLOGEDGE@@HH_J@Z dead=3; order 11 7 < 9
 int LayoutThreadLayoutNodes(tagCALLGRAPHNODE **out)
 {
     tagLOGGRAPH *g = LOG_GRAPH;
@@ -191,10 +191,10 @@ int LayoutThreadLayoutNodes(tagCALLGRAPHNODE **out)
     }
     if (g->node_count > 1) {
         tagLOGNODE **nodes = (tagLOGNODE **)getmem(8, g->node_count * sizeof(tagLOGNODE *));
-        tagLOGNODE **p = nodes;
+        i = 0;
         for (tagLOGNODE *n = g->nodes; n; n = n->next) {
             if (n == n->component) {
-                *p++ = n;
+                nodes[i++] = n;
                 for (tagLOGNODE *m = n->field_20; m; m = m->field_20)
                     n->weight += m->weight;
             }
@@ -216,14 +216,15 @@ int LayoutThreadLayoutNodes(tagCALLGRAPHNODE **out)
     tagCALLGRAPHNODE *last = n->sym->cg;
     *out = last;
     int count = 1;
-    tagLOGNODE *next;
-    while ((next = n->field_20) != 0) {
+    while (n->field_20) {
         if ((n->sym->field_36 & 2) && (n->sym->field_5c & 2)) {
+            n = n->field_20;
             count++;
-            last->layoutNext = next->sym->cg;
+            last->layoutNext = n->sym->cg;
             last = last->layoutNext;
+        } else {
+            n = n->field_20;
         }
-        n = next;
     }
     return count;
 }

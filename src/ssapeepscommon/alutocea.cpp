@@ -141,7 +141,7 @@ static __forceinline bool HasDefinition(Tuple *operand)
 }
 
 // Rewrite an addition, subtraction, increment, decrement or copy whose flags nobody reads as an address computation.
-// @ 0x10077c70 open 93% regalloc: the original reads t->dst again after the search loop, ours keeps it in a stack slot; the constant 1 in edx, the block order and the cold blocks differ too
+// @ 0x10077c70 open 93% regalloc: the original reads t->dst again after the search loop, ours keeps it in a stack slot (reading t->dst again in the source gives the load but loses the copy in esi: 91%); the constant 1 in edx, the block order and the cold blocks differ too
 int PpSsaALUToLea(Tuple *t, Tuple **out)
 {
     if ((*(unsigned short *)&t->type & 0xfff) < 4)

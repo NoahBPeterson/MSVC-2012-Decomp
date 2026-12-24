@@ -10,12 +10,19 @@ enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct s_realt;
 struct tagBV { int field_0; unsigned char pool; };
 struct tagCALLGRAPHNODE;
+#pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x20];
     unsigned flags;                 // 0x20
-    char field_24[0x69];
+    char field_24[0x34];
+    tagCALLGRAPHNODE *entry;        // 0x58
+    char field_5c[0x31];
     unsigned char field_8d;         // 0x8d
+    char field_8e[0x1c];
+    tagSYMBOL *original;            // 0xaa
+    unsigned flags_ae;              // 0xae
 };
+#pragma pack(pop)
 struct tagSYM {
     unsigned type;                  // 0x00
     int field_4;
@@ -65,7 +72,7 @@ struct tagBLOCK { int field_0[7]; Tuple *first; };
 struct tagFUNCBODY { tagBLOCK *first; };
 struct tagFUNC { tagSYMBOL *symbol; int hiddenParam; tagFUNCBODY *body; };
 struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
-struct tagPOSSYMLIST;
+struct tagPOSSYMLIST { tagPOSSYMLIST *next; tagSYM *sym; unsigned char position; };
 struct tagCONSTPARAMINFO {
     unsigned char param;            // 0x00
     char field_1[7];
@@ -78,11 +85,17 @@ struct tagCONSTPARAMINFO {
     };
 };
 struct ThreadState { char field_8[0x10734]; int inDPStub; };    // starts at 8 of the thread's block
-extern __declspec(thread) ThreadState tls_8;
+__declspec(thread) ThreadState tls_8;
 
 char *getmem(unsigned pool, unsigned size);
 int initializers_available(tagSYMBOL *);
-int MscCanReorderParams(tagSYMBOL *);
+extern int g_103fa1b0;
+__declspec(noinline) int MscCanReorderParams(tagSYMBOL *sym)
+{
+    if (g_103fa1b0 == 1 && (sym->flags_ae & 0x400))
+        sym = sym->original;
+    return !(sym->flags & 0x2440);
+}
 tagBV *BvAllocPbv(tagMEMPOOL);
 unsigned long SbvNext(tagBV *);
 void SbvClrBit(tagBV *, unsigned long);
@@ -94,6 +107,53 @@ void WpaClearConstParamInfo(unsigned char, tagCONSTPARAMINFO *);
 int WpaWpaParamIsConst(unsigned, tagSYMBOL *, unsigned char *);
 tagPOSSYMLIST *WpaAddSymToPosSymList(tagPOSSYMLIST *, tagSYM *, unsigned char, int);
 int WpaSymIsPosSymListMember(tagPOSSYMLIST *, tagSYM *, unsigned char *);
+
+// The bodies of these tell the link which registers they leave alone.
+int WpaEntryIsTrackable(tagSYMBOL *);
+struct tagCALLGRAPHNODE { char field_0[0x28]; tagCONSTPARAMINFO *constants; };
+__declspec(noinline) void WpaClearConstParamInfo(unsigned char index, tagCONSTPARAMINFO *info)
+{
+    if (PogoMasterFlag.value != 1)
+        info[index].param = 0xff;
+}
+__declspec(noinline) int WpaWpaParamIsConst(unsigned param, tagSYMBOL *symbol, unsigned char *index)
+{
+    if (PogoMasterFlag.value == 1)
+        return 0;
+    if (!WpaEntryIsTrackable(symbol))
+        return 0;
+    if (param == 0xff)
+        return 0;
+    tagCONSTPARAMINFO *table = symbol->entry ? symbol->entry->constants : 0;
+    if (table) {
+        unsigned char i = 0;
+        while (table[i].param != param && table[i].param)
+            ++i;
+        if (table[i].param == param) {
+            *index = i;
+            return 1;
+        }
+    }
+    return 0;
+}
+__declspec(noinline) int WpaSymIsPosSymListMember(tagPOSSYMLIST *list, tagSYM *sym, unsigned char *position)
+{
+    for (; list; list = list->next) {
+        if (list->sym == sym) {
+            *position = list->position;
+            return 1;
+        }
+    }
+    return 0;
+}
+__declspec(noinline) tagPOSSYMLIST *WpaAddSymToPosSymList(tagPOSSYMLIST *list, tagSYM *sym, unsigned char position, int)
+{
+    tagPOSSYMLIST *entry = (tagPOSSYMLIST *)getmem(8, sizeof(tagPOSSYMLIST));
+    entry->next = list;
+    entry->sym = sym;
+    entry->position = position;
+    return entry;
+}
 
 // Its body tells the link which registers it leaves alone.
 __declspec(noinline) Tuple *Tuple::FindNext(Tuple *t, unsigned char kind)
@@ -115,7 +175,7 @@ static __forceinline int InDPStub(ThreadState *state)
 
 static __forceinline int IsParam(Tuple *op) { return op->kind == 2 && op->sym->kind == 5; }
 
-// @ 0x10106c30 open 90% regalloc: the original keeps `index` in cl and `param` in dl over the first loop and has 4 bytes of frame more; its rare blocks are moved away, and that order was not searched. Tried: a switch and an if chain on the kind (the chain is closer), fit on an earlier body (no gain)
+// @ 0x10106c30 open 96% regalloc: with the padding and about 40 forced lines, nearly all registers, only `uses` differs (3 instructions; jumps and block order not compared): the original clears it after the test of `t` (mov ebx, edx) and keeps it in ebx over that loop, while `info` leaves ebx there; ours stores the 0 and loads it. The callees' bodies matter (they tell which registers survive), and so do a second copy of the type for EquivType and cases 3 and 4 written apart. Tried on `uses`: one variable for both loops, a loop in an inline function, if (t) around it, copyprop off, numbered prio
 void WpaGenConstParamInfoUse(tagFUNC *func)
 {
     if (PogoMasterFlag.value == 1)
@@ -147,7 +207,8 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
     for (Tuple *p = entry->params; p; p = p->next) {
         if (index == 0xfe)
             break;
-        if (WpaWpaParamIsConst(param, symbol, &index)) {
+        int found = WpaWpaParamIsConst(param, symbol, &index);
+        if (found) {
             tagSYM *sym = p->sym;
             unsigned type = sym->type >> 12 & 0x1f;
             if (type == 6 || type == 7)
@@ -186,15 +247,15 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
                         if (!(member->flags & 1))
                             continue;
                         int pass = 0;
-                        for (Tuple *op = member->dst;; op = op->next) {
-                            if (!op) {
+                        for (Tuple *part = member->dst;; part = part->next) {
+                            if (!part) {
                                 if (pass++)
                                     break;
-                                op = member->src;
-                                if (!op)
+                                part = member->src;
+                                if (!part)
                                     break;
                             }
-                            if (IsParam(op) && WpaSymIsPosSymListMember(list, op->sym, &index)) {
+                            if (IsParam(part) && WpaSymIsPosSymListMember(list, part->sym, &index)) {
                                 SbvClrBit(addresses, index);
                                 if (SbvNext(addresses) == (unsigned long)-1) {
                                     changed = 1;
@@ -226,27 +287,31 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
                 uses = use;
             }
         }
-        for (tagTUPLIST *use = uses; use; use = use->next) {
-            Tuple *t = use->tuple;
-            WpaSymIsPosSymListMember(list, t->src->sym, &index);
-            unsigned place = index;
-            if (SbvTestBit(addresses, place))
-                Tuple::ReplaceSrc(t, t->src, Tuple::MakeUserAddr(info[place].symbol));
+        for (tagTUPLIST *replaced = uses; replaced; replaced = replaced->next) {
+            Tuple *user = replaced->tuple;
+            WpaSymIsPosSymListMember(list, user->src->sym, &index);
+            unsigned bit = index;
+            if (SbvTestBit(addresses, bit))
+                Tuple::ReplaceSrc(user, user->src, Tuple::MakeUserAddr(info[bit].symbol));
         }
     }
-    param = (func->hiddenParam != 0) + 1;
-    for (Tuple *p = entry->params; p; p = p->next) {
-        if (WpaWpaParamIsConst(param, symbol, &index)) {
-            TupleType type = p->type;
+    unsigned char number = (func->hiddenParam != 0) + 1;
+    for (Tuple *q = entry->params; q; q = q->next) {
+        if (WpaWpaParamIsConst(number, symbol, &index)) {
+            TupleType type2 = q->type;
+            TupleType wanted = type2;       // the one whose address is passed
             Tuple *value;
-            switch (info[index].kind) {
+            int kind2 = info[index].kind;
+            switch (kind2) {
             case 1:
-                value = Tuple::MakeIntConst(type, info[index].integer);
+                value = Tuple::MakeIntConst(type2, info[index].integer);
                 break;
             case 2:
-                value = Tuple::MakeFloatConst(type, info[index].real);
+                value = Tuple::MakeFloatConst(type2, info[index].real);
                 break;
             case 3:
+                value = Tuple::MakeUserAddr(info[index].symbol);
+                break;
             case 4:
                 value = Tuple::MakeUserAddr(info[index].symbol);
                 break;
@@ -254,14 +319,14 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
                 value = Tuple::MakeUserVar(info[index].symbol);
                 break;
             }
-            if (TupleType::EquivType(type, value->type)) {
-                Tuple::MakeUnary(0x510, p, type, value, Tuple::InsertAfter, after);
+            if (TupleType::EquivType(wanted, value->type)) {
+                Tuple::MakeUnary(0x510, q, type2, value, Tuple::InsertAfter, after);
             } else {
-                Tuple *convert = Tuple::MakeTmpUnary(0x514, type, value, Tuple::InsertAfter, after);
-                Tuple::MakeUnary(0x510, p, type, convert->dst, Tuple::InsertAfter, convert);
+                Tuple *convert = Tuple::MakeTmpUnary(0x514, type2, value, Tuple::InsertAfter, after);
+                Tuple::MakeUnary(0x510, q, type2, convert->dst, Tuple::InsertAfter, convert);
             }
         }
-        if (++param == 0xfe)
+        if (++number == 0xfe)
             break;
     }
     SbvFree(addresses);

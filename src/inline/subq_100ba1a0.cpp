@@ -24,6 +24,8 @@ struct tagSYMBOL {
     unsigned char field_3f_4 : 4;
     char field_40[0x23];
     unsigned char copies;           // 0x63
+
+    __forceinline int Scope() const { int v = scope; __assume(this != 0); return v; }
 };
 #pragma pack(pop)
 struct tagSYMTAB { tagSYMBOL *buckets[0x400]; };
@@ -46,9 +48,10 @@ public:
         tagSYMBOL *symbol;          // 0x04
     };
     MapEntry *buckets[0x400];
+    static __forceinline unsigned Slot(unsigned long key) { unsigned slot = key & 0x3ff; __assume(slot < 0x400); return slot; }
     __forceinline MapEntry *GetEntry(tagSYMBOL *symbol, unsigned long key, bool remove)
     {
-        MapEntry **bucket = &buckets[key & 0x3ff];
+        MapEntry **bucket = &buckets[Slot(key)];
         MapEntry *last = 0;
         MapEntry *entry;
         for (entry = *bucket; entry; entry = entry->next) {
@@ -67,8 +70,8 @@ public:
     }
     __forceinline int TransferEntry(tagSYMBOL *symbol, unsigned long old, unsigned long key)
     {
-        unsigned from = old & 0x3ff;
-        unsigned to = key & 0x3ff;
+        unsigned from = Slot(old);
+        unsigned to = Slot(key);
         bool moves;
         if (from == to)
             moves = false;
@@ -112,20 +115,21 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
     }
 }
 
-// @ 0x100ba1a0 open 74% regalloc: the original keeps the bucket pointer in esi, sym in ebx and spills the new key; it loads the TLS block and masks the old key twice, and branches for the bool moves where ours uses setne
+// @ 0x100ba1a0 forced 0,1,2,3,4,49,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,36,45,46,32,33,34,35,37,38,44,40,41,42,43,39,31,47,48/50,51; lines docs/forced/100ba1a0.txt
 // Moves an inlinee's symbols into the caller's table under fresh keys. Those of scope 3 stay where they are.
 void MergeSymTab(tagSYMTAB *to, tagSYMTAB *from)
 {
-    for (int i = 0; i < 0x400; i++) {
+    tagSYMBOL **bucket = from->buckets;
+    for (int i = 0; i < 0x400; i++, bucket++) {
         tagSYMBOL *last = 0;
         tagSYMBOL *next;
-        for (tagSYMBOL *sym = from->buckets[i]; sym; sym = next) {
+        for (tagSYMBOL *sym = *bucket; sym; sym = next) {
             next = sym->link;
-            if (sym->storage == 1 && sym->scope == 3) {
+            if (sym->storage == 1 && sym->Scope() == 3) {
                 if (last)
                     last->link = sym;
                 else
-                    from->buckets[i] = sym;
+                    *bucket = sym;
                 last = sym;
                 continue;
             }
@@ -141,6 +145,6 @@ void MergeSymTab(tagSYMTAB *to, tagSYMTAB *from)
         if (last)
             last->link = 0;
         else
-            from->buckets[i] = 0;
+            *bucket = 0;
     }
 }

@@ -75,7 +75,7 @@ public:
     void GenerateProcSym();
 };
 
-// @ 0x1023ef00 open 89% regalloc: first whole body; the original keeps this in ebx and zero in edi and spills the symbol, the name and its size, and chooses the record kind with a jump; with counts entry=1000 fill, speed off, reg t243 edi (bag 28) the size and the zero still take other registers
+// @ 0x1023ef00 forced counts entry=1000 fill; speed off; reg t243 edi; prio _nameSize$1 last; reg _nameSize$1 edx
 void CDPCDbgInfoGenerator::GenerateProcSym()
 {
     tagSYMBOL *sym = func->sym;
