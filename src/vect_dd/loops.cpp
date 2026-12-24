@@ -212,7 +212,7 @@ bool DataDependence::DD_SubscriptsFromCommonLoops(int count, char levels[], int 
     return true;
 }
 
-// @ 0x101a6930 forced counts entry=1000 bi@5.0=0:0:0 fill; speed off; shrinkwrap off
+// @ 0x101a6930 forced counts entry=1 bi@5.0=0:0:0 fill
 void DataDependence::DD_SetDoLoopLevels(Tuple *loop, int level)
 {
     for (; loop; loop = LoopInfo(loop)->sibling) {
