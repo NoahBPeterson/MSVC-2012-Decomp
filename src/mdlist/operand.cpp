@@ -101,7 +101,7 @@ static __forceinline void finishAddress(Tuple *o, long offset, int n, int &colum
     column += LiPrint(g_1002bb3c);
 }
 
-// @ 0x10252030 open 83% regalloc: case 0x504 holds its value in eax instead of ecx, so the TLS reads are not hoisted; column address by add instead of lea, and case 0x4fe has it in esi, so its tail is not merged. check.py says layout only because it stops at the first unused entry of the jump table
+// @ 0x10252030 layout
 void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
 {
     int *column;
