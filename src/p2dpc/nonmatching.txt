@@ -7,13 +7,12 @@
 10227710  open  other: needs the memory-op helper calls and exact operand order
 102279f0  open  other: needs the memory-op helper calls and exact operand order
 10228510  open  88%
-10228540  open  77%
+10228540  open  97% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot, ours is last. The test also stands at the top of the loop there, ours at the bottom
 102285b0  open  88% frame: 4-byte align pad; the original passes the empty tag in the first stack slot (its callee's ABI), which cl 17.00.61030 cannot produce while keeping the tag-last callee symbol
-102285e0  open  72% regalloc: the original's arguments sit 4 bytes higher (the whole-program link passes the hidden return pointer on the stack too and the tag in a register); our link inlines the iterator helpers into the loop
+102285e0  open  91% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot; ours is last with /GL too, whatever members, constructors or destructor the tag has. The test also stands at the top of the loop there, ours at the bottom
 10228810  open  95% regalloc: _Mylast (ecx) reloaded after the _Xlen call; lea operand order
 10228b50  open  91% inline: the original keeps basic_string ctor/end/assign/operator=/_Tidy/operator== out of line (LTCG), begin/_Myptr/_Buf accessors and ~basic_string inlined; the small-TU build inlines more, and with ltcg the stand-in callees get inlined instead
 10228c90  open  -
-10229490  open  78% regalloc: this kept in ebx and _Last reloaded from the stack; the original spills this to [ebp-0x30], keeps _Last in ebx and has a 4-byte frame pad (forceable) plus a push ecx/pop ecx artifact around the _Getcoll call
 10229540  open  89% frame: under frame align pad only the original's push ecx/pop ecx around the _Getcoll call is left (conv align is refused as untrue of the callee)
 10229a90  open  94% regalloc: the count is reloaded from [ebp+8] after the _Tidy call; the original pushes it from ecx
 10229e90  open  other: constructor copies fields from tagFUNC; helper layout not reconstructed

@@ -124,18 +124,25 @@ static __forceinline int IsRegisterLeafReread(Tuple *t, unsigned char kind, int 
     return 0;
 }
 
+// The assumption gives the kind a value of its own, as if it were read again.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->kind;
+}
+
 // Whether the increment t adds a positive constant to a leaf with a known definition.
-// @ 0x10089d70 open 92% regalloc: with a, b, both kinds and noCodeGen forced into esi, edi, bl, dl and eax, what is left is the constant 2 kept in edx (noCodeGen is spilled for it), the last test of each kind, which the original makes on the register, and the block order
+// @ 0x10089d70 forced 0,5,6,21,26,27,28,29,33,36,37,38,39,40,20,42,30,31,32,35,41,34,7,8,12,15,16,17,18,19~,9,13,14~/1,2,3,4,10,11,22,23,24,25; prio _noCodeGen$1 first; reg _noCodeGen$1 eax; recalc k2 on; recalc k0 on; recalc k1 on
 int LurAdmissibleConstIvInc(Tuple *t)
 {
     int noCodeGen = NoCodeGenPass.value;
     Tuple *a = t->src;
     Tuple *b = a->next;
     unsigned char kindB = b->kind;
-    if ((IsRegisterLeafReread(b, kindB, noCodeGen) || b->kind == 2) && b->udLink && a->kind == 7 && a->ival >= 1)
+    if ((IsRegisterLeafReread(b, KindOf(b), noCodeGen) || kindB == 2) && b->udLink && a->kind == 7 && a->ival >= 1)
         return 1;
     unsigned char kindA = a->kind;
-    if ((IsRegisterLeafReread(a, kindA, noCodeGen) || a->kind == 2) && kindB == 7 && a->udLink && b->ival >= 1)
+    if ((IsRegisterLeafReread(a, KindOf(a), noCodeGen) || kindA == 2) && kindB == 7 && a->udLink && b->ival >= 1)
         return 1;
     return 0;
 }

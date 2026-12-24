@@ -1,5 +1,10 @@
 // The reader's tuple stack: take the destination of the top expression.
-// build: /Oy
+// build: /O2 /Oy
+#include "accessors.h"
+
+CHECKED_READ(src)
+CHECKED_READ(dst)
+
 struct tagNODE;
 struct tagSYM;
 
@@ -9,8 +14,8 @@ class TupleType {
 public:
     unsigned bits;
     TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
 
 class Tuple {
@@ -77,7 +82,7 @@ struct tagTUPSTACK {
 
 extern TupleType g_103ea4cc;
 extern TupleType g_103ea4bc;
-extern const unsigned short *g_1002a820;
+extern const unsigned short g_1002a820[];
 
 void __fastcall InsertBefore(Tuple *where, Tuple *t);
 Tuple *RdrBitAccess(tagTUPSTACK *, TupleType);
@@ -86,89 +91,90 @@ void RdrTupStackPush(tagTUPSTACK **, Tuple *);
 Tuple *SduReplicateDeftree(Tuple *, Tuple *, Tuple **, Tuple **);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
-static __forceinline Tuple *FixVolatileStore(Tuple *t, Tuple *store)
+// Keeps the address of a memory operand in a variable of its own when computing it has side effects.
+static __forceinline Tuple *FixAddress(Tuple *t, Tuple *instr)
 {
     if (t->kind == 6 && Tuple::QuerySideEffectHelper(t->src, 1)) {
         Tuple *var = Tuple::MakeTmpVar(t->src->type);
-        Tuple::MakeUnary(0x510, var->type, var, t->src, InsertBefore, store);
-        Tuple *ind = Tuple::MakeIndir(t->opcode, t->type, 0, t->field_28, 0, var, 0, t->field_3c);
-        Tuple::ReplaceDst(store, t, ind);
-        return ind;
+        Tuple::MakeUnary(0x510, var->type, var, t->src, InsertBefore, instr);
+        Tuple *indir = Tuple::MakeIndir(t->opcode, t->type, 0, 0, var, 0, t->field_28, t->field_3c);
+        Tuple::ReplaceDst(instr, t, indir);
+        return indir;
     }
     return t;
 }
 
-static __forceinline int IsTmpLeaf(Tuple *t)
+// The kind tests keep their mask in a local: the original has `and`, not `test`.
+static __forceinline int KindIn(Tuple *t, int kinds)
 {
-    return ((1 << t->kind) & 6) != 0 && t->sym->kind == 3 && t->sym->definition == 0;
+    unsigned char kind = t->kind;
+    __assume(kind < 32);
+    int mask = (1 << kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
 }
 
-// @ 0x1014a330 open 66% layout: profile block order (cold piece); the tail's inlined fix/hoist code is reconstructed from the listing and still differs
+static __forceinline void ReuseDefinition(Tuple *t)
+{
+    if (((1 << t->kind) & 6) && t->sym->definition != 0)
+        Tuple::ChangeSDSUtoSDMU(t->sym->definition);
+}
+
+static __forceinline int IsUndefinedTmp(Tuple *t)
+{
+    return t->kind == 2 && t->sym->kind == 3 && t->sym->definition == 0;
+}
+
+// @ 0x1014a330 open 87% frame: 94% with counts entry=1000 fill and frame align on forced, the block order apart; what is left is that the original keeps `stack` and `first` in one slot (sub esp, 0xc, ours 0x14; cjoin is refused, and `stack` in an inner block moves its store down), and `lea esi, [ty]` before its test
 Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *s, int noQuestion, TupleType ty)
 {
-    Tuple *t;
-    Tuple *a;
-    Tuple *b;
-    Tuple *v;
-    Tuple *first, *last;
-    tagTUPSTACK *sp = s;
+    Tuple *t;                                           // the top instruction, then the result
+    Tuple *dst;
+    tagTUPSTACK *stack = s;
 
     s->flags &= ~0xa0;
     if (s->flags & 4) {
         RdrBitAccess(s, s->top->type);
-        return RdrTopStackDst(s, 0, g_103ea4cc);
-    }
-    t = s->top;
-    if ((1 << t->kind) & 0xffe) {
-        s->top = t->prev;
-        t->prev = 0;
-        s->top->next = 0;
-        return t;
-    }
-    if ((s->flags & 1) || (noQuestion == 0 && t->opcode == 0x53d)) {
-        TupleType qty;
-        if (ty.bits == g_103ea4cc.bits)
-            qty = g_103ea4bc;
-        else if ((1 << ty.BaseType()) & 0x1e)
-            qty = ty;
-        else
-            qty.bits = 0x1004;
-        RdrTupStackPush(&sp, Tuple::MakeIntConst(qty, 1));
-        RdrTupStackPush(&sp, Tuple::MakeIntConst(qty, 0));
-        RdrQuestionOp(&sp, 0, 0, 0);
-        if (sp != s)
-            assert(g_1002a820, 0x2d45);
-        return RdrTopStackDst(s, 0, g_103ea4cc);
-    }
-    a = t->dst;
-    if (a->kind != 6)
-        return a;
-    b = a->src;
-    if (b != 0 && IsTmpLeaf(b)) {
-        b = a->dst;
-        if (b != 0)
-            return FixVolatileStore(a, t);
-        if (t->opcode == 0x510) {
-            Tuple *c = t->src;
-            if (((1 << c->kind) & 0x180) == 0 && ((1 << c->kind) & 6) != 0
-                && (c->operandFlags & 0x100) == 0) {
-                if (c->sym->definition != 0) {
-                    Tuple::ChangeSDSUtoSDMU(c->sym->definition);
-                    return Tuple::Copy(c, 0);
+        t = RdrTopStackDst(s, 0, g_103ea4cc);
+    } else {
+        t = s->top;
+        if (KindIn(t, 0xffe)) {
+            s->top = t->prev;
+            t->prev = 0;
+            s->top->next = 0;
+        } else if ((s->flags & 1) || (noQuestion == 0 && t->opcode == 0x53d)) {
+            TupleType type = ty.bits == g_103ea4cc.bits || !((1 << ty.BaseType()) & 0x1e) ? g_103ea4bc : ty;
+            RdrTupStackPush(&stack, Tuple::MakeIntConst(type, 1));
+            RdrTupStackPush(&stack, Tuple::MakeIntConst(type, 0));
+            RdrQuestionOp(&stack, 0, 0, 0);
+            if (stack != s)
+                assert(g_1002a820, 0x2d45);
+            t = RdrTopStackDst(s, 0, g_103ea4cc);
+        } else {
+            dst = t->dst;
+            if (dst->kind == 6
+                && (Read_src(dst) == 0 || (KindIn(Read_src(dst), 6) && Read_src(dst)->sym->definition != 0))
+                && (Read_dst(dst) == 0 || (KindIn(Read_dst(dst), 6) && Read_dst(dst)->sym->definition != 0))) {
+                if (t->opcode == 0x510) {
+                    Tuple *src = t->src;
+                    if (KindIn(src, 0x180) || (KindIn(src, 6) && !(src->operandFlags & 0x100))) {
+                        ReuseDefinition(src);
+                        return Tuple::Copy(src, 0);
+                    }
                 }
+                Tuple *first, *last;
+                t = SduReplicateDeftree(dst, t, &first, &last);
+                if (IsUndefinedTmp(t) || (t->kind == 6 && IsUndefinedTmp(t->src))) {
+                    Tuple::InsertListAfter(s->top->prev, first, 0);
+                } else {
+                    Tuple::InsertListAfter(s->top, first, 0);
+                    s->top = last;
+                }
+            } else {
+                t = FixAddress(dst, t);
             }
         }
-    } else if (b != 0) {
-        return FixVolatileStore(a, t);
     }
-    v = SduReplicateDeftree(a->dst, t, &first, &last);
-    if (!(IsTmpLeaf(v)
-          || (v->kind == 6 && v->dst->kind == 2 && v->dst->sym->kind == 3
-              && v->dst->sym->definition == 0))) {
-        Tuple::InsertListAfter(s->top, first, 0);
-        s->top = last;
-        return v;
-    }
-    Tuple::InsertListAfter(s->top->prev, first, 0);
-    return v;
+    return t;
 }

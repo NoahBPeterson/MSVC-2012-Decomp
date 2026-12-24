@@ -88,7 +88,20 @@ Tuple *LoptCountLimitCalculator(Tuple *init, Tuple *step, Tuple *count, TupleTyp
                                 unsigned char postTest, unsigned char constant, unsigned char swapped);
 void GoptRehashLexicalHelper(Tuple *t, unsigned char, unsigned char, unsigned char, unsigned char);
 
-// These two stand here because the whole-program link drops the argument they do not read.
+// These stand here for the whole-program link: it drops the arguments that Init and Remove do not read, and sees that
+// MinInt and MaxInt (src/tupleType/maxint.cpp) do not keep the address they get, so that the slot can be used again.
+__declspec(noinline) __int64 TupleType::MinInt() const
+{
+    if ((bits & 0x1f000) == 0x1000)
+        return Tuple::FixIval((__int64)1 << ((bits & 0xfff) * 8 - 1), *this);
+    return 0;
+}
+__declspec(noinline) __int64 TupleType::MaxInt() const
+{
+    if ((bits & 0x1f000) == 0x1000)
+        return Tuple::FixIval(MinInt() - 1, *this);
+    return Tuple::FixIval(-1, *this);
+}
 __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short bytes, TyFEAlign)
 {
     bits = (base & 0x1f) << 12 | (bytes & 0xfff);
@@ -125,7 +138,7 @@ static __forceinline int IsOperand(Tuple *t)
     return kind == KIND_INT || kind == KIND_REG || kind == KIND_ADDRESS;
 }
 
-// @ 0x10162900 open 95% regalloc: the flow graph is the original's but for the order of the three tests of `increment == 1 && exact`
+// @ 0x10162900 open 96% regalloc: with frame align pad and reg _isDown$1#2 ecx, prio t1164 first, reg _kind$1 al, spill _last$1 all but the first blocks are the original's; left is init in ecx and limit in eax where the original has them the other way round, and the registers of before/after; tried single and paired reg lines and a random search
 Tuple *LoptCalcLoopLength(tagLOOP *, Tuple *init, Tuple *limit, Tuple *step, unsigned char postTest, Tuple *branch)
 {
     TupleType stepType = step->type;
@@ -144,7 +157,7 @@ Tuple *LoptCalcLoopLength(tagLOOP *, Tuple *init, Tuple *limit, Tuple *step, uns
         __int64 before = first->value;
         _ReadWriteBarrier();
         __int64 after = first->value;
-        Tuple::FixIval(step->value + after, type);      // the sum is not used
+        Tuple::FixIval(ValueOf(step) + after, type);      // the sum is not used
         if (type.Base() == 0x2000 && (before <= after) != (step->value >= 0)) {
             Tuple::Free(first);
             return 0;
@@ -160,7 +173,7 @@ Tuple *LoptCalcLoopLength(tagLOOP *, Tuple *init, Tuple *limit, Tuple *step, uns
     unsigned char constant = KindOf(first) == KIND_INT && KindOf(last) == KIND_INT;
     LoptCalcClear();
     if (!postTest && constant)
-        first->value = Tuple::FixIval(step->value + first->value, type);
+        first->value = Tuple::FixIval(ValueOf(step) + first->value, type);
     if (postTest || constant) {
         Tuple *enters = LoptFoldCmp(Tuple::Copy(first, MEMPOOL_DEFAULT), Tuple::Copy(last, MEMPOOL_DEFAULT), condition);
         if (enters) {
@@ -303,7 +316,7 @@ Tuple *LoptCalcLoopLength(tagLOOP *, Tuple *init, Tuple *limit, Tuple *step, uns
             result = 0;
             continue;
         }
-        if (fitsOnce || (increment == 1 && exact))
+        if (fitsOnce || ((unsigned)increment == 1 && exact && (unsigned)((unsigned __int64)increment >> 32) == 0))
             continue;
         if (result->kind != KIND_INT || last->kind == KIND_ADDRESS)
             continue;
