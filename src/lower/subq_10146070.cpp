@@ -125,44 +125,12 @@ Tuple *PogoProbeIntrinsicFuncPre(Tuple *, tagPROBEINFO **);
 void PogoProbeIntrinsicFunc(Tuple *, tagPROBEINFO *, int);
 
 CHECKED_READ(next)
-CHECKED_READ(kind)
 static __forceinline __int64 Value(Tuple *t) { __assume(t->kind == 7); return t->value; }
-
-static __forceinline int IsX87Type(TupleType type)
-{
-    if (type.BaseType() == 5)
-        return 1;
-    return 0;
-}
 
 static __forceinline bool IsXmmType(TupleType type, Tuple *t)
 {
     return type.BaseType() == 12 && t->type.Size() <= 16 || type.BaseType() == 13 && t->type.Size() <= 16
         || type.BaseType() == 14 && t->type.Size() <= 16;
-}
-
-// Whether an operand is in an XMM register. Notes on the way whether one is on the x87 stack.
-static __forceinline int UsesXmm(Tuple *t)
-{
-    if (!(t->flags & 1))
-        return 0;
-    int pass = 0;
-    Tuple *leaf = t->src;
-    for (;;) {
-        for (; leaf; leaf = leaf->next) {
-            TupleType type = leaf->type;
-            if (IsXmmType(type, leaf))
-                return 1;
-            int x87 = 0;
-            if (type.BaseType() == 5)
-                x87 = 1;
-            tls_0.usesX87 |= x87;
-        }
-        if (pass++)
-            break;
-        leaf = t->dst;
-    }
-    return 0;
 }
 
 static __forceinline int IsInteger(TupleType type)
@@ -197,6 +165,7 @@ static __forceinline void MoveSrcToRegister(Tuple *t, TupleType type, tagSYM *re
     Tuple::ReplaceSrc(t, t->src, copy);
 }
 
+// The barrier keeps the kind in a register, as the original has it.
 static __forceinline int IsConstant(Tuple *t)
 {
     unsigned char kind = t->kind;
@@ -229,10 +198,10 @@ static __forceinline unsigned long AndOpcode(Tuple *t)
     return opcode;
 }
 
-// @ 0x10146070 open 92%
+// @ 0x10146070 forced 0,7,8,1,13,2,9,10,11,19,20,22,23,24,16,17,18,3,4,5,33,6,59,57,60,61,89,39,34,32,52,47,48,42,43,40,41,80,87,38,49,51,79,84,85,86,90,91,92,94,95,97,98,99,64,65,66,67,82,88,37,54,31,63,44,46,14,15,29,30,36,56,53,21,26,81,62,45,35,55,83,50,93,27,28,58,78,25~,12,96,73,74,75,76,77,68,69,70,71,72/100,101,107,108,111,110,109,102,103,105,106,104,112,113,114,115,116,117,118; frame align on; speed on; counts entry=10000 switch@L42=0:50,26:50,30:50,31:50,32:50,33:50,47:50,50:50,54:50,55:50,56:50,57:50,58:50,59:50,60:50,61:50,62:50,63:50,64:50,65:50,71:50,72:50,79:50,80:50,81:50,82:50,84:50,85:50,86:50,87:50,88:50,89:50,90:50,91:50,92:50,93:50,119:50,120:50,122:50,123:50,124:50,125:50,126:50,127:50,128:50,129:50,130:50,131:50,132:50,133:50,134:50,135:50,136:50,137:50,138:50,139:50,140:50,151:50,default:0 L29#1=100/1 L183#1=0/100 L141#1=100/0 L144#1=100/0 L159#1=100/0 L169#1=100/0 L169#2=100/0 L179#1=0/100 L179#2=100/0 fill; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoProbeIntrinsicFunc@@YIXPAVTuple@@PAUtagPROBEINFO@@H@Z dead=2; reg _leaf$1 ecx; reg _leafType$1 edx; reg _opcode$1 edx
 Tuple *LoLowerTuple(Tuple *t)
 {
-    Tuple *dst;
+    Tuple *dst;                    // shared by the cases, so that their equal ends become one
     Tuple *copy;
     TupleType type;
 
@@ -246,7 +215,31 @@ Tuple *LoLowerTuple(Tuple *t)
             LoLowerTuple(n);
         }
     }
-    tls_0.usesXmm |= UsesXmm(t);
+
+    // Note whether an operand is in an XMM register, and on the way whether one is on the x87 stack.
+    int usesXmm;
+    if (t->flags & 1) {
+        int pass = 0;
+        Tuple *leaf;
+        for (leaf = t->src; leaf || !pass++ && (leaf = t->dst) != 0; leaf = leaf->next) {
+            TupleType leafType = leaf->type;
+            if (IsXmmType(leafType, leaf)) {
+                usesXmm = 1;
+                break;
+            }
+            int x87;
+            if (leafType.BaseType() == 5)
+                x87 = 1;
+            else
+                x87 = 0;
+            tls_0.usesX87 |= x87;
+        }
+        if (!leaf)
+            usesXmm = 0;
+    } else {
+        usesXmm = 0;
+    }
+    tls_0.usesXmm |= usesXmm;
 
     switch (t->opcode) {
     case 0x4f6: case 0x548: case 0x54a: case 0x54b: case 0x54c: case 0x54d: case 0x54e: case 0x54f: case 0x551:
@@ -338,11 +331,6 @@ Tuple *LoLowerTuple(Tuple *t)
     case 0x547:
         t->opcode = MapOpcode(0x103);
         break;
-    case 0x549: {
-        FrameInfo *frame = tls_0.frame;
-        frame->alignment = frame->alignment < 0x20 ? 0x20 : frame->alignment;
-        break;
-    }
     case 0x550:
         t = LoSwitch(t);
         break;
@@ -394,7 +382,7 @@ Tuple *LoLowerTuple(Tuple *t)
             LoRiscifyIndir(t, t->src, 0);
         type = t->src->type;
         tagSYM *reg;
-        if ((type.bits & 0xfff) == 4) {
+        if ((type.bits & 0xfff) == 4) {        // the common size is tested first; the table has it too
             reg = &tls_0.registers[17];
         } else {
             switch (type.bits & 0xfff) {
@@ -424,6 +412,11 @@ Tuple *LoLowerTuple(Tuple *t)
         Tuple *src = t->src;
         if (src && src->type.Size() != 8)
             LoMdReplaceOperand(t, src, Tuple::ReplaceSrc);
+        break;
+    }
+    case 0x549: {
+        FrameInfo *frame = tls_0.frame;
+        frame->alignment = frame->alignment < 0x20 ? 0x20 : frame->alignment;
         break;
     }
     default:
