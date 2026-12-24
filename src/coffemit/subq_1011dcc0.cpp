@@ -194,7 +194,7 @@ struct SymbolImage {
 
     __forceinline SymbolName *Name() { return ECoff.value ? &big.name : &plain.name; }
     __forceinline void *Record() { return ECoff.value ? (void *)&big : (void *)&plain; }
-    __forceinline unsigned Size() { return ECoff.value ? sizeof(_IMAGE_SYMBOL_EX) : sizeof(_IMAGE_SYMBOL); }
+    __forceinline unsigned Size() { if (ECoff.value) return sizeof(_IMAGE_SYMBOL_EX); return sizeof(_IMAGE_SYMBOL); }
     __forceinline unsigned long Zero() { return ECoff.value ? big.name.zero : plain.name.zero; }
     __forceinline unsigned char AuxCount() { return ECoff.value ? big.auxCount : plain.auxCount; }
 };
@@ -212,7 +212,7 @@ struct AuxImage {
     else \
         image.plain.field = (v)
 
-// @ 0x1011dcc0 open 89% frame: with reg sym$GSCopy esi, reg t603 ecx, reg t577 ecx and swap 117 forced, all that is left besides the block order is that two stack slots (physical, section) are exchanged; c2force refuses corder, slot in a function with a GS cookie. Tried: declaration order, order of the cases, names
+// @ 0x1011dcc0 open 89% frame: with reg sym$GSCopy esi, reg t687 edi, reg t606 ecx and reg t581 ecx forced, all that is left besides the block order is that two stack slots are exchanged: [ebp-58h] (section, node and the tree) and [ebp-60h] (physical and the two names); c2force refuses corder and slot in a function with a GS cookie. The slots are sorted by how often they are used, so one use of `physical` or a name too many (or one of `node` too few) at that point would do it. Tried: declaration order and scope, order of the cases, names, pointers to the index instead of the name, other spellings of FindCore and FindLocked, a guessed profile
 void SymbolWrite(tagCOFF_SYM *sym)
 {
     SymbolImage image;
