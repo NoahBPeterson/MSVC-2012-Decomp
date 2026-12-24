@@ -3,6 +3,8 @@
 
 #include <string.h>
 #pragma intrinsic(memset)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 enum TyBaseType { TBT_INT = 2 };
 enum TyFEAlign { TFA_DEFAULT = 0 };
@@ -141,33 +143,37 @@ static __forceinline void WvmMakeMask(const TupleType &type)
     WvmMakeInstr(0x665, g_103fa10c);
 }
 
-// @ 0x101b0520 open 89% regalloc: every case is there; ours keeps the target size of cases 1 and 2 in edi, where the original keeps the type and spills the size (frame 0x1c, ours 0x20); fit and prio/spill lines on them did not give it; the block order differs too
+// @ 0x101b0520 open 90% regalloc: every case is there; forced _toValue$1 into edi (and s601 into edx), what is left is the frame (0x1c, ours 0x20: the original's spilled fromBase and the copy of from share slots with the call temporaries, cjoin refuses that here), the 0xfff test of LO_CVT_F done in 16 bits (`and ax, di`), a load of g_103fa118 before the test of al, and the block order
 void WvmLoConvert(Tuple *t, unsigned char force)
 {
     Tuple *src = t->src;
     TupleType from = src->type;
     TupleType to = t->dst->type;
+    // The address of to and from is taken below, which keeps them in memory; these copies can stay in registers.
+    TupleType toValue = to;
+    TupleType fromValue = from;
 
     if ((src->flags & 0x80) || (IsSymKind(src) && (src->sym->flags_a & 0x40)))
         WvmMakeInstr(0x642, g_103fa10c);
-    else if (from.bits == to.bits && (from.bits & 0x1f000) != 0x5000 && !force)
+    else if (fromValue.bits == toValue.bits && (fromValue.bits & 0x1f000) != 0x5000 && !force)
         return;
 
-    unsigned fromBase = from.Base(), toBase = to.Base();
+    unsigned fromBase = fromValue.Base(), toBase = toValue.Base();
     LoCvtOp op = (*g_103fa0c8[fromBase])[toBase];
     switch (op) {
     case LO_CVT_0: {
-        unsigned short toSize = to.Size(), fromSize = from.Size();
+        unsigned short toSize = toValue.Size(), fromSize = fromValue.Size();
         if (toSize > fromSize && toSize == 4 && !force)
             return;
-        WvmMakeInstr(g_103f9d10[to.GetIndex()], to);
+        WvmMakeInstr(g_103f9d10[to.GetIndex()], toValue);
         break;
     }
     case LO_CVT_1:
     case LO_CVT_2: {
-        unsigned short toSize = to.Size(), fromSize = from.Size();
+        unsigned short toSize = toValue.Size(), fromSize = fromValue.Size();
         if (toSize > fromSize && toSize == 4 && !force)
             return;
+        _ReadWriteBarrier();                        // the original compares the sizes again
         if (toSize > fromSize) {
             if (TupleType::EquivType(to, g_103fa11c))
                 WvmMakeInstr(0x647, g_103fa118);
@@ -175,19 +181,19 @@ void WvmLoConvert(Tuple *t, unsigned char force)
                 WvmMakeInstr(0x646, g_103fa118);
         }
         if (TupleType::EquivType(from, g_103fa128) && toSize < fromSize) {
-            if (TupleType::EquivType(TupleType(to.Size()), TupleType((unsigned short)4)))
+            if (TupleType::EquivType(TupleType(toValue.Size()), TupleType((unsigned short)4)))
                 WvmMakeInstr(0x646, g_103fa118);
             else
                 assert(g_1003ac88, 0x15ac);
         }
         if (toSize < 4 || force)
-            WvmMakeInstr(g_103f9d10[to.GetIndex()], to);
+            WvmMakeInstr(g_103f9d10[to.GetIndex()], toValue);
         break;
     }
     case LO_CVT_3:
     case LO_CVT_7:
     case LO_CVT_B:
-        if (from.Size() < 4) {
+        if (fromValue.Size() < 4) {
             if (fromBase == 1)
                 WvmMakeInstr(0x646, g_103fa10c);
             else
@@ -195,7 +201,7 @@ void WvmLoConvert(Tuple *t, unsigned char force)
         }
         if (fromBase == 2)
             WvmMakeInstr(0x663, g_103fa124);
-        if (to.Size() == 4)
+        if (toValue.Size() == 4)
             WvmMakeInstr(0x648, g_103fa108);
         else
             WvmMakeInstr(0x649, g_103fa108);
@@ -207,24 +213,24 @@ void WvmLoConvert(Tuple *t, unsigned char force)
     case LO_CVT_8:
     case LO_CVT_9:
     case LO_CVT_A: {
-        unsigned short toSize = to.Size(), fromSize = from.Size();
+        unsigned short toSize = toValue.Size(), fromSize = fromValue.Size();
         if (toSize > fromSize && toSize == 4 && !force)
             return;
         if (toSize == fromSize && (toSize >= 4 || fromBase == toBase) && !force)
             return;
         unsigned long opcode = fromBase == 2 && toSize == 8 ? 0x64d : g_103f9d10[to.GetIndex()];
-        WvmMakeInstr(opcode, to);
+        WvmMakeInstr(opcode, toValue);
         break;
     }
     case LO_CVT_C:
     case LO_CVT_D:
     case LO_CVT_E: {
-        if (from.Size() == 4)
+        if (fromValue.Size() == 4)
             WvmMakeInstr(0x649, g_103fa124);
-        unsigned short toSize = to.Size();
+        unsigned short toSize = toValue.Size();
         if (toSize <= 4) {
             unsigned long opcode = toBase == 2 ? 0x64c : 0x646;
-            WvmMakeInstr(opcode, to);
+            WvmMakeInstr(opcode, toValue);
             if (toSize < 4) {
                 if (toBase == 1) {
                     opcode = TupleType::EquivType(to, g_103fa12c) ? 0x645 : 0x644;
@@ -241,8 +247,8 @@ void WvmLoConvert(Tuple *t, unsigned char force)
         break;
     }
     case LO_CVT_F: {
-        unsigned long opcode = to.Size() == 8 ? 0x649 : 0x648;
-        WvmMakeInstr(opcode, to);
+        unsigned long opcode = toValue.Size() == 8 ? 0x649 : 0x648;
+        WvmMakeInstr(opcode, toValue);
         break;
     }
     default:
@@ -305,7 +311,7 @@ static __forceinline bool IsFixedReg(Tuple *t)
 
 static __forceinline ThreadState &State() { ThreadState *state = &tls_8; __assume(state != 0); return *state; }
 
-// @ 0x1019c280 open 86% regalloc: every block is there; conv Init dead=3 and copyprop off at the two copies of bits (L62#5, L83#6) give the pushes and the idiv; left are ebx/esi/edi choices, stack slots (frame 0x1c, ours larger) and the block order
+// @ 0x1019c280 open 89% regalloc: every block is there; copyprop off at the constant 8 (site L86#1 when it is a variable) gives the idiv; the original stores the action in a slot and keeps 1 in ebx and 8 in ecx, and shares its slots (frame 0x1c, ours 0x2c); fit with 700 builds did not settle the registers; the block order differs too
 void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
 {
     Tuple *count = t->src;
@@ -325,8 +331,8 @@ void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
         if (LurIsIvInstr(iv, SR_ACTION_3))
             reduced = LurTryStrengthReduceVar(loop, iv, type, SR_ACTION_3);
     } else if (size == 8) {
-        if (LurIsIvInstr(iv, SR_ACTION_4))
-            reduced = LurTryStrengthReduceVar(loop, iv, type, SR_ACTION_4);
+        if (LurIsIvInstr(iv, action))
+            reduced = LurTryStrengthReduceVar(loop, iv, type, action);
     }
 
     if (!reduced) {
@@ -343,8 +349,7 @@ void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
                 return;
             def = DefOf(def)->def;
         }
-        int bytes;
-        int bits = 8;                               // a variable: the original divides by a register
+        int bits;
         Tuple *amount;
         __int64 value;
         unsigned char kind;
@@ -364,11 +369,9 @@ void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
                 action = SR_ACTION_1;
             else if (amount->low == 0xf)
                 action = SR_ACTION_2;
-            else if (amount->low == 0x3f)
-                action = SR_ACTION_4;
-            else
+            else if (amount->low != 0x3f)
                 return;
-            bytes = (amount->low + 1) / bits;
+            bits = amount->low + 1;
             break;
         case 0x535:                                 // remainder
             if ((def->type.bits & 0x1f000) == 0x1000)
@@ -389,11 +392,12 @@ void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
                 action = SR_ACTION_3;
             else if (amount->low != 0x40)
                 return;
-            bytes = NextOf(def)->low / bits;
+            bits = NextOf(def)->low;
             break;
         default:
             return;
         }
+        int bytes = bits / 8;
         if (bytes > size)
             return;
         if (!IsSymKindOf(def) && !IsValueKindOf(def))
@@ -593,7 +597,7 @@ static __forceinline tagBV *KilledRegs(Tuple *callee)
     return symbol->info->bottomUp.get_ipKilledRegsBv();
 }
 
-// @ 0x100be5f0 open 82% regalloc: every block is there; needs speed on; the register numbers, sets and loop counters sit in other registers and slots (frame 0x24, ours 0x1c); fit with 1200 builds did not settle them; the block order differs too
+// @ 0x100be5f0 open 82% regalloc: every block is there; needs speed on; the register numbers, sets and loop counters sit in other registers and slots (frame 0x24, ours 0x1c); fit with 1200 builds did not settle them, and neither volatile offsets nor other operand orders in the overlap test help; the block order differs too
 void LoAddCallScratchRegs(Tuple *t)
 {
     tagBV *scratch = NewSet();

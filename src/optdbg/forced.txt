@@ -7,6 +7,7 @@ optdbg/subq_101dac20.cpp  ??0?$_List_alloc@$0A@U?$_List_base_types@PAUInlinedFra
 optdbg/subq_101dac40.cpp  ??0?$_List_alloc@$0A@U?$_List_base_types@U?$pair@$$CBU?$pair@KK@std@@PAUtagBV@@@std@@V?$UTCPoolAllocator@$08U?$pair@U?$pair@KK@std@@PAUtagBV@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$08U?$pair@U?$pair@KK@std@@PAUtagBV@@@std@@@@@Z  101dac40  frame align pad
 optdbg/reaching.cpp  ??0ReachingNameAnalyzer@ReachingName@@QAE@PAUtagFUNC@@PAVCDbgInfoGenerator@OptDbg@@@Z  101dad00  frame align pad
 optdbg/symdefrange_s039.cpp  ??0SymDefRangeInfo@OptDbg@@QAE@PBDKUCV_LVARFLAGS@@@Z  101dad30  frame align pad
+optdbg/paramentry.cpp  ?AddDefRangeForParamAtEntry@CDbgInfoGenerator@OptDbg@@QAEXPAVTuple@@@Z  101dae80  frame align pad; conv ?GetDbgSymbol@CDbgInfoGenerator@OptDbg@@IAEPAUSymDefRangeInfo@2@PAUtagSYM@@@Z align; reg t169 eax; reg t170 ecx; reg t171 eax; reg t172 ecx; reg t173 ecx; reg t174 ecx
 optdbg/addline.cpp  ?AddLine@BinaryAnnotation@CodeViewInfo@@QAEXKKK@Z  101daf00  0,1,3,4,5,2; frame align pad; counts entry=160 fill; speed off
 optdbg/append.cpp  ?Append@?$GrowableBuffer@V?$PooledMemoryAllocator@$07@CPPCollectionClasses@@@CPPCollectionClasses@@QAEXPBXIPAPAX@Z  101db0f0  0,2,1,3,4,5
 optdbg/defrange_b242.cpp  ?CollectDefRange@CDbgInfoGenerator@OptDbg@@QAEXPAUReachingNamingDefInfo@ReachingName@@PAUtagSYMBOL@@PAVTuple@@I@Z  101db430  shrinkwrap off

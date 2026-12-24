@@ -157,7 +157,7 @@ __declspec(noinline) void LinReleaseInlineeLineNumber(tagFUNC *, unsigned long l
     tls_0.candidate = 0;
 }
 
-// @ 0x1010b9a0 open 91% regalloc: whole body. With ShouldInlineCallTuple dead=6, InlineInlinee dead=5 and frame align pad forced, what is left is which registers call, func and the thread block get before the first call (the original: ebx, stack, esi), the order of the stack slots, and the give-up path, whose first copy the original joins to the second by loading inlinee into esi. One copy of that path in the source gives the join, but then cand stays in ebx and depth in edi for the whole function (88%).
+// @ 0x1010b9a0 open 91% regalloc: whole body, but field_dc is read from the inlinee (tagFUNC +0xdc, esi in the cold piece at 0x102a3f93), not from callee; written that way the plain build falls to 86%, as inlinee then takes a register for good. That source with ShouldInlineCallTuple dead=6, InlineInlinee dead=5, frame align pad, speed off and a guessed profile (all give-up arms and option tests 100/1, L63#1 and L70#1 1/0, bi@73.0=0:0:0) has the original's instructions and cold blocks but for the registers of the thread block, callee and cand before the first call, the stack slots and the join of the two give-up paths
 int ConsiderCandidate(tagCANDIDATES *cand, tagFUNC *func, int depth, int b, long *savings, unsigned char *count,
                       int options, int f, __int64 g, tagTUPLELIST **removed)
 {

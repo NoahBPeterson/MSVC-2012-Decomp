@@ -136,12 +136,18 @@ static __forceinline bool IsFunclet(int kind)
     return kind == 7 || kind == 8 || kind == 5 || kind == 6;
 }
 
+// Read again at each use in the original, which could keep it in a register: hence the volatile.
+static __forceinline int NoFunclets()
+{
+    return *(volatile int *)&tls_0.noFunclets;
+}
+
 static __forceinline tagFUNCLOC *LocationOf(Tuple *t)
 {
     return t->field_2c == -1 ? 0 : &tls_0.locations[t->field_2c];
 }
 
-// @ 0x10115060 open 89% regalloc: also with a guessed profile forced: tls.noFunclets is read twice in the original and kept in a register here, pieces and current are spilled elsewhere
+// @ 0x10115060 open 90% regalloc: with frame align on and the reads of tls.noFunclets kept apart about 50 of 330 instructions differ; the original gives pieces ebx and current esi but for the block that appends a state, where ebx is the constant 4 and esi the new list end (both variables on the stack there); prio lines that put pieces, t and current first give the registers, not this split
 void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
 {
     initil *head = new_init(INIT_0);
@@ -195,8 +201,8 @@ void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
                 current = 0;
             else
                 next = next->next;
-        } while (!tls_0.noFunclets && next && !IsFunclet(next->region->kind));
-        current = next && !tls_0.noFunclets ? next->region->funclet : 0;
+        } while (!NoFunclets() && next && !IsFunclet(next->region->kind));
+        current = next && !NoFunclets() ? next->region->funclet : 0;
     } while (current);
     tls_0.func = saved;
 

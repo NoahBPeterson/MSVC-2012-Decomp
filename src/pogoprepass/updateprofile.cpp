@@ -64,6 +64,7 @@ __declspec(dllimport) void __stdcall PogoDbModifiedDataSets();
 __declspec(dllimport) int __stdcall PogoDbUpdateHistory(History *, const Wide *);
 void *__cdecl memset(void *, int, unsigned);
 }
+#pragma intrinsic(memset)
 template <unsigned N> int __cdecl swprintf_s(Wide (&)[N], const Wide *, ...);
 void *p2malloc(unsigned);
 tagSYMBOL *PogoCgMapPogoSymIdToSsr(unsigned long);
@@ -95,6 +96,19 @@ static __forceinline tagCALLGRAPHNODE *NodeOf(PgdFunction *function)
     return symbol->node;
 }
 
+static __forceinline PgdValueCount *ValuesAt(char *base, int offset)
+{
+    __assume(base != 0);
+    return (PgdValueCount *)(base + offset);
+}
+
+// Read again after the store to `value`, whose address is taken.
+static __forceinline int CountsOf(PgdDataSet *set)
+{
+    __assume(set != 0);
+    return set->counts;
+}
+
 static __forceinline NodeFlags *FlagsOf(tagCALLGRAPHNODE *node)
 {
     return (NodeFlags *)&node->flags;
@@ -110,12 +124,10 @@ static __forceinline void OutputValues(void *counts, PgdFunction *function, int 
     PogoPrepOutputValueData((tagPGDVALUECOUNTRECORD *)counts, g_103fa25c, (tagPGDFUNCRECORD *)function, offset);
 }
 
-// @ 0x1021a3b0 open 90% regalloc: whole body. Nearest under forcing is a variant of the last loop, `data = node ? node->pogo->dataSets : 0`
-// inside `if (function->perPath)` with nothing set in the loop's condition (89% unforced, so not kept): with frame align pad,
-// swap 192 and recalc k1#9 off, 9 instructions differ besides the stack slots. Its second loop over the functions has 1 as an
-// immediate where the original keeps it in edx (and eax, edx; test byte ptr [ebx + 0xfe], dl; mov [rewriteValues], edx), and
-// it repeats the last loop's test at the entry where the original jumps to it. The original's frame is 8 bytes larger. No
-// priority tried for k1 and none of 24 spellings of IsDeleted gave the test with dl.
+// @ 0x1021a3b0 open 91% regalloc: with frame align pad, swap 146 and swap 193 only the constant 1 differs besides stack slots
+// In the first loop over the functions it is in ecx where the original has an immediate, and in the second an immediate where
+// the original has edx (and eax, edx; test byte ptr [ebx + 0xfe], dl; mov [rewriteValues], edx). Tried: spill, recalc, reg and
+// prio lines on k1 and k0, alone and in pairs; 24 spellings of IsDeleted.
 void PogoPrepUpdateProfile()
 {
     History history = { 0 };
@@ -168,6 +180,7 @@ void PogoPrepUpdateProfile()
     PogoDbStreamQueryCb(STREAM_VALUES, &valuesEnd);
     valuesEnd = (unsigned)valuesEnd >> 4;
     int kept = 0, added = 0, dropped = 0;
+    PgdValueCount *value;                   // one variable for both uses
     for (PgdFunction *function = PogoDbReadFunction(0); function; function = PogoDbReadFunction(function)) {
         PogoDbOpenFunction(function);
         for (PgdDataSet *set = PogoDbReadDataSet(0); set; set = PogoDbReadDataSet(set)) {
@@ -175,7 +188,6 @@ void PogoPrepUpdateProfile()
                 ++dropped;
                 if (set->counts < countsEnd)
                     countsEnd = set->counts;
-                PgdValueCount *value;
                 for (void *probe = PogoDbReadValueProbe(0, &value, set->counts); probe;
                      probe = PogoDbReadValueProbe(probe, &value, set->counts))
                     if (value->values < valuesEnd)
@@ -233,8 +245,7 @@ void PogoPrepUpdateProfile()
     int countsStart = countsEnd;
     PogoDbStreamTruncate(STREAM_LINEAR_INLINEES, 0);
     PogoDbStreamTruncate(STREAM_PARTIAL_INLINEES, 0);
-    tagPOGODATASET *data;
-    for (PgdFunction *function = PogoDbReadFunction(0); data = 0, function; function = PogoDbReadFunction(function)) {
+    for (PgdFunction *function = PogoDbReadFunction(0); function; function = PogoDbReadFunction(function)) {
         PogoDbOpenFunction(function);
         if (function)
             node = NodeOf(function);
@@ -254,8 +265,7 @@ void PogoPrepUpdateProfile()
         }
         if (function->perPath) {
             int size = (function->simpleProbes + function->valueProbes) * sizeof(__int64);
-            if (node)
-                data = node->pogo->dataSets;
+            tagPOGODATASET *data = node ? node->pogo->dataSets : 0;
             int first = next - dataSets;
             for (PgdDataSet *set = PogoDbReadDataSet(0); set; set = PogoDbReadDataSet(set)) {
                 if (inPlace != 1 && next >= end)
@@ -291,7 +301,7 @@ void PogoPrepUpdateProfile()
                     countsEnd += size;
                 }
                 if (!rewriteValues && function->valueProbes) {
-                    PgdValueCount *value = (PgdValueCount *)(g_103fa258 + function->simpleProbes * sizeof(__int64) + set->counts);
+                    value = (PgdValueCount *)((char *)((PgdValueCount *)g_103fa258 + function->simpleProbes) + CountsOf(set));
                     if (value->values >= valuesEnd)
                         OutputValues(g_103fa258, function, set->counts);
                 }

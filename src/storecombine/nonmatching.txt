@@ -2,9 +2,7 @@
 1007de40  open  52% layout: /O2 is the build that matches best and the leaf-type helper is inlined twice as in the original, but the switch's case bodies (jump table g_1007e0a8/g_1007e0b8) are only sketched; then the profile's block order and the and esp,-8 frame
 1007e0e0  open  50% regalloc: the main chain scan and packed-instruction build are transcribed, the packed-leaf rewrite tail and the profile block order are not reproduced
 1007e6b0  open  83% layout: dispatch and uncommon vector type checks have different block placement
-10171530  open  91% layout: second operand checks and loop back edge
 10171740  open  91% layout: cold dispatch and copy fallback use different registers
-101718e0  open  96% layout: with `conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; frame align pad; layout 0,1,3,28,29,4,5,6,10,18,19,23,25,26,27,11,12,13,14,15,20,21,2,7,8,9,22,16,17,24` one load is left: after the two MscIsTupCopy calls the original reads t->opcode again there, ours at the join; a variable set again there gives the load, but before the reloads of `other` and `distance`; noalias, recalc, volatile and every flowlog site were tried
 10171ad0  open  88% layout: constant collection and misaligned operand checks are cold
 10171e80  open  88% layout: the profile puts the float-constant path after the epilogue and the uses loop first, and the frame is 4 bytes bigger (padding); registers also differ (total stays in edx in the original)
 10171fd0  open  83% layout: shuffle cases and register checks split across hot and cold paths
