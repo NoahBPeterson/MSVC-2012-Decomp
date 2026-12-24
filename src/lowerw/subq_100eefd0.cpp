@@ -18,7 +18,7 @@ public:
     unsigned bits;                          // bits 0..11: the size, 12..16: the base type
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned short Size() const { return bits & 0xfff; }
+    unsigned Size() const { return bits & 0xfff; }
     TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 0x1f); }
 private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
@@ -99,9 +99,11 @@ struct tagSYM {
     unsigned char alignment;                // +0x30: the logarithm plus one
     const TupleType &type() const { return *(const TupleType *)field_0; }
 };
+CHECKED_READ(constant)
 CHECKED_READ(definition)
 CHECKED_READ(intrinNum)
 CHECKED_READ(kind)
+CHECKED_READ(next)
 
 struct tagCALLDESCR {
     int field_0;
@@ -146,13 +148,15 @@ unsigned char WvmSymRequiresIndir(tagSYM *);
 unsigned char WvmTypeIsSmallMbEquivBase(TupleType, tagSYM *);
 
 // The mask of the test survives as the result (docs/codegen.md).
-static __forceinline int LeafKindMask(Tuple *t)
+static __forceinline int LeafKindMask(unsigned char kind)
 {
-    int mask = (1 << t->kind) & 6;
+    int mask = (1 << kind) & 6;
     if (!mask)
         return 0;
     return mask;
 }
+
+static __forceinline int LeafKindMask(Tuple *t) { return LeafKindMask(t->kind); }
 
 static __forceinline int MemoryKindMask(Tuple *t)
 {
@@ -176,6 +180,27 @@ static __forceinline int AlignmentOf(Tuple *leaf)
 static __forceinline Tuple *DefinedBy(Tuple *leaf) { return Read_definition(leaf->sym)->src; }
 static __forceinline Tuple *IntrinArg(Tuple *leaf) { return WvmGetIntrinArg(leaf->sym->definition); }
 
+static __forceinline void MakeGcPtrUnary(unsigned long opcode, TupleType type, Tuple *src)
+{
+    Tuple *t = WvmMakeUnary(opcode, type, src);
+    t->set_isGcPtrRef(1);
+}
+
+static __forceinline unsigned char IsVolatile(Tuple *t, Tuple *leaf)
+{
+    if (leaf->operandFlags & OPERAND_VOLATILE)
+        return 1;
+    return t->isVolatile;
+}
+
+static __forceinline Tuple *SkipCopy(Tuple *leaf)
+{
+    Tuple *value = DefinedBy(leaf);
+    if (LeafKindMask(value) && Read_definition(value->sym))
+        leaf = DefinedBy(leaf);
+    return leaf;
+}
+
 // The call of an intrinsic that gives the address, or 0.
 static __forceinline bool IsIntrinsicAddress(Tuple *address)
 {
@@ -192,7 +217,17 @@ static __forceinline tagCALLDESCR *NewCallDescr(tagCALLSIGNATURE *signature, tag
     return descr;
 }
 
-// @ 0x100eefd0 open 93% layout: the whole function, every case; most of it is in the cold piece
+// Both operands converted, then the instruction 0x614.
+static __forceinline void LoConvertedPair(tagFUNC *func, Tuple *t, unsigned long opcode)
+{
+    WvmLoOperand(func, t->src);
+    WvmMakeInstr(opcode, t->type);
+    WvmLoOperand(func, t->src->next);
+    WvmMakeInstr(opcode, t->type);
+    WvmMakeInstr(0x614, t->type);
+}
+
+// @ 0x100eefd0 open 95% layout: the whole function, every case; most of it is in the cold piece
 void WvmLoIntrin(tagFUNC *func, Tuple *t)
 {
     switch (t->intrinNum) {
@@ -207,25 +242,29 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         WvmLoOperand(func, t->src->next);
         WvmLoOperand(func, t->src->next->next);
         Tuple *leaf = t->src;
-        Tuple *first = leaf->next->next->next;
-        Tuple *second = 0;
+        Tuple *first = Read_next(leaf)->next->next;
+        Tuple *second;
+        if (first && first->kind == KIND_PAS) {
+            first = 0;
+            second = 0;
+        } else {
+            second = first ? first->next : 0;
+        }
         int alignment, other;
-        if (first && first->kind != KIND_PAS)
-            second = first->next;
-        if (first && first->kind != KIND_PAS && second) {
+        if (first && second) {
             Tuple *value = DefinedBy(first);
             if (value->kind != 7)
                 assert(g_1003ac88, 0x1bcd);
-            unsigned __int64 a = value->constant;
+            __int64 a = Read_constant(value);
             alignment = (unsigned)a < 8 ? (int)a : 8;
             value = DefinedBy(second);
             if (value->kind != 7)
                 assert(g_1003ac88, 0x1bd4);
-            unsigned __int64 b = value->constant;
-            other = (unsigned)b < 8 ? (int)b : 8;
+            unsigned b = (unsigned)value->constant;
+            other = b < 8 ? b : 8;
         } else {
             alignment = AlignmentOf(leaf);
-            other = AlignmentOf(leaf->next);
+            other = AlignmentOf(Read_next(leaf));
         }
         if (alignment >= other)
             alignment = other;
@@ -241,7 +280,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         WvmLoOperand(func, t->src->next);
         WvmLoOperand(func, t->src->next->next);
         Tuple *leaf = t->src;
-        Tuple *first = leaf->next->next->next;
+        Tuple *first = Read_next(leaf)->next->next;
         if (first && first->kind == KIND_PAS)
             first = 0;
         int alignment;
@@ -249,7 +288,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
             Tuple *value = DefinedBy(first);
             if (value->kind != 7)
                 assert(g_1003ac88, 0x1c0b);
-            unsigned __int64 a = value->constant;
+            __int64 a = Read_constant(value);
             alignment = (unsigned)a < 8 ? (int)a : 8;
         } else {
             alignment = AlignmentOf(leaf);
@@ -268,10 +307,8 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
     case 0xdc: {                                        // va_arg
         Tuple *list = t->src->next->next->next->next;
         Tuple *method = list->next;
-        if (LeafKindMask(DefinedBy(list)) && Read_definition(DefinedBy(list)->sym))
-            list = DefinedBy(list);
-        if (LeafKindMask(DefinedBy(method)) && Read_definition(DefinedBy(method)->sym))
-            method = DefinedBy(method);
+        list = SkipCopy(list);
+        method = SkipCopy(method);
         WvmLoOperand(func, t->src);
         tagSYMBOL *name = WvmLoVaIntrinConvertName(DefinedBy(method)->sym->symbol);
         Tuple *address = Tuple::MakeCodeAddr(0x505, name);
@@ -289,8 +326,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         WvmMakeInstr(0x69e, g_103fa10c);
         WvmLoOperand(func, t->src->next);
         Tuple *method = t->src->next->next->next->next->next;
-        if (LeafKindMask(DefinedBy(method)) && Read_definition(DefinedBy(method)->sym))
-            method = DefinedBy(method);
+        method = SkipCopy(method);
         tagSYMBOL *name = WvmLoVaIntrinConvertName(DefinedBy(method)->sym->symbol);
         Tuple *address = Tuple::MakeCodeAddr(0x505, name);
         Tuple *call = Tuple::MakeCall(0x545, g_103f99c4, 0, address, 0xc, Tuple::InsertBefore, t);
@@ -303,7 +339,8 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         Tuple::Remove(call, 0);
         Tuple::Free(zero);
         tagCALLDESCR *descr = NewCallDescr(signature, name);
-        WvmMakeCall(0x61b, g_103fa118, Tuple::MakeCodeAddr(0x505, name), 0xc, descr);
+        address = Tuple::MakeCodeAddr(0x505, name);
+        WvmMakeCall(0x61b, g_103fa118, address, 0xc, descr);
         return;
     }
     case 0xe9:
@@ -322,29 +359,21 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         WvmMakeInstr(0x66c, t->type);
         return;
     case 0xec:
-    case 0xed: {
-        unsigned long opcode;
-        WvmLoOperand(func, t->src);
-        if (t->intrinNum == 0xec)
-            opcode = 0x647;
-        else
-            opcode = 0x64d;
-        WvmMakeInstr(opcode, t->type);
-        WvmLoOperand(func, t->src->next);
-        WvmMakeInstr(opcode, t->type);
-        WvmMakeInstr(0x614, t->type);
+        LoConvertedPair(func, t, 0x647);
         return;
-    }
+    case 0xed:
+        LoConvertedPair(func, t, 0x64d);
+        return;
     case 0x17a:
-        WvmMakeUnary(0x601, g_103fa120, IntrinArg(t->src)->src)->set_isGcPtrRef(1);
+        MakeGcPtrUnary(0x601, g_103fa120, IntrinArg(t->src)->src);
         break;
     case 0x17b:
         WvmLoOperand(func, t->src);
-        WvmMakeUnary(0x672, g_103fa120, IntrinArg(t->src->next)->src)->set_isGcPtrRef(1);
+        MakeGcPtrUnary(0x672, g_103fa120, IntrinArg(t->src->next)->src);
         break;
     case 0x17c:
         WvmLoOperand(func, t->src->next);
-        WvmMakeUnary(0x68d, g_103fa120, IntrinArg(t->src)->src)->set_isGcPtrRef(1);
+        MakeGcPtrUnary(0x68d, g_103fa120, IntrinArg(t->src)->src);
         break;
     case 0x17e:
         WvmLoOperand(func, t->src);
@@ -356,19 +385,25 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         return;
     case 0x21b: {                                       // load an object
         Tuple *address = DefinedBy(t->src);
-        if (IsIntrinsicAddress(address)) {
+        unsigned char kind = address->kind;
+        if (LeafKindMask(kind) && Read_definition(address->sym)
+                && Read_kind(Read_definition(address->sym)) == KIND_INTRINSIC) {
             Tuple *intrinsic = Read_definition(address->sym);
             if (Read_intrinNum(intrinsic) == 0xba6) {
-                if (WvmMatchFieldType(DefinedBy(intrinsic->src->next)->sym->symbol, DefinedBy(t->src->next)->sym->symbol)) {
+                tagSYMBOL *first = DefinedBy(intrinsic->src->next)->sym->symbol;
+                tagSYMBOL *second = DefinedBy(t->src->next)->sym->symbol;
+                if (WvmMatchFieldType(first, second)) {
                     WvmLoOperand(func, intrinsic->src);
                     Tuple *field = Read_definition(intrinsic->src->next->sym);
-                    if ((intrinsic->src->operandFlags & OPERAND_VOLATILE) || t->isVolatile)
+                    if (IsVolatile(t, intrinsic->src))
                         WvmMakeInstr(0x6aa, g_103f99c4);
                     WvmMakeUnary(0x691, t->type, field->src);
                     break;
                 }
             } else if (Read_intrinNum(intrinsic) == 0xba7) {
-                if (WvmMatchFieldType(DefinedBy(intrinsic->src->next->next)->sym->symbol, DefinedBy(t->src->next)->sym->symbol)) {
+                tagSYMBOL *first = DefinedBy(intrinsic->src->next->next)->sym->symbol;
+                tagSYMBOL *second = DefinedBy(t->src->next)->sym->symbol;
+                if (WvmMatchFieldType(first, second)) {
                     WvmLoOperand(func, address);
                     TLSSTATE *state = &tls_8;
                     __assume(state != 0);
@@ -377,15 +412,17 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
                     break;
                 }
             }
-        } else if (address->kind == 3 && !WvmSymRequiresIndir(address->sym)) {
-            bool same = false;
+        } else if (kind == 3 && !WvmSymRequiresIndir(address->sym)) {
+            unsigned char same = 0;
             tagSYMBOL *symbol = address->sym->base->symbol;
             if (symbol && (symbol->flags & 0x2000000)
                     && WvmCorsigsAreSame(symbol->signature, WvmGetTypeSigIntrinsic(t, 0)))
-                same = true;
+                same = 1;
             tagSYM *base = address->sym->base;
-            TupleType variable(base->type().BaseType(), base->type().Size(), TFA_DEFAULT);
-            TupleType type(t->type.BaseType(), t->type.Size(), TFA_DEFAULT);
+            TupleType whole = base->type();
+            TupleType variable(whole.BaseType(), whole.Size(), TFA_DEFAULT);
+            TupleType own = t->type;
+            TupleType type(own.BaseType(), own.Size(), TFA_DEFAULT);
             if (same && (variable.bits == type.bits || WvmTypeIsSmallMbEquivBase(type, base))) {
                 Tuple::ChangeToExtract(address);
                 Tuple::ChangeLeafType(address, type);
@@ -396,7 +433,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         WvmLoOperand(func, t->src);
         Tuple *leaf = t->src;
         Tuple *arg = IntrinArg(leaf->next);
-        if ((leaf->operandFlags & OPERAND_VOLATILE) || t->isVolatile)
+        if (IsVolatile(t, leaf))
             WvmMakeInstr(0x6aa, g_103f99c4);
         WvmMakeUnary(0x698, t->type, arg->src);
         break;
@@ -427,7 +464,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
                 Tuple::ChangeToExtract(from);
                 Tuple::ChangeLeafType(from, type);
                 WvmLoLoadSym(from);
-                if ((DefinedBy(intrinsic->src)->operandFlags & OPERAND_VOLATILE) || t->isVolatile)
+                if (IsVolatile(t, DefinedBy(intrinsic->src)))
                     WvmMakeInstr(0x6aa, g_103f99c4);
                 WvmMakeUnary(0x692, type, DefinedBy(intrinsic->src->next));
                 return;
@@ -440,11 +477,11 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
     }
     case 0x21d:
         WvmLoOperand(func, t->src);
-        WvmMakeUnary(0x6a0, g_103fa118, IntrinArg(t->src->next)->src)->set_isGcPtrRef(1);
+        MakeGcPtrUnary(0x6a0, g_103fa118, IntrinArg(t->src->next)->src);
         break;
     case 0x21e:
         WvmLoOperand(func, t->src);
-        WvmMakeUnary(0x6a1, g_103fa118, IntrinArg(t->src->next)->src)->set_isGcPtrRef(1);
+        MakeGcPtrUnary(0x6a1, g_103fa118, IntrinArg(t->src->next)->src);
         break;
     case 0x21f:
     case 0x610:
@@ -452,8 +489,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         return;
     case 0x221: {                                       // va_end
         Tuple *method = t->src->next;
-        if (LeafKindMask(DefinedBy(method)) && Read_definition(DefinedBy(method)->sym))
-            method = DefinedBy(method);
+        method = SkipCopy(method);
         WvmLoOperand(func, t->src);
         tagSYMBOL *name = WvmLoVaIntrinConvertName(DefinedBy(method)->sym->symbol);
         Tuple *address = Tuple::MakeCodeAddr(0x505, name);
@@ -473,7 +509,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         break;
     case 0x608:
         WvmLoOperand(func, t->src);
-        WvmMakeUnary(0x6a2, g_103fa118, IntrinArg(t->src->next)->src)->set_isGcPtrRef(1);
+        MakeGcPtrUnary(0x6a2, g_103fa118, IntrinArg(t->src->next)->src);
         break;
     case 0x689: {                                       // store an object
         Tuple *address = DefinedBy(t->src);
@@ -482,7 +518,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
             WvmLoOperand(func, intrinsic->src);
             WvmLoOperand(func, t->src->next);
             Tuple *arg = IntrinArg(t->src->next);
-            if ((intrinsic->src->operandFlags & OPERAND_VOLATILE) || t->isVolatile)
+            if (IsVolatile(t, intrinsic->src))
                 WvmMakeInstr(0x6aa, g_103f99c4);
             WvmMakeUnary(0x692, t->type, arg->src);
             return;
@@ -491,7 +527,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         WvmLoOperand(func, t->src->next);
         Tuple *leaf = t->src;
         Tuple *arg = IntrinArg(leaf->next->next);
-        if ((leaf->operandFlags & OPERAND_VOLATILE) || t->isVolatile)
+        if (IsVolatile(t, leaf))
             WvmMakeInstr(0x6aa, g_103f99c4);
         WvmMakeUnary(0x69a, t->type, arg->src);
         return;
@@ -535,7 +571,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         break;
     case 0xbad:
         WvmLoOperand(func, t->src);
-        WvmMakeUnary(0x6a4, g_103fa118, IntrinArg(t->src->next)->src)->set_isGcPtrRef(1);
+        MakeGcPtrUnary(0x6a4, g_103fa118, IntrinArg(t->src->next)->src);
         break;
     case 0xbb1: {
         Tuple *callee = DefinedBy(t->src);
