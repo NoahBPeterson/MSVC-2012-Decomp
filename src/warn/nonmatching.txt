@@ -13,5 +13,4 @@
 101a2260  open  90% layout: the original keeps the loop test at the top with 0x575 as an immediate; this build inverts the loop and holds the constant in a register. The original also has the 4-byte padding frame
 101ebf70  open  other: recursive use search with nesting depth, not byte-exact
 101ec340  open  other: finds multiple uses of a symbol, not byte-exact
-101ec520  open  other: searches for an HRESULT constraint, not byte-exact
 101ec810  open  other: injects a return of 0, not byte-exact

@@ -8,26 +8,22 @@
 10227710  open  other: needs the memory-op helper calls and exact operand order
 102279f0  open  other: needs the memory-op helper calls and exact operand order
 10228510  open  88%
-10228540  open  77%
+10228540  open  97% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot, ours is last. The test also stands at the top of the loop there, ours at the bottom
 102285b0  open  88% frame: 4-byte align pad; the original passes the empty tag in the first stack slot (its callee's ABI), which cl 17.00.61030 cannot produce while keeping the tag-last callee symbol
-102285e0  open  72% regalloc: the original's arguments sit 4 bytes higher (the whole-program link passes the hidden return pointer on the stack too and the tag in a register); our link inlines the iterator helpers into the loop
-10228700  open  88% regalloc: _Count gets ebx (original esi) because the CSE'd memmove IAT pointer holds esi; this sits in edi (original ebx) and only one local slot is used instead of two
+102285e0  open  91% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot; ours is last with /GL too, whatever members, constructors or destructor the tag has. The test also stands at the top of the loop there, ours at the bottom
 10228810  open  95% regalloc: _Mylast (ecx) reloaded after the _Xlen call; lea operand order
 10228b50  open  91% inline: the original keeps basic_string ctor/end/assign/operator=/_Tidy/operator== out of line (LTCG), begin/_Myptr/_Buf accessors and ~basic_string inlined; the small-TU build inlines more, and with ltcg the stand-in callees get inlined instead
 10228c90  open  -
-10229490  open  78% regalloc: this kept in ebx and _Last reloaded from the stack; the original spills this to [ebp-0x30], keeps _Last in ebx and has a 4-byte frame pad (forceable) plus a push ecx/pop ecx artifact around the _Getcoll call
 10229540  open  89% frame: under frame align pad only the original's push ecx/pop ecx around the _Getcoll call is left (conv align is refused as untrue of the callee)
 10229a90  open  94% regalloc: the count is reloaded from [ebp+8] after the _Tidy call; the original pushes it from ecx
 10229e90  open  other: constructor copies fields from tagFUNC; helper layout not reconstructed
 1022acc0  open  other: needs the array allocations and the AddressOfPhase1 calls
 1022afd0  open  other: needs the thread-local state and symbol-table walk
 1022b360  open  96% regalloc: set iterator homes and the dependency and tag walks differ
-1022c160  open  74% frame: the map insert and nine-word copy are present, but /GS omits the cookie and reverses the order of the info and pair slots.
 1022c3b0  open  other: needs CFInfo layout and the dominance/tree helper calls
 1022cb00  open  other: needs the tagFUNC field layout and context error checks
 1022d1b0  open  87% frame: with iterator equality out of line, shrinkwrap off and registers restored only sub esp,0x24 differs from 0x28. Padding shifts all three local slots by four.
 1022d4b0  open  89% inline: statement helpers, memory operation arguments and block traversal spills differ
-1022e290  open  76% frame: original aligns esp and reloads the map iterator between calls
 1022e420  open  other: needs the ptrInfo map and interface-class emission
 1022f1b0  open  other: needs the array-declaration helper calls and thread-local state
 102306f0  open  other: needs GenInterlockedMethodForInterface and the operand helpers
@@ -47,7 +43,6 @@
 10238ca0  open  98% regalloc: ebx/esi saved late (shrinkwrap) and loop head duplicated at the else back edge; header source is right (all instructions present)
 10239030  open  92%
 102391b0  open  93%
-10239c40  open  -
 10239db0  open  93%
 10239e40  open  89% type: the original's older <vector> passes _Count first on the stack and keeps _Xlen and _Vb_const_iterator::operator+= as calls; the shipped header declares (_Where, _Count) and inlines both
 1023a040  open  89%
@@ -59,5 +54,4 @@
 1023bb70  open  95%
 1023bbf0  open  85% other: original calls basic_streambuf<char> members through the IAT; dllimport form lets c2 cache __imp_?pptr in edi (5 sites), a named IAT-slot pointer changes register allocation instead
 1023be30  open  85% regalloc: the base's imported pptr IAT address is enregistered once in edi (call edi); the original reloads it at every call (call dword ptr [__imp_?pptr...]), and the _Off pair follows.
-1023c300  open  83% regalloc: this/result swapped to ebx/esi and return pointer spilled; streambuf IAT loads CSE'd into esi
 1023c470  open  81%

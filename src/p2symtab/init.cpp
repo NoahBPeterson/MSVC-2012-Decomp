@@ -92,42 +92,6 @@ void BinHeaderGetIl(tagILMAP *map, char *buf)
     map->end = slot.end;
 }
 
-// @ 0x101e0630 open other: 326-byte name-shortener; the build's loop and register allocation differ from the original
-char *GetShortFunctionName(tagSYMBOL *sym, tagFUNC *func)
-{
-    char *buf = 0;
-    int depth = 0;
-    if (!sym)
-        return g_100163b1;
-    if (!func || !func->name_short) {
-        buf = cxx_undname_aux(sym->name, 0, 1);
-        if (!buf)
-            buf = pstrdup(g_1002a768, MEMPOOL_ZERO);
-        char *p = buf;
-        while (*p) {
-            if (*p == '>') depth++;
-            else if (*p == '<') depth--;
-            if (depth <= 0 && p > buf) break;
-            p++;
-        }
-        if (p > buf && p[-1] == '<') *p = 0;
-        char *colon = strrchr(buf, ':');
-        if (colon) {
-            buf = colon + 1;
-            char *q = strchr(buf, '?');
-            if (q) *q = 0;
-        }
-        while (*buf == '`' || *buf == ' ' || *buf == '_' || *buf == '.') buf++;
-        if (*buf == '~') buf++;
-        char *q = buf;
-        while (*q && (isalnum(*q) || *q == '_' || *q == '$')) q++;
-        *q = 0;
-    }
-    if (func)
-        func->name_short = buf;
-    return buf;
-}
-
 // @ 0x101e0ac0 exact
 void symmove(tagSYMBOL *sym, tagSYMTAB *from, tagSYMTAB *to)
 {

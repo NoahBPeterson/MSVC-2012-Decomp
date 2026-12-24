@@ -1,4 +1,3 @@
-// build: ltcg
 // consider_initializer: for a symbol whose initializer is being emitted, follow the symbols it
 // refers to (records of kinds 2 / 0x12 / 0x14 / 0x1a) and under managed code replace a function
 // reference by its descriptor symbol.
@@ -30,12 +29,28 @@ struct tagSYMBOL {
     char field_2c[8];
     unsigned char kind;         // 0x34
     unsigned char field_35;     // 0x35
-    unsigned char field_36;     // 0x36
+    unsigned char bit36_0 : 1;  // 0x36
+    unsigned char bit36_1 : 1;
+    unsigned char bit36_2 : 1;
+    unsigned char bit36_3 : 5;
     union {
         initil *initializer;    // 0x37
         unsigned long aliasKey;
     };
-    unsigned long flags_3b;     // 0x3b
+    union {
+        unsigned long flags_3b; // 0x3b
+        struct {
+            unsigned long flag_0 : 10;
+            unsigned long flag_a : 1;       // 0x400
+            unsigned long flag_b : 4;
+            unsigned long flag_f : 1;       // 0x8000
+            unsigned long flag_10 : 1;
+            unsigned long flag_11 : 1;      // 0x20000
+            unsigned long flag_12 : 2;
+            unsigned long flag_14 : 1;      // 0x100000
+            unsigned long flag_15 : 11;
+        };
+    };
     char field_3f[0x15];
     unsigned field_54;          // 0x54
     tagCALLGRAPHNODE *node;     // 0x58
@@ -58,7 +73,7 @@ struct tagCALLGRAPHNODE {
 
 struct tagGLOBALSTATE {
     char field_0[0x398];
-    unsigned char flags_398;    // 0x398
+    unsigned flags_398;         // 0x398
 };
 extern __declspec(thread) tagGLOBALSTATE *tls_850;
 
@@ -73,71 +88,74 @@ extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 int to_be_emitted(tagSYMBOL *);
 tagSYMBOL *get_nonimport(tagSYMBOL *);
-tagSYMBOL *WvmLoGetFuncDescrSym(tagSYMBOL *, char);
-void __stdcall MarkForInstantiation(tagSYMBOL *);
+tagSYMBOL *WvmLoGetFuncDescrSym(tagSYMBOL *, unsigned char);
+class MTDependencyGraph {
+public:
+    void MarkForInstantiation(tagSYMBOL *);     // does not read this: the original passes none
+};
 
+// Bits read through accessors that assert the pointer after the read: the original extracts each one.
+#define BIT_READ(type, bit) \
+    static __forceinline type Bit_##bit(tagSYMBOL *s) { type v = s->bit; __assume(s != 0); return v; }
+BIT_READ(unsigned char, bit36_1)
+BIT_READ(unsigned char, bit36_2)
+BIT_READ(unsigned, flag_a)
+BIT_READ(unsigned, flag_f)
+BIT_READ(unsigned, flag_11)
+BIT_READ(unsigned, flag_14)
 static __forceinline unsigned KindOf(tagSYMBOL *sym)
 {
     unsigned kind = sym->kind;
     __assume(kind <= 0x20);
     return kind;
 }
-static __forceinline unsigned char Byte36Of(tagSYMBOL *s)
-{
-    __assume(s != 0);
-    return s->field_36;
-}
+void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate);
 
-static __forceinline void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate)
+static __forceinline void CgMarkInstantiateAndPropagateHere(tagSYMBOL *sym, int propagate)
 {
-    if (!((sym->flags_3b >> 0xf) & 1) || ((sym->flags_3b >> 0xa) & 1) ||
-        (sym->instantiationFlags & 0x20))
+    if (!Bit_flag_f(sym) || Bit_flag_a(sym) || (sym->instantiationFlags & 0x20))
         return;
     if (Ltcg.value && !propagate) {
-        if (sym->field_54 && ((sym->flags_3b >> 0x11) & 1))
-            MarkForInstantiation(sym);
+        if (sym->field_54 && Bit_flag_11(sym))
+            ((MTDependencyGraph *)0)->MarkForInstantiation(sym);
         return;
     }
-    MarkForInstantiation(sym);
+    ((MTDependencyGraph *)0)->MarkForInstantiation(sym);
     if (CGnodes.value && sym->node) {
         for (tagCALLGRAPHEDGE *e = sym->node->callees; e; e = e->next) {
             tagSYMBOL *target = e->callee->symbol;
-            if (!((target->flags_3b >> 0xa) & 1) && !(target->instantiationFlags & 0x20))
+            if (!target->flag_a && !(target->instantiationFlags & 0x20))
                 CgMarkInstantiateAndPropagate(target, 0);
         }
     }
 }
 
-// @ 0x1011d550 open 70% layout: PGO block order keeps the cold blocks inline, c2 merges the two field_36 bit tests and the two flags_3b shift tests, frame pad (push ecx vs sub esp,0xc) and regalloc differ
+// @ 0x1011d550 forced 0,1,2,38,3,4,5,6,37,7,16,17,18,20,36,39,8,9,10,11,12,13,14,15,21,22,23,24,28/19,25,26,27,29,30,31,32,33,34,35; conv ?MarkForInstantiation@MTDependencyGraph@@QAEXPAUtagSYMBOL@@@Z dead=0; frame align pad; reg t417 ecx
 void __fastcall consider_initializer(tagSYMBOL *s, tagMOD *mod)
 {
-    unsigned char f = Byte36Of(s);
-    if ((f >> 1) & 1)
+    if (Bit_bit36_1(s))
         return;
-    if ((Byte36Of(s) >> 2) & 1)
+    if (Bit_bit36_2(s))
         return;
     initil *init = s->initializer;
     int is19 = init->kind == 0x19;
-    Record *p = init->first;
-    while (p) {
+    for (Record *p = init->first; p; p = p->next) {
         if (p->kind == 0x12 || p->kind == 2 || p->kind == 0x1a || p->kind == 0x14) {
             tagSYMBOL *sym = symlook(p->key, mod);
             if (sym->kind == 4) {
                 if (!is19 && p->kind != 0x1a && (tls_850->flags_398 & 2) && p->kind != 0x14) {
-                    if ((tls_850->flags_398 & 1) ||
-                        (!((sym->flags_3b >> 0x11) & 1) && !((sym->flags_3b >> 0x14) & 1))) {
+                    if (((unsigned char &)tls_850->flags_398 & 1) || (!Bit_flag_11(sym) && !Bit_flag_14(sym))) {
                         sym = WvmLoGetFuncDescrSym(sym, 1);
                         p->key = sym->hash;
                     }
                 }
             }
             unsigned kind = KindOf(sym);
-            if ((kind == 4 || kind == 1) && ((sym->flags_3b >> 0xa) & 1))
+            if ((kind == 4 || kind == 1) && Bit_flag_a(sym))
                 sym = get_nonimport(sym);
             to_be_emitted(sym);
             if (sym->kind == 4)
-                CgMarkInstantiateAndPropagate(sym, 0);
+                CgMarkInstantiateAndPropagateHere(sym, 0);
         }
-        p = p->next;
     }
 }

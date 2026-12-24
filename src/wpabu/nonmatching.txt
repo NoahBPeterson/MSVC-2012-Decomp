@@ -5,4 +5,3 @@
 1010dbb0  open  84% regalloc: the original keeps `mode` in its home slot (profile weights) while c2 promotes it to ebx here, which cascades into lflags/`checked` spills and flipped branches; the original also LTCG-partial-inlines the no-restrict setters and has an 8-aligned frame (`and esp,-8`).
 1010df20  open  49% layout: the opcode switch and the restrict-symbol walks are only partly reconstructed
 101ecce0  open  -
-101ecf00  open  -

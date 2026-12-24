@@ -1,5 +1,5 @@
 // Small walks of the new register allocator: the parent chain of a hot zone, a tup-number list, the range
-// a tup falls in, the block nest, and the physical register assigned where a value appears.
+// a tup falls in, outgoing block edges, and the physical register assigned where a value appears.
 #include "ncolor.h"
 
 struct tagNCOLLIFETIME;
@@ -8,7 +8,7 @@ struct tagNCOLLIFETIME;
 // NColOnlySingletonTupRgns reads it as the head of this chain).
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;                        // 0x0
-    int field_4;
+    tagNCOLTUPRGN *prev;
     unsigned start;                             // 0x8: first tup of the range
     unsigned end;                               // 0xc: last tup of the range, inclusive
 };
@@ -25,18 +25,18 @@ struct tagHOTZONE {
     tagHOTZONE *parent;                         // 0x0
 };
 
-// A node of the per-block nesting chain reached via block+0xc (lur.h's BlockNest): the block each node
-// names is at 0xc.
-struct BlockNest {
-    BlockNest *next;                            // 0x0
-    char field_4[8];
-    tagBLOCK *nested;                           // 0xc
+// The outgoing edge chain, as in arcinsert.cpp.
+struct tagARC {
+    tagARC *nextOut;
+    tagARC *nextIn;
+    tagBLOCK *source;
+    tagBLOCK *target;
 };
 
-// A basic block; only what these functions read is named.
 struct tagBLOCK {
-    char pad[0xc];
-    BlockNest *nests;                           // 0xc
+    char pad[8];
+    tagARC *pred;
+    tagARC *succ;
 };
 
 tagNCOLREGION *NColFindRegion(tagNCOLLIFETIME *, unsigned);
@@ -89,13 +89,12 @@ tagNCOLTUPNUMLIST *NColReverseTupNumList(tagNCOLTUPNUMLIST *ptnl)
     return prev;
 }
 
-// Is pblkSucc one of the blocks named in pblk's nesting chain? (c2's own block move is switched off, the
-// second forced line: it would stand the exit right behind the test, where c2 drops the xor eax, eax.)
-// @ 0x10187420 forced 0,3,4,1,2,6,7,5; blockmove L0#2 off
+// Is pblkSucc the target of an outgoing edge of pblk?
+// @ 0x10187420 forced 0,3,4,1,2,6,7,5
 int NColBlIsSucc(tagBLOCK *pblkSucc, tagBLOCK *pblk)
 {
-    for (BlockNest *nest = pblk->nests; nest; nest = nest->next)
-        if (nest->nested == pblkSucc)
+    for (tagARC *edge = pblk->succ; edge; edge = edge->nextOut)
+        if (edge->target == pblkSucc)
             return 1;
     return 0;
 }
