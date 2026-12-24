@@ -83,9 +83,9 @@ static __forceinline int AdmissibleSource(Tuple *t, unsigned char kind, int noCo
         return 0;
     if (SymOf(t)->field_c->field_10 != 0)
         return 0;
-    tagSYM *sym = *(tagSYM *volatile *)&t->sym;
-    if (SymKind(sym) == 3 || SymKind(sym) == 4 || SymKind(sym) == 5 || SymKind(sym) == 6)
-        return !(Flags9(sym) & 2) || !(sym->field_a & 0x80);
+    tagSYM *source = *(tagSYM *volatile *)&t->sym;
+    if (SymKind(source) == 3 || SymKind(source) == 4 || SymKind(source) == 5 || SymKind(source) == 6)
+        return !(Flags9(source) & 2) || !(source->field_a & 0x80);
     return 0;
 }
 
@@ -98,7 +98,7 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
     return 0;
 }
 
-// @ 0x10089790 open 92% regalloc: with registers forced (noCodeGen esi, q edi, p edx, kind bl, seen ebx, count eax) and slots, two things stay besides the block order: the original does not turn the first loop round (it jumps back to the test at its top), and it loads last again after the second test of q's prev instead of before the test of q
+// @ 0x10089790 forced 0,1,2,3,17,15,9,10,18,22,19,20,21,12,13,14,24,25,31,27,34,35,40,46,48,57,50,59,58,60,64,82,65,85,66,86,87,36,39,4,5,6,23,101,51,68,45,28,33,54,61,63,69,41,70,75,80,29,7,16,47~,62~,81,93,71,72,88,73,74,8,76,77,78,90,97,98,99,84,91,92~,32,42~,30,43,52,44,102~,89,103,100,79,53,67,11/26,37,38,55,96,49,83,94,56,95,104,105; prio noCodeGen$1 first; reg noCodeGen$1 esi; prio q$1 first; reg q$1 edi; prio operand$1 first; reg operand$1 edx; prio operandKind$1 first; reg operandKind$1 bl; prio seen$1 first; reg seen$1 ebx; prio use$1 first; reg use$1 edi; prio before$1 first; reg before$1 esi; reg found$1 ebx; reg n$1 ecx; reg p$1 eax; prio s$1 first; reg s$1 ecx; reg flag$1 eax; slot loop$1 -12; slot flag$1 -8; prio source$1 first; reg source$1 eax; prio increment$1 first; reg increment$1 eax; speed off; counts entry=1000000 bi@13.0=0:0:0 fill
 Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple **b)
 {
     Tuple *last = 0;
@@ -112,12 +112,12 @@ Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple *
         if (++n > 2)
             return 0;
     }
-    for (Tuple *p = src; p; p = p->next) {
-        Tuple *q = p->prev;
-        if (q && PrevOf(q) && LurStillInLoop(loop, PrevOf(q)))
-            last = PrevOf(q);
-        else if (_ReadWriteBarrier(), q && PrevOf(q)) {
-            *b = PrevOf(q);
+    for (Tuple *use = src; use; use = use->next) {
+        Tuple *before = use->prev;
+        if (use->prev && PrevOf(before) && LurStillInLoop(loop, PrevOf(before)))
+            last = PrevOf(before);
+        else if (before && (_ReadWriteBarrier(), PrevOf(before))) {
+            *b = PrevOf(before);
             found = 1;
         }
     }
@@ -131,7 +131,8 @@ Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple *
         return 0;
     if (!PrevOf(s) || *(volatile unsigned char *)&s->kind == 4)
         return 0;
-    Tuple *q = PrevOf(s)->prev;
+    Tuple *increment = PrevOf(s);
+    Tuple *q = increment->prev;
     *a = q;
     if (!q)
         return 0;
@@ -145,11 +146,11 @@ Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple *
     int seen = 0;
     volatile int count = seen;          // the original writes it to the stack and reads it back
     int flag = 0, idx = 0, found2 = 0;
-    Tuple *p = q->src;
-    if (p) {
+    Tuple *operand = q->src;
+    if (operand) {
         Tuple *dst = t->dst;
         do {
-            Tuple *prev = PrevOf(p);
+            Tuple *prev = PrevOf(operand);
             if (prev == dst) {
                 if (OpOf(q) == 0x52d && idx > 0)
                     return 0;
@@ -160,18 +161,18 @@ Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple *
                     found2 = 1;
                 }
             } else {
-                unsigned char kind = p->kind;
-                if ((HasSym(kind) && SymOf(p)->field_18) ||
-                    (Admissible(p, kind, noCodeGen) && p->prev &&
-                     loop == *(tagLOOP **)((char *)Tuple::FindBlock(p->prev->prev) + 0xac)))
+                unsigned char operandKind = operand->kind;
+                if ((HasSym(operandKind) && SymOf(operand)->field_18) ||
+                    (Admissible(operand, operand->kind, noCodeGen) && operand->prev &&
+                     loop == *(tagLOOP **)((char *)Tuple::FindBlock(operand->prev->prev) + 0xac)))
                     flag = 1;
-                if (kind != 2 && !(HasSym2(kind) && SymOf(p)->kind == 3))
+                if (operandKind != 2 && !(HasSym2(operandKind) && SymOf(operand)->kind == 3))
                     return 0;
                 found2 = count;
             }
-            p = p->next;
+            operand = operand->next;
             ++idx;
-            if (!p)
+            if (!operand)
                 break;
             seen = count;
         } while (1);
