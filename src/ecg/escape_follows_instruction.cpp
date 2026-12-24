@@ -1,4 +1,4 @@
-// Whether an instruction that uses a pointer counts as a use the escape analysis has to follow.
+// Whether ECGEscapeAnalysisWalkSSAUses, its only known caller here, goes on from an instruction to its results.
 class Tuple {
 public:
     void *field_0;
