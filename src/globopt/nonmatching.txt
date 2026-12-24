@@ -32,4 +32,3 @@
 1015e410  open  86% schedule: the TLS base is loaded once and kept in edi (the original reloads it), and the shared LoptMakeIVorRC tails are written out twice in this source
 1018eb30  open  88% regalloc: with frame align pad, a guessed profile and the registers forced, one instruction differs besides the block order: the original copies the operand's pointer from edx to eax (mov eax, edx) before it reads the displacement and its next
 10192ca0  open  93% frame: layout 0,1,2,3,10,4/5,6,7,8,9 leaves `sub esp, 0x14` for 0x18 (the cookie stays at -4, so it is not the padding) and ecx for eax in the copy of the type
-101adad0  open  schedule: the original uses the profiled layout with the 8-, 16- and 64-bit rotate arms in the cold area and reuses ebx/esi for the two halves; this build keeps one switch and recomputes the halves

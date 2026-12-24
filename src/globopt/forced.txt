@@ -93,6 +93,7 @@ globopt/killassigns.cpp  ?GoptKillAssigns@@YIXPAUtagSYM@@0@Z  101a6420  0,1,2,3,
 globopt/singleusecprop.cpp  ?GoptSingleUseCpropDef@@YIXPAUtagSYM@@PAVTuple@@1E@Z  101a7ba0  0,2,8,10,11,3,9/1,4,5,6,7; frame align pad
 globopt/list.cpp  ?GoptGetAvailbleAssign@@YIPAUtagSYM@@PAU1@PAUtagBV@@@Z  101a9760  0,3,4,6,7,1,2,5
 globopt/assume_t077.cpp  ?GoptCheckAssumeExpr@@YIEPAVTuple@@HPAH@Z  101aa950  0,4,5,6,7,9,10,11,12,2,8,3,1; counts entry=1000 bi@9.0=0:0:0 fill; speed off; reg t149 eax; reg t151 ecx
+globopt/rotate.cpp  ?GoptFoldRotate@@YIPAVTuple@@PAV1@@Z  101adad0  0,1,4,5,6,13,14,15,16,17,22,18,19,20,21,33,2,3,26,27,28,29,30,7,8,9,10,11,12,25/37,38,39,40,41,42,43,44,45,46,47,31,32,48,49,50,34,23,24,36,35; speed off; counts entry=10000000 fill L5#1=2000000/8000000 L6#1=3000000/5000000 L52#1=1000000/1000000 v@1=2:1000000,4:1000000,6:1500000,14:1500000; reg operand$1#1 esi; prio dst$1 2; prio result$1 7; reg t$1 eax; reg amount$1 ecx; frame align pad
 globopt/findprev.cpp  ?GoptFindPrevTupNoArgPopState@@YIPAVTuple@@PAV1@0@Z  101b2f60  0,6,7/1,2,3,4,5; spill t150
 globopt/constant.cpp  ?GoptConstantReturnBlk@@YIXPAUtagBLOCK@@PAUtagFUNC@@@Z  101c3140  reg _ret$1 esi
 globopt/fold.cpp  ?GoptFoldByteSwap@@YIPAVTuple@@PAV1@@Z  101c3410  prio t273 last; prio t277 first
