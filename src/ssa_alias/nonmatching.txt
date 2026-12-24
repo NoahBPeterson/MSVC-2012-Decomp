@@ -3,11 +3,9 @@
 1005bb60  open  86%
 1005bf80  open  layout: profiled and split; the state-machine body covers every block and call but its instructions, registers and cold block order are not the original's
 1005c900  open  layout: profiled and split; the state-machine body covers every block and call but its instructions, registers and cold block order are not the original's
-1005ce30  open  84%
 1005d5c0  open  86%
 1005d820  open  81%
 1005dbf0  open  81%
-1005df70  open  70% layout: five bytes differ with shrinkwrap off, six registers, tailmerge L19,L21#1 off, codemotion L19#1 on and the block order forced: `pop edi` and the store to *bvOut change places in the first copy of the exit
 1005e060  open  86%
 1005e290  open  85%
 1005e650  open  80%
@@ -16,12 +14,10 @@
 10084820  open  89% regalloc: with the kind mask's shift kept twice (cse L45#1, L45#2 off) and block, t, u, flag, max and func forced to the original's registers only the reload of flag differs: the original restores ebx on the two exits of the cold list walks, this build at the bottom of the tuple loop; it wants the profile's block counts
 10084a70  open  85%
 1008eb30  open  81% regalloc: the logic is all reconstructed, but the profiled build keeps block, first and next in stack slots (frame 0x10) and recomputes the kind masks, where this build keeps them in registers; the tls state is also reached at +8 there
-1008f200  open  94%
 1009be20  open  82% regalloc: with layout 0,1,9,2,3,4,6,7,8,5, __tls_array spilled and in ecx and __tls_index last in priority, only the first fs:[0x2c] read is in esi (with a spill of move), not edx
 100bdb10  open  88%
-100dc910  open  81%
+100dc910  open  90% regalloc: the original keeps dst in esi and the position's node in memory, ours the node in esi; it also joins the three "no more bits" exits before the test of the loop, ours jumps out of it, and reads the thread block once for each destination. Every crossjump, ftail, codemotion and headmerge site was tried
 10142bc0  open  88% regalloc: the chain of width tests and the SzoLeafHi* decisions is
-10158770  open  78% regalloc: with layout 0,2,4,6,1,7,3,5, frame align on, t in edi, instr in esi, t163 in ecx, headmerge L9#1 off and store spilled, only the eax copy of store in the first block is missing
 10168f90  open  -
 10169170  open  85%
 10169490  open  85%

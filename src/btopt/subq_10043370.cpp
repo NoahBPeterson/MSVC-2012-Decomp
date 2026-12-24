@@ -34,49 +34,52 @@ class btopt {
     void BtCodeGenBasedOnMatch(short group);
 };
 
-unsigned __int64 __fastcall bitMasks(int low, int high);
-extern "C" unsigned long long aullshr(unsigned long long, unsigned);
+__declspec(noalias) unsigned __int64 bitMasks(int low, int high);
 
-// @ 0x10043370 open 76% other: the merge path's 64-bit mask/cost computation is only approximated
+// @ 0x10043370 open 90% other: x
 void btopt::BtCodeGenBasedOnMatch(short group)
 {
-    int n = count[group];
+    int i = count[group];
     BTINTERVAL *iv = &intervals[group * 130];
     unsigned short *match = matchMap[group];
 
-    for (int i = n; --i >= 0; ) {
-        int x = match[i];
-        SPLIT_REGION *r;
-        if (x == i) {
-            r = &out[++outCount];
+    while (--i >= 0) {
+        int first = match[i];
+        if (first == i) {
+            ++outCount;
+            SPLIT_REGION *r = &out[outCount];
             r->isLeaf = 0;
             r->count = iv[i].field_10;
             r->low = iv[i].low;
             r->high = iv[i].high;
         } else {
-            __int64 diff = (__int64)0x3f - iv[i].high;
-            __int64 mask = 0;
+            __int64 low = iv[first].low;
+            __int64 high = iv[i].high;
+            __int64 shift = 63 - high;
+            unsigned __int64 mask = 0;
             __int64 cost = 0;
-            __int64 lo;
-            if (i >= x) {
-                for (int j = i; j >= x; --j) {
-                    mask |= (__int64)bitMasks((int)(iv[j].low + diff), (int)(iv[j].high + diff));
-                    if (hasProfile)
-                        cost += iv[j].field_10;
-                    else if (cost < iv[j].field_10)
-                        cost = iv[j].field_10;
-                }
-                if (!lesseq(0, iv[x].low) || !less(iv[i].high, 0x40))
-                    continue;
-                lo = (__int64)aullshr((unsigned long long)mask, (unsigned)diff);
-            } else {
-                lo = (__int64)aullshr((unsigned long long)mask, (unsigned)(diff + iv[x].low));
+            for (int j = i; j >= first; --j) {
+                mask |= bitMasks((int)(iv[j].low + shift), (int)(iv[j].high + shift));
+                if (hasProfile)
+                    cost += iv[j].field_10;
+                else if (cost < iv[j].field_10)
+                    cost = iv[j].field_10;
             }
-            r = &out[++outCount];
-            r->low = lo;
-            r->high = 0;
+            __int64 offset;
+            if (lesseq(0, low) && less(high, 64)) {
+                mask >>= (int)shift;
+                offset = 0;
+            } else {
+                mask >>= (int)(shift + low);
+                offset = -low;
+            }
+            ++outCount;
+            SPLIT_REGION *r = &out[outCount];
             r->count = cost;
             r->isLeaf = 1;
+            r->low = mask;
+            r->high = offset;
         }
+        i = first;
     }
 }
