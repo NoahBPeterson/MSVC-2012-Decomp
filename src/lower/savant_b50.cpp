@@ -141,7 +141,7 @@ static __forceinline void WvmMakeMask(const TupleType &type)
     WvmMakeInstr(0x665, g_103fa10c);
 }
 
-// @ 0x101b0520 open 89%
+// @ 0x101b0520 open 89% regalloc: every case is there; ours keeps the target size of cases 1 and 2 in edi, where the original keeps the type and spills the size (frame 0x1c, ours 0x20); fit and prio/spill lines on them did not give it; the block order differs too
 void WvmLoConvert(Tuple *t, unsigned char force)
 {
     Tuple *src = t->src;
@@ -212,7 +212,8 @@ void WvmLoConvert(Tuple *t, unsigned char force)
             return;
         if (toSize == fromSize && (toSize >= 4 || fromBase == toBase) && !force)
             return;
-        WvmMakeInstr(fromBase == 2 && toSize == 8 ? 0x64d : g_103f9d10[to.GetIndex()], to);
+        unsigned long opcode = fromBase == 2 && toSize == 8 ? 0x64d : g_103f9d10[to.GetIndex()];
+        WvmMakeInstr(opcode, to);
         break;
     }
     case LO_CVT_C:
@@ -222,12 +223,15 @@ void WvmLoConvert(Tuple *t, unsigned char force)
             WvmMakeInstr(0x649, g_103fa124);
         unsigned short toSize = to.Size();
         if (toSize <= 4) {
-            WvmMakeInstr(toBase == 2 ? 0x64c : 0x646, to);
+            unsigned long opcode = toBase == 2 ? 0x64c : 0x646;
+            WvmMakeInstr(opcode, to);
             if (toSize < 4) {
-                if (toBase == 1)
-                    WvmMakeInstr(TupleType::EquivType(to, g_103fa12c) ? 0x645 : 0x644, g_103fa10c);
-                else
+                if (toBase == 1) {
+                    opcode = TupleType::EquivType(to, g_103fa12c) ? 0x645 : 0x644;
+                    WvmMakeInstr(opcode, g_103fa10c);
+                } else {
                     WvmMakeMask(to);
+                }
             }
         } else if (op == LO_CVT_D) {
             WvmMakeInstr(0x64d, g_103fa11c);
@@ -236,9 +240,11 @@ void WvmLoConvert(Tuple *t, unsigned char force)
         }
         break;
     }
-    case LO_CVT_F:
-        WvmMakeInstr(to.Size() == 8 ? 0x649 : 0x648, to);
+    case LO_CVT_F: {
+        unsigned long opcode = to.Size() == 8 ? 0x649 : 0x648;
+        WvmMakeInstr(opcode, to);
         break;
+    }
     default:
         __assume(0);
     }
@@ -284,6 +290,7 @@ extern __declspec(thread) tagBV *tls_5cc;
 extern const unsigned long RegAttrib[];
 
 
+// The volatile reads stand for accessors that c2 did not merge: the original loads these members again at each use.
 static __forceinline Tuple *NextOf(Tuple *t) { return *(Tuple *volatile *)&t->next; }
 static __forceinline unsigned char KindOf(Tuple *t) { return *(unsigned char volatile *)&t->kind; }
 static __forceinline Tuple *DefOf(Tuple *t) { return *(Tuple *volatile *)&t->def; }
@@ -298,7 +305,7 @@ static __forceinline bool IsFixedReg(Tuple *t)
 
 static __forceinline ThreadState &State() { ThreadState *state = &tls_8; __assume(state != 0); return *state; }
 
-// @ 0x1019c280 open 86%
+// @ 0x1019c280 open 86% regalloc: every block is there; conv Init dead=3 and copyprop off at the two copies of bits (L62#5, L83#6) give the pushes and the idiv; left are ebx/esi/edi choices, stack slots (frame 0x1c, ours larger) and the block order
 void LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t)
 {
     Tuple *count = t->src;
@@ -586,7 +593,7 @@ static __forceinline tagBV *KilledRegs(Tuple *callee)
     return symbol->info->bottomUp.get_ipKilledRegsBv();
 }
 
-// @ 0x100be5f0 open 82%
+// @ 0x100be5f0 open 82% regalloc: every block is there; needs speed on; the register numbers, sets and loop counters sit in other registers and slots (frame 0x24, ours 0x1c); fit with 1200 builds did not settle them; the block order differs too
 void LoAddCallScratchRegs(Tuple *t)
 {
     tagBV *scratch = NewSet();

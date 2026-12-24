@@ -109,7 +109,7 @@ static __forceinline int IsTracked(Tuple *leaf, int pass)
     return 0;
 }
 
-// @ 0x1007bb90 open 87%
+// @ 0x1007bb90 open 87% regalloc: every block is there; cse off at L0#4 and L0#8 gives the thread variable's address as in the original, frame align pad the frame, prio _marker$1 first and reg _marker$1 edi the marker; left are registers of the first and the third loop, a dead shr and the block order
 void LgoDeadCode(tagFUNC *func)
 {
     tls_80.field_ed2c = 0;
