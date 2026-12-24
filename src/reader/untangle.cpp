@@ -4,11 +4,11 @@ Tuple *SduMoveExpr(Tuple *);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-// @ 0x101a5670 open 94% regalloc: forcing t283 to ebx and lowering the priority of instr and active restores the 12-byte frame, but the source cursor test and spills still differ.
+// @ 0x101a5670 forced 0,1,2,3,4,5,6,7,8,9,10,11,26,12,13,14,15,16,21,22,23,24,25/17,18,19,20; reg _count$1 edi; reg _defined$1 esi; reg _p$1 esi; reg _next$1 edx; reg _sym$1 eax; reg t280 ebx
 int RdrUntangleExpressions(Tuple *instr, int &active, int &count)
 {
     Tuple *src = instr->src;
-    for (Tuple *p = src; p; p = p->next) {
+    for (Tuple *p = instr->src; p; p = p->next) {
         unsigned mask = (1u << p->kind) & 6;
         __assume(mask <= 6);
         if (mask && p->sym->definition)
