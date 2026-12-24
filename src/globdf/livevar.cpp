@@ -1,4 +1,4 @@
-// build: /Ot
+// build: ltcg /O2
 // Backward liveness scan over each block, followed by region propagation.
 #include "tuple.h"
 
@@ -21,7 +21,7 @@ void SbvCopy(tagBV *, tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
 
 struct tagSYM {
-    char pad_0[0xc];
+    int field_0, field_4, field_8;
     tagSYM *base, *next;
     int field_14;
     void *definition;
@@ -44,7 +44,7 @@ void SbvAnd(tagBV *, tagBV *);
 void SbvSetBit(tagBV *, unsigned long);
 void SbvClrBit(tagBV *, unsigned long);
 void GdfKillSym(tagSYM *);
-int GdfShouldIgnoreSymInAliveVarAnalysis(tagSYM *);
+
 int WvmIsMBSpecialOverlap(tagSYM *, tagSYM *);
 void GdfGenAliases(unsigned);
 void GdfCalcLiveDead(tagBLOCK *, tagBLOCK *);
@@ -66,35 +66,50 @@ struct VectorState {
     char pad_de66[0x123f4 - 0xde66];
     int checkSpecialOverlap;
 };
-extern __declspec(thread) VectorState tls_0;
+__declspec(thread) VectorState tls_0;
 
-// The first node goes to the caller and the other nine replenish the pool.
-static __forceinline tagSBV *AllocateWord(tagBV *v)
+// The original keeps the address of the thread state as a value of its own; the checked pointer gives it.
+static __forceinline VectorState *State()
 {
-    int pool = v->pool;
-    tagSBV *word = tls_0.first[pool];
-    if (word)
-        tls_0.first[pool] = word->next;
-    else {
-        word = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
-        tagSBV *last = word + 9;
-        tls_0.first[pool] = word + 1;
-        for (tagSBV *p = word + 1; p < last; ++p)
-            p->next = p + 1;
-        tls_0.last[pool] = last;
-        last->next = 0;
-    }
-    word->next = 0;
-    word->bits = 0;
-    return word;
+    VectorState *state = &tls_0;
+    __assume(state != 0);
+    return state;
 }
 
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 
-static __forceinline tagSBV *FindWord(tagBV *v, unsigned base)
+// Each step that stands in line has a number for its place (Site), so that every copy is a function of its own and has
+// its own share of the profile (docs/forced/100d6bc0.txt).
+template <int Site>
+static __forceinline tagSBV *AllocateWord(tagBV *bv)
 {
-    for (tagSBV *word = v->head; word; word = word->next) {
+    int pool = bv->pool;
+    tagSBV *node = State()->first[pool];
+    if (node) {
+        State()->first[pool] = node->next;
+    } else {
+        node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
+        tagSBV *end = node + 9;
+        tagSBV *item = node + 1;
+        VectorState *state = State();
+        state->first[pool] = item;
+        while (item < end) {
+            item->next = item + 1;
+            ++item;
+        }
+        state->last[pool] = end;
+        end->next = 0;
+    }
+    node->next = 0;
+    node->bits = 0;
+    return node;
+}
+
+template <int Site>
+static __forceinline tagSBV *FindWord(tagBV *bv, unsigned base)
+{
+    for (tagSBV *word = bv->head; word; word = word->next) {
         if (word->firstBit < base)
             continue;
         if (word->firstBit == base)
@@ -104,17 +119,18 @@ static __forceinline tagSBV *FindWord(tagBV *v, unsigned base)
     return 0;
 }
 
-static __forceinline void SetBit(tagBV *v, unsigned index)
+template <int Site>
+static __forceinline void SetBit(tagBV *bv, unsigned index)
 {
     unsigned base = index & ~63u;
-    tagSBV **link = &v->head;
+    tagSBV **link = &bv->head;
     tagSBV *word = *link;
     while (word && word->firstBit < base) {
         link = &word->next;
         word = *link;
     }
     if (!word || word->firstBit != base) {
-        word = AllocateWord(v);
+        word = AllocateWord<Site>(bv);
         word->firstBit = base;
         word->next = *link;
         *link = word;
@@ -122,32 +138,59 @@ static __forceinline void SetBit(tagBV *v, unsigned index)
     word->bits |= BIT_masks[index & 63];
 }
 
-static __forceinline void ClearBit(tagBV *v, unsigned index)
+template <int Site>
+static __forceinline void ClearBit(tagBV *bv, unsigned index)
 {
-    tagSBV *word = FindWord(v, index & ~63u);
+    tagSBV *word = FindWord<Site>(bv, index & ~63u);
     if (word) {
         word->bits &= BIT_clear_masks[index & 63];
         if (!word->bits)
-            SbvFreeNode(v, word);
+            SbvFreeNode(bv, word);
     }
 }
 
-// An instruction's class, the byte above field_24's low one.
-struct InstructionTuple : Tuple {
-    unsigned char InstructionClass() const { return ((const unsigned char *)&field_24)[1]; }
-};
-
-static __forceinline int IsLeaf(unsigned char kind)
+// As in query.cpp. The body stands here too because the caller keeps a value in edx over the call.
+__declspec(noinline) int GdfShouldIgnoreSymInAliveVarAnalysis(tagSYM *sym)
 {
-    int mask = (1 << kind) & 6;
+    tagSYM *a = sym->base;
+    tagSYM *b = a->base;
+    tagSYM *c;
+    if (b->field_4 && (c = (tagSYM *)a->field_4) && (c->index & 0x400))
+        return 1;
+    return 0;
+}
+
+// The switch reads the kind once and keeps it for the mask below.
+static __forceinline unsigned char Kind(Tuple *leaf)
+{
+    __assume(leaf != 0);
+    return leaf->kind;
+}
+
+// Nonzero for the register kinds. The mask in a local, returned by value, keeps the full-width `and` of the original.
+template <int Site>
+static __forceinline int registerKindMask(unsigned kind)
+{
+    int bit = 1 << kind;
+    int mask = bit & 6;
     if (!mask)
         return 0;
     return mask;
 }
 
-static __forceinline bool HasDefinition(Tuple *op, unsigned char kind)
+template <int Site>
+static __forceinline bool HasDefinition(Tuple *op)
 {
-    return IsLeaf(kind) && op->sym->definition;
+    return registerKindMask<Site>(op->kind) && op->sym->definition;
+}
+
+// An instruction's class word; its second byte says which form the instruction has.
+struct ClassWord {
+    unsigned char field_0, form;
+};
+static __forceinline unsigned char Form(Tuple *t)
+{
+    return ((ClassWord *)&t->field_24)->form;
 }
 
 static __forceinline void MarkUse(tagSYM *sym)
@@ -155,12 +198,13 @@ static __forceinline void MarkUse(tagSYM *sym)
     if (GdfShouldIgnoreSymInAliveVarAnalysis(sym))
         return;
     unsigned index = sym->index;
-    SetBit(tls_0.live, index);
-    ClearBit(tls_0.kill, index);
+    SetBit<1>(tls_0.live, index);
+    ClearBit<2>(tls_0.kill, index);
     for (tagSYM *s = sym->base; s; s = s->next) {
         if (s == sym || (s->offset < sym->offset + sym->size && sym->offset < s->offset + s->size)) {
-            ClearBit(tls_0.aliasKill, s->index);
-            SetBit(tls_0.aliasLive, s->index);
+            index = s->index;                       // from here on the overlapping symbol's
+            ClearBit<3>(tls_0.aliasKill, index);
+            SetBit<4>(tls_0.aliasLive, index);
         }
         if (tls_0.checkSpecialOverlap && WvmIsMBSpecialOverlap(s, sym)) {
             SbvSetBit(tls_0.live, index);
@@ -169,46 +213,48 @@ static __forceinline void MarkUse(tagSYM *sym)
     }
 }
 
-// @ 0x100d6bc0 open 87% regalloc: with `speed on` the instructions agree but for registers and spills (tls base ebx, t edi, src ebx, prio src first brings most back; about 90 lines still differ, the two pool slow paths last); the original reads the alias index once (a local for s->index), which costs 2% in the plain build
+// @ 0x100d6bc0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,57,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,39,40,60,58,59,41,42,43,44,45,46,47,48,49,50,51,52,53,54,61,62,55,56,63,64,65,66,67,68,69,70,71,72,38,73,74,75,76,77,78,79,82,83,84,85,86,80,81/87,88,89,90,91; lines docs/forced/100d6bc0.txt
 void GdfLiveVariableAnalysis(tagBLOCK *region, tagBLOCK *start)
 {
     tagBLOCK *end = region->next;
     for (tagBLOCK *b = start; b != end; b = b->next) {
-        tls_0.live = b->live;
-        tls_0.kill = b->kill;
-        tls_0.aliasKill = b->aliasKill;
-        tls_0.aliasLive = b->aliasLive;
-        SbvFreeList(tls_0.live);
-        SbvFreeList(tls_0.kill);
-        SbvFreeList(tls_0.aliasKill);
-        SbvFreeList(tls_0.aliasLive);
+        State()->live = b->live;
+        State()->kill = b->kill;
+        State()->aliasKill = b->aliasKill;
+        State()->aliasLive = b->aliasLive;
+        SbvFreeList(State()->live);
+        SbvFreeList(State()->kill);
+        SbvFreeList(State()->aliasKill);
+        SbvFreeList(State()->aliasLive);
         SbvFreeList(b->liveIn);
         SbvFreeList(b->liveOut);
         SbvFreeList(b->deadIn);
         SbvFreeList(b->deadOut);
         if (!b->field_0)
-            SbvCopy(b->liveOut, tls_0.exitLive);
+            SbvCopy(b->liveOut, State()->exitLive);
 
         for (Tuple *t = b->end->prev; t != b->first; t = t->prev) {
             if (!(t->flags & TUPLE_IS_INSTR) || t->opcode == 0x529)
                 continue;
-            InstructionTuple *instr = (InstructionTuple *)t;
-            if ((tls_0.skipFour && instr->InstructionClass() == 4) || instr->InstructionClass() == 1 ||
-                instr->InstructionClass() == 2 || (instr->InstructionClass() == 0x12 && !tls_0.enableClass12))
+            if (State()->skipFour && Form(t) == 4)
+                continue;
+            unsigned char form = Form(t);
+            if (form == 1 || form == 2 || (form == 0x12 && !State()->enableClass12))
                 continue;
 
             for (Tuple *dst = t->dst; dst; dst = dst->next) {
-                unsigned char kind = dst->kind;
-                if (kind >= 1 && kind <= 2 && !HasDefinition(dst, kind))
-                    GdfKillSym(dst->sym);
-            }
-            for (Tuple *src = t->src; src; src = src->next) {
-                // Only these kinds have live handlers in the compact dispatch table.
-                unsigned char kind = src->kind;
-                switch (kind) {
+                switch (dst->kind) {
                 case 1:
                 case 2:
-                    if (!HasDefinition(src, kind))
+                    if (!HasDefinition<1>(dst))
+                        GdfKillSym(dst->sym);
+                }
+            }
+            for (Tuple *src = t->src; src; src = src->next) {
+                switch (Kind(src)) {
+                case 1:
+                case 2:
+                    if (!HasDefinition<2>(src))
                         MarkUse(src->sym);
                     break;
                 case 6:
@@ -217,14 +263,14 @@ void GdfLiveVariableAnalysis(tagBLOCK *region, tagBLOCK *start)
                 case KIND_PAS:
                     GdfGenAliases(src->field_24);
                     break;
-                case 3: case 4: case 5: case 7: case 8: case 9: case 10:
+                case 3: case 4: case 5: case 7: case 8: case 9:
                     break;
                 default:
                     __assume(0);
                 }
             }
         }
-        SbvAnd(tls_0.aliasKill, tls_0.mask);
+        SbvAnd(State()->aliasKill, State()->mask);
     }
     GdfCalcLiveDead(region, start);
 }
