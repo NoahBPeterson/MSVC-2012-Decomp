@@ -1,7 +1,59 @@
 // build: ltcg
 // Finishing the remainder of a partially inlined function: replace the inlinee's
 // body with the remainder and wire the entries through a switch.
-#include "tuple.h"
+struct tagSYM;
+struct tagSYMBOL;
+struct tagBLOCK;
+
+enum { TUPLE_IS_INSTR = 1 };            // Tuple::flags
+
+class TupleType {
+public:
+    unsigned bits;
+    TupleType(const TupleType &other) : bits(other.bits) {}
+};
+
+// tuple.h's layout, declared here because that header has no MakeTmpCompare that takes the opcode.
+class Tuple {
+public:
+    typedef void (*Insert)(Tuple *where, Tuple *t);
+
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind;             // 0x0c
+    unsigned char flags;
+    unsigned char field_e;
+    unsigned char condition;
+    TupleType type;                 // 0x10
+    int field_14;
+    Tuple *prev;                    // 0x18
+    unsigned operandFlags;          // 0x1c
+    unsigned short line;            // 0x20
+    unsigned short field_22;
+    tagSYM *sym;                    // 0x24
+    int field_28;
+    Tuple *parameters;              // 0x2c
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
+
+    static Tuple *FindNext(Tuple *t, unsigned char kind);
+    static Tuple *FindDstSym(Tuple *t, tagSYM *sym);
+    static void Remove(Tuple *t, int how);
+    static void InsertBefore(Tuple *where, Tuple *t);
+    static void InsertAfter(Tuple *where, Tuple *t);
+    static Tuple *FindOrMakeAnAdjacentLabel(Tuple *t);
+    static Tuple *MakeIntConst(TupleType type, __int64 value);
+    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
+    static Tuple *MakeTmpVar(TupleType type);
+    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
+    static Tuple *MakeBranch(unsigned long opcode, unsigned char condition, Tuple *a, Tuple *b, Tuple *c, Insert insert,
+                             Tuple *where);
+    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
+};
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 struct tagBV { int field_0; unsigned char pool; };
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *destination; };
@@ -18,6 +70,13 @@ struct tagBLOCK {
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; };
 struct tagBLOCKLIST { tagBLOCK *block; tagBLOCKLIST *next; int field_8; };
+struct tagSYM {
+    char field_0[0xc];
+    void *base;                     // 0x0c
+    char field_10[0x14];
+    int size;                       // 0x24
+    int offset;                     // 0x28
+};
 struct tagEHFLAG { tagEHFLAG *next; tagSYM *sym; };
 struct casenode_st {
     casenode_st *next;
@@ -37,23 +96,21 @@ struct tagPROBEINFO {
 enum tagMEMPOOL { POOL_9 = 9 };
 enum POGOBRANCHTYPE { PBT_3 = 3 };
 
-void PtInlCodeMotion(tagFUNC *, tagBLOCKLIST **, unsigned long *);
+// noalias, on three of these: the original was linked as a whole program and knew that they keep no address of
+// `entries`, `pending` and `total`, whose stack slots serve other variables too.
+__declspec(noalias) void PtInlCodeMotion(tagFUNC *, tagBLOCKLIST **, unsigned long *);
 tagBV *BvAllocPbv(tagMEMPOOL);
 void PtInlFindRemainderParams(tagFUNC *, tagBLOCKLIST *, tagBV *, tagBV *);
 Tuple *PtInlUpdateEntryParamList(tagFUNC *, Tuple *, tagBV *, tagBV *, tagBV *, unsigned long);
 void SbvFree(tagBV *);
 void PtInlClearFuncAttribs(tagFUNC *);
 void RdrSetXmmFlagsFromTuple(tagFUNC *, Tuple *);
-void PtInlDeleteBlock(tagFUNC *, tagBLOCK *, Tuple **, int);
+__declspec(noalias) void PtInlDeleteBlock(tagFUNC *, tagBLOCK *, Tuple **, int);
 void PtInlKeepBlock(tagFUNC *, tagBLOCK *, Tuple *, tagBV *, tagBV *);
-int PogoGetProfileCount(unsigned, __int64 *);
+__declspec(noalias) int PogoGetProfileCount(unsigned, __int64 *);
 tagPROBEINFO *PogoSetBranchInfo(Tuple *, POGOBRANCHTYPE, unsigned);
 Tuple *SwGenSwitch(casenode_st *, Tuple *);
 char *getmem(unsigned, unsigned);
-
-#pragma warning(disable: 4483)
-extern "C" Tuple *__fastcall __identifier("?MakeTmpCompare@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z")
-    (unsigned long, TupleType, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
 
 extern TupleType g_103ea4a0;                     // the common tuple type 0x1004
 
@@ -68,46 +125,40 @@ struct ThreadState {
 };
 __declspec(thread) ThreadState tls_0;
 
-// A stand-in: the real one is in ptinlcodemotion.cpp. The link has to see that it does not keep the addresses it gets,
-// so that it may treat `entries` and `count` as the original does.
-__declspec(noinline) void PtInlCodeMotion(tagFUNC *f, tagBLOCKLIST **entries, unsigned long *count)
+// src/tuple/finddstsym.cpp. Its body is here because the link then knows that the call writes no memory: `sym` stays
+// valid over it in the inner loop below, and is read again from the flag where c2 has no register for it.
+__declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
 {
-    for (tagBLOCKLIST *e = *entries; e; e = e->next)
-        if (e->block == f->graph->first) {
-            *entries = e;
-            ++*count;
+    Tuple *leaf;
+    for (leaf = t->dst; leaf; leaf = leaf->next)
+        if ((1 << leaf->kind) & 6) {
+            tagSYM *s = leaf->sym;
+            if (s->base == sym->base && (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+                break;
         }
+    return leaf;
 }
 
-// Reads a variable from its stack slot, where the original does so.
-template <class T> static __forceinline T *Reload(T *const &variable) { return *(T *const volatile *)&variable; }
-
-// @ 0x1017e630 open 93% regalloc: nearest with reg t759 eax, t755 and _label$1 edx, _first$1 and _dropped$1 esi, _taken$2 edi, _f$1 ebx, t756 ecx; left are the first loop (the original has its list head in ecx and copies it to ebx), `held`, which is in edi there while `entry` waits in memory, and a frame of 0x28, ours 0x38; the loop as an inline function, as a plain for, and pending read at the top of the second loop did not help
+// @ 0x1017e630 forced 0,11,12,13,14,15,16,17,18,19,21,22,23,27,44,45,20,1,24/2,3,4,8,5,6,7,9,10,25,26,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; order 0 8 < 7
 void PtInlFinishRemainder(tagFUNC *f, tagBLOCKLIST *list, unsigned long count)
 {
     Tuple *start;
     tagBLOCKLIST *entry;
     {
         tagBLOCKLIST *entries = list;
-        entry = list;
         start = Tuple::FindNext(f->graph->first->marker, 0x17);
-        tagEHFLAG *flag = tls_0.ehFlags;
-        if (flag) {
-            Tuple *first = Reload(start);
-            do {
-                for (Tuple *t = first->next; t; t = t->next) {
-                    if ((t->flags & TUPLE_IS_INSTR) && Tuple::FindDstSym(t, flag->sym)) {
-                        Tuple::Remove(t, 0);
-                        break;
-                    }
+        for (tagEHFLAG *flag = tls_0.ehFlags; flag; flag = flag->next) {
+            tagSYM *sym = flag->sym;
+            for (Tuple *t = start->next; t; t = t->next) {
+                if ((t->flags & TUPLE_IS_INSTR) && Tuple::FindDstSym(t, sym)) {
+                    Tuple::Remove(t, 0);        // the first instruction that stores into the flag
+                    break;
                 }
-                flag = flag->next;
-            } while (flag);
+            }
         }
-        if (tls_0.profileMode == 0) {
+        if (tls_0.profileMode == 0)
             PtInlCodeMotion(f, &entries, &count);
-            entry = Reload(entries);
-        }
+        entry = entries;
     }
     tagBV *used = BvAllocPbv(POOL_9);
     used->pool = 9;
@@ -116,61 +167,58 @@ void PtInlFinishRemainder(tagFUNC *f, tagBLOCKLIST *list, unsigned long count)
     PtInlFindRemainderParams(f, entry, used, defined);
     tagBV *dropped = BvAllocPbv(POOL_9);
     dropped->pool = 9;
-    Tuple *selector = PtInlUpdateEntryParamList(f, Reload(start), used, defined, dropped, count);
+    Tuple *selector = PtInlUpdateEntryParamList(f, start, used, defined, dropped, count);
     SbvFree(used);
     PtInlClearFuncAttribs(f);
     Tuple *pending = 0;
-    for (Tuple *param = Reload(start)->parameters; param; param = param->next)
+    for (Tuple *param = start->parameters; param; param = param->next)
         RdrSetXmmFlagsFromTuple(f, param);
     tagBLOCK *last = f->graph->last->next;
     tagBLOCK *blk = f->graph->first->next;
     if (blk != last) {
-        // `held` is what `pending` contains; PtInlDeleteBlock gets the address of `pending`.
-        Tuple *held = Reload(pending);
         do {
             tagBLOCK *next = blk->next;
             if (blk->flags & 2) {
-                PtInlKeepBlock(f, blk, held, defined, dropped);
-                held = 0;
-                *(Tuple *volatile *)&pending = held;
+                PtInlKeepBlock(f, blk, pending, defined, dropped);
+                pending = 0;
             } else {
                 PtInlDeleteBlock(f, blk, &pending, 1);
-                held = pending;
             }
             blk = next;
         } while (blk != last);
     }
     SbvFree(defined);
     SbvFree(dropped);
-    tls_0.ehFlagInits = Reload(start);
+    tls_0.ehFlagInits = start;
     for (tagEHFLAG *flag = tls_0.ehFlags; flag; flag = flag->next) {
-        tls_0.ehFlagInits = Tuple::MakeUnary(0x510, g_103ea4a0, Tuple::MakeSym(0x4fc, g_103ea4a0, flag->sym),
-                                             Tuple::MakeIntConst(g_103ea4a0, 0), Tuple::InsertAfter, tls_0.ehFlagInits);
-        tls_0.ehFlagInits->line = 0;
-        Reload(tls_0.ehFlagInits)->dst->operandFlags |= 0x2000;
+        Tuple *init = Tuple::MakeUnary(0x510, g_103ea4a0, Tuple::MakeSym(0x4fc, g_103ea4a0, flag->sym),
+                                       Tuple::MakeIntConst(g_103ea4a0, 0), Tuple::InsertAfter, tls_0.ehFlagInits);
+        tls_0.ehFlagInits = init;
+        _ReadWriteBarrier();            // the pointer is read from the thread's block again below
+        init->line = 0;
+        tls_0.ehFlagInits->dst->operandFlags |= 0x2000;
     }
     if (count > 1) {
         if (tls_0.profileMode == 2) {
-            // A chain of compares, each with its count; the last entry gets what is left.
+            // A chain of compares, each with its count: `total` is what is left for the entries behind it.
             __int64 total;
             PogoGetProfileCount(0, &total);
             unsigned index = 0;
             Tuple *after = f->graph->first->last->prev;
-            __int64 remaining = total;
             for (; entry; entry = entry->next, index++) {
                 __int64 taken = entry->field_8;
                 if (entry->next == 0) {
                     after = Tuple::MakeBranch(0x547, 0, Tuple::FindOrMakeAnAdjacentLabel(entry->block->marker), 0, 0,
                                               Tuple::InsertAfter, after);
                 } else {
-                    Tuple *compare = __identifier("?MakeTmpCompare@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z")(0x53d, g_103ea4a0, selector,
+                    Tuple *compare = Tuple::MakeTmpCompare(0x53d, g_103ea4a0, selector,
                         Tuple::MakeIntConst(g_103ea4a0, index), Tuple::InsertAfter, after);
                     after = Tuple::MakeBranch(0x546, 1, Tuple::FindOrMakeAnAdjacentLabel(entry->block->marker),
                                               compare->dst, compare, Tuple::InsertAfter, compare);
                     tagPROBEINFO *probe = PogoSetBranchInfo(after, PBT_3, 0);
                     probe->taken = taken;
-                    remaining -= taken;
-                    probe->notTaken = remaining;
+                    total -= taken;
+                    probe->notTaken = total;
                     probe->field_16 |= 0x10;
                 }
             }
