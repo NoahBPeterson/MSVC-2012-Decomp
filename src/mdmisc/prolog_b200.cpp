@@ -318,7 +318,7 @@ unsigned long MdmGenProlog(tagFUNC *func)
         func->regions->frameOffset = func->field_b8;
     }
 
-    Tuple *mark = mark->next;
+    Tuple *mark = at->next;
     if (mark->opcode == 0x596) {
         Tuple *other = mark;
         mark = Tuple::FindNextOpcode(other, 0x595);
