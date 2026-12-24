@@ -10,7 +10,7 @@ int MscHasStructParam(int storageClass, TupleType, unsigned long size);
 int WvmFuncReturnsByRef(tagSYMBOL *);
 void WvmMakeReturn(unsigned long, TupleType);
 
-// @ 0x101819c0 open 84%
+// @ 0x101819c0 forced 0,1,35,2,3,9,6,7,34/4,5,8,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33; frame align on; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; prio _t$1 first; reg _t$1 ebx; prio _bytes$1 2; reg _bytes$1 edi; reg _func$1 edi; reg t552 esi; reg t562 eax; reg _tmp$1 eax
 void WvmLoExit(tagFUNC *func, Tuple *t)
 {
     TLSSTATE *state = &tls_8;
@@ -47,10 +47,10 @@ void WvmLoExit(tagFUNC *func, Tuple *t)
                 WvmMakeInstr(0x603, g_103fa120);
                 WvmMakeReturn(0x621, g_103fa120);
             } else if (kind != 0xe) {
-                unsigned long size = symbol->returnSize;
+                unsigned long bytes = symbol->returnSize;
                 TupleType type;
-                type = p2type(kind, size, 0, 0);
-                if (MscHasStructParam(symbol->flags & 0x1c, type, size))
+                type = p2type(kind, bytes, 0, 0);
+                if (MscHasStructParam(symbol->flags & 0x1c, type, bytes))
                     type = g_103fa10c;
                 switch (type.bits) {
                 case 0x1001: case 0x1002: case 0x1004: case 0x2001: case 0x2002: case 0x2004:

@@ -22,6 +22,13 @@ static __forceinline int In(unsigned char kind, int kinds)
     return found;
 }
 
+static __forceinline unsigned InSet(unsigned char kind, unsigned kinds)
+{
+    unsigned found = 1u << kind & kinds;
+    __assume(found <= kinds);
+    return found;
+}
+
 // The original reads the definition again for each of these tests.
 static __forceinline bool IsSetBy(tagSYM *sym, int intrinsic)
 {
@@ -62,9 +69,10 @@ void WvmLoStatement(tagFUNC *func, Tuple *t)
     Tuple *address;
     if (t->dst->kind == 6) {
         address = dst->src;
-        if (LeafKindMask(address) && Read_definition(address->sym) && IsSetBy(address->sym, 0xba5)) {
+        unsigned char kind = address->kind;
+        if (In(kind, 6) && Read_definition(address->sym) && IsSetBy(address->sym, 0xba5)) {
             isField = 1;
-        } else if (LeafKindMask(address) && Read_definition(address->sym) && IsSetBy(address->sym, 0xba7)) {
+        } else if (InSet(kind, 6) && Read_definition(address->sym) && IsSetBy(address->sym, 0xba7)) {
             check = WvmLoCorArrElemAddrCheck(t, address);
             if (check == 0x6c3)
                 isElement = 1;
