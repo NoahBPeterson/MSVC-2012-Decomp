@@ -139,7 +139,20 @@ static __forceinline tagARC *FindArc(tagBLOCK *from, tagBLOCK *to)
     return (tagARC *)GrFindEdge((tagGRAPHNODE *)from, (tagGRAPHNODE *)to);
 }
 
-// @ 0x10217eb0 open 90%
+static __forceinline __int64 CountOf(tagARC *arc)
+{
+    __int64 count = arc->count;
+    __assume(arc != 0);
+    return count;
+}
+static __forceinline int CounterOf(tagPROBEINFO *probe, int which)
+{
+    int counter = probe->copy * 2 + which;
+    __assume(probe != 0);
+    return counter + probe->first;
+}
+
+// @ 0x10217eb0 open 88%
 void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
 {
     memset(tls_0.blockEntered, 0, tls_0.blockCount * sizeof(int));
@@ -156,10 +169,9 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
             if (link->isEH) {
                 FPogoHasEH.value = 1;
                 PogoGetProfileCount(probe->first, &leftCount);
-                left = leftCount;
                 if (!block->counted && link == block->probes->calls) {
                     block->probes->startsWithEH = 1;
-                    entered = left;
+                    entered = leftCount;
                 }
             } else {
                 TargetProbe *targets = probe->targets;
@@ -180,10 +192,10 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
                     entered = enteredCount;
                 }
                 PogoGetCallInfoCount(probe, CALL_LEFT, &leftCount);
-                left = leftCount;
-                if (entered < left && targets)
-                    entered = left;
+                if (entered < leftCount && targets)
+                    entered = leftCount;
             }
+            left = leftCount;
             tls_0.blockLeft[block->number] = left;
             if (!block->counted) {
                 tls_0.blockEntered[block->number] = 1;
@@ -195,22 +207,28 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
         switch (probes->kind) {
         case ENDS_IN_BRANCH: {
             tagARC *first, *second;
+            tagARC *notTaken, *taken;
             FgTakenNotTaken(block, &first, &second);
             tagPROBEINFO *branch = probes->probe;
             int known = PogoGetProfileCount(branch->first + branch->copy * 2, &branch->taken);
-            tagARC *taken = first;
+            taken = first;
             if (known && !taken->counted) {
                 taken->counted = 1;
                 taken->count = branch->taken;
             }
-            known = PogoGetProfileCount(branch->copy * 2 + 1 + branch->first, &branch->notTaken);
-            tagARC *notTaken = second;
+            int index = branch->copy * 2 + 1;
+            index += branch->first;
+            known = PogoGetProfileCount(index, &branch->notTaken);
+            notTaken = second;
             if (known && !notTaken->counted) {
                 notTaken->counted = 1;
                 notTaken->count = branch->notTaken;
             }
             if (taken->counted && notTaken->counted && !block->counted)
-                PogoPrepSetFGCount(block, taken->count + notTaken->count);
+                {
+                __int64 a = taken->count, b = notTaken->count;
+                PogoPrepSetFGCount(block, a + b);
+            }
             break;
         }
         case ENDS_IN_SWITCH: {
