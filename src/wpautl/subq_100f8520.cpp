@@ -11,7 +11,7 @@ typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
 typedef std::_Tree<std::_Tmap_traits<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
     UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> >, false> > WarningTree;
 
-// @ 0x100f8520 open 94%
+// @ 0x100f8520 forced 0,2,4,7,8,9,17,19,20,21,10,15,16,22,3/1,5,6,11,12,13,14,18
 template class std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
     UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > >;
 

@@ -1,6 +1,4 @@
 # bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1008c590  -  38% partial: the hot path follows the 2005 source with the 2012 helpers, but the 367-byte cold shift/copy path (allshl, MakeTmpBinary 0x530, Copy/Free) is not reconstructed and the TUPSTACK list surgery is approximated 38%
-100a6be0  -  18% partial: top-of-stack dest, stack swap and the assign tail only; the TYC_BLOCK memcpy path and the callback paths are not reconstructed
 100a7dd0  -  23% partial: SSR class-4/1 paths, leaf push and the RdrExtract calls; the WVM mapping and the remaining reader paths are not reconstructed
 100bdf30  -  0% partial: only the signature is pinned; the pragma reading is not reproduced
 100bed50  -  22% partial: entry-tuple setup only; the parameter loop, the struct-return parameter reorder and the tuple-stack free list are not reconstructed

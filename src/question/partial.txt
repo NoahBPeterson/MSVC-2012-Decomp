@@ -1,3 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10045940  -  44% partial: entry, constant-arm table, pricing and the SETcc emit core are reconstructed; the 64-bit arm normalisation and the profile-moved cold tails are approximated
-100468b0  -  44% partial: only the entry tests, the pricing tables and the cmov emit
