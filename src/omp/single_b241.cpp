@@ -1,7 +1,7 @@
 // OpenMP lowering (omp.obj): single, with its copyprivate list.
 #include "lowering_b241.h"
 
-// @ 0x101d8dd0 open 85%
+// @ 0x101d8dd0 open 86% regalloc: aligned frame and dead arguments forced; the original has t in edi, first in ebx, nest in esi, spills next and leaf in the second loop and aligns the call of MakeUserAddr (push ecx); 86 of 262 differ, fit found nothing
 Tuple *OmpDoSingle(Tuple *t)
 {
     Tuple *first = OmpFindNextInstr(t);
@@ -11,10 +11,14 @@ Tuple *OmpDoSingle(Tuple *t)
     int copies = 0;
     Tuple *barrier = 0;
     Tuple *stop = end->next->prev;
-    for (Tuple *p = nest->parent->last->prev; p != stop; p = p->prev) {
+    Tuple *p = nest->parent->last;
+    for (;;) {
+        p = p->prev;
+        if (p == stop)
+            break;
         if (p->opcode == 0x5ab) {
             barrier = p;
-            if (p->prev->kind == KindIntrinsic && p->prev->intrinNum == 0x606)
+            if (p->prev->kind == KindIntrinsic && IntrinsicOf(p->prev) == 0x606)
                 copies = 1;
             break;
         }

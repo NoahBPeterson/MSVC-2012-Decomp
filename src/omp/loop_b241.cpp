@@ -1,3 +1,4 @@
+// build: ltcg
 // OpenMP lowering (omp.obj): for. Reads the loop's description off the construct and lets the schedule do the rest.
 #include "lowering_b241.h"
 
@@ -9,12 +10,16 @@ void OmpStaticSchedule(unsigned char, tagBLKNEST *, Tuple *, Tuple *, Tuple *, T
                        tagSYM *, tagSYM *, tagSYM *, tagSYM *, tagSYM *, __int64, int, int);
 void OmpDynamicSchedule(int, unsigned char, tagBLKNEST *, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *,
                         tagBLKNEST *, tagSYM *, tagSYM *, tagSYM *, tagSYM *, tagSYM *, __int64, int, int);
-// The state of the thread, reached through a pointer to its offset 8.
-struct ThreadState {
+// The thread's block: the state of the compiler starts at its offset 8.
+struct CompilerState {
     char field_0[0xdcb4];
     int line;
 };
-extern __declspec(thread) ThreadState tls_8;
+struct ThreadBlock {
+    char field_0[8];
+    CompilerState state;
+};
+__declspec(thread) ThreadBlock tls_0;
 
 // The leaf of a list after this one.
 static __forceinline Tuple *Next(Tuple *leaf)
@@ -27,14 +32,23 @@ static __forceinline tagSYM *VariableOf(Tuple *leaf)
     return leaf->sym->def->src->sym;
 }
 
-// @ 0x101d81b0 open 90%
+__declspec(noinline) Tuple *OmpFindNextInstr(Tuple *t)
+{
+    for (t = t->next; t; t = t->next) {
+        if (t->opcode != 0x599)
+            break;
+    }
+    return t;
+}
+
+// @ 0x101d81b0 open 90% regalloc: aligned frame and dead arguments 7, 8 of OmpDynamicSchedule forced; with k1 spilled, t and marker in ebx, 0 in edi, def in edx, body first, increment in esi 37 of 343 still differ (24 of 342 when leaf->next is read through a volatile pointer for the variables, as the original reads it twice, but the plain build is then 88%): body spilled as well, pragma in edi, first in esi, and a test eax, eax after the and of hasChunk that no spelling gave
 Tuple *OmpDoLoop(Tuple *t)
 {
     Tuple *leaf = t->src;
     tagSYM *chunk = 0;
-    __int64 chunkSize = 0;
     unsigned flags = leaf->sym->def->src->field_28;
     int hasChunk = (flags >> 14) & 1;
+    __int64 chunkSize = 0;
     if (hasChunk) {
         Tuple *def = leaf->next->sym->def->src;
         if (def->kind == 2)
@@ -119,9 +133,10 @@ Tuple *OmpDoLoop(Tuple *t)
         end = body->next;
         inner = 0;
     }
-    ThreadState *state = &tls_8;
+    unsigned short line = t->line;
+    CompilerState *state = &tls_0.state;
     __assume(state != 0);
-    state->line = t->line;
+    state->line = line;
     start = t->next;
     SduRemoveNoEffect(t, 1);
     if ((flags & 0xf) == 1 && !(flags & 0x2000)) {

@@ -17,7 +17,7 @@ static __forceinline casenode_st *NewCase()
     return (casenode_st *)getmem(8, sizeof(casenode_st));
 }
 
-// @ 0x101d8bc0 open 89%
+// @ 0x101d8bc0 open 89% frame: aligned frame and dead arguments forced; same structure, but the original keeps stop in memory in the loop and orders the stack slots otherwise; spill of stop and fit did not give it
 Tuple *OmpDoSections(Tuple *t)
 {
     Tuple *first = OmpFindNextInstr(t);

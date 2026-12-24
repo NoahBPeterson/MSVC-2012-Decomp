@@ -22,7 +22,7 @@ static __forceinline unsigned short LineOf(Tuple *t)
     return line;
 }
 
-// @ 0x101d8710 open 89%
+// @ 0x101d8710 open 89% regalloc: aligned frame and dead arguments forced; left are the order of four stack slots, next read again at the end of the loop, and the line number read by movzx ecx and copied to eax; single register, priority and spill lines and fit gave nothing
 Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
 {
     Tuple *leaf = t->src->next->next;

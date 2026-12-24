@@ -1,7 +1,7 @@
 // OpenMP lowering (omp.obj): copyin. The threads other than the master copy the listed variables from it.
 #include "lowering_b241.h"
 
-// @ 0x101d7cf0 open 91%
+// @ 0x101d7cf0 open 91% schedule: padding and dead arguments forced; left are the first two instructions swapped, 0x605 loaded after the movzx, next in ecx, use = 0 before count++; fit found nothing
 Tuple *OmpDoCopyIn(Tuple *t, Tuple *parallel)
 {
     int count = 0;
