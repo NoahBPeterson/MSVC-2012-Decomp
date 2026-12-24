@@ -2,6 +2,7 @@
 // builder's type check.
 // build: /GS
 #include "pogo.h"
+#include "accessors.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -38,8 +39,7 @@ public:
     unsigned short line;            // 0x20
     unsigned short field_22;        // 0x22
     union { int field_24; tagSYM *sym; };            // 0x24
-    union { int field_28; tagSYM *reg; };            // 0x28
-    union { int field_2c; tagSYM *indirectSym; };    // 0x2c
+    __int64 constant;               // 0x28
     Tuple *src;                     // 0x30
     Tuple *dst;                     // 0x34
     unsigned char field_38[5];      // 0x38..0x3c
@@ -55,7 +55,7 @@ public:
     static void __fastcall Free(Tuple *t);
 };
 
-extern unsigned char TupCCInverse[];
+extern const unsigned char TupCCInverse[];
 extern TupleType g_103e8184;
 extern TupleType g_103e8188;
 extern TupleType g_103e818c;
@@ -185,12 +185,31 @@ void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a, in
 
 // ---- misc.obj ----
 
+CHECKED_READ(next)
+CHECKED_READ(kind)
+// The original loads this kind into a register before it compares it.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = *(volatile unsigned char *)&t->kind;
+    __assume(t != 0);
+    return kind;
+}
+static __forceinline int IsConstKind(Tuple *t)
+{
+    int mask = (1 << Read_kind(t)) & 0x180;
+    return mask;
+}
+static __forceinline bool IsZero(Tuple *t)
+{
+    return Read_kind(t) == 7 && t->constant == 0;
+}
 // Whether a question tuple over these operands is worth building: the type must be one the
 // question machinery handles, the tuple a compare, and its operands leaves of the right shape.
-// @ 0x100ce380 open 84% regalloc: the original keeps the type word in esi and the base type in edi, ours overwrites esi (the type is reloaded for the size checks); the cc-check tail uses fewer jumps in the original
+// @ 0x100ce380 forced 0,1,2,3,4,5,6,8,10,12,15,16,18,33,34,35,36,38,13,19,21,24,25,26,27,30,31,32,14,20,17,37,28,29~,22,23/7,9,11; frame align pad; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; reg _base$1 edi; reg t415 eax; reg t419 eax
 int __fastcall MscIsQuestionable(TupleType type, Tuple *t, Tuple *x, Tuple *y, unsigned char cc, int f, bool g)
 {
-    unsigned base = type.BaseType();
+    unsigned bits = type.bits;
+    unsigned base = (bits >> 12) & 0x1f;
     if (base == 6 || base == 7 || base == 0xf)
         return 0;
     if (TupleType::EquivType(type, g_103e8184))
@@ -199,45 +218,36 @@ int __fastcall MscIsQuestionable(TupleType type, Tuple *t, Tuple *x, Tuple *y, u
         return 0;
     if (TupleType::EquivType(type, g_103e818c))
         return 0;
-    unsigned size = type.bits & 0xfff;
-    unsigned one = 0x10;
-    if (base == 0xc && size <= one)
+    if ((base == 0xc && (unsigned short)(bits & 0xfff) <= 0x10) || (base == 0xd && (unsigned short)(bits & 0xfff) <= 0x10) || (base == 0xe && (unsigned short)(bits & 0xfff) <= 0x10))
         return 0;
-    if (base == 0xd && size <= one)
-        return 0;
-    if (base == 0xe && size <= one)
-        return 0;
-    if (f) {
-        if (Tuple::CmpLeafs(x, y) == 0)
-            return 1;
-    }
+    if (f && Tuple::CmpLeafs(x, y) == 0)
+        return 1;
     if (t->opcode != 0x53d)
         return 0;
     Tuple *s = t->src;
-    if (((1 << s->kind) & 0x180) && ((1 << s->next->kind) & 0x180))
+    if (IsConstKind(s) && IsConstKind(Read_next(s)))
         return 0;
-    if (f && (cc == 2 || cc == 1)) {
+    unsigned char code;
+    if (f && ((code = *(volatile unsigned char *)&cc) == 2 || code == 1)) {
         Tuple *q = 0;
-        if (s->kind == 7 && (s->field_28 | s->field_2c) == 0)
-            q = s->next;
-        else if (s->next->kind == 7 && (s->next->field_28 | s->next->field_2c) == 0)
+        if (*(volatile unsigned char *)&s->kind == 7 && s->constant == 0)
+            q = Read_next(s);
+        else if (KindOf(Read_next(s)) == 7 && Read_next(s)->constant == 0)
             q = s;
         if (q != 0) {
-            if (y->kind == 7 && (y->field_28 | y->field_2c) == 0 && Tuple::CmpLeafs(q, x) == 0)
+            if (IsZero(y) && Tuple::CmpLeafs(q, x) == 0)
                 return 1;
-            if (x->kind == 7 && (x->field_28 | x->field_2c) == 0 && Tuple::CmpLeafs(q, y) == 0)
+            if (IsZero(x) && Tuple::CmpLeafs(q, y) == 0)
                 return 1;
         }
     }
     Tuple *dst = t->dst;
-    Tuple *c1 = Tuple::Copy(y, MEMPOOL_UNUSED);
-    Tuple *c2 = Tuple::Copy(x, MEMPOOL_UNUSED);
-    Tuple *c3 = Tuple::Copy(dst, MEMPOOL_UNUSED);
-    Tuple *q2 = Tuple::MakeTmpQuestion(t->opcode, type, c3, c2, c1, TupCCInverse[cc], 0, 0);
+    Tuple *q2 = Tuple::MakeTmpQuestion(t->opcode, type, Tuple::Copy(dst, MEMPOOL_UNUSED), Tuple::Copy(x, MEMPOOL_UNUSED),
+                                       Tuple::Copy(y, MEMPOOL_UNUSED), TupCCInverse[*(volatile unsigned char *)&cc], 0, 0);
     int result = 0;
     q2->field_3d = (unsigned char)g;
     if (MscQuestionToIntrinsic(q2, 0, 0) || QuesNoJumpsNeeded(q2))
-        result = 1;
+        result = *(volatile int *)&cc = 1;      // the original keeps the 1 in the stack slot of cc
     SymFree(q2->dst->sym);
     Tuple::Free(q2);
     return result;
