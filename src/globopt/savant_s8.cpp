@@ -214,64 +214,6 @@ void __fastcall SymFree(tagSYM *sym);
 void __fastcall SduMoveTreeBefore(Tuple *a, Tuple *b);
 void __fastcall GoptRehashLexicalRange(Tuple *a, Tuple *b, unsigned char c, unsigned char d);
 
-// The symbol in `op` is an equivalent of `sym`: pick the class representative by
-// use count. Returns whether a representative had to be chosen.
-static __forceinline int __fastcall CheckEquivClassVar(tagSYM *sym, Tuple *op, unsigned long key)
-{
-    if (op->kind != 2 || !op->sym)
-        return 0;
-    tagSYM *other = op->sym;
-    if (sym->field_c != other->field_c)
-        return 0;
-    if (sym == other)
-        return 0;
-    if (sym->field_28 != other->field_28)
-        return 0;
-    if (tls_dd88 == -1 || tls_dd88 == (int)key) {
-        tls_dd88 = (int)key;
-        return 0;
-    }
-    int rep = GoptListCount(SymKeyToSym(tls_dd88)->field_60);
-    int n = GoptListCount(sym->field_60);
-    if (n > rep) {
-        SbvClrBit(tls_dd8c, tls_dd88);
-        tls_dd88 = (int)key;
-    } else {
-        SbvClrBit(tls_dd8c, key);
-    }
-    return 1;
-}
-
-// @ 0x1015c110 open 78% regalloc: the equivalence helper is inlined twice but the loop state lands in other registers and both loops are rotated
-int __fastcall LoptCheckEquivClassVars(tagLOOP *loop)
-{
-    tagSBVNEXTPOS pos;
-    tagSYM *sym;
-    tagBLOCK *block;
-    Tuple *t;
-    unsigned long key;
-    int result;
-
-    tls_dd88 = -1;
-    result = 0;
-    key = SbvNextEx(tls_dd8c, &pos);
-    while (key != (unsigned long)-1) {
-        sym = SymKeyToSym(key);
-        for (block = loop->field_14; block != loop->field_18->next; block = block->next) {
-            for (t = block->first->next; t != block->last; t = t->next) {
-                if (!(t->flags & 1))
-                    continue;
-                for (Tuple *s = t->src; s; s = s->next)
-                    result = result || CheckEquivClassVar(sym, s, key);
-                for (Tuple *d = t->dst; d; d = d->next)
-                    result = result || CheckEquivClassVar(sym, d, key);
-            }
-        }
-        key = SbvNextEx(0, &pos);
-    }
-    return result;
-}
-
 // @ 0x10138c60 open 88% schedule: the TLS prologue loads fs:[0x2c] before tls_index and the bucket walk keeps its offset in a register
 void __fastcall HshBuildKillLists()
 {
