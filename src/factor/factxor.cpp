@@ -137,7 +137,7 @@ static __forceinline int MergeMasks(Tuple *expr, Tuple *a, Tuple *b)
 }
 
 // The second argument (the parent) is not read.
-// @ 0x100af650 open 95% other: two of its three leaf tests use and where ours use test; with frame align pad and the block order 0,31,33,35,36,1,2,3,4,5,6,7,8,9,10,11,12,13,29,30,14,15,16,18,19,20,22,23,24,25,26,27,28,32,34,17,21 forced, two pairs of stack slots are swapped (expr and a, pulledB and swap) and two reloads come in the other order
+// @ 0x100af650 forced 0,31,33,35,36,1,2,3,4,5,6,7,8,9,10,11,12,13,29,30,14,15,16,18,19,20,22,23,24,25,26,27,28,32,34,17,21; frame align pad; corder _expr$1$3085 < _a$1$3086; corder _swap$1$3094 < _pulledB$1$3089; order 8 2 < 1
 int FactXor(Tuple *expr, Tuple *)
 {
     Tuple *a = expr->src;
