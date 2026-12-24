@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x10239c40 open
+// @ 0x10239c40 forced 0,1,2,3,4,5,6,7,8,9,10,11,12; conv ??$_Uninit_move@III@std@@YIPAIPAI00AAU?$_Wrap_alloc@V?$allocator@I@std@@@0@0U_Scalar_ptr_iterator_tag@0@@Z dead=3,4; conv ?_Xlen@?$vector@DV?$allocator@D@std@@@std@@IBEXXZ dead=0; conv ??$_Allocate@I@std@@YIPAIIPAI@Z dead=1; conv ?_Ufill@?$vector@IV?$allocator@_N@std@@@std@@IAEPAIPAIIPBI@Z dead=0
 // std::vector<unsigned int, std::allocator<bool> >::_Insert_n - the word vector
 // inside std::vector<bool>. Hand-declared: the original's <vector> is an older
 // revision than the VC11 headers (it calls _Uninit_move, not _Umove), so the std
@@ -69,6 +69,14 @@ public:
 
 struct _Scalar_ptr_iterator_tag {};
 
+// The library's tag function: the tag it returns is never initialised.
+template<class _Ty1, class _Ty2>
+inline _Scalar_ptr_iterator_tag _Ptr_cat(_Ty1 *, _Ty2 *)
+{
+    _Scalar_ptr_iterator_tag _Cat;
+    return (_Cat);
+}
+
 template<class _Alloc>
 struct _Wrap_alloc : public _Alloc {
     typedef _Alloc _Mybase;
@@ -105,6 +113,7 @@ protected:
     size_type _Grow_to(size_type) const;
     pointer _Ufill(pointer, size_type, const value_type *);
     iterator _Insert_n(const_iterator, size_type, const value_type &);
+    _Wrap_alloc<allocator<_Ty> > &_Moveal() { return (_Wrap_alloc<allocator<_Ty> > &)_Alval; }
 
     template<class _Ty2, class _Alloc2> friend class vector;
 
@@ -115,9 +124,10 @@ private:
 template<class _Ty>
 _Ty *_Allocate(unsigned int, _Ty *);
 
+// The call targets are the allocator<unsigned int> instantiation, with which the allocator<bool> one was folded.
 template<class _Ty, class _Ty2, class _Tgt>
 _Tgt *_Uninit_move(_Ty *, _Ty *, _Tgt *,
-    _Wrap_alloc<allocator<bool> > &, _Ty2 *, _Scalar_ptr_iterator_tag);
+    _Wrap_alloc<allocator<_Tgt> > &, _Ty2 *, _Scalar_ptr_iterator_tag);
 
 template<class _FwdIt, class _Ty>
 void _Fill(_FwdIt, _FwdIt, const _Ty &);
@@ -149,10 +159,10 @@ std::vector<unsigned int, std::allocator<bool> >::_Insert_n(
         _Ufill(_Newvec + _Whereoff, _Count, &_Val);
 
         _Uninit_move<unsigned int, unsigned int, unsigned int>(
-            this->_Myfirst, _Where._Ptr, _Newvec, this->_Alval, 0, _Scalar_ptr_iterator_tag());
+            this->_Myfirst, _Where._Ptr, _Newvec, _Moveal(), (unsigned int *)0, _Ptr_cat(this->_Myfirst, _Newvec));
         _Uninit_move<unsigned int, unsigned int, unsigned int>(
             _Where._Ptr, this->_Mylast, _Newvec + (_Whereoff + _Count),
-            this->_Alval, 0, _Scalar_ptr_iterator_tag());
+            _Moveal(), (unsigned int *)0, _Ptr_cat(_Where._Ptr, _Newvec + (_Whereoff + _Count)));
 
         _Count += size();
         if (this->_Myfirst != pointer())
@@ -169,7 +179,7 @@ std::vector<unsigned int, std::allocator<bool> >::_Insert_n(
 
         _Uninit_move<unsigned int, unsigned int, unsigned int>(
             _Where._Ptr, this->_Mylast, _Where._Ptr + _Count,
-            this->_Alval, 0, _Scalar_ptr_iterator_tag());
+            _Moveal(), (unsigned int *)0, _Ptr_cat(_Where._Ptr, _Where._Ptr + _Count));
 
         _Ufill(this->_Mylast,
             _Count - (this->_Mylast - _Where._Ptr), &_Tmp);
@@ -184,10 +194,10 @@ std::vector<unsigned int, std::allocator<bool> >::_Insert_n(
         pointer _Oldend = this->_Mylast;
         this->_Mylast = _Uninit_move<unsigned int, unsigned int, unsigned int>(
             _Oldend - _Count, _Oldend, this->_Mylast,
-            this->_Alval, 0, _Scalar_ptr_iterator_tag());
+            _Moveal(), (unsigned int *)0, _Ptr_cat(_Oldend - _Count, this->_Mylast));
 
         _Copy_backward(_Where._Ptr, _Oldend - _Count, _Oldend,
-            _Scalar_ptr_iterator_tag());
+            _Ptr_cat(_Where._Ptr, _Oldend));
         _Fill(_Where._Ptr, _Where._Ptr + _Count, _Tmp);
     }
 

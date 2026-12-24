@@ -60,7 +60,7 @@ static __forceinline int IsReg(Tuple *t)
     return kind == 1;
 }
 
-// @ 0x101414d0 open 88% regalloc: the original spills sym and keeps t in ebx, dst in edi and sym->size in esi; a cold branch to the opcode 3 case (counts L10#1=99/1, speed off) gives its block order
+// @ 0x101414d0 open 95% regalloc: the build spills the target register rather than the input symbol and repeats the null test at the loop back edge
 Tuple *__fastcall MdmRemoveOrModifyDef(Tuple *t, tagSYM *sym)
 {
     Tuple *constant = sym->value;
@@ -91,10 +91,14 @@ Tuple *__fastcall MdmRemoveOrModifyDef(Tuple *t, tagSYM *sym)
     int size = Read_size(sym);
     if (size > Read_size(Read_reg(dst)))
         return 0;
+    _ReadWriteBarrier(); // Reload the offset and extent for the final comparison.
     if (sym->offset + size < reg->offset + reg->size)
         return 0;
-    if (dst->next && IsReg(Read_next(dst)) && Read_next(dst)->sym->kind != 1)
-        return 0;
+    if (dst->next) {
+        _ReadWriteBarrier(); // Test the link first, then fetch the register operand.
+        if (IsReg(Read_next(dst)) && Read_next(dst)->sym->kind != 1)
+            return 0;
+    }
     Tuple *next = t->next;
     Tuple::Remove(t, 0);
     return next;

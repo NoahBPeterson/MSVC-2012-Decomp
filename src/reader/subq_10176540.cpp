@@ -1,81 +1,102 @@
-// @ 0x10176540 open 65%
-// RdrTopStackMerge from reader.obj: merges the top stack entry. The 2005 compiler has the same
-// function by name (MSVC-2005-Decomp/c2/modules.h line 3567); its body is not transcribed there,
-// so this follows the 17.00 listing.
-class Tuple;
-
-struct tagTUPSTACK {
-    tagTUPSTACK *field_0;
-    Tuple *field_4;
-    tagTUPSTACK *field_8;
-    int field_c;
-    Tuple *field_10;
-    Tuple *field_14;
-    Tuple *field_18;
+class TupleType {
+public:
+    unsigned bits;
+    // __forceinline: with a profile that leaves a call cold, `inline` alone is not enough.
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 class Tuple {
 public:
-    Tuple *field_0;
-    Tuple *next;
-    int field_8;
-    int field_c;
-    Tuple *field_10;
-    Tuple *field_14;
-    Tuple *field_18;
+    void *vtable;
+    Tuple *next;                                        // 0x04
+    int opcode;
+    char field_c[0xc];
+    Tuple *prev;                                        // 0x18
+
+    static void FreeList(Tuple *list);
+    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
 };
 
-extern int g_103ea4cc;
-extern __declspec(thread) char tls_0[];
+struct tagTUPSTACK {
+    tagTUPSTACK *next;                                  // 0x00
+    Tuple *head;                                        // 0x04
+    Tuple *tail;                                        // 0x08
+    int field_c;
+    Tuple *list;                                        // 0x10
+    tagTUPSTACK *prelist;                               // 0x14
+    tagTUPSTACK *postlist;                              // 0x18
+};
 
-Tuple *RdrTopStackDst(tagTUPSTACK *, int, int);
-void InsertListAfter(Tuple *, Tuple *, int);
+extern TupleType g_103ea4cc;                            // no type
+extern __declspec(thread) tagTUPSTACK *tls_108e8;       // the free stack entries
 
-void __fastcall RdrTopStackMerge(tagTUPSTACK **pstk, Tuple **a, Tuple **b, int keepList)
+Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);
+
+// RdrTupStackPop (0x10113740), inlined.
+static __forceinline Tuple *PopStack(tagTUPSTACK **stack)
 {
-    tagTUPSTACK *p;
-    tagTUPSTACK *q;
-    Tuple *n;
-    Tuple *x14;
-    Tuple *x18;
+    tagTUPSTACK *s = *stack;
+    Tuple *list = s->head->next;
+    if (list)
+        list->prev = 0;
+    *stack = s->next;
+    if (s->list)
+        Tuple::FreeList(s->list);
+    s->head->next = 0;
+    s->tail = s->head;
+    s->next = tls_108e8;
+    tls_108e8 = s;
+    return list;
+}
 
-    if (keepList == 0)
-        *b = RdrTopStackDst(*pstk, g_103ea4cc, 0);
+// @ 0x10176540 forced 0,1,2,4,6,7,8,9,10,11,13,3,12,14,15,5/21,19,20,16,22,17,18; counts entry=1000 bi@37.0=0:0:0 bi@49.0=0:0:0 fill; speed off; reg _p$1 eax; reg _next$1 ecx; reg _stack$1 edi
+// RdrTopStackMerge (reader.obj): takes the values of the two top expressions and leaves the code of
+// both, with the pending pre and post lists, in the lower one.
+void RdrTopStackMerge(tagTUPSTACK **stack, Tuple **left, Tuple **right, int keepValues)
+{
+    if (!keepValues)
+        *right = RdrTopStackDst(*stack, 0, g_103ea4cc);
 
-    p = *pstk;
-    x14 = p->field_14;
-    p->field_14 = 0;
-    x18 = p->field_18;
-    p->field_18 = 0;
+    Tuple *tail = (*stack)->tail;
+    tagTUPSTACK *pre = (*stack)->prelist;
+    (*stack)->prelist = 0;
+    tagTUPSTACK *post = (*stack)->postlist;
+    (*stack)->postlist = 0;
+    Tuple *code = PopStack(stack);
 
-    q = *pstk;
-    n = q->field_4->next;
-    if (n == 0) {
-        *pstk = q->field_0;
-        if (q->field_10 == 0) {
-            q->field_4->next = 0;
-            q->field_8 = (tagTUPSTACK *)q->field_4;
-            q->field_0 = *(tagTUPSTACK **)(tls_0 + 0x108e8);
-            *(tagTUPSTACK **)(tls_0 + 0x108e8) = q;
-        } else {
-            InsertListAfter(q->field_4, q->field_10, 0);
-            (*pstk)->field_8 = (tagTUPSTACK *)x14;
+    if (!keepValues)
+        *left = RdrTopStackDst(*stack, 0, g_103ea4cc);
+
+    tagTUPSTACK *s = *stack;
+    tagTUPSTACK *p = s->prelist;
+    tagTUPSTACK *next;
+    if (!p) {
+        s->prelist = pre;
+    } else if (pre) {
+        for (;;) {
+            next = p->next;
+            if (!next)
+                break;
+            p = next;
         }
-    } else {
-        tagTUPSTACK *r = (tagTUPSTACK *)n;
-        while (r->field_0 != 0)
-            r = r->field_0;
-        r->field_0 = *(tagTUPSTACK **)(tls_0 + 0x108e8);
-        *(tagTUPSTACK **)(tls_0 + 0x108e8) = (tagTUPSTACK *)n;
+        p->next = pre;
     }
-
-    if (keepList != 0)
-        *a = RdrTopStackDst(*pstk, g_103ea4cc, 0);
-
-    q = *pstk;
-    if (q->field_14 == 0) {
-        q->field_14 = x14;
-        if (x18 != 0)
-            q->field_18 = x18;
+    if (post) {
+        s = *stack;
+        p = s->postlist;
+        s->postlist = post;
+        if (p) {
+            for (;;) {
+                next = post->next;
+                if (!next)
+                    break;
+                post = next;
+            }
+            post->next = p;
+        }
+    }
+    if (code) {
+        Tuple::InsertListAfter((*stack)->tail, code, 0);
+        (*stack)->tail = tail;
     }
 }

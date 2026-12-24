@@ -37,7 +37,7 @@ static __forceinline int ParseSrc(Tuple *s)
     return DisamParseTerminal(s);
 }
 
-// @ 0x101b18f0 open 92% regalloc: t in edi and layout 0,1,2,3,4,33,34,5/6 through 32 recover the hot switch; the cold shift seed stays in ebx and the byte test excludes esi
+// @ 0x101b18f0 forced 0,1,2,3,4,34,35,5/6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33; lines docs/forced/101b18f0.txt
 int __fastcall DisamParseExpr(Tuple *t)
 {
     switch (t->opcode) {
@@ -48,11 +48,9 @@ int __fastcall DisamParseExpr(Tuple *t)
         tls_f5a8 = ~tls_f5a8;
         return 0;
     case 0x52c:
-        if (!ParseSrc(t->src))
-            return 0;
-        if (!ParseSrc(t->src->next))
-            return 0;
-        return 1;
+        if (ParseSrc(t->src) && ParseSrc(t->src->next))
+            return 1;
+        break;
     case 0x52d:
         if (!ParseSrc(t->src))
             return 0;

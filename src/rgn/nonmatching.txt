@@ -11,4 +11,3 @@
 10118dd0  open  87% regalloc: the original holds the loop limit in eax and next in ebx and shares one branch-removal block; this build spills the flag and merges the walk-back
 10187770  open  86%
 101b3420  open  90% regalloc: frame 2 slots vs the original's 3 ([ebp-4] list node, [ebp-8] second MakeIndir, one more), registers of the SEH tuple chain differ, profile block order 90%
-101e4300  open  other: builds a return stub for local unwind (large switch on iltype)

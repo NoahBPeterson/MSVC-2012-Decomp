@@ -1,4 +1,4 @@
-﻿// Lowering: destination operands an instruction's form requires (lower.obj).
+// Lowering: destination operands an instruction's form requires (lower.obj).
 #include "tuple.h"
 
 struct MdTls {
@@ -13,8 +13,12 @@ struct MdTls {
     int field_11964;                            // 0x11964
 };
 extern __declspec(thread) MdTls tls_0;
-extern int FWvmSafe;
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern int g_1003f040[];
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 extern const unsigned long RegAttrib[];
 
 void __fastcall LoMdHasDstInPos(int pos, Tuple *t, tagSYM *sym);
@@ -25,220 +29,245 @@ void __fastcall LoAddCallXMMXHRegs(Tuple *t);
 static MdTls *tls() { return &tls_0; }
 static __forceinline tagSYM *regAt(int off) { return (tagSYM *)((char *)tls()->regs + off); }
 
-// @ 0x101445f0 open 84% layout: every case body is reconstructed, but the switch dispatch tree orders its case tests differently (the original case list reaches SwSplitList in another order), so the branches cannot line up
+static __forceinline int SizeOf(Tuple *t) { return (unsigned short)t->type.bits & 0xfff; }
+static __forceinline int BitsOf(Tuple *t) { return ((unsigned short)t->type.bits & 0xfff) << 3; }
+
+// Implicit results that several opcodes share: which operand position needs which register.
+static __forceinline void DstsA(Tuple *t)
+{
+    LoMdHasDstInPos(1, t, regAt(0x320));
+    LoMdHasDstInPos(2, t, regAt(0x2bc));
+}
+
+static __forceinline void DstsB(Tuple *t)
+{
+    LoMdHasDstInPos(1, t, regAt(0x320));
+    LoMdHasDstInPos(2, t, regAt(0x2bc));
+    LoMdHasDstInPos(3, t, regAt(0xc8));
+}
+
+static __forceinline void DstsC(Tuple *t)
+{
+    LoMdHasDstInPos(1, t, regAt(0x320));
+    LoMdHasDstInPos(2, t, regAt(0xc8));
+}
+
+static __forceinline void DstsD(Tuple *t)
+{
+    LoMdHasDstInPos(1, t, regAt(0x6a4));
+    LoMdHasDstInPos(2, t, regAt(0x76c));
+}
+
+static __forceinline void DstsMul(Tuple *t)
+{
+    if (SizeOf(t) == 1)
+        LoMdHasDstInPos(2, t, regAt(0x1964));
+    else
+        LoMdHasDstInPos(2, t, RegGetSubReg(regAt(0x12c), BitsOf(t), 0));
+}
+
+static __forceinline void DstsE(Tuple *t)
+{
+    LoMdHasDstInPos(2, t, RegGetSubReg(regAt(0x64), BitsOf(t), 0));
+}
+
+// The original is one switch whose equality tests the profile put in the order of their counts (0x18 and 0x76 first,
+// 0x20c before 0x209). Written out as comparisons here, as a plain build tests the cases in the order of their values.
+// The barrier in case 0x2cb gives no code: it keeps c2 from merging the jump in front of DstsD with case 0x204's.
+// @ 0x101445f0 forced 0,1,3,18,19,20,25,59,21,22,23,24,32,45,46,47,48,49,50,51,26,33,35,36,37,38,39,40,4,5,6,7,10,12,13,56,57,58,27,28,29,30,54,55,17/31,8,9,11,14,16,15,2,41,42,43,44,34,52,53; shrinkwrap off; order 8 3 < 2
 void __fastcall LoMdAddMissingDsts(Tuple *t)
 {
-    switch ((unsigned)t->opcode) {
-    case 0x205:
-        LoMdHasDstInPos(1, t, regAt(0x64));
-        LoMdHasDstInPos(2, t, regAt(0x12c));
-        break;
-    case 0x76:
-    case 0xf4:
-    case 0xf3:
-    case 0x163:
-        if ((t->type.bits & 0xfff) == 1)
-            LoMdHasDstInPos(2, t, regAt(0x1964));
-        else
-            LoMdHasDstInPos(2, t, RegGetSubReg(regAt(0x12c), (int)((t->type.bits & 0xfff) << 3), 0));
-        break;
-    case 0x18:
-        if (tls()->dcf4 != 0 && FWvmSafe == 0) {
+    unsigned op = (unsigned)t->opcode;
+    if (op <= 0x205) {
+        if (op == 0x205) {
+            LoMdHasDstInPos(1, t, regAt(0x64));
+            LoMdHasDstInPos(2, t, regAt(0x12c));
+        } else if (op > 0xf4) {
+            switch (op) {
+            case 0x121:
+                DstsE(t);
+                break;
+            case 0x128:
+                LoMdHasDstInPos(2, t, regAt(0x2bc));
+                break;
+            case 0x153:
+                DstsA(t);
+                break;
+            case 0x163:
+                DstsMul(t);
+                break;
+            case 0x204:
+                DstsD(t);
+                break;
+            }
+        } else if (op >= 0xf3) {
+            DstsMul(t);
+        } else if (op == 0x18) {
+            if (tls()->dcf4 != 0 && FWvmSafe.value == 0) {
+                if (tls()->field_116ac != 0 || tls()->field_116b0 != 0)
+                    LoUseYMMXHRegsInCall(t);
+            }
             if (tls()->field_116ac != 0)
-                LoUseYMMXHRegsInCall(t);
-            else if (tls()->field_116b0 != 0)
-                LoUseYMMXHRegsInCall(t);
+                LoAddCallXMMXHRegs(t);
+        } else if (op == 0x76) {
+            DstsMul(t);
+        } else if (op == 0x4f) {
+            DstsA(t);
+        } else if (op == 0x54) {
+            DstsE(t);
+        } else if (op == 0x59) {
+            LoMdHasDstInPos(1, t, regAt(0x6a4));
+            LoMdHasDstInPos(2, t, regAt(0x7d0));
+            LoMdHasDstInPos(3, t, regAt(0x708));
+            LoMdHasDstInPos(4, t, regAt(0x76c));
         }
-        if (tls()->field_116ac != 0)
-            LoAddCallXMMXHRegs(t);
-        break;
-    case 0x4f:
-        LoMdHasDstInPos(1, t, regAt(0x320));
-        LoMdHasDstInPos(2, t, regAt(0x2bc));
-        break;
-    case 0x54:
-        LoMdHasDstInPos(2, t, RegGetSubReg(regAt(0x64), (int)((t->type.bits & 0xfff) << 3), 0));
-        break;
-    case 0x59:
-        LoMdHasDstInPos(1, t, regAt(0x6a4));
-        LoMdHasDstInPos(2, t, regAt(0x7d0));
-        LoMdHasDstInPos(3, t, regAt(0x708));
-        LoMdHasDstInPos(4, t, regAt(0x76c));
-        break;
-    case 0x121:
-        LoMdHasDstInPos(2, t, RegGetSubReg(regAt(0x64), (int)((t->type.bits & 0xfff) << 3), 0));
-        break;
-    case 0x128:
-        LoMdHasDstInPos(2, t, regAt(0x2bc));
-        break;
-    case 0x153:
-        LoMdHasDstInPos(1, t, regAt(0x320));
-        LoMdHasDstInPos(2, t, regAt(0x2bc));
-        break;
-    case 0x204:
-        LoMdHasDstInPos(1, t, regAt(0x6a4));
-        LoMdHasDstInPos(2, t, regAt(0x76c));
-        break;
-    case 0x20d:
-        LoMdHasDstInPos(1, t, regAt(0x2bc));
-        LoMdHasDstInPos(2, t, regAt(0xc8));
-        break;
-    case 0x206:
-    case 0x207:
-        LoMdHasDstInPos(1, t, regAt(0x6a4));
-        LoMdHasDstInPos(2, t, regAt(0x76c));
-        break;
-    case 0x20c:
-        LoMdHasDstInPos(1, t, regAt(0x320));
-        LoMdHasDstInPos(2, t, regAt(0x2bc));
-        LoMdHasDstInPos(3, t, regAt(0xc8));
-        break;
-    case 0x209:
-        LoMdHasDstInPos(1, t, regAt(0x320));
-        LoMdHasDstInPos(2, t, regAt(0x2bc));
-        LoMdHasDstInPos(3, t, regAt(0xc8));
-        break;
-    case 0x20a:
-        LoMdHasDstInPos(1, t, regAt(0x320));
-        LoMdHasDstInPos(2, t, regAt(0xc8));
-        break;
-    case 0x20b:
-        LoMdHasDstInPos(2, t, regAt(0x2bc));
-        LoMdHasDstInPos(3, t, regAt(0xc8));
-        break;
-    case 0x20e:
-    case 0x20f:
-        LoMdHasDstInPos(1, t, regAt(0x320));
-        LoMdHasDstInPos(2, t, regAt(0xc8));
-        break;
-    case 0x21c:
-        LoMdHasDstInPos(1, t, regAt(0x320));
-        break;
-    case 0x29c:
-        LoMdHasDstInPos(1, t, regAt(0x320));
-        break;
-    case 0x2c4:
-        LoMdHasDstInPos(1, t, regAt(0x6a4));
-        LoMdHasDstInPos(2, t, regAt(0x76c));
-        LoMdHasDstInPos(3, t, regAt(0x708));
-        break;
-    case 0x2cb:
-        LoMdHasDstInPos(1, t, regAt(0x6a4));
-        LoMdHasDstInPos(2, t, regAt(0x76c));
-        break;
+    } else if (op <= 0x20d) {
+        if (op == 0x20d) {
+            LoMdHasDstInPos(1, t, regAt(0x2bc));
+            LoMdHasDstInPos(2, t, regAt(0xc8));
+        } else if (op >= 0x206) {
+            if (op <= 0x207) {
+                DstsD(t);
+            } else if (op == 0x20c) {
+                DstsB(t);
+            } else if (op == 0x209) {
+                DstsB(t);
+            } else if (op == 0x20a) {
+                DstsC(t);
+            } else if (op == 0x20b) {
+                LoMdHasDstInPos(2, t, regAt(0x2bc));
+                LoMdHasDstInPos(3, t, regAt(0xc8));
+            }
+        }
+    } else {
+        switch (op) {
+        case 0x20e:
+        case 0x20f:
+            DstsC(t);
+            break;
+        case 0x21c:
+        case 0x29c:
+            LoMdHasDstInPos(1, t, regAt(0x320));
+            break;
+        case 0x2c4:
+            LoMdHasDstInPos(1, t, regAt(0x6a4));
+            LoMdHasDstInPos(2, t, regAt(0x76c));
+            LoMdHasDstInPos(3, t, regAt(0x708));
+            break;
+        case 0x2cb:
+            _ReadWriteBarrier();
+            DstsD(t);
+            break;
+        }
     }
 }
 
-// @ 0x1019e5d0 open 78% layout: same dispatch-tree order difference; the bodies match except where the original compares the operand type in 16 bits
+// @ 0x1019e5d0 open 85% layout: the dispatch splits at 0x20a but the case order and the register used for the tuple differ
 tagSYM *__fastcall LoMdGetDstRegConstraint(Tuple *t, int n)
 {
-    tagSYM *reg = 0;
     switch ((unsigned)t->opcode) {
     case 0x19:
-        reg = regAt(0xce4);
-        break;
+        return regAt(0xce4);
     case 0x1a:
-        if ((t->type.bits & 0xfff) == 4) {
-            if (n == 0) reg = regAt(0x6a4);
-            else if (n == 1) reg = regAt(0x76c);
+        if (((unsigned short)t->type.bits & 0xfff) == 4) {
+            if (n == 0) return regAt(0x6a4);
+            if (n == 1) return regAt(0x76c);
         } else {
-            if (n == 0) reg = regAt(0x64);
-            else if (n == 1) reg = regAt(0x12c);
+            if (n == 0) return regAt(0x64);
+            if (n == 1) return regAt(0x12c);
         }
-        break;
+        return 0;
     case 0x4f:
     case 0x153:
-        if (n == 0) reg = regAt(0x320);
-        else if (n == 1) reg = regAt(0x2bc);
-        break;
+        if (n == 0) return regAt(0x320);
+        if (n == 1) return regAt(0x2bc);
+        return 0;
     case 0x54:
     case 0x121:
-        if (n == 1) reg = RegGetSubReg(regAt(0x64), (int)((t->type.bits & 0xfff) << 3), 0);
-        break;
+        if (n == 1) return RegGetSubReg(regAt(0x64), (int)(((unsigned short)t->type.bits & 0xfff) << 3), 0);
+        return 0;
     case 0x59:
-        reg = regAt(g_1003f040[n] * 0x64);
-        break;
+        return regAt(g_1003f040[n] * 0x64);
     case 0x70:
-        if (n == 0) reg = regAt(0xce4);
-        else if (n == 1) reg = regAt(0xdac);
-        break;
+        if (n == 0) return regAt(0xce4);
+        if (n == 1) return regAt(0xdac);
+        return 0;
     case 0x76:
     case 0xf3:
     case 0xf4:
     case 0x163:
-        if ((t->type.bits & 0xfff) == 1) {
-            if (n == 0) reg = regAt(0x1324);
-            else if (n == 1) reg = regAt(0x1964);
+        if (((unsigned short)t->type.bits & 0xfff) == 1) {
+            if (n == 0) return regAt(0x1324);
+            if (n == 1) return regAt(0x1964);
         } else {
-            if (n == 0) reg = RegGetSubReg(regAt(0x64), (int)((t->type.bits & 0xfff) << 3), 0);
-            else if (n == 1) reg = RegGetSubReg(regAt(0x12c), (int)((t->type.bits & 0xfff) << 3), 0);
+            if (n == 0) return RegGetSubReg(regAt(0x64), (int)(((unsigned short)t->type.bits & 0xfff) << 3), 0);
+            if (n == 1) return RegGetSubReg(regAt(0x12c), (int)(((unsigned short)t->type.bits & 0xfff) << 3), 0);
         }
-        break;
+        return 0;
     case 0xf8:
-        reg = RegGetSubReg(regAt(0x64), (int)((t->type.bits & 0xfff) << 3), 0);
-        break;
+        return RegGetSubReg(regAt(0x64), (int)(((unsigned short)t->type.bits & 0xfff) << 3), 0);
     case 0x128:
-        if (n == 0) reg = regAt(0x64);
-        else if (n == 1) reg = regAt(0x2bc);
-        break;
+        if (n == 0) return regAt(0x64);
+        if (n == 1) return regAt(0x2bc);
+        return 0;
     case 0x204:
     case 0x206:
     case 0x207:
-        if (n == 0) reg = regAt(0x6a4);
-        else if (n == 1) reg = regAt(0x76c);
-        break;
+        if (n == 0) return regAt(0x6a4);
+        if (n == 1) return regAt(0x76c);
+        return 0;
     case 0x205:
-        if (n == 0) reg = regAt(0x64);
-        else if (n == 1) reg = regAt(0x12c);
-        break;
+        if (n == 0) return regAt(0x64);
+        if (n == 1) return regAt(0x12c);
+        return 0;
     case 0x209:
     case 0x20c:
-        if (n == 0) reg = regAt(0x320);
-        else if (n == 1) reg = regAt(0x2bc);
-        else if (n == 2) reg = regAt(0xc8);
-        break;
+        if (n == 0) return regAt(0x320);
+        if (n == 1) return regAt(0x2bc);
+        if (n == 2) return regAt(0xc8);
+        return 0;
     case 0x20a:
     case 0x20e:
     case 0x20f:
-        if (n == 0) reg = regAt(0x320);
-        else if (n == 1) reg = regAt(0xc8);
-        break;
+        if (n == 0) return regAt(0x320);
+        if (n == 1) return regAt(0xc8);
+        return 0;
     case 0x20b:
-        if (n == 0) reg = regAt(0x64);
-        else if (n == 1) reg = regAt(0x2bc);
-        else if (n == 2) reg = regAt(0xc8);
-        break;
+        if (n == 0) return regAt(0x64);
+        if (n == 1) return regAt(0x2bc);
+        if (n == 2) return regAt(0xc8);
+        return 0;
     case 0x20d:
-        if (n == 0) reg = regAt(0x2bc);
-        else if (n == 1) reg = regAt(0xc8);
-        break;
-    case 0x21c:
+        if (n == 0) return regAt(0x2bc);
+        if (n == 1) return regAt(0xc8);
+        return 0;
     case 0x275:
     case 0x273:
     case 0x369:
     case 0x36f:
-        if (n == 0) reg = regAt(0x3840);
-        break;
+        if (n == 0) return regAt(0x3840);
+        return 0;
     case 0x272:
     case 0x274:
     case 0x368:
     case 0x36e:
-        if (n == 0) reg = regAt(0x708);
-        break;
+        if (n == 0) return regAt(0x708);
+        return 0;
+    case 0x21c:
     case 0x29c:
-        if (n == 0) reg = regAt(0x320);
-        break;
+        if (n == 0) return regAt(0x320);
+        return 0;
     case 0x2c4:
-        if (n == 0) reg = regAt(0x6a4);
-        else if (n == 1) reg = regAt(0x76c);
-        else if (n == 2) reg = regAt(0x708);
-        break;
+        if (n == 0) return regAt(0x6a4);
+        if (n == 1) return regAt(0x76c);
+        if (n == 2) return regAt(0x708);
+        return 0;
     case 0x2cb:
-        if (n == 0) reg = regAt(0x6a4);
-        else if (n == 1) reg = regAt(0x76c);
-        break;
+        if (n == 0) return regAt(0x6a4);
+        if (n == 1) return regAt(0x76c);
+        return 0;
     }
-    return reg;
+    return 0;
 }
 
 // An entry of the physical-register table, 0x64 bytes each.

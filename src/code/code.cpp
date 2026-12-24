@@ -1,9 +1,10 @@
 // build: /Zc:wchar_t-
 // Small helpers in the x64 code generator.
-class Tuple { public: char pad[8]; int opcode; };
+#include "fleet/tuple_s065.h"
+
+#define TY(t) (*(unsigned short *)&(t)->type & 0xfff)
 
 extern const long long Opcode_dope[];
-extern const long long g_10009fdc[];
 extern const char *g_103f9880;
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 
@@ -15,29 +16,19 @@ int __fastcall sign_extend(long value)
 }
 
 // Whether an instruction needs a REX.W bit.
-// @ 0x10250920 open other: the opcode-range decision tree and the Opcode_dope/g_10009fdc flag tests have not been reconstructed byte-exactly
+// @ 0x10250920 open 95% other: the type test loads the word and masks with 0xfff in eax (and cx, ax) where the original masks the memory operand (mov ecx, 0xfff; and cx, [mem])
 int __fastcall RequiresWbit(Tuple *t)
 {
     unsigned opcode = t->opcode;
-    if (opcode > 0x308) {
-        if (opcode < 0x415)
-            return 0;
-        if (opcode <= 0x416)
-            return 1;
-        if (opcode - 0x46b > 3)
-            return 0;
+    switch (opcode) {
+    case 0x2fd: case 0x2ff: case 0x300: case 0x302: case 0x307: case 0x308:
+    case 0x415: case 0x416: case 0x46b: case 0x46c: case 0x46d: case 0x46e:
         return 1;
     }
-    if (opcode >= 0x307 || opcode == 0x2fd || (opcode > 0x2fe && opcode <= 0x300) || opcode == 0x302)
-        return 1;
-    if (opcode <= 0x2fe)
-        return 0;
-    long long flags = g_10009fdc[opcode];
-    if (flags & 0x20)
-        return 0;
-    if (flags & 0x40)
-        return 1;
-    return (flags & 8) == 0;
+    long long dope = Opcode_dope[opcode];
+    if (dope & 0x2000000000LL)
+        return TY(t->src) == 8;
+    return (dope & 0x4000000000LL) || (dope & 0x800000000LL);
 }
 
 // Whether a three-byte VEX prefix is needed for this instruction.
@@ -73,12 +64,4 @@ void __fastcall sub_10250a40(unsigned long off, tagSYMBOL *sym, unsigned short x
     tls_115d4.buf->FixX8664Offset(off, sym);
     tls_115d0 = tls_58f8;
     tls_58f8 = 0;
-}
-
-// Emit the VEX/EVEX prefix bytes for an AVX instruction into `out`.
-// @ 0x10250aa0 open other: the prefix-bit packing decision tree has not been reconstructed byte-exactly
-int __fastcall sub_10250aa0(Tuple *t, char *out, unsigned char *p, int len)
-{
-    (void)t; (void)out; (void)p; (void)len;
-    return 0;
 }
