@@ -1,4 +1,4 @@
-// @ 0x10191ac0 open 92% regalloc: from is in esi and value in ebx in the original; ours has from in ebx and spills value
+// @ 0x10191ac0 open 92% regalloc: with value ebx, from esi and owner edi forced (each also prio first), then ref edx, symbol ecx, leafType eax, sym edx and current esi (both prio first), kind cl and the first load of dst eax, every block has the original's instructions but one: the original copies the symbol to a second register (mov eax, ecx) before the tests of kinds 5 and 6; an __assume or copyprop off does not keep that copy. MakeFloatConst's copied type needs its stack pointer in esi, and the block order is left
 // Puts the callee's return value where the call used its result (inline.obj).
 #include "rewrite_b177.h"
 
@@ -21,12 +21,14 @@ Tuple *SubstituteReturnExpr(Tuple *instr, Tuple *&value)
         } else {
             tagSYM *sym = SymMakeEquiv(from->sym, use->type, use->type.Size(), 0);
             Tuple *current = value;
-            TupleType type = use->type;
+            unsigned char kind = current->kind;
+            _ReadWriteBarrier();                    // the original loads the kind before the type
+            TupleType leafType = use->type;
             Tuple *leaf;
-            if (current->kind == KIND_SYM)
-                leaf = Tuple::MakeSym(current->opcode, type, sym);
+            if (kind == KIND_SYM)
+                leaf = Tuple::MakeSym(current->opcode, leafType, sym);
             else
-                leaf = Tuple::MakeReg(OP_REG, type, sym, sym->base);
+                leaf = Tuple::MakeReg(OP_REG, leafType, sym, sym->base);
             result = Tuple::ReplaceSrc(owner, use, leaf);
             Tuple::Free(value);
             value = leaf;
@@ -45,17 +47,22 @@ Tuple *SubstituteReturnExpr(Tuple *instr, Tuple *&value)
     case KIND_DATA_ADDR:
         if (use->operandFlags & 0x80) {
             Tuple *found;
-            use = Tuple::FindMemRef(owner, use, &found);
-            unsigned long op = SymOpcode(from->sym);
-            Tuple *leaf = Tuple::MakeSym(op, use->type,
-                                         SymMakeEquiv(from->sym, use->type, use->type.Size(), 0));
+            Tuple *ref = Tuple::FindMemRef(owner, use, &found);
+            tagSYM *symbol = from->sym;
+            unsigned long op;                       // use is set after the first test: the original stores it there
+            if (SymKind(symbol) == 3) { use = ref; op = OP_AUTO_SYM; }
+            else { use = ref; op = SymKind(symbol) == 4 || IsKind5Or6(symbol) ? OP_AUTO_SYM : OP_STATIC_SYM;
+            }
+            _ReadWriteBarrier();
+            Tuple *leaf = Tuple::MakeSym(op, use->type, SymMakeEquiv(from->sym, use->type, ref->type.Size(), 0));
             leaf->isVolatile = Tuple::HasVolatile(use);
             (found == owner->dst ? Tuple::ReplaceDst : Tuple::ReplaceSrc)(owner, use, leaf);
             Tuple::Free(value);
             value = leaf;
-            return owner;
+        } else {
+            Tuple::ReplaceSrc(owner, use, from);
         }
-        break;
+        return owner;
     case KIND_CODE_ADDR:
         break;
     case KIND_INT_CONST: {
@@ -73,6 +80,7 @@ Tuple *SubstituteReturnExpr(Tuple *instr, Tuple *&value)
     }
     default:
         assert(g_10028228, 0x1f1b);
+        __assume(0);
     case KIND_FLOAT_CONST: {
         TupleType &type = use->type;
         if (!TupleType::EquivType(from->type, type)) {

@@ -1,3 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1005b660  -  3% partial: only the kind switch head and the operand-flag test are reproduced; the per-kind side-effect cases are not
-100af070  -  3% partial: only the identity and opcode/kind comparisons are reproduced; the leaf and source/destination walks are not
