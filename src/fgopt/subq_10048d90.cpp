@@ -148,6 +148,79 @@ __declspec(noinline) int Tuple::HasBranchLabel(Tuple *t)
     return found;
 }
 
+int Decode(Tuple *t, char *text);
+int MapOpcode(int opcode);
+__declspec(noinline) int csize(tagFUNC *, Tuple *t)
+{
+    char text[0x40];
+    int size = Decode(t, text);
+    t->opcode = MapOpcode(t->opcode);
+    return size;
+}
+
+__declspec(noinline) Tuple *Tuple::FindPrevLabelOrInstrBB(Tuple *t)
+{
+    for (t = t->prev; t; t = t->prev) {
+        if (t->isInstr)
+            return t;
+        if (t->kind == 0x19)
+            break;
+        if (t->kind == KIND_LABEL)
+            return t;
+    }
+    return 0;
+}
+
+__declspec(noinline) Tuple *Tuple::FindPrevLabelOrInstr(Tuple *t)
+{
+    for (t = t->prev; t; t = t->prev)
+        if (t->isInstr || t->kind == KIND_LABEL)
+            return t;
+    return 0;
+}
+
+__declspec(noinline) void Tuple::InsertAfter(Tuple *at, Tuple *t)
+{
+    t->next = at->next;
+    at->next = t;
+    t->prev = at;
+    t->next->prev = t;
+}
+
+__declspec(noinline) void Tuple::InsertListAfter(Tuple *at, Tuple *first, Tuple *last)
+{
+    Tuple *rest = at->next;
+    at->next = first;
+    first->prev = at;
+    if (rest) {
+        if (!last)
+            for (last = first; last->next; last = last->next)
+                ;
+        last->next = rest;
+        rest->prev = last;
+    }
+}
+
+__declspec(noinline) void Tuple::MoveRangeBefore(Tuple *at, Tuple *first, Tuple *last)
+{
+    if (first->prev)
+        first->prev->next = last->next;
+    if (last->next)
+        last->next->prev = first->prev;
+    first->prev = at->prev;
+    at->prev = last;
+    last->next = at;
+    first->prev->next = first;
+}
+
+__declspec(noinline) void Tuple::InsertBefore(Tuple *at, Tuple *t)
+{
+    t->prev = at->prev;
+    at->prev = t;
+    t->next = at;
+    t->prev->next = t;
+}
+
 __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 {
     t->prev->next = t->next;
@@ -234,7 +307,7 @@ static __forceinline FuncInfo *InfoOf(tagSYM *sym)
 
 static __forceinline bool IsNoReturn(tagSYM *&sym)
 {
-    return IsDeclaredNoReturn(sym) || (IsCompiled(sym) && InfoOf(sym)->bottomUp.get_ipIsNoReturn());
+    return IsDeclaredNoReturn(sym) || (IsCompiled(sym) && InfoOf((tagSYM *volatile &)sym)->bottomUp.get_ipIsNoReturn());
 }
 
 static __forceinline int EndsBlock(unsigned char kind)
@@ -248,55 +321,55 @@ static __forceinline int EndsBlock(unsigned char kind)
 // Moves the code after a jump behind the jump's target when nothing else reaches it.
 static __forceinline void MoveCodeToJumps(tagFUNC *f)
 {
-    Tuple *end = f->graph->last->last;
-    Tuple *next;
-    for (Tuple *t = f->graph->first->first->next; t != end; t = next) {
-        unsigned op = t->opcode;
-        next = t->next;
-        if (op == 0x56f || op == 0x56d || op == 0x573) {
-            next = FgSkipExceptBlock(t);
+    Tuple *end1 = f->graph->last->last;
+    Tuple *next1;
+    for (Tuple *t1 = f->graph->first->first->next; t1 != end1; t1 = next1) {
+        unsigned op1 = t1->opcode;
+        next1 = t1->next;
+        if (op1 == 0x56f || op1 == 0x56d || op1 == 0x573) {
+            next1 = FgSkipExceptBlock(t1);
             continue;
         }
-        if (KindOf(t) != KIND_BRANCH || !Tuple::HasBranchLabel(t) || t->pinned)
+        if (KindOf(t1) != KIND_BRANCH || !Tuple::HasBranchLabel(t1) || t1->pinned)
             continue;
 
-        Tuple *target;
-        Tuple *at;
-        if (t->field_3c || !IsOtherBranch(op)) {
-            if (!IsGoto(next) || next->pinned || !Tuple::HasBranchLabel(next))
+        Tuple *target1;
+        Tuple *at1;
+        if (t1->field_3c || !IsOtherBranch(op1)) {
+            if (!IsGoto(next1) || next1->pinned || !Tuple::HasBranchLabel(next1))
                 continue;
-            target = TargetOf(next);
-            at = FgCanMoveCode(next, target, f);
-            if (!at) {
-                target = TargetOf(t);
-                at = FgCanMoveCode(next, target, f);
-                if (!at) {
-                    next = next->next;
+            target1 = TargetOf(next1);
+            at1 = FgCanMoveCode(next1, target1, f);
+            if (!at1) {
+                target1 = TargetOf(t1);
+                at1 = FgCanMoveCode(next1, target1, f);
+                if (!at1) {
+                    next1 = next1->next;
                     continue;
                 }
-                FgInvertAndSwapBranches(t, next);
+                FgInvertAndSwapBranches(t1, next1);
             }
-            t = next;
-            next = t->next;
+            t1 = next1;
+            next1 = t1->next;
         } else {
-            target = TargetOf(t);
-            at = FgCanMoveCode(t, target, f);
+            target1 = TargetOf(t1);
+            at1 = FgCanMoveCode(t1, target1, f);
         }
-        if (!at)
+        if (!at1)
             continue;
 
-        Tuple::MoveRangeBefore(at->next, t->next, target->prev);
-        Tuple::Remove(t, 0);
-        Tuple *label = Tuple::FindPrevLabelOrInstr(target);
-        if (label && KindOf(label) == KIND_LABEL && !FgCantCoalesceLabel(label)) {
-            if (IsUserLabel(label)) {
-                FgCoalesceLabelGroup(label, target, label);
-                target = label;
+        Tuple::MoveRangeBefore(at1->next, t1->next, target1->prev);
+        Tuple::Remove(t1, 0);
+        Tuple *label1 = Tuple::FindPrevLabelOrInstr(target1);
+        if (label1 && KindOf(label1) == KIND_LABEL && !FgCantCoalesceLabel(label1)) {
+            if (IsUserLabel(label1)) {
+                FgCoalesceLabelGroup(label1, target1, label1);
+                target1 = label1;
             } else {
-                FgCoalesceLabelGroup(label, target, target);
+                FgCoalesceLabelGroup(label1, target1, target1);
             }
         }
-        next = target->next;
+        next1 = target1->next;
     }
 }
 
@@ -349,7 +422,7 @@ static __forceinline bool IsProfiled(Tuple *t)
 }
 
 // Replaces a jump to a short piece of code that ends in a return or a jump with that code. The jump itself is left to remove.
-static __forceinline bool CopyTail(tagFUNC *f, Tuple *t, Tuple *&next, int &sawSpecialLabel)
+static __forceinline bool CopyTail(tagFUNC *f, Tuple *t, Tuple *&next, Tuple *&following, int &sawSpecialLabel)
 {
     int sawLabel = 0;
     Tuple *target = TargetOf(t);
@@ -389,15 +462,15 @@ static __forceinline bool CopyTail(tagFUNC *f, Tuple *t, Tuple *&next, int &sawS
                 limit = tls_0.favorSpeed ? 20 : 10;
         }
     }
-    Tuple *p;
-    for (p = target->next; size <= limit; p = p->next) {
-        if (IsProfiled(p)) {
+    Tuple *p1;
+    for (p1 = target->next; size <= limit; p1 = p1->next) {
+        if (IsProfiled(p1)) {
             profiled = 1;
             break;
         }
-        if (p->isInstr)
-            size += csize(f, p);
-        if (p == last)
+        if (p1->isInstr)
+            size += csize(f, p1);
+        if (p1 == last)
             break;
     }
     if (size > limit || profiled)
@@ -405,39 +478,47 @@ static __forceinline bool CopyTail(tagFUNC *f, Tuple *t, Tuple *&next, int &sawS
     if (tls_0.segments > 0 && target->segment != t->segment && size > csize(f, t))
         return false;
 
-    Tuple *after = t;
-    for (p = target->next;; p = p->next) {
-        if (KindOf(p) != KIND_LABEL) {
-            Tuple *copy = Tuple::Copy(p, POOL_0);
-            Tuple::InsertAfter(after, copy);
-            after = copy;
+    Tuple *after2 = t;
+    for (p1 = target->next;; p1 = p1->next) {
+        if (KindOf(p1) != KIND_LABEL) {
+            Tuple *copy = Tuple::Copy(p1, POOL_0);
+            Tuple::InsertAfter(after2, copy);
+            after2 = copy;
         }
-        if (p == last)
+        if (p1 == last)
             break;
     }
-    if (IsGoto(after))
-        next = after;
+    next = IsGoto(after2) ? after2 : following;
     return true;
 }
 
 static __forceinline void CopyTails(tagFUNC *f, int &sawSpecialLabel)
 {
-    Tuple *end = f->graph->last->last;
-    Tuple *next;
-    for (Tuple *t = f->graph->first->first->next; t != end; t = next) {
-        next = t->next;
-        if (KindOf(t) != KIND_BRANCH || !Tuple::HasBranchLabel(t) || t->pinned)
+    Tuple *end2 = f->graph->last->last;
+    Tuple *next2;
+    for (Tuple *t2 = f->graph->first->first->next; t2 != end2; t2 = next2) {
+        next2 = t2->next;
+        Tuple *following = next2;
+        if (KindOf(t2) != KIND_BRANCH || !Tuple::HasBranchLabel(t2) || t2->pinned)
             continue;
-        if (IsConditional(t)) {
-            if (FgFixInvertedBranches(t))
-                next = t->next;
+        if (IsConditional(t2)) {
+            if (FgFixInvertedBranches(t2))
+                next2 = t2->next;
             continue;
         }
-        if (FgRemoveJumpToNextInstr(t, &next))
+        if (!FgRemoveJumpToNextInstr(t2, &following) && CopyTail(f, t2, next2, following, sawSpecialLabel)) {
+            Tuple::Remove(t2, 0);
             continue;
-        if (CopyTail(f, t, next, sawSpecialLabel))
-            Tuple::Remove(t, 0);
+        }
+        next2 = following;
     }
+}
+
+static __forceinline Tuple *SkipLabels(Tuple *t)
+{
+    while (KindOf(t->prev) == KIND_LABEL)
+        t = t->prev;
+    return t;
 }
 
 // Collects at the end of the function the code that ends in a call that does not return.
@@ -453,38 +534,36 @@ static __forceinline void MoveNoReturnCode(tagFUNC *f)
     if (!wanted)
         return;
 
-    Tuple *end = Tuple::FindPrev(f->graph->last->last, KIND_END);
-    while (KindOf(end->prev) == KIND_LABEL)
-        end = end->prev;
+    Tuple *end3 = SkipLabels(Tuple::FindPrev(f->graph->last->last, KIND_END));
     Tuple *mark = Tuple::MakeLabel(newlabel());
-    Tuple::InsertBefore(end, mark);
+    Tuple::InsertBefore(end3, mark);
     Tuple *stop = mark->prev->next;
     Tuple *jump = 0;
-    Tuple *next;
-    for (Tuple *t = f->graph->first->first; t != stop; t = next) {
-        next = t->next;
-        if (KindOf(t) == KIND_CALL && KindOf(t->src) == KIND_SYMREF && t->src->sym && IsNoReturn(t->src->sym) && jump) {
-            Tuple *first = jump->next;
-            Tuple *label = Tuple::FindNext(t, KIND_LABEL);
-            if (!label)
+    Tuple *next3;
+    for (Tuple *t3 = f->graph->first->first; t3 != stop; t3 = next3) {
+        next3 = t3->next;
+        if (KindOf(t3) == KIND_CALL && KindOf(t3->src) == KIND_SYMREF && t3->src->sym && IsNoReturn(t3->src->sym) && jump) {
+            Tuple *first3 = jump->next;
+            Tuple *label3 = Tuple::FindNext(t3, KIND_LABEL);
+            if (!label3)
                 return;
-            Tuple::MoveRangeBefore(end, first, label->prev);
+            Tuple::MoveRangeBefore(end3, first3, label3->prev);
             if (Tuple::HasFallThrough(jump)) {
                 Tuple *back = Tuple::MakeLabel(newlabel());
-                Tuple::InsertBefore(first, back);
+                Tuple::InsertBefore(first3, back);
                 if (!FgRemoveJumpToNextInstr(FgMakeGoto(back, jump->next), 0) && IsConditional(jump) &&
                     Tuple::HasBranchLabel(jump))
                     FgFixInvertedBranches(jump);
             }
-            next = jump->next;
+            next3 = jump->next;
             continue;
         }
-        if (EndsBlock(KindOf(t)) || KindOf(t) == KIND_RETURN)
-            jump = t;
+        if (((1 << KindOf(t3)) & 0xa0000) || KindOf(t3) == KIND_RETURN)
+            jump = t3;
     }
 }
 
-// @ 0x10048d90 open 93% regalloc: whole body, and all blocks pair up with the original's. With its block order forced the registers of f, t, last, target and the kinds still differ, and so do the instructions around their stack slots. Tried: fit with the order forced, single reg, spill and prio lines, three spellings of HasBranchLabel's body. A climb over reg and prio lines without the block order takes away 40% of the difference with prio _limit$1 first, _after$1 last, _p$2 first, _t$1#3 last and reg _target$1 edi, _target$1#2 edx, _end$1 ebx, _op$1#1 ebx, _f$1 edi, and stops there
+// @ 0x10048d90 open 94% regalloc: whole body, and all blocks pair up with the original's. The callees' bodies stand above, because values then stay in registers over the calls, as in the original (not FindPrev and FindNext, which lose more). With its block order forced the registers of f, t, last, target and the kinds still differ, and so do the instructions around their stack slots. Tried: fit with the order forced, single reg, spill and prio lines, three spellings of HasBranchLabel's body. A climb over reg and prio lines without the block order takes away 40% of the difference with prio _limit$1 first, _after$1 last, _p$2 first, _t$1#3 last and reg _target$1 edi, _target$1#2 edx, _end$1 ebx, _op$1#1 ebx, _f$1 edi, and stops there
 void FgCodeMotion(tagFUNC *f)
 {
     int sawSpecialLabel = 0;
