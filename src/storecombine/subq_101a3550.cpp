@@ -34,17 +34,8 @@ struct Chaintbl {
 extern __declspec(thread) SsaDefUses *tls_114cc;
 extern const unsigned long RegAttrib[];
 
-int __fastcall ItfUseOrDefInRange(Tuple *a, Tuple *b, Tuple *c);
+Tuple *__fastcall ItfUseOrDefInRange(Tuple *a, Tuple *b, Tuple *c);
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
-
-static __forceinline int IsInTable(Chaintbl &table, Tuple *store)
-{
-    for (int row = 0; row < table.chains; row++)
-        for (int col = 0; col < table.length; col++)
-            if (table.entries[row][col] == store)
-                return 1;
-    return 0;
-}
 
 // The definition an SSA leaf refers to; none for a register that takes no part in SSA.
 static __forceinline Tuple *SsaDef(Tuple *leaf)
@@ -56,40 +47,54 @@ static __forceinline Tuple *SsaDef(Tuple *leaf)
     return leaf->ud_link;
 }
 
+static __forceinline int IsInTable(Chaintbl &table, Tuple *store)
+{
+    int row = 0;
+    do {
+        for (int col = 0; col < table.length; col++)
+            if (table.entries[row][col] == store)
+                return 1;
+    } while (++row < table.chains);
+    return 0;
+}
+
 // Does the store t get in the way of the packed register leaf?
 static __forceinline int Interferes(Chaintbl &table, Tuple *t, Tuple *leaf)
 {
-    if (!IsInTable(table, t))
-        return ItfUseOrDefInRange(t, t, leaf);
-    Tuple *src = t->src->next;
-    if (!src)
-        return 0;
-    Tuple *def = SsaDef(src);
-    if (!def)
-        return 0;
-    if ((int)tls_114cc[(unsigned)def->field_14 >> 2].count * table.elemSize < table.total)
-        return 0;
-    return ItfPartialInterf(src, leaf);
-}
-
-static __forceinline int IsFreeInRange(Chaintbl &table, Tuple *first, Tuple *end, Tuple *leaf)
-{
-    for (Tuple *t = first; t != end; t = t->next)
-        if (Interferes(table, t, leaf))
+    int hit;
+    if (IsInTable(table, t)) {
+        Tuple *src = t->src->next;
+        if (!src)
             return 0;
-    return 1;
+        Tuple *def = SsaDef(src);
+        if (!def || (int)tls_114cc[(unsigned)def->field_14 >> 2].count * table.elemSize < table.total)
+            return 0;
+        hit = ItfPartialInterf(src, leaf);
+    } else {
+        hit = (int)ItfUseOrDefInRange(t, t, leaf);
+    }
+    return hit;
 }
 
-// @ 0x101a3550 open 78% regalloc: x
+// @ 0x101a3550 forced 0,3,4,5,7,8,9,10,11,12,13,17,19,20,24,25,26,27,21,22,23,14,18,6,2,15,16,1; counts entry=1000 bi@9.0=0:0:0 fill; speed off; reg _end$1 edi; order 18 10 < 9
 int __fastcall PpSsaCanCreatePackedRegLeafChainTable(Chaintbl &table)
 {
     Tuple *first = table.stores[table.length];
-    Tuple *end = table.last->next;
-    for (int row = 0; row < table.chains; row++) {
-        Tuple *leaf = table.entries[row][0]->src;
-        if (IsFreeInRange(table, first, end, leaf)) {
-            table.result = leaf;
-            return 1;
+    Tuple *last = table.last;
+    __assume(last != 0);
+    int row = 0;
+    if (table.chains > 0) {
+        Tuple *end = last->next;
+        for (; row < table.chains; row++) {
+            Tuple *leaf = table.entries[row][0]->src;
+            Tuple *t;
+            for (t = first; t != end; t = t->next)
+                if (Interferes(table, t, leaf))
+                    break;
+            if (t == end) {
+                table.result = leaf;
+                return 1;
+            }
         }
     }
     return 0;
