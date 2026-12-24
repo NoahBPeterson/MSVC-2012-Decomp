@@ -2,7 +2,6 @@
 1004b6b0  open  81% inline: SetRenameTmpSym is inlined at one call site in the original (SymMakeEquiv visible) and called at the others; registers and frame slots differ
 100643e0  open  89%
 10093630  open  83% regalloc: body matches the MakeUnary sibling structure (free-list OpTuple, mapped opcode, three UseLeaf operands, inlined mem-ref append, insert, line stamp); the original passes op in ecx and a in edx with the TupleType on the stack (LTCG custom convention) where ours passes the type in edx
-1009a570  open  97%
 100a2480  open  9%
 100a7260  open  90%
 100b55e0  open  89%

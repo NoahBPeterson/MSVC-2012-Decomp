@@ -9,6 +9,5 @@
 10145190  open  21% regalloc: only the 2005 opcode-switch arms are ported, the 2012 switch has many more arms (jump tables g_10145680/g_1014578c/g_101458b4/g_10145984/g_10145a98) whose contents are not visible in the listing
 1017b110  open  regalloc: the original keeps func in esi and shares one exit between the two operand loops;
 10196070  open  other: the original counts trailing bits with a 64-bit shrd loop and keeps the shift count in ebx;
-10199810  open  regalloc: the original keeps t in esi and the second source in ebx; this build assigns those two
 1019bd80  open  79% other: the original shares the failure exit across many checks; a structured version keeps one
-101a37f0  open  89% layout: profile-moved cold blocks; the original 8-aligns its frame (not reproduced) and several slow-path details are guessed from the 2005 source
+101a37f0  open  91% frame: the original aligns the stack to eight bytes and moves the entire backward test walk to a cold section
