@@ -102,7 +102,7 @@ static __forceinline unsigned __int64 BitRange(unsigned width, unsigned shift)
     return ~0ui64 >> (64 - width) << shift;
 }
 
-// @ 0x10077a30 open 93% regalloc: with frame align pad, prio _number$1 last and one or two temporaries placed, what differs is the operand order in two addresses of the use table and a second `xor eax, eax` before 1 << kind in the two cold blocks; swap does not reach those addresses
+// @ 0x10077a30 forced 0,1,2,48,49,3,4,5,28,46,47,6,7,8,9,10,11,13,14,15,16,17,18,19,29,31,32,33,34,35,36,37,38/30,39,40,41,42,43,44,12,20,21,22,23,24,25,26,27,45; frame align pad; prio _number$1 last; prio _all$1 last; reg _offset$1 ecx; swap 239
 int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
 {
     if (!IsIntegral(t->type))
@@ -138,10 +138,13 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
                 continue;
             if (!d->prev)
                 continue;
+            unsigned def = DefNumber(d);
             SsaDefUses *all = AllUses();
-            if (UseCountIn(all, DefNumber(d)) != 1)
+            if (UseCountIn(all, def) != 1)
                 continue;
-            Tuple *second = UseListIn(all, DefNumber(d))[0].use;
+            // all[def].list, spelled so that its address is a sum of its own, apart from the one of the count.
+            unsigned offset = def * sizeof(SsaDefUses);
+            Tuple *second = (*(SsaUse **)((char *)&all->list + offset))->use;
             if (second->opcode != 0x28a)
                 continue;
             if (KindOf(NextOf(second->src)) != 7)
@@ -176,11 +179,11 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
                 continue;
             if (!d->prev)
                 continue;
-            if (UseCount(DefNumber(d)) != 1)
+            unsigned number2 = DefNumber(d);
+            if (UseCount(number2) != 1)
                 continue;
             if (KindOf(NextOf(use->src)) != 7)
                 continue;
-            unsigned number2 = DefNumber(d);
             __int64 value = ValueOf(NextOf(use->src));
             unsigned pos = (unsigned)value;
             Tuple *second = UseList(number2)[0].use;
@@ -190,8 +193,9 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
                 continue;
             if (BitPos(NextOf(second->src)) != pos)
                 continue;
+            unsigned upper = DefNumber(d->next);
             SsaDefUses *all = AllUses();
-            if (UseCountIn(all, DefNumber(d->next)) != 0)
+            if (UseCountIn(all, upper) != 0)
                 continue;
             if (UseCountIn(all, DefNumber(second->dst->next)) != 0)
                 continue;

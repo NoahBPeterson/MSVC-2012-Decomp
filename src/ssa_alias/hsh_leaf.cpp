@@ -73,7 +73,7 @@ static __forceinline tagSYM *UnaliasedScalarSymOfKind(unsigned char kind, Tuple 
     return t->reg ? t->reg : t->sym;
 }
 
-// @ 0x1005d820 open 82% regalloc: same blocks and calls; with registers forced two choices are left: the scaled bucket in ecx (ours adds edx*4 at the first use) and the thread block spilled in the second loop so that ebx holds the symbol
+// @ 0x1005d820 open 82% regalloc: same blocks and calls; with registers forced two choices are left: the scaled bucket in ecx (ours adds edx*4 at the first use) and the thread block spilled in the second loop so that ebx holds the symbol. The original also has the three compares of the kind apart, where ours merges their ends. Tried: random search over registers and priorities with frame align on and speed on (12,000 builds): 53 instructions still differ; guessed counts are worse
 int SsaOptHshLeaf(Tuple *t)
 {
     int value;

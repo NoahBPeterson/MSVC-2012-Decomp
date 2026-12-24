@@ -89,6 +89,13 @@ static __forceinline tagSYM *Sym(Tuple *t)
     return t->sym;
 }
 
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind < 32);
+    return kind;
+}
+
 // The base symbol of a symbol operand, or null.
 static __forceinline tagSYM *BaseSym(Tuple *t)
 {
@@ -117,7 +124,7 @@ static __forceinline Tuple *Definition(tagSYM *sym)
     return sym->definition;
 }
 
-// @ 0x10144250 open 84% regalloc: the calls, tests and reads are the original's; left are the mask of the last check (computed again there, kept in a slot here), the overlap loop (tested at its top there, copied in front of it here), n and the constant 0 in each other's registers, and 0xfff kept in a register in case 2. A barrier in the loop and an unsigned mask did not help
+// @ 0x10144250 forced 0,20,21,22,23,30,24,25,26,31,51,57,58,33,34,35,36,37,38,39,46,50~,1,2,3,4,32,5,6,7,40,41,42,43,44,45,47,48,27,28,29,8,9,10,12,14,18,19,15,17,16/11,13,49,52,53,54,55,56; counts entry=0 bi@29.0=0:0:0 fill; speed off; reg _n$1 ebx; reg _sym$1 edx; reg _t$1 esi; reg _result$1 edi; reg s736 eax; spill s736; reg t586 eax; corder _limit$1$3620 < _t$1$3621; tailmerge L70,L72#1 off; order 1 6 < 5
 int __fastcall SzoLeafChangeable(Tuple *t, int n)
 {
     unsigned char kind = t->kind;
@@ -125,7 +132,7 @@ int __fastcall SzoLeafChangeable(Tuple *t, int n)
     switch (kind) {
     case 1: {
         tagSYM *sym;
-        if (IsSymbolOperand(t) && Definition(sym = t->sym) && n < ((unsigned short)t->type.bits & 0xfff)) {
+        if (IsSymbolOperand(t) && (sym = t->sym)->definition && n < ((unsigned short)t->type.bits & 0xfff)) {
             // the definition's destination that overlaps the operand's symbol
             Tuple *p = Definition(sym)->dst;
             for (;; p = p->next) {
@@ -163,7 +170,7 @@ int __fastcall SzoLeafChangeable(Tuple *t, int n)
             }
         }
         if (tls_850->flags & 0x78000000) {
-            if (((1 << t->kind) & 6) && sym->definition)
+            if (((1 << KindOf(t)) & 6) && sym->definition)
                 return 1;
             if (sym && (sym->field_9 & 2) && sym->offset + n > sym->base->size)
                 return 0;
@@ -173,9 +180,9 @@ int __fastcall SzoLeafChangeable(Tuple *t, int n)
     case 2: {
         int result = 0;
         if ((t->opcode == 0x4fc && !tls_123f4 && !(tls_dcdc && (t->sym->field_9 & 2)) &&
-             !((tls_850->flags & 0x78000000) && (t->sym->field_9 & 2)) && n >= Size(t)) ||
-            (n <= Size(t) && !(t->operandFlags & 0x100)))
-        {
+            !((tls_850->flags & 0x78000000) && (t->sym->field_9 & 2)))
+                ? n >= Size(t) || !(t->operandFlags & 0x100)
+                : n <= Size(t) && !(t->operandFlags & 0x100)) {
             _ReadWriteBarrier();
             result = 1;
         }
@@ -184,11 +191,9 @@ int __fastcall SzoLeafChangeable(Tuple *t, int n)
     case 6:
         if (n > Size(t))
             return 0;
-        if (!(t->operandFlags & 0x100)) {
-            _ReadWriteBarrier();
-            return 1;
-        }
-        return 0;
+        if (t->operandFlags & 0x100)
+            return 0;
+        // fall through
     case 7:
         return 1;
     }

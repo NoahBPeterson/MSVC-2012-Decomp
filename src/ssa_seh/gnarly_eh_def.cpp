@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x101e4d80 open 99% schedule: with conv ?SsaOptimizeWriteThru@@YIHPAVTuple@@00H@Z dead=1; speed off; counts entry=0 bi@73.0=0:0:0 fill; frame align pad the slots match; the original stores the list back into uses and tests it before the first loop, ours drops that store and jumps to the loop test
+// @ 0x101e4d80 forced conv ?SsaOptimizeWriteThru@@YIHPAVTuple@@00H@Z dead=1; speed off; counts entry=0 bi@73.0=0:0:0 fill; frame align pad
 // SsaBasedGnarlyEhDefTD from ssa_seh.obj: a definition inside a __try is made write-through when one of its uses
 // can be reached through the handler, and the write-through bit is marked on the try regions that need it.
 #include "tuple.h"
@@ -40,7 +40,8 @@ unsigned char __fastcall FPMOperationIsAllowed(FPMOperation op);
 int __fastcall SsaOptimizeWriteThru(Tuple *t, Tuple *unused, Tuple *arg, int flag);
 int __fastcall RgnIs1DominatedBy2(tagREGION *a, tagREGION *b);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
-int __fastcall SsaSehCollectUseFromDef(Tuple *t, tagTUPLELIST **list, tagBV *bv, int *count);
+// It keeps neither address, which the original link knew: the list and its cursor below share a stack slot.
+__declspec(noalias) int __fastcall SsaSehCollectUseFromDef(Tuple *t, tagTUPLELIST **list, tagBV *bv, int *count);
 void __fastcall SbvFree(tagBV *bv);
 void __fastcall SsaSehMarkWriteThru(unsigned long bit, tagREGION *r);
 
@@ -76,12 +77,12 @@ void __fastcall SsaBasedGnarlyEhDefTD(Tuple *def, Tuple *use, tagBLOCK *b)
             count = SsaSehCollectUseFromDef(def, &uses, bv, &count);
             SbvFree(bv);
             list = uses;
-            for (uses = list;; uses = uses->next) {
-                if (!uses) {
+            for (tagTUPLELIST *p = list;; p = p->next) {
+                if (!p) {
                     def->operandFlags &= ~0x2000;
                     return;
                 }
-                if (SsaOptimizeWriteThru(def, use, uses->tup, count))
+                if (SsaOptimizeWriteThru(def, use, p->tup, count))
                     break;
             }
         }
