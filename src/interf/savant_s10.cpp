@@ -186,10 +186,10 @@ void __fastcall SbvFree(tagBV *bv);
 tagSBV *__fastcall SbvGetOrAddNode(tagBV *bv, unsigned long bit);
 int __fastcall ItfPasInterf(unsigned a, unsigned b);
 tagPAS *__fastcall AddToPas(tagPAS *list, tagSYM *sym, int pool);
-void __fastcall SSSetPASIndex(tagSYMBOL *sym, unsigned index);
+unsigned __fastcall SSSetPASIndex(tagSYMBOL *sym, unsigned index);
 unsigned __fastcall SSGetPASIndex(tagSYMBOL *sym);
 void __fastcall ItfSetSymNum(tagSYM *sym, unsigned num);
-void __fastcall SymMakeUserVar(tagSYMBOL *sym);
+tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *sym);
 int __fastcall IsUsedUnaliasedGlobal(tagSYMBOL *sym);
 int __fastcall IsKnownRestrictUserVar(tagSYMBOL *sym);
 
@@ -369,6 +369,8 @@ static __forceinline unsigned GetPasIndex(tagSYMBOL *fe)
     return node ? node->pas : 0;
 }
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 static __forceinline void SetSymNum(tagSYM *sym, unsigned num)
 {
     sym->bit = num;
@@ -386,13 +388,13 @@ static __forceinline void SetSymNum(tagSYM *sym, unsigned num)
 }
 
 #pragma optimize("t", on)
-// @ 0x1006f7d0 open 91% regalloc: with profile counts, four ftail lines off and pas, base and next's registers forced, only 6 of the original's instructions are missing: 3 jumps, and the load of next or of sym->info, whichever is not forced; block order not tried
+// @ 0x1006f7d0 forced 0,1,2,3,4,10,11,12,13,14,35,36,37,68,6,7,8,9,15,17,18,48,20,38,51,52,21,22,23,24,55,56,57,58,59,66,67,25,60,61,26,27,28,29,30,31,45,63,80,81,46,64,65,47,32,33,5,97,98,99,100,101,106,107,108,109,114,40,41,69,70,87,88,71,72,73,89,90,95,77,78,79,91,92,84,85,86,49,50,16,82,83,62,103,93,94,102,34,96,39/74,75,76,19,42,53,54,43,44,104,105,111,112,113,110; lines docs/forced/1006f7d0.txt
 unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
 {
-    InterferenceState *st = &tls_0;
-    unsigned next = 1;
     unsigned cachedPas = 0;
     unsigned cachedNum = 0;
+    unsigned next = 1;
+    InterferenceState *st = &tls_0;
 
     st->field_ec30 = (tagSYM *)getmem(PERMANENT, sizeof(tagSYM));
     st->field_ec30->kind = 0xc;
@@ -407,9 +409,9 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
     SymMakeUserVar(g_103e7a98);
     st->symCount = 1;
     st->aliases = 0;
-    st->field_ecd8 = 0;
-    st->field_ecdc = NewVector(PERMANENT);
-    st->field_ece4 = 0;
+    tls_0.field_ecd8 = 0;
+    tls_0.field_ecdc = NewVector(PERMANENT);
+    tls_0.field_ece4 = 0;
 
     for (SymChunk *chunk = st->syms->head; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
@@ -420,7 +422,9 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
             sym->bit = 0;
             if (flags & 2) {
                 sym->info = 0;
-                if (sym->owner != sym || kind == 0xa || kind == 0xb)
+                if (sym->owner != sym || kind == 0xb)
+                    continue;
+                if (kind == 0xa)
                     continue;
                 SbvSetBit(st->field_ec14, sym->field_20);
                 if (sym->fe->field_4 != 0 || sym->kind == 4 || sym->kind == 5) {
@@ -448,6 +452,7 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
                 continue;
             }
             if (kind == 4 || kind == 5 || (kind == 3 && sym->field_18 == 0)) {
+                _ReadWriteBarrier();        // the original tests kind and field_18 again
                 if ((kind != 3 || sym->field_18 != 0) && sym->owner == sym) {
                     unsigned pas = st->pasCount++;
                     SetPasIndex(sym->fe, pas);
@@ -458,19 +463,19 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
                     else if ((sym->field_0 & 0x1f000) == 0x5000)
                         SbvSetBit(st->modeTwo, SSGetPASIndex(sym->fe));
                 }
-                if (mergeAliases) {
+                if (!mergeAliases) {
+                    sym->flags |= 8;
+                    sym->info = getmem(INTERF, sizeof(AliasInfo));
+                    tagBV *bv = NewVector(TEMP);
+                    ((AliasInfo *)sym->info)->bv = bv;
+                    AddBit(((AliasInfo *)sym->info)->bv, next);
+                    ((AliasInfo *)sym->info)->num = next;
+                    if (sym->flags2 & 0x20)
+                        AddBit(st->field_ec8c, next);
+                    ++next;
+                } else {
                     sym->info = 0;
-                    continue;
                 }
-                sym->flags |= 8;
-                sym->info = getmem(INTERF, sizeof(AliasInfo));
-                tagBV *bv = NewVector(TEMP);
-                ((AliasInfo *)sym->info)->bv = bv;
-                AddBit(((AliasInfo *)sym->info)->bv, next);
-                ((AliasInfo *)sym->info)->num = next;
-                if (sym->flags2 & 0x20)
-                    AddBit(st->field_ec8c, next);
-                ++next;
                 continue;
             }
             sym->info = 0;
@@ -493,6 +498,10 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
                     SSSetPASIndex(sym->fe, pas);
                     unsigned num = st->symCount++;
                     ItfSetSymNum(sym, num);
+                    if (sym->flags2 & 0x20)
+                        SbvSetBit(st->modeOne, SSGetPASIndex(sym->fe));
+                    else if ((sym->field_0 & 0x1f000) == 0x5000)
+                        SbvSetBit(st->modeTwo, SSGetPASIndex(sym->fe));
                 } else {
                     if (!cachedPas) {
                         cachedPas = st->pasCount++;
@@ -501,10 +510,6 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
                     SSSetPASIndex(sym->fe, cachedPas);
                     ItfSetSymNum(sym, cachedNum);
                 }
-                if (sym->flags2 & 0x20)
-                    SbvSetBit(st->modeOne, SSGetPASIndex(sym->fe));
-                else if ((sym->field_0 & 0x1f000) == 0x5000)
-                    SbvSetBit(st->modeTwo, SSGetPASIndex(sym->fe));
                 if (mergeAliases)
                     continue;
                 if (!IsUsedUnaliasedGlobal(fe) && !IsKnownRestrictUserVar(fe))

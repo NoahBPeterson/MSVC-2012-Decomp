@@ -1,4 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101f4650  open  86% regalloc: with conv p2type dead=3,4 only the base-type test differs (cmp cl against cmp ecx)
-101f5930  open  68% other: first whole body; the original tests the flag bits and the storage class as extracted values (shr/and, a compare with the register holding the kind) and the kind as an int, and keeps 12 bytes of frame; bit-fields, accessors and a switch did not give that
-101f5ff0  open  93% other: first whole body; with conv ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1 and the module read in esi, what is left is the clamp to 8, where the original tests the segment's alignment in memory before loading it, and the rounding up, where it loads the byte count, takes 1 off and adds the alignment

@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /O2
 // Reads the next expression tree from the front end's intermediate language (node.obj).
 #include <deque>
 #include <vector>
@@ -46,7 +46,12 @@ struct MEMALLO {
     pool_header pools[47];
     static pool *__fastcall GetPool();
 };
-extern __declspec(thread) MEMALLO tls_8;
+// The thread's state from 0xc8 on, where this file's link puts it: pool 28 of the MEMALLO that starts at 8.
+struct ThreadState {
+    char field_c8[0x238 - 0xc8];
+    pool_header pool28;
+};
+extern __declspec(thread) ThreadState tls_c8;
 
 extern const int g_103e81d4;        // the type of a node without one
 extern const unsigned short Expdat_nodeattrib[];
@@ -58,10 +63,10 @@ extern "C" void *__cdecl memset(void *, int, unsigned);
 #define NODE_CPP L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\node.cpp"
 
 // getmem with a constant size, as the original has it inline.
-template <unsigned Pool, unsigned Size>
-static __forceinline char *GetMem()
+template <unsigned Size>
+static __forceinline char *GetMem28()
 {
-    pool_header *h = &tls_8.pools[Pool];
+    pool_header *h = &tls_c8.pool28;
     if (Size <= h->spareLeft) {
         char *p = h->spare;
         h->spare = p + Size;
@@ -212,12 +217,14 @@ class ILReader {
 
     __forceinline tagNODE *ReadNode()
     {
-        tagNODE *node = (tagNODE *)GetMem<28, sizeof(tagNODE)>();
+        tagNODE *node = (tagNODE *)GetMem28<sizeof(tagNODE)>();
         if (atEnd) {
             node = 0;
         } else {
-            il->cur++;
-            unsigned char op = il->cur[-1];
+            tagILMAP *map = il;
+            unsigned char *next = map->cur + 1;
+            unsigned char op = next[-1];
+            map->cur = next;
             if (op == P1OP_NONE)
                 fatal(1, NODE_CPP, 0x82);
             if (op == P1OP_END) {
@@ -234,16 +241,16 @@ class ILReader {
     tagILTREE *RdrReadNextILExpression();
 };
 
-// @ 0x101285c0 open 81% regalloc: with frame align on, speed on, the two dead-argument conv lines and a counts line (switch case 2 hot) the instructions are nearly the original's; the original keeps this in esi and the pools in ebx, spills this, and tests case 2 before the jump table; block order
+// @ 0x101285c0 open 87% regalloc: with frame align on, _Growmap and _Reserve dead=1 (their names have IAEXI, not QAEXI), counts on this function (vflags@1=2 v@1=6:910 and little for the other cases gives the test of case 2 before the jump table; L67#2=1/5 keeps this in esi) and on each inlined helper (keys as @ID), about 65 instructions differ besides the block order: ours shares the address of tree->node between its store and the load at the end of the loop (accessors, barriers, volatile do not stop it), and the registers in the inlined _Reserve
 tagILTREE *ILReader::RdrReadNextILExpression()
 {
     tagNODE *node;
     do {
         node = ReadNode();
         nodes.PushFrontInline(node);
-        tagILTREE *tree = (tagILTREE *)GetMem<28, 0x18>();
-        node->tree = tree;
+        tagILTREE *tree = (tagILTREE *)GetMem28<0x18>();
         tree->node = node;
+        node->tree = tree;
         int op = node->op;
         tree->op = op;
         if (op == 0x3c)

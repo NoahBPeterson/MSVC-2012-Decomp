@@ -1,22 +1,17 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100e9200  open  93% frame: checked chain temporaries, sign-test sharing and cold block placement differ
-100e9930  open  94% frame: checked expression temporaries and shared sign tests differ
-100ea6e0  open  92% frame: the checked expressions and branch placement use different stack slots
-100eafd0  open  95% frame: loop rotation duplicates the Banerjee call and uses 12 local bytes rather than 16
+100e9930  open  98% frame: checked expression temporaries and shared sign tests differ
 100ec300  open  84% frame: the two coefficient scans use different slots and the position calls keep unused arguments
-100ecb90  open  92% frame: separable-test outputs have distinct slots and the callee argument lists retain unused inputs
+100ecb90  open  95% regalloc: one zero is kept in a register for the two stores that clear `groups`, the first call and the count; the original has `and [m], 0` twice, `push 0`, and a zero of its own for the count. It does so here when the count is volatile, or when groups is cleared as two floats (but with fldz). No assertion or barrier in between and no spelling of the clearing splits it; the call of DD_CreateReferencePairEdges2 needs conv dead=2,3,6
 100eccc0  open  88% frame: stride and distance have separate slots, and the link drops several unused arguments
 1015f870  open  89% frame: the local slots and the reloaded induction-variable link still differ
-1015f940  open  93% regalloc: with counts filled in and 28 register choices forced 85 of 1600 instruction differences are left, and 178 of 199 blocks agree but for registers; left: esi and edi are pushed later than here, the constant 1 stays in edx across CollectTerms, kinds are compared from al where ours compares memory, six stack slots. A local for the opcode, the use's source read later, and kindOf in more places changed nothing
+1015f940  open  95% regalloc: the opcode and the kinds of the operands are read once into locals, as in the original (93% to 95%). Before that change, counts filled in and 28 forced registers left 85 of 1600 instruction differences, with esi and edi pushed later than here and six stack slots different; that was not measured again. Left in the plain build: the constant 0x1f is kept in a register in CollectTerms where the original has immediates, and the block order
 10160360  open  89% regalloc: reference map and operand traversal still allocate different registers
-10160880  open  82% regalloc: loop-depth traversal and slot search use a 0x10 frame instead of 0x18
-10165ce0  open  87% regalloc: sign state and the 64-bit accumulator have different lifetimes
-101661d0  open  100% regalloc: add and store use ESI and EDI in the opposite order, and EDI is saved later
-10167980  open  91% layout: the second kind test and the duplicate operand exits have different branch placement
+10160880  open  91% regalloc: with frame align pad and block ebx, inner ebx, slots edi, outer edi, slot esi, match eax, loop and stmt edi forced,
+10165ce0  open  91% regalloc: the original aligns the frame, keeps the sign in bl and in a slot, and adds the 64-bit constant in memory
 10167aa0  open  91% regalloc: whole body. With the parse call's dead argument, block order, reference first in ebx, j eax, written spilled, ranges eax, padding and frame order forced, the block order and the 0x5c frame agree and the build is 890 bytes long against 894. Left: the first loop's i shares its slot with the range iterator in the original (cjoin refused, the iterator is live there), written is reloaded into al, mov eax, edi before the loop test, the place of the stores to the flags, and registers around the second end() and insert
-10167e80  open  73% layout: second-term validation and diagnostic blocks are cold in the original and several repeated index tests fold here
-10191200  open  94% regalloc: level spills at entry and the tuple cursor takes ebx instead of a stack slot
-101a11d0  open  64% layout: the getter chain and second opcode test do not split into a cold block
+10167e80  open  96% regalloc: with the terms, their indexes and the loop record in locals and their registers forced, what is left is a copy of the link (mov eax, ecx) before the first two comparisons with the loop index, and the block order
+101a11d0  open  94% regalloc: with t esi, src edx, the next operand and the constant 6 edi, and a second stack slot (csplit) forced,
 101a8910  open  97% layout: with layout:0,2,3,9,21,22,4,5,6,7,8,10,11,12,14,20,16,13,15,17,18,19/1 forced only the _Xlength_error block differs: the original's is 0x102bf086 (12 bytes), folded with 0x100cef40's, and data/functions.csv lists that cold piece only there
 101a9030  open  84% regalloc: kind reloads and the placement of the physical register test differ
-101eb260  open  87% regalloc: _Leftish init is `and [ebp-4],0` (orig `xor edi,edi` kept in a register), esi/edi roles differ and _Insert_at tails are duplicated instead of shared; block order also differs
+101eb260  open  97% regalloc: _Next after operator-- is in esi (original: edi), and _Where is read again after that call (original: kept in esi); with the body of operator-- in the file _Where is kept, but the store of the default-constructed _Next goes

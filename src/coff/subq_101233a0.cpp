@@ -240,7 +240,7 @@ static __forceinline void FixAddressTaken(tagSYMBOL *sym)
         sym->flags = flags | 0x2000;
         return;
     } else {
-        updated = flags;
+        updated = *(volatile unsigned *)&flags;     // two variables in the original: not merged with flags
     }
     if (sym->getBit3b9()) {
         sym->flags = updated | 0x2000;
@@ -249,7 +249,12 @@ static __forceinline void FixAddressTaken(tagSYMBOL *sym)
     if (Ltcg.value && !Fcvtcil.value)
         return;
     unsigned now = sym->kind;
-    if ((now == 1 && sym->getSsrKind() != 4) || (now == 4 && sym->getSsrKind() != 3))
+    if (now == 1 && sym->getSsrKind() != 4) {
+        sym->flags = updated | 0x2000;
+        return;
+    }
+    _ReadWriteBarrier();            // and these two
+    if (now == 4 && sym->getSsrKind() != 3)
         sym->flags = updated | 0x2000;
 }
 
@@ -302,7 +307,7 @@ static __forceinline bool IsDebugType(unsigned char type)
     return type == 0 || type == 0x12 || type == 0x1b || type == 0x20 || type == 0x1f;
 }
 
-// @ 0x101233a0 open 80% regalloc: with frame align on the instructions agree but for registers: the original spills the key, the lock, the count pointer and the flags and keeps base in ebx; tried reg and spill lines (reg base ebx, spill key, spill lock, spill updated and a search), none gives all of it at once
+// @ 0x101233a0 open 80% other: with frame align on, a weight for each branch (counts, helpers too), prio 24 and ebx for base, edx for index, prio 10 and edx for kind, ecx for the thread block, ftail L34#10 off and the block order, all agrees but the slots and one instruction: `and eax, 1` (field_3f_5) comes out as `and eax, edx`, as kind is known to be 1 there; in the original the first test of the kind jumps straight to that block, so it has a label. A switch on the kind gives the and, but then tests with dec
 tagSYMBOL *new_assocseg(tagSYMBOL *base, tagSYMBOL *seg, int association)
 {
     unsigned char type = seg->sectionType;

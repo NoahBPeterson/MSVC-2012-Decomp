@@ -1,5 +1,7 @@
 // build: ltcg
 // The epilogue of a function: releases the frame, restores the saved registers and returns (mdmisc.obj).
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 class ValidateNoWorkerWrite;
 template <class T, class Check> class AccessControlled {
 public:
@@ -150,7 +152,7 @@ static __forceinline bool IsRestore(Tuple *t) { return t->opcode == OP_LOAD || t
 static __forceinline int SavedCount() { return *(volatile int *)&tls_1c0.savedCount; }
 
 // Points the stack pointer at the saved registers, from the register the frame is addressed from.
-static __forceinline Tuple *SetStackPointer(tagSYM *base, long displacement, Tuple *where)
+static __forceinline Tuple *SetStackPointer(tagSYM *const &base, long displacement, Tuple *where)
 {
     Tuple *stack = ADDRESS(REG_SP);
     Tuple *frame = ADDRESS(base->number);
@@ -160,19 +162,17 @@ static __forceinline Tuple *SetStackPointer(tagSYM *base, long displacement, Tup
     return Tuple::MakeUnary(OP_MOVE, g_103fa808, stack, frame, Tuple::InsertAfter, where);
 }
 
-// @ 0x100af9f0 open 87% regalloc: whole body. With counts (each loop but the last not rotated: bi@ID.0=0:0:0), speed off, frame align on, the unused arguments of MakeReturn and Remove dropped (conv dead), MakeCodeAddr aligned and where in esi, what is left are the block order, where kept in a slot beside esi, the frame displacement in a slot and not in edi, and the copy of the line in eax.
+// @ 0x100af9f0 forced 0,1,13,2,3,4,15,16,6,17,18,7,8,10,22,23,26,27,28,29,30,31,39,40,34,32,33,37,38,50,51,52,53,68,81,70,71,72,74,75,76,11,12,46,24,25,5,54,55,62,63,69,48,41,42,43,59,60,61,78,79,77,73,83,44,45,14/19,20,21,64,65,80,66,67,9,56,57,58,47,35,36,49,82; frame align on; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; spill k0x141; counts entry=1000 bi@5.0=0:0:0 fill; reg nonzero ecx; reg t1491 ecx
 void MdmGenEpilog(tagFUNC *func, unsigned long)
 {
     Tuple *where = func->blocks->previous->last->prev;
     while (where && where->kind != 0x18)
         where = where->prev;
-    unsigned long line = where->line;
-    unsigned long sourceLine = line;
-    tls_1c0.line = sourceLine;
+    unsigned short line = where->line;
+    tls_1c0.line = line;
     unsigned short nonzero = where->line;
     if (nonzero)
-        sourceLine = nonzero + func->lineBase;
-    tls_1c0.sourceLine = sourceLine;
+        tls_1c0.sourceLine = nonzero + func->lineBase;
     where = where->prev;
     Tuple *body = where;
     if (tls_1c0.field_dcdc || tls_1c0.field_dce0)
@@ -186,16 +186,15 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
         where = Tuple::MakeBinary(0x2b5, g_103fa808, cookie, cookie, ADDRESS(func->field_7c->number),
                                   Tuple::InsertAfter, where);
         AppendFlags(where);
-        where = Tuple::MakeCall(0x18, g_103fa814, 0,
-                                Tuple::MakeCodeAddr(0x505, libentry("__security_check_cookie", 0, 0)), 4,
-                                Tuple::InsertAfter, where);
+        tagSYMBOL *check = libentry("__security_check_cookie", 0, 0);
+        where = Tuple::MakeCall(0x18, g_103fa814, 0, Tuple::MakeCodeAddr(0x505, check), 4, Tuple::InsertAfter, where);
         AppendFlags(where);
         Tuple::AppendSrc(where, ADDRESS(REG_CX));
     }
 
-    Tuple *release = 0;
     unsigned long flags = func->field_e8;
     unsigned long size = func->frameSize;
+    Tuple *release = 0;
     if ((flags & 0x4000000) && func->field_7c == &tls_1c0.registers[REG_BP] && !(func->field_e4 & 0x80000)) {
         int saved = 0;
         if (SavedCount() > 0) {
@@ -211,8 +210,9 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
             where = Tuple::MakeUnary(OP_MOVE, g_103fa808, stack, frame, Tuple::InsertAfter, where);
     } else if (((func->field_5c & 1) && !(func->field_e4 & 0x1000) && !(flags & 0x100) && size) ||
                (func->field_74 == &tls_1c0.registers[REG_SP] && size)) {
-        where = Tuple::MakeBinary(OP_ADD, g_103fa808, ADDRESS(REG_SP), ADDRESS(REG_SP),
-                                  Tuple::MakeIntConst(g_103fa80c, size), Tuple::InsertAfter, where);
+        Tuple *bytes = Tuple::MakeIntConst(g_103fa80c, size);
+        where = Tuple::MakeBinary(OP_ADD, g_103fa808, ADDRESS(REG_SP), ADDRESS(REG_SP), bytes, Tuple::InsertAfter,
+                                  where);
         AppendFlags(where);
         release = where;
     } else if (func->field_74 != &(*(tagSYM *volatile *)&tls_1c0.registers)[REG_SP]) {
@@ -224,13 +224,14 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
         where = Tuple::MakeUnary(0x1d4, g_103fa804, ADDRESS(REG_CX), ADDRESS(REG_SP), Tuple::InsertAfter, where);
         Tuple::AppendDst(where, ADDRESS(REG_SP));
     }
-    AppendFlags(Tuple::MakeReturn(0x82, g_103fa80c, 0, Tuple::MakeIntConst(g_103fa80c, 0), Tuple::InsertAfter, where));
+    Tuple *zero = Tuple::MakeIntConst(g_103fa80c, 0);
+    AppendFlags(Tuple::MakeReturn(0x82, g_103fa80c, 0, zero, Tuple::InsertAfter, where));
 
     // A large displacement in each restore costs more bytes than the address of the saved registers in r11.
     if (tls_1c0.optimizing && !FWvmSafe.value && release) {
         Tuple *before = release->prev;
-        unsigned long displacement = size;
         unsigned long base = 0;
+        unsigned long displacement = size;
         int bytes = -4;
         while (IsRestore(before)) {
             if (!base)
@@ -262,21 +263,30 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
 
     for (Tuple *t = body->next; t; t = t->next) {
         if (t->kind == 0x1a || (t->flags & 1)) {
-            // Written with a mask: under a profile a conditional expression becomes a branch.
-            t->field_1c = ~(tls_1c0.field_123f4 ? -1 : 0) & func->field_2c;
+            // The value first, then the test: as a conditional expression it becomes a branch under a profile.
+            unsigned long value = func->field_2c;
+            if (tls_1c0.field_123f4)
+                value = 0;
+            t->field_1c = value;
         }
     }
 
     if (func->savedEarly) {
         Tuple *mark = Tuple::FindPrevOpcode(func->blocks->previous->last, 0x597);
         Tuple *t = mark->prev;
-        while (t && IsRestore(t))
-            t = t->prev;
         if (t) {
-            Tuple *first = t->next;
-            if (IsRestore(first)) {
-                Tuple::Unlink(mark);
-                Tuple::InsertBefore(first, mark);
+            do {
+                if (!IsRestore(t))
+                    break;
+                t = t->prev;
+            } while (t);
+            _ReadWriteBarrier();        // keeps the second test of t
+            if (t) {
+                Tuple *first = t->next;
+                if (IsRestore(first)) {
+                    Tuple::Unlink(mark);
+                    Tuple::InsertBefore(first, mark);
+                }
             }
         }
     }

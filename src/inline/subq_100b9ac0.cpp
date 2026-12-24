@@ -1,4 +1,4 @@
-// @ 0x100b9ac0 open 93% layout: the profile splits the switch on the kind of the actual (7 is tested first, then 6, 8 and the default moved away); registers follow
+// @ 0x100b9ac0 open 95% layout: the profile splits the switch on the kind of the actual (7 is tested first, then 6, 8 and the default moved away). Written as ifs in that order, with counts entry=1000 fill, speed off, frame align pad, formal in ebx, actual in edi and instr in esi, the instructions follow the original until instr is reloaded into ebx and the type is kept in esi, which no reg line gave
 // Puts the actual argument where an inlinee's instruction uses the formal (inline.obj).
 #include "rewrite_b177.h"
 
@@ -16,6 +16,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
     __assume(t != 0);
     return kind;
 }
+static __forceinline Tuple *DefOf(tagSYM *sym) { __assume(sym != 0); return sym->def; }
 // Returns the mask, not a bool: the original keeps the and.
 static __forceinline int IsAddress(Tuple *t)
 {
@@ -35,7 +36,8 @@ static __forceinline void MoveDefBefore(Tuple *instr, Tuple *def)
 
 void RewriteFormal(Tuple *instr, Tuple *formal, Tuple *(*replace)(Tuple *, Tuple *, Tuple *))
 {
-    tagSYM *base = formal->sym->base;
+    tagSYM *symbol = formal->sym;
+    tagSYM *base = symbol->base;
     if (!base->references)
         return;
     tagACTUAL *argument = base->actual;
@@ -47,7 +49,10 @@ void RewriteFormal(Tuple *instr, Tuple *formal, Tuple *(*replace)(Tuple *, Tuple
             Tuple *found;
             Tuple *ref = Tuple::FindMemRef(instr, formal, &found);
             unsigned long op = SymOpcode(actual->sym);
-            Tuple *(*put)(Tuple *, Tuple *, Tuple *) = instr->dst == found ? Tuple::ReplaceDst : Tuple::ReplaceSrc;
+            Tuple *dst = instr->dst;
+            Tuple *(*put)(Tuple *, Tuple *, Tuple *) = Tuple::ReplaceDst;
+            if (found != dst)
+                put = Tuple::ReplaceSrc;
             put(instr, ref, Tuple::MakeSym(op, ref->type,
                                            SymMakeEquiv(argument->value->sym, ref->type, ref->type.Size(), 0)));
             return;
@@ -63,7 +68,7 @@ void RewriteFormal(Tuple *instr, Tuple *formal, Tuple *(*replace)(Tuple *, Tuple
     }
     if (KindOf(formal) == KIND_DATA_ADDR) {
         unsigned long op = SymOpcode(actual->sym);
-        tagSYM *sym = SymMakeEquiv(argument->value->sym, formal->sym->type, formal->sym->size, formal->sym->offset);
+        tagSYM *sym = SymMakeEquiv(argument->value->sym, symbol->type, symbol->size, symbol->offset);
         actual = Tuple::MakeDataAddr(op, sym);
         if (sym->base->addressTaken)
             SymSetAddrTaken(sym);
@@ -76,7 +81,7 @@ void RewriteFormal(Tuple *instr, Tuple *formal, Tuple *(*replace)(Tuple *, Tuple
         switch (actual->kind) {
         case KIND_REG:
         case KIND_SYM: {
-            tagSYM *sym = SymMakeEquiv(actual->sym, formal->type, formal->type.Size(), formal->sym->offset);
+            tagSYM *sym = SymMakeEquiv(actual->sym, formal->type, formal->type.Size(), symbol->offset);
             Tuple *leaf;
             if (KindOf(actual) == KIND_SYM)
                 leaf = Tuple::MakeSym(actual->opcode, formal->type, sym);
@@ -111,6 +116,6 @@ void RewriteFormal(Tuple *instr, Tuple *formal, Tuple *(*replace)(Tuple *, Tuple
             return;
         }
     }
-    if (actual->kind == KIND_6 && IsRegOrSym(actual->src) && actual->src->sym->def)
-        MoveDefBefore(instr, actual->src->sym->def);
+    if (actual->kind == KIND_6 && IsRegOrSym(actual->src) && DefOf(actual->src->sym))
+        MoveDefBefore(instr, DefOf(actual->src->sym));
 }

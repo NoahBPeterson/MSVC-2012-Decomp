@@ -45,10 +45,11 @@ static __forceinline tagSYM *ScalarSym(Tuple *t)
 
 static __forceinline int EndOf(tagSYM *sym, int offset)
 {
-    int end = offset + sym->size;
     int limit = sym->owner->size;
-    __assume(sym != 0);
-    return end < limit ? end : limit;
+    int end = offset + sym->size;
+    if (end < limit)
+        limit = end;
+    return limit;
 }
 
 static __forceinline bool Covers(tagSYM *a, tagSYM *b)
@@ -103,7 +104,7 @@ static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
     return a->offset < size + offset && offset < a->offset + a->size;
 }
 
-// @ 0x1005e060 open 86% regalloc: the original keeps def in edi over the whole loop and leaf in memory (ebx before the loop), ours reloads def and keeps leaf in edi; its rare blocks also stand elsewhere. Forcing def, cur, leaf and under did not bring it to a match
+// @ 0x1005e060 open 87% regalloc: reg _def$1 edi, prio _def$1 first, reg _cur$1 ebx, prio _leaf$1 last and prio _under$1 last bring the differing instructions from 139 to 91; what is left is EndOf in the three Covers tests, where the original keeps the sum in edi and spills it, the limit in eax, and def is loaded again after it. Prio and recalc lines for those (offset, sum, limit) made it worse
 tagOPTRENAME *SsaOptMaintainAssociateSet(Tuple *leaf, Tuple *t, int hash, tagOPTRENAME *def, tagOPTRENAME *set,
                                          tagBLOCK *block)
 {

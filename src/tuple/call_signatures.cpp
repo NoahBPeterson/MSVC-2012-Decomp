@@ -52,7 +52,7 @@ public:
     static tagCALLSIGNATURE *EnterCallSignature(unsigned char, int, tagCALLSIGNATURETYPE, tagCALLSIGNATURETYPE *);
 };
 
-// @ 0x100edd00 open 86% frame: mainly the stack parameters (the original has args and hash before the result type), 4 bytes of padding and the block order differ; the link orders parameters so when all callers have an aligned frame (as _FMput, docs/codegen.md), and no line forces it
+// @ 0x100edd00 open 86% frame: mainly the stack parameters (the original has args and hash before the result type), 4 bytes of padding and the block order differ; the link orders parameters so when all callers have an aligned frame (as _FMput, docs/codegen.md), and no line forces it (frame align pad and pad+callee leave the order; a stand-in caller with doubles in a loop did not change it either)
 tagCALLSIGNATURE *Tuple::LookUpCallSignature(unsigned char convention, int count,
     tagCALLSIGNATURETYPE result, tagCALLSIGNATURETYPE *args, unsigned hash)
 {
@@ -63,7 +63,7 @@ tagCALLSIGNATURE *Tuple::LookUpCallSignature(unsigned char convention, int count
     tagCALLSIGNATURE *p = *head;
     while (p) {
         if (p->count == count && TupleType::EquivType(p->result.type, result.type) &&
-            p->result.kind == result.kind && p->convention == convention &&
+            result.kind == p->result.kind && p->convention == convention &&
             SameArgsInCallSignature(count, p->args, args)) {
             if (p != *head) {
                 *link = p->next;

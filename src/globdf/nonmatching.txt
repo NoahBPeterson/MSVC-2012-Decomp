@@ -1,11 +1,10 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10058150  open  87% regalloc: registers and spills of the inlined bit-vector walks follow the profile, and the profile inlines SbvAlloc at some sites only
 10099830  open  92% regalloc: with registers left out, 14 of the 427 instructions differ, half of them jumps; what is left is registers, spills (forced so far: shrinkwrap off; reg _kind$1 cl; reg _flags$1 edi; reg _l$1#3 ebx), 'add ecx, 8' before one read of the altered set (the original reads it at 0xdd70 of that) and the order of about 124 blocks, which was not tried
-1009b9d0  open  89% layout: page and tuple walks are cold in the original, c2 drops the frame and keeps the second intrinsic argument
 1009ba10  open  85% layout: sparse insertion and end-of-node branches are out of line in the original
+100a0490  open  86% regalloc: registers
 100d6bc0  open  86% regalloc: /Ot recovers the 0x34 frame, but the backward tuple cursor and sparse allocation paths still spill differently
 100dbb80  open  90% regalloc: branches, calls and tests agree; the original spills one value more and has 4 bytes of padding, and keeps two copies of the GdfSetAliasSymsLive call and of the end of replaceMemRefReg where ours shares them
-1014c640  open  91% regalloc: calls, branches and memory accesses agree; with the lines of docs/forced/1014c640.txt (padded frame, a guessed profile, registers) about a dozen instructions still differ besides the block order, in registers and one or two spills: the inlined SbvOr's insertion works through `eax` instead of `esi`, and the outer scan's word is tested in edi, not in eax
+1014c640  open  91% regalloc: closer than the figure says: with OrInline spelled as SbvOr in bitvect/bulk.cpp (`base` and `current` in locals, `do ... while (p)`) and `end` set before `item` in AllocateNode, and the lines of docs/forced/1014c640.txt, only 9 instructions differ besides stack slots and block order; without the lines that spelling is 90%, so the source here is the older one. Left there: around the inlined SbvOr the original loads `set` into esi, with `p` put aside in memory, where that build has eax; and it keeps the inner scan's node in esi when a kill set is missing
 1016e980  open  89% regalloc: frame size matches but the alias cursor takes esi instead of ebx and the allocation path is laid out differently
 10179400  open  68% frame: /Ot keeps both expanded pool walks but shares TLS loads and uses a smaller frame without the eight-byte realignment
-1017cb20  open  97% regalloc: the 0x14 frame matches but the TLS base takes esi and the first merge cursor spills in a different slot

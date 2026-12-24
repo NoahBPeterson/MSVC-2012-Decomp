@@ -30,7 +30,7 @@ public:
 extern TupleType g_103f3884, g_103f3888, g_103f388c;    // the three vector types
 
 static __forceinline bool IsInteger(const TupleType &type) { return ((1 << type.BaseType()) & 0x1e) != 0; }
-static __forceinline bool SameSize(const TupleType &a, const TupleType &b) { return a.Size() == b.Size(); }
+static __forceinline bool SameSize(const TupleType &a, const TupleType &b) { return ((a.bits ^ b.bits) & 0xfff) == 0; }
 
 // Whether the type is a vector that fits an xmm register.
 static __forceinline bool IsVector(const TupleType &type)
@@ -92,7 +92,7 @@ extern "C" int __cdecl _FMexact_match(const s_realt *a, const s_realt *b);
 unsigned char SbvCmp(tagBV *a, tagBV *b);
 unsigned long SbvCount(tagBV *set);
 
-// @ 0x100a2480 open 82% layout: whole; block order, registers and the counts of the profile are left
+// @ 0x100a2480 open 84% layout: whole; block order, registers and the counts of the profile are left
 int Tuple::CmpLeafs(Tuple *a, Tuple *b)
 {
     if (a == b)

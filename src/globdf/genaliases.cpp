@@ -67,28 +67,30 @@ static __forceinline void UnionInto(tagBV *dst, tagBV *src)
 
 static __forceinline void SubtractFrom(tagBV *dst, tagBV *src)
 {
-    tagSBV *out = dst->head;
-    tagSBV *in = src->head;
-    while (out && in) {
-        if (out->firstBit > in->firstBit) {
-            in = in->next;
-            continue;
-        }
-        if (out->firstBit == in->firstBit) {
-            out->bits &= ~in->bits;
-            in = in->next;
-            if (!out->bits) {
-                tagSBV *empty = out;
-                out = out->next;
-                SbvFreeNode(dst, empty);
-                continue;
+    tagSBV *a = dst->head;
+    tagSBV *b = src->head;
+    while (a && b) {
+        unsigned long right = b->firstBit;
+        unsigned long left = a->firstBit;
+        if (left < right) {
+            a = a->next;
+        } else if (left > right) {
+            b = b->next;
+        } else {
+            a->bits &= ~b->bits;
+            b = b->next;
+            if (!a->bits) {
+                tagSBV *node = a;
+                a = a->next;
+                SbvFreeNode(dst, node);
+            } else {
+                a = a->next;
             }
         }
-        out = out->next;
     }
 }
 
-// @ 0x1017cb20 open 97% regalloc: the 0x14 frame matches but the TLS base takes esi and the first merge cursor spills in a different slot
+// @ 0x1017cb20 forced 0,2,3,4,6,7,8,9,11,12,13,14,15,16,20,21,22,24,25,26,28,29,30,31,32,33,34,42,35,36,37,38,43,39,41,1,23,17,19,27,5,10,40,18; prio _link$1 first; reg _link$1 ebx; reg _a$1 esi; reg _b$1 edi; reg _out$1#1 esi; reg _out$1#2 edi; reg _in$1#1 edi; reg _in$1#2 esi; reg s641 ecx
 void GdfGenAliases(unsigned index)
 {
     tagBV *direct = tls_0.direct[index];

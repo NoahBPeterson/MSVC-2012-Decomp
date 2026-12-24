@@ -1,4 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101de350  open  86% frame: with conv dead=0,1 (IMetaGetNewCorsigBuilder), dead=2 (WvmGetCorsigFromTupleList), dead=5 (IMetaAddCustomAttribute) and dead=3,6,7 (IMetaAddNewMemberDef) the original still reserves the dead slots with sub esp, 0xc / pop ecx and keeps the thread block in a stack slot
 101e0040  open  other: a 554-byte symbol-table rebuild with SymSwapSymtab; not reduced to source
 101e0300  open  other: a 497-byte symtab-walk callback with many opcode branches; not reduced to source

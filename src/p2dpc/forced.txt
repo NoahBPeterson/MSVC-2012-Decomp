@@ -108,6 +108,7 @@ p2dpc/resource_tmp.cpp  ?GenMemResourceNameToTmp@DPCCodeEmitter@@IAEHIABUptrInfo
 p2dpc/assign_ops.cpp  ?GenMultibyteAssign@DPCCodeEmitter@@IAEXPAVTuple@@0H@Z  102315b0  0,1,7,8,9,12,10,11,3,4,5,6,2; counts entry=1000 fill; speed off
 p2dpc/offset.cpp  ?GenOffset@DPCCodeEmitter@@IAEXPAVTuple@@I@Z  102316e0  frame align pad
 p2dpc/genop.cpp  ?GenOp@DPCCodeEmitter@@IAEXPAVTuple@@H@Z  10231730  copyprop L107#8 off
+p2dpc/genopcmp_b245.cpp  ?GenOpCmp@DPCCodeEmitter@@IAEXPAVTuple@@HHH@Z  10231e10  frame align pad
 p2dpc/operators.cpp  ?GenOperator@DPCCodeEmitter@@IAEXK@Z  10232230  0,1,2,3,18,4,5,6,7,8,9,10,11,12,13,14,15,16,17
 p2dpc/genprimtype.cpp  ?GenPrimType@DPCCodeEmitter@@IAEXVTupleType@@@Z  10232350  0,1,2,3,4,5,6,7,8,19,20,9,10,11,12,13,14,15,16,17,18
 p2dpc/hlsl_emit.cpp  ?GenReadDouble@DPCCodeEmitter@@IAEXPAVTuple@@0@Z  102323e0  frame align pad
@@ -138,6 +139,7 @@ p2dpc/lowerintrinsics_b245.cpp  ?LowerIntrinsics@DPCCodeEmitter@@IAEXHPAVTuple@@
 p2dpc/derefs.cpp  sub_10235210  10235210  frame align on
 p2dpc/passes.cpp  ?PostProcessBufAndTexInfoIntrinsics@PointsToAnalysis@@QAEXPAUtagFUNC@@@Z  10235440  frame align on; reg __tls_index$1 ecx; reg __tls_array$1 edx
 p2dpc/prepare_inline.cpp  ?PrepareForAddrOfAnalysis@PointsToAnalysis@@AAEXXZ  10235510  0,3,5,8,9,6,4,7,1,2; frame align pad; counts entry=1000 fill; speed off
+p2dpc/points_to.cpp  ?Preprocess@PointsToAnalysis@@QAEXXZ  102356d0  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv @sub_10235210@20 dead=0; conv @sub_102352a0@16 dead=0,2; reg _chunk$1 ecx; reg k0 edx; reg _nextLeaf$1 ecx; reg _nextDst$1 ecx
 p2dpc/points_to.cpp  ?ProcessInstrForAddrOfPropagation@PointsToAnalysis@@AAEXPAVTuple@@PATAddrOf@1@@Z  10235be0  conv ?InvaidateMBSym@PointsToAnalysis@@AAEXPAUtagSYM@@PATAddrOf@1@@Z dead=0; frame align pad; reg _op$1 ecx; reg _p$1 edx; reg t782 eax; reg t794 eax; reg t809 eax; reg _offset$1 eax; reg _address$1 eax; reg _other$1 edx; prio _sym$1#3 first; reg _sym$1#1 esi; reg _a$6 ecx; reg _a$3 esi; reg _key$1 ebx
 p2dpc/stubinfo.cpp  sub_10236040  10236040  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad
 p2dpc/stubinfo.cpp  sub_10236160  10236160  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; shrinkwrap off

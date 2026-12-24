@@ -85,7 +85,7 @@ public:
     static Tuple *MakeTmpReg(TupleType);
     static Tuple *MakeTmpVar(TupleType);
     static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *, Insert, Tuple *);
+    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *dst, Tuple *value, Insert, Tuple *);
     static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
     static Tuple *MakeDataAddr(unsigned long, tagSYM *);
     static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
@@ -170,13 +170,21 @@ static __forceinline Tuple *MakeZeroArgument(TupleType type, Tuple *call)
 }
 
 // By the parameter, then by the place inside it.
-static __forceinline bool ComesBefore(tagSYM *a, tagSYM *base, unsigned long parameter, tagSYM *b)
+// The original reads the symbol again for each test; the __assume after the read keeps c2 from merging the reads.
+static __forceinline tagSYM *SymOf(Tuple *t) { tagSYM *sym = t->sym; __assume(t != 0); return sym; }
+
+// By the parameter, then by the place inside it.
+static __forceinline bool ComesBefore(tagSYM *a, tagSYM *base, unsigned long parameter, Tuple *t)
 {
-    return parameter < b->base->symbol->offset
-        || base == b->base && a->offset - base->offset < b->offset - b->base->offset;
+    if (parameter < t->sym->base->symbol->offset)
+        return true;
+    if (base != SymOf(t)->base)
+        return false;
+    tagSYM *b = SymOf(t);
+    return a->offset - base->offset < b->offset - b->base->offset;
 }
 
-// @ 0x10180100 open 94% regalloc: every block is there; func and block want edi and ebx, and the original tests for the end of the sorted list at the top of the loop only
+// @ 0x10180100 open 94% regalloc: every statement agrees. With a profile that never takes the rare branches (counts entry=1000 L2#1=1/0 L10#1=1/0 L41#1=1/0 L45#1=1/0 L67#1=1/0 L76#2=0/1 ... bi@125.0, bi@269.0 and bi@281.0=0:0:0 fill, speed off, frame align pad) and conv of MakeReturn dead=2, the hot part and the cold one have the original's blocks and nearly all its registers; reg func#1 edi and block#2 ebx give the end. Left: the insertion loop (after ecx, next edx, whole moved from edx to edi, where c2 loads it again), the homes of list and after, and the order of the two halves of the probe's id
 void PtInlGenCall(tagFUNC *func, tagBLOCK *block, Tuple *original, tagBV *arguments, tagBV *addressed,
                   unsigned long entries, unsigned long entry, int probeId)
 {
@@ -201,7 +209,7 @@ void PtInlGenCall(tagFUNC *func, tagBLOCK *block, Tuple *original, tagBV *argume
             Tuple::AppendSdsuDst(call, Tuple::MakeTmpReg(result->type));
         else
             Tuple::AppendDst(call, Tuple::MakeTmpVar(result->type));
-        Tuple::MakeReturn(0x528, call->dst->type, call->dst, Tuple::InsertAfter, call);
+        Tuple::MakeReturn(0x528, call->dst->type, 0, call->dst, Tuple::InsertAfter, call);
     }
 
     tagBV *left = SbvCreateFrom(arguments);
@@ -254,14 +262,14 @@ void PtInlGenCall(tagFUNC *func, tagBLOCK *block, Tuple *original, tagBV *argume
         }
         tagSYM *whole = variable->base;
         unsigned long parameterOffset = whole->symbol->offset;
-        if (!list || ComesBefore(variable, whole, parameterOffset, list->sym)) {
+        if (!list || ComesBefore(variable, whole, parameterOffset, list)) {
             value->next = list;
             list = value;
         } else {
             Tuple *after = list;
             for (;;) {
                 Tuple *next = after->next;
-                if (!next || ComesBefore(variable, whole, parameterOffset, next->sym))
+                if (!next || ComesBefore(variable, whole, parameterOffset, next))
                     break;
                 after = next;
             }

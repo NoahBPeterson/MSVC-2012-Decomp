@@ -166,15 +166,14 @@ int __fastcall MscCompareSymPriority(tagSYMLIST *a, tagSYMLIST *b);
 // Reads the size again at each use, as the original does.
 static __forceinline int UsedSize(tagSYMBOL *segment)
 {
-    __assume(segment != 0);
-    return segment->field_18;
+    return *(volatile int *)&segment->field_18;     // the original loads it again at each use
 }
 static __forceinline unsigned char ShouldFillGap(tagSYMBOL *segment, int align, int size, int fill)
 {
     int mask = align - 1;
     int gap = (align - UsedSize(segment)) & mask;
     int rest = (align - size - UsedSize(segment)) & mask;
-    if (!(UsedSize(segment) & (fill - 1)) && rest < gap)
+    if (!((fill - 1) & UsedSize(segment)) && rest < gap)
         return 1;
     return 0;
 }
@@ -191,7 +190,7 @@ static __forceinline int DeletesUnreferenced(tagSYMLIST *p)
 }
 
 // misc.obj: place the pending symbols of every segment in ToBeAllocatedSegs, segment by segment.
-// @ 0x10122980 open 89% regalloc: same calls, tests and loops; the original keeps the segment, the alignment and its mask on the stack (frame 0x44 against 0x3c), so it reloads them where this build has registers, and works out the gap and the rest in a register and not in their slots; the rest is block order (the profile's)
+// @ 0x10122980 open 90% regalloc: same calls, tests and loops; the original keeps the segment, the alignment and its mask on the stack (frame 0x44 against 0x3c); recalcload _mask$1 off, and _segment$1 in edi with _head$1 in esi help, but fit with 400 seconds did not settle the rest; the block order differs too
 tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
 {
     tagSYMLIST *tail = MscListGetTail(list);
@@ -242,8 +241,10 @@ tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
                     int size = candidate->field_1c;
                     newSize = SMALLER(newSize, LARGER(size, candidateAlign));
                     newAlign = SMALLER(newAlign, candidateAlign);
-                    int fill = partial ? MscShouldFillGapPartially(UsedSize(segment), align, size, candidateAlign)
+                    unsigned char fills = partial ? MscShouldFillGapPartially(segment->field_18, align, size, candidateAlign)
                                        : ShouldFillGap(segment, align, size, candidateAlign);
+                    int fill = fills;
+                    __assume(fill < 256);
                     if (fill)
                         break;
                     before = p;

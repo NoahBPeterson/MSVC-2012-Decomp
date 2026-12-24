@@ -1,0 +1,8 @@
+# RgnMdCompleteFunclets (src/rgnmd/subq_1011a8b0.cpp). The block order stands in the marker.
+# counts: a guessed profile, the weight of each branch taken and not taken; the helper is IsHandler.
+frame ?RgnMdCompleteFunclets@@YIXPAUtagFUNC@@@Z align on
+counts ?RgnMdCompleteFunclets@@YIXPAUtagFUNC@@@Z entry=1000 fill L3#1=100/1 L5#1=1/3 L7#1=20/1 L8#1=10/1 L8#2=1/1 L13#1=1/2 L18#1=10/1 L37#1=1/30 L41#1=1/20 L41#2=20/1 L42#1=1/20 L42#2=20/1 L44#1=20/1 L48#1=20/1 L48#2=1/0 L58#1=3/1 L62#1=1/10 L62#2=1/10 L62#3=5/1 L63#1=1/10 L63#2=1/10 L64#1=3/1
+counts ?IsHandler@@YI_NPAUtagREGION@@@Z entry=1000 fill @1=1 @2=20 @5=1 @6=20 @9=1 @10=20 @13=1 @14=20
+speed ?RgnMdCompleteFunclets@@YIXPAUtagFUNC@@@Z off
+prio ?RgnMdCompleteFunclets@@YIXPAUtagFUNC@@@Z _end$1 20
+reg ?RgnMdCompleteFunclets@@YIXPAUtagFUNC@@@Z _end$1 ebx
