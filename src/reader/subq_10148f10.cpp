@@ -1,4 +1,4 @@
-// build: ltcg /O2
+// build: /O2
 // RdrBinaryOp (reader.obj): makes the tuple of a binary or a compare operator from the two values on top of the
 // reader's stack, after bringing them to one type and dropping an operation with a neutral constant.
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -45,6 +45,7 @@ struct tagMOD {
     unsigned char flags_388;                            // 0x388
 };
 
+#pragma pack(push, 4)                                   // the constant at 0x28 does not align the tuple to 8
 class Tuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
@@ -81,6 +82,7 @@ public:
     static void AppendSrcMemRefRegs(Tuple *, Tuple *);
     static void AppendSrcInstrMemRefRegs(Tuple *);
 };
+#pragma pack(pop)
 
 struct TupleBase {
     virtual int virtual_function_to_aid_debuggability();
@@ -120,12 +122,22 @@ struct TreeState {
     TreeNode *current;                                  // 0x34
 };
 
-extern __declspec(thread) Tuple *tls_7ac, *tls_7fc;     // free RegTuples, free OpTuples
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) unsigned short tls_dcbc;      // the current line
-extern __declspec(thread) TreeState *tls_108e0;
-extern __declspec(thread) tagTUPSTACK *tls_108e8;       // the free stack entries
-extern __declspec(thread) int tls_123f4;
+struct ReaderThread {
+    Tuple *freeRegs;                                    // 0x7ac: free RegTuples
+    char field_7b0[0x7fc - 0x7b0];
+    Tuple *freeOps;                                     // 0x7fc: free OpTuples
+    char field_800[0x850 - 0x800];
+    tagMOD *module;                                     // 0x850
+    char field_854[0xdcbc - 0x854];
+    unsigned short line;                                // 0xdcbc: the current line
+    char field_dcbe[0x108e0 - 0xdcbe];
+    TreeState *trees;                                   // 0x108e0
+    int field_108e4;
+    tagTUPSTACK *freeStacks;                            // 0x108e8
+    char field_108ec[0x123f4 - 0x108ec];
+    int field_123f4;                                    // 0x123f4
+};
+extern __declspec(thread) ReaderThread tls_7ac;
 extern TupleType g_103ea4cc, g_103ea4bc, g_103ea4b4, g_103ea4d8;
 extern TupleType g_103f3870;                            // the type of a comparison
 extern const int Vex_Opcodes[];
@@ -161,8 +173,8 @@ static __forceinline Tuple *PopStack(tagTUPSTACK **stack)
         Tuple::FreeList(s->list);
     s->head->next = 0;
     s->tail = s->head;
-    s->next = tls_108e8;
-    tls_108e8 = s;
+    s->next = tls_7ac.freeStacks;
+    tls_7ac.freeStacks = s;
     return list;
 }
 
@@ -262,7 +274,7 @@ static __forceinline TupleType ArithmeticType(TupleType a, TupleType b)
         return a;
     if (ca == 2)
         return a;
-    if ((tls_850->flags_388 & 4) && sa == sb && ca != 6 && ca != 7)
+    if ((tls_7ac.module->flags_388 & 4) && sa == sb && ca != 6 && ca != 7)
         return a;
     return b;
 }
@@ -279,7 +291,7 @@ static __forceinline int IsCommutative(unsigned long op)
 // Whether the operator stands below a tree that has to keep it.
 static __forceinline int InKeptTree()
 {
-    TreeNode *t = tls_108e0->current;
+    TreeNode *t = tls_7ac.trees->current;
     if (t->kind == 0x27)
         return 1;
     for (;;) {
@@ -339,7 +351,7 @@ static __forceinline tagSYM *MakeTmpSymInline(TupleType type)
     return sym;
 }
 
-template<class T, Tuple *&list> static __forceinline Tuple *AllocateTuple()
+template<class T> static __forceinline Tuple *AllocateTuple(Tuple *&list)
 {
     Tuple *p = list;
     if (p) {
@@ -355,7 +367,7 @@ template<class T, Tuple *&list> static __forceinline Tuple *AllocateTuple()
 
 static __forceinline unsigned long MapOpcodeInline(unsigned long op)
 {
-    if (tls_850->vex && op - 1 <= 0x4f3)
+    if (tls_7ac.module->vex && op - 1 <= 0x4f3)
         op = Vex_Opcodes[op];
     return op;
 }
@@ -376,12 +388,12 @@ static __forceinline void AppendMemRefRegsInline(Tuple *t)
 static __forceinline Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *left, Tuple *right, Tuple *where)
 {
     tagSYM *sym = MakeTmpSymInline(type);
-    Tuple *dst = AllocateTuple<RegTuple, tls_7ac>();
+    Tuple *dst = AllocateTuple<RegTuple>(tls_7ac.freeRegs);
     dst->opcode = OP_REG;
     dst->type = type;
     dst->sym = sym;
     dst->reg = sym;
-    Tuple *t = AllocateTuple<OpTuple, tls_7fc>();
+    Tuple *t = AllocateTuple<OpTuple>(tls_7ac.freeOps);
     t->flags |= 1;
     t->opcode = MapOpcodeInline(op);
     t->type = type;
@@ -392,7 +404,7 @@ static __forceinline Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tupl
     Tuple::Insert insert = Tuple::InsertListAfter;
     if (insert)
         InsertListAfterInline(where, t);
-    t->line = tls_dcbc;
+    t->line = tls_7ac.line;
     dst->sym->definition = t;
     return t;
 }
@@ -402,12 +414,12 @@ static __forceinline Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tup
 {
     TupleType result = g_103f3870;
     tagSYM *sym = SymMakeTmpReg(result);
-    Tuple *dst = AllocateTuple<RegTuple, tls_7ac>();
+    Tuple *dst = AllocateTuple<RegTuple>(tls_7ac.freeRegs);
     dst->opcode = MapOpcode(OP_REG);
     dst->type = result;
     dst->sym = sym;
     dst->reg = sym;
-    Tuple *t = AllocateTuple<OpTuple, tls_7fc>();
+    Tuple *t = AllocateTuple<OpTuple>(tls_7ac.freeOps);
     t->flags |= 1;
     t->opcode = MapOpcode(op);
     t->type = type;
@@ -418,7 +430,7 @@ static __forceinline Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tup
     Tuple::Insert insert = Tuple::InsertListAfter;
     if (insert)
         insert(where, t);
-    t->line = tls_dcbc;
+    t->line = tls_7ac.line;
     dst->sym->definition = t;
     return t;
 }
@@ -443,7 +455,7 @@ static __forceinline void RdrCheckBasedComp(Tuple *left, Tuple *right, int bothP
     }
 }
 
-// @ 0x10148f10 open 86% layout: whole body; the original was compiled with a profile, which moves its rare blocks
+// @ 0x10148f10 open 88% layout: whole body; the original was compiled with a profile, which moves its rare blocks
 void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder)
 {
     Tuple *right;
@@ -454,7 +466,7 @@ void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder
     RdrTopStackMerge(stack, &left, &right);
     if (op == OP_SHR || op == OP_SHL) {
         type = left->type;
-        if (!tls_123f4)
+        if (!tls_7ac.field_123f4)
             RdrAddCvts(&right, right->type, &(*stack)->tail);
         else if (right->type.size() > 4)
             RdrAddCvts(&right, (right->type.bits & 0x1f000) == 0x2000 ? g_103ea4b4 : g_103ea4bc, &(*stack)->tail);
@@ -476,7 +488,7 @@ void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder
         right = t;
     }
 
-    if (right->kind == 7 && !keepOrder && (tls_123f4 || !InKeptTree())) {
+    if (right->kind == 7 && !keepOrder && (tls_7ac.field_123f4 || !InKeptTree())) {
         int neutral = 0;
         switch (op) {
         case OP_ADD:
