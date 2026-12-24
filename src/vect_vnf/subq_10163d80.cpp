@@ -1,3 +1,4 @@
+// build: ltcg
 // VNF_TransformToTuple: turns a loop that the vectoriser kept in its own form back into tuples: the step of the
 // induction variable, the test and branch at the bottom, the three lists of the loop's tuples in their place, and the
 // zero-trip test in front.
@@ -46,7 +47,7 @@ public:
     int field_38;
     LoopRecord *loopInfo;               // 0x3c: a loop tuple's
 
-    void set_ssa_DefNo(unsigned value);
+    __declspec(dllexport) void set_ssa_DefNo(unsigned value);
     void set_wasZeroTripTested(unsigned char value);
     static Tuple *Copy(Tuple *t, enum tagMEMPOOL pool);
     static Tuple *FindNextOpcode(Tuple *t, unsigned long opcode);
@@ -148,13 +149,18 @@ struct SsaDefUses {
     SsaUse *list;
 };
 
-// The part of the compiler's thread-local state from offset 8 on.
+// The compiler's thread-local state. The link of this file places its variables in the order of their names, and the $
+// puts this one first, at offset 0, so that the offsets of its members are the original's.
 struct ThreadState {
-    char field_0[0x10734];
-    int profileMode;
+    char field_0[8];
+    struct {
+        char field_0[0x10734];
+        int profileMode;
+    } state;                            // 0x8
+    char field_10740[0x114cc - 0x10740];
+    SsaDefUses *defUses;                // 0x114cc
 };
-extern __declspec(thread) ThreadState tls_8;
-extern __declspec(thread) SsaDefUses *tls_114cc;
+extern __declspec(thread) ThreadState $_tls_0;
 extern TupleType g_103f9830;            // the type of a condition
 
 Tuple *__fastcall VNF_UnrollLoop(tagFUNC *func, Tuple *t);
@@ -169,7 +175,32 @@ void __fastcall SsaAddAllUses(Tuple *t);
 void __fastcall SymSetSyDef(tagSYM *sym, Tuple *def);
 tagSYMBOL *__fastcall newlabel();
 
-static __forceinline bool IsRegOrSym(Tuple *t) { return ((1 << t->kind) & 6) != 0; }
+// Bodies of two callees, for the link has to see that they leave ecx alone: the original uses it again after the calls.
+__declspec(noinline) void Tuple::InsertListBefore(Tuple *where, Tuple *first, Tuple *)
+{
+    Tuple *last = first;
+    Tuple *next;
+    do {
+        next = last->next;
+        if (next)
+            last = next;
+    } while (next);
+    Tuple *before = where->prev;
+    last->next = where;
+    where->prev = last;
+    first->prev = before;
+    before->next = first;
+}
+
+__declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value) { ssaBits = (ssaBits & 3) | (value << 2); }
+
+// The original loads these fields again after each test of them, which the __assume gives.
+static __forceinline Tuple *DefinitionOf(tagSYM *sym) { __assume(sym != 0); return sym->definition; }
+static __forceinline Tuple *UpperOf(LoopRecord *r) { __assume(r != 0); return r->field_84; }
+static __forceinline Tuple *ZeroTripUpperOf(LoopRecord *r) { __assume(r != 0); return r->field_88; }
+static __forceinline ValueMap *ValuesOf(LoopRecord *r) { __assume(r != 0); return r->values; }
+static __forceinline SsaUse *UsesOf(unsigned defNo) { __assume($_tls_0.defUses != 0); return $_tls_0.defUses[defNo].list; }
+
 
 static __forceinline void SetDefinition(tagSYM *sym, Tuple *def)
 {
@@ -179,21 +210,20 @@ static __forceinline void SetDefinition(tagSYM *sym, Tuple *def)
         sym->definition = def;
 }
 
-// @ 0x10163d80 open 91% other: whole body; block order, registers, and calls that rely on ecx surviving InsertListBefore and set_ssa_DefNo
+// @ 0x10163d80 open 93% regalloc: whole body; registers and stack slots, and the loop over the values, which the original does not rotate
 Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
 {
     // Each value that was computed once in front of the loop is computed again at its uses.
-    if (!t->loopInfo->canUnroll && t->loopInfo->values) {
-        ValueMap::const_iterator end = t->loopInfo->values->end();
-        for (ValueMap::const_iterator it = t->loopInfo->values->begin(); it != end; ++it) {
-            Tuple *dst = it->second->ud_link;
+    if (!t->loopInfo->canUnroll && ValuesOf(t->loopInfo)) {
+        for (ValueMap::value_type &entry : *t->loopInfo->values) {
+            Tuple *dst = entry.second->ud_link;
             Tuple *def = dst->ud_link;
             SetDefinition(dst->sym, def);
             Tuple::ChangeToReg(dst, dst->sym);
             unsigned defNo = dst->ssaBits >> 2;
-            for (unsigned i = 0; i < tls_114cc[defNo].count; ) {
-                Tuple **leaf = tls_114cc[defNo].list[i].leaf;
-                Tuple *instr = tls_114cc[defNo].list[i].instr;
+            for (unsigned i = 0; i < $_tls_0.defUses[defNo].count; ) {
+                Tuple **leaf = UsesOf(defNo)[i].leaf;
+                Tuple *instr = UsesOf(defNo)[i].instr;
                 Tuple *first;
                 Tuple *last;
                 SduReplicatePureTree(dst->sym, &first, &last);
@@ -204,7 +234,7 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
                 use->ssaBits &= ~3;
                 use->ud_link = 0;
                 SsaAddAllUses(instr);
-                if (tls_114cc[defNo].list[i].leaf == leaf)
+                if (UsesOf(defNo)[i].leaf == leaf)
                     i++;
             }
             SduRemoveTree(def);
@@ -227,10 +257,10 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
         start = Tuple::Copy(t->dst, POOL_0);
     if (!t->loopInfo->hasOwnBounds) {
         lower = t->loopInfo->field_80;
-        upper = Tuple::Copy(t->loopInfo->field_84 ? t->loopInfo->field_84 : t->loopInfo->upper, POOL_0);
+        upper = UpperOf(t->loopInfo) ? Tuple::Copy(UpperOf(t->loopInfo), POOL_0) : t->loopInfo->upper;
         if (t->loopInfo->needsZeroTripTest) {
-            if (t->loopInfo->field_88)
-                zeroTripUpper = Tuple::Copy(t->loopInfo->field_88, POOL_0);
+            if (ZeroTripUpperOf(t->loopInfo))
+                zeroTripUpper = Tuple::Copy(ZeroTripUpperOf(t->loopInfo), POOL_0);
             zeroTripFlag = Tuple::Copy(t->loopInfo->field_90, POOL_0);
         }
         where = t->loopInfo->stepPlace;
@@ -241,8 +271,9 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
         if (!start)
             start = Tuple::Copy(t->loopInfo->field_8c, POOL_0);
     } else {
-        if (IsRegOrSym(t->loopInfo->lower) && t->loopInfo->lower->sym->definition) {
-            Tuple::ChangeSDSUtoSDMU(t->loopInfo->lower->sym->definition);
+        int mask = (1 << t->loopInfo->lower->kind) & 6;     // a register or a symbol
+        if (mask && DefinitionOf(t->loopInfo->lower->sym)) {
+            Tuple::ChangeSDSUtoSDMU(DefinitionOf(t->loopInfo->lower->sym));
             Tuple::ChangeToSym(t->loopInfo->lower);
         }
         Tuple *from = Tuple::Copy(t->loopInfo->lower, POOL_0);
@@ -253,8 +284,9 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
         upper = t->loopInfo->upper;
         if (t->loopInfo->needsZeroTripTest) {
             zeroTripUpper = Tuple::Copy(upper, POOL_0);
-            if (IsRegOrSym(zeroTripUpper) && zeroTripUpper->sym->definition) {
-                Tuple::ChangeSDSUtoSDMU(zeroTripUpper->sym->definition);
+            mask = (1 << zeroTripUpper->kind) & 6;
+            if (mask && DefinitionOf(zeroTripUpper->sym)) {
+                Tuple::ChangeSDSUtoSDMU(DefinitionOf(zeroTripUpper->sym));
                 Tuple::ChangeToSym(zeroTripUpper);
                 Tuple::ChangeToSym(t->loopInfo->upper);
             }
@@ -307,7 +339,7 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
     Tuple *branch = Tuple::MakeBranch(0x546, t->loopInfo->condition, label, compare->dst, compare, Tuple::InsertBefore,
                                       last);
     VNF_CopyDebugTagsAndRegion(branch, t->loopInfo->testTags);
-    ThreadState *state = &tls_8;
+    auto *state = &$_tls_0.state;
     __assume(state != 0);
     if (state->profileMode == 2)
         branch->probe = t->loopInfo->probe;
@@ -317,10 +349,11 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
 
     // The lists of the loop go where the loop tuple stands.
     Tuple *before = t->prev;
-    tagBLOCK *bodyBlock = Tuple::FindBlock(t->loopInfo->bodyLast->prev);
-    tagBLOCK *headBlock = Tuple::FindBlock(t->loopInfo->headLast->prev);
-    tagBLOCK *tailBlock = Tuple::FindBlock(t->loopInfo->tailLast->prev);
-    Tuple::Unlink(t->loopInfo->bodyLast);
+    LoopRecord *info = t->loopInfo;
+    tagBLOCK *bodyBlock = Tuple::FindBlock(info->bodyLast->prev);
+    tagBLOCK *headBlock = Tuple::FindBlock(info->headLast->prev);
+    tagBLOCK *tailBlock = Tuple::FindBlock(info->tailLast->prev);
+    Tuple::Unlink(info->bodyLast);
     Tuple::Free(t->loopInfo->bodyLast);
     Tuple::Unlink(t->loopInfo->headLast);
     Tuple::Free(t->loopInfo->headLast);
