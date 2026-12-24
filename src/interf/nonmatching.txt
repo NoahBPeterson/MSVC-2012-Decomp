@@ -26,7 +26,6 @@
 1010be60  open  88% regalloc: with t, next and src forced to esi, ebx and edi the flow graph is the original's but for one copied `noThrow = 0` block; left are the spilled root and symbol of CanBeRestrict, stack slots and the order of a few loads
 1017a100  open  85% regalloc: one reload is all that is left when frame align on, the block order, cse L6#4 and L6#5 off (both together, one alone does nothing), prev and op#1 in ecx, scope in ebx and the slots of outer and the thread base exchanged are forced: the original reloads edi (the thread base) at the end of both arms that used it for owner, this build once where they join
 10180d60  open  86% regalloc: the original keeps the current definition set in edi and reloads it on the back edge
-10189880  open  91% layout: tag eligibility tests and recursion over the definition vector branch differently
 1018acd0  open  91% regalloc: t is edi where the original has ebx (the operand cursor takes ebx), the scopes list is spilled, and the profile's cold blocks stand in line. Found on an earlier version (90%, ichxorya): a guessed profile (counts, main loop left unrotated by bi@9.0=0:0:0), speed off, scopes in ecx and depth in eax give the original's head and tail of the loop; the original loads last again only after the dst loop and after the call
 101a59b0  open  91% layout: block order follows the original profile; one extra stack slot and the intrinsic compare chain differ
 101a5d60  open  93% layout: block order and a few register picks follow the original profile

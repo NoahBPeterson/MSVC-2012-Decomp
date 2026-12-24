@@ -15,4 +15,4 @@
 101a85a0  open  84% layout: the original puts the whole peephole after the TLS guard in a cold block
 101add10  open  82% regalloc: the original keeps t in [ebp-4] and gives ebx to dst, edi to the register symbol; Init ignores its last argument (conv dead=3)
 102209b0  open  other: the SSA definition-chain walk and the exception-tuple rewrite sequence are not reproduced
-10220d60  open  regalloc: the original keeps three locals and the constant one in ebx, and keeps the two mask tests apart; the build folds them
+10220d60  open  95% regalloc: with the block order 0..3,5..25,4,26, frame align pad, conv Remove dead=1 and reg t411 ecx only the address of the use count differs, [def*12 + table] in the original, [table + def*12] here

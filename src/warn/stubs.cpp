@@ -4,12 +4,6 @@
 struct tagFUNC;
 struct tagBLOCK;
 
-// @ 0x101ec520 open other: searches for an HRESULT constraint, not byte-exact
-tagBLOCK *__fastcall WarnFindNextHresultConstraint(Tuple *t, Tuple *arg)
-{
-    return 0;
-}
-
 // @ 0x101ec340 open other: finds multiple uses of a symbol, not byte-exact
 int __fastcall WarnFindMultipleUse(Tuple *t, tagSYM *sym, tagTUPLELIST **list)
 {

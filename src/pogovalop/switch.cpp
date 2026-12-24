@@ -31,37 +31,6 @@ struct SwitchData {
 int __cdecl PogoPrint(int, const char *, ...);
 extern char g_1003d060[];
 
-// @ 0x1021c690 open other: the original uses a 64-bit scan with an ebp frame and a stack slot for node counts; the build keeps the counts in registers
-casenode_st *__fastcall PogoSwFrequentCase(casenode_st *a, tagPROBEINFO *info, int mode)
-{
-    (void)info;
-    if (mode != 0)
-        return 0;
-    if (a->field_20 == 2) {
-        PogoSwUnlinkCase(a);
-        return a;
-    }
-    __int64 countNext = 1;
-    for (casenode_st *p = a->next; p; p = p->next) {
-        if (p->field_18 == a->field_18 &&
-            p->field_8 == (__int64)a->field_8 - (__int64)a->field_c + (__int64)a->field_10)
-            ++countNext;
-    }
-    __int64 countPrev = 1;
-    for (casenode_st *p = a->prev; p; p = p->prev) {
-        if (p->field_18 == a->field_18 &&
-            p->field_8 == (__int64)a->field_8 + (__int64)a->field_c)
-            ++countPrev;
-    }
-    if (countNext - countPrev < 3 || countPrev < 0)
-        return 0;
-    casenode_st *copy = (casenode_st *)getmem(0, 0x48);
-    for (int i = 0; i < 0x12; ++i)
-        ((int *)copy)[i] = ((int *)a)[i];
-    a->delta.value = 0;
-    return copy;
-}
-
 // @ 0x1021c190 exact
 void __fastcall PogoSwCombineCase(casenode_st *a, casenode_st *b, int mode)
 {
