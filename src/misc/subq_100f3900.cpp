@@ -254,7 +254,7 @@ static __forceinline initil **AddZeros(initil **link, int count)
     return &(*link)->next;
 }
 
-// @ 0x100f3900 open 92%
+// @ 0x100f3900 open 92% regalloc: whole body with the same calls. With frame align on, conv MscDoInitIl dead=1, AutoWriteLock dead=2,3 and t esi, value edi, global ebx, entry edi forced the frame has the original size; the registers of the short-lived values, the slots and the block order are left. fit did not prove it
 int MscGlobalCtorOpt(tagFUNC *func)
 {
     int unneeded = 0;
