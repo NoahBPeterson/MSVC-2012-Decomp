@@ -1,0 +1,9 @@
+# ItfSummarizeFuncInterf (src/interf/subq_1004f680.cpp): how often each branch of its three inlined helpers is taken. The
+# numbers were measured in the original while it compiled ordinary C++, and then made to add up at every block, as those of
+# the function itself in the marker. One is not the measured one: IsPointer's test for 0xc is taken in 8 of 100 cases
+# instead of almost never. With the measured numbers 0xc and 4 are equally rare, and c2 then tests 4 first in the second
+# loop; the original tests 0xc first in both.
+# bi@1.0=0:0:0 keeps the loop of EntryOf with its test at the top.
+counts ?EntryOf@@YIPAVTuple@@PAUtagFUNC@@@Z entry=1000 fill @1=100000 @2=100000 bi@1.0=0:0:0
+counts ?IsPointer@@YI_NPAUtagSYMBOL@@@Z entry=1000 fill @1=314471 @2=91400 @5=4117 @6=87283 @9=175 @10=87108
+counts ?IsRegister@@YIHPAVTuple@@@Z entry=1000 fill @1=985 @2=1479
