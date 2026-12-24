@@ -273,7 +273,7 @@ static __forceinline bool HasMappedStorage(tagSYMBOL *symbol)
     return symbol->field_54 && symbol->field_54->storage >= 0 && symbol->field_54->storage <= 5;
 }
 
-// @ 0x100a7dd0 open 84% layout: the original was compiled with a profile: it tests kind 1 before the switch, has the early returns and rare parts at the end, and keeps node in edi, the symbol in esi and the address in ebx. Tried: counts for the branches and the switch, those three registers, spill k0 (87% together), /GL. The switch table of the original has holes for impossible kinds.
+// @ 0x100a7dd0 open 84% layout: the original was compiled with a profile: it tests kind 1 before the switch, has the early returns and rare parts at the end, and keeps node in edi, the symbol in esi and the address in ebx. Tried: counts for the branches and the switch, those three registers, spill k0 (87% together), /GL. The switch table of the original has holes for impossible kinds. Also tried: `if (kind == SK_DATA)` before the switch in the source, kind read again at each test, the storage range test through a local: 84% each and further off when forced. Nearest forced start: `counts entry=1000 fill`; with registers and spills searched from there it still differs in many places
 void RdrOpName(tagTUPSTACK **stack, tagNODE *node, tagFUNC *func)
 {
     tagSYMBOL *symbol = node->symbol;
