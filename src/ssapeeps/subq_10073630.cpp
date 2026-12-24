@@ -152,12 +152,20 @@ static __forceinline int IsVector(const TupleType &type)
 }
 
 // The same with the comparisons in place, as the original has it for the load.
-static __forceinline int IsVectorInline(const TupleType &type)
+static __forceinline int IsVectorInline(const TupleType &type, unsigned bits)
 {
-    unsigned bits = type.bits;
     if (bits == g_103e7370.bits || bits == g_103e736c.bits || bits == g_103e7368.bits)
         return 1;
     unsigned base = (bits >> 12) & 0x1f;
+    return base == 12 && SizeOf(type) <= 16 || base == 13 && SizeOf(type) <= 16 || base == 14 && SizeOf(type) <= 16;
+}
+
+// The same for a type whose base type is at hand.
+static __forceinline int IsVectorOf(const TupleType &type, unsigned base)
+{
+    if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c)
+        || TupleType::EquivType(type, g_103e7368))
+        return 1;
     return base == 12 && SizeOf(type) <= 16 || base == 13 && SizeOf(type) <= 16 || base == 14 && SizeOf(type) <= 16;
 }
 
@@ -211,10 +219,11 @@ static __forceinline int IsCopy(Tuple *t)
     return 0;
 }
 
-static __forceinline int IsMemory(Tuple *leaf) { return KindOf(leaf) == 6 || KindOf(leaf) == 2; }
-static __forceinline int IsIndirect(Tuple *leaf) { return KindOf(leaf) == 6; }
+static __forceinline int IsMemory(Tuple *leaf) { return leaf->kind == 6 || leaf->kind == 2; }
+static __forceinline int IsMemory2(Tuple *leaf) { return leaf->kind == 2 || leaf->kind == 6; }
+static __forceinline int IsIndirect(Tuple *leaf) { return leaf->kind == 6; }
 
-// @ 0x10073630 open 87% other: first whole body; about 340 bytes shorter than the original, the block order and registers are not looked at yet
+// @ 0x10073630 open 88% regalloc: whole body; the use looked at is on the stack all through the loop in the original, and the block order is not worked out yet
 int PpSsaIndirLoad(Tuple *t, Tuple **out)
 {
     Tuple *mem = t->src;
@@ -246,47 +255,52 @@ int PpSsaIndirLoad(Tuple *t, Tuple **out)
         if (IsCopy(use) && KindOf(use->dst) == 1 && IsMemory(use->src) && IsIndirect(use->src)
             && Covers(use->src, mem) && SameAddress(use->src, mem) && !(use->src->flags & 0x100)
             && ByteSize(use) <= size && use != t) {
-            const TupleType &type = use->type;
-            int isVector = IsVectorInline(type);
+            unsigned bits = use->type.bits;
+            int isVector = IsVectorInline(use->type, bits);
             const TupleType &loadType = t->get_tupleType();
             if (isVector == IsVector(loadType) && MscCanReplaceMemWithReg(t, t->src, 0, 1)
-                && IsFloat(type) == IsFloat(loadType) && use->dst->reg->offset == 0
-                && PpSsaTupDominatesIndir(use, t, 0, mem) && !PpDstUse(t->src, t)
-                && PpCanPropagateForward(use->dst, use, t) && PpCanPropagateForward(use->src, use, t)) {
-                SSAUSEVEC &vec = State()->uses[use->dst->field_14 >> 2];
-                if (vec.count == 0)
-                    continue;
-                Tuple **copy = vec.uses[0].link;
-                Tuple *dst = t->dst;
-                TupleType(( TyBaseType)dst->type.BaseType(), SizeOf(dst->type), ALIGN_0);
-                if (!MscCanResizeRegisterToSize((*copy)->reg, ByteSize(dst)))
-                    continue;
-                PpSsaTupReplaceSrc(t, t->src, Tuple::Copy(*copy, POOL_0));
-                *out = t;
-                return 1;
+                && ((bits & 0x1f000) == 0x5000) == IsFloat(loadType)) {
+                Tuple *loaded = use->dst;
+                if (loaded->reg->offset == 0
+                    && PpSsaTupDominatesIndir(use, t, 0, mem) && !PpDstUse(t->src, t)
+                    && PpCanPropagateForward(loaded, use, t) && PpCanPropagateForward(use->src, use, t)) {
+                    SSAUSEVEC &vec = State()->uses[use->dst->field_14 >> 2];
+                    if (vec.count == 0)
+                        continue;
+                    Tuple **copy = vec.uses[0].link;
+                    Tuple *dst = t->dst;
+                    TupleType((TyBaseType)dst->type.BaseType(), SizeOf(dst->type), ALIGN_0);
+                    if (!MscCanResizeRegisterToSize((*copy)->reg, ByteSize(dst)))
+                        continue;
+                    PpSsaTupReplaceSrc(t, t->src, Tuple::Copy(*copy, POOL_0));
+                    *out = t;
+                    return 1;
+                }
             }
         }
 
         // An earlier store to the place: use the register it stored.
-        if (IsCopy(use) && KindOf(use->src) == 1 && IsMemory(use->dst) && IsIndirect(use->dst)
-            && link != &use->src && ByteSize(use) <= size) {
-            Tuple *load = t->src;
-            if (MscCanResizeRegisterToSize(use->src->reg, ByteSize(load)) && SameAddress(use->dst, mem)
-                && IsFloat(use->dst->type) == IsFloat(mem->get_tupleType()) && !(use->src->flags & 0x100)) {
-                const TupleType &type = use->type;
-                int isVector = IsVector(type);
-                const TupleType &loadType = t->get_tupleType();
-                if (isVector == IsVector(loadType) && use->src->reg->offset == 0
-                    && MscCanReplaceMemWithReg(t, load, 0, 1) && PpSsaIndir1Covers2(use->dst, load)
-                    && PpSsaTupDominatesIndir(use, t, 0, mem) && !PpDstUse(t->src, t)
-                    && PpCanPropagateForward(use->src, use, t) && PpCanPropagateForward(use->dst, use, t)) {
-                    if (IsFloat(use->type) != IsFloat(loadType))
-                        continue;
-                    // Built and not used; the original calls the constructor too.
-                    TupleType(t->get_tupleTypeBaseType(), t->get_src()->get_tupleTypeSize());
-                    PpSsaTupReplaceSrc(t, t->src, Tuple::Copy(use->src, POOL_0));
-                    *out = t;
-                    return 1;
+        if (IsCopy(use) && use->src->kind == 1) {
+            Tuple *store = use->dst;
+            if (IsMemory2(store) && IsIndirect(store) && link != &use->src && ByteSize(use) <= size) {
+                Tuple *load = t->src;
+                if (MscCanResizeRegisterToSize(use->src->reg, ByteSize(load)) && SameAddress(store, mem)
+                    && IsFloat(store->type) == IsFloat(mem->get_tupleType()) && !(use->src->flags & 0x100)) {
+                    const TupleType &type = use->type;
+                    int isVector = IsVector(type);
+                    const TupleType &loadType = t->get_tupleType();
+                    if (isVector == IsVector(loadType) && use->src->reg->offset == 0
+                        && MscCanReplaceMemWithReg(t, load, 0, 1) && PpSsaIndir1Covers2(store, load)
+                        && PpSsaTupDominatesIndir(use, t, 0, mem) && !PpDstUse(t->src, t)
+                        && PpCanPropagateForward(use->src, use, t) && PpCanPropagateForward(use->dst, use, t)) {
+                        if (IsFloat(use->type) != IsFloat(loadType))
+                            continue;
+                        // Built and not used; the original calls the constructor too.
+                        TupleType(t->get_tupleTypeBaseType(), t->get_src()->get_tupleTypeSize());
+                        PpSsaTupReplaceSrc(t, t->src, Tuple::Copy(use->src, POOL_0));
+                        *out = t;
+                        return 1;
+                    }
                 }
             }
         }
@@ -303,12 +317,15 @@ int PpSsaIndirLoad(Tuple *t, Tuple **out)
             if (!MscCanResizeRegisterToSize(dst->reg, ByteSize(load)) || dst->get_kind() != 1)
                 continue;
             const TupleType &type = use->get_tupleType();
+            unsigned base = type.BaseType();
+            int isFloat = base == TYBASE_FLOAT;
             const TupleType &loadType = t->get_tupleType();
-            if ((type.BaseType() == TYBASE_FLOAT) != (loadType.BaseType() == TYBASE_FLOAT))
+            unsigned loadBase = loadType.BaseType();
+            if (isFloat != (loadBase == TYBASE_FLOAT))
                 continue;
             if (!MscCanReplaceMemWithReg(use, load, dst->reg, 1) || !SameAddress(load, mem))
                 continue;
-            if (IsVector(type) != IsVector(loadType))
+            if (IsVectorOf(type, base) != IsVectorOf(loadType, loadBase))
                 continue;
             if (!PpSsaIndir1Covers2(t->src, load) || PpDstUse(t->src, t)
                 || !PpSsaTupDominatesIndir(t, use, 0, mem)
