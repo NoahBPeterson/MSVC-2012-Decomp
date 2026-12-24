@@ -1,6 +1,7 @@
 // build: ltcg
 // Gives every instruction, label and function its offset in its segment, and adds the padding for alignment
 // (encode.obj).
+#include <intrin.h>
 #include "accessors.h"
 
 CHECKED_READ(line)
@@ -144,7 +145,7 @@ struct tagFUNC {
     int otherLength;                // f4
     SEPCODE *others;                // f8
 };
-enum { FUNC_EH = 0x5a00000 };           // e4
+enum { FUNC_PAGE_PACKED = 0x80000, FUNC_EH = 0x5a00000 };           // e4
 enum { FUNC_COMDAT = 0x40000000 };      // e8
 
 struct DATABUF {
@@ -274,6 +275,13 @@ static __forceinline unsigned IsUnaligned(const tagSYMBOL *symbol)
     return value;
 }
 
+static __forceinline unsigned char IsNotPagePacked(const tagFUNC *func)
+{
+    unsigned char value = ~func->isPagePacked & 1;
+    __assume(value < 2);
+    return value;
+}
+
 // Offsets count from the start of the function's own bytes while the symbols are written later.
 static __forceinline int InBuffer(int offset, const tagSYMBOL *segment)
 {
@@ -282,15 +290,16 @@ static __forceinline int InBuffer(int offset, const tagSYMBOL *segment)
     return offset;
 }
 
-static __forceinline Tuple *InsertPadding(Tuple *t, int size)
+static __forceinline void InsertPadding(Tuple *t, int size, unsigned char flags)
 {
     Tuple *padding = Tuple::MakeInstr(OPALIGN, g_103e7350, Tuple::InsertBefore, t);
+    padding->flags |= flags;
     padding->line = 0;
     padding->size = size;
-    return padding;
 }
 
-// @ 0x1011bd10 open 81%
+#pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
+// @ 0x1011bd10 open 85%
 void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
 {
     int saved78 = func->field_78;
@@ -311,10 +320,11 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
     Tuple *next;
     for (Tuple *t = func->graph->first->first; t; t = next) {
         next = t->next;
-        if (Read_line(t)) {
+        unsigned short line = t->line;
+        if (line) {
             ThreadState *state = &tls_0.state;
             __assume(state != 0);
-            state->sourceLine = Read_line(t) + func->firstLine;
+            state->sourceLine = line + func->firstLine;
         }
 
         switch (t->kind) {
@@ -322,8 +332,9 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
         case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
         case KIND_DATA:
             tls_0.state.line = t->line;
-            if (Read_line(t))
-                tls_0.state.sourceLine = Read_line(t) + func->firstLine;
+            line = t->line;
+            if (line)
+                tls_0.state.sourceLine = line + func->firstLine;
             offset += t->size;
             break;
 
@@ -361,7 +372,7 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
             case OPALIGNTO: {
                 int pad = (t->alignment - offset) & (t->alignment - 1);
                 if (pad && insert)
-                    InsertPadding(t, pad)->flags |= TUPLE_FLAG_2;
+                    InsertPadding(t, pad, TUPLE_FLAG_2);
                 offset += pad;
                 break;
             }
@@ -422,11 +433,17 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
                         out->isComdat = 1;
                         out->isManaged = tls_0.state.isManaged;
                         out->field_14_4 = tls_0.state.compiland->field_394_25;
-                        out->isFree = !func->isPagePacked;
+                        out->isFree = IsNotPagePacked(func);
                     }
                 } else {
-                    offset = MdmAlignFuncStartForHotPatch(offset, segment, func->isPagePacked ? 0 : 1,
-                                                          tls_0.state.isManaged);
+                    int useAlignment;
+                    if (func->ehFlags & FUNC_PAGE_PACKED) {
+                        useAlignment = 0;
+                        _ReadWriteBarrier();    // keeps c2 from computing it without a branch
+                    } else {
+                        useAlignment = 1;
+                    }
+                    offset = MdmAlignFuncStartForHotPatch(offset, segment, useAlignment, tls_0.state.isManaged);
                 }
                 if (!(func->flags & FUNC_COMDAT))
                     offset = MdmAlignFuncStartForHotPatch(offset + out->size, segment, 0, tls_0.state.isManaged);
@@ -461,16 +478,18 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
 
         case KIND_LABEL: {
             int labelKind = t->label->labelKind;
-            int pad = 0;
+            int pad;
             if (IsAligned(t->label) && !IsUnaligned(t->label) && !tls_0.state.isManaged && tls_0.state.field_dd08 &&
                 tls_0.state.field_dcf4 && !FWvmSafe && offset % 16 > 0 && AlignmentWins(t, offset) &&
                 segment == symbol->segment)
                 pad = -offset & 0xf;
             else if (labelKind == 2 && t->next->opcode == OPSWITCH && t->next->type.Size() == 4)
                 pad = -offset & 3;
+            else
+                pad = 0;
             if (pad) {
                 if (insert)
-                    InsertPadding(t, pad);
+                    InsertPadding(t, pad, 0);
                 offset += pad;
             }
             if (savedOffset == -1)
@@ -499,3 +518,4 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
     func->field_78 = saved78;
     func->field_7c = saved7c;
 }
+#pragma optimize("", on)
