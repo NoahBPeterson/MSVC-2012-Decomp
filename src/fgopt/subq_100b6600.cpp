@@ -246,7 +246,7 @@ __declspec(noinline) Tuple *Tuple::FindPrevOpcodeBB(Tuple *t, unsigned long opco
     return 0;
 }
 
-// @ 0x100b6600 open 84%
+// @ 0x100b6600 open 84% regalloc: the original has block in edi, next in ebx, func in ecx and its slot, and changed only in memory; ours gives them other registers. The kind range of a label is tested with two comparisons (jl 0xd, jge 0x5a) that ours joins, and the test for an empty block reads its first tuple again
 int FgFlowOpts(tagFUNC *func)
 {
     int changed = 0;

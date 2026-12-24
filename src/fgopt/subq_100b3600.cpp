@@ -173,7 +173,7 @@ static __forceinline bool IsSpecialLabel(tagSYMBOL *sym)
 {
     int kind = LabelKind(sym);
     if (kind >= 0xd) {
-        _ReadWriteBarrier();
+        _ReadWriteBarrier();        // keeps the two comparisons of the range apart, as the original has them
         if (kind < 0x5a)
             return false;
     }
@@ -237,7 +237,7 @@ static __forceinline tagSYM *ConditionCodes()
     return (tagSYM *)tls_0.registers->conditionCodes;
 }
 
-// @ 0x100b3600 open 89%
+// @ 0x100b3600 open 89% regalloc: the original keeps goBack in ebx, next in edi, t in esi and the thread block in edx, and the frame is 0x28; ours has goBack in memory and 0x24. It also tests kind 0xc before the switch and still has 0xc in the table (a switch steered by the profile). Tried: prio and reg lines for these four, goBack only in the jump case, the end of the round in a function of its own, with no gain
 int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *gb, int *init)
 {
     int changed = 0;
@@ -290,7 +290,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                 }
             }
         } else switch (t->kind) {
-        case 0xc:
+        case 0xc:       // tested above already; the original has it in the table of the switch too
             break;
 
         case 0xf:
