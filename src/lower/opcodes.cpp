@@ -1,91 +1,123 @@
 // Lowering: picking the instruction opcode for a move.
-#include "tuple.h"
+class TupleType {
+public:
+    unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned BaseType() const { return bits >> 12 & 0x1f; }
+    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+};
 
-extern unsigned long Vex_Opcodes[];
-extern __declspec(thread) unsigned char tls_0[0x12000];
+extern const int Vex_Opcodes[];
 
-// The compiler options live behind the pointer in the TLS block at offset 0x850.
-struct VexFlags { char pad[0x364]; unsigned char flags; };
-struct TlsVex { char pad[0x848]; VexFlags *flags; };
+struct MachineOptions {
+    char field_0[0x364];
+    unsigned char useVex;          // 0x364
+};
+struct ThreadState {
+    char field_0[0x848];
+    MachineOptions *options;       // 0x850 of the thread's block
+};
+extern __declspec(thread) ThreadState tls_8;
 
-static unsigned long map_vex(unsigned long op)
+static __forceinline unsigned long MapVex(unsigned long op)
 {
-    TlsVex *t = (TlsVex *)((char *)tls_0 + 8);
-    if (t->flags->flags)
-        return Vex_Opcodes[op];
+    ThreadState *state = &tls_8;
+    __assume(state != 0);
+    if (state->options->useVex)
+        op = Vex_Opcodes[op];
     return op;
 }
 
-// @ 0x10147070 open regalloc: the original keeps the base type in ecx, the operand in eax and the mapped opcode in edx, sharing one vex check at the end; this build keeps the mapped opcode in eax and duplicates the check per case
-unsigned long __fastcall LoMoveOpcode(TupleType type)
+// @ 0x10147070 forced 0,1,2,3,4,5,29,25,26,28,19,20,7,8,21,17,14,15,9,10,22,23,16,18,11,12,13,24/6,27; reg t169 eax
+unsigned long LoMoveOpcode(TupleType type)
 {
-    unsigned long t = type.bits;
     unsigned long op;
-    switch (t >> 12 & 0x1f) {
-    default:
-        return 0x13b;
+    switch (type.BaseType()) {
     case 5:
-        op = (t & 0xfff) == 4 ? 0x159 : 0x154;
+        if (type.Size() == 4)
+            op = 0x159;
+        else
+            op = 0x154;
         break;
     case 12:
-        if ((t & 0xfff) == 0x10)
+        if ((type.bits & 0xfff) == 0x10)
             op = 0x13d;
-        else if ((t & 0xfff) == 8)
+        else if ((type.bits & 0xfff) == 8)
+            op = 0x154;
+        else if ((type.bits & 0xfff) == 4)
+            op = 0x159;
+        else
+            return 0x327;
+        break;
+    case 13:
+        if ((type.bits & 0xfff) == 0x10)
+            op = 0x13c;
+        else if ((type.bits & 0xfff) == 8)
             op = 0x154;
         else
             return 0x326;
         break;
-    case 13:
-        if ((t & 0xfff) == 0x10)
-            op = 0x13c;
-        else if ((t & 0xfff) == 4)
-            op = 0x159;
-        else if ((t & 0xfff) == 8)
+    case 14:
+        if ((type.bits & 0xfff) == 0x10)
+            op = 0x142;
+        else if ((type.bits & 0xfff) == 4)
+            op = 0x13e;
+        else if ((type.bits & 0xfff) == 8)
             op = 0x151;
         else
             return 0x32a;
         break;
-    case 14:
-        if ((t & 0xfff) == 0x10)
-            op = 0x142;
-        else if ((t & 0xfff) == 4)
-            op = 0x13e;
-        else if ((t & 0xfff) == 8)
-            op = 0x154;
-        else
-            return 0x327;
-        break;
     case 15:
-        return (t & 0xfff) == 4 ? 0x13e : 0x151;
-    }
-    return map_vex(op);
-}
-
-// @ 0x10153950 open regalloc: the original uses edx for the opcode and folds the comparisons into 16-bit tests, with part of the switch in the cold area; this build uses eax and a different block order
-unsigned long __fastcall LoUnalignedMoveOpcode(TupleType type)
-{
-    unsigned long t = type.bits;
-    unsigned long op;
-    switch (t >> 12 & 0x1f) {
+        if (type.Size() != 4)
+            op = 0x151;
+        else
+            op = 0x13e;
+        return op;
     default:
         return 0x13b;
-    case 5:
-        return map_vex((t & 0xfff) == 4 ? 0x159 : 0x154);
-    case 12:
-        if ((t & 0xfff) == 0x20)
-            return Vex_Opcodes[0x13d];
-        if ((t & 0xfff) == 4)
-            return 0x159;
-        return (t & 0xfff) == 8 ? map_vex(0x154) : 0x345;
-    case 13:
-        if ((t & 0xfff) == 0x10)
-            return map_vex(0x142);
-        if ((t & 0xfff) == 0x20)
-            return 0x32b;
-        return (t & 0xfff) == 8 ? map_vex(0x154) : 0x344;
-    case 14:
-        return (t & 0xfff) == 0x10 ? 0x15e : 0x154;
-    case 15:
-        return (t & 0xfff) == 8 ? map_vex(0x154) : 0x345;
     }
+    return MapVex(op);
+}
+
+// @ 0x10153950 forced 0,1,2,3,4,5,24,20,21,23,15,17,19,10,11,16,18,22/6,7,8,9,12,14,13; reg t151 eax
+unsigned long LoUnalignedMoveOpcode(TupleType type)
+{
+    unsigned long op;
+    switch (type.BaseType()) {
+    case 5:
+        if (type.Size() == 4)
+            op = 0x159;
+        else
+            op = 0x154;
+        break;
+    case 12:
+        if (type.Size() == 0x20)
+            return 0x345;
+        if ((type.bits & 0xfff) == 4)
+            return 0x159;
+        return (type.bits & 0xfff) != 8 ? 0x15f : 0x154;
+    case 13:
+        if ((type.bits & 0xfff) == 0x10)
+            op = 0x15e;
+        else if ((type.bits & 0xfff) == 8)
+            op = 0x154;
+        else
+            return 0x344;
+        break;
+    case 14:
+        if (type.Size() == 0x20)
+            return 0x32b;
+        op = 0x143;
+        break;
+    case 15:
+        if (type.Size() != 4)
+            op = 0x151;
+        else
+            op = 0x13e;
+        return op;
+    default:
+        return 0x13b;
+    }
+    return MapVex(op);
 }

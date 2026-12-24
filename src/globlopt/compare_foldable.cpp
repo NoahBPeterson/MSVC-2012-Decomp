@@ -28,7 +28,7 @@ static __forceinline int IsOrdering(unsigned char condition)
     return (unsigned char)(condition - 3) <= 3;
 }
 
-// @ 0x101b1760 open 97% regalloc: this build keeps the 1 of the results in esi and shifts a copy of it for the kind test, where the original makes a 1 in edx; the values of both constants go to other registers and stack slots. With explicit `return 1` and `return 0` the kind test is the original's, but limit and the mask 0x1f000 exchange edi and esi and one value stays in a register
+// @ 0x101b1760 forced 0,3,4,5,17,8,31,1,7,9,10,11,12,13,18,19,20,29,30/2~,6,14,15,16~,21,22,23,24,25,26,27,28~; order 8 8 < 3
 int LoptCompareFoldable(Tuple *t, Tuple *limit, Tuple *constant, unsigned long op, unsigned char condition)
 {
     if ((t->type.bits & 0x1f000) == 0x2000 && (t->src->type.bits & 0x1f000) == 0x1000 && IsOrdering(condition))
@@ -39,18 +39,29 @@ int LoptCompareFoldable(Tuple *t, Tuple *limit, Tuple *constant, unsigned long o
             return 1;
         __int64 a = limit->ival;
         __int64 b = constant->ival;
-        __int64 difference = Tuple::FixIval(a - b, limit->type);
+        __int64 difference = a - b;
+        difference = Tuple::FixIval(difference, limit->type);
         if (!IsOrdering(condition))
             return 1;
         // The subtraction may not wrap around.
         if ((limit->type.bits & 0x1f000) == 0x1000) {
-            if (b > 0)
-                return difference < a;
-            return difference > a;
+            if (b > 0) {
+                if (difference < a)
+                    return 1;
+                return 0;
+            }
+            if (difference > a)
+                return 1;
+            return 0;
         }
-        if (b > 0)
-            return (unsigned __int64)difference < (unsigned __int64)a;
-        return (unsigned __int64)difference > (unsigned __int64)a;
+        if (b > 0) {
+            if ((unsigned __int64)difference < (unsigned __int64)a)
+                return 1;
+            return 0;
+        }
+        if ((unsigned __int64)difference > (unsigned __int64)a)
+            return 1;
+        return 0;
     }
     case 0x52e:
         if (limit->ival % constant->ival)

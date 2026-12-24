@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-102234c0  open  other: the original is a 1500-byte loader handling normal, resource-only and search-path loads; reproducing it needs the full VCUtil helper structure and calling conventions.

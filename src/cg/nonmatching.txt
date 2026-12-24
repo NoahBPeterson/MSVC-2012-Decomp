@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10136260  open  85% regalloc: block layout and register reuse in the entry-list walk differ; the cold append path is inline in the build
 10195f40  open  76% layout: the probe check, import guard and profile diagnostic stay in the main body

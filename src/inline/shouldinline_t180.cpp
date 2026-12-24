@@ -72,7 +72,6 @@ class MTDependencyGraph {
 public:
     void MarkCalleesBottomupSafe(tagSYMBOL *symbol);
 };
-extern MTDependencyGraph *g_dependencies;
 
 int PogoAllowInline(tagFUNC *func, Tuple *call, int *decided, int *cold);
 int PogoAlwaysInline(tagSYMBOL *symbol);
@@ -96,14 +95,25 @@ static __forceinline int IsBusy(tagSYMBOL *symbol)
             break;
         entry = entry->next;
     }
-    if (!entry)
-        return 0;
-    int busy = entry->isBusy;
-    __assume(entry != 0);
-    return busy;
+    if (entry)
+        return entry->isBusy;
+    return 0;
 }
 
-// @ 0x1010bc30 open 87% other: whole body, not tuned yet: registers and block order
+static __forceinline tagFUNC *CurrentFunc()
+{
+    TLSSTATE *state = &tls_0;
+    __assume(state != 0);
+    return state->func;
+}
+static __forceinline bool PogoIs(int n)
+{
+    TLSSTATE *state = &tls_0;
+    __assume(state != 0);
+    return state->pogo == n;
+}
+
+// @ 0x1010bc30 forced 0,1,3,4,5,7,8,10,11,13,14,15,16,17,18,30,32,35,36,38,39,41,42,43,44,48,49,45,46,47,25,9,6,12/2,19,20,21,22,23,24,26,27,28,29,31,33,34,37~,40; conv ?MarkCalleesBottomupSafe@MTDependencyGraph@@QAEXPAUtagSYMBOL@@@Z dead=0; conv ?InlBadCandidate@@YIHPAUtagCALLGRAPHNODE@@PAVTuple@@HPAUtagFUNC@@@Z dead=3; reg _target$1 esi; reg t553 ecx; reg _depth$1 edx
 int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, int limit, long size,
                           unsigned char flag, __int64)
 {
@@ -115,21 +125,21 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
         node = callee->node;
         ((MTDependencyGraph *)0)->MarkCalleesBottomupSafe(callee);
     }
-    if (tls_0.func && (tls_0.func->flags & 0x8000000))
+    if (CurrentFunc() && (CurrentFunc()->flags & 0x8000000))
         return 1;
-    if (tls_0.pogo) {
-        if (tls_0.pogo == 1)
+    if (!PogoIs(0)) {
+        if (PogoIs(1))
             return 1;
         int cold = 0;
         int decided;
         if (PogoAllowInline(func, call, &decided, &cold)) {
-            candidate->isCold = cold;
+            candidate->isCold |= cold;
             if (!decided) {
                 if (!node)
                     return 1;
                 if (!InlBadCandidate(node, candidate->call, candidate->field_1c_2, func))
                     return 1;
-                PogoPrint(0x7f, "INL:\t!!! InlBadCandidate said not to inline %s into %s\n", callee->name,
+                PogoPrint(0x7f, "INL:\t!!! InlBadCandidate said not to inline %s into %s", callee->name,
                           func->symbol->name);
                 return 0;
             }
@@ -151,17 +161,14 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
         if (below > 0x10 || below > limit)
             return 0;
     }
-    int always = callee->flags & 0x2000;
-    if (!always && depth > limit && limit != 0xff)
+    if (!(callee->flags & 0x2000) && depth > limit && limit != 0xff)
         return 0;
-    if (always)
+    if (callee->flags & 0x2000)
         return 1;
     if ((callee->bits & 0x400) && !InlCanInlineDllImport(callee, 1))
         return 0;
     if (node) {
-        if (tls_0.inlinedSize > 70000)
-            return 0;
-        if (!InlCallGraphDecision(node, candidate, func, flag))
+        if (tls_0.inlinedSize > 70000 || !InlCallGraphDecision(node, candidate, func, flag))
             return 0;
         return 1;
     }

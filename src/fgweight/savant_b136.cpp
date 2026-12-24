@@ -107,14 +107,22 @@ struct tagSYM {
     Tuple *field_18;                                    // 0x18
 };
 
+// The value of an integer constant, 64 bits wide; the original also copies the half it does not use.
+static __forceinline __int64 IntValue(Tuple *t)
+{
+    __int64 value = *(__int64 *)&t->field_28;
+    return value;
+}
+
 // Lowers an overflow-checking intrinsic: the check turns into a compare and a
 // conditional set on the operands' tuple, with the result in a register.
-// @ 0x10150ff0 open 83% frame: the original 8-aligns its frame (and esp,-8) and keeps instr, reg and tmp in stack slots; ours keeps them in registers and spills less.
+// @ 0x10150ff0 forced frame align on; reg s395 eax
 Tuple *__fastcall CgiOverflowCheck(Tuple *instr, Tuple **const args)
 {
     TupleType type = instr->type;
     Tuple *tmp = LoMakeTmpVarReg(type);
-    Tuple *t = Tuple::MakeBinary(args[2]->field_28, type, tmp, args[0], args[1], Tuple::InsertBefore, instr);
+    // args[2] is the opcode as an integer constant.
+    Tuple *t = Tuple::MakeBinary((unsigned long)IntValue(args[2]), type, tmp, args[0], args[1], Tuple::InsertBefore, instr);
     if (type.BaseType() == 2 && t->opcode == 0x52e)
         t->opcode = MapOpcode(0x163);
     Tuple *lowered = LoLowerTuple(t);
@@ -123,12 +131,13 @@ Tuple *__fastcall CgiOverflowCheck(Tuple *instr, Tuple **const args)
     reg->sym->field_18 = lowered;
     Tuple *tmp2 = LoMakeTmpVarReg(type);
     Tuple *u = Tuple::MakeUnary(0x13b, type, tmp2, Tuple::MakeIntConst(type, -1), Tuple::InsertBefore, instr);
-    Tuple *v = Tuple::MakeBinary(lowered->opcode == 3 ? 0x24 : 0x22, type, tmp, tmp2, reg, Tuple::InsertBefore, instr);
-    Tuple::AppendSrc(v, tmp2);
-    return Tuple::MakeUnary(0x13b, type, instr->dst, tmp2, Tuple::InsertBefore, instr);
+    unsigned long setOp = lowered->opcode == 3 ? 0x24 : 0x22;
+    Tuple *v = Tuple::MakeBinary(setOp, type, tmp, tmp2, reg, Tuple::InsertBefore, instr);
+    Tuple::AppendSrc(v, tmp);
+    return Tuple::MakeUnary(0x13b, type, instr->dst, tmp, Tuple::InsertBefore, instr);
 }
 
-// @ 0x10065550 open 86% regalloc: the original keeps the TLS base in ecx, block->number spilled at [ebp-18] and the block in esi, with the loop body laid out after the return; ours orders the test the other way and uses one local less (no dead store of arc).
+// @ 0x10065550 forced 0,1,2,3,6,7,8,9,10,14,20,15,18,17,19,4,5,16,21,22,23,24,25,26,27,11,12,13; counts entry=100000 fill; speed off; prio _a$1 last
 void __fastcall WGIdentifyBackArcs(tagFUNC *func)
 {
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
@@ -142,19 +151,17 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
                     do {
                         if (arc->source->number >= block->number) {
                             tls_dc74[arc->id] = block->field_ac;
+                            tagARC *a = arc;
                             found = 1;
-                            tagBLOCK **p = &arc->destination;
-                            if ((*p)->outgoing) {
-                                do {
-                                    if ((*p)->outgoing->nextOut)
-                                        break;
-                                    if (!arc->source->incoming || arc->source->incoming->nextIn)
-                                        break;
-                                    tls_dc74[arc->id] = block->field_ac;
-                                    if ((*p)->outgoing == arc)
-                                        break;
-                                    p = &(*p)->outgoing->destination;
-                                } while ((*p)->outgoing);
+                            while (a->destination->outgoing) {
+                                if (a->destination->outgoing->nextOut)
+                                    break;
+                                if (!a->source->incoming || a->source->incoming->nextIn)
+                                    break;
+                                tls_dc74[a->id] = block->field_ac;
+                                a = a->destination->outgoing;
+                                if (a == arc)
+                                    break;
                             }
                         }
                         arc = arc->nextIn;
