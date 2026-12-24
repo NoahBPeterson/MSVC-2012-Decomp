@@ -4,7 +4,6 @@
 100541f0  open  81%
 10055470  open  86% regalloc: the TLS base is recomputed per access and the map search keeps its index in eax; the frame is 4 bytes short of the original
 10055b00  open  90% regalloc: t is edi where the original has edx, len is esi where it has edi, and the profile's cold blocks stand in line
-100561f0  open  87% layout: loop placement and cold paths in the inlined sparse copies
 1006f7d0  open  86% regalloc: the symbol walk is laid out in a different order, shared tails are not merged and the frame is 8 bytes too big
 1006fe90  open  82%
 100a42e0  open  67% regalloc: sparse-set and value-table accesses spill differently, and the switch is a compare tree here where the original has a jump table
