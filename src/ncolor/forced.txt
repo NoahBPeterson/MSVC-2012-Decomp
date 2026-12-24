@@ -163,5 +163,5 @@ ncolor/transfer.cpp  ?NColBuildTransferSpillCodeList@@YIPAUtagNCOLTRANSFERSPILL@
 ncolor/inherit.cpp  ?NColInheritTrace@@YIXHH@Z  10222230  frame align pad
 ncolor/physreg.cpp  ?NColMakePhysregAvail@@YIPAUtagSYM@@PAU1@PAUtagNCOLREGION@@PAUtagBV@@@Z  10222350  reg t240 ecx
 ncolor/merges.cpp  ?NColMergeTraces@@YIXHH@Z  102223e0  frame align pad
-ncolor/select.cpp  ?NColSelectPhysregToMakeAvail@@YIPAUtagSYM@@PAU1@IIPAUtagBV@@PAI@Z  10222580  spill _stop$1#2; order 0 20 < 22 < 19
+ncolor/select.cpp  ?NColSelectPhysregToMakeAvail@@YIPAUtagSYM@@PAU1@IIPAUtagBV@@PAI@Z  10222580  spill stop#2; order 0 20 < 22 < 19
 ncolor/splitregion.cpp  ?NColSplitRegion@@YIPAUtagNCOLREGION@@PAU1@I@Z  10222880  spill t437#2
