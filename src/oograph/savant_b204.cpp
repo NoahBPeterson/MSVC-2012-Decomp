@@ -164,9 +164,25 @@ struct tagSYMFUNC {
     signed char field_55;           // +0x55
     char field_56[2];
 };
-extern __declspec(thread) tagSYMFUNC *tls_dccc;
+// The thread's state. The link of this file gives the variable the offset 0xa0, so the struct starts there and the
+// padding puts the member where the original has it.
+struct ThreadState {
+    char field_a0[0xdccc - 0xa0];
+    tagSYMFUNC *field_dccc;         // +0xdccc
+};
+extern __declspec(thread) ThreadState tls_a0;
 
-// @ 0x100a28c0 open 84% frame: the original pads its frame by 4 (push ecx) so every return gets its own epilogue where ours merges them into one tail; the profile also puts several compare tails and the 0xd case out of line
+// Small accessors that check their pointer (an __assume in the release build).
+static __forceinline long OffsetOf(tagSYMBOL *s) { __assume(s != 0); return s->offset; }
+static __forceinline unsigned long OffsetFromRoot(tagSYM *s)
+{
+    if (s->storage == 4 || s->storage == 5)
+        return s->offset + OffsetOf(s->root->symbol);
+    return s->offset + s->root->field_2c;
+}
+static __forceinline int HasStorage6(tagSYM *s) { int is = s->storage == 6; __assume(s != 0); return is; }
+
+// @ 0x100a28c0 forced 0,54,1,61,2,4,6,9,10,11,12,13,14,18,20,23,29,32,55,56,53,60,57,59,5,58,3,15,16,17,30,31,33,37,38,41,42,45,46,48,49,51,52,34,35,36,43,44,50,39,40,47,19,21/7,8,28,22,24,25,26,27
 int __fastcall SymCmpSym(tagSYM *a, tagSYM *b)
 {
     if (a == b)
@@ -193,7 +209,8 @@ int __fastcall SymCmpSym(tagSYM *a, tagSYM *b)
         return a->size >= b->size ? 1 : -1;
     if (!a->type.IsCompatibleWith(b->type))
         return a->type.bits >= b->type.bits ? 1 : -1;
-    if ((b->storage == 6) != (a->storage == 6))
+    int regA = HasStorage6(a);
+    if (regA != (b->storage == 6))
         return a->storage == 6 ? -1 : 1;
     if (a->storage == 6) {
         if (!a->offset || !b->offset)
@@ -205,15 +222,9 @@ int __fastcall SymCmpSym(tagSYM *a, tagSYM *b)
     if ((a->storage == 4 || a->storage == 5 || a->storage == 3) && (a->root->flags_9 & 0x20) &&
         (b->storage == 4 || b->storage == 5 || b->storage == 3 || b->storage == 6) && (b->root->flags_9 & 0x20)) {
         unsigned long ao, bo;
-        if (a->storage == 4 || a->storage == 5)
-            ao = a->offset + a->root->symbol->offset;
-        else
-            ao = a->offset + a->root->field_2c;
-        if (b->storage == 4 || b->storage == 5)
-            bo = b->offset + b->root->symbol->offset;
-        else
-            bo = b->offset + b->root->field_2c;
-        tagSYMFUNC *func = tls_dccc;
+        ao = OffsetFromRoot(a);
+        bo = OffsetFromRoot(b);
+        tagSYMFUNC *func = tls_a0.field_dccc;
         ao += a->storage == 5 ? func->field_55 : func->field_54;
         bo += b->storage == 5 ? func->field_55 : func->field_54;
         if (ao == bo)
@@ -222,9 +233,9 @@ int __fastcall SymCmpSym(tagSYM *a, tagSYM *b)
     }
     if (a->offset != b->offset)
         return a->offset >= b->offset ? 1 : -1;
-    if ((unsigned long)a->root->symbol->field_28 == (unsigned long)b->root->symbol->field_28)
-        return 0;
-    return (unsigned long)a->root->symbol->field_28 >= (unsigned long)b->root->symbol->field_28 ? 1 : -1;
+    if (a->root->symbol->field_28 != b->root->symbol->field_28)
+        return (unsigned long)a->root->symbol->field_28 >= (unsigned long)b->root->symbol->field_28 ? 1 : -1;
+    return 0;
 }
 
 void Tuple::InsertBefore(Tuple *where, Tuple *t)
