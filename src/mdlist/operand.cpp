@@ -22,14 +22,14 @@ template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Msdos;
 extern const char *const RegName[];
-// Thread state starts at 0x190 in this link.
+// Thread state starts at 0x1a0 in this link.
 struct ListState {
-    char field_190[0x98a0 - 0x190];
+    char field_1a0[0x98a0 - 0x1a0];
     int column;
     char field_98a4[0x113f4 - 0x98a4];
     RegisterInfo *registers;
 };
-extern __declspec(thread) ListState tls_190;
+extern __declspec(thread) ListState tls_1a0;
 extern TupleType g_103e7370, g_103e736c, g_103e7368;
 extern const char g_1003f1c4[];
 extern const char g_1003f184[];
@@ -54,25 +54,10 @@ extern const char g_1003f1a0[];
 __declspec(noinline) void MdPrintOffset(long off, int)
 {
     if (off)
-        tls_190.column += LiPrint(g_1003f1a0, off);
+        tls_1a0.column += LiPrint(g_1003f1a0, off);
 }
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
-// Reduced from code.obj's function: the caller only depends on it storing through `offset` without keeping the address.
-__declspec(noinline) tagSYM *get_local_base_reg(Tuple *t, long *offset)
-{
-    tagSYM *sym;
-    long value = 0;
-    if (t->opcode == 0x4fc) {
-        sym = t->sym;
-    } else {
-        sym = t->indirectSym;
-        value = t->field_38;
-    }
-    value += sym->offset;
-    if (offset)
-        *offset = value;
-    return sym->base;
-}
+tagSYM *get_local_base_reg(Tuple *, long *);
 
 static __forceinline bool shortVector(const TupleType &type)
 {
@@ -84,9 +69,9 @@ static __forceinline bool shortVector(const TupleType &type)
 
 static __forceinline void printOffsetPrefix()
 {
-    tls_190.column += LiPrint(g_1003f188);
+    tls_1a0.column += LiPrint(g_1003f188);
     if (Msdos.value)
-        tls_190.column += LiPrint(g_10028680);
+        tls_1a0.column += LiPrint(g_10028680);
 }
 
 static __forceinline unsigned indexNumber(Tuple *index)
@@ -96,10 +81,8 @@ static __forceinline unsigned indexNumber(Tuple *index)
     if (TupleType::EquivType(type, g_103e7370) ||
         TupleType::EquivType(type, g_103e736c) ||
         TupleType::EquivType(type, g_103e7368) || shortVector(type))
-        ;
-    else
-        reg = reg->base;
-    return reg->reg;
+        return reg->reg;
+    return reg->base->reg;
 }
 
 static __forceinline void printScale(Tuple *o, int &column)
@@ -119,7 +102,6 @@ static __forceinline void finishAddress(Tuple *o, long offset, int n, int &colum
 }
 
 // @ 0x10252030 layout
-// Still open in truth, at 84%: regalloc: with frame align pad+callee, reg _value$1 ecx and reg _column$2 edi forced the build has the original's 1772 bytes; left are the column address (add edi, 0x98a0 where the original has lea edi, [eax+0x98a0]; __assume, a block pointer and copyprop off did not give it) and with it which copy of the common tail stays. check.py wrongly says layout: it stops at the first unused entry of the jump table
 void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
 {
     int *column;
@@ -128,20 +110,20 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
     case 0x4fb: {
         tagSYM *reg = o->reg;
         unsigned number = reg->reg;
-        if (tls_190.registers[number].type.BaseType() == 5 ||
-            (tls_190.registers[number].type.BaseType() == 12 && ((unsigned short)tls_190.registers[number].type.bits & 0xfff) <= 16) ||
-            (tls_190.registers[number].type.BaseType() == 13 && ((unsigned short)tls_190.registers[number].type.bits & 0xfff) <= 16) ||
-            (tls_190.registers[number].type.BaseType() == 14 && ((unsigned short)tls_190.registers[number].type.bits & 0xfff) <= 16))
+        if (tls_1a0.registers[number].type.BaseType() == 5 ||
+            (tls_1a0.registers[number].type.BaseType() == 12 && ((unsigned short)tls_1a0.registers[number].type.bits & 0xfff) <= 16) ||
+            (tls_1a0.registers[number].type.BaseType() == 13 && ((unsigned short)tls_1a0.registers[number].type.bits & 0xfff) <= 16) ||
+            (tls_1a0.registers[number].type.BaseType() == 14 && ((unsigned short)tls_1a0.registers[number].type.bits & 0xfff) <= 16))
             number = MscGetCorrespondingXMMRegister(reg, 0)->reg;
-        tls_190.column += LiPrint(RegName[number]);
+        tls_1a0.column += LiPrint(RegName[number]);
         break;
     }
     case 0x4f7:
         if (((unsigned short)o->type.bits & 0xfff) == 8 && t->opcode == 0x13b &&
             t->dst->opcode == 0x4fb && t->src == o)
-            tls_190.column += LiPrint(g_1003a660, o->field_28, o->field_2c);
+            tls_1a0.column += LiPrint(g_1003a660, o->field_28, o->field_2c);
         else
-            tls_190.column += LiPrint(g_1003f1c4, o->field_28);
+            tls_1a0.column += LiPrint(g_1003f1c4, o->field_28);
         break;
     case 0x504:
         if (o->indirectSym) {
@@ -149,12 +131,12 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
             MdPrintOffset(o->field_38, n);
         } else {
             if (!(o->operandFlags & 0x1c00))
-                tls_190.column += LiPrint(g_1003f184);
+                tls_1a0.column += LiPrint(g_1003f184);
             Tuple *value = o->src;
             if (!value)
-                tls_190.column += LiPrint(g_1003f1c4, o->field_38);
+                tls_1a0.column += LiPrint(g_1003f1c4, o->field_38);
             else
-                tls_190.column += LiPrint(g_1003a660, value->field_28, value->field_2c);
+                tls_1a0.column += LiPrint(g_1003a660, value->field_28, value->field_2c);
         }
         break;
     case 0x4fd:
@@ -168,7 +150,7 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
         if (o->indirectSym)
             LiPrintBeSym(o->indirectSym);
         else
-            tls_190.column += LiPrint(g_100188ec);
+            tls_1a0.column += LiPrint(g_100188ec);
         MdPrintOffset(o->field_38, n);
         break;
     case 0x505:
@@ -181,7 +163,7 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
     case 0x4ff:
     case 0x501: {
         LiPrintBeSym(o->indirectSym);
-        column = &tls_190.column;
+        column = &tls_1a0.column;
         *column += LiPrint(g_1002bb38);
         if (o->opcode == 0x4ff) {
             *column += LiPrint(g_10028320, RegName[o->src->reg->base->reg]);
@@ -195,7 +177,7 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
     }
     case 0x4fe: {
         LiPrintBeSym(o->indirectSym);
-        column = &tls_190.column;
+        column = &tls_1a0.column;
         *column += LiPrint(g_1003f194, RegName[o->src->reg->base->reg]);
         finishAddress(o, o->field_38, n, *column);
         break;
@@ -204,30 +186,30 @@ void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
         long offset;
         tagSYM *base = get_local_base_reg(o, &offset);
         LiPrintBeSym(o->indirectSym);
-        column = &tls_190.column;
+        column = &tls_1a0.column;
         *column += LiPrint(g_1002bb38);
         *column += LiPrint(g_10028320, RegName[base->reg]);
-        long displacement = offset - o->indirectSym->offset;
+        offset -= o->indirectSym->offset;
         *column += LiPrint(g_1003f190, RegName[indexNumber(o->dst)]);
         printScale(o, *column);
-        finishAddress(o, displacement, n, *column);
+        finishAddress(o, offset, n, *column);
         break;
     }
     case 0x4fc: {
         long offset;
         tagSYM *base = get_local_base_reg(o, &offset);
         LiPrintBeSym(o->sym);
-        tls_190.column += LiPrint(g_1002bb38);
-        tls_190.column += LiPrint(g_10028320, RegName[base->reg]);
+        tls_1a0.column += LiPrint(g_1002bb38);
+        tls_1a0.column += LiPrint(g_10028320, RegName[base->reg]);
         MdPrintOffset(offset - o->sym->base->offset, n);
-        tls_190.column += LiPrint(g_1002bb3c);
+        tls_1a0.column += LiPrint(g_1002bb3c);
         break;
     }
     case 0x508:
         if (o->field_38)
-            tls_190.column += LiPrint(g_1003f198, o->field_38);
+            tls_1a0.column += LiPrint(g_1003f198, o->field_38);
         else
-            tls_190.column += LiPrint(g_100188ec);
+            tls_1a0.column += LiPrint(g_100188ec);
         break;
     default:
         // Only operand opcodes have entries in the dispatch table.

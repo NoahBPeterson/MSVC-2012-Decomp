@@ -1,65 +1,62 @@
-// Counting actual addresses at a call site and the point-to-inline candidate test.
-#include "fleet/tuple_s012.h"
+// Counting the arguments of a call that are addresses or constants, which can be put in place of the inlinee's formals.
+#include "inl_b226.h"
 
 struct tagFUNC {
-    char pad_0[0xe4];
-    int flags_e4;
+    int field_0;
+    tagSYMBOL *result;                                  // 0x04  the formal for a returned structure
+    char field_8[0xdc];
+    unsigned flags;                                     // 0xe4
 };
-struct tagSYMBOL {};
-
-struct TlsCounters {
-    char pad_1073c[0x1073c];
-    int state;
+struct tagSYMBOL {
+    char field_0[0x20];
+    unsigned flags;
 };
-extern __declspec(thread) TlsCounters tls_1073c;
-
-struct TlsFlags {
-    char pad_123f4[0x123f4];
-    int flag;
+struct TLSSTATE {
+    char field_0[0x123f4];
+    int linkTime;
 };
-extern __declspec(thread) TlsFlags tls_123f4;
+extern __declspec(thread) TLSSTATE tls_0;
 
-extern void *__fastcall SSGetBESym(void *p);
-extern int __fastcall UsesMBArg(Tuple *t);
-extern void __fastcall p2type(void *out, int op, int a, void *b);
-extern int __fastcall MscHasStructParam(void *p, void *t);
-extern int __fastcall IsCompatibleWith(void *p, void *t);
-extern int __fastcall InlBadSegmentCrossing(void *sym, void *be);
+tagSYM *SSGetBESym(tagSYMBOL *symbol);
 
-// @ 0x10095a00 open layout: profiled cold blocks and the base-block scan do not match byte-exactly
-int __fastcall NumActualAddresses(tagFUNC *f, Tuple *t, Tuple *end)
+// @ 0x10095a00 forced 0,3,8,10,11,12,15,16,17,26,27~,34,32,31,13,14,2,28,30,25~,4,5,6,7,22,23,24,19,20,9,1,18,21/29,33; counts entry=1000 bi@9.0=0:0:0 bi@65.0=0:0:0 fill; speed off; reg _arg$2 eax; reg _arg$3 eax
+int NumActualAddresses(tagFUNC *func, Tuple *entry, Tuple *call)
 {
     int count = 0;
-    if (f->flags_e4 & 0x40)
+    if (func->flags & 0x40)
         return 0;
-    Tuple *d = *(Tuple **)((char *)f + 4);
-    Tuple *e = *(Tuple **)((char *)end + 0x30);
-    if (!d)
-        d = *(Tuple **)((char *)e + 4);
-    Tuple *s = *(Tuple **)((char *)t + 0x2c);
-    while (d) {
-        unsigned char k = d->kind;
-        if (((1u << (k & 0x1f)) & 6) != 0) {
-            Tuple *inner = *(Tuple **)((char *)d + 0x24);
-            inner = inner ? *(Tuple **)((char *)inner + 0x18) : 0;
-            if (inner) {
-                if (*(int *)((char *)inner + 8) == 0x50d) {
-                    Tuple *ee = *(Tuple **)((char *)inner + 0x30);
-                    if (((1u << (ee->kind & 0x1f)) & 0x18) != 0 || ee->kind == 7) {
-                        count++;
-                        *(void **)((char *)s + 0x24) = ee;
-                    }
-                } else if (*(int *)((char *)inner + 8) == 0x524 && tls_123f4.flag) {
-                    count++;
-                    *(void **)((char *)s + 0x24) = inner;
-                }
+    tagSYMBOL *result = func->result;
+    Tuple *arg = call->src;
+    if (result) {
+        for (arg = arg->next; arg; arg = arg->next) {
+            if (IsReg(arg) && Read_def(Read_sym(arg))) {
+                Tuple *def = Read_def(Read_sym(arg));
+                if (def->opcode == OP_ASSIGN || def->opcode == OP_LDOBJ)
+                    break;
             }
         }
-        d = d->next;
+        Tuple *actual = arg->sym->def->src;
+        if (actual->kind == KIND_ADDR)
+            SSGetBESym(result)->actual = actual;
+        arg = arg->next;
+    } else {
+        arg = arg->next;
+    }
+    for (Tuple *formal = entry->formals; arg; arg = arg->next) {
+        if (((1 << arg->kind) & 6) && arg->sym->def) {
+            Tuple *def = arg->sym->def;
+            if (def->opcode == OP_ASSIGN || def->opcode == OP_LDOBJ) {
+                Tuple *actual = def->src;
+                if ((((1 << actual->kind) & 0x18) || actual->kind == KIND_CONST) &&
+                    !(tls_0.linkTime && actual->kind == KIND_DATA_ADDR && (actual->symbol->flags & 0x40))) {
+                    count++;
+                    formal->sym->actual = actual;
+                } else {
+                    formal->sym->actual = 0;
+                }
+                formal = formal->next;
+            }
+        }
     }
     return count;
 }
-
-int __fastcall NumCanSubstituteActualAddresses(Tuple *t, int n);
-
-int __fastcall InlCallTupleIsPtInlCandidate(Tuple *t, tagFUNC *f, tagSYMBOL *sym, int flag);

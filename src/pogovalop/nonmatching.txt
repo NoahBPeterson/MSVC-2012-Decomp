@@ -1,7 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1021ad20  open  other: the original analyses a virtual-call probe and its target tuple
 1021b300  open  88% regalloc: argument and result spans differ
-1021be70  open  other: the original prunes redundant value probes from a function
-1021c270  open  other: the original expands all switch probes of a function with an ebp frame
 1021cde0  open  other: the original builds a case tree from a templated profile with a 1796-byte body
 1021d5f0  open  82% regalloc: with frame align on, layout 0,1,...,17, reg count ecx and reg state eax only one thing differs: the original copies tls_107c0 to a second register (mov ecx, eax) for the first store

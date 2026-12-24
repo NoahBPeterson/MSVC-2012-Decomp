@@ -1,10 +1,7 @@
 // build: ltcg
-// @ 0x101cd6c0 open 94% schedule: the edge argument is not loaded into ecx at the top, and the callee-edge loop is entered by a jump to its test (a counts line keeps the test on top but stops the vector members from inlining)
+// @ 0x101cd6c0 forced counts entry=0 bi@21.0=0:0:0 bi@53.0=0:0:0 fill; speed off; prio node last; prio edge last; reg edge ecx; reg this edi
 // RestrictSolver::PropagateToCaller from ip-restrict.obj: when a node's restrictness edges change, queue the node
 // and its valid real callees for the bottom-up pass.
-#include "pool.h"
-#include <vector>
-
 struct tagCALLGRAPHEDGE;
 
 namespace InterProceduralRestrictAnalysis {
@@ -14,8 +11,15 @@ public:
 };
 }
 
-typedef std::vector<InterProceduralRestrictAnalysis::RestrictToRestrictDependencyEdge *,
-    UTCPoolAllocator<45, InterProceduralRestrictAnalysis::RestrictToRestrictDependencyEdge *> > DependencyList;
+// std::vector<RestrictToRestrictDependencyEdge *, UTCPoolAllocator<45, ...> >. Its members are written here as
+// __forceinline ones: with the counts line of the marker the inliner leaves the library's own as calls.
+struct DependencyList {
+    typedef InterProceduralRestrictAnalysis::RestrictToRestrictDependencyEdge **iterator;
+    iterator first, last, end_of_storage;
+    __forceinline iterator begin() { return first; }
+    __forceinline iterator end() { return last; }
+    __forceinline bool empty() const { return first == last; }
+};
 struct RestrictInfo {
     char field_0[0x14];
     DependencyList *dependencies;                   // +0x14

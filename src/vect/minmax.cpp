@@ -3,9 +3,32 @@
 // pop ebp` epilogues copied into each exit.
 #include "vect.h"
 
+// The body stands here (it counts in subscript.cpp) because the link then knows that it does not keep the address it is
+// given: sub1 and sub2 may live in registers after the calls.
+struct VectSym {
+    char field_0[0x18];
+    Tuple *field_18;
+};
+
+__declspec(noinline) Tuple *__fastcall VECT_GetSubscriptedMemref(Tuple *t, Subscript *&sub)
+{
+    if (((1 << t->kind) & 6) != 0) {
+        VectSym *sym = (VectSym *)t->sym;
+        Tuple *m = sym->field_18;
+        if (m && m->opcode == 0x512) {
+            Subscript *s = (Subscript *)m->field_14;
+            m = m->src;
+            sub = s;
+            return m;
+        }
+    }
+    sub = 0;
+    return t;
+}
+
 // The two memory references and their subscript lists are separate locals (VECT_GetSubscriptedMemref returns the
 // reference and sets a Subscript pointer; VECT_MatchLeafs takes both): the frame is the original's 0x20 bytes.
-// @ 0x101eae00 open 95% other: with frame align pad 5 lines differ: after the first match the original loads sub2 into eax ahead of the branch both ways use it on, and pushes eax; here each way pushes it from memory. A named copy (one, or one per way) does not give it
+// @ 0x101eae00 forced frame align pad
 bool __fastcall VECT_TryCreateMinMaxStmt(Tuple *t, QuestionInfo &b, Tuple *extra)
 {
     unsigned char op = b.field_28;

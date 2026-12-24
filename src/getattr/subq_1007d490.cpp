@@ -1,142 +1,218 @@
-// @ 0x1007d490 open 46%
-// Reading a node's primitive type record from the IL stream and turning it into a c2 type (getattr.obj).
+// build: /O2 /GS /Zc:wchar_t-
+// Reading a node's type record from the IL stream and turning it into a type of the compiler (getattr.obj).
 
 struct tagFUNC;
-struct tagSYMBOL;
-struct tagNODE;
 
 struct tagILMAP {
-    unsigned char *cursor;          // 0x00
+    unsigned char *cursor;
 };
 
+enum TyBaseType { TyPointer = 3, TyStruct5 = 5, TyStruct6 = 6, TyStruct7 = 7 };
+enum TyFEAlign { DefaultAlign = 0 };
+
+class TupleType {
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+    friend TupleType p2type(unsigned, unsigned long, unsigned short, unsigned short);
+public:
+    unsigned bits;
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned BaseType() const { return bits >> 12 & 0x1f; }
+};
+
+// What Init does, in line.
+static __forceinline unsigned Pack(unsigned base, unsigned short size)
+{
+    return (size & 0xfff) | (base & 0x1f) << 12;
+}
+
 struct tagNODE {
-    unsigned op;                    // 0x00
-    unsigned ty;                    // 0x04
+    unsigned op;
+    TupleType type;
     unsigned size;                  // 0x08
-    unsigned short fl;              // 0x0c
-    unsigned short pad_e;
-    unsigned field_10;              // 0x10
-    unsigned char pad_14[0x30 - 0x14];
+    unsigned short flags;           // 0x0c
+    unsigned structSize;            // 0x10
+    char field_14[0x30 - 0x14];
     unsigned char align;            // 0x30
 };
 
+struct TypeBits {
+    unsigned size : 12;
+    unsigned base : 5;
+    unsigned rest : 15;
+};
+
+struct Module {
+    char field_0[0x354];
+    int hasTypeIndex;               // 0x354: the record is followed by a type index
+    char field_358[0x398 - 0x358];
+    unsigned flags398;              // 2: managed types are kept
+};
+
+extern __declspec(thread) Module *tls_850;
+extern __declspec(thread) TypeBits tls_dca0, tls_dca4;                  // the pointer and the reference type
+extern __declspec(thread) int tls_12404, tls_1240c, tls_12414;          // which kinds of managed types were seen
+extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
+extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
 extern unsigned short Expdat_nodeattrib[];
-extern int AlignmentInfo;
-extern int FWvmMgdTypesUsed;
-extern int FWvmAlignedTypesUsed;
-extern int FWvmNonNativePtrUsed;
 
-unsigned __int64 __fastcall loread(tagILMAP *);
-void __fastcall tiskip(tagILMAP *);
-void __fastcall ParsePackLength(tagILMAP *, int, int, int *);
-void __fastcall Init(int *, unsigned, unsigned);
+long loread(tagILMAP *);
+void tiskip(tagILMAP *);
+TupleType ParsePackLength(unsigned long, unsigned short, unsigned short);
+__declspec(noreturn) void assert(const unsigned short *, int);
 
-// A compressed unsigned integer from the IL stream.
-static __forceinline unsigned ReadUInt(tagILMAP *ilmap)
+static __forceinline unsigned BaseOf(const TypeBits *t) { unsigned base = t->base; __assume(t != 0); return base; }
+static __forceinline int *TypeIndexFlag(Module *m) { int *p = &m->hasTypeIndex; __assume(p != 0); return p; }
+static __forceinline int HasTypeIndex() { int *p = TypeIndexFlag(tls_850); __assume(p != 0); return *p; }
+
+__forceinline TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned short)
 {
-    unsigned char *p = ilmap->cursor;
-    unsigned char b = *p++;
-    unsigned v;
-    if ((signed char)b >= 0) {
-        ilmap->cursor = p;
-        return b;
-    }
-    unsigned char b2 = *p++;
-    if (!(b & 0x40)) {
-        ilmap->cursor = p;
-        return ((b & 0x7f) << 8) | b2;
-    }
-    unsigned lo = b2;
-    unsigned char b3 = *p++;
-    unsigned char b4 = *p++;
-    ilmap->cursor = p;
-    v = ((b & 0x7f) << 8) | lo;
-    v = (v << 8) | b3;
-    v = (v << 8) | b4;
-    return v;
-}
-
-static __forceinline unsigned long p2type(unsigned int feType, unsigned long size);
-
-void __fastcall do_type(tagFUNC *func, tagILMAP *ilmap, tagNODE *node)
-{
-    unsigned rec = ReadUInt(ilmap);
-    char bt = (char)(rec & 0xf);
-    unsigned size;
-    unsigned al;
-
-    if ((rec & 0x1000) && (Expdat_nodeattrib[node->op] & 0x400))
-        node->fl |= 0x800;
-    if (node->op == 0x27)
-        node->fl |= 0x4000;
-    if (bt == 0xc) {
-        node->fl |= 0x1000;
-        FWvmMgdTypesUsed = 1;
-    }
-    size = rec >> 4 & 0x1f;
-    if (bt == 6 && size == 0)
-        size = (unsigned)loread(ilmap);
-    if (node->op != 0x27) {
-        if (AlignmentInfo == 0) {
-            unsigned short ai = 0;
-            unsigned t = size;
-            while ((t >>= 1) != 0)
-                ai++;
-            al = ai;
-        } else {
-            al = (unsigned char)(rec >> 9) & 7;
-        }
-        node->ty = p2type(bt, size);
-        node->align = (unsigned char)al;
-        if (rec & 0x10000) {
-            node->fl |= 0x2000;
-            FWvmAlignedTypesUsed = 1;
-        }
-        if ((node->ty >> 12 == 6 || node->ty >> 12 == 7))
-            node->field_10 = size;
-    }
-}
-
-static __forceinline unsigned long p2type(unsigned int feType, unsigned long size)
-{
-    unsigned r = size;
-    switch (feType) {
+    TupleType type = g_103e7378;
+    if (kind == 3) {
+        type.bits = Pack(BaseOf(&tls_dca0), (unsigned short)size);
+    } else switch (kind) {
     case 0:
-        return 0;
-    case 5:
-    case 10:
-        if (r == 10)
-            return 0x500a;
-        return (unsigned short)(r | 0x5000);
-    case 7:
-        if (r != 0)
-            return (unsigned short)(r | 0x6000);
-        return 0x8000;
+        type = g_103e7378;
+        break;
     case 1:
-        return (unsigned short)(r | 0x1000);
+        type.bits = (size & 0xfff) | 0x1000;
+        break;
     case 2:
-        return (unsigned short)(r | 0x2000);
+        type.bits = (size & 0xfff) | 0x2000;
+        break;
     case 3:
-    case 0xb:
-    case 0xc:
-        return (unsigned short)((0x3000) | r);
-    case 4:
-        return (unsigned short)((0x4000) | r);
-    case 6:
-        return (unsigned short)((r < 0x1000 ? r : 0) | 0x6000);
-    case 0xe:
-        return 0x7000;
-    case 0xd:
-        switch (r) {
-        case 0: return 0xc008;
-        case 1: return 0xd010;
-        case 3: return 0xf010;
-        default: return 0xe010;
-        }
-    case 0x11:
-        return 0xf010;
-    case 0x12:
-        return 0xe010;
+    case 11:
+    case 12:
+        type.bits = Pack(BaseOf(&tls_dca0), size);
+        break;
+    case 4: {
+        TupleType t;
+        t.Init((TyBaseType)tls_dca4.base, (unsigned short)size, DefaultAlign);
+        type = t;
+        break;
     }
-    return 0;
+    case 5:
+    case 10: {
+        TupleType t;
+        t.Init(TyStruct5, (unsigned short)size, DefaultAlign);
+        type = t;
+        break;
+    }
+    case 7:
+        if (!size) {
+            type = g_103e7394;
+        } else {
+            TupleType t;
+            t.Init(TyStruct6, (unsigned short)size, DefaultAlign);
+            type = t;
+        }
+        break;
+    case 6:
+        if (size < 0x1000)
+            type.bits = Pack(TyStruct6, size);
+        else
+            type.bits = Pack(TyStruct6, 0);
+        break;
+    case 13:
+        type = ParsePackLength(size, 0, 0);
+        break;
+    case 14: type = g_103e7398; break;
+    case 19: type = g_103e737c; break;
+    case 18: type = g_103e7380; break;
+    case 17: type = g_103e7384; break;
+    case 20: type = g_103e7388; break;
+    case 21: type = g_103e7390; break;
+    case 22: type = g_103e738c; break;
+    default:
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\getattr.c", 0x3e4);
+    }
+    return type;
+}
+
+static __forceinline unsigned char ReadByte(tagILMAP *map)
+{
+    unsigned char *next = map->cursor + 1;
+    unsigned char byte = next[-1];
+    map->cursor = next;
+    return byte;
+}
+
+// A number of one, two or three bytes; the first byte says how many.
+static __forceinline unsigned ReadPacked(tagILMAP *map)
+{
+    unsigned char first = ReadByte(map);
+    if (!(first & 0x80))
+        return first;
+    unsigned char second = ReadByte(map);
+    unsigned low = first;
+    if (!(low & 0x40))
+        return (low & 0x7f) << 8 | second;
+    unsigned char third = ReadByte(map);
+    return ((second & 0x7f) << 8 | (low & 0x7f)) << 8 | third;
+}
+
+// A number in groups of seven bits, the lowest first.
+static __forceinline unsigned ReadGroups(tagILMAP *map)
+{
+    unsigned value = 0;
+    int shift = 0;
+    unsigned char group;
+    do {
+        group = ReadByte(map);
+        value |= (group & 0x7f) << shift;
+        shift += 7;
+    } while (group & 0x80);
+    return value;
+}
+
+// @ 0x1007d490 open 74% regalloc: every call and path is there. With prio map, node, record first; reg map edi, node esi, record ebx; spill size; conv ParsePackLength dead=2,3 and Init dead=3 most blocks agree; left are the scratch registers, edi holding both the kind and the thread block, the hoisted movzx of the first byte and the block order
+void do_type(tagFUNC *, tagILMAP *map, tagNODE *node)
+{
+    unsigned record = ReadPacked(map);
+    char kind = (char)(record & 0xf);
+
+    if (record & 0x1000) {
+        if (Expdat_nodeattrib[node->op] & 0x400)
+            node->flags |= 0x800;
+    }
+    if (node->op == 0x27)
+        node->flags |= 0x4000;
+    if (kind == 12) {
+        node->flags |= 0x1000;
+        if (tls_850->flags398 & 2)
+            tls_12404 = 1;
+        else
+            kind = 3;
+    }
+    unsigned long size = record >> 4 & 0x1f;
+    if (kind == 6 && !size)
+        size = loread(map);
+    if (HasTypeIndex()) {
+        switch (node->op) {
+        case 0x0f: case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17:
+        case 0x18: case 0x19: case 0x27: case 0x2c: case 0x30: case 0x31: case 0x32: case 0x33: case 0x34:
+        case 0x35: case 0x36: case 0x3c: case 0x3e: case 0x40: case 0x41: case 0x55: case 0x5a: case 0x5c:
+        case 0x77: case 0x8d: case 0x99: case 0x9a: case 0x9b: case 0xa0: case 0xb9: case 0xbd:
+            node->size = ReadGroups(map);
+            break;
+        default:
+            tiskip(map);
+            break;
+        }
+    }
+    if (node->op == 0x27)
+        return;
+    unsigned align = record >> 9 & 7;
+    node->type = p2type(kind, size, 0, 0);
+    node->align = (unsigned char)align;
+    if (record & 0x10000) {
+        node->flags |= 0x2000;
+        tls_1240c = 1;
+    }
+    if (tls_850->flags398 & 2) {
+        if ((kind == 3 || kind == 4) && size != 8)
+            tls_12414 = 1;
+    }
+    if (node->type.BaseType() == 6 || node->type.BaseType() == 7)
+        node->structSize = size;
 }
