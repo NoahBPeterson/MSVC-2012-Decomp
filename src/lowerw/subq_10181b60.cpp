@@ -2,6 +2,7 @@
 // WvmFinLowerExcept: the last step of lowering managed exception handling. The markers around the handlers become entries
 // of the table of clauses, returns inside a clause become jumps to a common return, and what cannot be reached goes.
 #include <malloc.h>
+#include "accessors.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -269,6 +270,23 @@ __declspec(noinline) void Tuple::Unlink(Tuple *t)
     t->next = 0;
 }
 
+// The function of a filter, read again at each use.
+static __forceinline tagFUNC *FilterOf(ExceptRecord *info)
+{
+    FilterInfo *filter = info->filter;
+    __assume(info != 0);
+    tagFUNC *func = filter->func;
+    __assume(filter != 0);
+    return func;
+}
+
+__declspec(noinline) void Tuple::Remove(Tuple *t, int)
+{
+    t->prev->next = t->next;
+    t->next->prev = t->prev;
+    Free(t);
+}
+
 static __forceinline unsigned BranchMask(Tuple *t)
 {
     unsigned mask = (1u << t->kind) & 0xa0000;
@@ -280,28 +298,36 @@ static __forceinline unsigned BranchMask(Tuple *t)
 static __forceinline unsigned char MarkOf(Tuple *label) { return label->visited; }
 static __forceinline unsigned char SecondMarkOf(Tuple *label) { return label->visitedAgain; }
 
-static __forceinline CompilerState &State() { return tls_0.state; }
+static __forceinline CompilerState *State()
+{
+    CompilerState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
+
+// The line of an instruction. The assertion keeps each read a value of its own (docs/codegen.md, Reading fields).
+static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }
 
 // New instructions get the line of t.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tls_0.line = t->line;
-    unsigned short line = t->line;
-    if (line)
-        tls_0.absoluteLine = line + func->firstLine;
+    tls_0.line = LineOf(t);
+    if (LineOf(t))
+        tls_0.absoluteLine = LineOf(t) + func->firstLine;
 }
 
 static __forceinline Tuple *TargetOf(Tuple *branch) { return branch->src->sym->label; }
 
 static __forceinline void SetUsed(Tuple *label) { label->symbol->flags |= 1; }
 
+CHECKED_READ(clauses)
+
 static __forceinline void PopClause()
 {
-    ClauseNode *node = tls_0.clauses;
-    ClauseNode *next = node->next;
-    node->next = tls_0.freeClauses;
+    ClauseNode *outer = Read_clauses(&tls_0)->next;
+    Read_clauses(&tls_0)->next = tls_0.freeClauses;
     tls_0.freeClauses = tls_0.clauses;
-    tls_0.clauses = next;
+    tls_0.clauses = outer;
 }
 
 // The list without its first and its last tuple, the marks of the function it is from.
@@ -311,16 +337,6 @@ static __forceinline Tuple *Strip(Tuple *list)
     Tuple::Unlink(list);
     Tuple::Free(list);
     return first;
-}
-
-static __forceinline Tuple *Last(Tuple *list)
-{
-    for (;;) {
-        Tuple *next = list->next;
-        if (!next)
-            return list;
-        list = next;
-    }
 }
 
 static __forceinline void Drop(Tuple *t)
@@ -366,12 +382,13 @@ static __forceinline int IsJumpOn(Tuple *t)
     return t->kind == KIND_BRANCH && !t->info && (t->opcode == 0x6ae || t->opcode == 0x627 || IsJump(t->opcode));
 }
 
-// @ 0x10181b60 open 93% regalloc: the source looks right now (target is one variable for the whole function, as the slot
-// the original keeps it in shows). With speed off and some registers forced, what is left is which values stay on the
-// stack, a few swapped instructions and the block order
+// target holds a label, the end of a list and the instruction a jump leads to. It has no value at first; the original loads
+// it from its unset home in front of the main loop, a slot it shares with end. Past the main loop it is read unset only if
+// nothing has set it yet and the first label of a chain of jumps already has its mark.
+// @ 0x10181b60 forced 0,128,129,1,2,10,3,4,5,36,37,38,19,24,25,40,41,42,43,44,49,50,51,57,58,59,55,60,47,48,61,62,63,64,199,201,11,12,26,27,28,29,30,119,120,121,122,123,189,190,191,193,194,124,125,126,127,13,14,15,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,195,31,32,33,34,35,207,208,130,131,132,147,148,20,21,22,23,52,53,54,46,56,138,139,45,200,65,66,67,82,88,72,89,90,91,92,185,93,94,95,96,97,210,98,133,134,135,136,137,178,99,100,68,87,69,70,73,74,75,76,80,81,86,71,39,186,187,108,109,6,7,8,9,83,84,85,16,17,18,117,118,77,78,79,174,102,103,104,110,170,203,204,205,206,171,188,149,111,179,166,165,167,168,169,183,146/211,212,213,214,215,216,217,218,219,220,221,222,223,224,192,202,225,226,227,228,229,112,113,140,141,142,172,173,184~,105,106,107,114,115,116,143,144,145,175,176,177,180,181,182,196,197,198,209~,101,230,231,232; lines docs/forced/10181b60.txt
 void __fastcall WvmFinLowerExcept(tagFUNC *func)
 {
-    if ((func->flags & 0xa00000) && !(State().module->flags & 4))
+    if ((func->flags & 0xa00000) && !(State()->module->flags & 4))
         WvmEhStatesToTryFaults(func);
 
     tls_0.freeClauses = 0;
@@ -380,7 +397,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
     tagTUPLIST *returns = 0;            // the others
     Tuple *next;
     Tuple *end = func->graph->last->last;
-    Tuple *target = end;                // also a label, the end of a list, and the instruction a jump leads to
+    Tuple *target;
     for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
         next = t->next;
         SetLine(func, t);
@@ -391,13 +408,13 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
 
         case 0x551: {                   // the exit of a scope
             Tuple *prev = Tuple::FindPrevInstr(t);
-            Tuple *before = Tuple::FindPrevInstr(prev);
-            if (prev->opcode != 0x587 && prev->opcode != 0x570 && prev->opcode != 0x58c && before->opcode != 0x6ae) {
+            target = Tuple::FindPrevInstr(t);
+            if (prev->opcode != 0x587 && prev->opcode != 0x570 && prev->opcode != 0x58c && target->opcode != 0x6ae) {
                 Tuple *exit;
                 if ((func->flags & 0x4000000) && prev->seh->kind == 2)
                     exit = prev->seh->target;
                 else if (prev->opcode == 0x57f && prev->info->tryInfo->exit)
-                    exit = before->info->tryInfo->exit->target;
+                    exit = target->info->tryInfo->exit->target;
                 else
                     exit = t;
                 t = Tuple::MakeBranch(0x6ae, 0, exit->exitLabel, 0, 0, Tuple::InsertAfter, t);
@@ -500,8 +517,10 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             tagEXCEPTINFO *info = t->info->handler;
             if (info->hasBody) {
                 Tuple *list = Strip(info->func->graph->first->first);
-                target = Last(list);
-            Drop(target);
+                target = list;
+                while (Tuple *following = target->next)
+                    target = following;
+                Drop(target);
                 Tuple::InsertListAfter(t->prev, list, 0);
             }
             tagSYMBOL *start = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindPrevLabelOrInstr(t))->symbol;
@@ -533,14 +552,14 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             Tuple *label = Tuple::FindOrMakeAnAdjacentLabel(t);
             entry->end = label;
             Tuple::MakeBranch(0x6ae, 0, label, 0, 0, Tuple::InsertBefore, t);
-            Tuple *copy = Tuple::CopyUniqueList(t->info->filter->func->graph->first->first, 0);
-            if (t->info->filter->func->field_c8 > func->field_c8) {
-                _ReadWriteBarrier();        // the count is read again
-                func->field_c8 = t->info->filter->func->field_c8;
-            }
-            Tuple *list = Strip(copy);
+            Tuple *list = Tuple::CopyUniqueList(t->info->filter->func->graph->first->first, 0);
+            if (FilterOf(t->info)->field_c8 > func->field_c8)
+                func->field_c8 = FilterOf(t->info)->field_c8;
+            list = Strip(list);
             entry->handler = list;
-            target = Last(list);
+            target = list;
+            while (Tuple *following = target->next)
+                target = following;
             Drop(target);
             Tuple::InsertListAfter(t, list, 0);
             SetUsed(entry->end);
@@ -679,28 +698,29 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
                 if (IsJumpOn(target))
                     label = TargetOf(target);
             }
-            last = t;
             if (!cycle && !target) {    // it leads to the end of the function
                 SetLine(func, label);
                 last = Tuple::MakeInstr(0x675, g_103fa10c, Tuple::InsertAfter, t);
                 t = Tuple::MakeInstr(0x603, g_103fa10c, Tuple::InsertAfter, t);
                 Tuple::RemoveBranch(t->prev);
+            } else {
+                last = t;
             }
         } else {
             continue;
         }
 
         for (;;) {
-            Tuple *dead = Tuple::FindNextLabelOrInstr(last);
-            if (!dead || dead->opcode == 0x58a)
+            target = Tuple::FindNextLabelOrInstr(last);
+            if (!target || target->opcode == 0x58a)
                 break;
-            if ((dead->flags & TUPLE_IS_INSTR) && !(dead->opcode == 0x6ae && dead->next->opcode == 0x58a)) {
-                Tuple::Remove(dead, 0);
+            if ((target->flags & TUPLE_IS_INSTR) && !(target->opcode == 0x6ae && target->next->opcode == 0x58a)) {
+                Tuple::Remove(target, 0);
                 continue;
             }
-            if (dead->kind != KIND_LABEL || dead->symbol->refs || (dead->symbol->flags & 1))
+            if (target->kind != KIND_LABEL || target->symbol->refs || (target->symbol->flags & 1))
                 break;
-            Tuple::RemoveLabel(dead);
+            Tuple::RemoveLabel(target);
         }
     }
 }
