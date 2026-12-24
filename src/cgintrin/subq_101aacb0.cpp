@@ -15,43 +15,50 @@ static __forceinline Tuple *SetFlags(Tuple *compare)
     return flags;
 }
 
-// @ 0x101aacb0 open 86%
+// @ 0x101aacb0 forced 0,1,12,13,15,21,22,23,25,27,28,29,31,32,34,35,37,40,41,42,52,43,50,51,36,53,54,44,45,46,48,49,33,38,39,16,18,19,20,26,30,14,47,17/2,3,4,5,6,7,8,9,10,11,24; frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg t1052 ecx; reg s1426 esi; reg t1100 ecx; reg t1093 eax; swap 87
 Tuple *CgiLoopForBlockIntrin(Tuple *instr, Tuple **const args)
 {
-    int isFill = 0;
+    int isFill;
+    Tuple *fill;
     Tuple *source;
     Tuple *from;
+    unsigned dstPas;
     unsigned srcPas;
     unsigned __int64 size;
     int piece;
+    Tuple *count;
     unsigned chunk;                                // what one turn of the loop moves
     switch (instr->intrinNum) {
     case 0x96:
+        isFill = 0;
         size = ElementSize(instr) * Read_value(args[2]);
         piece = CgiGcpuBlockIntrinBreakAlignOracle(instr, args) ? 8 : ElementSize(instr);
         chunk = piece * 4;
         break;
     case 0x97:
         isFill = 1;
-        source = args[1];
-        size = ElementSize(instr) * Read_value(args[2]);
+        fill = args[1];
+        size = ElementSize(instr) * args[2]->value;
         piece = CgiGcpuBlockIntrinBreakAlignOracle(instr, args) ? 8 : ElementSize(instr);
         chunk = piece * 8;
         break;
     case 0xac:
+        count = args[2];
+        isFill = 0;
         piece = MIN(CgiGetBlockIntrinArgAlign(args[0], args[3], 8, 0), CgiGetBlockIntrinArgAlign(args[1], args[4], 8, 0));
         if (CgiGcpuBlockIntrinBreakAlignOracle(instr, args))
             piece = 8;
-        size = args[2]->value;
+        size = count->value;
         chunk = piece * 4;
         break;
     default:
+        count = args[2];
         isFill = 1;
-        source = args[1];
+        fill = args[1];
         piece = CgiGetBlockIntrinArgAlign(args[0], args[3], 8, 0);
         if (CgiGcpuBlockIntrinBreakAlignOracle(instr, args))
             piece = 8;
-        size = args[2]->value;
+        size = count->value;
         chunk = piece * 8;
         break;
     }
@@ -60,17 +67,15 @@ Tuple *CgiLoopForBlockIntrin(Tuple *instr, Tuple **const args)
     if (size <= chunk)
         return CgiUnrollBlockIntrin(instr, args);
 
-    unsigned dstPas = MscGetDstPasIndex(instr);
+    dstPas = MscGetDstPasIndex(instr);
     if (!isFill)
         srcPas = MscGetSrcPasIndex(instr);
     TupleType type(UnsignedType, piece);
     Tuple *to;
     if (isFill) {
-        Tuple *fill = source;
         source = LoMakeTmpVarReg(type);
-        Tuple::MakeUnary(0x13b, type, source,
-                         CgiSetupRepeatedPatternForBlockInit(Tuple::Copy(fill, MEMPOOL_0), type, instr),
-                         Tuple::InsertBefore, instr);
+        Tuple *pattern = CgiSetupRepeatedPatternForBlockInit(Tuple::Copy(fill, MEMPOOL_0), type, instr);
+        Tuple::MakeUnary(0x13b, type, source, pattern, Tuple::InsertBefore, instr);
         to = LoMakeTmpVarReg(ADDRESS_TYPE);
         Tuple::MakeUnary(0x13b, ADDRESS_TYPE, to, args[0], Tuple::InsertBefore, instr);
     } else {
@@ -114,11 +119,14 @@ Tuple *CgiLoopForBlockIntrin(Tuple *instr, Tuple **const args)
         for (; piece >= 1; piece /= 2) {
             TupleType pieceType(UnsignedType, piece);
             while (rest >= piece) {
-                Tuple *target = Tuple::MakeIndir(0x4fe, pieceType, 0, offset, to, 0, dstPas, 0xff);
-                if (isFill)
+                Tuple *target;
+                if (isFill) {
+                    target = Tuple::MakeIndir(0x4fe, pieceType, 0, offset, to, 0, dstPas, 0xff);
                     source = LoForceOprToType(Tuple::Copy(source, MEMPOOL_0), pieceType, instr);
-                else
+                } else {
+                    target = Tuple::MakeIndir(0x4fe, pieceType, 0, offset, to, 0, dstPas, 0xff);
                     source = Tuple::MakeIndir(0x4fe, pieceType, 0, offset, from, 0, srcPas, 0xff);
+                }
                 result = Tuple::MakeUnary(0x13b, pieceType, target, source, Tuple::InsertBefore, instr);
                 rest -= piece;
                 offset += piece;

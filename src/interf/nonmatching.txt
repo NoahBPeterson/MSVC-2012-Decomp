@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100541f0  open  81%
-10055470  open  86% regalloc: the TLS base is recomputed per access and the map search keeps its index in eax; the frame is 4 bytes short of the original
 10055b00  open  95% frame: with a measured profile, speed off and 9 register and priority lines nearly every instruction is there; the original lets second share its stack slot with the spilled s (frame 0x70, ours 0x74), stores the zeros of first and second with and [m], 0 and holds firstIsConst in esi for the two sums
 1006f7d0  open  86% regalloc: the symbol walk is laid out in a different order, shared tails are not merged and the frame is 8 bytes too big
 1006fe90  open  82%
@@ -9,13 +8,10 @@
 100cf330  open  87% regalloc: the two read/write decisions and the PAS index share different registers
 100d07a0  open  90% frame: a smaller local frame, a duplicated tail test and the intrinsic case still inline
 100d0ba0  open  89% layout: intrinsic source recursion and the restrict checks have different placement
-100d0d40  open  87% frame: 0x44 vs 0x48. Padding and dropping the unused callee argument still leave a shared zero in ebx and different summary dispatch.
-100d1330  open  87% layout: argument loops and safe global fallback have different block order
 100d3150  open  86% layout: alias counts and the two symbol allocation paths diverge in block order
 100d3340  open  88% frame: from shares the home of bv with many in the original, and the address of the thread state is computed once and kept in [ebp-0x10]; with frame align pad the other slots agree; then block order
-100ddb70  open  85% layout: nested operand dispatch and shared false returns differ in the overlay and register paths
 100de090  open  92% layout: with a measured profile, 2 registers and the block order forced only the padding differs: ours aligns the walk that tests tls_0.first and not the one over case 4
-100de1f0  open  81% regalloc: the sparse word search spills its base and link pointer, and the loop is rotated to a bottom test
+100de1f0  open  84% regalloc: with `recalc s271 on; recalc s272 on` (the two range bounds stay in memory) and about ten register lines all but 11 of the instructions agree; the original keeps st in ebx, spilled in parts, and i in edi
 100de4f0  open  84% layout: field comparison and field lookups moved away; a is in ebx in the original, in edi in ours, and the loop over the bits differs
 10103220  open  93% regalloc: padding, and the first set stays in eax beside its copy in edi; with frame align pad and copyprop L7#2 off all that differs besides block order is the second read of firstSet, which the original does after the loop and this inside it. Read after the loop (do-while, assumes, inlined helper, counts), both copies share edi
 1010be60  open  88% regalloc: with t, next and src forced to esi, ebx and edi the flow graph is the original's but for one copied `noThrow = 0` block; left are root and symbol of CanBeRestrict (rebuilt here, spilled in the original), stack slots and the order of a few loads; tried single reg, prio and spill lines

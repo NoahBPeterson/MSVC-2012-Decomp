@@ -4,6 +4,5 @@
 10142170  open  83% frame: missing eight-byte stack alignment, different spill for the saved extent and different order of the wide symbol paths
 101422a0  open  91% regalloc: extra spill comparing the two widths and the narrowing arm remains inline
 101430e0  open  94% other: 0,1,2,3,5,7,6,4 leaves two bytes at +34. The LTCG reader misses the conditional tail call to SzoLeafHiZero as an external reference.
-10143670  open  80% regalloc: cases decode from the original, but it keeps t in edi, the src leaf in ebx and the result in esi; its rare 0x514 path is also in the cold area
 10144250  open  84% regalloc: the calls, tests and reads are the original's; left are the mask of the last check (computed again there, kept in a slot here), the overlap loop (tested at its top there, copied in front of it here), n and the constant 0 in each other's registers, and 0xfff kept in a register in case 2. A barrier in the loop and an unsigned mask did not help
-101e4990  open  other: not attempted; 579-byte rewrite with many helper calls
+101e4990  open  91% regalloc: whole body; the original reads the symbol of the converted temporary again in each arm of its definition, keeps the insertion point in a stack slot and the thread block in ebx, and compares the probe mode twice in memory after the first branch

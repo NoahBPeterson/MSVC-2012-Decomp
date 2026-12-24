@@ -1,4 +1,3 @@
-// @ 0x1004d800 open 91% type: the opcode switch (0x521 empty, 0x510/0x520/0x522 shared, default notMerged), the dst/src trackability tests, the lifetime map lookup, DefinedBySingleLifetime and the bv bit are placed right, but the original's two nested link scans (0x521 use reached by t, then 0x522/leaf/post-dominate) keep their own register state and locals ([ebp+0xf], [ebp+0xb], [ebp+8]) that this spelling reconstructs differently
 // build: /Ob1 /EHs-c-
 #include "tuple.h"
 #include "pool.h"
@@ -39,107 +38,119 @@ protected:
     LifetimeMap lifetimes;
     bool field_8;
     int lifetimeCount;
+    __forceinline RefLifetimeInfo *lookup(int key) { return lifetimes[key]; }
 };
 class RefCountingOpt : public RefCounting {
     bool IsTrackableLifetimeInSsa(Tuple *);
     bool MergeLifetimesByExtension(Tuple *);
     bool Instr1ReachesInstr2(Tuple *, Tuple *);
     bool Instr1PostDominatesInstr2(Tuple *, Tuple *);
+    bool FollowedByUse(Tuple *, RefLifetimeInfo *, Tuple *);
     Tuple *DefinedBySingleLifetime(Tuple *, RefLifetimeInfo *);
     void MergeLifetime(Tuple *, RefLifetimeInfo *, int);
 };
 int SsaCmpOpLeafs(Tuple *, Tuple *);
 
-// Merges the lifetime of t into the lifetime it names: one lifetime per operand, following the
-// instructions that reach it.
+static __forceinline __int64 ValueOf(Tuple *t) { return *(__int64 *)&t->field_28; }
+static __forceinline int LifetimeOf(Tuple *t)
+{
+    unsigned mask = (1u << t->kind) & 0xe;
+    __assume(mask <= 0xe);
+    int r = mask ? t->sym->lifetime : 0;
+    __assume(r != -1);
+    return r;
+}
+static __forceinline void AddMergedLifetime(RefLifetimeInfo *info, int lifetime)
+{
+    if (!info->field_1c) {
+        tagBV *bv = BvAllocPbv(LifetimePool);
+        bv->field_4 = 8;
+        info->field_1c = bv;
+    }
+    SbvSetBit(info->field_1c, lifetime);
+}
+
+
+
+__forceinline bool RefCountingOpt::FollowedByUse(Tuple *death, RefLifetimeInfo *info, Tuple *birth)
+{
+    for (LifetimeLink *l = info->field_c; l; l = l->next) {
+        Tuple *use = l->instr;
+        Tuple *leaf = use->opcode == 0x522 ? use->src->next : use->src;
+        if (SsaCmpOpLeafs(leaf, birth) && Instr1PostDominatesInstr2(use, death))
+            return true;
+    }
+    return false;
+}
+
+// Merges the lifetime that t copies from into the given one, when the source dies with its births: every death of
+// the lifetime that t reaches has to be followed by a use or death of the source.
+// @ 0x1004d800 forced 0,1,5,9,6,7,8,12,18,13,14,3,4,10,11,2,19,20,21,28,29,30,34,35,36,45,46,47,53,49,50,54,55,52,15,16,17,26,24,51,40,41,32,42,43,44,25,31,37,38,39,33,27/22,23,48; lines docs/forced/1004d800.txt
 void RefCountingOpt::MergeLifetime(Tuple *t, RefLifetimeInfo *info, int lifetime)
 {
-    unsigned op = t->opcode;
+    int op = t->opcode;
     if (op == 0x521)
         return;
-    if (op == 0x510 || op == 0x520 || op == 0x522) {
-        if (!IsTrackableLifetimeInSsa(t->dst)) {
-            info->notMerged = true;
-            return;
-        }
-        Tuple *src = t->src;
-        if (src->kind == 7) {
-            if (MergeLifetimesByExtension(t)) {
-                if (!info->field_1c) {
-                    tagBV *bv = BvAllocPbv(LifetimePool);
-                    bv->field_4 = 8;
-                    info->field_1c = bv;
-                }
-                SbvSetBit(info->field_1c, src->sym->lifetime);
-            }
-            return;
-        }
-        if (t->opcode == 0x510) {
-            MergeLifetimesByExtension(t);
-            return;
-        }
-        if (!IsTrackableLifetimeInSsa(src)) {
-            info->notMerged = true;
-            return;
-        }
-        if (((1u << src->kind) & 0xe) == 0)
-            return;
-        int lt = src->sym->lifetime;
-        if (lt == lifetime) {
-            if (t->opcode == 0x520)
-                MergeLifetimesByExtension(t);
-            return;
-        }
-        RefLifetimeInfo *info2 = lifetimes[lt];
-        if (info2->field_4) {
-            MergeLifetimesByExtension(t);
-            return;
-        }
-        Tuple *d = DefinedBySingleLifetime(src, info2);
-        if (!d) {
-            MergeLifetimesByExtension(t);
-            return;
-        }
-        if (info->field_10) {
-            MergeLifetimesByExtension(t);
-            return;
-        }
-        bool found = false;
-        bool done = true;
-        for (LifetimeLink *l = info->field_c; l; l = l->next) {
-            Tuple *instr = l->instr;
-            if (instr->opcode != 0x521) {
-                MergeLifetimesByExtension(t);
-                break;
-            }
-            if (!Instr1ReachesInstr2(t, instr))
-                continue;
-            found = true;
-            for (LifetimeLink *m = info2->field_c; m; m = m->next) {
-                Tuple *instr2 = m->instr;
-                if (instr2->opcode == 0x522) {
-                    done = Instr1PostDominatesInstr2(instr, instr2);
-                    break;
-                }
-                if (SsaCmpOpLeafs(instr2->src, d) && Instr1PostDominatesInstr2(instr, instr2)) {
-                    done = false;
-                    break;
-                }
-            }
-            if (!done)
-                break;
-        }
-        if (!found || !done) {
-            info->notMerged = true;
-            return;
-        }
-        if (!info->field_1c) {
-            tagBV *bv = BvAllocPbv(LifetimePool);
-            bv->field_4 = 8;
-            info->field_1c = bv;
-        }
-        SbvSetBit(info->field_1c, lt);
+    if (op != 0x510 && op != 0x520 && op != 0x522) {
+        info->notMerged = true;
         return;
     }
-    info->notMerged = true;
+    if (!IsTrackableLifetimeInSsa(t->dst)) {
+        info->notMerged = true;
+        return;
+    }
+    Tuple *src = t->src;
+    if (src->kind == 7 && ValueOf(src) == 0) {
+        AddMergedLifetime(info, lifetime);
+        return;
+    }
+    if (t->opcode == 0x510 || !IsTrackableLifetimeInSsa(src)) {
+        info->notMerged = true;
+        return;
+    }
+    int srcLifetime = LifetimeOf(src);
+    if (srcLifetime == lifetime) {
+        if (t->opcode == 0x520) {
+            info->notMerged = true;
+            return;
+        }
+        AddMergedLifetime(info, lifetime);
+        return;
+    }
+    RefLifetimeInfo *srcInfo = lookup(srcLifetime);
+    if (srcInfo->field_4) {
+        info->notMerged = true;
+        return;
+    }
+    Tuple *birth = DefinedBySingleLifetime(src, srcInfo);
+    if (!birth) {
+        info->notMerged = true;
+        return;
+    }
+    bool merge;
+    if (info->field_10) {
+        merge = MergeLifetimesByExtension(t);
+    } else {
+        merge = true;
+        bool reached = false;
+        for (LifetimeLink *l = info->field_c; l; l = l->next) {
+            Tuple *death = l->instr;
+            if (death->opcode != 0x521 || !Instr1ReachesInstr2(t, death))
+                continue;
+            reached = true;
+            if (!FollowedByUse(death, srcInfo, birth)) {
+                merge = MergeLifetimesByExtension(t);
+                break;
+            }
+        }
+        if (!reached) {
+            info->notMerged = true;
+            return;
+        }
+    }
+    if (!merge) {
+        info->notMerged = true;
+        return;
+    }
+    AddMergedLifetime(info, srcLifetime);
 }

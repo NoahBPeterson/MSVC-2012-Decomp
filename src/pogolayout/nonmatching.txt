@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10212280  open  other: large component-merge routine; several nested arc walks with register-pressure differences

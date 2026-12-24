@@ -1,4 +1,4 @@
-// build: /O2 /Oy-
+// build: ltcg
 // Partial overlap of registers, symbol slices and points-at sets.
 struct tagBV;
 struct tagSYMBOL {
@@ -47,7 +47,7 @@ struct ThreadState {
     char pad_ebe0[0x11500 - 0xebe0];
     Overlay *overlays;
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 int __fastcall ItfPasInterf(unsigned, unsigned);
 int __fastcall ItfIsMemberOfPas(tagSYM *, unsigned);
 int __fastcall ItfStackLocIsMemberOfPas(tagSYM *, unsigned);
@@ -108,35 +108,14 @@ static __forceinline int SymbolOverlap(tagSYM *x, tagSYM *y)
         return SameBaseOverlap(x, y);
     if (!tls_0.stacked || !StackKind(x->kind) || !(y->kind == 4 || y->kind == 5 || y->kind == 3 || y->kind == 6))
         return 0;
-    int left = x->kind == 3 ? a->stackOffset : a->symbol->offset;
-    left += x->offset - a->offset;
-    int right = y->kind == 3 ? b->stackOffset : b->symbol->offset;
-    right += y->offset - b->offset;
+    int left = x->offset - a->offset + (x->kind == 3 ? a->stackOffset : a->symbol->offset);
+    int right = y->offset - b->offset + (y->kind == 3 ? b->stackOffset : b->symbol->offset);
     if (left < right + y->size && right < left + x->size)
         return 1;
     return 0;
 }
 
-static __forceinline int PasOverlap(Tuple *a, Tuple *b, bool indirect)
-{
-    switch (b->kind) {
-    case 1:
-        if (b->reg && b->reg->kind != 2)
-            return 0;
-        // fall through
-    case 2:
-        if (tls_0.stacked)
-            return ItfStackLocIsMemberOfPas(b->sym, indirect ? a->indirPas : a->pas);
-        return ItfIsMemberOfPas(b->sym, indirect ? a->indirPas : a->pas);
-    case 6:
-        return ItfPasInterf(indirect ? a->indirPas : a->pas, b->indirPas);
-    case 11:
-        return ItfPasInterf(indirect ? a->indirPas : a->pas, b->pas);
-    }
-    return 0;
-}
-
-// @ 0x100ddb70 open 85% layout: nested operand dispatch and shared false returns differ in the overlay and register paths
+// @ 0x100ddb70 forced 0,1,2,3,10,11,38,39,37,15,4,5,16,31,32,17,20,117,13,14,12,36,41,42,8,9,6,7,27,28,47,48,29,43,45,46,92,85,86,87,93,88,89,23,24,25,55,56,26,49,57,94,95,112,113,114,115,119,116~,118,19,30,18,33,34,35,65,40,69,70,120,121,58,59,98,99,50,44,90,91,105,106,79,80,81,110,111,96,97,107,21,22,52,53,54,77,72,78,74,75,76,60,61,103,104,84,100,101,102,82,51,62,63,64,66,67,68,108,109,71,73/83; counts entry=12413200 fill L2#1=1240795/525 v@1=2:440000,4:108069,5:12158,6:286203,8:12474,10:38629 v@2=2:62800,4:52698,5:3371,6:68694,8:3891 v@3=2:53690,4:10833,5:3313,6:205301,8:13066 v@4=2:11618,4:3567,5:264,6:21000,8:4972 vflags@1=2 vflags@2=2 vflags@3=2 vflags@4=2; reg _a$1 esi; reg t772 eax; reg t800 eax; prio t819 49; reg _size$1 edi; prio _base$1 77; prio _p$1 8; prio _size$1 1; headmerge L25,L25#1 off; reg t787 edx
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b)
 {
     if (a == b)
@@ -175,7 +154,21 @@ int __fastcall ItfPartialInterf(Tuple *a, Tuple *b)
         return 0;
     }
     case 6:
-        return PasOverlap(a, b, true);
+        switch (b->kind) {
+        case 1:
+            if (b->reg && b->reg->kind != 2)
+                return 0;
+            // fall through
+        case 2:
+            if (tls_0.stacked)
+                return ItfStackLocIsMemberOfPas(b->sym, a->indirPas);
+            return ItfIsMemberOfPas(b->sym, a->indirPas);
+        case 6:
+            return ItfPasInterf(a->indirPas, b->indirPas);
+        case 11:
+            return ItfPasInterf(a->indirPas, b->pas);
+        }
+        return 0;
     case 10:
         if (b->kind == 1 && b->reg && b->reg->kind == 1)
             return SbvTestBit(a->regs, b->reg->base->number);
@@ -183,7 +176,21 @@ int __fastcall ItfPartialInterf(Tuple *a, Tuple *b)
             return SbvAnyCommon(a->regs, b->regs);
         return 0;
     case 11:
-        return PasOverlap(a, b, false);
+        switch (b->kind) {
+        case 1:
+            if (b->reg && b->reg->kind != 2)
+                return 0;
+            // fall through
+        case 2:
+            if (tls_0.stacked)
+                return ItfStackLocIsMemberOfPas(b->sym, a->pas);
+            return ItfIsMemberOfPas(b->sym, a->pas);
+        case 6:
+            return ItfPasInterf(a->pas, b->indirPas);
+        case 11:
+            return ItfPasInterf(a->pas, b->pas);
+        }
+        return 0;
     }
     return 0;
 }
