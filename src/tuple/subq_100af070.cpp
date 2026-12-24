@@ -90,115 +90,130 @@ static __forceinline bool IsUnique(Tuple *t)
 // @ 0x100af070 open 89% layout: whole; block order, registers and the counts of the profile are left
 int Tuple::CmpInstrs(Tuple *a, Tuple *b)
 {
-    if (a == b)
-        return 0;
-    if (!a)
-        return -1;
-    if (!b)
-        return 1;
-    if (a->opcode != b->opcode) {
-        if (a->opcode == OP_CONVERT && a->type.IsCompatibleWith(a->src->type))
-            return CmpInstrs(a->src, b);
-        if (b->opcode == OP_CONVERT && b->type.IsCompatibleWith(b->src->type))
-            return CmpInstrs(a, b->src);
-        return a->opcode < b->opcode ? -1 : 1;
-    }
-    if (IsLeaf(a)) {
-        if (!IsLeaf(b))
+    for (;;) {
+        if (a == b)
+            return 0;
+        if (!a)
             return -1;
-        if (HasDefinition(a) && HasDefinition(b))
-            return CmpInstrs(a->sym->definition, b->sym->definition);
-        if (AddressHasDefinitions(a) && AddressHasDefinitions(b)) {
-            int order = CmpMemRefFields(a, b);
+        if (!b)
+            return 1;
+        if (a->opcode != b->opcode) {
+            if (a->opcode == OP_CONVERT) {
+                Tuple *&operand = a->src;
+                if (a->type.IsCompatibleWith(operand->type)) {
+                    a = operand;
+                    continue;
+                }
+            }
+            if (b->opcode == OP_CONVERT) {
+                Tuple *&operand = b->src;
+                if (b->type.IsCompatibleWith(operand->type)) {
+                    b = operand;
+                    continue;
+                }
+            }
+            return a->opcode < b->opcode ? -1 : 1;
+        }
+        if (IsLeaf(a)) {
+            if (!IsLeaf(b))
+                return -1;
+            if (HasDefinition(a) && HasDefinition(b)) {
+                a = a->sym->definition;
+                b = b->sym->definition;
+                continue;
+            }
+            if (AddressHasDefinitions(a) && AddressHasDefinitions(b)) {
+                int order = CmpMemRefFields(a, b);
+                if (order)
+                    return order;
+                order = CmpDefinitions(a->src, b->src);
+                if (order)
+                    return order;
+                return CmpDefinitions(a->dst, b->dst);
+            }
+            return CmpLeafs(a, b);
+        }
+        if (IsLeaf(b))
+            return 1;
+        if (!tls_dd38 && IsUnique(a))
+            return 1;
+        if (a->type.bits != b->type.bits &&
+            (IsOpcodeSignSensitive(a->opcode) || !a->type.IsCompatibleWith(b->type)))
+            return a->type.bits < b->type.bits ? -1 : 1;
+        if (a->opcode == OP_CONVERT && a->type.Size() > a->src->type.Size() &&
+            a->src->type.bits != b->src->type.bits)
+            return a->src->type.bits < b->src->type.bits ? -1 : 1;
+
+        Tuple *x = a->dst;
+        Tuple *y = b->dst;
+        while (x && y) {
+            if (!tls_dd38 && (SkipPas(&y) | SkipPas(&x)))
+                continue;
+            if (IsDefinedSymbol(x) && IsDefinedSymbol(y)) {
+                if (x->kind != y->kind)
+                    return x->kind < y->kind ? -1 : 1;
+                if (!x->type.IsCompatibleWith(y->type))
+                    return x->type.bits < y->type.bits ? -1 : 1;
+            } else {
+                int order = CmpLeafs(x, y);
+                if (order)
+                    return order;
+            }
+            x = x->next;
+            y = y->next;
+        }
+        if (!x && y)
+            return -1;
+        if (x && !y)
+            return 1;
+
+        x = a->src;
+        y = b->src;
+        while (x && y) {
+            if (!tls_dd38 && (SkipPas(&y) | SkipPas(&x)))
+                continue;
+            int order = CmpInstrs(x, y);
             if (order)
                 return order;
-            order = CmpDefinitions(a->src, b->src);
-            if (order)
-                return order;
-            return CmpDefinitions(a->dst, b->dst);
+            x = x->next;
+            y = y->next;
         }
-        return CmpLeafs(a, b);
-    }
-    if (IsLeaf(b))
-        return 1;
-    if (!tls_dd38 && IsUnique(a))
-        return 1;
-    if (a->type.bits != b->type.bits &&
-        (IsOpcodeSignSensitive(a->opcode) || !a->type.IsCompatibleWith(b->type)))
-        return a->type.bits < b->type.bits ? -1 : 1;
-    if (a->opcode == OP_CONVERT && a->type.Size() > a->src->type.Size() &&
-        a->src->type.bits != b->src->type.bits)
-        return a->src->type.bits < b->src->type.bits ? -1 : 1;
+        if (!x && y)
+            return -1;
+        if (x && !y)
+            return 1;
 
-    Tuple *x = a->dst;
-    Tuple *y = b->dst;
-    while (x && y) {
-        if (!tls_dd38 && (SkipPas(&y) | SkipPas(&x)))
-            continue;
-        if (IsDefinedSymbol(x) && IsDefinedSymbol(y)) {
-            if (x->kind != y->kind)
-                return x->kind < y->kind ? -1 : 1;
-            if (!x->type.IsCompatibleWith(y->type))
-                return x->type.bits < y->type.bits ? -1 : 1;
-        } else {
-            int order = CmpLeafs(x, y);
-            if (order)
-                return order;
+        switch (a->kind) {
+        case 0xc: case 0xd: case 0xf: case 0x14:
+            if (a->opcode == 0x581) {
+                if (a->info->field_8 != b->info->field_8)
+                    return a->info->field_8 - b->info->field_8;
+                if (a->info->field_c != b->info->field_c)
+                    return a->info->field_c - b->info->field_c;
+            }
+            return 0;
+        case 0xe:
+            if (a->opcode > 0 && a->opcode < 0x4f5 && b->opcode > 0 && b->opcode < 0x4f5)
+                return 0;
+            if (a->field_40 == b->field_40)
+                return 0;
+            return a->field_40 < b->field_40 ? -1 : 1;
+        case 0x10:
+            if (a->mode == b->mode)
+                return 0;
+            return a->mode < b->mode ? -1 : 1;
+        case 0x11:
+            if (a->condition == b->condition)
+                return 0;
+            return a->condition < b->condition ? -1 : 1;
+        case 0x12:
+            if (a->intrinNum == b->intrinNum)
+                return 0;
+            return a->intrinNum < b->intrinNum ? -1 : 1;
+        case 0x15:
+            return 1;
+        default:
+            __assume(0);
         }
-        x = x->next;
-        y = y->next;
-    }
-    if (!x && y)
-        return -1;
-    if (x && !y)
-        return 1;
-
-    x = a->src;
-    y = b->src;
-    while (x && y) {
-        if (!tls_dd38 && (SkipPas(&y) | SkipPas(&x)))
-            continue;
-        int order = CmpInstrs(x, y);
-        if (order)
-            return order;
-        x = x->next;
-        y = y->next;
-    }
-    if (!x && y)
-        return -1;
-    if (x && !y)
-        return 1;
-
-    switch (a->kind) {
-    case 0xc: case 0xd: case 0xf: case 0x14:
-        if (a->opcode == 0x581) {
-            if (a->info->field_8 != b->info->field_8)
-                return a->info->field_8 - b->info->field_8;
-            if (a->info->field_c != b->info->field_c)
-                return a->info->field_c - b->info->field_c;
-        }
-        return 0;
-    case 0xe:
-        if (a->opcode > 0 && a->opcode < 0x4f5 && b->opcode > 0 && b->opcode < 0x4f5)
-            return 0;
-        if (a->field_40 == b->field_40)
-            return 0;
-        return a->field_40 < b->field_40 ? -1 : 1;
-    case 0x10:
-        if (a->mode == b->mode)
-            return 0;
-        return a->mode < b->mode ? -1 : 1;
-    case 0x11:
-        if (a->condition == b->condition)
-            return 0;
-        return a->condition < b->condition ? -1 : 1;
-    case 0x12:
-        if (a->intrinNum == b->intrinNum)
-            return 0;
-        return a->intrinNum < b->intrinNum ? -1 : 1;
-    case 0x15:
-        return 1;
-    default:
-        __assume(0);
     }
 }
