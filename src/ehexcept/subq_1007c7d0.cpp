@@ -261,7 +261,13 @@ static __forceinline bool CurrentIsNoThrow()
          InfoIsNoThrow(CurrentSymbol()));
 }
 
-// @ 0x1007c7d0 open 94% regalloc: every statement agrees; with frame align pad, conv of Remove dead=1, spill k0x57e and k0x57f, reg t1117 eax, current ecx (#3 eax), __tls_index#2 ecx only the entry differs (block order left out): the original zeroes `states` through ecx and `current` in memory, c2 zeroes both in memory here, and it has the TLS array in edx; also tried reg, prio, spill and unspill of states and of the zero, and order in region 0; then block order
+static __forceinline void CloseTry(_eh_try_info *&current)
+{
+    ehtry_pop();
+    current = tls_0.state.currentTry;
+}
+
+// @ 0x1007c7d0 forced 0,1,2,3,4,19,23,29,30,31,32,33,75,76,77,79,81,51,52,53,54,55,56,58,60,67,68,69,70,71,72,73,74,35,36,37,38,39,40,42,50,57,78,61,62,63,64,65~,59,66,43,44,45,46,47~,20,21,24,22,34,41,48,49,25,26,27,28/5,6,7,8,9,10,11,12,13,14,15,16,17,18,80; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; spill k0x57e; spill k0x57f; reg __tls_index#2 ecx; reg __tls_index#1 eax; reg __tls_array#2 edx; reg __tls_array#1 ecx; reg t1119 eax
 void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
 {
     _eh_try_info *current = 0;
@@ -298,82 +304,86 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
             }
         }
 
-        switch (t->opcode) {
-        case 0x547: {
-            _eh_try_info *open = tls_0.state.currentTry;
-            current = open;
-            if (!open)
-                break;
-            Tuple *target = t->src;
-            if (Read_symbol(target)->state == open->number)
-                break;
-            Tuple *after = Tuple::FindNextInstr(Read_symbol(target)->label);
-            Tuple *before = Tuple::FindPrevInstr(Read_symbol(target)->label);
-            if (!after || after->opcode == 0x57f || (before && before->opcode == 0x57f))
-                break;
-            Tuple *leave = Tuple::MakeExcept(0x582, g_103fa54c);
-            leave->src = Tuple::Copy(t->src, POOL_FUNCTION);
-            leave->src->operandFlags |= 0x40;
-            leave->except = (ExceptData *)getmem(0, sizeof(ExceptData));
-            leave->except->info = tls_0.state.current;
-            Tuple::InsertBefore(t, leave);
-            break;
-        }
-
-        case 0x579:
-            if (func->flags & FUNC_NOTHROW_CALLS) {
-                tagSYMBOL *function = func->symbol;
-                if ((((function->flags & SYMBOL_NOTHROW) ||
-                      (function->storage == 4 && HasInfo(function) && function->info->bottomUp.IsNoThrow())) &&
-                     !(func->flags & FUNC_CXX_EH)) ||
-                    (tls_0.state.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH)))
-                    t->except->flags |= EXCEPT_DISCARD;
-            }
-            states |= canon_OPPUSHSTATE(func, t, unshared);
-            break;
-
-        case 0x57a:
-            if ((func->flags & FUNC_NOTHROW_CALLS) &&
-                ((IsNoThrow(func->symbol) && !(func->flags & FUNC_CXX_EH)) ||
-                 (tls_0.state.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH))) &&
-                (t->except->flags & EXCEPT_KIND) == 2) {
-                Tuple::Remove(t, 0);
-                break;
-            }
-            canon_OPPOPSTATE(t);
-            break;
-
-        case 0x57b:
-            next = canon_OPDTORACTION(t);
-            break;
-
-        case 0x57d: {
-            _eh_try_info *region = t->except->tryInfo;
-            region->outer = tls_0.state.currentTry;
-            current = region;
-            tls_0.state.currentTry = region;
+        // The original tests for 0x57e before it asks which half the opcode is in; a switch alone does it the other way round.
+        unsigned long opcode = t->opcode;
+        if (opcode == 0x57e) {
+            if (current == t->except->tryInfo)
+                CloseTry(current);
             canon_OPEHTRYCATCH(t);
-            break;
-        }
+        } else if (opcode > 0x57e) {
+            switch (opcode) {
+            case 0x586:
+            case 0x58b:
+                CloseTry(current);
+            case 0x57f:
+                canon_OPEHTRYCATCH(t);
+                break;
+            case 0x587:
+                continue;               // with a break the case would be left out, and the original tests for it
+            }
+        } else {
+            switch (opcode) {
+            case 0x547: {
+                _eh_try_info *open = tls_0.state.currentTry;
+                current = open;
+                if (!open)
+                    break;
+                Tuple *target = t->src;
+                if (Read_symbol(target)->state == open->number)
+                    break;
+                Tuple *after = Tuple::FindNextInstr(Read_symbol(target)->label);
+                Tuple *before = Tuple::FindPrevInstr(Read_symbol(target)->label);
+                if (!after || after->opcode == 0x57f || (before && before->opcode == 0x57f))
+                    break;
+                Tuple *leave = Tuple::MakeExcept(0x582, g_103fa54c);
+                leave->src = Tuple::Copy(t->src, POOL_FUNCTION);
+                leave->src->operandFlags |= 0x40;
+                leave->except = (ExceptData *)getmem(0, sizeof(ExceptData));
+                leave->except->info = tls_0.state.current;
+                Tuple::InsertBefore(t, leave);
+                break;
+            }
 
-        case 0x57e:
-            if (current != t->except->tryInfo) {
+            case 0x579:
+                if (func->flags & FUNC_NOTHROW_CALLS) {
+                    tagSYMBOL *function = func->symbol;
+                    if ((((function->flags & SYMBOL_NOTHROW) ||
+                          (function->storage == 4 && HasInfo(function) && function->info->bottomUp.IsNoThrow())) &&
+                         !(func->flags & FUNC_CXX_EH)) ||
+                        (tls_0.state.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH)))
+                        t->except->flags |= EXCEPT_DISCARD;
+                }
+                states |= canon_OPPUSHSTATE(func, t, unshared);
+                break;
+
+            case 0x57a:
+                if ((func->flags & FUNC_NOTHROW_CALLS) &&
+                    ((IsNoThrow(func->symbol) && !(func->flags & FUNC_CXX_EH)) ||
+                     (tls_0.state.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH))) &&
+                    (t->except->flags & EXCEPT_KIND) == 2) {
+                    Tuple::Remove(t, 0);
+                    break;
+                }
+                canon_OPPOPSTATE(t);
+                break;
+
+            case 0x57b:
+                next = canon_OPDTORACTION(t);
+                break;
+
+            case 0x57d: {
+                _eh_try_info *region = t->except->tryInfo;
+                region->outer = tls_0.state.currentTry;
+                current = region;
+                tls_0.state.currentTry = region;
                 canon_OPEHTRYCATCH(t);
                 break;
             }
-        case 0x586:
-        case 0x58b:
-            ehtry_pop();
-            current = tls_0.state.currentTry;
-        case 0x57f:
-            canon_OPEHTRYCATCH(t);
-            break;
-        case 0x587:
-            _ReadWriteBarrier();    // an empty case would be left out of the switch, and the original tests for it
-            break;
+            }
         }
     }
 
+    _ReadWriteBarrier();        // the original tests states again when the function is empty
     if (!states)
         func->flags &= ~FUNC_CXX_STATES;
     ThreadState *state = &tls_0.state;
