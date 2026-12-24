@@ -1,177 +1,317 @@
-// Vectoriser: simplify the conditional at the body of a vectorisable loop.
-// The tuple record behind field_3c is overlaid here so its offsets keep names.
-#include "vect.h"
-#include "vnf.h"
+// build: ltcg
+// Vectoriser: turn the conditional at the start of a loop body into a bound of the loop.
+//
+// A loop whose body starts with a test of its own counter against an invariant gets min(bound, invariant) as its bound,
+// computed before the loop, and a branch around the loop for the case that nothing is left. The test in the body goes
+// away, and the uses of the counter are renamed.
+#include "accessors.h"
 
-extern "C" {
-    Tuple *__fastcall FindNextInstr(Tuple *t);
-    int __fastcall FgInArcCount(Tuple *t);
-    Tuple *__fastcall FindNextLabelOrInstr(Tuple *t);
-    void *__fastcall getmem(int bytes);
-    bool __fastcall VNF_CopyDebugTagsAndRegion(Tuple *dst, Tuple *src);
-    void __fastcall RemoveBranch(Tuple *t);
-    Tuple *__fastcall tup_Copy(Tuple *t, int pool);
-    Tuple *__fastcall tup_MakeBinary(unsigned long op, Tuple *a, Tuple *b, void *insert, Tuple *c);
-    Tuple *__fastcall tup_ChangeLeafType(Tuple *t, unsigned int typeBits);
-    Tuple *__fastcall tup_MakeIntConst(unsigned int typeBits, __int64 value);
-    Tuple *__fastcall tup_MakeTmpBinary(unsigned long op, Tuple *a, Tuple *b, void *insert, Tuple *c);
-    Tuple *__fastcall tup_MakeTmpCompare(unsigned long op, Tuple *a, Tuple *b, void *insert, Tuple *c);
-    Tuple *__fastcall tup_MakeBranch(unsigned long op, unsigned char cond, Tuple *a, Tuple *b, void *insert, Tuple *c);
-    Tuple *__fastcall tup_MakeTmpVar(Tuple *t, void *arg);
-    Tuple *__fastcall tup_ReplaceSrc(Tuple *where, Tuple *src);
-    int __fastcall tup_CmpLeafs(Tuple *a, Tuple *b);
-    void __fastcall tup_Unlink(Tuple *t);
+struct tagFUNC;
+struct tagSYMBOL;
+struct tagBLOCK;
+class Tuple;
+
+enum TyBaseType { TYPE_INT = 2 };
+enum TyFEAlign { ALIGN_DEFAULT = 0xfff };
+enum tagMEMPOOL { POOL_FUNCTION = 0 };
+
+class TupleType {
+public:
+    unsigned bits;                                  // bits 0..11: the size
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+private:
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+};
+
+struct tagSYM {
+    char field_0[8];
+    unsigned char storage;                          // 0x08
+    char field_9[3];
+    tagSYM *base;                                   // 0x0c
+    char field_10[8];
+    void *field_18;                                 // 0x18
+    char field_1c[4];
+    int number;                                     // 0x20
+};
+
+#pragma pack(push, 1)
+struct BranchTarget {
+    char field_0[0x37];
+    Tuple *label;                                   // 0x37
+};
+#pragma pack(pop)
+
+// A branch's condition setter: the leaf of the list that names the compare.
+struct SetterRef {
+    char field_0[0x10];
+    Tuple *instr;                                   // 0x10
+};
+
+struct ProbeData {
+    char field_0[0x15];
+    unsigned char condition;                        // 0x15
+    char field_16[0x3a];
+};
+
+// The loop's record behind Tuple::loop.
+struct LoopInfo {
+    char field_0[8];
+    Tuple *entryTest;                               // 0x08
+    char field_c[4];
+    Tuple *lower;                                   // 0x10
+    Tuple *upper;                                   // 0x14
+    Tuple *bound;                                   // 0x18
+    Tuple *limit;                                   // 0x1c
+    Tuple *iv;                                      // 0x20
+    Tuple *firstMarker;                             // 0x24
+    char field_28[4];
+    Tuple *endMarker;                               // 0x2c
+    char field_30[9];
+    unsigned char condition;                        // 0x39
+    char field_3a[2];
+    TupleType type;                                 // 0x3c
+    char field_40[0x38];
+    Tuple *origin;                                  // 0x78
+    char field_7c[0x3c];
+    ProbeData *probe;                               // 0xb8
+};
+
+typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind;
+    unsigned char flags;
+    unsigned char field_e;
+    unsigned char condition;                        // 0x0f
+    TupleType type;                                 // 0x10
+    int field_14;
+    union { Tuple *prev; Tuple *ud_link; };         // 0x18
+    unsigned operandFlags;                          // 0x1c
+    int line;                                       // 0x20
+    union { tagSYM *sym; BranchTarget *target; };   // 0x24
+    union { tagBLOCK *labelBlock; ProbeData *probe; };  // 0x28
+    tagBLOCK *block;                                // 0x2c
+    Tuple *src;                                     // 0x30
+    Tuple *dst;                                     // 0x34
+    int field_38;
+    union { LoopInfo *loop; SetterRef *setters; };  // 0x3c
+
+    static Tuple *FindNextInstr(Tuple *t);
+    static Tuple *FindNextLabelOrInstr(Tuple *t);
+    static int CmpLeafs(Tuple *a, Tuple *b);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
+    static void InsertBefore(Tuple *where, Tuple *t);
+    static void RemoveBranch(Tuple *t);
+    static void Unlink(Tuple *t);
+    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *now);
+    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
+    static Tuple *MakeIntConst(TupleType type, __int64 value);
+    static Tuple *MakeTmpVar(TupleType type);
+    static Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *dst, Tuple *a, Tuple *b, InsertFn insert,
+                             Tuple *where);
+    static Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, InsertFn insert, Tuple *where);
+    static Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tuple *a, Tuple *b, InsertFn insert, Tuple *where);
+    static Tuple *MakeBranch(unsigned long op, unsigned char cond, Tuple *label, Tuple *dst, Tuple *setter,
+                             InsertFn insert, Tuple *where);
+};
+
+struct tagBLOCK {
+    tagBLOCK *next;
+    tagBLOCK *prev;
+    struct tagARC *incoming;                        // 0x08
+    char field_c[0x10];
+    Tuple *marker;                                  // 0x1c
+    Tuple *last;                                    // 0x20
+};
+
+struct TLSSTATE {
+    char field_0[0x10734];
+    int field_10734;
+};
+// The thread's block. It is defined here, not only declared: this file's own link then puts it at 0, as in the original.
+struct ThreadBlock {
+    char field_0[8];
+    TLSSTATE state;                                 // 0x08
+};
+__declspec(thread) ThreadBlock tls_0;
+
+struct tagARC {
+    tagARC *nextOut;
+    tagARC *nextIn;
+};
+__declspec(noinline) int FgInArcCount(tagBLOCK *block)
+{
+    int count = 0;
+    for (tagARC *arc = block->incoming; arc; arc = arc->nextIn)
+        count++;
+    return count;
+}
+char *getmem(unsigned pool, unsigned bytes);
+void VNF_CopyDebugTagsAndRegion(Tuple *to, Tuple *from);
+
+// Bodies of callees (they stand in tuple/search.cpp and globlopt): the caller relies on the registers they leave alone.
+__declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
+{
+    for (t = t->next; t; t = t->next)
+        if (t->flags & 1)
+            return t;
+    return 0;
 }
 
-extern __declspec(thread) int tls_10734;
+#define IS_CONDBR(t) ((t)->setters || (t)->opcode == 0x54d || \
+    ((unsigned)(t)->opcode > 0x5bb && (unsigned)(t)->opcode < 0x71d && (t)->opcode != 0x627 && (t)->opcode != 0x63f && \
+     (t)->opcode != 0x6ae && (t)->opcode != 0x6af))
 
-#pragma pack(1)
-struct Vt {
-    int field_0;
-    int field_4;
-    int field_8;
-    unsigned char field_c, field_d, field_e, field_f;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    int field_20;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    int field_48;
-    int field_4c;
-    int field_50;
-    int field_54;
-    int field_58;
-    int field_5c;
-};
-#pragma pack()
+CHECKED_READ(ud_link)
+CHECKED_READ(next)
+CHECKED_READ(src)
+CHECKED_READ(sym)
+CHECKED_READ(loop)
+CHECKED_READ(iv)
+CHECKED_READ(field_18)
 
-static inline Vt *V(void *p) { return (Vt *)p; }
-static inline Vt *P(int p) { return (Vt *)(unsigned long)p; }
-static inline void *ins(Tuple *a, Tuple *b) { (void)a; (void)b; return 0; }
-
-// @ 0x101afdf0 open other: the rebuilt branch/compare chain uses a different frame and register assignment than the profiled original
-void __fastcall VECT_SimplifyLoopBodyIf(tagFUNC *func, Tuple *arg, Tuple *second, Tuple *fourth)
+static __forceinline unsigned char KindOf(Tuple *t)
 {
-    (void)func; (void)second; (void)getmem;
-    Vt *a = V(arg);
-    VectInfo *vi = (VectInfo *)a->field_3c;
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
 
-    Tuple *start = FindNextInstr(vi->stride);
-    if (!start)
+// The mask is kept in a local and returned, so that the compiler leaves the `and`.
+static __forceinline int SymMask(Tuple *t)
+{
+    int mask = (1 << KindOf(t)) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// Loads the byte into a register of its own before the test, as the original does.
+static __forceinline unsigned char LoadByte(volatile unsigned char &field)
+{
+    unsigned char value = field;
+    __assume(value < 0x40);
+    return value;
+}
+
+// Whether the leaf is a counter that a loop defines.
+#define IS_LOOP_IV(t) (SymMask(t) && !(SymMask(t) && Read_field_18(Read_sym(t))) && Read_ud_link(t) && \
+    Read_ud_link(Read_ud_link(t)) && KindOf(Read_ud_link(Read_ud_link(t))) == 0x1f && \
+    Read_ud_link(t) == Read_iv(Read_loop(Read_ud_link(Read_ud_link(t)))))
+
+// @ 0x101afdf0 open 96% frame: with `reg _info$1 edx; reg _next$1 eax; reg _iv$1 esi` the instructions agree but for block order and three stack slots: the original keeps the TupleType that Init fills in exit's parameter home and `after` in info's slot, so its frame is 4 bytes smaller; a body for Init, inner scopes and helper functions did not move it, forcing the slot is refused (overlap with exit)
+void VECT_SimplifyLoopBodyIf(tagFUNC *, Tuple *loop, Tuple *step, Tuple *exit)
+{
+    LoopInfo *info = loop->loop;
+    Tuple *first = Tuple::FindNextInstr(info->firstMarker);
+    if (!first)
+        return;
+    Tuple *branch = first->block->last->prev;
+    if (LoadByte(branch->kind) != 0x11 || !IS_CONDBR(branch) || (branch->flags & 8))
+        return;
+    Tuple *compare = branch->setters->instr;
+    unsigned char loopCondition = LoadByte(info->condition);
+    unsigned char condition = branch->condition & 0x1f;
+    if (loopCondition != 5)
         return;
 
-    Vt *cond = P(P(P(V(start)->field_2c)->field_20)->field_18);
-    if (cond->field_c != 0x11)
-        return;
-
-    Vt *inner = P(cond->field_3c);
-    if (!inner) {
-        unsigned op = (unsigned)cond->field_8;
-        if (op == 0x54d || (op > 0x5bb && op < 0x71d &&
-                            op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af))
+    tagSYM *sym;
+    Tuple *other;
+    if (IS_LOOP_IV(Read_src(compare))) {
+        sym = Read_sym(Read_src(compare));
+        other = Read_next(Read_src(compare));
+        if (condition != 6)
             return;
+    } else if (IS_LOOP_IV(Read_next(Read_src(compare)))) {
+        sym = Read_sym(Read_next(Read_src(compare)));
+        other = Read_src(compare);
+        if (condition != 5)
+            return;
+    } else {
+        return;
     }
-    if ((cond->field_d & 8) != 0)
+    if (info->iv->sym->base->number != sym->base->number)
+        return;
+    if (Tuple::CmpLeafs(other, info->upper))
+        return;
+    Tuple *label = branch->src->target->label;
+    if (FgInArcCount(label->labelBlock) > 2)
+        return;
+    if (Tuple::FindNextLabelOrInstr(label))
+        return;
+    if (SymMask(step) && step->sym->storage == 3)
+        return;
+    if (step->kind != 2)
         return;
 
-    if (((unsigned char *)vi)[0x39] != 5)
-        return;
+    Tuple *test = loop->loop->entryTest;
+    Tuple *where = test->next;
+    Tuple *count = test->dst;
+    loop->loop->entryTest = Tuple::MakeBinary(0x52d, count->type, count, count,
+        Tuple::Copy(loop->loop->limit, POOL_FUNCTION), Tuple::InsertBefore, where);
 
-    Vt *leaf = P(inner->field_30);
-    if ((leaf->field_d & 1) == 0)
-        return;
-    if (leaf->field_24 == 0 || leaf->field_18 == 0)
-        return;
-    Vt *via = P(leaf->field_18);
-    if (via->field_24 == 0 || via->field_18 == 0)
-        return;
-    if (P(via->field_18)->field_c != 0x1f)
-        return;
-    if (via->field_18 != via->field_18)
-        return;
+    Tuple *after = exit->prev->prev;
+    TupleType made(TYPE_INT, loop->loop->type.bits & 0xfff, ALIGN_DEFAULT);
+    TupleType type = made;
+    Tuple *bound = Tuple::ChangeLeafType(Tuple::Copy(loop->loop->bound, POOL_FUNCTION), type);
+    Tuple *lower = Tuple::ChangeLeafType(Tuple::Copy(loop->loop->lower, POOL_FUNCTION), type);
+    Tuple *sum = Tuple::MakeTmpBinary(0x52e, type, lower, Tuple::MakeIntConst(type, 2), Tuple::InsertBefore, where);
+    Tuple *setter = Tuple::MakeTmpCompare(0x53d, type, bound, sum->dst, Tuple::InsertBefore, where);
+    VNF_CopyDebugTagsAndRegion(setter, loop->loop->origin);
+    Tuple *skip = Tuple::MakeBranch(0x546, 3, after, setter->dst, setter, Tuple::InsertBefore, where);
+    skip->src->next->operandFlags |= 0x4000;
+    VNF_CopyDebugTagsAndRegion(skip, loop->loop->origin);
 
-    if ((cond->field_f & 0x1f) != 6)
-        return;
+    TLSSTATE *state = &tls_0.state;
+    __assume(state != 0);
+    if (state->field_10734 == 2 && loop->loop->probe) {
+        skip->probe = (ProbeData *)getmem(0, sizeof(ProbeData));
+        *skip->probe = *loop->loop->probe;
+        ProbeData *probe = skip->probe;
+        probe->condition = skip->condition & 0x1f;
+    }
+    Tuple::RemoveBranch(branch);
+    Tuple::Unlink(compare);
 
-    Vt *lhs = P(((Vt *)vi)->field_28);
-    Vt *rhs = P(P(P(lhs->field_20)->field_24)->field_38);
-    if (rhs && rhs->field_20 != leaf->field_20)
-        return;
-    if (tup_CmpLeafs((Tuple *)((Vt *)vi)->field_14, (Tuple *)leaf->field_4) != 0)
-        return;
-
-    Vt *pred = P(P(P(cond->field_30)->field_34)->field_38);
-    if (FgInArcCount((Tuple *)pred->field_28) > 2)
-        return;
-    if (FindNextLabelOrInstr((Tuple *)pred))
-        return;
-
-    Vt *probe = V(fourth);
-    if ((probe->field_d & 1) == 0)
-        return;
-    if (*(unsigned char *)probe->field_34 == 3)
-        return;
-    if (probe->field_c != 2)
-        return;
-
-    Vt *hdr = P(arg->field_3c);
-    Tuple *copy = tup_Copy((Tuple *)hdr->field_8, 0);
-    Tuple *nb = tup_MakeBinary(0x52d, copy, (Tuple *)hdr->field_8, ins(0, 0), (Tuple *)hdr->field_34);
-    hdr->field_8 = (unsigned long)nb;
-
-    unsigned int ty = (unsigned short)P(P(V(fourth)->field_18)->field_18)->field_20 & 0xfff;
-    Tuple *l1 = tup_ChangeLeafType(tup_Copy((Tuple *)hdr->field_18, 0), ty);
-    Tuple *l2 = tup_ChangeLeafType(tup_Copy((Tuple *)hdr->field_10, 0), ty);
-    Tuple *zero = tup_MakeIntConst(0, 0);
-    Tuple *sum = tup_MakeTmpBinary(0x52e, zero, l2, ins(0, 0), 0);
-    Tuple *cmp = tup_MakeTmpCompare(0x53d, sum, l1, ins(0, 0), (Tuple *)hdr->field_24);
-    VNF_CopyDebugTagsAndRegion(cmp, arg);
-
-    Tuple *branch = tup_MakeBranch(0x546, 3, cmp, cmp->dst, ins(0, 0), (Tuple *)V(fourth)->field_2c);
-    Vt *use = P(V(branch)->field_30);
-    *(int *)((char *)use + 0x1c) |= 0x4000;
-    VNF_CopyDebugTagsAndRegion(branch, arg);
-
-    if (tls_10734 == 2)
-        return;
-
-    RemoveBranch((Tuple *)cond);
-    tup_Unlink((Tuple *)inner);
-
-    Tuple *tmp = tup_MakeTmpVar((Tuple *)hdr->field_20, 0);
-    Vt *list = V(arg);
-    Vt *end = P(list->field_24);
-    Vt *b = end;
-    while (b != end) {
-        Vt *li = P(b->field_18);
-        if (li->field_20 == b->field_38)
-            break;
-        if ((li->field_d & 1) != 0) {
-            if (li->field_30 && P(li->field_30)->field_24 != 0) {
-                if (tup_CmpLeafs((Tuple *)P(li->field_30)->field_4, tmp) != 0) {
-                    Tuple *rr = tup_ReplaceSrc((Tuple *)li, tmp);
-                    tup_ChangeLeafType(rr, 0);
-                } else {
-                    Vt *cur = b;
-                    while (cur && cur != P(b->field_38))
-                        cur = P(cur->field_4);
+    Tuple *iv = loop->loop->iv;
+    Tuple *tmp = Tuple::MakeTmpVar(iv->type);
+    tagBLOCK *end = loop->loop->endMarker->labelBlock;
+    tagBLOCK *block = loop->loop->firstMarker->labelBlock;
+    while (block != end) {
+        for (Tuple *ins = block->marker->next; ins != block->last; ins = ins->next) {
+            if (!(ins->flags & 1))
+                continue;
+            Tuple *leaf = ins->src;
+            int pass = 0;
+            for (;;) {
+                if (!leaf) {
+                    if (pass++)
+                        break;
+                    leaf = ins->dst;
+                    if (!leaf)
+                        break;
                 }
+                Tuple *next = leaf->next;
+                if (!Tuple::CmpLeafs(leaf, iv)) {
+                    TupleType old = leaf->type;
+                    Tuple *replaced = Tuple::ReplaceSrc(ins, leaf, tmp);
+                    Tuple::ChangeLeafType(replaced, old);
+                }
+                leaf = next;
             }
-        } else {
-            b = P(b->field_4);
         }
-        b = P(b->field_4);
+        Tuple *last = block->last;
+        if (LoadByte(last->prev->kind) == 0x1f)
+            block = last->prev->next->labelBlock;
+        else
+            block = block->next;
     }
-
-    a->field_20 = (unsigned long)tup_Copy((Tuple *)hdr->field_8, 0);
-    a->field_34 = (unsigned long)tup_Copy((Tuple *)hdr->field_8, 0);
+    LoopInfo *result = loop->loop;
+    result->iv = Tuple::Copy(tmp, POOL_FUNCTION);
+    loop->dst = Tuple::Copy(tmp, POOL_FUNCTION);
 }
