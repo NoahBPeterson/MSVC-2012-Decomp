@@ -323,11 +323,10 @@ void __fastcall IMetaOpenScope(tagCILMETASCOPE *scope, char *path, unsigned flag
 
 // One entry of the intrinsic table (Intrin_attrs), 0x18 bytes.
 struct tagINTR_INFO {
-    unsigned attrs;                 // 0x00
-    unsigned field_4;               // 0x04
+    __int64 flags;                  // 0x00
     char rest[0x10];
 };
-extern tagINTR_INFO Intrin_attrs[];
+extern const tagINTR_INFO Intrin_attrs[];
 
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -338,85 +337,65 @@ struct tagGLOBALSTATE {
 };
 extern __declspec(thread) tagGLOBALSTATE *tls_850;
 
-// The attributes of an intrinsic, with the second word handed back.
-static __inline unsigned IntrinAttrs(unsigned n, unsigned *extra)
-{
-    tagINTR_INFO *info = &Intrin_attrs[n];
-    *extra = info->field_4;
-    return info->attrs;
-}
-
-// @ 0x101ad250 open 64% regalloc: the intrinsic classification is computed once and kept in ebx where the original reloads Intrin_attrs at each site; schedule: the FWvmSafe and TLS cases fold into one switch tree
+// @ 0x101ad250 forced 0,1,3,7,54,55,56,66/2,4,49,5,6,8,9,10~,12,13,14,15,16,17,18,19,20,21,22,48,23,24,52,53,25,26,27,28,29,30,31,32,33,34,35,36,37,43,38,39,40,41,42,44,45,46,47,50,11,51,57,58,59,60,61,62,63,64,65
 int __fastcall WvmGetUnsupportedIntrinsicFromMSIL(Tuple *t)
 {
     int result = 0;
-    unsigned n = t->intrinNum;
-    unsigned extra;
-    unsigned attrs = IntrinAttrs(n, &extra);
-    do {
-        if (DeferredDiagnosticPragma.value) {
-            if (FWvmSafe.value) {
-                attrs = IntrinAttrs(n, &extra);
-                if (!(attrs & 0x8000000)) {
-                    result = 0x40;
-                    break;
-                }
-            }
-            if (tls_850->field_398 & 1) {
-                attrs = IntrinAttrs(n, &extra);
-                if (!(attrs & 0x4000000)) {
-                    result = 0x40;
-                    break;
-                }
-            }
-            if (!(attrs & 0x10000000)) {
-                if (n >= 0xdc && (n <= 0xdd || n == 0x221))
+    __int64 flags;
+    if (DeferredDiagnosticPragma.value) {
+        if (FWvmSafe.value && !((flags = Intrin_attrs[t->intrinNum].flags) & 0x8000000)) {
+            result = 0x40;
+        } else if (tls_850->field_398 & 1) {
+            flags = Intrin_attrs[t->intrinNum].flags;
+            if (!(flags & 0x4000000))
+                result = 0x40;
+        } else {
+            int intrin = t->intrinNum;
+            flags = Intrin_attrs[intrin].flags;
+            if (!(flags & 0x10000000)) {
+                switch (intrin) {
+                case 0xdc: case 0xdd: case 0x221:
                     result = 0x100;
-                else
+                    break;
+                default:
                     result = 0x40;
+                    break;
+                }
+            }
+        }
+    } else {
+        int intrin = t->intrinNum;
+        flags = Intrin_attrs[intrin].flags;
+        if ((flags & 0x1c000000) || (flags & 0x4000000)) {
+            switch (intrin) {
+            case 0x10: case 0x17: case 0x60: case 0x64: case 0x68: case 0x6a:
+            case 0x6e: case 0x72: case 0x7e: case 0x80: case 0x82: case 0x84:
+            case 0x86: case 0x87: case 0x88: case 0x89: case 0x8a: case 0x8b:
+            case 0xa8: case 0xa9: case 0xaf: case 0xb0:
+            case 0xe0: case 0xe1: case 0xe6: case 0xe7: case 0xe8:
+            case 0x150: case 0x5fd: case 0xbb2:
+                if (FWvmSafe.value)
+                    result = 0x40;
+                break;
+            case 0xdc: case 0xdd: case 0x221:
+                if (!(tls_850->field_398 & 1))
+                    result = 0x100;
+                break;
+            case 0x610:
+                if (!(tls_850->field_398 & 1))
+                    result = 0x40;
+                break;
             }
         } else {
-            attrs = IntrinAttrs(n, &extra);
-            if ((attrs & 0x1c000000) || (attrs & 0x4000000)) {
-                switch (n) {
-                case 0x10: case 0x17: case 0x60: case 0x64: case 0x68: case 0x6a:
-                case 0x6e: case 0x72: case 0x7e: case 0x80: case 0x82: case 0x84:
-                case 0x86: case 0x87: case 0x88: case 0x89: case 0x8a: case 0x8b:
-                case 0xa8: case 0xa9: case 0xaf: case 0xb0:
-                case 0xe0: case 0xe1: case 0xe6: case 0xe7: case 0xe8:
-                case 0x150: case 0x221: case 0x5fd: case 0xbb2:
-                    if (FWvmSafe.value) {
-                        result = 0x40;
-                        break;
-                    }
-                    continue;
-                case 0xdc: case 0xdd:
-                    if (!(tls_850->field_398 & 1))
-                        result = 0x100;
-                    continue;
-                case 0x610:
-                    if (!(tls_850->field_398 & 1)) {
-                        result = 0x40;
-                        break;
-                    }
-                    continue;
-                }
-            } else {
-                result = 0x40;
-            }
+            result = 0x40;
         }
-        break;
-    } while (0);
-    if (attrs & 0x40000)
+    }
+    if (flags & 0x40000)
         result |= 0x800;
     if (!DeferredDiagnosticPragma.value) {
-        switch (attrs & 0xf) {
-        case 1: case 2: case 4:
+        __int64 kind = flags & 0xf;
+        if (kind == 1 || kind == 2 || kind == 4 || kind == 3)
             result |= 0x40;
-            break;
-        }
     }
     return result;
 }
-
-
