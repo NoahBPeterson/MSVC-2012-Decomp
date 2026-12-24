@@ -361,6 +361,7 @@ CHECKED_READ(flags)
 CHECKED_READ(base)
 CHECKED_READ(kind)
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }
+static __forceinline unsigned short IntrinOf(Tuple *t) { unsigned short number = t->intrinNum; __assume(t != 0); return number; }
 static __forceinline unsigned HasSummary(tagSYMBOL *s) { unsigned v = s->hasSummary; __assume(s != 0); return v; }
 
 static __forceinline BottomUpInformation *Info(tagSYMBOL *symbol) { return &symbol->summary->bottomUp; }
@@ -380,7 +381,8 @@ static __forceinline bool IsSafeGlobal(tagSYMBOL *symbol)
 // Whether control may stay at this instruction for ever: a jump to the label right before it, or a call that does.
 static __forceinline bool IsInfiniteLoop(Tuple *t)
 {
-    if (t->kind == 0x11) {
+    unsigned char kind = t->kind;
+    if (kind == 0x11) {
         if (t->condSetterList == 0 && t->opcode != 0x54d
             && (t->opcode <= 0x5bb || t->opcode >= 0x71d || t->opcode == 0x627 || t->opcode == 0x63f
                 || t->opcode == 0x6ae || t->opcode == 0x6af)) {
@@ -388,7 +390,9 @@ static __forceinline bool IsInfiniteLoop(Tuple *t)
             if (Tuple::FindPrevLabelOrInstr(t) == label)
                 return true;
         }
-    } else if (t->kind == 0xe) {
+    }
+    _ReadWriteBarrier();                                // the original tests the kind again after the first case
+    if (kind == 0xe) {
         tagSYMBOL *callee = Tuple::GetCallFeSym(t);
         if (callee && HasSummary(callee) && callee->summary && Info(callee)->get_hasInfiniteLoop())
             return true;
@@ -396,15 +400,17 @@ static __forceinline bool IsInfiniteLoop(Tuple *t)
     return false;
 }
 
-// @ 0x1004fff0 open 91% regalloc: the original keeps one more value on the stack (frame 0x80, ours 0x7c) and tests many of the flags in memory where ours has a zero in a register; block order not proven
+// @ 0x1004fff0 open 93% regalloc: the original keeps one more value on the stack and tests many of the flags in memory where ours has a zero in a register; block order not proven
 void ItfFuncInterf2(tagFUNC *func)
 {
     int infinite = 0;
     if (!tls_0.field_ebcc)
         return;
     int willReturn = 1;
-    if (Read_flags(func) & 0x4a00000)
+    if (Read_flags(func) & 0x4a00000) {
+        _ReadWriteBarrier();                            // keeps the branch
         willReturn = 0;
+    }
 
     tagSYMBOL *symbol = func->symbol;
     int unknownKills = !Known(symbol)->get_ipNoUnknownKills();
@@ -443,8 +449,8 @@ void ItfFuncInterf2(tagFUNC *func)
         }
 
         if (t->opcode == 0x555 || t->opcode == 0x584
-            || (Read_kind(t) == 0x12 && t->intrinNum != 0x97 && t->intrinNum != 0xad && t->intrinNum != 0xac
-                && t->intrinNum != 0x96 && Tuple::QuerySideEffectHelper(t, 1))) {
+            || (Read_kind(t) == 0x12 && IntrinOf(t) != 0x97 && IntrinOf(t) != 0xad && IntrinOf(t) != 0xac
+                && IntrinOf(t) != 0x96 && Tuple::QuerySideEffectHelper(t, 1))) {
             unknownKills = 1;
             unknownRefs = 1;
         }
@@ -505,7 +511,7 @@ void ItfFuncInterf2(tagFUNC *func)
             if (t->kind == 0xe) {
                 if (!callee || !HasSummary(callee) || !Known(callee)->get_ipPogoWillReturn())
                     willReturn = 0;
-            } else if (t->kind == 0x12 && t->intrinNum == 0xdb) {
+            } else if (t->kind == 0x12 && IntrinOf(t) == 0xdb) {
                 willReturn = 0;
             }
         }
@@ -637,10 +643,15 @@ void ItfFuncInterf2(tagFUNC *func)
     refTree = SsrTreeCompressTree(refTree, refSyms, MEMPOOL_SUMMARY);
     safeKillTree = SsrTreeCompressTree(safeKillTree, safeKillSyms, MEMPOOL_SUMMARY);
     safeRefTree = SsrTreeCompressTree(safeRefTree, safeRefSyms, MEMPOOL_SUMMARY);
-    Info(symbol)->set_ipKilledGlobs(unknownKills ? 0 : killTree);
-    Info(symbol)->set_ipRefdGlobs(unknownRefs ? 0 : refTree);
-    Info(symbol)->set_ipKilledSafeGlobs(safeKills ? safeKillTree : 0);
-    Info(symbol)->set_ipRefdSafeGlobs(safeRefs ? safeRefTree : 0);
+    // Locals: the original has each value before it asks CanWriteRealValue.
+    tagSSRTREE *killed = unknownKills ? 0 : killTree;
+    Info(symbol)->set_ipKilledGlobs(killed);
+    tagSSRTREE *refd = unknownRefs ? 0 : refTree;
+    Info(symbol)->set_ipRefdGlobs(refd);
+    tagSSRTREE *killedSafe = safeKills ? safeKillTree : 0;
+    Info(symbol)->set_ipKilledSafeGlobs(killedSafe);
+    tagSSRTREE *refdSafe = safeRefs ? safeRefTree : 0;
+    Info(symbol)->set_ipRefdSafeGlobs(refdSafe);
     if (!unknownKills && !globalMods && !killTree && !safeKillTree)
         Info(symbol)->set_ipNoGlobalStateMods(true);
     else
