@@ -15,7 +15,8 @@ public:
     __forceinline TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline int BaseType() const { unsigned v = bits; return v >> 12 & 0x1f; }
-    __forceinline unsigned Size() const { return bits & 0xfff; }
+    // unsigned short: the original copies the size to a register for each of its two uses, one of which is not needed.
+    __forceinline unsigned short Size() const { return bits & 0xfff; }
     static bool EquivType(const TupleType &, const TupleType &);
 };
 
@@ -43,7 +44,7 @@ public:
     __forceinline Tuple() {}
     __forceinline Tuple(int k) { kind = (unsigned char)k; }
 
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
+    static Tuple *MakeReg(unsigned long, const TupleType &, tagSYM *, tagSYM *);
     static Tuple *MakePhysReg(ThreadState *, unsigned long, TupleType);
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
     static Tuple *ReplaceAndUnlinkDst(Tuple *, Tuple *, Tuple *);
@@ -91,7 +92,7 @@ template<class T> __forceinline T *allocateNode(Tuple *&list)
     return ::new(p) T;
 }
 
-__forceinline Tuple *Tuple::MakeReg(unsigned long opcode, TupleType type, tagSYM *sym, tagSYM *reg)
+__forceinline Tuple *Tuple::MakeReg(unsigned long opcode, const TupleType &type, tagSYM *sym, tagSYM *reg)
 {
     RegTuple *t = new(MP_HEAP) RegTuple;
     t->opcode = MapOpcode(opcode);
@@ -104,10 +105,10 @@ __forceinline Tuple *Tuple::MakeReg(unsigned long opcode, TupleType type, tagSYM
 __forceinline Tuple *Tuple::MakePhysReg(ThreadState *state, unsigned long number, TupleType type)
 {
     tagSYM *sym = &Read_regs(state)[number];
-    TupleType saved = type;
     RegTuple *t = allocateNode<RegTuple>(state->unusedRegTuples);
-    t->opcode = 0x4fb;
-    t->type = saved;
+    // volatile: with it c2 keeps the store of the copied type, which nothing reads, as in the original.
+    *(volatile unsigned long *)&t->opcode = 0x4fb;
+    t->type = type;
     t->sym = sym;
     t->reg = sym;
     return t;
@@ -125,6 +126,12 @@ Tuple *LoMdLoadOprToReg(Tuple *, Tuple *);
 void LoProcessArgs(Tuple *);
 void LoAddCallScratchRegs(Tuple *);
 __declspec(noreturn) void assert(const unsigned char *file, int line);
+
+// The body of 0x100cce90: the compiler sees that it keeps no address.
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
+{
+    return a.bits == b.bits;
+}
 
 // The register in which a call returns a value of this type, and the type of the whole register.
 static __forceinline tagSYM *ReturnRegister(TupleType type, TupleType &regType)
@@ -185,7 +192,7 @@ static __forceinline int In(unsigned char kind, int kinds)
     return found;
 }
 
-// @ 0x100bdc80 open 84% regalloc: the size is copied to two registers after the call's result is masked, and the type of the stack pointer operand is stored to a stack slot that nothing reads; the slot of reg
+// @ 0x100bdc80 open 87% frame: with frame align pad only the block order and one stack slot differ: the original has reg and the result of RegGetSubReg in the slot of type (-8, with -4 unused). The volatile store of the opcode, needed for the dead store of the copied type, makes c2 take type for live there. A volatile read of p->next instead gives the slots (with cwidth of type's slot 8 and two slot lines), but reloads the type after memset; no reg, spill, recalc or cse line removes that one instruction
 Tuple *LoLowerCall(Tuple *call)
 {
     ThreadState *state = &tls_0;     // the original keeps its address in a register all through
@@ -198,9 +205,8 @@ Tuple *LoLowerCall(Tuple *call)
         tagSYM *reg = ReturnRegister(type, regType);
         RegTuple *tmp = (RegTuple *)LoMakeTmpVarReg(regType);
         tmp->reg = reg;
-        unsigned size = type.Size();
         Tuple::MakeUnary(LoMoveOpcode(type), type, result,
-                         Tuple::MakeReg(0x4fb, type, SymMakeEquiv(tmp->sym, type, size, 0), RegGetSubReg(reg, size * 8, 0)),
+                         Tuple::MakeReg(0x4fb, type, SymMakeEquiv(tmp->sym, type, type.Size(), 0), RegGetSubReg(reg, type.Size() * 8, 0)),
                          Tuple::InsertAfter, t);
         Tuple::ReplaceAndUnlinkDst(t, result, tmp);
         Tuple::Free(result);
