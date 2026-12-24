@@ -2,6 +2,7 @@
 // SsaGoptRenameLvals: a new definition on the rename stacks for each destination of an instruction.
 #include "accessors.h"
 CHECKED_READ(kind)
+CHECKED_READ(defCapacity)
 
 struct tagBLOCK;
 class Tuple;
@@ -125,39 +126,39 @@ tagOPTRENAME *SsaOptPushDefRename(Tuple *t, SSA_CONTEXT ctx, Tuple *t2, int hash
 int SsaOptIsAliasedRenameCandidate(Tuple *t);
 
 // Fixed-size pool allocation, inlined for one entry of the rename stack.
-static __forceinline tagOPTRENAME *NewRename(ThreadState *state)
+static __forceinline tagOPTRENAME *NewRename()
 {
     const unsigned bytes = sizeof(tagOPTRENAME);
-    if (state->renames.spareRemaining >= bytes) {
-        char *p = state->renames.spare;
-        state->renames.spareRemaining -= bytes;
-        state->renames.spare = p + bytes;
+    if (tls_0.renames.spareRemaining >= bytes) {
+        char *p = tls_0.renames.spare;
+        tls_0.renames.spareRemaining -= bytes;
+        tls_0.renames.spare = p + bytes;
         return (tagOPTRENAME *)p;
     }
-    unsigned space = state->renames.remaining;
+    unsigned space = tls_0.renames.remaining;
     if (space >= bytes) {
-        char *p = state->renames.cursor;
-        state->renames.cursor = p + bytes;
-        state->renames.remaining = space - bytes;
+        char *p = tls_0.renames.cursor;
+        tls_0.renames.cursor = p + bytes;
+        tls_0.renames.remaining = space - bytes;
         return (tagOPTRENAME *)p;
     }
     pool *page = MEMALLO::GetPool();
     char *p = (char *)(page + 1);
-    if (state->renames.remaining > 4096 - sizeof(pool) - bytes) {
-        page->next = state->renames.pools->next;
-        state->renames.pools->next = page;
-        state->renames.spareRemaining = page->size - bytes;
+    if (tls_0.renames.remaining > 4096 - sizeof(pool) - bytes) {
+        page->next = tls_0.renames.pools->next;
+        tls_0.renames.pools->next = page;
+        tls_0.renames.spareRemaining = page->size - bytes;
         memset(p, 0, page->size & ~3u);
-        state->renames.spare = p + bytes;
+        tls_0.renames.spare = p + bytes;
     } else {
-        page->next = state->renames.pools;
-        state->renames.spare = state->renames.cursor;
-        state->renames.pools = page;
-        state->renames.spareRemaining = state->renames.remaining;
-        state->renames.cursor = p;
-        state->renames.remaining = page->size - bytes;
+        page->next = tls_0.renames.pools;
+        tls_0.renames.spare = tls_0.renames.cursor;
+        tls_0.renames.pools = page;
+        tls_0.renames.spareRemaining = tls_0.renames.remaining;
+        tls_0.renames.cursor = p;
+        tls_0.renames.remaining = page->size - bytes;
         memset(p, 0, page->size & ~3u);
-        state->renames.cursor += bytes;
+        tls_0.renames.cursor += bytes;
     }
     return (tagOPTRENAME *)p;
 }
@@ -181,29 +182,29 @@ static __forceinline void SetBit(tagBV *bv, unsigned long bit)
 }
 
 // SsaOptPushDefRename, inlined for a destination nothing else can reach.
-static __forceinline void PushRename(ThreadState *state, Tuple *t, Tuple *leaf, tagBLOCK *block)
+static __forceinline void PushRename(Tuple *t, Tuple *leaf, tagBLOCK *block)
 {
-    int hash = state->hashOfDef[leaf->defNo];
+    int hash = tls_0.hashOfDef[leaf->defNo];
     if (!leaf->ssaKind) {
-        ++state->defCount;
-        leaf->set_ssa_DefNo(state->defCount);
+        ++tls_0.defCount;
+        leaf->set_ssa_DefNo(tls_0.defCount);
         leaf->ssaKind = SSA_CONTEXT_TWO;
         leaf->ud_link = t;
-        if (state->defCount >= state->defCapacity)
-            SsaRealloc(state->defCapacity, 1);
+        if (tls_0.defCount >= tls_0.defCapacity)
+            SsaRealloc(Read_defCapacity(&tls_0), 1);
     }
-    state->hashOfDef[leaf->defNo] = hash;
+    tls_0.hashOfDef[leaf->defNo] = hash;
     tagBV *inUse;
     tagOPTRENAME **stack = &SsaObtainStackAndBv(t, leaf, &inUse)[hash];
     tagOPTRENAME *old = *stack;
-    tagOPTRENAME *ren = NewRename(state);
+    tagOPTRENAME *ren = NewRename();
     ren->def = leaf;
     ren->prev = old;
     ren->state = 1;
     ren->hash = hash;
     ren->block = block;
     ren->uses = 0;
-    if (state->associateSets)
+    if (tls_0.associateSets)
         ren = SsaOptMaintainAssociateSet(leaf, t, hash, ren, old, block);
     tagOPTRENAME *below = *stack;
     ren->prev = below;
@@ -211,7 +212,7 @@ static __forceinline void PushRename(ThreadState *state, Tuple *t, Tuple *leaf, 
     SetBit(inUse, hash);
     if (t->opcode == 0x529)
         ren->killActions = below->killActions;
-    state->renameOfDef[leaf->defNo] = ren;
+    tls_0.renameOfDef[leaf->defNo] = ren;
 }
 
 // The mask in a local, returned by value, keeps the `and`s of the original (docs/codegen.md).
@@ -259,7 +260,7 @@ static __forceinline bool HasOwnDefByKind(Tuple *leaf)
     return leaf->kind != 1 && sym->field_18;
 }
 
-// @ 0x1005c4a0 open 86% regalloc: needs an aligned frame and a cold split of the fallback class, definition allocation and pool refill
+// @ 0x1005c4a0 open 87% regalloc: needs an aligned frame and a cold split of the fallback class, definition allocation and pool refill
 void SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
 {
     Tuple *leaf = t->dst;
@@ -285,9 +286,7 @@ void SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
             if (HasOwnDef(leaf))
                 continue;
             if (IsTracked(leaf) && IsUnaliasedDst(leaf)) {
-                ThreadState *state = &tls_0;
-                __assume(state != 0);
-                PushRename(state, t, leaf, block);
+                PushRename(t, leaf, block);
             }
         }
     } else {
