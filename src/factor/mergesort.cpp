@@ -1,4 +1,4 @@
-// build: /O2 /Oy
+// build: /O2
 // The merge sort that puts the operands of a commutative operator in order (factor.obj). The profile had it compiled for
 // speed and inlined Tuple::MakeIntConst and the merge.
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -48,6 +48,7 @@ __forceinline Tuple *Tuple::MakeIntConst(TupleType type, __int64 value)
     } else {
         p = (Tuple *)getmem(0, sizeof(IntConstTuple));
     }
+    __assume(p != 0);
     p->allocationFlags |= 1;
     IntConstTuple *t = ::new(p) IntConstTuple;
     t->opcode = 0x4f7;
@@ -55,9 +56,10 @@ __forceinline Tuple *Tuple::MakeIntConst(TupleType type, __int64 value)
     int shift = (8 - (type.bits & 0xfff)) * 8;
     unsigned base = (type.bits >> 12) & 0x1f;
     if (base == 2 || base == 4)
-        t->ival = value & (~0ULL >> shift);
+        value &= ~0ULL >> shift;
     else
-        t->ival = (value << shift) >> shift;
+        value = (value << shift) >> shift;
+    t->ival = value;
     return t;
 }
 
@@ -96,7 +98,7 @@ __forceinline T *merge(T *left, T *right, int (*compare)(T *, T *), T **last)
 
 // A bottom-up merge sort of a linked list: runs of 1, 2, 4, ... elements merged in pairs until one run is left. Every
 // caller passes 0 for the last argument, which was to receive the list's tail: the original does not read it.
-// @ 0x1016ede0 open
+// @ 0x1016ede0 open 81% regalloc: with `frame align on`, `counts entry=1000 bi@5.0=0:0:0 bi@17.0=0:0:0 bi@29.0=0:0:0 fill`, merge's `bi@25.0=0:0:0` and the block order forced, the blocks line up with the original's; the registers and stack slots (0x2c, ours 0x24) still differ
 template<class T>
 T *MscMergeSort(T *list, int (*compare)(T *, T *), T **)
 {
