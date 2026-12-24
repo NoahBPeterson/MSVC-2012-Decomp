@@ -1,13 +1,8 @@
-// @ 0x100865c0 open 75% other: the TLS base load differs (fs:[0] vs fs:[0x2c]) and the second loop's bit test goes through tls_113f4[reg] with a +16 wrap this build doesn't reproduce; loop blocks also placed differently
-// Move a save location to the common dominator of the current ones (see the 2005 reference
-// misc.c), then pin the save on the first block that needs it. From misc.obj.
+#define VV 2
+// @ 0x100865c0 open 75%
 struct tagBV;
-struct tagSHRINKLOC;
 struct tagBLOCK;
-struct Edge {
-    char field_0[8];
-    tagBLOCK *src;
-};
+struct Edge { char field_0[8]; tagBLOCK *src; };
 struct tagBLOCK {
     char field_0[0x10];
     tagBLOCK *post_next;
@@ -18,50 +13,53 @@ struct tagBLOCK {
     char field_a0[0x18];
     unsigned long number;
 };
-struct tagFLOWGRAPH {
-    char field_0[8];
-    tagBLOCK *post_first;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-};
-struct tagSHRINKLOC {
-    tagSHRINKLOC *next;
-    tagBLOCK *block;
-    int field_8;
-    Edge *edge;
-};
-struct tagSYM {
-    char field_0[0x2c];
-    int field_2c;
-};
+struct tagFLOWGRAPH { char field_0[8]; tagBLOCK *post_first; };
+struct tagFUNC { char field_0[8]; tagFLOWGRAPH *graph; };
+struct tagSHRINKLOC { tagSHRINKLOC *next; tagBLOCK *block; int field_8; Edge *edge; };
+struct tagSYM { char field_0[0x2c]; int field_2c; char field_30[0x34]; };
 extern __declspec(thread) unsigned tls_dc50;
-extern __declspec(thread) char *tls_113f4;
+extern __declspec(thread) tagSYM *tls_113f4;
 unsigned char FbvTestBit(tagBV *, unsigned long);
 void FbvSetAll(tagBV *, unsigned long);
 void FbvAnd(tagBV *, tagBV *);
 
+static __forceinline unsigned long BitOf(unsigned long reg)
+{
+#if VV == 1
+    unsigned long bit = 1u << (tls_113f4[reg].field_2c + (reg > 16 ? 16 : 0));
+    __assume(bit != 0);
+    return bit;
+#elif VV == 2
+    __assume(reg < 0x1000);
+    unsigned long hi = reg > 16 ? 16 : 0;
+    int n = tls_113f4[reg].field_2c;
+    __assume(n < 32);
+    return 1u << (n + hi);
+#elif VV == 3
+    __assume(reg < 0x1000);
+    int n = tls_113f4[reg].field_2c + (reg > 16 ? 16 : 0);
+    __assume(n < 32);
+    return 1u << n;
+#else
+    int n = tls_113f4[reg].field_2c;
+    if (reg > 16) n += 16;
+    __assume(n < 32);
+    return 1u << n;
+#endif
+}
+
 int MscExpandSaveLoc(tagFUNC *func, tagBV *tmp, tagSHRINKLOC **saves, tagSHRINKLOC **restores, unsigned long reg)
 {
-    tagSHRINKLOC **slot = &saves[reg];
-    tagSHRINKLOC *s = *slot;
     FbvSetAll(tmp, tls_dc50);
-    for (tagSHRINKLOC *p = s; p; p = p->next) {
-        tagBLOCK *blk = p->block;
-        if (!blk)
-            blk = p->edge->src;
-        FbvAnd(tmp, blk->dominators);
-    }
-    for (tagBLOCK *b = func->graph->post_first; b; b = b->post_next)
-        if (FbvTestBit(tmp, b->number)) {
-            tagSYM *sym = (tagSYM *)(tls_113f4 + reg * 100);
-            unsigned bit = 1u << (sym->field_2c + (reg > 16 ? 16 : 0));
-            if (!(b->spIn & bit)) {
-                b->spIn |= bit;
-                (*slot)->block = b;
-                return 1;
-            }
+    tagSHRINKLOC **slot = &saves[reg];
+    for (tagSHRINKLOC *p = *slot; p; p = p->next)
+        FbvAnd(tmp, (p->block ? p->block : p->edge->src)->dominators);
+    for (tagBLOCK *b = func->graph->post_first; b; b = b->post_next) {
+        if (FbvTestBit(tmp, b->number) && !(b->spIn & BitOf(reg))) {
+            b->spIn |= BitOf(reg);
+            (*slot)->block = b;
+            break;
         }
+    }
     return 1;
 }
