@@ -3,6 +3,7 @@
 100643e0  open  89%
 10093630  open  83% regalloc: body matches the MakeUnary sibling structure (free-list OpTuple, mapped opcode, three UseLeaf operands, inlined mem-ref append, insert, line stamp); the original passes op in ecx and a in edx with the TupleType on the stack (LTCG custom convention) where ours passes the type in edx
 100a2480  open  9%
+100aa660  open  87%
 100b55e0  open  91% frame: missing the 8-byte stack alignment and the cold comparison arm; the switch retains a range check
 100bebc0  open  54% regalloc: the list walk that finds the insert point is not reconstructed; the original links b after the last register leaf and relinks the rest
 100bfc70  open  44% other: reconstructed from the listing only; the auxiliary-tail walk, the t->kind==0xe path and the opcode-specific gc-ref updates are simplified, and the profile moved 94 bytes to the cold area

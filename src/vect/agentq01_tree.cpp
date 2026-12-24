@@ -1,3 +1,4 @@
+// build: ltcg
 // Library tree member from vect.obj.
 #include "pool.h"
 #include <map>
@@ -12,6 +13,12 @@ typedef std::map<int, std::pair<Tuple *, Tuple *>, std::less<int>,
     UTCPoolAllocator<33, std::pair<int, std::pair<Tuple *, Tuple *> > > > TuplePairMap;
 
 // The head node of an empty tree.
-// @ 0x10168d00 forced inline ?allocate@?$_Wrap_alloc@V?$UTCPoolAllocator@$0CB@U?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@2@I@Z#1/?allocate@?$UTCPoolAllocator@$0CB@U?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@std@@@@QBEPAU?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@std@@I@Z no; conv ?allocate@?$UTCPoolAllocator@$0CB@U?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@std@@@@QBEPAU?$_Tree_node@U?$pair@$$CBHU?$pair@PAVTuple@@PAV1@@std@@@std@@PAX@std@@I@Z dead=0,1; frame align pad
+// @ 0x10168d00 forced frame align pad
+// This pool allocation remains a call even when the allocator and node count are known.
+template<> __declspec(noinline) TupleNode *UTCPoolAllocator<33, TupleNode>::allocate(size_t n) const
+{
+    return (TupleNode *)getmem(33, n * sizeof(TupleNode));
+}
+
 template class std::map<int, std::pair<Tuple *, Tuple *>, std::less<int>,
     UTCPoolAllocator<33, std::pair<int, std::pair<Tuple *, Tuple *> > > >;

@@ -3,8 +3,6 @@
 #include "accessors.h"
 
 CHECKED_READ(kind)
-CHECKED_READ(prev)
-CHECKED_READ(next)
 CHECKED_READ(def)
 
 struct LoopScope {
@@ -26,11 +24,14 @@ bool __fastcall VECT_ScalarIsInvariantUserVar(Tuple *t, Tuple *loop);
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 extern const unsigned long RegAttrib[];
 
-static __forceinline tagSYM *SymOf(Tuple *t) { return *(tagSYM **)((char *)t + 0x24); }
-static __forceinline tagSYM *RegOf(Tuple *t) { return *(tagSYM **)((char *)t + 0x28); }
-static __forceinline int InMask(int bit, int mask)
+static __forceinline int InMask(unsigned char bit, int mask)
 {
-    int hit = (1 << bit) & mask;
+    // Preserve the x86 shift count without an out-of-range C++ shift.
+    // Handling the high counts separately keeps the repeated mask tests.
+    unsigned char shift = bit;
+    if (shift > 31)
+        shift &= 31;
+    int hit = (1u << shift) & mask;
     if (!hit)
         return 0;
     return hit;
@@ -50,7 +51,7 @@ static __forceinline bool IsLoopIv(Tuple *t)
 {
     if (!IsSym(t))
         return false;
-    if (IsSym(t) && SymOf(t)->def)
+    if (IsSym(t) && t->sym->def)
         return false;
     Tuple *use = t->prev;
     if (!use || !use->prev)
@@ -61,20 +62,21 @@ static __forceinline bool IsLoopIv(Tuple *t)
 // A leaf that is no candidate: its own definition is followed instead.
 static __forceinline bool IsCandidate(Tuple *t, Tuple *loop)
 {
-    if (Read_kind(t) == 2 && IsLoopIv(t))
+    // Only an operand of kind 2 can pass the invariant-variable test.
+    if (Read_kind(t) != 2 || IsLoopIv(t))
         return false;
-    if (IsSym(t) && SymOf(t)->storage == 3)
+    if (IsSym(t) && t->sym->storage == 3)
         return false;
     if (!IsSym(t) && !InMask(Read_kind(t), 0x60))
         return false;
-    if (Read_kind(t) == 1 && RegOf(t) && RegOf(t)->storage == 1 && (RegAttrib[RegOf(t)->reg] & 4))
+    if (Read_kind(t) == 1 && t->reg && t->reg->storage == 1 && (RegAttrib[t->reg->reg] & 4))
         return false;
     if (!t->prev || !(t->prev->field_14 & ~3) || !t->prev->prev)
         return false;
     return VECT_ScalarIsInvariantUserVar(t, loop);
 }
 
-// @ 0x101606e0 open 91% regalloc: with reg _leaf$1#1 ebx, left are the constant 6 kept in edx (ours: immediates), the second read of the kind (the original keeps it in bl), the late push of ebx and the block order
+// @ 0x101606e0 open 95% regalloc: the kind mask, late register save and cold blocks still differ
 bool __fastcall VECT_IsInvariantStructAccess(Tuple *access, Tuple *loop)
 {
     if (!loop || access->opcode != 0x512)
@@ -85,10 +87,10 @@ bool __fastcall VECT_IsInvariantStructAccess(Tuple *access, Tuple *loop)
 
     Tuple *leaf = access->src;
     Tuple *ref = leaf->src;
-    if (!IsSym(ref) || !SymOf(ref)->def)
+    if (!IsSym(ref) || !ref->sym->def)
         return false;
 
-    Tuple *def = Read_def(SymOf(ref));
+    Tuple *def = Read_def(ref->sym);
     while (def && def->opcode == 0x52c) {
         Tuple *addr = def->src;
         if (IsInt(addr) && IsAddressConst(addr))
@@ -105,9 +107,9 @@ bool __fastcall VECT_IsInvariantStructAccess(Tuple *access, Tuple *loop)
                             return false;
             return true;
         }
-        if (!((1 << kind) & 6))
+        if (!((1u << (kind & 31)) & 6))
             return false;
-        def = SymOf(addr)->def;
+        def = addr->sym->def;
     }
     return false;
 }

@@ -21,7 +21,7 @@ struct IMetaDataAssemblyImport {
     virtual long __stdcall slot1() = 0;
     virtual long __stdcall slot2() = 0;
     virtual long __stdcall GetAssemblyProps(unsigned token, const void **ppbPublicKeyOrToken,
-        unsigned long *pcbPublicKeyOrToken, unsigned short *szName, unsigned long cchName,
+        unsigned long *pcbPublicKeyOrToken, unsigned long *pulHashAlgId, unsigned short *szName, unsigned long cchName,
         unsigned long *pchName, ASSEMBLYMETADATA *pMetaData, unsigned long *pdwAssemblyFlags) = 0;
     virtual long __stdcall GetAssemblyRefProps(unsigned token, const void **ppbPublicKeyOrToken,
         unsigned long *pcbPublicKeyOrToken, unsigned short *szName, unsigned long cchName,
@@ -59,43 +59,37 @@ __declspec(dllimport) int __cdecl wcscat_s(unsigned short *, unsigned, const uns
 unsigned int __cdecl wcslen(const unsigned short *);
 }
 
-// @ 0x1013d410 open 87% regalloc: the original keeps token in esi, scope in ebx and len in edi (esi reused for 0x1000), and has no /GS GSCopy slot for scope; mine spills scope to a GSCopy slot, which shifts every stack slot by 8. Block order is profile-driven (hot/cold split, 137 cold bytes).
+// @ 0x1013d410 forced 0,2,10,15,16,17,19,20,22,23,24,26,28,21,3,8,9,1,25/11,12,13,14,4,5,6,7,18,27; frame align pad
 unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned token, int flag)
 {
     unsigned short buf[0x1000];
     unsigned long cch = 0;
     unsigned long cbKey = 0;
     unsigned long flags = 0;
+    const void *key;
 
     if (g_103f9994 == 0) {
         g_103f9994 = (unsigned short *)getmem(0x20, 0x3c);
         g_103f9998 = 0x1e;
     }
     ASSEMBLYMETADATA md = {};
-    const void *key;
-    unsigned char *tokenBuf;
-    unsigned long cbToken;
-    unsigned short *culture;
-    unsigned len;
-    int n;
-    unsigned short *out;
 
     if ((token & 0xff000000) == 0x20000000) {
-        scope->asmimport->GetAssemblyProps(token, 0, &cbKey, buf, 0x1000, &cch, &md, &flags);
+        scope->asmimport->GetAssemblyProps(token, 0, &cbKey, 0, buf, 0x1000, &cch, &md, &flags);
         cch--;
         if (md.cbLocale != 0) {
-            if (g_103f9998 < md.cbLocale)
+            if (md.cbLocale > g_103f9998)
                 g_103f9994 = (unsigned short *)getmem(0x20, md.cbLocale * 2);
             md.szLocale = g_103f9994;
         } else {
             md.szLocale = 0;
         }
-        scope->asmimport->GetAssemblyProps(token, &key, &cbKey, 0, 0, 0, &md, 0);
+        scope->asmimport->GetAssemblyProps(token, &key, &cbKey, 0, 0, 0, 0, &md, 0);
     } else {
         scope->asmimport->GetAssemblyRefProps(token, 0, &cbKey, buf, 0x1000, &cch, &md, 0, 0, &flags);
         cch--;
         if (md.cbLocale != 0) {
-            if (g_103f9998 < md.cbLocale)
+            if (md.cbLocale > g_103f9998)
                 g_103f9994 = (unsigned short *)getmem(0x20, md.cbLocale * 2);
             md.szLocale = g_103f9994;
         } else {
@@ -103,34 +97,34 @@ unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned toke
         }
         scope->asmimport->GetAssemblyRefProps(token, &key, &cbKey, 0, 0, 0, &md, 0, 0, 0);
     }
-    if (md.szLocale != 0 && g_103f9998 < md.cbLocale) {
-        g_103f9994 = (unsigned short *)getmem(0x20, md.cbLocale * 2);
-        md.szLocale = g_103f9994;
-    }
-    culture = md.szLocale;
+    const unsigned short *culture = md.szLocale;
     if (culture == 0 || *culture == 0)
         culture = g_1001a880;
-    n = _snwprintf_s(buf + cch, 0x1000 - cch, (unsigned)-1,
-                     cbKey != 0 ? g_1001a890 : g_1001a900,
-                     md.usMajorVersion, md.usMinorVersion, md.usBuildNumber, md.usRevisionNumber, culture);
-    len = cch + n;
+    cch += _snwprintf_s(buf + cch, 0x1000 - cch, (unsigned)-1, cbKey != 0 ? g_1001a890 : g_1001a900,
+                        md.usMajorVersion, md.usMinorVersion, md.usBuildNumber, md.usRevisionNumber, culture);
+    unsigned long at = cch;
     if (cbKey != 0) {
-        if ((flags & 1) == 0) {
-            len += sub_1013d6d0((const unsigned char *)key, cbKey, buf + len);
+        if (!(flags & 1)) {
+            at += sub_1013d6d0((const unsigned char *)key, cbKey, buf + at);
+            cch = at;
         } else {
-            tokenBuf = 0;
-            cbToken = 0;
+            unsigned char *tokenBuf = 0;
+            unsigned long cbToken = 0;
             LegacyActivationShim::StrongNameTokenFromPublicKey((unsigned char *)key, cbKey, &tokenBuf, &cbToken);
-            len += sub_1013d6d0(tokenBuf, cbToken, buf + len);
+            at = cch;
+            at += sub_1013d6d0(tokenBuf, cbToken, buf + at);
+            *(volatile unsigned long *)&cch = at;   // keeps the sum in the register of `at`, as the original has it
             LegacyActivationShim::StrongNameFreeBuffer(tokenBuf);
-        }
-    }
+            at = cch;
+        }    }
     if (flags & 0x100) {
-        wcscat_s(buf + len, 0x1000 - len, g_1003a8c8);
-        len += 0x12; // wcslen(L", Retargetable=Yes")
+        wcscat_s(buf + at, 0x1000 - at, g_1003a8c8);
+        at = cch;
+        at += 0x12; // wcslen(L", Retargetable=Yes")
     }
-    len++;
-    out = (unsigned short *)getmem(0x20, len * 2);
-    wcsncpy_s(out, len, buf, (unsigned)-1);
+    ++at;
+    cch = at;
+    unsigned short *out = (unsigned short *)getmem(0x20, at * 2);
+    wcsncpy_s(out, cch, buf, (unsigned)-1);
     return out;
 }

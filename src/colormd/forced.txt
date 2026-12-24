@@ -1,5 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 colormd/storecost.cpp  ?CmdStoreCost@@YIHPAUtagSYM@@@Z  10055e70  0,1,8/2,3,4,5,6,7
-colormd/exit_load.cpp  ?CmdLoadCost@@YIHPAUtagSYM@@@Z  100561c0  0,1,15/2,3,4,5,6,7,8,9,10,11,12,13,14; reg value ecx; speed off
+colormd/exit_load.cpp  ?CmdLoadCost@@YIHPAUtagSYM@@@Z  100561c0  0,1,15/2,3,4,5,6,7,8,9,10,11,12,13,14
 colormd/cmdenter.cpp  ?CmdInsertEnter@@YIPAVTuple@@PAUtagSYM@@0PAV1@@Z  100ce5b0  0,7,9,10,11,15,16,17,1,2,3,4,6,12,13,14,5,8; frame align on
 colormd/exit_load.cpp  ?CmdInsertExit@@YIPAVTuple@@PAUtagSYM@@0PAV1@@Z  10186800  0,1,2,6,7,3,4,5
