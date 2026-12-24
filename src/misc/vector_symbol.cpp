@@ -1,4 +1,4 @@
-// build: /EHs-c-
+// build: ltcg /EHs-c-
 // Makes the symbol of an XMM or YMM constant (misc.obj), or finds the one that already holds the same bytes.
 struct tagSYMTAB { void *field_0; };
 char *getmem(unsigned pool, unsigned size);
@@ -68,7 +68,16 @@ extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 #pragma function(memcmp, memcpy)
 
-char *MscConvertConstantValueToName(unsigned char *data, int size, int *length);
+extern __declspec(thread) char tls_1858[0x1020];
+
+// The body of vector_names.cpp: the whole-program link sees that it does not keep the address of `length`.
+__declspec(noinline) char *MscConvertConstantValueToName(unsigned char *data, int size, int *length)
+{
+    *length = size * 2;
+    for (int i = 0; i < size; ++i)
+        sprintf_s(tls_1858 + 2 * i, sizeof(tls_1858) - 2 * i, "%.2x", data[size - 1 - i]);
+    return tls_1858;
+}
 tagSYMBOL *newnametabwithname(char *name, tagSYMTAB *table, unsigned kind, long size, unsigned short type,
                               tagMEMPOOL pool, int storage, unsigned long flags, unsigned char alignment, int insert, int);
 initil *new_init(INIT_TYPE);
@@ -85,7 +94,7 @@ static __forceinline unsigned char alignmentOf(unsigned size)
     return (unsigned char)log + 1;
 }
 
-// @ 0x10150940 open
+// @ 0x10150940 forced 0,14,15,16,20,17,11,12,13,1,2,5,6,7,8,9,10,19/3,18,4; counts entry=1000 bi@13.0=0:0:0 bi@29.0=0:0:0 fill; speed off; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; reg id ecx; frame align pad; corder _digits$ < _length$; corder _data$ < _digits$; reg t281 ecx; order 4 12 < 10
 tagSYMBOL *MscMakeVectorFeSym(unsigned char *data, TupleType type)
 {
     int size = type.Size();
@@ -101,18 +110,17 @@ tagSYMBOL *MscMakeVectorFeSym(unsigned char *data, TupleType type)
 
     int length;
     char *digits = MscConvertConstantValueToName(data, type.Size(), &length);
-    int digitCount = length;
-    unsigned nameSize = digitCount + 7;
+    unsigned nameSize = length + 7;
     char *name = getmem(4, nameSize);
-    if (size == 32)
-        sprintf_s(name, nameSize, "__ymm@%.*s", digitCount, digits);
+    if (size != 32)
+        sprintf_s(name, nameSize, "__xmm@%.*s", length, digits);
     else
-        sprintf_s(name, nameSize, "__xmm@%.*s", digitCount, digits);
+        sprintf_s(name, nameSize, "__ymm@%.*s", length, digits);
 
     tagSYMBOL *symbol = newnametabwithname(name, &Symtab0, 6, size, 4, MEMPOOL_4, 1, 0x1a0, alignmentOf(size), 0, 1);
     symbol->field_20 &= ~0x2000;
     initil *init = new_init(INIT_0);
-    unsigned long id = symbol->field_28;
+    unsigned long id = symbol->field_28;        // read before the stores
     init->field_c = 0;
     init->value = id;
     init->subrecord = new_init(INIT_1);
