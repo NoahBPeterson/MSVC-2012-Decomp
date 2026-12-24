@@ -24,6 +24,7 @@ p2symtab/initializer_order.cpp  ?read_initil@@YIXXZ  100fbc30  0,6,1,3,4,5,7/2; 
 p2symtab/subq_100fbdf0.cpp  ?ProcessSegmentInits@@YIXXZ  100fbdf0  0,1,10,11,12/2,4,5,13,6,7,8,3,9; frame align pad; counts entry=1000 bi@9.0=0:0:0 bi@45.0=0:0:0 fill; speed off; cse L5#1 off; reg t412 ecx
 p2symtab/subq_100ff6a0.cpp  ?insertfilename@@YIXPAUtagSYMBOL@@PAEEE@Z  100ff6a0  0,6,7,1,2,3,4,5
 p2symtab/filenamestring.cpp  ?LookupFilenameString@@YIPAUFILENAMESTRINGITEM@@PAG@Z  100ff7f0  0,12,13,1,2,3,4,5,6,7,9,11,10,8
+p2symtab/subq_10101770.cpp  ?symadd@@YIPAUtagSYMBOL@@PAU1@H@Z  10101770  0,1,2,3,18,4,5,14,15,19,7,8,9,10,11,12,6,16,17,13; frame align on; speed off; counts entry=1000 fill
 p2symtab/attributes.cpp  ?new_init@@YIPAUinitil@@W4INIT_TYPE@@@Z  101159e0  0,2,3,1
 p2symtab/promote.cpp  ?SsrPromote@@YIPAUtagSYMBOL@@PAU1@PAUtagFUNC@@@Z  10115ab0  0,2,3,4,5,7,8,9,10,11,6,1; shrinkwrap off
 p2symtab/lookup.cpp  ?put_init@@YIPAUinitil@@PAU1@@Z  10115b80  frame align pad
@@ -39,16 +40,19 @@ p2symtab/subq_10119490.cpp  ?cxx_undname_aux@@YIPADPADHH@Z  10119490  0,1,12,14,
 p2symtab/savant_b166.cpp  ?EncCondCodes@@YIXPAUtagFUNC@@@Z  1011b890  0,1,2,6,7,18,19,20,22,8,16,17,9,10,11,12,13,14,15~,3,4,21/5; frame align pad
 p2symtab/subq_1011d550.cpp  ?consider_initializer@@YIXPAUtagSYMBOL@@PAUtagMOD@@@Z  1011d550  0,1,2,38,3,4,5,6,37,7,16,17,18,20,36,39,8,9,10,11,12,13,14,15,21,22,23,24,28/19,25,26,27,29,30,31,32,33,34,35; conv ?MarkForInstantiation@MTDependencyGraph@@QAEXPAUtagSYMBOL@@@Z dead=0; frame align pad; reg t417 ecx
 p2symtab/put_init.cpp  ?put_init@@YIPAUinitil@@PAU1@PAUtagSYMBOL@@@Z  1011e160  0,6,7,10,14,15,17,19,8,9,18,16,11,12,13/1,2,3,4,5; reg kind cl; shrinkwrap off
+p2symtab/subq_1011e9d0.cpp  ?init_values@@YIXPAUtagILMAP@@PAUinitil@@@Z  1011e9d0  0,1,3,8,10,11,12,13,36,51,52,53,57,59,60,62,70,82,83,85,86,92,14,15,23,24,34,35,38,39,40,42,43,45,46,48,63,64,66,9,67,44,61,65,54,56,37,55,58,47,4,5,6,7,84,68,69,41,89,25,49,91/2,16,17,18,19,87,20,21,22,26,27,28,29,30,31,32,33,50,71,80,81,72,73,74,75,76,77,78,79,90,88; frame align pad+callee; reg _joined$1 edi; reg _copy$1 edi; reg t1092 edx; reg t1058 eax
 p2symtab/global_lookup.cpp  ?symlookglobal@@YIPAUtagSYMBOL@@KPAUtagMOD@@@Z  1011fa60  0,3,4,5,8,9,6,7,10,11,12,13,16,17,14,15/1,2; conv ?GetL2Ssr@tagSSRMAP@@QAEPAUtagSYMBOL@@_N@Z dead=1
 p2symtab/name_lookup.cpp  ?share_namestring@@YIHPAUtagSYMBOL@@H@Z  10120180  0,2,3,4,5,6,7,12,14,15,8,11,13,1/9,10
 p2symtab/subq_10122890.cpp  ?SsrTryAddEntryPredefinedInfo@@YIXPAUtagSYMBOL@@@Z  10122890  0,1,2,3,11,14,15,16,17,18,19,21,27,28,29,30,4,5,6,7,10,22,24,25,26~,20,23/8,9~,12,13; prio _name first; reg _name ebx; ftail L14#1 off; ftail L21#1 off; ftail L23#1 off; reg t401 edi
 p2symtab/subq_10122d40.cpp  ?newnametabwithname@@YIPAUtagSYMBOL@@PADPAUtagSYMTAB@@IJGW4tagMEMPOOL@@HKEHH@Z  10122d40  0,1,2,3,6,7,8,9,10,20,21,23,24,25,26,27,28,29,31,33,38,39,40,41,42,43,4,5,34,35,37,32,30,36,22,44,45/11,12,13,14,15,16,17,18,19; recalcload t548 off; order 2 31 < 21
 p2symtab/putsym_b18.cpp  ?putsym@@YIPAUtagSYMBOL@@PAUtagSYMTAB@@PAU1@W4PutSymFlags@@@Z  10123080  0,1,2,3,4,7,8,10,18,25,26,27,28,30,33,34,36,37,38,5,6,9,19,20,21,29,31,32/11,12,13,14,15,16,17,22,23,24,35; frame align on
 p2symtab/newlabel.cpp  ?newlabel@@YIPAUtagSYMBOL@@XZ  101231f0  0,1,2,3,12,13,14/4,5,6,7,8,9,10,11; frame align pad
+p2symtab/subq_10123640.cpp  ?SsrMapSectionAttributes@@YIHPAUtagSYMBOL@@PAPADPAK@Z  10123640  0,1,17,18,21,22,36,35,53,54,55,57,58,59,19,20,56,23,52,33,34,24,25,26,44,45,39,2,3,4,5,7,9,11,13,14,27,29,49,30,31,32,40,28,41,42,37,43,51,50,46,47,48,6,8,10,12,15,38/16
 p2symtab/record_types.cpp  ?ssr_sizeof@@YIHW4tagSSR_TYPE@@@Z  101239c0  0,1,2,3,4,5,6,13,16,26,17,18,19,24,27,7,12,15,20,23,8,9,10,14,11,21,22,25/28,30,31,32,29
 p2symtab/record_input.cpp  ?ReadCorSig@@YIPAUtagCORSIG@@PAUtagILMAP@@HH@Z  1012cf30  0,3,4,6,7,1,2,5; shrinkwrap off; speed off
 p2symtab/ssrinitsymlookup.cpp  ?SsrInitSymLookup@@YIPAUtagSYMBOL@@PAUtagFUNC@@PAU1@H@Z  1012d3b0  0,1,3,2; frame align pad; reg t140 eax; reg t141 eax
 p2symtab/name_lookup.cpp  ?compare_il_version_compatibility@@YIHHH@Z  1012e170  0,12,13/1,2,3,4,5,6,7,8,9,10,11
+p2symtab/subq_1012f350.cpp  ?read_gloil_header@@YIXPAUtagILMAP@@@Z  1012f350  0,1,2,3,4,7,9,10,17,39,49,50,51,52,53,54,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,79,80,81,82,83,85,86,87,88,89,91,92,95,96,98,99,100,11,14,16,78,84,8,97/5,55,6,12,15,13,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,40,41,42,43,44,45,46,47,48,90,93,94; reg t764 ecx; shrinkwrap off; order 5 17 < 10 < 19 < 18 < 20 < 22 < 26 < 21 < 23; order 14 14 < 7; order 19 14 < 7
 p2symtab/record_input.cpp  ?read_comment@@YIXPAUtagILMAP@@H@Z  10187b20  0,4,5,1,2,3; reg p edx; prio p first; prio text last; speed off
 p2symtab/savant_b163.cpp  ?RtcEmitSymb@@YIXPBDPADPAUtagSYMBOL@@@Z  1018dec0  0,1,2,3,4,5,6/7; frame align on; counts entry=1000 fill; speed off; conv ?newcomdat@@YIPAUtagSYMBOL@@PAD0KHHPAU1@H@Z dead=6; conv ?newcomdat@@YIPAUtagSYMBOL@@PAD0KHHPAU1@H@Z align
 p2symtab/listnew.cpp  ??$MscListNew@UtagSYMKEYLIST@@@@YIPAUtagSYMKEYLIST@@HPAPAU0@@Z  10197690  0,1,2,4,3
@@ -59,6 +63,7 @@ p2symtab/savant_b163.cpp  ?libname@@YIPAUtagSYMBOL@@PADIJH@Z  1019cce0  0,1,2,3,
 p2symtab/names.cpp  ?newnametabwithname@@YIPAUtagSYMBOL@@PADPAUtagSYMTAB@@IJGW4tagMEMPOOL@@HKEH@Z  101a4a10  frame align on
 p2symtab/subq_101a76a0.cpp  ?add_import@@YIPAUtagSYMBOL@@PAU1@@Z  101a76a0  0,3,4,5,9,10,12,17,18,19,1,2,6,7,8/11,13,14,15,16; conv ??$MscListNew@Uimport_st@@@@YIPAUimport_st@@HPAPAU0@@Z dead=0
 p2symtab/listnew.cpp  ??$MscListNew@Uimport_st@@@@YIPAUimport_st@@HPAPAU0@@Z  101a7770  0,1,3,4,2
+p2symtab/attributes.cpp  ?SsrSetAlignment@@YIXPAUtagSYMBOL@@@Z  101ab7b0  0,1,4,5,6,7,8/2,3
 p2symtab/listnew.cpp  ??$MscListNew@UtagSYMINITLIST@@@@YIPAUtagSYMINITLIST@@HPAPAU0@@Z  101ac040  0,1,3,4,2; frame align pad
 p2symtab/attributes.cpp  ?symlooklocal@@YIPAUtagSYMBOL@@PAUtagSYMTAB@@KPAUtagMOD@@@Z  101b0820  0,1,4,5,2,6,9,8,3/7
 p2symtab/init.cpp  ?SsrRemoveInitializerSyms@@YIXPAUtagSYMBOL@@@Z  101e07d0  frame align pad

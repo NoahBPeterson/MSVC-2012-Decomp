@@ -1,4 +1,4 @@
-// @ 0x100538c0 open 89%
+// @ 0x100538c0 forced 0,1,3,5,6,9,10,7,8,11,13,15,12,4~,2~/14
 // Adds a rich type's field-type closure to a set (typeSysInterface.obj).
 struct tagBV;
 struct tagSBV;
@@ -67,22 +67,27 @@ static __forceinline void SetBit(tagBV *set, unsigned long bit)
 namespace TypeSystem {
 void FieldTypeClosureImplementation(tagRICHTYPE *type, tagBV *types, unsigned char include);
 
+static __forceinline tagBV *CachedClosure(tagRICHTYPE *type)
+{
+    tagBV *cached = type->closure;
+    if (cached)
+        return cached;
+    tagBV *closure = NewSet(POOL_WPA);
+    FieldTypeClosureImplementation(type, closure, 0);
+    type->closure = closure;
+    return closure;
+}
 void __fastcall FieldTypeClosure(tagRICHTYPE *type, tagBV *types, unsigned char include)
 {
     unsigned kind = type->kind;
-    if (kind < 3 || (kind > 4 && kind != 9)) {
-        FieldTypeClosureImplementation(type, types, include);
-        return;
+    if (kind >= 3 && (kind <= 4 || kind == 9)) {
+        if (tagBV *closure = CachedClosure(type)) {
+        SbvOr(types, closure);
+        if (include)
+            SetBit(types, type->id);
+            return;
+        }
     }
-    tagBV *closure = type->closure;
-    if (!closure) {
-        closure = NewSet(POOL_WPA);
-        FieldTypeClosureImplementation(type, closure, 0);
-        type->closure = closure;
-        __assume(type != 0);
-    }
-    SbvOr(types, closure);
-    if (include)
-        SetBit(types, type->id);
+    FieldTypeClosureImplementation(type, types, include);
 }
 } // namespace TypeSystem

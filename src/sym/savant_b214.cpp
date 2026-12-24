@@ -130,7 +130,7 @@ struct tagSYMBOL {
     int field_43;                                  // 0x43: the segment's alignment
     tagSYMLIST *pending;                           // 0x47: the symbols waiting in this segment
     unsigned char field_4b;                        // 0x4b
-    unsigned char kind;                            // 0x4c
+    signed char kind;                              // 0x4c
 };
 #pragma pack(pop)
 class ValidateNoWorkerWrite;
@@ -150,8 +150,47 @@ tagSYMBOL *__fastcall allocateSortedSsr(tagSYMBOL *sym);
 unsigned char __fastcall MscShouldFillGapPartially(unsigned long offset, int align, int size, int fill);
 int __fastcall MscCompareSymPriority(tagSYMLIST *a, tagSYMLIST *b);
 
+// Chains a symbol that got its place to the result, if it is one of those the caller wants.
+#define APPEND_PLACED(node, placed)                                     \
+    if ((placed) && ((placed)->flags & 0x480)) {                        \
+        if (list)                                                       \
+            tail->next = (node);                                        \
+        else                                                            \
+            list = (node);                                              \
+        tail = (node);                                                  \
+    }
+#define SMALLER(a, b) ((a) < (b) ? (a) : (b))
+#define LARGER(a, b) ((a) > (b) ? (a) : (b))
+
+// Whether a symbol fits into the gap at the segment's end and leaves less of it.
+// Reads the size again at each use, as the original does.
+static __forceinline int UsedSize(tagSYMBOL *segment)
+{
+    return *(volatile int *)&segment->field_18;     // the original loads it again at each use
+}
+static __forceinline unsigned char ShouldFillGap(tagSYMBOL *segment, int align, int size, int fill)
+{
+    int mask = align - 1;
+    int gap = (align - UsedSize(segment)) & mask;
+    int rest = (align - size - UsedSize(segment)) & mask;
+    if (!((fill - 1) & UsedSize(segment)) && rest < gap)
+        return 1;
+    return 0;
+}
+
+static __forceinline int DeletesUnreferenced(tagSYMLIST *p)
+{
+    int deleted = 0;
+    while (p && !deleted) {
+        tagSYMLIST *next = p->next;
+        deleted = MscDeleteUnrefSsr(p->symbol);
+        p = next;
+    }
+    return deleted;
+}
+
 // misc.obj: place the pending symbols of every segment in ToBeAllocatedSegs, segment by segment.
-// @ 0x10122980 open 87% regalloc: the frame is 0x34 against 0x44 (values kept in registers where the original spills them)
+// @ 0x10122980 open 90% regalloc: same calls, tests and loops; the original keeps the segment, the alignment and its mask on the stack (frame 0x44 against 0x3c); recalcload _mask$1 off, and _segment$1 in edi with _head$1 in esi help, but fit with 400 seconds did not settle the rest; the block order differs too
 tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
 {
     tagSYMLIST *tail = MscListGetTail(list);
@@ -159,37 +198,11 @@ tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
         tagSYMBOL *segment = entry->symbol;
         if (!segment->pending)
             continue;
-        unsigned char deleted = 0;
-        if (Ltcg.value && OptRef.value) {
-            tagSYMLIST *p = segment->pending;
-            while (p && !deleted) {
-                tagSYMLIST *next = p->next;
-                deleted = MscDeleteUnrefSsr(p->symbol);
-                p = next;
-            }
-        }
-        if (deleted)
+        if (Ltcg.value && OptRef.value && DeletesUnreferenced(segment->pending))
             continue;
         tagSYMLIST *head;
-        unsigned char kind = segment->kind;
-        int reverse;
-        if (kind == 1)
-            reverse = 1;
-        else if (kind <= 2)
-            reverse = 0;
-        else if (kind == 0x10)
-            reverse = 1;
-        else if (kind <= 4)
-            reverse = 1;
-        else if (kind == 0xe)
-            reverse = 1;
-        else if (kind <= 0x21)
-            reverse = 0;
-        else if (kind <= 0x24)
-            reverse = 1;
-        else
-            reverse = 0;
-        if (reverse) {
+        switch (segment->kind) {
+        case 1: case 3: case 4: case 0xe: case 0x10: case 0x22: case 0x23: case 0x24:
             head = 0;
             for (tagSYMLIST *p = segment->pending; p; ) {
                 tagSYMLIST *next = p->next;
@@ -197,93 +210,70 @@ tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
                 head = p;
                 p = next;
             }
-        } else {
+            break;
+        default:
             head = MscMergeSort(segment->pending, MscCompareSymPriority, (tagSYMLIST **)0);
+            break;
         }
-        int m18 = -1, m28 = -1, m1c = -1, m0c = -1;
+        unsigned smallestSize = (unsigned)-1, smallestAlign = (unsigned)-1;
+        int skip = 0;
         while (head) {
             tagSYMBOL *sym = head->symbol;
             int align = MdmDataAlignment(sym);
             int mask = align - 1;
-            int m2c;
-            for (;;) {
-                int off = segment->field_18;
-                if (off & mask) {
-                    m18 = -1;
-                    m28 = -1;
-                    int better = 0;
-                    if (m0c != -1) {
-                        int gap = off & mask;
-                        if (gap && !(off & ((gap - 1) & mask)) && m0c <= gap)
-                            better = 1;
-                    }
-                    m2c = m0c != -1 && !better;
-                    if (m1c != -1 && ((align - off) & mask) < m1c)
+            unsigned offset;
+            while ((offset = UsedSize(segment)) & mask) {
+                unsigned newSize = (unsigned)-1, newAlign = (unsigned)-1;
+                unsigned gap;
+                int fits = smallestAlign != -1 && (gap = mask & offset) > 0 && !(offset & ((gap - 1) & mask))
+                        && smallestAlign <= gap;
+                int partial = smallestAlign != -1 && !fits;
+                if (smallestSize != -1 && ((align - offset) & mask) < smallestSize)
+                    break;
+                if (partial && !MscShouldFillGapPartially(offset, align, smallestSize, smallestAlign))
+                    break;
+                tagSYMLIST *before = head;
+                tagSYMBOL *candidate;
+                tagSYMLIST *p = head->next;
+                while (p) {
+                    candidate = p->symbol;
+                    int candidateAlign = MdmDataAlignment(candidate);
+                    int size = candidate->field_1c;
+                    newSize = SMALLER(newSize, LARGER(size, candidateAlign));
+                    newAlign = SMALLER(newAlign, candidateAlign);
+                    unsigned char fills = partial ? MscShouldFillGapPartially(segment->field_18, align, size, candidateAlign)
+                                       : ShouldFillGap(segment, align, size, candidateAlign);
+                    int fill = fills;
+                    __assume(fill < 256);
+                    if (fill)
                         break;
-                    if (m2c && !MscShouldFillGapPartially(off, m1c, m1c, m0c))
-                        break;
-                    tagSYMLIST *p = head->next;
-                    tagSYMLIST *before = head;
-                    while (p) {
-                        tagSYMBOL *sym2 = p->symbol;
-                        int align2 = MdmDataAlignment(sym2);
-                        int size2 = sym2->field_1c;
-                        int need = size2 > align2 ? size2 : align2;
-                        int fill;
-                        if (m18 >= need)
-                            m18 = size2 > align2 ? size2 : align2;
-                        if (m28 >= align2)
-                            m28 = align2;
-                        if (m2c) {
-                            fill = MscShouldFillGapPartially(off, align, size2, align2);
-                        } else {
-                            int x = (align - off) & mask;
-                            int y = (align - size2 - off) & mask;
-                            fill = !(off & (align2 - 1)) && y < x;
-                        }
-                        if (fill)
-                            break;
-                        before = p;
-                        p = p->next;
-                    }
-                    if (p) {
-                        before->next = p->next;
-                        tagSYMBOL *alloc = allocateSortedSsr(p->symbol);
-                        if (alloc && (alloc->flags & 0x480)) {
-                            if (list)
-                                tail->next = p;
-                            else
-                                list = p;
-                            tail = p;
-                        }
-                        p->next = 0;
-                        continue;
-                    }
-                    m1c = m18;
-                    m0c = m28;
+                    before = p;
+                    p = p->next;
                 }
-                break;
+                if (!p) {
+                    smallestSize = newSize;
+                    smallestAlign = newAlign;
+                    break;
+                }
+                before->next = p->next;
+                tagSYMBOL *placed = allocateSortedSsr(candidate);
+                APPEND_PLACED(p, placed)
+                p->next = 0;
             }
             tagSYMLIST *next = head->next;
-            int skip = 0;
-            int fillflag = 0;
-            if (sym->flags & 0x20)
-                fillflag = segment->field_4b == 7 && !(sym->flags & 0x200);
-            tagSYMBOL *alloc = allocateSortedSsr(sym);
-            if (fillflag && !alloc) {
+            int mayWait = (sym->flags & 0x20) && segment->field_4b == 7 && !(sym->flags & 0x200);
+            tagSYMBOL *placed = allocateSortedSsr(sym);
+            if (mayWait && !placed) {
                 skip = 1;
-            } else if (alloc && (alloc->flags & 0x480)) {
-                if (list)
-                    tail->next = head;
-                else
-                    list = head;
-                tail = head;
+            } else {
+                skip = 0;
+                APPEND_PLACED(head, placed)
             }
             head->next = 0;
             head = next;
-            if (!head && !skip)
-                segment->pending = 0;
         }
+        if (!skip)
+            segment->pending = 0;
     }
     ToBeAllocatedSegs.value = 0;
     return list;

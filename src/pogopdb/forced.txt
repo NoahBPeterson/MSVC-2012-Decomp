@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 pogopdb/sort.cpp  ?PGUSortSelector@@YAHPBX0@Z  102164b0  reg ac esi; reg af edx; reg bf ecx
+pogopdb/open.cpp  ?PogoDumpPGUReport@@YIXXZ  102165c0  frame align pad+callee; prio t664 first; prio _used$1 2; prio _weightNote$1 3; reg t664 edi; reg _used$1 esi; reg _count$1#4 edx
 pogopdb/function.cpp  ?PogoLocateFunction@@YIPAUtagPGDFUNCRECORD@@PAUtagSYMBOL@@HPAUtagMOD@@@Z  10216f90  0,1,2,3,4,5,6,7,8,9,10,12,13,14,11,15,16
 pogopdb/opendatabase.cpp  ?PogoOpenDatabase@@YIXPAG0@Z  10217050  speed off; shrinkwrap off; counts entry=0 fill; reg t267 ecx

@@ -1,3 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101944f0  open  57% other: one byte: the build writes the stack temp with mov, the original with xchg (as in
+101944f0  open  57% other: the full barrier between the result and the flag exchanges with the stack temporary directly in the original; the intrinsic takes its address into ecx first
 101e7c30  open  other: one byte: the build writes the stack temp with mov, the original with xchg

@@ -1,7 +1,6 @@
-// @ 0x10123640 open 80%
+// @ 0x10123640 forced 0,1,17,18,21,22,36,35,53,54,55,57,58,59,19,20,56,23,52,33,34,24,25,26,44,45,39,2,3,4,5,7,9,11,13,14,27,29,49,30,31,32,40,28,41,42,37,43,51,50,46,47,48,6,8,10,12,15,38/16
 // SsrMapSectionAttributes (p2symtab.obj): the COFF section name and characteristics of a
 // segment symbol, by its section type. GetSegmentType is inlined here.
-// build: ltcg
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: volatile T value; };
@@ -50,9 +49,16 @@ static __forceinline tagMOD *Module()
     return state->module;
 }
 
+static __forceinline int SectionType(tagSYMBOL *sym)
+{
+    signed char type = sym->sectionType;
+    __assume(sym != 0);
+    return type;
+}
+
 int __fastcall SsrMapSectionAttributes(tagSYMBOL *seg, char **pname, unsigned long *pflags)
 {
-    int type = seg->sectionType;
+    int type = SectionType(seg);
     const char *name = ".text";
     tagSYMBOL *base;
     unsigned char kind;
@@ -75,9 +81,11 @@ int __fastcall SsrMapSectionAttributes(tagSYMBOL *seg, char **pname, unsigned lo
             type = 0xe;
     }
     kind = seg->segmentKind;
-    base = seg;
     if (kind == 7 && seg->association != 5 && seg->association != 8)
         base = seg->base;
+    else
+        base = seg;
+    // Every type has a body of its own: with shared ones the compiler reads the jump table through a table of bytes.
     switch (type) {
     case 0x0:
         if (base != Module()->text && (kind != 7 || seg->association != 5))
@@ -103,19 +111,37 @@ int __fastcall SsrMapSectionAttributes(tagSYMBOL *seg, char **pname, unsigned lo
         fl = 0x40000040;
         break;
     case 0x5:
+        name = base->name;
+        fl = 0x40000040;
+        break;
     case 0xe:
+        name = base->name;
+        fl = 0x40000040;
+        break;
     case 0x10:
+        name = base->name;
+        fl = 0x40000040;
+        break;
     case 0x18:
+        name = base->name;
+        fl = 0x40000040;
+        break;
     case 0x23:
         name = base->name;
         fl = 0x40000040;
         break;
     case 0x6:
+        name = base->name;
+        fl = 0xc0000080;
+        break;
     case 0x24:
         name = base->name;
         fl = 0xc0000080;
         break;
     case 0x7:
+        name = base->name;
+        fl = 0xc0000040;
+        break;
     case 0x22:
         name = base->name;
         fl = 0xc0000040;
@@ -139,7 +165,13 @@ int __fastcall SsrMapSectionAttributes(tagSYMBOL *seg, char **pname, unsigned lo
         fl = 0x40000040;
         break;
     case 0x12:
+        name = base->name;
+        fl = 0x60000020;
+        break;
     case 0x1b:
+        name = base->name;
+        fl = 0x60000020;
+        break;
     case 0x20:
         name = base->name;
         fl = 0x60000020;
@@ -160,6 +192,9 @@ int __fastcall SsrMapSectionAttributes(tagSYMBOL *seg, char **pname, unsigned lo
         fl = 0x42000040;
         break;
     case 0x19:
+        name = seg->name;
+        fl = 0x40000040;
+        break;
     case 0x1d:
         name = seg->name;
         fl = 0x40000040;

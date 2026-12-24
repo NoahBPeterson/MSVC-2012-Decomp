@@ -1,3 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 addr/defbetween.cpp  ?DefBetween@@YIHPAVTuple@@00@Z  101b0b80
 addr/addr.cpp  ?AddrTryToBuildAddr@@YIXPAVTuple@@@Z  10240e40
+addr/initializers_b90.cpp  sub_10296b80  10296b80
+addr/initializers_b90.cpp  sub_10296b90  10296b90

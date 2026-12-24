@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100d28a0  open  87% layout: the two opcode comparisons remain separate but the paired-register path and special opcode share a different exit

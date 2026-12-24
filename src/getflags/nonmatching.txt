@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100f8cd0  open  88% layout: 267 of 295 bytes are a profile-moved cold block (hot path is the p==0 return); frame 0x10 vs 0xc and register picks also differ
-100f9730  open  87% layout: the profile keeps the match test at the loop top and the '*' arm in a cold piece; ours rotates the loop and keeps everything inline
+100f9730  open  92% regalloc: the instructions agree but for c, which gets a stack slot and a second movzx here and ebx in the original (one int for both switches removes that, and the ebp frame with it), and arg and entry in edi and esi. Tried: conv substr dead=2 (nobody reads its third argument; q then is in ecx), frame align pad, a caller that passes nextword; block order left to the profile

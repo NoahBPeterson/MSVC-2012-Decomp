@@ -18,10 +18,6 @@ void CDbgInfoGenerator::CollectBinaryAnnotation() {}
 // other: stub; not reconstructed
 void CDbgInfoGenerator::ExposeImplicitDefinition() {}
 
-// @ 0x101dc2c0 open 0%
-// other: stub; the 773-byte GenerateDefRangeSym is not reconstructed
-void CDbgInfoGenerator::GenerateDefRangeSym(SYM_ENUM_e a, unsigned int b, unsigned int c, Array<CV_LVAR_ADDR_RANGE, 0x40> &d, tagSYMBOL *e) { (void)a;(void)b;(void)c;(void)d;(void)e; }
-
 // @ 0x101dc8b0 open 0%
 // other: stub; not reconstructed
 void CDbgInfoGenerator::GenerateSDefRangeSym(SymDefRangeInfo *s) { (void)s; }

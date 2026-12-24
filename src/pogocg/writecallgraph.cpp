@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 // Writes the POGO call graph, virtual call targets, and inline savings to the PGD database.
 struct tagMOD {
     char pad_00[0x04];
@@ -132,13 +134,24 @@ extern __declspec(thread) int tls_eb48;
 extern __declspec(thread) int tls_eb4c;
 extern __declspec(thread) int tls_eb60;
 
-static char kVCallTableName[] = "__PogoVCallTable";
+static __forceinline bool IsInline(tagSYMBOL *sym, unsigned kind)
+{
+    unsigned symFlags = sym->flags_ae;
+    __assume(sym != 0);
+    return (symFlags & 0x60) == kind;
+}
+static __forceinline unsigned int KindOf(tagSYMBOL *sym)
+{
+    unsigned int kind = sym->kind_3b;
+    __assume(sym != 0);
+    return kind;
+}
 
-// @ 0x10209c70 open 83% regalloc: whole body (1,010B vs 1,009B, exact sub esp, 0x24 frame); all 12 PogoDbWrite* imports, 4 nested loops, and 5 TLS checks match; only edi/ebx swap on node/pp and shr+and vs masked cmp differ
+// @ 0x10209c70 forced frame align pad; reg _node$1 edi; reg _flags$1 ebx; reg _nodeFlags$1 ebx; reg _e$1#1 esi; reg _e$1#2 ebx; reg _csym$1#1 edi; reg t797 ebx; prio _cs$1 last; prio _i$1 last; order 8 3 < 2
 void __fastcall PogoCgWriteCallGraph()
 {
     int extraOpen = 0;
-    tagSYMBOL *vcallSym = ModFindL2GlobDefSymByName(kVCallTableName);
+    tagSYMBOL *vcallSym = ModFindL2GlobDefSymByName("__PogoVCallTable");
     if (!vcallSym)
         return;
 
@@ -158,24 +171,26 @@ void __fastcall PogoCgWriteCallGraph()
 
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
         tagSYMBOL *sym = node->sym_04;
+        unsigned int flags = 0;
         if (!(sym->flags_5c & 2))
             continue;
         if ((sym->flags_ae & 0x80) && (sym->flags_ae & 0x60) != 0x20)
             continue;
 
         if (Ltcg.value) {
-            tls_850 = sym->mod_08;
-            tls_854 = sym->mod_08->field_04;
+            tagMOD *mod = sym->mod_08;
+            tls_850 = mod;
+            tls_854 = mod->field_04;
+            _ReadWriteBarrier();                    // the original reads the thread's module again here
             PogoDbSetLogicalModule(tls_850->id_2f0);
         }
 
         if (node->alias_08)
             sym = node->alias_08;
 
-        unsigned int flags = 0;
         if (node->flags_fc & 0x800) {
             flags = 0x40000000;
-        } else if (sym->kind_3b == 3) {
+        } else if (KindOf(sym) == 3) {
             flags = 0x80000000;
         }
 
@@ -191,9 +206,9 @@ void __fastcall PogoCgWriteCallGraph()
         unsigned int nodeFlags = 0;
         if (node->flags_fc & 0x1000)
             nodeFlags |= 1;
-        if ((sym->flags_ae & 0x60) == 0x40)
+        if (IsInline(sym, 0x40))
             nodeFlags |= 2;
-        else if ((sym->flags_ae & 0x60) == 0x20)
+        else if (IsInline(sym, 0x20))
             nodeFlags |= 4;
 
         int numCallees = 0;
@@ -214,9 +229,7 @@ void __fastcall PogoCgWriteCallGraph()
                     continue;
                 PogoDbWriteCallGraphCallee(e->target_0c->id_e3, cs->line_0c, cs->id_08, 0);
                 tagINLSAVINGS *sav = cs->savings_04;
-                if (!sav) {
-                    PogoDbWriteCallGraphCalleeInlineSavings(0, 0);
-                } else {
+                if (sav) {
                     if (sav->base_00) {
                         PogoDbWriteCallGraphCalleeInlineSavings(sav->base_00, sav->numCmp_04);
                         for (unsigned long i = 0; i < sav->numCmp_04; i++) {
@@ -247,6 +260,8 @@ void __fastcall PogoCgWriteCallGraph()
                                 (unsigned short)sav->s20);
                         }
                     }
+                } else {
+                    PogoDbWriteCallGraphCalleeInlineSavings(0, 0);
                 }
             }
         }

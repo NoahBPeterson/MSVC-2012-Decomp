@@ -1,4 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101285c0  open  81% regalloc: with frame align on, speed on, the two dead-argument conv lines and a counts line (switch case 2 hot) the instructions are nearly the original's; the original keeps this in esi and the pools in ebx, spills this, and tests case 2 before the jump table; block order
-1017c5b0  open  93% regalloc: the original keeps this in memory and the offset in ebx; block order
-101890a0  open  87% regalloc: force lines unproven (conv dead args invalid); plain build 87%
+101285c0  open  87% regalloc: with frame align on, _Growmap and _Reserve dead=1 (their names have IAEXI, not QAEXI), counts on this function (vflags@1=2 v@1=6:910 and little for the other cases gives the test of case 2 before the jump table; L67#2=1/5 keeps this in esi) and on each inlined helper (keys as @ID), about 65 instructions differ besides the block order: ours shares the address of tree->node between its store and the load at the end of the loop (accessors, barriers, volatile do not stop it), and the registers in the inlined _Reserve

@@ -1,3 +1,4 @@
+// build: ltcg
 // mdmisc.obj, finlower.obj and lower.obj: operand replacement and call-return lowering.
 #include "tuple.h"
 
@@ -19,12 +20,35 @@ struct tagSYM {
 enum { KIND_SYM = 0xc };
 
 extern const __int64 Opcode_dope[];
-extern __declspec(thread) tagSYM *tls_113f4;
-extern __declspec(thread) int tls_dd08;
+
+// The thread's state, from where this file's own link puts it.
+struct ThreadState {
+    char pad_20[0xdd08 - 0x20];
+    int field_dd08;
+    char pad_dd0c[0x113f4 - 0xdd0c];
+    char *registers;                // 113f4: 0x64 bytes each
+};
+extern __declspec(thread) ThreadState tls_20;
 
 int __fastcall LoMdCanReplaceRegWithReg(Tuple *a, Tuple *b);
+extern unsigned char g_10006908[];
 
-// @ 0x10075230 open 82%
+__declspec(noinline) int __fastcall LoMdCanReplaceRegWithReg(Tuple *a, Tuple *b)
+{
+    unsigned op = b->opcode;
+    if (op == 0 || op >= 0x4f5)
+        return 0;
+    if (op == 0x13b) {
+        Tuple *operand = b->src;
+        if (operand->kind != 6)
+            operand = b->dst;
+        if (operand->kind == 6 && operand->opcode == 0x504 && operand->src)
+            return 0;
+    }
+    return g_10006908[op * 11] != 2;
+}
+
+// @ 0x10075230 forced 0,4,5,6,10,11,12,39,40,41,43,93,96,97,3,44,45,7,8,9,92,42~,13,14,15,16,25,26,27,46,63,64,65,74,75,28,29,83,73,84,17,18,19,20,21,22,30,36,37,38,23,24,31,32,33,34,35,85,86,87,88,66,67,68,69,70,71,95,47,48,49,50,51,52,53,54,61,62,76,77,78,89/1,2,55,56,57,58,59,60,72~,79,80,81,82,90,91,94
 int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *op, tagSYM *sym)
 {
     unsigned opcode = t->opcode;
@@ -37,22 +61,23 @@ int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *op, tagSYM *sym)
         if (dst && dst->kind == KIND_REG && dst->reg->field_c == op->reg->field_c)
             return 0;
     }
-    switch (opcode) {
-    // ret0
+    switch ((unsigned)t->opcode) {
+    // A label of its own for these: c2 builds its tree of compares from 55 ranges, not 52.
+    case 0x121: case 0x204: case 0x205: case 0x206: case 0x207:
+        ;
     case 0x16: case 0x17: case 0x19: case 0x1a: case 0x1b: case 0x1d: case 0x1e: case 0x1f: 
     case 0x4f: case 0x56: case 0x59: case 0x70: case 0x71: case 0x76: case 0x7e: case 0x80: 
     case 0x81: case 0xf3: case 0xf4: case 0xf8: case 0xf9: case 0xfa: case 0x101: case 0x102: 
-    case 0x11f: case 0x120: case 0x121: case 0x122: case 0x123: case 0x125: case 0x126: 
+    case 0x11f: case 0x120: case 0x122: case 0x123: case 0x125: case 0x126: 
     case 0x127: case 0x128: case 0x13a: case 0x141: case 0x153: case 0x158: case 0x163: 
-    case 0x168: case 0x170: case 0x171: case 0x1d4: case 0x1d5: case 0x1fe: case 0x204: 
-    case 0x205: case 0x206: case 0x207: case 0x208: case 0x209: case 0x20a: case 0x20b: 
-    case 0x20c: case 0x20d: case 0x20e: case 0x20f: case 0x210: case 0x211: case 0x212: 
+    case 0x168: case 0x170: case 0x171: case 0x1d4: case 0x1d5: case 0x1fe: case 0x208: case 0x209: case 0x20a: case 0x20b: 
+    case 0x20c: case 0x20d: case 0x20e: case 0x20f: case 0x212: 
     case 0x21c: case 0x220: case 0x221: case 0x223: case 0x224: case 0x225: case 0x29c: 
     case 0x2af: case 0x2b0: case 0x2b1: case 0x2b2: case 0x2b3: case 0x2c4: case 0x2c5: 
     case 0x2c6: case 0x2c7: case 0x2c8: case 0x2c9: case 0x2ca: case 0x2cb: case 0x2cc: 
     case 0x46f: case 0x470: case 0x4e9: case 0x4ea: case 0x4eb: case 0x4ec: case 0x4ed: 
     case 0x4ee: 
-        return 0;
+        break;
     // X
     case 0x13b: 
         {
@@ -61,26 +86,25 @@ int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *op, tagSYM *sym)
                 return 0;
             if (t->src->kind == 6 && t->src->opcode == 0x504)
                 return 0;
+            return LoMdCanReplaceRegWithReg(t, t);
         }
-        break;
     // t64
     case 0x2: case 0x3: case 0xa: case 0x32: case 0x16d: case 0x21b: case 0x29e: case 0x2a4: 
     case 0x2b5: 
         {
-            if (op->reg->field_c != (tagSYM *)((char *)tls_113f4 + 0x64))
+            if (op->reg->field_c != (tagSYM *)(tls_20.registers + 0x64))
                 return 1;
-            Tuple *s = t->src->next;
-            if (s->kind == 7)
-                return 0;
-            return tls_dd08 != 0;
+            return t->src->next->kind != 7 && tls_20.field_dd08 != 0;
         }
     // tc8
     case 0x200: case 0x203: case 0x215: case 0x216: case 0x21a: case 0x288: case 0x289: 
     case 0x28a: case 0x28b: 
-        return op->reg->field_c != (tagSYM *)((char *)tls_113f4 + 0xc8);
+        return op->reg->field_c != (tagSYM *)(tls_20.registers + 0xc8);
     // P244
     case 0x243: case 0x244: case 0x24c: 
-        return t->src->next->next != op;
+        if (t->src->next->next != op)
+            return 1;
+        break;
     // P4e1
     case 0x4e1: 
         return op != t->src->next;
@@ -88,365 +112,7 @@ int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *op, tagSYM *sym)
     case 0x472: case 0x473: 
         return op == t->src;
     default:
-        break;    }
-    return LoMdCanReplaceRegWithReg(t, t);
-}
-
-// ---- finlower.obj ----
-
-// The function header and the block chain the final lowering walks.
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *field_1c;               // 1c
-    Tuple *field_20;               // 20
-};
-struct FuncBody {
-    tagBLOCK *field_0;             // 0
-    tagBLOCK *field_4;             // 4
-};
-struct FuncOpts {
-    char pad_0[0x394];
-    unsigned flags394;             // 394
-};
-struct tagFUNC {
-    char pad_0[8];
-    FuncBody *body;                // 8
-    char pad_c[0x3c];
-    int field_48;                  // 48
-    char pad_4c[0x98];
-    unsigned flags_e4;             // e4
-};
-// What a label tuple points at in field 2c, as far as this function reads it.
-struct CallInfo {
-    char pad_0[0x3f];
-    int field_3f;                  // 3f
-};
-
-extern unsigned char RegAttrib[];
-extern unsigned long SymExtractOpcode[];
-extern int DebugCallSiteInfo;
-extern __declspec(thread) char tls_8[];
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) void *tls_850;
-
-int __fastcall LoCheckCallRetToJmp(Tuple *t, Tuple **first, Tuple ***array);
-int __fastcall csize(tagFUNC *func, Tuple *t);
-bool __fastcall StackHasOnlyArgumentArea(tagFUNC *func);
-void __fastcall MscCollectRegsKilledByTailcall(Tuple *t, tagFUNC *func);
-void __fastcall TransferSrcs(Tuple *dst, Tuple *src);
-Tuple *__fastcall Volatilize(Tuple *t, int n);
-Tuple *__fastcall ArgumentIsSameSlotParameter(tagFUNC *func, Tuple *arg);
-
-// @ 0x1016cba0 open 83%
-bool __fastcall LoFinalTryCallRetToJmp(Tuple *t, tagFUNC *func)
-{
-    Tuple *p = t->prev;
-    bool flag = false;
-    while (p) {
-        if (p->opcode == 0x7e || p->opcode == 0x141) {
-            if (p->dst->kind == KIND_REG) {
-                p = p->prev;
-                continue;
-            }
-        }
-        if (p->kind == KIND_LABEL) {
-            if (((CallInfo *)p->field_2c)->field_3f)
-                flag = true;
-            p = p->prev;
-            continue;
-        }
-        if (p->kind != 0xe)
-            return false;
-        break;
+        return LoMdCanReplaceRegWithReg(t, t);
     }
-    if (p->kind != 0xe)
-        return false;
-
-    for (;;) {
-        Tuple *first = 0;
-        Tuple **array = 0;
-        if (!LoCheckCallRetToJmp(p, &first, &array))
-            return false;
-        if (func->flags_e4 & 0x80000) {
-            for (Tuple *q = func->body->field_4->field_20; q; q = q->prev) {
-                if (!(q->flags & TUPLE_IS_INSTR))
-                    continue;
-                Tuple *dst = q->dst;
-                if (!dst || dst->kind != KIND_REG)
-                    continue;
-                if (dst->reg->field_c->field_20 == 3)
-                    return false;
-            }
-        }
-        Tuple *x;
-        if (flag) {
-            if (func->flags_e4 & 0x80000)
-                return false;
-            x = first;
-            int size = 0;
-            for (Tuple *q = p->next; q != first->next; q = q->next) {
-                if (q->flags & TUPLE_IS_INSTR)
-                    size += csize(func, q);
-            }
-            if (StackHasOnlyArgumentArea(func))
-                size -= 4;
-            if (!*(int *)(tls_8 + 0xdd00)) {
-                if (size > 0)
-                    return false;
-            }
-            if (size > 7)
-                return false;
-            for (Tuple *q = p->next; q; q = q->next) {
-                if (q->kind == KIND_LABEL)
-                    continue;
-                Tuple *copy = Tuple::Copy(q, 0);
-                Tuple::InsertBefore(p->next, copy);
-                x = copy;
-                if (q->kind == 0xf)
-                    break;
-            }
-        } else {
-            x = first;
-        }
-
-        Tuple *s0 = p->src;
-        Tuple *s;
-        for (s = s0; s; s = s->next) {
-            unsigned char k = s->kind;
-            if (k == KIND_REG) {
-                tagSYM *r = s->reg;
-                if (r && r->field_8 == k && (RegAttrib[r->field_20 * 4] & k))
-                    break;
-            }
-            if (k == 2) {
-                unsigned char f = s->sym->field_8;
-                if (f == 4 || f == 3 || f == 5 || f == 6)
-                    break;
-            }
-            if (k == 6 || k == 5) {
-                tagSYM *r = (tagSYM *)s->field_2c;
-                if (r && (r->field_8 == 3 || r->field_8 == 4 || r->field_8 == 5 || r->field_8 == 6))
-                    break;
-            }
-        }
-        if (s) {
-            Tuple *phys = Tuple::MakePhysReg(1, s0->type);
-            Tuple::MakeUnary(0x13b, s0->type, phys, s0, Tuple::InsertBefore, p);
-            Tuple::ReplaceSrc(p, s0, phys);
-        }
-
-        Tuple *start = Tuple::FindNext(func->body->field_0->field_1c, 0x17);
-        for (int i = 0x20; i < p->field_48; i += 8) {
-            int idx = i / 8;
-            Tuple *a = array[idx];
-            array[idx] = 0;
-            first = a;
-            if (!a)
-                continue;
-            Tuple *same = ArgumentIsSameSlotParameter(func, a);
-            if (!same) {
-                tagSYM *sym = Tuple::GetParameter(start, idx + 1);
-                Tuple *st = Tuple::MakeSym(SymExtractOpcode[sym->field_8], a->type, sym);
-                Tuple::ReplaceDst(a, a->dst, st);
-            } else {
-                array[idx] = same;
-                Tuple::Remove(a, 0);
-            }
-        }
-        for (int i = 0x20; i < p->field_48; i += 8) {
-            Tuple *b = array[i / 8];
-            if (!b)
-                continue;
-            tagSYM *sym = b->dst->reg;
-            for (Tuple *q = b->next; q; q = q->next) {
-                if (!(q->flags & TUPLE_IS_INSTR))
-                    continue;
-                if (Tuple::FindSrcRegInterf(q, sym))
-                    break;
-                if ((1u << q->kind) & 0xa0000)
-                    break;
-                if (q->kind == 0xf || Tuple::FindDstRegInterf(q, sym)) {
-                    Tuple::Remove(b, 0);
-                    break;
-                }
-            }
-        }
-
-        Tuple *src = p->src;
-        unsigned short line = p->line;
-        int brOp = src->kind != 4 ? 0x104 : 0x103;
-        tls_dcbc = line;
-        if (line)
-            tls_dcb0 = line + func->field_48;
-        Tuple *unlinked = Tuple::UnlinkSrc(p, src);
-        Tuple *branch = Tuple::MakeBranch(brOp, 0, unlinked, 0, 0, Tuple::InsertBefore, x);
-        if (DebugCallSiteInfo && !tls_123f4 && (((FuncOpts *)tls_850)->flags394 & 0x1000))
-            branch->field_40 = p->field_44;
-        MscCollectRegsKilledByTailcall(p, func);
-        TransferSrcs(branch, p);
-        if (Tuple::HasVolatile(branch))
-            Volatilize(branch, 1);
-        Tuple::Remove(p, 0);
-        Tuple::Remove(x, 0);
-        return true;
-    }
-}
-
-// ---- lower.obj ----
-
-// The thread-local state lower.obj reads, and the register tables in it.
-struct TlsLower {
-    char pad_0[0x850];
-    void *opts;                    // 850
-    char pad_854[0xdcf4 - 0x854];
-    int field_dcf4;                // dcf4
-    char pad_dcf8[0x113f4 - 0xdcf8];
-    char *regs;                    // 113f4
-};
-extern __declspec(thread) TlsLower tls_0;
-extern int FWvmSafe;
-extern TupleType g_103fa6fc;
-extern TupleType g_103fa7d0;
-extern TupleType g_103fa7a8;
-
-__int64 __fastcall our_abs64(__int64 v);
-Tuple *__fastcall LoMakeTmpVarReg(TupleType type);
-tagSYM *__fastcall RegGetSubReg(tagSYM *base, int a, int b);
-__int64 __fastcall allshl(__int64 v, unsigned shift);
-__int64 __fastcall log2_64(__int64 v);
-tagSYMBOL *__fastcall newlabel();
-tagSYM *__fastcall SymMakeEquiv(tagSYM *s, TupleType type, unsigned long a, long b);
-
-// @ 0x1014d5f0 open 80% other: the abs-value dispatch, the sub-register construction and the power-of-two mask are
-// reconstructed, but the profile's block order and several of the rare rewrite branches are not.
-Tuple *__fastcall LoDivOrRemByPow2(Tuple *t)
-{
-    int flag = 0;
-    if (tls_0.field_dcf4 && !FWvmSafe)
-        flag = 1;
-
-    Tuple *src = t->src;
-    Tuple *value = src->next;
-    TupleType type = t->type;
-    int isInt = type.BaseType() == 1;
-    __int64 abs = our_abs64(*(__int64 *)((char *)value + 0x28));
-    int lo = (int)abs;
-    int hi = (int)(abs >> 32);
-
-    if (lo == 2 && hi == 0) {
-        if (t->opcode == 0x536)
-            return 0;
-    } else if (lo == 1 && hi == 0) {
-        if (t->opcode == 0x536) {
-            Tuple::MakeUnary(0x13b, type, t->dst, src, Tuple::InsertBefore, t);
-            Tuple *c = Tuple::MakeIntConst(type, 0);
-            return Tuple::MakeUnary(0x13b, type, t->dst->next, c, Tuple::InsertBefore, t);
-        }
-        if (t->opcode == 0x534)
-            return Tuple::MakeUnary(0x13b, type, t->dst, src, Tuple::InsertBefore, t);
-    }
-    if (!isInt)
-        return 0;
-
-    unsigned size = type.bits & 0xfff;
-    if (flag && t->opcode == 0x535 && size <= 4) {
-        // The signed-division-by-power-of-two mask, built from |divisor| - 1.
-        Tuple *tmp = LoMakeTmpVarReg(type);
-        Tuple::MakeUnary(0x13b, type, tmp, src, Tuple::InsertBefore, t);
-        --abs;
-        int shift = (int)size * 8 - 1;
-        Tuple *mask = Tuple::MakeIntConst(type, (1i64 << shift) | (unsigned)abs);
-        Tuple *bin = Tuple::MakeBinary(0xa, type, tmp, tmp, mask, Tuple::InsertBefore, t);
-        Tuple *label = Tuple::MakeLabel(newlabel());
-        Tuple *reg = Tuple::MakeTmpReg(g_103fa6fc);
-        reg->reg = (tagSYM *)(tls_0.regs + 0x89e4);
-        reg->sym->field_18 = bin;
-        Tuple::AppendDst(bin, reg);
-        Tuple::MakeBranch(0xff, 6, (Tuple *)reg->sym->field_18, reg, label, Tuple::InsertBefore, t);
-        Tuple *one = Tuple::MakeIntConst(type, 1);
-        Tuple::MakeBinary(0x29e, type, tmp, tmp, one, Tuple::InsertBefore, t);
-        unsigned notLo = ~(unsigned)abs;
-        unsigned notHi = ~(unsigned)hi;
-        Tuple *c2 = Tuple::MakeIntConst(type, ((__int64)notHi << 32) | notLo);
-        Tuple::MakeBinary(0x16d, type, tmp, tmp, c2, Tuple::InsertBefore, t);
-        Tuple *one2 = Tuple::MakeIntConst(type, 1);
-        Tuple::MakeBinary(3, type, tmp, tmp, one2, Tuple::InsertBefore, t);
-        Tuple::InsertBefore(t, label);
-        return Tuple::MakeUnary(0x13b, type, t->dst, tmp, Tuple::InsertBefore, t);
-    }
-
-    Tuple *tmp2 = 0;
-    if (size <= 2) {
-        // A narrow type: build the divisor from the physical sub-register tables.
-        Tuple *tmp = LoMakeTmpVarReg(g_103fa7d0);
-        tagSYM *r = (tagSYM *)(tls_0.regs + 0xce4);
-        tmp->reg = r;
-        Tuple::MakeUnary(0x19, g_103fa7d0, tmp, src, Tuple::InsertBefore, t);
-        tagSYM *sym = tmp->sym;
-        tagSYM *eq = SymMakeEquiv(sym, g_103fa7a8, 0, 1);
-        Tuple *reg = Tuple::MakeReg(0x4fb, g_103fa7a8, eq, eq);
-        tmp2 = reg;
-        tagSYM *eq2 = SymMakeEquiv(sym, g_103fa7a8, 1, 1);
-        Tuple::MakeReg(0x4fb, g_103fa7a8, eq2, eq2);
-        src = (Tuple *)eq2;
-    } else {
-        // The wide path: two temp registers, the high one holding the shifted-in sign bits.
-        Tuple *tmp = LoMakeTmpVarReg(type);
-        tmp->reg = RegGetSubReg((tagSYM *)(tls_0.regs + 0x64), (int)size * 8, 0);
-        Tuple *u = Tuple::MakeUnary(size == 2 ? 0x70 : 0x11a, type, tmp, src, Tuple::InsertBefore, t);
-        tmp2 = LoMakeTmpVarReg(type);
-        tmp2->reg = RegGetSubReg((tagSYM *)(tls_0.regs + 0x12c), (int)size * 8, 0);
-        Tuple::AppendDst(u, tmp2);
-
-        Tuple *x = tmp;
-        int ten = 1;
-        if (lo == 2 && hi == 0) {
-            if (t->opcode == 0x535) {
-                Tuple *one = Tuple::MakeIntConst(type, 1);
-                Tuple::MakeBinary(0xa, type, x, x, one, Tuple::InsertBefore, t);
-                Tuple::MakeBinary(0x2b5, type, x, x, tmp2, Tuple::InsertBefore, t);
-            } else {
-                Tuple::MakeBinary(0x29e, type, x, x, tmp2, Tuple::InsertBefore, t);
-            }
-        } else {
-            Tuple *sub = Tuple::MakeIntConst(type, abs - 1);
-            Tuple::MakeBinary(0xa, type, tmp2, tmp2, sub, Tuple::InsertBefore, t);
-            Tuple::MakeBinary(3, type, x, x, tmp2, Tuple::InsertBefore, t);
-            ten = (int)(log2_64(abs) >> 32);
-        }
-        Tuple *pad18;
-        for (;;) {
-            if (t->opcode == 0x536) {
-                Tuple *tmp3 = LoMakeTmpVarReg(type);
-                Tuple::MakeUnary(0x13b, type, tmp3, x, Tuple::InsertBefore, t);
-            }
-            pad18 = x;
-            if (t->opcode != 0x534) {
-                if (hi == 0 && (unsigned)lo <= 2) {
-                    Tuple::MakeBinary(0x29e, type, x, x, tmp2, Tuple::InsertBefore, t);
-                } else {
-                    Tuple *sub = Tuple::MakeIntConst(type, abs - 1);
-                    Tuple::MakeBinary(0xa, type, tmp2, tmp2, sub, Tuple::InsertBefore, t);
-                    Tuple::MakeBinary(3, type, x, x, tmp2, Tuple::InsertBefore, t);
-                    ten = (int)(log2_64(abs) >> 32);
-                    continue;
-                }
-            }
-            if (t->opcode != 0x535) {
-                Tuple *c = Tuple::MakeIntConst(type, ten);
-                Tuple::MakeBinary(0x21a, type, pad18, pad18, c, Tuple::InsertBefore, t);
-            }
-            if (hi < 0 || lo < 0)
-                Tuple::MakeUnary(0x169, type, pad18, pad18, Tuple::InsertBefore, t);
-            break;
-        }
-        if (t->opcode == 0x536)
-            Tuple::MakeUnary(0x13b, type, t->dst->next, pad18, Tuple::InsertBefore, t);
-        return Tuple::MakeUnary(0x13b, type, t->dst, pad18, Tuple::InsertBefore, t);
-    }
-    (void)tmp2;
-    (void)&allshl;
     return 0;
 }

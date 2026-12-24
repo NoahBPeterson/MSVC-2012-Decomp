@@ -124,7 +124,7 @@ static __forceinline void AllowMoreUses(Tuple *leaf)
 static __forceinline const s_realt *Real(Tuple *leaf) { return (const s_realt *)&leaf->sym; }
 static __forceinline void SetReg(Tuple *leaf) { leaf->reg = leaf->sym; }
 
-// @ 0x1016dba0 open 90%
+// @ 0x1016dba0 open 90% regalloc: whole body with the same calls. With conv Init dead=3, Remove dead=1, MscMakeStoreInstOpr dead=2 and t edi, size ebx, fill esi, args edx forced, the short-lived values, the constants 1, 8 and 0x97 and 12 bytes of frame still differ. fit and a search over single registers did not prove it
 void MscHandleBlockIntrinsic(Tuple *t, TupleType type)
 {
     int size = type.bits & 0xfff;

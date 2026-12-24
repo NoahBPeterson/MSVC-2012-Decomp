@@ -97,17 +97,22 @@ __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
             s->def = def;
 }
 
-static __forceinline void SetDef(tagSYM *sym, Tuple *def)
+// Accessors with an assertion: the original reads both fields again at each of these uses.
+static __forceinline int Mode(SizeOptState *state)
 {
-    if (sym->root->nextEquiv)
-        SymSetSyDef(sym, def);
-    else
-        sym->def = def;
+    __assume(state != 0);
+    return state->pogoMode;
+}
+
+static __forceinline tagSYM *SymOf(Tuple *leaf)
+{
+    __assume(leaf != 0);
+    return leaf->sym;
 }
 
 // A switch on a 64-bit value: the value is converted to 32 bits, and two branches to the default label catch the
 // values below the first case and above the last. Returns whether the type is unsigned.
-// @ 0x101e4990 open 91% regalloc: whole body; the original reads the symbol of the converted temporary again in each arm of its definition, keeps the insertion point in a stack slot and the thread block in ebx, and compares the probe mode twice in memory after the first branch
+// @ 0x101e4990 exact
 int __fastcall SzoInt64Switch(casenode_st *node, Tuple *instr, Tuple *label, __int64 belowCount, __int64 belowTotal,
                               __int64 aboveCount, __int64 aboveTotal)
 {
@@ -122,7 +127,10 @@ int __fastcall SzoInt64Switch(casenode_st *node, Tuple *instr, Tuple *label, __i
                                                                     : (isUnsigned = 0, g_103f338c);
     Tuple *value = Tuple::MakeTmpVar(instr->src->type);
     Tuple *convert = Tuple::MakeTmpUnary(0x514, type, value, Tuple::InsertBefore, instr);
-    SetDef(convert->dst->sym, convert);
+    if (!SymOf(convert->dst)->root->nextEquiv)
+        SymOf(convert->dst)->def = convert;
+    else
+        SymSetSyDef(SymOf(convert->dst), convert);
     Tuple *assign = Tuple::MakeUnary(0x510, value->type, value, instr->src, Tuple::InsertBefore, convert);
     if (tls_0.pogoMode == 1) {
         Tuple *sw = Tuple::FindPrevOpcode(instr, 0x58f);
@@ -138,9 +146,9 @@ int __fastcall SzoInt64Switch(casenode_st *node, Tuple *instr, Tuple *label, __i
         Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, low),
                                                Tuple::InsertBefore, where);
         Tuple *branch = Tuple::MakeBranch(0x546, 3, label, compare->dst, compare, Tuple::InsertBefore, where);
-        if (tls_0.pogoMode == 1)
+        if (Mode(&tls_0) == 1)
             PogoSetSwitchBranchInfo(branch);
-        else if (tls_0.pogoMode == 2)
+        else if (Mode(&tls_0) == 2)
             PogoAnnotateValueBranch(branch, belowCount, belowTotal);
     }
     Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, high),

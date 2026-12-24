@@ -81,7 +81,7 @@ protected:
     LocBlkList *GenLocBlkWorkList();
 };
 
-// @ 0x101dbfa0 open 88% regalloc: with ftail L58#1 off the two pushes stay apart as in the original; the original keeps the pushed frame in esi besides its stack copy and this in ecx, ours reloads the frame from its slot and takes other registers and slots
+// @ 0x101dbfa0 forced frame align pad; reg _this$1 ecx; reg _frame$1 edx; headmerge L45#1 off
 CDbgInfoGenerator::LocBlkList *CDbgInfoGenerator::GenLocBlkWorkList()
 {
     LocBlkList *list = 0;
@@ -137,12 +137,16 @@ CDbgInfoGenerator::LocBlkList *CDbgInfoGenerator::GenLocBlkWorkList()
                 if (cur && cur->head->frame == outer)
                     parent = cur;
                 else {
-                    frames.clear();
+                    InlinedFrame *value = outer;
+                    std::list<InlinedFrame *, UTCPoolAllocator<8, InlinedFrame *> > *pending = &frames;
+                    pending->clear();
                     InlinedFrame *f = outer;
-                    frames.push_front(f);
-                    while (f->outer) {
+                    pending->push_front(value);
+                    // volatile: the original reads outer once for the test and again for the step
+                    while (*(InlinedFrame *volatile *)&f->outer) {
                         f = f->outer;
-                        frames.push_front(f);
+                        value = f;
+                        pending->push_front(value);
                     }
                     parent = ScanWorkListForInlineFrame(list);
                 }

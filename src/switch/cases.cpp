@@ -6,10 +6,8 @@ class Tuple;
 struct casenode_st {
     casenode_st *next;      // +0
     casenode_st *prev;      // +4
-    int f8;                 // +8
-    int fc;                 // +c
-    int f10;                // +10
-    int f14;                // +14
+    __int64 lo;             // +8
+    __int64 hi;             // +10
     Tuple *t;               // +18
     int f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40, f44;
 };
@@ -23,7 +21,8 @@ public:
     unsigned char flags;    // +d
     unsigned char field_e;  // +e
     unsigned char condition;// +f
-    int f10, f14, f18, f1c, f20, f24;
+    int f10, f14, f18, f1c, f20;
+    bool counted;           // +24 (of a target label): SwNumCases has seen it
     union {
         struct { int f28, f2c; };
         __int64 value;
@@ -37,6 +36,31 @@ extern __declspec(thread) int tls_index;
 extern __declspec(thread) int tls_dd08;
 extern __declspec(thread) int tls_1073c;
 extern __declspec(thread) int tls_dcf4;
+// The thread's state from offset 8, where this file reaches it through a pointer.
+struct ThreadState8 {
+    char field_8[0x114fc];
+    int field_11504;
+};
+extern __declspec(thread) ThreadState8 tls_8;
+static __forceinline int RangeIsOneCompare()
+{
+    ThreadState8 *state = &tls_8;
+    __assume(state != 0);
+    return state->field_11504;
+}
+static __forceinline __int64 Low(casenode_st *n)
+{
+    __int64 v = n->lo;
+    __assume(n != 0);
+    return v;
+}
+static __forceinline bool Counted(Tuple *label)
+{
+    bool counted = label->counted;
+    __assume(label != 0);
+    return counted;
+}
+
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -69,45 +93,34 @@ int __fastcall SwNoDefault(casenode_st *node)
     return 0;
 }
 
-// @ 0x10165ad0 open schedule: the running total and the 64-bit range subtraction are ordered differently in the build.
-void __fastcall SwNumCases(casenode_st *node, long count, unsigned long *total,
-                            unsigned __int64 *range, unsigned long *piece, unsigned int *singles)
+// @ 0x10165ad0 forced 0,1,2,3,4,5,8,9,10,11,12,13,14,6,7; order 2 8 < 7
+void __fastcall SwNumCases(casenode_st *first, long count, unsigned long *values,
+                           unsigned __int64 *range, unsigned long *compares, unsigned int *targets)
 {
-    casenode_st *p = node;
-    if (!p)
-        return;
-    p->t->f24 = 0;
-    casenode_st *cur = p->next;
-    if (!cur) {
-        *total = 0;
-        *range = 0;
-        *piece = 0;
-        *singles = 0;
-        unsigned __int64 first;
-        first = ((unsigned __int64)p->fc << 32) | (unsigned)p->f8;
-        *range = first;
-        return;
-    }
-    unsigned __int64 first = ((unsigned __int64)p->fc << 32) | (unsigned)p->f8;
-    *range = first;
-    *total = 0;
-    *piece = 0;
-    *singles = 0;
-    long left = count;
-    while (left != 0 && cur != 0) {
-        *total += (unsigned)(cur->f10 - cur->f8 + 1);
-        ++*piece;
-        if (cur->f10 == cur->f8 && cur->f14 == cur->fc) {
-            Tuple *t = cur->t;
-            if (!t->f24) {
-                ++*singles;
-                t->f24 = 1;
-            }
+    casenode_st *p;
+    for (p = first; p; p = p->next)
+        p->t->counted = false;
+    *targets = 0;
+    *values = 0;
+    *compares = 0;
+    *range = Low(first);
+    casenode_st *last = 0;
+    p = first;
+    while (count) {
+        --count;
+        *values += (unsigned long)p->hi - (unsigned long)p->lo + 1;
+        ++*compares;
+        if (p->hi != p->lo && !RangeIsOneCompare())
+            ++*compares;
+        Tuple *t = p->t;
+        last = p;
+        if (!Counted(t)) {
+            ++*targets;
+            t->counted = true;
         }
-        cur = cur->next;
-        --left;
+        p = p->next;
     }
-    unsigned __int64 last = ((unsigned __int64)cur->f14 << 32) | (unsigned)cur->f10;
-    *range = last - *range;
-    p->t->f24 = 0;
+    *range = last->hi - *range;
+    for (p = first; p; p = p->next)
+        p->t->counted = false;
 }

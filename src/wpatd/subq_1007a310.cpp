@@ -26,16 +26,17 @@ struct tagFUNC {
     char pad_10[0xd4];
     unsigned field_e4;              // +0xe4
 };
-struct WpaTls {
-    char pad_0[0x850];
-    char *field_850;                // +0x850
-    char pad_854[0x123f4 - 0x854];
-    int field_123f4;                // +0x123f4
+struct tagMOD {
+    char field_0[0x398];
+    unsigned char flags;            // +0x398
 };
 
 extern tagWPACONSTINFO *g_103f985c;
-extern __declspec(thread) WpaTls tls_wpa;
-extern int PogoMasterFlag;
+extern __declspec(thread) tagMOD *tls_850;
+extern __declspec(thread) int tls_123f4;
+class ValidateNoWorkerWrite;
+template <class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
 void WpaTDPrepareFuncForConstPropAnalysis(tagFUNC *);
 void WpaTDPrepareFuncForRangePropAnalysis(tagFUNC *);
@@ -54,7 +55,7 @@ static __forceinline unsigned SsaNumber(Tuple *t)
 // note the SSA name for the on-the-fly pass when its record says it is one.
 static __forceinline int CollectConstInfo(Tuple *t, int mode)
 {
-    unsigned char r = WpaAnalyzeConstInfo(t, g_103f985c, mode);
+    int r = WpaAnalyzeConstInfo(t, g_103f985c, mode);
     if (r) {
         unsigned n = SsaNumber(t->dst);
         unsigned char kind = g_103f985c[n].kind;
@@ -64,19 +65,17 @@ static __forceinline int CollectConstInfo(Tuple *t, int mode)
     return r;
 }
 
-// @ 0x1007a310 open 86% regalloc: the structure (prepare calls, two loops, `x = call(...) || x` flags, the
-// second pass guarded per analysis) is decoded from the listing and the 2005 wpatd.c; the frame slots
-// (doAlign kept in a register instead of [ebp-0x10], the second pass's accumulators in [ebp+8]/[ebp+0x10]),
-// the register roles (g/t/f) and the profile's cold-block placement differ. The tls mask idiom was matched
-// exactly with `~(... & 1 ? -1 : 0)`.
+// @ 0x1007a310 forced 0,2,3,4,5,6,7,8,9,27,10,11,12,13,17,19,20,21,22,25,26,18,23,24,28,29,30,53,14,16,15,31,33,34,35,48,36,37,38,39,40,42,43,44,45,47,46,49,50,51,52~,41,32~/1; copyprop L7#13 off
+// The structure was first decoded from the listing and the 2005 wpatd.c.
+// The second pass runs over the function again until neither analysis finds anything new.
 void __fastcall WpaTDCollectSSABasedInfo(tagFUNC *f, int, int doConst, int, int doRange)
 {
     int doAlign = 1;
     int changed = 0;
     int alignChanged = 0;
-    if (tls_wpa.field_123f4)
+    if (tls_123f4)
         // The all-ones mask keeps alignment off when the mode flag says so.
-        doAlign &= ~(((unsigned char *)tls_wpa.field_850)[0x398] & 0x1 ? -1 : 0);
+        doAlign &= ~(tls_850->flags & 0x1 ? -1 : 0);
     if (doConst)
         WpaTDPrepareFuncForConstPropAnalysis(f);
     if (doRange)
@@ -88,16 +87,16 @@ void __fastcall WpaTDCollectSSABasedInfo(tagFUNC *f, int, int doConst, int, int 
         for (Tuple *t = b->first->next; t != b->end; t = t->next) {
             if (!(t->flags & 1))
                 continue;
-            if (doConst && PogoMasterFlag != 1)
+            if (doConst && PogoMasterFlag.value != 1)
                 changed = CollectConstInfo(t, !((f->field_e4 >> 11) & 1)) || changed;
-            if (doAlign && PogoMasterFlag != 1)
+            if (doAlign && PogoMasterFlag.value != 1)
                 alignChanged = WpaTDCollectMemRefAlignInfoInstr(t) || alignChanged;
         }
     }
-    if (f->loops != 0) {
-        while (changed || alignChanged) {
-            int thisAlign = 0;
+    if (f->loops != 0 && (changed || alignChanged)) {
+        do {
             int thisConst = 0;
+            int thisAlign = 0;
             for (GRNODE *g = f->fg->first; g; g = g->next) {
                 BLOCK *b = (BLOCK *)g;
                 for (Tuple *t = b->first->next; t != b->end; t = t->next) {
@@ -111,6 +110,6 @@ void __fastcall WpaTDCollectSSABasedInfo(tagFUNC *f, int, int doConst, int, int 
             }
             changed = thisConst;
             alignChanged = thisAlign;
-        }
+        } while (changed || alignChanged);
     }
 }

@@ -39,15 +39,15 @@ extern unsigned short g_1002ab00[];
 
 template <int N, class T> T *__fastcall Allocate();
 
-void __fastcall io_fatal(int code, unsigned short *message, unsigned short *file);
+__declspec(noreturn) void __fastcall io_fatal(int code, unsigned short *message, unsigned short *file);
 
 namespace TypeSystem {
-// @ 0x101b3830 open 89% layout: the profile block order (io_fatal after the epilogue), the 4-byte frame align pad and one movsd scheduling slot differ
+// @ 0x101b3830 forced 0,2,3,5,4/1; frame align pad
 PdbTRP *__fastcall PdbTRP::TryOpen(unsigned short *path, _GUID guid, unsigned int flags)
 {
     void *extra = 0;
-    PDB *pdb = 0;
     _GUID actual = guid;
+    PDB *pdb = 0;
 
     if (!PDBOpenValidate4(path, g_10019448, &actual, 0, flags, &extra, 0, 0, &pdb))
         return 0;

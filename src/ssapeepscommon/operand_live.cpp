@@ -18,13 +18,15 @@ static __forceinline tagFUNC *CurrentFunction()
 
 // A complete overwrite ends the search. Stop conservatively at a block
 // boundary, a possible use, or after scanning 31 instructions.
-// @ 0x100e5300 open 95% regalloc: with `counts entry=1000 bi@5.0=0:0:0 bi@17.0=0:0:0 bi@29.0=0:0:0 fill; speed off` the loops keep their test at the top as in the original; what is left is the reload of limit: ours stands on the call path only (before `p = p->next`), the original's after it, where the path of the other tuples passes too. Loop spellings, barriers, accessors, branch weights, spill and prio of limit don't move it
+// @ 0x100e5300 forced 0,14,15,1,2,3,6,4,5,7,10,8,9,11,12,13,17,18,16
 int PpSsaOperandTupleIsLive(Tuple *t, Tuple *other)
 {
     unsigned steps = 0;
     Tuple *p = t->next;
-    Tuple *limit = CurrentFunction()->graph->last->last->next;
-    for (; p != limit; p = p->next) {
+    Tuple *end = CurrentFunction()->graph->last->last->next;
+    // Read again on every step, as the original does.
+    Tuple *volatile limit = end;
+    for (; p != end; p = p->next, end = limit) {
         if (p->kind == KIND_BLOCK)
             break;
         if (!(p->flags & TUPLE_IS_INSTR))

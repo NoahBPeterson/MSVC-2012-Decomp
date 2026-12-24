@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100d85a0  open  other: the original inlines the chunk allocator five times and repeats the sparse-BV merge loop four times with different live ranges; this source factors them into helpers, so the build is about a third of the size.
-101268a0  open  91% regalloc: the source agrees; a guessed profile (`counts`) with the padded frame brings the block order and most registers

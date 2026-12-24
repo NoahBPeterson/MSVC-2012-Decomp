@@ -37,7 +37,15 @@ __forceinline void addOffset(tagSYM *s, long adjustment)
     } while (s);
 }
 
-// @ 0x1011ab50 open 84% regalloc: forcing local to ebx, param to edi and the block and symbol to esi and edx recovers the frame; the two offset loops still allocate the adjustment differently
+// With the assertion between the read and its use, `parameters + offset` starts from the register that holds the adjustment.
+__forceinline long offsetOf(const tagSYMBOL *symbol)
+{
+    long offset = symbol->offset;
+    __assume(symbol != 0);
+    return offset;
+}
+
+// @ 0x1011ab50 forced 0,21,1,22,2,3,4,20,5,16,17,18,19~,6,12,13,14,11,15,7,8,9,10~; speed off; reg _local$1 ebx; reg _param$1 edi; reg _b$1 esi; reg _s$1 edx; reg t481 ecx; counts entry=0 bi@1.0=0:0:0 bi@5.0=0:0:0 fill
 void SymSetOffsets(tagFUNC *func)
 {
     int local = func->localAdjustment, param = func->paramAdjustment;
@@ -57,8 +65,11 @@ void SymSetOffsets(tagFUNC *func)
                     addOffset(s, s->symbol->offset += local);
                 break;
             case 5:
-                if (s->base == s)
-                    addOffset(s, s->symbol->offset += param);
+                if (s->base == s) {
+                    long moved = param + offsetOf(s->symbol);
+                    s->symbol->offset = moved;
+                    addOffset(s, moved);
+                }
                 break;
             }
         }

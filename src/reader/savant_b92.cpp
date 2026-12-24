@@ -104,26 +104,43 @@ int WpaTupIsWvmNoAliasIntrinsicCall(Tuple *t, int a);
 
 // Says whether an intrinsic call is one with no aliasing results: some intrinsics
 // never alias, some unless the instruction still has an alive pointer result.
-// @ 0x100cf840 open 83% layout: switch comparison order and the profile's cold block placement differ
+// @ 0x100cf840 forced 0,23,24,1,2~,9,17,18,20,3,4,5,6,10,7,8~,11,21,19/12,13,14,15,16~,22; ftail L15#1 off
+// The tests stand in the order of the original, which has the switch of its source expanded by the
+// profile: the frequent numbers first, so no switch gives this order. `break` goes to the last test.
 int WpaTupIsNoAliasIntrinsicCall(Tuple *t, int a)
 {
     if (t->kind != 0x12)
         return 0;
-    switch (t->intrinNum) {
-    case 0xac: case 0xad:
-    case 0xa3: case 0xa4: case 0xa6: case 0x34b: case 0x34c: case 0x34e: case 0x35b: {
-        int r = 1;
-        if (a == 1 && !WpaBUInstrHasNoAlivePtrResults(t))
-            r = 0;
-        return r;
-    }
-    case 0xa7: case 0xa5: case 0xaa: case 0x34d: case 0x34f:
-        return 1;
-    default:
+    int num = t->intrinNum;
+    do {
+        if (num <= 0xad) {
+            if (num >= 0xac)
+                break;
+            if (num >= 0xa3) {
+                if (num <= 0xa4)
+                    break;
+                if (num == 0xa7 || num == 0xa5 || num == 0xaa)
+                    return 1;
+                if (num == 0xa6)
+                    break;
+            }
+        } else if (num >= 0x34b) {
+            if (num <= 0x34c)
+                break;
+            if (num == 0x34d)
+                return 1;
+            if (num == 0x34e)
+                break;
+            if (num == 0x34f)
+                return 1;
+            if (num == 0x35b)
+                break;
+        }
         if (tls_123f4 && WpaTupIsWvmNoAliasIntrinsicCall(t, a))
             return 1;
         return 0;
-    }
+    } while (0);
+    return a != 1 || WpaBUInstrHasNoAlivePtrResults(t);
 }
 
 // ---- imeta.obj ----

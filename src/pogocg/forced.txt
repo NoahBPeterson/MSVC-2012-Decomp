@@ -6,7 +6,9 @@ pogocg/duplicate_sym.cpp  ?PogoCgDuplicateInternalSymbol@@YIPAUtagSYMBOL@@PAU1@@
 pogocg/callgraph_paths.cpp  ?PogoCgEnumCallGraphPaths@@YIXXZ  102083d0  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,39,40,43,38,41,42; conv ??$MscListNew@UtagCALLGRAPHCALLSITE@@@@YIPAUtagCALLGRAPHCALLSITE@@HPAPAU0@@Z dead=0; frame align pad; reg _paths$1 ecx; reg _edge$1 edx; reg _site$1 ebx
 pogocg/callgraph_driver.cpp  ?PogoCgExamineCallGraph@@YIXXZ  102086e0  conv ?MarkForInstantiation@MTDependencyGraph@@QAEXPAUtagSYMBOL@@@Z dead=0; frame align pad; order 0 10 < 3
 pogocg/order.cpp  ?PogoCgGenerateLTCGOrderList@@YIIXZ  10208f20  0,4,1,2,5,6,3; counts entry=1000 bi@9.0=0:0:0 fill; speed off
+pogocg/init_callgraph.cpp  ?PogoCgInitCallGraph@@YIXXZ  10208f60  frame align pad; conv ?CgAddNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@H@Z dead=1; reg t795 eax
 pogocg/initorder.cpp  ?PogoCgInitOrderList@@YIXXZ  10209330  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,17,19,20; frame align pad; prio t269 last; copyprop L32#4 off
 pogocg/inline_benefit.cpp  ?PogoCgInlBenefit@@YIXPAUtagFUNC@@@Z  10209450  conv ?InlBenefit@@YIPAUtagINLSAVINGS@@PAUtagCALLGRAPHNODE@@PAVTuple@@PAUtagFUNC@@H@Z dead=2; frame align pad; reg t636 eax; reg t622 eax
 pogocg/read_callgraph.cpp  ?PogoCgReadPGDCallgraphInfo@@YIXXZ  10209990  shrinkwrap off
 pogocg/order.cpp  ?PogoCgWpaPostPass@@YIXXZ  10209c40  frame align pad
+pogocg/writecallgraph.cpp  ?PogoCgWriteCallGraph@@YIXXZ  10209c70  frame align pad; reg _node$1 edi; reg _flags$1 ebx; reg _nodeFlags$1 ebx; reg _e$1#1 esi; reg _e$1#2 ebx; reg _csym$1#1 edi; reg t797 ebx; prio _cs$1 last; prio _i$1 last; order 8 3 < 2

@@ -1,71 +1,45 @@
-#include "peepdecls.h"
+// Turns a shift left of a value that was shifted right by the same constant into an `and` with a mask.
+#include "immediates_b263.h"
 
-// @ 0x1019a890 open other: the immediate-range tests, interference checks and rewrite sequence are not reproduced
-int __fastcall PpSsaShl(Tuple *t, Tuple **out)
+// @ 0x1019a890 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,26,27,34,35,28,29,30,31,32,33/19; cse L22#7 off; cse L22#6 off; reg _dst$1 edi; reg _src$1 esi; frame align pad
+int PpSsaShl(Tuple *t, Tuple **out)
 {
-    Tuple *src = t->src;
     Tuple *dst = t->dst;
-    unsigned char k = src->kind;
-    if (k != 1 || !src->reg || src->reg->kind != 1)
+    if (!IsReg(dst))
         return 0;
-    if (dst->kind != 1 || !dst->reg || dst->reg->kind != 1)
+    Tuple *src = t->src;
+    if (!IsReg(src))
         return 0;
-    if (((RegExtra *)src->reg)->number != ((RegExtra *)dst->reg)->number)
+    if (RegOf(dst)->base != RegOf(src)->base)
         return 0;
-
-    Tuple *d = dst->next;
-    if (!d || d->kind != 7)
+    if (!IsIntConst(NextOf(src)))
         return 0;
-    if ((int)d->field_2c < 0)
+    Tuple *count = NextOf(src);
+    // Three tests with a return each: that gives the original's order of the two jumps after each compare.
+    if (count->value < 0)
         return 0;
-    if ((int)d->field_2c > 0 && (unsigned)d->field_28 >= 0x1f)
+    if (RereadValue(count) >= t->type.Size() * 8)
         return 0;
-
-    __int64 sh = (__int64)(((unsigned short)t->type & 0xfff) * 8);
-    if ((int)d->field_2c != (int)(sh >> 32) || (unsigned)d->field_28 >= (unsigned)sh)
+    if (NextOf(src)->value > 0x1f)
         return 0;
-    if ((int)d->field_2c < 0)
+    if (UseCount(FlagsOf(t)))
         return 0;
-
-    tagFUNC *f = tls_state.symTable;
-    Tuple *found = FindDstRegInterf(t, (tagSYM *)((char *)f + 0x89e4));
-    Tuple *r = (Tuple *)found->reg;
-    unsigned idx = ((RegExtra *)r)->number >> 2;
-    if (tls_state.defUses[idx].count != 0)
+    if (!HasDef(src))
         return 0;
-
-    Tuple *prev = 0;
-    if (!IsOperandWithDef(dst, &prev))
+    Tuple *shift = DefOf(src);
+    if (!shift || shift->opcode != 0x21a && shift->opcode != 0x28a)
         return 0;
-    Tuple *def = 0;
-    if (!PpSsaFindDef(dst, &def))
+    Tuple *value = shift->src;
+    if (!IsIntConst(NextOf(value)) || ValueOf(NextOf(value)) != NextOf(src)->value)
         return 0;
-    if (def->opcode != 0x21a && def->opcode != 0x28a)
+    if (UseCount(FlagsOf(shift)))
         return 0;
-
-    Tuple *s = (Tuple *)def->src->reg;
-    if (!s || s->kind != 7)
+    if (UseCount(shift->dst) != 1)
         return 0;
-    if ((unsigned)s->field_28 != (unsigned)d->field_28 ||
-        (unsigned)s->field_2c != (unsigned)d->field_2c)
-        return 0;
-
-    Tuple *found2 = FindDstRegInterf(def, (tagSYM *)((char *)f + 0x89e4));
-    unsigned idx2 = ((RegExtra *)((Tuple *)found2->reg))->number >> 2;
-    if (tls_state.defUses[idx2].count != 0)
-        return 0;
-    if (tls_state.defUses[((RegExtra *)def->dst->reg)->number >> 2].count != 1)
-        return 0;
-
     t->opcode = MapOpcode(0xa);
-    PpSsaTupReplaceSrc(t, dst, src);
-    PpSsaTupRemove(def);
-    Tuple *leaf = (Tuple *)t->src->reg;
-    __int64 wide = allshl((__int64)((unsigned)leaf->field_28) +
-                          ((__int64)((unsigned)leaf->field_2c) << 32), 0xffffffff);
-    TupleType ty; ty.type = 0;
-    Tuple *c = MakeIntConst(ty, wide);
-    ReplaceSrc(t, (Tuple *)t->src->reg, c);
+    PpSsaTupReplaceSrc(t, src, shift->src);
+    PpSsaTupRemove(shift);
+    Tuple::ReplaceSrc(t, t->src->next, Tuple::MakeIntConst(t->type, (__int64)-1 << ValueOf(t->src->next)));
     *out = t;
     return 1;
 }

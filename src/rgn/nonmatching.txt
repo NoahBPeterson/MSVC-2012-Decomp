@@ -1,6 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10096cf0  open  57%
-10103950  open  58% regalloc: switch case opcode mapping guessed (jump table not readable), frame 8 vs 0x10, block order differs
-10115bb0  open  87% regalloc: with the stack padding, the pool argument of MscListNew left out and the block order forced, two things stay: the original copies the module into a second register (mov edx, eax) and goes on with the first, and it reloads the TLS base before it tests the next node
-10118dd0  open  95% regalloc: forced (first loop test at the top, a profile with few leaves, speed and shrinkwrap off, func in ebx, padding, the slots of next and end, block order) 7 lines of the listing differ: this build reloads next into ebx on the loop edge as well, after end instead of before it, and compares the last pair of sections the other way round
-10187770  open  95% regalloc: with counts entry=1000000 fill, speed and shrinkwrap off, the second argument of Remove dropped, and func edi, next ebx, end eax forced, the instructions agree but for the reloads of the spilled end into eax: the original has them after the kind test and once after the region test; line weights for the tests at lines 24 to 35 move them but did not give that; the block order is not proven

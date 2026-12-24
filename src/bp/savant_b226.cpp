@@ -192,7 +192,11 @@ struct tagSEHINFO {
         tagSEHINFO *nextLink;   // 0x00: a list link
         EhState *state;         // 0x00: the state record
     };
-    EhState *field_8;        // 0x08
+    char field_4[4];         // 0x04
+    union {
+        EhState *field_8;       // 0x08
+        tagSEHINFO *outer;      // 0x08: the link of the list of open __try blocks
+    };
     int field_c;             // 0x0c
     EhState *field_10;       // 0x10
     int field_14;            // 0x14
@@ -239,14 +243,16 @@ static __forceinline CommonState *EhPop()
     return p;
 }
 
-static __forceinline void EhPushFree(tagSEHINFO *p)
+// Closes the innermost __try or catch: its record goes to the list of closed ones.
+static __forceinline void TCFpop()
 {
-    tls_0.field_129a4 = p->nextLink;
-    p->nextLink = tls_0.field_129a8;
-    tls_0.field_129a8 = p;
+    tagSEHINFO *outer = tls_0.field_129a4->outer;
+    tls_0.field_129a4->outer = tls_0.field_129a8;
+    tls_0.field_129a8 = tls_0.field_129a4;
+    tls_0.field_129a4 = outer;
 }
 
-// @ 0x10183b80 open 89% other: the jump tables are local labels instead of g_10183d90/g_10183d68, the TLS base load is relocated, and the frame is 4 bytes smaller
+// @ 0x10183b80 open 96% regalloc: frame align pad gives the frame; left are one copy (`mov ecx, eax`) of the list head in each TCFpop, which about 30 spellings (accessors, references, volatile, barrier) and copyprop off do not give, and the block order (the found branch and case 0x56d are cold)
 void __fastcall ComEhRecalcStates(tagFUNC *func)
 {
     tls_0.field_1298c = 0;
@@ -273,8 +279,11 @@ void __fastcall ComEhRecalcStates(tagFUNC *func)
                     } else if (u->flags & 1) {
                         if (u->opcode == 0x547 && depth == 0)
                             break;
-                        if (u->opcode == 0x548 && Tuple::FindNextLabelOrInstr(u) != u->src->sym->label)
-                            break;
+                        if (u->opcode == 0x548) {
+                            Tuple *target = u->src->sym->label;
+                            if (Tuple::FindNextLabelOrInstr(u) != target)
+                                break;
+                        }
                     }
                 }
                 tagSEHINFO *entry = ((tagSEHINFO *)TCFgetCatch())->nextLink;
@@ -285,16 +294,16 @@ void __fastcall ComEhRecalcStates(tagFUNC *func)
                 Tuple::InsertBefore(where, label);
                 Tuple::ReplaceBranchTarget(t, label, 0);
                 Tuple::MoveRangeBefore(where, found, u);
-            } else {
-                t->opcode = MapOpcode(0x547);
             }
+            t->opcode = MapOpcode(0x547);
+            next = t->next;
             break;
         }
         case 0x57e:
             TCFpushCatch((tagSEHINFO *)t->field_3c);
             break;
         case 0x589:
-            EhPushFree(tls_0.field_129a4);
+            TCFpop();
             break;
         }
         t = next;
@@ -313,11 +322,11 @@ void __fastcall ComEhRecalcStates(tagFUNC *func)
                 r->field_14 = enclosing ? enclosing->field_c : tls_0.field_dd48;
                 enclosing = TCFenclosingSEHTryOrHandler();
                 r->field_18 = enclosing ? enclosing->field_c : tls_0.field_dd48;
-                TCFpushSEH(r);
-                r->flags &= ~8;
+                TCFpushSEH((tagSEHINFO *)t->field_3c);
+                ((tagSEHINFO *)t->field_3c)->flags &= ~8;
                 break;
             case 0x56e:
-                EhPop();
+                TCFpop();
                 ((tagSEHINFO *)t->field_3c)->flags |= 8;
                 break;
             case 0x570:
@@ -325,18 +334,21 @@ void __fastcall ComEhRecalcStates(tagFUNC *func)
                 ((tagSEHINFO *)t->field_3c)->flags &= ~8;
                 EhPop();
                 break;
+            case 0x57d:
+                r = (tagSEHINFO *)t->field_3c;
+                r->field_10->field_10 = ComEHStatePush();
+                break;
             case 0x57e:
-                ((tagSEHINFO *)t->field_3c)->field_10->field_10 = ComEHStatePush();
+                r = (tagSEHINFO *)t->field_3c;
+                r->state->field_2c = ComEHStatePush();
                 break;
             case 0x57f:
-                ((tagSEHINFO *)t->field_3c)->state->field_2c = ComEHStatePush();
-                break;
-            case 0x580:
                 ((tagSEHINFO *)t->field_3c)->field_10->field_14 = EhPop()->last;
                 break;
             case 0x586:
             case 0x58b:
-                ((tagSEHINFO *)t->field_3c)->field_8->field_18 = ComEHStatePush();
+                r = (tagSEHINFO *)t->field_3c;
+                r->field_8->field_18 = ComEHStatePush();
                 break;
             case 0x587:
             case 0x58c:

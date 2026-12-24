@@ -1,0 +1,20 @@
+# HshInit (src/hash/init_b53.cpp): a guessed profile, and the order in which values get their registers: the thread
+# block's address comes last, so the walk over the symbols loads it for each use. The two prio lines of pool are for
+# its two copies.
+frame ?HshInit@@YIXXZ align pad
+prio ?HshInit@@YIXXZ t1212 last
+reg ?HshInit@@YIXXZ t1206#2 ebx
+reg ?HshInit@@YIXXZ t1212#1 edi
+prio ?HshInit@@YIXXZ _link$1 last
+prio ?HshInit@@YIXXZ _pool$1 58
+prio ?HshInit@@YIXXZ t1206 60
+reg ?HshInit@@YIXXZ _item$1 edx
+prio ?HshInit@@YIXXZ _item$1 60
+reg ?HshInit@@YIXXZ _item$1#1 ecx
+prio ?HshInit@@YIXXZ _pool$1 65
+slot ?HshInit@@YIXXZ $T3180 -16
+counts ?HshInit@@YIXXZ entry=1000 fill @77=999 @78=1 @85=1 @86=30 @87=2 @88=1 @89=30 @90=1 @93=1 @94=2 @101=1 @102=4 @113=1 @114=4 @117=1 @118=4 @121=1 @122=1 @129=1 @130=30 @37=999 @38=1 @39=1 @40=9 @57=1 @58=99 @59=1 @60=4
+counts ?AllocateVector@@YIPAUtagBV@@H@Z entry=1000 fill @1=999 @2=1
+counts ?IsPart@@YI_NPAUHashSym@@@Z entry=1000 fill @1=1 @2=30 @5=1 @6=99 @9=1 @10=2
+counts ?GetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@I@Z entry=1000 fill @1=1 @2=30 @5=4 @6=1 @9=0 @10=1 @3=1 @4=2
+counts ?AllocateNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1000 fill @1=1 @2=9 @9=99 @10=1 @11=0 @12=1

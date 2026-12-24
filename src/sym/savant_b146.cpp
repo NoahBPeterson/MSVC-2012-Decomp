@@ -65,7 +65,7 @@ static __forceinline Tuple *TryNestStart()
     return start;
 }
 
-// @ 0x10182950 open 88% regalloc: with the loop test kept at the top (counts), Remove without its dead argument, where/t in ebx and the block order forced, the code has the original's block order and is 318 bytes long against 332; the original gives ebx to the thread array and reloads t from its slot before each use, ours keeps the thread array elsewhere; reg, prio, spill and recalc lines on t, the thread array and the shared zero did not give that, nor did one variable for where and t
+// @ 0x10182950 forced 0,1,2,3,25,26,27,28,5,6,7,10,12,22,13,14,15,16,18,20,21,23,24,17/4,8,9,11,19; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 Tuple *__fastcall WvmEhStateChange(Tuple *where, int target, int state)
 {
     if (WvmEhReachable(state, target)) {
@@ -77,13 +77,15 @@ Tuple *__fastcall WvmEhStateChange(Tuple *where, int target, int state)
         while (!WvmEhReachable(target, state))
             state = WvmEhCloseState(state, where);
         if (target != state) {
-            Tuple *t = where;
+            Tuple *t;
             if (where->kind == KIND_LABEL) {
                 t = Tuple::FindNextInstr(where);
                 if (!t) {
                     t = Tuple::MakeExcept(0x4f6, g_103fa154);
                     Tuple::InsertAfter(where, t);
                 }
+            } else {
+                t = where;
             }
             _eh_info *info = get_ehinfo(target);
             for (;;) {

@@ -1,28 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10059380  open  88% frame: the original has the double-aligned frame (and esp,-8) and more spills; the body follows its bit-vector walk. Not in this source: the profile makes the original test kind 2 (cmp eax, 2 / jne) before the switch's jump table
-1005a0d0  open  86% regalloc: the source looks complete. With block counts measured in the original, the stack padding, GoptConstantReturnBlk's second argument dropped and registers forced, the best build has 495 instructions against 504 and differs in about 60 lines, mostly in how the two copies into the working sets share edi between the vector, the thread block and the refill loop
-10061140  open  93% regalloc: the steps are the original's, but t and the second operand trade esi and edi. Forcing reg s2524 edi, prio b first and prio a 2 gives both and a the registers of the original; then the frame is still 8 bytes larger (the two halves of x and y share slots with b there) and the folding cases do not all run into one test of the old operand
-1007c220  open  77% regalloc: the thread base stays in ebx where the original keeps the value table address, and c2 merges the two kind-mask shifts into one
-1009ea20  open  91% other: zero-store idiom and inferred loop data-flow update
-100a0490  open  66% other: inlined bit-vector helpers and the profile block layout
-100a2cf0  open  80% regalloc: the frame is 0x18 where the original has 0x24, and the key loop keeps an index where the original walks a byte offset
-100a3260  open  80% layout: the original's profile-ordered blocks and its cold piece run in a different order than this build's, and the source chain keeps more values in registers
-100a5840  open  89% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
-100a6240  open  90% frame: the FindUse output slot is at -12 instead of -8 and the first loop is rotated
-100a6410  open  83% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
-100bf0f0  open  80% layout: the selected-value fallback and the label tests are split into cold blocks
-100c0280  open  86% layout: register lifetimes across the two operand lists and the recycled-tuple branches differ
+100c0280  open  87% layout: register lifetimes across the two operand lists and the recycled-tuple branches differ
 100ced90  open  90% inline: all less calls stay out of line, while only three and an iterator comparison survive in the cold path
-100d59e0  open  80% frame: copy and union cursors use a 0x30 frame instead of 0x3c and the free-list paths are laid out differently
-1010f280  open  86% layout: profile block order and its copied return paths; with the measured profile 130 of 172 blocks agree. There the original keeps alreadyUsed (1) in EDI through the first half and uses it for every constant 1, ours has a register for the constant
 101119f0  open  89%
 10138c60  open  91% regalloc: with a guessed profile (speed off, zero-trip loops counted 0), the padding, cse L13#1 and L13#2 off, _sym$1#1 in edi, the bucket offset in ecx, _outer$1 in esi and two stack slot orders forced, what still shows is the block order and one pair: the second `outer = 0` is `and [outer], 0` in the original, `xor eax, eax; mov [outer], eax` here
-10138eb0  open  64% regalloc: the sparse merge is one inline helper at the same four call sites and the PAS walk is there; the node index and the free-list bookkeeping around it are not the original's
-10155b40  open  86% regalloc: prologue order and register roles differ, profile-driven block order
-10156380  open  94% frame: 0x20 instead of 0x24, with the extra function argument to GoptCheckLoop and different block placement
-101564e0  open  92% other: the build rotates the block and sparse-word tests, uses a different kind register and omits four bytes of stack padding
-1015b100  open  96% frame: with reg _step$1 edi, spill _loop$GSCopy$1, reg _compare$GSCopy$1#1 esi and reg _leaves$1 dh forced, only iv's stack slot differs (-0x24, original -0x18, shared with its second value) and the block order; slot and cjoin lines are refused in a /GS function
-1015c650  open  92% regalloc: loop spills early, header and exit paths move, and the final empty-block test stays inline
-1015e410  open  86% schedule: the TLS base is loaded once and kept in edi (the original reloads it), and the shared LoptMakeIVorRC tails are written out twice in this source
-1018eb30  open  88% regalloc: with frame align pad, a guessed profile and the registers forced, one instruction differs besides the block order: the original copies the operand's pointer from edx to eax (mov eax, edx) before it reads the displacement and its next
-10192ca0  open  93% frame: layout 0,1,2,3,10,4/5,6,7,8,9 leaves `sub esp, 0x14` for 0x18 (the cookie stays at -4, so it is not the padding) and ecx for eax in the copy of the type
+1015c650  open  97%
+1018eb30  open  88% regalloc: with frame align pad, counts entry=1000 fill, speed off, recalc k0#1 off (the zero kept in esi) and 14 reg lines, what differs besides the block order is one copy: the original keeps `offset` in edx, copies it to eax and reads the displacement there after edx took offset->next. A second variable for either (four spellings) is merged with the first, copyprop off does not keep it, and a forced split goes through the stack

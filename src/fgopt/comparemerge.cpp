@@ -110,7 +110,7 @@ static __forceinline bool IsNeutral(Tuple *t, Tuple *compare)
            !Tuple::FindSrcRegInterf(t, DstReg(compare)) && !Tuple::FindDstRegInterf(t, DstReg(compare));
 }
 
-// @ 0x100b4bb0 open 96% regalloc: with the original's block order and frame align pad forced, about 40 instructions differ. The original spills start around the lockStep test and gives ebx to its leaf loop, ours spills the leaf; first and other are loaded into ecx and edx the same way. Tried: prio, reg and spill lines for start, leaf, first, other and a, fit with both lines
+// @ 0x100b4bb0 open 96% regalloc: with the original's block order and frame align pad forced, about 40 instructions differ. The original spills start around the lockStep test and gives ebx to its leaf loop, ours spills the leaf; first and other are loaded into ecx and edx the same way. Tried: prio, reg and spill lines for start, leaf, first, other and a, fit with both lines. With prio leaf first, reg leaf#1 ebx and reg start#2 ebx the registers of both are right, but start is stored at its three definitions; the original stores it once, after the loop, as if it were a second variable. Tried for that: a copy after the loop, one local for the loop, the leaves and the flag walk, an inlined helper, every copyprop and cse site off, 1600 weight sets
 Tuple *FgCompareMergeHelper(Tuple *a, Tuple *b, Tuple *c, int taken, int flag)
 {
     if (!c || !SetsCondition(c->opcode))

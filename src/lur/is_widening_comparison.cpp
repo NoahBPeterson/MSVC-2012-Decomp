@@ -54,19 +54,9 @@ extern const unsigned long RegAttrib[];
 Tuple *__fastcall LurFindInIvHash(Tuple *t, tagBLOCK *block, int action, SR_Action sr);
 int __fastcall LurIsInstrInLoop(tagLOOP *loop, Tuple *t);
 
-// @ 0x1004a240 open 92% frame: with the per-source tests in a helper that returns 1 for a failure, counts entry=1000
-// fill, speed off, ftail of the late `return 0` off and the order 0,3,1,2,4,5,8,9,10,15,16,17,18,23,24,25,14,26,27,
-// 11,12,13,7,19,20,6/21,22 only the saves of ebx and esi differ: the original makes them after the early tests on the
-// type. c2 does that too once the two late returns join in one block, but then keeps their 0 in a register from the
-// start (a result variable), or shares it with `widened = 0` (widened = 0; break).
-int __fastcall LurIsWideningComparison(tagLOOP *loop, Tuple *t)
+// Whether every source is wide already, and at least one was widened.
+static __forceinline int SourcesAreWide(tagLOOP *loop, Tuple *t)
 {
-    unsigned base = (t->type.bits >> 12) & 0x1f;
-    if (!((1 << base) & 0x1e) || base != 1)
-        return 0;
-    // The size is read as 16 bits, as the original does.
-    if ((*(unsigned short *)&t->type.bits & 0xfff) != 4)
-        return 0;
     int count = 0;
     int widened = 1;
     for (Tuple *s = t->src; s; s = s->next) {
@@ -94,4 +84,16 @@ int __fastcall LurIsWideningComparison(tagLOOP *loop, Tuple *t)
     if (!count)
         widened = 0;
     return widened;
+}
+
+// @ 0x1004a240 forced 0,3,1,2,4,5,9,13,15,22,16,17,18,23,24,25,14,8,26,27,10,11,12,7,19,20,6/21; speed off; counts entry=1000 fill; spill s17
+int __fastcall LurIsWideningComparison(tagLOOP *loop, Tuple *t)
+{
+    unsigned base = (t->type.bits >> 12) & 0x1f;
+    if (!((1 << base) & 0x1e) || base != 1)
+        return 0;
+    // The size is read as 16 bits, as the original does.
+    if ((*(unsigned short *)&t->type.bits & 0xfff) != 4)
+        return 0;
+    return SourcesAreWide(loop, t);
 }

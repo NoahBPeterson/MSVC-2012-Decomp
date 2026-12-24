@@ -63,7 +63,7 @@ static __forceinline bool IsListedClass(int cls, tagSYMBOL *sym, unsigned char k
 
 // The associated segment of a symbol: an entry of the function's list, made
 // with new_assocseg when the symbol's class asks for one or it is not there yet.
-// @ 0x10116ce0 open 97% layout: with layout 0,1,2,7,8,10,11,17,18,19,20,21,24,4,5,32,25,28,29,26,30,31,27,3,6,9,22,23/12,13,14,15,16 one thing is left: the head merge above the flags test hoists `mov edx, edi` and `mov ecx, esi`, the original only the first; headmerge L6#1 off keeps both down. Tried: owner->field_c or a copy as the argument, one shared call for 5, a conditional 5/8, order and copyprop/cse lines
+// @ 0x10116ce0 forced 0,1,2,7,12,8,9,10,19,20,21,22,28,29~,27,25,4,5,32,6,15,16,17,18,35,33,34,3,11,13/30,31~,14,23,24,26~; speed off; counts entry=1000 fill L13#1=1/99
 tagSYMBOL *__fastcall get_assocseg(tagSYMBOL *owner, tagSYMBOL *sym, tagFUNC *func)
 {
     unsigned char kind = sym->field_34;
@@ -72,7 +72,7 @@ tagSYMBOL *__fastcall get_assocseg(tagSYMBOL *owner, tagSYMBOL *sym, tagFUNC *fu
     if (owner->field_34 != 4) {
         if (!(owner->flags & 0x20000000))
             return new_assocseg(seg, target, 5);
-        return new_assocseg(seg, target, 8);
+        return new_assocseg(owner, target, 8);
     }
     int cls = target->field_4c;
     if (kind != 9 && (sym->field_3f & 0xe) == 0xe)

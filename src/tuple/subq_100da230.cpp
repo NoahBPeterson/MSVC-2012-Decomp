@@ -1,5 +1,5 @@
-// @ 0x100da230 open 81% regalloc: /O2 fits best; the original frame is 8-aligned (frame align on) and its profiled blocks are split, so constants, registers and duplicated tails differ
-// build: ltcg /O2
+// @ 0x100da230 open 84% regalloc: two things and the block order are left in a forced build of this source with these changes: the switch of FinishPtrRef in the body and without the test before it, a and b kept (a = UseLeafInline(a); t->dst = a; and so on), the sizes compared as !(((unsigned short)a->type.bits ^ (unsigned short)b->type.bits) & 0xfff), mappedOpcode with two returns. It is 3 points lower as compiled. Lines: frame align on; counts with v@2=2:100,3:6000,4:8000,6:200,8:1,10:1,12:1 (3 is the range 0x33 to 0x50f) and a line for AppendInstrMemRefRegs, the 1 coloured last (prio last), a in edi, b in ebx, the mapped opcode in eax, _tls_index in esi. Left: the original has the constant 1 in edx through the first operand loop and in ebx from the second on, here edx stays for both or ebx starts one loop early; and its xor of the two sizes loads a first, here b (swap 0 to 329, one at a time, does not change that)
+// build: /O2
 // Tuple::MakeUnary: a unary OpTuple taken from the free list, with its
 // operands attached, inserted, and finished (line stamp, GC pointer marks).
 
@@ -12,7 +12,7 @@ public:
     unsigned bits;
     TupleType() {}
     TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short size() const { return (unsigned short)(bits & 0xfff); }
+    __forceinline unsigned short size() const { return (unsigned short)(bits & 0xfff); }
 };
 
 class Tuple {
@@ -35,7 +35,7 @@ public:
     unsigned field_2c;
     Tuple *src, *dst;
 
-    Tuple(unsigned char k) : kind(k) {}
+    __forceinline Tuple(unsigned char k) : kind(k) {}
     static Tuple *UseLeaf(Tuple *);
     static Tuple *Copy(Tuple *, tagMEMPOOL);
     static Tuple *AppendMemRefReg(Tuple *, Tuple *);
@@ -49,7 +49,7 @@ class OpTuple : public Tuple {
 public:
     unsigned field_38;
     unsigned char predicate;
-    OpTuple() : Tuple(12) {}
+    __forceinline OpTuple() : Tuple(12) {}
 };
 
 struct tagSYM {
@@ -62,14 +62,20 @@ struct tagMOD {
     unsigned char vex;              // +0x364
 };
 
-extern __declspec(thread) Tuple *tls_7fc;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) unsigned short tls_dcbc;
+struct ThreadState {
+    char field_0[0x7fc];
+    Tuple *freeOps;                 // 0x7fc
+    char field_800[0x50];
+    tagMOD *module;                 // 0x850
+    char field_854[0xdcbc - 0x854];
+    unsigned short line;            // 0xdcbc
+};
+extern __declspec(thread) ThreadState tls_0;
 extern const int Vex_Opcodes[];
 
 char *getmem(unsigned, unsigned);
 extern "C" void *__cdecl memset(void *, int, unsigned);
-inline void *__cdecl operator new(unsigned, void *p) { return p; }
+__forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 
 template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
 {
@@ -85,11 +91,19 @@ template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
     return ::new(p) T;
 }
 
+static __forceinline unsigned char UsesVex(tagMOD *module)
+{
+    unsigned char vex = module->vex;
+    __assume(module != 0);
+    return vex;
+}
+
 static __forceinline unsigned long mappedOpcode(unsigned long op)
 {
-    if (tls_850->vex && op - 1 <= 0x4f3)
-        op = Vex_Opcodes[op];
-    return op;
+    unsigned long mapped = op;
+    if (UsesVex(tls_0.module) && op - 1 <= 0x4f3)
+        mapped = Vex_Opcodes[op];
+    return mapped;
 }
 
 static __forceinline Tuple *UseLeafInline(Tuple *leaf)
@@ -160,13 +174,24 @@ static __forceinline void CopyPtrRef(Tuple *t, Tuple *src)
         t->set_isGcPtrRef(1);
 }
 
+static __forceinline unsigned short CurrentLine(ThreadState *state)
+{
+    unsigned short line = state->line;
+    __assume(state != 0);
+    return line;
+}
+
 // The GC pointer marks an instruction carries on, as GCSetPtrRefTuple does.
 static __forceinline void FinishPtrRef(Tuple *t)
 {
+    // The profile made the original leave the common opcodes here first, before the rest of the switch.
+    if (t->opcode < 0x510 && t->opcode >= 0x33)
+        return;
     switch (t->opcode) {
     case 0x32:
     case 0x53d:
-        CopyPtrRef(t, t->src);
+        if ((1u << t->src->kind & 6) && (t->src->sym->gcFlags & 0x40))
+            t->set_isGcPtrRef(1);
         break;
     case 0x510:
     case 0x512:
@@ -187,7 +212,7 @@ static __forceinline void FinishPtrRef(Tuple *t)
 
 Tuple *Tuple::MakeUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert fn, Tuple *where)
 {
-    OpTuple *t = allocateTuple<OpTuple>(tls_7fc);
+    OpTuple *t = allocateTuple<OpTuple>(tls_0.freeOps);
     t->flags |= 1;
     t->opcode = mappedOpcode(op);
     t->type = type;
@@ -209,7 +234,7 @@ Tuple *Tuple::MakeUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b, In
             fn(where, t);
         }
     }
-    t->line = tls_dcbc;
+    t->line = CurrentLine(&tls_0);
     FinishPtrRef(t);
     return t;
 }

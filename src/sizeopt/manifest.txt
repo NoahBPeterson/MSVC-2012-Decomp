@@ -3,6 +3,7 @@ sizeopt/hizero_t170.cpp  ?SzoBaseLeafHiZeros@@YIHPAVTuple@@@Z  10141ec0
 sizeopt/block.cpp  ?SizeOptBlock@@YIXPAUtagBLOCK@@@Z  101431d0
 sizeopt/widen.cpp  ?SzoWidenImmediates@@YIXPAUtagBLOCK@@@Z  10144c30
 sizeopt/hizero_t170.cpp  ?SzoFindHighZero@@YIHPAUtagSYM@@I@Z  101aa670
+sizeopt/remaining.cpp  ?SzoInt64Switch@@YIHPAUcasenode_st@@PAVTuple@@1_J222@Z  101e4990  ltcg
 sizeopt/initializers.cpp  sub_10294d60  10294d60
 sizeopt/initializers.cpp  sub_10294d70  10294d70
 sizeopt/initializers.cpp  sub_10294d80  10294d80

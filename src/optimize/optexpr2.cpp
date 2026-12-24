@@ -143,20 +143,24 @@ static __forceinline void DetachMemRefRegs(Tuple *instr)
     }
 }
 
-// @ 0x100b92d0 open 89% inline: the profile inlined the pure-expression path's Tuple::Unlink and Tuple::DetachInstrMemRefRegs (c2force inline ?Unlink@Tuple@@SIXPAV1@@Z#2 yes and ?DetachInstrMemRefRegs@Tuple@@SIXPAV1@@Z#2 yes: 80%, with frame align on 82%); frame: the 8-aligned frame with 12 bytes of locals (frame:align=on); regalloc: the original keeps the zero in ebx (a constant web this build never makes, so it compares definitions in memory and reads them again) and spills t, address and def; other: and where ours has test, 1 << kind computed again for each test; layout: the profile's block order, a kind-switch compare tree that tests 13 first, and the 117-byte cold piece
+static __forceinline bool KeepsItsPlace(const Tuple *t)
+{
+    unsigned char kind = t->kind;
+    if (kind <= 13) {
+        if (kind == 13)
+            return true;
+    } else if (kind <= 15 || (unsigned char)(kind - 17) <= 3)
+        return true;
+    return false;
+}
+
+// @ 0x100b92d0 forced 0,1,32,53,33,3,4,36,34,35,5,6,7,8,9,10,11,41,12,13,17,18,19,21,39,22,23,24,25,66,67,68,26,28,29,14,16,37,38,40,42,56,57,58,62,63,64,20,44,45,46,47,48,49,50,30,2,51,52~,65,31,27,54,55,43,59,60,61/15,69,70,71,72,73,74,75; counts entry=1000 fill L8#1=3/1 L21#1=1/0 L25#1=100/1 L29#1=10/1 L12#1=0/1 @191=1000 @192=1 @43=0 @44=1 L40#4=9/10 L40#1=3/1 L38#1=0/1; speed off; frame align on; cse L37#16 off; cse L37#15 off; cse L29#5 off; reg s931 eax; cse L31#5 off; cse L29#4 off; cse L41#5 off
 Tuple *__fastcall OptExpr2(Tuple *t, int address)
 {
-    switch (t->kind) {
-    case 13: case 14: case 15: case 17: case 18: case 19: case 20:
+    if (KeepsItsPlace(t) || t->opcode == OPASSIGN && (t->type.BaseType() == 6 || t->type.BaseType() == 7))
         t->mode = 1;
-        break;
-    default:
-        if (t->opcode == OPASSIGN && (t->type.BaseType() == 6 || t->type.BaseType() == 7))
-            t->mode = 1;
-        else
-            OptEndOfPureExpr(t, 0);         // sets the mode
-        break;
-    }
+    else
+        OptEndOfPureExpr(t, 0);             // sets the mode
 
     Tuple *s, *next;
     if (t->mode == 1) {
