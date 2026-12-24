@@ -56,7 +56,7 @@ void sub_1013d8d0(tagOONODE *node, int hasCctor, int isMarshalByRef)
 
 // Finds or makes the nodes of System.Object and System.ValueType, puts the second below the first, and
 // moves the value types that hang from the root below System.ValueType.
-// @ 0x1013d940 open
+// @ 0x1013d940 forced 0,1,2,3,4,5,6,8,10,11,12,13,14,15,17,19,20,21,23,24,26,27,29,30,31,32,33,28,7,16,18,9,25/22; prio t282 first; reg t282 ecx; reg t287 eax
 void sub_1013d940(tagGRAPH *graph)
 {
     tagOONODE *valueType = 0;
@@ -91,9 +91,9 @@ void sub_1013d940(tagGRAPH *graph)
         valueType = (tagOONODE *)GrAllocNode(graph);
         GrInsertNode(graph, (tagGRAPHNODE *)valueType);
         valueType->token = 0;
+        valueType->name = L"System.ValueType";
         valueType->hasCctor = 0;
         valueType->isValueType = 1;
-        valueType->name = L"System.ValueType";
     }
     GrAddEdge(graph, (tagGRAPHNODE *)object, (tagGRAPHNODE *)valueType);
     for (OOEDGE *edge = graph->root->out; edge; edge = next) {
