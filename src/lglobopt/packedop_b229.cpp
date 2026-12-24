@@ -17,9 +17,9 @@ enum TyFEAlign { TyFEAlign0 };
 class TupleType {
 public:
     unsigned bits;                                     // 12 bits of size, 5 bits of base type, the alignment
-    TupleType() : bits(0) {}
+    __forceinline TupleType() : bits(0) {}
     __forceinline TupleType(const TupleType &o) : bits(o.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align = TyFEAlign0) { Init(base, size, align); }
+    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align = TyFEAlign0) { Init(base, size, align); }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
     __forceinline TyBaseType Base() const { return (TyBaseType)((bits >> 12) & 0x1f); }
 private:
@@ -80,8 +80,13 @@ void __fastcall FbvSetBit(tagBV *, unsigned long);
 unsigned char __fastcall FbvTestBit(tagBV *, unsigned long);
 unsigned long __fastcall MapOpcode(unsigned long);
 
-extern __declspec(thread) tagSYM *tls_113f4;           // the registers, by number
-extern __declspec(thread) int tls_ec38;                // whether volatile accesses are tracked
+struct ThreadState {
+    char field_140[0xeaf8];
+    int tracksVolatile;                                // 0xec38
+    char field_ec3c[0x27b8];
+    tagSYM *registers;                                 // 0x113f4, by number
+};
+extern __declspec(thread) ThreadState tls_140;
 
 // The bodies of three callees, as in src/bitvect/operations.cpp, src/tupleType/init.cpp and src/misc/subq_1006d040.cpp.
 // The link sees from them that they write no memory of the caller's and which argument is not used.
@@ -97,7 +102,7 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
     bits = (size & 0xfff) | ((base & 0x1f) << 12);
 }
 
-static __forceinline tagSYM *Entry(unsigned long number) { tagSYM *regs = tls_113f4; return &regs[number]; }
+static __forceinline tagSYM *Entry(unsigned long number) { tagSYM *regs = tls_140.registers; return &regs[number]; }
 static __forceinline tagSYM *Full(tagSYM *s) { __assume(s != 0); return s->fullReg; }
 
 __declspec(noinline) tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *sym, int flag)
@@ -133,9 +138,12 @@ static __forceinline tagSYM *RegOf(Tuple *t)
 #define IS_XMM(x) ((x)->kind == 1 && ((RegOf(x)->regNumber >= 0x70 && RegOf(x)->regNumber <= 0x7f) || \
                                       (RegOf(x)->regNumber >= 0x90 && RegOf(x)->regNumber <= 0x15f)))
 
+static __forceinline tagSYM *Registers() { tagSYM *table = tls_140.registers; __assume(table != 0); return table; }
+static __forceinline unsigned FullNumber(tagSYM *reg) { __assume(reg != 0); return reg->fullReg->regNumber; }
+
 static __forceinline unsigned XmmIndex(tagSYM *reg)
 {
-    return MscGetCorrespondingXMMRegister(reg, 0)->fullReg->regNumber - tls_113f4[0x90].fullReg->regNumber;
+    return FullNumber(MscGetCorrespondingXMMRegister(reg, 0)) - FullNumber(&Registers()[0x90]);
 }
 
 // The whole XMM register that the leaf's register belongs to, with the given type.
@@ -145,7 +153,7 @@ static __forceinline Tuple *WholeReg(Tuple *leaf, TupleType type)
 }
 
 // Four bits for each register: whether its 32-bit lane is known to be zero.
-// @ 0x1019e9e0 open 93%
+// @ 0x1019e9e0 open 94%
 int __fastcall LgoCheckNConvertToPackedOperation(Tuple *t, tagBV *zero, tagBV *written, tagBV *writtenScalar,
                                                  Tuple **volatileOut)
 {
@@ -258,7 +266,7 @@ int __fastcall LgoCheckNConvertToPackedOperation(Tuple *t, tagBV *zero, tagBV *w
         Tuple *loaded = Tuple::MakeUnary(load, TupleType(type.Base(), src->type.Size()), reg, src,
                                          Tuple::InsertBefore, t);
         Tuple::ReplaceSrc(t, src, WholeReg(dst, src->type));
-        if (tls_ec38 && Tuple::HasVolatileSrc(loaded)) {
+        if (tls_140.tracksVolatile && Tuple::HasVolatileSrc(loaded)) {
             Tuple::Volatilize(loaded, 0);
             Tuple::RemoveVolatilePASes(t, 0);
             if (volatileOut)
