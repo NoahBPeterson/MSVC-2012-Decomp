@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 pogoprepass/fcmpnodedyninstr.cpp  ?FCmpNodeDynInstr@@YAHPBX0@Z  102174b0  reg t93 ecx
 pogoprepass/combinedatasets.cpp  ?PogoPrepAddDataSet@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@1@Z  10217580  frame align pad+callee
+pogoprepass/analyzecalls.cpp  ?PogoPrepAnalyzeCallSites@@YIXPAUtagFUNC@@@Z  10217a30  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?InlCheckInlineeAttribs@@YIHPAUtagFUNC@@PAUtagSYMBOL@@HHHH@Z dead=0; shrinkwrap off; reg _block$1 esi
 pogoprepass/datasets.cpp  ?PogoPrepAnnotateDataSet@@YIXPAUtagSYMBOL@@PAUtagPOGODATASET@@PAUtagFLOWGRAPH@@@Z  10217d80  frame align pad
 pogoprepass/combinedatasets.cpp  ?PogoPrepCombineDataSetsOnPath@@YIXPAUtagCALLGRAPHNODE@@II@Z  10218300  frame align pad
 pogoprepass/datasets.cpp  ?PogoPrepCopyDataSet@@YIPAUtagPOGODATASET@@PAUtagCALLGRAPHNODE@@PAU1@I@Z  102187d0  frame align pad+callee
@@ -11,5 +12,6 @@ pogoprepass/init.cpp  ?PogoPrepInit@@YIXXZ  10218f30  frame align pad
 pogoprepass/lookupfg.cpp  ?PogoPrepLookupFG@@YIHPAUtagSYMBOL@@PAPAUtagFLOWGRAPH@@PAPAUtagPGDFUNCRECORD@@PAPAUtagPGDFLOWGRAPHINFO@@@Z  10218f70  frame align pad
 pogoprepass/datasets.cpp  ?PogoPrepMergePGDDataSet@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@1@Z  102190e0  frame align pad
 pogoprepass/datasets.cpp  ?PogoPrepOptimization@@YIXXZ  10219440  conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; frame align pad
+pogoprepass/readfg.cpp  ?PogoPrepReadFG@@YIPAUtagFLOWGRAPH@@XZ  10219be0  frame align on; swap 213; swap 216; swap 218
 pogoprepass/pogoprepstaticinfo.cpp  ?PogoPrepStaticInfo@@YIXPAUtagCALLGRAPHNODE@@PAUtagFLOWGRAPH@@@Z  1021a0f0  frame align on
 pogoprepass/datasets.cpp  ?PogoPrepUpdateDynInst@@YIXPAUtagCALLGRAPHNODE@@0PAUtagPOGODATASET@@@Z  1021a320  frame align pad

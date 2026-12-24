@@ -2,6 +2,8 @@
 // definitions go back to memory, or it was only there for a value nobody reads.
 // build: ltcg
 
+#include "accessors.h"
+
 enum { KIND_REG = 1, KIND_BLOCK = 0x19 };
 enum { TUPLE_IS_INSTR = 1 };
 enum tagMEMPOOL { DefaultPool = 0 };
@@ -147,12 +149,17 @@ unsigned char SbvTestBit(tagBV *, unsigned long);
 // The size, read in place: with a profile the member functions of the class would be called.
 #define SIZE(type) ((unsigned short)(type).bits & 0xfff)
 
-// Tests that stand in several places. They are macros because the profile has numbers of its own for each place.
-// The operand on the list that is a use of the candidate and has no register yet.
-#define FIND_APPEAR(leaf, list)                                                                                        \
-    for (leaf = list; leaf; leaf = leaf->next)                                                                         \
-        if (leaf->kind == KIND_REG && !leaf->reg && leaf->sym->base == sym)                                            \
-            break;
+CHECKED_READ(kind)
+
+// A tuple's kind, with a true hint about it: the compiler then has the kind as a value of its own while it assigns
+// registers, though the code compares it in memory.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind < 32);
+    return kind;
+}
+
 #define IS_STORE(t)                                                                                                    \
     (((t)->flags & TUPLE_IS_INSTR) && MscIsTupCopy(t, 0) && (t)->src->kind == KIND_REG &&                              \
      ((t)->dst->kind == 6 || (t)->dst->kind == 2))
@@ -217,9 +224,7 @@ static __forceinline tagSBV *GetNode(tagBV *bv, unsigned long bit)
 static __forceinline unsigned char TestBit(tagBV *bv, unsigned long bit)
 {
     tagSBV *node = GetNode(bv, bit);
-    if (!node)
-        return 0;
-    return (node->bits & BIT_masks[bit & 63]) != 0;
+    return node && (node->bits & BIT_masks[bit & 63]) != 0;
 }
 
 // Tuple kinds 17 and 19, which a load does not go behind.
@@ -231,7 +236,16 @@ static __forceinline int IsSkipKind(Tuple *t)
     return mask;
 }
 
-// @ 0x10066600 open 95% regalloc: a constant 1 is held in a register in the loop over the definitions where the original compares with the number, and other registers follow from that; not settled by a guessed profile (2,500 tried for size) or by spilling the constants
+// The operand on the list that is a use of the candidate and has no register yet.
+static __forceinline Tuple *FindOperand(Tuple *list, tagSYM *sym)
+{
+    for (; list; list = list->next)
+        if (KindOf(list) == KIND_REG && !list->reg && list->sym->base == sym)
+            break;
+    return list;
+}
+
+// @ 0x10066600 forced lines docs/forced/10066600.txt
 void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
 {
     tagSYM *sym = life->sym;
@@ -287,8 +301,7 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
         for (tagNCOLTUPNUMLIST *def = region->defs; def; def = def->next) {
             unsigned position = def->position;
             Tuple *instr = tls_0.state.tuples[position];
-            Tuple *leaf;
-            FIND_APPEAR(leaf, instr->dst)
+            Tuple *leaf = FindOperand(instr->dst, sym);
             if (leaf) {
                 leaf->reg = SIZE(reg->type) == 1 ? reg
                                                  : RegGetSubReg(reg, SIZE(leaf->type) * 8, leaf->sym->offset * 8);
@@ -323,7 +336,7 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
             do
                 store = store->next;
             while (store->opcode == 0x577);
-            if (IS_STORE(store) && store->src->kind == KIND_REG && store->src->sym == sym && store->dst->kind == 2)
+            if (IS_STORE(store) && Read_kind(store->src) == KIND_REG && store->src->sym == sym && Read_kind(store->dst) == 2)
                 NColAttemptToSinkStore(instr, position, region, life, store);
         }
 
@@ -338,8 +351,10 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
                         break;
                 }
                 if (leaf) {
-                    tagSYM *part = reg;
-                    if (SIZE(reg->type) != 1) {
+                    tagSYM *part;
+                    if (SIZE(reg->type) == 1) {
+                        part = reg;
+                    } else {
                         // RegGetSubReg (0x10066c50), inlined here and called in the loop above.
                         int size = SIZE(leaf->type) * 8;
                         tagSYM *wanted = leaf->sym;
@@ -349,7 +364,7 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
                             size <= 32)
                             whole = &tls_0.state.registers[whole->index + 16];
                         for (part = whole->base; size != part->size || wanted->offset * 8 != part->offset ||
-                                                 ((part->type.bits ^ whole->type.bits) & 0x1f000);
+                                                 BASE_TYPE(part->type) != BASE_TYPE(whole->type);
                              part = part->next)
                             ;
                     }
@@ -365,7 +380,7 @@ void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
                 where = NColGetArcInsertPoint(load, func, &block, reg);
             } else if (load->flags & 8) {
                 where = tls_0.state.tuples[load->position]->next;
-                while (!(where->flags & TUPLE_IS_INSTR) && where->kind != KIND_BLOCK)
+                while (!(where->flags & TUPLE_IS_INSTR) && KindOf(where) != KIND_BLOCK)
                     where = where->next;
             } else if (load->flags & 2) {
                 where = tls_0.state.tuples[load->position - 1]->next;

@@ -60,4 +60,5 @@ mdmisc/mdmccused.cpp  ?MdmCCUsed@@YIPAVTuple@@PAV1@@Z  101b1ab0  0,1,11,12,13,2,
 mdmisc/mdcreatereg.cpp  ?md_create_scratch_thunk_reg@@YIPAVTuple@@XZ  101b3810  frame align pad
 mdmisc/fixup.cpp  ?FixX8664Offset@DATABUF@@QAEXKPAUtagSYMBOL@@@Z  10252b20  order 0 2 < 3; order 0 4 < 3
 mdmisc/mdmdeletetmpvardef.cpp  ?MdmDeleteTmpVarDef@@YIXPAUtagSYM@@PAVTuple@@H@Z  10252be0  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align on
+mdmisc/probes.cpp  ?MdmInsertProfileExit@@YIXPAUtagFUNC@@PAVTuple@@@Z  10253490  prio _list$1 last; reg _src$1 ecx; frame align pad
 mdmisc/setjmps.cpp  ?MdmPatchSetJmps@@YIXPAUtagFUNC@@@Z  10253690  reg _state$1 edx

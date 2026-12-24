@@ -8,3 +8,4 @@ outline/record.cpp  ?OtlRecordOutlineEntry@@YIPAUtagSYMBOL@@PAU1@PADH@Z  101df1f
 outline/otlretrieveoutlinedproc.cpp  ?OtlRetrieveOutlinedProc@@YIPAUtagFUNC@@PAUtagSYMBOL@@@Z  101df240  conv ?MarkCalleesBottomupSafe@MTDependencyGraph@@QAEXPAUtagSYMBOL@@@Z dead=0
 outline/scan_func.cpp  ?OtlScanFuncForAttribs@@YIHPAUtagFUNC@@0KH@Z  101df3f0  frame align on
 outline/scan.cpp  ?OtlScanTuplist@@YIHPAUtagFUNC@@0PAVTuple@@K@Z  101df600  frame align on
+outline/remainder.cpp  ?OtlSplitDebugInfo@@YIXPAUtagFUNC@@0PAUtagBLKNEST@@@Z  101dfae0  shrinkwrap off; recalc k0 on
