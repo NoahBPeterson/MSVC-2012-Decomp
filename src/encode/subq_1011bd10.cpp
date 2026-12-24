@@ -244,19 +244,19 @@ __declspec(noinline) ThreadState *StateOfThread()
 }
 
 // CoffGetDataBuffer, as the original has it inline for a function's first segment.
-static __forceinline DATABUF *GetBuffer(tagSYMBOL *segment)
+static __forceinline DATABUF *GetBuffer(ThreadBlock *block, tagSYMBOL *segment)
 {
     DATABUF *buffer;
-    for (buffer = tls_0.state.buffers; buffer; buffer = buffer->next)
+    for (buffer = block->state.buffers; buffer; buffer = buffer->next)
         if (buffer->segment == segment)
             break;
     if (!buffer) {
         buffer = (DATABUF *)g_103e6fb4(sizeof(DATABUF));
         buffer->isFixed = 1;
         buffer->segment = segment;
-        buffer->function = tls_0.state.function;
-        buffer->next = tls_0.state.buffers;
-        tls_0.state.buffers = buffer;
+        buffer->function = block->state.function;
+        buffer->next = block->state.buffers;
+        block->state.buffers = buffer;
     }
     return buffer;
 }
@@ -299,7 +299,7 @@ static __forceinline void InsertPadding(Tuple *t, int size, unsigned char flags)
 }
 
 #pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
-// @ 0x1011bd10 open 85% regalloc: whole body; the original keeps t in esi, next in edi and `offset` in ebx with a copy in memory, c2 keeps t in ebx, `offset` in edi and `next` in memory here, which also moves the reloads; prio, reg and spill of these do not bring it back; c2 also repeats more code here (2026 bytes against 1782)
+// @ 0x1011bd10 open 87% regalloc: whole body; the original keeps t in esi, next in edi and `offset` in ebx with a copy in memory, c2 keeps t in ebx, `offset` in edi and `next` in memory here, which also moves the reloads. With t, next and `offset` forced there and 20 more register and priority lines about 220 of 563 instructions still differ. The entry reads the state through one pointer, as the original does; the original also tests DeferSymbolEmission a second time there
 void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
 {
     int saved78 = func->field_78;
@@ -331,8 +331,8 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
         case 0x0c: case 0x0d: case 0x0e: case 0x0f: case 0x10:
         case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
         case KIND_DATA:
-            tls_0.state.line = t->line;
             line = t->line;
+            tls_0.state.line = line;
             if (line)
                 tls_0.state.sourceLine = line + func->firstLine;
             offset += t->size;
@@ -415,14 +415,16 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
             }
             break;
 
-        case KIND_ENTRY:
+        case KIND_ENTRY: {
+            ThreadBlock *block = &tls_0;
+            __assume(block != 0);
             entry = t->entry->symbol;
             inOther = 0;
             other = 0;
             if (segment)
                 out->size = InBuffer(offset, segment);
             segment = entry->segment;
-            out = GetBuffer(segment);
+            out = GetBuffer(block, segment);
             if (offset == -1) {
                 if (SymbolEmission::DeferSymbolEmission)
                     offset = 0;
@@ -431,8 +433,8 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
                 if (SymbolEmission::DeferSymbolEmission) {
                     if (func->flags & FUNC_COMDAT) {
                         out->isComdat = 1;
-                        out->isManaged = tls_0.state.isManaged;
-                        out->field_14_4 = tls_0.state.compiland->field_394_25;
+                        out->isManaged = block->state.isManaged;
+                        out->field_14_4 = block->state.compiland->field_394_25;
                         out->isFree = IsNotPagePacked(func);
                     }
                 } else {
@@ -443,17 +445,18 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
                     } else {
                         useAlignment = 1;
                     }
-                    offset = MdmAlignFuncStartForHotPatch(offset, segment, useAlignment, tls_0.state.isManaged);
+                    offset = MdmAlignFuncStartForHotPatch(offset, segment, useAlignment, block->state.isManaged);
                 }
                 if (!(func->flags & FUNC_COMDAT))
-                    offset = MdmAlignFuncStartForHotPatch(offset + out->size, segment, 0, tls_0.state.isManaged);
+                    offset = MdmAlignFuncStartForHotPatch(offset + out->size, segment, 0, block->state.isManaged);
                 inProlog = 1;
             }
             if (!SymbolEmission::DeferSymbolEmission || func->isPagePacked)
                 entry->position = offset;
-            if (tls_0.state.isManaged)
+            if (block->state.isManaged)
                 offset += 0xc;
             break;
+        }
 
         case KIND_EXIT:
             if (inOther) {

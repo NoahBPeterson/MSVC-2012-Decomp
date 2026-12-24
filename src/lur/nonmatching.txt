@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1004ac50  open  78% regalloc: signed bounds and operand checks spill differently
 1004ad50  open  90% regalloc: the entry found and its definition swap ebx and edi, and the block is loaded into edi before the first dominance test instead of inside the walk (with both registers forced only that and two frame slots differ)
 100869c0  open  other: needs the exact unroll-amount interface and the profiled block order
 10086ac0  open  87% regalloc: every branch and call is the original's. With counts entry=1000 fill L16#1=1000/10 L22#2=950/50 L27#1=500/0 L29#1=500/0 L35#1=700/200 L37#2=100/0 L47#2=0/500 L51#1=600/100 L56#1=300/300 L56#2=290/10 L58#1=700/0 L65#1=700/0 L66#1=100/600 L52#3=5/100 L53#1=95/5, speed off, reg _tripCount$1 ebx; _minimum$1 edi; _tuples$1 edi; _floats$1 ecx; _loads$1 eax; _amount$1 esi, spill _tripCount$2; _blocks$1 and prio _tuples$1 first the hot path has the original's registers but for blockCount (esi in the original, spilled here); left are where tuples and minimum hand edi to each other (the original loads the 2 into edi three times), the stack slots and the block order

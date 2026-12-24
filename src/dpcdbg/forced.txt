@@ -29,6 +29,7 @@ dpcdbg/defrange.cpp  ?GenerateDefrangeSym@CDPCDbgInfoGenerator@DebugInfoClasses@
 dpcdbg/generateentrypointannotation.cpp  ?GenerateEntryPointAnnotation@CDPCDbgInfoGenerator@DebugInfoClasses@@QAEXXZ  1023ec10  prio _size$1 first
 dpcdbg/generateisaliasedshaderannotation.cpp  ?GenerateIsAliasedShaderAnnotation@CDPCDbgInfoGenerator@DebugInfoClasses@@QAEXXZ  1023ed90  prio _size$1 first
 dpcdbg/generateprocsym.cpp  ?GenerateProcSym@CDPCDbgInfoGenerator@DebugInfoClasses@@QAEXXZ  1023ef00  counts entry=1000 fill; speed off; reg t243 edi; prio _nameSize$1 last; reg _nameSize$1 edx
+dpcdbg/symbol_record_b215.cpp  ?GenerateSymbolRecord@CDPCDbgInfoGenerator@DebugInfoClasses@@AAEXPAUtagSYMBOL@@PAUtagSYM@@PAUtagLOCBLK@@_N3@Z  1023f090  conv ?GenerateLocalSym@CDPCDbgInfoGenerator@DebugInfoClasses@@IAEXGKUCV_LVARFLAGS@@PBD@Z dead=1; conv ?append@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBD@Z dead=1; frame align pad; reg t762 esi; reg t746 esi; reg _range$1#1 eax; reg t766 edx; prio t763 last; reg _range$2 eax; reg t747 edx; reg t764 eax; reg _range$1#2 eax; reg t763 edx; reg _value$1#1 ecx; reg t765 esi
 dpcdbg/getcrossscopeti.cpp  ?GetCrossScopeTI@CDPCDbgInfoGenerator@DebugInfoClasses@@AAEKPAUtagSYMBOL@@PAUtagLOCBLK@@@Z  1023f8b0  frame align pad
 dpcdbg/memory_stream.cpp  ?QueryInterface@CMemoryIStream@@UAGJABU_GUID@@PAPAX@Z  1023fb30  0,1,3,2,4; speed off
 dpcdbg/memory_stream_read.cpp  ?Read@CMemoryIStream@@UAGJPAXKPAK@Z  1023fb80  0,1,2,3,4,8,5,6,7,9,10,11,12
