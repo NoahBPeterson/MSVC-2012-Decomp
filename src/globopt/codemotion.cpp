@@ -48,23 +48,21 @@ unsigned char LoptBlockDominatesAllExits(tagBLOCK *, tagLOOP *);
 Tuple *GoptInvariantCodeMotion(Tuple *, tagLOOP *, unsigned char);
 void GoptUpdateAvail(Tuple *, int);
 
-// @ 0x1015c650 open 92% regalloc: loop spills early, header and exit paths move, and the final empty-block test stays inline
+// @ 0x1015c650 forced 0,1,16,17,18,19,20,2,3,4,10,11,12,13,14,15,5,6,7,9,21,25,26,27,22,23,24,28,29,8; counts entry=1000 L3#1=990/10 bi@17.0=0:0:0 fill; speed off; prio _block$1 first; reg t370 edx; reg t390 eax; reg t383 edx
 void GoptCodeMotionBlock(tagBLOCK *block, tagLOOP *loop, tagFUNC *fn)
 {
     tagARC *edge = block->incoming;
     if (loop->first == block) {
-        // A loop header has at least one back edge.
+        // A loop header has at least one back edge, so this loop always finds one.
         for (; edge; edge = edge->nextIn) {
             if (block->naturalLoop == edge->source->naturalLoop) {
                 SbvCopy(block->availIn, edge->source->availOut);
                 break;
             }
         }
-        if (edge) {
-            for (edge = edge->nextIn; edge; edge = edge->nextIn)
-                if (block->naturalLoop == edge->source->naturalLoop)
-                    SbvAnd(block->availIn, edge->source->availOut);
-        }
+        for (edge = edge->nextIn; edge; edge = edge->nextIn)
+            if (block->naturalLoop == edge->source->naturalLoop)
+                SbvAnd(block->availIn, edge->source->availOut);
     } else if (edge && !(block->flags & 0x100000)) {
         SbvCopy(block->availIn, edge->source->availOut);
         for (edge = edge->nextIn; edge; edge = edge->nextIn)
