@@ -1,6 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100832c0  open  97% layout: every loop is rotated to a bottom test here where the original keeps them top-tested, so the zeroing of freq uses esi (known zero at the rotated exit) instead of an immediate; the head case is inline here and out of line there
-100c4180  open  94% frame: with shrinkwrap off, counts entry=1000 fill, speed off and reg _src$1 edx every instruction is the original's but the frame: the original has 4 unused bytes below the 68-byte buffer (sub esp, 0x4c), and frame align pad adds 12 here
+100c4180  open  97% layout: the profiled build moved the WvmDecode block, the MapOpcode call block and the epilogue differently and tests 0x6ae before the range; the saved registers are pushed in another order (esi first, the original ebx first)
 100efc20  open  89%
 100f1d30  open  97% layout: instruction stream is right (ported from the 2005 source, opcodes renumbered); the remaining difference is block order/loop rotation (the profile keeps the br/lab assignment blocks and the second scan's loop-back out of line) and small register choices (the original loads p->src->kind into al before cmp al,4).
 1011f890  open  87% layout: the assert exits are folded into CoffUpdateChecksum's cold piece in the original, so they cannot be followed; the TLS block and the roles of n and the buffer pointer differ too
