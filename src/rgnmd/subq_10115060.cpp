@@ -141,7 +141,7 @@ static __forceinline tagFUNCLOC *LocationOf(Tuple *t)
     return t->field_2c == -1 ? 0 : &tls_0.locations[t->field_2c];
 }
 
-// @ 0x10115060 open 89%
+// @ 0x10115060 open 89% regalloc: also with a guessed profile forced: tls.noFunclets is read twice in the original and kept in a register here, pieces and current are spilled elsewhere
 void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
 {
     initil *head = new_init(INIT_0);
