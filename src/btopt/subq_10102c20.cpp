@@ -72,7 +72,7 @@ static __forceinline void SbvSetBitInline(tagBV *bv, unsigned long bit)
     node->bits |= mask;
 }
 
-// @ 0x10102c20 open 98% regalloc: with corder _targets<_found, _base<_found, _farthest<_found, _size<_branches, shrinkwrap off, speed off and counts entry=1000 fill the size is the original's (599 bytes) and two places differ: at the end of the main loop the original reloads visited before it tests b, ours on the way back to the top; and when block->next is 0 the original goes straight to result = 0, ours through the test of found. Tried: every cse, copyprop and block move switched off, a copy of visited, while/do/for forms, a barrier, prio and spill of visited, branch counts
+// @ 0x10102c20 forced 0,1,47,2,3,4,5,6,8,11,12,13,14,15,16,41,43,9,10,17,19,20,21,25,26,27,28,29,30,31,32,33,34,35,36,37,39,40,44,45,7,18,22,23,24,38,42/46; frame align pad
 int btopt::BtIdentifyGroup(tagBLOCK *block)
 {
     field_18 = block;
@@ -112,50 +112,61 @@ int btopt::BtIdentifyGroup(tagBLOCK *block)
     }
 
     int visited = 0;
-    for (tagBLOCK *b = block->next; b && visited < 0x7f; b = b->next) {
-        ++visited;
-        unsigned position = b->number - base;
-        if (position > 0x80)
-            return found > 1;
-        int cost = BtCheckBlock(b);
-        if (cost == -1)
-            return found > 1;
-        if (cost >= 2)
-            ++branches;
-        size += cost;
-        for (tagARC *arc = b->outgoing; arc; arc = arc->nextOut) {
-            tagBLOCK *target = arc->destination;
-            unsigned distance = target->number - base;
-            if (distance > farthest) {
-                if (farthest > second) {
-                    second = farthest;
-                    secondBlock = farthestBlock;
-                }
-                farthest = distance;
-                farthestBlock = target;
-            } else if (distance > second && distance < farthest) {
-                second = distance;
-                secondBlock = target;
-            }
-            if (!SbvTestAndSetBit(blocks, distance))
-                ++targets;
-        }
-        for (tagARC *arc = b->incoming; arc; arc = arc->nextIn)
-            if (arc->source->number - base > position)
+    int result;
+    if (block->next) {
+        for (tagBLOCK *b = block->next; b && visited < 0x7f; b = b->next) {
+            ++visited;
+            unsigned position = b->number - base;
+            if (position > 0x80)
                 return found > 1;
-        if (--targets == 2) {
-            found = branches;
-            lastBlock = b;
-            field_48 = (int)secondBlock;
-            field_4c = (int)farthestBlock;
-            field_20 = (unsigned short)size;
-            field_28 = field_2c;
-            field_30 = field_38;
-            field_58 = field_54;
+            int cost = BtCheckBlock(b);
+            if (cost == -1)
+                return found > 1;
+            if (cost >= 2)
+                ++branches;
+            size += cost;
+            for (tagARC *arc = b->outgoing; arc; arc = arc->nextOut) {
+                tagBLOCK *target = arc->destination;
+                unsigned distance = target->number - base;
+                if (distance > farthest) {
+                    if (farthest > second) {
+                        second = farthest;
+                        secondBlock = farthestBlock;
+                    }
+                    farthest = distance;
+                    farthestBlock = target;
+                } else if (distance > second && distance < farthest) {
+                    second = distance;
+                    secondBlock = target;
+                }
+                if (!SbvTestAndSetBit(blocks, distance))
+                    ++targets;
+            }
+            // A block that nothing leads to ends the search, as does one that a block further on leads to.
+            tagARC *in = b->incoming;
+            if (!in)
+                return found > 1;
+            do {
+                if (in->source->number - base > position)
+                    return found > 1;
+                in = in->nextIn;
+            } while (in);
+            if (--targets == 2) {
+                found = branches;
+                lastBlock = b;
+                field_48 = (int)secondBlock;
+                field_4c = (int)farthestBlock;
+                field_20 = (unsigned short)size;
+                field_28 = field_2c;
+                field_30 = field_38;
+                field_58 = field_54;
+            }
         }
-    }
-    int result = 1;
-    if (found <= 1)
+        result = 1;
+        if (found <= 1)
+            result = 0;
+    } else {
         result = 0;
+    }
     return result;
 }
