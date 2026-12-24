@@ -295,39 +295,6 @@ static __forceinline unsigned PasIndexOf(tagSYMBOL *symbol)
     return entry ? entry->pasIndex : 0;
 }
 
-// @ 0x1014c640 open 86% regalloc: the two cursors and the pool bookkeeping spill differently from the original; the inlined bit-vector walks are reconstructed
-#pragma optimize("t", on)
-void __fastcall GdfUpdateDeadKillForAliasedSyms()
-{
-    tagBV *set = BvAllocPbv(MEMPOOL_GLOBAL);
-    set->pool = MEMPOOL_GLOBAL;
-    tagSBVNEXTPOS pos;
-    unsigned bit = SbvNextEx(*(tagBV **)(tls_0 + 0xec14), &pos);
-    while (bit != ~0u) {
-        PasTable *table = *(PasTable **)(tls_0 + 0x11534);
-        PasEntry *entry = (PasEntry *)((char *)table->blocks[bit >> 5] + (bit & 0x1f) * 0x64 + 0xc);
-        ReturnList(set);
-        for (PasEntry *e = entry; e; e = e->next)
-            SetBit(set, e->number);
-        tagBV *aliases = (*(tagBV ***)(tls_0 + 0xebc8))[PasIndexOf(entry->symbol)];
-        if (aliases) {
-            tagSBVNEXTPOS inner;
-            for (unsigned a = NextBitFrom(aliases, &inner); a != ~0u; a = NextBit(&inner)) {
-                tagBV *other = (*(tagBV ***)(tls_0 + 0xe2a0))[a];
-                if (other)
-                    OrInline(other, set);
-            }
-        }
-        bit = NextBit(&pos);
-    }
-    SbvFreeList(set);
-    VectorPools *pools = Pools();
-    int pool = set->pool;
-    set->nextFree = pools->vectors[pool];
-    pools->vectors[pool] = set;
-}
-#pragma optimize("", on)
-
 // ---------------------------------------------------------------------------
 // GdfCalcLiveDead
 // ---------------------------------------------------------------------------

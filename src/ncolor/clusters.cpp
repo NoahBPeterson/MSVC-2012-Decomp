@@ -24,7 +24,7 @@ struct AllocatorTls {
 };
 __declspec(thread) AllocatorTls tls_0;
 
-// @ 0x10188ac0 open 90% regalloc: the original keeps dest in edx and the head in edi. With dest first in the allocation order the loop still hoists the TLS slot table address and reverses base and index.
+// @ 0x10188ac0 forced speed off; counts entry=1000 L18#1=1/99 L19#1=99/1 L21#1=55/45 fill; cse L0#4 off; reg t325 ecx; swap 83; swap 84; prio t348 last; prio t334 last; prio _replacement$1 last; prio t336 last
 tagNCOLCLUSTER *NColMergeClusters(tagNCOLCLUSTER *head, tagNCOLCLUSTER *dest,
                                   unsigned block, int atStart)
 {
