@@ -2,13 +2,16 @@
 // Lowering of one instruction of the middle's language into machine instructions.
 #include "accessors.h"
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 class TupleType {
 public:
     unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
     TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned BaseType() const { return bits >> 12 & 0x1f; }
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
 struct tagSYM { char field_0[0x64]; };
@@ -59,7 +62,7 @@ class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
     T value;
 public:
-    operator T() const { return value; }
+    __forceinline operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
@@ -121,8 +124,9 @@ Tuple *LoMdReplaceOperand(Tuple *, Tuple *, Tuple *(__fastcall *)(Tuple *, Tuple
 Tuple *PogoProbeIntrinsicFuncPre(Tuple *, tagPROBEINFO **);
 void PogoProbeIntrinsicFunc(Tuple *, tagPROBEINFO *, int);
 
-CHECKED_READ(value)
-static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
+CHECKED_READ(next)
+CHECKED_READ(kind)
+static __forceinline __int64 Value(Tuple *t) { __assume(t->kind == 7); return t->value; }
 
 static __forceinline int IsX87Type(TupleType type)
 {
@@ -149,7 +153,10 @@ static __forceinline int UsesXmm(Tuple *t)
             TupleType type = leaf->type;
             if (IsXmmType(type, leaf))
                 return 1;
-            tls_0.usesX87 |= IsX87Type(type);
+            int x87 = 0;
+            if (type.BaseType() == 5)
+                x87 = 1;
+            tls_0.usesX87 |= x87;
         }
         if (pass++)
             break;
@@ -190,14 +197,11 @@ static __forceinline void MoveSrcToRegister(Tuple *t, TupleType type, tagSYM *re
     Tuple::ReplaceSrc(t, t->src, copy);
 }
 
-// The instruction leaves its result in register `reg`.
-static __forceinline void MoveDstFromRegister(Tuple *t, tagSYM *reg)
+static __forceinline int IsConstant(Tuple *t)
 {
-    Tuple *dst = t->dst;
-    TupleType type = dst->type;
-    Tuple *copy = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), reg);
-    Tuple::MakeUnary(0x13b, type, dst, copy, Tuple::InsertAfter, t);
-    Tuple::ReplaceDst(t, t->dst, copy);
+    unsigned char kind = t->kind;
+    _ReadWriteBarrier();
+    return kind == 7;
 }
 
 // An AND with 0xff, 0xffff or 0xffffffff becomes a zero extension.
@@ -206,18 +210,17 @@ static __forceinline unsigned long AndOpcode(Tuple *t)
     unsigned long opcode = 0xa;
     if (tls_0.field_dcf4 && !FWvmSafe) {
         Tuple *src = t->src;
-        if (IsSymbol(src) && KindOf(src->next) == 7) {
-            Tuple *mask = src->next;
-            if (Read_value(mask) == 0xff) {
-                Tuple::RemoveSrc(t, mask);
+        if (IsSymbol(src) && IsConstant(src->next)) {
+            if (Value(Read_next(src)) == 0xff) {
+                Tuple::RemoveSrc(t, src->next);
                 Tuple::ChangeLeafType(t->src, g_103fa7ac);
                 opcode = 0x160;
-            } else if (Read_value(mask) == 0xffff) {
-                Tuple::RemoveSrc(t, mask);
+            } else if (Value(Read_next(src)) == 0xffff) {
+                Tuple::RemoveSrc(t, src->next);
                 Tuple::ChangeLeafType(t->src, g_103fa7b0);
                 opcode = 0x162;
-            } else if (Read_value(mask) == 0xffffffff) {
-                Tuple::RemoveSrc(t, mask);
+            } else if (Value(Read_next(src)) == 0xffffffff) {
+                Tuple::RemoveSrc(t, src->next);
                 Tuple::ChangeLeafType(t->src, g_103fa7b4);
                 opcode = 0x161;
             }
@@ -226,9 +229,13 @@ static __forceinline unsigned long AndOpcode(Tuple *t)
     return opcode;
 }
 
-// @ 0x10146070 open 91%
+// @ 0x10146070 open 92%
 Tuple *LoLowerTuple(Tuple *t)
 {
+    Tuple *dst;
+    Tuple *copy;
+    TupleType type;
+
     if (t->opcode != 0 && t->opcode < 0x4f5)
         return t;
 
@@ -353,28 +360,50 @@ Tuple *LoLowerTuple(Tuple *t)
         break;
     }
     case 0x56f:
-        if (Tuple::GetRegion(t)->flags2 & 1)
-            MoveDstFromRegister(t, &tls_0.registers[50]);
+        if (Tuple::GetRegion(t)->flags2 & 1) {
+            // The instruction leaves its result in a fixed register.
+            dst = t->dst;
+            type = dst->type;
+            copy = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), &tls_0.registers[50]);
+            Tuple::MakeUnary(0x13b, type, dst, copy, Tuple::InsertAfter, t);
+            Tuple::ReplaceDst(t, t->dst, copy);
+        }
         break;
     case 0x571:
-        if (Tuple::GetRegion(t)->flags2 & 1)
-            MoveDstFromRegister(t, &tls_0.registers[17]);
+        if (Tuple::GetRegion(t)->flags2 & 1) {
+            // The instruction leaves its result in a fixed register.
+            dst = t->dst;
+            type = dst->type;
+            copy = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), &tls_0.registers[17]);
+            Tuple::MakeUnary(0x13b, type, dst, copy, Tuple::InsertAfter, t);
+            Tuple::ReplaceDst(t, t->dst, copy);
+        }
         break;
     case 0x573:
-        if ((Tuple::GetRegion(t)->flags & 1) || (Tuple::GetRegion(t)->flags & 2))
-            MoveDstFromRegister(t, &tls_0.registers[2]);
+        if ((Tuple::GetRegion(t)->flags & 1) || (Tuple::GetRegion(t)->flags & 2)) {
+            // The instruction leaves its result in a fixed register.
+            dst = t->dst;
+            type = dst->type;
+            copy = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), &tls_0.registers[2]);
+            Tuple::MakeUnary(0x13b, type, dst, copy, Tuple::InsertAfter, t);
+            Tuple::ReplaceDst(t, t->dst, copy);
+        }
         break;
     case 0x574: {
         if (t->src->kind == 5 || t->src->kind == 6)
             LoRiscifyIndir(t, t->src, 0);
-        TupleType type = t->src->type;
+        type = t->src->type;
         tagSYM *reg;
-        switch (type.bits & 0xfff) {
-        case 1: reg = &tls_0.registers[49]; break;
-        case 2: reg = &tls_0.registers[33]; break;
-        case 4: reg = &tls_0.registers[17]; break;
-        case 8: reg = &tls_0.registers[1]; break;
-        default: __assume(0);
+        if ((type.bits & 0xfff) == 4) {
+            reg = &tls_0.registers[17];
+        } else {
+            switch (type.bits & 0xfff) {
+            case 1: reg = &tls_0.registers[49]; break;
+            case 2: reg = &tls_0.registers[33]; break;
+            case 4: reg = &tls_0.registers[17]; break;
+            case 8: reg = &tls_0.registers[1]; break;
+            default: __assume(0);
+            }
         }
         MoveSrcToRegister(t, type, reg);
         break;
