@@ -214,7 +214,7 @@ static __forceinline void SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *&next)
         Tuple *target = t->src;
         if (Tuple::FindNextLabelOrInstr(t) == Read_label(Read_sym(target))) {
             _ReadWriteBarrier();
-            if (t->section == Read_section(Read_label(Read_sym(target)))) {
+            if (Read_section(Read_label(Read_sym(target))) == t->section) {
                 Tuple::RemoveBranch(t);
                 return;
             }
@@ -224,7 +224,7 @@ static __forceinline void SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *&next)
     t->flags &= ~8;
 }
 
-// @ 0x10118dd0 open 95% regalloc: with the first loop test kept at the top (counts), speed off, shrinkwrap off, func in ebx, the padding and a block order forced, what is left is next (the original reloads it in ebx only on the paths that lost it, this build also on the loop edge), the slots of next and end swapped, and the order of the cold blocks
+// @ 0x10118dd0 open 95% regalloc: forced (first loop test at the top, a profile with few leaves, speed and shrinkwrap off, func in ebx, padding, the slots of next and end, block order) 7 lines of the listing differ: this build reloads next into ebx on the loop edge as well, after end instead of before it, and compares the last pair of sections the other way round
 void RgnRemoveOpleave(tagFUNC *func, int)
 {
     int sections = 0;
