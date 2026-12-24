@@ -13,6 +13,8 @@ enum {
     OP_SHR = 0x537, OP_COMPARE = 0x53d, OP_53F = 0x53f, OP_540
 };
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 class TupleType {
 public:
     unsigned bits;                                      // bits 0..11: the size, 12..16: the base type
@@ -159,6 +161,11 @@ static __forceinline int KindIn(const Tuple *t, int kinds)
         return 0;
     return mask;
 }
+// By value, with the assertion of the pointer: each use reads the field again (docs/codegen.md).
+static __forceinline Tuple *DefinitionIn(tagSYM *sym) { __assume(sym != 0); return sym->definition; }
+static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
+static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
+static __forceinline unsigned short IntrinsicOf(Tuple *t) { unsigned short number = t->intrinsic; __assume(t != 0); return number; }
 static __forceinline int IsPointer(TupleType type) { return type.BaseType() == 3 || type.BaseType() == 4; }
 
 // RdrTupStackPop (0x10113740), inlined.
@@ -281,6 +288,8 @@ static __forceinline TupleType ArithmeticType(TupleType a, TupleType b)
 
 static __forceinline int IsCommutative(unsigned long op)
 {
+    if (op == OP_ADD)                                   // tested before the switch, as the profile had it
+        return 1;
     switch (op) {
     case OP_ADD: case OP_MUL: case OP_AND: case OP_OR: case OP_XOR: case OP_53F: case OP_540:
         return 1;
@@ -315,10 +324,10 @@ static __forceinline int IsAllOnes(Tuple *t)
 // The instruction that sets a register, or the base register of a memory operand.
 static __forceinline Tuple *DefinitionOf(Tuple *t)
 {
-    if (KindIn(t, 6) && t->sym->definition)
-        return t->sym->definition;
-    if (KindIn(t, 0x60) && t->src && KindIn(t->src, 6) && t->src->sym->definition)
-        return t->src->sym->definition;
+    if (KindIn(t, 6) && DefinitionIn(t->sym))
+        return DefinitionIn(t->sym);
+    if (KindIn(t, 0x60) && SrcOf(t) && KindIn(SrcOf(t), 6) && DefinitionIn(SrcOf(t)->sym))
+        return DefinitionIn(SrcOf(t)->sym);
     return 0;
 }
 
@@ -351,6 +360,8 @@ static __forceinline tagSYM *MakeTmpSymInline(TupleType type)
     return sym;
 }
 
+static __forceinline unsigned char UsesVex(tagMOD *module) { unsigned char vex = module->vex; __assume(module != 0); return vex; }
+
 template<class T> static __forceinline Tuple *AllocateTuple(Tuple *&list)
 {
     Tuple *p = list;
@@ -367,7 +378,7 @@ template<class T> static __forceinline Tuple *AllocateTuple(Tuple *&list)
 
 static __forceinline unsigned long MapOpcodeInline(unsigned long op)
 {
-    if (tls_7ac.module->vex && op - 1 <= 0x4f3)
+    if (UsesVex(tls_7ac.module) && op - 1 <= 0x4f3)
         op = Vex_Opcodes[op];
     return op;
 }
@@ -455,7 +466,7 @@ static __forceinline void RdrCheckBasedComp(Tuple *left, Tuple *right, int bothP
     }
 }
 
-// @ 0x10148f10 open 89% layout: whole body; the original was compiled with a profile, which moves its rare blocks; left and right stay in the frame there, where ours keeps them in ebx and edi
+// @ 0x10148f10 open 91% layout: the original was compiled with a profile, which moves its rare blocks (34 of the missing instructions are jumps); left and right are read from the frame there at each use, ours keeps them in registers, and a search over registers does not converge (a guessed profile makes it worse)
 void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder)
 {
     Tuple *right;
@@ -494,17 +505,19 @@ void __fastcall RdrBinaryOp(tagTUPSTACK **stack, unsigned long op, int keepOrder
             neutral = right->intValue == 0;
         } else switch (op) {
         case OP_ADD:
-            if (KindIn(left, 6) && left->sym->definition && left->sym->definition->kind == 0x12
-                && left->sym->definition->intrinsic == 0xba5)
-                left->sym->definition->intrinsic = 0xba6;
-            while (KindIn(left, 6) && left->sym->definition) {
-                Tuple *def = left->sym->definition;
-                if (def->opcode != OP_ADD || def->src->next->kind != 7 || !TupleType::EquivType(type, def->src->type))
+            if (KindIn(left, 6) && DefinitionIn(left->sym) && DefinitionIn(left->sym)->kind == 0x12
+                && IntrinsicOf(DefinitionIn(left->sym)) == 0xba5)
+                DefinitionIn(left->sym)->intrinsic = 0xba6;
+            while (KindIn(left, 6) && DefinitionIn(left->sym)) {
+                Tuple *def = DefinitionIn(left->sym);
+                if (def->opcode != OP_ADD || KindOf(def->src->next) != 7 || !TupleType::EquivType(type, def->src->type))
                     break;
                 if (!(left->operandFlags & 0x40))
                     Tuple::Free(left);
                 left = Tuple::Copy(def->src, 0);
-                right->intValue += def->src->next->intValue;
+                __int64 sum = def->src->next->intValue + right->intValue;
+                _ReadWriteBarrier();                    // the sum is made in registers, not added in memory
+                right->intValue = sum;
                 right->intValue = Tuple::FixIval(right->intValue, right->type);
                 if ((*stack)->tail == def)
                     (*stack)->tail = def->prev;
