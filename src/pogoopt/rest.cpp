@@ -279,12 +279,15 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
 
 void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func);
 
-// @ 0x10215ab0 open 88% other: the original also keeps a flag that starts at 1 and is cleared after each PogoOptAssignBlockToSegment but never read, which holds the 1 in edx and keeps useDominators from becoming neg / sbb
+// @ 0x10215ab0 open 94% regalloc: with LTCG knowledge that FindNextInstrBB leaves edx alone, useDominators sits in edx and list in ebx (needs a // build: ltcg file with that callee's body; this file has no such line). Then closest still is not held in esi (segs takes it; reg closest esi is refused, prio does not give it) and the list / func slots are swapped
 void __fastcall PogoOptSeparateCodesegBlocks(tagFUNC *func, tagBLOCK **blocks, tagSYMBOL **segs, tagREGION **regions)
 {
     int useDominators = 1;
+    // Never read, but the original stores it: 1 here, 0 after a block got its segment.
+    int first = 1;
     tagPOGOSEPCODE *list = 0;
-    if (func->flags & 0x4a00000)
+    // Two tests, which c2 joins into one; a single mask test makes useDominators branchless.
+    if ((func->flags & 0x4000000) || (func->flags & 0xa00000))
         useDominators = 0;
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
         if (b == func->graph->last || !Tuple::FindNextInstrBB(b->first))
@@ -313,6 +316,8 @@ void __fastcall PogoOptSeparateCodesegBlocks(tagFUNC *func, tagBLOCK **blocks, t
         }
         if (seg) {
             list = PogoOptAssignBlockToSegment(list, b, seg);
+            if (first)
+                first = 0;
         }
     }
     PogoOptRelocateSepCode(func, list);
