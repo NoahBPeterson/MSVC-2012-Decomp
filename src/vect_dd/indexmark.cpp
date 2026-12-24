@@ -20,57 +20,57 @@ class DataDependence {
     static bool DD_IsAPseudoDimension(Tuple *);
 };
 
-static __forceinline Tuple *definition(Tuple *operand)
-{
-    if ((1u << (operand->kind & 31)) & 6)
-        return operand->sym->sdsu.definition;
-    return 0;
-}
-
-CHECKED_READ(prev)
 CHECKED_READ(kind)
 
 static __forceinline int registerMask(unsigned char kind)
 {
     // The explicit zero branch keeps both mask operations in the generated code.
-    int mask = (1u << (kind & 31)) & 6;
+    int mask = (1 << kind) & 6;
     if (!mask)
         return 0;
     return mask;
 }
 
-static __forceinline bool inductionVariable(Tuple *operand)
+// The original loads the previous tuple for each of the three tests; volatile keeps the loads apart.
+static __forceinline Tuple *prevOf(Tuple *link)
 {
-    // The original checks the register class here and again on the definition lookup.
-    if (registerMask(Read_kind(operand)) && !(registerMask(Read_kind(operand)) && operand->sym->sdsu.definition)) {
-        Tuple *link = operand->prev;
-        if (link && Read_prev(link) && Read_kind(Read_prev(link)) == 0x1f)
-            return ((VectInfo *)Read_prev(link)->field_3c)->iv == link;
-    }
-    return false;
+    return *(Tuple *volatile *)&link->prev;
 }
 
-// @ 0x1015f870 open 89% frame: the local slots and the reloaded induction-variable link still differ
+static __forceinline unsigned char kindOfPrev(Tuple *link)
+{
+    unsigned char kind = prevOf(link)->kind;
+    __assume(kind < 64);
+    return kind;
+}
+
+static __forceinline bool isInductionLink(Tuple *link)
+{
+    return link && prevOf(link) && kindOfPrev(link) == 0x1f && link == ((VectInfo *)prevOf(link)->field_3c)->iv;
+}
+
+// @ 0x1015f870 forced 0,16,17,18,19,20,21,22,23,1,10,11,2,9,3,4,5,6,7,8,12,13,15,14
 Tuple *DataDependence::DD_MarkIndexExpression(Tuple *statement, Tuple *expr, int earliest)
 {
+    int pos = 1;
     Tuple *start = expr;
     expr->field_14 = (int)statement;
     if (expr->opcode == 0x52e) {
-        int pos = 1;
         Tuple *first = expr->src;
-        for (Tuple *t = first; t; t = t->next, ++pos) {
-            if (!((1u << (Read_kind(t) & 31)) & 6) || definition(t))
+        for (Tuple *t = expr->src; t; t = t->next, ++pos) {
+            if (!registerMask(Read_kind(t)) || (registerMask(Read_kind(t)) && t->sym->sdsu.definition))
                 continue;
-            Tuple *link = t->prev;
-            if (link && Read_prev(link) && Read_kind(Read_prev(link)) == 0x1f &&
-                ((VectInfo *)Read_prev(link)->field_3c)->iv == link) {
-                DD_MarkNewCoeff(pos == 1 ? first->next : first, expr);
+            if (isInductionLink(t->prev)) {
+                if (pos == 1)
+                    DD_MarkNewCoeff(first->next, expr);
+                else
+                    DD_MarkNewCoeff(first, expr);
                 break;
             }
         }
     }
     for (Tuple *t = expr->src; t; t = t->next) {
-        if (((1u << (t->kind & 31)) & 6) && t->sym->sdsu.definition) {
+        if (((1 << t->kind) & 6) && t->sym->sdsu.definition) {
             Tuple *item = DD_MarkIndexExpression(statement, t->sym->sdsu.definition, earliest);
             if ((unsigned)item->field_2c < (unsigned)earliest) {
                 earliest = item->field_2c;
@@ -81,19 +81,22 @@ Tuple *DataDependence::DD_MarkIndexExpression(Tuple *statement, Tuple *expr, int
     return start;
 }
 
-// @ 0x101a9030 open 84% regalloc: kind reloads and the placement of the physical register test differ
+// @ 0x101a9030 forced 0,3,4,5,10,11,12,13,14,16,17,18,19,21,20,22,23,1,2,6,7,8,9/15; unspill k1; copyprop L12#2 off; copyprop L14#7 off
 bool DataDependence::DD_IsAPseudoDimension(Tuple *operand)
 {
-    if (Read_kind(operand) == 7 && (operand->condition & 31) == 31)
+    unsigned char kind = operand->kind;
+    if (kind == 7 && (operand->condition & 31) == 31)
         return false;
-    if (inductionVariable(operand))
+    bool one = true;                            // the original compares with a register that holds 1
+    if (registerMask(Read_kind(operand)) && !(registerMask(Read_kind(operand)) && operand->sym->sdsu.definition) &&
+        isInductionLink(operand->prev))
         return false;
-    if (operand->kind == 7)
+    if (kind == 7)
         return true;
-    if ((1u << (operand->kind & 31)) & 0x66) {
-        if (operand->kind == KIND_REG) {
+    if ((1 << kind) & 0x66) {
+        if (kind == one) {
             PhysicalRegister *reg = (PhysicalRegister *)operand->reg;
-            if (reg && reg->kind == 1 && (RegAttrib[reg->id] & 4))
+            if (reg && reg->kind == one && (RegAttrib[reg->id] & 4))
                 return false;
         }
         Tuple *link = operand->prev;

@@ -192,7 +192,7 @@ static __forceinline bool Report(Tuple *loop, LUR_ANALYSIS_RESULT reason)
     return false;
 }
 
-// @ 0x10163320 open 93% layout: diagnostic branches and spills around VNF_IsAllowableStmtFormIntrinsic differ, and the second and third type checks reload the record
+// @ 0x10163320 open 93% layout: diagnostic branches and spills around VNF_IsAllowableStmtFormIntrinsic differ, and the second and third type checks reload the record (with info->type for all three their address is shared in edi for the rest of the function: 90%); the original divides by 8 with idiv from a stack slot, ours shifts
 bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
 {
     int others = 0;

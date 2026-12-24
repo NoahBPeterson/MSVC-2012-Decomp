@@ -75,6 +75,7 @@ imeta/imeta.cpp  ?IMetaCopyCorSigToScope@@YIPAUtagCORSIG@@PAUtagCILMETASCOPE@@0P
 imeta/imetacopyelementtype.cpp  ?IMetaCopyElementType@@YIKPAUtagCILMETASCOPE@@0PBE1KPAKPAW4CorElementType@@@Z  101ee860  frame align pad; prio _signature$1 first
 imeta/copy_signatures.cpp  ?IMetaCopyMethodSig@@YIKPAUtagCILMETASCOPE@@0PBEPAPBEKPAK@Z  101ee8d0  frame align pad; reg t232 esi
 imeta/copy_signatures.cpp  ?IMetaCopySig@@YIKPAUtagCILMETASCOPE@@0PBEPAPBEKPAK@Z  101eeae0  frame align pad
+imeta/signature.cpp  ?IMetaCopySubSignature@@YIKPAUtagCILMETASCOPE@@0PBE1KPAK@Z  101eecb0  frame align pad
 imeta/imeta.cpp  ?IMetaCopyTypeSig@@YIKPAUtagCILMETASCOPE@@0PBE1KPAK@Z  101ef050  frame align on
 imeta/imeta.cpp  ?IMetaEncodeCorsig@@YIXPAUtagCORSIGBUILDER@@PAUtagCORSIG@@@Z  101ef3d0  frame align pad
 imeta/imeta.cpp  ?IMetaEncodeElementType@@YIXPAUtagCORSIGBUILDER@@W4CorElementType@@@Z  101ef400  frame align pad
