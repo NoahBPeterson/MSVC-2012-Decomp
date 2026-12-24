@@ -144,13 +144,13 @@ struct tagIFILE {
     RelocBuf *first;
 };
 
-// @ 0x100f64a0 open 78% regalloc: buffer lands in edi not ebx, value stays in a register where the original reloads it, and the frame is 4 bytes smaller
+// @ 0x100f64a0 forced 0,3,6,8,9,10,11,12,13,14,23,25,16,17,18,19,7,2,15,26/1,4,5,20,21,22,24; counts entry=1000 fill; speed off; reg _total$1 edx
 unsigned long __fastcall WriteReloc(tagCOFF_PHYSSECT *sect, unsigned long value, char *buffer)
 {
-    unsigned long total = 0;
     int failed;
     if (!sect->relocations)
         return 0;
+    unsigned long total = 0;
     if (sect->relocations >= 0xffff) {
         _IMAGE_RELOCATION head;
         head.VirtualAddress = sect->relocations + 1;
@@ -159,7 +159,7 @@ unsigned long __fastcall WriteReloc(tagCOFF_PHYSSECT *sect, unsigned long value,
         if (buffer) {
             memcpy(buffer, &head, sizeof(head));
             buffer += sizeof(head);
-            total = sizeof(head);
+            total += sizeof(head);
         } else {
             failed = fwrite(&head, sizeof(head), 1, g_103e6fa8) != 1;
             if (failed)
@@ -168,9 +168,9 @@ unsigned long __fastcall WriteReloc(tagCOFF_PHYSSECT *sect, unsigned long value,
     }
     if (!sect->relocations)
         return total;
-    RelocBuf *first = ((tagIFILE *)sect->file)->first;
-    if (first) {
-        RelocBuf *node = first;
+    RelocBuf *node = ((tagIFILE *)sect->file)->first;
+    if (node) {
+        RelocBuf *first = node;
         do {
             node = node->next;
             tagCOFF_RELOC *chunk = node->relocations;
