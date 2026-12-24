@@ -33,7 +33,7 @@ unsigned long MapOpcode(unsigned long);
 
 static __forceinline unsigned short IntrinsicOf(Tuple *leaf) { return DefOf(SymV(leaf))->intrinNum; }
 
-// @ 0x10175a20 open
+// @ 0x10175a20 open 95%
 void __fastcall sub_10175a20(Tuple *loop)
 {
     tagBLOCK *end = BlockOf(LoopOf(loop)->exit);

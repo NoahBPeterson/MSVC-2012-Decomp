@@ -25,7 +25,7 @@ __declspec(noinline) bool VECT_IsMemoryOperation(Tuple *t)
 }
 
 
-// @ 0x101e7ef0 open
+// @ 0x101e7ef0 open 89%
 int __fastcall sub_101e7ef0(tagFUNC *func, Tuple *loop)
 {
     VectState *state = &AllThreadData.state;
