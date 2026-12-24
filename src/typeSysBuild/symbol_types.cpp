@@ -52,15 +52,16 @@ static __forceinline unsigned TypeIndex(tagSYMBOL *symbol, unsigned char kind)
     return index;
 }
 
-// @ 0x101350a0 open 89% frame: with AddEllipsisParameter dead=0 (it never reads this) and layout 0,1,2,11,3,6,7,9,10,12,13,14,4,5,8 every instruction matches but the ebp frame and its unused word (push ebp / mov ebp, esp / push ecx / leave). Not frame align pad: that saves esi at the entry, the original after the early exit. Unused, dead and address-taken locals leave no slot here
+// @ 0x101350a0 open 93% regalloc: the kind in a local gives the original's ebp frame with its one word, but this build stores the byte there and loads it back after GetType, where the original reads s->kind again and leaves the word unused. With AddEllipsisParameter dead=0 only that and the block order are left. recalc:kind=on is refused (not recalculable); a GetType that writes no memory (ltcg) or is noalias changes nothing; two reads of s->kind lose the frame
 void Builder::TypeSymbolsInPrivateTable()
 {
     if (!symbols)
         return;
     for (int i = 0; i < 0x400; ++i) {
         for (tagSYMBOL *s = symbols->buckets[i]; s; s = s->next) {
-            s->type = GetType(s->module, TypeIndex(s, s->kind));
-            if (s->kind == 4 || s->kind == 14)
+            unsigned char kind = s->kind;
+            s->type = GetType(s->module, TypeIndex(s, kind));
+            if (kind == 4 || kind == 14)
                 AddEllipsisParameter(s, s->type);
         }
     }
