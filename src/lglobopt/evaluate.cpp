@@ -11,8 +11,10 @@ class TupleType {
 public:
     unsigned bits;
     __forceinline TupleType(const TupleType &t) : bits(t.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned Kind() const { return (bits >> 12) & 31; }
+    unsigned short Size() const { return SizeOf(bits); }
+    unsigned Kind() const { return KindOf(bits); }
+    static unsigned short SizeOf(unsigned bits) { return bits & 0xfff; }
+    static unsigned KindOf(unsigned bits) { return (bits >> 12) & 31; }
     static bool EquivType(const TupleType &, const TupleType &);
 };
 class Tuple {
@@ -53,16 +55,7 @@ static __forceinline bool WideReg(Tuple *op)
 {
     if (op->kind != 1)
         return false;
-    return ((op->sym->number >= 0x70 && op->sym->number <= 0x7f) ||
-            (op->sym->number >= 0x90 && op->sym->number <= 0x15f)) && op->type.Size() > 16;
-}
-
-// The same test where the original reads the number again for each comparison (volatile gives that).
-static __forceinline bool WideRegReread(Tuple *op)
-{
-    if (op->kind != 1)
-        return false;
-    volatile tagSYM *sym = op->sym;
+    tagSYM *sym = op->sym;
     return ((sym->number >= 0x70 && sym->number <= 0x7f) ||
             (sym->number >= 0x90 && sym->number <= 0x15f)) && op->type.Size() > 16;
 }
@@ -114,6 +107,14 @@ static __forceinline unsigned long ReturnSize()
     return block->func->symbol->returnSize;
 }
 
+static __forceinline bool AnyWideReg(Tuple *op)
+{
+    for (; op; op = op->next)
+        if (WideReg(op))
+            return true;
+    return false;
+}
+
 static __forceinline void InsertClear(Tuple *t, tagBV *&set)
 {
     Tuple *clear = Tuple::MakeInstr(0x3eb, g_103fa2c0, Tuple::InsertBefore, t);
@@ -139,13 +140,31 @@ static __forceinline bool WideType(const TupleType &type, const TupleType &a,
            && type.Size() > 16;
 }
 
+// The return type of the function being compiled. WideType written out: the original reads the packed word once,
+// right after the first comparison, and keeps it for all the later tests.
+static __forceinline bool WideReturn()
+{
+    unsigned long size = ReturnSize(); // read before the kind
+    unsigned kind = ReturnKind();
+    TupleType type = p2type(kind, size, 0, 0);
+    bool same = TupleType::EquivType(type, g_103fa2b4);
+    unsigned bits = type.bits;
+    return (same || TupleType::EquivType(type, g_103fa2b0) || TupleType::EquivType(type, g_103fa2ac) ||
+            (TupleType::KindOf(bits) == 12 && TupleType::SizeOf(bits) <= 16) ||
+            (TupleType::KindOf(bits) == 13 && TupleType::SizeOf(bits) <= 16) ||
+            (TupleType::KindOf(bits) == 14 && TupleType::SizeOf(bits) <= 16))
+           && TupleType::SizeOf(bits) > 16;
+}
+
 static __forceinline bool WideResult(Tuple *t)
 {
     Tuple *dst = t->dst;
-    return WideType(t->type, g_103e7370, g_103e736c, g_103e7368) || (dst && WideRegReread(dst));
+    return WideType(t->type, g_103e7370, g_103e736c, g_103e7368) || (dst && WideReg(dst));
 }
 
-// @ 0x1021e6e0 open 90% regalloc: 93% with conv p2type dead 3,4, reg _t edi, _dirty ecx, _pending and _type esi, _op ecx, _dst ebx, and _set spilled; left: the registers in the three inlined copies of InsertClear, where the original keeps 0x70 in ebx apart from their loop counters (one web here), and the frame, 0x20 for 0x1c
+// The two groups of cases leave the switch differently (`continue` and `break`): the original has a block of its own
+// where the paths through the first case and the default meet.
+// @ 0x1021e6e0 forced conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; reg _t$1 edi; reg _dst$1 ebx; cse L11#21 off; cse L13#8 off; cse L17#21 off; prio _set$1 91
 int LgoEvaluateUpperBits(tagBLOCK *blk, tagBlkInfo *info, int dirty)
 {
     tagBV *set = 0;
@@ -157,51 +176,41 @@ int LgoEvaluateUpperBits(tagBLOCK *blk, tagBlkInfo *info, int dirty)
         case 0x18:
             pending = 0;
             if (dirty) {
-                if (!WideResult(t)) {
+                if (!WideResult(t))
                     dirty = 0;
-                    Tuple *op = t->src->next;
-                    while (op && !WideRegReread(op))
-                        op = op->next;
-                    if (!op)
-                        InsertClear(t, set);
-                }
-                break;
+                if (!AnyWideReg(t->src->next))
+                    InsertClear(t, set);
+                continue;
             }
             if (WideResult(t)) {
                 dirty = 1;
-                break;
+                continue;
             }
             // A narrow call result still passes through the definition check.
         default:
             if (!dirty && (t->flags & 1)) {
-                if (WideType(t->type, g_103e7370, g_103e736c, g_103e7368))
+                if (WideType(t->type, g_103e7370, g_103e736c, g_103e7368) || AnyWideReg(t->dst))
                     dirty = 1;
-                else {
-                    for (Tuple *op = t->dst; op; op = op->next)
-                        if (WideReg(op)) {
-                            dirty = 1;
-                            break;
-                        }
-                }
             }
             break;
         case 0x103:
             if (!blk->field_c && dirty) {
-                Tuple *op = t->src->next;
-                while (op && !WideReg(op))
-                    op = op->next;
-                if (!op) {
-                    InsertClear(t, set);
-                    return 0;
+                for (Tuple *op = t->src->next; ; op = op->next) {
+                    if (!op) {
+                        InsertClear(t, set);
+                        return 0;
+                    }
+                    if (WideReg(op))
+                        break;
                 }
             }
             break;
         case 0x3ea:
             if (!dirty && pending)
                 Tuple::Remove(pending, 0);
-            pending = pending == t ? pending : 0;
+            pending = t == pending ? pending : 0;
             dirty = 0;
-            break;
+            continue;
         case 0x3eb:
             if (!dirty)
                 Tuple::Remove(t, 0);
@@ -209,7 +218,7 @@ int LgoEvaluateUpperBits(tagBLOCK *blk, tagBlkInfo *info, int dirty)
                 pending = t;
                 dirty = 0;
             }
-            break;
+            continue;
         case 0x592:
             for (Tuple *op = t->field_2c; op; op = op->next)
                 if (WideReg(op)) {
@@ -218,12 +227,9 @@ int LgoEvaluateUpperBits(tagBLOCK *blk, tagBlkInfo *info, int dirty)
                 }
             break;
         case 0x82: case 0x212: case 0x597:
-            if (dirty) {
-                TupleType type = p2type(ReturnKind(), ReturnSize(), 0, 0);
-                if (!WideType(type, g_103fa2b4, g_103fa2b0, g_103fa2ac)) {
-                    InsertClear(t, set);
-                    return 0;
-                }
+            if (dirty && !WideReturn()) {
+                InsertClear(t, set);
+                return 0;
             }
             return dirty;
         }

@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101e4d80  open  99% schedule: with conv ?SsaOptimizeWriteThru@@YIHPAVTuple@@00H@Z dead=1; speed off; counts entry=0 bi@73.0=0:0:0 fill; frame align pad the slots match; the original stores the list back into uses and tests it before the first loop, ours drops that store and jumps to the loop test
-101e53f0  open  90% regalloc: with speed off; counts entry=0 bi@13.0=0:0:0 bi@53.0=0:0:0 fill the original keeps the result in a frame slot (cached in ebx outside the store walk) and the use's destination in ebx, ours the reverse; its return 1 is placed last
