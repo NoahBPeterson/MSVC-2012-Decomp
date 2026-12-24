@@ -1,3 +1,4 @@
+// build: ltcg
 // DebugSSymbols::db_funcwalk: when call-site info is on, walks the first block's instruction stream and
 // writes an S_CALLSITEINFO for every call with a signature type. Follows the 2005 source
 // (MSVC-2005-Decomp/c2/dbg.c: DebugSSymbols_db_funcwalk) with the 2012 field/kind numbers.
@@ -40,8 +41,44 @@ public:
 };
 }
 
-extern __declspec(thread) char tls_8;
-extern int DebugCallSiteInfo;
+// The thread's state, laid out so that this file's own link gives the original's offsets.
+struct DebugTls {
+    char pad_0[0x123ec];
+    int field_123ec;
+};
+struct ThreadState {
+    char pad_0[8];
+    DebugTls field_8;
+};
+__declspec(thread) ThreadState tls_0;
+
+class ValidateNoWorkerWrite {};
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> DebugCallSiteInfo;
+
+
+// The symbol a branch's target operand names.
+#pragma pack(push, 1)
+struct LABELSYM {
+    char pad_0[0x34];
+    unsigned char kind;            // 0x34
+    char pad_35[2];
+    int label;                     // 0x37
+};
+#pragma pack(pop)
+
+// A stand-in with HasBranchLabel's meaning (src/tuple/navigation.cpp), written so that it uses edx as the original
+// does: the whole-program build sees that it writes no memory,
+// so the tuple's kind read before the call is still good after it.
+__declspec(noinline) int Tuple::HasBranchLabel(Tuple *t)
+{
+    Tuple *src = t->src;
+    LABELSYM *sym = (LABELSYM *)src->field_24;
+    int found = src->kind == 4;
+    if (found && (sym->kind != 3 || !sym->label))
+        found = 0;
+    return found;
+}
 
 using DebugInfoClasses::DebugSSymbols;
 
@@ -52,12 +89,12 @@ static __forceinline unsigned char KindOf(Tuple *t)
     return kind;
 }
 
-// @ 0x101190a0 open 84% regalloc: fn kept in ebx instead of the argument slot, t->kind in al instead of bl, src->kind compared in memory; the winmd TLS access misses the add eax,8; the rare arms are not moved cold
+// @ 0x101190a0 forced 0,2,3,4,5,7,8,9,15,16,17,13,14,1,18,10,11,12,19,20/6; frame align pad; counts entry=1000 bi@9.0=0:0:0 fill; speed off
 void DebugSSymbols::db_funcwalk(tagFUNC *func)
 {
-    char *state = &tls_8;
+    DebugTls *state = &tls_0.field_8;
     __assume(state != 0);
-    if (*(int *)(state + 0x123ec) != 0 || DebugCallSiteInfo == 0)
+    if (state->field_123ec != 0 || DebugCallSiteInfo.value == 0)
         return;
     tagSYMBOL *fn = func->entry;
     int off = 0;
@@ -69,10 +106,9 @@ void DebugSSymbols::db_funcwalk(tagFUNC *func)
         if (t->flags & 1) {
             if (t->src != 0 && KindOf(t->src) != 4) {
                 unsigned long ty = 0;
-                unsigned char kind = t->kind;
-                if (kind == 0x11 && !Tuple::HasBranchLabel(t))
+                if (t->kind == 0x11 && !Tuple::HasBranchLabel(t))
                     ty = t->field_40;
-                else if (kind == 0xe)
+                else if (t->kind == 0xe)
                     ty = t->field_44;
                 if (ty != 0)
                     db_callsiteinfo(fn, ty, off);
