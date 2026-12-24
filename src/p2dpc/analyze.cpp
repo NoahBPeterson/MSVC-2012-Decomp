@@ -45,6 +45,11 @@ struct tagSYM {
     unsigned char flags;                 // 0x50
     char pad_51[0x13];
 
+    // The same test as Aggregate, which TrackDep calls; Analyze has it inline.
+    __forceinline bool IsAggregate() const {
+        unsigned baseType = (type >> 12) & 31;
+        return baseType == 6 || baseType == 7;
+    }
     bool Aggregate() const {
         unsigned baseType = (type >> 12) & 31;
         return baseType == 6 || baseType == 7;
@@ -75,7 +80,13 @@ public:
     Tuple *src, *dst;
     char pad_38[0x10];
     unsigned short intrinsic;            // 0x48
-    bool HasSymbol() const { return ((1u << kind) & 6) != 0; }
+    // The mask is spelled out twice so that it stays a value (`and`, not `test`), as in most uses in the original.
+    __forceinline int HasSymbol() const
+    {
+        if ((1 << kind) & 6)
+            return (1 << kind) & 6;
+        return 0;
+    }
 };
 struct Block { char pad[0x1c]; Tuple *first; };
 struct Blocks { Block *first; };
@@ -228,7 +239,7 @@ static __forceinline int Merge(tagBV *&set, tagBV *other, tagBV *&scratch)
     return 1;
 }
 
-// @ 0x1022b360 open 96% regalloc: set iterator homes and the dependency and tag walks differ
+// @ 0x1022b360 open 96% regalloc: the stack homes of this, the tuple and the set iterators, and the registers of the dependency and tag walks
 void PointsToAnalysis::Analyze()
 {
     for (SymChunk *chunk = tls_110.symbols->chunks; chunk; chunk = chunk->next) {
@@ -439,7 +450,7 @@ void PointsToAnalysis::Analyze()
         for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
             if (s->kind == 0x10)
                 continue;
-            if ((s->flags & 1) && (s->base->next || s->Aggregate()))
+            if ((s->flags & 1) && (s->base->next || s->IsAggregate()))
                 s->base->flags |= 4;
             if (!(s->access & 3))
                 continue;
@@ -569,7 +580,7 @@ void PointsToAnalysis::Analyze()
                     continue;
                 if (sub_10234a20(s))
                     s->flags |= 1;
-                if (s == s->base && (s->next || s->Aggregate()))
+                if (s == s->base && (s->next || s->IsAggregate()))
                     s->flags |= 4;
                 if (s->access & 3)
                     s->pointsTo = 0;
