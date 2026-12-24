@@ -248,7 +248,7 @@ static __forceinline int HoldsAll(Tuple *leaf, Tuple *mem)
     return Covers(leaf, mem);
 }
 
-// @ 0x10073630 open 90% regalloc: whole body. The original is made for size although it has a profile: with the measured counts, `speed off`, `frame align pad` and `conv PpSsaTupDominatesIndir dead=2` about 500 lines still differ, nearly all registers, stack slots and block order. Not explained: the symbol of a leaf is compared in memory (cmp [edx+2ch], 0) in the first two uses of SameAddress, and the size word of the store stays in a register across the calls (EquivType and MscCanResizeRegisterToSize in the file make it worse)
+// @ 0x10073630 open 90% regalloc: whole body. The original is made for size although it has a profile: with the measured counts, `speed off`, `frame align pad` and `conv PpSsaTupDominatesIndir dead=2`, 8 minutes of search over registers and priorities halve the difference and leave about 180 lines: registers, stack slots, block order. Not explained: the symbol of a leaf is compared in memory (cmp [edx+2ch], 0) in the first two uses of SameAddress but not in the third, and the size word of the store stays in a register across the calls (a local gives that, but the rest gets worse; so does EquivType in the file)
 int PpSsaIndirLoad(Tuple *t, Tuple **out)
 {
     Tuple *mem = t->src;
