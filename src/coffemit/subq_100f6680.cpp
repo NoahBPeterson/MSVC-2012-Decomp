@@ -1,98 +1,202 @@
-// Emits one COFF section: walks the section's data nodes, aligns/pads them, updates the checksum
-// and spills ifiles when the output gets too big (coffemit.obj). Partial: mainline sketch.
-#include <stdio.h>
-struct tagIFILE {
-    tagIFILE *next;               // 0x00
-    unsigned size;                // 0x04
-    int field_8;
-    unsigned char *data;          // 0x0c
+// Laying out one section's data buffers before it is written (coffemit.obj).
+#include "coffemit.h"
+typedef struct _iobuf FILE;
+extern "C" __declspec(dllimport) int __cdecl fseek(FILE *, long, int);
+extern "C" __declspec(dllimport) unsigned __cdecl fread(void *, unsigned, unsigned, FILE *);
+extern "C" __declspec(dllimport) void __cdecl free(void *);
+extern "C" void *__cdecl memset(void *, int, unsigned);
+
+#pragma pack(push, 1)
+struct tagSYMBOL {
+    char field_0[0x18];
+    unsigned long offset;       // 0x18: for a segment, its size
+    char field_1c[8];
+    unsigned long index;        // 0x24: in the symbol table of the object file
+    char field_28[0x25];
+    unsigned char : 1;          // 0x4d
+    unsigned char deferred : 1;
+    unsigned char : 1;
+    unsigned char hasBuffers : 1;
+    unsigned char : 4;
 };
-struct tagNODE {
-    tagNODE *next;                // 0x00
-    char field_4[0x10];
-    unsigned char flags;          // 0x14
-    char field_15[0xb];
-    int field_20;                 // 0x20
+#pragma pack(pop)
+
+#pragma pack(push, 2)
+struct _IMAGE_RELOCATION {
+    unsigned long address;
+    unsigned long symbolIndex;
+    unsigned short type;
 };
-struct tagSECT {
-    tagNODE *nodes;               // 0x00
-    unsigned field_4;             // 0x04
-    unsigned field_8;             // 0x08
-    tagIFILE *ifile;              // 0x0c
-    struct tagSECTINFO *info;     // 0x10
-};
-struct tagSECTINFO {
-    char field_0[0x4d];
-    unsigned char flags;          // 0x4d
-};
-struct tagCOFF_PHYSSECT {
-    char field_0[0xc];
-    tagSECT *sect;                // 0x0c
+#pragma pack(pop)
+struct tagCOFF_RELOC {
+    unsigned used;              // 0x00
+    unsigned capacity;          // 0x04
+    tagCOFF_RELOC *next;        // 0x08: a ring
+    _IMAGE_RELOCATION entries[1]; // 0x0c
 };
 
-extern int Ltcg;
-extern void *g_103e6fe4;
-extern void *g_103e6fe8;
-extern void *g_103e6ff8;
-extern void *g_103e6fb8;
-extern void *g_10016428;
-extern __declspec(thread) char tls_0[];
+struct SymNode {
+    SymNode *next;
+    tagSYMBOL *symbol;
+};
+
+struct DATABUF {
+    DATABUF *next;              // 0x00: a ring; the file points to the last one
+    unsigned size;              // 0x04
+    int field_8;
+    unsigned char *data;        // 0x0c
+    tagCOFF_RELOC *relocations; // 0x10: the last block
+    unsigned char hasSymbols : 1; // 0x14
+    unsigned char alignCode : 1;
+    unsigned char alignFlag2 : 1;
+    unsigned char zeroFill : 1;
+    unsigned char : 1;
+    unsigned char needsChecksum : 1;
+    unsigned char spilled : 1;  // its bytes are in the temporary file
+    unsigned char : 1;
+    char field_15[7];
+    tagSYMBOL *symbol;          // 0x1c
+    SymNode *symbols;           // 0x20
+};
+
+struct SpillRecord {
+    long position;              // 0x00: in the temporary file
+    unsigned size;              // 0x04
+};
+struct tagIFILE {
+    DATABUF *tail;              // 0x00
+    unsigned size;              // 0x04
+    SpillRecord *spill;         // 0x08
+    tagIFILE *next;             // 0x0c
+    tagSYMBOL *section;         // 0x10
+};
+
+struct SymbolRecord {
+    char name[8];
+    unsigned long value;        // 0x08
+};
+struct tagCOFF_SYM {
+    int kind;
+    int section;
+    tagSYMBOL *symbol;
+    SymbolRecord *record;       // 0x0c
+};
+
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
+extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
+extern unsigned g_103e6fe8;     // bytes in all files
+extern FILE *g_103e6ff8;        // the temporary file
+extern void (__fastcall *g_103e6fb8)(int, const unsigned short *, int);
+extern const unsigned short g_10016428[];
+extern __declspec(thread) int tls_58f0;
 
 void *p2malloc(unsigned);
-void CoffUpdateChecksum(void *, void *);
+void CoffUpdateChecksum(const unsigned char *, unsigned);
 void CoffSpillIfilesToTmpFiles();
-tagIFILE *IfileAllocFixedBuf(unsigned, int);
-int MdmAlignFuncStartForHotPatch(tagSECTINFO *, int, int);
-void *Find(void *, unsigned);
-extern "C" __declspec(dllimport) void *__cdecl memset(void *, int, unsigned);
+DATABUF *IfileAllocFixedBuf(unsigned long, int);
+long MdmAlignFuncStartForHotPatch(long, tagSYMBOL *, int, int);
 
-// @ 0x100f6680 open 37%
-void __fastcall CoffProcessSection(tagCOFF_PHYSSECT *sect)
+// @ 0x100f6680 open
+void CoffProcessSection(tagCOFF_PHYSSECT *phys)
 {
-    tagSECT *s = sect->sect;
-    if (s == 0)
+    tagIFILE *file = phys->file;
+    if (!file)
         return;
-    tagSECTINFO *info = s->info;
-    if (info != 0 && (info->flags & 2))
+    tagSYMBOL *section = file->section;
+    if (section && section->deferred)
         return;
-    tagNODE *node = s->nodes;
-    if (node == 0 || info == 0 || !(info->flags & 8))
+    DATABUF *prev = file->tail;
+    if (!prev || !section || !section->hasBuffers)
         return;
-    if (s->field_8 != 0) {
-        // the node data is still on disk: read it back into a fresh ifile
-        tagIFILE *file = (tagIFILE *)p2malloc(*(unsigned *)((char *)s->field_8 + 4));
-        if (g_103e6ff8 == 0) {
-            g_103e6ff8 = ((tagIFILE *(*)(unsigned, void *, int))g_103e6fb8)(0xe, g_10016428, 0x1082);
-        }
-        fseek((FILE *)g_103e6ff8, **(int **)((char *)s->field_8 + 8), 0);
-        fread(file, 1, *(unsigned *)((char *)s->field_8 + 4), (FILE *)g_103e6ff8);
+    unsigned long offset = 0;
+    unsigned char *contents = 0;
+    if (file->spill) {
+        unsigned size = file->spill->size;
+        contents = (unsigned char *)p2malloc(size);
+        if (!g_103e6ff8)
+            g_103e6fb8(0xe, g_10016428, 0x1082);
+        fseek(g_103e6ff8, file->spill->position, 0);
+        fread(contents, size, 1, g_103e6ff8);
     }
-    unsigned total = 0;
-    unsigned written = 0;
-    for (tagNODE *n = node; n != 0; n = n->next) {
-        unsigned char flags = n->flags;
-        if (flags & 0x40)
-            continue;
-        if (!(flags & 1))
-            continue;
-        if (flags & 2) {
-            int pad = MdmAlignFuncStartForHotPatch(info, (flags >> 2) & 1, (flags >> 3) & 1) - written;
-            if (pad > 0)
-                total += pad;
-            n->flags &= ~2;
-        }
-        if (flags & 0x20) {
-            tagIFILE *f = (tagIFILE *)n->field_20;
-            void *saved = *(void **)(tls_0 + 0x58f0);
-            *(int *)(tls_0 + 0x58f0) = 1;
-            CoffUpdateChecksum(f->data, (void *)n->field_4);
-            *(void **)(tls_0 + 0x58f0) = saved;
-            n->flags &= ~0x20;
-        }
-        written += n->field_20;
+    DATABUF *cur = file->tail;
+    unsigned grown = 0;
+    unsigned position = 0;
+    if (cur) {
+        DATABUF *last = cur;
+        do {
+            cur = cur->next;
+            unsigned start = position;
+            position += cur->spilled ? cur->size : 0;
+            if (cur->hasSymbols) {
+                if (cur->alignCode) {
+                    long old = offset;
+                    offset = MdmAlignFuncStartForHotPatch(old, section, cur->alignFlag2, cur->zeroFill);
+                    int pad = offset - old;
+                    if (pad > 0) {
+                        DATABUF *fill = IfileAllocFixedBuf(pad, 0);
+                        fill->size = pad;
+                        if (cur->zeroFill)
+                            memset(fill->data, 0, pad);
+                        else
+                            memset(fill->data, 0xcc, pad);
+                        grown += pad;
+                        fill->next = cur;
+                        prev->next = fill;
+                        if (cur->needsChecksum) {
+                            int saved = tls_58f0;
+                            tls_58f0 = 1;
+                            CoffUpdateChecksum(fill->data, pad);
+                            tls_58f0 = saved;
+                        }
+                    }
+                    cur->alignCode = 0;
+                }
+                const unsigned char *data = cur->data;
+                if (cur->spilled)
+                    data = contents + start;
+                if (cur->needsChecksum) {
+                    int saved = tls_58f0;
+                    tls_58f0 = 1;
+                    CoffUpdateChecksum(data, cur->size);
+                    tls_58f0 = saved;
+                    cur->needsChecksum = 0;
+                }
+                tagCOFF_RELOC *relocations = cur->relocations;
+                if (relocations) {
+                    tagCOFF_RELOC *block = relocations;
+                    do {
+                        block = block->next;
+                        unsigned count = block->used;
+                        phys->relocations += count;
+                        _IMAGE_RELOCATION *entry = &block->entries[count];
+                        do {
+                            --entry;
+                            entry->address += offset;
+                        } while (--count);
+                    } while (block != relocations);
+                }
+                for (SymNode *node = cur->symbols; node; node = node->next) {
+                    tagSYMBOL *symbol = node->symbol;
+                    symbol->offset += offset;
+                    if (symbol->index)
+                        g_103e6fe4->Find(symbol->index)->record->value += offset;
+                }
+                cur->symbols = 0;
+            }
+            offset += cur->size;
+            prev = cur;
+        } while (cur != last);
     }
-    s->field_4 += written;
-    *(void **)((char *)g_103e6fe8 + 0) = (void *)((char *)g_103e6fe8 + written);
-    if (!Ltcg)
-        s->info->field_0[0x18] += written;
+    if (contents)
+        free(contents);
+    file->size += grown;
+    g_103e6fe8 += grown;
+    if (Ltcg.value) {
+        if (g_103e6fe8 > 0x8f0d180)
+            CoffSpillIfilesToTmpFiles();
+    } else {
+        section->offset += grown;
+    }
 }
