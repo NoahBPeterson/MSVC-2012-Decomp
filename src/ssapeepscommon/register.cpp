@@ -2,7 +2,7 @@
 
 // The two-source cases permit only the second operand, and only if
 // replacing it would not separate two uses of the same register.
-// @ 0x100756b0 open 95% layout: the second 0x504 operand check is cold in the original
+// @ 0x100756b0 forced 0,3,4,5,12,13,14,15,16,1,2,24,25,26,27,28,29,6,7,8,9,21,10,23,11,39,36,37,42,43,44,47,48,49,50,38,19,17,45,46,20~,30,31,32,33,34,35,18,40,41/22~; speed off; counts entry=100000 fill v@1=1:20,2:20,4:20,6:20,7:20,8:20,10:20,12:20,14:20,16:20,18:20,20:20,22:20,24:20,26:20,28:20,30:20,32:20,34:20,36:20,38:20,40:20,41:20,42:20,43:20,44:20,46:20,48:20,50:20,51:20,52:900,53:20,54:20,56:20,58:20,59:20,60:20,62:20,64:20,66:20,67:20,68:20,69:20,70:20,71:20,72:20,74:20,75:20,76:20,77:20; cse L17#6 off
 int __fastcall PpSsaCanReplaceByAnotherRegister(Tuple *t, Tuple *reg)
 {
     if ((unsigned)reg->block & 0x80)

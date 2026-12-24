@@ -5,7 +5,9 @@
 #include "symtab.h"
 
 extern tagSYMTAB Symtab0;
-extern int Ltcg;
+class ValidateNoWorkerWrite;
+template <class T, class Policy> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
@@ -33,6 +35,14 @@ void SsrFixAaAddressed(tagSYMBOL *);
 void SsrTryAddEntryPredefinedInfo(tagSYMBOL *);
 void addsegment(tagSYMBOL *);
 
+// Holds the symbol table's lock for the length of a scope, when asked to.
+struct LockGuard {
+    rwlock *lock;
+    bool held;
+    __forceinline LockGuard(rwlock *l, bool h) : lock(l), held(h) { if (held) lock->AcquireExclusive(); }
+    __forceinline ~LockGuard() { if (held) lock->Release(); }
+};
+
 static __forceinline tagSYMTAB *LocalTable()
 {
     char *state = (char *)&tls_8;
@@ -40,7 +50,7 @@ static __forceinline tagSYMTAB *LocalTable()
     return *(tagSYMTAB **)(state + 0xf6fc);
 }
 
-// @ 0x10101770 open 75% other: with frame:align=on what is left is `mov al, bl / test al, al` for `held` (ours masks it; without the mask c2 keeps held and global in one register, whatever type, __assume, escape or later reassignment was tried, and no copyprop site undoes it) and the block order
+// @ 0x10101770 forced 0,1,2,3,18,4,5,14,15,19,7,8,9,10,11,12,6,16,17,13; frame align on; speed off; counts entry=1000 fill
 tagSYMBOL *__fastcall symadd(tagSYMBOL *s, int local)
 {
     tagSYMBOL *orig = s;
@@ -51,12 +61,9 @@ tagSYMBOL *__fastcall symadd(tagSYMBOL *s, int local)
         table = &Symtab0;
     } else
         table = LocalTable();
-    rwlock *lock = global_symtab_lock;
-    unsigned char held = (unsigned char)global & 1;
-    if (held)
-        lock->AcquireExclusive();
+    LockGuard guard(global_symtab_lock, global != 0);
     unsigned bucket = s->hash & 0x3ff;
-    if (global && Ltcg)
+    if (global && Ltcg.value)
         s = ModPutSsr(s);
     else {
         s->next = table->buckets[bucket];
@@ -67,7 +74,5 @@ tagSYMBOL *__fastcall symadd(tagSYMBOL *s, int local)
         SsrTryAddEntryPredefinedInfo(s);
     if (s->field_34 == 9 && orig == s)
         addsegment(s);
-    if (held)
-        lock->Release();
     return s;
 }

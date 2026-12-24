@@ -39,7 +39,7 @@ static __forceinline IVNode *FindWord(tagBV *bv, unsigned key)
     return 0;
 }
 
-// @ 0x10111530 open 88% layout: with the register choices and order restored the build still delays saving edi past the kind test and duplicates the early false return.
+// @ 0x10111530 forced 0,2,3,4,5,6,9,7,8,11,12,14,15,19,20,21,1,16,17,18,10,13
 unsigned char __fastcall LoptIsRegionConstant(Tuple *t)
 {
     unsigned kind = 1u << t->kind;
@@ -47,17 +47,17 @@ unsigned char __fastcall LoptIsRegionConstant(Tuple *t)
         return 1;
     if (kind & 0x18)
         return 1;
-    if (t->kind != 2)
-        return 0;
-    RegionSym *sym = (RegionSym *)t->sym;
-    if (!(sym->flags & 2)) {
-        if (sym->field_18)
-            return 0;
-        IVNode *node = FindWord(tls_de14, sym->bit & ~63u);
-        if (node && (BIT_masks[sym->bit & 63] & node->bits))
-            return 0;
-        if (sym->kind == 3 && !SbvTestBit(tls_de28, sym->bit))
-            return 0;
+    if (t->kind == 2) {
+        RegionSym *sym = (RegionSym *)t->sym;
+        if (sym->flags & 2)
+            return 1;
+        if (!sym->field_18) {
+            IVNode *node = FindWord(tls_de14, sym->bit & ~63u);
+            if (!node || !(BIT_masks[sym->bit & 63] & node->bits)) {
+                if (sym->kind != 3 || SbvTestBit(tls_de28, sym->bit))
+                    return 1;
+            }
+        }
     }
-    return 1;
+    return 0;
 }
