@@ -241,7 +241,7 @@ static __forceinline tagBV *NewVector(tagMEMPOOL pool)
     return bv;
 }
 
-// @ 0x10169cc0 open 80% frame: the local bit iterator is split into scalars and the 0x2c frame lacks the reference eight-byte alignment
+// @ 0x10169cc0 open 80% regalloc: the source looks whole; with frame align on and branch counts for it and its inlined helpers the frame is the original's (0x3c) and about 20 instructions of 392 are of another kind, but block order and most registers still differ
 void SsaInsertVirtualDominanceFrontier(tagOPTRENAME *rn, tagBLOCK *b, int kind)
 {
     SSABLKLIST *cur = 0, *pending = 0;
