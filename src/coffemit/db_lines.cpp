@@ -193,11 +193,19 @@ __declspec(noinline) Tuple *__fastcall Tuple::FindNext(Tuple *t, unsigned char k
     return t;
 }
 
+// The line by value: an accessor with an assertion, so the test loads it into a register of its own.
+static __forceinline unsigned short LineOf(Tuple *t)
+{
+    unsigned short line = t->line;
+    __assume(line <= 0xffff);
+    __assume(t != 0);
+    return line;
+}
 using DebugInfoClasses::DebugSLines;
 using DebugInfoClasses::V7DebugSSectionWriter;
 using DebugInfoClasses::CV_Line_t;
 
-// @ 0x100bfef0 open 94% frame: the frame is 0x30 with the padding, the original's 0x28: the hash and path slots of the two calls are not shared. Also a zero is kept in esi where the original has immediates. Forced with a guessed profile and registers, 19 instructions still differ.
+// @ 0x100bfef0 open 95% frame: with a guessed profile (counts, speed off) and the padding the frame is the original's 0x28 and the two calls share their hash and path slots, so the profile decides the frame. What is still different then: the original keeps last in edx and adds to offset in memory, has the thread's block in esi over the range lookup, and tests start and end again inside the lookup's loop where c2 joins the two pairs here.
 void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigned long end)
 {
     unsigned short *file = 0;
@@ -231,7 +239,7 @@ void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigne
 
     Tuple *first = func->funcdat->blocks->first;
     Tuple *instr = Tuple::FindNextInstr(first);
-    if (instr && instr->line == 0)
+    if (instr && LineOf(instr) == 0)
         instr->line = Tuple::FindNext(first, 0x17)->line;
 
     for (; t; t = t->next) {
