@@ -165,6 +165,7 @@ struct VARIANT {
     union {
         unsigned long ulVal;
         __int64 llVal;
+        void *byref;                // a struct with a pointer is no buffer for /GS
     };
 };
 enum { VT_UI4 = 0x13 };
@@ -234,85 +235,92 @@ struct tagCILMETASCOPE {
     unsigned char field_30;         // 0x30: bit 0 set: the old metadata format, bit 1: refs defined
 };
 
-extern "C" const _GUID _IID_IMetaDataImport;
-extern "C" const _GUID _IID_IMetaDataImport2;
-extern "C" const _GUID _IID_IMetaDataEmit;
-extern "C" const _GUID _IID_IMetaDataEmit2;
-extern "C" const _GUID _IID_IMetaDataAssemblyImport;
-extern "C" const _GUID _MetaDataSetUpdate;
+extern "C" const _GUID IID_IMetaDataImport;
+extern "C" const _GUID IID_IMetaDataImport2;
+extern "C" const _GUID IID_IMetaDataEmit;
+extern "C" const _GUID IID_IMetaDataEmit2;
+extern "C" const _GUID IID_IMetaDataAssemblyImport;
+extern "C" const _GUID MetaDataSetUpdate;
 extern const unsigned short g_1001a7a4[];      // L"mscorlib"
 extern const unsigned short g_1001a7b8[];      // L"System.Runtime"
 extern const unsigned short *g_1001d4fc[3];    // the security transparent assemblies
 
-void __cdecl fatal(int code, ...);
+__declspec(noreturn) void __cdecl fatal(int code, ...);
 
-static __inline int WStrCmp(const unsigned short *a, const unsigned short *b)
+extern "C" int __cdecl wcscmp(const unsigned short *, const unsigned short *);
+#pragma intrinsic(wcscmp)
+
+// The assembly import; the original reads the member again at each use.
+static __forceinline IAssemblyImport *Assembly(tagCILMETASCOPE *scope)
 {
-    while (*a == *b) {
-        if (!*a)
-            return 0;
-        a++, b++;
-    }
-    return *a < *b ? -1 : 1;
+    IAssemblyImport *assembly = scope->assembly;
+    __assume(scope != 0);
+    return assembly;
 }
 
-// @ 0x1013e0b0 open 82% regalloc: path and the enum handle land in different slots and the inline name compare is not unrolled by two; schedule: the profile moves the retry and the fatal blocks out of line
+static __forceinline unsigned IsNewFormat(tagCILMETASCOPE *scope)
+{
+    unsigned char format = ~scope->field_30;
+    __assume(scope != 0);
+    unsigned bits = format;
+    return bits & 1;
+}
+
+// @ 0x1013e0b0 forced 0,3,6,7,9,10,11,12,21,22,23,24,35,25,26,27,28,29,30,31,32,33,36,34~,16,17,18,13,19,20,39,1/15,2,4,5,14,8,37,38; frame align pad; speed off; counts entry=1000 bi@97.0=0:0:0 fill; prio scope$GSCopy$1 first; reg scope$GSCopy$1 edi; prio t464 first; reg t464 esi; prio j 0; reg j ebx
 void __fastcall IMetaOpenScope(tagCILMETASCOPE *scope, char *path, unsigned flags)
 {
-    unsigned extra = (~scope->field_30) & 1;
+    unsigned extra = IsNewFormat(scope);
     VARIANT value;
     value.vt = VT_UI4;
     value.ulVal = 4;
-    if (g_103fa950->SetOption(_MetaDataSetUpdate, &value) < 0)
+    if (g_103fa950->SetOption(MetaDataSetUpdate, &value) < 0)
         fatal(0x161);
     long hr = g_103fa950->OpenScope((unsigned short *)path, flags, extra,
-                                    _IID_IMetaDataImport2, (void **)&scope->metadata);
+                                    IID_IMetaDataImport2, (void **)&scope->metadata);
     if (hr < 0) {
         hr = g_103fa950->OpenScope((unsigned short *)path, flags, extra,
-                                   _IID_IMetaDataImport, (void **)&scope->metadata);
+                                   IID_IMetaDataImport, (void **)&scope->metadata);
         if (hr < 0)
             fatal(0x161);
         g_103f9990 = 1;
         if (Ltcg.value)
             fatal(0x17f);
     }
-    hr = scope->metadata->QueryInterface(g_103f9990 ? _IID_IMetaDataEmit : _IID_IMetaDataEmit2,
-                                         (void **)&scope->emit);
+    if (g_103f9990)
+        hr = scope->metadata->QueryInterface(IID_IMetaDataEmit, (void **)&scope->emit);
+    else
+        hr = scope->metadata->QueryInterface(IID_IMetaDataEmit2, (void **)&scope->emit);
     if (hr < 0)
         fatal(0x161);
-    hr = scope->metadata->QueryInterface(_IID_IMetaDataAssemblyImport, (void **)&scope->assembly);
+    hr = scope->metadata->QueryInterface(IID_IMetaDataAssemblyImport, (void **)&scope->assembly);
     if (hr < 0)
         fatal(0x161);
-    for (unsigned i = 0; i < 0xc; i += 4) {
-        if (!scope->assembly)
+    for (unsigned i = 0; i < 3; i++) {
+        if (!Assembly(scope))
             continue;
         unsigned e = 0;
         unsigned n, tokens[4];
-        do {
-            hr = scope->assembly->EnumAssemblyRefs(&e, tokens, 4, &n);
-            if (hr < 0 || n == 0) {
-                if (e)
-                    scope->assembly->CloseEnum(e);
-                break;
-            }
+        while ((hr = Assembly(scope)->EnumAssemblyRefs(&e, tokens, 4, &n)) >= 0 && n != 0) {
             unsigned refFlags = 0;
             for (unsigned j = 0; j < n; j++) {
                 unsigned short name[0x20];
-                if (scope->assembly->GetAssemblyRefProps(tokens[j], 0, 0, name, 0x20, &refFlags,
+                if (Assembly(scope)->GetAssemblyRefProps(tokens[j], 0, 0, name, 0x20, &refFlags,
                                                          0, 0, 0, 0) < 0)
                     continue;
-                if (refFlags != 9 || WStrCmp(name, g_1001a7a4) != 0)
+                if (refFlags != 9 || wcscmp(name, g_1001a7a4) != 0)
                     continue;
-                unsigned found;
+                unsigned found = 0;
                 if (scope->metadata->FindAssemblyRef(tokens[j], g_1001a7b8, &found) < 0)
                     continue;
                 if (scope->metadata->DefineAssemblyRef(found, g_1001d4fc[i], 0, 0) == 0) {
-                    scope->assembly->CloseEnum(e);
                     scope->field_30 |= 2;
+                    Assembly(scope)->CloseEnum(e);
                     return;
                 }
             }
-        } while (1);
+        }
+        if (e)
+            Assembly(scope)->CloseEnum(e);
     }
 }
 
