@@ -1,37 +1,63 @@
-// @ 0x1017dfb0 open 81%
-// PtInlAssertExpr from ptinl.obj: build the assertion "lhs cc rhs" at a block head - an
-// assignment when cc is "==", otherwise a guarded compare that traps on the false case.
-// Shape per the 2005 reference source (MSVC-2005-Decomp c2/ptinl.c) and this binary's calls.
-// partial: the general path's tuple wiring is a first approximation.
-#include "tuple.h"
-
+// PtInlAssertExpr: the assertion "left condition right" as instructions. An equality with a symbol of kind 3 to 6
+// becomes a copy; everything else a small list of its own that compares and asserts the result.
+#include "accessors.h"
 struct tagBLOCK;
-struct tagSYMBLKIND { char field_0[8]; unsigned char kind; };
+struct tagSYM { int field_0, field_4; unsigned char kind; int Kind() { __assume(this != 0); return kind; } };
 
-Tuple *__fastcall MakeBlock();
-Tuple *__fastcall MakeExcept(unsigned long, TupleType);
-Tuple *__fastcall MakeTmpCompare(TupleType, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-Tuple *__fastcall MakeTmpQuestion(unsigned char, TupleType, Tuple *, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-extern TupleType g_103ea4a0;
+class TupleType {
+public:
+    unsigned bits;
+    TupleType(const TupleType &other) : bits(other.bits) {}
+};
+extern TupleType g_103ea4a0;    // the type of a condition
 
-Tuple *__fastcall PtInlAssertExpr(Tuple *lhs, Tuple *rhs, unsigned char cc, tagBLOCK *blk)
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind, flags, field_e, condition;
+    TupleType type;
+    int field_14;
+    Tuple *prev;
+    int field_1c, field_20;
+    tagSYM *sym;
+    int field_28, field_2c;
+    Tuple *src, *dst;
+    int field_38;
+    Tuple *list;                // the block that heads an assertion's instructions
+
+    static Tuple *MakeBlock();
+    static Tuple *MakeExcept(unsigned long opcode, TupleType type);
+    static Tuple *MakeIntConst(TupleType type, __int64 value);
+    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *src, Tuple *dst,
+                            void (*insert)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
+                                 void (*insert)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *MakeTmpQuestion(unsigned long opcode, TupleType type, Tuple *cond, Tuple *yes, Tuple *no,
+                                  unsigned char condition, void (*insert)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *AppendSrc(Tuple *t, Tuple *src);
+    static void InsertBefore(Tuple *where, Tuple *t);
+    static void InsertAfter(Tuple *where, Tuple *t);
+};
+CHECKED_READ(kind)
+
+// @ 0x1017dfb0 forced 0,6,7,1,5/2,3,4; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; frame align on; reg t338 eax
+Tuple *PtInlAssertExpr(Tuple *left, Tuple *right, unsigned char condition, tagBLOCK *)
 {
-    if (cc == 1) {
-        tagSYMBLKIND *s = (tagSYMBLKIND *)lhs->sym;
-        if (s->kind == 3 || s->kind == 4 || s->kind == 5 || s->kind == 6)
-            return Tuple::MakeUnary(0x510, lhs->type, lhs, rhs, 0, 0);
+    if (condition == 1) {
+        if (left->sym->Kind() == 5 || left->sym->Kind() == 3 || left->sym->Kind() == 4 || left->sym->Kind() == 6)
+            return Tuple::MakeUnary(0x510, left->type, left, right, 0, 0);
     }
-    Tuple *endt = MakeBlock();
-    Tuple *guard = MakeExcept(0x58e, lhs->type);
-    Tuple::InsertBefore((Tuple *)blk, guard);
-    endt->next = guard;
-    guard->prev = endt;
-    Tuple *cmp = MakeTmpCompare(lhs->type, lhs, rhs, (void (__fastcall *)(Tuple *, Tuple *))Tuple::InsertBefore, guard);
-    Tuple *zero = Tuple::MakeIntConst(g_103ea4a0, 0);
-    Tuple *one = Tuple::MakeIntConst(g_103ea4a0, 1);
-    Tuple *q = MakeTmpQuestion(cc, g_103ea4a0, cmp->dst, one, zero, (void (__fastcall *)(Tuple *, Tuple *))Tuple::InsertAfter, cmp);
-    Tuple *br = MakeExcept(0x58d, g_103ea4a0);
-    Tuple::AppendSrc(br, q->dst);
-    br->condSetterList = endt;
-    return br;
+    Tuple *head = Tuple::MakeBlock();
+    Tuple *end = Tuple::MakeExcept(0x58e, left->type);
+    head->next = end;
+    end->prev = head;
+    Tuple *compare = Tuple::MakeTmpCompare(0x53d, left->type, left, right, Tuple::InsertBefore, end);
+    Tuple *result = Tuple::MakeTmpQuestion(0x53e, g_103ea4a0, compare->dst, Tuple::MakeIntConst(g_103ea4a0, 1),
+                                           Tuple::MakeIntConst(g_103ea4a0, 0), condition, Tuple::InsertAfter, compare);
+    Tuple::AppendSrc(result->next, result->dst);
+    Tuple *assertion = Tuple::MakeExcept(0x58d, g_103ea4a0);
+    assertion->list = head;
+    return assertion;
 }

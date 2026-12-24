@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-101278c0  -  32% partial: the attribute dispatch and the simple cases are ported from the 2005 source; the jump-table cases, warning table and list reading are not reconstructed

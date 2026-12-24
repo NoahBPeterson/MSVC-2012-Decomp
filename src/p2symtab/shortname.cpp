@@ -25,7 +25,7 @@ extern char g_1002a768[];
 
 // A short readable name of a function for messages: the undecorated name without its template arguments, its
 // scope and any leading punctuation, cut to an identifier of at most ten characters. Kept in the function, if any.
-// @ 0x101e0630 open 95% frame: with reg t248 edx the one difference is a frame slot the original does not have (push ecx)
+// @ 0x101e0630 exact
 char *GetShortFunctionName(tagSYMBOL *sym, tagFUNC *func)
 {
     tagMEMPOOL pool = MEMPOOL_DEFAULT;
@@ -37,10 +37,13 @@ char *GetShortFunctionName(tagSYMBOL *sym, tagFUNC *func)
     char *buf = cxx_undname_aux(sym->name, 0, 1);
     if (!buf)
         buf = pstrdup(g_1002a768, POOL_FUNC);
-    if (!strlen(buf))
+    int len = strlen(buf);
+    if (!len) {
         buf = pstrdup(g_1002a768, POOL_FUNC);
+        len = strlen(buf);
+    }
     // Drop a template argument list at the end of the name.
-    char *end = buf + strlen(buf);
+    char *end = buf + len;
     char *p = end;
     do {
         --p;
