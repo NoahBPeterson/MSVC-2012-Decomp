@@ -1,5 +1,5 @@
 // Lowering of the intrinsics of managed code (lowerw.obj).
-// build: /Zc:wchar_t-
+// build: ltcg /Zc:wchar_t-
 #include "accessors.h"
 
 enum TyBaseType { TBT_INT = 2 };
@@ -64,6 +64,7 @@ public:
     static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert *, Tuple *where);
     static Tuple *MakeUserVar(tagSYMBOL *);
     static void Remove(Tuple *, int);
+    static void SetKind(Tuple *, unsigned char);
     static Tuple *UnlinkSrc(Tuple *, Tuple *);
     void set_isGcPtrRef(unsigned char);
 };
@@ -121,7 +122,11 @@ struct TLSSTATE {
     char field_0[0x12430];
     Tuple *position;                        // tls_12438: where WvmMakeInstr puts new instructions
 };
-extern __declspec(thread) TLSSTATE tls_8;
+struct ThreadBlock {
+    char field_0[8];
+    TLSSTATE state;
+};
+__declspec(thread) ThreadBlock tls_0;                                // defined here: the whole-program link knows its place
 
 extern TupleType g_103fa10c, g_103fa118, g_103fa120, g_103fa128;    // integers and pointers
 extern TupleType g_103f99c4;                                        // void
@@ -176,6 +181,19 @@ static __forceinline int AlignmentOf(Tuple *leaf)
     return (int)(1i64 << (unsigned char)(alignment - 1));
 }
 
+// The original reads the operand twice, hence the volatile.
+static __forceinline int AlignmentOfNext(Tuple *leaf)
+{
+    int mask = MemoryKindMask(*(Tuple *volatile *)&leaf->next);
+    Tuple *next = *(Tuple *volatile *)&leaf->next;
+    unsigned char alignment;
+    if (mask)
+        alignment = next->alignment;
+    else
+        alignment = next->sym->alignment;
+    return (int)(1i64 << (unsigned char)(alignment - 1));
+}
+
 // The operand of the instruction that defines a temporary.
 static __forceinline Tuple *DefinedBy(Tuple *leaf) { return Read_definition(leaf->sym)->src; }
 static __forceinline Tuple *IntrinArg(Tuple *leaf) { return WvmGetIntrinArg(leaf->sym->definition); }
@@ -227,7 +245,21 @@ static __forceinline void LoConvertedPair(tagFUNC *func, Tuple *t, unsigned long
     WvmMakeInstr(0x614, t->type);
 }
 
-// @ 0x100eefd0 open 95% layout: the whole function, every case; most of it is in the cold piece
+// Three callees, SetKind much shortened (the whole one is in src/tuple/set_kind_b156.cpp): the original's calls of
+// ChangeToExtract and Init rely on the registers and the memory that these leave alone.
+void Tuple::SetKind(Tuple *t, unsigned char kind) { t->kind = kind; }
+
+__declspec(noinline) void Tuple::ChangeToExtract(Tuple *t)
+{
+    SetKind(t, t->kind == 3 ? 2 : 6);
+}
+
+__declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
+{
+    bits = (base << 12) | (size & 0xfff);
+}
+
+// @ 0x100eefd0 open 95% other: with the lines and the block order of docs/forced/100eefd0.txt all 1475 instructions are the original's but for two pairs of jumps: in the switch's compares with 0x17e and 0xd8, whose cases are in the hot piece, the original has je before jg, ours jg before je. No guessed profile gave that (counts with fill, 19 choices of switch@L2 and 11 of v@0; c2 drops a profile with v@1), and each one moved many registers
 void WvmLoIntrin(tagFUNC *func, Tuple *t)
 {
     switch (t->intrinNum) {
@@ -243,13 +275,11 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         WvmLoOperand(func, t->src->next->next);
         Tuple *leaf = t->src;
         Tuple *first = Read_next(leaf)->next->next;
-        Tuple *second;
-        if (first && first->kind == KIND_PAS) {
+        Tuple *second = 0;
+        if (first && Read_kind(first) == KIND_PAS)
             first = 0;
-            second = 0;
-        } else {
+        else
             second = first ? first->next : 0;
-        }
         int alignment, other;
         if (first && second) {
             Tuple *value = DefinedBy(first);
@@ -264,7 +294,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
             other = b < 8 ? b : 8;
         } else {
             alignment = AlignmentOf(leaf);
-            other = AlignmentOf(Read_next(leaf));
+            other = AlignmentOfNext(leaf);
         }
         if (alignment >= other)
             alignment = other;
@@ -319,7 +349,9 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         Tuple::Remove(call, 0);
         WvmMakeCall(0x61b, g_103fa118, address, 0xc, NewCallDescr(signature, name));
         WvmMakeUnary(0x6a4, g_103fa118, DefinedBy(list));
-        break;
+        if (!t->dst)
+            WvmMakeInstr(0x671, g_103f99c4);            // the value is not used
+        return;
     }
     case 0xdd: {                                        // va_start
         WvmLoOperand(func, t->src);
@@ -390,9 +422,9 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
                 && Read_kind(Read_definition(address->sym)) == KIND_INTRINSIC) {
             Tuple *intrinsic = Read_definition(address->sym);
             if (Read_intrinNum(intrinsic) == 0xba6) {
-                tagSYMBOL *first = DefinedBy(intrinsic->src->next)->sym->symbol;
-                tagSYMBOL *second = DefinedBy(t->src->next)->sym->symbol;
-                if (WvmMatchFieldType(first, second)) {
+                Tuple *first = DefinedBy(intrinsic->src->next);
+                Tuple *second = DefinedBy(t->src->next);
+                if (WvmMatchFieldType(first->sym->symbol, second->sym->symbol)) {
                     WvmLoOperand(func, intrinsic->src);
                     Tuple *field = Read_definition(intrinsic->src->next->sym);
                     if (IsVolatile(t, intrinsic->src))
@@ -401,11 +433,11 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
                     break;
                 }
             } else if (Read_intrinNum(intrinsic) == 0xba7) {
-                tagSYMBOL *first = DefinedBy(intrinsic->src->next->next)->sym->symbol;
-                tagSYMBOL *second = DefinedBy(t->src->next)->sym->symbol;
-                if (WvmMatchFieldType(first, second)) {
+                Tuple *first = DefinedBy(intrinsic->src->next->next);
+                Tuple *second = DefinedBy(t->src->next);
+                if (WvmMatchFieldType(first->sym->symbol, second->sym->symbol)) {
                     WvmLoOperand(func, address);
-                    TLSSTATE *state = &tls_8;
+                    TLSSTATE *state = &tls_0.state;
                     __assume(state != 0);
                     Tuple *last = state->position->prev;
                     last->opcode = MapOpcode(0x683);
@@ -413,15 +445,15 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
                 }
             }
         } else if (kind == 3 && !WvmSymRequiresIndir(address->sym)) {
-            unsigned char same = 0;
             tagSYMBOL *symbol = address->sym->base->symbol;
+            unsigned char same = 0;
             if (symbol && (symbol->flags & 0x2000000)
                     && WvmCorsigsAreSame(symbol->signature, WvmGetTypeSigIntrinsic(t, 0)))
                 same = 1;
             tagSYM *base = address->sym->base;
+            TupleType own = t->type;
             TupleType whole = base->type();
             TupleType variable(whole.BaseType(), whole.Size(), TFA_DEFAULT);
-            TupleType own = t->type;
             TupleType type(own.BaseType(), own.Size(), TFA_DEFAULT);
             if (same && (variable.bits == type.bits || WvmTypeIsSmallMbEquivBase(type, base))) {
                 Tuple::ChangeToExtract(address);
