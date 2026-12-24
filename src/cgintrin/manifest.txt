@@ -67,3 +67,4 @@ cgintrin/initializers_lane10.cpp  sub_10296cf0  10296cf0
 cgintrin/initializers_lane10.cpp  sub_10296d00  10296d00
 cgintrin/initializers_lane10.cpp  sub_10296d10  10296d10
 cgintrin/initializers_lane11.cpp  sub_10296d20  10296d20
+cgintrin/initializers.cpp  sub_10296d30  10296d30
