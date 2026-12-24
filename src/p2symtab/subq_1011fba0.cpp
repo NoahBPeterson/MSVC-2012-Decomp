@@ -1,4 +1,4 @@
-// build: /O2 /EHs-c-
+// build: ltcg /O2 /EHs-c-
 // The symbol lookup by key in a given table. In the global table of a whole-program build a key is one of a module's
 // own keys, which its map translates to a key of the whole program.
 #include "symtab.h"
@@ -57,8 +57,18 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<unsigned long> L2Key;
 extern int g_103e81b8;      // resolved entries keep the symbol
-tagSYMBOL *ModL2SymLook(unsigned long);
 tagSYMBOL *symlook(unsigned long key, tagMOD *module);
+
+extern tagSYMBOL *L2Symtab[];
+// ModL2SymLook (mod.obj) with its body: the original keeps a value in edx over the call, as the link knows that the
+// function leaves edx alone.
+__declspec(noinline) tagSYMBOL *ModL2SymLook(unsigned long key)
+{
+    tagSYMBOL *symbol = L2Symtab[(key ^ (key >> 16)) & 0x3fff];
+    while (symbol && symbol->hash != key)
+        symbol = symbol->next;
+    return symbol;
+}
 
 // An entry of a module's map from its own keys to the keys of the whole program. The top bit of the key says that
 // the entry holds the symbol itself.
@@ -104,7 +114,7 @@ static __forceinline tagSSRMAP *FindEntry(unsigned long key, tagMOD *module)
     return entry;
 }
 
-// @ 0x1011fba0 open 77% other: the source is whole; without the profile c2 orders the blocks, picks the registers and aligns the frame otherwise
+// @ 0x1011fba0 open 77% regalloc: the source is whole; with frame align on and branch counts for it and its inlined helpers every block agrees, but the original loads isGlobal into esi again at three joins and has the stack slots in another order
 tagSYMBOL *symtablook(tagMOD *module, tagSYMTAB *table, unsigned long key)
 {
     int isGlobal;
@@ -148,4 +158,10 @@ tagSYMBOL *symtablook(tagMOD *module, tagSYMTAB *table, unsigned long key)
     if (!isGlobal)
         result = symtablook(module, &Symtab0, key);
     return result;
+}
+
+// A caller with another table, or the link would take the table of the call above for a constant.
+tagSYMBOL *symlooklocal(tagSYMTAB *table, unsigned long key, tagMOD *module)
+{
+    return symtablook(module, table, key);
 }
