@@ -72,10 +72,10 @@ public:
     static Tuple *CopyUniqueList(Tuple *list, Tuple **tail);
     static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
     static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *src, Tuple *dst, TupleInsert insert,
+    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, TupleInsert insert,
                             Tuple *where);
     static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, TupleInsert insert, Tuple *where);
-    static Tuple *MakeMbUnary(unsigned long opcode, TupleType type, Tuple *src, Tuple *dst, Tuple *size,
+    static Tuple *MakeMbUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, Tuple *size,
                               TupleInsert insert, Tuple *where);
     static Tuple *MakeTmpReg(TupleType type);
     static Tuple *MakePragma(unsigned long opcode);
