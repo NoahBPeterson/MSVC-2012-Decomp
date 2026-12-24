@@ -1,6 +1,9 @@
 // Min/max statement creation in the vectoriser.
-// build: ltcg
+// build: ltcg /O2
 #include "vect.h"
+#include "accessors.h"
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 
 struct CmmSsaEntry {
     unsigned int count;             // 0x00
@@ -102,25 +105,83 @@ tagARC *__fastcall FgAddArc(tagFUNC *f, tagBLOCK *from, tagBLOCK *to);
 void __fastcall MscQuestionRemoveBranch(QuestionInfo &q);
 void __fastcall SduMoveTreeBefore(Tuple *a, Tuple *b);
 
-// Minimal local declarations for the Tuple static methods not in src/include/tuple.h
-// (Keep exact mangled names; declared separately via a helper class isn't possible if Tuple is included,
-// so forward-declare matching static-method signatures? Actually check src/include/tuple.h first.)
+// Read again at every use in the original.
+CHECKED_READ(outer)
+
+static __forceinline unsigned char KindOf(Tuple *leaf)
+{
+    unsigned char kind = leaf->kind;
+    __assume(leaf != 0);
+    return kind;
+}
+
+static __forceinline int IsSymLeaf(Tuple *leaf)
+{
+    int mask = (1 << leaf->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+struct CmmSym {
+    char pad[0x18];
+    Tuple *def;                     // 0x18
+};
+CHECKED_READ(sym)
+CHECKED_READ(def)
+static __forceinline Tuple *DefOf(Tuple *leaf) { return Read_def((CmmSym *)*(tagSYM *volatile *)&leaf->sym); }
+
 static __forceinline void CmmFreeTuple(Tuple *t)
 {
     t->prev->next = t->next;
     t->next->prev = t->prev;
     Tuple::Free(t);
 }
+static __forceinline void CmmFreeTuple2(Tuple *t)
+{
+    t->prev->next = t->next;
+    Tuple *prev = t->prev;
+    _ReadWriteBarrier();
+    t->next->prev = prev;
+    Tuple::Free(t);
+}
 
-// @ 0x101ea2a0 open 76% frame: whole body in ltcg; original aligns esp (and esp,-8 / sub esp,0x14) and keeps t and tmp in edi and esi
+static __forceinline CmmEdge *FindEdge(CmmBlock *from, CmmBlock *to)
+{
+    int num = to->num;
+    for (CmmEdge *e = from->succ; e; e = e->next)
+        if (e->target_num == num)
+            return e;
+    return 0;
+}
+
+static __forceinline CmmBlock *BlockOf(Tuple *t) { return *(CmmBlock **)((char *)t + 0x2c); }
+static __forceinline CmmBlock *TargetOf(Tuple *t) { return ((CmmLabelSym *)t->src->sym)->block; }
+static __forceinline CmmLoopInfo *LoopOf(Tuple *t)
+{
+    __assume(t != 0);
+    return (CmmLoopInfo *)t->field_3c;
+}
+static __forceinline CmmSubOwner *OwnerOf(Tuple *leaf)
+{
+    __assume(leaf != 0);
+    return (CmmSubOwner *)leaf->prev;
+}
+static __forceinline CmmListsPair *PairOf(Tuple *leaf)
+{
+    CmmSubOwner *owner = OwnerOf(leaf);
+    return owner ? owner->pair : 0;
+}
+
+// @ 0x101ea2a0 open 92% regalloc: with frame align on, Remove dead=1 and 13 reg/prio lines four things are left: the copy "mov eax, edx" before the second read of the leaf's symbol, q reloaded into eax and then ebx (ours: ebx at once), and the order of two blocks; order lines change nothing
 void __fastcall VECT_CreateMinMaxStmt(Tuple *t, QuestionInfo &q, unsigned long op, Tuple *loopTuple)
 {
     Tuple *src1 = Tuple::UnlinkSrc(t, t->src);
     Tuple *src2 = Tuple::UnlinkSrc(t, t->src);
     Tuple *tmp = Tuple::MakeTmpBinary(op, t->type, src1, src2, Tuple::InsertBefore, t);
-    *(void **)((char *)tmp + 0x2c) = *(void **)((char *)t + 0x2c);
-
+    void *block = *(void **)((char *)t + 0x2c);
     Tuple *dstStmt = q.field_14;
+    *(void **)((char *)tmp + 0x2c) = block;
     Tuple::Unlink(dstStmt);
     dstStmt->next = tmp->next;
     tmp->next = dstStmt;
@@ -130,13 +191,10 @@ void __fastcall VECT_CreateMinMaxStmt(Tuple *t, QuestionInfo &q, unsigned long o
     Tuple::ReplaceSrc(dstStmt, dstStmt->src, tmp->dst);
 
     Tuple *dstLeaf = dstStmt->dst;
-    if (dstLeaf->kind == 6) {
+    if (KindOf(dstLeaf) == 6) {
         Tuple *sub = dstLeaf->src;
-        if ((1 << sub->kind) & 6) {
-            Tuple *def = *(Tuple **)((char *)sub->sym + 0x18);
-            if (def)
-                SduMoveTreeBefore(dstStmt, def);
-        }
+        if (IsSymLeaf(sub) && DefOf(sub))
+            SduMoveTreeBefore(dstStmt, DefOf(sub));
     }
 
     Tuple *u = q.field_18;
@@ -144,28 +202,23 @@ void __fastcall VECT_CreateMinMaxStmt(Tuple *t, QuestionInfo &q, unsigned long o
         Tuple *ud = u->dst;
         Tuple *dd = dstStmt->dst;
         if (ud->kind == 6) {
-            CmmSubOwner *owner = (CmmSubOwner *)ud->prev;
-            if (owner && owner->pair) {
-                for (CmmChainNodeA *n = owner->pair->listA; n; n = n->next) {
+            if (CmmListsPair *pair = PairOf(ud)) {
+                for (CmmChainNodeA *n = pair->listA; n; n = n->next) {
                     if (n->flag_2c)
                         break;
                     n->flag_2c = 1;
                 }
             }
-            if (owner && owner->pair) {
-                for (CmmChainNodeB *n = owner->pair->listB; n; n = n->next) {
+            if (CmmListsPair *pair = PairOf(ud)) {
+                for (CmmChainNodeB *n = pair->listB; n; n = n->next) {
                     if (n->flag_2c)
                         break;
                     n->flag_2c = 1;
                 }
             }
-            Tuple *cur = loopTuple;
-            CmmLoopInfo *li = (CmmLoopInfo *)cur->field_3c;
-            while (li->outer) {
-                cur = li->outer;
-                li = (CmmLoopInfo *)cur->field_3c;
-            }
-            CmmListBucket *bkt = (CmmListBucket *)(li->data_a4 + 0x40);
+            while (Read_outer(LoopOf(loopTuple)))
+                loopTuple = Read_outer(LoopOf(loopTuple));
+            CmmListBucket *bkt = (CmmListBucket *)(LoopOf(loopTuple)->data_a4 + 0x40);
             bool found = false;
             while (bkt->count && !found) {
                 CmmListNode *prev = 0;
@@ -182,13 +235,14 @@ void __fastcall VECT_CreateMinMaxStmt(Tuple *t, QuestionInfo &q, unsigned long o
                 bkt++;
             }
         } else if (ud->kind == 2 && (dd->field_14 & 3)) {
-            unsigned int idx = dd->field_14 >> 2;
-            CmmSsaEntry *ent = &cmm_tls.ssa_114cc[idx];
-            Tuple *def = ent->count > 0 ? ent->first->def : tmp;
+            CmmSsaEntry *ent = &cmm_tls.ssa_114cc[(unsigned)dd->field_14 >> 2];
+            Tuple *def;                 // the original leaves it unset too when there is no entry
+            if (ent->count > 0)
+                def = ent->first->def;
             Tuple::ReplaceDst(dstStmt, dd, Tuple::UnlinkDst(def, def->dst));
             dstStmt->dst->prev = dstStmt;
             Tuple::Remove(def, 0);
-            CmmFreeTuple(t);
+            CmmFreeTuple2(t);
         }
     }
 
@@ -196,23 +250,12 @@ void __fastcall VECT_CreateMinMaxStmt(Tuple *t, QuestionInfo &q, unsigned long o
     tmp->field_28 = q0->field_28;
     q0->field_28 = 0;
     if (q0->kind == 0x11) {
-        CmmBlock *blk = *(CmmBlock **)((char *)q0 + 0x2c);
-        CmmBlock *tgt = ((CmmLabelSym *)q0->src->sym)->block;
-        int tgtNum = tgt->num;
-        CmmEdge *e = blk->succ;
-        while (e && e->target_num != tgtNum)
-            e = e->next;
-        GrDeleteEdge((tagGRAPH *)cmm_tls.dccc->graph, (tagGRAPHEDGE *)e);
+        GrDeleteEdge((tagGRAPH *)cmm_tls.dccc->graph, (tagGRAPHEDGE *)FindEdge(BlockOf(q0), TargetOf(q0)));
         Tuple *q4 = *(Tuple **)(q.field_0 + 4);
         if (q4) {
-            CmmBlock *blk2 = *(CmmBlock **)((char *)q4 + 0x2c);
-            CmmBlock *tgt2 = ((CmmLabelSym *)q4->src->sym)->block;
-            int tgtNum2 = tgt2->num;
-            CmmEdge *e2 = blk2->succ;
-            while (e2 && e2->target_num != tgtNum2)
-                e2 = e2->next;
-            GrDeleteEdge((tagGRAPH *)cmm_tls.dccc->graph, (tagGRAPHEDGE *)e2);
-            FgAddArc((tagFUNC *)cmm_tls.dccc, (tagBLOCK *)blk2, (tagBLOCK *)blk2->next);
+            CmmBlock *from = BlockOf(q4);
+            GrDeleteEdge((tagGRAPH *)cmm_tls.dccc->graph, (tagGRAPHEDGE *)FindEdge(from, TargetOf(q4)));
+            FgAddArc((tagFUNC *)cmm_tls.dccc, (tagBLOCK *)from, (tagBLOCK *)from->next);
         }
         MscQuestionRemoveBranch(q);
     } else {

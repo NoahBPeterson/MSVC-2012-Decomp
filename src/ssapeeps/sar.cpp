@@ -2,7 +2,7 @@
 #include <stddef.h>
 
 struct tagSYM;
-extern const unsigned char RegAttrib[];
+extern const unsigned long RegAttrib[];
 
 extern __declspec(thread) int tls_dd08;
 extern __declspec(thread) unsigned char *tls_113f4;
@@ -46,7 +46,7 @@ public:
     unsigned char field_25;         // 0x25
     unsigned char field_26;         // 0x26
     unsigned char field_27;         // 0x27
-    union { SsaRegister *reg; struct { int field_28; int field_2c; }; }; // 0x28, 0x2c
+    union { SsaRegister *reg; __int64 immediate; struct { int field_28; int field_2c; }; };
     Tuple *src;                     // 0x30
     Tuple *dst;                     // 0x34
 
@@ -62,12 +62,12 @@ Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **def);
 void __fastcall SsaRemoveAllUses(Tuple *t);
 void __fastcall SsaAddAllUses(Tuple *t);
 Tuple *__fastcall ItfUseOrDefInRange(Tuple *a, Tuple *b, Tuple *c);
-unsigned __fastcall MapOpcode(unsigned op);
+unsigned long __fastcall MapOpcode(unsigned long op);
 
-// @ 0x101a85a0 open frame: the original uses a 0xc frame with three slots; this needs 0x10, and the cold blocks are laid out differently
+// @ 0x101a85a0 open 84% layout: the original puts the whole peephole after the TLS guard in a cold block
 int __fastcall PpSsaSar(Tuple *t, Tuple **out)
 {
-    if (!tls_dd08)
+    if (tls_dd08)
         return 0;
 
     int one = 1;
@@ -87,16 +87,10 @@ int __fastcall PpSsaSar(Tuple *t, Tuple **out)
     Tuple *next = src->next;
     if (next->kind != 7)
         return 0;
-    if (next->field_2c > 0)
-        return 0;
-    if (next->field_2c < 0)
-        return 0;
-    if (next->field_28 < 0)
-        return 0;
-    union { int high; Tuple *dummy; };
-    high = next->field_2c;
     unsigned short tt = (unsigned short)t->type;
-    if (next->field_28 != (int)((tt & 0xfff) * 8 - 1) || high != 0)
+    if (next->immediate < 0)
+        return 0;
+    if (next->immediate != (tt & 0xfff) * 8 - 1)
         return 0;
 
     Tuple *interf = Tuple::FindDstRegInterf(t, (tagSYM *)(tls_113f4 + 0x89e4));
@@ -104,20 +98,21 @@ int __fastcall PpSsaSar(Tuple *t, Tuple **out)
         return 0;
 
     unsigned char kind = src->kind;
-    if (((one << src->kind) & 6) == 0) {
-        if (((one << src->kind) & 0x60) == 0)
+    if (((1u << (src->kind & 31)) & 6) == 0) {
+        if (((1u << (src->kind & 31)) & 0x60) == 0)
             return 0;
     }
     if (kind == one) {
         SsaRegister *sr = src->reg;
         if (sr && sr->opcode == kind) {
-            if (RegAttrib[sr->number * 4] & 4)
+            if (RegAttrib[sr->number] & 4)
                 return 0;
         }
     }
     if (!src->prev)
         return 0;
 
+    Tuple *dummy;
     Tuple *def = PpSsaFindDef(src, &dummy);
     if (!def)
         return 0;
@@ -128,14 +123,10 @@ int __fastcall PpSsaSar(Tuple *t, Tuple **out)
         return 0;
     if ((((unsigned short)def->type ^ tt) & 0xfff) != 0)
         return 0;
-    if (((unsigned)defNext->field_28 | (unsigned)defNext->field_2c) == 0)
+    if (!defNext->immediate)
         return 0;
-    int dt = (int)((unsigned short)def->type & 0xfff) * 8;
-    if (defNext->field_2c > dt)
-        return 0;
-    if (defNext->field_2c < dt)
-        return 0;
-    if ((unsigned)defNext->field_28 >= (unsigned)dt)
+    int dt = ((unsigned short)def->type & 0xfff) * 8;
+    if (defNext->immediate >= dt)
         return 0;
     if (def->field_2c != t->field_2c)
         return 0;
@@ -149,11 +140,8 @@ int __fastcall PpSsaSar(Tuple *t, Tuple **out)
         return 0;
 
     def->opcode = MapOpcode(0x28a);
-    Tuple *defSrcNext = def->src->next;
-    __int64 cur = *(__int64 *)&defSrcNext->field_28;
-    __int64 delta = (__int64)((tt & 0xfff) * 8) - cur;
-    *(int *)&defSrcNext->field_28 = (int)delta;
-    defSrcNext->field_2c = (int)(delta >> 32);
+    Tuple *shift = def->src->next;
+    shift->immediate = ((t->type & 0xfff) * 8) - (unsigned __int64)shift->immediate;
 
     SsaRemoveAllUses(t);
     t->opcode = MapOpcode(0x21b);

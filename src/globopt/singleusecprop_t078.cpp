@@ -10,7 +10,7 @@ extern __declspec(thread) unsigned tls_ec48;
 extern __declspec(thread) PasWord *tls_ec1c;
 extern __declspec(thread) tagGOPTLIST **tls_ebf0;
 
-// @ 0x1010da20 open 79% layout: the empty group and completed list share an exit in this build. The original gives the empty group a separate tail
+// @ 0x1010da20 forced 0,2,3,4,8,12,13,14,15,16,17,9,10,11~,5,7,1,6
 void __fastcall GoptSingleUseCpropAliasRefIndex(unsigned index)
 {
     // The remap path reads the PAS limit again for the subtraction.
@@ -24,8 +24,8 @@ void __fastcall GoptSingleUseCpropAliasRefIndex(unsigned index)
             group = node;
             node = ((PasGroup *)sym)->members;
             if (!node) {
+                // The group stays set here in the original too: at the end of the list its rest is visited again.
                 node = group->next;
-                group = 0;
                 continue;
             }
             sym = node->sym;

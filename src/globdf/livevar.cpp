@@ -1,201 +1,212 @@
-// Global data-flow: a forward walk over the blocks of a region, rebuilding
-// the four per-block live/dead bit vectors from the tuples in each block.
-// Reconstructed from the disassembly of 17.00.61030 (globdf.obj).
-#include "gdf.h"
+// build: /Ot
+// Backward liveness scan over each block, followed by region propagation.
+#include "tuple.h"
 
-#pragma pack(push, 1)
-struct tagBLOCK {
-    unsigned field_0;
-    void *field_4;            // the block after this one in the region walk
-    void *field_8;
-    void *field_c;
-    void *field_10;
-    void *field_14;
-    void *field_18;
-    void *field_1c;           // the tuple at which the walk through this block stops
-    Tuple *first;             // +0x20
-    tagBV *bv_24;
-    tagBV *bv_28;
-    tagBV *bv_2c;
-    tagBV *bv_30;
-    tagBV *bv_34;
-    tagBV *bv_38;
-    tagBV *bv_3c;
-    tagBV *bv_40;
-};
+typedef unsigned __int64 BitWord;
 
-struct tagSYM {
-    void *field_0;
-    tagSYM *next;             // +4
-    void *field_8;
-    unsigned char opcode;     // +0xc
-    unsigned char flags;      // +0xd
-    unsigned char field_e[0xb];
-    void *field_18;
-    void *field_1c;
-    unsigned bitIndex;        // +0x20
-    void *sym_24;             // +0x24
-    unsigned char field_28[8];
-    void *sym_30;             // +0x30
-    void *sym_34;             // +0x34
-    unsigned short flags_3a;  // +0x3a
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned firstBit;
+    BitWord bits;
+    tagSBV *next;
 };
 #pragma pack(pop)
 
-// The compiler's global state lives in thread-local storage.  The offsets
-// below are the fields of that block used by this walk.
-extern __declspec(thread) unsigned char tls_0[0x12400];
-#define tls_liveIn   (*(tagBV **)(&tls_0[0xdd54]))
-#define tls_field58  (*(tagBV **)(&tls_0[0xdd58]))
-#define tls_field5c  (*(tagBV **)(&tls_0[0xdd5c]))
-#define tls_field60  (*(tagBV **)(&tls_0[0xdd60]))
-#define tls_field74  (*(tagBV **)(&tls_0[0xdd74]))
-#define tls_de62     (tls_0[0xde62])
-#define tls_de65     (tls_0[0xde65])
-#define tls_123f4    (*(unsigned *)(&tls_0[0x123f4]))
-#define tls_slot(i)  (*(tagBV **)(&tls_0[0x450 + (int)(i) * 4]))
-#define tls_slot2(i) (*(tagBV **)(&tls_0[0x50c + (int)(i) * 4]))
+struct tagBV {
+    tagSBV *head;
+    signed char pool;
+};
 
-extern const unsigned long BIT_masks[];
-extern const unsigned long BIT_clear_masks[];
-extern const unsigned long g_100013b4[];
-extern const unsigned long g_100011b4[];
+void SbvCopy(tagBV *, tagBV *);
+void SbvFreeNode(tagBV *, tagSBV *);
 
-// @ 0x100d6bc0 open other: 828-byte build against the original's 1423 in the hot piece; the original inlines its bit-vector walking, reserves sub esp,0x34 with thirteen stack slots and keeps the region base in ebx, so every register and scheduling choice differs.
-void GdfLiveVariableAnalysis(tagBLOCK *a, tagBLOCK *b)
+struct tagSYM {
+    char pad_0[0xc];
+    tagSYM *base, *next;
+    int field_14;
+    void *definition;
+    int field_1c;
+    unsigned index;
+    int size, offset;
+};
+
+struct tagBLOCK {
+    int field_0;
+    tagBLOCK *next;
+    char pad_8[0x14];
+    Tuple *first, *end;
+    tagBV *live, *kill, *liveIn, *liveOut;
+    tagBV *aliasKill, *aliasLive, *deadIn, *deadOut;
+};
+
+void SbvFreeList(tagBV *);
+void SbvAnd(tagBV *, tagBV *);
+void SbvSetBit(tagBV *, unsigned long);
+void SbvClrBit(tagBV *, unsigned long);
+void GdfKillSym(tagSYM *);
+int GdfShouldIgnoreSymInAliveVarAnalysis(tagSYM *);
+int WvmIsMBSpecialOverlap(tagSYM *, tagSYM *);
+void GdfGenAliases(unsigned);
+void GdfCalcLiveDead(tagBLOCK *, tagBLOCK *);
+
+char *getmem(unsigned pool, unsigned bytes);
+
+struct VectorState {
+    char pad_0[0x450];
+    tagSBV *first[47];
+    tagSBV *last[47];
+    char pad_5c8[0xdd4c - 0x5c8];
+    tagBV *exitLive;
+    int field_dd50;
+    tagBV *live, *kill, *aliasKill, *aliasLive;
+    char pad_dd64[0xdd74 - 0xdd64];
+    tagBV *mask;
+    char pad_dd78[0xde62 - 0xdd78];
+    unsigned char skipFour, pad_de63[2], enableClass12;
+    char pad_de66[0x123f4 - 0xde66];
+    int checkSpecialOverlap;
+};
+extern __declspec(thread) VectorState tls_0;
+
+// The first node goes to the caller and the other nine replenish the pool.
+static __forceinline tagSBV *AllocateWord(tagBV *v)
 {
-    tagBLOCK *end = (tagBLOCK *)a->field_4;
-    if (b == end) {
-        GdfCalcLiveDead(a, b);
-        return;
+    int pool = v->pool;
+    tagSBV *word = tls_0.first[pool];
+    if (word)
+        tls_0.first[pool] = word->next;
+    else {
+        word = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
+        tagSBV *last = word + 9;
+        tls_0.first[pool] = word + 1;
+        for (tagSBV *p = word + 1; p < last; ++p)
+            p->next = p + 1;
+        tls_0.last[pool] = last;
+        last->next = 0;
     }
+    word->next = 0;
+    word->bits = 0;
+    return word;
+}
 
-    for (tagBLOCK *block = b; block != end; block = (tagBLOCK *)block->field_4) {
-        tls_liveIn  = block->bv_24;
-        tls_field58 = block->bv_28;
-        tls_field5c = block->bv_34;
-        tls_field60 = block->bv_38;
-        SbvFreeList(tls_liveIn);
-        SbvFreeList(tls_field58);
-        SbvFreeList(tls_field5c);
-        SbvFreeList(tls_field60);
-        SbvFreeList(block->bv_2c);
-        SbvFreeList(block->bv_30);
-        SbvFreeList(block->bv_3c);
-        SbvFreeList(block->bv_40);
+extern const BitWord BIT_masks[];
+extern const BitWord BIT_clear_masks[];
 
-        if (!block->field_0)
+static __forceinline tagSBV *FindWord(tagBV *v, unsigned base)
+{
+    for (tagSBV *word = v->head; word; word = word->next) {
+        if (word->firstBit < base)
             continue;
+        if (word->firstBit == base)
+            return word;
+        break;
+    }
+    return 0;
+}
 
-        Tuple *t = block->first ? block->first->prev : 0;
-        Tuple *stop = (Tuple *)block->field_1c;
-        while (t != stop) {
-            int nextTuple = 0;
+static __forceinline void SetBit(tagBV *v, unsigned index)
+{
+    unsigned base = index & ~63u;
+    tagSBV **link = &v->head;
+    tagSBV *word = *link;
+    while (word && word->firstBit < base) {
+        link = &word->next;
+        word = *link;
+    }
+    if (!word || word->firstBit != base) {
+        word = AllocateWord(v);
+        word->firstBit = base;
+        word->next = *link;
+        *link = word;
+    }
+    word->bits |= BIT_masks[index & 63];
+}
 
-            if ((t->flags & 1) && t->opcode != 0x529) {
-                unsigned char special = ((unsigned char *)&t->field_24)[1];
+static __forceinline void ClearBit(tagBV *v, unsigned index)
+{
+    tagSBV *word = FindWord(v, index & ~63u);
+    if (word) {
+        word->bits &= BIT_clear_masks[index & 63];
+        if (!word->bits)
+            SbvFreeNode(v, word);
+    }
+}
 
-                if (tls_de62) {
-                    // rare profile block: opcode 4 is just skipped, anything
-                    // else goes through the common path below.
-                    if (special == 4)
-                        nextTuple = 1;
-                }
-                if (!nextTuple && special != 1 && special != 2) {
-                    if (special == 0x12) {
-                        // WvmIsMBSpecialOverlap path.
-                        tagSYM *s = (tagSYM *)t->dst;
-                        if (s && WvmIsMBSpecialOverlap((tagSYM *)t->src, s)) {
-                            SbvSetBit(tls_liveIn, (unsigned long)s->bitIndex);
-                            SbvClrBit(tls_field58, (unsigned long)s->bitIndex);
-                        }
-                    } else {
-                        // first symbol list: kill symbols whose def is dead.
-                        tagSYM *s = (tagSYM *)t->dst;
-                        while (s) {
-                            unsigned op = (unsigned)s->opcode - 1;
-                            if (op <= 1 && (((1u << s->opcode) & 6) != 0)) {
-                                void *def = s->sym_24;
-                                if (!def || !*((unsigned char *)def + 0x18)) {
-                                    GdfKillSym(s);
-                                    s = s->next;
-                                    continue;
-                                }
-                            }
-                            // switch on the opcode: update one of the four
-                            // bit vectors, adding or clearing a bit.
-                            unsigned char kind = s->opcode;
-                            switch (kind) {
-                            case 0:
-                            case 1:
-                                if (((1u << kind) & 6) != 0) {
-                                    tagSBV *node = SbvGetOrAddNode(tls_liveIn, s->bitIndex);
-                                    unsigned ix = s->bitIndex & 0x3f;
-                                    *(unsigned *)((char *)node + 4) |= BIT_masks[ix];
-                                    *(unsigned *)((char *)node + 8) |= g_100013b4[ix];
-                                }
-                                break;
-                            case 2: {
-                                int idx = *(signed char *)((char *)tls_0 + 4);
-                                tagBV *src = tls_slot(idx);
-                                if (src) {
-                                    tagSBV *from = SbvAlloc(src);
-                                    tls_slot(idx) = (tagBV *)from;
-                                    tls_slot2(idx) = (tagBV *)((char *)from + 0x90);
-                                }
-                                SbvCopy(tls_liveIn, tls_field74);
-                                break;
-                            }
-                            case 3: {
-                                int idx = *(signed char *)((char *)tls_0 + 4);
-                                tagBV *src = tls_slot(idx);
-                                if (src) {
-                                    tagSBV *from = SbvAlloc(src);
-                                    tls_slot(idx) = (tagBV *)from;
-                                    tls_slot2(idx) = (tagBV *)((char *)from + 0x90);
-                                }
-                                SbvCopy(tls_field58, tls_field74);
-                                break;
-                            }
-                            case 4:
-                                GdfGenAliases(0);
-                                break;
-                            case 5:
-                                SbvFreeNode(tls_liveIn);
-                                break;
-                            case 6:
-                                SbvFreeNode(tls_field58);
-                                break;
-                            default:
-                                break;
-                            }
+static __forceinline bool HasDefinition(Tuple *op)
+{
+    return ((1u << (op->kind & 31)) & 6) && op->sym->definition;
+}
 
-                            // second symbol list: test and update live/dead.
-                            tagSYM *u = (tagSYM *)t->src;
-                            while (u) {
-                                if (!GdfShouldIgnoreSymInAliveVarAnalysis(u)) {
-                                    unsigned long bit = u->bitIndex;
-                                    unsigned long base = bit & ~0x3fu;
-                                    tagSBV *node = SbvGetOrAddNode(tls_liveIn, bit);
-                                    unsigned long shift = bit & 0x3f;
-                                    *(unsigned *)((char *)node + 4) |= BIT_masks[shift];
-                                    *(unsigned *)((char *)node + 8) |= g_100013b4[shift];
-                                    tagSBV *other = SbvAlloc(tls_field58);
-                                    *(unsigned *)((char *)other + 4) &= BIT_clear_masks[shift];
-                                    *(unsigned *)((char *)other + 8) &= g_100011b4[shift];
-                                }
-                                u = u->next;
-                            }
-                            s = s->next;
-                        }
-                    }
+static __forceinline void MarkUse(tagSYM *sym)
+{
+    if (GdfShouldIgnoreSymInAliveVarAnalysis(sym))
+        return;
+    unsigned index = sym->index;
+    SetBit(tls_0.live, index);
+    ClearBit(tls_0.kill, index);
+    for (tagSYM *s = sym->base; s; s = s->next) {
+        if (s == sym || (s->offset < sym->offset + sym->size && sym->offset < s->offset + s->size)) {
+            ClearBit(tls_0.aliasKill, s->index);
+            SetBit(tls_0.aliasLive, s->index);
+        }
+        if (tls_0.checkSpecialOverlap && WvmIsMBSpecialOverlap(s, sym)) {
+            SbvSetBit(tls_0.live, index);
+            SbvClrBit(tls_0.kill, index);
+        }
+    }
+}
+
+// @ 0x100d6bc0 open 86% regalloc: /Ot recovers the 0x34 frame, but the backward tuple cursor and sparse allocation paths still spill differently
+void GdfLiveVariableAnalysis(tagBLOCK *region, tagBLOCK *start)
+{
+    tagBLOCK *end = region->next;
+    for (tagBLOCK *b = start; b != end; b = b->next) {
+        tls_0.live = b->live;
+        tls_0.kill = b->kill;
+        tls_0.aliasKill = b->aliasKill;
+        tls_0.aliasLive = b->aliasLive;
+        SbvFreeList(tls_0.live);
+        SbvFreeList(tls_0.kill);
+        SbvFreeList(tls_0.aliasKill);
+        SbvFreeList(tls_0.aliasLive);
+        SbvFreeList(b->liveIn);
+        SbvFreeList(b->liveOut);
+        SbvFreeList(b->deadIn);
+        SbvFreeList(b->deadOut);
+        if (!b->field_0)
+            SbvCopy(b->liveOut, tls_0.exitLive);
+
+        for (Tuple *t = b->end->prev; t != b->first; t = t->prev) {
+            if (!(t->flags & TUPLE_IS_INSTR) || t->opcode == 0x529)
+                continue;
+            unsigned char kind = (unsigned char)(t->field_24 >> 8);
+            if ((tls_0.skipFour && kind == 4) || kind == 1 || kind == 2 ||
+                (kind == 0x12 && !tls_0.enableClass12))
+                continue;
+
+            for (Tuple *dst = t->dst; dst; dst = dst->next) {
+                if ((dst->kind == 1 || dst->kind == 2) && !HasDefinition(dst))
+                    GdfKillSym(dst->sym);
+            }
+            for (Tuple *src = t->src; src; src = src->next) {
+                // Only these kinds have live handlers in the compact dispatch table.
+                switch (src->kind) {
+                case 0:
+                case 1:
+                case 2:
+                    if (!HasDefinition(src))
+                        MarkUse(src->sym);
+                    break;
+                case 6:
+                    GdfGenAliases(src->field_28);
+                    break;
+                case KIND_PAS:
+                    GdfGenAliases(src->field_24);
+                    break;
                 }
             }
-
-            (void)nextTuple;
-            t = t->next;
         }
-        SbvAnd(tls_field5c, tls_field74);
+        SbvAnd(tls_0.aliasKill, tls_0.mask);
     }
-    GdfCalcLiveDead(a, b);
+    GdfCalcLiveDead(region, start);
 }
