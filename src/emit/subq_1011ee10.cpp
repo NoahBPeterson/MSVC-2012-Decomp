@@ -1,6 +1,8 @@
 // build: ltcg
 // Writes one list of initializer records (`initil`) into the segment of the symbol they belong to, through the record
 // writer of the object format in use (emit.obj).
+#include <intrin.h>
+
 class ValidateNoWorkerWrite {
 };
 template<class T, class V> class AccessControlled {
@@ -106,6 +108,13 @@ static __forceinline unsigned IsImport(const tagSYMBOL *symbol)
     return value;
 }
 
+static __forceinline int StorageOf(const tagSYMBOL *symbol)
+{
+    int value = symbol->storage;
+    __assume(value < 256);
+    return value;
+}
+
 static __forceinline unsigned IsPerAppDomain(const tagSYMBOL *symbol)
 {
     unsigned value = symbol->perAppDomain;
@@ -118,14 +127,15 @@ static __forceinline tagSYMBOL *CurrentFunction()
     return *(tagSYMBOL *volatile *)&tls_0.state.function;
 }
 
-// @ 0x1011ee10 open 75%
+#pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
+// @ 0x1011ee10 open 84%
 void obj_initializer(initil *first)
 {
     int isBss = 0;
     tagSYMBOL *symbol = first->symbol;
     if (!symbol)
         symbol = symlook(first->key, CurrentCompiland());
-    if (symbol && (symbol->storage == 1 || symbol->storage == 4) && IsImport(symbol))
+    if (symbol && (StorageOf(symbol) == 1 || StorageOf(symbol) == 4) && IsImport(symbol))
         symbol = get_nonimport(symbol);
 
     tagSYMBOL *segment;
@@ -144,65 +154,66 @@ void obj_initializer(initil *first)
 
     int position = segment ? segment->position : 0;
     for (initil *t = first; t; t = t->next) {
-        switch (t->kind) {
-        case INIT_SYMBOL:
-        case INIT_BSS:
-            if (segment)
-                segment->position = t->offset + symbol->position;
-            break;
-
-        case INIT_CODE:
-            break;
-
-        default:
+        int kind = t->kind;
+        if ((kind < INIT_CODE && kind > INIT_SYMBOL) ||
+            (kind != INIT_SYMBOL && kind != INIT_CODE && kind != INIT_BSS)) {
             tagMOD *compiland = tls_0.state.compiland;
             if (symbol && symbol->module)
                 tls_0.state.compiland = symbol->module;
             if (segment) {
-                int count = 0;
-                initil *last;
-                if (!isBss && ((tls_0.state.compiland->flags & 2) || FWvmAmbientManaged)) {
-                    // The addresses of managed functions that follow each other share one relocation.
-                    for (initil *p = t; p; p = p->next) {
-                        if (p->kind != INIT_ADDRESS_1A && p->kind != INIT_TOKEN && p->kind != INIT_ADDRESS)
-                            break;
-                        tagSYMBOL *target = EmitGetSsrFromKey(p->target);
-                        if (target->storage != 4 || !(target->flags & SYMBOL_MANAGED))
-                            break;
-                        ++count;
-                        if (count & 0xffff0000) {
-                            --count;
+                do {
+                    initil *p;
+                    if (!isBss && (p = t, (tls_0.state.compiland->flags & 2) || FWvmAmbientManaged)) {
+                        // The addresses of managed functions that follow each other share one relocation.
+                        int count = 0;
+                        initil *last;
+                        for (; p; p = p->next) {
+                            if (p->kind != INIT_ADDRESS_1A && p->kind != INIT_TOKEN && p->kind != INIT_ADDRESS)
+                                break;
+                            tagSYMBOL *target = EmitGetSsrFromKey(p->target);
+                            if (target->storage != 4 || !(target->flags & SYMBOL_MANAGED))
+                                break;
+                            ++count;
+                            if (count & 0xffff0000) {
+                                --count;
+                                break;
+                            }
+                            last = p;
+                        }
+                        if (count) {
+                            unsigned how;
+                            if (CurrentFunction() && IsPerAppDomain(CurrentFunction()) && t->kind != INIT_TOKEN) {
+                                if (InitialAppDomain)
+                                    how = 4, _ReadWriteBarrier();     // keeps c2 from computing it without a branch
+                                else
+                                    how = 8;
+                            } else {
+                                how = 0;
+                            }
+                            if (t->kind == INIT_TOKEN) {
+                                if (!(symbol->flags & SYMBOL_NO_TOKEN))
+                                    pob_tokenfuncptrreloc(segment, symbol, count, 0);
+                            } else {
+                                pob_funcptrreloc(segment, symbol, count, how);
+                            }
+                            do {
+                                int start = segment->position;
+                                --count;
+                                segment->position = start + pob_initrec(t, symbol, segment, 0);
+                                t = t->next;
+                            } while (count);
+                            t = last;
                             break;
                         }
-                        last = p;
                     }
-                }
-                if (count) {
-                    unsigned how;
-                    if (CurrentFunction() && IsPerAppDomain(CurrentFunction()) && t->kind != INIT_TOKEN)
-                        how = InitialAppDomain ? 4 : 8;
-                    else
-                        how = 0;
-                    if (t->kind == INIT_TOKEN) {
-                        if (!(symbol->flags & SYMBOL_NO_TOKEN))
-                            pob_tokenfuncptrreloc(segment, symbol, count, 0);
-                    } else {
-                        pob_funcptrreloc(segment, symbol, count, how);
-                    }
-                    do {
-                        int start = segment->position;
-                        --count;
-                        segment->position = start + pob_initrec(t, symbol, segment, 0);
-                        t = t->next;
-                    } while (count);
-                    t = last;
-                } else {
                     int start = segment->position;
                     segment->position = start + pob_initrec(t, symbol, segment, isBss);
-                }
+                } while (0);
             }
             tls_0.state.compiland = compiland;
-            break;
+        } else if (kind != INIT_CODE) {
+            if (segment)
+                segment->position = t->offset + symbol->position;
         }
     }
 
@@ -210,3 +221,4 @@ void obj_initializer(initil *first)
         segment->position = position;
     first->written = 1;
 }
+#pragma optimize("", on)
