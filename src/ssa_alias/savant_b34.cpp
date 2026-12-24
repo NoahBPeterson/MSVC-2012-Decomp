@@ -88,9 +88,12 @@ static __forceinline int KindIn(unsigned char kind, int kinds)
     return mask;
 }
 
-// @ 0x10084820 open 89% regalloc: with the kind mask's shift kept twice (cse L45#1, L45#2 off) and block, t, u, flag, max and func forced to the original's registers only the reload of flag differs: the original restores ebx on the two exits of the cold list walks, this build at the bottom of the tuple loop; it wants the profile's block counts
-void __fastcall SsaOptInitialize(tagFUNC *func, int *out1, int *out2, int flag)
+// @ 0x10084820 forced counts entry=1000 fill L15=1/10 L20=1/2 L32#2=9/1 L32#3=1/0 L38=1/0 L48#2=1/0 L50#1=1/0 L68=1/9 L24#1=1/10 L26=1/20 L27=1/10 L28=9/1 L24#2=2/1 L48#1=999/1 L62=20/1 L32#1=9999/1 L37=9999/1 L43=99/1 L44=1/1; cse L48#1 off; cse L48#2 off; reg block edi; reg t esi; reg u edx; reg v ebx; reg w ebx; reg flag ebx; reg max edx; reg func ebx; reg out2#1 ecx; reg out2#2 eax; prio max last
+void __fastcall SsaOptInitialize(tagFUNC *func, int *firstOut, int *secondOut, int flag)
 {
+    // __restrict: the original moves the accesses to *out2 past stores to the thread's block and to *out1.
+    int *__restrict out1 = firstOut;
+    int *__restrict out2 = secondOut;
     tls_0.field_114d4 = 0;
     tls_0.field_114d8 = 0;
     *out2 = 0;
@@ -119,14 +122,14 @@ void __fastcall SsaOptInitialize(tagFUNC *func, int *out1, int *out2, int flag)
                 SsaOptInitializeInstr(t, flag);
                 if (t->kind == 0x15 && t->opcode != 0x521 && t->opcode != 0x520 &&
                     t->opcode != 0x522 && t->opcode != 0x523) {
-                    for (Tuple *u = t->condSetterList; u; u = u->next)
-                        if (u->flags & 1)
-                            SsaOptInitializeInstr(u, flag);
+                    for (Tuple *v = t->condSetterList; v; v = v->next)
+                        if (v->flags & 1)
+                            SsaOptInitializeInstr(v, flag);
                 }
                 if (t->opcode == 0x58d) {
-                    for (Tuple *u = t->condSetterList; u; u = u->next)
-                        if (u->flags & 1)
-                            SsaOptInitializeInstr(u, flag);
+                    for (Tuple *w = t->condSetterList; w; w = w->next)
+                        if (w->flags & 1)
+                            SsaOptInitializeInstr(w, flag);
                 }
             }
             if (t->kind == 0x17) {

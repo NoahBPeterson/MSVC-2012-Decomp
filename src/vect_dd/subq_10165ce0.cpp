@@ -1,5 +1,7 @@
 // Build the coefficient list of a trapezoidal bound expression.
 #include "accessors.h"
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 CHECKED_READ(prev)
 CHECKED_READ(kind)
 CHECKED_READ(definition)
@@ -11,6 +13,7 @@ enum tagMEMPOOL { DefaultPool = 0, DependencePool = 0x21 };
 class TupleType {
 public:
     unsigned bits;
+    TupleType() {}
     TupleType(const TupleType &rhs) : bits(rhs.bits) {}
 };
 
@@ -66,31 +69,41 @@ class DataDependence {
 
 char *getmem(unsigned pool, unsigned size);
 
-static __forceinline int registerKind(unsigned char kind)
+static __forceinline int hasSymbol(unsigned char kind)
 {
-    // Keep the zero case separate so the compiler emits the repeated mask tests.
-    int mask = (1u << (kind & 31)) & 6;
+    int mask = (1 << kind) & 6;
     if (!mask)
         return 0;
     return mask;
 }
 
-static __forceinline Tuple *definition(Tuple *operand)
+static __forceinline Tuple *definition(Tuple *t) { return hasSymbol(Read_kind(t)) ? Read_definition(t->sym) : 0; }
+
+// The original loads the links again for each test, and the kind before it compares.
+static __forceinline unsigned char kindOf(Tuple *t) { unsigned char kind = t->kind; _ReadWriteBarrier(); return kind; }
+
+static __forceinline bool isIV(Tuple *t)
 {
-    return registerKind(Read_kind(operand)) ? Read_definition(operand->sym) : 0;
+    if (!hasSymbol(Read_kind(t)))
+        return false;
+    if (definition(t))
+        return false;
+    Tuple *link = t->prev;
+    if (!link)
+        return false;
+    if (!Read_prev(link))
+        return false;
+    if (kindOf(Read_prev(link)) != 0x1f)
+        return false;
+    if (link == Read_prev(link)->loopInfo->iv)
+        return true;
+    return false;
 }
 
-static __forceinline bool isIV(Tuple *operand)
-{
-    // Independently check the register and its definition before following the loop link.
-    if (!registerKind(Read_kind(operand)))
-        return false;
-    if (definition(operand))
-        return false;
-    Tuple *link = operand->prev;
-    return link && Read_prev(link) && Read_kind(Read_prev(link)) == 0x1f &&
-           Read_prev(link)->loopInfo->iv == link;
-}
+static __forceinline int signOf(unsigned char negative) { return (negative == 0) - 1; }
+// The original compares the sign in its stack slot here, although it has it in a register elsewhere.
+static __forceinline int isSet(unsigned char volatile *flag) { return *flag != 0; }
+static __forceinline TupleType typeOf(Tuple *t) { return t->type; }
 
 static __forceinline Coefficient *prepend(Coefficient **head)
 {
@@ -100,7 +113,7 @@ static __forceinline Coefficient *prepend(Coefficient **head)
     return node;
 }
 
-// @ 0x10165ce0 open 87% regalloc: sign state and the 64-bit accumulator have different lifetimes
+// @ 0x10165ce0 open 91% regalloc: the original aligns the frame, keeps the sign in bl and in a slot, and adds the 64-bit constant in memory
 unsigned char DataDependence::DD_TrapezoidalAnalysisBuildCoefficients(
     Tuple *t, unsigned char negative, Coefficient *base, Coefficient **head)
 {
@@ -115,7 +128,7 @@ unsigned char DataDependence::DD_TrapezoidalAnalysisBuildCoefficients(
         return 0;
     if (t->opcode == 0x52e) {
         Coefficient *node = prepend(head);
-        node->negative = negative ? 0xff : 0;
+        node->negative = signOf(negative);
         return DD_TrapezoidalAnalysisBuildCoefficientsMultiplicand(t, negative, node) && node->iv;
     }
 
@@ -129,35 +142,43 @@ unsigned char DataDependence::DD_TrapezoidalAnalysisBuildCoefficients(
             negative = !negative;
 
         unsigned char kind = src->kind;
-        if (registerKind(kind) && Read_definition(src->sym)) {
+        if (hasSymbol(kind) && Read_definition(src->sym)) {
             if (!DD_TrapezoidalAnalysisBuildCoefficients(Read_definition(src->sym), negative, base, head))
                 return 0;
             continue;
         }
         bool induction = isIV(src);
+        _ReadWriteBarrier();
         bool integer = kind == 7;
         if (induction) {
             Coefficient *node = prepend(head);
             node->iv = Tuple::Copy(src, DefaultPool);
-            node->negative = negative ? 0xff : 0;
+            node->negative = signOf(negative);
         } else if (integer) {
-            Tuple *prior = base->constant;
-            TupleType type = prior ? prior->type : src->type;
             // Fold constant operands modulo 2^64 and retain the type of the first constant.
-            unsigned __int64 value = prior ? prior->value : 0;
+            TupleType type;
+            unsigned __int64 value;
+            if (base->constant) {
+                type = typeOf(base->constant);
+                value = base->constant->value;
+            } else {
+                type = typeOf(src);
+                value = 0;
+            }
             if (negative)
                 value -= src->value;
             else
                 value += src->value;
             base->constant = Tuple::MakeIntConst(type, (__int64)value);
         } else {
-            unsigned long opcode = negative ? 0x52d : 0x52c;
-            if (base->expression) {
+                        if (base->expression) {
+                unsigned long opcode = 0x52c + isSet(&negative);
                 Tuple *left = Tuple::UseLeaf(base->expression->dst);
                 Tuple *expr = Tuple::MakeTmpBinary(opcode, src->type, left, Tuple::Copy(src, DefaultPool), 0, 0);
                 Tuple::InsertListAfter(base->expression, expr, 0);
                 base->expression = expr;
             } else {
+                unsigned long opcode = 0x52c + isSet(&negative);
                 base->expression = Tuple::MakeTmpBinary(opcode, src->type, Tuple::MakeIntConst(src->type, 0),
                                                         Tuple::Copy(src, DefaultPool), 0, 0);
             }
