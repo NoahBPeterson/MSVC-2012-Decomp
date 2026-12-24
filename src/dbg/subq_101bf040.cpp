@@ -1,4 +1,4 @@
-// @ 0x101bf040 open 100% regalloc: esi/edi saved late (shrinkwrap) and the empty allocator argument pushed as ebx where the original pushes ecx
+// @ 0x101bf040 forced frame align pad; conv ??$_Destroy_range@U?$_Wrap_alloc@V?$UTCPoolAllocator@$03V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@@@@std@@@std@@YIXPAV?$vector@KV?$UTCPoolAllocator@$03K@@@0@0AAU?$_Wrap_alloc@V?$UTCPoolAllocator@$03V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z dead=2
 // std::vector<std::vector<unsigned long, UTCPoolAllocator<4, unsigned long> >,
 //     UTCPoolAllocator<4, std::vector<unsigned long, UTCPoolAllocator<4, unsigned long> > > >::erase
 // from dbg.obj.

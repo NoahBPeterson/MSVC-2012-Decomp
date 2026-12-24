@@ -24,3 +24,19 @@ ltcg/support.cpp  ?LtcgObjtkFromSzSymbol@@YI_KPAD@Z  101d1920
 ltcg/support.cpp  ?LtcgRemoveFromDifferentSizeSymbolList@@YIXPAUtagSYMBOL@@@Z  101d1b90
 ltcg/support.cpp  ?LtcgResetPCHContainer@@YIXXZ  101d1bc0
 ltcg/support.cpp  ?LtcgSkipContrib@@YIXK@Z  101d1bf0
+ltcg/initializers_lane11.cpp  sub_10283f40  10283f40  /O2
+ltcg/initializers_lane11.cpp  sub_10283f50  10283f50  /O2
+ltcg/initializers_lane11.cpp  sub_10283f60  10283f60  /O2
+ltcg/initializers_lane11.cpp  sub_10283f70  10283f70  /O2
+ltcg/initializers_lane11.cpp  sub_10283f90  10283f90  /O2
+ltcg/initializers_lane11.cpp  sub_10283fb0  10283fb0  /O2
+ltcg/initializers_lane11.cpp  sub_10283fc0  10283fc0  /O2
+ltcg/initializers_lane11.cpp  sub_10283fd0  10283fd0  /O2
+ltcg/initializers_lane11.cpp  sub_10283fe0  10283fe0  /O2
+ltcg/initializers_lane11.cpp  sub_10284000  10284000  /O2
+ltcg/initializers_lane11.cpp  sub_10284010  10284010  /O2
+ltcg/initializers_lane11.cpp  sub_10284020  10284020  /O2
+ltcg/initializers.cpp  sub_10284030  10284030
+ltcg/initializers.cpp  sub_10284040  10284040
+ltcg/initializers.cpp  sub_10284050  10284050
+ltcg/initializers.cpp  sub_10284060  10284060

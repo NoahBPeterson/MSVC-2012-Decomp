@@ -5,6 +5,7 @@
 1008c6d0  open  77% regalloc: block order and registers around the 2012-refactored peel/replicate paths (structure rebuilt from the 2005 source)
 1008c880  open  85% regalloc: profile block order and register allocation differ (pstk in esi not edi, no ebp frame/local, mask not kept in a register, and al not cl for the setcc); the body otherwise follows the 2005 source with the 2012 helpers.
 100971a0  open  78% layout: the profile keeps the ExitPass checks in a cold piece and the TLS base in a local; the pass sequence itself matches
+100b86e0  open  -
 100bce90  open  33% other: only the top-stack destination, the temporary-value redirect and the RdrAddCvts call are reconstructed from the 2005 RdrReturn (reader.c:1715) and the 17.00 listing; the struct-return half (MakeIndir/MakeIntConst/MakeReturn, RdrTupStackPush/RdrMemcpy) and the 176-byte cold area are approximated or missing, and the 2012 helper signatures differ from 2005.
 100c4c60  open  93% layout: the profiled catch/finally block sits in the cold area, and tls, func and t are in each other's registers
 100cf840  open  83% layout: switch comparison order and the profile's cold block placement differ
@@ -23,6 +24,7 @@
 10163160  open  87% regalloc: the profile build keeps the return slot in ebx and the arguments in edi/esi, hoists no constants (0xfff/0x1f000/0x5000 stay immediates), lays the FPM retry and the both-float size pick out cold, and keeps separate return stores where this build merges them; the EquivType shortcut, FPM guard and Init(&b,...) structure match
 10164be0  open  92% schedule: only the padding (forced: frame align pad) and the first load of *stack differ; it stays behind the store of the type argument, which the link knows not to alias (the one caller, RdrGetTuples, passes the address of a local)
 1016c9d0  open  85% layout: the profile moves the conversion tail into a cold piece and the original keeps a 0x14 frame with separate slots for the stack pointer
+10176030  open  -
 10176200  open  92% layout: the original is profile-built, so its ICONST arm sits cold after the epilogue (the plain build keeps it inline, which also changes the CSE of `mask << bitSize`); registers differ too (orig n=edi, pstk=ebx, ty=esi; ours n=esi, ty=ebx, pstk=edi) and the frame is 4 bytes smaller.
 10176540  open  65%
 1017fc30  open  89% regalloc: 4 bytes of stack padding (frame:align=pad), the inline-data flag tests kept as two memory tests, and the intrinsic-attribute test branchy instead of shr/not; the profile's block order differs
