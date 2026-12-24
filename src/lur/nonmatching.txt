@@ -31,6 +31,6 @@
 101a0240  open  87% layout: the CountTuples statistics, complete-unroll call and divisor search are reproduced, but the profiled build swaps the first two count locals, pushes edi only after the count call, and moves the tls/a>=2 fallback to a cold area
 101a3c80  open  other: needs the exact flag/symbol layout and the large cold block order
 101ad630  open  88% regalloc: the final-value code is reconstructed (label creation, branch-list relink, two stride+assign sequences with MakeTmpBinary/MakeUnary), but c2 assigns edi/esi/ebx differently and spills one stack slot less than the original
-101b1930  open  88% regalloc: original keeps the constant one in ebx across the calls; this build keeps it in edx and rematerialises it, with a frame and different instruction scheduling
+101b1930  open  96% frame: the extra local slot, constant flag test and cold split differ
 101d2100  open  93% regalloc: with reg _instr$1 edi, _link$1 and _link$2 esi, _edge$1 edx, _reaching$1 ebx, _t$1 ecx, _load$1 and _constant$1 edx all but some 25 instructions agree; left: c2 threads `instr = 0; break` past the test after the loop, the original has pushed the constant for MakeIntConst before it stores it (no order of the statements gives that), and other zeros are kept in registers
 101d28c0  open  other: the SSA-construction sequence (SymSetSyDef, MakeTmpVar,
