@@ -127,9 +127,19 @@ struct tagBLOCK {
 int __fastcall PtInlThwartedTup(tagFUNC *fn, Tuple *t, int *out);
 unsigned __fastcall PtInlEstInstrCount(Tuple *t);
 
+// The setter list of a branch, a value of its own as in IsLeaf. Compared with 0 in place, the field shares the function's
+// zero register, and c2 then loads that register one block too late on the ways out of the tuple loop.
+static __forceinline int CondSetters(Tuple *t)
+{
+    int setters = t->field_3c;
+    if (!setters)
+        return 0;
+    return setters;
+}
+
 // Walks the blocks this inlinee's tail can reach, counting instructions, and marks the
 // blocks on the way; the answer is whether the walk ended at the graph's last block.
-// @ 0x1017f600 open 96% schedule: with frame align pad and layout 0,1,2,3,4,5,6,7,16,17,18,20,21,22,23,24,25,26,33,27,34,28,30,31,32,8,9,10,19,29/11,12,13,14,15 forced every instruction is the original's and one stands elsewhere: the original reloads its zero (xor edx, edx) on the ways out of the tuple loop, before it loads b->outgoing, here after the null test, in the block that uses it. Without effect: some 50 spellings of the arc test, the skip test and found (locals, accessors, _ReadBarrier), every allocation priority, the recalc and spill lines of the constant, 40 guessed profiles
+// @ 0x1017f600 forced 0,1,2,3,4,5,6,7,16,17,18,20,21,22,23,24,25,26,27,34,28,35,29,31,32,33,8,9,10,19,30/11,12,13,14,15; frame align pad
 int __fastcall PtInlFindOneInlineeTail(tagFUNC *fn, tagBLOCK *blk, int *out)
 {
     unsigned count = 0;
@@ -150,7 +160,7 @@ int __fastcall PtInlFindOneInlineeTail(tagFUNC *fn, tagBLOCK *blk, int *out)
                 if (t->kind == 0xf) {
                     skip = 1;
                 } else if (t->kind == 0x11) {
-                    if (t->field_3c == 0 && t->opcode != 0x54d) {
+                    if (!CondSetters(t) && t->opcode != 0x54d) {
                         if (t->opcode <= 0x5bb || t->opcode >= 0x71d || t->opcode == 0x627 || t->opcode == 0x63f ||
                             t->opcode == 0x6ae || t->opcode == 0x6af)
                             skip = 1;
