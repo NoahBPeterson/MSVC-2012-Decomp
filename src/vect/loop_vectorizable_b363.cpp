@@ -23,7 +23,14 @@ public:
         struct { unsigned short size : 12; };
     };
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline bool operator==(const TupleType &other) const { int equal = bits == other.bits; unsigned char low = (unsigned char)equal; __assume(low <= 1); return low; }
+    __forceinline bool operator==(const TupleType &other) const 
+    {
+        // the original makes a whole int of the result (xor, sete) and tests its low byte
+        int equal = bits == other.bits;
+        unsigned char low = (unsigned char)equal;
+        __assume(low <= 1);
+        return low;
+    }
 };
 
 struct SymBase {
@@ -112,7 +119,7 @@ extern _message __MSGTAB[];
 extern unsigned short g_100163bc[];     // L""
 extern unsigned short g_1002d408[];     // L" %s"
 extern unsigned short g_100176d8[];     // L"\n"
-extern unsigned short *g_1001d908[];    // the reasons in words, by LUR_ANALYSIS_RESULT
+extern unsigned short *g_1001d9e4[];   // the reasons in words: the table at 0x1001d908 from its entry WHY_BRANCH on
 void preload_msgs();
 
 // The reasons, as places in the table of words. The documented number of each is given at its use.
@@ -150,7 +157,7 @@ public:
         enqueueDiagnosticHeader(loop, 0x138a);
         QueueDiagnostic(MessageText(0x11b), number);
         if (level > 2)
-            QueueDiagnostic(g_1002d408, g_1001d908[why]);
+            QueueDiagnostic(g_1002d408, g_1001d9e4[why - WHY_BRANCH]);
         QueueDiagnostic(g_100176d8);
     }
 private:
@@ -162,7 +169,12 @@ typedef std::pair<Tuple *, Tuple *> TuplePair;
 typedef std::pair<int, TuplePair> NumberedPair;
 typedef std::map<int, TuplePair, std::less<int>, UTCPoolAllocator<33, NumberedPair> > CopyMap;
 typedef std::_Tree<std::_Tmap_traits<int, TuplePair, std::less<int>, UTCPoolAllocator<33, NumberedPair>, false> > CopyTree;
-template<> CopyTree::iterator CopyTree::find(const int &key);  // no body here: the original calls it
+// The library's body, written out so that it stays a call: the link sees that the key's address goes no further.
+template<> __declspec(noinline) CopyTree::iterator CopyTree::find(const int &key)
+{
+    iterator place = lower_bound(key);
+    return place == end() || key < place->first ? end() : place;
+}
 
 struct ModuleInfo { char field_0[0x398]; unsigned flags; };
 
@@ -253,8 +265,6 @@ __declspec(noinline) TupleType __fastcall sub_10162250(TupleType a, TupleType b)
 
 // The reads that the original does again at every use.
 static __forceinline DoLoop *InfoOf(Tuple *t) { __assume(t != 0); return t->info; }
-static __forceinline Tuple *IvOf(DoLoop *info) { return *(Tuple *volatile *)&info->iv; }
-static __forceinline Tuple *UseOf(Tuple *leaf) { return *(Tuple *volatile *)&leaf->prev; }
 static __forceinline Tuple *PrevOf(Tuple *t) { __assume(t != 0); return t->prev; }
 static __forceinline unsigned SsaNumberOf(Tuple *t) { __assume(t != 0); return t->ssaBits >> 2; }
 static __forceinline unsigned IntrinsicOf(Tuple *t) { return t->intrinNum; }
@@ -320,10 +330,9 @@ static __forceinline bool IsVariant(Tuple *base, Tuple *loop)
 }
 
 // Is the leaf the loop's induction variable, or a use of it?
-static __forceinline bool IsInductionUse(Tuple *leaf, Tuple *loop)
+static __forceinline bool IsInductionUse(Tuple *leaf, Tuple *loop, DoLoop *current)
 {
-    DoLoop *info = InfoOf(loop);
-    if (leaf == IvOf(info))
+    if (leaf == current->iv)
         return true;
     if (!IsSym(leaf))
         return false;
@@ -333,7 +342,7 @@ static __forceinline bool IsInductionUse(Tuple *leaf, Tuple *loop)
         return false;
     if (KindOf(PrevOf(leaf->prev)) != KIND_DO_LOOP)
         return false;
-    return PrevOf(leaf) == InfoOf(PrevOf(PrevOf(leaf)))->iv && info->iv == PrevOf(leaf);
+    return PrevOf(leaf) == InfoOf(PrevOf(PrevOf(leaf)))->iv && InfoOf(loop)->iv == PrevOf(leaf);
 }
 
 static __forceinline CopyMap *Copies() { return *(CopyMap *volatile *)&$_tls_0.copies; }
@@ -358,11 +367,11 @@ static __forceinline bool IsInvariantDef(Tuple *def)
         return false;                                                                                                       \
     } while (0)
 
-// @ 0x101e8af0 open 92%
+// @ 0x101e8af0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,90,87,88,89,126,127,128,129,130,131,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,132,133,134,135,136,137,319,320,321,322,323,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361,362,363,364,365,366,367,368,369,370,371,372,373,374,375,376,377,378,379,380,381,382,383,384,385,386,387,388,389,390,391,432,433,434,435,436,392,393,394,395,396,397,398,399,400,401,402,403,404,405,406,407,408,409,410,411,412,413,414,415,416,417,418,419,420,421,422,423,424,425,426,427,428,429,430,431,437,438,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,477,478,479,480; frame align pad; reg k0xfff esi; order 184 6 < 4; reg _instr$1 ecx; reg _equal$1 ecx; reg _def$1 ecx; reg s5390 eax
 bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY &isa, bool &nested)
 {
-    bool hasComputation = false;
     bool hasInstruction = false;
+    bool hasComputation = false;
     if (!loop)
         return false;
     if (!$_tls_0.favorSpeed)
@@ -394,7 +403,7 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                 if (t->opcode == 0x512 && IsSym(t->dst) && SymOf(t->dst)->def) {
                     int number = t->dst->sym->number;
                     CopyMap::iterator none = Copies()->end();
-                    if (Copies()->find(number) != none)
+                    if ($_tls_0.copies->find(number) != none)
                         continue;
                 }
                 MemoryReference *memory = t->memory;
@@ -420,11 +429,17 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                 hasInstruction = true;
                 hasType = true;
                 if (t->opcode == 0x510) {
-                    for (Tuple *src = t->src; src; src = src->next) {
-                        if (IsInductionUse(src, loop)) {
-                            hasComputation = true;
-                            break;
-                        }
+                    Tuple *src = t->src;
+                    if (src) {
+                        DoLoop *current = InfoOf(loop);     // read again for every operand, as in the original
+                        do {
+                            if (IsInductionUse(src, loop, current)) {
+                                hasComputation = true;
+                                break;
+                            }
+                            src = src->next;
+                            current = InfoOf(loop);
+                        } while (src);
                     }
                 }
                 continue;
@@ -442,17 +457,17 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                 FAIL(WHY_CONTROL_FLOW, 1100);
             case 0x510:
                 type = sub_10162250(t->type, type);
-                hasType = true;
                 hasInstruction = true;
+                hasType = true;
                 break;
             case 0x514:
                 if (!vectorOpcodeTable.exists(t->opcode, t->type, t->src->type, width, isa))
                     FAIL(WHY_CONVERT, 1101);
                 type = sub_10162250(t->type, type);
                 type = sub_10162250(t->src->type, type);
-                hasComputation = true;
-                hasType = true;
                 hasInstruction = true;
+                hasType = true;
+                hasComputation = true;
                 break;
             case 0x530:
             case 0x537: {
@@ -466,26 +481,26 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                 if (!KindMask(kind, 0x180) && !invariant)
                     FAIL(WHY_SHIFT_AMOUNT, 1103);
                 type = sub_10162250(t->type, type);
-                hasComputation = true;
-                hasType = true;
                 hasInstruction = true;
+                hasType = true;
+                hasComputation = true;
                 break;
             }
             case 0x553:
                 if (!vectorOpcodeTable.exists(VectorOpcodeTable::GetOpcode(IntrinsicOf(t)), t->type, width, isa))
                     FAIL(WHY_INTRINSIC, 1102);
                 type = sub_10162250(t->type, type);
-                hasComputation = true;
-                hasType = true;
                 hasInstruction = true;
+                hasType = true;
+                hasComputation = true;
                 break;
             default:
                 if (!vectorOpcodeTable.exists(t->opcode, t->type, width, isa))
                     FAIL(WHY_INTRINSIC, 1102);
                 type = sub_10162250(t->type, type);
-                hasComputation = true;
-                hasType = true;
                 hasInstruction = true;
+                hasType = true;
+                hasComputation = true;
                 break;
             }
         }
