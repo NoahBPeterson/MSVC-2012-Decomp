@@ -65,13 +65,17 @@ struct ptrInfo {
 };
 typedef std::map<unsigned, ptrInfo, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > TagInfoMap;
 
-// The original calls it, and relies on it to leave the iterator alone.
-template<> __declspec(noinline)
+// The original calls both, and knows that they do not keep the iterators' addresses: noalias.
+template<> __declspec(noinline) __declspec(noalias)
 bool std::_Tree_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned, ptrInfo> > > >::
     operator!=(const _Myiter &right) const
 {
     return _Ptr != right._Ptr;
 }
+template<> __declspec(noalias)
+std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned, ptrInfo> > >> &
+    std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned, ptrInfo> > >>::
+    operator++();
 
 struct DPCState {
     char field_0[0x38];
@@ -649,7 +653,7 @@ static __forceinline bool More(TagInfoMap::iterator &it, TagInfoMap *tags)
     return false;
 }
 
-// @ 0x102356d0 open 96%
+// @ 0x102356d0 open 96% frame: with conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1, conv @sub_10235210@20 dead=0, conv @sub_102352a0@16 dead=0,2 and reg _chunk$1 ecx, k0 edx, _nextLeaf$1 ecx, _nextDst$1 ecx, 22 bytes differ: the slots of `it` and the end() temporary are not reused after the tag loop (cjoin refused as live; noalias on the iterator calls changes nothing), and sym->base is stored from ecx, not from its copy in eax
 void PointsToAnalysis::Preprocess()
 {
     nextTag = firstTag;
