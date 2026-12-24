@@ -1,73 +1,134 @@
-// @ 0x1014f900 open 22% partial: the entry, the source-list alignment pass (CgiEnsureAlignedArg over the src leaves), the first LoMakeTmpVarReg/MakeUnary block, the label insertion and the TLS pas-index check are transcribed; the stride switch arms, the two MakeIndir lowerings and the branch/label loop body are not
-// CgiMemcmpLoop: expands a memcmp intrinsic into a loop.
-#include "tuple.h"
+// Expands a memcmp into a loop over its elements.
+#include "expand_b210.h"
 
-struct tagSYMBOL;
-struct tagSYM {
-    char pad[0x18];
-    Tuple *definition;
-};
-struct LabelData {
-    char pad[0x47];
-    unsigned short flags;
-};
-
-extern TupleType g_103fa5bc, g_103fa608;
-extern int FWvmSafe;
-extern __declspec(thread) int tls_dcf4;
 extern const unsigned char TupCCUnsigned[];
+unsigned char CCPTupCondcode(Tuple *);
+void CCPChangeCC(Tuple *, unsigned char);
 
-Tuple *__fastcall LoMakeTmpVarReg(TupleType);
-Tuple *__fastcall CgiEnsureAlignedArg(Tuple *, Tuple *);
-int __fastcall MscGetSrcPasIndex(Tuple *);
-int __fastcall MscGetSrcNPasIndex(Tuple *, int);
-unsigned __fastcall MapOpcode(unsigned);
-unsigned char __fastcall CCPTupCondcode(Tuple *);
-void __fastcall CCPChangeCC(Tuple *, unsigned char);
-tagSYMBOL *__fastcall newlabel();
-void __fastcall Init(void *, int, int);
-
-Tuple *__fastcall CgiMemcmpLoop(Tuple *t, Tuple **pp, int width, int length, int stride,
-                                Tuple *comparison, Tuple *consumer)
+static __forceinline Tuple *ScaledElement(TupleType type, long offset, Tuple *base, Tuple *index, unsigned pas, int scale)
 {
-    int shift = 0;
-    for (unsigned w = width >> 1; w; w >>= 1)
-        shift++;
-    TupleType type = t->type;
-    Tuple **cursor = pp;
+    Tuple *element = Tuple::MakeIndir(0x4ff, type, 0, offset, base, index, pas, 0xff);
+    element->scale = scale;
+    return element;
+}
 
-    for (Tuple *l = t->src; l; l = l->next) {
-        if (((1 << l->kind) & 6) && l->sym->definition)
-            *cursor = CgiEnsureAlignedArg(l->sym->definition, *cursor);
-        cursor++;
-    }
-    if (stride == 4) {
-        Init(&type, 2, width);
-        Tuple *a = LoMakeTmpVarReg(type);
-        Tuple *b = LoMakeTmpVarReg(g_103fa5bc);
-        Tuple *c = Tuple::MakeIntConst(g_103fa5bc, 0);
-        Tuple *d = Tuple::MakeUnary(0x13b, g_103fa5bc, b, c, Tuple::InsertBefore, t);
-        Tuple *e = LoMakeTmpVarReg(g_103fa5bc);
-        Tuple *f = Tuple::MakeUnary(0x13b, g_103fa5bc, e, pp[0], Tuple::InsertBefore, t);
-        Tuple *g = LoMakeTmpVarReg(g_103fa5bc);
-        Tuple *h = Tuple::MakeUnary(0x13b, g_103fa5bc, g, pp[1], Tuple::InsertBefore, t);
-        Tuple *i = LoMakeTmpVarReg(g_103fa5bc);
-        Tuple *j = Tuple::MakeUnary(0x13b, g_103fa5bc, i, pp[2], Tuple::InsertBefore, t);
-        if (pp[2]->kind == 7) {
-            Tuple *saved = g;
-            Tuple *label = Tuple::MakeLabel(newlabel());
-            ((LabelData *)label->field_2c)->flags |= 4;
-            Tuple::InsertBefore(t, label);
-            int pas = 0;
-            if (tls_dcf4 && !FWvmSafe) {
-                pas = MscGetSrcPasIndex(t);
-                int npas = MscGetSrcNPasIndex(t, 2);
-                (void)npas;
-            }
-            Tuple *k = Tuple::MakeIntConst(g_103fa5bc, 1);
-            Tuple *l2 = Tuple::MakeBinary(3, g_103fa5bc, saved, saved, k, Tuple::InsertBefore, t);
-            (void)a; (void)d; (void)f; (void)h; (void)j; (void)l2; (void)pas; (void)shift;
+// @ 0x1014f900 open 86%
+// The mode says who wants the result: 1 the difference, 2 a comparison with 0, 3 and 4 a branch, any other an int.
+Tuple *CgiMemcmpLoop(Tuple *instr, Tuple **args, int size, int count, int mode, Tuple *user, Tuple *branch)
+{
+    int scale = 0;
+    for (unsigned bits = (unsigned)size >> 1; bits; bits >>= 1)
+        ++scale;
+    TupleType type = instr->type;
+    int i = 0;
+    for (Tuple *leaf = instr->src; leaf; leaf = leaf->next) {
+        if (HasSymbol(leaf) && Read_def(leaf->sym)) {
+            args[i] = CgiEnsureAlignedArg(Read_def(leaf->sym), args[i]);
+            ++i;
         }
     }
-    return t;
+    if (mode != 4)
+        Tuple::MakeLabel(newlabel());
+    TupleType elementType(TyInteger, (unsigned short)size);
+    Tuple *result = LoMakeTmpVarReg(type);
+    Tuple *index = LoMakeTmpVarReg(g_103fa5bc);
+    Tuple::MakeUnary(0x13b, g_103fa5bc, index, Tuple::MakeIntConst(g_103fa5bc, 0), Tuple::InsertBefore, instr);
+    Tuple *left = LoMakeTmpVarReg(g_103fa5bc);
+    Tuple::MakeUnary(0x13b, g_103fa5bc, left, args[0], Tuple::InsertBefore, instr);
+    Tuple *right = LoMakeTmpVarReg(g_103fa5bc);
+    Tuple::MakeUnary(0x13b, g_103fa5bc, right, args[1], Tuple::InsertBefore, instr);
+    Tuple *length = LoMakeTmpVarReg(g_103fa5bc);
+    Tuple::MakeUnary(0x13b, g_103fa5bc, length, args[2], Tuple::InsertBefore, instr);
+    // A length that is not a constant can be 0.
+    Tuple *empty;
+    if (!IsKind(args[2], 7)) {
+        if (mode == 1)
+            Tuple::MakeUnary(0x13b, type, result, Tuple::MakeIntConst(type, 0), Tuple::InsertBefore, instr);
+        Tuple *flags = Tuple::MakePhysRegTmpReg(0x161, g_103fa608);
+        Tuple *t = Tuple::MakeBinary(0x32, g_103fa5bc, flags, length, Tuple::MakeIntConst(g_103fa5bc, 0),
+                                     Tuple::InsertBefore, instr);
+        flags->sym->def = t;
+        empty = Tuple::MakeLabel(newlabel());
+        Tuple::MakeBranch(0xff, 1, empty, flags, t, Tuple::InsertBefore, instr);
+    }
+    Tuple *top = Tuple::MakeLabel(newlabel());
+    top->label->flags_47 |= 4;
+    Tuple::InsertBefore(instr, top);
+    unsigned leftPas = 0, rightPas = 0;
+    if (IsWvm() && !FWvmSafe.value) {
+        leftPas = MscGetSrcPasIndex(instr);
+        rightPas = MscGetSrcNPasIndex(instr, 2);
+    }
+    Tuple *step = Tuple::MakeBinary(3, g_103fa5bc, index, index, Tuple::MakeIntConst(g_103fa5bc, 1), Tuple::InsertBefore,
+                                    instr);
+    Tuple *a = ScaledElement(elementType, 0, left, index, leftPas, scale);
+    Tuple *b = ScaledElement(elementType, -size, right, index, rightPas, scale);
+    Tuple *flags = Tuple::MakePhysRegTmpReg(0x161, g_103fa608);
+    Tuple *t;
+    if (mode == 1) {
+        Tuple *value = LoMakeTmpVarReg(type);
+        unsigned long opcode = size == 1 ? 0x160 : 0x162;
+        Tuple::MakeUnary(opcode, type, result, a, Tuple::InsertBefore, step);
+        Tuple::MakeUnary(opcode, type, value, b, Tuple::InsertBefore, instr);
+        t = Tuple::MakeBinary(0x29e, type, result, result, value, Tuple::InsertBefore, instr);
+        Tuple::AppendDst(t, flags);
+        flags->sym->def = t;
+        Tuple *differ = Tuple::MakeLabel(newlabel());
+        Tuple::MakeBranch(0xff, 2, differ, flags, t, Tuple::InsertBefore, instr);
+        flags = Tuple::MakePhysRegTmpReg(0x161, g_103fa608);
+        t = Tuple::MakeBinary(0x32, g_103fa5bc, flags, index, length, Tuple::InsertBefore, instr);
+        flags->sym->def = t;
+        Tuple::MakeBranch(0xff, 2, top, flags, t, Tuple::InsertBefore, instr);
+        if (!IsKind(args[2], 7))
+            Tuple::InsertBefore(instr, empty);
+        Tuple::InsertBefore(instr, differ);
+        return Tuple::MakeUnary(0x13b, type, instr->dst, result, Tuple::InsertBefore, instr);
+    }
+    Tuple *value = LoMakeTmpVarReg(elementType);
+    Tuple::MakeUnary(0x13b, elementType, value, a, Tuple::InsertBefore, step);
+    t = Tuple::MakeBinary(0x32, elementType, flags, value, b, Tuple::InsertBefore, instr);
+    flags->sym->def = t;
+    Tuple *differ = mode == 4 ? branch->src->target->label : Tuple::MakeLabel(newlabel());
+    Tuple::MakeBranch(0xff, 2, differ, flags, t, Tuple::InsertBefore, instr);
+    flags = Tuple::MakePhysRegTmpReg(0x161, g_103fa608);
+    Tuple *last = Tuple::MakeBinary(0x32, g_103fa5bc, flags, index, length, Tuple::InsertBefore, instr);
+    flags->sym->def = last;
+    Tuple::MakeBranch(0xff, 2, top, flags, last, Tuple::InsertBefore, instr);
+    if (!IsKind(args[2], 7))
+        Tuple::InsertBefore(instr, empty);
+    switch (mode) {
+    default: {
+        Tuple::MakeUnary(0x13b, type, result, Tuple::MakeIntConst(type, 0), Tuple::InsertBefore, instr);
+        Tuple *done = Tuple::MakeLabel(newlabel());
+        Tuple::MakeBranch(0x103, 0, done, 0, 0, Tuple::InsertBefore, instr);
+        Tuple::InsertBefore(instr, differ);
+        Tuple::MakeUnary(0x10a, type, result, Tuple::MakePhysReg(0x161, g_103fa608), Tuple::InsertBefore, instr);
+        Tuple::MakeBinary(0x16d, type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, instr);
+        Tuple::InsertBefore(instr, done);
+        return Tuple::MakeUnary(0x13b, type, instr->dst, result, Tuple::InsertBefore, instr);
+    }
+    case 2: {
+        // Compares the elements where the loop stopped once more, for the order.
+        Tuple::MakeBinary(0x29e, g_103fa5bc, left, left, Tuple::MakeIntConst(g_103fa5bc, size), Tuple::InsertBefore,
+                          instr);
+        Tuple::InsertBefore(instr, differ);
+        flags = Tuple::MakePhysRegTmpReg(0x161, g_103fa608);
+        last = Tuple::MakeBinary(0x32, elementType, flags, value, b, Tuple::InsertBefore, instr);
+        flags->sym->def = last;
+        Tuple *old = Tuple::FindSrcSym(branch, Read_sym(Read_dst(user)));
+        Tuple::ReplaceSrc(branch, old, flags);
+        user->opcode = MapOpcode(0x4f6);
+        CCPChangeCC(branch, TupCCUnsigned[CCPTupCondcode(branch)]);
+        break;
+    }
+    case 3:
+        Tuple::MakeBranch(0x103, 0, branch->src->target->label, 0, 0, Tuple::InsertBefore, instr);
+        Tuple::InsertBefore(instr, differ);
+        // fall through
+    case 4:
+        user->opcode = MapOpcode(0x4f6);
+        Tuple::RemoveBranch(branch);
+        break;
+    }
+    return last;
 }
