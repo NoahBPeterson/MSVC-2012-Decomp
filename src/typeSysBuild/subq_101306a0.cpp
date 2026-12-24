@@ -55,17 +55,18 @@ void TypeSystem::LookupContext::MergeDeclarationToDefinitionMap(MergedDec2DefVec
 {
     for (unsigned i = 0; i < merged->size(); ++i) {
         MergedDec2Def m = (*merged)[i];
-        unsigned def = m.def;
+        unsigned long def = m.def;
         MergeMap::iterator it = mergeMap->find(m.dec);
-        unsigned id = it == mergeMap->end() ? m.dec : it->second;
-        if (id == def)
+        unsigned long typeId = it == mergeMap->end() ? m.dec : it->second;
+        unsigned id = typeId;
+        if (typeId == def)
             continue;
-        if (id == m.dec) {
-            mergeMap->insert(std::make_pair(m.dec, def));
+        if (typeId == m.dec) {
+            mergeMap->insert(MergeMap::value_type(m.dec, def));
             continue;
         }
         TypeMap::iterator t = typeMap->find(id);
-        tagRICHTYPE *type = t == typeMap->end() ? 0 : t->second;
+        tagRICHTYPE *type = t != typeMap->end() ? t->second : 0;
         if (!type || type->kind == 1)
             continue;
         tagBV *bits = TypeSystem::conflictingTypeIDs.value;
@@ -75,15 +76,15 @@ void TypeSystem::LookupContext::MergeDeclarationToDefinitionMap(MergedDec2DefVec
             TypeSystem::conflictingTypeIDs.value = bits;
         }
         if (SbvTestBit(bits, type->id)) {
-            TypeMap::iterator u = typeMap->find(def);
-            tagRICHTYPE *existing = u == typeMap->end() ? 0 : u->second;
+            TypeMap::iterator u = typeMap->find(m.def);
+            tagRICHTYPE *existing = u != typeMap->end() ? u->second : 0;
             if (existing)
                 SbvClrBit(bv, def);
             else
-                typeMap->insert(std::make_pair(def, type));
+                typeMap->insert(TypeMap::value_type(def, type));
         } else {
             SbvSetBit(bits, type->id);
-            GetTypeName(id);
+            GetTypeName(typeId);
         }
     }
 }
