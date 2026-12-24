@@ -1,5 +1,5 @@
 // build: ltcg /GS /EHs-c-
-// @ 0x10229490 open 78% regalloc: this kept in ebx and _Last reloaded from the stack; the original spills this to [ebp-0x30], keeps _Last in ebx and has a 4-byte frame pad (forceable) plus a push ecx/pop ecx artifact around the _Getcoll call
+// @ 0x10229490 forced frame align pad; conv ?_Getcoll@?$_Regex_traits@D@std@@QBEPBV?$collate@D@2@XZ align
 // std::_Regex_traits<char>::transform_primary<char *> and <const char *> from
 // p2dpc.obj (ICF-merged in the original).  The body is the plain STL header
 // one: every library call stays out of line, only the vector accessors fold.
@@ -11,7 +11,8 @@ template<class _Ty> class allocator;
 template<class _Elem, class _Traits, class _Ax> class basic_string {
 public:
     basic_string();
-    basic_string& operator=(const basic_string&);
+    __forceinline ~basic_string() { _Tidy(true, 0); }
+    basic_string& operator=(basic_string&&);
     void _Tidy(bool _Built, unsigned int _Newsize);
 
 private:
@@ -28,8 +29,12 @@ public:
     template<class _Iter>
     vector(_Iter _First, _Iter _Last, void **_P = 0);
 
+    __forceinline ~vector() { _Tidy(); }
+
+protected:
     void _Tidy();
 
+public:
     __forceinline _Elem *begin() { return _Myfirst; }
     __forceinline unsigned int size() const
     {
@@ -66,12 +71,8 @@ public:
 
             _Getctype()->tolower(&*_Temp.begin(),
                 &*_Temp.begin() + _Temp.size());
-            basic_string<_Elem, char_traits<_Elem>, allocator<_Elem> > _Tmp =
-                _Getcoll()->transform(&*_Temp.begin(),
-                    &*_Temp.begin() + _Temp.size());
-            _Res = _Tmp;
-            _Tmp._Tidy(true, 0);
-            _Temp._Tidy();
+            _Res = _Getcoll()->transform(&*_Temp.begin(),
+                &*_Temp.begin() + _Temp.size());
             }
         return (_Res);
     }
@@ -86,8 +87,11 @@ vector<_Elem, _Ax>::vector(_Iter _First, _Iter _Last, void **)
 {
     _Elem *_P = new _Elem[64];
     _Myfirst = _P;
-    for (; _First != _Last; ++_First)
-        *_P++ = *_First;
+    // Copied from the end: a callee that reads through a changing _Last is what
+    // makes the link give the caller a /GS copy of that argument.
+    _P += _Last - _First;
+    for (_Elem *_Q = _P; _First != _Last;)
+        *--_Q = *--_Last;
     _Mylast = _Myend = _P;
 }
 
