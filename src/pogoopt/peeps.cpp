@@ -46,6 +46,9 @@ static __forceinline unsigned char Kind(Tuple *t)
     __assume(kind <= 0xff);                               // always true; keeps the load apart from the compare
     return kind;
 }
+// The second operand; volatile because the original reads it again for each test.
+static __forceinline Tuple *Second(Tuple *t) { return *(Tuple *volatile *)&t->next; }
+
 static __forceinline unsigned char ConditionCode(Tuple *t)
 {
     unsigned char code = t->condition & 0x1f;
@@ -129,7 +132,10 @@ static __forceinline int IsMemRef(unsigned char kind)
     return mask;
 }
 
-// @ 0x10215080 open 93% regalloc: the original keeps branch in edi, second in ebx, secondBranch in esi and next in memory, and reads src->next again for each kind test; forcing those registers leaves the reads
+// With `reg t821 ecx; reg t824 ecx; reg _changed$1 esi; reg _end$1#1 eax; reg _end$1#2 edx; prio _next$1 70;
+// spill _next$1#2` all but three instructions are the original's: it loads t->next into ecx, stores it in next and copies
+// ecx to edi for branch; here the load goes through edx, and branch is read from next's stack slot.
+// @ 0x10215080 open 96% regalloc: next lives in ecx until branch is copied from it, and in memory from then on
 void __fastcall PogoOptPeeps(tagFUNC *func)
 {
     int changed;
@@ -142,7 +148,7 @@ void __fastcall PogoOptPeeps(tagFUNC *func)
             // cmp; jcc; cmp; jcc
             if (t->opcode != 0x32)
                 continue;
-            Tuple *branch = next;
+            Tuple *branch = t->next;
             if (branch->kind != 0x11 || IsGoto(branch))
                 continue;
             Tuple *second = Tuple::FindNextLabelOrInstr(branch);
@@ -175,8 +181,8 @@ void __fastcall PogoOptPeeps(tagFUNC *func)
             int sameSrc = Tuple::CmpLeafs(t->src, second->src);
             Tuple *src = second->src;
             if (!sameSrc) {
-                if (IsMemRef(Kind(src->next)) ||
-                    (Kind(src->next) == 2 && (src->next->operandFlags & 0x100)))
+                if (IsMemRef(Kind(Second(src))) ||
+                    (Kind(Second(src)) == 2 && (Second(src)->operandFlags & 0x100)))
                     continue;
                 if (Tuple::CmpLeafs(branch->src, secondBranch->src)) {
                     if (ConditionCode(branch) != 1 || ConditionCode(secondBranch) != 1)
@@ -187,15 +193,17 @@ void __fastcall PogoOptPeeps(tagFUNC *func)
             } else {
                 if (IsMemRef(src->kind) || (src->kind == 2 && (src->operandFlags & 0x100)))
                     continue;
-                if (IsMemRef(Kind(src->next)) ||
-                    (Kind(src->next) == 2 && (src->next->operandFlags & 0x100)))
+                if (IsMemRef(Kind(Second(src))) ||
+                    (Kind(Second(src)) == 2 && (Second(src)->operandFlags & 0x100)))
                     continue;
                 if (Tuple::CmpLeafs(branch->src, secondBranch->src))
                     continue;
             }
-            if (Tuple::ListUsesReg(Tuple::FindNextInstr(secondBranch), Read_dst(second)->reg))
+            Tuple *after = Tuple::FindNextInstr(secondBranch);
+            if (Tuple::ListUsesReg(after, second->dst->reg))
                 continue;
-            if (Tuple::ListUsesReg(Tuple::FindNextInstr(BranchTarget(secondBranch)), Read_dst(second)->reg))
+            after = Tuple::FindNextInstr(BranchTarget(secondBranch));
+            if (Tuple::ListUsesReg(after, second->dst->reg))
                 continue;
             Tuple::MoveBefore(t, second);
             Tuple::MoveBefore(t, secondBranch);

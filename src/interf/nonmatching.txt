@@ -1,7 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100541f0  open  81%
 10055b00  open  95% frame: with a measured profile, speed off and 9 register and priority lines nearly every instruction is there; the original lets second share its stack slot with the spilled s (frame 0x70, ours 0x74), stores the zeros of first and second with and [m], 0 and holds firstIsConst in esi for the two sums
-1006f7d0  open  86% regalloc: the symbol walk is laid out in a different order, shared tails are not merged and the frame is 8 bytes too big
+1006f7d0  open  91% regalloc: the thread block's pointer is kept in ebx, edx and edi and spilled in the original, in one register here; the profile also keeps shared tails apart
 1006fe90  open  82%
 100a42e0  open  67% regalloc: sparse-set and value-table accesses spill differently, and the switch is a compare tree here where the original has a jump table
 100cf330  open  87% regalloc: the two read/write decisions and the PAS index share different registers

@@ -126,7 +126,7 @@ protected:
 
 
 // The synchronous EH cleanup: takes a tuple out of the cleanup list and unlinks its list entry.
-// @ 0x10098b90 open 89% regalloc: prev is zeroed with mov instead of and, t is kept in esi instead of a stack slot, and the loop is rotated
+// @ 0x10098b90 open 90% regalloc: only `prev` is left: the original has it in esi inside the search loop alone (t waits in its slot meanwhile), ours in its slot throughout. 8 instructions differ (order left out) with `conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; speed off; frame align pad; prio _next$1 first; prio _node$1 first; reg _node$1 edi; reg t261 eax; counts entry=1000 fill L15#1=30/1 L19#1=3/1 L27#1=100/10 L3#1=100/3 L5#1=10/1000`; no spill, prio or reg line for prev and t moves that range
 void __fastcall EhSyncCleanDtor(Tuple *t, _eh_info *info, _eh_list *list)
 {
     EhNode *prev = 0;
@@ -136,7 +136,7 @@ void __fastcall EhSyncCleanDtor(Tuple *t, _eh_info *info, _eh_list *list)
         if (!(info->flags & 0x400))
             return;
         EhNode *node = t->eh->field_10;
-        while ((_eh_info *)node->tuple->eh->first != info) {
+        while (info != (_eh_info *)node->tuple->eh->first) {
             prev = node;
             node = node->next;
         }
