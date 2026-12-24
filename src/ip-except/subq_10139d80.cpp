@@ -1,100 +1,138 @@
-// ip-except.obj: InterProceduralExceptionOptimization::PropagateThrownTypesVisitor::VisitTry.
-struct tagSBV;
+// build: ltcg /Ob1 /EHs-c-
+// ip-except.obj: the types that a try region's body throws, passed on to its handlers.
+struct tagBV;
+struct tagSYMBOL;
+struct tagSBVNEXTPOS {
+    int field_0, field_4, field_8;
+};
+unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
+unsigned char SbvCmp(tagBV *, tagBV *);
+void SbvCopy(tagBV *, tagBV *);
+void SbvFreeList(tagBV *);
+void SbvClrBit(tagBV *, unsigned long);
+tagSYMBOL *ModL2SymLook(unsigned long);
+
 namespace InterProceduralExceptionOptimization {
+bool ThrowInfoMatchesCatch(tagSYMBOL *thrown, tagSYMBOL *caught, unsigned long catchObject);
 
 class CppEHRegionNode {
 public:
-    char field_0[4];
-    CppEHRegionNode *field_4;    // 0x04
-    char field_8[8];
-    CppEHRegionNode *field_10;   // 0x10 next in list
+    CppEHRegionNode *next;
+    union {
+        CppEHRegionNode *firstCatch;                // of a try region
+        tagSYMBOL *type;                            // of a catch: what it catches
+    };
+    unsigned long catchObject;
+    CppEHRegionNode *tryRegion;
+    CppEHRegionNode *nextCatch;                     // 0x10
     char field_14[0x10];
-    tagSBV *field_24;           // 0x24
-    char field_28[0xc];
-    unsigned char field_34;     // 0x34 flags
+    tagBV *cumulativeThrownTypes;                   // 0x24
+    tagBV *inFlight;
+    char field_2c[8];
+    unsigned char field_34 : 2;
+    unsigned char unknownCumulative : 1;
+    unsigned char unknownInFlight : 1;
+    unsigned char field_34_4 : 1;
+    unsigned char field_34_5 : 1;
+    unsigned char catchesAll : 1;
+    unsigned char dead : 1;
+
+    void SetIsDead(bool);
+    bool SetHasUnknownInFlightThrownTypes();
+    bool SetHasUnknownCumulativeThrownTypes(bool value);
+    bool AddInFlightThrowInfoSymbol(tagSYMBOL *);
 };
 
-struct tagSYM_;
+// Bodies for the link, which decides from them how the caller below is written: the argument is not read, and ecx
+// survives the call.
+void CppEHRegionNode::SetIsDead(bool)
+{
+    dead = 0;
+}
 
-void __fastcall SbvFreeList(tagSBV *);
-void __fastcall SbvCopy(tagSBV *, tagSBV *);
-int __fastcall SbvCmp(tagSBV *, tagSBV *);
-unsigned __fastcall SbvNextEx(tagSBV *, void *);
-void __fastcall SbvClrBit(tagSBV *, unsigned);
-void __fastcall VisitNodeHelper(CppEHRegionNode *);
-void __fastcall SetHasUnknownInFlightThrownTypes(CppEHRegionNode *);
-void __fastcall SetHasUnknownCumulativeThrownTypes(CppEHRegionNode *, int);
-void __fastcall SetIsDead(CppEHRegionNode *);
-tagSYM_ *__fastcall ModL2SymLook(unsigned);
-int __fastcall ThrowInfoMatchesCatch(tagSYM_ *, void *, void *);
-int __fastcall AddInFlightThrowInfoSymbol(CppEHRegionNode *, tagSYM_ *);
+bool CppEHRegionNode::SetHasUnknownInFlightThrownTypes()
+{
+    bool wasUnknown = unknownInFlight;
+    unknownInFlight = 1;
+    return !wasUnknown;
+}
 
 class PropagateThrownTypesVisitor {
+    tagBV *types, *previous;
+    unsigned char changed : 1;
+    unsigned char field_c_1 : 1;
+    unsigned char requeue : 1;
 public:
-    char field_0[8];
-    tagSBV *field_8;      // 0x08
-    unsigned char field_c; // 0x0c
     virtual void VisitTry(CppEHRegionNode *);
+    bool VisitNodeHelper(CppEHRegionNode *);
 };
 
-// @ 0x10139d80 open 55% partial: only the visitor skeleton is reconstructed (SbvFreeList/SbvCmp/SbvCopy of the field_8 list, VisitNodeHelper, the child loop with flags 0x40/4, the SbvNextEx/ModL2SymLook/ThrowInfoMatchesCatch/SbvClrBit/AddInFlightThrowInfoSymbol tail); the frame (and esp,-8, 0x2c locals) and most block conditions are not
+// @ 0x10139d80 forced 0,2,31,3,4,11,12,13,14,15,16,17,30,32,34,35,37,39,18,19,20,21,22,23,24,27,28,29,25,26,33~,5,6,7,8,9,10,36,38,1; frame align on; reg index ecx
+// Collects what the body throws, then gives each handler the types it catches and takes them out of the region's own
+// set. The visitor notes whether that set is another one than before.
 void PropagateThrownTypesVisitor::VisitTry(CppEHRegionNode *node)
 {
-    unsigned char changed = 0;
-    char it[0x14];
-
-    SbvFreeList(this->field_8);
-    if (node->field_24 != 0) {
-        if (SbvCmp(this->field_8, node->field_24))
-            changed = 1;
-        if (!changed) {
-            unsigned char flag = (node->field_34 >> 2) & 1;
-            if (((this->field_c & 1) ^ flag) & 1)
-                this->field_c ^= 1;
-        }
-        SbvCopy(this->field_8, node->field_24);
-        return;
-    }
-    unsigned char inFlight = (node->field_34 >> 2) & 1;
+    SbvFreeList(previous);
+    if (node->cumulativeThrownTypes)
+        SbvCopy(previous, node->cumulativeThrownTypes);
+    bool wasUnknown = node->unknownCumulative;
     VisitNodeHelper(node);
-    for (CppEHRegionNode *child = node->field_4; child != 0; child = child->field_10) {
-        if (child->field_34 & 0x40) {
-            if (child->field_24 != 0)
-                continue;
-            if (node->field_34 & 4) {
-                if (!inFlight)
-                    this->field_c |= 4;
-                SetHasUnknownInFlightThrownTypes(child);
-                SetHasUnknownCumulativeThrownTypes(node, 0);
+    bool differs = false;       // in the loop: whether a handler for everything is reached
+    for (CppEHRegionNode *handler = node->firstCatch; handler; handler = handler->nextCatch) {
+        if (handler->catchesAll) {
+            differs = false;
+            if (node->cumulativeThrownTypes) {
+                tagSBVNEXTPOS pos;
+                for (unsigned long index = SbvNextEx(node->cumulativeThrownTypes, &pos); index != -1;
+                     index = SbvNextEx(0, &pos)) {
+                    differs = true;
+                    if (handler->AddInFlightThrowInfoSymbol(ModL2SymLook(index)))
+                        requeue = 1;
+                }
+                SbvFreeList(node->cumulativeThrownTypes);
+            }
+            if (node->unknownCumulative) {
+                if (!wasUnknown)
+                    requeue = 1;
+                differs = true;
+                handler->SetHasUnknownInFlightThrownTypes();
+            }
+            node->SetHasUnknownCumulativeThrownTypes(false);
+            if (differs)
+                handler->SetIsDead(false);
+            differs = false;
+        } else {
+            if (node->unknownCumulative) {
+                if (!wasUnknown)
+                    requeue = 1;
+                handler->SetIsDead(false);
+                handler->SetHasUnknownInFlightThrownTypes();
+            }
+            if (node->cumulativeThrownTypes) {
+                bool matched = false;
+                tagSBVNEXTPOS pos;
+                unsigned long i = SbvNextEx(node->cumulativeThrownTypes, &pos);
+                while (i != -1) {
+                    unsigned long next = SbvNextEx(0, &pos);
+                    tagSYMBOL *thrown = ModL2SymLook(i);
+                    if (ThrowInfoMatchesCatch(thrown, handler->type, handler->catchObject)) {
+                        matched = true;
+                        SbvClrBit(node->cumulativeThrownTypes, i);
+                        if (handler->AddInFlightThrowInfoSymbol(thrown))
+                            requeue = 1;
+                    }
+                    i = next;
+                }
+                if (matched)
+                    handler->SetIsDead(false);
             }
         }
-        if (child->field_24 != 0)
-            continue;
-        unsigned char flag = (node->field_34 >> 2) & 1;
-        if (flag != inFlight)
-            continue;
-        if (changed)
-            SetIsDead(child);
     }
-    if (node->field_34 & 4) {
-        if (!inFlight)
-            this->field_c |= 4;
-        SetIsDead(node->field_4);
-        SetHasUnknownInFlightThrownTypes(node);
-    }
-    if (node->field_24 != 0) {
-        for (unsigned k = SbvNextEx(node->field_24, it); k != (unsigned)-1; k = SbvNextEx(node->field_24, it)) {
-            tagSYM_ *s = ModL2SymLook(k);
-            if (!ThrowInfoMatchesCatch(s, node->field_4->field_8, (void *)node->field_4->field_4))
-                continue;
-            SbvClrBit(node->field_24, k);
-            if (AddInFlightThrowInfoSymbol(node->field_4, s))
-                this->field_c |= 4;
-        }
-    }
-    SbvFreeList(node->field_24);
+    if (node->cumulativeThrownTypes && !SbvCmp(node->cumulativeThrownTypes, previous))
+        differs = true;
+    if (wasUnknown != node->unknownCumulative)
+        differs = true;
+    if (differs)
+        changed = differs;
 }
-} // namespace InterProceduralExceptionOptimization
-
-
-
+}
