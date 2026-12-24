@@ -92,7 +92,7 @@ void NColInitializeAvailability(unsigned last)
     }
 }
 
-// @ 0x10108100 open 91% regalloc: even with frame alignment and block order the head and previous range share edi instead of separate registers
+// @ 0x10108100 open 91% regalloc: with frame align on and layout 0,1,3,4,8,9,10,11,12,13,14,2,5,7/6 forced, head shares the register of prev; the original keeps head in ebx and copies it to edi. A loop left unrotated by its profile (counts bi@13.0=0:0:0) keeps the two apart, but then its test is not copied
 void NColCreateAvailabilityBlockMaps(unsigned blocks)
 {
     tls_0.byBlock = (AvailabilityRow *)getmem(8, (blocks + 1) * sizeof(AvailabilityRow));
