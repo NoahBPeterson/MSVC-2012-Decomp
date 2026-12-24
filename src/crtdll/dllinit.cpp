@@ -32,9 +32,9 @@ extern PlainFunction __xc_a[], __xc_z[];
 extern int g_10304588;          // how often the DLL was attached
 
 __declspec(dllimport) void *__cdecl _malloc_crt(unsigned size);
-__declspec(dllimport) void __cdecl free(void *end);
-__declspec(dllimport) void *__stdcall EncodePointer(void *end);
-__declspec(dllimport) void *__stdcall DecodePointer(void *end);
+__declspec(dllimport) void __cdecl free(void *p);
+__declspec(dllimport) void *__stdcall EncodePointer(void *p);
+__declspec(dllimport) void *__stdcall DecodePointer(void *p);
 int __cdecl atexit(PlainFunction f);
 void __cdecl _RTC_Initialize();
 void __cdecl _RTC_Terminate();
@@ -42,7 +42,7 @@ void __cdecl __clean_type_info_names();
 void __cdecl _amsg_exit(int message);
 int __cdecl _initterm_e(InitFunction *begin, InitFunction *end);
 void __cdecl _initterm(PlainFunction *begin, PlainFunction *end);
-int __cdecl _IsNonwritableInCurrentImage(const unsigned char *end);
+int __cdecl _IsNonwritableInCurrentImage(const unsigned char *p);
 int __cdecl __CppXcptFilter(unsigned code, ExceptionPointers *info);
 void __cdecl __security_init_cookie();
 int __stdcall DllMain(void *module, unsigned reason, void *reserved);
