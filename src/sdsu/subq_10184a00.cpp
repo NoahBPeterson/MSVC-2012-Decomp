@@ -1,7 +1,4 @@
-// @ 0x10184a00 open 84% frame: the original has the 8-aligned frame (`and esp,-8`, esp-relative slots) that a one-file build does not produce (force frame:align=on), and the rest is register allocation plus the profile's cold-block split; the 2012 body follows the 2005 source adapted to the disassembly (early Remove for a non-tree t with no dst, ChangeToExtract/ChangeLeafType before SymMakeEquiv, SymSetSyDef on def->dst->sym)
-// SduRemoveTuple (sdsu.obj): delete a plain copy t (dst = src), forwarding src to the uses of dst.
-// Adapted from the 2005 compiler's SduRemoveTuple (MSVC-2005-Decomp/c2/sdsu.c) to the 2012 disassembly.
-// build: /Oy
+// SduRemoveTuple (sdsu.obj): removes a plain copy (dst = src) and hands src on to the use of dst.
 
 class TupleType {
 public:
@@ -59,81 +56,78 @@ struct tagSYM {
     Tuple *definition;      // 0x18
     char field_1c[4];
     unsigned field_20;      // 0x20
-    int field_24;           // 0x24
+    unsigned long field_24; // 0x24
 };
 
 extern TupleType g_103f336c;
 Tuple *__fastcall SduRemoveNoEffectDef(Tuple *);
 void __fastcall SymSetSyDef(tagSYM *, Tuple *);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *, tagSYM *, TupleType, long);
+tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 
-static __forceinline int KindMask(Tuple *t)
+// The mask of a kind, kept in a local and returned by value: that keeps the original's `and eax, 6`.
+static __forceinline int SymbolMask(Tuple *leaf)
 {
-    int mask = (1u << t->kind) & 6;
+    int mask = (1 << leaf->kind) & 6;
     if (!mask)
         return 0;
     return mask;
 }
 
-static __forceinline bool IsTree(Tuple *t)
+static __forceinline bool IsTree(Tuple *leaf)
 {
-    return KindMask(t) && t->sym->definition != 0;
+    return SymbolMask(leaf) && leaf->sym->definition != 0;
 }
 
-void __fastcall SduRemoveTuple(Tuple *t)
+// @ 0x10184a00 forced 0,1,7,22,2,3,8,9,10,16,17,4,5,6,18,19,20/11,12,13,14,15,21; frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg s554 edx; reg s555 esi; reg _use$1 ecx; reg t456 ecx; reg t457 ecx; order 16 11 < 10
+void SduRemoveTuple(Tuple *t)
 {
     Tuple *src = t->src;
-    Tuple *d = t->dst;
-    // 8-byte union from the 2005 source (the original's frame is 8-byte aligned).
-    union { Tuple *p; __int64 align8; } useLeaf;
-
-    if (!IsTree(src)) {
-        if (d == 0) {
-            Tuple::Remove(t, 0);
-            return;
-        }
-        Tuple::UnlinkDst(t, d);
-        Tuple::UnlinkSrc(t, src);
-        if (!IsTree(d)) {
-            TupleType ty = t->type;
-            int cls = ty.BaseType();
-            if (cls == 6 || cls == 7) {
-                Tuple *sz = Tuple::MakeIntConst(g_103f336c, ty.bits & 0xfff);
-                Tuple::MakeMbUnary(0x525, ty, d, src, sz, Tuple::InsertBefore, t);
-            } else {
-                Tuple::MakeUnary(0x510, ty, d, src, Tuple::InsertBefore, t);
-            }
-        } else {
-            useLeaf.p = 0;
-            Tuple *user = Tuple::FindUseSym(t, d->sym, &useLeaf.p);
-            Tuple *m = useLeaf.p;
-            if (useLeaf.p->operandFlags & 0x80) {
-                if (src->kind == 3) {
-                    m = Tuple::FindMemRef(user, useLeaf.p, &useLeaf.p);
-                    Tuple::ChangeToExtract(src);
-                    Tuple::ChangeLeafType(src, useLeaf.p->type);
-                    if (m->field_38 != 0) {
-                        tagSYM *b = src->sym;
-                        src->sym = SymMakeEquiv(b, (tagSYM *)b->field_24, b->ty, m->field_38);
-                        if (useLeaf.p != user->src)
-                            Tuple::ReplaceDst(user, m, src);
-                        else
-                            Tuple::ReplaceSrc(user, m, src);
-                    }
-                }
-            } else {
-                Tuple::ReplaceSrc(user, useLeaf.p, src);
-            }
-        }
-    } else {
-        if (d == 0) {
+    if (IsTree(src)) {
+        Tuple *dst = t->dst;
+        if (!dst) {
             SduRemoveNoEffectDef(src);
         } else {
-            Tuple::UnlinkDst(t, d);
-            Tuple *def = (Tuple *)src->sym->definition;
-            Tuple::ReplaceDst(def, def->dst, d);
-            if (IsTree(d))
+            Tuple::UnlinkDst(t, dst);
+            Tuple *def = src->sym->definition;
+            Tuple::ReplaceDst(def, def->dst, dst);
+            if (IsTree(dst))
                 SymSetSyDef(def->dst->sym, def);
+        }
+    } else {
+        Tuple *dst = t->dst;
+        if (dst) {
+            Tuple::UnlinkDst(t, dst);
+            Tuple::UnlinkSrc(t, src);
+            if (IsTree(dst)) {
+                Tuple *use = 0;
+                Tuple *user = Tuple::FindUseSym(t, dst->sym, &use);
+                if ((use->operandFlags & 0x80) && src->kind == 3) {
+                    Tuple *slot;
+                    use = Tuple::FindMemRef(user, use, &slot);
+                    Tuple::ChangeToExtract(src);
+                    Tuple *leaf = use;   // its own name gives its own reload
+                    Tuple::ChangeLeafType(src, leaf->type);
+                    long offset = use->field_38;
+                    if (offset) {
+                        tagSYM *sym = src->sym;
+                        src->sym = SymMakeEquiv(sym, sym->ty, sym->field_24, offset);
+                    }
+                    Tuple *first = user->src;
+                    __assume(user != 0);
+                    if (slot == first)
+                        Tuple::ReplaceSrc(user, use, src);
+                    else
+                        Tuple::ReplaceDst(user, use, src);
+                } else {
+                    Tuple::ReplaceSrc(user, use, src);
+                }
+            } else if (t->type.BaseType() == 6 || t->type.BaseType() == 7) {
+                Tuple::MakeMbUnary(0x525, t->type, dst, src,
+                                   Tuple::MakeIntConst(g_103f336c, (int)((unsigned short)t->type.bits & 0xfff)),
+                                   Tuple::InsertBefore, t);
+            } else {
+                Tuple::MakeUnary(0x510, t->type, dst, src, Tuple::InsertBefore, t);
+            }
         }
     }
     Tuple::Remove(t, 0);

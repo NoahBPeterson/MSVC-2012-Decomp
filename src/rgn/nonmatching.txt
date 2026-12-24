@@ -1,13 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10096cf0  open  57%
-100cfc70  open  92% regalloc: the operand symbol lands in esi where the original uses ebx, and i stays in a register where the original reloads it from the argument slot; the profile also orders the case blocks differently
-100fe290  open  94% layout: all code inline here vs the profiled original's 199-byte cold fixup piece; prove_layout cannot map the blocks 94%
 10103950  open  58% regalloc: switch case opcode mapping guessed (jump table not readable), frame 8 vs 0x10, block order differs
-101050b0  open  88% regalloc: the original keeps func in a local and fn2 in ebx across the loop; our block order and register choices for the exit-block walk differ
-101051e0  open  92% frame: the link pads 4 bytes (sub esp,0xc where this build has two push ecx), so the pushes come before the early return; the region loop and the opcode switch blocks sit in profile order
-10105410  open  80% layout: profile-moved blocks and register allocation differ
-10106290  open  91% layout: profile-split; the hot blocks are ordered differently and end is compared in memory
-10115bb0  open  80% frame: the link pads 4 bytes (sub esp,0x1c against 0x18); the TLS base stays in ebx across the node loop in the original, and LTCG drops the unused pool argument of MscListNew at the call
-10118dd0  open  87% regalloc: the original holds the loop limit in eax and next in ebx and shares one branch-removal block; this build spills the flag and merges the walk-back
-10187770  open  86%
-101b3420  open  90% regalloc: frame 2 slots vs the original's 3 ([ebp-4] list node, [ebp-8] second MakeIndir, one more), registers of the SEH tuple chain differ, profile block order 90%
+10115bb0  open  87% regalloc: with the stack padding, the pool argument of MscListNew left out and the block order forced, two things stay: the original copies the module into a second register (mov edx, eax) and goes on with the first, and it reloads the TLS base before it tests the next node
+10118dd0  open  95% regalloc: forced (first loop test at the top, a profile with few leaves, speed and shrinkwrap off, func in ebx, padding, the slots of next and end, block order) 7 lines of the listing differ: this build reloads next into ebx on the loop edge as well, after end instead of before it, and compares the last pair of sections the other way round
+10187770  open  95% regalloc: with counts entry=1000000 fill, speed and shrinkwrap off, the second argument of Remove dropped, and func edi, next ebx, end eax forced, the instructions agree but for the reloads of the spilled end into eax: the original has them after the kind test and once after the region test; line weights for the tests at lines 24 to 35 move them but did not give that; the block order is not proven

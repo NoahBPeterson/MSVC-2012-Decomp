@@ -226,7 +226,7 @@ void __fastcall OtlPrepareOutlinePass(tagFUNC *f)
     OtlFillBlkNestLookup(tls_0.nestRoot);
 }
 
-// @ 0x101dfae0 open 96% regalloc: the original saves ebx/esi before the first test (shrinkwrap off gives that) and stores the two zeros with and [mem], 0 where this build keeps 0 in edi
+// @ 0x101dfae0 forced shrinkwrap off; recalc k0 on
 void __fastcall OtlSplitDebugInfo(tagFUNC *a, tagFUNC *b, tagBLKNEST *nest)
 {
     if (a->scopes == 0)

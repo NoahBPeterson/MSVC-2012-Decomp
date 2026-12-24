@@ -14,7 +14,7 @@
 10229e90  open  other: constructor copies fields from tagFUNC; helper layout not reconstructed
 1022acc0  open  other: needs the array allocations and the AddressOfPhase1 calls
 1022afd0  open  other: needs the thread-local state and symbol-table walk
-1022b360  open  96% regalloc: set iterator homes and the dependency and tag walks differ
+1022b360  open  96% regalloc: the stack homes of this, the tuple and the set iterators, and the registers of the dependency and tag walks
 1022c3b0  open  other: needs CFInfo layout and the dominance/tree helper calls
 1022cb00  open  86% regalloc: with frame align on the size and blocks match; the map pointers sit in edi/memory and the thread block base in ebx (original: ebx, edi with a spill slot, and edx with a spill slot)
 1022d1b0  open  87% frame: with iterator equality out of line, shrinkwrap off and registers restored only sub esp,0x24 differs from 0x28. Padding shifts all three local slots by four.

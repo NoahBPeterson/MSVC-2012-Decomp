@@ -24,12 +24,6 @@ struct tagPOGOCOMP {
     unsigned short field_18_2 : 14;
 };
 
-// @ 0x10212280 open other: large component-merge routine; several nested arc walks with register-pressure differences
-tagPOGOCOMP *__fastcall PogoLayoutCombineComponents(tagPOGOCOMP **a, tagPOGOCOMP *b, tagPOGOCOMP *c)
-{
-    return *a;
-}
-
 struct tagCALLGRAPHNODE;
 
 class ValidateNoWorkerWrite {};

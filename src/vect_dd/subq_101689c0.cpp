@@ -1,4 +1,4 @@
-// @ 0x101689c0 open 93% layout: all code inline here vs the profiled original's 93-byte cold fixup piece; prove_layout cannot map the blocks (different orderings) 93%
+// @ 0x101689c0 forced 0,2,4,7,8,9,21,22,3,10,15,17,19,20,16,18/1,5,6,11,12,13,14
 // std::_Tree<std::_Tmap_traits<tagDDSortedReferences *, Coefficient *, std::less<tagDDSortedReferences *>,
 //     UTCPoolAllocator<33, std::pair<tagDDSortedReferences *, Coefficient *> >, false> >::_Insert_at
 // from vect_dd.obj (the red-black insert fixup).
