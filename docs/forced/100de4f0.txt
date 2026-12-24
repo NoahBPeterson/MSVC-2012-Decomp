@@ -1,0 +1,38 @@
+# ItfPasInterf (src/interf/pasinterf.cpp). The counts are the hits of the original's branches while it compiles
+# ordinary C++, split over the tests that share a block. The test of kind 4 (L53#1) has no key: with its measured hits
+# (951 of 12937, fewer than kind 5) c2 would test kind 5 first, which the original does not.
+# Lines of inlined helpers are counted on from the last line of the function itself.
+counts ?ItfPasInterf@@YIHII@Z entry=535905 fill L2#1=782/535123 L2#2=535071/52 L4#1=527995/7076 L6#1=1312/526589 L6#2=526589/0 L8#1=49644/476945 L8#2=0/476945 L8#3=476945/0 L10#1=286721/190224 L13#1=72310/117914 L17#1=92720/25194 L20#1=12733/12461 L30#1=116549/335202 L31#1=332809/2393 L31#2=2393/7 L34#1=332701/2501 L34#2=2501/8 L38#1=11482/105067 L42#1=8706/4210 L44#1=2150/10787 L47#1=2953/1 L53#2=951/8201 L53#3=0/8201 L53#4=8201/0 L54#1=4522/613 @119=2755 @120=8727 @167=193 @168=4543
+counts ?CommonBits@@YIEPAUtagBV@@0@Z entry=535905 fill L73#1=152858/335202 @3=0 @4=451751
+counts ?BaseSet@@YIII@Z entry=535905 fill L70#1=189321/262430
+
+# The table of fields is loaded once for each field and once more for the comparison of the ranges; the later loads
+# become copies of the register.
+cse ?ItfPasInterf@@YIHII@Z L16#5 off
+cse ?ItfPasInterf@@YIHII@Z L18#5 off
+
+# The order in which the allocator takes the values, and one register.
+prio ?ItfPasInterf@@YIHII@Z _left$1 first
+prio ?ItfPasInterf@@YIHII@Z s972 last
+prio ?ItfPasInterf@@YIHII@Z _rightWord$2 last
+prio ?ItfPasInterf@@YIHII@Z _i$1 last
+prio ?ItfPasInterf@@YIHII@Z s979 last
+prio ?ItfPasInterf@@YIHII@Z _a$1 last
+prio ?ItfPasInterf@@YIHII@Z _words$1 last
+prio ?ItfPasInterf@@YIHII@Z t843 last
+prio ?ItfPasInterf@@YIHII@Z _x$1 last
+prio ?ItfPasInterf@@YIHII@Z _other$1 last
+prio ?ItfPasInterf@@YIHII@Z t840 last
+prio ?ItfPasInterf@@YIHII@Z t837 last
+prio ?ItfPasInterf@@YIHII@Z t836 last
+prio ?ItfPasInterf@@YIHII@Z t835 last
+prio ?ItfPasInterf@@YIHII@Z _p$1 last
+prio ?ItfPasInterf@@YIHII@Z _saved$1 last
+prio ?ItfPasInterf@@YIHII@Z _s$1 last
+reg ?ItfPasInterf@@YIHII@Z _rightWord$1 edx
+
+# base + index in the addresses, not index + base.
+swap ?ItfPasInterf@@YIHII@Z 142
+swap ?ItfPasInterf@@YIHII@Z 144
+swap ?ItfPasInterf@@YIHII@Z 145
+swap ?ItfPasInterf@@YIHII@Z 166

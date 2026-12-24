@@ -2,7 +2,7 @@
 // build: /Zc:wchar_t-
 #include "managed.h"
 
-// @ 0x100eba10 open 11% other: every instruction is equal with frame align on; layout 0,1,15,7,8,12,9,5,4,6,13,3,2,11,14/10, but data/functions.csv lacks the cold piece 102c66f4:12 and the check does not accept the byte table, which is addressed from 0x50d bytes before it
+// @ 0x100eba10 open 15% layout: every instruction is equal with frame align on; layout 0,1,15,7,8,12,9,5,4,6,13,3,2,11,14/10. Left: the check does not accept the byte table, which is addressed from 0x50d bytes before it
 void WvmLoExpr(tagFUNC *func, Tuple *t)
 {
     switch (t->opcode) {
