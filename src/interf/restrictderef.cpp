@@ -2,6 +2,9 @@
 #include "tuple.h"
 #include "accessors.h"
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 CHECKED_READ(call)
 
 struct tagSSRTREE;
@@ -61,7 +64,7 @@ int WpaTupIsNoAliasCall(Tuple *);
 int SsrTreeFindSymInTree(tagSSRTREE *, tagSYMBOL *);
 unsigned IndirPasAux(tagSYM *, tagBV *, unsigned, tagBLOCK *, int *);
 
-// @ 0x100cf330 open 87% regalloc: the two read/write decisions and the PAS index share different registers
+// @ 0x100cf330 forced 0,30,1,2,4,5,6,7,8,9,10,12,15,29,16,17,19,24,25,26,27,28,13,14,18,11,20,21,22,23/3
 void ItfAddRestrictUserVarDerefSideEffect(Tuple *call, tagBV *bv, unsigned arg, tagBLOCK *block)
 {
     int writes = 1, reads = 1;
@@ -82,6 +85,7 @@ void ItfAddRestrictUserVarDerefSideEffect(Tuple *call, tagBV *bv, unsigned arg, 
             writes = 0;
         if (Read_call(callee)->info.get_ipNoGlobalStateRefs())
             reads = 0;
+        _ReadWriteBarrier(); // keeps the jump target apart, so that reads is masked as writes is
     } else if (WpaTupIsNoAliasCall(call)) {
         return;
     }

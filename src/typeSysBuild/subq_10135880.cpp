@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /O2 /Oy
 // TypeSystem::Builder::CreateLocalTI2TypeMap (typeSysBuild.obj): for every type index of a set, looks up the
 // index it was merged to and that one's rich type, and enters the type into the type record provider's own map.
 #include "inline_hash_b269.h"
@@ -85,7 +85,7 @@ public:
     void CreateLocalTI2TypeMap(tagBV *, LookupContext *, TRP *, IndexMap *);
 };
 
-// @ 0x10135880 open 82% regalloc: the original is built for speed under a profile, frame align on; with `speed on; counts entry=1000 L3#1=1/9 L8#1=1/20 L10#1=1/3 L13#1=1/3 L15#1=1/9 fill; frame align on` the code agrees but for registers and block order (it keeps the hash of index in ebx, index spilled)
+// @ 0x10135880 open 91% regalloc: built for speed, with an aligned frame and esp addressing (/O2 /Oy and `frame align on`); with `counts entry=1000 L3#1=1/9 L8#1=1/20 L10#1=1/3 L13#1=1/3 L15#1=1/9 fill` too, what differs is registers, stack slots and block order: the original loads context->types again for each test of the second lookup and keeps index in a stack slot over the insertion. A checked accessor for context->types or trp->types changes nothing
 void Builder::CreateLocalTI2TypeMap(tagBV *set, LookupContext *context, TRP *trp, IndexMap *)
 {
     IndexMap *merged = trp->merged;

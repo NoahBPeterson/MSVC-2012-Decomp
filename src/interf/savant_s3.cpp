@@ -140,7 +140,7 @@ CHECKED_READ(globalStart)
 CHECKED_READ(firstIndirect)
 
 #pragma optimize("t", on)
-// @ 0x100de1f0 open 84% regalloc: with `recalc s271 on; recalc s272 on` (the two range bounds stay in memory) and about ten register lines all but 11 of the instructions agree; the original keeps st in ebx, spilled in parts, and i in edi
+// @ 0x100de1f0 open 84% regalloc: with `recalc s271 on; recalc s272 on` (the two range bounds stay in memory) and about ten register lines all but 11 of the instructions agree; the original keeps st in ebx, spilled in parts, and i in edi. Also tried, with `build: ltcg` and the thread block defined whole (st is then `lea reg, [eax+8]`, as in the original): 84% plain; two searches over forced lines from `counts entry=0 bi@13.0=0:0:0 fill` still leave well over 100 lines different. Reading `&tls_0.state` again for setPasBitInline gives 85% there but is further off when forced
 void __fastcall BuildPASListForIndex(unsigned index, unsigned next)
 {
     PasState *st = (PasState *)tls_8;
@@ -569,7 +569,7 @@ static __forceinline void ClearSymValues()
 }
 
 #pragma optimize("t", on)
-// @ 0x100a42e0 open 84% regalloc: the original keeps the table offset in edx over the call of IsOpcodeCommutative, which leaves edx alone: it wants a ltcg file with that body; layout: the profile repeats the call of ItfCSEClearInfo in each branch
+// @ 0x100a42e0 open 84% regalloc: the original keeps the table offset in edx over the call of IsOpcodeCommutative, which leaves edx alone: it wants a ltcg file with that body; layout: the profile repeats the call of ItfCSEClearInfo in each branch. Tried: that ltcg file (/O2, the body of IsOpcodeCommutative in it, the thread block defined whole) is 83% plain, 81% with ItfCSEClearInfo called in each branch of ClearDestInfo, but with `counts entry=0 fill` it is nearer than this one, and the version with the repeated calls is the nearest; a search over registers, spills and counts from there did not finish it. Other spellings of the list and kind reads change nothing
 void __fastcall ItfCSERefineInfo(tagFUNC *func)
 {
     if (tls_0.mergeAliases)

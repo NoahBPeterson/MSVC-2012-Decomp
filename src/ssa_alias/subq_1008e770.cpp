@@ -1,3 +1,4 @@
+// build: /O2
 // ssa_alias.obj. Process the leading phis, then recurse through unvisited successors.
 struct tagBLOCK;
 class Tuple {
@@ -75,7 +76,7 @@ static __forceinline tagSBV *AllocateNode(tagBV *bv)
 {
     int pool = bv->pool;
     WebState *state = &tls_8;
-    tagSBV *node = state->first[pool];
+    tagSBV *node = tls_8.first[pool];
     if (node) {
         state->first[pool] = node->next;
     } else {
@@ -100,11 +101,8 @@ static __forceinline tagSBV *GetNode(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
     for (tagSBV *node = bv->head; node; node = node->next)
-        if (node->firstBit >= first) {
-            if (node->firstBit != first)
-                return 0;
-            return node;
-        }
+        if (node->firstBit >= first)
+            return node->firstBit == first ? node : 0;
     return 0;
 }
 
@@ -165,10 +163,9 @@ static __forceinline int MarkRoot(Tuple *phi, tagBV *visited)
         return 1;
     if (StateOf(phi))
         return 0;
-    unsigned long number = phi->block->number;
-    if (TestBit(visited, number))
+    if (TestBit(visited, phi->block->number))
         return 0;
-    SetBit(visited, number);
+    SetBit(visited, phi->block->number);
     for (Tuple *leaf = phi->src; leaf; leaf = leaf->next) {
         Tuple *def = leaf->link;
         if (!def) {
@@ -186,7 +183,7 @@ static __forceinline int MarkRoot(Tuple *phi, tagBV *visited)
     return 0;
 }
 
-// @ 0x1008e770 open 71% regalloc: the block and list cursors spill differently and MSVC keeps the sparse-vector searches in the main body instead of splitting the rare paths
+// @ 0x1008e770 open 83% regalloc: compiled for speed (/O2), which the profile chose. With `counts entry=1000 fill` 97% of the instructions agree, so what is left is the weights of that profile, the registers (block in ebx, t in esi, bv in edi there) and ClearVisited, whose cold store reuses the index pool * 4 + 0x448 where ours reuses the whole address
 void SsaMarkWebsOfUselessPhis(tagBLOCK *block, tagBV *bv)
 {
     for (Tuple *t = block->first->next; t != block->last; t = t->next) {

@@ -79,7 +79,7 @@ long __fastcall WvmMdAdjustBranchLength(Tuple **, long, unsigned char, long);
 DATABUF *__fastcall CoffGetDataBuffer(tagSYMBOL *, int);
 
 // Assign the offsets again and again, growing short branches that no longer reach, until nothing changes.
-// @ 0x1011b560 open 74% regalloc: with `spill _changed$1; counts entry=1000 bi@1.0=0:0:0 fill` the frame size and nearly every instruction agree when registers are left out; the original keeps offset (ebx), segment (ecx) and adjust (edx) in registers with a home in memory, and t in edi; about 12000 builds with registers, priorities and spills forced did not reach that
+// @ 0x1011b560 forced 0,1,2,3,4,5,12,13,14,8,9,10,11,16,17,18,19,20,6,7~,15,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,49,44,45,46,47,48,43/50,51,52,53,54; lines docs/forced/1011b560.txt
 void __fastcall EncLengthenBranches(tagFUNC *func)
 {
     tagSYMBOL *home = func->symbol->segment;
@@ -89,9 +89,11 @@ void __fastcall EncLengthenBranches(tagFUNC *func)
 
     do {
         ++pass;
-        long adjust = 0;
         bool changed = false;
+        long adjust = 0;
+        Tuple *volatile branch;  // what the length functions get by address; volatile keeps its store apart from t
         Tuple *t = func->graph->first->first;
+        branch = t;
         if (!t)
             return;
         do {
@@ -137,9 +139,9 @@ void __fastcall EncLengthenBranches(tagFUNC *func)
                 if (t->kind == 0x11) {
                     long delta;
                     if (tls_123f4)
-                        delta = WvmMdAdjustBranchLength(&t, offset, pass, adjust);
+                        delta = WvmMdAdjustBranchLength((Tuple **)&branch, offset, pass, adjust);
                     else
-                        delta = MdAdjustBranchLength(&t, offset, pass, adjust, segment);
+                        delta = MdAdjustBranchLength((Tuple **)&branch, offset, pass, adjust, segment);
                     adjust += delta;
                     offset += delta;
                     if (delta && !changed)
@@ -147,6 +149,7 @@ void __fastcall EncLengthenBranches(tagFUNC *func)
                 }
             }
             t = next;
+            branch = t;
         } while (t);
         if (!changed)
             break;

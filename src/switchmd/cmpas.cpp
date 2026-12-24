@@ -1,5 +1,5 @@
 // Size saved by turning comparisons into subtractions.
-// @ 0x10165bb0 open 90% layout: with `counts entry=1000 bi@17.0=0:0:0 fill; speed off` and the block order two things are left: the original tests v < prev between the two halves of the 64-bit compare with (long)lo (low, jl, high), and extends the sign from edx (lo) where ours takes esi (v). Branch counts and other spellings of the three tests do not change either.
+// @ 0x10165bb0 forced 0,1,2,3,6,7,8,9,10,11,12,13,14,18,4,5,15,16,17; counts entry=1000 bi@17.0=0:0:0 @1=1 @2=99 @5=1 @6=99 @13=99 @14=1 @17=50 @18=50 @21=1 @22=99 @25=1000 @26=0 @29=900 @30=100 @33=99 @34=1 @37=90 @38=10 @41=50 @42=50 fill; speed off
 class TupleType {
 public:
     unsigned bits;
@@ -27,16 +27,15 @@ unsigned long __fastcall SwMdDoCmpAsSub(casenode_st *node, int n, TupleType tp)
         --n;
         if (node->lo != node->hi || node->lo != (long)node->lo)
             return 0;
-        long v = (long)node->lo;
-        if (v < prev)
+        if ((long)node->lo < prev)
             return 0;
-        long diff = v - prev;
+        long diff = (long)node->lo - prev;
         if (diff == 1)
             ++saved;
         if (node->lo != (signed char)node->lo && (signed char)diff == diff)
             saved += tp.size() - 1;
+        prev = (long)node->lo;
         node = node->next;
-        prev = v;
     }
     return saved;
 }

@@ -16,6 +16,7 @@ ssapeeps/signexta.cpp  ?PpSsaTrySignExtendA@@YIHPAVTuple@@PAPAV1@@Z  1019a0e0  0
 ssapeeps/signextend.cpp  ?PpSsaSignExtend@@YIHPAVTuple@@PAPAV1@@Z  1019a1c0  0,2,3,4,5,6,7,8,9,10,11,27,28,1~,15,16,17,19,20,26,12,13,14,18/21,22,23,24,25; frame align pad; cse L4#2 off; cse L4#1 off; reg _def$1 ebx
 ssapeeps/ppssamovzxd.cpp  ?PpSsaMovzxd@@YIHPAVTuple@@PAPAV1@@Z  1019f570  0,1,2,3,4,5,6,11,12,7,8,9,10; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 ssapeeps/mdcan.cpp  ?PpSsaMdCanDelete@@YIHPAVTuple@@@Z  101a4460  0,1,2,3,4,7,8,5,6
+ssapeeps/sar.cpp  ?PpSsaSar@@YIHPAVTuple@@PAPAV1@@Z  101a85a0  0,35,36/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34; spill k0xfff; reg _dst$1 ecx; cse L23#7 off; cse L23#6 off; cse L17#1 off; reg _shift$1 esi; reg _amount$1 ebx; reg _value$1#2 esi; reg t719 eax; order 19 4 < 3; order 24 8 < 7; order 21 9 < 5
 ssapeeps/extendmov.cpp  ?PpSsaExtendMov@@YIXPAVTuple@@@Z  101add10  conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad
 ssapeeps/vm.cpp  ?PpSsaVM@@YIHPAVTuple@@PAPAV1@@Z  102209b0  frame align pad; swap 170; swap 172; swap 189; swap 206; swap 217; swap 242; reg t1042 ecx
 ssapeeps/vmread.cpp  ?PpSsaVmread@@YIHPAVTuple@@PAPAV1@@Z  10220d60  0,1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,4,26; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; swap 72; reg t412 ecx; cse L10#7 off
