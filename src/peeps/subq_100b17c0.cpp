@@ -141,7 +141,13 @@ void __fastcall PpSsaTupRemove(Tuple *t);
 void __fastcall PpSsaTupReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *newSrc);
 
 extern int tls_index;
-extern int FWvmSafe;
+class ValidateNoWorkerWrite;
+template <class T, class Validate> class AccessControlled {
+    volatile T value;
+public:
+    __forceinline operator T() const { return value; }
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const unsigned long RegAttrib[];
 extern const unsigned char TupCCInverse[];
 extern __declspec(thread) int tls_dcf4;
@@ -157,17 +163,71 @@ static __forceinline tagSYM *FlagsSym()
     return (tagSYM *)(tls_113f4 + 0x89e4);
 }
 
+static __forceinline unsigned char KindOf(Tuple *leaf)
+{
+    __assume(leaf != 0);
+    return *(volatile unsigned char *)&leaf->kind;
+}
+
+static __forceinline unsigned char KindRead(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+static __forceinline unsigned short ShiftModel()
+{
+    unsigned short model = *(unsigned short *)(tls_850 + 0x35c);
+    __assume(tls_850 != 0);
+    return model;
+}
+
 // A leaf that names a physical register.
 static __forceinline int IsPhysReg(Tuple *leaf)
 {
-    return leaf->kind == 1 && leaf->reg != 0 && leaf->reg->opcode == 1
+    return KindOf(leaf) == 1 && leaf->reg != 0 && leaf->reg->opcode == 1
         && (RegAttrib[leaf->reg->number] & 4) != 0;
 }
 
-// The leaf is a register or memory operand the allocator may look at.
+// Reads through accessors with an assertion: they stay apart where the original reads again.
+#define CHECKED(type, field) \
+    template <class T> static __forceinline type Get_##field(T *p) { __assume(p != 0); return p->field; }
+// Read from memory at every use, as the original does.
+static __forceinline Tuple *Get_next(Tuple *t) { return *(Tuple *volatile *)&t->next; }
+static __forceinline Tuple *Get_prev(Tuple *t) { return *(Tuple *volatile *)&t->prev; }
+static __forceinline tagSYM *Get_reg(Tuple *t) { return *(tagSYM *volatile *)&t->reg; }
+CHECKED(int, field_28)
+CHECKED(int, number)
+
+static __forceinline unsigned IsSymLeaf(Tuple *leaf)
+{
+    unsigned char kind = leaf->kind;
+    __assume(leaf != 0);
+    unsigned bit = (1 << kind) & 6;
+    __assume(leaf != 0);
+    return bit;
+}
+
+static __forceinline unsigned IsMemLeaf(Tuple *leaf)
+{
+    unsigned char kind = leaf->kind;
+    __assume(leaf != 0);
+    unsigned bit = (1 << kind) & 0x60;
+    __assume(leaf != 0);
+    return bit;
+}
+
+// A register or memory operand.
 static __forceinline int IsRegOrMemLeaf(Tuple *leaf)
 {
-    return ((1 << leaf->kind) & 6) != 0 || ((1 << leaf->kind) & 0x60) != 0;
+    return IsSymLeaf(leaf) || IsMemLeaf(leaf);
+}
+
+// The body of Tuple::set_ssa_DefNo (tupleGetSet/operands.cpp): it leaves ecx alone, and the caller uses that.
+__declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
+{
+    field_14 = (value << 2) | (field_14 & 3);
 }
 
 // How many uses the definition with this number has.
@@ -179,7 +239,7 @@ static __forceinline unsigned SsaUseCount(Tuple *t)
 // A register or memory operand, not a physical register, with a link to its definition.
 static __forceinline int IsLinkedLeaf(Tuple *leaf)
 {
-    return IsRegOrMemLeaf(leaf) && !IsPhysReg(leaf) && leaf->prev != 0;
+    return IsRegOrMemLeaf(leaf) && !IsPhysReg(leaf) && Get_prev(leaf) != 0;
 }
 
 // The same, and nothing but the link uses it.
@@ -199,15 +259,16 @@ static __forceinline int IsIntConst(Tuple *leaf)
     return kind == 7;
 }
 
-static __forceinline __int64 &IntValue(Tuple *leaf)
+static __forceinline __int64 IntValue(Tuple *leaf)
 {
+    __assume(leaf != 0);
     return *(__int64 *)&leaf->field_28;
 }
 
 // Whether the instruction writes the operand, or a register its address is made of.
-static __forceinline int MayWriteLeaf(Tuple *def, Tuple *leaf)
+static __forceinline int MayWriteLeaf(Tuple *def, Tuple *leaf, int wvmSafe)
 {
-    if (!FoldingAllowed())
+    if (tls_dcf4 == 0 || wvmSafe != 0)
         return 1;
     Tuple *base = 0;
     Tuple *index = 0;
@@ -226,19 +287,19 @@ static __forceinline int MayWriteLeaf(Tuple *def, Tuple *leaf)
     return 0;
 }
 
+// The register the original compares the flags with, read again at every use.
+static __forceinline tagSYM *WholeFlagsSym()
+{
+    return (tagSYM *)(*(unsigned char *volatile *)&tls_113f4 + 0x8d68);
+}
+
 // field_28 is a register's first bit and field_24 its width.
-static __forceinline int RegsOverlap(tagSYM *a, tagSYM *b)
+static __forceinline int RegEnd(tagSYM *reg)
 {
-    return a == b || (a->field_28 < b->field_24 + b->field_28 && b->field_28 < a->field_24 + a->field_28);
+    return reg->field_24 + reg->field_28;
 }
 
-static __forceinline int RegContains(tagSYM *outer, tagSYM *inner)
-{
-    return outer->field_28 <= inner->field_28
-        && outer->field_24 + outer->field_28 >= inner->field_24 + inner->field_28;
-}
-
-// @ 0x100b17c0 open 88% layout: profile-split block order and 619 cold bytes; the whole body is reconstructed
+// @ 0x100b17c0 open 94% layout: profile-split block order and 619 cold bytes; the whole body is reconstructed
 Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out)
 {
     Tuple *next = t->next;
@@ -251,21 +312,28 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
     Tuple *resultDst;
 
     *out = 0;
-    if (!FoldingAllowed())
+    if (tls_dcf4 == 0)
+        return next;
+    int wvmSafe = FWvmSafe;
+    __assume(wvmSafe >= 0);
+    if (wvmSafe != 0)
         return next;
     Tuple *tsrc = t->src;
-    if (((1 << tsrc->kind) & 6) == 0)
+    if (!IsSymLeaf(tsrc))
         return next;
     if (LoTupMayTrashCC(t))
         return next;
 
     // The compare is with zero, or tests one bit.
-    char isConst = IsIntConst(tsrc->next);
-    if (isConst) {
-        if (IntValue(tsrc->next) > 0 && ((IntValue(tsrc->next) - 1) & IntValue(tsrc->next)) == 0)
+    char isConst;
+    if (IsIntConst(Get_next(tsrc))) {
+        isConst = 1;
+        if (IntValue(Get_next(tsrc)) > 0 && ((IntValue(Get_next(tsrc)) - 1) & IntValue(Get_next(tsrc))) == 0)
             isPow2 = 1;
-        if (IntValue(tsrc->next) == 0)
+        if (IntValue(Get_next(tsrc)) == 0)
             isZero = 1;
+    } else {
+        isConst = 0;
     }
     if (b != 0 && (!isConst || isPow2))
         return next;
@@ -291,7 +359,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
                 break;
             haveSaved = 1;
             saved = def->src;
-        } else if (MayWriteLeaf(def, saved != 0 ? saved : tsrc)) {
+        } else if (MayWriteLeaf(def, saved != 0 ? saved : tsrc, wvmSafe)) {
             break;
         }
         if (Tuple::FindSrcRegInterf(def, FlagsSym()) != 0)
@@ -342,7 +410,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
                 saved = def->src;
                 if (!IsLinkedLeaf(saved))
                     return next;
-                Tuple *link = saved->prev;
+                Tuple *link = Get_prev(saved);
                 if (link == 0 || (link->field_14 & 3) != 2)
                     return next;
                 haveSaved = 1;
@@ -394,11 +462,11 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
 
     // The instruction that reads the compare's flags.
     Tuple *user;
-    for (user = t->next; user->kind != 0x1a; user = user->next) {
+    for (user = t->next; KindRead(user) != 0x1a; user = user->next) {
         if ((user->flags & 1) != 0 && Tuple::FindSrcSym(user, t->dst->sym) != 0)
             break;
     }
-    if (user->kind == 0x1a)
+    if (KindRead(user) == 0x1a)
         return next;
     if (user->opcode == 0x10a || user->opcode == 0x10b)
         return next;
@@ -485,16 +553,16 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
             if (!UsableLeaf(def->dst))
                 return next;
             flagLeaf = def->src;
-            if (!IsLinkedLeaf(flagLeaf) || SsaUseCount(flagLeaf->prev) != 1)
+            if (!IsLinkedLeaf(flagLeaf) || SsaUseCount(Get_prev(flagLeaf)) != 1)
                 return next;
         } else {
             flagLeaf = def->src;
-            if (((1 << flagLeaf->kind) & 6) == 0)
+            if (!IsSymLeaf(flagLeaf))
                 return next;
             if (haveSaved || flagLeaf->sym->def == 0)
                 return next;
         }
-        if (((1 << def->dst->kind) & 6) == 0)
+        if (!IsSymLeaf(def->dst))
             return next;
         tagSYM *stored = def->dst->sym;
         if (stored->opcode != 3 || stored->def != 0)
@@ -530,25 +598,26 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
     case 0x288:
     case 0x28a:
         // A shift leaves the flags alone when its count is zero.
-        if (!IsIntConst(def->src->next))
+        if (!IsIntConst(Get_next(def->src)))
             return next;
-        if (def->src->next->field_28 <= 0 || def->src->next->field_28 >= 0x20)
+        if (Get_field_28(Get_next(def->src)) <= 0 || Get_field_28(Get_next(def->src)) >= 0x20)
             return next;
-        if (def->src->next->field_28 != 1 && *(unsigned short *)(tls_850 + 0x35c) != 1)
+        if (Get_field_28(Get_next(def->src)) != 1 && ShiftModel() != 1)
             return next;
         // fall through
     default: {
         if (b != 0)
             return next;
         tagSYM *flag = flagSrc->reg;
-        if ((unsigned)flag->number >= 0x162 && (unsigned)flag->number <= 0x163)
+        if ((unsigned)Get_number(flag) >= 0x162 && (unsigned)Get_number(flag) <= 0x163)
             return next;
-        if (flag->number == 0x164) {
+        if (Get_number(flag) == 0x164) {
             cc = (cc != 3) + 0xb;
             break;
         }
-        if (!RegsOverlap(flag, (tagSYM *)(tls_113f4 + 0x8d68))) {
-            if (!RegContains(flagDst->reg, flag))
+        if (flag != WholeFlagsSym()
+            && !(Get_field_28(flag) < RegEnd(WholeFlagsSym()) && Get_field_28(WholeFlagsSym()) < RegEnd(flag))) {
+            if (Get_field_28(Get_reg(flagDst)) > Get_field_28(flag) || RegEnd(Get_reg(flagDst)) < RegEnd(flag))
                 return next;
             break;
         }
@@ -614,7 +683,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
             resultDst->sym = resultDst->reg;
         } else if (def->opcode == 0xa && resultDst->next == flagDst && flagDst->next == 0) {
             Tuple::RemoveDst(def, resultDst);
-        } else if (((1 << resultDst->kind) & 6) != 0 && resultDst->sym->def != 0) {
+        } else if (IsSymLeaf(resultDst) && resultDst->sym->def != 0) {
             Tuple *except = Tuple::MakeExcept(0x577, resultDst->type);
             Tuple::AppendSrc(except, resultDst);
             Tuple::InsertAfter(def, except);
