@@ -376,58 +376,196 @@ void __fastcall SbvFree(tagBV *bv);
 void __fastcall SbvFreeNode(tagBV *bv, tagSBV *node);
 tagSBV *__fastcall SbvAddNode(tagBV *bv, tagSBV *prev);
 
-// @ 0x100d59e0 open 30% other: the block live/dead pass is reconstructed at a high level; its inlined bit-vector merges and node bookkeeping are not
+struct LiveBlockInfo {
+    char pad_0[0x4c];
+    unsigned char flags;
+};
+
+struct LiveState {
+    char pad_0[0xdd74];
+    tagBV *mask;
+};
+
+// When the pass has already changed a set there is no need for another
+// snapshot. In the expanded transfer functions, emptied words go to the
+// tail of the free list so that successive allocations preserve FIFO order.
+static __forceinline void ReleaseLiveWord(tagBV *v, tagSBV *word)
+{
+    tagSBV *prev = v->head;
+    while (prev && prev->next != word)
+        prev = prev->next;
+    if (prev)
+        prev->next = word->next;
+    else
+        v->head = word->next;
+    VectorPools *pools = Pools();
+    int pool = v->pool;
+    word->next = 0;
+    if (pools->first[pool])
+        pools->last[pool]->next = word;
+    else
+        pools->first[pool] = word;
+    pools->last[pool] = word;
+}
+
+// The expanded copies differ by call site. Some call SbvAddNode or
+// SbvFreeNode directly while others include the corresponding list walk.
+template<bool inlineAdd, bool inlineFree>
+static __forceinline void CopyLiveWords(tagBV *dst, tagBV *src)
+{
+    tagSBV *prev = 0;
+    tagSBV *out = dst->head;
+    for (tagSBV *in = src->head; in; in = in->next) {
+        if (out) {
+            prev = out;
+            out = out->next;
+        } else if (inlineAdd) {
+            tagSBV *fresh = SbvAlloc(dst);
+            if (prev) {
+                fresh->next = prev->next;
+                prev->next = fresh;
+            } else {
+                fresh->next = dst->head;
+                dst->head = fresh;
+            }
+            prev = fresh;
+        } else {
+            prev = SbvAddNode(dst, prev);
+        }
+        prev->firstBit = in->firstBit;
+        prev->bits = in->bits;
+    }
+    while (out) {
+        tagSBV *extra = out;
+        out = out->next;
+        if (inlineFree)
+            ReleaseLiveWord(dst, extra);
+        else
+            SbvFreeNode(dst, extra);
+    }
+}
+
+template<bool inlineFree>
+static __forceinline void SubtractLiveWords(tagBV *dst, tagBV *src)
+{
+    tagSBV *out = dst->head;
+    tagSBV *in = src->head;
+    while (out && in) {
+        if (out->firstBit > in->firstBit) {
+            in = in->next;
+            continue;
+        }
+        if (out->firstBit == in->firstBit) {
+            out->bits &= ~in->bits;
+            in = in->next;
+            if (!out->bits) {
+                tagSBV *empty = out;
+                out = out->next;
+                if (inlineFree)
+                    ReleaseLiveWord(dst, empty);
+                else
+                    SbvFreeNode(dst, empty);
+                continue;
+            }
+        }
+        out = out->next;
+    }
+}
+
+template<bool changed>
+static __forceinline void TransferDead(tagBV *dst, tagBV *src, tagBV *remove, tagBV *add)
+{
+    CopyLiveWords<changed, changed>(dst, src);
+    SubtractLiveWords<false>(dst, remove);
+    if (dst->head)
+        OrInline(dst, add);
+    else
+        CopyLiveWords<false, false>(dst, add);
+}
+
+static __forceinline bool DifferentLiveWords(tagBV *a, tagBV *b)
+{
+    tagSBV *p = a->head, *q = b->head;
+    while (p) {
+        if (!q || p->firstBit != q->firstBit || p->bits != q->bits)
+            return true;
+        p = p->next;
+        q = q->next;
+    }
+    return q != 0;
+}
+
+// @ 0x100d59e0 open 80% frame: copy and union cursors use a 0x30 frame instead of 0x3c and the free-list paths are laid out differently
 void __fastcall GdfCalcLiveDead(tagBLOCK *region, tagBLOCK *block)
 {
     tagBLOCK *end = region->field_4;
     for (tagBLOCK *b = block; b != end; b = b->field_4) {
-        if (!b->field_ac || (*((unsigned char *)b->field_ac + 0x4c) & 1) || !b->field_8)
+        LiveBlockInfo *info = (LiveBlockInfo *)b->field_ac;
+        if (!info || (info->flags & 1))
             continue;
         for (RegionEntry *e = (RegionEntry *)b->field_8; e; e = e->next) {
-            if (b->field_b8 <= e->block->field_b8) {
-                if (e->block->field_c)
-                    SbvCopy(b->bv_3c, *(tagBV **)(tls_0 + 0xdd74));
+            if ((int)b->field_b8 <= (int)e->block->field_b8 && e->block->field_c->next) {
+                SbvCopy(b->bv_3c, ((LiveState *)tls_0)->mask);
                 break;
             }
         }
     }
 
-    int changed;
+    bool changed;
     do {
-        changed = 0;
+        changed = false;
+        end = region->field_4;
         for (tagBLOCK *b = block; b != end; b = b->field_4) {
             tagFLOWEDGE *edge = b->field_c;
             if (edge && !(b->field_18 & 0x200000)) {
-                SbvCopy(b->bv_30, edge->block->bv_2c);
-                SbvCopy(b->bv_40, edge->block->bv_3c);
-                for (; edge; edge = edge->next) {
-                    SbvOr(b->bv_30, edge->block->bv_2c);
-                    SbvAnd(b->bv_40, edge->block->bv_3c);
+                tagBLOCK *succ = edge->block;
+                SbvCopy(b->bv_30, succ->bv_2c);
+                SbvCopy(b->bv_40, succ->bv_3c);
+                for (edge = edge->next; edge; edge = edge->next) {
+                    succ = edge->block;
+                    SbvOr(b->bv_30, succ->bv_2c);
+                    SbvAnd(b->bv_40, succ->bv_3c);
                 }
             }
 
-            if (!changed) {
-                tagBV *old = BvAllocPbv((tagMEMPOOL)b->bv_2c->pool);
-                old->pool = b->bv_2c->pool;
-                SbvCopy(old, b->bv_2c);
-                SbvUnionMinus(b->bv_2c, b->bv_30, b->bv_24, b->bv_28);
-                changed = !SbvCmp(b->bv_2c, old);
-                SbvFree(old);
+            tagBV *dst = b->bv_2c, *src = b->bv_30;
+            tagBV *remove = b->bv_28, *add = b->bv_24;
+            if (changed) {
+                SbvCopy(dst, src);
+                SubtractLiveWords<true>(dst, remove);
+                SbvOr(dst, add);
             } else {
-                SbvCopy(b->bv_2c, b->bv_30);
-                MinusInline(b->bv_2c, b->bv_28);
+                int pool = dst->pool;
+                tagBV *old = BvAllocPbv((tagMEMPOOL)pool);
+                old->pool = (signed char)pool;
+                SbvCopy(old, dst);
+                SbvUnionMinus(dst, src, remove, add);
+                changed = !SbvCmp(dst, old);
+                SbvFree(old);
             }
 
-            if (!changed) {
-                tagBV *old = BvAllocPbv((tagMEMPOOL)b->bv_3c->pool);
-                old->pool = b->bv_3c->pool;
-                SbvCopy(old, b->bv_3c);
-                SbvUnionMinus(b->bv_3c, b->bv_40, b->bv_34, b->bv_38);
-                changed = !SbvCmp(b->bv_3c, old);
-                SbvFree(old);
+            dst = b->bv_3c;
+            src = b->bv_40;
+            remove = b->bv_38;
+            add = b->bv_34;
+            if (changed) {
+                TransferDead<true>(dst, src, remove, add);
             } else {
-                SbvCopy(b->bv_3c, b->bv_40);
-                MinusInline(b->bv_3c, b->bv_38);
+                int pool = dst->pool;
+                VectorPools *pools = Pools();
+                tagBV *old = pools->vectors[pool];
+                if (old)
+                    pools->vectors[pool] = old->nextFree;
+                else
+                    old = (tagBV *)getmem(pool, sizeof(tagBV));
+                old->head = 0;
+                old->pool = (signed char)pool;
+                CopyLiveWords<true, false>(old, dst);
+                TransferDead<false>(dst, src, remove, add);
+                changed = DifferentLiveWords(dst, old);
+                ReturnList(old);
+                old->nextFree = pools->vectors[old->pool];
+                pools->vectors[old->pool] = old;
             }
         }
     } while (changed);

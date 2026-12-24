@@ -223,11 +223,11 @@ struct tagFUNC {
     int firstLine;                                 // 0x48
 };
 
-struct IntrinsicAttrs {
+struct tagINTR_INFO {
     unsigned __int64 flags;
     char field_8[16];
 };
-extern const IntrinsicAttrs Intrin_attrs[];
+extern const tagINTR_INFO Intrin_attrs[];
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned short g_100168a0[];
 extern TupleType g_103e79d0;                 // the type of the made-up integer constants

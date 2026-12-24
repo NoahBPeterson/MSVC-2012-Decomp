@@ -10,19 +10,17 @@
 1012fa10  open  19% inline: the original inlined _Insert into _Reinsert (profile-hot); our build keeps the call at every /Ob level tried
 101301e0  open  90% layout: the build rotates the loop and keeps the rare blocks inline; the original's profile kept the test at the top and moved them to a cold piece (counts forcing), plus a 4-byte frame pad
 101303b0  open  23% inline: only the LF field-list loop skeleton, the TRReader SkipString/SkipPadding/ReadUnsigned calls and the virtual GetTypeRecord read are reconstructed; the _Hash::lower_bound lookups, Type1DerivesType2/AppendBaseType/AppendDerivedType chains, the 0x1404 recursion and most case targets are missing
-101306a0  open  69% inline: the original keeps the STL list-iterator ==/!= out of line; c2 inlines them here. Block order also follows the original's profile.
 10130b30  open  93% layout: only the order of two tests differs (the original tests 0x1400 before 0x1205, by its profile) and the block order; its `jne` to WalkDependenciesOfMemberFunctionRecord is a conditional tail jump, which the check refuses. One body for each of 0x1504..0x1511 gives the root 0x1503 and the table without a range check.
 10130c40  open  19%
 10131160  open  5%
 10131710  open  36% inline: inlining lower_bound and _Hashval with reg __Where$1 ecx and block order recovers all but the iterator store to the flags slot before loading second.
 101317b0  open  15%
-10131c90  open  76%
+10131c90  open  76% regalloc: the original is `if (ti >= 0x1000) { if (!TestAndSetBit(visited, ti)) push_back } else SetBit(primitives, ti)` over the node loop of src/bitvect, for speed; written that way it differs in the registers (node stays in eax, the old high word is spilled) and scores lower than this body
 10131dc0  open  90%
 10131f10  open  86% layout: with frame:align=pad every instruction agrees but the order of two tests: the original tests 0x1400 before 0x1205 (its profile), this build after; counts and the order of the cases do not turn them round. One body for each of 0x1504..0x1511 (not `case A: case B:`) gives the root 0x1503 and the table without a range check.
 101320e0  open  48% inline: the original inlines _Hashval (FNV-1a), _Buynode_if_nil (call _Buynode0 + _Incsize) and the splice pointer fixups; this explicit instantiation keeps _Hashval, _List::_Insert and _Unchecked_splice as calls
 10132240  open  97% regalloc: the hash block gets other registers (this in edi, _Val in esi, hash in edx) and the _Maxidx adjust block stays hot instead of moving to the cold area
 10132460  open  95% regalloc: `this` is in ebx where the original has it in edi (and _Bucket takes edi), and the cold arm order follows; the hand-declared body has every instruction of the original.
-10132570  open  78% regalloc: the whole flow is reconstructed (parameter appends, type array scan, map lower_bound loop, ellipsis tail), but c2 rotates one/idx/func through esi/edi/ebx differently and inlines the list-iterator comparison the original calls; the profile's block order is also not reproduced
 10132710  open  19%
 10133280  open  41%
 101333d0  open  91% schedule: the original computes _First == _Last before the _Insert call and keeps the bool in bl; this build rematerializes the compare after the call and keeps both iterators in callee-saved registers (c2 under the recorded profile).
@@ -40,7 +38,6 @@
 10135880  open  13%
 10135dd0  open  86% inline: _Umove and _Xlen are inlined in ours and the folded _Grow_to name differs; the original calls them
 1013b180  open  97% regalloc: the original keeps `readers`, then the node, in esi, this in edi, and reads readers again on entering the loop, whose step is shared with the entry; here the first pass uses the value already loaded (a checked accessor and `cse` lines do not change it)
-1013beb0  open  69%
 1019d9a0  open  92% layout: profile function; with `shrinkwrap off` and `layout:0,4,5,7,8/6,1,2,3` forced it is 95 of the original's 96 bytes, only the merged `add esp` differs 92%
 101a8cd0  open  87% layout: the original's profile keeps the two construct calls apart (ours tail-merges the shared push/call, 8 bytes) and has a 4-byte frame pad; ftail/tailmerge forces could not reach the site
 101abdd0  open  92% regalloc: the original keeps _p in ebx and the two pointer args in edi/esi; store order differs too (profile build)

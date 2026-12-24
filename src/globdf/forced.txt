@@ -13,6 +13,7 @@ globdf/calc_loop_avail.cpp  ?GdfCalcLoopAvail@@YIXPAUtagLOOP@@H@Z  1015ce80  0,1
 globdf/avail_t099.cpp  ?GdfUpdateLoopAvail@@YIXPAUtagBLOCK@@EPAE@Z  1015cf70  0,1,2,3,4,5,6,16,17,19,18,7,8,9,10,11,12,15,13,14
 globdf/queryloop.cpp  ?GdfQueryCodeMotionInNestedLoops@@YIEPAUtagLOOP@@@Z  1015d190  0,6,7,9,10,1,8,2,4,5,3~
 globdf/sdsuinstr.cpp  ?GdfSDSUInterf@@YIXPAUtagFUNC@@@Z  1016c1c0  0,11,1,2,4,5,6,7,8,10,12,9,3
+globdf/sdsuinterfinstr.cpp  ?GdfSDSUInterfInstr@@YIHPAVTuple@@@Z  1016c230  0,20,21,1,2,3,4,10,11,22,26,27,28,32,38,41,29,43,5,9,19,33,34,35,36,37~,42,30,31,39,40~,6,7,8,24/12,13,14,15,16,17,18,23,25
 globdf/regions.cpp  ?GdfResetRegionConstants@@YIXPAUtagFUNC@@@Z  1017b360  0,1,2,3,4,5,6,8,9,10,7
 globdf/init_func.cpp  ?GdfInitFunc@@YIXPAUtagFUNC@@@Z  10187dc0  0,7,8,9,1,6,2,3,4,5,10,11,12; shrinkwrap off
 globdf/loopstart.cpp  ?GdfFindStartOfLoop@@YIPAUtagBLOCK@@PAU1@@Z  1018a190  0,3,4,5,8,9,1,2,6,7,10

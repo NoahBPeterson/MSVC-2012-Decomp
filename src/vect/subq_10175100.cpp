@@ -2,143 +2,138 @@
 // decide whether the memory access can be vectorised in the loop, and whether
 // it is contiguous. Reconstructed from the code of 17.00.61030.
 #include <vect.h>
+#include "accessors.h"
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 
-struct ContigNode {
-    ContigNode *next;              // 0x00
-    ContigNode *field_4;           // 0x04
-    Tuple *field_8;                // 0x08
-    char pad_c[4];
+struct AccessTerm {
+    AccessTerm *next;              // 0x00
+    Tuple *iv;                     // 0x04
+    char pad_8[8];
     int field_10;                  // 0x10
     int field_14;                  // 0x14
     char pad_18[2];
-    unsigned char field_1a;        // 0x1a
+    bool field_1a;                 // 0x1a
 };
 
-struct ContigInfo {
-    ContigNode *field_0;           // 0x00
-    ContigNode *field_4;           // 0x04
-    Tuple *field_8;                // 0x08
+struct AccessSubscript {
+    AccessSubscript *next;         // 0x00
+    AccessTerm *terms;             // 0x04
+    Tuple *ref;                    // 0x08
+};
+
+// The list of subscripts starts in the record itself.
+struct AccessInfo : AccessSubscript {
     char pad_c[0x24];
-    unsigned char field_30;        // 0x30
+    bool field_30;                 // 0x30
     char pad_31[2];
-    unsigned char field_33;        // 0x33
+    bool field_33;                 // 0x33
 };
 
 struct tagSYM {
-    unsigned short ty;             // 0x00
-    unsigned short field_2;        // 0x02
-    int field_4;                   // 0x04
-    int field_8;
-    int field_c;
-    int field_10;
-    int field_14;
-    Tuple *field_18;               // 0x18
-    int field_1c;                  // 0x1c
-    unsigned field_20;             // 0x20
-    unsigned field_24;             // 0x24
+    char pad_0[0x18];
+    Tuple *def;                    // 0x18
+    char pad_1c[4];
+    int id;                        // 0x20
 };
 
-// @ 0x10175100 open 77% other: the access-record walk, the opcode switch and the type-class filter are reconstructed from the listing; the original's second symbol-compare loop and its 0xfff/0x10 mask spills are not matched
-bool __fastcall VECT_VectorizeMemoryAccess(Tuple *a, Tuple *b, bool *c)
+CHECKED_READ(kind)
+CHECKED_READ(next)
+CHECKED_READ(field_3c)
+CHECKED_READ(id)
+
+struct SizedType {
+    unsigned short size : 12;
+};
+
+// An integer constant: 64 bits at 0x28.
+struct ConstLeaf {
+    char pad_0[0x28];
+    __int64 value;                 // 0x28
+};
+
+static __forceinline tagSYM *SymOf(Tuple *t) { return *(tagSYM **)((char *)t + 0x24); }
+static __forceinline Tuple *LoopIv(Tuple *loop) { return ((VectInfo *)Read_field_3c(loop))->iv; }
+static __forceinline bool SameSym(Tuple *a, Tuple *b) { return SymOf(a)->id == SymOf(b)->id; }
+union StrideValue {
+    __int64 whole;
+    int low;                       // only this half is set and compared for a plain step
+};
+
+static __forceinline __int64 ConstValue(Tuple *t) { return ((ConstLeaf *)t)->value; }
+static __forceinline bool IsInt(Tuple *t) { return Read_kind(t) == 7; }
+static __forceinline bool IsTyped(Tuple *t) { return (t->condition & 0x1f) == 0x1f; }
+static __forceinline unsigned SizeOf(Tuple *t) { return ((SizedType *)&t->type)->size; }
+
+// Both fields are read again at every use in the original.
+static __forceinline Tuple *NextOf(Tuple *t)
 {
-    ContigInfo *ci = (ContigInfo *)a->field_14;
-    bool result = true;
+    _ReadWriteBarrier();
+    return Read_next(t);
+}
+static __forceinline bool IsConst(Tuple *t)
+{
+    _ReadWriteBarrier();
+    return t->kind == 7;
+}
 
-    *c = false;
+// @ 0x10175100 open 92% layout: with spill k0, reg _contiguous$1#1 edx, reg s334 edx and the merges of the fourth constant case off, only the block order, the early reload of mem and sub in that case, and one compare with al instead of 7 are left; guessed counts did not give them
+bool __fastcall VECT_VectorizeMemoryAccess(Tuple *mem, Tuple *loop, bool *contiguous)
+{
+    AccessInfo *info = (AccessInfo *)mem->field_14;
+    AccessSubscript *sub = info;
 
-    ContigNode *p = ci->field_0;
-    if (p) {
-        do {
-            if (p->field_4) {
-                ContigNode *q = p->field_4;
-                do {
-                    if (q->field_4) {
-                        Tuple *iv = ((VectInfo *)b->field_3c)->iv;
-                        if (((Tuple *)q->field_4)->sym->field_20 == iv->sym->field_20) {
-                            *c = true;
-                            return true;
-                        }
-                    }
-                    q = q->next;
-                } while (q);
-            }
-            p = p->next;
-        } while (p->next);
+    *contiguous = false;
+    for (; sub->next; sub = sub->next)
+        for (AccessTerm *term = sub->terms; term; term = term->next)
+            if (term->iv && SameSym(term->iv, LoopIv(loop)))
+                return false;
+
+    if (info->field_33) {
+        *contiguous = true;
+        return true;
     }
-
-    Tuple *t = p->field_8;
-    tagSYM *s = (tagSYM *)t->field_24;
-    Tuple *u = (Tuple *)s->field_18;
-    unsigned off = 0;
-    unsigned mask = 0xfff;
-
-    if (ci->field_33 != 0) {
-        result = false;
-    } else if (ci->field_30 != 0) {
-        if (((unsigned short)a->type.bits & 0xfff) != 1)
-            result = false;
-    } else {
-        switch (u->opcode) {
+    if (!info->field_30) {
+        Tuple *def = SymOf(sub->ref)->def;
+        StrideValue stride;
+        stride.low = 0;
+        switch (def->opcode) {
         case 0x510:
         case 0x514:
-            if (((unsigned short)a->type.bits & 0xfff) == 1)
-                off = 1;
+            if (((SizedType *)&mem->type)->size == 1)
+                stride.low = 1;
             break;
-        case 0x52e: {
-            Tuple *src = u->src;
-            if (src->kind == 7) {
-                if ((src->condition & 0x1f) == 0x1f) {
-                    off = src->field_28;
-                    mask = src->field_2c;
-                }
-            } else if (src->next->kind == 7 && (src->next->condition & 0x1f) == 0x1f) {
-                off = src->next->field_28;
-                mask = src->next->field_2c;
-            }
-            if (off != ((unsigned short)a->type.bits & mask))
-                return false;
-
-            bool ok = true;
-            unsigned base = (s->ty >> 12) & 0x1f;
-            unsigned mask2 = 1u << base;
-            if (mask2 & 0x1e) {
-                if (((unsigned short)s->ty & 0xfff) >= 4 || base == 5)
-                    ok = false;
-            } else if (base == 5) {
-                ok = false;
-            } else if (base == 0xc) {
-                if (((unsigned short)s->ty & 0xfff) <= 0x10 && s->field_24 == 0x80)
-                    ok = false;
-            } else if (base == 0xd) {
-                ok = ((unsigned short)s->ty & 0xfff) > 0x10;
-            } else if (base == 0xe) {
-                ok = ((unsigned short)s->ty & 0xfff) > 0x10;
-            }
-            if (!ok)
-                return false;
-
-            ContigNode *q = p->field_4;
-            if (q->field_4) {
-                do {
-                    Tuple *iv = ((VectInfo *)b->field_3c)->iv;
-                    if (((Tuple *)q->field_4)->sym->field_20 != iv->sym->field_20)
-                        return false;
-                    if (q->field_10)
-                        return true;
-                    if (q->field_14)
-                        return true;
-                    if (q->field_1a)
-                        return false;
-                    *c = true;
-                    q = q->next;
-                } while (q);
-            }
+        case 0x52e:
+        {
+            Tuple *leaf = def->src;
+            if (IsConst(leaf) && IsTyped(leaf))
+                stride.whole = ConstValue(leaf);
+            else if (IsInt(NextOf(leaf)) && IsTyped(NextOf(leaf)))
+                stride.whole = ConstValue(NextOf(leaf));
+            else if (IsConst(leaf) && !IsInt(NextOf(leaf)))
+                stride.whole = ConstValue(leaf);
+            else if (!IsConst(leaf) && IsInt(NextOf(leaf)))
+                stride.whole = ConstValue(NextOf(leaf));
+        }
             break;
         }
-        default:
-            result = false;
-            break;
-        }
+        if ((unsigned)stride.low != SizeOf(mem))
+            return false;
     }
-    return result;
+
+    bool found = false;
+    AccessTerm *term = sub->terms;
+    do {
+        if (term->iv && SameSym(term->iv, LoopIv(loop))) {
+            found = true;
+            if (term->field_10)
+                return false;
+            if (term->field_14)
+                return false;
+            if (!term->field_1a)
+                *contiguous = true;
+        }
+        term = term->next;
+    } while (term);
+    return found;
 }

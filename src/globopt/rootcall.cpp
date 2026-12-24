@@ -28,7 +28,7 @@ static __forceinline int LeafMask2(Tuple *t)
 // The tuple that defines a leaf's symbol, when it has just one.
 static __forceinline Tuple *DefOf(Tuple *leaf) { return (Tuple *)Read_field_18((CallSym *)Read_sym(leaf)); }
 
-// @ 0x101a2780 open 95% regalloc: with layout 0,2,3,4,5,6,7,16,8,9,10,15,17,19,20,11,12,1/13,14,18 only registers differ and that the original loads dst->sym again for each of its three tests
+// @ 0x101a2780 forced 0,2,3,4,5,6,7,16,17,8,9,10,15,19,20,11,12,1/13,14,18; cse L7#7 off; cse L7#10 off; reg s420 esi; reg s426 ecx; reg t366 ecx
 unsigned char __fastcall GoptIsExpressionRootCallInstruction(Tuple *t)
 {
     unsigned char found = 0;

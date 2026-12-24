@@ -32,6 +32,7 @@ debug/library_sstream.cpp  ?default_error_condition@error_category@std@@UBE?AVer
 debug/library_sstream.cpp  ?equivalent@error_category@std@@UBE_NABVerror_code@2@H@Z  101c07b0  ltcg
 debug/library_sstream.cpp  ?equivalent@error_category@std@@UBE_NHABVerror_condition@2@@Z  101c07d0  ltcg
 debug/library_string.cpp  ?erase@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEAAV12@II@Z  101c08a0  ltcg /Zc:wchar_t-
+debug/subq_101c0900.cpp  ?length@?$char_traits@G@std@@SAIPBG@Z  101c0900  ltcg
 debug/library_sstream.cpp  ?move@?$char_traits@G@std@@SAPAGPAGPBGI@Z  101c09a0  ltcg
 debug/error_category.cpp  ?name@_Generic_error_category@std@@UBEPBDXZ  101c09c0
 debug/error_category.cpp  ?name@_Iostream_error_category@std@@UBEPBDXZ  101c09d0
