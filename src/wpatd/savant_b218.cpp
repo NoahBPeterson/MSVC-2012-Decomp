@@ -60,69 +60,6 @@ static inline int WpaListContains(tagBESYMLIST *list, tagSYM *sym)
     return 0;
 }
 
-// @ 0x100ce7e0 open 89% regalloc: the original keeps t in esi and func in edx (ours swaps them into edi/ebx) and lays the dst/src operand loops out cold; layout: the cold blocks stand elsewhere
-void __fastcall WpaTDEnterTupList(tagFUNC *func, Tuple *t, tagBESYMLIST **list)
-{
-    for (; t; t = t->next) {
-        switch (t->opcode) {
-        case 0x555: {
-            for (Tuple *p = t->dst; p; p = p->next) {
-                if (p->kind != 2)
-                    continue;
-                tagSYM *sym = p->sym;
-                if (!sym->base->symbol)
-                    continue;
-                if (!WpaSymIsGlobal(sym))
-                    WpaSetSymNoRestrict(sym);
-            }
-            WpaTDMakeAsmConserv(t->condSetterList);
-            break;
-        }
-        case 0x579:
-            WpaTDEnterTupList(func, EhFuncletTuples(t), list);
-            break;
-        default: {
-            if (!(t->flags & TUPLE_IS_INSTR))
-                break;
-            for (Tuple *p = t->dst; p; p = p->next) {
-                if (p->kind != 2)
-                    continue;
-                tagSYM *sym = p->sym;
-                if (sym->base->type.BaseType() == 6 || sym->base->type.BaseType() == 7)
-                    continue;
-                sym = sym->base;
-                if (!WpaSymIsUnaliasedScalar(sym))
-                    continue;
-                if (WpaSymIsGlobal(sym) ||
-                    ((func->field_e4 & 0x800) &&
-                     (sym->kind == 4 || sym->kind == 5 || sym->kind == 3 || sym->kind == 6))) {
-                    if (!WpaSymIsListMember(*list, sym))
-                        *list = WpaAddSymToList(*list, sym, 0);
-                }
-            }
-            for (Tuple *p = t->src; p; p = p->next) {
-                if (p->kind != 2)
-                    continue;
-                tagSYM *sym = p->sym->base;
-                unsigned type = sym->type.BaseType();
-                if (type == 6 || type == 7)
-                    continue;
-                if (!WpaSymIsSafe(sym))
-                    continue;
-                if (sym->base->next)
-                    continue;
-                if ((sym->base->symbol && (sym->base->symbol->flags36 & 0x20)) ||
-                    sym->kind == 4 ||
-                    ((func->field_e4 & 0x800) && (sym->kind == 5 || sym->kind == 6))) {
-                    if (!WpaListContains(*list, sym))
-                        *list = WpaAddSymToList(*list, sym, 0);
-                }
-            }
-        }
-        }
-    }
-}
-
 // ---- ehexcept.obj: EhFreeLabel ----
 
 struct _eh_try_info;

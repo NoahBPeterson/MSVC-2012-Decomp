@@ -12,7 +12,10 @@ struct _Container_base0 {
 };
 
 template <class T, class A> class vector;
-template <class T, class A> void _Destroy_range(T *_First, T *_Last, A &_Al);
+struct _Nonscalar_ptr_iterator_tag {};
+template <class A> struct _Wrap_alloc : A {};
+template <class A> void _Destroy_range(typename A::pointer _First, typename A::pointer _Last, A &_Al,
+    _Nonscalar_ptr_iterator_tag);
 
 template <class T, class A>
 class vector : public _Container_base0 {
@@ -47,21 +50,16 @@ __declspec(noinline) typename vector<T, A>::pointer vector<T, A>::_Umove(Iter _F
 }
 
 template <class T, class A>
-__declspec(noinline) void _Destroy_range(T *_First, T *_Last, A &_Al)
-{
-    for (; _First != _Last; ++_First)
-        _Al.destroy(_First);
-}
-
-template <class T, class A>
 void vector<T, A>::_Reallocate(size_type _Count)
 {
     pointer _Ptr = A().allocate(_Count);
     _Umove(this->_Myfirst, this->_Mylast, _Ptr);
     size_type _Size = size();
-    if (this->_Myfirst != pointer())
+    pointer _First = this->_Myfirst;
+    if (_First != pointer())
         {	// destroy and deallocate old array
-        _Destroy_range(this->_Myfirst, this->_Mylast, A());
+        _Nonscalar_ptr_iterator_tag _Cat;       // empty, never stored
+        _Destroy_range(_First, this->_Mylast, *(_Wrap_alloc<A> *)this, _Cat);
         A().deallocate(this->_Myfirst, this->_Myend - this->_Myfirst);
         }
     this->_Orphan_all();
@@ -89,6 +87,6 @@ public:
     void destroy(T *p) const { p->~T(); }
 };
 
-// @ 0x1018c7c0 open 81% other: the original's cold _Destroy_range call materializes dead arguments (push [ebp+8], edx=_Mylast, push ecx) and sits in a moved-away cold piece; ours pushes one dead arg only and stays inline
+// @ 0x1018c7c0 forced 0,2/1; conv ??$_Destroy_range@U?$_Wrap_alloc@V?$UTCPoolAllocator@$03V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@@@@std@@@std@@YIXPAV?$vector@KV?$UTCPoolAllocator@$03K@@@0@0AAU?$_Wrap_alloc@V?$UTCPoolAllocator@$03V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z dead=2
 template void std::vector<std::vector<unsigned long, UTCPoolAllocator<4, unsigned long> >,
                           UTCPoolAllocator<4, std::vector<unsigned long, UTCPoolAllocator<4, unsigned long> > > >::_Reallocate(unsigned);

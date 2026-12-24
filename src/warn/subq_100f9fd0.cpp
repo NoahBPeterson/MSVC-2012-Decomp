@@ -1,4 +1,4 @@
-// @ 0x100f9fd0 open 94%
+// @ 0x100f9fd0 forced 0,3,8,13,14,15,16,17,27,28,29,26,6,7,4,5,11,18,19,20,12,35,22,30,1,2/31,38,39,32,33,34,9,10,21,23,24,25,36,37,40,41; counts entry=100000 bi@9.0=0:0:0 bi@73.0=0:0:0 fill; speed off
 // WrnHasDefOfAutoSym from warn.obj: does instruction t define (a member
 // overlapping) sym s? Per the marks WrnUninitGenKill left in t. Logic from the
 // 2005 source of the same name (2012 takes the tuple first, and the catch
@@ -82,8 +82,6 @@ int __fastcall WrnHasDefOfAutoSym(Tuple *t, tagSYM *s)
                     if (m == s)
                         return 1;
                     if (m->offset < s->size + s->offset && s->offset < m->size + m->offset)
-                        return 1;
-                    if (m->size == 0 && m->offset <= s->offset)
                         return 1;
                 }
             }

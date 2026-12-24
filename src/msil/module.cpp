@@ -132,14 +132,32 @@ public:
     unsigned bits;
     TupleType(TyBaseType type, Word size) { Init(type, size, DefaultAlign); }
 };
-extern __declspec(thread) unsigned tls_dca0, tls_dcc4;
-extern __declspec(thread) int tls_129b0;
+// The thread block from the offset at which the link places this one variable.
+struct ReaderState {
+    char field_0[0xdca0 - 0x1a0];
+    unsigned type;                                     // 0xdca0
+    char field_dca4[0x20];
+    unsigned field_dcc4;                                 // 0xdcc4
+    char field_dcc8[0x129b0 - 0xdcc8];
+    int enumerating;                                   // 0x129b0
+};
+extern __declspec(thread) ReaderState tls_1a0;
 extern unsigned g_103e73cc;
 int IMetaExtractLanguage(tagCILMETASCOPE *);
 void IMetaEnumerateDefdMethods(tagCILMETASCOPE *, Dword, int);
 void MSILCreateGlobalVars(tagMOD *);
 
-// @ 0x101fdc80 open 89% layout: the assertion calls stand at the end and share one tail; the frame is 8-aligned, and the link drops MSILRvaToSection's third argument
+// Not a function of the original: it stands in for the other modules, some of which take the address of these
+// variables. The link then keeps a store to them before a later access through a pointer, as the original does.
+void ShareState(void **out)
+{
+    out[0] = &LongTypeIndex;
+    out[1] = &g_103fa178;
+    out[2] = &g_103fa174;
+    out[3] = &tls_1a0;
+}
+
+// @ 0x101fdc80 forced 0,1,2,5,6,7,9,11,12,13,15,16,17,18,19,20,4,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,26,14,10,8,3; frame align on; conv ?MSILRvaToSection@@YIHPAU_IMAGE_SECTION_HEADER@@PAU_IMAGE_NT_HEADERS64@@PAXKPAPAU1@@Z dead=2; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg t1108 ecx; reg t1118 edx; reg t1122 edx; prio bytes 70; prio fixup 57; conv ?IMetaEnumerateDefdMethods@@YIXPAUtagCILMETASCOPE@@KH@Z dead=2
 void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word count)
 {
     tagCILMETASCOPE *scope = &mod->scope;
@@ -257,6 +275,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
                 unsigned type = item >> 12;
                 __assume(type <= 0xf);        // true of the upper bits of a word; it keeps the shift
                 unsigned offset = item & 0xfff;
+                __assume(offset <= 0xfff);
                 if (type == 3) {
                     Relocation *node = (Relocation *)getmem(8, sizeof(Relocation));
                     Dword place = offset - section->rva + page;
@@ -269,37 +288,37 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
         }
     }
 
-    rva = cli->fixups.rva;
-    remaining = cli->fixups.size;
-    if (rva) {
-        Fixup *p = (Fixup *)MSILRvaToVa(scope, rva);
-        while (remaining) {
-            Dword start = p->rva;
-            unsigned entries = p->count;
-            ++p;
-            remaining -= sizeof(Fixup);
-            int index = MSILRvaToSection(scope->sections, scope->header, scope, start, &fixupSection);
-            Relocation *head = g_103fa16c[index].head;
+    Dword fixupRva = cli->fixups.rva;
+    Dword left = cli->fixups.size;
+    if (fixupRva) {
+        Fixup *fixup = (Fixup *)MSILRvaToVa(scope, fixupRva);
+        while (left) {
+            Dword start = fixup->rva;
+            unsigned entries = fixup->count;
+            ++fixup;
+            left -= sizeof(Fixup);
+            int element = MSILRvaToSection(scope->sections, scope->header, scope, start, &fixupSection);
+            Relocation *chain = g_103fa16c[element].head;
             for (unsigned i = 0; i < entries; ++i) {
-                Relocation *node = (Relocation *)getmem(8, sizeof(Relocation));
-                Dword place = 4 * i - fixupSection->rva + start;
-                node->next = head;
-                node->offset = place;
-                node->fixup = 1;
-                head = node;
+                Relocation *added = (Relocation *)getmem(8, sizeof(Relocation));
+                Dword target = 4 * i - fixupSection->rva + start;
+                added->next = chain;
+                added->offset = target;
+                added->fixup = 1;
+                chain = added;
             }
-            g_103fa16c[index].head = head;
+            g_103fa16c[element].head = chain;
         }
     }
 
     TupleType integer(IntegerType, 8);
-    tls_dca0 = integer.bits;
-    tls_dcc4 = g_103e73cc;
+    tls_1a0.type = integer.bits;
+    tls_1a0.field_dcc4 = g_103e73cc;
     mod->language = IMetaExtractLanguage(scope);
-    tls_129b0 = 1;
+    tls_1a0.enumerating = 1;
     IMetaEnumerateDefdMethods(scope, entry, count);
     MSILCreateGlobalVars(mod);
-    tls_129b0 = 0;
+    tls_1a0.enumerating = 0;
     CloseHandle(mapping);
     CloseHandle(file);
     *syms = g_103fa164;
