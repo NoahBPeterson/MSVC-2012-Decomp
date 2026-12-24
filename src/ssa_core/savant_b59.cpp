@@ -3,6 +3,9 @@
 
 #include "accessors.h"
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 struct tagSYM;
 struct tagBLOCK;
 struct tagFUNC;
@@ -55,7 +58,7 @@ public:
     static Tuple *__fastcall Volatilize(Tuple *t, int n);
     static Tuple *__fastcall ReplaceSrcVolatile(Tuple *t, Tuple *oldSrc, int n, Tuple *newSrc, int extra);
     static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *newSrc);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type,
+    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
                                          void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
 };
 
@@ -123,9 +126,16 @@ template tagSYMLIST *__fastcall MscListNew<tagSYMLIST>(int, tagSYMLIST **);
 // ---------------------------------------------------------------------------------------------------------------
 // Late size optimisation
 
-extern __declspec(thread) int tls_dcbc;          // the line of the tuple being made
-extern __declspec(thread) int tls_dcb0;          // that line plus the function's base
-extern __declspec(thread) tagFUNC *tls_dccc;     // the function being compiled
+// The thread state this pass touches.
+struct LineTls {
+    char field_0[0xdcb0];
+    int field_dcb0;                 // 0xdcb0: the line of the tuple being made plus the function's base
+    char field_dcb4[8];
+    int field_dcbc;                 // 0xdcbc: that line
+    char field_dcc0[0xc];
+    tagFUNC *function;              // 0xdccc: the function being compiled
+};
+#define LINETLS ((LineTls *)&tls_0)
 
 extern TupleType g_103e7370;
 extern TupleType g_103e736c;
@@ -151,6 +161,18 @@ static __forceinline int KindIn(unsigned char kind, int kinds)
 CHECKED_READ(opcode)
 CHECKED_READ(kind)
 CHECKED_READ(sym)
+CHECKED_READ(line)
+
+// The original loads this byte before it compares it.
+static __forceinline unsigned char KindByte(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// Read again for each comparison, as in the original.
+static __forceinline unsigned char KindOf(tagSYM *sym) { return *(const volatile unsigned char *)&sym->kind; }
 
 static __forceinline unsigned short SizeOf(Tuple *t)
 {
@@ -180,14 +202,13 @@ static __forceinline int SzoIsCandidate(Tuple *t)
             return 0;
         return 1;
     }
-    int base = t->type.BaseType();
-    if (base == 5 || base == 0xf)
+    if (t->type.BaseType() == 5 || t->type.BaseType() == 0xf)
         return 0;
-    if (base == 0xc && SizeOf(t) <= 0x10)
+    if (t->type.BaseType() == 0xc && SizeOf(t) <= 0x10)
         return 0;
-    if (base == 0xd && SizeOf(t) <= 0x10)
+    if (t->type.BaseType() == 0xd && SizeOf(t) <= 0x10)
         return 0;
-    if (base == 0xe && SizeOf(t) <= 0x10)
+    if (t->type.BaseType() == 0xe && SizeOf(t) <= 0x10)
         return 0;
     if (SizeOf(t) > 8)
         return 0;
@@ -206,9 +227,10 @@ static __forceinline int SzoNeedsCopy(Tuple *t)
 {
     if (Read_opcode(t) == 0x510) {
         Tuple *dst = t->dst;
-        if (KindIn(dst->kind, 6) &&
-            (*(volatile unsigned char *)&dst->sym->kind == 3 || *(volatile unsigned char *)&dst->sym->kind == 4 || *(volatile unsigned char *)&dst->sym->kind == 5 || *(volatile unsigned char *)&dst->sym->kind == 6)) {
-            if (!HasParts(dst) && KindIn(t->src->kind, 0x60) && SizeOf(t) < 8)
+        if (KindIn(dst->kind, 6)) {
+            tagSYM *sym = dst->sym;
+            if ((KindOf(sym) == 3 || KindOf(sym) == 4 || KindOf(sym) == 5 || KindOf(sym) == 6)
+                && !HasParts(dst) && KindIn(t->src->kind, 0x60) && SizeOf(t) < 8)
                 return 1;
         }
     }
@@ -219,7 +241,7 @@ static __forceinline int SzoNeedsCopy(Tuple *t)
     return 0;
 }
 
-// @ 0x10143220 open 89% regalloc: the original keeps 0xfff in edi and next in ebx, spills the constants 8 and 0x10 as words, and folds `line` into one register; the rest is the block order
+// @ 0x10143220 open 93% regalloc: the original keeps 0xfff in edi and next in ebx, spills the constants 8 and 0x10 as words, and folds `line` into one register; the rest is the block order
 int __fastcall SzoHiZero(tagBLOCK *block)
 {
     int changed = 0;
@@ -231,10 +253,9 @@ int __fastcall SzoHiZero(tagBLOCK *block)
             continue;
 
         // The line of the tuple, for the diagnostics that follow it.
-        tls_dcbc = t->line;
-        unsigned short line = t->line;
-        if (line)
-            tls_dcb0 = line + tls_dccc->lineBase;
+        LINETLS->field_dcbc = Read_line(t);
+        if (Read_line(t))
+            LINETLS->field_dcb0 = t->line + LINETLS->function->lineBase;
 
         Tuple *compared = 0;
         if (t->kind == 0x11) {
@@ -243,6 +264,7 @@ int __fastcall SzoHiZero(tagBLOCK *block)
                 if (op != 0x54d) {
                     if (op <= 0x5bb)
                         continue;
+                    _ReadWriteBarrier();    // keeps the two halves of the range test apart, as the original has them
                     if (op >= 0x71d)
                         continue;
                     if (op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af)
@@ -260,7 +282,7 @@ int __fastcall SzoHiZero(tagBLOCK *block)
         }
 
         if (SzoNeedsCopy(t)) {
-            Tuple *tmp = Tuple::MakeTmpUnary(0x510, t->type, Tuple::InsertBefore, t);
+            Tuple *tmp = Tuple::MakeTmpUnary(0x510, t->type, t->src, Tuple::InsertBefore, t);
             if (Tuple::HasVolatile(t->src)) {
                 Tuple::Volatilize(tmp, 0);
                 Tuple::ReplaceSrcVolatile(t, t->src, 1, tmp->dst, 0);
@@ -316,7 +338,7 @@ extern TupleType g_103e736c;
 extern TupleType g_103e7368;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
-int __fastcall IsDeadStoreableOperation(Tuple *t);
+bool __fastcall IsDeadStoreableOperation(Tuple *t);
 int __fastcall PpSsaIsTrackedIndir(Tuple *t);
 int __fastcall PpSsaIndir1Covers2(Tuple *a, Tuple *b);
 void __fastcall PpSsaTupRemove(Tuple *t);
@@ -328,35 +350,47 @@ static __forceinline int SsaTypeFits(TupleType &type)
 {
     if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) || TupleType::EquivType(type, g_103e7368))
         return 1;
-    int base = type.BaseType();
-    if (base == 0xc && ((unsigned short)type.bits & 0xfff) <= 0x10)
+    if (type.BaseType() == 0xc && ((unsigned short)type.bits & 0xfff) <= 0x10)
         return 1;
-    if (base == 0xd && ((unsigned short)type.bits & 0xfff) <= 0x10)
+    if (type.BaseType() == 0xd && ((unsigned short)type.bits & 0xfff) <= 0x10)
         return 1;
-    if (base == 0xe && ((unsigned short)type.bits & 0xfff) <= 0x10)
+    if (type.BaseType() == 0xe && ((unsigned short)type.bits & 0xfff) <= 0x10)
         return 1;
     return 0;
 }
+
+static __forceinline TupleType &TypeOf(Tuple *t) { __assume(t != 0); return t->type; }
 
 // Whether the tuple is a plain store of a register through a pointer.
 static __forceinline int IsRegisterStore(Tuple *t)
 {
     switch (t->opcode) {
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15e: case 0x15f:
+    case 0x326: case 0x327: case 0x32a: case 0x344: case 0x345:
+        break;
+    case 0x32b:
+        _ReadWriteBarrier();    // a case of its own: the original compares with 0x32a and 0x32b one by one
+        break;
     case 0x151: case 0x33c:
-        if (!SsaTypeFits(t->src->type) || !SsaTypeFits(t->dst->type))
+        if (!SsaTypeFits(TypeOf(t->src)) || !SsaTypeFits(TypeOf(t->dst)))
             return 0;
         // fall through
     case 0x154: case 0x159: case 0x33e: case 0x342:
         if (SizeOf(t) >= 0x10)
             return 0;
-        // fall through
-    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15e: case 0x15f:
-    case 0x326: case 0x327: case 0x32a: case 0x32b: case 0x344: case 0x345:
-        if (t->src->kind != 1)
-            return 0;
-        return (t->dst->kind == 6 || t->dst->kind == 2) && t->dst->kind == 6;
+        break;
+    default:
+        return 0;
     }
-    return 0;
+    if (KindByte(t->src) != 1)
+        return 0;
+    unsigned char kind = t->dst->kind;
+    if (kind != 6 && kind != 2)
+        return 0;
+    _ReadWriteBarrier();    // two tests of the kind, one after the other
+    if (kind != 6)
+        return 0;
+    return 1;
 }
 
 // Whether the tuple ends the life of a candidate store: it touches the same memory, or stores over all of it.
@@ -390,7 +424,7 @@ static __forceinline void Unlink(tagTUPLIST **link, tagTUPLIST *node)
     CTLS->freeList = node;
 }
 
-// @ 0x1007cf10 open 85% regalloc: the original keeps the mask 0xfff in a stack slot, the tuple in ebx through the loop and 0x10 pushed before the base type tests; the rest is the block order
+// @ 0x1007cf10 forced 0,1,2,84,3,4,26,27,28,37,70,82,83,29,65,64,66,67,68,69,71,72,73,74,78,80,81,30,31,32,33,34,35,36~,85,91,92,93,5,13,6,7,8,12,14,15,19,20,23,24,25,16,18,17,21,22,9,10,11,61,62,60,63~,86,88,89,90,79,87,38,39,40,41,44,45,47,48,49,50,51,52,55,56,58,59~/42,43,46,53,54,57,75,76,77; slot _list -16; slot _link$1 -12; slot _def$1 -20; reg t777 ecx
 tagTUPLIST *__fastcall PpSsaStCollectCandidates(tagFUNC *func)
 {
     tagTUPLIST *list = 0;
