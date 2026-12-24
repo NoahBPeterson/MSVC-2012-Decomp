@@ -1,4 +1,5 @@
 // Hoisting the arguments of an SDSU tree out in front of the tree, from sdsu.obj.
+// build: ltcg
 struct tagBLOCK;
 
 class TupleType {
@@ -23,7 +24,10 @@ public:
     tagBLOCK *block;
     unsigned short line;
     unsigned short field_22;
-    struct SpecInfo *spec;              // 0x24
+    union {                             // 0x24
+        struct SpecInfo *spec;
+        int order;                      // the low half is an instruction's place in the list
+    };
     int field_28;
     int field_2c;
     Tuple *src;
@@ -51,9 +55,14 @@ Tuple *SduMoveExpr(Tuple *instr);
 
 #define IS_SPEC_LEAF(s) ((1 << (s)->kind) & 6)
 
+// The body of src/tuple/ops.cpp: SduHoistArgs relies on it leaving edx alone.
+__declspec(noinline) int Tuple::IsBeforeTup(Tuple *a, Tuple *b)
+{
+    return (unsigned short)a->order < (unsigned short)b->order;
+}
 // For the instruction t ahead of limit: hoist the conversions feeding its tree leaves (opcodes 0x50d and 0x524) into
 // temporaries computed in front of them, the trees below first. Returns whether anything was hoisted.
-// @ 0x101e4680 open 92% regalloc: whole body; the original keeps result in memory and limit in edi through the first loop, compares with immediate zeros at the end where this build reuses esi, and keeps the stack 8-aligned (frame align on)
+// @ 0x101e4680 forced frame align on
 int SduHoistArgs(Tuple *t, Tuple *limit, int move)
 {
     int result = 0;
@@ -61,8 +70,11 @@ int SduHoistArgs(Tuple *t, Tuple *limit, int move)
     if (t == limit || Tuple::IsBeforeTup(t, limit))
         return 0;
     for (Tuple *s = t->src; s; s = s->next) {
-        if (IS_SPEC_LEAF(s) && s->spec->def)
-            result |= SduHoistArgs(s->spec->def, limit, move);
+        if (IS_SPEC_LEAF(s)) {
+            SpecInfo *info = s->spec;
+            if (info->def)
+                result |= SduHoistArgs(info->def, limit, move);
+        }
     }
     if (t->kind == 0xe || t->kind == 0x12) {
         for (Tuple *s = t->src; s; s = s->next) {

@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-102165c0  open  83% frame: wide buffers, x87 temporaries and imported calls differ

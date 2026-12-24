@@ -1,10 +1,6 @@
 // Gather register preferences for a tuple, preserving an existing list and
 // optionally appending new preferences to its tail.
 #include "tuple.h"
-#include "accessors.h"
-
-CHECKED_READ(nextPreference)
-CHECKED_READ(sym)
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -47,51 +43,76 @@ struct AllocatorState {
     char pad_0[0xf638];
     tagNCOLLIFETIME *lifetimes;
 };
-extern __declspec(thread) AllocatorState tls_8;
+struct ThreadBlock {
+    char pad_0[8];
+    AllocatorState state;
+};
+extern __declspec(thread) ThreadBlock tls_0;
+
+// The allocator's state, read through a pointer: its address is worked out once and the fields are read relative to it.
+static __forceinline AllocatorState *State()
+{
+    AllocatorState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
+
 void NColRewriteAsTree(tagNCOLLIFETIME *);
 tagNCOLREGION *NColFindRegionInTree(tagNCOLREGION *, unsigned);
 
-static __forceinline tagSBV *FindWord(tagBV *allowed, unsigned base)
+// SbvGetNode, inlined: the node that holds the bit, or 0.
+static __forceinline tagSBV *GetNode(tagBV *bv, unsigned bit)
 {
-    tagSBV *word = allowed->head;
-    for (; word; word = word->next) {
-        if (word->firstBit < base)
-            continue;
-        if (word->firstBit == base)
-            return word;
-        break;
-    }
+    unsigned first = bit & ~63u;
+    for (tagSBV *node = bv->head; node; node = node->next)
+        if (node->firstBit >= first) {
+            if (node->firstBit != first)
+                return 0;
+            return node;
+        }
     return 0;
 }
 
-// @ 0x100691f0 open 92% regalloc: kind still tested through ecx before saving ebx, and the null-region exit shares a different return
+// The register of an operand at a position: the operand's own, or the one its lifetime was given there; 0 for none.
+static __forceinline tagSYM *RegisterAt(Tuple *t, unsigned position)
+{
+    tagSYM *reg = t->reg;
+    if (!reg) {
+        tagNCOLLIFETIME *life = &State()->lifetimes[t->sym->home->candidate];
+        if (life->flags & 0x100) {
+            NColRewriteAsTree(life);
+            life->flags &= ~0x100;
+        }
+        tagNCOLREGION *region = NColFindRegionInTree(life->tree, position);
+        if (!region)
+            return 0;
+        reg = region->reg;
+    }
+    return reg;
+}
+
+// SbvTestBit, inlined.
+static __forceinline int TestBit(tagBV *bv, unsigned bit)
+{
+    tagSBV *node = GetNode(bv, bit);
+    if (!node)
+        return 0;
+    return (node->bits & BIT_masks[bit & 63]) != 0;
+}
+
+// @ 0x100691f0 forced 0,1,2,3,4,5,20,21,14,15,16,19,23,24,25,11,12,33,6,8,10,17,26,27,18~,9,7,28,29,22,13,30,31,32; speed off; counts entry=1000 @1=1 @2=0 fill
 tagSYM *NColAddToPreferences(Tuple *t, unsigned position, tagBV *allowed,
                              tagSYM *head, int append)
 {
     if (t->kind != KIND_REG)
         return head;
 
-    tagSYM *reg = t->reg;
-    if (!reg) {
-        tagNCOLLIFETIME *life = &tls_8.lifetimes[Read_sym(t)->home->candidate];
-        if (life->flags & 0x100) {
-            NColRewriteAsTree(life);
-            life->flags &= ~0x100;
-        }
-        tagNCOLREGION *region = NColFindRegionInTree(life->tree, position);
-        if (!region || !region->reg)
-            return head;
-        reg = region->reg;
-    }
-
-    unsigned index = reg->index;
-    unsigned base = index & ~63u;
-    tagSBV *word = FindWord(allowed, base);
-    if (!word || !(BIT_masks[index & 63] & word->bits))
+    tagSYM *reg = RegisterAt(t, position);
+    if (!reg || !TestBit(allowed, reg->index))
         return head;
 
     tagSYM *p;
-    for (p = head; p; p = Read_nextPreference(p))
+    for (p = head; p; p = p->nextPreference)
         if (p == reg)
             break;
     if (p)
@@ -105,12 +126,8 @@ tagSYM *NColAddToPreferences(Tuple *t, unsigned position, tagBV *allowed,
     reg->nextPreference = 0;
     if (!head)
         return reg;
-    p = head;
-    tagSYM *next = p->nextPreference;
-    while (next) {
-        p = next;
-        next = p->nextPreference;
-    }
+    for (p = head; p->nextPreference; p = p->nextPreference)
+        ;
     p->nextPreference = reg;
     return head;
 }
