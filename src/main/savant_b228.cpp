@@ -247,7 +247,7 @@ struct tagFLOWGRAPH {
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 extern TupleType g_103fa154;
-extern const unsigned long *const SymExtractOpcode;
+extern const unsigned long SymExtractOpcode[];
 
 tagCORSIG *__fastcall WvmGetNontrivialRetTypeFromSig(tagSYMBOL *);
 tagSYMBOL *__fastcall newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
@@ -259,7 +259,7 @@ extern "C" Tuple *__fastcall __identifier("?MakeReturn@Tuple@@SIPAV1@KVTupleType
     (unsigned long, TupleType, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
 #pragma warning(default: 4483)
 
-// @ 0x101b0ca0 open 82% frame: 0x10 frame against 0xc; the original drops dead arguments (Remove's second, MakeReturn's unused Tuple) and its block order is the profile's
+// @ 0x101b0ca0 open 90% frame: 0x10 frame against 0xc; the original drops dead arguments (Remove's second, MakeReturn's unused Tuple) and its block order is the profile's
 void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC *func)
 {
     if (list->tuple->type.bits == g_103fa154.bits) {
@@ -280,7 +280,7 @@ void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC
     }
 
     tagCORSIG *ret = WvmGetNontrivialRetTypeFromSig(func->symbol);
-    tagSYMBOL *name = newname(func->symbol->field_3b & 0x1f, list->tuple->type.bits & 0xfff,
+    tagSYMBOL *name = newname(func->symbol->field_3b & 0x1f, (unsigned short)(list->tuple->type.bits & 0xfff),
                               1, MP_HEAP, 4, 0);
     name->field_55 = ret;
     if (ret)
@@ -294,29 +294,30 @@ void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC
     }
     __identifier("?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z")(
         0x621, var->type, 0, 0, Tuple::InsertAfter, prev);
+    Tuple::MakeUnaryNoDst(0x5c8 + (var->kind == 5 ? 0xd : 0), var->type,
+                          Tuple::MakeSym(SymExtractOpcode[var->kind], var->type, var),
+                          Tuple::InsertAfter, prev);
 
     for (tagTUPLIST *l = list; l; l = l->next) {
         Tuple *t = l->tuple;
         Tuple *start = Tuple::FindPrevLabelOrInstr(t);
-        Tuple *next = Tuple::FindNextInstr(t);
-        unsigned delta = var->kind == 5 ? 0xd : 0;
+        Tuple *next = Tuple::FindNextLabelOrInstr(t);
         if (var->kind == 5) {
-            if (start->opcode == 0x5d5 && start->src->sym->field_c == var->field_c)
+            if (start->opcode == 0x5d5 && var->field_c == start->src->sym->field_c)
                 Tuple::Remove(start, 0);
-            else {
-                Tuple *s = Tuple::MakeSym(SymExtractOpcode[var->kind], var->type, var);
-                Tuple::MakeUnaryNoDst(0x5db, var->type, s, Tuple::InsertAfter, start);
-            }
-            Tuple::Remove(t, 0);
+            else
+                Tuple::MakeUnaryNoDst(0x5db, t->type,
+                                      Tuple::MakeSym(SymExtractOpcode[var->kind], var->type, var),
+                                      Tuple::InsertAfter, start);
         } else {
-            if (start->opcode == 0x5c8 && start->src->sym->field_c == var->field_c)
+            if (start->opcode == 0x5c8 && var->field_c == start->src->sym->field_c)
                 Tuple::Remove(start, 0);
-            else {
-                Tuple *s = Tuple::MakeSym(SymExtractOpcode[var->kind], var->type, var);
-                Tuple::MakeUnaryNoDst(0x5c8 + delta, var->type, s, Tuple::InsertAfter, start);
-            }
-            Tuple::Remove(t, 0);
+            else
+                Tuple::MakeUnaryNoDst(0x5ce, t->type,
+                                      Tuple::MakeSym(SymExtractOpcode[var->kind], var->type, var),
+                                      Tuple::InsertAfter, start);
         }
+        Tuple::Remove(t, 0);
         if (next->opcode == 0x6ae)
             Tuple::ReplaceBranchTarget(next, prev, 0);
         else
