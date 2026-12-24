@@ -211,7 +211,7 @@ static __forceinline int IsBranchOpcode(unsigned opcode)
 // A function that starts by testing something and leaves at once: moves the test and its branch in front of the
 // prologue's instructions, when these neither set what the test reads nor touch what it sets, and lets the branch go
 // to a new label behind the epilogue.
-// @ 0x10252c60 open 97% regalloc: compare lives in ebx here; the original keeps it in edx, reloads it from its slot and has set in ebx and the type in esi. It also passes compare to MoveRangeBefore in edx without a reload after FindNextInstr, jumps to the step of the q loop, and pads the frame (4 bytes). An ltcg build with FindNextInstr in the file, and forcing set, compare and flagsType, did not give it.
+// @ 0x10252c60 open 98% regalloc: compare lives in ebx here; the original keeps it in edx, reloads it from its slot and has set in ebx and the type in esi. It also passes compare to MoveRangeBefore in edx without a reload after FindNextInstr, jumps to the step of the q loop, and pads the frame (4 bytes). Built with ltcg and FindNextInstr in the file, a guessed profile, forced registers and copyprop off come nearer (826 bytes of 834, compare no longer reloaded there), but the block order still differs; not byte-exact.
 void MdmEarlyExits(tagFUNC *func)
 {
     if (func->frameReg != &(*(tagSYM *volatile *)&tls_0.registers)[5])
@@ -282,14 +282,16 @@ void MdmEarlyExits(tagFUNC *func)
             int same = SameType(set->type.bits, flagsType);
             if (same)
                 continue;
+            if (set->kind != 1)
+                return;
             tagSYM *setReg = set->reg;
-            if (set->kind != 1 || !setReg || setReg->kind != 1)
+            if (!setReg || setReg->kind != 1)
                 return;
             if (RegAttrib[setReg->storage] & 1)
                 return;
             for (Tuple *q = first->next; q != compare; q = q->next) {
                 if (q->flags & 1) {
-                    if (Tuple::FindDstRegInterf(q, set->reg))
+                    if (Tuple::FindDstRegInterf(q, setReg))
                         return;
                     if (Tuple::FindSrcRegInterf(q, set->reg))
                         return;
