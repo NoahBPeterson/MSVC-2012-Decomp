@@ -20,3 +20,32 @@ lowerw/vaIntrin.cpp  ?WvmLoVaIntrinConvertName@@YIPAUtagSYMBOL@@PAU1@@Z  101f39c
 lowerw/remaining.cpp  ?WvmLowerSrcsToTmps@@YIXPAVTuple@@@Z  101f3b50
 lowerw/switch.cpp  ?WvmLowerSwitches@@YIXPAUtagFUNC@@@Z  101f3bd0
 lowerw/smallmb.cpp  ?WvmTypeIsSmallMbEquivBase@@YIEVTupleType@@PAUtagSYM@@@Z  101f4280
+lowerw/initializers.cpp  sub_10295570  10295570  /O2
+lowerw/initializers.cpp  sub_10295580  10295580  /O2
+lowerw/initializers.cpp  sub_10295590  10295590  /O2
+lowerw/initializers.cpp  sub_102955a0  102955a0  /O2
+lowerw/initializers.cpp  sub_102955b0  102955b0  /O2
+lowerw/initializers.cpp  sub_102955c0  102955c0  /O2
+lowerw/initializers.cpp  sub_102955d0  102955d0  /O2
+lowerw/initializers.cpp  sub_102955e0  102955e0  /O2
+lowerw/initializers.cpp  sub_102955f0  102955f0  /O2
+lowerw/initializers.cpp  sub_10295600  10295600  /O2
+lowerw/initializers.cpp  sub_10295610  10295610  /O2
+lowerw/initializers.cpp  sub_10295620  10295620  /O2
+lowerw/initializers.cpp  sub_10295630  10295630  /O2
+lowerw/initializers.cpp  sub_10295640  10295640  /O2
+lowerw/basetypemap.cpp  sub_102956c0  102956c0  ltcg /Ob1
+lowerw/basetypemap_init.cpp  sub_102956d0  102956d0  /O2
+lowerw/basetypemap_init.cpp  sub_10295720  10295720  /O2
+lowerw/basetypemap_init.cpp  sub_10295770  10295770  /O2
+lowerw/basetypemap_init.cpp  sub_102957c0  102957c0  /O2
+lowerw/basetypemap_init.cpp  sub_10295810  10295810  /O2
+lowerw/basetypemap_init.cpp  sub_10295860  10295860  /O2
+lowerw/basetypemap_init.cpp  sub_102958b0  102958b0  /O2
+lowerw/opcode_tables.cpp  sub_10295900  10295900  /O2
+lowerw/opcode_tables.cpp  sub_10295980  10295980  /O2
+lowerw/opcode_tables.cpp  sub_10295a00  10295a00  /O2
+lowerw/opcode_tables.cpp  sub_10295a80  10295a80  /O2
+lowerw/opcode_tables.cpp  sub_10295b00  10295b00  /O2
+lowerw/opcode_tables.cpp  sub_10295b80  10295b80  /O2
+lowerw/init_opcodes.cpp  sub_10295c00  10295c00  /O2

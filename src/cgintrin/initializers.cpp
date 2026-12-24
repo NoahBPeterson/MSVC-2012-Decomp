@@ -1,93 +1,66 @@
-// One-word global initialisers from cgintrin.obj: TupleType constants, some of
-// which the intrinsic expanders use. Neither the functions nor their globals have
-// public names, so both carry their addresses.
-#include "tuple.h"
+// One-word global initialisers from cgintrin.obj: the operand types that the expansions use, the size in the low
+// 12 bits and the base type above. Neither the functions nor their globals have public names, so both carry their
+// addresses. The volatile gives the store of 0 its immediate, where /O1 would write an `and`.
+extern int g_103fa608, g_103fa600, g_103fa604, g_103fa5c8;
+extern volatile int g_103fa610;
+extern int g_103fa5c4, g_103fa5bc, g_103fa5cc, g_103fa5c0, g_103fa614;
 
-extern TupleType g_103fa5e0, g_103fa5e4, g_103fa5e8, g_103fa5dc;
-extern TupleType g_103fa5ec, g_103fa5f0, g_103fa5b8, g_103fa5d0;
-extern TupleType g_103fa5d8, g_103fa5b4, g_103fa5d4, g_103fa60c;
-extern TupleType g_103fa5f4, g_103fa5f8;
-
-// @ 0x10296c40 exact
-void sub_10296c40()
+// @ 0x10296ba0 exact
+void sub_10296ba0()
 {
-    g_103fa5e0.bits = 0x2002;
+    g_103fa608 = 0x9000;
 }
 
-// @ 0x10296c50 exact
-void sub_10296c50()
+// @ 0x10296bb0 exact
+void sub_10296bb0()
 {
-    g_103fa5e4.bits = 0x2004;
+    g_103fa600 = 0x5004;
 }
 
-// @ 0x10296c60 exact
-void sub_10296c60()
+// @ 0x10296bc0 exact
+void sub_10296bc0()
 {
-    g_103fa5e8.bits = 0x2008;
+    g_103fa604 = 0x5008;
 }
 
-// @ 0x10296c70 exact
-void sub_10296c70()
+// @ 0x10296bd0 exact
+void sub_10296bd0()
 {
-    g_103fa5dc.bits = 0x2001;
+    g_103fa610 = 0;
 }
 
-// @ 0x10296c80 exact
-void sub_10296c80()
+// @ 0x10296be0 exact
+void sub_10296be0()
 {
-    g_103fa5ec.bits = 0x8000;
+    g_103fa5c8 = 0x1002;
 }
 
-// @ 0x10296c90 exact
-void sub_10296c90()
+// @ 0x10296bf0 exact
+void sub_10296bf0()
 {
-    g_103fa5f0.bits = 0xc010;
+    g_103fa5c4 = 0x1004;
 }
 
-// @ 0x10296ca0 exact
-void sub_10296ca0()
+// @ 0x10296c00 exact
+void sub_10296c00()
 {
-    g_103fa5b8.bits = 0xc004;
+    g_103fa5bc = 0x1008;
 }
 
-// @ 0x10296cb0 exact
-void sub_10296cb0()
+// @ 0x10296c10 exact
+void sub_10296c10()
 {
-    g_103fa5d0.bits = 0xc008;
+    g_103fa5cc = 0x1001;
 }
 
-// @ 0x10296cc0 exact
-void sub_10296cc0()
+// @ 0x10296c20 exact
+void sub_10296c20()
 {
-    g_103fa5d8.bits = 0xd010;
+    g_103fa5c0 = 0xf008;
 }
 
-// @ 0x10296cd0 exact
-void sub_10296cd0()
+// @ 0x10296c30 exact
+void sub_10296c30()
 {
-    g_103fa5b4.bits = 0xd008;
-}
-
-// @ 0x10296ce0 exact
-void sub_10296ce0()
-{
-    g_103fa5d4.bits = 0xe010;
-}
-
-// @ 0x10296cf0 exact
-void sub_10296cf0()
-{
-    g_103fa60c.bits = 0xe008;
-}
-
-// @ 0x10296d00 exact
-void sub_10296d00()
-{
-    g_103fa5f4.bits = 0xc020;
-}
-
-// @ 0x10296d10 exact
-void sub_10296d10()
-{
-    g_103fa5f8.bits = 0xd020;
+    g_103fa614 = 0x3008;
 }

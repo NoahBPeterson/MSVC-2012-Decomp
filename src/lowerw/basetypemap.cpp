@@ -6,6 +6,7 @@ enum LoCvtOp {};
 template <class T> class BaseTypeMap {
 public:
     T map[7];
+    BaseTypeMap() {}
     __declspec(noinline) BaseTypeMap(T a1, T a2, T a3, T a4, T a5, T a6, T a7);
 };
 
@@ -26,6 +27,14 @@ BaseTypeMap<T>::BaseTypeMap(T a1, T a2, T a3, T a4, T a5, T a6, T a7)
 extern const BaseTypeMap<LoCvtOp> g_103f9f08, g_103f9f48, g_103f9f88, g_103f9fc8,
                                   g_103fa008, g_103fa048, g_103fa088;
 
-extern "C" BaseTypeMap<const BaseTypeMap<LoCvtOp> *> g_103fa0c8(
-    &g_103f9f08, &g_103f9f48, &g_103f9f88, &g_103f9fc8,
-    &g_103fa008, &g_103fa048, &g_103fa088);
+// The original gives the arguments in the definition and the compiler makes the initialiser from it. A marker needs a
+// function with a name, so here the initialiser is written out and the definition itself stores nothing.
+extern "C" { BaseTypeMap<const BaseTypeMap<LoCvtOp> *> g_103fa0c8; }
+
+// @ 0x102956c0 exact
+void sub_102956c0()
+{
+    g_103fa0c8.BaseTypeMap<const BaseTypeMap<LoCvtOp> *>::BaseTypeMap(
+        &g_103f9f08, &g_103f9f48, &g_103f9f88, &g_103f9fc8,
+        &g_103fa008, &g_103fa048, &g_103fa088);
+}

@@ -1,4 +1,4 @@
-// @ 0x102408a0 open 100% layout: the _Xran/_Xlen call blocks are moved cold after the return; the noreturn member declarations drive that, not the source
+// @ 0x102408a0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
 // build: ltcg
 // std::basic_string<char>::append(const _Myt&, size_type, size_type) from dpcdbg.obj.
 #include <string>

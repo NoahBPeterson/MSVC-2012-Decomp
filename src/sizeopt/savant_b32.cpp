@@ -1,34 +1,36 @@
-// Late size optimisation over leaves and instructions: whether a leaf can change to a size, and
-// whether an instruction can.
+// Late size optimisation over leaves and instructions: whether a leaf can change to a size of n bytes, and whether an
+// instruction can.
 #include "tuple.h"
 
-struct tagGLOBALSTATE;
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 #pragma pack(push, 1)
 struct tagSYM {
     int field_0;                    // 0x00
-    int field_4;                    // 0x04
+    tagSYM *field_4;                // 0x04, in a base symbol: what it was made from
     unsigned char kind;             // 0x08
-    unsigned char field_9;          // 0x09
+    unsigned char field_9;          // 0x09, flags
     unsigned char field_a;
     unsigned char field_b;
-    tagSYM *field_c;                // 0x0c
+    tagSYM *base;                   // 0x0c
     int field_10;
     int field_14;
-    int field_18;                   // 0x18
-    int field_1c;
+    union { Tuple *definition; unsigned alignMask; };   // 0x18
+    int field_1c;                   // 0x1c
     int field_20;
-    int field_24;                   // 0x24
-    int field_28;                   // 0x28
+    int size;                       // 0x24
+    int offset;                     // 0x28, in the base symbol
     int field_2c;
     int field_30;
-    Tuple *field_34;                // 0x34
-    union {
-        unsigned short field_38w;   // 0x38
-        struct { unsigned char field_38, field_39; };
-    };
+    int field_34;                   // 0x34
+    unsigned char field_38;         // 0x38
+    unsigned char highGarbage;      // 0x39: how many high bits nobody needs
     unsigned char field_3a;         // 0x3a
-    unsigned field_3b;              // 0x3b
+    union {
+        struct { unsigned storage : 5; unsigned access : 4; unsigned : 23; };   // 0x3b
+        unsigned field_3b;
+    };
 };
 #pragma pack(pop)
 
@@ -37,7 +39,6 @@ struct tagGLOBALSTATE {
     unsigned flags;                 // 0x398
 };
 
-extern __declspec(thread) int tls_index;
 extern __declspec(thread) int tls_123f4;
 extern __declspec(thread) int tls_dcdc;
 extern __declspec(thread) int tls_11698;
@@ -52,154 +53,179 @@ static __forceinline int IsSymbolOperand(Tuple *t)
     return mask;
 }
 
+static __forceinline int IsSymbolKind(unsigned char kind)
+{
+    int mask = (1 << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline unsigned short Size(Tuple *t)
+{
+    _ReadWriteBarrier();
+    unsigned short bits = (unsigned short)t->type.bits;
+    _ReadWriteBarrier();
+    return bits & 0xfff;
+}
+
+static __forceinline unsigned char Kind(Tuple *t)
+{
+    _ReadWriteBarrier();
+    unsigned char kind = t->kind;
+    _ReadWriteBarrier();
+    return kind;
+}
+
+static __forceinline Tuple *Next(Tuple *t)
+{
+    _ReadWriteBarrier();
+    return t->next;
+}
+
 static __forceinline tagSYM *Sym(Tuple *t)
 {
-    __assume(t->sym != 0);
+    __assume(t != 0);
     return t->sym;
 }
 
-// The last check every "yes" answer goes through.
-static __forceinline int Result(Tuple *t, int n)
+// The base symbol of a symbol operand, or null.
+static __forceinline tagSYM *BaseSym(Tuple *t)
 {
-    if (tls_850->flags & 0x78000000) {
-        tagSYM *sym = Sym(t);
-        if (!(IsSymbolOperand(t) && sym->field_18) && (sym->field_9 & 2) &&
-            sym->field_28 + n > ((tagSYM *)sym->field_c)->field_24)
-            return 0;
-    }
-    return 1;
+    if (IsSymbolKind(Kind(t)) && t->sym)
+        return t->sym->base;
+    return 0;
 }
 
-// @ 0x10144250 open 79%
+static __forceinline unsigned Storage(tagSYM *sym)
+{
+    unsigned v = sym->storage;
+    __assume(sym != 0);
+    return v;
+}
+
+static __forceinline unsigned Access(tagSYM *sym)
+{
+    unsigned v = sym->access;
+    __assume(sym != 0);
+    return v;
+}
+
+static __forceinline Tuple *Definition(tagSYM *sym)
+{
+    __assume(sym != 0);
+    return sym->definition;
+}
+
+// @ 0x10144250 open 84% regalloc: the calls, tests and reads are the original's; left are the mask of the last check (computed again there, kept in a slot here), the overlap loop (tested at its top there, copied in front of it here), n and the constant 0 in each other's registers, and 0xfff kept in a register in case 2. A barrier in the loop and an unsigned mask did not help
 int __fastcall SzoLeafChangeable(Tuple *t, int n)
 {
     unsigned char kind = t->kind;
-    int result = 0;
+    __assume(t != 0);
     switch (kind) {
     case 1: {
-        if (IsSymbolOperand(t) && t->sym->field_18 && n < (int)(t->type.bits & 0xfff)) {
-            Tuple *p = ((tagSYM *)t->sym->field_18)->field_34;
+        tagSYM *sym;
+        if (IsSymbolOperand(t) && Definition(sym = t->sym) && n < ((unsigned short)t->type.bits & 0xfff)) {
+            // the definition's destination that overlaps the operand's symbol
+            Tuple *p = Definition(sym)->dst;
             for (;; p = p->next) {
                 if (!p)
                     break;
-                if (!IsSymbolOperand(p))
-                    continue;
-                if (p->sym->field_c != t->sym->field_c)
-                    continue;
-                if (p->sym != t->sym) {
-                    if (p->sym->field_28 >= t->sym->field_24 + t->sym->field_28)
-                        continue;
-                    if (t->sym->field_28 < p->sym->field_24 + p->sym->field_28)
+                if (IsSymbolOperand(p) && p->sym->base == sym->base) {
+                    if (p->sym == sym)
                         break;
-                    continue;
+                    if (p->sym->offset < sym->size + sym->offset &&
+                        sym->offset < p->sym->size + p->sym->offset)
+                        break;
                 }
-                break;
             }
-            if (p->sym->field_28 >= n)
+            if (Sym(p)->offset >= n)
                 return 0;
-            result = 1;
-            break;
-        }
-        tagSYM *sym = t->sym;
-        if (!sym || n <= (int)(t->type.bits & 0xfff))
-            result = 1;
-        else if (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6)
-            result = 1;
-        else {
-            tagSYM *p = sym->field_c;
-            tagSYM *q = (tagSYM *)p->field_4;
-            int limit = p->field_24;
-            if (sym->field_28 + n > limit) {
-                if (q) {
-                    unsigned sh = (q->field_3b >> 5) & 0xf;
-                    if (sh == 3 || sh == 2)
+        } else {
+            sym = t->sym;
+            if (sym && n > ((unsigned short)t->type.bits & 0xfff) && sym->kind != 3 && sym->kind != 4 && sym->kind != 5 && sym->kind != 6) {
+                tagSYM *origin = sym->base->field_4;
+                int limit = sym->base->size;
+                if (sym->offset + n > limit) {
+                    if (origin && (Access(origin) == 3 || Access(origin) == 2))
+                        return 0;
+                    if (tls_11698 < n)
+                        return 0;
+                    if (origin->alignMask & (n - 1))
                         return 0;
                 }
-                if (tls_11698 < n)
-                    return 0;
-                if (q->field_18 & (n - 1))
-                    return 0;
-            }
-            if (sym->field_28 & 3) {
-                if (limit < 4)
-                    ;
-                else if (tls_dd08)
-                    return 0;
-                else if (sym->field_28 + n > limit)
+                if (sym->offset & 3) {
+                    if (limit >= 4 && (tls_dd08 || sym->offset + n > limit))
+                        return 0;
+                }
+                if (t->operandFlags & 0x100)
                     return 0;
             }
-            if (t->operandFlags & 0x100)
-                return 0;
-            result = 1;
         }
-        break;
+        if (tls_850->flags & 0x78000000) {
+            if (((1 << t->kind) & 6) && sym->definition)
+                return 1;
+            if (sym && (sym->field_9 & 2) && sym->offset + n > sym->base->size)
+                return 0;
+        }
+        return 1;
     }
     case 2: {
-        int size = (int)(t->type.bits & 0xfff);
-        if (t->opcode == 0x4fc && !tls_123f4 && !(tls_dcdc && (t->sym->field_9 & 2))) {
-            if (!(tls_850->flags & 0x78000000) || !(t->sym->field_9 & 2)) {
-                if (n >= size || !(t->operandFlags & 0x100))
-                    result = 1;
-                break;
-            }
+        int result = 0;
+        if ((t->opcode == 0x4fc && !tls_123f4 && !(tls_dcdc && (t->sym->field_9 & 2)) &&
+             !((tls_850->flags & 0x78000000) && (t->sym->field_9 & 2)) && n >= Size(t)) ||
+            (n <= Size(t) && !(t->operandFlags & 0x100)))
+        {
+            _ReadWriteBarrier();
+            result = 1;
         }
-        if (n > size)
-            return 0;
-        if (t->operandFlags & 0x100)
-            return 0;
-        result = 1;
-        break;
+        return result;
     }
     case 6:
-        if (n > (int)(t->type.bits & 0xfff))
+        if (n > Size(t))
             return 0;
-        if (!(t->operandFlags & 0x100))
-            result = 1;
-        break;
+        if (!(t->operandFlags & 0x100)) {
+            _ReadWriteBarrier();
+            return 1;
+        }
+        return 0;
     case 7:
         return 1;
     }
-    if (!result)
-        return 0;
-    return Result(t, n);
+    return 0;
 }
 
-// @ 0x10144020 open 73%
+// @ 0x10144020 forced 0,2,3,5,6,7,8,9,41,42,43,4,16,20,21,22,23,24,25,10,11,12,14,15,26,27,28,35,36,37,38,39,40,17,18,19,29,30,31,1,13/32,33,34; reg t452 eax; reg t424 ecx; reg t458 eax; reg _src$1 edx; reg _t$1 ebx; reg t435 ecx; reg t436 ecx; reg _unused$1 esi; reg _n$1 edi
 int __fastcall SzoInstrChangeable(Tuple *t, int n)
 {
     Tuple *dst = t->dst;
     if (!dst)
         return 0;
-    int size = (int)(t->type.bits & 0xfff);
-    int shift = (8 - (n < size ? n : size)) * 8;
+    int size = (unsigned short)t->type.bits & 0xfff;
+    int unused = 8;
+    if (n < size)
+        unused -= n;
+    else
+        unused -= size;
+    unused *= 8;
     if (!SzoLeafChangeable(dst, 4))
         return 0;
-    dst = t->dst;
-    if (IsSymbolOperand(dst) && dst->sym->field_18) {
-        if (shift > dst->sym->field_39)
+    Tuple *leaf = t->dst;
+    if (IsSymbolOperand(leaf) && leaf->sym->definition) {
+        if (unused > leaf->sym->highGarbage)
             return 0;
     } else {
-        if (!IsSymbolOperand(dst) || !dst->sym)
+        tagSYM *base = BaseSym(leaf);
+        if (!base || base->size > 8)
             return 0;
-        tagSYM *p = dst->sym->field_c;
-        if (!p || p->field_24 > 8)
+        if (base->kind != 4 && base->kind != 3 && base->kind != 5 && base->kind != 6)
             return 0;
-        switch (p->kind) {
-        case 3:
-        case 4:
-        case 5:
-        case 6: {
-            tagSYM *q = (tagSYM *)p->field_4;
-            if (q) {
-                if ((q->field_3b & 0x1f) == 6)
-                    return 0;
-                if (q->field_1c > dst->sym->field_24)
-                    return 0;
-            }
-            break;
-        }
-        default:
-            return 0;
+        tagSYM *origin = base->field_4;
+        if (origin) {
+            if (Storage(origin) == 6)
+                return 0;
+            if (origin->field_1c > leaf->sym->size)
+                return 0;
         }
     }
     switch (t->opcode) {
@@ -212,29 +238,31 @@ int __fastcall SzoInstrChangeable(Tuple *t, int n)
     case 0x52e:
     case 0x531:
     case 0x532:
-    case 0x533:
-        if (!SzoLeafChangeable(t->src, n))
+    case 0x533: {
+        Tuple *src = t->src;
+        return SzoLeafChangeable(src, n) && SzoLeafChangeable(src->next, n);
+    }
+    case 0x530: {
+        Tuple *src = t->src;
+        if (!SzoLeafChangeable(src, n))
             return 0;
-        return SzoLeafChangeable(t->src->next, n) != 0;
-    case 0x530:
-        if (!SzoLeafChangeable(t->src, n))
+        if (Kind(Next(src)) != 7)
             return 0;
-        if (t->src->next->kind != 7)
-            return 0;
-        if ((t->type.bits & 0xfff) == 8 && n <= 4 && t->src->next->field_28 > 0x1f)
+        if (Size(t) == 8 && n <= 4 && Next(src)->field_28 > 0x1f)
             return 0;
         return 1;
+    }
     case 0x534:
         return 0;
     case 0x537: {
         if (!SzoLeafChangeable(t->src, n))
             return 0;
-        Tuple *next = t->src->next;
-        if (next->kind != 7)
+        Tuple *src = t->src;
+        if (Kind(Next(src)) != 7)
             return 0;
-        if ((t->type.bits & 0xfff) == 8 && n == 4 && next->field_28 > 0x1f)
+        if (Size(t) == 8 && n == 4 && Next(src)->field_28 > 0x1f)
             return 0;
-        return t->dst->sym->field_39 >= next->field_28 + shift;
+        return t->dst->sym->highGarbage >= Next(src)->field_28 + unused;
     }
     }
     return 0;

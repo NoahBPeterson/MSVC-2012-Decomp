@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+mod/modgetcorsig.cpp  ?ModGetCorSig@@YIPAUtagCORSIG@@PAUtagSYMBOL@@H@Z  100efbc0  0,2,3,5,7,8,14,6,1,4/9,10,11,12,13; shrinkwrap off; prio mod first; reg mod ebx; reg insert ebx; reg t236 eax; reg t237 eax; order 7 5 < 2
 mod/symbol_walks.cpp  ?ModMarkWeakEntryReferenced@@YIXPAUtagSYMBOL@@H@Z  100f17a0  shrinkwrap off
 mod/keepnewref.cpp  ?ModKeepNewRef@@YIHPAUtagSYMBOL@@0@Z  100f4570  0,2,3,5,6,1,4
 mod/references.cpp  ?ModNewSymHasMoreMetaInfo@@YIHPAUtagSYMBOL@@0@Z  100f45b0  0,3,4,1,2

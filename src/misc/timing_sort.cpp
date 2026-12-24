@@ -1,30 +1,41 @@
-// @ 0x101d52c0 forced frame align pad; conv ??$_Make_heap@PAUTimingInfo@?3??GenerateCodeGenSummary@@YIXABV?$map@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@@std@@_J@Z@HU1?3??2@YIX01@Z@V<lambda_9fa8879af373473040e07f1e47e60646>@@@std@@YIXPAUTimingInfo@?3??GenerateCodeGenSummary@@YIXABV?$map@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@U?$less@PAUtagSYMBOL@@@3@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagSYMBOL@@U?$pair@T_LARGE_INTEGER@@T1@@std@@@std@@@@@0@_J@Z@2V<lambda_9fa8879af373473040e07f1e47e60646>@@PAH2@Z dead=3,4
-// @ 0x101d52e0 forced frame align pad
-// The two public entry points of the timing sort of GenerateCodeGenSummary (misc.obj):
-// std::make_heap over TimingInfo pointers and std::sort over the vector's iterators. Both
-// names contain the comparator lambda's hash and the local type TimingInfo, declared here
-// the way subq_101d4f20.cpp does it.
+// build: ltcg /Ob1
+// @ 0x101d4bd0 exact
+// @ 0x101d4c50 forced counts entry=0 fill; speed off; frame align pad
+// @ 0x101d4cd0 forced frame align pad
+// @ 0x101d4d30 exact
+// @ 0x101d4db0 forced counts entry=0 fill; speed off
+// @ 0x101d4e70 exact
+// @ 0x101d4ea0 forced counts entry=0 fill; speed off
+// @ 0x101d4ed0 exact
+// @ 0x101d4ff0 exact
+// @ 0x101d5050 exact
+// std::sort of the timings in GenerateCodeGenSummary (misc.obj): the pieces of the library's sort for its local 16-byte
+// TimingInfo and its comparator lambda. The lambda's name is a hash of the original source, so it is declared here under
+// that name; TimingInfo has to be in the function's local scope 4, which is part of every name (as in subq_101d4f20.cpp).
 #define _HAS_EXCEPTIONS 0
+// std::_Move is inlined in the original also where the code never ran; this compiler declines that when it is given a
+// profile that says so, unless the function is __forceinline.
+#define _ALLOW_KEYWORD_MACROS
+#define inline __forceinline
+#include <type_traits>
+#undef inline
 #include <map>
 #include <utility>
-#include <new>
-#include <vector>
 #include <algorithm>
+
+// Like _Move above: inlined in the original.
+namespace std {
+template <class T> __forceinline T *_Move_backward(T *first, T *last, T *dest)
+{
+    _Nonscalar_ptr_iterator_tag category;
+    return _Move_backward(first, last, dest, category);
+}
+}
 
 struct tagSYMBOL;
 union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 
-char *getmem(unsigned pool, unsigned size);
-
-template <class T> class UTCPoolAllocatorBase {
-public:
-    typedef T *pointer;
-    template <class U> __declspec(noinline) void construct(pointer const p, U &&value) const
-    { new ((void *)p) T(std::forward<U>(value)); }
-    void destroy(pointer p) const { p->~T(); }
-};
-
-template <int Pool, class T> class UTCPoolAllocator : public UTCPoolAllocatorBase<T> {
+template <int Pool, class T> class UTCPoolAllocator {
 public:
     typedef T value_type;
     typedef T *pointer;
@@ -36,10 +47,6 @@ public:
     template <class U> struct rebind { typedef UTCPoolAllocator<Pool, U> other; };
     UTCPoolAllocator() {}
     template <class U> UTCPoolAllocator(const UTCPoolAllocator<Pool, U> &) {}
-    pointer allocate(size_type n) const { return (pointer)getmem(Pool, n * sizeof(T)); }
-    pointer allocate(size_type n, const void *) const { return (pointer)getmem(Pool, n * sizeof(T)); }
-    void deallocate(pointer, size_type) const {}
-    size_type max_size() const { return (size_type)-1 / sizeof(T); }
 };
 
 typedef std::map<tagSYMBOL *, std::pair<_LARGE_INTEGER, _LARGE_INTEGER>, std::less<tagSYMBOL *>,
@@ -48,30 +55,28 @@ typedef std::map<tagSYMBOL *, std::pair<_LARGE_INTEGER, _LARGE_INTEGER>, std::le
 #pragma warning(disable:4483)
 class __identifier("<lambda_9fa8879af373473040e07f1e47e60646>") {
 public:
-    template <class T> bool operator()(const T &, const T &) const;
-    };
+    // the lambda's operator(), which has no public name: slowest first
+    template <class T> __declspec(noinline) bool sub_101d5560(const T &left, const T &right) const
+    {
+        return left.seconds > right.seconds;
+    }
+    template <class T> __forceinline bool operator()(const T &left, const T &right) const
+    {
+        return sub_101d5560(left, right);
+    }
+};
 
+void *volatile g_timings;      // stands for the vector the original fills
 void GenerateCodeGenSummary(const TimingMap &timings, __int64 total)
 {
     for (int pass = 0; pass < 1; ++pass)
     {
         struct TimingInfo {
             __int64 begin;
-            __int64 end;
+            double seconds;
         };
-        std::vector<TimingInfo, UTCPoolAllocator<8, TimingInfo> > v;
-        TimingInfo info = { 0, 0 };
-        v.push_back(info);
-        struct _EmptyComparator {
-            };
-        _EmptyComparator tag;
-        // Taken by address, so that std::sort is emitted out of line as well.
-        void (*volatile sort)(std::vector<TimingInfo, UTCPoolAllocator<8, TimingInfo> >::iterator,
-            std::vector<TimingInfo, UTCPoolAllocator<8, TimingInfo> >::iterator,
-            __identifier("<lambda_9fa8879af373473040e07f1e47e60646>")) = &std::sort;
-        sort(v.begin(), v.end(),
-            reinterpret_cast<__identifier("<lambda_9fa8879af373473040e07f1e47e60646>") &>(tag));
+        TimingInfo *first = (TimingInfo *)g_timings, *last = (TimingInfo *)g_timings;
+        __identifier("<lambda_9fa8879af373473040e07f1e47e60646>") slower;
+        std::sort(first, last, slower);
     }
-    (void)timings;
-    (void)total;
 }

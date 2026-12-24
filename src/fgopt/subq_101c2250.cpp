@@ -1,5 +1,7 @@
 // build: ltcg
-// @ 0x101c2250 open 97% other: _Next default-init store (and [ebp-4],0) survives in the original (kept by its EH region before late removal); every other instruction matches
+// @ 0x101c2250 open 97% other: only the dead store of _Next (and dword ptr [ebp-4], 0) is missing
+// (tried: a barrier in the iterator's constructor or a volatile store give the store, but move the pushes or widen the frame; exceptions
+// on keep the EH frame; exceptions on with a nonthrowing _Xlength_error drop that frame, and the store with it)
 // Library map hint-insert member from fgopt.obj.
 #define _HAS_EXCEPTIONS 0
 #include "tuple.h"

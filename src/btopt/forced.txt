@@ -12,6 +12,7 @@ btopt/intervals.cpp  ?addNewInterval@btopt@@AAEPAUINTERVAL_LIST@@_J00PAU2@@Z  10
 btopt/lesseq.cpp  ?lesseq@btopt@@AAEH_J0@Z  100432c0  0,4,5,3,6,7,8,1,2~
 btopt/btcreateblk.cpp  ?BtCreateBlk@btopt@@AAEXJ@Z  10043560  0,2,3,6,7,8,9,17,18,19,20,22,1,4,5,10,11,13,14,15,16,12/21; frame align pad
 btopt/splitcost.cpp  ?BtEstimateSplitCodeCost@btopt@@AAEFXZ  100436b0  0,3,5,6,1,2,4
+btopt/subq_100436f0.cpp  ?BtOptimalSplit@btopt@@AAEGG@Z  100436f0  0,2,3,18,4,5,6,7,8,9,10,11,12,13,15,16,17,14,1
 btopt/intervalcost.cpp  ?getIntervalCost@btopt@@AAEHUINTERVAL@@@Z  100438c0  0,1,2,3,4,5,7,6,8
 btopt/btcheckarithmeticseries.cpp  ?BtCheckArithmeticSeries@btopt@@AAEFXZ  10043900  0,1,13,14,16,17,2,3,4,5,6,7,8,9,10,11,12,15
 btopt/poweroftwo.cpp  ?isPowerOfTwo@btopt@@AAEH_K@Z  10044730  0,1,3,4,2

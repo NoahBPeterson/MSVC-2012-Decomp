@@ -6,3 +6,8 @@ layout/counts.cpp  ?LayoutRecordInvocationCounts@@YIXXZ  102130c0
 layout/component.cpp  ?LogGetComponent@@YIPAUtagLOGNODE@@PAUtagCALLGRAPHNODE@@@Z  10213460
 layout/component.cpp  ?LogMakeEdge@@YIPAUtagLOGEDGE@@PAUtagLOGNODE@@0_J@Z  10213490
 layout/component.cpp  ?LogSubComponentEdge@@YIXPAUtagLOGNODE@@0_J@Z  102134c0
+layout/initializers.cpp  sub_10296040  10296040
+layout/initializers.cpp  sub_10296050  10296050
+layout/initializers.cpp  sub_10296060  10296060
+layout/initializers.cpp  sub_10296070  10296070
+layout/initializers.cpp  sub_10296080  10296080

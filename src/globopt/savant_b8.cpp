@@ -252,24 +252,19 @@ static __forceinline tagBV *NewBv()
     return bv;
 }
 
-// @ 0x10127d70 open 97% regalloc: the original keeps phase in ebx and the TLS block in edi; this build spills phase into a frame slot, so the prologue and every TLS load differ. All 17 NewBv sequences and both reuse tests are otherwise the same instruction shapes.
+// @ 0x10127d70 forced 0,1,2,3,4,5,8,9,11,12,14,15,16,18,19,21,22,24,25,27,28,30,31,33,35,72,73,36,37,38,39,40,43,44,46,47,49,50,52,53,54,56,57,59,60,62,63,65,66,68,69,71,6,7,41,42/10,13,17,20,23,26,29,32,34,45,48,51,55,58,61,64,67,70; prio _phase$1 first; reg _outer$1 eax; shrinkwrap off
 void __fastcall GdfInitFlowGraphNode(tagBLOCK *block, int phase)
 {
     block->flags &= 0xffcfffff;
     if (phase & 1) {
         tagOuter *outer = (tagOuter *)block->field_8;
         if (outer && !outer->field_4 && outer->field_8 && outer->field_8->field_c &&
-            !*(int *)outer->field_8->field_c) {
+            !*(int *)outer->field_8->field_c && outer->field_8->owner == block) {
             tagInner *inner = outer->field_8;
-            if (inner->owner == block) {
-                block->flags |= 0x100000;
-                inner->flags |= 0x200000;
-                block->bv_2c = inner->bv_30;
-                block->bv_3c = inner->bv_40;
-            } else {
-                block->bv_2c = NewBv();
-                block->bv_3c = NewBv();
-            }
+            block->flags |= 0x100000;
+            inner->flags |= 0x200000;
+            block->bv_2c = inner->bv_30;
+            block->bv_3c = inner->bv_40;
         } else {
             block->bv_2c = NewBv();
             block->bv_3c = NewBv();
@@ -293,19 +288,13 @@ void __fastcall GdfInitFlowGraphNode(tagBLOCK *block, int phase)
     if (phase & 4) {
         tagOuter *outer = (tagOuter *)block->field_8;
         if (outer && !outer->field_4 && outer->field_8 && outer->field_8->field_c &&
-            !*(int *)outer->field_8->field_c) {
+            !*(int *)outer->field_8->field_c && outer->field_8->owner == block) {
             tagInner *inner = outer->field_8;
-            if (inner->owner == block) {
-                block->flags |= 0x100000;
-                inner->flags |= 0x200000;
-                block->bv_50 = inner->bv_54;
-                block->bv_5c = inner->bv_60;
-                block->bv_64 = inner->bv_68;
-            } else {
-                block->bv_50 = NewBv();
-                block->bv_5c = NewBv();
-                block->bv_64 = NewBv();
-            }
+            block->flags |= 0x100000;
+            inner->flags |= 0x200000;
+            block->bv_50 = inner->bv_54;
+            block->bv_5c = inner->bv_60;
+            block->bv_64 = inner->bv_68;
         } else {
             block->bv_50 = NewBv();
             block->bv_5c = NewBv();

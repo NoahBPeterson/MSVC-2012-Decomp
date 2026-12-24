@@ -144,7 +144,10 @@ public:
 
 template<class _Iter>
 forward_iterator_tag _Iter_cat(const _Iter &)
-    { return (forward_iterator_tag()); }
+{   // as in the shipped <xutility>: the tag is never written
+    forward_iterator_tag _Cat;
+    return (_Cat);
+}
 
 template<class _Ty, class _Alloc> class list {
 public:
@@ -180,7 +183,7 @@ private:
 
 } // namespace std
 
-// @ 0x1018ab10 open 97%
+// @ 0x1018ab10 forced 0,1,3/2; frame align pad
 template<class _Ty, class _Alloc> template<class _Iter>
 typename std::list<_Ty, _Alloc>::iterator
 std::list<_Ty, _Alloc>::insert(const_iterator _Where, _Iter _First, _Iter _Last)

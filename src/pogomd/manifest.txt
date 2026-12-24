@@ -12,3 +12,9 @@ pogomd/probe.cpp  ?PogoMdProbeFinallyCall@@YIXPAVTuple@@0@Z  1021e570
 pogomd/probe.cpp  ?PogoMdShouldOptimizeValueProbe@@YIHPAVTuple@@_J@Z  1021e640
 pogomd/probe.cpp  ?PogoMdTupIsProbe@@YIHPAVTuple@@@Z  1021e680
 pogomd/probe.cpp  ?PogoMdValueProfileOpcode@@YIHPAVTuple@@@Z  1021e6c0
+pogomd/initializers.cpp  sub_102961e0  102961e0
+pogomd/initializers.cpp  sub_102961f0  102961f0
+pogomd/initializers.cpp  sub_10296200  10296200
+pogomd/initializers.cpp  sub_10296210  10296210
+pogomd/initializers.cpp  sub_10296220  10296220
+pogomd/initializers.cpp  sub_10296230  10296230

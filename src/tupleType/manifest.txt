@@ -2,3 +2,6 @@
 tupleType/minint.cpp  ?MinInt@TupleType@@QBE_JXZ  10043320
 tupleType/init.cpp  ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z  1007da70
 tupleType/canenreg.cpp  ?CanEnreg@TupleType@@QBEHXZ  1015a8f0  ltcg
+tupleType/initializers_b156.cpp  sub_10294ff0  10294ff0
+tupleType/initializers_b156.cpp  sub_10295000  10295000
+tupleType/initializers_b156.cpp  sub_10295010  10295010
