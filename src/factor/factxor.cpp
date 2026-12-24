@@ -65,6 +65,14 @@ static inline char *State()
 }
 #define TREE_CHANGED (*(int *)(State() + 0xf6e4))     // tls_f6ec: a rewrite changed the tree
 
+static __forceinline int LeafMask(unsigned char kind)
+{
+    int mask = (1 << kind) & 0xffe;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 // FactXor's search and rewrite: a constant of a and one of b whose xor is all ones in expr's type. The smaller mask
 // (unsigned) is kept; the value under the other one is used twice, so its operand has to be pure. Returns 1 when expr
 // was rewritten. A function of its own only so that a failed purity test leaves both loops at once (no goto here);
@@ -106,12 +114,12 @@ static __forceinline int MergeMasks(Tuple *expr, Tuple *a, Tuple *b)
             }
             Tuple::Free(ca);
             Tuple *t = Tuple::MakeTmpBinary(OPXOR, expr->type, x, y, 0, 0);
-            if (!IS_LEAF(t)) {
+            if (!LeafMask(t->get_kind())) {
                 Tuple::DetachInstrMemRefRegs(t);
                 t->field_24 = 2;
             }
             t = Tuple::MakeTmpBinary(OPAND, expr->type, t, cb, 0, 0);
-            if (!IS_LEAF(t)) {
+            if (!LeafMask(t->get_kind())) {
                 Tuple::DetachInstrMemRefRegs(t);
                 t->field_24 = 2;
             }
