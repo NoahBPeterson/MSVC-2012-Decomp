@@ -1,0 +1,9 @@
+conv ??B?$SingletonPtr@PAUtagSYMBOL@@$E?global_symtab_lock@@3PAVrwlock@@AVInitEHDataSeg@@@@QAEPAUtagSYMBOL@@XZ dead=0
+conv ?newcomdat@@YIPAUtagSYMBOL@@PAD0KHHPAU1@H@Z dead=6
+frame ?SsrSegmap@@YIXPAUtagSYMBOL@@H@Z align pad
+speed ?SsrSegmap@@YIXPAUtagSYMBOL@@H@Z off
+reg ?SsrSegmap@@YIXPAUtagSYMBOL@@H@Z _base$1#1 ecx
+swap ?SsrSegmap@@YIXPAUtagSYMBOL@@H@Z 232
+prio ?SsrSegmap@@YIXPAUtagSYMBOL@@H@Z _kind$1 last
+prio ?SsrSegmap@@YIXPAUtagSYMBOL@@H@Z _parent$1 30
+order ?SsrSegmap@@YIXPAUtagSYMBOL@@H@Z 8 3 < 2

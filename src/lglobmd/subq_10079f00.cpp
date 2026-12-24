@@ -80,7 +80,9 @@ struct tagFUNC {
 
 enum tagMEMPOOL { MEMPOOL_8 = 8 };
 
-extern int NoCodeGenPass;
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SbvFree(tagBV *);
 unsigned char __fastcall SbvTestBit(tagBV *, unsigned long);
@@ -96,14 +98,13 @@ CHECKED_READ(equivNext)
 static __forceinline int IsTracked(Tuple *t)
 {
     unsigned char kind = t->kind;
-    if (!NoCodeGenPass) {
+    if (!NoCodeGenPass.value) {
         if (kind == 1)
             return 1;
         if (kind == 2) {
             tagSYM *sym = Read_sym(t);
             if (Read_equivNext(Read_base(sym)) == 0) {
-                // volatile: the original reads the storage class again for each test.
-                if (((volatile tagSYM *)sym)->kind == 4 || ((volatile tagSYM *)sym)->kind == 5 || ((volatile tagSYM *)sym)->kind == 3 || ((volatile tagSYM *)sym)->kind == 6) {
+                if (sym->kind == 4 || sym->kind == 5 || sym->kind == 3 || sym->kind == 6) {
                     if (!(sym->fl5_1) || !(sym->fl6_7))
                         return 1;
                 }
@@ -118,7 +119,7 @@ static __forceinline int IsTracked(Tuple *t)
     return 0;
 }
 
-// @ 0x10079f00 open 94% regalloc: the original keeps cur in ebx over the loop on the leaves, ours spills it there and gives ebx to entry. With the storage tests not volatile and speed off; cse L23#7 off; cse L23#10 off; cse L23#13 off; reg _kind$1 dl; reg _cur$1 ebx; reg _l$1 edi; reg _next$1 esi; reg _base$1 edi; prio _seen$1 last; reg _seen$1 esi forced, that spill and the block order are all that differs. Tried on top of that: counts for the two while loops, every flow line off, and a climb over all single reg, prio and spill lines
+// @ 0x10079f00 forced 0,1,3,5,6,7,10,28,8,9,29,30,31,32,11,12,13,14,15,19,20,21,25,26,27,4,2,16,17,18/22,23,24~; cse L21#7 off; cse L21#10 off; cse L21#13 off; reg _cur$1 ebx
 void __fastcall LmdBegin(tagFUNC *f, int)
 {
     tagBV *seen = BvAllocPbv(MEMPOOL_8);
@@ -129,35 +130,28 @@ void __fastcall LmdBegin(tagFUNC *f, int)
     for (Tuple *cur = f->fg->first->first->next; cur != end; cur = next) {
         next = cur->next;
         if (cur->kind == 0xf) {
+            LmdInsertExitLiveOut(cur);
+        } else if (cur->kind == 0x17) {
             entry = cur;
             LmdBeginHandleEntry(cur);
-        } else if (cur->kind == 0x17) {
-            LmdInsertExitLiveOut(cur);
         } else if (cur->flags & 1) {
-            Tuple *l = cur->src;
             int pass = 0;
-            for (;;) {
-                while (l) {
-                    if (l->kind == 2) {
-                        tagSYM *sym = l->sym;
-                        sym->fl6_7 = 1;
-                        tagSYM *base = sym->base;
-                        if (IsTracked(l) && l->kind != 1) {
-                            if (!SbvTestBit(seen, base->key)) {
-                                SbvSetBit(seen, base->key);
-                                Tuple *effect = Tuple::MakeExcept(0x577, base->type);
-                                // The original goes on from the new leaf, not from the one it was made for.
-                                l = Tuple::MakeSym(0x4fc, base->type, base);
-                                Tuple::AppendDst(effect, l);
-                                Tuple::InsertAfter(entry, effect);
-                            }
+            for (Tuple *l = cur->src; l || (pass++ == 0 && (l = cur->dst)); l = l->next) {
+                if (l->kind == 2) {
+                    tagSYM *sym = l->sym;
+                    sym->fl6_7 = 1;
+                    tagSYM *base = sym->base;
+                    if (IsTracked(l) && l->kind != 1) {
+                        if (!SbvTestBit(seen, base->key)) {
+                            SbvSetBit(seen, base->key);
+                            Tuple *effect = Tuple::MakeExcept(0x577, base->type);
+                            // The original goes on from the new leaf, not from the one it was made for.
+                            l = Tuple::MakeSym(0x4fc, base->type, base);
+                            Tuple::AppendDst(effect, l);
+                            Tuple::InsertAfter(entry, effect);
                         }
                     }
-                    l = l->next;
                 }
-                if (pass++)
-                    break;
-                l = cur->dst;
             }
         }
     }
