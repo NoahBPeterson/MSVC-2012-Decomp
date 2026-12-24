@@ -122,18 +122,43 @@ unsigned long __fastcall MapOpcode(unsigned long op);
 Tuple *__fastcall SehCloneFinally(Tuple *t);
 Tuple *__fastcall move_na_unwind(Tuple *t, Tuple **na);
 
-// @ 0x101a1db0 open 89% layout: the profile's block order (rare blocks moved to the cold area); the thread block is reached through different offsets and the allocator keeps other values in registers
+static __forceinline unsigned char SymKind(tagSYM *sym)
+{
+    unsigned char kind = sym->kind_35;
+    __assume(sym != 0);
+    return kind;
+}
+
+static __forceinline tagSEHINFO *SehInfo(Tuple *t)
+{
+    __assume(t != 0);
+    return *(tagSEHINFO **)&t->field_3c;
+}
+
+// Takes the innermost scope off the stack and puts its entry on the free list.
+static __forceinline void PopScope()
+{
+    ScopeEntry *next = tls_0.scopes->next;
+    tls_0.scopes->next = tls_0.freeScopes;
+    tls_0.freeScopes = tls_0.scopes;
+    tls_0.scopes = next;
+}
+
+// @ 0x101a1db0 open 91% layout: the profile's block order (rare blocks moved to the cold area); the thread block is reached through different offsets and the allocator keeps other values in registers
 void __fastcall preprocess_SEH(tagFUNC *func)
 {
-    Tuple *label = 0;
-    Tuple *na = 0;
-    Tuple *end = func->graph->last->last;
+    Tuple *label;
+    Tuple *na;
+    tagBLOCK *last = func->graph->last;
+    na = 0;
+    Tuple *end = last->last;
     Tuple *t = func->graph->first->marker->next;
+    label = 0;
     while (t != end) {
         Tuple *next = t->next;
         switch (t->kind) {
         case 0x11:  // a label reference
-            if (t->src->sym->kind_35 == 0x47 && !func->flags.sehPreprocessed)
+            if (SymKind(t->src->sym) == 0x47 && !func->flags.sehPreprocessed)
                 next = move_na_unwind(t, &na);
             break;
         case 0x14:  // an EH instruction
@@ -144,17 +169,13 @@ void __fastcall preprocess_SEH(tagFUNC *func)
             case 0x56e: {  // }
                 tagSEHINFO *info = *(tagSEHINFO **)&t->field_3c;
                 int flag = info && (info->flags & 1);
-                info = current_try();
-                *(tagSEHINFO **)&t->field_3c = info;
-                ScopeEntry *entry = tls_0.scopes;
-                tls_0.scopes = entry->next;
-                entry->next = tls_0.freeScopes;
-                tls_0.freeScopes = entry;
-                if (info->handler == 2) {
+                *(tagSEHINFO **)&t->field_3c = current_try();
+                PopScope();
+                if (SehInfo(t)->handler == 2) {
                     tls_0.ehDepth--;
                     if (!flag && !tls_0.funcHasScopeExit)
                         next = SehCloneFinally(t);
-                    info->flags |= 1;
+                    SehInfo(t)->flags |= 1;
                 }
                 break;
             }
@@ -200,9 +221,10 @@ void __fastcall preprocess_SEH(tagFUNC *func)
         }
         t = next;
     }
-    tls_0.sehLabel = Tuple::MakeLabel(newlabel());
-    tls_0.sehLabel->indirectSym->level = tls_0.level;
-    Tuple::InsertBefore(label, tls_0.sehLabel);
+    Tuple *&sehLabel = tls_0.sehLabel;
+    sehLabel = Tuple::MakeLabel(newlabel());
+    sehLabel->indirectSym->level = tls_0.level;
+    Tuple::InsertBefore(label, sehLabel);
 }
 
 // ---------------------------------------------------------------------------
