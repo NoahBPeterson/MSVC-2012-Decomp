@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1005b4e0  open  90% layout: one byte differs with _def$2 eax, t500 ecx, t501 ecx and the block order 0,1,2,3,41,42,4,6,7,8,9,10,11,12,13,15,20,29,30,31,32,33,34,35,36,38,39,40,21,22,23,27,28~,5,24,25,26/14,16,17,18,19,37 forced: the first `je` for kind 6 goes past the second `cmp al, 6` in the original and to it here; without the barrier c2 folds the second test away; 17 other spellings and the flow sites tried
 1005bb60  open  86% regalloc: with a guessed profile, the dead arguments of three callees, the padding and ten registers forced, one instruction is left: tls_114c8's base is reloaded before the 0x15/0x555 test, the original does it after
 1005bf80  open  layout: profiled and split; the state-machine body covers every block and call but its instructions, registers and cold block order are not the original's
 1005c900  open  layout: profiled and split; the state-machine body covers every block and call but its instructions, registers and cold block order are not the original's
@@ -22,5 +21,3 @@
 1017be00  open  94% regalloc: the shifted kind mask is shared where the original shifts twice, and b->type stays in edx over IsOpcodeSignSensitive; a register search and a guessed profile did not settle it
 1017c150  open  91% frame: defA spills to -4 vs -8, and forcing cwidth 8 with frame align pad grows the frame to twelve bytes
 10188670  open  85% layout: the original jumps back to the shared sentinel check and puts the register-set walk in a cold block
-101e5b10  open  other: large instruction hash function with many opcode cases not yet reconstructed
-101e60f0  open  other: thread-kill-actions walk not yet reconstructed

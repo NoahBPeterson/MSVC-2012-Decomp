@@ -4,6 +4,7 @@
 10076110  open  93% layout: the original shares the destination test between both opcode cases
 10077a30  open  83% regalloc: the use-list walk and the two shared tails are reconstructed from the disassembly, but locals, registers and the profile-cold split differ
 10080b40  open  81% layout: the shared tails and the cold block are not reproduced, and the locals differ
+100816e0  open  90% regalloc: the statements and tests are the original's; the constants 0x15b, 0x15c and 0x160 and the first
 10081a60  open  94% frame: the two worklists begin four bytes higher and the first cursor is reloaded after the all-visited test
 10081ba0  open  92% layout: the original splits the two kind checks around the sole-use test
 10081c60  open  layout: the profiled build moves the leaf-kind switches into cold blocks; ours keeps them inline
@@ -15,4 +16,3 @@
 101a85a0  open  84% layout: the original puts the whole peephole after the TLS guard in a cold block
 101add10  open  82% regalloc: the original keeps t in [ebp-4] and gives ebx to dst, edi to the register symbol; Init ignores its last argument (conv dead=3)
 102209b0  open  other: the SSA definition-chain walk and the exception-tuple rewrite sequence are not reproduced
-10220d60  open  regalloc: the original keeps three locals and the constant one in ebx, and keeps the two mask tests apart; the build folds them

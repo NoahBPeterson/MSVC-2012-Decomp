@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 p2dpc/stubprocessing.cpp  ?InDPStubProcessing@@YIHXZ  100a3f60  0,1,3,4,2; speed on
 p2dpc/isdpdebug.cpp  ?IsDPDebugCodegen@@YIHXZ  100a3f90  0,3/1,2; speed off
+p2dpc/subq_10226560.cpp  ??$?6U?$char_traits@D@std@@@std@@YIAAV?$basic_ostream@DU?$char_traits@D@std@@@0@AAV10@PBD@Z  10226560  frame align on
 p2dpc/allocate.cpp  ??$AllocateArray@$07G@@YIPAGI@Z  10226920  order 0 3 < 2
 p2dpc/cfalloc.cpp  ??$AllocateArray@$07TAddrOf@PointsToAnalysis@@@@YIPATAddrOf@PointsToAnalysis@@I@Z  10226940  0,1,3,2; counts entry=1 fill; speed off
 p2dpc/cfalloc.cpp  ??$AllocateArray@$07UCFInfo@DPCCodeEmitter@@@@YIPAUCFInfo@DPCCodeEmitter@@I@Z  10226980  0,1,3,2; counts entry=1 fill; speed off
@@ -20,6 +21,7 @@ p2dpc/sizecheck.cpp  ??$GenSizeCheck@$02@DPCCodeEmitter@@IAEXPAVTuple@@IW4BASE_T
 p2dpc/sizecheck.cpp  ??$GenSizeCheck@$0A@@DPCCodeEmitter@@IAEXPAVTuple@@IW4BASE_TYPE_ID_TYPE@@I@Z  10228260  frame align pad
 p2dpc/subq_10228480.cpp  ??$_Compare@PBDPBDV?$regex_traits@D@std@@@std@@YIPBDPBD000ABV?$regex_traits@D@0@W4syntax_option_type@regex_constants@0@_N@Z  10228480  frame align pad
 p2dpc/subq_10228650.cpp  ??$_Fill@V?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@_N@std@@YIXV?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@0@0AB_N@Z  10228650  0,2,1,3; inline ??9?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@QBE_NABV01@@Z no; inline ?_Inc@?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@QAEXXZ no
+p2dpc/subq_10228700.cpp  ??$_Insert@PAD@?$vector@DV?$allocator@D@std@@@std@@QAEXV?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@D@std@@@std@@@1@PAD1Uforward_iterator_tag@1@@Z  10228700  0,1,2,3,4,5,6,7,8
 p2dpc/subq_10228e30.cpp  ??$_Regex_search@PBDV?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@DV?$regex_traits@D@std@@PBD@std@@YI_NPBD0PAV?$match_results@PBDV?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@0@ABV?$basic_regex@DV?$regex_traits@D@std@@@0@W4match_flag_type@regex_constants@0@0@Z  10228e30  frame align pad
 p2dpc/subq_10228f10.cpp  ??$_Reset@PBD@?$basic_regex@DV?$regex_traits@D@std@@@std@@AAEXPBD0W4syntax_option_type@regex_constants@1@Uforward_iterator_tag@1@@Z  10228f10  frame align pad
 p2dpc/subq_102290c0.cpp  ??$_Uninit_copy@V?$_String_iterator@V?$_String_val@U?$_Simple_types@D@std@@@std@@@std@@PADV?$allocator@D@2@@std@@YIPADV?$_String_iterator@V?$_String_val@U?$_Simple_types@D@std@@@std@@@0@0PADAAU?$_Wrap_alloc@V?$allocator@D@std@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z  102290c0  counts entry=1000 bi@9.0=0:0:0 fill; speed off
@@ -30,6 +32,7 @@ p2dpc/subq_10229270.cpp  ??$copy_backward@V?$_Vb_iterator@U?$_Wrap_alloc@V?$allo
 p2dpc/subq_102292e0.cpp  ??$insert@U?$pair@IUptrInfo@@@std@@@?$_Tree@V?$_Tmap_traits@IUptrInfo@@U?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIUptrInfo@@@std@@@std@@@std@@@std@@_N@1@$$QAU?$pair@IUptrInfo@@@1@@Z  102292e0  frame align pad
 p2dpc/subq_10229320.cpp  ??$insert@U?$pair@PAEPAUtagSYM@@@std@@@?$_Tree@V?$_Tmap_traits@PBEPAUtagSYM@@VCompareUTFStrings@@V?$UTCPoolAllocator@$0A@U?$pair@PBEPAUtagSYM@@@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QBEPAUtagSYM@@@std@@@std@@@std@@@std@@_N@1@$$QAU?$pair@PAEPAUtagSYM@@@1@@Z  10229320  frame align pad
 p2dpc/subq_10229360.cpp  ??$insert@U?$pair@II@std@@@?$_Tree@V?$_Tmap_traits@IIU?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@II@std@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBII@std@@@std@@@std@@@std@@_N@1@$$QAU?$pair@II@1@@Z  10229360  frame align pad
+p2dpc/subq_10229490.cpp  ??$transform_primary@PAD@?$_Regex_traits@D@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@PAD0@Z  10229490  frame align pad; conv ?_Getcoll@?$_Regex_traits@D@std@@QBEPBV?$collate@D@2@XZ align
 p2dpc/subq_102295f0.cpp  ??$use_facet@V?$collate@D@std@@@std@@YAABV?$collate@D@0@ABVlocale@0@@Z  102295f0  frame align pad
 p2dpc/library_map.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBIUptrInfo@@@std@@V?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@@Z  10229930  frame align pad
 p2dpc/library_map.cpp  ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@$$CBII@std@@V?$UTCPoolAllocator@$0A@U?$pair@II@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$0A@U?$pair@II@std@@@@@Z  10229950  frame align pad
@@ -93,6 +96,7 @@ p2dpc/reinterp.cpp  ?GenReinterpreter@DPCCodeEmitter@@IAEXPAVTuple@@@Z  10232690
 p2dpc/genreinterp.cpp  ?GenReinterpreter@DPCCodeEmitter@@IAEXVTupleType@@@Z  102326d0  0,1,2,3,4,5,6,7,8,19,20,9,10,11,12,13,14,15,16,17,18
 p2dpc/types.cpp  ?GenShortVectorType@DPCCodeEmitter@@IAEXW4BASE_TYPE_ID_TYPE@@I@Z  10232760  frame align pad
 p2dpc/text_ops.cpp  ?GenSideEffects@DPCCodeEmitter@@IAEXPAUtagSYMLIST@@@Z  10232790  frame align pad
+p2dpc/gensideeffects.cpp  ?GenSideEffects@DPCCodeEmitter@@IAEXXZ  10232850  frame align pad
 p2dpc/symname.cpp  ?GenSymName@DPCCodeEmitter@@IAEXPAUtagSYM@@H@Z  10232c30  frame align pad
 p2dpc/assign_ops.cpp  ?GenTextureIndex@HLSLEmitter@@AAEXIPAVTuple@@00@Z  10232e50  frame align pad; spill dim; prio t261 first; reg t261 ebx
 p2dpc/gentextureread.cpp  ?GenTextureRead@HLSLEmitter@@EAEXHIABUptrInfo@@PAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z  10232f80  frame align on
@@ -156,6 +160,7 @@ p2dpc/subq_10239570.cpp  ?_Do_rep@?$_Matcher@PBDDV?$regex_traits@D@std@@PBD@std@
 p2dpc/subq_10239840.cpp  ?_Getcat@?$collate@D@std@@SIIPAPBVfacet@locale@2@PBV42@@Z  10239840  frame align pad
 p2dpc/subq_102399a0.cpp  ?_Grow@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAE_NI_N@Z  102399a0  0,1,2,3,4,5,6,7,8; frame align pad
 p2dpc/subq_10239b60.cpp  ?_Init@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@IAEXPBDIH@Z  10239b60  frame align pad
+p2dpc/subq_10239c40.cpp  ?_Insert_n@?$vector@IV?$allocator@_N@std@@@std@@IAE?AV?$_Vector_iterator@V?$_Vector_val@U?$_Simple_types@I@std@@@std@@@2@V?$_Vector_const_iterator@V?$_Vector_val@U?$_Simple_types@I@std@@@std@@@2@IABI@Z  10239c40  0,1,2,3,4,5,6,7,8,9,10,11,12; conv ??$_Uninit_move@III@std@@YIPAIPAI00AAU?$_Wrap_alloc@V?$allocator@I@std@@@0@0U_Scalar_ptr_iterator_tag@0@@Z dead=3,4; conv ?_Xlen@?$vector@DV?$allocator@D@std@@@std@@IBEXXZ dead=0; conv ??$_Allocate@I@std@@YIPAIIPAI@Z dead=1; conv ?_Ufill@?$vector@IV?$allocator@_N@std@@@std@@IAEPAIPAIIPBI@Z dead=0
 p2dpc/subq_10239f80.cpp  ?_Lbound@?$_Tree@V?$_Tmap_traits@IJU?$less@I@std@@V?$UTCPoolAllocator@$07U?$pair@IJ@std@@@@$0A@@std@@@std@@IAEPAU?$_Tree_node@U?$pair@$$CBIJ@std@@PAX@2@ABI@Z  10239f80  conv ??R?$less@I@std@@QBE_NABI0@Z dead=0
 p2dpc/subq_1023a5d0.cpp  ?_Reallocate@?$vector@V?$sub_match@PBD@std@@V?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@std@@IAEXI@Z  1023a5d0  frame align pad
 p2dpc/subq_1023a630.cpp  ?_Reserve@?$vector@U_Loop_vals_t@std@@V?$allocator@U_Loop_vals_t@std@@@2@@std@@IAEXI@Z  1023a630  0,1,2,3,4; inline ?_Xlen@?$vector@U_Loop_vals_t@std@@V?$allocator@U_Loop_vals_t@std@@@2@@std@@IBEXXZ no
@@ -174,6 +179,7 @@ p2dpc/subq_1023b900.cpp  ?pbackfail@?$basic_stringbuf@GU?$char_traits@G@std@@V?$
 p2dpc/subq_1023b9b0.cpp  ?push_back@?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@QAEX$$QAPAVTuple@@@Z  1023b9b0  frame align pad; conv ?construct@?$allocator@I@std@@QAEXPAIABI@Z dead=0
 p2dpc/subq_1023baf0.cpp  ?resize@?$vector@V?$sub_match@PBD@std@@V?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@std@@QAEXI@Z  1023baf0  frame align pad
 p2dpc/subq_1023c230.cpp  ?str@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@2@XZ  1023c230  frame align pad
+p2dpc/subq_1023c300.cpp  ?str@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QBE?AV?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@2@XZ  1023c300  frame align pad
 p2dpc/subq_1023c3d0.cpp  ?str@?$sub_match@PBD@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@XZ  1023c3d0  frame align pad; inline ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ#1 no
 p2dpc/subq_1023c4e0.cpp  ?underflow@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@MAEHXZ  1023c4e0  recalc t196 on; recalc t177 on
 p2dpc/subq_1023c590.cpp  ?underflow@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@MAEGXZ  1023c590  recalc * on

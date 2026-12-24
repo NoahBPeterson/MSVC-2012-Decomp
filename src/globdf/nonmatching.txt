@@ -1,7 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10099830  open  85% regalloc: 2012 body differs from the 2005 reconstruction in the PAS/alias walks (pointsAt list at PAS+0x38, SbvTestAndSetBit/SbvGetOrAddNode where 2005 used SbvSetBitInl), the pass-3 kind switch does not become a jump table, profile-driven block order, frame 0x20 vs 0x34
 1009b9d0  open  89% layout: page and tuple walks are cold in the original, c2 drops the frame and keeps the second intrinsic argument
-1009ba10  open  other: the two SbvNextEx passes and the base/delta comparisons are steered by the profile, which puts several comparison arms in cold blocks; the ordinary build keeps them together
+1009ba10  open  85% layout: sparse insertion and end-of-node branches are out of line in the original
 100d5210  open  93% regalloc: calls and inlined helpers are those of the original; left are registers, stack slots and block order. The original looks up the thread block once in the branch with the copy of the old set and at each use (SbvAlloc, SbvFreeNode) in the other; guessed profiles for the function and its helpers (c2force counts, about 5000 tried by search) bring the hot path close but give neither its registers nor its slots
 100d6bc0  open  86% regalloc: /Ot recovers the 0x34 frame, but the backward tuple cursor and sparse allocation paths still spill differently
 100db9a0  open  93% schedule: the 0x18 frame and block cursor match but the symbol resets are reordered and the unused fifth argument is pushed as zero

@@ -1,7 +1,7 @@
 // Find the indirect-register definition that feeds one of an instruction's operands.
 #include "tuple.h"
 
-// @ 0x100e7160 forced 0,1,5,10,2,3,11,12,6,15,7,16,17,4,9,13,14~,18,8; counts entry=1000 bi@1.0=0:0:0 bi@13.0=0:0:0 fill; speed off
+// @ 0x100e7160 forced 0,1,5,10,2,3,11,12,6,15,7,16,17,4,9,13,14~,18,8; counts entry=1000 bi@1.0=0:0:0 bi@13.0=0:0:0 fill
 Tuple *__fastcall SchmdFindIndir(Tuple *instr, tagSYM *sym)
 {
     Tuple *t;

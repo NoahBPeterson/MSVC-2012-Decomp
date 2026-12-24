@@ -6,10 +6,8 @@
 100960e0  open  90% inline: the source is right; the profile inlined less at the two hot compares and == against begin and end, and left the other four less and one == as calls (forced with inline lines on the second half of _Insert_hint: less #7 #8 #11 #12, == #6). Left then: 0 kept in edi, the address of the hint key shared with the cold compare, and the registers
 100f30f0  open  59% layout: the call sequence (queue ctor, graph ctor/Schedule, worker
 100faf20  open  54%
-100fb730  open  72% regalloc: full pipeline reconstructed in the original order from the listing plus the 2005 dop2; the original is a profiled build (eager callee-saved pushes, out-of-line module loop) so registers and block layout differ
 100ff2b0  open  81% other: 'f' falls through the switch in the original, so its zero stays in eax for the loading check; the layout of this build makes it a jump target
 1011b150  open  80% other: the dead bool argument of FgBuildFlowGraphMinimal is left in edx by the plain build; the original LTCG build dropped it
 101206c0  open  66% schedule: the TLS base load is hoisted above the prologue pushes; after that the register roles differ
 101b0ca0  open  82% frame: 0x10 frame against 0xc; the original drops dead arguments (Remove's second, MakeReturn's unused Tuple) and its block order is the profile's
-101d43f0  open  other: switch over exception codes with fatalnoexit calls; source shape not recovered
 101d4620  open  other: long pass pipeline with many globals; source shape not recovered

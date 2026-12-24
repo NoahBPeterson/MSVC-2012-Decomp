@@ -1,0 +1,21 @@
+# NColStartAvailability (src/ncolor/start_availability.cpp). The profile: counts whose sum fits at every block (as many
+# visits go in as come out, a bit scan of a word that is not zero never fails), chosen so that c2 splits the values into
+# the original's registers. The four inlined helpers have counts of their own. The `reg`, `slot` and `order` lines are
+# what is left of the profile's effect: single registers, three stack slots that change places, one pair of loads.
+frame ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z align on
+counts ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z entry=10000000 fill L7#1=20000/9980000 @31=2076214 @32=7903786 L9#1=10772713/5513355 L12#1=4897209/5875504 @65=9980000 @66=475614366 @9=2115677 @10=1340257
+counts ?overlaps@@YIPAPAUtagBV@@XZ entry=5875504 fill @1=5875504 @2=0
+counts ?subtractOverlaps@@YIXPAUtagBV@@0@Z entry=5875504 fill @5=5806514 @6=8909699 @9=8870449 @10=39250 @13=8852708 @14=17741 @17=8835003 @18=17705 @1=57239 @2=8852460
+counts ?newRange@@YIPAUtagNCOLTUPRGN@@XZ entry=485594366 fill @1=484623177 @2=971189 @9=2086793 @10=482536384 @21=2086793 @22=0
+counts ?NextOf@@YIKPAUtagSBVNEXTPOS@@@Z entry=485594366 fill @1=461513505 @2=24080861 @17=0 @18=475614366
+reg ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z free$2#1 ebx
+reg ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z b$1 ebx
+reg ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z t$1 edi
+reg ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z t689 edi
+reg ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z t666 eax
+reg ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z t705 ecx
+order ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z 5 2 < 1
+slot ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z @1 -36
+slot ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z @2 -28
+slot ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z @3 -40
+reg ?NColStartAvailability@@YIXPAUtagBV@@0PAVTuple@@I@Z t672 ecx
