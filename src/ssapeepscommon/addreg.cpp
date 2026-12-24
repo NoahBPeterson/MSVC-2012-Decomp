@@ -173,7 +173,7 @@ static __forceinline void linkUse(Tuple *&operand, Tuple *def)
     operand->def = def;
 }
 
-// @ 0x100e8cb0 open 95% layout: x
+// @ 0x100e8cb0 open 95% regalloc: with cse L16#7 and L16#6 off, frame align pad and 11 registers forced only two places and the block order differ: the original loads user into esi again at the end of the replacement, ours after the inner loop, and drops one xor eax; a guessed profile makes it worse
 int __fastcall PpSsaAddReg(Tuple *t, Tuple **out)
 {
     if (tls_0.mode == 1)
