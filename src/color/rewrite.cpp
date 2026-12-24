@@ -36,7 +36,7 @@ public:
     Tuple *src, *dst;
     static void Free(Tuple *);
     static void Remove(Tuple *, int);
-    unsigned short Size() const { return type & 0xfff; }
+    __forceinline unsigned short Size() const { return type & 0xfff; }
 };
 struct LoopExit { void *block; LoopExit *next; };
 struct tagLOOP {
@@ -201,15 +201,15 @@ static __forceinline void SetLineChecked(tagFUNC *func, Tuple *t)
 
 // Gives every reference of a split globreg the piece that is live there, and makes the pieces. `available` has the
 // numbers of all the pieces that may be live into a block.
-// @ 0x101bb100 open 97% regalloc: the original keeps the list node (ecx) and the saved next one (eax) apart; here they share eax, and the block is reloaded into eax at the head of the instruction loop, which swaps two stack slots
+// @ 0x101bb100 open 97% regalloc: the slots of live and block are swapped, and block is loaded into eax before the test of the instruction loop as well as at its end. A guessed profile (speed off; counts, about 10 instructions left) gives the slots but not that load; register and priority lines on top of it change nothing.
 void __fastcall RewriteSplitGlobregs(tagFUNC *func, tagCOBLOCKLIST *list, tagBV *available)
 {
     tagBV *live = NewSet();
     tagBV *unused = NewSet();
-    tagCOBLOCKLIST *next;
+    tagCOBLOCKLIST *next = 0;
     for (tagCOBLOCKLIST *p = list; p; p = next) {
-        tagBLOCK *block = p->block;
         next = p->next;
+        tagBLOCK *block = p->block;
         GrgAirlockEnterloads(func, block, 1);
         SbvCopy(live, available);
         SbvAnd(live, block->liveIn);
