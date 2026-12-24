@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1009d4b0  open  90% frame: the original aligns esp to eight and reserves 0x5c. The build uses 0x58 and keeps the rare comparison cases inline.
