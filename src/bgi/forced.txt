@@ -8,6 +8,7 @@ bgi/bgicreateinitsections.cpp  ?BGICreateInitSections@@YIXXZ  101c4050  frame al
 bgi/bgiglobalanalysis.cpp  ?BGIGlobalAnalysis@@YIXXZ  101c40e0  frame align pad
 bgi/bgiinit.cpp  ?BGIInit@@YIXXZ  101c4160  frame align pad
 bgi/bgiinsertchecks_b207.cpp  ?BGIInsertChecks@@YIXPAUtagFUNC@@@Z  101c4260  conv ?RecomputeSafety@@YIXPAUtagFUNC@@@Z dead=0; conv ?AnalyzeWrite@@YIXPAUtagFUNC@@PAVTuple@@1PAUtagTUPLIST@@@Z dead=3; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1
+bgi/protected_copy.cpp  ?BGIMakeProtectedCopy@@YIPAUtagSYMBOL@@PAUtagFUNC@@PAVTuple@@PAUtagSYM@@11PAPAV3@@Z  101c4430  conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad; reg t1070 edx; reg s1357 esi; reg s1358 edx; reg t1120 esi
 bgi/bgimarkunsafesymbols_b206.cpp  ?BGIMarkUnsafeSymbols@@YIXPAUtagFUNC@@PAVTuple@@1@Z  101c4960  frame align on
 bgi/bgireplacevulnerableappearances.cpp  ?BGIReplaceVulnerableAppearances@@YIXPAUtagFUNC@@PAVTuple@@1@Z  101c4a60  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,23,25,26,27,28,29,30,31
 bgi/bgisecondpass_b207.cpp  ?BGISecondPass@@YIXPAUtagFUNC@@@Z  101c4be0  frame align on; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3

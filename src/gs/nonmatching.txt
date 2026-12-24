@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10099dc0  open  95% regalloc: with frame align pad, spill _returnedCountArg$1, reg __tls_index$1 ecx, reg __tls_array$1 edx, reg t915 ecx and the original's block order forced, two differences are left: the original tests base->symbol through eax and copies eax to edx after the test, here base is in edx from the start; and it reads the tls array before the tls index. About thirty ways to write the second read of base (accessors, a second or shared variable, barrier, __restrict) did not give the copy

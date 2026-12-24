@@ -1,25 +1,14 @@
-// build: /O2
+// build: ltcg /O2
 // Marks the blocks and edges that lead to a return without a value, and those that reach a call of the function
 // itself (warn.obj).
 
-typedef unsigned int uint32;
+#include "bottomup.h"
 
 struct tagSYM;
 struct tagBV;
 struct tagBLOCK;
 struct tagCILMETASCOPE;
 class Tuple;
-
-class BottomUpInformation {
-    unsigned char field_0[0x3a];
-    unsigned char bits_3a;                  // 0x3a
-
-    bool CanReadRealValue();
-
-public:
-    bool ReadsReturn() { return CanReadRealValue() || (bits_3a >> 3 & 1); }
-    void set_ipRecursive(bool);
-};
 
 struct tagFUNCINFO {
     unsigned char field_0[0x50];
@@ -51,7 +40,18 @@ struct tagSYMBOL {
     unsigned char field_5c[0x42];
     unsigned long token;                    // 0x9e
 
-    int IsFunction() { return storage == 4; }
+    int IsFunction()
+    {
+        int kind = storage;
+        __assume(kind < 0x40);
+        return kind == 4;
+    }
+    unsigned ReturnsValue()
+    {
+        unsigned returns = bits_3b >> 15 & 1;
+        __assume(returns < 2);
+        return returns;
+    }
 };
 #pragma pack(pop)
 
@@ -120,8 +120,8 @@ enum { TUPLE_IS_INSTR = 1, TUPLE_ENDS_BLOCK = 8 };
 
 enum {
     BLOCK_REACHED = 1, BLOCK_NO_INSTR = 2,
-    PATH_RECURSES = 0x10, PATH_NO_READ = 0x20, PATH_EXCEPTIONAL = 0x40, PATH_CATCH = 0x80, PATH_SETS_RETURN = 0x1000,
-    PATH_ALL = PATH_SETS_RETURN | PATH_NO_READ | PATH_RECURSES
+    PATH_RECURSES = 0x10, PATH_NO_RETURN = 0x20, PATH_EXCEPTIONAL = 0x40, PATH_CATCH = 0x80, PATH_SETS_RETURN = 0x1000,
+    PATH_ALL = PATH_SETS_RETURN | PATH_NO_RETURN | PATH_RECURSES
 };
 
 tagSYM *__fastcall EntryHasReturnUDT(Tuple *);
@@ -133,10 +133,45 @@ void __fastcall FbvSetBit(tagBV *, unsigned long);
 extern __declspec(thread) int tls_123f4;    // compiling managed code
 extern __declspec(thread) char *tls_850;    // the module
 
+inline bool BottomUpInformation::get_ipIsNoReturn()
+{
+    if (!CanReadRealValue())
+        return false;
+    return ipIsNoReturn;
+}
+
+__declspec(noinline) unsigned long Tuple::get_opcode() { return opcode; }
+__declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
+__declspec(noinline) Tuple *Tuple::get_condSetterList() { return condSetterList; }
+
+__declspec(noinline) Tuple *Tuple::FindNextInstrBB(Tuple *t)
+{
+    for (t = t->next; t; t = t->next) {
+        if (t->flags & TUPLE_IS_INSTR)
+            return t;
+        if (t->kind == 0x19)
+            break;
+    }
+    return 0;
+}
+
+__declspec(noinline) Tuple *Tuple::FindPrevInstrBB(Tuple *t)
+{
+    for (t = t->prev; t; t = t->prev) {
+        if (t->flags & TUPLE_IS_INSTR)
+            return t;
+        if (t->kind == 0x19)
+            break;
+    }
+    return 0;
+}
+
 // The machine's opcodes without a few pseudo instructions.
 static __forceinline int IsMachineOpcode(unsigned op)
 {
-    return op <= 0x5bb || op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
+    if (op <= 0x5bb)
+        return 1;
+    return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
 }
 
 static __forceinline Tuple *PrevInstrBB(Tuple *t)
@@ -156,19 +191,21 @@ static __forceinline void MarkSuccs(tagBLOCK *b, unsigned flag)
         e->flags |= flag;
 }
 
-// @ 0x10070e00 open 91% regalloc: the block is kept in edi in the original, and the last instruction, the path bits and the walk are placed after it
+// @ 0x10070e00 open 91% regalloc: the original keeps the block in edi and spills the last instruction and the symbol; second loop: block in edx, flags of all edges in edi, esi, ebx; also conv set_ipRecursive dead=1. Forcing these brings it closer but not to exact
 int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
 {
     int found = 0;
-    tagSYM *udt = 0;
+    tagSYM *udt;
     if (tls_123f4)
         udt = EntryHasReturnUDT(Tuple::FindNext((*func->blocks)->first, 0x17));
+    else
+        udt = 0;
 
     for (tagBLOCK *b = *func->blocks; b; b = b->next) {
         b->flags &= ~BLOCK_NO_INSTR;
-        Tuple *last = PrevInstrBB(b->last);
+        Tuple *t = PrevInstrBB(b->last);
         unsigned bits = 0;
-        Tuple *t = last;
+        Tuple *last = t;
         if (t && t->kind == 0x11 && !t->condSetterList && t->opcode != 0x54d && IsMachineOpcode(t->opcode)
             && !(t->flags & TUPLE_ENDS_BLOCK))
             t = PrevInstrBB(t);
@@ -178,20 +215,22 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
         if (!t) {
             b->flags |= BLOCK_NO_INSTR;
         } else {
-            for (; t->kind != 0x19; t = t->prev) {
+            for (;; t = t->prev) {
+                if (t->kind == 0x19)
+                    break;
                 if (t->kind == 0xe) {
                     tagSYMBOL *sym = Tuple::GetFeSym(t);
                     if (sym && sym->IsFunction()) {
                         if ((sym->flags & 0x80)
-                            || (sym->IsFunction() && (sym->bits_3b >> 15 & 1) && sym->info->bottomUp.ReadsReturn())) {
-                            bits |= PATH_SETS_RETURN | PATH_NO_READ;
+                            || (sym->IsFunction() && sym->ReturnsValue() && sym->info->bottomUp.get_ipIsNoReturn())) {
+                            bits |= PATH_SETS_RETURN | PATH_NO_RETURN;
                             found = 1;
                         }
                     }
                     if (sym == func->symbol) {
                         bits |= PATH_RECURSES;
                         func->symbol->info->bottomUp.set_ipRecursive(true);
-                    } else if (tls_123f4 && sym && sym->IsFunction() && (sym->flags & 0x200000)
+                    } else if (tls_123f4 && sym && sym->storage == 4 && (sym->flags & 0x200000)
                                && (sym->meta->token & 0xff000000) == 0x2b000000
                                && IMetaTokenIsDefOfMethodSpec((tagCILMETASCOPE *)(tls_850 + 0x2f4), func->symbol->token,
                                                               sym->meta->token)) {
@@ -223,10 +262,12 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
         b->flags = b->flags & ~PATH_ALL | bits;
         for (tagGRAPHEDGE *e = b->succs; e; e = e->nextSucc) {
             e->flags &= ~(PATH_ALL | PATH_EXCEPTIONAL | PATH_CATCH);
-            if (!(e->flags & 1) || (e->flags & 0x200))
-                e->flags |= PATH_ALL;
+            unsigned flags = e->flags;
+            if (!(flags & 1) || (flags & 0x200))
+                flags |= PATH_ALL;
             else
-                e->flags |= b->flags & PATH_ALL;
+                flags |= b->flags & PATH_ALL;
+            e->flags = flags;
         }
         if (last && (last->flags & TUPLE_ENDS_BLOCK)) {
             if (last->opcode == 0x54d) {
@@ -256,7 +297,7 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
             continue;
         int exceptional = 1;
         int sets = 1;
-        unsigned all = PATH_RECURSES | PATH_NO_READ | PATH_CATCH;
+        unsigned all = PATH_RECURSES | PATH_NO_RETURN | PATH_CATCH;
         for (tagGRAPHEDGE *e = b->preds; e; e = e->nextPred) {
             unsigned edge = e->flags;
             all &= edge;
@@ -278,9 +319,9 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
             b->flags = flags | PATH_RECURSES;
             MarkSuccs(b, PATH_RECURSES);
         }
-        if ((all & PATH_NO_READ) && !(b->flags & PATH_NO_READ)) {
-            b->flags |= PATH_NO_READ;
-            MarkSuccs(b, PATH_NO_READ);
+        if ((all & PATH_NO_RETURN) && !(b->flags & PATH_NO_RETURN)) {
+            b->flags |= PATH_NO_RETURN;
+            MarkSuccs(b, PATH_NO_RETURN);
         }
         if (exceptional) {
             if ((b->flags & BLOCK_NO_INSTR) || (all & PATH_CATCH)) {

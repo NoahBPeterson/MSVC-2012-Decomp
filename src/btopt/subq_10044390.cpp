@@ -51,7 +51,7 @@ static __forceinline unsigned CountBits(unsigned __int64 bits)
 
 // Gives the group (0 or 1) whose values are exactly those with fixed bits under a mask, 2 or 3 when one value is
 // missing from it, or -1.
-// @ 0x10044390 open 95% regalloc: i belongs in memory (prio i last does it) and the low half of bits in ebx
+// @ 0x10044390 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,34,35,36,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,37,38,39,40,41,42,46,47,43,32,33,13/44,45,48; speed off; conv ?isPowerOfTwo@btopt@@AAEH_K@Z dead=0; reg _total$1 edi; reg _i$1 edi; counts entry=1000 fill L11#1=999/1 L16#2=0/1 L26#1=1/9 L34#1=99/1 L39#1=9/1 L5#1=9/1 L59#1=9/1
 short btopt::BtSunflowerCheck()
 {
     for (int i = 0; i < 2; i++) {
@@ -59,8 +59,8 @@ short btopt::BtSunflowerCheck()
         unsigned short m = counts[i];
         if (m <= 1u)
             return -1;
-        unsigned n = m;
         unsigned __int64 total = 0;
+        unsigned n = m;
         for (unsigned j = 0; j < n; j++)
             total += cases[j].high - cases[j].low + 1;
         if (total == 2) {
@@ -100,6 +100,7 @@ short btopt::BtSunflowerCheck()
         if (size > total + 1)
             continue;
         bits ^= mask;
+        __assume(bits <= mask);         // always true; keeps the xor in the registers of bits
         sunflowerMask = bits;
         offset = base;
         if (size == total)

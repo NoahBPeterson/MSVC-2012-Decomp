@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10115bb0  open  87% regalloc: with `frame align pad; conv ??$MscListNew@UtagCALLGRAPHCALLSITE@@@@YIPAUtagCALLGRAPHCALLSITE@@HPAPAU0@@Z dead=0; copyprop L11#5 off` the instructions are the same; what differs besides the block order is the place of two reloads: at the end of the outer loop the original loads the count and the TLS base before it tests the next node, this build only on the way back to the top. A for loop, a do loop, prio, spill, reg and guessed counts do not move them
