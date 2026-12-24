@@ -49,7 +49,7 @@ Tuple *CgiBinaryInstr(Tuple *instr, Tuple **args, unsigned long opcode)
     return t;
 }
 
-// @ 0x10249690 open 94% regalloc: with frame align pad only the temporary for the data differs: the original stores it on the stack before it goes to esi
+// @ 0x10249690 open 96% regalloc: the same instructions and size; the original loads the spilled temporary for the data into esi after the call of LoMOVorLEA, ours (volatile) before it, which moves the registers of the type copy. With a plain local it stays in esi over the call (94%, all else equal): about 20 shapes of the helper and forced registers, spills and priorities of second, first, instr and the temporaries never split it there
 Tuple *CgiCRC32(Tuple *instr, Tuple **args)
 {
     Tuple *data = args[1];
@@ -62,9 +62,9 @@ Tuple *CgiCRC32(Tuple *instr, Tuple **args)
     }
     Tuple *second;
     if (!HasSymbol(data) && data->kind != KIND_INDIR) {
-        Tuple *result = LoMakeTmpVarReg(data->type);
-        Tuple::MakeUnary(LoMOVorLEA(data), data->type, result, data, Tuple::InsertBefore, instr);
-        second = result;
+        // volatile: the original stores the temporary on the stack and loads it again for the copy
+        Tuple *volatile result = LoMakeTmpVarReg(data->type);
+        Tuple::MakeUnary(LoMOVorLEA(data), data->type, second = result, data, Tuple::InsertBefore, instr);
     } else
         second = data;
     return Tuple::MakeBinary(0x2ce, data->type, dst, first, second, Tuple::InsertBefore, instr);

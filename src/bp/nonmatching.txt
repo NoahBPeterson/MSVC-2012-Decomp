@@ -1,6 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10067b40  open  90% layout: profile-arranged blocks; our loops are rotated (bottom test) where the original tests at the top, TLS base reloaded instead of kept in ebx/edi, frame 0xc vs 8 (align pad adds nothing) 90%
 10082a10  open  89% layout: profile build moves rare blocks (nback++/arcA/mask+annotate tails); regalloc and the re-tested noPogo guard differ, p stays on x87 where the original spills it
-10082d10  open  93% layout: the profile moved the two loop exits and the shared tail blocks; the instruction multiset is not equal (a block of the r1/r2 tail differs), so the layout forcing refuses it
 10183b80  open  89% other: the jump tables are local labels instead of g_10183d90/g_10183d68, the TLS base load is relocated, and the frame is 4 bytes smaller
 10222e70  open  other: large opcode switch with nested leaf/def walks does not match byte-exactly yet

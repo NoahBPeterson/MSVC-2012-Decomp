@@ -1,4 +1,3 @@
-// @ 0x10175390 open 77% regalloc: the body is decoded from the listing (match(opcode,type,width)&0xffff, VECT_CgVectorizeType, MakeTmpUnary 0x50d for src and src->next via VECT_CgGetVectorSource, MakeIntrinsicNoDst, then the dst handling: EquivType against g_103e7370/6c/68 or kind 0xc/0xd/0xe with size <= 16 unlinks and removes, else MakeTmpReg + SymSetSyDef + AppendDst + AppendSrc of both temps); the intrinsic-number dispatch at the end is a guess (the original's cases around 0x81b/0x81c/0x1c1/0x1c3/0x4dd/0x4e7 only sometimes call VECT_CgMdGenErrorTerm and end with t->field_24 = 1), and c2 assigns registers differently; the profile's cold-block split is not reproduced
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
 enum TyBaseType { VectorFloat = 12, VectorDouble, VectorInteger };
 enum TyFEAlign { DefaultAlign = 0 };
@@ -14,18 +13,15 @@ public:
     static bool EquivType(const TupleType &, const TupleType &);
 };
 class Tuple;
-struct Definition {
-    char field_0[0x18];
-    Tuple *instr;
+struct tagSYMLINK {
+    char field_0[0x10];
+    int field_10;
 };
 struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *base;                   // 0x0c
-    char field_10[0x10];
-    unsigned number;                // 0x20
+    char field_0[0xc];
+    tagSYMLINK *owner;              // 0x0c
+    char field_10[8];
+    Tuple *def;                     // 0x18
 };
 class Tuple {
 public:
@@ -42,17 +38,18 @@ public:
     unsigned field_1c;
     unsigned short line;            // 0x20
     unsigned short field_22;
-    tagSYM *sym;                    // 0x24
+    union { tagSYM *sym; bool field_24; };  // 0x24
     tagSYM *reg;                    // 0x28
     tagSYM *indirect;               // 0x2c
     Tuple *src;                     // 0x30
     Tuple *dst;                     // 0x34
-    int field_38;
-    unsigned short field_48;        // 0x48: intrinsic number
+    char field_38[0x10];
+    unsigned short intrinNum;       // 0x48
     static void InsertBefore(Tuple *where, Tuple *t);
     static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
                                void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeIntrinsicNoDst(unsigned long opcode, TupleType type, Tuple *where);
+    static Tuple *MakeIntrinsicNoDst(unsigned short number, TupleType type,
+                                     void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
     static Tuple *MakeTmpReg(TupleType type);
     static Tuple *AppendDst(Tuple *a, Tuple *b);
     static Tuple *AppendSrc(Tuple *t, Tuple *a);
@@ -61,57 +58,103 @@ public:
 };
 Tuple *__fastcall VECT_CgGetVectorSource(Tuple *);
 TupleType __fastcall VECT_CgVectorizeType(TupleType, int, TupleType *);
-void __fastcall VECT_CgMdGenErrorTerm(Tuple *, Tuple *);
+void __fastcall VECT_CgMdGenErrorTerm(Tuple *, Tuple *, ISA_AVAILABILITY);
 void __fastcall SymSetSyDef(tagSYM *, Tuple *);
-unsigned __fastcall match(unsigned, TupleType, int);
+class VectorOpcodeTable {
+public:
+    unsigned short match(unsigned long, TupleType, int, ISA_AVAILABILITY) const;
+};
+extern VectorOpcodeTable g_10304000;
 extern TupleType g_103e7368, g_103e736c, g_103e7370;
 
+static __forceinline int kindMask(unsigned char kind)
+{
+    int mask = (1u << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline const TupleType &typeOf(Tuple *t) { __assume(t != 0); return t->type; }
+static __forceinline Tuple *nextOf(Tuple *t) { __assume(t != 0); return t->next; }
+static __forceinline tagSYM *symOf(Tuple *t) { __assume(t != 0); return t->sym; }
+static __forceinline Tuple *definition(tagSYM *sym) { __assume(sym != 0); return sym->def; }
+
+static __forceinline void setDefinition(tagSYM *sym, Tuple *def)
+{
+    if (sym->owner->field_10)
+        SymSetSyDef(sym, def);
+    else
+        sym->def = def;
+}
+
+static __forceinline bool isVector(const TupleType &type, unsigned kind)
+{
+    return type.Kind() == kind && type.Size() <= 16;
+}
+
+// Replaces an operation by the vector intrinsic for it: the sources and the result go through temporaries.
+// @ 0x10175390 forced 0,1,2,3,4,5,6,7,9,11,13,15,17,18,19,21,22,23,24,25,26,27,28,29,30,31,33,34,35,36,12,16,32/8,10,14,20; conv ?match@VectorOpcodeTable@@QBEGKVTupleType@@HW4ISA_AVAILABILITY@@@Z dead=0,4; conv ?VECT_CgMdGenErrorTerm@@YIXPAVTuple@@0W4ISA_AVAILABILITY@@@Z dead=2; conv ?MakeIntrinsicNoDst@Tuple@@SIPAV1@GVTupleType@@P6IXPAV1@1@Z1@Z dead=2; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg t603 ecx
 void __fastcall VECT_GenOpIntrinsic(Tuple *t, int width, ISA_AVAILABILITY isa)
 {
-    unsigned m = match(t->opcode, t->type, width) & 0xffff;
-    TupleType vt = VECT_CgVectorizeType(t->type, width, 0);
-    Tuple *a = 0, *b = 0;
-    Tuple *src = t->src;
-    if (src != 0) {
-        a = Tuple::MakeTmpUnary(0x50d, vt, VECT_CgGetVectorSource(src), Tuple::InsertBefore, t);
-        if (src->next != 0)
-            b = Tuple::MakeTmpUnary(0x50d, vt, VECT_CgGetVectorSource(src->next), Tuple::InsertBefore, t);
+    Tuple *first = 0, *second = 0;
+    unsigned short number = g_10304000.match(t->opcode, t->type, width, isa);
+    TupleType type;
+    {
+        TupleType result = VECT_CgVectorizeType(t->type, width, 0);
+        type = result;
     }
-    Tuple *instr = Tuple::MakeIntrinsicNoDst(m, vt, t);
-    Tuple *d = t->dst;
+    if (t->src) {
+        Tuple *source = VECT_CgGetVectorSource(t->src);
+        first = Tuple::MakeTmpUnary(0x50d, type, source, Tuple::InsertBefore, t);
+        if (nextOf(t->src)) {
+            source = VECT_CgGetVectorSource(nextOf(t->src));
+            second = Tuple::MakeTmpUnary(0x50d, type, source, Tuple::InsertBefore, t);
+        }
+    }
+    Tuple *instr = Tuple::MakeIntrinsicNoDst(number, type, Tuple::InsertBefore, t);
+    Tuple *dst = t->dst;
     bool removed = false;
-    if (d != 0) {
-        if (TupleType::EquivType(d->type, g_103e7370) || TupleType::EquivType(d->type, g_103e736c) ||
-            TupleType::EquivType(d->type, g_103e7368) ||
-            (d->type.Kind() == 0xc && d->type.Size() <= 16) ||
-            (d->type.Kind() == 0xd && d->type.Size() <= 16) ||
-            (d->type.Kind() == 0xe && d->type.Size() <= 16)) {
-            // vector type: drop the destination
-            Tuple::UnlinkDst(t, d);
+    if (dst) {
+        if (TupleType::EquivType(typeOf(dst), g_103e7370) || TupleType::EquivType(typeOf(dst), g_103e736c) ||
+            TupleType::EquivType(typeOf(dst), g_103e7368) || isVector(typeOf(dst), 0xc) ||
+            isVector(typeOf(dst), 0xd) || isVector(typeOf(dst), 0xe)) {
+            Tuple::UnlinkDst(t, dst);
             Tuple::Remove(t, 0);
             removed = true;
         } else {
-            Tuple *reg = Tuple::MakeTmpReg(vt);
-            tagSYM *s = reg->sym;
-            if (s->base->field_10 != 0)
-                SymSetSyDef(s, reg);
-            s->field_4 = 0;
-            s->field_0 = (int)(size_t)reg;
-            Tuple::AppendDst(instr, reg);
-            if (((1 << reg->kind) & 6) && reg->sym->field_4 != 0)
-                SymSetSyDef(reg->sym, instr);
+            dst = Tuple::MakeTmpReg(type);
+            setDefinition(dst->sym, dst);
         }
+        Tuple::AppendDst(instr, dst);
+        if (kindMask(dst->kind) && definition(symOf(dst)))
+            setDefinition(symOf(dst), instr);
     }
-    if (a != 0)
-        Tuple::AppendSrc(instr, a->dst);
-    if (b != 0)
-        Tuple::AppendSrc(instr, b->dst);
-    unsigned n = instr->field_48;
-    if (n > 0x81c || (n >= 0x81b) || n == 0x1c1 || n == 0x1c3 || n == 0x4dd)
-        ;
-    else
-        VECT_CgMdGenErrorTerm(instr, t);
+    if (first)
+        Tuple::AppendSrc(instr, first->dst);
+    if (second)
+        Tuple::AppendSrc(instr, second->dst);
+    int intrinsic = instr->intrinNum;
+    switch (intrinsic) {
+    case 0x1c1:
+    case 0x1c3:
+    case 0x81b:
+    case 0x81c:
+        VECT_CgMdGenErrorTerm(instr, t, isa);
+        break;
+    // Cases whose code came to nothing: the original still compares with the first two. That it
+    // splits the comparisons at 0x81c shows that there are more, but not their numbers: the
+    // others here stand in for them.
+    case 0x2df:
+    case 0x2e5:
+    case 0x2f0:
+    case 0x820:
+    case 0x830:
+    case 0x840:
+    case 0x850:
+        removed = removed;
+        break;
+    }
     if (!removed)
-        t->kind = 1;
+        t->field_24 = true;
 }
-

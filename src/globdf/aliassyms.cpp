@@ -1,119 +1,151 @@
-// Global data-flow: mark the symbols aliased by a tuple as live.
+// Mark referenced symbols live and remove the whole alias chain from the kill set.
+typedef unsigned __int64 BitWord;
+
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned firstBit;
+    BitWord bits;
+    tagSBV *next;
+};
+#pragma pack(pop)
+
 struct tagBV {
-    unsigned word;               // +0, the word index of the first bit
-    unsigned char pad[8];        // +4..+0xb
-    tagBV *next;                 // +0xc, next word in the vector
-    unsigned lo;                 // +0x10? bit words follow
+    tagSBV *head;
+    signed char pool;
 };
 
-struct AliasNode {
-    AliasNode *next;             // +0
-    unsigned char kindNode;      // +4
-    unsigned char field_5[3];
-    unsigned char kind;          // +8
-    unsigned char field_9[3];
-    void *field_c;               // +0xc
-    void *field_18;              // +0x18
-    unsigned pos;                // +0x20, the bit position
-    void *field_24;
-    void *field_38;              // +0x38, the next alias node
+tagSBV *SbvAlloc(tagBV *);
+void SbvFreeNode(tagBV *, tagSBV *);
+
+struct SymbolInfo {
+    char pad_0[0x20];
+    unsigned flags;
 };
 
-struct AliasGroup {
-    void *field_0;
-    AliasNode *node;             // +4
+struct AliasLink;
+
+struct tagSYM {
+    char pad_0[4];
+    SymbolInfo *info;
+    unsigned char kind;
+    char pad_9[3];
+    tagSYM *base;
+    tagSYM *next;
+    int field_14;
+    void *definition;
+    int field_1c;
+    unsigned index;
+    char pad_24[0x14];
+    union { AliasLink *children; unsigned char marked; };
 };
 
-struct SymInfo {
-    unsigned flags;              // +0x20
-};
-
-extern unsigned BIT_masks[];
-extern unsigned BIT_clear_masks[];
-extern unsigned g_100013b4[];
-extern unsigned g_100011b4[];
-
-tagBV *__fastcall SbvAlloc(tagBV *like);
-void __fastcall SbvFreeNode(tagBV **head, tagBV *node);
-
-extern __declspec(thread) unsigned char tls_0[0xdf00];
-
-static __forceinline void SetBit(tagBV *bv, unsigned pos)
+static __forceinline bool IgnoreBase(tagSYM *base)
 {
-    unsigned word = pos & ~0x3f;
-    unsigned bit = pos & 0x3f;
-    tagBV *p = bv;
-    while (p && *(unsigned *)p != word)
-        p = *(tagBV **)((unsigned char *)p + 0xc);
-    if (!p)
-        return;
-    *(unsigned *)((unsigned char *)p + 4) |= BIT_masks[bit * 2];
-    *(unsigned *)((unsigned char *)p + 8) |= g_100013b4[bit * 2];
+    return base->base->info && base->info && (base->info->flags & 0x400);
 }
 
-static __forceinline void ClearBit(tagBV *bv, unsigned pos)
+struct AliasLink {
+    AliasLink *next;
+    tagSYM *symbol;
+};
+struct AliasIndex {
+    unsigned index;
+    char pad_4[12];
+};
+struct AliasTable {
+    char pad_0[0xebf0];
+    AliasLink **groups;
+    char pad_ebf4[0xec1c - 0xebf4];
+    AliasIndex *extra;
+    char pad_ec20[0xec48 - 0xec20];
+    unsigned count;
+};
+extern __declspec(thread) AliasTable tls_0;
+
+extern const BitWord BIT_masks[];
+extern const BitWord BIT_clear_masks[];
+
+static __forceinline tagSBV *FindWord(tagBV *v, unsigned base)
 {
-    unsigned word = pos & ~0x3f;
-    unsigned bit = pos & 0x3f;
-    tagBV *p = bv;
-    while (p && *(unsigned *)p != word)
-        p = *(tagBV **)((unsigned char *)p + 0xc);
-    if (!p)
-        return;
-    *(unsigned *)((unsigned char *)p + 4) &= BIT_clear_masks[bit * 2];
-    *(unsigned *)((unsigned char *)p + 8) &= g_100011b4[bit * 2];
+    for (tagSBV *word = v->head; word; word = word->next) {
+        if (word->firstBit < base)
+            continue;
+        if (word->firstBit == base)
+            return word;
+        break;
+    }
+    return 0;
 }
 
-// @ 0x1016e980 open regalloc: the bit-vector word walk and the SbvAlloc insertion are register-allocated differently from the original, and the profile moves the rare allocation path out of line
-void __fastcall GdfSetAliasSymsLive(unsigned index, tagBV *live, tagBV *kill)
+static __forceinline void SetBit(tagBV *v, unsigned index)
 {
-    unsigned char *tls = tls_0;
-    if (index >= *(unsigned *)(tls + 0xec48))
-        return;
+    unsigned base = index & ~63u;
+    tagSBV **link = &v->head;
+    tagSBV *word = *link;
+    while (word && word->firstBit < base) {
+        link = &word->next;
+        word = *link;
+    }
+    if (!word || word->firstBit != base) {
+        word = SbvAlloc(v);
+        word->firstBit = base;
+        word->next = *link;
+        *link = word;
+    }
+    word->bits |= BIT_masks[index & 63];
+}
 
-    void **table = *(void ***)(tls + 0xebf0);
-    AliasGroup *group = (AliasGroup *)table[index];
-    AliasNode *tail = 0;
-    if (!group)
-        return;
+static __forceinline void ClearBit(tagBV *v, unsigned index)
+{
+    tagSBV *word = FindWord(v, index & ~63u);
+    if (word) {
+        word->bits &= BIT_clear_masks[index & 63];
+        if (!word->bits)
+            SbvFreeNode(v, word);
+    }
+}
 
-    AliasNode *node = group->node;
-    while (node) {
-        if (node->kind != 0xc) {
-            SymInfo *info = *(SymInfo **)((unsigned char *)node + 0xc);
-            SymInfo *base = *(SymInfo **)((unsigned char *)info + 0xc);
-            if (*(unsigned *)((unsigned char *)base + 4) &&
-                *(void **)((unsigned char *)info + 4) &&
-                !((*(unsigned *)((unsigned char *)info + 4 + 0x20)) & 0x400)) {
+static __forceinline bool TestBit(tagBV *v, unsigned index)
+{
+    tagSBV *word = FindWord(v, index & ~63u);
+    if (word && (word->bits & BIT_masks[index & 63]))
+        return true;
+    return false;
+}
 
-                if (!*(void **)((unsigned char *)node + 0x18)) {
-                    SetBit(live, node->pos);
-                    ClearBit(kill, node->pos);
-                } else {
-                    unsigned bit = node->pos & 0x3f;
-                    unsigned word = node->pos & ~0x3f;
-                    tagBV **link = &live;
-                    while (*link && (*(unsigned *)*link) < word)
-                        link = (tagBV **)((unsigned char *)*link + 0xc);
-                    if (!*link || (*(unsigned *)*link) != word) {
-                        tagBV *fresh = SbvAlloc(live);
-                        *(unsigned *)fresh = word;
-                        *(tagBV **)((unsigned char *)fresh + 0xc) = *link;
-                        *link = fresh;
-                    }
-                    (*(unsigned **)((unsigned char *)*link + 4))[0] |= BIT_masks[bit * 2];
-                    (*(unsigned **)((unsigned char *)*link + 8))[0] |= g_100013b4[bit * 2];
-                }
+// @ 0x1016e980 open 89% regalloc: frame size matches but the alias cursor takes esi instead of ebx and the allocation path is laid out differently
+void GdfSetAliasSymsLive(unsigned index, tagBV *live, tagBV *kill)
+{
+    if (index >= tls_0.count)
+        index = tls_0.extra[index - tls_0.count].index;
+
+    AliasLink *link = tls_0.groups[index];
+    AliasLink *parent = 0;
+    while (link) {
+        tagSYM *symbol = link->symbol;
+        if (symbol->kind == 0xc) {
+            parent = link;
+            link = symbol->children;
+            // The empty-child path advances directly through the parent link.
+            if (!link) {
+                link = parent->next;
+                continue;
             }
-        } else {
-            unsigned char c = *(unsigned char *)((unsigned char *)node + 0x38);
-            (void)c;
+            symbol = link->symbol;
         }
-        AliasNode *next = *(AliasNode **)((unsigned char *)node);
-        if (!next && tail) {
-            next = tail;
-            tail = 0;
+
+        if (!IgnoreBase(symbol->base)) {
+            unsigned char marked = symbol->definition ? symbol->marked : TestBit(live, symbol->index);
+            if (!marked)
+                SetBit(live, symbol->index);
+            for (tagSYM *s = symbol->base; s; s = s->next)
+                ClearBit(kill, s->index);
         }
-        node = next;
+
+        link = link->next;
+        if (!link && parent) {
+            link = parent->next;
+            parent = 0;
+        }
     }
 }

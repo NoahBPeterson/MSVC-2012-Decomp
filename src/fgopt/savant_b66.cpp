@@ -1,4 +1,4 @@
-// fgopt.obj: loop inversion and the DAG-merging decisions of the flow graph optimiser.
+// fgopt.obj: the minimal flow graph build; inline.obj: the inliner's size test.
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
 #include "tuple.h"
@@ -77,178 +77,6 @@ extern __declspec(thread) int tls_1073c;
 extern __declspec(thread) int tls_dd08;
 extern __declspec(thread) int tls_dcbc;
 extern __declspec(thread) int tls_dcb0;
-
-Tuple *__fastcall FgIsInvBranch(Tuple *a, Tuple *b);
-Tuple *__fastcall FgDagFindStartTuple(Tuple *t, Tuple *limit);
-void __fastcall FgDagInitializeGraphHelper(tagFGDAGGRAPH *g, int init);
-void __fastcall DagBuildGraph(tagFGDAGGRAPH *g, Tuple *first, Tuple *last);
-void __fastcall FgDagRemoveUserLabelNodes(tagFGDAGGRAPH *g);
-void __fastcall FgDagUseTailNode(tagFGDAGGRAPH *g, tagDAGNODE *n);
-void __fastcall FgDagUseHeadNode(tagFGDAGGRAPH *g, tagDAGNODE *n);
-void __fastcall FgDagRemoveFromReadyList(tagFGDAGGRAPH *g, tagDAGNODE *n);
-int __fastcall FgDagMoveUserLabels(Tuple *t, Tuple *where, Tuple **out);
-unsigned char __fastcall FgMdInstrsMatch(Tuple *a, Tuple *b);
-void __fastcall PogoFgFixMerge(Tuple *a, Tuple *b, Tuple *c, Tuple *d, Tuple *e);
-void __fastcall PogoFgFixLoopInversion(Tuple *a, Tuple *b);
-void __fastcall FgRelocateLabelsForMerge(Tuple *a, Tuple *b, Tuple *c, Tuple *d, unsigned long e, int f);
-void __fastcall FgRemoveDeadRelocatedLabels();
-tagSYMBOL *__fastcall newlabel();
-Tuple *__fastcall FgMakeGoto(Tuple *a, Tuple *b);
-
-// The branch opcodes the loop-inversion search accepts (0x54d is handled apart: it is never inverted).
-static __forceinline bool IsCandidateBranch(unsigned op)
-{
-    if (op == 0x54d)
-        return false;
-    if (op <= 0x5bb)
-        return true;
-    if (op >= 0x71d)
-        return true;
-    if (op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af)
-        return true;
-    return false;
-}
-
-// @ 0x100b48c0 open 93% other: the full body is here; register allocation and the profile's block order differ
-int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, tagFGDAGGRAPH *g2, int *flag)
-{
-    if (tls_1073c == 1)
-        return 0;
-    if (tls_dd08 != 0)
-        return 0;
-
-    Tuple *label = t->src->sym->field_37;
-    Tuple *inv = FgIsInvBranch(label, t);
-    Tuple *limit = 0;
-    if (!inv) {
-        limit = (Tuple *)g2;      // as the original does
-        for (BranchRecord *r = ((LabelTuple *)label)->records; r; r = r->next) {
-            if (r->branch->kind != 0x11)
-                continue;
-            if (r->branch->field_3c)
-                continue;
-            if (IsCandidateBranch(r->branch->opcode)) {
-                inv = FgIsInvBranch(r->branch, t);
-                if (inv) {
-                    limit = r->branch->next;
-                    break;
-                }
-            }
-        }
-    }
-    if (!inv)
-        return 0;
-    if (limit) {
-        Tuple *p = inv->next;
-        if (p != limit) {
-            do {
-                if (p->kind != 0x11)
-                    return 0;
-                p = p->next;
-            } while (p != limit);
-        }
-    }
-
-    Tuple *start1 = FgDagFindStartTuple(t, inv);
-    if (start1 == inv)
-        return 0;
-    Tuple *start2 = FgDagFindStartTuple(inv, label);
-    if (start2 == label)
-        return 0;
-
-    FgDagInitializeGraphHelper(g1, *flag);
-    DagBuildGraph(g1, start1, t->prev);
-    FgDagRemoveUserLabelNodes(g1);
-    FgDagUseTailNode(g1, g1->field_4);
-    FgDagInitializeGraphHelper(g2, *flag);
-    DagBuildGraph(g2, start2, inv->prev);
-    FgDagRemoveUserLabelNodes(g2);
-    FgDagUseTailNode(g2, g2->field_4);
-
-    *flag = 0;
-    int done = 0;
-    int moved;
-    do {
-        moved = 0;
-        for (tagDAGNODE *n1 = g1->ready; n1; n1 = n1->next) {
-            Tuple *atom1 = n1->atom;
-            if (atom1->kind == 0x1a) {
-                g1->field_3c |= 1;
-                g1->field_38 = atom1;
-                moved = 1;
-                FgDagMoveUserLabels(atom1->prev, atom1, &g1->field_38);
-                FgDagRemoveFromReadyList(g1, n1);
-                FgDagUseTailNode(g1, n1);
-                continue;
-            }
-            tagDAGNODE *n2;
-            for (n2 = g2->ready; n2; n2 = n2->next) {
-                Tuple *atom2 = n2->atom;
-                if (atom2->kind == 0x1a) {
-                    g2->field_3c |= 1;
-                    g2->field_38 = atom2;
-                    moved = 1;
-                    FgDagMoveUserLabels(atom2->prev, atom2, &g2->field_38);
-                    FgDagRemoveFromReadyList(g2, n2);
-                    FgDagUseTailNode(g2, n2);
-                    continue;
-                }
-                if (FgMdInstrsMatch(atom1, atom2))
-                    break;
-            }
-            if (n2) {
-                Tuple *where1 = g1->field_38;
-                Tuple *prev1 = atom1->prev;
-                if (!where1)
-                    where1 = t;
-                Tuple::MoveBefore(where1, atom1);
-                g1->field_38 = atom1;
-                FgDagMoveUserLabels(prev1, atom1, 0);
-                FgDagRemoveFromReadyList(g1, n1);
-                FgDagUseHeadNode(g1, n1);
-
-                Tuple *atom2 = n2->atom;
-                Tuple *where2 = g2->field_38;
-                Tuple *prev2 = atom2->prev;
-                if (!where2)
-                    where2 = inv;
-                Tuple::MoveBefore(where2, atom2);
-                g2->field_38 = atom2;
-                g2->field_3c |= FgDagMoveUserLabels(prev2, atom2, 0) & 1;
-                FgDagRemoveFromReadyList(g2, n2);
-                FgDagUseHeadNode(g2, n2);
-
-                moved = 1;
-                done = 1;
-            }
-        }
-    } while (moved);
-    if (!done)
-        return 0;
-
-    Tuple *tail1 = g1->field_38->prev;
-    Tuple *tail2 = g2->field_38->prev;
-    if (tls_1073c == 2) {
-        PogoFgFixMerge(tail1->next, t, tail2, inv, 0);
-        PogoFgFixLoopInversion(inv, t);
-    }
-    if (g1->field_3c & 1) {
-        FgRelocateLabelsForMerge(tail1, t, tail2, inv, -1, 1);
-        FgRemoveDeadRelocatedLabels();
-    }
-    Tuple::RemoveRange(tail1->next, t->next);
-
-    tls_dcbc = tail2->line;
-    if (tail2->line)
-        tls_dcb0 = tail2->line + func->field_48;
-    Tuple *newLabel = Tuple::MakeLabel(newlabel());
-    Tuple::InsertAfter(tail2, newLabel);
-    tls_dcbc = tail1->line;
-    if (tail1->line)
-        tls_dcb0 = tail1->line + func->field_48;
-    FgMakeGoto(newLabel, tail1->next);
-    return 1;
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // FgBuildFlowGraphMinimal (fg.obj): building the minimal flow graph of a function.
@@ -342,135 +170,6 @@ void __fastcall FgBuildBasicBlocks(tagFUNC *func);
 void __fastcall FgAddAllArcs(tagFUNC *func);
 int __fastcall PogoFgAnnotateFlowGraph(tagFUNC *func);
 
-// @ 0x100aa060 open 72% other: the full body is here; the inlined pool allocator and the profile's block order differ
-void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
-{
-    // Drop the block markers that stand in the tuple list.
-    Tuple *end = func->graph->last->last;
-    for (Tuple *t = func->graph->first->marker->next; t != end;) {
-        Tuple *next = t->next;
-        if (t->kind == KIND_BLOCK) {
-            if (t->prev)
-                t->prev->next = next;
-            if (next)
-                next->prev = t->prev;
-            t->prev = t->next = 0;
-            Tuple::Free(t);
-        }
-        t = next;
-    }
-
-    Tuple *firstMarker = func->graph->first->marker;
-    Tuple *lastTuple = func->graph->last->last;
-    if ((func->flags & 0x80000) || (func->symbol->field_b2 && func->symbol->field_b2->field_34)) {
-        if (func->graph->first != func->graph->last)
-            FgBuildNullFlowGraph(func, firstMarker, lastTuple, 0);
-    } else {
-        if (tls_0.field_dd30 == 0) {
-            pool *first = tls_0.poolB.first;
-            pool *prev = 0;
-            pool *next;
-            for (pool *p = first; p; p = next) {
-                next = p->next;
-                if (p->size > 0xff8) {
-                    if (prev)
-                        prev->next = next;
-                    else
-                        first = next;
-                    free(p);
-                } else {
-                    prev = p;
-                }
-            }
-            if (prev) {
-                while (first) {
-                    next = first->next;
-                    InterlockedPushEntrySList(g_103f9978, first);
-                    first = next;
-                }
-            }
-            tls_0.poolB.first = 0;
-            tls_0.poolB.field_8 = 0;
-            tls_0.poolB.field_4 = 0;
-            tls_0.poolB.field_10 = 0;
-            tls_0.poolB.field_c = 0;
-            tls_0.field_45c = 0;
-            tls_0.field_518 = 0;
-            tls_0.field_5d4 = 0;
-
-            first = tls_0.poolA.first;
-            prev = 0;
-            pool *p = first;
-            while (p) {
-                next = p->next;
-                if (p->size > 0xff8) {
-                    if (!prev)
-                        first = next;
-                    else
-                        prev->next = next;
-                    free(p);
-                } else {
-                    prev = p;
-                }
-                p = next;
-            }
-            if (prev)
-                FreePoolList(first, prev);
-            tls_0.poolA.first = 0;
-            tls_0.poolA.field_8 = 0;
-            tls_0.poolA.field_4 = 0;
-            tls_0.poolA.field_10 = 0;
-            tls_0.poolA.field_c = 0;
-            tls_0.field_458 = 0;
-            tls_0.field_514 = 0;
-            tls_0.field_5d0 = 0;
-        }
-        tls_0.field_dc50 = 0;
-        tls_0.field_dc48 = 0;
-
-        tagFLOWGRAPH *graph = (tagFLOWGRAPH *)getmem(3, 0x34);
-        graph->first = 0;
-        graph->last = 0;
-        graph->field_8 = 0;
-        graph->field_c = 0;
-        graph->field_10 = 3;
-        graph->field_14 = 0xe0;
-        graph->field_18 = 0x38;
-        graph->freeBlocks = 0;
-        graph->field_20 = 0;
-        func->graph = graph;
-
-        tagBLOCK *block;
-        if (graph->freeBlocks) {
-            block = graph->freeBlocks;
-            graph->freeBlocks = block->next;
-            memset(block, 0, graph->field_14);
-        } else {
-            block = (tagBLOCK *)getmem(graph->field_10, graph->field_14);
-        }
-        block->field_4 = graph->last;
-        if (!graph->first)
-            graph->first = block;
-        else
-            graph->last->next = block;
-        graph->last = block;
-        block->last = lastTuple;
-        block->field_be = 0;
-        block->field_c0 = 0xffff;
-        block->marker = firstMarker;
-        block->number = -1;
-        firstMarker->field_28 = (int)block;
-        if (block->field_4)
-            block->field_4->last = firstMarker;
-    }
-
-    tls_0.field_dc4c = 1;
-    FgBuildBasicBlocks(func);
-    FgAddAllArcs(func);
-    if (tls_0.field_1073c == 2)
-        PogoFgAnnotateFlowGraph(func);
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // InlineeIsTooBig (inline.obj): whether the inliner's cost estimate for one inlinee passes its volume.
 // ---------------------------------------------------------------------------------------------------------------
@@ -494,16 +193,60 @@ static __forceinline int KindMask(unsigned char kind)
 }
 
 // Whether the function carries one of the flags that make the inliner use the profile's cost.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 static __forceinline int HasSpecialFlags(tagFUNC *func)
 {
     if (func->flags & 0x200000)
         return 1;
-    if (func->flags & 0x800000)
+    _ReadWriteBarrier();
+    if (func->flags & 0x800000) {
+        _ReadWriteBarrier();
         return 1;
+    }
     return 0;
 }
 
-// @ 0x101980b0 open 81% other: the full body is here; the profile's block order and some inlined condition checks differ
+static __forceinline tagSYM *SymOf(Tuple *t)
+{
+    tagSYM *sym = *(tagSYM *volatile *)&t->sym;
+    return sym;
+}
+
+static __forceinline Tuple *DefOf(Tuple *t)
+{
+    Tuple *def = *(Tuple *volatile *)&t->sym->field_18;
+    return def;
+}
+
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// The first of these tuples that is a variable set by one of the two constant loads.
+static __forceinline int IsConstArgument(Tuple *t)
+{
+    tagSYM *sym;
+    if (KindMask(t->kind) && *(Tuple *volatile *)&(sym = t->sym)->field_18) {
+        unsigned op = (*(Tuple *volatile *)&sym->field_18)->opcode;
+        if (op == 0x50d || op == 0x524)
+            return 1;
+    }
+    return 0;
+}
+
+static __forceinline Tuple *FindFrom(Tuple *t, Tuple *target)
+{
+    for (; t; t = t->next)
+        if (t == target)
+            break;
+    return t;
+}
+
+// @ 0x101980b0 forced 0,5,1,2,3,4,6,7,8,9,13,14,15,16,17,18,19,57,58,59,61,62,23,24,25,26,27,28,29,31,32,33,34,38,39,41,42,43,44,55,56,20,22,60,40,10,11,12,45,46,53,21,47,48,49,50,51,52,30,54/35,36,37; speed off; reg _regCount$1 ebx; reg _volume$1 esi; reg _t$1 ebx; reg _extra$1 edi; reg _x$1 edi; reg _v$1 edi; reg _u$1 edx; prio _volume$1 first; prio _cost$1 31; reg _z$1 ecx; reg _type$1 edi; reg _x$1#2 eax; reg _z$1#2 eax; reg _acc$1#1 ebx; reg _acc$1#2 edx; reg _cost$1#1 ebx; reg _cost$1#2 ecx; reg _sym$1 eax; reg _func$1 eax; corder _acc$1 < _cost$1; reg t644 ecx
 int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
 {
     int regCount = 0;
@@ -512,68 +255,56 @@ int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
         if (KindMask(s->kind) && s->sym->field_18 != 0)
             ++regCount;
     }
-    int volume = InliningVolume;
+    int volume = InliningVolume.value;
     int cost = (regCount + 2) * volume;
     if (tls_dd08)
         cost += volume;
-    int extra = 0;
+    int extra;
     tagFUNC *cur = tls_dccc;
-    if (HasSpecialFlags(cur)) {
-        if (cur->flags & 0x20) {
-            cost += 2 * volume;
-            extra = 1;
-        }
+    if (HasSpecialFlags(cur) && (cur->flags & 0x20)) {
+        cost += 2 * volume;
+        extra = 1;
+    } else {
+        extra = 0;
     }
 
     int acc = 0;
-    Tuple *t = func->graph->first->marker;
-    if (!t)
-        return 0;
-    for (;;) {
+    for (Tuple *t = func->graph->first->marker; t; t = t->next) {
         switch (t->kind) {
         case 0xc:
             ++acc;
             if (t->opcode == 0x53d) {
                 Tuple *x = t->src;
-                if (x->kind == 2 && x->sym->field_8 == 5 && x->next->kind == 7) {
-                    Tuple *y = t->next;
-                    if (y->opcode == 0x546) {
-                        tagSYM *sym = x->sym;
-                        if (sym->field_c->field_10 == 0) {
-                            Tuple *u = src->next;
-                            if (func->field_4)
-                                u = u->next;
-                            Tuple *v = t2->parameters;
-                            while (u) {
-                                if (((1 << u->kind) & 6) && u->sym->field_18) {
-                                    unsigned op = u->sym->field_18->opcode;
-                                    if (op == 0x50d || op == 0x524) {
-                                        if (v->sym == sym) {
-                                            Tuple *z = u->sym->field_18->src;
-                                            if (z->kind == 7 &&
-                                                TupleType::EquivType(z->type, t->type)) {
-                                                int cmp = GoptIntCmpEval(
-                                                    ((__int64)(t->type.bits & 0xfff) << 32) |
-                                                        (unsigned)((t->type.bits & 0x1f000) == 0x1000),
-                                                    *(__int64 *)&z->field_28,
-                                                    x->next->field_28,
-                                                    x->next->field_2c,
-                                                    (unsigned char)(y->condition & 0x1f));
-                                                if (cmp != 0) {
-                                                    Tuple *q = y;
-                                                    Tuple *target = y->src->sym->field_37;
-                                                    while (q != target && q->next)
-                                                        q = q->next;
-                                                    t = q ? q : t;
-                                                }
-                                            }
-                                        }
-                                        u = u->next;
-                                        v = v->next;
-                                        continue;
-                                    }
+                Tuple *y;
+                tagSYM *sym;
+                if (x->kind == 2 && SymOf(x)->field_8 == 5 && KindOf(x->next) == 7
+                    && (y = t->next)->opcode == 0x546 && (sym = SymOf(x))->field_c->field_10 == 0) {
+                    Tuple *u = src->next;
+                    if (func->field_4)
+                        u = u->next;
+                    Tuple *v = t2->parameters;
+                    while (u) {
+                        while (u && !IsConstArgument(u))
+                            u = u->next;
+                        if (!u || v->sym == sym)
+                            break;
+                        u = u->next;
+                        v = v->next;
+                    }
+                    if (u && v && v->sym == sym) {
+                        Tuple *z = DefOf(u)->src;
+                        if (z->kind == 7) {
+                            const TupleType *type = &t->type;
+                            if (TupleType::EquivType(z->type, *type)) {
+                                int isInt = (type->bits & 0x1f000) == 0x1000;
+                                __int64 b = *(__int64 *)&x->next->field_28;
+                                unsigned char cond = y->condition;
+                                if (GoptIntCmpEval(*(__int64 *)&z->field_28, b, isInt,
+                                                   *(unsigned short *)&type->bits & 0xfff, (unsigned char)(cond & 0x1f))) {
+                                    Tuple *q = FindFrom(y, y->src->sym->field_37);
+                                    if (q)
+                                        t = q;
                                 }
-                                u = u->next;
                             }
                         }
                     }
@@ -593,8 +324,6 @@ int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
         }
         if (acc > cost)
             return 1;
-        t = t->next;
-        if (!t)
-            return 0;
     }
+    return 0;
 }

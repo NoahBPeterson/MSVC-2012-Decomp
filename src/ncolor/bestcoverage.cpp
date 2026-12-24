@@ -108,23 +108,50 @@ struct BlockCluster {
 struct tagNCOLRANGE;
 enum { NUM_REGS = 364, MANY_APPEARANCES = 1000 };
 
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_dd08;             // optimise for speed
-extern __declspec(thread) BlockData *tls_f648;
-extern __declspec(thread) tagBLOCK **tls_f64c;
-extern __declspec(thread) unsigned *tls_f650;       // the number of the block a tuple is in
-extern __declspec(thread) Tuple **tls_f654;         // the tuple at a position
-extern __declspec(thread) tagNCOLTUPRGN **tls_f65c; // for each block and register, the free range to start at
-extern __declspec(thread) tagNCOLRANGE *tls_f668;
-extern __declspec(thread) unsigned *tls_f674;       // the depth at a position
-extern __declspec(thread) tagNCOLTUPRGN **tls_f678; // the region's range that a block or an appearance starts in
-extern __declspec(thread) unsigned tls_f67c;        // the number of tuples
-extern __declspec(thread) BlockCluster *tls_f680;
-extern __declspec(thread) tagNCOLTUPNUMLIST **tls_f684; // a block's appearances
-extern __declspec(thread) unsigned tls_f690;        // the number of blocks
-extern __declspec(thread) int (*tls_f6b0)(tagBLOCK *, unsigned); // may a block without an appearance join
-extern __declspec(thread) int tls_1073c;            // 2: a recorded profile is in use
-extern __declspec(thread) tagSYM *tls_113f4;        // the physical registers
+// The back end's variables of one thread, as far as they are known here.
+struct ThreadState {
+    char pad_8[0xdcec];
+    int optimize;                                   // 0xdcf4
+    char pad_dcf8[0x10];
+    int speed;                                      // 0xdd08, favour speed over size
+    char pad_dd0c[0x193c];
+    BlockData *blocks;                              // 0xf648
+    tagBLOCK **flowBlocks;                          // 0xf64c
+    unsigned *blockOf;                              // 0xf650, the number of the block a tuple is in
+    Tuple **tuples;                                 // 0xf654, the tuple at a position
+    char pad_f658[0x4];
+    tagNCOLTUPRGN **freeRanges;                     // 0xf65c, for each block and register, the free range to start at
+    char pad_f660[0x8];
+    tagNCOLRANGE *pieces;                           // 0xf668
+    char pad_f66c[0x8];
+    unsigned *depth;                                // 0xf674, the depth at a position
+    tagNCOLTUPRGN **rangeAt;                        // 0xf678, the region's range that a block or an appearance starts in
+    unsigned tupleCount;                            // 0xf67c
+    BlockCluster *blockClusters;                    // 0xf680, one for each block
+    tagNCOLTUPNUMLIST **appearsIn;                  // 0xf684, a block's appearances
+    char pad_f688[0x8];
+    unsigned blockCount;                            // 0xf690
+    char pad_f694[0x1c];
+    int (*mayPass)(tagBLOCK *, unsigned);           // 0xf6b0, may a block without an appearance join
+    char pad_f6b4[0x1088];
+    int profileUse;                                 // 0x1073c, 2: a recorded profile is in use
+    char pad_10740[0xcb4];
+    tagSYM *physregs;                               // 0x113f4, the physical registers
+};
+struct ThreadBlock {
+    int field_0;
+    int field_4;
+    ThreadState state;                              // 0x8
+};
+__declspec(thread) ThreadBlock tls_0;
+
+// The address is never null; saying so keeps every read a read of its own.
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
 
 tagBV *FbvCreate(tagMEMPOOL, unsigned long);
 void FbvClrBit(tagBV *, unsigned long);
@@ -145,7 +172,7 @@ unsigned NColFillInRangesAppears(tagNCOLTUPNUMLIST *, tagNCOLRANGE *, int);
 // The tables below are never null; saying so where a reader takes one keeps its load at the reading.
 static __forceinline unsigned FirstPosition(unsigned block)
 {
-    BlockData *data = tls_f648;
+    BlockData *data = State()->blocks;
     __assume(data != 0);
     return data[block].firstPosition;
 }
@@ -175,12 +202,12 @@ static __forceinline void ClearFull(tagBV *bv, unsigned long bit)
 }
 static __forceinline int FavorSpeed()
 {
-    return tls_dcf4 && !FWvmSafe && tls_dd08;
+    return State()->optimize && !FWvmSafe && State()->speed;
 }
 
 static __forceinline tagNCOLTUPRGN *FreeRangeAt(unsigned row)
 {
-    tagNCOLTUPRGN **table = tls_f65c;
+    tagNCOLTUPRGN **table = State()->freeRanges;
     __assume(table != 0);
     return table[row];
 }
@@ -188,14 +215,17 @@ static __forceinline tagNCOLTUPRGN *FreeRangeAt(unsigned row)
 // The first free range of a register that overlaps [first, last].
 static __forceinline tagNCOLTUPRGN *FirstOverlapping(tagSYM *reg, unsigned first, unsigned last)
 {
-    unsigned block = tls_f650[first];
-    unsigned row = block * NUM_REGS + reg->index;
-    tagNCOLTUPRGN *avail = FreeRangeAt(row);
-    for (++block; block < tls_f690; ++block) {
+    unsigned inBlock = State()->blockOf[first];
+    unsigned row = inBlock * NUM_REGS + reg->index;
+    tagNCOLTUPRGN *candidate = FreeRangeAt(row);
+    for (;;) {
+        ++inBlock;
         row += NUM_REGS;
-        tagNCOLTUPRGN *later = FreeRangeAt(row);
+        if (inBlock >= State()->blockCount)
+            break;
+        tagNCOLTUPRGN *later = State()->freeRanges[row];
         if (later && first <= later->end) {
-            if (first > (later->end + avail->start) / 2) {
+            if (first > (later->end + candidate->start) / 2) {
                 tagNCOLTUPRGN *found = 0;
                 for (; later && later->end >= first; later = later->prev)
                     if (later->start <= last)
@@ -206,24 +236,24 @@ static __forceinline tagNCOLTUPRGN *FirstOverlapping(tagSYM *reg, unsigned first
         }
     }
     do {
-        if (avail->start > last)
+        if (candidate->start > last)
             return 0;
-        if (avail->end >= first)
-            return avail;
-        avail = avail->next;
-    } while (avail);
+        if (candidate->end >= first)
+            return candidate;
+        candidate = candidate->next;
+    } while (candidate);
     return 0;
 }
 
 // Whether the instruction at a position writes the register.
 static __forceinline int Writes(unsigned position, tagSYM *reg)
 {
-    Tuple *t = tls_f654[position];
+    Tuple *t = State()->tuples[position];
     return (t->flags & TUPLE_IS_INSTR) && NColPhysregInOprList(t->dst, position, reg);
 }
 static __forceinline int CanUseAtEnd(unsigned position, tagSYM *reg, tagNCOLLIFETIME *life)
 {
-    Tuple *t = tls_f654[position];
+    Tuple *t = State()->tuples[position];
     if (!(t->flags & TUPLE_IS_INSTR))
         return 1;
     if (!NColPhysregInOprList(t->dst, position, reg))
@@ -233,27 +263,33 @@ static __forceinline int CanUseAtEnd(unsigned position, tagSYM *reg, tagNCOLLIFE
     return 1;
 }
 
+// How often the block runs, as far as a profile tells; 1 without one.
+static __forceinline __int64 TimesRun(tagBLOCK *block)
+{
+    return State()->profileUse == 2 && FavorSpeed() ? block->count : 1;
+}
+
 // For each register of the candidate's order that is usable, the blocks in which it is free grow into clusters from the
 // places where the candidate appears. The register whose best cluster saves the most wins, the first one on a tie; that
-// cluster's pieces go to tls_f668, their number to *pieces.
-// @ 0x1006a030 open 87% layout: whole body, /O2 and a whole-program link (81% without the link, 74% at /O1). The original's cold piece holds only what never ran in its profile: tls_1073c == 2, the two `end - 1` arms, blockCount > entryCount. Left: block order, registers and slots (c2 splits nearly every value here), position * 4 kept as a shared value
+// cluster's pieces go to State()->pieces, their number to *pieces.
+// @ 0x1006a030 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,35,25,26,27,28,29,30,31,32,33,34,36,38,39,40,41,42,43,44,45,46,47,48,49,57,58,59,60,61,62,63,64,65,203,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,200,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,162,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,104,105,106,209,210,269,156,157,158,159,160,161,177,178,236,163,164,165,166,167,168,169,267,268,53,54,55,56,250,251,272,196,197,187,171,172,173,174,175,176,181,182,183,184,185,186,50,248,205,206,207,208,179,180,204,198,199,235,216,188,189,190,191,192,193,194,195,211,215,217,254,255,213,214,257,258,259,231,232,51,52,221,218,219,201,202,220,234,37,262,237,238,239,240,243,244,245,246,247,241,242,256,260,261,263,264,265,266,252,253,222,223,224,225,226,227,228,229,230,233,270,271,273,170,274,275,66,276,212,129,249/277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292; lines docs/forced/1006a030.txt
 tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *useable, unsigned first, unsigned last,
                          int *pieces)
 {
-    memset(&tls_f678[first], 0, (last - first + 1) * sizeof(*tls_f678));
-    for (tagNCOLTUPRGN *range = region->ranges; range; range = range->next) {
-        tls_f678[range->start] = range;
-        unsigned lastOfRange = tls_f650[range->end];
-        for (unsigned b = tls_f650[range->start] + 1; b <= lastOfRange; ++b)
-            tls_f678[FirstPosition(b)] = range;
+    memset(&State()->rangeAt[first], 0, (last - first + 1) * sizeof(*State()->rangeAt));
+    for (tagNCOLTUPRGN *piece = region->ranges; piece; piece = piece->next) {
+        State()->rangeAt[piece->start] = piece;
+        unsigned lastOfRange = State()->blockOf[piece->end];
+        for (unsigned inRange = State()->blockOf[piece->start] + 1; inRange <= lastOfRange; ++inRange)
+            State()->rangeAt[FirstPosition(inRange)] = piece;
     }
     tagNCOLTUPNUMLIST *appears = life->appears;
     while (appears->position != region->first)
         appears = appears->next;
 
-    unsigned firstBlock = tls_f650[first];
-    unsigned lastBlock = tls_f650[last];
-    tagBV *uncovered = FbvCreate(MP_8, tls_f67c);   // the appearances that no cluster has yet
+    unsigned firstBlock = State()->blockOf[first];
+    unsigned lastBlock = State()->blockOf[last];
+    tagBV *uncovered = FbvCreate(MP_8, State()->tupleCount);   // the appearances that no cluster has yet
     tagBV *avail = FbvCreate(MP_8, last - first + 3); // where the register is free, from first - 1 on
     tagSYM *best = 0;
     int listed = 0;
@@ -263,8 +299,8 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
     for (unsigned i = 0, number; (number = order[i]) != 0; ++i) {
         if (!TestSparse(useable, number))
             continue;
-        tagSYM *reg = &tls_113f4[number];
-        memset(&tls_f680[firstBlock], 0, (lastBlock - firstBlock + 1) * sizeof(*tls_f680));
+        tagSYM *reg = &State()->physregs[number];
+        memset(&State()->blockClusters[firstBlock], 0, (lastBlock - firstBlock + 1) * sizeof(*State()->blockClusters));
         for (tagNCOLTUPNUMLIST *def = region->defs; def; def = def->next)
             SetFull(uncovered, def->position);
         for (tagNCOLTUPNUMLIST *use = region->uses; use; use = use->next)
@@ -272,29 +308,29 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
         NColGetPhysregAvail(avail, reg, first - 1, last + 1);
 
         if (!listed) {
-            memset(&tls_f684[firstBlock], 0, (lastBlock - firstBlock + 1) * sizeof(*tls_f684));
-            tagNCOLTUPRGN *range = region->ranges;
+            memset(&State()->appearsIn[firstBlock], 0, (lastBlock - firstBlock + 1) * sizeof(*State()->appearsIn));
+            tagNCOLTUPRGN *itemRange = region->ranges;
             tagNCOLTUPNUMLIST *tail = 0;
             unsigned tailBlock = 0;
-            for (tagNCOLTUPNUMLIST *a = appears; a; a = a->next) {
-                unsigned position = a->position;
-                if (position > last)
+            for (tagNCOLTUPNUMLIST *item = appears; item; item = item->next) {
+                unsigned itemPosition = item->position;
+                if (itemPosition > last)
                     break;
-                if (!FbvTestBit(uncovered, position))
+                if (!FbvTestBit(uncovered, itemPosition))
                     continue;
-                while (range->end < position)
-                    range = range->next;
-                tls_f678[position] = range;
+                while (itemRange->end < itemPosition)
+                    itemRange = itemRange->next;
+                State()->rangeAt[itemPosition] = itemRange;
                 tagNCOLTUPNUMLIST *node = (tagNCOLTUPNUMLIST *)_alloca(sizeof(*node));
-                node->position = position;
+                node->position = itemPosition;
                 node->next = 0;
-                unsigned block = tls_f650[position];
-                if (block == tailBlock)
+                unsigned itemBlock = State()->blockOf[itemPosition];
+                if (itemBlock == tailBlock)
                     tail->next = node;
                 else
-                    tls_f684[block] = node;
+                    State()->appearsIn[itemBlock] = node;
                 ++count;
-                tailBlock = block;
+                tailBlock = itemBlock;
                 tail = node;
             }
             listed = 1;
@@ -326,10 +362,10 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
             unsigned id = nextId++;
             cluster->id = id;
             clusters = cluster;
-            unsigned block = tls_f650[position];
+            unsigned block = State()->blockOf[position];
             cluster->firstBlock = block;
             cluster->lastBlock = block;
-            tagNCOLTUPRGN *range = tls_f678[position];
+            tagNCOLTUPRGN *range = State()->rangeAt[position];
             unsigned start;
             if (NColIsNoLoadDef(life, position)) {
                 start = position;
@@ -343,11 +379,11 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                     if (!NColCanUsePhysregAtStartPoint(start, reg, life))
                         ++start;
                 }
-                cluster->cost = FavorSpeed() ? 1 << 2 * tls_f674[position] : 1;
+                cluster->cost = FavorSpeed() ? 1 << 2 * State()->depth[position] : 1;
             }
             cluster->start = start;
             if (start == FirstPosition(block))
-                tls_f680[block].entry = id;
+                State()->blockClusters[block].entry = id;
 
             unsigned end = range->end;
             unsigned freeEnd = free->end;
@@ -372,7 +408,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                 }
             }
             cluster->end = end;
-            tagNCOLTUPNUMLIST *u = tls_f684[block];
+            tagNCOLTUPNUMLIST *u = State()->appearsIn[block];
             while (u && u->position < start)
                 u = u->next;
             int benefit = 0;
@@ -381,142 +417,148 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                 ++benefit;
             }
             if (FavorSpeed())
-                benefit <<= 2 * tls_f674[end];
+                benefit <<= 2 * State()->depth[end];
             cluster->benefit = benefit;
 
-            if (goesOn && tls_dcf4 && !FWvmSafe) {
-                tls_f680[block].exit = id;
-                tls_f680[block].start = start;
+            if (goesOn && State()->optimize && !FWvmSafe) {
+                State()->blockClusters[block].exit = id;
+                State()->blockClusters[block].start = start;
                 unsigned next;
                 for (unsigned b = NColMarkSuccessors(block, reg, id, first, last); b <= lastBlock; b = next) {
                     next = b + 1;
-                    if (!tls_f680[b].marked)
+                    if (!State()->blockClusters[b].marked)
                         continue;
-                    tls_f680[b].marked = 0;
-                    if (tls_f680[b].entry && tls_f680[b].entry != id) {
+                    State()->blockClusters[b].marked = 0;
+                    if (State()->blockClusters[b].entry && State()->blockClusters[b].entry != id) {
                         clusters = NColMergeClusters(clusters, cluster, b, 1);
                         continue;
                     }
                     unsigned blockStart = FirstPosition(b);
-                    tagNCOLTUPRGN *free = FirstOverlapping(reg, blockStart, blockStart);
-                    unsigned end = tls_f678[blockStart]->end;
-                    unsigned freeEnd = free->end;
-                    unsigned blockEnd = FirstPosition(b + 1) - 1;
-                    int goesOn;
-                    if (blockEnd <= end) {
-                        goesOn = 1;
-                        end = blockEnd;
+                    tagNCOLTUPRGN *freeHere = FirstOverlapping(reg, blockStart, blockStart);
+                    unsigned stop = State()->rangeAt[blockStart]->end;
+                    unsigned freeStop = freeHere->end;
+                    unsigned blockStop = FirstPosition(b + 1) - 1;
+                    int leaves;
+                    if (blockStop <= stop) {
+                        leaves = 1;
+                        stop = blockStop;
                     } else {
-                        goesOn = 0;
+                        leaves = 0;
                     }
-                    if (freeEnd <= end) {
-                        end = freeEnd;
-                        if (!CanUseAtEnd(freeEnd, reg, life)) {
-                            end = freeEnd - 1;
-                            goesOn = 0;
-                        } else if (freeEnd == blockEnd) {
-                            if (Writes(freeEnd, reg))
-                                goesOn = 0;
+                    if (freeStop <= stop) {
+                        stop = freeStop;
+                        if (!CanUseAtEnd(freeStop, reg, life)) {
+                            stop = freeStop - 1;
+                            leaves = 0;
+                        } else if (freeStop == blockStop) {
+                            if (Writes(freeStop, reg))
+                                leaves = 0;
                         } else {
-                            goesOn = 0;
+                            leaves = 0;
                         }
                     }
-                    if (!goesOn) {
-                        if (!tls_f684[b] || tls_f684[b]->position > end)
+                    if (!leaves) {
+                        if (!State()->appearsIn[b] || State()->appearsIn[b]->position > stop)
                             continue;
                     }
 
                     // How the block is reached: from outside the cluster, by a load, or from other clusters.
-                    tagBLOCK *blk = tls_f64c[b];
+                    tagBLOCK *blk = State()->flowBlocks[b];
                     __int64 entryCount = 0;
                     int passThrough = 0;
                     int entries = 0;
                     int others = 0;
-                    for (Arc *arc = blk->predecessors; arc; arc = arc->nextPredecessor) {
+                    Arc *predecessors = blk->predecessors;
+                    for (Arc *arc = predecessors; arc; arc = arc->nextPredecessor) {
                         tagBLOCK *from = arc->from;
                         unsigned n = from->number;
                         if (n < firstBlock || n > lastBlock) {
-                            entryCount += tls_1073c == 2 && FavorSpeed() ? from->count : 1;
+                            entryCount += TimesRun(from);
                             ++entries;
-                        } else if (tls_f680[n].exit == id) {
-                            if (tls_f680[n].passThrough)
+                        } else if (State()->blockClusters[n].exit == id) {
+                            if (State()->blockClusters[n].passThrough)
                                 passThrough = 1;
-                        } else if (tls_f680[n].exit) {
+                        } else if (State()->blockClusters[n].exit) {
                             ++others;
                         } else if (n < b || !NColRegAvailAtExit(reg, n)) {
-                            entryCount += tls_1073c == 2 && FavorSpeed() ? from->count : 1;
+                            entryCount += TimesRun(from);
                             ++entries;
                         }
                     }
-                    int loads = 0;
+                    int loads;
                     if (entryCount) {
-                        __int64 blockCount = tls_1073c == 2 && FavorSpeed() ? blk->count : 1;
-                        loads = blockCount <= entryCount || !tls_f684[blk->number];
+                        __int64 blockCount = TimesRun(blk);
+                        loads = blockCount <= entryCount || !State()->appearsIn[blk->number];
+                    } else {
+                        loads = 0;
                     }
-                    if (others && !loads && !passThrough) {
-                        for (Arc *arc = blk->predecessors; arc; arc = arc->nextPredecessor) {
-                            unsigned n = arc->from->number;
-                            if (n >= firstBlock && n <= lastBlock && tls_f680[n].exit && tls_f680[n].exit != id)
-                                clusters = NColMergeClusters(clusters, cluster, n, 0);
-                        }
-                    } else if (others || loads) {
-                        entries += others;
-                        if (passThrough)
-                            continue;
-                        if (!tls_f684[b]) {
-                            if (tls_f6b0(blk, id))
+                    if (others || loads) {
+                        if (others && !loads && !passThrough) {
+                            for (Arc *other = predecessors; other; other = other->nextPredecessor) {
+                                unsigned from = other->from->number;
+                                if (from >= firstBlock && from <= lastBlock && State()->blockClusters[from].exit && State()->blockClusters[from].exit != id)
+                                    clusters = NColMergeClusters(clusters, cluster, from, 0);
+                            }
+                        } else {
+                            if (others)
+                                entries += others;
+                            if (passThrough)
                                 continue;
-                            passThrough = 1;
+                            if (!State()->appearsIn[b]) {
+                                if (State()->mayPass(blk, id))
+                                    continue;
+                                passThrough = 1;
+                            }
                         }
                     } else if (passThrough) {
-                        if (tls_f684[b])
+                        if (State()->appearsIn[b])
                             passThrough = 0;
                     }
 
-                    tls_f680[b].entry = id;
+                    State()->blockClusters[b].entry = id;
                     if (b > cluster->lastBlock)
                         cluster->lastBlock = b;
                     if (b < cluster->firstBlock)
                         cluster->firstBlock = b;
-                    tagNCOLTUPNUMLIST *u = tls_f684[b];
-                    while (u && u->position < start)
-                        u = u->next;
-                    int benefit = 0;
-                    for (; u && u->position <= end; u = u->next) {
-                        FbvClrBit(uncovered, u->position);
-                        ++benefit;
+                    tagNCOLTUPNUMLIST *covered = State()->appearsIn[b];
+                    while (covered && covered->position < start)
+                        covered = covered->next;
+                    int gain = 0;
+                    for (; covered && covered->position <= stop; covered = covered->next) {
+                        FbvClrBit(uncovered, covered->position);
+                        ++gain;
                     }
-                    if (tls_dd08) {
-                        benefit <<= 2 * tls_f674[end];
-                        entries <<= 2 * tls_f674[end];
+                    if (State()->speed) {
+                        gain <<= 2 * State()->depth[stop];
+                        entries <<= 2 * State()->depth[stop];
                     }
-                    cluster->benefit += benefit;
-                    if (benefit)
+                    cluster->benefit += gain;
+                    if (gain)
                         cluster->cost += entries;
-                    if (!goesOn) {
-                        tls_f680[b].stop = end;
+                    if (!leaves) {
+                        State()->blockClusters[b].stop = stop;
                         continue;
                     }
-                    tls_f680[b].exit = id;
-                    tls_f680[b].passThrough = passThrough;
-                    for (Arc *arc = tls_f64c[b]->successors; arc; arc = arc->nextSuccessor) {
-                        unsigned n = arc->to->number;
-                        unsigned start = FirstPosition(n);
-                        if (start > last || start < first || !tls_f678[start])
+                    State()->blockClusters[b].exit = id;
+                    State()->blockClusters[b].passThrough = passThrough;
+                    for (Arc *out = State()->flowBlocks[b]->successors; out; out = out->nextSuccessor) {
+                        unsigned to = out->to->number;
+                        unsigned toStart = FirstPosition(to);
+                        if (toStart > last || toStart < first || !State()->rangeAt[toStart])
                             continue;
-                        if (tls_f680[n].entry == id)
+                        if (State()->blockClusters[to].entry == id)
                             continue;
-                        if (!FirstOverlapping(reg, start, start))
+                        if (!FirstOverlapping(reg, toStart, toStart))
                             continue;
-                        if (n < next)
-                            next = n;
-                        tls_f680[n].marked = 1;
+                        if (to < next)
+                            next = to;
+                        State()->blockClusters[to].marked = 1;
                     }
                 }
                 if (count > MANY_APPEARANCES)
                     break;
-            } else if (tls_f680[block].entry == id) {
-                tls_f680[block].stop = end;
+            } else if (State()->blockClusters[block].entry == id) {
+                State()->blockClusters[block].stop = end;
             }
         }
 
@@ -531,7 +573,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
         if (score > bestScore) {
             best = reg;
             bestScore = score;
-            *pieces = NColCopyClusterToRangesArray(tls_f668, bestCluster);
+            *pieces = NColCopyClusterToRangesArray(State()->pieces, bestCluster);
             if (count > MANY_APPEARANCES)
                 break;
         }
@@ -539,6 +581,6 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
     BvFreePbv(uncovered);
     BvFreePbv(avail);
     if (best)
-        NColFillInRangesAppears(appears, tls_f668, *pieces);
+        NColFillInRangesAppears(appears, State()->pieces, *pieces);
     return best;
 }

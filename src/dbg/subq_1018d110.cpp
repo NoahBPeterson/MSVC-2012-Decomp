@@ -1,4 +1,4 @@
-// @ 0x1018d110 open 100% layout: the build rotates the loop; the original's profile kept the test at the top (counts forcing)
+// @ 0x1018d110 forced 0,1,2,7,3,4,10,9,6,5,8; counts entry=1000 bi@1.0=0:0:0 fill; speed off; conv ??R?$_Uhash_compare@PBDVByteStringHash@Stl@@UByteStringEqualTo@2@@std@@QBE_NABQBD0@Z dead=0
 // std::_Hash<std::_Umap_traits<const char *, unsigned int,
 //     std::_Uhash_compare<const char *, Stl::ByteStringHash, Stl::ByteStringEqualTo>,
 //     UTCPoolAllocator<4, std::pair<const char *, unsigned int> >, false> >::lower_bound
@@ -66,12 +66,12 @@ public:
     typedef typename _Mylist::_Nodeptr _Nodeptr;
     typedef typename _Mylist::value_type &reference;
     _List_unchecked_const_iterator() { }
-    _List_unchecked_const_iterator(_Nodeptr _Pnode) { this->_Ptr = _Pnode; }
-    reference operator*() const
+    __forceinline _List_unchecked_const_iterator(_Nodeptr _Pnode) { this->_Ptr = _Pnode; }
+    __forceinline reference operator*() const
         { return (static_cast<_Nodeptr>(this->_Ptr)->_Myval); }
-    _Nodeptr _Mynode() const
+    __forceinline _Nodeptr _Mynode() const
         { return (static_cast<_Nodeptr>(this->_Ptr)); }
-    _Myiter &operator++()
+    __forceinline _Myiter &operator++()
         { this->_Ptr = static_cast<_Nodeptr>(this->_Ptr)->_Next; return (*this); }
 };
 
@@ -81,24 +81,24 @@ public:
     typedef _List_unchecked_iterator<_Mylist> _Myiter;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
     _List_unchecked_iterator() { }
-    _List_unchecked_iterator(_Nodeptr _Pnode)
+    __forceinline _List_unchecked_iterator(_Nodeptr _Pnode)
         : _List_unchecked_const_iterator<_Mylist>(_Pnode) { }
-    _Myiter &operator++()
+    __forceinline _Myiter &operator++()
         { this->_Ptr = static_cast<_Nodeptr>(this->_Ptr)->_Next; return (*this); }
 };
 
 template <class _Mylist> class _List_const_iterator {
 public:
     typedef typename _Mylist::_Nodeptr _Nodeptr;
-    _List_const_iterator() : _Ptr(0) { }
-    _List_const_iterator(_Nodeptr _Pnode) : _Ptr(_Pnode) { }
+    __forceinline _List_const_iterator() : _Ptr(0) { }
+    __forceinline _List_const_iterator(_Nodeptr _Pnode) : _Ptr(_Pnode) { }
     _Nodeptr _Ptr;
 };
 
 template <class T> class _Vector {
 public:
-    T &operator[](unsigned _Pos) { return _Myfirst[_Pos]; }
-    const T &operator[](unsigned _Pos) const { return _Myfirst[_Pos]; }
+    __forceinline T &operator[](unsigned _Pos) { return _Myfirst[_Pos]; }
+    __forceinline const T &operator[](unsigned _Pos) const { return _Myfirst[_Pos]; }
     T *_Myfirst, *_Mylast, *_Myend;
 };
 
@@ -137,13 +137,13 @@ public:
         }
 
 protected:
-    _Unchecked_const_iterator _Begin(size_type _Bucket) const { return (_Vec[2 * _Bucket]); }
+    __forceinline _Unchecked_const_iterator _Begin(size_type _Bucket) const { return (_Vec[2 * _Bucket]); }
     _Unchecked_iterator _End(size_type _Bucket);
     unsigned _Hashval(const key_type &_Keyval) const;
-    static const char *const &_Kfn(const value_type &_Val) { return (_Val.first); }
+    static __forceinline const char *const &_Kfn(const value_type &_Val) { return (_Val.first); }
 
-    const_iterator end() const { return (const_iterator(_List._Myhead)); }
-    const_iterator _Make_iter(_Unchecked_const_iterator _Where) const
+    __forceinline const_iterator end() const { return (const_iterator(_List._Myhead)); }
+    __forceinline const_iterator _Make_iter(_Unchecked_const_iterator _Where) const
         { return (const_iterator(_Where._Mynode())); }
 
     _Mylist _List;

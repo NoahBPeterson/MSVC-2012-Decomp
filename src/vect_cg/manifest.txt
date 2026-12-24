@@ -2,3 +2,13 @@
 vect_cg/table.cpp  ?match@VectorOpcodeTable@@QBEGKVTupleType@@HW4ISA_AVAILABILITY@@@Z  10174970  ltcg
 vect_cg/intrinsic.cpp  ?VECT_CgTranslateIntrinsic@@YIPAVTuple@@PAV1@@Z  10176d40
 vect_cg/subscript.cpp  ?GetLastSubscript@@YIPAUSubscript@@PAU1@@Z  101b38f0
+vect_cg/initializers_b166.cpp  sub_10295110  10295110
+vect_cg/initializers_b166.cpp  sub_10295120  10295120
+vect_cg/initializers_b166.cpp  sub_10295130  10295130
+vect_cg/initializers_b166.cpp  sub_10295140  10295140
+vect_cg/initializers_b166.cpp  sub_10295150  10295150
+vect_cg/initializers_b166.cpp  sub_10295160  10295160
+vect_cg/initializers_b166.cpp  sub_10295170  10295170
+vect_cg/initializers_b166.cpp  sub_10295180  10295180
+vect_cg/initializers_b166.cpp  sub_10295190  10295190
+vect_cg/initializers_b166.cpp  sub_102951a0  102951a0

@@ -1,8 +1,3 @@
-#include <stddef.h>
-#include "accessors.h"
-
-CHECKED_READ(opcode)
-
 struct tagSYMBOL {
     char pad[0x20];
     unsigned number;                 // +0x20
@@ -21,8 +16,8 @@ public:
     void *vtable;                    // 0x00
     Tuple *next;                     // 0x04
     unsigned opcode;                 // 0x08
-    volatile unsigned char kind;     // 0x0c
-    char pad[0x1c];
+    unsigned char kind;              // 0x0c
+    char pad[0x1b];
     tagSYM *reg;                     // 0x28
     char pad2[4];
     Tuple *src;                      // 0x30
@@ -31,53 +26,39 @@ public:
 
 int __fastcall PpSsaMdSubstWorthIt(Tuple *t, Tuple *other);
 
-// Return true when a register number is one of the "safe" classes.
-static int reg_class(unsigned n)
+// How cheap a register is to encode: 1 for the first ones, 2 for the extended ones.
+static __forceinline unsigned reg_class(tagSYM *r)
 {
-    if (n < 5)
-        return 1;
-    if (n <= 0x10)
-        return 2;
-    if (n <= 0x77)
-        return 3;
-    if (n <= 0x7f)
-        return 1;
-    if (n - 0x98 <= 7)
-        return 1;
-    return 3;
+    unsigned n = r->sym->number;
+    if (n >= 5) {
+        if (n <= 0x10)
+            return 2;
+        if (n > 0x77) {
+            if (n <= 0x7f)
+                return 2;
+            if (n >= 0x98 && n <= 0x9f)
+                return 2;
+        }
+    }
+    return 1;
 }
 
-// @ 0x100755c0 open 60% layout: the profiled build moves the register-class comparisons into a cold block at 0x102ceea0; ours keeps them inline
-int __fastcall PpSsaMdRegCopySubstWorthIt(Tuple *a, Tuple *b, Tuple *c)
+// @ 0x100755c0 forced 0,1,2,3,4,5,6,7,8,9,10,13,15,16,17,22,27,28,30,18,21,11,12,23,24,25,26,14,19,29/20~; reg _dst$1 ecx; reg _reg$1 eax; reg k1 ecx
+int __fastcall PpSsaMdRegCopySubstWorthIt(Tuple *t, Tuple *old, Tuple *with)
 {
-    if (c->kind != 1)
-        return 0;
-    tagSYM *cr = c->reg;
-    if (!cr || Read_opcode(cr) != 1)
-        return 0;
-    if (b->kind != 1)
-        return 0;
-    tagSYM *br = b->reg;
-    if (!br || Read_opcode(br) != 1)
-        return 0;
-    if (cr == br)
-        return 0;
-    Tuple *dst = a->dst;
-    if (dst && dst->kind == 1 && dst->reg) {
-        if (cr == dst->reg)
-            return 1;
+    tagSYM *to, *from;
+    if (with->kind == 1 && (to = with->reg) != 0 && to->opcode == 1 && old->kind == 1 && (from = old->reg) != 0 &&
+        from->opcode == 1 && to != from) {
+        Tuple *dst = t->dst;
+        if (dst && dst->kind == 1) {
+            tagSYM *reg = dst->reg;
+            if (reg && to == reg && reg->opcode == 1)
+                return 1;
+        }
+        if (!PpSsaMdSubstWorthIt(t, old))
+            return 0;
+        unsigned was = reg_class(from);
+        return was >= reg_class(to);
     }
-    if (!PpSsaMdSubstWorthIt(a, b))
-        return 0;
-    unsigned bn = br->sym->number;
-    unsigned cn = cr->sym->number;
-    int bc = reg_class(bn);
-    int cc = reg_class(cn);
-    if (bc == 2)
-        return 1;
-    if (bc == 3 && cc == 2)
-        return 0;
-    if (cc == 3)
-        return 0;
     return 1;
 }

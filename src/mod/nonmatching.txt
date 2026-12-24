@@ -4,7 +4,6 @@
 10116170  open  63%
 10117a00  open  1%
 10118420  open  82% frame: needs the 4-byte alignment padding and the entry saves; the original profile puts the lock owner check and the resolved-key release in the cold area
-1011a330  open  85% frame: the body matches instruction for instruction; the original frame is 4 bytes larger (the link 8-aligns it, c2force frame:align=pad) and its profile puts the flag `or` blocks after the return
 10120580  open  66% other: the source structure is not recovered; the original keeps b in ebx, spills this to [ebp-4] and extracts the type bits with shifts where this version compares masks
 10120c40  open  53% other: the rekey block of the front-end map and the kind-9 jump-table switch are not reproduced; s moves from EDI to ESI
 10121000  open  0%
