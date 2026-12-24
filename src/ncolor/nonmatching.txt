@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100691f0  open  92% regalloc: kind still tested through ecx before saving ebx, and the null-region exit shares a different return
 100c6940  open  92% regalloc: /Ot keeps the requested size in ebx and homes both inputs, but saves ebx late and uses edi for the TLS block
 100c7120  open  85% frame: the original reserves a padding slot. With frame align pad the save of last in ebx and the split of the clamp tests still differ
 100c8860  open  82% regalloc: range cursor and output index spill differently
