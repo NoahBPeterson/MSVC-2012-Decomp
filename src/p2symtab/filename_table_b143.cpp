@@ -22,8 +22,7 @@ void sub_10284a90()
 
 // Another user of the vector constructor, with other arguments. Without one the link sees that this file always passes
 // the same four and drops them from the call.
-struct OtherElement { OtherElement(); char pad[12]; };
-extern ArrayElement g_103e73f4[4];
-extern OtherElement g_103e7000[5];
-void sub_1() { ::new ((void *)g_103e73f4) ArrayElement[4]; }
-void sub_2() { ::new ((void *)g_103e7000) OtherElement[5]; }
+ArrayElement *MakeArray(void *memory, unsigned count)
+{
+    return ::new (memory) ArrayElement[count];
+}

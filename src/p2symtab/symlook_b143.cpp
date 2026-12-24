@@ -82,20 +82,21 @@ struct tagSSRMAP {
     }
     __forceinline tagSYMBOL *GetL2Ssr()
     {
-        rwlock *lock = SsrMapLock;
-        lock->AcquireExclusive();
+        rwlock *mapLock = SsrMapLock;
+        mapLock->AcquireExclusive();
+        tagSYMBOL *result;
         unsigned long saved = key;
         if (saved & 0x80000000) {
-            tagSYMBOL *result = symbol;
-            lock->Release();
-            return result;
+            result = symbol;
+            mapLock->Release();
+        } else {
+            result = LookL2();
+            if (g_103e81b8) {
+                symbol = result;
+                key = saved | 0x80000000;
+            }
+            mapLock->ReleaseInline<0>();
         }
-        tagSYMBOL *result = LookL2();
-        if (g_103e81b8) {
-            symbol = result;
-            key = saved | 0x80000000;
-        }
-        lock->ReleaseInline<0>();
         return result;
     }
 };
@@ -108,7 +109,8 @@ static __forceinline tagSSRMAP *FindEntry(unsigned long key, tagMOD *module)
 {
     if (!module)
         return 0;
-    tagSSRMAP *entry = ((ModuleKeys *)module)->ssrMap[key & 0x3ff];
+    tagSSRMAP **map = ((ModuleKeys *)module)->ssrMap;
+    tagSSRMAP *entry = map[key & 0x3ff];
     while (entry && (entry->key & 0x7fffffff) != key)
         entry = entry->next;
     return entry;
@@ -136,7 +138,8 @@ static __forceinline tagSYMBOL *LookGlobal(unsigned long key, tagMOD *module)
     return result;
 }
 
-// @ 0x10115f20 open 75%
+// Looks the key up in the global table (LookGlobal is symlookglobal, inlined), then in the current function's.
+// @ 0x10115f20 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,44,45,46,47,40,31,32,50,33,34,35,30,36,37,38,39,41,42,43,53,48,49/51,52; lines docs/forced/10115f20.txt
 tagSYMBOL *symlook(unsigned long key, tagMOD *module)
 {
     tagSYMBOL *result = LookGlobal(key, module);
