@@ -85,6 +85,7 @@ imeta/exe_read_init.cpp  ?IMetaExeReadInit@@YIXPAUtagCILMETASCOPE@@PAGPAXK@Z  10
 imeta/debug.cpp  ?IMetaExtractDebugInfo@@YIXPAUtagCILMETASCOPE@@KPAPAUCOMLINEINFO@@PAIPAPAPADIH@Z  101ef710  frame align pad; reg _method$1 ecx; reg t542 edx
 imeta/method_info.cpp  ?IMetaGetDefdFuncSyms@@YIXPAUtagCILMETASCOPE@@KH@Z  101f0000  frame align pad
 imeta/imetagetfieldrva.cpp  ?IMetaGetFieldRVA@@YIKPAUtagCILMETASCOPE@@K@Z  101f01e0  0,4,5,7,8,6,2,3,1
+imeta/funcdata_b225.cpp  ?IMetaGetFuncData@@YIXPAUtagCILMETASCOPE@@PAXKPAPAI2PAPAPAUtagCORSIG@@223PAIPAPAE4PAH4PAPAXH@Z  101f0410  frame align pad; conv ?IMetaBuildEHMarkers@@YIXGPAXPAIPAPAXH@Z dead=4; reg t449 eax; reg t450 edx
 imeta/method_info.cpp  ?IMetaGetMethodInfo@@YIPADPAUtagCILMETASCOPE@@KPAI1PAPAUtagCORSIG@@1PAPADH@Z  101f08c0  0,1,2,3,4,5,6,13,7,8,9,10,11,12; frame align on
 imeta/member_queries.cpp  ?IMetaGetMethodType@@YIDPAUtagCILMETASCOPE@@K@Z  101f0a20  0,1,2,3,4,5,6,7,8,20,9,10,11,12,13,14,15,16,17,18,19
 imeta/names.cpp  ?IMetaGetName@@YIPADPAUtagCILMETASCOPE@@KPAPAD@Z  101f0b60  0,1,2,3,4,5,6,33,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32; frame align on

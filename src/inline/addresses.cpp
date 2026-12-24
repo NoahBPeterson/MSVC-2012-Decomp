@@ -19,23 +19,27 @@ extern __declspec(thread) TLSSTATE tls_0;
 
 tagSYM *SSGetBESym(tagSYMBOL *symbol);
 
-// @ 0x10095a00 open 94% other: whole body, not tuned yet: registers and block order
+// @ 0x10095a00 forced 0,3,8,10,11,12,15,16,17,26,27~,34,32,31,13,14,2,28,30,25~,4,5,6,7,22,23,24,19,20,9,1,18,21/29,33; counts entry=1000 bi@9.0=0:0:0 bi@65.0=0:0:0 fill; speed off; reg _arg$2 eax; reg _arg$3 eax
 int NumActualAddresses(tagFUNC *func, Tuple *entry, Tuple *call)
 {
     int count = 0;
     if (func->flags & 0x40)
         return 0;
     tagSYMBOL *result = func->result;
-    Tuple *arg = call->src->next;
+    Tuple *arg = call->src;
     if (result) {
-        for (; arg; arg = arg->next) {
-            if (IsReg(arg) && Read_def(Read_sym(arg)) &&
-                (Read_def(Read_sym(arg))->opcode == OP_ASSIGN || Read_def(Read_sym(arg))->opcode == OP_LDOBJ))
-                break;
+        for (arg = arg->next; arg; arg = arg->next) {
+            if (IsReg(arg) && Read_def(Read_sym(arg))) {
+                Tuple *def = Read_def(Read_sym(arg));
+                if (def->opcode == OP_ASSIGN || def->opcode == OP_LDOBJ)
+                    break;
+            }
         }
         Tuple *actual = arg->sym->def->src;
         if (actual->kind == KIND_ADDR)
             SSGetBESym(result)->actual = actual;
+        arg = arg->next;
+    } else {
         arg = arg->next;
     }
     for (Tuple *formal = entry->formals; arg; arg = arg->next) {

@@ -1,155 +1,135 @@
-// build: /D_HAS_EXCEPTIONS=0
-// @ 0x10101520 open 82% regalloc: the original keeps f in esi and the call-graph node in edi with the entry in stack slots, ours picks edi/ebx, and it sets up ecx for CanWriteRealValue where the original passes a dead one; the frame also lacks the 8-aligned cookie form.
-// MscSetDeadParamMap: drops the dead formals of the entry tuple and gives each of
-// them a user variable; also updates the function's dead parameter mask (misc.obj).
+// build: /GS /EHs-c- /D_HAS_EXCEPTIONS=0 /Oy
+// MscSetDeadParamMap: finds the parameters nobody has to pass, clears their bits in the function's map of live ones and
+// gives each a user variable of its own (misc.obj).
 #include "pool.h"
 #include <string>
 
+struct tagSYM;
+struct tagCONSTPARAMINFO;
+enum tagMEMPOOL { POOL_0 };
 class TupleType {
 public:
     unsigned bits;
 };
 class Tuple {
 public:
-    void *field_0;                      // 0x00
+    void *vtable;                       // 0x00
     Tuple *next;                        // 0x04
     int opcode;                         // 0x08
     unsigned char kind;                 // 0x0c
-    unsigned char flags, field_e, condition;
+    unsigned char flags;
+    unsigned short field_e;
     TupleType type;                     // 0x10
     int field_14;                       // 0x14
     Tuple *prev;                        // 0x18
     void *block;                        // 0x1c
     int line;                           // 0x20
-    void *sym;                          // 0x24
-    int field_28, field_2c;              // 0x28, 0x2c
-    Tuple *src, *dst;                    // 0x30, 0x34
+    tagSYM *sym;                        // 0x24
+    int field_28;                       // 0x28
+    Tuple *parameters;                  // 0x2c
     static Tuple *FindNext(Tuple *t, unsigned char kind);
 };
-
-struct tagSYM {
-    int field_0;
-    void *field_4;
-    unsigned char kind;                 // 0x8
-    unsigned char field_9, field_a, field_b;
-    tagSYM *owner;                      // 0xc: the symbol's SSR
-    tagSYM *equivNext;                  // 0x10
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28, field_2c, field_30, field_34, field_38;
-    Tuple *last;
-};
-
 struct tagSYMBOL {
     int field_0;
-    char *name;                         // 0x4
-    int field_8;
-    int field_c;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    unsigned field_20;                  // 0x20: flags
-    char field_24[0xc];
-    unsigned bits;                      // 0x30
-    char field_34[0xc];
-    unsigned char attr;                 // 0x3f
+    char *name;                         // 0x04
+    char field_8[0x18];
+    unsigned flags;                     // 0x20: without 0x100 the parameter counts as dead
+    char field_24[0x1b];
+    unsigned char field_3f;             // 0x3f
+};
+struct tagSYM {
+    int field_0;
+    tagSYMBOL *symbol;                  // 0x04
+    unsigned char kind;                 // 0x08
+    char field_9[3];
+    tagSYM *base;                       // 0x0c
+    tagSYM *next;                       // 0x10
 };
 
 class BottomUpInformation {
+    char field_0[0x2c];
+    unsigned deadParamMap;              // 0x2c
+    bool CanWriteRealValue();
 public:
     unsigned get_deadParamMap();
-    bool CanWriteRealValue();
+    void set_deadParamMap(unsigned map)
+    {
+        if (CanWriteRealValue())
+            deadParamMap = map;
+    }
 };
-
-struct tagCALLGRAPHNODE {
+struct CallGraphNode {
     char field_0[0x50];
-    BottomUpInformation summary;        // 0x50
-    char field_54[0x28];
-    unsigned field_7c;                  // 0x7c
+    BottomUpInformation info;           // 0x50
 };
-
-struct SSR_FUNC {
-    char field_0[0x8d];
+struct Entry {
+    char field_0[0x58];
+    CallGraphNode *node;                // 0x58
+    char field_5c[0x31];
     unsigned char flags;                // 0x8d
 };
-
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-
+struct tagBLOCK {
+    char field_0[0x1c];
+    Tuple *first;                       // 0x1c
+};
+struct Graph {
+    tagBLOCK *first;
+};
 struct tagFUNC {
-    SSR_FUNC *entry;                    // 0x0
-    tagSYMBOL *retSym;                  // 0x4
-    tagFLOWGRAPH *graph;                // 0x8
-    char field_c[4];
-    tagSYM *field_10;                   // 0x10
+    Entry *entry;                       // 0x00
+    tagSYMBOL *returnSymbol;            // 0x04
+    Graph *graph;                       // 0x08
 };
 
-bool CanWriteRealValue(BottomUpInformation *);
-int WpaCodeGenParamIsConst(tagFUNC *, tagSYMBOL *, void **);
-tagSYMBOL *dupsym(tagSYMBOL *);
-unsigned newkey();
-void SSSetKey(tagSYMBOL *, unsigned);
-void SSSetBESym(tagSYMBOL *, tagSYMBOL *);
-void symadd(tagSYMBOL *, int);
-char *pstrdup(const char *);
+int WpaCodeGenParamIsConst(tagFUNC *, tagSYMBOL *, tagCONSTPARAMINFO **);
+tagSYMBOL *dupsym(tagSYMBOL *, tagMEMPOOL);
+unsigned long newkey();
+unsigned long SSSetKey(tagSYMBOL *, unsigned long);
+void SSSetBESym(tagSYMBOL *, tagSYM *);
+tagSYMBOL *symadd(tagSYMBOL *, int);
+char *pstrdup(const char *, tagMEMPOOL);
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 void ItfAddPasForTmpVar(tagSYM *);
-extern char g_100186c8[];
+extern const char g_100186c8[];
 
-void __fastcall MscSetDeadParamMap(tagFUNC *f)
+typedef std::basic_string<char, std::char_traits<char>, UTCPoolAllocator<8, char> > PoolString;
+
+// @ 0x10101520 forced 0,1,2,3,16,4,5,6,15,17,7,8,9,10,11,14,12,13~; conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; conv ?WpaCodeGenParamIsConst@@YIHPAUtagFUNC@@PAUtagSYMBOL@@PAPAUtagCONSTPARAMINFO@@@Z dead=2; frame align on; inline ?append@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEAAV12@PBD@Z no; inline ??1?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAE@XZ/?_Tidy@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEX_NI@Z no; reg s31#1 edi
+void MscSetDeadParamMap(tagFUNC *func)
 {
-    SSR_FUNC *e = f->entry;
-
-    if (!(e->flags & 0x10))
+    Entry *entry = func->entry;
+    if (!(entry->flags & 0x10))
         return;
-    tagCALLGRAPHNODE *cg = *(tagCALLGRAPHNODE **)((char *)e + 0x58);
-    if (!cg->summary.CanWriteRealValue())
-        return;
-    cg->field_7c = 0xffffffff;
-
-    Tuple *entry = Tuple::FindNext(f->graph->first->first, 0x17);
-    Tuple *p = (Tuple *)entry->field_2c;
-    int idx = (f->retSym != 0) + 1;
-
-    while (p) {
-        tagSYM *base = (tagSYM *)p->sym;
-        Tuple *nx = p->next;
-        bool dead = false;
-
-        tagSYM *ssr = (tagSYM *)base->owner;            // [eax + 0xc]
-        if (idx == 0x20)
+    entry->node->info.set_deadParamMap(~0u);
+    Tuple *p = Tuple::FindNext(func->graph->first->first, 0x17)->parameters;
+    int index = func->returnSymbol != 0;
+    for (; p; p = p->next) {
+        ++index;
+        tagSYM *sym = p->sym->base;
+        if (index == 32)
             return;
-        if ((*(unsigned *)((char *)ssr->field_4 + 0x20) & 0x100) == 0)
-            dead = true;
-        else if (WpaCodeGenParamIsConst(f, (tagSYMBOL *)ssr, 0))
-            dead = true;
-
-        if (dead) {
-            unsigned map = cg->summary.get_deadParamMap();
-            map &= ~(1u << idx);
-            if (cg->summary.CanWriteRealValue()) {
-                cg->field_7c = map;
-                tagSYMBOL *var = dupsym((tagSYMBOL *)ssr->field_4);
-                SSSetKey(var, newkey());
-                SSSetBESym(var, 0);
-                symadd(var, 1);
-                std::basic_string<char, std::char_traits<char>, UTCPoolAllocator<8, char> >
-                    name(var->name);
-                name.append(g_100186c8);
-                var->name = pstrdup(name.c_str());
-                tagSYM *user = SymMakeUserVar(var);
-                p->sym = user;
-                ItfAddPasForTmpVar(user);
+        tagSYMBOL *symbol = sym->symbol;
+        if (!(symbol->flags & 0x100) || WpaCodeGenParamIsConst(func, symbol, 0)) {
+            CallGraphNode *node = entry->node;
+            node->info.set_deadParamMap(node->info.get_deadParamMap() & ~(1u << index));
+            symbol = sym->symbol;
+            tagSYMBOL *copy = dupsym(symbol, POOL_0);
+            SSSetKey(copy, newkey());
+            SSSetBESym(copy, 0);
+            symadd(copy, 1);
+            PoolString name(symbol->name);
+            name.append(g_100186c8);
+            copy->name = pstrdup(name.c_str(), POOL_0);
+            tagSYM *var = SymMakeUserVar(copy);
+            p->sym = var;
+            ItfAddPasForTmpVar(var);
+            if (symbol->flags & 0x100) {
+                symbol->field_3f = symbol->field_3f & 0xf3 | 2;
+                do {
+                    sym->kind = 4;
+                    sym = sym->next;
+                } while (sym);
             }
         }
-
-        ++idx;
-        if (idx == 0x20)
-            return;
-        p = nx;
     }
 }

@@ -65,7 +65,7 @@ template<> bool ReachingName::ReachingNameAnalyzer::MustOwnershipMap::const_iter
 namespace ReachingName {
 
 // The definitions a symbol and the register it sits in have in common, computed once for each such pair.
-// @ 0x101e1930 open 96% frame: shrinkwrap off leaves one byte, the frame size (0x18 in the original, 0x14 here). Adding frame align pad moves the live slots down four bytes and leaves eleven bytes different
+// @ 0x101e1930 forced shrinkwrap off; spill this; corder this < key
 tagBV *ReachingNameAnalyzer::ReachingToMustOwnership(ReachingNamingDefInfo *info)
 {
     tagSYM *reg = info->operand->reg->base;
