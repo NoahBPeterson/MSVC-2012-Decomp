@@ -1,10 +1,6 @@
 // build: ltcg /O2 /Ob2 /EHs-c-
 // RdrEntry (reader.obj): reads the ENTRY node of a function: makes the entry tuple with its list of parameters, among
 // them the hidden one for a value returned in memory.
-#include <cstdlib>
-#include <deque>
-#include <vector>
-
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMTAB;
@@ -63,10 +59,16 @@ public:
     static void Free(Tuple *);
     static void FreeList(Tuple *);
     static void InsertListAfter(Tuple *, Tuple *, Tuple *);
+    static void UnlinkSrc(Tuple *, Tuple *);
     static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
 private:
     static void *operator new(unsigned size, tagMEMPOOL pool);
     static void operator delete(void *, tagMEMPOOL) {}
+};
+class OpTuple : public Tuple {
+public:
+    int field_24[3];
+    Tuple *src;                                         // 0x30
 };
 class SymTuple : public Tuple {
     virtual int virtual_function_to_aid_debuggability();
@@ -110,45 +112,96 @@ tagSYM *SymMakeUserVar(tagSYMBOL *);
 tagSYMBOL *newnametab(tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char);
 extern const unsigned long SymExtractOpcode[];
 
-void *p2malloc(unsigned);
-template <int Pool, class T>
-class UTCPoolAllocator {
+// The parts of <vector> and <deque> it uses, by hand: every one of them is inlined here, as the profile of the original
+// decided. An iterator knows its container through the container's proxy block.
+template<int Pool, class T> class UTCPoolAllocator {};
+namespace std {
+class __declspec(dllimport) _Lockit {
 public:
-    typedef T value_type;
-    typedef T *pointer;
-    typedef const T *const_pointer;
-    typedef T &reference;
-    typedef const T &const_reference;
-    typedef size_t size_type;
-    typedef ptrdiff_t difference_type;
-    template <class U> struct rebind { typedef UTCPoolAllocator<Pool, U> other; };
-
-    UTCPoolAllocator() {}
-    template <class U> UTCPoolAllocator(const UTCPoolAllocator<Pool, U> &) {}
-    pointer allocate(size_type n) const { return (pointer)p2malloc(n * sizeof(T)); }
-    pointer allocate(size_type n, const void *) const { return (pointer)p2malloc(n * sizeof(T)); }
-    void deallocate(pointer p, size_type) const { free(p); }
-    size_type max_size() const { return (size_type)-1 / sizeof(T); }
-    pointer address(reference r) const { return &r; }
-    const_pointer address(const_reference r) const { return &r; }
-    void construct(pointer p, const T &v) const { new ((void *)p) T(v); }
-    template <class U> void construct(pointer p, U &&v) const { new ((void *)p) T(std::forward<U>(v)); }
-    void destroy(pointer p) const { p->~T(); }
+    explicit _Lockit(int kind);
+    ~_Lockit();
+private:
+    int lock;
 };
-template <int P, class T, int Q, class U>
-inline bool operator==(const UTCPoolAllocator<P, T> &, const UTCPoolAllocator<Q, U> &) { return true; }
-template <int P, class T, int Q, class U>
-inline bool operator!=(const UTCPoolAllocator<P, T> &, const UTCPoolAllocator<Q, U> &) { return false; }
-
-
-typedef std::vector<unsigned char, UTCPoolAllocator<8, unsigned char> > ByteVector;
-template<> void ByteVector::clear();                    // the original calls it
-
-typedef std::deque<tagILTREE *, UTCPoolAllocator<8, tagILTREE *> > NodeDeque;
-
+template<class T, class A> class vector {
+    T *first, *last, *end;
+public:
+    void clear();                                       // the original calls it
+};
+struct ContainerBase;
+struct ContainerProxy {
+    const ContainerBase *container;
+    void *firstIterator;
+};
+struct ContainerBase {
+    ContainerProxy *proxy;
+};
+struct IteratorBase {
+    ContainerProxy *proxy;
+    void *nextIterator;
+    __forceinline IteratorBase() : proxy(0), nextIterator(0) {}
+    __forceinline IteratorBase(const IteratorBase &other) : proxy(0), nextIterator(0) { *this = other; }
+    __forceinline IteratorBase &operator=(const IteratorBase &other)
+    {
+        if (proxy == other.proxy) {
+        } else if (other.proxy) {
+            Adopt(other.proxy->container);
+        } else {
+            _Lockit lock(3);
+            proxy = 0;
+        }
+        return *this;
+    }
+    __forceinline void Adopt(const ContainerBase *container)
+    {
+        if (!container) {
+            _Lockit lock(3);
+            proxy = 0;
+        } else {
+            proxy = container->proxy;
+        }
+    }
+    __forceinline const ContainerBase *Container() const { return proxy ? proxy->container : 0; }
+};
+template<class T, class A> class deque : public ContainerBase {
+    enum { BLOCK = 4 };
+    T **map;
+    unsigned mapSize, offset, size;                     // the map's size is a power of two
+    struct Iterator : IteratorBase {
+        unsigned offset;
+        __forceinline Iterator(unsigned at, const ContainerBase *owner) { Adopt(owner); offset = at; }
+        __forceinline Iterator(const Iterator &other) : IteratorBase(other), offset(other.offset) {}
+        __forceinline Iterator operator-(int count) const
+        {
+            Iterator moved = *this;
+            return moved -= count;
+        }
+        __forceinline Iterator &operator-=(int count) { offset -= count; return *this; }
+        __forceinline T &operator*() const
+        {
+            const deque *owner = (const deque *)Container();
+            unsigned at = offset;
+            unsigned mask = owner->mapSize - 1;
+            _ReadWriteBarrier();                        // this and the __assume: the mask is the first operand of the &
+            unsigned block = at / BLOCK;
+            __assume(block < 0x40000000);
+            block = mask & block;
+            return owner->map[block][at % BLOCK];
+        }
+    };
+public:
+    __forceinline bool empty() const { return size == 0; }
+    __forceinline T &back() { return *(Iterator(size + offset, this) - 1); }
+    __forceinline void pop_back()
+    {
+        if (!empty() && --size == 0)
+            offset = 0;
+    }
+};
+}
 class ILReader {
-    ByteVector bytes;                                   // 0x00
-    NodeDeque unread;      // 0x0c, expressions put back
+    std::vector<unsigned char, UTCPoolAllocator<8, unsigned char> > bytes;  // 0x00
+    std::deque<tagILTREE *, UTCPoolAllocator<8, tagILTREE *> > unread;      // 0x0c, expressions put back
     tagILTREE *RdrReadNextILExpression();
 public:
     __forceinline tagILTREE *Next()
@@ -204,50 +257,37 @@ static __forceinline Tuple *Pop(tagTUPSTACK **stack)
     Tuple *tuple = top->head->next;
     if (tuple)
         tuple->prev = 0;
+    Tuple *list = top->list;
     *stack = top->next;
-    if (top->list)
-        Tuple::FreeList(top->list);
+    if (list)
+        Tuple::FreeList(list);
     top->head->next = 0;
     top->tail = top->head;
     top->next = tls_0.state.freeStacks;
     tls_0.state.freeStacks = top;
     return tuple;
 }
-// RdrTupStackPush, inlined.
-static __forceinline tagTUPSTACK *Push(tagTUPSTACK **stack, Tuple *list)
+// The real one is in entry_symbol.cpp: the link sees that it does not keep the address it is given.
+__declspec(noinline) Tuple *RdrGetEntrySymbol(tagTUPSTACK **stack)
 {
-    tagTUPSTACK *s = RdrNewTupStack();
-    Tuple *tail = s->tail;
-    Tuple *after = tail->next;
-    tail->next = list;
-    list->prev = tail;
-    if (after) {
-        Tuple *p = list;
-        while (Tuple *next = p->next)
-            p = next;
-        p->next = after;
-        after->prev = p;
+    Tuple *entry = Pop(stack);
+    if (entry->kind >= 12) {
+        Tuple *src = ((OpTuple *)entry)->src;
+        Tuple::UnlinkSrc(entry, src);
+        Tuple::Free(entry->next);
+        Tuple::Free(entry);
+        entry = src;
     }
-    for (;;) {
-        _ReadWriteBarrier();
-        Tuple *following = list->next;
-        if (!following)
-            break;
-        list = following;
-    }
-    s->tail = list;
-    s->next = *stack;
-    *stack = s;
-    return s;
+    return entry;
 }
 static __forceinline Tuple *MakeEntry(tagFUNC *func)
 {
     Tuple *p = tls_0.state.freeEntryTuples;
-    if (p) {
+    if (!p) {
+        p = (Tuple *)getmem(MP_HEAP, sizeof(EntryTuple));
+    } else {
         tls_0.state.freeEntryTuples = p->next;
         memset(p, 0, sizeof(EntryTuple));
-    } else {
-        p = (Tuple *)getmem(MP_HEAP, sizeof(EntryTuple));
     }
     __assume(p != 0);
     p->allocationFlags |= 1;
@@ -275,7 +315,7 @@ static __forceinline Tuple *MakeParameter(tagSYMBOL *symbol)
 }
 static __forceinline unsigned short SizeOf(unsigned type) { return type & 0xfff; }
 
-// @ 0x100bed50 open 91%
+// @ 0x100bed50 open 91% layout: with a profile (counts: the loops not rotated, rare branches away), frame align pad, swap 46 and the registers of the iterators forced, 94% and the frame is right; what is left then is the block order, the registers after the loop, and `returned = 0`, which the original makes in ecx and stores (ours stores the constant). RdrGetEntrySymbol has its body here so that a lock can share the slot of `stack`.
 void RdrEntry(tagILMAP *, tagFUNC *func, tagTUPSTACK **pstack, tagNODE *, RDRFUNCTYPE kind)
 {
     tagTUPSTACK *stack = *pstack;
@@ -290,7 +330,29 @@ void RdrEntry(tagILMAP *, tagFUNC *func, tagTUPSTACK **pstack, tagNODE *, RDRFUN
     }
     Tuple *made = MakeEntry(func);
     Tuple::Free(symbol);
-    tagTUPSTACK *top = Push(&stack, made);
+    tagTUPSTACK *top = RdrNewTupStack();
+    // RdrTupStackPush, inlined.
+    Tuple *last = made;
+    Tuple *tail = top->tail;
+    Tuple *after = tail->next;
+    tail->next = last;
+    last->prev = tail;
+    if (after) {
+        Tuple *p = last;
+        while (Tuple *next = p->next)
+            p = next;
+        p->next = after;
+        after->prev = p;
+    }
+    for (;;) {
+        _ReadWriteBarrier();
+        Tuple *following = last->next;
+        if (!following)
+            break;
+        last = following;
+    }
+    top->tail = last;
+    top->next = stack;
     for (;;) {
         tagNODE *node = tls_0.state.reader->Next();
         if (!node || node->op == NODE_END_OF_PARAMETERS)
