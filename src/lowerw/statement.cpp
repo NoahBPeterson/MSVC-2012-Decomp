@@ -41,7 +41,7 @@ static __forceinline Tuple *ValueOf(Tuple *t)
     return t->sym->definition->src;
 }
 
-// @ 0x100eb5d0 open 89%
+// @ 0x100eb5d0 open 90% frame: with the block order, frame align on and nine temporaries in eax forced, all that is left is the stack slot of type: the original shares it with isElement, c2 says here that the two are live together (cjoin and slot are refused); a stand-in for WvmLoIndirAddr, noalias and scopes did not change it
 void WvmLoStatement(tagFUNC *func, Tuple *t)
 {
     unsigned long check = 0x6c3;
