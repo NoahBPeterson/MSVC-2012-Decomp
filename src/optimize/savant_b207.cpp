@@ -9,9 +9,13 @@ enum TyFEAlign { };
 class TupleType {
 public:
     unsigned bits;                  // bits 0..11: size, 12..16: base type
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
-    int __fastcall IsLessPreciseThan(TupleType other) const;
-    void __fastcall Init(TyBaseType base, unsigned short size, TyFEAlign align);
+    int IsLessPreciseThan(TupleType other) const;
+    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+private:
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
 struct tagSYM;
@@ -66,50 +70,56 @@ void __fastcall SymFree(tagSYM *);
 tagSYM *__fastcall SymMakeTmpReg(TupleType);
 void __fastcall SymSetSyDef(tagSYM *, Tuple *);
 
-// @ 0x1004beb0 open 82% regalloc: type stays in [ebp+8] instead of esi (the leaf FixIval and OptPopCvt take it from memory), the paren branch keeps its own copy of the leaf handling, and TupleType::Init gets push 0 where the original pushes ecx; layout: the profiled block order
+static __forceinline int IsOneOf(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0xffe;
+    return mask;
+}
+
+static __forceinline int IsSigned(TupleType type)
+{
+    int isSigned = (type.bits & 0x1f000) == 0x1000;
+    return isSigned;
+}
+static __forceinline int SameSign(TupleType a, TupleType b)
+{
+    int first = IsSigned(a);
+    int second = IsSigned(b);
+    return first == second;
+}
+
+// The constant s can have the type of the conversion: give it that type. A constant that only fits
+// unsigned makes the type unsigned under a right shift of a signed value.
+static __forceinline int PopCvtOfConstant(Tuple *instr, Tuple *s, TupleType &type)
+{
+    TupleType newType = type;
+    if (instr->opcode == 0x531 && (instr->type.bits & 0x1f000) == 0x1000
+        && Tuple::FixIval(s->value, newType) != s->value)
+        newType = TupleType((TyBaseType)2, (unsigned short)(type.bits & 0xfff), (TyFEAlign)0);
+    if (Tuple::FixIval(s->value, newType) != s->value)
+        return 0;
+    s->type = newType;
+    type = newType;
+    return 1;
+}
+
+// @ 0x1004beb0 open 97% layout: everything but one branch agrees with `conv Init dead=3; frame align pad; reg first ecx; reg second eax; reg t546 ecx; reg t547 ecx` and layout 0,1,2,3,8,13,14,19,29,30,36,4,16,17,18,35,9,10,11,12,5,6,7,20,21,22,23,28,15,31,32,33,24,26,27,25/34: when the operand is no conversion (opcode not 0x514) the original goes through the reload of src that the other failures share, ours jumps past it (eax still holds src there). Forcing src, a barrier, __assume and other shapes of the loop do not change it
 Tuple *__fastcall OptTryBinPopCvt(Tuple *instr, Tuple *src, TupleType type, Tuple *parent)
 {
-    Tuple *s = instr->src;
-    if (!s)
-        return 0;
-    do {
+    for (Tuple *s = instr->src; s; s = s->next) {
         if (s == src)
             continue;
-        if (s->kind == 7) {
-            if (instr->opcode == 0x531) {
-                if ((instr->type.bits & 0x1f000) == 0x1000) {
-                    if (Tuple::FixIval(s->value, type) != s->value) {
-                        TupleType t;
-                        t.Init((TyBaseType)2, (unsigned short)(type.bits & 0xfff), (TyFEAlign)0);
-                        type = t;
-                    }
-                }
-            }
-            if (Tuple::FixIval(s->value, type) != s->value)
-                continue;
-            s->type = type;
-        } else if (s->opcode == 0x514) {
-            if (type.IsLessPreciseThan(s->src->type))
-                continue;
-            if (((type.bits & 0x1f000) == 0x1000) != ((s->src->type.bits & 0x1f000) == 0x1000))
-                continue;
+        if (s->kind == 7
+            || (s->opcode == 0x514 && !type.IsLessPreciseThan(s->src->type)
+                && SameSign(type, s->src->type))) {
             if (s->kind == 7) {
-                if (instr->opcode == 0x531) {
-                    if ((instr->type.bits & 0x1f000) == 0x1000) {
-                        if (Tuple::FixIval(s->value, type) != s->value) {
-                            TupleType t;
-                            t.Init((TyBaseType)2, (unsigned short)(type.bits & 0xfff), (TyFEAlign)0);
-                            type = t;
-                        }
-                    }
-                }
-                if (Tuple::FixIval(s->value, type) != s->value)
+                if (!PopCvtOfConstant(instr, s, type))
                     continue;
-                s->type = type;
             } else {
                 if (!(s->opcode == 0x514 && !type.IsLessPreciseThan(s->src->type)))
                     assert(g_1002a638, 0x914);
-                if (TupleType::EquivType(s->src->type, type)) {
+                Tuple *inner = s->src;
+                if (TupleType::EquivType(inner->type, type)) {
                     s = OptLiftSrc(s, instr);
                 } else {
                     s->type = type;
@@ -118,10 +128,10 @@ Tuple *__fastcall OptTryBinPopCvt(Tuple *instr, Tuple *src, TupleType type, Tupl
                     tagSYM *tmp = SymMakeTmpReg(type);
                     dst->sym = tmp;
                     dst->type = type;
-                    if (!tmp->base->field_10)
-                        tmp->field_18 = s;
-                    else
+                    if (tmp->base->field_10)
                         SymSetSyDef(tmp, s);
+                    else
+                        tmp->field_18 = s;
                     s = OptPushShortConvertWayDown(s, instr);
                 }
             }
@@ -132,14 +142,14 @@ Tuple *__fastcall OptTryBinPopCvt(Tuple *instr, Tuple *src, TupleType type, Tupl
         Tuple::UnlinkSrc(instr, s);
         Tuple::UnlinkSrc(instr, src);
         Tuple *t = Tuple::MakeTmpBinary(instr->opcode, instr->type, s, src, 0, 0);
-        if (!((1u << t->kind) & 0xffe)) {
+        if (!IsOneOf(t)) {
             Tuple::DetachInstrMemRefRegs(t);
             *(unsigned char *)&t->sym = 2;
         }
         Tuple::AppendSrc(instr, t);
         OptPopCvt(t, src, type, instr);
         return instr;
-    } while (s = s->next);
+    }
     return 0;
 }
 
@@ -155,6 +165,7 @@ struct VARIANT {
     union {
         unsigned long ulVal;
         __int64 llVal;
+        void *byref;                // a struct with a pointer is no buffer for /GS
     };
 };
 enum { VT_UI4 = 0x13 };
@@ -224,85 +235,92 @@ struct tagCILMETASCOPE {
     unsigned char field_30;         // 0x30: bit 0 set: the old metadata format, bit 1: refs defined
 };
 
-extern "C" const _GUID _IID_IMetaDataImport;
-extern "C" const _GUID _IID_IMetaDataImport2;
-extern "C" const _GUID _IID_IMetaDataEmit;
-extern "C" const _GUID _IID_IMetaDataEmit2;
-extern "C" const _GUID _IID_IMetaDataAssemblyImport;
-extern "C" const _GUID _MetaDataSetUpdate;
+extern "C" const _GUID IID_IMetaDataImport;
+extern "C" const _GUID IID_IMetaDataImport2;
+extern "C" const _GUID IID_IMetaDataEmit;
+extern "C" const _GUID IID_IMetaDataEmit2;
+extern "C" const _GUID IID_IMetaDataAssemblyImport;
+extern "C" const _GUID MetaDataSetUpdate;
 extern const unsigned short g_1001a7a4[];      // L"mscorlib"
 extern const unsigned short g_1001a7b8[];      // L"System.Runtime"
 extern const unsigned short *g_1001d4fc[3];    // the security transparent assemblies
 
-void __cdecl fatal(int code, ...);
+__declspec(noreturn) void __cdecl fatal(int code, ...);
 
-static __inline int WStrCmp(const unsigned short *a, const unsigned short *b)
+extern "C" int __cdecl wcscmp(const unsigned short *, const unsigned short *);
+#pragma intrinsic(wcscmp)
+
+// The assembly import; the original reads the member again at each use.
+static __forceinline IAssemblyImport *Assembly(tagCILMETASCOPE *scope)
 {
-    while (*a == *b) {
-        if (!*a)
-            return 0;
-        a++, b++;
-    }
-    return *a < *b ? -1 : 1;
+    IAssemblyImport *assembly = scope->assembly;
+    __assume(scope != 0);
+    return assembly;
 }
 
-// @ 0x1013e0b0 open 82% regalloc: path and the enum handle land in different slots and the inline name compare is not unrolled by two; schedule: the profile moves the retry and the fatal blocks out of line
+static __forceinline unsigned IsNewFormat(tagCILMETASCOPE *scope)
+{
+    unsigned char format = ~scope->field_30;
+    __assume(scope != 0);
+    unsigned bits = format;
+    return bits & 1;
+}
+
+// @ 0x1013e0b0 forced 0,3,6,7,9,10,11,12,21,22,23,24,35,25,26,27,28,29,30,31,32,33,36,34~,16,17,18,13,19,20,39,1/15,2,4,5,14,8,37,38; frame align pad; speed off; counts entry=1000 bi@97.0=0:0:0 fill; prio scope$GSCopy$1 first; reg scope$GSCopy$1 edi; prio t464 first; reg t464 esi; prio j 0; reg j ebx
 void __fastcall IMetaOpenScope(tagCILMETASCOPE *scope, char *path, unsigned flags)
 {
-    unsigned extra = (~scope->field_30) & 1;
+    unsigned extra = IsNewFormat(scope);
     VARIANT value;
     value.vt = VT_UI4;
     value.ulVal = 4;
-    if (g_103fa950->SetOption(_MetaDataSetUpdate, &value) < 0)
+    if (g_103fa950->SetOption(MetaDataSetUpdate, &value) < 0)
         fatal(0x161);
     long hr = g_103fa950->OpenScope((unsigned short *)path, flags, extra,
-                                    _IID_IMetaDataImport2, (void **)&scope->metadata);
+                                    IID_IMetaDataImport2, (void **)&scope->metadata);
     if (hr < 0) {
         hr = g_103fa950->OpenScope((unsigned short *)path, flags, extra,
-                                   _IID_IMetaDataImport, (void **)&scope->metadata);
+                                   IID_IMetaDataImport, (void **)&scope->metadata);
         if (hr < 0)
             fatal(0x161);
         g_103f9990 = 1;
         if (Ltcg.value)
             fatal(0x17f);
     }
-    hr = scope->metadata->QueryInterface(g_103f9990 ? _IID_IMetaDataEmit : _IID_IMetaDataEmit2,
-                                         (void **)&scope->emit);
+    if (g_103f9990)
+        hr = scope->metadata->QueryInterface(IID_IMetaDataEmit, (void **)&scope->emit);
+    else
+        hr = scope->metadata->QueryInterface(IID_IMetaDataEmit2, (void **)&scope->emit);
     if (hr < 0)
         fatal(0x161);
-    hr = scope->metadata->QueryInterface(_IID_IMetaDataAssemblyImport, (void **)&scope->assembly);
+    hr = scope->metadata->QueryInterface(IID_IMetaDataAssemblyImport, (void **)&scope->assembly);
     if (hr < 0)
         fatal(0x161);
-    for (unsigned i = 0; i < 0xc; i += 4) {
-        if (!scope->assembly)
+    for (unsigned i = 0; i < 3; i++) {
+        if (!Assembly(scope))
             continue;
         unsigned e = 0;
         unsigned n, tokens[4];
-        do {
-            hr = scope->assembly->EnumAssemblyRefs(&e, tokens, 4, &n);
-            if (hr < 0 || n == 0) {
-                if (e)
-                    scope->assembly->CloseEnum(e);
-                break;
-            }
+        while ((hr = Assembly(scope)->EnumAssemblyRefs(&e, tokens, 4, &n)) >= 0 && n != 0) {
             unsigned refFlags = 0;
             for (unsigned j = 0; j < n; j++) {
                 unsigned short name[0x20];
-                if (scope->assembly->GetAssemblyRefProps(tokens[j], 0, 0, name, 0x20, &refFlags,
+                if (Assembly(scope)->GetAssemblyRefProps(tokens[j], 0, 0, name, 0x20, &refFlags,
                                                          0, 0, 0, 0) < 0)
                     continue;
-                if (refFlags != 9 || WStrCmp(name, g_1001a7a4) != 0)
+                if (refFlags != 9 || wcscmp(name, g_1001a7a4) != 0)
                     continue;
-                unsigned found;
+                unsigned found = 0;
                 if (scope->metadata->FindAssemblyRef(tokens[j], g_1001a7b8, &found) < 0)
                     continue;
                 if (scope->metadata->DefineAssemblyRef(found, g_1001d4fc[i], 0, 0) == 0) {
-                    scope->assembly->CloseEnum(e);
                     scope->field_30 |= 2;
+                    Assembly(scope)->CloseEnum(e);
                     return;
                 }
             }
-        } while (1);
+        }
+        if (e)
+            Assembly(scope)->CloseEnum(e);
     }
 }
 
@@ -313,11 +331,10 @@ void __fastcall IMetaOpenScope(tagCILMETASCOPE *scope, char *path, unsigned flag
 
 // One entry of the intrinsic table (Intrin_attrs), 0x18 bytes.
 struct tagINTR_INFO {
-    unsigned attrs;                 // 0x00
-    unsigned field_4;               // 0x04
+    __int64 flags;                  // 0x00
     char rest[0x10];
 };
-extern tagINTR_INFO Intrin_attrs[];
+extern const tagINTR_INFO Intrin_attrs[];
 
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -328,85 +345,65 @@ struct tagGLOBALSTATE {
 };
 extern __declspec(thread) tagGLOBALSTATE *tls_850;
 
-// The attributes of an intrinsic, with the second word handed back.
-static __inline unsigned IntrinAttrs(unsigned n, unsigned *extra)
-{
-    tagINTR_INFO *info = &Intrin_attrs[n];
-    *extra = info->field_4;
-    return info->attrs;
-}
-
-// @ 0x101ad250 open 64% regalloc: the intrinsic classification is computed once and kept in ebx where the original reloads Intrin_attrs at each site; schedule: the FWvmSafe and TLS cases fold into one switch tree
+// @ 0x101ad250 forced 0,1,3,7,54,55,56,66/2,4,49,5,6,8,9,10~,12,13,14,15,16,17,18,19,20,21,22,48,23,24,52,53,25,26,27,28,29,30,31,32,33,34,35,36,37,43,38,39,40,41,42,44,45,46,47,50,11,51,57,58,59,60,61,62,63,64,65
 int __fastcall WvmGetUnsupportedIntrinsicFromMSIL(Tuple *t)
 {
     int result = 0;
-    unsigned n = t->intrinNum;
-    unsigned extra;
-    unsigned attrs = IntrinAttrs(n, &extra);
-    do {
-        if (DeferredDiagnosticPragma.value) {
-            if (FWvmSafe.value) {
-                attrs = IntrinAttrs(n, &extra);
-                if (!(attrs & 0x8000000)) {
-                    result = 0x40;
-                    break;
-                }
-            }
-            if (tls_850->field_398 & 1) {
-                attrs = IntrinAttrs(n, &extra);
-                if (!(attrs & 0x4000000)) {
-                    result = 0x40;
-                    break;
-                }
-            }
-            if (!(attrs & 0x10000000)) {
-                if (n >= 0xdc && (n <= 0xdd || n == 0x221))
+    __int64 flags;
+    if (DeferredDiagnosticPragma.value) {
+        if (FWvmSafe.value && !((flags = Intrin_attrs[t->intrinNum].flags) & 0x8000000)) {
+            result = 0x40;
+        } else if (tls_850->field_398 & 1) {
+            flags = Intrin_attrs[t->intrinNum].flags;
+            if (!(flags & 0x4000000))
+                result = 0x40;
+        } else {
+            int intrin = t->intrinNum;
+            flags = Intrin_attrs[intrin].flags;
+            if (!(flags & 0x10000000)) {
+                switch (intrin) {
+                case 0xdc: case 0xdd: case 0x221:
                     result = 0x100;
-                else
+                    break;
+                default:
                     result = 0x40;
+                    break;
+                }
+            }
+        }
+    } else {
+        int intrin = t->intrinNum;
+        flags = Intrin_attrs[intrin].flags;
+        if ((flags & 0x1c000000) || (flags & 0x4000000)) {
+            switch (intrin) {
+            case 0x10: case 0x17: case 0x60: case 0x64: case 0x68: case 0x6a:
+            case 0x6e: case 0x72: case 0x7e: case 0x80: case 0x82: case 0x84:
+            case 0x86: case 0x87: case 0x88: case 0x89: case 0x8a: case 0x8b:
+            case 0xa8: case 0xa9: case 0xaf: case 0xb0:
+            case 0xe0: case 0xe1: case 0xe6: case 0xe7: case 0xe8:
+            case 0x150: case 0x5fd: case 0xbb2:
+                if (FWvmSafe.value)
+                    result = 0x40;
+                break;
+            case 0xdc: case 0xdd: case 0x221:
+                if (!(tls_850->field_398 & 1))
+                    result = 0x100;
+                break;
+            case 0x610:
+                if (!(tls_850->field_398 & 1))
+                    result = 0x40;
+                break;
             }
         } else {
-            attrs = IntrinAttrs(n, &extra);
-            if ((attrs & 0x1c000000) || (attrs & 0x4000000)) {
-                switch (n) {
-                case 0x10: case 0x17: case 0x60: case 0x64: case 0x68: case 0x6a:
-                case 0x6e: case 0x72: case 0x7e: case 0x80: case 0x82: case 0x84:
-                case 0x86: case 0x87: case 0x88: case 0x89: case 0x8a: case 0x8b:
-                case 0xa8: case 0xa9: case 0xaf: case 0xb0:
-                case 0xe0: case 0xe1: case 0xe6: case 0xe7: case 0xe8:
-                case 0x150: case 0x221: case 0x5fd: case 0xbb2:
-                    if (FWvmSafe.value) {
-                        result = 0x40;
-                        break;
-                    }
-                    continue;
-                case 0xdc: case 0xdd:
-                    if (!(tls_850->field_398 & 1))
-                        result = 0x100;
-                    continue;
-                case 0x610:
-                    if (!(tls_850->field_398 & 1)) {
-                        result = 0x40;
-                        break;
-                    }
-                    continue;
-                }
-            } else {
-                result = 0x40;
-            }
+            result = 0x40;
         }
-        break;
-    } while (0);
-    if (attrs & 0x40000)
+    }
+    if (flags & 0x40000)
         result |= 0x800;
     if (!DeferredDiagnosticPragma.value) {
-        switch (attrs & 0xf) {
-        case 1: case 2: case 4:
+        __int64 kind = flags & 0xf;
+        if (kind == 1 || kind == 2 || kind == 4 || kind == 3)
             result |= 0x40;
-            break;
-        }
     }
     return result;
 }
-
-

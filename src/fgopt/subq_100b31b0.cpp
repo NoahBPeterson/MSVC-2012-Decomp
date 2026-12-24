@@ -2,7 +2,6 @@
 // becomes a goto or is deleted - and drops a goto whose target is the next label.
 // Shape from the 2005 reference source (c2/fgopt.c: FgSimpleFoldCmps); opcodes,
 // offsets and callees from the 17.00.61030 disassembly.
-// build: /Oy
 class Tuple;
 struct tagBLOCK;
 struct tagFUNC;
@@ -48,9 +47,10 @@ public:
     static int __fastcall HasBranchLabel(Tuple *t);
     static void __fastcall Remove(Tuple *t, int flags = 0);
     static void __fastcall Free(Tuple *t);
+    static void __fastcall RemoveFromCondSetterList(Tuple *t, Tuple *setter);
     static void __fastcall RemoveSrc(Tuple *t, Tuple *src);
     static Tuple *__fastcall FindOrMakeAnAdjacentLabel(Tuple *t);
-    static Tuple *__fastcall MakeBranch(unsigned opcode, unsigned char cc, Tuple *a, Tuple *b,
+    static Tuple *__fastcall MakeBranch(unsigned long opcode, unsigned char condition, Tuple *a, Tuple *b,
                                         Tuple *c, void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
     static void __fastcall InsertBefore(Tuple *where, Tuple *t);
 };
@@ -71,84 +71,114 @@ struct tagFUNC {
     int baseLine;                          // 0x48
 };
 
-extern __declspec(thread) int tls_index;
 extern __declspec(thread) int tls_1073c;    // PogoFlag
 extern __declspec(thread) int tls_10770;    // FPogoHasScaledInlinee
 extern __declspec(thread) int tls_dcb0;     // LineNumber
 extern __declspec(thread) int tls_dcbc;     // LineOffset
-void __fastcall RemoveFromCondSetterList(Tuple *t, Tuple *a);
 void __fastcall PogoTupCondToUncondBranch(Tuple *t, int flag);
-int __fastcall GoptIntCmpEval(__int64 a, __int64 b, int c, unsigned short d, unsigned char e);
-unsigned __fastcall MapOpcode(unsigned op);
+int __fastcall GoptIntCmpEval(__int64 a, __int64 b, int isSigned, unsigned type, unsigned char condition);
+unsigned long __fastcall MapOpcode(unsigned long op);
 
-#define K(t) ((t)->kind)
-#define NEXT(t) ((t)->next)
-#define PREV(t) ((t)->prev)
-#define SRC(t) ((t)->src)
-#define OPC(t) ((t)->opcode)
-#define LINE(t) ((t)->line)
+enum {
+    KIND_CONST = 0x07,
+    KIND_BRANCH = 0x11,
+    KIND_END = 0x1a,
+};
+
 #define IS_NONLOCAL(t) ((t)->flags & 8)
-#define IS_CBRANCH(t) ((t)->field_3c != 0)
 #define IS_INSTR(t) ((t)->flags & 1)
+#define SRC(t) ((t)->src)
+// A conditional jump: one with condition setters, the generic conditional branch, or one of the machine's (the jmp forms
+// inside that opcode range excluded).
+#define IS_CBRANCH_OP(op)                                                                       \
+    ((op) == 0x54d || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f &&          \
+                       (op) != 0x6ae && (op) != 0x6af))
+#define IS_CBRANCH(t) ((t)->field_3c || IS_CBRANCH_OP((t)->opcode))
 
-// @ 0x100b31b0 open 82% layout: profile block order (hot/cold split, extra jmps) and regalloc; the and esp,-8 frame comes from an align(8) local, frame 0x1c vs 0x14
+// The first instruction at t or after it (or the end of the list's block), or none.
+static __forceinline Tuple *SkipToInstr(Tuple *t)
+{
+    while (t) {
+        if (IS_INSTR(t) || t->kind == KIND_END)
+            return t;
+        t = t->next;
+    }
+    return 0;
+}
+
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+static __forceinline __int64 IconValue(Tuple *t)
+{
+    __int64 value = t->icon_value;
+    __assume(t != 0);
+    return value;
+}
+
+static __forceinline unsigned BaseType(Tuple *t)
+{
+    unsigned type = (unsigned short)t->bits;
+    __assume(t != 0);
+    return type & 0xfff;
+}
+
+// @ 0x100b31b0 forced 0,1,2,3,4,5,6,7,11,12,13,14,15,16,27,28,25,26,10,17,8,9,18,19,20,30,32,33,34,29,45,38,41,24,31/21,22,23,42,43,44,46,47,35,36,37,39,40; frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; counts entry=100000 fill; speed off; cse L35#5 off; reg _line$1 edx; reg _target$1 esi; recalc _target$1 off; spill _end$1#2; reg s610 ecx; reg t519 edx; reg __tls_index$1 ecx; reg __tls_index$1#1 eax; reg __tls_array$1 edx; reg __tls_array$1#1 ecx
 void __fastcall FgSimpleFoldCmps(tagFUNC *f)
 {
     Tuple *end = f->blocks->last->end;
-    Tuple *t = NEXT(f->blocks->first->first);
     Tuple *next;
 
-    for (; t != end; t = next) {
-        next = NEXT(t);
-        if (K(t) != 0x11)
+    for (Tuple *t = f->blocks->first->first->next; t != end; t = next) {
+        next = t->next;
+        if (t->kind != KIND_BRANCH)
             continue;
         if (IS_NONLOCAL(t))
             continue;
-        tls_dcbc = LINE(t);
-        if (LINE(t) != 0)
-            tls_dcb0 = f->baseLine + LINE(t);
+        tls_dcbc = t->line;
+        unsigned short line = t->line;
+        if (line != 0)
+            tls_dcb0 = f->baseLine + line;
         if (!IS_CBRANCH(t)) {
-            unsigned long op = OPC(t);
-            if (op == 0x54d ||
-                (op > 0x5bb && op < 0x71d && op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af))
-                continue;
             if (!Tuple::HasBranchLabel(t))
                 continue;
-            Tuple *s = t->next;
-            while (s && !IS_INSTR(s) && s->kind != 0x1a)
-                s = s->next;
-            if (t->target->field_24->field_37 == s) {
+            Tuple *target = t->target->field_24->field_37;
+            if (target == SkipToInstr(t->next)) {
                 t->prev->next = t->next;
                 t->next->prev = t->prev;
                 Tuple::Free(t);
+                next = next->prev;
             }
-            next = PREV(next);
         } else {
             Tuple *cmp = t->field_30->field_4->field_24->field_18;
-            Tuple *ops = (Tuple *)cmp->src;
-            if (OPC(cmp) == 0x53d && K(ops) == 7 && (unsigned char)NEXT(ops)->kind == 7 &&
-                (tls_1073c != 2 || t->field_28 == 0 ||
-                 (((unsigned short *)t->field_28)[0xb] & 0x1000) == 0)) {
-                __declspec(align(8)) int taken = GoptIntCmpEval(ops->icon_value, NEXT(ops)->icon_value,
-                                           (cmp->bits & 0x1f000) == 0x1000, cmp->bits & 0xfff,
-                                           t->condition & 0x1f);
-                if (tls_1073c)
-                    PogoTupCondToUncondBranch(t, taken);
-                RemoveFromCondSetterList(t, cmp);
-                Tuple::Remove(cmp, 0);
-                if (!taken) {
-                    Tuple::Remove(t, 0);
-                    next = PREV(next);
-                } else {
-                    if (tls_1073c == 2 && tls_10770) {
-                        Tuple *g = Tuple::MakeBranch(0x54d, 0, Tuple::FindOrMakeAnAdjacentLabel(t),
-                                                     0, 0, Tuple::InsertBefore, t);
-                        g->flags &= ~8;
-                    }
-                    OPC(t) = MapOpcode(0x547);
-                    Tuple::RemoveSrc(t, NEXT(SRC(t)));
-                    t->condition &= 0xe0;
+            if (cmp->opcode != 0x53d)
+                continue;
+            Tuple *ops = SRC(cmp);
+            if (ops->kind != KIND_CONST || KindOf(ops->next) != KIND_CONST)
+                continue;
+            if (tls_1073c == 2 && t->field_28 != 0 && (((unsigned short *)t->field_28)[0xb] & 0x1000) != 0)
+                continue;
+            int taken = GoptIntCmpEval(ops->icon_value, IconValue(ops->next), (cmp->bits & 0x1f000) == 0x1000,
+                                       BaseType(cmp), t->condition & 0x1f);
+            if (tls_1073c)
+                PogoTupCondToUncondBranch(t, taken);
+            Tuple::RemoveFromCondSetterList(t, cmp);
+            Tuple::Remove(cmp);
+            if (!taken) {
+                Tuple::Remove(t);
+            } else {
+                if (tls_1073c == 2 && tls_10770) {
+                    Tuple *g = Tuple::MakeBranch(0x54d, 0, Tuple::FindOrMakeAnAdjacentLabel(t),
+                                                 0, 0, Tuple::InsertBefore, t);
+                    g->flags &= ~8;
                 }
+                t->opcode = MapOpcode(0x547);
+                Tuple::RemoveSrc(t, SRC(t)->next);
+                t->condition &= 0xe0;
             }
         }
     }

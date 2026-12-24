@@ -1,0 +1,2 @@
+# ?CgBottomUpOrder@@YIXH@Z (src/cg/savant_b220.cpp), for its marker: guessed counts of the helper it has in line.
+counts ?CallsUnplaced@@YIHPAUtagCALLGRAPHNODE@@@Z entry=1000 fill @1=1 @2=9 @5=2 @6=3 @17=0 @18=1

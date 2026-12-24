@@ -5,6 +5,7 @@
 100d6bc0  open  86% regalloc: /Ot recovers the 0x34 frame, but the backward tuple cursor and sparse allocation paths still spill differently
 100db9a0  open  93% schedule: the 0x18 frame and block cursor match but the symbol resets are reordered and the unused fifth argument is pushed as zero
 100dbb80  open  90% regalloc: branches, calls and tests agree; the original spills one value more and has 4 bytes of padding, and keeps two copies of the GdfSetAliasSymsLive call and of the end of replaceMemRefReg where ours shares them
+1014c640  open  91% regalloc: the source agrees; a guessed profile (`counts`) with the padded frame brings the block order and most registers
 1016e980  open  89% regalloc: frame size matches but the alias cursor takes esi instead of ebx and the allocation path is laid out differently
 10179400  open  68% frame: /Ot keeps both expanded pool walks but shares TLS loads and uses a smaller frame without the eight-byte realignment
 1017cb20  open  97% regalloc: the 0x14 frame matches but the TLS base takes esi and the first merge cursor spills in a different slot
