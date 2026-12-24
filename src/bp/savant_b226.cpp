@@ -1,5 +1,6 @@
 // Functions of bp.obj, sehgenw.obj and ptinl.obj. The instruction list and the
 // thread state are declared here as each function reads them.
+#include "accessors.h"
 
 class TupleType {
 public:
@@ -15,6 +16,7 @@ struct tagFUNC;
 struct tagBLOCKLIST;
 struct tagBV;
 struct tagSEHINFO;
+struct tagEXCEPTINFO;
 struct casenode_st;
 struct tagPROBEINFO;
 
@@ -228,9 +230,9 @@ int __fastcall ComEHState();
 int __fastcall ComEHStatePush();
 tagSEHINFO *__fastcall TCFenclosingSEHTry();
 tagSEHINFO *__fastcall TCFenclosingSEHTryOrHandler();
-tagSEHINFO *__fastcall TCFgetCatch();
+tagEXCEPTINFO *__fastcall TCFgetCatch();
 void __fastcall TCFpushSEH(tagSEHINFO *);
-void __fastcall TCFpushCatch(tagSEHINFO *);
+void __fastcall TCFpushCatch(tagEXCEPTINFO *);
 tagSYMBOL *__fastcall newlabel();
 unsigned long __fastcall MapOpcode(unsigned long);
 
@@ -243,16 +245,19 @@ static __forceinline CommonState *EhPop()
     return p;
 }
 
+// Read through an accessor: the original loads the list head once and then copies it to a second register.
+CHECKED_READ(field_129a4)
+
 // Closes the innermost __try or catch: its record goes to the list of closed ones.
 static __forceinline void TCFpop()
 {
-    tagSEHINFO *outer = tls_0.field_129a4->outer;
-    tls_0.field_129a4->outer = tls_0.field_129a8;
+    tagSEHINFO *outer = Read_field_129a4(&tls_0)->outer;
+    Read_field_129a4(&tls_0)->outer = tls_0.field_129a8;
     tls_0.field_129a8 = tls_0.field_129a4;
     tls_0.field_129a4 = outer;
 }
 
-// @ 0x10183b80 open 96% regalloc: frame align pad gives the frame; left are one copy (`mov ecx, eax`) of the list head in each TCFpop, which about 30 spellings (accessors, references, volatile, barrier) and copyprop off do not give, and the block order (the found branch and case 0x56d are cold)
+// @ 0x10183b80 forced 0,1,2,3,27,28,51,29,31,50,4,5,6,26,30,32,33,45,46,43,44,49,47,48,52/7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,34,35,36,37,38,39,40,41,42; frame align pad; reg t802 ecx; reg t808 ecx; reg t813 ecx; reg _found$1 eax; reg _depth$1 ecx
 void __fastcall ComEhRecalcStates(tagFUNC *func)
 {
     tls_0.field_1298c = 0;
@@ -300,7 +305,7 @@ void __fastcall ComEhRecalcStates(tagFUNC *func)
             break;
         }
         case 0x57e:
-            TCFpushCatch((tagSEHINFO *)t->field_3c);
+            TCFpushCatch((tagEXCEPTINFO *)t->field_3c);
             break;
         case 0x589:
             TCFpop();

@@ -1,0 +1,14 @@
+# GdfKillSym (0x10179400, src/globdf/killsym.cpp), for its marker's `lines`: the counts of the helpers it has in line.
+# None of the counts of this function are measured: the ones that c2scope tools/c2count.py measures in the original do not
+# give its registers. They are solved by a search: the odds of the branches were varied, from the measured ones and from
+# random ones, until the original's registers came out (with the marker's seven prio lines), and scaled so that they add up
+# at every block. So they are one set of counts that fits, not the profile of the original build.
+counts ?IgnoreBase@@YI_NPAUtagSYM@@@Z entry=1000 fill @1=61138 @2=38861 @5=16 @6=38845 @9=38839 @10=6
+counts ??$GetOrAddNode@$0A@@@YIPAUtagSBV@@PAUtagBV@@I@Z entry=1000 fill @1=2525 @2=1685 @3=6077 @4=94672 @5=4210 @6=92147 @9=70 @10=92077
+counts ??$AllocateNode@$0A@@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1000 fill @5=701 @6=7971 @21=698 @22=357 @23=3 @24=698
+counts ??$ClearBit@$0A@@@YIXPAUtagBV@@I@Z entry=1000 fill @1=3053 @2=622366 @3=4127 @4=96622 @5=625419 @6=93569 @9=936 @10=92633 @13=86285 @14=6348
+counts ??$FreeNode@$0A@@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=1000 fill @1=138 @2=1 @3=3827 @4=2521 @5=2383 @6=139 @9=3965 @10=2383 @17=339 @18=6009
+counts ??$GetOrAddNode@$00@@YIPAUtagSBV@@PAUtagBV@@I@Z entry=1000 fill @1=42812 @2=18383 @3=17 @4=100732 @5=61195 @6=57920 @9=12 @10=57908
+counts ??$AllocateNode@$00@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1000 fill @5=224 @6=42617 @21=223 @22=14 @23=1 @24=223
+counts ??$ClearBit@$00@@YIXPAUtagBV@@I@Z entry=1000 fill @1=1609 @2=495477 @3=27875 @4=72874 @5=497086 @6=71265 @9=10 @10=71255 @13=11898 @14=59357
+counts ??$FreeNode@$00@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=1000 fill @1=17391 @2=12 @3=8598 @4=50759 @5=33368 @6=17403 @9=25989 @10=33368 @17=59171 @18=186

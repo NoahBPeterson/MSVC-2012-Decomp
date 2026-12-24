@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10076bf0  -  13% partial: skeleton only (block/tuple walk, per-opcode dispatch, a few PpSsa* calls); the hundreds of peephole cases and the jump-table dispatch are not reconstructed 13%

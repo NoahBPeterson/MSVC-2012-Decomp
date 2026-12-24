@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-100eefd0  -  62% partial: only the first intrinsic cases are transcribed from the listing; the rest are generic patterns

@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x10131dc0 open 98% layout: two things are left. SkipPadding: the original adds -0xf0 to the byte and then that to the cursor, this build adds -0xf0 to the cursor; an assertion on the difference gives `sub eax, 0xf0` instead. The profile: with counts entry=1000 bi@5.0=0:0:0 fill, speed off, visitor in edi, record in ebx and layout 0,1,2,3,4,7,24,25,26,27,29,30,31,35,12,17,18,23,13,14,8,15,19,21,22,9,10,11,32,33,34,5,28,16,20/6 every other instruction is the original's, but the arm for one method goes to the cold section, because the filled counts give the default of a small switch no executions. With counts entry=1000 fill alone the first difference is SkipPadding. Some 40 spellings of it (int, unsigned and pointer differences, assertions, barriers) do not give it; swap 0..79 and every flow site forced off do not change it
+// @ 0x10131dc0 forced 0,1,2,3,5,6,7,8,9,11,12,13,17,28,29,30,31,32,19,20,22,24,25,18,26,27,14,15,16,33,10,21,23/4
 // TypeSystem::WalkFieldList<TIDependencyVisitor> from typeSysBuild.obj: walks the
 // subrecords of a CodeView field list, skipping the ones that carry no type index
 // and handing every type-bearing record to the dependency walker.
@@ -17,14 +17,25 @@ public:
     const char *start;
     const char *end;
     const char *cursor;
-    __forceinline int IsAtEndOfFile() { return cursor >= end; }
+    __forceinline bool IsAtEndOfFile()
+    {   // two returns: written as one, the test of the loop in WalkFieldList is copied to its end
+        if (cursor >= end)
+            return true;
+        return false;
+    }
     void SkipString();
     __forceinline void SkipPadding()
     {
         if (!IsAtEndOfFile()) {
             unsigned char leaf = *cursor;
-            if (leaf >= 0xf0 && leaf <= 0xff)
-                cursor += leaf - 0xf0;
+            if (leaf >= 0xf0 && leaf <= 0xff) {
+                // leaf - 0xf0 in two steps with assertions between: written at once, the build takes 0xf0 from the cursor
+                int length = leaf - 0x100;
+                __assume(cursor != 0);
+                length += 0x10;
+                __assume(cursor != 0);
+                cursor += length;
+            }
         }
     }
     unsigned __int64 ReadUnsigned();
@@ -121,6 +132,7 @@ void WalkFieldList(const lfFieldList *list, int size, TRP *trp, _Visitor &visito
             continue;
         }
         int leaf = record->leaf;
+        unsigned access;
         if (leaf > 0x150e) { // records that end in a name
             switch (leaf) {
             case 0x150f: // method
@@ -131,8 +143,9 @@ void WalkFieldList(const lfFieldList *list, int size, TRP *trp, _Visitor &visito
                 reader.cursor += 8 + strlen(reader.cursor + 8) + 1;
                 break;
             default: // one method
+                access = ((const lfEasy *)reader.cursor)->attrs;
                 reader.cursor += 8;
-                switch ((record->attrs >> 2) & 7) { // introducing virtual: a table offset
+                switch ((access >> 2) & 7) { // introducing virtual: a table offset
                 case 4:
                 case 6:
                     reader.cursor += 4;

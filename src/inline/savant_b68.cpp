@@ -1,7 +1,6 @@
-// inline.obj / fg.obj / fgopt.obj functions of 17.00.61030, reconstructed from the disassembly:
-//   BuildArgMap          pair a call's actual arguments with the callee's formal parameters
-//   FgCrossJumpRemove    merge two branch targets whose blocks are interchangeable
-// Declarations are local: only what each function reads is declared, at the offsets the code shows.
+// BuildArgMap of inline.obj (17.00.61030), reconstructed from the disassembly: pair a call's actual arguments with the
+// callee's formal parameters.
+// Declarations are local: only what the function reads is declared, at the offsets the code shows.
 
 #include <string.h>
 #include <new>
@@ -207,14 +206,16 @@ tagGRAPHNODE *__fastcall GrAllocNode(tagGRAPH *graph);
 int __fastcall EhFirstCatch(Tuple *t);
 void __fastcall PogoFgSplitBlock(tagBLOCK *a, tagBLOCK *b, Tuple *t);
 
-// Is the operand a register or variable (kind 1 or 2)? The mask is kept in a local and
-// returned by value: that is what keeps the original's `and eax, 6`.
+// Is the operand a register or variable (kind 1 or 2)? The mask is changed in place and returned by value: that keeps
+// the original's `and eax, 6`, and a local for it would take a stack slot of its own.
 static __forceinline int MaskKind(const Tuple *t, unsigned mask)
 {
-    int bit = (1 << t->kind) & mask;
-    if (!bit)
+    unsigned char k = t->kind;
+    __assume(t != 0);
+    mask &= 1 << k;
+    if (!mask)
         return 0;
-    return bit;
+    return mask;
 }
 
 static __forceinline int IsValue(const Tuple *t)
@@ -289,7 +290,7 @@ static __forceinline int KilledAsTree(Tuple *definition, Tuple *end)
     return TreeKilledBetween(definition, definition, end);
 }
 
-// @ 0x100b9e10 open 94% regalloc: head and last start at 0 only in the arm without field_4; the original keeps func, param and arg in memory with a frame of 0x18, ours has 0x1c, one slot more; with `reg _def$1 ebx`, `reg _n$1 edi`, `reg _param$1 esi`, `reg _head$1#3 ecx`, `spill _last$1` and seven more forced 37 differences are left (43 before the change), mostly slot numbers, block order and the first arm's copy, which we keep in edi
+// @ 0x100b9e10 forced 0,2,3,54,55,66,67,69,70,71,73,74,75,4,5,6,8,11,15,16,17,20,21,22,24,25,26,27,28,29,30,31,32,53,56,57,58,59,60,61,62,72,33,48,50,51,52,63,64,65,7,76,23~,18,19~,34,35,49,68,1/9,10,12,13,14,36,37,38,39,40,41,42,43,44,45,46,47; slot _func$1 -20; slot _arg$2 -16; slot _param$1 -12; slot _root$1 -24; slot _last$1 -8; reg _def$1#1 ebx; reg _root$1#1 eax; reg _n$1 edi; reg _kept$1 ecx; prio _head$1 104; reg _head$1#1 edx; reg s1647#1 edx; reg _k$1#7 dl; reg t1370#1 ecx; reg t1369#1 ecx; reg t1401 edx; reg _sym$1#1 ecx; reg _sym$1#6 eax; reg _sym$1#7 ecx; reg _sym$1#8 eax
 tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
 {
     tagARGMAP *head;
@@ -297,26 +298,27 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
     Tuple *arg;
 
     if (func->field_4) {
-        head = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
-        head->field_4 = DefinitionOf(call->src->next);
-        head->field_c = Tuple::Copy(head->field_4->src, MEMPOOL_ZERO);
-        head->field_c->prev = 0;
-        head->field_8 = SSGetBESym(func->field_4);
-        head->field_8->field_34 = head;
-        head->field_8->base->field_1c = (int)func;
-        last = head;
+        tagARGMAP *map = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
+        map->field_4 = DefinitionOf(call->src->next);
+        map->field_c = Tuple::Copy(map->field_4->src, MEMPOOL_ZERO);
+        map->field_c->prev = 0;
+        map->field_8 = SSGetBESym(func->field_4);
+        map->field_8->field_34 = map;
+        map->field_8->base->field_1c = (int)func;
         arg = call->src->next;
+        last = head = map;
     } else {
         head = 0;
         last = 0;
         arg = call->src;
     }
 
-    Tuple *param = callee->field_2c;
-    for (arg = arg->next; arg; param = param->next, arg = arg->next) {
+    arg = arg->next;
+    for (Tuple *param = callee->field_2c; arg; param = param->next, arg = arg->next) {
         if (!HasDefinition(arg))
             break;
-        if (DefinitionOf(arg)->opcode != 0x50d && DefinitionOf(arg)->opcode != 0x524)
+        Tuple *source = DefinitionOf(arg);
+        if (source->opcode != 0x50d && source->opcode != 0x524)
             break;
 
         tagARGMAP *map = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
@@ -354,15 +356,15 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
             if (HasDefinition(value)) {
                 Tuple *source = DefinitionOf(value);
                 if (source->opcode == 0x553 && IntrinsicOf(source) == 0xde) {
-                    Tuple *x;
+                    Tuple *root;                     // FindUse needs a place for its result, too: one slot in the original
                     Tuple *use = call;
                     do {
-                        use = Tuple::FindUse(use, &x);
+                        use = Tuple::FindUse(use, &root);
                     } while (use->kind != 0xe);
                     Tuple *result = use->dst;
                     if (result) {
                         if (HasDefinition(result)) {
-                            Tuple *root = SduTreeRoot(use);
+                            root = SduTreeRoot(use);
                             SduHoistTuple(use);
                             if (root->kind == 0x11) {
                                 if (root->src->next) {
@@ -404,137 +406,12 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
                 map->field_c->prev = 0;
             }
         }
-        if (last)
-            last->next = map;
+        tagARGMAP *before = last;
+        last = map;
+        if (before)
+            before->next = map;
         else
             head = map;
-        last = map;
     }
     return head;
-}
-
-static __forceinline bool SameReg(const Tuple *a, const Tuple *b)
-{
-    __assume(b != 0);
-    return a->reg == b->reg;
-}
-
-// One of the three vector types, or a vector class of at most 16 bytes.
-static __forceinline bool IsVectorType(const TupleType &type, unsigned base)
-{
-    return TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c)
-        || TupleType::EquivType(type, g_103e7368)
-        || (base == 0xc && type.Size() <= 0x10)
-        || (base == 0xd && type.Size() <= 0x10)
-        || (base == 0xe && type.Size() <= 0x10);
-}
-
-// @ 0x100b58e0 open 92% regalloc: the original keeps _otherDefs$1 and _use$1 in memory: `spill` with `prio first` for both, `reg _flags$1 ecx` and the padding take most differences away (about 20 are left after a search); left: `independent` is tested in ecx where we compare memory, and ecx is copied to edx after Unlink(other): `build: ltcg` with the body of Unlink in the file gives that copy when these lines are forced, but does not raise the figure
-Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
-{
-    int independent = 1;
-    Tuple *instr = Tuple::FindPrevLabelOrInstrBB(t);
-    if (!Tuple::HasBranchLabel(t))
-        return 0;
-    Tuple *target = ((BranchInfo68 *)t->src)->field_24->target;
-    Tuple *other = Tuple::FindPrevLabelOrInstrBB(target);
-    if (!instr || !other)
-        return 0;
-    if (instr->kind != 0xc || other->kind != 0xc)
-        return 0;
-    if (!instr->dst || !instr->src || !other->dst || !other->src)
-        return 0;
-    if (instr->dst->kind == 0xb || other->dst->kind == 0xb)
-        return 0;
-    if (instr->opcode == 0x51b || other->opcode == 0x51b)
-        return 0;
-    if (!Tuple::AreSameFinalLeaf(instr->dst, other->dst))
-        return 0;
-    unsigned base = instr->type.BaseType();
-    if (base == 5)
-        return 0;
-    unsigned otherBase = other->type.BaseType();
-    if (otherBase == 5)
-        return 0;
-    if (IsVectorType(instr->type, base))
-        return 0;
-    if (IsVectorType(other->type, otherBase))
-        return 0;
-
-    Tuple *dst = instr->dst;
-    if (instr->dst->kind == 6 || KindOf(instr->src) == 6) {
-        independent = 0;
-        if (KindOf(other->dst) == 6 || KindOf(other->src) == 6)
-            return 0;
-    }
-
-    Tuple *label = Tuple::FindPrevLabelOrInstrBB(other);
-    if (!label || label->kind != 0x1a)
-        return 0;
-    if (t != Tuple::FindPrevLabelOrInstrBB(label))
-        return 0;
-    Tuple *branch = Tuple::FindPrevLabelOrInstrBB(instr);
-    if (!branch || branch->kind != 0x11 || !branch->field_3c)
-        return 0;
-    if (!Tuple::HasBranchLabel(branch))
-        return 0;
-    if (((BranchInfo68 *)branch->src)->field_24->target != label)
-        return 0;
-    if (tls_0.pogoMode == 2 && tls_0.field_dd08) {
-        if (PogoBiasedBranch(branch, 0x3c))
-            return 0;
-    }
-    Tuple *src = branch->src;
-
-    if (independent) {
-        for (Tuple *use = src; use; use = use->next)
-            for (Tuple *def = dst; def; def = def->next)
-                if (ItfPartialInterf(use, def))
-                    independent = 0;
-    }
-    if (!independent) {
-        if (src) {
-            Tuple *otherDefs = other->dst;
-            for (; src; src = src->next)
-                for (Tuple *otherDef = otherDefs; otherDef; otherDef = otherDef->next)
-                    if (ItfPartialInterf(src, otherDef))
-                        return 0;
-        }
-    }
-    if (independent) {
-        if (dst) {
-            Tuple *otherUses = other->src;
-            for (; dst; dst = dst->next)
-                for (Tuple *otherUse = otherUses; otherUse; otherUse = otherUse->next)
-                    if (ItfPartialInterf(dst, otherUse))
-                        return 0;
-        }
-        Tuple::RemoveBranch(t);
-        Tuple::Unlink(instr);
-        Tuple::InsertBefore(branch, instr);
-        Tuple::InvertCBranch(branch);
-    } else {
-        // `r = r op r` with a flags result that nobody defined does not read its operand.
-        Tuple *flags;
-        if (!(instr->opcode == 0x2b5 && dst->kind == 1 && instr->src->kind == 1
-              && KindOf(NextOf(instr->src)) == 1 && SameReg(dst, instr->src)
-              && SameReg(instr->src, NextOf(instr->src)))
-            || ((flags = dst->next)->kind == 1 && flags->reg && flags->sym->kind == 3
-                && flags->sym->definition)) {
-            for (Tuple *def2 = other->dst; def2; def2 = def2->next)
-                for (Tuple *use2 = instr->src; use2; use2 = use2->next)
-                    if (ItfPartialInterf(def2, use2))
-                        return 0;
-        }
-        for (Tuple *p = label->src; p; p = p->next)
-            if (p != branch)
-                return 0;
-        Tuple::RemoveBranch(t);
-        Tuple::Unlink(other);
-        Tuple::InsertBefore(branch, other);
-        Tuple::Unlink(instr);
-        Tuple::InsertAfter(branch, instr);
-    }
-    Tuple::ReplaceBranchTarget(branch, target, 0);
-    return target;
 }

@@ -1,30 +1,40 @@
 // LurClassifyReduction: classify a reduction by its allowable unroll amounts.
 
-#include "lur.h"
+#include "decls.h"
 
-int __fastcall LurDetermineReductionUnrollAmount(tagLOOP *loop, __int64 a, __int64 b, __int64 c, int *out, int *v, int *w, int *x);
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+int __fastcall LurDetermineReductionUnrollAmount(tagLOOP *loop, __int64 a, __int64 b, int *x, int *y, int *z,
+                                                 int *variable);
 void __fastcall LurReplaceShiftsByRotates(tagLOOP *loop);
-void __fastcall LurCacheUnrollInfo(tagLOOP *loop, ...);
 
-// layout: the three calls and the comparison of the unroll amount with the supplied values are complete, but the
-// build keeps the four out-parameters on the stack in a different order and does not emit the original's `and
-// [ebp-8],0` initialisation first; the two success epilogues are also shared.
-// @ 0x101a0170 open layout: the out-parameter order and shared success epilogues differ
+// @ 0x101a0170 forced 0,1,2,3,4,5,13,14,15,6,7,12,9,8,10,11; counts entry=1000 fill @9=999 @10=1 @13=1 @14=0; speed off; reg _tag$1 eax
 int __fastcall LurClassifyReduction(tagLOOP *loop, __int64 a, __int64 b, __int64 c)
 {
-    int v = 0, w = 0, x = 0, y = 0;
-    int amount = LurDetermineReductionUnrollAmount(loop, a, b, c, &v, &w, &x, &y);
+    int x, y, z;
+    int variable = 0;
+    int amount = LurDetermineReductionUnrollAmount(loop, a, c, &x, &y, &z, &variable);
+
     LurReplaceShiftsByRotates(loop);
-    if (amount > 0) {
-        if (amount == (int)a && (int)b == (int)c)
-            return 1;
-        if ((a | b | c) == 0)
-            return 1;
-        return 0;
-    }
+    int whole;                      // the count when the loop is unrolled completely, else 0
+    if (amount > 0 && amount == c)
+        whole = amount;
+    else
+        whole = variable;
     if (amount < 2) {
-        LurCacheUnrollInfo(loop, amount, a, b, c, v, w, x, y, 0, 0, 0, 0, 20);
+        LurCacheUnrollInfo(loop, (lurClassTag)20, whole, amount, c, a, b, x, y, z);
         return 0;
     }
-    return 0;
+    if (amount == 0 && a == 0)
+        return 0;
+    lurClassTag tag;
+    if (whole) {
+        _ReadWriteBarrier();        // keeps the branch: without it c2 computes 1 or 4 with neg/sbb/and/add
+        tag = (lurClassTag)1;
+    } else {
+        tag = (lurClassTag)4;
+    }
+    LurCacheUnrollInfo(loop, tag, whole, amount, c, a, b, x, y, z);
+    return 1;
 }

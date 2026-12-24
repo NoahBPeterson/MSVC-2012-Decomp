@@ -1,0 +1,20 @@
+# ItfCSERefineInfo (src/interf/itfcserefineinfo.cpp): the counts of the function and its five in-line helpers. The profile is a guess, not measured.
+counts ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z entry=1000 fill @1=999 @2=1 @17=1 @18=40 @25=1 @26=50 @29=2 @30=3 @33=3 @34=8 @37=3 @38=7 @45=99 @46=1 @57=1 @58=9 switch@L25=31:60,3:40,5:12,default:1 @69=1 @70=20 @77=1 @78=20 @89=1 @90=20 @101=1 @102=20 @109=1 @110=9 @113=1 @114=9 L56#2=1/20 L56#3=1/2
+counts ?GetBinaryVal@@YIIHII@Z entry=1000 fill @5=1 @6=10 @13=3 @14=1 @21=7 @22=3 @29=3 @30=1 @37=2 @38=1 @45=3 @46=6 @53=99 @54=1 @61=2 @62=1
+counts ?GetUnaryVal@@YIIHI@Z entry=1000 fill @5=1 @6=10 @13=6 @14=1 @21=8 @22=2
+counts ?SetSymValue@@YIXPAUtagSYM@@I@Z entry=1000 fill @1=1 @2=9 @9=1 @10=9 @21=19 @22=1
+counts ?ClearDestInfo@@YIXPAUCTuple@@@Z entry=1000 fill @9=1 @10=3 @13=1 @14=2 @17=13 @18=1 @21=1 @22=99 @29=9 @30=1 @37=20 @38=1
+counts ?ClearSymValues@@YIXXZ entry=1000 fill @3=2 @4=1 @5=3 @6=1
+cse ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z L23#3 off
+reg ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z s1554 ecx
+reg ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z t1424 eax
+swap ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z 381
+swap ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z 383
+swap ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z 385
+swap ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z 387
+swap ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z 389
+swap ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z 408
+swap ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z 410
+swap ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z 412
+swap ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z 418
+prio ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z s542 last

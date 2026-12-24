@@ -22,14 +22,22 @@ template<typename T, typename V> void WalkDependenciesOfMemberFunctionRecord(T *
 template<typename T, typename V> void WalkDependenciesOfFunctionArgumentList(T *, V &);
 template<typename T, typename V> void WalkDependenciesOfPointerRecord(T *, V &);
 
-// @ 0x10130b30 open 93% layout: only the order of two tests differs (the original tests 0x1400 before 0x1205, by its profile) and the block order; its `jne` to WalkDependenciesOfMemberFunctionRecord is a conditional tail jump, which the check refuses. One body for each of 0x1504..0x1511 gives the root 0x1503 and the table without a range check.
+// The assertion on the reference makes c2 compute the address before it pushes the flags, as the original does
+// everywhere but for the union's field list.
+template<typename V> __forceinline void VisitField(unsigned long &type, V &v, TIDependencyFlags flags)
+{
+    __assume(&type != 0);
+    v.VisitTI(type, flags);
+}
+
+// @ 0x10130b30 forced 0,1,2,3,10,11,12,7,8,9,4,5,6,13,14,20,15,16,17,18,19/21,22,23,24,25,26; speed off; counts entry=1000 v@1=12:30,14:60,16:30,20:75,22:25,24:4,26:4,28:2,30:5,32:121,34:120,36:20,38:20,40:484 fill
 template<typename T, typename V>
 void WalkDependenciesOfTypeRecord(T *p, V &v)
 {
     switch (p->leaf) {
     case 0x1001:
     case 0x1205:
-        v.VisitTI(((lfTypeAt2 *)p)->type, FLAG_0);
+        VisitField(((lfTypeAt2 *)p)->type, v, FLAG_0);
         break;
     case 0x1002:
         WalkDependenciesOfPointerRecord((lfPointer *)p, v);
@@ -44,7 +52,7 @@ void WalkDependenciesOfTypeRecord(T *p, V &v)
         WalkDependenciesOfFunctionArgumentList((lfArgList *)p, v);
         break;
     case 0x1400:
-        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_2);
+        VisitField(((lfTypeAt4 *)p)->type, v, FLAG_2);
         break;
     case 0x1401:
     case 0x1402:
@@ -66,19 +74,19 @@ void WalkDependenciesOfTypeRecord(T *p, V &v)
         WalkDependenciesOfEnumRecord((lfEnum *)p, v);
         break;
     case 0x150d:
-        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_0);
+        VisitField(((lfTypeAt4 *)p)->type, v, FLAG_0);
         break;
     case 0x150e:
-        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_0);
+        VisitField(((lfTypeAt4 *)p)->type, v, FLAG_0);
         break;
     case 0x1409:
-        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_1);
+        VisitField(((lfTypeAt4 *)p)->type, v, FLAG_1);
         break;
     case 0x150f:
-        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_1);
+        VisitField(((lfTypeAt4 *)p)->type, v, FLAG_1);
         break;
     case 0x1510:
-        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_1);
+        VisitField(((lfTypeAt4 *)p)->type, v, FLAG_1);
         break;
     case 0x1511:
         ((lfTypeAt4 *)p)->type = 0;

@@ -1,0 +1,7 @@
+# Tuple::CmpLeafs (src/tuple/subq_100a2480.cpp): how often each branch of its inlined helpers is taken. The counts of the
+# type test's first branches were measured in the original while it compiled ordinary C++. The branches behind them
+# (vectors, base types 6 and 7) hardly ran there; since the original keeps them out of its cold part, they got counts
+# chosen by hand that are high enough for that. The function's own counts in the marker are the measured ones, but for the
+# share of kind 2 in the switch and a few rare sides. All are 100 times what was measured or chosen.
+counts ?IsCompatibleWith@TupleType@@QBEHV1@@Z entry=100000 fill @1=5282800 @2=69448200 @13=22100 @14=5260700 @25=5100000 @26=120000 @41=10000 @42=100000 @57=10000 @58=40000 @77=12000 @78=10200 @85=10100 @86=100 @97=6000 @98=6100 @105=100 @106=6000 @113=5900 @114=100 @121=100 @122=6100 @129=3000 @130=3100
+counts ?IsVector@@YI_NABVTupleType@@@Z entry=100000 fill @5=100 @6=10900 @13=100 @14=10800 @21=100 @22=10700 @29=6700 @30=4000 @37=2500 @38=1500 @45=6200 @46=2000 @53=1200 @54=800 @61=4700 @62=2300 @69=1300 @70=1000

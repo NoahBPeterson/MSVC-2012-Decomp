@@ -83,7 +83,11 @@ static __forceinline int IsBranch(Tuple *t)
                && t->opcode != 0x6ae && t->opcode != 0x6af);
 }
 
-// @ 0x101cfb10 open 94% regalloc: with decode's 1st, WvmMdPrintInstr's 2nd and LiMdPrintValidInstr's 3rd argument dead (conv), `frame align pad`, `counts entry=0 bi@17.0=0:0:0 fill` (the decode loop then keeps its test at the top), `speed off`, `reg _offset$GSCopy$1 eax`, `reg _last$1 ebx`, `reg k0 ecx`, `headmerge L16#1 off` and `reg t458 ebx`, three things and the block order are left: the original stores last from edx at the start (ours from ebx, the /GS copy of t), zeroes ecx once more at the loop's end (ours jumps back to the `xor` in front of the loop), and loads last into edx before the isWvm test, ours after it. Tried: a cursor of its own, the loop in a helper, last set after the declaration or before buffer, 96 register choices for the pieces of last, spill, recalc and prio lines for the 0, other counts, every flow line off
+// Is t listed as one with the instruction after it? (Opcode_dope 0x100; that these are prefixes is a guess.) The test
+// has to be a helper: written in the loop's condition, the compiler copies it to the loop's end.
+static __forceinline int IsPrefix(Tuple *t) { return (Opcode_dope[t->opcode] & 0x100) != 0; }
+
+// @ 0x101cfb10 forced conv ?decode@@YIHPAUtagFUNC@@PAVTuple@@PADJHPAUtagSYMBOL@@PAUDATABUF@@@Z dead=0; conv ?WvmMdPrintInstr@@YIHPAVTuple@@PAJ@Z dead=1; conv ?LiMdPrintValidInstr@@YIHPAVTuple@@0PAD@Z dead=2; frame align pad
 Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
 {
     char buffer[0x40];
@@ -96,24 +100,26 @@ Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
     }
     int length = 0;
     if (State()->module->listing) {
-        while (!State()->isWvm && (Opcode_dope[last->opcode] & 0x100)) {
-            length += Decode(f, last, buffer, offset, length);
-            last = last->next;
+        if (!State()->isWvm) {
+            while (IsPrefix(last)) {
+                length += Decode(f, last, buffer, offset, length);
+                last = last->next;
+            }
         }
         length += Decode(f, last, buffer, offset, length);
-        if (State()->module->bytes)
+        if (State()->module->bytes) {
             State()->functions->bytes(*offset, length, buffer);
-        LiSetColumn(0x18);
+            LiSetColumn(0x18);
+        }
         *offset += length;
     } else {
         LiSetColumn(8);
     }
-    if (State()->isWvm) {
+    if (State()->isWvm)
         WvmMdPrintInstr(t, offset);
-        State()->functions->text(t, buffer, length);
-    } else if (!LiMdPrintValidInstr(t, last, buffer)) {
+    else if (!LiMdPrintValidInstr(t, last, buffer))
         return last;
-    }
+    State()->functions->text(t, buffer, length);
     NewLine();
     if (State()->listLevel == 2 && IsBranch(t)) {
         BranchCounts *counts = t->counts;

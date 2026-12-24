@@ -157,7 +157,7 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
         sym->key = key;
 }
 
-// @ 0x10121000 open 95% regalloc: with frame align on, sym in ebx, old in edi, entry in esi, hash in edi, counts entry=1000 fill, speed off and the unread arguments of ModFormatSsrTypeInfo and get_import_helper dropped, what is left is the first IsStringClass, which the original keeps in al (the second one is in memory; ours the other way round, and the operands in the other order give the names the other way round too), some registers (sym->name and old->name in strcmp) and the block order
+// @ 0x10121000 open 96% regalloc: with frame align on, sym in ebx, old in edi, entry in esi, hash in edi, counts entry=1000 fill, speed off and the unread arguments of ModFormatSsrTypeInfo and get_import_helper dropped, what is left is the first IsStringClass, which the original keeps in al (the second one is in memory; ours the other way round, and the operands in the other order give the names the other way round too), some registers (sym->name and old->name in strcmp) and the block order. Without forcing, frame align also stays (the frame size, 0x22c, matches)
 tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
 {
     unsigned short newType[128];
@@ -204,8 +204,11 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
                 if (newAlign != oldAlign && !isString) {
                     tagMOD *oldModule = old->module;
                     tagMOD *newModule = sym->module;
+                    // Locals of 8 bytes: they give the original's frame size.
+                    __int64 newBytes = 1i64 << newAlign;
+                    __int64 oldBytes = 1i64 << oldAlign;
                     warning(1, 0x2e6, und_namew(sym, 1), newModule->name, oldModule->name,
-                            (unsigned)(1i64 << newAlign), (unsigned)(1i64 << oldAlign));
+                            (unsigned)newBytes, (unsigned)oldBytes);
                 }
                 if (newSize != oldSize) {
                     if (((TypeOf(sym) == 6 && TypeOf(old) == TypeOf(sym)) || !TypeOf(sym) || !TypeOf(old))

@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1007d490  open  74% regalloc: every call and path is there. With prio map, node, record first; reg map edi, node esi, record ebx; spill size; conv ParsePackLength dead=2,3 and Init dead=3 most blocks agree; left are the scratch registers, edi holding both the kind and the thread block, the hoisted movzx of the first byte and the block order
 10128b50  open  7%

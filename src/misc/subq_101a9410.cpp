@@ -86,7 +86,7 @@ static __forceinline unsigned char GetCondition(Tuple *t)
     return t->opcode == OPSETCC ? t->setCondition : t->condition;
 }
 
-// @ 0x101a9410 open 95% layout: with speed off; corder copy < leaf < other < result < intrinsic; cse L11#3 off; conv Remove dead=1; counts entry=100 fill L11#1=0/1 L11#2=0/1 L11#3=1/0 bi@137.0=0:0:0 only the first case jump differs: c2 makes jne plus a jmp-only block of it, and with order 0,8,9,10,5,6,11,12,13,1,7/2,3,4,14..55 the je is the 6-byte form (+4 bytes). With L40#2=1/9 instead the je is right, but the 0x6af test moves to the front of the opcode tests
+// @ 0x101a9410 forced speed off; corder copy < leaf < other < result < intrinsic; cse L11#3 off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; counts entry=100 v@1=1:100 bi@149.0=0:0:1 @5=0 @6=0 @13=0 @14=0 @21=0 @22=0 @29=0 @30=0 @37=0 @38=0 @41=0 @42=0 @49=0 @50=0 @57=0 @58=0 @69=0 @70=0 @73=0 @74=0 @77=0 @78=0 @81=0 @82=0 @85=0 @86=0 @93=0 @94=0 @101=0 @102=0 @109=0 @110=0 @113=0 @114=0 @121=0 @122=0 @129=0 @130=0 @133=0 @134=0 @137=0 @138=0 @141=0 @142=0 @145=0 @146=0 @149=0 @150=0 @157=0 @158=0 @161=0 @162=0 @169=0 @170=0 @205=0 @206=0
 int MscLockXorPeep(tagFUNC *, tagBLOCK *, Tuple *t, Tuple **out)
 {
     int intrinsic;

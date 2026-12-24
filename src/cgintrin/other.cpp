@@ -243,7 +243,7 @@ static __forceinline unsigned char AlignmentOf(const TupleType &type)
     return (unsigned char)(log + 1);
 }
 
-// @ 0x1024c160 open 93% regalloc: the original keeps element in ebx and spills argType, loading it into eax for each use; with about ten registers and that spill forced, what is left is argType in esi here (type is loaded back into esi after it). With element * elementSize for position its 0 is stored after the test of count, as in the original, but fewer instructions agree without forcing
+// @ 0x1024c160 open 95% regalloc: reading arg->type at each use instead of a TupleType argType local gave 93% -> 95% (argType as a hoisted variable, a const copy, or a late-declared one stay at 93%). The original keeps element in ebx and t in edi, with position and a spilled argType (one copy, loaded into eax for each use) in memory; with about ten registers and that spill forced, what is left is argType in esi here (type is loaded back into esi after it). With element * elementSize for position its 0 is stored after the test of count, as in the original, but fewer instructions agree without forcing
 // Builds a vector from its elements in a stack slot: the constant ones at once, the others by a store each.
 void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple **const args)
 {
@@ -291,9 +291,8 @@ void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple *
         if (!reversed)
             offset = type.Size() - position - elementSize;
         Tuple *arg = args[element];
-        TupleType argType = arg->type;
-        Tuple::MakeUnary(LoMoveOpcode(argType), argType,
-                         Tuple::MakeSym(0x4fc, argType, SymMakeEquiv(slot->sym, argType, elementSize, offset)), arg,
+        Tuple::MakeUnary(LoMoveOpcode(arg->type), arg->type,
+                         Tuple::MakeSym(0x4fc, arg->type, SymMakeEquiv(slot->sym, arg->type, elementSize, offset)), arg,
                          Tuple::InsertBefore, t);
     }
     t->opcode = MapOpcode(LoMoveOpcode(type));

@@ -42,6 +42,7 @@ msil/intrinsic.cpp  ?MSILLoadToken@@YIPAVTuple@@PAV1@00@Z  101feed0  frame align
 msil/msilloadvirtfunc.cpp  ?MSILLoadVirtFunc@@YIPAVTuple@@PAV1@00@Z  101fef60  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad; reg s29 ecx
 msil/intrinsic.cpp  ?MSILLocAlloc@@YIPAVTuple@@PAV1@0@Z  101ff020  frame align pad
 msil/branch_s025.cpp  ?MSILLoweredBranch@@YIPAVTuple@@KPAV1@0IPAUtagLABELOFFSETLIST@@@Z  101ff120  frame align pad
+msil/loweredcall_b333.cpp  ?MSILLoweredCall@@YIPAVTuple@@KPAUtagCILMETASCOPE@@PAV1@1PAUtagFUNC@@@Z  101ff160  conv ?EnterCallSignature@Tuple@@SIPAUtagCALLSIGNATURE@@EHUtagCALLSIGNATURETYPE@@PAU3@@Z params; frame align pad+untrained
 msil/helpers.cpp  ?MSILLoweredUnary@@YIPAVTuple@@KPAV1@0H@Z  101ff4a0  frame align pad
 msil/msilmakerefany.cpp  ?MSILMakeRefAny@@YIPAVTuple@@PAV1@00@Z  101ff4d0  conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad
 msil/helpers.cpp  ?MSILMakeSsrFromToken@@YIPAUtagSYMBOL@@PAUtagCILMETASCOPE@@K@Z  101ff580  frame align pad

@@ -78,10 +78,11 @@ static __forceinline bool IsTwoWay(Tuple *t) { return IsConditional(t) && t->opc
 // the region through its last block or its loops.
 // The original goes from the first case straight into the middle of the loop, past the test for the end, and has no
 // `known`: that is a jump in the source, which this project does not write. With one the entry and the constant that
-// stays on the x87 stack are the original's, and registers and one loop's block order are left.
-// @ 0x1020c430 open 98% other: the loop is entered in the middle. Counting the first block in front of the loop with the same inline function leaves two copies of that code (1948 to 2006 bytes, not merged), and other places for the test of `known` still test it at run time: c2 does not follow the constant
+// stays on the x87 stack are the original's; the note says what is left then.
+// @ 0x1020c430 open 98% other: only the entry into the middle of the loop is wrong: with a jump there (tried outside src, not allowed here) 41 lines differ, 18 with the padding forced as well: the registers of `entered` (first case) and `number`, two instruction orders and a frame 4 bytes too large. The flow graph has a loop with two entries, which loops and ifs cannot give without a flag or a second copy of the code, and no flag can work: the pass that sends a jump past a test it knows (GoptConstantFoldCompareBlk) leaves out jumps from outside a loop to a test in it, and jumps back; in a small file the same flag goes away in front of straight code and stays at the top of a loop (int, bool, switch, pointer; block set before the first if or after it: 1796 to 1805 bytes); a copy of the count in front of the loop is not merged (1948 to 2006 bytes)
 void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
 {
+    tagARC *taken, *notTaken;                           // shared by the three places that ask for them, as the frame shows
     int exits;
     int limit;
     __int64 remaining, count;
@@ -114,15 +115,17 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
         exits = 0;
         for (tagBLOCK *block = first; block != boundary; block = block->next) {
             if (IsTwoWay(block->last->prev)) {
-                tagARC *taken, *notTaken;
                 FgTakenNotTaken(block, &taken, &notTaken);
                 if (taken->to->number > limit)
                     exits++;
             }
         }
         Tuple *branch = boundary->last->prev;
-        if (IsTwoWay(branch) && branch->probe->notTaken)
-            exits++;
+        if (IsTwoWay(branch)) {
+            tagPROBEINFO *probe = branch->probe;
+            if (probe->notTaken)
+                exits++;
+        }
         if (!exits)
             remaining = 0;
         else
@@ -173,7 +176,6 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
         }
         Tuple *branch = block->last->prev;
         if (Read_opcode(branch) == OP_JUMP_IF) {
-            tagARC *taken, *notTaken;
             if (block->succs && !block->succs->nextSucc) {
                 notTaken = block->succs;
             } else {
@@ -185,7 +187,6 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
             notTaken->counted = 1;
         } else if (IsConditional(branch)) {
             tagPROBEINFO *probe = branch->probe;
-            tagARC *taken, *notTaken;
             FgTakenNotTaken(block, &taken, &notTaken);
             if (taken->to->number > limit) {
                 if (--exits == 0) {

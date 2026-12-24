@@ -1,8 +1,7 @@
-// @ 0x10062620 open 92% other: this body differs from what the original does. The original passes the definition of the base's symbol (sym->def) as BuildAddr's second argument, not t; its first loop only looks for a leaf of kind 3 with opcode 0x4fd and size 8 while t's opcode is not 0x510, makes the 0x510 load and leaves the loop; the second folds dst (ReplaceDst) and src (ReplaceSrc) when opcode is 0x4fe and field_2c is 0, then src->next the same way, reads src->next again after BuildAddr, and marks the symbols of the rest. Written so, with t in esi and the leaves in edi, and the thread block in ebx, f in edi, 0xfff in edx forced (t and the four leaf variables prio first), only the copy of the symbol before each BuildAddr (mov ecx, eax after the test of sym->def) and the block order are left, but the plain build scores 88%. No second read of the symbol, cast, inline parameter, __assume or copyprop off keeps that copy
 // AddrModes: address-mode formation over a function's tuple stream. A first forward
-// pass clears the address marks of register operands and folds memory leaves whose
-// base is defined; a second backward pass follows the definitions of every memory
-// operand and hands them to BuildAddr.
+// pass loads an 8-byte memory operand of 0x4fd into a temporary and clears the address
+// marks of register results; a second backward pass hands every address whose base has
+// a definition to BuildAddr and marks the symbols of the remaining operands.
 
 // build: /O2
 #include "accessors.h"
@@ -10,6 +9,7 @@ CHECKED_READ(kind)
 CHECKED_READ(sym)
 CHECKED_READ(def)
 CHECKED_READ(src)
+CHECKED_READ(base)
 CHECKED_READ(dst)
 CHECKED_READ(line)
 
@@ -140,15 +140,13 @@ static __forceinline int Is4ByteOp(TupleType type)
     return mask;
 }
 
-// Tries to fold a memory leaf into the address.
-static __forceinline void TryBuild(Tuple *t, Tuple *leaf, Tuple *(__fastcall *replace)(Tuple *, Tuple *, Tuple *))
-{
-    if (leaf->field_2c != 0)
-        return;
-    Tuple *def = leaf->base;
-    if (def && IsReg(Read_kind(def)) && Read_sym(def)->def)
-        BuildAddr(t, t, leaf, leaf->offset, replace);
-}
+// An address (0x4fe) without an indirect symbol, and whether its base is a register with a definition. Macros, so
+// each test reads the leaf's base again.
+#define IS_PLAIN_ADDRESS(leaf) ((leaf)->opcode == 0x4fe && (leaf)->field_2c == 0)
+#define HAS_BASE_DEF(leaf) \
+    (Read_base(leaf) && IsReg(Read_kind(Read_base(leaf))) && Read_def(Read_sym(Read_base(leaf))))
+#define BUILD_FROM_BASE(t, leaf, replace) \
+    BuildAddr(t, Read_def(Read_sym(Read_base(leaf))), leaf, (leaf)->offset, replace)
 
 // The line of the instruction being rewritten, for the error message.
 static __forceinline void SetLine(tagFUNC *f, Tuple *t)
@@ -158,10 +156,10 @@ static __forceinline void SetLine(tagFUNC *f, Tuple *t)
         tls_0.field_dcb0 = f->field_48 + Read_line(t);
 }
 
+// @ 0x10062620 forced 0,2,4,5,6,7,8,9,13,14,18,19,20,21,22,23,24,25,26,27,28,34,35,36,37,38,39,40,46,56,57,58,60,47,53,55~,54,41,42,43,44,45,29,30,31,32,33,10,11,12,15,16,17,59,48,49,50,51,52/1,3; reg _leaf$1 edi; reg _leaf$4 edi; reg t832 eax; reg t836 eax; reg _f$1 edi; reg t815 esi; prio s969 first; prio s979 first; reg t844 ecx
 void __fastcall AddrModes(tagFUNC *f)
 {
     Tuple *leaf;
-    Tuple *def;
     Tuple *t;
 
     if ((tls_0.module->flags_398 & 0x78000000) && tls_0.field_b950)
@@ -177,24 +175,15 @@ void __fastcall AddrModes(tagFUNC *f)
         if (t->opcode == 0x50d || t->opcode == 0x524)
             continue;
         for (leaf = t->src; leaf; leaf = leaf->next) {
-            if (Read_kind(leaf) != 3)
-                continue;
-            if (leaf->field_2c == 0) {
-                def = leaf->base;
-                if (def && IsReg(Read_kind(def)) && Read_sym(def)->def)
-                    BuildAddr(t, t, leaf, leaf->offset, Tuple::ReplaceDst);
-            } else if (Is4ByteOp(t->type) && (t->type.size & 0xfff) >= 4 &&
-                       Read_kind(leaf) == 1) {
-                BuildAddr(t, t, 0, 0, 0);
-            }
-            if (leaf->opcode == 0x510 || (leaf->opcode == 0x4fd && (leaf->type.size & 0xfff) == 8)) {
+            if (leaf->kind == 3 && t->opcode != 0x510 && leaf->opcode == 0x4fd && (leaf->type.size & 0xfff) == 8) {
                 SetLine(f, t);
                 Tuple *tmp = Tuple::MakeTmpUnary(0x510, g_103fa5ac, leaf, Tuple::InsertBefore, t);
                 Tuple::ReplaceSrc(t, leaf, tmp->dst);
+                break;
             }
         }
-        if (t->dst && Read_kind(t->dst) == 1)
-            Read_sym(t->dst)->field_44 = 0;
+        if (t->dst && t->dst->kind == 1)
+            t->dst->sym->field_44 = 0;
     }
 
     for (t = f->fg->last->lastTuple; t; t = t->prev) {
@@ -204,32 +193,29 @@ void __fastcall AddrModes(tagFUNC *f)
 
         leaf = t->dst;
         if (leaf) {
-            if (leaf->opcode == 0x4fe) {
-                for (; leaf; leaf = leaf->next) {
-                    if (leaf->leafFlags & 0x80)
-                        Read_sym(leaf)->field_44 = 1;
-                    else
-                        TryBuild(t, leaf, Tuple::ReplaceSrc);
-                }
-            } else if (Is4ByteOp(t->type) && (t->type.size & 0xfff) >= 4 &&
-                       Read_kind(leaf) == 1) {
+            if (IS_PLAIN_ADDRESS(leaf)) {
+                if (HAS_BASE_DEF(leaf))
+                    BUILD_FROM_BASE(t, leaf, Tuple::ReplaceDst);
+            } else if (Is4ByteOp(t->type) && (t->type.size & 0xfff) >= 4 && leaf->kind == 1) {
                 BuildAddr(t, t, 0, 0, 0);
             }
         }
 
         leaf = t->src;
         if (leaf) {
-            if (leaf->opcode == 0x4fe) {
-                TryBuild(t, leaf, Tuple::ReplaceSrc);
-            } else {
-                for (leaf = t->src->next; leaf; leaf = leaf->next) {
-                    if (leaf->opcode != 0x4fe) {
-                        if (leaf->leafFlags & 0x80)
-                            Read_sym(leaf)->field_44 = 1;
-                        continue;
-                    }
-                    TryBuild(t, leaf, Tuple::ReplaceSrc);
+            if (IS_PLAIN_ADDRESS(leaf) && HAS_BASE_DEF(leaf))
+                BUILD_FROM_BASE(t, leaf, Tuple::ReplaceSrc);
+            leaf = t->src->next;
+            if (leaf) {
+                if (IS_PLAIN_ADDRESS(leaf) && HAS_BASE_DEF(leaf)) {
+                    BUILD_FROM_BASE(t, leaf, Tuple::ReplaceSrc);
+                    leaf = t->src->next;
                 }
+                do {
+                    if (leaf->leafFlags & 0x80)
+                        leaf->sym->field_44 = 1;
+                    leaf = leaf->next;
+                } while (leaf);
             }
         }
     }

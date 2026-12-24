@@ -132,7 +132,9 @@ extern __declspec(thread) ThreadState tls_0;
 
 // The same state seen from offset 8, as some of the code does.
 struct ThreadState8 {
-    char pad_8[0x113f4 - 8];
+    char pad_8[0x5c0];
+    tagBV *freeVectors[47];         // 0x5c8
+    char pad_684[0x113f4 - 0x684];
     tagSYM *registers;              // 0x113f4
     char pad_113f8[0x11ccc - 0x113f8];
     tagBV *trackedRegs;             // 0x11ccc
@@ -363,7 +365,7 @@ unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvCopy(tagBV *, tagBV *);
 void SbvOr(tagBV *, tagBV *);
 unsigned char SbvCmp(tagBV *, tagBV *);
-int __fastcall ItfIsOnlyStackSymPas(unsigned long);
+int __fastcall ItfIsOnlyStackSymPas(unsigned);
 int __fastcall ItfPartialInterf(Tuple *, Tuple *);
 int __fastcall PpSsaIsTrackedIndir(Tuple *);
 int __fastcall PpSsaDeadStoreWriteToSameMemCanUnkill(Tuple *);
@@ -381,8 +383,8 @@ static __forceinline tagBV *SbvCreate(tagMEMPOOL pool)
 
 static __forceinline void InlineSbvCopy(tagBV *dst, tagBV *src)
 {
-    tagSBV *s = src->head;
     tagSBV *p = dst->head;
+    tagSBV *s = src->head;
     tagSBV *prev = p;
     while (s) {
         if (p) {
@@ -436,7 +438,28 @@ static __forceinline void InlineSbvSetBit(tagBV *bv, unsigned long bit)
     SbvGetOrAddNode(bv, bit)->bits |= BIT_masks[bit & 63];
 }
 
+// The state as a pointer that cannot be null: the original adds the offset of
+// the member before it adds the base.
+static __forceinline ThreadState8 *State8()
+{
+    ThreadState8 *s = &tls_8;
+    __assume(s != 0);
+    return s;
+}
+
 static __forceinline void InlineSbvFree(tagBV *bv)
+{
+    if (bv) {
+        SbvFreeList(bv);
+        int pool = bv->pool;
+        bv->nextFree = State8()->freeVectors[pool];
+        State8()->freeVectors[pool] = bv;
+    }
+}
+
+// The same; in the last of three in a row the original reaches the lists
+// through the state itself.
+static __forceinline void InlineSbvFreeLast(tagBV *bv)
 {
     if (bv) {
         SbvFreeList(bv);
@@ -458,10 +481,15 @@ static __forceinline bool Covers(Tuple *a, Tuple *b)
 {
     int startA = StartOffset(a);
     int startB = StartOffset(b);
-    return startA <= startB && startA + Size(a) >= startB + Size(b);
+    if (startA > startB)
+        return false;
+    int endA = startA + Size(a);
+    return endA >= startB + Size(b);
 }
 
-// The original reads both of these from memory at each use.
+// The original reads both of these from memory again after each compare. The
+// plain reads in SameIndirSymbol, next to these, put its instructions in the
+// original's order.
 static __forceinline unsigned FirstPas(ThreadState *p) { return *(volatile unsigned *)&p->firstIndirPas; }
 static __forceinline IndirPas *Pas(ThreadState *p) { return *(IndirPas *volatile *)&p->indirPas; }
 static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
@@ -473,9 +501,7 @@ static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
     ThreadState *state = &tls_0;
     if (pasA < FirstPas(state) || pasB < FirstPas(state))
         return false;
-    pasB -= FirstPas(state);
-    pasA -= FirstPas(state);
-    if (Pas(state)[pasA].symbol == Pas(state)[pasB].symbol)
+    if (Pas(state)[pasA - state->firstIndirPas].symbol == state->indirPas[pasB - state->firstIndirPas].symbol)
         return true;
     return false;
 }
@@ -483,7 +509,7 @@ static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
 // Remove the stores of the list that nothing reads before the memory is
 // written again: a backward data flow over the blocks, one bit per store.
 // Returns whether it removed any.
-// @ 0x100dd320 open 91% layout: whole body, for speed; the original has the two operand scans, SbvAlloc's callers and the unkill test at the end, and other registers for the block and list cursors (prio _first$1 87, prio _list$1 94 and prio _node$1 last help a little)
+// @ 0x100dd320 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,76,62,63,64,65,66,67,71,72,73,74,75~,68,69,70,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,96,95,97,98,99,100/101,102; lines docs/forced/100dd320.txt
 int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
 {
     tagTUPLIST *entry;
@@ -524,7 +550,7 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
                 }
             }
             for (Tuple *op = t->src; op; op = op->next) {
-                if (op->kind == KIND_INDIR || op->kind == KIND_SYM || op->kind == KIND_PAS) {
+                if (op->kind == KIND_INDIR || op->kind == KIND_PAS || op->kind == KIND_SYM) {
                     unsigned i = 0;
                     for (tagTUPLIST *e = list; e; e = e->next, ++i) {
                         Tuple *store = e->tuple->dst;
@@ -545,12 +571,11 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
             if (edge) {
                 int first = 1;
                 for (; edge; edge = edge->next) {
-                    tagBV *in = liveIn[edge->block->number];
                     if (first) {
-                        SbvCopy(live, in);
+                        SbvCopy(live, liveIn[edge->block->number]);
                         first = 0;
                     } else {
-                        SbvOr(live, in);
+                        SbvOr(live, liveIn[edge->block->number]);
                     }
                 }
             } else {
@@ -578,14 +603,14 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
         tagTUPLIST *next = list->next;
         list->next = tls_0.freeTuples;
         tls_0.freeTuples = list;
-        list = next;
         ++bit;
+        list = next;
     }
 
     for (unsigned n = 0; n < Read_blocks(&tls_0); ++n) {
         InlineSbvFree(liveIn[n]);
         InlineSbvFree(used[n]);
-        InlineSbvFree(liveOut[n]);
+        InlineSbvFreeLast(liveOut[n]);
     }
     SbvFree(live);
     SbvFree(atExit);

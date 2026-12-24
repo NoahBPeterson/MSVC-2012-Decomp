@@ -1,6 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100675b0  open  86% regalloc: the original keeps the source's kind in a byte on the stack, dst in edi, src in esi and 0xfff and 0x10 in stack slots; the tails of the repeated tests are merged differently and the profile moves a third of the function to the cold section
-10073630  open  -
+10073630  open  90% regalloc: whole body. The original is made for size although it has a profile: with the measured counts, `speed off`, `frame align pad` and `conv PpSsaTupDominatesIndir dead=2`, 8 minutes of search over registers and priorities halve the difference and leave about 180 lines: registers, stack slots, block order. Not explained: the symbol of a leaf is compared in memory (cmp [edx+2ch], 0) in the first two uses of SameAddress but not in the third, and the size word of the store stays in a register across the calls (a local gives that, but the rest gets worse; so does EquivType in the file)
 100816e0  open  91% regalloc: a better source under forcing scores 89% unforced, so it is only described here
-10081c60  open  74% regalloc: a/b and as/bs swapped, no frame/spill for ar, layout differs (profiled cold blocks)
-101a38f0  open  other: the opcode decision tree and its profile-cold blocks are not reproduced byte-exactly

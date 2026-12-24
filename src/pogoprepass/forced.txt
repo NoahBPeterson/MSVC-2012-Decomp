@@ -22,3 +22,4 @@ pogoprepass/readfg.cpp  ?PogoPrepReadFG@@YIPAUtagFLOWGRAPH@@XZ  10219be0  frame 
 pogoprepass/datasets.cpp  ?PogoPrepReadValueCounts@@YIHPAUtagFLOWGRAPH@@@Z  1021a000  0,1,2,3,4,5,7,8,9,11,12,13,14,10,15,6,16,17,18; frame align pad; counts entry=0 bi@41.0=0:0:0 bi@49.0=0:0:0 fill; speed off; reg _recorded$1 ecx; cse L2#5 off
 pogoprepass/pogoprepstaticinfo.cpp  ?PogoPrepStaticInfo@@YIXPAUtagCALLGRAPHNODE@@PAUtagFLOWGRAPH@@@Z  1021a0f0  frame align on
 pogoprepass/datasets.cpp  ?PogoPrepUpdateDynInst@@YIXPAUtagCALLGRAPHNODE@@0PAUtagPOGODATASET@@@Z  1021a320  frame align pad
+pogoprepass/updateprofile.cpp  ?PogoPrepUpdateProfile@@YIXXZ  1021a3b0  frame align pad; swap 193; spill k0#21

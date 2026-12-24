@@ -1,7 +1,10 @@
 // Float (base type 5) detection over the expression tree.
 #include "fleet/tuple_s084.h"
 #include "accessors.h"
+CHECKED_READ(kind)
 CHECKED_READ(line)
+CHECKED_READ(next)
+CHECKED_READ(src)
 
 bool __fastcall SduHasFloat(Tuple *);
 
@@ -58,10 +61,16 @@ static __forceinline int KindMask(unsigned char kind)
         return 0;
     return mask;
 }
-// An operand that is defined by an expression tree (a SpecInfo with a tuple).
-#define IS_TREE_LEAF(s) (KindMask((s)->kind) && ((SpecInfo *)(s)->field_24)->tuple)
+// The same node as SpecInfo without the volatile, which SduUnnestTrees does not need.
+struct TreeInfo {
+    char field_0[0x18];
+    Tuple *tuple;                       // 0x18
+};
+// The expression tree that defines an operand, and whether the operand has one.
+#define TREE_OF(s) (((TreeInfo *)(s)->field_24)->tuple)
+#define IS_TREE_LEAF(s) (KindMask((s)->kind) && TREE_OF(s))
 
-// @ 0x101e4860 open 96% regalloc: src is in ebx and info in eax in the original; with reg _info$1 eax; reg _src$1 ebx forced only the two stores of inTree differ: the original sets eax to 0 or 1 and shares one mov [ebp-8], eax, this build stores the constants. A volatile inTree stored once from a local gives that store, but then func is reloaded once at the end of the loop, not in three blocks. Forcing, spilling or reordering inTree, a profile and a flag setter do not give it
+// @ 0x101e4860 exact
 void __fastcall SduUnnestTrees(tagFUNC *func)
 {
     int depth = 0;
@@ -84,18 +93,11 @@ void __fastcall SduUnnestTrees(tagFUNC *func)
             }
             if (!defines && t->opcode != 0x4f6) {
                 if (inTree) {
-                    if (t->kind == 0x11) {
-                        // The second source: the value stored.
-                        Tuple *src = t->src;
-                        // volatile: the original tests the link in memory and then loads it.
-                        if (*(Tuple *volatile *)&src->next) {
-                            Tuple *value = src->next;
-                            if (KindMask(value->kind)) {
-                                SpecInfo *info = (SpecInfo *)value->field_24;
-                                if (info->tuple)
-                                    SduMoveExpr(info->tuple);
-                            }
-                        }
+                    // The checked reads here are needed for the bytes: they keep the second source (the value
+                    // stored) from becoming one variable, so its link is tested in memory and then loaded.
+                    if (Read_kind(t) == 0x11) {
+                        if (Read_src(t)->next && IS_TREE_LEAF(t->src->next))
+                            SduMoveExpr(TREE_OF(Read_next(t->src)));
                     } else {
                         SduMoveExpr(t);
                     }

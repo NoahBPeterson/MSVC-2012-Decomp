@@ -25,6 +25,14 @@ static __forceinline int KindIn(Tuple *t, int kinds)
     return mask;
 }
 
+// Read through an accessor, the compare with 0 is its own and does not share the function's zero register.
+static __forceinline Tuple *DefinitionOf(Tuple *t)
+{
+    Tuple *def = t->def;
+    __assume(t != 0);
+    return def;
+}
+
 static __forceinline bool IsTrackedOperand(Tuple *t)
 {
     if (!KindIn(t, 6) && !KindIn(t, 0x60))
@@ -34,18 +42,20 @@ static __forceinline bool IsTrackedOperand(Tuple *t)
     return true;
 }
 
-// @ 0x101b1cf0 open 94% layout: with the padding, `spill k2`, `reg _t$1 edi`, `reg _value$1 ebx` and the block order forced only two things differ: `index = 0` is stored before the branch, not on the path that needs it (an else branch gives that but costs a register), and one 0 (the masked high half) is kept in edx
+// @ 0x101b1cf0 forced 0,1,2,4,5,6,7,8,9,25,26,27,28,29,30,31,32,58,59,33,34/3,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57; frame align pad; spill k2; reg _value$1 ebx
 int PpSsaExtract(Tuple *t, Tuple **out)
 {
     Tuple *src = t->src;
     if (!src)
         return 0;
-    Tuple *index = 0;
+    // The assignment in the test puts the zero register at the top and `index = 0` on the path that needs it.
+    Tuple *index;
     __int64 lane;
-    if (NextOf(src) && KindOf(NextOf(src)) == 7) {
+    if ((index = NextOf(src)) != 0 && KindOf(NextOf(src)) == 7) {
         index = NextOf(src);
         lane = ValueOf(index) & 0xff;
-    }
+    } else
+        index = 0;
     Tuple *operand;
     Tuple *def = PpSsaFindDef(src, &operand);
     if (!def || !def->src || !def->src->next)
@@ -94,7 +104,7 @@ int PpSsaExtract(Tuple *t, Tuple **out)
         return 0;
     }
 
-    if (!IsTrackedOperand(value) || !value->def || !IsReg(value))
+    if (!IsTrackedOperand(value) || !DefinitionOf(value) || !IsReg(value))
         return 0;
     // A single use advances the propagation start to the following instruction.
     ThreadState8 *state = &tls_8;

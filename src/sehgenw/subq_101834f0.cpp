@@ -123,16 +123,9 @@ _eh_try_info *TCFinTry();
 tagEXCEPTINFO *TCFinCatch();
 void ExceptInsertScopeExit(Tuple *, Tuple *, Tuple *, Tuple *);
 _eh_info *get_ehinfo(int);
-void ClearLinenumbers(Tuple *, Tuple *);
 enum tagMEMPOOL { Pool0 };
 tagSYMBOL *newlabel();
 tagSYMBOL *newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
-
-// A 64-bit constant. The original stores the high half on the stack and never reads it, hence the volatile.
-struct StateValue {
-    int low;
-    volatile int high;
-};
 
 static __forceinline void SetLine(tagFUNC *f, Tuple *t)
 {
@@ -147,7 +140,7 @@ static __forceinline Tuple *OuterExit(_eh_try_info *tr)
     return tr && tr->finally ? tr->finally->scopeExit : 0;
 }
 
-// @ 0x101834f0 open 94% regalloc: with prio _high$1 last, prio _state$1#2 last, reg _line$1 ecx, reg _n$1 ecx, reg _line$1#2 edx and ftail L30#1 off, what is left besides the block order is where low is stored (the original keeps low in ecx and stores it in each clause, ours stores it once after them), the copy `mov esi, eax` of e in case 0x581 (eax first, then stored and moved; ours loads esi) and the slots that follow. A climb over all single reg, prio, spill and flow lines found nothing more
+// @ 0x101834f0 forced 0,1,2,3,4,67,68,5,6,8,10,7,12,24,26,27,29,30,44,45,46,49,50,51,52,53,23,66,43,9,13,14,15,16,17,20,21,22,31,32,33,34,35,36,37,38,39,40,25,18,19,47,48,42,28,65/11,41,54,55,56,57,58,59,60,61,62,63,64; prio _high$1 last; prio _state$1#2 last; reg _line$1 ecx; reg _n$1 ecx; reg _line$1#2 edx; prio _c$1#2 60
 void ComEhPostprocess(tagFUNC *f)
 {
     ComEhRecalcStates(f);
@@ -176,8 +169,8 @@ void ComEhPostprocess(tagFUNC *f)
                 scope = tr->scopeExit;
             } else if (cat) {
                 CatchInfo *c = cat->f00;
-                high = c->stateHigh;
                 low = c->stateLow;
+                high = c->stateHigh;
                 scope = c->scopeExit;
             } else if (fin) {
                 low = fin->stateLow;
@@ -186,9 +179,7 @@ void ComEhPostprocess(tagFUNC *f)
             } else
                 break;
             if (t->opcode == 0x551) {
-                CaseNode *first = (CaseNode *)t->field_40;
-                CaseNode *volatile saved = first;   // the original stores it on the stack and never reads it
-                for (CaseNode *c = first; c; c = c->next)
+                for (CaseNode *c = (CaseNode *)t->field_40; c; c = c->next)
                     if (c->TargetState() > high || c->TargetState() < low)
                         ExceptInsertScopeExit(t, (Tuple *)c, scope, OuterExit(tr));
             } else {
@@ -263,11 +254,9 @@ void ComEhPostprocess(tagFUNC *f)
                 Tuple *constant = t->src;
                 if (*(__int64 *)&constant->field_28 < -1)
                     break;
-                _ReadWriteBarrier();
-                StateValue state;
-                state.low = constant->field_28;
-                state.high = constant->field_2c;
-                if (e->parentState < state.low)
+                _ReadWriteBarrier();   // the original reads the constant again after the test
+                __int64 state = *(__int64 *)&constant->field_28;
+                if (e->parentState < (int)state)
                     break;
                 if ((e->kindFlags & 0xff) != 6 && (e->kindFlags & 0xff) != 7 && !(e->kindFlags & 0x2000)) {
                     e->kindFlags |= 0x2000;
@@ -280,7 +269,7 @@ void ComEhPostprocess(tagFUNC *f)
                     Tuple *test = Tuple::MakeUnaryNoDst(0x5c8, g_103fa158, Tuple::MakeUserVar(newname(2, 1, 1, Pool0, 4, 0)),
                                                         Tuple::InsertBefore, Tuple::FindNextInstr(e->funclet->blocks[0]->first));
                     Tuple::MakeBranch(0x629, 2, label, 0, 0, Tuple::InsertAfter, test);
-                    ClearLinenumbers(e->funclet->blocks[0]->first, e->funclet->blocks[1]->last);
+                    Tuple::ClearLinenumbers(e->funclet->blocks[0]->first, e->funclet->blocks[1]->last);
                 }
                 e = e->parentState > -1 ? get_ehinfo(e->parentState) : 0;
             }

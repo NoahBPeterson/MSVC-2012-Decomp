@@ -164,10 +164,11 @@ int WrnUpdateMarklist(tagTUPLELIST **, Tuple *, Tuple *);
 Tuple *SduMoveExpr(Tuple *);
 bool SSGetEEAlwaysPartialInline(tagSYMBOL *);
 void SetVLineToDPCallSite();
-wchar_t *GetDPCallSiteInfoStr();
-wchar_t *und_namew(tagSYMBOL *, int);
+typedef unsigned short WCHAR;                   // the original's names say unsigned short, not wchar_t
+WCHAR *GetDPCallSiteInfoStr();
+WCHAR *und_namew(tagSYMBOL *, int);
 void __cdecl error(int, ...);
-__declspec(noreturn) void assert(const wchar_t *, int);
+__declspec(noreturn) void assert(const WCHAR *, int);
 extern "C" int sub_102349a0(tagSYMBOL *);       // a function call operator?
 
 // Is a stub for a data-parallel region being compiled? (src/p2dpc/stubprocessing.cpp)
@@ -179,17 +180,18 @@ __declspec(noinline) int InDPStubProcessing()
     return 0;
 }
 
-CHECKED_READ(next)
-CHECKED_READ(kind)
+static __forceinline Tuple *Read_next(Tuple *t) { return *(Tuple *volatile *)&t->next; }
+static __forceinline unsigned char Read_kind(Tuple *t) { unsigned char kind = t->kind; __assume(kind != 0xff); return kind; }
+static __forceinline Tuple *Read_src(Tuple *t) { return *(Tuple *volatile *)&t->src; }
 CHECKED_READ(value)
 CHECKED_READ(definition)
 CHECKED_READ(sym)
 
+static __forceinline unsigned char KindOf(Pragma *p) { unsigned char kind = p->kind; __assume(p != 0); return kind; }
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }
 static __forceinline void SetLine(Tuple *t, tagFUNC *func)
 {
     tls_0.line = t->line;
-    _ReadWriteBarrier();
     if (LineOf(t))
         tls_0.absoluteLine = LineOf(t) + func->baseLine;
 }
@@ -231,58 +233,66 @@ static __forceinline bool CountsCalls(tagSYMBOL *symbol)
     SymbolEntry *e = FindEntry(symbol);
     return e && CountBit(e);
 }
-
-static __forceinline CalleeCount *FindCount(CalleeCount *list, tagSYMBOL *callee)
+// The same with the table's address worked out once, for the loop over the candidates.
+static __forceinline SymbolEntry *FindEntry(tagSYMBOL *symbol, SymbolEntry **table)
 {
-    CalleeCount *n;
-    for (n = list; n; n = n->next)
-        if (n->callee == callee)
+    SymbolEntry *e;
+    for (e = table[symbol->number & 0x3ff]; e; e = e->next)
+        if (e->symbol == symbol)
             break;
-    return n;
+    return e;
+}
+static __forceinline bool CountsCalls(tagSYMBOL *symbol, SymbolEntry **table)
+{
+    SymbolEntry *e = FindEntry(symbol, table);
+    return e && CountBit(e);
 }
 
-// Adding or subtracting 0, or multiplying or dividing by 1.
-static __forceinline bool IsIdentity(Tuple *t)
+// Adding or subtracting 0, or multiplying or dividing by 1. The barriers have no code: they keep c2 from jumping past the
+// compares whose outcome an earlier one decides, which the original makes all the same.
+static __forceinline bool IsIdentity(Tuple *t, unsigned what)
 {
     Tuple *a = t->src;
     bool zero1 = a && Read_kind(a) == 7 && a->value == 0;
     bool one1 = a && Read_kind(a) == 7 && a->value == 1;
-    bool zero2 = a->next && Read_kind(Read_next(a)) == 7 && Read_next(a)->value == 0;
-    bool one2 = a->next && Read_kind(Read_next(a)) == 7 && Read_next(a)->value == 1;
-    bool add = t->opcode == 0x52c && (zero1 || zero2);
-    bool sub = t->opcode == 0x52d && zero2;
-    bool mul = t->opcode == 0x52e && (one1 || one2);
-    bool div = t->opcode == 0x534 && one2;
+    bool zero2 = Read_next(a) && Read_kind(Read_next(a)) == 7 && Read_next(a)->value == 0;
+    bool one2 = Read_next(a) && Read_kind(Read_next(a)) == 7 && Read_next(a)->value == 1;
+    bool add = what == 0x52c && (zero1 || zero2);
+    _ReadWriteBarrier();
+    bool sub = what == 0x52d && zero2;
+    _ReadWriteBarrier();
+    bool mul = what == 0x52e && (one1 || one2);
+    _ReadWriteBarrier();
+    bool div = what == 0x534 && one2;
     return add || sub || mul || div;
 }
 
-// 1 for anything but 0. The first comes out as a setne and the second as a branch.
-static __forceinline unsigned AsBit(int x)
-{
-    if (x)
-        return 1;
-    return 0;
-}
+// 1 for anything but 0, with a branch.
 static __forceinline unsigned AsFlag(int x)
 {
-    unsigned flag = 0;
+    unsigned flag;
     if (x)
         flag = 1;
+    else
+        flag = 0;
     return flag;
 }
 
 #pragma optimize("t", on)      // the profile made the original one of the functions compiled for speed
-// @ 0x100bba70 open 92% frame: 8-aligned (frame align on gives it), and registers: the original keeps nearly every counter on the stack; it sets all four flags of a candidate with branches, but with AsFlag for inHandler too the plain build has 89%, not 92% (with frame align on it is the nearer one); guessed branch weights alone do not settle the registers
+// @ 0x100bba70 forced 0,1,2,3,4,48,49,50,51,52,53,54,5,36,37,38,39,40,41,42,43,44~,55,56,57,58,59,60,61,62,63,64,65,66,67,68,114,115,116,117,118,119,120,121,122,69,70,71,84,170,45,46,47,148,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35~,72,73,75,76,77,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,191,192,195,196,74,127,128,129,130,152,153,158,78,79,80,81,82,126,83,109,110,139,111,112,113,168,85,123,154,155,156,157,162,163,164,174,124,125,167,132,136,137,138,149,150,151,134,135,169,140,171,145,146,147,161,159,160,175,131,141,142,143,144,172,203,204,207,133,173,193,194,197,205,206/176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,198,199,200,165,166,201,202; lines docs/forced/100bba70.txt
 tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, int useCounts, tagTUPLELIST **marks)
 {
-    tagCANDIDATES *first = 0, *last = 0;
-    CalleeCount *callees = 0;
-    int inTry = 0, inHandler = 0, inCatch = 0;
-    int stack = 0, moving = 0, inlineDepth = 0, loopDepth = 0, instrs = 0;
-    __int64 blockCount = -1;
-
+    int stack = 0, inHandler = 0, inTry = 0, loopDepth = 0, inCatch = 0, moving = 0;
+    tagCANDIDATES *last = 0;
     *count = 0;
-    for (Tuple *t = func->blocks->first->first, *next; t; t = next) {
+    Tuple *t = func->blocks->first->first, *next;
+    CalleeCount *callees = 0;
+    int inlineDepth = 0;
+    __int64 blockCount = -1;
+    int instrs = 0;
+    tagCANDIDATES *first = 0;
+
+    for (; t; t = next) {
         SetLine(t, func);
         next = t->next;
         if (!(t->flags & 1)) {
@@ -292,14 +302,17 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                     inlineDepth = t->inlineDepth;
                     WrnUpdateMarklist(marks, t, 0);
                     t->prev->next = t->next;
-                    t->next->prev = t->prev;
+                    Tuple *prev = *(Tuple *volatile *)&t->prev;     // read again
+                    t->next->prev = prev;
                     Tuple::Free(t);
                 }
             } else if (kind == 0x1a) {
-                if (Read_kind(t->pragma) == 0x54) {
-                    while (next->opcode != 0x580)
-                        next = next->next;
-                    next = next->next;
+                if (KindOf(t->pragma) == 0x54) {
+                    Tuple *p;
+                    do {
+                        p = next;
+                        next = p->next;
+                    } while (p->opcode != 0x580);
                 }
             } else if (kind == 0x19) {
                 if (t->block && useCounts) {
@@ -310,18 +323,19 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
             continue;
         }
 
-        switch (t->opcode) {
+        unsigned what = t->opcode;
+        switch (what) {
         case 0x52c: case 0x52d: case 0x52e: case 0x530: case 0x531: case 0x532: case 0x533: case 0x534:
         case 0x535: case 0x536: case 0x537: case 0x538: case 0x53d: case 0x53f: case 0x540: case 0x541:
         case 0x542: case 0x543: case 0x544:
-            if (IsIdentity(t))
+            if (IsIdentity(t, what))
                 break;
         default:
             ++instrs;
             break;
         }
 
-        for (Tuple *o = t->src; o; o = o->next)
+        for (Tuple *o = Read_src(t); o; o = o->next)
             if (IsExprTemp(o))
                 --stack;
         int before = stack;
@@ -333,13 +347,16 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
             }
         if (!defines) {
             if (moving) {
-                Tuple *root = t;
                 if (t->kind == 0x11) {
-                    Tuple *a = t->src;
-                    if (a->next && IsRegister(Read_next(a)) && Read_sym(Read_next(a))->definition)
-                        root = Read_definition(Read_sym(Read_next(a)));
+                    Tuple *a = Read_src(t);
+                    if (Read_next(a)) {
+                        Tuple *value = Read_next(a);
+                        if (IsExprTemp(value))
+                            SduMoveExpr(Read_definition(value->sym));
+                    }
+                } else {
+                    SduMoveExpr(t);
                 }
-                SduMoveExpr(root);
                 if (stack == 0)
                     moving = 0;
             } else if (stack > 0) {
@@ -354,8 +371,9 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
             if (!InlIsNormalCall(t)) {
                 if (InDPStubProcessing()) {
                     if (tls_0.hasMetadata)
-                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\inline.c", 0x16ca);
-                    tagSYMBOL *callee = CalleeOf(t);
+                        assert((const WCHAR *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\inline.c", 0x16ca);
+                    Tuple *target = t->src;
+                    tagSYMBOL *callee = target->kind == 4 ? target->symbol : target->sym->symbol;
                     int atCallSite;
                     if (tls_0.dpContext == (DpContext *)func->symbol
                         && ((callee->flags & 0x20000000) || sub_102349a0(callee))) {
@@ -364,7 +382,7 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                     } else {
                         atCallSite = 0;
                     }
-                    wchar_t *name = und_namew(callee, 1);
+                    WCHAR *name = und_namew(callee, 1);
                     error(0x618, name, GetDPCallSiteInfoStr());
                     tls_0.field_11598 = 1;
                     if (atCallSite)
@@ -376,10 +394,12 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                 continue;
             tagSYMBOL *callee = CalleeOf(t);
             int candidate = InlCallTupleIsCandidate(t, func, inlineFlag, inlineDepth, 0);
-            int partly = 0;
+            int partly;
             if (!candidate && SSGetEEAlwaysPartialInline(callee))
                 partly = 1;
-            else if (!candidate) {
+            else
+                partly = 0;
+            if (!candidate && !partly) {
                 WarnForFailedInline(callee, t);
                 continue;
             }
@@ -387,25 +407,36 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
             c->call = t;
             t->stackDepth = 0;
             c->inlineDepth = inlineDepth;
-            c->inHandler = AsBit(inHandler);
+            c->inHandler = AsFlag(inHandler);
             c->inLoop = AsFlag(loopDepth);
             c->inCatch = AsFlag(inCatch);
-            c->onlyPartly = partly;
             c->callsOfCallee = 1;
-            c->inTry = AsFlag(inTry && (!(func->flags & 0x20) || inlineFlag) && !(callee->flags & 0x2000));
+            c->onlyPartly = partly;
+
+            unsigned insideTry;
+            if (inTry && (!(func->flags & 0x20) || inlineFlag) && !(callee->flags & 0x2000))
+                insideTry = 1;
+            else
+                insideTry = 0;
+            c->inTry = insideTry;
             c->count = blockCount == -1 ? 0 : blockCount;
-            if (last)
-                last->next = c;
+            tagCANDIDATES *previous = last;
+            last = c;
+            if (previous)
+                previous->next = c;
             else
                 first = c;
-            last = c;
+
             ++*count;
             if (CountsCalls(callee)) {
-                CalleeCount *n = FindCount(callees, callee);
-                if (n) {
-                    if (n->calls < 0xff)
-                        ++n->calls;
-                } else {
+                CalleeCount *n;
+                for (n = callees; n; n = n->next)
+                    if (n->callee == callee) {
+                        if (n->calls < 0xff)
+                            ++n->calls;
+                        break;
+                    }
+                if (!n) {
                     n = (CalleeCount *)getmem(8, sizeof(CalleeCount));
                     n->callee = callee;
                     n->calls = 1;
@@ -413,13 +444,10 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                     callees = n;
                 }
             }
-        } else if (kind == 0x15) {
-            if (t->opcode == 0x555)
-                FlagAsmAliasedVars(t->asmOperands);
-        } else if (kind == 0x14) {
-            if (t->opcode >= 0x576 && t->opcode < 0x57d)      // tested before the table, as in the original
-                continue;
-            switch (t->opcode) {
+        } else if (kind == 0x15 && t->opcode == 0x555) {
+            FlagAsmAliasedVars(t->asmOperands);
+        } else if (_ReadWriteBarrier(), kind == 0x14) {         // (compared after a 0x15 with another opcode too)
+            switch ((unsigned)t->opcode) {
             case 0x56d: case 0x57d:
                 ++inTry;
                 break;
@@ -448,11 +476,14 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
     if (tls_0.instrCount == -1)
         tls_0.instrCount = instrs;
     for (tagCANDIDATES *c = first; c; c = c->next) {
+        SymbolEntry **table = tls_0.symbols;
         tagSYMBOL *callee = CalleeOf(c->call);
-        if (CountsCalls(callee)) {
-            CalleeCount *n = FindCount(callees, callee);
-            if (n)
-                c->callsOfCallee = n->calls;
+        if (CountsCalls(callee, table)) {
+            for (CalleeCount *n = callees; n; n = n->next)
+                if (n->callee == callee) {
+                    c->callsOfCallee = n->calls;
+                    break;
+                }
         }
     }
     return first;

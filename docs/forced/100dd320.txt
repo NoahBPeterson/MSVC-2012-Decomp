@@ -1,0 +1,27 @@
+# PpSsaStKillDead (src/ssapeepscommon/savant_b58.cpp). The counts are the hits of the original's branches while it
+# compiles ordinary C++, with those of each inlined helper on a line of its own. @k is the k-th counter of the function.
+counts ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z entry=1399 fill @1=1399 @2=4435 @3=0 @4=1399 @33=1399 @34=30792 @35=0 @36=1399 @57=1399 @58=4435 @59=0 @60=1399 L20#1=412/5422 @73=1399 @74=30792 @75=0 @76=1399 @81=32177 @82=156215 @83=14 @84=32177 L26#1=168508/19884 @89=144092 @90=70906 @91=24416 @92=144092 L30#1=200274/14724 L30#2=0/14724 L30#3=3266/11458 @117=11458 @118=119330 @119=0 @120=11458 L34#1=106590/24198 L34#2=16703/7495 @141=161332 @142=164881 @143=7176 @144=161332 L40#1=30018/296195 L40#2=6940/289255 L40#3=281185/8070 @157=45028 @158=580055 @159=0 @160=45028 L44#1=463861/161222 L44#2=131456/29766 @185=2948 @186=70552 @187=0 @188=2948 L58#1=2948/70552 @193=70552 @194=38720 @195=0 @196=70552 L61#1=38720/70552 L75#1=40525/32975 L80#1=1549/1399 @237=1399 @238=4435 @239=0 @240=1399 L86#1=5834/1 @257=1399 @258=30792 @259=0 @260=1399
+counts ?InlineSbvCopy@@YIXPAUtagBV@@0@Z entry=73500 fill @1=72594 @2=8980 @3=906 @4=72594 @5=35169 @6=46405 @13=31927 @14=3242 @17=0 @18=0 @19=73500 @20=0
+counts ?SbvGetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=493627 fill @1=2024 @2=233549 @3=17227 @4=476400 @5=235573 @6=474376 @9=0 @10=474376
+counts ?InlineSbvFree@@YIXPAUtagBV@@@Z entry=64382 fill @1=0 @2=64382
+counts ?InlineSbvFreeLast@@YIXPAUtagBV@@@Z entry=32191 fill @1=0 @2=32191
+counts ?StartOffset@@YIHPAVTuple@@@Z entry=48396 fill @1=48370 @2=26
+counts ?Covers@@YI_NPAVTuple@@0@Z entry=24198 fill @9=8262 @10=15936 @21=8441 @22=7495
+counts ?SameIndirSymbol@@YI_NPAVTuple@@0@Z entry=161222 fill @5=91720 @6=69502 @13=69502 @14=0 @21=35567 @22=33935 @29=31460 @30=4107
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1408 ecx
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1451 edi
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1451#1 esi
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1407 eax
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1380 eax
+prio ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1425 last
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1427 ebx
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _used$1#2 ecx
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _liveIn$1#1 eax
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1402 edx
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1404 edx
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1453 ecx
+prio ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1453 2
+spill ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1453#1
+reg ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z t1445 ecx
+corder ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _liveOut$1 < _block$1$9678
+corder ?PpSsaStKillDead@@YIHPAUtagFUNC@@PAUtagTUPLIST@@@Z _node$1 < _bv$1$9713 < _func$1

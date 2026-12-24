@@ -33,7 +33,7 @@ template<typename T, typename V> void WalkDependenciesOfMemberFunctionRecord(T *
 template<typename T, typename V> void WalkDependenciesOfFunctionArgumentList(T *, V &);
 template<typename T, typename V> void WalkDependenciesOfPointerRecord(T *, V &);
 
-// @ 0x10131f10 open 86% layout: with frame:align=pad every instruction agrees but the order of two tests: the original tests 0x1400 before 0x1205 (its profile), this build after; counts and the order of the cases do not turn them round. One body for each of 0x1504..0x1511 (not `case A: case B:`) gives the root 0x1503 and the table without a range check.
+// @ 0x10131f10 forced frame align pad; speed off; counts entry=1000 v@1=12:40,14:200,16:50,20:40,22:20,24:5,26:5,28:3,30:6,32:14,34:14,36:200,38:200,40:203 fill
 template<typename T, typename V>
 void WalkDependenciesOfTypeRecord(T *p, V &v)
 {

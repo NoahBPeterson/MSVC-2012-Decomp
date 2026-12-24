@@ -40,6 +40,7 @@ struct tagCALLSIGNATURETYPE {
     unsigned size;
     tagCALLSIGNATURETYPE();
     __forceinline tagCALLSIGNATURETYPE(TupleType t, unsigned n) : type(t), size(n) {}
+    __forceinline tagCALLSIGNATURETYPE(const tagCALLSIGNATURETYPE &other) : type(other.type), size(other.size) {}
 };
 struct tagCALLSIGNATURE;
 class Tuple {
@@ -142,7 +143,7 @@ __declspec(noinline) TupleType p2type(unsigned base, unsigned long size, unsigne
 }
 enum { MAX_ARGUMENTS = 0x401 };
 
-// @ 0x101ff160 open 92% other: the call of EnterCallSignature: the original pushes the by-value type before args (as in 0x100edc10, 0x100edd00 and 0x100eb110); not tied to the struct's alignment, /O2, a body of the callee in this file, or doubles in it. Besides that only 8 more bytes of frame, which hold the array 8-aligned, and ebx and edi exchanged
+// @ 0x101ff160 forced conv ?EnterCallSignature@Tuple@@SIPAUtagCALLSIGNATURE@@EHUtagCALLSIGNATURETYPE@@PAU3@@Z params; frame align pad+untrained
 // The array constructor ??_H stays a call at this depth; what is __forceinline is still inlined.
 #pragma inline_depth(0)
 Tuple *MSILLoweredCall(unsigned long opcode, tagCILMETASCOPE *scope, Tuple *callee, Tuple *where, tagFUNC *)
@@ -175,8 +176,9 @@ Tuple *MSILLoweredCall(unsigned long opcode, tagCILMETASCOPE *scope, Tuple *call
     if (count > MAX_ARGUMENTS)
         assert(g_1003be00, 0x190);
     CallTuple *call = (CallTuple *)Tuple::MakeCall(opcode, type, 0, callee, convention, Tuple::InsertBefore, where);
+    tagCALLSIGNATURETYPE result(type, size);
     memset(arguments, 0, count * sizeof(arguments[0]));
-    tagCALLSIGNATURE *signature = Tuple::EnterCallSignature(convention, count, tagCALLSIGNATURETYPE(type, size), arguments);
+    tagCALLSIGNATURE *signature = Tuple::EnterCallSignature(convention, count, result, arguments);
     CallDescriptor *descriptor = (CallDescriptor *)getmem(0, sizeof(CallDescriptor));
     descriptor->next = 0;
     descriptor->signature = signature;

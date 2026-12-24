@@ -149,7 +149,7 @@ static __forceinline unsigned short SizeOf(const TupleType &type)
     return (unsigned short)type.bits & 0xfff;
 }
 
-// @ 0x10042900 open 95% regalloc: conv dead=3 on TupleType::Init gives its arguments; the signed bits-- gives sub 1/sbb 0; then registers and stack slots: the original loads constant->next twice (NextOf is volatile for that, a plain or asserting load gives a frame 4 bytes smaller), keeps constant in the slot of the TupleType temporary, and has &freeIntervals and the value list in eax/ecx for our edx/ecx
+// @ 0x10042900 open 96% regalloc: conv dead=3 on TupleType::Init gives its arguments; the signed bits-- gives sub 1/sbb 0; limit before condition and a ?: in the switch give the original's edx:ecx limit and shared pushes; a dead Init body plus a second caller gives push ecx without forcing (not done); left are registers and stack slots: the original loads constant->next twice (NextOf is volatile for that, a plain or asserting load gives a frame 4 bytes smaller), keeps constant in the slot of the TupleType temporary, and has &freeIntervals and the value list in eax/ecx for our edx/ecx
 int btopt::BTComputeSATs()
 {
     int base = firstBlock->number;
@@ -217,11 +217,9 @@ int btopt::BTComputeSATs()
                 swapped = 1;
             }
             if (value->kind == 2) {
+                __int64 limit = constant->value;            // read first, and no if: keeps limit in edx:ecx
                 unsigned char condition = branch->condition & 0x1f;
-                __int64 limit = constant->value;
-                if (swapped)
-                    condition = TupCCReverse[condition];
-                switch (condition) {
+                switch (swapped ? TupCCReverse[condition] : condition) {
                 case 1:
                     SetTargets(farthest, i);
                     if (hasProfile)
