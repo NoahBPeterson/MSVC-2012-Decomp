@@ -1,145 +1,151 @@
-// build: ltcg
 // Post-process SEH scopes after lowering (except.obj): walk the tuple list of the function, keep the
 // scope stack for the EH instructions and stamp every label with its try level, then publish the try
 // list and release the tuple pool.
 #include "tuple.h"
-#include <intrin.h>
 
-struct tagSEHINFO;
-struct tagSYMBOL;
 struct tagFUNC;
+enum tagMEMPOOL;
 
-struct ScopeEntry {
-    tagSEHINFO *info;
-    ScopeEntry *next;
-};
-
-// The thread's compiler state, at fixed offsets of the TLS block; reached the way the original does:
-// fs:[0x2c] gives the TLS array, tls_index the slot of this module.
-extern int tls_index;
-extern "C" unsigned long __readfsdword(unsigned long);
-
-struct TlsBlock {
-    char field_0[0xdbec];
-    ScopeEntry *top;            // 0xdbec: scope stack top
-    ScopeEntry *freeList;       // 0xdbf0: free scope entries
-    tagSEHINFO *tries;          // 0xdbf4: try record list
-    char field_dbf8[0xdd48 - 0xdbf8];
-    int sehDefaultTryLevel;     // 0xdd48
-    char field_dd4c[0x123f4 - 0xdd4c];
-    int wvmCodegen;             // 0x123f4
-};
-#define TLS ((TlsBlock *)((void **)__readfsdword(0x2c))[tls_index])
-
-char *getmem(unsigned, unsigned);
-void freemem(unsigned);
-tagSEHINFO *current_try();
-void except_push(tagSEHINFO *);
-tagSEHINFO *find_ti(tagSEHINFO *, int);
-void WvmPostProcessSEH(tagFUNC *);
-
+// The SEH record an EH instruction points at (Tuple::field_3c).
 struct tagSEHINFO {
-    tagSEHINFO *next;       // 0
-    int kind;               // 4
-    int field_8;
-    int level;              // 0xc
-    int field_10;
-    int parent;             // 0x14
-    int field_18;
-    tagSYM *handler;        // 0x1c
-    char field_20[0x1c];
-    int filterDefs;         // 0x3c
-    unsigned flags;         // 0x40
-    char field_44[4];
-    unsigned char field_48; // 0x48
-};
-
-struct tagSYM {
-    char field_0[0x37];
-    Tuple *target;          // 0x37
+    tagSEHINFO *next;           // 0x00
+    int handler;                // 0x04
+    int opcode;                 // 0x08
+    int level;                  // 0x0c
+    int field_10;               // 0x10
+    int parent;                 // 0x14
+    int field_18;               // 0x18
+    tagSYM *label;              // 0x1c
+    char field_20[0x1c];        // 0x20
+    int filterDefs;             // 0x3c
+    char field_40[8];           // 0x40
+    unsigned flags;             // 0x48
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    int attr;               // 0x3b: try level of the label
+struct tagSYM {
+    char field_0[0x37];
+    Tuple *label;               // 0x37
+    int level;                  // 0x3b
 };
 #pragma pack(pop)
 
 struct tagBLOCK {
     char field_0[0x1c];
-    Tuple *first, *last;
+    Tuple *marker;              // 0x1c
+    Tuple *last;                // 0x20
 };
 
 struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
+    tagBLOCK *first;            // 0x00
+    tagBLOCK *last;             // 0x04
 };
 
 struct tagFUNC {
     char field_0[8];
-    tagFLOWGRAPH *graph;
+    tagFLOWGRAPH *graph;        // 0x08
     char field_c[0x10];
-    Tuple *field_1c;        // 0x1c: the try list, read by the register allocator
+    tagSEHINFO *tries;          // 0x1c
 };
 
-static __forceinline void popScope()
+struct ScopeEntry {
+    tagSEHINFO *info;           // 0x00
+    ScopeEntry *next;           // 0x04
+};
+
+// The thread block (per-thread compiler state).
+struct ThreadBlock {
+    char field_0[0xdbec];
+    ScopeEntry *scopes;         // 0xdbec the open scopes
+    ScopeEntry *freeScopes;     // 0xdbf0
+    tagSEHINFO *tries;          // 0xdbf4 every try of the function
+    char field_dbf8[0x123f4 - 0xdbf8];
+    int wvmCodegen;             // 0x123f4
+};
+
+// The same block seen from offset 8.
+struct Tls8 {
+    char field_0[0xdd40];
+    int level;                  // 0xdd40, the 0xdd48 of the block
+};
+
+extern __declspec(thread) ThreadBlock tls_0;
+extern __declspec(thread) Tls8 tls_8;
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+void freemem(tagMEMPOOL pool);
+tagSEHINFO *current_try();
+void except_push(tagSEHINFO *info);
+tagSEHINFO *find_ti(tagSEHINFO *tries, int id);
+void WvmPostProcessSEH(tagFUNC *func);
+
+// Takes the innermost scope off the stack and puts its entry on the free list.
+static __forceinline void PopScope()
 {
-    TlsBlock *tls = TLS;
-    ScopeEntry *entry = tls->top;
+    ScopeEntry *entry = tls_0.scopes;
     ScopeEntry *next = entry->next;
-    entry->next = tls->freeList;
-    tls->freeList = entry;
-    tls->top = next;
+    entry->next = tls_0.freeScopes;
+    tls_0.freeScopes = tls_0.scopes;
+    tls_0.scopes = next;
 }
 
-// @ 0x101a1f40 open 80% other: profile-shaped block order and tail call; cold 0x54a handler path reconstructed approximately
-void __fastcall postprocess_SEH(tagFUNC *f)
+// @ 0x101a1f40 open 91% regalloc: every statement is there. The pop goes through a second copy of the entry in the original (mov ecx, eax; the same in 0x101a1db0), func and the later walk are in esi and the thread block in ebx; counts entry=1000 bi@49.0=0:0:0 bi@81.0=0:0:0 fill gives the loops their shape. Kind 0x16 has a dead sub eax, 0x5a3 whose cases are a guess
+void postprocess_SEH(tagFUNC *func)
 {
-    Tuple *t;
-    tagSEHINFO *ti;
-
-    t = f->graph->first->first;
-    for (; t != 0; t = t->next) {
+    for (Tuple *t = func->graph->first->marker; t; t = t->next) {
         switch (t->kind) {
-        case 0x14:      // pragma
-            continue;
-        case 0x16:      // EH instruction
+        case 0x14:              // an EH instruction
             switch (t->opcode) {
-            case 0x56d:     // handler start
-                except_push((tagSEHINFO *)t->field_3c);
+            case 0x56d:         // try
+                except_push(*(tagSEHINFO **)&t->field_3c);
                 break;
-            case 0x570:     // handler end
-            case 0x572:     // finally end
-                popScope();
+            case 0x570:         // the end of a finally or of an except
+            case 0x572:
+                PopScope();
                 break;
             }
             break;
-        case 0x1a:      // label
-            ti = current_try();
-            {
-                int level = ti == 0 ? TLS->sehDefaultTryLevel : ti->level;
-                ((tagSYMBOL *)t->field_2c)->attr = level;
+        case 0x16:
+            switch (t->opcode) {
+            case 0x5a3:         // nothing left of these cases but the read of the opcode
+                _ReadWriteBarrier();
+                break;
+            case 0x5a4:
+                _ReadWriteBarrier();
+                break;
             }
             break;
+        case 0x1a: {            // a label
+            tagSEHINFO *info = current_try();
+            int level;
+            if (info) {
+                level = info->level;
+            } else {
+                Tls8 *state = &tls_8;
+                __assume(state != 0);
+                level = state->level;
+            }
+            t->indirectSym->level = level;
+            break;
+        }
         }
     }
-    if (TLS->wvmCodegen)
-        WvmPostProcessSEH(f);
-    Tuple *u = Tuple::FindNextOpcode(f->graph->first->first, 0x54a);
-    if (u != 0) {
-        Tuple *v = Tuple::FindNextInstr(u);
-        tagSEHINFO *info = (tagSEHINFO *)v->field_3c;
-        while (info != 0) {
-            Tuple::MakeBranch(0x54d, 0, info->handler->target, 0, 0, Tuple::InsertBefore, v);
-            if (info->kind == 2)
-                break;
-            info = find_ti(TLS->tries, info->parent);
+    if (tls_0.wvmCodegen)
+        WvmPostProcessSEH(func);
+    // A return out of a __finally also branches to the handlers around it.
+    for (Tuple *t = Tuple::FindNextOpcode(func->graph->first->marker, 0x54a); t; t = Tuple::FindNextOpcode(t, 0x54a)) {
+        tagSEHINFO *info = *(tagSEHINFO **)&Tuple::FindNextInstr(t)->field_3c;
+        if (info->flags & 1) {
+            for (info = find_ti(tls_0.tries, info->parent); info; info = find_ti(tls_0.tries, info->parent)) {
+                Tuple::MakeBranch(0x54d, 0, info->label->label, 0, 0, Tuple::InsertBefore, t);
+                if (info->handler == 2)
+                    break;
+            }
         }
     }
-    f->field_1c = (Tuple *)TLS->tries;
-    for (ti = TLS->tries; ti != 0; ti = ti->next)
-        ti->filterDefs = 0;
-    freemem(8);
-    _ReadWriteBarrier();
+    func->tries = tls_0.tries;
+    for (tagSEHINFO *info = tls_0.tries; info; info = info->next)
+        info->filterDefs = 0;
+    freemem((tagMEMPOOL)8);
 }

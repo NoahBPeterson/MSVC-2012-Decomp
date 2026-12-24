@@ -30,7 +30,7 @@ struct OptHashSymbol {
 // Folds a 32-bit value into 16 bits. Applied to an int it shifts arithmetically.
 #define OPT_FOLD(x) (((x) >> 16) ^ ((x) & 0xffff))
 
-// Operand kinds 1 and 2: a register or a variable.
+// The bit of a tuple's kind in a set of kinds. The local keeps the original's `and` where a plain test gives `test`.
 static __forceinline int KindMask(const Tuple *t, int kinds)
 {
     int mask = (1 << t->kind) & kinds;
@@ -39,9 +39,17 @@ static __forceinline int KindMask(const Tuple *t, int kinds)
     return mask;
 }
 
+// Operand kinds 1 and 2: a register or a variable.
 #define OPT_IS_REG_OR_VAR(t) KindMask(t, 6)
 
-// @ 0x100ac8c0 open 95% regalloc: the original keeps the operand kind in cl, ours in ebx (one more push); the profile put the call for a symbol's definition in the cold area before allocation, so the kind's range no longer spans a call (forced block order does not move it: c2force refuses reg cl, interferes). The original also computes the kind test twice where ours reuses it; block order and the frame's padding are the profile's
+// A symbol's only definition. The assertion keeps the test and the use below as two reads, as in the original.
+static __forceinline Tuple *DefinitionOf(const OptHashSym *s)
+{
+    __assume(s != 0);
+    return s->definition;
+}
+
+// @ 0x100ac8c0 forced 0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,19,20,21,22,23,12/18; counts entry=1000 fill L10#1=3/1 L7#2=10/1 L7#1=1/1 L10#2=3/1 @63=0 @64=1 switch@L3=0:5000,3:20,4:400,6:500,7:0,8:5,11:10000,30:0,default:0 L54#1=1/1000; cse L7#4 off; cse L10#4 off; cse L10#5 off; cse L10#6 off
 unsigned __fastcall OptHashNode(Tuple *t)
 {
     int h = 0;
@@ -49,9 +57,9 @@ unsigned __fastcall OptHashNode(Tuple *t)
     case 1:
     case 2:
     case 3:
-        if (OPT_IS_REG_OR_VAR(t) && ((OptHashSym *)t->sym)->definition) {
+        if (OPT_IS_REG_OR_VAR(t) && DefinitionOf((OptHashSym *)t->sym)) {
             // A value with a single definition hashes as the tree that computes it.
-            h = OptHashNode(((OptHashSym *)t->sym)->definition);
+            h = OptHashNode(DefinitionOf((OptHashSym *)t->sym));
         } else if (OPT_IS_REG_OR_VAR(t) && ((OptHashSym *)t->sym)->kind == 3) {
             h = ((OptHashSym *)t->sym)->key << 6;
         } else {
