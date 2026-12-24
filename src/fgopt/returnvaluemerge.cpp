@@ -6,10 +6,10 @@ class Tuple;
 class TupleType {
 public:
     unsigned bits;                 // bits 0..11: the size, bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
 };
 
 enum {
@@ -155,18 +155,10 @@ static __forceinline int IsAggregate(TupleType type)
 // A struct that is returned in registers.
 static __forceinline int FitsRegister(TupleType type)
 {
-    if (!IsAggregate(type) || type.Size() == 0 || type.Size() > 8)
+    if ((type.BaseType() != 7 && type.BaseType() != 6) || type.Size() == 0 || type.Size() > 8)
         return 0;
     int size = type.bits & 0xfff;
     return (size & (size - 1)) == 0 && tls_123f4 == 0;
-}
-
-static __forceinline Tuple *PrevLabelOrInstr(Tuple *t)
-{
-    for (t = t->prev; t; t = t->prev)
-        if (IS_INSTR(t) || t->kind == KIND_LABEL)
-            break;
-    return t;
 }
 
 static __forceinline Tuple *PrevInstr(Tuple *t)
@@ -201,12 +193,12 @@ static __forceinline Tuple *MakeMergedLabel()
     return label;
 }
 
-// @ 0x1019d8f0 open 90% regalloc: whole body; registers, loop placement and block order are left
+// @ 0x1019d8f0 open 90% regalloc: whole body, not proven. With `conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4`, `speed off`, `counts entry=1000 bi@85.0=0:0:0 bi@117.0=0:0:0 bi@157.0=0:0:0 L14#1=0/1000 fill`, `spill _count$1`, _t2$1 and _size$1 coloured first and about ten registers forced (thread base ebx, _symbol$1 esi, _t2$1 and _ref$1 edi, _copy$1 and _line$1 ecx), the frame and nearly all registers are the original's. Left: _count (the original: eax where it is set and after the loop, `inc [mem]` in it; ours: memory or eax throughout), the order of the first tls_dd38 and tls_dd3c stores, and the block order
 void FgReturnValueMerge(tagFUNC *func)
 {
+    FunctionSymbol *symbol = func->symbol;
     if (tls_1073c == 1)
         return;
-    FunctionSymbol *symbol = func->symbol;
     TupleType type;
     if (symbol->returnKind == 7)
         type = g_103e7360;
@@ -219,14 +211,18 @@ void FgReturnValueMerge(tagFUNC *func)
     if (tls_dd08)
         return;
 
-    Tuple *exit = PrevLabelOrInstr(func->graph->last->last->prev);
-    if (!exit || IS_INSTR(exit))
-        return;
+    // The label in front of the function's last instruction, where every return goes.
+    Tuple *exit = func->graph->last->last->prev;
+    do {
+        exit = exit->prev;
+        if (!exit || IS_INSTR(exit))
+            return;
+    } while (exit->kind != KIND_LABEL);
     LabelRef *ref = exit->refs;
     if (!ref)
         return;
-    tls_dd38 = 0;
     tls_dd3c = 1;
+    tls_dd38 = 0;
 
     // The assignment that falls into the exit label gets a branch of its own.
     Tuple *last = Tuple::FindPrevInstr(exit);
@@ -250,27 +246,30 @@ void FgReturnValueMerge(tagFUNC *func)
             continue;
 
         Tuple *result = 0;
-        for (LabelRef *other = ref->next; other; other = other->next) {
+        LabelRef *other = ref;
+        while ((other = other->next) != 0) {
             Tuple *branch2 = other->branch;
-            Tuple *assign2 = branch2;
-            if (assign2->opcode != OP_GOTO)
+            Tuple *t2 = branch2;
+            if (t2->opcode != OP_GOTO)
                 break;
-            assign2 = PrevInstr(assign2);
-            if (assign2->kind != KIND_ASSIGN)
+            do {
+                t2 = t2->prev;
+            } while (!IS_INSTR(t2));
+            if (t2->kind != KIND_ASSIGN)
                 break;
-            Tuple *src2 = assign2->src;
+            Tuple *assign2 = t2;
+            Tuple *src2 = t2->src;
             if (IsSymLeaf(src2) && src2->sym->field_18 != 0)
                 break;
             if (src2->kind == KIND_MEMREF)
                 break;
-            if (!Tuple::CmpInstrs(assign, assign2))
+            if (!Tuple::CmpInstrs(assign, t2))
                 break;
 
             // Count the equal instructions in front of both, going back.
             int count = 0;
             Tuple *copy = 0;
             Tuple *t = assign;
-            Tuple *t2 = assign2;
             for (;;) {
                 t2 = t2->prev;
                 t = t->prev;
@@ -330,6 +329,6 @@ void FgReturnValueMerge(tagFUNC *func)
             other = ref;
         }
     }
-    tls_dd38 = 1;
     tls_dd3c = 0;
+    tls_dd38 = 1;
 }
