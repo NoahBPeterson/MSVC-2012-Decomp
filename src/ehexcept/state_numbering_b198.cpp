@@ -1,8 +1,8 @@
 // EhStateNumbering (ehexcept.obj): walks a function's tuples once, gives the exception-handling states their numbers,
 // and adds the branches that keep the handlers reachable from the calls, returns and jumps that can leave a try block.
 // build: /O2
-// The original loads these fields again for every use; reading them through volatile gives that.
 #include "accessors.h"
+
 CHECKED_READ(kind)
 CHECKED_READ(shared)
 CHECKED_READ(mark)
