@@ -5,8 +5,8 @@
 
 struct Handler;
 struct HandlerList {
-    HandlerList *next;              // +0
-    Handler *handler;               // +4
+    Handler *handler;               // +0
+    HandlerList *next;              // +4
 };
 struct Handler {
     char pad_0[4];
@@ -50,7 +50,7 @@ static __forceinline tagFUNC *PogoNextFunc(tagFUNC *f, tagFUNC *func, HandlerLis
     return e && !tls_123f4 ? e->handler->func : 0;
 }
 
-// @ 0x10103750 open 92% regalloc: TLS base, function pointer and counter registers differ per pass; out-of-line handler-walk stubs are placed inline
+// @ 0x10103750 open 94% regalloc: in the first pass the original keeps count in edi and reads tls_123f4 from memory for each test, ours loads it once; block order
 void __fastcall PogoMdLEAFixup(tagFUNC *f)
 {
     tagFUNC *saved = tls_dccc;
@@ -76,6 +76,7 @@ void __fastcall PogoMdLEAFixup(tagFUNC *f)
     tls_dccc = saved;
     entry = f->handlers;
     func = f;
+    count = 0;
     do {
         tls_dccc = func;
         ++count;

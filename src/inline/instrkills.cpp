@@ -1,99 +1,112 @@
-// Whether one tuple kills another, and the parameter-based leaf-helper search.
-#include "fleet/tuple_s012.h"
+// Whether an instruction writes an operand, and whether a value is made of one formal and constants.
+#include "inl_b226.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYM;
-
-extern int __fastcall QueryCallSideEffect(Tuple *t);
-extern tagSYM *__fastcall FindDefSymBBLimited(Tuple *t, int limit);
-extern Tuple *__fastcall GetCandidateEntry(Tuple *t);
-extern int g_100846e4[];
-extern void *g_100846d8[];
-
-// @ 0x100bb710 open layout: the profiled rare blocks are moved to the cold area; the reference walk and kind tests do not match byte-exactly
-int __fastcall InstrKills(Tuple *a, Tuple *b)
+// The assertion after the read keeps the kind in a register for the compare.
+static __forceinline unsigned char KindOf(const Tuple *t)
 {
-    unsigned char k = b->kind;
-    if (a->kind != k)
-        return 0;
-    if (k == 0x12 || k == 0xe) {
-        Tuple *p = a->dst;
-        while (p) {
-            if (p->kind == k)
-                return 1;
-            if (p->kind != 6)
-                return 0;
-            p = p->next;
-        }
-        return QueryCallSideEffect(a) != 0;
-    }
-    Tuple *p = a->dst;
-    while (p) {
-        if (p->kind == k) {
-            Tuple *q = p->dst;
-            if (q == a->dst)
-                return 1;
-            if (!q)
-                return 0;
-            if (q->kind == k)
-                return 1;
-            p = q;
-            continue;
-        }
-        if (p->kind != 6) {
-            p = p->dst;
-            continue;
-        }
-        if ((p->flags & 2) != 0)
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+// Whether an indirect reference or a call may touch the symbol.
+static __forceinline bool Escapes(tagSYM *sym)
+{
+    if (sym->flags & SYM_ADDRESS_TAKEN)
+        return true;
+    unsigned char kind = sym->kind;
+    return !(kind == 5 || kind == 4 || kind == 3 || kind == 6);
+}
+// The same test for the symbol of a written operand; it asks in another order.
+static __forceinline bool DstEscapes(tagSYM *sym)
+{
+    if (sym->flags & SYM_ADDRESS_TAKEN)
+        return true;
+    unsigned char kind = sym->kind;
+    return !(kind == 4 || kind == 3 || kind == 5 || kind == 6);
+}
+static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
+{
+    if (a->base != b->base)
+        return false;
+    if (a == b)
+        return true;
+    return a->offset < b->size + b->offset && b->offset < a->size + a->offset;
+}
+
+// @ 0x100bb710 forced 0,1,2,9,23,24,39,41,10,16,22,25,26,28,38,29,36,37,11,12,17,18,19,20,21,3,4,5,6,7,8,27,40,30,31,32,33,34,35/13,14,15
+int InstrKills(Tuple *instr, Tuple *leaf)
+{
+    if (KindOf(leaf) == KIND_SYM) {
+        tagSYM *sym = leaf->sym;
+        if ((instr->kind == KIND_INTRINSIC || (instr->kind == KIND_CALL && Tuple::QueryCallSideEffect(instr))) &&
+            Escapes(sym))
             return 1;
-        unsigned char s = p->kind;
-        if (s == 5 || s == 4 || s == 3 || s == 6)
+        for (Tuple *dst = instr->dst; dst; dst = dst->next) {
+            if (dst->kind == KIND_SYM) {
+                if (Overlap(dst->sym, sym))
+                    return 1;
+            } else if (dst->kind == KIND_INDIR) {
+                if (Escapes(sym))
+                    return 1;
+            }
+        }
+    } else {
+        if (instr->kind == KIND_INTRINSIC || (instr->kind == KIND_CALL && Tuple::QueryCallSideEffect(instr)))
             return 1;
-        return QueryCallSideEffect(p) != 0;
+        for (Tuple *dst = instr->dst; dst; dst = dst->next) {
+            if (dst->kind == KIND_SYM) {
+                if (DstEscapes(dst->sym))
+                    return 1;
+            } else if (dst->kind == KIND_INDIR) {
+                return 1;
+            }
+        }
     }
     return 0;
 }
 
-// @ 0x10084600 open other: the opcode dispatch table and the two recursive helper calls do not match byte-exactly
-int __fastcall InlParamBasedLeafHelper(Tuple *t, Tuple *other, tagSYM **sym, int *flag)
+// @ 0x10084600 open 95% other: whole body, not tuned yet: registers and block order
+int InlParamBasedLeafHelper(Tuple *leaf, Tuple *where, tagSYM **formal, int *isBased)
 {
-    *flag = 0;
-    if (((1u << (t->kind & 0x1f)) & 6) == 0)
-        return 0;
-    Tuple *d = t->dst;
-    if (d && d->kind == 5)
-        return 0;
-    Tuple *leaf = d;
-    if (((1u << (d->kind & 0x1f)) & 6) != 0 && !*(Tuple **)((char *)d + 0x18))
-        leaf = *(Tuple **)((char *)d + 0x18);
-    tagSYM *s = FindDefSymBBLimited(leaf, 0);
-    if (!s)
-        return 0;
-    unsigned op = *(unsigned *)((char *)s + 8);
-    if (op < 0x5f0 || op - 0x5f0 > 0x27)
-        return 0;
-    switch (g_100846e4[op - 0x5f0]) {
-    case 0: {
-        Tuple *sub = *(Tuple **)((char *)s + 0x30);
-        return InlParamBasedLeafHelper(sub, other, sym, flag);
-    }
-    case 1: {
-        Tuple *sub = *(Tuple **)((char *)s + 0x30);
-        int a = InlParamBasedLeafHelper(sub, other, sym, flag);
-        if (!a)
+    *isBased = 0;
+    if (IsReg(leaf)) {
+        tagSYM *sym = leaf->sym;
+        if (sym->kind == 5) {
+            tagSYM *known = *formal;
+            _ReadWriteBarrier();                        // `known` in a register: not two compares in memory
+            if (known)
+                return known == sym;
+            *formal = sym;
+            *isBased = 1;
+            return 1;
+        }
+        Tuple *def;
+        if (IsReg(leaf) && Read_def(Read_sym(leaf)))
+            def = Read_def(Read_sym(leaf));
+        else
+            def = Tuple::FindDefSymBBLimited(where, sym, 0, 0);
+        if (!def)
             return 0;
-        return InlParamBasedLeafHelper(sub, other, sym, flag) ? 1 : 0;
-    }
-    case 2: {
-        if (!*sym)
-            *sym = (tagSYM *)s;
-        *flag = (int)leaf;
-        return (int)leaf;
-    }
-    case 3: {
-        unsigned char c = t->kind;
-        return c == 7 || c == 8 ? 0 : 0;
-    }
-    default:
+        switch (def->opcode) {
+        case 0x510: case 0x515: case 0x516: {
+            int based;
+            return InlParamBasedLeafHelper(def->src, def, formal, &based);
+        }
+        case 0x52c: case 0x52d: case 0x52e: case 0x530: case 0x531: case 0x532: case 0x533: case 0x534: case 0x535:
+        case 0x537: {
+            int left, right;
+            if (!InlParamBasedLeafHelper(def->src, def, formal, &left))
+                return 0;
+            return InlParamBasedLeafHelper(def->src->next, def, formal, &right) != 0;
+        }
+        }
         return 0;
     }
+    if (leaf->kind == KIND_CONST || leaf->kind == KIND_FLOAT) {
+        *isBased = 1;
+        return 1;
+    }
+    return 0;
 }
