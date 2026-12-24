@@ -9,6 +9,9 @@ struct tagSYMBOL {
     char field_35[10];
     unsigned char : 1;
     unsigned char storage : 3;
+
+    // The assertions keep c2 from merging the reads.
+    __forceinline unsigned Storage() const { unsigned s = storage; __assume(this != 0); return s; }
 };
 struct SymbolOwner { int field_0; tagSYMBOL *symbol; };
 struct tagSYM {
@@ -18,11 +21,14 @@ struct tagSYM {
     SymbolOwner *owner;
     char field_10[8];
     Tuple *definition;
+
+    __forceinline tagSYMBOL *Symbol() const { __assume(owner != 0); return owner->symbol; }
+    __forceinline Tuple *Definition() const { __assume(this != 0); return definition; }
 };
 class TupleType {
 public:
     union { unsigned bits; unsigned short width : 12; };
-    TupleType() : bits(0) {}
+    TupleType() {}
     TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline bool isBlock() const {
         unsigned base = (bits >> 12) & 31;
@@ -48,11 +54,17 @@ public:
     int field_2c;
     Tuple *src, *dst;
 
-    __forceinline bool isSymbol() const { return ((1u << kind) & 6) != 0; }
-    __forceinline bool hasDef() const { return isSymbol() && sym->definition; }
+    __forceinline bool isSymbol() const {
+        unsigned char k = kind;
+        __assume(this != 0);
+        unsigned symbolic = (1u << k) & 6;
+        __assume(this != 0);
+        return symbolic != 0;
+    }
+    __forceinline bool hasDef() const { return isSymbol() && sym->Definition(); }
     __forceinline bool unnamed() const {
-        return isSymbol() && sym->owner->symbol && sym->owner->symbol->kind == 1 &&
-            sym->owner->symbol->storage == 1 && !sym->owner->symbol->name;
+        return isSymbol() && sym->Symbol() && sym->Symbol()->kind == 1 &&
+            sym->Symbol()->Storage() == 1 && !sym->Symbol()->name;
     }
     static Tuple *MakeLabel(tagSYMBOL *);
     static Tuple *FindNext(Tuple *, unsigned char);
@@ -93,13 +105,12 @@ struct tagFUNC {
 extern __declspec(thread) void *tls_f704;
 void SduRemoveTree(Tuple *);
 
-static __forceinline Tuple *copyArg(Tuple *arg, Tuple *src, Tuple *where)
+static __forceinline Tuple *copyArg(Tuple *arg, TupleType type, Tuple *src, Tuple *where)
 {
-    TupleType type = arg->type;
     if (!type.isBlock())
         return Tuple::MakeTmpUnary(0x50d, type, src, Tuple::InsertBefore, where);
     Tuple *copy = Tuple::MakeMbUnary(0x524, type, Tuple::MakeTmpReg(type), src,
-                                     Tuple::MakeIntConst(g_103e72b4, (int)type.size()),
+                                     Tuple::MakeIntConst(g_103e72b4, (int)arg->type.size()),
                                      Tuple::InsertBefore, where);
     copy->dst->sym->definition = copy;
     return copy;
@@ -117,10 +128,14 @@ static __forceinline void saveResult(Tuple *call, Tuple *result, TupleType type,
 {
     Tuple::AppendDst(call, Tuple::MakeTmpReg(type));
     call->dst->sym->definition = call;
-    assign(type, result, call->dst, insert, where);
+    if (!type.isBlock())
+        Tuple::MakeUnary(0x510, type, result, call->dst, insert, where);
+    else
+        Tuple::MakeMbUnary(0x525, type, result, call->dst,
+                           Tuple::MakeIntConst(g_103e72b4, (int)result->type.size()), insert, where);
 }
 
-// @ 0x101c1160 open 88% regalloc: argument and definition lifetimes differ
+// @ 0x101c1160 open 96% regalloc: argument and definition lifetimes differ
 void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym, int split, int unconditional)
 {
     void *saved = tls_f704;
@@ -134,7 +149,7 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
         join = Tuple::MakeLabel(newlabel());
         for (Tuple *arg = call->src; arg; arg = arg->next) {
             if (arg->hasDef()) {
-                Tuple *def = arg->sym->definition;
+                Tuple *def = arg->sym->Definition();
                 Tuple::ChangeSDSUtoSDMU(def);
                 if (def->opcode == 0x50d)
                     def->opcode = MapOpcode(0x510);
@@ -151,7 +166,7 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
         join = Tuple::FindNext(call, 0x1a);
     }
 
-    Tuple *original = 0, *result = 0, *store = 0;
+    Tuple *original = 0, *store = 0, *result = 0;
     TupleType resultType;
     Tuple *dst = call->dst;
     if (dst) {
@@ -187,8 +202,9 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
     for (Tuple *arg = direct->src->next; arg; ) {
         Tuple *next = arg->next;
         if ((arg->isSymbol() && arg->sym->kind == 3) || arg->unnamed()) {
-            Tuple *src = arg->hasDef() ? arg->sym->definition->src : arg;
-            insert = copyArg(arg, src, insert);
+            TupleType type = arg->type;
+            Tuple *src = arg->hasDef() ? arg->sym->Definition()->src : arg;
+            insert = copyArg(arg, type, src, insert);
             Tuple::ReplaceSrc(direct, arg, insert->dst);
         }
         arg = next;
@@ -211,8 +227,8 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
             insert = where;
             for (Tuple *arg = call->src->next; arg; ) {
                 Tuple *next = arg->next;
-                if ((arg->isSymbol() && arg->sym->kind == 3 && !arg->sym->definition) || arg->unnamed()) {
-                    insert = copyArg(arg, arg, insert);
+                if ((arg->isSymbol() && arg->sym->kind == 3 && !arg->sym->Definition()) || arg->unnamed()) {
+                    insert = copyArg(arg, arg->type, arg, insert);
                     Tuple::ReplaceSrc(call, arg, insert->dst);
                 }
                 arg = next;
