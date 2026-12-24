@@ -1,3 +1,4 @@
+// build: ltcg
 // The final-value code on the exit path of a multi-exit loop (lur.obj).
 struct tagSYMBOL;
 
@@ -8,7 +9,7 @@ public:
     unsigned bits;
     TupleType() : bits(0) {}
     // TupleType arguments are copy-constructed into their stack slots.
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 class Tuple {
@@ -97,7 +98,7 @@ __declspec(noinline) int LurCanRenameSecondaryIV(tagSEC *sec)
     return 0;
 }
 
-// @ 0x101ad630 open 93% regalloc: with layout 0,2,3,4,6,12,13,14,7,11,8,10,1~,5,9, reg _n$1 esi, _line$1 ecx, _val$2 eax, _prev$1#1 edx, _prev$1#2 edx, _prev$1#3 edi, and slot _prev -4, _val$2 12, _loop$1 -8, _stride$2 -8 (the names with their scope numbers) forced, two instructions differ: the original copies last to prev in edx in the else arm too (`mov edx, edi`) and pushes edx for MakeBranch, ours pushes edi. A third variable for MakeBranch's argument gives edx there, but then c2 copies the loop test. Tried: 45 orders of the assignments, 12 shapes of the loop, prio, spill and recalc lines, 500 register choices for prev
+// @ 0x101ad630 forced 0,12,1,13,14,3,4,5,6,7,10,8,9,11~,2,15; reg _n$1 esi; reg _line$1 ecx; reg _tail$1 edx; reg _val$2 eax; counts entry=1000 bi@89.0=0:0:0 fill; speed off; slot @3 -8; slot @0 -4; slot @5 12; slot @4 -8
 void __fastcall LurGenFinalValueCode(tagLOOP *loop, Tuple *br, Tuple *where, Tuple *val, int n)
 {
     if (n != 0 || loop->secondary != 0) {
@@ -109,8 +110,10 @@ void __fastcall LurGenFinalValueCode(tagLOOP *loop, Tuple *br, Tuple *where, Tup
         void *label = LabelOf(lt);
         br->src->field_24 = label;
         Tuple::AddToBranchList(lt, br);
+        // Three names for one tuple, as the original keeps it in three places: where the next instruction goes, where
+        // its line number comes from, and where the branch goes.
         Tuple *last = lt;
-        Tuple *prev;
+        Tuple *prev, *tail;
         if (val != 0 && n > 0) {
             __int64 step = loop->lur->step->ival;
             Tuple *t = Tuple::MakeTmpBinary(0x52c, val->type, Tuple::Copy(val, MEMPOOL_DEFAULT),
@@ -118,12 +121,13 @@ void __fastcall LurGenFinalValueCode(tagLOOP *loop, Tuple *br, Tuple *where, Tup
                                             Tuple::InsertAfter, last);
             Tuple *sum = t->dst;
             t->line = LineOf(br);
-            prev = Tuple::MakeUnary(0x510, sum->type, Tuple::Copy(val, MEMPOOL_DEFAULT),
+            tail = Tuple::MakeUnary(0x510, sum->type, Tuple::Copy(val, MEMPOOL_DEFAULT),
                                     Tuple::Copy(sum, MEMPOOL_DEFAULT), Tuple::InsertAfter, t);
-            prev->line = LineOf(t);
-            last = prev;
+            prev = tail;
+            tail->line = LineOf(t);
+            last = tail;
         } else {
-            prev = last;
+            prev = tail = last;
         }
         for (tagSEC *cc = loop->secondary; cc; cc = cc->next) {
             if (!LurCanRenameSecondaryIV(cc))
@@ -137,11 +141,12 @@ void __fastcall LurGenFinalValueCode(tagLOOP *loop, Tuple *br, Tuple *where, Tup
                                             Tuple::InsertAfter, last);
             Tuple *sum = t->dst;
             t->line = LineOf(prev);
-            prev = Tuple::MakeUnary(0x510, sum->type, Tuple::Copy(val, MEMPOOL_DEFAULT),
+            tail = Tuple::MakeUnary(0x510, sum->type, Tuple::Copy(val, MEMPOOL_DEFAULT),
                                     Tuple::Copy(sum, MEMPOOL_DEFAULT), Tuple::InsertAfter, t);
-            prev->line = t->line;
-            last = prev;
+            prev = tail;
+            tail->line = t->line;
+            last = tail;
         }
-        Tuple::MakeBranch(0x547, 0, where, 0, 0, Tuple::InsertAfter, prev);
+        Tuple::MakeBranch(0x547, 0, where, 0, 0, Tuple::InsertAfter, tail);
     }
 }
