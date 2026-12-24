@@ -1,0 +1,10 @@
+# SzoHiGarbage (src/sizeopt/high_garbage_b187.cpp). The profile is a guess, not a measured one: a search found branch
+# weights that give the original's block order. The second line is for the inlined copies of the loop over a symbol's parts.
+counts ?SzoHiGarbage@@YIHPAUtagBLOCK@@@Z entry=1000000 fill L5#1=1/9 L8#1=2/1 L8#2=100/750 L8#3=100/400 L11#1=1/9 L11#2=9/1 L13#1=4000/1 L13#2=100/424 L15#1=1500/1 L15#2=0/1 L17#1=600/1 L17#2=100/360 L19#1=9/1 L21#1=100/900 L21#2=100/360 L21#3=765/100 L25#1=100/562 L27#1=1/9 L28#1=1/19 L31#1=283/100 L34#1=0/1 L34#2=333/100 L36#1=255/100 L38#1=25/1 L44#1=100/1531 L44#2=8/1 L46#1=0/1 L46#2=100/1500 L50#1=1/1 L50#2=700/100 L52#1=100/1059 L52#2=100/404 L55#1=1/0 L59#1=12/1 L61#1=7/1 L63#1=100/2400 L63#2=1/9 L63#3=80/1 L63#4=100/1875 L67#1=0/1 L67#2=1/1 L67#3=150/1 L67#4=100/706 L71#1=1080/100 L71#2=141750/100 L71#3=1/0 L76#1=0/1 L76#2=80/1 L76#3=100/208 L80#1=233/100 L86#1=100/400 L86#2=1/9 L86#3=6/1 L88#1=100/276 L89#1=3/2 L90#1=1/50 L90#2=1/30 L90#3=4/5 L92#1=0/1 L92#2=360/100
+counts ?setHiGarbage@@YIXPAUSzoSym@@E@Z entry=1000 fill @1=10 @2=1 @5=1 @6=1
+reg ?SzoHiGarbage@@YIHPAUtagBLOCK@@@Z _s$1#1 edx
+prio ?SzoHiGarbage@@YIHPAUtagBLOCK@@@Z _t$1 first
+reg ?SzoHiGarbage@@YIHPAUtagBLOCK@@@Z __tls_index$1 ecx
+reg ?SzoHiGarbage@@YIHPAUtagBLOCK@@@Z __tls_array$1 edx
+reg ?SzoHiGarbage@@YIHPAUtagBLOCK@@@Z _dst$1 ebx
+prio ?SzoHiGarbage@@YIHPAUtagBLOCK@@@Z _dst$1 first

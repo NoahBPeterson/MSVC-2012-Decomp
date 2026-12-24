@@ -1,0 +1,13 @@
+# LurLoopIsOneIfIteration (src/lur/subq_100867d0.cpp). t547 is t->reg in HasDefinition.
+shrinkwrap ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z off
+reg ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z _br$1 ebx
+reg ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z _loop$1 edi
+reg ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z _s0$1 esi
+reg ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z _lur$1 esi
+prio ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z _br$1 first
+recalc ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z k0 on
+prio ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z t547 first
+reg ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z t547 eax
+headmerge ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z L33#1 off
+slot ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z _unused1 -12
+slot ?LurLoopIsOneIfIteration@@YIHPAUtagLOOP@@@Z _unused2 -8
