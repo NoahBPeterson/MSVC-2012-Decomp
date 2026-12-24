@@ -1,5 +1,2 @@
 # bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10085330  -  28% partial: the graph setup, register mask, dominator/liveness phases and exit-bit-vector walk are ported from the 2005 reference, but the per-register save/restore placement loops (the MscSW* helper flow) are only stubbed
 100b7520  -  3% partial: only the entry dispatch and two small intrinsic cases (0x608/0x689/0x6b0, 0xa8, 0x151) of the 2005 source; the 2012 body is 5668 bytes with a 3317-byte cold area and hundreds of cases, not attempted
-100f3900  -  35% partial: main store-folding loop and dead-ctor removal adapted from the 2005 misc.c with the 2012 callees (new_init, MscDoInitIl, put_init, to_be_emitted, SsrSegmap, SduRemoveNoEffect); the memcpy-intrinsic and partial-aggregate splice paths are condensed or missing
-1016dba0  -  34% partial: first half only; the first half (source chain, element size, float constant normalisation)

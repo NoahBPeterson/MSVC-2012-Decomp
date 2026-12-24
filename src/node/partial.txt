@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-101285c0  -  1% partial: TLS buffer bounds checks only; the IL expression decoding is not reconstructed

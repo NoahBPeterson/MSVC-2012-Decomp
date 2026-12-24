@@ -46,26 +46,35 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_0;
 
-// @ 0x10120440 open 82% regalloc: original masks sym->key twice (compare and bucket index) and shares one early return/store block; ours reuses one masked copy
+#include "accessors.h"
+CHECKED_READ(key)
+// The old bucket is worked out twice, once for the comparison and once for the index (Read_key keeps the two apart).
+// @ 0x10120440 forced 0,1,21,22,2,3,4,14,17,18,20,15,16,19/5,6,7,8,9,11,10,12,13
 unsigned long __fastcall SSSetKey(tagSYMBOL *sym, unsigned long key)
 {
     if (sym->key != key) {
         if (sym->key && key && sym != (tagSYMBOL *)tls_0.sym_5924) {
-            bool moves = (sym->key & 0x3ff) != (key & 0x3ff);
+            unsigned was = Read_key(sym) & 0x3ff;
             unsigned to = key & 0x3ff;
+            bool moves = was != to;
+            unsigned from = Read_key(sym) & 0x3ff;
             FESYMMAP::MapEntry *prev = 0;
-            FESYMMAP::MapEntry *entry = tls_0.symbols.buckets[sym->key & 0x3ff];
+            FESYMMAP::MapEntry *entry = tls_0.symbols.buckets[from];
             while (entry && entry->sym != sym) {
                 prev = entry;
                 entry = entry->next;
             }
-            if (entry && moves) {
-                if (prev)
-                    prev->next = entry->next;
-                else
-                    tls_0.symbols.buckets[sym->key & 0x3ff] = entry->next;
-                entry->next = tls_0.symbols.buckets[to];
-                tls_0.symbols.buckets[to] = entry;
+            if (entry) {
+                if (moves) {
+                    if (prev)
+                        prev->next = entry->next;
+                    else
+                        tls_0.symbols.buckets[from] = entry->next;
+                }
+                if (*(volatile bool *)&moves) {     // read again: the original tests it a second time
+                    entry->next = tls_0.symbols.buckets[to];
+                    tls_0.symbols.buckets[to] = entry;
+                }
             }
             if ((sym->flags & 0x480) && sym->init)
                 sym->init->owner = key;
