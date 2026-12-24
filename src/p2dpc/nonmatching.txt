@@ -1,8 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 102263c0  open  81% regalloc: _State in ebx (rematerialized push4/pop) vs original edi xor-init, _Pad high dword spilled at [ebp-4] in original vs register here; _Osfx this reloaded from sentry member in original
-10226560  open  83%
 10226be0  open  other: needs the memory-op helper calls and exact operand order
-10226e90  open  other: needs the memory-op helper calls and exact operand order
+10226e90  open  88% frame: the original keeps each lookup's iterator in a word of the frame (8 bytes more) and sets the flag after the count; the unused arguments of the three callees are not loaded
 10227120  open  other: needs the memory-op helper calls and exact operand order
 102273f0  open  other: needs the memory-op helper calls and exact operand order
 10227710  open  other: needs the memory-op helper calls and exact operand order
@@ -26,11 +25,10 @@
 1022d1b0  open  87% frame: with iterator equality out of line, shrinkwrap off and registers restored only sub esp,0x24 differs from 0x28. Padding shifts all three local slots by four.
 1022d4b0  open  89% inline: statement helpers, memory operation arguments and block traversal spills differ
 1022e420  open  other: needs the ptrInfo map and interface-class emission
-1022f1b0  open  other: needs the array-declaration helper calls and thread-local state
+1022f1b0  open  86% layout: the assert blocks sit after the first loop and that loop tests at its top; the two Format calls of the second loop clear the stack one by one; one more word of frame
 102306f0  open  other: needs GenInterlockedMethodForInterface and the operand helpers
 10231730  open  89% regalloc: text buffer, destination and opcode live ranges differ
 10231e10  open  other: comparison lowering needs IsTuplePtr and GenVarDecl
-10232850  open  other: walks the symbol table and needs exact callback signatures
 10233640  open  88% frame: real temporaries use eight bytes and signed division becomes a shift
 10234c90  open  other: large intrinsic switch with exact opcode constants
 102356d0  open  other: needs the thread-local list walk and symbol flag updates
@@ -50,9 +48,6 @@
 1023a740  open  95% regalloc: _Nx/_First/_Last get different registers and _Nx spills to the _Node_arg slot
 1023af00  open  86% inline: LTCG-specialized clone of basic_string::compare(const char*); the original passes a global buffer, calls char_traits::length with the arg in ecx, and pushes a dead _Off
 1023b280  open  98% frame: the original frame is 4 bytes larger (sub esp,0x1c vs 0x18) with the unused slot below the locals; c2force frame:align=pad adds the pad above them and shifts every local, so it cannot be proven
-1023b670  open  83%
 1023b860  open  86% regalloc: c2 caches the __imp_?gptr address in ebx, the original keeps _Meta there
 1023bb70  open  95%
-1023bbf0  open  85% other: original calls basic_streambuf<char> members through the IAT; dllimport form lets c2 cache __imp_?pptr in edi (5 sites), a named IAT-slot pointer changes register allocation instead
-1023be30  open  85% regalloc: the base's imported pptr IAT address is enregistered once in edi (call edi); the original reloads it at every call (call dword ptr [__imp_?pptr...]), and the _Off pair follows.
 1023c470  open  81%

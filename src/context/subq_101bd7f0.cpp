@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <limits.h>
 #include <stddef.h>
+#include <string.h>
 
 void *__fastcall p2malloc(unsigned);
 
@@ -35,7 +36,7 @@ struct char_traits<unsigned short> {
 };
 
 template<class E, class Tr>
-class basic_streambuf {
+class __declspec(dllimport) basic_streambuf {
 public:
     typedef E char_type;
     typedef Tr traits_type;
@@ -102,12 +103,10 @@ __declspec(noinline) unsigned short std::char_traits<unsigned short>::not_eof(co
 
 __declspec(noinline) unsigned short *std::char_traits<unsigned short>::copy(char_type *d, const char_type *s, unsigned int n)
 {
-    for (unsigned int i = 0; i < n; i++)
-        d[i] = s[i];
-    return d;
+    return n == 0 ? d : (char_type *)memcpy(d, s, n * sizeof(char_type));
 }
 
-// @ 0x101bd7f0 open 85% other: streambuf calls are direct E8, original is call [__imp_...]; dllimport form CSEs __imp_?pptr/?epptr into ebx/esi (82%) and spills _Oldptr
+// @ 0x101bd7f0 open 82% regalloc: with `recalc * on` (import slots not kept in registers) one instruction is left: ours reuses edx for &_Meta after eq, the original computes the address again
 unsigned short std::basic_stringbuf<unsigned short, std::char_traits<unsigned short>, UTCPoolAllocator<48, unsigned short> >::overflow(unsigned short _Meta)
 {
     if (_Mystate & _Constant)

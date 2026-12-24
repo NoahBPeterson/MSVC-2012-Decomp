@@ -50,5 +50,4 @@
 101b1cf0  open  85% frame: the selector and lane temporaries occupy a smaller frame and the propagation checks remain in the hot body
 101b2430  open  88% layout: the original puts the whole selector switch in a cold block
 1021f1b0  open  90% regalloc: operand tests, scale division and effective address construction differ
-1021fbc0  open  other: the opcode-to-FM*-helper dispatch and element loop are not reproduced
 1021fda0  open  other: the opcode-table walk and helper-call sequence are not reproduced
