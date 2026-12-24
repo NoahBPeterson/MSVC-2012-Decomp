@@ -84,7 +84,7 @@ static __forceinline int IsParameterLike(unsigned char kind)
     return kind == 4 || kind == 3 || kind == 5 || kind == 6;
 }
 
-// @ 0x10180fb0 open 90% other: with the block order, frame align on, reg _t$1 esi, reg _state$1 edi, slots _block$1 -20 and _sym -24, and the four cse sites of KindIs (L23#1, L23#2, L27#1, L27#2) forced off, all that differs is `counts[param - 1]++`: the original has dec eax, lea eax, inc [eax] in its cold piece, ours one inc
+// @ 0x10180fb0 forced 0,7,58,8,57,9,10,16,17,18,19,20,21,22,24,29,30,31,32,33,35,36,37,55,56,59,1,2,3,4,5,6,25,38,42,43,44,45,46,47,48,49,50,51,52,54,23~,11,12,13,14,15,39,40,41,53,34/26,27,28; frame align on; reg _t$1 esi; reg _state$1 edi; slot _block$1 -20; slot _sym -24; cse L23#1 off; cse L23#2 off; cse L27#1 off; cse L27#2 off
 void __fastcall PtInlProcessInlBlockForBenefit(tagBLOCK *block, tagBV *bv1, tagBV *bv2, Tuple *tuple, int *const counts)
 {
     tagSYM *sym;            // one variable for all three uses: its address is taken
@@ -116,8 +116,15 @@ void __fastcall PtInlProcessInlBlockForBenefit(tagBLOCK *block, tagBV *bv1, tagB
                 int param = Tuple::GetParameterNumberFromSym(tuple, sym);
                 if (state == 0)
                     state = param;
-                else
-                    counts[param - 1]++;
+                else {
+                    // Odd, but needed: the second assignment keeps the address in a register of its own
+                    // (dec, lea, inc [eax]), where `counts[param - 1]++` gives a single inc.
+                    int index = param - 1;
+                    int *count = &counts[index];
+                    if (!count)
+                        count = &counts[index];
+                    ++*count;
+                }
             } else {
                 state = -1;
             }
