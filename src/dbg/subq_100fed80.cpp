@@ -1,4 +1,4 @@
-// @ 0x100fed80 open 82%
+// @ 0x100fed80 forced 0,1,2,4,5,6,8,9,10,11,12,14,16,7,3,13/15
 // DebugInfoClasses::DebugSSymbols::db_compile3(tagMOD *) from dbg.obj: appends the
 // module's symbol-table header bytes to the debug buffer.
 #include "buffer.h"
@@ -53,11 +53,11 @@ void DebugInfoClasses::DebugSSymbols::db_compile3(tagMOD *mod)
     if (!(bits & 0x1000))
         flags += 2;
     if (Fcvtcil.value)
-        flags |= 0x10;
-    if (Ltcg.value)
+        flags |= 0x80;
+    else if (Ltcg.value)
         flags |= 4;
     if (mod->field_398 & 2)
-        flags |= 0x80;
+        flags |= 0x10;
     if (bits & 0x10000)
         flags |= 0x20;
     if (bits & 0x2000000)
