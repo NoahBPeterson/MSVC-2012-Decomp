@@ -109,7 +109,8 @@ static __forceinline bool IsTracked(tagSYMBOL *&symbol)
         if ((sclass == 1 || sclass == 3) && SSGetBESym(symbol))
             return true;
     }
-    unsigned storage = symbol->storage;
+    // volatile: the original reads it a second time
+    unsigned storage = *(const volatile unsigned char *)&symbol->storage;
     if (storage == 1 || storage == 7) {
         if (storage == 7) {
             symbol = symlook(symbol->key, symbol->module);
@@ -125,7 +126,7 @@ static __forceinline bool IsTracked(tagSYMBOL *&symbol)
     return false;
 }
 
-// @ 0x101dc180 open 90% regalloc: with frame align on the original keeps this in ebx and type in a stack slot and reads storage twice; here this is spilled and storage kept in bl
+// @ 0x101dc180 forced frame align on; reg _module$1 edx; prio _module$1 first; prio _type$1 last; reg _type$1#1 edx; reg t345 eax
 void CDbgInfoGenerator::GenSymDbgInfoForLocBlk(tagLOCBLK *block)
 {
     for (LocalNode *node = block->locals; node; node = node->next) {
@@ -139,8 +140,11 @@ void CDbgInfoGenerator::GenSymDbgInfoForLocBlk(tagLOCBLK *block)
         if (sym->kind == 8)
             *(unsigned short *)&info->flags |= 0x400;
         unsigned long type = info->type;
-        if (block->site)
-            type = func->symbol->module->scopes->EncodeIdCrossScope(block->site->func->module, false, type);
+        if (block->site) {
+            // volatile: a load of its own, not a push from memory
+            tagMOD *module = *(tagMOD *volatile *)&block->site->func->module;
+            type = func->symbol->module->scopes->EncodeIdCrossScope(module, false, type);
+        }
         GenerateLocalSym(type, info->flags, info->name);
         sepCode = 0;
         GenerateSDefRangeSym(info);

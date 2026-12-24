@@ -36,6 +36,9 @@ public:
         };
     };
 
+    // Read again at each use.
+    __forceinline unsigned char Kind() const { return *(const volatile unsigned char *)&kind; }
+
     static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
     static tagSYMBOL *__fastcall GetCallFeSym(Tuple *t);
     static int __fastcall HasBranchLabel(Tuple *t);
@@ -76,6 +79,9 @@ struct tagSYMBOL {
     char field_3f[0x19];        // 0x3f..0x57
     tagCALLGRAPHNODE *node;     // 0x58
     unsigned field_5c;          // 0x5c
+
+    __forceinline int Kind() const { int k = kind; __assume(k != 0); return k; }
+    __forceinline unsigned Flag15() const { unsigned f = field_3b_15; __assume(f <= 1); return f; }
 };
 #pragma pack(pop)
 
@@ -107,59 +113,70 @@ struct tagFUNC {
 
 int __fastcall MscNumFormalParameters(tagSYMBOL *);
 
-// @ 0x101875c0 open 84% layout: the profile's block order (the call block inlined instead of out-of-line), then regalloc (count in esi, t in ebx where the original has the reverse) and a 4-byte frame pad (0x14 vs 0x18)
+// Whether an instruction counts towards the size of the function: not the ones that make no code.
+static __forceinline int IsCounted(Tuple *t)
+{
+    unsigned long op = t->opcode;
+    unsigned char labKind;
+    if (op == 0x547) {
+        if (!Tuple::HasBranchLabel(t))
+            return 1;
+        Tuple *lab = t;
+        do {
+            lab = Tuple::FindNextLabelOrInstr(lab);
+            if (!lab)
+                return 1;
+            labKind = lab->Kind();
+        } while (labKind == 0x14);
+        // a branch to the very next instruction
+        return !(labKind == 0x1a && ((tagSYM *)t->src->sym)->field_37 == lab);
+    }
+    if (op == 0x514)
+        return 0;
+    if (op == 0x528) {
+        Tuple *lab = Tuple::FindNextLabelOrInstr(t);
+        return !(lab && (labKind = lab->Kind()) == 0x11);
+    }
+    if (op > 0x54c)
+        return op > 0x54e && op != 0x58d;
+    return 1;
+}
+
+// @ 0x101875c0 forced 0,1,7,8,9,26,27,28,45,10,11,12,3,2,4,5,6,13,14,19,20,36,37,59,21,15,16,17,18,38,22,23,24,25,33,34,35,43,44,29,30,31,32,41,42,46,47,54/39,48,40,49,50,55,51,52,53,56,57,58~; counts entry=1000 fill; speed off; reg _count$1 ebx; prio _count$1 first; prio _next$1 4; prio _t$1 3; reg _t$1 esi; prio _extra$1 2; reg _extra$1 edi; reg _call$1 edx; reg _next$1 edi; reg t465 eax; reg t470 eax
 void __fastcall ECGExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
 {
     node->field_d3 = MscNumFormalParameters(func->symbol) + 1;
-    tagFUNCDATA *data = func->field_8;
-    int count = 0;
-    Tuple *last = data->field_4->last;
     int seen = 0;
-    for (Tuple *t = data->field_0->first->tuple; t != last; t = t->next) {
+    int count = 0;
+    Tuple *last = func->field_8->field_4->last;
+    Tuple *next;
+    for (Tuple *t = func->field_8->field_0->first->tuple; t != last; t = next) {
+        next = t->next;
         if (!(t->flags & 1))
             continue;
         unsigned char kind = t->kind;
-        unsigned long op = t->opcode;
-        if (kind != 0x14) {
-            if (op == 0x547) {
-                if (!Tuple::HasBranchLabel(t))
-                    count++;
-                else {
-                    Tuple *lab = Tuple::FindNextLabelOrInstr(t);
-                    while (lab && lab->kind == 0x14)
-                        lab = Tuple::FindNextLabelOrInstr(lab);
-                    if (!(lab && lab->kind == 0x1a && ((tagSYM *)t->src->sym)->field_37 == lab))
-                        count++;
-                }
-            } else if (op == 0x514) {
-            } else if (op == 0x528) {
-                Tuple *lab = Tuple::FindNextLabelOrInstr(t);
-                if (!lab || lab->kind != 0x11)
-                    count++;
-            } else if (op > 0x54c) {
-                if (op > 0x54e && op != 0x58d)
-                    count++;
-            } else
-                count++;
-        }
+        if (kind != 0x14 && IsCounted(t))
+            count++;
         if (kind == 0xe) {
             tagSYMBOL *call = Tuple::GetCallFeSym(t);
-            if (call && call->kind == 4 && call->field_3b_15 && (call->field_5c & 0x2000)) {
+            if (call && call->Kind() == 4 && call->Flag15() && (call->field_5c & 0x2000)) {
                 int extra = call->node->field_cf - 1;
                 if (extra < 0)
                     extra = 0;
-                extra -= MscNumFormalParameters(call) + 1;
+                int formals = -1 - MscNumFormalParameters(call);
+                __assume(formals != 0); // both only keep the two sums apart
+                extra += formals;
+                __assume(extra != 0x7fffffff);
                 count += extra;
                 if (count < 0)
                     count = 0;
             }
         }
         if (seen == 0) {
-            if (kind == 0x11 && (t->field_3c != 0 || op == 0x54d ||
-                                 (op > 0x5bb && !(op >= 0x71d || op == 0x627 || op == 0x63f ||
-                                                  op == 0x6ae || op == 0x6af))))
-                seen = 1;
-            if (kind == 0x14 || kind == 0x12 || kind == 0x13)
+            if ((t->kind == 0x11 && (t->field_3c != 0 || t->opcode == 0x54d ||
+                                 (t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 &&
+                                  t->opcode != 0x63f && t->opcode != 0x6ae && t->opcode != 0x6af))) ||
+                t->kind == 0x14 || t->kind == 0x12 || t->kind == 0x13)
                 seen = 1;
         }
     }

@@ -58,37 +58,41 @@ extern void *g_10304020;
 
 static __forceinline void *FindFunction(void *&encoded, const char *name)
 {
-    if (encoded)
-        return DecodePointer(encoded);
-    HINSTANCE__ *kernel = GetModuleHandleW(L"kernel32.dll");
-    if (!kernel)
-        return 0;
-    void *function = GetProcAddress(kernel, name);
-    encoded = EncodePointer(function);
-    return function;
+    if (!encoded) {
+        HINSTANCE__ *kernel = GetModuleHandleW(L"kernel32.dll");
+        if (!kernel)
+            return 0;
+        void *function = GetProcAddress(kernel, name);
+        encoded = EncodePointer(function);
+        return function;
+    }
+    return DecodePointer(encoded);
 }
 
 namespace VCUtil {
-// @ 0x102234c0 open 73%
+// @ 0x102234c0 forced frame align on
 long __fastcall LoadUILibrary(const wchar_t *directory, const wchar_t *file, unsigned long flags,
                               HINSTANCE__ **library, wchar_t *path, unsigned length, wchar_t *language,
                               wchar_t *(__fastcall *)(wchar_t *, wchar_t *))
 {
     // The constants of the only caller, which the whole-program link put here.
-    file = L"clui.dll";
-    flags = 0x60;
-    length = 260;
     language = 0;
+    unsigned capacity = 260;
+    flags = 0x60;
+    file = L"clui.dll";
     if (!directory || !*directory)
         return 0x80070057;
     *library = 0;
+    unsigned long size, count;
+    unsigned short id;
+    wchar_t rest;
     wchar_t base[260];
     if (wcsncpy_s(base, 260, directory, (size_t)-1))
         return 0x80004005;
     if (base[wcslen(base) - 1] != '\\' && wcsncat_s(base, 260, L"\\", (size_t)-1))
         return 0x80004005;
 
-    LanguageLoader loader(base, file, flags, library, language, path, length);
+    LanguageLoader loader(base, file, flags, library, language, path, capacity);
     long result = 0x80070002;
     wchar_t wanted[6] = L"";
     unsigned long n = GetEnvironmentVariableW(L"VSLANG", wanted, 6);
@@ -103,7 +107,8 @@ long __fastcall LoadUILibrary(const wchar_t *directory, const wchar_t *file, uns
         // Languages that a console can show.
         if (!GetEnvironmentVariableW(L"VS_UNICODE_OUTPUT", 0, 0) && !setLanguages(0x100, 0, 0))
             return 0x80004005;
-        unsigned long size = 0, count = 0;
+        size = 0;
+        count = 0;
         GetLanguages getLanguages = (GetLanguages)FindFunction(g_10304020, "GetThreadPreferredUILanguages");
         if (getLanguages) {
             if (!getLanguages(0x34, &count, 0, &size))
@@ -118,17 +123,18 @@ long __fastcall LoadUILibrary(const wchar_t *directory, const wchar_t *file, uns
                 if (result == 0)
                     break;
             }
+            long loaded = result;
             HeapFree(GetProcessHeap(), 0, languages);
-            if (result == 0)
+            if (loaded == 0)
                 return 0;
         }
     } else {
-        unsigned short id = GetUserDefaultUILanguage();
-        if ((id & 0x3ff) == 1 || (id & 0x3ff) == 0xd)      // Arabic and Hebrew: English instead
-            id = 0x409;
+        unsigned short user = GetUserDefaultUILanguage();
+        if ((user & 0x3ff) == 1 || (user & 0x3ff) == 0xd)      // Arabic and Hebrew: English instead
+            user = 0x409;
         unsigned short ids[3];
-        ids[0] = id;
-        ids[1] = (id & 0x3ff) | 0x400;
+        ids[0] = user;
+        ids[1] = (user & 0x3ff) | 0x400;
         ids[2] = 0x409;
         for (unsigned i = 0; i < 3; ++i) {
             wchar_t number[6];
@@ -140,7 +146,8 @@ long __fastcall LoadUILibrary(const wchar_t *directory, const wchar_t *file, uns
     }
 
     loader.sub_101b3ae0(L"1033", 10, &result);
-    if (result == 0)
+    long status = result;
+    if (status == 0)
         return 0;
 
     // Any other language there is a directory of.
@@ -155,8 +162,6 @@ long __fastcall LoadUILibrary(const wchar_t *directory, const wchar_t *file, uns
     while (FindNextFileW(find, &data)) {
         if (!(data.attributes & 0x10) || !wcscmp(data.name, L".") || !wcscmp(data.name, L".."))
             continue;
-        unsigned short id;
-        wchar_t rest;
         if (swscanf_s(data.name, L"%hu%c", &id, &rest, 1) == -1)
             continue;
         full[baseLength] = 0;
@@ -169,12 +174,12 @@ long __fastcall LoadUILibrary(const wchar_t *directory, const wchar_t *file, uns
             if (language)
                 *language = id;
             if (path)
-                wcscpy_s(path, length, full);
-            result = 0;
+                wcscpy_s(path, capacity, full);
+            status = 0;
             break;
         }
     }
     FindClose(find);
-    return result;
+    return status;
 }
 }

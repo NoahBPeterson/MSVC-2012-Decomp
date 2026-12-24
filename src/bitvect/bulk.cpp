@@ -1,23 +1,32 @@
 // build: /O2 /Oy-
 #include "storage.h"
 
+// The thread's state from offset 8 on, with the same free lists: a refill reaches them through one pointer to it.
+struct ThreadState {
+    char field_8[0x448];
+    tagSBV *first[47];
+    tagSBV *last[47];
+};
+extern __declspec(thread) ThreadState tls_8;
+
 // Inlined SbvAlloc: a refill reserves ten nodes and returns the first.
 static __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
     tagSBV *node = tls_450.first[pool];
+    ThreadState *state = &tls_8;
     if (node) {
-        tls_450.first[pool] = node->next;
+        state->first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
-        tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_450.first[pool] = item;
+        tagSBV *item = node + 1;
+        state->first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_450.last[pool] = end;
+        state->last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -27,7 +36,7 @@ static __forceinline tagSBV *allocateNode(tagBV *bv)
 }
 
 // A short input leaves a suffix of old nodes to return to the pool.
-static __forceinline void releaseNode(tagBV *bv, tagSBV *node)
+__forceinline void SbvFreeNode(tagBV *bv, tagSBV *node)
 {
     int pool = bv->pool;
     tagSBV *prev = bv->head;
@@ -58,7 +67,7 @@ static __forceinline tagSBV *insertAfter(tagBV *bv, tagSBV *prev, tagSBV *node)
 }
 
 // Reuse the old nodes before growing the result.
-// @ 0x100d62c0 open 77% regalloc: pool base and end pointer lifetimes differ across getmem and the trailing unlink loop
+// @ 0x100d62c0 forced frame align pad; counts entry=10000 fill @3=0 @4=1 @17=3 @18=1 @19=99 @20=1; order 4 9 < 7; prio _state$1 14; lines docs/forced/100d62c0.txt
 __forceinline void SbvCopy(tagBV *dst, tagBV *src)
 {
     tagSBV *s = src->head;
@@ -77,7 +86,7 @@ __forceinline void SbvCopy(tagBV *dst, tagBV *src)
     }
     while (p) {
         tagSBV *next = p->next;
-        releaseNode(dst, p);
+        SbvFreeNode(dst, p);
         p = next;
     }
 }

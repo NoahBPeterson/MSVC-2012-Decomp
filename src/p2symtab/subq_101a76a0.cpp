@@ -1,5 +1,3 @@
-// build: ltcg
-// @ 0x101a76a0 open 88% other: the TLS module pointer resolves to offset 0x80 here (0x850 in the original) and carries no symbol annotation, so the load cannot be normalized; the early-exit block is also laid out inverted
 // p2symtab.obj: for a dllimport symbol, make its "__imp_" twin
 // (2005 reference: p2symtab.c:1513, adapted to the 17.00 helpers).
 
@@ -33,14 +31,12 @@ struct tagMOD {
     unsigned flags;                 // +0x398
 };
 
-extern int tls_index;
-extern "C" unsigned long __readfsdword(unsigned long offset);
-
 extern __declspec(thread) tagMOD *tls_850;   // Module
 
-tagSYMBOL *__fastcall dupsym(tagSYMBOL *s, int kind);
+enum tagMEMPOOL { MEMPOOL_ZERO = 0, MEMPOOL_FOUR = 4 };
+tagSYMBOL *__fastcall dupsym(tagSYMBOL *s, tagMEMPOOL pool);
 unsigned long __fastcall newkey();
-unsigned __fastcall SSSetKey(tagSYMBOL *sym, unsigned long key);
+unsigned long __fastcall SSSetKey(tagSYMBOL *sym, unsigned long key);
 tagSYMBOL *__fastcall putsym(tagSYMTAB *table, tagSYMBOL *sym);
 void __fastcall SsrChangeAlignment(tagSYMBOL *s, unsigned char align);
 
@@ -48,14 +44,9 @@ extern tagSYMTAB Symtab0;
 extern import_st *g_103ea490;    // ImportList
 extern import_st *g_103ea494;    // ImportFree
 
-template <class T> __declspec(noinline) T *MscListNew(int pool, T **freeList)
-{
-    T *node = *freeList;
-    if (node != 0)
-        *freeList = *(T **)node;
-    return node;
-}
+template <class T> T *__fastcall MscListNew(int pool, T **freeList);
 
+// @ 0x101a76a0 forced 0,3,4,5,9,10,12,17,18,19,1,2,6,7,8/11,13,14,15,16; conv ??$MscListNew@Uimport_st@@@@YIPAUimport_st@@HPAPAU0@@Z dead=0
 tagSYMBOL *__fastcall add_import(tagSYMBOL *s)
 {
     tagSYMBOL *d;
@@ -66,13 +57,13 @@ tagSYMBOL *__fastcall add_import(tagSYMBOL *s)
     if ((m->flags & 2) != 0 && s->kind == 4)
         return 0;
 
-    d = dupsym(s, 4);
+    d = dupsym(s, MEMPOOL_FOUR);
     SSSetKey(d, newkey());
     d->name = s->name + 6;
     if (s->kind == 1 || s->kind == 2 || s->kind == 8) {
-        unsigned char n = 0;
-        unsigned v = 4;
         s->attr2 &= ~0x20;
+        unsigned n = 0;
+        unsigned v = 4;
         do { n++; v >>= 1; } while (v != 0);
         SsrChangeAlignment(s, n);
     }

@@ -1,5 +1,5 @@
 // Functions of ptinl.obj, bp.obj and optimize.obj: the benefit of a partial inline,
-// Pogo's post-dominator sets, and the push-down of a length-changing convert.
+// and Pogo's post-dominator sets.
 enum tagMEMPOOL { Pool0, MEMPOOL_ONE, POOL_TWO };
 
 class TupleType {
@@ -98,82 +98,6 @@ struct ThreadState {
 };
 __declspec(thread) ThreadState tls_0;
 #define TREE_CHANGED (tls_0.treeChanged)
-
-// @ 0x10170d30 open 88% regalloc: the original keeps t in ebx and the old type in esi; this build swaps them and spills one value fewer (a 0x10 frame against 0x18)
-Tuple *__fastcall OptPushLengthConvert(Tuple *t, Tuple *parent, int force)
-{
-    if (t->opcode != OPCONVERT)
-        return t;
-    TupleType type = t->type;
-    Tuple *src = t->src;
-    TupleType srcType = src->type;
-    unsigned short srcSize = srcType.bits & 0xfff;
-    unsigned short dstSize = type.bits & 0xfff;
-    if (dstSize <= srcSize)
-        return t;
-    unsigned srcBase = srcType.BaseType();
-    unsigned dstBase = type.BaseType();
-    if (!((1 << srcBase) & 0x1e) || !((1 << dstBase) & 0x1e) || dstSize > 8)
-        return t;
-    TupleType newType;
-    newType.bits = (srcBase << 12) | dstSize;
-    unsigned long op = src->opcode;
-    if (op == OPNEG || (op > 0x52b && op <= OPMUL)) {
-        if (!force)
-            return t;
-        if (srcBase != 1)
-            return t;
-        if (dstBase != srcBase)
-            return t;
-        if (srcSize != 4)
-            return t;
-        if (src->field_38 & srcBase)
-            return t;
-    } else if (op <= 0x52b) {
-        return t;
-    } else {
-        if (op <= OPSHL)
-            return t;
-        if (op > OPXOR) {
-            if (op == OPSHR) {
-                if (srcBase == 1 && dstBase == 2)
-                    return t;
-            } else if (op == OP_CONDSET) {
-                Tuple *a = src->src->next;
-                if (a->kind != 7 || a->next->kind != 7)
-                    return t;
-            } else {
-                return t;
-            }
-        }
-    }
-    if (dstSize == 2)
-        return t;
-    t = OptLiftSrc(t, parent);
-    Tuple *result = t;
-    t->type = newType;
-    OptChangeDstType(t->dst, newType);
-    if (!TupleType::EquivType(newType, type)) {
-        result = OptInsertConvert(t, parent, type);
-        if (!IS_LEAF(result)) {
-            Tuple::DetachInstrMemRefRegs(result);
-            result->field_24 = 2;
-        }
-    }
-    Tuple *next;
-    for (Tuple *s = t->src; s; s = next) {
-        next = s->next;
-        if (t->opcode == OP_CONDSET && s == t->src)
-            continue;
-        Tuple *c = OptInsertConvert(s, t, newType);
-        if (!IS_LEAF(c)) {
-            Tuple::DetachInstrMemRefRegs(c);
-            c->field_24 = 2;
-        }
-    }
-    TREE_CHANGED = 1;
-    return result;
-}
 
 // ---------------------------------------------------------------------------
 // PogoFindPostDominators (bp.obj): post-dominator sets of a flowgraph, one bit

@@ -1,46 +1,20 @@
-// symtablook: look a key up in a symbol table, resolving alias records; under LTCG the
-// module-level table is used first, and a miss in another table retries Symtab0.
-struct tagMOD;
-struct tagSYMTAB;
-
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
-
+// build: ltcg /O2 /EHs-c-
+// The symbol lookup by key in a given table. In the global table of a whole-program build a key is one of a module's
+// own keys, which its map translates to a key of the whole program.
+#include "symtab.h"
+extern "C" long _InterlockedIncrement(volatile long *);
+extern "C" long _InterlockedDecrement(volatile long *);
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
+extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
-extern "C" long _InterlockedIncrement(volatile long *);
-#pragma intrinsic(_InterlockedIncrement)
-
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;            // 0x00
-    long field_4;               // 0x04
-    union { unsigned long aliasKey; tagSYMBOL *aliasTarget; };  // 0x08
-    char field_c[0x1c];         // 0x0c..0x27
-    unsigned long hash;         // 0x28
-    char field_2c[8];           // 0x2c..0x33
-    unsigned char kind;         // 0x34
-};
-#pragma pack(pop)
-
-struct tagSYMTAB {
-    tagSYMBOL *buckets[0x400];
-};
-struct tagMOD {
-    char field_0[0xc];
-    tagSYMBOL **symbols;        // 0x0c
-};
 
 class rwlock {
-    void *lock;                 // 0x00
-    long count;                 // 0x04
-    unsigned long owner;        // 0x08
+    void *lock;
+    long count;             // the readers; negative while a writer holds the lock
+    unsigned long owner;
 public:
     __forceinline void AcquireShared()
     {
@@ -62,62 +36,132 @@ public:
         --count;
     }
     void Release();
+    // Release, at the two places where the original has it inlined; each has branch counts of its own.
+    template<int Site> __forceinline void ReleaseInline()
+    {
+        if (count > 0) {
+            _InterlockedDecrement(&count);
+            ReleaseSRWLockShared(&lock);
+        } else if (++count == 0) {
+            owner = 0;
+            ReleaseSRWLockExclusive(&lock);
+        }
+    }
 };
-
-extern tagSYMTAB Symtab0;
 extern rwlock *global_symtab_lock;
 extern rwlock *SsrMapLock;
+extern tagSYMTAB Symtab0;
+class ValidateNoWorkerWrite;
+template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern unsigned long L2Key;
-extern int g_103e81b8;
-tagSYMBOL *__fastcall ModL2SymLook(unsigned long);
+template<class T> class InterlockedCounter { public: volatile T value; };
+extern InterlockedCounter<unsigned long> L2Key;
+extern int g_103e81b8;      // resolved entries keep the symbol
+tagSYMBOL *symlook(unsigned long key, tagMOD *module);
 
-// @ 0x1011fba0 open 54% regalloc: the lock guards' bodies (shared release with its refcount, exclusive acquire/release) are only partly reproduced - the original inlines one guard release and calls another Release; then the profile's block order and the aligned frame
-tagSYMBOL *__fastcall symtablook(tagMOD *mod, tagSYMTAB *tab, unsigned long key)
+extern tagSYMBOL *L2Symtab[];
+// ModL2SymLook (mod.obj) with its body: the original keeps a value in edx over the call, as the link knows that the
+// function leaves edx alone.
+__declspec(noinline) tagSYMBOL *ModL2SymLook(unsigned long key)
 {
-    int retry = 1;
-    unsigned char locked = 1;
-    if (tab != &Symtab0) {
-        retry = 0;
-        locked = 0;
+    tagSYMBOL *symbol = L2Symtab[(key ^ (key >> 16)) & 0x3fff];
+    while (symbol && symbol->hash != key)
+        symbol = symbol->next;
+    return symbol;
+}
+
+// An entry of a module's map from its own keys to the keys of the whole program. The top bit of the key says that
+// the entry holds the symbol itself.
+struct tagSSRMAP {
+    tagSSRMAP *next;
+    unsigned long key;
+    union { unsigned long l2Key; tagSYMBOL *symbol; };
+
+    __forceinline tagSYMBOL *GetL2Ssr()
+    {
+        rwlock *mapLock = SsrMapLock;
+        mapLock->AcquireExclusive();
+        tagSYMBOL *result;
+        unsigned long saved = key;
+        if (saved & 0x80000000) {
+            result = symbol;
+            mapLock->ReleaseInline<0>();
+        } else {
+            result = ModL2SymLook(l2Key);
+            if (g_103e81b8) {
+                symbol = result;
+                key = saved | 0x80000000;
+            }
+            mapLock->Release();
+        }
+        return result;
+    }
+};
+struct ModuleKeys {
+    char field_0[0xc];
+    tagSSRMAP **ssrMap;     // 0x0c
+};
+enum { SYMBOL_ALIAS = 0x21 };
+
+static __forceinline tagSSRMAP *FindEntry(unsigned long key, tagMOD *module)
+{
+    if (!module)
+        return 0;
+    tagSSRMAP **map = ((ModuleKeys *)module)->ssrMap;
+    tagSSRMAP *entry = map[key & 0x3ff];
+    while (entry && (entry->key & 0x7fffffff) != key)
+        entry = entry->next;
+    return entry;
+}
+
+// @ 0x1011fba0 open 77% regalloc: the source is whole; with frame align on and branch counts for it and its inlined helpers every block agrees, but the original loads isGlobal into esi again at three joins and has the stack slots in another order
+tagSYMBOL *symtablook(tagMOD *module, tagSYMTAB *table, unsigned long key)
+{
+    int isGlobal;
+    bool locked;
+    if (table == &Symtab0) {
+        isGlobal = 1;
+        locked = true;
+    } else {
+        isGlobal = 0;
+        locked = false;
     }
     rwlock *lock = global_symtab_lock;
     if (locked)
         lock->AcquireShared();
-    tagSYMBOL *result = 0;
-    if (Ltcg.value && retry) {
-        if (key >= L2Key) {
+    tagSYMBOL *result;
+    if (Ltcg.value && isGlobal) {
+        if (key < L2Key.value) {
+            tagSSRMAP *entry = FindEntry(key, module);
+            result = entry ? entry->GetL2Ssr() : 0;
+        } else {
             result = ModL2SymLook(key);
-        } else if (mod) {
-            tagSYMBOL *p = mod->symbols[key & 0x3ff];
-            while (p && (p->field_4 & 0x7fffffff) != key)
-                p = p->next;
-            if (p) {
-                SsrMapLock->AcquireExclusive();
-                long k = p->field_4;
-                if (k >= 0) {
-                    tagSYMBOL *q = ModL2SymLook(p->aliasKey);
-                    if (g_103e81b8) {
-                        p->aliasTarget = q;
-                        p->field_4 = k | 0x80000000;
-                    }
-                    result = q;
-                } else {
-                    result = p->aliasTarget;
-                }
-                SsrMapLock->Release();
-            }
         }
-    } else if (tab != 0) {
-        tagSYMBOL *p = tab->buckets[key & 0x3ff];
-        while (p && p->hash != key)
-            p = p->next;
-        if (p)
-            result = p;
+    } else {
+        result = table->buckets[key & 0x3ff];
+        while (result && result->hash != key)
+            result = result->next;
+        if (result && result->field_34 == SYMBOL_ALIAS) {
+            result = symlook(result->aliasKey, module);
+            if (locked)
+                lock->Release();
+            return result;
+        }
+    }
+    if (result) {
+        if (locked)
+            lock->ReleaseInline<1>();
+        return result;
     }
     if (locked)
         lock->Release();
-    if (!result && !retry)
-        result = symtablook(mod, &Symtab0, key);
+    if (!isGlobal)
+        result = symtablook(module, &Symtab0, key);
     return result;
+}
+
+// A caller with another table, or the link would take the table of the call above for a constant.
+tagSYMBOL *symlooklocal(tagSYMTAB *table, unsigned long key, tagMOD *module)
+{
+    return symtablook(module, table, key);
 }
