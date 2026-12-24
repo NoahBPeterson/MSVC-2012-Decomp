@@ -11,9 +11,7 @@
 100ed150  open  94% layout: joining subscript groups stays in the hot region and the saved flags change slots
 1015f870  open  85% frame: one saved local instead of two and merged induction-variable checks
 10160360  open  85% regalloc: the whole body is reconstructed (private static fastcall, 3 Tuple* args; map<pair<unsigned long,__int64>,Tuple*> lookup at loop->field_3c->refs with find/end/insert, then ChangeSDSUtoSDMU/SduMoveTreeBefore/Copy/set_ssa_DefNo, else FindUse/ReplaceSrc/SsaAddAllUses/SduRemoveTree, then the recursive scan over def->src with mask 6); c2 keeps def in edi and loop in esi where the original has def in ebx and loop in edi, and the frame is 0x3c vs 0x40; the profile's cold-block placement (kind != 7 path) is not reproduced
-10160530  open  64% layout: no reference source for this one; the body is transcribed from the listing, the profile-driven block order and the constant keeping (0x1f in ecx, one in ebx) are not reproduced
 10160880  open  82% regalloc: loop-depth traversal and slot search use a 0x10 frame instead of 0x18
-10164820  open  91%
 10165ce0  open  36% other: the opcode dispatch (0x510/0x514/0x516/0x52b-0x52e), the source-operand loop with the symbol-def recursion and part of the coefficient-node construction are reconstructed; the exact branch structure of the 2012 body (kind/flag conditions around Copy/MakeTmpBinary and DD_TrapezoidalAnalysisBuildCoefficientsMultiplicand) is only approximated, and no 2005 counterpart exists.
 101661d0  open  97% regalloc: the source shape is right (mask, ud_link->prev chain, the volatile definition reads and both loops); the register assignment swaps add/store (edi/esi) and spills phi to [ebp-8] instead of [ebp-4]
 10167980  open  83%
