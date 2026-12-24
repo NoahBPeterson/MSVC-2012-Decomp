@@ -25,6 +25,7 @@ ptinl/ptinlcollapseentrypoints.cpp  ?PtInlCollapseEntryPoints@@YIXPAUtagFUNC@@PA
 ptinl/savant_b229.cpp  ?PtInlComputeReachingAddresses@@YIXPAUtagFUNC@@@Z  1017d850  0,18,21,22,1,2,3,9,10,11,12,23,24,19,25,26,27,20,28,29,30,33,34,4,5,6,7,14,15,16,17,35,37,38,39,36,40,42,43,41,44,59,60,46,47,52,53,54,48,49,50,51,58,73,74,66,13,63,64,45,31,32,61,62,65,55,56,57,71,72,67,68,69,70/8; counts entry=1000 fill L69#1=1000/1 L46#1=3/1; speed off
 ptinl/motion.cpp  ?PtInlMovableExpr@@YIHPAVTuple@@PAUtagBV@@1@Z  1017dc90  0,1,2,3,9,4,7,8,10,11,12,14,13,5,6~
 ptinl/motion.cpp  ?PtInlRedefdExpr@@YIHPAVTuple@@PAUtagBV@@@Z  1017dd10  0,1,2,3,9,4,7,8,10,11,12,14,13,5,6~
+ptinl/savant_b169.cpp  ?PtInlRedefdTree@@YIHPAVTuple@@PAUtagBV@@@Z  1017dd90  0,3,4,6,7,21,22,17,14,5~,1,2,15,16~,8,40,10,11,18,26,20,27,12,13,9,28,29,30,39~,23,24,25/33,35,36,34,37,38,19,31,32,41,42,43,44; speed off; counts entry=1000 fill v@1=2:10,4:900,6:200,8:200
 ptinl/copyexprtoallsuccs.cpp  ?PtInlCopyExprToAllSuccs@@YIXPAVTuple@@PAUtagBLOCK@@1@Z  1017deb0  0,2,3,6,7,8,1,9,4,5; frame align on
 ptinl/motion_blocks.cpp  ?PtInlCopyExprOneBlock@@YIXPAVTuple@@PAUtagBLOCK@@@Z  1017df00  0,1,2,6,7,8,9,10,3,4,5; frame align pad
 ptinl/subq_1017dfb0.cpp  ?PtInlAssertExpr@@YIPAVTuple@@PAV1@0EPAUtagBLOCK@@@Z  1017dfb0  0,6,7,1,5/2,3,4; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; frame align on; reg t338 eax

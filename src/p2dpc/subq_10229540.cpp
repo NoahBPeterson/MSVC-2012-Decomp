@@ -1,5 +1,5 @@
 // build: ltcg /GS /EHs-c-
-// @ 0x10229540 open 89% frame: under frame align pad only the original's push ecx/pop ecx around the _Getcoll call is left (conv align is refused as untrue of the callee)
+// @ 0x10229540 forced frame align pad; conv ?_Getcoll@?$_Regex_traits@D@std@@QBEPBV?$collate@D@2@XZ align
 // std::_Regex_traits<char>::transform_primary<_String_iterator<...> > from
 // p2dpc.obj.  The body is the plain STL header one (the transformed temporary is
 // move-assigned and destroyed): every library call stays out of line, only the

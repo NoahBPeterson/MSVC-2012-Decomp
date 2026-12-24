@@ -19,4 +19,3 @@
 101344e0  open  2%
 101350a0  open  93% regalloc: the kind in a local gives the original's ebp frame with its one word, but this build stores the byte there and loads it back after GetType, where the original reads s->kind again and leaves the word unused. With AddEllipsisParameter dead=0 only that and the block order are left. recalc:kind=on is refused (not recalculable); a GetType that writes no memory (ltcg) or is noalias changes nothing; two reads of s->kind lose the frame
 10135880  open  13%
-1013b180  open  97% regalloc: the original keeps `readers`, then the node, in esi, this in edi, and reads readers again on entering the loop, whose step is shared with the entry; here the first pass uses the value already loaded (a checked accessor and `cse` lines do not change it)
