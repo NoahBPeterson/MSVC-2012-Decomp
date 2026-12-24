@@ -9,9 +9,10 @@ public:
     unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
     TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(unsigned base, unsigned short size) { Init((TyBaseType)base, size, (TyFEAlign)size); }
+    __forceinline TupleType(unsigned base, unsigned size) { Init((TyBaseType)base, (unsigned short)size, (TyFEAlign)size); }
     __forceinline unsigned BaseType() const { return bits >> 12 & 0x1f; }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline bool IsWiderThan(const TupleType &other) const { return (bits & 0xfff) > (other.bits & 0xfff); }
     static bool EquivType(const TupleType &, const TupleType &);
 };
 
@@ -82,6 +83,7 @@ struct ThreadState {
     tagSYM *registers;             // 0x113f4: the register symbols, by number
 };
 extern __declspec(thread) ThreadState tls_8;
+extern __declspec(thread) tagSYM *tls_113f4;     // the same field, by itself
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 unsigned long MapOpcode(unsigned long opcode);
@@ -101,7 +103,23 @@ static __forceinline tagSYM *Registers()
     return state->registers;
 }
 
-static __forceinline int IsInteger(TupleType type) { return (1 << type.BaseType()) & 0x1e; }
+static __forceinline int IsInteger(unsigned base) { return (1 << base) & 0x1e; }
+
+static __forceinline int IsImmediate(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0x180;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline int IsSymbol(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
 
 static __forceinline bool IsWholeXmm(const TupleType &type)
 {
@@ -109,22 +127,14 @@ static __forceinline bool IsWholeXmm(const TupleType &type)
         || TupleType::EquivType(type, g_103fa7cc);
 }
 
-static __forceinline bool IsShortVector(TupleType type)
+static __forceinline bool IsShortVector(unsigned base, TupleType type)
 {
-    return type.BaseType() == 12 && type.Size() <= 16 || type.BaseType() == 13 && type.Size() <= 16
-        || type.BaseType() == 14 && type.Size() <= 16;
-}
-
-// A register operand for the condition flags.
-static __forceinline Tuple *MakeFlags()
-{
-    Tuple *flags = Tuple::MakeTmpReg(g_103fa6fc);
-    flags->reg = &Registers()[353];
-    return flags;
+    return base == 12 && type.Size() <= 16 || base == 13 && type.Size() <= 16 || base == 14 && type.Size() <= 16;
 }
 
 // The conversion writes a wider register, of which the destination is the low part.
-static __forceinline Tuple *WidenDst(Tuple *t, TupleType type, TupleType wide)
+template <class T>
+static __forceinline Tuple *WidenDst(Tuple *t, TupleType type, T wide)
 {
     tagSYM *sym = SymMakeTmpVar(wide);
     Tuple::MakeUnary(0x13b, type, t->dst, Tuple::MakeReg(0x4fb, type, SymMakeEquiv(sym, type, type.Size(), 0), 0),
@@ -135,14 +145,15 @@ static __forceinline Tuple *WidenDst(Tuple *t, TupleType type, TupleType wide)
     return dst;
 }
 
-// @ 0x101547d0 open 80%
+// @ 0x101547d0 open 85%
 Tuple *LoConvert(Tuple *t)
 {
     TupleType type = t->type;
+    TupleType toType = type;       // the copies whose addresses are taken
     Tuple *src = t->src;
     unsigned long opcode;
 
-    if ((1 << src->kind) & 0x180) {
+    if (IsImmediate(src)) {
         if (const_cvt(src, type, t)) {
             t->opcode = MapOpcode(LoMoveOpcode(type));
             return t;
@@ -150,27 +161,32 @@ Tuple *LoConvert(Tuple *t)
     }
 
     TupleType srcType = src->type;
-    if (IsInteger(type)) {
-        if (IsInteger(srcType)) {
+    TupleType fromType = srcType;
+    unsigned base = type.BaseType();
+    if (IsInteger(base)) {
+        unsigned srcBase = srcType.BaseType();
+        if (IsInteger(srcBase)) {
             if (RtcMDConvertCheck(t))
                 return t;
-            if (srcType.BaseType() == 2) {
+            if (srcBase == 2) {
                 if (srcType.Size() == 1)
                     opcode = 0x160;
                 else
-                    opcode = srcType.Size() == 4 ? 0x161 : 0x162;
+                    opcode = srcType.Size() != 4 ? 0x162 : 0x161;
             } else {
                 if (srcType.Size() == 1)
                     opcode = 0x15b;
                 else
-                    opcode = srcType.Size() == 4 ? 0x15c : 0x15d;
+                    opcode = srcType.Size() != 4 ? 0x15d : 0x15c;
             }
         } else {
-            if (type.BaseType() == 1) {
-                if (type.Size() < 4)
-                    WidenDst(t, type, TupleType(1, 4));
+            if (base == 1) {
+                if (type.Size() < 4) {
+                    TupleType wide = TupleType(1, 4);
+                    WidenDst<TupleType>(t, type, wide);
+                }
             } else {
-                Tuple *dst = WidenDst(t, type, g_103fa7b8);
+                Tuple *dst = WidenDst<const TupleType &>(t, type, g_103fa7b8);
                 if (type.Size() == 8) {
                     // From 2^63 on: subtract it (twice at most), and put the high bit back afterwards.
                     Tuple *high = LoMakeTmpVarReg(g_103fa7bc);
@@ -192,12 +208,14 @@ Tuple *LoConvert(Tuple *t)
                     Tuple::MakeUnary(move, srcType, value, src, Tuple::InsertBefore, t);
                     Tuple::ReplaceSrc(t, src, value);
 
-                    Tuple *flags = MakeFlags();
+                    Tuple *flags = Tuple::MakeTmpReg(g_103fa6fc);
+                    flags->reg = &tls_113f4[353];
                     Tuple *test = Tuple::MakeBinary(compare, srcType, flags, value, limit, Tuple::InsertBefore, t);
                     flags->sym->def = test;
                     Tuple::MakeBranch(0xff, 7, label, flags, test, Tuple::InsertBefore, t);
                     Tuple::MakeBinary(subtract, srcType, value, value, limit, Tuple::InsertBefore, t);
-                    flags = MakeFlags();
+                    flags = Tuple::MakeTmpReg(g_103fa6fc);
+                    flags->reg = &tls_113f4[353];
                     test = Tuple::MakeBinary(compare, srcType, flags, value, limit, Tuple::InsertBefore, t);
                     flags->sym->def = test;
                     Tuple::MakeBranch(0xff, 10, label, flags, test, Tuple::InsertBefore, t);
@@ -208,13 +226,21 @@ Tuple *LoConvert(Tuple *t)
             }
             opcode = srcType.Size() == 4 ? 0x6f : 0x6e;
         }
-    } else if (type.BaseType() == 5) {
+    } else if (base == 5) {
         Tuple::AppendSrc(t, Tuple::MakePhysReg(0x160, g_103fa7c0));
-        if (!IsInteger(srcType)) {
-            opcode = type.Size() > srcType.Size() ? 0x68 : 0x65;
+        unsigned srcBase = srcType.BaseType();
+        if (!IsInteger(srcBase)) {
+            if (type.IsWiderThan(srcType))
+                t->opcode = MapOpcode(0x68);
+            else
+                t->opcode = MapOpcode(0x65);
+            return t;
         } else {
-            t->opcode = MapOpcode(type.Size() == 4 ? 0x67 : 0x66);
-            if (srcType.BaseType() != 2)
+            if (type.Size() == 4)
+                t->opcode = MapOpcode(0x67);
+            else
+                t->opcode = MapOpcode(0x66);
+            if (srcBase != 2)
                 return t;
             if (srcType.Size() == 4) {
                 Tuple *wide = LoMakeTmpVarReg(g_103fa7bc);
@@ -226,7 +252,8 @@ Tuple *LoConvert(Tuple *t)
                 Tuple::MakeUnary(0x13b, g_103fa7bc, value, src, Tuple::InsertBefore, t);
                 Tuple::ReplaceSrc(t, src, value);
                 Tuple *label = Tuple::MakeLabel(newlabel());
-                Tuple *flags = MakeFlags();
+                Tuple *flags = Tuple::MakeTmpReg(g_103fa6fc);
+                flags->reg = &Registers()[353];
                 Tuple *test = Tuple::MakeBinary(0x2a4, g_103fa7bc, flags, value, value, Tuple::InsertAfter, t);
                 flags->sym->def = test;
                 Tuple *branch = Tuple::MakeBranch(0xff, 6, label, flags, test, Tuple::InsertAfter, test);
@@ -241,20 +268,21 @@ Tuple *LoConvert(Tuple *t)
         }
     } else {
         Tuple *leaf;
-        if (IsWholeXmm(type) && IsShortVector(srcType)) {
+        bool isFirst = TupleType::EquivType(toType, g_103fa7c4);
+        if ((isFirst || TupleType::EquivType(toType, g_103fa7c8) || TupleType::EquivType(toType, g_103fa7cc)) && IsShortVector(srcType.BaseType(), srcType)) {
             leaf = t->dst;
-            type = TupleType(type.BaseType(), srcType.Size());
+            type = TupleType(base, srcType.Size());
             t->type = type;
-        } else if (IsShortVector(type) && IsWholeXmm(srcType)) {
+        } else if (IsShortVector(base, type) && IsWholeXmm(fromType)) {
             type = t->type;
             leaf = src;
         } else {
-            if (IsWholeXmm(type)) {
-                if (!IsWholeXmm(srcType))
+            if (isFirst || TupleType::EquivType(toType, g_103fa7c8) || TupleType::EquivType(toType, g_103fa7cc)) {
+                if (!IsWholeXmm(fromType))
                     assert(g_1003efe0, 0x336);
                 opcode = 0x327;
             } else {
-                if (!IsShortVector(srcType))
+                if (!IsShortVector(srcType.BaseType(), srcType))
                     assert(g_1003efe0, 0x33b);
                 opcode = 0x13d;
             }
@@ -263,7 +291,7 @@ Tuple *LoConvert(Tuple *t)
         }
         leaf->type = type;
         t->opcode = MapOpcode(0x13d);
-        if ((1 << leaf->kind) & 6 && !(leaf->kind == 1 && leaf->reg && leaf->reg->storage == 1))
+        if (IsSymbol(leaf) && !(leaf->kind == 1 && leaf->reg && leaf->reg->storage == 1))
             leaf->sym = SymMakeEquiv(leaf->sym, type, 16, 0);
         return t;
     }
