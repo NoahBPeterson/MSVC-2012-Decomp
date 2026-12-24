@@ -1,15 +1,16 @@
-﻿// BtIdentifyGroup (btopt.obj): identify a group of blocks around one block.
-// Reconstructed from the listing; the btopt class layout follows src/btopt/intervals.cpp.
+// BtIdentifyGroup (btopt.obj): identify a group of blocks around one block.
+// The btopt class layout follows src/btopt/intervals.cpp.
 
 struct tagBLOCK;
 struct tagARC;
 
+#pragma pack(push, 4)
 struct tagSBV {
     unsigned long firstBit;                        // 0
-    unsigned low;                                  // 4
-    unsigned high;                                 // 8
+    unsigned __int64 bits;                         // 4
     tagSBV *next;                                  // 0xc
 };
+#pragma pack(pop)
 
 struct tagBV {
     tagSBV *head;
@@ -17,14 +18,14 @@ struct tagBV {
 };
 
 extern const unsigned __int64 BIT_masks[];
-extern const unsigned g_100013b4[];
 
 struct tagBLOCK {
     tagBLOCK *next;                                // 0
-    char pad_4[8];
+    char pad_4[4];
+    tagARC *incoming;                              // 8
     tagARC *outgoing;                              // 0xc
     char pad_10[0xa8];
-    unsigned field_b8;                             // 0xb8
+    unsigned number;                               // 0xb8
 };
 
 struct tagARC {
@@ -64,11 +65,18 @@ class btopt {
 public:
 };
 
-// @ 0x10102c20 open 66% other: entry reset, the arc-distance loop with the bit-vector marks and the block-chain loop with BtCheckBlock and the field_48/field_4c update are in place; the exact second-phase branches (SAT selection, the countA/countB bookkeeping) and the register/slot roles differ
+static __forceinline void SbvSetBitInline(tagBV *bv, unsigned long bit)
+{
+    tagSBV *node = SbvGetOrAddNode(bv, bit);
+    unsigned __int64 mask = BIT_masks[bit & 0x3f];
+    node->bits |= mask;
+}
+
+// @ 0x10102c20 open 66% other: x
 int btopt::BtIdentifyGroup(tagBLOCK *block)
 {
-    lastBlock = block;
     field_18 = block;
+    lastBlock = block;
     field_2c = 0;
     field_24 = 0;
     field_54 = 0;
@@ -76,73 +84,77 @@ int btopt::BtIdentifyGroup(tagBLOCK *block)
     if (BtCheckBlock(block) == -1)
         return 0;
 
-    int countA = 2;
-    int flag = 1;
-    int outer = 1;
-    int countB = 2;
-    unsigned base = block->field_b8;
-    unsigned best = 0;
-    tagBLOCK *bestBlock = 0;
+    int size = 2;
+    int targets = 2;                               // different blocks that the group's arcs lead to
+    int found = 1;                                 // the branches in the group that ends at lastBlock
+    int branches = 1;
+    unsigned base = block->number;
+    // The farthest and the second farthest target, as distances from the first block.
+    unsigned farthest = 0;
     unsigned second = 0;
+    tagBLOCK *farthestBlock = 0;
     tagBLOCK *secondBlock = 0;
-    for (tagARC *arc = block->outgoing; arc != 0; arc = arc->nextOut) {
-        tagBLOCK *d = arc->destination;
-        unsigned delta = d->field_b8 - base;
-        if (delta > best) {
-            if (best > second) {
-                second = best;
-                secondBlock = bestBlock;
+    for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut) {
+        tagBLOCK *target = arc->destination;
+        unsigned distance = target->number - base;
+        if (distance > farthest) {
+            if (farthest > second) {
+                second = farthest;
+                secondBlock = farthestBlock;
             }
-            best = delta;
-            bestBlock = d;
-            tagSBV *node = SbvGetOrAddNode(blocks, delta);
-            node->low |= (unsigned)BIT_masks[delta & 0x3f];
-            node->high |= g_100013b4[(delta & 0x3f) * 2];
-        } else if (delta > second) {
-            second = delta;
-            secondBlock = d;
+            farthest = distance;
+            farthestBlock = target;
+        } else if (distance > second) {
+            second = distance;
+            secondBlock = target;
         }
+        SbvSetBitInline(blocks, distance);
     }
-    tagBLOCK *b = block->next;
-    unsigned n = 0;
-    for (;;) {
-        if (b == 0)
-            return 0;
-        if (n >= 0x7f)
-            return 0;
-        ++n;
-        unsigned limit = b->field_b8 - base;
-        if (limit > 0x80)
-            return 0;
-        int r = BtCheckBlock(b);
-        if (r == -1)
-            return flag > 1;
-        countA += r;
-        for (tagARC *arc = b->outgoing; arc != 0; arc = arc->nextOut) {
-            tagBLOCK *d = arc->destination;
-            unsigned delta = d->field_b8 - base;
-            if (delta <= second || delta >= best)
-                continue;
-            second = delta;
-            secondBlock = d;
-            if (!SbvTestAndSetBit(blocks, delta))
-                ++countB;
+
+    int visited = 0;
+    for (tagBLOCK *b = block->next; b && visited < 0x7f; b = b->next) {
+        ++visited;
+        unsigned position = b->number - base;
+        if (position > 0x80)
+            return found > 1;
+        int cost = BtCheckBlock(b);
+        if (cost == -1)
+            return found > 1;
+        if (cost >= 2)
+            ++branches;
+        size += cost;
+        for (tagARC *arc = b->outgoing; arc; arc = arc->nextOut) {
+            tagBLOCK *target = arc->destination;
+            unsigned distance = target->number - base;
+            if (distance > farthest) {
+                if (farthest > second) {
+                    second = farthest;
+                    secondBlock = farthestBlock;
+                }
+                farthest = distance;
+                farthestBlock = target;
+            } else if (distance > second && distance < farthest) {
+                second = distance;
+                secondBlock = target;
+            }
+            if (!SbvTestAndSetBit(blocks, distance))
+                ++targets;
         }
-        if (--countB == 2) {
+        for (tagARC *arc = b->incoming; arc; arc = arc->nextIn)
+            if (arc->source->number - base > position)
+                return found > 1;
+        if (--targets == 2) {
+            lastBlock = b;
             field_48 = (int)secondBlock;
-            field_4c = (int)bestBlock;
-            field_20 = (unsigned short)countA;
+            field_4c = (int)farthestBlock;
+            field_20 = (unsigned short)size;
             field_28 = field_2c;
             field_30 = field_38;
-            lastBlock = b;
             field_58 = field_54;
-            flag = outer;
+            found = branches;
         }
-        b = b->next;
     }
+    if (found > 1)
+        return 1;
+    return 0;
 }
-
-
-
-
-
