@@ -19,34 +19,67 @@ static __forceinline __int64 IntegerValue(Tuple *t)
     return (__int64)(((unsigned __int64)(unsigned)t->field_2c << 32) | (unsigned)t->field_28);
 }
 
-// @ 0x1004ac50 open 78% regalloc: signed bounds and operand checks spill differently
+// As an inline function the range test is one subtraction and one compare; written in place it is two compares.
+static __forceinline bool IsShift(unsigned opcode)
+{
+    return opcode > 0x52b && opcode <= 0x52d;
+}
+
+// Each test keeps the result of its kind mask, as the original does (docs/codegen.md, "Loops and conditions").
+static __forceinline int KindMask(unsigned char kind, int mask)
+{
+    int bits = (1 << kind) & mask;
+    if (!bits)
+        return 0;
+    return bits;
+}
+
+struct IntegerOperand {
+    char pad_0[0x28];
+    __int64 value;
+};
+
+// The original reads the operand again for each of the three tests. The volatile reads keep them apart.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = *(volatile unsigned char *)&t->kind;
+    return kind;
+}
+
+static __forceinline __int64 LowerBoundValue(Tuple *t)
+{
+    return *(volatile __int64 *)&((IntegerOperand *)t)->value;
+}
+
+static __forceinline bool FitsInBits(Tuple *src, int size)
+{
+    return LowerBoundValue(src->next) > size * -8 && ((IntegerOperand *)src->next)->value < size * 8;
+}
+
+// @ 0x1004ac50 forced 0,1,2,3,4,5,27,28,6,11,7,8,9,10,12,14,15,16,18,19,20,21,22,23,24,26,13,25/17; cse L22#5 off; cse L22#4 off; reg t258 edi
 int LurIsIvInstr(Tuple *t, SR_Action action)
 {
     unsigned opcode = t->opcode;
     if (action == SR_None) {
-        if (opcode == 0x510 || opcode == 0x529 || opcode == 0x516 ||
-            opcode == 0x52c || opcode == 0x52d)
+        if (opcode == 0x510 || opcode == 0x529 || opcode == 0x516)
             return 1;
-        if (opcode != 0x52e)
-            return 0;
-        return ((1u << (t->src->next->kind & 31)) & 0x180) != 0;
+        if (opcode > 0x52b) {
+            if (opcode <= 0x52d)
+                return 1;
+            if (opcode == 0x52e)
+                return ((1 << t->src->next->kind) & 0x180) != 0;
+        }
+        return 0;
     }
     if (opcode == 0x510 || opcode == 0x529)
         return 1;
-    if (opcode != 0x52c && opcode != 0x52d)
+    if (!IsShift(opcode))
         return 0;
 
     Tuple *src = t->src;
-    unsigned mask = 1u << (src->kind & 31);
-    if (!(mask & 6) && !(mask & 0x60))
-        return 0;
-    if (src->kind == KIND_REG && src->reg && src->reg->kind == 1 &&
-        (RegAttrib[src->reg->number] & 4))
-        return 0;
-    if (src->next->kind != 7)
-        return 0;
-    int width = (t->type.bits & 0xfff) * 8;
-    return IntegerValue(src->next) > -width && IntegerValue(src->next) < width;
+    return (KindMask(src->kind, 6) || KindMask(src->kind, 0x60)) &&
+        !(src->kind == KIND_REG && src->reg && src->reg->kind == 1 && (RegAttrib[src->reg->number] & 4)) &&
+        KindOf(src->next) == 7 && FitsInBits(src, (unsigned short)t->type.bits & 0xfff);
 }
 
 struct IvEntry {
