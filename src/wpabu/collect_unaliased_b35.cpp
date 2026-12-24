@@ -10,7 +10,11 @@ template <class T, class V> class AccessControlled { public: T value; };
 struct tagSYMENTRY {
     char field_0[4];
     tagSYMBOL *field_4;                             // 0x04
+    unsigned char kind;                             // 0x08
+    char field_9[0x3b];
+    unsigned char field_44;                         // 0x44
 };
+struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0xc];
@@ -25,6 +29,8 @@ struct tagSYMBOL {
     unsigned char field_36;                         // 0x36
     char field_37[4];
     unsigned attributes;                            // 0x3b
+    char field_3f[0x19];
+    tagCALLGRAPHNODE *node;                         // 0x58
 };
 #pragma pack(pop)
 
@@ -39,12 +45,30 @@ struct CallGraphNodeInfo {
     tagBV *modified;                                // 0x04
 };
 
+struct tagWPARANGEPARAMINFO;
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
-    char field_0[0x96];
-    CallGraphNodeInfo *info;                        // 0x96
+    char field_0[0x34];
+    tagWPARANGEPARAMINFO *ranges;                   // 0x34
+    char field_38[0x5e];
+    CallGraphNodeInfo *info;                         // 0x96
     char field_9a[0x18];
-    unsigned char field_b2;                         // 0xb2
+    union {
+        unsigned char field_b2;                     // 0xb2
+        struct {
+            unsigned char field_b2_0 : 2;
+            unsigned char unknownEffects : 1;
+        };
+    };
+    unsigned callsAlloca : 1;                       // 0xb3
+    unsigned field_b3_1 : 31;
+    char field_b7[0x45];
+    unsigned field_fc_0 : 2;                        // 0xfc
+    unsigned summarized : 1;
+    unsigned field_fc_3 : 1;
+    unsigned field_fc_4 : 5;
+    unsigned field_fc_9 : 1;
+    unsigned field_fc_10 : 22;
 };
 #pragma pack(pop)
 
@@ -218,4 +242,181 @@ void __fastcall WpaBUCollectTupUnaliasedGlobals(tagSYMBOL *func, Tuple *t, tagBV
             }
         }
     }
+}
+
+// The instructions that return a value.
+struct tagTUPLIST {
+    tagTUPLIST *next;
+    Tuple *tuple;
+};
+
+struct tagBLOCK {
+    tagBLOCK *next;
+    char field_4[0x18];
+    Tuple *first;                                   // 0x1c
+};
+struct tagFG {
+    tagBLOCK *first;
+};
+struct tagFUNC {
+    tagSYMBOL *entry;                               // 0x00
+    char field_4[4];
+    tagFG *graph;                                   // 0x08
+    char field_c[0xd8];
+    union {
+        unsigned flags;                             // 0xe4
+        struct {
+            unsigned flag0 : 1;
+            unsigned flag1 : 1;
+        };
+    };
+};
+namespace TypeSystem { int DoTypeOptimizations(); }
+namespace InterProceduralRestrictAnalysis { void SummarizeFunction(tagFUNC *func); }
+namespace InterProceduralExceptionOptimization { void SummarizeFunction(tagFUNC *func); }
+namespace InterProceduralCrossPointer { void SummarizeFunction(tagFUNC *func); }
+
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
+
+// The thread's state at offset 8 of its block.
+struct ThreadState {
+    char field_0[0xdcec];
+    int field_dcec;
+};
+__declspec(thread) struct ThreadBlock {
+    char field_0[8];
+    ThreadState state;
+} tls_0;
+
+static __forceinline ThreadState *getState()
+{
+    ThreadState *s = &tls_0.state;
+    __assume(s != 0);
+    return s;
+}
+
+enum WPA_PHASE { WPA_PHASE_0 };
+enum tagMEMPOOL { POOL_WPA_SETS = 0x12, POOL_WPA = 0x13 };
+
+void WpaBUEnterFunc(tagFUNC *, WPA_PHASE);
+void enop_v();
+void ECGAnalyzeCallInstructions(tagFUNC *);
+void ECGExamineFunc(tagFUNC *, tagCALLGRAPHNODE *);
+void WpaBUSetUnoptimizedCaller(tagCALLGRAPHNODE *);
+void WpaBUSetCallerInitsCookie(tagCALLGRAPHNODE *);
+void WpaBUPropagateAlloca(tagCALLGRAPHNODE *);
+void WpaBUMarkPagedCaller(tagCALLGRAPHNODE *, tagSYMBOL *);
+void WpaBUMarkCallerPrecision(tagCALLGRAPHNODE *, int);
+tagBV *BvAllocPbv(tagMEMPOOL pool);
+void WpaBUProcessRanges(tagFUNC *, Tuple *, tagWPARANGEPARAMINFO *);
+tagWPARANGEPARAMINFO *WpaBUCompressRangeInfo(tagFUNC *, tagWPARANGEPARAMINFO *);
+int MscNumFormalParameters(tagSYMBOL *);
+void FgFreeExistingGraph(tagFUNC *);
+void sub_100cc260(tagFUNC *);
+
+// The head of a bit vector.
+struct SetHeader {
+    void *head;
+    signed char pool;                               // 0x04
+};
+
+static __forceinline tagBV *newSet(tagMEMPOOL pool)
+{
+    tagBV *bv = BvAllocPbv(pool);
+    ((SetHeader *)bv)->pool = (signed char)pool;
+    return bv;
+}
+
+static __forceinline void markSummarized(tagFUNC *func)
+{
+    tagCALLGRAPHNODE *node = func->entry->node;
+    node->field_fc_3 = 0;
+    node->summarized = 1;
+}
+
+static __forceinline tagTUPLIST *addTuple(tagTUPLIST *list, Tuple *t)
+{
+    tagTUPLIST *item = (tagTUPLIST *)getmem(POOL_WPA, sizeof(tagTUPLIST));
+    item->next = list;
+    item->tuple = t;
+    return item;
+}
+
+// Kinds 1 and 2 are the operands that have a symbol.
+static __forceinline int hasSymbol(Tuple *t)
+{
+    return t->kind == 1 || t->kind == 2;
+}
+
+static __forceinline void setUnaliasedEffects(tagCALLGRAPHNODE *node, tagBV *writes, tagBV *reads, int unknown)
+{
+    node->info->modified = writes;
+    node->info->referenced = reads;
+    node->unknownEffects = unknown;
+}
+
+// The bottom-up step of whole-program analysis for one function. It takes the function's summaries, call-graph flags,
+// global sets and argument ranges, and releases its flow graph. The callee above has to be in this file: only then does
+// the link know that it does not keep the address of `unknown`.
+// @ 0x100cf970 open 93% layout: with `speed off; frame align pad` and guessed branch counts only the block order differs
+void WpaBottomUpProcessFunc(tagFUNC *func)
+{
+    tagSYMBOL *entry = func->entry;
+    tagCALLGRAPHNODE *node = entry->node;
+
+    InterProceduralExceptionOptimization::SummarizeFunction(func);
+    WpaBUEnterFunc(func, WPA_PHASE_0);
+    InterProceduralRestrictAnalysis::SummarizeFunction(func);
+    enop_v();
+    InterProceduralCrossPointer::SummarizeFunction(func);
+    markSummarized(func);
+    if (TypeSystem::DoTypeOptimizations())
+        ECGAnalyzeCallInstructions(func);
+    ECGExamineFunc(func, node);
+    node->field_fc_9 = func->flag1;
+    if (!(node->field_b2 & 0x10) && (!getState()->field_dcec || FWvmSafe.value))
+        WpaBUSetUnoptimizedCaller(node);
+    if (!(node->field_b2 & 0x80) && (func->flags & 4))
+        WpaBUSetCallerInitsCookie(node);
+    if (func->flags & 0x1000)
+        node->callsAlloca = 1;
+    else
+        WpaBUPropagateAlloca(node);
+    sub_100cc260(func);
+    WpaBUMarkPagedCaller(node, 0);
+    WpaBUMarkCallerPrecision(node, 0);
+
+    int unknown = 0;
+    tagTUPLIST *returns = 0;
+    tagBV *writes = newSet(POOL_WPA_SETS);
+    tagBV *reads = newSet(POOL_WPA_SETS);
+    for (Tuple *t = func->graph->first->first; t; t = t->next) {
+        if (t->flags & 1) {
+            WpaBUCollectTupUnaliasedGlobals(entry, t, writes, reads, &unknown);
+            if (t->kind == 0xf && t->src)
+                returns = addTuple(returns, t);
+        }
+    }
+    setUnaliasedEffects(node, writes, reads, unknown);
+
+    int count = MscNumFormalParameters(entry);
+    tagWPARANGEPARAMINFO *ranges = (tagWPARANGEPARAMINFO *)getmem(POOL_WPA, count * 8 + 8);
+    for (Tuple *t = func->graph->first->first; t; t = t->next) {
+        if (t->flags & 1) {
+            Tuple *dst = t->dst;
+            if (dst && hasSymbol(dst)) {
+                tagSYMENTRY *sym = dst->sym->field_c;
+                if (sym->field_4 && sym->kind == 5)
+                    sym->field_44 |= 8;
+            }
+            WpaBUProcessRanges(func, t, ranges);
+        }
+    }
+    node->ranges = WpaBUCompressRangeInfo(func, ranges);
+    if ((!is_entrypoint_helper(entry, 1) && (entry->field_20 & 0x2000)) || (node->field_b2 & 3) || (func->flags & 0x800)) {
+        WpaSbvOrDestructive(&WpaModConservativeSummarySideEffect.value->field_4, writes);
+        WpaSbvOrDestructive(&WpaRefConservativeSummarySideEffect.value->field_4, reads);
+    }
+    if (tls_0.state.field_dcec && !FWvmSafe.value)
+        FgFreeExistingGraph(func);
 }
