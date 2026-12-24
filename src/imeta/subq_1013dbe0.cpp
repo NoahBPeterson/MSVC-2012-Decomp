@@ -2,15 +2,13 @@
 // LegacyActivationShim::StrongNameTokenFromPublicKey from imeta.obj.
 // New activation APIs: ICLRStrongName::StrongNameTokenFromPublicKey (vtable +0x6c);
 // old ones: the mscoree delay-load functor.
-#pragma strict_gs_check(on)
-#include <cstddef>
 
 struct HINSTANCE__;
 extern "C" __declspec(dllimport) void *__stdcall GetProcAddress(HINSTANCE__ *, const char *);
 
-namespace LegacyActivationShim {
-
 struct ICLRStrongName;
+
+namespace LegacyActivationShim {
 
 namespace Util {
 bool HasNewActivationAPIs();
@@ -24,8 +22,9 @@ template<class T, void (*Acquire)(T &), void (*Drop)(T &)>
 class Holder {
 public:
     T value;
-    bool assigned, suppressed;
-    Holder() : assigned(false), suppressed(false) {}
+    // An array, as the original protects a local of this class with a /GS cookie: with two bools it would not.
+    bool state[2];          // assigned, suppressed
+    Holder() { state[0] = false; state[1] = false; }
     ~Holder() { Release(); }
     void Release();
 };
@@ -75,7 +74,7 @@ struct ICLRStrongNameVtbl {
 typedef int __stdcall StrongNameTokenFn(
     unsigned char *, unsigned long, unsigned char **, unsigned long *);
 
-// @ 0x1013dbe0 open 89% frame: every instruction is the original's and the replayed profile gives its cold piece, but the /GS frame puts `name` (and the copy of token in its slot) above `functor`, the original below it; c2force refuses to move /GS slots; tried strict_gs_check off, on part of the code, arrays in the holder, both orders of the branches
+// @ 0x1013dbe0 forced 0,1,2,8/3,4,5,6,7
 int StrongNameTokenFromPublicKey(unsigned char *key, unsigned long cbKey,
                                  unsigned char **token, unsigned long *cbToken)
 {
