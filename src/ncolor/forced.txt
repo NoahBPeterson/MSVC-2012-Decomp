@@ -51,7 +51,6 @@ ncolor/loadcanberecalcd.cpp  ?NColLoadCanBeRecalcd@@YIHPAUtagNCOLLIFETIME@@PAUta
 ncolor/removeuse.cpp  ?NColFindRegion@@YIPAUtagNCOLREGION@@PAUtagNCOLLIFETIME@@I@Z  100c79c0  0,2,1
 ncolor/removeuse.cpp  ?NColFindRegionInTree@@YIPAUtagNCOLREGION@@PAU1@I@Z  100c79f0  0,7,8,1,3,5,9,10,11,4,2,6
 ncolor/transferloads.cpp  ?NColSeparateProcessedRegion@@YIPAUtagNCOLREGION@@PAUtagNCOLLIFETIME@@PAU1@1H@Z  100c7a20  0,1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,18,19,20,21,23,17,6,22
-ncolor/removeuse.cpp  ?NColTupInRegion@@YIPAUtagNCOLTUPRGN@@PAUtagNCOLREGION@@I@Z  100c7b90  0,4,1,2,3,5,6
 ncolor/minregions.cpp  ?NColRangesToMinTupleRegions@@YIPAUtagNCOLTUPRGN@@PAUtagNCOLLIFETIME@@PAUtagNCOLRANGE@@HH@Z  100c7bb0  0,1,2,3,4,5,6,8,9,10,11,12,13,15,16,17,18,14,45,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,59,34,35,36,37,38,39,40,41,7,49,50,54,55,56,57,58~,51,47,48,44,46,42,43,52,53; speed off; prio start$1 38; counts entry=10000000 fill @55=520000 @56=5980003 L22#1=99103/32935204 L24#1=7419474/25515730 L26#1=7415764/3710 L34#1=12490427/3352682 L38#1=10784095/1706332 @77=33861 @78=11253136 L36#1=2849780/502902 L45#1=1704718/2083544 L51#1=4912136/1767779 L53#1=2875/5747923 L53#2=4885735/862188 L65#1=58650/19491258 L65#2=18967848/523410 L67#1=569035/18398814 L67#2=13799110/4599703 L76#1=5740382/10416 L76#2=10411/5 L82#1=696943/5053855 L90#1=1476275/4274523 L7#2=3497765/2235 L40#1=938483/767849; prio p$1 52; reg t1153#1 ebx; prio t1161 50; prio block$1 55; frame align pad
 ncolor/minrange.cpp  ?NColMinimizeRangeLiveness@@YIPAUtagNCOLRANGE@@PAUtagNCOLLIFETIME@@PAU1@HIIII@Z  100c7f00  0,1,2,3,4,5,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,121,122,123,131,109,110,111,112,113,26,27,28,29,30,31,32,33,34,37,38,35,36,49,50,51,52,53,56,57,58,59,60,61,62,64,65,66,67,68,69,39,6,7,8,20,40,41,42,43,88,89,84,85,86,87,114,115,54,70,71,72,73,74,55,78,79,80,81,98,99,118,119,120,133,134,63,75,76,77,95,96,97,116,117,82,83,124,125,126,44,45,90,91,92,127,128,129,103,104,105,106,107,108,136,137,100,130,93,94,132,46,47,48,101,102,135; lines docs/forced/100c7f00.txt
 ncolor/loopstart.cpp  ?NColGetLoopStart@@YIII@Z  100c86c0  reg blocks esi; reg levels edx; reg res edi; reg best ebx; reg t200 edx; reg t195 eax
@@ -94,7 +93,6 @@ ncolor/singletonptr.cpp  ??B?$SingletonPtr@PAPAUtagBV@@$E?global_symtab_lock@@3P
 ncolor/combine.cpp  ?NColCombineLifetimes@@YIXPAUtagNCOLLIFETIME@@0@Z  101475b0  lines docs/forced/101475b0.txt
 ncolor/initsyms.cpp  ?NColInitializeSyms@@YIIPAUtagFUNC@@PAI1@Z  1017a350  0,1,2,3,5,6,7,8,9,10,11,12,15,17,18,19,20,28,29,30,4,13,14,21,23,25,26,27,16,22,24
 ncolor/verifyrenames.cpp  ?NColDdsVerifyLegalRenames@@YIXPAUtagFUNC@@@Z  1017a490  0,47,48,1,46,2,3,40,4,39,41,42,43,44,45,5,6,7,8,9,10,11,12,13,14,15,16,17,38,49,19,21,22,23,27,28,29,30,31,32,33,34,35,36,37,24,26,18,20,25; conv ?NColDdsGetLeafBits@@YIIPAVTuple@@H@Z dead=1; frame align pad; prio _t$1 12
-ncolor/calcgenkill.cpp  ?NColDdsCalcGenKill@@YIXPAUtagFUNC@@@Z  1017a600  conv ?NColDdsGetLeafBits@@YIIPAVTuple@@H@Z dead=1
 ncolor/leaf_bits.cpp  ?NColDdsGetLeafBits@@YIIPAVTuple@@H@Z  1017a6c0  0,2,3,4,5,7,8,9,10,14,21,15,18,20,22,23,24,25,26,27,28,16,17~,11,13,1,6,19,12
 ncolor/ddsflags.cpp  ?NColDdsGetSymBits@@YIIPAUtagSYM@@@Z  1017a780  0,6,1,2,3,5,4,7
 ncolor/detectdups.cpp  ?NColDetectDuplicateSpills@@YIXPAUtagFUNC@@@Z  1017a7c0  0,13,1,2,8,9,10,11,12,3,7,4,6,5; shrinkwrap off
@@ -122,7 +120,6 @@ ncolor/breaktups.cpp  ?NColBreakUpTups@@YIXPAUtagNCOLTUPRGN@@@Z  10186fa0  0,8,1
 ncolor/livenessbits.cpp  ?NColReplaceLivenessBits@@YIXIIII@Z  101870e0  shrinkwrap off
 ncolor/merge_tuple_regions.cpp  ?NColMergeTupleRegions@@YIXPAPAUtagNCOLTUPRGN@@PAU1@H@Z  10187210  0,1,2,3,9,19,20,29,30,31,32,5,6,14,15,16,39,12,13,10,11,23,34,25,7,8,22,43,44,33,17,18,40,41,42,47,35,36,37,45,21,26,27,28,46,4,24,38~; shrinkwrap off; speed off; counts entry=1000 fill bi@5.1=0:2
 ncolor/walks.cpp  ?NColBlIsSucc@@YIHPAUtagBLOCK@@0@Z  10187420  0,3,4,1,2,6,7,5; blockmove L0#2 off
-ncolor/walks.cpp  ?NColFindNearestRange@@YIPAUtagNCOLTUPRGN@@PAU1@I@Z  10187480  0,3,1,2,4
 ncolor/region.cpp  ?NColHasComponents@@YIHPAVTuple@@@Z  101874a0  0,3,4,1,2,5,6,7
 ncolor/memopr.cpp  ?NColAnySrcMemOprModifiedInLife@@YIHPAVTuple@@PAUtagNCOLLIFETIME@@PAUtagSYM@@@Z  101874c0  0,5,6,1,3,4,8,9,7,2; frame align pad
 ncolor/mergelists.cpp  ?NColMergeLists@@YIXPAPAUtagNCOLTUPNUMLIST@@PAU1@@Z  10187560  0,1,5,6,2,3,4,7,8,9
@@ -152,7 +149,7 @@ ncolor/precedingdef.cpp  ?NColSymHasPrecedingDefInSameBlock@@YIHPAUtagSYM@@PAVTu
 ncolor/replacewithmem.cpp  ?NColDoReplaceWithMem@@YIXPAUtagNCOLREGION@@PAUtagSYM@@PAUtagNCOLLIFETIME@@@Z  101a5750  0,1,5,6,7,8,18,19,2,3,4,9,10,11,12,13,14,15,16,17~,20,21,22,23,24,25,26,27,28/29,30,31; speed off; counts entry=10000000 fill @71=2750000 @72=2250000 @143=7648 @144=4992352 L31#2=1603136/11376978 L33#2=11357700/19278 L33#1=22715/11334985 L42#1=19913947/28164 @141=4992352 @142=14977054 L19#1=4500000/0 @41=4950000 @42=14850000 @13=2750000 @14=5497250000
 ncolor/recalc_t042.cpp  ?NColHasRecalc@@YIHI@Z  101a7140  0,1,4,5,6,9,2,3,7,8
 ncolor/walks.cpp  ?NColOnlySingletonTupRgns@@YIHPAUtagNCOLREGION@@@Z  101a7e50  0,3,4,1,5,2,6,7
-ncolor/uses.cpp  ?NColDefContainsNoMem@@YIHPAVTuple@@@Z  101a9d60  0,4,5,1,2,3,7,8,6; blockmove L0#2 off
+ncolor/uses.cpp  ?NColDefContainsNoMem@@YIHPAVTuple@@@Z  101a9d60  0,1,3,4,5,2,6,7
 ncolor/subsumption.cpp  ?NColCandUsedInLife@@YIHPAUtagNCOLLIFETIME@@0@Z  101ad5b0  0,1,2,3,9,10,4,8,5,6,11,13,12,7~
 ncolor/position_ranges.cpp  ?NColLastAppearInBlock@@YIIPAUtagNCOLREGION@@I@Z  101b0950  0,1,2,3,4,5,6,7,14,8,9,10,11,13,12; reg region edx; reg __tls_array$1#2 esi; speed off
 ncolor/loadfold.cpp  ?NColDoLoadFold@@YIXPAUtagNCOLREGION@@PAUtagNCOLLIFETIME@@@Z  101b3e30  0,25,26,27,33,38,39,40,41/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,28,29,30,31,32,34,35,37,36; recalc k1399 on; reg _memLeaf$1#1 esi; reg _memLeaf$1#2 esi; prio _repl$1#2 last; reg t660 edx

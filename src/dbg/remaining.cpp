@@ -2,12 +2,6 @@
 // 0x101be860: HashedArray::ExtendTable is a template-heavy copy of a fixed-size array; source not reconstructed.
 #include "dbg.h"
 
-// @ 0x101be930 open other: IdScopeManager::GetFuncSourceFileLine uses STL _Tree::find and string-iterator comparison; source not reconstructed
-bool IdScopeManager::GetFuncSourceFileLine(tagSYMBOL *, unsigned long *, unsigned long *)
-{
-    return false;
-}
-
 // @ 0x101bea10 open other: IdScopeManager::RecordExtraFile uses several STL map/vector template calls; source not reconstructed
 void IdScopeManager::RecordExtraFile(tagSYMBOL *, unsigned long)
 {

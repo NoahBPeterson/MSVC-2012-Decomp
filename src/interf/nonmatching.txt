@@ -8,9 +8,7 @@
 1006f7d0  open  86% regalloc: the symbol walk is laid out in a different order, shared tails are not merged and the frame is 8 bytes too big
 1006fe90  open  82%
 100a42e0  open  67% regalloc: sparse-set and value-table accesses spill differently, and the switch is a compare tree here where the original has a jump table
-100a49f0  open  80% layout: constant loads, negation and the reverse comparison have different fallthrough paths
 100b7e50  open  88% frame: local arrays and saved cursors are assigned different slots during sparse insertion
-100cc6d0  open  87% regalloc: end is kept on the stack and compared there in the original, this build reloads it into eax before the loop and after each Remove. The rest follows from forced lines: the block order, conv Remove dead=1, cse L15#4, L15#6 and L15#7 off (all three together), func, symbol and except in ebx, next in edi
 100cf330  open  87% regalloc: the two read/write decisions and the PAS index share different registers
 100d07a0  open  89% layout: shared recursive paths and the special intrinsic branch have different placement
 100d0ba0  open  89% layout: intrinsic source recursion and the restrict checks have different placement

@@ -12,7 +12,6 @@
 10084820  open  89% regalloc: with the kind mask's shift kept twice (cse L45#1, L45#2 off) and block, t, u, flag, max and func forced to the original's registers only the reload of flag differs: the original restores ebx on the two exits of the cold list walks, this build at the bottom of the tuple loop; it wants the profile's block counts
 10084a70  open  85%
 1008eb30  open  81% regalloc: the logic is all reconstructed, but the profiled build keeps block, first and next in stack slots (frame 0x10) and recomputes the kind masks, where this build keeps them in registers; the tls state is also reached at +8 there
-1009be20  open  82% regalloc: with layout 0,1,9,2,3,4,6,7,8,5, __tls_array spilled and in ecx and __tls_index last in priority, only the first fs:[0x2c] read is in esi (with a spill of move), not edx
 100bdb10  open  88%
 100dc910  open  90% regalloc: the original keeps dst in esi and the position's node in memory, ours the node in esi; it also joins the three "no more bits" exits before the test of the loop, ours jumps out of it, and reads the thread block once for each destination. Every crossjump, ftail, codemotion and headmerge site was tried
 10142bc0  open  88% regalloc: the chain of width tests and the SzoLeafHi* decisions is
@@ -21,7 +20,7 @@
 101697e0  open  75%
 10169a70  open  91%
 1017be00  open  94%
-1017c150  open  91% frame: with the block order 0,1,5,6,10,12,13,14,15,21,22,23,26,34,11,37,36,35,27,28,16,17,20,29,30,33,18,19,31,32/2,3,4,7,8,9,24,25 and _a$1 edi, _defB$1#1 esi, s485 dl, s486 dh forced, all that is left is a second stack slot that nothing uses (defA is at -8, here at -4); the frame is 8-aligned without it, so it is not the padding
-10188670  open  85% layout: the original does not thread the two `return -1` of NextBit to the exit, and reads tls_11460 again in every round
+1017c150  open  91% frame: defA spills to -4 vs -8, and forcing cwidth 8 with frame align pad grows the frame to twelve bytes
+10188670  open  85% layout: the original jumps back to the shared sentinel check and puts the register-set walk in a cold block
 101e5b10  open  other: large instruction hash function with many opcode cases not yet reconstructed
 101e60f0  open  other: thread-kill-actions walk not yet reconstructed
