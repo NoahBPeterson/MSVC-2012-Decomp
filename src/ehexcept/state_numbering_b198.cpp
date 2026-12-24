@@ -1,10 +1,23 @@
 // EhStateNumbering (ehexcept.obj): walks a function's tuples once, gives the exception-handling states their numbers,
 // and adds the branches that keep the handlers reachable from the calls, returns and jumps that can leave a try block.
 // build: /O2
+// The original loads these fields again for every use; reading them through volatile gives that.
+#include "accessors.h"
+CHECKED_READ(kind)
+CHECKED_READ(shared)
+CHECKED_READ(mark)
+
+// The original loads these fields again for every use; reading them through volatile gives that.
+#define FRESH_READ(type, field) type get_##field() const { return *(const volatile type *)&field; }
+
 class Tuple;
 struct tagFUNC;
 struct tagCALLGRAPHNODE;
 struct _eh_info;
+struct tagSYMBOL;
+typedef Tuple *TuplePointer;
+typedef tagSYMBOL *SymbolPointer;
+typedef _eh_info *StatePointer;
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -65,6 +78,7 @@ struct tagSYM {
     SymbolValue *value;         // 0c
     char field_10[8];
     Tuple *def;                 // 18
+    FRESH_READ(TuplePointer, def)
 };
 
 struct _catch_info {
@@ -129,6 +143,7 @@ class Tuple {
 public:
     void *vtable;
     Tuple *next;                // 04
+    FRESH_READ(TuplePointer, next)
     unsigned long opcode;       // 08
     unsigned char kind;         // 0c
     unsigned char flags;        // 0d
@@ -141,6 +156,7 @@ public:
     unsigned short line;        // 20
     unsigned short field_22;
     union { tagSYM *sym; tagSYMBOL *symbol; unsigned char mark; };   // 24
+    FRESH_READ(SymbolPointer, symbol)
     tagSYMBOL *function;        // 28
     tagSYMBOL *label;           // 2c
     Tuple *src;                 // 30
@@ -186,8 +202,9 @@ struct CompilandInfo {
     char field_0[0x388];
     unsigned char flags;        // 388
 };
+// The thread's compiler state from offset 8 of its block on; the comments give the offsets in the block.
 struct ThreadState {
-    char field_0[0x850];
+    char field_8[0x850 - 8];
     CompilandInfo *compiland;   // 850
     char field_854[0xdb10 - 0x854];
     CallList *calls;            // db10
@@ -197,6 +214,7 @@ struct ThreadState {
     int stateCount;             // db2c
     char field_db30[4];
     _eh_info *shared;           // db34
+    FRESH_READ(StatePointer, shared)
     char field_db38[4];
     _eh_info *states;           // db3c
     _eh_info *current;          // db40
@@ -211,7 +229,15 @@ struct ThreadState {
     char field_dd04[0x123f4 - 0xdd04];
     int wvm;                    // 123f4
 };
-extern __declspec(thread) ThreadState tls_0;
+extern __declspec(thread) ThreadState tls_8;
+extern __declspec(thread) int tls_123f4;    // the same as ThreadState::wvm
+
+static __forceinline ThreadState *GetThreadState()
+{
+    ThreadState *state = &tls_8;
+    __assume(state != 0);
+    return state;
+}
 
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
@@ -270,14 +296,14 @@ static __forceinline Tuple *MakeHandlerBranch(Tuple *label, Tuple::Insert insert
 }
 
 // Can the function that `callee` names be told not to throw?
-static __forceinline bool CannotThrow(const tagSYMBOL *callee)
+static __forceinline bool CannotThrow(const tagSYMBOL *callee, const ThreadState *state)
 {
     if (callee->flags & SYMBOL_NOTHROW)
         return true;
     if (callee->storage != 4 || !HasInfo(callee))
         return false;
     FunctionInfo *info = callee->info;
-    if (!CGnodes.value || tls_0.field_dd00)
+    if (!CGnodes.value || state->field_dd00)
         return false;
     return BottomUpInformation::IsReadDeterministic(info->symbol) && IsDeterministic(&info->bottomUp);
 }
@@ -299,7 +325,11 @@ static __forceinline bool IsNoThrow(const Tuple *t)
     tagSYMBOL *function = t->function;
     if (function->flags & SYMBOL_NOTHROW)
         return true;
-    return function->storage == 4 && HasInfo(function) && function->info->bottomUp.get_ipIsNoThrow();
+    if (function->storage != 4 || !HasInfo(function))
+        return false;
+    BottomUpInformation *info = &function->info->bottomUp;
+    __assume(info != 0);
+    return info->get_ipIsNoThrow();
 }
 
 static __forceinline bool HasUsedResult(const Tuple *t)
@@ -307,48 +337,57 @@ static __forceinline bool HasUsedResult(const Tuple *t)
     return t->dst && KindMask(t->dst, 6) && t->dst->sym->def;
 }
 
+// A function of its own keeps the test at the top of the loops that use it.
+static __forceinline bool IsBefore(const Tuple *t, const Tuple *label)
+{
+    if (t == label->next)
+        return false;
+    return true;
+}
+
 // Marks the results between `t` and `label` as live on the exceptional path.
 static __forceinline void MarkResults(Tuple *t, Tuple *label)
 {
-    for (; t != label->next; t = t->next) {
-        if (!(t->flags & 1))
-            continue;
-        for (Tuple *dst = t->dst; dst; dst = dst->next)
-            if (!KindMask(dst, 6) || dst->sym->kind != 3)
-                dst->operandFlags |= 0x2000;
+    while (IsBefore(t, label)) {
+        if (t->flags & 1) {
+            for (Tuple *dst = t->dst; dst; dst = dst->next)
+                if (!KindMask(dst, 6) || dst->sym->kind != 3)
+                    dst->operandFlags |= 0x2000;
+        }
+        t = t->next;
     }
 }
 
 // Puts a call into the list of the innermost state that has a handler, or into the function's own list.
-static __forceinline void RecordCall(Tuple *t, int pushes)
+static __forceinline void RecordCall(Tuple *t, ThreadState *state, int pushes)
 {
-    _eh_info *state;
-    for (state = tls_0.current; state; state = state->outer)
-        if (state->handler)
+    _eh_info *info;
+    for (info = state->current; info; info = info->outer)
+        if (info->handler)
             break;
-    if (!state && pushes)
-        state = tls_0.shared;
+    if (!info && pushes)
+        info = state->shared;
     CallList *entry = (CallList *)getmem(0, sizeof(CallList));
     entry->call = t;
-    if (state) {
+    if (info) {
+        entry->next = info->calls;
+        info->calls = entry;
+    } else {
         entry->next = state->calls;
         state->calls = entry;
-    } else {
-        entry->next = tls_0.calls;
-        tls_0.calls = entry;
     }
 }
 
-static __forceinline bool IsWvmCompiland()
+static __forceinline bool IsWvmCompiland(const ThreadState *state)
 {
-    return tls_0.wvm && !(tls_0.compiland->flags & 4);
+    return state->wvm && !(state->compiland->flags & 4);
 }
 
 // @ 0x1010a020 open
 void EhStateNumbering(tagFUNC *func)
 {
     int pushes = 0;
-    int tries = 0;
+    volatile int tries = 0;     // only counted, never read
     int catches = 0;
     int unwinds = 0;
     int moveCalls = 0;
@@ -363,40 +402,81 @@ void EhStateNumbering(tagFUNC *func)
         if (p->opcode == 0x590)
             p->mark = 0;
 
-    tls_0.currentTry = 0;
-    tls_0.calls = 0;
+    ThreadState *state = GetThreadState();
+    state->currentTry = 0;
+    state->calls = 0;
     Tuple *end = func->blocks->last->last;
     Tuple *next;
     for (Tuple *t = func->blocks->first->first->next; t != end; t = next) {
-        tls_0.line = t->line;
+        state->line = t->line;
         next = t->next;
         if (t->line)
-            tls_0.sourceLine = t->line + func->firstLine;
+            state->sourceLine = t->line + func->firstLine;
         switch (t->opcode) {
         case 0x590:
             t->mark = 1;
-            if (tls_0.current)
-                t->label->state = tls_0.current->state;
-            else
-                t->label->state = -1;
+            t->label->state = state->current ? state->current->state : -1;
             break;
 
-        case 0x545: {
-            if (!(func->flags & FUNC_NOTHROW_CALLS))
+        case 0x547: {
+            Tuple *target = t->src;
+            unsigned char mark = Read_mark(target->symbol->label);
+            if (mark) {
+                if (!state->currentTry)
+                    break;
+                if ((catches || unwinds) && IsWvmCompiland(state)) {
+                    Tuple *leave;
+                    for (leave = t; leave; leave = leave->prev)
+                        if (leave->opcode == 0x57e || leave->opcode == 0x586 || leave->opcode == 0x58b)
+                            break;
+                    Tuple *handler;
+                    if (leave->opcode == 0x57e)
+                        handler = leave->except->handlerTry->field_18;
+                    else
+                        handler = leave->except->leave->target;
+                    MakeHandlerBranch(handler, Tuple::InsertAfter, leave);
+                }
+            } else {
+                current = state->currentTry;
+                if ((func->flags & FUNC_NOTHROW_CALLS) || !current || target->get_symbol()->state == current->number)
+                    break;
+            }
+        }
+            // fall through
+        case 0x54e: {
+            bool record;
+            current = state->currentTry;
+            if (!(func->flags & FUNC_NOTHROW_CALLS) && current) {
+                for (_catch_info *c = current->first; c; c = c->next)
+                    MakeHandlerBranch(c->label->label, Tuple::InsertBefore, t);
+                if (current->finally)
+                    MakeHandlerBranch(current->finally->label->label, Tuple::InsertBefore, t);
+            }
+            if ((func->flags & FUNC_NOTHROW_CALLS) || !state->optimizing || FWvmSafe.value || t->opcode != 0x54e)
                 break;
-            tagSYMBOL *function = CalledFunction(t->src);
-            if (function && CannotThrow(function))
+            for (_eh_info *info = state->current; info; info = info->outer)
+                info->flags |= 0x1000;
+            record = true;
+            // The original goes on in the middle of the next case.
+            if (false) {
+        case 0x545:
+                if (!(func->flags & FUNC_NOTHROW_CALLS))
+                    break;
+                tagSYMBOL *function = CalledFunction(t->src);
+                if (function && CannotThrow(function, state))
+                    break;
+                if (!Tuple::QueryCallSideEffect(t))
+                    break;
+                record = state->optimizing && !FWvmSafe.value;
+            }
+            if (record)
+                RecordCall(t, state, pushes);
+            if (Read_kind(t) != 0xe)
                 break;
-            if (!Tuple::QueryCallSideEffect(t))
-                break;
-            if (tls_0.optimizing && !FWvmSafe.value)
-                RecordCall(t, pushes);
-            if (t->kind != 0xe)
-                break;
-            current = tls_0.currentTry;
+            current = state->currentTry;
             if (!current)
                 break;
-            if (t->kind != 0x11 && HasUsedResult(t))
+            if (Read_kind(t) != 0x11 && HasUsedResult(t))
                 SduHoistTuple(t);
             for (_eh_try_info *e = current; e; e = e->outer) {
                 if (noThrowDepth > 0)
@@ -410,43 +490,6 @@ void EhStateNumbering(tagFUNC *func)
             }
             break;
         }
-
-        case 0x547:
-            if (t->src->symbol->label->mark) {
-                if (!tls_0.currentTry)
-                    break;
-                if ((catches || unwinds) && IsWvmCompiland()) {
-                    Tuple *leave;
-                    for (leave = t; leave; leave = leave->prev)
-                        if (leave->opcode == 0x57e || leave->opcode == 0x586 || leave->opcode == 0x58b)
-                            break;
-                    Tuple *target;
-                    if (leave->opcode == 0x57e)
-                        target = leave->except->handlerTry->field_18;
-                    else
-                        target = leave->except->leave->target;
-                    MakeHandlerBranch(target, Tuple::InsertAfter, leave);
-                }
-            } else {
-                current = tls_0.currentTry;
-                if ((func->flags & FUNC_NOTHROW_CALLS) || !current || t->src->symbol->state == current->number)
-                    break;
-            }
-            // fall through
-        case 0x54e:
-            current = tls_0.currentTry;
-            if (!(func->flags & FUNC_NOTHROW_CALLS) && current) {
-                for (_catch_info *c = current->first; c; c = c->next)
-                    MakeHandlerBranch(c->label->label, Tuple::InsertBefore, t);
-                if (current->finally)
-                    MakeHandlerBranch(current->finally->label->label, Tuple::InsertBefore, t);
-            }
-            if (!(func->flags & FUNC_NOTHROW_CALLS) && tls_0.optimizing && !FWvmSafe.value && t->opcode == 0x54e) {
-                for (_eh_info *state = tls_0.current; state; state = state->outer)
-                    state->flags |= 0x1000;
-                RecordCall(t, pushes);
-            }
-            break;
 
         case 0x579:
             if (t->src && NumOPPUSHSTATE(t, 1, 0))
@@ -465,19 +508,20 @@ void EhStateNumbering(tagFUNC *func)
             break;
         }
         case 0x57c:
-            tls_0.current = t->except->info;
+            state->current = t->except->info;
             Tuple::Remove(t, 0);
             break;
         case 0x581:
             if (t->except->handler)
-                tls_0.current = t->except->state;
+                state->current = t->except->state;
             break;
         case 0x582:
             stateChanges = 1;
             break;
         case 0x592:
-            if (tls_0.shared && (func->flags2 & 0x200000))
-                EhgUpdateEhState(tls_0.shared->state, tls_0.shared->previousState, tls_0.shared, t);
+            if (state->get_shared() && (func->flags2 & 0x200000)) {
+                EhgUpdateEhState(Read_shared(state)->state, Read_shared(state)->previousState, state->shared, t);
+            }
             break;
         case 0x5a3:
             if (IsNoThrow(t))
@@ -491,20 +535,20 @@ void EhStateNumbering(tagFUNC *func)
         case 0x57d:
             tries++;
             current = t->except->tryInfo;
-            current->outer = tls_0.currentTry;
-            tls_0.currentTry = current;
+            current->outer = state->currentTry;
+            state->currentTry = current;
             NumOPEHTRY(t, func);
             if (func->flags & FUNC_NOTHROW_CALLS)
                 break;
             for (_catch_info *c = current->first; c; c = c->next)
                 MakeHandlerBranch(c->label->label, Tuple::InsertAfter, t);
-            if (IsWvmCompiland())
+            if (IsWvmCompiland(state))
                 MakeHandlerBranch(current->end, Tuple::InsertAfter, Tuple::FindNextOpcode(t, 0x581));
             if (current->finally) {
                 MakeHandlerBranch(current->finally->label->label, Tuple::InsertAfter, t);
                 MarkResults(t, current->finally->label->label);
             }
-            if ((func->flags2 & 2) || ((func->flags & FUNC_CXX_EH) && tls_0.wvm)) {
+            if ((func->flags2 & 2) || ((func->flags & FUNC_CXX_EH) && state->wvm)) {
                 tagSYMBOL *label = current->first ? current->first->label : current->finally->label;
                 MarkResults(t, label->label);
             } else {
@@ -513,7 +557,7 @@ void EhStateNumbering(tagFUNC *func)
             break;
 
         case 0x57e:
-            if (tls_0.wvm)
+            if (state->wvm)
                 catches++;
             if (!(func->flags & FUNC_NOTHROW_CALLS) && t->except->handler == t->except->tryInfo->first) {
                 Tuple *before = Tuple::FindPrevInstr(t);
@@ -522,7 +566,7 @@ void EhStateNumbering(tagFUNC *func)
             }
             if (current == t->except->tryInfo) {
                 ehtry_pop();
-                current = tls_0.currentTry;
+                current = state->currentTry;
             }
             NumOPCATCH(t);
             break;
@@ -532,13 +576,13 @@ void EhStateNumbering(tagFUNC *func)
         case 0x57f:
             tries--;
             NumOPEHENDTRY(t, func);
-            if (tls_0.wvm) {
+            if (state->wvm) {
                 Tuple::Unlink(t);
                 Tuple::InsertBefore(t->except->tryInfo->start, t);
             }
             break;
         case 0x548:
-            if (tls_0.wvm)
+            if (state->wvm)
                 break;
             MscSetSkipLinenumber(func);
             EhInsertCatchRetState(t);
@@ -548,11 +592,11 @@ void EhStateNumbering(tagFUNC *func)
         case 0x58b:
             unwinds++;
             ehtry_pop();
-            current = tls_0.currentTry;
+            current = state->currentTry;
             ehstate_pop();
-            t->except->tryInfo->catchState = tls_0.stateCount - 1;
+            t->except->tryInfo->catchState = state->stateCount - 1;
             ehstate_push(new_ehinfo(6, 0, 0));
-            t->except->info = tls_0.current;
+            t->except->info = state->current;
             break;
         case 0x587:
         case 0x58c:
@@ -571,9 +615,9 @@ void EhStateNumbering(tagFUNC *func)
             }
         }
     }
-    for (_eh_info *state = tls_0.states; state; state = state->next)
-        if (state->kind != 6 && state->kind != 7 && state->handler)
-            state->handler->flags &= ~0x100000;
+    for (_eh_info *info = state->states; info; info = info->next)
+        if (info->kind != 6 && info->kind != 7 && info->handler)
+            info->handler->flags &= ~0x100000;
 
     if (moveCalls) {
         for (Tuple *t = func->blocks->first->first; t; t = t->next) {
@@ -581,8 +625,8 @@ void EhStateNumbering(tagFUNC *func)
                 continue;
             switch (t->opcode) {
             case 0x528:
-                if (KindMask(t->src, 6) && t->src->sym->def)
-                    SduMoveExpr(t->src->sym->def);
+                if (KindMask(t->src, 6) && t->src->sym->get_def())
+                    SduMoveExpr(t->src->sym->get_def());
                 break;
             case 0x546:
                 SduMoveExpr(t->src->next->sym->def);
@@ -593,6 +637,6 @@ void EhStateNumbering(tagFUNC *func)
             }
         }
     }
-    if ((func->flags2 & 2) || ((func->flags & FUNC_CXX_EH) && tls_0.wvm))
+    if ((func->flags2 & 2) || ((func->flags & FUNC_CXX_EH) && tls_123f4))
         ComEhPostprocess(func);
 }
