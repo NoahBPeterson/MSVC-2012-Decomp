@@ -6,3 +6,4 @@ fmath/real.cpp  __FMmul  100f38b0  0,2/1; speed off
 fmath/fmcheck.cpp  ?_FMcheck@@YAHPANFH@Z  100f5330  0,1,2,3,6,7/4,5; speed off
 fmath/real.cpp  __FMsub  100f6eb0  0,2/1; speed off
 fmath/real.cpp  __FMcompare  1014e140  0,2,3,5,6,4,1; speed off; frame align pad; order 0 3 < 1
+fmath/fmcheck.cpp  __FMrt_trunc  101afc50  0,1,4,2,3; shrinkwrap off

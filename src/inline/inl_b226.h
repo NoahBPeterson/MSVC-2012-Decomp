@@ -14,7 +14,7 @@ class TupleType {
 public:
     unsigned bits;                                      // bits 0..11: the size
     TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 enum {

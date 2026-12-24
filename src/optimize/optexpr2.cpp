@@ -7,8 +7,8 @@
 class TupleType {
 public:
     unsigned bits;                  // bits 12..16: the base type (6 and 7: blocks); bits 0..11: the size in bytes
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
 struct tagSYM;
@@ -86,7 +86,6 @@ enum {
 };
 
 #define IS_REG(t)  ((1 << (t)->kind) & 0x6)     // kinds 1 and 2: register or temporary
-#define IS_MEM(t)  ((1 << (t)->kind) & 0x60)    // kinds 5 and 6: memory through a base and an index
 static __forceinline int KindMask(const Tuple *t, int kinds)
 {
     int mask = (1 << t->kind) & kinds;
@@ -95,13 +94,26 @@ static __forceinline int KindMask(const Tuple *t, int kinds)
     return mask;
 }
 
+// A symbol's only definition. The assertion keeps a test and a later use as two reads, as in the original.
+static __forceinline Tuple *DefinitionOf(const tagSYM *sym)
+{
+    __assume(sym != 0);
+    return sym->definition;
+}
+
+static __forceinline int HasDefinition(const tagSYM *sym)
+{
+    __assume(sym != 0);
+    return sym->definition != 0;
+}
+#define HAS_TREE(t) (KindMask(t, 6) && HasDefinition((t)->sym))
 #define HAS_DEF2(t) (KindMask(t, 6) && (t)->sym->definition)
-#define IS_LEAF(t) ((1 << (t)->kind) & 0xffe)   // kinds 1 to 11
 #define HAS_DEF(t) (IS_REG(t) && (t)->sym->definition)
 
-// Tuple's list helpers (tuple.obj; the bodies of src/tuple/splice.cpp and src/tuple/memref_operands.cpp), here so that
-// the build can inline them where the profile did.
-void Tuple::Unlink(Tuple *t)
+// The bodies of Tuple::Unlink and Tuple::DetachInstrMemRefRegs (tuple.obj; src/tuple/splice.cpp and
+// src/tuple/memref_operands.cpp). The profile had both inlined where OptExpr2 finishes a pure expression, and called
+// where it keeps the tuple as it stands.
+static __forceinline void UnlinkTuple(Tuple *t)
 {
     if (t->prev)
         t->prev->next = t->next;
@@ -111,18 +123,18 @@ void Tuple::Unlink(Tuple *t)
     t->next = 0;
 }
 
-void Tuple::DetachInstrMemRefRegs(Tuple *instr)
+static __forceinline void DetachMemRefRegs(Tuple *instr)
 {
     for (Tuple *p = instr->dst; p; p = p->next)
-        if (IS_MEM(p))
+        if (KindMask(p, 0x60))
             p->operandFlags |= 0x8000;
     // Address-only leaves leave the operand list.
     Tuple *prev = 0, *next;
     for (Tuple *p = instr->src; p; p = next) {
         next = p->next;
-        if (IS_MEM(p))
+        if (KindMask(p, 0x60))
             p->operandFlags |= 0x8000;
-        if (IS_LEAF(p) && (p->operandFlags & 0x80)) {
+        if (KindMask(p, 0xffe) && (p->operandFlags & 0x80)) {
             prev->next = next;
             p->next = 0;
         } else {
@@ -131,7 +143,7 @@ void Tuple::DetachInstrMemRefRegs(Tuple *instr)
     }
 }
 
-// @ 0x100b92d0 open 66% inline: the profile inlined the pure-expression path's Tuple::Unlink and Tuple::DetachInstrMemRefRegs (c2force inline ?Unlink@Tuple@@SIXPAV1@@Z#2 yes and ?DetachInstrMemRefRegs@Tuple@@SIXPAV1@@Z#2 yes: 80%, with frame align on 82%); frame: the 8-aligned frame with 12 bytes of locals (frame:align=on); regalloc: the original keeps the zero in ebx (a constant web this build never makes, so it compares definitions in memory and reads them again) and spills t, address and def; other: and where ours has test, 1 << kind computed again for each test; layout: the profile's block order, a kind-switch compare tree that tests 13 first, and the 117-byte cold piece
+// @ 0x100b92d0 open 89% inline: the profile inlined the pure-expression path's Tuple::Unlink and Tuple::DetachInstrMemRefRegs (c2force inline ?Unlink@Tuple@@SIXPAV1@@Z#2 yes and ?DetachInstrMemRefRegs@Tuple@@SIXPAV1@@Z#2 yes: 80%, with frame align on 82%); frame: the 8-aligned frame with 12 bytes of locals (frame:align=on); regalloc: the original keeps the zero in ebx (a constant web this build never makes, so it compares definitions in memory and reads them again) and spills t, address and def; other: and where ours has test, 1 << kind computed again for each test; layout: the profile's block order, a kind-switch compare tree that tests 13 first, and the 117-byte cold piece
 Tuple *__fastcall OptExpr2(Tuple *t, int address)
 {
     switch (t->kind) {
@@ -151,8 +163,8 @@ Tuple *__fastcall OptExpr2(Tuple *t, int address)
         // Kept as it stands: only the trees of its operands are optimised.
         Tuple::Unlink(t);
         for (s = t->src; s; s = s->next)
-            if (HAS_DEF(s))
-                OptExpr2(s->sym->definition, (s->operandFlags >> 7) & 1);
+            if (HAS_TREE(s))
+                OptExpr2(DefinitionOf(s->sym), (s->operandFlags >> 7) & 1);
         Tuple::DetachInstrMemRefRegs(t);
         return t;
     }
@@ -162,25 +174,25 @@ Tuple *__fastcall OptExpr2(Tuple *t, int address)
     for (s = t->src; s; s = s->next) {
         if (s->operandFlags & 0x80)
             continue;
-        if (HAS_DEF(s)) {
-            Tuple *def = s->sym->definition;
+        if (HAS_TREE(s)) {
+            Tuple *def = DefinitionOf(s->sym);
             if (OptEndOfPureExpr(def, s))
                 OptExpr2(def, (s->operandFlags >> 7) & 1);
             else
                 OptFindPureExpr(def);
-        } else if (IS_MEM(s)) {
-            if (s->dst && HAS_DEF(s->dst))
-                OptExpr2(s->dst->sym->definition, 1);
-            if (s->src && HAS_DEF(s->src))
-                OptExpr2(s->src->sym->definition, 1);
+        } else if (KindMask(s, 0x60)) {
+            if (s->dst && HAS_TREE(s->dst))
+                OptExpr2(DefinitionOf(s->dst->sym), 1);
+            if (s->src && HAS_TREE(s->src))
+                OptExpr2(DefinitionOf(s->src->sym), 1);
         }
     }
-    Tuple::Unlink(t);
-    Tuple::DetachInstrMemRefRegs(t);
+    UnlinkTuple(t);
+    DetachMemRefRegs(t);
     for (s = t->dst; s; s = next) {
         next = s->next;
-        if (IS_MEM(s) && s->src && HAS_DEF(s->src)) {
-            Tuple *base = OptExpr2(s->src->sym->definition, 1);
+        if (KindMask(s, 0x60) && s->src && HAS_TREE(s->src)) {
+            Tuple *base = OptExpr2(DefinitionOf(s->src->sym), 1);
             if (base->opcode == OPASSIGN || base->opcode == OPLOAD) {
                 Tuple *leaf = OptZapDummyAssign(s, 0);
                 if (leaf != s)
@@ -201,7 +213,7 @@ static __forceinline tagSYM *RegOf(Tuple *t)
     return reg;
 }
 #pragma optimize("t", on)
-// @ 0x100b9590 open 92% frame: the original has an ebp frame with a 4-byte pad (push ebp; mov ebp, esp; push ecx), which neither /Oy- nor c2force frame:align=pad gives this function (it uses no stack, and the pad adds nothing to its 16-byte frame); other: and where ours has test, and the original tests dst->reg twice (no spelling kept the second test); layout: the profile's block order, the memory-leaf test in the 50-byte cold piece, the hot opcode range 0x51e..0x552 peeled off the jump table (sub where ours has add) and copied epilogues
+// @ 0x100b9590 forced 0,1,2,3,7,8,9,10,11,12,13,27,28,14,15,16,17,18,19,20,40,21,22,23,38,24,25,26,29,30,31,32,33,34,35,39~,4,5,6,36,37~/41,42,43,44,45; counts entry=5000 fill L6#1=1/1000 L6#2=1/1000 L6#4=1/100 L27#3=1/1000 L27#4=1000/1 L29#1=1000/1 L37#3=1000/1 L38#1=1/0 L27#1=0/1 L15#1=3/1 L6#3=0/1 L11#5=1/10 @127=0 @128=1 L31#1=9/10 L19#2=1/10 L19#1=1/0 v@1=1:100,2:50,3:100,9:3000,10:1; reg t449 eax; headmerge L15#1 off
 int __fastcall OptEndOfPureExpr(Tuple *t, Tuple *use)
 {
     Tuple *dst = t->dst;
