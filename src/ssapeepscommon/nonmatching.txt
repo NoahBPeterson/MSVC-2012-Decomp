@@ -11,7 +11,6 @@
 10078c20  open  80% regalloc: the nested use scans reload fewer TLS pointers and keep different loop indices live
 10078f20  open  other: the SSA/type decision chain and rewrite calls are reconstructed but the register allocation, stack frame and profiled block order are not
 100793c0  open  87% layout: the function-flag check and second rewrite attempt stay in line
-10079530  open  93% regalloc: with `frame align pad; reg dope esi; layout 0,1,2,3,28,29/4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27` only the constant 0x10 is left: ours shares one register between the offset of `type` and the three compares, the original adds an immediate and loads it for the compares alone
 1007e8e0  open  89% frame: the accumulated constant and the definition pointer occupy different stack slots
 1007ec40  open  93% regalloc: the size test and all loads are now the original's; left: the original keeps 1 in a frame slot from the start, isSigned in edi over the last tests and the first FixIval, and t->src in a local before the two RegGetSubRegIfCan calls (writing that local costs 1% in the plain build, helps with registers forced); needs conv:?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z=dead=3; fit does not prove it
 1007f040  open  90% regalloc: whole body; what differs is which constants (0xfff, 1, 2, 4, 8) stay in registers or slots, the slot of delta, and the block order
@@ -29,11 +28,9 @@
 10185610  open  93% regalloc: with a guessed profile, the block order, three registers and one schedule region forced, one difference is left: the first SSA test copies the kind (mov al, cl) before comparing it with 1, which no spelling of the helpers and no reg, prio, spill or copyprop line gave
 1019af00  open  92% regalloc: t and src sit in ebx and edi in the original (with that and three more choices forced, 31 instructions still differ); left are the kind masks, `test al, 6` here for `and eax, 6` (a helper that returns the mask gives the `and`, but then 0xfff moves from the stack into registers), the second read of src->reg, and the block order
 1019b320  open  85% regalloc: extra spill slot and different register choices in the use transfer loop
-1019c060  open  85% layout: the mask range check stays in line and the frame is one slot larger
 1019c6d0  open  89% regalloc: with registers forced only the end of the leaf loop differs: the original reloads the use and the pass there, after each leaf it changed, this build once after the loop; also one copy of the leaf before set_ssa_DefNo
 1019dfa0  open  layout: the original keeps the def-use list walk and the MapOpcode rewrite in cold blocks; the build leaves them inline
 101ae5c0  open  96% frame: with MscIsTupCopy dead=1, TupleType::Init dead=3, reg _name$1 and _src2$1 ecx and one swap of the imul, the instructions and registers agree; left are the slots: the original has the TupleType that Init fills in the slot of idx, ours gives it one of its own (cjoin is refused: it counts as live from the entry, because Init reads its bits)
 101b0a50  open  87% layout: the opcode switch and lane rewrites occupy a separate cold region in the original
 101b1cf0  open  85% frame: the selector and lane temporaries occupy a smaller frame and the propagation checks remain in the hot body
-101b2430  open  88% layout: the original puts the whole selector switch in a cold block
 1021f1b0  open  96% regalloc: slots of the flags and the size, ecx or eax for symbols; one shift for both kind masks. cse L27#3 off gives the second shift. With frame:align=pad and cse L27#3, L184#2, L40#2, L69#2, L27#16 off the instructions that differ go from 161 to 127, with four registers to 119. The original keeps size as a word at ebp-2 (a volatile size gives that, but moves other registers) and ea->src in ecx over the kind tests (KindOf without its barrier gives that, but moves ebx, esi and edi)

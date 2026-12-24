@@ -26,7 +26,7 @@ public:
     __forceinline operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-extern unsigned RegAttrib[];
+extern const unsigned long RegAttrib[];
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -114,157 +114,137 @@ static __forceinline bool notRenamed(tagSYM *sym)
            (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
 }
 
-// The complement of notRenamed, with the tests written in the order the compiler tests them.
-static __forceinline bool renamed(tagSYM *sym)
+// The kinds of operand that are renamed: 1 a register, 2 a symbol, 5 and 6 an indirection.
+static __forceinline bool isRenamedKind(unsigned char kind)
 {
-    if (sym->field_c->field_10 != 0)
-        return false;
-    unsigned char cls = sym->kind;
-    return (cls == 5 || cls == 3 || cls == 4 || cls == 6) &&
-           (sym->field_9 & 2) && (sym->field_a & 0x80);
+    return ((1 << kind) & 0x66) != 0;
 }
 
-// @ 0x1005e650 open 80%
+// A register that takes no part in the renaming.
+static __forceinline bool isFixedRegister(Tuple *t)
+{
+    tagSYM *reg = (tagSYM *)t->field_28;
+    return reg && reg->kind == 1 && (RegAttrib[reg->field_20] & 4);
+}
+
+// An operand that no aliased store can change: a register, or a symbol that is not renamed.
+static __forceinline bool isUnaliased(Tuple *t, unsigned char kind)
+{
+    if (NoCodeGenPass)
+        return kind == 1 || (kind == 2 && (((tagSYM *)t->field_24)->field_44 & 4));
+    return kind == 1 || (kind == 2 && notRenamed((tagSYM *)t->field_24));
+}
+
+// @ 0x1005e650 forced 0,1,2,3,4,5,6,31,32,33,34,39,40,41,42,46,48,49,50,60,35,36,37,38,7,8,9,10,14,19,20,21,22,26,29,30,47~,27,28,23,24,25/11,12,13,15,16,17,18,43,44,45,51,52,53,54,55,56,57,58,59; order 0 7 < 6
 void __fastcall SsaGoptPushEntry(tagFUNC *func, SSACLASS cls)
 {
     tagBLOCK *block = func->blocks->first;
     Tuple *label = 0;
     for (Tuple *t = block->first; t; t = t->next) {
         unsigned char kind = t->kind;
+        __assume(kind <= 0x1f);                     // keeps the read and the test two instructions
         if (kind == 0x17) {
             label = t;
             break;
         }
     }
-    if (cls == 1) {
+    if (cls == SSACLASS_ONE) {
         for (Tuple *p = label->parameters; p; p = p->next) {
-            unsigned char k = p->kind;
-            if (!((1 << k) & 0x66))
+            unsigned char kind = p->kind;
+            if (!isRenamedKind(kind) || (kind == 1 && isFixedRegister(p)))
                 continue;
-            if (k == 1) {
-                tagSYM *u = (tagSYM *)p->field_28;
-                if (u && u->kind == 1 && (RegAttrib[u->field_20] & 4))
-                    continue;
+            if (isUnaliased(p, kind))
                 continue;
-            }
-            bool push = true;
-            if (k == 2) {
-                tagSYM *s = (tagSYM *)p->field_24;
-                if (NoCodeGenPass) {
-                    if (s->field_44 & 4)
-                        push = false;
-                } else if (s->field_c->field_10 == 0 && (s->kind == 5 || s->kind == 3 ||
-                                                         s->kind == 4 || s->kind == 6) &&
-                           (s->field_9 & 2) && (s->field_a & 0x80)) {
-                    push = false;
-                }
-            }
-            if (push) {
-                p->prev = label;
-                SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, (int)tls_0.renames[(unsigned)p->field_14 >> 2], block);
-            }
+            p->prev = label;
+            SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, (int)tls_0.renames[(unsigned)p->field_14 >> 2], block);
         }
-    } else if (cls == 3) {
+    } else if (cls == SSACLASS_THREE) {
         for (Tuple *p = label->parameters; p; p = p->next) {
-            unsigned char k = p->kind;
-            bool push = false;
-            if (k == 1) {
-                push = true;
-            } else if (k == 2) {
-                tagSYM *s = (tagSYM *)p->field_24;
-                if (NoCodeGenPass) {
-                    if (s->field_44 & 4)
-                        push = true;
-                } else if (notRenamed(s)) {
-                    push = true;
-                }
-            }
-            if (push) {
-                p->prev = label;
-                SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, (int)tls_0.renames[(unsigned)p->field_14 >> 2], block);
-            }
+            if (!isUnaliased(p, p->kind))
+                continue;
+            p->prev = label;
+            SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, (int)tls_0.renames[(unsigned)p->field_14 >> 2], block);
         }
     } else {
         for (Tuple *p = label->parameters; p; p = p->next) {
-            unsigned char k = p->kind;
-            if (!((1 << k) & 0x66))
+            unsigned char kind = p->kind;
+            if (!isRenamedKind(kind) || (kind == 1 && isFixedRegister(p)))
                 continue;
-            if (k == 1) {
-                tagSYM *u = (tagSYM *)p->field_28;
-                if (u && u->kind == 1 && (RegAttrib[u->field_20] & 4))
-                    continue;
-            }
             p->prev = label;
             SsaOptPushDefRename(label, SSA_CONTEXT_ONE, p, (int)tls_0.renames[(unsigned)p->field_14 >> 2], block);
         }
     }
 }
 
-// @ 0x101697e0 open 75%
+// Whether the operand's kind is one of the set; the mask is a value of its own in the original.
+static __forceinline int kindIn(Tuple *t, int set)
+{
+    int mask = (1 << t->kind) & set;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// isUnaliased with the classes in the order that the loop over the sources has; each test reads the class again.
+static __forceinline bool isUnaliasedSource(Tuple *t)
+{
+    if (NoCodeGenPass)
+        return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->field_44 & 4));
+    if (t->kind == 1)
+        return true;
+    if (t->kind != 2)
+        return false;
+    tagSYM *sym = (tagSYM *)t->field_24;
+    if (sym->field_c->field_10)
+        return false;
+    volatile unsigned char *cls = &sym->kind;
+    return (*cls == 3 || *cls == 4 || *cls == 5 || *cls == 6) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+}
+
+// The same with the order of the loop over the destinations.
+static __forceinline bool isUnaliasedDest(Tuple *t)
+{
+    if (NoCodeGenPass)
+        return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->field_44 & 4));
+    if (t->kind == 1)
+        return true;
+    if (t->kind != 2)
+        return false;
+    tagSYM *sym = (tagSYM *)t->field_24;
+    if (sym->field_c->field_10)
+        return false;
+    unsigned char cls = sym->kind;
+    return (cls == 4 || cls == 3 || cls == 5 || cls == 6) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+}
+
+// @ 0x101697e0 forced 0,1,2,3,5,7,8,9,11,27,28,29,30,31,32,34,36,37,38,42,43,48,58,59,60,61,6,4~,49,50,51,55,56,57,33~,35,40,41~,12,17,18,19,26,52,53,54/10,13,14,15,16,20,21,22,23,24,25,39,44,45,46,47; conv ?SsaGoptPopDef@@YIPAUtagOPTRENAME@@PAVTuple@@0PAUtagBLOCK@@@Z dead=0,2; speed on; cse L12#4 off; cse L12#5 off; cse L12#6 off; cse L12#10 off; cse L12#11 off; reg t627 edx; reg _mask$1 edi
 tagOPTRENAME *__fastcall SsaGoptPopAliased(Tuple *t, tagBLOCK *block)
 {
-    tagOPTRENAME *saved = 0;
+    tagOPTRENAME *top = 0;
     if (t->opcode != 0x529) {
-        for (Tuple *p = t->src; p; p = p->next) {
-            unsigned char k = p->kind;
-            if ((1 << k) & 6) {
-                tagSYM *s = (tagSYM *)p->field_24;
-                if (k == 2 && s->field_18)
-                    continue;
-                if (k == 1 && p->field_28) {
-                    tagSYM *u = (tagSYM *)p->field_28;
-                    if (u->kind == 1 && (RegAttrib[u->field_20] & 4))
-                        continue;
-                }
-            } else if (!((1 << k) & 0x60)) {
-                continue;
-            }
-            if (!(p->field_14 & 3))
-                continue;
-            if (NoCodeGenPass) {
-                if (k == 1)
-                    continue;
-                if (k == 2 && (((tagSYM *)p->field_24)->field_44 & 4))
-                    continue;
-            } else {
-                if (k == 1)
-                    continue;
-                if (k == 2 && notRenamed((tagSYM *)p->field_24))
+        for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
+            if (kindIn(leaf, 6)) {
+                tagSYM *sym = (tagSYM *)leaf->field_24;
+                __assume(sym != 0);                         // the symbol is read before the kind is tested
+                if (leaf->kind != 1 && sym->field_18)
                     continue;
             }
-            saved = SsaGoptPopDef(p, p, block);
+            if ((kindIn(leaf, 6) || kindIn(leaf, 0x60)) && !(leaf->kind == 1 && isFixedRegister(leaf)) &&
+                (leaf->field_14 & 3) && !isUnaliasedSource(leaf))
+                SsaGoptPopDef(t, leaf, block);
         }
     }
-    for (Tuple *p = t->dst; p; p = p->next) {
-        unsigned char k = p->kind;
-        unsigned mask = 1 << k;
-        if (mask & 6) {
-            tagSYM *s = (tagSYM *)p->field_24;
-            if (k == 2 && s->field_18)
-                continue;
-            if (k == 1 && p->field_28) {
-                tagSYM *u = (tagSYM *)p->field_28;
-                if (u->kind == 1 && (RegAttrib[u->field_20] & 4))
-                    continue;
-            }
-        } else if (!(mask & 0x60)) {
-            if (t->opcode != 0x529 || k != 7)
+    for (Tuple *leaf = t->dst; leaf; leaf = leaf->next) {
+        if (kindIn(leaf, 6)) {
+            tagSYM *sym = (tagSYM *)leaf->field_24;
+            __assume(sym != 0);                         // the symbol is read before the kind is tested
+            if (leaf->kind != 1 && sym->field_18)
                 continue;
         }
-        if (!(p->field_14 & 3))
-            continue;
-        if (NoCodeGenPass) {
-            if (k == 1)
-                continue;
-            if (k == 2 && (((tagSYM *)p->field_24)->field_44 & 4))
-                continue;
-        } else {
-            if (k == 1)
-                continue;
-            if (k == 2 && notRenamed((tagSYM *)p->field_24))
-                continue;
-        }
-        saved = SsaGoptPopDef(p, p, block);
+        if ((((kindIn(leaf, 6) || (1 << leaf->kind & 0x60)) && !(leaf->kind == 1 && isFixedRegister(leaf))) ||
+             (t->opcode == 0x529 && leaf->kind == 7)) &&
+            (leaf->field_14 & 3) && !isUnaliasedDest(leaf))
+            top = SsaGoptPopDef(t, leaf, block);
     }
-    return saved;
+    return top;
 }

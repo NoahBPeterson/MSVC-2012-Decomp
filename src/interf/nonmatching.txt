@@ -5,8 +5,6 @@
 1006fe90  open  92% regalloc: whole body; firstBits is the zero of the first stores, as in the original. Left: the original keeps bits in ebx from the second half on and the new sets in a slot (a copy of bits, or a volatile set, does not give that), compares fields with an immediate 0, passes ItfGetPas and one AddPasToPas an unread argument (push ecx), and the block order follows the profile
 100a42e0  open  84% regalloc: the original keeps the table offset in edx over the call of IsOpcodeCommutative, which leaves edx alone: it wants a ltcg file with that body; layout: the profile repeats the call of ItfCSEClearInfo in each branch
 100cf330  open  87% regalloc: the two read/write decisions and the PAS index share different registers
-100d07a0  open  90% frame: a smaller local frame, a duplicated tail test and the intrinsic case still inline
-100d0ba0  open  89% layout: intrinsic source recursion and the restrict checks have different placement
 100de1f0  open  84% regalloc: with `recalc s271 on; recalc s272 on` (the two range bounds stay in memory) and about ten register lines all but 11 of the instructions agree; the original keeps st in ebx, spilled in parts, and i in edi
 100de4f0  open  84% layout: field comparison and field lookups moved away; a is in ebx in the original, in edi in ours, and the loop over the bits differs
 1010be60  open  88% regalloc: with t, next and src forced to esi, ebx and edi the flow graph is the original's but for one copied `noThrow = 0` block; left are root and symbol of CanBeRestrict (rebuilt here, spilled in the original), stack slots and the order of a few loads; tried single reg, prio and spill lines

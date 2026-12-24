@@ -7,6 +7,7 @@ mdlistw/wvmmdprintformal.cpp  ?WvmMdPrintFormal@@YIXPAUtagSYMBOL@@@Z  101f4ce0  
 mdlistw/wvmmdprintinitobject.cpp  ?WvmMdPrintInitObject@@YIXPAUinitil@@@Z  101f52a0  0,1,2,3,4,5,6,7,21,8,9,10,11,12,13,14,15,16,17,18,19,20; frame align on
 mdlistw/wvmmdprintinitsym.cpp  ?WvmMdPrintInitSym@@YIXPAUinitil@@@Z  101f53b0  conv ?WvmMdPrintInitSymName@@YIXPAUtagSYMBOL@@J0PAUinitil@@@Z dead=3; reg _init$1 esi
 mdlistw/instr.cpp  ?WvmMdPrintInstr@@YIHPAVTuple@@PAJ@Z  101f55e0  0,1,2,3,4,23,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,25,26,27,28,29,30,31,32,33,34,35,36,37; frame align pad
+mdlistw/public.cpp  ?WvmMdPrintPublic@@YIXPAUtagSYMBOL@@@Z  101f5930  frame align on; reg t304 esi
 mdlistw/public.cpp  ?WvmMdPrintPublicEntry@@YIXPAUtagSYMBOL@@@Z  101f5a90  frame align pad
 mdlistw/wvmmdprintsegdef.cpp  ?WvmMdPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z  101f5af0  0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,24,20,21,22,23,1; reg t366 edx
 mdlistw/sig.cpp  ?WvmMdPrintSig@@YIXPAUtagCORSIG@@K@Z  101f5c80  0,9,1,2,3,4,5,6,8,7,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,10,35,36,37

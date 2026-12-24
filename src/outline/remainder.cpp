@@ -182,7 +182,7 @@ void __fastcall OtlSplitDebugInfo(tagFUNC *a, tagFUNC *b, tagBLKNEST *nest)
     } while (first);
 }
 
-// @ 0x101de350 open 86% frame: with conv dead=0,1 (IMetaGetNewCorsigBuilder), dead=2 (WvmGetCorsigFromTupleList), dead=5 (IMetaAddCustomAttribute) and dead=3,6,7 (IMetaAddNewMemberDef) the original still reserves the dead slots with sub esp, 0xc / pop ecx and keeps the thread block in a stack slot
+// @ 0x101de350 forced frame align pad; conv ?IMetaAddCustomAttribute@@YIKPAUtagCILMETASCOPE@@IPAIPADPBGH@Z dead=5; conv ?IMetaGetNewCorsigBuilder@@YIPAUtagCORSIGBUILDER@@KH@Z dead=0,1; conv ?WvmGetCorsigFromTupleList@@YIKPAUtagCORSIGBUILDER@@PAVTuple@@E@Z dead=2; conv ?IMetaAddNewMemberDef@@YIKPAUtagCILMETASCOPE@@PADKEPAUtagCORSIG@@2KEI@Z dead=3,6,7; conv ?IMetaGetCorsigFromCorsigBuilder@@YIPAUtagCORSIG@@PAUtagCORSIGBUILDER@@H@Z align; reg t261 esi
 void __fastcall OtlCreateMetadataForOutlinee(tagFUNC *a, tagFUNC *b)
 {
     tagCORSIGBUILDER *builder = IMetaGetNewCorsigBuilder(0, 0);
@@ -194,7 +194,8 @@ void __fastcall OtlCreateMetadataForOutlinee(tagFUNC *a, tagFUNC *b)
     tagSYMBOL *from = a->symbol;
     tagSYMBOL *to = b->symbol;
     unsigned parent = IMetaGetMethodParentToken((tagCILMETASCOPE *)tls_0.mod->scope, from->token);
-    to->token = IMetaAddNewMemberDef((tagCILMETASCOPE *)tls_0.mod->scope, to->name, count, 0, retSig,
+    char *name = to->name;              // read before the inner call
+    to->token = IMetaAddNewMemberDef((tagCILMETASCOPE *)tls_0.mod->scope, name, count, 0, retSig,
                                      IMetaGetCorsigFromCorsigBuilder(builder, 8), 0, 0, parent);
     to->metadata->token = to->token;
     SymMetadata *md = from->metadata;
