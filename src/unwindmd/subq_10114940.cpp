@@ -1,5 +1,5 @@
 // build: /O2
-// @ 0x10114940 open 88% regalloc: the original keeps the tls base in edi and reads singleFunction again in every loop; ours hoists those reads and spills other values
+// @ 0x10114940 open 89% regalloc: singleFunction is read again at each test (volatile here), as in the original; left are the registers and spills of the two loops (offset, count and the byte offset of the location in edx, ecx and ebx there) and the block order. Register lines take the difference from 159 instructions to 94, no further
 // UWSetRunningCodeSize (unwindmd.obj): numbers the instructions of a function and its funclets, records the
 // running code size at each, and divides them into segments.
 #include "tuple.h"
@@ -78,6 +78,8 @@ extern __declspec(thread) ThreadState tls_0;
 char *getmem(unsigned pool, unsigned size);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
+static __forceinline int SingleFunction() { return *(volatile int *)&tls_0.singleFunction; }
+
 // Steps from the root function to its funclets, in the order of its list.
 static __forceinline tagFUNC *NextUnwindFunc(tagFUNC *func, tagFUNC *root, tagFUNCLETLIST *&entry)
 {
@@ -86,11 +88,11 @@ static __forceinline tagFUNC *NextUnwindFunc(tagFUNC *func, tagFUNC *root, tagFU
             func = 0;
         else
             entry = entry->next;
-        if (tls_0.singleFunction || !entry)
+        if (SingleFunction() || !entry)
             break;
     } while (entry->funclet->kind != 7 && entry->funclet->kind != 8 && entry->funclet->kind != 6 &&
              entry->funclet->kind != 5);
-    return entry && !tls_0.singleFunction ? entry->funclet->func : 0;
+    return entry && !SingleFunction() ? entry->funclet->func : 0;
 }
 
 void __fastcall UWSetRunningCodeSize(tagFUNC *root)
@@ -144,10 +146,13 @@ void __fastcall UWSetRunningCodeSize(tagFUNC *root)
         for (Tuple *t = func->graph->first->head; t; t = t->next) {
             if ((t->flags & TUPLE_IS_INSTR) || t->kind == 0x1a) {
                 tagREGION *region = t->region;
-                if (region && region->segment != index) {
-                    while (region && region->segment == -1) {
-                        region->segment = index;
-                        region = region->parent;
+                if (region) {
+                    int segment = region->segment;
+                    if (segment != index && segment == -1) {
+                        do {
+                            region->segment = index;
+                            region = region->parent;
+                        } while (region && region->segment == -1);
                     }
                 }
             }

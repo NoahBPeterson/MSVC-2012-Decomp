@@ -17,7 +17,7 @@ static __forceinline casenode_st *NewCase()
     return (casenode_st *)getmem(8, sizeof(casenode_st));
 }
 
-// @ 0x101d8bc0 open 89% frame: aligned frame and dead arguments forced; same structure, but the original keeps stop in memory in the loop and orders the stack slots otherwise; spill of stop and fit did not give it
+// @ 0x101d8bc0 forced frame align on; conv ?MakeTmpCall@Tuple@@SIPAV1@KVTupleType@@PAV1@EP6IX11@Z1@Z dead=0; conv ?PogoSwMakeSwitch@@YIPAVTuple@@PAUcasenode_st@@PAV1@1@Z dead=1; reg _end$1#2 ecx; reg _stop$1 eax
 Tuple *OmpDoSections(Tuple *t)
 {
     Tuple *first = OmpFindNextInstr(t);
@@ -35,29 +35,33 @@ Tuple *OmpDoSections(Tuple *t)
     int count = 0;
     last->label = done;
     Tuple *stop = end->prev->next;
+    Tuple *volatile kept = stop;    // read from memory at the end of each round, as the original does
     Tuple *next;
-    for (Tuple *p = first->next; p != stop; p = next) {
-        next = p->next;
-        if (p->kind == KindPragma) {
-            switch (p->opcode) {
-            case 0x598:
-                p = next;
-                continue;
-            case 0x599:
-                continue;
-            case 0x5a9: {
-                Tuple *label = NewLabel();
-                Tuple::Replace(p, label);
-                last = last->next = NewCase();
-                last->low = last->high = count;
-                last->label = label;
-                if (count > 0)
-                    Tuple::MakeBranch(OpJump, 0, loop, 0, 0, Tuple::InsertBefore, label);
-                count++;
-                break;
+    Tuple *p = first->next;
+    if (p != stop) {
+        do {
+            next = p->next;
+            if (p->kind == KindPragma) {
+                switch (p->opcode) {
+                case 0x598:
+                    p = next;
+                    continue;
+                case 0x599:
+                    continue;
+                case 0x5a9: {
+                    Tuple *label = NewLabel();
+                    Tuple::Replace(p, label);
+                    last = last->next = NewCase();
+                    last->low = last->high = count;
+                    last->label = label;
+                    if (count > 0)
+                        Tuple::MakeBranch(OpJump, 0, loop, 0, 0, Tuple::InsertBefore, label);
+                    count++;
+                    break;
+                }
+                }
             }
-            }
-        }
+        } while ((p = next) != kept);
     }
     Tuple::MakeBranch(OpJump, 0, loop, 0, 0, Tuple::InsertBefore, end);
     Tuple *init = OmpMakeHelperCall(HelperSectionsInit, Tuple::InsertAfter, t);

@@ -157,7 +157,7 @@ void GoptCanonicalizeMinMaxOpquestion(tagFUNC *func)
     }
 }
 
-// @ 0x1018eb30 open 88% regalloc: with frame align pad, a guessed profile and the registers forced, one instruction differs besides the block order: the original copies the operand's pointer from edx to eax (mov eax, edx) before it reads the displacement and its next
+// @ 0x1018eb30 open 88% regalloc: with frame align pad, counts entry=1000 fill, speed off, recalc k0#1 off (the zero kept in esi) and 14 reg lines, what differs besides the block order is one copy: the original keeps `offset` in edx, copies it to eax and reads the displacement there after edx took offset->next. A second variable for either (four spellings) is merged with the first, copyprop off does not keep it, and a forced split goes through the stack
 void GoptRevertMinMaxOpquestion(tagFUNC *func)
 {
     Tuple *end = func->blocks->last->last;

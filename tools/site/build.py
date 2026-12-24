@@ -251,10 +251,11 @@ def main():
         days.setdefault(d, c)                                # newest first: the day's last commit
     points, size_all = [], {f.va: f.total for f in every}
     for d in sorted(days):
-        st = states(days[d])
+        # only functions the total counts: main also has matches of functions without a public name
+        st = {va: v for va, v in states(days[d]).items() if va in size_all}
         s = collections.Counter(st.values())
-        points.append((d, s["exact"] + s["forced"], s["layout"], s["exact"], sum(size_all.get(va, 0) for va, v in st.items() if v in DONE),
-                       sum(size_all.get(va, 0) for va, v in st.items() if v == "exact")))
+        points.append((d, s["exact"] + s["forced"], s["layout"], s["exact"], sum(size_all[va] for va, v in st.items() if v in DONE),
+                       sum(size_all[va] for va, v in st.items() if v == "exact")))
     def base_of(c, merges):
         """main before the pull request merged as c. A merge commit: its first parent. "Rebase and merge" leaves no
         merge commit (c is the last rebased commit): walk back over the commits with c's author, stopping at another
@@ -335,7 +336,7 @@ def main():
             '<div class="tiles"><div class="card"><b>%d</b>of %s functions done: %d byte-exact, %d with the profile\'s choices forced</div><div class="card"><b>%d</b>more wait for proof of their block placement</div>'
             '<div class="card"><b>%.2f%%</b>of %s bytes</div><div class="card"><b>%d</b>of %s library templates, counted apart</div></div>'
             % (e + p, f"{total:,}", e, p, l, 100 * bytes_done / bytes_all, f"{bytes_all:,}", le, f"{len(lib):,}"),
-            "<h2>Over time</h2><div class=\"card\">%s<p class=\"soft\">Library templates are included here.</p></div>" % chart(points, len(every), sum(size_all.values())),
+            "<h2>Over time</h2><div class=\"card\">%s<p class=\"soft\">Library templates are included here, functions without a public name are not.</p></div>" % chart(points, len(every), sum(size_all.values())),
             "<h2>First: register coloring and the other decisions</h2><div class=\"card\">%s%s</div>" % (KEY, table(lead, "group")),
             "<h2>The code that decides what compiled code looks like</h2><div class=\"card\">%s%s</div>" % (KEY, table(groups, "group")),
             "<h2>By what the profile did</h2><p class=\"soft\">The original was built with a recorded profile that we do not have. "

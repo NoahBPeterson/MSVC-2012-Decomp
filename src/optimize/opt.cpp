@@ -205,54 +205,7 @@ static __forceinline TupleType TypeOf(Tuple *t)
     return type;
 }
 
-// A convert of a convert folds into one, or goes away when it changes nothing.
-// @ 0x101dd810 open 87% regalloc: whole body; with counts entry=0 bi@1.0=0:0:0 fill, speed off and instr in edi, src in ebx, mask in eax, some twenty instructions differ: the original ands the size in 16 bits (ours widens the local), gives the first return a copy of src in esi and has 4 bytes less of frame. It probably had no saved locals: the link knows that EquivType writes nothing and shares the two values over its call
-Tuple *__fastcall OptFoldConvert(Tuple *instr, Tuple *parent)
-{
-    while (instr->opcode == OP_CONVERT) {
-        // Volatile: the original keeps the type and its size in the frame from here to SymMakeEquiv.
-        TupleType savedType;
-        volatile unsigned short savedSize;
-        Tuple *src = instr->src;
-        if (TupleType::EquivType(instr->type, src->type)) {
-            OptLiftSrc(instr, parent);
-            tls_f6ec = 1;
-            return src;
-        }
-        TupleType type = instr->type;
-        *(volatile unsigned *)&savedType.bits = type.bits;
-        if (!IntegerMask(type))
-            break;
-        unsigned short size = TYPE_SIZE(instr->type);
-        savedSize = size;
-        if (size > TYPE_SIZE(src->type))
-            break;
-        if (src->opcode != OP_CONVERT)
-            break;
-        if (!IntegerMask(TypeOf(Src(src))))
-            break;
-        if (TYPE_SIZE(src->type) <= TYPE_SIZE(Src(src)->type)
-            && TYPE_SIZE(Src(src)->type) <= (State()->field_123ec ? 4 : 8)) {
-            OptLiftSrc(src, instr);
-            tls_f6ec = 1;
-            break;
-        }
-        if (TYPE_SIZE(src->type) < TYPE_SIZE(Src(src)->type))
-            break;
-        if (!TupleType::EquivType(Src(src)->type, instr->type))
-            break;
-        if (LeafMask(Src(src)))
-            break;
-        Tuple *dst = src->dst;
-        dst->sym = SymMakeEquiv(dst->sym, savedType, savedSize, 0);
-        dst->type = instr->type;
-        src->type = instr->type;
-        OptLiftSrc(instr, parent);
-        tls_f6ec = 1;
-        instr = src;
-    }
-    return instr;
-}
+// OptFoldConvert (0x101dd810) is in optimize/foldconvert_b308.cpp (EquivType writes nothing: needs ltcg).
 
 extern TupleType g_103e81fc;                        // the type of a single-precision float
 // The assertion after the read keeps the type in a register of its own for the comparison.
@@ -389,7 +342,7 @@ static __forceinline void RetypeDst(Tuple *instr, TupleType type)
 }
 
 // An operation on operands shortened from a wider integer type is done in the wider type, and the result shortened.
-// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$3424 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
+// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$3260 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
 Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
 {
     switch (instr->opcode) {
