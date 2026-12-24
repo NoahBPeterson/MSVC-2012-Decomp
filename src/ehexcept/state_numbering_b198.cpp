@@ -386,6 +386,7 @@ static __forceinline bool IsWvmCompiland(const ThreadState *state)
 // @ 0x1010a020 open
 void EhStateNumbering(tagFUNC *func)
 {
+    ThreadState *state;
     int pushes = 0;
     volatile int tries = 0;     // only counted, never read
     int catches = 0;
@@ -402,12 +403,14 @@ void EhStateNumbering(tagFUNC *func)
         if (p->opcode == 0x590)
             p->mark = 0;
 
-    ThreadState *state = GetThreadState();
+    state = GetThreadState();
     state->currentTry = 0;
     state->calls = 0;
     Tuple *end = func->blocks->last->last;
     Tuple *next;
     for (Tuple *t = func->blocks->first->first->next; t != end; t = next) {
+        // Set again here, or c2 folds the pointer into every address.
+        state = GetThreadState();
         state->line = t->line;
         next = t->next;
         if (t->line)
@@ -625,8 +628,11 @@ void EhStateNumbering(tagFUNC *func)
                 continue;
             switch (t->opcode) {
             case 0x528:
-                if (KindMask(t->src, 6) && t->src->sym->get_def())
-                    SduMoveExpr(t->src->sym->get_def());
+                if (KindMask(t->src, 6)) {
+                    tagSYM *sym = t->src->sym;
+                    if (sym->get_def())
+                        SduMoveExpr(sym->get_def());
+                }
                 break;
             case 0x546:
                 SduMoveExpr(t->src->next->sym->def);
