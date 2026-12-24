@@ -15,8 +15,8 @@ using CPPCollectionClasses::Array;
 template<class T, int N, class Alloc>
 class DbgArray : public Array<T, N, Alloc> {
 public:
-    void Reset() { this->length = 0; this->count = 0; }
-    unsigned Count() const { return this->count; }
+    __forceinline void Reset() { this->length = 0; this->count = 0; }
+    __forceinline unsigned Count() const { return this->count; }
 };
 
 struct CV_Line_t { unsigned long offset, flags; };
@@ -35,6 +35,7 @@ struct Relocation {
 class DebugSSubsection {
 protected:
     int kind;                                          // 0x00
+    void GenerateReloc(int, tagSYMBOL *, tagSYMBOL *);
 public:
     DbgArray<unsigned char, 1024, PoolAlloc0> bytes;   // 0x04
     DbgArray<Relocation, 16, PoolAlloc0> relocations;  // 0x418
@@ -54,6 +55,8 @@ public:
     unsigned blockSize;                                // 0x544
     LineBuffer<CV_Line_t> lines;                       // 0x548
     void db_lines(V7DebugSSectionWriter &, tagFUNC *, unsigned long);
+protected:
+    void ResetFileBlock(unsigned long);
     void InitLineNumbersForCon(tagSYMBOL *, int, int, unsigned long);
     void StartNewFileBlock(const unsigned short *, unsigned char, unsigned char, unsigned char *);
     void AddLineNumber(unsigned, unsigned long);
@@ -148,6 +151,17 @@ __declspec(noinline) tagLINERANGE *__fastcall LinVirtualToLineRange(unsigned lon
     return LookUpLineRange(line);
 }
 
+// A stand-in for the function's body (src/dbg/subq_1011a110.cpp), for what the callers can see: the second and the
+// last argument are not read.
+__declspec(noinline) void DebugInfoClasses::DebugSLines::InitLineNumbersForCon(tagSYMBOL *symbol, int, int size, unsigned long)
+{
+    bytes.Reset();
+    relocations.Reset();
+    blockSize = size;
+    GenerateReloc(0, symbol, 0);
+    ResetFileBlock(0);
+}
+
 // The line of a tuple in the function it ended up in (TupGetFlatLineNumber, src/vlines/flatline.cpp).
 #define FLAT_LINE(name, lookup)                                         \
     static __forceinline unsigned long name(Tuple *t)                   \
@@ -183,7 +197,7 @@ using DebugInfoClasses::DebugSLines;
 using DebugInfoClasses::V7DebugSSectionWriter;
 using DebugInfoClasses::CV_Line_t;
 
-// @ 0x100bfef0 open 91% frame: 8 bytes more stack in the original; a few register moves differ
+// @ 0x100bfef0 open 94% frame: the frame is 0x30 with the padding, the original's 0x28: the hash and path slots of the two calls are not shared. Also a zero is kept in esi where the original has immediates. Forced with a guessed profile and registers, 19 instructions still differ.
 void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigned long end)
 {
     unsigned short *file = 0;
