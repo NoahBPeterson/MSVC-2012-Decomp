@@ -1,39 +1,54 @@
-// build: /GS
-// @ 0x1018cf00 open 89%
-// ModFileHash::AddSourceFile(const char *name, unsigned char hashLen, unsigned char hashType,
-//     unsigned char *hash): the offset of the file's record {nameOff, len, type, hash, pad to 4}
-// in the hash data; the same name+hash returns the same record. Entries with the same name are
-// told apart by a probe counter in the map key.
+// build: ltcg /GS
+// @ 0x1018cf00 forced 0,1,4,8,9,7,2,6/10,5,3; speed off; counts entry=1000 bi@9.0=0:0:0 fill; frame align pad
+// ModFileHash::AddSourceFile: the offset of a file's record { name, hash length, hash type, hash, pad to 4 }
+// in the hash data. The same name with the same hash gives the same record; records of one name are told
+// apart by a count in the low half of the map key.
 #include "buffer.h"
 #include <string.h>
 
 namespace CPPCollectionClasses {
+
+template <class T, int N, class Hash, class Alloc>
+class HashedArray {
+    struct Row {
+        unsigned state, field_4;
+        T item;
+    };
+    Buffer<N * sizeof(Row), Alloc> rows;
+    unsigned capacity, count;
+    void Add(const T &, unsigned *);
+public:
+    bool Find(const T &, T *, unsigned *) const;
+    void AppendHashed(const T &, unsigned *);
+};
 
 template <class K, class V, int N, class Alloc>
 struct Map {
     struct Pair {
         K key;
         V value;
-        bool operator==(const Pair &other) const;
     };
     struct PairHash {};
-};
-
-template <class T, int N, class Hash, class Alloc>
-class HashedArray {
-public:
-    struct Row {
-        unsigned state, field_4;
-        T item;
-    };
-    HashedArray();
-    bool Find(const T &, T *, unsigned *) const;
-    void AppendHashed(const T &, unsigned *);
+    HashedArray<Pair, N, PairHash, Alloc> table;
+    bool Find(const K &, V *) const;
+    __forceinline void Add(const K &key, const V &value)
+    {
+        Pair pair;
+        pair.key = key;
+        pair.value = value;
+        table.AppendHashed(pair, 0);
+    }
 };
 
 typedef Map<unsigned __int64, unsigned long, 256, PoolAlloc4> TheMap;
-typedef TheMap::Pair ThePair;
-typedef HashedArray<ThePair, 256, TheMap::PairHash, PoolAlloc4> TheArray;
+
+template <class T, int N, class Hash, class Alloc>
+__declspec(noinline) void HashedArray<T, N, Hash, Alloc>::AppendHashed(const T &item, unsigned *)
+{
+    unsigned index;
+    if (!Find(item, 0, &index))
+        Add(item, &index);
+}
 
 }
 
@@ -54,7 +69,7 @@ namespace DebugInfoClasses {
 
 class ModFileHash : public CPPCollectionClasses::Array<unsigned char, 4096, PoolAlloc4> {
 public:
-    CPPCollectionClasses::TheArray entries;    // 0x1014
+    CPPCollectionClasses::TheMap entries;    // 0x1014
     unsigned long AddSourceFile(const char *name, unsigned char hashLen,
         unsigned char hashType, unsigned char *hash);
 };
@@ -64,29 +79,28 @@ public:
 unsigned long DebugInfoClasses::ModFileHash::AddSourceFile(const char *name, unsigned char hashLen,
     unsigned char hashType, unsigned char *hash)
 {
-    CPPCollectionClasses::ThePair p;
     unsigned nameOff = DbgAddStringToStringTable(name);
-    for (unsigned probe = 0; ; ++probe) {
-        p.key = ((unsigned __int64)nameOff << 32) | probe;
-        p.value = 0;
-        if (!entries.Find(p, &p, 0)) {
-            unsigned rec = count;
-            if (rec & 3)
+    unsigned long rec = 0;
+    unsigned __int64 key = (unsigned __int64)nameOff << 32;
+    unsigned long start;
+    for (;; ++key) {
+        if (!entries.Find(key, &rec)) {
+            start = count;
+            if (start & 3)
                 assert(g_100278d8, 0x1cb);
             Append((const unsigned char *)&nameOff, 4);
             Append(hashLen);
             Append(hashType);
             Append(hash, hashLen);
-            unsigned pad = (-(int)(hashLen - 2)) & 3;
-            Append(g_100165a0, pad);
-            p.key = ((unsigned __int64)nameOff << 32) | probe;
-            p.value = rec;
-            entries.AppendHashed(p, 0);
-            return rec;
+            Append(g_100165a0, (4 - ((hashLen + 6) & 3)) & 3);
+            entries.Add(key, start);
+            break;
         }
-        unsigned rec = p.value;
-        unsigned char *r = (unsigned char *)data + rec;
-        if (r[4] == hashLen && r[5] == hashType && memcmp(r + 6, hash, hashLen) == 0)
-            return rec;
+        const unsigned char *bytes = (const unsigned char *)data;
+        start = rec;
+        if (bytes[start + 4] == hashLen && bytes[start + 5] == hashType
+            && memcmp(&bytes[start + 6], hash, hashLen) == 0)
+            break;
     }
+    return start;
 }

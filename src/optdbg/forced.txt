@@ -9,6 +9,8 @@ optdbg/reaching.cpp  ??0ReachingNameAnalyzer@ReachingName@@QAE@PAUtagFUNC@@PAVCD
 optdbg/symdefrange_s039.cpp  ??0SymDefRangeInfo@OptDbg@@QAE@PBDKUCV_LVARFLAGS@@@Z  101dad30  frame align pad
 optdbg/addline.cpp  ?AddLine@BinaryAnnotation@CodeViewInfo@@QAEXKKK@Z  101daf00  0,1,3,4,5,2; frame align pad; counts entry=160 fill; speed off
 optdbg/append.cpp  ?Append@?$GrowableBuffer@V?$PooledMemoryAllocator@$07@CPPCollectionClasses@@@CPPCollectionClasses@@QAEXPBXIPAPAX@Z  101db0f0  0,2,1,3,4,5
+optdbg/defrange_b242.cpp  ?CollectDefRange@CDbgInfoGenerator@OptDbg@@QAEXPAUReachingNamingDefInfo@ReachingName@@PAUtagSYMBOL@@PAVTuple@@I@Z  101db430  shrinkwrap off
+optdbg/defrange_b242.cpp  ?DiscoverTrackingLocalSyms@CDbgInfoGenerator@OptDbg@@IAEXXZ  101db6b0  reg _chunk$1 ebx; reg k0#1 ecx; spill k0#4; reg t862 edx; reg t850 ecx; reg t849 ecx
 optdbg/emitdebuginfo.cpp  ?EmitDebugInfo@CDbgInfoGenerator@OptDbg@@QAEXXZ  101db980  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; frame align pad
 optdbg/emitenregglobalsandstatics.cpp  ?EmitEnregGlobalsAndStatics@CDbgInfoGenerator@OptDbg@@AAEXXZ  101dba70  frame align pad
 optdbg/emitsavedsepcodesyminfo.cpp  ?EmitSavedSepCodeSymInfo@CDbgInfoGenerator@OptDbg@@AAEXXZ  101dbbc0  frame align pad

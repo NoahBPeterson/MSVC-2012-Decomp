@@ -1,0 +1,30 @@
+# ExtractSubreg (src/misc/subq_100cc9a0.cpp). The profile is a guess: the counts are chosen so that the blocks, the cold
+# piece and the places where constants are loaded come out as in the original.
+speed ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z off
+counts ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z entry=1000000 bi@61.0=0:0:0 L5#1=1/100 L5#2=1/100 L5#3=1/100 L5#6=100/1 L31#1=100/0 L40#1=100/0 L110#1=100/0 L91#1=100/0 L128#1=100/0 fill
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z _t$1 ebx
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z s1778 eax
+prio ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z _move$1 last
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z _move$1#1 ecx
+prio ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z _reg$2 last
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z s1821 edx
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z _moved$1 esi
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z t1373 ecx
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z t1374 eax
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z t1428 eax
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z t1375 eax
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z s1784 ecx
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z t1376 eax
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z t1377 ecx
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z t1378 eax
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z t1427 eax
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z t1379 eax
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z s1795 eax
+reg ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z s1794 eax
+cjoin ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z tv1358 _reg$2
+cjoin ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z _equiv$1 _index$1$3649
+cjoin ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z _value$1 _reg$2
+cjoin ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z tv1436 _delta$1
+cjoin ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z _available$1 _state$1
+cjoin ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z _type$1 _move$1
+corder ?ExtractSubreg@@YIXPAVTuple@@PAUtagBV@@1@Z _type$1 < _leaf$1 < _delta$1 < _sym$1 < _whole$1 < _base$1 < _reg$2 < _index$1$3649 < _state$1 < _size$1

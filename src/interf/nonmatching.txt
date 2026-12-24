@@ -2,10 +2,9 @@
 1004f680  open  93% regalloc: whole body. The original keeps the thread block in edi and has symbol, the operands and the two flags of a parameter (bl, bh) in ebx; this build has them the other way round, with the flags on the stack. Forcing the thread block into edi, or counts entry=1000 fill with speed off, removes a third of the difference. Also left: the first loop has its test copied in front, and the last two setters get a movzx for their bool
 1004fff0  open  91% regalloc: the original keeps one more value on the stack (frame 0x80, ours 0x7c) and tests many of the flags in memory where ours has a zero in a register; block order not proven
 100541f0  open  81%
-10055b00  open  95% frame: with a measured profile, speed off and 9 register and priority lines nearly every instruction is there; the original lets second share its stack slot with the spilled s (frame 0x70, ours 0x74), stores the zeros of first and second with and [m], 0 and holds firstIsConst in esi for the two sums
 1006f7d0  open  91% regalloc: with profile counts, four ftail lines off and pas, base and next's registers forced, only 6 of the original's instructions are missing: 3 jumps, and the load of next or of sym->info, whichever is not forced; block order not tried
-1006fe90  open  82%
-100a42e0  open  83% layout: the profile repeats the call of ItfCSEClearInfo in each branch, and the symbol kind's bit is tested twice with and
+1006fe90  open  91% regalloc: apart from registers, spills and jumps only the zero tests differ (cmp with 0 in the original, with a zeroed register here) and one repeated SbvNextEx call
+100a42e0  open  84% regalloc: the original keeps the table offset in edx over the call of IsOpcodeCommutative, which leaves edx alone: it wants a ltcg file with that body; layout: the profile repeats the call of ItfCSEClearInfo in each branch
 100cf330  open  87% regalloc: the two read/write decisions and the PAS index share different registers
 100d07a0  open  90% frame: a smaller local frame, a duplicated tail test and the intrinsic case still inline
 100d0ba0  open  89% layout: intrinsic source recursion and the restrict checks have different placement
