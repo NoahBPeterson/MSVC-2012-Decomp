@@ -131,6 +131,9 @@ int ItfMovableInRange(Tuple *, Tuple *, Tuple *);
 bool SduTypesCompatible(TupleType, TupleType);
 int WvmIsMBSpecialOverlap(tagSYM *, tagSYM *);
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 // ---- sparse bit vectors ----
 
 static __forceinline tagSBV *AllocateWord(tagBV *bv)
@@ -349,21 +352,21 @@ static __forceinline Tuple *replaceSrc(Tuple *t, Tuple *old, Tuple *leaf)
 static __forceinline unsigned char liveFlag(tagSYM *sym)
 {
     unsigned char result = sym->live;
-    __assume(result <= 0xff);
+    _ReadWriteBarrier();
     return result;
 }
 
 static __forceinline unsigned char testBitValue(tagBV *bv, unsigned index)
 {
     unsigned char result = TestBit(bv, index);
-    __assume(result <= 0xff);
+    _ReadWriteBarrier();
     return result;
 }
 
 static __forceinline unsigned char isLive(tagSYM *sym, tagBV *live)
 {
     unsigned char result = sym->definition ? sym->live : TestBit(live, sym->index);
-    __assume(result <= 0xff);
+    _ReadWriteBarrier();
     return result;
 }
 
@@ -398,6 +401,12 @@ static __forceinline void NAME(tagSYM *sym, tagBV *live, tagBV *kill)       \
 KILL_PARTS(killParts, ClearBit)
 KILL_PARTS(killPartsCold, ClearBitCold)
 
+static __forceinline void clearLastUse(Tuple *leaf)
+{
+    leaf->operandFlags &= ~0x4000;
+    _ReadWriteBarrier();
+}
+
 static __forceinline void markIfDead(Tuple *leaf, tagSYM *sym, tagBV *live)
 {
     if (!isLive(sym, live)) {
@@ -411,8 +420,10 @@ static __forceinline tagSYM *findCandidate(tagSYM *sym, tagBV *live, tagBV *avai
 {
     tagSYM *found = 0;
     for (tagSYM *s = sym->base; s; s = s->next) {
-        if (TestBit(live, s->index)) {
-            if (found || !TestBit(avail, s->index) || !s->candidate)
+        _ReadWriteBarrier();
+        unsigned index = s->index;
+        if (TestBit(live, index)) {
+            if (found || !TestBit(avail, index) || !s->candidate)
                 return 0;
             found = s;
         }
@@ -420,7 +431,7 @@ static __forceinline tagSYM *findCandidate(tagSYM *sym, tagBV *live, tagBV *avai
     return found;
 }
 
-// @ 0x100dbb80 open 88% frame: one spill slot short, and 4 bytes of padding
+// @ 0x100dbb80 open 90% regalloc: the same branches, calls and tests; one spill slot less (and 4 bytes of padding); ours shares the GdfSetAliasSymsLive call and the end of replaceMemRefReg, which the original has twice
 void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **)
 {
     Tuple *dst = instr->dst;
@@ -458,18 +469,21 @@ void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **
             }
         }
         for (Tuple *t = instr->dst; t; t = t->next) {
-            switch (t->kind) {
-            case 1:
-            case 2: {
+            int kind = t->kind;
+            if (kind != 1) {
+                switch (kind) {
+                case 2: break;
+                default: continue;
+                }
+            }
+            {
                 tagSYM *s = t->sym;
-                t->operandFlags &= ~0x4000;
+                clearLastUse(t);
                 markIfDead(t, s, live);
                 killPartsCold(s, live, kill);
                 tagSYM *killed = t->sym;
                 killed->candidate = 0;
                 killed->use = 0;
-                break;
-            }
             }
         }
     }
