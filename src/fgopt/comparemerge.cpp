@@ -10,7 +10,7 @@ class TupleType {
 public:
     unsigned bits;
     TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 struct tagSYM {
@@ -110,14 +110,15 @@ static __forceinline bool IsNeutral(Tuple *t, Tuple *compare)
            !Tuple::FindSrcRegInterf(t, DstReg(compare)) && !Tuple::FindDstRegInterf(t, DstReg(compare));
 }
 
-// @ 0x100b4bb0 open 96% regalloc: with the original's block order and frame align pad forced, about 40 instructions differ. The original spills start around the lockStep test and gives ebx to its leaf loop, ours spills the leaf; first and other are loaded into ecx and edx the same way. Tried: prio, reg and spill lines for start, leaf, first, other and a, fit with both lines. With prio leaf first, reg leaf#1 ebx and reg start#2 ebx the registers of both are right, but start is stored at its three definitions; the original stores it once, after the loop, as if it were a second variable. Tried for that: a copy after the loop, one local for the loop, the leaves and the flag walk, an inlined helper, every copyprop and cse site off, 1600 weight sets
+// @ 0x100b4bb0 forced 0,1,2,3,61,62,4,5,6,7,8,16,17,18,20,21,22,29,37,38,51,52,53,55,60,30,31,32,33,34,56,54,19,39/9,10,11,12,13,14,15,23,24,25,26,27,28,35,36,40,41,42,43,44,45,46,47,48,49,50,57,58,59; frame align pad; reg t665 eax; reg t667 eax; reg _dst$1#2 edx; reg _dst$1#4 edx; order 21 5 < 2
 Tuple *FgCompareMergeHelper(Tuple *a, Tuple *b, Tuple *c, int taken, int flag)
 {
     if (!c || !SetsCondition(c->opcode))
         return 0;
     if (a == c || !FgAreSameCompare(a, c, b, taken, 0))
         return 0;
-    if (a->lockStep != c->lockStep)
+    unsigned char lockStep = a->lockStep;
+    if (lockStep != c->lockStep)
         return 0;
 
     Tuple *start;
@@ -125,39 +126,37 @@ Tuple *FgCompareMergeHelper(Tuple *a, Tuple *b, Tuple *c, int taken, int flag)
         start = TargetOf(b);
     else
         start = b;
-    for (;;) {
-        Tuple *next = start->next;
-        if (KindOf(next) != 0x16)
-            break;
-        start = next;
-    }
+    while (KindOf(start->next) == 0x16)
+        start = start->next;
+    // The original stores start into taken's stack slot here, once, and loads it again after the walk over a's operands,
+    // which takes its register, so the walk uses the same variable. No plain copy survives c2's register allocator, so this one is volatile.
+    (Tuple *volatile &)taken = start;
 
     Tuple *first;
-    if (!a->lockStep) {
+    if (!lockStep) {
         first = c;
     } else {
         first = c->prev;
-        Tuple *other = a->prev;
-        if (other->lockStep != first->lockStep)
+        a = a->prev;
+        if (first->lockStep != a->lockStep)
             return 0;
-        Tuple *leaf = other->src;
-        if (leaf) {
+        start = a->src;
+        if (start) {
             do {
-                if (ItfKilledInRange(other, b, leaf))
+                if (ItfKilledInRange(a, b, start))
                     return 0;
-                leaf = leaf->next;
-            } while (leaf);
+                start = start->next;
+            } while (start);
         }
+        start = (Tuple *volatile &)taken;
     }
     if (first != start->next) {
         Tuple *leaf = c->src;
         if (leaf) {
             Tuple *end = first->prev;
-            do {
+            for (; leaf; leaf = leaf->next)
                 if (ItfKilledInRange(start->next, end, leaf))
                     return 0;
-                leaf = leaf->next;
-            } while (leaf);
         }
         if (Tuple::IsSttniCmp(c)) {
             Tuple *result = Tuple::MakePhysReg(c->dst->reg->number, c->dst->type);

@@ -39,6 +39,20 @@ void SbvFreeList(tagBV *);
 tagSYM *ItfCheckForMBarg(Tuple *);
 tagPAS *AddToPas(tagPAS *, tagSYM *, int);
 
+// The assertion after the read keeps the load apart from the test.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+static __forceinline Tuple *DefOf(tagSYM *sym)
+{
+    __assume(sym != 0);
+    return sym->def;
+}
+
 // Return the mask itself to keep the AND before the definition check.
 static __forceinline int HasSymbol(Tuple *t)
 {
@@ -48,31 +62,31 @@ static __forceinline int HasSymbol(Tuple *t)
     return mask;
 }
 
-// @ 0x100d07a0 open 90% frame: a smaller local frame, a duplicated tail test and the intrinsic case still inline
+// @ 0x100d07a0 forced 0,1,4,6,7,11,12,13,17,18,19,20,2,3,8,9,10,21,22,23,26,36,27,28,29,31,24,25,34,35,38,14,32,30,15,16,33,5,37/39,40; frame align pad; counts entry=1000 bi@1.0=0:0:0 bi@89.0=0:0:0 fill; speed off; tailmerge L33,L38#1 off
 int ProcessOprBeingTrackedAux(Tuple *t, tagBV *bv, DEFINFO *info, int flag, int *out)
 {
     int result = 0;
     for (;;) {
         if (t->operandFlags & 0x80)
             return 0;
-        if (t->kind == 5)
+        if (KindOf(t) == 5)
             t = t->src;
-        unsigned char kind = t->kind;
-        if (!kind)
+        switch (t->kind) {
+        case 1:
+        case 2:
+            break;
+        case 3:
+            info->pas = AddToPas(info->pas, t->sym->base, 8);
+            if (!flag)
+                *out = 0;
             return 0;
-        if (kind > 2) {
-            if (kind == 3) {
-                info->pas = AddToPas(info->pas, t->sym->base, 8);
-                if (!flag)
-                    *out = 0;
-                return 0;
-            }
-            if (kind == 6)
-                return 1;
+        case 6:
+            return 1;
+        default:
             return 0;
         }
-        if (HasSymbol(t) && t->sym->def) {
-            Tuple *def = t->sym->def;
+        if (HasSymbol(t) && DefOf(t->sym)) {
+            Tuple *def = DefOf(t->sym);
             if (def->opcode == 0x53d)
                 return 0;
             if (def->kind == 0xe)

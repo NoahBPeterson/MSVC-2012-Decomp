@@ -283,3 +283,11 @@ void obj_start()
             Module()->idScope->PopulateIdScope(&map);
     }
 }
+
+extern "C" void __fastcall DbgGenerateDebugInfoForFunc(tagFUNC *);
+
+// @ 0x1011d7e0 exact
+void __fastcall sub_1011d7e0(tagFUNC *f)
+{
+    DbgGenerateDebugInfoForFunc(f);
+}

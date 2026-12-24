@@ -18,9 +18,18 @@ See *Start* in [`README.md`](README.md). `python3 tools/setup.py --check` says w
    original code resembles it, with their files, and for an open function a hint (*Hints* below). Also read its
    neighbours in `src/` and the headers in `src/include/`.
 3. **Claim.** Open a draft pull request early with a line `claim: 0x100c6910 0x100c8770` in its text. Those functions
-   then disappear from everybody else's list. Put 10 to 50 functions into one pull request. A claim nobody has
-   worked on for 7 days is free again. A function your pull request adds a marker for is claimed too, with or
-   without the claim line. A function that main has only as an attempt (open, layout or forced) may still be
+   then disappear from everybody else's list. **Claim at most 10 functions at a time**, over all your open pull requests
+   together; functions that match in your pull request don't count any more. A pull request may hold any number of
+   functions: when your 10 match, claim 10 more in the same one. If you get stuck on one, take it off the claim line and
+   claim another.
+
+   **Up to 50 at a time** for: `mathisto`, `RedWatchWanderer`, and `NoahBPeterson` (whose agents work on many at once).
+   This list is for people who hand in large pull requests and match most of what they claim: about 70% or more, over at
+   least three large pull requests. A maintainer adds and removes names; ask in a pull request if you think you belong
+   on it.
+
+   A claim nobody has worked on for 7 days is free again. A function your pull request adds a marker for is claimed too,
+   with or without the claim line. A function that main has only as an attempt (open, layout or forced) may still be
    improved: overwrite the old attempt in place — your marker and body replace its marker and body, in the same
    file. One function, one marker: two files may never mark the same function, not even while the pull request is
    open. If main gained an attempt for it while your pull request was open, delete the old one when you rebase.
@@ -44,7 +53,7 @@ See *Start* in [`README.md`](README.md). `python3 tools/setup.py --check` says w
 8. **Before the pull request is marked ready:** `python3 tools/ci/gate.py` must say `PASSED`.
 9. **Mark it ready.** When your functions are done, take the pull request out of draft (`gh pr ready <number>`, or
    *Ready for review* on GitHub). A draft is only a claim: it is never reviewed or merged, however finished the
-   work in it is. Don't leave finished work in draft, and don't wait for 50 functions if you are stopping.
+   work in it is. Don't leave finished work in draft, and don't wait for more functions if you are stopping.
 
 **Stuck?** Force the choice that differs (*Forcing* below): it tells you whether that choice is all that is wrong.
 After 10 honest tries, stop. Leave the function in `src/` as `open` with a note that starts with one
@@ -137,6 +146,14 @@ function to be byte-exact with the padding alone; `--with` is for one that becom
 640bef0 or later (`git pull`, then `uv run tools/c2build.py setup --c2 17.00-x86` again). `refused` means that the
 function has no call and no 8-byte data, or an aligned frame already. If the function still differs with the padding,
 leave it `open` with a note `frame: padding, and ...` that says what else is wrong.
+
+Two more forms of it, both from c2scope b6f9973 on:
+
+* The unused 4 bytes are *below* the locals (a larger `sub esp` and everything else equal), in a function with `n` under
+  `trained` in `data/functions.csv`: `--force frame:align=pad+untrained`. The check refuses it for any other function.
+* Every parameter sits 4 bytes higher than it should and the 4-byte one comes first, in a function that takes 8-byte
+  parameters: `--force conv:FUNC=params` (its decorated name), together with `frame:align=pad` when the frame has the
+  padding. A callee of that kind needs a `conv` line of its own.
 
 `and esp, -8` after `mov ebp, esp` is the other form of the same alignment. `--force frame:align=on` gives it, and the
 marker gets `frame align on`.
@@ -242,7 +259,8 @@ does better when its callees are in the same file.
 ## Rules
 
 * **C or C++ only.** No `__asm`, `_emit`, `naked`, raw bytes, or hand-placed sections; no `goto`. The check looks after
-  macros have been expanded.
+  macros have been expanded. One exception: `IsStdoutConsole` (0x101e7c30) and `IsStderrConsole` (0x101944f0) may each
+  have one `__asm { xchg LOCAL, eax }`, the original's memory barrier, which no C gives.
 * **Readable source.** Members, not offsets; names that say what a thing is when you know it, and `field_14` when you
   do not. An odd spelling that is needed for the bytes gets a comment that says so.
 * **Never commit** anything from Microsoft (DLLs, symbol files, headers, disassembly listings), or anything that comes

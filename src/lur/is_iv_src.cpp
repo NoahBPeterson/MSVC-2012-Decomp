@@ -1,3 +1,4 @@
+// build: ltcg
 #include "lur.h"
 
 enum SR_Action { SR_None = 0, SR_Byte, SR_Word, SR_Dword };
@@ -23,23 +24,34 @@ static __forceinline __int64 IntegerValue(Tuple *t)
     return ((IntegerOperand *)t)->value;
 }
 
-int LurFindVar(Tuple *, Tuple **, int);
+// The body of src/lur/find.cpp: with it the link knows that the callee leaves edx alone, and keeps `vars` there.
+__declspec(noinline) int LurFindVar(Tuple *t, Tuple **vars, int n)
+{
+    t = t->prev;
+    for (int i = 0; i < n; ++i) {
+        if (t == vars[i])
+            return 1;
+    }
+    return 0;
+}
 
-// @ 0x1004ab70 open 87% layout: action selection and signed 64-bit range checks are distributed differently across the hot and cold blocks
+// @ 0x1004ab70 forced 0,1,4,10,11,12,13,30,31,7,6,21,22,23,2,3,8,9,5,24,25,26,27,29,28,35,34/14,15,16,17,18,19,20,32,33; speed off; counts entry=1000 v@1=0:900,2:40,4:30,6:20,7:10 fill
 int LurIsIvSrc(tagLOOP *, Tuple *instr, Tuple *src, Tuple **vars, int *count, SR_Action action)
 {
-    int width;
+    int width = 0;
     switch (action) {
-    case SR_None: width = 0; break;
+    case SR_None: break;
     case SR_Byte: width = 8; break;
     case SR_Word: width = 16; break;
     case SR_Dword: width = 32; break;
     default: width = 64; break;
     }
-    unsigned mask = 1u << (src->kind & 31);
+    unsigned mask = 1 << src->kind;
     if (mask & 0x180) {
-        if (action != SR_None && instr->opcode == 0x510)
-            return IntegerValue(src) >= 0 && IntegerValue(src) < width;
+        // A constant in a reduced 0x510 instruction has to lie in [0, width).
+        if (action != SR_None && instr->opcode == 0x510 &&
+            (IntegerValue(src) < 0 || IntegerValue(src) >= width))
+            return 0;
         return 1;
     }
     if (!(mask & 0x66))

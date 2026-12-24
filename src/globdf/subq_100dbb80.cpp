@@ -433,7 +433,7 @@ static __forceinline tagSYM *findCandidate(tagSYM *sym, tagBV *live, tagBV *avai
     return found;
 }
 
-// @ 0x100dbb80 open 90% regalloc: branches, calls and tests agree; the original spills one value more and has 4 bytes of padding, and keeps two copies of the GdfSetAliasSymsLive call and of the end of replaceMemRefReg where ours shares them
+// @ 0x100dbb80 open 90% regalloc: branches, calls and tests agree; the original spills one value more and has 4 bytes of padding, and keeps two copies of the GdfSetAliasSymsLive call and of the end of replaceMemRefReg where ours shares them. With frame align pad and about 40 forced registers, spills and priorities the differing lines of both listings go from 379 to 218 and stay there; speed off (569) and a flat profile (811) are worse, and ftail, tailmerge and crossjump off change nothing. The branches of the bit set helpers have no count keys as long as they are inlined, so writing those out in the body is the next thing to try
 void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **)
 {
     Tuple *dst = instr->dst;

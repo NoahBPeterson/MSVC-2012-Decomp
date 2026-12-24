@@ -3,17 +3,26 @@
 #include "pool.h"
 #include <map>
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 enum tagMEMPOOL { Permanent, Scratch = 8 };
-struct tagBV { void *head; signed char pool; };
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;
+    unsigned __int64 bits;
+    tagSBV *next;
+};
+#pragma pack(pop)
+struct tagBV { tagSBV *head; signed char pool; };
 struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
-struct tagFBVNEXTPOS { unsigned field_0, field_4, field_8, field_c; tagBV *bv; };
+struct tagFBVNEXTPOS { unsigned field_0, field_4; };       // 8 bytes in the frame of Analyze
 tagBV *BvAllocPbv(tagMEMPOOL);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
 void SbvCopy(tagBV *, tagBV *);
 void SbvOr(tagBV *, tagBV *);
-unsigned char SbvCmp(tagBV *, tagBV *);
 tagBV *FbvCreate(tagMEMPOOL, unsigned long);
 void FbvSetAll(tagBV *, unsigned long);
 void FbvClrBit(tagBV *, unsigned long);
@@ -62,12 +71,11 @@ struct SymChunk {
     tagSYM symbols[1];
 };
 struct SymTable { char pad[0x10]; SymChunk *chunks; };
-// The standalone LTCG link places this part of the thread block at +0x110.
 struct AnalyzeTls {
-    char field_110[0x11534 - 0x110];
+    char field_0[0x11534];
     SymTable *symbols;                   // 0x11534
 };
-extern __declspec(thread) AnalyzeTls tls_110;
+__declspec(thread) AnalyzeTls tls_0;       // defined here so that the file's own link gives it offset 0
 class Tuple {
 public:
     void *vtable;
@@ -87,6 +95,16 @@ public:
             return (1 << kind) & 6;
         return 0;
     }
+    __forceinline unsigned char Kind() const { unsigned char k = kind; __assume(this != 0); return k; }
+    // The same test once more with the kind read again: the last walk of Analyze makes it twice.
+    __forceinline int IsSymbol() const
+    {
+        unsigned char k = Kind();
+        if ((1 << k) & 6)
+            return (1 << k) & 6;
+        return 0;
+    }
+    __forceinline bool IsSsa() const { return IsSymbol() && sym->def; }
 };
 struct Block { char pad[0x1c]; Tuple *first; };
 struct Blocks { Block *first; };
@@ -104,7 +122,12 @@ struct ptrInfo {
     int unused, readOnly;                // 0xc, 0x10
 };
 typedef std::map<unsigned, ptrInfo, std::less<unsigned>,
-                 UTCPoolAllocator<8, std::pair<unsigned, ptrInfo> > > TagMap;
+                 UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > TagMap;
+typedef std::_Tree<std::_Tmap_traits<unsigned, ptrInfo, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> >, false> > TagTree;
+// Only declared: the original reads the iterator from memory again after each store, so the link
+// did not know what find does with its address.
+template <> TagTree::iterator TagTree::find(const unsigned &);
+
 tagSYM *SymKeyToSym(unsigned long);
 extern "C" int sub_10234a50(Tuple *);
 extern "C" int sub_10234a20(tagSYM *);
@@ -220,11 +243,33 @@ __declspec(noinline) void PointsToAnalysis::WalkMBAssignSDSU(tagSYM *a, tagSYM *
     TrackMultiDep(a, b);
 }
 
+// The body of 0x100d6b00 (bitvect/sets.cpp): the link sees that it writes no memory, so that Merge keeps the old set.
+__declspec(noinline) unsigned char SbvCmp(tagBV *a, tagBV *b)
+{
+    tagSBV *right = b->head;
+    for (tagSBV *left = a->head; left; left = left->next) {
+        if (!right || left->firstBit != right->firstBit || left->bits != right->bits)
+            return 0;
+        right = right->next;
+    }
+    return right == 0;
+}
+
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)
 {
     tagBV *set = BvAllocPbv(pool);
     set->pool = (signed char)pool;
     return set;
+}
+
+static __forceinline int MergeCopy(tagBV *&set, tagBV *other, tagBV *scratch)
+{
+    SbvCopy(scratch, set);
+    SbvOr(scratch, other);
+    if (SbvCmp(set, scratch))
+        return 0;
+    SbvCopy(set, scratch);
+    return 1;
 }
 
 static __forceinline int Merge(tagBV *&set, tagBV *other, tagBV *&scratch)
@@ -239,10 +284,10 @@ static __forceinline int Merge(tagBV *&set, tagBV *other, tagBV *&scratch)
     return 1;
 }
 
-// @ 0x1022b360 open 96% regalloc: the stack homes of this, the tuple and the set iterators, and the registers of the dependency and tag walks
+// @ 0x1022b360 open 97% regalloc: with spill k0x510, reg _dst$1#2 edi, prio _set$1 14, prio t2951 last, reg t2951 eax, spill t2981, prio t3040 20 every instruction is there in order; left are t->src in ecx, not eax, in the walk that transfers the flags (forcing it moves t from eax to ecx too), and the stack slots of the locals
 void PointsToAnalysis::Analyze()
 {
-    for (SymChunk *chunk = tls_110.symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
             if (s->kind == 0x10)
                 continue;
@@ -358,8 +403,9 @@ void PointsToAnalysis::Analyze()
                 if (SbvTestBit(tracked, d->key) && Merge(deps, d->deps, scratch))
                     changed = 1;
             }
+            tagBV *previous = s->deps;
             s->deps = deps;
-            deps = old;
+            deps = previous;
             if (s->loads->head) {
                 tagSBVNEXTPOS loads, from;
                 for (unsigned long k = SbvNextEx(s->loads, &loads); k != -1UL; k = SbvNextEx(0, &loads)) {
@@ -394,7 +440,8 @@ void PointsToAnalysis::Analyze()
                 }
             }
             if (s->access & 1) {
-                for (unsigned long k = SbvNextEx(s->pointsTo, &targets); k != -1UL; k = SbvNextEx(0, &targets)) {
+                tagSBVNEXTPOS reads;
+                for (unsigned long k = SbvNextEx(s->pointsTo, &reads); k != -1UL; k = SbvNextEx(0, &reads)) {
                     tagSYM *d = SymKeyToSym(k);
                     if (!d->read) {
                         d->read = 1;
@@ -414,10 +461,7 @@ void PointsToAnalysis::Analyze()
             tagSYM *base = s->base;
             if ((s->flags & 1) && s != base && base->read) {
                 TrackSym(base);
-                SbvCopy(scratch, base->pointsTo);
-                SbvOr(scratch, s->pointsTo);
-                if (!SbvCmp(base->pointsTo, scratch)) {
-                    SbvCopy(base->pointsTo, scratch);
+                if (MergeCopy(base->pointsTo, s->pointsTo, scratch)) {
                     base->flags |= 5;
                     changed = 1;
                 }
@@ -428,10 +472,7 @@ void PointsToAnalysis::Analyze()
                     if (!sub_10234a20(member))
                         continue;
                     TrackSym(member);
-                    SbvCopy(scratch, member->pointsTo);
-                    SbvOr(scratch, s->pointsTo);
-                    if (!SbvCmp(member->pointsTo, scratch)) {
-                        SbvCopy(member->pointsTo, scratch);
+                    if (MergeCopy(member->pointsTo, s->pointsTo, scratch)) {
                         member->flags |= 1;
                         changed = 1;
                     }
@@ -446,7 +487,7 @@ void PointsToAnalysis::Analyze()
     tagBV *notRead = FbvCreate(Scratch, count + 1);
     FbvSetAll(notRead, count + 1);
     FbvClrBit(notRead, 0);
-    for (SymChunk *chunk = tls_110.symbols->chunks; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
             if (s->kind == 0x10)
                 continue;
@@ -474,10 +515,9 @@ void PointsToAnalysis::Analyze()
         }
     }
     tagFBVNEXTPOS pos;
-    unsigned tag;
-    for (tag = FbvNextEx(notWritten, &pos); tag != -1U; tag = FbvNextEx(0, &pos)) {
-        int unused = FbvTestBit(notRead, tag);
-        FbvClrBit(notRead, tag);
+    for (unsigned tag, bit = FbvNextEx(notWritten, &pos); (tag = bit) != -1U; bit = FbvNextEx(0, &pos)) {
+        int unused = FbvTestBit(notRead, bit);
+        FbvClrBit(notRead, bit);
         TagMap::iterator it = tags->find(tag);
         if (unused)
             it->second.unused = 1;
@@ -488,7 +528,7 @@ void PointsToAnalysis::Analyze()
             ++sub_102342d0()->count;
         }
     }
-    for (tag = FbvNextEx(notRead, &pos); tag != -1U; tag = FbvNextEx(0, &pos)) {
+    for (unsigned tag, bit = FbvNextEx(notRead, &pos); (tag = bit) != -1U; bit = FbvNextEx(0, &pos)) {
         TagMap::iterator it = tags->find(tag);
         if (it->second.mode == 1)
             it->second.mode = 2;
@@ -500,13 +540,14 @@ void PointsToAnalysis::Analyze()
             continue;
         Tuple *dst = t->dst;
         unsigned op = t->opcode;
-        if (!dst || !dst->HasSymbol() || !dst->sym->def)
+        if (!dst || !dst->HasSymbol() || !dst->IsSsa())
             continue;
         tagSYM *d = dst->sym;
         if ((op == 0x510 || op == 0x525) && t->src->kind == 6) {
             tagBV *set = t->src->src->sym->pointsTo;
             for (unsigned long k = SbvNextEx(set, &symbols); k != -1UL; k = SbvNextEx(0, &symbols)) {
-                if (!(SymKeyToSym(k)->flags & 5))
+                tagSYM *source = SymKeyToSym(k);
+                if (!(source->flags & 1) && !(source->flags & 4))
                     continue;
                 if (!SbvTestBit(tracked, d->key) && sub_10234a20(d) && !(d->flags & 1))
                     d->flags |= 1;
@@ -521,8 +562,10 @@ void PointsToAnalysis::Analyze()
             if (!SbvTestBit(tracked, dst->sym->key) && !(dst->sym->flags & 1) && pointer && sub_10234a50(dst))
                 dst->sym->flags |= 1;
         } else if (op == 0x525 && t->src->HasSymbol()) {
+            Tuple *source = t->src;
+            _ReadWriteBarrier();            // the original loads dst->sym again here
             tagSYM *base = dst->sym->base;
-            tagSYM *src = t->src->sym->base;
+            tagSYM *src = source->sym->base;
             if (!SbvTestBit(tracked, base->key) && (src->flags & 4) && !(base->flags & 4))
                 base->flags |= 4;
         }
@@ -550,12 +593,13 @@ void PointsToAnalysis::Analyze()
                 if (mem == t->dst)
                     break;
             }
-            if (other->HasSymbol() && (other->sym->flags & 1))
+            if (((1 << other->kind) & 6) && (other->sym->flags & 1))
                 sub_102342d0()->field_5c = 0;
         } else if (t->kind == 0x12) {
             unsigned short id = t->intrinsic;
             if (id == 0xb7c || id == 0xb7d) {
                 Tuple *a = sub_10234230(t, 1);
+                __assume(a != 0);           // keeps the two calls in this order
                 Tuple *b = sub_10234230(t, 2);
                 if (!a->sym->pointsTo->head)
                     sub_102342d0()->field_5c = 0;
@@ -574,13 +618,13 @@ void PointsToAnalysis::Analyze()
         }
     }
     if (t) {
-        for (SymChunk *chunk = tls_110.symbols->chunks; chunk; chunk = chunk->next) {
+        for (SymChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
             for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
                 if (s->kind == 0x10 || sub_102348a0(s))
                     continue;
                 if (sub_10234a20(s))
                     s->flags |= 1;
-                if (s == s->base && (s->next || s->IsAggregate()))
+                if (s == s->base && (s->base->next || s->IsAggregate()))
                     s->flags |= 4;
                 if (s->access & 3)
                     s->pointsTo = 0;

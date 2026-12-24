@@ -258,7 +258,7 @@ static __forceinline bool IsUncounted(Tuple *t, unsigned char kind)
     return false;
 }
 
-// @ 0x10208930 open 92% regalloc: the source is right as far as the listing shows. With _t ebx (prio first), _redirectState edi then eax, _intrin edi/edx/edx, _kind spilled, _next edi, the src of 0x52c edx, the dead arguments of p2type (3,4) and CgInstrCountAfterInlining (2), frame align pad and two corder lines forced, the size is 1425 as in the original and about 20 lines of the listing differ (the order of the zero stores at the start, the register of the pointer to the first block, block order): retCount is wholly in memory in the original, and here it takes edx in part unless the pointer to the first block does (spilling it moves edx to hasFlowOrProfile, then to end)
+// @ 0x10208930 open 92% regalloc: with frame align pad, conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4, conv ?CgInstrCountAfterInlining@@YIIIPAUtagSYMBOL@@I@Z dead=2, prio _t$1 first, reg _t$1 ebx, prio s1270 first, reg _intrin$1#1 edi, reg _intrin$1#2 edx, reg _intrin$1#3 edx, reg s1267 edx, reg t1003 edx, spill _kind$1, reg _next$1 edi, ftail L22#3 off and reg t1040 edx, what differs is the register of the pointer to the first block (eax in the original), the order of a few instructions and stack slots at the start, and the block order; with reg t1040 eax retCount takes edx in part, where the original keeps it in memory. Branch counts and the order of the declarations did not change that
 void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
 {
     tagSYMBOL *sym = func->sym;

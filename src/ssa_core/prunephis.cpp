@@ -1,4 +1,4 @@
-// build: /O2
+// build: ltcg /O2
 // SsaPrunePhis: removes the phis that no instruction uses. In a file of its own because the original is built for speed.
 #include <intrin.h>
 #include "accessors.h"
@@ -98,13 +98,26 @@ struct ThreadState {
     char field_0[0x114c0];
     int field_114c0;
 };
-extern __declspec(thread) ThreadState tls_8;
+// Defined here, not extern: the one-file link then has it at offset 0, as the original has.
+__declspec(thread) struct {
+    char field_0[8];
+    ThreadState state;
+} tls_0;
 
 void SsaRemoveAllUses(Tuple *t);
 void freemem(tagMEMPOOL pool);
 template<class T> T *MscListNew(int pool, T **freeList);
 
-void SsaClearPhiVisited(tagFUNC *func);
+// The body of src/ssa_core/phi.cpp: it leaves edx alone, and the original keeps func there over the call.
+__declspec(noinline) void SsaClearPhiVisited(tagFUNC *func)
+{
+    for (tagBLOCK *block = *func->blocks; block; block = block->next)
+        for (Tuple *t = block->first->next; t != block->last; t = t->next)
+            if (t->opcode == 0x529 || t->opcode == 0x52a)
+                t->field_24 = 0;
+            else if (t->kind != 0x1a)
+                break;
+}
 
 // Reads with the assertion after them: the original loads the byte before it tests it.
 static __forceinline int IsMarked(Tuple *phi)
@@ -118,15 +131,29 @@ CHECKED_READ(opcode)
 
 CHECKED_READ(prev)
 
-// The mask is kept in a local: the original tests it with an `and`. The barrier emits nothing; it keeps c2 from sharing
-// one shift between two tests.
+// Volatile: the original compares the field in memory and loads it again afterwards.
+static __forceinline Tuple *PrevInMemory(Tuple *def)
+{
+    return *(Tuple *volatile *)&def->prev;
+}
+
+// Whether kind is one of a set of kinds, twice: the original computes the shift anew for each of the two tests, and two
+// calls of one function would share it. The mask is kept in a local because the original tests it with an `and`.
 static __forceinline int KindIn(unsigned char kind, int kinds)
 {
     int mask = (1 << kind) & kinds;
-    _ReadWriteBarrier();
+    __assume(mask >= 0);
     if (!mask)
         return 0;
     return mask;
+}
+static __forceinline int KindInAgain(int kind, int kinds)
+{
+    int mask = (1 << (kind & 31)) & kinds;
+    __assume(mask >= 0);
+    if (!mask)
+        return 0;
+    return 1;
 }
 
 // Whether the definition is a phi's; def->prev is the phi then.
@@ -144,7 +171,7 @@ static __forceinline tagSYMLIST *Push(tagSYMLIST *work, Tuple *phi, tagSYMLIST *
     return node;
 }
 
-// @ 0x1007b2e0 open 90% regalloc: the original keeps func in edx over SsaClearPhiVisited and spills the work list where this build spills the tuple; its two freemem tails are separate, which counts entry=1000 fill gives
+// @ 0x1007b2e0 open 92% regalloc: the profile's code: frame align pad and counts entry=1000 fill bring back the two freemem tails, the lea ecx, [edi+0x19] and most jumps (96%). Left then are registers: the original spills work at [ebp-4], keeps src in ebx and kind in cl; prio _work$1 last with prio _src$1 first and reg _src$1 ebx brings the spill (98%), but in other places. func stays in edx over SsaClearPhiVisited in the original; not reproduced, also not with its body here. The second argument of Tuple::Remove is not passed there: its body in this file does that, but costs 4 points in the plain build
 void SsaPrunePhis(tagFUNC *func)
 {
     tagSYMLIST *freeList = 0;
@@ -164,7 +191,8 @@ void SsaPrunePhis(tagFUNC *func)
             if (t->kind == 0x14 && op != 0x574 && op != 0x58f && op != 0x583 && op != 0x571 && op != 0x56f && op != 0x573)
                 continue;
         }
-        ThreadState *state = &tls_8;
+
+        ThreadState *state = &tls_0.state;
         __assume(state != 0);
         if (state->field_114c0) {
             unsigned char second = t->secondary_opcode;
@@ -175,17 +203,18 @@ void SsaPrunePhis(tagFUNC *func)
         if (op == 0x529 || op == 0x52a)
             continue;
         for (Tuple *src = t->src; src; src = src->next) {
-            if (!KindIn(src->kind, 6) && !KindIn(src->kind, 0x60))
+            unsigned char kind = src->kind;
+            if (!KindIn(kind, 6) && !KindInAgain(kind, 0x60))
                 continue;
-            if (src->kind == 1) {
+            if (kind == 1) {
                 tagSYM *sym = (tagSYM *)src->field_28;
-                if (sym && sym->kind == 1 && (RegAttrib[sym->field_20] & 4))
+                if (sym && sym->kind == src->kind && (RegAttrib[sym->field_20] & 4))
                     continue;
             }
             if (src->field_14 & 3)
                 continue;
             Tuple *def = src->prev;
-            if (!def || (def->field_14 & 3) != 2 || !Read_prev(def))
+            if (!def || (def->field_14 & 3) != 2 || !PrevInMemory(def))
                 continue;
             if (!DefinedByPhi(def))
                 continue;

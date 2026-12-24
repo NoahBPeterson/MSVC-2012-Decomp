@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x10240bb0 open 96% frame: only the frame size differs. The original has a dead 4-byte slot at [ebp-12], below the pair at [ebp-8]; frame:align=pad puts it on top and moves the pair. The pair and the erase result are one slot colour, so slot/corder/sswap are refused. Naming the results, the tag or a copy of _First, and the plain library body, change nothing.
+// @ 0x10240bb0 forced frame align pad+untrained
 // std::_Tree<_Tmap_traits<tagSYM *, tagSYMBOL *, ...>>::erase(tagSYM * const &) from dpcdbg.obj.
 #include "fleet/list_s050.h"
 #include <map>

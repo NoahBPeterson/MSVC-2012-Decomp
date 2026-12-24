@@ -169,12 +169,18 @@ static __forceinline int IsTypeServer(OriginalTRVec *records)
     return records->front().record->leaf == 0x1515 ? 1 : 0;
 }
 
-TRP *OpenPdb(unsigned short *name, const _GUID *signature, unsigned age);
+TRP *OpenPdb(unsigned short *path, _GUID signature, unsigned age);
+void FullPath(unsigned short *path, const unsigned short *name);
 
 // Stand-ins with the original's unread arguments, which the link then does not pass.
 __declspec(noinline) TRP *Builder::GetPdb(tagMOD *, unsigned short *name, _GUID signature, unsigned age, int)
 {
-    return OpenPdb(name, &signature, age);
+    unsigned short path[0x104];
+    FullPath(path, name);
+    _GUID guid = signature;
+    if (!field_0)
+        field_0 = 0x11;
+    return OpenPdb(path, guid, age);
 }
 __declspec(noinline) void Builder::MergeAndCreateTypes(Uu38 *forward, Uu35 *, tagBV *types, TRP *provider, tagMOD *mod)
 {
@@ -182,7 +188,7 @@ __declspec(noinline) void Builder::MergeAndCreateTypes(Uu38 *forward, Uu35 *, ta
     provider->field_c = (int)mod;
 }
 
-// @ 0x10133650 open 86% regalloc: the original is built for speed under a profile; with `speed on; counts entry=1000 fill` the calls and blocks agree, but `this` and il are in memory there and the order of the blocks differs
+// @ 0x10133650 open 87% other: with `speed on` nearly every instruction is there (registers aside); left: the call of GetPdb passes the GUID as the last stack argument (GetPdb, 0x1013beb0, reads it at ebp+0x18, after the age and the int), and ours in the declared place whatever the stand-in's body; and the original has one exit and one `return 0`, ours two copies
 int Builder::ReadTypeInfo(tagILMAP *il, tagMOD *mod, OriginalTRVec *records, Uu35 *merged, PchMap *pch, tagBV *used,
     int first, int count)
 {

@@ -1,0 +1,17 @@
+# LoptInsertIVUpdates (src/globlopt/ivupdates_b54.cpp, open). For the source with `step` not volatile: a guessed profile and
+# the registers. Left with these lines, besides stack slots and block order: the reload of `step` into ebx.
+counts ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z entry=1000 L2#1=1000/3000 L4#1=1/2999 L12#1=2990/10 L12#2=1/9 L12#3=8/1 L22#1=2900/100 L30#1=10/2990 L30#2=2990/9000 L37#1=150/8850 L37#2=8810/40 L37#3=50/150 L37#4=10/140 L37#5=20/120 L44#1=400/8600 L44#2=1500/7100 L44#3=6700/400 L62#1=50/40 L62#2=20/20 L73#1=400/8200 L73#2=200/8000 L79#1=300/300 L79#2=100/200 L83#1=100/300 L90#1=0/100 L99#1=300/8700 L101#1=8600/100 L103#1=8500/100 L104#1=50/50 fill
+speed ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z off
+frame ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z align pad
+prio ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z t1304 66
+reg ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z t1303 ebx
+prio ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z _func$1 last
+reg ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z _where$1 eax
+reg ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z _value$1 ecx
+reg ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z _expr$1 ecx
+reg ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z _line$1 edx
+reg ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z s1443 eax
+reg ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z t1274 eax
+prio ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z _src$1 58
+prio ?LoptInsertIVUpdates@@YIXPAUtagFUNC@@G@Z s1459 last
+conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3

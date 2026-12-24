@@ -64,6 +64,7 @@ globals/initializers.cpp  sub_10256a80  10256a80
 globals/initializers.cpp  sub_10256a90  10256a90
 globals/initializers.cpp  sub_10256aa0  10256aa0
 globals/initializers.cpp  sub_10256ab0  10256ab0
+globals/initializers.cpp  sub_10256ac0  10256ac0
 globals/initializers.cpp  sub_10256ad0  10256ad0
 globals/initializers.cpp  sub_10256ae0  10256ae0
 globals/initializers.cpp  sub_10256af0  10256af0
@@ -87,6 +88,7 @@ globals/initializers.cpp  sub_10256c00  10256c00
 globals/initializers.cpp  sub_10256c10  10256c10
 globals/initializers.cpp  sub_10256c20  10256c20
 globals/initializers.cpp  sub_10256c30  10256c30
+globals/accesscontrolled_thunk.cpp  sub_10256c40  10256c40
 globals/initializers.cpp  sub_10256c50  10256c50
 globals/initializers.cpp  sub_10256c60  10256c60
 globals/initializers.cpp  sub_10256c70  10256c70

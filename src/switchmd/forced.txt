@@ -1,3 +1,4 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 switchmd/twolevel.cpp  ?SwMdTwoLevelJumpTable@@YIHPAVTuple@@@Z  10155540  0,1,2,3,4,5,6,7,8,9,11,12,13,14,10
 switchmd/subswitch.cpp  ?SwMdLowerSubSwitch@@YIPAVTuple@@PAV1@@Z  10155690  0,1,2,3,4,18,10,11,12,13,14,15,16,19,20,24,25,23,17~,5,6,8/9,21,22,26,7; counts entry=1000 fill bi@21.0=0:0:0; speed off; reg t438 eax
+switchmd/cmpas.cpp  ?SwMdDoCmpAsSub@@YIKPAUcasenode_st@@HVTupleType@@@Z  10165bb0  0,1,2,3,6,7,8,9,10,11,12,13,14,18,4,5,15,16,17; counts entry=1000 bi@17.0=0:0:0 @1=1 @2=99 @5=1 @6=99 @13=99 @14=1 @17=50 @18=50 @21=1 @22=99 @25=1000 @26=0 @29=900 @30=100 @33=99 @34=1 @37=90 @38=10 @41=50 @42=50 fill; speed off

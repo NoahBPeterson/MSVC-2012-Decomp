@@ -54,7 +54,20 @@ __declspec(noinline) bool __fastcall VECT_BranchSpansStmt(tagBLOCK *branch, tagB
     return false;
 }
 
-// @ 0x101a3fa0 open 93% regalloc: edx now holds `target` over both calls; left: the original loads last->prev again at each use, this build once
+// The tuple before `t`, and its kind, read again at each use: the assertions keep c2 from sharing the reads.
+static __forceinline Tuple *PrevOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->prev;
+}
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// @ 0x101a3fa0 forced 0,1,2,3,4,6,8,5,10,9,11,7; cse L16#2 off; cse L18#2 off; reg _branch$1 ecx; reg _chain$1 eax; spill _target$1
 bool __fastcall VECT_ControlDependenceDistributable(Tuple *t, tagBLOCK *target)
 {
     VectInfo *info = (VectInfo *)t->field_3c;
@@ -64,14 +77,16 @@ bool __fastcall VECT_ControlDependenceDistributable(Tuple *t, tagBLOCK *target)
         if (p->number >= target->number)
             return true;
         Tuple *last = p->last;
-        if (last->prev->kind == 0x11) {
-            VectBranchChain *chain = (VectBranchChain *)last->prev->src->field_24;
-            if (VECT_BranchSpansStmt(Tuple::FindBlock(chain->field_37), target, t))
+        Tuple *branch = PrevOf(last);
+        if (branch->kind == 0x11) {
+            VectBranchChain *chain = (VectBranchChain *)branch->src->field_24;
+            tagBLOCK *source = Tuple::FindBlock(chain->field_37);
+            if (VECT_BranchSpansStmt(source, target, t))
                 return false;
         }
-        if (last->prev->kind == 0x1f) {
+        if (KindOf(PrevOf(last)) == 0x1f) {
             // The threaded list holds a boundary record with the next block at +0x28.
-            p = ((VectLoopBoundary *)last->prev->next)->field_28;
+            p = ((VectLoopBoundary *)PrevOf(last)->next)->field_28;
         } else {
             p = p->next;
         }

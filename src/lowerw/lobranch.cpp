@@ -48,28 +48,25 @@ unsigned long WvmMapCondcodeToOpcode(Tuple *t, TupleType type)
     }
 }
 
-// @ 0x100eb110 open 91% other: only the call of EnterCallSignature differs, apart from the frame (frame align on), one register (s338 ecx) and the block order: the original pushes its last argument after the by-value one, nearest to the return address, and EnterCallSignature (0x100edc10) reads them that way. The link puts stack arguments in that order when all callers have an aligned frame (docs/codegen.md, _FMput), which a frame line does not bring about; no declaration gives it
+// A stand-in for Tuple::EnterCallSignature, which is in src/tuple/call_signatures.cpp: with a profile the link pushes the
+// stack arguments of a function in another order, but only of one whose body it has. The second caller keeps it from
+// taking WvmLoBranch's constants for the only arguments there are.
+tagCALLSIGNATURE *FindCallSignature(unsigned char convention, int count, tagCALLSIGNATURETYPE *result, tagCALLSIGNATURETYPE *args);
+__declspec(noinline) tagCALLSIGNATURE *Tuple::EnterCallSignature(unsigned char convention, int count,
+    tagCALLSIGNATURETYPE result, tagCALLSIGNATURETYPE *args)
+{
+    return FindCallSignature(convention, count, &result, args);
+}
+tagCALLSIGNATURE *AnyCallSignature(unsigned char convention, int count, tagCALLSIGNATURETYPE *result, tagCALLSIGNATURETYPE *args)
+{
+    return Tuple::EnterCallSignature(convention, count, *result, args);
+}
+
+// @ 0x100eb110 forced 0,1,4,5,22,23,14,16,17,18,19,20,15,21/2,3,6,7,8,9,10,11,12,13; counts entry=1000; speed off; frame align on; reg t568 ecx; reg t528 ecx
 void WvmLoBranch(tagFUNC *func, Tuple *t)
 {
     switch (t->opcode) {
     case 0x546: {
-        tagSYMBOL *target = t->src->symbol;
-        if (target->labelKind == 3) {
-            WvmMakeBranch(0x627, g_103fa134, 0, target->label);
-        } else {                            // the jump leaves the function: a tail call
-            unsigned char known = target->function && target->function->state >= 0 && target->function->state <= 5;
-            tagCALLSIGNATURE *signature = Tuple::EnterCallSignature(0, 0, g_103f99c4, 0);
-            if (!known)
-                to_be_emitted(t->src->symbol, t->src->symbol->field_36 >> 5 & 1);
-            tagCALLDESCR *descr = (tagCALLDESCR *)getmem(0, sizeof(tagCALLDESCR));
-            descr->field_0 = 0;
-            descr->signature = signature;
-            descr->callee = t->src->symbol;
-            WvmMakeCall(0x61f, g_103fa118, t->src, 0, descr);
-        }
-        break;
-    }
-    case 0x547: {
         Tuple *compare = Read_next(t->src)->sym->definition;
         unsigned char relation = t->condition & 0x1f;
         if ((relation == 1 || relation == 2) && compare->opcode == 0x53d && Read_kind(Read_next(compare->src)) == 7
@@ -85,6 +82,23 @@ void WvmLoBranch(tagFUNC *func, Tuple *t)
             relation = t->condition & 0x1f;
             WvmMakeBranch(WvmMapCondcodeToOpcode(t, type), type, relation,
                           t->src->symbol->label);
+        }
+        break;
+    }
+    case 0x547: {
+        tagSYMBOL *target = t->src->symbol;
+        if (target->labelKind == 3) {
+            WvmMakeBranch(0x627, g_103fa134, 0, target->label);
+        } else {                            // the jump leaves the function: a tail call
+            unsigned char known = target->function && target->function->state >= 0 && target->function->state <= 5;
+            tagCALLSIGNATURE *signature = Tuple::EnterCallSignature(0, 0, g_103f99c4, 0);
+            if (!known)
+                to_be_emitted(t->src->symbol, t->src->symbol->field_36 >> 5 & 1);
+            tagCALLDESCR *descr = (tagCALLDESCR *)getmem(0, sizeof(tagCALLDESCR));
+            descr->field_0 = 0;
+            descr->signature = signature;
+            descr->callee = t->src->symbol;
+            WvmMakeCall(0x61f, g_103fa118, t->src, 0, descr);
         }
         break;
     }

@@ -1,9 +1,9 @@
-// build: /GS
+// build: ltcg /GS
 // Banerjee test for two trapezoidal subscript expressions.
 #include <string.h>
-#include "accessors.h"
-CHECKED_READ(factor)
-CHECKED_READ(constant)
+#pragma intrinsic(memset)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 class TupleType {
 public:
@@ -34,8 +34,9 @@ struct Subscript {
 };
 struct tagDDReference;
 class DDSafeIntException;
-struct DependenceState { char field_0[0xf5d6]; bool overflow; };
-extern __declspec(thread) DependenceState tls_0;
+// The part of the thread state from offset 0xe0, where this file's own link puts it (docs/codegen.md, "Thread-local state").
+struct DependenceState { char field_e0[0xf5d6 - 0xe0]; bool overflow; };
+extern __declspec(thread) DependenceState tls_e0;
 
 namespace msl { namespace utilities {
 enum SafeIntError { Success, Overflow };
@@ -48,17 +49,18 @@ public:
 template<class T, class Policy> class SafeInt {
     T value;
 public:
-    SafeInt() : value(0) {}
-    SafeInt(T n) : value(n) {}
-    T Value() const { return value; }
+    SafeInt();
+    __forceinline SafeInt(T n) : value(n) {}
+    __forceinline T Value() const { return value; }
     SafeInt operator-(SafeInt) const;
     template<class U> SafeInt &operator=(const U &);
     template<class U> SafeInt operator*(U) const;
     template<class U> bool operator<=(U) const;
-    void Add(__int64 n) {
+    __forceinline void Add(__int64 n) {
         details::AdditionHelper<T, __int64, Policy, 11>::Addition(value, n, value);
     }
 };
+template<class T, class Policy> SafeInt<T, Policy>::SafeInt() : value(0) {}
 template<class U, class T, class Policy> bool operator<=(U, SafeInt<T, Policy>);
 }}
 
@@ -79,22 +81,46 @@ public:
     static int DD_DeriveDoLoopLevelFromIv(Tuple *);
 };
 
-static __forceinline void initCoefficient(Coeff &slot, Coefficient *term)
+// The factor of a term: a constant, or 1 for a bare variable.
+static __forceinline void InitCoefficient(Coeff *slots, int level, Coefficient *term)
 {
-    if (Read_factor(term))
-        slot = Tuple::FixIval(Read_factor(term)->value, term->factor->type);
+    if (!term->factor && term->iv) {
+        slots[level] = Coeff(1);
+        _ReadWriteBarrier();
+    } else if (!term->factor)
+        slots[level] = Coeff(0);
     else
-        slot = Coeff(term->iv ? 1 : 0);
+        slots[level] = Tuple::FixIval(term->factor->value, term->factor->type);
     if (term->negative == 0xff)
-        slot = slot * -1;
+        slots[level] = slots[level] * -1;
 }
 
-// @ 0x100ec300 open 84% frame: the two coefficient scans use different slots and the position calls keep unused arguments
+static __forceinline void AddConstant(Coeff &sum, Coefficient *term)
+{
+    Tuple *constant = term->constant;
+    _ReadWriteBarrier();                             // the original reads the member again for its type
+    if (constant)
+        sum.Add(Tuple::FixIval(constant->value, term->constant->type));
+}
+
+// The array constructor ??_H stays a call at this depth; what is __forceinline is still inlined.
+#pragma inline_depth(0)
+// Another user of the array constructor ??_H. In c2.dll it has many; with this file's one alone, the link would drop the
+// arguments that never vary.
+struct OtherElement { OtherElement(); char pad[12]; };
+void UseOthers(OtherElement *);
+void FillOthers()
+{
+    OtherElement list[7];
+    UseOthers(list);
+}
+
+// @ 0x100ec300 open 91% schedule: left are the order of the start, two dummy pushes for source and sink (the position functions do not read them, their bodies are not in this file), the array constructor kept in a register, 4 bytes of frame, the slots of lowSource and lowSink exchanged, and the block order; fit found nothing that proves it
 bool DataDependence::DD_Trapezoidal_Banerjee(unsigned directions, tagDDReference *source, Subscript *a,
                                              tagDDReference *sink, Subscript *b, int common, Tuple **const loops)
 {
-    tls_0.overflow = false;
-    Coeff low, high, constantA, constantB;
+    tls_e0.overflow = false;
+    Coeff low = 0, high = 0, constantA = 0, constantB = 0;
     Coeff highSource[8], highSink[8], lowSource[8], lowSink[8];
     memset(lowSink, 0, sizeof(lowSink));
     memset(lowSource, 0, sizeof(lowSource));
@@ -104,10 +130,9 @@ bool DataDependence::DD_Trapezoidal_Banerjee(unsigned directions, tagDDReference
     int countA = 0;
     for (Coefficient *term = a->coefficients; term; term = term->next) {
         int level = term->iv ? DD_DeriveDoLoopLevelFromIv(term->iv) : 0;
-        initCoefficient(highSource[level], term);
+        InitCoefficient(highSource, level, term);
         lowSource[level] = highSource[level];
-        if (Read_constant(term))
-            constantA.Add(Tuple::FixIval(Read_constant(term)->value, term->constant->type));
+        AddConstant(constantA, term);
         if (term->variable || term->expression)
             return true;
         ++countA;
@@ -118,16 +143,15 @@ bool DataDependence::DD_Trapezoidal_Banerjee(unsigned directions, tagDDReference
     int countB = 0;
     for (Coefficient *term = b->coefficients; term; term = term->next) {
         int level = term->iv ? DD_DeriveDoLoopLevelFromIv(term->iv) : 0;
-        initCoefficient(highSink[level], term);
+        InitCoefficient(highSink, level, term);
         lowSink[level] = highSink[level];
-        if (Read_constant(term))
-            constantB.Add(Tuple::FixIval(Read_constant(term)->value, term->constant->type));
+        AddConstant(constantB, term);
         if (term->variable || term->expression)
             return true;
         ++countB;
     }
     int distance = (constantB - constantA).Value();
-    if (tls_0.overflow)
+    if (tls_e0.overflow)
         return true;
     lowSink[0] = highSink[0] = Coeff(countB);
 
@@ -143,7 +167,7 @@ bool DataDependence::DD_Trapezoidal_Banerjee(unsigned directions, tagDDReference
         case 2:
             DD_ComputePositionGreaterThan(level, &low, &high, lowSource, lowSink, highSource, highSink, common, loops, source, sink);
             break;
-        case 3:
+        default:
             DD_ComputePositionEqual(level, directions, &low, &high, lowSource, lowSink, highSource, highSink, common, loops, source, sink);
             break;
         }

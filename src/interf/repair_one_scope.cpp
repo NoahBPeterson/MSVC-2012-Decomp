@@ -76,7 +76,7 @@ static __forceinline void SetScope(tagSYM *sym, Tuple *scope)
         base->scope = scope;
 }
 
-// @ 0x1017a100 open 85% regalloc: one reload is all that is left when frame align on, the block order, cse L6#4 and L6#5 off (both together, one alone does nothing), prev and op#1 in ecx, scope in ebx and the slots of outer and the thread base exchanged are forced: the original reloads edi (the thread base) at the end of both arms that used it for owner, this build once where they join
+// @ 0x1017a100 forced 0,1,2,3,5,6,8,9,10,12,13,15,21,22,23,24,25,47,48,49,50,26,28,29,30,37,38,46,39,40,45,31,36,41,42,43,44,32,33,34,35,51,52,27,4,11,7,16,17,18,20,19,14; frame align on; reg _op$1#1 ecx; reg _prev$1 ecx; reg _scope$1 ebx; cse L6#4 off; cse L6#5 off
 Tuple *ItfRepairOneScope(Tuple *scope, Tuple *outer)
 {
     ScopeLocal *prev = 0;
@@ -85,11 +85,8 @@ Tuple *ItfRepairOneScope(Tuple *scope, Tuple *outer)
         if (Lookup(symbol)) {
             SymBase *base = Lookup(symbol)->base;
             Tuple *owner = base->scope;
-            if (!owner) {
-                base->scope = scope;
-            } else {
-                // Another scope has it already: it moves there, or out of all of them when that one has ended.
-                if (ItfBlockHasBeenClosed(owner, tls_ece8)) {
+            if (owner) {
+if (ItfBlockHasBeenClosed(owner, tls_ece8)) {
                     base->scope = outer;
                     owner = outer;
                 }
@@ -102,10 +99,13 @@ Tuple *ItfRepairOneScope(Tuple *scope, Tuple *outer)
                     prev->next = next;
                 else
                     scope->locals = next;
-                continue;
+            } else {
+                base->scope = scope;
+                prev = local;
             }
+        } else {
+            prev = local;
         }
-        prev = local;
     }
     Tuple *t = scope->next;
     while (t) {

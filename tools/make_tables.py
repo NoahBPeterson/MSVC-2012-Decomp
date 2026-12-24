@@ -9,8 +9,9 @@ llvm-pdbutil. NAMES.txt lists the function names of an older c2.dll, one per lin
 
 Sizes are the linker's own (section contributions). The profile-guided build moved the rarely run blocks of about
 2,000 functions into one area at the end of .text. Each such piece is a contribution without a name; it is given to
-the function that jumps into it (column `cold`, address:size), or whose scope table names it: the filter and handler
-of a __try.
+every function that jumps into it, by a branch or through a jump table (column `cold`, address:size), or whose scope
+table names it: the filter and handler of a __try. The linker kept one copy of identical pieces, so a few belong to
+several functions.
 """
 import argparse, bisect, collections, csv, os, re, shutil, struct, subprocess, sys
 
@@ -40,12 +41,68 @@ def handlers(mem, va, size):
     return out
 
 
+def cold_owners(mem, funcs, pieces):
+    """{piece: the functions that reach it}. funcs: {address: size}; pieces: {address: size} of the cold area.
+
+    Jump tables stand between or after the code of a function, so they are found first and not read as code. A table
+    may have empty entries (cases that cannot occur); it ends at the next table, or where its function's piece does."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    order, starts = sorted(pieces), {}
+    code = lambda va, size: md.disasm_lite(mem[va - BASE:va - BASE + size], va)
+    word = lambda a: struct.unpack_from("<I", mem, a - BASE)[0]
+
+    def piece(a):
+        i = bisect.bisect_right(order, a) - 1
+        return order[i] if i >= 0 and a < order[i] + pieces[order[i]] else None
+
+    def reached(va, size, main):
+        """Where the code at va jumps to; main: the first and last address of the function's main piece."""
+        end, tables, index = va + size, set(), set()
+        for _a, _n, m, ops in code(va, size):
+            t = re.search(r"(dword|byte) ptr \[\w+(?:\*4)? \+ (0x[0-9a-f]+)\]$", ops) if m in ("jmp", "movzx") else None
+            if t and va <= int(t.group(2), 16) < end:
+                (tables if m == "jmp" else index).add(int(t.group(2), 16))
+        out, data = set(), []
+        for t in sorted(tables):
+            stop = min([x for x in tables | index if x > t] + [end])
+            a = t
+            while a + 4 <= stop and (word(a) == 0 or main[0] <= word(a) < main[1] or word(a) >= COLD_START and piece(word(a))):
+                out.add(word(a))
+                a += 4
+            data.append((t, a))
+        for t in sorted(index):        # the bytes that say which entry of a table a case uses
+            data.append((t, min([x for x in tables | index if x > t] + [end])))
+        pos = va                       # read the code again between the tables
+        for lo, hi in sorted(data) + [(end, end)]:
+            for _a, _n, m, ops in code(pos, lo - pos):
+                if m[0] == "j" and ops.startswith("0x"):
+                    out.add(int(ops, 16))
+            pos = hi
+        return out
+
+    heads = {p: {a for a, _n, _m, _o in code(p, pieces[p])} for p in order}
+    used = collections.defaultdict(set)
+    for va, size in funcs.items():
+        todo, seen = [(va, size)], set()
+        targets = {h for h in handlers(mem, va, size)}
+        while todo:                    # a piece may jump on into another one
+            for a in reached(*todo.pop(), (va, va + size)) | targets:
+                p = piece(a) if a >= COLD_START else None
+                if p and p not in seen and a in heads[p]:
+                    seen.add(p)
+                    used[p].add(va)
+                    todo.append((p, pieces[p]))
+            targets = set()
+    return used
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pdb", required=True)
     ap.add_argument("--older", action="append", default=[])
     a = ap.parse_args()
-    import capstone, pefile
+    import pefile
     util = os.environ.get("LLVM_PDBUTIL") or shutil.which("llvm-pdbutil") or sys.exit("set LLVM_PDBUTIL")
     dump = lambda w: subprocess.run([util, "dump", w, a.pdb], capture_output=True, text=True, check=True).stdout
     if "21C28820-E299-4DDF-B2C7-B70BFA6D986C" not in dump("-summary"):
@@ -83,20 +140,11 @@ def main():
         if code and size and va < COLD_START and va not in funcs:
             funcs[va] = [size, obj, []]                # a file-local function: no public name
     pieces = sorted(v for v, (n, _o, code) in contrib.items() if code and n and v >= COLD_START)
-    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
-    used = collections.defaultdict(set)
-    for va, (size, _o, _n) in funcs.items():
-        for i in md.disasm(mem[va - BASE:va - BASE + size], va):
-            if i.mnemonic[0] == "j" and i.op_str.startswith("0x") and int(i.op_str, 16) >= COLD_START:
-                used[pieces[bisect.bisect_right(pieces, int(i.op_str, 16)) - 1]].add(va)
-        for h in handlers(mem, va, size):
-            if h >= COLD_START:
-                used[pieces[bisect.bisect_right(pieces, h) - 1]].add(va)
+    used = cold_owners(mem, {va: f[0] for va, f in funcs.items()}, {p: contrib[p][0] for p in pieces})
     cold = collections.defaultdict(list)
     for p, owners in used.items():
-        for o in owners:                               # a shared piece belongs to each; count it once (the first)
-            if o == min(owners):
-                cold[o].append("%08x:%d" % (p, contrib[p][0]))
+        for o in owners:
+            cold[o].append("%08x:%d" % (p, contrib[p][0]))
     rest = [p for p in pieces if p not in used]        # static initialisers and the like: functions of their own
     for p in rest:
         funcs[p] = [contrib[p][0], contrib[p][1], []]

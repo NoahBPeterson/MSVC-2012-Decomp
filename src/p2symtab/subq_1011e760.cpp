@@ -125,22 +125,16 @@ static __forceinline tagSYMBOL *Look(unsigned long key, tagMOD *module)
     return result;
 }
 
-static __forceinline void SkipRecords(tagILMAP *map, int perItem)
-{
-    for (long n = loread(map); n > 0; n--) {
-        if (perItem == 2)
-            tiskip(map);
-        tiskip(map);
-    }
-}
-
-// @ 0x1011e760 open 84% layout: the source is whole; the profiled switch of the original tests 0xf before the range and 0xa before 9, which no counts line gives; with frame align on, speed off and counts most of the rest agrees
+// @ 0x1011e760 forced 0,3,4,5,6,7,8,19,10,11,12,13,14,17,18,1,2,28,9,21,29,30,32,23,25,26,27,22,31,35,39,36,40,15,45,46,47,37,38,48,41,42,44,43~,16/50,51,49,20,33,34,24; frame align on; speed off; counts entry=1000 fill v@1=4:600,8:300,10:20,12:10,14:20,16:20,18:20 bi@93.0=0:0:0 bi@109.0=0:0:0; reg _item$1#1 esi; reg _stream$1 edx; prio t635 last; prio t633 last; reg t673 dl; prio t637 last
 void process_initil(tagILMAP *stream)
 {
     while (stream->start + stream->size > stream->cur) {
         tagILMAP *map = stream;
         for (;;) {
             INIT_TYPE kind = (INIT_TYPE)cread(map);
+            // Tested here and again by the switch: the original has `cmp 0xf / je / jg`.
+            if (kind == INIT_END)
+                return;
             switch (kind) {
             case INIT_VARIABLE:
             case INIT_VARIABLE_2: {
@@ -185,8 +179,12 @@ void process_initil(tagILMAP *stream)
                 continue;
             }
             case INIT_SKIPPED_RECORDS:
-                SkipRecords(map, 2);
-                SkipRecords(map, 1);
+                for (long pairs = loread(map); pairs > 0; pairs--) {
+                    tiskip(map);
+                    tiskip(map);
+                }
+                for (long singles = loread(map); singles > 0; singles--)
+                    tiskip(map);
                 break;
             case INIT_FIELD_2C0:
                 tls_0.module->field_2c0 = loread(map);

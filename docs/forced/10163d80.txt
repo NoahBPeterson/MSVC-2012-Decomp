@@ -1,0 +1,15 @@
+# VNF_TransformToTuple (src/vect_vnf/subq_10163d80.cpp): the profile is guessed from the original's block order (bi@49.0: the
+# loop over the values is not rotated). cse L5#1: the head of the map is loaded twice, as in the original.
+counts ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z entry=1000000000 bi@49.0=0:0:0 fill L3#1=1/9 L3#2=97/3 L7=1/3 L13=1/9 @63=1 @64=99 L26=1/3 L45=98/2 L47=1/9 L49=1/999 L50=1/3 L51=1/3 L56=1/999 L60=1/9 L64#1=9/1 L64#2=1/0 L74=1/3 L77#1=1/3 L77#2=1/0 L87=1/1 L96#1=1/9 L96#2=2/1 L107=99/1 L118=995/5 L133=1/0 L160=1/3
+speed ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z off
+reg ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z s2202 esi
+reg ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z s2130 ecx
+reg ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z s2201 eax
+reg ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z t1875 edx
+reg ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z s2208 eax
+reg ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z s2209 eax
+reg ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z s2210 eax
+reg ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z s2158 esi
+reg ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z s2161 eax
+reg ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z s2168 ecx
+cse ?VNF_TransformToTuple@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z L5#1 off

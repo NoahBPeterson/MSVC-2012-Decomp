@@ -1,7 +1,8 @@
 claim: 0x________
 
-<!-- One line above per function, or several addresses on a line: that is your claim. Put 10 to 50 functions into one
-     pull request rather than opening one for each. -->
+<!-- One line above per function, or several addresses on a line: that is your claim. At most 10 at a time
+     (50 for the names in AGENTS.md);
+     when they match, claim 10 more in this same pull request. It may hold any number of functions. -->
 
 ## What wrote the code
 

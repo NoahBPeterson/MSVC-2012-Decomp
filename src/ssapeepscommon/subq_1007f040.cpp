@@ -52,7 +52,7 @@ static __forceinline bool IsStackPointer(Tuple *leaf)
     return IsReg(leaf) && leaf->reg->number == 5;
 }
 
-// @ 0x1007f040 open 90% regalloc: whole body; what differs is which constants (0xfff, 1, 2, 4, 8) stay in registers or slots, the slot of delta, and the block order
+// @ 0x1007f040 open 90% regalloc: whole body; what differs is which constants (0xfff, 1, 2, 4, 8) stay in registers or slots, the slot of delta, and the block order. A search over 7100 sets of register, spill and priority lines halves the difference (28 lines), and the constants, the saved sizes and the high half of the sums still sit elsewhere: too many choices at once to tell whether the source is right
 int PpSsaAddImmed(Tuple *t, Tuple **out)
 {
     Tuple *flags = FlagsOf(t);
