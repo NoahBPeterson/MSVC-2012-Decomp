@@ -10,7 +10,7 @@ struct tagBV;
 // ---------------------------------------------------------------------------------------------------------------
 // Types shared by the three functions.
 
-enum TyBaseType { TYBASE_0 = 0 };
+enum TyBaseType { TYBASE_0 = 0, TYBASE_2 = 2 };
 enum TyFEAlign { TYFE_0 = 0 };
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
@@ -20,6 +20,9 @@ public:
         struct { unsigned short type; unsigned short field_2; };   // 0x00: low 12 bits: size, bits 12-16: base type
         unsigned bits;
     };
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 };
@@ -246,116 +249,116 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
     return 1;
 }
 
-// @ 0x1013f110 open 84% regalloc: all three prover loops and the rename tail are reconstructed, but the build merges the four TLS lookups and keeps the 0xfff mask as an immediate where the original keeps it in a register
+struct SsaState {                                       // the thread's SSA state, which starts at offset 8 of its block
+    char pad_0[0x11cc8];
+    Tuple **tuples;                                     // 0x11cc8: def number -> tuple
+    unsigned sets[(0x123e0 - 0x11ccc) / 4];             // 0x11ccc: symbol number -> register set
+    unsigned *members;                                   // 0x123e0
+};
+struct ThreadBlock { char pad_0[8]; SsaState state; };
+extern __declspec(thread) ThreadBlock tls_0;
+
+static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
+static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
+static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
+static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
+static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
+static __forceinline unsigned short WidthOf(Tuple *t) { unsigned short w = t->type.type & 0xfff; __assume(t != 0); return w; }
+static __forceinline bool IsRealReg(Tuple *t) { return t->kind == 1 && t->reg && t->reg->kind == 1; }
+static __forceinline bool NoDef(unsigned def) { return def == -1 || def == 0; }
+
+// Called at every use: the address then stays a lea and one pointer is kept, as in the original.
+static __forceinline SsaState *State() { SsaState *state = &tls_0.state; __assume(state != 0); return state; }
+static __forceinline unsigned MemberOf(unsigned def) { unsigned member = State()->members[def]; __assume(def != 0); return member; }
+
+// Whether one of the definitions first..last-1 proves that the two definitions hold the same value.
+static __forceinline bool AnyProvesEqual(Tuple *t, unsigned *defs, int first, int last, unsigned defB, unsigned defA)
+{
+    for (int i = first; i < last; i++) {
+        if (defs[i] == -1 || defs[i] == 0)
+            continue;
+        if (CleanSsaProveDef1Eq2(0xfff, WidthOf(t->dst), defB, defA))
+            return true;
+    }
+    return false;
+}
+
+// Whether one of the first 15 definitions proves that the definition holds the value of the leaf.
+static __forceinline bool AnyProvesLeaf(Tuple *t, unsigned *defs, unsigned def, Tuple *const &leaf)
+{
+    for (int i = 0; i < 15; i++) {
+        unsigned d = defs[i];
+        if (d == -1 || d == 0)
+            continue;
+        unsigned value = MemberOf(d);
+        if (CleanSsaProveDef1EqLeaf(value, WidthOf(t->dst), def, leaf))
+            return true;
+    }
+    return false;
+}
+
+// @ 0x1013f110 open 95% regalloc: the same instructions but for a second test of the copy flag, the unread third argument of Init and ecx kept over get_dst; State() at every use gives the lea of the original
 int __fastcall CleanSsaMdIsRedundantLoad(Tuple *t, tagBLOCK *block, unsigned *defs)
 {
-    unsigned defA = 0;
-    int proved = 0;
+    unsigned defA;
 
     switch (t->opcode) {
-    case 0x13b: {
-        Tuple *dst = t->dst;
-        if (dst->kind == 1 && t->src->kind == 1) {
-            unsigned char *tls8 = (unsigned char *)TLS + 8;
-            unsigned *sets = (unsigned *)(tls8 + 0x11ccc);
-            unsigned a = sets[dst->reg->field_c->field_20];
-            unsigned b = sets[t->src->reg->field_c->field_20];
-            unsigned valB = defs[b];
+    case 0x13b:
+        if (t->dst->kind == 1 && t->src->kind == 1) {
+            unsigned a = State()->sets[t->dst->reg->field_c->field_20];
+            unsigned b = State()->sets[t->src->reg->field_c->field_20];
             defA = defs[a];
-            if (defA == -1 || defA == 0 || valB == -1 || valB == 0)
+            unsigned defB = defs[b];
+            if (NoDef(defA) || NoDef(defB))
                 return 0;
-            for (int i = 0; i < 15; i++) {
-                if (defs[i] == -1 || defs[i] == 0)
-                    continue;
-                if (CleanSsaProveDef1Eq2(0xfff, dst->type.type & 0xfff, valB, defA)) {
-                    proved = 1;
-                    break;
-                }
-            }
-        } else if (t->src->kind == 7) {
-            if (dst->kind == 1 && dst->reg && dst->reg->kind == 1) {
-                unsigned char *tls8 = (unsigned char *)TLS + 8;
-                unsigned *sets = (unsigned *)(tls8 + 0x11ccc);
-                defA = defs[sets[dst->reg->field_c->field_20]];
-                if (defA == -1 || defA == 0)
-                    return 0;
-                for (int i = 0; i < 15; i++) {
-                    if (defs[i] == -1 || defs[i] == 0)
-                        continue;
-                    if (CleanSsaProveDef1EqLeaf(((unsigned *)(tls8 + 0x123e0))[defs[i]],
-                                               dst->type.type & 0xfff, defA, t->src)) {
-                        proved = 1;
-                        break;
-                    }
-                }
-            } else if (MscIsTupCopy(t, (int)dst)) {
-                if (t->get_dst()->kind == 1)
-                    t->get_src();
+            if (!AnyProvesEqual(t, defs, 0, 15, defB, defA))
                 return 0;
-            } else {
+        } else if (KindOf(SrcOf(t)) == 7 && IsRealReg(t->dst)) {
+            unsigned number = t->dst->reg->field_c->field_20;
+            defA = defs[State()->sets[number]];
+            if (NoDef(defA))
                 return 0;
-            }
-        } else if (MscIsTupCopy(t, (int)dst)) {
-            if (t->get_dst()->kind == 1)
-                t->get_src();
-            return 0;
+            if (!AnyProvesLeaf(t, defs, defA, t->src))
+                return 0;
         } else {
+            if (MscIsTupCopy(t, (int)t->dst) && t->get_dst()->kind == 1)
+                t->get_src();
             return 0;
         }
         break;
-    }
     case 0x2b5: {
-        Tuple *s = t->src;
-        if (s->kind != 1 || !s->reg || s->reg->kind != 1)
+        if (!IsRealReg(t->src) || !IsRealReg(t->src->next))
             return 0;
-        Tuple *n = s->next;
-        if (n->kind != 1 || !n->reg || n->reg->kind != 1 || s->reg != n->reg)
+        tagSYM *reg = RegOf(t->src);
+        if (reg != RegOf(NextOf(t->src)))
             return 0;
-        unsigned char *tls8 = (unsigned char *)TLS + 8;
-        unsigned *sets = (unsigned *)(tls8 + 0x11ccc);
-        defA = defs[sets[s->reg->field_c->field_20]];
-        if (defA == -1 || defA == 0)
+        unsigned number = reg->field_c->field_20;
+        defA = defs[State()->sets[number]];
+        if (NoDef(defA))
             return 0;
-        TupleType type;
-        type.Init((TyBaseType)n->reg->field_20, 2, (TyFEAlign)(t->dst->type.type & 0xfff));
-        Tuple *c = Tuple::MakeIntConst(type, 0);
-        for (int i = 0; i < 15; i++) {
-            if (defs[i] == -1 || defs[i] == 0)
-                continue;
-            if (CleanSsaProveDef1EqLeaf(((unsigned *)(tls8 + 0x123e0))[defs[i]],
-                                       t->dst->type.type & 0xfff, defA, c)) {
-                proved = 1;
-                break;
-            }
+        Tuple *zero = Tuple::MakeIntConst(TupleType(TYBASE_2, WidthOf(t->dst), TYFE_0), 0);
+        if (!AnyProvesLeaf(t, defs, defA, zero)) {
+            Tuple::Free(zero);
+            return 0;
         }
-        Tuple::Free(c);
-        if (!proved)
-            return 0;
+        Tuple::Free(zero);
         break;
     }
     case 0x154: case 0x159: case 0x33e: case 0x342: {
-        if (!MscIsTupCopy(t, (int)block))
+        int copy = MscIsTupCopy(t, (int)block);
+        if (!copy)
             return 0;
-        Tuple *dst = t->dst;
-        if (dst->kind == 1 && t->src->kind == 1) {
-            unsigned char *tls8 = (unsigned char *)TLS + 8;
-            unsigned *sets = (unsigned *)(tls8 + 0x11ccc);
-            unsigned a = sets[dst->reg->field_c->field_20];
-            unsigned b = sets[t->src->reg->field_c->field_20];
-            unsigned valB = defs[b];
+        if (t->dst->kind == 1 && t->src->kind == 1) {
+            unsigned a = State()->sets[t->dst->reg->field_c->field_20];
+            unsigned b = State()->sets[t->src->reg->field_c->field_20];
             defA = defs[a];
-            if (defA == -1 || defA == 0 || valB == -1 || valB == 0)
+            unsigned defB = defs[b];
+            if (NoDef(defA) || NoDef(defB))
                 return 0;
-            for (int i = 16; i < 0x1f; i++) {
-                if (defs[i] == -1 || defs[i] == 0)
-                    continue;
-                if (CleanSsaProveDef1Eq2(0xfff, dst->type.type & 0xfff, valB, defA)) {
-                    proved = 1;
-                    break;
-                }
-            }
+            if (!AnyProvesEqual(t, defs, 16, 31, defB, defA))
+                return 0;
         } else {
-            if (t->get_dst()->kind == 1)
+            if (copy && t->get_dst()->kind == 1)
                 t->get_src();
             return 0;
         }
@@ -364,18 +367,16 @@ int __fastcall CleanSsaMdIsRedundantLoad(Tuple *t, tagBLOCK *block, unsigned *de
     default:
         return 0;
     }
-    if (proved) {
-        t->opcode = MapOpcode(0x53f);
-        Tuple *copy = Tuple::Copy(((Tuple **)((char *)TLS + 8 + 0x11cc8))[defA], MEMPOOL_0);
-        copy->field_14 &= ~3u;
-        copy->set_ssa_DefNo(0);
-        copy->field_18 = (unsigned)((Tuple **)((char *)TLS + 8 + 0x11cc8))[defA];
-        SsaRemoveAllUses(t);
-        Tuple::PrependSrc(t, copy);
-        SsaAddAllUses(t);
-        return 1;
-    }
-    return 0;
+
+    t->opcode = MapOpcode(0x53f);
+    Tuple *source = Tuple::Copy(State()->tuples[defA], MEMPOOL_0);
+    source->field_14 &= ~3u;
+    source->set_ssa_DefNo(0);
+    source->field_18 = (unsigned)State()->tuples[defA];
+    SsaRemoveAllUses(t);
+    Tuple::PrependSrc(t, source);
+    SsaAddAllUses(t);
+    return 1;
 }
 
 
