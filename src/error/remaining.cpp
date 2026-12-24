@@ -19,23 +19,27 @@ template<class K, class V, class C, class A> class map { public: V &operator[](c
 template<int Pool, class T> class UTCPoolAllocator {};
 typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
                  UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > > ModMap;
+// The thread's block from offset 0x80 on: the variable's name has to say where this file's own link puts it.
 struct ThreadState {
-    char pad[0x6b0];
-    ModMap *modMap;
+    char pad[0x6b0 - 0x80];
+    ModMap *modMap;                              // 0x6b0
     char pad2[0x850 - 0x6b4];
-    tagMOD *mod;
+    tagMOD *mod;                                 // 0x850
 };
-extern __declspec(thread) ThreadState tls_0;
+extern __declspec(thread) ThreadState tls_80;
 
-// @ 0x101ed780 open 72% other: the original keeps its test at the top of the loop, a short compare and no hoisted address; every loop spelling tried here is inverted and compares ints
+__forceinline ThreadState *State() { ThreadState *s = &tls_80; __assume(s != 0); return s; }
+__forceinline WARNING_TABLE &Table() { return (*State()->modMap)[State()->mod]; }
+// @ 0x101ed780 forced frame align on; speed off; counts entry=1000 bi@5.0=0:0:0 fill; reg level ebx; order 0 6 < 5
 void __fastcall ResetUserWarningLevel(short mod, short level)
 {
     int i = 0;
-    while ((*tls_0.modMap)[tls_0.mod].e[i][0] != mod)
+    while (Table().e[i][0] != mod)
         ++i;
-    (*tls_0.modMap)[tls_0.mod].e[i][1] = level;
+    Table().e[i][1] = level;
 }
 
+extern void (*const resetTable[])(short, short) = { ResetUserWarningLevel };
 template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<long> Nerrors;
 extern volatile long AbortInProgress;
@@ -133,37 +137,51 @@ __declspec(noreturn) void assert(const unsigned short *, int);
 
 // warning_helper (0x100fa1e0), written from the original's code: its two callers below depend on what it does, since
 // the whole-program link passes the first two arguments in ecx and edx and knows which registers it changes.
+// @ 0x100fa1e0 forced 0,1,2,3,4,23,12,13,14,15,22,10/5,7,8,9,6,11,16,17,18,19,20,21; frame align pad; spill k13
 __declspec(noinline) void __cdecl warning_helper(unsigned level, int code, int size, va_list args)
 {
     if (NoCodeGenPass.value)
         return;
     int setting = GetWarnLevel(code);
     bool always = false;
+    unsigned short *format;
     switch (setting) {
     case 0:                                      // no setting of its own
-        always = (tls_0.mod->flags & 0x400) != 0;
+        if (tls_80.mod->flags & 0x400)
+            always = true;
         break;
     case 1: case 2: case 3: case 4:
         level = setting;
         break;
-    case 5:                                      // reported once, then disabled
-        ResetUserWarningLevel(code, 13);
-        break;
     case 13:                                     // disabled
         return;
-    case 14:                                     // reported as an error
-        message(2000, code + 2000, get_err(code + 4000, 0), size, args);
-        if (Nerrors.value == 0)
-            _InterlockedIncrement(&Nerrors.value);
-        return;
     default:
+        // Keep the sign check so negative settings go directly to the assertion.
+        if (setting > 0) {
+            if (setting == 5) {                  // reported once, then disabled
+                ResetUserWarningLevel(code, 13);
+                break;
+            }
+            if (setting == 14) {                 // reported as an error
+                format = get_err(code + 4000, 0);
+                message(2000, code + 2000, format, size, args);
+                if (Nerrors.value == 0)
+                    _InterlockedIncrement(&Nerrors.value);
+                return;
+            }
+        }
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\error.c", 0x103);
     }
-    if (!always && (tls_0.mod->warningLevel() < level || level == 6))
+    if (!always && (tls_80.mod->warningLevel() < level || level == 6))
         return;
-    if ((tls_0.mod->flags & 0x800) && Nerrors.value == 0)
-        error(220, Ltcg.value && !Fcvtcil.value ? L"executable" : L"object");
-    message(4000, code, get_err(code + 4000, 0), size, args);
+    if ((tls_80.mod->flags & 0x800) && Nerrors.value == 0) {
+        if (Ltcg.value && !Fcvtcil.value)
+            error(220, L"executable");
+        else
+            error(220, L"object");
+    }
+    format = get_err(code + 4000, 0);
+    message(4000, code, format, size, args);
 }
 
 // @ 0x100fa1c0 exact

@@ -1,9 +1,12 @@
-// build: /Oy
+// build: ltcg
 // EhRenameStates (ehexcept.obj): assign the exception-handling state of every block by walking the
 // block graph depth first. A block remembers the state it was entered with, its tuples move the
 // running state (push for the state tuples, the state itself into every instruction), and when the
 // successors are done the state is popped back to the remembered one.
 #include "tuple.h"
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 struct tagEDGE {
     tagEDGE *next_succ;                    // 0x00
@@ -25,37 +28,60 @@ struct tagBLOCK {
     int state;                             // 0x70
 };
 
-extern __declspec(thread) int tls_dbf8;
+struct EhState {
+    Tuple *tuple;                          // 0x00
+    int state;                             // 0x04
+    EhState *outer;                        // 0x08
+};
 
-void __fastcall EhPushState(Tuple *t, tagBLOCK *block);
-void __fastcall EhPopState(Tuple *t, tagBLOCK *block);
+struct ThreadState {
+    char field_10[0xdbf8 - 0x10];
+    int currentState;                      // 0xdbf8
+    EhState *stateStack;                   // 0xdbfc
+};
+extern __declspec(thread) ThreadState tls_10;
 
-// @ 0x10085130 open 90% regalloc: the double-aligned frame comes from an align(8) local (ours reserves 0xc after `and esp,-8`, the original `push ecx`), the saved TLS base and block go to different slots ([esp+0xc]/[esp+0x10] in the original), and the backward state scan and successor/pop blocks are laid out differently
-void __fastcall EhRenameStates(tagBLOCK *block)
+void EhPushState(Tuple *t, tagBLOCK *block);
+
+// The callee leaves edx alone, which its caller relies on.
+__declspec(noinline) void EhPopState(Tuple *, tagBLOCK *)
 {
-    __declspec(align(8)) int entryState = tls_dbf8;
+    tls_10.stateStack = tls_10.stateStack->outer;
+    if (tls_10.stateStack->tuple)
+        tls_10.currentState = tls_10.stateStack->state;
+    else
+        tls_10.currentState = -1;
+}
+
+static __forceinline int movesState(Tuple *t)
+{
+    return t->opcode == 0x581 || t->opcode == 0x57e || t->opcode == 0x548;
+}
+
+// @ 0x10085130 forced 0,1,19,20,28,29,3,4,5,21,22,7,8,15,16,17,18,26,27,9,10,11,23,24,25,13,14,2,12,30,31,6; frame align on; speed off; conv ?EhPushState@@YIXPAVTuple@@PAUtagBLOCK@@@Z dead=1; counts entry=1000 bi@33.0=0:0:0 bi@49.0=0:0:0 fill; order 0 3 < 4 < 5 < 6 < 11
+void EhRenameStates(tagBLOCK *block)
+{
+    int inHandler = 0;
     block->flags |= 1;
-    block->state = entryState;
-    int pushed = 0;
+    block->state = tls_10.currentState;
     for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-        if (t->opcode == 0x581 || t->opcode == 0x57e || t->opcode == 0x548)
+        if (movesState(t))
             EhPushState(t, block);
-        else if (!(t->flags & TUPLE_IS_INSTR))
-            continue;
-        t->field_2c = tls_dbf8;
-        if (pushed || t->opcode == 0x54e)
-            pushed = 1;
+        if (t->flags & TUPLE_IS_INSTR)
+            t->field_2c = tls_10.currentState;
+        if (inHandler || t->opcode == 0x54e)
+            inHandler = 1;
     }
-    if (!pushed) {
+    if (!inHandler) {
         for (tagEDGE *e = block->succs; e; e = e->next_succ) {
-            if (!(e->dst->flags & 1))
-                EhRenameStates(e->dst);
+            tagBLOCK *succ = e->dst;
+            if (!(succ->flags & 1) || succ->state < tls_10.currentState)
+                EhRenameStates(succ);
         }
     }
     for (Tuple *t = block->last->prev; t != block->first; t = t->prev) {
-        if (t->opcode == 0x581 || t->opcode == 0x57e || t->opcode == 0x548)
+        if (movesState(t))
             EhPopState(t, block);
+        _ReadWriteBarrier(); // block->first is read again every time round
     }
-    while (entryState < tls_dbf8)
-        EhPopState(0, block);
 }

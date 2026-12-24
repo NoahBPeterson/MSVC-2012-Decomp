@@ -1,6 +1,14 @@
+// build: ltcg
 // Remove a closed tuple window from a region, trim its loads and reconnect live exits.
 #include "tuple.h"
 
+struct tagSYM {
+    char field_0[0xc];
+    void *base;
+    char field_10[0x14];
+    int size;
+    int offset;
+};
 struct tagNCOLLIFETIME {
     int field_0;
     tagSYM *sym;
@@ -28,9 +36,14 @@ struct BlockData {
     unsigned start;
     char pad_28[0xc];
 };
-extern __declspec(thread) BlockData *tls_f648;
-extern __declspec(thread) unsigned *tls_f650;
-extern __declspec(thread) Tuple **tls_f654;
+struct AllocatorState {
+    char pad_0[0xf648];
+    BlockData *blocks;
+    char pad_f64c[4];
+    unsigned *blockOf;
+    Tuple **tuples;
+};
+__declspec(thread) AllocatorState tls_0;
 
 char *getmem(unsigned, unsigned);
 void NColCleanupLoad(tagNCOLLOAD *);
@@ -38,23 +51,27 @@ int NColBlPostDominatesBl(unsigned, unsigned);
 void NColExtraLoad(tagNCOLLIFETIME *, tagNCOLREGION *, unsigned, unsigned, tagNCOLLIFETIME *);
 void NColAddTransferLoads(tagNCOLLIFETIME *, tagNCOLREGION *, unsigned, tagNCOLLIFETIME *, unsigned, unsigned);
 
-static __forceinline tagNCOLTUPRGN *rangeAt(tagNCOLREGION *region, unsigned pos)
+// The original was linked knowing that FindSrcSym leaves edx alone (its own file: tuple/findsrcsym.cpp).
+__declspec(noinline) Tuple *Tuple::FindSrcSym(Tuple *t, tagSYM *sym)
 {
-    for (tagNCOLTUPRGN *p = region->ranges; p; p = p->next) {
-        if (p->start <= pos && p->end >= pos)
-            return p;
-    }
-    return 0;
+    Tuple *leaf;
+    for (leaf = t->src; leaf; leaf = leaf->next)
+        if ((1 << leaf->kind) & 6) {
+            tagSYM *s = leaf->sym;
+            if (s == sym || (s->base == sym->base && (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+                break;
+        }
+    return leaf;
 }
 
-// @ 0x100c6e50 open 90% frame: the original spills the thread-local base and next load, and splits the no-reload transfer call into a cold block.
+// @ 0x100c6e50 forced 0,1,2,3,4,5,11,12,13,14,15,30,31,32,6,41,42,43,44,45,7,8,9,10,33,34,16,17,18,19,20,21,22,23,24,25,26,27,28,29,46,40,37,38,39,35,36,48,47/49; speed off; frame align pad; counts entry=10000000 fill @23=38930 @24=9961070 L19#1=14718596/148673 L22#1=8014275/80953 L40#1=2554/6809580 L56#1=2113142766/65354930 L67#1=522467459/16158787 @61=9200000 @62=2169297696 L76#1=10000000/0 @107=11801 @108=9988199 L81#1=37526/18725469 L81#2=15916649/2808820 L83#1=4994/9983205 @127=11677 @128=9988323 L6#1=2500/4997500 L6#2=4995001/2499 L23#1=44524/36429
 void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, tagNCOLREGION *region,
                                   tagNCOLLIFETIME *other, unsigned first, unsigned *lastPos)
 {
     unsigned last = *lastPos;
-    Tuple *t = tls_f654[last];
+    Tuple *t = tls_0.tuples[last];
     unsigned reload;
-    if ((1u << (t->kind & 31)) & 0xa0000) {
+    if ((1u << t->kind) & 0xa0000) {
         if (Tuple::FindSrcSym(t, other->sym) || Tuple::FindDstSym(t, other->sym)) {
             reload = 0;
         } else {
@@ -106,13 +123,13 @@ void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, tagNCOLREGION *region,
         after = load->next;
         unsigned pos = load->position;
         if (load->flags & 1) {
+            unsigned finish = tls_0.blockOf[last];
             unsigned block = load->block;
-            unsigned finish = tls_f650[last];
-            if (block != finish && !NColBlPostDominatesBl(finish, block)) {
+            if (finish != block && !NColBlPostDominatesBl(finish, block)) {
                 prior = load;
                 continue;
             }
-            pos = tls_f648[block].start;
+            pos = tls_0.blocks[block].start;
         }
         if (pos >= first && pos <= last) {
             NColCleanupLoad(load);
@@ -125,12 +142,19 @@ void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, tagNCOLREGION *region,
         }
     }
 
-    if (!reload)
+    if (!reload) {
         NColAddTransferLoads(life, region, last, other, 0, 0);
-    else if (rangeAt(region, reload))
-        NColExtraLoad(life, region, reload, tls_f650[last], other);
+    } else {
+        tagNCOLTUPRGN *r;
+        for (r = region->ranges; r; r = r->next)
+            if (r->start <= reload && r->end >= reload)
+                break;
+        if (r)
+            NColExtraLoad(life, region, reload, tls_0.blockOf[last], other);
+    }
 
-    unsigned finish = tls_f650[last];
-    for (unsigned block = tls_f650[first]; block < finish; ++block)
-        NColAddTransferLoads(life, region, tls_f648[block].start, other, block, finish);
+    unsigned finish = tls_0.blockOf[last];
+    unsigned start = tls_0.blockOf[first];
+    for (unsigned block = start; block < finish; ++block)
+        NColAddTransferLoads(life, region, tls_0.blocks[block].start, other, start, finish);
 }

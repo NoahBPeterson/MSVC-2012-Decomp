@@ -1,5 +1,9 @@
 // Transfer spill code, the copies inserted at block boundaries.
 #include "accessors.h"
+CHECKED_READ(dst)
+CHECKED_READ(kind)
+CHECKED_READ(next)
+CHECKED_READ(sym)
 
 CHECKED_READ(first)
 
@@ -61,8 +65,8 @@ struct Transfer {
     int field_8;
     unsigned position;
 };
-struct State {
-    char pad_0[0xf648];
+struct AllocatorState {
+    char pad_0[0xf640];
     BlockData *data;
     int field_f64c;
     unsigned *blocks;
@@ -70,20 +74,33 @@ struct State {
     char pad_f658[8];
     Transfer *transfers;
 };
-extern __declspec(thread) State tls_0;
+struct ThreadBlock {
+    char pad_0[8];
+    AllocatorState state;
+};
+__declspec(thread) ThreadBlock tls_0;
+// The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
+// (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
+static __forceinline AllocatorState *State()
+{
+    AllocatorState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
 char *getmem(unsigned, unsigned);
 
 // Detach the run through its last physical-register definition, leaving later instructions in place.
-// @ 0x102214b0 open 92% regalloc: the first tuple spills from ecx instead of staying in ebx across UnlinkList and getmem
+// @ 0x102214b0 forced 0,1,2,3,5,4,6,7,8,9,10,11,12,13,14,15,16,17; speed off; frame align pad
 tagNCOLTRANSFERSPILL *NColBuildTransferSpillCodeList()
 {
     tagNCOLTRANSFERSPILL *list = 0;
-    for (Transfer *p = tls_0.transfers; p; p = p->next) {
+    for (Transfer *p = State()->transfers; p; p = p->next) {
         unsigned pos = p->position;
-        Tuple *boundary = tls_0.tuples[pos];
-        if (!((1u << boundary->kind) & 0xa0000))
+        Tuple *boundary = tls_0.state.tuples[pos];
+        unsigned starts = (1u << Read_kind(boundary)) & 0xa0000;
+        if (!starts)
             continue;
-        unsigned block = tls_0.blocks[pos];
+        unsigned block = tls_0.state.blocks[pos];
         Tuple *first = boundary->next;
         if (!(first->flags & TUPLE_IS_INSTR))
             continue;
@@ -91,7 +108,7 @@ tagNCOLTRANSFERSPILL *NColBuildTransferSpillCodeList()
         while (last->flags & TUPLE_IS_INSTR)
             last = last->next;
         for (last = last->prev; last != boundary; last = last->prev) {
-            if (last->dst && last->dst->kind == KIND_REG && last->dst->sym->kind == 1)
+            if (last->dst && Read_kind(Read_dst(last)) == KIND_REG && Read_sym(last->dst)->kind == 1)
                 break;
         }
         if (last != boundary) {
@@ -113,27 +130,28 @@ unsigned char NColMdRequiresSingleSuccAirlock(tagSYM *, tagBLOCK *);
 tagBLOCK *FgInsertAirlockBlock(tagFUNC *, tagARC *, tagBLOCK *, tagBLOCK *);
 
 // Move the original sequence down the first edge needing it, copying it for further edges.
-// @ 0x10220fd0 open 96% frame: the compiler reserves 0x28 rather than 0x2c bytes and keeps the transfer pointer in edi instead of esi
+// @ 0x10220fd0 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,1,48; speed off; frame align pad; counts entry=0 fill bi@5.0=0:0:0 bi@137.0=0:0:0 bi@149.0=0:0:0; prio number$1 31; prio pos$1 2; prio p$1 28; reg t569#1 edx
 void NColAdjustTransferSpills(tagFUNC *func)
 {
     tagNCOLTRANSFERSPILL *list = NColBuildTransferSpillCodeList();
-    for (Transfer *p = tls_0.transfers; p; p = p->next) {
+    for (Transfer *p = tls_0.state.transfers; p; p = p->next) {
         unsigned pos = p->position;
-        Tuple *boundary = tls_0.tuples[pos];
-        if (!((1u << boundary->kind) & 0xa0000))
+        Tuple *boundary = tls_0.state.tuples[pos];
+        unsigned starts = (1u << boundary->kind) & 0xa0000;
+        if (!starts)
             continue;
         tagSYM *reg = p->reg;
-        tagNCOLTRANSFERSPILL *spill = NColGetTransferSpillCode(list, tls_0.blocks[pos]);
+        tagNCOLTRANSFERSPILL *spill = NColGetTransferSpillCode(list, tls_0.state.blocks[pos]);
         Tuple *first = Read_first(spill);
         Tuple *last = spill->last;
-        while (!last->dst || last->dst->kind != KIND_REG || last->dst->reg != reg)
+        while (!last->dst || Read_kind(last->dst) != KIND_REG || last->dst->reg != reg)
             last = last->prev;
         Tuple *prev = last->prev;
         while (prev && !(prev->dst && prev->dst->kind == KIND_REG && prev->dst->sym->kind == 1))
             prev = prev->prev;
         if (prev)
             first = prev->next;
-        if (first == Read_first(spill))
+        if (first == spill->first)
             spill->first = last->next;
         if (last == spill->last)
             spill->last = first->prev;
@@ -149,14 +167,14 @@ void NColAdjustTransferSpills(tagFUNC *func)
             if (number < 0)
                 number = to->succ->target->number;
             if (number > 0) {
-                unsigned start = tls_0.data[number].firstPosition;
+                unsigned start = tls_0.state.data[number].firstPosition;
                 if (NColFindFirstOverlappingAvailRegion(reg, start, start))
                     continue;
             }
             if ((!from->succ || from->succ->next || NColMdRequiresSingleSuccAirlock(reg, from)) &&
                 (!to->pred || to->pred->nextPred))
                 to = FgInsertAirlockBlock(func, arc, from, to);
-            Tuple *where = Read_first(to)->next;
+            Tuple *where = Read_next(to->first);
             if (where->kind == KIND_LABEL)
                 where = where->next;
             if (moved) {
