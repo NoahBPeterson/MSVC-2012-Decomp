@@ -1,3 +1,4 @@
+// build: ltcg
 // What becomes of a use whose reaching definition is a phi.
 #include "decls.h"
 
@@ -37,4 +38,10 @@ void SsaGoptCseWithPhi(tagBLOCK *block, Tuple *instr, Tuple *leaf, tagOPTRENAME 
         leaf->set_ssa_DefNo(0);
         leaf->ssaKind = 0;
     }
+}
+
+// Another caller: with the zero above alone the link would drop the argument.
+void SetDefNo(Tuple *t, unsigned value)
+{
+    t->set_ssa_DefNo(value);
 }
