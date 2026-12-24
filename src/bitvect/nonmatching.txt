@@ -1,4 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10055a30  open  82% regalloc: the indexed TLS address spills and the fast return shares the epilogue
 100d6470  open  88% regalloc: with a guessed profile and registers forced, 98% are the same; left: the last loop (the original addresses the refill through `base + pool * 4` and reloads dst) and the block order
 100e28f0  open  85% regalloc: with `copyprop L5#7 off; copyprop L15#5 off; layout 0,3,8,10,11,13,14,15,16,1,7,4,6,5,9,2,12` one instruction is left: `test eax, eax` where the original compares with the zero in edi

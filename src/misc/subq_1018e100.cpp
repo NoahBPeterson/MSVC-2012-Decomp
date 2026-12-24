@@ -4,6 +4,7 @@ enum TyFEAlign {};
 class TupleType {
 public:
     unsigned bits;
+    TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
@@ -65,7 +66,7 @@ static __forceinline bool SameType(const TupleType &a, const TupleType &b)
     return a.bits == b.bits;
 }
 
-// @ 0x1018e100 open 91% schedule: byte-exact but for one block with counts, frame align pad, reg def$1 ecx, sswap src tmpType, two dead arguments (conv) and the layout forced: there the original loads def->src before *type, and this build after it (no order line reached it)
+// @ 0x1018e100 forced 0,1,2,3,4,5,7,10,13,14,15,17,11,12/6,8,9,16; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; prio t330 last; order 3 2 < 3 < 4 < 5 < 6 < 7
 void __fastcall MscTypeIntrinArgs(Tuple *t)
 {
     int number = t->intrinNum;
@@ -82,7 +83,8 @@ void __fastcall MscTypeIntrinArgs(Tuple *t)
         next = leaf->next;
         Tuple *def = leaf->sym->definition;
         if (def->opcode != 0x50d) {
-            TupleType tmpType((TyBaseType)2, def->src->type.Size(), (TyFEAlign)0);
+            TupleType tmpType;                      // assigned, not initialised: the original keeps a copy in a register
+            tmpType = TupleType((TyBaseType)2, def->src->type.Size(), (TyFEAlign)0);
             Tuple::ChangeLeafType(def->src, tmpType);
             Tuple *tmp = Tuple::MakeTmpUnary(0x50d, tmpType, def->src, Tuple::InsertBefore, def);
             Tuple::Remove(def, 0);

@@ -41,18 +41,20 @@ int __cdecl dbprint(const char *format, ...);
 
 enum { NODE_FOR_SPEED = 0x20000, MIN_STATIC_INSTRS = 6000 };
 
-// @ 0x102189b0 open 76% other: the original keeps the first loop's sum, which nothing reads; ours drops it. The rest is equal with the loop tests unrotated.
+// @ 0x102189b0 forced frame align pad; speed off; counts entry=0 bi@5.0=0:0:0 bi@9.0=0:0:0 fill
 void __fastcall PogoPrepDecideSizeSpeed()
 {
-    unsigned speed = 0;
     unsigned total = 0;
+    unsigned speed = 0;
     unsigned i;
     qsort(g_103fa260, PogoPrepNodeCount.value, sizeof(tagCALLGRAPHNODE *), FCmpNodeDynInstr);
     __int64 sum = 0;
     for (i = 0; i < PogoPrepNodeCount.value; i++) {
-        g_103fa260[i]->pgd->rank = i;
-        sum += g_103fa260[i]->pgd->dynInst;
+        tagCALLGRAPHNODE *node = g_103fa260[i];
+        node->pgd->rank = i;
+        sum += node->pgd->dynInst;
     }
+    __assume(sum == PogoPrepTotalDynInst.value);    // an assertion, presumably: the loop keeps its sum though nothing reads it
     __int64 speedLimit = (__int64)((double)(PogoSpeedThreshold.value * PogoPrepTotalDynInst.value) / 100000.0);
     __int64 hotLimit = (__int64)((double)(PogoHotRegionThreshold.value * PogoPrepTotalDynInst.value) / 100.0);
     sum = 0;
