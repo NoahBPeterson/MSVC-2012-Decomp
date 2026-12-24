@@ -23,7 +23,7 @@
 101688e0  open  97% regalloc: the empty less temp is addressed again (lea ecx,[ebp+0xf]) after the out-of-line == call, and its block sits inline instead of after the ret
 101689c0  open  93% layout: all code inline here vs the profiled original's 93-byte cold fixup piece; prove_layout cannot map the blocks (different orderings) 93%
 10168ae0  open  93% layout: profile moved the exception/rebalance blocks; rotate and _Xlen calls carry other instantiations' folded names
-10191200  open  50%
+10191200  open  94% regalloc: level spills at entry and the tuple cursor takes ebx instead of a stack slot
 101a11d0  open  1%
 101a4c60  open  71% inline: the original repeats the kind mask at each definition lookup; this build shares it and saves edi for the second operand
 101a8910  open  97% layout: the throw block is cross-jumped into a shared cold stub in the original and the rotation calls carry ICF-aliased names
