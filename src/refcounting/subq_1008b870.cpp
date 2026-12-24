@@ -88,21 +88,22 @@ static __forceinline bool HasLifetime(Tuple *t)
 
 static __forceinline int LifetimeOf(Tuple *t)
 {
-    unsigned mask = (1u << t->kind) & 0xe;
+    signed char kind = (signed char)t->kind;
+    unsigned mask = (1u << kind) & 0xe;
     __assume(mask <= 0xe);
     if (!mask)
         return 0;
     return t->sym->lifetime;
 }
 
-static __forceinline unsigned char KindOf(Tuple *t)
+static __forceinline unsigned char KindOf(const Tuple *t)
 {
     unsigned char kind = t->kind;
-    __assume(kind < 0x80);
+    __assume(kind < 0x80);          // keeps the kind in a register for the comparison
     return kind;
 }
 
-// @ 0x1008b870 open 77%
+// @ 0x1008b870 forced 0,1,4,6,5,7,8,9,10,15,12,16,17,18,2,3,19,23,24,25,30,38,13,14,31,22,11,20/26,27,36,37,28,39,32,33,34,35,29,21; counts entry=1000 bi@1.0=0:0:0 fill; speed off; reg _this$1 ebx; prio _this$1 first; reg _operand$1 esi; reg _src$1 ecx; prio _operand$1 last; cse L8#8 off
 bool RefCounting::FixupLifetimes(tagFUNC *func)
 {
     for (Tuple *t = func->graph->first->marker; t; t = t->next) {
@@ -111,41 +112,50 @@ bool RefCounting::FixupLifetimes(tagFUNC *func)
         Tuple *dst = t->dst;
         if (!HasLifetime(dst))
             continue;
-        RefLifetimeInfo *info = lifetimes[LifetimeOf(dst)];
+        RefLifetimeInfo *info = lifetimes[static_cast<const int &>(LifetimeOf(dst))];
         Tuple *src = t->src;
         if (info->definitions) {
             info->field_18 = 1;
             return false;
         }
-        if (KindOf(src) == 7 || !src->prev) {
+        if (KindOf(src) == 7) {
             CreateRefLifetime(t, dst);
             continue;
         }
+        if (!src->prev) {
+            CreateRefLifetime(t, dst);
+            return false;
+        }
         Tuple *birth = IsBirthedByCall(src);
         if (birth) {
-            FixupInlineReturn(birth, dst);
+            CreateRefLifetime(birth, dst);
             continue;
         }
         Tuple *def = src->prev->prev;
         if (def->opcode == 0x529) {
             // A phi: every source has to come from the birth of a reference.
+            Tuple *head = def->src;
             Tuple *p = def->src;
-            Tuple *q = p;
-            for (; q; q = q->next)
-                if (!DefinedByRefBirth(q))
+            for (; p; p = p->next)
+                if (!DefinedByRefBirth(p))
                     break;
-            if (q) {
+            if (p) {
                 CreateRefLifetime(def, dst);
+                return false;
             } else {
-                for (; p; p = p->next)
-                    FixupInlineReturn(DefinedByRefBirth(p), dst);
+                for (Tuple *operand = head; operand; operand = operand->next) {
+                    birth = DefinedByRefBirth(operand);
+                    __assume(birth != 0);
+                    FixupInlineReturn(birth, dst);
+                }
             }
         } else {
             birth = DefinedByRefBirth(src);
-            if (birth)
-                FixupInlineReturn(birth, dst);
-            else
+            if (!birth) {
                 CreateRefLifetime(def, dst);
+                return false;
+            }
+            FixupInlineReturn(birth, dst);
         }
     }
     return true;

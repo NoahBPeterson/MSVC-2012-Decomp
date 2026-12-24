@@ -4,6 +4,11 @@
 // The layouts are the offsets read off the disassembly; each class declares only what the
 // functions of this file touch.
 
+#include "accessors.h"
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 enum TyBaseType { TB_2 = 2, TB_6 = 6 };
@@ -52,7 +57,7 @@ public:
     union { tagSYM *sym; int field_24; };    // 0x24
     union {
         struct { unsigned field_28; unsigned field_2c; };
-        unsigned __int64 val64;         // 0x28
+        __int64 val64;         // 0x28
     };
     Tuple *src;                         // 0x30
     Tuple *dst;                         // 0x34
@@ -162,13 +167,38 @@ int __fastcall LoptOverflowIV(Tuple *a, Tuple *b, Tuple *c, tagLOOP *loop,
                              unsigned char dir, unsigned char step, Tuple *out);
 Tuple *__fastcall LoptCalcLoopLength(tagLOOP *loop, Tuple *a, Tuple *b, Tuple *c,
                                      unsigned char d, Tuple *e);
-void __fastcall assert(const unsigned short *file, int line);
+__declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
 Tuple *__fastcall LoptGenAddressModeExpressionCommon(Tuple *a, Tuple *b, TupleType type);
 void __fastcall LoptUpdateUseInAddressMode(Tuple *a, Tuple *b, Tuple *c);
 void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char b,
                                         unsigned char c, unsigned char d);
 
-// @ 0x10160c60 open 88% regalloc: cb is spilled and reloaded where the original keeps it in ebx, the type-fix calls and the stack slots are assigned differently, and the profile block order differs
+CHECKED_READ(sym)
+CHECKED_READ(next)
+CHECKED_READ(dst)
+
+static __forceinline tagSYM *Read_c(tagSYM *s)
+{
+    __assume(s != 0);
+    return s->field_c;
+}
+
+static __forceinline tagSYM *SymOf(Tuple *t)
+{
+    tagSYM *sym = t->sym;
+    __assume(t != 0);
+    return sym;
+}
+
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    _ReadWriteBarrier();
+    return kind;
+}
+
+// @ 0x10160c60 forced 0,1,2,7,8,9,10,11,12,13,15,16,25,17,18,19,20,21,22,23,24,3,4,5/6,14; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; reg _type$2 ecx
 Tuple *__fastcall LoptCalcBinary(Tuple *a, Tuple *b, unsigned long op)
 {
     LoptCalcClear();
@@ -192,52 +222,59 @@ Tuple *__fastcall LoptCalcBinary(Tuple *a, Tuple *b, unsigned long op)
     }
     TupleType leafType = ca->type;
     Tuple *t = Tuple::MakeTmpBinary(op, leafType, ca, cb, Tuple::InsertBefore, calc);
+    {
     Tuple *list;
-    SduReplicatePureTree(t->dst->sym, &list, &cb);
+    Tuple *last;
+    SduReplicatePureTree(Read_sym(Read_dst(t)), &list, &last);
     LoptCalcClear();
-    for (Tuple *p = list->next; p; p = p->next)
+    Tuple *next;
+    for (Tuple *p = list; p; p = next) {
+        next = p->next;
         Tuple::InsertBefore(calc, p);
-    Tuple *block = calc->prev;
-    Tuple *leaf = block->src;
-    while (leaf) {
-        LoptChangeLeafType(leaf, leafType);
-        leaf = leaf->next;
     }
-    if (block->dst->sym->field_c->field_10)
-        SymSetSyDef(block->dst->sym, 0);
-    else
-        block->dst->sym->field_18 = 0;
-    OptInstrExpr(block);
+    }
+    Tuple *instr = calc->prev;
+    for (Tuple *leaf = instr->src; leaf; leaf = leaf->next)
+        LoptChangeLeafType(leaf, leafType);
+    Tuple *dst = instr->dst;
+    if (SymOf(dst)->field_c->field_10) {
+        _ReadWriteBarrier();
+        SymSetSyDef(dst->sym, 0);
+    } else {
+        _ReadWriteBarrier();
+        dst->sym->field_18 = 0;
+    }
+    OptInstrExpr(instr);
     Tuple *result = calc->prev;
-    if (result->opcode != 0x52d)
-        return result;
-    Tuple *src = result->src;
-    if (src->kind != 7)
-        return result;
-    if (src->next->kind != 3)
-        return result;
-    __int64 v = src->next->sym->field_28;
-    if (v < result->val64)
-        return result;
-    __int64 delta = v - result->val64;
-    if (delta != (__int64)(int)delta)
-        return result;
-    TupleType tt((TyBaseType)6, 0, (TyFEAlign)((unsigned __int64)delta >> 32));
-    tagSYM *equiv = SymMakeEquiv(src->next->sym->field_c, tt, 0, (long)delta);
-    Tuple::RemoveSrc(result, result->src);
-    result->opcode = MapOpcode(0x516);
-    result->src->sym = equiv;
+    if (result->opcode == 0x52d) {
+        Tuple *src = result->src;
+        if (src->kind == 7 && KindOf(Read_next(src)) == 3) {
+            __int64 v = Read_next(src)->sym->field_28;
+            if (v >= src->val64) {
+                __int64 delta = v - src->val64;
+                if (delta == (__int64)(int)delta) {
+                    TupleType tt((TyBaseType)6, 0, (TyFEAlign)0xfff);
+                    tagSYM *base = Read_next(src)->sym->field_c;
+                    tagSYM *equiv = SymMakeEquiv(base, tt, 0, (long)delta);
+                    Tuple::RemoveSrc(result, result->src);
+                    result->opcode = MapOpcode(0x516);
+                    result->src->sym = equiv;
+                }
+            }
+        }
+    }
     return result;
 }
 
 Tuple *__fastcall LoptFinishLoopCount(tagLOOP *loop, Tuple *a, Tuple *b, Tuple *c, Tuple *d, unsigned char *e);
 
-// @ 0x1019fbe0 open 90% regalloc: the switch cases are placed and allocated differently (argument reservation is push/push against the original sub esp,0xc)
+// @ 0x1019fbe0 forced 0,1,12,16,17,19,20,25,21,22,11,2,4,5,7,9,10,13,15,24,8,14/3,6,18,23
 Tuple *__fastcall LoptGenAddressModeExpression(Tuple *a, Tuple *b)
 {
+    Tuple *src;
     switch (b->opcode) {
     case 0x4fe: {
-        Tuple *src = b->src;
+        src = b->src;
         TupleType type = src->type;
         Tuple *t = LoptGenAddressModeExpressionCommon(a, b, type);
         if (t) {
@@ -247,7 +284,7 @@ Tuple *__fastcall LoptGenAddressModeExpression(Tuple *a, Tuple *b)
                 Tuple::Volatilize(r, 0);
             src = r->dst;
         }
-        return Tuple::Copy(src, MP_HEAP);
+        break;
     }
     case 0x4ff: {
         Tuple *left = b->src;
@@ -255,25 +292,26 @@ Tuple *__fastcall LoptGenAddressModeExpression(Tuple *a, Tuple *b)
         TupleType type = right->type;
         Tuple *t = LoptGenAddressModeExpressionCommon(a, b, type);
         if (t) {
-            Tuple *r = Tuple::MakeHshBinary(0x52c, type, right, t, Tuple::InsertBefore, a);
-            LoptUpdateUseInAddressMode(a, r, right);
-            if (right->operandFlags & 0x100)
+            Tuple *r = Tuple::MakeHshBinary(0x52c, type, left, t, Tuple::InsertBefore, a);
+            LoptUpdateUseInAddressMode(a, r, left);
+            if (left->operandFlags & 0x100)
                 Tuple::Volatilize(r, 0);
             left = r->dst;
         }
         unsigned n = b->operandFlags & 0xf;
-        if (n) {
-            Tuple *k = Tuple::MakeIntConst(type, (__int64)1 << n);
-            Tuple *r = Tuple::MakeHshBinary(0x52e, type, right, k, Tuple::InsertBefore, a);
+        if (n > 0) {
+            Tuple *r = Tuple::MakeHshBinary(0x52e, type, right,
+                                            Tuple::MakeIntConst(type, (__int64)1 << n), Tuple::InsertBefore, a);
             LoptUpdateUseInAddressMode(a, r, right);
             if (Tuple::HasVolatile(right))
                 Tuple::Volatilize(r, 0);
             right = r->dst;
         }
-        Tuple *r = Tuple::MakeHshBinary(0x52c, type, left, right, Tuple::InsertBefore, a);
+        Tuple *r = Tuple::MakeHshBinary(0x52c, type, right, left, Tuple::InsertBefore, a);
         LoptUpdateUseInAddressMode(a, r, right);
         LoptUpdateUseInAddressMode(a, r, left);
-        return Tuple::Copy(r->dst, MP_HEAP);
+        src = r->dst;
+        break;
     }
     case 0x501: {
         Tuple *dst = b->dst;
@@ -281,9 +319,9 @@ Tuple *__fastcall LoptGenAddressModeExpression(Tuple *a, Tuple *b)
         Tuple *t = LoptGenAddressModeExpressionCommon(a, b, type);
         Tuple *r = 0;
         unsigned n = b->operandFlags & 0xf;
-        if (n) {
-            Tuple *k = Tuple::MakeIntConst(type, (__int64)1 << n);
-            r = Tuple::MakeHshBinary(0x52e, type, dst, k, Tuple::InsertBefore, a);
+        if (n > 0) {
+            r = Tuple::MakeHshBinary(0x52e, type, dst,
+                                     Tuple::MakeIntConst(type, (__int64)1 << n), Tuple::InsertBefore, a);
             LoptUpdateUseInAddressMode(a, r, dst);
             if (dst->operandFlags & 0x100)
                 Tuple::Volatilize(r, 0);
@@ -293,12 +331,13 @@ Tuple *__fastcall LoptGenAddressModeExpression(Tuple *a, Tuple *b)
             r = Tuple::MakeHshBinary(0x52c, type, dst, t, Tuple::InsertBefore, a);
             LoptUpdateUseInAddressMode(a, r, dst);
         }
-        return Tuple::Copy(r->dst, MP_HEAP);
+        src = r->dst;
+        break;
     }
     default:
         assert(g_10027c60, 0x3121);
-        return 0;
     }
+    return Tuple::Copy(src, MP_HEAP);
 }
 
 unsigned char __fastcall LoptCanonInductionVariables(tagLOOP *loop);
