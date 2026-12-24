@@ -10,13 +10,13 @@ public:
 
     __forceinline TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, int size) { Init(base, size, TYALIGN_NONE); }
+    __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, TYALIGN_NONE); }
     static bool EquivType(const TupleType &a, const TupleType &b);
     __forceinline unsigned get_class() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned get_size() const { return bits & 0xfff; }
+    __forceinline unsigned short get_size() const { return (unsigned short)(bits & 0xfff); }
 
 private:
-    void Init(TyBaseType base, int size, TyFEAlign align);
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
 struct tagSYM;
@@ -125,7 +125,18 @@ tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offse
 
 enum { OPREG = 0x4fb, OPASSIGN = 0x510, OPCVT = 0x514, OPSHR = 0x537 };
 
+// Fields read through accessors with an assertion: the original loads each into a register where it is used.
+static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 static __forceinline bool IsInstr(Tuple *t) { return (t->flags & 1) != 0; }
+// The mask stays in a local: the original keeps it with an `and`.
+static __forceinline int IsSymLeaf(Tuple *t)
+{
+    int mask = (1 << t->get_kind()) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 static __forceinline ThreadState *State() { ThreadState *state = &tls_8; __assume(state != 0); return state; }
 
 static __forceinline bool IsPowerOfTwo(int size) { return size > 0 && !(size & (size - 1)); }
@@ -141,7 +152,7 @@ static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
 // The vector classes, when they are wider than 16 bytes.
 static __forceinline bool IsWide(unsigned size) { unsigned short n = (unsigned short)size; return n > 0x10; }
 
-// @ 0x10179940 open 82%
+// @ 0x10179940 open 86%
 bool MscAvoidStoreForwardStalls(tagFUNC *func)
 {
     bool changed = false;
@@ -151,14 +162,14 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
     for (Tuple *t = func->body->code->first; t; t = t->next) {
         if (IsInstr(t)) {
             index++;
-            if (t->kind == 0xe)
+            if (KindOf(t) == 0xe)
                 barrier = index;
             Tuple *dst = t->dst;
             if (dst) {
-                if (dst->kind == 2) {
+                if (KindOf(dst) == 2) {
                     dst->sym->lastStore = t;
                     dst->index = index;
-                } else if (dst->kind == 6) {
+                } else if (KindOf(dst) == 6) {
                     tagSYM *pas = ItfSimplePasIndex(dst->pas);
                     if (pas)
                         for (tagSYM *s = pas->equivHead; s; s = s->equivNext)
@@ -166,11 +177,11 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                 }
             }
             for (Tuple *src = t->src; src; src = src->next) {
-                if (src->kind != 2 || src->type.get_class() == 5 || (src->operandFlags & 0x100))
+                if (KindOf(src) != 2 || src->type.get_class() == 5 || (src->operandFlags & 0x100))
                     continue;
                 tagSYM *sym = src->sym;
                 Tuple *use = t;
-                if (t->opcode == OPCVT && ((1 << t->dst->get_kind()) & 6) && t->dst->get_sym()->definition)
+                if (t->opcode == OPCVT && IsSymLeaf(t->dst) && t->dst->get_sym()->definition)
                     use = t->next;
                 if (use->opcode == OPSHR) {
                     if (sym->lastStore && StoreIndex(sym->lastStore) >= barrier)
@@ -298,10 +309,10 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                                                        value->dst->sym));
                 changed = true;
             }
-        } else if (t->kind == 0x17) {
+        } else if (KindOf(t) == 0x17) {
             for (Tuple *reference = t->references; reference; reference = reference->next)
                 reference->sym->lastStore = t;
-        } else if (t->kind == 0x1a) {
+        } else if (KindOf(t) == 0x1a) {
             if (t->label->labelFlags & 4) {
                 barrier = index;
                 MscAvoidBackArcStoreForwardStall(t, index);
