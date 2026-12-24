@@ -106,7 +106,7 @@ struct ThreadState {
 extern __declspec(thread) ThreadState tls_8;
 extern const unsigned long RegAttrib[];
 
-__declspec(noreturn) void assert(const wchar_t *file, int line);
+__declspec(noreturn) void assert(const unsigned short *file, int line);
 char *getmem(unsigned pool, unsigned size);
 tagFUNCLOC *UWGetFuncLoc(Tuple *t);
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *reg, int);
@@ -187,63 +187,68 @@ static __forceinline void makeUnwindOp(tagWRAPRGN *region, int offset, _UNWIND_C
     region->codes = code;
 }
 
-// @ 0x10113ff0 open 89% regalloc: the original was compiled with a profile, for size. With a guessed one (counts entry=100000 fill and a weight for each branch, speed off, frame align on, conv dead=4 for the three UWMakeUnwindOp*, about 20 registers) every instruction is there and 3 differ in a register: in case 0x141 the symbol of the base goes to esi here and to edx in the original, which c2 decides when it assigns scratch registers (c2force: noreg); tried prio, spill and other ways to write the test; block order not searched
+// The cases stand in the order of their rare blocks. A case that fails leaves the switch: with `return 0` in each one, c2
+// gives the symbol of the base in case 0x141 another register.
+// @ 0x10113ff0 open 89% regalloc: the original was compiled with a profile, for size. With a guessed one (counts entry=100000 fill, speed off, frame align on, conv dead=4 for the three UWMakeUnwindOp*, reg t1873, t1880 and s2204 ecx, slot of the high half of bytes -12, codemotion L106#1 on) two differences are left besides the block order. `mov [esi], ebx` stands after `push edi` instead of before it in case 0x29e, which an order line cures (order 12 6 < 15 with the counts measured in the shipped c2.dll). And the constant 1 that is put into ebx in front of the test for 0x81 is used by case 0x13b too in the original, while case 0x29e loads its own; here it is the other way round. Tried: every order of the cases, prio, reg and spill of the constant, every merge site, and exact counts that make each case the common one
 int UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *region, int offset, int early)
 {
     unsigned long frameRegister = func->frame->frameRegister;
 
     switch (t->opcode) {
-    case 0x7e: {                            // mov [frame + n], register
-        if (!isRegister(t->dst) || !(RegAttrib[t->dst->reg->number] & 1))
-            return 0;
-        if (t->src->kind != 6 || KindOf(BaseOf(t->src)) != 1 || !isRegisterSymbol(RegOf(BaseOf(t->src))))
-            return 0;
-        if (RegOf(BaseOf(t->src))->number != frameRegister && RegOf(BaseOf(t->src))->number != REG_AX &&
-            RegOf(BaseOf(t->src))->number != REG_R10 && RegOf(BaseOf(t->src))->number != REG_R11 &&
-            RegOf(BaseOf(t->src))->number != REG_SP)
-            return 0;
-        int displacement = t->src->displacement;
-        if (RegOf(BaseOf(t->src))->number == REG_AX || RegOf(BaseOf(t->src))->number == REG_R10 ||
-            RegOf(BaseOf(t->src))->number == REG_R11) {
-            displacement += func->outgoingSize + func->localSize;
-            if (!region->hasAlloc && (func->localSize || func->outgoingSize) && !early) {
-                region->early[region->earlyCount] = t;
-                region->earlyCount++;
-                return 0;
+    default: {
+        unsigned count = region->earlyCount;
+        for (unsigned i = 0; i < count; i++) {
+            for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
+                if (leaf->kind == 1 && leaf->reg->number == region->early[i]->dst->reg->number)
+                    assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\unwindmd.c", 0x7ba);
             }
-        } else if (RegOf(BaseOf(t->src))->number == REG_SP) {
-            if (early) {
-                displacement += func->outgoingSize + func->localSize;
-            } else if (!region->hasAlloc && (func->localSize || func->outgoingSize)) {
-                region->early[region->earlyCount] = t;
-                region->earlyCount++;
-                return 0;
-            }
-        } else if (region->frameOffset) {
-            displacement += region->frameOffset * 16;
         }
-        UWGetFuncLoc(t)->flags |= 0x10;
-        int scale = 8;
-        if (displacement < 0x80000)
-            makeOpShort(region, offset, UWOP_SAVE_NONVOL, (unsigned char)t->dst->reg->index,
-                                displacement / scale);
-        else
-            makeOpLong(region, offset, UWOP_SAVE_NONVOL_FAR, (unsigned char)t->dst->reg->index,
-                               displacement);
-        if (!(func->flags & 0x80000))
-            UWAddSaveItem(region->codes, MscGetCorrespondingXMMRegister(t->dst->reg, 0)->number);
+        break;
+    }
+    case 0x29e: {                           // sub sp, n
+        if (!isRegister(t->dst) || t->dst->reg->number != REG_SP || region->hasAlloc)
+            break;
+        region->hasAlloc = 1;
+        Tuple *size;
+        if (KindOf(NextOf(t->dst)) == 7) {
+            size = NextOf(t->dst);
+        } else {
+            // The size was put into ax before: look for that instruction.
+            Tuple *def = t->prev;
+            while (def) {
+                if (def->opcode == 0x13b && KindOf(def->src) == 1) {
+                    ThreadState *state = &tls_8;
+                    __assume(state != 0);
+                    if (Tuple::FindDstRegInterf(def, &state->registers[REG_AX].sym))
+                        break;
+                }
+                def = def->prev;
+            }
+            size = def->dst;
+        }
+        __int64 bytes = size->value;
+        if (bytes <= 0x80) {
+            makeUnwindOp(region, offset, UWOP_ALLOC_SMALL, (unsigned char)((bytes - 8) / 8));
+        } else if (bytes < 0x80000) {
+            makeOpShort(region, offset, UWOP_ALLOC_LARGE, 0, (unsigned)(bytes / 8));
+        } else {
+            makeOpLong(region, offset, UWOP_ALLOC_LARGE, 1, (unsigned)bytes);
+        }
+        for (int i = 0; i < region->earlyCount; i++)
+            UWInsertUnwindOpcode(func, region->early[i], region, offset, 1);
+        region->earlyCount = 0;
         return 1;
     }
 
     case 0x141: {                           // movaps [frame + n], register
         if (!isRegister(t->dst) || !(RegAttrib[t->dst->reg->number] & 1))
-            return 0;
+            break;
         Tuple *to = t->src;
         if (to->kind != 6 || !isRegister(to->base))
-            return 0;
+            break;
         unsigned long base = to->base->reg->number;
         if (base != frameRegister && base != REG_AX && base != REG_R11 && base != REG_R10 && base != REG_SP)
-            return 0;
+            break;
         int displacement = to->displacement;
         if (base == REG_AX || base == REG_R11 || base == REG_R10) {
             displacement += func->outgoingSize + func->localSize;
@@ -266,6 +271,35 @@ int UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *region, int offset
         return 1;
     }
 
+    case 0x13b:                             // mov frame register, sp
+        if (!isRegister(t->src) || !isRegister(t->dst) || t->dst->reg->number != REG_SP ||
+            t->src->reg->number != frameRegister)
+            break;
+        makeOp(region, offset, UWOP_SET_FPREG, 0);
+        region->frameOffset = 0;
+        region->frameRegister = (unsigned char)t->src->reg->index;
+        return 1;
+
+    case 0x114: {                           // lea frame register, [sp + n]
+        if (!isRegister(t->src) || t->src->reg->number != frameRegister)
+            break;
+        Tuple *from = t->dst;
+        if (!isRegister(from->base))
+            break;
+        unsigned long base = from->base->reg->number;
+        if (base != REG_SP && base != REG_AX && base != REG_R10 && base != REG_R11)
+            break;
+        int displacement = from->displacement;
+        if (base == REG_AX || base == REG_R10 || base == REG_R11)
+            displacement += func->outgoingSize + func->localSize;
+        int scale = 16;
+        displacement /= scale;
+        makeOp(region, offset, UWOP_SET_FPREG, (unsigned char)displacement);
+        region->frameOffset = (unsigned char)displacement;
+        region->frameRegister = (unsigned char)(frameRegister - 1);
+        return 1;
+    }
+
     case 0x81:                              // push
         if (isRegister(t->dst) && (RegAttrib[t->dst->reg->number] & 1)) {
             region->hasPush = 1;
@@ -278,80 +312,47 @@ int UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *region, int offset
         makeOp(region, offset, UWOP_ALLOC_SMALL, 0);
         return 1;
 
-    case 0x114: {                           // lea frame register, [sp + n]
-        if (!isRegister(t->src) || t->src->reg->number != frameRegister)
-            return 0;
-        Tuple *from = t->dst;
-        if (!isRegister(from->base))
-            return 0;
-        unsigned long base = from->base->reg->number;
-        if (base != REG_SP && base != REG_AX && base != REG_R10 && base != REG_R11)
-            return 0;
-        int displacement = from->displacement;
-        if (base == REG_AX || base == REG_R10 || base == REG_R11)
+    case 0x7e: {                            // mov [frame + n], register
+        if (!isRegister(t->dst) || !(RegAttrib[t->dst->reg->number] & 1))
+            break;
+        if (t->src->kind != 6 || KindOf(BaseOf(t->src)) != 1 || !isRegisterSymbol(RegOf(BaseOf(t->src))))
+            break;
+        if (RegOf(BaseOf(t->src))->number != frameRegister && RegOf(BaseOf(t->src))->number != REG_AX &&
+            RegOf(BaseOf(t->src))->number != REG_R10 && RegOf(BaseOf(t->src))->number != REG_R11 &&
+            RegOf(BaseOf(t->src))->number != REG_SP)
+            break;
+        int displacement = t->src->displacement;
+        if (RegOf(BaseOf(t->src))->number == REG_AX || RegOf(BaseOf(t->src))->number == REG_R10 ||
+            RegOf(BaseOf(t->src))->number == REG_R11) {
             displacement += func->outgoingSize + func->localSize;
-        int scale = 16;
-        displacement /= scale;
-        makeOp(region, offset, UWOP_SET_FPREG, (unsigned char)displacement);
-        region->frameOffset = (unsigned char)displacement;
-        region->frameRegister = (unsigned char)(frameRegister - 1);
-        return 1;
-    }
-
-    case 0x13b:                             // mov frame register, sp
-        if (!isRegister(t->src) || !isRegister(t->dst) || t->dst->reg->number != REG_SP ||
-            t->src->reg->number != frameRegister)
-            return 0;
-        makeOp(region, offset, UWOP_SET_FPREG, 0);
-        region->frameOffset = 0;
-        region->frameRegister = (unsigned char)t->src->reg->index;
-        return 1;
-
-    case 0x29e: {                           // sub sp, n
-        if (!isRegister(t->dst) || t->dst->reg->number != REG_SP || region->hasAlloc)
-            return 0;
-        region->hasAlloc = 1;
-        Tuple *size;
-        if (KindOf(NextOf(t->dst)) == 7) {
-            size = NextOf(t->dst);
-        } else {
-            // The size was put into ax before: look for that instruction.
-            Tuple *def = t->prev;
-            while (def) {
-                if (def->opcode == 0x13b && KindOf(def->src) == 1) {
-                    ThreadState *state = &tls_8;
-                    __assume(state != 0);
-                    if (Tuple::FindDstRegInterf(def, &state->registers[REG_AX].sym))
-                        break;
-                }
-                def = def->prev;
+            if (!region->hasAlloc && (func->localSize || func->outgoingSize) && !early) {
+                region->early[region->earlyCount] = t;
+                region->earlyCount++;
+                break;
             }
-            size = def->dst;
+        } else if (RegOf(BaseOf(t->src))->number == REG_SP) {
+            if (early) {
+                displacement += func->outgoingSize + func->localSize;
+            } else if (!region->hasAlloc && (func->localSize || func->outgoingSize)) {
+                region->early[region->earlyCount] = t;
+                region->earlyCount++;
+                break;
+            }
+        } else if (region->frameOffset) {
+            displacement += region->frameOffset * 16;
         }
-        __int64 bytes = size->value;
-        if (bytes > 0x80) {
-            if (bytes < 0x80000)
-                makeOpShort(region, offset, UWOP_ALLOC_LARGE, 0, (unsigned)(bytes / 8));
-            else
-                makeOpLong(region, offset, UWOP_ALLOC_LARGE, 1, (unsigned)bytes);
-        } else {
-            makeUnwindOp(region, offset, UWOP_ALLOC_SMALL, (unsigned char)((bytes - 8) / 8));
-        }
-        for (int i = 0; i < region->earlyCount; i++)
-            UWInsertUnwindOpcode(func, region->early[i], region, offset, 1);
-        region->earlyCount = 0;
+        UWGetFuncLoc(t)->flags |= 0x10;
+        int scale = 8;
+        if (displacement < 0x80000)
+            makeOpShort(region, offset, UWOP_SAVE_NONVOL, (unsigned char)t->dst->reg->index,
+                                displacement / scale);
+        else
+            makeOpLong(region, offset, UWOP_SAVE_NONVOL_FAR, (unsigned char)t->dst->reg->index,
+                               displacement);
+        if (!(func->flags & 0x80000))
+            UWAddSaveItem(region->codes, MscGetCorrespondingXMMRegister(t->dst->reg, 0)->number);
         return 1;
     }
-
-    default: {
-        unsigned count = region->earlyCount;
-        for (unsigned i = 0; i < count; i++) {
-            for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
-                if (leaf->kind == 1 && leaf->reg->number == region->early[i]->dst->reg->number)
-                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\unwindmd.c", 0x7ba);
-            }
-        }
-        return 0;
     }
-    }
+    return 0;
 }
