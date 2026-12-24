@@ -15,4 +15,3 @@
 101ea8f0  open  91% regalloc: the original keeps t, the last block and the end of the body in memory inside the loops and gives ebx to the last tuple of the block (ours gives ebx to the last block and spills p and ins); after the loops it reads the tail and the first marker again where ours keeps them over the calls
 101eabe0  open  99% schedule: the copy of the first statement into ebx comes two instructions later in the original, which saves it from eax
 101eae00  open  95% other: with frame align pad 5 lines differ: after the first match the original loads sub2 into eax ahead of the branch both ways use it on, and pushes eax; here each way pushes it from memory. A named copy (one, or one per way) does not give it
-101eb130  open  98% schedule: the stores of *ppSym2 and of the lower bound come after the next loads in the original; no setting or swap moves them

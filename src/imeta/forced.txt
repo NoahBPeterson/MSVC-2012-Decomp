@@ -82,6 +82,7 @@ imeta/imeta.cpp  ?IMetaEncodeToken@@YIXPAUtagCORSIGBUILDER@@I@Z  101ef420  frame
 imeta/imeta.cpp  ?IMetaEncodeULong@@YIXPAUtagCORSIGBUILDER@@K@Z  101ef450  frame align pad
 imeta/enumerate.cpp  ?IMetaEnumerateDefdMethods@@YIXPAUtagCILMETASCOPE@@KH@Z  101ef480  conv ?IMetaGetDefdFuncSyms@@YIXPAUtagCILMETASCOPE@@KH@Z dead=2; frame align pad
 imeta/exe_read_init.cpp  ?IMetaExeReadInit@@YIXPAUtagCILMETASCOPE@@PAGPAXK@Z  101ef650  0,1,2,3,4,5,6,7,8,9; frame align pad
+imeta/debug.cpp  ?IMetaExtractDebugInfo@@YIXPAUtagCILMETASCOPE@@KPAPAUCOMLINEINFO@@PAIPAPAPADIH@Z  101ef710  frame align pad; reg _method$1 ecx; reg t542 edx
 imeta/method_info.cpp  ?IMetaGetDefdFuncSyms@@YIXPAUtagCILMETASCOPE@@KH@Z  101f0000  frame align pad
 imeta/imetagetfieldrva.cpp  ?IMetaGetFieldRVA@@YIKPAUtagCILMETASCOPE@@K@Z  101f01e0  0,4,5,7,8,6,2,3,1
 imeta/method_info.cpp  ?IMetaGetMethodInfo@@YIPADPAUtagCILMETASCOPE@@KPAI1PAPAUtagCORSIG@@1PAPADH@Z  101f08c0  0,1,2,3,4,5,6,13,7,8,9,10,11,12; frame align on

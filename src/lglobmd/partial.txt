@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10199530  -  14% partial: the source-sibling walk and only one switch arm are written; the rest of the opcode dispatch (type-size math, LgoGetDstHighDead calls, TLS table) and the profile block order are not read yet

@@ -178,6 +178,7 @@ class Code:
         if not todo:
             return 0, 0
         seen, lo, hi, tables, ends = set(), min(todo), min(todo), [], {}
+        limit, numbers = 0, []               # the last `cmp reg, N`; the tables of case numbers (N + 1 bytes)
         while todo:
             a = todo.pop()
             while a not in seen and im._where(a):
@@ -187,6 +188,12 @@ class Code:
                     break
                 lo, hi = min(lo, a), max(hi, a + i.size)
                 ends[a] = a + i.size
+                if i.mnemonic == "cmp" and re.fullmatch(r"e\w\w, (0x[0-9a-f]+|\d+)", i.op_str):
+                    limit = int(i.op_str.split()[1], 0)
+                if i.mnemonic == "movzx" and "byte ptr" in i.op_str:
+                    k = bisect.bisect_left(im.rel, a)                 # the case numbers in front of a jump table
+                    if k < len(im.rel) and im.rel[k] < a + i.size:
+                        numbers.append((struct.unpack_from("<I", im.mem, im.rel[k] - im.base)[0], limit + 1))
                 if i.mnemonic == "ret" or i.mnemonic == "int3":
                     break
                 if i.mnemonic == "jmp" or i.mnemonic.startswith("j"):
@@ -225,6 +232,9 @@ class Code:
                 a += i.size
         if tables and hi == max(ends.values()):       # code before a table was read on into it (a nop behind a call that does not return)
             hi = max([e for a, e in ends.items() if not any(p <= a < q for p, q in tables)] + [q for _, q in tables])
+        for first, n in sorted(numbers):
+            if first == hi:                                    # it stands right behind its jump table
+                hi += n
         return lo, hi
 
     @property

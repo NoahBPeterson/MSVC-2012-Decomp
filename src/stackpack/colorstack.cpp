@@ -7,14 +7,18 @@ struct tagSYMBOL {
     char field_0[0x18];
     int offset, size;
     unsigned flags;
+    char field_24[0x1b];
+    unsigned char storage;
+    char field_40[0x28];
+    int field_68;
 };
 
 struct tagSYM {
     unsigned type;
     tagSYMBOL *symbol;
     unsigned char kind, flags, flagsA, field_b;
-    tagSYM *equiv;
-    char field_10[0x14];
+    tagSYM *equiv, *nextEquiv;
+    char field_14[0x10];
     int size;
     int field_28;
     int offset;
@@ -111,6 +115,8 @@ protected:
     void ColorStackElements(tagFUNC *, tagBV *);
 };
 
+tagSYM *SSGetBESym(tagSYMBOL *);
+
 static __forceinline bool CheckBuffers()
 {
     return ((tls_0.module->flags & 1) && tls_0.func->field_68) || (tls_0.func->flagsE4 & 1);
@@ -143,7 +149,21 @@ __declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *local)
     return local->size > 4;
 }
 
-// @ 0x10052ec0 open 95% layout: the original places the new-color path first and drops the unused this at both StkGSBufferLevel calls
+// As in stackpack/allocation.cpp. The linked compiler sees that it does not
+// read this, so its callers do not load ecx.
+__declspec(noinline) unsigned char StackPack::StkGSBufferLevel(tagSYMBOL *sym)
+{
+    if ((sym->storage & 0x20) && (sym->flags & 0x4000000) && sym->size > 4)
+        return sym->field_68 <= 2 ? (unsigned char)5 : (unsigned char)4;
+    if (!(sym->flags & 0x4000000))
+        return 1;
+    for (tagSYM *p = SSGetBESym(sym); p; p = p->nextEquiv)
+        if (p->flagsA & 8)
+            return 2;
+    return 3;
+}
+
+// @ 0x10052ec0 forced 0,1,2,3,7,8,28,29,30,32,36,37,38,42,43,4,6,5,9,11,12,13,14,18,19,21,25,27,39,40,41,33,34,15,16,17,22,23,10,26,20,24,31,35; cse L20#15 off; order 12 2 < 1; order 5 8 < 7; swap 196
 __declspec(noinline) int StackPack::colorElemental(tagSYM *sym, int total, int first)
 {
     int index = sym->index;
@@ -152,11 +172,12 @@ __declspec(noinline) int StackPack::colorElemental(tagSYM *sym, int total, int f
     if (i >= first) {
         int size = sym->size;
         StackColor *color = colors + i;
-        for (;;) {
+        do {
             if (size <= 2 * color->size && !skipLiveness &&
                 !SbvTestBit(color->conflicts, index) &&
                 !SbvAnyCommon(color->members, interference[index])) {
-                SbvSetBit(colors[i].members, index);
+                tagBV *members = colors[i].members;
+                SbvSetBit(members, index);
                 SbvOr(colors[i].conflicts, interference[index]);
                 colors[i].uses += sym->uses;
                 if (sym->size > colors[i].size) {
@@ -170,16 +191,16 @@ __declspec(noinline) int StackPack::colorElemental(tagSYM *sym, int total, int f
                     colors[i].alignment = alignment;
                 return total;
             }
-            if (--i < first)
-                break;
+            --i;
             --color;
-        }
+        } while (i >= first);
     }
 
     colors[colorCount].conflicts = NewSet();
     colors[colorCount].members = NewSet();
     SbvCopy(colors[colorCount].conflicts, interference[index]);
-    tagSBV *node = SbvGetOrAddNode(colors[colorCount].members, index);
+    tagBV *members = colors[colorCount].members;
+    tagSBV *node = SbvGetOrAddNode(members, index);
     node->bits |= BIT_masks[index & 63];
     colors[colorCount].size = sym->size;
     colors[colorCount].alignment = StackAlignment(sym);
@@ -224,7 +245,8 @@ void StackPack::ColorStackElements(tagFUNC *func, tagBV *)
         colors[colorCount].conflicts = NewSet();
         colors[colorCount].members = NewSet();
         SbvCopy(colors[colorCount].conflicts, interference[index]);
-        tagSBV *node = SbvGetOrAddNode(colors[colorCount].members, index);
+        tagBV *members = colors[colorCount].members;
+    tagSBV *node = SbvGetOrAddNode(members, index);
         node->bits |= BIT_masks[index & 63];
         tagSYMBOL *symbol = sym->symbol;
         colors[colorCount].size = (symbol->size + 3) & ~3;
