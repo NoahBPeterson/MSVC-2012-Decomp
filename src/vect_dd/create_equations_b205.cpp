@@ -157,7 +157,13 @@ static __forceinline bool isIv(Tuple *operand)
 }
 
 // The front end marks the constants of an address: 0x1f the extent of a dimension, 0x1e an offset into a structure.
-static __forceinline bool isExtent(Tuple *t) { return t->kind == KIND_CONST && (t->condition & 0x1f) == 0x1f; }
+// Written as two returns: as one `&&` expression CollectTerms keeps the constant 0x1f in a register.
+static __forceinline bool isExtent(Tuple *t)
+{
+    if (t->kind == KIND_CONST)
+        return (t->condition & 0x1f) == 0x1f;
+    return false;
+}
 
 static __forceinline int baseTypeMask(Tuple *t)
 {
@@ -173,10 +179,10 @@ __forceinline bool DataDependence::CollectTerms(Tuple *t, Coefficient *coeff)
     for (Tuple *s = t->src; s; s = s->next) {
         unsigned char kind = kindOf(s);
         if (kind == KIND_CONST) {
-            if ((s->condition & 0x1f) == 0x1f)
+            if (isExtent(s))
                 continue;
             _ReadWriteBarrier();
-            if (kind == KIND_CONST && (s->condition & 0x1f) == 0x1f)
+            if (isExtent(s))
                 continue;
             if (!DD_CollectConstant(coeff, t, s))
                 return false;
@@ -194,7 +200,7 @@ __forceinline bool DataDependence::CollectTerms(Tuple *t, Coefficient *coeff)
                     return false;
                 second->iv = s;
                 if (negative)
-                    second->ivSign = -1;
+                    coeff->next->ivSign = -1;        // followed again, not through `second`
             }
             continue;
         }
@@ -223,7 +229,7 @@ __forceinline bool DataDependence::CollectTerms(Tuple *t, Coefficient *coeff)
     return true;
 }
 
-// @ 0x1015f940 open 95% regalloc: the opcode and the kinds of the operands are read once into locals, as in the original (93% to 95%). Before that change, counts filled in and 28 forced registers left 85 of 1600 instruction differences, with esi and edi pushed later than here and six stack slots different; that was not measured again. Left in the plain build: the constant 0x1f is kept in a register in CollectTerms where the original has immediates, and the block order
+// @ 0x1015f940 open 97% regalloc: the opcode and the kinds of the operands are read once into locals, as in the original (93% to 95%). Before that change, counts filled in and 28 forced registers left 85 of 1600 instruction differences, with esi and edi pushed later than here and six stack slots different; that was not measured again. 95% to 97%: isExtent with two returns, used for both tests in CollectTerms (immediates, as in the original), `coeff->next->ivSign` and `sub->number = number`. Left in the plain build: the block order, `and [mem], 0` for `handled` and `coeff`, one stack slot, and register choices
 Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt, tagBLOCK *)
 {
     Tuple *handled = 0;
@@ -234,7 +240,7 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
         return 0;
     Coefficient *coeff = 0;
     Subscript *sub = DD_CreateNPushSubscript(stmt);
-    sub->number = 1;
+    sub->number = number;
     if (end->opcode != OPCODE_ADD)
         return 0;
     Tuple *array = 0;
