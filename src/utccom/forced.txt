@@ -23,6 +23,7 @@ utccom/object_dispatch.cpp  ?IObjFileForFile2@XObjHandler6@CC2@@UAGJPAGGKK_KW4__
 utccom/compile_session.cpp  ?IObjFileForFile@XObjHandler6@CC2@@UAGJPAGGKK_KW4__MIDL___MIDL_itf_objint_0000_0000_0002@@PAPAUIObjFile2@@@Z  100f7c80  0,2,3,6,7,8,11,13,18,19,4,5,12/1,9,10,14,15,16,17; conv ?LtcgProcessMSIlExe@@YIPAXPAGKK_KG@Z dead=1,2,4; reg _this$1 ebx
 utccom/resets.cpp  ?Reset@XEnumPublics@CC2@@UAGJXZ  100f81b0  0,2,6,1/3,4,5
 utccom/interface_queries.cpp  ?ExternalQueryInterface@CC2@@QAEHPBU_GUID@@PAPAX@Z  100f8220  0,1,2,3,4,5,6,10/7,8,9
+utccom/link_requests.cpp  ?SymType@XPublicSym@CPublicSym@@UAGJPAW4__MIDL___MIDL_itf_objint_0000_0000_0001@@@Z  101173f0  0,1,2,3,4,5,6,9,21,12,16,17,10,7,8,11,13,14,15/18,19,20; speed off; headmerge L21#1 off
 utccom/enumerators.cpp  ?Next@XEnumPublics@CC2@@UAGJKPAPAUIPublicSym@@PAK@Z  101174d0  0,1,2,3,4,6,8,9,11,15,5,10/7,12,13,14
 utccom/interface_queries.cpp  ?ExternalQueryInterface@CPublicSym@@QAEHPBU_GUID@@PAPAX@Z  10118610  0,3,4,1,5,6,10,2/7,8,9
 utccom/enumerators.cpp  ?GetContribForISec@XCOFFObj@CC2@@UAGJKPAPAUIObjectContrib@@@Z  101196b0  0,2,3,5,7,9,13,4,8/1,6,10,11,12
