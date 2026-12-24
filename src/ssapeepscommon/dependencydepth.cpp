@@ -1,3 +1,4 @@
+// build: ltcg /Ob1
 // How many instructions deep the chain of definitions behind an operand is.
 #include "accessors.h"
 
@@ -14,7 +15,8 @@ public:
     int opcode;             // 0x08
     unsigned char kind;     // 0x0c
     unsigned char flags;    // 0x0d
-    char field_e[0x18 - 0xe];
+    char field_e[0x14 - 0xe];
+    unsigned field_14;
     Tuple *definition;      // 0x18
     unsigned char operandFlags; // 0x1c
     char field_1d[0x28 - 0x1d];
@@ -23,13 +25,30 @@ public:
     Tuple *src;             // 0x30
 };
 extern const unsigned long RegAttrib[];
-Tuple *PpSsaFindDef(Tuple *, Tuple **);
+
+// Same PpSsaFindDef as in ssapeepscommon/definitions.cpp, kept visible for LTCG's analysis of the output pointer.
+Tuple *PpSsaFindDef(Tuple *use, Tuple **definition)
+{
+    Tuple *def = use->definition;
+    *definition = def;
+    if (def) {
+        int tag = def->field_14 & 3;
+        __assume(tag <= 3);
+        if ((unsigned char)tag == 2)
+            return def->definition;
+    }
+    return 0;
+}
 
 CHECKED_READ(kind)
 
 static __forceinline int IsIn(Tuple *t, int mask)
 {
-    return (1 << Read_kind(t)) & mask;
+    // Returning the mask on its own path keeps c2's AND for both tests.
+    int bits = (1u << (Read_kind(t) & 31)) & mask;
+    if (!bits)
+        return 0;
+    return bits;
 }
 
 static __forceinline Tuple *FindDef(Tuple *t)
@@ -48,7 +67,7 @@ static __forceinline int IsTracked(Tuple *t)
     return 1;
 }
 
-// @ 0x1007fc20 open 92% regalloc: the zero of `depth` is also the zero `definition` is compared with, so its register is live from there on; the original compares with an immediate and pushes edi only before the loop
+// @ 0x1007fc20 open 94% regalloc: the zero of `depth` is also the zero `definition` is compared with, so its register is live from there on; the original compares with an immediate and pushes edi only before the loop
 int PpSsaDependencyDepth(Tuple *t, int limit)
 {
     if (limit <= 0)

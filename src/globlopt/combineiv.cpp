@@ -1,8 +1,5 @@
 // Combining two induction variables whose difference is a constant.
 #include "tuple.h"
-#include "accessors.h"
-
-CHECKED_READ(flag25)
 
 struct tagLOOP;
 struct tagFUNC;
@@ -31,14 +28,12 @@ struct IVCombineData {
     unsigned char field_18;
 };
 
-// @ 0x10159d70 open 93% regalloc: with frame align pad only the two flags differ: the original keeps them in dl and al and pushes the whole registers, this build spills one and widens the other; the scratch loop is also in another place
+// @ 0x10159d70 forced 0,3,4,5,6,9,2,7,8,10,1; frame align pad; counts entry=1000 bi@49.0=0:0:0 fill; speed off; reg t241 edx
 bool __fastcall LoptCombineInductionVariablesConstantDiff(tagLOOP *loop, tagFUNC *func,
     IVCombineData &a, IVCombineData &b, bool flag)
 {
-    IVTuple *at = a.tuple;
-    bool fa = at->flag25 == 0x10;
-    bool fb = Read_flag25(b.tuple) == 0x10;
-    Tuple *diff = LoptDiffToConst(b.tuple->field_30, at->field_30, fb, fa);
+    Tuple *diff = LoptDiffToConst(b.tuple->field_30, a.tuple->field_30,
+                                  b.tuple->flag25 == 0x10, a.tuple->flag25 == 0x10);
     if (!diff || b.isLiveOut || b.field_10)
         return false;
     IVTuple *replaced = b.tuple;
@@ -47,11 +42,10 @@ bool __fastcall LoptCombineInductionVariablesConstantDiff(tagLOOP *loop, tagFUNC
     LoptReplaceInductionVariable(loop, (Tuple *)replaced, (Tuple *)a.tuple,
                                  diff, &a.useCount);
     b.field_18 = 1;
-    if (!flag) {
-        Tuple *candidate = (Tuple *)a.tuple;
-        do
+    if (flag) {
+        LoptAddScratch((Tuple *)a.tuple);
+        while (Tuple *candidate = LoptGetCandidate())
             LoptAddScratch(candidate);
-        while ((candidate = LoptGetCandidate()) != 0);
     }
     return true;
 }

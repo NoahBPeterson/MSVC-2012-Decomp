@@ -1,118 +1,213 @@
-// @ 0x100fc9a0 open 73% frame: the original reserves 0x1c where this build reserves 0x18; the worklist loop is rotated here (the original tests list::empty() at the top) and the original's pop uses list<Tuple*>::erase with the pool-7 list, while this draft models the front item as an 8-byte WorkItem. The later passes (vftable candidate loop, UniqueizeVirtualCallees loop) are present but their register/section layout differs.
-#include <list>
+// build: ltcg /Ob1 /EHs-c-
+// @ 0x100fc9a0 forced 0,1,2,10,3,4,11,12,13,14,15,20,21,22,23,28,25,26,27,29,24,5,6,7,9,8,16,17,18,19; counts entry=1000 bi@29.0=0:0:0 bi@133.0=0:0:0 fill; speed off; reg _callee$1#1 ecx; reg t390 eax
+// ECGBuildExtendedCallGraph (ecg.obj): starts from a list of entry points and adds the functions they can reach, over
+// direct calls, virtual calls and the virtual functions of the classes whose constructors are reached.
 #include "pool.h"
 
+struct tagBV {
+    void *head;
+    signed char pool;
+};
 struct tagCALLGRAPHNODE;
-struct tagBV;
-struct tagSYMBOL;
-struct tagSYMLIST {
-    tagSYMLIST *next;          // 0x00
-    tagSYMBOL *sym;            // 0x04
-};
 struct tagSYMBOL {
-    unsigned field_0;          // 0x00
-    tagSYMBOL *field_4;        // 0x04
-    unsigned short field_8;    // 0x08
-    char field_a[2];
-    tagSYMBOL *field_c;        // 0x0c
-    char field_10[0x14];
-    tagSYMBOL *field_24;       // 0x24
-    char field_28[0x30];
-    void *field_58;            // 0x58
+    char field_0[0x50];
+    unsigned char functionKind;     // +0x50
+    char field_51[7];
+    tagCALLGRAPHNODE *node;         // +0x58
 };
-struct WorkItem {
-    tagSYMBOL *sym;            // 0x00
-    tagSYMBOL *sym2;           // 0x04
+struct tagSYMLIST {
+    tagSYMLIST *next;
+    tagSYMBOL *sym;
 };
-typedef std::list<WorkItem, UTCPoolAllocator<41, WorkItem> > WorkList;
-enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
+// A virtual call whose target waits for the constructor of its class to be reached.
+struct VirtualCall {
+    tagCALLGRAPHNODE *caller;
+    tagSYMBOL *target;
+    unsigned short site;
+    VirtualCall *next;
+};
+struct tagRICHTYPE {
+    unsigned long id;
+    char field_4[0x20];
+    VirtualCall *pending;           // +0x24
+};
+
+#pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;    // 0x00
-    tagSYMBOL *field_4;        // 0x04
-    char field_8[0x50];
-    void *field_58;            // 0x58
-    char field_5c[0x34];
-    unsigned field_90;         // 0x90
+    tagCALLGRAPHNODE *next;
+    tagSYMBOL *symbol;
+    char field_8[0x88];
+    unsigned mark : 31;             // +0x90
+    unsigned markFlag : 1;
     char field_94[0x1f];
-    unsigned char field_b3;    // 0xb3
+    unsigned char flags;            // +0xb3
     char field_b4[0x48];
-    unsigned field_fc;         // 0xfc
+    unsigned state;                 // +0xfc: 4, reached; 8, reached only as a constructor
+};
+#pragma pack(pop)
+
+struct WorkItem {
+    tagSYMBOL *sym;
+    int notConstructed;
 };
 
-extern tagCALLGRAPHNODE *CGnodes;
+// The library's list, with the members this function uses. The short ones are inlined in the original, although it was
+// built with a profile; the library's own text does not ask for that.
+namespace std {
+struct _Iterator_base0 {};
+template <class T> struct _List_simple_types;
+template <class Types> class _List_val;
+template <class T> struct ListNode {
+    ListNode *next, *prev;
+    T value;
+};
+template <class Val, class Base = _Iterator_base0> class _List_unchecked_const_iterator {
+public:
+    void *node;
+    __forceinline _List_unchecked_const_iterator(void *n) : node(n) {}
+};
+template <class Val> class _List_const_iterator : public _List_unchecked_const_iterator<Val> {
+public:
+    __forceinline _List_const_iterator(void *n) : _List_unchecked_const_iterator<Val>(n) {}
+};
+template <class Val> class _List_iterator : public _List_const_iterator<Val> {
+public:
+    __forceinline _List_iterator(void *n) : _List_const_iterator<Val>(n) {}
+};
+template <class T, class Alloc> class list {
+public:
+    typedef _List_val<_List_simple_types<T> > Val;
+    typedef _List_iterator<Val> iterator;
+    typedef _List_const_iterator<Val> const_iterator;
+    typedef _List_unchecked_const_iterator<Val> _Unchecked_const_iterator;
 
-template<int Pool, class T, class Alloc> T *Allocate(Alloc &&a);
-tagBV *__fastcall BvAllocPbv(unsigned bits);
-unsigned char __fastcall SbvTestAndSetBit(tagBV *, unsigned);
-void __fastcall freemem(tagMEMPOOL pool);
-void __fastcall ECGAddToWorkList(WorkList &, tagSYMBOL *, tagCALLGRAPHNODE *);
-void __fastcall ECGProcessDirectCalls(tagCALLGRAPHNODE *, WorkList &);
-void __fastcall ECGBuildVirtualCalleeMap(tagCALLGRAPHNODE *, WorkList &, int *);
-int __fastcall IsConstructor(tagSYMBOL *);
-tagSYMBOL *__fastcall ClassOf(tagSYMBOL *);
-tagCALLGRAPHNODE *__fastcall ECGGetFunctionSymbolNode(tagSYMBOL *);
-void __fastcall ECGAddTemporaryVirtualCallee(tagCALLGRAPHNODE *, tagCALLGRAPHNODE *, tagSYMBOL *, unsigned short);
-void __fastcall ECGAddUnknownVirtualCallee(tagCALLGRAPHNODE *, unsigned short);
-int __fastcall ECGIsBaseClassConstructorVftableCandidate(tagSYMBOL *, tagBV *);
-void __fastcall ECGUpdateConstructorVftableCallTargets(tagCALLGRAPHNODE *, int);
-void __fastcall ECGUniqueizeVirtualCallees(tagCALLGRAPHNODE *);
-void __fastcall ECGInvasionAnalysisPartOne();
+    ListNode<T> *head;
+    unsigned size;
 
-void __fastcall ECGBuildExtendedCallGraph(tagSYMLIST *list)
-{
-    tagBV *bv = BvAllocPbv(41);
-    *(unsigned char *)((char *)bv + 4) = 41;
-    WorkList *worklist = Allocate<41, WorkList>(0);
-    int field8 = 0;
-
-    for (tagCALLGRAPHNODE *n = CGnodes; n; n = n->next) {
-        n->field_fc &= ~0xc;
-        n->field_90 &= 0x80000000;
+    __declspec(noinline) bool empty() const { return size == 0; }
+    // With this body the link knows that the call does not keep the address of its result.
+    __declspec(noinline) iterator erase(const_iterator where)
+    {
+        ListNode<T> *n = (ListNode<T> *)where.node;
+        ListNode<T> *next = n->next;
+        n->prev->next = next;
+        next->prev = n->prev;
+        --size;
+        return iterator(next);
     }
-    for (tagSYMLIST *s = list; s; s = s->next)
-        ECGAddToWorkList(*worklist, s->sym, 0);
+    template <class V> void _Insert(_Unchecked_const_iterator, V &&);
+    __forceinline iterator begin() { return iterator(head->next); }
+    __forceinline T &front() { return head->next->value; }
+    __forceinline void pop_front() { erase(begin()); }
+    __forceinline void push_back(T &&value) { _Insert(_Unchecked_const_iterator(head), static_cast<T &&>(value)); }
+};
+}
+typedef std::list<WorkItem, UTCPoolAllocator<41, WorkItem> > WorkList;
+
+enum tagMEMPOOL { GraphPool = 8, WorkPool = 41, CalleePool = 42 };
+
+class ValidateNoWorkerWrite;
+template <class T, class V> class AccessControlled {
+public:
+    T value;
+    __forceinline operator T() const { return value; }
+};
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
+
+template <int Pool, class T> T *Allocate();
+tagBV *BvAllocPbv(tagMEMPOOL pool);
+unsigned char SbvTestAndSetBit(tagBV *, unsigned long);
+void SbvFree(tagBV *);
+void freemem(tagMEMPOOL pool);
+void ECGAddToWorkList(WorkList &, tagSYMBOL *, int);
+void ECGProcessDirectCalls(tagCALLGRAPHNODE *, WorkList &);
+void ECGBuildVirtualCalleeMap(tagCALLGRAPHNODE *, WorkList &, tagBV *, VirtualCall *&);
+tagRICHTYPE *ClassOf(tagSYMBOL *);
+tagCALLGRAPHNODE *ECGGetFunctionSymbolNode(tagSYMBOL *);
+void ECGAddTemporaryVirtualCallee(tagCALLGRAPHNODE *, tagCALLGRAPHNODE *, tagSYMBOL *, unsigned short);
+void ECGAddUnknownVirtualCallee(tagCALLGRAPHNODE *, unsigned short);
+tagRICHTYPE *ECGIsBaseClassConstructorVftableCandidate(tagSYMBOL *, tagBV *);
+void ECGUpdateConstructorVftableCallTargets(tagCALLGRAPHNODE *, tagRICHTYPE *);
+void ECGUniqueizeVirtualCallees(tagCALLGRAPHNODE *);
+void ECGInvasionAnalysisPartOne();
+
+// Defined here so that the link knows that the call keeps edx.
+__declspec(noinline) int IsConstructor(tagSYMBOL *function)
+{
+    return (function->functionKind & 0x7f) == 1;
+}
+
+void ECGBuildExtendedCallGraph(tagSYMLIST *entryPoints)
+{
+    tagBV *constructed = BvAllocPbv(WorkPool);
+    constructed->pool = WorkPool;
+    WorkList *worklist = Allocate<41, WorkList>();
+    VirtualCall *freeCalls = 0;
+
+    for (tagCALLGRAPHNODE *node = CGnodes; node; node = node->next) {
+        node->state &= ~0xc;
+        node->mark = 0;
+    }
+    for (; entryPoints; entryPoints = entryPoints->next)
+        ECGAddToWorkList(*worklist, entryPoints->sym, 0);
 
     while (!worklist->empty()) {
         WorkItem item = worklist->front();
         worklist->pop_front();
-        tagSYMBOL *sym = item.sym;
-        tagCALLGRAPHNODE *node = (tagCALLGRAPHNODE *)sym->field_58;
-        if (node->field_fc & 0xc)
+        tagCALLGRAPHNODE *node = item.sym->node;
+        if (!item.notConstructed && IsConstructor(item.sym)) {
+            tagRICHTYPE *type = ClassOf(item.sym);
+            if (!SbvTestAndSetBit(constructed, ClassOf(item.sym)->id)) {
+                VirtualCall *last = 0;
+                for (VirtualCall *call = type->pending; call; call = call->next) {
+                    last = call;
+                    tagCALLGRAPHNODE *callee = ECGGetFunctionSymbolNode(call->target);
+                    if (callee) {
+                        ECGAddTemporaryVirtualCallee(call->caller, callee, call->target, call->site);
+                        if (!(callee->state & 0xc)) {
+                            WorkItem next;
+                            next.sym = callee->symbol;
+                            next.notConstructed = 0;
+                            worklist->push_back(static_cast<WorkItem &&>(next));
+                        }
+                    } else {
+                        ECGAddUnknownVirtualCallee(call->caller, call->site);
+                    }
+                }
+                if (last) {
+                    last->next = freeCalls;
+                    VirtualCall *first = type->pending;
+                    type->pending = 0;
+                    freeCalls = first;
+                }
+            }
+        }
+        if (node->state & 0xc)
             continue;
-        node->field_fc = (node->field_fc & ~8) | 4;
-        if (node->field_b3 & 8)
+        node->state = (node->state & ~8) | 4;
+        if (node->flags & 8)
             continue;
         ECGProcessDirectCalls(node, *worklist);
-        ECGBuildVirtualCalleeMap(node, *worklist, &field8);
-        freemem((tagMEMPOOL)8);
-        if (!sym)
-            continue;
-        if (!IsConstructor(sym)) {
-            ECGAddUnknownVirtualCallee(node, sym->field_8);
-            continue;
-        }
-        tagSYMBOL *cls = ClassOf(sym);
-        if (SbvTestAndSetBit(bv, cls->field_0))
-            continue;
-        for (tagSYMBOL *m = cls->field_24; m; m = m->field_c) {
-            tagCALLGRAPHNODE *fn = ECGGetFunctionSymbolNode(m->field_4);
-            if (!fn)
-                continue;
-            ECGAddTemporaryVirtualCallee((tagCALLGRAPHNODE *)m->field_0, fn, m->field_4, m->field_8);
-            if (!(fn->field_fc & 0xc))
-                break;
+        ECGBuildVirtualCalleeMap(node, *worklist, constructed, freeCalls);
+        freemem(GraphPool);
+    }
+
+    freemem(GraphPool);
+    freemem(CalleePool);
+    for (tagCALLGRAPHNODE *node = CGnodes; node; node = node->next) {
+        tagRICHTYPE *type = ECGIsBaseClassConstructorVftableCandidate(node->symbol, constructed);
+        if (type) {
+            ECGUpdateConstructorVftableCallTargets(node, type);
+            freemem(GraphPool);
         }
     }
-    freemem((tagMEMPOOL)41);
-    for (tagCALLGRAPHNODE *n = CGnodes; n; n = n->next) {
-        int r = ECGIsBaseClassConstructorVftableCandidate(n->field_4, bv);
-        if (r)
-            ECGUpdateConstructorVftableCallTargets(n, r);
+    SbvFree(constructed);
+    for (tagCALLGRAPHNODE *node = CGnodes; node; node = node->next) {
+        ECGUniqueizeVirtualCallees(node);
+        freemem(GraphPool);
     }
-    freemem((tagMEMPOOL)8);
-    for (tagCALLGRAPHNODE *n = CGnodes; n; n = n->next)
-        ECGUniqueizeVirtualCallees(n);
-    freemem((tagMEMPOOL)42);
+    freemem(WorkPool);
     ECGInvasionAnalysisPartOne();
+    freemem(GraphPool);
 }

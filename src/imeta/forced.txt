@@ -7,24 +7,32 @@ imeta/token_kinds.cpp  ?IMetaIsMethodToken@@YIHPAUtagCILMETASCOPE@@K@Z  100ee010
 imeta/type_signature.cpp  ?IMetaGetTypeSig@@YIKPBEKPAPAUtagCORSIG@@H@Z  100ee080  0,2,3,5/1,4; prio total first; reg total ebx; reg t190 edx; reg t191 ecx; reg t192 ecx; reg pinSize ecx; speed off
 imeta/modifier_scan.cpp  ?IMetaFindPinnedInSigModifier@@YIHPBEKPAPBEPAK@Z  100ee120  0,1,7,11,12,19,6,13,18,8,17/9,15,14,16,2,3,4,10,5; speed off; counts entry=1000 bi@5.0=0:0:0 fill
 imeta/global_field.cpp  ?IMetaMakeGlobal@@YIKPAUtagCILMETASCOPE@@PBDPAEHH@Z  100ee810  0,1,2,5,6,7,9,8/3,4
+imeta/sig_info_b18.cpp  ?IMetaGetSigInfo@@YIKPAUtagCILMETASCOPE@@PBEKPAI2PAPAUtagCORSIG@@2PAH4H4@Z  100ee8b0  0,1,3,4,5,10,21,22,23,24,25,26,27,28,29,30,32,35,6,7,8,31,33/2,34,9,11,12,15,16,19,13,14,17,18,20; shrinkwrap off; reg _total$1 esi; reg _remaining$1 edi; reg _count$1 ebx; reg _sig$1 ebx; reg _hasThis$1 eax; reg _type$1 edi; prio _count$1 first
+imeta/subq_100eeaa0.cpp  ?IMetaSkipSubSignature@@YIKPBEK@Z  100eeaa0  0,1,34,35,38,2,3,4,5,6,7,8,9,21,31,30,25,32,33~,36/10,11,12,13,14,15,16,17,18,19,37,20,22,23,24,26,27,28,29
 imeta/peek.cpp  ?IMetaPeekElementType@@YI?AW4CorElementType@@PBEKPAK@Z  100eeba0  0,2/1; reg total edi
 imeta/modifier_scan.cpp  ?IMetaSkipSigModifier@@YIKPBEK@Z  100eecb0  0,5,6,7,11,8,10/1,4,2,9,3
 imeta/compressed.cpp  ?CorSigUncompressData@@YIKPBEPAK@Z  100eed20  0,2,3,1
 imeta/compressed.cpp  ?CorSigUncompressData@@YIJPBEKPAK1@Z  100eed50  0,1,7,2,3/4,5,6
 imeta/compressed.cpp  ?CorSigCompressData@@YIKKPAX@Z  100eedb0  0,1/2,3,5,6,4,7,8
+imeta/subq_100eedf0.cpp  ?IMetaConvertCorElemType@@YIHPAUtagCILMETASCOPE@@PBEKPAI2PAH@Z  100eedf0  0,1,2,26,28,20,19,25,10,11,8/3,4,6,7,5,9,12,13,17,14,15,16,18,22,23,21,24,27; reg _used$1 edx; reg t247 ecx; reg t149 ecx; reg t150 ecx
 imeta/queries.cpp  ?IMetaIsPtrOrByRef@@YIHPAUtagCORSIG@@@Z  100eefb0  swap 3
 imeta/members.cpp  ?IMetaEmitSig@@YIIPAUtagCILMETASCOPE@@PAEI@Z  100f1980  0,2/1
 imeta/imeta.cpp  ?IMetaWrite@@YIXPAUtagCILMETASCOPE@@@Z  100f1fa0  0,1,3,5,7,2,4/6
+imeta/savant_b191.cpp  @DbgInitModuleDebugInfo@4  100ff920  0,2,5,8,11,14,1,6,7/3,4,9,10,12,13; frame align pad; conv ?db_envblock@DebugSSymbols@DebugInfoClasses@@QAEXPAUtagMOD@@@Z dead=1
 imeta/imported_scopes.cpp  ?IMetaGetImportedMetaData@@YIXXZ  1013c090  0,1,6,7,2,5,3,4,8,9,10,11
+imeta/subq_1013c0f0.cpp  ?IMetaOpenImportedScope@@YIXPAUtagASSEMBLYLIST@@PAG@Z  1013c0f0  0,1,3,5,7,8,18,19,21,23,28,30,31,39,40,32,33,34,35,37,38,2,22,29,6,20,36/4,9,10,11,12,13,14,15,16,17,24,25,26,27; frame align pad; conv ?IMetaGetStrongAssemblyName@@YIPAGPAUtagCILMETASCOPE@@IH@Z dead=2
 imeta/isstaticfield.cpp  ?IMetaIsStaticField@@YIHPAUtagCILMETASCOPE@@I@Z  1013c3c0  0,2,3,1
 imeta/members.cpp  ?IMetaGetClassFromMember@@YIIPAUtagCILMETASCOPE@@I@Z  1013c480  0,3,4,1,2
 imeta/scope_names.cpp  sub_1013ca50  1013ca50  0,1,2/3,4,5,6,7
+imeta/set_type_properties_b199.cpp  ?IMetaSetTypeProperties@@YIXPAUtagOONODE@@IPAUtagCILMETASCOPE@@H@Z  1013ca70  0,1,3,172,173,4,5,6,7,8,9,11,13,14,15,16,17,18,20,21,22,23,24,25,26,28,30,31,32,33,34,35,37,39,40,41,42,43,44,46,48,49,50,51,52,53,55,57,58,59,60,61,62,64,66,67,68,69,70,71,73,75,76,77,78,79,80,82,84,85,86,87,88,89,91,93,94,95,96,97,98,100,102,103,104,105,106,107,109,111,112,113,114,115,116,118,120,121,122,123,124,125,127,129,130,131,132,133,134,136,139,140,141,142,143,144,146,148,149,150,151,152,153,155,159,160,161,162,163,164,166,168,169,170,171,137,138,10,19,27,36,45,54,63,72,81,90,99,74,157,158,108,117,126,128,135,145,154,165,29,38,65,92,101,110,119,167,12,47,56,83,147,156/2
 imeta/value_type.cpp  sub_1013d0b0  1013d0b0  0,2,3,4,7,8,9,10,11,12,14,15,16,17,18,19,20,22,23,24,26,27,5,6,13,25,21/1
+imeta/subq_1013d1c0.cpp  ?IMetaResolveTypeRefImport@@YIHPAUtagCILMETASCOPE@@IPAPAGPAPAU1@1PAHPAI@Z  1013d1c0  0,1,2,3,4,15,16,17,5,6,7,8,13,14~/9,10,12,11; frame align pad; conv ?IMetaGetStrongAssemblyName@@YIPAGPAUtagCILMETASCOPE@@IH@Z dead=2
 imeta/type_lookup.cpp  ?IMetaFindTypeDefByName@@YIIPAUtagCILMETASCOPE@@PBGIPAH@Z  1013d2e0  0,1,2,3,9,4,7,8/5,6; speed off
 imeta/assembly.cpp  ?IMetaFindAssemblyByToken@@YIPAUtagCILMETASCOPE@@I@Z  1013d360  0,3,1,2,5,7,4,6; speed off
 imeta/imported_scopes.cpp  ?IMetaFindAssemblyByName@@YIPAUtagCILMETASCOPE@@PBGI@Z  1013d3b0  0,3,4,5,6,7,9,10,11,1,2,12,14,15,13,8; speed off
 imeta/hex_digits.cpp  sub_1013d6d0  1013d6d0  0,1,2,4,5,7,8,3,6
 imeta/weak_name.cpp  ?IMetaFindAssemblyByWeakName@@YIPAUtagCILMETASCOPE@@PAGI@Z  1013d730  0,1,2,7,8,3,4,5,6,10,11/9; shrinkwrap off
+imeta/subq_1013dbe0.cpp  ?StrongNameTokenFromPublicKey@LegacyActivationShim@@YIHPAEKPAPAEPAK@Z  1013dbe0  0,1,2,8/3,4,5,6,7
 imeta/clr_hosts.cpp  ?GetCLRStrongName@Util@LegacyActivationShim@@YIJPAPAUICLRStrongName@@@Z  1013dc50  0,1,2,3,4,6,7,5
 imeta/holders.cpp  ?Lock@ZeroInitGlobalSpinLock@Util@LegacyActivationShim@@CIXAAPAV123@@Z  1013dd00  0,2,3,1
 imeta/activation_libraries.cpp  ?IMetaLoadALink@@YIXXZ  1013dd20  0,3,6,8,1,5,4,2,7; shrinkwrap off
@@ -36,6 +44,7 @@ imeta/getruntimeinfo.cpp  ?GetRuntimeInfo@Util@LegacyActivationShim@@YIJPAPAURun
 imeta/holders.cpp  ?Assign@?$ZeroInitGlobalHolder@PAURuntimeInfo@Util@LegacyActivationShim@@$1??$DoNothingHelper@PAURuntimeInfo@Util@LegacyActivationShim@@@23@YIXAAPAU123@@Z$1??$ReleaseHelper@PAURuntimeInfo@Util@LegacyActivationShim@@@23@YIX0@Z@Util@LegacyActivationShim@@QAEXABQAURuntimeInfo@23@@Z  1013e2c0  0,2/1
 imeta/holders.cpp  ?Release@?$Holder@PAUICLRMetaHost@@$1??$DoNothingHelper@PAUICLRMetaHost@@@Util@LegacyActivationShim@@YIXAAPAU1@@Z$1??$ReleaseHelper@PAUICLRMetaHost@@@23@YIX0@Z@Util@LegacyActivationShim@@QAEXXZ  1013e3e0  0,1,3,4,2
 imeta/holders.cpp  ?Assign@?$ZeroInitGlobalHolder@PAUICLRMetaHost@@$1??$DoNothingHelper@PAUICLRMetaHost@@@Util@LegacyActivationShim@@YIXAAPAU1@@Z$1??$ReleaseHelper@PAUICLRMetaHost@@@23@YIX0@Z@Util@LegacyActivationShim@@QAEXABQAUICLRMetaHost@@@Z  1013e410  0,2/1
+imeta/subq_1013e440.cpp  ?GetCLRRuntimeInfoHelper@Util@LegacyActivationShim@@YIJPAPAUICLRRuntimeInfo@@PBGPAUIStream@@PAGPAK34@Z  1013e440  0,1,14,16,17/2,3,4,5,6,8,9,10,11,12,7,13,15; reg _policy$1 ecx; reg _policy$2 ecx
 imeta/clr_hosts.cpp  ?CallCLRCreateInstance@Util@LegacyActivationShim@@YIJABU_GUID@@0PAPAX@Z  1013e5b0  0,1,2,5/3,4
 imeta/getmscoree.cpp  ?GetMSCOREE@Util@LegacyActivationShim@@YIJPAPAUHINSTANCE__@@@Z  1013e5f0  0,1,4,5,6,7,8/2,3; conv ?Assign@?$ZeroInitGlobalHolder@PAUHINSTANCE__@@$1??$DoNothingHelper@PAUHINSTANCE__@@@Util@LegacyActivationShim@@YIXAAPAU1@@Z$1?FreeLibraryHelper@23@YIX0@Z@Util@LegacyActivationShim@@QAEXABQAUHINSTANCE__@@@Z dead=0,1
 imeta/holders.cpp  ?Release@?$Holder@PAUHINSTANCE__@@$1??$DoNothingHelper@PAUHINSTANCE__@@@Util@LegacyActivationShim@@YIXAAPAU1@@Z$1?FreeLibraryHelper@23@YIX0@Z@Util@LegacyActivationShim@@QAEXXZ  1013e680  0,1,3,4,2
@@ -71,6 +80,7 @@ imeta/imetagetfieldrva.cpp  ?IMetaGetFieldRVA@@YIKPAUtagCILMETASCOPE@@K@Z  101f0
 imeta/method_info.cpp  ?IMetaGetMethodInfo@@YIPADPAUtagCILMETASCOPE@@KPAI1PAPAUtagCORSIG@@1PAPADH@Z  101f08c0  0,1,2,3,4,5,6,13,7,8,9,10,11,12; frame align on
 imeta/member_queries.cpp  ?IMetaGetMethodType@@YIDPAUtagCILMETASCOPE@@K@Z  101f0a20  0,1,2,3,4,5,6,7,8,20,9,10,11,12,13,14,15,16,17,18,19
 imeta/names.cpp  ?IMetaGetName@@YIPADPAUtagCILMETASCOPE@@KPAPAD@Z  101f0b60  0,1,2,3,4,5,6,33,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32; frame align on
+imeta/security_attribute.cpp  ?IMetaHasSecurityCustomAttribute@@YIHPAUtagCILMETASCOPE@@IH@Z  101f1560  0,1,2,3,4,5,6,12,13,7,8,9,10,11,14,15,16,17,19,20,21,18
 imeta/imeta.cpp  ?IMetaIsByRefOrPinned@@YIHPAUtagCORSIG@@@Z  101f16c0  swap 4
 imeta/local_names.cpp  sub_101f1990  101f1990  frame align pad
 imeta/subq_101f1f70.cpp  ?_Tidy@?$deque@IV?$allocator@I@std@@@std@@IAEXXZ  101f1f70  0,1,6,2,4,5,10,3,7,8,9; counts entry=1000 bi@5.0=0:0:0 fill; speed off

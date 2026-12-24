@@ -1,9 +1,12 @@
 // build: ltcg
 // Turn an immediate operand into a reference to a global register (globregs.obj).
 #include "accessors.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 CHECKED_READ(kind)
 CHECKED_READ(immediate)
+CHECKED_READ(value)
 
 struct tagSYM;
 enum tagMEMPOOL { DEFAULT_POOL = 0 };
@@ -69,10 +72,26 @@ struct tagIMMEDHASH {
     char pad_8[0x20];
 };
 
-extern __declspec(thread) tagIMMEDHASH *tls_dfa0[64];
-extern __declspec(thread) tagSYM tls_df34;    // dummy register
+struct ThreadState {
+    char field_80[0xdf34 - 0x80];
+    tagSYM dummyReg;                         // 0xdf34
+    char field_df98[8];
+    tagIMMEDHASH *immedHash[64];             // 0xdfa0
+};
+extern __declspec(thread) ThreadState tls_80;
 
-unsigned GrgImmedTupleHash(Tuple *, tagSYM *);
+// Stands in for the real one (grgimmedtuplehash.cpp): the link sees that its second argument is unused.
+__declspec(noinline) unsigned GrgImmedTupleHash(Tuple *t, tagSYM *)
+{
+    unsigned v = 0;
+    if (t) {
+        if (t->get_kind() == 1 && t->sym->value)
+            t = t->sym->value;
+        if (t->get_kind() == 7) v = (unsigned)t->immediate;
+        else v = t->sym->alignment;
+    }
+    return v & 0x3f;
+}
 tagIMMEDHASH *GrgAddToImmedHashTable(tagSYM *, unsigned);
 tagSYM *GrgNewGlobreg(tagSYM *);
 unsigned char MscRestrictAlign(TupleType, unsigned char);
@@ -86,16 +105,26 @@ static __forceinline unsigned char EncodeAlignment(unsigned bytes)
     return (unsigned char)log + 1;
 }
 
-// @ 0x10188c00 open 96% regalloc: the lookup keeps the chain in edi and the value in edx, opposite to the original. The hash call also sets a spare argument and the fallback alignment loop stays hot.
+// The original writes an integer's payload back to where it was read from. The barrier keeps that store.
+static __forceinline void RefreshImmediate(Tuple *t)
+{
+    if (Read_kind(t) == 7) {
+        __int64 v = Read_immediate(t);
+        _ReadWriteBarrier();
+        t->immediate = v;
+    }
+}
+
+// @ 0x10188c00 forced 0,1,2,3,4,5,7,10,11,23,15,16,17,18,19,22,8,9,6,12,13,14,20/21; reg _info$1 edx; reg t486 ecx; reg t485 eax; order 5 5 < 2 < 3 < 6 < 4
 Tuple *GrgRewriteImmedAsReg(Tuple *instr, Tuple *src, unsigned long *count)
 {
     unsigned hash = GrgImmedTupleHash(src, 0);
     tagIMMEDHASH *entry;
     tagSYM *sym;
     Tuple *value;
-    entry = tls_dfa0[hash];
-    unsigned char kind = Read_kind(src);
+    entry = tls_80.immedHash[hash];
     for (; entry; entry = entry->next) {
+        unsigned char kind = Read_kind(src);
         sym = entry->sym;
         value = sym->value;
         if (Read_kind(value) != kind)
@@ -115,9 +144,8 @@ Tuple *GrgRewriteImmedAsReg(Tuple *instr, Tuple *src, unsigned long *count)
         sym->flags |= 0x10;
         if (sym->type.size() < src->type.size()) {
             // A matching integer already has the same 64-bit payload.
-            if (Read_kind(value) == 7) {
-                value->immediate = Read_immediate(src);
-            }
+            Tuple *t = Read_value(sym);
+            RefreshImmediate(t);
             sym->type = src->type;
         }
     } else {
@@ -127,19 +155,19 @@ Tuple *GrgRewriteImmedAsReg(Tuple *instr, Tuple *src, unsigned long *count)
         sym->value = Tuple::Copy(src, DEFAULT_POOL);
         sym->base = sym;
         sym->size = 8;
-        sym->info = (ImmedInfo *)getmem(15, sizeof(ImmedInfo));
+        ImmedInfo *info = (ImmedInfo *)getmem(15, sizeof(ImmedInfo));
         unsigned long index = *count;
-        sym->info->index = index;
-        *count = index + 1;
+        sym->info = info;
+        sym->info->index = index++;
+        *count = index;
         GrgAddToImmedHashTable(sym, hash);
         sym->info->globreg = GrgNewGlobreg(sym);
         // Reading the size in the condition preserves the separate mask test.
-        unsigned size = sym->type.size();
-        unsigned char align = sym->type.size() ? EncodeAlignment(size * 2 - 1) : EncodeAlignment(8);
+        unsigned char align = sym->type.size() ? EncodeAlignment(sym->type.size() * 2 - 1) : EncodeAlignment(8);
         sym->alignment = MscRestrictAlign(sym->type, align);
     }
 
-    Tuple *reg = Tuple::MakeReg(0x4fb, src->type, sym, &tls_df34);
+    Tuple *reg = Tuple::MakeReg(0x4fb, src->type, sym, &tls_80.dummyReg);
     Tuple *replacement = Tuple::ReplaceAndUnlinkSrc(instr, src, reg);
     Tuple::Free(src);
     return replacement;

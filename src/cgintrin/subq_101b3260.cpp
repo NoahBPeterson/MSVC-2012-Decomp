@@ -1,117 +1,64 @@
-// @ 0x101b3260 open 61% regalloc: hot-path call sequence reconstructed from the listing (MakeTmpVar, MakeUnary 0x13b, MakeIndir 0x4fe, LoForceOprToType, MakeBinary, Volatilize, MakeTmpReg + MakeUnary 0x278 tail, MakeSymSet/AppendSrc/AppendDst/MakePhysReg 0x161 epilogue); prologue frame still differs (original `and esp,-8; sub esp,0x34`, ours `sub esp,0x1c`), registers differ throughout, and the 64-bit signed-division block (original cold piece at 102d4446) is only approximated
-// CgiBitTest: lowers a bit-test intrinsic into a memory bit test (cgintrin.obj).
-struct tagSYM;
-struct tagBLOCK;
+// The bit test intrinsics: test a bit of a string of bits in memory, and set, clear or flip it (cgintrin.obj).
+#include "expand_memory.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(unsigned b) : bits(b) {}
-    TupleType(const TupleType &o) : bits(o.bits) {}
-};
+#define ABS(x) ((x) >= 0 ? (x) : -(x))
 
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    unsigned char field_e;         // 0x0e
-    unsigned char condition;       // 0x0f
-    TupleType type;                // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    tagBLOCK *block;               // 0x1c
-    unsigned short line;           // 0x20
-    unsigned short field_22;       // 0x22
-    tagSYM *sym;                   // 0x24
-    int field_28;                  // 0x28
-    int field_2c;                  // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    int field_38;                  // 0x38
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    unsigned char field_4a;
-};
-
-struct tagSYM {
-    char pad_00[0x18];
-    Tuple *value;                  // 0x18
-};
-
-typedef void (__fastcall *CgiInsertion)(Tuple *, Tuple *);
-
-void __fastcall sub_10111510(Tuple *, Tuple *);                                                    // Tuple::InsertBefore
-Tuple *__fastcall sub_100cec10(TupleType);                                                         // Tuple::MakeTmpVar
-Tuple *__fastcall sub_100da230(unsigned long, TupleType, Tuple *, Tuple *, CgiInsertion, Tuple *);  // Tuple::MakeUnary
-Tuple *__fastcall sub_100643e0(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char); // Tuple::MakeIndir
-Tuple *__fastcall sub_10153fe0(Tuple *, TupleType, Tuple *);                                       // LoForceOprToType
-Tuple *__fastcall sub_10093630(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, CgiInsertion, Tuple *); // Tuple::MakeBinary
-Tuple *__fastcall sub_10099400(Tuple *, int);                                                       // Tuple::Volatilize
-Tuple *__fastcall sub_100a7260(TupleType);                                                          // Tuple::MakeTmpReg
-Tuple *__fastcall sub_10047d60(unsigned);                                                           // Tuple::MakeSymSet
-Tuple *__fastcall sub_100bebc0(Tuple *, Tuple *);                                                   // Tuple::AppendSrc
-Tuple *__fastcall sub_100bfc70(Tuple *, Tuple *);                                                   // Tuple::AppendDst
-Tuple *__fastcall sub_100ae7a0(TupleType, __int64);                                                 // Tuple::MakeIntConst
-Tuple *__fastcall sub_100b0030(unsigned long, TupleType);                                          // Tuple::MakePhysReg
-unsigned __fastcall sub_10153c00(Tuple *);                                                          // MscGetSrcPasIndex
-
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) char *tls_113f4;
-extern int FWvmSafe;
-extern TupleType g_103fa608;
+// Two makers that expand_memory.h does not have, by their addresses.
+Tuple *sub_100cec10(TupleType);                     // sub_100cec10
+Tuple *sub_100b0030(unsigned long, TupleType);      // sub_100b0030
+Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *where);
 extern TupleType g_103fa5cc;
 
-Tuple *__fastcall CgiBitTest(Tuple *t, unsigned long op, Tuple **const args, TupleType type)
+static __forceinline unsigned SourcePas(Tuple *instr)
 {
-    Tuple *bit = args[1];
+    if (tls_dcf4 && !FWvmSafe.value)
+        return MscGetSrcPasIndex(instr);
+    return 0;
+}
+
+// @ 0x101b3260 forced 0,3,4,14,15,17,18,19,20,24,25,26,28/1,2,5,6,7,8,9,10,11,12,13,16,21,22,23,27; frame align on; cse L11#2 off; cse L11#5 off; cse L11#8 off; cse L11#11 off; cse L11#14 off; reg t477 ecx; reg s712 edx; reg _load$1 eax; reg _base$2#1 edi; reg _base$2#2 eax; reg _value$1#1 eax
+Tuple *CgiBitTest(Tuple *instr, unsigned long opcode, Tuple *args[], TupleType type)
+{
     Tuple *base = args[0];
-    unsigned size = type.bits & 0xfff;
-    __int64 bitpos = *(__int64 *)&base->field_28;
-    unsigned pas = 0;
-
-    if (tls_dcf4 && !FWvmSafe)
-        pas = sub_10153c00(t);
-
-    Tuple *load = sub_100da230(0x13b, type, sub_100cec10(base->type), base, sub_10111510, t);
-    Tuple *leaf;
-    if (bit->kind == 7) {
-        __int64 elemBits = (__int64)size * 8;
-        __int64 elem = bitpos / elemBits;
-        __int64 off = bitpos - elem * elemBits;
-        Tuple *ind = sub_100643e0(0x4fe, type, 0, 0, (Tuple *)(unsigned long)(elem * size), 0, pas, 0xff);
-        leaf = sub_10093630(op, ind->type, ind, ind, sub_100ae7a0(g_103fa5cc, off), sub_10111510, t);
+    Tuple *bit = args[1];
+    unsigned pasIndex = SourcePas(instr);
+    TupleType baseType = base->type;
+    base = Tuple::MakeUnary(0x13b, baseType, sub_100cec10(baseType), base, Tuple::InsertBefore, instr)->dst;
+    Tuple *word, *index;
+    __int64 value;
+    int size;
+    if (bit->kind == 7 && (value = bit->value, size = type.Size(),
+            ABS(value / (__int64)(size * 8) * (__int64)(int)type.Size()) < 0x7fffffff)) {
+        int mask = ~(size - 1);
+        __int64 offset = (value >> 3) & mask;
+        value -= offset << 3;
+        word = Tuple::MakeIndir(0x4fe, type, 0, (long)offset, base, 0, pasIndex, 0xff);
+        index = Tuple::MakeIntConst(g_103fa5cc, value);
     } else {
-        Tuple *ind = sub_100643e0(0x4fe, type, 0, 0, load->dst, 0, pas, 0xff);
-        Tuple *bitop = sub_100da230(0x13b, type, sub_100cec10(type), bit, sub_10111510, t);
-        Tuple *mask = sub_10153fe0(bitop->dst, type, t);
-        if (op == 0x17) {
-            *(unsigned *)&ind->block |= 0x100;
-            leaf = sub_10093630(op, ind->type, ind, ind, mask, sub_10111510, t);
-            if (*(unsigned *)&ind->block & 0x100)
-                leaf = sub_10099400(leaf, 0);
-        } else {
-            leaf = mask;
-        }
-        if (op == 0x16 && !FWvmSafe) {
-            sub_100bebc0(leaf, sub_10047d60(pas));
-            if (op != 0x12)
-                sub_100bfc70(leaf, sub_10047d60(pas));
-        }
-        sub_100bfc70(leaf, sub_100b0030(0x161, g_103fa608));
+        word = Tuple::MakeIndir(0x4fe, type, 0, 0, base, 0, pasIndex, 0xff);
+        Tuple *load = Tuple::MakeUnary(0x13b, type, sub_100cec10(type), bit, Tuple::InsertBefore, instr);
+        index = LoForceOprToType(load->dst, type, instr);
     }
-    if (!tls_dcf4 && t->dst && t->dst->kind != 0xb) {
-        Tuple *cc = sub_100a7260(g_103fa608);
-        cc->sym->value = leaf;
-        cc->field_28 = (int)(tls_113f4 + 0x89e4);
-        Tuple *r = sub_100da230(0x278, t->dst->type, t->dst, cc, sub_10111510, t);
-        sub_100bfc70(leaf, cc);
-        return r;
+    if (opcode == 0x17 || opcode == 0x16)
+        word->memFlags |= 0x100;
+    Tuple *t = Tuple::MakeBinary(opcode, word->type, word, word, index, Tuple::InsertBefore, instr);
+    if (word->memFlags & 0x100)
+        Tuple::Volatilize(t, 0);
+    if (tls_dcf4 && !FWvmSafe.value) {
+        Tuple::AppendSrc(t, Tuple::MakeSymSet(pasIndex));
+        if (opcode != 0x12)
+            Tuple::AppendDst(t, Tuple::MakeSymSet(pasIndex));
     }
-    return leaf;
+    if (instr->dst && !IsKind(instr->dst, 0xb)) {
+        Tuple *flags = Tuple::MakeTmpReg(g_103fa608);
+        flags->reg = tls_113f4 + 0x161;
+        flags->sym->def = t;
+        Tuple *result =
+            Tuple::MakeUnary(0x278, instr->dst->type, instr->dst, flags, Tuple::InsertBefore, instr);
+        Tuple::AppendDst(t, flags);
+        t = result;
+    } else {
+        Tuple::AppendDst(t, sub_100b0030(0x161, g_103fa608));
+    }
+    return t;
 }
