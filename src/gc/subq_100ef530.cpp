@@ -1,68 +1,50 @@
-// @ 0x100ef530 open 51%
-// partial: 2005 chain logic adapted; the 2012 EquivType guard, GCREF marking and the use-chain tail are approximate
-// GCSetGCPtrRefonSDSUChainDownwards from gc.obj: from a marked instruction's destination,
-// mark the symbol and follow its single use downwards. Adapted from the 2005 reference
-// (c2/gc.c:176) to the 2012 offsets read off the disassembly.
-class Tuple;
+// Propagate the GC reference property through single-definition uses.
+#include "tuple.h"
 
-struct SYM {
+struct tagSYM {
     char field_0[8];
-    int kind;                                   // +8, 3 = SK_TMP
-    char field_c[0x12];
-    int def;                                    // +0x18? (compared with 0)
-    char field_1c[0xc];
-    unsigned char fl6;                          // +0xa
+    unsigned char kind, field_9, flags;
+    char field_b[0xd];
+    Tuple *definition;
 };
+extern const TupleType g_103e7364;
 
-class Tuple {
-public:
-    char field_0[0xc];
-    int kind;                                   // +0xc
-    char field_10[0x14];
-    SYM *sym;                                   // +0x24
-    int field_28;                               // +0x28
-    char field_2c[8];
-    Tuple *dst;                                 // +0x34
-};
-
-extern int g_103e7364;
-int EquivType(void *, int *);
-Tuple *TupFindUseSym(Tuple *, SYM *, Tuple **);
-
-int __fastcall GCSetGCPtrRefonSDSUChainDownwards(Tuple *t)
+// @ 0x100ef530 open 92% regalloc: ebx holds the destination instead of esi and the first set_isGcPtrRef stays hot
+int GCSetGCPtrRefonSDSUChainDownwards(Tuple *t)
 {
-    int kind;
-    SYM *s;
-    int n = 0;
-    Tuple *dst;
-
-    if ((dst = t->dst) == 0)
+    int changed = 0;
+    Tuple *dst = t->dst;
+    if (!dst)
         return 0;
-    kind = dst->kind;
-    if (kind == 1 && dst->sym->kind == 3 && dst->sym->def != 0) {
-        Tuple *u;
-        Tuple *use;
-
-        s = dst->sym;
-        if (EquivType((char *)dst + 0x10, &g_103e7364))
+    if (dst->kind == KIND_REG && dst->reg && dst->sym->kind == 3 && dst->sym->definition) {
+        if (TupleType::EquivType(dst->type, g_103e7364))
             return 0;
-        if (!(s->fl6 & 0x40)) {
-            s->fl6 |= 0x40;
-            n = 1;
+        if (!(dst->sym->flags & 0x40)) {
+            dst->sym->flags |= 0x40;
+            changed = 1;
         }
-        u = TupFindUseSym(t, s, &use);
-        if (!(u->field_0[0] & 0x40)) {
-            u->field_0[0] |= 0x40;
-            n = 1;
+        if (!(t->flags & 0x80)) {
+            t->set_isGcPtrRef(1);
+            changed = 1;
         }
-        if (GCSetGCPtrRefonSDSUChainDownwards(u) || n)
-            n = 1;
-    } else if (kind == 4) {
-        s = dst->sym;
-        if (!(s->fl6 & 0x40)) {
-            s->fl6 |= 0x40;
-            n = 1;
+        Tuple *use = Tuple::FindUse(t, &t);
+        if (use->opcode == 0x50d || use->opcode == 0x510 ||
+            use->opcode == 0x512 || use->opcode == 0x513) {
+            if (use->src->kind != 6 && use->src->kind != 5) {
+                if (!(use->flags & 0x80)) {
+                    use->set_isGcPtrRef(1);
+                    changed = 1;
+                }
+                if (GCSetGCPtrRefonSDSUChainDownwards(use) || changed)
+                    changed = 1;
+            }
+        }
+    } else if ((((1u << (dst->kind & 31)) & 6) && dst->sym->kind == 3 && !dst->sym->definition) ||
+               dst->kind == 2) {
+        if (!(dst->sym->flags & 0x40)) {
+            dst->sym->flags |= 0x40;
+            changed = 1;
         }
     }
-    return n;
+    return changed;
 }

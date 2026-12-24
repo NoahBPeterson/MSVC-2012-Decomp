@@ -1,5 +1,17 @@
 // build: ltcg
 // Replace region definitions and uses with their lifetime's memory operand.
+#include "accessors.h"
+CHECKED_READ(defs)
+CHECKED_READ(dst)
+CHECKED_READ(kind)
+CHECKED_READ(memLeaf)
+CHECKED_READ(next)
+CHECKED_READ(offset)
+CHECKED_READ(size)
+CHECKED_READ(src)
+CHECKED_READ(sym)
+CHECKED_READ(type)
+CHECKED_READ(uses)
 
 enum tagMEMPOOL { MP_0 = 0 };
 
@@ -8,7 +20,7 @@ public:
     unsigned bits;
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     static bool EquivType(const TupleType &, const TupleType &);
-    TupleType(const TupleType &o) : bits(o.bits) {}
+    __forceinline TupleType(const TupleType &o) : bits(o.bits) {}
 };
 
 struct tagSYM {
@@ -114,59 +126,63 @@ __declspec(noinline) unsigned char Tuple::get_kind()
     return kind;
 }
 
-// @ 0x101a5750 open 87% layout: definition and use loop order, TLS base registers and cold destination fixup differ
+// The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
+// (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
+static __forceinline TlsState *State()
+{
+    TlsState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
+static __forceinline unsigned char KindOf(Tuple *tuple) { return tuple->kind; }
+
+// @ 0x101a5750 forced 0,1,5,6,7,8,18,19,2,3,4,9,10,11,12,13,14,15,16,17~,20,21,22,23,24,25,26,27,28/29,30,31; speed off; counts entry=10000000 fill @71=2750000 @72=2250000 @143=7648 @144=4992352 L31#2=1603136/11376978 L33#2=11357700/19278 L33#1=22715/11334985 L42#1=19913947/28164 @141=4992352 @142=14977054 L19#1=4500000/0 @41=4950000 @42=14850000 @13=2750000 @14=5497250000
 void __fastcall NColDoReplaceWithMem(tagNCOLREGION *region, tagSYM *sym, tagNCOLLIFETIME *life)
 {
-    Tuple *mem = life->memLeaf;
+    Tuple *mem = Read_memLeaf(life);
     if (!mem) {
-        for (NCOLUSE *d = region->defs; d; d = d->next) {
-            TlsState *tls = &tls_0.state;
-            __assume(tls != 0);
-            Tuple *t = tls->tups[d->position];
-            Tuple::ChangeToSym(NColFindAppearOnList(t->dst, sym));
+        for (NCOLUSE *d = Read_defs(region); d; d = d->next) {
+            Tuple *t = State()->tups[d->position];
+            Tuple::ChangeToSym(NColFindAppearOnList(Read_dst(t), sym));
             life->flags |= 8;
         }
-        for (NCOLUSE *u = region->uses; u; u = u->next) {
-            TlsState *tls = &tls_0.state;
-            __assume(tls != 0);
-            Tuple *t = tls->tups[u->position];
-            Tuple::ChangeToSym(NColFindAppearOnList(t->src, sym));
+        for (NCOLUSE *u = Read_uses(region); u; u = Read_next(u)) {
+            Tuple *t = State()->tups[u->position];
+            Tuple::ChangeToSym(NColFindAppearOnList(Read_src(t), sym));
         }
     } else {
-        for (NCOLUSE *d = region->defs; d; d = d->next) {
-            TlsState *tls = &tls_0.state;
-            __assume(tls != 0);
-            Tuple *t = tls->tups[d->position];
-            Tuple *appear = NColFindAppearOnList(t->dst, sym);
-            tagSYM *old = appear->sym;
+        for (NCOLUSE *d = Read_defs(region); d; d = Read_next(d)) {
+            Tuple *t = State()->tups[d->position];
+            Tuple *appear = NColFindAppearOnList(Read_dst(t), sym);
+            tagSYM *old = Read_sym(appear);
             Tuple *repl = Tuple::ReplaceDstMemOpt(t, appear, Tuple::Copy(mem, MP_0));
             if (old != sym) {
-                repl->type = old->type;
-                if (mem->kind == 2)
-                    repl->sym = SymMakeEquiv(mem->sym, old->type, old->size, old->offset);
+                repl->type = Read_type(old);
+                if (KindOf(mem) == 2)
+                    repl->sym = SymMakeEquiv(Read_sym(mem), old->type, Read_size(old), old->offset);
                 else
-                    repl->memDisp += old->offset;
+                    repl->memDisp += Read_offset(old);
             }
             life->flags |= 8;
         }
-        for (NCOLUSE *u = region->uses; u; u = u->next) {
+        for (NCOLUSE *u = Read_uses(region); u; u = Read_next(u)) {
             unsigned point = u->position;
-            TlsState *tls = &tls_0.state;
-            __assume(tls != 0);
-            Tuple *t = tls->tups[point];
-            if (MscIsTupCopy(t, 0) && t->src->kind == 1 &&
-                (t->dst->kind == 2 || t->dst->kind == 6) && !Tuple::CmpLeafs(t->dst, mem)) {
-                NColTupRemove(t, point, 0);
-                continue;
+            Tuple *t = State()->tups[point];
+            if (MscIsTupCopy(t, 0) && Read_kind(Read_src(t)) == 1) {
+                unsigned char kind = KindOf(t->dst);
+                if ((kind == 2 || kind == 6) && !Tuple::CmpLeafs(t->dst, mem)) {
+                    NColTupRemove(t, point, 0);
+                    continue;
+                }
             }
 
-            Tuple *appear = NColFindAppearOnList(t->src, sym);
+            Tuple *appear = NColFindAppearOnList(Read_src(t), sym);
             tagSYM *old = appear->sym;
             Tuple *repl = Tuple::ReplaceSrcMemOpt(t, appear, Tuple::Copy(mem, MP_0));
             if (old != sym) {
                 repl->type = old->type;
                 if (mem->get_kind() == 2)
-                    repl->sym = SymMakeEquiv(mem->sym, old->type, old->size, old->offset);
+                    repl->sym = SymMakeEquiv(mem->sym, old->type, old->size, Read_offset(old));
                 else
                     repl->memDisp += old->offset;
             }

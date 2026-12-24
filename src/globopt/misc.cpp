@@ -129,51 +129,59 @@ bool __fastcall GoptIsCompromisedExpression(Tuple *t)
 }
 
 // Build the conservative set of expressions reaching the end of a loop.
-// @ 0x101564e0 open 75% other: the build assigns the loop's bit sets to different registers and merges the allocation blocks
+// @ 0x101564e0 open 92% other: the build rotates the block and sparse-word tests, uses a different kind register and omits four bytes of stack padding
 void __fastcall GoptBuildConservativeReaching(tagLOOP *loop)
 {
-    struct Loop { char pad[0x14]; tagBLOCK *blocks; tagBLOCK *end; };
+    struct Block {
+        Block *next;
+        char field_4[0x18];
+        Tuple *first, *end;
+        char field_24[0x44];
+        tagBV *reaching;
+    };
+    struct Loop { char field_0[0x14]; Block *first, *last; };
+
     Loop *l = (Loop *)loop;
-    tagBLOCK *blk = l->blocks;
-    for (;;) {
-        blk = *(tagBLOCK **)blk;
-        if (blk == l->end)
+    for (Block *b = l->first; ; b = b->next) {
+        if (b == l->last->next)
             return;
-        Tuple *instr = (Tuple *)((char *)blk + 0x1c);
-        Tuple *end = (Tuple *)((char *)blk + 0x20);
-        for (Tuple *t = instr->next; t != end; t = t->next) {
-            if (!(Read_flags(t) & 1))
+        for (Tuple *t = b->first->next; t != b->end; t = t->next) {
+            if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
-            tagSYM *sym = (tagSYM *)t->field_24;
+            Tuple *dst = t->dst;
+            if (!dst || Read_kind(dst) != 2)
+                continue;
+            if (!((1u << Read_kind(dst)) & 6) || !dst->sym->field_1c)
+                continue;
+            tagSYM *sym = t->indirectSym;
             if (!sym)
-                continue;
-            if (Read_field_a(sym) != 2)
-                continue;
-            tagSYM *base = (tagSYM *)sym->field_24;
-            if (!base || *(int *)((char *)base + 0x1c) == 0)
-                continue;
-            void *set = *(void **)((char *)t + 0x2c);
-            if (set)
-                break;
-            unsigned bit = Read_field_20(base);
+                sym = (tagSYM *)Read_field_24(dst);
+
+            unsigned bit = sym->field_20;
+            tagBV *set = l->last->reaching;
             unsigned chunk = bit & ~63u;
-            tagBV *cur = (tagBV *)((char *)loop + 0x18);
-            tagSBV *node = cur->head;
-            if (node) {
-                while (node->firstBit < chunk)
-                    node = node->next;
-                if (node && node->firstBit == chunk) {
-                    node->low |= (unsigned)BIT_masks[bit & 63];
-                    node->high |= (unsigned)g_100013b4[bit & 63];
+            // Walk links so a missing word can be inserted before the first greater one.
+            tagSBV **slot = &set->head;
+            tagSBV *node;
+            for (;;) {
+                node = *slot;
+                if (node) {
+                    if (node->firstBit < chunk) {
+                        slot = &node->next;
+                        continue;
+                    }
+                    if (node->firstBit == chunk)
+                        break;
                 }
-            } else {
-                node = SbvAlloc(cur);
+                node = SbvAlloc(set);
                 node->firstBit = chunk;
-                node->next = cur->head;
-                node->low |= (unsigned)BIT_masks[bit & 63];
-                node->high |= (unsigned)g_100013b4[bit & 63];
-                cur->head = node;
+                node->next = *slot;
+                *slot = node;
+                break;
             }
+
+            node->low |= (unsigned)BIT_masks[bit & 63];
+            node->high |= (unsigned)g_100013b4[bit & 63];
         }
     }
 }
