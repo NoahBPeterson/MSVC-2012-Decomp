@@ -10,4 +10,4 @@
 10182590  open  87% regalloc: the original keeps align in BL and volat in EDI across the size loop, while ours spills align and hoists the constants 8/4 into EDI; the profile also moves most of the 0x577 struct-copy case to the cold area
 10183250  layout  -
 101b36f0  open  layout: most of the body lives in the cold area; the compiler must place those blocks
-101b41a0  open  59% other: a 415-byte profile-driven function with two BV liveness passes and a cold area; not reduced to source
+101b41a0  open  92% layout: all forwarding and overlap checks lie in the cold section

@@ -1,72 +1,99 @@
-// Trying to replace a multi-byte copy propagation by an equivalent-symbol store.
-#include "tuple.h"
-#include "accessors.h"
-
-CHECKED_READ(kind)
-CHECKED_READ(flags)
-CHECKED_READ(field_28)
-
+// Forward the destination of a symbol copy to the preceding definition.
 struct tagBV;
-struct tagSYM {
-    char pad_0[0xc];
-    void *field_c;
-    char pad_10[0x14];
-    void *field_24;
-    void *field_28;
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
+extern __declspec(thread) int tls_dcf4;
+
+class TupleType {
+public:
+    unsigned bits;
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned BaseType() const { return (bits >> 12) & 31; }
 };
-extern int FWvmSafe;
-extern __declspec(thread) int tls_0[];
-extern int tls_index;
-extern int g_dcec;
 
-void __fastcall SbvSetBit(tagBV *bv, int bit);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, unsigned type, unsigned low, unsigned size);
-Tuple *__fastcall UnlinkDst(Tuple *t, Tuple *dst);
-void __fastcall ReplaceDstMemOpt(Tuple *t, Tuple *dst, Tuple *value);
-void __fastcall Remove(Tuple *t);
+struct tagSYM {
+    TupleType type;
+    char field_4[5];
+    unsigned char flags;
+    char field_a[2];
+    tagSYM *root;
+    tagSYM *next;
+    char field_14[12];
+    unsigned long number;
+    long size;
+    long offset;
+};
 
-// @ 0x101b41a0 open 59% other: a 415-byte profile-driven function with two BV liveness passes and a cold area; not reduced to source
-int __fastcall WvmTryMBCopyProp(Tuple *t, tagBV *bv, int flag)
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind, flags;
+    char field_e[2];
+    TupleType type;
+    int field_14;
+    Tuple *prev;
+    unsigned operandFlags;
+    int field_20;
+    tagSYM *sym;
+    char field_28[8];
+    Tuple *src;
+    Tuple *dst;
+
+    static Tuple *UnlinkDst(Tuple *, Tuple *);
+    static Tuple *ReplaceDstMemOpt(Tuple *, Tuple *, Tuple *);
+    static void Remove(Tuple *, int);
+};
+
+void SbvSetBit(tagBV *, unsigned long);
+tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
+
+// @ 0x101b41a0 open 92% layout: all forwarding and overlap checks lie in the cold section
+int WvmTryMBCopyProp(Tuple *t, tagBV *bv, int pass)
 {
-    (void)flag;
-    int *state = (int *)((char *)*(char **)(*(char **)tls_index + 0x2c) + 0xdcec);
-    if (!*state)
-        return 0;
-    if (FWvmSafe)
-        return 0;
     Tuple *src = t->src;
     Tuple *dst = t->dst;
-    if (Read_kind(src) != 2 || Read_kind(dst) != 2)
+    if (!tls_dcf4 || FWvmSafe.value || src->kind != 2 || dst->kind != 2)
         return 0;
-    Tuple *prev = (Tuple *)t->prev;
-    tagSYM *dstSym = (tagSYM *)dst->sym;
-    if (!(Read_flags(prev) & 1))
+
+    Tuple *prev = t->prev;
+    tagSYM *to = dst->sym;
+    tagSYM *from = src->sym;
+    if (!(prev->flags & 1) || !prev->dst || prev->dst->kind != 2)
         return 0;
-    Tuple *other = prev->dst;
-    if (!other || Read_kind(other) != 2)
+    tagSYM *def = prev->dst->sym;
+    TupleType type = def->type;
+    if (type.BaseType() == 6 || type.BaseType() == 7)
         return 0;
-    tagSYM *otherSym = (tagSYM *)other->sym;
-    if (((otherSym->field_c && ((unsigned)otherSym >> 12) & 0x1f) == 6))
+    long size = def->size;
+    if (size != from->size || to->size != size ||
+        from->root != def->root || from->offset != def->offset)
         return 0;
-    if ((((unsigned)otherSym >> 12) & 0x1f) == 7)
+    if ((src->operandFlags & 0x100) || !(src->operandFlags & 0x4000))
         return 0;
-    if (otherSym->field_24 != dstSym->field_24 || dstSym->field_24 != ((tagSYM *)src->sym)->field_24)
-        return 0;
-    if (otherSym->field_c != ((tagSYM *)src->sym)->field_c ||
-        Read_field_28(otherSym) != ((tagSYM *)src->sym)->field_28)
-        return 0;
-    if ((t->block && *(int *)((char *)t->block + 0x1c) & 0x100))
-        return 0;
-    if (!t->block || !(*(int *)((char *)t->block + 0x1c) & 0x4000))
-        return 0;
-    if (otherSym->field_c) {
-        if (((tagSYM *)src->sym)->field_24 == otherSym->field_24) {
-            if (!((tagSYM *)src->sym)->field_c)
-                return 0;
-            if (!(*(unsigned char *)((char *)src + 9) & 2)) {
-                SbvSetBit(bv, *(int *)((char *)((tagSYM *)src->sym)->field_c + 0x20));
-            }
+
+    // In the first pass, defer a copy if a differently sized view overlaps it.
+    if (pass == 1) {
+        tagSYM *part = from->root;
+        for (; part; part = part->next) {
+            if ((part == from || (part->offset < from->offset + from->size &&
+                                  from->offset < part->offset + part->size)) &&
+                part->size != from->size)
+                break;
+        }
+        if (part) {
+            if (!(from->flags & 2))
+                SbvSetBit(bv, from->root->number);
+            return 0;
         }
     }
-    return 0;
+
+    dst->sym = SymMakeEquiv(to->root, type, size, to->offset);
+    Tuple::UnlinkDst(t, dst);
+    dst->type = def->type;
+    Tuple::ReplaceDstMemOpt(prev, prev->dst, dst);
+    Tuple::Remove(t, 0);
+    return 1;
 }
