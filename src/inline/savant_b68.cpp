@@ -207,14 +207,16 @@ tagGRAPHNODE *__fastcall GrAllocNode(tagGRAPH *graph);
 int __fastcall EhFirstCatch(Tuple *t);
 void __fastcall PogoFgSplitBlock(tagBLOCK *a, tagBLOCK *b, Tuple *t);
 
-// Is the operand a register or variable (kind 1 or 2)? The mask is kept in a local and
-// returned by value: that is what keeps the original's `and eax, 6`.
+// Is the operand a register or variable (kind 1 or 2)? The mask is changed in place and returned by value: that keeps
+// the original's `and eax, 6`, and a local for it would take a stack slot of its own.
 static __forceinline int MaskKind(const Tuple *t, unsigned mask)
 {
-    int bit = (1 << t->kind) & mask;
-    if (!bit)
+    unsigned char k = t->kind;
+    __assume(t != 0);
+    mask &= 1 << k;
+    if (!mask)
         return 0;
-    return bit;
+    return mask;
 }
 
 static __forceinline int IsValue(const Tuple *t)
@@ -289,7 +291,7 @@ static __forceinline int KilledAsTree(Tuple *definition, Tuple *end)
     return TreeKilledBetween(definition, definition, end);
 }
 
-// @ 0x100b9e10 open 94% regalloc: head and last start at 0 only in the arm without field_4; the original keeps func, param and arg in memory with a frame of 0x18, ours has 0x1c, one slot more; with `reg _def$1 ebx`, `reg _n$1 edi`, `reg _param$1 esi`, `reg _head$1#3 ecx`, `spill _last$1` and seven more forced 37 differences are left (43 before the change), mostly slot numbers, block order and the first arm's copy, which we keep in edi
+// @ 0x100b9e10 forced 0,2,3,54,55,66,67,69,70,71,73,74,75,4,5,6,8,11,15,16,17,20,21,22,24,25,26,27,28,29,30,31,32,53,56,57,58,59,60,61,62,72,33,48,50,51,52,63,64,65,7,76,23~,18,19~,34,35,49,68,1/9,10,12,13,14,36,37,38,39,40,41,42,43,44,45,46,47; slot _func$1 -20; slot _arg$2 -16; slot _param$1 -12; slot _root$1 -24; slot _last$1 -8; reg _def$1#1 ebx; reg _root$1#1 eax; reg _n$1 edi; reg _kept$1 ecx; prio _head$1 104; reg _head$1#1 edx; reg s1647#1 edx; reg _k$1#7 dl; reg t1370#1 ecx; reg t1369#1 ecx; reg t1401 edx; reg _sym$1#1 ecx; reg _sym$1#6 eax; reg _sym$1#7 ecx; reg _sym$1#8 eax
 tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
 {
     tagARGMAP *head;
@@ -297,26 +299,27 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
     Tuple *arg;
 
     if (func->field_4) {
-        head = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
-        head->field_4 = DefinitionOf(call->src->next);
-        head->field_c = Tuple::Copy(head->field_4->src, MEMPOOL_ZERO);
-        head->field_c->prev = 0;
-        head->field_8 = SSGetBESym(func->field_4);
-        head->field_8->field_34 = head;
-        head->field_8->base->field_1c = (int)func;
-        last = head;
+        tagARGMAP *map = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
+        map->field_4 = DefinitionOf(call->src->next);
+        map->field_c = Tuple::Copy(map->field_4->src, MEMPOOL_ZERO);
+        map->field_c->prev = 0;
+        map->field_8 = SSGetBESym(func->field_4);
+        map->field_8->field_34 = map;
+        map->field_8->base->field_1c = (int)func;
         arg = call->src->next;
+        last = head = map;
     } else {
         head = 0;
         last = 0;
         arg = call->src;
     }
 
-    Tuple *param = callee->field_2c;
-    for (arg = arg->next; arg; param = param->next, arg = arg->next) {
+    arg = arg->next;
+    for (Tuple *param = callee->field_2c; arg; param = param->next, arg = arg->next) {
         if (!HasDefinition(arg))
             break;
-        if (DefinitionOf(arg)->opcode != 0x50d && DefinitionOf(arg)->opcode != 0x524)
+        Tuple *source = DefinitionOf(arg);
+        if (source->opcode != 0x50d && source->opcode != 0x524)
             break;
 
         tagARGMAP *map = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
@@ -354,15 +357,15 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
             if (HasDefinition(value)) {
                 Tuple *source = DefinitionOf(value);
                 if (source->opcode == 0x553 && IntrinsicOf(source) == 0xde) {
-                    Tuple *x;
+                    Tuple *root;                     // FindUse needs a place for its result, too: one slot in the original
                     Tuple *use = call;
                     do {
-                        use = Tuple::FindUse(use, &x);
+                        use = Tuple::FindUse(use, &root);
                     } while (use->kind != 0xe);
                     Tuple *result = use->dst;
                     if (result) {
                         if (HasDefinition(result)) {
-                            Tuple *root = SduTreeRoot(use);
+                            root = SduTreeRoot(use);
                             SduHoistTuple(use);
                             if (root->kind == 0x11) {
                                 if (root->src->next) {
@@ -404,11 +407,12 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
                 map->field_c->prev = 0;
             }
         }
-        if (last)
-            last->next = map;
+        tagARGMAP *before = last;
+        last = map;
+        if (before)
+            before->next = map;
         else
             head = map;
-        last = map;
     }
     return head;
 }
