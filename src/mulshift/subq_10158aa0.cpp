@@ -1,104 +1,68 @@
-// Signed divide by a constant: q = mulhi(n, M) (+/- n) >> s, plus the sign bit.
-#include "tuple.h"
+// build: ltcg
+// Signed divide and remainder by a constant, as a multiply by a magic number, a shift and a sign correction.
+#define IS_WORD_SIZE(size) ((size) == 4 || (size) == 8)
+#include "divide_b240.h"
 
-struct Magic {
-    int m;                          // 0x00
-    int mhi;                        // 0x04
-    int s;                          // 0x08
+struct smag {
+    int multiplier;
+    int shift;
 };
+struct smag64 {
+    __int64 multiplier;
+    int shift;
+};
+smag *MsGetSignedMagic(long d);
+smag64 *MsGetSignedMagic64(__int64 d);
 
-extern int g_103e81c4;
-extern int g_103e81c8;
-extern int g_103e81bc;
-extern int g_103e81cc;
+extern TupleType g_103e81bc;                    // unsigned, 4 bytes
+extern TupleType g_103e81c4;                    // signed, 8 bytes
+extern TupleType g_103e81c8;                    // signed, 4 bytes
+extern TupleType g_103e81cc;                    // unsigned, 8 bytes
 
-Magic *__fastcall MsGetSignedMagic64(int dlo, int dhi);
-Tuple *__fastcall MsCreateMulHi(unsigned short ty, Tuple *dst, Tuple *a, Tuple *b, Tuple *where);
-void __fastcall MsGenMulShift(Tuple *t);
-int __fastcall CanEnreg(TupleType *type);
-Tuple *__fastcall SymMakeTmpVar(TupleType *type);
-Tuple *__fastcall MakeReg(unsigned long op, TupleType type, Tuple *extra);
-int __fastcall EquivType(Tuple *a, Tuple *b);
-Tuple *__fastcall MakeUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-Tuple *__fastcall MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-void __fastcall Volatilize(Tuple *t, int flag);
-void __fastcall SymSetSyDef(Tuple *sym);
-Tuple *__fastcall Copy(Tuple *t, int pool);
-Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int a);
-int __fastcall MdmPutShorteningConverts(Tuple *t);
-
-// @ 0x10158aa0 open 47% other: adapted from the 2005 source (MSVC-2005-Decomp/c2/mulshift.c:703) to the 2012 magic-64 and tuple-builder calls; the mulhi fix-up and shortening-convert branches differ, and the original is profile-split
-void __fastcall MsSignedDivide(Tuple *t)
+// @ 0x10158aa0 open 93% layout: only block order, stack slots and one compare left (the profile tests size 8 before 4 with the 4 already in ecx)
+void MsSignedDivide(Tuple *t)
 {
-    Tuple *count = t->src->next;
-    int dlo = count->field_28;
-    int dhi = count->field_2c;
-    Magic *mg = MsGetSignedMagic64(dlo, dhi);
-    int m = mg->m;
-    int mhi = mg->mhi;
-    int sh = mg->s;
-    Tuple *x = t->src;
-    Tuple *c;
-    Tuple *tmp;
-    Tuple *n;
-    Tuple *hi;
-    Tuple *r;
-    Tuple *q;
-    Tuple *sign;
-    Tuple *sum;
-    Tuple *qt;
-    Tuple *dstLeaf;
-    Tuple *k31;
-    Tuple *tq;
-    TupleType ty;
-
-    ty.bits = 0x1004;
-    // n = x (copied to a temp)
-    tmp = MakeUnary(0x510, ty, x, t, Tuple::InsertBefore, t);
-    if (*(unsigned *)((char *)x + 0x1c) & 0x40)
-        Volatilize(tmp, 0);
-    n = tmp->dst;
-    // hi = mulhi(n, M)
-    c = MakeIntConst(ty, 0);
-    *(int *)((char *)c + 0x28) = m;
-    dstLeaf = SymMakeTmpVar(&ty);
-    Tuple *reg = MakeReg(0x4fb, ty, dstLeaf);
-    hi = MsCreateMulHi(0x1004, reg, n, c, t);
-    q = hi->dst;
-    // correct for a magic number of the opposite sign
-    if (dhi >= 0) {
-        if ((dhi > 0 || dlo != 0) && mhi < 0)
-            q = MakeTmpBinary(0x52c, ty, q, n, Tuple::InsertBefore, t)->dst;
-    } else if (mhi >= 0 && (mhi > 0 || m != 0)) {
-        q = MakeTmpBinary(0x52d, ty, q, n, Tuple::InsertBefore, t)->dst;
+    TupleType type;
+    TupleType unsignedType;
+    __int64 multiplier;
+    int shift;
+    __int64 d = t->src->next->value;
+    if (t->type.Size() <= 4) {
+        smag *magic = MsGetSignedMagic((long)d);
+        type.bits = g_103e81c8.bits;
+        unsignedType.bits = g_103e81bc.bits;
+        multiplier = magic->multiplier;
+        shift = magic->shift;
+    } else {
+        smag64 *magic = MsGetSignedMagic64(d);
+        type.bits = g_103e81c4.bits;
+        unsignedType.bits = g_103e81cc.bits;
+        multiplier = magic->multiplier;
+        shift = magic->shift;
     }
-    if (sh != 0) {
-        c = MakeIntConst(ty, sh);
-        q = MakeTmpBinary(0x530, ty, q, c, Tuple::InsertBefore, t)->dst;
-    }
-    // q += (unsigned)q >> 31
-    tmp = MakeUnary(0x510, ty, q, t, Tuple::InsertBefore, t);
-    if (*(unsigned *)((char *)q + 0x1c) & 0x40)
-        Volatilize(tmp, 0);
-    tq = tmp->dst;
-    k31 = MakeIntConst(ty, 0x1f);
-    ty.bits = 0x2004;
-    dstLeaf = SymMakeTmpVar(&ty);
-    reg = MakeReg(0x4fb, ty, dstLeaf);
-    r = MakeTmpBinary(0x52e, ty, tq, k31, Tuple::InsertBefore, t);
-    sign = r->dst;
-    ty.bits = 0x1004;
-    dstLeaf = SymMakeTmpVar(&ty);
-    reg = MakeReg(0x4fb, ty, dstLeaf);
-    sum = MakeTmpBinary(0x52c, ty, tq, sign, Tuple::InsertBefore, t);
-    qt = sum->dst;
 
-    // store the quotient into t and drop it
-    Tuple *d = t->dst;
-    d->src = qt;
-    d->dst = 0;
-    Tuple::Remove(t, 0);
+    TupleType typeInMemory(type);
+    Tuple *x = CopyToTmp(type, typeInMemory, t->src, t);
+    Tuple *q = MsCreateMulHi(type, 0, x, Tuple::MakeIntConst(type, multiplier), t)->dst;
+    // the multiplier has the wrong sign when it does not fit
+    if (d > 0 && multiplier < 0)
+        q = Tuple::MakeTmpBinary(OP_ADD, type, q, x, Tuple::InsertBefore, t)->dst;
+    else if (d < 0 && multiplier > 0)
+        q = Tuple::MakeTmpBinary(OP_SUB, type, q, x, Tuple::InsertBefore, t)->dst;
+    if (shift != 0)
+        q = Tuple::MakeTmpBinary(OP_SHR, type, q, Tuple::MakeIntConst(g_103e81c8, shift), Tuple::InsertBefore, t)->dst;
+
+    // add one to a negative quotient: q += (unsigned)q >> (bits - 1)
+    Tuple *tmp = MakeTmp(type, typeInMemory);
+    Tuple *copy = Tuple::MakeUnary(OP_COPY, type, tmp, q, Tuple::InsertBefore, t);
+    if (q->operandFlags & OPERAND_VOLATILE)
+        Tuple::Volatilize(copy, 0);
+    q = copy->dst;
+    Tuple *sign = Tuple::MakeTmpBinary(OP_SHR, unsignedType, q,
+                                       Tuple::MakeIntConst(g_103e81c8, (int)((unsignedType.bits & 0xfff) * 8 - 1)),
+                                       Tuple::InsertBefore, t);
+    Tuple *result = Tuple::MakeTmpBinary(OP_ADD, type, q, sign->dst, Tuple::InsertBefore, t);
+    if (t->opcode == OP_REM)
+        result = RemainderOf(type, x, result, t);
+    ReplaceDivide(type, result, t);
 }
