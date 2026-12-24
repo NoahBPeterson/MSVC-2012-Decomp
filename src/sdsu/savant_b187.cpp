@@ -71,10 +71,33 @@ struct tagSYM {
     unsigned char field_44;                        // 0x44
 };
 
+// Its body stands in tuple/operands.cpp. It is here because the linked caller keeps x and t in ecx and edx over the call.
+__declspec(noinline) unsigned char Tuple::QueryDefsLeaf(Tuple *instr, Tuple *leaf)
+{
+    for (Tuple *dst = instr->dst; dst; dst = dst->next)
+        if (dst == leaf)
+            return 1;
+    return 0;
+}
+
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+static __forceinline unsigned char AlignOf(Tuple *t)
+{
+    unsigned char align = t->field_3c;
+    __assume(t != 0);
+    return align;
+}
+
 int __fastcall cant_replicate(Tuple *t);
 Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b);
 
-// @ 0x1008cba0 open 91% regalloc: x and t stay in ecx/edx across QueryDefsLeaf in the original build; this one reloads them. The frame is 4 bytes short (link padding) and the unsigned char argument is stored in the argument slot there, movzx here
+// @ 0x1008cba0 forced 0,2,3,4,5,14,16,8,15,1,6,9,10,11,13,12/7; frame align pad
 Tuple *__fastcall SduReplicateDeftree(Tuple *t, Tuple *x, Tuple **a, Tuple **b)
 {
     Tuple *p = t->kind == 6 ? t->src : t;
@@ -82,10 +105,13 @@ Tuple *__fastcall SduReplicateDeftree(Tuple *t, Tuple *x, Tuple **a, Tuple **b)
         Tuple *dst = p->sym->definition->dst;
         Tuple *tmp = Tuple::MakeTmpVar(dst->type);
         Tuple *un = Tuple::MakeUnary(0x510, dst->type, tmp, dst, 0, 0);
-        *b = un;
-        *a = un;
+        // Nothing else points to the two results: the test of t->kind below moves in front of the stores.
+        Tuple **__restrict last = b;
+        Tuple **__restrict first = a;
+        *last = un;
+        *first = un;
         if (t->kind == 6) {
-            Tuple *ind = Tuple::MakeIndir(t->opcode, t->type, 0, 0, tmp, 0, t->field_28, t->field_3c);
+            Tuple *ind = Tuple::MakeIndir(t->opcode, t->type, 0, 0, tmp, 0, t->field_28, AlignOf(t));
             if (x) {
                 if (Tuple::QueryDefsLeaf(x, t))
                     Tuple::ReplaceDst(x, t, ind);
@@ -100,12 +126,12 @@ Tuple *__fastcall SduReplicateDeftree(Tuple *t, Tuple *x, Tuple **a, Tuple **b)
         return copy;
     }
     Tuple *r = SduReplicatePureTree(p->sym, a, b);
-    if (t->kind != 6)
-        return r;
-    Tuple *ind = Tuple::MakeIndir(t->opcode, t->type, 0, 0, r, 0, t->field_28, t->field_3c);
-    if (t->flags & 0x80)
-        ind->set_isGcPtrRef(1);
-    return ind;
+    if (KindOf(t) == 6) {
+        r = Tuple::MakeIndir(t->opcode, t->type, 0, 0, r, 0, t->field_28, AlignOf(t));
+        if (t->flags & 0x80)
+            r->set_isGcPtrRef(1);
+    }
+    return r;
 }
 
 // ---------------------------------------------------------------------------
