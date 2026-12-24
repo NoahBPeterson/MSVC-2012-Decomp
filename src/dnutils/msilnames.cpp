@@ -1,5 +1,5 @@
 // build: /GS
-// Tells the decorated names of managed functions from native ones, and turns one into the other.
+// Tells the decorated names of managed functions from native ones, and finds the native name of a managed one.
 #include <malloc.h>
 #include <string.h>
 #pragma intrinsic(strlen)
@@ -8,7 +8,7 @@
 bool __stdcall sub_101b4740(const char *name, char *out, unsigned machine);
 bool __stdcall sub_101b4cf4(const char *name, bool msil);
 
-// @ 0x101b46cd open
+// @ 0x101b46cd exact
 bool __stdcall ConvertDName(const char *name, char *out, unsigned machine)
 {
     unsigned size = strlen(name) + 1;
@@ -22,7 +22,7 @@ bool __stdcall ConvertDName(const char *name, char *out, unsigned machine)
     return false;
 }
 
-// @ 0x101b4ce3 open
+// @ 0x101b4ce3 exact
 bool __stdcall IsMSILSymbol(const char *name)
 {
     return sub_101b4cf4(name, true);
@@ -30,7 +30,7 @@ bool __stdcall IsMSILSymbol(const char *name)
 
 // Whether the calling convention in a decorated name is the managed one (`msil`) or the native one (not `msil`). The
 // letter stands behind `@$$`, or behind the `$` of a template's name.
-// @ 0x101b4cf4 open
+// @ 0x101b4cf4 forced 0,7,8,14,15,9,10,26,27,16,17,18,19,11,20,21,29,1,2,3,4,5,24,6,22,23,28,25,12,13; counts entry=1000 bi@49.0=0:0:0 fill; speed off
 bool __stdcall sub_101b4cf4(const char *name, bool msil)
 {
     bool result = false;
@@ -55,22 +55,25 @@ bool __stdcall sub_101b4cf4(const char *name, bool msil)
         if (name[i + 1] == '$')
             p = name + i + 2;
     }
-    while (p) {
-        if (*p == 'P')
-            ++p;
-        switch (*p) {
-        case 'F': case 'H': case 'J': case 'L': case 'N':
-            result = msil;
-            break;
-        case 'G': case 'I': case 'K': case 'M': case 'O':
-            result = !msil;
-            break;
-        default:
-            p = strstr(p, "@$$");
-            if (!p)
+    for (;;) {             // `while (p)` compiles to other code
+        if (p) {
+            if (*p == 'P')
+                ++p;
+            switch (*p) {
+            default:
+                p = strstr(p, "@$$");
+                if (p) {
+                    p += 3;
+                    continue;
+                }
                 break;
-            p += 3;
-            continue;
+            case 'F': case 'H': case 'J': case 'L': case 'N':
+                result = msil;
+                break;
+            case 'G': case 'I': case 'K': case 'M': case 'O':
+                result = !msil;
+                break;
+            }
         }
         break;
     }
