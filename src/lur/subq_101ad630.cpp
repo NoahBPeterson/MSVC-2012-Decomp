@@ -1,4 +1,6 @@
 // The final-value code on the exit path of a multi-exit loop (lur.obj).
+struct tagSYMBOL;
+
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 class TupleType {
@@ -36,8 +38,10 @@ public:
     static Tuple *MakeIntConst(TupleType type, __int64 value);
     static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, Insert insert, Tuple *where);
     static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, TupleType type, Tuple *where, Tuple *a, Tuple *b, Insert insert, Tuple *last);
-    static Tuple *MakeLabel(void *label);
+    static Tuple *MakeBranch(unsigned long opcode, unsigned char cond, Tuple *where, Tuple *a, Tuple *b, Insert insert, Tuple *last);
+    static Tuple *MakeLabel(tagSYMBOL *label);
+    static void RemoveFromBranchList(Tuple *label, Tuple *br);
+    static Tuple *AddToBranchList(Tuple *label, Tuple *br);
     static void InsertBefore(Tuple *where, Tuple *t);
     static void InsertAfter(Tuple *where, Tuple *t);
 };
@@ -76,10 +80,14 @@ static __forceinline unsigned LineOf(Tuple *t)
     return line;
 }
 
-void *__fastcall newlabel();
-void __fastcall RemoveFromBranchList(Tuple *tuple, Tuple *br);
-void __fastcall AddToBranchList(Tuple *label, Tuple *br);
-__int64 __cdecl allmul(__int64, __int64);
+static __forceinline void *LabelOf(Tuple *t)
+{
+    void *label = t->field_2c;
+    __assume(t != 0);
+    return label;
+}
+
+tagSYMBOL *newlabel();
 
 // The body src/lur/small.cpp matches: it leaves ecx alone, which the caller below relies on.
 __declspec(noinline) int LurCanRenameSecondaryIV(tagSEC *sec)
@@ -89,43 +97,51 @@ __declspec(noinline) int LurCanRenameSecondaryIV(tagSEC *sec)
     return 0;
 }
 
-// @ 0x101ad630 open 88% regalloc: the final-value code is reconstructed (label creation, branch-list relink, two stride+assign sequences with MakeTmpBinary/MakeUnary), but c2 assigns edi/esi/ebx differently and spills one stack slot less than the original
+// @ 0x101ad630 open 93% regalloc: with the block order (0,2,3,4,6,12,13,14,7,11,8,10,1~,5,9), n in esi, line in ecx, prev in edx and iv in eax forced, only the home of prev, iv and loop on the stack differs ([ebp-4], [ebp+0xc], [ebp-8] in the original) and a reload of prev before the loop test
 void __fastcall LurGenFinalValueCode(tagLOOP *loop, Tuple *br, Tuple *where, Tuple *val, int n)
 {
-    Tuple *last = 0;
     if (n != 0 || loop->secondary != 0) {
-        void *lab = newlabel();
+        tagSYMBOL *lab = newlabel();
         Tuple *lt = Tuple::MakeLabel(lab);
         Tuple::InsertBefore(where, lt);
         lt->line = LineOf(where);
-        RemoveFromBranchList(((struct LabSsr *)br->src->field_24)->tuple, br);
-        br->src->field_24 = lt->field_2c;
-        AddToBranchList(lt, br);
-        last = lt;
+        Tuple::RemoveFromBranchList(((struct LabSsr *)br->src->field_24)->tuple, br);
+        void *label = LabelOf(lt);
+        br->src->field_24 = label;
+        Tuple::AddToBranchList(lt, br);
+        Tuple *last = lt;
+        Tuple *prev;
         if (val != 0 && n > 0) {
             __int64 step = loop->lur->step->ival;
-            Tuple *c = Tuple::MakeIntConst(val->type, (__int64)n * step);
-            Tuple *t = Tuple::MakeTmpBinary(0x52c, val->type, Tuple::Copy(val, MEMPOOL_DEFAULT), c,
+            Tuple *t = Tuple::MakeTmpBinary(0x52c, val->type, Tuple::Copy(val, MEMPOOL_DEFAULT),
+                                            Tuple::MakeIntConst(val->type, (__int64)n * step),
                                             Tuple::InsertAfter, last);
+            Tuple *sum = t->dst;
             t->line = LineOf(br);
-            last = Tuple::MakeUnary(0x510, t->dst->type, Tuple::Copy(val, MEMPOOL_DEFAULT),
-                                    Tuple::Copy(t->dst, MEMPOOL_DEFAULT), Tuple::InsertAfter, t);
-            last->line = LineOf(t);
+            prev = Tuple::MakeUnary(0x510, sum->type, Tuple::Copy(val, MEMPOOL_DEFAULT),
+                                    Tuple::Copy(sum, MEMPOOL_DEFAULT), Tuple::InsertAfter, t);
+            prev->line = LineOf(t);
+            last = prev;
+        } else {
+            prev = last;
         }
-        Tuple *t1 = last;
         for (tagSEC *cc = loop->secondary; cc; cc = cc->next) {
             if (!LurCanRenameSecondaryIV(cc))
                 continue;
             Tuple *iv = cc->iv;
-            __int64 k = (__int64)(cc->field_10 == 0 ? n + 1 : n) * cc->step->ival;
+            __int64 stride = cc->step->ival;
+            // Each arm multiplies: c2 then pushes stride before the test, as the original does.
+            __int64 k = cc->field_10 != 0 ? (__int64)n * stride : (__int64)(n + 1) * stride;
             Tuple *c = Tuple::MakeIntConst(iv->type, k);
             Tuple *t = Tuple::MakeTmpBinary(0x52c, iv->type, Tuple::Copy(iv, MEMPOOL_DEFAULT), c,
                                             Tuple::InsertAfter, last);
-            t->line = LineOf(t1);
-            last = Tuple::MakeUnary(0x510, t->dst->type, Tuple::Copy(iv, MEMPOOL_DEFAULT),
-                                    Tuple::Copy(t->dst, MEMPOOL_DEFAULT), Tuple::InsertAfter, t);
-            last->line = LineOf(t);
+            Tuple *sum = t->dst;
+            t->line = LineOf(prev);
+            prev = Tuple::MakeUnary(0x510, sum->type, Tuple::Copy(iv, MEMPOOL_DEFAULT),
+                                    Tuple::Copy(sum, MEMPOOL_DEFAULT), Tuple::InsertAfter, t);
+            prev->line = t->line;
+            last = prev;
         }
+        Tuple::MakeBranch(0x547, 0, where, 0, 0, Tuple::InsertAfter, prev);
     }
-    Tuple::MakeBranch(0x547, TupleType(), where, 0, 0, Tuple::InsertAfter, last);
 }
