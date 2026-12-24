@@ -1,3 +1,4 @@
+// build: ltcg
 // Whole-program virtual call specialization.
 class Tuple;
 struct tagPROBEINFO;
@@ -13,16 +14,20 @@ struct tagSYMBOL {
     // The assertions keep c2 from merging the reads.
     __forceinline unsigned Storage() const { unsigned s = storage; __assume(this != 0); return s; }
 };
-struct SymbolOwner { int field_0; tagSYMBOL *symbol; };
 struct tagSYM {
-    char field_0[8];
+    int field_0;
+    tagSYMBOL *symbol;
     unsigned char kind;
     char field_9[3];
-    SymbolOwner *owner;
-    char field_10[8];
+    tagSYM *root;
+    tagSYM *nextEquiv;
+    int field_14;
     Tuple *definition;
+    char field_1c[8];
+    long size;
+    long offset;
 
-    __forceinline tagSYMBOL *Symbol() const { __assume(owner != 0); return owner->symbol; }
+    __forceinline tagSYMBOL *Symbol() const { __assume(root != 0); return root->symbol; }
     __forceinline Tuple *Definition() const { __assume(this != 0); return definition; }
 };
 class TupleType {
@@ -92,7 +97,15 @@ public:
 tagSYMBOL *newlabel();
 unsigned long MapOpcode(unsigned long);
 void SymPromoteTmpvar(tagSYM *, int);
-void SymSetSyDef(tagSYM *, Tuple *);
+
+// A copy of the one in src/sym/setdef.cpp: the caller relies on it leaving edx alone.
+__declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
+{
+    for (tagSYM *s = sym->root; s; s = s->nextEquiv)
+        if (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset))
+            s->definition = def;
+}
+
 Tuple *SduTreeTop(Tuple *);
 Tuple *SduTreeRoot(Tuple *);
 Tuple *SduMoveExpr(Tuple *);
@@ -102,7 +115,17 @@ struct tagFUNC {
     char field_0[0x18];
     void *field_18;
 };
-extern __declspec(thread) void *tls_f704;
+// The compiler's thread-local state, defined here so that this file's own link places the field as the original has it.
+struct ThreadBlock {
+    char field_0[0xf704];
+    void *field_f704;
+};
+__declspec(thread) ThreadBlock tls_0;
+
+// Not a function of the original: other code of c2 takes the address of this block. Without it the link knows that no
+// pointer reaches field_f704, and moves reads of the tuple over the store.
+void UseThreadBlock(ThreadBlock *);
+void TakeAddress() { UseThreadBlock(&tls_0); }
 void SduRemoveTree(Tuple *);
 
 static __forceinline Tuple *copyArg(Tuple *arg, TupleType type, Tuple *src, Tuple *where)
@@ -121,7 +144,7 @@ static __forceinline Tuple *assign(TupleType type, Tuple *dst, Tuple *src, Inser
     if (!type.isBlock())
         return Tuple::MakeUnary(0x510, type, dst, src, insert, where);
     return Tuple::MakeMbUnary(0x525, type, dst, src,
-                              Tuple::MakeIntConst(g_103e72b4, (int)dst->type.size()), insert, where);
+                              Tuple::MakeIntConst(g_103e72b4, (int)src->type.size()), insert, where);
 }
 
 static __forceinline void saveResult(Tuple *call, Tuple *result, TupleType type, Insert insert, Tuple *where)
@@ -135,11 +158,11 @@ static __forceinline void saveResult(Tuple *call, Tuple *result, TupleType type,
                            Tuple::MakeIntConst(g_103e72b4, (int)result->type.size()), insert, where);
 }
 
-// @ 0x101c1160 open 96% regalloc: argument and definition lifetimes differ
+// @ 0x101c1160 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym, int split, int unconditional)
 {
-    void *saved = tls_f704;
-    tls_f704 = func->field_18;
+    void *saved = tls_0.field_f704;
+    tls_0.field_f704 = func->field_18;
     Tuple *target = call->src;
     Tuple::UnlinkSrc(call, target);
     TupleType type = target->type;
@@ -155,7 +178,8 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
                     def->opcode = MapOpcode(0x510);
                 else {
                     def->opcode = MapOpcode(0x525);
-                    SymPromoteTmpvar(def->dst->sym, 0);
+                    tagSYM *variable = def->dst->sym;
+                    SymPromoteTmpvar(variable, 0);
                 }
             }
         }
@@ -166,12 +190,11 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
         join = Tuple::FindNext(call, 0x1a);
     }
 
-    Tuple *original = 0, *store = 0, *result = 0;
+    Tuple *result = 0, *original = 0, *store = 0;
     TupleType resultType;
-    Tuple *dst = call->dst;
-    if (dst) {
-        if (dst->hasDef()) {
-            original = dst;
+    if (call->dst) {
+        if (call->dst->hasDef()) {
+            original = call->dst;
             Tuple::UnlinkDst(call, original);
             if (split) {
                 resultType = original->type;
@@ -182,7 +205,7 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
                 resultType = result->type;
             }
         } else {
-            result = dst;
+            result = call->dst;
             resultType = result->type;
             Tuple::UnlinkDst(call, result);
         }
@@ -243,5 +266,5 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
         } else if (original)
             Tuple::AppendDst(call, original);
     }
-    tls_f704 = saved;
+    tls_0.field_f704 = saved;
 }
