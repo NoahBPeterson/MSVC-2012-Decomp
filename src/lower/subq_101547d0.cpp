@@ -145,7 +145,7 @@ static __forceinline Tuple *WidenDst(Tuple *t, TupleType type, T wide)
     return dst;
 }
 
-// @ 0x101547d0 open 85%
+// @ 0x101547d0 open 85% regalloc: whole body, same calls and tests; needs frame align on, speed off and a guessed profile (counts) for the cold piece. With these c2 still keeps the constant 1 in a register across the function (the original sets it again at each use), and the frame is 8 bytes larger (0x3c for 0x34); recalc on the 0xfff constant (off) brings it closest. Tried: 1u for 1, other shapes of the kind tests, one forced register, spill or priority at a time.
 Tuple *LoConvert(Tuple *t)
 {
     TupleType type = t->type;
