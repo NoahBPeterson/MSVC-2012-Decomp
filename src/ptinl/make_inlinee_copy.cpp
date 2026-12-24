@@ -7,11 +7,12 @@ struct tagBV;
 class TupleType {
 public:
     unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    // Forced inline: a build with a profile would keep them as calls.
+    __forceinline TupleType() : bits(0) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
-enum { KIND_RETURN_LABEL = 0x18, KIND_LABEL = 0x1a };
+enum { KIND_18 = 0x18, KIND_LABEL = 0x1a };
 enum { TUPLE_IS_INSTR = 1 };
 enum { OP_CALL = 0x545, OP_BRANCH = 0x547, OP_RETURN = 0x528, OP_ARGUMENT = 0x50d };
 
@@ -94,9 +95,10 @@ struct Summary {
 };
 struct tagSYMBOL {
     char field_0[0x3b];
-    unsigned returnKind : 5;
-    unsigned : 27;
-    char field_3f[0x19];
+    unsigned returnBits;        // 0x3b: the kind of the return value in the low five
+    char field_3f[5];
+    unsigned long typeIndex;    // 0x44
+    char field_48[0x10];
     Summary *summary;           // 0x58
 };
 #pragma pack(pop)
@@ -114,11 +116,19 @@ struct tagSBVNEXTPOS {
 
 extern const unsigned long SymExtractOpcode[];
 extern const unsigned long SymAddressOpcode[];
-extern TupleType g_103ea498;    // a pointer: how a structure is returned
-extern TupleType g_103ea49c;    // no value
+extern TupleType g_103ea498;    // 0x3008
+extern TupleType g_103ea49c;    // 0x8000
 
 tagSYMBOL *newlabel();
-TupleType MscFunctionReturnType(tagSYMBOL *sym);
+unsigned TypeOfFrontEndType(unsigned kind, unsigned long index);
+// Stand-in for the one in misc.obj: with a body here the compiler sees that the callee does not keep the address it
+// gets, and holds the type in a register over later calls, as the original does.
+__declspec(noinline) TupleType MscFunctionReturnType(tagSYMBOL *sym)
+{
+    TupleType type;
+    type.bits = TypeOfFrontEndType(sym->returnBits & 0x1f, sym->typeIndex);
+    return type;
+}
 bool PtInlHasStructParam(tagSYMBOL *sym, TupleType type);
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 tagSYM *SymKeyToSym(unsigned long key);
@@ -128,7 +138,15 @@ Tuple *PtInlCopyInlineeLabel(Tuple *label);
 void FgFreeExistingGraph(tagFUNC *func);
 void FgBuildFlowGraphMinimal(tagFUNC *func, bool);
 
-// @ 0x1004b210 open
+// The assertion keeps the masked value a dword: the original compares eax, not al.
+static __forceinline unsigned ReturnKind(tagSYMBOL *symbol)
+{
+    unsigned kind = symbol->returnBits & 0x1f;
+    __assume(symbol != 0);
+    return kind;
+}
+
+// @ 0x1004b210 forced 0,1,8,10,9,2,3,11,12,13,4,33,35,37,49,39,40,41,48,43,44,45,19,46,20,21,5,6,7,22,23,24,25,15,16,17,18,30,27,32,29,31,47,26,28,14,34,38,42/36; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?CopyOneUnique@Tuple@@SIPAV1@PAV1@0@Z dead=1; conv ?MakeTmpCall@Tuple@@SIPAV1@KVTupleType@@PAV1@EP6IX11@Z1@Z dead=0; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad; counts entry=1000 bi@1.0=0:0:0 bi@29.0=0:0:0 bi@41.0=0:0:0 bi@49.0=0:0:0 bi@85.0=0:0:0 fill; speed off; reg _func$1 ebx; reg t703 eax; reg _label$1 ecx
 void PtInlMakeInlineeCopy(tagFUNC *func, Tuple **origFirst, Tuple **origLast, tagBV *params, tagBV *byAddress)
 {
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
@@ -161,7 +179,7 @@ void PtInlMakeInlineeCopy(tagFUNC *func, Tuple **origFirst, Tuple **origLast, ta
                     if ((1 << t->kind) & 0xa0000)
                         PtInlRetargetInlineeTransfer(copy);
                 }
-                if (copy->kind == KIND_RETURN_LABEL)
+                if (copy->kind == KIND_18)
                     Tuple::InsertAfter(end, copy);
                 else
                     Tuple::InsertBefore(end, copy);
@@ -183,7 +201,7 @@ void PtInlMakeInlineeCopy(tagFUNC *func, Tuple **origFirst, Tuple **origLast, ta
                 type = g_103ea498;
 
             Tuple *call;
-            if (symbol->returnKind == RETURNS_NOTHING)
+            if (ReturnKind(symbol) == RETURNS_NOTHING)
                 call = Tuple::MakeCall(OP_CALL, g_103ea49c, 0, Tuple::MakeUserAddr(func->symbol), 0,
                                        Tuple::InsertBefore, end);
             else
@@ -203,7 +221,7 @@ void PtInlMakeInlineeCopy(tagFUNC *func, Tuple **origFirst, Tuple **origLast, ta
             }
 
             Tuple *tail = call;
-            if (symbol->returnKind != RETURNS_NOTHING)
+            if (ReturnKind(symbol) != RETURNS_NOTHING)
                 tail = Tuple::MakeReturn(OP_RETURN, type, 0, call->dst, Tuple::InsertAfter, call);
             Tuple::MakeBranch(OP_BRANCH, 0, end, 0, 0, Tuple::InsertAfter, tail);
             symbol->summary->info->callCount += block->count;
@@ -212,9 +230,11 @@ void PtInlMakeInlineeCopy(tagFUNC *func, Tuple **origFirst, Tuple **origLast, ta
     }
 
     FgFreeExistingGraph(func);
-    *origFirst = func->graph->first->first->next;
-    *origLast = func->graph->last->last->prev;
-    func->graph->first->first = first;
+    tagFLOWGRAPH *graph = func->graph;
+    tagBLOCK *entry = graph->first;
+    *origFirst = entry->first->next;
+    *origLast = graph->last->last->prev;
+    entry->first = first;
     func->graph->last->last = last;
     FgBuildFlowGraphMinimal(func, false);
 }
