@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10121a80  -  1% partial: symbol flag set and class dispatch prologue only

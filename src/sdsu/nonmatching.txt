@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1005fd90  open  90% regalloc: TLS index and `first` swap ecx/edx, and the inlined removesym is rotated (ours branches from p->next, the original tests p first then loops)
+1005fd90  open  96% regalloc: with conv freelst dead=0 and reg t506 eax, t505 ecx, t527 edx, first edx, q esi, s579 edx, t516 eax, sym eax, n ecx one instruction is left: the original loads d->sym into eax and copies it to edx where RemoveSym begins; here it is loaded into edx
 1008cba0  open  91% regalloc: x and t stay in ecx/edx across QueryDefsLeaf in the original build; this one reloads them. The frame is 4 bytes short (link padding) and the unsigned char argument is stored in the argument slot there, movzx here
 1008cdc0  open  93% frame: the original's 8-aligned frame comes from the whole-program link; an align(8) local gives the same esp-relative layout with a 4-byte larger frame, and the SymMakeEquiv call reuses one argument slot because its 4th argument is dead in the original
 10118780  open  86% regalloc: the lock stays in ebx in the original and is spilled here, and the name and type live in the outgoing argument slots there. The frame is not 8-aligned: and esp,-8 is decided by the whole-program link

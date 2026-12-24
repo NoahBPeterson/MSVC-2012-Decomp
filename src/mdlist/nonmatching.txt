@@ -1,2 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10252030  open  80% regalloc: TLS base, displacement and register type checks differ
+10252030  open  83% regalloc: case 0x504 holds its value in eax instead of ecx, so the TLS reads are not hoisted; column address by add instead of lea, and case 0x4fe has it in esi, so its tail is not merged. check.py says layout only because it stops at the first unused entry of the jump table
