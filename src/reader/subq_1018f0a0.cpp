@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrProcessMbArg (reader.obj): the argument of a call that takes a value of many bytes (tagTUPSTACK::tail->src). The
 // value is moved or copied from where the intrinsic that makes it leaves it.
+#include <intrin.h>
 #include <string.h>
 
 struct tagSYMTAB;
@@ -11,9 +12,10 @@ enum tagMEMPOOL { POOL_0 };
 class TupleType {
 public:
     unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned Size() const { return bits & 0xfff; }
+    // __forceinline: with a profile that leaves a call cold, `inline` alone is not enough.
+    __forceinline TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned Size() const { return bits & 0xfff; }
 };
 
 struct TupleInfo {
@@ -139,10 +141,42 @@ __declspec(noinline) void Tuple::InsertListAfter(Tuple *where, Tuple *list, Tupl
 // Invented: a second caller, so that the link does not fold the constant 0 into InsertListAfter.
 void SpliceWithTail(Tuple *where, Tuple *list, Tuple *tail) { Tuple::InsertListAfter(where, list, tail); }
 
+// The body of src/mdmisc/hoistintrinsics.cpp: it leaves edx alone, and the caller below relies on that.
+__declspec(noinline) int MdmHoistIntrinsicCalls(unsigned short intrinsic)
+{
+    switch (intrinsic) {
+    case 0xa3: case 0xa4:
+    case 0x34b: case 0x34c:
+    case 0x737: case 0x738:
+    case 0x73e: case 0x73f:
+    case 0x741:
+        return 1;
+    case 0xa5: case 0xa6: case 0xa7: case 0xaa:
+    case 0x34d: case 0x34e: case 0x34f:
+        return tls_0.wvm;
+    case 0xde:
+        return tls_0.wvm == 0;
+    }
+    return 0;
+}
+
+// Reads a field again each time, as the original does where a plain read would be shared.
+#define FRESH_READ(field) \
+    template<class T> static __forceinline auto Read_##field(T *p) -> decltype(p->field) \
+    { \
+        _ReadWriteBarrier(); \
+        return p->field; \
+    }
+FRESH_READ(next)
+FRESH_READ(kind)
+FRESH_READ(definition)
+FRESH_READ(sym)
+FRESH_READ(src)
+
 // Kind mask of the register operands, kept as a value.
 static __forceinline int IsReg(const Tuple *t)
 {
-    int mask = 1 << t->kind & 6;
+    int mask = 1 << Read_kind(t) & 6;
     if (!mask)
         return 0;
     return mask;
@@ -155,6 +189,13 @@ static __forceinline tagSYMTAB *CurrentSymtab()
     return (*(tagFUNC **)(state + 0xdcd0 - 8))->symtab;
 }
 
+static __forceinline unsigned short Number(Tuple *t)
+{
+    unsigned short number = t->intrinNum;
+    __assume(t != 0);
+    return number;
+}
+
 enum { INTRIN_DE = 0xde, INTRIN_BA0 = 0xba0 };
 
 // The definition of the symbol an operand names.
@@ -165,23 +206,26 @@ static __forceinline Tuple *DefOf(Tuple *t)
 
 static __forceinline int IsIntrinsic(Tuple *t, unsigned short number)
 {
-    return t->opcode == 0x553 && (t->intrinNum == number || t->intrinNum == INTRIN_BA0);
+    if (t->opcode != 0x553)
+        return 0;
+    unsigned short intrin = Number(t);
+    return intrin == number || intrin == INTRIN_BA0;
 }
 
-// @ 0x1018f0a0 open 88%
+// @ 0x1018f0a0 open 94%
 void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
 {
     Tuple *top = s->tail;
     Tuple *arg = top->src;
-    Tuple *third = arg->next->next;
-    unsigned short intrin = INTRIN_DE;
-    Tuple *source = third->next ? arg->next : arg;
+    Tuple *third = Read_next(arg)->next;
+    volatile unsigned intrin = INTRIN_DE;       // stays in memory in the original
+    Tuple *source = third->next ? Read_next(arg) : arg;
     tagTUPSTACK *stack;
     Tuple *call;
-    if (MdmHoistIntrinsicCalls(intrin)) {
+    if (MdmHoistIntrinsicCalls(INTRIN_DE)) {
         for (stack = s->prelist; stack; stack = stack->next) {
             call = stack->tail;
-            if (IsIntrinsic(call, intrin))
+            if (IsIntrinsic(call, (unsigned short)intrin))
                 break;
         }
         if (!stack)
@@ -190,14 +234,19 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
         call = DefOf(DefOf(source->next)->src);
     }
 
-    int inPlace = 0;
+    int inPlace;
     if (third->next) {
-        inPlace = DefOf(arg)->src->value == 1;
-        arg = arg->next;
+        if (DefOf(arg)->src->value == 1)
+            inPlace = 1;
+        else
+            inPlace = 0;
+        arg = Read_next(arg);
+    } else {
+        inPlace = 0;
     }
 
     Tuple *from;
-    if (call->intrinNum == INTRIN_DE) {
+    if (Number(call) == INTRIN_DE) {
         if (MdmHoistIntrinsicCalls(INTRIN_DE))
             from = Tuple::Copy(call->dst, POOL_0);
         else
@@ -220,19 +269,19 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
     }
 
     Tuple *target;
-    if (call->intrinNum == INTRIN_DE)
+    if (Number(call) == INTRIN_DE)
         target = DefOf(call->src->next)->src;
     else
         target = call->dst;
     tagSYM *targetSym = target->sym;
 
-    if (call->intrinNum == intrin) {
+    if (Number(call) == (unsigned short)intrin) {
         Tuple *value;
-        if (call->intrinNum == INTRIN_DE)
+        if (Number(call) == INTRIN_DE)
             value = Tuple::MakeDataAddr(SymAddressOpcode[from->sym->kind], from->sym);
         else
             value = Tuple::Copy(from, POOL_0);
-        if (MdmHoistIntrinsicCalls(call->intrinNum)) {
+        if (MdmHoistIntrinsicCalls(Number(call))) {
             RdrAddCvts(&value, target->type, &stack->tail);
             stack->tail = Tuple::MakeUnary(0x510, target->type, target, value, Tuple::InsertListAfter, stack->tail);
         } else {
@@ -240,7 +289,7 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
             RdrAddCvts(&value, target->type, &where);
             Tuple::MakeUnary(0x510, target->type, target, value, Tuple::InsertBefore, DefOf(call->src->next));
         }
-        if (MdmHoistIntrinsicCalls(call->intrinNum)) {
+        if (MdmHoistIntrinsicCalls(Number(call))) {
             Tuple::RemoveDst(call, call->dst);
             SduRemoveNoEffect(call, 1);
         }
@@ -248,15 +297,15 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
 
     int copied = 0;
     Tuple *ref = DefOf(arg);
-    Tuple *leaf = ref->src;
+    Tuple *leaf = Read_src(ref);
     Tuple *def = 0;
-    if (IsReg(leaf) && DefOf(leaf)) {
-        def = DefOf(leaf);
+    if (IsReg(leaf) && Read_definition(leaf->sym)) {
+        def = Read_definition(leaf->sym);
         if (def->opcode == 0x579) {
             def->info->field_10 |= 1;
             leaf = def->src;
         }
-    } else if (IsReg(leaf) && leaf->sym->kind == 3) {
+    } else if (IsReg(leaf) && Read_sym(leaf)->kind == 3) {
         def = RdrFindDefSymFromTheInstr(ref, leaf->sym);
         if (!def) {
             RdrMergePrelists(s);
@@ -272,8 +321,11 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
             def->info->field_10 |= 1;
             leaf = def->src;
             copied = 1;
+        } else {
+            leaf = Read_src(ref);
         }
     }
+    _ReadWriteBarrier();                        // keeps the paths together here
     if (def) {
         if (!copied) {
             Tuple *reg = Tuple::MakeTmpReg(def->dst->type);
