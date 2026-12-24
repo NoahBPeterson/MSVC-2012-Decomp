@@ -1,4 +1,3 @@
-// @ 0x100b55e0 open 89%
 // tuple.obj: do two leaves at the end of a tree stand for the same operand.
 
 struct tagSYM;
@@ -17,7 +16,7 @@ public:
     void *vtable;                   // 0x00
     Tuple *next;                    // 0x04
     int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
+    volatile unsigned char kind;    // 0x0c: keep both kind loads before the comparison
     unsigned char flags;            // 0x0d
     unsigned char field_e;          // 0x0e
     unsigned char condition;        // 0x0f
@@ -36,9 +35,11 @@ public:
 };
 
 int __fastcall SymCmpSym(tagSYM *, tagSYM *);
-tagBV *__fastcall SbvCmp(tagBV *, tagBV *);
-int __FMcompare(int, __int64 *, __int64 *);
+unsigned char __fastcall SbvCmp(tagBV *, tagBV *);
+struct s_realt;
+extern "C" int __cdecl _FMcompare(unsigned short mask, const s_realt *a, const s_realt *b);
 
+// @ 0x100b55e0 open 91% frame: missing the 8-byte stack alignment and the cold comparison arm; the switch retains a range check
 unsigned char __fastcall Tuple::AreSameFinalLeaf(Tuple *a, Tuple *b)
 {
     if (!a)
@@ -71,9 +72,9 @@ unsigned char __fastcall Tuple::AreSameFinalLeaf(Tuple *a, Tuple *b)
             return 0;
         if (a->field_38 != b->field_38)
             return 0;
-        if ((a->field_1c ^ b->field_1c) & 0x1c00)
+        if ((b->field_1c & 0x1c00) != (a->field_1c & 0x1c00))
             return 0;
-        if ((a->field_1c ^ b->field_1c) & 0xf)
+        if ((b->field_1c & 0xf) != (a->field_1c & 0xf))
             return 0;
         if (!AreSameFinalLeaf(a->src, b->src))
             return 0;
@@ -85,16 +86,13 @@ unsigned char __fastcall Tuple::AreSameFinalLeaf(Tuple *a, Tuple *b)
             return 0;
         break;
     case 8:
-        if (!__FMcompare(1, (__int64 *)&a->field_24, (__int64 *)&b->field_24))
+        if (!_FMcompare(1, (const s_realt *)&a->field_24, (const s_realt *)&b->field_24))
             return 0;
         break;
     case 10:
-        return (unsigned char)SbvCmp((tagBV *)a->field_24, (tagBV *)b->field_24);
+        return SbvCmp((tagBV *)a->field_24, (tagBV *)b->field_24);
     case 11:
         break;
     }
     return 1;
 }
-
-
-
