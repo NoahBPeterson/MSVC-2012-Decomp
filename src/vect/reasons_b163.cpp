@@ -5,9 +5,11 @@
 struct tagINTR_INFO { unsigned __int64 attrs; char field_8[0x10]; };
 extern const tagINTR_INFO Intrin_attrs[];
 
-// The link of this file puts the thread-local block at 0x20; the state starts at 8.
+// The state starts 8 bytes into the thread-local block. The link of this file gives the names it does not define their
+// places in alphabetical order, so this one has to come first to stand at 0.
 struct VectState { char field_0[0xf5cc]; bool failed; };
-extern __declspec(thread) char tls_20[0xf600];
+struct ThreadBlock { char header[8]; VectState state; };
+extern __declspec(thread) ThreadBlock AllThreadData;
 bool __fastcall sub_101a3ef0(Tuple *t, Tuple *loop, bool backwardOnly);
 
 // Two bodies from vect/address.cpp and tupleGetSet/operands.cpp: the caller relies on the registers they leave alone.
@@ -26,8 +28,8 @@ __declspec(noinline) bool VECT_IsMemoryOperation(Tuple *t)
 // @ 0x101e7ef0 open
 int __fastcall sub_101e7ef0(tagFUNC *func, Tuple *loop)
 {
-    VectState *state = (VectState *)(tls_20 - 0x18);
-    __assume(loop != 0);
+    VectState *state = &AllThreadData.state;
+    __assume(state != 0);
     if (state->failed)
         return 0x2a;
     DoLoop *info = (DoLoop *)loop->field_3c;
