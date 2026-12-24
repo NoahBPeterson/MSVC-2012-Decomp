@@ -1,0 +1,4 @@
+# PpSsaIndir1Compatible2 (src/ssapeepscommon/indir1compat.cpp). The profile is a guess: the two operands mostly have the
+# same symbol, a base register and no index register. SsaDef is in line four times and needs a line of its own.
+counts ?PpSsaIndir1Compatible2@@YIHPAVTuple@@0@Z entry=1000 fill L7#1=1000/1 L13#1=0/1000 L13#2=0/1000 L15#1=1000/0 L15#2=1000/0
+counts ?SsaDef@@YIPAVTuple@@PAV1@@Z entry=1000 @1=1000 @2=0 @5=1 @6=999 @9=0 @10=999 @13=0 @14=999 @17=999 @18=0

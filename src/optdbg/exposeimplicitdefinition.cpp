@@ -33,13 +33,12 @@ public:
 int __fastcall MscIsTupCopy(Tuple *t, int);
 extern "C" const unsigned long g_10001a40[];       // RegAttrib: one attribute byte every 4 bytes
 
-// The mask in a local, returned by value, keeps the full-width `and` of the original.
+// The mask written twice keeps the full-width `and` of the original, without a local that would take a stack slot.
 static __forceinline int KindMask(unsigned char kind)
 {
-    int mask = (1 << kind) & 0x1e;
-    if (!mask)
+    if (!((1 << kind) & 0x1e))
         return 0;
-    return mask;
+    return (1 << kind) & 0x1e;
 }
 
 namespace OptDbg {
@@ -50,7 +49,7 @@ protected:
     void ExposeImplicitDefinition(Tuple *t);
 };
 
-// @ 0x101dbd50 open 98% regalloc: with conv MscIsTupCopy dead=1 the frame has one stack slot too many and the register is loaded into eax and copied to edi before the alias loop in the original
+// @ 0x101dbd50 forced conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; spill _whole$1; slot _number$1$2682 8; slot tv464 -4
 void CDbgInfoGenerator::ExposeImplicitDefinition(Tuple *t)
 {
     if (!Tuple::GetSymbolTag(t))
@@ -68,12 +67,14 @@ void CDbgInfoGenerator::ExposeImplicitDefinition(Tuple *t)
         dst->sym = tag;
         return;
     }
-    Tuple *use;
-    use = Tuple::FindRegUseBB(t, reg, &use);
-    if (use && MscIsTupCopy(use, 0)) {
-        Tuple *useDst = use->dst;
-        if (KindMask(useDst->kind) && GetNormalizedSym(useDst->sym) == GetNormalizedSym(tag))
-            return;
+    {   // the block ends the life of use, whose slot is free after it
+        Tuple *use;
+        use = Tuple::FindRegUseBB(t, reg, &use);
+        if (use && MscIsTupCopy(use, 0)) {
+            Tuple *useDst = use->dst;
+            if (KindMask(useDst->kind) && GetNormalizedSym(useDst->sym) == GetNormalizedSym(tag))
+                return;
+        }
     }
     dst->sym = tag;
     dst = t->dst;
