@@ -363,6 +363,7 @@ static __forceinline unsigned char testBitValue(tagBV *bv, unsigned index)
     return result;
 }
 
+// The barrier keeps the answer a value that the caller tests; without it c2 branches straight from the search.
 static __forceinline unsigned char isLive(tagSYM *sym, tagBV *live)
 {
     unsigned char result = sym->definition ? sym->live : TestBit(live, sym->index);
@@ -401,6 +402,7 @@ static __forceinline void NAME(tagSYM *sym, tagBV *live, tagBV *kill)       \
 KILL_PARTS(killParts, ClearBit)
 KILL_PARTS(killPartsCold, ClearBitCold)
 
+// 0x4000 marks the last use of a value. The barrier keeps the later test from working on a copy of the flags.
 static __forceinline void clearLastUse(Tuple *leaf)
 {
     leaf->operandFlags &= ~0x4000;
@@ -420,7 +422,7 @@ static __forceinline tagSYM *findCandidate(tagSYM *sym, tagBV *live, tagBV *avai
 {
     tagSYM *found = 0;
     for (tagSYM *s = sym->base; s; s = s->next) {
-        _ReadWriteBarrier();
+        _ReadWriteBarrier();        // the original reads the head of the set again for each symbol
         unsigned index = s->index;
         if (TestBit(live, index)) {
             if (found || !TestBit(avail, index) || !s->candidate)
@@ -431,7 +433,7 @@ static __forceinline tagSYM *findCandidate(tagSYM *sym, tagBV *live, tagBV *avai
     return found;
 }
 
-// @ 0x100dbb80 open 90% regalloc: the same branches, calls and tests; one spill slot less (and 4 bytes of padding); ours shares the GdfSetAliasSymsLive call and the end of replaceMemRefReg, which the original has twice
+// @ 0x100dbb80 open 90% regalloc: branches, calls and tests agree; the original spills one value more and has 4 bytes of padding, and keeps two copies of the GdfSetAliasSymsLive call and of the end of replaceMemRefReg where ours shares them
 void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **)
 {
     Tuple *dst = instr->dst;
@@ -469,6 +471,7 @@ void GdfInstrSdsu(Tuple *instr, tagBV *live, tagBV *kill, tagBV *avail, Tuple **
             }
         }
         for (Tuple *t = instr->dst; t; t = t->next) {
+            // Two tests, as in the original: `cmp eax, 1`, then `sub eax, 2`.
             int kind = t->kind;
             if (kind != 1) {
                 switch (kind) {
