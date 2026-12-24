@@ -192,7 +192,7 @@ static __forceinline bool Report(Tuple *loop, LUR_ANALYSIS_RESULT reason)
     return false;
 }
 
-// @ 0x10163320 open 90% layout: most of what differs is where the reports stand, which guessed counts did not give; with speed off, _info$2 first and in edi, and the address of info->type spilled it is 73 lines off. Left: that address is computed again at each use, and the kind is stored in the frame and read again after VNF_IsAllowableStmtFormIntrinsic
+// @ 0x10163320 open 93% layout: diagnostic branches and spills around VNF_IsAllowableStmtFormIntrinsic differ, and the second and third type checks reload the record
 bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
 {
     int others = 0;
@@ -208,8 +208,10 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
         return Report(loop, LOOP_NOT_COUNTED);
     if (!(tls_0.options->flags & 0x8000))
         return Report(loop, LOOP_OPTION_OFF);
-    if (TupleType::EquivType(info->type, g_103f38ac) || TupleType::EquivType(info->type, g_103f38b0)
-        || TupleType::EquivType(info->type, g_103f38b4))
+    // Compute the induction type address separately for each test, as in the original.
+    if (TupleType::EquivType(RecordOf(loop)->type, g_103f38ac)
+        || TupleType::EquivType(RecordOf(loop)->type, g_103f38b0)
+        || TupleType::EquivType(RecordOf(loop)->type, g_103f38b4))
         return Report(loop, LOOP_IV_TOO_NARROW);
     if ((BaseOf(info) == 0xc000 && SizeOf(info) <= 0x10) || (BaseOf(info) == 0xd000 && SizeOf(info) <= 0x10)
         || (BaseOf(info) == 0xe000 && SizeOf(info) <= 0x10))

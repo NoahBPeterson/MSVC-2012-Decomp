@@ -26,14 +26,6 @@ void CDbgInfoGenerator::DiscoverTrackingLocalSyms() {}
 // other: stub; not reconstructed
 void CDbgInfoGenerator::ExposeImplicitDefinition() {}
 
-// @ 0x101dbfa0 open
-// other: stub; the 467-byte GenLocBlkWorkList is not reconstructed
-CDbgInfoGenerator::LocBlkList *CDbgInfoGenerator::GenLocBlkWorkList() { return 0; }
-
-// @ 0x101dcf90 open
-// other: stub; the 432-byte VisitingTuple is not reconstructed
-void BinaryAnnotationEmitter::VisitingTuple(Tuple *t, unsigned long a, int b, int c) { (void)t;(void)a;(void)b;(void)c; }
-
 // @ 0x101dc2c0 open
 // other: stub; the 773-byte GenerateDefRangeSym is not reconstructed
 void CDbgInfoGenerator::GenerateDefRangeSym(SYM_ENUM_e a, unsigned int b, unsigned int c, Array<CV_LVAR_ADDR_RANGE, 0x40> &d, tagSYMBOL *e) { (void)a;(void)b;(void)c;(void)d;(void)e; }

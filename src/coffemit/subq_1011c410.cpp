@@ -1,123 +1,198 @@
 // build: ltcg
-// Attach the data buffers to their segments before emission (coffemit.obj).
-struct tagSYMBOL;
-struct tagMOD;
-struct MDATABUF;
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    int field_18;              // 0x18
-    char field_1c[0x1a];
-    unsigned char field_36;    // 0x36
-    char field_37[0x16];
-    unsigned char field_4d;    // 0x4d
-    char field_4e[0x19];
-    void *field_67;            // 0x67
-};
-#pragma pack(pop)
-
-extern int tls_index;
-extern "C" unsigned long __readfsdword(unsigned long);
-extern void (*obj_setcurrent)();
-extern unsigned char DeferSymbolEmission;
-extern int BGIEnabled;
-extern int Ltcg;
-
-struct ThreadState {
-    char field_0[0x850];
-    tagMOD *field_850;          // 0x850
-    char field_854[0xca04 - 0x854];
-    MDATABUF *field_ca04;       // 0xca04: data buffer list
-};
-
-struct MDATABUF {
-    MDATABUF *next;             // 0x00
-    unsigned size;              // 0x04
-    char field_8[0x10];
-    tagSYMBOL *sym;             // 0x18
-    int field_1c;               // 0x1c
-    char field_20[0x47];
-    unsigned char flags_67;     // 0x67
-};
+// Attaching the data buffers that were kept back to their segments (coffemit.obj).
+extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
+extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" void *__cdecl memset(void *, int, unsigned);
 
 class rwlock {
+    void *lock;                 // 0x00
+    long count;                 // 0x04: above 0 readers, below 0 the writer
+    unsigned long owner;        // 0x08: the writer's thread
 public:
-    void *lock;                 // 0
-    long count;                 // 4
-    unsigned long owner;        // 8
-    void AcquireExclusive();
+    __forceinline void AcquireExclusive()
+    {
+        unsigned long thread = GetCurrentThreadId();
+        if (owner != thread) {
+            AcquireSRWLockExclusive(&lock);
+            owner = thread;
+        }
+        --count;
+    }
     void Release();
 };
 extern rwlock *global_symtab_lock;
 
-void __fastcall to_be_emitted(tagSYMBOL *, int);
-void __fastcall IfileCreate(tagSYMBOL *, int);
-unsigned long __fastcall IfileSize();
-void __fastcall IFileUpdateCurUsed(void *, unsigned long);
-int __fastcall GetSegmentType(tagSYMBOL *);
-tagSYMBOL *__fastcall GetSymbolSegment(tagSYMBOL *, int);
-int __fastcall GetSegmentAlign(int, tagSYMBOL *);
-void __fastcall SSUpdateAlign(tagSYMBOL *);
-int __fastcall CompareSymOrderInternal(tagSYMBOL *, tagSYMBOL *);
-void *__fastcall IfileAllocFixedBuf(unsigned long);
-void __cdecl memset(void *, int, unsigned);
+struct tagIFILE;
+#pragma pack(push, 1)
+struct tagSYMBOL {
+    char field_0[0x18];
+    unsigned long size;         // 0x18: of the segment
+    char field_1c[4];
+    unsigned long flags;        // 0x20
+    char field_24[0x12];
+    unsigned char : 5;          // 0x36
+    unsigned char emitFlag : 1;
+    unsigned char : 2;
+    char field_37[0x14];
+    unsigned char segmentKind;  // 0x4b
+    unsigned char segmentClass; // 0x4c
+    unsigned char : 3;          // 0x4d
+    unsigned char hasBuffers : 1;
+    unsigned char : 4;
+    char field_4e[0x10];
+    tagSYMBOL *base;            // 0x5e
+    unsigned char association;  // 0x62
+    char field_63[4];
+    tagIFILE *file;             // 0x67
+};
+#pragma pack(pop)
 
-// @ 0x1011c410 open 45% other: 2012-only buffer/segment attach reconstructed approximately; sort-insertion and cold allocation path simplified, struct offsets guessed
-void __fastcall CoffAttachDataBuffersToSegments()
+struct DATABUF {
+    DATABUF *next;              // 0x00: a ring; the segment's file points to the last one
+    unsigned size;              // 0x04
+    int field_8;
+    void *data;                 // 0x0c
+    int field_10;
+    unsigned char isSymbol : 1; // 0x14
+    tagSYMBOL *segment;         // 0x18
+    tagSYMBOL *symbol;          // 0x1c
+    bool operator<(const DATABUF &other) const;
+};
+struct tagIFILE {
+    DATABUF *tail;              // 0x00
+};
+
+struct tagMOD {
+    char field_0[0x398];
+    unsigned long target;       // 0x398
+};
+
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
+extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled, Ltcg;
+
+class SymbolEmission {
+    friend void CoffAttachDataBuffersToSegments();
+    static int CompareSymOrderInternal(tagSYMBOL *, tagSYMBOL *);
+public:
+    static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
+};
+
+// The thread's state in one piece: the link decides where it starts.
+struct ThreadState {
+    char field_f0[0x850 - 0xf0];
+    tagMOD *module;             // 0x850
+    char field_854[0xca04 - 0x854];
+    DATABUF *deferredBuffers;   // 0xca04
+};
+extern __declspec(thread) ThreadState tls_f0;
+
+int to_be_emitted(tagSYMBOL *, int);
+tagIFILE *IfileCreate(int, int, tagSYMBOL *);
+unsigned long IfileSize(tagIFILE *);
+void IFileUpdateCurUsed(tagIFILE *, unsigned);
+DATABUF *IfileAllocFixedBuf(unsigned long, int);
+int GetSegmentType(tagSYMBOL *);
+int GetSegmentAlign(int, tagSYMBOL *, int);
+int SSUpdateAlign(tagSYMBOL *, int);
+
+// Here for its register use: the caller keeps a value in edx over the call (src/emit/segments.cpp has it).
+__declspec(noinline) tagSYMBOL *GetSymbolSegment(tagSYMBOL *seg)
 {
-    ThreadState *tls = (ThreadState *)((void **)__readfsdword(0x2c))[tls_index];
-    MDATABUF *head = tls->field_ca04;
+    volatile tagSYMBOL *fields = seg;
+    unsigned char kind = fields->segmentKind;
+    _ReadWriteBarrier();
+    if (kind == 7 && seg->association != 5 && seg->association != 8)
+        seg = seg->base;
+    return seg;
+}
 
-    if (head == 0)
-        return;
-    MDATABUF *p = head;
-    do {
+// The read stays a load of its own because of the assertion.
+static __forceinline unsigned char SegmentClass(tagSYMBOL *sym)
+{
+    unsigned char value = GetSymbolSegment(sym)->segmentClass;
+    __assume(sym != 0);
+    return value;
+}
+// Read again for the second comparison: hence the volatile.
+static __forceinline unsigned long Target()
+{
+    return (*(tagMOD *volatile *)&tls_f0.module)->target;
+}
+
+// The class is asked for again at every test.
+#define IS_DATA_SEGMENT(sym) \
+    (SegmentClass(sym) != 0 && SegmentClass(sym) != 0x1b && \
+     SegmentClass(sym) != 0x20 && SegmentClass(sym) != 0x1f && \
+     SegmentClass(sym) != 0x12)
+
+// @ 0x1011c410 forced 0,1,2,3,4,6,7,8,13,24,25,36,37,38,39,26,27,28,29,30,31,32,33,34,35,5/9,11,10,12,14,15,16,17,18,19,20,21,22,23; frame align on; conv ?IfileCreate@@YIPAUtagIFILE@@HHPAUtagSYMBOL@@@Z dead=0; reg buf edi; reg seg ebx; corder tail < lock
+void CoffAttachDataBuffersToSegments()
+{
+    DATABUF *buf = tls_f0.deferredBuffers;
+    while (buf) {
+        DATABUF *next = buf->next;
         rwlock *lock = global_symtab_lock;
-        tagSYMBOL *sym = p->sym;
-        MDATABUF *next = p->next;
+        tagSYMBOL *seg = buf->segment;
         lock->AcquireExclusive();
-        if (DeferSymbolEmission != 0)
-            to_be_emitted(sym, (sym->field_36 >> 5) & 1);
+        if (SymbolEmission::DeferSymbolEmission.value)
+            to_be_emitted(seg, seg->emitFlag);
         else
-            obj_setcurrent();
-        if (p->flags_67 == 0)
-            IfileCreate(sym, 0);
-        sym->field_4d |= 8;
-        unsigned used = IfileSize();
-        tagSYMBOL *seg = 0;
-        if (used < (unsigned)p->sym->field_18) {
-            unsigned need = (unsigned)p->sym->field_18 - used;
-            MDATABUF *buf = (MDATABUF *)IfileAllocFixedBuf(need);
-            buf->size = need;
-            memset(buf->field_8, 0, need);
-            if (next == 0)
-                buf->next = buf;
-            else {
-                buf->next = next->next;
-                next->next = buf;
+            obj_setcurrent.value(seg);
+        if (!seg->file)
+            IfileCreate(0, 0, seg);
+        seg->hasBuffers = 1;
+        DATABUF *tail = seg->file->tail;
+        unsigned long used = IfileSize(seg->file);
+        if (used < seg->size) {
+            unsigned long gap = seg->size - used;
+            DATABUF *fill = IfileAllocFixedBuf(gap, 0);
+            fill->size = gap;
+            memset(fill->data, 0, gap);
+            if (tail) {
+                fill->next = tail->next;
+                tail->next = fill;
+            } else {
+                fill->next = fill;
             }
-            IFileUpdateCurUsed(p->sym->field_67, need);
-        } else {
-            int segType = GetSegmentType(sym);
-            tagSYMBOL *segment = GetSymbolSegment(sym, 1);
-            int align = GetSegmentAlign(segType, segment);
-            if (BGIEnabled == 0)
-                SSUpdateAlign(sym);
+            tail = fill;
+            IFileUpdateCurUsed(seg->file, gap);
         }
-        if (next != 0) {
-            MDATABUF *q = next;
-            while (q->next != 0)
-                q = q->next;
-            if (q != p) {
-                if (CompareSymOrderInternal(q->sym, p->sym) < 0) {
-                    p->next = q;
-                    q->next = p;
+        int type = GetSegmentType(seg);
+        int align = GetSegmentAlign(type, GetSymbolSegment(seg), 1);
+        if (BGIEnabled.value && !IS_DATA_SEGMENT(seg)
+            && ((Target() & 0x78000000) == 0x20000000 || (Target() & 0x78000000) == 0x28000000)
+            && (!Ltcg.value || (buf->symbol->flags & 0x2000)))
+            align = 0x10;
+        SSUpdateAlign(seg, align);
+        if (!tail) {
+            buf->next = buf;
+            tail = buf;
+        } else if (SymbolEmission::DeferSymbolEmission.value && tail->isSymbol && !(*tail < *buf)) {
+            DATABUF *prev = tail;
+            DATABUF *cur = tail;
+            do {
+                cur = cur->next;
+                if (cur->isSymbol && SymbolEmission::CompareSymOrderInternal(buf->symbol, cur->symbol) == -1) {
+                    buf->next = cur;
+                    prev->next = buf;
+                    break;
                 }
-            }
+                prev = cur;
+            } while (cur != tail);
+        } else {
+            buf->next = tail->next;
+            tail->next = buf;
+            tail = buf;
         }
-        p->sym->field_18 += p->size;
+        seg->file->tail = tail;
+        IFileUpdateCurUsed(seg->file, buf->size);
+        seg->size += buf->size;
         lock->Release();
-        p = next;
-    } while (p != 0);
-    tls->field_ca04 = 0;
+        buf = next;
+    }
+    tls_f0.deferredBuffers = 0;
 }

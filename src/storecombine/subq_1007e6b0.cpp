@@ -1,100 +1,89 @@
-// Whether a tuple is a store the SSA store combiner can handle (storecombine.obj).
-// Partial: the type checks and one common path are reconstructed; the opcode jump table is not.
-struct tagBV;
+// Eligibility of a store for SSA store combining.
+#include "tuple.h"
+#include "accessors.h"
 
-class TupleType {
-public:
-    unsigned bits;
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[0x20 - 9];
+    unsigned number;
 };
 
-class Tuple {
-public:
-    void *vtable;                 // 0x00
-    Tuple *next;                  // 0x04
-    unsigned opcode;              // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;               // 0x10
-    unsigned field_14;
-    Tuple *prev;                  // 0x18
-    unsigned operandFlags;        // 0x1c
-    unsigned short line;          // 0x20
-    unsigned short symbolTag;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-};
+extern const unsigned long RegAttrib[];
+extern TupleType g_103e7370, g_103e736c, g_103e7368;
+int PpSsaIsIntConst(Tuple *, __int64 *);
+int PpSsaIsMemLeaf(Tuple *, long *);
 
-extern void *g_103e7370;
-extern void *g_103e736c;
-extern void *g_103e7368;
-extern char g_1007e8b8[];
-extern void *g_1007e8a8[];
-extern char RegAttrib[];
+CHECKED_READ(kind)
+CHECKED_READ(reg)
 
-int EquivType(TupleType *, void *);
-int PpSsaIsIntConst(Tuple *, int);
-int PpSsaIsMemLeaf(Tuple *, int);
-
-// The type of a leaf is one of the three accepted base classes, or an aggregate within 16 bytes.
-static int LeafTypeOk(Tuple *leaf)
+static __forceinline unsigned short Size(const TupleType &type)
 {
-    TupleType *type = &leaf->type;
-    if (EquivType(type, g_103e7370))
-        return 1;
-    if (EquivType(type, g_103e736c))
-        return 1;
-    if (EquivType(type, g_103e7368))
-        return 1;
-    unsigned cls = (type->bits >> 0xc) & 0x1f;
-    if (cls == 0xc)
-        return (type->bits & 0xfff) <= 0x10;
-    if (cls == 0xd)
-        return (type->bits & 0xfff) <= 0x10;
-    if (cls == 0xe)
-        return (type->bits & 0xfff) <= 0x10;
-    return 0;
+    return type.bits & 0xfff;
 }
 
-// @ 0x1007e6b0 open 21%
-int __fastcall PpSsaIsCandidateStore(Tuple *t)
+static __forceinline bool IsVectorLeaf(const TupleType &type)
 {
+    return TupleType::EquivType(type, g_103e7370) ||
+           TupleType::EquivType(type, g_103e736c) ||
+           TupleType::EquivType(type, g_103e7368) ||
+           (type.BaseType() == 0xc && Size(type) <= 16) ||
+           (type.BaseType() == 0xd && Size(type) <= 16) ||
+           (type.BaseType() == 0xe && Size(type) <= 16);
+}
+
+static __forceinline unsigned KindMask(unsigned kind, unsigned mask)
+{
+    unsigned bits = (1u << (kind & 31)) & mask;
+    if (!bits)
+        return 0;
+    return bits;
+}
+
+static __forceinline bool HasDefinition(Tuple *src)
+{
+    unsigned kind = Read_kind(src);
+    if (!KindMask(kind, 6) && !KindMask(kind, 0x60))
+        return false;
+    if (kind == KIND_REG && Read_reg(src) && src->reg->kind == 1 &&
+        (RegAttrib[src->reg->number] & 4))
+        return false;
+    return src->ud_link != 0;
+}
+
+// @ 0x1007e6b0 open 83% layout: dispatch and uncommon vector type checks have different block placement
+int PpSsaIsCandidateStore(Tuple *t)
+{
+    switch ((unsigned)t->opcode) {
+    case 0x151: case 0x33c:
+        if (!IsVectorLeaf(t->src->type) || !IsVectorLeaf(t->dst->type))
+            return 0;
+        // fall through
+    case 0x154: case 0x159: case 0x33e: case 0x342:
+        if (Size(t->type) >= 16)
+            return 0;
+        break;
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
+    case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
+    case 0x32b: case 0x344: case 0x345:
+        break;
+    default:
+        return 0;
+    }
+
     Tuple *dst = t->dst;
     Tuple *src = t->src;
-    switch (t->opcode) {
-    case 0x326:
-    case 0x327:
-    case 0x32a:
-    case 0x32b:
-    case 0x345:
-        break;
-    case 0x33c:
-        break;
-    case 0x33e:
-    case 0x342:
-        break;
-    case 0x343:
-    case 0x344:
-        return 0;
-    default:
-        if (t->opcode < 0x13b || t->opcode > 0x15f)
-            return 0;
-        break;
-    }
     if (t->opcode == 0x13b) {
-        unsigned cls = (t->type.bits >> 0xc) & 0x1f;
-        if (!((1u << cls) & 0x1e))
+        if (!KindMask(t->type.BaseType(), 0x1e) || Size(t->type) >= 8 || !PpSsaIsIntConst(src, 0))
             return 0;
-        if ((t->type.bits & 0xfff) < 8)
+    } else {
+        if (Read_kind(src) != KIND_REG)
+            return 0;
+        unsigned reg = src->reg->number;
+        if (!((reg >= 0x70 && reg <= 0x7f) || (reg >= 0x90 && reg <= 0x15f)))
+            return 0;
+        if (!HasDefinition(src))
             return 0;
     }
-    if (!PpSsaIsIntConst(src, 0))
-        return 0;
-    if (!PpSsaIsMemLeaf(dst, 0))
-        return 0;
-    return (~(dst->operandFlags >> 8)) & 1;
+    return PpSsaIsMemLeaf(dst, 0) && !(dst->operandFlags & 0x100);
 }

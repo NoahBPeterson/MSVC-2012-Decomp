@@ -10,10 +10,11 @@
 100a2cf0  open  80% regalloc: the frame is 0x18 where the original has 0x24, and the key loop keeps an index where the original walks a byte offset
 100a3260  open  80% layout: the original's profile-ordered blocks and its cold piece run in a different order than this build's, and the source chain keeps more values in registers
 100a5840  open  89% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
-100a6240  open  87% regalloc: this build moves the TLS index out of the second loop into ebx and spills fn; the original reads it again in each pass, keeps fn in ebx and spills end
+100a6240  open  90% frame: the FindUse output slot is at -12 instead of -8 and the first loop is rotated
 100a6410  open  83% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
-100bf0f0  open  56% other: the tuple fields of the assertion path are only partly understood (the tables at 0x100025a4 and the two vtables are written as constants), so the long list walks differ from the original
-100ced90  open  78% inline: the original calls less (3 times) and one iterator comparison in its rare blocks; with those 4 calls forced, this in ebx and 0 in edi, the block order and the reloads after operator-- are left. With operator-- defined those match, but the first store to _Next is gone
+100bf0f0  open  80% layout: the selected-value fallback and the label tests are split into cold blocks
+100c0280  open  86% layout: register lifetimes across the two operand lists and the recycled-tuple branches differ
+100ced90  open  90% inline: all less calls stay out of line, while only three and an iterator comparison survive in the cold path
 100d59e0  open  80% frame: copy and union cursors use a 0x30 frame instead of 0x3c and the free-list paths are laid out differently
 1010f280  open  86% layout: profile block order and its copied return paths; with the measured profile 130 of 172 blocks agree. There the original keeps alreadyUsed (1) in EDI through the first half and uses it for every constant 1, ours has a register for the constant
 101119f0  open  89%

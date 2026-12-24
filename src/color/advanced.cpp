@@ -181,20 +181,27 @@ void __fastcall SpillObvious(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *bv, tag
     tagBV *spilled = 0;
     for (unsigned long reg = SbvNext(bv); reg != (unsigned long)-1; reg = SbvNext(0)) {
         tagSYM *sym = ColGetGlobreg(reg);
-        if (sym->field_28 < 2 && (sym->benefit <= 0 || (sym->bv40 && ((Tuple *)sym->bv40)->opcode != 0x518))) {
-            ColSpill(func, sym);
-            if (!spilled) {
-                spilled = BvAllocPbv((tagMEMPOOL)9);
-                spilled->pool = 9;
-            }
-            SbvSetBit(spilled, reg);
+        if (sym->field_28 >= 2)
+            continue;
+        // Nonpositive benefit spills even if there is no defining tuple.
+        if (sym->benefit > 0) {
+            Tuple *def = (Tuple *)sym->bv40;
+            if (!def || def->opcode == 0x518)
+                continue;
         }
+        ColSpill(func, sym);
+        if (!spilled) {
+            spilled = BvAllocPbv((tagMEMPOOL)9);
+            spilled->pool = 9;
+        }
+        SbvSetBit(spilled, reg);
     }
     if (spilled) {
         SbvMinus(bv, spilled);
         if (split) {
             SbvMinus(split, spilled);
         } else if (tls_ca1c) {
+            // Without an explicit set, remove only the spills from pending splits.
             SbvMinus(tls_ca1c, spilled);
             if (!tls_ca1c->head) {
                 SbvFree(tls_ca1c);
