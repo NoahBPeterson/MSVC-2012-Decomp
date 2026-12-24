@@ -1,9 +1,9 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1008bca0  open  81%
-1008bee0  open  -
+1008bee0  open  89% regalloc: every block is there; `this`, the operands and the stack are in other registers and slots, and the whole-program link passes p2type and MakeIntrinsic their arguments in another way
 1008c880  open  85% regalloc: profile block order and register allocation differ (pstk in esi not edi, no ebp frame/local, mask not kept in a register, and al not cl for the setcc); the body otherwise follows the 2005 source with the 2012 helpers.
 100971a0  open  78% layout: the profile keeps the ExitPass checks in a cold piece and the TLS base in a local; the pass sequence itself matches
-100bce90  open  33% other: only the top-stack destination, the temporary-value redirect and the RdrAddCvts call are reconstructed from the 2005 RdrReturn (reader.c:1715) and the 17.00 listing; the struct-return half (MakeIndir/MakeIntConst/MakeReturn, RdrTupStackPush/RdrMemcpy) and the 176-byte cold area are approximated or missing, and the 2012 helper signatures differ from 2005.
+100a6be0  open  87% regalloc: every block is there, with frame align on; the original computes the thread block's address again at each use where this build keeps it on the stack from PopStack on, enters its list walks at the top, and keeps other values in esi and edi
 100cf840  open  83% layout: switch comparison order and the profile's cold block placement differ
 10112720  open  39% other: ported the first half of the 2005 source (reader.c:3604) with the 2012 helper names; the 2012 body is 3557 bytes and its relinking/else-arm half is condensed even in the 2005 reference, so the overlap is the arm handling, type unification and cheap-form question tuple
 101133e0  open  84% layout: speed on emits the indexed dispatch but changes the case table and duplicates the epilogue; the size build uses comparisons

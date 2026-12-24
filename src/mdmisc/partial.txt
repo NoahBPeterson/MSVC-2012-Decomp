@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1006b900  -  32% partial: only the outline is drafted (register scans over RegAttrib/ tls_113f4, the frame-size alignment against tls_11698, the module flag test and the four out-parameter stores). The original's inner register-bit logic, MdmIsOneOfFrameRegs branches and saved-register arithmetic are not reproduced yet, and the frame is 0x1c vs 0x1c... it starts with push ecx vs sub esp,0x1c.

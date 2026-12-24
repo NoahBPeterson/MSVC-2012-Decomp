@@ -118,7 +118,7 @@ void __fastcall CgExamineFunc(tagFUNC *, tagCALLGRAPHNODE *);
 void __fastcall WpaBottomUpProcessFunc(tagFUNC *);
 void __fastcall endproc();
 void __fastcall PogoFunctionInit(tagSYMBOL *);
-int __fastcall PogoCgPrePass(int);
+void __fastcall PogoCgPrePass(int);
 extern "C" __declspec(dllimport) void __stdcall PogoDbCloseFunction();
 
 // @ 0x100f7f00 forced 0,2,3,5,6,8,1,7/4
@@ -163,7 +163,7 @@ tagMOD *__fastcall ModNew(unsigned short *name, int fresh)
     return mod;
 }
 
-// @ 0x10136540 open 88% frame: ebx is saved late (shrink-wrapped) where the original saves it in the prologue; the pogo flag's block order differs too
+// @ 0x10136540 forced 0,3,4,6,7,9,10,12,13,14,17,18,5,11,15,16/1,2,8; shrinkwrap off
 void __fastcall WpaBottomUpCore(tagSYMBOL *sym, tagSYMBOL *sym2)
 {
     int pogo = PogoMasterFlag.value && !(sym->flags_ae & 0x800);

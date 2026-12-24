@@ -5,6 +5,9 @@
 // g_100068e8 and g_100068f8 map an argument number to the register class used for a general,
 // a floating-point and a vector argument.
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 enum TyBaseType { };
 enum TyFEAlign { };
 
@@ -177,29 +180,52 @@ unsigned long __fastcall LoMOVorLEA(Tuple *t);
 Tuple *__fastcall LoConvert(Tuple *t);
 Tuple *__fastcall LoMakeTmpVarReg(TupleType type);
 
-extern int FWvmSafe;
-extern "C" unsigned __int64 __fastcall allshl(unsigned __int64 value, unsigned char shift);
+// The option /safe for the x64 virtual machine, as its public name declares it.
+template <class T, class Validate> class AccessControlled {
+public:
+    T value;
+};
+class ValidateNoWorkerWrite;
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 void __fastcall SsrChangeAlignment(tagSYMBOL *sym, unsigned char align);
 
-// The width of a value that is 8 bytes wide, as the compiler's alignment code numbers it
-// (the highest bit's position plus one).
-static __forceinline unsigned char AlignmentCode()
+// The compiler's per-thread state: whether vector registers may be used at all, the current
+// function's flags, the target's features and the option that keeps block moves out of them.
+struct TargetInfo {
+    char field_0[0x394];
+    unsigned field_394;
+};
+struct FunctionFlags {
+    char field_0[0xe8];
+    unsigned field_e8;
+};
+extern __declspec(thread) TargetInfo *tls_850;
+extern __declspec(thread) FunctionFlags *tls_dccc;
+extern __declspec(thread) int tls_dcf4;
+extern __declspec(thread) int tls_dd08;
+
+// How c2 numbers an alignment: the position of its highest bit, counted from 1.
+static __forceinline unsigned AlignmentCode()
 {
-    unsigned mask = 8;
-    unsigned n = 0;
-    while (mask) {
-        n++;
-        mask >>= 1;
+    unsigned code = 0;
+    unsigned bytes = 8;
+    while (bytes) {
+        code++;
+        bytes >>= 1;
     }
-    return (unsigned char)(n + 1);
+    return code;
 }
 
-static __forceinline bool IsVector16(unsigned bits)
+static __forceinline bool IsAligned16(unsigned char align)
 {
-    TupleType type;
-    type.bits = bits;
-    return (type.BaseType() == 0xc && type.Size() <= 16) || (type.BaseType() == 0xd && type.Size() <= 16) ||
-           (type.BaseType() == 0xe && type.Size() <= 16);
+    return align == (unsigned char)(AlignmentCode() + 1);
+}
+
+static __forceinline bool IsAlignedOperand(Tuple *t)
+{
+    unsigned char align = t->field_3c;
+    _ReadWriteBarrier();        // the load comes before the loop
+    return align == (unsigned char)(AlignmentCode() + 1);
 }
 
 // The operand kinds a symbol operand can have, in the order the original tests them.
@@ -208,119 +234,103 @@ static __forceinline bool IsSymbolOperandKind(unsigned char kind)
     return kind == 4 || kind == 3 || kind == 5 || kind == 6;
 }
 
+// Whether the user symbol already has an alignment, and it is not 16 bytes.
+static __forceinline bool HasOtherAlignment(tagSYMBOL *user)
+{
+    return (user->field_42 & 0x20) && (1ui64 << (user->field_40 >> 4)) != 0x10;
+}
+
 // Give the symbol behind a register the alignment it needs, and mark the register and its
-// sub-symbols as address-taken.
-static __forceinline void AlignSymbol(tagSYM *sym)
+// sub-symbols as aligned.
+static __forceinline void AlignSymbol(tagSYM *sym, tagSYMBOL *user)
 {
-    tagSYMBOL *user = sym->field_4;
-    SsrChangeAlignment(user, AlignmentCode());
-    tls_thread.field_dccc->field_e8 |= 8;
+    SsrChangeAlignment(user, (unsigned char)AlignmentCode());
+    tls_dccc->field_e8 |= 8;
     user->field_42 |= 0x20;
-    sym->field_b |= 0x10;
-    for (tagSYM *sub = sym->field_10; sub; sub = sub->field_10)
-        sub->field_b |= 0x10;
+    do {
+        sym->field_b |= 0x10;
+        sym = sym->field_10;
+    } while (sym);
 }
 
-// Align a symbol unless its alignment is already fixed at something other than 16 bytes.
-static __forceinline bool TryAlignSymbol(tagSYM *sym)
-{
-    tagSYMBOL *user = sym->field_4;
-    if (user->field_42 & 0x20) {
-        unsigned __int64 align = allshl(1, user->field_40 >> 4);
-        if ((unsigned)align != 0x10 || (unsigned)(align >> 32) != 0)
-            return false;
-    }
-    AlignSymbol(sym);
-    return true;
-}
-
-// The answer of the operand checks: 1 or 2 for an xmm memory barrier move, 0 for a plain one.
-static __forceinline int Decide(int v4, int v8, int v18, int v1c, ThreadState *th)
-{
-    if (v4 && v8)
-        return 1;
-    if (v1c)
-        return (v18 || v4) ? 1 : 2;
-    if (v18)
-        return v8 ? 1 : 2;
-    if (th->field_850->field_394 & 0x10000000)
-        return 0;
-    return th->field_dd08 ? 0 : 2;
-}
-
-// @ 0x100464e0 open 77% regalloc: the alignment loop is folded at two of its four sites, and the register/kind values land in different registers
+// @ 0x100464e0 forced 0,3,4,5,7,11,12,13,14,15,16,18,28,29,30,31,49,50,51,53,54,85,86,89,90,93,97,98,100,101,102,8,9,10,2,32,33,38,39,87,88,96,55,59,63,64,65,66,67,76,77,80,81,82,83,84,17,34,35,36,37,52~,68,71,72,73,74,75,94,99/1,6,19,20,21,22,23,24,25,26,27,40,41,42,43,44,45,46,47,48,56,57,58,60,61,62,69,70,78,79,91,92,95; reg t1006 esi; reg t1020#1 eax; reg t935 edx; reg t975 esi; reg _t$1#3 eax
 int __fastcall LoIsXmmMbMove(Tuple *t)
 {
     if (t->type.BaseType() != 6 && t->type.BaseType() != 7)
         return 0;
     if (t->type.Size() != 0x10)
         return 0;
+    if ((1 << t->dst->kind) & 6) {
+        if (t->dst->sym->field_18 && Tuple::FindUse(t, 0)->opcode == 0x577)
+            return 0;
+    }
+
+    // The order of the zeros, and the casts of the kind below (they keep the compiler from sharing
+    // the shift with dstKind and srcKind), are what the original's code shows.
+    int dstAligned = 0, srcAligned = 0, srcVector = 0, dstVector = 0;
 
     Tuple *dst = t->dst;
-    if ((1 << dst->kind) & 6) {
-        if (dst->sym->field_18) {
-            Tuple *use = Tuple::FindUse(t, 0);
-            if (use->opcode == 0x577)
-                return 0;
-        }
+    unsigned dstKind = 1u << dst->kind;
+    if (dstKind & 0x60) {
+        dstAligned = IsAlignedOperand(dst);
+    } else if (dstKind & 0xc) {
+        dstAligned = (dst->sym->field_b & 0x10) && IsAligned16(dst->sym->field_30);
+    } else if (((1 << (signed char)dst->kind) & 6) && dst->sym->field_8 == 3 && dst->type.IsVector()) {
+        dstVector = 1;
     }
 
-    int v18 = 0, v1c = 0, v8 = 0, v4 = 0, esi = 0;
-    const unsigned one = 1;
-    unsigned v20 = one << t->dst->kind;
-    unsigned v24;
-
-    if (v20 & 0x60) {
-        v8 = t->dst->field_3c == 5;
-    } else if ((v20 & 0xc) == 0) {
-        tagSYM *s = t->dst->sym;
-        if ((v20 & 6) && s->field_8 == 3 && IsVector16(s->type))
-            v1c = 1;
-    } else {
-        tagSYM *s = t->dst->sym;
-        if ((s->field_b & 0x10) && s->field_30 == AlignmentCode())
-            v8 = 1;
+    Tuple *src = t->src;
+    unsigned srcKind = 1u << src->kind;
+    if (srcKind & 0x60) {
+        srcAligned = IsAlignedOperand(src);
+    } else if (srcKind & 0xc) {
+        srcAligned = (src->sym->field_b & 0x10) && IsAligned16(src->sym->field_30);
+    } else if (((1 << (signed char)src->kind) & 6) && src->sym->field_8 == 3 && src->type.IsVector()) {
+        srcVector = 1;
     }
 
-    v24 = 1 << t->src->kind;
-    if (v24 & 0x60) {
-        v4 = t->src->field_3c == 5;
-        esi = v4;
-    } else if ((v24 & 0xc) == 0) {
-        tagSYM *s = t->src->sym;
-        if ((v24 & 6) && s->field_8 == 3 && IsVector16(s->type))
-            v18 = 1;
-    } else {
-        tagSYM *s = t->src->sym;
-        if ((s->field_b & 0x10) && s->field_30 == AlignmentCode()) {
-            v4 = 1;
-            esi = 1;
-        }
-    }
-
-    ThreadState *th = &tls_thread;
-    if (th->field_dcf4 && !FWvmSafe && !(esi && v8) && (v20 & 0xc) && (v24 & 0xc)) {
-        tagSYM *dstSym = t->dst->sym;
-        tagSYM *srcSym = t->src->sym;
-        if (IsSymbolOperandKind(dstSym->field_8) && IsSymbolOperandKind(srcSym->field_8) &&
-            dstSym->field_c == dstSym && srcSym->field_c == srcSym &&
-            dstSym->field_4 && srcSym->field_4) {
-            if (!v8) {
-                if (!TryAlignSymbol(dstSym))
-                    return Decide(v4, v8, v18, v1c, th);
-                v8 = 1;
-            }
-            if (!v4) {
-                if (!TryAlignSymbol(srcSym))
-                    return Decide(v4, v8, v18, v1c, th);
-                v4 = 1;
+    if (tls_dcf4 && !FWvmSafe.value && !(srcAligned && dstAligned) && (dstKind & 0xc) && (srcKind & 0xc)) {
+        tagSYM *d = t->dst->sym;
+        if (IsSymbolOperandKind(d->field_8)) {
+            tagSYM *s = src->sym;
+            if (IsSymbolOperandKind(s->field_8) && d->field_c == d && s->field_c == s && d->field_4 &&
+                s->field_4) {
+                // The original reads the user symbols again from here on.
+                _ReadWriteBarrier();
+                bool ok = true;
+                if (!dstAligned) {
+                    tagSYMBOL *user = d->field_4;
+                    if (HasOtherAlignment(user)) {
+                        ok = false;
+                    } else {
+                        AlignSymbol(d, user);
+                        dstAligned = 1;
+                    }
+                }
+                if (ok && !srcAligned) {
+                    tagSYM *sym = t->src->sym;
+                    tagSYMBOL *user = sym->field_4;
+                    if (!HasOtherAlignment(user)) {
+                        AlignSymbol(sym, user);
+                        srcAligned = 1;
+                    }
+                }
             }
         }
     }
-    return Decide(v4, v8, v18, v1c, th);
+
+    if (srcAligned && dstAligned)
+        return 1;
+    // 1: aligned moves will do; 2: the unaligned forms are needed.
+    if (dstVector ? (srcVector || srcAligned) : (srcVector && dstAligned))
+        return 1;
+    if (dstVector || srcVector)
+        return 2;
+    if (!(tls_850->field_394 & 0x10000000) && !tls_dd08)
+        return 2;
+    return 0;
 }
 extern TupleType g_103fa7a8, g_103fa7bc, g_103fa7d4;
-extern int FWvmSafe;
 
 enum tagMEMPOOL { };
 
@@ -435,7 +445,7 @@ Tuple *__fastcall LoMBAssign(Tuple *t)
 
     Tuple *c = MakeIntConst(g_103fa7bc, (int)(t->type.bits & 0xfff));
     ThreadState *th = &tls_thread;
-    if (th->field_dcf4 == 0 || FWvmSafe) {
+    if (th->field_dcf4 == 0 || FWvmSafe.value) {
         Tuple *mdst = LoMapAddr(dst);
         Tuple *msrc = LoMapAddr(src);
         Tuple *r = Tuple::MakeMultiSrc(0x20c, g_103fa7a8, mdst, msrc, c, t, 0, 0, 0);

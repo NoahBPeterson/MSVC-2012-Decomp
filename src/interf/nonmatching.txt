@@ -1,8 +1,10 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+1004f680  open  93% regalloc: whole body. The original keeps the thread block in edi and has symbol, the operands and the two flags of a parameter (bl, bh) in ebx; this build has them the other way round, with the flags on the stack. Forcing the thread block into edi, or counts entry=1000 fill with speed off, removes a third of the difference. Also left: the first loop has its test copied in front, and the last two setters get a movzx for their bool
+1004fff0  open  91% regalloc: the original keeps one more value on the stack (frame 0x80, ours 0x7c) and tests many of the flags in memory where ours has a zero in a register; block order not proven
 100541f0  open  81%
-1006f7d0  open  91% regalloc: the thread block's pointer is kept in ebx, edx and edi and spilled in the original, in one register here; the profile also keeps shared tails apart
+1006f7d0  open  91% regalloc: with profile counts, four ftail lines off and pas, base and next's registers forced, only 6 of the original's instructions are missing: 3 jumps, and the load of next or of sym->info, whichever is not forced; block order not tried
 1006fe90  open  82%
-100a42e0  open  67% regalloc: sparse-set and value-table accesses spill differently, and the switch is a compare tree here where the original has a jump table
+100a42e0  open  83% layout: the profile repeats the call of ItfCSEClearInfo in each branch, and the symbol kind's bit is tested twice with and
 100cf330  open  87% regalloc: the two read/write decisions and the PAS index share different registers
 100d07a0  open  90% frame: a smaller local frame, a duplicated tail test and the intrinsic case still inline
 100d0ba0  open  89% layout: intrinsic source recursion and the restrict checks have different placement
