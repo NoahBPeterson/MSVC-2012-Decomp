@@ -1,5 +1,5 @@
-// One-word global initialisers from globalsmd.obj (first part, AlignmentInfo to
-// NColMdIntDWordRegsMasterBv): each sets the wrapped global it names. The functions
+// One-word global initialisers from globalsmd.obj (AlignmentInfo to
+// NColMdYMMX256RegsMasterBv): each sets the wrapped global it names. The functions
 // have no public names and carry their addresses; the globals have theirs.
 struct tagBV;
 struct tagSYMBOL;
@@ -34,6 +34,20 @@ extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdExtQWordRegsMaster
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdExtWordRegsMasterBv;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdIntByteRegsMasterBv;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdIntDWordRegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdIntQWordRegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdIntWordRegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdMMXRegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdSingleFloatRegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdXMMX128RegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdXMMX32RegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdXMMX64RegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdXMMXD128RegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdXMMXD32RegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdXMMXD64RegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdXMMXI128RegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdXMMXI32RegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdXMMXI64RegsMasterBv;
+extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdYMMX256RegsMasterBv;
 
 // @ 0x10296e60 exact
 void sub_10296e60()
@@ -117,4 +131,88 @@ void sub_10296f20()
 void sub_10296f30()
 {
     NColMdIntDWordRegsMasterBv.value = 0;
+}
+
+// @ 0x10296f40 exact
+void sub_10296f40()
+{
+    NColMdIntQWordRegsMasterBv.value = 0;
+}
+
+// @ 0x10296f50 exact
+void sub_10296f50()
+{
+    NColMdIntWordRegsMasterBv.value = 0;
+}
+
+// @ 0x10296f60 exact
+void sub_10296f60()
+{
+    NColMdMMXRegsMasterBv.value = 0;
+}
+
+// @ 0x10296f70 exact
+void sub_10296f70()
+{
+    NColMdSingleFloatRegsMasterBv.value = 0;
+}
+
+// @ 0x10296f80 exact
+void sub_10296f80()
+{
+    NColMdXMMX128RegsMasterBv.value = 0;
+}
+
+// @ 0x10296f90 exact
+void sub_10296f90()
+{
+    NColMdXMMX32RegsMasterBv.value = 0;
+}
+
+// @ 0x10296fa0 exact
+void sub_10296fa0()
+{
+    NColMdXMMX64RegsMasterBv.value = 0;
+}
+
+// @ 0x10296fb0 exact
+void sub_10296fb0()
+{
+    NColMdXMMXD128RegsMasterBv.value = 0;
+}
+
+// @ 0x10296fc0 exact
+void sub_10296fc0()
+{
+    NColMdXMMXD32RegsMasterBv.value = 0;
+}
+
+// @ 0x10296fd0 exact
+void sub_10296fd0()
+{
+    NColMdXMMXD64RegsMasterBv.value = 0;
+}
+
+// @ 0x10296fe0 exact
+void sub_10296fe0()
+{
+    NColMdXMMXI128RegsMasterBv.value = 0;
+}
+
+// @ 0x10296ff0 exact
+void sub_10296ff0()
+{
+    NColMdXMMXI32RegsMasterBv.value = 0;
+}
+
+// @ 0x10297000 exact
+void sub_10297000()
+{
+    NColMdXMMXI64RegsMasterBv.value = 0;
+}
+
+// @ 0x10297010 exact
+void sub_10297010()
+{
+    NColMdYMMX256RegsMasterBv.value = 0;
 }
