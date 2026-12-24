@@ -54,7 +54,7 @@ struct ThreadState {
     char field_0[0xdc6c];
     LoopExitStruct *loopExits;      // 0xdc6c
     unsigned char *loopEntries;     // 0xdc70: by block: an arc from outside the loop enters it
-    tagLOOP **volatile backArcs;             // 0xdc74: by arc
+    tagLOOP **volatile backArcs;   // volatile: read again at every use            // 0xdc74: by arc
     unsigned char *lastExits;       // 0xdc78: by arc
     unsigned char *zeroTripTests;   // 0xdc7c: by block
 };
@@ -72,21 +72,9 @@ __declspec(noinline) LoopExitStruct *__fastcall WGFindLoop(tagLOOP *loop)
 
 void __fastcall FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
 
-static __forceinline tagARC *Arc(tagARC **slot)
-{
-    tagARC *arc = *slot;
-    __assume(arc != 0);
-    return arc;
-}
-static __forceinline void SetCount(tagARC *arc, __int64 count)
-{
-    arc->count = count;
-    arc->hasCount = 1;
-}
-
 enum { ENTRY_COUNT = 100000000 };
 
-// @ 0x10065100 open 96%
+// @ 0x10065100 open 96% regalloc: outside the block that shares out the loop's exits only stack slots differ. There the original keeps rest in ebx:edi (total stays in its slots), last in edx and list in esi, ours last and open in memory. prio/reg lines for these (last=edx, list=esi first) bring the frame to 0x40 of 0x3c, not to a match
 void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
 {
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
@@ -127,7 +115,7 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                         if (last && !e->arc->hasCount)
                             open++;
                         else {
-                            _ReadWriteBarrier();
+                            _ReadWriteBarrier();     // keeps the second test of last, as the original has it
                             if (!last && e->arc->hasCount)
                                 rest -= e->arc->count;
                         }
