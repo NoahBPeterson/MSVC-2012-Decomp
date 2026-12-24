@@ -7,12 +7,16 @@
 
 struct tagBLOCK;
 
+enum TyBaseType { TY_0 };
+enum TyFEAlign { ALIGN_0 };
 class TupleType {
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+    friend void LoFinalRunAtEnd(struct tagFUNC *);
 public:
     unsigned bits;
-    TupleType() : bits(0) {}
+    TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
+    unsigned BaseType() const { unsigned base = bits >> 12 & 0x1f; __assume(base < 32); return base; }
     unsigned short Size() const { return (unsigned short)bits & 0xfff; }
     void Set(unsigned base, unsigned size) { bits = (base & 0x1f) << 12 | size & 0xfff; }
     static bool EquivType(const TupleType &a, const TupleType &b);
@@ -78,8 +82,14 @@ struct tagFUNC {
     unsigned flagsE4;               // 0xe4
 };
 
-extern __declspec(thread) tagSYM *tls_113f4;            // the registers
-extern __declspec(thread) int tls_dd08;                 // extend moves of a byte, too
+struct ThreadState {
+    char field_0[0xdd00];
+    int extendBytes;                // 0xdd00: extend moves of a byte, too
+    char field_dd04[0x113ec - 0xdd04];
+    tagSYM *registers;              // 0x113ec
+};
+extern __declspec(thread) ThreadState tls_8;
+extern __declspec(thread) tagSYM *tls_113f4;            // the registers once more, by their own name
 extern const TupleType g_103fa654;                      // a four-byte integer
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
@@ -99,6 +109,17 @@ void TryRemoveArgumentAreaFromStackFrame(tagFUNC *);
 
 enum { KIND_REG = 1, KIND_MEMORY = 6, KIND_CONSTANT = 7, KIND_REGSET = 0x0a, KIND_LABEL = 0x1a };
 
+// The original keeps the pointer to the thread's state here, and reads the kinds below into a register.
+static __forceinline ThreadState *State() { ThreadState *state = &tls_8; __assume(state != 0); return state; }
+static __forceinline unsigned char KindOf(Tuple *leaf) { unsigned char kind = leaf->kind; __assume(leaf != 0); return kind; }
+static __forceinline int IsRegOrTemporary(unsigned char kind)
+{
+    int mask = 1 << kind & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 static __forceinline bool CopyOperandType(const TupleType &type)
 {
     if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
@@ -108,21 +129,23 @@ static __forceinline bool CopyOperandType(const TupleType &type)
     return (kind == 12 || kind == 13 || kind == 14) && type.Size() <= 16;
 }
 
-static __forceinline int IsCopy(Tuple *t)
+static __forceinline bool IsCopy(Tuple *t)
 {
     switch (t->opcode) {
     case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
     case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
     case 0x32b: case 0x344: case 0x345:
-        return 1;
+        return true;
     case 0x151: case 0x33c:
         if (!CopyOperandType(t->src->type) || !CopyOperandType(t->dst->type))
-            return 0;
+            return false;
         // fall through
     case 0x154: case 0x159: case 0x33e: case 0x342:
-        return t->type.Size() < 16;
+        if (t->type.Size() < 16)
+            return true;
+        return false;
     default:
-        return 0;
+        return false;
     }
 }
 
@@ -160,33 +183,6 @@ static __forceinline bool IsRealInstruction(Tuple *t)
 
 static __forceinline int IsPhysical(Tuple *leaf) { return leaf->kind == KIND_REG && leaf->reg && leaf->reg->kind == 1; }
 
-// Which of the sixteen registers were last written with four bytes, so that their upper halves are zero.
-struct UpperHalves {
-    unsigned char zero[16];
-
-    __forceinline void Clear() { memset(zero, 0, sizeof zero); }
-    __forceinline unsigned char Of(tagSYM *reg) { return zero[tls_113f4[reg->number].number - 1]; }
-    __forceinline void Note(Tuple *t)
-    {
-        if (!(t->flags & 1))
-            return;
-        for (Tuple *dst = t->dst; dst; dst = dst->next) {
-            if (IsPhysical(dst)) {
-                unsigned number = tls_113f4[dst->reg->number].whole->number;
-                if (number <= 16 && number >= 1)
-                    zero[number - 1] = dst->type.Size() == 4 && IsRealInstruction(t);
-            } else if (dst->kind == KIND_REGSET) {
-                tagSBVNEXTPOS pos;
-                for (unsigned long bit = SbvNextEx(dst->registers, &pos); bit != ~0UL; bit = NextBit(&pos)) {
-                    unsigned number = tls_113f4[bit].whole->number - 1;
-                    if (number <= 15)
-                        zero[number] = 0;
-                }
-            }
-        }
-    }
-};
-
 static __forceinline void MakeInt(Tuple *t, Tuple *dst)
 {
     t->type = g_103fa654;
@@ -199,13 +195,14 @@ static __forceinline void Narrow(Tuple *leaf, TupleType type)
     Tuple::ChangeLeafType(leaf, type);
 }
 
-// @ 0x100e0760 open 78%
+// @ 0x100e0760 open 83% other: every arm, call and table of the original is there. Left: the profile tests 0x13b first and splits the main switch by hand-like compares; get_opcode and get_kind leave ecx alone and Remove takes no second argument (whole-program link); the current instruction lives in edi and the operand of the definition walk in ebx, both in the stack here
 void LoFinalRunAtEnd(tagFUNC *func)
 {
     bool changed = false;
     MscWrnAvxSseMixing(func);
-    UpperHalves upper;
-    upper.Clear();
+    // Which of the sixteen registers were last written with four bytes, so that their upper halves are zero.
+    __declspec(align(8)) unsigned char zeroExtended[16];
+    memset(zeroExtended, 0, sizeof zeroExtended);
 
     Tuple *end = func->blocks->last->last;
     Tuple *next;
@@ -214,11 +211,32 @@ void LoFinalRunAtEnd(tagFUNC *func)
         Tuple *before = t->prev;
         while (before->opcode == 0x3eb)
             before = before->prev;
-        upper.Note(before);
+        if (before->flags & 1) {
+            for (Tuple *dst = before->dst; dst; dst = dst->next) {
+                if (IsPhysical(dst)) {
+                    unsigned number = State()->registers[dst->reg->number].whole->number;
+                    if (number > 16)
+                        continue;
+                    if (number >= 1)
+                        zeroExtended[number - 1] = dst->type.Size() == 4 && IsRealInstruction(before);
+                } else if (dst->kind == KIND_REGSET) {
+                    tagSBVNEXTPOS pos;
+                    unsigned long bit = SbvNextEx(dst->registers, &pos);
+                    if (bit == ~0UL)
+                        continue;
+                    tagSYM *registers = State()->registers;
+                    for (; bit != ~0UL; bit = NextBit(&pos)) {
+                        unsigned number = registers[bit].whole->number - 1;
+                        if (number <= 15)
+                            zeroExtended[number] = 0;
+                    }
+                }
+            }
+        }
 
         if (!(t->flags & 1)) {
             if (t->kind == KIND_LABEL)
-                upper.Clear();
+                memset(zeroExtended, 0, sizeof zeroExtended);
             if (t->opcode == 0x597) {
                 changed |= LoFinalTryCallRetToJmp(t, func);
                 next = t->next;
@@ -235,15 +253,16 @@ void LoFinalRunAtEnd(tagFUNC *func)
             continue;
         }
 
-        switch (t->opcode) {
+        unsigned long opcode = t->opcode;
+        switch (opcode) {
         case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2a:
         case 0x2b: case 0x2c: case 0x2d: case 0x2e: case 0x2f: case 0x30: case 0x31:
         case 0x13b: {
             Tuple *dst = t->dst;
             Tuple *src = t->src;
-            if (dst->kind != KIND_REG)
+            if (KindOf(dst) != KIND_REG)
                 break;
-            if (src->kind == KIND_REG && dst->reg == src->reg && (t->opcode == 0x13b || t->type.Size() == 8)) {
+            if (src->kind == KIND_REG && dst->reg == src->reg && (opcode == 0x13b || t->type.Size() == 8)) {
                 Tuple::Remove(t, 0);
                 break;
             }
@@ -254,9 +273,12 @@ void LoFinalRunAtEnd(tagFUNC *func)
                 if (number != 1 && number != 2 && number != 8 && (number < 3 || number > 16))
                     break;
             }
-            if (src->kind == KIND_CONSTANT) {
-                if (t->type.Size() == 8 && Tuple::FixIval(src->value, g_103fa654) == src->value &&
-                        dst->kind == KIND_REG) {
+            unsigned char kind = KindOf(src);
+            if (kind == KIND_CONSTANT) {
+                if (t->type.Size() != 8)
+                    break;
+                __int64 value = src->value;
+                if (Tuple::FixIval(src->value, g_103fa654) == value && dst->kind == KIND_REG) {
                     TupleType type;
                     type.Set(t->type.BaseType(), 4);
                     t->type = type;
@@ -265,21 +287,21 @@ void LoFinalRunAtEnd(tagFUNC *func)
                 }
                 break;
             }
-            if (src->kind == KIND_REG && t->type.Size() == 8 && upper.Of(src->reg) &&
-                    (t->opcode == 0x13b || upper.Of(dst->reg))) {
+            if (kind == KIND_REG && t->type.Size() == 8 && zeroExtended[tls_113f4[src->reg->number].number - 1] &&
+                    (opcode == 0x13b || zeroExtended[tls_113f4[dst->reg->number].number - 1])) {
                 TupleType type;
-                type.Set(t->type.BaseType(), 4);
+                type.Init((TyBaseType)t->type.BaseType(), 4, ALIGN_0);
                 t->type = type;
                 Narrow(dst, type);
                 Narrow(src, type);
                 break;
             }
-            if (t->opcode != 0x13b)
+            if (opcode != 0x13b)
                 break;
-            if (src->kind != KIND_MEMORY && !((1 << src->kind) & 6))
+            if (kind != KIND_MEMORY && !IsRegOrTemporary(kind))
                 break;
-            if (t->type.Size() == 2 || t->type.Size() == 1 && tls_dd08) {
-                if (src->kind == KIND_MEMORY && src->opcode == 0x504)
+            if (t->type.Size() == 2 || t->type.Size() == 1 && State()->extendBytes) {
+                if (kind == KIND_MEMORY && src->opcode == 0x504)
                     break;
                 t->opcode = MapOpcode(t->type.Size() == 1 ? 0x160 : 0x162);
                 MakeInt(t, dst);
@@ -307,7 +329,7 @@ void LoFinalRunAtEnd(tagFUNC *func)
             if (t->opcode != 0x2b5)
                 break;
             Tuple *dst = t->dst;
-            if (dst->type.Size() == 8 && t->src->kind == KIND_REG && t->src->next->kind == KIND_REG &&
+            if (dst->type.Size() == 8 && t->src->kind == KIND_REG && KindOf(t->src->next) == KIND_REG &&
                     MdmRegsEqual(t->src->reg, t->src->next->reg)) {
                 MakeInt(t, dst);
                 SzoRetypeLeaf(t->src, g_103fa654, 0);
@@ -322,7 +344,7 @@ void LoFinalRunAtEnd(tagFUNC *func)
                 t->opcode = MapOpcode(0x2b7);
                 Tuple::ReplaceSrc(t, t->src, t->dst);
                 Tuple::AppendSrc(t, t->dst);
-            } else if ((t->dst->type.bits & 0x1f000) == 0x5000 && t->src->kind == KIND_REG &&
+            } else if ((t->dst->type.bits & 0x1f000) == 0x5000 && KindOf(t->src) == KIND_REG &&
                     t->dst->kind == KIND_REG) {
                 t->opcode = MapOpcode(0x13d);
             }
