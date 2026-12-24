@@ -81,7 +81,7 @@ static __forceinline unsigned char Equal(tagBV *a, tagBV *b)
     return 1;
 }
 
-// @ 0x101094f0 open 92% layout: vector allocation and fill loops have different placement
+// @ 0x101094f0 forced 0,1,3,4,6,7,9,11,12,13,14,15,8,5,2,10; speed on; reg s19 ebx; reg t427 edx; reg t427#1 ecx; prio s19 first
 void FgFindDominatorsGraph(tagFLOWGRAPH *graph)
 {
     tagBLOCK *entry = graph->first;
