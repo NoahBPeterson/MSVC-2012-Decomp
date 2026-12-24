@@ -53,9 +53,12 @@ public:
     __forceinline void set_ipRefdGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipRefdGlobs = p; }
     __forceinline void set_ipKilledSafeGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipKilledSafeGlobs = p; }
     __forceinline void set_ipRefdSafeGlobs(tagSSRTREE *p) { if (CanWriteRealValue()) ipRefdSafeGlobs = p; }
+    static void SetRefdSafeGlobs(tagSYMBOL *symbol, tagSSRTREE *p);
     __forceinline void set_ipRefDerefParamsBv(tagBV *p) { if (CanWriteRealValue()) ipRefDerefParamsBv = p; }
     __forceinline void set_ipKillDerefParamsBv(tagBV *p) { if (CanWriteRealValue()) ipKillDerefParamsBv = p; }
 };
+
+struct tagSYMBOL;
 
 struct tagCALLGRAPHNODE {
     int field_0;
@@ -130,8 +133,14 @@ static __forceinline BottomUpInformation *InterfOf(tagSYMBOL *symbol)
     return &node->bui;
 }
 
-// @ 0x100f54c0 open 96% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
-// @ 0x100f54c0 open 96% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
+// Unlike the other setters it reads the symbol's node again for the store.
+__forceinline void BottomUpInformation::SetRefdSafeGlobs(tagSYMBOL *symbol, tagSSRTREE *p)
+{
+    if (symbol->info->bui.CanWriteRealValue())
+        symbol->info->bui.ipRefdSafeGlobs = p;
+}
+
+// @ 0x100f54c0 forced 0,1,2,3,8,13,18,23,28,33,38,43,46,49,50,64,4,5,14,15,24,25,34,35,47,48,44,45,29,30,31,32,39,9,19,51/6,7,10,11,12,16,17,20,21,22,26,27,36,37,40,41,42,52,53,54,55,56,57,58,59,60,61,62,63; frame align pad; reg _b$1#5 eax
 void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
 {
     if (!InterfOf(a)->get_ipRefDerefParamsBv())
@@ -166,7 +175,8 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
-        tree = SsrTreeAddTreeToTree(tree, symbols, b->info->bui.get_ipKilledGlobs(), POOL_8);
+        tagCALLGRAPHNODE *from = b->info;
+        tree = SsrTreeAddTreeToTree(tree, symbols, from->bui.get_ipKilledGlobs(), POOL_8);
         InterfOf(a)->set_ipKilledGlobs(tree);
         SbvFree(symbols);
     }
@@ -180,7 +190,8 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
-        tree = SsrTreeAddTreeToTree(tree, symbols, b->info->bui.get_ipRefdGlobs(), POOL_8);
+        tagCALLGRAPHNODE *from = b->info;
+        tree = SsrTreeAddTreeToTree(tree, symbols, from->bui.get_ipRefdGlobs(), POOL_8);
         InterfOf(a)->set_ipRefdGlobs(tree);
         SbvFree(symbols);
     }
@@ -194,7 +205,8 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
-        tree = SsrTreeAddTreeToTree(tree, symbols, b->info->bui.get_ipKilledSafeGlobs(), POOL_8);
+        tagCALLGRAPHNODE *from = b->info;
+        tree = SsrTreeAddTreeToTree(tree, symbols, from->bui.get_ipKilledSafeGlobs(), POOL_8);
         InterfOf(a)->set_ipKilledSafeGlobs(tree);
         SbvFree(symbols);
     }
@@ -202,14 +214,15 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
     if (InterfOf(a)->get_ipSafeGlobalNotRefd() && !InterfOf(b)->get_ipSafeGlobalNotRefd()) {
         a->info->bui.set_ipSafeGlobalNotRefd(false);
         if (InterfOf(a)->get_ipRefdSafeGlobs())
-            a->info->bui.set_ipRefdSafeGlobs(0);
+            BottomUpInformation::SetRefdSafeGlobs(a, 0);
     } else if (InterfOf(a)->get_ipSafeGlobalNotRefd() && InterfOf(b)->get_ipRefdSafeGlobs()) {
         tagSSRTREE *tree = InterfOf(a)->get_ipRefdSafeGlobs();
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
-        tree = SsrTreeAddTreeToTree(tree, symbols, b->info->bui.get_ipRefdSafeGlobs(), POOL_8);
-        InterfOf(a)->set_ipRefdSafeGlobs(tree);
+        tagCALLGRAPHNODE *from = b->info;
+        tree = SsrTreeAddTreeToTree(tree, symbols, from->bui.get_ipRefdSafeGlobs(), POOL_8);
+        BottomUpInformation::SetRefdSafeGlobs(a, tree);
         SbvFree(symbols);
     }
 
