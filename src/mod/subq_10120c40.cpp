@@ -169,16 +169,16 @@ static __forceinline void ModAddSsrInNameSymtab(tagSYMBOL *sym, unsigned long ha
     ThreadState *state = &tls_8;
     __assume(state != 0);
     tagHASHBUCKET *entry = MscListNew(4, &state->freeBuckets);
+    entry->hash = hash;
     unsigned bucket = (hash ^ (hash >> 16)) % 0x33d91;
     entry->symbol = sym;
-    entry->hash = hash;
     entry->next = L2NameSymtab.buckets[bucket];
     L2NameSymtab.buckets[bucket] = entry;
 }
 
 static __forceinline void ModAddToSsrList(tagSYMBOL *sym)
 {
-    if (sym->module == g_103e81b4 && (sym->kind == 4 || sym->kind == 1)) {
+    if (g_103e81b4 == sym->module && (sym->kind == 4 || sym->kind == 1)) {
         tagSYMLIST *entry = MscListNew(0x11, &g_103e81ac);
         entry->symbol = sym;
         entry->next = g_103e81a8;
@@ -200,10 +200,10 @@ __forceinline FESYMMAP::MapEntry *FESYMMAP::GetEntry(tagSYMBOL *sym, bool remove
     }
     if (entry && remove) {
         MapEntry *next = entry->next;
-        if (!previous)
-            *bucket = next;
-        else
-            previous->next = next;
+        MapEntry **link = bucket;
+        if (previous)
+            link = &previous->next;
+        *link = next;
     }
     return entry;
 }
@@ -213,11 +213,11 @@ __forceinline void FESYMMAP::TransferEntry(tagSYMBOL *sym, unsigned long key)
     unsigned from = BucketOf(sym->key);
     unsigned to = BucketOf(key);
     bool moves;
+    MapEntry *entry;
     if (from == to)
-        moves = false;
+        entry = GetEntry(sym, moves = false);
     else
-        moves = true;
-    MapEntry *entry = GetEntry(sym, moves);
+        entry = GetEntry(sym, moves = true);
     if (entry && moves) {
         entry->next = buckets[to];
         buckets[to] = entry;
@@ -238,7 +238,7 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
     }
 }
 
-// @ 0x10120c40 open 75%
+// @ 0x10120c40 open 77%
 tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
 {
     unsigned long hash = ModHashName(sym->name);
@@ -261,7 +261,7 @@ tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
     unsigned bucket = (key ^ (key >> 16)) & 0x3fff;
     sym->nextL2 = L2Symtab.buckets[bucket];
     L2Symtab.buckets[bucket] = sym;
-    if (tls_850 == g_103e81b4)
+    if (g_103e81b4 == tls_850)
         ModAddToSsrList(sym);
     return sym;
 }
