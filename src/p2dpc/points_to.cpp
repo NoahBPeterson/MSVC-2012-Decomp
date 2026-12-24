@@ -110,7 +110,7 @@ tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 tagSYM *SymFindEquiv(tagSYM *, TupleType, unsigned long, long, tagSYM **);
 extern "C" {
 DPCState *sub_102342d0();
-unsigned sub_10234380(Tuple *instr, Tuple *src, Tuple **def);           // the constant an operand holds
+__declspec(noalias) unsigned sub_10234380(Tuple *instr, Tuple *src, Tuple **def);           // the constant an operand holds; noalias as for FindDefSym
 int sub_10234870(unsigned short intrinsic);
 int sub_102348c0(unsigned short intrinsic);
 int sub_102348f0(unsigned short intrinsic);
@@ -551,7 +551,7 @@ static __forceinline unsigned short CountOf(Tuple *t)
 }
 
 // Writes a memset or memcpy intrinsic of a known size as single stores.
-// @ 0x102368b0 open 90%
+// @ 0x102368b0 forced 0,1,2,3,4,7,9,10,11,12,13,14,15,16,17,18,19,20,22,23,24,25,26,27,21,6,28,29,30,31,33,35,36,37,38,39,40,41,34,32,8,5; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _def$1 edx; reg _def$3 edx
 void PointsToAnalysis::ReplaceMemsetMemcpy(Tuple *t)
 {
     unsigned short op = t->intrinNum;
@@ -649,7 +649,7 @@ static __forceinline bool More(TagInfoMap::iterator &it, TagInfoMap *tags)
     return false;
 }
 
-// @ 0x102356d0 open 96%
+// @ 0x102356d0 open 96% frame: with conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1, conv @sub_10235210@20 dead=0, conv @sub_102352a0@16 dead=0,2 and reg _chunk$1 ecx, k0 edx, _nextLeaf$1 ecx, _nextDst$1 ecx, 22 bytes differ: the slots of `it` and the end() temporary are not reused after the tag loop (cjoin refused as live; noalias on the iterator calls changes nothing), and sym->base is stored from ecx, not from its copy in eax
 void PointsToAnalysis::Preprocess()
 {
     nextTag = firstTag;

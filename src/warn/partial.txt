@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-100f9aa0  -  39% partial: only the block/tuple walk skeleton is reconstructed (BvAllocPbv pair, SbvAnd/SbvMinus liveness, SbvTestBit/SbvSetBit on the symbol chains, WalkBlockAndEmit4700 and the WillEmitWarning/Emit4701_or_4703 tail); the 0x20-byte frame and most block conditions are not

@@ -18,7 +18,7 @@ struct CMemoryIStream {
     unsigned position;             // +c: bytes read so far
 };
 
-// @ 0x10240340 open 92% other: the original stores position through one merged tail (address in eax) and adds move.LowPart in both arms; here each case stores through its own base
+// @ 0x10240340 exact
 long __stdcall CMemoryIStream::Seek(_LARGE_INTEGER move, unsigned long origin, _ULARGE_INTEGER *newPosition)
 {
     __int64 limit = 0;
@@ -29,8 +29,7 @@ long __stdcall CMemoryIStream::Seek(_LARGE_INTEGER move, unsigned long origin, _
     case STREAM_SEEK_SET:
         if ((unsigned __int64)move.QuadPart > 0xffffffff)
             return 1;                                   // S_FALSE
-        pos = move.u.LowPart;
-        position = pos;
+        position = move.u.LowPart;
         break;
     case STREAM_SEEK_CUR:
     case STREAM_SEEK_END:
@@ -38,18 +37,19 @@ long __stdcall CMemoryIStream::Seek(_LARGE_INTEGER move, unsigned long origin, _
         if (move.QuadPart < 0) {
             if (move.QuadPart == -0x7fffffffffffffffi64 - 1 || pos < (unsigned)-move.QuadPart)
                 return 0x80070057;                      // E_INVALIDARG
+            pos += move.u.LowPart;
         } else {
             limit = 0xffffffff - pos;
             if (limit < move.QuadPart)
                 return 1;                               // S_FALSE
+            pos += move.u.LowPart;
         }
-        pos += move.u.LowPart;
         position = pos;
         break;
     default:
         return 0x80070057;                              // E_INVALIDARG
     }
     if (newPosition)
-        newPosition->QuadPart = pos;
+        newPosition->QuadPart = position;
     return 0;
 }
