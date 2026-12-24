@@ -80,6 +80,11 @@ template <class Mytree> class _Tree_const_iterator
 public:
     typedef typename Mytree::_Node *_Nodeptr;
     __forceinline _Tree_const_iterator(_Nodeptr node) : _Tree_unchecked_const_iterator<Mytree, _Iterator_base0>(node) {}
+    __forceinline _Tree_const_iterator &operator++()
+    {
+        _Tree_unchecked_const_iterator<Mytree, _Iterator_base0>::operator++();
+        return *this;
+    }
     __declspec(noinline) bool operator==(const _Tree_const_iterator &other) const { return this->_Ptr == other._Ptr; }
     __declspec(noinline) bool operator!=(const _Tree_const_iterator &other) const { return this->_Ptr != other._Ptr; }
 };
@@ -88,6 +93,11 @@ template <class Mytree> class _Tree_iterator : public _Tree_const_iterator<Mytre
 public:
     typedef typename Mytree::_Node *_Nodeptr;
     __forceinline _Tree_iterator(_Nodeptr node) : _Tree_const_iterator<Mytree>(node) {}
+    __forceinline _Tree_iterator &operator++()
+    {
+        _Tree_const_iterator<Mytree>::operator++();
+        return *this;
+    }
     __forceinline typename Mytree::value_type &operator*() const { return this->_Ptr->_Myval; }
     __forceinline typename Mytree::value_type *operator->() const { return &this->_Ptr->_Myval; }
 };

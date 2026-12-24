@@ -110,7 +110,7 @@ protected:
     virtual void CollectBinaryAnnotation();
 };
 
-// @ 0x1023da00 open type: constructor with inlined STL allocator calls
+// @ 0x1023da00 forced counts entry=0 fill; speed off; frame align on; prio _loc$1 first
 CDPCDbgInfoGenerator::CDPCDbgInfoGenerator(tagFUNC *f, DPCDebugSSymbols *s)
     : OptDbg::CDbgInfoGenerator(f, s), dpcSymbols(s), tuples(0), hlsl(0), symTags(0), buffers(0), bufferCount(0), entry(0)
 {
@@ -135,16 +135,16 @@ CDPCDbgInfoGenerator::CDPCDbgInfoGenerator(tagFUNC *f, DPCDebugSSymbols *s)
         do {
             part->clear();
             hlsl->GetBytecodeRangesForHLSLSourceRange(loc->firstLine, loc->firstColumn, loc->lastLine, loc->lastColumn, part);
-            BytecodeRangeSet::iterator first = part->begin(), last = part->end();
+            BytecodeRangeSet::iterator last = part->end(), first = part->begin();
             if (first != last)
                 all->insert(first, last);
             loc = loc->next;
         } while (loc);
 
         // the ranges in order, those that touch as one
-        BytecodeRangeSet::iterator it = all->begin();
-        if (it == all->end())
+        if (all->begin() == all->end())
             continue;
+        BytecodeRangeSet::iterator it = all->begin();
         BytecodeRange current = *it;
         while (++it != all->end()) {
             BytecodeRange range = *it;
