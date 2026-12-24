@@ -1,115 +1,268 @@
-// peeps.obj: give an instruction that sets the condition codes its flags-register uses.
-// Logic follows the 2005 reference (MSVC-2005-Decomp/c2/peeps.c:62); names are the 2012 ones
-// read off this object's listing. The 2012 opcode switch has more arms than the 2005 reference.
-#include "tuple.h"
+// peeps.obj: give an instruction that reads or sets the condition codes its flags-register operand.
+extern "C" void *__cdecl memset(void *, int, unsigned);
+inline void *__cdecl operator new(unsigned, void *p) { return p; }
 
-struct tagSYM {
-    TupleType type;                                    // 0x00
-    char field_4[0x14];
-    Tuple *definition;                                 // 0x18
-    char field_1c[4];
-    unsigned number;                                   // 0x20
+enum MP_HEAPS { MP_HEAP };
+void *__fastcall getmem(MP_HEAPS, unsigned);
+
+class Tuple;
+
+#pragma pack(push, 4)
+struct tagSBV {                             // one 64-bit piece of a sparse bit vector
+    unsigned index;                         // number of its first bit
+    unsigned __int64 bits;
+    tagSBV *next;
+};
+#pragma pack(pop)
+
+struct tagBV {
+    tagSBV *nodes;
 };
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) tagSYM *tls_113f4;            // the register symbol table
-extern const unsigned RegAttrib[];
-extern const unsigned TupCCEncode[];
-extern const unsigned MdCCToReg[];
-extern TupleType g_103fa828;
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;                     // 0x08: 1 for a register
+    char field_9[3];
+    tagSYM *base;                           // 0x0c
+    char field_10[16];
+    unsigned number;                        // 0x20
+    long size, offset;                      // 0x24, 0x28
+    char field_2c[0x38];
+};
 
-Tuple *__fastcall FindSrcRegInterf(Tuple *, tagSYM *);
-Tuple *__fastcall FindDstRegInterf(Tuple *, tagSYM *);
-Tuple *__fastcall MakePhysReg(unsigned, TupleType);
-void __fastcall AppendDst(Tuple *, Tuple *);
+class TupleType {
+public:
+    unsigned bits;
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+};
+
+class Tuple {
+    virtual int virtual_function_to_aid_debuggability();
+public:
+    Tuple *next;                            // 0x04
+    unsigned opcode;                        // 0x08
+    unsigned char kind;                     // 0x0c
+    unsigned char flags;                    // 0x0d
+    unsigned char allocationFlags;          // 0x0e
+    unsigned char condition;                // 0x0f
+    TupleType type;                         // 0x10
+    unsigned field_14;
+    Tuple *prev;                            // 0x18
+    unsigned operandFlags;                  // 0x1c
+    unsigned field_20;
+    union { tagSYM *sym; tagBV *regs; };    // 0x24
+
+    __forceinline Tuple(unsigned char k) { kind = k; }
+    unsigned IsMemRef() const { return (1u << kind) & 0x60; }
+    unsigned IsLeaf() const { return (1u << kind) & 0xffe; }
+
+    static Tuple *FindSrcRegInterf(Tuple *, tagSYM *);
+    static Tuple *MakePhysReg(unsigned long, TupleType);
+    static Tuple *AppendDst(Tuple *, Tuple *);
+    static Tuple *UseLeaf(Tuple *);
+    static Tuple *GetListTail(Tuple *);
+    static Tuple *GetListTailBeforeVolatilePas(Tuple *);
+    static Tuple *GetListTailBeforeAuxiliaries(Tuple *);
+    static void AppendSrcMemRefRegs(Tuple *, Tuple *);
+};
+
+class RegTuple : public Tuple {
+    virtual int virtual_function_to_aid_debuggability();
+public:
+    tagSYM *reg;                            // 0x28
+    RegTuple() : Tuple(1) {}
+};
+
+class ImmTuple : public Tuple {
+public:
+    int value;                              // 0x28
+};
+
+class OpTuple : public Tuple {
+public:
+    char field_28[8];
+    Tuple *src, *dst;                       // 0x30, 0x34
+    char field_38[4];
+    unsigned char setCondition;             // 0x3c: of opcode 0x552
+};
+
+extern __declspec(thread) Tuple *tls_7ac;           // free RegTuples
+extern __declspec(thread) tagSYM *tls_113f4;        // the register symbols
+extern const int TupCCEncode[];
+extern const unsigned long MdCCToReg[];
+extern const unsigned __int64 BIT_masks[];
+extern TupleType g_103fa828;                        // the type of the flags
+
 void __fastcall GCSetPtrRefTuple(Tuple *);
-Tuple *__fastcall GetListTail(Tuple *);
-Tuple *__fastcall GetListTailBeforeVolatilePas(Tuple *);
-Tuple *__fastcall GetListTailBeforeAuxiliaries(Tuple *);
-void __fastcall AppendSrcMemRefRegs(Tuple *);
 
-// @ 0x10145190 open 21% regalloc: only the 2005 opcode-switch arms are ported, the 2012 switch has many more arms (jump tables g_10145680/g_1014578c/g_101458b4/g_10145984/g_10145a98) whose contents are not visible in the listing
-void __fastcall CCSetUse(Tuple *t)
+enum { REG_FLAGS = 0x161, REG_FLAGS_162 = 0x162, REG_FLAGS_16A = 0x16a };
+
+static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
 {
-    unsigned char cc;
-    Tuple *d;
-    unsigned op;
-    int regno = 0x9e;                                   // the flags register
-    int makeReg = 0;
+    return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
+}
 
-    if ((t->flags & 1) == 0)
-        return;
-    cc = t->condition & 0x1f;
-    if (cc != 0) {
-        Tuple *s = FindSrcRegInterf(t, &tls_113f4[0x9e]);
-        s->sym = &tls_113f4[TupCCEncode[cc] ? MdCCToReg[TupCCEncode[cc]] : 0];
-        return;
-    }
-    d = FindDstRegInterf(t, &tls_113f4[0x9e]);
-    op = t->opcode;
-    if (op <= 0x1bd) {
-        if (op == 0x1bd) {
-            makeReg = 2;                               // common
-        } else if (op - 6 > 0xd4) {
-            return;
-        } else {
-            switch (op) {
-            case 6: case 8: case 0xe: case 0x1f: case 0x20: case 0x22: case 0x29: case 0x2a: case 0x2e:
-            case 0x30: case 0x33: case 0x34: case 0x35: case 0x3a: case 0xa3: case 0xc1: case 200:
-            case 0xc9: case 0xca: case 0xcb: case 0xcc: case 0xcd: case 0xce: case 0xcf: case 0xd9:
-            case 0xda:
-                makeReg = 2;
+static __forceinline unsigned char TestBit(tagBV *set, unsigned long bit)
+{
+    unsigned index = bit & ~63;
+    tagSBV *node;
+    for (node = set->nodes; node; node = node->next)
+        if (node->index >= index)
+            break;
+    if (!node || node->index != index)
+        return 0;
+    return (node->bits & BIT_masks[bit & 63]) != 0;
+}
+
+static __forceinline Tuple *FindDstRegInterf(OpTuple *instr, tagSYM *sym)
+{
+    Tuple *p = instr->dst;
+    if (p) {
+        tagSYM *base = sym->base;
+        do {
+            if (p->kind == 1) {
+                tagSYM *reg = ((RegTuple *)p)->reg;
+                if (reg && reg->base == base && Overlaps(reg, sym))
+                    break;
+            } else if (p->kind == 10 && TestBit(p->regs, base->number)) {
                 break;
-            case 0x1e: case 0x21:
-                if (d != 0) {
-                    d->sym = &tls_113f4[0x99];
-                    return;
-                }
-                regno = 0x99;
-                makeReg = 1;
-                break;
-            case 0x25: case 0x26: case 0x27: case 0x28:
-                if (d != 0)
-                    return;
-                regno = 0x161;
-                makeReg = 1;
-                break;
-            case 0x23: case 0x2b: case 0x2d: case 0x32:
-                makeReg = 2;
-                break;
-            case 0x2c: case 0x31:
-                d = FindSrcRegInterf(t, &tls_113f4[0x9e]);
-                d->sym = &tls_113f4[0x161];
-                makeReg = 1;
-                break;
-            default:
-                return;
             }
-        }
-    } else {
-        if (op - 0x1c0 > 0xd8)
-            return;
-        switch (op) {
-        case 0x1c9: case 0x1e3:
-            makeReg = 2;
-            break;
-        case 0x1cb: case 0x1cc:
-            d = FindSrcRegInterf(t, &tls_113f4[0x9e]);
-            d->sym = &tls_113f4[0x161];
-            makeReg = 1;
-            break;
-        case 0x1ce:
-            makeReg = 2;
-            break;
-        case 0x298:
-            if (*(int *)((char *)t->src + 0x18) != 0x6e2)
-                return;
-            makeReg = 2;
-            break;
-        default:
-            return;
-        }
+            p = p->next;
+        } while (p);
     }
-    if (makeReg == 1 || (makeReg == 2 && d == 0))
-        AppendDst(t, MakePhysReg(regno, g_103fa828));
+    return p;
+}
+
+static __forceinline Tuple *NewPhysReg(unsigned long number, TupleType type)
+{
+    tagSYM *sym = &tls_113f4[number];
+    Tuple *p = tls_7ac;
+    if (p) {
+        tls_7ac = p->next;
+        memset(p, 0, sizeof(RegTuple));
+    } else {
+        p = (Tuple *)getmem(MP_HEAP, sizeof(RegTuple));
+    }
+    __assume(p != 0);
+    p->allocationFlags |= 1;
+    RegTuple *t = ::new(p) RegTuple;
+    t->type = type;
+    t->sym = sym;
+    t->reg = sym;
+    t->opcode = 0x4fb;
+    return t;
+}
+
+// The operand after which a new one goes, or 0 for the start of the list.
+static __forceinline Tuple *InsertionPoint(OpTuple *t, Tuple *list, Tuple *leaf)
+{
+    if (!leaf->IsLeaf() || (leaf->operandFlags & 0x80) || leaf->kind == 11 || leaf->kind == 10) {
+        if (t->kind == 14 && !(leaf->kind == 11 && (leaf->operandFlags & 0x100)))
+            return Tuple::GetListTailBeforeVolatilePas(list);
+        return Tuple::GetListTail(list);
+    }
+    if (t->kind == 14 && leaf->kind == 1 && ((RegTuple *)leaf)->reg && ((RegTuple *)leaf)->reg->kind == 1)
+        return Tuple::GetListTailBeforeVolatilePas(list);
+    return Tuple::GetListTailBeforeAuxiliaries(list);
+}
+
+static __forceinline void AppendDstInline(OpTuple *t, Tuple *dst)
+{
+    Tuple *leaf = Tuple::UseLeaf(dst);
+    Tuple *next = t->dst;
+    Tuple *tail = InsertionPoint(t, next, leaf);
+    if (tail) {
+        next = tail->next;
+        tail->next = leaf;
+    } else {
+        t->dst = leaf;
+    }
+    if (leaf->IsMemRef() && !(leaf->operandFlags & 0x8000))
+        Tuple::AppendSrcMemRefRegs(t, leaf);
+    GCSetPtrRefTuple(t);
+    if (next) {
+        Tuple *last = leaf;
+        while (last->next)
+            last = last->next;
+        last->next = next;
+    }
+}
+
+// The condition an instruction tests, or 0.
+static __forceinline unsigned char ConditionRead(OpTuple *t)
+{
+    switch (t->opcode) {
+    case 0xff: case 0x100: case 0x546:
+        return t->condition & 0x1f;
+    case 0x552:
+        return t->setCondition;
+    case 0x26: case 0x27a: return 1;
+    case 0x27: case 0x27b: return 2;
+    case 0x22: case 0x276: return 15;
+    case 0x2e: case 0x282: return 3;
+    case 0x24: case 0x278: return 7;
+    case 0x29: case 0x27d: return 8;
+    case 0x31: case 0x285: return 4;
+    case 0x25: case 0x279: return 10;
+    case 0x28: case 0x27c: return 9;
+    case 0x2f: case 0x283: return 6;
+    case 0x30: case 0x284: return 5;
+    case 0x2a: case 0x27e: return 11;
+    case 0x2b: case 0x27f: return 12;
+    case 0x2c: case 0x280: return 13;
+    case 0x2d: case 0x281: return 14;
+    case 0x23: case 0x277: return 16;
+    }
+    return 0;
+}
+
+// @ 0x10145190 open 66%
+void __fastcall CCSetUse(Tuple *instr)
+{
+    OpTuple *t = (OpTuple *)instr;
+    if (!(t->flags & 1))
+        return;
+
+    unsigned char cc = ConditionRead(t);
+    if (cc) {
+        Tuple *use = Tuple::FindSrcRegInterf(t, &tls_113f4[REG_FLAGS]);
+        ((RegTuple *)use)->reg = &tls_113f4[MdCCToReg[TupCCEncode[cc]]];
+        return;
+    }
+
+    Tuple *def = FindDstRegInterf(t, &tls_113f4[REG_FLAGS]);
+    switch (t->opcode) {
+    case 0x0a: case 0x0f: case 0x10: case 0x12: case 0x13: case 0x14: case 0x15: case 0x18:
+    case 0x4f: case 0x54: case 0x76: case 0x82: case 0xf3: case 0xf4: case 0xf5: case 0xf6:
+    case 0x120: case 0x121: case 0x125: case 0x126: case 0x127: case 0x163: case 0x16d:
+    case 0x20e: case 0x212: case 0x21a: case 0x21c: case 0x288: case 0x289: case 0x28b:
+    case 0x2a4: case 0x2b2: case 0x2b5: case 0x2c1: case 0x2cd:
+    case 0x4ea: case 0x4eb: case 0x4ed: case 0x4ee:
+        if (!def)
+            AppendDstInline(t, NewPhysReg(REG_FLAGS, g_103fa828));
+        break;
+    case 0x03: case 0x110: case 0x11f: case 0x169: case 0x28a: case 0x29e: case 0x4e9: case 0x4ec:
+        if (!def)
+            Tuple::AppendDst(t, Tuple::MakePhysReg(REG_FLAGS, g_103fa828));
+        break;
+    case 0x51b:
+        if (((ImmTuple *)t->src)->value != 0xb9d)
+            break;
+        // fall through
+    case 0x75: case 0xf7:
+        if (def)
+            ((RegTuple *)def)->reg = &tls_113f4[REG_FLAGS_162];
+        else
+            Tuple::AppendDst(t, Tuple::MakePhysReg(REG_FLAGS_162, g_103fa828));
+        break;
+    case 0x200: case 0x203: case 0x215: case 0x216:
+        if (!def)
+            Tuple::AppendDst(t, Tuple::MakePhysReg(REG_FLAGS_16A, g_103fa828));
+        break;
+    case 0x02: case 0x10a: case 0x10b: case 0x21b:
+        ((RegTuple *)Tuple::FindSrcRegInterf(t, &tls_113f4[REG_FLAGS]))->reg = &tls_113f4[REG_FLAGS_16A];
+        Tuple::AppendDst(t, Tuple::MakePhysReg(REG_FLAGS, g_103fa828));
+        break;
+    }
 }
