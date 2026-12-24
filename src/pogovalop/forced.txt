@@ -14,5 +14,6 @@ pogovalop/pogoswquicksortcounts.cpp  ?PogoSwQuickSortCounts@@YIXPAUtagPROBEINFO@
 pogovalop/pogoswuseprofileinfo.cpp  ?PogoSwUseProfileInfo@@YIPAUcasenode_st@@PAUtagPOGOVALUEPROBE@@PAVTuple@@@Z  1021cc90  frame align pad
 pogovalop/templated_b252.cpp  ?PogoSwUseTemplatedProfileInfo@@YIPAUcasenode_st@@PAUtagPOGOVALUEPROBE@@PAVTuple@@@Z  1021cde0  frame align pad; reg _probe$1#1 edx; order 33 9 < 3; order 15 4 < 1; reg _wanted$1 esi; reg _i$1 ebx
 pogovalop/pogovalcopyswitch.cpp  ?PogoValCopySwitch@@YIXPAVTuple@@0@Z  1021d4f0  0,2,1,3,4,5,6,7,8,9,10,11,12,13
+pogovalop/readcounts_b184.cpp  ?PogoValReadValueCounts@@YIHPAUtagFUNC@@@Z  1021d5f0  0,1,15,2,16,3,6,7,8,17,9,10,18,11,12,13,14,4,5; frame align on; counts entry=1000 fill; speed off; reg _count$1#1 ecx; cse L2#5 off
 pogovalop/rest.cpp  ?PogoValReadValueCountsEx@@YIXPAPAUtagPROBEINFO@@@Z  1021d6f0  speed off; counts entry=0 bi@5.0=0:0:0 bi@41.0=0:0:0 fill
 pogovalop/val.cpp  ?PogoValTupCopy@@YIXPAVTuple@@0@Z  1021d8d0  frame align pad

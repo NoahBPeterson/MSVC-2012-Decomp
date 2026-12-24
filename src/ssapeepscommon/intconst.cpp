@@ -19,7 +19,7 @@ static __forceinline __int64 Immediate(Tuple *t)
     return (__int64)(((unsigned __int64)(unsigned)t->field_2c << 32) | (unsigned)t->field_28);
 }
 
-// @ 0x1007e8e0 open 88% frame: the accumulated constant and the definition pointer occupy different stack slots
+// @ 0x1007e8e0 open 89% frame: the accumulated constant and the definition pointer occupy different stack slots
 int PpSsaIsIntConst(Tuple *t, __int64 *value)
 {
     unsigned char kind = t->kind;
@@ -53,10 +53,11 @@ int PpSsaIsIntConst(Tuple *t, __int64 *value)
 
     // Traverse each phi once. Every non-phi input must give the same 64-bit value.
     tagPPSSAWORKLIST wl;
-    wl.count = wl.visited = 0;
+    wl.count = 0;
+    wl.visited = 0;
     PpSsaWLAddToUnvisitedNoDup(&wl, producer);
-    __int64 common = 0;
     int found = 0;
+    __int64 common = 0;
     while (!PpSsaWLAllVisited(&wl)) {
         Tuple *phi = wl.items[wl.visited++];
         for (Tuple *operand = phi->src; operand; operand = operand->next) {

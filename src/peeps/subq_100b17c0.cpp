@@ -248,9 +248,17 @@ static __forceinline int UsableLeaf(Tuple *leaf)
     return IsLinkedLeaf(leaf) && SsaUseCount(leaf) <= 1;
 }
 
+// Read through an assertion: the walk below tests the flag again, as the original does.
+static __forceinline int WvmSafe()
+{
+    int safe = FWvmSafe;
+    __assume(safe >= 0);
+    return safe;
+}
+
 static __forceinline int FoldingAllowed()
 {
-    return tls_dcf4 != 0 && FWvmSafe == 0;
+    return tls_dcf4 != 0 && WvmSafe() == 0;
 }
 
 static __forceinline int IsIntConst(Tuple *leaf)
@@ -266,9 +274,9 @@ static __forceinline __int64 IntValue(Tuple *leaf)
 }
 
 // Whether the instruction writes the operand, or a register its address is made of.
-static __forceinline int MayWriteLeaf(Tuple *def, Tuple *leaf, int wvmSafe)
+static __forceinline int MayWriteLeaf(Tuple *def, Tuple *leaf)
 {
-    if (tls_dcf4 == 0 || wvmSafe != 0)
+    if (!FoldingAllowed())
         return 1;
     Tuple *base = 0;
     Tuple *index = 0;
@@ -299,7 +307,7 @@ static __forceinline int RegEnd(tagSYM *reg)
     return reg->field_24 + reg->field_28;
 }
 
-// @ 0x100b17c0 open 94% regalloc: nearly every instruction has its counterpart; what is left is registers (the original keeps FWvmSafe in esi over the walk back, this build the saved operand), a frame 4 bytes smaller (tried: frame:align=pad, speed and counts lines, a search over register lines) and the profile's block order with 619 cold bytes. The original drops the second argument of Tuple::Remove
+// @ 0x100b17c0 open 94% regalloc: nearly every instruction has its counterpart; what is left is registers and the profile's block order with 619 cold bytes. The original has t->src in ebx, the opcode in edx and the flag FWvmSafe in esi, which it also uses as its zero; with those three forced (`reg op edx` alone does most), frame align pad and Tuple::Remove's second argument dropped, a quarter of the difference goes away, but no register line found so far explains the rest (the byte flags' slots, the thread's block in esi).
 Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out)
 {
     Tuple *next = t->next;
@@ -312,11 +320,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
     Tuple *resultDst;
 
     *out = 0;
-    if (tls_dcf4 == 0)
-        return next;
-    int wvmSafe = FWvmSafe;
-    __assume(wvmSafe >= 0);
-    if (wvmSafe != 0)
+    if (!FoldingAllowed())
         return next;
     Tuple *tsrc = t->src;
     if (!IsSymLeaf(tsrc))
@@ -359,7 +363,7 @@ Tuple *__fastcall PpExtraCompare(Tuple *t, tagSYM **pend, int a, int b, int *out
                 break;
             haveSaved = 1;
             saved = def->src;
-        } else if (MayWriteLeaf(def, saved != 0 ? saved : tsrc, wvmSafe)) {
+        } else if (MayWriteLeaf(def, saved != 0 ? saved : tsrc)) {
             break;
         }
         if (Tuple::FindSrcRegInterf(def, FlagsSym()) != 0)

@@ -96,7 +96,7 @@ extern unsigned g_103e769c, g_103e7754, g_103e7714, g_103e7718, g_103e771c, g_10
 extern unsigned short g_103e7724;
 extern Three g_103e7728;
 
-// @ 0x100fdad0 open 76% schedule: 1202 bytes for 1200, all statements in place; left are six xors of a flag word with its option, where one side loads the option first and the other copies the flag word first. Tried: swap 0 to 175, spill, prio, cse and copyprop forced, speed off, guessed counts, the options as one struct, mod[0].x for mod->x
+// @ 0x100fdad0 forced swap 342; swap 345; swap 360; swap 380; swap 383; swap 386
 void __fastcall ModSetModuleFlags(tagMOD *mod)
 {
     if (g_103e73cc)

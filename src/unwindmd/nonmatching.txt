@@ -4,5 +4,4 @@
 10114d30  open  90% layout: save loop stays hot and c2 folds the second operand register load
 10115000  open  94% regalloc: out spills at -12 instead of -8; LTCG preserves the descriptor in ecx but shrinks the frame
 10190920  open  91% frame: c2 reserves 0x68 rather than 0x70 and rotates the block and tuple loops
-10198560  open  97% regalloc: the profiled original keeps liveOut in ebx and spills func; ours spills liveOut
 10198670  open  84% frame: one extra spill and the two opcode constants survive the call to FindNextOpcodeBB

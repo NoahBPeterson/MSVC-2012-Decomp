@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10107420  -  10% partial: only the entry guards (PogoMasterFlag, sym, Ltcg, WpaEntryMightBeTrackable, MscCanReorderParams, param counts, flags2) are decoded; the constant-parameter table walk is not written yet

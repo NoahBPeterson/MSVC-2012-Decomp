@@ -70,7 +70,7 @@ static __forceinline void SwCollectRanges(casenode_st *node, long remaining, SwR
     }
 }
 
-// @ 0x101674f0 open 95% regalloc: the source looks right: with 8 register lines, `speed off` and the block order forced, what still differs is where two spilled values are loaded again (the next case value before `n == 0x6d`, n after `total`), one spilled 64-bit difference that is subtracted in memory, the numbers of the stack slots and the order of three instructions at the entry; tried: a guessed profile, pairs of register, priority and spill lines, 8 spellings of the merge loop
+// @ 0x101674f0 open 95% regalloc: the source looks right: with 8 register lines, `speed off` and the block order forced, what still differs is where two spilled values are loaded again (the next case value before `n == 0x6d`, n after `total`), one spilled 64-bit difference that is subtracted in memory, the numbers of the stack slots and the order of three instructions at the entry; tried: a guessed profile, pairs of register, priority and spill lines, 8 spellings of the merge loop, a volatile home for each of the two reloaded values (further away)
 long __fastcall SwJumpTableSplit(casenode_st *node, long count, long, unsigned __int64)
 {
     SwRange ranges[0x6e];
