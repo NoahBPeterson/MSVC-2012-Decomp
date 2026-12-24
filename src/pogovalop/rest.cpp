@@ -181,12 +181,6 @@ static __forceinline int KindIn(unsigned char kind, int set)
     return mask;
 }
 
-// @ 0x1021be70 open other: the original prunes redundant value probes from a function
-void __fastcall PogoOptimizeValueProbes(tagFUNC *func)
-{
-    (void)func;
-}
-
 // @ 0x1021d6f0 forced speed off; counts entry=0 bi@5.0=0:0:0 bi@41.0=0:0:0 fill
 void __fastcall PogoValReadValueCountsEx(tagPROBEINFO **results)
 {
@@ -358,18 +352,6 @@ void __fastcall PogoInsertValueCheck(tagFUNC *func, Tuple *t, tagPROBEINFO *info
     OptInstrExpr(copy);
     Tuple::MakeBranch(0x547, 0, end, 0, 0, Tuple::InsertBefore, other);
     PogoWriteLog(g_1003d0a0, Block()->fileLine, second, value, count, total);
-}
-
-// @ 0x1021ad20 open other: the original analyses a virtual-call probe and its target tuple
-void __fastcall PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
-{
-    (void)func; (void)t;
-}
-
-// @ 0x1021c270 open other: the original expands all switch probes of a function with an ebp frame
-void __fastcall PogoSwExpandSwitches(tagFUNC *func)
-{
-    (void)func;
 }
 
 // @ 0x1021cde0 open other: the original builds a case tree from a templated profile with a 1796-byte body
