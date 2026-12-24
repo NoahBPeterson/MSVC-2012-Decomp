@@ -6,7 +6,14 @@ struct tagBLOCK {
     Tuple *head;                    // 0x1c
 };
 struct tagFLOWGRAPH { tagBLOCK *first; };
-struct tagREGION;
+struct tagREGION {
+    int field_0;
+    int kind;                       // 0x04
+    char field_8[8];
+    tagREGION *parent;              // 0x10
+    char field_14[0x10];
+    int handlerKind;                // 0x24
+};
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -48,6 +55,8 @@ struct tagFUNC {
     unsigned char field_a2;
     char field_a3[0xbc - 0xa3];
     tagWRAPLST *regions;            // 0xbc
+    char field_c0[0x24];
+    unsigned flags;                 // 0xe4
 };
 struct tagSEGDSCR {
     tagFUNC *func;
@@ -64,8 +73,13 @@ struct tagWRAPRGN {
     int field_18;
     tagFUNCLOC *start, *end;        // 0x1c
     long saved, mask;
-    unsigned char version : 3;      // 0x2c
-    unsigned char handlerFlags : 5;
+    union {
+        struct {
+            unsigned char version : 3;      // 0x2c
+            unsigned char handlerFlags : 5;
+        };
+        unsigned char versionAndFlags;
+    };
     unsigned char prologSize;
     unsigned char slots;            // 0x2e
     char field_2f[0x50 - 0x2f];
@@ -93,7 +107,28 @@ extern __declspec(thread) ThreadState tls_0;
 
 char *getmem(unsigned pool, unsigned size);
 unsigned char RgnMdFindChildFlags(tagREGION *, unsigned char);
-void RgnMdDetermineEHType(tagFUNC *, unsigned char, int *type, int *state);
+
+// Matched in rgnmd/subq_101147c0.cpp; this is its second half, without the search for funclets. The body is here
+// because the caller relies on it not keeping the two addresses: only then can a store through a pointer not change
+// `type`, and c2 may move the test of `type` before the store to handlerWords.
+__declspec(noinline) void RgnMdDetermineEHType(tagFUNC *func, unsigned char asIs, int *pType, int *pState)
+{
+    int type = 0;
+    int state = 0;
+    if (asIs || (func->flags & 0x80000)) {
+        for (tagREGION *r = func->region; r && !state && !type; r = r->parent) {
+            if (r->kind == 2) {
+                state = (func->flags & 0xa00000) != 0;
+                type = (func->flags >> 26) & 1;
+            } else if (r->kind == 3) {
+                type = r->handlerKind == 0 || r->handlerKind == 1;
+                state = r->handlerKind == 2;
+            }
+        }
+    }
+    *pState = state;
+    *pType = type;
+}
 void RgnMdFindSEHBoundaries(tagFUNC *);
 tagSYMBOL *RgnMdCreateStaticAliasLabel(tagSYMBOL *, tagFUNC *);
 int UWBuildUnwindCodes(tagFUNC *, tagWRAPRGN *, tagSEGDSCR *, Tuple *);
@@ -112,6 +147,12 @@ static __forceinline tagFUNCLOC *FuncLoc(Tuple *t)
 {
     return t->field_2c == -1 ? 0 : &tls_0.location[t->field_2c];
 }
+static __forceinline int NextRegionId()
+{
+    int id = tls_0.regions;
+    tls_0.regions = id + 1;
+    return id;
+}
 static __forceinline unsigned HasOwnUnwindInfo(tagSYMBOL *s)
 {
     unsigned own = s->ownUnwindInfo;
@@ -119,7 +160,7 @@ static __forceinline unsigned HasOwnUnwindInfo(tagSYMBOL *s)
     return own;
 }
 
-// @ 0x10113c50 open 93% other: x
+// @ 0x10113c50 forced 0,1,3,4,5,6,13,36,37,38,7,14,20,23,24,25,26,27,28,30,31,32,34,35,33,2,15,19,21,22,16,17,18,29/8,9,10,11,12~; conv ?UWBuildUnwindCodes@@YIHPAUtagFUNC@@PAUtagWRAPRGN@@PAUtagSEGDSCR@@PAVTuple@@@Z dead=2; shrinkwrap off; corder _state < _symbol$1 < tv562 < _node$1 < _region$1 < _more$1 < _first$1 < _type < _link$1; reg _tail$1 ecx; reg t546 al
 void UWBuildUnwindInfo(tagFUNC *func)
 {
     tagFUNC *saved = tls_0.func;
@@ -127,10 +168,10 @@ void UWBuildUnwindInfo(tagFUNC *func)
         return;
 
     int scopes = 0;
-    tagWRAPLST **link = &func->regions;
     int type, state;
     int words;          // not set here when the function has a type: every segment sets it then
     tls_0.func = func;
+    tagWRAPLST **link = &func->regions;
     unsigned char handlerFlags = RgnMdFindChildFlags(func->region, 0);
     RgnMdDetermineEHType(func, handlerFlags, &type, &state);
     if (type)
@@ -148,7 +189,11 @@ void UWBuildUnwindInfo(tagFUNC *func)
         node->next = 0;
         tagWRAPRGN *region = (tagWRAPRGN *)getmem(0, sizeof(tagWRAPRGN));
         node->region = region;
-        region->handlerFlags = handlerFlags;
+        // region->handlerFlags = handlerFlags, spelled so that the result stays in the register of the old byte.
+        unsigned char bits = region->versionAndFlags & 7;
+        __assume(bits < 8);
+        bits |= handlerFlags << 3;
+        region->versionAndFlags = bits;
         region->segment = seg;
         tagSYMBOL *symbol = seg->symbol;
         if (symbol == seg->func->symbol || HasOwnUnwindInfo(symbol)) {
@@ -164,26 +209,27 @@ void UWBuildUnwindInfo(tagFUNC *func)
                 }
             }
             region->handlerWords = words;
-            region->scopes = scopes;
             region->hasScopes = type && scopes;
+            region->scopes = scopes;
             more = UWBuildUnwindCodes(func, region, seg, first);
             region->start = FuncLoc(NextInstr(seg->func->graph->first->head));
             region->hasState = state;
-            region->id = tls_0.regions++;
+            region->id = NextRegionId();
             if (!region->handlerWords && !region->slots && !func->field_a2)
                 continue;
             seg->symbol = RgnMdCreateStaticAliasLabel(seg->symbol, func);
         } else {
             first = symbol->label;
             region->start = UWGetFuncLoc(Tuple::FindNextInstr(first));
-            region->id = tls_0.regions++;
+            region->id = NextRegionId();
             if (more)
                 UWBuildUnwindCodes(func, region, seg, first);
             if (!func->regions && !more)
                 continue;
         }
-        *link = node;
+        tagWRAPLST **tail = link;
         link = &node->next;
+        *tail = node;
     }
     tls_0.func = saved;
 }
