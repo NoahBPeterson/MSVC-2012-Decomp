@@ -125,12 +125,14 @@ void SbvOr(tagBV *dst, tagBV *src)
 
 tagSBV *SbvAlloc(tagBV *);
 
+// The final word uses the size-optimized loop and its short epilogue.
+#pragma optimize("s", on)
 // Even an exactly full final word goes through the per-bit loop.
-// @ 0x1016ba90 open 73% regalloc: allocation spills and the final word insertion have different block placement
+// @ 0x1016ba90 open 91% regalloc: the pool and TLS pointer spill to different slots, and the final word insertion moves
 void SbvSetAll(tagBV *bv, unsigned long count)
 {
-    unsigned long words = (count + 63) >> 6;
     tagSBV *node = bv->head;
+    unsigned long words = (count + 63) >> 6;
     tagSBV *prev = 0;
     unsigned long first = 0;
     if (words > 1) {
@@ -154,3 +156,4 @@ void SbvSetAll(tagBV *bv, unsigned long count)
         } while (++first < count);
     }
 }
+#pragma optimize("", on)
