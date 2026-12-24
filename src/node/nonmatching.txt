@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 101285c0  open  81% regalloc: with frame align on, speed on, the two dead-argument conv lines and a counts line (switch case 2 hot) the instructions are nearly the original's; the original keeps this in esi and the pools in ebx, spills this, and tests case 2 before the jump table; block order
-1017c5b0  open  93% regalloc: the original keeps this in memory and the offset in ebx; block order

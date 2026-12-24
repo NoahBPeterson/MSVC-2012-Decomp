@@ -178,7 +178,7 @@ static __forceinline unsigned FlagUses(Tuple *instr)
     return tls_160.uses[flags->ssa].count;
 }
 
-// @ 0x1021f1b0 open 96% regalloc: slots of the flags and the size, ecx or eax for symbols; one shift for both kind masks
+// @ 0x1021f1b0 open 96% regalloc: slots of the flags and the size, ecx or eax for symbols; one shift for both kind masks. cse L27#3 off gives the second shift. With frame:align=pad and cse L27#3, L184#2, L40#2, L69#2, L27#16 off the instructions that differ go from 161 to 127, with four registers to 119. The original keeps size as a word at ebp-2 (a volatile size gives that, but moves other registers) and ea->src in ecx over the kind tests (KindOf without its barrier gives that, but moves ebx, esi and edi)
 int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
 {
     Tuple *src = t->src;
