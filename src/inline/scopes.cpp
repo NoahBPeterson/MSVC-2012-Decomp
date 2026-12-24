@@ -1,49 +1,47 @@
-// Moving a return expression and accumulating the inline benefit of a scope.
-#include "fleet/tuple_s012.h"
+// Whether the value an inlinee returns can be moved from its end to the place that uses it.
+#include "inl_b226.h"
 
-struct tagFUNC;
-struct tagPARAMCMP;
-struct tagINLSAVINGS {
-    int value;
-    char pad[0x10];
-};
+int IsDPDebugCodegen();
+Tuple *SduTreeRoot(Tuple *t);
+int KilledBetween(Tuple *leaf, Tuple *start, Tuple *end);
+int TreeKilledBetween(Tuple *tree, Tuple *start, Tuple *end);
 
-extern int __fastcall IsDPDebugCodegen();
-extern Tuple *__fastcall SduTreeRoot(Tuple *t);
-extern int __fastcall TreeKilledBetween(Tuple *t, Tuple *a, Tuple *b);
-extern int __fastcall KilledBetween(Tuple *t, Tuple *a, Tuple *b);
-extern int __fastcall GoptIntCmpEval(int a, int b, int c, int d, int e, int f);
-
-// @ 0x10192620 open other: the tree-kill tests and the early-out flag checks do not match byte-exactly
-int __fastcall CanMoveReturnExpr(Tuple *t, Tuple *use, Tuple *end)
+// @ 0x10192620 open 85% other: whole body, not tuned yet: registers and block order
+int CanMoveReturnExpr(Tuple *ret, Tuple *start, Tuple *end)
 {
-    Tuple *s = *(Tuple **)((char *)t + 0x30);
-    unsigned char k = s->kind;
-    if (((1u << (k & 0x1f)) & 0x180) != 0 || ((1u << (k & 0x1f)) & 0x18) != 0)
-        return 0;
+    Tuple *value = ret->src;
+    unsigned char kind = value->kind;
+    if (KindIn(kind, 0x180) || KindIn(kind, 0x18))
+        return 1;
     if (IsDPDebugCodegen())
         return 0;
-    if (k == 2)
+    if (kind == KIND_SYM) {
+        Tuple *root = 0;
+        if (end->dst) {
+            root = SduTreeRoot(end);
+            if (root == end)
+                root = 0;
+        }
+        if (KilledBetween(value, start, end))
+            return 0;
+        if (root && KilledBetween(value, end, root))
+            return 0;
         return 1;
-    if (((1u << (k & 0x1f)) & 6) == 0)
-        return 1;
-    Tuple *inner = *(Tuple **)((char *)s + 0x24);
-    if (!*(Tuple **)((char *)inner + 0x18))
-        return 1;
-    Tuple *root = 0;
-    if (end->dst) {
-        root = SduTreeRoot(end);
-        if ((char *)root - (char *)end)
-            root = 0;
     }
-    Tuple *tree = *(Tuple **)((char *)inner + 0x18);
-    if (TreeKilledBetween(tree, 0, use))
-        return 0;
-    if (TreeKilledBetween(tree, use, end))
-        return 0;
-    if (root && TreeKilledBetween(tree, use, root))
+    if (KindIn(kind, 6) && Read_def(Read_sym(value))) {
+        Tuple *root = 0;
+        if (end->dst) {
+            root = SduTreeRoot(end);
+            if (root == end)
+                root = 0;
+        }
+        if (TreeKilledBetween(Read_def(Read_sym(value)), Read_def(Read_sym(value)), 0))
+            return 0;
+        if (TreeKilledBetween(Read_def(Read_sym(value)), start, end))
+            return 0;
+        if (root && TreeKilledBetween(Read_def(Read_sym(value)), end, root))
+            return 0;
         return 1;
-    return 1;
+    }
+    return 0;
 }
-
-void __fastcall MergeInlineeLexicalScope(tagFUNC *f, Tuple *t, int flag);
