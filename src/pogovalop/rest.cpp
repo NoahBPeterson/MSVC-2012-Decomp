@@ -306,7 +306,7 @@ void __fastcall PogoAnalyzeValueProbe(tagFUNC *func, Tuple *t)
     t->probe = info;
 }
 
-// @ 0x1021b9c0 forced speed off; counts entry=0 fill
+// @ 0x1021b9c0 exact
 void __fastcall PogoInsertValueCheck(tagFUNC *func, Tuple *t, tagPROBEINFO *info, unsigned second,
                                      __int64 value, __int64 count, __int64 total)
 {
