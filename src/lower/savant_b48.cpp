@@ -1,4 +1,4 @@
-// Batch 48: functions of lower.obj, lur.obj and mdmisc.obj.
+// Batch 48: functions of lur.obj and mdmisc.obj.
 #include "tuple.h"
 
 // A symbol. Only the fields these functions read are named.
@@ -16,52 +16,19 @@ struct tagSYM {
     int field_28;                                   // 0x28
 };
 
-// The pool of register assignments at the end of LoProcessArgs.
-struct LowerPool {
-    char pad_0[0xa4];
-    int field_a4;                                   // 0xa4
-};
-
 // The compiler's thread state, as far as these functions reach into it.
 struct TlsBlock {
-    char pad_0[0xb918];
-    tagSYM *field_b918;                             // 0xb918
-    char pad_b91c[0xdccc - 0xb91c];
-    LowerPool *field_dccc;                          // 0xdccc
-    char pad_dcd0[0x116bc - 0xdcd0];
-    int field_116bc;                                // 0x116bc
-    char pad_116c0[0x11968 - 0x116c0];
+    char pad_0[0x11968];
     int field_11968;                                // 0x11968
 };
 extern __declspec(thread) TlsBlock tls_0;
 
-extern int g_103fa6fc, g_103fa7b8;
-
-Tuple *__fastcall LoLoadArgIntoReg(Tuple *t, Tuple *arg, Tuple *def, int n);
-Tuple *__fastcall FindDstSym(Tuple *t, tagSYM *sym);
-void __fastcall Remove(Tuple *t);
-void __fastcall RemoveSrc(Tuple *t, Tuple *src);
-Tuple *__fastcall MakePhysReg(unsigned reg, unsigned a, unsigned b, unsigned c);
-Tuple *__fastcall MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long off, Tuple *a, Tuple *b,
-                            unsigned n, unsigned char cc);
-unsigned long __fastcall LoMoveOpcode(TupleType type);
-Tuple *__fastcall MakeUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-bool __fastcall LoRemoveArgIfDead(Tuple *t);
-void __fastcall SymSetSyDef(tagSYM *sym, Tuple *t);
-int __fastcall LoTrulySmallMB(Tuple *t);
 void __fastcall InsertAfter(Tuple *where, Tuple *t);
 
 // The two words of a tuple's 64-bit field (field_28, field_2c) as one value.
 static __forceinline __int64 TupValue(Tuple *t)
 {
     return *(__int64 *)&t->field_28;
-}
-
-// The kind of a tuple that has a symbol: kinds 1 and 2.
-static __forceinline int KindMask(Tuple *t)
-{
-    return (1 << t->kind) & 6;
 }
 
 // A symbol whose value is known: its class byte is 13 and value points to the constant.
@@ -195,112 +162,6 @@ Tuple *__fastcall MdmGetLoadedImmed(Tuple *t, tagSYM **res)
     *res = RegOf(SrcOf(t));
     return (Tuple *)tls_0.field_11968;
 }
-
-// @ 0x10147180 open 82% frame: the original's frame is 8 bytes larger; the inner loop is rotated and the registers differ.
-void __fastcall LoProcessArgs(Tuple *t)
-{
-    TlsBlock *tls = &tls_0;
-    Tuple *p, *next, *cur, *def, *r;
-    tagSYM *sym;
-    int n = 0;
-    int index;
-    TupleType type;
-
-    tls->field_116bc = 0;
-    t->field_40 |= 0x2000;          // byte [t+0x41] |= 0x20
-    cur = t;
-
-    // Move the definitions of the argument symbols into t's list.
-    for (p = t->src->next; p != 0; p = p->next) {
-        if (!KindMask(p) || p->sym == 0 || p->sym->field_18 == 0)
-            continue;
-        def = p->sym->field_18;
-        if (def->prev != 0)
-            def->prev->next = def->next;
-        if (def->next != 0)
-            def->next->prev = def->prev;
-        def->prev = 0;
-        def->next = 0;
-        def->prev = cur->prev;
-        cur->prev = def;
-        def->prev->next = def;
-        def->next = cur;
-        cur = def;
-        n += 8;
-    }
-    *(int *)&t->field_48 = n;
-
-    for (p = t->src->next; p != 0; p = next) {
-        next = p->next;
-        if (!KindMask(p) || p->sym == 0 || p->sym->field_18 == 0)
-            continue;
-        def = p->sym->field_18;
-        for (r = def->src; r != 0; r = r->next) {
-            if (!KindMask(r) || r->sym == 0 || r->sym->field_18 == 0)
-                continue;
-            sym = r->sym;
-            if (r->type.bits == (unsigned)g_103fa6fc)
-                continue;
-            type.bits = r->type.bits;
-            if ((type.BaseType() == 6 || type.BaseType() == 7) && !LoTrulySmallMB(r))
-                continue;
-            if (sym->field_18->opcode == 0x50d || sym->field_18->opcode == 0x524)
-                continue;
-            if (r->kind == 1 && r->reg != 0 && ((tagSYM *)r->reg)->field_8 != 1) {
-                Tuple *d = FindDstSym(sym->field_18, sym);
-                d->field_28 = 0;
-                r->reg = 0;
-            }
-            if (sym->root->field_10 != 0)
-                SymSetSyDef(sym, 0);
-            else
-                sym->field_18 = 0;
-        }
-
-        // No source of the definition has a symbol: remove the definition.
-        if (p->sym->root->field_10 != 0) {
-            SymSetSyDef(p->sym, 0);
-        } else {
-            p->sym->field_18 = 0;
-        }
-        if (p->kind == 1) {
-            p->reg = 0;
-            def->dst->field_28 = 0;
-        }
-        if (tls->field_116bc >= 4) {
-            index = -1;
-        } else {
-            index = tls->field_116bc;
-            tls->field_116bc = index + 1;
-        }
-        if (index == -1) {
-            Tuple *phys = MakePhysReg(g_103fa7b8, 0, 3, 0xff);
-            Tuple *ind = MakeIndir(0x4fe, p->type, (tagSYM *)phys, 0, p, 0, 0, 0);
-            unsigned long op = LoMoveOpcode(def->src->type);
-            Tuple *u = MakeUnary(op, ind->type, ind, 0, InsertAfter, def);
-            Remove(def);
-            n += 8;
-            RemoveSrc(t, p);
-            LoRemoveArgIfDead(u);
-        } else if (tls->field_b918 != 0) {
-            if (KindMask(def->src) && def->src->sym->root->symbol == tls->field_b918) {
-                Remove(def);
-                RemoveSrc(t, p);
-            } else {
-                LoLoadArgIntoReg(t, p, def, index);
-            }
-        } else {
-            LoLoadArgIntoReg(t, p, def, index);
-        }
-    }
-
-    LowerPool *pool = tls->field_dccc;
-    int used = n;
-    if (used <= pool->field_a4)
-        used = pool->field_a4;
-    pool->field_a4 = used;
-}
-
 
 // A record of the loop's secondary induction variables, walked at the end of LurCalculateFinalValues.
 struct StrideEntry {
