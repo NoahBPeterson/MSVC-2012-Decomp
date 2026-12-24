@@ -1,12 +1,19 @@
 // build: ltcg
 // Hoist a constant or symbol displacement into the definition of an add operand.
+#include "accessors.h"
+
 enum tagMEMPOOL { MP_DEFAULT };
+struct tagBV;
 struct tagSYM {
     char pad[8];
     unsigned char kind;
-    char pad_9[0x17];
+    char pad_9[3];
+    tagSYM *base;                                // 0x0c
+    char pad_10[0x10];
     unsigned number;                             // 0x20
-    char pad_24[0x40];
+    int size;                                    // 0x24
+    int offset;                                  // 0x28
+    char pad_2c[0x38];
 };
 class TupleType {
 public:
@@ -28,7 +35,7 @@ public:
     unsigned scale : 4;                          // 0x1c
     unsigned field_1c : 28;
     int field_20;
-    tagSYM *sym;
+    union { tagSYM *sym; tagBV *regs; };
     union {
         __int64 value;                           // 0x28
         struct {
@@ -54,21 +61,21 @@ public:
     static Tuple *Copy(Tuple *, tagMEMPOOL);
     static Tuple *MakeIntConst(TupleType, __int64);
 
-    __forceinline bool IsReg() const { return kind == 1 && reg && reg->kind == 1; }
 };
 struct DefUses { unsigned count, capacity; void *list; };
 struct TargetOptions { char pad[0x364]; unsigned char vex; };
-// The standalone LTCG link places this part of the thread block at +0x160.
+// The standalone LTCG link places this part of the thread block at +0x140.
 struct HoistTls {
-    char field_160[0x850 - 0x160];
+    char field_140[0x850 - 0x140];
     TargetOptions *options;                      // 0x850
     char pad_854[0x113f4 - 0x854];
     tagSYM *regs;                                // 0x113f4: the physical registers
     char pad_113f8[0x114cc - 0x113f8];
     DefUses *uses;                               // 0x114cc: SSA uses of each definition
 };
-extern __declspec(thread) HoistTls tls_160;
-extern const unsigned long RegAttrib[], Vex_Opcodes[];
+extern __declspec(thread) HoistTls tls_140;
+extern const unsigned long RegAttrib[];
+extern const int Vex_Opcodes[];
 extern const unsigned short g_1001ad30[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 int PpCanPropagateForward(Tuple *, Tuple *, Tuple *);
@@ -77,6 +84,40 @@ void SsaRemoveAllUses(Tuple *);
 void SsaAddAllUses(Tuple *);
 unsigned SsaAddForwardEdge();
 Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);
+
+// The link knows this callee: FindDstRegInterf writes no memory, so t->src is still known after a call of it.
+// SbvTestBit is a stand-in that only reads, as the original does.
+struct SbvNode { SbvNode *next; unsigned long base; unsigned long bits[1]; };
+struct tagBV { SbvNode *first; };
+__declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
+{
+    unsigned long base = bit & ~31;
+    for (SbvNode *n = bv->first; n; n = n->next)
+        if (n->base == base)
+            return (n->bits[0] >> (bit & 31)) & 1;
+    return 0;
+}
+
+__forceinline bool overlaps(tagSYM *a, tagSYM *b)
+{
+    return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
+}
+
+__declspec(noinline) Tuple *Tuple::FindDstRegInterf(Tuple *instr, tagSYM *sym)
+{
+    tagSYM *base = sym->base;
+    Tuple *p;
+    for (p = instr->dst; p; p = p->next) {
+        if (p->kind == 1) {
+            tagSYM *reg = p->reg;
+            if (reg && reg->base == base && overlaps(reg, sym))
+                break;
+        } else if (p->kind == 10 && SbvTestBit(p->regs, base->number)) {
+            break;
+        }
+    }
+    return p;
+}
 
 // Tuple::Remove never reads its second argument: with its body here the link leaves edx alone at the call.
 __declspec(noinline) void Tuple::Remove(Tuple *t, int)
@@ -89,11 +130,11 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-// Accessors: the original reads the member again at each use.
+// Accessors: the original reads the member again at each use. The assertion after the read keeps the value in a register.
 static __forceinline unsigned char KindOf(Tuple *t)
 {
     unsigned char kind = t->kind;
-    _ReadWriteBarrier();
+    __assume(t != 0);
     return kind;
 }
 
@@ -137,6 +178,54 @@ static __forceinline long ValueOf(Tuple *leaf)
     return (long)value;
 }
 
+// Without a barrier: the original negates the low half before it stores the high one.
+static __forceinline long NegatedValueOf(Tuple *leaf)
+{
+    __int64 value = leaf->value;
+    __assume(leaf != 0);
+    return -(long)value;
+}
+
+// A stand-in that only reads, as the original does: with a body here the link knows that the call writes no memory.
+__declspec(noinline) int PpSsaOperandTupleIsLive(Tuple *t, Tuple *other)
+{
+    unsigned steps = 0;
+    for (Tuple *p = t->next; p && p->kind != 0xe; p = p->next) {
+        for (Tuple *q = p->src; q; q = q->next)
+            if (q->reg == other->reg)
+                return 1;
+        for (Tuple *q = p->dst; q; q = q->next)
+            if (q->reg == other->reg)
+                return 0;
+        if (++steps > 30)
+            break;
+    }
+    return 1;
+}
+
+CHECKED_READ(kind)
+CHECKED_READ(number)
+CHECKED_READ(reg)
+CHECKED_READ(uses)
+CHECKED_READ(regs)
+CHECKED_READ(next)
+CHECKED_READ(src)
+CHECKED_READ(dst)
+
+static __forceinline unsigned RegNumber(Tuple *t)
+{
+    unsigned regNumber = t->reg->number;
+    __assume(t != 0);
+    return regNumber;
+}
+
+// No local for the size: one is widened to 32 bits, and the original keeps the 16-bit value.
+static __forceinline unsigned short SizeOf(Tuple *t)
+{
+    return t->type.Size();
+}
+
+
 // Two returns keep the masks as values.
 static __forceinline int LeafKind(unsigned char kind)
 {
@@ -162,23 +251,34 @@ static __forceinline int OperandKind(unsigned char kind)
     return mask;
 }
 
-static __forceinline bool CanHoist(Tuple *leaf)
+static __forceinline bool IsReg(Tuple *t)
 {
-    unsigned char kind = leaf->kind;
-    if (!LeafKind(kind) && !MemRefKind(kind))
-        return false;
-    if (leaf->IsReg() && (RegAttrib[leaf->reg->number] & 4))
-        return false;
-    return leaf->def && leaf->IsReg();
+    return Read_kind(t) == 1 && Read_reg(t) && Read_reg(t)->kind == 1;
+}
+
+static __forceinline bool IsFixedReg(Tuple *t)
+{
+    return Read_kind(t) == 1 && Read_reg(t) && Read_reg(t)->kind == 1 && (RegAttrib[Read_reg(t)->number] & 4);
+}
+
+static __forceinline bool CanHoist(Tuple *t)
+{
+    return (LeafKind(Read_kind(t)) || MemRefKind(Read_kind(t))) && !IsFixedReg(t) && t->def && IsReg(t);
+}
+
+static __forceinline unsigned UseCount(Tuple *leaf)
+{
+    unsigned number = leaf->ssa;
+    return Read_uses(&tls_140)[number].count;
 }
 
 static __forceinline unsigned FlagUses(Tuple *instr)
 {
-    Tuple *flags = Tuple::FindDstRegInterf(instr, &tls_160.regs[0x161]);
-    return tls_160.uses[flags->ssa].count;
+    Tuple *flags = Tuple::FindDstRegInterf(instr, &tls_140.regs[0x161]);
+    return UseCount(flags);
 }
 
-// @ 0x1021f1b0 open 96% regalloc: slots of the flags and the size, ecx or eax for symbols; one shift for both kind masks. cse L27#3 off gives the second shift. With frame:align=pad and cse L27#3, L184#2, L40#2, L69#2, L27#16 off the instructions that differ go from 161 to 127, with four registers to 119. The original keeps size as a word at ebp-2 (a volatile size gives that, but moves other registers) and ea->src in ecx over the kind tests (KindOf without its barrier gives that, but moves ebx, esi and edi)
+// @ 0x1021f1b0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,164,165,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,161,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,160,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,133,134,135,136,137,142,143,144,145,146,147,148,149,154,155,156,157,158,159,138,139,140,141,150,151,152,153,162,42,163,132,43; reg k0 eax; prio _ea$1 first; reg _regNumber$1 ecx; prio t2433 first; prio t2422 first; reg t2431 eax; swap 508; frame align pad; corder @27 < _adjustIndex$1 < _doubled$1 < _shift$1 < _out$1 < tv2493 < _adjustBoth$1 < _outerEa$1; swap 465
 int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
 {
     Tuple *src = t->src;
@@ -212,7 +312,7 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
     case 0x29e:
         if (KindOf(NextOf(src)) != 7)
             return 0;
-        delta = -ValueOf(NextOf(src));
+        delta = NegatedValueOf(NextOf(src));
         break;
     default:
         return 0;
@@ -222,7 +322,7 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
         if (!CanHoist(src))
             return 0;
         Tuple *dst = t->dst;
-        if (!dst->IsReg())
+        if (!IsReg(dst))
             assert(g_1001ad30, 0x168b);
         if (dst->reg != src->reg)
             assert(g_1001ad30, 0x168c);
@@ -232,22 +332,21 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
     if (!outerEa && FlagUses(t))
         return 0;
     Tuple *use = outerEa ? src->src->def : src->def;
-    if (tls_160.uses[use->ssa].count > 1)
+    if (UseCount(use) > 1)
         return 0;
     Tuple *prev = use->def;
     if (prev->opcode == 0x114) {
         Tuple *ea = prev->src;
         if (ea->kind != 5 || !ea->src || !ea->dst || ea->offset || ea->symbol)
             return 0;
-        unsigned short size = t->type.Size();
-        if (prev->type.Size() < size)
+        if (SizeOf(prev) < SizeOf(t))
             return 0;
         unsigned shift = ea->scale;
         int doubled;
         int forwardBase;
         int reuseIndex;
-        if (!shift && ea->src->IsReg() && KindOf(DstOf(ea)) == 1 && DstOf(ea)->reg && DstOf(ea)->reg->kind == 1 &&
-            ea->src->reg->number == DstOf(ea)->reg->number) {
+        if (!shift && IsReg(ea->src) && KindOf(ea->dst) == 1 && ea->dst->reg && ea->dst->reg->kind == 1 &&
+            RegNumber(ea->src) == RegNumber(ea->dst)) {
             if (!PpCanPropagateForward(ea->src, prev, t))
                 return 0;
             doubled = 1;
@@ -256,15 +355,15 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
             if (outerEa) {
                 if (t->src->src->type.Size() != ea->src->type.Size())
                     return 0;
-            } else if (ea->src->type.Size() != size) {
+            } else if (SizeOf(ea->src) != SizeOf(t)) {
                 return 0;
             }
             if (!symbol && shift) {
-                if (prev->dst->reg != DstOf(ea)->reg && !PpSsaOperandTupleIsLive(prev, DstOf(ea)))
+                if (Read_dst(prev)->reg != ea->dst->reg && !PpSsaOperandTupleIsLive(prev, ea->dst))
                     reuseIndex = 1;
                 else
                     reuseIndex = 0;
-                if (SrcOf(ea)->reg == DstOf(ea)->reg)
+                if (Read_dst(ea)->reg == Read_src(ea)->reg)
                     adjustBoth = delta % ((1 << shift) + 1) == 0;
                 if (prev->dst->reg != ea->src->reg || reuseIndex)
                     adjustIndex = delta % (1 << shift) == 0;
@@ -293,7 +392,7 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
             Tuple *replacement;
             if (forwardBase) {
                 if (outerEa) {
-                    Tuple *sum = Tuple::MakeEa(0x4ff, t->src->type, 0, 0, t->src->src, ea->src);
+                    Tuple *sum = Tuple::MakeEa(0x4ff, Read_src(t)->type, 0, 0, t->src->src, ea->src);
                     Tuple::ReplaceSrc(t, t->src, sum);
                 } else {
                     Tuple::AppendSrc(t, ea->src);
@@ -322,14 +421,15 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
             else
                 extra = 0;
             long displacement = delta / ((1 << ea->scale) + extra);
-            TupleType type = DstOf(ea)->type;
+            TupleType type = ea->dst->type;
             Tuple *add;
-            if (reuseIndex && (adjustBoth || DstOf(ea)->reg != ea->src->reg))
-                add = Tuple::MakeUnary(0x114, type, DstOf(ea)->def,
-                                       Tuple::MakeEa(0x4fe, type, 0, displacement, DstOf(ea), 0), Tuple::InsertBefore, prev);
-            else
-                add = Tuple::MakeUnary(0x114, type, prev->dst,
-                                       Tuple::MakeEa(0x4fe, type, 0, displacement, DstOf(ea), 0), Tuple::InsertBefore, prev);
+            if (reuseIndex && (adjustBoth || ea->dst->reg != ea->src->reg)) {
+                Tuple *address = Tuple::MakeEa(0x4fe, type, 0, displacement, ea->dst, 0);
+                add = Tuple::MakeUnary(0x114, type, Read_dst(ea)->def, address, Tuple::InsertBefore, prev);
+            } else {
+                Tuple *address = Tuple::MakeEa(0x4fe, type, 0, displacement, ea->dst, 0);
+                add = Tuple::MakeUnary(0x114, type, prev->dst, address, Tuple::InsertBefore, prev);
+            }
             add->dst->ssa = SsaAddForwardEdge();
             add->dst->def = add;
             add->field_2c = prev->field_2c;
@@ -339,20 +439,20 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
             Tuple::ReplaceSrc(prev, ea, sum);
             DstOf(sum)->ssaKind = 0;
             DstOf(sum)->ssa = 0;
-            DstOf(sum)->def = add->dst;
+            DstOf(sum)->def = Read_dst(add);
             if (adjustBoth) {
                 SrcOf(sum)->ssaKind = 0;
                 SrcOf(sum)->ssa = 0;
-                SrcOf(sum)->def = add->dst;
+                SrcOf(sum)->def = Read_dst(add);
             }
             SsaAddAllUses(prev);
             t->opcode = 0x13b;
-            Tuple *flags = Tuple::FindDstRegInterf(t, &tls_160.regs[0x161]);
+            Tuple *flags = Tuple::FindDstRegInterf(t, &tls_140.regs[0x161]);
             if (flags)
                 Tuple::RemoveDst(t, flags);
             if (outerEa) {
                 Tuple *copy = Tuple::Copy(t->src->src, MP_DEFAULT);
-                SzoRetypeLeaf(copy, t->dst->type, 0);
+                SzoRetypeLeaf(copy, Read_dst(t)->type, 0);
                 Tuple::ReplaceSrc(t, t->src, copy);
             }
         }
@@ -361,9 +461,9 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
             return 0;
         Tuple *left = prev->src;
         Tuple *right = left->next;
-        if (!left->IsReg())
+        if (!IsReg(left))
             assert(g_1001ad30, 0x178c);
-        if (use->reg->number != left->reg->number)
+        if (left->reg->number != use->reg->number)
             assert(g_1001ad30, 0x178d);
         if (outerEa) {
             if (right->kind != 1 || src->src->type.Size() != right->type.Size())
@@ -412,12 +512,12 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
         }
         if (t->opcode != 0x114) {
             unsigned long op = t->opcode;
-            if (HasVex(tls_160.options) && op >= 1 && op <= 0x4f4)
+            if (HasVex(tls_140.options) && op >= 1 && op <= 0x4f4)
                 op = Vex_Opcodes[op];
             prev->opcode = op;
             t->opcode = 3;
-            Tuple *flags = Tuple::FindDstRegInterf(t, &tls_160.regs[0x161]);
-            flags->reg = &tls_160.regs[0x161];
+            Tuple *flags = Tuple::FindDstRegInterf(t, &tls_140.regs[0x161]);
+            flags->reg = &Read_regs(&tls_140)[0x161];
         }
         SsaAddAllUses(prev);
     }
