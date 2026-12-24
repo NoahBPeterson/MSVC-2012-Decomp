@@ -1,0 +1,17 @@
+# new_assocseg (src/coff/subq_101233a0.cpp): the aligned frame, the counts of the function and of the nine helpers that are
+# in line in it, and two priorities and two registers. The profile is a guess fitted to the original's block order, not measured.
+frame ?new_assocseg@@YIPAUtagSYMBOL@@PAU1@0H@Z align on
+counts ?new_assocseg@@YIPAUtagSYMBOL@@PAU1@0H@Z entry=1000 @13=0 @14=1 @17=1 @18=1 @29=1 @30=99 @33=1 @34=0 @37=1 @38=0 @41=99 @42=1 @49=1 @50=0 @65=1 @66=1 fill
+counts ?NewKey@@YIKXZ entry=1000 @1=1 @2=0 @9=1 @10=0 fill
+counts ?IsDebugType@@YI_NE@Z entry=1000 @1=1 @2=9 @5=1 @6=9 @9=1 @10=9 @13=1 @14=9 @17=1 @18=9 fill
+counts ?NewSegment@@YIPAUtagSYMBOL@@XZ entry=1000 @9=39 @10=1 fill
+counts ?SetKey@@YIXPAUtagSYMBOL@@K@Z entry=1000 @1=1 @2=9 @5=1 @6=0 fill
+counts ?PutSegment@@YIPAUtagSYMBOL@@PAU1@@Z entry=1000 @9=19 @10=1 @21=1 @22=0 @29=1 @30=9 @33=1 @34=9 fill
+counts ?AcquireExclusive@rwlock@@QAEXXZ entry=1000 @5=8 @6=2 fill
+counts ?FixAddressTaken@@YIXPAUtagSYMBOL@@@Z entry=1000 @1=1 @2=1 @5=1 @6=0 @13=0 @14=1 @21=0 @22=1 fill
+counts ?AddSegment@@YIXPAUtagSYMBOL@@@Z entry=1000 @1=1 @2=0 @9=1 @10=0 fill
+counts ?Release@rwlock@@QAEXPAJ@Z entry=1000 @1=1 @2=0 @9=8 @10=2 fill
+prio ?new_assocseg@@YIPAUtagSYMBOL@@PAU1@0H@Z _base$1 23
+reg ?new_assocseg@@YIPAUtagSYMBOL@@PAU1@0H@Z _index$1 edx
+prio ?new_assocseg@@YIPAUtagSYMBOL@@PAU1@0H@Z _value$1 10
+reg ?new_assocseg@@YIPAUtagSYMBOL@@PAU1@0H@Z _value$1 edx
