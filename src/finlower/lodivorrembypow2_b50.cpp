@@ -102,7 +102,7 @@ static __forceinline tagSYM *RegisterAt(unsigned offset)
     return (tagSYM *)(tls_0.registers + offset);
 }
 
-// @ 0x1014d5f0 open 92% regalloc: with frame align pad, speed off, counts (entry=1000000 fill), the original's block order and the slots and registers of t, divisor, high and the thread block forced, every block has the original's instructions but these: the high half of divisor stays in memory in `divisor -= 1` (ebx in the original), the low half is compared in memory before the test for 2 (ecx in the original), and the loads of t->dst are merged into the shared tail of the last MakeUnary (each site has its own in the original)
+// @ 0x1014d5f0 open 92% regalloc: with frame align pad, speed off, counts entry=1000 fill, reg _divisor$1#1 eax (this alone gives the divisor's halves the original's stack slots), reg s1732 eax, reg t1368 edx and reg t1410 edx about six places are left, block order aside: the high half of divisor stays in memory in `divisor -= 1` (the original loads it into ebx, adc ebx, -1, and stores it), its low half is inverted in memory for ~divisor (ecx in the original), a zero is pushed as a constant, and two loads of t->dst are merged into a shared tail (headmerge off for the two MakeUnary calls undoes a part). ebx is refused for the high half: its cover scores nothing. `divisor - 1` written out in both places puts it into ebx, but then 1 is subtracted from a register instead of -1 added
 Tuple *LoDivOrRemByPow2(Tuple *t)
 {
     int safe = tls_0.field_dcf4 && !FWvmSafe;

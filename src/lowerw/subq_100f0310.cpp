@@ -105,9 +105,9 @@ static __forceinline Tuple *Read_def(tagSYM *sym)
     return *(Tuple *volatile *)&sym->definition;
 }
 
-static __forceinline bool IsSetBy(tagSYM *sym, int intrinsic)
+static __forceinline bool IsSetBy(Tuple *t, int intrinsic)
 {
-    return Read_kind(Read_def(sym)) == 0x12 && Read_intrinNum(Read_def(sym)) == intrinsic;
+    return Read_kind(Read_def(t->sym)) == 0x12 && Read_intrinNum(Read_def(t->sym)) == intrinsic;
 }
 
 // A branch that is taken on a condition.
@@ -145,8 +145,10 @@ static __forceinline bool IsWider(Tuple *t, Tuple *narrow)
     if (!IsScalar(t->type))
         return false;
     unsigned short size = SizeOf(t->type);
-    _ReadWriteBarrier();
-    if (size <= SizeOf(narrow->type))
+    unsigned short have = SizeOf(narrow->type);
+    __assume(size <= 0xfff);                // keep both sizes as values of their own
+    __assume(have <= 0xfff);
+    if (size <= have)
         return false;
     return true;
 }
@@ -179,7 +181,7 @@ __declspec(noinline) Tuple *Tuple::FindNextUseBB(Tuple *t, tagSYM *sym)
     return 0;
 }
 
-// @ 0x100f0310 open 93% regalloc: with frame align on, spill k0, conv dead=1 on Tuple::Remove and dead=2 on MakeReturn, spill t2836, t2865, t2973 and s3639, reg _line$1 ecx, _line$1#1 edx, _result$1 edi, _result$1#1 eax, _variable$1 ecx, _variable$1#4 eax, _size$1 esi, _dst$1#4 ecx, _shift$1#1 dl, t2864, t3025, t3027 and s3624 ecx, t2979, t2980, t3004 and s3562 edx and t2943 esi, about 40 differences are left besides the block order: a frame of 0x2c (ours 0x34), one ReplaceDst for both arms of 0xd8, dst->kind copied from al to cl after the test for 0xb, and base->sym read again in IsSetBy
+// @ 0x100f0310 open 93% regalloc: with the lines `frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?WvmExpandIntrin@@YIPAVTuple@@PAUtagFUNC@@PAV1@@Z dead=0; spill k0; reg _line$1#1 edx; reg _line$1#2, #3 and #4 ecx; reg _object$1 ecx; reg _variable$1#1 ecx; reg _callee$1#1 edx; reg _result$1#1 eax; reg _result$1#3 edx` and seven temporaries (t2959 esi, s3628, t3034, t3036, t3037 and t3039 ecx, t3014 and t3017 edx) two things differ besides the block order and the stack slots: dst->kind, read into al and copied to cl after the test for 0xb (ours reads it into cl), and result, loaded again two instructions earlier after the zero is stored in it; tried: a separate variable, an accessor, a barrier and a signed char for the kind, and every cse and copyprop site off
 void WvmCanon(tagFUNC *func)
 {
     Tuple *exitLabel = 0;
@@ -316,7 +318,7 @@ void WvmCanon(tagFUNC *func)
                 Tuple *src = t->src;
                 Tuple *base;
                 if (KindOf(src) == 6
-                        && !((base = src->src) != 0 && DefinitionOf(base) && IsSetBy(base->sym, 0xba5))
+                        && !((base = src->src) != 0 && DefinitionOf(base) && IsSetBy(base, 0xba5))
                     || KindOf(src) == 2 && src->opcode == 0x4fd && (src->type.bits & 0x1f000) != 0x7000
                     || KindOf(src) == 2 && WvmSymRequiresIndir(src->sym)) {
                     bool isVolatile = t->src->operandFlags >> 8 & 1;
@@ -395,7 +397,9 @@ void WvmCanon(tagFUNC *func)
                 if (DefinitionOf(dst)) {
                     Tuple *variable = Tuple::MakeTmpVar(dst->type);
                     Tuple *use = Tuple::FindNextUseBB(t, dst->sym);
-                    Tuple::ReplaceSrcMemOpt(use, Tuple::FindSrcSym(use, dst->sym), variable);
+                    Tuple *found = Tuple::FindSrcSym(use, dst->sym);
+                    __assume(found != 0);       // keeps the call before the push of `variable`
+                    Tuple::ReplaceSrcMemOpt(use, found, variable);
                     Tuple::ReplaceDst(t, dst, variable);
                 } else if (WvmLoIsIndirectStore(t)) {
                     Tuple *variable = Tuple::MakeTmpVar(t->dst->type);
@@ -425,9 +429,12 @@ void WvmCanon(tagFUNC *func)
                 WvmTryMBCopyProp(t, 0, 2);
             break;
         case 0xe:
-            if (t->src->kind == 4) {
+            {
+                Tuple *callee = t->src;
+                if (callee->kind != 4)
+                    break;
                 tagSYMBOL *function = *(tagSYMBOL *volatile *)&t->function;
-                if (function && !(t->src->symbol->flags & 0x40) && function != t->src->symbol)
+                if (function && !(callee->symbol->flags & 0x40) && function != callee->symbol)
                     t->function = 0;
             }
             break;
