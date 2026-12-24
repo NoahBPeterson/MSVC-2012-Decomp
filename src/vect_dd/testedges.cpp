@@ -25,8 +25,14 @@ struct tagDDEdge {
     char field_0[0x20];
     int count;
 };
-extern __declspec(thread) tagDDEdge *tls_f5b8;
-extern __declspec(thread) int tls_f5c0;
+// The compiler's thread state. Defined here, not extern, so that this file's own link leaves it at offset 0.
+struct ThreadBlock {
+    char field_0[0xf5b8];
+    tagDDEdge *edges;                               // 0xf5b8
+    int field_f5bc;
+    int references;                                 // 0xf5c0
+};
+__declspec(thread) ThreadBlock tls_block;
 char *getmem(unsigned, unsigned);
 class DataDependence {
     static bool DD_DetermineCommonLoops(tagDDReference *, tagDDReference *, Tuple **const, int *);
@@ -35,7 +41,7 @@ class DataDependence {
     static void DD_AddAllEdges(tagDDReference *, tagDDReference *);
     static void DD_CreateSelfReferenceOutput(tagDDReference *);
     static int DD_AnalyzeSubscripts(Subscript *, Subscript *, char *const);
-    static bool DD_TestSeparableDependence(int, char *const, int, tagDDReference *, Subscript *,
+    static __declspec(noinline) bool DD_TestSeparableDependence(int, char *const, int, tagDDReference *, Subscript *,
                                            tagDDReference *, Subscript *, int, Tuple **const,
                                            DVLIST *, DVLIST **, unsigned *, unsigned *, Tuple **);
     static int DD_PartitionSubscripts(unsigned char *const, tagDDReference *, tagDDReference *, int, Tuple **const);
@@ -43,9 +49,19 @@ class DataDependence {
     static void DD_TestReferences(tagFUNC *, Tuple *, bool *);
 };
 
+// The mask of a subscript's dimension; dimensions count from 1.
+static __forceinline unsigned char DimensionMask(Subscript *s)
+{
+    int number = s->number;
+    __assume(number > 0);
+    unsigned char mask = (unsigned char)(1u << (number - 1));
+    __assume(mask != 0);
+    return mask;
+}
+
 // Start with one group per real dimension. Coefficients that mention
 // the same loop join groups and no longer use the separable test.
-// @ 0x100ed150 open 96% layout: the merge path stays hot, and the saved group mask changes slots
+// @ 0x100ed150 forced 0,1,11,12,14,15,2,3,4,5,6,16,17,20,21,27,28,22,23,24,18,19,7,8,9,10,13,25,26/29,30,31,32; counts entry=1000 fill L7#2=1/9 L32#1=1/99; speed off; reg _bit$1 ebx; reg _i$1 esi; prio _first$1 16; slot tv493 -12; slot _y$2$3822 -8; order 2 2 < 1
 int DataDependence::DD_PartitionSubscripts(unsigned char *const groups, tagDDReference *a,
                                           tagDDReference *b, int depth, Tuple **const)
 {
@@ -56,14 +72,14 @@ int DataDependence::DD_PartitionSubscripts(unsigned char *const groups, tagDDRef
     for (; x && y; x = x->next, y = y->next) {
         if (x->coefficients || !x->field_c) {
             x->field_30[2] = 0;
+            unsigned char group = DimensionMask(y);
             left[n] = x;
             right[n] = y;
             y->field_30[2] = 0;
-            groups[n++] = (unsigned char)(1u << (y->number - 1));
+            groups[n++] = group;
         }
     }
-    // The mask index counts up while the remaining depth counts down.
-    for (int level = 0; depth >= 1; ++level, --depth) {
+    for (int level = 1; level <= depth; ++level) {
         int first = -1;
         for (int i = 0; i < n; ++i) {
             for (int bit = 0; bit <= 7; ++bit) {
@@ -72,13 +88,14 @@ int DataDependence::DD_PartitionSubscripts(unsigned char *const groups, tagDDRef
                 unsigned char group = groups[i];
                 if (!group || !(group & (1u << bit)))
                     continue;
+                int number = bit + 1;
                 x = (Subscript *)a->statement->field_14;
                 y = (Subscript *)b->statement->field_14;
-                while (x && x->number != bit + 1) {
+                while (x && x->number != number) {
                     x = x->next;
                     y = y->next;
                 }
-                if ((x->field_28 & (1u << level)) || (y->field_28 & (1u << level))) {
+                if ((x->field_28 & (1u << (level - 1))) || (y->field_28 & (1u << (level - 1)))) {
                     if (first == -1) {
                         first = i;
                     } else {
@@ -104,7 +121,42 @@ int DataDependence::DD_PartitionSubscripts(unsigned char *const groups, tagDDRef
     return n;
 }
 
-// @ 0x100ecb90 open 92% frame: separable-test outputs have distinct slots and the callee argument lists retain unused inputs
+// The assertion keeps each compare with zero a compare of the member in memory.
+static __forceinline Coefficient *Coefficients(Subscript *s)
+{
+    Coefficient *value = s->coefficients;
+    __assume(s != 0);
+    return value;
+}
+
+static __forceinline int FieldC(Subscript *s)
+{
+    int value = s->field_c;
+    __assume(s != 0);
+    return value;
+}
+
+// A stand-in for the function of subq_100eccc0.cpp: what it reads and what it leaves
+// alone (the last but one parameter) decides which arguments its caller passes.
+bool DataDependence::DD_TestSeparableDependence(int n, char *const levels, int dimension,
+                                                tagDDReference *a, Subscript *x, tagDDReference *b, Subscript *y,
+                                                int depth, Tuple **const loops, DVLIST *scratch, DVLIST **list,
+                                                unsigned *lastLevel, unsigned *, Tuple **loop)
+{
+    *scratch->directions = (depth & 7u) << 28;
+    if (!DD_AnalyzeSubscripts(x, y, levels)) {
+        *loop = loops[n];
+        return true;
+    }
+    *lastLevel = *levels;
+    if (depth < dimension)
+        return true;
+    DD_AddAllEdges(a, b);
+    *list = scratch;
+    return n != 0;
+}
+
+// @ 0x100ecb90 open 95% regalloc: one zero is kept in a register for the two stores that clear `groups`, the first call and the count; the original has `and [m], 0` twice, `push 0`, and a zero of its own for the count. It does so here when the count is volatile, or when groups is cleared as two floats (but with fldz). No assertion or barrier in between and no spelling of the clearing splits it; the call of DD_CreateReferencePairEdges2 needs conv dead=2,3,6
 void DataDependence::DD_TestAndAddEdges(tagDDReference *a, tagDDReference *b, Tuple *, DVLIST *scratch)
 {
     Tuple *loops[8];
@@ -129,22 +181,22 @@ void DataDependence::DD_TestAndAddEdges(tagDDReference *a, tagDDReference *b, Tu
     DD_PartitionSubscripts(groups, a, b, depth, loops);
     Subscript *x = (Subscript *)a->statement->field_14;
     Subscript *y = (Subscript *)b->statement->field_14;
-    Tuple *loop = 0;
     unsigned lastLevel, unused;
     int dimension = 0;
+    Tuple *volatile loop = 0;       // volatile: its zero is stored, not kept in a register with the others
     for (; x && y; x = x->next, y = y->next) {
-        if ((x->coefficients || !x->field_c) && !x->field_30[2]) {
+        if ((Coefficients(x) || !FieldC(x)) && !x->field_30[2]) {
             ++dimension;
             int n = DD_AnalyzeSubscripts(x, y, levels);
             if (!DD_TestSeparableDependence(n, levels, dimension, a, x, b, y, depth, loops,
-                                            scratch, &list, &lastLevel, &unused, &loop))
+                                            scratch, &list, &lastLevel, &unused, (Tuple **)&loop))
                 return;
         }
     }
     DD_CreateReferencePairEdges2(a, b, depth, loops, list, loop, dimension);
 }
 
-// @ 0x100ec9f0 open 94% frame: LTCG skips the unused loop load, but the frame is still 0x14 rather than 0x18
+// @ 0x100ec9f0 forced 0,1,2,3,4,5,10,6,7,8,9,11,12,13,14,20,23,24,25,26,27,28,29,30,16,17,18,19,22,15,31,32,21; frame align pad; counts entry=1000 fill L29#1=1/999 L29#2=1/999 L29#3=999/1; speed off; slot _scratch$1$3876 -8; slot _fallback$1$3879 -12; slot tv387 -16; order 0 8 < 6
 void DataDependence::DD_TestReferences(tagFUNC *, Tuple *loop, bool *failed)
 {
     AliasClass *table = (AliasClass *)((VectInfo *)loop->field_3c)->field_a4;
@@ -170,7 +222,7 @@ void DataDependence::DD_TestReferences(tagFUNC *, Tuple *loop, bool *failed)
                     past = true;
                     continue;
                 }
-                if (tls_f5b8->count > 10 * tls_f5c0 || tls_f5b8->count > 2048) {
+                if (tls_block.edges->count > 10 * tls_block.references || tls_block.edges->count > 2048) {
                     *failed = true;
                     return;
                 }

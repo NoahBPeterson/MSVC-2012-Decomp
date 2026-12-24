@@ -18,11 +18,7 @@ int LurCountTuples(tagLOOP *loop, int *tupleCount, int *blockCount, int *loadCou
 int LurCompletelyUnroll(tagLOOP *loop, __int64 tripCount);
 
 // `tripCount` is 0 when it is not known; `averageTrips` comes from the profile.
-// @ 0x10086ac0 open 87% regalloc: every branch and call is the original's; the original keeps the 2 of the loops' lower
-// bounds in edi, the low half of tripCount in ebx and its high half in memory. An `int minimum = 2` with an __assume
-// after it, set to 3 in the copy-loop branch, gives a register for the 2. With that, a guessed profile (counts, zero for
-// the cold piece) and spill/reg lines for tripCount, tuples, minimum and amount, the hot and cold pieces come out in the
-// original's places; what then differs is where tuples and minimum hand edi to each other
+// @ 0x10086ac0 open 87% regalloc: every branch and call is the original's. With counts entry=1000 fill L16#1=1000/10 L22#2=950/50 L27#1=500/0 L29#1=500/0 L35#1=700/200 L37#2=100/0 L47#2=0/500 L51#1=600/100 L56#1=300/300 L56#2=290/10 L58#1=700/0 L65#1=700/0 L66#1=100/600 L52#3=5/100 L53#1=95/5, speed off, reg _tripCount$1 ebx; _minimum$1 edi; _tuples$1 edi; _floats$1 ecx; _loads$1 eax; _amount$1 esi, spill _tripCount$2; _blocks$1 and prio _tuples$1 first the hot path has the original's registers but for blockCount (esi in the original, spilled here); left are where tuples and minimum hand edi to each other (the original loads the 2 into edi three times), the stack slots and the block order
 int LurDetermineDoUnrollAmount(tagLOOP *loop, __int64 entries, __int64 averageTrips, __int64 tripCount,
                                int *blockCount, int *tupleCount, int *floatCount, int *completeAmount)
 {
@@ -57,16 +53,17 @@ int LurDetermineDoUnrollAmount(tagLOOP *loop, __int64 entries, __int64 averageTr
             return 0;
     }
 
+    int minimum = 2;
+    __assume(minimum > 1);     // keeps the 2 in a register, as in the original
     if (stores == loads && !floats) {
         // A copy loop.
         if (tripCount < 25 && (averageTrips < 25 || entries * averageTrips < tls_ed68))
             return 0;
         if (tuples > 28)
             return 0;
-        int factor = 2;
         if (tripCount >= 1000 && tripCount % 3 == 0)
-            factor = 3;
-        return factor;
+            minimum = 3;
+        return minimum;
     }
 
     *floatCount = floats;
@@ -75,7 +72,7 @@ int LurDetermineDoUnrollAmount(tagLOOP *loop, __int64 entries, __int64 averageTr
             return 0;
         int n = 10;
         if (tripCount > 1) {
-            for (int i = floats && !float53ds ? n : 6; i >= 2; --i)
+            for (int i = floats && !float53ds ? n : 6; i >= minimum; --i)
                 if (tripCount % i == 0)
                     return i;
         }
@@ -84,11 +81,11 @@ int LurDetermineDoUnrollAmount(tagLOOP *loop, __int64 entries, __int64 averageTr
         if (averageTrips != 0) {
             if (!floats || float53ds)
                 n = 6;
-            for (; n >= 2; --n)
+            for (; n >= minimum; --n)
                 if (averageTrips % n == 0)
                     return n;
         }
-        if (tls_1073c != 2 || averageTrips >= 2)
+        if (tls_1073c != minimum || averageTrips >= 2)
             amount = tripCount != 0 ? 8 : 4;
     } else {
         if (tripCount > 0) {
@@ -98,11 +95,11 @@ int LurDetermineDoUnrollAmount(tagLOOP *loop, __int64 entries, __int64 averageTr
                 return 4;
             if (tripCount % 3 == 0)
                 return 3;
-            if (tripCount % 2 == 0)
-                return 2;
+            if (tripCount % minimum == 0)
+                return minimum;
         }
         if (averageTrips >= 75)
-            amount = 2;
+            amount = minimum;
     }
     return amount;
 }

@@ -289,11 +289,11 @@ static __forceinline int KilledAsTree(Tuple *definition, Tuple *end)
     return TreeKilledBetween(definition, definition, end);
 }
 
-// @ 0x100b9e10 open 93% regalloc: registers, block order and a frame of 0x18 where this build has 0x1c, one slot more; nearest with `spill k0`, `reg func edi`, `reg arg ebx`, `reg map esi`, `reg head edx` and a few more, which still leaves 37 instructions different
+// @ 0x100b9e10 open 94% regalloc: head and last start at 0 only in the arm without field_4; the original keeps func, param and arg in memory with a frame of 0x18, ours has 0x1c, one slot more; with `reg _def$1 ebx`, `reg _n$1 edi`, `reg _param$1 esi`, `reg _head$1#3 ecx`, `spill _last$1` and seven more forced 37 differences are left (43 before the change), mostly slot numbers, block order and the first arm's copy, which we keep in edi
 tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
 {
-    tagARGMAP *head = 0;
-    tagARGMAP *last = 0;
+    tagARGMAP *head;
+    tagARGMAP *last;
     Tuple *arg;
 
     if (func->field_4) {
@@ -302,11 +302,13 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
         head->field_c = Tuple::Copy(head->field_4->src, MEMPOOL_ZERO);
         head->field_c->prev = 0;
         head->field_8 = SSGetBESym(func->field_4);
-        last = head;
         head->field_8->field_34 = head;
         head->field_8->base->field_1c = (int)func;
+        last = head;
         arg = call->src->next;
     } else {
+        head = 0;
+        last = 0;
         arg = call->src;
     }
 
@@ -427,7 +429,7 @@ static __forceinline bool IsVectorType(const TupleType &type, unsigned base)
         || (base == 0xe && type.Size() <= 0x10);
 }
 
-// @ 0x100b58e0 open 90% regalloc: registers and block order; the frame is padded; with the padding and `dst` ebx, `instr` edi, `other` and `branch` esi and more forced, 23 instructions still differ, most of them where the original spills the loop cursors and the copy of `branch->src`
+// @ 0x100b58e0 open 92% regalloc: the original keeps _otherDefs$1 and _use$1 in memory: `spill` with `prio first` for both, `reg _flags$1 ecx` and the padding take most differences away (about 20 are left after a search); left: `independent` is tested in ecx where we compare memory, and ecx is copied to edx after Unlink(other): `build: ltcg` with the body of Unlink in the file gives that copy when these lines are forced, but does not raise the figure
 Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
 {
     int independent = 1;
@@ -476,13 +478,13 @@ Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
         return 0;
     if (!Tuple::HasBranchLabel(branch))
         return 0;
-    Tuple *src = branch->src;
-    if (((BranchInfo68 *)src)->field_24->target != label)
+    if (((BranchInfo68 *)branch->src)->field_24->target != label)
         return 0;
     if (tls_0.pogoMode == 2 && tls_0.field_dd08) {
         if (PogoBiasedBranch(branch, 0x3c))
             return 0;
     }
+    Tuple *src = branch->src;
 
     if (independent) {
         for (Tuple *use = src; use; use = use->next)
@@ -493,9 +495,9 @@ Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
     if (!independent) {
         if (src) {
             Tuple *otherDefs = other->dst;
-            for (Tuple *later = src; later; later = later->next)
+            for (; src; src = src->next)
                 for (Tuple *otherDef = otherDefs; otherDef; otherDef = otherDef->next)
-                    if (ItfPartialInterf(later, otherDef))
+                    if (ItfPartialInterf(src, otherDef))
                         return 0;
         }
     }

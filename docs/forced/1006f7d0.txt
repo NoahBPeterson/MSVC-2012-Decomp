@@ -1,0 +1,10 @@
+# AllocateSymAliasInfoStructs (src/interf/savant_s10.cpp). The branch weights are guesses, found by search. The other
+# lines keep apart two tails that c2 merges, and set the register or the order of three values.
+counts ?AllocateSymAliasInfoStructs@@YIIH@Z entry=1000 fill @33=1 @34=9 @37=1 @38=3 @41=1 @42=1 @45=1 @46=1 @49=99 @50=1 @53=99 @54=1 @57=1 @58=9 @65=1 @66=1 @69=1 @70=1 @73=1 @74=1 @85=1 @86=1 @101=1 @102=1 @109=1 @110=1 @113=1 @114=1 @117=1 @118=1 @121=1 @122=1 @133=1 @134=1 @137=1 @138=99 @141=1 @142=1 @145=1 @146=99 @149=1 @150=1 @153=9 @154=1 @157=1 @158=99 @169=1 @170=1 @181=1 @182=1 @193=1 @194=1 @209=1 @210=1 @217=1 @218=1 @221=1 @222=1 @225=1 @226=1 @229=1 @230=1 @233=1 @234=1 @237=1 @238=1 @261=3 @262=1 @273=1 @274=1 @285=1 @286=1 @297=1 @298=1 @309=1 @310=1 @317=1 @318=1 @325=1 @326=1 @341=1 @342=1
+reg ?AllocateSymAliasInfoStructs@@YIIH@Z _chunk$1 ebx
+prio ?AllocateSymAliasInfoStructs@@YIIH@Z _chunk$1 85
+reg ?AllocateSymAliasInfoStructs@@YIIH@Z s1480 edx
+prio ?AllocateSymAliasInfoStructs@@YIIH@Z _pas$1#3 40
+reg ?AllocateSymAliasInfoStructs@@YIIH@Z _pas$1#1 ebx
+ftail ?AllocateSymAliasInfoStructs@@YIIH@Z L0#2 off
+ftail ?AllocateSymAliasInfoStructs@@YIIH@Z L135#1 off

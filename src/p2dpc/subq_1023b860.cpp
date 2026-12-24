@@ -1,4 +1,4 @@
-// @ 0x1023b860 open 86% regalloc: c2 caches the __imp_?gptr address in ebx, the original keeps _Meta there
+// @ 0x1023b860 forced recalc t203 on
 // build: ltcg
 // Library template member from p2dpc.obj: std::basic_stringbuf<char>::pbackfail.
 // The original build imported basic_streambuf's members from the STL DLL and kept
@@ -7,8 +7,11 @@
 
 // TupleType::EquivType has the same body as char_traits<char>::eq_int_type; the
 // link kept its name, so the call is routed through it.
-struct TupleType {
-    static bool EquivType(const TupleType &, const TupleType &);
+class TupleType {
+public:
+    unsigned bits;
+    // The real body (fgopt/equivtype.cpp): the link knows that it leaves its arguments as they are.
+    static __declspec(noinline) bool EquivType(const TupleType &a, const TupleType &b) { return a.bits == b.bits; }
 };
 
 // Only the name of the pool allocator is needed, as a template argument.

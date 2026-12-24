@@ -91,15 +91,17 @@ static __forceinline bool HasOneDef(const Tuple *t)
 }
 
 // When the operation `op` reads a copy of the place that t stores to, let it read that place itself.
-// @ 0x1019b5d0 open 96% regalloc: with conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1 one copy differs: the original loads the second operand into ecx and moves it to esi after its test, here c2 coalesces the two. No copyprop site keeps them apart, nor did 25 spellings; the volatile test is a cold piece.
+// @ 0x1019b5d0 forced 0,1,2,3,9,10,11,12,13,14,15,16,20,4,21,22,5,6,7,8/17,18,19; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; cse L7#5 off; cse L6#7 off; reg _op$1 ebx; reg _copy$1 edi
 int __fastcall opeq_tryToCreateOpeq(Tuple *t, Tuple *op)
 {
-    Tuple *value = op->src;
-    if (!HasOneDef(value)) {
-        if (!HasOneDef(value->next))
-            return 0;
-        value = value->next;
-    }
+    // The second operand is read again after its test: the original has a copy of it in a second register.
+    Tuple *value;
+    if (HasOneDef(op->src))
+        value = op->src;
+    else if (HasOneDef(op->src->next))
+        value = op->src->next;
+    else
+        return 0;
     if (!value)
         return 0;
     Tuple *copy = value->sym->def;

@@ -174,7 +174,7 @@ static __forceinline void FreeListHelper(pool_header *header)
         MEMALLO::FreePoolList(first2, prev2);
 }
 
-// @ 0x100aa060 open 89% regalloc: the function for speed, registers, block counts, padding and FreePoolList's dead argument forced, two things are left: the second list walk tests the list head where the original tests the cursor, and -1 is stored into `number` from eax where the original writes it as an immediate
+// @ 0x100aa060 forced 0,1,7,8,9,10,12,13,14,19,20,21,22,23,24,34,35,37,38,39,41,46,48,2,3,4,5,6,25,30,31,32,33,44,40,42/11,43,15,16,17,18,26,27,28,29,36,45,47; copyprop L20#12 off; conv ?FreePoolList@MEMALLO@@SIXPAUpool@@0@Z dead=1; frame align pad; copyprop L30#10 off; reg t667 ecx; reg t672 eax; prio _next2$1 last; reg _prev2$1 ebx; prio _func$1 last
 void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
 {
     // Drop the block markers that stand in the tuple list.
@@ -245,12 +245,11 @@ void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
         else
             graph->last->next = block;
         graph->last = block;
+        block->marker = firstMarker;
         block->last = lastTuple;
         block->field_be = 0;
-        _ReadWriteBarrier();   // two stores of 16 bits, not one of 32
-        block->field_c0 = -1;
-        block->marker = firstMarker;
         block->number = -1;
+        block->field_c0 = -1;
         firstMarker->field_28 = (int)block;
         if (block->field_4)
             block->field_4->last = firstMarker;

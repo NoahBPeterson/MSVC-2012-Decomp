@@ -83,6 +83,7 @@ dbg/subq_1018c120.cpp  ?resize@?$vector@V?$vector@KV?$UTCPoolAllocator@$03K@@@st
 dbg/emitfilehashes.cpp  ?EmitFileHashes@ModFileHash@DebugInfoClasses@@QAEXXZ  1018c190  0,3,6/1,2,4,5; spill t260; shrinkwrap off; prio t259 last
 dbg/savant_b122.cpp  @DbgEmitStringTable@4  1018c220  0,1,2,3,6,9/4,5,7,8; frame align pad; order 2 8 < 9
 dbg/section_writer.cpp  ?WriteSubsection@V7DebugSSectionWriter@DebugInfoClasses@@QAEXHPBXI@Z  1018c2d0  frame align pad
+dbg/subq_1018c350.cpp  ?Emit@IdScopeManager@@QAEXXZ  1018c350  0,1,2,3,4,5,6,7,8,9,15,10,11,14,18,19/27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,16,17,22,12,13,23,24,25,20,21,26; lines docs/forced/1018c350.txt
 dbg/subq_1018c6b0.cpp  ?resize@?$vector@UtagLocalIdAndGlobalIdPair@CodeViewInfo@@V?$UTCPoolAllocator@$07UtagLocalIdAndGlobalIdPair@CodeViewInfo@@@@@std@@QAEXI@Z  1018c6b0  0,2,4,1/3; frame align pad
 dbg/subq_1018c740.cpp  ?push_back@?$vector@PAUtagMOD@@V?$UTCPoolAllocator@$03PAUtagMOD@@@@@std@@QAEXABQAUtagMOD@@@Z  1018c740  0,4,5,6,7/1,2,3; frame align pad; ftail L9#1 off
 dbg/subq_1018c7c0.cpp  ?_Reallocate@?$vector@V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@V?$UTCPoolAllocator@$03V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@@@@std@@IAEXI@Z  1018c7c0  0,2/1; conv ??$_Destroy_range@U?$_Wrap_alloc@V?$UTCPoolAllocator@$03V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@@@@std@@@std@@YIXPAV?$vector@KV?$UTCPoolAllocator@$03K@@@0@0AAU?$_Wrap_alloc@V?$UTCPoolAllocator@$03V?$vector@KV?$UTCPoolAllocator@$03K@@@std@@@@@0@U_Nonscalar_ptr_iterator_tag@0@@Z dead=2
@@ -120,6 +121,7 @@ dbg/dtor_debugslines.cpp  ??1DebugSLines@DebugInfoClasses@@QAE@XZ  10197770  0,3
 dbg/location_pool.cpp  ?LexicalBlockAddBlockBinaryLocation@@YIXPAUtagLOCBLK@@PAUtagSYMBOL@@K@Z  1019f870  0,3,4,6,7,1,2/5
 dbg/subsections.cpp  ?AddLineNumber@DebugSLines@DebugInfoClasses@@IAEXIK@Z  101a0570  frame align pad
 dbg/locations.cpp  ?LexicalBlockUpdateBlockBinaryLocation@@YIXPAUtagLOCBLK@@PAUtagSYMBOL@@K@Z  101a4920  0,3,4,1,5,6,2
+dbg/subq_101a4e80.cpp  ?db_constant@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@@Z  101a4e80  0,1,7,9,10,11,12,2,6,3,5,8/4; frame align on; conv ?db_numeric@DebugSSymbols@DebugInfoClasses@@AAEHPAD_J@Z dead=0; reg _number$1 edi
 dbg/subq_101a4ff0.cpp  ?db_numeric@DebugSSymbols@DebugInfoClasses@@AAEHPAD_J@Z  101a4ff0  0,1,2,18,19,20,21,32,22,23,24,26,27,28,29,16,25,11,3,4,5,6/7,8,9,10,12,13,14,15,17,30,31; reg _v$1 ecx; reg t395 al; reg t396 al; order 3 3 < 1 < 2 < 4; order 12 1 < 5 < 2 < 3 < 4 < 6 < 7 < 8 < 9 < 10 < 12 < 11 < 13 < 14 < 15; order 13 1 < 5 < 2 < 3 < 4 < 6 < 7 < 8 < 9 < 11 < 10 < 12 < 13 < 14
 dbg/poolzero.cpp  ?AllocBuffer@?$GrowableBuffer@V?$PooledMemoryAllocator@$0A@@CPPCollectionClasses@@@CPPCollectionClasses@@IAEXI_N0@Z  101a5490  0,3,1,2
 dbg/location_pool.cpp  ?AllocBytes@?$PooledMemoryAllocator@$0A@@CPPCollectionClasses@@KIPAXI@Z  101a54e0  0,5,7,9,8/1,2,3,6,4

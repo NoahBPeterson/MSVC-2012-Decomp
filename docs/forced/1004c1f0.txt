@@ -1,0 +1,11 @@
+# OptTdCanonTree (src/optimize/tdcanon.cpp). A guessed profile: a node with one or two leaves is the common case, the
+# shift and bit rules are rare. The other lines keep the padding, the tails c2 merged (L30 with L44; the calls of the
+# shift and AND rules, not the ones of OPOR) and two registers.
+counts ?OptTdCanonTree@@YIPAVTuple@@PAV1@0@Z entry=100000 total=100000000 switch@L5=11:9000,0:3000,1:3000,4:100,5:100,default:0 switch@L24=0:6000,30:100,4:60,6:50,32:20,39:20,33:40,34:30,45:20,default:100 L9#1=1/999 L9#2=99/1 L9#3=40/60 L9#4=1/99 L18#3=1000/0 L75=900/100 L80=999/1 L83=99/1 L49#1=90/10 L53#1=90/10 L55#1=90/10 fill
+frame ?OptTdCanonTree@@YIPAVTuple@@PAV1@0@Z align pad
+tailmerge ?OptTdCanonTree@@YIPAVTuple@@PAV1@0@Z L30,L44 on
+counts ?OptDistribSum@@YIHPAPAVTuple@@PAV1@@Z entry=1000 fill L90#1=99/1 L98#1=90/10 L98#2=99/1
+reg ?OptTdCanonTree@@YIPAVTuple@@PAV1@0@Z _factor$1 edx
+reg ?OptTdCanonTree@@YIPAVTuple@@PAV1@0@Z _factor$1#2 esi
+ftail ?OptTdCanonTree@@YIPAVTuple@@PAV1@0@Z L64 off
+ftail ?OptTdCanonTree@@YIPAVTuple@@PAV1@0@Z L60 off

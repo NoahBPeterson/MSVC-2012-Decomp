@@ -145,8 +145,8 @@ static __forceinline tagSBV *AllocateNode(tagBV *bv)
         tls_0.pools.firstFree[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
-        tagSBV *item = node + 1;
         tagSBV *end = node + 9;
+        tagSBV *item = node + 1;
         tls_0.pools.firstFree[pool] = item;
         while (item < end) {
             item->next = item + 1;
@@ -208,7 +208,7 @@ static __forceinline unsigned ListCount(ThreadState *state)
     return state->listCount;
 }
 
-// @ 0x101268a0 open 92% regalloc: calls, branches and memory accesses agree; with the lines of docs/forced/101268a0.txt (padded frame, a guessed profile) about 25 instructions still differ besides the block order, in registers and spills, and the frame is 8 bytes smaller: the original keeps the thread block in memory in the walk over the symbols and loads it for each use, here ebx holds it
+// @ 0x101268a0 forced 0,1,2,3,4,5,6,7,8,9,10,11,22,23,24,25,26,27,30,31,32,33,12,13,14,15,16,48,49,50,17,18,19,20,21,34,35,36,37,38,39,40,46,56,28,29,51,52,53,54,55,60,47,41,42,43,44,61,45/57,58,59; lines docs/forced/101268a0.txt
 #pragma optimize("t", on)
 void __fastcall HshInit()
 {

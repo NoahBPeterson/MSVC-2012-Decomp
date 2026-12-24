@@ -2,6 +2,8 @@
 // becomes the float intrinsic on the floats.
 // build: ltcg
 #include "accessors.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 class Tuple;
 
@@ -9,7 +11,9 @@ class TupleType {
 public:
     unsigned bits;
 };
-extern TupleType g_103e81fc;                            // the single-precision type
+// Declared as an array so that c2 takes a store through a pointer to be able to change it: the original reads it
+// again after every such store, and does not keep it in a register across the first loop.
+extern TupleType g_103e81fc[];                            // the single-precision type
 
 struct OptSym {
     TupleType type;                                     // 0x00
@@ -72,7 +76,7 @@ static __forceinline int IsReg(const Tuple *t)
 
 enum { OP_CVT_DOUBLE = 0x514, OP_CVT_SINGLE = 0x510 };
 
-// @ 0x101dd6a0 open 87% other: whole body; the first loop is rotated, keeps the float type hoisted and spills the operand, where the original walks it unrotated with the type read each time
+// @ 0x101dd6a0 forced frame align pad; reg _leaf$1 edi; reg ?g_103e81fc@@3PAVTupleType@@A$1 ecx; reg t415 ecx
 void OptEliminateFloatIntrinCvts(Tuple *t)
 {
     unsigned short num = OptDemotedIntrinsicNum(t);
@@ -84,32 +88,37 @@ void OptEliminateFloatIntrinCvts(Tuple *t)
         if (!IsReg(operand) || !Read_def(Read_sym(operand)))
             return;
         Tuple *cvt = Read_def(Read_sym(operand));
-        if (cvt->opcode != OP_CVT_DOUBLE || cvt->src->type.bits != g_103e81fc.bits)
+        if (cvt->opcode != OP_CVT_DOUBLE || cvt->src->type.bits != g_103e81fc[0].bits)
             return;
+        // No code. Without it c2 takes the type for the same in every round and loads it into a register for the
+        // compare; the original compares with it in memory.
+        _ReadWriteBarrier();
     }
     Tuple *result = t->dst;
     if (!result || !IsReg(result) || !Read_def(Read_sym(result)))
         return;
     Tuple *use;
     Tuple *narrow = Tuple::FindUse(t, &use);
-    if (narrow->opcode != OP_CVT_DOUBLE || narrow->type.bits != g_103e81fc.bits)
+    if (narrow->opcode != OP_CVT_DOUBLE || narrow->type.bits != g_103e81fc[0].bits)
         return;
-    result->type = g_103e81fc;
-    result->sym->type = g_103e81fc;
+    result->type = g_103e81fc[0];
+    result->sym->type = g_103e81fc[0];
     result->sym->width = 4;
-    use->type = g_103e81fc;
+    Tuple *user = use;
+    _ReadWriteBarrier();                                // the original reads `use` before the type
+    user->type = g_103e81fc[0];
     narrow->opcode = MapOpcode(OP_CVT_SINGLE);
-    t->type = g_103e81fc;
+    t->type = g_103e81fc[0];
     t->intrinsic = num;
     for (leaf = t->src; leaf; leaf = leaf->next) {
         Tuple *def = leaf->sym->def;
         Tuple *cvt = def->src->sym->def;
         Tuple::ReplaceSrc(def, def->src, cvt->src);
         Tuple::Remove(cvt, 0);
-        def->type = g_103e81fc;
-        def->dst->type = g_103e81fc;
-        leaf->type = g_103e81fc;
-        leaf->sym->type = g_103e81fc;
+        def->type = g_103e81fc[0];
+        def->dst->type = g_103e81fc[0];
+        leaf->type = g_103e81fc[0];
+        leaf->sym->type = g_103e81fc[0];
         leaf->sym->width = 4;
     }
 }

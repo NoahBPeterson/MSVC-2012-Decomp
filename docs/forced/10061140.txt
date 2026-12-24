@@ -1,0 +1,12 @@
+# GoptConstantFold (0x10061140) (src/globopt/constantfold.cpp), for its marker's `lines`: counts of the helpers it has in line, from the
+# branch counts measured in the original (c2scope tools/c2count.py), scaled to 220,886,000 calls so that they add up; a side that
+# never ran but does not stand in the cold piece has a small weight. In the marker, L11#1 has 0 where 24 calls were measured: the cold
+# piece begins with that arm in the original.
+counts ?BaseTypeIn@@YIHPAVTuple@@H@Z entry=193002124 fill @1=188441216 @2=4560908
+counts ?FoldCompare@@YIPAVTuple@@PAV1@PAUtagBLOCK@@PAUtagFUNC@@_J3E@Z entry=1335952 fill @5=1090961 @6=244991 @37=630978 @38=459983 @45=630978 @46=0 @61=125996 @62=504982 @13=201993 @14=42998 @73=125996 @74=0 @89=3 @90=125993
+counts ?KindIn@@YIHPAVTuple@@H@Z entry=810975 fill @1=810959 @2=16
+counts ?SetDefinition@@YIXPAVTuple@@@Z entry=244986 fill @13=35998 @14=208988 @21=204988 @22=4000
+counts ?IsZero@@YI_NPAVTuple@@@Z entry=25912491 fill @1=25648482 @2=264009
+counts ?FinishFold@@YIPAVTuple@@PAV1@0@Z entry=565984 fill @1=11 @2=565973 @21=109994 @22=455979 @29=319992 @30=245992
+counts ?FoldBitTest@@YIPAVTuple@@PAV1@PAUtagBLOCK@@PAUtagFUNC@@_J3@Z entry=1 fill @5=0 @6=0
+counts ?FoldSwitch@@YIPAVTuple@@PAV1@PAUtagBLOCK@@PAUtagFUNC@@_JE@Z entry=8 fill @3=4 @4=4 @9=4 @10=4 @17=2 @18=2 @1=4 @2=4 @25=2 @26=2

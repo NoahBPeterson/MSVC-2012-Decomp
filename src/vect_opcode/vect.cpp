@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /O2
 // The table of machine-specific vector intrinsics: how its known entries are filled.
 class Tuple;
 
@@ -23,7 +23,7 @@ public:
 };
 
 // The object is static, so all of it is zero already; the entries are written all the same.
-// @ 0x101eb430 forced speed on
+// @ 0x101eb430 exact
 VectorOpcodeTableMD::VectorOpcodeTableMD()
 {
     Set(696, 0, 0);

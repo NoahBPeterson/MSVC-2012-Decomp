@@ -83,7 +83,7 @@ __declspec(noinline) int __cdecl _FMrt_trunc(s_realt *src, int precision, int)
 }
 }
 
-// @ 0x10147fb0 open 94% frame: every instruction, register and the block order agree with these lines forced: frame align pad; copyprop L30#6 off; reg t328 esi; layout 0,3,25,38,39,40,42,43,44,45,41,4,5,6,13,14,15,16,17,20,24,37,7,8,9,12,34,36,35,21,22,23,26,27,28,30,31,33,29,10,11,32/1,2,18,19. Left: the frame. The original has 8 more bytes between `real` and the cookie, and keeps the low half of the integer and the unsigned temporary in the last 4 bytes of the slot of `real`; c2force refuses slot lines in a function with a cookie. Tried: a dead 8-byte buffer, a larger union, a body for MakeFloatConst
+// @ 0x10147fb0 open 94% frame: every instruction, register and the block order agree with these lines forced: frame align pad; copyprop L30#6 off; reg t328 esi; layout 0,3,25,38,39,40,42,43,44,45,41,4,5,6,13,14,15,16,17,20,24,37,7,8,9,12,34,36,35,21,22,23,26,27,28,30,31,33,29,10,11,32/1,2,18,19. Left: the frame. The original has 8 more bytes between `real` and the cookie, and keeps the low half of the integer and the unsigned temporary in the last 4 bytes of the slot of `real`; c2force refuses slot lines in a function with a cookie. Tried: a dead 8-byte buffer, a larger union, a body for MakeFloatConst. The places fit two locals: an 8-byte buffer that has the cookie and is not used any more, and a `real` that is not a buffer for /GS (a union with a pointer in it puts it below the scalars, where it can share their slots). A buffer that c2 finds unused takes the cookie with it (address in a dead argument, volatile, __assume); with memset the stores stay
 Tuple *__fastcall const_cvt(Tuple *leaf, TupleType type, Tuple *instr)
 {
     TupleType from = leaf->type;

@@ -226,7 +226,7 @@ static __forceinline void AttachLists(tagTUPSTACK **stack)
         RdrAppendPostList(*stack);
 }
 
-// @ 0x10112720 open 88% regalloc: the whole body; ours keeps the constant 1 in edi over the first half, where the original writes it out, and has one stack slot more. The block order of the profile differs too. Forcing registers and priorities did not settle it
+// @ 0x10112720 open 88% regalloc: the whole body; ours keeps the constant 1 in edi over the first half, where the original writes it out, and has one stack slot more. The block order of the profile differs too. Forcing registers and priorities did not settle it. Tried in the source without gain: special volatile (86%), the masks of IsLeaf from a kind in a local, BaseOf and SizeOf with __assume, the unsafe test through an int, one pop for the three branches
 void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
 {
     Tuple *elseLabel = 0;
