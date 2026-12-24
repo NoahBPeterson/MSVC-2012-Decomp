@@ -1,0 +1,111 @@
+# MapPointsAtSets (src/interf/mappointsatsets.cpp). The counts follow the hits of the original's branches while it
+# compiles ordinary C++, scaled by 100. They are fitted where inlined helpers or several tests share a block, so that the
+# numbers add up at every block; rare sides (a few hits, or none in the main piece) are set by hand to 100..700.
+# Lines of inlined helpers are counted on from the last line of the function itself; @n is a counter of the second copy
+# of a loop test.
+counts ?MapPointsAtSets@@YIXPAVTuple@@II@Z entry=758100 fill L13#1=753800/35194100 @11=4200 @12=753900 L14#1=21356900/14591100 v@1=1:7740900,2:126700,4:440700,5:12984700,6:100,7:63800 L18#1=440400/100 @23=300 @24=440400 L19#1=173500/267000 L19#2=10800/256200 L19#3=100/256100 L23#1=440600/200 L23#2=0/0 L30#1=197800/369600 L30#2=10800/358800 L30#3=0/358500 L30#4=300/358400 L30#5=100/358300 L35#1=2300/21354600 L35#2=21354500/100 L38#1=21356800/21354500 @103=0 @104=21356800 L39#1=21355800/21355600 L39#2=38174100/17871000 @111=4537200 @112=38174200 L40#1=4657800/51387400 L44#1=4657700/100 L47#1=3755600/902100 L48#1=131200/770900 L50#1=100/131100 L50#2=21600/109500 L52#1=3685800/69800 L59#1=3696600/10800 L61#1=3677600/19000 L62#1=18900/100 L68#1=100/3696400 L72#1=70900/3625500 L72#2=100/3625400 L74#1=3625300/406200 @199=100 @200=3625300 L76#1=85200/3540200 L85#1=156000/3540400 L90#1=86700/69300 L93#1=100/76700 L93#2=9300/67400 L98#1=5500/3900 L101#1=7500/1900 L107#1=3540400/156000 L107#2=88700/67300 L110#1=764800/1417700 @243=1974100 @244=1633600 L111#1=22000/3029300 L111#2=2157200/872100 L111#3=3300/868800 L117#1=3607600/100 L125#1=869000/2827300 L136#1=2712600/983700 L146#1=753200/28831600 @291=4800 @292=753200 L147#1=17136000/12448800 L147#2=11697300/751500 L150#1=10436800/1260500 L151#1=691500/569000 L152#1=569000/347000 @315=0 @316=569000 L158#1=2177100/9520200 L158#2=3419400/6100800 L165#1=1938200/10708400 @335=751800 @336=4844700 L167#1=6430200/9122900 L167#2=3830900/5292000 L167#3=600/5291400 L167#4=2384800/2906600 L167#5=100/2906500 L168#1=2905300/1200 L171#1=500/2904800 L174#1=2889700/5071300 @387=15100 @388=2889700 L175#1=7195100/765900 L183#1=2905300/2691200 L197#1=461700/296300 L202#1=296200/9652900 @431=100 @432=296200 L203#1=9380100/569000 L208#1=807700/108300 L216#1=915400/600 L219#1=347000/569000 L244#1=753800/35194100 @519=4200 @520=753800 L245#1=21356800/14591100 L248#1=21356700/100 L250#1=21356800/21354500 @535=0 @536=21356800 L251#1=21354600/21356700 L254#1=38175100/17871000 @547=4536200 @548=38175100 L256#1=18857300/37188800 L258#1=368400/36820400 L258#2=4800/36815600 L258#3=34987300/1828300 L260#1=24971400/12217400 L260#2=12146600/70800 L260#3=1800/69000 L265#1=19400/100 @615=49600 @616=19400 L267#1=19300/200 L269#1=100/100 L274#1=14200400/4656900 L276#1=2427000/2229900 L277#1=14800/2215100 L279#1=14700/100 L281#1=1048300/1378700 L285#1=2441800/2215100 L291#1=12487500/1712900 L293#1=644400/1068500 L297#1=151100/1561800 L297#2=1561500/300 L299#1=200/100
+counts ??$GetNode@$00@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L321#1=74500/1237200 @3=1600 @4=5594900 L322#1=1311700/5520400 L323#1=100/5520300
+counts ??$GetNode@$01@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L321#1=775900/76800 @3=1600 @4=5594900 L322#1=852700/4819000 L323#1=100/4818900
+counts ??$GetNode@$02@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L321#1=6800/1647400 @3=1300 @4=15551800 L322#1=1654200/15545000 L323#1=100/15544900
+counts ??$GetNode@$03@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L321#1=506400/338800 @3=1100 @4=9121800 L322#1=845200/8615400 L323#1=100/8615300
+counts ??$GetNode@$04@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L321#1=100/100 @3=5289900 @4=2100 L322#1=200/2000 L323#1=200/1800
+counts ??$GetNode@$05@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L321#1=100/100 @3=2904900 @4=1600 L322#1=200/1500 L323#1=200/1300
+counts ??$GetNode@$06@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L321#1=394900/634100 @3=2844400 @4=5116600 L322#1=1029000/4721700 L323#1=940800/3780900
+counts ??$GetNode@$07@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L321#1=100/100 @3=1561200 @4=600 L322#1=200/500 L323#1=100/400
+counts ??$TestBit@$00@@YIHPAUtagBV@@K@Z entry=758100 fill L317#1=76200/5520300 L317#2=3983100/1537200
+counts ??$TestBit@$01@@YIHPAUtagBV@@K@Z entry=758100 fill L317#1=777600/4818900 L317#2=3652900/1166000
+counts ??$TestBit@$02@@YIHPAUtagBV@@K@Z entry=758100 fill L317#1=8200/15544900 L317#2=10541800/5003100
+counts ??$TestBit@$03@@YIHPAUtagBV@@K@Z entry=758100 fill L317#1=507600/8615300 L317#2=5242400/3372900
+counts ??$TestBit@$04@@YIHPAUtagBV@@K@Z entry=758100 fill L317#1=5290200/1800 L317#2=1200/600
+counts ??$TestBit@$05@@YIHPAUtagBV@@K@Z entry=758100 fill L317#1=2905200/1300 L317#2=100/1200
+counts ??$TestBit@$06@@YIHPAUtagBV@@K@Z entry=758100 fill L317#1=4180100/3780900 L317#2=3015000/765900
+counts ??$TestBit@$07@@YIHPAUtagBV@@K@Z entry=758100 fill L317#1=1561400/400 L317#2=100/300
+counts ??$GetOrAddNode@$00@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L323#1=3800/210300 @3=300 @4=2201200 L324#1=214100/2197400 L325#1=14900/2182500
+counts ??$GetOrAddNode@$01@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L323#1=47900/2264100 @3=200 @4=4656700 L324#1=2312000/4608800 L325#1=400/4608400
+counts ??$GetOrAddNode@$02@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L323#1=100/100 @3=1708300 @4=4300 L324#1=200/4200 L325#1=4100/100
+counts ??$GetOrAddNode@$03@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=758100 fill L323#1=100/181500 @3=700 @4=1711900 L324#1=181600/1711800 L325#1=100/1711700
+counts ?EmptySet@@YIXPAUtagBV@@@Z entry=758100 fill L316#1=40312200/2399100 L318#1=100/2399000 L322#1=100/3300 @11=100 @12=2399000 L323#1=3400/2398900
+counts ?FindEntry@@YIPAUFeSymEntry@@PAUtagSYMBOL@@@Z entry=758100 fill L321#1=100/210000 @3=100 @4=2201400 L321#2=2201300/210100
+counts ?PasIndexOf@@YIIPAUtagSYMBOL@@@Z entry=758100 fill L317#1=100/2201200
+counts ?MarkAddrTaken@@YIXPAUtagSYM@@@Z entry=758100 fill L316#1=591000/23400
+counts ??$KindIn@$01@@YIHPBVTuple@@H@Z entry=758100 fill L317#1=131100/100
+counts ??$KindIn@$00@@YIHPBVTuple@@H@Z entry=758100 fill L317#1=37188800/18857300
+counts ?DefinitionByte@@YIEPBUtagSYM@@@Z entry=758100 fill L316#1=131000/100
+counts ?IsShared@@YIHPBUtagSYM@@@Z entry=758100 fill L316#1=358500/300 L316#2=0/0 L316#3=0/0
+counts ?SameSet@@YI_NPAUtagBV@@0@Z entry=758100 fill L316#1=5291000/400 L320#1=2906000/509100 @7=600 @8=5290400 L321#1=3415100/2384400
+
+frame ?MapPointsAtSets@@YIXPAVTuple@@II@Z align on
+
+# Reads that the original does again: the symbol of the base, and remap[] behind each of the two tests.
+cse ?MapPointsAtSets@@YIXPAVTuple@@II@Z L50#5 off
+cse ?MapPointsAtSets@@YIXPAVTuple@@II@Z L50#6 off
+cse ?MapPointsAtSets@@YIXPAVTuple@@II@Z L282#6 off
+cse ?MapPointsAtSets@@YIXPAVTuple@@II@Z L280#6 off
+
+# The last SetBit has its own copy of the tail that sets the bit: 25 bytes with the jump, over the limit of 20.
+codemotion ?MapPointsAtSets@@YIXPAVTuple@@II@Z L304#2 on
+
+# Registers and the order in which the allocator takes the values.
+recalc ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3362 off
+reg ?MapPointsAtSets@@YIXPAVTuple@@II@Z _isSymbol$1#1 eax
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _n$1#1 0
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3360 2
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z s3888 4
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _node$1#9 64
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3385 104
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z s3901 105
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3353 106
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _other$1 107
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3280 108
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _count$1 109
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _i$1#2 110
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _k$1#1 111
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _pas$1#2 112
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _side$1 119
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _part$1 120
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _p$1 124
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _dst$1 127
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _overflow$1 128
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z __tls_index$1 129
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _defined$1 133
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _first$1#5 134
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _entryCount$1 135
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _first$1#4 147
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _index$1#2 153
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z __tls_array$1 154
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _first$1#7 155
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _node$1#4 156
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3373 156
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _k$1#2 158
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3277 162
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _shape$1 166
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _link$1#1 169
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3378 171
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3154 172
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3155 174
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _length$1 176
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _size$1 177
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z s3896 183
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _values$1 190
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _link$1#4 207
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _pool$1 211
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _n$1#2 218
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3215 224
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _node$1#6 224
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3362 224
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _name$1 225
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _i$1#2 226
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _count$GSCopy$1 228
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3297 228
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3300 229
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z t3187 234
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _t$GSCopy$1 237
+prio ?MapPointsAtSets@@YIXPAVTuple@@II@Z _value$1 244
+
+# The place of single instructions and the order of operands.
+order ?MapPointsAtSets@@YIXPAVTuple@@II@Z 12 4 < 5 < 6 < 7
+order ?MapPointsAtSets@@YIXPAVTuple@@II@Z 122 2 < 1 < 3
+swap ?MapPointsAtSets@@YIXPAVTuple@@II@Z 1305
+swap ?MapPointsAtSets@@YIXPAVTuple@@II@Z 1361
+swap ?MapPointsAtSets@@YIXPAVTuple@@II@Z 1363
+swap ?MapPointsAtSets@@YIXPAVTuple@@II@Z 1365
