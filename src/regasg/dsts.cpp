@@ -9,7 +9,7 @@ tagSYM *__fastcall RegAssign(Tuple *, Tuple *);
 tagSYM *__fastcall RegGetSubReg(tagSYM *, int, int);
 void __fastcall RegFixConflict(Tuple *, unsigned long);
 
-// @ 0x101e2dd0 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,1,24; counts entry=0 fill bi@1.0=0:0:0; speed off; cse L26#7 off; prio t first; reg t ebx; reg u esi; reg cls ecx
+// @ 0x101e2dd0 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,1,24; counts entry=0 fill bi@1.0=0:0:0; speed off; cse L26#7 off; prio t first; reg t ebx
 void __fastcall RegAssignDsts(Tuple *t)
 {
     for (Tuple *u = t->dst; u; u = u->next) {
