@@ -12,6 +12,7 @@ class TupleType {
 public:
     unsigned bits;                      // bits 12..16: the base type
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const volatile TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
 
@@ -188,7 +189,7 @@ static __forceinline tagBLOCK *NextBlock(tagBLOCK *block)
     return block->next;
 }
 
-// Is the operand one of these kinds? 6: a symbol or register.
+// Is the operand of one of these kinds? 6: a symbol or register.
 static __forceinline int IsKindIn(Tuple *leaf, int kinds)
 {
     int mask = (1 << KindOf(leaf)) & kinds;
@@ -196,17 +197,14 @@ static __forceinline int IsKindIn(Tuple *leaf, int kinds)
         return 0;
     return mask;
 }
-static __forceinline int IsSymbolLeaf(Tuple *leaf) { return IsKindIn(leaf, 6); }
-static __forceinline bool HasDefinition(Tuple *leaf) { return IsSymbolLeaf(leaf) && DefinitionOf(leaf->sym); }
 
-// Each use loads the member again.
-static __forceinline Tuple *PrevAgain(Tuple *t) { return *(Tuple *volatile *)&t->prev; }
+static __forceinline bool HasDefinition(Tuple *leaf) { return IsKindIn(leaf, 6) && DefinitionOf(leaf->sym); }
 
 static __forceinline bool IsInductionVariable(Tuple *leaf)
 {
-    Tuple *def;
-    return IsSymbolLeaf(leaf) && !HasDefinition(leaf) && (def = PrevOf(leaf)) != 0 && PrevAgain(def) &&
-           KindOf(PrevAgain(def)) == 0x1f && def == LoopOf(PrevAgain(def))->iv;
+    Tuple *setter;
+    return IsKindIn(leaf, 6) && !HasDefinition(leaf) && (setter = leaf->prev) != 0 && PrevOf(setter) &&
+           KindOf(PrevOf(setter)) == 0x1f && setter == LoopOf(PrevOf(setter))->iv;
 }
 
 static __forceinline bool IsSpecialRegister(Tuple *leaf)
@@ -216,7 +214,7 @@ static __forceinline bool IsSpecialRegister(Tuple *leaf)
 
 static __forceinline bool IsWide(TupleType &type) { return type.BaseType() == 6 || type.BaseType() == 7; }
 
-// @ 0x101749d0 open 90% regalloc: the constant 6 and the loop variables get other registers
+// @ 0x101749d0 open 93% regalloc: the constant 6 and the loop variables get other registers
 void VECT_ScalarPromote_BeforeCommit(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY &isa)
 {
     tls_0.byVersion = Allocate<33, PromoteMap>();
@@ -234,7 +232,7 @@ void VECT_ScalarPromote_BeforeCommit(tagFUNC *, Tuple *loop, int width, ISA_AVAI
             for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
                 if (KindOf(leaf) != 2 || IsInductionVariable(leaf) || HasDefinition(leaf))
                     continue;
-                if (!IsSymbolLeaf(leaf) && !IsKindIn(leaf, 0x60))
+                if (!IsKindIn(leaf, 6) && !IsKindIn(leaf, 0x60))
                     continue;
                 if (IsSpecialRegister(leaf))
                     continue;
@@ -243,7 +241,7 @@ void VECT_ScalarPromote_BeforeCommit(tagFUNC *, Tuple *loop, int width, ISA_AVAI
                     continue;
                 if (!vectorOpcodeTable.exists(0x56b, leaf->type, width, isa))
                     continue;
-                TupleType type = leaf->type;
+                TupleType type = leaf->type;      // stays in memory, and is read from there for the vector's type
                 if (IsWide(type) || IsWide(def->type))
                     continue;
                 bool invariant = VECT_ScalarIsInvariantUserVar(leaf, loop);
@@ -254,9 +252,10 @@ void VECT_ScalarPromote_BeforeCommit(tagFUNC *, Tuple *loop, int width, ISA_AVAI
                 if (!invariant && (inFirst || inSecond))
                     continue;
                 unsigned version = (unsigned)def->field_14 >> 2;
+                int key = version;                // what find() is given the address of
                 PromoteMap *map = VECT_CgMdUseSetIntrinsic(t, leaf) ? tls_0.forSet : tls_0.byVersion;
-                if (map->find(version) == map->end()) {
-                    TupleType vector = VECT_CgVectorizeType(type, width, 0);
+                if (map->find(key) == map->end()) {
+                    TupleType vector = VECT_CgVectorizeType((const volatile TupleType &)type, width, 0);
                     Tuple *value = Tuple::MakeTmpVar(vector);
                     map->insert(NumberedPair(version, TuplePair(def, value)));
                     SbvSetBit(tls_0.promoted, version);
