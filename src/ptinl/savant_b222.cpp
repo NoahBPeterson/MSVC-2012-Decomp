@@ -1,4 +1,4 @@
-// Functions of ptinl.obj, wpautl.obj and p2symtab.obj brought together in one file.
+// Functions of ptinl.obj and p2symtab.obj brought together in one file.
 #include "tuple.h"
 
 struct tagBV;
