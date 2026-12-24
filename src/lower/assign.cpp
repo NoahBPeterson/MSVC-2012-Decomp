@@ -1,3 +1,4 @@
+// build: ltcg
 // Lowering: turning an assignment into a move, or into several where memory is copied that is not aligned for one.
 class Tuple;
 enum TyBaseType { TY_UINT = 2 };
@@ -55,8 +56,12 @@ struct LowerState {
     char field_8[0x850 - 8];
     Module *module;                                 // 0x850
 };
-extern __declspec(thread) LowerState tls_8;
-static __forceinline LowerState *State() { LowerState *state = &tls_8; __assume(state != 0); return state; }
+struct ThreadBlock {
+    char field_0[8];
+    LowerState state;                               // 0x8
+};
+__declspec(thread) ThreadBlock tls_block;
+static __forceinline LowerState *State() { LowerState *state = &tls_block.state; __assume(state != 0); return state; }
 
 extern TupleType g_103fa7bc;                        // the type of an address
 extern const int Vex_Opcodes[];
@@ -67,12 +72,20 @@ unsigned long MapOpcode(unsigned long opcode);
 Tuple *LoMapAddr(Tuple *t);
 Tuple *LoMakeTmpVarReg(TupleType type);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
-long log2(unsigned long value);
+// A copy of src/misc/log2.cpp: with its body the link knows that it only computes, and moves the call out of a loop.
+__declspec(noinline) long log2(unsigned long value)
+{
+    long exponent = 0;
+    while (value >>= 1)
+        ++exponent;
+    return exponent;
+}
 
 // The assumptions keep the masks values (and eax, 0x60), as in the original.
 static __forceinline unsigned IsMemory(Tuple *t)
 {
-    unsigned mask = 1u << t->kind & 0x60;
+    unsigned char kind = t->kind;
+    unsigned mask = 1u << kind & 0x60;
     __assume(mask <= 0x60);
     return mask;
 }
@@ -92,7 +105,7 @@ static __forceinline unsigned long MapOpcodeInline(unsigned long opcode)
     return opcode;
 }
 
-// @ 0x10146d30 open 87%
+// @ 0x10146d30 forced 0,1,2,3,4,5,6,7,8,9,13,14,16,15~/17,26,18,19,20,21,22,23,24,25,12,10,11; counts entry=1000 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; swap 60; swap 63
 Tuple *LoAssign(Tuple *t)
 {
     Tuple *dst = t->dst;
@@ -119,13 +132,12 @@ Tuple *LoAssign(Tuple *t)
         unsigned offset = 0;
         for (; piece >= 1; piece >>= 1) {
             if (offset + piece <= size) {
-                long log = log2(piece);
                 do {
                     TupleType type;
                     type = TupleType(TY_UINT, piece);
                     Tuple *reg = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(value->sym, type, piece, 0), 0);
-                    Tuple *from = Tuple::MakeIndir(0x4fe, type, 0, offset, srcReg, 0, srcPas, (unsigned char)log + 1);
-                    Tuple *to = Tuple::MakeIndir(0x4fe, type, 0, offset, dstReg, 0, dstPas, (unsigned char)log + 1);
+                    Tuple *from = Tuple::MakeIndir(0x4fe, type, 0, offset, srcReg, 0, srcPas, (unsigned char)log2(piece) + 1);
+                    Tuple *to = Tuple::MakeIndir(0x4fe, type, 0, offset, dstReg, 0, dstPas, (unsigned char)log2(piece) + 1);
                     Tuple::MakeUnary(0x13b, type, reg, from, Tuple::InsertBefore, t);
                     last = Tuple::MakeUnary(0x13b, type, to, reg, Tuple::InsertBefore, t);
                     offset += piece;
