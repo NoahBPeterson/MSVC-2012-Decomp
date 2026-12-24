@@ -3,25 +3,26 @@
 
 // The compiler's symbols, as far as these peepholes read them.
 struct tagSYM {
-    unsigned field_0;               // 0x00: the type
+    TupleType type;                 // 0x00
     int field_4;                    // 0x04
     unsigned char kind;             // 0x08: 1: register, 3: ...
     char pad_9[3];
-    union { tagSYM *field_c; unsigned char byte_c; }; // 0x0c
+    union { tagSYM *field_c; unsigned char byte_c; }; // 0x0c: the symbol it is a part of, or itself
     int field_10;                   // 0x10
     int field_14;                   // 0x14
-    int field_18;                   // 0x18
+    Tuple *field_18;                // 0x18
     int field_1c;                   // 0x1c
     union { unsigned number; Tuple *definition; };  // 0x20: register number, or the defined tuple
-    int field_24;                   // 0x24
+    int size;                       // 0x24: in bytes
     int field_28;                   // 0x28
     int field_2c;                   // 0x2c
-    int field_30;                   // 0x30
+    unsigned char alignment;        // 0x30: its logarithm plus one, 0: not known
+    char pad_31[3];
     int field_34;                   // 0x34
-    int field_38;                   // 0x38
-    void *field_3c;                 // 0x3c
-    int field_40;                   // 0x40
-    int field_44;                   // 0x44
+    Tuple *def;                     // 0x38: with one definition and one use: these
+    Tuple *use;                     // 0x3c
+    int defCount;                   // 0x40
+    int useCount;                   // 0x44
     int field_48;                   // 0x48
 };
 
@@ -416,7 +417,40 @@ int __fastcall PpCanDeleteUseMov(Tuple *t, Tuple *b);
 int __fastcall PpAddrFold(Tuple *t);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long n, long off);
 
-// @ 0x10080b40 open 81% layout: the shared tails and the cold block are not reproduced, and the locals differ
+static __forceinline unsigned char SymKind(tagSYM *sym) { __assume(sym != 0); return sym->kind; }
+static __forceinline int Alignment(tagSYM *sym) { return (int)(1i64 << (unsigned char)(sym->alignment - 1)); }
+// A register operand that has no register yet.
+static __forceinline bool IsVirtualReg(Tuple *t) { return t->kind == 1 && t->reg == 0; }
+
+static __forceinline int IsRegOrSymKind(unsigned char kind)
+{
+    int mask = (1 << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// Whether the symbol on the one side of the move t is aligned for t but not for the wider tuple `other`.
+static __forceinline bool IsMisaligned(Tuple *t, unsigned char kind, tagSYM *sym, Tuple *other)
+{
+    if (IsRegOrSymKind(kind) && sym->kind == 3)
+        return false;
+    if (!sym->alignment)
+        return false;
+    int alignment = Alignment(sym);
+    return alignment >= (int)SizeOf(t) && alignment < (int)SizeOf(other);
+}
+
+static __forceinline tagSYM *PartOfReg(tagSYM *reg, const TupleType &type)
+{
+    if (reg && reg->kind == 1)
+        reg = RegGetSubReg(reg, (type.bits & 0xfff) * 8, 0);
+    return reg;
+}
+
+// Copy propagation of a plain move t: into the only use of what it sets, or else back into the only definition of what
+// it reads.
+// @ 0x10080b40 forced 0,2,3,39,40,78,4,5,6,8,9,10,11,12,13,14,19,20,21,23,24,28,29,30,68,76,77,41,42,43,44,45,46,47,48,49,50,51,52,54,59,60,61,62,63,66,67,53,55,56,58,22,38,57~,31,34,35,36,37,69,72,73,74,75,70,71,7/1,15,16,17,18,25,26,27,32,33,64,65; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _from$1#1 ecx; reg _var$1 eax
 void __fastcall PpEliminateMoves(Tuple *t)
 {
     if ((tls_850->field_398 & 0x78000000) != 0 && tls_b950 != 0)
@@ -424,171 +458,101 @@ void __fastcall PpEliminateMoves(Tuple *t)
 
     Tuple *dst = t->dst;
     do {
-        if (dst->kind != 1 || dst->reg != 0)
+        if (!IsVirtualReg(dst) || dst->sym->kind != 3 || dst->sym->field_18)
             break;
-        tagSYM *d = (tagSYM *)dst->sym;
-        if (d->kind != 3 || d->field_18 != 0)
-            break;
-        tagSYM *s = d->field_c;
-        if (s->field_44 == 0) {
+        tagSYM *var = dst->sym->field_c;
+        if (var->useCount == 0) {
             Tuple::Remove(t, 0);
             return;
         }
-        if (s->field_40 != 1 || s->field_44 != 1)
+        if (var->defCount != 1 || var->useCount != 1)
             break;
-        if (!PpCanDeleteDefMov(t, (Tuple *)s->field_3c))
+        Tuple *use = var->use;
+        if (!PpCanDeleteDefMov(t, use))
             break;
-        Tuple *sl = t->src;
-        unsigned char k = sl->kind;
-        if (k != 1 || sl->reg != 0)
+        Tuple *from = t->src;
+        unsigned char kind = from->kind;
+        if (!IsVirtualReg(from))
             break;
-
-        Tuple *found = Tuple::FindSrcSym((Tuple *)s->field_3c, s);
-        unsigned ftype = found->type.bits;
-        tagSYM *op = (tagSYM *)sl->sym;
-        int tail = (((1 << k) & 6) != 0 || op->kind == 3);
-        if (!tail) {
-            unsigned sh = op->field_30;
-            if (sh != 0) {
-                unsigned v = 1u << (sh - 1);
-                if (v >= (t->type.bits & 0xfff) && v < (((Tuple *)s->field_3c)->type.bits & 0xfff))
-                    break;
-            }
-        }
-        tagSYM *osym = op->field_c;
-        if (op->kind == 3 && op->field_18 == 0) {
-            unsigned base = (op->field_0 >> 12) & 0x1f;
-            if ((1 << base) & 0x1e) {
-                if (osym->field_3c == (void *)t)
-                    osym->field_3c = (void *)s->field_3c;
-                if (ftype == dst->type.bits) {
-                    Tuple::ReplaceAndUnlinkSrc((Tuple *)s->field_3c, found, sl);
-                    Tuple::Free(found);
-                    if (t->opcode == 3)
-                        PpAddrFold((Tuple *)t->field_38);
-                    Tuple::Remove(t, 0);
-                    return;
-                }
-                Tuple *x = (Tuple *)sl->reg;
-                if (x && x->kind == 1)
-                    x = (Tuple *)RegGetSubReg((tagSYM *)x, (int)(ftype & 0xfff) << 3, 0);
-                TupleType ty;
-                ty.bits = ftype;
-                tagSYM *eq = SymMakeEquiv(op, ty, ftype & 0xfff, 0);
-                Tuple *mr = Tuple::MakeReg(0x4fb, ty, eq, (tagSYM *)x);
-                Tuple::ReplaceSrc((Tuple *)s->field_3c, found, mr);
-                if (osym->kind == 3 && osym->field_18 == 0 && osym->field_c != osym) {
-                    eq->field_38 = osym->field_38;
-                    eq->field_3c = osym->field_3c;
-                    eq->field_40 = osym->field_40;
-                    eq->field_44 = osym->field_44;
-                    eq->field_48 = osym->field_48;
-                }
-                Tuple::Remove(t, 0);
-                return;
-            }
-        }
-        if (op->kind != 1) {
-            if (op->field_24 >= (int)(ftype & 0xfff))
+        Tuple *found = Tuple::FindSrcSym(use, var);
+        TupleType type = found->type;
+        tagSYM *sym = from->sym;
+        if (IsMisaligned(t, kind, sym, use))
+            break;
+        tagSYM *whole = sym->field_c;
+        if (SymKind(sym) == 3 && !sym->field_18) {
+            if (!((1 << sym->type.BaseType()) & 0x1e) && (int)(type.bits & 0xfff) > sym->size)
                 break;
+            if (whole->use == t)
+                whole->use = use;
+        } else if (SymKind(sym) != 1 && (int)(type.bits & 0xfff) > sym->size) {
+            break;
         }
-        // The dst move is rewritten into the equivalent src form.
-        Tuple *x = (Tuple *)sl->reg;
-        if (x && x->kind == 1)
-            x = (Tuple *)RegGetSubReg((tagSYM *)x, (int)(ftype & 0xfff) << 3, 0);
-        TupleType ty;
-        ty.bits = ftype;
-        tagSYM *eq = SymMakeEquiv(op, ty, ftype & 0xfff, 0);
-        Tuple *mr = Tuple::MakeReg(0x4fb, ty, eq, (tagSYM *)x);
-        Tuple::ReplaceDst((Tuple *)s->field_3c, found, mr);
-        if (osym->kind == 3 && osym->field_18 == 0 && osym->field_c != osym) {
-            eq->field_38 = osym->field_38;
-            eq->field_3c = osym->field_3c;
-            eq->field_40 = osym->field_40;
-            eq->field_44 = osym->field_44;
+
+        if (type.bits == dst->type.bits) {
+            Tuple::ReplaceAndUnlinkSrc(use, found, from);
+            Tuple::Free(found);
+            if (whole->kind == 3)
+                PpAddrFold(whole->def);
+        } else {
+            tagSYM *reg = PartOfReg(from->reg, type);
+            tagSYM *part = SymMakeEquiv(sym, type, type.bits & 0xfff, 0);
+            Tuple::ReplaceSrc(use, found, Tuple::MakeReg(0x4fb, type, part, reg));
+            if (whole->kind == 3 && !whole->field_18 && whole->field_c != whole) {
+                part->def = whole->def;
+                part->use = whole->use;
+                part->defCount = whole->defCount;
+                part->useCount = whole->useCount;
+                part->field_48 = whole->field_48;
+            }
         }
         Tuple::Remove(t, 0);
         return;
     } while (0);
 
-    Tuple *src = t->src;
-    if (src->kind != 1 || src->reg != 0)
+    Tuple *from = t->src;
+    if (!IsVirtualReg(from) || from->sym->kind != 3 || from->sym->field_18)
         return;
-    tagSYM *sd = (tagSYM *)src->sym;
-    if (sd->kind != 3 || sd->field_18 != 0)
+    tagSYM *var = from->sym->field_c;
+    if (var->defCount != 1 || var->useCount != 1)
         return;
-    tagSYM *s2 = sd->field_c;
-    if (s2->field_40 != 1 || s2->field_44 != 1)
+    Tuple *def = var->def;
+    if (!PpCanDeleteUseMov(def, t))
         return;
-    Tuple *saved = (Tuple *)s2->field_38;
-    if (!PpCanDeleteUseMov(saved, t))
+    unsigned char kind = dst->kind;
+    if (dst->kind != 1)
         return;
-    unsigned char k2 = dst->kind;
-    if (k2 != 1)
+    Tuple *found = Tuple::FindDstSym(def, t->src->sym->field_c);
+    TupleType type = found->type;
+    tagSYM *sym = dst->sym;
+    if (IsMisaligned(t, kind, sym, def))
         return;
-    Tuple *found2 = Tuple::FindDstSym(saved, ((tagSYM *)t->src->sym)->field_c);
-    unsigned ftype2 = found2->type.bits;
-    tagSYM *op2 = (tagSYM *)dst->sym;
-    unsigned mask2 = (1 << k2) & 6;
-    if (mask2 != 0 && op2->kind == 3) {
-        // hot
+    tagSYM *whole = sym->field_c;
+    if (SymKind(sym) == 3 && !sym->field_18) {
+        if (!((1 << sym->type.BaseType()) & 0x1e) && (int)(type.bits & 0xfff) > sym->size)
+            return;
+        whole->def = def;
+    } else if (SymKind(sym) != 1 && (int)(type.bits & 0xfff) > sym->size) {
+        return;
+    }
+
+    if (type.bits == dst->type.bits) {
+        Tuple::ReplaceAndUnlinkDst(def, found, dst);
+        Tuple::Free(found);
+        if (dst->reg && dst->reg->kind == 3 && dst->reg->field_18)
+            dst->sym->field_18 = def;
+        if (whole->kind == 3)
+            PpAddrFold(def);
     } else {
-        unsigned sh = op2->field_30;
-        if (sh != 0) {
-            unsigned v = 1u << (sh - 1);
-            if (v >= (t->type.bits & 0xfff) && v < (((Tuple *)saved)->type.bits & 0xfff))
-                return;
+        tagSYM *reg = PartOfReg(dst->reg, type);
+        tagSYM *part = SymMakeEquiv(sym, type, type.bits & 0xfff, 0);
+        Tuple::ReplaceDst(def, found, Tuple::MakeReg(0x4fb, type, part, reg));
+        if (whole->kind == 3 && !whole->field_18 && whole->field_c != whole) {
+            part->def = whole->def;
+            part->use = whole->use;
+            part->defCount = whole->defCount;
+            part->useCount = whole->useCount;
         }
-    }
-    tagSYM *osym2 = op2->field_c;
-    if (op2->kind == 3 && op2->field_18 == 0) {
-        unsigned base = (op2->field_0 >> 12) & 0x1f;
-        if ((1 << base) & 0x1e) {
-            if (osym2->field_3c == (void *)t)
-                osym2->field_3c = (void *)saved;
-            if (ftype2 == dst->type.bits) {
-                Tuple::ReplaceAndUnlinkDst(saved, found2, dst);
-                Tuple::Free(found2);
-                if (t->opcode == 3)
-                    PpAddrFold((Tuple *)t->field_38);
-                Tuple::Remove(t, 0);
-                return;
-            }
-            Tuple *x2 = (Tuple *)dst->reg;
-            if (x2 && x2->kind == 1)
-                x2 = (Tuple *)RegGetSubReg((tagSYM *)x2, (int)(ftype2 & 0xfff) << 3, 0);
-            TupleType ty2;
-            ty2.bits = ftype2;
-            tagSYM *eq2 = SymMakeEquiv(op2, ty2, ftype2 & 0xfff, 0);
-            Tuple *mr2 = Tuple::MakeReg(0x4fb, ty2, eq2, (tagSYM *)x2);
-            Tuple::ReplaceDst(saved, found2, mr2);
-            if (osym2->kind == 3 && osym2->field_18 == 0 && osym2->field_c != osym2) {
-                eq2->field_38 = osym2->field_38;
-                eq2->field_3c = osym2->field_3c;
-                eq2->field_40 = osym2->field_40;
-                eq2->field_44 = osym2->field_44;
-            }
-            Tuple::Remove(t, 0);
-            return;
-        }
-    }
-    if (op2->kind != 1) {
-        if (op2->field_24 >= (int)(ftype2 & 0xfff))
-            return;
-    }
-    Tuple *x3 = (Tuple *)dst->reg;
-    if (x3 && x3->kind == 1)
-        x3 = (Tuple *)RegGetSubReg((tagSYM *)x3, (int)(ftype2 & 0xfff) << 3, 0);
-    TupleType ty3;
-    ty3.bits = ftype2;
-    tagSYM *eq3 = SymMakeEquiv(op2, ty3, ftype2 & 0xfff, 0);
-    Tuple *mr3 = Tuple::MakeReg(0x4fb, ty3, eq3, (tagSYM *)x3);
-    Tuple::ReplaceDst(saved, found2, mr3);
-    if (osym2->kind == 3 && osym2->field_18 == 0 && osym2->field_c != osym2) {
-        eq3->field_38 = osym2->field_38;
-        eq3->field_3c = osym2->field_3c;
-        eq3->field_40 = osym2->field_40;
-        eq3->field_44 = osym2->field_44;
     }
     Tuple::Remove(t, 0);
 }
