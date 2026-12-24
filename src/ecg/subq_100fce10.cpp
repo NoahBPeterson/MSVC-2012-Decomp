@@ -42,14 +42,16 @@ void __fastcall ECGUniqueizeVirtualCallees(tagCALLGRAPHNODE *node, unsigned shor
     }
 
     tagCALLGRAPHNODE *head = 0;
-    for (CalleeSet::const_iterator it = set.begin(); it != set.end(); ++it) {
+    for (CalleeSet::iterator it = set.begin(); it != set.end(); ++it) {
+        tagCALLGRAPHNODE *caller = it->first;
+        tagSYMBOL *callee = it->second;
         tagCALLGRAPHNODE *n = (tagCALLGRAPHNODE *)getmem(0x2a, 0xc);
+        n->field_4 = caller;
+        n->field_8 = callee;
         n->next = head;
-        n->field_4 = (tagCALLGRAPHNODE *)it->first;
-        n->field_8 = (tagSYMBOL *)it->second;
         head = n;
+        if (caller == 0 && callee == 0)
+            node->field_fc |= 0x40;
     }
     *(tagCALLGRAPHNODE **)(node->field_f8 + (index - node->field_f4) * 0x18 + 0x10) = head;
-    if (head == 0)
-        node->field_fc |= 0x40;
 }

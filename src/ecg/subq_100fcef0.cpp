@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x100fcef0 open 85%
+// @ 0x100fcef0 forced 0,1,2,6/4,3,5
 // std::_Tree<std::_Tset_traits<std::pair<tagCALLGRAPHNODE *, tagSYMBOL *>,
 //     CallGraphNodeSymbolPairLess, UTCPoolAllocator<8, std::pair<tagCALLGRAPHNODE *, tagSYMBOL *> >,
 //     false> >::erase(first, last) from ecg.obj.
@@ -206,6 +206,7 @@ public:
         _Nodeptr _Pnode = _Where._Mynode();
         if (_Pnode == this->_Myhead)
             return (_Where);
+        --this->_Mysize;
         return (const_iterator(_Pnode->_Left, this));
         }
 
