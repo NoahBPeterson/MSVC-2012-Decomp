@@ -22,7 +22,7 @@
 1007fc20  open  94% regalloc: the zero of `depth` is also the zero `definition` is compared with, so its register is live from there on; the original compares with an immediate and pushes edi only before the loop
 1007fd00  open  other: the opcode switch, condition-code table and forward-propagation rewrite are not reproduced
 1007ff90  open  79% regalloc: the original reloads t, src and the flag from the frame around calls and builds its switch tree differently
-100814e0  open  layout: the original moves the chain-walking and the PpSsaTupRemove recursion into cold blocks; the build keeps them in the main chain
+100814e0  open  77% frame: missing the aligned stack frame and the out-of-line register check and single-use removal paths
 10083710  open  92% regalloc: the TLS base loses edi to the node pointer and spills to a sixth stack slot (frame 0x18 against 0x14)
 1008f170  open  82% layout: the eight register cases share a cold test and the mask test is also cold
 100a3060  open  frame: the original keeps a frame pointer and a stack slot and orders the four operand walks differently; the build folds them and uses different registers
@@ -47,7 +47,7 @@
 1019f400  open  layout: the original sends the opcode and use-list checks to a cold piece; the build keeps them in the main chain
 101ae5c0  open  83% regalloc: the build spills more values than the original (frame 0x3c against 0x34) and orders the opcode cases differently
 101b0a50  open  87% layout: the opcode switch and lane rewrites occupy a separate cold region in the original
-101b1cf0  open  other: the profile-split definition walk and the exception rewrite are not reproduced byte for byte
+101b1cf0  open  85% frame: the selector and lane temporaries occupy a smaller frame and the propagation checks remain in the hot body
 101b2430  open  88% layout: the original puts the whole selector switch in a cold block
 1021f1b0  open  90% regalloc: operand tests, scale division and effective address construction differ
 1021fbc0  open  other: the opcode-to-FM*-helper dispatch and element loop are not reproduced

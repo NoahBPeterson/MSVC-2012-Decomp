@@ -10,7 +10,7 @@ struct tagBLOCK {
 int NColAppearsInLoop(tagBLOCK *block);
 
 // A block that joins a cluster and is not in the loop: the cluster is growing by a loop body.
-// @ 0x1018a120 forced 0,1,3,2; speed off
+// @ 0x1018a120 forced 0,1,3,2
 int NColAddingLoopBodyToCluster(tagBLOCK *block, unsigned flag)
 {
     int result = 0;

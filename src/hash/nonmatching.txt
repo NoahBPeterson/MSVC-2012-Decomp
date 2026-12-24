@@ -1,4 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100cec40  open  92% cse: the two kind masks share one shift in this build (the original shifts the kind again for
 100d85a0  open  other: the original inlines the chunk allocator five times and repeats the sparse-BV merge loop four times with different live ranges; this source factors them into helpers, so the build is about a third of the size.
 1019e8e0  open  other: the branches around the argument kinds and the assert block do not match; the large number of spilled temporaries prevents a byte-exact frame

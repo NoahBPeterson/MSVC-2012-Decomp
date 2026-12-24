@@ -3,7 +3,7 @@
 
 // `which` enables the destination scan, `scanSrc` the source scan.
 // A kind of 6, 3, 4 or 2 denotes an operand that reads or writes memory.
-// @ 0x100e4d10 forced 0,1,8,9,10,15,16,17,2,3,4,5,6,7,12,13,14,18,11; counts entry=1000 bi@5.0=0:0:0 bi@25.0=0:0:0 fill; speed off; shrinkwrap off
+// @ 0x100e4d10 forced 0,7,9,10,15,11,12,13,14,16,17,1,6,2,3,4,5,8
 int __fastcall SchmdHasMemoryAccesses(Tuple *t, int which, int scanSrc)
 {
     if (which) {
