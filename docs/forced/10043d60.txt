@@ -1,0 +1,9 @@
+# btopt::BtCodeGen (src/btopt/btcodegen_b197.cpp). The profile is a guess: hasProfile is never set, and the shares of the
+# other branches are chosen so that the blocks and registers come out as in the original. Three values get their register
+# earlier or later than that guess gives.
+speed ?BtCodeGen@btopt@@AAEXXZ off
+counts ?BtCodeGen@btopt@@AAEXXZ entry=10000 fill L9=1/0 L14=1/9 L16#1=1/9 L16#2=1/9 L19=9/1 L22=1/9 L24#1=1/9 L24#2=1/9 L27=9/1 L30=3/7 L35#1=1/9 L35#2=1/9 L37=4/6 L39=4/6 L41=1/9 L50=6/4 L55=9/1 L57=9/1 L60=7/3 L61=5/5 L63=5/5 L66=7/3 L71=7/3 L77=0/10 L78=0/10 L81=0/10 L86=1/9 L100=5/5 L101=0/10 L104=0/10 L108=1/0 L117=6/4 L123=1/9 L124=1/9 L134=5/5 L139=1/0 L148=1/0 L174=1/9 L175=1/9 L176=5/5 L177=1/9
+frame ?BtCodeGen@btopt@@AAEXXZ align pad
+reg ?BtCodeGen@btopt@@AAEXXZ _i$1#2 edx
+prio ?BtCodeGen@btopt@@AAEXXZ t1498 last
+prio ?BtCodeGen@btopt@@AAEXXZ _other$1 last

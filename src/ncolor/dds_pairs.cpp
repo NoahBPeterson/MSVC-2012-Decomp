@@ -93,8 +93,15 @@ int NColDdsMatchCommonPattern(Tuple *a, Tuple *b)
     return 1;
 }
 
-extern __declspec(thread) tagNCOLDDSSYM *tls_f6cc;
-extern __declspec(thread) tagNCOLDDSSYM tls_f6bc;
+struct PairState {
+    tagNCOLDDSSYM end;                              // the list's end mark
+    tagNCOLDDSSYM *groups;                          // 0x10
+};
+struct ThreadBlock {
+    char pad_0[0xf6bc];
+    PairState state;
+};
+__declspec(thread) ThreadBlock tls_0;
 int NColDdsMatchPatternX(Tuple *, Tuple *);
 int NColDdsMatchPatternY(Tuple *);
 void NColDdsDeleteCand(tagSYM *);
@@ -155,7 +162,16 @@ static __forceinline bool considerPair(Tuple *prev, Tuple *t)
     return true;
 }
 
-// @ 0x1017a870 open 93% regalloc: with x in edx two things differ: the original loads the kind again for the second kind test, and at the end of the list it keeps the thread's base in memory and adds the offset again at each loop test
+// Through this checked pointer the end mark's address is worked out at each loop test, as in the original; written as
+// &tls_0.state.end it is worked out once.
+static __forceinline ThreadBlock *Tls()
+{
+    ThreadBlock *tls = &tls_0;
+    __assume(tls != 0);
+    return tls;
+}
+
+// @ 0x1017a870 forced 0,1,22,24,25,30,26,27,28,29,45,46,43,44,23,50,51,2,11,31,48,33,49,35,52,53,36,37,54,55,32,3,4,5,12,13,14,15,16,17,18,19,20,8,9,34,65,67,68,69,73,74,70,66,6,7,62,21,38/47,63,64,39,40,41,56,57,71,58,59,60,61,72,42,10; speed off; reg x$1 edx; counts entry=10000000 fill L3#1=10000000/101014 L48#1=12681033/6828248 L27#1=19509281/0 L30#3=4862688/14632 L34#1=4887063/2445 L44#1=3667131/1222377
 void NColDdsDetermineCandidatePairs(tagFUNC *func)
 {
     Tuple *prev = 0;
@@ -168,9 +184,9 @@ void NColDdsDetermineCandidatePairs(tagFUNC *func)
             Tuple *dst = t->dst;
             if (dst) {
                 // The binary tests for a non-register again after the kind-2 check.
-                if (Read_kind(dst) == 2 && Read_kind(dst) != KIND_REG)
+                if (Read_kind(dst) == 2 && Read_kind(t->dst) != KIND_REG)
                     NColDdsDeleteCand(dst->sym);
-                else if (Read_kind(t) == KIND_PAS || Read_kind(t) == 6)
+                else if (t->kind == KIND_PAS || t->kind == 6)
                     deleteAliases(t);
             }
         }
@@ -179,28 +195,32 @@ void NColDdsDetermineCandidatePairs(tagFUNC *func)
     }
 
     // Use one bit per independent group. A symbol cannot belong to two.
-    tagNCOLDDSSYM *g = tls_f6cc;
+    tagNCOLDDSSYM *g = tls_0.state.groups;
     unsigned bit = 1;
-    for (; g != &tls_f6bc && bit; g = g->next, bit <<= 1) {
-        tagSYM *a = g->first, *b = g->second, *c = g->third;
-        if (a->bits || (b && b->bits) || (c && c->bits)) {
-            NColDdsDeleteCand(a);
-            continue;
-        }
-        if (b) {
-            NColDdsDeleteCand(b);
-            b->group = g;
-        }
-        if (c) {
-            NColDdsDeleteCand(c);
-            c->group = g;
-        }
-        a->bits |= bit;
-        a->primary = 1;
-        if (b)
-            b->bits |= bit;
-        if (c)
-            c->bits |= bit;
+    if (g != &Tls()->state.end) {
+        do {
+            if (!bit)                               // all bits are taken
+                break;
+            tagSYM *a = g->first, *b = g->second, *c = g->third;
+            if (a->bits || (b && b->bits) || (c && c->bits)) {
+                NColDdsDeleteCand(a);
+                continue;
+            }
+            if (b) {
+                NColDdsDeleteCand(b);
+                b->group = g;
+            }
+            if (c) {
+                NColDdsDeleteCand(c);
+                c->group = g;
+            }
+            a->bits |= bit;
+            a->primary = 1;
+            if (b)
+                b->bits |= bit;
+            if (c)
+                c->bits |= bit;
+        } while (g = g->next, bit <<= 1, g != &Tls()->state.end);
     }
     if (!bit)
         NColDdsDeleteListTail(g);

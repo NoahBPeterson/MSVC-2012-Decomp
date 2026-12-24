@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x1018bdd0 open 89% layout: profile moved the inside branch to the cold area; our cold piece is 29 bytes, the original's 37
+// @ 0x1018bdd0 forced 0,4,5,6,7/1,2,3; frame align pad; ftail L10#1 off
 // std::vector<unsigned long, UTCPoolAllocator<4, unsigned long> >::push_back(const unsigned long &)
 // from dbg.obj. The std pieces are declared by hand so the calls keep the original's names:
 // _Inside and _Reserve of the same pool-4 vector, and the allocator's construct, which is the

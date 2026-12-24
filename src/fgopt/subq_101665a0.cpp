@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x101665a0 open 89% layout: the profile's cold piece (38 B) is not reproduced; our build merges the inside-branch construct tail into the hot path. With frame:align=pad the check says LAYOUT, but the order search stops at "a cold piece of 30 bytes, the original's has 38"
+// @ 0x101665a0 forced 0,4,5,6,7/1,2,3; frame align pad; ftail L7#1 off
 // std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> >::push_back(Tuple *const &) from fgopt.obj.
 // The std pieces are declared by hand so the calls keep the original's ICF-folded names:
 // vector<Tuple *>::_Inside, vector<Tuple *>::_Reserve, allocator<unsigned int>::construct.

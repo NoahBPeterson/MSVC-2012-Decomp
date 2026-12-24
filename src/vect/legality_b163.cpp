@@ -10,8 +10,8 @@ bool __fastcall sub_101e80d0(tagSYM *sym, Tuple *loop);
 bool __fastcall sub_101e8100(Tuple *t);
 bool __fastcall sub_101e8150(Tuple *loop);
 
-// @ 0x101e7ce0 open
-int __fastcall sub_101e7ce0(tagFUNC *func, Tuple *loop, tagBV *written, Tuple **badInstr, Tuple **badLeaf, int *unroll)
+// @ 0x101e7ce0 forced conv ?sub_101e7ef0@@YIHPAUtagFUNC@@PAVTuple@@@Z dead=0; frame align on; reg t438 edx; order 16 2 < 1
+int __fastcall sub_101e7ce0(tagFUNC *func, Tuple *loop, tagBV *written, Tuple **__restrict badInstr, Tuple **__restrict badLeaf, int *unroll)
 {
     DoLoop *info = (DoLoop *)loop->field_3c;
     *badInstr = 0;
@@ -24,7 +24,7 @@ int __fastcall sub_101e7ce0(tagFUNC *func, Tuple *loop, tagBV *written, Tuple **
         return 0x32;
     if (!info->field_38 && !info->field_b1)
         return 0x36;
-    if (ExitOf(info) && Tuple::FindNextInstr(ExitOf(info)))
+    if (*(Tuple *volatile *)&info->exit && Tuple::FindNextInstr(info->exit))
         return 0x30;
     if (!sub_101e8100(info->iv))
         return 0x33;
