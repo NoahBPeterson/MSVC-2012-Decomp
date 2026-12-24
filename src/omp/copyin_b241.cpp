@@ -1,7 +1,14 @@
 // OpenMP lowering (omp.obj): copyin. The threads other than the master copy the listed variables from it.
 #include "lowering_b241.h"
 
-// @ 0x101d7cf0 open 91% schedule: padding and dead arguments forced; left are the first two instructions swapped, 0x605 loaded after the movzx, next in ecx, use = 0 before count++; fit found nothing
+static __forceinline unsigned short IntrinOf(Tuple *t)
+{
+    unsigned short number = t->intrinNum;
+    __assume(t != 0);
+    return number;
+}
+
+// @ 0x101d7cf0 forced frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeTmpCall@Tuple@@SIPAV1@KVTupleType@@PAV1@EP6IX11@Z1@Z dead=0; reg _sym$1#1 edx; spill _stop$1#2; order 0 4 < 7; order 4 3 < 1
 Tuple *OmpDoCopyIn(Tuple *t, Tuple *parallel)
 {
     int count = 0;
@@ -23,7 +30,7 @@ Tuple *OmpDoCopyIn(Tuple *t, Tuple *parallel)
     Tuple *next;
     for (Tuple *p = first; p != stop; p = next) {
         next = p->next;
-        if (p->kind == KindIntrinsic && p->intrinNum == 0x605) {
+        if (p->kind == KindIntrinsic && IntrinOf(p) == 0x605) {
             Tuple *use = 0;
             count++;
             Tuple *def = p->src->sym->def;

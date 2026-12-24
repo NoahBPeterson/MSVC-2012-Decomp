@@ -1,3 +1,4 @@
+// build: ltcg
 // storecombine.obj: puts one more instruction into the table of the chains that may become one packed operation.
 #include "tuple.h"
 #include "accessors.h"
@@ -5,7 +6,6 @@
 CHECKED_READ(dst)
 CHECKED_READ(src)
 CHECKED_READ(next)
-CHECKED_READ(opcode)
 
 struct Chaintbl {
     int chains;
@@ -24,10 +24,44 @@ extern const long long Opcode_dope[];
 extern const char Opcode_oprnum[];
 
 int PpSsaIsMemLeaf(Tuple *leaf, long *offset);
-int MscIsTupCopy(Tuple *t, int);
 int PpSsaAreSrcsCompatible(Tuple *a, Tuple *b, long distance, Chaintbl &table);
 int PpSsaAreBinaryOpsMatched(Tuple *a, Tuple *b, Chaintbl &table);
 int PpSsaTup1Dominates2(Tuple *a, Tuple *b);
+
+extern const TupleType g_103e7370, g_103e736c, g_103e7368;
+
+// The two callees as they are elsewhere in the program (fgopt/equivtype.cpp, misc/istupcopy.cpp): the link sees that
+// they change nothing in memory.
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
+{
+    return a.bits == b.bits;
+}
+
+static bool IsVectorType(const TupleType &type)
+{
+    if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) || TupleType::EquivType(type, g_103e7368))
+        return true;
+    unsigned base = type.BaseType();
+    return base >= 12 && base <= 14 && (type.bits & 0xfff) <= 16;
+}
+
+__declspec(noinline) int MscIsTupCopy(Tuple *t, int)
+{
+    switch (t->opcode) {
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
+    case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
+    case 0x32b: case 0x344: case 0x345:
+        return 1;
+    case 0x151: case 0x33c:
+        if (!IsVectorType(t->src->type) || !IsVectorType(t->dst->type))
+            return 0;
+        // fall through
+    case 0x154: case 0x159: case 0x33e: case 0x342:
+        return (t->type.bits & 0xfff) < 16;
+    default:
+        return 0;
+    }
+}
 
 static __forceinline long OffsetOf(Tuple *leaf)
 {
@@ -36,7 +70,7 @@ static __forceinline long OffsetOf(Tuple *leaf)
     return offset;
 }
 
-// @ 0x101718e0 open 96% layout: with `conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; frame align pad; layout 0,1,3,28,29,4,5,6,10,18,19,23,25,26,27,11,12,13,14,15,20,21,2,7,8,9,22,16,17,24` one load is left: after the two MscIsTupCopy calls the original reads t->opcode again there, ours at the join; a variable set again there gives the load, but before the reloads of `other` and `distance`; noalias, recalc, volatile and every flowlog site were tried
+// @ 0x101718e0 forced 0,1,3,28,29,4,5,6,10,18,19,23,25,26,27,11,12,13,14,15,20,21,2,7,8,9,22,16,17,24; frame align pad
 int PpSsaAddTupleToChaintbl(Chaintbl &table, Tuple *t, int chain, int index)
 {
     Tuple *store = table.entries[chain][0];
@@ -60,7 +94,7 @@ int PpSsaAddTupleToChaintbl(Chaintbl &table, Tuple *t, int chain, int index)
     Tuple *other = table.entries[0][index];
     if (other->field_2c != t->field_2c)
         return 0;
-    if (other->opcode != Read_opcode(t) && (!MscIsTupCopy(other, 0) || !MscIsTupCopy(t, 0)))
+    if (other->opcode != t->opcode && (!MscIsTupCopy(other, 0) || !MscIsTupCopy(t, 0)))
         return 0;
     if ((Opcode_dope[t->opcode] & 0x800) && Opcode_oprnum[t->opcode] == 2) {
         if (!PpSsaAreSrcsCompatible(other->src, t->src, distance, table)) {

@@ -1,6 +1,7 @@
 #include "storage.h"
 
-// Inlined SbvAlloc: a refill reserves ten nodes and returns the first.
+// Inlined SbvAlloc: a refill reserves ten nodes and returns the first. SbvGetOrAddNode has its own spelling below: its bytes
+// need the refill in a helper of its own and `end` set after the store.
 static __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
@@ -39,10 +40,26 @@ tagSBV *SbvAddNode(tagBV *bv, tagSBV *prev)
     return node;
 }
 
+// Reserves ten nodes for a pool, puts nine of them on its free list and returns the first.
+static __forceinline tagSBV *refillPool(int pool)
+{
+    tagSBV *node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
+    tagSBV *item = node + 1;
+    tls_450.first[pool] = item;
+    tagSBV *end = node + 9;
+    while (item < end) {
+        item->next = item + 1;
+        ++item;
+    }
+    tls_450.last[pool] = end;
+    end->next = 0;
+    return node;
+}
+
 // Optimize the standalone lookup for speed. SetBit inlines the
 // same search under its own size policy.
 #pragma optimize("t", on)
-// @ 0x10055a30 open 82% regalloc: the indexed TLS address spills and the fast return shares the epilogue
+// @ 0x10055a30 forced 0,1,2,3,5,6,11,12,4~,7,8,9,10; frame align pad; reg _item$1 edx; reg t276 eax
 __forceinline tagSBV *SbvGetOrAddNode(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
@@ -57,7 +74,14 @@ __forceinline tagSBV *SbvGetOrAddNode(tagBV *bv, unsigned long bit)
         link = &node->next;
         node = *link;
     }
-    node = allocateNode(bv);
+    node = tls_450.first[bv->pool];
+    if (node)
+        tls_450.first[bv->pool] = node->next;
+    else
+        node = refillPool(bv->pool);
+    node->firstBit = 0;
+    node->next = 0;
+    node->bits = 0;
     node->firstBit = first;
     node->next = *link;
     *link = node;
@@ -65,7 +89,7 @@ __forceinline tagSBV *SbvGetOrAddNode(tagBV *bv, unsigned long bit)
 }
 #pragma optimize("", on)
 
-// @ 0x10055950 forced 0,3,4,1,2,5,14,6,7,13,8,9,10,11,12
+// @ 0x10055950 forced 0,1,2,13,3,7,4,5,6,8,9,10,11,12; counts entry=1000 fill; speed off; reg t337#2 ecx
 void SbvSetBit(tagBV *bv, unsigned long bit)
 {
     tagSBV *node = SbvGetOrAddNode(bv, bit);

@@ -74,6 +74,7 @@ interf/newpas.cpp  ?ItfNewPAS@@YIIIJI@Z  101724a0  0,1,2,3,4,6,5; conv ?ItfNewPA
 interf/newvaluepas.cpp  ?ItfNewValuePas@@YIII@Z  10172510  reg _pas$2 ecx; reg t222 esi
 interf/simplepas.cpp  ?ItfSimplePasIndex@@YIPAUtagSYM@@I@Z  10179f00  0,1,2,3,4,5,6,8,9,7
 interf/changepasbase.cpp  ?ItfChangePasSymEquivBase@@YIXPAUtagSYM@@0@Z  10180440  0,28,1,2,6,7,8,12,9,11,3,5,13,17,14,16,18,24,25,26,27,19,23,20,22,4,10,15,21; shrinkwrap off
+interf/array_index.cpp  ?ComputeArrayIndexValue@@YIXPAUtagSYM@@IPAUtagBV@@PAUtagBLOCK@@@Z  10180d60  0,1,14,3,4,5,6,9,10,12,13,7,8,2,11; frame align pad
 interf/userderef.cpp  ?GetUserVars@@YIHPAUtagSYM@@PAUtagBV@@PAPAU1@PAPAU2@PAH@Z  10180e60  0,2,3,6,1,4,5
 interf/indexdefs.cpp  ?NewIndexDefsPair@@YIPAUtagPASRDLIST@@IPAUtagBV@@PAUtagBLOCK@@PAU1@H@Z  10180f70  0,2,1; frame align pad
 interf/tagdefs.cpp  ?TagDefinitions@@YIXPAVTuple@@PAUtagSYM@@PAUtagBV@@@Z  10189880  0,1,2,4,6,7,16,17,29,30,31,24,25,26,27,28,35,36,8,9,10,11,12,13,18,19,20,23,5,14,15,21,22,32,33,34,3; frame align pad; counts entry=1000 bi@1.0=0:0:0 bi@61.0=0:0:0 fill; speed off; reg _tag$1 esi; reg _sym$1 edi
