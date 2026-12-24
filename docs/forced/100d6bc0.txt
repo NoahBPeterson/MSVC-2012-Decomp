@@ -1,0 +1,19 @@
+# GdfLiveVariableAnalysis (src/globdf/livevar.cpp). The branch counts are a model, not the original's profile: most of
+# them are what jumps of the compiler took while it built sample files, scaled to 1000000 entries; a few (the slow paths
+# and the empty lists of SetBit and AllocateWord) were chosen so that the registers come out as in the original. The
+# inlined helpers have counts of their own, one line for each place (Site). `frame align pad` leaves one slot of the
+# frame unused, as in the original.
+counts ?GdfLiveVariableAnalysis@@YIXPAUtagBLOCK@@0@Z entry=1000000 fill @3=0 @4=1000000 L16#1=9226151/663502 @83=889055 @84=9000598 L20#1=5546352/34725628 L20#2=34207536/518092 L22#1=34207536/0 L25#1=299/34207237 L25#2=0/34207237 L25#3=34163278/43959 @135=5922548 @136=28240730 @133=28240730 @134=592255 @155=217554 @156=33945724 @153=33945724 @154=26675469 @81=9000598 @82=31271382 @1=1000000 @2=8889653 L25#4=0/43959 L22#2=0/0 L32#1=12126495/13382476 L40#1=12126495/23806968 v@1=2:20407177,4:5101794,5:3324013 v@2=2:21560078,4:14373385,6:3270188,8:3270188,10:3270188,12:915819,14:3270188,16:3270188,18:3270188,20:880596 vflags@2=2
+counts ??$registerKindMask@$00@@YIHI@Z entry=25508971 fill @1=25508971 @2=0
+counts ??$HasDefinition@$01@@YI_NPAVTuple@@@Z entry=35933463 fill @9=23806968 @10=12126495 @5=0 @6=35933463
+counts ?MarkUse@@YIXPAUtagSYM@@@Z entry=23806968 fill @5=23806968 @6=0 @19=0 @20=23806968 @21=23806968 @22=952452 @41=24759420 @42=0 @17=23806968 @18=952452 @25=382177 @26=570275 @29=276833 @30=293443 @49=0 @50=0
+counts ??$SetBit@$00@@YIXPAUtagBV@@I@Z entry=23806968 fill @3=113558 @4=18129037 @5=10052274 @6=10655411 @1=8076763 @2=2578648 @13=9559751 @14=492524 @9=13754694 @10=10052274
+counts ??$AllocateWord@$00@@YIPAUtagSBV@@PAUtagBV@@@Z entry=14247217 fill @5=75060 @6=113377256 @23=0 @24=75060 @21=75060 @22=262709500
+counts ??$FindWord@$01@@YIPAUtagSBV@@PAUtagBV@@I@Z entry=23806967 fill @3=7947368 @4=15859599 @5=14753738 @6=4795155 @9=4984300 @10=9769438 @1=1105861 @2=3689294
+counts ??$ClearBit@$01@@YIXPAUtagBV@@I@Z entry=9769438 fill @9=9079396 @10=690042 @5=14037529 @6=9769438
+counts ??$FindWord@$02@@YIPAUtagSBV@@PAUtagBV@@I@Z entry=24100410 fill @3=8121941 @4=15978469 @5=14868122 @6=4986962 @9=5076256 @10=9791866 @1=1110347 @2=3876615
+counts ??$SetBit@$03@@YIXPAUtagBV@@I@Z entry=24100410 fill @3=22708132 @4=18423377 @5=10454365 @6=11081627 @1=7969011 @2=0 @13=9938217 @14=516148 @9=13646044 @10=10454365
+counts ??$AllocateWord@$03@@YIPAUtagSBV@@PAUtagBV@@@Z entry=14162193 fill @5=138756 @6=14023437 @23=0 @24=138756 @21=138756 @22=971292
+frame ?GdfLiveVariableAnalysis@@YIXPAUtagBLOCK@@0@Z align pad
+prio ?GdfLiveVariableAnalysis@@YIXPAUtagBLOCK@@0@Z s599 60
+prio ?GdfLiveVariableAnalysis@@YIXPAUtagBLOCK@@0@Z _pool$1#1 57
