@@ -103,16 +103,21 @@ public:
     char field_44[4];
     unsigned short intrinNum;
 
+    static void ChangeSDSUtoSDMU(Tuple *);
     static Tuple *ChangeToCall(Tuple *, unsigned long, Tuple *, unsigned char);
     static Tuple *Copy(Tuple *, tagMEMPOOL);
     static Tuple *AppendSrc(Tuple *, Tuple *);
     static tagCALLSIGNATURE *EnterCallSignature(unsigned char, int, tagCALLSIGNATURETYPE, tagCALLSIGNATURETYPE *);
+    static Tuple *FindNext(Tuple *, unsigned char kind);
     static Tuple *FindNextInstr(Tuple *);
     static Tuple *FindOrMakeAnAdjacentLabel(Tuple *);
+    static Tuple *FindNextUseBB(Tuple *, tagSYM *);
+    static Tuple *FindPrev(Tuple *, unsigned char kind);
     static Tuple *FindPrevInstrBB(Tuple *);
     static Tuple *FindSrcSym(Tuple *, tagSYM *);
     static Tuple *FindUse(Tuple *, Tuple **);
     static tagCALLSIGNATURE *GetCallSignature(Tuple *);
+    static int HasVolatile(Tuple *);
     static void InsertAfter(Tuple *where, Tuple *t);
     static void InsertBefore(Tuple *where, Tuple *t);
     static Tuple *InsertSrc1(Tuple *, Tuple *);
@@ -125,18 +130,25 @@ public:
     static Tuple *MakeLabel(tagSYMBOL *);
     static Tuple *MakePragma(unsigned long);
     static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *dst, Tuple *src, Tuple *size, Insert *, Tuple *where);
+    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *dst, Tuple *src, Insert *, Tuple *where);
     static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert *, Tuple *where);
+    static Tuple *MakeTmpReg(TupleType);
     static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert *, Tuple *where);
     static Tuple *MakeTmpVar(TupleType);
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *src, Insert *, Tuple *where);
     static unsigned char IsStatementRoot(Tuple *);
     static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
     static void Remove(Tuple *, int);
+    static void RemoveBranch(Tuple *);
     static void RemoveDst(Tuple *, Tuple *);
     static void RemoveSrc(Tuple *, Tuple *);
     static void RemoveSwitch(Tuple *);
+    static void RemoveVolatilePASes(Tuple *, int);
     static void ReplaceBranchTarget(Tuple *, Tuple *target, int);
+    static Tuple *ReplaceDst(Tuple *, Tuple *old, Tuple *leaf);
+    static Tuple *ReplaceDstMemOpt(Tuple *, Tuple *old, Tuple *leaf);
     static Tuple *ReplaceSrc(Tuple *, Tuple *old, Tuple *leaf);
+    static Tuple *ReplaceSrcMemOpt(Tuple *, Tuple *old, Tuple *leaf);
     static Tuple *UnlinkSrc(Tuple *, Tuple *);
     static Tuple *Volatilize(Tuple *, int);
 };
@@ -179,7 +191,7 @@ struct tagSYMBOL {
         Tuple *label;
     };
     unsigned attributes;                    // +0x3b
-    char field_3f;
+    unsigned char field_3f;                 // bit 5: which of its signatures counts
     unsigned char field_40;
     union {
         struct {
