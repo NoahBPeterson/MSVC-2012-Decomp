@@ -1,0 +1,69 @@
+# LoFinalRunAtEnd (src/finlower/subq_100e0760.cpp): counts, registers and two schedule lines. The block order is in the marker.
+#
+# counts: how often each branch goes each way. Most numbers were measured in the original c2.dll while it compiled ordinary
+# C++, and then made to add up at every block. L<n> is the line from the function's head, v@ the values that a switch saw.
+# These were set by hand, because the block order or the registers of the original ask for them:
+#   the leaf is a set of registers (kind 0ah): 3 % instead of 21 %; such a set has 3 members instead of 60
+#   the source is a constant in the case of 23h..31h and 13bh: 70 % instead of 4 %
+#   the last of the "is it a physical register" tests in the cases 15ch and 15dh fails: 98 % instead of 2 % and 33 %
+#   number < 3 in the test for registers 3 to 16: 5 % instead of 1 %, so that this half is tested first
+#   the cases 155h and 15ah never happen (2 % each was measured): their code is in the cold part of the original
+#   opcodes below 13bh in IsCopy: 60 % of the measured number, so that 13bh itself is tested first
+#
+# conv: what the callees leave in the registers, seen by the original's whole-program link.
+# copyprop L60: the main switch counts down in its own copy of the opcode (sub esi, 15dh).
+# cse L80#2: src->kind is read again there, although its value is known from a line above.
+# prio, reg: the order in which the registers are given out, and five values that need theirs named.
+# order: one store and one push that the scheduler of this build puts one place later.
+frame ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z align on
+conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
+counts ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z entry=100000 fill L10#1=100000/2281672 L13#1=2281672/4572 L15#1=594048/1687624 L16#1=1687603/1904966 L17#1=392141/1512825 L17#2=3026/1509799 L17#3=3020/1506779 L20#1=897590/609189 L22#1=1795/895795 L23#1=161776/734019 L23#2=322/160807 L24#1=386242/11945 L27#1=11921/24 L30#1=10292/24015 L32#1=25387/10549 L33#1=21/10528 L39#1=1689517/592134 L40#1=405065/187069 L42#1=483982/108152 L54#2=168798/438666 L54#3=244236/194430 L54#4=194041/389 L66#1=430462/165342 L68#1=237962/192500 L68#2=192500/0 L68#3=0/0 L68#4=0/0 L72#1=429601/861 L75#1=373364/56237 L77#1=54028/2209 L77#2=736/1473 L77#3=108/1365 L77#4=68/1297 L77#5=1294/3 L81#1=128860/300670 L82#1=66581/234089 L85#1=26459/40122 L85#2=53/26406 L95#1=68724/60136 L95#2=52248/7888 L95#3=51746/502 L95#4=495/7 L95#5=6/1 L103#1=127088/1276 L105#1=61264/65824 L105#2=65683/141 L107#1=254/126693 L107#2=122786/3907 L107#3=2001/1906 L109#1=1057/1198 L109#2=1196/2 L111#1=2001/254 L133#1=42519/85 L137#1=26117/16402 L137#2=33/16369 L137#3=33/16336 L137#4=1000/15336 L145#1=3074/7648 L145#2=5829/1819 L145#3=1815/4 L147#1=10697/21 L152#1=5816/4881 L152#2=10/4871 L152#3=3061/1810 L158#1=11/5444 L158#2=11/5433 L158#3=11/5422 L158#4=1073/4349 L158#5=9/4340 L158#6=4252/88 L158#7=1/87 L158#8=1/86 L158#9=30/56 L158#10=54/2 L163#1=1/561 L163#2=1/560 L163#3=1/559 L163#4=518/41 L163#5=1/40 L163#6=35/5 L163#7=1/4 L163#8=1/3 L163#9=1/2 L163#10=1/1 L171#1=1058/2 L171#2=1/1 L177#1=1686/199 L177#2=1/198 L177#3=1/197 L177#4=1/196 L183#1=94148/5652 L184#1=684/4968 bi@9.0=0:0:0 v@1=1:1009659,2:0,3:16827,4:0,5:656278 v@2=1:78091,2:13606,3:217317,4:326,6:326,8:285,10:285,12:285,14:285,16:285,18:285,20:245,22:245,24:245,26:245,28:245,30:245,32:245,33:67278,34:102099,35:276169,36:591719,37:11464,38:3617,40:6678,42:5455,44:562,45:1979,46:1060,48:7831,50:826,51:7917,52:6053,53:287,54:0,55:28285,56:48603,57:24749,58:42604,59:17678,60:0,62:0,63:25514,64:180,65:25514
+counts ?IsSize@@YI_NABVTupleType@@G@Z entry=1000 fill @5=3 @6=5
+counts ?IsRealInstruction@@YI_NPAVTuple@@@Z entry=1000 fill @5=324 @6=161452 @13=323 @14=161129 @21=322 @22=160807
+counts ?NextBit@@YIKPAUtagSBVNEXTPOS@@@Z entry=1000 fill @1=32706 @2=3209 @5=3203 @6=6 @9=1601 @10=1602 @13=25370 @14=8937 @17=69 @18=34238
+counts ?IsCopy@@YI_NPAVTuple@@@Z entry=1000 fill @9=0 @10=0 @17=0 @18=0 @25=21 @26=10256 v@1=1:498171,2:591854,4:492,6:492,7:3265,8:492,10:492,11:3265,12:8,14:3595,16:6677,17:6530,18:1476,20:1476,21:37476,22:0,24:0,39:51322
+counts ??$CopyOperandType@$0A@@@YI_NPAVTuple@@@Z entry=1000 fill @5=3 @6=5 @13=1 @14=4 @21=1 @22=3 @29=3 @30=0 @37=0 @38=0 @45=3 @46=0 @53=0 @54=0 @61=1 @62=2 @69=1 @70=1
+counts ??$CopyOperandType@$00@@YI_NPAVTuple@@@Z entry=1000 fill @5=1 @6=5 @13=1 @14=4 @21=1 @22=3 @29=3 @30=0 @37=0 @38=0 @45=3 @46=0 @53=0 @54=0 @61=1 @62=2 @69=1 @70=1
+counts ?IsZeroExtended@@YI_NPBEPAVTuple@@@Z entry=1000 fill @5=5 @6=3
+cse ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L80#2 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#5 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#7 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#8 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#10 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#13 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#18 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#23 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#24 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#26 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#27 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#29 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#30 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#32 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#33 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#42 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#44 off
+copyprop ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z L60#45 off
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z t2165 0
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z t1995 1
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _bit$1#1 2
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z s2530 65
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z s2532 67
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z s2523 86
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _number$1#3 109
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _pos$2 110
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _bit$1#2 111
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _pos$3 112
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _word$1 113
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _base$1#2 115
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z t2154 118
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _value$2 119
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _kind$1#4 120
+prio ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z _before$1 156
+reg ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z s2517#1 eax
+reg ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z k4095#3 eax
+reg ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z k4095#4 ecx
+reg ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z k4095#5 ecx
+reg ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z k4095#6 ecx
+order ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z 11 4 < 2
+order ?LoFinalRunAtEnd@@YIXPAUtagFUNC@@@Z 47 5 < 3

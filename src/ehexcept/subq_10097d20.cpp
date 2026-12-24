@@ -1,5 +1,9 @@
+// build: ltcg
+// (ltcg: the original knows that reinit_ehinfo leaves edx alone, and keeps `throwing` there.)
 // The numbering pass's walk over a function (ehexcept.obj): keeps the stack of exception states in step with the
 // tuples, and finds out which states a call can throw in.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 class Tuple;
 struct tagBLOCK;
 
@@ -116,15 +120,31 @@ template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
-struct WorkerState {
-    char field_0[0xdcf8];
-    int readOnly;                   // a worker thread that must not look at the summaries
+struct ThreadState {
+    char field_0[8];
+    struct WorkerState {            // +8
+        char field_0[0xdb2c - 8];
+        int field_db2c;
+        int field_db30;
+        _eh_info *returned;         // +0xdb34: the state of the value being returned
+        char field_db38[8];
+        _eh_info *top;              // +0xdb40: the top of the stack of states
+        char field_db44[0xc];
+        _eh_info *byState[32];      // +0xdb50
+        char field_dbd0[0xdd00 - 0xdbd0];
+        int readOnly;               // +0xdd00: a worker thread that must not look at the summaries
+    } worker;
 };
-extern __declspec(thread) WorkerState tls_8;
-extern __declspec(thread) _eh_info *tls_db34;       // the state of the value being returned
-extern __declspec(thread) _eh_info *tls_db40;       // the top of the stack of states
+__declspec(thread) ThreadState tls_0;
 
-void reinit_ehinfo();
+// The body from states.cpp: the walk relies on edx coming back from this call unchanged.
+__declspec(noinline) void reinit_ehinfo()
+{
+    tls_0.worker.field_db2c = 0;
+    tls_0.worker.top = 0;
+    for (int i = 0; i < 32; ++i)
+        tls_0.worker.byState[i] = 0;
+}
 void EhMarkLiveStates();
 int NumOPPUSHSTATE(Tuple *, int, int);
 int NumOPPOPSTATE(Tuple *, int, int);
@@ -133,7 +153,7 @@ void SduRemoveTuple(Tuple *);
 
 static __forceinline bool MayReadSummaries()
 {
-    WorkerState *state = &tls_8;
+    ThreadState::WorkerState *state = &tls_0.worker;
     __assume(state != 0);
     return state->readOnly == 0;
 }
@@ -163,20 +183,17 @@ static __forceinline unsigned Masked(signed char narrow, unsigned mask)
     __assume(bits <= mask);
     return bits;
 }
-// The state of the returned value is read again at each use.
-static __forceinline _eh_info *ReturnState() { return *(_eh_info *volatile *)&tls_db34; }
-static __forceinline unsigned FlagsOf(_eh_info *info) { return *(volatile unsigned *)&info->flags; }
 
 // EhMarkLiveStates, which c2 has expanded at the call and called at the other place.
 static __forceinline void MarkLiveStates()
 {
-    for (_eh_info *info = tls_db40; info; info = info->next) {
+    for (_eh_info *info = tls_0.worker.top; info; info = info->next) {
         if (info->flags & 0x800)
             break;
         info->flags |= 0x800;
     }
-    if (tls_db34)
-        ReturnState()->flags |= 0x800;
+    if (tls_0.worker.returned)
+        (*(_eh_info *volatile *)&tls_0.worker.returned)->flags |= 0x800;    // read again in the original
 }
 
 static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
@@ -194,7 +211,7 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
     return 0;
 }
 
-// @ 0x10097d20 open 88% regalloc: with frame align pad, conv of Remove dead=1 and NumOPPUSHSTATE dead=2, recalc k2048 on, reg end ecx and reg result ecx, and the last clearing of 0x400 done through a volatile access (a point lower in the plain build), 36 instructions differ, all of two causes: the original keeps `throwing` in edx, stored after each change and loaded after each call, where c2 here works on its stack slot (also with 3800 guessed profiles, prio, unspill), and it widens `result` twice for the two masks; then block order
+// @ 0x10097d20 forced 0,1,2,3,4,5,6,7,8,52,53,54,55,56,57,58,93,94,95,97,18,19,20,21,26,27,28,29,30,31,32,33,34,36,37,40,38,41,43,9,13,14,15,91,92,74,75,77,78,79,80,81,82,83,84,86,70,71,72,39,35,60,61,62,63,64,65,66,67,68,69,16,17,22,25,44,45,46,47,49,85,87,88,90,73,96,76,42,10,11,12,23,24,50,51,89,48,59; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?NumOPPUSHSTATE@@YIHPAVTuple@@HH@Z dead=2; cse L53#1 off; cse L108#2 off
 int EhSyncWalk(tagFUNC *func, int renumber)
 {
     int throwing = 0;
@@ -295,19 +312,20 @@ int EhSyncWalk(tagFUNC *func, int renumber)
         case 0x528:
             if (depth) {
                 depth--;
-                _eh_info *value = ReturnState();
+                _eh_info *value = tls_0.worker.returned;
                 value->count--;
-                if (*(volatile int *)&value->count == 0) {
-                    value = ReturnState();
+                _ReadWriteBarrier();    // the original compares the count in memory again
+                if (value->count == 0) {
+                    value = tls_0.worker.returned;
                     if (!renumber) {
-                        if (FlagsOf(value) & 0x800) {
+                        if (value->flags & 0x800) {
                             sawLive |= 1;
                             value->flags &= ~0x400;
                         } else {
                             throwing |= 1;
                         }
                     } else if (value->flags & 0x400) {
-                        tls_db34 = 0;
+                        tls_0.worker.returned = 0;
                     }
                 }
             }

@@ -18,6 +18,7 @@ cgintrin/subq_1014ff60.cpp  ?CgiStringCompare@@YIPAVTuple@@PAV1@QAPAV1@PAH@Z  10
 cgintrin/cgistringlengthmain.cpp  ?CgiStringLengthMain@@YIPAVTuple@@PAV1@QAPAV1@H@Z  10150660  0,1,3,4,5,7/2,6; frame align on
 cgintrin/string_length.cpp  ?CgiStringLength@@YIPAVTuple@@PAV1@QAPAV1@PAH@Z  101508d0  0,1,7/2,3,4,5,6; frame align pad; reg _t$1 ecx; reg t180 esi; reg t183 edx
 cgintrin/combine.cpp  ?CgiMMCombineArgs@@YIXPAVTuple@@0HQAPAV1@@Z  10150ac0  0,1,7,2,4,6/3,5; conv ?CgiMMCombineArgsUsingUnpack@@YIXPAVTuple@@0HQAPAV1@@Z dead=2; reg call edi; frame align pad
+cgintrin/subq_10150b40.cpp  ?CgiMMCombineConstantArgs@@YIXPAVTuple@@HQAPAV1@H@Z  10150b40  0,1,2,3,4,5,6,7,8,9,13,14,15,16,21,22,23,24,25,17,20,10,12,11,18,19; frame align on
 cgintrin/argument_lookup.cpp  ?CgiGetConstArg@@YIPAVTuple@@PAV1@0@Z  10150d30  0,1,2,3,4,5,6,7,16,17,9,21,22,23,24,10,11,12,8/13,14,15,19,20,18; counts entry=1000 bi@13.0=0:0:0 bi@33.0=0:0:0 bi@45.0=0:0:0 fill; speed off
 cgintrin/subq_10150e10.cpp  ?CgiFloatAbs@@YIPAVTuple@@PAV1@PAPAV1@@Z  10150e10  0,2,3,1; reg _t$1#2 ebx
 cgintrin/subq_10150f00.cpp  ?CgiMMIntrinShuffle@@YIXHPAVTuple@@H@Z  10150f00  0,1,2,3,4,29,15,16,17,18,19,5,8,9,22/6,7,10,11,12,13,14,20,21,23,24,25,26,27,28; frame align on
