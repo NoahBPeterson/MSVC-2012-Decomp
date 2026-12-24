@@ -86,7 +86,7 @@ tagSYMBOL *__fastcall newlabel();
 
 static __forceinline unsigned short SizeOf(const TupleType &type) { return type.bits & 0xfff; }
 
-// @ 0x101b0ca0 open 92% regalloc: with the dead arguments dropped (Remove dead=1, MakeReturn dead=2), layout 0,6,7,8,10,11,15,16,18,19,20,21,23,24,17/9,12,13,14,22,1,2,3,4,5, reg func=ebx, reg t574=eax and slots prev -4, var -8, t 8, what differs is that the original reloads var before the last use ahead of the loop, so the three register choices for the type argument's address alternate the other way, and one push ebx sits after mov edx, esi
+// @ 0x101b0ca0 forced 0,6,7,8,10,11,15,16,18,19,20,21,23,5,24,17/9,12,13,14,22,1,2,3,4; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; prio s410 first; reg s410 esi; prio s412 first; reg s412 esi; prio s414 first; reg s414 ecx; slot prev$1 -4; slot var$1 -8; slot t$1 8; prio t574 first; reg t574 ecx; reg t575 eax
 void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC *func)
 {
     if (list->tuple->type.bits == g_103fa154.bits) {
@@ -100,7 +100,8 @@ void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC
                 0x621, g_103fa154, 0, 0, Tuple::InsertAfter, label);
         }
         for (tagTUPLIST *l = list; l; l = l->next) {
-            Tuple::ReplaceBranchTarget(Tuple::FindNextInstr(l->tuple), label, 0);
+            Tuple *branch = Tuple::FindNextInstr(l->tuple);
+            Tuple::ReplaceBranchTarget(branch, label, 0);
             Tuple::Remove(l->tuple, 0);
         }
         return;
