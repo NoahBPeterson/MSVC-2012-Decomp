@@ -137,6 +137,14 @@ int __fastcall PogoBranchStatusIsLive(POGOBRANCHSTATUS status);
 extern __declspec(thread) int tls_dcf4;     // whether loops are to be rotated
 extern __declspec(thread) int tls_1073c;    // the profile mode: 1 instrument, 2 optimise with a profile
 
+// The original compares the variable in memory at each test; the __assume keeps the two reads apart.
+static __forceinline int ProfileMode()
+{
+    int mode = tls_1073c;
+    __assume(mode >= 0);
+    return mode;
+}
+
 static __forceinline int IsUncondBranch(Tuple *t)
 {
     unsigned op;
@@ -169,7 +177,7 @@ static __forceinline Tuple *BranchLabel(Tuple *branch)
 // the tail (inverted, back to the head) and leave the original above the loop as the zero-trip guard. With
 // instrumentation (profile flag 1) the test is only probed; with a profile (2) a branch whose recorded status is
 // live keeps its place.
-// @ 0x100496c0 open 94% regalloc: the source is probably right; what is left are registers, stack slots and block order. Forcing func ebx, head edi, tail esi (ecx in its first range), lower esi, back edx, shrinkwrap off and the order in which head, following and lower are coloured brings nearly all of the listing. Not reached: end, which the original keeps in its stack slot and loads into edi for the loop over the old test (head is reloaded after it), then the slot numbers and the cold area of 475 bytes with the three profile-only paths
+// @ 0x100496c0 open 94% regalloc: with frame align pad, speed off, counts entry=1000 L8#1=1/0 L32#1=1/0 L51#1=1/0 L56#1=1/0 L153#1=1/0 L137#3=1/0 fill, conv Remove dead=1, conv LgHasZtripTest dead=1 and reg head edi, back and lower edx, the cold area is nearly the original's and about 55 instructions differ. Left: ours spills func (ebx throughout in the original) and has two stack slots more; the original keeps 0x54d in esi for the opcode tests (ours 0x627), end in edi over the old test's loop, and loop in eax and ecx after the copy (ours edi)
 int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
 {
     if (!loop)
@@ -221,12 +229,12 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     if (cmp->next != jcc && LgIsLoopBody(func->loops, exitBlock))
         return 0;
     back = tail->last->prev;
-    if (tls_1073c == 1) {
+    if (ProfileMode() == 1) {
         PogoPreProbeZeroTripTest(head);
         PogoProbeZeroTripTest(func, jcc, 0);
         return 0;
     }
-    if (tls_1073c == 2) {
+    if (ProfileMode() == 2) {
         Tuple *end = head->last;
         tagPROBEINFO *probe = (tagPROBEINFO *)end->prev->block;
         if (!PogoLookupBranchInfoFromData(probe->site, probe->id, 1, (POGOBRANCHTYPE)probe->count)) {
