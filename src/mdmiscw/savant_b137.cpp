@@ -210,7 +210,7 @@ static __forceinline void UpdateCheckSum(DATABUF *buf, unsigned n)
     }
 }
 
-// @ 0x1011f890 open 91% layout: with reg t395 esi, t392 ebx, s22#1 ebx and t391 ecx forced only a spill pair, three registers and the shared exits differ; both asserts end in the cold piece 0x10298856, which it shares with CoffUpdateChecksum; the block order is the rest
+// @ 0x1011f890 forced 0,1,2,4,8,18,19,22,24,27,28,29,23,26,30,31,32,34,35,36,39,40,25,37,38,9,10,11,12,13,14,15,16,17,5,7,6,3,20/33,21; reg _buf$1 edi; reg _n$1 esi
 void __fastcall IfilePutNbytes(const char *p, unsigned n, int fill)
 {
     if (n == 0)
