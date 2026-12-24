@@ -186,7 +186,7 @@ static __forceinline unsigned SymMask(Tuple *leaf)
 
 static __forceinline unsigned MemMask(Tuple *leaf)
 {
-    int mask = (1 << leaf->kind) & 0x60;       // signed: c2 does not share the shift with SymMask's
+    unsigned mask = (1u << leaf->kind) & 0x60;
     __assume(mask <= 0x60);
     return mask;
 }

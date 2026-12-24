@@ -6,10 +6,10 @@ bool VECT_IsAddressInstruction(Tuple *);
 
 static __forceinline bool IsFixedReg(Tuple *leaf)
 {
-    return leaf->kind == KIND_REG && leaf->reg && leaf->reg->regClass == 1 && (RegAttrib[leaf->reg->number] & 4);
+    return leaf->kind == KIND_REG && leaf->reg && leaf->reg->regClass == leaf->kind && (RegAttrib[leaf->reg->number] & 4);
 }
 
-// @ 0x10175ab0 open
+// @ 0x10175ab0 forced 0,1,5,6,13,14,7,8,9,10,11,16,2,3,4,17,18,19,28,12,15/20,25,26,33,27,34,21,22,23,29,30,31,32,24; counts entry=1000 bi@21.0=0:0:0 fill; speed off; frame align pad; cse L24#7 off; cse L24#6 off; copyprop L24#46 off
 void __fastcall sub_10175ab0(tagFUNC *func, Tuple *loop)
 {
     tagBLOCK *end = BlockOf(LoopOf(loop)->exit);
