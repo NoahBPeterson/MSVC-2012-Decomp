@@ -134,7 +134,6 @@ struct HashState {
     char pad_ec20[0xec48 - 0xec20];
     unsigned field_ec48;                   // 0xec48
 };
-}
 
 // The global optimiser's thread state, as the cleanup pass reads it.
 struct GoptTls {
