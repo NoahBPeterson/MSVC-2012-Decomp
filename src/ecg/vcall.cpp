@@ -86,6 +86,7 @@ public:
     static Tuple *MakeIntConst(TupleType, __int64);
     static Tuple *MakeTmpReg(TupleType);
     static void Remove(Tuple *, int);
+    static void Free(Tuple *);
     static Tuple *Copy(Tuple *, tagMEMPOOL);
     static Tuple *UseLeaf(Tuple *);
     static Tuple *InsertSrc1(Tuple *, Tuple *);
@@ -121,6 +122,14 @@ struct ThreadBlock {
     void *field_f704;
 };
 __declspec(thread) ThreadBlock tls_0;
+
+// As the original's, it does not read its second argument, so the call does not pass one.
+__declspec(noinline) void Tuple::Remove(Tuple *tuple, int)
+{
+    tuple->prev->next = tuple->next;
+    tuple->next->prev = tuple->prev;
+    Free(tuple);
+}
 
 // Not a function of the original: other code of c2 takes the address of this block. Without it the link knows that no
 // pointer reaches field_f704, and moves reads of the tuple over the store.
@@ -158,7 +167,7 @@ static __forceinline void saveResult(Tuple *call, Tuple *result, TupleType type,
                            Tuple::MakeIntConst(g_103e72b4, (int)result->type.size()), insert, where);
 }
 
-// @ 0x101c1160 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+// @ 0x101c1160 exact
 void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym, int split, int unconditional)
 {
     void *saved = tls_0.field_f704;
