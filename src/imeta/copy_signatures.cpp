@@ -7,27 +7,40 @@ unsigned long IMetaCopySigToken(tagCILMETASCOPE *to, tagCILMETASCOPE *from, cons
 unsigned long IMetaCopyTypeSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
                                const unsigned char *out, unsigned long size, unsigned long *used);
 
-// CorSigUncompressData stands here with a body, as in compressed.cpp: the caller keeps the number it returns in a
-// register from one call to the next, knowing that the address it is given is not kept.
-__declspec(noinline) unsigned long CorSigUncompressData(const unsigned char *p, unsigned long *value)
+// The bodies of compressed.cpp: with them the link knows that the address of a count is not kept, and holds it in
+// a register over later calls.
+// The linked decoder does not use the available length.
+long CorSigUncompressData(const unsigned char *p, unsigned long, unsigned long *value, unsigned long *size)
 {
+    long status = 0;
     unsigned char first = p[0];
     if (!(first & 0x80)) {
         *value = first;
-        return 1;
-    }
-    if ((first & 0xc0) == 0x80) {
+        *size = 1;
+    } else if ((first & 0xc0) == 0x80) {
         *value = ((first & 0x3f) << 8) | p[1];
-        return 2;
-    }
-    if ((first & 0xe0) == 0xc0) {
+        *size = 2;
+    } else if ((first & 0xe0) == 0xc0) {
         unsigned long n = ((first & 0x1f) << 8) | p[1];
         n = (n << 8) | p[2];
         *value = (n << 8) | p[3];
-        return 4;
+        *size = 4;
+    } else {
+        *value = 0;
+        *size = 0;
+        status = 0x80131192;
     }
-    *value = 0;
-    return ~0ul;
+    return status;
+}
+
+__declspec(noinline) unsigned long CorSigUncompressData(const unsigned char *p, unsigned long *value)
+{
+    unsigned long size = 0;
+    if (CorSigUncompressData(p, ~0ul, value, &size) < 0) {
+        *value = 0;
+        return ~0ul;
+    }
+    return size;
 }
 
 // @ 0x101eeb70 exact
