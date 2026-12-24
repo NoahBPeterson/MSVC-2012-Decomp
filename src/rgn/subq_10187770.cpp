@@ -1,4 +1,4 @@
-// @ 0x10187770 open 95% regalloc: with counts entry=1000000 fill, speed and shrinkwrap off, the second argument of Remove dropped, and func edi, next ebx, end eax forced, the instructions agree but for the reloads of the spilled end into eax: the original has them after the kind test and once after the region test; line weights for the tests at lines 24 to 35 move them but did not give that; the block order is not proven
+// @ 0x10187770 forced 0,1,18,19,20,21,22,28,29,30,31,23,24,25,26,27,7,8,33,9,10,11,12,14,15,2,3,4,5,6,32~,34,35,13/16,17,38,39,40,36,37; speed off; shrinkwrap off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _region$1#2 edx; counts entry=1000 fill L10#1=1/9 L22#1=1/9 L24#1=9/1 L29#1=9/1
 // RgnDeadRegionElimination from rgn.obj: marks the regions that still own code,
 // lets the region pass mark the dead ones, then drops their instructions and
 // finally the regions themselves.
@@ -99,6 +99,7 @@ void RgnDeleteDeadRegions(tagREGION *);
 void RgnMdOptimize(tagFUNC *);
 unsigned long MapOpcode(unsigned long);
 
+static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
 static __forceinline unsigned char IsInstr(Tuple *t)
 {
     return t->flags & 1;
@@ -128,12 +129,12 @@ void __fastcall RgnDeadRegionElimination(tagFUNC *func)
     Tuple *next;
     for (Tuple *t = func->blocks->first->first->next; t != end; t = next) {
         next = t->next;
-        if (!IsInstr(t) && t->kind != 0x1a)
+        if (!IsInstr(t) && KindOf(t) != 0x1a)
             continue;
         tagREGION *region = t->region;
         if (!region)
             continue;
-        if (t->kind == 0x1a && region->replacement) {
+        if (KindOf(t) == 0x1a && region->replacement) {
             t->set_region(region->replacement);
         } else if (IsInstr(t) && (region->state & 2)) {
             Tuple::Remove(t, 0);
