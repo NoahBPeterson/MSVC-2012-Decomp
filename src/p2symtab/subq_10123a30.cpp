@@ -5,6 +5,8 @@ extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 struct tagMOD;
 struct tagFUNC;
 #pragma pack(push, 1)
@@ -197,10 +199,10 @@ static __forceinline void AdjustDataClass(tagSYMBOL *sym, int kind)
         case CLASS_DATA:
         case CLASS_CONST:
             switch (StorageOf(sym)) {
+            case 1:
             case 4:
                 if (dataClass == CLASS_CONST)
                     break;
-            case 1:
                 if (sym->flags & 0x480)
                     sym->dataClass = CLASS_DATA;
                 else
@@ -212,6 +214,8 @@ static __forceinline void AdjustDataClass(tagSYMBOL *sym, int kind)
     }
 }
 
+// Read back from its stack slot: with the barrier before the call the original's second test of the kind stays.
+static __forceinline int Saved(int &kind) { __assume(&kind != 0); return kind; }
 static __forceinline void SetDefaultSegment(tagSYMBOL *sym, int kind)
 {
     if (kind == SSR_VARIABLE && !Read(sym->segment)) {
@@ -227,13 +231,14 @@ static __forceinline void SetDefaultSegment(tagSYMBOL *sym, int kind)
             case 1:
             case 4:
                 if (dataClass == CLASS_CONST)
-                    sym->segment = Const.value;
+                    // volatile: else c2 loads Const and Data before the test and selects one
+                    sym->segment = *(tagSYMBOL *volatile *)&Const.value;
                 else
                     sym->segment = Data.value;
                 break;
             case 3:
-                sym->flags &= ~0x60;
                 sym->segment = Data.value;
+                sym->flags &= ~0x60;
                 break;
             }
             break;
@@ -254,12 +259,13 @@ static __forceinline char *NameFor(tagSYMBOL *sym, int copyName)
     return sym->name;
 }
 
-// @ 0x10123a30 open 85% regalloc: the source is whole and has the frame of the original; ours keeps a zero in a register and copyName in the stack where the original has copyName in ebx, and the original leaves two arguments of newcomdat unset
+// @ 0x10123a30 forced 0,1,2,3,11,12,13,14,15,29,23,30,140,141,142,143,144,149,145,146,147,148,31,32,33,34,36,37,39,40,41,42,44,45,47,48,49,134,138,139,16,20,21,22,25,26,28,4,5,6,7,8,10,53,55,56,57,58,59,60,61,78,80,81,68,69,132,133,135,136,137,38,50,51,43,79,27,86,88,89,54,87,17,19,82,84,85,24,9,98,99,100,101,102,107,108,110,111,83,18,52,46,109/35,62,63,64,65,66,67,70,71,72,73,74,75,76,77,90,91,92,93,94,95,96,97,103,104,105,106,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131; lines docs/forced/10123a30.txt
 void SsrSegmap(tagSYMBOL *sym, int copyName)
 {
     int kind = sym->kind;
     AdjustDataClass(sym, kind);
-    SetDefaultSegment(sym, kind);
+    _ReadWriteBarrier();
+    SetDefaultSegment(sym, Saved(kind));
     if (sym->flags & 0x20) {
         tagSYMBOL *base = sym->segment;
         if (base->segmentClass != COMDAT_SEGMENT && !(sym->flags & 0x20000000)) {
@@ -275,7 +281,8 @@ void SsrSegmap(tagSYMBOL *sym, int copyName)
                 if (Read(Ltcg.value) && tls_1073c != 2)
                     CgAddToOrderList(sym);
             } else {
-                unsigned long alignment = 1;
+                // volatile: else c2 merges it with the constant 1 of another variable
+                volatile unsigned long alignment = 1;
                 unsigned long key = newkey();
                 int association = sym->flags & 0x20000 ? 6 : sym->flags & 0x40000 ? 7 : 2;
                 switch (base->segmentKind) {
