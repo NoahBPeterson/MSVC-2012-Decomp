@@ -128,7 +128,7 @@ static __forceinline void CopyOperand(Tuple *t)
     Tuple::ReplaceSrc(t, t->src, copy->dst);
 }
 
-// @ 0x10195730 open 95%
+// @ 0x10195730 forced 0,3,4,17,18,19,20,21,22,23,24,28,30,25,27,5,29,6,7,8,9,10,11,13,14,15,16,1,2/12,26; recalc k0 on; reg t373 edx; reg t319 ecx; reg t380 eax
 int __fastcall MsGenMulShift(Tuple *t)
 {
     __int64 m = t->src->next->Value();
