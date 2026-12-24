@@ -1,7 +1,38 @@
+// build: ltcg
 // Puts the promoted scalars into an instruction of the loop: SymWalkTuples calls this for each of its symbols.
 #include "statements_b163.h"
 
-bool VECT_IsAddressInstruction(Tuple *);
+// Three bodies from vect/address.cpp and tuple/findsrcsym.cpp: the caller keeps values in edx over these calls.
+__declspec(noinline) bool VECT_IsMemoryOperation(Tuple *t)
+{
+    if (t->opcode == 0x512)
+        return true;
+    if (t->opcode == 0x510 && t->dst->kind == 6)
+        return true;
+    return false;
+}
+
+__declspec(noinline) bool VECT_IsAddressInstruction(Tuple *t)
+{
+    if (VECT_IsMemoryOperation(t))
+        return false;
+    if (t->field_14)
+        return true;
+    return false;
+}
+
+__declspec(noinline) Tuple *Tuple::FindSrcSym(Tuple *t, tagSYM *sym)
+{
+    Tuple *leaf;
+    for (leaf = t->src; leaf; leaf = leaf->next)
+        if ((1 << leaf->kind) & 6) {
+            tagSYM *s = leaf->sym;
+            if (s == sym || (s->base == sym->base && (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+                break;
+        }
+    return leaf;
+}
+
 bool VECT_CgMdUseSetIntrinsic(Tuple *, Tuple *);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 
@@ -51,10 +82,16 @@ public:
 typedef std::pair<Tuple *, Tuple *> TuplePair;
 typedef std::_Tree<std::_Tmap_traits<int, TuplePair, std::less<int>, UTCPoolAllocator<33, std::pair<int, TuplePair> >, false> > PromoteMap;
 
-extern __declspec(thread) PromoteMap *tls_f5c4;
-extern __declspec(thread) PromoteMap *tls_f5c8;
-extern __declspec(thread) PromoteMap *tls_f5cc;
-extern __declspec(thread) tagBV *tls_f5d0;
+// The link of this file gives the thread-local names it does not define their places in alphabetical order, so this one
+// comes second, at 0x10.
+struct ThreadBlock {
+    char field_10[0xf5c4 - 0x10];
+    PromoteMap *bySymbol;
+    PromoteMap *byVersion;
+    PromoteMap *forSet;
+    tagBV *promoted;               // 0xf5d0
+};
+extern __declspec(thread) ThreadBlock AllThreadData;
 
 // @ 0x10174e50 open
 void __fastcall sub_10174e50(tagSYMWALKDATA *data)
@@ -65,13 +102,13 @@ void __fastcall sub_10174e50(tagSYMWALKDATA *data)
     if (data->isDst || !(def = leaf->prev) || VECT_IsAddressInstruction(instr))
         return;
     int ssa = (unsigned)def->field_14 >> 2;
-    if (SbvTestBit(tls_f5d0, ssa)) {
-        PromoteMap::iterator it = VECT_CgMdUseSetIntrinsic(instr, leaf) ? tls_f5cc->find(ssa) : tls_f5c8->find(ssa);
+    if (SbvTestBit(AllThreadData.promoted, ssa)) {
+        PromoteMap::iterator it = VECT_CgMdUseSetIntrinsic(instr, leaf) ? AllThreadData.forSet->find(ssa) : AllThreadData.byVersion->find(ssa);
         Tuple::ReplaceSrc(instr, leaf, it->second.second);
     } else if ((1 << leaf->kind) & 6) {
         tagSYM *sym = leaf->sym;
         if (sym->def && Tuple::FindSrcSym(instr, sym)) {
-            PromoteMap *map = tls_f5c4;
+            PromoteMap *map = AllThreadData.bySymbol;
             PromoteMap::iterator it = map->find(sym->number);
             if (it != map->end()) {
                 TuplePair value = it->second;
