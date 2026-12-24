@@ -74,110 +74,114 @@ tagSYMLIST *__fastcall StkGetOverlayedSyms(tagSYM *sym);
 void __fastcall LoFinalOptimizeRet(Tuple *t);
 int __fastcall FgFixInvertedBranches(Tuple *t);
 
+// The barrier makes the kind be read before the value, as the original does.
+static __forceinline unsigned char KindOf(const Tuple *t)
+{
+    unsigned char k = t->kind;
+    _ReadWriteBarrier();
+    return k;
+}
+
+
+// The constant of an immediate operand. The original reads both halves and stores the upper one,
+// which nothing uses: hence the volatile read here and the barrier where it is called.
+static __forceinline __int64 ValueOf(Tuple *t) { return *(volatile __int64 *)&t->field_28; }
+
+static __forceinline unsigned IsMarked(tagSYM *s)
+{
+    unsigned marked = s->field_47 & 1;
+    __assume(marked <= 1);
+    return marked;
+}
+
+// The frame register is set.
+static __forceinline bool SetsFrameRegister(Tuple *t, tagFUNC *func)
+{
+    Tuple *dst = t->dst;
+    return dst->kind == 1 && dst->reg == func->field_7c;
+}
+
 // Count how many prolog bytes can be saved by folding register saves into pushes.
-// @ 0x100b2560 open 84% layout: profiled loop rotation and block placement; the shared list-add tail is duplicated
+// @ 0x100b2560 forced 0,1,2,5,9,10,11,12,20,21,22,23,26,27,31,32,33,34,35,36,37,38,39,40,44,45,8,46,47,50,51,52,28,29,30,6,13,14,15,16,17,18,19,42,41,24,25,43,3,4~,48,49/7; reg _d$1 ecx; reg _dst$1 ecx; speed off; corder _pass$1 < _savings$1 < _func$1 < _list$1; counts entry=1000 fill @0=0 bi@113.0=0:0:0
 int __fastcall MdmCountPrologSavings(tagFUNC *func, Tuple **list, int flags, int *out1, Tuple **out2,
                                      unsigned long reg)
 {
     int savings = -3;
-    int offset = 0;
-    int pass = 0;
     int count = 0;
+    int offset = 0;
     Tuple *end = 0;
+    int pass;
     long out;
 
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
         if (t->kind == 0xe)
             break;
-        if (t->kind == 0x1a) {
-            if (t->src)
-                break;
-            if (((tagSYM *)t->field_2c)->field_47 & 1)
-                break;
-        }
+        if (t->kind == 0x1a && (t->src || IsMarked((tagSYM *)t->field_2c)))
+            break;
         unsigned op = t->opcode;
         if (op == 0x595) {
-            if (func->field_e4 & 0x1000) {
-                if (!end)
-                    break;
-                continue;
-            }
+            if ((func->field_e4 & 0x1000) && !end)
+                break;
             continue;
         }
-        if (!(t->flags & 1))
-            continue;
-        if (op == 0x577)
+        if (!(t->flags & 1) || op == 0x577)
             continue;
         if (Tuple::FindSrcRegInterf(t, (tagSYM *)(tls_113f4 + reg * 0x64)))
             break;
 
+        bool moves = false;          // the instruction moves the stack pointer
         if (op == 0x29e) {
             Tuple *d = t->dst;
             if (d->kind == 1) {
-                tagSYM *s = (tagSYM *)d->field_28;
+                tagSYM *s = d->reg;
                 if (s && s->field_8 == 1 && s->field_20 == 5) {
                     if (end)
                         return 0;
-                    Tuple *s2 = t->src->next;
-                    if (s2->kind != 7)
+                    Tuple *src = t->src;
+                    if (KindOf(src->next) != 7)
                         return 0;
-                    offset += s2->field_28;
-                    pass = s2->field_2c;
+                    __int64 amount = ValueOf(src->next);
+                    offset += (int)amount;
                     end = t;
-                    list[count++] = t;
-                    if (count == 0x80)
-                        break;
-                    if (Tuple::FindDstRegInterf(t, (tagSYM *)(tls_113f4 + reg * 0x64)))
-                        break;
-                    continue;
+                    _ReadWriteBarrier();
+                    moves = true;
                 }
             }
         } else if (op == 0x81 || op == 0x1fd || op == 0x1fe) {
             offset += 8;
+            moves = true;
+        } else if (op == 0x114 && SetsFrameRegister(t, func)) {
+            // Nothing to save here.
+        } else {
+            Tuple *leaf = t->dst;
+            for (Tuple *d = leaf; d; d = d->next)
+                if (d->kind == 1 && d->reg->field_20 == 5)
+                    break;
+            pass = 0;
+            for (;;) {
+                if (!leaf) {
+                    if (pass++)
+                        break;
+                    leaf = t->src;
+                    if (!leaf)
+                        break;
+                }
+                int r = MdmWillSavePrologBytes(func, t, leaf, reg, offset, &out);
+                if (r > 0) {
+                    savings += r;
+                    list[count++] = t;
+                    break;
+                }
+                leaf = leaf->next;
+            }
+            if (count == 0x80)
+                break;
+        }
+        if (moves) {
             list[count++] = t;
             if (count == 0x80)
                 break;
-            if (Tuple::FindDstRegInterf(t, (tagSYM *)(tls_113f4 + reg * 0x64)))
-                break;
-            continue;
-        } else if (op == 0x114) {
-            Tuple *d = t->dst;
-            if (d->kind == 1 && (tagSYM *)d->field_28 == func->field_7c) {
-                if (Tuple::FindDstRegInterf(t, (tagSYM *)(tls_113f4 + reg * 0x64)))
-                    break;
-                continue;
-            }
         }
-
-        Tuple *d = t->dst;
-        while (d) {
-            if (d->kind == 1) {
-                tagSYM *s = (tagSYM *)d->field_28;
-                if (s->field_20 == 5)
-                    break;
-            }
-            d = d->next;
-        }
-        pass = 0;
-        Tuple *leaf = t->dst;
-        for (;;) {
-            if (!leaf) {
-                if (pass++)
-                    break;
-                leaf = t->src;
-                if (!leaf)
-                    break;
-            }
-            int r = MdmWillSavePrologBytes(func, t, leaf, reg, offset, &out);
-            if (r > 0) {
-                savings += r;
-                list[count++] = t;
-                break;
-            }
-            leaf = leaf->next;
-        }
-        if (count == 0x80)
-            break;
         if (Tuple::FindDstRegInterf(t, (tagSYM *)(tls_113f4 + reg * 0x64)))
             break;
     }
@@ -195,13 +199,6 @@ struct ArgTuple {
     char field_8[0x1c];
     tagSYM *sym;                     // +24
 };
-
-static __forceinline unsigned char KindOf(const Tuple *t)
-{
-    unsigned char k = t->kind;
-    _ReadWriteBarrier();
-    return k;
-}
 
 // The branches whose condition can be turned round.
 static __forceinline bool IsConditional(unsigned op)
