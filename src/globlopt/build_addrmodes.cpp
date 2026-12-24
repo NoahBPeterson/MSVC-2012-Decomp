@@ -1,3 +1,4 @@
+// build: ltcg
 // Turning the uses of a loop's induction variables into address modes and folded comparisons.
 // First pass: each candidate's uses are rewritten; second pass: the instructions put on the scratch
 // list have their memory operands rebuilt.
@@ -10,6 +11,11 @@ enum tagMEMPOOL { MEMPOOL_0 = 0 };
 enum TyBaseType { TY_PTR = 1 };
 enum TyFEAlign { TY_ALIGN_0 = 0 };
 
+#include "accessors.h"
+
+CHECKED_READ(src)
+CHECKED_READ(def)
+
 class TupleType {
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 public:
@@ -20,18 +26,19 @@ public:
     {
         Init(base, size, align);
     }
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
 
 class Tuple {
 public:
     void *vtable;               // 0x00
     Tuple *next;                // 0x04
-    int opcode;                 // 0x08
+    unsigned long opcode;       // 0x08
     unsigned char kind;         // 0x0c
     unsigned char flags;        // 0x0d
     unsigned char field_e;      // 0x0e
-    unsigned char condition;    // 0x0f
+    unsigned char condition : 5;    // 0x0f
+    unsigned char field_f : 3;
     TupleType type;             // 0x10
     int field_14;               // 0x14
     Tuple *prev;                // 0x18
@@ -119,13 +126,18 @@ struct tagLOOP {
     tagBLOCK *preheader;        // 0x10
 };
 
-extern __declspec(thread) int tls_ddc0;
-extern __declspec(thread) int tls_ddc4;
-extern __declspec(thread) int tls_ddc8;
-extern __declspec(thread) int tls_ddcc;
-extern __declspec(thread) int tls_ddd0;
-extern __declspec(thread) int tls_ddd4;
-extern __declspec(thread) tagBV *tls_de1c;
+struct ThreadState {
+    char field_0[0xddc0];
+    tagGOPTLIST *candidates;    // 0xddc0
+    tagGOPTLIST *scratch;       // 0xddc4
+    tagGOPTLIST *deleted;       // 0xddc8
+    int field_ddcc;
+    int field_ddd0;
+    int field_ddd4;
+    char field_ddd8[0xde1c - 0xddd8];
+    tagBV *field_de1c;
+};
+__declspec(thread) ThreadState tls_0;                // the thread's block
 
 void __fastcall LoptCalcClear();
 tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind);
@@ -159,7 +171,58 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
                                         unsigned char c, unsigned char d);
 unsigned long __fastcall MapOpcode(unsigned long op);
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
-void __fastcall assert(const unsigned short *file, int line);
+__declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
+
+// The five functions below are called, not inlined. Their bodies are here because the compiler then knows which registers
+// a call leaves alone, as it did for the original.
+__declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
+{
+    bits = (bits ^ size) & 0xfff ^ bits;
+    bits = (base & 0x1f) << 12 | bits & 0xfffe0fff;
+    bits &= 0x1ffff;
+}
+
+__declspec(noinline) unsigned char Tuple::get_kind()
+{
+    return kind;
+}
+
+__declspec(noinline) TupleType &Tuple::get_tupleType()
+{
+    return type;
+}
+
+// As in loptscratchclear_1015bbb0_ltcg.cpp.
+__declspec(noinline) void Tuple::Remove(Tuple *t, int)
+{
+    t->prev->next = t->next;
+    t->next->prev = t->prev;
+    Free(t);
+}
+
+// As in canoniv.cpp.
+__declspec(noinline) int LoptGetCanonIV(tagLOOP *, tagSYM *sym, Tuple **iv, Tuple **step, Tuple **base)
+{
+    IVDef *def = sym->ivDef;
+    if (def->opcode == 0x539 || def->opcode == 0x53a) {
+        Tuple *scaled = def->operand;
+        if (!LoptIsInductionVariable(scaled))
+            return 0;
+        *base = scaled->next;
+        IVDef *inner = scaled->sym->ivDef;
+        if (!inner)
+            return 0;
+        Tuple *canon = inner->operand;
+        if (canon->sym->ivDef)
+            return 0;
+        if (inner->opcode != 0x53b)
+            return 0;
+        *iv = canon;
+        *step = canon->next;
+        return 1;
+    }
+    return 0;
+}
 
 // Replace the induction variables in a memory operand by one address-mode expression.
 __forceinline void RewriteMemOperand(Tuple *instr, Tuple *mem)
@@ -180,18 +243,19 @@ __forceinline void RewriteMemOperand(Tuple *instr, Tuple *mem)
     }
 }
 
-// @ 0x10161000 open 94% layout: the profile order (the canonical-IV checks in line, the live-in test and the cold blocks out of line); also a frame of 0x54 for 0x4c, registers, two LoptAddScratch tails that ours merges, and the arguments ltcg drops (Remove's second, LoptGetCanonIV's loop)
+// @ 0x10161000 forced lines docs/forced/10161000.txt
 void __fastcall LoptBuildAddressModes(tagLOOP *loop)
 {
-    tls_ddc0 = 0;
-    tls_ddc4 = 0;
-    tls_ddc8 = 0;
-    tls_ddcc = 0;
-    tls_ddd0 = -1;
-    tls_ddd4 = -1;
+    tls_0.candidates = 0;
+    tls_0.scratch = 0;
+    tls_0.deleted = 0;
+    tls_0.field_ddcc = 0;
+    tls_0.field_ddd0 = -1;
+    tls_0.field_ddd4 = -1;
     LoptCalcClear();
     LoptFindCandidates(loop, 6);
 
+    Tuple *found;
     unsigned char reinited = 0;
     Tuple *cand;
     while ((cand = LoptGetCandidate()) != 0) {
@@ -216,8 +280,8 @@ void __fastcall LoptBuildAddressModes(tagLOOP *loop)
             if (scale != 1 && scale != 2 && scale != 4 && scale != 8)
                 continue;
             base = LoptCalcRegionConstantValue(base, loop);
-            if (base->kind != 3 && base->kind != 7 && IsSymLeaf(base) && base->sym->def) {
-                Tuple *add = base->sym->def;
+            if (base->kind != 3 && base->kind != 7 && IsSymLeaf(base) && Read_def(base->sym)) {
+                Tuple *add = Read_def(base->sym);
                 if (add->opcode != 0x52c)
                     continue;
                 Tuple *a = add->src;
@@ -234,83 +298,83 @@ void __fastcall LoptBuildAddressModes(tagLOOP *loop)
         unsigned char ok = 1;
         for (tagGOPTLIST *node = sym->uses; node && ok; node = node->next) {
             Tuple *use = node->item;
-            if (use->cseState == 4)
-                continue;
-            if (use->opcode == 0x510 || use->opcode == 0x50d) {
-                Tuple *src = use->src;
-                if (IsSymLeaf(src) && src->sym == sym) {
-                    if (addUse || (ivSym->flags3a & 1)) {
-                        ok = 0;
-                    } else {
-                        Tuple *d = use->dst;
-                        if (IsMemOperand(d) && d->dst && d->dst->sym == sym)
+            if (use->cseState != 4) {
+                if (use->opcode == 0x510 || use->opcode == 0x50d) {
+                    Tuple *src = use->src;
+                    if (IsSymLeaf(src) && src->sym == sym) {
+                        if (addUse || (ivSym->flags3a & 1)) {
                             ok = 0;
-                    }
-                    addUse = use;
-                    continue;
-                }
-            }
-            if (use->opcode == 0x53d) {
-                Tuple *src = use->src;
-                if (LoptIsRegionConstant(src->next)) {
-                    Tuple *value = LoptCalcRegionConstantValue(src->next, loop);
-                    if (value->kind == 7 && rc->get_kind() == 7) {
-                        Tuple *branch = Tuple::FindUse(use, 0);
-                        unsigned char cc;
-                        if (branch->kind == 0x11)
-                            cc = branch->condition & 0x1f;
-                        else
-                            cc = branch->field_3c;
-                        if (LoptCompareFoldable(use, value, rc, op, cc))
-                            continue;
-                    }
-                    if (op == 0x52c && value->kind == 3 && rc->get_kind() == 3
-                        && value->sym->field_c == rc->sym->field_c)
+                        } else {
+                            Tuple *d = use->dst;
+                            if (IsMemOperand(d) && d->dst && d->dst->sym == sym)
+                                ok = 0;
+                        }
+                        addUse = use;
                         continue;
-                }
-                if (IsSymLeaf(src) && src->sym == sym) {
-                    if (reinited && cmpUse) {
-                        LoptRewriteUnfoldableCmp(use, candDst, node);
-                    } else {
-                        if (cmpUse || (ivSym->flags3a & 1))
-                            ok = 0;
-                        cmpUse = use;
-                    }
-                    continue;
-                }
-            }
-            if (use->type.BaseType() == 6 || use->type.BaseType() == 7) {
-                ok = 0;
-                break;
-            }
-            LoptRewriteAddAsLEA(use, sym);
-            for (Tuple *leaf = use->src; leaf; leaf = leaf->next) {
-                if (IsSymLeaf(leaf) && leaf->sym == sym) {
-                    if (leaf->operandFlags & 0x80) {
-                        Tuple *found;
-                        ok = LoptFoldIntoAddressMode(use, Tuple::FindMemRef(use, leaf, &found), leaf, op, iv, rc, 0)
-                                 ? ok : 0;
-                    } else {
-                        ok = 0;
                     }
                 }
-            }
-        }
-
-        // a comparison that could not be folded is only kept if it directly follows the add
-        if (cmpUse) {
-            if (!addUse || cmpUse->prev != addUse || Tuple::CmpLeafs(addUse->src, cmpUse->src)) {
-                if (!reinited) {
-                    ok = 0;
-                } else {
-                    for (tagGOPTLIST *node = sym->uses; node; node = node->next) {
-                        if (node->item == cmpUse) {
-                            LoptRewriteUnfoldableCmp(cmpUse, candDst, node);
-                            cmpUse = 0;
-                            break;
+                int done = 0;       // the comparison folds, or has been rewritten: nothing else to do with this use
+                if (use->opcode == 0x53d) {
+                    Tuple *src = use->src;
+                    if (LoptIsRegionConstant(src->next)) {
+                        Tuple *value = LoptCalcRegionConstantValue(src->next, loop);
+                        if (value->kind == 7 && rc->get_kind() == 7) {
+                            Tuple *branch = Tuple::FindUse(use, 0);
+                            if (LoptCompareFoldable(use, value, rc, op, branch->kind == 0x11 ? branch->condition : branch->field_3c))
+                                done = 1;
+                        }
+                        if (!done && op == 0x52c && value->kind == 3 && rc->get_kind() == 3
+                            && value->sym->field_c == rc->sym->field_c)
+                            done = 1;
+                    }
+                    if (!done && IsSymLeaf(src) && src->sym == sym) {
+                        if (reinited && cmpUse) {
+                            LoptRewriteUnfoldableCmp(use, candDst, node);
+                            done = 1;
+                        } else {
+                            if (cmpUse || (ivSym->flags3a & 1))
+                                ok = 0;
+                            cmpUse = use;
+                            continue;
                         }
                     }
                 }
+                if (!done) {
+                    if (use->type.BaseType() == 6 || use->type.BaseType() == 7) {
+                        ok = 0;
+                        break;
+                    }
+                    LoptRewriteAddAsLEA(use, sym);
+                    for (Tuple *leaf = use->src; leaf; leaf = leaf->next) {
+                        if (IsSymLeaf(leaf) && leaf->sym == sym) {
+                            if (leaf->operandFlags & 0x80) {
+                                Tuple *memRef = Tuple::FindMemRef(use, leaf, &found);
+                                const unsigned char keep = LoptFoldIntoAddressMode(use, memRef, leaf, op, iv, rc, 0) ? 0xff : 0;
+                                ok &= keep;
+                            } else {
+                                ok = 0;
+                            }
+                        }
+                    }
+                }
+            }
+            // No jump names this label. The compiler keeps the place where the arms of the loop meet as a block of its own
+            // because of it, and the original has that block (addUse stays in one register up to there).
+            next_use: ;
+        }
+
+        // a comparison that could not be folded is only kept if it directly follows the add
+        if (cmpUse && (!addUse || cmpUse->prev != addUse || Tuple::CmpLeafs(addUse->src, cmpUse->src))) {
+            if (reinited) {
+                for (tagGOPTLIST *node = sym->uses; node; node = node->next) {
+                    if (node->item == cmpUse) {
+                        LoptRewriteUnfoldableCmp(cmpUse, candDst, node);
+                        cmpUse = 0;
+                        break;
+                    }
+                }
+            } else {
+                ok = 0;
             }
         }
 
@@ -339,13 +403,7 @@ void __fastcall LoptBuildAddressModes(tagLOOP *loop)
             }
             if (use->opcode == 0x53d) {
                 Tuple *src = use->src;
-                if (cmpUse == use) {
-                    Tuple::ReplaceSrc(use, src, addUse->dst);
-                    Tuple *sum = addUse->dst;
-                    if (LoptIsInductionVariable(sum))
-                        sum->sym->uses = GoptListPush(sum->sym->uses, use);
-                    LoptAddScratch(use);
-                } else {
+                if (cmpUse != use) {
                     Tuple *value = LoptCalcRegionConstantValue(src->next, loop);
                     Tuple *newIv = iv;
                     if (IsPointerType(use->type) != IsPointerType(iv->get_tupleType())) {
@@ -354,13 +412,20 @@ void __fastcall LoptBuildAddressModes(tagLOOP *loop)
                                                 (unsigned short)(iv->type.bits & 0xfff), TY_ALIGN_0);
                     }
                     LoptCompareFold(use, value, rc, op, newIv);
+                } else {
+                    Tuple::ReplaceSrc(use, src, addUse->dst);
+                    Tuple *sum = addUse->dst;
+                    if (LoptIsInductionVariable(sum)) {
+                        tagSYM *sumSym = sum->sym;
+                        sumSym->uses = GoptListPush(sumSym->uses, use);
+                    }
+                    LoptAddScratch(use);
                 }
                 continue;
             }
             for (Tuple *leaf = use->src, *next; leaf; leaf = next) {
                 next = leaf->next;
                 if (IsSymLeaf(leaf) && leaf->sym == sym) {
-                    Tuple *found;
                     LoptFoldIntoAddressMode(use, Tuple::FindMemRef(use, leaf, &found), leaf, op, iv, rc, 1);
                     LoptAddScratch(use);
                 }
@@ -369,23 +434,26 @@ void __fastcall LoptBuildAddressModes(tagLOOP *loop)
 
         // drop the candidate when the preheader does not read it
         {
-            tagBLOCK *block = loop->preheader;
-            Tuple *last = block->last;
             unsigned char unused = 1;
-            for (Tuple *t = block->first->next; t != last && unused; t = t->next) {
+            tagBLOCK *block = loop->preheader;
+            Tuple *t = block->first->next;
+            Tuple *last = block->last;
+            for (; t != last; t = t->next) {
                 for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
                     if (LoptIsInductionVariable(leaf) && leaf->sym == cand->dst->sym) {
                         unused = 0;
                         break;
                     }
                 }
+                if (!unused)
+                    break;
             }
             if (unused)
                 SduRemoveNoEffect(cand, 1);
         }
 
         if (rc->kind == 2 && rc->sym
-            && ((rc->sym->flags3a & 2) || SbvTestBit(tls_de1c, rc->sym->number)))
+            && ((rc->sym->flags3a & 2) || SbvTestBit(tls_0.field_de1c, rc->sym->number)))
             LoptReInitRC(rc, loop);
 
         if (canReinit) {

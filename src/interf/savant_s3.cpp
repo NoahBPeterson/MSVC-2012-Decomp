@@ -454,102 +454,165 @@ void ItfCSERewriteInterf();
 unsigned char ItfIndirPasIsPtr(unsigned pas);
 unsigned char ItfIndirPasIsFP(unsigned pas);
 
-// @ 0x100a42e0 open 67% regalloc: sparse-set and value-table accesses spill differently, and the switch is a compare tree here where the original has a jump table
+CHECKED_READ(values)
+CHECKED_READ(nextValue)
+CHECKED_READ(freeList)
+CHECKED_READ(next)
+CHECKED_READ(kind)
+
+static __forceinline unsigned char KindOf(CTuple *t)
+{
+    unsigned char kind = Read_kind(t);
+    __assume(kind < 0x20);
+    return kind;
+}
+
+// The value number of a two-operand tuple, a new one when no earlier tuple computes the same.
+static __forceinline unsigned GetBinaryVal(int opcode, unsigned left, unsigned right)
+{
+    for (unsigned n = 1; n < Read_nextValue(&tls_0); n++) {
+        if (Read_values(&tls_0)[n].kind == 3 && opcode == Read_values(&tls_0)[n].opcode) {
+            if (left == Read_values(&tls_0)[n].field_8 && right == Read_values(&tls_0)[n].field_c)
+                return n;
+            if (Tuple::IsOpcodeCommutative(opcode) && left == Read_values(&tls_0)[n].field_c &&
+                right == Read_values(&tls_0)[n].field_8)
+                return n;
+        }
+    }
+    unsigned n = ItfCSEGetNextValNum();
+    if (n) {
+        Read_values(&tls_0)[n].kind = 3;
+        Read_values(&tls_0)[n].opcode = opcode;
+        Read_values(&tls_0)[n].field_8 = left;
+        Read_values(&tls_0)[n].field_c = right;
+    }
+    return n;
+}
+
+static __forceinline unsigned GetUnaryVal(int opcode, unsigned operand)
+{
+    for (unsigned n = 1; n < Read_nextValue(&tls_0); n++) {
+        if (Read_values(&tls_0)[n].kind == 3 && opcode == Read_values(&tls_0)[n].opcode &&
+            operand == Read_values(&tls_0)[n].field_8 && Read_values(&tls_0)[n].field_c == 0)
+            return n;
+    }
+    unsigned n = ItfCSEGetNextValNum();
+    if (n) {
+        Read_values(&tls_0)[n].kind = 3;
+        Read_values(&tls_0)[n].opcode = opcode;
+        Read_values(&tls_0)[n].field_8 = operand;
+        Read_values(&tls_0)[n].field_c = 0;
+    }
+    return n;
+}
+
+// Gives sym its value and puts it on the list of symbols that have one.
+static __forceinline void SetSymValue(tagSYM *sym, unsigned value)
+{
+    if (!sym->value) {
+        ItfSymNode *node;
+        if (Read_freeList(&tls_0)) {
+            node = Read_freeList(&tls_0);
+            tls_0.freeList = node->next;
+        } else {
+            node = (ItfSymNode *)getmem(8, sizeof(ItfSymNode));
+        }
+        if (!tls_0.tail)
+            tls_0.tail = node;
+        node->sym = sym;
+        node->next = tls_0.head;
+        tls_0.head = node;
+    }
+    sym->value = value;
+}
+
+static __forceinline unsigned IsSymbolKind(unsigned char kind)
+{
+    unsigned bit = 1u << kind;
+    bit &= 6;
+    return bit;
+}
+
+static __forceinline void ClearDestInfo(CTuple *dst)
+{
+    tagSYM *sym = 0;
+    Tuple *indir = 0;
+    unsigned mode = 0;
+    if (IsSymbolKind(Read_kind(dst))) {
+        sym = dst->sym;
+        if (sym->field_b & 0x20)
+            mode = 1;
+        else if ((sym->field_0 & 0x1f000) == 0x5000)
+            mode = 2;
+    } else if (dst->kind == 6) {
+        indir = (Tuple *)dst;
+        unsigned pas = dst->field_28;
+        if (ItfIndirPasIsPtr(pas))
+            mode = 1;
+        else if (ItfIndirPasIsFP(pas))
+            mode = 2;
+    }
+    ItfCSEClearInfo(sym, indir, mode);
+}
+
+static __forceinline void ClearSymValues()
+{
+    for (ItfSymNode *p = tls_0.head; p; p = p->next)
+        p->sym->value = 0;
+    if (tls_0.head) {
+        tls_0.tail->next = tls_0.freeList;
+        tls_0.freeList = tls_0.head;
+        tls_0.head = 0;
+        tls_0.tail = 0;
+    }
+    tls_0.nextValue = 1;
+}
+
+#pragma optimize("t", on)
+// @ 0x100a42e0 open 84% regalloc: the original keeps the table offset in edx over the call of IsOpcodeCommutative, which leaves edx alone: it wants a ltcg file with that body; layout: the profile repeats the call of ItfCSEClearInfo in each branch
 void __fastcall ItfCSERefineInfo(tagFUNC *func)
 {
-    TlsState *st = (TlsState *)*(char **)(__readfsdword(0x2c) + tls_index * 4);
-    if (st->mergeAliases)
+    if (tls_0.mergeAliases)
         return;
-    st->values = (LeafValue *)getmem(8, 0x1000);
-    st->refs = (CseRef **)getmem(8, 0x1000);
-    st->refCount = 0;
-    st->head = 0;
-    st->tail = 0;
-    st->freeList = 0;
-    st->nextValue = 1;
-    for (SymChunk *chunk = st->syms->head; chunk; chunk = chunk->next)
+    tls_0.values = (LeafValue *)getmem(8, 0x1000);
+    tls_0.refs = (CseRef **)getmem(8, 0x1000);
+    tls_0.refCount = 0;
+    tls_0.head = 0;
+    tls_0.tail = 0;
+    tls_0.freeList = 0;
+    tls_0.nextValue = 1;
+    Tuple *first = 0;
+    for (SymChunk *chunk = tls_0.syms->head; chunk; chunk = chunk->next)
         for (tagSYM *e = chunk->symbols; e < chunk->end; e++)
             if (e->kind != 0x10)
                 e->value = 0;
 
-    Tuple *first = 0;
     for (CTuple *t = (CTuple *)(*func->blocks)->first; t; t = t->next) {
-        unsigned flag = 1;
+        int ends = 1;
         if (!first)
             first = (Tuple *)t;
         if (t->flags & 1) {
-            CTuple *src = t->src;
-            if (src && (!src->next || src->next->kind == 0xb)) {
+            CTuple *dst = t->src;
+            if (dst && (!Read_next(dst) || KindOf(Read_next(dst)) == 0xb)) {
                 unsigned value = 0;
                 switch (t->opcode) {
                 case 0x52c: case 0x52d: case 0x52e: case 0x52f:
                 case 0x530: case 0x531: case 0x532: case 0x533:
                 case 0x534: case 0x535: case 0x536: case 0x537:
                 case 0x53d: {
-                    unsigned left = ItfCSEGetLeafVal((Tuple *)t->field_30);
-                    if (!left)
-                        break;
-                    unsigned right = ItfCSEGetLeafVal((Tuple *)t->field_30->next);
-                    if (!right) {
-                        value = left;
-                        break;
+                    value = ItfCSEGetLeafVal((Tuple *)t->field_30);
+                    if (value) {
+                        unsigned right = ItfCSEGetLeafVal((Tuple *)t->field_30->next);
+                        if (right)
+                            value = GetBinaryVal(t->opcode, value, right);
                     }
-                    unsigned opcode = t->opcode;
-                    unsigned n = 1;
-                    for (; n < st->nextValue; n++) {
-                        LeafValue *e = &st->values[n];
-                        if (e->kind != 3)
-                            continue;
-                        if (e->opcode != opcode)
-                            continue;
-                        if (e->field_8 == left && e->field_c == right)
-                            break;
-                        if (Tuple::IsOpcodeCommutative(opcode) &&
-                            e->field_c == left && e->field_8 == right)
-                            break;
-                    }
-                    if (n >= st->nextValue) {
-                        n = ItfCSEGetNextValNum();
-                        if (!n)
-                            break;
-                        LeafValue *e = &st->values[n];
-                        e->kind = 3;
-                        e->opcode = opcode;
-                        e->field_8 = left;
-                        e->field_c = right;
-                    }
-                    value = n;
                     break;
                 }
                 case 0x50d: case 0x512: case 0x513: case 0x514:
                 case 0x515: case 0x516: case 0x517: {
-                    unsigned v = ItfCSEGetLeafVal((Tuple *)t->field_30);
-                    if (!v)
-                        break;
-                    unsigned opcode = t->opcode;
-                    unsigned n = 1;
-                    for (; n < st->nextValue; n++) {
-                        LeafValue *e = &st->values[n];
-                        if (e->kind != 3)
-                            continue;
-                        if (e->opcode != opcode)
-                            continue;
-                        if (e->field_8 != v)
-                            continue;
-                        if (e->field_c == 0)
-                            break;
-                    }
-                    if (n >= st->nextValue) {
-                        n = ItfCSEGetNextValNum();
-                        if (!n)
-                            break;
-                        LeafValue *e = &st->values[n];
-                        e->kind = 3;
-                        e->opcode = opcode;
-                        e->field_8 = v;
-                        e->field_c = 0;
-                    }
-                    value = n;
+                    unsigned operand = ItfCSEGetLeafVal((Tuple *)t->field_30);
+                    if (operand)
+                        value = GetUnaryVal(t->opcode, operand);
                     break;
                 }
                 case 0x510:
@@ -557,58 +620,20 @@ void __fastcall ItfCSERefineInfo(tagFUNC *func)
                     break;
                 }
                 if (value) {
-                    flag = 0;
-                    if ((1u << src->kind) & 6) {
-                        tagSYM *sym = src->sym;
-                        if (sym->kind == 3) {
-                            if (!sym->pasBv) {
-                                ItfSymNode *node = st->freeList;
-                                if (node)
-                                    st->freeList = node->next;
-                                else
-                                    node = (ItfSymNode *)getmem(8, sizeof(ItfSymNode));
-                                if (!st->tail)
-                                    st->tail = node;
-                                node->sym = sym;
-                                node->next = st->head;
-                                st->head = node;
-                            }
-                            sym->value = value;
-                        } else if (sym->field_b & 0x20) {
-                            ItfCSEClearInfo(sym, 0, 1);
-                        } else if ((sym->field_0 & 0x1f000) == 0x5000) {
-                            ItfCSEClearInfo(sym, 0, 2);
-                        } else {
-                            ItfCSEClearInfo(sym, 0, 0);
-                        }
-                    } else if (src->kind == 6) {
-                        unsigned pas = src->field_28;
-                        if (ItfIndirPasIsPtr(pas)) {
-                            ItfCSEClearInfo(0, (Tuple *)src, 1);
-                        } else if (ItfIndirPasIsFP(pas)) {
-                            ItfCSEClearInfo(0, (Tuple *)src, 2);
-                        } else {
-                            ItfCSEClearInfo(0, (Tuple *)src, 0);
-                        }
-                    } else {
-                        ItfCSEClearInfo(0, 0, 0);
-                    }
+                    ends = 0;
+                    if (IsSymbolKind(dst->kind) && dst->sym->kind == 3)
+                        SetSymValue(dst->sym, value);
+                    else
+                        ClearDestInfo(dst);
                 }
             }
         }
-        if ((t->next && t->next->kind == 0xe) || flag) {
+        if ((Read_next(t) && KindOf(Read_next(t)) == 0xe) || ends) {
             ItfCSERememberEqIndir(first, (Tuple *)t);
-            for (ItfSymNode *p = st->head; p; p = p->next)
-                p->sym->value = 0;
-            if (st->head) {
-                st->tail->next = st->freeList;
-                st->freeList = st->head;
-                st->head = 0;
-                st->tail = 0;
-            }
-            st->nextValue = 1;
+            ClearSymValues();
             first = 0;
         }
     }
     ItfCSERewriteInterf();
 }
+#pragma optimize("", on)

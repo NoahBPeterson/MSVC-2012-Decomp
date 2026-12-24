@@ -1,37 +1,5 @@
 // build: /GS
-// OpenMP lowering. Functions whose source is still being worked out are kept here
-// as open stubs; each is named by its address until its signature is settled.
-
-
-// @ 0x101d7f10 open other: critical-section helper sequence not yet reproduced
-void sub_101d7f10() {}
-
-// @ 0x101da850 open other: OmpTransform dispatch loop not yet reproduced
-void sub_101da850() {}
-
-// @ 0x101d8bc0 open other: sections switch construction not yet reproduced
-void sub_101d8bc0() {}
-
-// @ 0x101d7cf0 open other: copyin expression rewrite not yet reproduced
-void sub_101d7cf0() {}
-
-// @ 0x101d8dd0 open other: single construct helper sequence not yet reproduced
-void sub_101d8dd0() {}
-
-// @ 0x101da4d0 open other: static schedule (no chunk size) expression tree not yet reproduced
-void sub_101da4d0() {}
-
-// @ 0x101d8710 open other: outline/parallel expression tree not yet reproduced
-void sub_101d8710() {}
-
-// @ 0x101da080 open other: static schedule (chunk size one) expression tree not yet reproduced
-void sub_101da080() {}
-
-// @ 0x101d81b0 open other: loop scheduling dispatch not yet reproduced
-void sub_101d81b0() {}
-
-// @ 0x101d90c0 open other: dynamic schedule expression tree not yet reproduced
-void sub_101d90c0() {}
+// OpenMP lowering: the static loop schedule and the helpers that build calls of the runtime.
 
 class TupleType {
 public:

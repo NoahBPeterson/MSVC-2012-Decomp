@@ -83,6 +83,6 @@ void __fastcall VECT_CgMdStoreNoncontiguous256(StoreFn store, Tuple *t, Tuple **
     store(high, bases + half.Size() / bases[0]->type.Size(), where);
 }
 
-// @ 0x102545b0 open 90% other: the whole body; with the dead arguments of TupleType::Init (3) and the three-operand MakeTmpIntrinsic (5) forced and the default TupleType constructor kept as a call the instructions are the original's, but the proof of that line does not pass yet
+// @ 0x102545b0 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@11P6IX11@Z1@Z dead=5; inline ??0TupleType@@QAE@XZ#1 no
 template void __fastcall VECT_CgMdStoreNoncontiguous256<void (__fastcall *)(Tuple *, Tuple **, Tuple *)>(
     void (__fastcall *)(Tuple *, Tuple **, Tuple *), Tuple *, Tuple **, Tuple *);

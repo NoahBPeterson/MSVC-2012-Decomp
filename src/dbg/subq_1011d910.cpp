@@ -22,13 +22,14 @@ struct tagMOD {
     unsigned flags;                 // 0x394
 };
 
-namespace CPPCollectionClasses {
-template<int N> class PooledMemoryAllocator;
 struct PooledMemoryAllocatorFreelist {
     void *field_0;                  // +0
     void *next;                     // +4
 };
 extern __declspec(thread) PooledMemoryAllocatorFreelist tls_690;
+
+namespace CPPCollectionClasses {
+template<int N> class PooledMemoryAllocator;
 template<int N>
 class PooledMemoryAllocator {
 public:
@@ -95,7 +96,7 @@ public:
 class V7DebugSSectionWriter {
 public:
     unsigned long AddSubsection(DebugSSubsection &);
-    unsigned long AppendWriterToDebugList(tagFUNC *);
+    unsigned AppendWriterToDebugList(tagFUNC *);
 };
 struct CV_Line_t { unsigned long offset, flags; };
 struct CV_Column_t { unsigned short start, end; };
@@ -105,11 +106,11 @@ class DebugSLines : public DebugSSubsection {
     unsigned lineCount, blockSize;
     Array<CV_Line_t, 256, PoolAlloc0> lines;
     Array<CV_Column_t, 256, PoolAlloc0> columns;
-    unsigned field_1170, field_1174, field_1178;
+    unsigned field_1170, field_1174, field_1178, field_117c;   // the last ones are only known by the size
 public:
     DebugSLines();
     ~DebugSLines();
-    void db_lines(V7DebugSSectionWriter *, tagFUNC *, int);
+    void db_lines(V7DebugSSectionWriter &, tagFUNC *, unsigned long);
 };
 }
 
@@ -119,8 +120,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> OptCodeDebugOn;
 extern AccessControlled<int, ValidateNoWorkerWrite> OptCodeDebugOff;
 
-extern "C" unsigned long __readfsdword(unsigned long);
-extern int tls_index;
+// The thread's state, laid out so that this file's own link gives the original's offsets.
 struct ThreadState {
     char field_0[0xdcf4];
     int field_dcf4;
@@ -129,12 +129,12 @@ struct ThreadState {
     char field_ec74[0x123f4 - 0xec74];
     int field_123f4;
 };
-#define TLS ((ThreadState *)((void **)__readfsdword(0x2c))[tls_index])
+__declspec(thread) ThreadState tls_0;
 
 extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *, int);
 template<int Pool, class T, class A> T *Allocate(A &&a);
 
-// @ 0x1011d910 open 84% layout: profile-moved blocks put the optimized-code branch in a cold piece; the 4-byte frame pad and the section writer spilled to the stack instead of ebx differ too
+// @ 0x1011d910 forced 0,26,1,12,15,19,21,22,23,24,25,2,16,17,18,13,14,20/3,4,5,6,7,8,9,10,11; frame align on; conv ?db_lines@DebugSLines@DebugInfoClasses@@QAEXAAVV7DebugSSectionWriter@2@PAUtagFUNC@@K@Z dead=3; conv @DbgGetDebugSSectionForSymbol@8 dead=1
 extern "C" void __fastcall DbgGenerateDebugInfoForFunc(tagFUNC *f)
 {
     PoolAlloc0::GetFreeListInstance((tagMEMPOOL)0)->field_0 = 0;
@@ -145,10 +145,9 @@ extern "C" void __fastcall DbgGenerateDebugInfoForFunc(tagFUNC *f)
     tagSYMBOL *section = DbgGetDebugSSectionForSymbol(e, 0);
     DebugInfoClasses::V7DebugSSectionWriter *w =
         Allocate<0, DebugInfoClasses::V7DebugSSectionWriter>(section);
-    ThreadState *tls = TLS;
     unsigned long off;
-    if (tls->field_dcf4 == 0 || OptCodeDebugOn.value == 0 || FWvmSafe.value != 0 ||
-        tls->field_ec70 != 0 || tls->field_123f4 != 0 || OptCodeDebugOff.value != 0) {
+    if (tls_0.field_dcf4 == 0 || OptCodeDebugOn.value == 0 || FWvmSafe.value != 0 ||
+        tls_0.field_ec70 != 0 || tls_0.field_123f4 != 0 || OptCodeDebugOff.value != 0) {
         DebugInfoClasses::DebugSSymbols syms;
         syms.db_entry(f, true);
         off = w->AddSubsection(syms);
@@ -161,8 +160,8 @@ extern "C" void __fastcall DbgGenerateDebugInfoForFunc(tagFUNC *f)
         e->framepos = 0;
     else if (e->framepos != 0)
         e->framepos += off;
-    __declspec(align(8)) DebugInfoClasses::DebugSLines lines;
-    lines.db_lines(w, f, 0);
+    DebugInfoClasses::DebugSLines lines;
+    lines.db_lines(*w, f, 0);
     off = w->AppendWriterToDebugList(f);
     if (e->framepos != 0)
         e->framepos += off;

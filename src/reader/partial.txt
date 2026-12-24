@@ -1,10 +1,4 @@
 # bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1008c590  -  38% partial: the hot path follows the 2005 source with the 2012 helpers, but the 367-byte cold shift/copy path (allshl, MakeTmpBinary 0x530, Copy/Free) is not reconstructed and the TUPSTACK list surgery is approximated 38%
-100a6be0  -  18% partial: top-of-stack dest, stack swap and the assign tail only; the TYC_BLOCK memcpy path and the callback paths are not reconstructed
-100a7dd0  -  23% partial: SSR class-4/1 paths, leaf push and the RdrExtract calls; the WVM mapping and the remaining reader paths are not reconstructed
-100bdf30  -  0% partial: only the signature is pinned; the pragma reading is not reproduced
-100bed50  -  22% partial: entry-tuple setup only; the parameter loop, the struct-return parameter reorder and the tuple-stack free list are not reconstructed
-10126e20  -  17% partial: only the entry flag setup, block/label head construction, tuple stream call and cleanup are reconstructed; the 2705-byte hot body is mostly not reproduced
 1014a5a0  -  0% partial: 9827-byte function with a 12-parameter 2012 signature (tagILMAP*, tagTUPSTACK**, tagNODE*, int, tagFUNC*, int, tagSYMBOL*, int, tagRICHTYPE*, long, tagSYMBOL*); only the prologue and the first two guards are on disk, the body (and its 1486-byte cold area) needs a full 2005 reader.c adaptation that did not fit this session.
 101785a0  -  48% partial: draft from the 2005 source; the 2012 float/exception path (newname/SymMakeUserVar/MakeDataAddr/MakeExcept) and the stack merges are not reconstructed
 1018f0a0  -  14% partial: the left 2005 reader.c transcription is itself condensed for the second half, so only the mb-argument setup (0xde/other intrinsic) and the Wvm_flag destination fixup are reconstructed; the 0x6e5/0x2db rewiring is missing

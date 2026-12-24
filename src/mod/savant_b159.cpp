@@ -9,6 +9,8 @@ extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void *);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void *);
 extern "C" long _InterlockedIncrement(volatile long *);
 extern "C" long _InterlockedDecrement(volatile long *);
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
 
 // A reader/writer lock: a bare SRW lock, the count of the readers (negative
@@ -28,7 +30,8 @@ public:
             _InterlockedIncrement(&count);
         }
     }
-    __forceinline void Release()
+    void Release();
+    __forceinline void ReleaseInline()
     {
         if (count > 0) {
             _InterlockedDecrement(&count);
@@ -55,9 +58,21 @@ __forceinline unsigned long tagSSRMAP::GetL2Key() const
 {
     rwlock *lock = SsrMapLock;
     lock->AcquireShared();
-    unsigned long key = resolved ? symbol->key : l2Key;
-    lock->Release();
+    unsigned long key;
+    if (resolved) {
+        key = symbol->key;
+        lock->Release();
+    } else {
+        key = l2Key;
+        lock->ReleaseInline();
+    }
     return key;
+}
+
+static __forceinline tagSSRMAP **SsrMapOf(tagMOD *module)
+{
+    __assume(module != 0);
+    return module->ssrMap;
 }
 
 // The thread state at offset 8: 0x440 is the free list of SSR map entries.
@@ -72,34 +87,35 @@ struct tagL2SYMTAB {
 };
 extern tagL2SYMTAB L2Symtab;
 
-// @ 0x10118420 open 82% frame: needs the 4-byte alignment padding and the entry saves; the original profile puts the lock owner check and the resolved-key release in the cold area
+// @ 0x10118420 forced 0,1,2,5,6,8,9,12,13,14,15,16,17,20,21,18,22,23,19/3,4,7,10,11; frame align pad; reg offset ecx; reg module edx
 void __fastcall ModDeleteSsrInL2Symtab(tagSYMBOL *sym)
 {
-    if (!g_103e81b4)
-        return;
-    unsigned index = sym->field_10[1] & 0x3ff;
-    tagMOD *module = sym->module;
-    tagSSRMAP *entry = module->ssrMap[index];
-    tagSSRMAP **prev = &module->ssrMap[index];
-    while (entry) {
-        if (entry->GetL2Key() == sym->key) {
-            *prev = entry->next;
-            ThreadState *state = (ThreadState *)tls_8;
-            __assume(state != 0);
-            entry->next = state->freeSsrMap;
-            state->freeSsrMap = entry;
-            tagSYMBOL **link = &L2Symtab.buckets[(sym->key ^ (sym->key >> 16)) & 0x3fff];
-            while (*link) {
-                if (*link == sym) {
-                    *link = sym->nextL2;
-                    break;
-                }
-                link = &(*link)->nextL2;
+    if (g_103e81b4) {
+        // A byte offset: the shifted index is kept and both reads of the table use it unscaled.
+        unsigned offset = (sym->field_10[1] & 0x3ff) * sizeof(tagSSRMAP *);
+        tagMOD *module = sym->module;
+        tagSSRMAP **prev = (tagSSRMAP **)((char *)module->ssrMap + offset);
+        _ReadWriteBarrier();    // the table's address is read again
+        tagSSRMAP *entry = *(tagSSRMAP **)((char *)SsrMapOf(module) + offset);
+        while (entry) {
+            if (entry->GetL2Key() == sym->key) {
+                *prev = entry->next;
+                ThreadState *state = (ThreadState *)tls_8;
+                __assume(state != 0);
+                entry->next = state->freeSsrMap;
+                state->freeSsrMap = entry;
+                break;
             }
-            return;
+            prev = &entry->next;
+            entry = entry->next;
         }
-        prev = &entry->next;
-        entry = entry->next;
+    }
+    tagSYMBOL **link = &L2Symtab.buckets[(sym->key ^ (sym->key >> 16)) & 0x3fff];
+    for (tagSYMBOL *p = *link; p; link = &p->nextL2, p = *link) {
+        if (p == sym) {
+            *link = sym->nextL2;
+            break;
+        }
     }
 }
 
@@ -119,15 +135,15 @@ template<int Pool, class T> class BTree {
     unsigned height;                // 0xc
     unsigned nodeSize;              // 0x10
     unsigned leafSize;              // 0x14
-    unsigned leafBits;              // 0x18
-    unsigned nodeBits;              // 0x1c
+    unsigned nodeBits;              // 0x18
+    unsigned leafBits;              // 0x1c
 public:
     unsigned limit;                 // 0x20
 private:
     void Add(unsigned index, T *item);
 };
 
-// @ 0x10121510 open 86% regalloc: one more local slot than the original (the grow branch's parent spills here and stays in eax there) and the loop is rotated the other way by the profile
+// @ 0x10121510 forced 0,2,3,5,11,12,17,18,20,21,23,24,10,25,19,22,4,13,15,16,6,8,9,14,7/1
 template<int Pool, class T>
 void BTree<Pool, T>::Add(unsigned index, T *item)
 {
@@ -136,32 +152,39 @@ void BTree<Pool, T>::Add(unsigned index, T *item)
     unsigned h = height;
     unsigned s = shift;
     T **node = (T **)root;
+    unsigned size = h > 1 ? nodeSize : leafSize;
     for (;;) {
         unsigned i = (index - (unsigned)node[0]) >> s;
-        if (i < (h > 1 ? nodeSize : leafSize)) {
-            if (h <= 1) {
-                node[i + 1] = item;
-                limit++;
-                return;
-            }
-            T **slot = &node[i + 1];
-            T *child = *slot;
-            if (!child) {
-                child = (T *)getmem(Pool, (h > 2 ? nodeSize : leafSize) * 4 + 4);
-                *(unsigned *)child = (unsigned)node[0] + (i << s);
-                *slot = child;
-            }
-            node = (T **)child;
-            --h;
-            s -= h > 1 ? nodeBits : leafBits;
-        } else {
+        if (i >= size) {
             T **parent = (T **)getmem(Pool, nodeSize * 4 + 4);
             parent[0] = node[0];
             parent[1] = (T *)node;
-            s += h > 1 ? nodeBits : leafBits;
-            h = ++height;
+            shift += h > 1 ? nodeBits : leafBits;
+            ++height;
+            s = shift;
+            h = height;
             root = parent;
             node = parent;
+            size = nodeSize;
+            continue;
+        }
+        if (h <= 1) {
+            node[i + 1] = item;
+            limit++;
+            return;
+        } else {
+            T **slot = &node[i + 1];
+            T **child = (T **)*slot;
+            if (!child) {
+                T **fresh = (T **)getmem(Pool, (h > 2 ? nodeSize : leafSize) * 4 + 4);
+                fresh[0] = (T *)((unsigned)node[0] + (i << s));
+                *slot = (T *)fresh;
+                node = fresh;
+            } else
+                node = child;
+            --h;
+            size = h > 1 ? nodeSize : leafSize;
+            s -= h > 1 ? nodeBits : leafBits;
         }
     }
 }
@@ -174,6 +197,7 @@ template void BTree<10, tagCOFF_VIRTSECT>::Add(unsigned, tagCOFF_VIRTSECT *);
 class TupleType {
 public:
     unsigned bits;
+    TupleType(const TupleType &other) : bits(other.bits) {}
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 };
 
@@ -199,7 +223,9 @@ public:
     unsigned char kind;         // 0xc
     unsigned char flags;        // 0xd
     unsigned char field_e;      // 0xe
-    unsigned char condition;    // 0xf
+    unsigned char condition : 5;  // 0xf
+    unsigned char field_f_5 : 1;  // 0xf
+    unsigned char field_f_6 : 2;  // 0xf
     TupleType type;             // 0x10
     int field_14;               // 0x14
     Tuple *prev;                // 0x18
@@ -249,19 +275,23 @@ Tuple *__fastcall OptExpr(Tuple *t);
 // The source line of the tuple being worked on.
 static __forceinline void SetLine(Tuple *t, tagFUNC *func)
 {
-    tls_dcbc = t->line;
-    if (t->line)
-        tls_dcb0 = t->line + func->lineBase;
+    unsigned short first = t->line;
+    __assume(t != 0);
+    tls_dcbc = first;
+    unsigned short number = t->line;
+    __assume(t != 0);
+    if (number)
+        tls_dcb0 = number + func->lineBase;
 }
 
-// @ 0x101815b0 open 79% layout: the original profile moves both EquivType failure arms to the cold area; the linked build also drops the dead arguments of MakeTmpQuestion and MakeReturn, which this build passes
+// @ 0x101815b0 open 90% other: with conv dead=0 on MakeTmpQuestion, dead=2 on MakeReturn and reg number ecx forced, what differs but the block order and a scratch register is the bool given to MscIsQuestionable: the original computes it in cl and pushes ecx as it is, this build extends it first (movzx) or, from a local, spills it; a bool bit-field, accessors and a one-file link (ltcg) did not change that
 Tuple *__fastcall BuildQuestion(tagFUNC *func, QuestionInfo &info, int flag)
 {
     Tuple *branch = *(Tuple **)info.field_0;
+    Tuple *x = info.field_1c;
     Tuple *a = info.field_20;
     Tuple *b = info.field_24;
     unsigned char cc = info.field_28;
-    Tuple *x = info.field_1c;
 
     if (!TupleType::EquivType(a->type, b->type))
         Tuple::ChangeLeafType(b, a->type);
@@ -271,19 +301,20 @@ Tuple *__fastcall BuildQuestion(tagFUNC *func, QuestionInfo &info, int flag)
     SetLine(branch, func);
 
     Tuple *def = branch->src->next->sym->field_18;
-    unsigned char inv = TupCCInverse[cc];
-    if (!MscIsQuestionable(a->type, def, a, b, inv, flag, (branch->condition >> 5) & 1))
+    unsigned inv = TupCCInverse[cc];
+    if (!MscIsQuestionable(a->type, def, a, b, inv, flag, (bool)branch->field_f_5))
         return branch;
     Tuple *copy = Tuple::Copy(b, MEMPOOL_DEFAULT);
     copy->operandFlags &= 0xffffdfff;
-    Tuple *q = Tuple::MakeTmpQuestion(0x546, a->type, branch->src->next, a, copy, cc, Tuple::InsertBefore, branch);
-    q->field_3d = (branch->condition >> 5) & 1;
+    Tuple *cond = branch->src->next;
+    Tuple *q = Tuple::MakeTmpQuestion(0x546, a->type, cond, a, copy, cc, Tuple::InsertBefore, branch);
+    q->field_3d = branch->field_f_5;
     if (x) {
         Tuple *y = Tuple::MakeUnary(0x510, a->type, x, q->dst, Tuple::InsertAfter, q);
         if (Tuple::ReadsVolatile(x))
             Tuple::Volatilize(y, 0);
     } else {
-        Tuple::MakeReturn(0x528, a->type, 0, 0, 0, 0);
+        Tuple::MakeReturn(0x528, a->type, 0, q->dst, Tuple::InsertAfter, q);
     }
     MscQuestionRemoveBranch(info);
     if (flag && q->prev == q->src->sym->field_18)

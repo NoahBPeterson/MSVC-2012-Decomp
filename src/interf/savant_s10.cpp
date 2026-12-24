@@ -339,45 +339,79 @@ unsigned __fastcall ItfNewPASAux(unsigned obj, long off, unsigned size, unsigned
     return pas;
 }
 
-static __forceinline unsigned MakeAliasInfo(tagSYM *sym, unsigned next)
+// The two calls below in their inlined form: the compiler opened them up on the busy path only.
+static __forceinline void SetPasIndex(tagSYMBOL *fe, unsigned pas)
 {
-    sym->flags |= 8;
-    AliasInfo *info = (AliasInfo *)getmem(INTERF, sizeof(AliasInfo));
-    sym->info = info;
-    tagBV *bv = NewVector(TEMP);
-    info->bv = bv;
-    AddBit(bv, next);
-    info->num = next;
-    if (sym->flags2 & 0x20)
-        AddBit(tls_0.field_ec8c, next);
-    return next + 1;
+    AliasNode **link = &tls_0.aliasTable[fe->hash & 0x3ff];
+    AliasNode *node = *link;
+    while (node && node->sym != fe)
+        node = node->next;
+    if (!node) {
+        node = (AliasNode *)getmem(PERMANENT, sizeof(AliasNode));
+        node->sym = fe;
+        node->next = *link;
+        *link = node;
+    }
+    node->pas = pas;
 }
 
-// @ 0x1006f7d0 open 86% regalloc: the symbol walk is laid out in a different order, shared tails are not merged and the frame is 8 bytes too big
+static __forceinline AliasNode *FindNode(tagSYMBOL *fe)
+{
+    AliasNode *node = tls_0.aliasTable[fe->hash & 0x3ff];
+    while (node && node->sym != fe)
+        node = node->next;
+    return node;
+}
+
+static __forceinline unsigned GetPasIndex(tagSYMBOL *fe)
+{
+    AliasNode *node = FindNode(fe);
+    return node ? node->pas : 0;
+}
+
+static __forceinline void SetSymNum(tagSYM *sym, unsigned num)
+{
+    sym->bit = num;
+    for (AliasList *p = tls_0.aliases; p; p = p->next) {
+        if (p->sym == sym) {
+            p->num = num;
+            return;
+        }
+    }
+    AliasList *added = (AliasList *)getmem(PERMANENT, sizeof(AliasList));
+    added->sym = sym;
+    added->num = num;
+    added->next = tls_0.aliases;
+    tls_0.aliases = added;
+}
+
+#pragma optimize("t", on)
+// @ 0x1006f7d0 open 91% regalloc: with profile counts, four ftail lines off and pas, base and next's registers forced, only 6 of the original's instructions are missing: 3 jumps, and the load of next or of sym->info, whichever is not forced; block order not tried
 unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
 {
+    InterferenceState *st = &tls_0;
     unsigned next = 1;
     unsigned cachedPas = 0;
     unsigned cachedNum = 0;
 
-    tls_0.field_ec30 = (tagSYM *)getmem(PERMANENT, sizeof(tagSYM));
-    tls_0.field_ec30->kind = 0xc;
-    tls_0.field_ec34 = (tagSYM *)getmem(PERMANENT, sizeof(tagSYM));
-    tls_0.field_ec34->kind = 0xc;
-    tls_0.field_ec38 = (tagSYM *)getmem(PERMANENT, sizeof(tagSYM));
-    tls_0.field_ec38->kind = 0xc;
-    tls_0.field_ec44 = (tagSYM *)getmem(PERMANENT, sizeof(tagSYM));
-    tls_0.field_ec44->kind = 0xc;
-    tls_0.field_ec14 = NewVector(PERMANENT);
+    st->field_ec30 = (tagSYM *)getmem(PERMANENT, sizeof(tagSYM));
+    st->field_ec30->kind = 0xc;
+    st->field_ec34 = (tagSYM *)getmem(PERMANENT, sizeof(tagSYM));
+    st->field_ec34->kind = 0xc;
+    st->field_ec38 = (tagSYM *)getmem(PERMANENT, sizeof(tagSYM));
+    st->field_ec38->kind = 0xc;
+    st->field_ec44 = (tagSYM *)getmem(PERMANENT, sizeof(tagSYM));
+    st->field_ec44->kind = 0xc;
+    st->field_ec14 = NewVector(PERMANENT);
     SymMakeUserVar(g_103e7a94);
     SymMakeUserVar(g_103e7a98);
-    tls_0.symCount = 1;
-    tls_0.aliases = 0;
-    tls_0.field_ecd8 = 0;
-    tls_0.field_ecdc = NewVector(PERMANENT);
-    tls_0.field_ece4 = 0;
+    st->symCount = 1;
+    st->aliases = 0;
+    st->field_ecd8 = 0;
+    st->field_ecdc = NewVector(PERMANENT);
+    st->field_ece4 = 0;
 
-    for (SymChunk *chunk = tls_0.syms->head; chunk; chunk = chunk->next) {
+    for (SymChunk *chunk = st->syms->head; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             unsigned char kind = sym->kind;
             if (kind == 0x10)
@@ -388,134 +422,109 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
                 sym->info = 0;
                 if (sym->owner != sym || kind == 0xa || kind == 0xb)
                     continue;
-                SbvSetBit(tls_0.field_ec14, sym->field_20);
-                if (sym->fe->field_4 == 0 && kind != 4 && kind != 5) {
+                SbvSetBit(st->field_ec14, sym->field_20);
+                if (sym->fe->field_4 != 0 || sym->kind == 4 || sym->kind == 5) {
+                    unsigned pas = st->pasCount++;
+                    SSSetPASIndex(sym->fe, pas);
+                    unsigned num = st->symCount++;
+                    ItfSetSymNum(sym, num);
+                } else {
                     if (!cachedPas) {
-                        cachedPas = tls_0.pasCount++;
-                        cachedNum = tls_0.symCount++;
+                        cachedPas = st->pasCount++;
+                        cachedNum = st->symCount++;
                     }
                     SSSetPASIndex(sym->fe, cachedPas);
                     ItfSetSymNum(sym, cachedNum);
+                }
+                st->field_ec38->list = AddToPas(st->field_ec38->list, sym, 0);
+                if (sym->kind == 5) {
+                    st->field_ec44->list = AddToPas(st->field_ec44->list, sym, 0);
+                } else if (sym->kind == 7 || sym->kind == 8) {
+                    if (sym->fe && (sym->fe->flags & 0x2000) == 0)
+                        st->field_ec34->list = AddToPas(st->field_ec34->list, sym, 0);
+                    else
+                        st->field_ec30->list = AddToPas(st->field_ec30->list, sym, 0);
+                }
+                continue;
+            }
+            if (kind == 4 || kind == 5 || (kind == 3 && sym->field_18 == 0)) {
+                if ((kind != 3 || sym->field_18 != 0) && sym->owner == sym) {
+                    unsigned pas = st->pasCount++;
+                    SetPasIndex(sym->fe, pas);
+                    unsigned num = st->symCount++;
+                    SetSymNum(sym, num);
+                    if (sym->flags2 & 0x20)
+                        AddBit(st->modeOne, GetPasIndex(sym->fe));
+                    else if ((sym->field_0 & 0x1f000) == 0x5000)
+                        SbvSetBit(st->modeTwo, SSGetPASIndex(sym->fe));
+                }
+                if (mergeAliases) {
+                    sym->info = 0;
                     continue;
                 }
-                unsigned pas = tls_0.pasCount++;
-                SSSetPASIndex(sym->fe, pas);
-                unsigned num = tls_0.symCount++;
-                ItfSetSymNum(sym, num);
-                tls_0.field_ec38->list = AddToPas(tls_0.field_ec38->list, sym, 0);
-                if (kind == 5) {
-                    tls_0.field_ec44->list = AddToPas(tls_0.field_ec44->list, sym, 0);
-                } else if (kind == 7 || kind == 8) {
-                    if (sym->fe && (sym->fe->flags & 0x2000) == 0)
-                        tls_0.field_ec34->list = AddToPas(tls_0.field_ec34->list, sym, 0);
-                    else
-                        tls_0.field_ec30->list = AddToPas(tls_0.field_ec30->list, sym, 0);
-                }
-                continue;
-            }
-            if (kind == 4 || kind == 5) {
-                if (sym->owner == sym) {
-                    unsigned pas = tls_0.pasCount++;
-                    tagSYMBOL *fe = sym->fe;
-                    AliasNode **link = &tls_0.aliasTable[fe->hash & 0x3ff];
-                    AliasNode *node = *link;
-                    while (node && node->sym != fe)
-                        node = node->next;
-                    if (!node) {
-                        node = (AliasNode *)getmem(PERMANENT, sizeof(AliasNode));
-                        node->sym = fe;
-                        node->next = *link;
-                        *link = node;
-                    }
-                    node->pas = pas;
-                    unsigned num = tls_0.symCount++;
-                    sym->bit = num;
-                    AliasList *p = tls_0.aliases;
-                    while (p && p->sym != sym)
-                        p = p->next;
-                    if (!p) {
-                        p = (AliasList *)getmem(PERMANENT, sizeof(AliasList));
-                        p->sym = sym;
-                        p->next = tls_0.aliases;
-                        tls_0.aliases = p;
-                    }
-                    p->num = num;
-                    if (sym->flags2 & 0x20) {
-                        AliasNode *n = tls_0.aliasTable[fe->hash & 0x3ff];
-                        while (n && n->sym != fe)
-                            n = n->next;
-                        AddBit(tls_0.modeOne, n ? n->pas : 0);
-                    } else if ((sym->field_0 & 0x1f000) == 0x5000) {
-                        SbvSetBit(tls_0.modeTwo, SSGetPASIndex(fe));
-                    }
-                }
-                if (mergeAliases)
-                    sym->info = 0;
-                else
-                    next = MakeAliasInfo(sym, next);
-                continue;
-            }
-            if (kind == 3 && sym->field_18 == 0) {
-                if (mergeAliases)
-                    sym->info = 0;
-                else
-                    next = MakeAliasInfo(sym, next);
+                sym->flags |= 8;
+                sym->info = getmem(INTERF, sizeof(AliasInfo));
+                tagBV *bv = NewVector(TEMP);
+                ((AliasInfo *)sym->info)->bv = bv;
+                AddBit(((AliasInfo *)sym->info)->bv, next);
+                ((AliasInfo *)sym->info)->num = next;
+                if (sym->flags2 & 0x20)
+                    AddBit(st->field_ec8c, next);
+                ++next;
                 continue;
             }
             sym->info = 0;
             if (sym->owner != sym)
                 continue;
-            if (kind != 7 && kind != 8)
-                continue;
-
-            tagSYMBOL *fe = sym->fe;
-            if ((flags & 4) == 0) {
-                if (fe && (fe->flags & 0x2000) == 0) {
-                    tls_0.field_ec34->list = AddToPas(tls_0.field_ec34->list, sym, 0);
-                    tls_0.field_ec38->list = AddToPas(tls_0.field_ec38->list, sym, 0);
+            if (kind == 7 || kind == 8) {
+                tagSYMBOL *fe = sym->fe;
+                if ((flags & 4) == 0) {
+                    if (fe && (fe->flags & 0x2000) == 0) {
+                        st->field_ec34->list = AddToPas(st->field_ec34->list, sym, 0);
+                        st->field_ec38->list = AddToPas(st->field_ec38->list, sym, 0);
+                    } else {
+                        st->field_ec30->list = AddToPas(st->field_ec30->list, sym, 0);
+                        SbvSetBit(st->field_ec14, sym->field_20);
+                        st->field_ec38->list = AddToPas(st->field_ec38->list, sym, 0);
+                    }
+                }
+                if (sym->fe->field_4 != 0) {
+                    unsigned pas = st->pasCount++;
+                    SSSetPASIndex(sym->fe, pas);
+                    unsigned num = st->symCount++;
+                    ItfSetSymNum(sym, num);
                 } else {
-                    tls_0.field_ec30->list = AddToPas(tls_0.field_ec30->list, sym, 0);
-                    SbvSetBit(tls_0.field_ec14, sym->field_20);
-                    tls_0.field_ec38->list = AddToPas(tls_0.field_ec38->list, sym, 0);
+                    if (!cachedPas) {
+                        cachedPas = st->pasCount++;
+                        cachedNum = st->symCount++;
+                    }
+                    SSSetPASIndex(sym->fe, cachedPas);
+                    ItfSetSymNum(sym, cachedNum);
                 }
+                if (sym->flags2 & 0x20)
+                    SbvSetBit(st->modeOne, SSGetPASIndex(sym->fe));
+                else if ((sym->field_0 & 0x1f000) == 0x5000)
+                    SbvSetBit(st->modeTwo, SSGetPASIndex(sym->fe));
+                if (mergeAliases)
+                    continue;
+                if (!IsUsedUnaliasedGlobal(fe) && !IsKnownRestrictUserVar(fe))
+                    continue;
+                sym->flags |= 8;
+                sym->info = getmem(INTERF, sizeof(AliasInfo));
+                tagBV *bv = NewVector(TEMP);
+                ((AliasInfo *)sym->info)->bv = bv;
+                SbvSetBit(((AliasInfo *)sym->info)->bv, next);
+                ((AliasInfo *)sym->info)->num = next;
+                if (sym->flags2 & 0x20)
+                    SbvSetBit(st->field_ec8c, next);
+                ++next;
             }
-            if (fe->field_4 == 0) {
-                if (!cachedPas) {
-                    cachedPas = tls_0.pasCount++;
-                    cachedNum = tls_0.symCount++;
-                }
-                SSSetPASIndex(fe, cachedPas);
-                ItfSetSymNum(sym, cachedNum);
-            } else {
-                unsigned pas = tls_0.pasCount++;
-                SSSetPASIndex(fe, pas);
-                unsigned num = tls_0.symCount++;
-                ItfSetSymNum(sym, num);
-            }
-            if (sym->flags2 & 0x20)
-                SbvSetBit(tls_0.modeOne, SSGetPASIndex(fe));
-            else if ((sym->field_0 & 0x1f000) == 0x5000)
-                SbvSetBit(tls_0.modeTwo, SSGetPASIndex(fe));
-            if (mergeAliases)
-                continue;
-            if (!IsUsedUnaliasedGlobal(fe) && !IsKnownRestrictUserVar(fe))
-                continue;
-            sym->flags |= 8;
-            AliasInfo *info = (AliasInfo *)getmem(INTERF, sizeof(AliasInfo));
-            sym->info = info;
-            tagBV *bv = NewVector(TEMP);
-            info->bv = bv;
-            SbvSetBit(bv, next);
-            info->num = next;
-            if (sym->flags2 & 0x20)
-                SbvSetBit(tls_0.field_ec8c, next);
-            ++next;
         }
     }
-    tls_0.field_ec54 = tls_0.symCount;
+    st->field_ec54 = st->symCount;
     return next;
 }
-
+#pragma optimize("", on)
 
 // ---- ComputeAddressTaken ----
 

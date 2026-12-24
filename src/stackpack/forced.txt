@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+stackpack/colorstack.cpp  ?colorElemental@StackPack@@IAEHPAUtagSYM@@HH@Z  10052ec0  0,1,2,3,7,8,28,29,30,32,36,37,38,42,43,4,6,5,9,11,12,13,14,18,19,21,25,27,39,40,41,33,34,15,16,17,22,23,10,26,20,24,31,35; cse L20#15 off; order 12 2 < 1; order 5 8 < 7; swap 196
 stackpack/stackpack.cpp  ?unallocHelper@StackPack@@CIXPAXPAUtagSYMBOL@@@Z  1005efa0  0,3,1,2
 stackpack/automatic.cpp  ?StkAllocateAutomatic@StackPack@@AAEXPAUtagSYMBOL@@@Z  1005f9d0  0,3,4,5,8,9,10,11,12,13,16,18,19,21,22,24,28,29,30,31,17,25,26,20,23,27/1,2,6,7,14,15; shrinkwrap off
 stackpack/addelement.cpp  ?CollectStackElements@StackPack@@IAEXPAUtagFUNC@@@Z  10091550  0,3,1,4,5,6,7,8,9,10,23,11,12,20,22,24,25,26,30,2/13,14,15,16,17,18,19,21,27,28,29; conv ?AddStackElement@StackPack@@IAEXPAUtagSYM@@H@Z dead=2; conv ?FindStackElementInTuple@StackPack@@IAEXPAVTuple@@H@Z dead=2
@@ -8,8 +9,10 @@ stackpack/enumeratestackelements.cpp  ?EnumerateStackElements@StackPack@@IAEXXZ 
 stackpack/initialize.cpp  ?Init@StackPack@@IAEXPAUtagFUNC@@@Z  10091990  0,7,8,9,1,6,2,5,3,4; conv ?StkInitAllocation@StackPack@@AAEXPAUtagFUNC@@@Z dead=0
 stackpack/initialize.cpp  ?StkInitAllocation@StackPack@@AAEXPAUtagFUNC@@@Z  10091a20  0,2,4,1/3
 stackpack/packing.cpp  ?StackPacking@StackPack@@IAEXPAUtagFUNC@@@Z  10091a70  0,1,2,22,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,21,8; conv ?ColorStackElements@StackPack@@IAEXPAUtagFUNC@@PAUtagBV@@@Z dead=2; prio s21 last; prio s23 last
+stackpack/stackalloc.cpp  ?StkStackAlloc@StackPack@@IAEXPAUtagFUNC@@@Z  10091da0  0,34,36,39,40,42,44,46,63,37,38,43,35,1,7,8,9,2,6,3,5,4,11,21,22,23,24,10~,12,13,14,15,16,17,18,20,19,26,28,29,30,33,45,41,25,27,31,32/47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62; conv ?EhCatchObjectAlloc@StackPack@@IAEXPAUtagFUNC@@@Z dead=0,1; conv ?StkBuildFreshStack@StackPack@@AAEXPAUtagFUNC@@H@Z dead=2; conv ?EhFuncletStackAlloc@StackPack@@AAEXPAUtagFUNC@@@Z dead=0; conv ?StkAllocateSecurityCookie@StackPack@@AAEXXZ dead=0; conv ?IsEquivClassReferenced@StackPack@@AAE_NPAUtagSYM@@@Z dead=0; reg _page$1 ecx
 stackpack/stackpack.cpp  ?NeedFreshStack@StackPack@@SIHXZ  10091fb0  0,1,4,3,2
 stackpack/allocation.cpp  ?StkAllocateSecurityCookie@StackPack@@AAEXXZ  10091ff0  0,1,3,4,2
+stackpack/colorstack.cpp  ?ColorStackElements@StackPack@@IAEXPAUtagFUNC@@PAUtagBV@@@Z  100e1b40  0,1,5,6,7,9,10,34,2,3,4,11,12,13,14,15,29,27,28,30,31,32,33,35,36,37,39,45,46,47,49,50,51,52,54,55,56,57,58,53,48,16,17,18,19,20,21,22,23,24,25,26,38,40/41,42,43,44,8; conv ?PartitionSortedColors@StackPack@@IAEXPAUtagFUNC@@H@Z dead=2; reg _used$1#2 ecx; reg _used$1#1 edx; reg _object$1 ecx; prio t954 last; order 33 3 < 1; order 34 2 < 1; order 8 7 < 6
 stackpack/stackpack.cpp  ?StkBuildFreshStack@StackPack@@AAEXPAUtagFUNC@@H@Z  1017c6a0  conv ?AllocateAutomatics@StackPack@@AAEXPAUtagFUNC@@@Z dead=1; conv ?StkAllocateLocals@StackPack@@AAEXPAUtagFUNC@@H@Z dead=0
 stackpack/stackpack.cpp  ?FreeLocals@StackPack@@AAEXPAUtagFUNC@@@Z  1017c6d0  conv ?StkInitAllocation@StackPack@@AAEXPAUtagFUNC@@@Z dead=0
 stackpack/automatics.cpp  ?AllocateAutomatics@StackPack@@AAEXPAUtagFUNC@@@Z  1017c6f0  0,14,11,12,13,15/1,2,3,4,5,6,7,8,9,10; frame align on; conv ?StkAllocateAutomatic@StackPack@@AAEXPAUtagSYMBOL@@@Z dead=0
