@@ -124,7 +124,7 @@ static __forceinline bool IsCandidate(Tuple *t)
                (!(t->sym->field_9 & 2) || !(t->sym->field_a & 0x80));
 }
 
-// @ 0x10088d90 open 87% other: whole body; the original reads opcode and symbol kind again at each test, and the 8-aligned frame, registers and block order differ
+// @ 0x10088d90 open 87% regalloc: whole body; with the 8-aligned frame, LurDeriveFinal without its unread loop, five registers and the opcode read again at each test (recalc t943 on) 55 instructions differ, order left out; not tried further
 int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_ANALYSIS_RESULT *result, Tuple **where)
 {
     Tuple *a = test->src;

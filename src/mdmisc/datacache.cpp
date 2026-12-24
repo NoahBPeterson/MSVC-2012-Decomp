@@ -1,37 +1,32 @@
-// Round the register numbers in a symbol list to a cache-friendly boundary.
-struct tagSYMLIST;
-struct DcSym {
-    char gap_1c[0x1c];
-    int regno;                                      // +0x1c
-    char gap_36[0x36 - 0x20];
-    unsigned char flags;                            // +0x36
+// Spreads the symbols of a list over the data cache: a symbol whose offset falls into the first line of a 64 KB block
+// is moved on by a line.
+struct tagSYM {
+    unsigned char field_0[0x1c];
+    int offset;                     // 0x1c
+    unsigned char field_20[0x36 - 0x20];
+    unsigned char flags;            // 0x36
 };
-struct DcEntry {
-    char gap_4[4];
-    DcSym *sym;                                     // +4
-};
-struct DcList {
-    DcEntry *entry;                                 // +0
-    DcSym *first;                                   // +4
+struct tagSYMLIST {
+    tagSYMLIST *next;
+    tagSYM *sym;
 };
 
-// @ 0x10191030 open other: the modulo/sign-correction sequence and the list walk are not reproduced byte-for-byte
-void __fastcall data_cache_opt(tagSYMLIST *list)
+// @ 0x10191030 forced 0,10,1,2,3,4,8,9,5,6,7; copyprop L13#1 off; copyprop L12#1 off; reg cacheSize ebx
+void data_cache_opt(tagSYMLIST *list)
 {
-    DcList *l = (DcList *)list;
-    if (!l)
+    if (!list)
         return;
-    if (!(l->first->flags & 0x20))
+    if (!(list->sym->flags & 0x20))
         return;
-    int pad = 0x40;
-    DcEntry *e = l->entry;
-    while (e) {
-        DcSym *s = e->sym;
-        int v = s->regno;
-        int rem = v % 0x10000;
-        int half = (rem - (rem < 0 ? -1 : 0)) >> 1;
-        if (half / pad == 0 && v >= 0x8000)
-            s->regno = v - half + pad;
-        e = (DcEntry *)e->sym;
+    int cacheSize = 0x10000;
+    int lineSize = 0x40;
+    for (; list; list = list->next) {
+        if (list->next && list->sym->offset >= 0x8000) {
+            tagSYM *sym = list->next->sym;
+            int offset = sym->offset;
+            int distance = offset % cacheSize / 2;
+            if (distance / lineSize == 0 && offset >= 0x8000)
+                sym->offset = offset - distance + lineSize;
+        }
     }
 }

@@ -1,7 +1,6 @@
-// @ 0x10184b50 open 85% regalloc: the original is profile-split (175 hot + 249 cold) and keeps pstk in edi, the constant 1 in ebx and prev joined at [ebp-4]; ours is one hot region with pstk in ebx, no ebp frame, and rematerialises 1. Body follows the 2005 source with the 2012 helpers.
-// SduRemoveNoEffectLeaf: removes a leaf used as a statement, keeping its read
-// as a side effect marker or a copy into a temp when it has a side effect, sdsu.obj.
-#pragma warning(disable: 4091)
+// SduRemoveNoEffectLeaf (sdsu.obj): removes a leaf that is used as a statement, with the tree it is the root of. A
+// leaf with a side effect stays, as the source of an assignment to a temporary.
+#include <intrin.h>
 
 class Tuple;
 
@@ -46,7 +45,7 @@ public:
     union { Tuple *src; Tuple *base; };              // +0x30
     union { Tuple *dst; Tuple *index; };             // +0x34
 
-    static Tuple *QuerySideEffectHelper(Tuple *, unsigned char);
+    static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
     static void Unlink(Tuple *);
     static void Free(Tuple *);
     static void InsertListAfter(Tuple *, Tuple *);
@@ -65,68 +64,51 @@ public:
 Tuple *SduRemoveNoEffectDef(Tuple *);
 extern TupleType g_103f336c;
 
-static __forceinline bool IsTree(Tuple *l, int one)
+static __forceinline bool IsTree(Tuple *leaf)
 {
-    return ((one << l->kind) & 6) && l->sym->def != 0;
+    return ((1 << leaf->kind) & 6) && leaf->sym->def != 0;
 }
 
-static __forceinline void SduUnlink(Tuple *t)
+// @ 0x10184b50 forced 0,1,2,3,5,15,20,25,16,17,18,6,7,8,9,12,13,14,19/4,10,11,21,22,23,24; reg _base$1 edi
+Tuple *SduRemoveNoEffectLeaf(Tuple *leaf)
 {
-    if (t->prev) {
-        t->prev->next = t->next;
-        if (t->next)
-            t->next->prev = t->prev;
-        t->prev = t->next = 0;
-    }
-}
-
-Tuple *__fastcall SduRemoveNoEffectLeaf(Tuple *leaf)
-{
-    Tuple *prev;
-    Tuple *b;
-    Tuple *idx;
-    Tuple *se;
-    Tuple *c;
-    Tuple *mb;
-    Tuple *rl;
-    Tuple *tl;
-    TupleType ty;
-    int one = 1;
-
-    if (!Tuple::QuerySideEffectHelper(leaf, one)) {
-        prev = leaf->prev;
-        SduUnlink(leaf);
-        b = 0;
-        idx = 0;
-        if (leaf->kind == 6
-            && ((b = leaf->base) == 0 || IsTree(b, one))
-            && ((idx = leaf->index) == 0 || IsTree(idx, one))
-            && b != 0)
-            leaf = b;
-        if (IsTree(leaf, one)) {
-            if (leaf->sym->def == prev) {
-                prev = SduRemoveNoEffectDef(leaf);
-                Tuple::Free(leaf);
-                return prev;
-            }
-            SduRemoveNoEffectDef(leaf);
+    unsigned char effect = Tuple::QuerySideEffectHelper(leaf, 1);
+    Tuple *prev = leaf->prev;
+    if (!effect) {
+        // volatile: the original keeps prev on the stack while its register holds the base below
+        Tuple *volatile saved = prev;
+        if (prev)
+            prev->next = leaf->next;
+        if (leaf->next)
+            leaf->next->prev = leaf->prev;
+        leaf->prev = 0;
+        leaf->next = 0;
+        Tuple *tree = leaf;
+        if (leaf->kind == 6) {
+            Tuple *base = *(Tuple *volatile *)&leaf->src;
+            if ((!base || IsTree(base)) && (!leaf->dst || IsTree(leaf->dst)) && base)
+                tree = base;
+            prev = saved;
+        }
+        if (IsTree(tree)) {
+            if (tree->sym->def == prev)
+                prev = SduRemoveNoEffectDef(tree);
+            else
+                SduRemoveNoEffectDef(tree);
         }
         Tuple::Free(leaf);
         return prev;
     }
-    prev = leaf->prev;
-    ty = leaf->type;
     Tuple::Unlink(leaf);
-    if (ty.BaseType() != 6 && ty.BaseType() != 7) {
-        tl = Tuple::MakeTmpVar(ty);
-        return Tuple::MakeUnary(0x510, leaf->type, tl, leaf, Tuple::InsertListAfter, prev);
+    if (leaf->type.BaseType() == 6 || leaf->type.BaseType() == 7) {
+        Tuple *assign = Tuple::MakeMbUnary(0x525, leaf->type, Tuple::MakeTmpReg(leaf->type), leaf,
+                                           Tuple::MakeIntConst(g_103f336c, (int)((unsigned short)leaf->type.bits & 0xfff)),
+                                           Tuple::InsertListAfter, prev);
+        Tuple *except = Tuple::MakeExcept(0x577, leaf->type);
+        Tuple::AppendSrc(except, assign->dst);
+        assign->dst->sym->def = assign;
+        Tuple::InsertListAfter(assign, except, 0);
+        return except;
     }
-    c = Tuple::MakeIntConst(g_103f336c, (int)(ty.bits & 0xfff));
-    rl = Tuple::MakeTmpReg(leaf->type);
-    mb = Tuple::MakeMbUnary(0x525, leaf->type, rl, leaf, c, Tuple::InsertListAfter, prev);
-    se = Tuple::MakeExcept(0x577, leaf->type);
-    Tuple::AppendSrc(se, mb->dst);
-    mb->dst->sym->def = mb;
-    Tuple::InsertListAfter(mb, se, 0);
-    return se;
+    return Tuple::MakeUnary(0x510, leaf->type, Tuple::MakeTmpVar(leaf->type), leaf, Tuple::InsertListAfter, prev);
 }

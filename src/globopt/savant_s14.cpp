@@ -1,137 +1,61 @@
-// Global optimiser: range folding of compares, compare-branch redirection, and the
-// non-induction variables of a loop.
-// build: /O2
+// build: ltcg
+// Global optimiser: a jump to a compare whose result is known on that path goes straight to
+// where the compare would go.
 
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagFUNC;
-struct tagLOOP;
 struct tagARC;
 struct tagGOPTLIST;
-struct tagBV;
-struct tagSBV;
-struct tagSBV;
 struct tagGRAPH;
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
-struct tagPAS;
 
-enum TyBaseType { TB_INT = 2 };
-enum TyFEAlign { FE_ALIGN_4 = 4 };
-enum tagMEMPOOL { tagMEMPOOL_9 = 9 };
+enum tagMEMPOOL { tagMEMPOOL_0 = 0 };
 
-class Tuple;
-
-class TupleType {
-public:
-    unsigned bits;                                  // 0x00: bits 12..16 are the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int CanEnreg() const;
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-    friend int __fastcall GoptRangeCmpFold(Tuple *, tagFUNC *);
-};
+enum TupleKind { TK_BRANCH = 0x11, TK_SWITCH = 0x13, TK_LABEL = 0x1a };
 
 #pragma pack(push, 1)
-struct tagSBV {
-    unsigned long firstBit;                         // 0x00
-    unsigned __int64 bits;                          // 0x04
-    tagSBV *next;                               // 0x0c
-};
-struct tagSBVNEXTPOS {
-    tagSBV *node;                              // 0x00
-    unsigned __int64 remaining;                     // 0x04
-};
-struct tagBV {
-    tagSBV *head;                              // 0x00
-    unsigned char pool;                            // 0x04
-};
-#pragma pack(pop)
-
 class Tuple {
 public:
     void *vtable;                                   // 0x00
     Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
+    unsigned long opcode;                           // 0x08
     unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    void *field_1c;                                 // 0x1c
+    unsigned char flags;                            // 0x0d: 1: an instruction
+    char field_e[0xa];                              // 0x0e
+    union {
+        Tuple *prev;                                // 0x18
+        Tuple *caseLabel;                           // of a switch's case
+    };
+    int field_1c;                                   // 0x1c
     unsigned short line;                            // 0x20
     unsigned short field_22;                        // 0x22
-    union {
-        tagSYM *sym;                                // 0x24
-        tagSYMBOL *symbol;
-        struct {
-            unsigned char field_24;
-            unsigned char field_25;
-        };
-    };
-    union {
-        __int64 value;                              // 0x28: of a constant
-        tagSYM *reg;
-        int field_28;
-        tagBLOCK *labelBlock;
-    };
+    tagSYMBOL *symbol;                              // 0x24
+    tagBLOCK *labelBlock;                           // 0x28: of a label
+    int field_2c;                                   // 0x2c
     Tuple *src;                                     // 0x30
     Tuple *dst;                                     // 0x34
     int field_38;                                   // 0x38
-    union { int field_3c; Tuple *branchList; };      // 0x3c
-    int field_40;                                   // 0x40
+    union {
+        Tuple *field_3c;                            // 0x3c: of a branch: set when it is conditional
+        Tuple *defaultLabel;                        // of a switch
+    };
+    Tuple *cases;                                   // 0x40: of a switch
 
-    static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **out);
-    static int CmpLeafs(Tuple *a, Tuple *b);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-    static tagBLOCK *FindBlock(Tuple *t);
-    static void SwapSrcs(Tuple *t);
-    static Tuple *FindUse(Tuple *t, Tuple **out);
-    static void Remove(Tuple *t, int how);
-    static void RemoveBranch(Tuple *branch);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int flag);
     static Tuple *FindPrevLabelOrInstrBB(Tuple *t);
     static Tuple *FindPrevInstrBB(Tuple *t);
     static Tuple *FindNextInstr(Tuple *t);
+    static void InsertAfter(Tuple *where, Tuple *t);
+    static void InsertBefore(Tuple *where, Tuple *t);
+    static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int flag);
     static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
     static Tuple *MakeLabel(tagSYMBOL *sym);
 };
 
-#pragma pack(push, 1)
-struct tagSYM {
-    unsigned bits;                                  // 0x00
-    void *field_4;                                  // 0x04
-    unsigned short field_8;                         // 0x08
-    unsigned char field_a;                          // 0x0a
-    unsigned char field_b;                          // 0x0b
-    void *field_c;                                  // 0x0c
-    void *field_10;                                 // 0x10
-    void *field_14;                                 // 0x14
-    void *field_18;                                 // 0x18
-    void *field_1c;                                 // 0x1c
-    union { unsigned field_20; __int64 liveRange; };// 0x20
-    union { tagSYM *field_24; int start; };          // 0x24
-    union { int field_28; int length; __int64 bound; };// 0x28
-    void *field_2c;                                 // 0x2c
-    void *field_30;                                 // 0x30
-    void *field_34;                                 // 0x34
-    void *field_38;                                 // 0x38
-    void *field_3c;                                 // 0x3c
-    char field_40[0x15];                            // 0x40
-};
-
 struct tagSYMBOL {
     char field_0[0x37];                             // 0x00
-    void *field_37;                                 // 0x37
+    Tuple *label;                                   // 0x37
 };
 
 struct tagBLOCK {
@@ -139,35 +63,7 @@ struct tagBLOCK {
     char field_4[0x18];                             // 0x04
     Tuple *marker;                                  // 0x1c
     Tuple *last;                                    // 0x20
-    char field_24[0x88];                            // 0x24
-    tagLOOP *loop;                                  // 0xac
 };
-
-struct tagLOOP {
-    tagLOOP *next;                                  // 0x00
-    void *field_4;                                  // 0x04
-    char field_8[0xc];                              // 0x08
-    tagBLOCK *field_14;                             // 0x14
-    tagBLOCK **field_18;                            // 0x18
-    char field_1c[0x24];                            // 0x1c
-    tagFUNC *func;                                  // 0x40
-};
-
-struct GoptThreadState {
-    char field_0[0x1073c];                          // 0x00
-    int foldMode;                                   // 0x1073c: 1: no folding; 2: only what the profile saw
-};
-#pragma pack(pop)
-
-extern __declspec(thread) GoptThreadState tls_0;
-extern __declspec(thread) tagBV *tls_dd94;
-extern __declspec(thread) tagBV *tls_dd9c;
-extern __declspec(thread) tagBV *tls_dda0;
-extern __declspec(thread) tagBV *tls_ddbc;
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
-extern const unsigned __int64 BIT_masks[];
-extern const unsigned char TupCCReverse[];
 
 struct tagARC {
     tagARC *nextOut;                                // 0x00
@@ -180,37 +76,24 @@ struct tagFUNC {
     char field_0[8];                                // 0x00
     tagGRAPH *graph;                                // 0x08
     char field_c[0x3c];                             // 0x0c
-    int field_48;                                   // 0x48
+    int firstLine;                                  // 0x48
 };
 
-struct tagGRAPHEDGE;
-struct tagGRAPH {
-    char field_0[8];                                // 0x00
-    tagGRAPHEDGE *edges;                            // 0x08
+struct GoptThreadState {
+    char field_e0[0xdcb0 - 0xe0];                   // 0xe0
+    int currentLine;                                // 0xdcb0
+    char field_dcb4[8];                             // 0xdcb4
+    int currentLineOffset;                          // 0xdcbc
+    char field_dcc0[0x1b8];                         // 0xdcc0
+    tagGOPTLIST *changedBlocks;                     // 0xde78
+    char field_de7c[0x28c0];                        // 0xde7c
+    int foldMode;                                   // 0x1073c: 2: a profile is applied
 };
+#pragma pack(pop)
 
-static inline int IsCondBranch(Tuple *t)
-{
-    unsigned long op = t->opcode;
-    return t->field_3c || op == 0x54d
-        || (op > 0x5bb && op < 0x71d && op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af);
-}
+// The thread's variables from offset 0xe0 on, where the link of this file puts them.
+extern __declspec(thread) GoptThreadState tls_e0;
 
-void __fastcall GoptDeleteFlowArc(tagBLOCK *src, tagBLOCK *dst, tagFUNC *func, int flag);
-void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char b, unsigned char c,
-                                        unsigned char d);
-void __fastcall PogoFixCBranch(Tuple *t, unsigned char kind);
-int __fastcall ItfKilledInRange(Tuple *first, Tuple *last, Tuple *other);
-void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
-unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
-void __fastcall SbvFree(tagBV *bv);
-unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
-tagSBV *__fastcall SbvAlloc(tagBV *bv);
-tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
-tagSYM *__fastcall SymKeyToSym(unsigned long key);
-Tuple *__fastcall ItfGetPas(tagPAS *pas, unsigned index);
-unsigned char __fastcall QuerySideEffectHelper(Tuple *t, unsigned char kind);
-unsigned char __fastcall QuerySideEffectDst(Tuple *t);
 tagSYMBOL *__fastcall newlabel();
 tagGRAPHEDGE *__fastcall GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to);
 void __fastcall GrDeleteEdge(tagGRAPH *graph, tagGRAPHEDGE *edge);
@@ -219,126 +102,138 @@ tagGOPTLIST *__fastcall GoptListPush(tagGOPTLIST *list, void *item);
 Tuple *__fastcall FgMakeGoto(Tuple *from, Tuple *to);
 void __fastcall PogoFgFixRedirectedCompare(Tuple *branch, Tuple *instr, int a, int b);
 
-static inline int RegKind(Tuple *t)
+static __forceinline int IsCondBranch(Tuple *t)
 {
-    int mask = (1 << t->kind) & 6;
+    return t->field_3c || t->opcode == 0x54d
+        || (t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f
+            && t->opcode != 0x6ae && t->opcode != 0x6af);
+}
+
+static __forceinline int IsGoto(Tuple *t)
+{
+    return t->kind == TK_BRANCH && !IsCondBranch(t);
+}
+
+// The mask in a local keeps the `and` of the test.
+static __forceinline int IsBranchOrSwitch(Tuple *t)
+{
+    int mask = (1 << t->kind) & (1 << TK_BRANCH | 1 << TK_SWITCH);
     if (!mask)
         return 0;
     return mask;
 }
 
-int __fastcall GoptRangeCmpFold(Tuple *t, tagFUNC *func);
-
-static inline int IsBranchOpcode(unsigned long op)
+static __forceinline Tuple *BranchLabel(Tuple *t)
 {
-    return op == 0x54d || (op > 0x5bb && op < 0x71d && op != 0x627 && op != 0x63f
-                          && op != 0x6ae && op != 0x6af);
+    return t->src->symbol->label;
 }
 
-// @ 0x10162520 open 50% partial: the label search, the branch redirect and the arc replacement are written; the backward walk over the branch chain and the opcode cases are simplified
+static __forceinline unsigned short LineOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->line;
+}
+
+static __forceinline void SetCurrentLine(Tuple *t, tagFUNC *func)
+{
+    tls_e0.currentLineOffset = LineOf(t);
+    if (LineOf(t))
+        tls_e0.currentLine = LineOf(t) + func->firstLine;
+}
+
+// @ 0x10162520 forced 0,17,18,25,26,32,33,34,1,2,3,20,27,28,29,49,50,53,54,55,41,42,7,8,10,19,11,12,15,16,13,14,21,4,5,6,22,23,43,45,46,35,36,38,39,57,9,66,68,69,51,40,59,60,78,58~,24,30,31,47,48,61,52,56/62,63,73,74,79,80,81,91,92,64,65,75,76,77,88,89,90,67,82,83,84,93,94,95,99,100,101,44,70,71,72,85,86,87,96,97,98,37,102,103; speed off; counts entry=10000000 fill L57#1=9999999/1 L63#1=9999999/1
 tagARC *__fastcall GoptRedirectConstantCompareJump(tagFUNC *func, tagARC *arc, Tuple *use, int taken,
                                                    tagBLOCK *dest, Tuple *copy)
 {
     tagBLOCK *source = arc->source;
     tagBLOCK *destination = arc->destination;
-    Tuple *first = destination->marker->next;
+    Tuple *label = destination->marker->next;
 
+    // Where the compare goes when its result is known.
     Tuple *target;
     if (taken) {
-        target = (Tuple *)use->src->symbol->field_37;
+        target = BranchLabel(use);
+    } else if (IsGoto(use->next)) {
+        target = BranchLabel(use->next);
     } else {
-        Tuple *next = use->next;
-        if (next->kind != 0x11 || IsCondBranch(next)) {
-            target = next->next;
-            if (target->kind != 0x1a) {
-                tls_dcbc = use->line;
-                if (use->line)
-                    tls_dcb0 = use->line + func->field_48;
-                target = Tuple::MakeLabel(newlabel());
-                Tuple::InsertAfter(next, target);
-                target->labelBlock = dest->next;
-            }
-        } else {
-            target = (Tuple *)next->src->symbol->field_37;
+        target = use->next->next;
+        if (target->kind != TK_LABEL) {
+            SetCurrentLine(use, func);
+            target = Tuple::MakeLabel(newlabel());
+            Tuple::InsertAfter(use->next, target);
+            target->labelBlock = dest->next;
         }
     }
 
-    // Walk back from the end of the source block to the branch that tests the compare.
+    // The branch at the end of the source block that goes to the compare.
     Tuple *branch = Tuple::FindPrevLabelOrInstrBB(source->last);
-    while (branch && !(branch->kind == 0x11 && IsBranchOpcode(branch->opcode)
-                       && (Tuple *)branch->src->symbol->field_37 == first)) {
-        if (branch->kind == 0x13)
-            break;
+    int isSwitch = 0;
+    int redirect = 1;
+    if (branch && IsGoto(branch)) {
         Tuple *prev = Tuple::FindPrevInstrBB(branch);
-        branch = prev;
+        if (BranchLabel(branch) != label) {
+            if (prev->opcode == 0x512)
+                prev = Tuple::FindPrevInstrBB(prev);
+            branch = prev;
+        } else if (prev && prev->kind == TK_BRANCH && IsCondBranch(prev) && BranchLabel(prev) == label) {
+            branch = prev;
+        }
+    } else if (branch && IsBranchOrSwitch(branch)
+               && !(branch->kind == TK_BRANCH && IsCondBranch(branch) && BranchLabel(branch) != label)) {
+        if (branch->kind == TK_SWITCH) {
+            isSwitch = 1;
+            if (copy) {
+                Tuple::InsertBefore(branch, Tuple::Copy(copy, tagMEMPOOL_0));
+                copy = 0;
+            }
+            if (branch->defaultLabel != label) {
+                for (branch = branch->cases; branch; branch = branch->next) {
+                    if (branch->caseLabel == label)
+                        break;
+                }
+            }
+        }
+    } else {
+        // The block falls through into the compare: give it a goto.
+        SetCurrentLine(Tuple::FindNextInstr(source->last), func);
+        branch = FgMakeGoto(target, source->last);
+        redirect = 0;
     }
 
-    int mode = 1;
-    void *deadList = 0;
-    for (;;) {
-        tagBLOCK *block = 0;
-        if (branch && branch->kind == 0x11) {
-            block = Tuple::FindBlock(branch);
-        }
-        if (tls_0.foldMode == 2 && block) {
-            PogoFgFixRedirectedCompare(branch, use, taken == 0, target == first);
-        }
-        if (copy) {
-            Tuple *c = Tuple::Copy(copy, tagMEMPOOL_9);
-            Tuple::InsertBefore(branch, c);
-        }
-        if (mode)
-            Tuple::ReplaceBranchTarget(branch, target, 1);
-        if (destination == target->labelBlock)
-            return arc->nextOut;
-        tagGRAPHEDGE *edge = GrFindEdge((tagGRAPHNODE *)source, (tagGRAPHNODE *)destination);
-        if (!edge)
-            return arc;
-        GrDeleteEdge(func->graph, edge);
-        tagARC *nw = FgAddArc(func, source, target->labelBlock);
-        deadList = GoptListPush((tagGOPTLIST *)deadList, destination);
-        if (!mode)
-            return nw;
-        destination = target->labelBlock;
-    }
+    if (tls_e0.foldMode == 2)
+        PogoFgFixRedirectedCompare(branch, use, target == BranchLabel(use), redirect == 0);
+    if (copy)
+        Tuple::InsertBefore(branch, Tuple::Copy(copy, tagMEMPOOL_0));
+    if (redirect)
+        Tuple::ReplaceBranchTarget(branch, target, 1);
+    if (destination == target->labelBlock)
+        return arc->nextOut;
+
+    // A switch can have several arcs to the same block.
+    do {
+        arc = (tagARC *)GrFindEdge((tagGRAPHNODE *)source, (tagGRAPHNODE *)destination);
+        if (!arc)
+            break;
+        GrDeleteEdge(func->graph, (tagGRAPHEDGE *)arc);
+        arc = FgAddArc(func, source, target->labelBlock);
+        // Through a pointer: with the address taken, the store to currentLineOffset may change t->line, which
+        // is therefore read again.
+        tagGOPTLIST **changed = &tls_e0.changedBlocks;
+        *changed = GoptListPush(*changed, destination);
+    } while (isSwitch);
+    return arc;
 }
 
-// The symbol lists of a memory operand: the sets of symbols a PAS may touch.
-struct tagSYMList {
-    char field_0[8];                                // 0x00
-    unsigned char field_8;                          // 0x08: what the entry is
-    char field_9[3];                                // 0x09
-    tagSYM *field_c;                                // 0x0c
-    tagSYM *field_10;                               // 0x10: next entry
-    char field_14[0x24];                            // 0x14
-    tagSYMList *field_38;                           // 0x38: next list
-};
-
-// Setting a bit of a bit vector, written as the vector's own inline helper so that the
-// node search and allocation stay in line.
-static inline void SetBit(tagBV *bv, unsigned long bit)
+// The same body as in tuple/navigation.cpp: the caller relies on edx, which it leaves alone.
+Tuple *Tuple::FindPrevLabelOrInstrBB(Tuple *t)
 {
-    tagSBV **link = &bv->head;
-    unsigned long key = bit & ~63UL;
-    while (*link && (*link)->firstBit < key)
-        link = &(*link)->next;
-    tagSBV *node = *link;
-    if (!node || node->firstBit != key) {
-        node = SbvAlloc(bv);
-        node->firstBit = key;
-        node->next = *link;
-        *link = node;
+    for (t = t->prev; t; t = t->prev) {
+        if (t->flags & 1)
+            return t;
+        if (t->kind == 0x18)
+            break;
+        if (t->kind == TK_LABEL)
+            return t;
     }
-    node->bits |= BIT_masks[bit & 63];
+    return 0;
 }
-
-static inline int RangeOverlaps(tagSYM *a, tagSYM *b)
-{
-    if (a->start + a->length <= b->start)
-        return 0;
-    if (b->start + b->length <= a->start)
-        return 0;
-    return 1;
-}
-
-

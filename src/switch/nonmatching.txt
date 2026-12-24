@@ -6,3 +6,4 @@
 10165880  open  85% frame: the original uses and esp,-8 (c2force proves frame:align=on applies) and esp-relative locals; SwUseIgnore argument order and the PGO recursion are guesses
 10165ad0  open  schedule: the running total and the 64-bit range subtraction are ordered differently in the build.
 101662b0  open  layout: the search over nodes and the pogo annotation blocks need their placement proven.
+101674f0  open  95% regalloc: the source looks right: with 8 register lines, `speed off` and the block order forced, what still differs is where two spilled values are loaded again (the next case value before `n == 0x6d`, n after `total`), one spilled 64-bit difference that is subtracted in memory, the numbers of the stack slots and the order of three instructions at the entry; tried: a guessed profile, pairs of register, priority and spill lines, 8 spellings of the merge loop

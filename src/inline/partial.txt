@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1010b9a0  -  37% partial: only the candidate/call setup, the InDPStubProcessing gate, ShouldInlineCallTuple/GetCandidateInsertionPoint/GetInlinee/ShouldInlineInlinee/InlineInlinee chain and the line-number release are sketched; most block conditions and the cold printf/log path are not

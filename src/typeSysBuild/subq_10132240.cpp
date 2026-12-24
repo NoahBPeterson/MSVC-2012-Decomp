@@ -1,4 +1,5 @@
-// @ 0x10132240 open 97% regalloc: the hash block gets other registers (this in edi, _Val in esi, hash in edx) and the _Maxidx adjust block stays hot instead of moving to the cold area
+// build: ltcg
+// @ 0x10132240 forced 0,1,2,4,9,10,11,5,6,7,8/3; counts entry=1000 bi@21.0=0:0:0 fill; speed off; frame align pad
 // Library unordered_multimap member from typeSysBuild.obj:
 // std::_Hash<std::_Umap_traits<unsigned int, unsigned int,
 //     std::_Uhash_compare<unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int> >,
@@ -40,21 +41,21 @@ public:
     typedef typename _Mylist::_Nodeptr _Nodeptr;
     typedef typename _Mylist::value_type &reference;
 
-    _List_unchecked_const_iterator() { }
-    _List_unchecked_const_iterator(_Nodeptr _Pnode, const _Mylist *)
+    __forceinline _List_unchecked_const_iterator() { }
+    __forceinline _List_unchecked_const_iterator(_Nodeptr _Pnode, const _Mylist *)
         { _Ptr = _Pnode; }                       // unchecked iterators do not adopt the list
 
-    reference operator*() const
+    __forceinline reference operator*() const
         { return (_Ptr->_Myval); }
 
-    _Myiter &operator++()
+    __forceinline _Myiter &operator++()
         { _Ptr = (_Nodeptr)_Ptr->_Next; return (*this); }
-    _Myiter &operator--()
+    __forceinline _Myiter &operator--()
         { _Ptr = (_Nodeptr)_Ptr->_Prev; return (*this); }
 
-    bool operator==(const _Myiter &_Right) const
+    __forceinline bool operator==(const _Myiter &_Right) const
         { return (_Ptr == _Right._Ptr); }
-    bool operator!=(const _Myiter &_Right) const
+    __forceinline bool operator!=(const _Myiter &_Right) const
         { return (!(*this == _Right)); }
 
     _Nodeptr _Ptr;                              // pointer to node
@@ -68,11 +69,11 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
 
-    _List_unchecked_iterator() { }
-    _List_unchecked_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
+    __forceinline _List_unchecked_iterator() { }
+    __forceinline _List_unchecked_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
         : _Mybase(_Pnode, _Plist) { }
 
-    _Myiter &operator++()
+    __forceinline _Myiter &operator++()
         { ++(*(_Mybase *)this); return (*this); }
     };
 
@@ -83,14 +84,23 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
 
-    _List_iterator() { }
-    _List_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
+    __forceinline _List_iterator() { }
+    __forceinline _List_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
         : _Mybase(_Pnode, _Plist) { }
+    };
+
+// The pair that _Insert returns, with a constructor that is inlined under a profile too.
+template<class _Mylist> struct pair<_List_iterator<_Mylist>, bool> {
+    __forceinline pair(const _List_iterator<_Mylist> &_Val1, bool _Val2)
+        : first(_Val1), second(_Val2) { }
+
+    _List_iterator<_Mylist> first;
+    bool second;
     };
 
 template<class _Ty> class _Hash_vec {
 public:
-    _Ty &operator[](unsigned int _Idx)
+    __forceinline _Ty &operator[](unsigned int _Idx)
         { return (_Myfirst[_Idx]); }
     _Ty *_Myfirst;
     _Ty *_Mylast;
@@ -110,9 +120,15 @@ typename _Uhash_compare<_Kty, _Hasher, _Keyeq>::size_type
 _Uhash_compare<_Kty, _Hasher, _Keyeq>::operator()(const _Kty &_Keyval) const
     {   // FNV-1a over the key's bytes, as std::hash<_Kty> does
     size_type _Hash = 2166136261;
-    for (size_type _Idx = 0; _Idx != sizeof(_Kty); ++_Idx)
+    for (size_type _Idx = 0; _Idx < sizeof(_Kty); ++_Idx)
         _Hash = (_Hash ^ ((const unsigned char *)&_Keyval)[_Idx]) * 16777619;
     return (_Hash);
+    }
+
+template<class _Kty, class _Hasher, class _Keyeq>
+bool _Uhash_compare<_Kty, _Hasher, _Keyeq>::operator()(const _Kty &_Keyval1, const _Kty &_Keyval2) const
+    {   // kept a call; its body tells the link that ecx and the bucket table survive it
+    return (!(_Keyval1 == _Keyval2));
     }
 
 template<class _Kty, class _Ty, class _Uhash, class _Alloc, bool _Multi>
@@ -122,7 +138,7 @@ public:
     typedef _Kty key_type;
     typedef pair<const _Kty, _Ty> value_type;
 
-    static const _Kty &_Kfn(const value_type &_Val)
+    __forceinline static const _Kty &_Kfn(const value_type &_Val)
         { return (_Val.first); }
     };
 
@@ -145,16 +161,16 @@ public:
     float _Max_bucket_size;                     // current maximum bucket size
 
 protected:
-    _Unchecked_iterator &_Vec_lo(size_type _Bucket)
+    __forceinline _Unchecked_iterator &_Vec_lo(size_type _Bucket)
         { return (_Vec[2 * _Bucket]); }
 
-    _Unchecked_iterator &_Vec_hi(size_type _Bucket)
+    __forceinline _Unchecked_iterator &_Vec_hi(size_type _Bucket)
         { return (_Vec[2 * _Bucket + 1]); }
 
     __forceinline _Unchecked_iterator _Begin(size_type _Bucket)
         { return (_Vec_lo(_Bucket)); }
 
-    _Unchecked_iterator _Unchecked_end()
+    __forceinline _Unchecked_iterator _Unchecked_end()
         { return (_Unchecked_iterator(_List._Myhead, &_List)); }
 
     __forceinline _Unchecked_iterator _End(size_type _Bucket)
@@ -186,23 +202,23 @@ protected:
         _Prevnode(_First._Ptr) = _Pnode;
         }
 
-    static _Nodeptr &_Nextnode(_Nodeptr _Pnode)
+    __forceinline static _Nodeptr &_Nextnode(_Nodeptr _Pnode)
         { return ((_Nodeptr &)_Pnode->_Next); }
-    static _Nodeptr &_Prevnode(_Nodeptr _Pnode)
+    __forceinline static _Nodeptr &_Prevnode(_Nodeptr _Pnode)
         { return ((_Nodeptr &)_Pnode->_Prev); }
 
     template<class _Valty>
-    _Unchecked_iterator _Buynode_if_nil(_Valty &&, _Unchecked_iterator _Pnode)
+    __forceinline _Unchecked_iterator _Buynode_if_nil(_Valty &&, _Unchecked_iterator _Pnode)
         { return (_Pnode); }
 
     void _Insert_bucket(_Unchecked_iterator, _Unchecked_iterator, size_type);
     void _Check_size();
 
 public:
-    iterator _Make_iter(_Unchecked_const_iterator _Where) const
+    __forceinline iterator _Make_iter(_Unchecked_const_iterator _Where) const
         { return (iterator(_Where._Ptr, &_List)); }
 
-    iterator end()
+    __forceinline iterator end()
         { return (iterator(_List._Myhead, &_List)); }
 
 protected:

@@ -1,4 +1,4 @@
-// @ 0x10120960 open 84%
+// @ 0x10120960 forced 0,2,3,5,10,25,11,12,17,19,20,22,23,24,4,18,21,13,15,16,6,8,9,14,7/1
 // coffemit.obj: BTree<10, tagCOFF_SYM>::Add - store item at index, growing the tree as needed.
 // The 2005 compiler has the same function (BtreeAdd in misc.c), used as the guide; the field
 // names are the ones of BTree in coffemit.h (root, count, field_8 = shift, height, leafSize,
@@ -8,51 +8,49 @@
 
 struct tagCOFF_SYM;
 
+// A node above the leaves (height > 1) has leafSize slots and covers leafBits, a leaf nodeSize and nodeBits:
+// the header's names are the wrong way round.
 template<int Pool, class T>
 void BTree<Pool, T>::Add(unsigned index, T *item)
 {
-    unsigned *node;
-    unsigned h, span, idx;
-    int shift;
-
     if (index >= count)
         count = index + 1;
-    h = height;
-    shift = field_8;
-    node = (unsigned *)root;
-    span = h > 1 ? leafSize : nodeSize;
+    unsigned h = height;
+    unsigned shift = field_8;
+    unsigned *node = (unsigned *)root;
+    unsigned slots = h > 1 ? leafSize : nodeSize;
+    unsigned idx;
     for (;;) {
         idx = (index - node[0]) >> shift;
-        if (idx >= span) {
+        if (idx >= slots) {
             // the root is full: add a level above it
-            unsigned *nn = (unsigned *)getmem(Pool, nodeSize * 4 + 4);
-            nn[0] = node[0];
-            nn[1] = (unsigned)node;
-            field_8 += h < 2 ? leafBits : nodeBits;
+            unsigned *top = (unsigned *)getmem(Pool, leafSize * 4 + 4);
+            top[0] = node[0];
+            top[1] = (unsigned)node;
+            field_8 += h > 1 ? leafBits : nodeBits;
             height++;
             shift = field_8;
             h = height;
-            root = nn;
-            span = nodeSize;
-            node = nn;
-            continue;
-        }
-        if (h < 2)
-            break;
-        unsigned *child = (unsigned *)node[idx + 1];
-        if (child == 0) {
-            child = (unsigned *)getmem(Pool, (h > 2 ? nodeSize : leafSize) * 4 + 4);
-            child[0] = (idx << shift) + node[0];
-            node[idx + 1] = (unsigned)child;
-        }
-        h--;
-        node = child;
-        if (h > 1) {
-            span = nodeSize;
-            shift -= nodeBits;
+            root = top;
+            node = top;
+            slots = leafSize;
         } else {
-            span = leafSize;
-            shift -= leafBits;
+            if (h <= 1)
+                break;
+            unsigned *below = node + 1;
+            __assume(below != 0);       // keeps the two steps of the address apart
+            unsigned *slot = below + idx;
+            if (*slot)
+                node = (unsigned *)*slot;
+            else {
+                unsigned *child = (unsigned *)getmem(Pool, (h > 2 ? leafSize : nodeSize) * 4 + 4);
+                child[0] = (idx << shift) + node[0];
+                *slot = (unsigned)child;
+                node = child;
+            }
+            h--;
+            slots = h > 1 ? leafSize : nodeSize;
+            shift -= h > 1 ? leafBits : nodeBits;
         }
     }
     node[idx + 1] = (unsigned)item;

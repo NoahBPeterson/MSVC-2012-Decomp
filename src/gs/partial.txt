@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1005f3f0  -  8% partial: entry guards and the formal count only; the optimiser body is not reconstructed

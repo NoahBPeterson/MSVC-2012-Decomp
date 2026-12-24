@@ -1,4 +1,4 @@
-// @ 0x101bf740 open 95% regalloc: esi is saved in the prologue (original: after the empty-tree test), so the two _Insert_at calls share one tail, and _Next after operator-- is in esi (original: edi); the name is too long for forcing
+// @ 0x101bf740 open 95% regalloc: esi is saved in the prologue (original: after the empty-tree test), so the two _Insert_at calls share one tail, and _Next after operator-- is in esi (original: edi); the name is too long for forcing (c2force stops at 1023 characters); tried without gain: bodies for operator-- and operator++, seen or escaping, and comparisons that use edx
 // Library tree member from debug.obj.
 // build: ltcg /Zc:wchar_t- /D_HAS_EXCEPTIONS=0
 #include <map>

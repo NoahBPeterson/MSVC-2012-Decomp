@@ -83,6 +83,20 @@ static __forceinline int ExpandStrings()
     return state->expandStrings;
 }
 
+// The operand after this one. The assertion keeps the test and the use apart: each reads the field, as in the original.
+static __forceinline Tuple *NextOf(Tuple *t)
+{
+    Tuple *next = t->next;
+    __assume(t != 0);
+    return next;
+}
+static __forceinline Tuple *DefinitionOf(tagSYM *sym)
+{
+    Tuple *definition = sym->definition;
+    __assume(sym != 0);
+    return definition;
+}
+
 // Whether the operand names a symbol: a register or a variable. The mask stays a value, not a test.
 static __forceinline int HasSymbol(Tuple *t)
 {
@@ -104,7 +118,7 @@ static __forceinline void ForgetDefinition(Tuple *dst)
     }
 }
 
-// @ 0x1016c6f0 open 86%
+// @ 0x1016c6f0 forced 0,25,26,27,28,29,30,89,90,1,2,3,4,5,6,7,31,47,9,10,15,16,69,71,79,80,81,83,84,86,87,88,39,55,56,61,82/8,11,12,13,14,17,18,19,20,21,22,23,66,67,68,24,32,33,34,35,36,37,38,40,41,42,43,44,45,46,48,49,50,51,52,53,54,57,58,59,60,62,63,64,65,70,72,74,73,75,77,76,78,85; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _entry$1 ecx; reg s1068 edx; reg _definition$1#2 edi; reg t921 ecx
 Tuple *CgiIntrin(tagFUNC *func, Tuple *instr)
 {
     switch (instr->intrinNum) {
@@ -145,12 +159,11 @@ Tuple *CgiIntrin(tagFUNC *func, Tuple *instr)
         break;
     case 0xdd: {
         if (instr->src->next == 0) {
-            error(0x294, L"_va_start", 1);
+            error(0x294, L"__va_start", 1);
             fatal(1, L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c", 0x17f5);
         }
-        Tuple *definition = instr->src->next->sym->definition;
-        Tuple *last = definition->src;
-        if (last->kind == KIND_CONST) {
+        Tuple *definition = NextOf(instr->src)->sym->definition;
+        if (definition->src->kind == KIND_CONST) {
             // No parameter was named: the last one of the function.
             Tuple *entry = func->tuples->body->first;
             while (entry->kind != KIND_ENTRY)
@@ -163,8 +176,9 @@ Tuple *CgiIntrin(tagFUNC *func, Tuple *instr)
             Tuple::AppendSrc(instr, address->dst);
             break;
         }
+        Tuple *last = definition->src;
         while (HasSymbol(last) && last->sym->definition) {
-            Tuple *copy = last->sym->definition;
+            Tuple *copy = DefinitionOf(last->sym);
             last = Tuple::ReplaceSrc(definition, last, copy->src);
             Tuple::Remove(copy, 0);
         }

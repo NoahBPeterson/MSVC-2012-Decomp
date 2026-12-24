@@ -1,6 +1,11 @@
 // Removing a tuple or replacing it with an xor of its XMM halves.
 struct tagBV;
-struct tagSYM { char pad_0[0x20]; unsigned field_20; };
+struct tagSYM {
+    char pad_0[0xc];
+    tagSYM *fullReg;                                   // +0xc
+    char pad_10[0x10];
+    unsigned regNumber;                                // +0x20
+};
 struct tagBLOCK;
 
 class TupleType {
@@ -23,24 +28,24 @@ public:
     tagBLOCK *block;                                   // 0x1c
     unsigned short line, field_22;                     // 0x20
     int field_24;                                      // 0x24
-    int field_28;                                      // 0x28
+    tagSYM *reg;                                       // 0x28
     int field_2c;                                      // 0x2c
     Tuple *src;                                        // 0x30
-    Tuple *volatile dst;                               // 0x34
+    Tuple *dst;                               // 0x34
 
     static Tuple *__fastcall MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *,
                                         void (__fastcall *)(Tuple *, Tuple *), Tuple *);
     static Tuple *__fastcall MakePhysReg(unsigned long, TupleType);
     static void __fastcall InsertBefore(Tuple *, Tuple *);
+    static void __fastcall Remove(Tuple *, int);
 };
 
-extern TupleType *g_103e8184, *g_103e8188, *g_103e818c;
-extern TupleType *g_103fa2b8;
+extern const TupleType g_103e8184, g_103e8188, g_103e818c;    // the types a register is not cleared for
+extern TupleType g_103fa2b8;                                  // the type of a whole XMM register
 
-tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *, tagSYM *, int);
-void __fastcall FbvSetBit(tagBV *, unsigned);
-unsigned char __fastcall FbvTestBit(tagBV *, unsigned);
-void __fastcall Remove(Tuple *);
+tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *, int);
+void __fastcall FbvSetBit(tagBV *, unsigned long);
+unsigned char __fastcall FbvTestBit(tagBV *, unsigned long);
 
 struct RegBaseInner {
     char pad_0[0x20];
@@ -56,35 +61,31 @@ struct TableAt113ec {
 };
 extern __declspec(thread) TableAt113ec tls_8;
 
-// @ 0x101a7180 open layout: the profile inverts the four FbvTestBit branches so the convert path falls out of the first test and the all-bits-set return sits in the cold tail; the compiler here keeps the return as the short jump
-void __fastcall LgoRemoveOrConvertToXor(Tuple *t, tagBV *a2, tagBV *a3)
+// @ 0x101a7180 forced 0,1,2,3,4,8,9,10,5,6,7; reg _bit$1 eax; reg t250 ecx; reg t249 ecx; reg t246 edx; reg t247 ecx; reg _t$1 ebx; prio _t$1 first; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+void __fastcall LgoRemoveOrConvertToXor(Tuple *t, tagBV *zero, tagBV *written)
 {
     Tuple *dst = t->dst;
-    if (TupleType::EquivType(t->type, *g_103e8184) ||
-        TupleType::EquivType(t->type, *g_103e8188) ||
-        TupleType::EquivType(t->type, *g_103e818c) ||
+    if (TupleType::EquivType(t->type, g_103e8184) ||
+        TupleType::EquivType(t->type, g_103e8188) ||
+        TupleType::EquivType(t->type, g_103e818c) ||
         dst->next != 0)
         return;
 
-    tagSYM *xmm = MscGetCorrespondingXMMRegister((tagSYM *)dst->field_28, 0, (int)g_103fa2b8);
-    tagSYM *inner = *(tagSYM **)((char *)xmm + 0xc);
-    unsigned reg = inner->field_20 - tls_8.outer->inner->baseReg;
-    unsigned bit = reg * 4;
+    unsigned number = MscGetCorrespondingXMMRegister(dst->reg, 0)->fullReg->regNumber;
+    TableAt113ec *state = &tls_8;
+    __assume(state != 0);
+    unsigned bit = (number - state->outer->inner->baseReg) * 4;
 
-    FbvSetBit(a3, bit + 3);
-    unsigned b2 = bit + 2;
-    FbvSetBit(a3, b2);
-    unsigned b1 = bit + 1;
-    FbvSetBit(a3, b1);
-    FbvSetBit(a3, bit);
+    FbvSetBit(written, bit + 3);
+    FbvSetBit(written, bit + 2);
+    FbvSetBit(written, bit + 1);
+    FbvSetBit(written, bit);
 
-    if (FbvTestBit(a2, bit + 3)) {
-        if (FbvTestBit(a2, b2) && FbvTestBit(a2, b1) && FbvTestBit(a2, bit))
-            return;
+    // Nothing to do where the register is known to be zero already: the instruction goes either way.
+    if (!FbvTestBit(zero, bit + 3) || !FbvTestBit(zero, bit + 2) || !FbvTestBit(zero, bit + 1)
+            || !FbvTestBit(zero, bit)) {
+        Tuple *reg = Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(dst->reg, 0)->regNumber, g_103fa2b8);
+        Tuple::MakeBinary(0x2b7, g_103fa2b8, reg, reg, reg, Tuple::InsertBefore, t);
     }
-
-    tagSYM *regSym = MscGetCorrespondingXMMRegister((tagSYM *)dst->field_28, 0, (int)g_103fa2b8);
-    Tuple *phys = Tuple::MakePhysReg(regSym->field_20, TupleType());
-    Tuple::MakeBinary(0x2b7, TupleType(), phys, phys, phys, Tuple::InsertBefore, t);
-    Remove(t);
+    Tuple::Remove(t, 0);
 }

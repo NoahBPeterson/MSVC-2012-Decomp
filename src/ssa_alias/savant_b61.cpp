@@ -1,5 +1,4 @@
-// Batch 61: SsaGoptRenameLvals (ssa_alias.obj), SsaInsertVirtualDominanceFrontier (ssa_core.obj),
-// SzoResizeCmp (sizeopt.obj).
+// Batch 61: SsaGoptRenameLvals (ssa_alias.obj), SsaInsertVirtualDominanceFrontier (ssa_core.obj).
 //
 // Tuple, tagSYM, tagBLOCK and tagOPTRENAME are the compiler's structures at the offsets 17.00.61030
 // reads them at; only the members these three functions touch are named. The thread state is
@@ -179,112 +178,6 @@ tagOPTRENAME **__fastcall SsaObtainStackAndBv(Tuple *t, Tuple *t2, tagBV **bv);
 tagOPTRENAME *__fastcall SsaOptMaintainAssociateSet(Tuple *t, Tuple *t2, int hash, tagOPTRENAME *a, tagOPTRENAME *b, tagBLOCK *block);
 tagOPTRENAME *__fastcall SsaOptPushDefRename(Tuple *t, SSA_CONTEXT ctx, Tuple *t2, int hash, tagBLOCK *block);
 int __fastcall SsaOptIsAliasedRenameCandidate(Tuple *t);
-
-// ---- SzoResizeCmp helpers ----
-
-extern int __fastcall SzoLeafHiZero(Tuple *t);
-extern int __fastcall SzoLeafHiSignExtensionOfLo8(Tuple *t);
-extern int __fastcall SzoLeafHiSignExtensionOfLo16(Tuple *t);
-extern int __fastcall SzoLeafHiSignExtensionOfLo32(Tuple *t);
-extern int __fastcall SzoBaseLeafHiZeros(Tuple *t);
-extern int __fastcall SzoUnsignedCC(Tuple *t);
-extern int __fastcall SmdResizeWorthIt(Tuple *t, int n);
-extern void __fastcall SzoResizeInstr(Tuple *t, int n);
-
-// =====================================================================================
-// SzoResizeCmp (sizeopt.obj)
-// =====================================================================================
-
-// @ 0x10142bc0 open 88% regalloc: the chain of width tests and the SzoLeafHi* decisions is
-// reconstructed; the masks and thresholds sit in other registers than the original's (which keeps
-// 0xfff in ebx and the width in esi) and the profiled cold pieces of the 0xc/0xd/0xe tests are in line.
-int __fastcall SzoResizeCmp(Tuple *instr, Tuple *t)
-{
-    if (tls_123f4)
-        return 0;
-    Tuple *leaf = ((tagSYM *)t->field_24)->field_18;
-    if (leaf->opcode != 0x53d)
-        return 0;
-    unsigned base = (leaf->type.bits >> 12) & 0x1f;
-    if (base == 5 || base == 0xf)
-        return 0;
-    if (base == 0xc && leaf->type.size32() <= 0x10) return 0;
-    if (base == 0xd && leaf->type.size32() <= 0x10) return 0;
-    if (base == 0xe && leaf->type.size32() <= 0x10) return 0;
-    if (leaf->type.size32() > 8) return 0;
-    Tuple *src = leaf->src;
-    if (src) {
-        if (src->type.size32() > 8) return 0;
-        if ((src->type.bits & 0x1f000) == 0x5000) return 0;
-    }
-    if (leaf->type.size32() > 1) {
-        if ((int)src->type.size32() * 8 - SzoLeafHiZero(src) <= 8) {
-            if ((int)src->next->type.size32() * 8 - SzoLeafHiZero(src->next) <= 8 &&
-                SzoUnsignedCC(instr) && SmdResizeWorthIt(leaf, 1)) {
-                SzoResizeInstr(leaf, 1);
-                return 1;
-            }
-        }
-        if (SzoLeafHiSignExtensionOfLo8(src) ||
-            (int)src->type.size32() * 8 - SzoLeafHiZero(src) <= 7) {
-            if (SzoLeafHiSignExtensionOfLo8(src->next) ||
-                (int)src->next->type.size32() * 8 - SzoLeafHiZero(src->next) <= 7) {
-                if (SmdResizeWorthIt(leaf, 1)) {
-                    SzoResizeInstr(leaf, 1);
-                    return 1;
-                }
-            }
-        }
-    }
-    if (leaf->type.size32() > 2) {
-        if ((int)src->type.size32() * 8 - SzoLeafHiZero(src) <= 0x10) {
-            if ((int)src->next->type.size32() * 8 - SzoLeafHiZero(src->next) <= 0x10 &&
-                SzoUnsignedCC(instr) && SmdResizeWorthIt(leaf, 2)) {
-                SzoResizeInstr(leaf, 2);
-                return 1;
-            }
-        }
-        if (SzoLeafHiSignExtensionOfLo16(src) ||
-            (int)src->type.size32() * 8 - SzoLeafHiZero(src) <= 0xf) {
-            if (SzoLeafHiSignExtensionOfLo16(src->next) ||
-                (int)src->next->type.size32() * 8 - SzoLeafHiZero(src->next) <= 0xf) {
-                if (SmdResizeWorthIt(leaf, 2)) {
-                    SzoResizeInstr(leaf, 2);
-                    return 1;
-                }
-            }
-        }
-    }
-    if (leaf->type.size32() > 4) {
-        if ((int)src->type.size32() * 8 - SzoLeafHiZero(src) <= 0x20) {
-            if ((int)src->next->type.size32() * 8 - SzoLeafHiZero(src->next) <= 0x20 &&
-                SzoUnsignedCC(instr) && SmdResizeWorthIt(leaf, 4)) {
-                SzoResizeInstr(leaf, 4);
-                return 1;
-            }
-        }
-        if (SzoLeafHiSignExtensionOfLo32(src) ||
-            (int)src->type.size32() * 8 - SzoLeafHiZero(src) <= 0x1f) {
-            if (SzoLeafHiSignExtensionOfLo32(src->next) ||
-                (int)src->next->type.size32() * 8 - SzoLeafHiZero(src->next) <= 0x1f) {
-                if (SmdResizeWorthIt(leaf, 4)) {
-                    SzoResizeInstr(leaf, 4);
-                    return 1;
-                }
-            }
-        }
-    }
-    if (leaf->type.size32() == 2 && (leaf->type.bits & 0x1f000) == 0x2000) {
-        int n = (8 - (int)leaf->type.size32()) * 8;
-        if (SzoBaseLeafHiZeros(src) >= n) {
-            if (SzoBaseLeafHiZeros(src->next) >= n || (tls_dd08 && src->next->kind == 7)) {
-                SzoResizeInstr(leaf, 4);
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
 
 // =====================================================================================
 // SsaGoptRenameLvals (ssa_alias.obj)

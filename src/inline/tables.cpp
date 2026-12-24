@@ -1,61 +1,51 @@
 // Construction of parameter comparison tables and maximum loop size analysis.
 #include "fleet/tuple_s012.h"
-#include "accessors.h"
-
-CHECKED_READ(child1n)
 
 struct tagFUNC;
-extern int NoCodeGenPass;
-extern void *__fastcall getmem(unsigned flags, unsigned bytes);
-
-// The public symbol spells the array bound PAY0A@ (old compiler); cl 17.00 emits
-// PAY09 for [10], so name the compiled symbol after its address.
-#define InlNewParamCmpTable sub_101a2de0
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
+extern char *__fastcall getmem(unsigned flags, unsigned bytes);
 
 #pragma pack(push, 1)
 struct tagPARAMCMP {
-    unsigned short f0;
-    unsigned short f2;
-    unsigned short f4;
-    unsigned short f6;
-    tagPARAMCMP (*child2)[10];
-    tagPARAMCMP (*child1)[10];
-    char rest[15];
+    char field_0[0x13];
+    unsigned short child2n;             // 0x13
+    unsigned short child1n;             // 0x15
+    tagPARAMCMP (*child2)[];            // 0x17
+    tagPARAMCMP (*child1)[];            // 0x1b
 };
 #pragma pack(pop)
 
+// One parameter of the list the table is made from; a struct has the lists of its members in child1 and child2.
 struct tagPARAMCMPLIST {
-    char pad_0[0x14];
-    unsigned short child2n;
-    unsigned short child1n;
-    tagPARAMCMP sample;
+    tagPARAMCMPLIST *next;
+    char field_4[8];
+    tagPARAMCMPLIST *child2;            // 0x0c
+    tagPARAMCMPLIST *child1;            // 0x10
+    unsigned short child2n;             // 0x14
+    unsigned short child1n;             // 0x16
+    tagPARAMCMP sample;                 // 0x18
 };
 
-// @ 0x101a2de0 open 58% layout: whole body present; the profiled cold blocks that build the two children are placed away from the main loop
-tagPARAMCMP (*__fastcall InlNewParamCmpTable(tagPARAMCMPLIST *list, unsigned short n))[10]
+// @ 0x101a2de0 forced 0,1,2,4,5,7,8,9,3/6; shrinkwrap off
+tagPARAMCMP (*__fastcall InlNewParamCmpTable(tagPARAMCMPLIST *list, unsigned short n))[]
 {
-    unsigned flags = NoCodeGenPass ? 4 : 0x12;
-    tagPARAMCMP (*out)[10] = (tagPARAMCMP (*)[10])getmem(flags, n * 0x1f);
-    char *dst = (char *)out;
-    const char *src = (const char *)&list->sample;
-    unsigned short left = n;
-    while (left) {
-        unsigned long k;
-        for (k = 0; k < 0x1f; ++k)
-            dst[k] = src[k];
-        tagPARAMCMP *e = (tagPARAMCMP *)dst;
-        if (list->child2n) {
-            e->child2 = InlNewParamCmpTable(list, list->child2n);
-            e->f0 = list->child2n;
+    unsigned pool = NoCodeGenPass.value ? 0x12 : 4;
+    tagPARAMCMP *table = (tagPARAMCMP *)getmem(pool, n * sizeof(tagPARAMCMP));
+    for (unsigned i = 0; i < n; ++i) {
+        table[i] = list->sample;
+        if (list->child1) {
+            table[i].child1 = InlNewParamCmpTable(list->child1, list->child1n);
+            table[i].child1n = list->child1n;
         }
-        if (Read_child1n(list)) {
-            e->child1 = InlNewParamCmpTable(list, Read_child1n(list));
-            e->f4 = Read_child1n(list);
+        if (list->child2) {
+            table[i].child2 = InlNewParamCmpTable(list->child2, list->child2n);
+            table[i].child2n = list->child2n;
         }
-        dst += 0x1f;
-        --left;
+        list = list->next;
     }
-    return out;
+    return (tagPARAMCMP (*)[])table;
 }
 
 struct LoopBlock {
