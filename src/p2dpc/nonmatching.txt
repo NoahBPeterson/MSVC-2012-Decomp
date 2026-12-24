@@ -1,11 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10226e90  open  91% frame: with conv dead=3,4,5,6 on GenNoOp, dead=4,5,6,7 on GenMemoryOp and dead=3,4 on GenSizeCheck the size, the frame size and the registers agree; left are which locals share a word of the frame (the original: the flag with the first key argument, the first number with switchOpen, address with the first iterator result; cjoin and csplit are refused under /GS) and the place of the store of the node
-10228510  open  88%
-10228540  open  97% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot, ours is last. The test also stands at the top of the loop there, ours at the bottom
-102285b0  open  88% frame: 4-byte align pad; the original passes the empty tag in the first stack slot (its callee's ABI), which cl 17.00.61030 cannot produce while keeping the tag-last callee symbol
-102285e0  open  91% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot; ours is last with /GL too, whatever members, constructors or destructor the tag has. The test also stands at the top of the loop there, ours at the bottom
 1022b360  open  97% regalloc: with spill k0x510, reg _dst$1#2 edi, prio _set$1 14, prio t2951 last, reg t2951 eax, spill t2981, prio t3040 20 every instruction is there in order; left are t->src in ecx, not eax, in the walk that transfers the flags (forcing it moves t from eax to ecx too), and the stack slots of the locals
 10239db0  open  93%
 10239e40  open  89% type: the original's older <vector> passes _Count first on the stack and keeps _Xlen and _Vb_const_iterator::operator+= as calls; the shipped header declares (_Where, _Count) and inlines both
-1023b280  open  98% frame: the original frame is 4 bytes larger (sub esp,0x1c vs 0x18) with the unused slot below the locals; c2force frame:align=pad adds the pad above them and shifts every local, so it cannot be proven
 1023bb70  open  95%
