@@ -152,7 +152,7 @@ static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
 // The vector classes, when they are wider than 16 bytes.
 static __forceinline bool IsWide(unsigned size) { unsigned short n = (unsigned short)size; return n > 0x10; }
 
-// @ 0x10179940 open 86%
+// @ 0x10179940 open 86% regalloc: whole body; the original keeps the tuple, both counters, the store, its type and the distance in stack slots as well as registers (frame 0x44, ours 0x34). Forcing the unread argument of TupleType::Init away and the registers of the tuple, symbol, counters and distance does not bring them all back
 bool MscAvoidStoreForwardStalls(tagFUNC *func)
 {
     bool changed = false;
