@@ -166,9 +166,10 @@ void GoptDeleteFlowArc(tagBLOCK *src, tagBLOCK *dst, tagFUNC *func, int flag);
 void FgCorrectDominatorsGraph(tagFLOWGRAPH *graph);
 int LgIsParentLoop(tagLOOP *loop, tagLOOP *parent);
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
+tagGOPTLIST *GoptListPop(tagGOPTLIST *list, void **item);
 
-// The next five are marked in other files.  The original was linked with their bodies in view: the first four only
-// read, so a value can be loaded again behind a call of them.
+// The next four are marked in other files.  The original was linked with their bodies in view: they only read, so a
+// value can be loaded again behind a call of them.
 __declspec(noinline) tagPOGOBRANCHINFO *PogoLookupBranchInfoFromData(tagPOGOCALLSITE *site, unsigned id, unsigned copy,
                                                                      POGOBRANCHTYPE type)
 {
@@ -196,20 +197,8 @@ __declspec(noinline) int PogoBranchStatusIsLive(POGOBRANCHSTATUS status)
 {
     return status == BRANCH_NORMAL || status == BRANCH_REVERSED;
 }
-__declspec(noinline) tagGOPTLIST *GoptListPop(tagGOPTLIST *list, void **item)
-{
-    if (list) {
-        tagGOPTLIST *rest = list->next;
-        *item = list->item;
-        list->next = tls_0.freeNodes;
-        tls_0.freeNodes = list;
-        return rest;
-    }
-    *item = 0;
-    return 0;
-}
-
-// The kind of an operand, read anew at every test.
+// The kind of an operand, read anew at every test.  A helper and not a plain t->kind, because the original loads each
+// kind into a value of its own (seen in what stays in the registers); a plain test compares in memory.
 static __forceinline unsigned char KindOf(Tuple *t)
 {
     return t->kind;
