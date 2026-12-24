@@ -1,0 +1,19 @@
+# GSMarkParamCands (src/gs/mark_param_cands_b199.cpp): registers, one operand swap, one load order, and SymRef's
+# peeled `kind == 1` read merged with the switch's own case. The block order is in the marker.
+reg ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z _src$1 edx
+reg ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z _root$1 edi
+reg ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z _sym$1#3 eax
+reg ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z s1582#1 edx
+reg ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z _first$1#2 ebx
+reg ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z s1548 edi
+reg ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z _link$1#1 edi
+prio ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z s1551 last
+prio ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z s1568 last
+prio ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z _dst$1 last
+swap ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z 246
+tailmerge ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z L18,L18#2 on
+tailmerge ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z L25,L25#2 on
+tailmerge ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z L50,L50#2 on
+tailmerge ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z L66,L66#2 on
+tailmerge ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z L85,L85#2 on
+order ?GSMarkParamCands@@YIXPAUtagFUNC@@PAVTuple@@1@Z 12 5 < 3

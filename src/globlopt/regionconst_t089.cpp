@@ -1,63 +1,63 @@
-// Whether a tuple's symbol is known to be constant in the current region.
+// Test a leaf against the region definitions and the constant symbol set.
 #include "tuple.h"
 
-typedef unsigned long BitWord;
-extern const BitWord BIT_masks[];
-extern const BitWord g_100013b4[];
+extern const unsigned __int64 BIT_masks[];
 
-struct tagSBV {
-    unsigned long firstBit;             // +0
-    unsigned low;                       // +4
-    unsigned high;                      // +8
-    tagSBV *next;                       // +0xc
+struct RegionSym {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[0x18 - 9];
+    unsigned field_18;
+    unsigned field_1c;
+    unsigned bit;
+    char field_24[0x3a - 0x24];
+    unsigned char flags;
 };
-struct tagBV { tagSBV *head; };
+
+#pragma pack(push, 4)
+struct IVNode {
+    unsigned key;
+    unsigned __int64 bits;
+    IVNode *next;
+};
+#pragma pack(pop)
+
+struct tagBV { IVNode *head; };
 extern __declspec(thread) tagBV *tls_de14;
 extern __declspec(thread) tagBV *tls_de28;
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 
-#pragma pack(push, 1)
-struct LoptSym {
-    char pad_0[0x8];
-    unsigned char kind;                 // +8
-    char pad_9[0x18 - 9];
-    int field_18;                       // +0x18
-    char pad_1c[0x20 - 0x1c];
-    unsigned long field_20;             // +0x20
-    char pad_24[0x3a - 0x24];
-    unsigned short field_3a;            // +0x3a
-};
-#pragma pack(pop)
+static __forceinline IVNode *FindWord(tagBV *bv, unsigned key)
+{
+    for (IVNode *node = bv->head; node; node = node->next) {
+        if (node->key >= key) {
+            if (node->key == key)
+                return node;
+            return 0;
+        }
+    }
+    return 0;
+}
 
-// @ 0x10111530 open regalloc: the original keeps the kind mask in edx, the sym in edx and the sparse-bit-vector node in ecx, with no ebx save; this build needs a seventh live value and spills tls_index into ebx
+// @ 0x10111530 open 88% layout: with the register choices and order restored the build still delays saving edi past the kind test and duplicates the early false return.
 unsigned char __fastcall LoptIsRegionConstant(Tuple *t)
 {
-    unsigned long kindBit = 1UL << t->kind;
-    if ((kindBit & 0x180) || (kindBit & 0x18))
+    unsigned kind = 1u << t->kind;
+    if (kind & 0x180)
+        return 1;
+    if (kind & 0x18)
         return 1;
     if (t->kind != 2)
         return 0;
-
-    LoptSym *sym = (LoptSym *)t->sym;
-    tagSBV *node = 0;
-    if (!(sym->field_3a & t->kind)) {
+    RegionSym *sym = (RegionSym *)t->sym;
+    if (!(sym->flags & 2)) {
         if (sym->field_18)
             return 0;
-        unsigned long first = sym->field_20 & ~63UL;
-        for (node = tls_de14->head; node; node = node->next)
-            if (node->firstBit >= first)
-                break;
-        if (node && node->firstBit != first)
-            node = 0;
-    }
-    if (node) {
-        unsigned idx = 2 * (sym->field_20 & 63);
-        if ((BIT_masks[idx] & node->low) | (g_100013b4[idx] & node->high))
+        IVNode *node = FindWord(tls_de14, sym->bit & ~63u);
+        if (node && (BIT_masks[sym->bit & 63] & node->bits))
+            return 0;
+        if (sym->kind == 3 && !SbvTestBit(tls_de28, sym->bit))
             return 0;
     }
-    if (sym->kind != 3)
-        return 0;
-    if (!SbvTestBit(tls_de28, sym->field_20))
-        return 0;
     return 1;
 }
