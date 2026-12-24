@@ -1,3 +1,8 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 gz/allocateaddrtaken.cpp  ?RtcAllocateAddrTaken@@YIXPAUtagSYMBOL@@@Z  10047df0
 gz/rtcinitseg.cpp  ?RtcInitSeg@@YIXXZ  10100d10
+gz/initializers.cpp  sub_10257050  10257050
+gz/initializers.cpp  sub_10257060  10257060
+gz/initializers.cpp  sub_10257070  10257070
+gz/initializers.cpp  sub_10257080  10257080
+gz/initializers.cpp  sub_10257090  10257090

@@ -1,5 +1,5 @@
 // build: ltcg /GS
-// @ 0x100fa640 open 91% frame: the /GS buffers are ordered the other way round (0x9e0 pair below 0x9dc temp); insert block merged into the return
+// @ 0x100fa640 forced 0,1,3,2; frame align pad
 // std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
 //     UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > >::operator[](tagMOD *const &)
 // from error.obj.
@@ -7,7 +7,8 @@
 //  - _Lbound with the tagLOCBLK set tree's (error.obj, 0x100fa710),
 //  - the tree iterator's operator== with _String_const_iterator<_String_val<_Simple_types<char>>>'s,
 //  - less<tagMOD *> with less<unsigned int>'s (0x100fa750),
-//  - insert with this map's own.
+//  - insert with this map's own. It is only declared: /GS guards the pair because its address leaves
+//    for a function that is not known here.
 #include <utility>
 #include <string.h>
 #include "pool.h"
@@ -212,7 +213,7 @@ public:
     iterator lower_bound(const key_type &_Keyval)
         { return (iterator(_Lbound(_Keyval), this)); }
 
-    template<class _Valty> __declspec(noinline) iterator insert(const_iterator _Where, _Valty &&_Val);
+    template<class _Valty> iterator insert(const_iterator _Where, _Valty &&_Val);
 
 protected:
     __declspec(noinline) _Nodeptr _Lbound(const key_type &_Keyval)
@@ -223,16 +224,6 @@ protected:
         return (_Pnode);
         }
     };
-
-template<class _Traits>
-template<class _Valty>
-__declspec(noinline) typename _Tree<_Traits>::iterator _Tree<_Traits>::insert(const_iterator _Where, _Valty &&_Val)
-    {   // stand-in: the real body is a separate function
-    _Nodeptr _Pnode = _Where._Mynode();
-    if (_Val.first == _Pnode->_Myval.first)
-        _Pnode = this->_Myhead;
-    return (iterator(_Pnode, this));
-    }
 
 template<class _Traits> struct _TreeAccess : _Tree<_Traits> {
     typename _Tree<_Traits>::_Nodeptr Lbound(const typename _Traits::key_type &_Keyval)
@@ -250,7 +241,7 @@ public:
 
     mapped_type &operator[](const key_type &_Keyval)
         {   // find element matching _Keyval or insert with default mapped
-        iterator _Where = iterator(
+iterator _Where(
             (typename _Mybase::_Nodeptr)(void *)
             ((_TreeAccess<_Tset_traits<tagLOCBLK *, less<tagLOCBLK *>,
                 UTCPoolAllocator<0, tagLOCBLK *>, false> > *)this)
@@ -260,8 +251,10 @@ public:
         if (_Where == this->end()
             || _Pred(reinterpret_cast<const unsigned int &>(_Keyval),
                 reinterpret_cast<const unsigned int &>(this->_Key(_Where._Mynode()))))
-            _Where = this->insert(_Where,
-                pair<key_type, mapped_type>(_Keyval, mapped_type()));
+            {   // a named pair: with a temporary the two iterators swap their stack slots
+            pair<key_type, mapped_type> _Val(_Keyval, mapped_type());
+            _Where = this->insert(_Where, std::forward<pair<key_type, mapped_type> >(_Val));
+            }
         return (_Where->second);
         }
     };
