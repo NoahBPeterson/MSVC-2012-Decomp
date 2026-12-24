@@ -31,14 +31,14 @@
 1014c640  open  86% regalloc: the two cursors and the pool bookkeeping spill differently from the original; the inlined bit-vector walks are reconstructed
 10155b40  open  86% regalloc: prologue order and register roles differ, profile-driven block order
 10155fc0  open  91% layout: the profiled build moves the dst handling to a cold piece; the source differs in the dead-argument drop of Tuple::Remove and register choices for u and dst
-10156380  open  other: the original carries the small-loop flag and the two block pointers in registers and tail-merges the two data-flow calls; this build uses a larger frame and reloads them
+10156380  open  94% frame: 0x20 instead of 0x24, with the extra function argument to GoptCheckLoop and different block placement
 101564e0  open  92% other: the build rotates the block and sparse-word tests, uses a different kind register and omits four bytes of stack padding
 10156da0  open  90% layout: the original moves the branch-conversion and symbol-definition paths into the cold area; this build keeps them inline and allocates the temporaries in different registers
 10157000  open  other: the compiler uses a different register for the tuple list and places the cold dead-store path out of line
 1015b100  open  96% frame: with reg _step$1 edi, spill _loop$GSCopy$1, reg _compare$GSCopy$1#1 esi and reg _leaves$1 dh forced, only iv's stack slot differs (-0x24, original -0x18, shared with its second value) and the block order; slot and cjoin lines are refused in a /GS function
 1015c110  open  78% regalloc: the equivalence helper is inlined twice but the loop state lands in other registers and both loops are rotated
 1015c4c0  open  other: the original keeps the loop, its nested loop and the TLS pointer in registers across the whole routine and tail-merges the two data-flow updates; this build reloads them and duplicates the blocks
-1015c650  open  other: the original keeps the dominator result and end marker in registers and merges the two bit-vector copy loops; this build stores them in its frame and keeps the loops apart
+1015c650  open  92% regalloc: loop spills early, header and exit paths move, and the final empty-block test stays inline
 1015e410  open  86% schedule: the TLS base is loaded once and kept in edi (the original reloads it), and the shared LoptMakeIVorRC tails are written out twice in this source
 1018eb30  open  88% regalloc: with frame align pad, a guessed profile and the registers forced, one instruction differs besides the block order: the original copies the operand's pointer from edx to eax (mov eax, edx) before it reads the displacement and its next
 10192ca0  open  93% frame: layout 0,1,2,3,10,4/5,6,7,8,9 leaves `sub esp, 0x14` for 0x18 (the cookie stays at -4, so it is not the padding) and ecx for eax in the copy of the type
