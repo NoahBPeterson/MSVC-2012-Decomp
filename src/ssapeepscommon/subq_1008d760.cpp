@@ -8,6 +8,45 @@ static __forceinline unsigned OpOf(Tuple *t)
     return t->opcode;
 }
 
+// The tests of the kind of an operand once more. Two returns keep the mask as a value, as in LeafKind; the two types
+// of the kind keep c2 from sharing the shift between the tests, which the original does not do either.
+static __forceinline int IsLeafKind(unsigned char kind)
+{
+    int mask = (1 << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline int IsMemRefKind(signed char kind)
+{
+    int mask = (1 << kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// The same test in the spelling that c2 does not share with the one above: the original shifts again.
+static __forceinline int IsMemRefKindToo(signed char kind)
+{
+    int mask = 0x60 & (1 << (unsigned short)kind);
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// HasDef with these.
+static __forceinline bool IsDefined(Tuple *t)
+{
+    if (!IsLeafKind(t->kind) && !IsMemRefKindToo(t->kind))
+        return false;
+    if (IsReg(t) && (RegAttrib[t->reg->number] & 4))
+        return false;
+    if (!t->def)
+        return false;
+    return true;
+}
+
 // Gives a register operand its old width again.
 static __forceinline void NarrowReg(Tuple *leaf, TupleType type)
 {
@@ -22,13 +61,13 @@ static __forceinline void SetDef(Tuple *leaf, Tuple *def)
 }
 
 // Whether the lea writes the register that it reads through this operand.
-static __forceinline bool WritesReg(Tuple *t, Tuple *leaf)
+static __forceinline bool WritesReg(Tuple *t, tagSYM *r)
 {
-    unsigned full = leaf->reg->base->number;
+    unsigned full = r->base->number;
     tagSYM *reg = t->dst->reg;
-    if (reg->number == leaf->reg->number)
+    if (reg->number == r->number)
         return true;
-    return t->type.Size() == 4 && reg->number == RegGetSubReg(&tls_0.regs[full], 32, 0)->number;
+    return 4 == t->type.Size() && reg->number == RegGetSubReg(&tls_0.regs[full], 32, 0)->number;
 }
 
 // The original tests the halves one after the other.
@@ -49,14 +88,14 @@ static __forceinline bool KeepLea(Tuple *t)
     return PpSsaIsAGUOperationCandidate(t) && (tls_0.options->flags & 0x40);
 }
 
-// @ 0x1008d760 open 92% regalloc: whole body; what differs is where 0xfff, 4, 0 and the kind of the base are kept, and the block order
+// @ 0x1008d760 open 94% regalloc: whole body, the branches compared one by one. With the original's branch counts, the inlined helpers' too, TupleType's constructors __forceinline, conv dead=1 of Remove and dead=3 of Init and some 50 reg/prio/spill lines, and with a volatile copy of id for the loops (not in this source; the original computes id * 12 three times), about 64 instructions still differ, before slots and block order; 0xfff of the first size test is also kept in memory
 int PpSsaLea(Tuple *t, Tuple **out)
 {
     Tuple *dst = t->dst;
     if (!IsReg(dst))
         return 0;
     _ReadWriteBarrier();
-    if (!HasDef(dst))
+    if (!IsDefined(dst))
         return 0;
     Tuple *ea = t->src;
     if (!MemRefKind(ea))
@@ -67,9 +106,15 @@ int PpSsaLea(Tuple *t, Tuple **out)
     Tuple *index = ea->dst;
     if (!base)
         return 0;
-    if (!IsReg(base))
+    unsigned char kind = base->kind;
+    // The original reads this copy back later although the kind can only be 1 there, hence volatile.
+    volatile unsigned char keptKind = kind;
+    if (kind != 1)
         return 0;
-    if (base->reg->number == 5)
+    tagSYM *baseReg = base->reg;
+    if (!baseReg || baseReg->kind != 1)
+        return 0;
+    if (baseReg->number == 5)
         return 0;
 
     // The only use adds a constant: take that into the address.
@@ -126,9 +171,14 @@ int PpSsaLea(Tuple *t, Tuple **out)
         }
     }
 
-    if (!HasDef(base))
+    unsigned char baseKind = keptKind;
+    if (!IsLeafKind(baseKind) && !IsMemRefKind(baseKind))
+        return 0;
+    if (baseKind == 1 && baseReg && baseReg->kind == 1 && (RegAttrib[baseReg->number] & 4))
         return 0;
     Tuple *baseDef = base->def;
+    if (!baseDef)
+        return 0;
     if (ea->scale > 0)
         return 0;
     __int64 offset = ea->offset;
@@ -142,7 +192,7 @@ int PpSsaLea(Tuple *t, Tuple **out)
                 *out = t;
                 return 1;
             }
-            if (WritesReg(t, base) && !PpCcLiveAtTuple(t) && !PpSsaIsAGUOperationCandidate(t)) {
+            if (WritesReg(t, baseReg) && !PpCcLiveAtTuple(t) && !PpSsaIsAGUOperationCandidate(t)) {
                 PpSsaTupReplaceSrc(t, ea, base);
                 Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, offset));
                 PpAddCcDst(t);
@@ -155,11 +205,11 @@ int PpSsaLea(Tuple *t, Tuple **out)
             if (!IsZero(offset))
                 return 0;
             Tuple *copy;
-            if (WritesReg(t, base) && !PpCcLiveAtTuple(t) && !KeepLea(t)) {
+            if (WritesReg(t, baseReg) && !PpCcLiveAtTuple(t) && !KeepLea(t)) {
                 copy = Tuple::Copy(index, MP_DEFAULT);
                 PpSsaTupReplaceSrc(t, ea, base);
             } else {
-                if (!WritesReg(t, index))
+                if (!WritesReg(t, index->reg))
                     return 0;
                 if (PpCcLiveAtTuple(t))
                     return 0;
@@ -172,7 +222,8 @@ int PpSsaLea(Tuple *t, Tuple **out)
             PpAddCcDst(t);
             t->opcode = MapOpcode(3);
             PpSsaRetypeReg(t->src, type);
-            PpSsaRetypeReg(t->src->next, type);
+            Tuple **second = &t->src->next;
+            PpSsaRetypeReg(*second, type);
             *out = t;
             return 1;
         }
@@ -206,8 +257,8 @@ int PpSsaLea(Tuple *t, Tuple **out)
                     added += eaCost;
                 if (leaCost <= added)
                     return 0;
+                last = use;
             }
-            last = use;
         }
     }
 
@@ -271,45 +322,49 @@ int PpSsaLea(Tuple *t, Tuple **out)
         Tuple *leaf = use->dst;
         int pass = 0;
         for (;;) {
-            while (leaf) {
-                Tuple *next = leaf->next;
-                if (MemRefKind(leaf)) {
-                    if (leaf->src && leaf->src->def == dst) {
-                        leaf->offset += (long)offset;
-                        if (symbol)
-                            leaf->symbol = symbol;
-                    }
-                    if (leaf->dst && leaf->dst->def == dst) {
-                        leaf->offset += (long)(offset << leaf->scale);
-                        if (symbol)
-                            leaf->symbol = symbol;
-                    }
-                } else if (HasDef(leaf) && leaf->def == dst) {
-                    TupleType type = leaf->type;
-                    if (leaf->isMemRefReg) {
-                        Tuple *copy = Tuple::ReplaceSrc(use, leaf, base);
-                        if (((unsigned short)copy->type.bits ^ (unsigned short)type.bits) & 0xfff) {
-                            Tuple::ChangeLeafType(copy, type);
-                            NarrowReg(copy, type);
-                        }
-                        SetDef(copy, baseDef);
-                    } else {
-                        use->opcode = MapOpcode(0x114);
-                        Tuple *ref = Tuple::ReplaceSrc(use, leaf, ea);
-                        if (((unsigned short)ref->type.bits ^ (unsigned short)type.bits) & 0xfff) {
-                            ref->type.bits ^= (ref->type.bits ^ type.bits) & 0x1ffff;
-                            Tuple::ChangeLeafType(ref->src, type);
-                            NarrowReg(ref->src, type);
-                        }
-                        SetDef(ref->src, baseDef);
-                    }
-                    changed = 1;
-                }
-                leaf = next;
+            if (!leaf) {
+                if (pass++)
+                    break;
+                leaf = use->src;
+                if (!leaf)
+                    break;
             }
-            if (pass++)
-                break;
-            leaf = use->src;
+            Tuple *next = leaf->next;
+            if (IsMemRefKind(leaf->kind)) {
+                if (leaf->src && leaf->src->def == dst) {
+                    leaf->offset += (long)offset;
+                    if (symbol)
+                        leaf->symbol = symbol;
+                }
+                if (leaf->dst && leaf->dst->def == dst) {
+                    leaf->offset += (long)(offset << leaf->scale);
+                    if (symbol)
+                        leaf->symbol = symbol;
+                }
+            } else if (IsDefined(leaf) && leaf->def == dst) {
+                TupleType type = leaf->type;
+                if (leaf->isMemRefReg) {
+                    Tuple *copy = Tuple::ReplaceSrc(use, leaf, base);
+                    if (((unsigned short)copy->type.bits ^ (unsigned short)type.bits) & 0xfff) {
+                        Tuple::ChangeLeafType(copy, type);
+                        NarrowReg(copy, type);
+                    }
+                    SetDef(copy, baseDef);
+                } else {
+                    use->opcode = MapOpcode(0x114);
+                    Tuple *ref = Tuple::ReplaceSrc(use, leaf, ea);
+                    if (((unsigned short)ref->type.bits ^ (unsigned short)type.bits) & 0xfff) {
+                        ref->type.bits ^= (ref->type.bits ^ type.bits) & 0x1ffff;
+                        Tuple::ChangeLeafType(ref->src, type);
+                        NarrowReg(ref->src, type);
+                    }
+                    ref->src->ssaKind = 0;
+                    ref->src->set_ssa_DefNo(0);
+                    ref->src->def = baseDef;
+                }
+                changed = 1;
+            }
+            leaf = next;
         }
         SsaAddAllUses(use);
         // Removing the uses may have moved another one into this place.
