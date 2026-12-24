@@ -124,7 +124,7 @@ static __forceinline unsigned kindMask(Tuple *t, unsigned mask)
         }                                                                   \
     }
 
-// @ 0x100aa660 open 87%
+// @ 0x100aa660 open 87% other: the original was compiled with a profile. With a guessed one (counts fill, a weight for each branch, frame align on, cse and ftail off at some sites) 20 instructions differ, 4 without the registers: the loop that searches the branch list is rotated here and not in the original (tried for(;;), while, accessors, the body of removefrombranchlist.cpp, an inlined copy, 32 weights), and the fourth operand list keeps `linked` in esi where the original has it on the stack and shifts 1 again; block order not searched
 void Tuple::Free(Tuple *t)
 {
     unsigned char kind = t->kind;
@@ -159,12 +159,13 @@ void Tuple::Free(Tuple *t)
                     removed = ref;
                 } else {
                     for (;;) {
-                        removed = ref->next;
-                        if (removed->branch == t)
+                        Tuple *next = ref->next;
+                        if (next->branch == t) {
+                            removed = next;
                             break;
-                        ref = removed;
+                        }
+                        ref = next;
                     }
-                    // unlink it
                     ref->next = removed->next;
                     Tuple *head = label->branches;
                     if (removed == head->tail)

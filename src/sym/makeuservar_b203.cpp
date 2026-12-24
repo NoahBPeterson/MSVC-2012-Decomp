@@ -166,19 +166,9 @@ static __forceinline unsigned short AlignmentOf(tagSYMBOL *sym)
     return log2;
 }
 
-// As in src/sym/promote.cpp, which has the marker. The body is here because the original's call after this one relies
-// on ecx being left alone.
-unsigned char FeSymIsReadOnly(tagSYMBOL *sym)
-{
-    tagSYMBOL *seg = sym->segment;
-    if (!seg || (seg->attributes && (seg->attributes & 0x80000000)))
-        return 0;
-    unsigned char kind = seg->segmentKind;
-    return kind == 0 || kind == 4 || kind == 0x1b || kind == 0x20 ||
-           kind == 0x1f || kind == 5 || kind == 0x23;
-}
+unsigned char FeSymIsReadOnly(tagSYMBOL *sym);
 
-// @ 0x100a8210 open 81%
+// @ 0x100a8210 open 79% regalloc: the original was compiled with a profile. With a guessed one (counts fill, a weight for each branch, conv dead=3 for Init and dead=2,3 for ParsePackLength) 59 instructions differ, 9 without the registers: the size is in edx, not ecx, the switch on the level compares with 2 and 4 instead of subtracting, the original relies on FeSymIsReadOnly leaving ecx alone (tried its body in the file, and ltcg), and the original compares the low 12 bits of the type with 16 once more; block order not searched
 tagSYM *SymMakeUserVar(tagSYMBOL *sym)
 {
     int isPacked = 0;
