@@ -1,4 +1,4 @@
-// @ 0x1023b280 open 98% frame: the original frame is 4 bytes larger (sub esp,0x1c vs 0x18) with the unused slot below the locals; c2force frame:align=pad adds the pad above them and shifts every local, so it cannot be proven
+// @ 0x1023b280 forced frame align pad+untrained
 #include <vector>
 
 typedef std::_Wrap_alloc<std::allocator<unsigned int> > VbAlloc;

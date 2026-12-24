@@ -62,7 +62,7 @@ _BidIt2 _Copy_backward(_BidIt1 _First, _BidIt1 _Last, _BidIt2 _Dest, _Nonscalar_
 
 typedef std::_Vb_iterator<std::_Wrap_alloc<std::allocator<unsigned int> > > VbIt;
 
-// @ 0x102285e0 open 91% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot; ours is last with /GL too, whatever members, constructors or destructor the tag has. The test also stands at the top of the loop there, ours at the bottom
+// @ 0x102285e0 forced 0,2,1,3; conv ??$_Copy_impl@V?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@V12@@std@@YI?AV?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@0@V10@00U_Nonscalar_ptr_iterator_tag@0@@Z params
 template VbIt std::_Copy_impl<VbIt, VbIt>(VbIt, VbIt, VbIt, std::_Nonscalar_ptr_iterator_tag);
-// @ 0x10228540 open 97% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot, ours is last. The test also stands at the top of the loop there, ours at the bottom
+// @ 0x10228540 forced 0,2,1,3; conv ??$_Copy_backward@V?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@V12@@std@@YI?AV?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@0@V10@00U_Nonscalar_ptr_iterator_tag@0@@Z params
 template VbIt std::_Copy_backward<VbIt, VbIt>(VbIt, VbIt, VbIt, std::_Nonscalar_ptr_iterator_tag);
