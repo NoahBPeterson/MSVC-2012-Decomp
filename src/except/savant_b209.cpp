@@ -144,7 +144,7 @@ static __forceinline void PopScope()
     tls_0.scopes = next;
 }
 
-// @ 0x101a1db0 open 91% layout: the profile's block order (rare blocks moved to the cold area); the thread block is reached through different offsets and the allocator keeps other values in registers
+// @ 0x101a1db0 open 91% regalloc: with shrinkwrap off, all but the scope pop and the last block agree. The original pops through a second copy of the entry (mov eax, scopes / mov ecx, eax), which no spelling or copyprop line gave, and keeps the end label's symbol in esi and the thread block in edi
 void __fastcall preprocess_SEH(tagFUNC *func)
 {
     Tuple *label;
@@ -239,7 +239,7 @@ struct tagMOD {
     char field_20[0x368];
     unsigned char field_388;  // 0x388
     char field_389[0xb];
-    unsigned char charflags;  // 0x394
+    unsigned flags_394;       // 0x394
 };
 
 #pragma pack(push, 1)
@@ -278,7 +278,7 @@ template<class T, class V> class AccessControlled { public: T value; };
 template<class T, class V> class RaceToWrite { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
-void __fastcall assert(const unsigned short *expr, int line);
+__declspec(noreturn) void __fastcall assert(const unsigned short *expr, int line);
 tagSYMBOL *__fastcall foreach_ssr(tagSYMTAB *table, tagSYMBOL *sym);
 void __fastcall ModWalkL2SymsWithContext(void *context, void (__fastcall *visit)(void *, tagSYMBOL *));
 void __fastcall sub_1005ee40(void *context, tagSYMBOL *sym);
@@ -303,9 +303,17 @@ public:
     unsigned length;           // +4
     unsigned size;             // +8
     unsigned char ownsBuffer;  // +0xc
+    unsigned char field_d[3];
     T storage[N];              // +0x10
     unsigned count;            // +0x10 + N*sizeof(T)
-    __forceinline Array() : data(storage), length(0), size(N * sizeof(T)), ownsBuffer(0), count(0) {}
+    __forceinline Array()
+    {
+        ownsBuffer = 0;
+        length = 0;
+        size = N * sizeof(T);
+        data = storage;
+        count = 0;
+    }
     __forceinline ~Array()
     {
         if (ownsBuffer && data)
@@ -319,17 +327,20 @@ public:
     Array<unsigned char, 0x400> bytes;      // 0x08
     Array<Relocation, 16> relocations;      // 0x41c
     __forceinline DebugSSubsection(int type) : kind(type) {}
+    __forceinline ~DebugSSubsection() {}
 };
 
 class DebugSSymbols : public DebugSSubsection {
 public:
     __forceinline DebugSSymbols() : DebugSSubsection(0xf1) {}
+    __forceinline ~DebugSSymbols() {}
     virtual void db_inlineSiteEnd();
     void db_symbol(tagSYMBOL *sym, bool flag);
 };
 
 class DebugSOptimizedCodeSymbols : public DebugSSymbols {
 public:
+    int field_530;                         // 0x530 not set here
     __forceinline DebugSOptimizedCodeSymbols() {}
     __forceinline ~DebugSOptimizedCodeSymbols() {}
 };
@@ -528,17 +539,96 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
     NoCodeGenPass.value = 0;
 }
 #pragma optimize("t", on)  // walk_syms_with_context matches best with speed optimization
-// @ 0x1005e990 open 83% layout: the profile's block order; the frame is 8 bytes smaller and the TLS base is loaded fewer times
 
-void __fastcall walk_syms_with_context(int all, void *context, Visitor visit)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+// foreach_ssr (0x1005f920) after its first call; the profile inlined it here.
+static __forceinline tagSYMBOL *NextSymbol(tagSYMTAB *table, tagSYMBOL *previous)
+{
+    tagSYMBOL *result = 0;
+    if (tls_0.symCur != previous || tls_0.symTab != table)
+        assert(g_10018870, 0x1873);
+    if (previous->next)
+        result = tls_0.symCur = previous->next;
+    else {
+        ++tls_0.symIndex;
+        // Keep the first increment in memory and reload the index for the bucket.
+        _ReadWriteBarrier();
+        for (; tls_0.symIndex < 0x400; ++tls_0.symIndex) {
+            _ReadWriteBarrier();
+            if (table->buckets[tls_0.symIndex]) {
+                result = tls_0.symCur = table->buckets[tls_0.symIndex];
+                break;
+            }
+            _ReadWriteBarrier();
+        }
+    }
+    return result;
+}
+
+static __forceinline tagMOD *ModuleOf(tagSYMBOL *sym)
+{
+    __assume(sym != 0);
+    return sym->module;
+}
+
+static __forceinline unsigned IsFlagged41(tagSYMBOL *sym)
+{
+    unsigned flag = sym->flags_41 & 1;
+    __assume(sym != 0);
+    return flag;
+}
+
+// Writes the debug symbols of one symbol, each section's in a subsection of its own.
+static __forceinline void EmitSymbol(void *context, tagSYMBOL *sym)
 {
     using namespace DebugInfoClasses;
-    tagSYMTAB *table;
+    unsigned kind = sym->field_34;
+    if ((kind == 1 && IsFlagged41(sym)) || kind == 3)
+        return;
+    tls_0.pool0.field_0 = 0;
+    tls_0.pool0.next = 0;
+    tagMOD *module = sym->module;
+    tls_0.module = module;
+    if (!module || !(ModuleOf(sym)->flags_394 & 0x1000))
+        return;
+    DebugSOptimizedCodeSymbols symbols;
+    symbols.db_symbol(sym, false);
+    if (symbols.bytes.count) {
+        if (!context)
+            assert(g_10016688, 0x3c7);
+        tagSYMBOL *section = DbgGetDebugSSectionForSymbol(sym, 0);
+        V7DebugSSectionWriter *writer = (V7DebugSSectionWriter *)context;
+        if (section == writer->section) {
+            writer->AddSubsection(symbols);
+        } else {
+            if (writer->section) {
+                __identifier("?PadLastSubsection@V7DebugSSectionWriter@DebugInfoClasses@@AAEXXZ")(writer);
+                writer->EmitSection();
+            }
+            writer->Reset(section);
+            writer->AddSubsection(symbols);
+        }
+    }
+}
+
+// @ 0x1005e990 open 87% regalloc: the instructions agree but for registers and block order. The original keeps table in edi, sym in ebx and the thread block in esi, with next, context and visit on the stack; forcing those (prio table first, spill next) still spills the thread block
+void __fastcall walk_syms_with_context(int all, void *context, Visitor visit)
+{
+    int global;
+    if (all != 0) {
+        global = 0;
+        _ReadWriteBarrier();
+    } else {
+        global = 1;
+    }
     if (Ltcg.value && all == 0) {
         ModWalkL2SymsWithContext(context, visit);
         return;
     }
-    if (all == 0) {
+    tagSYMTAB *table;
+    if (global) {
         table = &Symtab0;
     } else {
         Tls8 *state = &tls_8;
@@ -547,51 +637,11 @@ void __fastcall walk_syms_with_context(int all, void *context, Visitor visit)
     }
     if (!table)
         return;
-    tagSYMBOL *sym = foreach_ssr(table, 0);
-    while (sym) {
-        tagSYMBOL *next = 0;
-        if (tls_0.symCur != sym || tls_0.symTab != table)
-            assert(g_10018870, 0x1873);
-        next = sym->next;
-        if (!next) {
-            for (tls_0.symIndex++; tls_0.symIndex < 0x400; tls_0.symIndex++) {
-                next = table->buckets[tls_0.symIndex];
-                if (next)
-                    break;
-            }
-            if (next)
-                tls_0.symCur = next;
-        } else {
-            tls_0.symCur = next;
-        }
+    tagSYMBOL *next;
+    for (tagSYMBOL *sym = foreach_ssr(table, 0); sym; sym = next) {
+        next = NextSymbol(table, sym);
         if (visit == sub_1005ee40) {
-            unsigned kind = sym->field_34;
-            if (!(kind == 1 && (sym->flags_41 & 1)) && kind != 3) {
-                tls_0.pool0.field_0 = 0;
-                tls_0.pool0.next = 0;
-                tagMOD *module = sym->module;
-                tls_0.module = module;
-                if (module && (module->charflags & 0x1000)) {
-                    DebugSOptimizedCodeSymbols symbols;
-                    symbols.db_symbol(sym, false);
-                    if (symbols.bytes.count) {
-                        if (!context)
-                            assert(g_10016688, 0x3c7);
-                        tagSYMBOL *section = DbgGetDebugSSectionForSymbol(sym, 0);
-                        V7DebugSSectionWriter *writer = (V7DebugSSectionWriter *)context;
-                        if (writer->section == section) {
-                            writer->AddSubsection(symbols);
-                        } else {
-                            if (writer->section) {
-                                __identifier("?PadLastSubsection@V7DebugSSectionWriter@DebugInfoClasses@@AAEXXZ")(writer);
-                                writer->EmitSection();
-                            }
-                            writer->Reset(section);
-                            writer->AddSubsection(symbols);
-                        }
-                    }
-                }
-            }
+            EmitSymbol(context, sym);
         } else if (visit == StackPack::unallocHelper) {
             if (sym->field_34 == 1 && (sym->storageFlags & 0xe) == 2)
                 sym->flags &= ~0x800;
@@ -600,6 +650,5 @@ void __fastcall walk_syms_with_context(int all, void *context, Visitor visit)
         } else {
             visit(context, sym);
         }
-        sym = next;
     }
 }
