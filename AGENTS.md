@@ -18,9 +18,11 @@ See *Start* in [`README.md`](README.md). `python3 tools/setup.py --check` says w
    original code resembles it, with their files, and for an open function a hint (*Hints* below). Also read its
    neighbours in `src/` and the headers in `src/include/`.
 3. **Claim.** Open a draft pull request early with a line `claim: 0x100c6910 0x100c8770` in its text. Those functions
-   then disappear from everybody else's list. Put 10 to 50 functions into one pull request. A claim nobody has
-   worked on for 7 days is free again. A function your pull request adds a marker for is claimed too, with or
-   without the claim line. A function that main has only as an attempt (open, layout or forced) may still be
+   then disappear from everybody else's list. **Claim at most 10 functions at a time**, over all your open pull requests
+   together; functions that match in your pull request don't count any more. A pull request may hold any number of
+   functions: when your 10 match, claim 10 more in the same one. If you get stuck on one, take it off the claim line and
+   claim another. A claim nobody has worked on for 7 days is free again. A function your pull request adds a marker for
+   is claimed too, with or without the claim line. A function that main has only as an attempt (open, layout or forced) may still be
    improved: overwrite the old attempt in place — your marker and body replace its marker and body, in the same
    file. One function, one marker: two files may never mark the same function, not even while the pull request is
    open. If main gained an attempt for it while your pull request was open, delete the old one when you rebase.
@@ -44,7 +46,7 @@ See *Start* in [`README.md`](README.md). `python3 tools/setup.py --check` says w
 8. **Before the pull request is marked ready:** `python3 tools/ci/gate.py` must say `PASSED`.
 9. **Mark it ready.** When your functions are done, take the pull request out of draft (`gh pr ready <number>`, or
    *Ready for review* on GitHub). A draft is only a claim: it is never reviewed or merged, however finished the
-   work in it is. Don't leave finished work in draft, and don't wait for 50 functions if you are stopping.
+   work in it is. Don't leave finished work in draft, and don't wait for more functions if you are stopping.
 
 **Stuck?** Force the choice that differs (*Forcing* below): it tells you whether that choice is all that is wrong.
 After 10 honest tries, stop. Leave the function in `src/` as `open` with a note that starts with one
