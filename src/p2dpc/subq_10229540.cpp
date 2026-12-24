@@ -1,8 +1,9 @@
 // build: ltcg /GS /EHs-c-
-// @ 0x10229540 open 89% frame: the 4-byte pad is proven with prove_layout --force frame:align=pad (everything but the next item then matches); the original's extra push ecx/pop ecx around the _Getcoll call is not reproduced by any source shape tried
+// @ 0x10229540 open 89% frame: under frame align pad only the original's push ecx/pop ecx around the _Getcoll call is left (conv align is refused as untrue of the callee)
 // std::_Regex_traits<char>::transform_primary<_String_iterator<...> > from
-// p2dpc.obj.  The body is the plain STL header one: every library call stays
-// out of line, only the vector accessors fold.
+// p2dpc.obj.  The body is the plain STL header one (the transformed temporary is
+// move-assigned and destroyed): every library call stays out of line, only the
+// vector accessors and the two destructors fold.
 namespace std {
 
 template<class _Elem> struct char_traits;
@@ -12,11 +13,9 @@ template<class _Elem> class _Regex_traits;
 template<class _Elem, class _Traits, class _Ax> class basic_string {
 public:
     basic_string();
-    basic_string& operator=(const basic_string&);
-
-protected:
-    void _Tidy(bool _Built, unsigned int _Newsize);
-    template<class> friend class _Regex_traits;
+    __forceinline ~basic_string() { _Tidy(true, 0); }
+    basic_string& operator=(basic_string&&);
+    void _Tidy(bool _Built = false, unsigned int _Newsize = 0);
 
 private:
     union {
@@ -44,6 +43,7 @@ template<class _Elem, class _Ax> class vector {
 public:
     template<class _Iter>
     vector(_Iter _First, _Iter _Last, void **_P = 0);
+    __forceinline ~vector() { _Tidy(); }
 
 protected:
     void _Tidy();
@@ -86,12 +86,8 @@ public:
 
             _Getctype()->tolower(&*_Temp.begin(),
                 &*_Temp.begin() + _Temp.size());
-            basic_string<_Elem, char_traits<_Elem>, allocator<_Elem> > _Tmp =
-                _Getcoll()->transform(&*_Temp.begin(),
-                    &*_Temp.begin() + _Temp.size());
-            _Res = _Tmp;
-            _Tmp._Tidy(true, 0);
-            _Temp._Tidy();
+            _Res = _Getcoll()->transform(&*_Temp.begin(),
+                &*_Temp.begin() + _Temp.size());
             }
         return (_Res);
     }

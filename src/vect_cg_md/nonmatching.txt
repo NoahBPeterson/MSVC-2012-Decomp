@@ -4,6 +4,6 @@
 102545b0  open  other: template instantiation not yet reconstructed
 10254700  open  other: template instantiation not yet reconstructed
 102548b0  open  other: not yet reconstructed; the error term is built from matched patterns
-10255030  open  other: not yet reconstructed; the body builds a two-lane store
+10255030  open  85% regalloc: the original keeps the scalar type in esi and the wide type in a frame slot, and pushes a dead insert function for the four-operand MakeIntrinsic (conv dead=6)
 10255160  open  other: not yet reconstructed; four-lane version of the f32x2 store
 10255510  open  other: not yet reconstructed; the horizontal reduction uses shuffles and intrinsics

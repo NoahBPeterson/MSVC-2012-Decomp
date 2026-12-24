@@ -70,12 +70,14 @@ static __forceinline void DagMakeDepInline(tagDAGNODE *from, tagDAGNODE *to, uns
 {
     tagDAGGRAPH *g = tls_da30;
     tagDAGEDGE *e = g->freeEdges;
-    if (e) {
+    // Test for an empty free list first. This keeps the edge in edx without
+    // spilling the graph pointer on the allocation path.
+    if (!e) {
+        e = (tagDAGEDGE *)getmem(g->memPool, g->edgeSize);
+    } else {
         g->freeEdges = e->nextSucc;
         e->nextSucc = 0;
         e->nextPred = 0;
-    } else {
-        e = (tagDAGEDGE *)getmem(g->memPool, g->edgeSize);
     }
     e->from = from;
     e->to = to;
@@ -121,7 +123,7 @@ static __forceinline void FreeQueue(tagDAGSYMQUEUE &q)
     q.head = 0;
 }
 
-// @ 0x100e1710 forced 0,2,18,19,1~,20,25,26,27,28,29,31,33,3,4,6,7,11,12,16,21,30,32,5,14,13,15/8,9,10,17,22,23,24; reg _e$1 edx
+// @ 0x100e1710 forced 0,2,18,19,1~,20,25,26,27,28,29,31,33,3,5,6,7,11,12,16,21,30,32,4,14,13,15/8,9,10,17,22,23,24
 void __fastcall DagMakeControlPoint(tagDAGNODE *node, int flag)
 {
     (void)flag;

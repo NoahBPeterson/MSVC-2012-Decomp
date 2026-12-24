@@ -648,7 +648,7 @@ static __forceinline int IsUnconditionalBranch(Tuple *t)
            ((unsigned)t->opcode <= 0x5bb || ExtendedBranch(t->opcode));
 }
 
-// @ 0x10216210 open 89% regalloc: with speed off the instructions are the original's, but it keeps the high half of taken in ebx (compared, stored and added from there), and so name moves to ebx with a copy at ebp-10; here each use reads it from memory
+// @ 0x10216210 forced speed off; prio _count$2 last
 __int64 __fastcall PogoOptTotalTaken(tagFUNC *func, char *name, __int64 &before)
 {
     if (!PogoCollectStatistics())

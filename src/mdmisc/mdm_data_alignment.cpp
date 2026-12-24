@@ -1,10 +1,10 @@
 // Data alignment of a symbol.
-// @ 0x10122c70 open 84%
 
+struct field_0c_block;
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char pad_0[0x0c];
-    unsigned long field_c;      // +0x0c
+    field_0c_block *field_c;      // +0x0c
     char pad_10[0x1c - 0x10];   // +0x10
     int field_1c;               // +0x1c
     int field_20;               // +0x20
@@ -24,99 +24,81 @@ struct field_0c_block {
     char pad_0[0x43];
     int field_43;               // +0x43
     char pad_47[5];             // +0x47
-    unsigned char field_4c;     // +0x4c
+    signed char field_4c;       // +0x4c
     char pad_4d[5];             // +0x4d
     int field_52;               // +0x52
 };
 #pragma pack(pop)
 
 extern int AlignmentInfo[];              // 0x103fa664: element 0 is the alignment override
-extern int __fastcall alloalign(int);
-extern unsigned __fastcall align_from_coff_scn_align(unsigned);
+extern long __fastcall alloalign(long);
+extern unsigned long __fastcall align_from_coff_scn_align(unsigned long);
 
+// @ 0x10122c70 open 94% regalloc: one extra stack slot for the type pointer and a different register for alignment across the COFF call
 int __fastcall MdmDataAlignment(tagSYMBOL *sym)
 {
-    int align = 1;                         // edx: the running alignment power of two
     int nibble = (sym->flags_3b >> 5) & 0xf;
-
     if (nibble == 2)
-        return 1 << (sym->flags_40 >> 4);  // block at 0x10122d16
+        return 1 << (sym->flags_40 >> 4);
 
-    int bit42 = (sym->flags42 >> 5) & align;   // eax, with edx still 1
-    if (bit42 != 0)
-        return 1 << (sym->flags_40 >> 4);      // block at 0x10122d2f
+    int size = sym->field_1c;
+    field_0c_block *type = sym->field_c;
+    int align = 1;
+    int bit = (sym->flags42 >> 5) & align;
+    if (bit)
+        return align << (sym->flags_40 >> 4);
 
-    int size_field = sym->field_1c;            // esi
-    field_0c_block *type = (field_0c_block *)(void *)sym->field_c;   // edi
-
-    if (AlignmentInfo[0] == bit42) {           // eax is 0 here: the rare cold block
-        int four = 4;                          // ecx
-        int t = (sym->storageFlags >> 5) & 1;  // eax
-        int esi_local = size_field;
-        if (t != 0) {
-            esi_local = sym->field_68;
-            if (esi_local > t)
-                esi_local = t;
-            if (esi_local < t)
-                esi_local = t;
+    // The branch above has ruled out a nonzero bit. The override test reuses that zero.
+    if (AlignmentInfo[0] == bit) {
+        if ((sym->storageFlags >> 5) & 1) {
+            // Both comparisons clamp the size to eight, as in the cold path.
+            size = sym->field_68;
+            if (size > 8)
+                size = 8;
+            if (size < 8)
+                size = 8;
         }
-        int edi_local;
-        if (esi_local >= t && (sym->field_20 & 0x400) == 0 && type->field_43 == four)
-            edi_local = t;
+        int natural;
+        if (size >= 8 && type->field_43 == 4 && !(sym->field_20 & 0x400))
+            natural = 8;
         else
-            edi_local = type->field_43;
-        if (esi_local >= t && (sym->field_20 & 0x400) == 0 && edi_local > t)
-            return t;
-        int edx2;
-        if (esi_local < t || (sym->field_20 & 0x400) != 0) {
-            int ebx_local = esi_local > 1 ? esi_local : 1;
-            int eax_local = edi_local > four ? four : edi_local;
-            edx2 = ebx_local >= eax_local ? edi_local : ebx_local;
-        } else
-            edx2 = edi_local;
-        if (edx2 == 3)
-            edx2 = four;
-        return edx2;
+            natural = type->field_43;
+        if (size >= 8 && !(sym->field_20 & 0x400)) {
+            if (natural > 8)
+                return 8;
+            align = natural;
+        } else {
+            int minimum = size > 1 ? size : 1;
+            int limit = natural > 4 ? 4 : natural;
+            // The cold path repeats the winning clamp after comparing the two limits.
+            if (minimum < limit)
+                align = size > 1 ? size : 1;
+            else
+                align = natural > 4 ? 4 : natural;
+        }
+        return align == 3 ? 4 : align;
     }
 
     if (nibble == 3)
-        return alloalign(size_field);            // block at 0x10122d24
-
-    align <<= (sym->flags_40 >> 4);            // edx = 1 << alignmentLog2
-
-    unsigned char kind = type->field_4c;       // al
-    bool test_path;
-    if (kind == 0xe)
-        test_path = true;
-    else if (kind == 0xa)
-        test_path = true;
-    else if (kind > 0xf) {
-        if (kind <= 0x14)
-            test_path = true;
-        else
-            test_path = false;
-    } else
-        test_path = false;
-
-    if (!test_path) {
-        if (size_field >= 0x40) {
-            if (align < 0x10)
-                align = 0x10;
-        } else if (size_field < 8) {
-            if (size_field >= 2 && align < 4)
-                align = 4;
-        } else {
+        return alloalign(size);
+    align <<= sym->flags_40 >> 4;
+    signed char kind = type->field_4c;
+    if (kind != 0xe && kind != 0xa && (kind <= 0xf || kind > 0x14)) {
+        if (size >= 64) {
+            if (align < 16)
+                align = 16;
+        } else if (size >= 8) {
             if (align < 8)
                 align = 8;
-        }
+        } else if (size >= 2 && align < 4)
+            align = 4;
     }
 
-    unsigned long type_flags = type->field_52; // ecx
-    if (type_flags & 0xf00000) {
-        unsigned coff = align_from_coff_scn_align(type_flags);
-        if (align < (int)coff)
-            return align;
-        return (int)coff;
+    unsigned long flags = type->field_52;
+    if (flags & 0xf00000) {
+        int coff = align_from_coff_scn_align(flags);
+        if (align >= coff)
+            return coff;
     }
     return align;
 }

@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10070e00  open  23%
-10099770  layout  -
 100f8690  open  90% regalloc: the prologue saves ebx early (original: `and [ebp-0x14],0` first, ebx/edi pushed after the null test), func/flags/line live in different slots and the operand walk around t->get_kind() has another shape (the dst pass is duplicated); the line scan, kind filter and inlined SbvSetBit blocks are reproduced
 100f9d00  open  90% regalloc: the body is the 2005 reconstruction adapted to the 2012 listing (0x5a3/0x5a4 catch markers, TLS fields 0xdcb0/0xdcbc/0xdce0 and WrnAutoSyms at 0x11558 read with __readfsdword(0x2c), flags2 bit 0x4000, warning/und_namew/GetWarnLevel/SetUserWarningLevel/ResetUserWarningLevel path) and every call target matches; c2 keeps the loop in rotated form, homes b/f/t/inCatch in other slots, and does not sink the WrnAutoSyms load into the body as the original does; the profile's cold-block split is not reproduced
 100f9fd0  open  94%
@@ -14,5 +13,4 @@
 101a2260  open  90% layout: the original keeps the loop test at the top with 0x575 as an immediate; this build inverts the loop and holds the constant in a register. The original also has the 4-byte padding frame
 101ebf70  open  other: recursive use search with nesting depth, not byte-exact
 101ec340  open  other: finds multiple uses of a symbol, not byte-exact
-101ec520  open  other: searches for an HRESULT constraint, not byte-exact
 101ec810  open  other: injects a return of 0, not byte-exact
