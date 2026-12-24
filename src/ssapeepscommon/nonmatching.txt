@@ -30,6 +30,7 @@
 100dd320  open  90% layout: whole body, for speed; the original has the two operand scans, SbvAlloc's callers and the unkill test at the end, and other registers for the block and list cursors
 100dd970  open  79% layout: the mode-1 register test is cold and the original retains ecx through both get_reg calls
 100e5300  open  95% schedule: after block placement the limit reload still precedes the tuple advance on the instruction path
+100e7920  open  93% regalloc: the statements and calls are the original's; t, dst and the parts of the address get other
 100e7fc0  open  other: the opcode dispatch, 64-bit range tests and MakeEa rewrite sequence are not reproduced
 100e8cb0  open  83% layout: the original splits the subregister resize and uncommon tracked kinds into cold blocks
 1013ebb0  open  87% regalloc: whole body, for speed and with the stack cookie; the same register and block-order differences as in CleanSsaCollectLocalInfo, and the switch compares with 0x529 before it subtracts

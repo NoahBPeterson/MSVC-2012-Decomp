@@ -76,7 +76,7 @@ public:
     unsigned type;
     char pad_14[0x10];
     union { tagSYM *sym; LabelInfo *labelInfo; };
-    union { tagBLOCK *block; Profile *profile; int value; };
+    union { tagBLOCK *block; Profile *profile; int value; __int64 value64; };
     int field_2c;
     Tuple *src, *dst;
     int offset;
@@ -91,7 +91,15 @@ public:
     static Tuple *FindPrevInstr(Tuple *);
     static int HasFallThrough(Tuple *);
 
-    __forceinline bool HasSym() const { return ((1u << kind) & 6) != 0; }
+    // The mask is kept in a local and returned by value: that keeps the original's `and eax, 6`.
+    __forceinline int IsKind(unsigned mask) const
+    {
+        int bit = (1 << kind) & mask;
+        if (!bit)
+            return 0;
+        return bit;
+    }
+    __forceinline int HasSym() const { return IsKind(6); }
 };
 struct tagBLOCK {
     tagBLOCK *next;
@@ -143,38 +151,70 @@ static __forceinline tagPARAMCMPLIST *NewComparison()
     return (tagPARAMCMPLIST *)getmem(8, sizeof(tagPARAMCMPLIST));
 }
 
-static __forceinline void CountStore(Tuple *t, Tuple *params)
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+static __forceinline State *ThreadState()
 {
-    Tuple *dst = t->dst;
-    Tuple *src = t->src;
-    if (dst->kind != 6)
-        return;
-    if (!((1u << src->kind) & 0x180) && !((1u << src->kind) & 0x18) &&
-        (!src->HasSym() || src->sym->kind != 5))
-        return;
-    Tuple *addr = dst->src;
-    unsigned indexed = 0;
+    State *state = &tls_8;
+    __assume(state != 0);
+    return state;
+}
+
+// The assertion between the read and its use keeps the kind in a register.
+static __forceinline unsigned char KindOf(const Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
+// Reads the 64-bit value and its low half apart; the original compares the two low halves.
+static __forceinline bool FitsInt(const Tuple *t)
+{
+    union { __int64 all; int low; } value;
+    value.all = t->value64;
+    int low = (int)t->value64;
+    return value.low == low;
+}
+
+static __forceinline int IsFormal(const Tuple *t)
+{
+    return t->HasSym() && t->sym->kind == 5;
+}
+
+// The address a store goes through; `indexed` is set when it is a formal plus a constant.
+static __forceinline Tuple *StoreAddress(Tuple *addr, int &indexed)
+{
     if (addr && addr->HasSym() && addr->sym->def) {
         Tuple *def = addr->sym->def;
-        if (def->opcode != 0x52c)
-            return;
-        addr = def->src;
-        if (!((1u << addr->kind) & 0x1e) || addr->next->kind != 7)
-            return;
+        if (def->opcode != 0x52c || !def->src->IsKind(0x1e) || KindOf(def->src->next) != 7)
+            return 0;
         indexed = 1;
+        return def->src;
     }
-    if (!addr || !((1u << addr->kind) & 0x1e) || addr->kind == 4)
+    return addr;
+}
+
+static __forceinline void CountStore(Tuple *dst, Tuple *src, Tuple *params)
+{
+    if (dst->kind != 6)
         return;
-    if (addr->sym->kind != 5)
+    if (!src->IsKind(0x180) && !src->IsKind(0x18) && !IsFormal(src))
+        return;
+    int indexed = 0;
+    Tuple *addr = StoreAddress(dst->src, indexed);
+    if (!addr || !addr->IsKind(0x1e) || addr->kind == 4)
         return;
     tagSYM *sym = addr->sym;
+    if (sym->kind != 5)
+        return;
     if (tls_8.inliner->symbol && SSGetBESym(tls_8.inliner->symbol)->root == sym->root)
         return;
     if (Tuple::GetParameterNumber(params, addr) == 1)
         tls_8.inliner->func->stats->stores += (unsigned short)(indexed + 1);
 }
 
-// @ 0x10083ba0 open 85% partial: cold profile paths and comparison costs need verification
+// @ 0x10083ba0 open 88% frame: the whole body, but the original has an 8-aligned frame; with `frame align on`, `speed on` or a guessed profile it still differs in registers, stack slots and block order, and the original makes the constant 1 again at more places; the original compares a register with itself for the literal, which only a 64-bit read gives
 unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                                CMPARR **table, unsigned short *size, unsigned short *total, unsigned *effects)
 {
@@ -183,220 +223,235 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
     tagPARAMCMPLIST *list = 0;
     tagFBVNEXTPOS pos;
     FbvSetBit(root->blocks, root->number);
-    tagBLOCK *block = 0;
-    for (unsigned long bit = FbvNextEx(root->blocks, &pos); bit != -1UL; bit = FbvNextEx(0, &pos)) {
-        if (!block) {
-            block = FgFindBlock2(bit, root);
-        } else {
-            while (block && block->number < (int)bit)
-                block = block->next;
-            if (!block || block->number != (int)bit)
-                block = FgFindBlock(bit);
-        }
-        if (block->flags & 1)
-            continue;
-        block->flags |= 1;
-        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-            if (!(t->flags & 1))
-                continue;
-            if (t->opcode == 0x53d) {
-                Tuple *left = t->src;
-                tagSYM *sym = 0;
-                int invert;
-                bool swapped = false;
-                Tuple *other = 0;
-                if (left->HasSym() && InlParamBasedSrc(left, t, &sym, &invert)) {
-                    other = t->src->next;
-                } else {
-                    left = t->src;
-                    if (left->next->HasSym() && InlParamBasedSrc(left->next, t, &sym, &invert)) {
-                        other = t->src;
-                        swapped = true;
-                    }
-                }
-                if (other && !(sym->root->flags & 1)) {
-                    int literal = other->kind == 7;
-                    if (literal || (other->HasSym() && other->sym->kind == 5 && !(other->sym->root->flags & 1))) {
-                        int param = Tuple::GetParameterNumberFromSym(params, sym);
-                        if (param != -1) {
+    unsigned long bit = FbvNextEx(root->blocks, &pos);
+    if (bit != -1UL) {
+        tagBLOCK *block = FgFindBlock2(bit, root);
+        for (;;) {
+            if (!(block->flags & 1)) {
+                block->flags |= 1;
+                for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+                    if (!(t->flags & 1))
+                        continue;
+                    // One pass: `break` leaves out the count of calls through a formal.
+                    do {
+                        if (t->opcode == 0x53d) {
+                            tagSYM *sym = 0;
+                            int invert;
+                            int swapped;
+                            Tuple *other;
+                            if (t->src->HasSym() && InlParamBasedSrc(t->src, t, &sym, &invert)) {
+                                other = t->src->next;
+                                swapped = 0;
+                            } else {
+                                if (!t->src->next->HasSym() || !InlParamBasedSrc(t->src->next, t, &sym, &invert))
+                                    break;
+                                other = t->src;
+                                swapped = 1;
+                            }
+                            if (sym->root->flags & 1)
+                                break;
+                            int literal;
+                            if (KindOf(other) == 7 && FitsInt(other)) {
+                                literal = 1;
+                            } else {
+                                if (!IsFormal(other) || (other->sym->root->flags & 1))
+                                    break;
+                                literal = 0;
+                            }
+                            int param = Tuple::GetParameterNumberFromSym(params, sym);
+                            if (param == -1)
+                                break;
                             Tuple *operand;
                             Tuple *use = Tuple::FindUse(t, &operand);
                             ++comparisons;
                             tagPARAMCMPLIST *entry = NewComparison();
                             entry->next = list;
+                            entry->cmp.parameter = (unsigned char)param;
+                            entry->cmp.integral = !((t->type & 0x1f000) - 0x1000);
                             list = entry;
-                            tagPARAMCMP &cmp = entry->cmp;
-                            cmp.parameter = (unsigned char)param;
-                            cmp.integral = (t->type & 0x1f000) == 0x1000;
                             if (literal) {
-                                cmp.value = other->value;
-                                cmp.constant = 1;
+                                entry->cmp.value = other->value;
+                                entry->cmp.constant = 1;
                             } else {
-                                cmp.other = (unsigned char)Tuple::GetParameterNumber(params, other);
+                                entry->cmp.other = (unsigned char)Tuple::GetParameterNumber(params, other);
                             }
                             if (use->kind == 0x10) {
-                                cmp.condition = use->cc;
-                                cmp.takenCost = cmp.otherCost = tls_8.selectCost;
+                                entry->cmp.condition = use->cc;
+                                entry->cmp.takenCost = entry->cmp.otherCost = ThreadState()->selectCost;
                             } else {
-                                cmp.condition = use->condition & 31;
+                                entry->cmp.condition = use->condition & 31;
                                 entry->label = use->src->labelInfo->label;
                                 if (tls_8.mode == 1) {
                                     Profile *p = use->profile;
-                                    cmp.field_7 = p->id;
-                                    cmp.field_b = p->index;
+                                    entry->cmp.field_7 = p->id;
+                                    entry->cmp.field_b = p->index;
                                     p->flags |= 0x800;
                                 }
                                 tagBLOCK *target = entry->label->block;
                                 if (target->number <= block->number) {
-                                    cmp.backward = 1;
-                                    cmp.takenCost = cmp.otherCost = tls_8.branchCost;
+                                    entry->cmp.backward = 1;
+                                    entry->cmp.takenCost = entry->cmp.otherCost = tls_8.branchCost;
                                 } else {
                                     if (block->depth) {
-                                        cmp.loop = 1;
+                                        entry->cmp.loop = 1;
                                         if (block->depth > 1)
-                                            cmp.backward = 1;
+                                            entry->cmp.backward = 1;
                                     }
                                     unsigned n = InlCollectBlockCmpInfo(func, use->next->block, params,
-                                                    &cmp.fallthrough, &cmp.otherCount, total, effects);
+                                                                        &entry->cmp.fallthrough, &entry->cmp.otherCount,
+                                                                        total, effects);
                                     cost += n;
-                                    cmp.otherCost = (unsigned short)(tls_8.branchCost + n);
+                                    entry->cmp.otherCost = (unsigned short)(tls_8.branchCost + n);
                                     Tuple *prev = Tuple::FindPrevInstr(entry->label);
-                                    if (prev && Tuple::HasFallThrough(prev)) {
-                                        cmp.takenCost = 2;
-                                    } else {
-                                        n = InlCollectBlockCmpInfo(func, target, params, &cmp.taken,
-                                                                   &cmp.takenCount, total, effects);
+                                    if (!prev || !Tuple::HasFallThrough(prev)) {
+                                        n = InlCollectBlockCmpInfo(func, target, params, &entry->cmp.taken,
+                                                                   &entry->cmp.takenCount, total, effects);
                                         cost += n;
-                                        cmp.takenCost = (unsigned short)(tls_8.branchCost + n);
+                                        entry->cmp.takenCost = (unsigned short)(tls_8.branchCost + n);
+                                    } else {
+                                        entry->cmp.takenCost = 2;
+                                    }
+                                    if (!invert) {
+                                        _ReadWriteBarrier();
+                                        entry->cmp.takenCost = entry->cmp.otherCost =
+                                            entry->cmp.takenCost < entry->cmp.otherCost ? entry->cmp.takenCost
+                                                                                        : entry->cmp.otherCost;
                                     }
                                 }
                             }
-                            if (!invert) {
-                                unsigned short minCost = cmp.takenCost < cmp.otherCost ? cmp.takenCost : cmp.otherCost;
-                                cmp.takenCost = cmp.otherCost = minCost;
-                            }
                             if (swapped)
-                                cmp.condition = TupCCInverse[cmp.condition];
-                        }
-                    }
-                }
-            } else if (t->opcode == 0x550) {
-                Tuple *src = t->src;
-                int offset = 0;
-                Profile *profile = 0;
-                if (tls_8.mode == 1) {
-                    Tuple *p = t;
-                    do {
-                        p = Tuple::FindPrev(p, 0x14);
-                    } while (p && (p->kind != 0x14 || p->opcode != 0x58f ||
-                                   (p->profile->kind != 9 && p->profile->kind != 5)));
-                    if (p) {
-                        profile = p->profile;
-                        if (profile->kind == 9 && (profile->marks & 1))
-                            src = 0;
-                    }
-                }
-                if (src && src->HasSym() && src->sym->kind == 3 && !src->sym->def) {
-                    Tuple *operand;
-                    Tuple *def = Tuple::FindDef(t, src, &operand);
-                    if (def->src && def->src->kind == 5) {
-                        offset = def->src->offset;
-                        src = def->src->src;
-                    }
-                }
-                if (src && src->HasSym() && src->sym->kind == 5) {
-                    int param = Tuple::GetParameterNumber(params, src);
-                    if (param != -1) {
-                        unsigned casesCost = 0;
-                        tagPARAMCMPLIST *head = 0, *last = 0;
-                        for (CaseRange *range = t->cases; range; range = range->next) {
-                            unsigned n = 0;
-                            unsigned value = range->low;
-                            int adjusted = (int)value - offset;
-                            do {
-                                tagPARAMCMPLIST *entry = NewComparison();
-                                tagPARAMCMP &cmp = entry->cmp;
-                                if (value == range->low) {
-                                    n = InlCollectBlockCmpInfo(func, range->target->block, params, &cmp.taken,
-                                                               &cmp.takenCount, total, effects);
-                                    cost += n;
-                                    casesCost += n;
+                                entry->cmp.condition = TupCCInverse[entry->cmp.condition];
+                        } else if (t->opcode == 0x550) {
+                            Tuple *src = t->src;
+                            int offset = 0;
+                            Profile *profile;
+                            if (tls_8.mode == 1) {
+                                Tuple *p = t;
+                                do {
+                                    p = Tuple::FindPrev(p, 0x14);
+                                } while (p && (p->kind != 0x14 || p->opcode != 0x58f ||
+                                               (p->profile->kind != 9 && p->profile->kind != 5)));
+                                profile = p->profile;
+                                if (profile->kind == 9 && (profile->marks & 1))
+                                    break;
+                            }
+                            if (src->HasSym() && src->sym->kind == 3 && !src->sym->def) {
+                                Tuple *operand;
+                                Tuple *addr = Tuple::FindDef(t, src, &operand)->src;
+                                if (addr && addr->kind == 5) {
+                                    offset = addr->offset;
+                                    src = addr->src;
                                 }
-                                cmp.constant = cmp.integral = 1;
-                                cmp.takenCost = 0;
-                                cmp.otherCost = (unsigned short)n;
-                                cmp.condition = 1;
-                                cmp.parameter = (unsigned char)param;
-                                cmp.value = adjusted;
-                                if (!last) {
-                                    ++comparisons;
-                                    entry->next = list;
-                                    list = head = entry;
-                                } else {
-                                    last->childCount = 1;
-                                    last->child = entry;
-                                    ++*total;
+                            }
+                            if (src && IsFormal(src)) {
+                                int param = Tuple::GetParameterNumber(params, src);
+                                if (param != -1) {
+                                    unsigned casesCost = 0;
+                                    unsigned fallback = 0;
+                                    tagPARAMCMPLIST *head = 0;
+                                    tagPARAMCMPLIST *last = 0;
+                                    unsigned n;
+                                    for (CaseRange *range = t->cases; range; range = range->next) {
+                                        unsigned value = range->low;
+                                        int adjusted = (int)value - offset;
+                                        for (;;) {
+                                            tagPARAMCMPLIST *entry = NewComparison();
+                                            if (value == range->low) {
+                                                n = InlCollectBlockCmpInfo(func, range->target->block, params,
+                                                                           &entry->cmp.taken, &entry->cmp.takenCount,
+                                                                           total, effects);
+                                                cost += n;
+                                                casesCost += n;
+                                            }
+                                            entry->cmp.constant = 1;
+                                            entry->cmp.integral = 1;
+                                            entry->cmp.takenCost = 0;
+                                            entry->cmp.otherCost = (unsigned short)n;
+                                            entry->cmp.condition = 1;
+                                            entry->cmp.parameter = (unsigned char)param;
+                                            entry->cmp.value = adjusted;
+                                            if (last) {
+                                                last->childCount = 1;
+                                                last->child = entry;
+                                                ++*total;
+                                            } else {
+                                                ++comparisons;
+                                                head = entry;
+                                                entry->next = list;
+                                                list = entry;
+                                            }
+                                            last = entry;
+                                            if (value >= range->high)
+                                                break;
+                                            ++value;
+                                            ++adjusted;
+                                        }
+                                    }
+                                    if (t->fallback && last) {
+                                        fallback = InlCollectBlockCmpInfo(func, t->fallback->block, params,
+                                                                          &last->cmp.fallthrough, &last->cmp.otherCount,
+                                                                          total, effects);
+                                        cost += fallback;
+                                        casesCost += fallback;
+                                    }
+                                    if (last)
+                                        last->cmp.takenCost = (unsigned short)(casesCost - fallback);
+                                    for (tagPARAMCMPLIST *p = head; p; p = p->child)
+                                        p->cmp.otherCost = (unsigned short)(casesCost - p->cmp.otherCost);
+                                    if (tls_8.mode == 1) {
+                                        head->cmp.field_b = -1;
+                                        head->cmp.field_7 = profile->id;
+                                        profile->marks |= 1;
+                                    }
                                 }
-                                last = entry;
-                                ++adjusted;
-                            } while (value++ < range->high);
+                            }
+                        } else {
+                            Tuple *dst = t->dst;
+                            if (dst && IsFormal(dst))
+                                dst->sym->root->flags |= 1;
                         }
-                        unsigned fallback = 0;
-                        if (t->fallback && last) {
-                            fallback = InlCollectBlockCmpInfo(func, t->fallback->block, params, &last->cmp.fallthrough,
-                                                              &last->cmp.otherCount, total, effects);
-                            casesCost += fallback;
-                            cost += fallback;
-                        }
-                        if (last)
-                            last->cmp.takenCost = (unsigned short)(casesCost - fallback);
-                        for (tagPARAMCMPLIST *p = head; p; p = p->child)
-                            p->cmp.otherCost = (unsigned short)(casesCost - p->cmp.otherCost);
-                        if (tls_8.mode == 1 && profile && head) {
-                            head->cmp.field_b = -1;
-                            head->cmp.field_7 = profile->id;
-                            profile->marks |= 1;
-                        }
+                        if (t->kind == 0xe && IsFormal(t->src))
+                            ++ThreadState()->inliner->func->stats->calls;
+                    } while (0);
+                    if (!(t->flags & 1))
+                        continue;
+                    if (t->kind != 0xf || !t->next || KindOf(t->next) != 0x11) {
+                        ++ThreadState()->count;
+                        ++cost;
                     }
+                    if (KindOf(t) == 0x11 || KindOf(t) == 0x13 || (KindOf(t) == 0xe && Tuple::QueryCallSideEffect(t)))
+                        *effects = 1;
+                    if (*tls_8.inliner->entry != root)
+                        continue;
+                    if (cost >= 450) {
+                        *table = 0;
+                        *size = 0;
+                        tls_8.count = 9000;
+                        return 0;
+                    }
+                    if (t->opcode == 0x510)
+                        CountStore(t->dst, t->src, params);
                 }
-            } else {
-                Tuple *dst = t->dst;
-                if (dst && dst->HasSym() && dst->sym->kind == 5)
-                    dst->sym->root->flags |= 1;
             }
-            if (t->kind == 0xe && t->src->HasSym() && t->src->sym->kind == 5)
-            {
-                State *callState = &tls_8;
-                __assume(callState != 0);
-                ++callState->inliner->func->stats->calls;
+            bit = FbvNextEx(0, &pos);
+            if (bit == -1UL)
+                break;
+            while (block) {
+                if (block->number == (int)bit)
+                    break;
+                if (block->number > (int)bit) {
+                    block = 0;
+                    break;
+                }
+                block = block->next;
             }
-            if (!(t->flags & 1) || (t->kind == 0xf && t->next && t->next->kind == 0x11))
-                continue;
-            State *state = &tls_8;
-            __assume(state != 0);
-            ++state->count;
-            ++cost;
-            if (t->kind == 0x11 || t->kind == 0x13)
-                continue;
-            if (t->kind == 0xe) {
-                if (Tuple::QueryCallSideEffect(t))
-                    *effects = 1;
-                continue;
-            }
-            if (*tls_8.inliner->entry != root)
-                continue;
-            if (cost >= 450) {
-                *table = 0;
-                *size = 0;
-                tls_8.count = 9000;
-                return 0;
-            }
-            if (t->opcode == 0x510)
-                CountStore(t, params);
+            if (!block)
+                block = FgFindBlock(bit);
         }
     }
-    *table = comparisons ? InlNewParamCmpTable(list, (unsigned short)comparisons) : 0;
-    *total += (unsigned short)comparisons;
-    *size = (unsigned short)comparisons;
+    unsigned short count = (unsigned short)comparisons;
+    *table = count ? InlNewParamCmpTable(list, count) : 0;
+    *total += count;
+    *size = count;
     return cost;
 }

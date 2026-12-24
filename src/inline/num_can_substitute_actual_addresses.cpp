@@ -1,321 +1,115 @@
-// @ 0x1017c9f0 open 83%
-// NumCanSubstituteActualAddresses(Tuple *t, int n): walks the tuple chains hanging off `t`
-// and decrements `n` for each substitutable actual address found; returns the remainder.
-// The Tuple layout below matches inline.obj (see src/inline/inlcommon.h).
-struct R {
-    char pad_0[0x0c];
-    unsigned char field_c;   // 0x0c
-    char pad_d[3];
-    int field_10;            // 0x10
-};
+// NumCanSubstituteActualAddresses: how many of the `n` formals of an inlinee can still be replaced by the address
+// of their actual argument. A formal whose use doesn't allow it loses its actual (`Formal::actual` is cleared).
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
-struct Q {
+class Tuple;
+
+struct Formal {
     char pad_0[0x34];
-    R *field_34;             // 0x34 (R *)
+    Tuple *actual;                                   // 0x34
 };
 
-struct P {
+struct tagSYM {
     char pad_0[8];
-    unsigned char field_8;   // 8
+    unsigned char kind;                              // 0x8
     char pad_9[3];
-    Q *field_c;              // 0x0c (Q *)
+    Formal *base;                                    // 0xc
 };
 
 class Tuple {
 public:
-    void *vtable;            // 0
-    Tuple *next;             // 4
-    int opcode;              // 8
-    unsigned char kind;      // 0xc
-    unsigned char flags;     // 0xd
-    char pad_e[2];           // 0xe
-    int typebits;            // 0x10
-    int field_14;            // 0x14
-    Tuple *prev;             // 0x18
-    int field_1c;            // 0x1c
-    char pad_20[4];          // 0x20
-    P *field_24;             // 0x24
-    char pad_28[4];          // 0x28
-    int field_2c;            // 0x2c
-    Tuple *src;              // 0x30
-    Tuple *dst;              // 0x34
+    void *vtable;                                    // 0x0
+    Tuple *next;                                     // 0x4
+    int opcode;                                      // 0x8
+    unsigned char kind;                              // 0xc
+    unsigned char flags;                             // 0xd
+    char pad_e[2];                                   // 0xe
+    int type;                                        // 0x10
+    int field_14;                                    // 0x14
+    Tuple *prev;                                     // 0x18
+    unsigned field_1c;                               // 0x1c
+    char pad_20[4];                                  // 0x20
+    tagSYM *sym;                                     // 0x24
+    char pad_28[8];                                  // 0x28
+    Tuple *src;                                      // 0x30
+    Tuple *dst;                                      // 0x34
 };
 
+// The mask is kept in a local and returned by value, and the assertion follows the read of the kind: two calls
+// then shift twice, each with an `and`.
+static __forceinline int MaskKind(const Tuple *t, unsigned mask)
+{
+    unsigned char k = t->kind;
+    __assume(t != 0);
+    int bit = (1 << k) & mask;
+    if (!bit)
+        return 0;
+    return bit;
+}
+
+static __forceinline unsigned char KindOf(const Tuple *t) { unsigned char k = t->kind; __assume(t != 0); return k; }
+static __forceinline Tuple *ActualOf(const tagSYM *s) { return s->base->actual; }
+// The barrier makes the compiler read `base` again for the store, as the original does.
+static __forceinline void ClearActual(tagSYM *s) { _ReadWriteBarrier(); s->base->actual = 0; }
+
+// @ 0x1017c9f0 forced 0,1,2,3,31,4,8,10,19,25,30,32,33,39,40,41,42,34,38,26,27,28,29,9,20,21,22,23,35,36,37,5,6,7,11,12,15/13,14,16,17,18,24; spill k0; reg label ecx; reg var ebx; reg target edx; reg dst ecx
 int __fastcall NumCanSubstituteActualAddresses(Tuple *t, int n)
 {
-    enum Step {
-        S_outer_top, S_inner, S_kind_not_1234, S_b24, S_b31, S_b37, S_advance_src,
-        S_kind3, S_b17, S_f1c_100, S_f1c_80, S_kind2, S_no_src, S_dst_top,
-        S_dst_test, S_cabe, S_advance_dst, S_loop_tail, S_cold1, S_cold2, S_cold3
-    };
-
-    int esi = n;
-    Tuple *edi = t->next;
-    if (!edi)
-        return esi;
-
-    unsigned char cl = 0;
-    Tuple *edx = 0;
-    P *p = 0;
-    Q *q = 0;
-    R *r = 0;
-    Tuple *ecxt = 0;
-    unsigned int mask = 0;
-    Step step = S_outer_top;
-
-    for (;;) {
-        switch (step) {
-        case S_outer_top:
-            if ((edi->flags & 1u) == 0u) {
-                step = S_loop_tail;
-                break;
-            }
-            edx = edi->src;
-            if (!edx) {
-                step = S_no_src;
-                break;
-            }
-            step = S_inner;
-            break;
-
-        case S_inner:
-            if (edx->kind == 3u) {
-                step = S_kind3;
-                break;
-            }
-            cl = edx->kind;
-            mask = 1u << cl;
-            if ((mask & 0x1eu) == 0u) {
-                step = S_kind_not_1234;
-                break;
-            }
-            if ((edx->field_1c & 0x100u) != 0u) {
-                step = S_f1c_100;
-                break;
-            }
-            if ((edx->field_1c & 0x80u) != 0u) {
-                step = S_f1c_80;
-                break;
-            }
-            if (edx->kind == 2u) {
-                step = S_kind2;
-                break;
-            }
-            step = S_advance_src;
-            break;
-
-        case S_kind_not_1234:
-            mask = 1u << cl;
-            if ((mask & 0x60u) == 0u) {
-                step = S_b31;
-                break;
-            }
-            step = S_b24;
-            break;
-
-        case S_b24:
-            if ((edx->field_1c & 0x100u) != 0u) {
-                step = S_f1c_100;
-                break;
-            }
-            step = S_b31;
-            break;
-
-        case S_b31:
-            if ((edx->field_1c & 0x80u) != 0u) {
-                step = S_f1c_80;
-                break;
-            }
-            step = S_b37;
-            break;
-
-        case S_b37:
-            if (edx->kind == 2u) {
-                step = S_kind2;
-                break;
-            }
-            step = S_advance_src;
-            break;
-
-        case S_advance_src:
-            edx = edx->next;
-            if (!edx) {
-                step = S_no_src;
-                break;
-            }
-            step = S_inner;
-            break;
-
-        case S_kind3:
-            p = edx->field_24;
-            if (p->field_8 != 5u) {
-                step = S_b17;
-                break;
-            }
-            q = p->field_c;
-            r = q->field_34;
-            if (!r) {
-                step = S_b17;
-                break;
-            }
-            q->field_34 = 0;
-            --esi;
-            step = S_b17;
-            break;
-
-        case S_b17:
-            cl = edx->kind;
-            mask = 1u << cl;
-            if ((mask & 0x1eu) == 0u) {
-                step = S_kind_not_1234;
-                break;
-            }
-            step = S_b24;
-            break;
-
-        case S_f1c_100:
-            if (cl == 2u) {
-                p = edx->field_24;
-                if (p->field_8 == 5u) {
-                    step = S_cold1;
-                    break;
+    for (t = t->next; t; t = t->next) {
+        if (!(t->flags & 1))
+            continue;
+        for (Tuple *src = t->src; src; src = src->next) {
+            if (src->kind == 3) {
+                tagSYM *label = src->sym;
+                if (label->kind == 5 && label->base->actual) {
+                    label->base->actual = 0;
+                    --n;
                 }
             }
-            if (cl != 6u) {
-                step = S_b37;
-                break;
+            if ((MaskKind(src, 0x1e) || MaskKind(src, 0x60)) && (src->field_1c & 0x100)) {
+                tagSYM *var;
+                if (src->kind == 2 && (var = src->sym)->kind == 5) {
+                    if (var->base->actual) {
+                        var->base->actual = 0;
+                        --n;
+                    }
+                } else if (src->kind == 6) {
+                    Tuple *addr = src->src;
+                    if (addr->sym->kind == 5 && addr->sym->base->actual) {
+                        _ReadWriteBarrier();
+                        addr->sym->base->actual = 0;
+                        --n;
+                    }
+                }
+            } else if (src->field_1c & 0x80) {
+                tagSYM *sym = src->sym;
+                Tuple *a;
+                if (sym->kind == 5 && (a = ActualOf(sym)) != 0 && KindOf(a) == 4) {
+                    ClearActual(sym);
+                    --n;
+                }
             }
-            step = S_cold2;
-            break;
-
-        case S_f1c_80:
-            p = edx->field_24;
-            if (p->field_8 != 5u) {
-                step = S_b37;
-                break;
+            if (src->kind == 2) {
+                tagSYM *sym = src->sym;
+                Tuple *a;
+                if (sym->kind == 5 && (a = ActualOf(sym)) != 0 && src->type != a->type) {
+                    ClearActual(sym);
+                    --n;
+                }
             }
-            q = p->field_c;
-            r = q->field_34;
-            if (!r) {
-                step = S_b37;
-                break;
+        }
+        if (t->opcode == 0x53d)
+            continue;
+        for (Tuple *dst = t->dst; dst; dst = dst->next) {
+            if (dst->kind == 2) {
+                tagSYM *target = dst->sym;
+                if (target->kind == 5 && target->base->actual) {
+                    target->base->actual = 0;
+                    --n;
+                }
             }
-            if (r->field_c != 4u) {
-                step = S_b37;
-                break;
-            }
-            step = S_cold3;
-            break;
-
-        case S_kind2:
-            p = edx->field_24;
-            if (p->field_8 != 5u) {
-                step = S_advance_src;
-                break;
-            }
-            q = p->field_c;
-            r = q->field_34;
-            if (!r) {
-                step = S_advance_src;
-                break;
-            }
-            if (edx->typebits == r->field_10) {
-                step = S_advance_src;
-                break;
-            }
-            q->field_34 = 0;
-            --esi;
-            step = S_advance_src;
-            break;
-
-        case S_no_src:
-            if (edi->opcode == 0x53d) {
-                step = S_loop_tail;
-                break;
-            }
-            ecxt = edi->dst;
-            if (ecxt) {
-                step = S_dst_top;
-                break;
-            }
-            step = S_loop_tail;
-            break;
-
-        case S_dst_top:
-            if (ecxt->kind == 2u) {
-                step = S_cabe;
-                break;
-            }
-            ecxt = ecxt->next;
-            step = S_dst_test;
-            break;
-
-        case S_dst_test:
-            if (ecxt != 0) {
-                step = S_dst_top;
-                break;
-            }
-            step = S_loop_tail;
-            break;
-
-        case S_cabe:
-            p = ecxt->field_24;
-            if (p->field_8 != 5u) {
-                step = S_advance_dst;
-                break;
-            }
-            q = p->field_c;
-            if (q->field_34 == 0) {
-                step = S_advance_dst;
-                break;
-            }
-            q->field_34 = 0;
-            --esi;
-            step = S_advance_dst;
-            break;
-
-        case S_advance_dst:
-            ecxt = ecxt->next;
-            step = S_dst_test;
-            break;
-
-        case S_loop_tail:
-            edi = edi->next;
-            if (edi != 0) {
-                step = S_outer_top;
-                break;
-            }
-            return esi;
-
-        case S_cold1:
-            q = p->field_c;
-            if (q->field_34 == 0) {
-                step = S_b37;
-                break;
-            }
-            step = S_cold3;
-            break;
-
-        case S_cold2:
-            ecxt = edx->src;
-            p = ecxt->field_24;
-            if (p->field_8 != 5u) {
-                step = S_b37;
-                break;
-            }
-            q = p->field_c;
-            if (q->field_34 == 0) {
-                step = S_b37;
-                break;
-            }
-            step = S_cold3;
-            break;
-
-        case S_cold3:
-            q->field_34 = 0;
-            --esi;
-            step = S_b37;
-            break;
         }
     }
+    return n;
 }

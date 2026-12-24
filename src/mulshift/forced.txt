@@ -8,5 +8,6 @@ mulshift/intdivideopt.cpp  ?MsIntDivideOptimization@@YIHPAVTuple@@@Z  101583c0  
 mulshift/msgetunsignedmagic.cpp  ?MsGetUnsignedMagic@@YIPAUumag@@K@Z  10195390  0,1,18,2,3,5,6,10,12,13,14,15,17,7,9,4,11,16/8
 mulshift/emit_shift.cpp  ?MsEmitShift@@YIX_J0PAPAVTuple@@PAV1@@Z  10195d00  0,1,2,3,4,6,5; conv ?MsLookup@@YIPAUmsnode@@PAPAU1@_J@Z align; frame align on
 mulshift/options.cpp  ?MsTryOption@@YIX_JPAUmsnode@@W4MulOp@@0@Z  10195da0  0,4,1,2/3
+mulshift/savant_b150.cpp  ?MsCreateRealCopy@@YIXPAPAVTuple@@0H@Z  10195df0  0,1,2,3,4,5,6,7,8,10,11/9; frame align pad; cse L7#5 off
 mulshift/findlea.cpp  ?MsFindLea@@YI?AW4MulOp@@_J@Z  10195f00  0,1,9,11,2,3,7,4,5,6,8,10
 mulshift/consider.cpp  ?MsIntConsiderDiv@@YIHPAVTuple@@@Z  101a63b0  0,1,2,3,4,9,8,5,6,7; spill s27; reg t196 eax

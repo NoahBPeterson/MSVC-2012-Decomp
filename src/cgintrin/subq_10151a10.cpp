@@ -1,133 +1,148 @@
-// CgiUnrollBlockIntrin (cgintrin.obj): expands a block intrinsic, repeating a pattern over its operands.
-#include "tuple.h"
+// build: ltcg /Ob1
+// Expands a memcpy, a memset or a string instruction of a constant size into moves through a register.
+#include "expand_b210.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;      // 0x08
-};
-struct tagBLOCK;
+enum { KIND_SYM = 3, KIND_CONST = 7 };             // Tuple::kind
+enum { TyFloat = 5 };
 
-extern "C" void *__fastcall getmem(int pool, int size);
-extern int SymExtractOpcode[];
-extern TupleType g_103fa5e8;
-extern "C" __int64 allmul(__int64, __int64);
+int CgiFloatCopyCandidate(int size, unsigned __int64 length, Tuple **const args);
+int CgiGcpuBlockIntrinBreakAlignOracle(Tuple *instr, Tuple **const args);
+int CgiGetBlockIntrinArgAlign(Tuple *, Tuple *, int, int);
+Tuple *CgiSetupRepeatedPatternForBlockInit(Tuple *value, TupleType, Tuple *where);
+Tuple *CgiSetupXVal(TupleType, Tuple *value, Tuple *where);
 
-int __fastcall CgiGetBlockIntrinArgAlign(Tuple *t, Tuple *other, int align, int flag);
-int __fastcall MscGetSrcPasIndex(Tuple *t);
-int __fastcall MscGetDstPasIndex(Tuple *t);
-int __fastcall CgiGcpuBlockIntrinBreakAlignOracle(Tuple *t, Tuple *pp);
-Tuple *__fastcall CgiFloatCopyCandidate(Tuple *a, Tuple *b);
-Tuple *__fastcall LoMakeTmpVarReg(TupleType type);
-Tuple *__fastcall MakeUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-Tuple *__fastcall MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long off, Tuple *a,
-                            Tuple *b, unsigned int n, unsigned char cc);
-Tuple *__fastcall MakeReg(unsigned long op, TupleType type, tagSYM *extra);
-Tuple *__fastcall MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *a, tagSYM *b, TupleType type, unsigned long, long);
-unsigned char __fastcall get_kind(Tuple *t);
-tagSYM *__fastcall get_reg(Tuple *t);
-tagSYM *__fastcall RegGetSubReg(tagSYM *reg, int a, int b);
-Tuple *__fastcall LoMoveOpcode(Tuple *t, unsigned long op);
-void __fastcall Init(void *p, int a, int b);
-Tuple *__fastcall CgiSetupRepeatedPatternForBlockInit(Tuple *a, Tuple *b, Tuple *c, void *d);
-Tuple *__fastcall CgiSetupXVal(Tuple *t, Tuple *a, int b);
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-// @ 0x10151a10 open 51% other: no reference source; reconstructed from the listing - the 0x96/0x97/0xac dispatch and the align/PAS/oracle/indir/equiv helper sequences are approximate, the repeated-pattern inits and the 97-byte cold area are not reproduced
-Tuple *__fastcall CgiUnrollBlockIntrin(Tuple *t, Tuple **const pp)
+// Bodies for callees that leave ecx alone: the link knows it, and the original counts on it.
+__declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
 {
-    Tuple *a0 = pp[0];
-    Tuple *a1 = pp[1];
-    Tuple *a2 = pp[2];
-    Tuple *a3 = pp[3];
-    Tuple *a4 = pp[4];
-    unsigned __int64 value = *(unsigned __int64 *)((char *)a2 + 0x28);
-    Tuple *result = 0;
-    int align = 8;
-    int srcPas, dstPas;
-    unsigned short which = t->intrinNum;
+    bits = (size & 0xfff) | ((base & 0x1f) << 12);
+}
+__declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
 
-    if (which == 0x96) {
-        a0 = pp[0];
-        a3 = pp[3];
-        srcPas = MscGetSrcPasIndex(t);
-        dstPas = MscGetDstPasIndex(t);
-        if (CgiGcpuBlockIntrinBreakAlignOracle(t, (Tuple *)pp))
-            return CgiFloatCopyCandidate(a0, a1);
-        Tuple *tmp = LoMakeTmpVarReg(g_103fa5e8);
-        return MakeUnary(0x13b, g_103fa5e8, tmp, a1, Tuple::InsertBefore, t);
-    }
-    if (which == 0x97) {
-        a1 = pp[1];
-        a4 = pp[4];
-        srcPas = MscGetSrcPasIndex(t);
-        dstPas = MscGetDstPasIndex(t);
-        if (CgiGcpuBlockIntrinBreakAlignOracle(t, (Tuple *)pp))
-            return CgiFloatCopyCandidate(a0, a1);
-        Tuple *tmp = LoMakeTmpVarReg(g_103fa5e8);
-        return MakeUnary(0x13b, g_103fa5e8, tmp, a1, Tuple::InsertBefore, t);
-    }
-    if (which != 0xac)
-        return 0;
-
-    int argAlign = 0;
-    if (a1->kind == 3) {
-        int r1 = CgiGetBlockIntrinArgAlign(a1, a4, 8, 1);
-        int r2 = CgiGetBlockIntrinArgAlign(a0, a3, 8, 1);
-        if (r2 >= r1) {
-            argAlign = CgiGetBlockIntrinArgAlign(a1, a4, 8, 1);
-            srcPas = MscGetSrcPasIndex(t);
-            dstPas = MscGetDstPasIndex(t);
-            if (!CgiGcpuBlockIntrinBreakAlignOracle(t, (Tuple *)pp))
-                result = CgiFloatCopyCandidate(a0, a1);
-        }
-    }
-    if (a1->kind != 3) {
-        tagSYM *reg = get_reg(a1);
-        if (reg->kind == 1) {
-            tagSYM *sub = RegGetSubReg(*(tagSYM **)((char *)a1 + 0x28), 0, 0);
-            result = MakeReg(0x4fb, t->type, sub);
-        }
-    } else {
-        tagSYM *reg = get_reg(a1);
-        if (reg) {
-            tagSYM *equiv = SymMakeEquiv(*(tagSYM **)((char *)a1 + 0x24), *(tagSYM **)((char *)a1 + 0x28),
-                                        t->type, 0, 0);
-            result = MakeReg(0x4fb, t->type, equiv);
-        }
-    }
-
-    int size = *(unsigned short *)((char *)t + 0x40);
-    value = (unsigned __int64)allmul((__int64)(int)(short)size, (__int64)value);
-    srcPas = MscGetSrcPasIndex(t);
-    dstPas = MscGetDstPasIndex(t);
-    if (CgiGcpuBlockIntrinBreakAlignOracle(t, (Tuple *)pp)) {
-        align = 8;
-        if (a1->kind != 3) {
-            Tuple *tmp = LoMakeTmpVarReg(g_103fa5e8);
-            result = MakeUnary(0x13b, g_103fa5e8, tmp, a1, Tuple::InsertBefore, t);
-            dstPas = MscGetDstPasIndex(t);
-        }
-        TupleType tt;
-        Init(&tt, 2, align);
-        Tuple *v = LoMakeTmpVarReg(g_103fa5e8);
-        Tuple *pat = CgiSetupRepeatedPatternForBlockInit(a1, v, a0, Tuple::InsertBefore);
-        result = MakeUnary(0x13b, g_103fa5e8, v, pat, Tuple::InsertBefore, t);
-    } else {
-        Tuple *tmp = LoMakeTmpVarReg(g_103fa5e8);
-        result = MakeUnary(0x13b, g_103fa5e8, tmp, a1, Tuple::InsertBefore, t);
-    }
-
-    if (a1->kind == 3) {
-        tagSYM *equiv = SymMakeEquiv(*(tagSYM **)((char *)a1 + 0x24), *(tagSYM **)((char *)a1 + 0x28),
-                                    t->type, 0, 0);
-        result = MakeSym(SymExtractOpcode[equiv->kind], t->type, equiv);
-        result = LoMoveOpcode(result, 0x4fe);
-    } else {
-        Tuple *i = MakeIndir(0x4fe, t->type, *(tagSYM **)((char *)a1 + 0x24), 0, a0, a1, 0xff, 0);
-        result = MakeIndir(0x4fe, t->type, *(tagSYM **)((char *)a1 + 0x24), 0, a0, a1, 0xff, 0);
-        result = i;
-    }
-    return result;
+// The element size of a string instruction: loaded without its sign, which is extended afterwards.
+static __forceinline int ElementSize(Tuple *instr)
+{
+    unsigned raw = instr->fill;
+    __assume(raw <= 0xffff);
+    return (short)raw;
 }
 
+// @ 0x10151a10 forced 0,1,2,6,8,10,11,23,24,26,27,28,31,32,33,34,53,54,55,35,36,38,39,40,41,49,50,51,52,37,42,29,30,43,44,47,48,12,9,25,7,18,19,20,22,13,14,16,17,3,4,5,21/15,45,46; frame align on; reg _reg$1 ecx
+Tuple *CgiUnrollBlockIntrin(Tuple *instr, Tuple **const args)
+{
+    int isFloat = 0;
+    unsigned __int64 size = args[2]->value;
+    int isFill;
+    int align;
+    unsigned srcPas, dstPas;
+    Tuple *to;
+    Tuple *from;
+    switch (instr->intrinNum) {
+    case 0xac:
+        isFill = 0;
+        to = args[0];
+        from = args[1];
+        if (from->kind != KIND_SYM) {
+            from = LoMakeTmpVarReg(g_103fa5e8);
+            Tuple::MakeUnary(0x13b, g_103fa5e8, from, args[1], Tuple::InsertBefore, instr);
+        }
+        align = MIN(CgiGetBlockIntrinArgAlign(to, args[3], 8, 1), CgiGetBlockIntrinArgAlign(from, args[4], 8, 1));
+        srcPas = MscGetSrcPasIndex(instr);
+        dstPas = MscGetDstPasIndex(instr);
+        if (CgiGcpuBlockIntrinBreakAlignOracle(instr, args))
+            align = 8;
+        isFloat = CgiFloatCopyCandidate(align, size, args);
+        break;
+    case 0x96:
+        align = ElementSize(instr);
+        size *= (unsigned)align;
+        srcPas = MscGetSrcPasIndex(instr);
+        dstPas = MscGetDstPasIndex(instr);
+        if (CgiGcpuBlockIntrinBreakAlignOracle(instr, args))
+            align = 8;
+        to = args[0];
+        from = args[1];
+        if (from->kind != KIND_SYM) {
+            from = LoMakeTmpVarReg(g_103fa5e8);
+            Tuple::MakeUnary(0x13b, g_103fa5e8, from, args[1], Tuple::InsertBefore, instr);
+        }
+        isFill = 0;
+        isFloat = CgiFloatCopyCandidate(align, size, args);
+        break;
+    case 0x97:
+        align = ElementSize(instr);
+        size *= (unsigned)align;
+        if (CgiGcpuBlockIntrinBreakAlignOracle(instr, args)) {
+            align = 8;
+            TupleType type(TyInteger, (unsigned short)align);
+            to = args[0];
+            from = LoMakeTmpVarReg(type);
+            Tuple::MakeUnary(0x13b, type, from, CgiSetupRepeatedPatternForBlockInit(args[1], type, instr),
+                             Tuple::InsertBefore, instr);
+        } else {
+            TupleType type(TyInteger, (unsigned short)align);
+            to = args[0];
+            from = LoMakeTmpVarReg(type);
+            Tuple::MakeUnary(0x13b, type, from, args[1], Tuple::InsertBefore, instr);
+        }
+        isFill = 1;
+        srcPas = 0;
+        dstPas = MscGetDstPasIndex(instr);
+        break;
+    default:
+        isFill = 1;
+        to = args[0];
+        align = CgiGetBlockIntrinArgAlign(to, args[3], 8, IsKind(args[1], KIND_CONST));
+        if (CgiGcpuBlockIntrinBreakAlignOracle(instr, args))
+            align = 8;
+        from = CgiSetupXVal(TupleType(TyInteger, (unsigned short)align), args[1], instr);
+        srcPas = 0;
+        dstPas = MscGetDstPasIndex(instr);
+        break;
+    }
+    Tuple *target;
+    if (IsKind(to, KIND_SYM)) {
+        target = to;
+    } else {
+        target = LoMakeTmpVarReg(g_103fa5e8);
+        Tuple::MakeUnary(0x13b, g_103fa5e8, target, to, Tuple::InsertBefore, instr);
+    }
+
+    Tuple *result;
+    long offset = 0;
+    unsigned piece = align;
+    do {
+        TupleType type = isFloat && piece == align ? TupleType((TyBaseType)TyFloat, (unsigned short)piece)
+                                                   : TupleType(TyInteger, (unsigned short)piece);
+        while (size >= piece) {
+            Tuple *store;
+            if (target->get_kind() == KIND_SYM)
+                store = Tuple::MakeSym(SymExtractOpcode[target->sym->storage], type,
+                                       SymMakeEquiv(target->sym, type, piece, offset));
+            else
+                store = Tuple::MakeIndir(0x4fe, type, 0, offset, target, 0, dstPas, 0xff);
+            Tuple *load;
+            unsigned char kind = from->get_kind();
+            if (!isFill) {
+                if (kind == KIND_SYM)
+                    load = Tuple::MakeSym(SymExtractOpcode[from->sym->storage], type,
+                                          SymMakeEquiv(from->sym, type, piece, offset));
+                else
+                    load = Tuple::MakeIndir(0x4fe, type, 0, offset, from, 0, srcPas, 0xff);
+            } else {
+                tagSYM *reg;
+                if (kind == 1 && from->get_reg() && from->get_reg()->storage == 1)
+                    reg = RegGetSubReg(from->reg, type.Size() * 8, 0);
+                else
+                    reg = from->reg;
+                load = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(from->sym, type, type.Size(), 0), reg);
+            }
+            result = Tuple::MakeUnary(LoMoveOpcode(type), type, store, load, Tuple::InsertBefore, instr);
+            offset += piece;
+            size -= piece;
+        }
+        piece >>= 1;
+    } while (piece >= 1);
+    return result;
+}

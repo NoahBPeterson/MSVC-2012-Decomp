@@ -169,7 +169,7 @@ void InsertWriteCheck(tagFUNC *fn, Tuple *t, Tuple *address, Tuple *size);
 static __forceinline unsigned CheckMode() { return Read_module(&tls_90)->flags & 0x78000000; }
 
 // Check a write through `dst` before the instruction, unless a range check of the index does.
-// @ 0x101c7d80 open
+// @ 0x101c7d80 forced conv ?CanInsertRangeCheck@@YIHPAUtagFUNC@@PAVTuple@@1_J@Z dead=0; reg _dst$1 edi; reg _t$1 ebx; reg _at$1 ebx
 void InsertWriteCheck(tagFUNC *fn, Tuple *t, Tuple *dst)
 {
     if ((CheckMode() == 0x8000000 || CheckMode() == 0x18000000 || CheckMode() == 0x28000000) &&

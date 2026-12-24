@@ -1,14 +1,11 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1004d800  open  91% type: the opcode switch (0x521 empty, 0x510/0x520/0x522 shared, default notMerged), the dst/src trackability tests, the lifetime map lookup, DefinedBySingleLifetime and the bv bit are placed right, but the original's two nested link scans (0x521 use reached by t, then 0x522/leaf/post-dominate) keep their own register state and locals ([ebp+0xf], [ebp+0xb], [ebp+8]) that this spelling reconstructs differently
-1004ead0  open  58% inline: the original calls less, the iterator compares, _Insert_at and _Insert_nohint out of line with a profile-split cold area; ours inlines them
-1004eb60  open  85% layout: the erase loop is inlined here while the original's profile moved it to the cold area; prove_layout cannot map the blocks (hot part 101 vs 80 bytes), registers otherwise match (this=edi, _Myhead=esi)
+1004ead0  open  93% regalloc: different lifetime of the zero and hint key, with the predecessor and successor checks unsplit and dead insertion arguments still passed
 1004ebd0  open  93%
-1008d130  open  83% regalloc: frame 0x14 vs 0x10 (use keeps a slot), different register picks, profile block order; bit-15 extract is shr/and in the original
 1008d3b0  open  90% frame: oldKey reuses the operand slot instead of old; the list cursor test and the zero argument to set_ssa_DefNo also differ.
 1008e210  open  91% other: with conv dead args, speed off, counts (loops at @125 and @201 not rotated), cse off for the second kind masks, reg lines and a hand-made order, three places differ: the first read of the use list is [ecx+eax+8] for [eax+ecx+8] (a second barrier before it gives the order but reads the list pointer again), a spill store stands before a load (a volatile read moves it), and the counts split off a second cold piece at the opcode tests after ChangeLeafType
-10098f30  open  7%
-100ba400  open  44%
-10103e40  open  82% layout: loop rotation, tls_index hoisting and the shared instruct tail differ; IsEnabled is RefCountingOpt::IsEnabled
-1017b900  open  82%
+10098f30  open  94% regalloc: different argument spills and tree walk registers, with the result-use and copy paths kept hot
+100ba400  open  82% regalloc: the copied operands use different stack slots, with the extraction and volatility paths still in the main body
+1017b900  open  94% regalloc: 0x20 frame vs 0x18, with the SSA-use exceptions and the final destination scan still in line
 10198f40  open  -
 101e26e0  open  90% regalloc: the original keeps the constant 1 in ebx for every kind mask and the TLS store and so spills call to the stack; ours keeps call in ebx
