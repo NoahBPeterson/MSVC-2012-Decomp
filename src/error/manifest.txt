@@ -4,6 +4,7 @@ error/warning_table_map.cpp  ??$insert@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@
 error/subq_100fb610.cpp  ??$_Buynode@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@?$_Tree_buy@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@1@$$QAU?$pair@PAUtagMOD@@VWARNING_TABLE@@@1@@Z  100fb610  ltcg
 error/warning_table_map.cpp  ??$_Fn@V?$UTCPoolAllocator@$0DA@U?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@std@@@@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0DA@U?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@std@@@@PAU?$pair@QAUtagMOD@@VWARNING_TABLE@@@1@$$QAU?$pair@PAUtagMOD@@VWARNING_TABLE@@@1@@Z  100fb640
 error/print.cpp  ?format@@YAXPAGHPBGZZ  10193ff0  ltcg /GS
+error/subq_101ed6a0.cpp  ??$_Insert_nohint@AAU?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAU?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@PAUtagMOD@@VWARNING_TABLE@@U?$less@PAUtagMOD@@@std@@V?$UTCPoolAllocator@$0DA@U?$pair@PAUtagMOD@@VWARNING_TABLE@@@std@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@@std@@@std@@@std@@_N@1@_NAAU?$pair@QAUtagMOD@@VWARNING_TABLE@@@1@PAU?$_Tree_node@U?$pair@QAUtagMOD@@VWARNING_TABLE@@@std@@PAX@1@@Z  101ed6a0  ltcg
 error/sync.cpp  ?FinishSyncDiagnostic@@YAXXZ  101ed760  ltcg
 error/reporting.cpp  ?SetErrorReportingMode@@YIXXZ  101ed7f0
 error/sync.cpp  ?StartSyncDiagnostic@@YAXXZ  101ed840  ltcg
@@ -11,3 +12,4 @@ error/filter.cpp  ?error_reporting_filter_core@@YAJPAU_EXCEPTION_POINTERS@@@Z  1
 error/our_lltoa.cpp  ?our_lltoa@@YIH_JPADHH@Z  101eda00  ltcg /GS /Oi /Zc:wchar_t-
 error/report_failure.cpp  ?report_failure@@YIXXZ  101edb00  ltcg /GS
 error/remaining.cpp  ?warning_sz@@YAXIHZZ  101edba0  ltcg /Zc:wchar_t-
+error/initializers.cpp  sub_10295360  10295360

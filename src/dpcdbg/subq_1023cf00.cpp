@@ -6,22 +6,17 @@
 
 struct tagSYM;
 
-// Compares UTF-8 names. The body is given here (it never reads the functor
-// object) so the compiler knows an empty comparator needs no real object.
+extern "C" __declspec(dllimport) int __cdecl _mbscmp(const unsigned char *, const unsigned char *);
+
+// Compares UTF-8 names; the body as in p2dpc.obj, so that the link knows it never reads the functor.
 class CompareUTFStrings {
 public:
-    __declspec(noinline) bool operator()(const unsigned char *left,
-        const unsigned char *right);
+    __declspec(noinline) bool operator()(const unsigned char *left, const unsigned char *right);
 };
 
-bool CompareUTFStrings::operator()(const unsigned char *left,
-    const unsigned char *right)
+bool CompareUTFStrings::operator()(const unsigned char *left, const unsigned char *right)
 {
-    while (*left != 0 && *left == *right) {
-        ++left;
-        ++right;
-    }
-    return (*left < *right);
+    return _mbscmp(left, right) < 0;
 }
 
 typedef std::map<const unsigned char *, tagSYM *, CompareUTFStrings,
@@ -37,9 +32,6 @@ template <> __declspec(noinline) bool _Tree_const_iterator<SymbolTree>::operator
 }
 }
 
-// @ 0x1023cf00 open 94% regalloc: c2 spills `this` to a second slot that lives
-// until the _Insert_at call, so the frame is 4 bytes larger ([ebp-0xc] holds it
-// and the begin() temp moves to [ebp-0x10]); original reuses [ebp-4] and keeps
-// `this` in ebx. Every instruction is otherwise the same.
+// @ 0x1023cf00 exact
 template class std::map<const unsigned char *, tagSYM *, CompareUTFStrings,
     UTCPoolAllocator<0, std::pair<const unsigned char *, tagSYM *> > >;

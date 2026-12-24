@@ -1,0 +1,14 @@
+# symlook (src/p2symtab/symlook_b143.cpp). The branch counts are guesses, found by a search from the original's block
+# order; nobody measured them. They give every register, stack slot and cold block of the original. The inlined helpers
+# need counts of their own. Set by hand: the aligned frame,
+# and in the marker the order of the blocks.
+counts ?symlook@@YIPAUtagSYMBOL@@KPAUtagMOD@@@Z entry=1000 fill @5=999 @6=100 @9=0 @10=30 @13=1 @14=1 @17=99 @18=9 @21=9 @22=1 @25=1 @26=9
+counts ?LookGlobal@@YIPAUtagSYMBOL@@KPAUtagMOD@@@Z entry=1000 fill @5=30 @6=1 @17=99 @18=1 @25=1 @26=9 @33=1 @34=3 @9=1 @10=9 @13=0 @14=2
+counts ?AcquireShared@rwlock@@QAEXXZ entry=1000 fill @5=9 @6=1 @9=999 @10=30
+counts ?FindEntry@@YIPAUtagSSRMAP@@KPAUtagMOD@@@Z entry=1000 fill @1=9 @2=1 @5=1 @6=9 @9=1 @10=1
+counts ?GetL2Ssr@tagSSRMAP@@QAEPAUtagSYMBOL@@XZ entry=1000 fill @5=30 @6=3 @17=9 @18=9
+counts ?AcquireExclusive@rwlock@@QAEXXZ entry=1000 fill @5=3 @6=99
+counts ??$ReleaseInline@$0A@@rwlock@@QAEXXZ entry=1000 fill @1=1 @2=0 @9=1 @10=9
+counts ??$ReleaseInline@$00@rwlock@@QAEXXZ entry=1000 fill @1=1 @2=9 @9=1 @10=0
+counts ?LookL2@tagSSRMAP@@QAEPAUtagSYMBOL@@XZ entry=1000 fill @9=3 @10=30 @17=1 @18=1
+frame ?symlook@@YIPAUtagSYMBOL@@KPAUtagMOD@@@Z align on

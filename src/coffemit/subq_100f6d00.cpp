@@ -1,17 +1,17 @@
-// @ 0x100f6d00 open 92%
+// build: ltcg
+// @ 0x100f6d00 forced 0,4,5,6,8,9,16,17,18,24,27,19,20,21,22,23,10,11,12,13,14,7,15,1,3,26,25,2; frame align pad
 // coffemit.obj: BTree<10, tagSTRINGTABLEITEM>::Foreach - the next item of the walk under way
-// in index order, or the start of a walk when `restart`. The stack and the free list are the
-// BNodeStack lists of the tree; the layout is the one of BTree in src/coffemit/walk_dbb0.cpp.
+// in index order, or the start of a walk when `restart`.
+#include <string.h>
 struct tagSTRINGTABLEITEM;
 struct tagSYMKEYLIST;
 struct tagTUPLIST;
+char *getmem(unsigned, unsigned);
 
-template <class T> T *MscListNew(int pool, T **freeList);
 template <class T> void MscListUnlink(T *item, T **head);
 template <class T> void MscListFreeList(T *list, T **freeList);
 
 template <int Pool, class T> class BTree {
-public:
     struct Node {
         unsigned base;
         union {
@@ -21,35 +21,60 @@ public:
     };
     Node *root;                                 // 0x00
     unsigned count;                             // 0x04
-    unsigned field_8;                           // 0x08
+    unsigned shift;                             // 0x08
     unsigned height;                            // 0x0c
-    unsigned leafSize;                          // 0x10
-    unsigned nodeSize;                          // 0x14
-    unsigned leafBits;                          // 0x18
-    unsigned nodeBits;                          // 0x1c
-    unsigned limit;                             // 0x20
+    unsigned innerSize;                         // 0x10
+    unsigned leafSize;                          // 0x14
+    unsigned innerBits;                         // 0x18
+    unsigned leafBits;                          // 0x1c
+public:
+    unsigned used;                              // 0x20
     struct BNodeStack {
         BNodeStack *next;                       // 0x00
         Node *node;                             // 0x04
         unsigned index;                         // 0x08
     };
+private:
     BNodeStack *stack;                          // 0x24
     BNodeStack *freeList;                       // 0x28
     unsigned level;                             // 0x2c
+public:
     T *Foreach(bool restart);
 };
+
+// The original call sites leave the pool argument alone: the ltcg link drops
+// it once it sees that the body ignores it (same convention as mod/nameadd.cpp).
+template <class T> __declspec(noinline) T *MscListNew(int, T **freeList)
+{
+    T *node;
+    if (freeList && *freeList) {
+        node = *freeList;
+        *freeList = node->next;
+        memset(node, 0, sizeof(T));
+    } else {
+        node = (T *)getmem(10, sizeof(T));
+    }
+    return node;
+}
+
+template <class T>
+static __forceinline void Push(T *item, T **list)
+{
+    item->next = *list;
+    *list = item;
+}
 
 template <int Pool, class T>
 T *BTree<Pool, T>::Foreach(bool restart)
 {
     if (restart) {
-        MscListFreeList((tagSYMKEYLIST *)stack, (tagSYMKEYLIST **)&freeList);
-        stack = 0;
-    }
-    if (stack == 0) {
+        if (stack) {
+            MscListFreeList((tagSYMKEYLIST *)stack, (tagSYMKEYLIST **)&freeList);
+            stack = 0;
+        }
         BNodeStack *entry = MscListNew(Pool, &freeList);
-        entry->node = (Node *)root;
-        entry->index = 0;
+        entry->node = root;
+        entry->next = 0;
         stack = entry;
         level = height;
         return 0;
@@ -59,15 +84,14 @@ T *BTree<Pool, T>::Foreach(bool restart)
         BNodeStack *top = stack;
         Node *node = top->node;
         unsigned at = top->index;
-        unsigned size = depth > 1 ? leafSize : nodeSize;
+        unsigned size = depth > 1 ? innerSize : leafSize;
         if (depth > 1) {
             for (; at < size; at++) {
                 Node *child = node->children[at];
                 if (child) {
                     BNodeStack *entry = MscListNew(Pool, &freeList);
                     entry->node = child;
-                    entry->next = stack;
-                    stack = entry;
+                    Push(entry, &stack);
                     depth--;
                     break;
                 }
@@ -85,8 +109,7 @@ T *BTree<Pool, T>::Foreach(bool restart)
         if (at == size) {
             BNodeStack *entry = stack;
             MscListUnlink((tagTUPLIST *)entry, (tagTUPLIST **)&stack);
-            entry->next = freeList;
-            freeList = entry;
+            Push(entry, &freeList);
             if (!stack) {
                 level = 0;
                 return 0;

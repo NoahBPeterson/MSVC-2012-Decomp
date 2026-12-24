@@ -1,3 +1,4 @@
+// build: ltcg
 // Searching the other lifetimes' regions for one whose register is free over a window (a "gap").
 typedef unsigned __int64 BitWord;
 
@@ -48,7 +49,9 @@ struct tagBLOCK {
 };
 
 struct tagLOOP {
-    char pad_0[0x18];
+    char pad_0[8];
+    tagLOOP *parent;                                // 0x8
+    char pad_c[0xc];
     tagBLOCK *lastBlock;                            // 0x18
     char pad_1c[0x30];
     unsigned flags;                                 // 0x4c
@@ -140,7 +143,11 @@ struct TlsAt8 {
     char pad_f6b4[0x113ec - 0xf6b4];
     tagSYM *regs;                                   // 0x113ec
 };
-extern __declspec(thread) TlsAt8 tls_8;
+struct ThreadBlock {
+    char pad_0[8];
+    TlsAt8 state;
+};
+__declspec(thread) ThreadBlock tls_0;               // the thread's compiler state
 
 extern const BitWord BIT_masks[];
 
@@ -150,7 +157,6 @@ tagSBV *SbvAlloc(tagBV *);
 void SbvFree(tagBV *);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 int NColZoneIsProblematic(tagHOTZONE *);
-int LgIsParentLoop(tagLOOP *, tagLOOP *);
 int NColPointReachesPoint(unsigned, unsigned);
 int NColBlPostDominatesBl(unsigned, unsigned);
 int NColEasyRecalc(unsigned);
@@ -164,19 +170,19 @@ tagNCOLTUPRGN *NColFindFirstOverlappingAvailRegion(tagSYM *, unsigned, unsigned)
 #define OVERLAPS(a, b) ((a)->offset < (b)->offset + (b)->width && (b)->offset < (a)->offset + (a)->width)
 
 // The bit vector's own lookups (bitvect/operations.cpp, bitvect/sets.cpp), which the original has inline here.
-static inline tagSBV *GetNode(tagBV *bv, unsigned long bit)
+static __forceinline tagSBV *GetNode(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
     for (tagSBV *node = bv->head; node; node = node->next)
         if (node->firstBit >= first) {
             if (node->firstBit == first)
                 return node;
-            break;
+            return 0;
         }
     return 0;
 }
 
-static inline tagSBV *GetOrAddNode(tagBV *bv, unsigned long bit)
+static __forceinline tagSBV *GetOrAddNode(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
     tagSBV **link = &bv->head;
@@ -195,12 +201,12 @@ static inline tagSBV *GetOrAddNode(tagBV *bv, unsigned long bit)
     return node;
 }
 
-static inline void SetBit(tagBV *bv, unsigned long bit)
+static __forceinline void SetBit(tagBV *bv, unsigned long bit)
 {
     GetOrAddNode(bv, bit)->bits |= BIT_masks[bit & 63];
 }
 
-static inline unsigned char TestBit(tagBV *bv, unsigned long bit)
+static __forceinline int TestBit(tagBV *bv, unsigned long bit)
 {
     tagSBV *node = GetNode(bv, bit);
     if (!node)
@@ -208,19 +214,89 @@ static inline unsigned char TestBit(tagBV *bv, unsigned long bit)
     return (node->bits & BIT_masks[bit & 63]) != 0;
 }
 
-// The first point of the list inside [start, end], or 0.
-static inline tagNCOLTUPNUMLIST *PointInWindow(tagNCOLTUPNUMLIST *list, unsigned start, unsigned end)
+// Whether `parent` is `loop` or a loop around it. A stand-in for the function in lg/parentloop.cpp: with its body in this
+// file the compiler sees, as the original link did, that a call leaves the loop's blocks as they are.
+__declspec(noinline) int LgIsParentLoop(tagLOOP *loop, tagLOOP *parent)
+{
+    for (; loop; loop = loop->parent)
+        if (loop == parent)
+            return 1;
+    return 0;
+}
+
+// The first point of the list inside [start, end], or 0. One copy for each of the region's two lists, so that each has
+// its own profile.
+enum Place { DEFS, USES };
+template<Place P> static __forceinline tagNCOLTUPNUMLIST *PointInWindow(tagNCOLTUPNUMLIST *list, unsigned start, unsigned end)
 {
     for (; list; list = list->next) {
-        if (list->position > end)
-            return 0;
+        if (list->position > end) {
+            list = 0;
+            break;
+        }
         if (list->position >= start)
-            return list;
+            break;
+    }
+    return list;
+}
+
+// The definition behind `def` that hides it from the window: a later one in its block or on every way out of it, or 0.
+static __forceinline tagNCOLTUPNUMLIST *HidingDef(tagNCOLTUPNUMLIST *def, unsigned start)
+{
+    unsigned *blockAt = tls_0.state.blockOf;
+    unsigned block = blockAt[def->position];
+    tagNCOLTUPNUMLIST *later;
+    for (later = def->next; later; later = later->next) {
+        if (later->position > start) {
+            later = 0;
+            break;
+        }
+        if (block == blockAt[later->position] || NColBlPostDominatesBl(blockAt[later->position], block))
+            break;
+    }
+    return later;
+}
+
+// A value with a single definition that can be calculated again: no spill is needed. *cost is -1 when that is easy.
+static __forceinline int CanBeRecalculated(tagNCOLLIFETIME *life, unsigned flags, tagNCOLLOAD *load, unsigned gapEnd, tagSYM *sym,
+                                           int *cost)
+{
+    if (!(flags & 8) && life->defs && !life->defs->next) {
+        unsigned position = life->defs->position;
+        if (NColEasyRecalc(position)) {
+            *cost = -1;
+            return 1;
+        }
+        if (NColCanRecalc(life, position) && NColShouldRecalc(position, sym)) {
+            load->end = gapEnd;
+            if (NColLoadCanBeRecalcd(life, load, position))
+                return 1;
+        }
     }
     return 0;
 }
 
-// @ 0x10071950 open 94% layout: the frame size matches but spill slots and branches ranking gap costs differ
+// Prefer a gap that covers the hot zone, then the cheapest, then the longest. A better one leaves its cost in *bestCost.
+static __forceinline int IsBetter(unsigned start, unsigned end, int cost, unsigned bestStart, unsigned bestEnd,
+                                  int *bestCost, unsigned zoneStart, unsigned zoneEnd)
+{
+    if (start < zoneStart && end > zoneEnd) {
+        if (!(bestEnd > zoneEnd && bestStart < zoneStart)) {
+            *bestCost = cost;
+            return 1;
+        }
+    } else {
+        if (bestEnd > zoneEnd && bestStart < zoneStart)
+            return 0;
+    }
+    if (cost < *bestCost) {
+        *bestCost = cost;
+        return 1;
+    }
+    return cost == *bestCost && end - start > bestEnd - bestStart;
+}
+
+// @ 0x10071950 forced lines docs/forced/10071950.txt
 tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned reg, tagBV *regs,
                                           tagNCOLLIFETIME **outLife, unsigned *outStart, unsigned *outEnd,
                                           tagSYM *sym)
@@ -232,7 +308,7 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
     tagBV *overlapping = BvAllocPbv(MP_8);
     overlapping->pool = 8;
     for (unsigned long r = SbvNextEx(regs, &pos); r != (unsigned long)-1; r = SbvNextEx(0, &pos)) {
-        TlsAt8 *state = &tls_8;
+        TlsAt8 *state = &tls_0.state;
         __assume(state != 0);
         tagSYM *phys = &state->regs[r];
         tagSYM *alias = phys->aliases;
@@ -246,20 +322,20 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
     // The hot zone around the window, if it has one.
     unsigned zoneStart;
     unsigned zoneEnd;
-    tagHOTZONE *zone = tls_8.blocks[tls_8.blockOf[start]]->zone;
+    tagHOTZONE *zone = tls_0.state.blocks[tls_0.state.blockOf[start]]->zone;
     if (zone && !NColZoneIsProblematic(zone)) {
-        zoneStart = tls_8.blockData[zone->first->cluster].start;
-        zoneEnd = tls_8.blockData[zone->last->cluster + 1].start - 1;
+        zoneStart = tls_0.state.blockData[zone->first->cluster].start;
+        zoneEnd = tls_0.state.blockData[zone->last->cluster + 1].start - 1;
     } else {
-        zoneStart = zoneEnd = 0;
+        zoneEnd = zoneStart = 0;
     }
 
     tagNCOLREGION *best = 0;
     unsigned bestEnd = 0;
     unsigned bestStart = 0;
     int bestCost = 0x7fffffff;
-    for (unsigned i = 1; i <= tls_8.count; i++) {
-        tagNCOLLIFETIME *life = &tls_8.lifetimes[i];
+    for (unsigned i = 1; i <= tls_0.state.count; i++) {
+        tagNCOLLIFETIME *life = &tls_0.state.lifetimes[i];
         if (life->flags & 1)
             continue;
         for (tagNCOLREGION *region = life->regions; region; region = region->next) {
@@ -276,17 +352,21 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
             }
             if (!run)
                 continue;
-            if (PointInWindow(region->field_14, start, end) || PointInWindow(region->field_18, start, end))
+            if (PointInWindow<DEFS>(region->field_14, start, end) || PointInWindow<USES>(region->field_18, start, end))
                 continue;
-            unsigned *blockOf = tls_8.blockOf;
+            unsigned *blockOf = tls_0.state.blockOf;
             if (blockOf[start] == blockOf[end]) {
                 // Inside one block: no tuple of the window may read the register.
-                Tuple **tuple = &tls_8.tuples[start];
                 unsigned p = start;
-                for (; p <= end; ++p, ++tuple) {
-                    Tuple *t = *tuple;
-                    if ((t->flags_d & 1) && Tuple::FindSrcRegInterf(t, avail))
-                        break;
+                if (p <= end) {
+                    Tuple **tuple = &tls_0.state.tuples[start];
+                    do {
+                        Tuple *t = *tuple;
+                        if ((t->flags_d & 1) && Tuple::FindSrcRegInterf(t, avail))
+                            break;
+                        ++p;
+                        ++tuple;
+                    } while (p <= end);
                 }
                 if (p <= end)
                     continue;
@@ -326,20 +406,22 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
             unsigned gapStart = previous ? previous + 1 : region->start;
 
             // Do not start the gap inside a loop that ends before the window.
-            tagBLOCK **blocks = tls_8.blocks;
-            BlockData *data = tls_8.blockData;
+            tagBLOCK **blocks = tls_0.state.blocks;
             tagLOOP *loop = blocks[blockOf[gapStart]]->loop;
-            while (loop) {
-                tagBLOCK *last = loop->lastBlock;
-                if (loop->flags & 1) {
-                    for (tagBLOCK *b = last->next; b && LgIsParentLoop(loop, b->loop); b = b->next)
-                        last = b;
-                }
-                unsigned after = data[last->cluster + 1].start;
-                if (after >= start)
-                    break;
-                gapStart = after;
-                loop = blocks[blockOf[after]]->loop;
+            if (loop) {
+                BlockData *data = tls_0.state.blockData;
+                do {
+                    tagBLOCK *last = loop->lastBlock;
+                    if (loop->flags & 1) {
+                        while (last->next && LgIsParentLoop(loop, last->next->loop))
+                            last = last->next;
+                    }
+                    unsigned after = data[last->cluster + 1].start;
+                    if (after >= start)
+                        break;
+                    gapStart = after;
+                    loop = blocks[blockOf[after]]->loop;
+                } while (loop);
             }
 
             unsigned gapEnd = following ? following->position - 1 : region->end;
@@ -349,63 +431,31 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
                 gapEnd = high;
 
             // Keep the gap inside the run of contiguous tuple ranges around the window.
-            for (tagNCOLTUPRGN *r = run; r->end < gapEnd; r = r->next) {
-                if (!r->next || r->end + 1 != r->next->start) {
+            for (tagNCOLTUPRGN *next, *r = run; r->end < gapEnd; r = next) {
+                next = r->next;
+                if (!next || r->end + 1 != next->start) {
                     gapEnd = r->end;
                     break;
                 }
             }
-            for (tagNCOLTUPRGN *r = run; r->start > gapStart; r = r->prev) {
-                if (!r->prev || r->start - 1 != r->prev->end) {
+            for (tagNCOLTUPRGN *prev, *r = run; r->start > gapStart; r = prev) {
+                prev = r->prev;
+                if (!prev || r->start - 1 != prev->end) {
                     gapStart = r->start;
                     break;
                 }
             }
 
-            // The cost of taking the register away: spilling the reaching definitions, unless the value can be recalculated.
+            // The cost: spilling the definitions that reach the window, unless the value can be calculated again.
             int cost = 0;
-            bool needSpill = true;
-            if (!(flags & 8) && life->defs && !life->defs->next) {
-                unsigned p = life->defs->position;
-                if (NColEasyRecalc(p)) {
-                    cost = -1;
-                    needSpill = false;
-                } else if (NColCanRecalc(life, p) && NColShouldRecalc(p, sym)) {
-                    load.end = gapEnd;
-                    needSpill = !NColLoadCanBeRecalcd(life, &load, p);
-                }
-            }
-            if (needSpill) {
+            if (!CanBeRecalculated(life, flags, &load, gapEnd, sym, &cost)) {
                 for (tagNCOLTUPNUMLIST *def = life->defs; def; def = def->next) {
-                    if (SbvTestBit(life->field_20, def->position))
+                    if (SbvTestBit(life->field_20, def->position) || !NColPointReachesPoint(def->position, start) || HidingDef(def, start))
                         continue;
-                    if (!NColPointReachesPoint(def->position, start))
-                        continue;
-                    unsigned *defBlockOf = tls_8.blockOf;
-                    unsigned block = defBlockOf[def->position];
-                    tagNCOLTUPNUMLIST *later;
-                    for (later = def->next; later; later = later->next) {
-                        if (later->position > start) {
-                            later = 0;
-                            break;
-                        }
-                        if (defBlockOf[later->position] == block ||
-                            NColBlPostDominatesBl(defBlockOf[later->position], block))
-                            break;
-                    }
-                    if (later)
-                        continue;
-                    cost += 1 << tls_8.weights[def->position];
+                    cost += 1 << tls_0.state.weights[def->position];
                 }
             }
-
-            // Prefer a gap that covers the hot zone, then the cheapest, then the longest.
-            bool covers = gapStart < zoneStart && gapEnd > zoneEnd;
-            bool bestCovers = bestEnd > zoneEnd && bestStart < zoneStart;
-            if (covers && !bestCovers ||
-                covers == bestCovers &&
-                    (cost < bestCost || cost == bestCost && gapEnd - gapStart > bestEnd - bestStart)) {
-                bestCost = cost;
+            if (IsBetter(gapStart, gapEnd, cost, bestStart, bestEnd, &bestCost, zoneStart, zoneEnd)) {
                 best = region;
                 bestEnd = gapEnd;
                 bestStart = gapStart;

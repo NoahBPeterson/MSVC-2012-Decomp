@@ -80,12 +80,13 @@ DATABUF *DATABUF::FindByOffset(tagSYMBOL *symbol, unsigned offset, unsigned *sta
     return buffer;
 }
 
-// @ 0x101b6930 open 97% schedule: only the pop of `push 3; pop ebx` differs, which stands after the store of done in the original; no order line reaches it
+// @ 0x101b6930 exact
 void IfilePatchNbytes(char *bytes, unsigned length, unsigned offset)
 {
     EmitState *state = &tls_0.emit;
     __assume(state != 0); // Keeps the address of the state apart from its use, as in the original.
     unsigned done = 0;
+    unsigned left = length;
     tagIFILE *file = state->file;
     if (file->symbol && (file->symbol->field_4d & 2)) {
         file->size += length;
@@ -96,8 +97,8 @@ void IfilePatchNbytes(char *bytes, unsigned length, unsigned offset)
     do {
         unsigned skip = done + offset - start;
         unsigned part = buffer->used - skip;
-        if (part >= length)
-            part = length;
+        if (part >= left)
+            part = left;
         buffer->Patch(file->symbol, bytes, part, skip, spillStart);
         if (buffer->spilled)
             spillStart += buffer->used;
@@ -105,8 +106,8 @@ void IfilePatchNbytes(char *bytes, unsigned length, unsigned offset)
         done += part;
         bytes += part;
         buffer = buffer->next;
-        length -= part;
-    } while (length);
+        left -= part;
+    } while (left);
 }
 
 // The body of src/coffemit/section.cpp and, reduced to its call, the only caller (0x10297ca5): it puts the mark of

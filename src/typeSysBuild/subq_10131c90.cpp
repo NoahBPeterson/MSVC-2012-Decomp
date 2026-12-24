@@ -1,4 +1,4 @@
-// @ 0x10131c90 open 76%
+// @ 0x10131c90 open 76% regalloc: the original is `if (ti >= 0x1000) { if (!TestAndSetBit(visited, ti)) push_back } else SetBit(primitives, ti)` over the node loop of src/bitvect, for speed; written that way it differs in the registers (node stays in eax, the old high word is spilled) and scores lower than this body
 // TypeSystem::TransitiveClosure::AddToWorkList: mark one type index in the
 // closure's bit sets and queue it when it is new.
 #include "pool.h"

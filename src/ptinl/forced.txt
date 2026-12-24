@@ -2,6 +2,7 @@
 ptinl/redirectdead.cpp  ?PtInlRedirectDeadCondBranches@@YIXPAUtagBLOCK@@00@Z  10043660  0,1,2,3,9,4/5,6,7,8; frame align pad
 ptinl/remove.cpp  ?PtInlDeleteBlockStartEnd@@YIXPAUtagBLOCK@@@Z  10044ac0  0,1,2,4,5,3; shrinkwrap off
 ptinl/dup_flow.cpp  ?PtInlFixDupBlockFlow@@YIXPAUtagFUNC@@PAUtagBLOCK@@@Z  10044b70  0,4,5,7,8,9,10,11,12,13,14,15,1,2,3,6
+ptinl/make_inlinee_copy.cpp  ?PtInlMakeInlineeCopy@@YIXPAUtagFUNC@@PAPAVTuple@@1PAUtagBV@@2@Z  1004b210  0,1,8,10,9,2,3,11,12,13,4,33,35,37,49,39,40,41,48,43,44,45,19,46,20,21,5,6,7,22,23,24,25,15,16,17,18,30,27,32,29,31,47,26,28,14,34,38,42/36; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?CopyOneUnique@Tuple@@SIPAV1@PAV1@0@Z dead=1; conv ?MakeTmpCall@Tuple@@SIPAV1@KVTupleType@@PAV1@EP6IX11@Z1@Z dead=0; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; frame align pad; counts entry=1000 bi@1.0=0:0:0 bi@29.0=0:0:0 bi@41.0=0:0:0 bi@49.0=0:0:0 bi@85.0=0:0:0 fill; speed off; reg _func$1 ebx; reg t703 eax; reg _label$1 ecx
 ptinl/processcallsite.cpp  ?PtInlProcessCallSite@@YIXPAUtagFUNC@@PAVTuple@@PAUtagSYMBOL@@@Z  10107330  0,1,2,3,11,12,4,5,6,7,8,10,9
 ptinl/invariantargs.cpp  ?PtInlProcessCallSiteInvariantArgs@@YIXPAUtagBLOCK@@PAVTuple@@PAUtagSYMBOL@@@Z  10107a40  0,1,2,3,8,4,5,6,7
 ptinl/decision.cpp  ?PtInlDecision@@YIXPAUtagCALLGRAPHNODE@@@Z  1013bda0  0,1,4,5,6,7,8,9,2,3
@@ -18,6 +19,7 @@ ptinl/motion.cpp  ?PtInlMovableExpr@@YIHPAVTuple@@PAUtagBV@@1@Z  1017dc90  0,1,2
 ptinl/motion.cpp  ?PtInlRedefdExpr@@YIHPAVTuple@@PAUtagBV@@@Z  1017dd10  0,1,2,3,9,4,7,8,10,11,12,14,13,5,6~
 ptinl/copyexprtoallsuccs.cpp  ?PtInlCopyExprToAllSuccs@@YIXPAVTuple@@PAUtagBLOCK@@1@Z  1017deb0  0,2,3,6,7,8,1,9,4,5; frame align on
 ptinl/motion_blocks.cpp  ?PtInlCopyExprOneBlock@@YIXPAVTuple@@PAUtagBLOCK@@@Z  1017df00  0,1,2,6,7,8,9,10,3,4,5; frame align pad
+ptinl/getinlinee.cpp  ?PtInlGetInlinee@@YIPAUtagFUNC@@PAU1@PAVTuple@@@Z  1017e1c0  0,2,9,11,13,14,12/1,3,4,5,6,7,8,10; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; frame align pad; order 0 4 < 10
 ptinl/restore_blocks.cpp  ?PtInlKeepBlock@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@PAUtagBV@@3@Z  1017e7d0  0,1,3,4,5,6,7,8,9,11,13,12~,2,10; shrinkwrap off; prio end last; speed off
 ptinl/ptinlfindremainderparams.cpp  ?PtInlFindRemainderParams@@YIXPAUtagFUNC@@PAUtagBLOCKLIST@@PAUtagBV@@2@Z  1017f090  0,8,1,5,6,7,2,3,9/4; frame align pad
 ptinl/ptinliterateparamsets.cpp  ?PtInlIterateParamSets@@YIXPAUtagFUNC@@@Z  1017f360  0,6,1,2,3,5,4,7,8,9,10,11,12,13,15,16,17,18,19,28,29,30,31,40,41,42,43,44,45,46,47,49,50,51,52,20,24,21,22,23,25,27,48,14,32,36,33,34,35,37,39,26,38; frame align pad

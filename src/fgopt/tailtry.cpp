@@ -49,12 +49,12 @@ extern __declspec(thread) char tls_8[0x13000];
 
 int __fastcall FgDoCommonTailMerge(tagFUNC *f, Tuple *j1, Tuple *j2, unsigned long pass, int *swappedOut);
 
-// @ 0x10197990 open 87% regalloc: whole body; with 7 registers forced (hops edx, p edi, t esi, t338 esi, t339 ecx, t342 ecx,
-// t349 edx) every register is the original's. Left: its block order (three cold opcode-range tails) and the constant
-// 0x54d, which the original keeps in ebx over the whole function and ours compares as an immediate
+// @ 0x10197990 forced 0,10,11,40,41,1,2,3,9,12,20,21,22,23,24,25,37,38,39,26,27,28,34,35,36,13/4,5,6,7,8~,14,15,16,17,18,19,29,30,31,32,33; recalc k0x54d off; prio k0x54d first; reg k0x54d ebx; reg k0x5bb edx; reg _t$1 esi; reg _p$1 edi
 int __fastcall FgTailMergeWithoutCheck(Tuple *t, Tuple *p)
 {
-    if (IS_GOTO(t) || t->kind == KIND_RETURN)
+    if (IS_GOTO(t))
+        return 1;
+    if (t->kind == KIND_RETURN)
         return 1;
     if (t->kind == KIND_BRANCH && IS_CBRANCH(t) && !(t->flags & 8) && p->next && p->next->kind == KIND_LABEL &&
         BR_TARGET(t) == p->next) {
@@ -78,9 +78,9 @@ int __fastcall FgTailMergeWithoutCheck(Tuple *t, Tuple *p)
     return 0;
 }
 
-// @ 0x100b4d10 open 93% regalloc: whole body, all but one jmp of the original's instructions. Left: ours pushes ebx and edi
-// after the profile-mode exit, has a zero of its own where the original uses pass's register, keeps `merged` in edi,
-// and the profile's cold opcode tail
+// @ 0x100b4d10 open 93% regalloc: with `shrinkwrap off; reg _a$2 ecx` every instruction of the original but `b = a->next`, which it has
+// once (at the head of a restart) and this body twice. With the restart as a loop of its own (an inlined helper with two
+// returns) that one matches, but then c2 keeps `merged` in memory only; the original loads it into edi at the outer loop's head
 int __fastcall FgTryCommonTailMerge(tagFUNC *f, Tuple *label)
 {
     unsigned long pass;
@@ -94,16 +94,16 @@ int __fastcall FgTryCommonTailMerge(tagFUNC *f, Tuple *label)
     __assume(state != 0);                 // keeps the original's `add eax, 8` (docs/codegen.md, Thread-local state)
     if (*(int *)&state[0x10734] == 1)
         return 0;
-    merged = 0;
-    pass = 0;
     for (a = REFS(label); a; a = a->next) {
         Tuple *j = a->branch;
         if (IS_GOTO(j)) {
-            a->mark = pass;
+            a->mark = 0;
             CREDIT(j) = 0;
         } else
             a->mark = (unsigned)-1;
     }
+    merged = 0;
+    pass = 0;
     for (;;) {
         for (a = REFS(label);; a = a->next) {
             if (!a)

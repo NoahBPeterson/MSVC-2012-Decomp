@@ -26,3 +26,5 @@ main/list.cpp  ??$MscListUnlink@UtagMOD@@@@YIXPAUtagMOD@@PAPAU0@@Z  101d42e0
 main/emitdpcinvocation.cpp  ?EmitDPCInvocation@@YIXPAUtagFUNC@@@Z  101d44c0
 main/exception.cpp  ?GetDllName@@YIXPAU_EXCEPTION_POINTERS@@PAG@Z  101d4570
 main/dpc.cpp  ?ProcessDPCInvocation@@YIXPAUtagFUNC@@@Z  101d45a0
+main/initializers.cpp  sub_102840f0  102840f0
+main/initializers.cpp  sub_10284100  10284100

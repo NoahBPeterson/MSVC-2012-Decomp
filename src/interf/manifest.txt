@@ -62,3 +62,7 @@ interf/bottomup.cpp  ?get_ipPogoWillReturn@BottomUpInformation@@QAE_NXZ  101ccfd
 interf/bottomup.cpp  ?set_hasInfiniteLoop@BottomUpInformation@@QAEX_N@Z  101ccff0
 interf/bottomup.cpp  ?set_ipIsDeadStoreable@BottomUpInformation@@QAEX_N@Z  101cd010
 interf/bottomup.cpp  ?set_ipPogoWillReturn@BottomUpInformation@@QAEX_N@Z  101cd030
+interf/initializers.cpp  sub_102573b0  102573b0
+interf/initializers.cpp  sub_102573c0  102573c0
+interf/init_value_lists.cpp  sub_102573d0  102573d0  ltcg /EHs-c- /O2 /Ob1
+interf/initializers.cpp  sub_10257400  10257400
