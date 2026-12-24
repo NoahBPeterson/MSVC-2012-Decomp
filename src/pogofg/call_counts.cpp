@@ -136,16 +136,10 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
 static __forceinline int NeverReturns(CallGraphNode *node) { return node->summary.get_ipIsNoReturn(); }
 // The original reads these fields from memory at every use; the assertion after a read keeps the value in a register.
 CHECKED_READ(kind)
-static __forceinline unsigned char KindOf(Tuple *t)
-{
-    unsigned char kind = *(volatile unsigned char *)&t->kind;
-    __assume(t != 0);
-    return kind;
-}
 static __forceinline tagSYMBOL *SymbolOf(Tuple *t) { return *(tagSYMBOL *volatile *)&t->symbol; }
 static __forceinline unsigned short IntrinsicOf(Tuple *t)
 {
-    int intrinsic = *(volatile unsigned short *)&t->intrinsic;
+    unsigned short intrinsic = t->intrinsic;
     __assume(t != 0);
     return intrinsic;
 }
@@ -176,7 +170,7 @@ static __forceinline int IsNoReturnCall(Tuple *t)
 }
 
 // Reads what the profile counted at `t`, a call or an intrinsic, and gives it to the block.
-// @ 0x1020bd20 open 94% regalloc: with IntrinsicOf reading into an `unsigned short` without volatile (plain build 90%, so not used here) and shrinkwrap off, prio _number$1 first, reg t500 edx, reg t557#1 ebx, prio last for _returned$2, _returned$1, _t$1, t516, t518, t521 (in this order) and cjoin _mayNotReturn$3658 _returned$1$3709 all but one thing is the original's: it loads the low half of left into eax after the compare of the high halves, before the jump, and ours loads it first and compares from its slot. Assigning returned at the start of both branches of `if (calls < left)` gives that load in the plain build, but leaves a copy in the else branch that the original does not have. Tried: some 45 spellings of the compare and of returned, and spill, prio, reg and recalcload lines on returned and probe
+// @ 0x1020bd20 forced prio _number$1 first; reg t495 edx; prio _t$1 last; cjoin _mayNotReturn$3647 _returned$2$3699; prio t510 last; prio t514 last
 void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
 {
     int number = block->number;
@@ -211,10 +205,10 @@ void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe
         if (!PogoGetCallInfoCount(probe, CALL_LEFT, &left))
             tls_0.state.inconsistent = 1;
         __int64 calls = entered;
-        __int64 returned = left;
-        if (calls < returned &&
-            !(KindOf(t) == 0x12 && (IntrinsicOf(t) == 0xdb || IntrinsicOf(t) == 0x11e || IntrinsicOf(t) == 0x14c)))
+        if (calls < left &&
+            !(Read_kind(t) == 0x12 && (IntrinsicOf(t) == 0xdb || IntrinsicOf(t) == 0x11e || IntrinsicOf(t) == 0x14c)))
             calls = left;
+        __int64 returned = left;
         if (tls_0.state.blockEntered[number]) {
             if (block->count < calls && !PogoUsingSweepDataOrPGCSpaceOverflowed)
                 tls_0.state.inconsistent = 1;

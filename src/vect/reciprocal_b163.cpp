@@ -30,7 +30,7 @@ unsigned long MapOpcode(unsigned long);
 
 static __forceinline unsigned short IntrinsicOf(Tuple *leaf) { return DefOf(SymV(leaf))->intrinNum; }
 
-// @ 0x10175a20 open 95% layout: with counts entry=1000 bi@21.0=0:0:0 fill, speed off, cse L16#3 off, cse L13#1 off and reg s850 eax only the block order differs; no forced order tried gives the original's cold piece (557 bytes, ours 544: the link starts it at another block)
+// @ 0x10175a20 forced 0,1,5,13,7,6,8,9,10,11,16,2,3,4,14,17,18,12,15/19,21,22,23,24,32,33,34,35,36,43,44,45,46,37,42,25,26,27,28,38,29,30,31,39,40,41,20; counts entry=5000 bi@21.0=0:0:0 fill; speed off; cse L16#3 off; cse L13#1 off; reg s850 eax
 void __fastcall sub_10175a20(Tuple *loop)
 {
     tagBLOCK *end = BlockOf(LoopOf(loop)->exit);
