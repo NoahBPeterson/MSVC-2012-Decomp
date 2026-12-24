@@ -50,6 +50,7 @@ dpcdbg/subq_10240850.cpp  ?_Reserve@?$vector@KV?$allocator@K@std@@@std@@IAEXI@Z 
 dpcdbg/subq_102408a0.cpp  ?append@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ABV12@II@Z  102408a0  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
 dpcdbg/subq_10240960.cpp  ?append@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBDI@Z  10240960  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
 dpcdbg/blob_functions.cpp  ?create_new_value@InitD3DCompilerBlobFuncsHandle@@SIPAUD3DCompilerBlobFuncsHandle@@XZ  10240a00  0,1,2,3,4,5,6,7; conv ??B?$SingletonPtr@PAUD3DCompilerHandle@@$E?global_symtab_lock@@3PAVrwlock@@AUInitD3DCompilerHandle@@@@QAEPAUD3DCompilerHandle@@XZ dead=0
+dpcdbg/subq_10240bb0.cpp  ?erase@?$_Tree@V?$_Tmap_traits@PAUtagSYM@@PAUtagSYMBOL@@U?$less@PAUtagSYM@@@std@@V?$UTCPoolAllocator@$0A@U?$pair@PAUtagSYM@@PAUtagSYMBOL@@@std@@@@$00@std@@@std@@QAEIABQAUtagSYM@@@Z  10240bb0  frame align pad+untrained
 dpcdbg/subq_10240d20.cpp  ?push_back@?$vector@KV?$allocator@K@std@@@std@@QAEXABK@Z  10240d20  ftail L7 off
 dpcdbg/subq_10240d80.cpp  ?push_back@?$vector@PBUDEFRANGESYMHLSL@@V?$UTCPoolAllocator@$07PBUDEFRANGESYMHLSL@@@@@std@@QAEX$$QAPBUDEFRANGESYMHLSL@@@Z  10240d80  frame align pad
 dpcdbg/subq_10240de0.cpp  ?push_back@?$vector@PAUtagSYM@@V?$UTCPoolAllocator@$07PAUtagSYM@@@@@std@@QAEXABQAUtagSYM@@@Z  10240de0  ftail L7 off; frame align pad

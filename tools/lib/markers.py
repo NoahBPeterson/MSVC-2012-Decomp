@@ -11,6 +11,7 @@
 
 A file may start with `// build: ...` lines that choose how it is compiled (tools/lib/build.py).
 """
+import functools
 import os, re
 
 from target import ROOT
@@ -27,7 +28,8 @@ KINDS = ("reg", "slot", "spill", "unspill", "swap", "order", "hold", "prio", "co
          "copyprop", "cse", "counts", "conv", "lines", "recalc", "recalcload")
 # whole lines that count, where other lines of the same kind do not: the stack kept 8-aligned (4 unused bytes, or
 # `and esp, -8`), and every callee-saved register saved at the entry
-WHOLE = ("frame align pad", "frame align pad+callee", "frame align pad-callee", "frame align on", "shrinkwrap off")
+WHOLE = ("frame align pad", "frame align pad+callee", "frame align pad-callee", "frame align pad+untrained", "frame align on",
+         "shrinkwrap off")
 
 
 # `lines docs/forced/X.txt`: c2force lines too many for the marker, in a file under docs/forced/ (one `KIND FUNC ARGS`
@@ -108,7 +110,24 @@ def read(root=ROOT):
                                 "attempt in place, or delete one of the two)" % (p, va, out[va][2], out[va][0]))
                 continue
             out[va] = (state, note, p)
+            if state == "forced" and va in trained() and untrained_pad(note):
+                problems.append("%s: 0x%08x: `frame align pad+untrained` is only for a function that the profile never saw "
+                                "run (`n` under `trained` in data/functions.csv)" % (p, va))
     return out, problems
+
+
+def untrained_pad(note):
+    """Whether a forced marker, or the file its `lines` names, has `frame align pad+untrained`."""
+    parts = [x.strip() for x in note.split(";")]
+    files = [x.split()[1] for x in parts if x.startswith("lines ") and lines_ok(x.split()[1])]
+    text = "\n".join(parts + [open(os.path.join(ROOT, f)).read() for f in files])
+    return re.search(r"^frame (?:\S+ )?align pad\+untrained$", text, re.M) is not None
+
+
+@functools.lru_cache(None)
+def trained():
+    import target
+    return frozenset(f.va for f in target.functions() if f.trained)
 
 
 def set_state(path, va, state, note=""):

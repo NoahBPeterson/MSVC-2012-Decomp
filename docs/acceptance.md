@@ -120,10 +120,15 @@ alone cannot show them:
 * `frame align pad+callee` and `frame align pad-callee` set or clear the linker's mark that a callee relies on
   the caller's stack alignment. With the mark, c2 can pop arguments after each call. Without it, c2 can keep the
   frame size unchanged when the function has no 8-byte data.
+* `frame align pad+untrained` (2026-12-24) puts the 4 bytes below the locals instead of above them. c2 does that itself in a
+  function with 8-byte locals that the profile never saw run, so it is only for functions with `n` under `trained` in
+  `data/functions.csv`.
 * `conv`: the calling convention the link gives a callee whose callers it all knows (an argument nobody reads left out,
   float arguments in xmm registers). The callers and the callee change together, as they did in the original; the
   source of both stays the same. With `conv CALLEE align`, the caller keeps the stack 8-aligned at each call to
-  `CALLEE`. This can give `push ecx` and `pop ecx` around a call in another call's arguments.
+  `CALLEE`. This can give `push ecx` and `pop ecx` around a call in another call's arguments. With `conv FUNC params`
+  (2026-12-24), a function whose callers keep the stack 8-aligned gets its 8-byte parameters behind the others, as c2
+  orders them in such a link; the calls to it in the same file change with it.
 
 `recalc` and `recalcload` (whether a spilled value is computed again at each use or kept in a register) and lines on
 constants (`reg k0x54d ebx`, `spill k0`) count as the register lines do: they choose between versions of the code that

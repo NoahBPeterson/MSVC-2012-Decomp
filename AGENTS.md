@@ -147,6 +147,14 @@ function to be byte-exact with the padding alone; `--with` is for one that becom
 function has no call and no 8-byte data, or an aligned frame already. If the function still differs with the padding,
 leave it `open` with a note `frame: padding, and ...` that says what else is wrong.
 
+Two more forms of it, both from c2scope b6f9973 on:
+
+* The unused 4 bytes are *below* the locals (a larger `sub esp` and everything else equal), in a function with `n` under
+  `trained` in `data/functions.csv`: `--force frame:align=pad+untrained`. The check refuses it for any other function.
+* Every parameter sits 4 bytes higher than it should and the 4-byte one comes first, in a function that takes 8-byte
+  parameters: `--force conv:FUNC=params` (its decorated name), together with `frame:align=pad` when the frame has the
+  padding. A callee of that kind needs a `conv` line of its own.
+
 `and esp, -8` after `mov ebp, esp` is the other form of the same alignment. `--force frame:align=on` gives it, and the
 marker gets `frame align on`.
 
