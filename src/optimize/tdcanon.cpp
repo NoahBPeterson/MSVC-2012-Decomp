@@ -137,7 +137,7 @@ static inline char *State()
 
 // Whether distributing the constant factor over the sum t's other operand keeps every constant of the sum: each
 // constant that is not a signed integer has to survive (c * k) / k, or (c << k) >> k, in t's type.
-// @ 0x1004cd70 open 70% regalloc: the original keeps t in esi with a stack home and v in a stack home of its own (eight more bytes of frame); with v in registers ours shares the two paths' last FixIval call and compare, which the original has twice
+// @ 0x1004cd70 forced 0,1,3,5,16,17,6,15,19,20,7,8,9,10,11,18,4,12,2~,13,14
 __declspec(noinline) int OptIsLegalDistrib(Tuple *factor, Tuple *t)
 {
     if (factor->get_kind() == 7 && (t->opcode == OPMUL || t->opcode == OPSHL)) {
