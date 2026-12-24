@@ -60,6 +60,7 @@ globlopt/ivcombine_t088.cpp  ?LoptIsLoopLiveOut@@YIEPAVTuple@@@Z  1015f4e0  0,1,
 globlopt/loptscratchclear_1015bbb0_ltcg.cpp  ?LoptCalcClear@@YIXXZ  10160ba0  0,1,3,4,2; frame align pad
 globlopt/loptadddeletelist.cpp  ?LoptAddDeleteList@@YIEPAVTuple@@@Z  10160be0  0,2,3,1
 globlopt/loptmisc.cpp  ?LoptChangeLeafType@@YIXPAVTuple@@VTupleType@@@Z  10160e20  0,1,2,5,8,9,25,6,7,3,4,10,12,14,16,18,20,22,23/11,13,15,17,19,21,24; reg t330 edi; reg now esi; reg newKey esi; reg set edi
+globlopt/build_addrmodes.cpp  ?LoptBuildAddressModes@@YIXPAUtagLOOP@@@Z  10161000  lines docs/forced/10161000.txt
 globlopt/fold_cmp.cpp  ?LoptFoldCmp@@YIPAVTuple@@PAV1@0E@Z  10162820  frame align pad; cse L10#5 off; reg s358 eax
 globlopt/landingpad1.cpp  ?LoptOptimizeLandingPadPhase1@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z  10163290  0,4,1,2,3,5
 globlopt/loptstate.cpp  ?LoptInitFunc@@YIXPAUtagFUNC@@@Z  101887e0  0,6,7,8,1,5,2,3,4; frame align pad

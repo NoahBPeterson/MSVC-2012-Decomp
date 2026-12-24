@@ -118,7 +118,8 @@ static __forceinline void finishAddress(Tuple *o, long offset, int n, int &colum
     column += LiPrint(g_1002bb3c);
 }
 
-// @ 0x10252030 open 84% regalloc: with frame align pad+callee, reg _value$1 ecx and reg _column$2 edi forced the build has the original's 1772 bytes; left are the column address (add edi, 0x98a0 where the original has lea edi, [eax+0x98a0]; __assume, a block pointer and copyprop off did not give it) and with it which copy of the common tail stays. check.py wrongly says layout: it stops at the first unused entry of the jump table
+// @ 0x10252030 layout
+// Still open in truth, at 84%: regalloc: with frame align pad+callee, reg _value$1 ecx and reg _column$2 edi forced the build has the original's 1772 bytes; left are the column address (add edi, 0x98a0 where the original has lea edi, [eax+0x98a0]; __assume, a block pointer and copyprop off did not give it) and with it which copy of the common tail stays. check.py wrongly says layout: it stops at the first unused entry of the jump table
 void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
 {
     int *column;

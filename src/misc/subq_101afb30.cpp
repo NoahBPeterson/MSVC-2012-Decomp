@@ -1,5 +1,5 @@
 // build: ltcg /GS /Ob1
-// @ 0x101afb30 open 94% regalloc: with `frame align pad; reg _v$2 edx; spill _t$GSCopy$1` only three instructions and the block order differ: the original stores the high half of the value to the spill slot at -0x2c in the three narrow cases, where nothing reads it. Tried: a union, pointer, helper, volatile and accessor for the value, the store before the switch, spill/prio/reg of its parts
+// @ 0x101afb30 forced 0,8,9,10,14,15,16,1,5,6,7,4,23,11,12,13/2,3,17,18,19,20,21,22; frame align pad
 #include "tuple.h"
 #include "real_constant.h"
 
@@ -49,28 +49,35 @@ Tuple *__fastcall MscMakeRepConstTuple(Tuple *t, TupleType type, TupleType elem)
         }
     } else {
         int i = 1;
-        __int64 val = ((IntConstTuple *)t)->ival;
         switch (es.bits & 0xfff) {
-        case 1:
+        case 1: {
+            __int64 val = ((IntConstTuple *)t)->ival;
             v.b[0] = (char)val;
             for (; i < count; i++)
                 v.b[i] = v.b[0];
             break;
-        case 2:
+        }
+        case 2: {
+            __int64 val = ((IntConstTuple *)t)->ival;
             v.w[0] = (short)val;
             for (; i < count; i++)
                 v.w[i] = v.w[0];
             break;
-        case 4:
+        }
+        case 4: {
+            __int64 val = ((IntConstTuple *)t)->ival;
             v.d[0] = (int)val;
             for (; i < count; i++)
                 v.d[i] = v.d[0];
             break;
-        default:
+        }
+        default: {
+            __int64 val = ((IntConstTuple *)t)->ival;
             v.q[0] = val;
             for (; i < count; i++)
                 v.q[i] = v.q[0];
             break;
+        }
         }
     }
     return MscMakeVectorConstTuple(ty, v.b);

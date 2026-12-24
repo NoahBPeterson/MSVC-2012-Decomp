@@ -1,5 +1,9 @@
-// Coalesce multiple PAS leaves on each side of an instruction.
+// build: ltcg
+// Where a side of an instruction names several sets of symbols (PAS leaves), replaces them by one set that covers them all
+// (interf.obj). Side 0 is what the instruction writes, side 1 what it reads.
 #include "tuple.h"
+#include "accessors.h"
+CHECKED_READ(intrinNum)
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL : int;
@@ -22,7 +26,12 @@ struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];
 };
-extern __declspec(thread) VectorPools tls_450;
+struct ThreadState {
+    char field_0[0x448];
+    VectorPools pools;
+};
+struct ThreadBlock { char field_0[8]; ThreadState state; };
+__declspec(thread) ThreadBlock tls_0;
 char *getmem(unsigned pool, unsigned bytes);
 
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -30,60 +39,104 @@ void SbvFreeList(tagBV *);
 void BvFreePbv(tagBV *);
 unsigned ItfGenAggregatePasIndex(tagBV *, int, int *);
 
-// The sparse insertion and pool refill are inline in this scan.
-static __forceinline void addIndex(tagBV *bv, unsigned index)
+static __forceinline ThreadState *State()
 {
-    unsigned first = index & ~63U;
-    tagSBV **link = &bv->head;
-    tagSBV *node = *link;
-    while (node && node->firstBit < first) {
-        link = &node->next;
-        node = *link;
-    }
-    if (!node || node->firstBit != first) {
-        int pool = bv->pool;
-        node = tls_450.first[pool];
-        if (node) {
-            tls_450.first[pool] = node->next;
-        } else {
-            node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
-            tagSBV *item = node + 1, *end = node + 9;
-            tls_450.first[pool] = item;
-            while (item < end) {
-                item->next = item + 1;
-                ++item;
-            }
-            tls_450.last[pool] = end;
-            end->next = 0;
-        }
-        node->next = 0;
-        node->bits = 0;
-        node->firstBit = first;
-        node->next = *link;
-        *link = node;
-    }
-    node->bits |= BIT_masks[index & 63];
+    ThreadState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
 }
 
-// @ 0x100b7e50 open 88% frame: local arrays and saved cursors are assigned different slots during sparse insertion
+static __forceinline tagSBV *AllocateNode(tagBV *bv)
+{
+    int pool = bv->pool;
+    tagSBV *node = State()->pools.first[pool];
+    if (node) {
+        tls_0.state.pools.first[pool] = node->next;
+    } else {
+        node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
+        tagSBV *end = node + 9;
+        tagSBV *item = node + 1;
+        State()->pools.first[pool] = item;
+        while (item < end) {
+            item->next = item + 1;
+            ++item;
+        }
+        State()->pools.last[pool] = end;
+        end->next = 0;
+    }
+    node->firstBit = 0;
+    node->next = 0;
+    node->bits = 0;
+    return node;
+}
+
+static __forceinline tagSBV *GetOrAddNode(tagBV *bv, unsigned index)
+{
+    unsigned first = index & ~63u;
+    tagSBV **link = &bv->head;
+    tagSBV *node;
+    for (node = *link; node; node = *link) {
+        if (node->firstBit >= first) {
+            if (node->firstBit == first)
+                return node;
+            break;
+        }
+        link = &node->next;
+    }
+    node = AllocateNode(bv);
+    node->firstBit = first;
+    node->next = *link;
+    *link = node;
+    return node;
+}
+
+static __forceinline void addIndex(tagBV *bv, unsigned index)
+{
+    GetOrAddNode(bv, index)->bits |= BIT_masks[index & 63];
+}
+
+// As in src/bitvect/storage.cpp, so that the link sees which registers it leaves alone.
+__declspec(noinline) void SbvFreeList(tagBV *bv)
+{
+    if (bv->head) {
+        int pool = bv->pool;
+        if (tls_0.state.pools.first[pool])
+            tls_0.state.pools.last[pool]->next = bv->head;
+        else
+            tls_0.state.pools.first[pool] = bv->head;
+        for (tagSBV *node = bv->head; node; node = node->next) {
+            if (!node->next) {
+                tls_0.state.pools.last[pool] = node;
+                break;
+            }
+        }
+        bv->head = 0;
+    }
+}
+
+// @ 0x100b7e50 forced 0,4,5,6,8,9,10,13,11,15,14,16,17,23,24,25,26,27,28,29,30,31,32,37,33,34,36,12,7,38,39,44,40,43,41,42,45,46,47,48,50,51,52,53,54,55,56,57,60,61,62,63,64,49,58,59,18,19,20,21,22,1,2,3,35; reg t695 esi; reg _next$1 ecx; prio _pas$1 last; reg _p$1#2 ecx; reg _p$1#3 ecx
 void ItfMergeLeafPasIndices(Tuple *instr)
 {
     tagBV *sets[2];
     unsigned previous[2], sums[2];
-    int multiple[2], preserve[2] = {0, 0};
+    int multiple[2], preserve[2];
+    preserve[0] = 0;
+    preserve[1] = 0;
     int sides = 2;
-    if (instr->kind == 0x12 && (instr->intrinNum == 0x7a6 || instr->intrinNum == 0x7a7))
+    if (instr->kind == 0x12 && (Read_intrinNum(instr) == 0x7a6 || Read_intrinNum(instr) == 0x7a7))
         sides = 1;
 
     for (int i = 0; i < sides; ++i) {
         tagBV *bv = BvAllocPbv((tagMEMPOOL)0);
-        multiple[i] = 0;
-        previous[i] = sums[i] = 0;
         bv->pool = 0;
         sets[i] = bv;
-        for (Tuple *p = i ? instr->src : instr->dst; p; p = p->next) {
+        multiple[i] = 0;
+        previous[i] = 0;
+        sums[i] = 0;
+        for (Tuple *p = i == 0 ? instr->dst : instr->src; p; p = p->next) {
             if (p->kind == KIND_PAS) {
-                addIndex(bv, p->field_24);
+                unsigned pas = p->field_24;
+                addIndex(bv, pas);
                 sums[i] += p->field_24;
                 if (previous[i])
                     multiple[i] = 1;
@@ -96,7 +149,7 @@ void ItfMergeLeafPasIndices(Tuple *instr)
             if (p->kind == KIND_PAS && (p->operandFlags & 0x100))
                 preserve[0] = 1;
     }
-    if (sides > 1 && multiple[1]) {
+    if (multiple[1]) {
         for (Tuple *p = instr->src; p; p = p->next)
             if (p->kind == KIND_PAS && (p->operandFlags & 0x100))
                 preserve[1] = 1;
@@ -105,10 +158,10 @@ void ItfMergeLeafPasIndices(Tuple *instr)
     for (int i = 0; i < sides; ++i) {
         if (!multiple[i] || preserve[i])
             continue;
-        for (Tuple *p = i ? instr->src : instr->dst; p;) {
+        for (Tuple *p = i == 0 ? instr->dst : instr->src; p;) {
             Tuple *next = p->next;
             if (p->kind == KIND_PAS) {
-                (i ? Tuple::UnlinkSrc : Tuple::UnlinkDst)(instr, p);
+                (i == 0 ? Tuple::UnlinkDst : Tuple::UnlinkSrc)(instr, p);
                 Tuple::Free(p);
             }
             p = next;
@@ -121,6 +174,6 @@ void ItfMergeLeafPasIndices(Tuple *instr)
             SbvFreeList(bv);
             BvFreePbv(bv);
         }
-        (i ? Tuple::AppendSrcSymSet : Tuple::AppendDstSymSet)(instr, aggregate);
+        (i == 0 ? Tuple::AppendDstSymSet : Tuple::AppendSrcSymSet)(instr, aggregate);
     }
 }

@@ -117,12 +117,40 @@ __declspec(noinline) __int64 our_abs64(__int64 value)
     return -value;
 }
 
+// Reading the size through a 16-bit field keeps the two conversions of it apart, as the original has them.
+struct Low { unsigned long low : 16; };
+static __forceinline unsigned long Widened(unsigned short n) { return ((Low *)&n)->low; }
+// The value is kept through a barrier and changed through a reference: that is the order in which the original
+// copies the two halves, takes 1 off and calls our_abs64 again.
+static __forceinline __int64 Kept(__int64 value) { __int64 kept = value; _ReadWriteBarrier(); return kept; }
+static __forceinline bool HasOneBit(__int64 value)
+{
+    __int64 bits = Kept(our_abs64(value));
+    __int64 &lower = bits;
+    lower = lower - 1;
+    lower &= our_abs64(value);
+    return lower == 0;
+}
 static __forceinline __int64 ValueOf(Tuple *t) { __int64 value = t->value; _ReadWriteBarrier(); return value; }
 static __forceinline ThreadState *State() { ThreadState *state = &tls_block.state; __assume(state != 0); return state; }
 static __forceinline tagSYM *Register(int number) { return &tls_block.state.regTable[number]; }
 static __forceinline unsigned long PhysicalLine(Tuple *t) { return LinVirtualToPhysicalLine(t->line + tls_block.state.firstLine); }
 
-// @ 0x1014db90 open 88% regalloc: with a guessed profile the cold part comes out; where the type and the constant 1 live, and the second read of the thread block, still differ
+// The c2force lines that give 1523 bytes (the names change with the source; the weights are guesses):
+//   speed:off
+//   conv:?Remove@Tuple@@SIXPAV1@H@Z=dead=1
+//   counts:entry=1000 L5#1=9/1 L6#1=9/1 L6#2=1/0 L12#1=1/1 L12#2=1/0 L25#1=1/1 L25#2=1/0 L25#3=0/1 L42#1=9/1 L45#1=0/1 L66#1=0/1 fill
+//   frame:align=pad
+//   reg:s1283=edx
+//   reg:_size$1#4=ecx
+//   reg:t1012=ebx
+//   slot:_out$1$3282=-20
+//   slot:_low$2$3287=-16
+//   slot:_value$1$3330=-16
+//   reg:_dividend$1#4=edx
+//   reg:t1045#5=edi
+//   layout:0,1,2,3,11,12,13,14,15,16,17,24,25,19,20,9,10,18,23,4,5,6,7,8,21,22,26,27/29,30,31,32,33,34,35,36,37,38,39,40,41,28
+// @ 0x1014db90 open 89% regalloc: with a guessed profile, forced registers and the block order it is 1523 bytes like the original; left are the constant 1 for _FMcompare (eax there, edi here: c2 gives eax to that use and to the power-of-two test together) and the instruction order in four blocks
 int __fastcall LoDivBody(Tuple *t, Tuple **out)
 {
     TupleType type = t->type;
@@ -150,7 +178,7 @@ int __fastcall LoDivBody(Tuple *t, Tuple **out)
     }
     if (divisor->kind == 7 && (tls_block.state.field_dd08 || tls_block.state.field_1073c != 2)) {
         __int64 value = ValueOf(divisor);
-        if (value != 0 && value != -1 && our_abs64(value) > 0 && ((our_abs64(value) - 1) & our_abs64(value)) == 0) {
+        if (value != 0 && value != -1 && our_abs64(value) > 0 && HasOneBit(value)) {
             Tuple *lowered = LoDivOrRemByPow2(t);
             if (lowered) {
                 Tuple::Remove(t, 0);
@@ -194,8 +222,8 @@ int __fastcall LoDivBody(Tuple *t, Tuple **out)
             Tuple *zero = Tuple::MakeReg(0x4fb, g_103fa7bc, sym, 0);
             zero->reg = Register(3);
             Tuple::MakeInstrNoSrc(0x110, g_103fa7bc, zero, Tuple::InsertBefore, t);
-            Tuple *high = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(sym, type, size, 0),
-                                         RegGetSubReg(Register(3), (int)(size & 0xffff) * 8, 0));
+            unsigned long wide = size;
+            Tuple *high = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(sym, type, wide, 0), RegGetSubReg(Register(3), Widened(size) * 8, 0));
             high->next = dividend;
             divisor->next = high;
             high->flags |= 0x40;

@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x101e4d80 open 93% frame: with conv ?SsaOptimizeWriteThru@@YIHPAVTuple@@00H@Z dead=1; speed off; counts entry=0 bi@73.0=0:0:0 fill the 279 bytes differ only in stack slots (the original shares the uses slot with the spilled loop pointer and keeps count at -8, def at -0xc)
+// @ 0x101e4d80 open 99% schedule: with conv ?SsaOptimizeWriteThru@@YIHPAVTuple@@00H@Z dead=1; speed off; counts entry=0 bi@73.0=0:0:0 fill; frame align pad the slots match; the original stores the list back into uses and tests it before the first loop, ours drops that store and jumps to the loop test
 // SsaBasedGnarlyEhDefTD from ssa_seh.obj: a definition inside a __try is made write-through when one of its uses
 // can be reached through the handler, and the write-through bit is marked on the try regions that need it.
 #include "tuple.h"
@@ -76,12 +76,12 @@ void __fastcall SsaBasedGnarlyEhDefTD(Tuple *def, Tuple *use, tagBLOCK *b)
             count = SsaSehCollectUseFromDef(def, &uses, bv, &count);
             SbvFree(bv);
             list = uses;
-            for (tagTUPLELIST *p = list;; p = p->next) {
-                if (!p) {
+            for (uses = list;; uses = uses->next) {
+                if (!uses) {
                     def->operandFlags &= ~0x2000;
                     return;
                 }
-                if (SsaOptimizeWriteThru(def, use, p->tup, count))
+                if (SsaOptimizeWriteThru(def, use, uses->tup, count))
                     break;
             }
         }
