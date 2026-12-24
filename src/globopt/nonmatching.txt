@@ -23,7 +23,7 @@
 100cee50  open  layout: the original moves the insertion of a fresh map entry to the cold area
 100cef40  open  94%
 100cf070  open  91% regalloc: _Lbound/_Buynode are inlined as in the original, but the key pointer is hoisted to ebx and constants use mov/lea instead of the push/pop pairs
-100d59e0  open  30% other: the block live/dead pass is reconstructed at a high level; its inlined bit-vector merges and node bookkeeping are not
+100d59e0  open  80% frame: copy and union cursors use a 0x30 frame instead of 0x3c and the free-list paths are laid out differently
 1010c770  open  91% frame: 0x44 bytes against 0x4c, inLoop and isSingleDef kept in memory; the operand switches start with a test for < 2; profile block order
 1010da20  open  79% layout: the empty group and completed list share an exit in this build. The original gives the empty group a separate tail
 1010f280  open  86% layout: profile block order and its copied return paths; with the measured profile 130 of 172 blocks agree. There the original keeps alreadyUsed (1) in EDI through the first half and uses it for every constant 1, ours has a register for the constant
@@ -36,7 +36,7 @@
 10155b40  open  86% regalloc: prologue order and register roles differ, profile-driven block order
 10155fc0  open  91% layout: the profiled build moves the dst handling to a cold piece; the source differs in the dead-argument drop of Tuple::Remove and register choices for u and dst
 10156380  open  other: the original carries the small-loop flag and the two block pointers in registers and tail-merges the two data-flow calls; this build uses a larger frame and reloads them
-101564e0  open  75% other: the build assigns the loop's bit sets to different registers and merges the allocation blocks
+101564e0  open  92% other: the build rotates the block and sparse-word tests, uses a different kind register and omits four bytes of stack padding
 10156da0  open  90% layout: the original moves the branch-conversion and symbol-definition paths into the cold area; this build keeps them inline and allocates the temporaries in different registers
 10157000  open  other: the compiler uses a different register for the tuple list and places the cold dead-store path out of line
 10157220  open  84% regalloc: the build spills fewer values (frame 0x24 against the original's 0x2c)
