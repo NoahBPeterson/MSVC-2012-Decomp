@@ -1,8 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1007a310  open  86% regalloc: the structure (prepare calls, two loops, `x = call(...) || x` flags, the
-1007a4f0  open  8%
-1007ae20  open  88% regalloc: TLS base and the loop index swap registers (esi), one extra spilled TLS pointer, plus a 4-byte frame pad and the profile's block order
-1007b060  open  84%
-1007b220  open  88%
-10107230  open  81% regalloc: both tuple loops are rotated the other way, the inner loop stays inline instead of moving out of line, and the tail keeps f in a different register
-10107bb0  open  80%
+10107420  open  85% regalloc: whole body; the best forced build still differs in about 50 instructions. The zero in ebx comes back with copyprop off for the first use of none, prio _none$1=1 and recalc _none$1#1=off; left are the spills of call, dst and the table index in the first loop, the byte counters of the last, and the block order

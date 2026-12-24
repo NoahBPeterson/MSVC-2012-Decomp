@@ -109,9 +109,16 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
 extern tagCALLGRAPHCALLSITE *g_103e5f4c;
 
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_854;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
+
+// The thread's state from the offset where this file's own variables start in a whole-program link.
+struct ThreadState {
+    char field_0[0x850 - 0x130];
+    tagMOD *module;                                 // 0x850
+    int field_854;                                  // 0x854
+    char field_858[0xdd24 - 0x858];
+    tagSYMBOL *walked;                              // 0xdd24
+};
+extern __declspec(thread) ThreadState tls_130;
 
 tagSYMBOL *__fastcall symlook(unsigned long key, tagMOD *mod);
 tagCALLGRAPHEDGE *__fastcall CgAddCallEdgeInteral(tagCALLGRAPHNODE *caller, tagSYMBOL *callee, int flag);
@@ -151,12 +158,12 @@ static __forceinline tagSYMBOL *ResolveWeak(CgWeakRef *ref, tagSYMBOL *sym, tagM
 void __fastcall Seen(tagSYMBOL **symbol);
 void __fastcall NoteWalk()
 {
-    Seen(&tls_dd24);
+    Seen(&tls_130.walked);
 }
 
 // Builds the call graph: one node per entry, its weak references resolved, the
 // call edges and call sites made, then the graph ordered.
-// @ 0x10115bb0 open 87% regalloc: with the stack padding, the pool argument of MscListNew left out and the block order forced, two things stay: the original copies the module into a second register (mov edx, eax) and goes on with the first, and it reloads the TLS base before it tests the next node
+// @ 0x10115bb0 open 87% regalloc: with `frame align pad; conv ??$MscListNew@UtagCALLGRAPHCALLSITE@@@@YIPAUtagCALLGRAPHCALLSITE@@HPAPAU0@@Z dead=0; copyprop L11#5 off` the instructions are the same; what differs besides the block order is the place of two reloads: at the end of the outer loop the original loads the count and the TLS base before it tests the next node, this build only on the way back to the top. A for loop, a do loop, prio, spill, reg and guessed counts do not move them
 void __fastcall CgBuildCallGraph()
 {
     unsigned int count = 0;
@@ -167,9 +174,9 @@ void __fastcall CgBuildCallGraph()
             node->field_96 = getmem(0x12, 0x20);
         else
             node->field_96 = 0;
-        tagMOD *mod = node->symbol->module;
-        tls_850 = mod;
-        tls_854 = mod->field_4;
+        tls_130.module = node->symbol->module;
+        tagMOD *mod = tls_130.module;
+        tls_130.field_854 = tls_130.module->field_4;
         int index = 0;
         for (CgWeakRef *wl = node->weakRefs; wl; wl = wl->next) {
             tagSYMBOL *sym = wl->symbol;
@@ -189,7 +196,7 @@ void __fastcall CgBuildCallGraph()
                     tagCALLGRAPHEDGE *edge = CgAddCallEdgeInteral(node, sym, 0);
                     if (edge) {
                         tagCALLGRAPHCALLSITE *site =
-                            MscListNew<tagCALLGRAPHCALLSITE>(0, &g_103e5f4c);
+                            MscListNew<tagCALLGRAPHCALLSITE>(0x1e, &g_103e5f4c);
                         site->next = edge->callSites;
                         edge->callSites = site;
                         site->position = (unsigned short)index;
@@ -222,9 +229,9 @@ void __fastcall CgBuildCallGraph()
     if (PogoMasterFlag.value) {
         CGnodes.value = 0;
         tagCALLGRAPHNODE **link = &CGnodes.value;
-        for (tls_dd24 = Eentry_list.value; tls_dd24; tls_dd24 = tls_dd24->field_80) {
-            tagCALLGRAPHNODE *n = (tagCALLGRAPHNODE *)tls_dd24->entry;
-            tls_dd24->field_8e = 0;
+        for (tls_130.walked = Eentry_list.value; tls_130.walked; tls_130.walked = tls_130.walked->field_80) {
+            tagCALLGRAPHNODE *n = (tagCALLGRAPHNODE *)tls_130.walked->entry;
+            tls_130.walked->field_8e = 0;
             *link = n;
             link = &n->next;
         }

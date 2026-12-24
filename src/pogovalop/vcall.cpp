@@ -1,3 +1,4 @@
+// build: ltcg
 // Split a profiled virtual call into a checked direct call and its fallback.
 class Tuple;
 struct tagPROBEINFO;
@@ -9,20 +10,30 @@ struct tagSYMBOL {
     char field_35[10];
     unsigned char : 1;
     unsigned char storage : 3;
+
+    // The assertions keep c2 from merging the reads.
+    __forceinline unsigned Storage() const { unsigned s = storage; __assume(this != 0); return s; }
 };
-struct SymbolOwner { int field_0; tagSYMBOL *symbol; };
 struct tagSYM {
-    char field_0[8];
+    int field_0;
+    tagSYMBOL *symbol;
     unsigned char kind;
     char field_9[3];
-    SymbolOwner *owner;
-    char field_10[8];
+    tagSYM *root;
+    tagSYM *nextEquiv;
+    int field_14;
     Tuple *definition;
+    char field_1c[8];
+    long size;
+    long offset;
+
+    __forceinline tagSYMBOL *Symbol() const { __assume(root != 0); return root->symbol; }
+    __forceinline Tuple *Definition() const { __assume(this != 0); return definition; }
 };
 class TupleType {
 public:
     union { unsigned bits; unsigned short width : 12; };
-    TupleType() : bits(0) {}
+    TupleType() {}
     TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline bool isBlock() const {
         unsigned base = (bits >> 12) & 31;
@@ -48,11 +59,17 @@ public:
     int field_2c;
     Tuple *src, *dst;
 
-    __forceinline bool isSymbol() const { return ((1u << kind) & 6) != 0; }
-    __forceinline bool hasDef() const { return isSymbol() && sym->definition; }
+    __forceinline bool isSymbol() const {
+        unsigned char k = kind;
+        __assume(this != 0);
+        unsigned symbolic = (1u << k) & 6;
+        __assume(this != 0);
+        return symbolic != 0;
+    }
+    __forceinline bool hasDef() const { return isSymbol() && sym->Definition(); }
     __forceinline bool unnamed() const {
-        return isSymbol() && sym->owner->symbol && sym->owner->symbol->kind == 1 &&
-            sym->owner->symbol->storage == 1 && !sym->owner->symbol->name;
+        return isSymbol() && sym->Symbol() && sym->Symbol()->kind == 1 &&
+            sym->Symbol()->Storage() == 1 && !sym->Symbol()->name;
     }
     static Tuple *MakeLabel(tagSYMBOL *);
     static Tuple *FindNext(Tuple *, unsigned char);
@@ -79,7 +96,23 @@ public:
 tagSYMBOL *newlabel();
 unsigned long MapOpcode(unsigned long);
 void SymPromoteTmpvar(tagSYM *, int);
-void SymSetSyDef(tagSYM *, Tuple *);
+
+// A copy of the one in src/tuple/ops.cpp: the caller relies on it leaving ecx alone.
+__declspec(noinline) Tuple *Tuple::InsertSrc1(Tuple *instr, Tuple *leaf)
+{
+    leaf->next = instr->src;
+    instr->src = leaf;
+    return leaf;
+}
+
+// A copy of the one in src/sym/setdef.cpp: the caller relies on it leaving edx alone.
+__declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
+{
+    for (tagSYM *s = sym->root; s; s = s->nextEquiv)
+        if (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset))
+            s->definition = def;
+}
+
 Tuple *SduTreeTop(Tuple *);
 Tuple *SduTreeRoot(Tuple *);
 Tuple *SduMoveExpr(Tuple *);
@@ -97,13 +130,12 @@ enum _pogo_probe_type { DirectCall = 0x12 };
 tagPROBEINFO *PogoAllocProbeInfoFromPool(_pogo_probe_type, int);
 void PogoAnnotateValueBranch(Tuple *, __int64, __int64);
 
-static __forceinline Tuple *copyArg(Tuple *arg, Tuple *src, Tuple *where)
+static __forceinline Tuple *copyArg(Tuple *arg, TupleType type, Tuple *src, Tuple *where)
 {
-    TupleType type = arg->type;
     if (!type.isBlock())
         return Tuple::MakeTmpUnary(0x50d, type, src, Tuple::InsertBefore, where);
     Tuple *copy = Tuple::MakeMbUnary(0x524, type, Tuple::MakeTmpReg(type), src,
-                                     Tuple::MakeIntConst(g_103fa290, (int)type.size()),
+                                     Tuple::MakeIntConst(g_103fa290, (int)arg->type.size()),
                                      Tuple::InsertBefore, where);
     copy->dst->sym->definition = copy;
     return copy;
@@ -114,17 +146,21 @@ static __forceinline Tuple *assign(TupleType type, Tuple *dst, Tuple *src, Inser
     if (!type.isBlock())
         return Tuple::MakeUnary(0x510, type, dst, src, insert, where);
     return Tuple::MakeMbUnary(0x525, type, dst, src,
-                              Tuple::MakeIntConst(g_103fa290, (int)dst->type.size()), insert, where);
+                              Tuple::MakeIntConst(g_103fa290, (int)src->type.size()), insert, where);
 }
 
 static __forceinline void saveResult(Tuple *call, Tuple *result, TupleType type, Insert insert, Tuple *where)
 {
     Tuple::AppendDst(call, Tuple::MakeTmpReg(type));
     call->dst->sym->definition = call;
-    assign(type, result, call->dst, insert, where);
+    if (!type.isBlock())
+        Tuple::MakeUnary(0x510, type, result, call->dst, insert, where);
+    else
+        Tuple::MakeMbUnary(0x525, type, result, call->dst,
+                           Tuple::MakeIntConst(g_103fa290, (int)result->type.size()), insert, where);
 }
 
-// @ 0x1021b300 open 88% regalloc: argument and result spans differ
+// @ 0x1021b300 forced frame align pad
 void __fastcall PogoInsertVCallCheck(Tuple *call, tagPROBEINFO *info, tagSYMBOL *sym,
                                      __int64 hits, __int64 misses, int split)
 {
@@ -137,13 +173,14 @@ void __fastcall PogoInsertVCallCheck(Tuple *call, tagPROBEINFO *info, tagSYMBOL 
         join = Tuple::MakeLabel(newlabel());
         for (Tuple *arg = call->src; arg; arg = arg->next) {
             if (arg->hasDef()) {
-                Tuple *def = arg->sym->definition;
+                Tuple *def = arg->sym->Definition();
                 Tuple::ChangeSDSUtoSDMU(def);
                 if (def->opcode == 0x50d)
                     def->opcode = MapOpcode(0x510);
                 else {
                     def->opcode = MapOpcode(0x525);
-                    SymPromoteTmpvar(def->dst->sym, 0);
+                    tagSYM *variable = def->dst->sym;
+                    SymPromoteTmpvar(variable, 0);
                 }
             }
         }
@@ -154,12 +191,11 @@ void __fastcall PogoInsertVCallCheck(Tuple *call, tagPROBEINFO *info, tagSYMBOL 
         join = Tuple::FindNext(call, 0x1a);
     }
 
-    Tuple *original = 0, *result = 0;
+    Tuple *result = 0, *original = 0;
     TupleType resultType;
-    Tuple *dst = call->dst;
-    if (dst) {
-        if (dst->hasDef()) {
-            original = dst;
+    if (call->dst) {
+        if (call->dst->hasDef()) {
+            original = call->dst;
             Tuple::UnlinkDst(call, original);
             if (split) {
                 resultType = original->type;
@@ -169,7 +205,7 @@ void __fastcall PogoInsertVCallCheck(Tuple *call, tagPROBEINFO *info, tagSYMBOL 
                 resultType = result->type;
             }
         } else {
-            result = dst;
+            result = call->dst;
             resultType = result->type;
             Tuple::UnlinkDst(call, result);
         }
@@ -178,8 +214,8 @@ void __fastcall PogoInsertVCallCheck(Tuple *call, tagPROBEINFO *info, tagSYMBOL 
     Tuple *address = Tuple::MakeCodeAddr(0x505, sym);
     Tuple *cmp = Tuple::MakeTmpCompare(0x53d, type, target, address, Tuple::InsertBefore, where);
     Tuple *fallback = Tuple::MakeLabel(newlabel());
-    PogoAnnotateValueBranch(Tuple::MakeBranch(0x546, 2, fallback, cmp->dst, cmp,
-                                               Tuple::InsertBefore, where), misses, hits);
+    Tuple *branch = Tuple::MakeBranch(0x546, 2, fallback, cmp->dst, cmp, Tuple::InsertBefore, where);
+    PogoAnnotateValueBranch(branch, misses, hits);
     call->probe = 0;
     Tuple *direct = Tuple::Copy(call, PoolZero);
     tagPROBEINFO *probe = PogoAllocProbeInfoFromPool(DirectCall, 0);
@@ -194,8 +230,9 @@ void __fastcall PogoInsertVCallCheck(Tuple *call, tagPROBEINFO *info, tagSYMBOL 
     for (Tuple *arg = direct->src->next; arg; ) {
         Tuple *next = arg->next;
         if ((arg->isSymbol() && arg->sym->kind == 3) || arg->unnamed()) {
-            Tuple *src = arg->hasDef() ? arg->sym->definition->src : arg;
-            insert = copyArg(arg, src, insert);
+            TupleType type = arg->type;
+            Tuple *src = arg->hasDef() ? arg->sym->Definition()->src : arg;
+            insert = copyArg(arg, type, src, insert);
             Tuple::ReplaceSrc(direct, arg, insert->dst);
         }
         arg = next;
@@ -212,8 +249,8 @@ void __fastcall PogoInsertVCallCheck(Tuple *call, tagPROBEINFO *info, tagSYMBOL 
         insert = where;
         for (Tuple *arg = call->src->next; arg; ) {
             Tuple *next = arg->next;
-            if ((arg->isSymbol() && arg->sym->kind == 3 && !arg->sym->definition) || arg->unnamed()) {
-                insert = copyArg(arg, arg, insert);
+            if ((arg->isSymbol() && arg->sym->kind == 3 && !arg->sym->Definition()) || arg->unnamed()) {
+                insert = copyArg(arg, arg->type, arg, insert);
                 Tuple::ReplaceSrc(call, arg, insert->dst);
             }
             arg = next;

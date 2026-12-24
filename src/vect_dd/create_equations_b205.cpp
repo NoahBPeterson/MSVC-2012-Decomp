@@ -171,11 +171,12 @@ static __forceinline int baseTypeMask(Tuple *t)
 __forceinline bool DataDependence::CollectTerms(Tuple *t, Coefficient *coeff)
 {
     for (Tuple *s = t->src; s; s = s->next) {
-        if (s->kind == KIND_CONST) {
+        unsigned char kind = kindOf(s);
+        if (kind == KIND_CONST) {
             if ((s->condition & 0x1f) == 0x1f)
                 continue;
             _ReadWriteBarrier();
-            if (isExtent(s))
+            if (kind == KIND_CONST && (s->condition & 0x1f) == 0x1f)
                 continue;
             if (!DD_CollectConstant(coeff, t, s))
                 return false;
@@ -197,14 +198,14 @@ __forceinline bool DataDependence::CollectTerms(Tuple *t, Coefficient *coeff)
             }
             continue;
         }
-        if (s->kind == 3 || s->kind == 4)
+        if (kind == 3 || kind == 4)
             return false;
         if (definitionOf(s)) {
             if (t->opcode == OPCODE_SUB && s == t->src->next)
                 return false;
             continue;
         }
-        if (s->kind != KIND_SYMBOL)
+        if (kind != KIND_SYMBOL)
             return false;
         bool positive = t->opcode == OPCODE_ADD || (t->opcode == OPCODE_SUB && s == t->src);
         bool negative = t->opcode == OPCODE_SUB && s == t->src->next;
@@ -222,7 +223,7 @@ __forceinline bool DataDependence::CollectTerms(Tuple *t, Coefficient *coeff)
     return true;
 }
 
-// @ 0x1015f940 open 93% regalloc: with counts filled in and 28 register choices forced 85 of 1600 instruction differences are left, and 178 of 199 blocks agree but for registers; left: esi and edi are pushed later than here, the constant 1 stays in edx across CollectTerms, kinds are compared from al where ours compares memory, six stack slots. A local for the opcode, the use's source read later, and kindOf in more places changed nothing
+// @ 0x1015f940 open 95% regalloc: the opcode and the kinds of the operands are read once into locals, as in the original (93% to 95%). Before that change, counts filled in and 28 forced registers left 85 of 1600 instruction differences, with esi and edi pushed later than here and six stack slots different; that was not measured again. Left in the plain build: the constant 0x1f is kept in a register in CollectTerms where the original has immediates, and the block order
 Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt, tagBLOCK *)
 {
     Tuple *handled = 0;
@@ -263,14 +264,15 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
     for (; t != end->next; t = t->next) {
         if (t == arrayOwner || t == handled)
             continue;
-        if (t->opcode == OPCODE_ADD) {
+        int opcode = t->opcode;
+        if (opcode == OPCODE_ADD) {
             Tuple *s = t->src;
             if (kindOf(reread(s->next)) == KIND_CONST && (reread(s->next)->condition & 0x1f) == 0x1e)
                 continue;
         }
         if (t->field_14 != (int)stmt)
             break;
-        if (t->opcode == OPCODE_MUL || t->opcode == OPCODE_ADD || t->opcode == OPCODE_SUB) {
+        if (opcode == OPCODE_MUL || opcode == OPCODE_ADD || opcode == OPCODE_SUB) {
             Tuple *left = t->src;
             Tuple *right = left->next;
             Tuple *other = 0;
@@ -331,16 +333,17 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
                         }
                     }
                 }
+                unsigned char kind = kindOf(other);
                 if (isIv(other)) {
                     coeff = DD_CreateNPushCoeff(sub, t);
                     coeff->iv = other;
-                } else if (constantMask(kindOf(other))) {
+                } else if (constantMask(kind)) {
                     if (!baseTypeMask(other))
                         break;
                     coeff = DD_CreateNPushCoeff(sub, t);
                     coeff->addend = other;
                 } else if (!definitionOf(other)) {
-                    if (other->kind != KIND_SYMBOL)
+                    if (kind != KIND_SYMBOL)
                         break;
                     coeff = DD_CreateNPushCoeff(sub, t);
                     bool negative = t->opcode == OPCODE_SUB && other == t->src->next;
@@ -359,7 +362,8 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
                     coeff = DD_GetCoefficientNode(stmt, t, coeff, &number, &sub);
                 if (!coeff) {
                     Tuple *s = t->src;
-                    if (kindOf(s) != KIND_SYMBOL && kindOf(s) != KIND_CONST)
+                    unsigned char kind = kindOf(s);
+                    if (kind != KIND_SYMBOL && kind != KIND_CONST)
                         break;
                     if (kindOf(reread(s->next)) != KIND_SYMBOL && kindOf(reread(s->next)) != KIND_CONST)
                         break;
@@ -368,7 +372,7 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
                 if (!CollectTerms(t, coeff))
                     break;
             }
-        } else if (t->opcode == OPCODE_COPY) {
+        } else if (opcode == OPCODE_COPY) {
             Tuple *s = t->src;
             if (definitionOf(s))
                 continue;
@@ -380,13 +384,14 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
             sub = DD_CreateNPushSubscript(stmt);
             ++number;
             created = true;
-        } else if (t->opcode == OPCODE_CONVERT) {
+        } else if (opcode == OPCODE_CONVERT) {
             Tuple *s = t->src;
             if (!sameBaseType(s, t) || !baseTypeMask(s))
                 break;
+            unsigned char kind = kindOf(s);
             if (definitionOf(s))
                 continue;
-            if (!isIv(s) && s->kind != KIND_SYMBOL)
+            if (!isIv(s) && kind != KIND_SYMBOL)
                 break;
             Tuple *use = Tuple::FindUse(t, 0);
             if (!use)
@@ -418,7 +423,8 @@ Tuple *DataDependence::DD_CreateEquations(Tuple *start, Tuple *end, Tuple *stmt,
         }
     }
 
-    if (t != end->next || !created)
+    bool any = *(volatile bool *)&created;
+    if (t != end->next || !any)
         return 0;
     Coefficient *left = sub->coefficients;
     if (left && (left->invariant || left->iv || left->symbol || left->addend || left->factor))

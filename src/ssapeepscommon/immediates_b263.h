@@ -218,6 +218,19 @@ static __forceinline unsigned UseCount(Tuple *def)
     return tls_0.uses[def->ssa].count;
 }
 
+// A use of an SSA definition: the place that points at the operand, and the instruction. The table is read again for each.
+static __forceinline Tuple **LinkOf(unsigned id, unsigned i)
+{
+    _ReadWriteBarrier();
+    return tls_0.uses[id].list[i].link;
+}
+
+static __forceinline Tuple *InstrOf(unsigned id, unsigned i)
+{
+    _ReadWriteBarrier();
+    return tls_0.uses[id].list[i].instr;
+}
+
 // The operand through which an instruction writes the flags.
 static __forceinline Tuple *FlagsOf(Tuple *instr)
 {

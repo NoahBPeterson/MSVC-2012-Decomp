@@ -49,4 +49,5 @@ mdmiscw/wvmundorecalcs.cpp  ?WvmUndoAddrCSEs@@YIXPAUtagFUNC@@@Z  101f88c0  reg p
 mdmiscw/wvmattemptundo.cpp  ?WvmUndoAttemptUndo@@YIXPAUtagSYM@@PAVTuple@@PAUtagWVMUNDOINFO@@H@Z  101f89b0  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 mdmiscw/wvmbreakuplea.cpp  ?WvmUndoBreakupLEA@@YIXPAVTuple@@@Z  101f8ca0  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg address#1 ecx
 mdmiscw/rest.cpp  ?WvmUndoCSEs@@YIXPAUtagFUNC@@@Z  101f8e40  conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHH@Z dead=1
+mdmiscw/wvmundocanon.cpp  ?WvmUndoCanonAssigns@@YIXPAUtagFUNC@@@Z  101f8f30  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,40,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,41; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg s576 ecx
 mdmiscw/wvmundousedinaddr.cpp  ?WvmUndoUsedInAddr@@YIHPAVTuple@@0PAUtagWVMUNDOINFO@@@Z  101f9640  reg t398 ebx

@@ -2,7 +2,7 @@
 // Killing the values reaching a call.
 #include "tuple.h"
 #include <intrin.h>
-#pragma intrinsic(_BitScanForward)
+#pragma intrinsic(_BitScanForward, _ReadWriteBarrier)
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_clear_masks[];
@@ -87,13 +87,13 @@ __declspec(noinline) void SsaOptKillWith(tagKillAct *actions)
 
 static __forceinline unsigned long GetNextSetPos(BitWord bits)
 {
-    unsigned long word = (unsigned long)bits;
-    unsigned long base;
-    if (word) {
+    unsigned long word, base;
+    if ((unsigned long)bits) {
         base = 0;
+        word = (unsigned long)bits;
     } else {
-        word = (unsigned long)(bits >> 32);
         base = 32;
+        word = (unsigned long)(bits >> 32);
     }
     unsigned long pos;
     if (_BitScanForward(&pos, word))
@@ -119,7 +119,7 @@ static __forceinline unsigned long NextBit(tagSBV *&node, BitWord &bits)
     return bit;
 }
 
-// @ 0x10188670 open 85% layout: the original jumps back to the shared sentinel check and puts the register-set walk in a cold block
+// @ 0x10188670 forced 0,6,27,7,8,9,12,17,18,20,21,23,24,25,26,19,10,11,13,15,14,16,1,22/2,3,4,5; frame align pad; reg t266 ecx; order 3 3 < 2 < 1
 void SsaOptKillWithCall(Tuple *call, tagBLOCK *block, SSACLASS cls)
 {
     if (cls == SSACLASS_2) {
@@ -142,5 +142,7 @@ void SsaOptKillWithCall(Tuple *call, tagBLOCK *block, SSACLASS cls)
                 SsaOptKillWith(top->killActions);
         }
         i = NextBit(node, bits);
+        // Keeps the end test one place that every path of NextBit comes to, the ones without a next node too.
+        _ReadWriteBarrier();
     } while (i != ~0UL);
 }

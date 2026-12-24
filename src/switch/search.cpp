@@ -1,102 +1,152 @@
-// Emitting a switch as a decision tree or a linear sequence of comparisons.
-#include "pool.h"
-
-class Tuple;
-
-struct casenode_st {
-    casenode_st *next;
-    casenode_st *prev;
-    int f8, fc, f10, f14;
-    Tuple *t;
-    int f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40, f44;
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    int f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40;
-    int rest[4];
+// Emitting a switch as compares and branches, one case after the other.
+// @ 0x10164fd0 open 84% layout: with `frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; speed off` most of what is left is the block order, which needs branch counts
+struct tagPROBEINFO {
+    int field_0;
+    int kind;                       // +4
+    int field_8[5];
+    __int64 *counts;                // +1c
+    int size;                       // +20
 };
 
 class TupleType {
 public:
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline bool IsSigned() const { return (bits & 0x1f000) == 0x1000; }
     unsigned bits;
 };
 
-struct tagPROBEINFO;
+class Tuple {
+public:
+    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    int kindAndFlags;
+    TupleType type;                 // +10
+    int field_14[7];
+    Tuple *src;                     // +30
+    Tuple *dst;                     // +34
+    int field_38[3];
+    int field_44;
+    int field_48, field_4c;
+    unsigned char isSparse : 1;     // +50
+    unsigned char noDefault : 1;
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_1073c;
-extern unsigned g_10016368;
+    static void InsertListAfter(Tuple *where, Tuple *list);
+    static Tuple *MakeIntConst(TupleType type, __int64 value);
+    static Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
+    static Tuple *MakeBranch(unsigned long op, unsigned char cond, Tuple *target, Tuple *flags, Tuple *compare,
+                             Insert insert, Tuple *where);
+    static Tuple *MakeSwitch(unsigned long op, TupleType type, Tuple *src, Tuple *defaultLabel, Tuple *list,
+                             Insert insert, Tuple *where);
+};
 
-int __fastcall funcnewlabel(long);
-Tuple *__fastcall MakeLabel(int);
-Tuple *__fastcall MakeIntConst(TupleType, __int64);
-Tuple *__fastcall MakeTmpCompare(unsigned, TupleType, Tuple *, Tuple *,
-                                 void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-Tuple *__fastcall MakeBranch(unsigned, Tuple *, Tuple *, void *, int);
-void __fastcall InsertListAfter(Tuple *, Tuple *, int);
-void __fastcall InsertAfter2(Tuple *, Tuple *);
-void __fastcall PogoSetSwitchBranchInfo(Tuple *);
-void __fastcall PogoAnnotateValueBranch(Tuple *, long, long, long, long);
-int __fastcall SwMdDoCmpAsSub(casenode_st *, TupleType);
-long __fastcall SmdSwitchSizeOpt(casenode_st *, long);
-Tuple *__fastcall MakeSwitch(TupleType, long, long, void *, void *, Tuple *);
-Tuple *__fastcall PogoAnnotateValueOpFromPool(Tuple *, long, long, long, long);
-void __fastcall SwMakeCaseList(Tuple *, casenode_st *, long);
+struct casenode_st {
+    casenode_st *next;
+    casenode_st *prev;
+    __int64 low;                    // +8
+    __int64 high;                   // +10
+    Tuple *label;                   // +18
+    int field_1c;
+    __int64 below;                  // +20: profile counts of the values below, of this case and of those above
+    __int64 count;                  // +28
+    __int64 above;                  // +30
+    __int64 field_38;
+};
 
-#define INSERT InsertAfter2
+#include "accessors.h"
+CHECKED_READ(mode)
+struct tagPOGOMODE { int mode; };
+extern __declspec(thread) tagPOGOMODE tls_1073c;
+extern __declspec(thread) int tls_11504;
+extern __declspec(thread) int tls_123f4;
 
-// @ 0x10164fd0 open other: the long sequence of bound comparisons and MakeSwitch calls needs exact reconstruction.
-Tuple *__fastcall SwLinearSearch(casenode_st *node, Tuple *t, long a3, Tuple *a4, Tuple *a5,
-                                 __int64 a6, __int64 a7)
+unsigned long __fastcall SwMdDoCmpAsSub(casenode_st *list, int count, TupleType type);
+void __fastcall SmdSwitchSizeOpt(casenode_st *list, Tuple *where, int count);
+void __fastcall SwMakeCaseList(Tuple *sw, casenode_st *list, long count);
+tagPROBEINFO *__fastcall PogoSetSwitchBranchInfo(Tuple *branch);
+void __fastcall PogoAnnotateValueBranch(Tuple *branch, __int64 taken, __int64 notTaken);
+tagPROBEINFO *__fastcall PogoAnnotateValueOpFromPool(Tuple *t, __int64 count, unsigned pool, int flag);
+
+Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long count, Tuple *value, Tuple *where,
+                                 __int64 total, __int64 defaultCount)
 {
-    TupleType type;
-    type.bits = (unsigned)a5->f10;
-    long v = (long)a7 - 1;
-    long hi = (long)(a6 >> 32);
-    long lo = (long)a6;
-
-    if (!SwMdDoCmpAsSub(node, type)) {
-        SmdSwitchSizeOpt(node, v);
+    long last = count - 1;
+    if (!tls_123f4) {
+        if (SwMdDoCmpAsSub(list, count, value->type)) {
+            Tuple *sw = Tuple::MakeSwitch(0x550, value->type, value, defaultLabel, 0, Tuple::InsertListAfter, where);
+            sw->noDefault = tls_11504;
+            sw->isSparse = 1;
+            SwMakeCaseList(sw, list, count);
+            if (tls_1073c.mode == 2) {
+                tagPROBEINFO *table = PogoAnnotateValueOpFromPool(sw, total, 1, 0);
+                table->size = 1;
+                *table->counts = defaultCount;
+            }
+            return sw;
+        }
+        SmdSwitchSizeOpt(list, where, count);
     }
-
-    Tuple *result = 0;
-    Tuple *cur = t;
-    for (casenode_st *p = node; p != 0; p = p->next) {
-        if (p->f10 == p->f8 && p->f14 == p->fc) {
-            Tuple *c = MakeIntConst(type, p->f8);
-            Tuple *cmp = MakeTmpCompare(0x53d, type, a5, c, INSERT, a5);
-            result = MakeBranch(0x546, cmp, (Tuple *)p->t, INSERT, 0);
+    __int64 seen = 0;
+    for (long i = last; i >= 0; --i) {
+        if (tls_11504 && i == 0)
+            break;
+        if (list->low == list->high) {
+            Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, list->low),
+                                                   Tuple::InsertListAfter, where);
+            where = Tuple::MakeBranch(0x546, 1, list->label, compare->dst, compare, Tuple::InsertListAfter, compare);
+            if (tls_1073c.mode) {
+                if (tls_1073c.mode == 1) {
+                    PogoSetSwitchBranchInfo(where);
+                } else {
+                    PogoAnnotateValueBranch(where, list->count, list->above + list->below - seen);
+                    seen += list->count;
+                }
+            }
         } else {
-            TupleType upper;
-            upper.bits = (unsigned)a5->f10;
-            Tuple *c1 = MakeIntConst(upper, p->fc);
-            Tuple *cmp = MakeTmpCompare(0x53d, upper, a5, c1, INSERT, a5);
-            Tuple *b1 = MakeBranch(0x546, cmp, (Tuple *)p->t, INSERT, 0);
-            Tuple *c2 = MakeIntConst(upper, p->f8);
-            Tuple *cmp2 = MakeTmpCompare(0x53d, upper, a5, c2, INSERT, a5);
-            result = MakeBranch(0x546, cmp2, b1, INSERT, 0);
+            unsigned char cond;
+            if (!tls_11504) {
+                __int64 low = list->low;
+                if (low == 0 || (i == last && low != 1)) {
+                    cond = 3;
+                } else {
+                    low -= 1;
+                    cond = 5;
+                }
+                Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, low),
+                                                       Tuple::InsertListAfter, where);
+                where = Tuple::MakeBranch(0x546, cond, defaultLabel, compare->dst, compare, Tuple::InsertListAfter,
+                                          compare);
+                if (Read_mode(&tls_1073c)) {
+                    if (Read_mode(&tls_1073c) == 1) {
+                        PogoSetSwitchBranchInfo(where);
+                    } else {
+                        __int64 gap = list->below - seen;
+                        PogoAnnotateValueBranch(where, gap, list->above + list->count);
+                        seen += gap;
+                    }
+                }
+            }
+            __int64 high = list->high;
+            if (high == -1 && value->type.IsSigned()) {
+                high = 0;
+                cond = 3;
+            } else {
+                cond = 5;
+            }
+            Tuple *compare = Tuple::MakeTmpCompare(0x53d, value->type, value, Tuple::MakeIntConst(value->type, high),
+                                                   Tuple::InsertListAfter, where);
+            where = Tuple::MakeBranch(0x546, cond, list->label, compare->dst, compare, Tuple::InsertListAfter, compare);
+            if (tls_1073c.mode) {
+                if (tls_1073c.mode == 1) {
+                    PogoSetSwitchBranchInfo(where);
+                } else {
+                    PogoAnnotateValueBranch(where, list->count, list->above);
+                    seen += list->count;
+                }
+            }
         }
-        if (tls_1073c != 0) {
-            if (tls_1073c == 1)
-                PogoSetSwitchBranchInfo(result);
-            else
-                PogoAnnotateValueBranch(result, p->f20, p->f24, p->f28, p->f2c);
-        }
-        cur = result;
+        list = list->next;
     }
-
-    Tuple *sw = MakeSwitch(type, lo, hi, a4, a5, cur);
-    sw->kind |= 1;
-    SwMakeCaseList(sw, node, (long)a7);
-    if (tls_1073c == 2) {
-        Tuple *op = PogoAnnotateValueOpFromPool(sw, 0, a3, hi, lo);
-        op->f20 = 1;
-        op->next = a4;
-    }
-    return result ? result : MakeBranch(0x547, 0, 0, INSERT, 0);
+    return Tuple::MakeBranch(0x547, 0, tls_11504 ? list->label : defaultLabel, 0, 0, Tuple::InsertListAfter, where);
 }

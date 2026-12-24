@@ -1,0 +1,38 @@
+# LgoInitValueTable (0x1007c220), src/lglobopt/initvaluetable.cpp: the c2force lines of its marker, which has the block order.
+# Proven byte-exact with tools/prove_layout.py of c2scope 15a984e.
+#
+# The original works out `1 << kind` anew for the second mask test of each of the three copies of HasValue.
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L5#6 off
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L11#5 off
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L16#6 off
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L11#4 off
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L5#5 off
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L16#5 off
+# The original reads the storage of the symbol from memory for each comparison (the two copies of NotesDefinition).
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L5#33 off
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L5#36 off
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L5#39 off
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L16#33 off
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L16#36 off
+cse ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z L16#39 off
+reg ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z _t$1 edi
+prio ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z _leaf$1 2
+reg ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z t884 cl
+reg ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z t850 ecx
+reg ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z t866 ecx
+reg ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z t842 eax
+reg ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z t858 edx
+reg ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z t869 esi
+order ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z 8 4 < 2
+# The counts were measured with c2count.py on this project's own compiles, one pair per test of the source. Changed by
+# hand: the tests for 0x54e / 0x54d and for 0x574 to 0x573 in IsCandidate, because c2 sorts such tests by their counts.
+counts ?IsMarker@@YI_NPAVTuple@@@Z entry=63415 fill @1=63415 @2=0 @5=0 @6=0
+counts ?IsCandidate@@YI_NPAVTuple@@@Z entry=96176 fill @1=63415 @2=32761 @9=63415 @10=0 @13=13949 @14=49466 @17=353 @18=49113 @21=217 @22=48896 @25=0 @26=48896 @29=48896 @30=0 @33=48431 @34=465 @37=6 @38=459 @41=0 @42=459 @45=0 @46=459 @49=0 @50=459 @53=0 @54=459 @57=0 @58=459 @65=62386 @66=0 @73=0 @74=0
+counts ??$HasValue@$0A@@@YI_NPAVTuple@@@Z entry=10150 fill @1=10150 @2=0 @5=0 @6=0 @9=10150 @10=0 @13=0 @14=0 @17=0 @18=0 @21=0 @22=0
+counts ??$HasValue@$00@@YI_NPAVTuple@@@Z entry=100436 fill @1=69646 @2=30790 @5=10192 @6=20598 @9=11044 @10=68794 @13=0 @14=68794 @17=0 @18=68794 @21=68794 @22=0
+counts ??$HasValue@$01@@YI_NPAVTuple@@@Z entry=90980 fill @1=81349 @2=9631 @5=5188 @6=4443 @9=6014 @10=80523 @13=0 @14=80523 @17=0 @18=80523 @21=80169 @22=354
+counts ??$NotesDefinition@$0A@@@YI_NPAVTuple@@@Z entry=10150 fill @1=10150 @2=0 @5=0 @6=0 @9=0 @10=0 @13=0 @14=0 @17=10150 @18=0 @21=0 @22=10150 @25=37 @26=10113 @29=0 @30=10113 @33=0 @34=10113 @37=10113 @38=0 @41=0 @42=0 @45=1277 @46=8836 @49=136 @50=1141
+counts ??$NotesDefinition@$01@@YI_NPAVTuple@@@Z entry=86183 fill @1=86183 @2=0 @5=0 @6=0 @9=0 @10=0 @13=0 @14=0 @17=6014 @18=80169 @21=5188 @22=826 @25=160 @26=666 @29=14 @30=652 @33=304 @34=348 @37=130 @38=218 @41=218 @42=0 @45=234 @46=214 @49=234 @50=0
+counts ??$AddDefinitions@$0A@@@YIXPAVTuple@@0@Z entry=2517 fill @1=2517 @2=10150 @9=0 @10=10150 @17=173 @18=9977
+counts ??$AddDefinitions@$01@@YIXPAVTuple@@0@Z entry=62386 fill @1=62386 @2=90980 @9=4797 @10=86183 @17=5800 @18=80383
+counts ?LgoInitValueTable@@YIXPAUtagFUNC@@@Z entry=2517 fill @9=2517 @10=98693 @13=96176 @14=2517 @25=62386 @26=33790 @29=62386 @30=100436 @37=20598 @38=79838 @41=132 @42=79706 @45=13043 @46=66663

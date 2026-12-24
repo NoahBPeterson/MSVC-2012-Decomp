@@ -73,7 +73,7 @@ class HLSLDbgInfo {
     bool ReadLineNumberInfo(Mod *mod);
 };
 
-// @ 0x1023fd20 open 96% other: with counts entry=0 fill, speed off and the padding only endOffset's sum differs: c2 adds offsetBase before size, the original after it
+// @ 0x1023fd20 forced frame align pad; speed off; counts entry=0 fill; order 11 12 < 10 < 13 < 11
 bool HLSLDbgInfo::ReadLineNumberInfo(Mod *mod)
 {
     unsigned long flags;
@@ -95,7 +95,10 @@ bool HLSLDbgInfo::ReadLineNumberInfo(Mod *mod)
                         lines = (CV_Line_t *)getmem(8, count * sizeof(CV_Line_t));
                         columns = (flags & CV_LINES_HAVE_COLUMNS) ? (CV_Column_t *)getmem(8, count * sizeof(CV_Column_t)) : 0;
                         blocks->getLines(&file, &offsetBase, &section, &size, &count, lines, columns);
-                        endOffset = lines[0].offset + size + offsetBase;
+                        // In steps with assertions between them: as one sum c2 adds offsetBase before size.
+                        unsigned long at = lines[0].offset + size; __assume(this != 0);
+                        at += offsetBase; __assume(this != 0);
+                        endOffset = at;
 
                         order = (unsigned *)getmem(8, count * sizeof(unsigned));
                         for (unsigned i = 0; i < count; ++i)

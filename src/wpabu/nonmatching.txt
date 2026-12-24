@@ -1,6 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100cf640  open  45%
-100cf970  open  82% regalloc: frame 0x1c vs 0x24 and the call-graph node's field offsets in our build are 2 bytes off ([edi+0x98]/[edi+0xb4] vs [edi+0x96]/[edi+0xb2]); the 2012 calls before the flags update (three different SummarizeFunction overloads, enop_v, ECG passes) are matched by shape only
-100cff20  open  54%
+100cf970  open  93% layout: with `speed off; frame align pad` and guessed branch counts only the block order differs
 1010dbb0  open  84% regalloc: the original keeps `mode` in its home slot (profile weights) while c2 promotes it to ebx here, which cascades into lflags/`checked` spills and flipped branches; the original also LTCG-partial-inlines the no-restrict setters and has an 8-aligned frame (`and esp,-8`).
-1010df20  open  49% layout: the opcode switch and the restrict-symbol walks are only partly reconstructed

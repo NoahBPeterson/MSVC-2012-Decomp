@@ -168,7 +168,8 @@ struct DbgThreadState {
     unsigned char field_58e8;         // 0x58e8
 };
 extern "C" unsigned long __readfsdword(unsigned long);
-extern int tls_index;
+extern "C" int _tls_index;
+extern __declspec(thread) DbgThreadState tls_8;
 extern __declspec(thread) tagMOD *tls_850;
 
 namespace DebugInfoClasses {
@@ -181,7 +182,7 @@ using CPPCollectionClasses::GrowableBuffer;
 template<class T, int N, class Alloc>
 class DbgArray : public Array<T, N, Alloc> {
 public:
-    unsigned Count() const { return this->count; }
+    __forceinline unsigned Count() const { return this->count; }
 };
 
 // One relocation of the bytes emitted so far.
@@ -199,26 +200,27 @@ struct DebugSSectionWriter {
     unsigned long EmitSection();
 };
 
-// @ 0x101198d0 open 88% other: the +8 state pointer needs the original's LTCG-resolved TLS offset (the plain disp8 8); a build of this file alone emits a disp32 relocation instead and loads the thread block twice
+// The loop and the first test use `debug`, a second name for the state pointer: c2 drops a null test of the pointer it
+// has already read through.
+// @ 0x101198d0 forced 0,2,3,4,6,7,8,16,17,18,20,21,22,19,5,1/9,10,11,12,13,14,15; copyprop L10#1 off; copyprop L25#2 off; copyprop L34#2 off; counts entry=0 bi@45.0=0:0:0 fill; speed off; reg _this$1 edi; reg t310 edx
 unsigned long DebugSSectionWriter::EmitSection()
 {
-    tagSYMBOL *sym = section;
-    tagMOD *saved = tls_850;
-    void **tls_array = (void **)__readfsdword(0x2c);
-    DbgThreadState *state = (DbgThreadState *)((char *)tls_array[tls_index] + 8);
-    if (!sym)
+    DbgThreadState *state = &tls_8;
+    tagMOD *saved = state->field_848;
+    DbgThreadState *debug = state;
+    if (!section)
         return 0;
     unsigned long result = 0;
     const char *data = (const char *)bytes.data;
     DATABUF *buf = 0;
-    if (state && state->field_6e4) {
-        buf = CoffGetDataBuffer(sym, 1);
+    if (debug && debug->field_6e4) {
+        buf = CoffGetDataBuffer(section, 1);
         buf->Write(data, bytes.Count(), 0, state->field_58e8);
     } else {
-        obj_setcurrent.value(sym);
-        result = sym->offset;
+        obj_setcurrent.value(section);
+        result = section->offset;
         obj_mbyte.value(data, bytes.Count());
-        sym->offset += bytes.Count();
+        section->offset += bytes.Count();
     }
     for (unsigned i = 0; i < relocations.Count(); i++) {
         Relocation *r = &((Relocation *)relocations.data)[i];
@@ -226,7 +228,7 @@ unsigned long DebugSSectionWriter::EmitSection()
         tls_850 = r->symbol->module;
         switch (r->kind) {
         case 0:
-            if (state && state->field_6e4)
+            if (debug && debug->field_6e4)
                 buf->FixFarOffset48(offset, r->symbol);
             else
                 obj_fixfaroffset48.value(offset, r->symbol);
@@ -235,7 +237,7 @@ unsigned long DebugSSectionWriter::EmitSection()
             obj_fix2faroffsets48.value(offset, r->symbol, r->target, buf);
             break;
         case 2:
-            if (state && state->field_6e4)
+            if (debug && debug->field_6e4)
                 buf->FixTokenOffset(offset, r->symbol, offset);
             else
                 obj_fixTokenOffset.value(offset, r->symbol, 1);

@@ -4,9 +4,11 @@ pogoprepass/combinedatasets.cpp  ?PogoPrepAddDataSet@@YIXPAUtagCALLGRAPHNODE@@PA
 pogoprepass/analyzecalls.cpp  ?PogoPrepAnalyzeCallSites@@YIXPAUtagFUNC@@@Z  10217a30  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?InlCheckInlineeAttribs@@YIHPAUtagFUNC@@PAUtagSYMBOL@@HHHH@Z dead=0; shrinkwrap off; reg _block$1 esi
 pogoprepass/datasets.cpp  ?PogoPrepAnnotateDataSet@@YIXPAUtagSYMBOL@@PAUtagPOGODATASET@@PAUtagFLOWGRAPH@@@Z  10217d80  frame align pad
 pogoprepass/combinedatasets.cpp  ?PogoPrepCombineDataSetsOnPath@@YIXPAUtagCALLGRAPHNODE@@II@Z  10218300  frame align pad
+pogoprepass/staticlive.cpp  ?PogoPrepComputeStaticLiveInstDS@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@@Z  10218630  frame align pad; conv ?PogoFgPrepForAnnotation@@YIXPAUtagFUNC@@H@Z dead=0,1; conv ?PogoPrepReadCounts@@YIHPAUtagCALLGRAPHNODE@@PAUtagFLOWGRAPH@@@Z dead=0
 pogoprepass/datasets.cpp  ?PogoPrepCopyDataSet@@YIPAUtagPOGODATASET@@PAUtagCALLGRAPHNODE@@PAU1@I@Z  102187d0  frame align pad+callee
 pogoprepass/datasets.cpp  ?PogoPrepCopyValueInfo@@YIPAUtagPROBEINFO@@PAU1@@Z  10218870  frame align pad+callee
 pogoprepass/datasets.cpp  ?PogoPrepDecideLtcgLevelCodegen@@YIXXZ  10218920  0,1,2,3,4,5,6,7~,9,10,11,12,13,8,14,15,16,17
+pogoprepass/decidesize.cpp  ?PogoPrepDecideSizeSpeed@@YIXXZ  102189b0  frame align pad; speed off; counts entry=0 bi@5.0=0:0:0 bi@9.0=0:0:0 fill
 pogoprepass/datasets.cpp  ?PogoPrepDynamicInfo@@YIXXZ  10218bc0  frame align pad
 pogoprepass/init.cpp  ?PogoPrepInit@@YIXXZ  10218f30  frame align pad
 pogoprepass/lookupfg.cpp  ?PogoPrepLookupFG@@YIHPAUtagSYMBOL@@PAPAUtagFLOWGRAPH@@PAPAUtagPGDFUNCRECORD@@PAPAUtagPGDFLOWGRAPHINFO@@@Z  10218f70  frame align pad

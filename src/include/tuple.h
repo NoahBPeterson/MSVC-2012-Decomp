@@ -169,7 +169,8 @@ public:
     static unsigned char QuerySideEffect(Tuple *t);
     static unsigned char QuerySideEffectHelper(Tuple *t, unsigned char);
     static Tuple *FindDef(Tuple *t, Tuple *leaf, Tuple **out);
-    static Tuple *FindDefSym(Tuple *t, tagSYM *sym, Tuple **out);
+    // noalias: the call does not keep the address, so the slot of what `out` points to is free again after its last use.
+    __declspec(noalias) static Tuple *FindDefSym(Tuple *t, tagSYM *sym, Tuple **out);
     static Tuple *FindDstSym(Tuple *t, tagSYM *sym);
     static int GetParameterNumber(Tuple *t, Tuple *param);
     static int GetParameterNumberFromSym(Tuple *t, tagSYM *sym);

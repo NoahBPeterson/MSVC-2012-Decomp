@@ -26,3 +26,13 @@ cg/build.cpp  ?CgRemoveCallee@@YI_NPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@Z  101b61
 cg/build.cpp  ?CgRemoveCallerEdge@@YIXPAUtagCALLGRAPHEDGE@@PAUtagCALLGRAPHNODE@@@Z  101b6190  ltcg
 cg/edges2.cpp  ?CgRemoveOneCallSite@@YIXPAUtagCALLGRAPHCALLSITE@@@Z  101b61b0  ltcg
 cg/edges2.cpp  ?CgRemoveOneCallee@@YIXPAUtagCALLGRAPHEDGE@@@Z  101b61c0  ltcg
+cg/initializers_b92.cpp  sub_10255e70  10255e70
+cg/initializers_b92.cpp  sub_10255e80  10255e80
+cg/initializers_b92.cpp  sub_10255e90  10255e90
+cg/initializers_b92.cpp  sub_10255ea0  10255ea0
+cg/initializers_b92.cpp  sub_10255eb0  10255eb0
+cg/initializers_b92.cpp  sub_10255ec0  10255ec0
+cg/initializers_b92.cpp  sub_10255ed0  10255ed0
+cg/initializers_b92.cpp  sub_10255ee0  10255ee0
+cg/initializers_b92.cpp  sub_10255ef0  10255ef0
+cg/initializers_b92.cpp  sub_10255f00  10255f00

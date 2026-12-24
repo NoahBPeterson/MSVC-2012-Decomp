@@ -1,6 +1,6 @@
 // Restores the registers a block killed: finds the wrap region covering the
 // live registers and extends or splits it at the block's terminating location.
-// build: /Ob1
+// build: ltcg /Ob1
 #include "unwind.h"
 
 struct tagBLOCK {
@@ -24,11 +24,27 @@ struct tagFUNC {
 int UWShouldEmitEpilogUnwind();
 tagFUNCLOC *UWGetTerminatingFuncLoc(Tuple *);
 tagWRAPRGN *UWFindWrapParentRegion(tagWRAPRGN *, long);
-Tuple *UWGetNextNormalTuple(Tuple *);
 tagWRAPRGN *UWCreateNewWrapRegion(tagWRAPRGN *, tagFUNCLOC *, long, int);
 tagWRAPRGN *UWCreateWrapRegionDelta(tagWRAPRGN *, long, tagFUNCLOC *, long);
 
-// @ 0x10198560 open 97% regalloc: the profiled original keeps liveOut in ebx and spills func; ours spills liveOut
+// The bodies of 0x100b29e0 and 0x101985f0, matched in their own files: the original's link knew that they leave edx alone.
+__declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
+{
+    for (t = t->next; t; t = t->next)
+        if (t->flags & TUPLE_IS_INSTR)
+            return t;
+    return 0;
+}
+
+__declspec(noinline) Tuple *UWGetNextNormalTuple(Tuple *t)
+{
+    t = Tuple::FindNextInstr(t);
+    if (t && t->opcode == 0x54e)
+        return Tuple::FindNextInstr(t);
+    return t;
+}
+
+// @ 0x10198560 forced 0,6,7,8,11,14,15,17,12,13,16/1,2,3,4,5,9,10; frame align pad
 tagWRAPRGN *__fastcall UWShrinkWrapRestore(tagFUNC *func, tagBLOCK *block, tagWRAPRGN *region)
 {
     long mask = block->liveOut;
