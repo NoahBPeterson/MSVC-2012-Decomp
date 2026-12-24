@@ -63,23 +63,12 @@ static __forceinline void ClearBit(tagBV *bv, unsigned long bit)
 }
 static __forceinline void Copy(tagBV *dst, tagBV *src)
 {
-    BitWord *out = dst->words;
-    unsigned count = (src->bitCount + 63) >> 6;
-    BitWord *in = src->words;
+    BitWord *to = dst->words;
+    unsigned words = (src->bitCount + 63) >> 6;
+    BitWord *from = src->words;
     do {
-        *out++ = *in++;
-    } while (--count);
-}
-static __forceinline unsigned char Equal(tagBV *a, tagBV *b)
-{
-    if (a->bitCount != b->bitCount)
-        return 0;
-    unsigned count = (a->bitCount + 63) >> 6;
-    BitWord *right = b->words, *left = a->words;
-    for (unsigned i = 0; i < count; ++left, ++right, ++i)
-        if (*left != *right)
-            return 0;
-    return 1;
+        *to++ = *from++;
+    } while (--words);
 }
 static __forceinline void And(tagBV *dst, tagBV *src)
 {
@@ -92,28 +81,18 @@ static __forceinline void And(tagBV *dst, tagBV *src)
         ++in;
     } while (--count);
 }
-// The last word can be partial. Preserve any bits above the requested range.
-static __forceinline void SetAll(tagBV *bv, unsigned long bits)
-{
-    BitWord *word = bv->words;
-    unsigned long last = ((bits + 63) >> 6) - 1;
-    unsigned long i;
-    for (i = 0; i < last; ++i)
-        *word++ = ~BitWord(0);
-    unsigned long start = i << 6;
-    unsigned long remaining = bits - start;
-    if (remaining == 64)
-        *word = ~BitWord(0);
-    else if (remaining)
-        for (unsigned long j = 0; j < remaining; ++j)
-            *word |= BIT_masks[(start + j) & 63];
-}
 static __forceinline int TestBit(tagBV *bv, unsigned long bit)
 {
     return (bv->words[bit >> 6] & BIT_masks[bit & 63]) != 0;
 }
 
-// @ 0x1006ebd0 open
+// @ 0x1006ebd0 open 93% regalloc: with a guessed profile, the registers and two reads of postDom kept apart (all c2force) only one copy is left, `mov eax, ecx` for `at` before the word pointer is read; the block order is then the rest
+static __forceinline tagBV *PostDom(tagBLOCK *b)
+{
+    __assume(b != 0);
+    return b->postDom;
+}
+
 void FgFindPostDominators(tagFUNC *f)
 {
     tagBLOCK *exit = f->graph->last;
@@ -131,18 +110,45 @@ void FgFindPostDominators(tagFUNC *f)
     int changed;
     do {
         changed = 0;
-        for (tagBLOCK *b = exit->prev; b; b = b->prev) {
-            SetAll(work, tls_0.count);
-            for (tagARC *arc = b->outgoing; arc; arc = arc->nextOut)
+        for (tagBLOCK *at = exit->prev; at; at = at->prev) {
+            // Every bit; the last word can be partial.
+            unsigned long bits = tls_0.count;
+            BitWord *word = work->words;
+            unsigned long last = ((bits + 63) >> 6) - 1;
+            unsigned long i;
+            for (i = 0; i < last; ++i)
+                *word++ = ~BitWord(0);
+            unsigned long start = i << 6;
+            unsigned long remaining = bits - start;
+            if (remaining == 64)
+                *word = ~BitWord(0);
+            else if (remaining)
+                for (unsigned long j = 0; j < remaining; ++j)
+                    *word |= BIT_masks[(start + j) & 63];
+            for (tagARC *arc = at->outgoing; arc; arc = arc->nextOut)
                 And(work, arc->destination->postDom);
-            SetBit(work, b->number);
-            if (!Equal(work, b->postDom)) {
-                Copy(b->postDom, work);
+            SetBit(work, at->number);
+            // Has the set changed?
+            bool same = true;
+            if (work->bitCount != PostDom(at)->bitCount)
+                same = false;
+            else {
+                BitWord *right = PostDom(at)->words;
+                unsigned n = (work->bitCount + 63) >> 6;
+                BitWord *left = work->words;
+                for (unsigned k = 0; k < n; ++left, ++right, ++k)
+                    if (*left != *right) {
+                        same = false;
+                        break;
+                    }
+            }
+            if (!same) {
+                Copy(PostDom(at), work);
                 changed = 1;
             }
         }
     } while (changed);
-    for (tagBLOCK *b = f->graph->first; b; b = b->next)
-        ClearBit(b->postDom, b->number);
+    for (tagBLOCK *each = f->graph->first; each; each = each->next)
+        ClearBit(each->postDom, each->number);
     BvFreePbv(work);
 }
