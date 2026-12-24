@@ -3,6 +3,9 @@
 #include "accessors.h"
 CHECKED_READ(kind)
 CHECKED_READ(defCapacity)
+CHECKED_READ(spareRemaining)
+CHECKED_READ(pools)
+CHECKED_READ(activeSymbols)
 
 struct tagBLOCK;
 class Tuple;
@@ -129,7 +132,7 @@ int SsaOptIsAliasedRenameCandidate(Tuple *t);
 static __forceinline tagOPTRENAME *NewRename()
 {
     const unsigned bytes = sizeof(tagOPTRENAME);
-    if (tls_0.renames.spareRemaining >= bytes) {
+    if (Read_spareRemaining(&tls_0.renames) >= bytes) {
         char *p = tls_0.renames.spare;
         tls_0.renames.spareRemaining -= bytes;
         tls_0.renames.spare = p + bytes;
@@ -145,8 +148,8 @@ static __forceinline tagOPTRENAME *NewRename()
     pool *page = MEMALLO::GetPool();
     char *p = (char *)(page + 1);
     if (tls_0.renames.remaining > 4096 - sizeof(pool) - bytes) {
-        page->next = tls_0.renames.pools->next;
-        tls_0.renames.pools->next = page;
+        page->next = Read_pools(&tls_0.renames)->next;
+        Read_pools(&tls_0.renames)->next = page;
         tls_0.renames.spareRemaining = page->size - bytes;
         memset(p, 0, page->size & ~3u);
         tls_0.renames.spare = p + bytes;
@@ -197,15 +200,16 @@ static __forceinline void PushRename(Tuple *t, Tuple *leaf, tagBLOCK *block)
     tagBV *inUse;
     tagOPTRENAME **stack = &SsaObtainStackAndBv(t, leaf, &inUse)[hash];
     tagOPTRENAME *old = *stack;
-    tagOPTRENAME *ren = NewRename();
-    ren->def = leaf;
-    ren->prev = old;
-    ren->state = 1;
-    ren->hash = hash;
-    ren->block = block;
-    ren->uses = 0;
+    tagOPTRENAME *fresh = NewRename();
+    fresh->def = leaf;
+    fresh->prev = old;
+    fresh->state = 1;
+    fresh->hash = hash;
+    fresh->block = block;
+    fresh->uses = 0;
+    tagOPTRENAME *ren = fresh;
     if (tls_0.associateSets)
-        ren = SsaOptMaintainAssociateSet(leaf, t, hash, ren, old, block);
+        ren = SsaOptMaintainAssociateSet(leaf, t, hash, fresh, old, block);
     tagOPTRENAME *below = *stack;
     ren->prev = below;
     *stack = ren;
@@ -260,7 +264,7 @@ static __forceinline bool HasOwnDefByKind(Tuple *leaf)
     return leaf->kind != 1 && sym->field_18;
 }
 
-// @ 0x1005c4a0 open 87% regalloc: needs an aligned frame and a cold split of the fallback class, definition allocation and pool refill
+// @ 0x1005c4a0 open 87% regalloc: the source looks whole; with frame align on and branch counts for it and its inlined helpers 4 instructions are missing and 4 too many, besides about 20 with other registers: the original keeps the new entry in edi, a copy of it in eax and on the stack, and the thread block in ebx to the end of the loop, where c2 joins the two copies and loads the thread block again; a volatile copy of the entry leaves one push that differs, and registers. The block order was not compared
 void SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
 {
     Tuple *leaf = t->dst;
@@ -277,7 +281,7 @@ void SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
         }
     } else if (cls == SSACLASS_THREE) {
         for (; leaf; leaf = leaf->next) {
-            if (leaf->opcode == 0x4fc && tls_0.activeSymbols && SbvTestBit(tls_0.activeSymbols, leaf->sym->number)) {
+            if (leaf->opcode == 0x4fc && tls_0.activeSymbols && SbvTestBit(Read_activeSymbols(&tls_0), leaf->sym->number)) {
                 leaf->ud_link = 0;
                 leaf->set_ssa_DefNo(0);
                 leaf->ssaKind = 0;
