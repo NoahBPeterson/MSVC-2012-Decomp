@@ -162,9 +162,11 @@ struct tagFUNC {
     tagSYMBOL *symbol;                              // 0x00
 };
 
+// Read through an accessor so that each test of the flags stays a test in memory.
+static __forceinline InlineData *Data(tagFUNC *f) { __assume(f != 0); return f->symbol->inlineData; }
 struct tagINTR_INFO {
-    unsigned attrs;                                 // 0x00
-    char field_4[0x14];                              // 0x04
+    unsigned __int64 attrs;                         // 0x00: tested as 64 bits (`or eax, 0`)
+    int field_8[4];                                 // 0x08
 };
 extern const tagINTR_INFO Intrin_attrs[];
 
@@ -173,13 +175,19 @@ tagSYMBOL *__fastcall GetCandidateEntry(Tuple *);
 bool __fastcall SSGetEEAlwaysPartialInline(tagSYMBOL *);
 int __fastcall PtInlCGCycle(tagCALLGRAPHNODE *, tagCALLGRAPHNODE *, tagCALLGRAPHNODE *);
 
-// @ 0x1017fc30 open 89% regalloc: 4 bytes of stack padding (frame:align=pad), the inline-data flag tests kept as two memory tests, and the intrinsic-attribute test branchy instead of shr/not; the profile's block order differs
+static __forceinline bool IsOtherSymbol(tagSYM *sym)
+{
+    unsigned char k = sym->field_8;
+    return !(k == 4 || k == 3 || k == 5 || k == 6);
+}
+
+// @ 0x1017fc30 forced 0,1,2,3,4,5,33,34,35,43,44,46,47,36,41,42,23,24,25,32,20,21,22,37,38,39,40,45,9,28,26,27,29,30,31~,13,14,16,17,18,19,15/6,7,8,10,11,12; frame align pad; reg t327 eax
 int __fastcall PtInlThwartedTup(tagFUNC *func, Tuple *t, int *flag)
 {
     switch (t->kind) {
     case 0xe:
         if (!PogoMasterFlag.value) {
-            if ((func->symbol->inlineData->field_b2 & 1) || (func->symbol->inlineData->field_b2 & 2)) {
+            if ((Data(func)->field_b2 & 1) || (Data(func)->field_b2 & 2)) {
                 if (InlIsNormalCall(t)) {
                     tagSYMBOL *entry = GetCandidateEntry(t);
                     if (func->symbol == entry)
@@ -199,7 +207,7 @@ int __fastcall PtInlThwartedTup(tagFUNC *func, Tuple *t, int *flag)
         break;
     case 0x12: {
         unsigned n = t->field_48;
-        *flag |= (Intrin_attrs[n].attrs & 0x10) ? 0 : 1;
+        *flag |= !(Intrin_attrs[n].attrs & 0x10);
         switch (n) {
         case 0xd8:
         case 0xdb:
@@ -226,13 +234,8 @@ int __fastcall PtInlThwartedTup(tagFUNC *func, Tuple *t, int *flag)
     if (!(t->flags & 1))
         return 0;
     for (Tuple *d = t->dst; d; d = d->next) {
-        if (d->kind == 2) {
-            unsigned char k = d->sym->field_8;
-            if (k == 4 || k == 3 || k == 5 || k == 6)
-                continue;
-        } else if (!((1 << d->kind) & 0x60)) {
+        if (!(d->kind == 2 && IsOtherSymbol(d->sym)) && !((1 << d->kind) & 0x60))
             continue;
-        }
         *flag = 1;
         return 0;
     }
