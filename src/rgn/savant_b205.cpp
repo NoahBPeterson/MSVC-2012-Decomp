@@ -52,25 +52,16 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-// The managed view of a symbol: the same record, with what WPA adds to it.
-struct tagSYM : tagSYMBOL {
-};
-
-struct tagBV;
 struct CgWeakRef;
 
-struct CallGraphNodeInfo {
-    tagBV *field_0;             // 0x00
-    tagBV *field_4;             // 0x04
-};
-
+#pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
     tagCALLGRAPHNODE *next;     // 0x00
     tagSYMBOL *symbol;          // 0x04
     char field_8[0xc];          // 0x08
     CgWeakRef *weakRefs;        // 0x14
     char field_18[0x7e];        // 0x18
-    CallGraphNodeInfo *field_96; // 0x96
+    void *field_96; // 0x96
     char field_9a[0x18];        // 0x9a
     unsigned char field_b2;     // 0xb2
     char field_b3[0x41];        // 0xb3
@@ -79,6 +70,7 @@ struct tagCALLGRAPHNODE {
     char field_f8[4];           // 0xf8
     unsigned field_fc;          // 0xfc
 };
+#pragma pack(pop)
 
 struct CgWeakRef {
     CgWeakRef *next;            // 0x00
@@ -86,81 +78,6 @@ struct CgWeakRef {
     unsigned short count;       // 0x08
     unsigned char resolved;     // 0x0a
 };
-
-// ---- rgn.obj ----
-
-struct tagREGIONLIST;
-struct tagREGION {
-    int id;                     // 0x00
-    int kind;                   // 0x04
-    Tuple *start;               // 0x08
-    tagREGIONLIST *children;    // 0x0c
-    tagREGION *parent;          // 0x10
-    char field_14[0x18];        // 0x14
-};
-
-struct tagREGIONLIST {
-    tagREGION *region;          // 0x00
-    tagREGIONLIST *next;        // 0x04
-};
-
-struct Block {
-    char field_0[0x1c];
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-};
-struct Graph {
-    Block *entry;               // 0x00
-    Block *exit;                // 0x04
-};
-
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;               // 0x08
-    char field_c[0x20];
-    tagREGION *root;            // 0x2c
-    tagREGIONLIST *regions;     // 0x30
-    char field_34[0x70];
-    int field_a4;               // 0xa4
-    char field_a8[0x10];
-    int field_b8;               // 0xb8
-    char field_bc[0x28];
-    unsigned flags;             // 0xe4
-};
-
-// What a cleanup tuple's inline list points at: a target, whose reference counts
-// the number of pending cleanups.
-struct Reference {
-    char field_0[0x2c];
-    int *field_2c;              // 0x2c
-};
-struct Target {
-    char field_0[0x34];
-    Reference *reference;      // 0x34
-};
-struct CleanupInfo {
-    int field_0;
-    Target *target;            // 0x04
-};
-
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_dcf4;
-extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-
-void __fastcall RgnPropagateRegionInfo(tagFUNC *func);
-void __fastcall RgnTranslateTry(tagREGION *region);
-void __fastcall RgnTranslateExcept(tagREGION *region);
-void __fastcall RgnTranslateFinally(tagREGION *region);
-void __fastcall RgnTranslateFilter(tagREGION *region);
-void __fastcall RgnTranslateCatch(tagREGION *region);
-void __fastcall RgnAllocateSEHSymbols(tagFUNC *func, int kind);
-void __fastcall RgnSehOptConstraints(tagFUNC *func);
-void __fastcall RgnCxxEhOptConstraints(tagFUNC *func);
-void __fastcall RgnCleanupTransfer(tagFUNC *func, Tuple *t);
-void __fastcall RgnCleanupNewStates(tagFUNC *func, Tuple *t);
-void __fastcall RgnMdGenSehIntrin(Tuple *t, int kind);
-
-// ---- cg.obj ----
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
@@ -208,6 +125,35 @@ void __fastcall PogoCgInitCallGraph();
 template<class T> T *__fastcall MscListNew(int pool, T **freeList);
 template<int Pool, class T, class A> T *Allocate(A &&a);
 
+static __forceinline int IsManaged(tagSYMBOL *sym)
+{
+    int managed = (sym->attributes >> 15) & 1;
+    if (!managed)
+        return 0;
+    return managed;
+}
+
+// The symbol a weak reference means, looked up the first time; 0 when there is none.
+static __forceinline tagSYMBOL *ResolveWeak(CgWeakRef *ref, tagSYMBOL *sym, tagMOD *mod)
+{
+    if (!(ref->resolved & 1)) {
+        sym = symlook((unsigned long)sym, mod);
+        ref->symbol = sym;
+        if (!sym)
+            return 0;
+        ref->resolved |= 1;
+    }
+    return sym;
+}
+
+// Something else in the compiler takes the address of the symbol being walked, so a store through a pointer may
+// change it.
+void __fastcall Seen(tagSYMBOL **symbol);
+void __fastcall NoteWalk()
+{
+    Seen(&tls_dd24);
+}
+
 // Builds the call graph: one node per entry, its weak references resolved, the
 // call edges and call sites made, then the graph ordered.
 // @ 0x10115bb0 open 80% frame: the link pads 4 bytes (sub esp,0x1c against 0x18); the TLS base stays in ebx across the node loop in the original, and LTCG drops the unused pool argument of MscListNew at the call
@@ -218,7 +164,7 @@ void __fastcall CgBuildCallGraph()
     while (node) {
         count++;
         if (Ltcg.value)
-            node->field_96 = (CallGraphNodeInfo *)getmem(0x12, 0x20);
+            node->field_96 = getmem(0x12, 0x20);
         else
             node->field_96 = 0;
         tagMOD *mod = node->symbol->module;
@@ -231,35 +177,25 @@ void __fastcall CgBuildCallGraph()
                 node->field_fc |= 0x40;
                 continue;
             }
-            if (!(wl->resolved & 1)) {
-                sym = symlook((unsigned long)sym, mod);
-                wl->symbol = sym;
-                if (!sym) {
-                    node->field_fc |= 0x40;
-                    continue;
-                }
-                wl->resolved |= 1;
-            }
+            sym = ResolveWeak(wl, sym, mod);
             if (!sym) {
                 node->field_fc |= 0x40;
                 continue;
             }
-            if (sym->kind == 4 && sym->isManaged) {
+            if (sym->kind == 4 && IsManaged(sym)) {
                 int n = wl->count;
-                if (n) {
-                    do {
-                        index++;
-                        tagCALLGRAPHEDGE *edge = CgAddCallEdgeInteral(node, sym, 0);
-                        if (edge) {
-                            tagCALLGRAPHCALLSITE *site =
-                                MscListNew<tagCALLGRAPHCALLSITE>(0, &g_103e5f4c);
-                            site->next = edge->callSites;
-                            edge->callSites = site;
-                            site->position = (unsigned short)index;
-                            if ((sym->attributes & 0x8000) && sym->field_8e + 1 != 0)
-                                sym->field_8e++;
-                        }
-                    } while (--n);
+                while (n--) {
+                    index++;
+                    tagCALLGRAPHEDGE *edge = CgAddCallEdgeInteral(node, sym, 0);
+                    if (edge) {
+                        tagCALLGRAPHCALLSITE *site =
+                            MscListNew<tagCALLGRAPHCALLSITE>(0, &g_103e5f4c);
+                        site->next = edge->callSites;
+                        edge->callSites = site;
+                        site->position = (unsigned short)index;
+                        if ((sym->attributes & 0x8000) && sym->field_8e + 1 != 0)
+                            sym->field_8e++;
+                    }
                 }
             } else {
                 wl->symbol = sym;
@@ -281,7 +217,7 @@ void __fastcall CgBuildCallGraph()
         PogoCgInitCallGraph();
     CgIdentifyRecursion();
     if (Ltcg.value)
-        CallGraphInstance.value = Allocate<0xBC, CallGraph>(count);
+        CallGraphInstance.value = Allocate<0x12, CallGraph>(count);
     CgBottomUpOrder(PogoMasterFlag.value == 0);
     if (PogoMasterFlag.value) {
         CGnodes.value = 0;
