@@ -1,8 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10052ec0  open  95% layout: the original places the new-color path first and drops the unused this at both StkGSBufferLevel calls
 10091610  open  87% frame: twelve local bytes instead of sixteen, with both the alias walk and profile operands still in line
-10091da0  open  91% layout: late allocation is a separate cold range and several callees omit this
 100d3980  open  88% regalloc: 48 local bytes versus 52, and different loop registers in the grouped points-at scans
 100d4540  open  90% regalloc: 32 local bytes versus 40, with different spills across sparse merge and operand scans
-100e1b40  open  91% frame: 32 local bytes instead of 28, and the partition guard remains in the hot piece
-101e62c0  open  85% frame: the two threshold indices and the color-copy loop take four more frame bytes
+101e62c0  open  89% regalloc: this and last trade ebx and edi, first and base trade stack slots, and the copy loop keeps dst in memory where the original spills this

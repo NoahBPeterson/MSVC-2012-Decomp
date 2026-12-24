@@ -10,9 +10,20 @@ tagPROBEINFO *PogoAllocProbeInfoFromPool(_pogo_probe_type, int);
 tagBLOCK *PogoFgI64SplitBlock(tagFUNC *, tagBLOCK *, Tuple *);
 void FgChangeSource(tagARC *, tagBLOCK *, tagFUNC *);
 void FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
-int PogoGetProfileCount(unsigned, __int64 *);
 
-// The next two are marked in other files; the linker needs to see here which registers they leave alone.
+// The next three are marked in other files; the linker needs to see here which registers they leave alone.
+struct CountTable { __int64 counts[1]; };
+struct SiteCounts { char field_0[0x1c]; CountTable *table; };
+extern __declspec(thread) SiteCounts *tls_107c0;
+__declspec(noinline) int PogoGetProfileCount(unsigned index, __int64 *out)
+{
+    __int64 count = tls_107c0->table->counts[index];
+    if (count != -1) {
+        *out = count;
+        return 1;
+    }
+    return 0;
+}
 __declspec(noinline) int PogoIsCallProbe(unsigned index)
 {
     return (tls_0.state.current->callProbes[index] >> 29) & 1;
@@ -165,7 +176,7 @@ static __forceinline int IsNoReturnCall(Tuple *t)
 }
 
 // Reads what the profile counted at `t`, a call or an intrinsic, and gives it to the block.
-// @ 0x1020bd20 open 94% regalloc: reg _probe$1 edi, reg _number$1 esi, prio _t$1 50 and prio _returned$1 last leave the constants of the intrinsics (edi in the original) and a slot they share with entered
+// @ 0x1020bd20 open 94% regalloc: frame align pad, reg _probe$1 edi, reg _number$1 esi, prio _t$1 50 and prio _returned$1 last leave the high half of returned (edi here, eax in the original), the constants 0x11e and 0x14c (edi in the original) and a slot they share with entered
 void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
 {
     int number = block->number;

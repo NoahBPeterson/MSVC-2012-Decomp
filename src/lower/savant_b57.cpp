@@ -1,4 +1,4 @@
-﻿// Lowering: destination operands an instruction's form requires (lower.obj).
+// Lowering: destination operands an instruction's form requires (lower.obj).
 #include "tuple.h"
 
 struct MdTls {
@@ -162,116 +162,112 @@ void __fastcall LoMdAddMissingDsts(Tuple *t)
     }
 }
 
-// @ 0x1019e5d0 open 78% layout: same dispatch-tree order difference; the bodies match except where the original compares the operand type in 16 bits
+// @ 0x1019e5d0 open 85% layout: the dispatch splits at 0x20a but the case order and the register used for the tuple differ
 tagSYM *__fastcall LoMdGetDstRegConstraint(Tuple *t, int n)
 {
-    tagSYM *reg = 0;
     switch ((unsigned)t->opcode) {
     case 0x19:
-        reg = regAt(0xce4);
-        break;
+        return regAt(0xce4);
     case 0x1a:
-        if ((t->type.bits & 0xfff) == 4) {
-            if (n == 0) reg = regAt(0x6a4);
-            else if (n == 1) reg = regAt(0x76c);
+        if (((unsigned short)t->type.bits & 0xfff) == 4) {
+            if (n == 0) return regAt(0x6a4);
+            if (n == 1) return regAt(0x76c);
         } else {
-            if (n == 0) reg = regAt(0x64);
-            else if (n == 1) reg = regAt(0x12c);
+            if (n == 0) return regAt(0x64);
+            if (n == 1) return regAt(0x12c);
         }
-        break;
+        return 0;
     case 0x4f:
     case 0x153:
-        if (n == 0) reg = regAt(0x320);
-        else if (n == 1) reg = regAt(0x2bc);
-        break;
+        if (n == 0) return regAt(0x320);
+        if (n == 1) return regAt(0x2bc);
+        return 0;
     case 0x54:
     case 0x121:
-        if (n == 1) reg = RegGetSubReg(regAt(0x64), (int)((t->type.bits & 0xfff) << 3), 0);
-        break;
+        if (n == 1) return RegGetSubReg(regAt(0x64), (int)(((unsigned short)t->type.bits & 0xfff) << 3), 0);
+        return 0;
     case 0x59:
-        reg = regAt(g_1003f040[n] * 0x64);
-        break;
+        return regAt(g_1003f040[n] * 0x64);
     case 0x70:
-        if (n == 0) reg = regAt(0xce4);
-        else if (n == 1) reg = regAt(0xdac);
-        break;
+        if (n == 0) return regAt(0xce4);
+        if (n == 1) return regAt(0xdac);
+        return 0;
     case 0x76:
     case 0xf3:
     case 0xf4:
     case 0x163:
-        if ((t->type.bits & 0xfff) == 1) {
-            if (n == 0) reg = regAt(0x1324);
-            else if (n == 1) reg = regAt(0x1964);
+        if (((unsigned short)t->type.bits & 0xfff) == 1) {
+            if (n == 0) return regAt(0x1324);
+            if (n == 1) return regAt(0x1964);
         } else {
-            if (n == 0) reg = RegGetSubReg(regAt(0x64), (int)((t->type.bits & 0xfff) << 3), 0);
-            else if (n == 1) reg = RegGetSubReg(regAt(0x12c), (int)((t->type.bits & 0xfff) << 3), 0);
+            if (n == 0) return RegGetSubReg(regAt(0x64), (int)(((unsigned short)t->type.bits & 0xfff) << 3), 0);
+            if (n == 1) return RegGetSubReg(regAt(0x12c), (int)(((unsigned short)t->type.bits & 0xfff) << 3), 0);
         }
-        break;
+        return 0;
     case 0xf8:
-        reg = RegGetSubReg(regAt(0x64), (int)((t->type.bits & 0xfff) << 3), 0);
-        break;
+        return RegGetSubReg(regAt(0x64), (int)(((unsigned short)t->type.bits & 0xfff) << 3), 0);
     case 0x128:
-        if (n == 0) reg = regAt(0x64);
-        else if (n == 1) reg = regAt(0x2bc);
-        break;
+        if (n == 0) return regAt(0x64);
+        if (n == 1) return regAt(0x2bc);
+        return 0;
     case 0x204:
     case 0x206:
     case 0x207:
-        if (n == 0) reg = regAt(0x6a4);
-        else if (n == 1) reg = regAt(0x76c);
-        break;
+        if (n == 0) return regAt(0x6a4);
+        if (n == 1) return regAt(0x76c);
+        return 0;
     case 0x205:
-        if (n == 0) reg = regAt(0x64);
-        else if (n == 1) reg = regAt(0x12c);
-        break;
+        if (n == 0) return regAt(0x64);
+        if (n == 1) return regAt(0x12c);
+        return 0;
     case 0x209:
     case 0x20c:
-        if (n == 0) reg = regAt(0x320);
-        else if (n == 1) reg = regAt(0x2bc);
-        else if (n == 2) reg = regAt(0xc8);
-        break;
+        if (n == 0) return regAt(0x320);
+        if (n == 1) return regAt(0x2bc);
+        if (n == 2) return regAt(0xc8);
+        return 0;
     case 0x20a:
     case 0x20e:
     case 0x20f:
-        if (n == 0) reg = regAt(0x320);
-        else if (n == 1) reg = regAt(0xc8);
-        break;
+        if (n == 0) return regAt(0x320);
+        if (n == 1) return regAt(0xc8);
+        return 0;
     case 0x20b:
-        if (n == 0) reg = regAt(0x64);
-        else if (n == 1) reg = regAt(0x2bc);
-        else if (n == 2) reg = regAt(0xc8);
-        break;
+        if (n == 0) return regAt(0x64);
+        if (n == 1) return regAt(0x2bc);
+        if (n == 2) return regAt(0xc8);
+        return 0;
     case 0x20d:
-        if (n == 0) reg = regAt(0x2bc);
-        else if (n == 1) reg = regAt(0xc8);
-        break;
-    case 0x21c:
+        if (n == 0) return regAt(0x2bc);
+        if (n == 1) return regAt(0xc8);
+        return 0;
     case 0x275:
     case 0x273:
     case 0x369:
     case 0x36f:
-        if (n == 0) reg = regAt(0x3840);
-        break;
+        if (n == 0) return regAt(0x3840);
+        return 0;
     case 0x272:
     case 0x274:
     case 0x368:
     case 0x36e:
-        if (n == 0) reg = regAt(0x708);
-        break;
+        if (n == 0) return regAt(0x708);
+        return 0;
+    case 0x21c:
     case 0x29c:
-        if (n == 0) reg = regAt(0x320);
-        break;
+        if (n == 0) return regAt(0x320);
+        return 0;
     case 0x2c4:
-        if (n == 0) reg = regAt(0x6a4);
-        else if (n == 1) reg = regAt(0x76c);
-        else if (n == 2) reg = regAt(0x708);
-        break;
+        if (n == 0) return regAt(0x6a4);
+        if (n == 1) return regAt(0x76c);
+        if (n == 2) return regAt(0x708);
+        return 0;
     case 0x2cb:
-        if (n == 0) reg = regAt(0x6a4);
-        else if (n == 1) reg = regAt(0x76c);
-        break;
+        if (n == 0) return regAt(0x6a4);
+        if (n == 1) return regAt(0x76c);
+        return 0;
     }
-    return reg;
+    return 0;
 }
 
 // An entry of the physical-register table, 0x64 bytes each.

@@ -1,3 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1004f680  -  9% partial: only the entry-tuple parameter scan, the three BvAllocPbv sets and the PAS table allocation are reconstructed (2705-byte body); profile block order
-1004fff0  -  7% partial: only the entry summary reads and the tuple-loop head are reconstructed (3761-byte body, 2005 reference is 5991 bytes); profile block order

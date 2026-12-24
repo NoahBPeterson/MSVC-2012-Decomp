@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-101a13a0  -  3% partial: only the prologue, the end/first-tuple setup, the early return and the line tracking of the tuple loop are reconstructed; the 2012 process_SEH reworks the 2005 one with many different helpers (RdrTopStackDst, SymMakeTmpReg, RegTuple/CallTuple construction), and the 1281-byte cold area is not attempted.

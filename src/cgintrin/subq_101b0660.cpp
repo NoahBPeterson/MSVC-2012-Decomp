@@ -1,71 +1,40 @@
-// @ 0x101b0660 open 59% other: body reconstructed from the listing only (no reference source); helper signatures guessed from registers, so call names and the size/shift chain differ
-// CgiBlkInitOrMovToCall from cgintrin.obj: rewrites a block init or a mov into a call.
-// Reconstructed from the listing; helper names are the ones the original calls.
-#include "tuple.h"
+// Turns a counted fill or move into a call of memset or memcpy.
+#include "block_b211.h"
 
-extern TupleType g_103fa5e8;
-extern TupleType g_103fa5cc;
-extern const char *g_1001b2b0;
-extern const char *g_1001b2b8;
-
-void __fastcall CgiBlockIntrinToCallRemoveExtraSources(Tuple *t);
-Tuple *__fastcall LoMakeTmpVarReg(TupleType *ty);
-Tuple *__fastcall LoForceOprToType(Tuple *t, Tuple *reg);
-Tuple *__fastcall MakeUnary(unsigned opcode, Tuple *src, TupleType *ty);
-Tuple *__fastcall MakeBinary(unsigned opcode, Tuple *a, Tuple *b, TupleType *ty);
-Tuple *__fastcall MakeIntConst(long long value, TupleType *ty);
-void __fastcall ReplaceSrc(Tuple *t, Tuple *src);
-void __fastcall SzoRetypeLeaf(Tuple *t, int, TupleType *ty);
-struct tagSYMBOL;
-Tuple *__fastcall MakeUserAddr(tagSYMBOL *sym, int, TupleType *ty);
-tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags);
-
-Tuple *__fastcall ChangeToCall(Tuple *t, unsigned opcode, Tuple *dst);
-void __fastcall LoLowerCall(Tuple *t);
-
-Tuple *__fastcall CgiBlkInitOrMovToCall(Tuple *t, unsigned char isInit, Tuple **const pp)
+// The power of two that a size is.
+static __forceinline int Log2(unsigned size)
 {
-    Tuple *src;
-    Tuple *node;
-    Tuple *reg;
-    Tuple *res;
-    int size;
+    int shift = 0;
+    while (size >>= 1)
+        shift++;
+    return shift;
+}
 
-    CgiBlockIntrinToCallRemoveExtraSources(t);
-    size = (short)t->field_40;
-    Tuple *p = t->src;
-    p = *(Tuple **)((char *)p + 4);
-    p = *(Tuple **)((char *)p + 4);
-    node = *(Tuple **)((char *)p + 0x24);
-    node = *(Tuple **)((char *)node + 0x18);
-    src = node->src;
-    if (src->kind != 7) {
-        reg = LoMakeTmpVarReg(&g_103fa5e8);
-        Tuple *f = LoForceOprToType(node, reg);
-        res = MakeUnary(0x13b, f, &g_103fa5e8);
-    } else {
-        long long value = (long long)size * (long long)*(int *)((char *)src + 0x28);
-        Tuple *c = MakeIntConst(value, &node->type);
-        ReplaceSrc(node, c);
-        res = c;
-    }
-    size >>= 1;
-    if (size != 0) {
-        int bit = 1;
-        while (size >>= 1)
-            bit++;
-        Tuple *k = MakeIntConst(bit, &g_103fa5cc);
-        res = MakeBinary(0x288, res, k, &g_103fa5e8);
-    }
-    if (pp[0] != node->dst) {
-        ReplaceSrc(node, res);
-    }
-    SzoRetypeLeaf(node->dst, 0, &g_103fa5e8);
-    node->type = g_103fa5e8;
-    SzoRetypeLeaf(res, 0, &g_103fa5e8);
-    const char *entry = isInit ? g_1001b2b0 : g_1001b2b8;
-    Tuple *fn = MakeUserAddr(libentry(entry, 0, 0), 0, 0);
-    Tuple *call = ChangeToCall(node, 0x18, fn);
-    LoLowerCall(call);
-    return call;
+// @ 0x101b0660 forced 0,1,2,3,4,5,6,7,9,10,11,8; frame align on; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align; reg s300 ecx; reg s309 esi
+Tuple *CgiBlkInitOrMovToCall(Tuple *instr, unsigned char isInit, Tuple **const)
+{
+    CgiBlockIntrinToCallRemoveExtraSources(instr);
+    int elementSize = ElementSize(instr);
+    Tuple *count = instr->src->next->next;
+    Tuple *definition = count->sym->definition;
+    Tuple *value = definition->src;
+    if (value->kind != KIND_CONST) {
+        // The count is in elements: shift it to get bytes.
+        const TupleType index = g_103fa5e8;
+        Tuple *bytes = LoMakeTmpVarReg(index);
+        Tuple::MakeUnary(0x13b, index, bytes, LoForceOprToType(value, index, definition),
+                         Tuple::InsertBefore, definition);
+        int shift = Log2(elementSize);
+        if (shift)
+            Tuple::MakeBinary(0x288, index, bytes, bytes, Tuple::MakeIntConst(g_103fa5cc, shift),
+                              Tuple::InsertBefore, definition);
+        if (bytes != definition->src)
+            Tuple::ReplaceSrc(definition, definition->src, bytes);
+        SzoRetypeLeaf(definition->dst, index, 0);
+        definition->type = index;
+        SzoRetypeLeaf(count, index, 0);
+    } else
+        Tuple::ReplaceSrc(definition, value, Tuple::MakeIntConst(definition->type, elementSize * Read_value(value)));
+    tagSYMBOL *symbol = libentry(isInit ? "memset" : "memcpy", 0, 0);
+    return LoLowerCall(Tuple::ChangeToCall(instr, 0x18, Tuple::MakeUserAddr(symbol), 0));
 }

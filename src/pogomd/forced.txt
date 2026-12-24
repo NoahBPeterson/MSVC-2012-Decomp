@@ -7,6 +7,7 @@ pogomd/probe.cpp  ?PogoMdInlinePathProbeThunk@@YIXPAUtagFUNC@@PAVTuple@@@Z  1021
 pogomd/probe.cpp  ?PogoMdLegalize@@YIXPAVTuple@@@Z  1021df50  shrinkwrap off
 pogomd/probe.cpp  ?PogoMdLowerMultiProbe@@YIXPAVTuple@@0I@Z  1021e000  frame align on
 pogomd/probe.cpp  ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z  1021e050  frame align on
+pogomd/probe.cpp  ?PogoMdLowerProbe@@YIXPAVTuple@@0PAUtagPOGOVALUETEMPLATE@@W4POGO_VECTOR_ENUM@@@Z  1021e160  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,20,17,18,19,21; frame align on
 pogomd/probe.cpp  ?PogoMdLowerSimpleProbe@@YIXPAVTuple@@0@Z  1021e240  reg s416 esi; reg t338 edx; frame align pad
 pogomd/probe.cpp  ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z  1021e380  frame align pad; reg _move$1 esi
 pogomd/probe.cpp  ?PogoMdProbeFloatCmp@@YIXPAVTuple@@0@Z  1021e580  frame align pad

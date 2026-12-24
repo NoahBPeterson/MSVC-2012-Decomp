@@ -1,43 +1,43 @@
-// Recognition of ordinary calls and segment crossings in the inline candidate.
-#include "fleet/tuple_s012.h"
+// Whether a call passes a value that one of the memory-barrier intrinsics made.
+#include "inl_b226.h"
 
-struct tagSYMBOL;
-
-struct CallTls {
-    char pad[0x123f4];
-    int flag;
-};
-extern __declspec(thread) CallTls tls_123f4;
-extern int __fastcall WarnForFailedInline(Tuple *t, Tuple *child);
-extern char *__fastcall extract_base_text_segm(void *sym);
-extern int __stdcall strncmp(const char *a, const char *b, unsigned n);
-extern char *__fastcall strchr(const char *s, int c);
-extern unsigned __stdcall strcpy_s(char *dst, unsigned n, const char *src);
-extern const char *g_10016944;
-
-// @ 0x100bc550 open regalloc: whole body present; the build keeps the two list walkers in opposite registers
-int __fastcall UsesMBArg(Tuple *t)
+static __forceinline bool IsIntrinsic(Tuple *t, unsigned short wanted)
 {
-    Tuple *s = t->src;
-    if (!s)
-        return 0;
-    unsigned one = 1;
-    unsigned char k = s->kind;
-    if (((one << k) & 6) == 0)
-        return 0;
-    Tuple *x = (Tuple *)s->field_24;
-    if (!*(void **)((char *)x + 0x18))
-        return 0;
-    Tuple *e = *(Tuple **)((char *)x + 0x18);
-    if (e->opcode != 0x50d)
-        return 0;
-    Tuple *a = (Tuple *)e->field_24;
-    if (((one << a->kind) & 6) && *(void **)((char *)((Tuple *)a->field_24) + 0x18)) {
-        Tuple *c = *(Tuple **)((char *)((Tuple *)a->field_24) + 0x18);
-        if (c->kind == 0x12 && *(unsigned short *)((char *)c + 0x48) == 0xbb5)
-            return 1;
+    unsigned short num = t->intrinsic;
+    __assume(t != 0);
+    return num == wanted;
+}
+
+// The instruction that defines a register operand.
+static __forceinline Tuple *DefOf(Tuple *t, Tuple *leaf)
+{
+    if (IsReg(leaf) && Read_def(Read_sym(leaf)))
+        return Read_def(Read_sym(leaf));
+    if (IsReg(leaf) && Read_sym(leaf)->kind == 3 && !Read_sym(leaf)->def && (Read_sym(leaf)->field_b & 4)) {
+        Tuple *dst;
+        return Tuple::FindDef(t, leaf, &dst);
     }
-    if (((one << a->kind) & 6) && *(void **)((char *)((Tuple *)a->field_24) + 0x18))
-        return 1;
-    return UsesMBArg(a) | UsesMBArg(e->src);
+    return 0;
+}
+
+// @ 0x100bc550 forced 0,1,2,3,4,6,7,9,10,14,15,22,23,25,26,16,20,21,24,8,5~,11,12,13,17,18,19; reg _def$1 ecx; cse L6#4 off; reg _num$1#3 ecx
+int UsesMBArg(Tuple *t)
+{
+    for (Tuple *arg = t->src->next; arg; arg = arg->next) {
+        if (IsReg(arg) && Read_def(Read_sym(arg))) {
+            Tuple *made = Read_def(Read_sym(arg));
+            if (made->opcode == OP_ASSIGN || made->opcode == OP_LDOBJ) {
+                Tuple *def = DefOf(made, made->src);
+                if (def) {
+                    if (def->kind == KIND_INTRINSIC) {
+                        if (IsIntrinsic(def, 0xba0) || IsIntrinsic(def, 0xdf) || IsIntrinsic(def, 0xde))
+                            return 1;
+                    } else if (def->opcode == 0x583) {
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
 }

@@ -87,7 +87,7 @@ struct tagFUNC {
         where = &(*where)->next; \
     }
 
-// @ 0x1019a620 open 92% regalloc: profile-compiled; the libentry and handlerKind==0 blocks are inline instead of cold, the InitCreateSymbolicSubrec argument loads are scheduled differently, and the 4-byte frame pad needs frame:align=pad forcing (reg forcing is not ported to this c2 build)
+// @ 0x1019a620 forced 0,1,2,3,5,15,6,8,9,11,12,14,16,13/4,7,10; frame align pad; reg k1 edx; reg t353 edx; reg t354 edx
 void __fastcall RgnMdEmitSehXdata(tagFUNC *func, int a2, initil ***out, int a4)
 {
     initil **where = *out;
@@ -104,15 +104,18 @@ void __fastcall RgnMdEmitSehXdata(tagFUNC *func, int a2, initil ***out, int a4)
             tagSYMBOL *handler = *region->field_28->field_48;
             where = InitCreateSymbolicSubrec(where, handler, 0, 4, handlerReference);
             APPEND_INT(where, 0);
-        } else if (region->location) {
+        } else {
+            tagFUNCLOC *location = region->location;
             RegionData *data = region->field_28;
-            where = InitCreateSymbolicSubrec(where, *region->location->field_48, 0, 4, handlerReference);
+            if (location) {
+                where = InitCreateSymbolicSubrec(where, *location->field_48, 0, 4, handlerReference);
+            } else {
+                APPEND_INT(where, 1);
+            }
             if (data->field_2c)
                 where = UWEmitLocBeforeFL(where, data->field_2c);
             else
                 where = UWEmitLocBeforeTuple(where, data->field_8);
-        } else {
-            APPEND_INT(where, 1);
         }
     }
     *out = where;

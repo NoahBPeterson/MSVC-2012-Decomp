@@ -1,139 +1,344 @@
-// @ 0x101233a0 open 38%
-// new_assocseg: a comdat copy of `src` associated with `assoc`, made under the
-// global symbol-table lock.
-// build: /O2 /Oy
-#include <string.h>
+// build: /O2
+// The segment that belongs to another one, such as the exception data of a COMDAT function (coff.obj).
+extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
+extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
+extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
+extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
+extern "C" long _InterlockedIncrement(volatile long *);
+extern "C" long _InterlockedDecrement(volatile long *);
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
+extern "C" void *__cdecl memset(void *, int, unsigned);
+#pragma function(memset)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
+class rwlock {
+    void *lock;                 // 0x00
+    long count;                 // 0x04: above 0 readers, below 0 the writer
+    unsigned long owner;        // 0x08: the writer's thread
+public:
+    __forceinline void AcquireExclusive()
+    {
+        unsigned long thread = GetCurrentThreadId();
+        if (owner != thread) {
+            AcquireSRWLockExclusive(&lock);
+            owner = thread;
+        }
+        --count;
+    }
+    __forceinline long *Counter() { return &count; }
+    __forceinline void Release(long *counter)
+    {
+        if (*counter > 0) {
+            _InterlockedDecrement(counter);
+            ReleaseSRWLockShared(&lock);
+        } else if (++*counter == 0) {
+            owner = 0;
+            ReleaseSRWLockExclusive(&lock);
+        }
+    }
+};
+extern rwlock *global_symtab_lock;
+
+struct tagMOD;
+struct initil {
+    char field_0[0x10];
+    unsigned long owner;        // 0x10
+};
+#pragma pack(push, 1)
 struct tagSYMBOL {
-    char field_0[4];
-    void *name;                 // 0x04
-    void *field_8;              // 0x08
+    tagSYMBOL *next;            // 0x00
+    const char *name;           // 0x04
+    tagMOD *module;             // 0x08
     char field_c[0x14];
-    unsigned flags;             // 0x20
-    char field_24[0x10];
+    unsigned long flags;        // 0x20
+    char field_24[4];
+    unsigned long key;          // 0x28
+    char field_2c[8];
     unsigned char kind;         // 0x34
-    char field_35[6];
-    unsigned attributes;        // 0x3b
-    char field_3f[4];
-    int field_43;               // 0x43
-    char field_47[5];
-    unsigned char cls;          // 0x4c
-    unsigned char field_4d;     // 0x4d
+    unsigned char field_35;
+    unsigned char : 4;          // 0x36
+    unsigned char field_36_4 : 1;
+    unsigned char permanent : 1;
+    unsigned char : 2;
+    union {                     // 0x37
+        initil *init;
+        tagSYMBOL *nextSegment;
+    };
+    union {                     // 0x3b
+        const char *className;  // of a segment
+        struct {
+            unsigned long : 5;
+            unsigned long ssrKind : 4;
+            unsigned long field_3b_9 : 1;
+            unsigned long : 22;
+        };
+        struct {
+            char field_3b[2];
+            unsigned short field_3d_0 : 1; // 0x3d
+            unsigned short : 15;
+        };
+    };
+    union {                     // 0x3f
+        int field_3f;
+        struct {
+            unsigned char : 5;
+            unsigned char field_3f_5 : 1;
+            unsigned char : 2;
+        };
+    };
+    unsigned long alignment;    // 0x43
+    char field_47[4];
+    unsigned char segmentKind;  // 0x4b
+    unsigned char sectionType;  // 0x4c
+    unsigned char field_4d_0 : 1; // 0x4d
+    unsigned char : 7;
     char field_4e[4];
-    int field_52;               // 0x52
-    int field_56;               // 0x56
-    int field_5a;               // 0x5a
-    int field_5e;               // 0x5e
-    unsigned char field_62;     // 0x62
+    unsigned long attributes;   // 0x52
+    tagSYMBOL *field_56;        // 0x56
+    union {
+        struct {
+            tagSYMBOL *field_5a; // 0x5a
+            tagSYMBOL *base;    // 0x5e
+        };
+        struct {
+            char field_5a_[2];
+            unsigned long field_5c; // 0x5c
+        };
+    };
+    unsigned char association;  // 0x62
+
+    // With the assertions after the reads, the fields are taken out before they are tested; the kind is read each time.
+    __forceinline unsigned getSsrKind() { unsigned v = ((volatile tagSYMBOL *)this)->ssrKind; __assume(this != 0); return v; }
+    __forceinline unsigned getBit3b9() { unsigned v = field_3b_9; __assume(this != 0); return v; }
+    __forceinline unsigned getBit3d0() { unsigned v = field_3d_0; __assume(this != 0); return v; }
+    __forceinline unsigned getBit3f5() { unsigned v = field_3f_5; __assume(this != 0); return v; }
+};
+#pragma pack(pop)
+struct tagMOD {
+    char field_0[0x228];
+    tagSYMBOL *segments, *tail; // 0x228
+    char field_230[0x164];
+    unsigned char ownSegments : 1; // 0x394
+};
+struct tagSYMTAB {
+    tagSYMBOL *buckets[0x400];
+};
+class FESYMMAP {
+public:
+    int TransferEntry(tagSYMBOL *, unsigned long);
 };
 
-struct Module { char field_0[0x3e0]; void *field_3e0; };
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+template<class T> class InterlockedCounter { public: volatile T value; };
+extern InterlockedCounter<unsigned long> Key, L2Key;
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
+extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobalSegments, GlobalSegmentTail;
+extern int g_103ea430;
+extern tagSYMTAB Symtab0;
+extern const char g_100163e4[], g_100163ec[];
+// The thread's block: the free lists of the symbol kinds, the module that is read, the map of the front end's symbols.
 struct ThreadState {
-    char field_0[0x850];
-    Module *module;             // 0x850
+    char field_0[0x3bc];
+    tagSYMBOL *freeSymbols[0x125]; // 0x3bc
+    tagMOD *module;             // 0x850
+    int field_854;
+    FESYMMAP symbols;           // 0x858
+    char field_859[0x5924 - 0x859];
+    tagSYMBOL symbol_5924;      // 0x5924
 };
 extern __declspec(thread) ThreadState tls_0;
 
-extern int Key;
-extern int L2Key;
-extern int Ltcg;
-extern int Fcvtcil;
-extern int g_103ea430;
-extern tagSYMBOL *Symtab0[0x400];
-extern tagSYMBOL *GlobalSegments;
-extern tagSYMBOL *GlobalSegmentTail;
-extern void *global_symtab_lock;
-long _InterlockedIncrement(long *);
-#pragma intrinsic(_InterlockedIncrement)
-extern "C" unsigned long __stdcall GetCurrentThreadId();
-extern "C" int __stdcall AcquireSRWLockExclusive(void *);
-extern "C" int __stdcall ReleaseSRWLockExclusive(void *);
-extern "C" int __stdcall ReleaseSRWLockShared(void *);
+enum tagSSR_TYPE { SSR_SEGMENT = 9 };
+__declspec(noreturn) void __cdecl fatal(int, ...);
+int ssr_sizeof(tagSSR_TYPE);
+char *getmem(unsigned, unsigned);
+int SsrMapSectionAttributes(tagSYMBOL *, char **, unsigned long *);
+tagSYMBOL *ModPutSsr(tagSYMBOL *);
+tagSYMBOL *symlook(unsigned long, tagMOD *);
+void SsrTryAddEntryPredefinedInfo(tagSYMBOL *);
 
-void __fastcall fatal(int);
-unsigned __fastcall ssr_sizeof(int);
-char *__fastcall getmem(int, unsigned);
-void __fastcall SsrMapSectionAttributes(tagSYMBOL *, int, unsigned *);
-tagSYMBOL *__fastcall ModPutSsr(tagSYMBOL *);
-void __fastcall TransferEntry(tagSYMBOL *, tagSYMBOL *, tagSYMBOL *);
-tagSYMBOL *__fastcall symlook(void *, void *);
-void __fastcall SsrTryAddEntryPredefinedInfo(tagSYMBOL *);
-
-tagSYMBOL *__fastcall new_assocseg(tagSYMBOL *src, tagSYMBOL *seg, int how)
+static __forceinline unsigned long NewKey()
 {
-    unsigned char cls = seg->cls;
-    tagSYMBOL *result = seg;
-
-    if (Key == 0)
+    if (!Key.value)
         fatal(0x37);
-    unsigned k = (unsigned)_InterlockedIncrement((long *)&Key) - 1;
-    if (k == 0xffffffff)
+    unsigned long key = _InterlockedIncrement((volatile long *)&Key.value);
+    if (!key)
         fatal(0x37);
-    unsigned attr = seg->attributes;
-    void *name = seg->name;
-    unsigned size = ssr_sizeof(9);
-    if (tls_0.module->field_3e0) {
-        void *free = tls_0.module->field_3e0;
-        tls_0.module->field_3e0 = *(void **)free;
-        memset(free, 0, size);
-        result = (tagSYMBOL *)free;
-    } else {
-        result = (tagSYMBOL *)getmem(4, size);
-    }
-    tagSYMBOL *c = result;
-    c->kind = 9;
-    c->name = tls_0.module;
-    c->field_8 = name;
-    if (c->flags != k) {
-        if (c->flags == 0)
-            c->flags = k;
-    }
-    c->attributes = attr;
-    c->cls = cls;
-    c->field_4d = 7;
-    c->field_62 = (unsigned char)how;
-    c->field_5e = (int)src;
-    if (how == 5) {
-        src->field_4d |= 1;
-        unsigned flags;
-        SsrMapSectionAttributes(c, 0, &flags);
-        c->field_52 = flags;
-    }
-    if (cls != 0 && cls != 0x12 && cls != 0x1b && cls != 0x20 && cls != 0x1f) {
-        c->field_43 = seg->field_43;
-        c->field_52 = seg->field_52;
-        if (seg->cls == 1 || seg->cls == 7)
-            c->attributes = 0;      // the listing takes the name from a table here
-    }
-    {
-        int *lock = (int *)global_symtab_lock;
-        int thread = (int)GetCurrentThreadId();
-        if (lock[2] != thread) {
-            AcquireSRWLockExclusive(lock);
-            lock[2] = thread;
-        }
-        lock[1]--;
-        tagSYMBOL **bucket = &Symtab0[c->flags & 0x3ff];
-        if (Ltcg) {
-            result = ModPutSsr(c);
-        } else {
-            c->field_0[0] = 0;      // c->next = *bucket
-            *bucket = c;
-        }
-        if ((c->flags & 0x2000) == 0 && g_103ea430 != 0) {
-            if (c->kind == 1 || c->kind == 4) {
-                if (symlook(c->field_8, 0) != 0)
-                    c->flags |= 0x2000;
-            }
-        }
-        if (lock[2] == thread) {
-            lock[2] = 0;
-            ReleaseSRWLockExclusive(lock);
-        }
-    }
-    if (how == 5)
-        src->field_4d |= 1;
-    return result;
+    return key - 1;
 }
 
+// Read again after the test.
+static __forceinline tagSYMBOL *FreeSymbols()
+{
+    return *(tagSYMBOL *volatile *)&tls_0.freeSymbols[SSR_SEGMENT];
+}
 
+static __forceinline tagSYMBOL *NewSegment()
+{
+    int size = ssr_sizeof(SSR_SEGMENT);
+    tagSYMBOL *sym;
+    if (FreeSymbols()) {
+        sym = tls_0.freeSymbols[SSR_SEGMENT];
+        tls_0.freeSymbols[SSR_SEGMENT] = sym->next;
+        memset(sym, 0, size);
+    } else {
+        sym = (tagSYMBOL *)getmem(4, size);
+    }
+    sym->kind = SSR_SEGMENT;
+    sym->module = tls_0.module;
+    sym->permanent = 1;
+    return sym;
+}
+
+static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
+{
+    if (sym->key != key) {
+        if (sym->key && key && sym != &tls_0.symbol_5924) {
+            tls_0.symbols.TransferEntry(sym, key);
+            if ((sym->flags & 0x480) && sym->init)
+                sym->init->owner = key;
+            if (!Ltcg.value || key < L2Key.value)
+                sym->field_36_4 = 0;
+        }
+        sym->key = key;
+    }
+}
+
+// SsrFixAaAddressed, inlined.
+static __forceinline void FixAddressTaken(tagSYMBOL *sym)
+{
+    unsigned flags = sym->flags;
+    if (flags & 0x2000)
+        return;
+    if (!g_103ea430) {
+        sym->flags = flags | 0x2000;
+        return;
+    }
+    unsigned kind = sym->kind;
+    if (kind != 1 && kind != 4)
+        return;
+    _ReadWriteBarrier();            // keeps the two tests of the kind apart
+    if (kind == 1 && (sym->getBit3f5() || (flags & 0x400))) {
+        sym->flags = flags | 0x2000;
+        return;
+    }
+    unsigned updated;
+    if (kind == 4) {
+        if (sym->getBit3d0()) {
+            tagSYMBOL *found = symlook(sym->field_5c, sym->module);
+            if (found)
+                found->flags |= 0x2000;
+        }
+        updated = sym->flags;
+        if (updated & 0x200000) {
+            sym->flags = updated | 0x2000;
+            return;
+        }
+    } else if ((flags & 0x200000) && (flags & 0x1000000)) {
+        sym->flags = flags | 0x2000;
+        return;
+    } else {
+        updated = flags;
+    }
+    if (sym->getBit3b9()) {
+        sym->flags = updated | 0x2000;
+        return;
+    }
+    if (Ltcg.value && !Fcvtcil.value)
+        return;
+    unsigned now = sym->kind;
+    if ((now == 1 && sym->getSsrKind() != 4) || (now == 4 && sym->getSsrKind() != 3))
+        sym->flags = updated | 0x2000;
+}
+
+static __forceinline void AddSegment(tagSYMBOL *seg)
+{
+    tagMOD *module = seg->module;
+    if (!module) {
+        if (GlobalSegments.value) {
+            GlobalSegmentTail.value->nextSegment = seg;
+            GlobalSegmentTail.value = seg;
+        } else {
+            GlobalSegments.value = seg;
+            GlobalSegmentTail.value = seg;
+        }
+    } else if (module->ownSegments) {
+        if (module->segments) {
+            module->tail->nextSegment = seg;
+            module->tail = seg;
+        } else {
+            module->segments = seg;
+            module->tail = seg;
+        }
+    }
+}
+
+static __forceinline tagSYMBOL *PutSegment(tagSYMBOL *given)
+{
+    tagSYMBOL *sym = given;
+    rwlock *lock = global_symtab_lock;
+    lock->AcquireExclusive();
+    long *counter = lock->Counter();
+    unsigned index = sym->key & 0x3ff;
+    if (Ltcg.value) {
+        sym = ModPutSsr(sym);
+    } else {
+        sym->next = Symtab0.buckets[index];
+        Symtab0.buckets[index] = sym;
+    }
+    FixAddressTaken(sym);
+    if (sym->kind == 4)
+        SsrTryAddEntryPredefinedInfo(sym);
+    if (sym->kind == SSR_SEGMENT && given == sym)
+        AddSegment(sym);
+    lock->Release(counter);
+    return sym;
+}
+
+static __forceinline bool IsDebugType(unsigned char type)
+{
+    return type == 0 || type == 0x12 || type == 0x1b || type == 0x20 || type == 0x1f;
+}
+
+// @ 0x101233a0 open 80% regalloc: with frame align on the instructions agree but for registers: the original spills the key, the lock, the count pointer and the flags and keeps base in ebx; tried reg and spill lines (reg base ebx, spill key, spill lock, spill updated and a search), none gives all of it at once
+tagSYMBOL *new_assocseg(tagSYMBOL *base, tagSYMBOL *seg, int association)
+{
+    unsigned char type = seg->sectionType;
+    unsigned long key = NewKey();
+    const char *className = seg->className;
+    const char *name = seg->name;
+    tagSYMBOL *sym = NewSegment();
+    SetKey(sym, key);
+    sym->name = name;
+    sym->className = className;
+    sym->sectionType = type;
+    sym->segmentKind = 7;
+    sym->association = (unsigned char)association;
+    sym->base = base;
+    if (association == 5)
+        base->field_4d_0 = 1;
+    else if (association != 8)
+        sym->attributes = base->attributes;
+    unsigned long attributes;
+    SsrMapSectionAttributes(sym, 0, &attributes);
+    sym->attributes = attributes;
+    if (!IsDebugType(sym->sectionType))
+        sym->alignment = seg->alignment;
+    sym->attributes = seg->attributes;
+    if (seg->sectionType == 1)
+        sym->name = g_100163e4;
+    else if (seg->sectionType == 7)
+        sym->name = g_100163ec;
+    else if (sym->sectionType == 0x12)
+        sym->field_5a = new_assocseg(sym, seg->field_5a, 5);
+    else if (sym->sectionType == 0x20) {
+        sym->field_5a = new_assocseg(base, seg->field_5a, 5);
+        sym->field_56 = new_assocseg(base, seg->field_56, 5);
+    }
+    sym = PutSegment(sym);
+    if (association == 5)
+        base->field_4d_0 = 1;
+    return sym;
+}

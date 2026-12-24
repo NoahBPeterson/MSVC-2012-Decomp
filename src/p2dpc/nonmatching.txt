@@ -1,8 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-102263c0  open  81% regalloc: _State in ebx (rematerialized push4/pop) vs original edi xor-init, _Pad high dword spilled at [ebp-4] in original vs register here; _Osfx this reloaded from sentry member in original
-10226560  open  83%
 10226be0  open  other: needs the memory-op helper calls and exact operand order
-10226e90  open  other: needs the memory-op helper calls and exact operand order
+10226e90  open  88% frame: the original keeps each lookup's iterator in a word of the frame (8 bytes more) and sets the flag after the count; the unused arguments of the three callees are not loaded
 10227120  open  other: needs the memory-op helper calls and exact operand order
 102273f0  open  other: needs the memory-op helper calls and exact operand order
 10227710  open  other: needs the memory-op helper calls and exact operand order
@@ -11,47 +9,33 @@
 10228540  open  97% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot, ours is last. The test also stands at the top of the loop there, ours at the bottom
 102285b0  open  88% frame: 4-byte align pad; the original passes the empty tag in the first stack slot (its callee's ABI), which cl 17.00.61030 cannot produce while keeping the tag-last callee symbol
 102285e0  open  91% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot; ours is last with /GL too, whatever members, constructors or destructor the tag has. The test also stands at the top of the loop there, ours at the bottom
-10228810  open  95% regalloc: _Mylast (ecx) reloaded after the _Xlen call; lea operand order
-10228b50  open  91% inline: the original keeps basic_string ctor/end/assign/operator=/_Tidy/operator== out of line (LTCG), begin/_Myptr/_Buf accessors and ~basic_string inlined; the small-TU build inlines more, and with ltcg the stand-in callees get inlined instead
-10228c90  open  -
+10228c90  open  98% other: _Cap is set by a plain setne (original zeroes eax first) and three sub_match addresses name their two registers the other way round; swap lines fix two of the three
 10229540  open  89% frame: under frame align pad only the original's push ecx/pop ecx around the _Getcoll call is left (conv align is refused as untrue of the callee)
-10229a90  open  94% regalloc: the count is reloaded from [ebp+8] after the _Tidy call; the original pushes it from ecx
 10229e90  open  other: constructor copies fields from tagFUNC; helper layout not reconstructed
 1022acc0  open  other: needs the array allocations and the AddressOfPhase1 calls
 1022afd0  open  other: needs the thread-local state and symbol-table walk
-1022b360  open  96% regalloc: set iterator homes and the dependency and tag walks differ
+1022b360  open  96% regalloc: the stack homes of this, the tuple and the set iterators, and the registers of the dependency and tag walks
 1022c3b0  open  other: needs CFInfo layout and the dominance/tree helper calls
-1022cb00  open  other: needs the tagFUNC field layout and context error checks
+1022cb00  open  86% regalloc: with frame align on the size and blocks match; the map pointers sit in edi/memory and the thread block base in ebx (original: ebx, edi with a spill slot, and edx with a spill slot)
 1022d1b0  open  87% frame: with iterator equality out of line, shrinkwrap off and registers restored only sub esp,0x24 differs from 0x28. Padding shifts all three local slots by four.
 1022d4b0  open  89% inline: statement helpers, memory operation arguments and block traversal spills differ
 1022e420  open  other: needs the ptrInfo map and interface-class emission
-1022f1b0  open  other: needs the array-declaration helper calls and thread-local state
+1022f1b0  open  86% layout: the assert blocks sit after the first loop and that loop tests at its top; the two Format calls of the second loop clear the stack one by one; one more word of frame
 102306f0  open  other: needs GenInterlockedMethodForInterface and the operand helpers
 10231730  open  89% regalloc: text buffer, destination and opcode live ranges differ
 10231e10  open  other: comparison lowering needs IsTuplePtr and GenVarDecl
-10232850  open  other: walks the symbol table and needs exact callback signatures
-10233640  open  88% frame: real temporaries use eight bytes and signed division becomes a shift
 10234c90  open  other: large intrinsic switch with exact opcode constants
 102356d0  open  other: needs the thread-local list walk and symbol flag updates
 10235be0  open  type: the nested TAddrOf* parameter's tag cannot be reproduced by a C++ declaration
-102367c0  open  95% schedule: the destination mask becomes test al,6 instead of and eax,6; materializing the mask with __assume recovers the and but adds a stack slot.
 102368b0  open  other: needs FindDefSym and the exact opcode constants
-10236d50  open  other: needs the ID3D10Blob reflection calls and string globals
+10236d50  open  94% layout: the walk over the tag map is rotated (its test copied in front, the original tests at the top and jumps back), and the singleton conversion gets the address of its object (original: dead argument)
 10237300  open  other: needs the thread-local symbol flags and their exact offsets
 102389c0  open  100% other: redundant movzx eax,al after and al,1 before push eax
-10238a40  open  93% other: signed % 32 stays mask-and-sign-fix; the original uses cdq/idiv (profile speed off)
-10238ca0  open  98% regalloc: ebx/esi saved late (shrinkwrap) and loop head duplicated at the else back edge; header source is right (all instructions present)
-10239030  open  92%
-102391b0  open  93%
 10239db0  open  93%
 10239e40  open  89% type: the original's older <vector> passes _Count first on the stack and keeps _Xlen and _Vb_const_iterator::operator+= as calls; the shipped header declares (_Where, _Count) and inlines both
 1023a040  open  89%
-1023a740  open  95% regalloc: _Nx/_First/_Last get different registers and _Nx spills to the _Node_arg slot
 1023af00  open  86% inline: LTCG-specialized clone of basic_string::compare(const char*); the original passes a global buffer, calls char_traits::length with the arg in ecx, and pushes a dead _Off
 1023b280  open  98% frame: the original frame is 4 bytes larger (sub esp,0x1c vs 0x18) with the unused slot below the locals; c2force frame:align=pad adds the pad above them and shifts every local, so it cannot be proven
-1023b670  open  83%
 1023b860  open  86% regalloc: c2 caches the __imp_?gptr address in ebx, the original keeps _Meta there
 1023bb70  open  95%
-1023bbf0  open  85% other: original calls basic_streambuf<char> members through the IAT; dllimport form lets c2 cache __imp_?pptr in edi (5 sites), a named IAT-slot pointer changes register allocation instead
-1023be30  open  85% regalloc: the base's imported pptr IAT address is enregistered once in edi (call edi); the original reloads it at every call (call dword ptr [__imp_?pptr...]), and the _Off pair follows.
 1023c470  open  81%

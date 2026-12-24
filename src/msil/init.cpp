@@ -14,30 +14,32 @@ enum { MAX_INIT_BYTES = 0xffff };
 
 #pragma pack(push, 1)
 // A piece of a variable's initial value.
-union initil {
-    struct {
-        INIT_TYPE kind;
-        initil *next;
+struct initil {
+    union {
+        struct {
+            INIT_TYPE kind;
+            initil *next;
+        };
+        struct {                                          // the head of the list
+            char pad_0[0xc];
+            int field_c;
+            unsigned long variable;                       // the key of the variable
+        } head;
+        struct {                                          // plain bytes
+            char pad_0[8];
+            int type;
+            unsigned short size;
+            char *data;
+            char field_12[8];
+            int count;
+        } bytes;
+        struct {                                          // the address of a symbol
+            char pad_0[8];
+            unsigned long symbol;                         // its key; until all variables are known, the RVA
+            int offset;
+            char size;                                    // 0: symbol is still an RVA
+        } address;
     };
-    struct {                                          // the head of the list
-        char pad_0[0xc];
-        int field_c;
-        unsigned long variable;                       // the key of the variable
-    } head;
-    struct {                                          // plain bytes
-        char pad_0[8];
-        int type;
-        unsigned short size;
-        char *data;
-        char field_12[8];
-        int count;
-    } bytes;
-    struct {                                          // the address of a symbol
-        char pad_0[8];
-        unsigned long symbol;                         // its key; until all variables are known, the RVA
-        int offset;
-        char size;                                    // 0: symbol is still an RVA
-    } address;
 };
 struct tagSYMBOL {
     int field_0;
@@ -126,14 +128,15 @@ RVAMapElem *FindRvaPlace(unsigned long rva)
     return before;
 }
 
-// @ 0x101fc9a0 open 94% regalloc: with frame align on forced, the original keeps index in esi and elem in edi, and splits section
+// @ 0x101fc9a0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,62,63,64,65,61,66,67,68,69,70,71,72,73,74,75,76,77; frame align on; reg _sym$1 ebx; reg _elem$1 esi; reg _value$1 ecx; reg _offset$1#2 edx
 void MSILCreateGlobalVars(tagMOD *mod)
 {
     tagCILMETASCOPE *scope = &mod->scope;
     char *image = scope->image;
     unsigned imageBase = (unsigned)scope->header->imageBase;
-    int index = 0;
-    for (RVAMapElem *elem = g_103fa174; elem; elem = elem->next, ++index) {
+    int index;
+    RVAMapElem *elem;
+    for (elem = g_103fa174, index = 0; elem; elem = elem->next, ++index) {
         if (!elem->token)
             continue;
         RVAMapStruct *section = elem->section;
@@ -194,7 +197,8 @@ void MSILCreateGlobalVars(tagMOD *mod)
             if (section->characteristics & SECTION_UNINITIALIZED)
                 assert(g_1003be00, 0x1883);
             memcpy(data, image + fileOffset, dataSize);
-            initil *head = new_init(INIT_HEADER);
+            // With the promise c2 reads the key before it writes to the head.
+            initil *__restrict head = new_init(INIT_HEADER);
             head->head.field_c = 0;
             head->head.variable = sym->key;
             unsigned remaining = dataSize;
@@ -281,26 +285,30 @@ void MSILCreateGlobalVars(tagMOD *mod)
         }
     }
 
-    // The addresses in the image become addresses in the variables.
-    for (RVAMapElem *elem = g_103fa174; elem; elem = elem->next) {
+    // The addresses in the image become addresses in the variables. The test is on `list`, not on `elem`, because the
+    // original tests that register.
+    RVAMapElem *list = g_103fa174;
+    elem = list;
+    if (list) do {
         if (!elem->symbol)
             continue;
         for (initil *init = elem->symbol->initializer; init; init = init->next) {
             if (init->kind == INIT_ADDRESS && !init->address.size) {
                 unsigned rva = init->address.symbol;
+                RVAMapElem *first = g_103fa174;
                 RVAMapElem *found = 0;
-                for (RVAMapElem *candidate = g_103fa174; candidate; candidate = candidate->next) {
+                for (RVAMapElem *candidate = first; candidate; candidate = candidate->next) {
                     if (candidate->rva > rva)
                         break;
                     found = candidate;
                 }
                 if (!found)
-                    found = g_103fa174;
+                    found = first;
                 init->address.symbol = found->symbol->key;
                 init->address.offset = rva - found->rva;
                 init->address.size = 4;
             }
         }
-    }
+    } while ((elem = elem->next) != 0);
     freemem(MEMPOOL_READER);
 }

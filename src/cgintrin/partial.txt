@@ -1,4 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1014f900  -  22% partial: the entry, the source-list alignment pass (CgiEnsureAlignedArg over the src leaves), the first LoMakeTmpVarReg/MakeUnary block, the label insertion and the TLS pas-index check are transcribed; the stride switch arms, the two MakeIndir lowerings and the branch/label loop body are not
-1014ff60  -  6% partial: no 2005 counterpart; only the entry (intrinNum 0xa5 test, wide flag, GetStringConst loop over the two operands) is transcribed, the instruction-emitting body is not reconstructed
-101aacb0  -  4% partial: only the 0x96/0x97 switch arms head is decoded; the intrinsic loop lowering body is not reconstructed

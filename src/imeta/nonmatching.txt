@@ -1,11 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100ede90  open  86% regalloc: the call-site outputs are mapped from the listing, but argument order around IMetaGetSigInfo/getmem and the cold block's register roles differ; block order follows the profile
-100ee9e0  open  85%
-100eebe0  open  85% regalloc: len/pos/sig swapped in registers vs original (ebx holds len there), _pos temp slots differ, block layout profile-arranged 85%
-1013d410  open  87% regalloc: the original keeps token in esi, scope in ebx and len in edi (esi reused for 0x1000), and has no /GS GSCopy slot for scope; mine spills scope to a GSCopy slot, which shifts every stack slot by 8. Block order is profile-driven (hot/cold split, 137 cold bytes).
-1013db90  open  86% frame: with the fallback cold the holder starts at ebp-20 rather than ebp-16 and the name pointer is above it; GS prevents a slot swap
-1013e740  open  84% other: rebuilt from the 2005 source (imeta.c) and the 17.00 listing; the TypeSpec withPrefix tail, the vtable access shape and the profile block placement still differ
-101eecb0  open  regalloc: the original keeps pbSig in ebx, the running offset in esi and pcch in edi and uses a 0x14-byte frame; this build spills them differently and shares the element type with the loop count
-101ef710  open  other: COM interface calls and security-cookie code need the exact source layout to match; this reconstruction differs in register allocation
-101f0410  open  -
+101eecb0  open  98% regalloc: with `frame align pad` all but the copy of an array's rank agrees: the original leaves `end` there without a register (add ecx, [edi] ... add [edi], eax) and keeps `at` in esi, ours takes esi for `end`; the two one-call cases also stand in the other order. Direct use of *used for the rank, a local for the pointer, __assume and forced spill, prio, recalcload and swap lines did not give both
 101f0ec0  open  other: a large switch over token types with COM interface calls; exact reproduction needs the original struct layouts and call order

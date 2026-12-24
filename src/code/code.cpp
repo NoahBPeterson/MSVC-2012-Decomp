@@ -16,7 +16,7 @@ int __fastcall sign_extend(long value)
 }
 
 // Whether an instruction needs a REX.W bit.
-// @ 0x10250920 open 95% other: the type test loads the word and masks with 0xfff in eax (and cx, ax) where the original masks the memory operand (mov ecx, 0xfff; and cx, [mem])
+// @ 0x10250920 forced speed off; counts entry=0 fill
 int __fastcall RequiresWbit(Tuple *t)
 {
     unsigned opcode = t->opcode;
@@ -64,12 +64,4 @@ void __fastcall sub_10250a40(unsigned long off, tagSYMBOL *sym, unsigned short x
     tls_115d4.buf->FixX8664Offset(off, sym);
     tls_115d0 = tls_58f8;
     tls_58f8 = 0;
-}
-
-// Emit the VEX/EVEX prefix bytes for an AVX instruction into `out`.
-// @ 0x10250aa0 open other: the prefix-bit packing decision tree has not been reconstructed byte-exactly
-int __fastcall sub_10250aa0(Tuple *t, char *out, unsigned char *p, int len)
-{
-    (void)t; (void)out; (void)p; (void)len;
-    return 0;
 }
