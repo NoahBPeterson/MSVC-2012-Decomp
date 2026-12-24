@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10092af0  open  regalloc: the original keeps align in esi and the three type constants in esi/eax/edi with a 0x18-byte frame; this compiler uses edi for align, compares the constants in memory and has a 0x14-byte frame. Its rare final block is also moved to the cold area. No /O or ltcg setting changes this.

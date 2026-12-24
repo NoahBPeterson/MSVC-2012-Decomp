@@ -169,7 +169,10 @@ static __forceinline int IsReg(const Tuple *t)
 }
 static __forceinline int IsDirect(const Tuple *t)
 {
-    int direct = 1 << t->kind & 0x1e;
+    // The kind first, then the 1: the original shifts a copy of it.
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    int direct = 1 << kind & 0x1e;
     if (!direct)
         return 0;
     return direct;
@@ -217,7 +220,7 @@ static __forceinline void SwapTop(tagTUPSTACK **stack)
     second->next = top;
 }
 
-// @ 0x101785a0 open 95% regalloc: with `speed off`, `frame align pad`, `reg from ecx`, `reg address ecx` and `counts entry=1000 @37=1 @38=0 @309=0 @310=1 @313=1 @314=0 bi@269.0=0:0:0 fill` the cold section and all instructions agree but for two copies: the original compares value->prev in eax before it moves it to edi, and shifts a copy of the 1 in edx for the 0x1e mask (`copyprop` off at L51#63 gives that shift, with a test too many); nested ifs, an inline helper that returns the load, reg and prio lines did not give either
+// @ 0x101785a0 open 95% regalloc: with `speed off`, `frame align pad`, `reg from ecx`, `reg address ecx` and `counts entry=1000 @37=1 @38=0 @309=0 @310=1 @313=1 @314=0 bi@269.0=0:0:0 fill` all instructions agree but one: after the test of the opcode the original copies the pointer (`mov edi, eax`), and this reads value->prev again (3 bytes for 2). With `load = prev` c2 propagates the copy and keeps the pointer in edi from the start; no spelling tried (cursor used again, struct, union, array, casts, accessors with an assertion, a volatile home) keeps the copy
 void RdrEndOfExpr(tagTUPSTACK *s)
 {
     // One slot for both: the original keeps them in the same place.
@@ -267,8 +270,8 @@ void RdrEndOfExpr(tagTUPSTACK *s)
     Tuple *value = s->tail;
     if (IsReg(value) && Read_sym(value)->kind == 3 && Read_prev(value)) {
         Tuple *load, *from, *assign;
-        Tuple *prev = Read_prev(value);
-        if (prev->opcode == 0x525 && (load = prev, from = Read_dst(load))->kind == 6 && Read_sym(from->src) == Read_sym(value)
+        Tuple *prev = value->prev;
+        if (Read_opcode(prev) == 0x525 && (load = value->prev, from = Read_dst(load))->kind == 6 && Read_sym(from->src) == Read_sym(value)
             && AssignsTo(Read_prev(load)) && Read_sym((assign = Read_prev(load))->dst) == Read_sym(value)) {
             Tuple *copied = assign->src;
             align = Read_dst(load)->align;

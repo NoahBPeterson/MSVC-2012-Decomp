@@ -1,5 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 wpatd/propagation.cpp  ?WpaSSAConstPropConstArgs@@YIHPAVTuple@@@Z  100797c0  0,4,1,3,5,7,8,2,6; speed off
+wpatd/indir_alignment.cpp  ?WpaTDRestrictAlignment@@YIEEVTupleType@@@Z  10079a20  0,1,2,3,4,5,6,7,16,17,8,9,10,11,12,15,13/14
 wpatd/alignment_pass.cpp  ?WpaTDSimulateMemRefAlignInfoUse@@YIXPAUtagFUNC@@@Z  10079ac0  0,2,3,4,5,6,7/1; frame align pad
 wpatd/subq_10079b10.cpp  ?WpaTDGenMemRefAlignInfoUseAux@@YIXPAUtagFUNC@@@Z  10079b10  0,3,4,5,6,20,21,1,2,13,14,15,16,17,19,18,22,8,9,12,10,11/7; conv ?WpaTDAddAlignToIndir@@YIXPAUtagFUNC@@PAVTuple@@1@Z dead=1; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 wpatd/indir_alignment.cpp  ?WpaTDAddAlignToIndir@@YIXPAUtagFUNC@@PAVTuple@@1@Z  10079c20  0,1,17,2,3,4,11,12,13,14,15,16/5,6,7,8,9,10; speed off
@@ -7,18 +8,25 @@ wpatd/propagation.cpp  ?WpaTDLeafHasMemRefAlignInfo@@YIHPAVTuple@@PAE@Z  10079ca
 wpatd/subq_1007a090.cpp  ?WpaTDEnterFunc@@YIXPAUtagFUNC@@@Z  1007a090  0,1,5,8,9,19,10,11,18,12,13,14,15,20,21,22,23,24,25,26,27,28,29,16,17,2,3,4,6,7; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHHHHH@Z dead=5; conv ?WpaTDCollectSSABasedInfo@@YIXPAUtagFUNC@@HHHH@Z dead=1,3
 wpatd/leaf_alignment.cpp  ?WpaTDLeafHasMemRefAlignInfoExtended@@YIHPAVTuple@@PA_J@Z  1007a270  0,3,5,6,7,4~/1,2
 wpatd/propagation.cpp  ?WpaTDCollectSSAConstInfoInstr@@YIHPAVTuple@@H@Z  1007a2c0  0,4,1,3,2; frame align pad
+wpatd/subq_1007a310.cpp  ?WpaTDCollectSSABasedInfo@@YIXPAUtagFUNC@@HHHH@Z  1007a310  0,2,3,4,5,6,7,8,9,27,10,11,12,13,17,19,20,21,22,25,26,18,23,24,28,29,30,53,14,16,15,31,33,34,35,48,36,37,38,39,40,42,43,44,45,47,46,49,50,51,52~,41,32~/1; copyprop L7#13 off
+wpatd/subq_1007a4f0.cpp  ?WpaTDCollectMemRefAlignInfoInstr@@YIHPAVTuple@@@Z  1007a4f0  0,3,4,5,6,7,9,10,11,15,17,58,32,59,60,61,62,63,67,68,69,70,71,72,80,81,82,33,35,37,39,40,41,42,43,44,19,20,73,74,78,79,21,22,29,31,23,24,25,26,27,28~,18,45,46,47,12,13,14,36,64,65,66,8~,51,52,53,54,55,57,48,49,50,56,30/1,2,16,34,38,75,76,77; reg _size$1 ecx; swap 185; swap 169; order 30 2 < 1
 wpatd/leaf_alignment.cpp  ?WpaTDLeafIsSymWithMemRefAlignInfo@@YIHPAVTuple@@PA_J@Z  1007ab60  0,1,13,14,18,19,20,12,22,21,3,7,8,9,10,11,15,16,4,5,6,2/17; reg id esi; speed off
 wpatd/leaf_alignment.cpp  ?WpaTDLeafIsConstWithMemRefAlignInfo@@YIHPAVTuple@@PA_J@Z  1007ac30  0,1,2,6,7,8,9,10,11,3,4,5
 wpatd/leaf_alignment.cpp  ?WpaTDLeafIsConst@@YIHPAVTuple@@PA_J@Z  1007ac90  0,1,2,14,3,4,5,9,13,10,11,6,7/8,12; speed off
 wpatd/propagation.cpp  ?WpaTDConvertIntValToAlign@@YIE_J@Z  1007ad00  0,1,2,5,6,3,4,7,9,8
 wpatd/leaf_alignment.cpp  ?WpaTDFindSymAlignment@@YIEPAUtagSYM@@@Z  1007ad50  0,1,2,4,5,12,13,14,15,3,6,8,9,10,11,7
+wpatd/subq_1007ae20.cpp  ?WpaSSAConstPropOptOnFly@@YIXI@Z  1007ae20  0,1,19,20,21,22,2,3,5,6,7,8,9,10,12,13,14,15,16,17,18,11/4; frame align pad; reg _i$1 ecx; headmerge L9#1 off; reg _op$1#1 esi; reg _op$1#2 edx; corder tv513 < _slot$1
 wpatd/wpassaconstpropoptonflyisuseless.cpp  ?WpaSSAConstPropOptOnFlyIsUseless@@YIHPAVTuple@@0@Z  1007afc0  0,1,2,7,8,3,4,5,6
+wpatd/subq_1007b060.cpp  ?WpaTDPrepareFuncForMemRefAlignAnalysis@@YIXPAUtagFUNC@@@Z  1007b060  0,2,3,4,5,6,7,8,9,10,25,11,13,17,18,20,22,23,24,26,21,19/1,12,14,15,16; shrinkwrap off; copyprop L25#1 off; reg _param$1 esi; reg t408 edi; reg _alignment$1#1 al; reg _alignment$1#2 dl; corder _f$1 < _info$1 < _sym$1
+wpatd/subq_1007b220.cpp  ?WpaTDPrepareFuncForRangePropAnalysis@@YIXPAUtagFUNC@@@Z  1007b220  0,1,15,2,3,4,5,14,6,7,11,12,13/8,9,10; shrinkwrap off; prio _tab$1 first; reg _formal$1 edi; reg _ssa$1 ebx; reg _info$1 eax; reg _f$1 edi
 wpatd/enter_tup_list_b43.cpp  ?WpaTDEnterTupList@@YIXPAUtagFUNC@@PAVTuple@@PAPAUtagBESYMLIST@@@Z  100ce7e0  0,23,39,40,51,52,1,2,3,4,5,6,19,20,21,22,24,25,26,27,28,29,30,31,32,34,37,35,36,7,8,9,10,11,12,16,18,53,38,17,13,42/14,15,33,41,43,44,45,46,47,48,49,50; frame align pad
 wpatd/original_scalars.cpp  ?WpaTDCollectOriginallyRefdScalars@@YIXPAUtagFUNC@@PAVTuple@@PAUtagBV@@@Z  100ce9a0  0,18,19,20,1,2,3,4,15,16,5,14,6,7,8,9,10,11,12,13,21,17
 wpatd/subq_100d0440.cpp  ?WpaTDPrepareSSA@@YIXPAUtagFUNC@@PAUtagBESYMLIST@@@Z  100d0440  0,1,2,3,4,12,39,48,49,13,14,15,16,17,18,38,19,20,21,22,26,27,30,34,36,37,40,41,42,47,43,44,45,46,23,24,25,31,32,33,50,35,5,8,9,11,10,28,29,6/7; frame align pad
+wpatd/subq_10107230.cpp  ?WpaTDProcessFunc@@YIXPAUtagFUNC@@@Z  10107230  0,5,1,2,4,3,6,17,18,19,21,22,23,7,16,8,9,13,15,14,24,10,11,12/20
 wpatd/alignment_pass.cpp  ?WpaTDProcessCallInstructionTarget@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@PAUtagSYMBOL@@@Z  101073c0  frame align pad
 wpatd/call_const_globs_b43.cpp  ?WpaCollectCallConstGlobInfo@@YIXPAVTuple@@PAUtagSYMBOL@@@Z  101078a0  0,1,2,15,32,3,4,6,7,8,9,13,14~,16,17,18,21,22,23,24,25,31,26,27,28,30,19,20,10,11,12,29/5; frame align pad; slot _call$1 -12; slot _result$1 -12; slot _flag$1 -16; slot _leaf$1 -16; cse L16#1 off
 wpatd/wpacollectcallrangeparaminfo.cpp  ?WpaCollectCallRangeParamInfo@@YIXPAUtagFUNC@@PAVTuple@@PAUtagSYMBOL@@@Z  10107aa0  0,1,2,3,23,4,5,6,7,8,9,19,20,10,11,18,12,15,16,17,13,14,21,22; frame align pad; reg _info$1 ebx
+wpatd/subq_10107bb0.cpp  ?WpaCollectCallMemRefAlignParamInfo@@YIXPAVTuple@@PAUtagSYMBOL@@@Z  10107bb0  0,2,3,4,5,33,73,6,7,9,10,32,11,12,13,16,30,31,17,18,19,20,22,23,24,25,26,34,35,36,37,38,41,42,43,44,46,47,49,50,51,52,72,48,53,71,54,55,56,58,59,60,61,62,64,65,66,68,69,70,39,40,27,29,14,15,57~,8,67,28/1,45,63,21; prio _def$1 first; reg _def$1#1 ebx; frame align pad; reg t739#1 ecx; reg _call$1#3 eax; reg t675 eax; reg t678 eax; reg t704 eax; corder _call$1 < tv741 < tv735 < _info$1; csplit tv686
 wpatd/finalizerestrict.cpp  ?WpaFinalizeRestrictParamInfo@@YIXPAUtagSYMBOL@@@Z  101384e0  0,5,1,2,3,4
 wpatd/alignment_pass.cpp  ?WpaWorthGlobOpt@@YIHPAUtagFUNC@@@Z  1019c000  0,2,3,4,5,6,7,8,9/1
 wpatd/global.cpp  ?WpaLeafIsSSAGlobArg@@YIHPAVTuple@@PAI@Z  1019de90  0,6,7,1,2,3,4,5

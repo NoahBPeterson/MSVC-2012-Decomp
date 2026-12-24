@@ -124,7 +124,7 @@ static __forceinline void ClearDef(Tuple *leaf)
 // Keeps the destination read again after the test of its kind.
 static __forceinline Tuple *Dst(Tuple *t) { Tuple *d = t->dst; __assume(t != 0); return d; }
 // Folds a memcmp whose count is constant: 0 for no bytes, else the comparison of two literals that are long enough.
-// @ 0x101a9ad0 open 91% regalloc: with frame align pad, speed off, counts entry=1000 bi@17.0=0:0:0 fill, recalc k0#1 off, arg1 last, arg2#1 edi, arg2#2 eax, arg3 edx, next edi, last edx and call->src ecx forced every instruction agrees but the place of one: the zero for the second ClearDef is loaded before the test of arg2's kind here and after it in the original
+// @ 0x101a9ad0 open 91% regalloc: counts entry=1000 L10=1000/0 L22#2=0/1000 fill gives the original's block order and cold piece; with frame align pad, speed off, recalc k0#1 off, arg1 last, arg2#1 edi, arg2#2 eax, arg3 edx, next edi, last edx and call->src ecx besides, what is left is the order of the first loads and the place of one instruction: the zero for the second ClearDef is loaded before the test of arg2's kind here and after it in the original (c2 folds that zero with the default costs, benefit 6 against 6; no spelling of ClearDef or of the zero changed it)
 Tuple *RdrConstMemcmpIntrinsic(tagFUNC *, Tuple *call)
 {
     TupleType type = call->type;

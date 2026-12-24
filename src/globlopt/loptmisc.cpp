@@ -87,7 +87,7 @@ void LoptChangeLeafType(Tuple *t, TupleType type)
     }
 }
 
-// @ 0x1019ca10 open 94% regalloc: with the unread last argument dropped (conv dead=3), speed off, counts entry=1000 bi@17.0=0:0:0 L15#1=100/1 L34#1=1/100 L34#2=1/100 fill, and t esi, sym edx, count eax, i ecx, t370 eax forced, only the last case differs: there the original keeps 0x1000 in edx, over sym, and reloads sym at the loop's end
+// @ 0x1019ca10 forced 0,1,2,3,4,5,6,7,12,13,21,14,15,16,17,20,22,23,24,25,26,27,28,29,31,32,18,19,8,9,10,11,30; conv ?LoptAddToArrayIfNotThere@@YIHPAUtagSYM@@PAPAU1@PAHH@Z dead=3; speed off; counts entry=1000 bi@17.0=0:0:0
 int LoptConsistentTypes(Tuple *t)
 {
     tagSYM *syms[16];

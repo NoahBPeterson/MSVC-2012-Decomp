@@ -1,7 +1,17 @@
+// build: ltcg
 #include "alignment.h"
-unsigned char MscRestrictAlign(TupleType, unsigned char);
 
-// @ 0x10079a20 open 95% frame: every instruction is there; the original spills the low half of the shift into the argument's own slot, [ebp+8], ours takes [ebp-8] (c2force: _type$ is live there, also with the bits copied to a local, volatile or not, or through a reference); the block order differs too
+// The real body (misc/parameters.cpp, 0x10188e60): the whole-program link knows that the call does not read the
+// caller's own type, whose stack slot is then free.
+__declspec(noinline) unsigned char MscRestrictAlign(TupleType type, unsigned char alignment)
+{
+    unsigned base = type.BaseType();
+    if ((base == 6 || base == 7) && (1i64 << (unsigned char)(alignment - 1)) > 8)
+        return encodeAlignment(8);
+    return alignment;
+}
+
+// @ 0x10079a20 forced 0,1,2,3,4,5,6,7,16,17,8,9,10,11,12,15,13/14
 unsigned char WpaTDRestrictAlignment(unsigned char alignment, TupleType type)
 {
     if (alignment == 0xff || alignment == encodeAlignment(64) ||

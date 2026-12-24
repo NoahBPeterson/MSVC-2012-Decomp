@@ -27,3 +27,4 @@ stackpack/clean_symbol.cpp  ?initSymbolForCleanStackAlloc@StackPack@@AAEXPAUtagS
 stackpack/allocation.cpp  ?StkGSBufferLevel@StackPack@@IAEEPAUtagSYMBOL@@@Z  101a70d0  0,1,2,3,13,4,6,9,10,7,8,12,11,5
 stackpack/allocation.cpp  ?EhCatchObjectAlloc@StackPack@@IAEXPAUtagFUNC@@@Z  101a7af0  0,1,2,7,3,6,8,9,10,4,5
 stackpack/stackpack.cpp  ?IsEquivClassReferenced@StackPack@@AAE_NPAUtagSYM@@@Z  101aa530  0,3,4,1,5,7,2,6
+stackpack/stackpack.cpp  ?PartitionSortedColors@StackPack@@IAEXPAUtagFUNC@@H@Z  101e62c0  counts entry=1000 L18#1=500/9000 L20#1=4000/5000 L20#2=2000/3000 L24#1=4000/5000 L24#2=2000/3000 L24#3=1000/2000 L27#1=400/600 L27#2=100/500 L35#1=5000/500 fill; speed off; reg _last$1 ebx; reg _dst$1 ebx; prio _dst$1 first; reg _tmp$1 ecx; reg t368 eax; order 7 15 < 12

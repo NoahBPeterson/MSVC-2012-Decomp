@@ -1,4 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10115060  open  89%
+10104330  open  85% regalloc: also with the profile's cold blocks forced the frame is 0x24, not 0x1c, and entry, start and InsertAfter get other registers
+10115060  open  89% regalloc: also with a guessed profile forced: tls.noFunclets is read twice in the original and kept in a register here, pieces and current are spilled elsewhere
 1011a8b0  open  81% regalloc: frame align on and four reg lines help; left are the function pointer that the original copies (mov ecx, eax) before each save and restore, the registers of the unlinking, and the block order; accessors, volatile, casts, barriers and cse/copyprop off do not give the copy
-101b3c50  open  18% other: only the hot path (field_48 0xd7/0xd9 dispatch, GetRegion kind 4/6 arm, MakeSym/MakeUnary/set_region/SymSetSyDef) is present; 734 of 926 bytes are cold and the region-kind arms were not reconstructed.
+1013b200  open  95% regalloc: with reg _i$1#1 esi, _i$1#2 ecx, _end$1 ecx, t836 ecx and _funclet$1 eax the 4 of the field sizes is still in ecx and eax (the original: in edx), and the original passes 4 to log2, whose parameter the link drops here
+101b3c50  open  92% regalloc: the made instruction is kept in esi and its destination in edi (the original: edi and esi, and it also stores the instruction to result's stack slot); the calls of LoMakeCall and MakeCodeAddr need conv lines (dead=0,4,5 and align), the frame the padding

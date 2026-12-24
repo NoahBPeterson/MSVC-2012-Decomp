@@ -11,7 +11,7 @@ struct Inner3a { char pad_0[0x3a]; unsigned char constant : 1; };
 
 static __forceinline bool isMultiplyOperand(Tuple *t)
 {
-    return (1u << (Read_kind(t) & 31)) & 6;
+    return (1u << Read_kind(t)) & 6;
 }
 
 static __forceinline bool hasMulValue(Tuple *t)
@@ -21,7 +21,7 @@ static __forceinline bool hasMulValue(Tuple *t)
 
 static __forceinline bool isWideOperand(Tuple *t)
 {
-    return (1u << (Read_kind(t) & 31)) & 0x180;
+    return (1u << Read_kind(t)) & 0x180;
 }
 
 static __forceinline bool isConstOperand(Tuple *t)
@@ -32,7 +32,7 @@ static __forceinline bool isConstOperand(Tuple *t)
     return ((Inner3a *)inner)->constant != 0;
 }
 
-// @ 0x101b1930 open 96% frame: the extra local slot, constant flag test and cold split differ
+// @ 0x101b1930 forced 0,5,4,6,7/1,8,9,2,10,11,12,17,18,16,3,13,14,15~; frame align pad; counts entry=1000 fill; speed off
 int __fastcall DisamParseMultiply(Tuple *t)
 {
     Tuple *a = t->src;

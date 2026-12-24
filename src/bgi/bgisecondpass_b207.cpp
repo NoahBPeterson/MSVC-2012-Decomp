@@ -47,7 +47,7 @@ static __forceinline int ChecksWrites()
     return 1;
 }
 
-// @ 0x101c4be0 open 85% regalloc: with `conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; frame align on; corder _fn$1 < _skip$1` one instruction is left: the original loads `fn` back into esi before `mov ecx, esi` for the last BGIShadowUnsafeParams, ours loads ecx directly. Tried: reg, prio, spill and recalc lines on `fn`, guessed counts, the lock part as an inline function, copies of `fn`, __assume accessors
+// @ 0x101c4be0 forced frame align on; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 void BGISecondPass(tagFUNC *fn)
 {
     TLS_STATE.secondPass = 1;
@@ -68,10 +68,9 @@ void BGISecondPass(tagFUNC *fn)
     }
     TLS_STATE.unsafe.Clear();
     TLS_STATE.field_b96c.Clear();
-    if (ChecksWrites()) {
+    if (ChecksWrites())
         walk_syms_with_context(1, CollectCatchObjects, sub_1005efc0);
-        GSVisitAllAppearancesFwd(fn, entry, next, BGIMarkUnsafeSymbols);
-    }
+    GSVisitAllAppearancesFwd(fn, entry, next, BGIMarkUnsafeSymbols);
     if (!ChecksWrites()) {
         tagSYMBOL *sym = fn->symbol;
         AutoWriteLock guard(global_symtab_lock, 0, 0);

@@ -76,11 +76,12 @@ struct ReaderMap {
     Iterator::Node *head;
 };
 
-// @ 0x1013b180 open 97% regalloc: the original keeps `readers`, then the node, in esi, this in edi, and reads readers again on entering the loop, whose step is shared with the entry; here the first pass uses the value already loaded (a checked accessor and `cse` lines do not change it)
+// @ 0x1013b180 forced counts entry=1000 bi@9.0=0:0:0 fill; speed off; reg _this$1 edi; slot _end$2965 -8; slot _it$2966 -4
 void Builder::DestroyIntermediateDataStructures()
 {
     if (readers) {
-        for (ReaderMap::Iterator::Node *p = readers->head->next; ; p = p->next) {
+        for (ReaderMap::Iterator::Node *p = readers->head; ; ) {
+            p = p->next;
             ReaderMap::Iterator end = { readers->head }, it = { p };
             if (!(it != end))
                 break;
