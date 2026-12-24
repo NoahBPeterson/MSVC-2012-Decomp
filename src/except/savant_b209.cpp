@@ -289,9 +289,12 @@ tagSYMBOL *__fastcall foreach_ssr(tagSYMTAB *table, tagSYMBOL *sym);
 void __fastcall ModWalkL2SymsWithContext(void *context, void (__fastcall *visit)(void *, tagSYMBOL *));
 void __fastcall sub_1005ee40(void *context, tagSYMBOL *sym);
 void __fastcall sub_1005efc0(void *context, tagSYMBOL *sym);
-struct StackPack {
+class StackPack {
     static void __fastcall unallocHelper(void *context, tagSYMBOL *sym);
+    friend void __fastcall walk_syms_with_context(int all, void *context, void (__fastcall *visit)(void *, tagSYMBOL *));
 };
+
+static void __fastcall EmitSymbol(void *context, tagSYMBOL *sym);
 
 namespace DebugInfoClasses {
 
@@ -353,23 +356,21 @@ public:
 
 class DebugSSectionWriter {
 public:
-    unsigned EmitSection();
+    unsigned long EmitSection();
 };
 
 class V7DebugSSectionWriter : public DebugSSectionWriter {
+    friend void __fastcall ::EmitSymbol(void *context, tagSYMBOL *sym);
 private:
     void PadLastSubsection();
 public:
     tagSYMBOL *section;                    // +0
-    unsigned AddSubsection(DebugSSubsection &subsection);
+    unsigned long AddSubsection(DebugSSubsection &subsection);
     void Reset(tagSYMBOL *section);
 };
 
 }  // namespace DebugInfoClasses
 
-// PadLastSubsection is private in the original; it is called here by its public name.
-#pragma warning(disable: 4483)
-extern "C" void __fastcall __identifier("?PadLastSubsection@V7DebugSSectionWriter@DebugInfoClasses@@AAEXXZ")(void *);
 extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *, int);
 
 typedef void (__fastcall *Visitor)(void *, tagSYMBOL *);
@@ -586,12 +587,19 @@ static __forceinline unsigned IsFlagged41(tagSYMBOL *sym)
     return flag;
 }
 
+// The assertion keeps the byte widened, and the two tests of it apart.
+static __forceinline unsigned Kind(tagSYMBOL *sym)
+{
+    unsigned kind = sym->field_34;
+    __assume(kind < 256);
+    return kind;
+}
+
 // Writes the debug symbols of one symbol, each section's in a subsection of its own.
 static __forceinline void EmitSymbol(void *context, tagSYMBOL *sym)
 {
     using namespace DebugInfoClasses;
-    unsigned kind = sym->field_34;
-    if ((kind == 1 && IsFlagged41(sym)) || kind == 3)
+    if ((Kind(sym) == 1 && IsFlagged41(sym)) || Kind(sym) == 3)
         return;
     tls_0.pool0.field_0 = 0;
     tls_0.pool0.next = 0;
@@ -606,20 +614,18 @@ static __forceinline void EmitSymbol(void *context, tagSYMBOL *sym)
             assert(g_10016688, 0x3c7);
         tagSYMBOL *section = DbgGetDebugSSectionForSymbol(sym, 0);
         V7DebugSSectionWriter *writer = (V7DebugSSectionWriter *)context;
-        if (section == writer->section) {
-            writer->AddSubsection(symbols);
-        } else {
+        if (section != writer->section) {
             if (writer->section) {
-                __identifier("?PadLastSubsection@V7DebugSSectionWriter@DebugInfoClasses@@AAEXXZ")(writer);
+                writer->PadLastSubsection();
                 writer->EmitSection();
             }
             writer->Reset(section);
-            writer->AddSubsection(symbols);
         }
+        writer->AddSubsection(symbols);
     }
 }
 
-// @ 0x1005e990 open 87% regalloc: the instructions agree but for registers and block order. The original keeps table in edi, sym in ebx and the thread block in esi, with next, context and visit on the stack; forcing those (prio table first, spill next) still spills the thread block
+// @ 0x1005e990 forced 0,1,3,6,8,9,10,11,12,13,19,20,39,43,45,46,47,50,51,14,15,16,17,18,21,23,24,25,26,33,36,40,41,42,44,22~,4,5,2,7,27,28,32,29,30,31/34,35,37,38,48,49; prio _table$1 first; reg _table$1 edi; prio _context$GSCopy$1 last; reg _state$1 eax; reg _result$1#1 eax; reg _result$1#2 eax; reg t691 ecx; spill _result$1#3; conv @DbgGetDebugSSectionForSymbol@8 dead=1
 void __fastcall walk_syms_with_context(int all, void *context, Visitor visit)
 {
     int global;
