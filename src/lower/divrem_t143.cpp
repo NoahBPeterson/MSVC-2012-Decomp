@@ -129,9 +129,11 @@ static __forceinline bool HasOneBit(__int64 value)
 static __forceinline __int64 ValueOf(Tuple *t) { __int64 value = t->value; _ReadWriteBarrier(); return value; }
 
 static __forceinline unsigned BaseOf(Tuple *t) { __assume(t != 0); return t->type.BaseType(); }
+static __forceinline bool IsByTwo(Tuple *src) { return IsIntConst(Divisor(src)) && our_abs64(Read_value(Divisor(src))) == 2; }
 // The type is read twice on purpose: with one read c2 knows in the second test that the first one failed there, and
-// the original does not.
-// @ 0x1014d4a0 open 76% regalloc: the original keeps the constant 0 in ebx (in eax for the remainder) for its compares and so has src in edi, and keeps the calls of our_abs64 in the two signed cases apart, which a guessed profile (counts entry=1000 fill; speed off) mostly gives; unspill k0 finds no such constant here
+// the original does not. The remainder case is one returned expression, and the division case returns 0 itself: that is
+// what makes c2 keep a zero in a register for the compares.
+// @ 0x1014d4a0 open 92% regalloc: the zero is in ebx and eax as in the original; left are src in edi, the registers of the one-bit test (the original copies the value to edi and ecx before the first call) and the profile's block order
 int __fastcall LoSpecialDivRem(Tuple *t)
 {
     switch (t->opcode) {
@@ -149,15 +151,11 @@ int __fastcall LoSpecialDivRem(Tuple *t)
                 our_abs64(Read_value(Divisor(src))) == 2)
                 return 1;
         }
-        break;
+        return 0;
     }
     case 0x535:
-        if ((tls_block.state.field_dd08 || tls_block.state.field_1073c != 2) && t->type.IsBase(TyInt)) {
-            Tuple *src = t->src;
-            if (IsIntConst(Divisor(src)) && our_abs64(Read_value(Divisor(src))) == 2)
-                return 1;
-        }
-        break;
+        return (tls_block.state.field_dd08 || tls_block.state.field_1073c != 2) && t->type.IsBase(TyInt) &&
+               IsByTwo(t->src);
     }
     return 0;
 }
