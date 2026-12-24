@@ -136,7 +136,7 @@ Tuple *CgiInP(Tuple *instr, Tuple **args)
 }
 
 // wrmsr takes the value in two halves.
-// @ 0x10250090 open 82% regalloc: with frame align on and arguments 5 to 7 of MakeMultiSrc dead (conv), the original keeps the address of InsertBefore in esi and args only on the stack
+// @ 0x10250090 forced frame align on; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; reg s456 esi; reg t356 ecx; reg t306 edx; reg s459 ecx; reg t297 ecx; reg s454 edx
 Tuple *CgiWriteMSR(Tuple *instr, Tuple **args)
 {
     Tuple *low = LoMakeTmpVarReg(g_103fa5e8);

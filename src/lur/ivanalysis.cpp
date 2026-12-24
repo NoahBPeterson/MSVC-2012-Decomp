@@ -107,33 +107,34 @@ unsigned char SbvTestBit(tagBV *, unsigned long);
 Tuple *LurFindIvWidenInsertionPoint(tagBLOCK *);
 void LurSduMoveTreeBefore(Tuple *, Tuple *, tagBLOCK *);
 
-// @ 0x1004ad50 open 86% regalloc: saved key and dominance-chain cursors use different slots
+// @ 0x1004ad50 open 90% regalloc: the entry found and its definition swap ebx and edi, and the block is loaded into edi before the first dominance test instead of inside the walk (with both registers forced only that and two frame slots differ)
 Tuple *LurFindInIvHash(Tuple *t, tagBLOCK *block, int widen, SR_Action action)
 {
     unsigned key = (unsigned)t->field_14 >> 2;
-    IvEntry *entry = tls_0.bucket[key & 63];
-    while (entry && (entry->key != key || entry->action != action))
-        entry = entry->next;
-    if (!entry)
-        return 0;
-    Tuple *found = entry->value;
-    if (widen && found->prev) {
-        Tuple *def = found->prev;
-        tagBLOCK *at = (tagBLOCK *)def->field_2c;
-        if (SbvTestBit(tls_0.uses, (unsigned)def->dst->field_14 >> 2) &&
-            !FbvTestBit((tagBV *)block->domBits, at->number)) {
-            do {
-                at = ((DominanceInfo *)at)->parent;
-            } while (!FbvTestBit((tagBV *)block->domBits, at->number));
-            Tuple *header = Tuple::FindPrev(t->prev, KIND_BLOCK);
-            if (!FbvTestBit((tagBV *)block->domBits, ((tagBLOCK *)header->field_28)->number))
-                return 0;
-            Tuple *tree = found->prev;
-            Tuple *where = LurFindIvWidenInsertionPoint(at);
-            LurSduMoveTreeBefore(where->next, tree, at);
+    for (IvEntry *entry = tls_0.bucket[key & 63]; entry; entry = entry->next) {
+        if (key == entry->key && action == entry->action) {
+            Tuple *found = entry->value;
+            if (widen && found->prev) {
+                Tuple *def = found->prev;
+                tagBLOCK *at = (tagBLOCK *)def->field_2c;
+                if (SbvTestBit(tls_0.uses, (unsigned)def->dst->field_14 >> 2) &&
+                    !FbvTestBit((tagBV *)block->domBits, at->number)) {
+                    do {
+                        at = ((DominanceInfo *)at)->parent;
+                    } while (!FbvTestBit((tagBV *)block->domBits, at->number));
+                    Tuple *header = Tuple::FindPrev(t->prev, KIND_BLOCK);
+                    unsigned char inside = FbvTestBit((tagBV *)block->domBits,
+                                                      ((tagBLOCK *)header->field_28)->number);
+                    Tuple *tree = found->prev;
+                    if (!inside)
+                        return 0;
+                    LurSduMoveTreeBefore(LurFindIvWidenInsertionPoint(at)->next, tree, at);
+                }
+            }
+            return found;
         }
     }
-    return found;
+    return 0;
 }
 
 // The full-width comparison results reproduce the integer class test on both constants.
@@ -142,14 +143,23 @@ static __forceinline int IsInteger(TupleType type)
     return type.BaseType() == 1;
 }
 
-// @ 0x1008ac50 open 88% regalloc: the destination, result type and constant conversions are scheduled differently
+static __forceinline __int64 WideValue(const Tuple *t)
+{
+    return *(const __int64 *)&t->field_28;
+}
+
+// @ 0x1008ac50 forced 0,2,3,6,7,9,10,14,4,5,1,11,12,13,8; frame align pad; copyprop L7#24 off; copyprop L9#24 off
 Tuple *LurGenBinary(unsigned long opcode, Tuple *dst, Tuple *left, Tuple *right, Tuple *where)
 {
-    TupleType type = dst ? dst->type : right->type;
-    if (left->kind == 7 && IsInteger(type) != IsInteger(left->type))
-        left = Tuple::MakeIntConst(type, IntegerValue(left));
-    if (right->kind == 7 && IsInteger(type) != IsInteger(right->type))
-        right = Tuple::MakeIntConst(type, IntegerValue(right));
+    TupleType type;
+    if (dst)
+        type = dst->type;
+    else
+        type = right->type;
+    if (left->kind == 7 && IsInteger(left->type) != IsInteger(type))
+        left = Tuple::MakeIntConst(type, WideValue(left));
+    if (right->kind == 7 && IsInteger(right->type) != IsInteger(type))
+        right = Tuple::MakeIntConst(type, WideValue(right));
     if (!dst)
         return Tuple::MakeTmpBinary(opcode, type, left, right, Tuple::InsertBefore, where);
     Tuple *t = Tuple::MakeBinary(opcode, type, dst, left, right, Tuple::InsertBefore, where);

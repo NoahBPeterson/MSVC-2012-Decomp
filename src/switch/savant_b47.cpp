@@ -1,203 +1,129 @@
-// Functions from switch.obj, lowerw.obj and lur.obj.
-#include <string.h>
+// LurProcessIndirInterf, from lur.obj.
+#include "accessors.h"
 
-struct tagMOD;
-struct tagBLOCK;
-
-// A CORSIG: a byte length, then the signature data.
-struct tagCORSIG {
-    int length;
-    unsigned char data[1];
+class Tuple;
+struct tagLOOP;
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;             // 0x8
+    char field_9[0xf];
+    Tuple *definition;              // 0x18: the one instruction that sets it
 };
-
-// A symbol, as the functions here read it.
-struct tagSYMBOL {
-    char pad_0[0x20];
-    unsigned flags_20;         // 0x20
-    char pad_24[0x1b];
-    unsigned char flags_3f;    // 0x3f
+class TupleType {
+public:
+    unsigned short bits;            // bits 0..11: the size
+    unsigned short high;
+    __forceinline unsigned short Size() const { return bits & 0xfff; }
 };
-
 class Tuple {
 public:
-    void *vtable;              // 0x00
-    Tuple *next;               // 0x04
-    int opcode;                // 0x08
-    unsigned char kind;        // 0x0c
-    unsigned char flags;       // 0x0d
-    unsigned char field_e;     // 0x0e
-    unsigned char condition;   // 0x0f
+    void *vtable;
+    Tuple *next;
+    int opcode;                     // 0x8
+    unsigned char kind;             // 0xc
+    unsigned char flags;            // 0xd
+    unsigned char field_e;
+    unsigned char condition;
+    TupleType type;                 // 0x10
+    int field_14;
+    Tuple *prev;                    // 0x18
+    int field_1c;
+    int field_20;
+    tagSYM *sym;                    // 0x24
     union {
-        int field_10;          // 0x10
+        __int64 value;              // 0x28: of a constant
         struct {
-            unsigned short typeBits;
-            unsigned short field_12;
+            unsigned pas;           // 0x28: of a memory operand
+            tagLOOP *loop;          // 0x2c: of an instruction
         };
     };
-    int field_14;              // 0x14
-    Tuple *prev;               // 0x18
-    int field_1c;              // 0x1c
-    int field_20;              // 0x20
-    int field_24;              // 0x24
-    int field_28;              // 0x28
-    int field_2c;              // 0x2c
-    Tuple *src;                // 0x30
-    Tuple *dst;                // 0x34
-    int field_38;              // 0x38
-    int field_3c;              // 0x3c
-    int field_40;              // 0x40
-    int field_44;              // 0x44
-    unsigned short field_48;   // 0x48
-    unsigned short field_4a;   // 0x4a
-    int field_4c;              // 0x4c
-    int field_50;              // 0x50
-    int field_54;              // 0x54
-
-    static Tuple *__fastcall FindNextInstr(Tuple *t);
-    static void __fastcall Remove(Tuple *t, int how);
-    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
+    static int CmpLeafs(Tuple *a, Tuple *b);
 };
 
-// A case node of a switch's case list.
-struct casenode_st {
-    casenode_st *next;         // 0x0
-    casenode_st *prev;         // 0x4
-    __int64 value;             // 0x8
-    int field_10;              // 0x10
-    int field_14;              // 0x14
-    Tuple *t;                  // 0x18
-};
+int LurHasUnknownLeaf(Tuple *t, tagLOOP *loop);
+Tuple *DisamCalcBinary(Tuple *a, Tuple *b, unsigned long op, tagLOOP *loop);
+Tuple *DisamLinearizedLevelZero(Tuple *t, unsigned mask);
+unsigned ItfGetRealIndex(unsigned pas);
+unsigned ItfNewPAS(unsigned pas, long delta, unsigned size);
+unsigned ItfNewValuePas(unsigned pas);
+void ItfUpdatePasIndex(Tuple *t, unsigned pas);
 
-// A symbol of a label tuple, as the switch code reads it.
-struct tagSYM {
-    int field_0;
-    int field_4;
-};
-
-extern __declspec(thread) int tls_index;            // 0x10304a04
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) int tls_1073c;
-extern int FWvmSafe;                                // 0x103f99a4
-
-char *__fastcall getmem(unsigned pool, unsigned size);                       // 0x10128440
-tagCORSIG *__fastcall WvmGetTypeSigSrc(Tuple *t);                            // 0x100f1a50
-tagCORSIG *__fastcall WvmGetTypeSigSymSrc(Tuple *t);                         // 0x101b4350
-tagCORSIG *__fastcall WvmGetTypeSigCallSrc(Tuple *t);                        // 0x101b0e40
-tagCORSIG *__fastcall WvmGetTypeSigIntrinsic(Tuple *t, int flag);            // 0x101b4550
-unsigned char *__fastcall WvmCorsigSkipCMod(tagCORSIG *sig);                 // 0x101b0f00
-tagCORSIG *__fastcall ModGetCorSig(tagSYMBOL *sym, int flag);                // 0x100efbc0
-tagCORSIG *__fastcall WvmGetAddrOfSig(tagCORSIG *sig, int flag);             // 0x101f2f60
-tagCORSIG *__fastcall IMetaGetTypeSigFromToken(tagMOD *mod, unsigned token, int a, int b); // 0x1013e740
-
-// What an operand's field_24 points at: a symbol whose definition tuple is at 0x18.
-struct OperandSym {
-    char pad_0[8];
-    unsigned char field_8;     // 0x8
-    char pad_9[0xf];
-    Tuple *definition;         // 0x18
-};
-
-// What an operand's field_24 points at for a function symbol.
-struct FuncSym {
-    char pad_0[4];
-    tagSYMBOL *symbol;         // 0x4
-    tagSYMBOL *field_8;        // 0x8
-    tagSYMBOL *field_c;        // 0xc
-};
-
-struct tagLOOP;
-
-int __fastcall LurHasUnknownLeaf(Tuple *t, tagLOOP *loop);                             // 0x1008a4f0
-Tuple *__fastcall DisamCalcBinary(Tuple *a, Tuple *b, unsigned long c, tagLOOP *loop);  // 0x1008b100
-Tuple *__fastcall DisamLinearizedLevelZero(Tuple *t, unsigned mask);                    // 0x101b1860
-unsigned __fastcall ItfGetRealIndex(unsigned pas);                                      // 0x10050e60
-unsigned __fastcall ItfNewPAS(unsigned pas, long delta, unsigned index);   // 0x101724a0
-unsigned __fastcall ItfNewValuePas(unsigned pas);                                       // 0x10172510
-void __fastcall ItfUpdatePasIndex(Tuple *t, unsigned pas);                              // 0x10172440
-
-static __forceinline unsigned LurKindMask(Tuple *leaf)
+// The bit of the tuple's kind, if it is one of Kinds (a mask), otherwise 0.
+template<int Kinds> static __forceinline int KindIn(Tuple *t)
 {
-    __assume(leaf != 0);
-    return 1u << leaf->kind;
+    __assume(t != 0);
+    unsigned char kind = t->kind;
+    int mask = (1 << kind) & Kinds;
+    __assume(mask <= Kinds);
+    return mask;
 }
+static __forceinline int IsVariable(Tuple *t) { return KindIn<6>(t); }
+static __forceinline int IsConstant(Tuple *t) { return KindIn<0x180>(t); }
+static __forceinline int IsLeaf(Tuple *t) { return KindIn<0xffe>(t); }
 
-// @ 0x1008a6f0 open 85% frame: the build keeps one spill slot instead of three and inlines both previous-instruction tests into the hot walk
-void __fastcall LurProcessIndirInterf(unsigned a1, Tuple *a2, Tuple *a3, Tuple *a4, Tuple *a5,
-                                      tagLOOP *a6)
+// The original reads these fields again for each use.
+CHECKED_READ(definition)
+CHECKED_READ(src)
+CHECKED_READ(value)
+
+// Makes the set of locations that a memory operand of a loop may touch more exact: `other` is a second memory operand,
+// and when the distance between the two addresses is a constant, the set is narrowed by it. An address that is a plain
+// variable is followed through the copy in front of the instruction (`user`, `otherUser`) that sets it.
+// @ 0x1008a6f0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,49,50,51,21,22,23,20,24,25,52,53,54,13,14,15,16,17,18,19~,26,27,28,29,30,31,32/33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48; speed off; conv ?DisamLinearizedLevelZero@@YIPAVTuple@@PAV1@I@Z dead=0,1; conv ?DisamCalcBinary@@YIPAVTuple@@PAV1@0KPAUtagLOOP@@@Z dead=2; prio _memory$1 first; counts entry=81 fill L4#1=1/81 L4#2=81/1 L19#1=1/81 L19#2=81/1 L20#2=1/0 L33#1=81/1 L38#1=0/81 L38#2=0/81 L44#1=1/81 L44#2=81/1 L46#1=1/81 L46#2=81/0 L48#1=81/0 L50#1=6/0 L52#1=1/81 L52#2=1/81; frame align pad
+void LurProcessIndirInterf(unsigned, Tuple *memory, Tuple *other, Tuple *user, Tuple *otherUser, tagLOOP *loop)
 {
-    Tuple *t2 = a3->src;
-    Tuple *t1 = a2->src;
-    Tuple *saved = a4;
-    Tuple *r;
-
-    (void)a1;
-    if (!((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)) {
-        if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->field_8 == 3 &&
-            !((OperandSym *)t1->field_24)->definition) {
-            if ((LurKindMask(t2) & 6) != 0 && ((OperandSym *)t2->field_24)->field_8 == 3 &&
-                !((OperandSym *)t2->field_24)->definition && t1->field_24 == t2->field_24)
+    Tuple *b = other->src;
+    Tuple *a = memory->src;
+    if (!(IsVariable(a) && Read_definition(a->sym))) {
+        if (IsVariable(a) && a->sym->kind == 3 && !Read_definition(a->sym)) {
+            if (IsVariable(b) && b->sym->kind == 3 && !Read_definition(b->sym) &&
+                a->sym == b->sym)
                 return;
-            Tuple *y = saved->prev;
-            saved = y;
-            if (!(y->flags & 1) || y->opcode != 0x510 ||
-                !((LurKindMask(y->src) & 6) != 0 && ((OperandSym *)y->src->field_24)->definition) ||
-                Tuple::CmpLeafs(t1, y->dst) != 0) {
-                a2->field_28 = ItfGetRealIndex((unsigned)a2->field_28);
+            Tuple *copy = user->prev;
+            if (!(copy->flags & 1) || copy->opcode != 0x510 ||
+                !(IsVariable(Read_src(copy)) && Read_definition(Read_src(copy)->sym)) ||
+                Tuple::CmpLeafs(a, copy->dst) != 0) {
+                memory->pas = ItfGetRealIndex(memory->pas);
                 return;
             }
-            t1 = y->src;
+            a = Read_src(copy);
         }
     }
-    if (!((LurKindMask(t2) & 6) != 0 && ((OperandSym *)t2->field_24)->definition)) {
-        if ((LurKindMask(t2) & 6) != 0 && ((OperandSym *)t2->field_24)->field_8 == 3 &&
-            !((OperandSym *)t2->field_24)->definition) {
-            Tuple *y = (Tuple *)a5;
-            y = y->prev;
-            saved = y;
-            if (!(y->flags & 1) || y->opcode != 0x510 ||
-                !((LurKindMask(y->src) & 6) != 0 && ((OperandSym *)y->src->field_24)->definition) ||
-                Tuple::CmpLeafs(t2, y->dst) != 0) {
-                a2->field_28 = ItfGetRealIndex((unsigned)a2->field_28);
+    if (!(IsVariable(b) && Read_definition(b->sym))) {
+        if (IsVariable(b) && b->sym->kind == 3 && !Read_definition(b->sym)) {
+            Tuple *copy = otherUser->prev;
+            if (!(copy->flags & 1) || copy->opcode != 0x510 ||
+                !(IsVariable(Read_src(copy)) && Read_definition(Read_src(copy)->sym)) ||
+                Tuple::CmpLeafs(b, copy->dst) != 0) {
+                memory->pas = ItfGetRealIndex(memory->pas);
                 return;
             }
-            t2 = y->src;
+            b = Read_src(copy);
         }
-        if (t2->kind == 2 && t1->kind == 2 && t2->field_24 == t1->field_24)
+        if (b->kind == 2 && a->kind == 2 && b->sym == a->sym)
             return;
     }
-    if (LurHasUnknownLeaf(t2, a6)) {
-        a2->field_28 = ItfGetRealIndex((unsigned)a2->field_28);
+    if (LurHasUnknownLeaf(b, loop)) {
+        memory->pas = ItfGetRealIndex(memory->pas);
         return;
     }
-    if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition) {
-        Tuple *d = ((OperandSym *)t1->field_24)->definition;
-        saved = (Tuple *)d->field_2c;
-        d->field_2c = 0;
-    } else {
-        saved = (Tuple *)a6;
-    }
-    r = DisamCalcBinary(t1, t2, 0x52d, a6);
-    if (r->opcode != 0x510 || !(LurKindMask(r->src) & 0x180))
-        r = DisamLinearizedLevelZero(r, 0);
-    if (r != 0 && (LurKindMask(r) & 0xffe) != 0 && (LurKindMask(r) & 0x180) != 0) {
-        a2->field_28 = ItfNewPAS((unsigned)a2->field_28, r->field_28, a2->typeBits & 0xfff);
-        if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)
-            ((OperandSym *)t1->field_24)->definition->field_2c = (int)saved;
-        return;
-    }
-    if (r && (LurKindMask(r->src) & 0x180) != 0 && (r->src->field_28 | r->src->field_2c) != 0) {
-        a2->field_28 = ItfNewPAS((unsigned)a2->field_28, r->src->field_28, a2->typeBits & 0xfff);
-        if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)
-            ((OperandSym *)t1->field_24)->definition->field_2c = (int)saved;
-        return;
-    }
-    if (r && (LurKindMask(r->src) & 0x180) != 0 && (r->src->field_28 | r->src->field_2c) == 0) {
-        if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)
-            ((OperandSym *)t1->field_24)->definition->field_2c = (int)saved;
-        return;
-    }
-    ItfUpdatePasIndex(a2, ItfNewValuePas((unsigned)a2->field_28));
-    if ((LurKindMask(t1) & 6) != 0 && ((OperandSym *)t1->field_24)->definition)
-        ((OperandSym *)t1->field_24)->definition->field_2c = (int)saved;
+    tagLOOP *saved;
+    if (IsVariable(a) && Read_definition(a->sym)) {
+        saved = Read_definition(a->sym)->loop;
+        Read_definition(a->sym)->loop = 0;
+    } else
+        saved = loop;
+    Tuple *distance = DisamCalcBinary(a, b, 0x52d, loop);
+    if (distance->opcode != 0x510 || !IsConstant(distance->src))
+        distance = DisamLinearizedLevelZero(distance, 0);
+    if (distance && IsLeaf(distance) && IsConstant(distance))
+        memory->pas = ItfNewPAS(memory->pas, (long)Read_value(distance), memory->type.Size());
+    else if (distance && IsConstant(distance->src) && distance->src->value != 0)
+        memory->pas = ItfNewPAS(memory->pas, (long)Read_value(distance->src), memory->type.Size());
+    else if (!(distance && IsConstant(distance->src) && distance->src->value == 0))
+        ItfUpdatePasIndex(memory, ItfNewValuePas(memory->pas));
+    if (IsVariable(a) && Read_definition(a->sym))
+        Read_definition(a->sym)->loop = saved;
 }

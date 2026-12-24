@@ -6,10 +6,15 @@ struct INTERVAL_LIST {
     INTERVAL_LIST *next;
 };
 
+// Keeps the read of the cost in the profile path apart from the one in the comparison.
+static __forceinline __int64 Cost(INTERVAL_LIST *item) { __assume(item != 0); return item->cost; }
+
 class btopt {
     char field_0[8];
     __int64 maximum, minimum;
-    char field_18[0x6c - 0x18];
+    char field_18[0x5c - 0x18];
+    int isUnsigned;
+    int field_60[3];
     INTERVAL_LIST *intervals[(0x1ae0 - 0x6c) / 4];
     unsigned long count;
     int group[2];
@@ -21,21 +26,21 @@ class btopt {
     int lesseq(__int64, __int64);
     INTERVAL_LIST *addNewInterval(__int64, __int64, __int64, INTERVAL_LIST *);
     // Profile weights add. Without a profile the largest cost wins.
-    __forceinline __int64 mergeCost(__int64 cost, __int64 other) const
+    __forceinline __int64 mergeCost(__int64 cost, INTERVAL_LIST *item) const
     {
         if (hasProfile)
-            return (unsigned __int64)cost + other;
-        return cost < other ? other : cost;
+            return (unsigned __int64)cost + Cost(item);
+        return cost < item->cost ? item->cost : cost;
     }
 
     void BtAddInterval(int, __int64, __int64, __int64);
 };
 
-// @ 0x10042f90 open 94% frame: 0x24 local bytes versus 0x28 in the original. The register saves come later and the two cold cost paths are still inline.
+// @ 0x10042f90 open 96% regalloc: `frame align pad` saves the registers at the entry as the original does; left: the original pushes start and end from eax and keeps each half in a slot of its own (0x28 bytes, ours 0x20: end shares the parameter), and loads low and last->high.lo again after the call of less. With `// build: ltcg` and the bodies of less and lesseq here c2 can do that (`ncollog` says recalc 1) and the frame is 0x28 with the pad, but the figure is 94%; forcing eax or a spill on start and end did not give the entry
 void btopt::BtAddInterval(int side, __int64 low, __int64 high, __int64 cost)
 {
     __int64 start = low, end = high;
-    if (less(high, low))
+    if (less(end, start))
         return;
     int extended = 0;
     if (cost < 0)
@@ -62,23 +67,27 @@ void btopt::BtAddInterval(int side, __int64 low, __int64 high, __int64 cost)
         previous[side] = prev->next;
         return;
     }
-    if (less(cur->low, low))
-        start = cur->low;
+    __int64 curLow = cur->low;
+    if (less(curLow, low))
+        start = curLow;
 
     if (high != maximum) {
         INTERVAL_LIST *last = 0;
         while (cur && lesseq(cur->low, (unsigned __int64)high + 1)) {
             last = cur;
-            cost = mergeCost(cost, cur->cost);
+            cost = mergeCost(cost, cur);
             cur = cur->next;
         }
-        if (last && less(high, last->high)) {
-            extended = 1;
-            end = last->high;
+        if (last) {
+            __int64 lastHigh = last->high;
+            if (less(high, lastHigh)) {
+                extended = 1;
+                end = lastHigh;
+            }
         }
     } else {
         for (; cur; cur = cur->next) {
-            cost = mergeCost(cost, cur->cost);
+            cost = mergeCost(cost, cur);
         }
     }
     INTERVAL_LIST *item = addNewInterval(start, end, cost, cur);

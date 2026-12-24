@@ -49,7 +49,7 @@ Tuple *CgiBinaryInstr(Tuple *instr, Tuple **args, unsigned long opcode)
     return t;
 }
 
-// @ 0x10249690 open 96% regalloc: the same instructions and size; the original loads the spilled temporary for the data into esi after the call of LoMOVorLEA, ours (volatile) before it, which moves the registers of the type copy. With a plain local it stays in esi over the call (94%, all else equal): about 20 shapes of the helper and forced registers, spills and priorities of second, first, instr and the temporaries never split it there. 15 more since: a helper that calls LoMOVorLEA and then reloads gives the load after the call, but reads dst too early
+// @ 0x10249690 open 96% regalloc: the same instructions and size; the original loads the spilled temporary for the data into esi after the call of LoMOVorLEA, ours (volatile) before it, which moves the registers of the type copy. With a plain local it stays in esi over the call (94%, all else equal): about 20 shapes of the helper and forced registers, spills and priorities of second, first, instr and the temporaries never split it there. 15 more since: a helper that calls LoMOVorLEA and then reloads gives the load after the call, but reads dst too early. About 50 more: the temporary as a reference, struct, union, array or the reused crc variable, args and instr as restrict pointers, ltcg, each copyprop, cse and other flow site off one by one: with a plain `second` set in both branches all agrees but this one spill (the store after LoMakeTmpVarReg and the load after LoMOVorLEA)
 Tuple *CgiCRC32(Tuple *instr, Tuple **args)
 {
     Tuple *data = args[1];
