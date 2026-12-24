@@ -63,3 +63,10 @@ bgi/initializers_b90.cpp  sub_10256f60  10256f60
 bgi/initializers_b90.cpp  sub_10256f70  10256f70
 bgi/initializers_b90.cpp  sub_10256f80  10256f80
 bgi/initializers_b90.cpp  sub_10256fa0  10256fa0
+bgi/initializers_b91.cpp  sub_10256fb0  10256fb0  /O2
+bgi/initializers_b91.cpp  sub_10256fc0  10256fc0  /O2
+bgi/initializers_b91.cpp  sub_10256fd0  10256fd0  /O2
+bgi/initializers_b91.cpp  sub_10256fe0  10256fe0  /O2
+bgi/initializers_b91.cpp  sub_10256ff0  10256ff0  /O2
+bgi/initializers_b91.cpp  sub_10257000  10257000  /O2
+bgi/initializers_b91.cpp  sub_10257020  10257020  /O2

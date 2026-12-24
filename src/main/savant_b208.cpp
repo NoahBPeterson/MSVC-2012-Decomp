@@ -6,6 +6,7 @@
 // LtcgProcessSection (ltcg.obj): the ".cil$" sections of a CLR object, handed to the module state.
 
 #include <string.h>
+#include <malloc.h>
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -346,15 +347,34 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
 // ---- LtcgProcessSection ----
 char *getmem(unsigned pool, unsigned size);
 unsigned short *pwcsdup(const unsigned short *text, int pool);
-void zswread(tagILMAP *map, unsigned short *out, int capacity);
 tagILMAP *ModGetILMap(tagILMAP *, tagFILEMAPLIST *, tagOBJMAPLIST *, int);
 void read_gloil_header(tagILMAP *);
 void MscProcessSwitches();
 void ModSetModuleFlags(tagMOD *);
 void LtcgBuildSegments();
+extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(
+    unsigned, unsigned long, const char *, int, unsigned short *, int);
 extern const unsigned short g_10028758[];
 
-// @ 0x100ff2b0 open 83% other: the original keeps data + 1 in ecx for the last three bytes of the count without storing it in the stream first; this build stores it, or folds it into [esi+1..3] when it is a local. All else matches with speed off; counts entry=1000 bi@65.0=0:0:0 fill (the loop test stays at the top); layout 0,3,7,26,27,28,17,18,19,20,4,10,11,12,16,1,2,29,21,22,23,24,25,8,9,5,13,14,15/6
+// The callee (see src/ioin/wide_string.cpp): the compiler sees that it does not keep the address of the map.
+__declspec(noinline) void zswread(tagILMAP *map, unsigned short *out, int capacity)
+{
+    int bytes = 3 * capacity;
+    char *p = (char *)_alloca(bytes);
+    char *text = p;
+    char *limit = p + bytes;
+    char ch;
+    do {
+        ch = *map->cur++;
+        *p = ch;
+        if (p > limit)
+            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\ioin.c", 0x13c);
+        ++p;
+    } while (ch);
+    MultiByteToWideChar(65001, 0, text, -1, out, capacity);
+}
+
+// @ 0x100ff2b0 forced 0,3,7,15,16,17,21,22,23,24,4,10,11,12,20,1,2,18,25,26,27,28,29,8,9,5,13,14,19/6; speed off; counts entry=1000 fill v@2=1:10,2:10,4:10,6:10,7:10 bi@65.0=0:0:0; order 2 7 < 6
 void LtcgProcessSection(char *name, unsigned char *data, unsigned size)
 {
     if (strncmp(".cil$", name, 5) != 0) {

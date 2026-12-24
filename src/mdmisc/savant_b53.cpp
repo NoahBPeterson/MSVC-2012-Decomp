@@ -349,7 +349,7 @@ struct MdmArgNode {
     char field_8[8];
     MdmArgNode *field_10;            // +10: next in the chain
     char field_14[8];
-    int field_1c;                    // +1c
+    unsigned long *field_1c;         // +1c: saved register-argument info
     int field_20;                    // +20
     struct tagBV *field_24;          // +24
     tagSYM *field_28;                // +28
@@ -374,23 +374,26 @@ struct MdmTuple {
     int field_48;                    // +48
 };
 
-unsigned char _BitScanForward(unsigned long *index, unsigned long mask);
+extern "C" unsigned char _BitScanForward(unsigned long *index, unsigned long mask);
+#pragma intrinsic(_BitScanForward)
 
-// A 64-bit chunk of a bit vector: its first bit's number and two words.
-struct MdmBvChunk {
-    unsigned index;                  // +00
-    unsigned lo;                     // +04
-    unsigned hi;                     // +08
-    MdmBvChunk *next;                // +0c
+typedef unsigned __int64 BitWord;
+
+// A set of numbers: a list of nodes with 64 bits each.
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned firstBit;               // +00
+    BitWord bits;                    // +04
+    tagSBV *next;                    // +0c
 };
 struct tagSBVNEXTPOS {
-    MdmBvChunk *chunk;               // +00
-    unsigned lo;                     // +04
-    unsigned hi;                     // +08
+    tagSBV *node;                    // +00
+    BitWord remaining;               // +04: the bits not visited yet
 };
+#pragma pack(pop)
 
 extern const unsigned long RegAttrib[];
-extern const unsigned __int64 BIT_clear_masks[];
+extern const BitWord BIT_clear_masks[];
 
 unsigned long *__fastcall MdmRegArgInfoAlloc();
 void __fastcall MdmRegArgInfoSave(unsigned long *regs);
@@ -398,11 +401,51 @@ void __fastcall MdmRegArgInfoClear();
 void __fastcall MdmRegArgInfoRestore(unsigned long *regs);
 void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool b);
 void __fastcall RgnPropagateRegionsThruFlowGraph(tagFUNC *func);
-unsigned __fastcall SbvNextEx(struct tagBV *bv, tagSBVNEXTPOS *pos);
+// noalias: the call does not keep the address of the cursor, so the walk can hold it in registers.
+__declspec(noalias) unsigned long __fastcall SbvNextEx(struct tagBV *bv, tagSBVNEXTPOS *pos);
 tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *sym, int n);
 
+// SbvNextEx(0, pos), inlined: the next member of the set, or ~0.
+static __forceinline unsigned long NextOf(tagSBVNEXTPOS *pos)
+{
+    if (!pos->remaining) {
+        if (!pos->node)
+            return ~0UL;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return ~0UL;
+        pos->remaining = pos->node->bits;
+    }
+    unsigned long low = (unsigned long)pos->remaining;
+    unsigned long word, base;
+    if (low) {
+        base = 0;
+        word = low;
+    } else {
+        base = low + 32;             // low is 0
+        word = (unsigned long)(pos->remaining >> 32);
+    }
+    unsigned long bit, next;
+    if (_BitScanForward(&bit, word)) {
+        bit += base;
+        next = pos->node->firstBit + bit;
+        pos->remaining &= BIT_clear_masks[next & 63];
+    } else {
+        next = ~0UL;
+    }
+    return next;
+}
+
+static __forceinline tagSYM *SymAt(unsigned offset)
+{
+    tagSYM *s = (tagSYM *)(tls_0.regSyms + offset);
+    __assume(s != 0);
+    return s;
+}
+static __forceinline tagSYM *RegSym(unsigned reg) { return (tagSYM *)(tls_0.regSyms + reg * 0x64); }
+
 // Recompute the argument size and which registers the arguments use.
-// @ 0x1006cb90 open 78% layout: profiled loop rotation and block placement; the frame is 0xc larger; the original was built for speed
+// @ 0x1006cb90 forced 0,1,2,3,4,5,6,7,8,9,16,17,18,19,20,21,22,23,24,25,26,27,28,36,30,31,38,12,13,43,14,15,29,55,56,57,58,59,63,69,65,66,67,68,64,60,61,75,32,33,34,10,35,11,62,37,71,40,41,42,48,49,50,53,54,72,73,74,44,52,45,51,46,47,70/76,77,78,79,39,80,81; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; shrinkwrap off; reg _leaf$1 esi; prio _cur$1 last; reg s899 ecx; counts entry=1000 fill L21#1=30/10 L24#1=1000/100 L26#1=30/0 L32#1=3/1000 L38#1=30/3 L39#1=300/100 L52#1=100/1 L60#2=0/1000 L60#3=10/30 L64#2=300/1 L66#1=300/1 L66#2=30/1 L91#1=30/3 L96#1=1000/1 L69#1=1000/0 L83#1=1000/0 L68#1=1/10
 void __fastcall MdmRecalcArgSizeAndRegUsage(tagFUNC *func)
 {
     MdmArgNode *cur = (MdmArgNode *)func->field_2c;
@@ -426,36 +469,34 @@ void __fastcall MdmRecalcArgSizeAndRegUsage(tagFUNC *func)
     for (MdmTuple *t = (MdmTuple *)func->graph->first->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
-        unsigned op = t->opcode;
+        int op = t->opcode;
         if (op == 0x3eb)
             continue;
         if (op == 0x3ea) {
-            for (unsigned i = 0x3a98; i <= 0x3e1c; i += 0x64)
-                ((tagSYM *)(tls_113f4 + i))->used |= 0x10;
+            for (unsigned r = 150; r <= 159; r++)
+                SymAt(r * 0x64)->used |= 0x10;
             continue;
         }
         if (!(func->field_e4 & 0x80000)) {
-            MdmArgNode *l = t->args;
-            for (; l; l = l->field_10) {
-                int k = l->field_4;
+            for (leaf = t->args; leaf; leaf = leaf->field_10) {
+                int k = leaf->field_4;
                 if (k == 2 || k == 8 || k == 6 || k == 5 || k == 7)
                     break;
             }
-            leaf = l;
         }
         if (leaf != cur) {
             if (!cur->field_1c)
-                cur->field_1c = (int)MdmRegArgInfoAlloc();
-            MdmRegArgInfoSave((unsigned long *)cur->field_1c);
+                cur->field_1c = MdmRegArgInfoAlloc();
+            MdmRegArgInfoSave(cur->field_1c);
             if (leaf->field_1c)
-                MdmRegArgInfoRestore((unsigned long *)leaf->field_1c);
+                MdmRegArgInfoRestore(leaf->field_1c);
             else
                 MdmRegArgInfoClear();
             cur = leaf;
         }
 
         int pass = 0;
-        for (MdmTuple *l = t->src;;) {
+        for (MdmTuple *l = t->src;; l = l->next) {
             if (!l) {
                 if (pass++)
                     break;
@@ -463,83 +504,44 @@ void __fastcall MdmRecalcArgSizeAndRegUsage(tagFUNC *func)
                 if (!l)
                     break;
             }
-            if (l->kind == 1) {
-                tagSYM *s = (tagSYM *)l->reg;
-                if (s && s->field_8 == 1) {
-                    tagSYM *xmm = MscGetCorrespondingXMMRegister((tagSYM *)(tls_113f4 + s->field_20 * 0x64), 1);
-                    unsigned attr = RegAttrib[xmm->field_20];
-                    if (attr & 2)
-                        ;
-                    else if (attr & 1)
-                        ((tagSYM *)(tls_113f4 + xmm->field_20 * 0x64))->used |= 0x10;
+            unsigned char kind = l->kind;
+            tagSYM *s;
+            if (kind == 1 && (s = l->reg) != 0 && s->field_8 == 1) {
+                char *syms = tls_0.regSyms;
+                int xmm = MscGetCorrespondingXMMRegister((tagSYM *)(syms + s->field_20 * 0x64), 1)->field_20;
+                unsigned attr = RegAttrib[xmm];
+                if (!(attr & 2) && (attr & 1))
+                    ((tagSYM *)(syms + xmm * 0x64))->used |= 0x10;
+            } else if (l->kind == 0xa && t->opcode != 0x10e) {  // read again: the original tests this after a failed kind 1 too
+                tagSBVNEXTPOS pos;
+                for (unsigned long reg = SbvNextEx((struct tagBV *)l->sym, &pos); reg != ~0UL; reg = NextOf(&pos)) {
+                    if (RegAttrib[reg] & 1)
+                        SymAt(MscGetCorrespondingXMMRegister(RegSym(reg), 1)->field_20 * 0x64)->used |= 0x10;
                 }
-            } else if (l->kind == 0xa && t->opcode != 0x10e) {
-                    tagSBVNEXTPOS pos;
-                    unsigned bit = SbvNextEx((struct tagBV *)l->sym, &pos);
-                    if (bit != -1) {
-                        MdmBvChunk *chunk = pos.chunk;
-                        unsigned lo = pos.lo, hi = pos.hi;
-                        for (;;) {
-                            if (RegAttrib[bit] & 1) {
-                                tagSYM *xmm = MscGetCorrespondingXMMRegister(
-                                    (tagSYM *)(tls_113f4 + bit * 0x64), 1);
-                                ((tagSYM *)(tls_113f4 + xmm->field_20 * 0x64))->used |= 0x10;
-                                lo = pos.lo;
-                            }
-                            unsigned v = lo | hi;
-                            if (!v) {
-                                chunk = chunk->next;
-                                if (!chunk)
-                                    break;
-                                lo = chunk->lo;
-                                hi = chunk->hi;
-                            }
-                            unsigned base, x;
-                            if (lo) { base = 0; x = lo; }
-                            else { base = 0x20; x = hi; }
-                            unsigned long idx;
-                            if (_BitScanForward(&idx, x)) {
-                                unsigned reg = chunk->index + base + idx;
-                                unsigned m = reg & 0x3f;
-                                lo &= ((const unsigned *)BIT_clear_masks)[m * 2];
-                                hi &= ((const unsigned *)BIT_clear_masks)[m * 2 + 1];
-                                bit = reg;
-                            } else {
-                                bit = -1;
-                            }
-                            pos.lo = lo;
-                            pos.hi = hi;
-                            if (bit == -1)
-                                break;
-                        }
-                    }
-                }
-            l = l->next;
+            }
         }
 
         if (t->kind == 0xe) {
-            int n = t->field_48;
-            if (n <= 0x20)
-                n = 0x20;
-            if (n > func->field_a4)
-                func->field_a4 = n;
+            unsigned size = t->field_48;
+            if (size <= 0x20)
+                size = 0x20;
+            int most = size;
+            if (most <= func->field_a4)
+                most = func->field_a4;
+            func->field_a4 = most;
         } else if (t->opcode == 0x549) {
-            int n = func->field_a4;
-            if (n < 0x10)
-                n = 0x10;
-            if (n > func->field_a4)
-                func->field_a4 = n;
+            int most = func->field_a4;
+            if (most < 0x10)
+                most = 0x10;
+            func->field_a4 = most;
         }
     }
 
     if (!cur->field_1c)
-        cur->field_1c = (int)MdmRegArgInfoAlloc();
-    MdmRegArgInfoSave((unsigned long *)cur->field_1c);
-    unsigned long *r = (unsigned long *)func->field_2c->field_1c;
+        cur->field_1c = MdmRegArgInfoAlloc();
+    MdmRegArgInfoSave(cur->field_1c);
+    unsigned long *used = ((MdmArgNode *)func->field_2c)->field_1c;
     MdmRegArgInfoClear();
-    for (int i = 0; r[i]; i++)
-        ((tagSYM *)(tls_113f4 + r[i] * 0x64))->used |= 0x10;
+    for (int i = 0; used[i]; i++)
+        RegSym(used[i])->used |= 0x10;
 }
-
-
-

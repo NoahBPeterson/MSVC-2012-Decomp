@@ -9,8 +9,8 @@ struct tagSYM {
 class TupleType {
 public:
     unsigned bits;
-    TupleType(const TupleType &ty) : bits(ty.bits) {}
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline TupleType(const TupleType &ty) : bits(ty.bits) {}
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
 class Tuple {
@@ -47,7 +47,7 @@ static __forceinline int readsVolatile(Tuple *p)
         ((1u << p->kind & 0x60) && p->src && Tuple::HasVolatile(p->src));
 }
 
-// @ 0x10062270 open 83% layout: the original splits the selector and volatility changes into cold paths
+// @ 0x10062270 forced 0,6,2,3,8,19,20,25,10,21,12,4,5,26,27,28,14,15,30,31,22,23,24,11,16,29,32,33/7,1,17,18,9,13; frame align pad; speed off; counts entry=1000 fill; conv ?ReplaceSrcVolatile@Tuple@@SIPAV1@PAV1@0H0H@Z dead=4; reg t369 ecx; reg t360 ecx; reg s22 edx
 void __fastcall PpSsaTupReplaceSrc(Tuple *t, Tuple *old, Tuple *src)
 {
     SsaRemoveAllUses(t);
@@ -61,9 +61,11 @@ void __fastcall PpSsaTupReplaceSrc(Tuple *t, Tuple *old, Tuple *src)
     } else if (src->type.Size() != old->type.Size() && src->kind != 7) {
         src = Tuple::UseLeaf(src);
         src->operandFlags &= ~0x40u;
-        int offset = 0;
+        int offset;
         if (old->kind == 1 && old->reg && old->reg->kind == 1)
             offset = old->reg->bitOffset / 8;
+        else
+            offset = 0;
         SzoRetypeLeaf(src, old->type, offset);
     }
 

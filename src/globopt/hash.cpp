@@ -43,7 +43,7 @@ static __forceinline int LeafMask(Tuple *t)
     return mask;
 }
 
-// @ 0x100a6240 open 90% frame: the FindUse output slot is at -12 instead of -8 and the first loop is rotated
+// @ 0x100a6240 forced 0,1,2,12,13,21,22,27,3,4,5,6,7,14,15,16,26,17,18,20,9,10,11,23,24,25~,8,19; slot _mask$3390 -12; slot _use$3327 -8; speed off; counts entry=1000 L24#1=0/1 fill
 void GoptRebuildHashTable(tagFUNC *fn)
 {
     Tuple *t;

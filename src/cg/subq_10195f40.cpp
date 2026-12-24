@@ -11,7 +11,9 @@ struct tagSYMBOL {
     char field_24[0x10];
     unsigned char kind;
     char field_35[6];
-    unsigned attributes;
+    unsigned attributes_0 : 10;
+    unsigned dllImport : 1;
+    unsigned attributes_11 : 21;
     unsigned char probeFlags;
     char field_40[0x1c];
     union {
@@ -33,40 +35,83 @@ struct tagCGCALL {
     unsigned char resolved : 1;
 };
 
+struct tagCALLGRAPHNODE;
+struct CallEdge {
+    CallEdge *next;
+    char field_4[8];
+    tagCALLGRAPHNODE *callee;
+};
+
 struct tagCALLGRAPHNODE {
     tagCALLGRAPHNODE *next;
     tagSYMBOL *symbol;
-    char field_8[0xc];
+    int field_8;
+    CallEdge *calls;
+    int field_10;
     tagCGCALL *rawCalls;
     char field_18[0xe4];
     unsigned referenced : 1;
 };
 
 class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+// Read through its conversion, so the address of the global is taken and stores through pointers may change it.
+template<class T, class V> class AccessControlled {
+public:
+    T value;
+    operator T() const { return value; }
+};
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> UserProbe_Flag;
-// In the standalone LTCG link this state begins at +0x60.
+// In the standalone LTCG link this state begins at +0x50.
 struct ThreadState {
-    char field_60[0x1073c - 0x60];
+    char field_50[0x1073c - 0x50];
     int pogoFlag;
 };
-extern __declspec(thread) ThreadState tls_60;
-int CgPropagateReferenced(tagCALLGRAPHNODE *);
+extern __declspec(thread) ThreadState tls_50;
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 int InlCanInlineDllImport(tagSYMBOL *, int);
 char *und_name_aux(tagSYMBOL *, int, int);
 int __cdecl PogoPrint(int, const char *, ...);
 
-// @ 0x10195f40 open 76% layout: the probe check, import guard and profile diagnostic stay in the main body
+// As in propagatereferenced.cpp: the link sees that it leaves edx alone.
+__declspec(noinline) int CgPropagateReferenced(tagCALLGRAPHNODE *node)
+{
+    int changed = 0;
+    for (CallEdge *e = node->calls; e; e = e->next) {
+        tagCALLGRAPHNODE *callee = e->callee;
+        if (!callee->referenced) {
+            changed = 1;
+            callee->referenced = 1;
+            CgPropagateReferenced(callee);
+        }
+    }
+    return changed;
+}
+
+// Accessors with the assertion after the read, which keeps the read and the test apart.
+static __forceinline unsigned IsDllImport(tagSYMBOL *sym)
+{
+    unsigned import = sym->dllImport;
+    __assume(sym != 0);
+    return import;
+}
+
+static __forceinline unsigned ProbeFlags(tagSYMBOL *sym)
+{
+    unsigned flags = sym->probeFlags;
+    __assume(flags < 256);
+    return flags;
+}
+
+// @ 0x10195f40 forced 0,1,2,5,7,8,9,10,11,26,12,25,6,13,15,22,16,18,19,21,23,20,17,27/3,4,14,24; frame align pad
 void CgRemoveUnreachable()
 {
     int changed;
     do {
         changed = 0;
-        for (tagCALLGRAPHNODE *n = CGnodes.value; n; n = n->next) {
+        for (tagCALLGRAPHNODE *n = CGnodes; n; n = n->next) {
             tagSYMBOL *e = n->symbol;
-            if (UserProbe_Flag.value && (e->probeFlags & 8))
+            if (UserProbe_Flag && (ProbeFlags(e) & 8))
                 e->flags |= 0x2000;
             if (e->flags & 0x2000)
                 n->referenced = 1;
@@ -75,12 +120,12 @@ void CgRemoveUnreachable()
         }
     } while (changed);
 
-    for (tagCALLGRAPHNODE *n = CGnodes.value; n; n = n->next) {
+    for (tagCALLGRAPHNODE *n = CGnodes; n; n = n->next) {
         tagSYMBOL *e = n->symbol;
         if (n->referenced)
             continue;
 
-        if (!(e->attributes & 0x400) || InlCanInlineDllImport(e, 0)) {
+        if (!IsDllImport(e) || InlCanInlineDllImport(e, 0)) {
             for (tagCGCALL *c = n->rawCalls; c; c = c->next) {
                 if (!c->resolved) {
                     c->symbol = symlook(c->key, e->module);
@@ -92,7 +137,7 @@ void CgRemoveUnreachable()
             }
         }
         e->instantiationFlags &= ~0x20u;
-        if (tls_60.pogoFlag) {
+        if (tls_50.pogoFlag) {
             e->profileFlags |= 0x100;
             PogoPrint(0x86, "INF:\t%s not allowed to be inlined (globally unreferenced)\n",
                       und_name_aux(e, 0, 1));
