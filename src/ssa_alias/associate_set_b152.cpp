@@ -47,19 +47,33 @@ static __forceinline int EndOf(tagSYM *sym, int offset)
 {
     int end = offset + sym->size;
     int limit = sym->owner->size;
-    if (end >= limit)
-        end = limit;
-    return end;
+    __assume(sym != 0);
+    return end < limit ? end : limit;
 }
 
-static __forceinline int Covers(tagSYM *a, tagSYM *b)
+static __forceinline bool Covers(tagSYM *a, tagSYM *b)
 {
     int offset = a->offset;
     int other = b->offset;
+    __assume(a != 0 && b != 0);
     if (offset <= other && EndOf(a, offset) >= EndOf(b, other))
-        return 1;
+        return true;
     // A write of a 32-bit register clears the rest of the 64-bit one.
     return a->number <= 0x20 && a->number >= 0x11 && a->owner == b;
+}
+
+// The same two tests as the original has them for a value further down.
+static __forceinline bool CoversPart(tagSYM *a, tagSYM *b)
+{
+    int offset = a->offset;
+    if (offset <= b->offset && EndOf(a, offset) >= EndOf(b, b->offset))
+        return true;
+    return a->number >= 0x11 && a->number <= 0x20 && a->owner == b;
+}
+
+static __forceinline bool OverlapPart(tagSYM *a, tagSYM *b)
+{
+    return a == b || a->offset < b->size + b->offset && b->offset < a->size + a->offset;
 }
 
 // Whether a write of this register leaves nothing of the larger one it is a part of.
@@ -74,16 +88,22 @@ static __forceinline int WritesWhole(tagSYM *sym)
         return 1;
     if (base == 12 && (unsigned short)sym->size12 <= 16 || base == 13 && (unsigned short)sym->size12 <= 16
         || base == 14 && (unsigned short)sym->size12 <= 16)
-        return sym->size == 0x80;
+        if (sym->size == 0x80)
+            return 1;
     return 0;
 }
 
 static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
 {
-    return a == b || a->offset < b->offset + b->size && b->offset < a->offset + a->size;
+    if (a == b)
+        return true;
+    int size = b->size;
+    int offset = b->offset;
+    __assume(b != 0);
+    return a->offset < size + offset && offset < a->offset + a->size;
 }
 
-// @ 0x1005e060 open 86%
+// @ 0x1005e060 open 86% regalloc: the original keeps def in edi over the whole loop and leaf in memory (ebx before the loop), ours reloads def and keeps leaf in edi; its rare blocks also stand elsewhere. Forcing def, cur, leaf and under did not bring it to a match
 tagOPTRENAME *SsaOptMaintainAssociateSet(Tuple *leaf, Tuple *t, int hash, tagOPTRENAME *def, tagOPTRENAME *set,
                                          tagBLOCK *block)
 {
@@ -114,12 +134,12 @@ tagOPTRENAME *SsaOptMaintainAssociateSet(Tuple *leaf, Tuple *t, int hash, tagOPT
             break;
         } else {
             for (tagOPTRENAME *under = cur->covered; under; under = under->covered) {
-                other = SsaOptUnaliasedScalarSym(under->leaf);
-                if (Covers(other, sym)) {
+                tagSYM *part = SsaOptUnaliasedScalarSym(under->leaf);
+                if (CoversPart(part, sym)) {
                     def->covered = under;
                     break;
                 }
-                if (Overlap(sym, other)) {
+                if (OverlapPart(sym, part)) {
                     SsaOptInsertRho(leaf, t, set, block);
                     def->covered = SsaOptTos(hash, leaf);
                     set = 0;
