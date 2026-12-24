@@ -251,6 +251,14 @@ The check compares mangled names, so a callee declared with other types is a dif
     field a function reads, one at a time, then together), it brought 200 closer, 122 of them by 2 points or more.
   - `volatile` gives the reads too, but in `LgoEvaluateZero`'s hot blocks the profile has put the `<= 0x7f` test before
     the `>= 0x70` one, which a compiler may not do with volatile reads.
+  - A `volatile` read also costs stack: with one in the function, the locals whose address is taken no longer share
+    slots, the frame is larger than the original's, and `cjoin` on them is refused (`LiveOnDef`). So a note that says
+    this of a body with a volatile read has the source to change first. Measured in
+    `DD_HoistStructAccessesInAddressExpressions` (0x10160360): the frame is 16 bytes larger with one volatile read
+    than with `_ReadWriteBarrier()` at the start of both arms, which gives the same second load. In `OptBitfieldStores`
+    (0x10170680) the temporary whose address goes to a call shared its slot only when two volatile reads became plain
+    reads with `cse SITE off`. Both are proven with those sources. That the volatile read counts as a use of every
+    such local is a guess from this, not traced.
 * `mov al, [m] / test al, al` where ours has `cmp byte ptr [m], 0`, or a `movzx` of its own before a shift or a test: an
   `__assume` between the read and its use keeps c2 from folding them. In an accessor, `unsigned char mark = x->mark;
   __assume(x != 0); return mark;` (0x100ed270); on the value itself, `unsigned bits = byte; __assume(bits < 256);`
