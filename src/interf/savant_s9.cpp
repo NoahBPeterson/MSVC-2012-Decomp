@@ -1,6 +1,7 @@
 // build: /GS /Oi
 // interf.obj: aliasing of exception-handling scopes (register allocation).
 #include "tuple.h"
+#include "accessors.h"
 #include <string.h>
 
 struct tagSYMBOL {
@@ -270,17 +271,43 @@ static __forceinline void FormatNumber(long number, char *out, int capacity)
         ++out;
 }
 
-// @ 0x10055b00 open 90% regalloc: t is edi where the original has edx, len is esi where it has edi, and the profile's cold blocks stand in line
+CHECKED_READ(kind)
+CHECKED_READ(intrinNum)
+
+// Not 0 for the operand kinds 1 and 2. __assume keeps the whole mask in a register.
+static __forceinline unsigned IsRegKind(unsigned char kind)
+{
+    unsigned m = (1 << kind) & 6;
+    __assume(m <= 6);
+    return m;
+}
+
+// Not 0 for the base types 1 to 4.
+static __forceinline unsigned IsScalar(Tuple *t)
+{
+    return (1 << ((t->type.bits >> 12) & 0x1f)) & 0x1e;
+}
+
+// Appends the letter and the text to buf; false when they do not fit.
+static __forceinline int AppendText(char *buf, unsigned *len, char letter, const char *text)
+{
+    unsigned n = strlen(text);
+    if (*len + 1 + n >= 0x1ff)
+        return 0;
+    buf[(*len)++] = letter;
+    memcpy(buf + *len, text, n);
+    *len += n;
+    return 1;
+}
+
+// @ 0x10055b00 open 95% frame: with a measured profile, speed off and 9 register and priority lines nearly every instruction is there; the original lets second share its stack slot with the spilled s (frame 0x70, ours 0x74), stores the zeros of first and second with and [m], 0 and holds firstIsConst in esi for the two sums
 int __fastcall GetShapeAndOffset(Tuple *t, char *buf, unsigned *len, long *offset, int *shape)
 {
-    char text[32];
-    long firstShape;
-    long secondShape;
-    int isRegFirst;
-    int isRegSecond;
+    char text[50];
 
     // Kinds 1 and 2 (a register operand) get a shape of their own; the rest are handled below.
-    if (((1 << t->kind) & 6) != 0) {
+    unsigned isReg = IsRegKind(t->kind);
+    if (isReg) {
         tagSYM *sym = t->sym;
         Tuple *def = sym->field_18;
         if (!def) {
@@ -288,119 +315,97 @@ int __fastcall GetShapeAndOffset(Tuple *t, char *buf, unsigned *len, long *offse
                 return 0;
             ++*shape;
             FormatNumber(sym->field_38->field_4, text, 0x32);
-            unsigned n = strlen(text);
-            if (*len + 1 + n >= 0x1ff)
-                return 0;
-            buf[(*len)++] = 'S';
-            memcpy(buf + *len, text, n);
-            *len += n;
-            return 1;
+            return AppendText(buf, len, 'S', text);
         }
         switch (def->opcode) {
         case 0x514:
-            if (((1 << def->dst->type.BaseType()) & 0x1e) == 0)
+            if (!IsScalar(def->dst))
                 return 0;
-            if (((1 << def->src->type.BaseType()) & 0x1e) == 0)
+            if (!IsScalar(def->src))
                 return 0;
             if (((unsigned short)def->dst->type.bits & 0xfff) <
                 ((unsigned short)def->src->type.bits & 0xfff))
                 return 0;
             return GetShapeAndOffset(def->src, buf, len, offset, shape);
-        case 0x52d:
-            if (def->src->kind == 7)
+        case 0x553:
+            if (!MscCorObjectAccessIntrin(Read_intrinNum(def)))
                 return 0;
-            // falls into the general case
+            break;
+        case 0x52d:
+            if (Read_kind(def->src) == 7)
+                return 0;
+            break;
         case 0x52c:
         case 0x52e:
-        case 0x553: {
-            if (def->opcode == 0x553 && !MscCorObjectAccessIntrin(def->intrinNum))
-                return 0;
-            if (def->kind == 0x12) {
-                secondShape = (int)ItfManagedGetObjectFieldOffset(def);
-                if (secondShape == -1)
-                    return 0;
-                firstShape = 0;
-                if (!GetShapeAndOffset(def->src->sym->field_18->src, buf, len, &firstShape, shape))
-                    return 0;
-                *offset = secondShape + firstShape;
-                return 1;
-            }
-            Tuple *s = def->src;
-            firstShape = 0;
-            isRegFirst = s->kind == 7;
-            if (!GetShapeAndOffset(s, buf, len, &firstShape, shape))
-                return 0;
-            Tuple *n = s->next;
-            secondShape = 0;
-            isRegSecond = n->kind == 7;
-            if (!GetShapeAndOffset(n, buf, len, &secondShape, shape))
-                return 0;
-            if (def->opcode == 0x52c) {
-                *offset = firstShape + secondShape;
-                if ((isRegFirst | isRegSecond) != 0)
-                    return 1;
-                if (*len == 0x1ff)
-                    return 0;
-                buf[(*len)++] = '+';
-                return 1;
-            }
-            if (def->opcode == 0x52d) {
-                *offset = firstShape - secondShape;
-                if ((isRegFirst | isRegSecond) != 0)
-                    return 1;
-                if (*len == 0x1ff)
-                    return 0;
-                buf[(*len)++] = '-';
-                return 1;
-            }
-            if ((isRegFirst | isRegSecond) != 0) {
-                *offset = firstShape * secondShape;
-                if ((isRegFirst & isRegSecond) != 0) {
-                    if (*len == 0x1ff)
-                        return 0;
-                    buf[(*len)++] = '*';
-                    return 1;
-                }
-            } else if ((firstShape | secondShape) != 0) {
-                return 0;
-            }
-            our_ltoa(isRegFirst ? firstShape : secondShape, text, 0x32, 0);
-            unsigned m = strlen(text);
-            if (*len + 1 + m >= 0x1ff)
-                return 0;
-            buf[(*len)++] = 'C';
-            memcpy(buf + *len, text, m);
-            *len += m;
-            if (*len == 0x1ff)
-                return 0;
-            buf[(*len)++] = '*';
-            return 1;
-        }
+            break;
         default:
             return 0;
         }
-    } else {
-        if (t->kind == 7) {
-            *offset = t->field_28;
-            return 1;
-        }
-        if (t->kind == 3) {
-            int pas = (int)SSGetPASIndex(t->sym->field_c->fe);
-            our_ltoa(pas, text, 0x32, (int)t->sym);
-            unsigned n = strlen(text);
-            if (*len + 1 + n >= 0x1ff)
+        long first;
+        long second;
+        int firstIsConst;
+        int secondIsConst;
+        int opcode;
+        char sign;
+        if (def->kind == 0x12) {
+            second = ItfManagedGetObjectFieldOffset(def);
+            if (second == -1)
                 return 0;
-            buf[(*len)++] = 'A';
-            memcpy(buf + *len, text, n);
-            *len += n;
-            return 1;
+            firstIsConst = 0;
+            first = 0;
+            if (!GetShapeAndOffset(def->src->sym->field_18->src, buf, len, &first, shape))
+                return 0;
+            secondIsConst = 1;
+            opcode = 0x52c;
+        } else {
+            Tuple *s = def->src;
+            first = 0;
+            firstIsConst = Read_kind(s) == 7;
+            if (!GetShapeAndOffset(s, buf, len, &first, shape))
+                return 0;
+            s = s->next;
+            second = 0;
+            secondIsConst = Read_kind(s) == 7;
+            if (!GetShapeAndOffset(s, buf, len, &second, shape))
+                return 0;
+            opcode = def->opcode;
         }
-        return 0;
+        if (opcode == 0x52c) {
+            *offset = first + second;
+            if (firstIsConst | secondIsConst)
+                return 1;
+            sign = '+';
+        } else if (opcode == 0x52d) {
+            *offset = first - second;
+            if (firstIsConst | secondIsConst)
+                return 1;
+            sign = '-';
+        } else {
+            if (firstIsConst | secondIsConst) {
+                *offset = first * second;
+                if (!(firstIsConst & secondIsConst)) {
+                    long number = firstIsConst ? first : second;
+                    our_ltoa(number, text, 0x32, number);
+                    if (!AppendText(buf, len, 'C', text))
+                        return 0;
+                }
+            } else if (first | second) {
+                return 0;
+            }
+            sign = '*';
+        }
+        if (*len == 0x1ff)
+            return 0;
+        buf[(*len)++] = sign;
+        return 1;
     }
+    if (t->kind == 7) {
+        *offset = t->field_28;
+        return 1;
+    }
+    if (t->kind == 3) {
+        our_ltoa(SSGetPASIndex(t->sym->field_c->fe), text, 0x32, (int)t->sym);
+        return AppendText(buf, len, 'A', text);
+    }
+    return 0;
 }
-
-
-
-
-
-
