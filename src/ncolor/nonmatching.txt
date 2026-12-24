@@ -4,7 +4,6 @@
 100691f0  open  92% regalloc: kind still tested through ecx before saving ebx, and the null-region exit shares a different return
 10069e00  open  91% other: the compiler merges the flag tests into 0x22 and reloads the block map base. The fifth argument to NColUpdatePhysregAvail is unread.
 1006b660  open  89% frame: the original reserves 0x10 bytes and spills life; it keeps the tuple in edx and the destination in esi, the build the other way round
-1006b7b0  open  84% frame: padding moves the home and lock slots. The original shifts the register number before loading the overlap vector.
 100c6940  open  92% regalloc: /Ot keeps the requested size in ebx and homes both inputs, but saves ebx late and uses edi for the TLS block
 100c6a40  open  90% regalloc: the reload of end in the zone loop follows the first branch
 100c7120  open  85% frame: the original reserves a padding slot. With frame align pad the save of last in ebx and the split of the clamp tests still differ
