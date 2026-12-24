@@ -126,6 +126,8 @@ misc/ssrtree.cpp  ?SsrTreeCardinality@@YIKPAUtagSSRTREE@@@Z  101814d0  0,1,3,2; 
 misc/question_branch.cpp  ?MscQuestionRemoveBranch@@YIXAAUQuestionInfo@@@Z  10181760  0,2,3,4,5,6,7,8,1; prio info last; prio next first; prio stop first; reg stop ebx; reg next edi; reg end edi; speed off
 misc/subq_10187c20.cpp  ?default_lib@@YIPADXZ  10187c20  0,7,9,12,14,16,17,6,15,1,3,5,8,2,4,13,18,19,20/10,11
 misc/parameters.cpp  ?MscRestrictAlign@@YIEVTupleType@@E@Z  10188e60  0,1,8,9,2,3,4,5,6,7
+misc/subq_10189b30.cpp  ?MscProcessPragstat@@YIXPAUtagFUNC@@@Z  10189b30  0,3,4,6,8,10,13,15,16,18,21,24,26,27,19,20,25,1,2,5~,11,17/7,9,12,14,22,23
+misc/subq_1018d5f0.cpp  ?MscGetIntrinReturnType@@YI?AVTupleType@@H@Z  1018d5f0  0,2,3,4,5,6,14,7,8,9,10,11,13,15,16,1/12; codemotion L22 on
 misc/subq_1018e100.cpp  ?MscTypeIntrinArgs@@YIXPAVTuple@@@Z  1018e100  0,1,2,3,4,5,7,10,13,14,15,17,11,12/6,8,9,16; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; prio t330 last; order 3 2 < 3 < 4 < 5 < 6 < 7
 misc/mscgetintrinargtype.cpp  ?MscGetIntrinArgType@@YIPAVTupleType@@H@Z  1018e210  0,1,2,11,3,4,5,6,7,9,10/8
 misc/questionintrin.cpp  ?MscQuestionToIntrinsic@@YIHPAVTuple@@HPAPAV1@@Z  1018ece0  0,1,2,3,5,4; conv ?MscQuestionToAbs@@YIHPAVTuple@@HPAPAV1@@Z dead=1; reg t129 ecx
