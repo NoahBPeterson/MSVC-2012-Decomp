@@ -1,7 +1,6 @@
-// @ 0x10067b40 open 90% layout: profile-arranged blocks; our loops are rotated (bottom test) where the original tests at the top, TLS base reloaded instead of kept in ebx/edi, frame 0xc vs 8 (align pad adds nothing) 90%
+// @ 0x10067b40 forced 0,1,5,6,8,9,15,10,14,16,18,25,26/2,3,4,7,11,12,13,17,19,20,21,22,23,24; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; order 15 5 < 4
 // BpStoreHeuristic from bp.obj: the successor holding a store of a register to memory (and
-// not post-dominating) is unlikely. 2005 reference bp.c. TLS is reached the way the original
-// does: fs:[0x2c] -> tls_index slot -> block base (see src/globopt/symavail.cpp).
+// not post-dominating) is unlikely.
 #include "tuple.h"
 
 struct tagBLOCK {
