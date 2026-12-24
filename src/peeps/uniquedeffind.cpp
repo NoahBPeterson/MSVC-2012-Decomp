@@ -7,35 +7,36 @@ struct SymCounts {
     int field_44;
 };
 
-// @ 0x1019f7a0 open regalloc: the original reserves two stack words with push ecx/push ecx, keeps t and s in ecx/edx and the symbol count in edi across FindDef, and branches on the final comparison; the build reserves one word, reloads t, and uses a branchless sub/neg/sbb sequence (115 bytes vs 127)
+// The first kind test keeps the mask in eax. The later ones only test it.
+static inline unsigned LeafMask(Tuple *leaf)
+{
+    unsigned mask = (1u << leaf->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// @ 0x1019f7a0 forced 0,2,3,4,5,6,7,8,12,14,15,9,10,11,13,1
 Tuple *__fastcall PpFindUniqueDef(Tuple *t, Tuple *s)
 {
-    int one = 1;
-    if (!((one << s->kind) & 6))
+    unsigned one = 1;
+    if (!LeafMask(s))
         return 0;
     SymCounts *sym = (SymCounts *)s->sym;
     int n = sym->field_40;
     if ((unsigned)(n - 1) > (unsigned)one || n != sym->field_44)
         return 0;
-    Tuple *def = Tuple::FindDef(t, 0, 0);
+    Tuple *def = Tuple::FindDef(t, s, 0);
     if (!def)
         return 0;
-    if (n == one) {
-        Tuple *src = def->src;
-        if (!src)
-            return 0;
-        if (!((one << src->kind) & 6))
-            return 0;
-        if (src->sym != (tagSYM *)sym)
-            return 0;
+    if (n == 1)
         return def;
-    }
+
     Tuple *dst = t->dst;
-    if (!dst)
-        return 0;
-    if (!((one << dst->kind) & 6))
-        return 0;
-    if (dst->sym != (tagSYM *)sym)
-        return 0;
-    return def;
+    if (dst && ((one << dst->kind) & 6) && dst->sym == (tagSYM *)sym)
+        return def;
+    Tuple *src = def->src;
+    if (src && ((one << src->kind) & 6) && src->sym == (tagSYM *)sym)
+        return def;
+    return 0;
 }

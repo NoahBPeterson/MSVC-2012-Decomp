@@ -121,7 +121,7 @@ void __fastcall ForceNoAirlocks(tagSYM *sym)
     }
 }
 
-// @ 0x101b9fd0 forced copyprop L8#3 off; copyprop L10#1 off; reg _p ecx
+// @ 0x101b9fd0 forced copyprop L10#1 off
 tagSYM *__fastcall InsertByBenefit(tagSYM *list, tagSYM *sym)
 {
     int start;

@@ -1,6 +1,7 @@
 // GSReplaceVulnerableAppearances (gs.obj): rewrite parameter leaves of one tuple to their protected copies.
 // 2005 skeleton: MSVC-2005-Decomp/c2/misc.c, MscGSReplaceVulnerableAppearances (10b9bed0).
 
+#include "accessors.h"
 struct tagSYMBOL;
 struct tagFUNC;
 
@@ -9,6 +10,8 @@ public:
     unsigned bits;
     __forceinline TupleType() {}
     __forceinline TupleType(unsigned b) : bits(b) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}   // makes c2 build the arguments in place
+    int IsCompatibleWith(TupleType other) const;
 };
 
 class Tuple {
@@ -38,13 +41,15 @@ public:
     Tuple *dst;                                     // 0x34
     int field_38;
 
+    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
+    static void ChangeToAddress(Tuple *leaf);
     static Tuple *FindMemRef(Tuple *instr, Tuple *leaf, Tuple **out);
     static Tuple *ReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *newSrc);
     static Tuple *ReplaceDst(Tuple *t, Tuple *oldDst, Tuple *newDst);
 };
 
 struct tagSYM {
-    unsigned type;                                  // 0
+    TupleType type;                                 // 0
     tagSYMBOL *field_4;                              // 4
     unsigned char kind;                             // 0x8
     char pad_9[3];
@@ -67,18 +72,31 @@ struct SymEntry {
     tagSYM *backend;                                // 8
 };
 
+// The size bits of the type, computed in 16 bits.
+static __forceinline unsigned short SizeOf(Tuple *t)
+{
+    unsigned short size = (unsigned short)t->type.bits & 0xfff;
+    return size;
+}
+
+// The assertion after the read keeps the value in a register of its own.
+static __forceinline Tuple *SrcOf(Tuple *t)
+{
+    Tuple *src = t->src;
+    __assume(src != (Tuple *)1);
+    return src;
+}
+
+CHECKED_READ(field_38)
 extern __declspec(thread) char tls_8[];
 extern const unsigned long SymExtractOpcode[];
 tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
-void __fastcall ChangeToAddress(Tuple *);
-Tuple *__fastcall MakeSym(unsigned long, TupleType, tagSYM *);
-int __fastcall IsCompatibleWith(tagSYM *, TupleType);
 
-// @ 0x10051840 open 79% regalloc: whole body in place (374 vs 371 bytes, every call and offset right); the original keeps base in ebx and spills eq to the [ebp+8] slot with inDst at [ebp-4], this build keeps eq in ebx, spills base, puts inDst in [ebp+8] and hoists the tls_10730 read above SymMakeEquiv
+// @ 0x10051840 forced 0,1,2,3,4,5,8,10,11,32,33,6,9,7,12,13,14,16,17,31,18,19,21,22,23,30,24,25,27,28,15,26,29/20
 void __fastcall GSReplaceVulnerableAppearances(tagFUNC *, Tuple *, Tuple *t)
 {
+    int inDst = 0;                                  // declared before cur: decides which one gets the home of t
     Tuple *cur = t->src;
-    int inDst = 0;
     for (;;) {
         if (cur == 0) {
             if (inDst++) return;
@@ -94,10 +112,8 @@ void __fastcall GSReplaceVulnerableAppearances(tagFUNC *, Tuple *, Tuple *t)
         }
         if (sym != 0) {
             tagSYM *base = sym->equiv;
-            if (base->kind == 5 && base->field_38 != 0) {
-                char *state = tls_8;
-                __assume(state != 0);
-                tagSYM *eq = SymMakeEquiv(base->field_38, (TupleType)sym->type, sym->size, sym->offset);
+            if (base->kind == 5 && Read_field_38(base) != 0) {
+                tagSYM *eq = SymMakeEquiv(Read_field_38(base), sym->type, sym->size, sym->offset);
                 if (eq != 0) {
                     if (cur->kind > 3)
                         cur->valueSym = eq;
@@ -105,6 +121,8 @@ void __fastcall GSReplaceVulnerableAppearances(tagFUNC *, Tuple *, Tuple *t)
                         cur->sym = eq;
                     tagSYMBOL *ssr = base->field_4;
                     if (ssr->flags_20 & 8) {
+                        char *state = tls_8;
+                        __assume(state != 0);
                         SymEntry *e = *(SymEntry **)(state + 0x10728);   // tls_10730
                         while (e && e->symbol != ssr)
                             e = e->next;
@@ -113,22 +131,15 @@ void __fastcall GSReplaceVulnerableAppearances(tagFUNC *, Tuple *, Tuple *t)
                                 Tuple *ref;
                                 Tuple *owner = 0;
                                 ref = Tuple::FindMemRef(t, cur, &owner);
-                                if (IsCompatibleWith(eq, ref->type)) {
-                                    Tuple *nw = MakeSym(SymExtractOpcode[eq->kind], ref->type, eq);
-                                    if (owner == t->src)
-                                        Tuple::ReplaceSrc(t, ref, nw);
-                                    else
-                                        Tuple::ReplaceDst(t, ref, nw);
-                                } else {
-                                    tagSYM *e2 = SymMakeEquiv(eq, (TupleType)(ref->type.bits & 0xfff), ref->type.bits, 0);
-                                    Tuple *nw = MakeSym(SymExtractOpcode[e2->kind], ref->type, e2);
-                                    if (owner == t->src)
-                                        Tuple::ReplaceSrc(t, ref, nw);
-                                    else
-                                        Tuple::ReplaceDst(t, ref, nw);
-                                }
+                                if (!eq->type.IsCompatibleWith(ref->type))
+                                    eq = SymMakeEquiv(eq, ref->type, SizeOf(ref), 0);
+                                Tuple *nw = Tuple::MakeSym(SymExtractOpcode[eq->kind], ref->type, eq);
+                                if (owner == SrcOf(t))
+                                    Tuple::ReplaceSrc(t, ref, nw);
+                                else
+                                    Tuple::ReplaceDst(t, ref, nw);
                             } else {
-                                ChangeToAddress(cur);
+                                Tuple::ChangeToAddress(cur);
                             }
                         }
                     }

@@ -92,88 +92,60 @@ struct GloboptTls {
 };
 extern __declspec(thread) GloboptTls tls_0;
 
-// An expression is compromised when a value in its class was defined by a store that the compiler marked as writing
-// through a pointer.
-// @ 0x100592b0 open other: the build keeps the TLS base in a stack slot and uses different registers for the two inner walks
-bool __fastcall GoptIsCompromisedExpression(Tuple *t)
-{
-    GloboptTls *tls = &tls_0;
-    if (tls->localFlag)
-        return false;
-    tagSYM *sym = (tagSYM *)t->dst->field_24;
-    Tuple *def = (Tuple *)sym->field_1c;
-    if (!def)
-        return false;
-    Tuple *list = *(Tuple **)((char *)sym + 0x44);
-    if (!list)
-        return false;
-    if (*(int *)list != 0)
-        return false;
-    if (def->opcode == 0x51a || def->opcode == 0x510)
-        return false;
-    if (SbvTestBit(tls->candidates, sym->field_20))
-        return t->opcode == 0x510;
-    if (t->opcode == 0x510)
-        return true;
-    for (Tuple *p = list;;) {
-        tagSYM *s = (tagSYM *)p->next->field_24;
-        if (SbvTestBit(tls->candidates, s->field_20))
-            return true;
-        tagSYM *s2 = (tagSYM *)t->dst->field_24;
-        if (s2->field_20 == s->field_20)
-            return true;
-        p = p->next;
-        if (!p)
-            return false;
-    }
-}
-
 // Build the conservative set of expressions reaching the end of a loop.
-// @ 0x101564e0 open 75% other: the build assigns the loop's bit sets to different registers and merges the allocation blocks
+// @ 0x101564e0 open 92% other: the build rotates the block and sparse-word tests, uses a different kind register and omits four bytes of stack padding
 void __fastcall GoptBuildConservativeReaching(tagLOOP *loop)
 {
-    struct Loop { char pad[0x14]; tagBLOCK *blocks; tagBLOCK *end; };
+    struct Block {
+        Block *next;
+        char field_4[0x18];
+        Tuple *first, *end;
+        char field_24[0x44];
+        tagBV *reaching;
+    };
+    struct Loop { char field_0[0x14]; Block *first, *last; };
+
     Loop *l = (Loop *)loop;
-    tagBLOCK *blk = l->blocks;
-    for (;;) {
-        blk = *(tagBLOCK **)blk;
-        if (blk == l->end)
+    for (Block *b = l->first; ; b = b->next) {
+        if (b == l->last->next)
             return;
-        Tuple *instr = (Tuple *)((char *)blk + 0x1c);
-        Tuple *end = (Tuple *)((char *)blk + 0x20);
-        for (Tuple *t = instr->next; t != end; t = t->next) {
-            if (!(Read_flags(t) & 1))
+        for (Tuple *t = b->first->next; t != b->end; t = t->next) {
+            if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
-            tagSYM *sym = (tagSYM *)t->field_24;
+            Tuple *dst = t->dst;
+            if (!dst || Read_kind(dst) != 2)
+                continue;
+            if (!((1u << Read_kind(dst)) & 6) || !dst->sym->field_1c)
+                continue;
+            tagSYM *sym = t->indirectSym;
             if (!sym)
-                continue;
-            if (Read_field_a(sym) != 2)
-                continue;
-            tagSYM *base = (tagSYM *)sym->field_24;
-            if (!base || *(int *)((char *)base + 0x1c) == 0)
-                continue;
-            void *set = *(void **)((char *)t + 0x2c);
-            if (set)
-                break;
-            unsigned bit = Read_field_20(base);
+                sym = (tagSYM *)Read_field_24(dst);
+
+            unsigned bit = sym->field_20;
+            tagBV *set = l->last->reaching;
             unsigned chunk = bit & ~63u;
-            tagBV *cur = (tagBV *)((char *)loop + 0x18);
-            tagSBV *node = cur->head;
-            if (node) {
-                while (node->firstBit < chunk)
-                    node = node->next;
-                if (node && node->firstBit == chunk) {
-                    node->low |= (unsigned)BIT_masks[bit & 63];
-                    node->high |= (unsigned)g_100013b4[bit & 63];
+            // Walk links so a missing word can be inserted before the first greater one.
+            tagSBV **slot = &set->head;
+            tagSBV *node;
+            for (;;) {
+                node = *slot;
+                if (node) {
+                    if (node->firstBit < chunk) {
+                        slot = &node->next;
+                        continue;
+                    }
+                    if (node->firstBit == chunk)
+                        break;
                 }
-            } else {
-                node = SbvAlloc(cur);
+                node = SbvAlloc(set);
                 node->firstBit = chunk;
-                node->next = cur->head;
-                node->low |= (unsigned)BIT_masks[bit & 63];
-                node->high |= (unsigned)g_100013b4[bit & 63];
-                cur->head = node;
+                node->next = *slot;
+                *slot = node;
+                break;
             }
+
+            node->low |= (unsigned)BIT_masks[bit & 63];
+            node->high |= (unsigned)g_100013b4[bit & 63];
         }
     }
 }
@@ -237,139 +209,4 @@ void __fastcall GoptDeleteFlowArc(tagBLOCK *from, tagBLOCK *to, tagFUNC *f, int 
         }
     }
     tls_8.changed = 1;
-}
-
-// Remove all tuples of a block, handling the special tuple kinds on the way.
-// @ 0x10157000 open other: the compiler uses a different register for the tuple list and places the cold dead-store path out of line
-void __fastcall GoptDeleteTuples(tagBLOCK *blk, int flag)
-{
-    Tuple *end = (Tuple *)((char *)blk + 0x20);
-    for (Tuple *t = ((Tuple *)((char *)blk + 0x1c))->next; t != end;) {
-        Tuple *next = t->next;
-        GloboptTls *tls = &tls_0;
-        if (flag) {
-            if (t->flags & 1)
-                GdfNoteDeadStore(t);
-        } else if (tls->goptList) {
-            tls->goptList = GoptListRemove(tls->goptList, (tagGOPTLIST *)t, 0);
-        }
-        switch (t->kind) {
-        case 0x11:
-            TupleRemove::RemoveBranch(t);
-            break;
-        case 0x13:
-            TupleRemove::RemoveSwitch(t);
-            break;
-        case 0x16:
-        case 0x1a:
-            if (!t->src)
-                TupleRemove::RemoveLabel(t);
-            break;
-        default:
-            if (t->opcode == 0x528)
-                TupleRemove::RemoveBranch(t);
-            else
-                TupleRemove::Remove(t, 0);
-            break;
-        }
-        Tuple *sym = t->src ? *(Tuple **)((char *)t->src + 0x24) : 0;
-        if (sym) {
-            unsigned char k = sym->kind;
-            if (((1u << k) & 6) != 0) {
-                if (*(void **)((char *)sym + 0x18)) {
-                    if (*(int *)((char *)*(void **)((char *)sym + 0xc) + 0x10) != 0)
-                        SymSetSyDef((tagSYM *)*(void **)((char *)sym + 0xc), 0);
-                    else {
-                        *(Tuple **)((char *)sym + 0x18) = 0;
-                        ChangeToSym(sym, t->src);
-                    }
-                }
-            }
-        }
-        t = next;
-    }
-}
-
-// Reverse copy propagation: replace a copy's destination with its source when the two are compatible.
-// @ 0x10064210 open 81% other: the compiler keeps the source and destination in different registers and merges the two failure tails
-unsigned char __fastcall GoptLocalReverseCopyPropagation(Tuple *t)
-{
-    Tuple *src = t->src;
-    if (Read_kind(src) != 1)
-        return 0;
-    Tuple *old = t->dst;
-    if (((1u << Read_kind(old)) & 6) == 0)
-        return 0;
-    tagSYM *sym = (tagSYM *)old->field_24;
-    if (!sym || !*(int *)((char *)sym + 0x18))
-        return 0;
-    Tuple *prev = (Tuple *)sym->field_24;
-    if (!prev)
-        return 0;
-    if (!(*(int *)((char *)prev + 0x18) && *(int *)((char *)*(void **)((char *)prev + 0xc) + 0x10)))
-        return 0;
-    if (!IsCompatibleWith(&t->type, &prev->type))
-        return 0;
-    if (Read_kind(prev) != 0xc)
-        return 0;
-    Tuple *use = (Tuple *)prev->dst;
-    Tuple *s2 = (Tuple *)use->field_24;
-    if (Read_kind(s2) == 1 && (void *)s2 == *(void **)((char *)use + 0x28) && use == (Tuple *)s2) {
-        Tuple *r = ReplaceDst(prev, use, old);
-        Tuple *base = (Tuple *)r->field_24;
-        if (*(int *)((char *)base + 0x18)) {
-            if (*(int *)((char *)*(void **)((char *)base + 0xc) + 0x10) != 0)
-                SymSetSyDef((tagSYM *)*(void **)((char *)base + 0xc), prev);
-            else
-                *(Tuple **)((char *)base + 0x18) = prev;
-            ChangeLeafType(prev, r, t->type);
-        }
-        TupleRemove::Remove(t, 0);
-        if (!*(int *)((char *)s2 + 0x3c) && !*(int *)((char *)s2 + 0x48))
-            SymFree((tagSYM *)s2);
-        return 1;
-    }
-    return Tuple::FindPrevInstrBB(t) == prev ? 1 : 0;
-}
-
-// IndirMap::AddIndir: record the bit vector of indirect definitions for a tuple.
-// @ 0x100cee50 open layout: the original moves the insertion of a fresh map entry to the cold area
-struct IndirMap {
-    void AddIndir(Tuple *t);
-    void *table;
-};
-
-void IndirMap::AddIndir(Tuple *t)
-{
-    tagSYM *sym = (tagSYM *)t->src;
-    unsigned bit = sym->field_20;
-    unsigned chunk = bit & ~63u;
-    tagBV *bv = 0;
-    void *entry = *(void **)table;
-    while (entry && *(unsigned char *)((char *)entry + 0xd) != 0 && *(unsigned *)((char *)entry + 0x10) < bit)
-        entry = *(void **)((char *)entry + 8);
-    if (entry && *(unsigned *)((char *)entry + 0x10) == bit)
-        bv = *(tagBV **)((char *)entry + 0x10);
-    else {
-        bv = BvAllocPbv(Mempool_13);
-        *(unsigned char *)((char *)bv + 4) = 0xd;
-    }
-    if (!bv)
-        return;
-    tagSBV *node = bv->head;
-    if (node) {
-        while (node->firstBit < chunk)
-            node = node->next;
-        if (node && node->firstBit == chunk) {
-            node->low |= (unsigned)BIT_masks[bit & 63];
-            node->high |= (unsigned)g_100013b4[bit & 63];
-        }
-    } else {
-        node = SbvAlloc(bv);
-        node->firstBit = chunk;
-        node->next = bv->head;
-        node->low |= (unsigned)BIT_masks[bit & 63];
-        node->high |= (unsigned)g_100013b4[bit & 63];
-        bv->head = node;
-    }
 }

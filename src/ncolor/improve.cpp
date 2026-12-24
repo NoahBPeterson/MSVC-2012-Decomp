@@ -1,7 +1,6 @@
+// build: /Ot
 // Trying to improve an allocation by using a gap in a physical register's availability.
 struct tagBV;
-struct tagNCOLREGION;
-struct tagNCOLLIFETIME;
 
 struct tagSYM {
     unsigned bits;
@@ -9,18 +8,23 @@ struct tagSYM {
     unsigned reg;                                    // 0x24
 };
 
-struct LifeInfo {
+struct tagNCOLLIFETIME {
     int field_0;
-    tagSYM *field_4;                                 // 0x4
+    tagSYM *sym;                                 // 0x4
 };
 
-struct SearchResult {
+struct tagNCOLREGION {
     char pad[0x1c];
-    tagSYM *field_1c;                                // 0x1c
+    tagSYM *reg;                                // 0x1c
 };
 
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) unsigned *tls_f670;
+struct AllocationState {
+    char pad_0[0xdcec];
+    int enabled;                         // tls + 0xdcf4
+    char pad_dcf0[0xf670 - 0xdcf8];
+    unsigned *blockOf;                   // tls + 0xf670
+};
+extern __declspec(thread) AllocationState tls_8;
 extern int FWvmSafe;
 
 tagNCOLREGION *NColSearchForRegionWithGap(unsigned, unsigned, unsigned, tagBV *, tagNCOLLIFETIME **, unsigned *, unsigned *, tagSYM *);
@@ -31,13 +35,13 @@ void NColAddWindowToRegAvail(tagSYM *, unsigned, unsigned);
 void NColNewTupleRangesFromWindow(unsigned, unsigned, tagNCOLLIFETIME *, tagNCOLREGION *, int *);
 tagSYM *NColDesiredReg(tagSYM *, unsigned, tagBV *);
 
-// @ 0x100c6940 open 88% regalloc: life stays in ebx and the requested size spills, the failure path also differs
+// @ 0x100c6940 open 92% regalloc: /Ot keeps the requested size in ebx and homes both inputs, but saves ebx late and uses edi for the TLS block
 tagSYM *NColTryToImproveAllocation(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *bv,
                                    unsigned first, unsigned last, int *out, int flag)
 {
-    if (!tls_dcf4 || FWvmSafe)
+    if (!tls_8.enabled || FWvmSafe)
         return 0;
-    tagSYM *sym = ((LifeInfo *)life)->field_4;
+    tagSYM *sym = life->sym;
     unsigned reg = sym->reg;
     tagNCOLLIFETIME *gap;
     unsigned gapEnd;
@@ -48,9 +52,9 @@ tagSYM *NColTryToImproveAllocation(tagNCOLLIFETIME *life, tagNCOLREGION *region,
         return 0;
     NColAdjustWindow(&first, &last, gapStart, gapEnd);
     tagSYM *avail = 0;
-    if (flag || (tls_f670[last] != tls_f670[savedLast] && NColUsesInWindow(region, first, last))) {
+    if (flag || (tls_8.blockOf[last] != tls_8.blockOf[savedLast] && NColUsesInWindow(region, first, last))) {
         NColSubtractWindowFromRegion(gap, found, life, first, &last);
-        avail = ((SearchResult *)found)->field_1c;
+        avail = found->reg;
         NColAddWindowToRegAvail(avail, first, last);
         NColNewTupleRangesFromWindow(first, last, life, region, out);
         if (((unsigned short)avail->bits & 0xfff) != reg)

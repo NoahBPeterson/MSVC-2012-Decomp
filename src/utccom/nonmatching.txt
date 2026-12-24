@@ -1,15 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100f20b0  open  88% inline: `delete p` gives a 5-byte `call ??3@YAXPAX@Z` thunk where the original has the
-101173f0  open  82% other: SEH filter at 0x102d26db is unpaired and the subtype branches share different output stores
 1017c450  open  83% regalloc: the original saves ebx for the new CCOFFSym (ours keeps it in edx), and its cold
-10224230  open  other: same SEH scope-table mismatch
-102244d0  open  other: same SEH scope-table mismatch
-102245b0  open  other: same SEH scope-table mismatch
-102246d0  open  other: same SEH scope-table mismatch
-10224740  open  other: same SEH scope-table mismatch
-10224b10  open  other: same SEH scope-table mismatch
-10224c90  open  other: same SEH scope-table mismatch
-10224d40  open  other: same SEH scope-table mismatch
-10224db0  open  other: same SEH scope-table mismatch
-10224e10  open  other: same SEH scope-table mismatch
-10224e80  open  other: same SEH scope-table mismatch
