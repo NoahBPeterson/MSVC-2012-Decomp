@@ -52,21 +52,25 @@ static __forceinline unsigned char ListHasSideEffect(Tuple *t)
     return 0;
 }
 
-// @ 0x1005b660 open 83% layout: whole; block order, registers and the counts of the profile are left
+// @ 0x1005b660 forced 0,1,35,2,4,5,6,7,8,19,13,14,15,16,41,46,42,43,32,33,34~,9,10,11,12,17,18,45~,28,29,31,3,20,21,47,58,59,48,60,61,62,71,22,23,44,49,63,68,69,70,76,77,30~,24,25,36,37,64,65,72,73,26,27,38,39,40,53,54/74,75,78,50,51,52,55,56,57,66,67; lines docs/forced/1005b660.txt
 unsigned char Tuple::QuerySideEffectHelper(Tuple *t, unsigned char withOperands)
 {
     switch (t->kind) {
-    case 0: case 1: case 2: case 3: case 4:
+    case 1: case 2: case 3: case 4:
+        if (t->operandFlags & 0x2100)
+            return 1;
         break;
     case 6:
         if (t->src && QuerySideEffectHelper(t->src, 0))
             return 1;
         if (t->dst && QuerySideEffectHelper(t->dst, 0))
             return 1;
+        if (t->operandFlags & 0x2100)
+            return 1;
         break;
     case 5: case 7: case 8: case 9: case 0xa: case 0xb:
     case 0x16: case 0x17: case 0x18: case 0x19: case 0x1a: case 0x1b:
-        return 0;
+        break;
     case 0xf: case 0x11: case 0x13:
         return 1;
     case 0xe:
@@ -90,20 +94,20 @@ unsigned char Tuple::QuerySideEffectHelper(Tuple *t, unsigned char withOperands)
             return 0;
         return 1;
     case 0x15:
-        if (t->opcode == 0x555)
+        if (t->kind == 0x15 && t->opcode == 0x555)    // the original tests the kind again here
             return 1;
         return ListHasSideEffect(t->list);
     case 0x1f:
         return ListHasSideEffect(t->list->first);
     case 0xc: {
-        unsigned opcode = t->opcode;
+        unsigned long opcode = t->opcode;
         if (opcode == 0x577 || opcode == 0x51b)
             return 1;
         if (opcode != 0 && opcode < 0x4f5) {
             if (Opcode_dope[opcode] & 0xc000000000000000)
                 return 1;
             if (!(opcode >= 0x13b && opcode < 0x168)) {
-                switch (opcode) {
+                switch (t->opcode) {            // read again: with `opcode` c2 adds the negative bias of each table
                 case 0x1f: case 0x59: case 0x8b: case 0xb4: case 0xb5: case 0xbf: case 0xcd: case 0xe4:
                 case 0xe7: case 0xe8: case 0xe9: case 0xea: case 0xf2: case 0xf8: case 0xf9: case 0xfa:
                 case 0xfc: case 0xfd: case 0x116: case 0x11a: case 0x135:
@@ -130,11 +134,9 @@ unsigned char Tuple::QuerySideEffectHelper(Tuple *t, unsigned char withOperands)
                 if (QuerySideEffectHelper(leaf, 0))
                     return 1;
         }
-        return 0;
+        break;
     default:
         __assume(0);
     }
-    if (t->operandFlags & 0x2100)
-        return 1;
     return 0;
 }
