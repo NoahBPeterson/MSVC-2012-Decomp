@@ -18,8 +18,14 @@ public:
     };
     TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned short Size() const { return bits & 0xfff; }
+    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+    // The assertion after the read keeps the masked size apart from its uses.
+    __forceinline unsigned short Size() const
+    {
+        unsigned short size = bits & 0xfff;
+        __assume(this != 0);
+        return size;
+    }
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 private:
     void Init(TyBaseType, unsigned short, TyFEAlign);
@@ -382,15 +388,8 @@ static __forceinline void RetypeDst(Tuple *instr, TupleType type)
     dst->type = type;
 }
 
-// An operand of another type gets a convert to the type.
-static __forceinline void ConvertOperand(Tuple *op, Tuple *instr, TupleType type)
-{
-    if (!TupleType::EquivType(op->type, type))
-        OptInsertConvert(op, instr, type);
-}
-
 // An operation on operands shortened from a wider integer type is done in the wider type, and the result shortened.
-// @ 0x101ddda0 open 92% regalloc: whole body; with conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3 the original zero-extends the size it passes to Init, keeps the operand's next in a slot and the new type in esi, and places the switch's first case first
+// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$3424 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
 Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
 {
     switch (instr->opcode) {
@@ -429,10 +428,15 @@ Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
             TupleType widened(base, wide.Size(), TYFEA_DEFAULT);
             type = widened;
         }
-        Tuple *next;
-        for (Tuple *op = instr->src; op; op = next) {
-            next = op->next;
-            ConvertOperand(OptLiftSrc(op, instr), instr, type);
+        {
+            Tuple *next;
+            TupleType target = type;
+            for (Tuple *op = instr->src; op; op = next) {
+                next = op->next;
+                Tuple *lifted = OptLiftSrc(op, instr);
+                if (!TupleType::EquivType(lifted->type, target))
+                    OptInsertConvert(lifted, instr, type);
+            }
         }
         RetypeDst(instr, type);
         instr = OptInsertConvert(instr, parent, narrow);
@@ -460,9 +464,10 @@ Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
             TupleType widened(base, wide.Size(), TYFEA_DEFAULT);
             type = widened;
         }
+        TupleType wanted = type;
         OptLiftSrc(instr->src, instr);
         RetypeDst(instr, type);
-        if (!TupleType::EquivType(type, instr->src->type))
+        if (!TupleType::EquivType(wanted, instr->src->type))
             OptInsertConvert(instr->src, instr, type);
         instr = OptInsertConvert(instr, parent, narrow);
         tls_0.changed = 1;
