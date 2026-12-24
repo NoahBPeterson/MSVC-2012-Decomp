@@ -1,4 +1,4 @@
-// build: /GS
+// build: ltcg /GS
 // Finds the L2 SSR for a symbol: the one of the same name that it can be merged with.
 #include <string.h>
 #pragma intrinsic(strcmp)
@@ -38,7 +38,9 @@ struct tagSYMBOL {
     unsigned isManaged : 1;
     unsigned : 3;
     unsigned bit15 : 1;
-    unsigned : 8;
+    unsigned : 1;
+    unsigned bit17 : 1;
+    unsigned : 6;
     unsigned char isRestrict : 1;       // 0x3f
     unsigned char : 4;
     unsigned char isArray : 1;
@@ -70,10 +72,26 @@ extern tagL2NAMESYMTAB L2NameSymtab;
 extern tagL2REPLACEDSYMTAB L2ReplacedSymtab;
 
 __declspec(noreturn) void assert(const unsigned short *, int);
-void __cdecl warning(int, unsigned, ...);
+void __cdecl warning(unsigned level, int number, ...);
 unsigned short *und_namew(tagSYMBOL *sym, int how);
 int ModSymbolsNotCompatible(tagSYMBOL *a, tagSYMBOL *b);
-int ModKeepNewDef(tagSYMBOL *candidate, tagSYMBOL *current);
+// ModKeepNewDef as in new_definition.cpp (its marker is there), written with this file's layout of the symbol:
+// with the body here the whole-program link knows that it leaves ecx alone.
+__declspec(noinline) int ModKeepNewDef(tagSYMBOL *candidate, tagSYMBOL *current)
+{
+    unsigned char kind = candidate->kind;
+    if ((kind == 1 && candidate->scope != 2) || (kind == 4 && candidate->scope == 5)) {
+        if ((candidate->flags & 0x200000) && !(current->flags & 0x200000))
+            return 1;
+        if (current->kind == 4 && current->bit17 && !candidate->bit17)
+            return 1;
+    }
+    if (candidate->flags & 0x20000) {
+        if (candidate->size > current->size || (candidate->size == current->size && !(current->flags & 0x20000)))
+            return 1;
+    }
+    return 0;
+}
 int ModKeepNewRef(tagSYMBOL *candidate, tagSYMBOL *current);
 unsigned long SSSetKey(tagSYMBOL *sym, unsigned long key);
 void ModMergeL2Ssr(tagSYMBOL *to, tagSYMBOL *from);
@@ -91,7 +109,6 @@ tagSYMBOL *get_import_helper(tagSYMBOL *sym, int);
 // Fields read through accessors with an assertion: the original reads them again at each use.
 #define FIELD_READ(name, field) \
     static __forceinline unsigned name(tagSYMBOL *sym) { unsigned v = sym->field; __assume(sym != 0); return v; }
-static __forceinline char *NameOf(tagSYMBOL *sym) { char *name = sym->name; __assume(sym != 0); return name; }
 FIELD_READ(KindOf, kind)
 FIELD_READ(TypeOf, typeKind)
 FIELD_READ(ScopeOf, scope)
@@ -102,41 +119,8 @@ FIELD_READ(IsRestrict, isRestrict)
 FIELD_READ(IsArray, isArray)
 FIELD_READ(IsUnion, isUnion)
 FIELD_READ(IsAligned, isAligned)
-FIELD_READ(AlignOf, alignLog2)
 
-// A call of this stays a call in the loop.
 int ModDontMergeSymbol(tagSYMBOL *sym);
-
-static __forceinline int DontMerge(tagSYMBOL *s)
-{
-    char *name = *(char *volatile *)&s->name;       // read before the test, as the original does
-    __assume(name != (char *)1);
-    if (!name)
-        return 1;
-    switch (s->kind) {
-    case 1:
-        if (ScopeOf(s) == 4)
-            return 1;
-        if ((s->flags & 0x200000) && (s->flags & 0x1000000))
-            return 1;
-        break;
-    case 3:
-        return 1;
-    case 4:
-        if (ScopeOf(s) == 3)
-            return 1;
-        break;
-    case 9:
-        switch (s->subKind) {
-        case 0: case 9: case 14: case 16: case 18: case 19: case 20:
-        case 26: case 27: case 32:
-            return 1;
-        }
-        if (((s->field_52 & 0xa00) && s->subKind == 4) || s->storageClass == 7)
-            return 1;
-    }
-    return 0;
-}
 
 static __forceinline bool IsStringClass(tagSYMBOL *sym)
 {
@@ -157,14 +141,37 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
         sym->key = key;
 }
 
-// @ 0x10121000 open 96% regalloc: with frame align on, sym in ebx, old in edi, entry in esi, hash in edi, counts entry=1000 fill, speed off and the unread arguments of ModFormatSsrTypeInfo and get_import_helper dropped, what is left is the first IsStringClass, which the original keeps in al (the second one is in memory; ours the other way round, and the operands in the other order give the names the other way round too), some registers (sym->name and old->name in strcmp) and the block order. Without forcing, frame align also stays (the frame size, 0x22c, matches)
+// @ 0x10121000 forced 0,3,4,5,6,7,8,9,10,11,12,21,1,2,119,120,25,27,28,29,30,32,33,34,35,36,37,38,39,43,52,47,49,61,48,121,122,24~,40,41,42,62,63,64,106,107,110,111,112,117,118,31,26,44,45,69,70,84,85,86,87,88,89,90,91,92,71,72,73,74,75,76,78,79,80,81,99,100,101,13,14,23,20~,15,16,17,18,19,46,55,56,57,58,83,102,103,113,104,105,114,53,54,93,94,108,109,77,95,96,97,98,115,116,82,65,66,67,68,50,51,59,60,22~/123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171; frame align on; speed off; counts entry=100000000 fill L41#1=1/0 L44#1=1/0 L47#2=1/0 L54#1=1/0 L67#1=1/0 L73#1=1/0 L91#1=1/0 L91#3=0/1 L91#4=0/1 L91#5=0/1 L91#6=1/0 L105#1=1/0 L107#2=1/0 L110#1=0/1 L110#2=1/0 L113#1=1/0 L11#2=1/0 v@1=1:100,2:100,4:100,6:100,8:100 v@2=6:100,8:800,21:100; conv ?ModFormatSsrTypeInfo@@YIXPAGIPAUtagSYMBOL@@@Z dead=1; conv ?get_import_helper@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; prio oldAlign last; reg newAlign ecx; reg t1102 ecx; reg t1103 eax; tailmerge L18,L27 off; headmerge L18,L27 off
 tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
 {
     unsigned short newType[128];
     unsigned short oldType[128];
 
-    if (DontMerge(sym))
+    // ModDontMergeSymbol(sym), which the original has inlined here
+    char *name = *(char *volatile *)&sym->name;     // volatile: a plain read becomes a compare with memory
+    if (!name)
         return 0;
+    switch (sym->kind) {
+    case 1:
+        if (ScopeOf(sym) == 4 || ((sym->flags & 0x200000) && (sym->flags & 0x1000000)))
+            return 0;
+        break;
+    case 3:
+        return 0;
+    case 4:
+        if (ScopeOf(sym) == 3)
+            return 0;
+        break;
+    case 9:
+        switch (sym->subKind) {
+        case 0: case 9: case 14: case 16: case 18: case 19: case 20:
+        case 26: case 27: case 32:
+            return 0;
+        }
+        if (((sym->field_52 & 0xa00) && sym->subKind == 4) || sym->storageClass == 7)
+            return 0;
+    }
+
     for (tagHASHBUCKET *entry = L2NameSymtab.buckets[(hash ^ (hash >> 16)) % 0x33d91]; entry; entry = entry->next) {
         if (entry->hash != hash)
             continue;
@@ -198,17 +205,15 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
             unsigned newSize = sym->size;
             unsigned oldSize = old->size;
             if (newSize && oldSize) {
-                unsigned newAlign = AlignOf(sym);
-                unsigned oldAlign = AlignOf(old);
-                bool isString = IsStringClass(sym) | IsStringClass(old);
+                unsigned oldAlign = old->alignLog2;
+                unsigned newAlign = sym->alignLog2;
+                bool isString = IsStringClass(sym);
+                isString |= IsStringClass(old);
                 if (newAlign != oldAlign && !isString) {
                     tagMOD *oldModule = old->module;
                     tagMOD *newModule = sym->module;
-                    // Locals of 8 bytes: they give the original's frame size.
-                    __int64 newBytes = 1i64 << newAlign;
-                    __int64 oldBytes = 1i64 << oldAlign;
                     warning(1, 0x2e6, und_namew(sym, 1), newModule->name, oldModule->name,
-                            (unsigned)newBytes, (unsigned)oldBytes);
+                            (unsigned)(1i64 << newAlign), (unsigned)(1i64 << oldAlign));
                 }
                 if (newSize != oldSize) {
                     if (((TypeOf(sym) == 6 && TypeOf(old) == TypeOf(sym)) || !TypeOf(sym) || !TypeOf(old))
