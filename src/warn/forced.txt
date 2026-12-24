@@ -24,5 +24,6 @@ warn/visited.cpp  ?WrnFixWVMEhFlow@@YIXPAUtagFUNC@@@Z  101ab880  0,1,2,3,10,11,1
 warn/wvm_flow.cpp  ?WrnRemoveFalseWVMFlow@@YIXPAUtagFUNC@@PAVTuple@@@Z  101ab8d0  0,1,2,3,4,6,7,8,9,5
 warn/properties.cpp  ?set_ipRecursive@BottomUpInformation@@QAEX_N@Z  101af800  0,2,1
 warn/no_return.cpp  ?WrnNoReturn@@YIXPAUtagFUNC@@@Z  101b0b60  0,8/1,2,3,4,5,6,7; reg sym edx; speed off
+warn/hresult.cpp  ?WarnFindNextHresultConstraint@@YIPAUtagBLOCK@@PAVTuple@@0@Z  101ec520  reg _use$1 esi; reg _succ$1 ecx; reg _second$1 eax
 warn/symlist.cpp  ?WrnAddToSymList@@YIXPAPAUWRNSYMLIST@@PAUtagSYM@@@Z  101ec690  prio sym first
 warn/wrnfixupreturngotolabels.cpp  ?WrnFixUpReturnGotoLabels@@YIXPAUtagFUNC@@PAUtagBV@@PAVTuple@@@Z  101ec6b0  reg _exit$1 edi
