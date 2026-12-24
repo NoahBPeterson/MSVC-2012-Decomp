@@ -1,94 +1,80 @@
-// Hash table insertion.  The two entry points share the bucket/bit-vector machinery.
-#include "tuple.h"
+// build: ltcg /O1 /Ob1
+// hash.obj: a new entry of the value hash table.
+#include "valuehash.h"
 
-struct tagSYM {
-    char pad[0x1c];
-    tagSYM *owner;               // 0x1c
-    char pad2[0x24 - 0x20];
-    void *field_24;
-    unsigned field_28;
-    char pad3[0x40 - 0x2c];
-    unsigned field_40;
-    char pad4[0x4c - 0x44];
-    void *field_4c;
-};
-struct tagHASHENTRY {
-    char pad[0x10];
-    tagSYM *sym;                 // 0x10
-};
-struct tagSBV {
-    unsigned base;               // 0
-    unsigned bits1;              // 4
-    unsigned bits2;              // 8
-    tagSBV *next;                // 0xc
-};
-
-extern __declspec(thread) unsigned char tls_0[0x129c0];
-extern int BIT_masks[];
-extern int g_100013b4[];
-extern void *g_103e79d4;
-extern char g_100168a0[];
-
-void *__fastcall getmem(unsigned size, unsigned pool);
-tagSYM *__fastcall SymMakeHashVar(const TupleType type);
-tagSBV *__fastcall SbvAlloc();
-Tuple *__fastcall UseLeaf(Tuple *t);
-void __cdecl HshMakeSrcList(unsigned n, ...);
-tagHASHENTRY *__fastcall HshFindEntry(unsigned slot, const TupleType type);
-Tuple *__fastcall HshUseSrcList();
-
-// @ 0x101842e0 open other: the original's stack frame and the order of its bucket walk cannot be reproduced by this source; several values are kept in the original's registers rather than stack slots
-tagHASHENTRY * __fastcall sub_101842e0(unsigned slot, const TupleType type)
+// The mask in a local, returned by value, keeps the full-width `and` of the original.
+static __forceinline unsigned IsLeaf(Tuple *t)
 {
-    tagHASHENTRY *entry = (tagHASHENTRY *)getmem(0x14, 0xd);
-    tagSYM *sym = slot == 0x53d ? (tagSYM *)g_103e79d4 : SymMakeHashVar(type);
-    unsigned base = sym->field_28 & 0xffffffc0;
-    tagSBV **bucket = (tagSBV **)&tls_0[0xe2b0];
-    tagSBV *node = *bucket;
-    while (node && node->base < base)
-        node = node->next;
-    if (!node || node->base != base) {
-        tagSBV *fresh = SbvAlloc();
-        fresh->base = base;
-        fresh->next = node;
-        node = fresh;
-        *bucket = fresh;
-    }
-    unsigned bit = base & 0x3f;
-    node->bits1 |= BIT_masks[bit];
-    node->bits2 |= g_100013b4[bit];
-    entry->sym = sym;
-    sym->owner = (tagSYM *)entry;
-    entry->pad[4] = (char)slot;
-    *(unsigned *)&entry->pad[8] = type.bits;
-    tagSYM *first = *(tagSYM **)&tls_0[0xe2b4];
-    unsigned mask = 1 << ((unsigned char)first->field_24 & 0xff);
-    (void)mask;
-    tagSYM *tail = first;
-    while (tail) {
-        if ((first->field_40 & 0x40) == 0)
-            tail->field_40 |= 0x40;
-        tail = (tagSYM *)tail->field_24;
-    }
-    if (*(Tuple **)&tls_0[0xe2b8]) {
-        unsigned off = 0xe2b0;
-        Tuple *leaf = *(Tuple **)(&tls_0[off + 8]);
-        while (leaf) {
-            leaf->field_40 |= 0x40;
-            off += 4;
-            leaf = *(Tuple **)(&tls_0[off + 8]);
+    unsigned mask = (1u << t->kind) & 0xffe;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// SbvSetBit, which the original has in line here: the node that holds the bit, made when there is none.
+static __forceinline tagSBV *FindOrAddNode(tagBV *bv, unsigned bit)
+{
+    unsigned firstBit = bit & ~0x3f;
+    tagSBV **link = &bv->head;
+    tagSBV *node = *link;
+    while (node) {
+        if (node->firstBit >= firstBit) {
+            if (node->firstBit == firstBit)
+                return node;
+            break;
         }
+        link = &node->next;
+        node = *link;
     }
-    unsigned index = *(unsigned *)&tls_0[0xe284];
-    *(tagHASHENTRY **)&tls_0[0xe0f0 + index * 4] = entry;
-    ++*(unsigned *)&tls_0[0xe284];
-    if (slot == 0x4fe) {
-        void *x = *(void **)&tls_0[0xe28c];
-        *(void **)((char *)entry + 0x34) = x;
-        *(void **)&tls_0[0xe28c] = (void *)entry;
-        ++*(unsigned *)&tls_0[0xe288];
+    node = SbvAlloc(bv);
+    node->firstBit = firstBit;
+    node->next = *link;
+    *link = node;
+    return node;
+}
+static __forceinline void SetBit(tagBV *bv, unsigned bit)
+{
+    FindOrAddNode(bv, bit)->bits |= BIT_masks[bit & 0x3f];
+}
+
+// Tuple::UseLeaf in line: an operand that is in use already is copied.
+static __forceinline Tuple *UseLeaf(Tuple *leaf)
+{
+    if (IsLeaf(leaf)) {
+        // The choice is a value of its own before it becomes `leaf`; assigned at once, the original's store of it is lost.
+        Tuple *used = leaf->operandFlags & 0x40 ? Tuple::Copy(leaf, MEMPOOL_0) : leaf;
+        leaf = used;
+        leaf->operandFlags |= 0x40;
+    }
+    return leaf;
+}
+
+// Enters an operation on the source operands into bucket `slot`, with a new hash symbol for its value.
+// @ 0x101842e0 forced 0,1,2,3,4,21,5,6,7,8,9,10,11,12,13,15,16,17,18,19,20,14,23,22; counts entry=27532 fill L3#1=27532/0 @31=1773 @32=25759 @29=25759 @30=1659 L20#1=8018/19514 L34#1=1820/50879 L35#1=25167/25712 L36#1=0/25712 L30#1=20791/34159; speed off; frame align on
+tagHASHENTRY *HshInsertEntry(unsigned slot, unsigned long opcode, TupleType type)
+{
+    tagHASHENTRY *entry = (tagHASHENTRY *)getmem(0xd, sizeof(tagHASHENTRY));
+    tagSYM *sym = SymMakeHashVar(opcode == 0x53d ? g_103e79d4 : type);
+    SetBit(tls_0.state.hashSymbols, sym->id);
+    entry->sym = sym;
+    sym->entry = entry;
+    entry->opcode = opcode;
+    entry->type = type;
+    Tuple *head = UseLeaf(tls_0.state.sources[0]);
+    Tuple *tail = head;
+    for (int i = 1; State()->sources[i]; ++i) {
+        Tuple *leaf = UseLeaf(State()->sources[i]);
+        tail->next = leaf;
+        tail = leaf;
+    }
+    entry->src = head;
+    entry->next = tls_0.state.buckets[slot];
+    tls_0.state.buckets[slot] = entry;
+    ++tls_0.state.entries;
+    if (opcode == 0x4fe) {
+        sym->nextAddress = tls_0.state.firstAddress;
+        tls_0.state.firstAddress = sym;
+        ++tls_0.state.addresses;
     }
     return entry;
 }
-
-tagSYM * __fastcall sub_100a2cf0(unsigned op, const TupleType type, Tuple *a, Tuple *b);
