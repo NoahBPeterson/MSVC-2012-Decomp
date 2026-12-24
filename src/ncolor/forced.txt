@@ -63,6 +63,7 @@ ncolor/spillrange.cpp  ?NColInSpillRange@@YIHPAUtagSYM@@I@Z  100c8a30  0,10,19,2
 ncolor/prior.cpp  ?NColRegionPrior@@YIPAUtagNCOLREGION@@PAUtagNCOLLIFETIME@@IPAI@Z  100c8b90  0,7,8,9,1,6,2,3,4,5
 ncolor/extflow.cpp  ?NColExternalFlowEntersRange@@YIHIIPAUtagNCOLTUPRGN@@@Z  100c8bd0  0,15,16,1,2,3,4,5,11,12,13,6,7,8,9,10,14
 ncolor/extraphysavail.cpp  ?NColIdentifyExtraPhysAvail@@YIPAUtagNCOLPHYSREGAVAILS@@PAUtagNCOLLIFETIME@@@Z  100c8c80  0,1,2,3,4,5,18,19,20,21,22,23,24,25,26,27,28,47,48,6,7,8,9,10,16,17,49,50,15,29,30,31,32,33,34,35,36,37,38,42,44,45,46,43~,41~,11,12,13,14,39,40; shrinkwrap off; reg _src$1 ecx; reg _dst$1 ecx; prio _pos$1 27; reg t525#3 eax; order 0 9 < 7 < 5
+ncolor/marks.cpp  ?NColMarkSuccessors@@YIIIPAUtagSYM@@III@Z  100c9060  0,1,2,3,4,5,6,7,8,9,10,11,12; speed off; swap 50; counts entry=10000000 fill @3=20000 @4=9980000 L6#1=2790903/13678787 L6#2=27358/13651429 L9#2=13446470/26947 L11#1=12794540/651930 @1=9980000 @2=6489690; order 3 5 < 2
 ncolor/ncolcheaprangestomintupleregions.cpp  ?NColCheapRangesToMinTupleRegions@@YIPAUtagNCOLTUPRGN@@PAUtagNCOLRANGE@@HH@Z  100c9200  0,1,2,3,4,5,6,16,8,9,10,11,13,14,15,12,7; frame align pad
 ncolor/useinrange.cpp  ?NColPhysregUseInRange@@YIHPAUtagNCOLLIFETIME@@PAUtagSYM@@II@Z  100c92a0  0,17,18,1,2,3,14,15,4,7,13,8,10,12,9,16,11~,5,6~
 ncolor/liveout.cpp  ?NColLiveOutInRegion@@YIHPAUtagNCOLREGION@@IPAUtagSYM@@@Z  100c98f0  0,4,5,1,2,3,6,7,8,9,12,10,11
