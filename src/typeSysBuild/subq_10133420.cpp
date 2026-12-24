@@ -43,21 +43,21 @@ public:
     typedef typename _Mylist::_Nodeptr _Nodeptr;
     typedef typename _Mylist::value_type &reference;
 
-    _List_unchecked_const_iterator() { }
-    _List_unchecked_const_iterator(_Nodeptr _Pnode, const _Mylist *)
+    __forceinline _List_unchecked_const_iterator() { }
+    __forceinline _List_unchecked_const_iterator(_Nodeptr _Pnode, const _Mylist *)
         { _Ptr = _Pnode; }                       // unchecked iterators do not adopt the list
 
-    reference operator*() const
+    __forceinline reference operator*() const
         { return (_Ptr->_Myval); }
 
-    _Myiter &operator++()
+    __forceinline _Myiter &operator++()
         { _Ptr = (_Nodeptr)_Ptr->_Next; return (*this); }
-    _Myiter &operator--()
+    __forceinline _Myiter &operator--()
         { _Ptr = (_Nodeptr)_Ptr->_Prev; return (*this); }
 
-    bool operator==(const _Myiter &_Right) const
+    __forceinline bool operator==(const _Myiter &_Right) const
         { return (_Ptr == _Right._Ptr); }
-    bool operator!=(const _Myiter &_Right) const
+    __forceinline bool operator!=(const _Myiter &_Right) const
         { return (!(*this == _Right)); }
 
     _Nodeptr _Ptr;                              // pointer to node
@@ -71,11 +71,11 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
 
-    _List_unchecked_iterator() { }
-    _List_unchecked_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
+    __forceinline _List_unchecked_iterator() { }
+    __forceinline _List_unchecked_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
         : _Mybase(_Pnode, _Plist) { }
 
-    _Myiter &operator++()
+    __forceinline _Myiter &operator++()
         { ++(*(_Mybase *)this); return (*this); }
     };
 
@@ -86,8 +86,8 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
 
-    _List_iterator() { }
-    _List_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
+    __forceinline _List_iterator() { }
+    __forceinline _List_iterator(_Nodeptr _Pnode, const _Mylist *_Plist)
         : _Mybase(_Pnode, _Plist) { }
     };
 
@@ -100,7 +100,7 @@ public:
 
 template<class _Ty> class _Hash_vec {
 public:
-    _Ty &operator[](unsigned int _Idx)
+    __forceinline _Ty &operator[](unsigned int _Idx)
         { return (_Myfirst[_Idx]); }
     _Ty *_Myfirst;
     _Ty *_Mylast;
@@ -132,7 +132,7 @@ public:
     typedef _Kty key_type;
     typedef pair<const _Kty, _Ty> value_type;
 
-    static const _Kty &_Kfn(const value_type &_Val)
+    __forceinline static const _Kty &_Kfn(const value_type &_Val)
         { return (_Val.first); }
     };
 
@@ -196,16 +196,16 @@ protected:
         _Prevnode(_First._Ptr) = _Pnode;
         }
 
-    static _Nodeptr &_Nextnode(_Nodeptr _Pnode)
+    __forceinline static _Nodeptr &_Nextnode(_Nodeptr _Pnode)
         { return ((_Nodeptr &)_Pnode->_Next); }
-    static _Nodeptr &_Prevnode(_Nodeptr _Pnode)
+    __forceinline static _Nodeptr &_Prevnode(_Nodeptr _Pnode)
         { return ((_Nodeptr &)_Pnode->_Prev); }
 
     template<class _Valty>
-    _Unchecked_iterator _Buynode_if_nil(_Valty &&, _Unchecked_iterator _Pnode)
+    __forceinline _Unchecked_iterator _Buynode_if_nil(_Valty &&, _Unchecked_iterator _Pnode)
         { return (_Pnode); }
 
-    void _Destroy_if_not_nil(_Unchecked_iterator _Pnode)
+    __forceinline void _Destroy_if_not_nil(_Unchecked_iterator _Pnode)
         {   // node exists, destroy it
         ((list<Tuple *, UTCPoolAllocator<8, Tuple *> > *)&_List)->erase(
             *(_List_iterator<_List_val<_List_simple_types<Tuple *> > > *)&_Pnode);
@@ -215,10 +215,10 @@ protected:
     void _Check_size();
 
 public:
-    iterator _Make_iter(_Unchecked_const_iterator _Where) const
+    __forceinline iterator _Make_iter(_Unchecked_const_iterator _Where) const
         { return (iterator(_Where._Ptr, &_List)); }
 
-    iterator end()
+    __forceinline iterator end()
         { return (iterator(_List._Myhead, &_List)); }
 
 protected:
