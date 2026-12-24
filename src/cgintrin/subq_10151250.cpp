@@ -1,5 +1,15 @@
+// build: ltcg /Ob1
 // Expands one MMX, SSE or AVX intrinsic into its instruction and whatever the instruction needs around it.
 #include "expand_b210.h"
+
+static __forceinline unsigned short SizeOf(Tuple *t)
+{
+    __assume(t != 0);
+    return (unsigned short)t->type.bits & 0xfff;
+}
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 class rwlock;
 extern rwlock *global_symtab_lock;
@@ -67,11 +77,25 @@ void CgiMMIntrinFMA3Reorder(Tuple *t);
 void CgiMMReplicateArg(Tuple *t, Tuple *instr, TupleType, Tuple *arg);
 void CgiUpdateScalarTuple(Tuple *t, int);
 
+// This file is linked by itself. Defined here, the state is at the offset 8 that it has in the original.
+struct ThreadBlock {
+    char field_0[8];
+    MmThreadState state;
+};
+__declspec(thread) ThreadBlock tls_0;
 static __forceinline MmThreadState *State()
 {
-    MmThreadState *state = (MmThreadState *)tls_8;
+    MmThreadState *state = (MmThreadState *)(&tls_0.state);
     __assume(state != 0);
     return state;
+}
+
+// Leaves ecx alone: the link knows it.
+__declspec(noinline) Tuple *Tuple::InsertSrc2(Tuple *instr, Tuple *leaf)
+{
+    leaf->next = instr->src->next;
+    instr->src->next = leaf;
+    return leaf;
 }
 
 static __forceinline TupleType Vector(TupleType type)
@@ -81,24 +105,26 @@ static __forceinline TupleType Vector(TupleType type)
 
 static __forceinline unsigned char Log2(unsigned size)
 {
-    unsigned char result = 0;
+    int log = 0;
     while (size >>= 1)
-        ++result;
-    return result;
+        ++log;
+    return (unsigned char)log;
 }
 
-// @ 0x10151250 open 88%
+// @ 0x10151250 open 87%
 Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
 {
-    int intrinsic = instr->intrinNum;
+    int intrinsic = Read_intrinNum(instr);
     Tuple *dst = instr->dst;
     if (dst && dst->kind != 0xb && (dst->kind != 1 || dst->reg) && dst->type.bits != g_103fa608.bits) {
         Tuple *value = LoMakeTmpVarReg(dst->type);
         Tuple::MakeUnary(LoMoveOpcode(dst->type), dst->type, dst, value, Tuple::InsertAfter, instr);
         Tuple::ReplaceDst(instr, dst, value);
     }
-    TupleType type = CgiMMPickBaseType(instr, count, args);
-    Tuple *t = Tuple::MakeInstr(IntrinOpcodeMap[intrinsic].opcode, type, Tuple::InsertBefore, instr);
+    TupleType type;
+    type = CgiMMPickBaseType(instr, count, args);
+    Tuple *t;
+    t = Tuple::MakeInstr(IntrinOpcodeMap[intrinsic].opcode, type, Tuple::InsertBefore, instr);
     unsigned flags = IntrinOpcodeMap[intrinsic].flags;
     if (flags & 0x200) {
         CgiMMCombineArgs(t, instr, count, args);
@@ -114,16 +140,16 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
         Tuple *first = CgiLoadPrecolored(1, g_103fa5e4, args[1], t);
         Tuple *second = CgiLoadPrecolored(3, g_103fa5e4, args[3], t);
         args[1] = args[2];
-        args[2] = args[4];
+        Tuple *last = args[4];
         args[3] = first;
+        args[2] = last;
         args[4] = second;
         break;
     }
     case 0xad1: {
         // The operand goes through memory.
         tagSYM *var = SymMakeUserVar(newname_mustalign(iltype(args[0]->type), args[0]->type.ShortSize(), 0, MEMPOOL_0, 1,
-                                                       args[0]->type.ShortSize(),
-                                                       Log2(args[0]->type.ShortSize()) + 1));
+                                                       args[0]->type.ShortSize(), Log2(SizeOf(args[0])) + 1));
         Tuple *address = Tuple::MakeDataAddr(0x4fc, var);
         Tuple::MakeUnary(LoMoveOpcode(args[0]->type), args[0]->type, Tuple::MakeSym(0x4fc, args[0]->type, var), args[0],
                          Tuple::InsertBefore, t);
@@ -146,8 +172,8 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
     case 0xbf4: case 0xbf5: case 0xbf6: case 0xbf7: {
         // A negation: subtracts from zero.
         TupleType whole = t->type;
-        Tuple *zero = Tuple::MakeTmpInstrNoSrc(0x112, TupleType((TyBaseType)0xd, whole.bits & 0xfff), Tuple::InsertBefore, t);
-        zero = Tuple::ChangeLeafType(Tuple::Copy(zero->dst, MEMPOOL_0), whole);
+        Tuple *zero = Tuple::MakeTmpInstrNoSrc(0x112, TupleType((TyBaseType)0xd, whole.bits & 0xfff), Tuple::InsertBefore, t)->dst;
+        zero = Tuple::ChangeLeafType(Tuple::Copy(zero, MEMPOOL_0), whole);
         Tuple::PrependSrc(t, zero);
         args[1] = args[0];
         args[0] = zero;
@@ -175,9 +201,11 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
         // The destination is an operand too.
         Tuple *result = t->dst;
         int isSecond = flags & 0x2000;
-        Tuple *merged = t->src;
+        Tuple *merged;
         if (isSecond)
-            merged = merged->next;
+            merged = t->src->next;
+        else
+            merged = t->src;
         TupleType whole = Vector(type);
         Tuple::MakeUnary(LoMoveOpcode(whole), whole, Tuple::ChangeLeafType(result, whole),
                          Tuple::ChangeLeafType(merged, whole), Tuple::InsertBefore, t);
@@ -195,8 +223,9 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
     int isScalar = flags & 0x800;
     if (isScalar && !(flags & 0x8000)) {
         TupleType whole = Vector(type);
+        Tuple *result = t->dst;
         Tuple *merged = t->src;
-        Tuple::MakeUnary(LoMoveOpcode(whole), whole, t->dst, merged, Tuple::InsertBefore, t);
+        Tuple::MakeUnary(LoMoveOpcode(whole), whole, result, merged, Tuple::InsertBefore, t);
         Tuple::UnlinkSrc(t, merged);
         if (!t->src)
             Tuple::AppendSrc(t, t->dst);
@@ -220,8 +249,8 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
     }
     if (flags & 0x20000) {
         TupleType whole = Vector(type);
-        int offset = 0;
         Tuple *value = LoMakeTmpVarReg(whole);
+        int offset = 0;
         Tuple::MakeUnary(LoMoveOpcode(whole), whole, value, t->src, Tuple::InsertBefore, t);
         Tuple::ReplaceSrc(t, t->src, value);
         if (intrinsic == 0x2b6 || intrinsic == 0x1ee)
@@ -232,12 +261,14 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
     if (flags & 8) {
         // The result is a flag: 0 or 1 in a register.
         Tuple *result = t->dst;
+        unsigned flagsType = g_103fa608.bits;
         if (result->next) {
-            if (result->type.bits == g_103fa608.bits)
+            if (result->type.bits == flagsType)
                 assert(g_1001b240, 0xb7e);
+            _ReadWriteBarrier();                    // the original loads it again
             result = result->next;
         }
-        if (result->type.bits == g_103fa608.bits) {
+        if (result->type.bits == flagsType) {
             if (result->sym->storage == 3)
                 SymSetSyDef(result->sym, t);
         } else {
@@ -246,7 +277,8 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
             Tuple *last = Tuple::MakeUnary(0x13b, g_103fa5c4, one, Tuple::MakeIntConst(g_103fa5c4, 1), Tuple::InsertAfter, t);
             last = Tuple::MakeUnary(0x13b, g_103fa5c4, zero, Tuple::MakeIntConst(g_103fa5c4, 0), Tuple::InsertAfter, last);
             Tuple *condition = Tuple::MakeTmpReg(g_103fa608);
-            condition->reg = &State()->registers->flags;
+            tagSYM *registers = &State()->registers->flags;
+            condition->reg = registers;
             condition->sym->def = t;
             Tuple *use = Tuple::UseLeaf(result);
             Tuple::ReplaceDst(t, result, condition);
@@ -277,21 +309,14 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
             Tuple::InsertSrc2(t, Tuple::UseLeaf(merged));
             Tuple::InsertAfterLeaf(t, t->dst, merged);
             Tuple *first = LoMakeTmpVarReg(whole);
-            switch (intrinsic) {
-            case 0xaa5:
+            if (intrinsic > 0xaa4 && intrinsic == 0xaa5)
                 Tuple::MakeInstrNoSrc(0x111, whole, first, Tuple::InsertBefore, t);
-                break;
-            case 0xaa7:
+            else if (intrinsic > 0xaa4 && intrinsic != 0xaa6 && intrinsic == 0xaa7)
                 Tuple::MakeInstrNoSrc(0x113, whole, first, Tuple::InsertBefore, t);
-                break;
-            case 0xaa4:
-            case 0xaa6:
-            default: {
+            else {
                 Tuple *undefined = Tuple::MakeExcept(0x577, whole);
                 Tuple::AppendDst(undefined, first);
                 Tuple::InsertBefore(t, undefined);
-                break;
-            }
             }
             Tuple::InsertSrc1(t, Tuple::UseLeaf(first));
         } else {
