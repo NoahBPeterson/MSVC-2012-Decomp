@@ -44,7 +44,6 @@ public:
     Tuple *dst;                                     // 0x34
 
     typedef void (__fastcall *INSERT)(Tuple *, Tuple *);
-    void set_region(tagREGION *r);
     static void InsertAfter(Tuple *where, Tuple *t);
     static Tuple *FindNext(Tuple *t, unsigned char kind);
     static Tuple *FindNextOpcode(Tuple *t, unsigned long opcode);
@@ -140,17 +139,42 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
         tls_0.sourceLine = number + func->firstLine;
 }
 
-__forceinline void Tuple::set_region(tagREGION *r)
+#define STACK_POINTER() Tuple::MakePhysReg(3, g_103fa848)
+
+// The body for the link, which sees from it that the search leaves ecx (its argument) alone.
+__declspec(noinline) Tuple *Tuple::FindNextOpcode(Tuple *t, unsigned long opcode)
 {
-    region = tls_0.managed ? 0 : r;
+    for (t = t->next; t; t = t->next)
+        if (t->opcode == opcode)
+            return t;
+    return 0;
 }
 
-static __forceinline Tuple *StackPointer()
+// The other callers of FindNextOpcode search for other opcodes. One in this file keeps the link from giving the search
+// only the 0x595 of the function below.
+Tuple *FindLoopBodyStart(Tuple *t)
 {
-    return Tuple::MakePhysReg(3, g_103fa848);
+    return Tuple::FindNextOpcode(t, 0x528);
 }
 
-// @ 0x10104330 open 85%
+static __forceinline bool Assigns(Tuple *t, Tuple *end, Tuple *reg)
+{
+    for (; t != end; t = t->next)
+        if (t->opcode == 0x81 && t->src->reg == reg->reg)
+            return true;
+    return false;
+}
+
+// The mask is kept in a local and returned by value: that keeps the original's `and` (a plain test becomes `test`).
+static __forceinline int In(unsigned char kind, unsigned mask)
+{
+    unsigned found = (1 << kind) & mask;
+    if (found)
+        return found;
+    return 0;
+}
+
+// @ 0x10104330 open 85% regalloc: also with the profile's cold blocks forced the frame is 0x24, not 0x1c, and entry, start and InsertAfter get other registers
 void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
 {
     Tuple *second = 0;
@@ -171,15 +195,11 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
 
     // The funclet makes its frame pointer from the stack pointer, unless it has set it already.
     Tuple *last;
-    Tuple *t;
-    for (t = entry->next; t != start; t = t->next)
-        if (t->opcode == 0x81 && t->src->reg == base->reg)
-            break;
-    if (t != start) {
+    if (Assigns(entry->next, start, base)) {
         if ((funclet->dynamic || !(region->flags & 2) || region->kind == RK_CATCH) && offset) {
             ASSERT(start != entry->next, 0x80a);
             last = Tuple::MakeUnary(0x114, g_103fa848, base,
-                                    Tuple::MakeEa(0x4fe, g_103fa848, 0, offset, StackPointer(), 0),
+                                    Tuple::MakeEa(0x4fe, g_103fa848, 0, offset, STACK_POINTER(), 0),
                                     Tuple::InsertAfter, start);
             if (mainFunc->dynamic) {
                 Tuple::MakeBinary(0xa, g_103fa848, base, base,
@@ -193,15 +213,15 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
                 }
                 if (size)
                     last = Tuple::MakeUnary(0x114, g_103fa848, second,
-                                            Tuple::MakeEa(0x4fe, g_103fa848, 0, size, StackPointer(), 0),
+                                            Tuple::MakeEa(0x4fe, g_103fa848, 0, size, STACK_POINTER(), 0),
                                             Tuple::InsertAfter, start);
                 else
-                    last = Tuple::MakeUnary(0x13b, g_103fa848, second, StackPointer(), Tuple::InsertAfter, start);
+                    last = Tuple::MakeUnary(0x13b, g_103fa848, second, STACK_POINTER(), Tuple::InsertAfter, start);
             }
         } else {
-            last = Tuple::MakeUnary(0x13b, g_103fa848, base, StackPointer(), Tuple::InsertAfter, start);
+            last = Tuple::MakeUnary(0x13b, g_103fa848, base, STACK_POINTER(), Tuple::InsertAfter, start);
             if (mainFunc->dynamic)
-                last = Tuple::MakeUnary(0x13b, g_103fa848, second, StackPointer(), Tuple::InsertAfter, last);
+                last = Tuple::MakeUnary(0x13b, g_103fa848, second, STACK_POINTER(), Tuple::InsertAfter, last);
         }
     } else {
         // It has no frame pointer: its operands are addressed from the stack pointer.
@@ -213,17 +233,17 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
             for (Tuple *src = last->src; src; src = src->next) {
                 if ((src->kind == 6 || src->kind == 5) && (src->opcode == 0x4fe || src->opcode == 0x4ff) &&
                     src->src->reg->reg == base->reg->reg) {
-                    src->src = StackPointer();
+                    src->src = STACK_POINTER();
                     break;
                 }
                 if (src->kind == 3 && (src->opcode == 0x4fc || src->opcode == 0x500)) {
                     Tuple::ReplaceSrc(last, src,
-                                      Tuple::MakeEa(0x4fe, g_103fa848, src->symbol, offset, StackPointer(), 0));
+                                      Tuple::MakeEa(0x4fe, g_103fa848, src->symbol, offset, STACK_POINTER(), 0));
                     break;
                 }
                 if (src->kind == 2 && (src->opcode == 0x4fc || src->opcode == 0x500)) {
                     Tuple::ReplaceSrc(last, src,
-                                      Tuple::MakeIndir(0x4fe, g_103fa848, src->symbol, offset, StackPointer(), 0, 1, 3));
+                                      Tuple::MakeIndir(0x4fe, g_103fa848, src->symbol, offset, STACK_POINTER(), 0, 1, 3));
                     break;
                 }
             }
@@ -251,10 +271,13 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
     }
 
     for (Tuple *t = funclet->graph->first->first; t; t = t->next) {
-        if ((1 << t->kind) & 0xaffff000) {
+        if (In(t->kind, 0xaffff000)) {
             if (t->region)
                 break;
-            t->set_region(funclet->region);
+            tagREGION *owner = funclet->region;
+            if (tls_0.managed)
+                owner = 0;
+            t->region = owner;
         }
     }
 }
