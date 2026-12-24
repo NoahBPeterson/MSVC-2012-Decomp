@@ -1,2 +1,0 @@
-# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
-newaop_s/new_array.cpp  ??_U@YAPAXI@Z  101b45c8

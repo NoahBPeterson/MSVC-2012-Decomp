@@ -1,2 +1,0 @@
-# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
-tlsdyn/dyn_tls_init.cpp  ___dyn_tls_init@12  101b556a

@@ -1,2 +1,0 @@
-# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
-gs_support/init_cookie.cpp  ___security_init_cookie  101b5b81

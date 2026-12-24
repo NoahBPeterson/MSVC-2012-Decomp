@@ -1,4 +1,0 @@
-# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
-atonexit/onexit.cpp  ___atonexitinit  101b5474  /GS
-atonexit/onexit.cpp  __onexit  101b54b0  /GS
-atonexit/onexit.cpp  _atexit  101b5555  /GS

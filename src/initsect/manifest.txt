@@ -1,3 +1,0 @@
-# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
-initsect/rtc_tables.cpp  __RTC_Initialize  101b5c1b
-initsect/rtc_tables.cpp  __RTC_Terminate  101b5c3b

@@ -1,2 +1,0 @@
-# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
-chandler4gs/handler.cpp  __except_handler4  101b5a09

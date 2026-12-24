@@ -1,3 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-101b52a1  -  47% partial: general and segment registers go into the context straight after the __fastfail, which takes inline assembly; no C++ names them (12 stores). Also left: the stack probe keeps its value in a slot (frame 4 bytes larger), pop ecx after the last call
-101b53a6  -  43% partial: general and segment registers go into the context straight after the __fastfail, which takes inline assembly; no C++ names them (12 stores). Also left: the stack probe keeps its value in a slot (frame 4 bytes larger), pop ecx after the last call

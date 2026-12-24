@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101b57fd  open  93% other: the code and the scope table are the original's; tools/lib/target.py reads the table's name, __sehtable$_sub_101b57fd, as the address of the function. With such names left out of address_in_name the check says EXACT.
