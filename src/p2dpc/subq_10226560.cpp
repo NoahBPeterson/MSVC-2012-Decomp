@@ -1,8 +1,8 @@
 // build: ltcg /EHs-c-
-// @ 0x10226560 open 83%
+// @ 0x10226560 forced frame align on
 // std::operator<<(basic_ostream<char>&, const char*) from <ostream>. The original
 // keeps every DLL member as an IAT call, so the std types are declared by hand
-// with only the two tiny bodies the original inlined (eof, ~sentry).
+// with only the two tiny bodies the original inlined (eof, ~sentry) and that of width().
 namespace std {
 typedef __int64 streamsize;
 
@@ -17,7 +17,10 @@ public:
     typedef int fmtflags;
     enum { goodbit = 0, badbit = 4, adjustfield = 0x1c0, left = 0x40 };
 
-    __declspec(dllimport) streamsize width() const;
+    // An inline member of the imported class that the original did not expand:
+    // with the body known, the address of its import is read at each call.
+    __declspec(dllimport) __declspec(noinline) streamsize width() const { return _Wide; }
+    streamsize _Wide;
     __declspec(dllimport) streamsize width(streamsize _Newwidth);
     __declspec(dllimport) fmtflags flags() const;
 };
@@ -74,6 +77,7 @@ public:
     class sentry : public _Sentry_base {
     public:
         explicit sentry(_Myt &_Ostr);
+        ~sentry() { this->_Myostr._Osfx(); }
         operator bool() const { return _Ok; }
 
     private:
@@ -121,7 +125,6 @@ basic_ostream<char, _Traits> &operator<<(basic_ostream<char, _Traits> &_Ostr, co
         }
 
     _Ostr.setstate(_State);
-    _Ostr._Osfx();
     return (_Ostr);
 }
 
@@ -129,4 +132,3 @@ template basic_ostream<char, char_traits<char> >& operator<<(
     basic_ostream<char, char_traits<char> >&, const char *);
 
 }  // namespace std
-

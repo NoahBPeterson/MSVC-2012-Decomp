@@ -1,14 +1,26 @@
 // POGO call-graph pre-pass on the current function.
 // build: ltcg
-// The whole-program link is what keeps ecx across the PogoCgDontProbe calls here.
+// The whole-program link sees PogoCgDontProbe's body (below, as in pogocg.obj) and so
+// keeps ecx across its calls.
 struct tagCALLGRAPHNODE {
     char pad_00[0xfc];
-    unsigned int flags_fc;     // 0xfc
+    unsigned int flags_lo : 2;    // 0xfc
+    unsigned int probe_bits : 2;
+    unsigned int flags_4 : 9;
+    unsigned int checksum_ok : 1; // 0x2000
+    unsigned int flags_e : 3;
+    unsigned int pgd_bit : 1;     // 0x20000
+    unsigned int flags_hi : 14;
+};
+
+struct PGDFLAGS {
+    unsigned short bit0 : 1;
+    unsigned short rest : 15;
 };
 
 struct tagPGDFUNC {
     char pad_00[0x16];
-    unsigned short bit_16 : 1; // 0x16
+    PGDFLAGS flags;               // 0x16
 };
 
 #pragma pack(push, 1)
@@ -31,20 +43,52 @@ extern "C" __declspec(dllimport) unsigned long __stdcall PogoDbReadFunctionCheck
 long __fastcall PogoFgComputeChecksum(tagFUNC *func);
 void __fastcall CgRemoveCallees(tagCALLGRAPHNODE *node);
 void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node);
-void __fastcall PogoCgDontProbe(tagSYMBOL *sym);
 char *__fastcall und_name_aux(tagSYMBOL *sym, int a2, int a3);
 int __cdecl PogoPrint(int code, const char *fmt, ...);
 int __fastcall MscCheckAsm(tagFUNC *func);
 
-extern __declspec(thread) tagFUNC *tls_dccc;
-extern __declspec(thread) int tls_dcf4;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) tagPGDFUNC *tls_10814;
-extern __declspec(thread) int tls_123f4;
+// The thread's block.
+#pragma pack(push, 1)
+struct TlsState {
+    char pad_0[0xdc5c];          // the linked block has 0x70 bytes in front
+    tagFUNC *func;               // 0xdccc
+    char pad_dcd0[0x24];
+    int global_opts;             // 0xdcf4
+    char pad_dcf8[0x2c];
+    tagSYMBOL *sym;              // 0xdd24
+    char pad_dd28[0x2a14];
+    int pogo_mode;               // 0x1073c
+    char pad_10740[0xd4];
+    tagPGDFUNC *pgd;             // 0x10814
+    char pad_10818[0x1bdc];
+    int wvm;                     // 0x123f4
+};
+#pragma pack(pop)
+extern __declspec(thread) TlsState tls_0;
+#define tls_dccc  (tls_0.func)
+#define tls_dcf4  (tls_0.global_opts)
+#define tls_dd24  (tls_0.sym)
+#define tls_1073c (tls_0.pogo_mode)
+#define tls_10814 (tls_0.pgd)
+#define tls_123f4 (tls_0.wvm)
 
 extern int NoCodeGenPass;
 extern int FWvmSafe;
+
+// The body of PogoCgDontProbe as order.cpp has it; its marker is there.
+__declspec(noinline) void __fastcall PogoCgDontProbe(tagSYMBOL *sym)
+{
+    if (tls_1073c == 2)
+        tls_1073c = 0;
+    sym->flags_ae |= 0x900;
+}
+
+// Not probed, and marked so.
+static __forceinline void DontProbe(tagSYMBOL *sym)
+{
+    PogoCgDontProbe(sym);
+    sym->flags_ae |= 0x80;
+}
 
 static const char kWarnGlobalOpts[] = "WRN:\t%s not profiled (global opts disabled)\n";
 static const char kWarnThunk[] = "WRN:\t%s not profiled (thunk)\n";
@@ -52,7 +96,7 @@ static const char kWarnInlineAsm[] = "WRN:\t%s has 'dangerous' inline asm, won't
 static const char kWarnWvm[] = "WRN:\t%s not profiled (WVM)\n";
 static const char kWarnNonCpu[] = "Non CPU func:\t%s not profiled\n";
 
-// @ 0x10209710 open 89% other: LTCG build keeps ecx across the 5 PogoCgDontProbe calls, dropping the 5 tls_dd24 reloads (484B vs 481B); remaining: numeric TLS displacements from the single-file link, mov ax/movzx and 3 bytes
+// @ 0x10209710 open 89% other: one instruction is left: the original loads the 16-bit flags of the PGD function with a word move and widens it after, ours with one widening load; bit-fields of 1, 2 and 16 bits, a plain word, a signed word, a struct copy, an inline reader and a narrowed 32-bit field all give the single load
 void __fastcall PogoCgPrePass(int flag)
 {
     tagCALLGRAPHNODE *node = tls_dd24->cgnode;
@@ -62,11 +106,10 @@ void __fastcall PogoCgPrePass(int flag)
 
     if (tls_1073c == 2) {
         if ((long)PogoDbReadFunctionChecksum(tls_10814) != checksum) {
-            node->flags_fc &= ~0x2000u;
-            unsigned short b = tls_10814->bit_16;
-            node->flags_fc = (node->flags_fc & ~0x20000u) | ((unsigned int)b << 17);
+            node->checksum_ok = 0;
+            node->pgd_bit = tls_10814->flags.bit0;
         } else {
-            node->flags_fc |= 0x2000;
+            node->checksum_ok = 1;
         }
     }
 
@@ -76,28 +119,23 @@ void __fastcall PogoCgPrePass(int flag)
     NoCodeGenPass = 1;
 
     if (!tls_dcf4 || FWvmSafe) {
-        PogoCgDontProbe(tls_dd24);
-        tls_dd24->flags_ae |= 0x80;
+        DontProbe(tls_dd24);
         PogoPrint(0x7f, kWarnGlobalOpts, und_name_aux(tls_dd24, 0, 1));
     }
 
     unsigned int flags = tls_dccc->flags_e4;
     if (flags & 0x10000) {
-        PogoCgDontProbe(tls_dd24);
-        tls_dd24->flags_ae |= 0x80;
+        DontProbe(tls_dd24);
         PogoPrint(0x7f, kWarnThunk, und_name_aux(tls_dd24, 0, 1));
     } else if ((flags & 0x40) && MscCheckAsm(tls_dccc)) {
-        PogoCgDontProbe(tls_dd24);
-        tls_dd24->flags_ae |= 0x80;
+        DontProbe(tls_dd24);
         PogoPrint(0x7f, kWarnInlineAsm, und_name_aux(tls_dd24, 0, 1));
     } else if (tls_123f4) {
-        PogoCgDontProbe(tls_dd24);
-        tls_dd24->flags_ae |= 0x80;
+        DontProbe(tls_dd24);
         PogoPrint(0x7f, kWarnWvm, und_name_aux(tls_dd24, 0, 1));
     } else if (tls_dd24->flags_5c & 0x10000000) {
-        PogoCgDontProbe(tls_dd24);
-        tls_dd24->flags_ae |= 0x80;
+        DontProbe(tls_dd24);
         PogoPrint(0x7f, kWarnNonCpu, und_name_aux(tls_dd24, 0, 1));
     }
-    node->flags_fc &= ~0xcu;
+    node->probe_bits = 0;
 }

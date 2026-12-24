@@ -1,37 +1,83 @@
-#include "cgintrin.h"
+// Expands a read of a debug register into a move from that register.
+struct tagSYM;
+struct tagBLOCK;
+struct tagPROBEINFO;
+class TupleType {
+public:
+    unsigned bits;
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+};
+class Tuple {
+public:
+    void *field_0;
+    Tuple *next;
+    int opcode;
+    unsigned char kind;
+    unsigned char flags;
+    unsigned char field_e;
+    unsigned char condition;
+    TupleType type;
+    int field_14;
+    Tuple *prev;
+    tagBLOCK *block;
+    int line;
+    union { tagSYM *sym; unsigned char size; };
+    __int64 value;
+    Tuple *src;
+    Tuple *dst;
+    int field_38;
+    int field_3c;
+    int field_40;
+    int field_44;
+    unsigned short intrinNum;
+    static Tuple *MakePhysReg(unsigned long, TupleType);
+    static Tuple *MakeSymSet(unsigned);
+    static Tuple *MakeTmpVar(TupleType);
+    static Tuple *AppendDst(Tuple *, Tuple *);
+    static void InsertBefore(Tuple *, Tuple *);
+    static Tuple *AppendSrc(Tuple *, Tuple *);
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+};
+extern TupleType g_103fa5e8;
+extern __declspec(thread) int tls_dcf4;
+extern int g_103f99a4;
+// The state that starts at offset 8 of the thread block.
+struct State { char pad[0xdcec]; int field_dcec; };
+extern __declspec(thread) State tls_8;
+static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
+static __forceinline const __int64 &ValueOf(Tuple *t) { __assume(t != 0); return t->value; }
+static __forceinline int Dcf4() { State *s = &tls_8; __assume(s != 0); return s->field_dcec; }
+unsigned MscGetSrcPasIndex(Tuple *);
+unsigned MscGetDstPasIndex(Tuple *);
+void __cdecl error(int, ...);
 
-// Read a debug register intrinsic.
-// @ 0x1024e0a0 open other: large intrinsic expansion; the build spills ecx/edx in the prologue and sets up the
-// helper-call arguments in a different order from the original (sub esp,0x14 vs two pushes).
-Tuple *__fastcall CgiReadDR(Tuple *ctx, Tuple **tp)
+// @ 0x1024e0a0 forced cse L6#2 off; cse L5#3 off; copyprop L5#14 off; frame align pad; reg s396 esi; reg t302 edx; reg t305 eax
+Tuple *CgiReadDR(Tuple *t, Tuple **args)
 {
-    Tuple *t = *tp;
-    int reg = 0x58;
-    if (t->kind != 7 || t->field_2c != 0 || (unsigned)t->field_28 >= 8)
+    unsigned long reg = 0x58; // DR0
+    __int64 low = 0;
+    Tuple *index = args[0];
+    if (KindOf(index) == 7 && ValueOf(index) >= low && ValueOf(index) < 8) {
+        __int64 number = ValueOf(index);
+        reg += (unsigned long)number;
+    } else
         error(0x349);
-    Tuple *dst = ctx->dst;
-    int index = t->field_28;
-    int hi = t->field_2c;
-    reg += index;
-    if (tls_dcf4 == 0 || g_103f99a4 != 0)
-        return dst;
-    Tuple *result = dst;
-    if (dst && dst->kind == 0xb) {
-        TupleType ty = *(TupleType *)&g_103fa5e8;
-        Tuple *tmp = sub_100cec10(ty);
-        unsigned srcPas = sub_10153c00(ctx);
-        unsigned dstPas = sub_10153c20(ctx);
-        Tuple *phys = sub_100b0030(*(TupleType *)&reg);
-        Tuple *u = sub_100da230(TupleType(0x158), tmp, phys, sub_10111510, ctx);
-        sub_100bebc0(u, sub_10047d60(dstPas));
-        sub_100bfc70(u, sub_10047d60(srcPas));
-        result = u;
-    } else if (!dst) {
-        TupleType ty = *(TupleType *)&g_103fa5e8;
-        Tuple *tmp = sub_100cec10(ty);
-        Tuple *phys = sub_100b0030(*(TupleType *)&reg);
-        Tuple *u = sub_100da230(TupleType(0x158), tmp, phys, sub_10111510, ctx);
-        result = u;
+    Tuple *dst = t->dst;
+    Tuple *result;
+    Tuple *to = dst;
+    if (Dcf4() && !g_103f99a4) {
+        if (dst->kind == 0xb)
+            to = Tuple::MakeTmpVar(g_103fa5e8);
+        unsigned srcPas = MscGetSrcPasIndex(t);
+        unsigned dstPas = MscGetDstPasIndex(t);
+        result = Tuple::MakeUnary(0x158, g_103fa5e8, to, Tuple::MakePhysReg(reg, g_103fa5e8), Tuple::InsertBefore, t);
+        Tuple::AppendSrc(result, Tuple::MakeSymSet(srcPas));
+        Tuple::AppendDst(result, Tuple::MakeSymSet(dstPas));
+    } else {
+        if (!dst)
+            dst = Tuple::MakeTmpVar(g_103fa5e8);
+        result = Tuple::MakeUnary(0x158, g_103fa5e8, dst, Tuple::MakePhysReg(reg, g_103fa5e8), Tuple::InsertBefore, t);
     }
     return result;
 }

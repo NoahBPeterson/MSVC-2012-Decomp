@@ -1,4 +1,3 @@
-// build: ltcg
 // Functions of lur.obj and lowerw.obj that share the compiler's thread state.
 #include "lur.h"
 
@@ -52,7 +51,7 @@ void __fastcall LurCollectModified(tagLOOP *loop);
 void __fastcall LurCacheUnrollInfo(tagLOOP *loop, lurClassTag tag, int a, int b, __int64 c, __int64 d,
                                   __int64 e, int f, int g, int h);
 
-// @ 0x100884b0 open 94%
+// @ 0x100884b0 forced 0,1,12,2,3,4,10,11,5,6,7,30,31,32,33,34,15,16,17,18,9,19,20,21,8,13,14,35/22,23,24,25,26,27,28,29,36,37; lines docs/forced/100884b0.txt
 int __fastcall LurClassifyNests(tagFUNC *func, tagLOOP *loop)
 {
     int result = 0;
@@ -60,22 +59,21 @@ int __fastcall LurClassifyNests(tagFUNC *func, tagLOOP *loop)
     ++tls_0.field_ef70;
     for (; loop; loop = loop->next) {
         LurHoistConverts(loop);
-        if (tls_0.field_dd08 != 0 && tls_0.field_ef94 != 0) {
-            if ((loop->flags_4c & 2) == 0 && loop->nested != 0) {
-                tls_0.field_ef78 = LurFindInsertionPoint(loop);
-                if (tls_0.field_ef78 != 0 && (tls_0.field_dccc->field_e4 & 0x4a00000) == 0)
-                    LurPreProcessDoWhile(loop, loop->latch);
-            }
-        }
-        if ((loop->flags_4c & 2) != 0 && (tls_0.field_dccc->field_e4 & 0x4a00000) == 0)
+        if (tls_0.field_dd08 != 0 && tls_0.field_ef94 != 0 && (loop->flags_4c & 2) == 0 && loop->nested != 0) {
+            tls_0.field_ef78 = LurFindInsertionPoint(loop);
+            if (tls_0.field_ef78 != 0 && (tls_0.field_dccc->field_e4 & 0x4a00000) == 0)
+                LurPreProcessDoWhile(loop, loop->latch);
+        } else if ((loop->flags_4c & 2) != 0 && (tls_0.field_dccc->field_e4 & 0x4a00000) == 0) {
             LurPreprocessFor(loop, loop->latch, tuple);
+        }
         result |= LurClassifyNests(func, loop->nested);
         if (tls_0.field_dd08 != 0) {
+            __int64 trip = 0;                      // named before iv, but cleared after it
             __int64 iv = 0;
-            __int64 trip = 0;
+            trip = 0;
             if (tls_0.field_1073c == 2) {
                 trip = LurPogoBasedTripCount(loop, &iv);
-                if (iv * trip < 100)
+                if (trip * iv < 100)
                     continue;
             }
             __int64 res;
@@ -101,8 +99,8 @@ int __fastcall LurClassifyNests(tagFUNC *func, tagLOOP *loop)
                 result |= LurClassifyReduction(loop, trip, iv, res);
                 break;
             default:
-                LurCacheUnrollInfo(loop, tag, 0, 0, 0, trip, iv, 0, 0, 0);
                 res = 0;
+                LurCacheUnrollInfo(loop, tag, 0, 0, 0, trip, iv, 0, 0, 0);
                 break;
             }
             UnrollRecord *lur = (UnrollRecord *)loop->lur;

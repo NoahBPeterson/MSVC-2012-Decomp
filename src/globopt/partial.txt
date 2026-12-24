@@ -1,4 +1,3 @@
 # bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
 10058150  -  20% partial: entry tests, the gen/kill bit update and the alias-set updates only
-100c0280  -  15% partial: only the tuple walk and the operand search are written; the assertion insertion after the interference check is not
 10162520  -  50% partial: the label search, the branch redirect and the arc replacement are written; the backward walk over the branch chain and the opcode cases are simplified
