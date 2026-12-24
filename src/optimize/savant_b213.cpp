@@ -94,50 +94,86 @@ int __fastcall OptHoistOutSideEffect(Tuple *);
 
 enum { OPAND = 0x531, OPOR = 0x532, OPXOR = 0x533, OPSHR = 0x537, OPCMP = 0x53d, OPCONVERT = 0x514 };
 
-// @ 0x1004bbf0 open 87% regalloc: the size masks and the conversion type take other registers than the original's (it keeps the type in esi, conv at [ebp-4], the sizes at [ebp-8]/[ebp-0xc]); layout: the profile's 75-byte cold piece cannot be produced without it
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+static __forceinline Tuple *SrcOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->src;
+}
+static __forceinline Tuple *NextOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->next;
+}
+static __forceinline __int64 ValueOf(Tuple *t)
+{
+    __int64 value = t->value;
+    __assume(t != 0);
+    return value;
+}
+static __forceinline Tuple *Statement()
+{
+    return *(Tuple *volatile *)&tls_0.statement;    // the original reads it again after the test
+}
+static __forceinline int SizeOf(TupleType type)
+{
+    int size = type.bits & 0xfff;
+    return size;
+}
+static __forceinline int IsLeaf(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0xffe;
+    return mask;
+}
+
+// @ 0x1004bbf0 open 93% regalloc: the original spills conv, both sizes and keeps t in edi, the base types in ebx and eax; it makes the 1 of the shifts and compares anew each time (ours keeps it in a register); `blockmove L0 off` gives its second copy of the first OptTryBinPopCvt call. layout: the 75-byte cold piece
 Tuple *__fastcall OptPopLengthConvert(Tuple *t, Tuple *conv, Tuple *parent)
 {
     Tuple *src = conv->src;
     TupleType srcType = src->type;
-    unsigned tSize = t->type.bits & 0xfff;
-    unsigned srcSize = srcType.bits & 0xfff;
+    TupleType type = t->type;
+    unsigned short tSize = type.bits & 0xfff;
+    unsigned short srcSize = srcType.bits & 0xfff;
     if (srcSize > tSize)
         return 0;
-    if (!((1u << srcType.BaseType()) & 0x1e))
+    unsigned srcBase = srcType.BaseType();
+    if (!((1u << srcBase) & 0x1e))
         return 0;
-    if (!((1u << t->type.BaseType()) & 0x1e))
+    unsigned tBase = type.BaseType();
+    if (!((1u << tBase) & 0x1e))
         return 0;
-    switch (t->opcode) {
+    switch ((unsigned)t->opcode) {
     case OPAND:
     case OPOR:
     case OPXOR:
         return OptTryBinPopCvt(t, conv, srcType, parent);
     case OPSHR:
-        if ((srcType.BaseType() == 1) != (t->type.BaseType() == 1)) {
-            if (srcType.BaseType() != 2 || srcSize == tSize)
+        if ((srcBase == 1) != (tBase == 1)) {
+            if (srcBase != 2 || srcSize == tSize)
                 return 0;
         }
         if (conv != t->src)
             return 0;
         if (tSize > 4) {
-            unsigned char kind = t->src->next->kind;
-            if (kind != 7)
+            if (KindOf(NextOf(t->src)) != 7)
                 return 0;
-            if (t->src->next->value >= (__int64)(srcSize << 3)) {
-                if (srcType.BaseType() == 2) {
-                    Tuple *k = Tuple::MakeIntConst(srcType, 0);
-                    OptHoistOutSideEffect(conv->src);
-                    Tuple::ReplaceSrc(conv, conv->src, k);
-                    return 0;
-                }
+            if (ValueOf(NextOf(t->src)) >= (int)(SizeOf(srcType) << 3) && srcBase == 2) {
+                Tuple *zero = Tuple::MakeIntConst(srcType, 0);
+                OptHoistOutSideEffect(conv->src);
+                Tuple::ReplaceSrc(conv, conv->src, zero);
+                return 0;
             }
-            if (t->src->next->value >= 0x20)
+            if (NextOf(SrcOf(t))->value >= 0x20)
                 return 0;
         }
         {
-            Tuple *cvt = OptInsertConvert(t->src->next, t, srcType);
-            unsigned mask = (1u << cvt->kind) & 0xffe;
-            if (!mask) {
+            Tuple *cvt = OptInsertConvert(NextOf(SrcOf(t)), t, srcType);
+            if (!IsLeaf(cvt)) {
                 Tuple::DetachInstrMemRefRegs(cvt);
                 cvt->mode = 2;
             }
@@ -148,28 +184,29 @@ Tuple *__fastcall OptPopLengthConvert(Tuple *t, Tuple *conv, Tuple *parent)
         if (parent) {
             cc = parent->conditionCode;
         } else {
-            Tuple *statement = tls_0.statement;
-            if (!statement)
+            if (!tls_0.statement)
                 return 0;
-            cc = statement->condition & 0x1f;
+            cc = Statement()->condition & 0x1f;
         }
         if (cc != 1 && cc != 2) {
-            if (tSize <= srcSize) {
-                if (tSize == srcSize)
-                    return 0;
-            } else if (t->type.BaseType() == 2 && srcType.BaseType() == 1) {
+            if (tSize > srcSize && tBase == 2 && srcBase == 1)
                 return 0;
-            }
-            if (t->type.BaseType() == 2 && srcType.BaseType() == 1)
-                srcType = TupleType(TY_BASE_INT, (unsigned short)srcSize, (TyFEAlign)tSize);
+            if (tSize == srcSize)
+                return 0;
+            if (tBase == 2 && srcBase == 1)
+                srcType = TupleType(TY_BASE_INT, srcSize, (TyFEAlign)tSize);
         }
         if (t->src->opcode == OPCONVERT && t->src->next->opcode == OPCONVERT) {
-            Tuple *x = t->src == conv ? t->src->next : t->src;
-            unsigned otherBits = x->src->type.bits;
-            if ((src->type.BaseType() == 1) != ((otherBits & 0x1f000) == 0x1000)) {
-                if (src->type.BaseType() == 2)
+            Tuple *x = t->src;
+            if (x == conv)
+                x = x->next;
+            TupleType other = x->src->type;
+            TupleType own = src->type;
+            unsigned ownBase = own.BaseType();
+            if ((ownBase == 1) != ((other.bits & 0x1f000) == 0x1000)) {
+                if (ownBase == 2)
                     return 0;
-                if ((src->type.bits & 0xfff) <= (otherBits & 0xfff))
+                if ((own.bits & 0xfff) <= (other.bits & 0xfff))
                     return 0;
             }
         }

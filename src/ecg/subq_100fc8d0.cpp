@@ -18,7 +18,7 @@ struct WorkItem {
     int flags;
 };
 
-// @ 0x100fc8d0 open 83% regalloc: block order and 4-byte frame pad follow the profile; original keeps isCtor in edi and sym in edx across the IsConstructor call
+// @ 0x100fc8d0 forced 0,3,4,1,2; frame align pad
 void ECGAddToWorkList(std::list<WorkItem, UTCPoolAllocator<41, WorkItem> > &workList, tagSYMBOL *sym, int isCtor)
 {
     if (!isCtor && IsConstructor(sym)) {
