@@ -158,7 +158,7 @@ static __forceinline void SetDef(Tuple *operand, unsigned number, Tuple *t)
 // a = b + c; d = a + e  becomes  a = b + e; d = a + c where that shortens the
 // longer chain of dependent instructions. `t` is the first, an addition of a
 // constant or an address computation; the second is the only use of its result.
-// @ 0x10075800 open 96%
+// @ 0x10075800 open 96% layout: whole body; left are the profile's block order with the cold area, the copy of t->src in ecx beside src in esi, and a zero kept in ecx at the start; no choice of registers was found by a short search
 int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
 {
     Tuple *src = t->src;

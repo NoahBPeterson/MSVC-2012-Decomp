@@ -237,7 +237,7 @@ void __fastcall CleanSsaMdUpdateSets(Tuple *);
 
 // Record in the tables which definition each block makes of each tracked
 // register: its number, or -1 when it has none.
-// @ 0x100671c0 open 84%
+// @ 0x100671c0 open 84% regalloc: whole body, for speed; the original keeps the instruction in ebx, the operand in esi and its register in edi across the bit test (ours reads them again after the barrier, without which the test's result is not tested twice), and moves the rare blocks to the end
 void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
@@ -285,7 +285,7 @@ int __fastcall CleanSsaMdSubstMem(Tuple *, tagBLOCK *, Tuple *, unsigned *);
 
 // Rewrite the uses of each block with the definitions that reach them, which
 // start as the table's and follow the block's own instructions.
-// @ 0x1013ebb0 open 87%
+// @ 0x1013ebb0 open 87% regalloc: whole body, for speed and with the stack cookie; the same register and block-order differences as in CleanSsaCollectLocalInfo, and the switch compares with 0x529 before it subtracts
 void __fastcall CleanSsaOpt(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
@@ -470,7 +470,7 @@ static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
 // Remove the stores of the list that nothing reads before the memory is
 // written again: a backward data flow over the blocks, one bit per store.
 // Returns whether it removed any.
-// @ 0x100dd320 open 90%
+// @ 0x100dd320 open 90% layout: whole body, for speed; the original has the two operand scans, SbvAlloc's callers and the unkill test at the end, and other registers for the block and list cursors
 int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
 {
     tagTUPLIST *entry;
