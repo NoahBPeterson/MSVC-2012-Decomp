@@ -1,5 +1,4 @@
 // build: ltcg
-#include <intrin.h>
 // Extend the prologue across saves and remove the saved registers from the mask.
 #include "tuple.h"
 
@@ -35,14 +34,16 @@ __declspec(thread) struct {
 // The bit of a register in the saved-register mask; the registers above 16 come after the first 16.
 static __forceinline unsigned SavedRegisterBit(Tuple *operand)
 {
+    // volatile: the original reads the register and its number a second time for the index
+    tagSYM *volatile &reg = operand->reg;
     unsigned base = operand->reg->number > 16 ? 16 : 0;
-    _ReadWriteBarrier();     // emits nothing; the original reads the register and its number again below
     RegisterState *state = &tls_0.state;
     __assume(state != 0);
-    return base + state->registers[operand->reg->number].index;
+    unsigned number = reg->number;
+    return base + state->registers[number].index;
 }
 
-// @ 0x10114d30 open 93% regalloc: with layout 0,1,3,4,5,6,7,13,8,9,2/10,11,12, reg k16 edx, reg _func$1 ebx and swap 50 everything is the original's but the place of push 16, pop edx: the original loads it right after FindNextInstr, before the opcode tests, c2 here at its use after them. The constant set before the tests, other loop forms, profile counts and prio of k16 do not move it
+// @ 0x10114d30 forced 0,1,3,4,5,6,7,13,8,9,2/10,11,12
 void UWExtendProlog(tagFUNC *func)
 {
     Tuple *last = 0;
@@ -51,19 +52,18 @@ void UWExtendProlog(tagFUNC *func)
         if (t->flags & TUPLE_IS_INSTR)
             ok = 0;
         if (t->opcode == 0x59f)
-            seen = ok = 1;
+            ok = seen = 1;
         if (t->opcode == 0x595) {
             last = t;
             break;
         }
     }
     if (ok && !seen && func->savedRegs) {
-        for (;;) {
-            Tuple *t = Tuple::FindNextInstr(last);
-            if (t->opcode != 0x7e && t->opcode != 0x141)
-                return;
+        Tuple *t = Tuple::FindNextInstr(last);
+        while (t->opcode == 0x7e || t->opcode == 0x141) {
             func->savedRegs &= ~(1u << SavedRegisterBit(t->src));
             Tuple::MoveAfter(t, last);
+            t = Tuple::FindNextInstr(last);
         }
     }
 }
