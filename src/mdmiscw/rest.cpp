@@ -514,27 +514,37 @@ int WvmGetUnsupportedNativeFromMSIL(tagFUNC *func)
     return flags;
 }
 
-// @ 0x101f7b20 open 88% regalloc: with conv dead=1 of CiGetFormalDescrSym the original still keeps sym in a spill slot and reads nativeEntry twice
+// The arguments are kept in the stack and read back once each, as in the original.
+// @ 0x101f7b20 forced conv ?CiGetFormalDescrSym@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; reg _scope$1 esi; reg _sym$2 ebx; reg t295 eax; reg t293 eax; reg _func$2 esi; order 0 3 < 5
 tagSYMBOL *WvmMdMapSsrEntry(tagSYMBOL *sym, tagFUNC *func)
 {
+    tagFUNC *volatile savedFunc = func;
+    tagSYMBOL *volatile saved = sym;
     tagSYMBOL *formal = CiGetFormalDescrSym(sym, 0);
-    if (sym->function.scope->field_14 == 7) {
+    auto scope = sym->function.scope;
+    sym = saved;
+    if (scope->field_14 == 7) {
         RpState *state = &tls_8;
         __assume(state != 0); // Keeps the address of the state apart from its use, as in the original.
         if (!state->flag_dd28)
             warning(3, 0x318, und_namew(Bit3c_2Of(sym) ? get_nonimport(sym) : sym, 0));
     }
+    func = savedFunc;
     if (func->symbol->function.node && IsManaged(formal) && CgRemoveCallee(func->symbol->function.node, sym))
         CgAddCallee(func->symbol->function.node, formal, 0);
     if (IsManaged(formal) && Bit3d_1Of(formal) && Bit8c_4Of(formal)) {
-        if (!NativeEntryOf(formal))
+        tagSYMBOL *entry = NativeEntryOf(formal);
+        if (!entry) {
             WvmMdMakeUnmanagedThunkNativeEntry(formal);
-        formal = NativeEntryOf(formal);
+            entry = NativeEntryOf(formal);
+        }
+        formal = entry;
     }
     return formal;
 }
 
-// @ 0x101f7e60 open 100% regalloc: sig is loaded into ecx on its way to its slot in the original, into eax here; no reg or prio line tried changes only that
+// The local's signature stays in its stack slot: the cast keeps it out of a register, as in the original.
+// @ 0x101f7e60 forced reg t307 ecx; reg t314 eax
 int WvmOverlayOneLocal(tagWVMOVERLAY *overlay, tagSYM *local)
 {
     tagCORSIG *sig = CorSigOf(local);
@@ -544,7 +554,7 @@ int WvmOverlayOneLocal(tagWVMOVERLAY *overlay, tagSYM *local)
             tagSYM *first = overlay->first;
             if (first->type.bits == type) {
                 if (first->size == local->size && !SbvTestBit(first->conflicts, local->index)
-                    && !SbvAnyCommon(overlay->members, local->conflicts) && SameCorSig(sig, CorSigOf(first))) {
+                    && !SbvAnyCommon(overlay->members, local->conflicts) && SameCorSig(*(tagCORSIG *volatile *)&sig, CorSigOf(first))) {
                     SbvOr(first->conflicts, local->conflicts);
                     SbvSetBit(overlay->members, local->index);
                     while (first->nextInOverlay)

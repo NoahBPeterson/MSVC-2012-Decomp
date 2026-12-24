@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10042900  -  7% partial: only the entry block (kind-count setup, sym-kind test) is decoded; the SAT computation itself is not reconstructed

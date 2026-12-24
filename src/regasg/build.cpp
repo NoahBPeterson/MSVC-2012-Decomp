@@ -284,7 +284,7 @@ static __forceinline bool isPhysicalCopy(Tuple *t, Tuple *d)
         !excluded(regOf(t->src)->base->base->number);
 }
 
-// @ 0x101e3400 forced frame align on; speed off; prio _t$1 65; swap 439; swap 441
+// @ 0x101e3400 forced frame align on; prio _t$1 65; swap 439; swap 441
 void __fastcall RegBuildGlobalConflict(tagFUNC *func)
 {
     tagBV *physical = BvAllocPbv(Temp);

@@ -37,3 +37,4 @@ ssapeepscommon/ppssapackedfloatop.cpp  ?PpSsaPackedFloatOp@@YIHPAVTuple@@PAPAV1@
 ssapeepscommon/vector_constant.cpp  ?PpSsaIsVectorConstant@@YIPAUtagSYMBOL@@PAVTuple@@PATtagYMMVALTYPE@@@Z  101ade00  0,1,7,8,9,10,11,12,13,14,15,30,31,17,18,22,25,26,27,28,19,20,21~,23,29/2,3,4,5,6,24,16; frame align pad; reg _def$1 edx
 ssapeepscommon/subsets.cpp  ?CleanSsaMakeSubset@@YIXIIPAVTuple@@@Z  1021f040  reg _id$1 edx
 ssapeepscommon/fma3swap.cpp  ?PpSsaCanSwapFMA3Srcs@@YIHPAVTuple@@PAPAV1@@Z  1021f130  frame align pad
+ssapeepscommon/packedfp.cpp  ?PpSsaPackedFpConstFold@@YIHPAVTuple@@PATtagYMMVALTYPE@@11@Z  1021fbc0  frame align pad; spill t385

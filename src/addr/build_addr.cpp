@@ -13,11 +13,19 @@ struct SymInfo {
 class Tuple;
 
 struct tagSYM {
-    char field_0[0xc];
-    SymInfo *info;              // 0x0c
+    char field_0[0xa];
+    unsigned char flags_a;
+    char field_b;
+    union {
+        SymInfo *info;          // 0x0c
+        tagSYM *root;           // the symbol of which this one is a part
+    };
     char field_10[8];
     Tuple *def;                 // 0x18
-    char field_1c[0x28];
+    char field_1c[0x8];
+    long size;                  // 0x24
+    long offset;                // 0x28: inside the root
+    char field_2c[0x18];
     int field_44;
 };
 
@@ -126,7 +134,7 @@ struct ThreadBlock {
     int field_0[2];
     ThreadState state;
 };
-extern __declspec(thread) ThreadBlock tls_0;
+__declspec(thread) ThreadBlock tls_0;
 
 static __forceinline ThreadState *State() { ThreadState *state = &tls_0.state; __assume(state != 0); return state; }
 
@@ -139,7 +147,13 @@ int AdrUsedInAdr(Tuple *t);
 int DefBetween(Tuple *def, Tuple *start, Tuple *end);
 void AddrFixOffset(__int64 offset, Tuple *operand, Tuple *t);
 unsigned long MapOpcode(unsigned long op);
-unsigned char SymCheckEquiv(tagSYM *sym, long off);
+// The body of the callee (src/sym/checkequiv.cpp): it leaves edx alone, and the original's caller relies on that.
+__declspec(noinline) unsigned char SymCheckEquiv(tagSYM *sym, long off)
+{
+    if (sym->flags_a & 0x40)
+        return 0;
+    return sym->offset + off >= sym->root->offset;
+}
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long off);
 void SymSetSyDef(tagSYM *sym, Tuple *def);
 
@@ -198,6 +212,12 @@ static __forceinline int IsConstKind(const Tuple *t)
 // Is the operand a register with a single definition?
 #define HAS_DEF(t) (IsReg(t) && Read_sym(t)->def)
 #define FITS_INT32(v) ((v) >= -2147483647 - 1 && (v) <= 2147483647)
+static __forceinline int FitsInt32(__int64 value)
+{
+    if (value < -2147483647 - 1)
+        return 0;
+    return value <= 2147483647;
+}
 #define SCALE_LOG(scale) ((unsigned char)((scale) < 8 ? (scale) >> 1 : 3))
 
 #define SET_OFFSET(operand, value, t)                  \
@@ -254,7 +274,7 @@ static __forceinline int AnyVolatile(Tuple *list)
     }                                                  \
     folded = 1
 
-// The bodies of two callees: the compiler then leaves out the arguments that they do not read.
+// The bodies of two more callees: the compiler then leaves out the arguments that they do not read.
 __declspec(noinline) int AdrKilledBetween(Tuple *address, Tuple *start, Tuple *end, tagSYM *)
 {
     for (Tuple *t = start->next; t != end; t = t->next) {
@@ -273,6 +293,36 @@ __declspec(noinline) int AdrKilledBetween(Tuple *address, Tuple *start, Tuple *e
     return 0;
 }
 
+// Do two symbols name the same storage, in whole or in part?
+static __forceinline bool Overlaps(const tagSYM *a, const tagSYM *b)
+{
+    return a == b || (a->root == b->root && a->offset < b->offset + b->size && b->offset < a->offset + a->size);
+}
+
+// The next instruction that uses what `t` defines; `*out` is the operand that names it. The compiler has to see that
+// `out` is not kept anywhere.
+__declspec(noinline) Tuple *__fastcall Tuple::FindUse(Tuple *t, Tuple **out)
+{
+    tagSYM *sym = t->dst->sym;
+    for (Tuple *use = t->next; use; use = use->next) {
+        if (use->flags & 1) {
+            Tuple *s = use->src;
+            while (s && !(IsReg(s) && Overlaps(s->sym, sym)))
+                s = s->next;
+            if (s) {
+                if (out)
+                    *out = s;
+                return use;
+            }
+        } else if (((1 << use->kind) & 0xffe) && IsReg(use) && Overlaps(use->sym, sym)) {
+            if (out)
+                *out = use;
+            break;
+        }
+    }
+    return 0;
+}
+
 __declspec(noinline) void __fastcall Tuple::Remove(Tuple *t, int)
 {
     t->prev->next = t->next;
@@ -280,7 +330,7 @@ __declspec(noinline) void __fastcall Tuple::Remove(Tuple *t, int)
     Tuple::Free(t);
 }
 
-// @ 0x10062950 open 90% regalloc: with a measured profile and three choices of the allocation order (fromBase before index and changed) 309 of 405 blocks have the original's instructions; still left are kind and constant reads that are kept apart there, the registers of the 0x4ff case, and return tails that are merged differently
+// @ 0x10062950 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,306,23,24,25,26,27,330,28,29,30,31,32,33,34,35,36,37,38,39,40,41,285,286,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,103,85,86,87,235,88,89,90,91,183,184,310,311,312,313,314,315,316,317,318,319,320,321,322,323,397,193,194,65,92,111,112,113,114,115,116,117,118,119,120,124,125,303,304,305,272,105,106,107,108,109,110,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,144,145,287,288,289,290,291,121,126,127,128,130,131,132,133,134,135,136,137,237,138,139,140,141,142,143,104~,150,151,152,153,156,93,269,94,95,96,97,98,99,100,101,102,157,300,301,245,246,247,248,249,222,223,324,332,325,326,327,328,329~,158,159,188,189,190,217,218,219,214,215,216,224,225,226,227,228,229,230,122,123,169,170,171,172,173,174,175,231,232,233,148,154,155,206,207,234~,296,297,302,161,162,163,164,202,203,204,205,347,348,349,350,358,359,360,361,362,201,149,236~,177,178,176,179,180,181,182,267,165,166,167,168,333,334,335,336,363,364,365,366,367,146,147,331~,191,192,199,200,307,308,298,299,241,195,196,197,282,259,260,261,262,263,264,265,266,208,209,210,211,212,213,238,239,198,309,244,129~,337,338,339,277,278,279,280,281,283,276,185,186,187,340,341,342,343,344,345,271,257,258,274,275,270,351,352,353,354,355,356,357,250,292,293,294,295,251,252,253,254,388,389,240,284,346,386,220,221,255,256,160,273,242,243/377,378,368,369,372,373,374,375,370,371,379,376,380,381,382,383,384,385,390,391,392,393,394,387,395,396,398,399,400,402,401,403,406,404,405,407,408,409,410,411,412,413,414,415,416,417,418,438,439,440,441,442,443,444,445,446,447,448,419,420,421,422,423,424,425,268~,426,427,428,429,430,431,432,433,434,435,436,437; lines docs/forced/10062950.txt
 void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                Tuple *(__fastcall *replace)(Tuple *, Tuple *, Tuple *))
 {
@@ -331,24 +381,6 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 changed = 1;
                 folded = 1;
                 break;
-            case KIND_SYM:
-                if (a->src->opcode != 0x4fc || haveDataAddr)
-                    break;
-                if (fromBase) {
-                    if (base)
-                        Tuple::Free(base);
-                    base = a->src;
-                } else {
-                    if (scale != 1)
-                        break;
-                    Tuple::Free(index);
-                    index = a->src;
-                }
-                a->src = 0;
-                Tuple::Remove(a, 0);
-                haveDataAddr = 1;
-                changed = 1;
-                break;
             case KIND_CONST:
                 if (fromBase) {
                     if (base) {
@@ -367,6 +399,24 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 changed = 1;
                 folded = 1;
                 break;
+            case KIND_SYM:
+                if (a->src->opcode != 0x4fc || haveDataAddr)
+                    break;
+                if (fromBase) {
+                    if (base)
+                        Tuple::Free(base);
+                    base = a->src;
+                } else {
+                    if (scale != 1)
+                        break;
+                    Tuple::Free(index);
+                    index = a->src;
+                }
+                a->src = 0;
+                Tuple::Remove(a, 0);
+                haveDataAddr = 1;
+                changed = 1;
+                break;
             }
             break;
 
@@ -375,10 +425,10 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             int fromMemory = 0;
             switch (a->src->kind) {
             case KIND_MEM:
-                fromMemory = 1;
+                fromMemory = 1;         // and on as for a register
             case 1:
             case 2:
-                switch (Kind(a->src->next)) {
+                switch (Kind(Read_next(a->src))) {
                 case KIND_CONST:
                     LoadIndirs(a);
                     src = a->src;
@@ -407,7 +457,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                     folded = 1;
                     break;
                 case KIND_REG:
-                    if (fromMemory) {
+                    if (fromMemory) {   // let the source that the user of the sum can take stand first
                         Tuple *dst = a->dst;
                         if (HAS_DEF(dst)) {
                             Tuple *leaf;
@@ -471,7 +521,9 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                         base = index->next;
                         index->next = 0;
                         DETACH_SOURCES(a, t);
+                        changed = 1;
                         fromBase = 0;
+                        haveDataAddr = 1;
                     } else {
                         if (scale != 1 || a->src->next->opcode != 0x4fc || base) {
                             pair = 1;
@@ -486,9 +538,9 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                         index->next = 0;
                         a->src = 0;
                         Tuple::Remove(a, 0);
+                        changed = 1;
+                        haveDataAddr = 1;
                     }
-                    changed = 1;
-                    haveDataAddr = 1;
                     folded = 1;
                     break;
                 }
@@ -507,6 +559,11 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                     index = base->next;
                     base->next = 0;
                     DETACH_SOURCES(a, t);
+                    changed = 1;
+                    fromBase = 0;
+                    haveDataAddr = 1;
+                    folded = 1;
+                    break;
                 } else {
                     if (Kind(Read_next(a->src)) != KIND_CONST)
                         break;
@@ -521,10 +578,10 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                     Tuple::Free(base->next);
                     base->next = 0;
                     DETACH_SOURCES(a, t);
+                    changed = 1;
+                    fromBase = 0;
+                    haveDataAddr = 1;
                 }
-                fromBase = 0;
-                changed = 1;
-                haveDataAddr = 1;
                 folded = 1;
                 break;
 
@@ -557,9 +614,10 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 break;
             }
 
-            if (pair && base && index) {
+            if (pair && base && index) {        // no room for both: exchange one with a source of the add
                 Tuple *first = a->src;
-                if (HAS_DEF(first) && HAS_DEF(first->next)) {
+                bool firstDef = HAS_DEF(first);
+                if (firstDef && HAS_DEF(first->next)) {
                     if (scale != 1)
                         break;
                     if (fromBase) {
@@ -570,7 +628,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                         Tuple *other = index;
                         index = base;
                         base = first;
-                        other->next = first->next;
+                        other->next = base->next;
                         a->src = other;
                         base->next = 0;
                     } else {
@@ -584,7 +642,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                         base = other;
                     }
                     folded = 1;
-                } else if (HAS_DEF(first) || HAS_DEF(first->next)) {
+                } else if (firstDef || HAS_DEF(first->next)) {
                     if (scale != 1)
                         break;
                     if (fromBase) {
@@ -592,16 +650,16 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                             break;
                         Tuple *other = index;
                         if (HAS_DEF(first)) {
+                            index = first;
                             other->next = first->next;
                             a->src = other;
-                            first->next = 0;
-                            index = first;
+                            index->next = 0;
                         } else {
-                            Tuple *second = first->next;
-                            other->next = second->next;
-                            second->next = 0;
+                            // the second source is the one with a definition
+                            index = first->next;
+                            other->next = index->next;
+                            index->next = 0;
                             a->src->next = other;
-                            index = second;
                         }
                         fromBase = 0;
                     } else {
@@ -609,16 +667,16 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                             break;
                         Tuple *other = base;
                         if (HAS_DEF(first)) {
+                            base = first;
                             other->next = first->next;
                             a->src = other;
-                            base = first;
-                            first->next = 0;
+                            base->next = 0;
                         } else {
-                            Tuple *second = first->next;
-                            other->next = second->next;
-                            second->next = 0;
+                            // here too it is the second source
+                            base = first->next;
+                            other->next = base->next;
+                            base->next = 0;
                             a->src->next = other;
-                            base = second;
                         }
                         fromBase = 1;
                     }
@@ -660,7 +718,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             break;
 
         case 0x52e:             // multiply
-            if (Kind(a->src->next) == KIND_CONST && (IsReg(a->src) || a->src->kind == KIND_MEM)) {
+            if (Kind(Read_next(a->src)) == KIND_CONST && (IsReg(a->src) || a->src->kind == KIND_MEM)) {
                 __int64 factor = Read_next(a->src)->value;
                 if (factor != 1 && factor != 2 && factor != 4 && factor != 8)
                     break;
@@ -683,7 +741,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             }
             break;
         }
-        if (!folded)
+        if (!folded)            // nothing more on this side: try the other one
             fromBase ^= 1;
 
         // go on with the instruction that defines the base or the index
@@ -706,7 +764,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
         }
     }
 
-    unsigned long op;
+    unsigned long op;           // the kind of operand
     if (base) {
         base->bits.field_6 = 0;
         base->next = 0;
@@ -732,8 +790,8 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             op = 0x501;                 // index * scale
         } else {
             base = index;
-            index = 0;
             op = 0x4fe;
+            index = 0;
         }
     } else {
         op = 0x4f7;                     // a constant
@@ -752,8 +810,8 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 ref->opcode = MapOpcode(0x504);
             } else {
                 Tuple *reg = ref->src;
-                Tuple *value = Tuple::MakeIntConst(reg->type, offset);
-                Tuple *load = Tuple::MakeUnary(0x13b, reg->type, reg, value, Tuple::InsertBefore, t);
+                Tuple *load = Tuple::MakeUnary(0x13b, reg->type, reg, Tuple::MakeIntConst(reg->type, offset),
+                                               Tuple::InsertBefore, t);
                 tagSYM *sym = reg->sym;
                 if (sym->info->field_10)
                     SymSetSyDef(sym, load);
@@ -770,8 +828,8 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 replace(t, ref, operand);
                 Tuple::Free(base);
             } else {
-                Tuple *value = Tuple::MakeIntConst(g_103fa5ac, offset);
-                ref->src->sym->def = Tuple::MakeBinary(0x52c, g_103fa5ac, ref->src, base, value,
+                ref->src->sym->def = Tuple::MakeBinary(0x52c, g_103fa5ac, ref->src, base,
+                                                       Tuple::MakeIntConst(g_103fa5ac, offset),
                                                        Tuple::InsertBefore, t);
             }
             break;
@@ -798,8 +856,8 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 operand->bits.field_8 = Field8(ref);
                 replace(t, ref, operand);
             } else {
-                ref->src->sym->def = Tuple::MakeBinary(3, base->type, ref->src, base, index,
-                                                       Tuple::InsertBefore, t);
+                Tuple *source = ref->src;
+                ref->src->sym->def = Tuple::MakeBinary(3, base->type, source, base, index, Tuple::InsertBefore, t);
                 if (FITS_INT32(offset)) {
                     ref->offset = (int)offset;
                 } else {
@@ -846,8 +904,8 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             if (offset == 0) {
                 Tuple::AppendSrc(t, base);
             } else if (SymCheckEquiv(base->sym, (long)offset)) {
-                tagSYM *sym = SymMakeEquiv(base->sym, g_103fa5b0, base->type.Size(), (long)offset);
-                Tuple::AppendSrc(t, Tuple::ChangeLeafType(Tuple::MakeDataAddr(0x4fc, sym), base->type));
+                Tuple::AppendSrc(t, Tuple::ChangeLeafType(Tuple::MakeDataAddr(0x4fc,
+                    SymMakeEquiv(base->sym, g_103fa5b0, base->type.Size(), (long)offset)), base->type));
                 Tuple::Free(base);
             } else {
                 t->opcode = MapOpcode(0x52c);
@@ -875,14 +933,13 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 SET_OFFSET(t->src, offset, t);
             }
             break;
-        case 0x4ff: {
-            Tuple *dst;
-            if (scale <= 1 && !(!tls_0.state.field_115b0 && offset != 0)
-                && !(Read_field_115b0(&tls_0.state) && !FITS_INT32(offset))
-                && (dst = t->dst, HAS_DEF(dst) || base->kind == KIND_REG || base->sym != dst->sym)
-                && !(base->kind == KIND_REG && index->kind == KIND_REG && dst->kind == KIND_REG
-                     && ((dst->reg && Read_reg(dst)->field_8 == 2) || (base->reg && Read_reg(base)->field_8 == 2))
-                     && base->sym != dst->sym)) {
+        case 0x4ff:
+            if (scale <= 1 && (State()->field_115b0 || offset == 0)
+                && !(State()->field_115b0 && !FitsInt32(offset))
+                && (HAS_DEF(t->dst) || base->kind == KIND_REG || t->dst->sym != base->sym)
+                && !(base->kind == KIND_REG && index->kind == KIND_REG && t->dst->kind == KIND_REG
+                     && ((t->dst->reg && Read_reg(t->dst)->field_8 == 2) || (base->reg && Read_reg(base)->field_8 == 2))
+                     && base->sym != t->dst->sym)) {
                 // a plain add
                 if (offset != 0)
                     base = Tuple::MakeTmpBinary(3, t->type, base, Tuple::MakeIntConst(t->type, offset),
@@ -898,16 +955,17 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                     }
                 }
             } else if (State()->field_115b0 && offset != 0 && FITS_INT32(offset)) {
+                TupleType type = t->type;
                 Tuple *operand;
                 if (scale == 1) {
-                    operand = Tuple::MakeEa(0x4fe, t->type, 0, (long)offset, index, 0);
+                    operand = Tuple::MakeEa(0x4fe, type, 0, (long)offset, index, 0);
                 } else {
-                    operand = Tuple::MakeEa(0x501, t->type, 0, (long)offset, 0, index);
+                    operand = Tuple::MakeEa(0x501, type, 0, (long)offset, 0, index);
                     operand->bits.scale = SCALE_LOG(scale);
                 }
-                Tuple *part = Tuple::MakeTmpUnary(0x114, t->type, operand, Tuple::InsertBefore, t);
+                Tuple *part = Tuple::MakeTmpUnary(0x114, type, operand, Tuple::InsertBefore, t);
                 t->opcode = MapOpcode(0x114);
-                Tuple::AppendSrc(t, Tuple::MakeEa(0x4ff, t->type, 0, 0, base, part->dst));
+                Tuple::AppendSrc(t, Tuple::MakeEa(0x4ff, type, 0, 0, base, part->dst));
             } else {
                 t->opcode = MapOpcode(0x114);
                 Tuple *operand = Tuple::MakeEa(0x4ff, t->type, 0, 0, base, index);
@@ -916,7 +974,6 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 Tuple::AppendSrc(t, operand);
             }
             break;
-        }
         case 0x500:
             if (State()->field_115b0 && FITS_INT32(offset)) {
                 Tuple *part;
@@ -943,7 +1000,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             if (offset == 0
                 && (dst = t->dst,
                     (HAS_DEF(dst) && (index->kind != KIND_REG || index->sym->def) && !AdrUsedInAdr(t))
-                    || (index->kind == KIND_REG && index->sym == t->dst->sym))
+                    || (index->kind == KIND_REG && Read_sym(index) == t->dst->sym))
                 && !index->sym->field_44) {
                 t->opcode = MapOpcode(0x288);
                 Tuple::AppendSrc(t, index);

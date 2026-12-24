@@ -1,0 +1,11 @@
+# Enterloads (src/globregs/enterloads.cpp), for its marker's `lines`: counts of the helpers it has in line, measured in the
+# original (c2scope tools/c2count.py: branches taken / not taken while it compiles ordinary C++). A side that never ran is 0.
+# Two are not the measured values but chosen, because the original's own profile differs from ours there: setBit's (equal just
+# at one half, so that `je` comes first at the first of its two sites) and subtract's order test (@9..@18). The same holds for
+# the last walk back to an instruction in the marker (@241..@246; bi@241.0 = that loop was not rotated when it was measured).
+counts ?setLine@@YIXPAUtagFUNC@@PAVTuple@@@Z entry=102696 fill @1=7355 @2=95341
+counts ?contains@@YI_NPAUtagBV@@K@Z entry=87437 fill @1=199 @2=3097 @3=17419 @4=70018 @5=69819 @6=3296 @9=17618 @10=69819 @13=51 @14=69768 @17=12796 @18=56972
+counts ?clearBit@@YIXPAUtagBV@@K@Z entry=56972 fill @1=209 @2=224 @3=33407 @4=23565 @5=23356 @6=433 @9=33616 @10=23356 @13=316 @14=23040 @17=14057 @18=8983
+counts ?setBit@@YIXPAUtagBV@@K@Z entry=54296 fill @1=500 @2=500 @3=26482 @4=27814 @5=27314 @6=1000 @9=26982 @10=27314 @13=27148 @14=166
+counts ?killAliases@@YIXPAUtagBV@@I@Z entry=12905 fill @5=12163 @6=24721 @7=742 @8=12163 @9=22700 @10=14184 @13=14176 @14=8 @17=5010 @18=31866 @21=1 @22=31865 @29=21947 @30=14929 @33=753 @34=14176
+counts ?subtract@@YIXPAUtagBV@@0@Z entry=31866 fill @1=26209 @2=4632 @3=1061 @4=30805 @5=4596 @6=30841 @9=15000 @10=15841 @13=12000 @14=3841 @17=11990 @18=10

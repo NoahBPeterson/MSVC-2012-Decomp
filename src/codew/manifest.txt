@@ -1,2 +1,3 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 codew/eitheader.cpp  ?WvmEmitEITHeader@@YIXIPAUDATABUF@@@Z  100c4be0
+codew/eit.cpp  ?WvmEmitEITForSEH@@YIXPAUtagFUNC@@JPAUDATABUF@@@Z  101f2210  ltcg

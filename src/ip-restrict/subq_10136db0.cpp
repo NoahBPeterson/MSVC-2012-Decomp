@@ -1,4 +1,4 @@
-// @ 0x10136db0 open 86% schedule: loop rotated (the test copied to the bottom), so `al` is not known zero at the _Isnil test and the empty comparator's `this` is materialised (the original passes leftover ecx)
+// @ 0x10136db0 forced 0,7,1,3,4,5,6,8,13,14,10,12,2,9,11; conv ??R?$less@K@std@@QBE_NABK0@Z dead=0
 // Library map member from ip-restrict.obj:
 // std::_Tree<std::_Tmap_traits<unsigned long, InterProceduralRestrictAnalysis::RestrictnessNode *,
 //     std::less<unsigned long>, UTCPoolAllocator<45, std::pair<unsigned long,

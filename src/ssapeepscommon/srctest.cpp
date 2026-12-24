@@ -1,96 +1,122 @@
-#include "peepdecls.h"
+#include "tuple.h"
+#include "accessors.h"
 
-// @ 0x1007fd00 open other: the opcode switch, condition-code table and forward-propagation rewrite are not reproduced
-int __fastcall PpSsaSrcTest(Tuple *t, Tuple **out)
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[0x20 - 9];
+    unsigned number;
+};
+struct SsaUse { Tuple **link; Tuple *instruction; };
+struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
+extern __declspec(thread) int tls_1073c;
+extern __declspec(thread) SsaDefUses *tls_114cc;
+extern const unsigned long RegAttrib[];
+
+CHECKED_READ(kind)
+CHECKED_READ(reg)
+CHECKED_READ(ud_link)
+
+static __forceinline bool IsRegister(Tuple *operand)
 {
-    if (tls_state.mode == 1)
-        return 0;
+    return Read_kind(operand) == KIND_REG && Read_reg(operand) && Read_reg(operand)->kind == 1;
+}
 
+static __forceinline bool HasDefinition(Tuple *operand)
+{
+    unsigned char kind = Read_kind(operand);
+    if (!((1u << kind) & 0x66))
+        return false;
+    if (IsRegister(operand) && (RegAttrib[operand->reg->number] & 4))
+        return false;
+    return Read_ud_link(operand) != 0;
+}
+
+static __forceinline unsigned short Size(const TupleType &type)
+{
+    return type.bits & 0xfff;
+}
+
+unsigned char CCPTupCondcode(Tuple *);
+Tuple *PpSsaFindDef(Tuple *, Tuple **);
+int PpDstUse(Tuple *, Tuple *);
+int PpCanPropagateForward(Tuple *, Tuple *, Tuple *);
+void PpSsaTupReplaceSrc(Tuple *, Tuple *, Tuple *);
+void PpSsaTupRemove(Tuple *);
+
+static __forceinline unsigned Uses(Tuple *operand)
+{
+    return tls_114cc[(unsigned)operand->field_14 >> 2].count;
+}
+
+// @ 0x1007fd00 open 90% layout: the producer opcode test and the condition-code dispatch form different blocks
+int PpSsaSrcTest(Tuple *t, Tuple **out)
+{
+    if (tls_1073c == 1)
+        return 0;
     Tuple *src = t->src;
-    if (src->kind != 1 || !src->reg || src->reg->kind != 1)
+    if (!IsRegister(src) || !IsRegister(src->next) ||
+        src->reg->number != src->next->reg->number || !HasDefinition(src))
         return 0;
-    Tuple *d = src->next;
-    if (!d || d->kind != 1 || !d->reg || d->reg->kind != 1)
+    unsigned id = (unsigned)t->dst->field_14 >> 2;
+    if (tls_114cc[id].count != 1)
         return 0;
-    if (d->reg->number != src->reg->number)
+    Tuple *use = tls_114cc[id].list[0].instruction;
+    if (!use)
         return 0;
-
-    unsigned char k = src->kind;
-    if (((1u << k) & 0x66u) == 0)
-        return 0;
-    if (k == 1 && src->reg && src->reg->kind == 1 && (RegAttrib[src->reg->number] & 4))
-        return 0;
-    if (!src->prev)
-        return 0;
-
-    unsigned idx = t->dst->field_14 >> 2;
-    if (tls_state.defUses[idx].count != 1)
-        return 0;
-    Tuple *use = (Tuple *)tls_state.defUses[idx].list[0].use;
-    if (!use->next)
-        return 0;
-
     unsigned char cc = CCPTupCondcode(use);
-    Tuple *def = 0;
-    if (!PpSsaFindDef(src, &def))
-        return 0;
 
-    unsigned dval = ((unsigned short)def->type & 0xfff);
-    unsigned tval = ((unsigned short)t->type & 0xfff);
-    if (dval < tval)
+    Tuple *def;
+    Tuple *producer = PpSsaFindDef(src, &def);
+    if (!producer || Size(def->type) < Size(t->type))
         return 0;
-
-    int which = 0;
-    unsigned op = def->opcode;
-    if (op >= 0x15b) {
-        if (op <= 0x15c) {
-            which = 0;
-        } else if (op == 0x15d) {
-            which = 1;
-        } else if (op <= 0x15f) {
-            which = 0;
-        } else if (op <= 0x161) {
-            which = 0;
-        } else if (op == 0x162) {
-            which = 0;
-        } else {
+    int upper;
+    switch (producer->opcode) {
+    case 0x15d:
+        if (Uses(def) != 2)
             return 0;
-        }
-    } else {
-        return 0;
-    }
-
-    Tuple *dsrc = def->src;
-    if (!dsrc || dsrc->kind != 1 || !dsrc->reg || dsrc->reg->kind != 1)
-        return 0;
-    unsigned char c = cc;
-    if ((unsigned)(c - 1) > 0xd)
-        return 0;
-
-    if (which) {
-        if (((unsigned short)dsrc->type & 0xfff) > ((unsigned short)src->type & 0xfff))
+        // fall through
+    case 0x15b: case 0x15c:
+        upper = 0;
+        break;
+    case 0x162:
+        if (Uses(def) != 2)
             return 0;
+        // fall through
+    case 0x160: case 0x161:
+        upper = 1;
+        break;
+    default:
+        return 0;
+    }
+    if (!IsRegister(producer->src))
+        return 0;
+    switch (cc) {
+    case 1: case 2: case 13: case 14:
+        break;
+    case 3: case 4: case 5: case 6: case 11: case 12:
+        if (upper)
+            return 0;
+        break;
+    case 7: case 8: case 9: case 10:
+        if (!upper)
+            return 0;
+        break;
+    default:
+        return 0;
     }
 
-    if (PpDstUse(def, dsrc))
+    if (Size(producer->src->type) > Size(src->type) || PpDstUse(producer->src, producer) ||
+        !PpCanPropagateForward(producer->src, producer, t))
         return 0;
-    if (!PpCanPropagateForward(def, dsrc, t))
-        return 0;
 
-    Tuple *dr = (Tuple *)def->src;
-    t->type = dr->type;
-    dr->type = t->type;
-    Tuple *ds = def->src->next;
-    if (ds)
-        ds->type = t->type;
-
-    PpSsaTupReplaceSrc(t, (Tuple *)def->src, src);
-    PpSsaTupReplaceSrc(t, (Tuple *)def->src->next, src);
-
-    Tuple *rd = (Tuple *)def->reg;
-    if (tls_state.defUses[((RegExtra *)rd)->number >> 2].count == 0) {
-        *out = t;
-        return 1;
-    }
-    return 0;
+    t->type = producer->src->type;
+    t->src->type = producer->src->type;
+    t->src->next->type = producer->src->type;
+    PpSsaTupReplaceSrc(t, t->src, producer->src);
+    PpSsaTupReplaceSrc(t, t->src->next, producer->src);
+    if (!Uses(def))
+        PpSsaTupRemove(producer);
+    *out = t;
+    return 1;
 }

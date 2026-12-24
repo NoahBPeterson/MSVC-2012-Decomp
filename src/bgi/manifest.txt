@@ -25,6 +25,7 @@ bgi/insertrangecheck.cpp  ?InsertRangeCheck@@YIHPAUtagFUNC@@PAVTuple@@1_J@Z  101
 bgi/security.cpp  ?InsertSecuritySideEffect@@YIXPAUtagFUNC@@PAVTuple@@@Z  101c7840
 bgi/lists.cpp  ?InsertSymbol@@YIXPAU_tag_NSYMLIST@@PAUtagSYMLIST@@@Z  101c78b0  ltcg
 bgi/lists.cpp  ?InsertSymbolTail@@YIXPAU_tag_NSYMLIST@@PAUtagSYMBOL@@@Z  101c78d0  ltcg
+bgi/insertwritecheckbeforeintrinsic_b207.cpp  ?InsertWriteCheckBeforeIntrinsic@@YIXPAUtagFUNC@@PAVTuple@@@Z  101c7f70  ltcg
 bgi/intrinsicwrappername.cpp  ?IntrinsicWrapperName@@YIPADG@Z  101c85d0
 bgi/functions.cpp  ?IsBlockBoundary@@YIHPAVTuple@@@Z  101c8700
 bgi/lists.cpp  ?IsInList@@YIHPAUtagTUPLIST@@PAVTuple@@@Z  101c8720  ltcg
