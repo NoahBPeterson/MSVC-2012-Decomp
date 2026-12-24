@@ -33,39 +33,42 @@ struct tagSYM {
 
 int __fastcall WrnIsMMIntrinApparentlyLegalUseBeforeDef(Tuple *t, Tuple *b);
 
-// @ 0x100fa060 open 96% regalloc: the original keeps b in ebx and the flag in edi, this build keeps the walked tuple in ebx and spills the flag; the first iteration's opcode test is peeled
+static __forceinline int isMMAssign(Tuple *t)
+{
+    return t->opcode == 0x531 || t->opcode == 0x532 || t->opcode == 0x533;
+}
+
+static __forceinline bool overlaps(tagSYM *s, tagSYM *sym)
+{
+    return s->root == sym->root &&
+        (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset));
+}
+
+// @ 0x100fa060 forced 0,1,9,10,17,18,3,4,14,15,16,22,23,24,2,5,6,7,8,29/11,12,13,19,20,21,26,27,28,25; counts entry=100000 @1=1 @2=99 bi@9.0=0:0:0 fill; speed off
 int __fastcall ApparentlyLegalUseBeforeDef(Tuple *a, Tuple *b)
 {
-    if (b->operandFlags & 0x80)
-        return 0;
-    tagSYM *sym = b->sym;
-    Tuple *use;
-    Tuple *t = a;
-    int assigned = 0;
-    if (t->opcode == 0x531 || t->opcode == 0x532 || t->opcode == 0x533)
-        assigned = 1;
-    for (;;) {
-        Tuple *dst = t->dst;
-        if (!dst)
-            break;
-        if (!((1 << dst->kind) & 6))
-            break;
-        if (!dst->sym->definition)
-            break;
-        t = Tuple::FindUse(t, &use);
-        if (t->opcode == 0x531 || t->opcode == 0x532 || t->opcode == 0x533)
-            assigned = 1;
-    }
-    if (assigned) {
-        Tuple *dst = t->dst;
-        if (dst && dst->kind == 2) {
-            tagSYM *s = dst->sym;
-            if (s->root == sym->root &&
-                (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+    // the whole body stands inside the test: an early `return 0` makes the compiler save esi after it
+    if (!(b->operandFlags & 0x80)) {
+        tagSYM *sym = b->sym;
+        Tuple *use;
+        Tuple *t = a;
+        int assigned = isMMAssign(t);
+        for (;;) {
+            Tuple *dst = t->dst;
+            if (!dst || !((1 << dst->kind) & 6) || !dst->sym->definition)
+                break;
+            t = Tuple::FindUse(t, &use);
+            if (isMMAssign(t))
+                assigned = 1;
+        }
+        if (assigned) {
+            Tuple *dst = t->dst;
+            if (dst && dst->kind == 2 && overlaps(dst->sym, sym))
                 return 1;
         }
+        return WrnIsMMIntrinApparentlyLegalUseBeforeDef(a, b) != 0;
     }
-    return WrnIsMMIntrinApparentlyLegalUseBeforeDef(a, b) != 0;
+    return 0;
 }
 
 // ---------------------------------------------------------------------------
