@@ -1,4 +1,4 @@
-// Batch 48: functions of lur.obj and mdmisc.obj.
+// Batch 48: functions of mdmisc.obj.
 #include "tuple.h"
 
 // A symbol. Only the fields these functions read are named.
@@ -22,8 +22,6 @@ struct TlsBlock {
     int field_11968;                                // 0x11968
 };
 extern __declspec(thread) TlsBlock tls_0;
-
-void __fastcall InsertAfter(Tuple *where, Tuple *t);
 
 // The two words of a tuple's 64-bit field (field_28, field_2c) as one value.
 static __forceinline __int64 TupValue(Tuple *t)
@@ -161,124 +159,4 @@ Tuple *__fastcall MdmGetLoadedImmed(Tuple *t, tagSYM **res)
         return 0;
     *res = RegOf(SrcOf(t));
     return (Tuple *)tls_0.field_11968;
-}
-
-// A record of the loop's secondary induction variables, walked at the end of LurCalculateFinalValues.
-struct StrideEntry {
-    Tuple *field_0;                                 // 0
-    Tuple *field_4;                                 // 4
-    Tuple *field_8;                                 // 8
-    char field_c[8];                                // 0xc
-    StrideEntry *next;                              // 0x14
-};
-
-struct tagLUR {
-    char field_0[0x38];
-    Tuple *field_38;                                // 0x38
-    Tuple *field_40;                                // 0x40
-    Tuple *field_44;                                // 0x44
-    Tuple *field_48;                                // 0x48
-};
-
-struct tagLOOP {
-    char field_0[0x40];
-    tagLUR *lur;                                    // 0x40
-    StrideEntry *field_44;                          // 0x44
-    void *field_48;                                 // 0x48
-};
-
-Tuple *__fastcall LurGenBinary(unsigned long op, Tuple *a, Tuple *b, Tuple *c, Tuple *d);
-Tuple *__fastcall MakeIntConst(TupleType type, __int64 value, Tuple *where);
-Tuple *__fastcall Copy(Tuple *t, int pool);
-Tuple *__fastcall MakeUnary(unsigned long op, Tuple *a, TupleType type, void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-Tuple *__fastcall MakeTmpUnary(unsigned long op, Tuple *a, TupleType type, void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-Tuple *__fastcall MakeTmpBinary(unsigned long op, Tuple *a, TupleType type, void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-void __fastcall ChangeSDSUtoSDMU(Tuple *a, Tuple *b);
-int __fastcall EquivType(TupleType &a, TupleType &b);
-int __fastcall LurCanRenameSecondaryIV(void *sec);
-
-// The tail every kind of LurCalculateFinalValues shares: the final value tuple and the
-// line bookkeeping for the next one.
-#define FINAL_TAIL(prev)                                                                    \
-    do {                                                                                    \
-        q = LurGenBinary(0x534, 0, (prev)->dst, konst, t);                                  \
-        q->line = t->line;                                                                  \
-        p = LurGenBinary(0x52e, 0, q->dst, konst, t);                                       \
-        p = LurGenBinary(0x52c, 0, p->dst, src, t);                                         \
-        p->line = t->line;                                                                  \
-        ChangeSDSUtoSDMU(q, 0);                                                             \
-        dst = p->dst;                                                                       \
-        x = Copy(lur->field_48, 0);                                                          \
-        x = MakeUnary(0x510, x, dst->type, InsertAfter, p);                                  \
-        final = x;                                                                          \
-        linep = &x->line;                                                                   \
-        *linep = p->line;                                                                   \
-    } while (0)
-
-// @ 0x1008ad50 open 90% regalloc: registers of the value tuples differ, the 64-bit count negation is expanded differently (cdq against neg/adc/neg) and the frame is 4 bytes larger.
-void __fastcall LurCalculateFinalValues(tagLOOP *loop, unsigned char kind, Tuple *t)
-{
-    tagLUR *lur = loop->lur;
-    Tuple *src = lur->field_38;
-    Tuple *konst = lur->field_44;
-    Tuple *final = lur->field_40;
-    int lo = konst->field_28;
-    int hi = konst->field_2c;
-    Tuple *p, *q, *x, *dst;
-    unsigned short *linep;
-    StrideEntry *sec;
-    int a, b;
-
-    if (kind == 5) {
-        p = LurGenBinary(0x52d, 0, final, src, t);
-        p->line = t->line;
-        p = LurGenBinary(0x52c, 0, p->dst, konst, t);
-        p->line = t->line;
-        FINAL_TAIL(p);
-    } else if (kind == 3) {
-        p = LurGenBinary(0x52d, 0, final, src, t);
-        p->line = t->line;
-        x = MakeIntConst(konst->type, (((__int64)hi << 32) | (unsigned)lo) - 1, t);
-        p = LurGenBinary(0x52c, 0, p->dst, x, t);
-        p->line = t->line;
-        FINAL_TAIL(p);
-    } else if (kind == 6) {
-        x = MakeIntConst(konst->type, -(((__int64)hi << 32) | (unsigned)lo), t);
-        p = LurGenBinary(0x52d, 0, final, src, t);
-        p = LurGenBinary(0x52c, 0, p->dst, x, t);
-        p->line = t->line;
-        FINAL_TAIL(p);
-    } else {
-        x = MakeIntConst(konst->type, -(((__int64)hi << 32) | (unsigned)lo), t);
-        p = LurGenBinary(0x52d, 0, final, src, t);
-        x = MakeIntConst(konst->type, (((__int64)hi << 32) | (unsigned)lo) + 1, t);
-        p = LurGenBinary(0x52c, 0, p->dst, x, t);
-        p->line = t->line;
-        FINAL_TAIL(p);
-    }
-
-    for (sec = (StrideEntry *)loop->field_44; sec != 0; sec = sec->next) {
-        if (!LurCanRenameSecondaryIV(sec))
-            continue;
-        dst = t->dst;
-        if (!EquivType(dst->type, sec->field_0->type)) {
-            x = MakeTmpUnary(0x514, dst, sec->field_0->type, InsertAfter, final);
-            dst = x->dst;
-            final = x;
-        }
-        a = ((dst->type.bits >> 12) & 0x1f) == 1;
-        b = ((sec->field_4->type.bits >> 12) & 0x1f) == 1;
-        if (a != b)
-            x = MakeIntConst(sec->field_4->type, *(__int64 *)&sec->field_4->field_28, sec->field_4);
-        else
-            x = Copy(sec->field_4, 0);
-        x = MakeTmpBinary(0x52e, Copy(dst, 0), dst->type, InsertAfter, x);
-        q = x;
-        x = Copy(x->dst, 0);
-        x = MakeTmpBinary(0x52c, x, q->type, InsertAfter, sec->field_0);
-        x = MakeUnary(0x510, Copy(x->dst, 0), x->dst->type, InsertAfter, sec->field_0);
-        final = x;
-        linep = &x->line;
-        *linep = x->line;
-    }
 }
