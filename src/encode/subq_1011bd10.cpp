@@ -299,7 +299,7 @@ static __forceinline void InsertPadding(Tuple *t, int size, unsigned char flags)
 }
 
 #pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
-// @ 0x1011bd10 open 85%
+// @ 0x1011bd10 open 85% regalloc: whole body; the original keeps t in esi, next in edi and `offset` in ebx with a copy in memory, c2 keeps t in ebx, `offset` in edi and `next` in memory here, which also moves the reloads; prio, reg and spill of these do not bring it back; c2 also repeats more code here (2026 bytes against 1782)
 void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
 {
     int saved78 = func->field_78;

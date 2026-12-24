@@ -170,7 +170,7 @@ __forceinline void DATABUF::Append(const char *bytes, unsigned count, unsigned c
 }
 
 #pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
-// @ 0x100c0a30 open 91%
+// @ 0x100c0a30 open 91% regalloc: whole body, nearly every statement agrees (needs frame align pad); the original keeps the thread block in ebx and func in esi, and `count` and `offset` in memory, c2 gives func ebx, `count` ebx and `offset` edx here; spill, prio and reg of these and 253 builds of fit do not bring it back; then block order
 void Encode(tagFUNC *func)
 {
     int saved78 = func->field_78;
