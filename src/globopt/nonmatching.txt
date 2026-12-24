@@ -20,9 +20,6 @@
 100bf0f0  open  56% other: the tuple fields of the assertion path are only partly understood (the tables at 0x100025a4 and the two vtables are written as constants), so the long list walks differ from the original
 100ced90  open  78% inline: the original calls less (3 times) and one iterator comparison in its rare blocks; with those 4 calls forced, this in ebx and 0 in edi, the block order and the reloads after operator-- are left. With operator-- defined those match, but the first store to _Next is gone
 100cee50  open  layout: the original moves the insertion of a fresh map entry to the cold area
-100d59e0  open  30% other: the block live/dead pass is reconstructed at a high level; its inlined bit-vector merges and node bookkeeping are not
-100cef40  open  94%
-100cf070  open  91% regalloc: _Lbound/_Buynode are inlined as in the original, but the key pointer is hoisted to ebx and constants use mov/lea instead of the push/pop pairs
 100d59e0  open  80% frame: copy and union cursors use a 0x30 frame instead of 0x3c and the free-list paths are laid out differently
 1010c770  open  91% frame: 0x44 bytes against 0x4c, inLoop and isSingleDef kept in memory; the operand switches start with a test for < 2; profile block order
 1010f280  open  86% layout: profile block order and its copied return paths; with the measured profile 130 of 172 blocks agree. There the original keeps alreadyUsed (1) in EDI through the first half and uses it for every constant 1, ours has a register for the constant

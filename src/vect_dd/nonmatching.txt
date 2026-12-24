@@ -16,8 +16,6 @@
 10167980  open  83%
 10167aa0  open  68% layout: profile block order, iterator compares inlined here and called there; frame 0x48 vs 0x5c
 10168090  open  82% regalloc: frame is 0xc vs 0x10 (pad), this copied to eax, _Addleft reloaded from the slot, _Where==begin() inlined; comparator/iterator calls carry other ICF names
-101688e0  open  97% regalloc: the empty less temp is addressed again (lea ecx,[ebp+0xf]) after the out-of-line == call, and its block sits inline instead of after the ret
-10168140  open  78%
 101689c0  open  93% layout: all code inline here vs the profiled original's 93-byte cold fixup piece; prove_layout cannot map the blocks (different orderings) 93%
 10168ae0  open  93% layout: profile moved the exception/rebalance blocks; rotate and _Xlen calls carry other instantiations' folded names
 10191200  open  94% regalloc: level spills at entry and the tuple cursor takes ebx instead of a stack slot

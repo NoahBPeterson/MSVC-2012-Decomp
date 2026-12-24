@@ -2,8 +2,6 @@
 10113c50  open  35% other: 2012-only unwind-info builder; segment scan, wrapper/region setup and unwind-code wiring only partially reconstructed from the listing
 10113e90  open  83% regalloc: node/size/ops take different stack slots (node [ebp+0xc] vs [ebp-8], size a dword spill vs a byte in the arg slot), the TLS bit-test choreography differs, and the block order is profile-driven
 10114940  open  88% regalloc: the original keeps the tls base in edi and reads singleFunction again in every loop; ours hoists those reads and spills other values
-10114d30  open  90%
-10114940  open  62%
 10114d30  open  90% layout: save loop stays hot and c2 folds the second operand register load
 10114dd0  open  100% regalloc: whole-program dead argument and callee-preserved registers; block order
 10115000  open  94% regalloc: out spills at -12 instead of -8; LTCG preserves the descriptor in ecx but shrinks the frame
