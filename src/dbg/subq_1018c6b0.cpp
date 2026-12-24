@@ -42,6 +42,7 @@ typedef vector<_Loop_vals_t, allocator<_Loop_vals_t> > LoopVec;
 template <>
 void LocalIdVec::resize(size_type _Newsize)
 {
+    // One size, compared the same way round twice: the original does one cmp for both tests.
     size_type _Oldsize = size();
     if (_Oldsize < _Newsize)
         {   // pad as needed
