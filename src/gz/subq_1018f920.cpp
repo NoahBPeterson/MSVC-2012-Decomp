@@ -1,4 +1,4 @@
-// @ 0x1018f920 open 94% layout: 14 of the 19 missing instructions are jumps; with the block order and cur in esi forced the size is 1238 of 1233 bytes, and registers and stack slots still differ (leaf->sym, indexOf, count)
+// @ 0x1018f920 open 94% regalloc: with speed off, counts entry=1000 L38#1=1/0 L63#1=1/0 L70#1=1/0 L89#2=1/0 L105#2=1/0 L105#5=1/0 L111#1=1/0 L51#2=1/0 fill, reg _cur$1 esi, reg _flag$1 ebx, prio _flag$1 and _local$1 first, spill _n$1, about 45 instructions differ (150 before) and the cold area is close. Left: used in the original lives in eax and its slot (ours esi), n in esi (ours eax and a slot), and the constant 0 of the kind tests
 // build: ltcg
 // build: /GS
 // gz.obj: insert the /RTCu runtime checks into a function: a flag per tracked local,
@@ -15,9 +15,9 @@ enum tagMEMPOOL { MEMPOOL_0 = 0, MEMPOOL_8 = 8 };
 class TupleType {
 public:
     unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     static bool EquivType(const TupleType &a, const TupleType &b);
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
 
 class Tuple {
@@ -98,8 +98,9 @@ struct RTCUNINIT {
     RTCUNINIT *next;                                // 0x08
 };
 
+// The thread's state; members are named after their offsets in it. The link of this file puts the variable at 0x100.
 struct TlsBlock {
-    char field_0[0xdcb0];
+    char field_0[0xdcb0 - 0x100];
     int lineNumber;                                 // 0xdcb0
     char field_dcb4[8];
     int lineOffset;                                 // 0xdcbc
@@ -110,7 +111,7 @@ struct TlsBlock {
     Tuple **rtcFlags;                               // 0xe0c0
 };
 
-extern __declspec(thread) TlsBlock tls_0;
+extern __declspec(thread) TlsBlock tls_100;
 extern TupleType g_103e79c4, g_103e79c8;
 
 extern tagBV *FbvCreate(tagMEMPOOL, unsigned long);
@@ -159,7 +160,7 @@ __declspec(noinline) unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
 
 __declspec(noinline) void __fastcall RtcUninitDef(Tuple *t, int idx, tagSYM *)
 {
-    Tuple::MakeUnary(0x510, g_103e79c4, tls_0.rtcFlags[idx], Tuple::MakeIntConst(g_103e79c4, 1), Tuple::InsertBefore, t);
+    Tuple::MakeUnary(0x510, g_103e79c4, tls_100.rtcFlags[idx], Tuple::MakeIntConst(g_103e79c4, 1), Tuple::InsertBefore, t);
 }
 
 // A second caller, as the original has many: with one, the link builds g_103e79c8 into EquivType.
@@ -194,35 +195,35 @@ static __forceinline unsigned short SizeOf(Tuple *t)
 void __fastcall RtcUninitMakeChecks(tagFUNC *f)
 {
     int depth = 0;
-    if (Read_rtcCount(&tls_0) == 0)
+    if (Read_rtcCount(&tls_100) == 0)
         return;
-    tagBV *tracked = FbvCreate(MEMPOOL_8, Read_rtcCount(&tls_0));
-    int *indexOf = (int *)_alloca((tls_0.rtcMaxKey + 1) * sizeof(int));
-    tls_0.rtcFlags = (Tuple **)getmem(8, tls_0.rtcCount * sizeof(Tuple *));
-    for (unsigned i = 0; i <= tls_0.rtcMaxKey; i++)
+    tagBV *tracked = FbvCreate(MEMPOOL_8, Read_rtcCount(&tls_100));
+    int *indexOf = (int *)_alloca((tls_100.rtcMaxKey + 1) * sizeof(int));
+    tls_100.rtcFlags = (Tuple **)getmem(8, tls_100.rtcCount * sizeof(Tuple *));
+    for (unsigned i = 0; i <= tls_100.rtcMaxKey; i++)
         indexOf[i] = -1;
-    for (RTCUNINIT *n = tls_0.rtcSymList; n; n = n->next) {
+    for (RTCUNINIT *n = tls_100.rtcSymList; n; n = n->next) {
         FbvSetBit(tracked, n->idx);
         indexOf[n->sym->key] = n->idx;
     }
-    for (unsigned i = 0; i < tls_0.rtcCount; i++)
-        tls_0.rtcFlags[i] = Tuple::MakeUserVar(newname(2, 1, 1, MEMPOOL_0, 4, 0));
+    for (unsigned i = 0; i < tls_100.rtcCount; i++)
+        tls_100.rtcFlags[i] = Tuple::MakeUserVar(newname(2, 1, 1, MEMPOOL_0, 4, 0));
 
     Tuple *end = f->graph->last->last;
     Tuple *next;
     for (Tuple *cur = f->graph->first->marker->next; cur != end; cur = next) {
         next = cur->next;
-        tls_0.lineOffset = Read_line(cur);
+        tls_100.lineOffset = Read_line(cur);
         if (Read_line(cur) != 0)
-            tls_0.lineNumber = Read_line(cur) + f->baseLine;
+            tls_100.lineNumber = Read_line(cur) + f->baseLine;
         if (cur->kind == 0x16 && cur->opcode == 0x598) {
             // the pragma that opens a scope: clear the flags of its locals
             for (SCOPELOCAL *local = cur->locals; local; local = local->next) {
                 for (tagSYM *member = SSGetBESym(local->symbol); member; member = member->equivNext) {
-                    if (member->key <= tls_0.rtcMaxKey) {
+                    if (member->key <= tls_100.rtcMaxKey) {
                         int flag = indexOf[member->key];
                         if (flag != -1 && FbvTestBit(tracked, flag))
-                            Tuple::MakeUnary(0x510, g_103e79c4, tls_0.rtcFlags[flag],
+                            Tuple::MakeUnary(0x510, g_103e79c4, tls_100.rtcFlags[flag],
                                              Tuple::MakeIntConst(g_103e79c4, 0), Tuple::InsertAfter, cur);
                     }
                 }
@@ -247,7 +248,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
                                     depth--;
                                 continue;
                             } else {
-                                if (used->key <= tls_0.rtcMaxKey) {
+                                if (used->key <= tls_100.rtcMaxKey) {
                                     int index = indexOf[used->key];
                                     if (index != -1 && FbvTestBit(tracked, index)) {
                                         Tuple *q = inner->src;
@@ -279,7 +280,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
                             }
                         } else if (kind == 3) {
                             for (tagSYM *part = leaf->sym->base; part; part = part->equivNext) {
-                                if (part->key <= tls_0.rtcMaxKey && indexOf[part->key] != -1
+                                if (part->key <= tls_100.rtcMaxKey && indexOf[part->key] != -1
                                     && FbvTestBit(tracked, indexOf[part->key]))
                                     RtcUninitDef(cur, indexOf[part->key], part);
                             }
@@ -293,7 +294,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
                         if (leaf->kind == 2) {
                             tagSYM *defined = leaf->sym;
                             for (tagSYM *other = defined->base; other; other = other->equivNext) {
-                                if (other->key <= tls_0.rtcMaxKey
+                                if (other->key <= tls_100.rtcMaxKey
                                     && (defined == other || (defined->offset < other->size + other->offset
                                                          && other->offset < defined->size + defined->offset))
                                     && indexOf[other->key] != -1 && FbvTestBit(tracked, indexOf[other->key]))
@@ -306,7 +307,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
         }
     }
     BvFreePbv(tracked);
-    tls_0.rtcSymList = 0;
-    tls_0.rtcCount = 0;
-    tls_0.rtcMaxKey = 0;
+    tls_100.rtcSymList = 0;
+    tls_100.rtcCount = 0;
+    tls_100.rtcMaxKey = 0;
 }
