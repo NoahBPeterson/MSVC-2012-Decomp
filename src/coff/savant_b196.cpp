@@ -310,7 +310,7 @@ void RemoveOrPatchReloc(tagSYMBOL *sym, unsigned long index, int, int);
 // Writes one COFF symbol: its record, its section number (looked up in the
 // section tree), its name (in the string table when long), and registers both
 // in the symbol tree. Returns the symbol index.
-// @ 0x101201f0 open 90% frame: the linked build pads the frame by 4 bytes (sub esp,0x14 against 0x10); the profile's block order and a register swap in the BTree descent differ too
+// @ 0x101201f0 forced 0,2,4,7,8,9,10,12,13,14,15,16,17,18,19,21,22,23,11,20,1,3/5,6; frame align pad+callee; prio _node$1 last
 unsigned long CoffEmitSymbol(char *name, long section, unsigned char storage,
                              unsigned long value, unsigned short type, tagSYMBOL *sym)
 {
