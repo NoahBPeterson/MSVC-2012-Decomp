@@ -152,7 +152,7 @@ static __forceinline int CounterOf(tagPROBEINFO *probe, int which)
     return counter + probe->first;
 }
 
-// @ 0x10217eb0 open 88%
+// @ 0x10217eb0 open 91% regalloc: with frame align on, conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0 and align, copyprop L43#11 off, swap 187, ftail L40#1 off, reg _link$1 edx and reg t626 ecx all instructions but about ten are the original's; it copies left through eax and ecx into both entered and enteredCount, ours stores left and reads leftCount again
 void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
 {
     memset(tls_0.blockEntered, 0, tls_0.blockCount * sizeof(int));
@@ -164,8 +164,8 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
         __int64 leftCount = left;
         for (ProbeLink *link = block->probes->calls; link; link = link->next) {
             tagPROBEINFO *probe = link->probe;
-            __int64 entered = left;
-            __int64 enteredCount = entered;
+            __int64 entered = leftCount;                // the same as left here
+            __int64 enteredCount = left;
             if (link->isEH) {
                 FPogoHasEH.value = 1;
                 PogoGetProfileCount(probe->first, &leftCount);
