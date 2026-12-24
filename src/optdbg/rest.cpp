@@ -10,27 +10,15 @@ void SymDefRangeInfo::AddReachingNameRanges(SYM_ENUM_e a, unsigned int b, unsign
 // other: stub; not reconstructed
 void BinaryAnnotationEmitter::CollectBinaryAnnotation(bool a) { (void)a; }
 
-// @ 0x101db230 open
+// @ 0x101db230 open 0%
 // other: stub; the 512-byte CollectBinaryAnnotation is not reconstructed
 void CDbgInfoGenerator::CollectBinaryAnnotation() {}
-
-// @ 0x101db430 open
-// other: stub; the 586-byte CollectDefRange is not reconstructed
-void CDbgInfoGenerator::CollectDefRange(ReachingName::ReachingNamingDefInfo *a, tagSYMBOL *b, Tuple *c, unsigned int d) { (void)a;(void)b;(void)c;(void)d; }
-
-// @ 0x101db6b0 open
-// other: stub; not reconstructed
-void CDbgInfoGenerator::DiscoverTrackingLocalSyms() {}
 
 // (also written as 0x101dbeb0 in src/optdbg/generator.cpp, open there; that one counts)
 // other: stub; not reconstructed
 void CDbgInfoGenerator::ExposeImplicitDefinition() {}
 
-// @ 0x101dc2c0 open
-// other: stub; the 773-byte GenerateDefRangeSym is not reconstructed
-void CDbgInfoGenerator::GenerateDefRangeSym(SYM_ENUM_e a, unsigned int b, unsigned int c, Array<CV_LVAR_ADDR_RANGE, 0x40> &d, tagSYMBOL *e) { (void)a;(void)b;(void)c;(void)d;(void)e; }
-
-// @ 0x101dc8b0 open
+// @ 0x101dc8b0 open 0%
 // other: stub; not reconstructed
 void CDbgInfoGenerator::GenerateSDefRangeSym(SymDefRangeInfo *s) { (void)s; }
 

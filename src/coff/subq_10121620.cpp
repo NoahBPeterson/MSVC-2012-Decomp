@@ -1,10 +1,6 @@
-// @ 0x10121620 open 85% layout: the original's profile order splits the section loop between the hot area and the cold pieces, and the inlined rwlock/btree/CoffGetOffset bodies pick different registers and a 0xc-byte frame; source structure (2 inlined align blocks, sectid + setsection + getoffset per segment) is otherwise reproduced from the 2005 coff_end
-// coff_end: pad and close every section, then close the object file.
-
-struct tagIFILE;
-struct tagCOFF_VIRTSECT;
-struct tagSYMBOL;
-
+// build: /Zc:wchar_t-
+// The end of an object file (coff.obj): every section is aligned and padded, then the file is closed.
+// @ 0x10121620 forced 0,10,12,13,14,15,16,19,20,21,24,25,26,27,29,30,31,32,33,36,37,38,39,40,43,44,45,46,48,49,50,51,52,55,56,57,59,60,62,64,65,1,3,4,7,8,9,11,28,47,63,66,67,69,70,71,74,75,76,77,2~,72,73,61,58/5,6,17,18,22,23,34,35,41,42,53,54,68; frame align pad; cse L24#1 off
 extern "C" long _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 extern "C" long _InterlockedDecrement(volatile long *);
@@ -13,24 +9,25 @@ extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
-extern "C" __declspec(dllimport) int __cdecl fclose(void *);
+extern "C" __declspec(dllimport) int __cdecl fclose(struct _iobuf *);
 
-// A reader/writer lock around the global symbol tables.
 class rwlock {
     void *lock;
     long count;
     unsigned long owner;
 public:
+    // Takes the lock for reading. The thread that holds it for writing only counts.
     __forceinline void AcquireShared()
     {
         unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread)
-            --count;
-        else {
+        if (count < 0 && owner == thread) {
+            count--;
+        } else {
             AcquireSRWLockShared(&lock);
             _InterlockedIncrement(&count);
         }
     }
+    // Gives the lock back: a reader while the count is above 0, otherwise the writer.
     __forceinline void Release()
     {
         if (count > 0) {
@@ -46,55 +43,59 @@ extern rwlock *global_symtab_lock;
 
 struct FileBuffer {
     FileBuffer *next;
-    unsigned long used;
-    int field_8;
-    char *data;
+    unsigned long used;                             // 0x04
 };
 struct tagIFILE {
     FileBuffer *first;
-    unsigned long size;
-    FileBuffer *current;
+    unsigned long size;                             // 0x04
+    FileBuffer *current;                            // 0x08
 };
 struct tagCOFF_PHYSSECT {
     char field_0[0xc];
-    tagIFILE *file;
+    tagIFILE *file;                                 // 0x0c
 };
 struct tagCOFF_VIRTSECT {
     tagCOFF_PHYSSECT *physical;
-    int field_4;
-    unsigned long flags;
-    unsigned long offset;
-    unsigned index;
-    unsigned short field_16;
+    char *name;                                     // 0x04
+    unsigned long characteristics;                  // 0x08
+    unsigned long offset;                           // 0x0c
+    unsigned index;                                 // 0x10
+    unsigned short flags;                           // 0x14: 1 has contents, 2 can be the current section
 };
 
+// The current output section.
 extern __declspec(thread) tagCOFF_VIRTSECT *tls_58e4;
-extern __declspec(thread) long tls_58e8;
+extern __declspec(thread) long tls_58e8;            // its number
 extern __declspec(thread) tagIFILE *tls_58ec;
 
-// The section table: a B-tree keyed by section number.
+// A node of the index tree: its base index, then children (or the items, in a leaf).
+struct BNode {
+    unsigned index;
+    void *items[1];                                 // 0x04
+};
 template<int Pool, class T> class BTree {
-public:
-    T **root;
-    int field_4;
-    int shift;
-    unsigned height;
-    int field_10;
-    int field_14;
-    int innerBits;
-    int leafBits;
-    __forceinline T **FindCore(unsigned key)
+    void *root;
+    unsigned count;
+    unsigned field_8;
+    unsigned height;                                // 0x0c
+    unsigned leafSize;
+    unsigned nodeSize;
+    unsigned leafBits;                              // 0x18
+    unsigned nodeBits;                              // 0x1c
+
+    __forceinline T **FindCore(unsigned index)
     {
-        unsigned *node = (unsigned *)root;
-        int sh = shift;
-        unsigned h = height;
-        while (h > 1) {
-            unsigned idx = ((key - node[0]) >> sh) + 1;
-            node = (unsigned *)node[idx];
-            sh -= --h < 2 ? leafBits : innerBits;
+        unsigned level = height;
+        BNode *node = (BNode *)root;
+        unsigned shift = field_8;
+        while (level > 1) {
+            node = (BNode *)node->items[(index - node->index) >> shift];
+            --level;
+            shift -= level > 1 ? leafBits : nodeBits;
         }
-        return (T **)&node[(key - node[0]) + 1];
+        return (T **)&node->items[index - node->index];
     }
+public:
     __forceinline T *Find(unsigned index)
     {
         rwlock *lock = global_symtab_lock;
@@ -104,103 +105,115 @@ public:
         return *slot;
     }
 };
-extern BTree<10, tagCOFF_VIRTSECT> *g_103e6fdc;
+extern BTree<10, tagCOFF_VIRTSECT> *g_103e6fdc;     // the sections by number
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x18];
-    unsigned long section_size;                     // 0x18
-    char field_1c[12];
-    unsigned long key;                              // 0x28
-    char field_2c[0x17];
+    unsigned long size;                             // 0x18: of the section
+    char field_1c[0x27];
     unsigned alignment;                             // 0x43
-    char field_47[7];
+    char field_47[5];
+    unsigned char kind;                             // 0x4c
+    char field_4d;
     long section;                                   // 0x4e
     unsigned long characteristics;                  // 0x52
 };
 #pragma pack(pop)
 
-struct SECTNODE {
-    SECTNODE *next;
+struct section_s {
+    section_s *next;
     tagSYMBOL *symbol;
 };
-extern SECTNODE *g_103e5f60[16];
+extern section_s *g_103e5f60[16];
 
-extern int P2IsCOM;
-extern int CilToObjPass;
-extern int FWvmSafe;
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled {
+    T value;
+public:
+    operator T() const { return value; }
+    void operator=(T v) { value = v; }
+};
 struct _iobuf;
-extern _iobuf *Obj;
-extern int ObjDirty;
-extern unsigned g_103e7760;
-extern const unsigned short g_10016428[];
+extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM, CilToObjPass, FWvmSafe, ObjDirty;
+extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> Obj;
+// The flags of the intermediate language, as in ltcg/module.cpp.
+extern int g_103e7760;
 
-void __fastcall assert(const unsigned short *, int);
-long __fastcall coff_sectid(tagSYMBOL *);
-unsigned long __fastcall coff_scn_align(unsigned);
-void __fastcall CoffCloseAllSections();
-void __fastcall CoffTerm();
-void __fastcall CoffCleanupTmpFile();
-void __fastcall CoffDeleteSections();
-void __fastcall LtcgWriteCilObjHeader(_iobuf *, unsigned long, unsigned long);
-unsigned long __fastcall coff_gettime();
-void __fastcall IfilePutNbytes(const char *, unsigned, int);
+__declspec(noreturn) void assert(const unsigned short *, int);
+long coff_sectid(tagSYMBOL *);
+unsigned long coff_scn_align(unsigned);
+void CoffCloseAllSections();
+void CoffTerm();
+void CoffCleanupTmpFile();
+void CoffDeleteSections();
+void LtcgWriteCilObjHeader(_iobuf *, unsigned long, unsigned long);
+unsigned long coff_gettime();
+void IfilePutNbytes(const char *, unsigned, int);
 
-// The current output section, put in the thread-local state (coff_setsection).
-static __forceinline void CoffSetSectionInlined(long section)
+static __forceinline unsigned long IfileSize(tagIFILE *file)
 {
-    tagCOFF_VIRTSECT *v = g_103e6fdc->Find(section);
-    if (v && (v->flags & 2)) {
-        tls_58e8 = section;
-        tls_58e4 = v;
-        tls_58ec = v->physical->file;
+    return file->size + (file->current ? file->current->used : 0);
+}
+
+// CoffSetSection, inlined.
+static __forceinline void SetSection(long index)
+{
+    tagCOFF_VIRTSECT *section = g_103e6fdc->Find(index);
+    if (section && (section->flags & 2)) {
+        tls_58e8 = index;
+        tls_58e4 = section;
+        tls_58ec = section->physical->file;
     }
 }
 
-// The section's current output offset (CoffGetOffset).
-static __forceinline unsigned long CoffGetOffsetInlined(long section)
+// CoffGetOffset, inlined.
+static __forceinline unsigned long GetOffset(long index)
 {
-    tagCOFF_VIRTSECT *v = g_103e6fdc->Find(section);
-    if (!v)
-        assert(g_10016428, 0x74a);
-    if (v->flags & 1)
-        return v->physical->file->size +
-               (v->physical->file->current ? v->physical->file->current->used : 0) + v->offset;
+    tagCOFF_VIRTSECT *section = g_103e6fdc->Find(index);
+    if (!section)
+        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x74a);
+    if (section->flags & 1)
+        return IfileSize(section->physical->file) + section->offset;
     return 0;
 }
 
-// Make the segment's section current and pad it to its size so far (coff_setsection).
-static __forceinline void coff_setsection_inlined(tagSYMBOL *sym)
+static __forceinline void FillBytes(char byte, unsigned count)
 {
-    long section = coff_sectid(sym);
-    CoffSetSectionInlined(section);
-    unsigned long offset = CoffGetOffsetInlined(section);
-    if (offset >= sym->section_size)
-        return;
-    char fill[8];
-    fill[4] = 0;
-    IfilePutNbytes(&fill[4], sym->section_size - offset, 1);
+    IfilePutNbytes(&byte, count, 1);
 }
 
-void __fastcall coff_end(void)
+// Makes the segment's section current and pads it to the segment's size.
+static __forceinline void PadSection(tagSYMBOL *segment)
 {
-    SECTNODE **p;
+    long index = coff_sectid(segment);
+    SetSection(index);
+    unsigned long offset = GetOffset(index);
+    if (offset < segment->size)
+        FillBytes(0, segment->size - offset);
+}
 
-    for (p = g_103e5f60; p < &g_103e5f60[16]; p++) {
-        SECTNODE *n;
-        for (n = *p; n; n = n->next) {
-            tagSYMBOL *seg = n->symbol;
-            if (*(unsigned char *)((char *)seg + 0x4c) == 0x1d) {
-                if (seg->section == 0)
-                    continue;
-                unsigned al = coff_scn_align(seg->alignment);
-                g_103e6fdc->Find((unsigned)seg->section)->flags |= al;
-            } else if (!(seg->characteristics & 0xf00000)) {
-                unsigned al = coff_scn_align(seg->alignment);
-                g_103e6fdc->Find((unsigned)seg->section)->flags |= al;
-            }
-            if (seg->section_size)
-                coff_setsection_inlined(seg);
+// Adds the segment's alignment to its section's characteristics.
+static __forceinline void AlignSection(tagSYMBOL *segment)
+{
+    long index = segment->section;
+    unsigned long alignment = coff_scn_align(segment->alignment);
+    g_103e6fdc->Find(index)->characteristics |= alignment;
+}
+
+void coff_end()
+{
+    for (int i = 0; i < 16; i++) {
+        for (section_s *node = g_103e5f60[i]; node; node = node->next) {
+            tagSYMBOL *segment = node->symbol;
+            int kind = segment->kind;
+            if (kind == 0x1d && !segment->section)
+                continue;
+            if (!(segment->characteristics & 0xf00000))
+                AlignSection(segment);
+            __assume(kind < 0x100);                 // for the bytes: keeps kind in its register up to here
+            if (segment->size)
+                PadSection(segment);
         }
     }
     CoffCloseAllSections();
@@ -209,13 +222,12 @@ void __fastcall coff_end(void)
         CoffCleanupTmpFile();
         CoffDeleteSections();
         if (CilToObjPass) {
-            unsigned b = g_103e7760;
-            unsigned flags = ((b >> 1) & 1) | ((b & 1) << 1);
-            flags |= FWvmSafe ? 4 : 0;
-            unsigned extra = 0;
-            if (b & 8)
-                extra = 8;
-            LtcgWriteCilObjHeader(Obj, coff_gettime(), flags | extra);
+            int flags = g_103e7760;
+            unsigned long header = (unsigned char)flags >> 1 & 1;
+            header |= ((unsigned char)flags & 1) << 1;
+            header |= FWvmSafe ? 4 : 0;
+            header |= (flags & 8) && flags >= 0 ? 8 : 0;
+            LtcgWriteCilObjHeader(Obj, coff_gettime(), header);
         }
         fclose(Obj);
     }

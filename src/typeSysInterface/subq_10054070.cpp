@@ -1,13 +1,14 @@
-// @ 0x10054070 open 80% layout: the middle of the function differs
+// @ 0x10054070 forced 0,15,16,26,2,3,9,10,11,5,6,7,8,12,13,14,4,19,20,21,27,28,23,24,25,17,18,1,22; counts entry=1000 bi@45.0=0:0:0 fill; frame align pad; speed off
 // TypeSystem::OverriddenOrInheritSet from typeSysInterface.obj.
-// Walks the vftable entry of one type and marks the symbols it overrides.
+// Looks one slot up in a vftable, records which symbols other than `sym` the slot holds, and does the same for the
+// derived vftables.
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 
 struct tagBV;
 struct tagSYMBOL;
-struct tagSYM { int field_0; tagSYMBOL *fe; char pad_8[0x20]; unsigned long field_28; };
+struct tagSYMBOL { char field_0[0x28]; unsigned long id; };
 #pragma pack(push, 4)
 struct tagSBV {
     unsigned long firstBit; // 0x00
@@ -29,8 +30,8 @@ namespace std {
 template <class T, class A> class vector {
 public:
     T *_Myfirst, *_Mylast, *_Myend;
-    unsigned size() const { return _Mylast - _Myfirst; }
-    T &operator[](unsigned i) const { return _Myfirst[i]; }
+    __forceinline unsigned size() const { return _Mylast - _Myfirst; }
+    __forceinline T &operator[](unsigned i) const { return _Myfirst[i]; }
     void push_back(const T &);
 };
 }
@@ -46,62 +47,62 @@ struct VftableSym {
 
 struct Vftable {
     int field_0;
-    std::vector<VftableSym *, UTCPoolAllocator<8, VftableSym *> > *field_4;
-    int field_8;
+    std::vector<VftableSym *, UTCPoolAllocator<8, VftableSym *> > *entries;
+    unsigned long *id;              // 0x08
     int field_c;
-    void *field_10;
+    std::vector<Vftable *, UTCPoolAllocator<8, Vftable *> > *derived;  // 0x10
 };
 
 typedef std::vector<Vftable *, UTCPoolAllocator<8, Vftable *> > VftableVec;
 
-void __fastcall OverriddenOrInheritSet(Vftable *vt, unsigned long idx, tagSYMBOL *sym,
-    tagBV *bv, VftableVec *out1, tagBV *bv2)
+static __forceinline void SetBit(tagBV *set, unsigned long bit)
 {
-    if (!vt->field_4)
-        return;
-    if (idx >= vt->field_4->size())
-        return;
+    tagSBV *node = SbvGetOrAddNode(set, bit);
+    node->bits |= BIT_masks[bit & 63];
+}
 
-    Vftable *cur = vt;
-    int flag = 0;
-    int one = 0;
+static __forceinline VftableSym *EntryAt(Vftable *vt, unsigned long idx)
+{
+    if (!vt->entries || idx >= vt->entries->size())
+        return 0;
+    return (*vt->entries)[idx];
+}
 
-    VftableSym *e = (*vt->field_4)[idx];
+void __fastcall OverriddenOrInheritSet(Vftable *vt, unsigned long idx, tagSYMBOL *sym,
+    tagBV *overriding, VftableVec *inheriting, tagBV *owners)
+{
+    Vftable *self = vt;  // only this copy has its address taken; vt stays in a register
+    VftableSym *entry = EntryAt(vt, idx);
+    int found = 0;
+    int other = 0;
     do {
-        tagSYMBOL *s = e->sym;
-        if (s != sym) {
-            if (bv) {
-                tagSBV *node = SbvGetOrAddNode(bv, ((tagSYM *)s)->field_28);
-                node->bits |= BIT_masks[((tagSYM *)s)->field_28 & 0x3f];
-                flag = 1;
-            }
+        tagSYMBOL *s = entry->sym;
+        if (s == sym) {
+            found = 1;
+        } else if (overriding) {
+            other = 1;
+            SetBit(overriding, s->id);
         }
-        else {
-            // the symbol is already in the list: walk the vftables hanging off
-            // vt->field_10 and recurse into the ones that hold idx
-            for (Vftable **p = *(Vftable ***)vt->field_10; ; ++p) {
-                Vftable *cand = *p;
-                if (!cand->field_4)
-                    break;
-                if (idx >= cand->field_4->size())
-                    break;
-                if (!(*cand->field_4)[idx]) {
-                    one = 1;
-                    break;
-                }
-                OverriddenOrInheritSet(cand, idx, sym, bv, out1, bv2);
-            }
-        }
-        e = e->next;
-    } while (e);
+        entry = entry->next;
+    } while (entry);
 
-    if (bv2)
-        SbvSetBit(bv2, *(unsigned long *)vt->field_8);
-    else if (flag)
-        out1->push_back(cur);
+    if (!owners) {
+        if (other) {
+            inheriting->push_back(self);
+            vt = self;
+        }
+    } else {
+        if (!found)
+            return;
+        SbvSetBit(owners, *vt->id);
+    }
+
+    if (!vt->derived)
+        return;
+    for (Vftable **p = vt->derived->_Myfirst; p != vt->derived->_Mylast; ++p) {
+        if (EntryAt(*p, idx))
+            OverriddenOrInheritSet(*p, idx, sym, overriding, inheriting, owners);
+    }
 }
 
 } // namespace TypeSystem
-
-
-

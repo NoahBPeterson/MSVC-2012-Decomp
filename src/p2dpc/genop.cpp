@@ -1,4 +1,7 @@
+// build: ltcg /Ob1
 // HLSL expression emission.
+#include "accessors.h"
+CHECKED_READ(sym)
 struct tagBV;
 unsigned char FbvTestBit(tagBV *, unsigned long);
 class TupleType {
@@ -29,8 +32,32 @@ public:
     char field_38[0x10];
     unsigned short intrinNum;
 
+    // Three spellings of one kind test: the original repeats the shift and keeps the `and` in two of the places.
     __forceinline unsigned hasSymbol() const { return (1u << kind) & 6; }
-    __forceinline bool hasDef() const { return hasSymbol() && sym->field_18; }
+    __forceinline unsigned symbolMask() const
+    {
+        unsigned mask = (1u << kind) & 6;
+        if (!mask)
+            return 0;
+        return mask;
+    }
+    __forceinline int definedSymbolMask() const
+    {
+        unsigned char k = kind;
+        __assume(this != 0);
+        int mask = (1 << k) & 6;
+        if (!mask)
+            return 0;
+        return mask;
+    }
+    __forceinline bool hasDef() const { return definedSymbolMask() && sym->field_18; }
+    __forceinline unsigned short intrinsic() const
+    {
+        unsigned short id = intrinNum;
+        __assume(this != 0);
+        return id;
+    }
+    __forceinline bool isIntrinsic(unsigned short id) const { return intrinsic() == id; }
     static Tuple *FindUse(Tuple *, Tuple **);
     static unsigned char IsOpcodeBinary(unsigned long);
     static unsigned char IsOpcodeUnary(unsigned long);
@@ -107,7 +134,38 @@ protected:
     }
 };
 
-// @ 0x10231730 open 89% regalloc: text buffer, destination and opcode live ranges differ
+// The bodies of these two (src/tuple/opcode.cpp) are here for their registers: GenOp keeps the opcode in ecx and edx
+// over the call of the first.
+__declspec(noinline) unsigned char Tuple::IsOpcodeBinary(unsigned long opcode)
+{
+    switch (opcode) {
+    case 0x52c: case 0x52d: case 0x52e:
+    case 0x530: case 0x531: case 0x532: case 0x533: case 0x534:
+    case 0x535: case 0x536: case 0x537: case 0x538:
+    case 0x53d:
+    case 0x53f: case 0x540: case 0x541: case 0x542: case 0x543: case 0x544:
+        return true;
+    default:
+        return false;
+    }
+}
+
+__declspec(noinline) unsigned char Tuple::IsOpcodeUnary(unsigned long opcode)
+{
+    switch (opcode) {
+    case 0x50d: case 0x50f: case 0x510:
+    case 0x512: case 0x513: case 0x514: case 0x515:
+    case 0x516: case 0x517: case 0x518: case 0x519:
+    case 0x51c: case 0x51d:
+    case 0x524: case 0x525:
+    case 0x528: case 0x547: case 0x550: case 0x58e:
+        return true;
+    default:
+        return false;
+    }
+}
+
+// @ 0x10231730 forced copyprop L107#8 off
 void DPCCodeEmitter::GenOp(Tuple *t, int declare)
 {
     unsigned long op = t->opcode;
@@ -188,9 +246,9 @@ void DPCCodeEmitter::GenOp(Tuple *t, int declare)
         GenOpCmp(t, declare, 0, 0);
         return;
     }
-    if (op == 0x50d && dst->hasSymbol() && dst->hasDef()) {
-        unsigned short id = Tuple::FindUse(t, 0)->intrinNum;
-        if (id == 0x951 || id == 0x950) {
+    if (op == 0x50d && dst->symbolMask() && dst->hasDef()) {
+        Tuple *use = Tuple::FindUse(t, 0);
+        if (use->isIntrinsic(0x951) || use->isIntrinsic(0x950)) {
             t->field_24 = 1;
             return;
         }
@@ -200,7 +258,7 @@ void DPCCodeEmitter::GenOp(Tuple *t, int declare)
         if (op == 0x536) {
             Tuple *rhs = src->next;
             unsigned long ops[] = { 0x534, 0x535 };
-            for (unsigned i = 0; i < 2; ++i, dst = dst->next) {
+            for (unsigned i = 0; i < 2; dst = dst->next, ++i) {
                 if (declare)
                     GenVarDecl(dst, 0);
                 GenVarUse(dst, 0, 0, 0);
@@ -213,16 +271,15 @@ void DPCCodeEmitter::GenOp(Tuple *t, int declare)
                 buf.Append(g_1003afdc);
             }
         } else {
-            if (op == 0x510 && dst->hasSymbol() && dst->sym->base == sub_102342d0()->field_24) {
-                long index = dst->sym->offset / 4;
+            if (op == 0x510 && dst->hasSymbol() && Read_sym(dst)->base == sub_102342d0()->field_24) {
+                int elementSize = 4;        // a variable: the original divides with idiv, not with a shift
+                long index = Read_sym(dst)->offset / elementSize;
                 if (FbvTestBit(sub_102342d0()->written, index))
                     return;
             }
             if (declare)
                 GenVarDecl(dst, 0);
-            int mode = 0;
-            if (field_e8 && t->field_2c)
-                mode = 1;
+            int mode = field_e8 && t->field_2c ? 1 : 0;
             GenVarUse(dst, 0, 0, 0);
             int close = GenAssignmentOperator(dst);
             if (Tuple::IsOpcodeBinary(op)) {
@@ -268,8 +325,6 @@ void DPCCodeEmitter::GenOp(Tuple *t, int declare)
             buf.Append(g_1003dac8);
             EndLine();
             buf.Append(g_1002d548);
-            EndLine();
-            return;
         }
     } else {
         if (declare)
