@@ -3,8 +3,10 @@ interf/newsym.cpp  ?ItfNewSymPAS@@YIIPAUtagSYM@@I@Z  10047180  0,1,2,3,4,6,5
 interf/userglobals.cpp  ?ItfMakeSymSet@@YIXI@Z  10047db0  frame align pad
 interf/a2_realindex.cpp  ?ItfChangeToRealIndex@@YIXPAVTuple@@@Z  10049b90  0,1,5,2,4,6,10,11,12,7,9,3,8
 interf/checkconserv.cpp  ?ItfCheckConservAggregatePasIndex@@YIXIPAH0@Z  10050f70  0,1,2,3,5/4
+interf/savant_s3.cpp  ?ItfFlagParamsGoingGlobal@@YIXPAUtagFUNC@@II@Z  10051b90  0,1,3,4,5,6,56,57,58,8,9,10,11,12,13,14,15,16,17,35,36,37,38,18,19,24,25,26,27,28,53,54,66,73,74,29,50,51,59,60,61,62,63,64,65,2,22,23,49,30,55,31,70,71,72,7,32,33,34,69,67,68,75,76,20,21,39,40,41,42,43,44,45,46,47,48,52; conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; speed off; counts entry=1000 bi@1.0=0:0:0 fill; spill k0; reg _hi$1 ebx; reg t817#1 ecx; reg _v$1#1 esi; reg _t$1#1 ecx; reg t779 eax; swap 207; swap 212; swap 213; swap 225; swap 224; reg t785 eax; reg _lo$1#2 eax; prio _newBv$1 last; swap 220; reg t790 eax; reg t781 eax
 interf/addrtrackable.cpp  ?RemoveAddressTrackableLocals@@YIXXZ  10051f40  0,1,2,6,3,4,7,8,9,5
 interf/globaldummydefs.cpp  ?InsertGlobalDummyDefs@@YIXPAUtagFUNC@@@Z  10051fc0  0,34,1,2,3,4,31,32,33,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,27,28,29,30,12~/22,23,24,25,26; reg _sym$1 eax
+interf/savant_s9.cpp  ?ComputeDefAliasesClosure@@YIXII@Z  10052240  0,1,2,3,4,5,23,24,25,26,27,28,29,6,18,12,13,14,15,10,7,8,9,11,16,17~,19,20,21,22,30,31,32,33,34,35,36,37/38,39,40; counts entry=2838 fill @1=0 @2=84314 @5=0 @6=84314 @11=7550 @12=76764 @13=40131 @14=70451 L6=1011/3077 L8=26502/25420 L12=25420/64677 L13=59959/4718 L14=2377/2341 L19=203/2138 @61=15151 @62=44808 @63=44808 @64=39506 L29=70451/13863 L31#1=13862/1 L31#2=0/1 L31#3=0/1 L41=1250/2838 @105=1827 @106=25056 @107=1011 @108=1827 L44=18196/8687 L45=8687/14671 L46=14585/86; speed off; prio t599 2
 interf/enumeratedefinitions.cpp  ?EnumerateDefinitions@@YIIPAVTuple@@I@Z  10052430  0,1,2,3,4,5,24,25,26,27,28,29,6,7,8,9,10,12,13,11,14,15,16,17,18,20,21,19,22,23
 interf/inlineasm.cpp  ?ItfInlineAssumptions@@YIXPAUtagFUNC@@@Z  10052570  0,1,2,8,9,3,6,4,7,5
 interf/outlineassume.cpp  ?ItfOutlineAssumptions@@YIXPAUtagFUNC@@@Z  100525e0  0,1,2,7,8,3,4,6,5
@@ -27,6 +29,7 @@ interf/structbyvalue.cpp  ?ItfArgIsStructurePassedByValue@@YIHPAVTuple@@@Z  100d
 interf/reachingdefs.cpp  ?SymReachingDefs@@YIPAUtagBV@@PAUtagSYM@@PAU1@@Z  100d0950  0,1,3,4,7,8,10,11,12,13,14,20,22,23,25,26,27,30,31,32,34,37,35,39,38,40,41,42,43,44,21,36,5,6~,9,33,15,16,17,18,19,2/24,28,29
 interf/uservarsaux.cpp  ?GetUserVarsAux@@YIHPAUtagSYM@@PAUtagBV@@PAPAU1@PAPAU2@PAH@Z  100d1a70  0,2,3,6,7,8,9,10,28,29,31,12,13,14,19,20,22,23,24,25,26,15,17,18,27,11,16,21,4,30,1/5; frame align pad; reg _count$1 edi; reg _def$1 esi; reg _t$1 esi
 interf/pasqueries.cpp  ?ItfIsAggregatePasIndex@@YIHI@Z  100d1b90  0,1,3,4,2
+interf/symsaliased.cpp  ?GetSymsAliased@@YIHPAUtagSYM@@PAPAU1@H@Z  100d1bc0  0,1,2,5,9,10,29,11,12,13,14,15,19,32,42,45,18,16,4,43,44,36,46,30,31,50,47,20,21,17,6,7,26,22,27,37,3,48,49~,40,41,23,28,24/25,8,38,39,33,34,35; reg _def$1 edx; reg __tls_index$1 esi; reg _sym$1 ecx; reg _src$1 esi; reg _count$1 edi; reg _allow$1 ebx; frame align pad; speed off; counts entry=1000 bi@1.0=0:0:0 bi@117.0=0:0:0 fill
 interf/conservativepas.cpp  ?ItfComputeConservativeAggregatePasIndices@@YIXPAUtagBV@@@Z  100d1d70  0,1,2,3,4,8,9,10,11,12,17,5,6,7,15,16,19,20,18,13,14; counts entry=1000 fill; speed off; slot tv295 -8; slot _direct$1$2640 -4; reg t295#2 edx
 interf/itfmarkparamderef.cpp  ?ItfMarkParamDeref@@YIXPAUtagSYM@@@Z  100d36e0  0,2,3,1,4,5,6,8,10,11,9,7,12,13; frame align pad; counts entry=1000 fill; speed off
 interf/samevalue.cpp  ?ItfSameValue@@YIHPAUtagPASRDLIST@@PAUtagBLOCK@@PAUtagBV@@H@Z  100d3790  0,1,2,8,10,3,4,5,7,9,6; frame align pad
@@ -36,6 +39,7 @@ interf/stackloc.cpp  ?ItfStackLocIsMemberOfPas@@YIHPAUtagSYM@@I@Z  100dcf70  0,2
 interf/itfkilledinrange.cpp  ?ItfKilledInRange@@YIHPAVTuple@@00@Z  100dcfd0  0,2,3,10,11,4,5,8,9,6,7,13,24,14,15,16,17,18,19,20,21,22,23,12,26,25,1; copyprop L23#2 off
 interf/movableinrange.cpp  ?ItfMovableInRange@@YIHPAVTuple@@00@Z  100dd090  0,1,2,3,4,5,6,7,8,14,23,24,16,17,18,19,20,21,22,10,11,12,13,25,26,27,28,29,9,15; speed off; counts entry=1000 bi@1.0=0:0:0 fill; copyprop L18#2 off
 interf/aggregatepassets.cpp  ?ItfConstructAggregatePasSets@@YIXI@Z  100e1a00  0,1,2,3,4,5,6,11,12,13,14,7,8,9,10~,15,16,17,18,19,20,21,22; counts entry=2838 fill @1=1573 @2=2777 @3=1265 @4=1573 L4=0/4350 @25=4350 @26=7484 @27=0 @28=4350 L8=11834/14345 L10#1=0/14345 L10#2=14345/0 @49=9277 @50=4993 @51=9995 @52=4350 L20=14270/5002 L25=0/11834 bi@37.0=0:0:0; speed off; prio _index$1 last; reg _table$1#1 eax; reg _table$1#2 ecx
+interf/syminterf.cpp  ?ItfSymsTotalInterf@@YIHPAUtagSYM@@0@Z  100e4610  0,1,2,3,25,7,8,9,4,5,6,10,14,16,17,19,20,21,23,24,11,12,13,22,18,15; cse L17#2 off; reg _base$1#1 ebx; prio _base$1#1 first; reg _block$1 ecx; reg t305 eax
 interf/itftotalinterf.cpp  ?ItfTotalInterf@@YIHPAVTuple@@0@Z  100e49e0  0,2,3,16,21,4,5,20,22,23,9,10,11,12,13,14,15,1,17,18,19~/6,7,8
 interf/volfilter.cpp  ?ItfInterfVolatileFilter@@YIHPAVTuple@@000P6IH00@Z@Z  100e4d70  0,7,12,13,1,2,4,5,6,3/8,9,10,11
 interf/cseclear_t056.cpp  ?ItfCSEClearInfo@@YIXPAUtagSYM@@PAVTuple@@I@Z  100e4ed0  0,1,2,13,14,15,3,4,5,6,7,8,10,12,9~,11~; reg value eax; reg t247 eax
