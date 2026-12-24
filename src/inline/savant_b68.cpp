@@ -429,7 +429,7 @@ static __forceinline bool IsVectorType(const TupleType &type, unsigned base)
         || (base == 0xe && type.Size() <= 0x10);
 }
 
-// @ 0x100b58e0 open 92% regalloc: the original keeps _otherDefs$1 and _use$1 in memory: `spill` with `prio first` for both, `reg _flags$1 ecx` and the padding take most differences away (about 20 are left after a search); left: `independent` is tested in ecx where we compare memory, and ecx is copied to edx after Unlink(other), which suggests the link knew that Unlink keeps ecx
+// @ 0x100b58e0 open 92% regalloc: the original keeps _otherDefs$1 and _use$1 in memory: `spill` with `prio first` for both, `reg _flags$1 ecx` and the padding take most differences away (about 20 are left after a search); left: `independent` is tested in ecx where we compare memory, and ecx is copied to edx after Unlink(other): `build: ltcg` with the body of Unlink in the file gives that copy when these lines are forced, but does not raise the figure
 Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
 {
     int independent = 1;

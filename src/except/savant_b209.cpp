@@ -135,16 +135,22 @@ static __forceinline tagSEHINFO *SehInfo(Tuple *t)
     return *(tagSEHINFO **)&t->field_3c;
 }
 
+static __forceinline ScopeEntry *Scopes(ThreadBlock *block)
+{
+    __assume(block != 0);
+    return block->scopes;
+}
+
 // Takes the innermost scope off the stack and puts its entry on the free list.
 static __forceinline void PopScope()
 {
-    ScopeEntry *next = tls_0.scopes->next;
-    tls_0.scopes->next = tls_0.freeScopes;
+    ScopeEntry *next = Scopes(&tls_0)->next;
+    Scopes(&tls_0)->next = tls_0.freeScopes;
     tls_0.freeScopes = tls_0.scopes;
     tls_0.scopes = next;
 }
 
-// @ 0x101a1db0 open 91% regalloc: with shrinkwrap off, all but the scope pop and the last block agree. The original pops through a second copy of the entry (mov eax, scopes / mov ecx, eax), which no spelling or copyprop line gave, and keeps the end label's symbol in esi and the thread block in edi
+// @ 0x101a1db0 forced 0,1,2,3,4,5,39,40,6,7,9,38,33,11,12,13,14,15,18,32,19,8,10,20,22,25,26,36,37,23,24/16,17,21,27,28,29,30,31,34,35; shrinkwrap off; reg t508 esi
 void __fastcall preprocess_SEH(tagFUNC *func)
 {
     Tuple *label;

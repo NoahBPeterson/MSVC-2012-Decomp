@@ -121,12 +121,19 @@ static __forceinline int IsConstant(Tuple *t)
     return KindIn(t, 0x180) || KindIn(t, 0x18);
 }
 
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind < 32);
+    return kind;
+}
+
 static __forceinline int HasOnePredecessor(tagBLOCK *block)
 {
     return !(block->flags & 1) && (!block->predecessors || !block->predecessors->nextPredecessor);
 }
 
-// @ 0x1017da80 open 84% other: the original reads sym->kind from memory for each of its four tests and source->next again for the swapped operands; volatile reads give that, but then the slots of use, taken and notTaken are no longer shared. The rest is registers (conv PtInlAssertExpr dead 3, known edi, sym esi, operand ebx) and block order
+// @ 0x1017da80 forced 0,2,3,4,5,10,15,16,17,21,22,23,59,29,30,31,45,32,33,34,35,36,53,54,37,38,1,27,28,11,12,13,14,20,39,55,56,40,46,48,43,44~,41,42,51,52,57,58~,47/6,7,8,9,18,19,24,25,26,49,50; counts entry=1000 bi@109.0=0:0:0 fill; speed off; conv ?PtInlAssertExpr@@YIPAVTuple@@PAV1@0EPAUtagBLOCK@@@Z dead=3; reg _sym$1 esi; reg _other$1 edi; frame align pad; prio _operand$1 first; reg _operand$1 ebx; cse L17#11 off; cse L19#5 off; cse L27#3 off; cse L27#6 off; cse L27#9 off; reg _takenBlock$1 edi; reg _notTakenBlock$1 esi; reg t677 esi; cjoin _notTaken _operand$1; cjoin _arcs _known$1; reg _assertion$1 edx
 void PtInlPropAssertion(Tuple *compare, tagBV *known, tagBLOCK *block, tagBLOCK *function)
 {
     Tuple *use;
@@ -141,14 +148,13 @@ void PtInlPropAssertion(Tuple *compare, tagBV *known, tagBLOCK *block, tagBLOCK 
         return;
 
     unsigned char condition = branch->condition & 0x1f;
-    Tuple *source = compare->src;
-    Tuple *operand = source;
-    Tuple *constant = source->next;
-    if (!(operand->kind == 2 && !operand->sym->definition && IsConstant(constant))) {
-        if (!IsConstant(operand) || source->next->kind != 2)
+    Tuple *operand = compare->src;
+    Tuple *constant = compare->src->next;
+    if (!(KindOf(operand) == 2 && !operand->sym->definition && IsConstant(constant))) {
+        if (!IsConstant(operand) || KindOf(compare->src->next) != 2)
             return;
-        operand = source->next;
-        constant = source;
+        operand = compare->src->next;
+        constant = compare->src;
         condition = TupCCReverse[condition];
     }
 
@@ -161,9 +167,10 @@ void PtInlPropAssertion(Tuple *compare, tagBV *known, tagBLOCK *block, tagBLOCK 
         if (Overlap(sym, other))
             SbvSetBit(known, other->key);
 
-    tagARC *taken, *notTaken;
-    FgTakenNotTaken(block, &taken, &notTaken);
-    tagBLOCK *takenBlock = taken->to;
+    struct { tagARC *other; tagARC *taken; } arcs;    // the original's frame has an unused word below the taken arc
+    tagARC *notTaken;
+    FgTakenNotTaken(block, &arcs.taken, &notTaken);
+    tagBLOCK *takenBlock = arcs.taken->to;
     tagBLOCK *notTakenBlock = notTaken->to;
     if (HasOnePredecessor(takenBlock)) {
         Tuple *assertion = PtInlAssertExpr(operand, constant, condition, function);

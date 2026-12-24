@@ -1,4 +1,7 @@
+// build: ltcg
 // RdrOpThunkX (reader.obj): the reader's code for a thunk: a jump with an adjusted `this`, or one through the vtable.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 struct tagILMAP;
 struct tagSYM;
 struct tagCORSIG;
@@ -20,7 +23,7 @@ struct tagSYMBOL {
 class Tuple {
 public:
     typedef void (*Insert)(Tuple *, Tuple *);
-    int field_0;
+    Tuple *prev;
     Tuple *next;                                        // 0x04
     unsigned long opcode;
     unsigned char kind;                                 // 0x0c
@@ -37,6 +40,7 @@ public:
     tagSYMBOL *callee;                                  // 0x3c, of a call
 
     static void Free(Tuple *);
+    static void FreeList(Tuple *);
     static Tuple *MakeBlock();
     static Tuple *AppendSrc(Tuple *, Tuple *);
     static __int64 FixIval(__int64, TupleType);
@@ -48,8 +52,8 @@ public:
     static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
     static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
     static Tuple *MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char, Insert, Tuple *);
-    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
+    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
+    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short, Insert, Tuple *);
     static void InsertListAfter(Tuple *, Tuple *);
     static void InsertBefore(Tuple *, Tuple *);
 };
@@ -63,6 +67,9 @@ struct tagTUPSTACK {
     tagTUPSTACK *next;                                  // 0x00
     Tuple *head;
     Tuple *tail;                                        // 0x08
+    int flags;
+    Tuple *list;
+    tagTUPSTACK *prelist, *postlist;
 };
 struct tagFUNC {
     char field_0[0xe4];
@@ -77,12 +84,14 @@ struct Module {
 struct ThreadState {
     char field_0[0x850];
     Module *module;                                     // 0x850
-    char field_854[0x123f4 - 0x854];
+    char field_854[0x108e8 - 0x854];
+    tagTUPSTACK *freeStacks;                            // 0x108e8
+    char field_108ec[0x123f4 - 0x108ec];
     int managed;                                        // 0x123f4
     char field_123f8[0x12418 - 0x123f8];
     unsigned flags;                                     // 0x12418
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 
 class ValidateNoWorkerWrite;
 template <class T, class Validate> class AccessControlled {
@@ -97,7 +106,7 @@ extern TupleType g_103ea4bc;                            // int
 extern TupleType g_103ea4d4;                            // a 64-bit integer
 
 char *getmem(unsigned, unsigned);
-void assert(const wchar_t *, int);
+__declspec(noreturn) void assert(const unsigned short *, int);
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 Tuple *RdrTupStackPop(tagTUPSTACK **);
 void RdrTupStackPush(tagTUPSTACK **, Tuple *);
@@ -109,7 +118,7 @@ Tuple *WvmMdCreateParam(tagFUNC *, const char *, unsigned);
 void IMetaGetSigFromToken(tagCILMETASCOPE *, unsigned long, const unsigned char **, unsigned long *);
 unsigned long IMetaGetSigInfo(tagCILMETASCOPE *, const unsigned char *, unsigned long, unsigned *, unsigned *,
                               tagCORSIG **, unsigned *, int *, int *, int, int *);
-TupleType p2type(unsigned, unsigned short, unsigned short);
+TupleType p2type(unsigned, unsigned long, unsigned short, unsigned short);
 
 static __forceinline void MakePointerSized(Tuple *t)
 {
@@ -117,7 +126,72 @@ static __forceinline void MakePointerSized(Tuple *t)
     t->value = Tuple::FixIval(t->value, g_103ea4b0);
 }
 
-// @ 0x1008bee0 open 89% regalloc: every block is there; `this`, the operands and the stack are in other registers and slots, and the whole-program link passes p2type and MakeIntrinsic their arguments in another way
+// The three below are here for the link: it sees that they keep no copy of the pointer to the stack.
+__declspec(noinline) Tuple *RdrTupStackPop(tagTUPSTACK **stack)
+{
+    tagTUPSTACK *s = *stack;
+    Tuple *list = s->head->next;
+    if (list)
+        list->prev = 0;
+    *stack = s->next;
+    if (s->list)
+        Tuple::FreeList(s->list);
+    s->head->next = 0;
+    s->tail = s->head;
+    s->next = tls_0.freeStacks;
+    tls_0.freeStacks = s;
+    return list;
+}
+__declspec(noinline) void RdrTupStackPush(tagTUPSTACK **stack, Tuple *list)
+{
+    tagTUPSTACK *s;
+    if (tls_0.freeStacks) {
+        s = tls_0.freeStacks;
+        tls_0.freeStacks = s->next;
+        Tuple *head = s->head;
+        s->next = 0;
+        s->head = 0;
+        s->tail = 0;
+        s->flags = 0;
+        s->list = 0;
+        s->prelist = 0;
+        s->postlist = 0;
+        s->head = s->tail = head;
+    } else {
+        s = (tagTUPSTACK *)getmem(8, sizeof(tagTUPSTACK));
+        s->head = s->tail = Tuple::MakeBlock();
+    }
+    Tuple *tail = s->tail;
+    Tuple *after = tail->next;
+    tail->next = list;
+    list->prev = tail;
+    if (after) {
+        Tuple *p = list;
+        while (p->next)
+            p = p->next;
+        p->next = after;
+        after->prev = p;
+    }
+    while (list->next)
+        list = list->next;
+    s->tail = list;
+    s->next = *stack;
+    *stack = s;
+}
+__declspec(noinline) Tuple *RdrPopArgSrc(tagTUPSTACK **stack)
+{
+    Tuple *t = RdrTupStackPop(stack);
+    if (t->opcode != 0x50d && t->opcode != 0x524)
+        Tuple::Free(t->next);
+    Tuple *src = t->src;
+    t->src = 0;
+    src->operandFlags &= ~0x40u;
+    Tuple::Free(t);
+    return src;
+}
+
+// MakeReturn's third argument is one that the link dropped, so what the original passed there is not known.
+// @ 0x1008bee0 open 91% regalloc: with reg _thisArg$1=edi and conv lines for the dropped arguments (p2type dead=3,4, MakeReturn dead=2, MakeIntrinsic dead=0,3) the walk along the control flow finds mostly stack slots: the original keeps the pointer to the thread block at ebp-0xc and `object` in the home of `count`, ours the other way round, 8 bytes less in all; what is left besides is `first` in ecx and the copies of `scratch`
 void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *func)
 {
     tagTUPSTACK *stack = *stackPointer;
@@ -132,107 +206,9 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
     Tuple::Free(block);
     Tuple *thisArg = tls_0.managed ? WvmMdCreateParam(func, "_this", 0) : md_create_this_reg();
 
-    tagTUPSTACK *top;
     switch (kind) {
-    case 1: {
-        Tuple *target = RdrPopArgSrc(&args);
-        Tuple *delta = RdrPopArgSrc(&args);
-        if (!GeneralizedOPthunkx)
-            MakePointerSized(delta);
-        Tuple *adjust = Tuple::MakeBinary(0x52d, thisArg->type, thisArg, thisArg, delta, 0, 0);
-        Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertListAfter, adjust);
-        RdrTupStackPush(&stack, adjust);
-        top = stack;
-        break;
-    }
-    case 3:
-    case 5: {
-        Tuple *method = 0;
-        Tuple *slot = RdrPopArgSrc(&args);
-        if (slot->kind == 2) {
-            method = slot;
-            slot = RdrPopArgSrc(&args);
-        }
-        long offset = (long)slot->value;                // of the function in the vtable
-        Tuple::Free(slot);
-        if (!tls_0.managed) {
-            Tuple *scratch = md_create_scratch_thunk_reg();
-            const TupleType &scratchType = scratch->type;
-            TupleType type = scratchType;
-            if (thisArg->kind != 1) {
-                Tuple *load = Tuple::MakeUnary(0x510, type, scratch, thisArg, 0, 0);
-                Tuple::MakeUnary(0x510, scratchType, scratch, Tuple::MakeIndir(0x4fe, type, 0, 0, scratch, 0, 0, 0xff),
-                                 Tuple::InsertListAfter, load);
-                RdrTupStackPush(&stack, load);
-                top = stack;
-            } else {
-                unsigned long opcode = TupleType::EquivType(scratchType, type) ? 0x510 : 0x514;
-                Tuple *load = Tuple::MakeUnary(opcode, scratchType, scratch,
-                                               Tuple::MakeIndir(0x4fe, type, 0, 0, thisArg, 0, 0, 0xff), 0, 0);
-                RdrTupStackPush(&stack, load);
-                top = stack;
-            }
-            Tuple *target = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, offset, scratch, 0, 0, 0xff);
-            top->tail = Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertListAfter, top->tail);
-        } else if (method) {
-            const unsigned char *signature;
-            unsigned long length;
-            Module *module = tls_0.module;
-            IMetaGetSigFromToken(module->MetaScope(), method->sym->symbol->token, &signature, &length);
-            unsigned returnKind, returnSize, convention;
-            int parameters;
-            IMetaGetSigInfo(module->MetaScope(), signature, length, &returnKind, &returnSize, 0, &convention, &parameters,
-                            0, 0, 0);
-            TupleType type;
-            if (returnKind != 7)
-                type = p2type(returnKind, returnSize, 0);
-            else
-                type = g_103ea4b8;
-            Tuple *table = Tuple::MakeTmpUnary(0x510, g_103ea4b0,
-                                               Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, 0, thisArg, 0, 0, 0xff), 0, 0);
-            Tuple *base = table->dst;
-            RdrTupStackPush(&stack, table);
-            top = stack;
-            int i = 1;
-            Tuple *entry = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, offset, base, 0, 0, 1);
-            Tuple *load = Tuple::MakeTmpUnary(0x50d, g_103ea4b0, entry, Tuple::InsertListAfter, top->tail);
-            top->tail = load;
-            Tuple *function = load->dst;
-            load = Tuple::MakeTmpUnary(0x50d, g_103ea4b0, thisArg, Tuple::InsertListAfter, load);
-            top->tail = load;
-            Tuple *object = load->dst;
-            if (type.bits != g_103ea4b8.bits)
-                result = Tuple::MakeTmpReg(type);
-            Tuple *call = Tuple::MakeCall(0x545, type, result, function, 0x14, Tuple::InsertListAfter, top->tail);
-            top->tail = call;
-            call->callee = method->sym->symbol;
-            if (result)
-                result->sym->definition = call;
-            Tuple::AppendSrc(call, object);
-            int last = parameters - 1;
-            for (; i <= last; i++) {
-                char *name = getmem(5, 17);
-                sprintf_s(name, 17, "%s%d", "_thunkParam", i);
-                Tuple *parameter = WvmMdCreateParam(func, name, i);
-                Tuple *copy = Tuple::MakeTmpUnary(0x50d, g_103ea4b0, parameter, Tuple::InsertBefore, top->tail);
-                Tuple::AppendSrc(call, copy->dst);
-            }
-            if (result)
-                top->tail = Tuple::MakeReturn(0x528, type, result, Tuple::InsertListAfter, top->tail);
-        } else {
-            Tuple *table = Tuple::MakeTmpUnary(0x510, g_103ea4b0,
-                                               Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, 0, thisArg, 0, 0, 0xff), 0, 0);
-            Tuple *base = table->dst;
-            RdrTupStackPush(&stack, table);
-            top = stack;
-            Tuple *target = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, offset, base, 0, 0, 1);
-            top->tail = Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertListAfter, top->tail);
-            tls_0.flags |= 0x400;
-        }
-        break;
-    }
     case 4:
-    default: {                                          // 4 and 6: `this` moves by a displacement kept in the object
+    case 6: {                                           // `this` moves by a displacement kept in the object
         Tuple *displacement = RdrPopArgSrc(&args);
         long offset = (long)displacement->value;
         Tuple::Free(displacement);
@@ -240,15 +216,15 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
         if (!GeneralizedOPthunkx)
             MakePointerSized(delta);
         Tuple *target = RdrPopArgSrc(&args);
-        Tuple *extra = RdrPopArgSrc(&args);
         Tuple *baseOffset, *tableOffset;                // of a base that is found through its table
-        if (kind == 6) {
-            tableOffset = extra;
+        if (kind == 6) {                                // the first pop of both branches is merged into one before the test
+            tableOffset = RdrPopArgSrc(&args);
             baseOffset = RdrPopArgSrc(&args);
             baseOffset->value = -baseOffset->value;
         } else {
+            Tuple *extra = RdrPopArgSrc(&args);
             if ((int)extra->value != 0)
-                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 9452);
+                assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 9452);
             Tuple::Free(extra);
         }
         unsigned char scale = 0xff;
@@ -313,23 +289,122 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
                                   Tuple::MakeIntConst(g_103ea4d4, baseOffset->value + delta->value),
                                   Tuple::InsertListAfter, after);
             } else {
-                Tuple::MakeIntrinsic(0xbb7, g_103ea4b0, object, baseOffset, tableOffset, delta, Tuple::InsertListAfter,
-                                     table);
+                Tuple::MakeIntrinsic(0x543, g_103ea4b0, object, 0, baseOffset, tableOffset, delta, 0xbb7,
+                                     Tuple::InsertListAfter, table);
             }
+            RdrTupStackPush(&stack, first);
+        } else {
+            RdrTupStackPush(&stack, first);
+            if ((int)delta->value == 0)
+                Tuple::Free(delta);
+            else
+                stack->tail = Tuple::MakeBinary(0x52d, object->type, object, object, delta, Tuple::InsertListAfter,
+                                                stack->tail);
         }
-        RdrTupStackPush(&stack, first);
-        top = stack;
-        if ((int)delta->value == 0)
-            Tuple::Free(delta);
-        else
-            top->tail = Tuple::MakeBinary(0x52d, object->type, object, object, delta, Tuple::InsertListAfter, top->tail);
         if (thisArg != object)
-            top->tail = Tuple::MakeUnary(0x510, thisArg->type, thisArg, object, Tuple::InsertListAfter, top->tail);
+            stack->tail = Tuple::MakeUnary(0x510, thisArg->type, thisArg, object, Tuple::InsertListAfter, stack->tail);
         else if (!(thisArg->operandFlags & 0x40))
             Tuple::Free(thisArg);
-        top->tail = Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertListAfter, top->tail);
+        stack->tail = Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertListAfter, stack->tail);
         break;
     }
+    case 3:
+    case 5: {
+        Tuple *slot = RdrPopArgSrc(&args);
+        Tuple *method = 0;
+        if (slot->kind == 2) {
+            method = slot;
+            slot = RdrPopArgSrc(&args);
+        }
+        long offset = (long)slot->value;                // of the function in the vtable
+        Tuple::Free(slot);
+        if (tls_0.managed) {
+            if (method) {
+                const unsigned char *signature;
+                unsigned long length;
+                IMetaGetSigFromToken(tls_0.module->MetaScope(), method->sym->symbol->token, &signature, &length);
+                unsigned returnKind, returnSize, convention;
+                int parameters;
+                IMetaGetSigInfo(tls_0.module->MetaScope(), signature, length, &returnKind, &returnSize, 0, &convention, &parameters,
+                                0, 0, 0);
+                TupleType type;
+                if (returnKind != 7)
+                    type = p2type(returnKind, returnSize, 0, 0);
+                else
+                    type = g_103ea4b8;
+                Tuple *table = Tuple::MakeTmpUnary(0x510, g_103ea4b0,
+                                                   Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, 0, thisArg, 0, 0, 0xff), 0, 0);
+                Tuple *base = table->dst;
+                RdrTupStackPush(&stack, table);
+                int i = 1;
+                Tuple *entry = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, offset, base, 0, 0, 1);
+                Tuple *load = Tuple::MakeTmpUnary(0x50d, g_103ea4b0, entry, Tuple::InsertListAfter, stack->tail);
+                stack->tail = load;
+                Tuple *function = load->dst;
+                load = Tuple::MakeTmpUnary(0x50d, g_103ea4b0, thisArg, Tuple::InsertListAfter, load);
+                stack->tail = load;
+                Tuple *object = load->dst;
+                if (type.bits != g_103ea4b8.bits)
+                    result = Tuple::MakeTmpReg(type);
+                Tuple *call = Tuple::MakeCall(0x545, type, result, function, 0x14, Tuple::InsertListAfter, stack->tail);
+                stack->tail = call;
+                call->callee = method->sym->symbol;
+                if (result)
+                    result->sym->definition = call;
+                Tuple::AppendSrc(call, object);
+                int last = parameters - 1;
+                for (; i <= last; i++) {
+                    char *name = getmem(5, 17);
+                    sprintf_s(name, 17, "%s%d", "_thunkParam", i);
+                    Tuple *parameter = WvmMdCreateParam(func, name, i);
+                    Tuple *copy = Tuple::MakeTmpUnary(0x50d, g_103ea4b0, parameter, Tuple::InsertBefore, stack->tail);
+                    Tuple::AppendSrc(call, copy->dst);
+                }
+                if (result)
+                    stack->tail = Tuple::MakeReturn(0x528, type, result, result, Tuple::InsertListAfter, stack->tail);
+            } else {
+                Tuple *table = Tuple::MakeTmpUnary(0x510, g_103ea4b0,
+                                                   Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, 0, thisArg, 0, 0, 0xff), 0, 0);
+                Tuple *base = table->dst;
+                RdrTupStackPush(&stack, table);
+                Tuple *target = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, offset, base, 0, 0, 1);
+                stack->tail = Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertListAfter, stack->tail);
+                tls_0.flags |= 0x400;
+            }
+        } else {
+            Tuple *scratch = md_create_scratch_thunk_reg();
+            unsigned char thisKind = thisArg->kind;
+            _ReadWriteBarrier();
+            const TupleType &scratchType = scratch->type;
+            TupleType type = scratchType;
+            if (thisKind == 1) {
+                unsigned long opcode = TupleType::EquivType(scratchType, type) ? 0x510 : 0x514;
+                Tuple *load = Tuple::MakeUnary(opcode, scratchType, scratch,
+                                               Tuple::MakeIndir(0x4fe, type, 0, 0, thisArg, 0, 0, 0xff), 0, 0);
+                RdrTupStackPush(&stack, load);
+            } else {
+                Tuple *load = Tuple::MakeUnary(0x510, type, scratch, thisArg, 0, 0);
+                Tuple::MakeUnary(0x510, scratchType, scratch, Tuple::MakeIndir(0x4fe, type, 0, 0, scratch, 0, 0, 0xff),
+                                 Tuple::InsertListAfter, load);
+                RdrTupStackPush(&stack, load);
+            }
+            Tuple *target = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, offset, scratch, 0, 0, 0xff);
+            stack->tail = Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertListAfter, stack->tail);
+        }
+        break;
     }
-    *stackPointer = top;
+    case 1: {
+        Tuple *target = RdrPopArgSrc(&args);
+        Tuple *delta = RdrPopArgSrc(&args);
+        if (!GeneralizedOPthunkx)
+            MakePointerSized(delta);
+        Tuple *adjust = Tuple::MakeBinary(0x52d, thisArg->type, thisArg, thisArg, delta, 0, 0);
+        Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertListAfter, adjust);
+        RdrTupStackPush(&stack, adjust);
+        break;
+    }
+    default:
+        __assume(0);
+    }
+    *stackPointer = stack;
 }
