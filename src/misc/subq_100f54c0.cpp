@@ -131,7 +131,6 @@ static __forceinline BottomUpInformation *InterfOf(tagSYMBOL *symbol)
 }
 
 // @ 0x100f54c0 open 96% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
-// @ 0x100f54c0 open 96% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
 void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
 {
     if (!InterfOf(a)->get_ipRefDerefParamsBv())
