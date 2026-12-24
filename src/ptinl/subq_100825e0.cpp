@@ -148,7 +148,7 @@ static __forceinline bool IsDefinedByCopy(Tuple *t)
         && (Read_def(t->sym)->opcode == 0x50d || Read_def(t->sym)->opcode == 0x524);
 }
 
-// @ 0x100825e0 open 94% regalloc: with InlBenefit's last argument dropped, the padding and speed off, the loop-weight multiplier goes to memory instead of ecx, savings and t get other slots; block order follows a profile
+// @ 0x100825e0 open 95% regalloc: conv InlBenefit dead=2, frame align pad and speed off are needed; then node is reloaded into edx for the loop weight in the original and into ecx here (reg _node$1 edx fixes that block but changes the other uses); block order follows a profile
 void PtInlComputeBenefit(tagFUNC *func)
 {
     if (!tls_70.field_1073c) {
@@ -188,6 +188,9 @@ void PtInlComputeBenefit(tagFUNC *func)
                 if (!arg || !IsDefinedByCopy(arg))
                     break;
                 switch (arg->sym->def->src->kind) {
+                case 5:
+                case 6:
+                    continue;
                 case 3:
                     dataAddresses--;
                     benefit += node->info->weights[param];
