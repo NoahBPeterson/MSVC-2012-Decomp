@@ -16,7 +16,7 @@ int __fastcall sign_extend(long value)
 }
 
 // Whether an instruction needs a REX.W bit.
-// @ 0x10250920 open 95% other: the type test loads the word and masks with 0xfff in eax (and cx, ax) where the original masks the memory operand (mov ecx, 0xfff; and cx, [mem])
+// @ 0x10250920 forced speed off; counts entry=0 fill
 int __fastcall RequiresWbit(Tuple *t)
 {
     unsigned opcode = t->opcode;
