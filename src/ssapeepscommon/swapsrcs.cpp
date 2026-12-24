@@ -8,7 +8,8 @@ struct tagSYM {
     char field_9[0x20 - 9];
     int reg;                // 0x20
 };
-struct TupleType {
+class TupleType {
+public:
     unsigned bits;
     static bool EquivType(const TupleType &, const TupleType &);
 };
@@ -72,7 +73,15 @@ static __forceinline int IsSmall(const TupleType &type, unsigned base)
     return ((type.bits >> 12) & 0x1f) == base && ((unsigned short)type.bits & 0xfff) <= 0x10;
 }
 
-// @ 0x10079530 open 93% regalloc: with `frame align pad; reg dope esi; layout 0,1,2,3,28,29/4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27` only the constant 0x10 is left: ours shares one register between the offset of `type` and the three compares, the original adds an immediate and loads it for the compares alone
+// The assertion keeps the offset of the type an addition of its own.
+static __forceinline const TupleType &TypeOf(Tuple *t)
+{
+    const TupleType &type = t->type;
+    __assume(t != 0);
+    return type;
+}
+
+// @ 0x10079530 forced 0,1,2,3,28,29/4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27; frame align pad; reg _dope$1 esi
 int PpSsaCanSwapSrcs(Tuple *t, Tuple **which)
 {
     if (!t->opcode || t->opcode >= 0x4f5)
@@ -89,7 +98,7 @@ int PpSsaCanSwapSrcs(Tuple *t, Tuple **which)
     if (!second->prev || first->prev == second->prev)
         return 0;
     if (dope & 0x10000000) {
-        const TupleType &type = t->dst->type;
+        const TupleType &type = TypeOf(t->dst);
         if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c)
             || TupleType::EquivType(type, g_103e7368))
             return 0;

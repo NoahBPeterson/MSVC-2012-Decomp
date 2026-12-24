@@ -1,5 +1,3 @@
-#include "accessors.h"
-
 struct tagSYMBOL {
     char pad[0x20];
     unsigned number;                 // +0x20
@@ -32,38 +30,58 @@ public:
     static void __fastcall MoveBefore(Tuple *t, Tuple *before);
 };
 
-CHECKED_READ(reg)
-CHECKED_READ(kind)
+// The assertion after the read keeps each of them a value of its own: the original reads these fields again.
+static __forceinline tagSYM *RegOf(Tuple *t)
+{
+    tagSYM *reg = t->reg;
+    __assume(t != 0);
+    return reg;
+}
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
 
 static __forceinline int is_reg_operand(Tuple *t)
 {
-    return t->kind == 1 && Read_reg(t) && Read_reg(t)->opcode == 1;
+    if (t->kind != 1)
+        return 0;
+    tagSYM *reg = t->reg;
+    return reg && reg->opcode == 1;
+}
+
+// The number of the register an operand names.
+static __forceinline unsigned RegNumber(Tuple *t)
+{
+    unsigned number = RegOf(t)->number;
+    __assume(t != 0);
+    return number;
 }
 
 // The adjacent instruction must write outside registers 9 through 16.
-// @ 0x10076110 open 93% layout: the original shares the destination test between both opcode cases
+// @ 0x10076110 forced 0,1,2,3,26,27,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,25,24; cse L7#2 off; cse L17#7 off; cse L17#10 off; cse L24#2 off; reg s495 ecx; reg s486 ecx
 int __fastcall PpSsaSwapMovs(Tuple *t)
 {
     Tuple *dst = t->dst;
-    if (!is_reg_operand(dst) || Read_kind(t->src) != 7)
+    if (!is_reg_operand(dst) || KindOf(t->src) != 7)
         return 0;
     if ((unsigned short)(t->type & 0xfff) < 4)
         return 0;
-    tagSYMBOL *reg = dst->reg->sym;
+    tagSYMBOL *reg = RegOf(dst)->sym;
     if (reg->number < 9 || reg->number > 0x10)
         return 0;
     Tuple *next = Tuple::FindNextInstrBB(t);
     if (!next)
         return 0;
-    if (next->opcode == 0x13b) {
-        if (Read_kind(next->src) != 7 || (unsigned short)(next->type & 0xfff) < 4)
+    if (next->opcode != 0x13b) {
+        if (next->opcode != 0x2b5)
             return 0;
-    } else if (next->opcode == 0x2b5) {
         Tuple *s = next->src;
-        if (!is_reg_operand(s) || !is_reg_operand(s->next) ||
-            s->reg->number != s->next->reg->number)
+        if (!is_reg_operand(s) || !is_reg_operand(s->next) || RegNumber(s) != RegNumber(s->next))
             return 0;
-    } else {
+    } else if (KindOf(next->src) != 7 || (unsigned short)(next->type & 0xfff) < 4) {
         return 0;
     }
     if (!is_reg_operand(next->dst))

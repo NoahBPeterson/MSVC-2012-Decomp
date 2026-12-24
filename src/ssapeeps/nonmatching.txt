@@ -1,13 +1,8 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100675b0  open  85% regalloc: the original keeps the source's kind in a byte on the stack, dst in edi, src in esi and 0xfff and 0x10 in stack slots; the tails of the repeated tests are merged differently and the profile moves a third of the function to the cold section
 10073630  open  -
-10076110  open  93% layout: the original shares the destination test between both opcode cases
-10077a30  open  93% regalloc: with frame align pad, prio _number$1 last and one or two temporaries placed, what differs is the operand order in two addresses of the use table and a second `xor eax, eax` before 1 << kind in the two cold blocks; swap does not reach those addresses
 100816e0  open  91% regalloc: a better source under forcing scores 89% unforced, so it is only described here
 10081c60  open  74% regalloc: a/b and as/bs swapped, no frame/spill for ar, layout differs (profiled cold blocks)
-100e7380  open  95% regalloc: the same source shape, frame and calls, but c2 keeps zero in esi and picks other registers for the operands of the first tests, and jumps are placed differently; placing single values with reg, prio and spill halves what differs
 1018b170  open  82% layout: the condition-code switch stays in the hot body and the scratch frame has one extra slot
-1019a1c0  open  91% layout: the forwarding arm remains in line and the switch uses an immediate rather than a shared opcode register
 101a38f0  open  other: the opcode decision tree and its profile-cold blocks are not reproduced byte-exactly
 101a85a0  open  84% layout: the original puts the whole peephole after the TLS guard in a cold block
-101add10  open  84% regalloc: the original keeps t in [ebp-4] and gives ebx to dst, edi to the register symbol; Init ignores its last argument (conv dead=3)

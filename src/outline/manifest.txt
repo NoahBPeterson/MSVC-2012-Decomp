@@ -8,6 +8,7 @@ outline/symbol.cpp  ?OtlReallocLocals@@YIXPAXPAUtagSYMBOL@@@Z  101df1d0
 outline/otlscanfuncleaves.cpp  ?OtlScanFuncLeaves@@YIHPAUtagFUNC@@PAVTuple@@@Z  101df450
 outline/symwalknew.cpp  ?OtlSplitSymtabCallbackNew@@YIXPAUtagSYMWALKDATA@@@Z  101e0270
 outline/symwalk.cpp  ?OtlSplitSymtabCallbackOld@@YIXPAUtagSYMWALKDATA@@@Z  101e02d0
+outline/otlsplitsymtabcallbackrewrite.cpp  ?OtlSplitSymtabCallbackRewrite@@YIXPAUtagSYMWALKDATA@@@Z  101e0300  ltcg
 outline/initializers.cpp  sub_102849c0  102849c0
 outline/initializers.cpp  sub_102849d0  102849d0
 outline/initializers.cpp  sub_102849e0  102849e0

@@ -1,4 +1,4 @@
-﻿// Intersect the available expressions at the block's incoming edges, then
+// Intersect the available expressions at the block's incoming edges, then
 // move loop invariants. The header takes only edges from its own loop.
 #include "tuple.h"
 
@@ -48,54 +48,46 @@ unsigned char LoptBlockDominatesAllExits(tagBLOCK *, tagLOOP *);
 Tuple *GoptInvariantCodeMotion(Tuple *, tagLOOP *, unsigned char);
 void GoptUpdateAvail(Tuple *, int);
 
-// @ 0x1015c650 open 97%
+// @ 0x1015c650 forced 0,1,16,17,18,19,20,2,3,4,10,11,12,13,14,15,5,6,7,9,21,25,26,27,22,23,24,28,29,8; counts entry=1000 L3#1=990/10 bi@17.0=0:0:0 fill; speed off; prio _block$1 first; reg t370 edx; reg t390 eax; reg t383 edx
 void GoptCodeMotionBlock(tagBLOCK *block, tagLOOP *loop, tagFUNC *fn)
 {
     tagARC *edge = block->incoming;
-    if (loop->first != block) {
-        if (edge && !(block->flags & 0x100000)) {
-            SbvCopy(block->availIn, edge->source->availOut);
-            for (edge = edge->nextIn; edge; edge = edge->nextIn)
-                SbvAnd(block->availIn, edge->source->availOut);
-        }
-    } else {
-        // A loop header has at least one back edge.
+    if (loop->first == block) {
+        // A loop header has at least one back edge, so this loop always finds one.
         for (; edge; edge = edge->nextIn) {
             if (block->naturalLoop == edge->source->naturalLoop) {
                 SbvCopy(block->availIn, edge->source->availOut);
                 break;
             }
         }
-        if (edge) {
-            for (edge = edge->nextIn; edge; edge = edge->nextIn)
-                if (block->naturalLoop == edge->source->naturalLoop)
-                    SbvAnd(block->availIn, edge->source->availOut);
-        }
+        for (edge = edge->nextIn; edge; edge = edge->nextIn)
+            if (block->naturalLoop == edge->source->naturalLoop)
+                SbvAnd(block->availIn, edge->source->availOut);
+    } else if (edge && !(block->flags & 0x100000)) {
+        SbvCopy(block->availIn, edge->source->availOut);
+        for (edge = edge->nextIn; edge; edge = edge->nextIn)
+            SbvAnd(block->availIn, edge->source->availOut);
     }
 
     tls_0.available = block->availOut;
     SbvCopy(tls_0.available, block->availIn);
-    {
-        unsigned char dominates = LoptBlockDominatesAllExits(block, loop);
-        Tuple *end = block->last;
-        unsigned char checkEmpty = 0;
-        for (Tuple *t = block->marker->next; t != end; t = tls_0.next) {
-            // Moving the instruction may change the tuple chain.
-            tls_0.next = t->next;
-            if (t->flags & TUPLE_IS_INSTR) {
-                tls_0.line = t->line;
-                if (t->line)
-                    tls_0.absoluteLine = t->line + fn->firstLine;
-                if (t->kind == 0xc)
-                    *(volatile unsigned char *)&checkEmpty = 1;
-                Tuple *moved = GoptInvariantCodeMotion(t, loop, dominates);
-                if (moved)
-                    GoptUpdateAvail(moved, 0);
-            }
-        }
-        if (*(volatile unsigned char *)&checkEmpty) {
-            if (!Tuple::FindNextOp(block->marker))
-                tls_0.emptyBlock = 1;
+    unsigned char dominates = LoptBlockDominatesAllExits(block, loop);
+    Tuple *end = block->last;
+    bool checkEmpty = false;
+    for (Tuple *t = block->marker->next; t != end; t = tls_0.next) {
+        // Moving the instruction may change the tuple chain.
+        tls_0.next = t->next;
+        if (t->flags & TUPLE_IS_INSTR) {
+            tls_0.line = t->line;
+            if (t->line)
+                tls_0.absoluteLine = t->line + fn->firstLine;
+            if (t->kind == 0xc)
+                checkEmpty = true;
+            Tuple *moved = GoptInvariantCodeMotion(t, loop, dominates);
+            if (moved)
+                GoptUpdateAvail(moved, 0);
         }
     }
+    if (checkEmpty && !Tuple::FindNextOp(block->marker))
+        tls_0.emptyBlock = 1;
 }
