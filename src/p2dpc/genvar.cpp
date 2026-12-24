@@ -39,6 +39,14 @@ extern "C" int __cdecl _FMrt_r4(const s_realt *src, float *out)
     return _FMcheck(&value, 4, 1);
 }
 
+// The bits of a real constant as the listing prints them, in double or single precision.
+union RealBits {
+    double value;
+    __int64 bits;
+    float single;
+    unsigned singleBits;
+};
+
 extern char g_100176cc[], g_1002bb2c[], g_1002853c[], g_10028750[], g_1002a958[];
 extern char g_1003da40[], g_1003da44[], g_1003da54[];
 class DPCCodeEmitter {
@@ -75,13 +83,14 @@ void DPCCodeEmitter::GenVarDecl(Tuple *t, int alternate)
     buf.Append(";");
 }
 
-// @ 0x10233640 open 88% frame: real temporaries use eight bytes and signed division becomes a shift
+// @ 0x10233640 forced 0,1,2,7,8,9,3,4,5,6,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26; frame align pad; copyprop L20#6 off; csplit _single$2742
 void DPCCodeEmitter::GenVar(Tuple *t, int declare, int, int alternate, int scale)
 {
     switch (t->kind) {
     case 0: case 1: case 2: {
         tagSYM *sym = t->sym;
         tagSYM *base = sym->base;
+        int elementSize = 4;            // a variable: the original divides with idiv, not with a shift
         if (!UseArray(base)) {
             if (declare) {
                 if (alternate) {
@@ -95,7 +104,7 @@ void DPCCodeEmitter::GenVar(Tuple *t, int declare, int, int alternate, int scale
         } else if (declare) {
             GenDeclForSymUsingArray(base, alternate);
         } else {
-            GenArrayUse(base, sym->offset / 4, alternate);
+            GenArrayUse(base, sym->offset / elementSize, alternate);
         }
         break;
     }
@@ -119,13 +128,13 @@ void DPCCodeEmitter::GenVar(Tuple *t, int declare, int, int alternate, int scale
     default:
         buf.Append(g_1002bb2c);
         if (((unsigned short)t->type.bits & 0xfff) != 4) {
-            union { double value; __int64 bits; } wide;
+            RealBits wide;
             wide.value = t->real.value;
             buf.Format(g_1003da54, wide.bits);
         } else {
-            union { float value; unsigned bits; } single;
-            _FMrt_r4(&t->real, &single.value);
-            buf.Format(g_1003da44, single.bits);
+            RealBits single;
+            _FMrt_r4(&t->real, &single.single);
+            buf.Format(g_1003da44, single.singleBits);
         }
         buf.Append(g_1002853c);
     }
