@@ -114,7 +114,7 @@ struct DebugState {
 };
 extern __declspec(thread) DebugState *tls_850;
 
-// @ 0x1018c220 open 87% frame: the link pads the frame by 4 (the object size past next is a guess); the destructor owns checks are profile-cold blocks
+// @ 0x1018c220 forced 0,1,2,3,6,9/4,5,7,8; frame align pad; order 2 8 < 9
 extern "C" void __fastcall DbgEmitStringTable(DebugState *state)
 {
     if (state->idScope)
