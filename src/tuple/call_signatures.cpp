@@ -52,7 +52,23 @@ public:
     static tagCALLSIGNATURE *EnterCallSignature(unsigned char, int, tagCALLSIGNATURETYPE, tagCALLSIGNATURETYPE *);
 };
 
-// @ 0x100edd00 open 86% frame: mainly the stack parameters (the original has args and hash before the result type), 4 bytes of padding and the block order differ; the link orders parameters so when all callers have an aligned frame (as _FMput, docs/codegen.md), and no line forces it (frame align pad and pad+callee leave the order; a stand-in caller with doubles in a loop did not change it either)
+// Matched in src/fgopt/equivtype.cpp. With its body here the link knows that the call writes no memory, so that
+// LookUpCallSignature may keep result.kind over it.
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
+{
+    return a.bits == b.bits;
+}
+
+// Matched in src/tuple/sameargs.cpp. It is here because LookUpCallSignature knows that it leaves ecx alone.
+__declspec(noinline) int Tuple::SameArgsInCallSignature(int count, tagCALLSIGNATURETYPE *a, tagCALLSIGNATURETYPE *b)
+{
+    for (int i = 0; i < count; i++)
+        if (a[i].type.bits != b[i].type.bits || a[i].kind != b[i].kind)
+            return 0;
+    return 1;
+}
+
+// @ 0x100edd00 forced 0,1,2,3,4,5,6,12,14,15,16,13,9,10,11,8,7; conv ?LookUpCallSignature@Tuple@@SIPAUtagCALLSIGNATURE@@EHUtagCALLSIGNATURETYPE@@PAU3@I@Z params; frame align pad
 tagCALLSIGNATURE *Tuple::LookUpCallSignature(unsigned char convention, int count,
     tagCALLSIGNATURETYPE result, tagCALLSIGNATURETYPE *args, unsigned hash)
 {
@@ -63,7 +79,7 @@ tagCALLSIGNATURE *Tuple::LookUpCallSignature(unsigned char convention, int count
     tagCALLSIGNATURE *p = *head;
     while (p) {
         if (p->count == count && TupleType::EquivType(p->result.type, result.type) &&
-            result.kind == p->result.kind && p->convention == convention &&
+            p->result.kind == result.kind && p->convention == convention &&
             SameArgsInCallSignature(count, p->args, args)) {
             if (p != *head) {
                 *link = p->next;
@@ -78,7 +94,7 @@ tagCALLSIGNATURE *Tuple::LookUpCallSignature(unsigned char convention, int count
     return p;
 }
 
-// @ 0x100edc10 open 83% frame: mainly the stack parameters (the original has args before the result type, here and in the call of LookUpCallSignature), 4 bytes of padding and the block order differ; the link orders parameters so when all callers have an aligned frame, and no line forces it
+// @ 0x100edc10 forced 0,1,2,3,4,7,5,6; conv ?EnterCallSignature@Tuple@@SIPAUtagCALLSIGNATURE@@EHUtagCALLSIGNATURETYPE@@PAU3@@Z params; conv ?LookUpCallSignature@Tuple@@SIPAUtagCALLSIGNATURE@@EHUtagCALLSIGNATURETYPE@@PAU3@I@Z params; frame align pad
 tagCALLSIGNATURE *Tuple::EnterCallSignature(unsigned char convention, int count,
     tagCALLSIGNATURETYPE result, tagCALLSIGNATURETYPE *args)
 {

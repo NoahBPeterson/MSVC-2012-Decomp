@@ -1,5 +1,7 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 unicode/maxstrlen.cpp  ?UncMaxStrLenInCodepage@@YIHPBGH@Z  1012e880  /GS
+unicode/stderrconsole.cpp  ?IsStderrConsole@@YIHXZ  101944f0
+unicode/console.cpp  ?IsStdoutConsole@@YIHXZ  101e7c30
 unicode/initializers.cpp  sub_10295020  10295020
 unicode/initializers.cpp  sub_10295030  10295030
 unicode/initializers.cpp  sub_10295040  10295040

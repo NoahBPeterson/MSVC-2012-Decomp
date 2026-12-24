@@ -10,6 +10,7 @@ unwindmd/subq_10114dd0.cpp  ?UWBuildEpilogUnwindCodes@@YIHPAUtagFUNC@@PAUtagWRAP
 unwindmd/regions.cpp  ?UWBuildEpilogUnwindInfo@@YIXPAUtagFUNC@@PAUtagWRAPLST@@@Z  10114ea0  frame align on
 unwindmd/emitpdata.cpp  ?UWEmitPDataRecord@@YIXPAUtagWRAPRGN@@@Z  10114f60  frame align pad
 unwindmd/emitlocafterfl.cpp  ?UWEmitLocAfterFL@@YIPAPAUinitil@@PAPAU1@PAUtagFUNCLOC@@@Z  10114fb0  0,3,1/2
+unwindmd/emit_location.cpp  ?UWEmitLocBeforeFL@@YIPAPAUinitil@@PAPAU1@PAUtagFUNCLOC@@@Z  10115000  0,3,1/2; frame align pad; recalcload symbol off
 unwindmd/uwemitunwinddata.cpp  ?UWEmitUnwindData@@YIXPAUtagWRAPRGN@@0PAPAUinitil@@PAPAPAU2@@Z  10115850  0,1,2,3,6,7,8,9,10,11,12,13,16,4,5,14,15
 unwindmd/locations.cpp  ?UWGetFuncLoc@@YIPAUtagFUNCLOC@@PAVTuple@@@Z  10116480  0,2,3,1
 unwindmd/subq_10116b40.cpp  ?UWBuildPDataRecord@@YIXPAUtagFUNC@@PAUtagWRAPRGN@@@Z  10116b40  0,1,4,10,11,28,15,16,17,18,19,20,21,22,23,7,8,9,2,3/5,6,26,27,12,29,13,14,24,25; counts entry=1000 fill; speed off; frame align on; reg t324 eax

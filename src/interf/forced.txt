@@ -24,6 +24,7 @@ interf/addtopas.cpp  ?AddToPas@@YIPAUtagPAS@@PAU1@PAUtagSYM@@H@Z  10070c00  0,1,
 interf/symnumset.cpp  ?ItfSetSymNum@@YIXPAUtagSYM@@I@Z  100714a0  0,3,4,1,2,6,7,5
 interf/a2_setpas.cpp  ?ItfWPASetPasIndexTupList@@YIXPAVTuple@@W4WPA_PHASE@@@Z  10098ec0  0,12,11,14,15,1,2,3,4,8,9,10,5,7,6,16,13
 interf/repairscopes.cpp  ?ItfRepairScopes@@YIXPAUtagFUNC@@@Z  10099610  0,6,7,8,9,1,5,2,3,4,10; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+interf/itfcserefineinfo.cpp  ?ItfCSERefineInfo@@YIXPAUtagFUNC@@@Z  100a42e0  lines docs/forced/100a42e0.txt
 interf/cse_eqindir.cpp  ?ItfCSERememberEqIndir@@YIXPAVTuple@@0@Z  100a4850  0,1,2,3,4,5,6,27,28,29,31,30,7,8,9,10,11,26,12,13,14,15,18,19,20,21,22,16,17,23,24,25; order 17 1 < 2
 interf/cseconstdiff.cpp  ?ItfCSEConstDiff@@YIHIIPAJ@Z  100a49f0  0,2,3,5,6,7,25,26,27,13,14,16,17,18,19,1,4~,8,9,11,12,24,15~/10,20,21,22,23
 interf/cseleafval.cpp  ?ItfCSEGetLeafVal@@YIIPAVTuple@@@Z  100a6090  0,1,5,6,7,9,10,11,13,14,15,25,26,2,3,4,23,17,19,21,22,16,12,18,8,20,24; frame align on; reg t338 ecx; reg t339 eax
