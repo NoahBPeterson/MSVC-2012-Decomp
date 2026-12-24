@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x101c2250 open 97% other: only the dead store of _Next (and dword ptr [ebp-4], 0) is missing
+// @ 0x101c2250 forced inline ??F?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAVTuple@@V?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@@std@@@std@@@std@@@std@@QAEAAV01@XZ#1 no
 // (tried: a barrier in the iterator's constructor or a volatile store give the store, but move the pushes or widen the frame; exceptions
 // on keep the EH frame; exceptions on with a nonthrowing _Xlength_error drop that frame, and the store with it)
 // Library map hint-insert member from fgopt.obj.
