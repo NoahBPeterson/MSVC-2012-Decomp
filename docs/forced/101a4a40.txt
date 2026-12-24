@@ -1,0 +1,10 @@
+# PpSsaStoreForwardingCheckChainTable (0x101a4a40, src/storecombine/subq_101a4a40.cpp): three registers and the order of the six stack slots
+reg ?PpSsaStoreForwardingCheckChainTable@@YIHAAUChaintbl@@@Z _table$1 ecx
+reg ?PpSsaStoreForwardingCheckChainTable@@YIHAAUChaintbl@@@Z _i$1 eax
+reg ?PpSsaStoreForwardingCheckChainTable@@YIHAAUChaintbl@@@Z _p$1 esi
+slot ?PpSsaStoreForwardingCheckChainTable@@YIHAAUChaintbl@@@Z _table$ -24
+slot ?PpSsaStoreForwardingCheckChainTable@@YIHAAUChaintbl@@@Z _x$ -20
+slot ?PpSsaStoreForwardingCheckChainTable@@YIHAAUChaintbl@@@Z _off2$ -16
+slot ?PpSsaStoreForwardingCheckChainTable@@YIHAAUChaintbl@@@Z _i$ -12
+slot ?PpSsaStoreForwardingCheckChainTable@@YIHAAUChaintbl@@@Z _off1$ -8
+slot ?PpSsaStoreForwardingCheckChainTable@@YIHAAUChaintbl@@@Z _p$ -4
