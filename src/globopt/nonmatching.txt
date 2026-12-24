@@ -6,10 +6,8 @@
 1009ea20  open  91% other: zero-store idiom and inferred loop data-flow update
 100a0490  open  66% other: inlined bit-vector helpers and the profile block layout
 100a2cf0  open  80% regalloc: the frame is 0x18 where the original has 0x24, and the key loop keeps an index where the original walks a byte offset
-100a3260  open  80% layout: the original's profile-ordered blocks and its cold piece run in a different order than this build's, and the source chain keeps more values in registers
 100a5840  open  89% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
 100a6240  open  90% frame: the FindUse output slot is at -12 instead of -8 and the first loop is rotated
-100a6410  open  83% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
 100bf0f0  open  80% layout: the selected-value fallback and the label tests are split into cold blocks
 100c0280  open  86% layout: register lifetimes across the two operand lists and the recycled-tuple branches differ
 100ced90  open  90% inline: all less calls stay out of line, while only three and an iterator comparison survive in the cold path
