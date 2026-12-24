@@ -79,13 +79,11 @@ public:
     static Tuple *__fastcall ReplaceSrc(Tuple *, Tuple *, Tuple *);
     static Tuple *__fastcall ChangeLeafType(Tuple *, TupleType);
     static void __fastcall MoveBefore(Tuple *, Tuple *);
-    static __int64 __fastcall FixIval(__int64, TupleType);
     void set_ssa_DefNo(unsigned);
 };
 
 extern __declspec(thread) int tls_1073c;
 extern __declspec(thread) char *tls_113f4;
-extern __declspec(thread) char tls_8[];
 extern __declspec(thread) SsaDefUses *tls_114cc;
 extern __declspec(thread) char *tls_850;
 
@@ -103,8 +101,6 @@ Tuple *__fastcall ItfUseInRange(Tuple *, Tuple *, Tuple *);
 void __fastcall PpSsaTupReplaceSpecificDst(Tuple *, Tuple *, Tuple *);
 Tuple *__fastcall ItfUseOrDefInRange(Tuple *, Tuple *, Tuple *);
 Tuple *__fastcall PpSsaDefInRange(Tuple *, Tuple *, Tuple *);
-void __fastcall PpSsaTupReplaceSrc(Tuple *, Tuple *, Tuple *);
-tagSYM *__fastcall RegGetSubRegIfCan(tagSYM *, int, int);
 
 // Fields are read through accessors that assert the pointer: the originals load them again at each use.
 #define READER(type, name, owner, field) \
@@ -435,155 +431,5 @@ int __fastcall PpSsaTest(Tuple *t, Tuple **out)
     PpSsaTupReplaceSpecificDst(def, defFlags, Tuple::FindDstRegInterf(t, Flags()));
     *out = t->next;
     PpSsaTupRemove(t);
-    return 1;
-}
-
-__forceinline unsigned UseCount(Tuple *dst)
-{
-    char *state = tls_8;
-    __assume(state != 0);
-    return (*(SsaDefUses **)(state + 0x114c4))[dst->defNo].count;
-}
-
-__forceinline void NarrowDef(Tuple *def, Tuple *use, TupleType type)
-{
-    def->type = type;
-    DstOf(def)->type = type;
-    Tuple *dst = DstOf(def);
-    dst->reg = use->reg = RegGetSubReg((tagSYM *)(tls_113f4 + dst->reg->base->number * 0x64), type.size << 3, 0);
-    def->opcode = MapOpcode(0x13b);
-}
-
-// @ 0x1007ec40 open 93% regalloc: the size test and all loads are now the original's; left: the original keeps 1 in a frame slot from the start, isSigned in edi over the last tests and the first FixIval, and t->src in a local before the two RegGetSubRegIfCan calls (writing that local costs 1% in the plain build, helps with registers forced); needs conv:?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z=dead=3; fit does not prove it
-int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
-{
-    Tuple *src1 = t->src;
-    Tuple *src2 = src1->next;
-    Tuple *def1 = 0;
-    Tuple *def2 = 0;
-    int isSigned = 0;
-    Tuple *dst;
-
-    if (src1->kind != 7) {
-        if (!IsReg(src1))
-            return 0;
-        def1 = PpSsaFindDef(src1, &dst);
-        if (!def1)
-            return 0;
-        if (def1->field_2c != t->field_2c)
-            return 0;
-        if (UseCount(dst) != 1)
-            return 0;
-        switch (def1->opcode) {
-        case 0x15b: case 0x15c: case 0x15d:
-            isSigned = 0;
-            break;
-        case 0x160: case 0x161: case 0x162:
-            isSigned = 1;
-            break;
-        default:
-            return 0;
-        }
-    }
-    if (src2->kind != 7) {
-        if (!IsReg(src2))
-            return 0;
-        def2 = PpSsaFindDef(src2, &dst);
-        if (!def2)
-            return 0;
-        if (def2->field_2c != t->field_2c)
-            return 0;
-        if (UseCount(dst) != 1)
-            return 0;
-        switch (def2->opcode) {
-        case 0x15b: case 0x15c: case 0x15d:
-            isSigned = 0;
-            break;
-        case 0x160: case 0x161: case 0x162:
-            isSigned = 1;
-            break;
-        default:
-            return 0;
-        }
-    }
-
-    int narrow = 0;
-    TupleType type;
-    if (def1) {
-        if (def2) {
-            if (def1->opcode != def2->opcode)
-                return 0;
-            TupleType size1 = def1->src->type;
-            if (def2->src->type.size != size1.size)
-                return 0;
-            if (def1->src->kind != 1 && KindOf(def2->src) != 1)
-                narrow = 1;
-        }
-        if (PpSsaDefInRange(narrow ? def1 : def1->next, t->prev, def1->src))
-            return 0;
-        type = def1->src->type;
-    }
-    if (def2) {
-        if (PpSsaDefInRange(narrow ? def2 : def2->next, t->prev, def2->src))
-            return 0;
-        type = def2->src->type;
-    }
-    if (type.size > t->type.size)
-        type = t->type;
-
-    if (UsesOf(t->dst->defNo)->count != 1)
-        return 0;
-    switch (CCPTupCondcode(UsesOf(t->dst->defNo)->list[0].use)) {
-    case 1: case 2:
-        break;
-    case 3: case 4: case 5: case 6:
-        if (isSigned)
-            return 0;
-        break;
-    case 7: case 8: case 9: case 0xa:
-        if (!isSigned)
-            return 0;
-        break;
-    default:
-        return 0;
-    }
-
-    if (src1->kind == 7) {
-        __int64 value = ValueOf(src1);
-        if (value != Tuple::FixIval(ValueOf(src1), TupleType((TyBaseType)(isSigned ? 2 : 1), type.size, TY_ALIGN_DEFAULT)))
-            return 0;
-    }
-    if (src2->kind == 7) {
-        __int64 value = ValueOf(src2);
-        if (value != Tuple::FixIval(ValueOf(src2), TupleType((TyBaseType)(isSigned ? 2 : 1), type.size, TY_ALIGN_DEFAULT)))
-            return 0;
-    }
-    if (narrow) {
-        if (!RegGetSubRegIfCan(t->src->reg, type.size, 0))
-            return 0;
-        if (!RegGetSubRegIfCan(t->src->next->reg, type.size, 0))
-            return 0;
-    }
-
-    t->type = type;
-    src1->type = type;
-    src2->type = type;
-    if (!def1) {
-        src1->value = Tuple::FixIval(src1->value, type);
-    } else if (narrow) {
-        NarrowDef(def1, src1, type);
-    } else {
-        PpSsaTupReplaceSrc(t, src1, def1->src);
-        PpSsaTupRemove(def1);
-    }
-    if (!def2) {
-        src2->value = Tuple::FixIval(src2->value, type);
-    } else if (narrow) {
-        NarrowDef(def2, src2, type);
-    } else {
-        PpSsaTupReplaceSrc(t, src2, def2->src);
-        PpSsaTupRemove(def2);
-    }
-    *out = t;
     return 1;
 }
