@@ -1,3 +1,4 @@
+// build: ltcg
 // Functions of lur.obj that rename the instructions of an induction variable.
 #include "lur.h"
 
@@ -40,92 +41,126 @@ int __fastcall LurStillInLoop(tagLOOP *loop, Tuple *t);
 int __fastcall SsaCountRealUses(int n);
 int __fastcall LurReductionOnlyInStride(tagLOOP *loop, Tuple *t, tagSYM *sym);
 
-// Whether a symbol of kind 2 may be renamed: a plain constant or an increment of one.
-static __forceinline int RenamableSym(tagSYM *sym)
+// The kind of a tuple or a symbol, read again at each use as the original does.
+static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
+static __forceinline unsigned char SymKind(tagSYM *sym) { return *(volatile unsigned char *)&sym->kind; }
+static __forceinline tagSYM *SymOf(Tuple *t) { tagSYM *sym = t->sym; __assume(t != 0); return sym; }
+static __forceinline Tuple *PrevOf(Tuple *t) { return *(Tuple *volatile *)&t->prev; }
+static __forceinline unsigned long OpOf(Tuple *t) { unsigned long op = t->opcode; __assume(t != 0); return op; }
+
+static __forceinline unsigned char Flags9(tagSYM *sym) { unsigned char f = sym->field_9; __assume(sym != 0); return f; }
+// Kinds 1 and 2 have a symbol.
+static __forceinline int HasSym(unsigned char kind) { int mask = (1 << kind) & 6; if (!mask) return 0; return mask; }
+
+static __forceinline int HasSym2(unsigned char kind) { signed char shift = kind; int mask = (1 << shift) & 6; if (!mask) return 0; return mask; }
+// Whether a tuple may be renamed: a constant IV or an increment of one.
+static __forceinline int Admissible(Tuple *t, unsigned char kind, int noCodeGen)
 {
-    if (sym->field_c->field_10 != 0)
-        return 0;
-    if ((sym->kind == 4 || sym->kind == 5 || sym->kind == 3 || sym->kind == 6) &&
-        (!(sym->field_9 & 2) || !(sym->field_a & 0x80)))
+    if (noCodeGen)
+        return kind == 1 || (kind == 2 && (SymOf(t)->field_44 & 4));
+    if (kind == 1)
         return 1;
+    if (kind != 2)
+        return 0;
+    if (SymOf(t)->field_c->field_10 != 0)
+        return 0;
+    tagSYM *sym = SymOf(t);
+    if (SymKind(sym) == 4 || SymKind(sym) == 3 || SymKind(sym) == 5 || SymKind(sym) == 6)
+        return !(Flags9(sym) & 2) || !(sym->field_a & 0x80);
     return 0;
 }
 
-// Whether a tuple of kind 1 or 2 may be renamed: a constant IV or an increment of one.
-static __forceinline int Admissible(Tuple *t)
+// Whether a tuple may be renamed: a constant IV or an increment of one.
+static __forceinline int AdmissibleSource(Tuple *t, unsigned char kind, int noCodeGen)
 {
-    if (NoCodeGenPass)
-        return t->kind == 1 || (t->kind == 2 && (t->sym->field_44 & 4));
-    return t->kind == 1 || (t->kind == 2 && RenamableSym(t->sym));
+    if (noCodeGen)
+        return kind == 1 || (kind == 2 && (SymOf(t)->field_44 & 4));
+    if (kind == 1)
+        return 1;
+    if (kind != 2)
+        return 0;
+    if (SymOf(t)->field_c->field_10 != 0)
+        return 0;
+    tagSYM *sym = *(tagSYM *volatile *)&t->sym;
+    if (SymKind(sym) == 3 || SymKind(sym) == 4 || SymKind(sym) == 5 || SymKind(sym) == 6)
+        return !(Flags9(sym) & 2) || !(sym->field_a & 0x80);
+    return 0;
 }
 
-// @ 0x10089790 open 78% regalloc: the original keeps NoCodeGenPass in esi across the whole function and the source pointers in esi/edi; this build reloads it and merges the redundant kind-2 chains
+// The body is here so that the link knows that the call leaves edx alone.
+__declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
+{
+    for (; t; t = t->prev)
+        if (t->kind == 0x19)
+            return *(tagBLOCK **)&t->field_28;
+    return 0;
+}
+
+// @ 0x10089790 open 87% regalloc: the original keeps loop, last and flag on the stack, count in ebx and the operand in edx; ours gives edi and ebx to other values, and rare blocks stand elsewhere
 Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple **b)
 {
     Tuple *last = 0;
     if ((t->dst->type.bits & 0x1f000) == 0x5000 && !FPMOperationIsAllowed(FPM_OP_11))
         return 0;
-    *a = 0;
     int n = 0;
-    for (Tuple *p = t->src; p; p = p->next) {
+    *a = 0;
+    int found = 0;
+    Tuple *src = t->src;
+    for (Tuple *p = src; p; p = p->next) {
         if (++n > 2)
             return 0;
     }
-    if (!t->src)
+    if (!src)
         return 0;
-    int found = 0;
-    for (Tuple *p = t->src; p; p = p->next) {
+    for (Tuple *p = src; p; p = p->next) {
         Tuple *q = p->prev;
-        if (q && q->prev) {
-            if (LurStillInLoop(loop, q->prev))
-                last = q->prev;
-            else {
-                *b = q->prev;
-                found = 1;
-            }
+        if (q && PrevOf(q) && LurStillInLoop(loop, PrevOf(q)))
+            last = PrevOf(q);
+        else if (q && PrevOf(q)) {
+            *b = PrevOf(q);
+            found = 1;
         }
     }
     if (!found || !last)
         return 0;
-    if (last->opcode != 0x510 && last->opcode != 0x517)
+    if (OpOf(last) != 0x510 && OpOf(last) != 0x517)
         return 0;
+    int noCodeGen = NoCodeGenPass;
     Tuple *s = last->src;
-    if (!Admissible(s))
+    if (!AdmissibleSource(s, KindOf(s), noCodeGen))
         return 0;
-    if (!s->prev || s->kind == 4)
+    if (!PrevOf(s) || *(volatile unsigned char *)&s->kind == 4)
         return 0;
-    Tuple *q = s->prev->prev;
+    Tuple *q = PrevOf(s)->prev;
     *a = q;
     if (!q)
         return 0;
-    if (q->opcode != 0x52c && q->opcode != 0x52d)
+    if (OpOf(q) != 0x52c && OpOf(q) != 0x52d)
         return 0;
     Tuple *d = q->dst;
-    if (!((1 << d->kind) & 6) || !d->sym->field_18) {
+    if (!HasSym(d->kind) || !SymOf(d)->field_18) {
         if (SsaCountRealUses((unsigned)d->field_14 >> 2) != 1)
             return 0;
     }
     int count = 0, flag = 0, idx = 0;
+    Tuple *dst = t->dst;
     for (Tuple *p = q->src; p; p = p->next, ++idx) {
-        if (t->dst == p->prev) {
-            if (q->opcode == 0x52d && idx > 0)
+        if (p->prev == dst) {
+            if (OpOf(q) == 0x52d && idx > 0)
                 return 0;
             if (!count)
                 count = 1;
-        } else if (p->kind == 1 || p->kind == 2) {
-            if (p->sym->field_18 ||
-                (Admissible(p) && p->prev &&
-                 *(tagLOOP **)((char *)Tuple::FindBlock(p->prev->prev) + 0xac) == loop))
-                flag = 1;
-            if (p->kind == 1 && p->sym->kind != 3)
-                return 0;
         } else {
-            return 0;
+            unsigned char kind = p->kind;
+            if ((HasSym(kind) && SymOf(p)->field_18) ||
+                (Admissible(p, kind, noCodeGen) && p->prev &&
+                 loop == *(tagLOOP **)((char *)Tuple::FindBlock(p->prev->prev) + 0xac)))
+                flag = 1;
+            if (kind != 2 && !(HasSym2(kind) && SymOf(p)->kind == 3))
+                return 0;
         }
     }
-    if (!count || !flag)
-        return 0;
-    if (!LurReductionOnlyInStride(loop, q, last->dst->sym))
-        return 0;
-    return last;
+    if (count && flag && LurReductionOnlyInStride(loop, q, last->dst->sym))
+        return last;
+    return 0;
 }
