@@ -1,5 +1,6 @@
-// Intervals are added to each side of a split in order. Remember the last
-// insertion, except when a longer interval still covers the next input.
+// Each side of a split has its own ordered list and insertion cursor.
+// If coalescing extends the upper end, the next input may still overlap
+// the new interval. In that case leave the cursor at its predecessor.
 struct INTERVAL_LIST {
     __int64 low, high, cost;
     INTERVAL_LIST *next;
@@ -19,10 +20,18 @@ class btopt {
     int less(__int64, __int64);
     int lesseq(__int64, __int64);
     INTERVAL_LIST *addNewInterval(__int64, __int64, __int64, INTERVAL_LIST *);
+    // Profile weights add. Without a profile the largest cost wins.
+    __forceinline __int64 mergeCost(__int64 cost, __int64 other) const
+    {
+        if (hasProfile)
+            return (unsigned __int64)cost + other;
+        return cost < other ? other : cost;
+    }
+
     void BtAddInterval(int, __int64, __int64, __int64);
 };
 
-// @ 0x10042f90 open 94% frame: the two interval bounds share stack slots in this build, and the register saves and cold paths differ
+// @ 0x10042f90 open 94% frame: 0x24 local bytes versus 0x28 in the original. The register saves come later and the two cold cost paths are still inline.
 void btopt::BtAddInterval(int side, __int64 low, __int64 high, __int64 cost)
 {
     __int64 start = low, end = high;
@@ -35,14 +44,15 @@ void btopt::BtAddInterval(int side, __int64 low, __int64 high, __int64 cost)
     int index = group[side];
     INTERVAL_LIST *cur = intervals[index];
     if (!cur) {
-        intervals[index] = addNewInterval(low, high, cost, 0);
+        previous[side] = intervals[index] = addNewInterval(low, high, cost, 0);
         return;
     }
     INTERVAL_LIST *prev = previous[side];
     if (prev)
         cur = prev->next;
+    // Adjacency counts as overlap. Guard the endpoints of the test domain.
     if (low != minimum) {
-        while (cur && less(cur->high, low - 1)) {
+        while (cur && less(cur->high, (unsigned __int64)low - 1)) {
             prev = cur;
             cur = cur->next;
         }
@@ -57,12 +67,9 @@ void btopt::BtAddInterval(int side, __int64 low, __int64 high, __int64 cost)
 
     if (high != maximum) {
         INTERVAL_LIST *last = 0;
-        while (cur && lesseq(cur->low, high + 1)) {
+        while (cur && lesseq(cur->low, (unsigned __int64)high + 1)) {
             last = cur;
-            if (hasProfile)
-                cost = (unsigned __int64)cost + cur->cost;
-            else if (cost < cur->cost)
-                cost = cur->cost;
+            cost = mergeCost(cost, cur->cost);
             cur = cur->next;
         }
         if (last && less(high, last->high)) {
@@ -71,10 +78,7 @@ void btopt::BtAddInterval(int side, __int64 low, __int64 high, __int64 cost)
         }
     } else {
         for (; cur; cur = cur->next) {
-            if (hasProfile)
-                cost = (unsigned __int64)cost + cur->cost;
-            else if (cost < cur->cost)
-                cost = cur->cost;
+            cost = mergeCost(cost, cur->cost);
         }
     }
     INTERVAL_LIST *item = addNewInterval(start, end, cost, cur);

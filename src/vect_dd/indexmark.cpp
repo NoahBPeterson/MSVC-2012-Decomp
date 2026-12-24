@@ -1,6 +1,7 @@
 // Follow the definitions feeding a subscript and identify its induction variable.
 #include "vect.h"
 #include "sym.h"
+#include "accessors.h"
 
 struct tagBLOCK {
     char field_0[0xac];
@@ -38,7 +39,10 @@ static __forceinline bool inductionVariable(Tuple *operand)
     return false;
 }
 
-// @ 0x1015f870 open 85% frame: one saved local instead of two and merged induction-variable checks
+CHECKED_READ(prev)
+CHECKED_READ(kind)
+
+// @ 0x1015f870 open 89% frame: the local slots and the reloaded induction-variable link still differ
 Tuple *DataDependence::DD_MarkIndexExpression(Tuple *statement, Tuple *expr, int earliest)
 {
     Tuple *start = expr;
@@ -47,7 +51,11 @@ Tuple *DataDependence::DD_MarkIndexExpression(Tuple *statement, Tuple *expr, int
         int pos = 1;
         Tuple *first = expr->src;
         for (Tuple *t = first; t; t = t->next, ++pos) {
-            if (inductionVariable(t)) {
+            if (!((1u << (Read_kind(t) & 31)) & 6) || definition(t))
+                continue;
+            Tuple *link = t->prev;
+            if (link && Read_prev(link) && Read_kind(Read_prev(link)) == 0x1f &&
+                ((VectInfo *)Read_prev(link)->field_3c)->iv == link) {
                 DD_MarkNewCoeff(pos == 1 ? first->next : first, expr);
                 break;
             }
