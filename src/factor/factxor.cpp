@@ -65,6 +65,14 @@ static inline char *State()
 }
 #define TREE_CHANGED (*(int *)(State() + 0xf6e4))     // tls_f6ec: a rewrite changed the tree
 
+static __forceinline int LeafMask(unsigned char kind)
+{
+    int mask = (1 << kind) & 0xffe;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 // FactXor's search and rewrite: a constant of a and one of b whose xor is all ones in expr's type. The smaller mask
 // (unsigned) is kept; the value under the other one is used twice, so its operand has to be pure. Returns 1 when expr
 // was rewritten. A function of its own only so that a failed purity test leaves both loops at once (no goto here);
@@ -106,12 +114,12 @@ static __forceinline int MergeMasks(Tuple *expr, Tuple *a, Tuple *b)
             }
             Tuple::Free(ca);
             Tuple *t = Tuple::MakeTmpBinary(OPXOR, expr->type, x, y, 0, 0);
-            if (!IS_LEAF(t)) {
+            if (!LeafMask(t->get_kind())) {
                 Tuple::DetachInstrMemRefRegs(t);
                 t->field_24 = 2;
             }
             t = Tuple::MakeTmpBinary(OPAND, expr->type, t, cb, 0, 0);
-            if (!IS_LEAF(t)) {
+            if (!LeafMask(t->get_kind())) {
                 Tuple::DetachInstrMemRefRegs(t);
                 t->field_24 = 2;
             }
@@ -129,7 +137,7 @@ static __forceinline int MergeMasks(Tuple *expr, Tuple *a, Tuple *b)
 }
 
 // The second argument (the parent) is not read.
-// @ 0x100af650 open 95% other: two of its three leaf tests use and where ours use test; with frame align pad and the block order 0,31,33,35,36,1,2,3,4,5,6,7,8,9,10,11,12,13,29,30,14,15,16,18,19,20,22,23,24,25,26,27,28,32,34,17,21 forced, two pairs of stack slots are swapped (expr and a, pulledB and swap) and two reloads come in the other order
+// @ 0x100af650 forced 0,31,33,35,36,1,2,3,4,5,6,7,8,9,10,11,12,13,29,30,14,15,16,18,19,20,22,23,24,25,26,27,28,32,34,17,21; frame align pad; corder _expr$1$3085 < _a$1$3086; corder _swap$1$3094 < _pulledB$1$3089; order 8 2 < 1
 int FactXor(Tuple *expr, Tuple *)
 {
     Tuple *a = expr->src;

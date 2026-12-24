@@ -228,7 +228,8 @@ struct CContext {
     char pad_efb4[0x5f0];
     int field_f5a4;                                 // 0xf5a4
     char pad_f5a8[4];
-    unsigned short field_f5ac;                      // 0xf5ac
+    unsigned char field_f5ac;                       // 0xf5ac
+    unsigned char field_f5ad;                       // 0xf5ad
     unsigned char field_f5ae;                       // 0xf5ae
     char pad_f5af[0x1e];
     unsigned char field_f5cd;                       // 0xf5cd
@@ -238,7 +239,8 @@ struct CContext {
     unsigned char field_f6e8;                       // 0xf6e8
     char pad_f6e9[7];
     int field_f6f0;                                 // 0xf6f0
-    unsigned short field_f6f4;                      // 0xf6f4
+    unsigned char field_f6f4;                       // 0xf6f4
+    unsigned char field_f6f5;                       // 0xf6f5
     char pad_f6f6[2];
     int field_f6f8;                                 // 0xf6f8
     int field_f6fc;                                 // 0xf6fc
@@ -314,7 +316,7 @@ struct CContext {
     int field_12974;                                // 0x12974
 };
 
-// @ 0x100941a0 open 93% regalloc: all fields at their exact offsets and every store in place; left are register picks (1 in ecx vs eax), the data symbols that resolve to 0 here (g_103e7004, g_10001624, g_100164dc), and the two dword-copy loops, which index with an unsigned compare instead of advancing by 4 with a signed one
+// @ 0x100941a0 forced order 0 24 < 7
 void __fastcall InitContextMembers(CContext *context)
 {
     context->field_da1c = 1;
@@ -473,13 +475,15 @@ void __fastcall InitContextMembers(CContext *context)
     context->field_ecfc = 0;
     context->field_efb0 = 0;
     context->field_f5a4 = 0;
-    context->field_f5ac = 0;
+    context->field_f5ac = 0;                        // two bytes: c2 joins the stores into one of bx
+    context->field_f5ad = 0;
     context->field_f5ae = 0;
     context->field_f5cd = 0;
     context->field_f5f0 = 0;
     context->field_f6e8 = 0;
     context->field_f6f0 = 0;
     context->field_f6f4 = 0;
+    context->field_f6f5 = 0;
     context->field_f6f8 = 1;
     context->field_f6fc = 0;
     context->field_f700 = 1;
@@ -512,20 +516,10 @@ void __fastcall InitContextMembers(CContext *context)
     context->field_115a8 = 0;
     context->field_115f8 = 0;
     context->field_115fc = 0;
-    int *src = g_10001604;
-    int *dst = context->field_11644;
-    while ((int)src < (int)g_10001624) {
-        *dst = *src;
-        src++;
-        dst++;
-    }
-    src = g_100015e4;
-    dst = context->field_11664;
-    while ((int)src < (int)g_10001604) {
-        *dst = *src;
-        src++;
-        dst++;
-    }
+    for (int i = 0; i < 8; ++i)
+        context->field_11644[i] = g_10001604[i];
+    for (int i = 0; i < 8; ++i)
+        context->field_11664[i] = g_100015e4[i];
     context->field_11690 = 0x10;
     context->field_116c0 = 0;
     context->field_116c4 = 0;

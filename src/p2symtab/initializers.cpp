@@ -1,106 +1,76 @@
-// One-word global initialisers from p2symtab.obj: each clears the wrapped
-// global it names. The functions carry their addresses, and so do the
-// globals without public names.
-class ValidateNoWorkerWrite {};
+// One-word global initialisers from p2symtab.obj: each clears the word it names. The functions
+// have no public names and carry their addresses, as do five of the globals, whose types are
+// therefore a guess; the other four have theirs.
+struct tagSYMKEYLIST;
 class ValidateNoWorkerAccess {};
+class ValidateNoWorkerWrite {};
+
+// volatile: the original stores with a mov, where /O1 clears a plain field with an and.
 template <class T, class V> class AccessControlled {
 public:
     volatile T value;
 };
-template <class T> class InterlockedCounter { public: volatile T value; };
-struct tagSYMBOL;
-struct tagSYMLIST;
-struct tagSYMLISTOFKEYS;
-struct tagIMPORT;
 
-extern volatile int g_103ea448;
-extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobTypedefList;
-extern tagIMPORT *volatile g_103ea494; // recycled import aliases
-extern tagIMPORT *volatile g_103ea490; // active import aliases
-extern AccessControlled<tagSYMLISTOFKEYS *, ValidateNoWorkerAccess> InitRefFreeList;
-extern AccessControlled<tagSYMLISTOFKEYS *, ValidateNoWorkerAccess> InitRefList;
-extern tagSYMLIST *volatile g_103e821c; // initializer segments
-extern InterlockedCounter<unsigned long> Key;
-extern AccessControlled<int, ValidateNoWorkerWrite> LinenumbersAre32bit;
-extern volatile int g_103ea438;
-extern volatile int g_103ea440;
-extern AccessControlled<int, ValidateNoWorkerWrite> LongTypeIndex;
-extern AccessControlled<int, ValidateNoWorkerWrite> NoExtraOPextractOnOPmfunc;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea428;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea434;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea43c;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea488;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea48c;
+extern AccessControlled<int, ValidateNoWorkerWrite> QuestionHasCorsig;
+extern AccessControlled<int, ValidateNoWorkerWrite> WideAsmIL;
+extern AccessControlled<long, ValidateNoWorkerWrite> SsrTrailerOffset;
+extern AccessControlled<tagSYMKEYLIST *, ValidateNoWorkerAccess> SymKeyFreeList;
 
-// @ 0x10284ad0 exact
-void sub_10284ad0()
+// @ 0x10284bc0 exact
+void sub_10284bc0()
 {
-    g_103ea448 = 0;
+    g_103ea43c.value = 0;
 }
 
-// @ 0x10284ae0 exact
-void sub_10284ae0()
+// @ 0x10284bd0 exact
+void sub_10284bd0()
 {
-    GlobTypedefList.value = 0;
+    QuestionHasCorsig.value = 0;
 }
 
-// @ 0x10284b10 exact
-void sub_10284b10()
+// @ 0x10284be0 exact
+void sub_10284be0()
 {
-    g_103ea494 = 0;
+    g_103ea428.value = 0;
 }
 
-// @ 0x10284b20 exact
-void sub_10284b20()
+// @ 0x10284bf0 exact
+void sub_10284bf0()
 {
-    g_103ea490 = 0;
+    g_103ea434.value = 0;
 }
 
-// @ 0x10284b30 exact
-void sub_10284b30()
+// @ 0x10284c00 exact
+void sub_10284c00()
 {
-    InitRefFreeList.value = 0;
+    SsrTrailerOffset.value = 0;
 }
 
-// @ 0x10284b40 exact
-void sub_10284b40()
+// @ 0x10284c10 exact
+void sub_10284c10()
 {
-    InitRefList.value = 0;
+    g_103ea48c.value = 0;
 }
 
-// @ 0x10284b50 exact
-void sub_10284b50()
+// @ 0x10284c20 exact
+void sub_10284c20()
 {
-    g_103e821c = 0;
+    g_103ea488.value = 0;
 }
 
-// @ 0x10284b60 exact
-void sub_10284b60()
+// @ 0x10284c30 exact
+void sub_10284c30()
 {
-    Key.value = 0;
+    SymKeyFreeList.value = 0;
 }
 
-// @ 0x10284b70 exact
-void sub_10284b70()
+// @ 0x10284c40 exact
+void sub_10284c40()
 {
-    LinenumbersAre32bit.value = 0;
-}
-
-// @ 0x10284b80 exact
-void sub_10284b80()
-{
-    g_103ea438 = 0;
-}
-
-// @ 0x10284b90 exact
-void sub_10284b90()
-{
-    g_103ea440 = 0;
-}
-
-// @ 0x10284ba0 exact
-void sub_10284ba0()
-{
-    LongTypeIndex.value = 0;
-}
-
-// @ 0x10284bb0 exact
-void sub_10284bb0()
-{
-    NoExtraOPextractOnOPmfunc.value = 0;
+    WideAsmIL.value = 0;
 }

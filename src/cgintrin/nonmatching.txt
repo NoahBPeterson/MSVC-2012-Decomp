@@ -7,7 +7,6 @@
 1014e600  open  81% other: reconstructed from the listing only (no 2005 reference); the aligned frame (and esp,-8) and the MakeBinary/MakeIntConst argument shapes in the middle still differ
 1014e870  open  regalloc: the low remainder stays in esi instead of edi and the last two additions regroup
 1014ee70  open  44%
-1014f120  open  92% layout: the profile keeps the loop-entry test, moves the cc!=2 block to a cold piece and orders the && blocks; the rest is close
 1014f260  open  11% other: no 2005 source exists for this function; only the prologue's source-list pass (CgiEnsureAlignedArg over the src leaves) and the first two LoMakeTmpVarReg/LoMOVorLEA/MakeUnary sequences are reproduced, the 64-bit memcmp unrolling and the cold tail are not
 10150b40  open  85% regalloc: the original uses an 8-aligned esp frame (forceable: frame align on gives 384 of 420 bytes) and different registers; a few instructions still differ (the second dword of the packed value, the x87 double temp, a 16-bit mask). Body: packs constant args into one vector constant tuple.
 10150e10  open  95% schedule: the original pushes the MakeBinary where/fn arguments before the nested SymMakeEquiv call, ours pushes them after MakeSym; the _t/_uv frame slots are also swapped (forced layout 0,1,3,2 + sswap gets within 37 bytes)
@@ -25,9 +24,7 @@
 10155280  open  87%
 10155900  open  71% regalloc: the four flag branches and their helper calls are placed, but the original duplicates them per branch with its own registers and cold layout; the branch bodies are only partly decoded
 1016c6f0  open  56% layout: 13-case switch over the intrinsic id; the case bodies are reconstructed from the cold blocks (operand must be a sym with a def, then SymSetSyDef/ChangeToSym and a MscString* helper), but the exact case grouping and the profile-moved block order differ 56%
-101a93e0  open  92% layout: 396 of 437 bytes are the profiled-cold body; with shrinkwrap:off the prologue matches, the remaining gap is block order and the global-reference offsets
 101ab280  open  21%
-101ac5e0  open  92% regalloc: the sibling cgilockcmpxchg.cpp declarations give every helper,
 101ac9a0  open  69% regalloc: frame 0xc vs 0x1c (the original keeps owner, found, srcs, t and pas in slots), t/srcs stay in registers here, and the opcode range test folds to one compare instead of the original's two 69%
 101af860  open  58% other: the tuple-building arms (Vex_Opcodes, MakeTernary 0x315, MakeBinary 0x1f9/0x1fc->0x3cb, MakeInstrNoSrc 0x111, MapOpcode 0x13f/0x329/0x239->0x3aa) are sketched from the cold listing in guessed order; the profile build has 673 cold bytes and the exact arms are unknown.
 101b0660  open  59% other: body reconstructed from the listing only (no reference source); helper signatures guessed from registers, so call names and the size/shift chain differ
@@ -35,7 +32,7 @@
 101b35c0  open  82% other: reconstructed from the listing; the retype loop shape, the Init dead argument and the TLS base offset still differ
 10240e50  open  other: 32 KB static data initializer; not attempted
 10248fb0  open  other: 747-byte expansion; requires the original's instruction selection
-10249690  open  94% regalloc: with frame align pad only the temporary for the data differs: the original stores it on the stack before it goes to esi
+10249690  open  96% regalloc: the same instructions and size; the original loads the spilled temporary for the data into esi after the call of LoMOVorLEA, ours (volatile) before it, which moves the registers of the type copy. With a plain local it stays in esi over the call (94%, all else equal): about 20 shapes of the helper and forced registers, spills and priorities of second, first, instr and the temporaries never split it there
 1024b630  open  other: 955-byte expansion; requires the original's register allocation
 1024bd80  open  other: 992-byte expansion with stack arguments; frame layout differs
 1024c160  open  other: 591-byte expansion with stack arguments; frame layout differs

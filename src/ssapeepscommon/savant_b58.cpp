@@ -1,52 +1,58 @@
-// The CleanSSA local-information pass.  Reconstructed from the disassembly of
-// ssapeepscommon.obj.
-#include "tuple.h"
+// build: /O2 /GS
+// CleanSSA's walks over the instructions (what each block defines, and the
+// rewriting of the uses), and the removal of dead stores. Reconstructed from
+// the disassembly of ssapeepscommon.obj.
 #include <intrin.h>
+#include <malloc.h>
 
 #pragma intrinsic(_BitScanForward)
 
-struct tagFUNC;
+struct tagSYM;
+struct tagBLOCK;
+enum tagMEMPOOL { MEMPOOL_SSA = 8 };
 
-// A node of a sparse bit vector, and the cursor SbvNextEx iterates it with.
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
+// The 32 registers that CleanSSA tracks, and the flags register.
+enum { TRACKED_REGS = 33, REG_COUNT = 0x160 };
+
+// Tuple::kind
+enum { KIND_REG = 1, KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7, KIND_REGSET = 0x0a, KIND_PAS = 0x0b, KIND_CALL = 0x14 };
+
+struct TupleType {
+    unsigned bits;                  // bits 0..11 the size, 12..16 the base type
 };
+
+class Tuple {
+public:
+    void *vtable;                   // 0x00
+    Tuple *next;                    // 0x04
+    unsigned opcode;                // 0x08
+    unsigned char kind;             // 0x0c
+    unsigned char flags;            // 0x0d: 1 for an instruction
+    char pad_e[2];                  // 0x0e
+    TupleType type;                 // 0x10
+    unsigned field_14;              // 0x14: the SSA definition number from bit 2 on
+    Tuple *prev;                    // 0x18: of an operand, its instruction
+    char pad_1c[0x24 - 0x1c];       // 0x1c
+    struct tagBV *regSet;           // 0x24
+    union { tagSYM *reg; unsigned pas; };           // 0x28
+    union { tagSYM *baseSym; tagBLOCK *block; };    // 0x2c
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
+    int offset;                     // 0x38
+};
+
+// A set of symbol numbers: a sorted list of 64-bit words, or a flat array.
 #pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;         // 0x00
+    unsigned __int64 bits;          // 0x04
+    tagSBV *next;                   // 0x0c
+};
 struct tagSBVNEXTPOS {
     tagSBV *node;
     unsigned __int64 remaining;
 };
 #pragma pack(pop)
-
-// A basic block, as the SSA peepholes walk it.
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *nextBlock;            // 0x04
-    char pad_8[0x14];
-    Tuple *field_1c;                // 0x1c: tuple list head (a sentinel)
-    Tuple *field_20;                // 0x20: last tuple
-    char pad_24[0xb8 - 0x24];
-    unsigned number;                // 0xb8
-};
-
-struct tagFUNC { char pad[8]; tagBLOCK **blocks; };
-
-// The register class information a register symbol points at.
-struct RegInfo { char pad[0x20]; unsigned number; };
-
-// A register symbol, as far as the CleanSSA sets read it.  Tuple.h sees it
-// only as an opaque tagSYM; the register table stores them in 0x64-byte slots.
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;             // 0x08
-    char pad_9[3];
-    RegInfo *field_c;               // 0x0c
-    char pad_10[0x10];
-    unsigned number;                // 0x20
-    char pad_24[0x64 - 0x24];
-};
 
 struct tagBV {
     union {
@@ -54,33 +60,120 @@ struct tagBV {
         tagSBV *head;
         tagBV *nextFree;
     };
-    char field_4;
-    char field_5[3];
+    int pool : 8;
+    unsigned bitCount : 24;
 };
+
+// An entry of a block's list of predecessors or successors.
+struct BlockEdge {
+    BlockEdge *next;                // 0x00
+    char pad_4[8];                  // 0x04
+    tagBLOCK *block;                // 0x0c
+};
+
+struct tagBLOCK {
+    tagBLOCK *next;                 // 0x00
+    tagBLOCK *prev;                 // 0x04
+    void *preds;                    // 0x08
+    BlockEdge *succs;               // 0x0c
+    char pad_10[0x1c - 0x10];       // 0x10
+    Tuple *first;                   // 0x1c: tuple list head (a sentinel)
+    Tuple *last;                    // 0x20: last tuple
+    char pad_24[0xb8 - 0x24];       // 0x24
+    unsigned number;                // 0xb8
+};
+
+struct BlockList { tagBLOCK *first; tagBLOCK *last; };
+struct tagFUNC { char pad[8]; BlockList *blocks; };
+
+struct tagSYM {
+    char pad_0[8];
+    unsigned char kind;             // 0x08
+    char pad_9[3];
+    tagSYM *root;                   // 0x0c: the register that contains this one
+    char pad_10[0x10];
+    unsigned number;                // 0x20
+    char pad_24[4];
+    int offset;                     // 0x28
+    char pad_2c[0x64 - 0x2c];
+};
+
+struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
+
+struct IndirPas { int field_0; int symbol; int field_8; int field_c; };
+
+// The thread's state.
+struct ThreadState {
+    char pad_0[0x5c8];
+    tagBV *freeVectors[47];         // 0x5c8: by memory pool
+    char pad_684[0xdc50 - 0x684];
+    unsigned blocks;                // 0xdc50: number of blocks
+    char pad_dc54[0xec1c - 0xdc54];
+    IndirPas *indirPas;             // 0xec1c: of the PAS indexes from firstIndirPas on
+    char pad_ec20[0xec48 - 0xec20];
+    unsigned firstIndirPas;         // 0xec48
+    char pad_ec4c[0x113f4 - 0xec4c];
+    tagSYM *registers;              // 0x113f4
+    char pad_113f8[0x11cc8 - 0x113f8];
+    tagTUPLIST *freeTuples;         // 0x11cc8
+    tagBV *trackedRegs;             // 0x11ccc
+    Tuple **operands;               // 0x11cd0: a definition's operand
+    int trackedIndex[REG_COUNT];    // 0x11cd4: index of a tracked register
+    unsigned *made[TRACKED_REGS];   // 0x12254: per block, the definition made in it
+    unsigned *atStart[TRACKED_REGS];    // 0x122d8: per block, the one that reaches its start
+};
+extern __declspec(thread) ThreadState tls_0;
+
+// The same state seen from offset 8, as some of the code does.
+struct ThreadState8 {
+    char pad_8[0x113f4 - 8];
+    tagSYM *registers;              // 0x113f4
+    char pad_113f8[0x11ccc - 0x113f8];
+    tagBV *trackedRegs;             // 0x11ccc
+    Tuple **operands;               // 0x11cd0
+    int trackedIndex[REG_COUNT];    // 0x11cd4
+    unsigned *made[TRACKED_REGS];   // 0x12254
+    unsigned *atStart[TRACKED_REGS];    // 0x122d8
+};
+extern __declspec(thread) ThreadState8 tls_8;
 
 extern const unsigned long RegAttrib[];
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 BIT_clear_masks[];
-extern const unsigned __int64 g_100013b4[];
-extern const unsigned __int64 g_100011b4[];
-
-extern __declspec(thread) Tuple **tls_11cc8;
-extern __declspec(thread) tagBV *tls_11ccc;
-extern __declspec(thread) int tls_11cd4[];
-extern __declspec(thread) unsigned *tls_12254[33];
-extern __declspec(thread) tagSYM tls_113f4[];
 
 // The flat bit-vector test, as the compiler's own header inlines it.
 static __forceinline unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
 {
-    if (!(bv->words[bit >> 6] & BIT_masks[bit & 63]))
-        return 0;
-    return 1;
+    if (bv->words[bit >> 6] & BIT_masks[bit & 63])
+        return 1;
+    return 0;
 }
+
+static __forceinline int IsTrackedReg(tagBV *regs, unsigned number)
+{
+    return number < REG_COUNT && FbvTestBit(regs, number);
+}
+
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 
-// The continuation of SbvNextEx when the caller passes no new vector: the
-// compiler expands this call inline in the original.
+static __forceinline unsigned long NextSetPos(unsigned __int64 bits)
+{
+    unsigned long word = (unsigned long)bits;
+    unsigned long base;
+    if (word) {
+        base = 0;
+    } else {
+        word = (unsigned long)(bits >> 32);
+        base = 32;
+    }
+    unsigned long bit;
+    if (_BitScanForward(&bit, word))
+        return bit + base;
+    return ~0UL;
+}
+
+// SbvNextEx when the caller passes no new vector: the original has this part
+// of it inline.
 static __forceinline unsigned long SbvNextRest(tagSBVNEXTPOS *pos)
 {
     if (!pos->remaining) {
@@ -91,153 +184,154 @@ static __forceinline unsigned long SbvNextRest(tagSBVNEXTPOS *pos)
             return ~0UL;
         pos->remaining = pos->node->bits;
     }
-    unsigned __int64 bits = pos->remaining;
-    unsigned long high = (unsigned long)(bits >> 32);
-    unsigned long low = (unsigned long)bits;
-    unsigned long word, base;
-    if (low) {
-        word = low;
-        base = 0;
-    } else {
-        word = high;
-        base = 32;
-    }
-    unsigned long bit;
-    if (!_BitScanForward(&bit, word))
+    unsigned long bit = NextSetPos(pos->remaining);
+    if (bit == ~0UL)
         return ~0UL;
-    unsigned long index = pos->node->firstBit + (bit + base);
-    unsigned __int64 keep = BIT_clear_masks[index & 63];
-    low &= (unsigned long)keep;
-    high &= (unsigned long)(keep >> 32);
-    pos->remaining = ((unsigned __int64)high << 32) | low;
-    return index;
+    bit += pos->node->firstBit;
+    pos->remaining &= BIT_clear_masks[bit & 63];
+    return bit;
+}
+
+static __forceinline int IsRegister(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline int IsMemRef(Tuple *t)
+{
+    int mask = (1 << t->kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline bool IsFixedReg(Tuple *t)
+{
+    return t->kind == KIND_REG && t->reg && t->reg->kind == KIND_REG && (RegAttrib[t->reg->number] & 4);
+}
+
+// Whether SSA numbers the operand.
+static __forceinline bool HasSsaDef(Tuple *t)
+{
+    return (IsRegister(t) || IsMemRef(t)) && !IsFixedReg(t) && t->prev;
+}
+
+static __forceinline bool HasSsaDefNumber(Tuple *t)
+{
+    return ((1 << t->kind) & 0x66) && !IsFixedReg(t) && t->prev;
+}
+
+// An instruction after which no register has a known value.
+static __forceinline bool ClobbersAll(Tuple *t)
+{
+    return (t->kind == KIND_CALL && t->opcode != 0x577) || t->opcode == 0x548;
 }
 
 void __fastcall CleanSsaMdUpdateSets(Tuple *);
 
-static __forceinline bool IsReg12(unsigned char k) { return ((1u << k) & 0x6) != 0; }
-static __forceinline bool IsReg56(unsigned char k) { return ((1u << k) & 0x60) != 0; }
-static __forceinline bool IsRegMem(unsigned char k) { return ((1u << k) & 0x66) != 0; }
-
-// @ 0x100671c0 open 66% regalloc: block lives in esi where the original keeps it in edi, the 33-set clear loop is not unrolled by three, and the +8 thread-state base of the operand-table store is not reproduced
+// Record in the tables which definition each block makes of each tracked
+// register: its number, or -1 when it has none.
+// @ 0x100671c0 open 77%
 void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
 {
-    tagBLOCK *block = *func->blocks;
-    if (!block)
-        return;
-    while (block) {
-        unsigned blockId = block->number;
-        for (Tuple *t = block->field_1c->next; t != block->field_20; t = t->next) {
-            if (!(t->flags & TUPLE_IS_INSTR))
+    for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
+        unsigned number = block->number;
+        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+            if (!(t->flags & 1))
                 continue;
             CleanSsaMdUpdateSets(t);
-            if ((t->kind == 0x14 && t->opcode != 0x577) || t->opcode == 0x548) {
-                for (unsigned i = 0; i < 33; ++i)
-                    tls_12254[i][blockId] = -1;
+            if (ClobbersAll(t)) {
+                for (int i = 0; i < TRACKED_REGS; ++i)
+                    tls_0.made[i][number] = ~0u;
                 continue;
             }
             for (Tuple *op = t->dst; op; op = op->next) {
-                int k = op->kind;
-                if (((1 << k) & 6) || ((1 << k) & 0x60)) {
-                    if (!(k == 1 && op->reg && op->reg->kind == k &&
-                          (RegAttrib[op->reg->number] & 4))) {
-                        if (op->prev)
-                            tls_11cc8[(unsigned)op->field_14 >> 2] = op;
-                    }
+                if (HasSsaDef(op)) {
+                    ThreadState8 *state = &tls_8;
+                    __assume(state != 0);
+                    state->operands[op->field_14 >> 2] = op;
                 }
-                if (op->kind == 1 && op->reg && op->reg->kind == 1 &&
-                    FbvTestBit(tls_11ccc, op->reg->field_c->number)) {
-                    int n = tls_11cd4[op->reg->field_c->number];
-                    if (((1 << k) & 0x66) &&
-                        !(k == 1 && op->reg && op->reg->kind == k &&
-                          (RegAttrib[op->reg->number] & 4)) &&
-                        op->prev) {
-                        tls_12254[n][blockId] = (unsigned)op->field_14 >> 2;
-                    } else {
-                        tls_12254[n][blockId] = -1;
-                    }
-                } else if (k == 0xa) {
+                if (op->kind == KIND_REG && op->reg && op->reg->kind == KIND_REG &&
+                    IsTrackedReg(tls_0.trackedRegs, op->reg->root->number)) {
+                    int index = tls_0.trackedIndex[op->reg->root->number];
+                    if (HasSsaDefNumber(op))
+                        tls_0.made[index][number] = op->field_14 >> 2;
+                    else
+                        tls_0.made[index][number] = ~0u;
+                } else if (op->kind == KIND_REGSET) {
+                    ThreadState8 *state = &tls_8;
                     tagSBVNEXTPOS pos;
-                    for (unsigned idx = SbvNextEx((tagBV *)op->field_24, &pos); idx != -1;
-                         idx = SbvNextRest(&pos)) {
-                        unsigned n1 = tls_113f4[idx].field_c->number;
-                        unsigned n2 = tls_113f4[n1].field_c->number;
-                        if (n2 < 0x160 && FbvTestBit(tls_11ccc, n2))
-                            tls_12254[tls_11cd4[n1]][blockId] = -1;
+                    for (unsigned long reg = SbvNextEx(op->regSet, &pos); reg != ~0UL;
+                         reg = SbvNextRest(&pos)) {
+                        unsigned root = state->registers[reg].root->number;
+                        if (IsTrackedReg(state->trackedRegs, state->registers[root].root->number))
+                            state->made[state->trackedIndex[root]][number] = ~0u;
                     }
                 }
             }
         }
-        block = block->next;
     }
 }
 
-extern __declspec(thread) unsigned *tls_122d8[33];
+int __fastcall CleanSsaMdIsRedundantLoad(Tuple *, tagBLOCK *, unsigned *);
+int __fastcall CleanSsaMdSubstConst(Tuple *, tagBLOCK *, Tuple *, unsigned *);
+int __fastcall CleanSsaMdSubstMem(Tuple *, tagBLOCK *, Tuple *, unsigned *);
 
-int __fastcall CleanSsaMdIsRedundantLoad(Tuple *, int *);
-int __fastcall CleanSsaMdSubstConst(Tuple *, Tuple *, int *);
-int __fastcall CleanSsaMdSubstMem(Tuple *, Tuple *, int *);
-
-// The CleanSSA optimisation pass: per block, copy the reaching sets into a
-// local table, let the tuple rewrites update it, and write the definitions of
-// every destination operand back into it.
-// @ 0x1013ebb0 open 61% regalloc: frame 0xb4 vs 0xb0 (the original keeps the local set table addressable differently), and the tuple loop and set-copy order differ
+// Rewrite the uses of each block with the definitions that reach them, which
+// start as the table's and follow the block's own instructions.
+// @ 0x1013ebb0 open 80%
 void __fastcall CleanSsaOpt(tagFUNC *func)
 {
-    tagBLOCK *block = *func->blocks;
-    if (!block)
-        return;
-    for (; block; block = block->next) {
-        int local[33];
-        for (unsigned i = 0; i < 33; ++i)
-            local[i] = (int)tls_122d8[i][block->number];
-        for (Tuple *t = block->field_1c->next; t != block->field_20; t = t->next) {
-            if (!(t->flags & TUPLE_IS_INSTR))
+    for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
+        unsigned current[TRACKED_REGS];
+        for (int i = 0; i < TRACKED_REGS; ++i)
+            current[i] = tls_0.atStart[i][block->number];
+        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+            if (!(t->flags & 1))
                 continue;
             switch (t->opcode) {
             case 0x529:
             case 0x52a:
+            case 0x53f:
+            case 0x540:
                 break;
             default:
-                if (!CleanSsaMdIsRedundantLoad(t, local)) {
-                    for (Tuple *src = t->src; src; src = src->next) {
-                        if (src->kind == 7) {
-                            if (CleanSsaMdSubstConst(t, src, local))
-                                break;
-                        } else if (src->kind == 2) {
-                            if (CleanSsaMdSubstMem(t, src, local))
-                                break;
-                        }
+                if (CleanSsaMdIsRedundantLoad(t, block, current))
+                    break;
+                for (Tuple *src = t->src; src; src = src->next) {
+                    if (src->kind == KIND_CONST) {
+                        if (CleanSsaMdSubstConst(t, block, src, current))
+                            break;
+                    } else if (src->kind == KIND_SYM) {
+                        if (CleanSsaMdSubstMem(t, block, src, current))
+                            break;
                     }
                 }
                 break;
             }
-            if ((t->kind == 0x14 && t->opcode != 0x577) || t->opcode == 0x548) {
-                for (unsigned i = 0; i < 33; ++i)
-                    local[i] = -1;
+            if (ClobbersAll(t)) {
+                for (int i = 0; i < TRACKED_REGS; ++i)
+                    current[i] = ~0u;
                 continue;
             }
             for (Tuple *op = t->dst; op; op = op->next) {
-                unsigned char k = op->kind;
-                if (op->kind == 1 && op->reg && op->reg->kind == 1 &&
-                    FbvTestBit(tls_11ccc, op->reg->field_c->number)) {
-                    int n = tls_11cd4[op->reg->field_c->number];
-                    if (((1 << k) & 0x66) &&
-                        !(k == 1 && op->reg && op->reg->kind == k &&
-                          (RegAttrib[op->reg->number] & 4)) &&
-                        op->prev) {
-                        local[n] = (unsigned)op->field_14 >> 2;
-                    } else {
-                        local[n] = -1;
-                    }
-                } else if (k == 0xa) {
+                if (op->kind == KIND_REG && op->reg && op->reg->kind == KIND_REG &&
+                    IsTrackedReg(tls_0.trackedRegs, op->reg->root->number)) {
+                    int index = tls_0.trackedIndex[op->reg->root->number];
+                    if (HasSsaDefNumber(op))
+                        current[index] = op->field_14 >> 2;
+                    else
+                        current[index] = ~0u;
+                } else if (op->kind == KIND_REGSET) {
                     tagSBVNEXTPOS pos;
-                    for (unsigned idx = SbvNextEx((tagBV *)op->field_24, &pos); idx != -1;
-                         idx = SbvNextRest(&pos)) {
-                        unsigned n1 = tls_113f4[idx].field_c->number;
-                        unsigned n2 = tls_113f4[n1].field_c->number;
-                        if (n2 < 0x160 && FbvTestBit(tls_11ccc, n2))
-                            local[tls_11cd4[n1]] = -1;
+                    for (unsigned long reg = SbvNextEx(op->regSet, &pos); reg != ~0UL;
+                         reg = SbvNextRest(&pos)) {
+                        unsigned root = tls_0.registers[reg].root->number;
+                        if (IsTrackedReg(tls_0.trackedRegs, tls_0.registers[root].root->number))
+                            current[tls_0.trackedIndex[root]] = ~0u;
                     }
                 }
             }
@@ -245,102 +339,232 @@ void __fastcall CleanSsaOpt(tagFUNC *func)
     }
 }
 
-// ---- PpSsaStKillDead ----
-
-struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
-
-struct KillTls {
-    char pad_0[0xdc50];
-    unsigned dc50;                  // number of symbols
-    char pad_dc54[0xec1c - 0xdc54];
-    void *field_ec1c;               // pairs array
-    char pad_ec20[0xec48 - 0xec20];
-    unsigned ec48;
-    char pad_ec4c[0x11cc8 - 0xec4c];
-    void *field_11cc8;
-};
-extern __declspec(thread) KillTls kill_tls;
-
-tagBV *BvAllocPbv(unsigned);
-void __fastcall SbvSetBit(tagBV *, unsigned);
-int __fastcall ItfIsOnlyStackSymPas(tagSYM *);
-void __fastcall SbvFreeList(tagBV *);
-void __fastcall SbvCopy(tagBV *, tagBV *);
-void __fastcall SbvOr(tagBV *, tagBV *);
-int __fastcall SbvCmp(tagBV *, tagBV *);
-unsigned char __fastcall SbvTestBit(tagBV *, unsigned long);
-void __fastcall SbvFree(tagBV *);
-void __fastcall SbvFreeNode(void *);
-void __fastcall SbvClrBit(tagBV *, unsigned);
+tagBV *BvAllocPbv(tagMEMPOOL);
+tagSBV *SbvAlloc(tagBV *);
+void SbvFreeNode(tagBV *, tagSBV *);
+void SbvFreeList(tagBV *);
+void SbvFree(tagBV *);
+void SbvSetBit(tagBV *, unsigned long);
+void SbvClrBit(tagBV *, unsigned long);
+unsigned char SbvTestBit(tagBV *, unsigned long);
+void SbvCopy(tagBV *, tagBV *);
+void SbvOr(tagBV *, tagBV *);
+unsigned char SbvCmp(tagBV *, tagBV *);
+int __fastcall ItfIsOnlyStackSymPas(unsigned long);
 int __fastcall ItfPartialInterf(Tuple *, Tuple *);
-tagBV *__fastcall SbvAlloc(unsigned);
 int __fastcall PpSsaIsTrackedIndir(Tuple *);
 int __fastcall PpSsaDeadStoreWriteToSameMemCanUnkill(Tuple *);
 int __fastcall PpSsaIndir1Compatible2(Tuple *, Tuple *);
 void __fastcall PpSsaTupRemove(Tuple *);
 
-// @ 0x100dd320 open 34% partial: the setup, the first block scan and the start of the merge are written; the SbvAlloc merge loops and the indir-compatibility search are missing
+// The small ones of the bit-vector functions, which the original has inline
+// here in one place each.
+static __forceinline tagBV *SbvCreate(tagMEMPOOL pool)
+{
+    tagBV *bv = BvAllocPbv(pool);
+    bv->pool = pool;
+    return bv;
+}
+
+static __forceinline void InlineSbvCopy(tagBV *dst, tagBV *src)
+{
+    tagSBV *s = src->head;
+    tagSBV *p = dst->head;
+    tagSBV *prev = p;
+    while (s) {
+        if (p) {
+            prev = p;
+            p = p->next;
+        } else {
+            tagSBV *node = SbvAlloc(dst);
+            if (prev) {
+                node->next = prev->next;
+                prev->next = node;
+            } else {
+                node->next = dst->head;
+                dst->head = node;
+            }
+            prev = node;
+        }
+        prev->firstBit = s->firstBit;
+        prev->bits = s->bits;
+        s = s->next;
+    }
+    while (p) {
+        tagSBV *next = p->next;
+        SbvFreeNode(dst, p);
+        p = next;
+    }
+}
+
+static __forceinline tagSBV *SbvGetOrAddNode(tagBV *bv, unsigned long bit)
+{
+    unsigned long first = bit & ~63UL;
+    tagSBV **link = &bv->head;
+    tagSBV *node = *link;
+    while (node) {
+        if (node->firstBit >= first) {
+            if (node->firstBit == first)
+                return node;
+            break;
+        }
+        link = &node->next;
+        node = *link;
+    }
+    node = SbvAlloc(bv);
+    node->firstBit = first;
+    node->next = *link;
+    *link = node;
+    return node;
+}
+
+static __forceinline void InlineSbvSetBit(tagBV *bv, unsigned long bit)
+{
+    SbvGetOrAddNode(bv, bit)->bits |= BIT_masks[bit & 63];
+}
+
+static __forceinline void InlineSbvFree(tagBV *bv)
+{
+    if (bv) {
+        SbvFreeList(bv);
+        int pool = bv->pool;
+        bv->nextFree = tls_0.freeVectors[pool];
+        tls_0.freeVectors[pool] = bv;
+    }
+}
+
+static __forceinline int StartOffset(Tuple *t)
+{
+    return (t->baseSym ? t->baseSym->offset : 0) + t->offset;
+}
+
+static __forceinline int Size(Tuple *t) { return (unsigned short)t->type.bits & 0xfff; }
+
+// Whether `a` covers all of the memory that `b` writes.
+static __forceinline bool Covers(Tuple *a, Tuple *b)
+{
+    int startA = StartOffset(a);
+    int startB = StartOffset(b);
+    return startA <= startB && startA + Size(a) >= startB + Size(b);
+}
+
+static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
+{
+    if (a->kind != KIND_INDIR || b->kind != KIND_INDIR)
+        return false;
+    unsigned pasB = b->pas;
+    unsigned pasA = a->pas;
+    if (pasA < tls_0.firstIndirPas || pasB < tls_0.firstIndirPas)
+        return false;
+    return tls_0.indirPas[pasA - tls_0.firstIndirPas].symbol == tls_0.indirPas[pasB - tls_0.firstIndirPas].symbol;
+}
+
+// Remove the stores of the list that nothing reads before the memory is
+// written again: a backward data flow over the blocks, one bit per store.
+// Returns whether it removed any.
+// @ 0x100dd320 open 88%
 int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
 {
-    tagTUPLIST *p = list;
-    if (p) {
-        while (p->next)
-            p = p->next;
+    tagTUPLIST *entry;
+    for (entry = list; entry; entry = entry->next)
+        ;
+
+    tagBV **liveIn = (tagBV **)_alloca(tls_0.blocks * sizeof(tagBV *));
+    tagBV **used = (tagBV **)_alloca(tls_0.blocks * sizeof(tagBV *));
+    tagBV **liveOut = (tagBV **)_alloca(tls_0.blocks * sizeof(tagBV *));
+    for (unsigned n = 0; n < tls_0.blocks; ++n) {
+        liveIn[n] = SbvCreate(MEMPOOL_SSA);
+        used[n] = SbvCreate(MEMPOOL_SSA);
+        liveOut[n] = SbvCreate(MEMPOOL_SSA);
     }
-    KillTls *tls = &kill_tls;
-    unsigned n = tls->dc50;
-    unsigned *arr0 = (unsigned *)alloca(n * 4);
-    unsigned *arr1 = (unsigned *)alloca(n * 4);
-    unsigned *arr2 = (unsigned *)alloca(n * 4);
-    for (unsigned i = 0; i < tls->dc50; ++i) {
-        tagBV *bv = BvAllocPbv(8);
-        bv->field_4 = 8;
-        arr0[i] = (unsigned)bv;
-        bv = BvAllocPbv(8);
-        bv->field_4 = 8;
-        arr1[i] = (unsigned)bv;
-        bv = BvAllocPbv(8);
-        bv->field_4 = 8;
-        arr2[i] = (unsigned)bv;
-    }
-    tagBV *bv1 = BvAllocPbv(8);
-    bv1->field_4 = 8;
-    tagBV *bv2 = BvAllocPbv(8);
-    bv2->field_4 = 8;
-    unsigned k = 0;
-    for (p = list; p; p = p->next, ++k) {
-        Tuple *t = p->tuple;
-        tagSYM *reg = t->dst->reg;
-        if (!ItfIsOnlyStackSymPas(reg))
-            SbvSetBit(bv2, k);
-    }
-    for (tagBLOCK *block = func->blocks[0]; block; block = block->nextBlock) {
-        SbvFreeList(bv1);
-        Tuple *t = block->field_20->prev;
-        for (; t != block->field_1c; t = t->prev) {
-            if (!(t->flags & TUPLE_IS_INSTR))
+    tagBV *live = SbvCreate(MEMPOOL_SSA);
+    tagBV *atExit = SbvCreate(MEMPOOL_SSA);
+
+    // What is visible outside the function is live where it ends.
+    unsigned bit = 0;
+    for (entry = list; entry; entry = entry->next, ++bit)
+        if (!ItfIsOnlyStackSymPas(entry->tuple->dst->pas))
+            SbvSetBit(atExit, bit);
+
+    for (tagBLOCK *block = func->blocks->last; block; block = block->prev) {
+        SbvFreeList(live);
+        for (Tuple *t = block->last->prev; t != block->first; t = t->prev) {
+            if (!(t->flags & 1))
                 continue;
             for (Tuple *op = t->dst; op; op = op->next) {
-                if (op->kind == 6 && PpSsaIsTrackedIndir(op) &&
-                    PpSsaDeadStoreWriteToSameMemCanUnkill(op))
-                    break;
+                if (op->kind == KIND_INDIR && PpSsaIsTrackedIndir(op) &&
+                    PpSsaDeadStoreWriteToSameMemCanUnkill(op)) {
+                    unsigned i = 0;
+                    for (tagTUPLIST *e = list; e; e = e->next, ++i) {
+                        Tuple *store = e->tuple->dst;
+                        if (PpSsaIndir1Compatible2(op, store) && Covers(op, store))
+                            SbvClrBit(live, i);
+                    }
+                }
             }
             for (Tuple *op = t->src; op; op = op->next) {
-                if (op->kind == 6 || op->kind == 2 || op->kind == 0xb)
-                    break;
+                if (op->kind == KIND_INDIR || op->kind == KIND_SYM || op->kind == KIND_PAS) {
+                    unsigned i = 0;
+                    for (tagTUPLIST *e = list; e; e = e->next, ++i) {
+                        Tuple *store = e->tuple->dst;
+                        if (ItfPartialInterf(op, store) || SameIndirSymbol(op, store))
+                            InlineSbvSetBit(live, i);
+                    }
+                }
             }
         }
-        SbvCopy((tagBV *)arr1[block->number], bv1);
+        SbvCopy(used[block->number], live);
     }
-    for (tagBLOCK *block = func->blocks[0]; block; block = block->nextBlock) {
-        for (tagTUPLIST *q = list; q; q = q->next) {
-            tagBV *set = (tagBV *)arr0[((Tuple *)q->tuple)->block->number];
-            SbvCopy(bv1, set);
-            tagBV *other = (tagBV *)arr2[block->number];
-            SbvOr(other, bv1);
-            if (!SbvCmp(other, bv1))
-                SbvTestBit(other, 0);
+
+    int changed;
+    do {
+        changed = 0;
+        for (tagBLOCK *block = func->blocks->last; block; block = block->prev) {
+            BlockEdge *edge = block->succs;
+            if (edge) {
+                int first = 1;
+                for (; edge; edge = edge->next) {
+                    tagBV *in = liveIn[edge->block->number];
+                    if (first) {
+                        SbvCopy(live, in);
+                        first = 0;
+                    } else {
+                        SbvOr(live, in);
+                    }
+                }
+            } else {
+                SbvCopy(live, atExit);
+            }
+            InlineSbvCopy(liveOut[block->number], live);
+            SbvOr(live, used[block->number]);
+            if (!SbvCmp(live, liveIn[block->number])) {
+                SbvCopy(liveIn[block->number], live);
+                changed = 1;
+            }
         }
+    } while (changed);
+
+    int removed = 0;
+    bit = 0;
+    while (list) {
+        Tuple *t = list->tuple;
+        if (!SbvTestBit(liveOut[t->block->number], bit)) {
+            PpSsaTupRemove(t);
+            removed = 1;
+        }
+        tagTUPLIST *next = list->next;
+        list->next = tls_0.freeTuples;
+        tls_0.freeTuples = list;
+        list = next;
+        ++bit;
     }
-    return 0;
+
+    for (unsigned n = 0; n < tls_0.blocks; ++n) {
+        InlineSbvFree(liveIn[n]);
+        InlineSbvFree(used[n]);
+        InlineSbvFree(liveOut[n]);
+    }
+    SbvFree(live);
+    SbvFree(atExit);
+    return removed;
 }
