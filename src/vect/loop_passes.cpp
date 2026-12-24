@@ -3,13 +3,7 @@
 
 struct tagFUNC;
 
-// An instruction's flag at +0x24, where an operand has its symbol.
-struct LeafBytes {
-    char field_0[0x24];
-    unsigned char size;
-};
-
-READ_THEN_CHECK(SizeOf, size)
+READ_THEN_CHECK(SizeOf, size)     // an instruction has a flag there
 
 typedef Tuple *(__fastcall *LoopCallback)(tagFUNC *, Tuple *);
 
@@ -96,6 +90,13 @@ Tuple *__fastcall sub_10163b40(tagFUNC *func, Tuple *loop)
     return InfoOf(loop)->sibling;
 }
 
+// The mask as a parameter, unlike IsKindIn's local: it then has no stack slot.
+static __forceinline bool IsAny(int mask)
+{
+    __assume(mask < 8);
+    return mask != 0;
+}
+
 // Removes the copies into symbols with one definition, whose use then takes over.
 // @ 0x10163a80 open
 Tuple *__fastcall sub_10163a80(tagFUNC *, Tuple *loop)
@@ -108,13 +109,13 @@ Tuple *__fastcall sub_10163a80(tagFUNC *, Tuple *loop)
         Tuple *next;
         for (Tuple *t = block->start->next, *stop = block->end; t != stop; t = next) {
             next = t->next;
-            if (t->flags & TUPLE_IS_INSTR && SizeOf((LeafBytes *)t)) {
+            if (t->flags & TUPLE_IS_INSTR && SizeOf(t)) {
                 Tuple *dst = t->dst;
-                if (IsSymbolLeaf(dst) && dst->sym->def) {
+                if (IsAny((1 << KindOf(dst)) & 6) && dst->sym->def) {
                     Tuple *leaf;
                     Tuple *use = Tuple::FindUse(t, &leaf);
                     if (use) {
-                        ((LeafBytes *)use)->size = 1;
+                        use->size = 1;
                         Tuple::RemoveEx(t);
                     }
                 }

@@ -17,7 +17,7 @@ extern __declspec(thread) ThreadState tls_30;
 extern TupleType g_103f38a4;
 
 // The wider of two types; `b` may be unset.
-// @ 0x10162250 open
+// @ 0x10162250 forced 0,2,4,1,3; order 1 6 < 5
 __declspec(noinline) TupleType __fastcall sub_10162250(TupleType a, TupleType b)
 {
     TupleType result = b;
@@ -54,7 +54,7 @@ static __forceinline bool Reject(Tuple *loop, int why)
     return false;
 }
 
-// @ 0x10161ab0 open
+// @ 0x10161ab0 forced 0,1,2,3,4,5,6,7,22,23,24,26,27,29,30,31,35,36,37,38,43,8,12,13,14,15,16,17,18,21,9,11,25,10,32,19,20,40,41,42,34,33,39/28; frame align pad; cse L5#2 off
 bool __fastcall sub_10161ab0(Tuple *loop)
 {
     TupleType type = g_103f38b8;
@@ -93,11 +93,11 @@ bool __fastcall sub_10161ab0(Tuple *loop)
             if (type.bits == g_103f38b8.bits)
                 type.bits = blockType.bits;
             else if ((blockType.bits ^ type.bits) & 0xfff)
-                return Reject(loop, 0x51);
+                return Reject(loop, 0x4f);
         }
     }
     InfoOf(loop)->type.bits = type.bits;
     if (type.bits == g_103f38b8.bits || type.bits == g_103f38a4.bits)
-        return Reject(loop, 0x4f);
+        return Reject(loop, 0x51);
     return true;
 }

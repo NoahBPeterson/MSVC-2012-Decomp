@@ -24,7 +24,7 @@ static __forceinline tagOPTIONS *CurrentFunction()
 }
 
 // Narrows the integer conversions of a loop and turns its comparisons into minimum and maximum.
-// @ 0x10161c80 open
+// @ 0x10161c80 forced 0,1,4,5,6,11,12,14,15,16,17,19,20,2,3,21,13,18/7,8,9,10; conv ?VECT_DemoteIntConvert@@YIPAVTuple@@PAV1@H@Z dead=1; cse L12#5 off
 void __fastcall sub_10161c80(Tuple *loop, int width, ISA_AVAILABILITY &isa)
 {
     LoopInfo *info = InfoOf(loop);
@@ -50,7 +50,7 @@ void __fastcall sub_10161c80(Tuple *loop, int width, ISA_AVAILABILITY &isa)
 }
 
 // Copies that feed one use of the same type: the use takes the copy's source.
-// @ 0x10161d50 open
+// @ 0x10161d50 forced 0,1,4,5,6,16,17,18,19,21,22,2,3,7,8,9,12,13,14,15,23,10,11,20; frame align pad; reg leaf eax
 void __fastcall sub_10161d50(tagFUNC *, Tuple *loop)
 {
     LoopInfo *info = InfoOf(loop);
