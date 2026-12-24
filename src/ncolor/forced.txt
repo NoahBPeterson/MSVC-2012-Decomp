@@ -134,6 +134,7 @@ ncolor/compare.cpp  ?NColColPriorityCompare@@YAHPBX0@Z  1018e350  0,2,1
 ncolor/physregavail.cpp  ?NColDetermineCovered@@YIHPAUtagNCOLTUPRGN@@0PAUtagNCOLLIFETIME@@PAUtagSYM@@@Z  1018f620  0,27,28,30,31,1,2,3,4,5,25,7,8,9,10,11,12,13,15,16,23,26,6,17,18,19,20,21,22,14,29,24; frame align pad
 ncolor/deepest.cpp  ?NColFindDeepestRange@@YIPAUtagLOOP@@H@Z  10190d10  0,1,2,5,6,7,3,4
 ncolor/position_ranges.cpp  ?NColRangesCover@@YIHIIHPAUtagNCOLREGION@@@Z  10190d90  0,1,2,3,23,24,4,5,6,16,17,18,19,20,21,22,7,11,12,8,9,10,13,14,15; reg end edi; reg i edx; reg last#1 edi; speed off
+ncolor/bounds.cpp  ?NColEstablishBounds@@YIHPAUtagNCOLREGION@@HIIPAI1@Z  10190e50  0,1,2,3,4,6,7,8,32,33,35,36,37,5,9,10,15,11,16,17,25,18,24,19,26,30,31,12,13,14,27,28,29,20,22,23,21,34; reg _start$1 edx; spill _savedHi$1; spill _i$1; reg t459 edi; reg t457 ecx; reg _savedLo$1#2 edx; slot _interval$1$2706 -12; slot _count$1$2707 -8; order 0 19 < 9; order 0 17 < 11
 ncolor/endpoint.cpp  ?NColCanUsePhysregAtEndPoint@@YIHIPAUtagSYM@@PAUtagNCOLLIFETIME@@@Z  101925c0  0,1,2,4,5,3
 ncolor/handlefolds.cpp  ?NColHandleFolds@@YIXPAUtagNCOLLIFETIME@@@Z  10199090  0,34,1,2,3,4,20,21,22,24,25,26,27,32,33,35,23,5,6,7,9,11,12,14,15,16,17,19,28,30,31,8,13,18,29/10; shrinkwrap off; slot _last$ -12; slot _position$ -8; slot _t$ -8
 ncolor/ncolgetarcinsertpoint.cpp  ?NColGetArcInsertPoint@@YIPAVTuple@@PAUtagNCOLLOAD@@PAUtagFUNC@@PAPAUtagBLOCK@@PAUtagSYM@@@Z  1019db00  0,1,2,3,17,18,4,5,7,8,15,16,9,10,14,11,12,13/6; reg t254 ecx

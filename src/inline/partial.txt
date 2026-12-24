@@ -1,5 +1,4 @@
 # bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
 10083ba0  -  85% partial: cold profile paths and comparison costs need verification
-100a38c0  -  73% partial: the operand-cleanup and type-fixup paths are reconstructed approximately; the frame (and esp,-8 vs sub esp,0x30) and register allocation differ
 1010b440  -  75% partial: the graph build, the hash lookup and the candidate loop are there; the weighted-size path (ApproxMulDiv on the candidate offsets) and the final size accounting are guessed from the listing.
 1010b9a0  -  37% partial: only the candidate/call setup, the InDPStubProcessing gate, ShouldInlineCallTuple/GetCandidateInsertionPoint/GetInlinee/ShouldInlineInlinee/InlineInlinee chain and the line-number release are sketched; most block conditions and the cold printf/log path are not

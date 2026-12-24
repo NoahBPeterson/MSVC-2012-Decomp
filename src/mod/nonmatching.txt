@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100f4470  open  78% frame: the original aligns the frame (and esp,-8; push ecx) - an LTCG-owned choice - and
-100fdad0  open  75%
+100fdad0  open  76% schedule: 1202 bytes for 1200, all statements in place; left are six xors of a flag word with its option, where one side loads the option first and the other copies the flag word first. Tried: swap 0 to 175, spill, prio, cse and copyprop forced, speed off, guessed counts, the options as one struct, mod[0].x for mod->x
 10116170  open  82% regalloc: byte-exact but for the constant 1, which the original keeps in ecx for the tests of a function symbol and loads again for the other path. With counts and frame align on, reg of the kind (ebx, edi), the last edx dropped (conv dead=1) and the layout forced, only its 5 uses differ; no prio, reg or unspill line for k1 gives the ecx range
 10117a00  open  1%
 10118420  open  82% frame: needs the 4-byte alignment padding and the entry saves; the original profile puts the lock owner check and the resolved-key release in the cold area
@@ -11,6 +10,5 @@
 10136540  open  88% frame: ebx is saved late (shrink-wrapped) where the original saves it in the prologue; the pogo flag's block order differs too
 101815b0  open  79% layout: the original profile moves both EquivType failure arms to the cold area; the linked build also drops the dead arguments of MakeTmpQuestion and MakeReturn, which this build passes
 1018e7b0  open  82% regalloc: ebx holds the lookup result instead of the resolved mask; sign test replaces test ebx, edx
-10194800  open  72% layout: the PchList and PdbList record loops are merged in the original (shared body, kind differs) and its block order is profiled; register roles differ
 101b1580  open  80%
 101d73f0  open  other: the switch over TypeInfo uses a jump table whose cases and the text of the ~30 format strings in read-only data are needed; the outline below is the part that is known from the disassembly.
