@@ -3,6 +3,9 @@
 // of the table of clauses, returns inside a clause become jumps to a common return, and what cannot be reached goes.
 #include <malloc.h>
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 class Tuple;
 struct tagBLOCK;
 struct tagEXCEPTINFO;
@@ -210,7 +213,7 @@ struct ThreadState {
     ClauseNode *clauses;                // 0x129a4
     ClauseNode *freeClauses;            // 0x129a8
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;      // the thread's block
 
 extern TupleType g_103f99c4;
 extern TupleType g_103fa10c;
@@ -265,6 +268,17 @@ __declspec(noinline) void Tuple::Unlink(Tuple *t)
     t->prev = 0;
     t->next = 0;
 }
+
+static __forceinline unsigned BranchMask(Tuple *t)
+{
+    unsigned mask = (1u << t->kind) & 0xa0000;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline unsigned char MarkOf(Tuple *label) { return label->visited; }
+static __forceinline unsigned char SecondMarkOf(Tuple *label) { return label->visitedAgain; }
 
 static __forceinline CompilerState &State() { return tls_0.state; }
 
@@ -323,8 +337,18 @@ static __forceinline Tuple *BeforeMarker(tagFUNC *func, Tuple *t)
 
 static __forceinline int IsJump(unsigned opcode)
 {
-    return opcode != 0x54d && (opcode <= 0x5bb || opcode >= 0x71d || opcode == 0x627 || opcode == 0x63f
-                               || opcode == 0x6ae || opcode == 0x6af);
+    if (opcode == 0x54d)
+        return 0;
+    if (opcode <= 0x5bb)
+        return 1;
+    switch (opcode) {
+    case 0x627:
+    case 0x63f:
+    case 0x6ae:
+    case 0x6af:
+        return 1;
+    }
+    return opcode >= 0x71d;
 }
 
 static __forceinline int IsPlainJump(Tuple *t)
@@ -332,7 +356,9 @@ static __forceinline int IsPlainJump(Tuple *t)
     return t->kind == KIND_BRANCH && !t->info && IsJump(t->opcode);
 }
 
-// @ 0x10181b60 open 90%
+// @ 0x10181b60 open 92% regalloc: every call of the original is here; what differs is what the profile decides: the order in
+// which the switches test their opcodes and their hot cases, the blocks moved away, and registers (more values stay on
+// the stack in the original). Forcing speed off with guessed counts did not give the original's switches
 void __fastcall WvmFinLowerExcept(tagFUNC *func)
 {
     if ((func->flags & 0xa00000) && !(State().module->flags & 4))
@@ -383,6 +409,8 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
                 prev->info->handler->end = label;
                 break;
             case 0x587:
+                prev->info->finallyInfo->end = label;
+                break;
             default:
                 prev->info->finallyInfo->end = label;
                 break;
@@ -437,7 +465,8 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             for (Tuple *p = TargetOf(branch)->next; p; p = p->next) {
                 if (p->opcode == 0x57f || p->opcode == 0x589 || p->opcode == 0x56e || p->opcode == 0x572)
                     break;
-                if (((1 << p->kind) & 0xa0000) && p->opcode != 0x54d)
+                _ReadWriteBarrier();        // the opcode is read again below
+                if (BranchMask(p) && p->opcode != 0x54d)
                     p = TargetOf(p);
             }
             SetLine(func, branch);
@@ -492,8 +521,10 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             entry->end = label;
             Tuple::MakeBranch(0x6ae, 0, label, 0, 0, Tuple::InsertBefore, t);
             Tuple *copy = Tuple::CopyUniqueList(t->info->filter->func->graph->first->first, 0);
-            if (t->info->filter->func->field_c8 > func->field_c8)
+            if (t->info->filter->func->field_c8 > func->field_c8) {
+                _ReadWriteBarrier();        // the count is read again
                 func->field_c8 = t->info->filter->func->field_c8;
+            }
             Tuple *list = Strip(copy);
             entry->handler = list;
             DropLast(list);
@@ -614,7 +645,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
         } else if (t->opcode == 0x6ae) {
             // Does it end in a loop of jumps?
             Tuple *label = TargetOf(t);
-            while (!label->visited) {
+            while (!MarkOf(label)) {
                 target = Tuple::FindNextInstr(label);
                 if (!target)
                     break;
@@ -626,7 +657,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             }
             int cycle = target && IsPlainJump(target);
             label = TargetOf(t);
-            while (!label->visitedAgain) {
+            while (!SecondMarkOf(label)) {
                 target = Tuple::FindNextInstr(label);
                 if (!target)
                     break;
