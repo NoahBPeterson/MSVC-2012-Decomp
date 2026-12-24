@@ -128,7 +128,7 @@ static __forceinline int ReadWarningsByLevel(tagILMAP *map, warning_struct *out)
     int count = 1;
     short level;
     while ((level = cread(map)) != 15) {
-        unsigned long number = ReadKey(map);
+        long number = (unsigned short)ReadKey(map);
         long distance = 0;
         do {
             number += distance;
@@ -155,7 +155,7 @@ static __forceinline SsrFile *FindFile(unsigned long key)
     return file;
 }
 
-// @ 0x101278c0 open 92% other: the source is whole; the original compares the operand with l before the switch (a profiled switch) and orders the blocks by its profile
+// @ 0x101278c0 open 94% regalloc: the source is whole; with frame align pad the frame agrees, but the original keeps map in esi and node in ebx and reloads both after the long cases, where ours has them the other way round; one block order for size and speed by the profile
 void read_pragma_info(tagILMAP *map, tagNODE *node)
 {
     warning_struct warnings[WARNINGS];
@@ -163,60 +163,56 @@ void read_pragma_info(tagILMAP *map, tagNODE *node)
     if (!operand)
         return;
     for (; *operand; operand++) {
-        switch (*operand) {
-        case 'l':
-            if (LinenumbersAre32bit.value)
-                node->number = ReadLong(map);
-            else
-                node->number = (unsigned short)shread(map);
-            break;
+        int kind = *operand;
+        // The original compares with 'l' first and has it in the jump table too: its profile found it most often.
+        if (kind != 'l') switch (kind) {
         case 0x14:
             node->number = ReadLong(map);
-            break;
+            continue;
         case 0x1f:
             node->number = loread(map);
-            break;
+            continue;
         case 0x15:
             node->number = ReadShort(map);
-            break;
+            continue;
         case 0x1d:
             if (!DeferredDiagnosticPragma.value)
                 assert(g_10018810, 0x9c);
             node->number = shread(map);
-            break;
+            continue;
         case 0xe:
             node->shortNumber = shread(map);
-            break;
+            continue;
         case 0xb: {
-            char kind = cread(map);
-            read_comment(map, kind);
-            break;
+            char comment = cread(map);
+            read_comment(map, comment);
+            continue;
         }
         case 0xc: {
             int length = lsread(map, tls_0.string, 0x1000);
             node->string = getmem(0, length + 1);
             tls_0.string[length] = 0;
             memcpy(node->string, tls_0.string, length + 1);
-            break;
+            continue;
         }
         case 's': {
             SsrFile *file = FindFile(ReadKey(map));
             node->data = file;
             tls_0.fileName = file->name;
             node->op = 0x56;
-            break;
+            continue;
         }
         case 0x17: {
             int size = ReadWarningInfo(map, warnings, 0) * sizeof(warning_struct);
             node->data = getmem(0, size);
             memcpy(node->data, warnings, size);
-            break;
+            continue;
         }
         case 0x1e: {
             int size = ReadWarningsByLevel(map, warnings) * sizeof(warning_struct);
             node->data = getmem(0, size);
             memcpy(node->data, warnings, size);
-            break;
+            continue;
         }
         case 0x1a: {
             node->count = shread(map);
@@ -229,14 +225,20 @@ void read_pragma_info(tagILMAP *map, tagNODE *node)
                 list->keys[i] = keyread(map);
                 list->levels[i] = shread(map);
             }
-            break;
+            continue;
         }
         case 0xd:
             assert(g_10018810, 0x56);
         case 0x16:
             assert(g_10018810, 0x6a);
+        case 'l':
+            break;
         default:
             assert(g_10018810, 0xa2);
         }
+        if (LinenumbersAre32bit.value)
+            node->number = ReadLong(map);
+        else
+            node->number = (unsigned short)shread(map);
     }
 }
