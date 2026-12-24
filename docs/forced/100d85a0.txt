@@ -1,0 +1,13 @@
+# HshInsertKill (0x100d85a0, src/hash/kill_t096.cpp), for its marker's `lines`: the counts of the helpers it has in line.
+# They come from the branch counts measured in the original (c2scope tools/c2count.py), scaled so that they add up.
+# Two are set by hand: in Or<Called>, @18 and @30 (the ways to the two calls of SbvAlloc) never ran while measuring, but
+# their blocks do not stand in the cold piece, so they have a small weight (1000).
+counts ?NextBit@@YIKPAUtagSBVNEXTPOS@@@Z entry=142420551 fill @1=128408761 @2=14011789 @5=14011789 @6=0 @9=6248792 @10=7762997 @13=65823251 @14=68834303 @17=0 @18=134657554
+counts ??$Copy@UCalled@@@@YIXPAUtagBV@@0@Z entry=25817092 fill @1=25817092 @2=2479 @5=2479 @6=0 @13=25817092 @14=0
+counts ??$Or@UCalled@@@@YIXPAUtagBV@@0@Z entry=142420551 fill @1=116603459 @2=25817092 @9=294259807 @10=50907189 @13=269634066 @14=24625741 @17=269633066 @18=1000 @25=228563537 @26=65696270 @29=65695270 @30=1000
+counts ??$Or@UInLine@@@@YIXPAUtagBV@@0@Z entry=45076883 fill @1=26167395 @2=18909487 @9=48315155 @10=13436215 @13=38696859 @14=9618295 @17=37976594 @18=720265 @25=35583974 @26=12731180 @29=12731180 @30=186486
+counts ??$Copy@UInLine@@@@YIXPAUtagBV@@0@Z entry=18909487 fill @1=18909487 @2=15836450 @5=15836450 @6=0 @13=18909487 @14=0
+counts ?AddNode@@YIPAUtagSBV@@PAUtagBV@@PAU1@@Z entry=15836450 fill @5=5938690 @6=9897759
+counts ?AllocateNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=23653285 fill @5=1122813 @6=22530472 @21=1122813 @22=8982506
+counts ?GetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=6910083 fill @1=6910083 @2=0 @5=0 @6=0 @9=0 @10=0
+counts ?FreeList@@YIXPAUtagBV@@@Z entry=7762997 fill @1=1870529 @2=5892467 @9=500307 @10=5392160 @21=0 @22=16572477 @25=10680009 @26=5892467
