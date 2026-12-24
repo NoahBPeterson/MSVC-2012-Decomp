@@ -30,3 +30,10 @@ globopt/library_containers.cpp  ??$insert@U?$pair@IPAUtagBV@@@std@@@?$_Tree@V?$_
 globopt/compare.cpp  ?GoptFindNextCompareInstr@@YIPAVTuple@@PAPAUtagBLOCK@@PAPAV1@_J@Z  101c32a0  ltcg
 globopt/copyprop.cpp  ?GoptWvmCanCopyProp@@YIEPAVTuple@@0@Z  101c35f0
 globopt/goptwvmcancopypropinto.cpp  ?GoptWvmCanCopyPropInto@@YIEPAVTuple@@0@Z  101c3640
+globopt/initializers.cpp  sub_10256e20  10256e20
+globopt/initializers.cpp  sub_10256e30  10256e30
+globopt/initializers.cpp  sub_10256e40  10256e40
+globopt/initializers.cpp  sub_10256e50  10256e50
+globopt/initializers.cpp  sub_10256e60  10256e60
+globopt/initializers.cpp  sub_10256e70  10256e70
+globopt/initializers.cpp  sub_10256e80  10256e80

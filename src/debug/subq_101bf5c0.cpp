@@ -1,4 +1,4 @@
-// @ 0x101bf5c0 open 92% regalloc: the dead _Wrap_int stack argument is filled with [ebp+8] while the original pushes the leftover ecx
+// @ 0x101bf5c0 forced conv ??$_Fn@V?$UTCPoolAllocator@$0DA@U?$_Tree_node@U?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@PAX@std@@@@U?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@U?$pair@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@3@@_Alloc_construct@std@@SIXU_Wrap_int@1@AAV?$UTCPoolAllocator@$0DA@U?$_Tree_node@U?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@PAX@std@@@@PAU?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@1@$$QAU?$pair@PAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@1@@Z dead=0
 // _Tree_buy::_Buynode(pair<_iobuf *, WStream>&&) from debug.obj: allocate a map
 // node and construct the mapped stream in it.
 // Hand-declared std pieces: the original calls the _Wrap_int overload of

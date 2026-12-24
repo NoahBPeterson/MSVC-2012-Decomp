@@ -1,5 +1,4 @@
-// build: ltcg
-// @ 0x1018cc20 open 97% schedule: loop test duplicated after --_Where and the splice temporaries use other registers; the block structure differs too much for layout forcing
+// @ 0x1018cc20 forced 0,1,8,2,4,5,6,7/9,3,10; speed off; conv ??R?$_Uhash_compare@PBDVByteStringHash@Stl@@UByteStringEqualTo@2@@std@@QBE_NABQBD0@Z dead=0; counts entry=1000 bi@25.0=0:0:0 fill
 // dbg.obj: _Hash::_Insert of the string-offset map (std::unordered_map<const char *, unsigned, ...>).
 // The std classes are declared here by hand; what is a call in the original has no inline body.
 namespace Stl {
@@ -14,12 +13,12 @@ namespace std {
 template <class K, class V> struct pair {
     K first;
     V second;
-    pair(const K &k, const V &v) : first(k), second(v) {}
+    __forceinline pair(const K &k, const V &v) : first(k), second(v) {}
 };
 
 template <class T> class _Vector {
 public:
-    T &operator[](unsigned _Pos) { return _Myfirst[_Pos]; }
+    __forceinline T &operator[](unsigned _Pos) { return _Myfirst[_Pos]; }
     T *_Myfirst, *_Mylast, *_Myend;
 };
 
@@ -44,9 +43,9 @@ public:
     typedef typename _Mylist::_Nodeptr _Nodeptr;
     typedef typename _Mylist::value_type value_type;
     _List_unchecked_const_iterator() {}
-    _List_unchecked_const_iterator(_Nodeptr _Pnode) { this->_Ptr = _Pnode; }
-    _Nodeptr _Mynode() const { return static_cast<_Nodeptr>(this->_Ptr); }
-    value_type &operator*() const { return _Mynode()->_Myval; }
+    __forceinline _List_unchecked_const_iterator(_Nodeptr _Pnode) { this->_Ptr = _Pnode; }
+    __forceinline _Nodeptr _Mynode() const { return static_cast<_Nodeptr>(this->_Ptr); }
+    __forceinline value_type &operator*() const { return _Mynode()->_Myval; }
 };
 
 template <class _Mylist> class _List_unchecked_iterator : public _List_unchecked_const_iterator<_Mylist> {
@@ -54,10 +53,10 @@ public:
     typedef _List_unchecked_iterator<_Mylist> _Myiter;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
     _List_unchecked_iterator() {}
-    _List_unchecked_iterator(_Nodeptr _Pnode)
+    __forceinline _List_unchecked_iterator(_Nodeptr _Pnode)
         : _List_unchecked_const_iterator<_Mylist>(_Pnode) {}
-    _Myiter &operator++() { this->_Ptr = static_cast<_Nodeptr>(this->_Ptr)->_Next; return *this; }
-    _Myiter &operator--() { this->_Ptr = static_cast<_Nodeptr>(this->_Ptr)->_Prev; return *this; }
+    __forceinline _Myiter &operator++() { this->_Ptr = static_cast<_Nodeptr>(this->_Ptr)->_Next; return *this; }
+    __forceinline _Myiter &operator--() { this->_Ptr = static_cast<_Nodeptr>(this->_Ptr)->_Prev; return *this; }
 };
 
 template <class Val> class _List_val : public Val {
@@ -77,14 +76,22 @@ public:
     typedef _List_unchecked_const_iterator<_Mylist> _Mybase;
     typedef typename _Mylist::_Nodeptr _Nodeptr;
     _List_iterator() {}
-    _List_iterator(_Nodeptr _Pnode) : _Mybase(_Pnode) {}
+    __forceinline _List_iterator(_Nodeptr _Pnode) : _Mybase(_Pnode) {}
+};
+
+template <class _Mylist> class _List_const_iterator
+    : public _List_unchecked_const_iterator<_Mylist> {
+public:
+    typedef typename _Mylist::_Nodeptr _Nodeptr;
+    __forceinline _List_const_iterator(_Nodeptr _Pnode) : _List_unchecked_const_iterator<_Mylist>(_Pnode) {}
 };
 
 template <class T, class A> class list {
 public:
     typedef _List_val<_List_simple_types<T> > _Mylist;
     typedef _List_iterator<_Mylist> iterator;
-    __declspec(noinline) iterator erase(iterator _Where);
+    typedef _List_const_iterator<_Mylist> const_iterator;
+    iterator erase(const_iterator _Where);
     unsigned _Mysize;
 };
 
@@ -115,17 +122,17 @@ public:
     typedef pair<iterator, bool> _Pairib;
 
 protected:
-    template <class _Pair> static const key_type &_Kfn(const _Pair &_Val) { return _Val.first; }
+    template <class _Pair> static __forceinline const key_type &_Kfn(const _Pair &_Val) { return _Val.first; }
 
     unsigned _Hashval(const key_type &_Keyval) const;
     _Unchecked_iterator _End(size_type _Bucket);
     void _Insert_bucket(_Unchecked_iterator _Plist, _Unchecked_iterator _Where, size_type _Bucket);
     void _Check_size();
 
-    _Unchecked_iterator &_Vec_lo(size_type _Bucket) { return _Vec[2 * _Bucket]; }
-    _Unchecked_iterator &_Vec_hi(size_type _Bucket) { return _Vec[2 * _Bucket + 1]; }
-    _Unchecked_iterator _Unchecked_end() { return _Unchecked_iterator(_Myhead); }
-    _Unchecked_iterator _Begin(size_type _Bucket) { return _Vec_lo(_Bucket); }
+    __forceinline _Unchecked_iterator &_Vec_lo(size_type _Bucket) { return _Vec[2 * _Bucket]; }
+    __forceinline _Unchecked_iterator &_Vec_hi(size_type _Bucket) { return _Vec[2 * _Bucket + 1]; }
+    __forceinline _Unchecked_iterator _Unchecked_end() { return _Unchecked_iterator(_Myhead); }
+    __forceinline _Unchecked_iterator _Begin(size_type _Bucket) { return _Vec_lo(_Bucket); }
 
     __forceinline void _Unchecked_splice(_Unchecked_iterator _Where, _Unchecked_iterator _First,
         _Unchecked_iterator _Last)
@@ -140,12 +147,12 @@ protected:
         _First._Mynode()->_Prev = _Pnode;
     }
 
-    iterator _Make_iter(_Unchecked_iterator _Where) { return iterator(_Where._Mynode()); }
+    __forceinline iterator _Make_iter(_Unchecked_iterator _Where) { return iterator(_Where._Mynode()); }
 
-    void _Destroy_if_not_nil(_Unchecked_iterator _Pnode)
+    __forceinline void _Destroy_if_not_nil(_Unchecked_iterator _Pnode)
     {
         reinterpret_cast<list<Tuple *, UTCPoolAllocator<8, Tuple *> > &>(*this).erase(
-            list<Tuple *, UTCPoolAllocator<8, Tuple *> >::iterator(
+            list<Tuple *, UTCPoolAllocator<8, Tuple *> >::const_iterator(
                 reinterpret_cast<list<Tuple *, UTCPoolAllocator<8, Tuple *> >::_Mylist::_Nodeptr>(
                     _Pnode._Mynode())));
     }
@@ -207,15 +214,6 @@ typedef std::_Umap_traits<const char *, unsigned, std::_Uhash_compare<const char
                           UTCPoolAllocator<4, std::pair<const char *, unsigned> >, false> StringOffsetTraits;
 
 typedef std::_Hash<StringOffsetTraits> StringOffsetHash;
-
-template <class T, class A>
-__declspec(noinline) typename std::list<T, A>::iterator std::list<T, A>::erase(iterator _Where)
-{
-    _Where._Mynode()->_Prev->_Next = _Where._Mynode()->_Next;
-    _Where._Mynode()->_Next->_Prev = _Where._Mynode()->_Prev;
-    --_Mysize;
-    return (iterator(_Where._Mynode()->_Next));
-}
 
 extern void CheckSizeSideEffect(unsigned);
 

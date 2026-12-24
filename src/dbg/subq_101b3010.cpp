@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x101b3010 open 100% layout: profile block merging/order and `this` kept in edi where the original reuses it for _Myhead
+// @ 0x101b3010 forced 0,2,3,1
 // std::_Tree<std::_Tmap_traits<_GUID, tagMOD *, IdScopeManager::LessGuid,
 //     UTCPoolAllocator<4, std::pair<_GUID, tagMOD *> >, false> >::find from dbg.obj.
 // The original link folded the tree iterator's operator== with
@@ -7,6 +7,7 @@
 // from that declaration and the comparison carries the folded name.
 #include <utility>
 #include <string.h>
+#pragma intrinsic(memcmp)
 #include "pool.h"
 
 struct tagMOD;

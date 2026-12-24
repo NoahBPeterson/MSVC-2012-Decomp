@@ -6,3 +6,10 @@ ncolormd/mdtransform.cpp  ?NColMdTransformEnterload@@YIXPAVTuple@@@Z  1008fb00
 ncolormd/initialize.cpp  ?NColMdInitialize@@YIXXZ  100fc340
 ncolormd/insert.cpp  ?NColMdInsertPhysregStore@@YIXPAVTuple@@PAUtagSYM@@1@Z  10222b00
 ncolormd/physreg.cpp  ?NColMdSpecialRegBenefit@@YIHPAVTuple@@PAUtagSYM@@@Z  10222b80
+ncolormd/initializers.cpp  sub_10296420  10296420
+ncolormd/initializers.cpp  sub_10296430  10296430
+ncolormd/initializers.cpp  sub_10296440  10296440
+ncolormd/initializers.cpp  sub_10296450  10296450
+ncolormd/initializers.cpp  sub_10296460  10296460
+ncolormd/initializers.cpp  sub_10296470  10296470
+ncolormd/initializers.cpp  sub_10296480  10296480

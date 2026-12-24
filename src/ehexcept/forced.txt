@@ -1,8 +1,10 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 ehexcept/numoppopstate.cpp  ?NumOPPOPSTATE@@YIHPAVTuple@@HH@Z  1007c5e0  0,2,4,5,6,7,9,10,1,8/3; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _state$1 eax; frame align pad; reg t231 eax; reg t233 eax
+ehexcept/subq_1007cbf0.cpp  ?canon_OPPOPSTATE@@YIXPAVTuple@@@Z  1007cbf0  0,1,2,3,13,4,6,7,14,9,8,10,11,12,15,16,17,18,19,22,5,20,21; counts entry=1000 bi@41.0=0:0:0 fill; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg p ecx; reg root eax
 ehexcept/states.cpp  ?ehlist_add@@YIPAU_eh_list@@PAU1@PAU_eh_info@@@Z  1007ce50  0,1,3,2
 ehexcept/states.cpp  ?EhSetUnknownEhState@@YIXPAUtagFUNC@@@Z  10085070  0,4,1,2,3,5
 ehexcept/state_stack.cpp  ?EhPushInitialState@@YIXXZ  100850e0  0,2/1
+ehexcept/subq_10085130.cpp  ?EhRenameStates@@YIXPAUtagBLOCK@@@Z  10085130  0,1,19,20,28,29,3,4,5,21,22,7,8,15,16,17,18,26,27,9,10,11,23,24,25,13,14,2,12,30,31,6; frame align on; speed off; conv ?EhPushState@@YIXPAVTuple@@PAUtagBLOCK@@@Z dead=1; counts entry=1000 bi@33.0=0:0:0 bi@49.0=0:0:0 fill; order 0 3 < 4 < 5 < 6 < 11
 ehexcept/try_states.cpp  ?EhPushState@@YIXPAVTuple@@PAUtagBLOCK@@@Z  10085280  0,2,4,5,6,7,3,1
 ehexcept/ehstate_push.cpp  ?ehstate_push@@YIXPAU_eh_info@@@Z  10098370  counts entry=1000 fill; speed off
 ehexcept/states.cpp  ?EhSyncCheckDead@@YIHPAVTuple@@PAU_eh_info@@@Z  10098880  0,4,1,2,3
@@ -14,6 +16,7 @@ ehexcept/returnfromcatch.cpp  ?TupIsReturnFromCatch@@YIHPAVTuple@@@Z  10101ec0  
 ehexcept/states.cpp  ?get_ehinfo@@YIPAU_eh_info@@H@Z  10182ba0  0,1,3,2,4; counts entry=1000 fill; speed off
 ehexcept/state_stack.cpp  ?SymIsEHCondVar@@YIHPAUtagSYM@@@Z  1018e970  0,3,4,6,7,1,2/5
 ehexcept/remove.cpp  ?EhRemoveTuples@@YIXPAUtagFUNC@@K@Z  10191530  0,1,3,4,2; shrinkwrap off
+ehexcept/pop_mbargs.cpp  ?pop_mbargs@@YIHPAVTuple@@HH@Z  10192db0  0,1,3,7,9,11,13,14,28,32,4,5,12,15,19,20,26,27,8,10,2,29,30,31,16,17,18,21,22,23,24,25/6; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg count esi; reg t463 edx; reg t444 edx; order 0 21 < 17
 ehexcept/handler_info.cpp  ?new_copy_ehinfo@@YIPAU_eh_info@@PAU1@@Z  10192fa0  0,1,2,5,7,6/3,4
 ehexcept/number_handlers.cpp  ?NumOPCATCH@@YIXPAVTuple@@@Z  10193020  0,1,2,7,9,3,5,6,8,4; shrinkwrap off; speed off
 ehexcept/try_states.cpp  ?canon_OPEHTRYCATCH@@YIXPAVTuple@@@Z  101930d0  0,1,5,6,2,3,8,7,4; frame align pad

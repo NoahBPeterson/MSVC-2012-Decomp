@@ -1,22 +1,17 @@
-// @ 0x10130b30 open 69%
-// TypeSystem::WalkDependenciesOfTypeRecord<lfEasy, TIMappingVisitor> from typeSysBuild.obj:
-// dispatch one type record to its walker. The 0x1504+ kinds go through the compiler's
-// dispatch table (g_10130bbc, named by its address); the rest is the visible chain.
+// The mapping visitor's walk over one CodeView type record: dispatches on its leaf kind.
+#pragma pack(push, 1)
+struct lfEasy { unsigned short leaf; };
+struct lfTypeAt2 { unsigned short leaf; unsigned long type; };                             // modifier, bit-field
+struct lfTypeAt4 { unsigned short leaf, attributes; unsigned long type; };                 // base class, member, nested type
+struct lfTypeAt6 { unsigned short leaf, count, properties; unsigned long fieldList; };     // union
+#pragma pack(pop)
 
-struct lfEasy {
-    unsigned short leaf;  // 0x00
-    char pad_2[2];
-    unsigned long field_4; // 0x04
-};
+struct lfVBClass; struct lfPointer; struct lfArray; struct lfClass; struct lfEnum; struct lfProc; struct lfArgList; struct lfMFunc;
 
 namespace TypeSystem {
 
 enum TIDependencyFlags { FLAG_0 = 0, FLAG_1 = 1, FLAG_2 = 2, FLAG_4 = 4 };
-
-class TIMappingVisitor {
-public:
-    void VisitTI(unsigned long &, TIDependencyFlags);
-};
+class TIMappingVisitor { public: void VisitTI(unsigned long &, TIDependencyFlags); };
 
 template<typename T, typename V> void WalkDependenciesOfEnumRecord(T *, V &);
 template<typename T, typename V> void WalkDependenciesOfArrayRecord(T *, V &);
@@ -25,84 +20,73 @@ template<typename T, typename V> void WalkDependenciesOfProcedureRecord(T *, V &
 template<typename T, typename V> void WalkDependenciesOfClassRecord(T *, V &);
 template<typename T, typename V> void WalkDependenciesOfMemberFunctionRecord(T *, V &);
 template<typename T, typename V> void WalkDependenciesOfFunctionArgumentList(T *, V &);
-template<typename T, typename V> void WalkDependenciesOfBaseSymbol(T *, V &);
 template<typename T, typename V> void WalkDependenciesOfPointerRecord(T *, V &);
 
-struct lfVBClass;
-struct lfPointer;
-struct lfArray;
-struct lfClass;
-struct lfEnum;
-struct lfProc;
-struct lfArgList;
-struct lfMFunc;
-
-extern const void *g_10130bbc[];  // the kind dispatch table of the original
-
+// @ 0x10130b30 open 93% layout: only the order of two tests differs (the original tests 0x1400 before 0x1205, by its profile) and the block order; its `jne` to WalkDependenciesOfMemberFunctionRecord is a conditional tail jump, which the check refuses. One body for each of 0x1504..0x1511 gives the root 0x1503 and the table without a range check.
 template<typename T, typename V>
-void __fastcall WalkDependenciesOfTypeRecord(T *p, V &v)
+void WalkDependenciesOfTypeRecord(T *p, V &v)
 {
-    int kind = p->leaf;
-    (void)v;
-
-    if (kind >= 0x1504) {
-        ((void (__fastcall *)(lfEasy *, TIMappingVisitor &))g_10130bbc[kind - 0x1504])(p, v);
-        return;
-    }
-    if (kind == 0x1205) {
-        p->field_4 = 0;
-        return;
-    }
-    if (kind > 0x1402) {
-        v.VisitTI(p->field_4, FLAG_1);
-        return;
-    }
-    if (kind == 0x1402) {
-        WalkDependenciesOfVirtualBaseClassLeaf((lfVBClass *)p, v);
-        return;
-    }
-    if (kind <= 0x1201) {
-        if (kind == 0x1201) {
-            WalkDependenciesOfFunctionArgumentList((lfArgList *)p, v);
-            return;
-        }
-        if (kind == 0x1001) {
-            p->field_4 = 0;
-            return;
-        }
-        if (kind == 0x1002) {
-            v.VisitTI(p->field_4, FLAG_0);
-            return;
-        }
-        if (kind == 0x1008)
-            WalkDependenciesOfProcedureRecord((lfProc *)p, v);
-        else
-            WalkDependenciesOfMemberFunctionRecord((lfMFunc *)p, v);
-        return;
-    }
-    if (kind == 0x1400) {
-        v.VisitTI(p->field_4, FLAG_2);
-        return;
-    }
-    if (kind == 0x1202) {
+    switch (p->leaf) {
+    case 0x1001:
+    case 0x1205:
+        v.VisitTI(((lfTypeAt2 *)p)->type, FLAG_0);
+        break;
+    case 0x1002:
         WalkDependenciesOfPointerRecord((lfPointer *)p, v);
-        return;
-    }
-    switch (kind) {
+        break;
+    case 0x1008:
+        WalkDependenciesOfProcedureRecord((lfProc *)p, v);
+        break;
+    case 0x1009:
+        WalkDependenciesOfMemberFunctionRecord((lfMFunc *)p, v);
+        break;
+    case 0x1201:
+        WalkDependenciesOfFunctionArgumentList((lfArgList *)p, v);
+        break;
+    case 0x1400:
+        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_2);
+        break;
+    case 0x1401:
+    case 0x1402:
+        WalkDependenciesOfVirtualBaseClassLeaf((lfVBClass *)p, v);
+        break;
     case 0x1503:
         WalkDependenciesOfArrayRecord((lfArray *)p, v);
-        return;
+        break;
     case 0x1504:
         WalkDependenciesOfClassRecord((lfClass *)p, v);
-        return;
+        break;
+    case 0x1505:
+        WalkDependenciesOfClassRecord((lfClass *)p, v);
+        break;
+    case 0x1506:
+        v.VisitTI(((lfTypeAt6 *)p)->fieldList, FLAG_4);
+        break;
     case 0x1507:
         WalkDependenciesOfEnumRecord((lfEnum *)p, v);
-        return;
+        break;
+    case 0x150d:
+        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_0);
+        break;
+    case 0x150e:
+        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_0);
+        break;
+    case 0x1409:
+        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_1);
+        break;
+    case 0x150f:
+        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_1);
+        break;
+    case 0x1510:
+        v.VisitTI(((lfTypeAt4 *)p)->type, FLAG_1);
+        break;
+    case 0x1511:
+        ((lfTypeAt4 *)p)->type = 0;
+        break;
+    default:
+        __assume(0);
     }
-    v.VisitTI(*(unsigned long *)((char *)p + 6), FLAG_4);
 }
+template void WalkDependenciesOfTypeRecord(lfEasy *, TIMappingVisitor &);
 
-} // namespace TypeSystem
-
-
-template void TypeSystem::WalkDependenciesOfTypeRecord(lfEasy *, TypeSystem::TIMappingVisitor &);
+}

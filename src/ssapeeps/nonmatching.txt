@@ -1,7 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100675b0  open  74% layout: profiled build, so the cold piece (0x102ce808) holds the rare paths and some code shared with neighbouring functions (the EquivType chain is dead here); the kind-mask tests come out `and eax, mask` in the original and `test al, mask` here (13 in the hot part), and the second opcode dispatch is a jump table in the original but a comparison tree here. Structure decoded from the 2012 listing and the 2005 ssapeeps.c.
+100675b0  open  85% regalloc: the original keeps the source's kind in a byte on the stack, dst in edi, src in esi and 0xfff and 0x10 in stack slots; the tails of the repeated tests are merged differently and the profile moves a third of the function to the cold section
 10073630  open  -
-100755c0  open  60% layout: the profiled build moves the register-class comparisons into a cold block at 0x102ceea0; ours keeps them inline
 10076110  open  layout: the profiled build moves the two opcode cases into cold blocks; ours evaluates them in line
 10077a30  open  83% regalloc: the use-list walk and the two shared tails are reconstructed from the disassembly, but locals, registers and the profile-cold split differ
 10080b40  open  81% layout: the shared tails and the cold block are not reproduced, and the locals differ
@@ -10,7 +9,6 @@
 10081c60  open  layout: the profiled build moves the leaf-kind switches into cold blocks; ours keeps them inline
 100e7380  open  79% regalloc: reconstructed from the control flow; locals, spills and the cold split differ
 1013e950  open  56% regalloc: the original inlines CleanSsaProveDef1Eq2/Copy/PpSsaTupReplaceSrc with a 0x14 frame and 187 cold bytes; the type-equivalence sub-block is only approximated here
-1013f7e0  open  74% other: the original's two TLS tables and shared cold return need whole-program knowledge of the callees
 1018b170  open  layout: the profiled build moves the condition-code rewrite into a cold block at 0x102ceb72 behind a jump table; ours keeps it in line
 1019a1c0  open  layout: the profiled build moves the opcode switch and the propagation path into cold blocks at 0x102cf1ce; ours keeps them inline
 101a38f0  open  other: the opcode decision tree and its profile-cold blocks are not reproduced byte-exactly

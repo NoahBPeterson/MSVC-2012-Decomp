@@ -22,8 +22,8 @@ struct InitDpcmiHandle {
 };
 
 template<class T, rwlock *&Lock, class Init> class SingletonPtr {
-    volatile T value;
 public:
+    volatile T value;
     operator T();
     __forceinline T get()
     {
@@ -49,4 +49,18 @@ template<> SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompiler
 template<> SingletonPtr<DpcmiHandle *, global_symtab_lock, InitDpcmiHandle>::operator DpcmiHandle *()
 {
     return dpcmiHandle.get();
+}
+
+// The initialisers of the two globals. They have no public names and carry their addresses.
+
+// @ 0x10296b50 exact
+void sub_10296b50()
+{
+    d3dCompilerHandle.value = 0;
+}
+
+// @ 0x10296b60 exact
+void sub_10296b60()
+{
+    dpcmiHandle.value = 0;
 }

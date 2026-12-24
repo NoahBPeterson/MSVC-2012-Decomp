@@ -8,3 +8,6 @@ pogovalop/switch.cpp  ?PogoSwDeadSwitch@@YIPAVTuple@@PAV1@@Z  1021c220
 pogovalop/switch.cpp  ?PogoSwExpandTemplate@@YIXPAUtagPROBEINFO@@PAUcasenode_st@@@Z  1021c630
 pogovalop/pogoswmarkswitch.cpp  ?PogoSwMarkSwitch@@YIXPAVTuple@@@Z  1021c980
 pogovalop/switch.cpp  ?PogoSwUnlinkCase@@YIXPAUcasenode_st@@@Z  1021cc70
+pogovalop/initializers.cpp  sub_102961b0  102961b0  /O2
+pogovalop/initializers.cpp  sub_102961c0  102961c0  /O2
+pogovalop/initializers.cpp  sub_102961d0  102961d0  /O2

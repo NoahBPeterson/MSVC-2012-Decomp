@@ -1,4 +1,4 @@
-// @ 0x101ed6a0 open 93%
+// @ 0x101ed6a0 exact
 // build: ltcg
 // std::_Tree<_Tmap_traits<tagMOD *, WARNING_TABLE, ...> >::_Insert_nohint<value_type &, _Tree_node *>
 // from error.obj: the insert template with a node already built.
@@ -7,12 +7,22 @@
 #include "pool.h"
 #include <map>
 #include <utility>
+#include <stdlib.h>
 
 struct tagMOD;
 class WARNING_TABLE { public: int data[631]; };
 
 typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
     UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > > WarningMap;
+
+typedef std::_Tree_node<std::pair<tagMOD *const, WARNING_TABLE>, void *> WarningNode;
+
+// Pool 48 is the ordinary heap: its nodes are freed one by one.
+template<>
+inline void UTCPoolAllocator<48, WarningNode>::deallocate(WarningNode *node, size_type) const
+{
+    free(node);
+}
 
 namespace std {
 

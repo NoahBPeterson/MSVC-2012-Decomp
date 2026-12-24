@@ -1,99 +1,148 @@
-// @ 0x100d1650 open 78% layout: the profile moves the SymSet allocation block and the two MarkBit expansions differently; the found-PAS path and the tail link are not settled (the AppendDstSymSet twin is still open)
-// Tuple::AppendSrcSymSet: adds the symbol's bit to the source symbol set of t,
-// making the SymSet tuple first when t has none.
-#include "tuple.h"
+// Tuple::AppendSrcSymSet (tuple.obj): the node for a symbol in the list of source symbol sets of t, made and added at
+// the end when t has none. Tuple::MakeSymSet, ItfMakeSymSet and SbvSetBit are inlined.
 #include <string.h>
+#pragma intrinsic(memset)
 
-struct tagSYM {
-    char field_0[0xc];
-    void *field_c;                              // c
-    char field_10[0x10];
-    unsigned field_20;                          // 20
+struct tagBV;
+
+class TupleType {
+public:
+    unsigned bits;
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
-// One 64-bit chunk of a symbol bit vector.
-struct Sbv {
-    int base;                                   // 0
-    unsigned bits0;                             // 4
-    unsigned bits1;                             // 8
-    Sbv *next;                                  // c
+class Tuple {
+    virtual int virtual_function_to_aid_debuggability();
+public:
+    Tuple *next;                                // 04
+    unsigned long opcode;                       // 08
+    unsigned char kind, flags, field_e, condition;
+    TupleType type;                             // 10
+    unsigned field_14;
+    Tuple *prev;                                // 18
+    unsigned operandFlags;                      // 1c
+    unsigned short line, field_22;
+    Tuple(unsigned char k) : kind(k) {}
+    static Tuple *AppendSrcSymSet(Tuple *t, unsigned index);
+};
+class SymSetTuple : public Tuple {
+    virtual int virtual_function_to_aid_debuggability();
+public:
+    unsigned index;                             // 24
+    SymSetTuple() : Tuple(0xb) {}
+};
+class OpTuple : public Tuple {
+public:
+    unsigned field_24, field_28, field_2c;
+    Tuple *src, *dst;                           // 30, 34
+};
+
+// One 64-bit chunk of a sparse bit vector.
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;
+    unsigned __int64 bits;
+    tagSBV *next;
+};
+#pragma pack(pop)
+struct tagBV {
+    tagSBV *head;
 };
 
 struct ThreadState {
-    char pad_0[0x79c];
-    void *freeList;                             // 79c
-    char pad_2[0xebf8 - 0x7a0];
-    Sbv *table_ebf8;                            // ebf8
-    char pad_1[4];
-    Sbv *table_ec00;                            // ec00
+    char field_0[0x79c];
+    Tuple *freeSymSets;                         // 79c: freed tuples of this size
+    char field_7a0[0xebf8 - 0x7a0];
+    tagBV *symSets;                             // ebf8
+    char field_ebfc[4];
+    tagBV *activeSymSets;                       // ec00
 };
 extern __declspec(thread) ThreadState tls_0;
 
-extern int BIT_masks[];
-extern int g_100013b4[];
+extern const unsigned __int64 BIT_masks[];
 extern TupleType g_103f3874;
-extern void *SymSetTuple_vftable[];
 
-Sbv *SbvAlloc();
-char *__fastcall getmem(unsigned, unsigned);
+tagSBV *SbvAlloc(tagBV *);
+char *getmem(unsigned, unsigned);
+inline void *__cdecl operator new(unsigned, void *p) { return p; }
 
-static __forceinline void *AllocSymSet()
+// The original loads each bit vector again after testing it: a read behind an assertion gives that.
+static __forceinline tagBV *Vector(tagBV *&vector)
 {
-    void *p = tls_0.freeList;
-    if (p != 0)
-        tls_0.freeList = *(void **)((char *)p + 4);
-    else
-        p = getmem(0, 0x28);
-    memset(p, 0, 0x28);
+    __assume(&vector != 0);
+    return vector;
+}
+
+static __forceinline tagSBV *GetOrAddNode(tagBV *bv, unsigned long bit)
+{
+    unsigned long first = bit & ~63UL;
+    tagSBV **link = &bv->head;
+    tagSBV *node = *link;
+    while (node) {
+        if (node->firstBit >= first) {
+            if (node->firstBit == first)
+                return node;
+            break;
+        }
+        link = &node->next;
+        node = *link;
+    }
+    node = SbvAlloc(bv);
+    node->firstBit = first;
+    node->next = *link;
+    *link = node;
+    return node;
+}
+
+static __forceinline void SetBit(tagBV *bv, unsigned long bit)
+{
+    tagSBV *node = GetOrAddNode(bv, bit);
+    node->bits |= BIT_masks[bit & 63];
+}
+
+static __forceinline void *AllocateTuple()
+{
+    Tuple *p = tls_0.freeSymSets;
+    if (p) {
+        tls_0.freeSymSets = p->next;
+        memset(p, 0, sizeof(SymSetTuple));
+    } else {
+        p = (Tuple *)getmem(0, sizeof(SymSetTuple));
+    }
+    __assume(p != 0);
+    p->field_e |= 1;
     return p;
 }
 
-static __forceinline void MarkBit(Sbv **table, unsigned sym)
+static __forceinline Tuple *MakeSymSet(unsigned index)
 {
-    unsigned key = sym & ~0x3f;
-    Sbv *p = *table;
-    Sbv **link = table;
-
-    while (p != 0 && p->base < key) {
-        link = &p->next;
-        p = p->next;
-    }
-    if (p == 0 || p->base != key) {
-        Sbv *n = SbvAlloc();
-        n->base = key;
-        n->next = *link;
-        *link = n;
-        p = n;
-    }
-    unsigned i = sym & 0x3f;
-    p->bits0 |= BIT_masks[i * 2];
-    p->bits1 |= g_100013b4[i * 2];
+    SymSetTuple *t = ::new(AllocateTuple()) SymSetTuple;
+    t->opcode = 0x50c;
+    t->type = g_103f3874;
+    t->index = index;
+    if (tls_0.activeSymSets)
+        SetBit(Vector(tls_0.activeSymSets), index);
+    if (tls_0.symSets)
+        SetBit(Vector(tls_0.symSets), index);
+    return t;
 }
 
-Tuple *__fastcall Tuple::AppendSrcSymSet(Tuple *t, unsigned sym)
+// @ 0x100d1650 forced 0,4,1,3,5,6,8,9,10,11,12,14,15,13,16,17,18,21,22,19,20,23,25,26,27,29,2~,7,24,28; reg _src$1 esi; frame align pad
+Tuple *Tuple::AppendSrcSymSet(Tuple *t, unsigned index)
 {
     Tuple *last = 0;
     Tuple *src;
-
-    for (src = t->src; src != 0; src = src->next) {
-        if (src->kind == 0xb && src->sym == (tagSYM *)sym)
-            return t;
+    for (src = ((OpTuple *)t)->src; src; src = src->next) {
+        if (src->kind == 0xb && ((SymSetTuple *)src)->index == index)
+            return src;
         last = src;
     }
-    Tuple *set = (Tuple *)AllocSymSet();
-    if (set == 0)
-        return 0;
-    set->kind = 0xb;
-    set->vtable = SymSetTuple_vftable;
-    set->opcode = 0x50c;
-    set->type = g_103f3874;
-    set->sym = (tagSYM *)sym;
-    MarkBit(&tls_0.table_ec00, sym);
-    MarkBit(&tls_0.table_ebf8, sym);
-    set->operandFlags |= 0x40;
-    if (last != 0)
-        last->next = set;
+    src = MakeSymSet(index);
+    src->operandFlags |= 0x40;
+    if (last)
+        last->next = src;
     else
-        t->src = set;
-    return set;
+        ((OpTuple *)t)->src = src;
+    return src;
 }

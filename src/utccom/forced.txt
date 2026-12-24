@@ -86,3 +86,4 @@ utccom/com_interfaces.cpp  ?GetDataPointer@XLinkDataRW@CLinkData@@UAGJPAPAEPAH@Z
 utccom/linkerror2sz.cpp  ?Sz@XLinkError2@CLinkError@@UAGJPAPAG@Z  101b43e0  0,2,4,5,1,3
 utccom/com_interfaces.cpp  ?ErrorType@XLinkError2@CLinkError@@UAGJPAW4__MIDL___MIDL_itf_objint_0000_0022_0001@@@Z  101b4520  0,1,3,2
 utccom/enum.cpp  ?Skip@XEnumExternalFilenames2@CEnumExternalFilenames@@UAGJK@Z  10224b70  reg _i$1 edx
+utccom/max_table.cpp  sub_10296a60  10296a60  inline ??_H@YGXPAXIHP6EPAX0@Z@Z no
