@@ -451,22 +451,21 @@ void __fastcall PogoMdLowerPathProbe(tagFUNC *func, Tuple *t)
     Tuple::MakeUnary(LoMOVorLEA(leaf), g_103fa294, reg, leaf, Tuple::InsertBefore, t);
 }
 
-// @ 0x1021e160 open 90% regalloc: with frame align on the original keeps `args` in ebx, `t` in edi and `next` in memory, and tests the region loop at its top
+// @ 0x1021e160 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,20,17,18,19,21; frame align on
 void __fastcall PogoMdLowerProbe(Tuple *t, Tuple *args, tagPOGOVALUETEMPLATE *templ, POGO_VECTOR_ENUM v)
 {
     tagPROBEINFO *info = (tagPROBEINFO *)t->field_28;
     Tuple *cookie;
     if (info->kind != 0xd && info->kind != 0xe) {
         unsigned size = info->count;
-        int vector = v;
-        if (vector >= 0x15 && vector <= 0x17)
-            vector -= 0x12;
-        if (vector != 3)
+        if (v >= 0x15 && v <= 0x17)
+            v = (POGO_VECTOR_ENUM)(v - 0x12);
+        if (v != 3)
             size *= 8;
         if (templ) {
             templ->size = size;
             cookie = Tuple::MakeDataAddr(0x4fd, SymMakeUserVar(PogoEmitTemplateData(templ)));
-        } else if (vector == 3) {
+        } else if (v == 3) {
             cookie = 0;
         } else {
             cookie = Tuple::MakeIntConst(g_103fa294, size);

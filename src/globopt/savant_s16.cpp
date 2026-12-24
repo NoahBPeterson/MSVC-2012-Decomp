@@ -2,9 +2,66 @@
 // helpers below are declared once for the whole file; the offsets are the ones
 // c2.dll 17.00.61030 reads.
 
-#include "tuple.h"
+
 
 enum tagMEMPOOL { MEMPOOL_0 = 0, MEMPOOL_3 = 3, MEMPOOL_8 = 8, MEMPOOL_12 = 12 };
+
+// This compilation unit also calls Tuple's private pool allocator and its
+// memory-reference register helper. Keep their declarations local.
+struct tagFUNC;
+struct tagBLOCK;
+struct tagSYM;
+struct LabelInfo;
+
+class TupleType {
+public:
+    unsigned bits;
+    TupleType() : bits(0) {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+};
+
+class Tuple {
+    static void *__fastcall operator new(unsigned bytes, tagMEMPOOL pool);
+    friend void __fastcall GdfInsertAssertion(tagFUNC *, Tuple *, tagBLOCK *);
+public:
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind, flags, field_e, condition;
+    TupleType type;
+    int field_14;
+    Tuple *prev;
+    tagBLOCK *block;
+    unsigned short line, field_22;
+    union {
+        int field_24;
+        tagSYM *sym;
+        struct { unsigned char field_24lo, useKind; };
+    };
+    union { int field_28; tagBLOCK *owner; };
+    union { int field_2c; LabelInfo *info; };
+    Tuple *src;
+    Tuple *dst;
+    int field_38;
+    unsigned char selectCondition;
+
+    static Tuple *MakeIntConst(TupleType, __int64);
+    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
+    static Tuple *UseLeaf(Tuple *);
+    static int CmpLeafs(Tuple *, Tuple *);
+    static Tuple *Copy(Tuple *, int);
+    static Tuple *FindPrev(Tuple *, unsigned char);
+    static Tuple *FindUseSym(Tuple *, tagSYM *, Tuple **);
+    static void InsertAfter(Tuple *, Tuple *);
+    static void InsertBefore(Tuple *, Tuple *);
+    static void AppendSrcInstrMemRefRegs(Tuple *);
+    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
+    static Tuple *MakeHshBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
+    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
+    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
+};
+
 
 // ---------------------------------------------------------------------------
 // bit vectors
@@ -418,189 +475,208 @@ unsigned long __fastcall GdfGetNaNSafeFloatAssertion(unsigned long op, int flag)
 extern void *g_1002bad0;                   // the SymTuple vtable
 extern void *g_1002baa8;                   // the OpTuple vtable
 
-struct GdfBlockSub {
-    char pad_0[4];
-    void *field_4;                         // +4
+#pragma pack(push, 1)
+struct BranchSymbol {
+    char field_0[0x37];
+    Tuple *label;
 };
-struct GdfBlockInfo {
-    char pad_0[8];
-    GdfBlockSub *field_8;                  // +8
-    char pad_c[0x10];
-    Tuple *field_1c;                       // +0x1c
+struct LabelInfo {
+    char field_0[0x47];
+    unsigned short flags;
 };
-void *__fastcall TupleNew(unsigned size, tagMEMPOOL pool);
-void __fastcall AppendSrcInstrMemRefRegs(Tuple *t);
+#pragma pack(pop)
 
-// @ 0x100bf0f0 open 56% other: the tuple fields of the assertion path are only partly understood (the tables at 0x100025a4 and the two vtables are written as constants), so the long list walks differ from the original
+struct GdfArc {
+    GdfArc *nextOut;
+    GdfArc *nextIn;
+};
+
+extern const unsigned char g_100025a4[];  // inverse branch condition
+void __cdecl HshMakeSrcList(unsigned count, ...);
+tagSYM *HshEnterLocal(unsigned long, TupleType);
+
+static __forceinline unsigned long AssertionOpcode(unsigned cc)
+{
+    switch (cc) {
+    case 1: return 0x53f;
+    case 2: return 0x540;
+    case 3: return 0x541;
+    case 4: return 0x542;
+    case 5: return 0x543;
+    default: return 0x544;
+    }
+}
+
+static __forceinline void SetAssertionLine(tagFUNC *func, Tuple *where)
+{
+    TLS_DCBC = where->line;
+    if (where->line)
+        TLS_DCB0 = func->field_48 + where->line;
+}
+
+static __forceinline bool IsAssertionInt(Tuple *t)
+{
+    return (1u << ((t->type.bits >> 12) & 31)) & 0x1e;
+}
+
+static __forceinline bool IsAssertionLeaf(Tuple *t)
+{
+    return (1u << t->kind) & 6;
+}
+
+static __forceinline bool IsNonzero(Tuple *t)
+{
+    return (t->field_28 | t->field_2c) != 0;
+}
+
+// A compare followed by a select between zero and nonzero determines the
+// condition directly. Otherwise keep the assertion against zero.
+static __forceinline void AssertSelectedValue(tagFUNC *func, Tuple *t)
+{
+    Tuple *sel = t->prev;
+    if (!IsAssertionInt(t))
+        return;
+    if (IsAssertionLeaf(t->src) && sel && sel->opcode == 0x552 &&
+        sel->prev && sel->prev->opcode == 0x53d &&
+        !Tuple::CmpLeafs(t->src, sel->dst) &&
+        !Tuple::CmpLeafs(sel->src, sel->prev->dst)) {
+        Tuple *cmp = sel->prev;
+        Tuple *left = cmp->src;
+        Tuple *right = left->next;
+        Tuple *a = sel->src->next;
+        if ((left->kind != 7 || right->kind != 7) && a->kind == 7 &&
+            a->next->kind == 7 && IsNonzero(a) != IsNonzero(a->next)) {
+            unsigned char cc = sel->selectCondition;
+            if (!IsNonzero(a))
+                cc = g_100025a4[cc];
+            unsigned long op = HshGetAssertionOpcode(cc);
+            SetAssertionLine(func, t);
+            Tuple::MakeHshBinary(op, cmp->type, left, right, Tuple::InsertAfter, t)->useKind = 2;
+            return;
+        }
+    }
+    Tuple *src = t->src;
+    if (IsAssertionInt(src)) {
+        TupleType type = src->type;
+        Tuple *zero = Tuple::MakeIntConst(type, 0);
+        SetAssertionLine(func, t);
+        Tuple::MakeHshBinary(0x540, type, src, zero, Tuple::InsertAfter, t)->useKind = 2;
+    }
+}
+
+// @ 0x100bf0f0 open 80% layout: the selected-value fallback and the label tests are split into cold blocks
 void __fastcall GdfInsertAssertion(tagFUNC *func, Tuple *t, tagBLOCK *block)
 {
-    Tuple *label;
     if (t->opcode == 0x58d) {
-        // an assertion of a comparison is folded into the block's branch
-        Tuple *prev = (Tuple *)t->prev;
-        TupleType type = t->type;
-        unsigned idx = (unsigned)(type.bits >> 12) & 0x1f;
-        if (!((1u << idx) & 0x1e))
-            return;
-        Tuple *src = (Tuple *)t->src;
-        if (!((1u << src->kind) & 6) || !prev)
-            return;
-        if (prev->opcode != 0x552 || !prev->prev || ((Tuple *)prev->prev)->opcode != 0x53d)
-            return;
-        if (Tuple::CmpLeafs(prev->dst, t->src))
-            return;
-        if (Tuple::CmpLeafs(((Tuple *)prev->prev)->dst, ((Tuple *)prev->prev)->src))
-            return;
-        Tuple *a = (Tuple *)((Tuple *)prev->prev)->src;
-        Tuple *a0 = (Tuple *)a->next;
-        Tuple *a1 = (Tuple *)a0->next;
-        if (a->kind != 7 || a0->kind != 7 || a1->kind != 7)
-            return;
-        if (!((int)a->field_28 | (int)a->field_2c))
-            return;
-        if (!((int)a1->field_28 | (int)a1->field_2c))
-            return;
-        unsigned char cc = *((unsigned char *)prev + 0x3c);
-        unsigned long op = HshGetAssertionOpcode(cc);
-        Tuple *binary = Tuple::MakeHshBinary(op, type, (Tuple *)a->next, (Tuple *)a->next,
-                                             Tuple::InsertAfter, (Tuple *)prev->prev);
-        *((unsigned char *)binary + 0x25) = 2;
+        AssertSelectedValue(func, t);
         return;
     }
-
     if (!block->field_c)
         return;
-    Tuple *src = (Tuple *)t->src;
-    if (((1u << src->kind) & 6) && ((tagSYM *)src->sym)->field_18)
+    Tuple *arg = t->src;
+    if (IsAssertionLeaf(arg) && arg->sym->field_18)
         return;
-    src = (Tuple *)src->next;
-    if (((1u << src->kind) & 6) && ((tagSYM *)src->sym)->field_18)
+    arg = arg->next;
+    if (IsAssertionLeaf(arg) && arg->sym->field_18)
         return;
 
-    Tuple *dst = t->dst;
-    Tuple *use;
-    Tuple::FindUseSym(t, dst->sym, &use);
-    if (!use || use->kind != 0x11)
+    Tuple *operand;
+    Tuple *branch = Tuple::FindUseSym(t, t->dst->sym, &operand);
+    if (!branch || branch->kind != 0x11)
         return;
     Tuple *next = t->next;
-    if (!next)
-        return;
-    while (!(next->flags & 1)) {
+    while (next && !(next->flags & 1)) {
         if (next->kind == 0x19)
             return;
         next = next->next;
-        if (!next)
-            return;
     }
-    if (next != use)
+    if (next != branch || !((GdfArc *)block->field_c)->nextOut)
         return;
-    if (*(void **)block->field_c == 0)
-        return;
-
-    Tuple *s0 = (Tuple *)t->src;
-    Tuple *s1 = (Tuple *)s0->next;
-    if (((1u << s0->kind) & 0x180) && ((1u << s1->kind) & 0x180))
+    Tuple *left = t->src;
+    Tuple *right = left->next;
+    if (((1u << left->kind) & 0x180) && ((1u << right->kind) & 0x180))
         return;
 
-    unsigned char cond = use->condition;
-    unsigned idx = cond & 0x1f;
-    unsigned long op = 0x544;
-    switch (idx) {
-    case 1: op = 0x53f; break;
-    case 2: op = 0x540; break;
-    case 3: op = 0x541; break;
-    case 4: op = 0x542; break;
-    case 5: op = 0x543; break;
-    }
-    unsigned long assertion = op;
-    bool after = false;
-    if ((t->type.bits & 0x1f000) == 0x5000) {
-        assertion = GdfGetNaNSafeFloatAssertion(assertion, (cond >> 5) & 1);
-        after = assertion == 0x4f6;
-    }
-    if (!after) {
-        Tuple *def = (Tuple *)use->src;
-        tagSYM *ds = (tagSYM *)def->sym;
-        Tuple *list = (Tuple *)*(void **)((char *)ds + 0x37);
-        if (!list->field_28)
-            return;
-        if (!((Tuple *)list->field_28)->next)
-            after = true;
-        else if (((Tuple *)((Tuple *)list->field_28)->next)->prev != 0)
-            return;
-    }
-    if (after) {
-        unsigned char inv = ((unsigned char *)0x100025a4)[idx];
-        if (inv == 1) {
-            assertion = 0x53f;
-        } else if (inv == 2) {
-            assertion = 0x540;
-        } else {
-            if (inv != 3 && inv != 4) {
-                assertion = 0x544;
-            } else {
-                assertion = inv == 3 ? 0x541 : 0x542;
-            }
-        }
-    }
-    if ((t->type.bits & 0x1f000) == 0x5000) {
-        unsigned char c = *((unsigned char *)t->prev + 0xf);
-        assertion = GdfGetNaNSafeFloatAssertion(assertion, ((~c) >> 5) & 1);
-        if (assertion == 0x4f6)
-            return;
-    }
-    {
-        GdfBlockInfo *head = (GdfBlockInfo *)block->next;
-        label = head->field_1c;
-        Tuple *target = (Tuple *)label->next;
-        if (target->kind != 0x1a) {
-            GdfBlockSub *x = head->field_8;
-            if (!x)
-                return;
-            if (x->field_4)
-                return;
-            target = (Tuple *)label->next;
-        }
+    unsigned char cc = branch->condition;
+    unsigned index = cc & 31;
+    unsigned long taken = AssertionOpcode(index);
+    if ((t->type.bits & 0x1f000) == 0x5000)
+        taken = GdfGetNaNSafeFloatAssertion(taken, (cc >> 5) & 1);
+
+    // The taken and fallthrough assertions are independent. Neither is valid
+    // at an entry reached by another predecessor.
+    if (taken != 0x4f6) {
+        Tuple *label = ((BranchSymbol *)branch->src->sym)->label;
+        tagBLOCK *target = label->owner;
         if (!target)
-            target = 0;
-        while (target && !(target->flags & 1)) {
-            if (target->kind == 0x19)
-                break;
-            target = target->next;
+            target = Tuple::FindPrev(label, 0x19)->owner;
+        GdfArc *in = (GdfArc *)target->field_8;
+        if (in && !in->nextIn && (label->next->kind != 0x1a || !(label->next->info->flags & 1))) {
+            SetAssertionLine(func, label);
+            Tuple::MakeHshBinary(taken, t->type, left, right, Tuple::InsertAfter, label)->useKind = 2;
         }
-        if (!target)
+    }
+
+    unsigned long op = AssertionOpcode(g_100025a4[index]);
+    if ((t->type.bits & 0x1f000) == 0x5000) {
+        op = GdfGetNaNSafeFloatAssertion(op, (~branch->condition >> 5) & 1);
+        if (op == 0x4f6)
             return;
     }
-    {
-        unsigned short line = (unsigned short)t->line;
-        if (line) {
-            TLS_DCBC = line;
-            TLS_DCB0 = func->field_48 + line;
+    Tuple *where = block->next->first;
+    if (where->next->kind == 0x1a)
+        where = where->next;
+    GdfArc *in = (GdfArc *)block->next->field_8;
+    if (!in || in->nextIn)
+        return;
+    Tuple *loc = where->next;
+    if (loc->kind == 0x1a && (loc->info->flags & 1))
+        return;
+    while (loc && !(loc->flags & 1)) {
+        if (loc->kind == 0x19) {
+            loc = 0;
+            break;
         }
+        if (loc->kind == 0x1a)
+            break;
+        loc = loc->next;
     }
-    tagSYM *sym = HshEnterAssertion(assertion, t->type, s0, s1);
-    Tuple *symTuple = (Tuple *)TupleNew(0x2c, MEMPOOL_0);
-    symTuple->kind = 2;
-    *(void **)symTuple = (void *)0x1002bad0;
-    symTuple->opcode = MapOpcode(0x4fc);
-    symTuple->type = t->type;
-    symTuple->sym = sym;
-    HshUpdateKillLists(sym);
-    Tuple *opTuple = (Tuple *)TupleNew(0x40, MEMPOOL_0);
-    opTuple->kind = 0xc;
-    *(void **)opTuple = (void *)0x1002baa8;
-    opTuple->flags |= 1;
-    opTuple->opcode = MapOpcode(assertion);
-    opTuple->type = t->type;
-    opTuple->dst = Tuple::UseLeaf(symTuple);
-    opTuple->src = Tuple::UseLeaf(s0);
-    ((Tuple *)opTuple->src)->next = Tuple::UseLeaf(s1);
-    AppendSrcInstrMemRefRegs(opTuple);
-    Tuple::InsertAfter((Tuple *)label, opTuple);
-    opTuple->line = (unsigned short)TLS_DCBC;
-    *((unsigned char *)opTuple + 0x25) = 2;
+    if (loc)
+        SetAssertionLine(func, loc);
+
+    TupleType type = t->type;
+    tagSYM *sym;
+    if (op - 0x53f <= 5)
+        sym = HshEnterAssertion(op, type, left, right);
+    else {
+        HshMakeSrcList(2, left, right);
+        sym = HshEnterLocal(op, type);
+    }
+    Tuple *leaf = (Tuple *)Tuple::operator new(0x2c, MEMPOOL_0);
+    if (leaf) {
+        leaf->kind = 2;
+        leaf->vtable = &g_1002bad0;
+        leaf->opcode = MapOpcode(0x4fc);
+        leaf->type = type;
+        leaf->sym = sym;
+        HshUpdateKillLists(sym);
+    }
+    Tuple *result = (Tuple *)Tuple::operator new(0x40, MEMPOOL_0);
+    if (result) {
+        result->kind = 0xc;
+        result->vtable = &g_1002baa8;
+        result->flags |= 1;
+        result->opcode = MapOpcode(op);
+        result->type = type;
+        result->dst = Tuple::UseLeaf(leaf);
+        result->src = Tuple::UseLeaf(left);
+        result->src->next = Tuple::UseLeaf(right);
+        Tuple::AppendSrcInstrMemRefRegs(result);
+        Tuple::InsertAfter(where, result);
+    }
+    result->line = (unsigned short)TLS_DCBC;
+    result->useKind = 2;
 }
-
 // ---------------------------------------------------------------------------
 // HshUpdateKillVectors
 // ---------------------------------------------------------------------------

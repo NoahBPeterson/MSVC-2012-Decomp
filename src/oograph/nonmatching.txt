@@ -1,5 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100977a0  open  51% inline: the original inlines MakePragma and InsertBefore/InsertAfter at the first pragma pair (and the counters then live in memory), it lowers the switch to a jump table, and the profile moves the 0x5ae case to a cold piece
-100a28c0  open  84% frame: the original pads its frame by 4 (push ecx) so every return gets its own epilogue where ours merges them into one tail; the profile also puts several compare tails and the 0xd case out of line
-1013c550  open  94% layout: the profile moves the assert path to a cold piece and orders the loops differently; the frame is 0x2c against 0x6c because the original spills mod, scope and the interface to stack homes
-1013d790  open  93% frame: sig/cb/off slots in another order (off at -4, sig -8, cb -0xc; original sig -4, cb -8, off -0xc); profile moved the generic-instance path to the cold area

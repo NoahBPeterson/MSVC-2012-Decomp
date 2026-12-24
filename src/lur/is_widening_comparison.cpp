@@ -54,12 +54,11 @@ extern const unsigned long RegAttrib[];
 Tuple *__fastcall LurFindInIvHash(Tuple *t, tagBLOCK *block, int action, SR_Action sr);
 int __fastcall LurIsInstrInLoop(tagLOOP *loop, Tuple *t);
 
-// @ 0x1004a240 open 92% frame: the original saves ebx and esi after the early tests on the type, so that its
-// first returns pop edi alone; this build saves them at the entry. A profile that keeps those returns unlikely
-// delays the save of ebx but moves the loop's parameter into esi and the flag into immediates. The rest is the
-// original's: the flag (1) in edi and the count in ebx, the size read as 16 bits through no local (a local makes
-// c2 mask in 32 bits), and the tag of the definition through an assume. Before LurFindInIvHash the original
-// stores the induction variable first and sets the arguments after.
+// @ 0x1004a240 open 92% frame: with the per-source tests in a helper that returns 1 for a failure, counts entry=1000
+// fill, speed off, ftail of the late `return 0` off and the order 0,3,1,2,4,5,8,9,10,15,16,17,18,23,24,25,14,26,27,
+// 11,12,13,7,19,20,6/21,22 only the saves of ebx and esi differ: the original makes them after the early tests on the
+// type. c2 does that too once the two late returns join in one block, but then keeps their 0 in a register from the
+// start (a result variable), or shares it with `widened = 0` (widened = 0; break).
 int __fastcall LurIsWideningComparison(tagLOOP *loop, Tuple *t)
 {
     unsigned base = (t->type.bits >> 12) & 0x1f;
@@ -86,8 +85,8 @@ int __fastcall LurIsWideningComparison(tagLOOP *loop, Tuple *t)
         __assume(tag <= 3);
         if ((unsigned char)tag == 1)
             continue;
-        Tuple *iv = def->udLink;       // +0x18 of the definition: its induction variable
-        if (!LurFindInIvHash(iv, loop->field_10, 0, SR_None) && LurIsInstrInLoop(loop, iv))
+        Tuple *iv = def->udLink;       // +0x18 of the definition
+        if (!LurFindInIvHash(def, loop->field_10, 0, SR_None) && LurIsInstrInLoop(loop, iv))
             return 0;
         if (s->sym->field_a & 2)
             count++;

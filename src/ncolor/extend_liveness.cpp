@@ -84,19 +84,15 @@ static __forceinline tagBV *newSet()
     return set;
 }
 
-static __forceinline void extendToPreds(unsigned block, unsigned bit, tagBV *pending)
+// The original computes the entry's address by itself in these places.
+static __forceinline BlockData *InfoOf(unsigned block)
 {
-    for (Edge *edge = tls_0.blocks[block]->predecessors; edge; edge = edge->nextPred) {
-        unsigned pred = edge->from->number;
-        tagBV *out = tls_0.info[pred].liveOut;
-        if (!SbvTestBit(out, bit)) {
-            SbvSetBit(out, bit);
-            SbvSetBit(pending, pred);
-        }
-    }
+    BlockData *info = &tls_0.info[block];
+    __assume(info != 0);
+    return info;
 }
 
-// @ 0x10186880 open 92% regalloc: the work-list block number stays in esi, spilling the vector. The original keeps the vector in esi and uses a stack slot for the number.
+// @ 0x10186880 forced counts entry=10000 fill bi@57.0=0:0:0 bi@133.0=0:0:0 bi@9.0=0:0:0 L7#1=40/60 L10#1=40/60 L20#1=20/80 L25#1=20/80 L28#1=95/5 L34#1=60/40 L37#1=40/60 L49#1=20/80 L52#1=1/99 L52#2=1/99 L52#3=1/99; speed off; frame align pad; prio _set$1 first; reg t514 edx; reg t515 ecx; reg t516 ecx; reg t523 eax; corder _block$1 < _bit$1; order 0 15 < 19
 void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
 {
     unsigned bit = life->sym->candidate;
@@ -104,7 +100,14 @@ void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
     unsigned block = tls_0.blockOf[pos];
     BlockData *info = &tls_0.info[block];
     SbvSetBit(info->liveIn, bit);
-    extendToPreds(block, bit, pending);
+    for (Edge *edge = tls_0.blocks[block]->predecessors; edge; edge = edge->nextPred) {
+        unsigned pred = edge->from->number;
+        tagBV *out = InfoOf(pred)->liveOut;
+        if (!SbvTestBit(out, bit)) {
+            SbvSetBit(out, bit);
+            SbvSetBit(pending, pred);
+        }
+    }
     NColInsertRange(life, info->first, pos);
 
     // A predecessor with an appearance only needs its last range extended.
@@ -119,12 +122,19 @@ void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
         unsigned b = SbvNext(pending);
         SbvClrBit(pending, b);
         if (SbvTestBit(known, b)) {
-            unsigned last = tls_0.info[b + 1].first - 1;
+            unsigned last = InfoOf(b + 1)->first - 1;
             NColFindNearestRange(life->ranges, last)->end = last;
         } else {
             SbvSetBit(through, b);
             SbvSetBit(tls_0.info[b].liveIn, bit);
-            extendToPreds(b, bit, pending);
+            for (Edge *edge = tls_0.blocks[b]->predecessors; edge; edge = edge->nextPred) {
+                unsigned pred = edge->from->number;
+                tagBV *out = InfoOf(pred)->liveOut;
+                if (!SbvTestBit(out, bit)) {
+                    SbvSetBit(out, bit);
+                    SbvSetBit(pending, pred);
+                }
+            }
         }
     }
     SbvFree(pending);
@@ -132,9 +142,9 @@ void NColExtendLiveness(tagNCOLLIFETIME *life, unsigned pos)
 
     // Walk the through blocks in order and join adjacent ranges across real edges.
     tagNCOLTUPRGN *range = 0;
-    for (unsigned b = SbvNext(through); b != ~0u; b = SbvNext(0)) {
-        tagBLOCK *current = tls_0.blocks[b];
-        BlockData *data = &tls_0.info[b];
+    for (unsigned number = SbvNext(through); number != ~0u; number = SbvNext(0)) {
+        BlockData *data = &tls_0.info[number];
+        tagBLOCK *current = tls_0.blocks[number];
         if (range && range->end + 1 == data->first && NColBlIsSucc(current, current->prev))
             range->end = data[1].first - 1;
         else

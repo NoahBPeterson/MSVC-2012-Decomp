@@ -1,7 +1,7 @@
 // Splitting a region's tup ranges at a position.
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-// Lists kept backwards: each node is {next, tup number}.
+// Positions in the region's definition and use lists.
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;                        // 0x0
     unsigned num;                                   // 0x4
@@ -15,16 +15,18 @@ struct tagNCOLTUPRGN {
 };
 
 struct tagNCOLREGION {
-    tagNCOLREGION *field_0;                         // 0x0
+    tagNCOLREGION *next;                            // 0x0
     tagNCOLREGION *field_4;                         // 0x4
     void *field_8;                                  // 0x8
     void *field_c;                                  // 0xc
     tagNCOLTUPRGN *ranges;                          // 0x10
-    tagNCOLTUPNUMLIST *field_14;                    // 0x14
-    tagNCOLTUPNUMLIST *field_18;                    // 0x18
-    int pad[2];                                     // 0x1c..0x23
-    unsigned lo;                                    // 0x24
-    unsigned hi;                                    // 0x28
+    tagNCOLTUPNUMLIST *defs;                        // 0x14
+    tagNCOLTUPNUMLIST *uses;                        // 0x18
+    struct tagSYM *reg;                             // 0x1c
+    struct tagNCOLLOAD *loads;                      // 0x20
+    unsigned lo;                                    // 0x24, first definition or use
+    unsigned hi;                                    // 0x28, last definition or use
+    char pad_2c[0x14];
 };
 
 tagNCOLTUPNUMLIST *NColReverseTupNumList(tagNCOLTUPNUMLIST *);
@@ -32,7 +34,7 @@ tagNCOLTUPNUMLIST *NColReverseTupNumList(tagNCOLTUPNUMLIST *);
 // @ 0x10222880 forced spill t437#2
 tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
 {
-    tagNCOLREGION *res = (tagNCOLREGION *)getmem(8, 0x40);
+    tagNCOLREGION *res = (tagNCOLREGION *)getmem(8, sizeof(tagNCOLREGION));
     tagNCOLTUPRGN *tail = 0;
     tagNCOLTUPRGN *r = a->ranges;
     while (r) {
@@ -48,7 +50,7 @@ tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
                     next->prev = r->prev;
             } else {
                 // the run straddles pos: split it
-                tagNCOLTUPRGN *n = (tagNCOLTUPRGN *)getmem(8, 0x10);
+                tagNCOLTUPRGN *n = (tagNCOLTUPRGN *)getmem(8, sizeof(tagNCOLTUPRGN));
                 n->start = r->start > pos ? r->start : pos;
                 unsigned end = r->end;   // in a local: written like start, the reloads below swap eax and ebx
                 if (end <= pos)
@@ -73,34 +75,35 @@ tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
         r = next;
     }
 
-    // The field_14 and field_18 lists are kept backwards; reverse, then split.
-    tagNCOLTUPNUMLIST *l14 = NColReverseTupNumList(a->field_14);
-    a->field_14 = 0;
-    tagNCOLTUPNUMLIST *l18 = NColReverseTupNumList(a->field_18);
-    a->field_18 = 0;
+    // Reverse the sorted definitions and uses, then prepend each to its side of the split.
+    // The first definition visited on each side is its last definition in tuple order.
+    tagNCOLTUPNUMLIST *defs = NColReverseTupNumList(a->defs);
+    a->defs = 0;
+    tagNCOLTUPNUMLIST *uses = NColReverseTupNumList(a->uses);
+    a->uses = 0;
     a->lo = 0;
     a->hi = 0;
     res->lo = 0;
     res->hi = 0;
 
-    for (tagNCOLTUPNUMLIST *q = l14; q; ) {
+    for (tagNCOLTUPNUMLIST *q = defs; q; ) {
         tagNCOLTUPNUMLIST *next = q->next;
         unsigned num = q->num;
         tagNCOLREGION *dst = num >= pos ? res : a;
-        q->next = dst->field_14;
-        dst->field_14 = q;
+        q->next = dst->defs;
+        dst->defs = q;
         dst->lo = num;
         if (dst->hi == 0)
             dst->hi = num;
         q = next;
     }
 
-    for (tagNCOLTUPNUMLIST *p = l18; p; ) {
+    for (tagNCOLTUPNUMLIST *p = uses; p; ) {
         tagNCOLTUPNUMLIST *next = p->next;
         unsigned num = p->num;
         tagNCOLREGION *dst = num >= pos ? res : a;
-        p->next = dst->field_18;
-        dst->field_18 = p;
+        p->next = dst->uses;
+        dst->uses = p;
         if (dst->lo == 0 || dst->lo > num)
             dst->lo = num;
         if (dst->hi < num)
@@ -109,7 +112,7 @@ tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
     }
 
     // Link the new region after a in the list.
-    res->field_0 = a->field_0;
-    a->field_0 = res;
+    res->next = a->next;
+    a->next = res;
     return res;
 }

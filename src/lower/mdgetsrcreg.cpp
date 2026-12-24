@@ -1,89 +1,157 @@
-// Lowering: the register class an operand of a machine instruction must use.
+// Lowering: the machine register required at each source operand.
 #include "tuple.h"
 
-extern __declspec(thread) unsigned char tls_0[];
+struct tagSYM { char field_0[0x64]; };
 extern __declspec(thread) tagSYM *tls_113f4;
+tagSYM *RegGetSubReg(tagSYM *reg, int width, int offset);
 
-tagSYM *__fastcall RegGetSubReg(tagSYM *reg, int lo8, int zero);
+static __forceinline unsigned short Size(Tuple *t)
+{
+    return (unsigned short)t->type.bits & 0xfff;
+}
 
-struct LowerSym {
-    TupleType type;
-    char pad4[8];
-    void *field_c;
-    char pad10[8];
-    void *field_18;
-    void *field_1c;
-    unsigned long field_20;
-    LowerSym *field_24;
-    long field_28;
-    char pad2c[0x14];
-    void *field_40;
-};
+static __forceinline tagSYM *regAt(int number)
+{
+    return &tls_113f4[number];
+}
 
-static inline unsigned char *state() { return (unsigned char *)tls_113f4; }
-static inline tagSYM *regAt(int off) { return (tagSYM *)(state() + off); }
-
-// @ 0x1019d480 open other: the opcode-to-register-class table and its cold-block placement differ; every range is handled
+// @ 0x1019d480 open 82% layout: the root comparison is 0x20d but the case order, shared register returns and cold branches differ
 tagSYM *LoMdGetSrcRegConstraint(Tuple *t, int n)
 {
-    unsigned op = (unsigned)t->opcode;
-    unsigned type = t->type.bits & 0xfff;
-
-    if (op > 0x20d) {
-        if (op == 0x20e || op == 0x20f) {
-            if (n == 1) return regAt(0x1388);
-            return 0;
+    tagSYM *reg = 0;
+    switch ((unsigned)t->opcode) {
+    case 0x19:
+        reg = regAt(49);
+        break;
+    case 0x1a:
+        if (n == 0) reg = Size(t) == 4 ? regAt(17) : regAt(1);
+        break;
+    case 0x4f: case 0x153:
+        if (n == 0) reg = regAt(8);
+        else if (n == 1) reg = regAt(7);
+        break;
+    case 0x54: case 0x121:
+        if (n == 2) reg = RegGetSubReg(regAt(1), Size(t) * 8, 0);
+        break;
+    case 0x70:
+        if (n == 0) reg = regAt(33);
+        break;
+    case 0x76: case 0xf3:
+        if (Size(t) == 1) {
+            if (n == 1) reg = regAt(33);
+        } else {
+            if (n == 1) reg = RegGetSubReg(regAt(3), Size(t) * 8, 0);
+            else if (n == 2) reg = RegGetSubReg(regAt(1), Size(t) * 8, 0);
         }
-        if (op == 0x28b || op == 0x289) return regAt(0x320);
-        if (op == 0x28a || op == 0x288 || op == 0x216) return regAt(0x2bc);
-        if (op >= 0x29c && op <= 0x2c8) {
-            if (op == 0x2c7 && n == 1) return regAt(0x76c);
-            if (op == 0x2c9 || op == 0x2ca || op == 0x2cb) return regAt(0x6a4);
-            if (n == 0) return regAt(0xdac);
-            if (n == 2) return regAt(0xce4);
-        }
-        if (op == 0x4e1 && n == 1)
-            return RegGetSubReg(regAt(0x12c), (int)(type << 3), 0);
-        if (op == 0x319 && n == 1) return regAt(0x708);
-        switch (op) {
-        case 0x221: return regAt(0xce4);
-        case 0x225: return regAt(0xdac);
-        case 0x222: return 0;
-        default: break;
-        }
-        if (op >= 0x223 && op <= 0x225) return n ? regAt(0x1324) : 0;
-        return 0;
+        break;
+    case 0xf4: case 0x163:
+        if (n == 1) reg = RegGetSubReg(regAt(1), Size(t) * 8, 0);
+        break;
+    case 0xf8:
+        if (n == 0) reg = regAt(35);
+        break;
+    case 0x128:
+        if (n == 0) reg = regAt(7);
+        break;
+    case 0x12f: case 0x130: case 0x319:
+        if (n == 2) reg = regAt(8);
+        break;
+    case 0x13a:
+        if (n == 0) reg = regAt(1);
+        else if (n == 1) reg = regAt(18);
+        else if (n == 2) reg = regAt(19);
+        break;
+    case 0x168:
+        if (n == 0) reg = regAt(18);
+        else if (n == 1) reg = regAt(17);
+        break;
+    case 0x170:
+        if (n == 0) reg = regAt(35);
+        else if (n == 1) reg = RegGetSubReg(regAt(1), Size(t) * 8, 0);
+        break;
+    case 0x200: case 0x203: case 0x215: case 0x216:
+    case 0x21a: case 0x21b: case 0x288: case 0x28a:
+        if (n == 1) reg = regAt(50);
+        break;
+    case 0x204: case 0x205: case 0x2cb:
+        if (n == 0) reg = regAt(18);
+        break;
+    case 0x209:
+        if (n == 0) reg = regAt(7);
+        else if (n == 1) reg = regAt(8);
+        else if (n == 2) reg = regAt(2);
+        break;
+    case 0x20a:
+        if (n == 0) reg = regAt(35);
+        else if (n == 1) reg = regAt(8);
+        else if (n == 2) reg = regAt(2);
+        break;
+    case 0x20b:
+        if (n == 0) reg = regAt(7);
+        else if (n == 1) reg = regAt(2);
+        break;
+    case 0x20c:
+        if (n == 0) reg = regAt(8);
+        else if (n == 1) reg = regAt(7);
+        else if (n == 2) reg = regAt(2);
+        break;
+    case 0x20d:
+        if (n == 0) reg = regAt(35);
+        else if (n == 1) reg = regAt(7);
+        else if (n == 2) reg = regAt(2);
+        break;
+    case 0x20e:
+        if (n == 0) reg = regAt(1);
+        else if (n == 1) reg = regAt(8);
+        else if (n == 2) reg = regAt(2);
+        break;
+    case 0x20f:
+        if (n == 0) reg = regAt(8);
+        else if (n == 1) reg = RegGetSubReg(regAt(1), Size(t->src->next) * 8, 0);
+        else if (n == 2) reg = regAt(2);
+        break;
+    case 0x21c:
+        if (n == 0) reg = regAt(1);
+        else if (n == 1) reg = regAt(8);
+        break;
+    case 0x220:
+        if (n == 0) reg = regAt(1);
+        else if (n == 1) reg = regAt(18);
+        break;
+    case 0x221:
+        if (n == 0) reg = regAt(17);
+        break;
+    case 0x223: case 0x224: case 0x225:
+        if (n == 0) reg = regAt(1);
+        break;
+    case 0x289: case 0x28b:
+        if (n == 2) reg = regAt(50);
+        break;
+    case 0x29c:
+        if (n == 0) reg = regAt(8);
+        else if (n == 1) reg = RegGetSubReg(regAt(1), Size(t->src->next) * 8, 0);
+        break;
+    case 0x2b0: case 0x2cc:
+        if (n == 0) reg = regAt(18);
+        else if (n == 1) reg = regAt(17);
+        else if (n == 2) reg = regAt(19);
+        break;
+    case 0x2b1:
+        if (n == 0) reg = regAt(18);
+        else if (n == 1) reg = regAt(1);
+        else if (n == 2) reg = regAt(3);
+        break;
+    case 0x2c5: case 0x2c8:
+        if (n == 1) reg = regAt(17);
+        else if (n == 2) reg = regAt(19);
+        break;
+    case 0x2c6: case 0x2c7: case 0x2c9: case 0x2ca:
+        if (n == 0) reg = regAt(17);
+        else if (n == 1) reg = regAt(19);
+        break;
+    case 0x4e1:
+        if (n == 1) reg = RegGetSubReg(regAt(3), Size(t) * 8, 0);
+        break;
     }
-
-    if (op == 0x20d) return regAt(type == 4 ? 0x6a4 : 0x64);
-    if (op == 0x13a) return regAt(0xdac);
-
-    if (op <= 0xf3) {
-        if (op == 0xf4) return n ? regAt(0x12c) : 0;
-        return 0;
-    }
-
-    if (op <= 0x13a) {
-        switch (op) {
-        case 0xf8: return regAt(0x64);
-        case 0xf4: return regAt(0x12c);
-        case 0x121: return regAt(0x12c);
-        case 0x128: return n == 2 ? regAt(0x12c) : regAt(0x64);
-        case 0x12e: return 0;
-        default: break;
-        }
-        if (type == 1) return regAt(0x64 + (int)(type << 3));
-        if (type == 4) return regAt(0x6a4);
-        if (n == 2) return RegGetSubReg(regAt(0x12c), (int)(type << 3), 0);
-        return regAt(0x64);
-    }
-
-    if (op == 0x13b || op == 0x13c) return n ? regAt(0xce4) : 0;
-    if (op >= 0x203 && op <= 0x20c) {
-        if (op >= 0x209 && op <= 0x20c) return regAt(0xc8);
-        return n ? regAt(0x12c) : 0;
-    }
-    if (op == 0x155 || op == 0x16a || op == 0x176) return regAt(0x12c);
-    if (op == 0x4e1) return regAt(0x12c);
-    return 0;
+    return reg;
 }

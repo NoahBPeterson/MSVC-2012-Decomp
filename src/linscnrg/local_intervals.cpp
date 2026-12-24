@@ -1,5 +1,6 @@
 // build: /O2
 #include "tuple.h"
+#include "accessors.h"
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 
@@ -113,10 +114,13 @@ static __forceinline unsigned long nextBit(tagSBVNEXTPOS *pos)
     return bit;
 }
 
+CHECKED_READ(kind)
+CHECKED_READ(reg)
+
 // An existing register assignment is eligible only when it names a machine register.
 static __forceinline bool hasMachineRegister(Tuple *dst)
 {
-    return dst->kind == KIND_REG && dst->reg && dst->reg->kind == 1;
+    return Read_kind(dst) == KIND_REG && Read_reg(dst) && Read_reg(dst)->kind == 1;
 }
 
 static __forceinline RefSlot *GetReferences(int &capacity)
@@ -197,7 +201,7 @@ static __forceinline void AddSetKill(tagSYM *reg, Tuple *instr, Tuple *stop)
 }
 
 // Number instructions backwards and record definitions before uses at each position.
-// @ 0x10090a50 open 90% frame: the build reserves 0x5c bytes instead of 0x60, keeps TLS in edi instead of esi and folds the repeated register-kind checks.
+// @ 0x10090a50 open 92% regalloc: forcing dst and src to get their registers first (prio first, dst in edi), globals last and seen in eax removes about half of the difference; about twenty register lines leave the index of the copy loop (in memory in the original, which gives the frame its 0x60 bytes), the thread block in the free-list search and the block order
 void LsraBuildLocalIntervals(tagFUNC *func)
 {
     tls_0.pointKills = 0;
@@ -212,18 +216,18 @@ void LsraBuildLocalIntervals(tagFUNC *func)
             instr->field_2c = pos;
 
             for (Tuple *dst = instr->dst; dst; dst = dst->next) {
-                if (dst->kind == KIND_REG && (!dst->reg || hasMachineRegister(dst))) {
+                if (Read_kind(dst) == KIND_REG && (!Read_reg(dst) || hasMachineRegister(dst))) {
                     tagSYM *sym = dst->sym;
                     if (sym->kind == 1) {
                         if (!(RegAttrib[sym->number] & 2))
                             LsraCreatePointKill(sym, instr, dst);
                         continue;
                     }
-                    if (dst->reg && (RegAttrib[dst->reg->number] & 2))
+                    if (Read_reg(dst) && (RegAttrib[Read_reg(dst)->number] & 2))
                         continue;
                     tagLSRAINTERVAL *iv = sym->base->interval;
-                    if (dst->reg) {
-                        iv->regId = dst->reg->base->number;
+                    if (Read_reg(dst)) {
+                        iv->regId = Read_reg(dst)->base->number;
                         iv->assigned = 1;
                     } else {
                         AppendReference(iv, pos, 2);
@@ -243,20 +247,20 @@ void LsraBuildLocalIntervals(tagFUNC *func)
             }
 
             for (Tuple *src = instr->src; src; src = src->next) {
-                if (src->kind != KIND_REG)
+                if (Read_kind(src) != KIND_REG)
                     continue;
                 // The source symbol-kind test is only on the assigned path.
-                if (src->reg && (!hasMachineRegister(src) || src->sym->kind == 1))
+                if (Read_reg(src) && (!hasMachineRegister(src) || src->sym->kind == 1))
                     continue;
-                if (src->reg && (RegAttrib[src->reg->number] & 2))
+                if (Read_reg(src) && (RegAttrib[Read_reg(src)->number] & 2))
                     continue;
                 tagLSRAINTERVAL *iv = src->sym->base->interval;
                 if (!iv->end.kind || iv->end.number < pos) {
                     iv->end.number = pos;
                     iv->end.kind = 1;
                 }
-                if (src->reg) {
-                    iv->regId = src->reg->base->number;
+                if (Read_reg(src)) {
+                    iv->regId = Read_reg(src)->base->number;
                     iv->assigned = 1;
                 } else {
                     AppendReference(iv, pos, 1);

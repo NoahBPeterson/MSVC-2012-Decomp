@@ -103,61 +103,64 @@ Tuple *__fastcall MscSWRestoreAtEndOfBlock(unsigned long reg, tagBLOCK *block)
     }
 }
 
-// ---- optimize.obj ----
+// ---- p2symtab.obj ----
 
-// @ 0x10126580 open 74% other: the tls_8+0x2871 name buffer, the $ and __imp_ prefixes and the pool copy are reconstructed; the symbol-kind adjustment chain is simplified
+// The fields of a symbol, each read again at every use. The assertion behind a read keeps c2 from folding it into the
+// test that follows.
+static __forceinline unsigned KindOf(tagSYMBOL *sym) { unsigned kind = sym->field_34; __assume(kind < 256); return kind; }
+static __forceinline unsigned char Mark35(tagSYMBOL *sym) { unsigned char mark = sym->field_35; __assume(sym != 0); return mark; }
+static __forceinline unsigned IsImported(tagSYMBOL *sym) { unsigned bit = sym->flags_3b >> 10 & 1; __assume(sym != 0); return bit; }
+static __forceinline unsigned ConventionOf(tagSYMBOL *sym) { unsigned kind = sym->flags & 0x1c; __assume(sym != 0); return kind; }
+
+// The thread's state, as far as this reads it.
+struct NameState {
+    char field_0[0x848];
+    tagGLOBALSTATE *global;     // 0x848
+    char field_84c[0x2870 - 0x84c];
+    char name[0x1020];          // 0x2870: where a decorated name is put together
+};
+static __forceinline NameState *State() { NameState *state = (NameState *)tls_8; __assume(state != 0); return state; }
+
+// The name a symbol gets in the object file, copied into `pool`: with '@' or '$' in front, or with __imp_ for an import.
+// The copy starts at the buffer's second byte, so that one character can go before it.
+// @ 0x10126580 forced 0,1,2,5,6,11,23,27,26,28,34,35,36,37,24,25~,12,16,17,7,8,9,29,30,31,33,13,15,14,32/10,18,19,20,21,22,3,4
 char *__fastcall symnames(tagSYMBOL *sym, char *name, int pool)
 {
-    char *base = tls_8;
-    char *p = base + 0x2871;
-    unsigned len = strlen(name);
-    if ((unsigned)(len - (unsigned)base + (unsigned)p - 0x2869) > 0x1020)
+    char *p = State()->name + 1;
+    if (p - State()->name + strlen(name) + 1 > sizeof(State()->name))
         assert(g_10018870, 0xd21);
-    strcpy_s(p, 0x101f, name);
+    strcpy_s(p, State()->name + sizeof(State()->name) - p, name);
     if (*name != '?') {
-        unsigned flags = sym->flags;
-        unsigned kind = sym->field_34;
-        unsigned cls = flags & 0x1c;
-        if (flags & 0x200000) {
-            if (kind == 4) {
-                if ((flags & 0xc) != 0xc) {
-                    switch (cls) {
-                    case 4: case 0x14: case 0x18:
-                        *--p = '@';
-                        break;
-                    }
-                }
-            }
-        } else if (kind == 3) {
-            tagGLOBALSTATE *state = *(tagGLOBALSTATE **)(base + 0x848);
-            if (!(state->flags_398 & 2)) {
-                if (!sym->field_35)
-                    *--p = '$';
-                else
+        if (!(sym->flags & 0x200000)
+            || !((KindOf(sym) == 1 && (sym->flags & 0x1000000)) || (KindOf(sym) == 4 && (sym->flags & 0xc) == 0xc))) {
+            if (KindOf(sym) == 1) {
+            } else if (KindOf(sym) == 3) {
+                if (Mark35(sym))
                     return 0;
+                *--p = '$';
+            } else if (KindOf(sym) == 4) {
+                unsigned convention = ConventionOf(sym);
+                if (convention && (convention == 4 || convention != 0x10 && (convention == 0x14 || convention == 0x18)))
+                    *--p = '@';
             }
-        } else if (kind == 4 && cls) {
-            switch (cls) {
-            case 4: case 0x14: case 0x18:
-                *--p = '@';
-                break;
-            }
-        }
-        unsigned isImport = (sym->flags_3b >> 10) & 1;
-        if (kind == 1 && isImport) {
-            unsigned n = strlen(p);
-            if ((unsigned)(n + (unsigned)(p - base) - 0x2869) > 0x1020)
-                assert(g_10018870, 0xd79);
-            memmove(p + 6, p, n + 1);
-            *(unsigned *)p = *(unsigned *)g_10017754;
-            *(unsigned short *)(p + 4) = *(unsigned short *)g_10017758;
         }
     }
-    char *q = p;
-    while (*q)
-        q++;
-    unsigned n = q - p;
-    char *out = getmem(pool, n + 1);
-    memcpy(out, p, n + 1);
-    return out;
+    switch (KindOf(sym)) {
+    case 4:
+        if (State()->global->flags_398 & 2)
+            break;
+    case 1:
+        if (IsImported(sym)) {
+            unsigned length = strlen(p);
+            if (p - State()->name + length + 7 > sizeof(State()->name))
+                assert(g_10018870, 0xd79);
+            memmove(p + 6, p, length + 1);
+            *(unsigned *)p = *(unsigned *)g_10017754;                       // "__im"
+            *(unsigned short *)(p + 4) = *(unsigned short *)g_10017758;     // "p_"
+        }
+    }
+    unsigned size = strlen(p) + 1;
+    char *copy = getmem(pool, size);
+    memcpy(copy, p, size);
+    return copy;
 }

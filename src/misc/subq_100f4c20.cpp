@@ -1,43 +1,73 @@
-// @ 0x100f4c20 open 65% frame: the original aligns the frame (and esp, -8 = frame align on) and spills the tls base and guard; the tail's TK_INDIR/TK_INTRINSIC/TK_DATAADDR object hunt is only approximated here, and the pending-initializer arg-list loop of the 2005 source is not reconstructed
-// MscGlobalCtorPrePass from misc.obj: for a function that initializes this module's
-// globals, build the pending-initializer arg list and remember the constructed object.
-#include "tuple.h"
+// MscGlobalCtorPrePass: for a function that initializes this module's globals, makes the call that stands for the
+// effects of all initializers, and remembers the object that the function constructs. From misc.obj.
+class TupleType {
+    unsigned bits;
+public:
+    TupleType() : bits(0) {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+};
 
-struct tagFUNC;
-struct tagSYMLIST;
+struct tagSYMBOL;
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;             // 0x04
+    int opcode;              // 0x08
+    unsigned char kind;      // 0x0c
+    char field_d[0x17];
+    tagSYMBOL *sym;          // 0x24
+    char field_28[8];
+    Tuple *src;              // 0x30
+    Tuple *dst;              // 0x34
+
+    static Tuple *FindUse(Tuple *t, Tuple **leaf);
+    static Tuple *MakeCodeAddr(unsigned long opcode, tagSYMBOL *sym);
+    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *callee, unsigned char,
+                           void (*insert)(Tuple *, Tuple *), Tuple *where);
+};
 
 class rwlock {
 public:
-    void Release();
+    void Release() throw();
 };
 extern rwlock *global_symtab_lock;
 class AutoReadLock {
     rwlock *lock;
     bool held;
 public:
-    AutoReadLock(rwlock *, char *, int);
-    void release() { if (held) lock->Release(); }
+    AutoReadLock(rwlock *, char *, int) throw();
+    ~AutoReadLock() { if (held) lock->Release(); }
 };
 
-struct SymTarget { char pad_0[0x20]; unsigned field_20; };
-struct SymDef { char pad_0[4]; SymTarget *field_4; };
+struct tagSYMBOL;
+struct tagSYMLIST;
+struct SymTarget {
+    char field_0[0x20];
+    unsigned field_20;       // 0x20
+};
+struct SymDef {
+    char field_0[4];
+    SymTarget *target;       // 0x04
+};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[8];
-    unsigned char field_8;   // 0x08
+    unsigned char kind;      // 0x08
     char field_9[3];
-    SymDef *field_c;         // 0x0c
-    char field_10[0x2b];
-    int field_3b;            // 0x3b
+    SymDef *type;            // 0x0c
+    char field_10[8];
+    Tuple *def;              // 0x18  of a temporary: the instruction that sets it
+    char field_1c[0x1f];
+    int returnType;          // 0x3b
     char field_3f[5];
-    unsigned field_44;       // 0x44
+    unsigned returnSize;     // 0x44
     char field_48[0x45];
     unsigned char field_8d;  // 0x8d
 };
 #pragma pack(pop)
 struct tagSYMLIST {
     tagSYMLIST *next;        // 0x00
-    tagSYMBOL *field_4;      // 0x04
+    tagSYMBOL *sym;          // 0x04
 };
 
 class ValidateNoWorkerWrite;
@@ -46,15 +76,15 @@ public:
     T value;
 };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> MscInitializerDummyFuncSymbol;
-extern tagSYMLIST *g_103e8164;
+extern tagSYMLIST *g_103e8164;                          // functions whose effects the dummy function takes over
 
 struct tagBLOCK {
     char field_0[0x1c];
-    Tuple *first;
+    Tuple *first;            // 0x1c
 };
 struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
+    tagBLOCK *first;         // 0x00
+    tagBLOCK *last;          // 0x04
 };
 struct tagFUNC {
     tagSYMBOL *entry;        // 0x00
@@ -62,33 +92,29 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;     // 0x08
 };
 
-struct TlsBlock {
-    char pad_0[0x3b8];
-    void *field_3b8;         // 0x3b8
-    char pad_3bc[0xf5f0 - 0x3bc];
-    Tuple *field_f5f0;       // 0xf5f0
-    Tuple *field_f5f4;       // 0xf5f4
+extern __declspec(thread) tagSYMLIST *tls_3b8;          // free list entries
+extern __declspec(thread) Tuple *tls_f5f0;              // a call to the dummy function
+extern __declspec(thread) tagSYMBOL *tls_f5f4;          // the object that the constructor calls initialize
+
+class SymbolEmission {
+public:
+    static tagSYMBOL *FindInitializerSymbol(tagSYMBOL *sym, int remove) throw();
 };
-extern "C" int _tls_index;
-extern "C" unsigned long __readfsdword(unsigned long);
-#define TLS ((TlsBlock *)((void **)__readfsdword(0x2c))[_tls_index])
+int MscInitializerOptsAreAllowed(tagFUNC *func);
+void SSMarkIsBottomUpSafe(tagSYMBOL *sym);
+TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned short);
+void MscMergeFuncInterf(tagSYMBOL *sym, tagSYMBOL *other);
+int WpaTupIsCtorCall(Tuple *t);
 
-tagSYMBOL *__fastcall FindInitializerSymbol(tagSYMBOL *sym, int remove);
-int __fastcall MscInitializerOptsAreAllowed(tagFUNC *func);
-void __fastcall SSMarkIsBottomUpSafe(tagSYMBOL *sym);
-TupleType __fastcall p2type(unsigned, unsigned long, unsigned short, unsigned short);
-Tuple *__fastcall MakeCodeAddr(unsigned long op, tagSYMBOL *sym);
-Tuple *__fastcall MakeCall(unsigned long op, TupleType type, Tuple *dst, Tuple *callee, unsigned char cc,
-                           void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-void __fastcall MscMergeFuncInterf(tagSYMBOL *sym, tagSYMBOL *other);
-int __fastcall WpaTupIsCtorCall(Tuple *t);
-
-void __fastcall MscGlobalCtorPrePass(tagFUNC *f)
+// @ 0x100f4c20 forced 0,1,2,3,44,4,6,7,8,9,10,11,41,42,30,31,32,33,34,35,36,37,38,40,5,12,23,24,25,26,27,28,29/13,14,15,16,17,18,19,20,21,22,39,43; frame align on; conv ??0AutoReadLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4
+void MscGlobalCtorPrePass(tagFUNC *f)
 {
-    TLS->field_f5f4 = 0;
-    AutoReadLock guard(global_symtab_lock, 0, 0);
-    tagSYMBOL *init = FindInitializerSymbol(f->entry, 0);
-    guard.release();
+    tls_f5f4 = 0;
+    tagSYMBOL *init;
+    {
+        AutoReadLock guard(global_symtab_lock, 0, 0);
+        init = SymbolEmission::FindInitializerSymbol(f->entry, 0);
+    }
     if (!init)
         return;
     f->entry->field_8d |= 8;
@@ -96,60 +122,64 @@ void __fastcall MscGlobalCtorPrePass(tagFUNC *f)
         return;
 
     SSMarkIsBottomUpSafe(MscInitializerDummyFuncSymbol.value);
-    {
-        tagSYMBOL *sym = MscInitializerDummyFuncSymbol.value;
-        TupleType ty = p2type(sym->field_3b & 0x1f, sym->field_44, 0, 0);
-        Tuple *addr = MakeCodeAddr(0x505, sym);
-        Tuple *call = MakeCall(0x545, ty, 0, addr, 0, 0, 0);
-        TLS->field_f5f0 = call;
+    TupleType type;
+    type = p2type(MscInitializerDummyFuncSymbol.value->returnType & 0x1f,
+                            MscInitializerDummyFuncSymbol.value->returnSize, 0, 0);
+    Tuple *callee = Tuple::MakeCodeAddr(0x505, MscInitializerDummyFuncSymbol.value);
+    tls_f5f0 = Tuple::MakeCall(0x545, type, 0, callee, 0, 0, 0);
+    while (tagSYMLIST *entry = g_103e8164) {
+        MscMergeFuncInterf(MscInitializerDummyFuncSymbol.value, entry->sym);
+        g_103e8164 = entry->next;
+        entry->next = tls_3b8;
+        tls_3b8 = entry;
     }
-    {
-        tagSYMLIST *entry = g_103e8164;
-        if (entry) {
-            MscMergeFuncInterf(MscInitializerDummyFuncSymbol.value, entry->field_4);
-            g_103e8164 = entry->next;
-            entry->next = (tagSYMLIST *)TLS->field_3b8;
-            TLS->field_3b8 = entry;
-        }
-    }
+
+    // All constructor calls must be for objects of one type; tls_f5f4 is the first object.
+    tagSYMBOL *sym;
     for (Tuple *t = f->graph->first->first; t; t = t->next) {
         switch (t->opcode) {
         case 0x50d: {
-            Tuple *src = t->src;
-            if (src->kind != 3)
+            if (t->src->kind != 3)
                 continue;
-            tagSYMBOL *sym = (tagSYMBOL *)src->sym;
-            if ((sym->field_8 == 8 || sym->field_8 == 7) && sym->field_c->field_4
-                && (sym->field_c->field_4->field_20 & 0x4000)) {
-                Tuple *use = Tuple::FindUse(t, 0);
-                if (use && use->src->next == (Tuple *)sym && WpaTupIsCtorCall(use)) {
-                    if (!TLS->field_f5f4)
-                        TLS->field_f5f4 = (Tuple *)sym;
-                }
-            }
+            sym = t->src->sym;
+            if (sym->kind != 8 && sym->kind != 7)
+                continue;
+            if (!sym->type->target || !(sym->type->target->field_20 & 0x4000))
+                continue;
+            Tuple *leaf;
+            Tuple *use = Tuple::FindUse(t, &leaf);
+            if (!use || leaf != use->src->next || !WpaTupIsCtorCall(use))
+                continue;
             break;
         }
         case 0x510:
         case 0x525: {
-            Tuple *d = t->dst;
-            Tuple *obj = 0;
-            if (d->kind == 6) {
-                // the managed-object path, cold
-                obj = (Tuple *)d->sym;
-            } else if (d->kind == 2) {
-                obj = (Tuple *)d->sym;
+            Tuple *dst = t->dst;
+            if (dst->kind == 6 &&
+                (!dst->src || ((1 << dst->src->kind & 6) && dst->src->sym->def)) &&
+                (!dst->dst || ((1 << dst->dst->kind & 6) && dst->dst->sym->def)) &&
+                dst->src->sym->def->kind == 0x12) {
+                Tuple *from = dst->src->sym->def->src->sym->def->src;
+                if (from->kind == 3)
+                    sym = from->sym;
+            } else if (dst->kind == 2) {
+                sym = dst->sym;
+            } else {
+                continue;
             }
-            if (obj && (((tagSYMBOL *)obj)->field_8 == 7 || ((tagSYMBOL *)obj)->field_8 == 8)) {
-                if (((tagSYMBOL *)obj)->field_c->field_4 != 0
-                    && (((tagSYMBOL *)obj)->field_c->field_4->field_20 & 0x4000)) {
-                    if (TLS->field_f5f4 != (Tuple *)obj) {
-                        TLS->field_f5f4 = 0;
-                        return;
-                    }
-                }
-            }
+            if (sym->kind != 7 && sym->kind != 8)
+                continue;
+            if (!sym->type->target || !(sym->type->target->field_20 & 0x4000))
+                continue;
             break;
         }
+        default:
+            continue;
         }
+        if (tls_f5f4 && sym->type != tls_f5f4->type) {
+            tls_f5f4 = 0;
+            return;
+        }
+        tls_f5f4 = sym;
     }
 }
