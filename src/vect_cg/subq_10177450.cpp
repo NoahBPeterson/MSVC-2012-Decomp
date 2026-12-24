@@ -59,8 +59,7 @@ std::pair<Tuple *, Tuple *> __fastcall VECT_WidenConverts_FeedLd(Tuple *t, int n
     SduReplicatePureTree(base->sym, &list, &out);
     Tuple::InsertListAfter(t, list, 0);
     Tuple *tmp = out->dst;
-    // A variable with an assertion on it: with the copy of the 8 kept, the original divides (idiv) instead of shifting.
-    int width = 8;
+    int width = 8;      // a variable, asserted below: with its copy kept, the original divides (idiv)
     __assume(width > 0);
     Tuple *value = Tuple::MakeIntConst(tmp->type, n / width);
     Tuple *binary = Tuple::MakeTmpBinary(0x52c, tmp->type, tmp, value, Tuple::InsertAfter, out);
