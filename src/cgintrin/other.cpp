@@ -243,7 +243,7 @@ static __forceinline unsigned char AlignmentOf(const TupleType &type)
     return (unsigned char)(log + 1);
 }
 
-// @ 0x1024c160 open
+// @ 0x1024c160 open 92% regalloc: the second loop keeps i in ebx in the original and spills the position and the argument type; forcing ten registers, spills and priorities brought it closer but did not make it match
 // Builds a vector from its elements in a stack slot: the constant ones at once, the others by a store each.
 void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple **const args)
 {
@@ -387,7 +387,7 @@ static __forceinline __int64 LowByte(Tuple *constant)
     return (__int64)value.byte & 0xff;
 }
 
-// @ 0x10248fb0 open
+// @ 0x10248fb0 open 83% other: the original has the 8-aligned frame (87% with it forced) and builds the 64-bit control value with an or of a zeroed high half that is folded here; about 40 spellings of the byte read gave either that or a cdq
 Tuple *CgiBEXTR(Tuple *instr, Tuple **args)
 {
     Tuple *dst = instr->dst;
@@ -503,7 +503,7 @@ Tuple *CgiLockCmpXchg128(Tuple *instr, Tuple **args, int prefetch)
     return result;
 }
 
-// @ 0x1024bd80 open
+// @ 0x1024bd80 open 90% regalloc: with one shared-value site off (cse L64#1), the padding and about ten registers forced, what differs is the instruction order in four places and one copy (arg goes to edx and then to value in edi; the original loads it into edi); other spellings of value and of low, high and lane were no closer
 // Builds a vector from its elements with one insert instruction each; the constant ones come from memory at once.
 void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **const args)
 {
@@ -511,7 +511,6 @@ void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **cons
     int size = t->type.ShortSize();
     int isYmm = size == 0x20;
     TupleType xmmType(t->type.BaseType(), 0x10);
-    TupleType laneType = xmmType;
     unsigned long insert = 0x316;
     int elementSize;
     switch (intrinsic) {
@@ -551,11 +550,11 @@ void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **cons
         int index = i % perLane;
         if (index == 0) {
             if (i == 0)
-                lane = low = LoMakeTmpVarReg(laneType);
+                lane = low = LoMakeTmpVarReg(xmmType);
             else
-                lane = high = LoMakeTmpVarReg(laneType);
+                lane = high = LoMakeTmpVarReg(xmmType);
             if (CgiHasAnyConstantArg(t, perLane, &args[i])) {
-                Tuple *constant = Tuple::MakeInstrNoSrc(LoMoveOpcode(laneType), laneType, lane, Tuple::InsertBefore, t);
+                Tuple *constant = Tuple::MakeInstrNoSrc(LoMoveOpcode(xmmType), xmmType, lane, Tuple::InsertBefore, t);
                 CgiMMCombineConstantArgs(constant, perLane, &args[i], 1);
                 if (isYmm)
                     constant->opcode = MapOpcode(Vex_Opcodes[constant->opcode]);
@@ -566,21 +565,21 @@ void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **cons
         }
         if (!hasConstants && index == 0) {
             Tuple *value = arg;
-            if (IsScalar(arg) && elementSize < 4) {
-                value = LoMakeTmpVarReg(TupleType((TyBaseType)(arg->type.bits >> 12 & 0x1f), 4));
+            if (IsScalar(value) && elementSize < 4) {
+                value = LoMakeTmpVarReg(TupleType((TyBaseType)(value->type.bits >> 12 & 0x1f), 4));
                 Tuple::MakeUnary(elementSize == 2 ? 0x162 : 0x160, value->type, value, arg, Tuple::InsertBefore, t);
             }
             unsigned long opcode = IsScalar(value) ? (elementSize > 4 ? 0x151 : 0x13e) : 0x159;
             if (isYmm)
                 opcode = Vex_Opcodes[opcode];
-            Tuple::MakeUnary(opcode, laneType, lane, value, Tuple::InsertBefore, t);
+            Tuple::MakeUnary(opcode, xmmType, lane, value, Tuple::InsertBefore, t);
             continue;
         }
         if (hasConstants && CgiGetConstArg(t, arg))
             continue;
         if (!IsScalar(arg))
             index <<= 4;
-        Tuple::MakeTernary(insert, laneType, lane, lane, arg, Tuple::MakeIntConst(g_103fa5c4, index), Tuple::InsertBefore,
+        Tuple::MakeTernary(insert, xmmType, lane, lane, arg, Tuple::MakeIntConst(g_103fa5c4, index), Tuple::InsertBefore,
                            t);
     }
     if (size == 0x20) {
@@ -821,7 +820,7 @@ Tuple *CgiMemcmpLoopUnroll2(Tuple *instr, Tuple **args, int size, int count, int
     }
 }
 
-// @ 0x102501e0 open
+// @ 0x102501e0 open 83% regalloc: the original has the 8-aligned frame (87% with it forced), keeps kind and intrinsic in edi and shares constants in registers; forcing about 40 choices did not make it match
 // XSAVE, XRSTOR, FXSAVE and the like, XGETBV and XSETBV.
 Tuple *CgiXIntrin(Tuple *instr, Tuple **const args)
 {

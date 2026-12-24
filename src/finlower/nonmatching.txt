@@ -5,4 +5,3 @@
 1014d5f0  open  80% other: the abs-value dispatch, the sub-register construction and the power-of-two mask are
 1016cba0  open  83%
 1016cfe0  open  other: complete body with all calls and paths, but after ten tries the compiler still picks different registers, stack slots, cold-block placement and branch order (793 bytes against 1150)
-10196c20  open  92% regalloc: with speed off and the profile counts entry=1000 bi@25.0=0:0:0 fill forced the loop that counts the bits keeps its test at the top, as in the original; left: the thread block, kept in a register here and looked up again there, and the test of the value against zero, which the original makes against the register of the zero bit count

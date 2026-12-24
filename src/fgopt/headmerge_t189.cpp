@@ -1,7 +1,7 @@
 // Common-head merging of flow-graph blocks (fgopt.obj).
 #include "decls.h"
 
-// @ 0x10177ff0 open other: full 788-byte body present (a state machine); instruction selection, register
+// @ 0x10177ff0 open 57% other: full 788-byte body present (a state machine); instruction selection, register
 // allocation and the profile's block order differ byte for byte
 int __fastcall FgDoCommonHeadMerge(tagFUNC *f, Tuple *a, Tuple *b)
 {
