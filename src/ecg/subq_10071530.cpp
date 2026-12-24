@@ -89,7 +89,7 @@ __declspec(noinline) int IsConstructor(tagSYMBOL *sym)   // its body leaves edx 
 }
 int ECGIsVftableSettingInstruction(Tuple *);
 int ECGInvasionAnalysisProcessInvadingCall(Tuple *, tagBV *, tagBV *);
-tagCALLGRAPHNODE *ECGInvasionAnalysisProcessVirtualCall(Tuple *, tagCALLGRAPHNODE *);
+tagBV *ECGInvasionAnalysisProcessVirtualCall(Tuple *, tagCALLGRAPHNODE *);
 void ECGGetInvadingTypesFromCatch(Tuple *, tagBV *);
 void ECGMarkAddressTakenFunction(tagSYMBOL *);
 namespace TypeSystem {
@@ -116,7 +116,7 @@ static __forceinline int IsMember(tagSYMBOL *sym)
     return member;
 }
 
-// @ 0x10071530 open 94%
+// @ 0x10071530 forced 0,1,15,17,23,24,25,28,32,33,34,35,36,37,39,40,42,56,57,58,65,72,74,29,30,43,45,46,47,48,51,52,53,55,38,26,27,31,44,2,3,10,11,12,4,5,13,14,59,60,61,63,64,62,18,20,21,22,41,54,49,50,16,66,67,71,68,69,70,73,19/6,7,8,9; frame align pad; reg label$1 ecx; reg t595 eax
 void __fastcall ECGAnalyzeCallInstructions(tagFUNC *f)
 {
     if (!TypeSystem::DoTypeOptimizations())
