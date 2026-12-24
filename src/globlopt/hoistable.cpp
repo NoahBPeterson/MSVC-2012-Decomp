@@ -1,132 +1,229 @@
-// Marking the conversions in a loop that can be hoisted out of it.
-
+// Marking the conversions in a loop that can be hoisted out of it (globlopt.obj).
 class Tuple;
-struct tagLOOP { char data[1]; };
 
-extern int tls_index;
+enum tagMEMPOOL { MEMPOOL_LOPT = 9 };
 
-void *__fastcall BvAllocPbv(int n);
-void __fastcall SbvFree(void *set);
-void __fastcall SbvSetBit(void *set, void *bit);
-void __fastcall SbvCopy(void *dst, void *src);
-void __fastcall SbvAnd(void *dst, void *src);
-void __fastcall SbvOr(void *dst, void *src);
-unsigned char __fastcall SbvTestBit(void *set, void *bit);
-void *__fastcall SbvCreateFrom(void *set);
-int __fastcall SbvNextEx(int *set, void *state);
-void *__fastcall SymKeyToSym(int key);
-unsigned char __fastcall LoptIsHoistableConvertCandidate(void *t);
-void __fastcall LoptScratchClear();
-void __fastcall LoptCalcClear();
-void __fastcall LoptScratchPartialClear(void *t);
-Tuple *__fastcall LoptGenExpression(void *type, void *a, void *b, void *c);
-Tuple *__fastcall LoptCalcBinary(unsigned long op, Tuple *a, Tuple *b);
-unsigned char __fastcall IsCompatibleWith(void *a, void *b);
+struct tagBV {
+    void *first;
+    unsigned char pool;                     // 0x04
+};
 
-#define P(t, off) (*(void **)((char *)(t) + (off)))
-#define B(t, off) (*(unsigned char *)((char *)(t) + (off)))
+#pragma pack(push, 4)
+struct tagSBVNEXTPOS {
+    void *node;
+    unsigned __int64 remaining;
+};
+#pragma pack(pop)
 
-// @ 0x101935a0 open schedule: the original walks the two instruction chains with edi/esi and keeps the bit-vector state in stack slots; the build differs in register allocation.
-unsigned char __fastcall LoptMarkHoistableConverts(tagLOOP *loop)
+class TupleType {
+public:
+    unsigned bits;
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    int IsCompatibleWith(TupleType other) const;
+};
+
+struct tagHASHENTRY {                       // the expression a symbol stands for
+    char pad_0[0xc];
+    Tuple *src;                             // 0x0c
+};
+
+struct tagSYM {
+    char pad_0[0x1c];
+    tagHASHENTRY *expression;               // 0x1c
+    unsigned long bit;                      // 0x20  its number in the loop's bit vectors
+};
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;                            // 0x04
+    unsigned long opcode;                   // 0x08
+    unsigned char kind;                     // 0x0c  1, 2: a symbol, 7: a constant, 0x19: the first of a chain
+    unsigned char flags;                    // 0x0d  4: a conversion that can be hoisted
+    char pad_e[2];
+    TupleType type;                         // 0x10
+    char pad_14[4];
+    Tuple *prev;                            // 0x18
+    char pad_1c[8];
+    tagSYM *sym;                            // 0x24
+    __int64 value;                          // 0x28
+    Tuple *src;                             // 0x30
+    Tuple *dst;                             // 0x34
+};
+
+struct tagBLOCK;
+
+struct BlockList {
+    char pad_0[4];
+    BlockList *next;                        // 0x04
+    tagBLOCK *block;                        // 0x08
+};
+
+struct tagBLOCK {
+    tagBLOCK *next;
+    char pad_4[4];
+    BlockList *preds;                       // 0x08
+    char pad_c[0x10];
+    Tuple *first;                           // 0x1c
+    Tuple *last;                            // 0x20
+    char pad_24[0x34];
+    tagBV *converted;                       // 0x58  the symbols whose conversion is available at the block's end
+};
+
+struct tagLOOP {
+    char pad_0[0x10];
+    tagBLOCK *preheader;                    // 0x10
+    tagBLOCK *first;                        // 0x14
+    tagBLOCK *last;                         // 0x18
+};
+
+extern __declspec(thread) tagBV *tls_dda4;
+extern __declspec(thread) Tuple *tls_ddf0;  // the end of the scratch chain that LoptGenExpression writes to
+
+tagBV *BvAllocPbv(tagMEMPOOL pool);
+void SbvFree(tagBV *bv);
+void SbvSetBit(tagBV *bv, unsigned long bit);
+void SbvCopy(tagBV *dst, tagBV *src);
+void SbvAnd(tagBV *dst, tagBV *src);
+void SbvOr(tagBV *dst, tagBV *src);
+unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
+tagBV *SbvCreateFrom(tagBV *bv);
+unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
+tagSYM *SymKeyToSym(unsigned long key);
+unsigned char LoptIsHoistableConvertCandidate(Tuple *t);
+void LoptScratchClear();
+void LoptCalcClear();
+void LoptScratchPartialClear(Tuple *t);
+Tuple *LoptGenExpression(TupleType type, Tuple *t, Tuple *where, unsigned char outside);
+Tuple *LoptCalcBinary(Tuple *a, Tuple *b, unsigned long opcode);
+
+static __forceinline tagBV *NewSet()
 {
-    char *tls = *(char **)(*(char **)tls_index) + 8;
-    if (!P(tls, 0xdda4) || !*(unsigned *)P(tls, 0xdda4))
+    tagBV *bv = BvAllocPbv(MEMPOOL_LOPT);
+    bv->pool = MEMPOOL_LOPT;
+    return bv;
+}
+
+// @ 0x101935a0 open 92% layout: block order, the padding, and the register of `wanted`
+unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
+{
+    tagSBVNEXTPOS outer, pos;
+    if (!tls_dda4->first)
         return 0;
 
-    void *marks = BvAllocPbv(9);
-    *(unsigned char *)((char *)marks + 4) = 9;
-    bool changed = false;
+    // The symbols that a candidate in the loop defines.
+    tagBV *marks = NewSet();
+    for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next)
+        for (Tuple *t = block->first->next; t != block->last; t = t->next)
+            if (LoptIsHoistableConvertCandidate(t))
+                SbvSetBit(marks, t->dst->sym->bit);
+    if (!marks->first) {
+        SbvFree(marks);
+        return 0;
+    }
 
-    // First pass: mark every candidate in the loop's instruction chains.
-    void *end = P(loop, 0x18);
-    for (void *block = P(loop, 0x14); block && block != P(end, 0); block = P(block, 0)) {
-        for (void *it = P(P(block, 0x1c), 4); it && it != P(block, 0x20); it = P(it, 4)) {
-            if (LoptIsHoistableConvertCandidate(it)) {
-                SbvSetBit(marks, P(P(P(it, 0x34), 0x24), 0x20));
-                continue;
-            }
-            void *sym = P(it, 8);
-            if (!sym)
-                continue;
-            if (!P(sym, 0x58)) {
-                P(sym, 0x58) = BvAllocPbv(9);
-                *(unsigned char *)((char *)P(sym, 0x58) + 4) = 9;
+    loop->preheader->converted = NewSet();
+    for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
+        if (!block->converted) {
+            block->converted = NewSet();
+            for (BlockList *pred = block->preds; pred; pred = pred->next) {
+                tagBLOCK *from = pred->block;
+                if (!from->converted)
+                    from->converted = SbvCreateFrom(marks);
             }
         }
     }
 
-    // Second pass: generate each marked expression and propagate the marks to its operands.
-    for (void *block = P(loop, 0x14); block && block != P(end, 0); block = P(block, 0)) {
-        void *candidates = P(P(loop, 0x10), 0x58);
-        if (!candidates)
-            continue;
-        int key = SbvNextEx((int *)candidates, &tls);
-        while (key != -1) {
-            LoptScratchClear();
-            void *sym = SymKeyToSym(key);
-            void *def = P(P(sym, 0x1c), 0xc);
-            Tuple *expr = LoptGenExpression(P(def, 0x10), P(tls, 0xddf0), 0, 0);
-            void *scratch = P(P(tls, 0xddf0), 0x18);
-            bool ok = B(scratch, 0xc) == 0x19;
-            if (!ok) {
-                unsigned op = *(unsigned *)P(scratch, 8);
-                ok = op == 0x510 || op == 0x52e || op == 0x52d;
+    // Before the loop, those are available whose expression is made of plain moves and conversions.
+    tagBV *before = loop->preheader->converted;
+    for (unsigned long bit = SbvNextEx(marks, &pos); bit != ~0UL; bit = SbvNextEx(0, &pos)) {
+        LoptScratchClear();
+        Tuple *src = SymKeyToSym(bit)->expression->src;
+        LoptGenExpression(src->type, src, tls_ddf0, 0);
+        bool ok = true;
+        for (Tuple *t = tls_ddf0->prev; ok && t->kind != 0x19; t = t->prev) {
+            switch (t->opcode) {
+            case 0x510: case 0x52e:
+                break;
+            default:
+                ok = false;
             }
-            if (ok) {
-                int k2 = SbvNextEx(0, &tls);
-                while (k2 != -1) {
-                    void *sym2 = SymKeyToSym(k2);
-                    if (!SbvTestBit(marks, (void *)k2)) {
-                        void *d2 = P(P(sym2, 0x1c), 0xc);
-                        void *t2 = P(d2, 0x10);
-                        if (IsCompatibleWith(&t2, (char *)expr + 0x10)) {
-                            Tuple *g = LoptGenExpression(P(d2, 0x10), P(tls, 0xddf0), 0, 0);
-                            Tuple *sum = LoptCalcBinary(0x52d, g, expr);
-                            if (B(sum, 0xc) == 0x19 ||
-                                *(unsigned *)P(sum, 8) == 0x510 ||
-                                *(unsigned *)P(sum, 8) == 0x52c ||
-                                *(unsigned *)P(sum, 8) == 0x52d) {
-                                LoptScratchPartialClear(scratch);
-                            }
+        }
+        if (ok)
+            SbvSetBit(before, bit);
+    }
+
+    for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
+        BlockList *pred = block->preds;
+        tagBV *set = block->converted;
+        if (pred) {
+            SbvCopy(set, pred->block->converted);
+            for (pred = pred->next; pred; pred = pred->next)
+                SbvAnd(set, pred->block->converted);
+        }
+        for (Tuple *t = block->first->next; t != block->last; t = t->next)
+            if (LoptIsHoistableConvertCandidate(t))
+                SbvSetBit(set, t->dst->sym->bit);
+    }
+
+    // At the loop's end, those are available too that differ from an available one by something harmless.
+    tagBV *after = loop->last->converted;
+    tagBV *more = NewSet();
+    for (unsigned long bit = SbvNextEx(after, &outer); bit != ~0UL; bit = SbvNextEx(0, &outer)) {
+        LoptScratchClear();
+        Tuple *src = SymKeyToSym(bit)->expression->src;
+        Tuple *have = LoptGenExpression(src->type, src, tls_ddf0, 0);
+        Tuple *end = tls_ddf0->prev;
+        for (unsigned long other = SbvNextEx(marks, &pos); other != ~0UL; other = SbvNextEx(0, &pos)) {
+            if (bit == other || SbvTestBit(after, other) || SbvTestBit(more, other))
+                continue;
+            Tuple *wanted = SymKeyToSym(other)->expression->src;
+            if (!have->type.IsCompatibleWith(wanted->type))
+                continue;
+            bool ok = true;
+            for (Tuple *t = LoptCalcBinary(LoptGenExpression(wanted->type, wanted, tls_ddf0, 0), have, 0x52d);
+                 ok && t->kind != 0x19; t = t->prev) {
+                switch (t->opcode) {
+                case 0x510: case 0x52c: case 0x52e:
+                    for (Tuple *operand = t->src; operand; operand = operand->next) {
+                        if (operand->kind == 7) {
+                            if (operand->value < 0)
+                                ok = false;
+                        } else if (!((1 << operand->kind) & 6) || (operand->type.bits & 0x1f000) != 0x2000) {
+                            ok = false;
                         }
                     }
-                    k2 = SbvNextEx(0, &tls);
+                    break;
+                default:
+                    ok = false;
                 }
             }
-            key = SbvNextEx(0, &tls);
+            if (ok)
+                SbvSetBit(more, other);
+            LoptScratchPartialClear(end);
         }
+    }
+    LoptCalcClear();
+    LoptScratchClear();
+    SbvOr(after, more);
+    SbvFree(more);
 
-        // Propagate the candidate sets from each instruction to the next.
-        for (void *it = P(P(block, 0x1c), 4); it && it != P(block, 0x20); it = P(it, 4)) {
-            if (LoptIsHoistableConvertCandidate(it))
-                continue;
-            void *sym = P(it, 8);
-            if (sym && P(sym, 0x58)) {
-                void *next = P(it, 4);
-                if (next && next != P(block, 0x20)) {
-                    void *ns = P(P(next, 8), 0x58);
-                    if (ns) {
-                        SbvCopy(ns, P(sym, 0x58));
-                        SbvAnd(ns, marks);
-                    }
-                }
+    unsigned char changed = 0;
+    for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
+        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+            if (LoptIsHoistableConvertCandidate(t) && SbvTestBit(after, t->dst->sym->bit)) {
+                t->flags |= 4;
+                changed = 1;
             }
         }
     }
 
-    if (changed) {
-        SbvFree(marks);
-        void *extra = P(P(loop, 0x10), 0x58);
-        if (extra) {
-            SbvFree(extra);
-            P(P(loop, 0x10), 0x58) = 0;
-        }
-        for (void *block = P(loop, 0x14); block && block != P(end, 0); block = P(block, 0)) {
-            if (P(block, 0x58)) {
-                SbvFree(P(block, 0x58));
-                P(block, 0x58) = 0;
-            }
-        }
+    SbvFree(marks);
+    SbvFree(loop->preheader->converted);
+    loop->preheader->converted = 0;
+    for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
+        SbvFree(block->converted);
+        block->converted = 0;
     }
     return changed;
 }
