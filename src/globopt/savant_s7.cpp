@@ -1,6 +1,5 @@
 // build: /GS
-// Late-global value table and hash-table entry for assertions: two functions of the global
-// optimiser's symbol machinery.
+// The late global optimiser's value table.
 #include "tuple.h"
 
 // ---------------------------------------------------------------------------------------------------
