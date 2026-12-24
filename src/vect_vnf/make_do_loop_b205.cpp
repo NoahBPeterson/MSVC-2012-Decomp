@@ -60,7 +60,9 @@ public:
 struct tagSYM {
     char field_0[8];
     unsigned char regClass;                         // 0x08
-    char field_9[0xf];
+    char field_9[3];
+    int key;                                        // 0x0c
+    char field_10[8];
     Tuple *definition;                              // 0x18
     char field_1c[4];
     unsigned number;                                // 0x20
@@ -155,7 +157,6 @@ void sub_10079580(tagLOOP *);
 int sub_10087d90(tagLOOP *, Tuple **, Tuple **);
 Tuple *sub_10086ef0(Tuple *, Tuple *);
 void sub_100873f0(Tuple *);
-void VNF_MatchSrcs(Tuple *, tagSYM *, bool *, bool *, bool *);
 void VNF_CopyDebugTagsAndRegion(Tuple *, Tuple *);
 void SbvCopy(tagBV *, tagBV *);
 void SbvClrBit(tagBV *, unsigned long);
@@ -179,6 +180,26 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
     return 0;
 }
 
+// VNF_MatchSrcs (vnf_matchsrcs.cpp). Its body stands here too: the link sees that it does not keep the addresses.
+static __forceinline bool ConvertedFromKey(Tuple *operand, int key)
+{
+    return ((1 << operand->kind) & 6) && operand->sym->definition && operand->sym->definition->opcode == 0x514 &&
+           operand->sym->definition->src->sym->key == key;
+}
+__declspec(noinline) void VNF_MatchSrcs(Tuple *t, tagSYM *sym, bool *first, bool *second, bool *either)
+{
+    int key = sym->key;
+    Tuple *s = t->src;
+    bool const1 = s->kind == 2 && s->sym->key == key;
+    Tuple *s2 = s->next;
+    bool const2 = s2->kind == 2 && s2->sym->key == key;
+    bool conv1 = ConvertedFromKey(t->src, key);
+    bool conv2 = ConvertedFromKey(s->next, key);
+    *first = const1 | conv1;
+    *second = const2 | conv2;
+    *either = conv1 | conv2;
+}
+
 static __forceinline unsigned Flags(FuncFlags *func) { __assume(func != 0); return func->flags; }
 
 // Accessors with an assertion: the original reads the field again at each use.
@@ -200,15 +221,6 @@ static __forceinline int IsLeaf(Tuple *t) { return KindMask(t, 6); }
 
 // The place is worked out before the copy is made.
 static __forceinline void SetCopy(Tuple *&place, Tuple *leaf) { place = Tuple::Copy(leaf, MEMPOOL_DEFAULT); }
-
-// A copied bound whose symbol has a definition no longer is that definition's only use.
-static __forceinline void ShareDefinition(Tuple *const &leaf)
-{
-    if (IsLeaf(leaf) && Definition(leaf->sym)) {
-        Tuple::ChangeSDSUtoSDMU(Definition(leaf->sym));
-        Tuple::ChangeToSym(leaf);
-    }
-}
 
 static __forceinline Tuple *&Link(Tuple **slot) { return (*slot)->prev; }
 static __forceinline void AddUse(Tuple **slot, Tuple *doLoop)
@@ -303,14 +315,20 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
     tls_0.doLoopNumber++;
     doLoop->info->guarded = loop->guarded;
     SetCopy(doLoop->info->lower, lur->lower);
-    ShareDefinition(doLoop->info->lower);
+    if (IsLeaf(doLoop->info->lower) && Definition(doLoop->info->lower->sym)) {
+        Tuple::ChangeSDSUtoSDMU(Definition(doLoop->info->lower->sym));
+        Tuple::ChangeToSym(doLoop->info->lower);
+    }
     if (DefNo(doLoop->info->lower)) {
         doLoop->info->lower->web = 0;
         doLoop->info->lower->set_ssa_DefNo(0);
         doLoop->info->lower->prev = lur->start;
     }
     SetCopy(doLoop->info->upper, lur->upper);
-    ShareDefinition(doLoop->info->upper);
+    if (IsLeaf(doLoop->info->upper) && Definition(doLoop->info->upper->sym)) {
+        Tuple::ChangeSDSUtoSDMU(Definition(doLoop->info->upper->sym));
+        Tuple::ChangeToSym(doLoop->info->upper);
+    }
     SetCopy(doLoop->info->stride, lur->stride);
     VNF_CopyDebugTagsAndRegion(doLoop, loop->latch->end->prev);
     doLoop->info->beforePhi = Tuple::MakePhi(g_103f38f4);
