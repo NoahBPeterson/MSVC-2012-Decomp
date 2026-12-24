@@ -1,4 +1,4 @@
-// @ 0x101ed1e0 open 72% inline: less<tagMOD*> and the iterator compares are inlined in ours, called (ICF-folded names) in the original; _Leftish dead in the original clone 72%
+// @ 0x101ed1e0 exact
 // build: ltcg /EHs-c- /D_HAS_EXCEPTIONS=0
 // Library tree member from wpautl.obj: the hint-free insert of the warning table map.
 #include "pool.h"
@@ -10,11 +10,23 @@ struct tagMOD;
 class WARNING_TABLE { public: int data[631]; };
 typedef std::pair<tagMOD *, WARNING_TABLE> ModWarning;
 typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>, UTCPoolAllocator<48, ModWarning> > WarningMap;
+typedef std::_Tree_val<std::_Tree_simple_types<WarningMap::value_type> > WarningVal;
 
-typedef std::_Tmap_traits<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
-    UTCPoolAllocator<48, ModWarning>, false> WarningTraits;
-typedef std::_Tree<WarningTraits> WarningTree;
+// The comparator and the iterator comparison are real calls in the original.
+namespace std {
+template<> __declspec(noinline) bool less<tagMOD *>::operator()(
+    tagMOD *const &_Left, tagMOD *const &_Right) const
+{
+    return _Left < _Right;
+}
 
-// The insert templates belong to std::_Tree, the base of std::map, so they are named through it.
-template WarningTree::_Pairib WarningTree::_Insert_nohint<const WarningMap::value_type &, std::_Nil>(
-    bool, const WarningMap::value_type &, std::_Nil);
+// Declared only: no body in the file, so the call stays a call.
+template<> bool _Tree_const_iterator<WarningVal>::operator==(
+    const _Tree_const_iterator<WarningVal> &_Right) const;
+}
+
+
+void warning_insert(WarningMap &_Map, const WarningMap::value_type &_Val)
+{
+    _Map.insert(_Val);
+}

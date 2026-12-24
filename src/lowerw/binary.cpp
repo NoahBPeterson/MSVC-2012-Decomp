@@ -41,7 +41,7 @@ static __forceinline unsigned long BySign(TupleType type, unsigned long opcode)
     return (type.bits & 0x1f000) == 0x2000 ? opcode + 1 : opcode;
 }
 
-// @ 0x10183250 open 93% regalloc: with layout 0,1,3,31,4,6,11,12,14,18,19,7,9/2,5,8,15,16,17,20,21,22,28,23,30,24,25,26,27,13,10,29 the hot part differs only in the registers of the zero test of the divisor (next in eax, constant in ecx)
+// @ 0x10183250 layout
 void WvmLoBinary(tagFUNC *func, Tuple *t, int checked)
 {
     TupleType type = t->type;

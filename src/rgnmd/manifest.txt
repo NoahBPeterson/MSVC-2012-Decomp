@@ -3,3 +3,10 @@ rgnmd/padding.cpp  ?RgnMdInsertNopAfter@@YIPAVTuple@@PAV1@HPAUtagREGION@@@Z  100
 rgnmd/unwind_labels.cpp  ?RgnMdInitializeUWHelper@@YIXPAUtagFUNC@@@Z  10103370  ltcg
 rgnmd/padding.cpp  ?RgnMdPadEhOpen@@YIXPAVTuple@@PAUtagREGION@@@Z  101b2d00  ltcg /Ob1
 rgnmd/padding.cpp  ?RgnMdPadEhClose@@YIXPAVTuple@@PAUtagREGION@@@Z  101b2d10  ltcg /Ob1
+rgnmd/initializers.cpp  sub_102973b0  102973b0
+rgnmd/initializers.cpp  sub_102973c0  102973c0
+rgnmd/initializers.cpp  sub_102973d0  102973d0
+rgnmd/initializers.cpp  sub_102973e0  102973e0
+rgnmd/initializers.cpp  sub_102973f0  102973f0
+rgnmd/initializers.cpp  sub_10297400  10297400
+rgnmd/initializers.cpp  sub_10297410  10297410

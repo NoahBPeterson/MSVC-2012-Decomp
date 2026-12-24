@@ -33,11 +33,43 @@ struct tagKillAct {
     tagKillAct *next;                                   // 0x04
 };
 
-extern __declspec(thread) tagBV *tls_11478;             // the numbers that a call kills
-extern __declspec(thread) tagOPTRENAME **tls_11460;     // the top of the rename stacks, by number
+// This file's link places the thread state at +0x30. Re-read the rename
+// stacks on every iteration, as the original does after a recursive kill.
+struct tagSYM { char field_0[0x64]; };
+struct SsaKillObject { int state; };
+
+struct ThreadState {
+    char field_30[0x113f4 - 0x30];
+    tagSYM *registers;
+    char field_113f8[0x11460 - 0x113f8];
+    tagOPTRENAME **volatile renames;
+    SsaKillObject **killObjects;
+    char field_11468[0x10];
+    tagBV *killed;
+};
+extern __declspec(thread) ThreadState tls_30;
 
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
-void SsaOptKillWithRegSet(Tuple *regSet, Tuple *call, tagBLOCK *block);
+int SsaOptHshRegOrUnaliasedSym(tagSYM *);
+
+// The two callees from peepholes.cpp let LTCG see that only the register
+// set argument survives in the call from SsaOptKillWithCall.
+__declspec(noinline) void SsaOptKillRegSetElement(tagSYM *sym, Tuple *, Tuple *, tagBLOCK *)
+{
+    SsaKillObject *obj = tls_30.killObjects[SsaOptHshRegOrUnaliasedSym(sym)];
+    if (obj)
+        obj->state = 3;
+}
+
+__declspec(noinline) void SsaOptKillWithRegSet(Tuple *regSet, Tuple *call, tagBLOCK *block)
+{
+    tagSBVNEXTPOS pos;
+    unsigned long i = SbvNextEx((tagBV *)regSet->sym, &pos);
+    while (i != ~0UL) {
+        SsaOptKillRegSetElement(&tls_30.registers[i], regSet, call, block);
+        i = SbvNextEx(0, &pos);
+    }
+}
 
 // Its own code is in peepholes.cpp; here it tells the link which registers a call of it leaves alone.
 __declspec(noinline) void SsaOptKillWith(tagKillAct *actions)
@@ -87,7 +119,7 @@ static __forceinline unsigned long NextBit(tagSBV *&node, BitWord &bits)
     return bit;
 }
 
-// @ 0x10188670 open 85% layout: the original does not thread the two `return -1` of NextBit to the exit, and reads tls_11460 again in every round
+// @ 0x10188670 open 85% layout: the original jumps back to the shared sentinel check and puts the register-set walk in a cold block
 void SsaOptKillWithCall(Tuple *call, tagBLOCK *block, SSACLASS cls)
 {
     if (cls == SSACLASS_2) {
@@ -97,17 +129,18 @@ void SsaOptKillWithCall(Tuple *call, tagBLOCK *block, SSACLASS cls)
         }
     }
     tagSBVNEXTPOS pos;
-    unsigned long i = SbvNextEx(tls_11478, &pos);
+    unsigned long i = SbvNextEx(tls_30.killed, &pos);
     if (i == ~0UL)
         return;
     tagSBV *node = pos.node;
     BitWord bits = pos.bits;
-    for (; i != ~0UL; i = NextBit(node, bits)) {
-        tagOPTRENAME *top = tls_11460[i];
+    do {
+        tagOPTRENAME *top = tls_30.renames[i];
         if (top && top->state != 3) {
             top->state = 3;
             if (top->killActions)
                 SsaOptKillWith(top->killActions);
         }
-    }
+        i = NextBit(node, bits);
+    } while (i != ~0UL);
 }

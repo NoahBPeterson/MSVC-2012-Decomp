@@ -1,17 +1,15 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1007dc00  open  74% regalloc: no 2005 source exists for this one; the body is decoded from the listing (Chaintbl rows/cols/chain[4][10] at 8, total 0xac, elemSize 0xb0, row 0xb4, field_b8 0xb8, end 0xbc, last 0xe4; PpSsaIsIntConst on store->src; the index==0 fast path is exact; the chain-offset compares with PpSsaIsMemLeaf and the tls_114cc SsaDefUses path are approximate) and every helper call target matches; c2 uses a 0x10 frame where the original has push ecx; push ecx, and the block joins on the partly-read paths differ (several original joins are assignments, not returns)
 1007de40  open  52% layout: /O2 is the build that matches best and the leaf-type helper is inlined twice as in the original, but the switch's case bodies (jump table g_1007e0a8/g_1007e0b8) are only sketched; then the profile's block order and the and esp,-8 frame
 1007e0e0  open  50% regalloc: the main chain scan and packed-instruction build are transcribed, the packed-leaf rewrite tail and the profile block order are not reproduced
 1007e6b0  open  21%
 10171530  open  59% other: 2012-only function; inner source-list walk and chain-table bookkeeping reconstructed from the listing, struct layouts guessed
 10171740  open  42%
+101718e0  open  96% layout: with `conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; frame align pad; layout 0,1,3,28,29,4,5,6,10,18,19,23,25,26,27,11,12,13,14,15,20,21,2,7,8,9,22,16,17,24` one load is left: after the two MscIsTupCopy calls the original reads t->opcode again there, ours at the join; a variable set again there gives the load, but before the reloads of `other` and `distance`; noalias, recalc, volatile and every flowlog site were tried
 10171ad0  open  52% other: hot path decoded (mem leaves of entries[row][i], float/vector merge via memcpy into a YMM value then MscMakeVectorConstTuple, misaligned check against MscGetMaximumVectorSize, else PpSsaCreatePackedMemLeafHelper) but the 492-byte cold block that merges the other chains' vector constants is approximated, and the frame/register allocation differs (0x58 vs 0x6c)
-10171be0  open  75%
-10171cf0  open  76% other: reg-path shape (kind/reg gate duplicated, mask not folded) and 0xc frame not reproduced; profile block order 76%
+10171be0  open  96% other: with the block order 0,1,12,2,3,5,7,8,9,10,11,6,4 and conv ?ItfNewPAS@@YIIIJI@Z align forced only the size for SymMakeEquiv differs: the original computes it in ecx and copies it to edx, ours computes it in edx
 10171e80  open  88% layout: the profile puts the float-constant path after the epilogue and the uses loop first, and the frame is 4 bytes bigger (padding); registers also differ (total stays in edx in the original)
 10171fd0  open  4%
 10172560  open  85% regalloc: the frame is 0x28 instead of 0x18 (SsaDef temporaries spill), b lives in ebx where the original spills it to the stack, and the profile's cold blocks are not reproduced
-101a3550  open  78% regalloc: body reconstructed from the listing (chain-table search for the store chain, symref/memref leaf checks, use-count times element size against the table total, ItfPartialInterf); the original jumps straight out of the search to the hit path (jump) so our flag-based loops and registers differ
 101a4a40  open  83%
-101b4380  open  2% other: 1729 of the 1822 bytes are cold; only the hot prologue/call sequence (PpSsaFindDef, PpSsaIsBroadcast, early return) is reproduced, the whole broadcast-rewrite body is not
+101b4380  open  85% layout: the compiler keeps the rewrite inline instead of splitting off the cold body
 10220500  open  other: the original is an 1186-byte pattern matcher walking a tuple DAG for VMOVHP store forms; reproducing it byte-exactly needs the full tuple opcode table and helper set.

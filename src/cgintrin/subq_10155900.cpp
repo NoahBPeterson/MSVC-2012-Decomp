@@ -1,100 +1,126 @@
-// @ 0x10155900 open 71% regalloc: the four flag branches and their helper calls are placed, but the original duplicates them per branch with its own registers and cold layout; the branch bodies are only partly decoded
-// Rewrites the indirect operands of an MMX/SSE intrinsic call (cgintrin.obj).
+// Turns the pointer arguments of the SSE load and store intrinsics into indirections.
+#include "accessors.h"
+
 struct tagSYM;
-struct tagSYMBOL;
+class Tuple;
 class TupleType {
 public:
     unsigned bits;
-    TupleType() {}
     TupleType(const TupleType &other) : bits(other.bits) {}
 };
+extern TupleType g_103fa5e8;
+typedef void (*Insertion)(Tuple *, Tuple *);
+
+enum { KIND_CONST = 7, KIND_SYMSET = 0xb };        // Tuple::kind
+
 class Tuple {
 public:
-    void *field_0;                 // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    char field_e[2];
-    TupleType type;                // 0x10
-    char field_14[4];
-    Tuple *prev;                   // 0x18
-    unsigned field_1c;             // 0x1c
-    char field_20[4];
-    tagSYM *sym;                   // 0x24
-    int field_28;                  // 0x28
-    int field_2c;                  // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static void ReplaceSrc(Tuple *, Tuple *, Tuple *);
+    void *vtable;
+    Tuple *next;                                   // 0x04
+    int opcode;
+    unsigned char kind;                            // 0x0c
+    char field_d[3];
+    TupleType type;                                // 0x10
+    char field_14[8];
+    unsigned scale : 4;                            // 0x1c, of an indirection: the logarithm of the index's factor
+    unsigned memFlags : 28;
+    int line;
+    unsigned pasIndex;                             // 0x24, of a symbol set
+    __int64 value;                                 // 0x28
+    Tuple *src;                                    // 0x30
+    Tuple *dst;                                    // 0x34
+
+    static void InsertBefore(Tuple *where, Tuple *t);
+    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *index,
+                            unsigned pasIndex, unsigned char);
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
+    static Tuple *PrependDst(Tuple *, Tuple *);
     static void RemoveDst(Tuple *, Tuple *);
     static void RemoveSrc(Tuple *, Tuple *);
-    static void PrependDst(Tuple *, Tuple *);
-    static void UnlinkSrc(Tuple *, Tuple *);
+    static Tuple *ReplaceSrc(Tuple *, Tuple *old, Tuple *leaf);
+    static Tuple *UnlinkSrc(Tuple *, Tuple *);
 };
-extern TupleType g_103fa5e8;
-extern int g_1001b240;
-void assert(int);
-Tuple *LoMakeTmpVarReg(TupleType);
-Tuple *LoForceOprToType(Tuple *, Tuple *, TupleType, void (__fastcall *)(Tuple *, Tuple *));
 
-static __forceinline Tuple *ForcedIndir(Tuple *instr, Tuple *base, Tuple *pas, unsigned long op,
-                                        Tuple **tmpOut)
+typedef unsigned short wchar16;
+#define CGINTRIN_FILE ((const wchar16 *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c")
+void __declspec(noreturn) assert(const wchar16 *file, int line);
+Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *where);
+Tuple *LoMakeTmpVarReg(TupleType);
+
+static __forceinline Tuple *FindSymSet(Tuple *t)
 {
-    Tuple *tmp = LoMakeTmpVarReg(g_103fa5e8);
-    *tmpOut = tmp;
-    Tuple *x = Tuple::MakeUnary(0x13b, g_103fa5e8, tmp,
-                                LoForceOprToType(base, instr, g_103fa5e8, Tuple::InsertBefore),
-                                Tuple::InsertBefore, instr);
-    Tuple *ind = Tuple::MakeIndir(op, instr->type, pas != 0 ? pas->sym : 0, 0, tmp, 0, 0xff, 0);
-    return ind;
+    while (t && t->kind != KIND_SYMSET)
+        t = t->next;
+    return t;
 }
 
-void __fastcall CgiMMIntrinHandleIndirs(int kind, int flags, Tuple *a, Tuple *b, int c, Tuple ** const d)
+// @ 0x10155900 forced 0,6,16,27,53,1,4,5,2,11,12,14,15,17,20,18,21,22,24,25,26,7,10,8,9,3,13,19,23/28,29,30,31,32,33,34,35,36,37,40,41,42,43,44,45,46,47,48,49,50,51,52,38,39; reg _instr$1 ebx; reg _factor edi; reg t811 edx; reg _pointer ecx; reg _index#1 edx; reg _index#2 ecx; reg t810 ecx; reg t809 eax
+void CgiMMIntrinHandleIndirs(int, int flags, Tuple *instr, Tuple *call, int, Tuple **const)
 {
-    Tuple *tmp;
-    if ((flags & 0x80) != 0) {
-        Tuple *base = a->src;
-        Tuple *pas = b->src->next;
-        if (pas != 0 && pas->kind != 0xb)
-            pas = pas->next;
-        Tuple *ind = ForcedIndir(a, base, pas, 0x4fe, &tmp);
-        Tuple::ReplaceSrc(a, base, ind);
-    } else if ((flags & 0x100) != 0) {
-        Tuple *base = a->dst;
-        Tuple *pas = a->dst->next;
-        if (pas != 0 && pas->kind != 0xb)
-            pas = pas->next;
-        Tuple *ind = ForcedIndir(a, base, pas, 0x4fe, &tmp);
-        if (pas != 0) {
-            Tuple::RemoveDst(a, pas);
-            Tuple::RemoveSrc(a, base);
-            Tuple::PrependDst(a, ind);
+    if (flags & 0x80) {
+        Tuple *address = instr->src;
+        Tuple *pas = FindSymSet(call->src->next);
+        Tuple *base = LoMakeTmpVarReg(g_103fa5e8);
+        Tuple::MakeUnary(0x13b, g_103fa5e8, base, LoForceOprToType(address, g_103fa5e8, instr), Tuple::InsertBefore,
+                         instr);
+        Tuple::ReplaceSrc(instr, address,
+                          Tuple::MakeIndir(0x4fe, instr->type, 0, 0, base, 0, pas ? pas->pasIndex : 1, 0xff));
+    } else if (flags & 0x100) {
+        Tuple *address = instr->src->next;
+        Tuple *pas = FindSymSet(call->src->next->next);
+        Tuple *base = LoMakeTmpVarReg(g_103fa5e8);
+        Tuple::MakeUnary(0x13b, g_103fa5e8, base, LoForceOprToType(address, g_103fa5e8, instr), Tuple::InsertBefore,
+                         instr);
+        Tuple::ReplaceSrc(instr, address,
+                          Tuple::MakeIndir(0x4fe, instr->type, 0, 0, base, 0, pas ? pas->pasIndex : 1, 0xff));
+    } else if (flags & 4) {
+        Tuple *address = instr->src;
+        Tuple *pas = FindSymSet(instr->dst);
+        Tuple *base = LoMakeTmpVarReg(g_103fa5e8);
+        Tuple::MakeUnary(0x13b, g_103fa5e8, base, LoForceOprToType(address, g_103fa5e8, instr), Tuple::InsertBefore,
+                         instr);
+        Tuple *memory = Tuple::MakeIndir(0x4fe, instr->type, 0, 0, base, 0, pas ? pas->pasIndex : 1, 0xff);
+        if (pas)
+            Tuple::RemoveDst(instr, pas);
+        Tuple::RemoveSrc(instr, address);
+        Tuple::PrependDst(instr, memory);
+    } else if (flags & 0x400000) {
+        Tuple *pointer;
+        Tuple *index;
+        Tuple *factor;
+        if (flags & 0x200000) {
+            pointer = instr->src;
+            index = pointer->next;
+            factor = index->next;
+        } else {
+            pointer = instr->src->next;
+            index = pointer->next;
+            factor = index->next->next;
         }
-    } else if ((flags & 4) != 0) {
-        Tuple *base = a->src->next;
-        Tuple *pas = b->src->next->next;
-        if (pas != 0 && pas->kind != 0xb)
-            pas = pas->next;
-        Tuple *ind = ForcedIndir(a, base, pas, 0x4ff, &tmp);
-        Tuple::UnlinkSrc(a, base);
-        Tuple::RemoveSrc(a, pas);
-        Tuple::PrependDst(a, ind);
-    } else if ((flags & 0x400000) != 0) {
-        Tuple *base = a->src;
-        Tuple *arg = base->next->next;
-        Tuple *pas = arg->next;
-        if (pas != 0 && pas->kind != 0xb)
-            pas = pas->next;
-        Tuple *ind = ForcedIndir(a, base, pas, 0x4ff, &tmp);
-        Tuple::UnlinkSrc(a, arg);
-        Tuple::RemoveSrc(a, pas);
-        Tuple::PrependDst(a, ind);
+        Tuple *pas = FindSymSet(factor);
+        Tuple *base = LoMakeTmpVarReg(g_103fa5e8);
+        Tuple::MakeUnary(0x13b, g_103fa5e8, base, LoForceOprToType(pointer, g_103fa5e8, instr), Tuple::InsertBefore,
+                         instr);
+        Tuple::UnlinkSrc(instr, index);
+        Tuple *memory = Tuple::MakeIndir(0x4ff, instr->type, 0, 0, base, index, pas ? pas->pasIndex : 1, 0xff);
+        if (factor->kind != KIND_CONST)
+            assert(CGINTRIN_FILE, 0x898);
+        switch (factor->value) {
+        case 1:
+            break;
+        case 2:
+            memory->scale = 1;
+            break;
+        case 4:
+            memory->scale = 2;
+            break;
+        case 8:
+            memory->scale = 3;
+            break;
+        default:
+            assert(CGINTRIN_FILE, 0x8a7);
+        }
+        Tuple::RemoveSrc(instr, factor);
+        Tuple::ReplaceSrc(instr, pointer, memory);
     }
 }
-
-
-

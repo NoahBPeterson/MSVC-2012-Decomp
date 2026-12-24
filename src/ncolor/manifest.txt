@@ -9,6 +9,7 @@ ncolor/rewritetree.cpp  ?NColRewriteAsTree@@YIXPAUtagNCOLLIFETIME@@@Z  100c8710 
 ncolor/queries.cpp  ?NColRegAvailAtExit@@YIHPAUtagSYM@@I@Z  100c8ec0
 ncolor/queries.cpp  ?NColBlReachesBl@@YIHII@Z  100ca040
 ncolor/zerosym.cpp  ?NColZeroSymScratch@@YIXXZ  10179100  /O2
+ncolor/calcgenkill.cpp  ?NColDdsCalcGenKill@@YIXPAUtagFUNC@@@Z  1017a600  ltcg
 ncolor/ddsconsider.cpp  ?NColDdsConsider@@YIXPAUtagSYM@@00@Z  1017ae70
 ncolor/queries.cpp  ?NColDdsDeleteListItem@@YIXPAUtagNCOLDDSSYM@@@Z  1017aec0
 ncolor/sortlists.cpp  ?NColSortAndOrderLists@@YIPAPAUtagNCOLLIFETIME@@QAPAU1@II@Z  10185200

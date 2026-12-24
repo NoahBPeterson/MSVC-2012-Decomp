@@ -5,6 +5,7 @@ dpcdbg/subq_1023c700.cpp  ??$Allocate@$07V?$map@IJU?$less@I@std@@V?$UTCPoolAlloc
 dpcdbg/subq_1023c730.cpp  ??$Allocate@$07V?$map@PBEULocalSymInfo@@VCompareUTFStrings@@V?$UTCPoolAllocator@$07U?$pair@PBEULocalSymInfo@@@std@@@@@std@@@@YIPAV?$map@PBEULocalSymInfo@@VCompareUTFStrings@@V?$UTCPoolAllocator@$07U?$pair@PBEULocalSymInfo@@@std@@@@@std@@XZ  1023c730  ltcg /Ob1 /EHs-c-
 dpcdbg/subq_1023c760.cpp  ??$Allocate@$07V?$set@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U?$less@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@V?$UTCPoolAllocator@$07UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@@@std@@@@YIPAV?$set@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U?$less@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@V?$UTCPoolAllocator@$07UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@@@std@@XZ  1023c760  ltcg /Ob1 /EHs-c-
 dpcdbg/allocate.cpp  ??$Allocate@$07VCDPCDbgInfoGenerator@DebugInfoClasses@@AAPAUtagFUNC@@QAVDPCDebugSSymbols@2@@@YIPAVCDPCDbgInfoGenerator@DebugInfoClasses@@AAPAUtagFUNC@@$$QBQAVDPCDebugSSymbols@1@@Z  1023c790
+dpcdbg/line_sort.cpp  ??$_Adjust_heap@PAIHIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@std@@YIXPAIHH$$QAIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@Z  1023c7e0  ltcg
 dpcdbg/subq_1023c850.cpp  ??$_Buynode@U?$pair@II@std@@@?$_Tree_buy@U?$pair@$$CBII@std@@V?$UTCPoolAllocator@$0A@U?$pair@II@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@$$CBII@std@@PAX@1@$$QAU?$pair@II@1@@Z  1023c850  ltcg
 dpcdbg/subq_1023c880.cpp  ??$_Buynode@U?$pair@PBEULocalSymInfo@@@std@@@?$_Tree_buy@U?$pair@QBEULocalSymInfo@@@std@@V?$UTCPoolAllocator@$07U?$pair@PBEULocalSymInfo@@@std@@@@@std@@QAEPAU?$_Tree_node@U?$pair@QBEULocalSymInfo@@@std@@PAX@1@$$QAU?$pair@PBEULocalSymInfo@@@1@@Z  1023c880  ltcg /EHs-c-
 dpcdbg/subq_1023c8b0.cpp  ??$_Buynode@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@?$_Tree_buy@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@V?$UTCPoolAllocator@$07UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@@@std@@QAEPAU?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@1@$$QAUTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@Z  1023c8b0  ltcg
@@ -14,35 +15,53 @@ dpcdbg/library_containers.cpp  ??$_Insert_at@AAU?$pair@$$CBIJ@std@@PAU?$_Tree_no
 dpcdbg/library_containers.cpp  ??$_Insert_at@ABUBytecodeRange@DebugInfoClasses@@U_Nil@std@@@?$_Tree@V?$_Tset_traits@UBytecodeRange@DebugInfoClasses@@U?$less@UBytecodeRange@DebugInfoClasses@@@std@@V?$UTCPoolAllocator@$07UBytecodeRange@DebugInfoClasses@@@@$0A@@std@@@std@@IAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@UBytecodeRange@DebugInfoClasses@@@std@@@std@@@1@_NPAU?$_Tree_node@UBytecodeRange@DebugInfoClasses@@PAX@1@ABUBytecodeRange@DebugInfoClasses@@U_Nil@1@@Z  1023cba0
 dpcdbg/library_containers.cpp  ??$_Insert_at@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U_Nil@std@@@?$_Tree@V?$_Tset_traits@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U?$less@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@V?$UTCPoolAllocator@$07UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@@$0A@@std@@@std@@IAE?AV?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@@std@@@1@_NPAU?$_Tree_node@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@PAX@1@$$QAUTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U_Nil@1@@Z  1023ccc0
 dpcdbg/subq_1023cde0.cpp  ??$_Insert_nohint@AAU?$pair@$$CBIJ@std@@PAU?$_Tree_node@U?$pair@$$CBIJ@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@IJU?$less@I@std@@V?$UTCPoolAllocator@$07U?$pair@IJ@std@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIJ@std@@@std@@@std@@@std@@_N@1@_NAAU?$pair@$$CBIJ@1@PAU?$_Tree_node@U?$pair@$$CBIJ@std@@PAX@1@@Z  1023cde0  ltcg
+dpcdbg/subq_1023cea0.cpp  ??$_Insert_nohint@AAU?$pair@QAUtagSYM@@PAUtagSYMBOL@@@std@@PAU?$_Tree_node@U?$pair@QAUtagSYM@@PAUtagSYMBOL@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@PAUtagSYM@@PAUtagSYMBOL@@U?$less@PAUtagSYM@@@std@@V?$UTCPoolAllocator@$0A@U?$pair@PAUtagSYM@@PAUtagSYMBOL@@@std@@@@$00@std@@@std@@IAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAUtagSYM@@PAUtagSYMBOL@@@std@@@std@@@std@@@std@@_N@1@_NAAU?$pair@QAUtagSYM@@PAUtagSYMBOL@@@1@PAU?$_Tree_node@U?$pair@QAUtagSYM@@PAUtagSYMBOL@@@std@@PAX@1@@Z  1023cea0  ltcg /D_HAS_EXCEPTIONS=0
+dpcdbg/subq_1023cf00.cpp  ??$_Insert_nohint@AAU?$pair@QBEPAUtagSYM@@@std@@PAU?$_Tree_node@U?$pair@QBEPAUtagSYM@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@PBEPAUtagSYM@@VCompareUTFStrings@@V?$UTCPoolAllocator@$0A@U?$pair@PBEPAUtagSYM@@@std@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QBEPAUtagSYM@@@std@@@std@@@std@@@std@@_N@1@_NAAU?$pair@QBEPAUtagSYM@@@1@PAU?$_Tree_node@U?$pair@QBEPAUtagSYM@@@std@@PAX@1@@Z  1023cf00  ltcg /D_HAS_EXCEPTIONS=0
 dpcdbg/subq_1023cfc0.cpp  ??$_Insert_nohint@AAU?$pair@QBEULocalSymInfo@@@std@@PAU?$_Tree_node@U?$pair@QBEULocalSymInfo@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@PBEULocalSymInfo@@VCompareUTFStrings@@V?$UTCPoolAllocator@$07U?$pair@PBEULocalSymInfo@@@std@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QBEULocalSymInfo@@@std@@@std@@@std@@@std@@_N@1@_NAAU?$pair@QBEULocalSymInfo@@@1@PAU?$_Tree_node@U?$pair@QBEULocalSymInfo@@@std@@PAX@1@@Z  1023cfc0  ltcg /D_HAS_EXCEPTIONS=0
+dpcdbg/line_sort.cpp  ??$_Make_heap@PAIHIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@std@@YIXPAI0V<lambda_53d39d4999d34b578cbad2d75efc5e04>@@PAH0@Z  1023d290  ltcg
+dpcdbg/line_sort.cpp  ??$_Med3@PAIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@std@@YIXPAI00V<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@Z  1023d2d0  ltcg
 dpcdbg/library_regex_members.cpp  ??$_Copy_backward@PAIPAI@std@@YIPAIPAI00U_Scalar_ptr_iterator_tag@0@@Z  1023d3d0
+dpcdbg/line_sort.cpp  ??$_Pop_heap@PAIHIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@std@@YIXPAI00$$QAIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@PAH@Z  1023d400  ltcg
+dpcdbg/line_sort.cpp  ??$_Pop_heap_0@PAIIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@std@@YIXPAI0V<lambda_53d39d4999d34b578cbad2d75efc5e04>@@0@Z  1023d430  ltcg
+dpcdbg/line_sort.cpp  ??$_Push_heap@PAIHIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@std@@YIXPAIHH$$QAIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@Z  1023d450  ltcg
+dpcdbg/line_sort.cpp  ??$_Sort_heap@PAIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@std@@YIXPAI0V<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@Z  1023d570  ltcg
+dpcdbg/line_sort.cpp  ??$_Unguarded_partition@PAIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@std@@YI?AU?$pair@PAIPAI@0@PAI0V<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@Z  1023d5b0  ltcg
 dpcdbg/library_regex_members.cpp  ??$_Uninit_move@III@std@@YIPAIPAI00AAU?$_Wrap_alloc@V?$allocator@I@std@@@0@0U_Scalar_ptr_iterator_tag@0@@Z  1023d780
 dpcdbg/subq_1023d830.cpp  ??$insert@U?$pair@PAUtagSYM@@PAUtagSYMBOL@@@std@@@?$multimap@PAUtagSYM@@PAUtagSYMBOL@@U?$less@PAUtagSYM@@@std@@V?$UTCPoolAllocator@$0A@U?$pair@PAUtagSYM@@PAUtagSYMBOL@@@std@@@@@std@@QAE?AV?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@QAUtagSYM@@PAUtagSYMBOL@@@std@@@std@@@std@@@1@$$QAU?$pair@PAUtagSYM@@PAUtagSYMBOL@@@1@@Z  1023d830
+dpcdbg/line_sort.cpp  ??$make_heap@PAIV<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@std@@YIXPAI0V<lambda_53d39d4999d34b578cbad2d75efc5e04>@@@Z  1023d910  ltcg
 dpcdbg/templates.cpp  ??$sprintf_s@$0EAA@@@YAHAAY0EAA@DPBDZZ  1023d950
 dpcdbg/debug_symbols.cpp  ??0DPCDebugSSymbols@DebugInfoClasses@@QAE@XZ  1023dc40
 dpcdbg/local_sym_info.cpp  ??0LocalSymInfo@@QAE@ABU0@@Z  1023dd10
 dpcdbg/b_singletonptr_paud3dcompilerblobfuncshandle_e_g_1023dd30.cpp  ??B?$SingletonPtr@PAUD3DCompilerBlobFuncsHandle@@$E?global_symtab_lock@@3PAVrwlock@@AUInitD3DCompilerBlobFuncsHandle@@@@QAEPAUD3DCompilerBlobFuncsHandle@@XZ  1023dd30  ltcg /Ob1 /Oy /EHs-c-
 dpcdbg/hard_functions.cpp  ??MBytecodeRange@DebugInfoClasses@@QBE_NABU01@@Z  1023dd80
 dpcdbg/hard_functions.cpp  ??MTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@QBE_NABU012@@Z  1023dda0
+dpcdbg/line_sort.cpp  sub_1023ddd0  1023ddd0  ltcg
 dpcdbg/subq_1023de70.cpp  ??_G?$pair@QBEULocalSymInfo@@@std@@QAEPAXI@Z  1023de70
 dpcdbg/memory_stream.cpp  ?AddRef@CMemoryIStream@@UAGKXZ  1023de90  /O2
 dpcdbg/addsymtagmapping_1023deb0.cpp  ?AddSymTagMapping@CDPCDbgInfoGenerator@DebugInfoClasses@@AAEXIJ@Z  1023deb0
 dpcdbg/memory_stream.cpp  ?Clone@CMemoryIStream@@UAGJPAPAUIStream@@@Z  1023df20  /O2
 dpcdbg/memory_stream.cpp  ?Commit@CMemoryIStream@@UAGJK@Z  1023e140  /O2
 dpcdbg/code_loc.cpp  ?Compare@HLSLCodeLoc@@SIHABU1@0@Z  1023e150
+dpcdbg/defrange_covers.cpp  sub_1023e500  1023e500
+dpcdbg/position_ranges.cpp  sub_1023e560  1023e560  ltcg
 dpcdbg/dumptofile.cpp  ?DumpToFile@CMemoryIStream@@QAEXPBG@Z  1023e5d0  /Zc:wchar_t-
 dpcdbg/info_generator.cpp  ?EmitDebugInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@QAEXXZ  1023e670
 dpcdbg/findgroupsharedsym_1023e700.cpp  ?FindGroupSharedSym@GroupSharedSymMap@@QAEPAUtagSYM@@PAE@Z  1023e700
 dpcdbg/debug.cpp  ?GenerateGroupSharedLocalSym@CDPCDbgInfoGenerator@DebugInfoClasses@@IAEXKUCV_LVARFLAGS@@GGPBD@Z  1023ecf0  /Zc:wchar_t- /GS /Oi
 dpcdbg/generatelocalsym_1023ee70.cpp  ?GenerateLocalSym@CDPCDbgInfoGenerator@DebugInfoClasses@@IAEXGKUCV_LVARFLAGS@@PBD@Z  1023ee70  /GS
 dpcdbg/generatesym_1023f030.cpp  ?GenerateSym@CDPCDbgInfoGenerator@DebugInfoClasses@@IAEXGPBUSYMTYPE@@@Z  1023f030
+dpcdbg/tempname.cpp  sub_1023f680  1023f680  /GS /Zc:wchar_t-
+dpcdbg/kernelnames.cpp  sub_1023f8f0  1023f8f0  /GS /Zc:wchar_t-
+dpcdbg/kernelnames.cpp  sub_1023f940  1023f940  /GS /Zc:wchar_t-
 dpcdbg/getglobalsyminfo_1023f9b0.cpp  ?GetGlobalSymInfo@HLSLDbgInfo@DebugInfoClasses@@QAEPBUDATASYMHLSL@@PBE@Z  1023f9b0
 dpcdbg/getlocalsyminfo_1023fa00.cpp  ?GetLocalSymInfo@HLSLDbgInfo@DebugInfoClasses@@QAEPBULocalSymInfo@@PBE@Z  1023fa00
 dpcdbg/sym_lookups.cpp  ?GetSymName@CDPCDbgInfoGenerator@DebugInfoClasses@@AAEPBDPAUtagSYM@@@Z  1023fa50
 dpcdbg/gettuplehlslcodeloc_1023fab0.cpp  ?GetTupleHLSLCodeLoc@TupleToHLSLCodeSegLocMap@@QAEPBUHLSLCodeSegLoc@@PAVTuple@@@Z  1023fab0
+dpcdbg/position_ranges.cpp  sub_1023faf0  1023faf0  ltcg
 dpcdbg/com_stubs.cpp  ?Init@XObjHandler6@CC2@@UAGJPAUIUnknown@@HHHPAPAG@Z  1023fb20  /O2
 dpcdbg/memory_stream.cpp  ?Revert@CMemoryIStream@@UAGJXZ  10240330  /O2
 dpcdbg/memory_stream.cpp  ?AryDim@XCOFFAuxSym@CCOFFAuxSym@@UAGJPAKK@Z  102403f0  /O2
+dpcdbg/kernelnames.cpp  sub_10240400  10240400  /GS /Zc:wchar_t-
 dpcdbg/memory_stream.cpp  ?Stat@CMemoryIStream@@UAGJPAUtagSTATSTG@@K@Z  10240480  /O2
 dpcdbg/sym_lookups.cpp  ?SymTagMappingExists@CDPCDbgInfoGenerator@DebugInfoClasses@@AAE_NI@Z  102404c0
 dpcdbg/debug_symbols.cpp  ?UpdateOffset@DPCDebugSSymbols@DebugInfoClasses@@QAEXXZ  102404f0
@@ -62,3 +81,4 @@ dpcdbg/subq_10240c60.cpp  ?insert@?$_Tree@V?$_Tset_traits@UBytecodeRange@DebugIn
 dpcdbg/subq_10240c90.cpp  ?insert@?$_Tree@V?$_Tset_traits@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U?$less@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@V?$UTCPoolAllocator@$07UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@@$0A@@std@@@std@@QAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@@std@@@std@@_N@2@$$QAUTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@Z  10240c90  ltcg
 dpcdbg/library_containers.cpp  ?insert@?$set@UBytecodeRange@DebugInfoClasses@@U?$less@UBytecodeRange@DebugInfoClasses@@@std@@V?$UTCPoolAllocator@$07UBytecodeRange@DebugInfoClasses@@@@@std@@QAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@UBytecodeRange@DebugInfoClasses@@@std@@@std@@@std@@_N@2@ABUBytecodeRange@DebugInfoClasses@@@Z  10240cc0
 dpcdbg/library_containers.cpp  ?insert@?$set@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@U?$less@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@V?$UTCPoolAllocator@$07UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@@@std@@QAE?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@UTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@std@@@std@@@std@@_N@2@$$QAUTupleBytecodeInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@@Z  10240cf0
+dpcdbg/initializers.cpp  sub_10296b70  10296b70

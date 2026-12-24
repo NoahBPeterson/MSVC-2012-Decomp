@@ -3,3 +3,8 @@ mulshift/init.cpp  ?MsInit@@YIPAPAUmsnode@@XZ  1004daf0
 mulshift/createmulhi.cpp  ?MsCreateMulHi@@YIPAVTuple@@VTupleType@@PAV1@111@Z  10158330
 mulshift/cost.cpp  ?MsEstimateCost@@YIIPAVTuple@@_J@Z  10195960
 mulshift/makeodd.cpp  ?MsMakeOdd@@YI_J_JPA_J@Z  10195b40
+mulshift/initializers.cpp  sub_10284890  10284890
+mulshift/initializers.cpp  sub_102848a0  102848a0
+mulshift/initializers.cpp  sub_102848b0  102848b0
+mulshift/initializers.cpp  sub_102848c0  102848c0
+mulshift/initializers.cpp  sub_102848d0  102848d0

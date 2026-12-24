@@ -7,3 +7,6 @@ dll/exitpass.cpp  @ExitPass@4  101c0b70  ltcg
 dll/dll.cpp  @WriteMessage@4  101c0bc0
 dll/dll.cpp  _AbortCompileAPC@4  101c0bf0
 dll/dllmain.cpp  _DllMain@12  101c0cc0  /O2
+dll/initializers.cpp  sub_10256250  10256250  ltcg /EHs-c-
+dll/initializers.cpp  sub_10256260  10256260  ltcg /EHs-c-
+dll/initializers.cpp  sub_10256270  10256270  ltcg /EHs-c-

@@ -4,7 +4,7 @@
 tagSBV *SbvAlloc(tagBV *);
 void SbvCopy(tagBV *, tagBV *);
 
-// @ 0x10139870 open 91% regalloc: spill and reload of the list link around the changed-word comparison
+// @ 0x10139870 forced 0,2,3,4,5,7,9,10,11,12,15,16,8,6,13,14~,1; reg _dst$1 eax; unspill _changed$1; reg _changed$1 ecx; frame align pad
 unsigned char SbvOrWithChange(tagBV *dst, tagBV *src)
 {
     if (!dst->head) {
@@ -17,7 +17,7 @@ unsigned char SbvOrWithChange(tagBV *dst, tagBV *src)
     tagSBV *s = src->head;
     do {
         if (!s)
-            return changed != 0;
+            break;
         unsigned long base = s->firstBit;
         if (p->firstBit >= base) {
             if (p->firstBit > base) {

@@ -3,8 +3,18 @@
 
 extern int g_102fa364;                  // the source string used by the wcsncpy_s instantiation
 
+extern "C" __declspec(dllimport) size_t __cdecl strnlen(const char *, size_t);
 extern "C" __declspec(dllimport) size_t __cdecl wcsnlen(const wchar_t *, size_t);
 extern "C" __declspec(dllimport) int __cdecl wcsncpy_s(wchar_t *, size_t, const wchar_t *, size_t);
+
+// The number of chars the source has, or the limit.
+// @ 0x1014f240 forced 0,2,3,1
+size_t __fastcall sub_1014f240(const char *s, size_t n)
+{
+    if (!s)
+        return 0;
+    return strnlen(s, n);
+}
 
 // The number of wchar_t the source has, or the limit.
 // @ 0x101d70e0 exact

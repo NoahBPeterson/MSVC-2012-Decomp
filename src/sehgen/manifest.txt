@@ -1,0 +1,4 @@
+# byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
+sehgen/initializers.cpp  sub_10297420  10297420
+sehgen/initializers.cpp  sub_10297430  10297430
+sehgen/initializers.cpp  sub_10297440  10297440

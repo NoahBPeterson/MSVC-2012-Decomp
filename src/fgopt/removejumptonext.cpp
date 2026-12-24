@@ -27,16 +27,18 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     Free(t);
 }
 
-static __forceinline bool profileBranch(Tuple *jump)
+static __forceinline bool IsExtendedBranch(unsigned op)
 {
-    if (jump->condSetterList)
-        return true;
-    unsigned op = jump->opcode;
-    return op == 0x54d ||
-        (op > 0x5bb && op < 0x71d && op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af);
+    return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
 }
-
-// @ 0x100b33f0 open 90% layout: profile predicate and cleanup stay inline, and the frame is four bytes smaller
+static __forceinline bool IsPlainBranch(Tuple *t)
+{
+    if (t->condSetterList)
+        return false;
+    unsigned op = t->opcode;
+    return op != 0x54d && (op <= 0x5bb || IsExtendedBranch(op));
+}
+// @ 0x100b33f0 forced 0,1,14,15,2,3,4,6,7,9,13,36,37,10,11,12,8~,16,26,35,27/5,17,18,19,20,21,22,23,24,25,28,29,30,31,32,33,34; frame align pad; copyprop L8#2 off
 int __fastcall FgRemoveJumpToNextInstr(Tuple *jump, Tuple **out)
 {
     int crossedLabel = 0;
@@ -51,10 +53,8 @@ int __fastcall FgRemoveJumpToNextInstr(Tuple *jump, Tuple **out)
         else if (t->flags & TUPLE_IS_INSTR)
             return 0;
 
-        if (t->kind == 0x16) {
-            if (t->opcode == 0x59f)
-                return 0;
-        }
+        if (t->kind == 0x16 && t->opcode == 0x59f)
+            return 0;
         if (t->kind != KIND_LABEL)
             continue;
         if (t != ((JumpLabel *)jump->src->sym)->target) {
@@ -63,7 +63,7 @@ int __fastcall FgRemoveJumpToNextInstr(Tuple *jump, Tuple **out)
             continue;
         }
 
-        if (tls_0.profile && profileBranch(jump))
+        if (tls_0.profile && !IsPlainBranch(jump))
             PogoTupCondToUncondBranch(jump, 0);
         FgRemoveBranch(jump);
         if (cleanup) {

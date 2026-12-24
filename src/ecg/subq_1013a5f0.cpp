@@ -1,19 +1,24 @@
+// build: ltcg
 #include "invasion.h"
 
-struct tagSBV;
+struct tagSBV {
+    unsigned long firstBit;
+    unsigned long bits[2];
+    tagSBV *next;
+};
 struct tagBV {
     union { tagSBV *head; tagBV *nextFree; };
     signed char pool;
 };
+struct BitVectorState { tagSBV *first[47], *last[47]; };
+extern __declspec(thread) BitVectorState tls_450;
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
-void SbvFreeList(tagBV *);
 void SbvFree(tagBV *);
 void SbvOr(tagBV *, tagBV *);
 void SbvCopy(tagBV *, tagBV *);
 void SbvMinus(tagBV *, tagBV *);
 unsigned char SbvOrWithChange(tagBV *, tagBV *);
-void GetCOMInterfaceTypes(tagBV *);
 void ECGGetEscapingTypesFromEntryPoints(tagBV *, tagBV *);
 void ECGGetInvadingTypesFromEntryPoints(tagBV *, tagBV *);
 void ECGInvasionRelationClosure(tagBV *, tagBV *);
@@ -21,8 +26,30 @@ void ECGGetEntryPointsFromEscapingTypes(tagBV *, tagBV *);
 void ECGGetEscapingTypesFromEgressPoints(tagBV *, tagBV *);
 void ECGGetVirtualMemberFunctions(tagBV *, tagBV *, int (*)(tagSYMBOL *, tagRICHTYPE *));
 int EgressFilterFunction(tagSYMBOL *, tagRICHTYPE *);
-void AnnotateDetectedOpenTypes(tagBV *);
+namespace TypeSystem {
+void GetCOMInterfaceTypes(tagBV *);
+unsigned char AnnotateDetectedOpenTypes(tagBV *);
+}
 void freemem(tagMEMPOOL pool);
+
+// As in bitvect/storage.cpp, so that the link sees that the call keeps ecx.
+__declspec(noinline) void SbvFreeList(tagBV *bv)
+{
+    if (bv->head) {
+        int pool = bv->pool;
+        if (tls_450.first[pool])
+            tls_450.last[pool]->next = bv->head;
+        else
+            tls_450.first[pool] = bv->head;
+        for (tagSBV *node = bv->head; node; node = node->next) {
+            if (!node->next) {
+                tls_450.last[pool] = node;
+                break;
+            }
+        }
+        bv->head = 0;
+    }
+}
 
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)
 {
@@ -31,49 +58,61 @@ static __forceinline tagBV *NewSet(tagMEMPOOL pool)
     return set;
 }
 
-// @ 0x1013a5f0 open 70% regalloc: frame 0x14 vs 0x1c (the original spills all six bit vectors; here two stay in registers), the pool constant lives in ebx there but is re-materialized here, and tmp/changed are edi/esi here vs ebx/edi there 70%
-void __fastcall ECGInvasionEscapeAnalysisIterate()
+static __forceinline void Difference(tagBV *result, tagBV *left, tagBV *right)
 {
-    tagMEMPOOL pool = GraphPool;
-    tagBV *v0 = NewSet(pool);
-    tagBV *v1 = NewSet(pool);
-    tagBV *v2 = NewSet(pool);
-    tagBV *v3 = NewSet(pool);
-    tagBV *v4 = NewSet(pool);
-    tagBV *v5 = NewSet(pool);
-    GetCOMInterfaceTypes(g_103e7290);
+    SbvCopy(result, left);
+    SbvMinus(result, right);
+}
+
+// Grows the sets of invading and escaping types and of entry points until nothing is added.
+// @ 0x1013a5f0 forced 0,1,3,5,7,9,10,2,8,4,6; frame align pad; order 0 30 < 31 < 29
+void ECGInvasionEscapeAnalysisIterate()
+{
+    tagBV *invading = NewSet(GraphPool);
+    tagBV *newInvading = NewSet(GraphPool);
+    tagBV *escaping = NewSet(GraphPool);
+    tagBV *newEscaping = NewSet(GraphPool);
+    tagBV *entryPoints = NewSet(GraphPool);
+    tagBV *egressPoints = NewSet(GraphPool);
+
+    TypeSystem::GetCOMInterfaceTypes(g_103e7290);
     ECGGetEscapingTypesFromEntryPoints(g_103e72a0, g_103e7294);
     ECGGetInvadingTypesFromEntryPoints(g_103e72a0, g_103e7290);
-    tagBV *tmp = NewSet(pool);
+
+    tagBV *newEntryPoints = NewSet(GraphPool);
     int changed;
     do {
         changed = 0;
-        SbvFreeList(v0);
-        ECGInvasionRelationClosure(g_103e7290, v0);
-        SbvFreeList(v4);
-        ECGGetEntryPointsFromEscapingTypes(g_103e7294, v4);
-        SbvCopy(tmp, v4);
-        SbvMinus(tmp, g_103e72a0);
-        if (SbvOrWithChange(g_103e72a0, v4))
+        SbvFreeList(invading);
+        ECGInvasionRelationClosure(g_103e7290, invading);
+
+        SbvFreeList(entryPoints);
+        ECGGetEntryPointsFromEscapingTypes(g_103e7294, entryPoints);
+        Difference(newEntryPoints, entryPoints, g_103e72a0);
+        if (SbvOrWithChange(g_103e72a0, entryPoints))
             changed = 1;
-        SbvFreeList(v2);
-        ECGGetEscapingTypesFromEntryPoints(tmp, v2);
-        SbvFreeList(v1);
-        ECGGetInvadingTypesFromEntryPoints(tmp, v1);
-        SbvOr(v0, v1);
-        if (SbvOrWithChange(g_103e7290, v0))
+
+        SbvFreeList(escaping);
+        ECGGetEscapingTypesFromEntryPoints(newEntryPoints, escaping);
+        SbvFreeList(newInvading);
+        ECGGetInvadingTypesFromEntryPoints(newEntryPoints, newInvading);
+        SbvOr(invading, newInvading);
+        if (SbvOrWithChange(g_103e7290, invading))
             changed = 1;
-        SbvFreeList(v5);
-        ECGGetVirtualMemberFunctions(tmp, v5, EgressFilterFunction);
-        if (SbvOrWithChange(g_103e729c, v5))
+
+        SbvFreeList(egressPoints);
+        ECGGetVirtualMemberFunctions(invading, egressPoints, EgressFilterFunction);
+        if (SbvOrWithChange(g_103e729c, egressPoints))
             changed = 1;
-        SbvFreeList(v3);
-        ECGGetEscapingTypesFromEgressPoints(tmp, v3);
-        SbvOr(v2, v3);
-        if (SbvOrWithChange(g_103e7294, v2))
+
+        SbvFreeList(newEscaping);
+        ECGGetEscapingTypesFromEgressPoints(egressPoints, newEscaping);
+        SbvOr(escaping, newEscaping);
+        if (SbvOrWithChange(g_103e7294, escaping))
             changed = 1;
     } while (changed);
-    SbvFree(tmp);
-    AnnotateDetectedOpenTypes(g_103e7290);
+
+    SbvFree(newEntryPoints);
+    TypeSystem::AnnotateDetectedOpenTypes(g_103e7290);
     freemem(GraphPool);
 }
