@@ -68,20 +68,25 @@ struct tagSYM {
     tagPAS *pasList;               // 0x38, of kind 0xc: it stands for a set of its own
 };
 
-extern __declspec(thread) tagBV *tls_dd70;     // the user's variables
-extern __declspec(thread) tagBV *tls_dd78;     // the variables the loop alters
-extern __declspec(thread) tagBV *tls_dd7c;     // the points-at sets it has seen altered
-
-// The thread block at offset 8: one read of the altered variables goes through it.
-struct ThreadState {
-    char field_0[0xdd70];
-    tagBV *altered;                // 0xdd78 of the thread's block
+// The thread's block.
+struct GdfState {
+    char field_0[0xdd68];
+    tagBV *userSyms;               // 0xdd70 of the block: the user's variables
+    int field_dd74;
+    tagBV *altered;                // 0xdd78: the variables the loop alters
+    tagBV *alteredPas;             // 0xdd7c: the points-at sets it has seen altered
 };
-extern __declspec(thread) ThreadState tls_8;
+struct ThreadBlock {
+    int field_0;
+    int field_4;
+    GdfState state;                // 0x8
+};
+__declspec(thread) ThreadBlock tls_0;
 
+// One read of the altered variables goes through the state's address.
 static __forceinline tagBV *Altered()
 {
-    ThreadState *state = &tls_8;
+    GdfState *state = &tls_0.state;
     __assume(state != 0);
     return state->altered;
 }
@@ -91,17 +96,28 @@ extern const unsigned __int64 BIT_masks[];
 enum tagMEMPOOL { POOL_GDF = 3 };
 enum { REGION_CONSTANT = 0x20000 };     // a bit of Tuple::operandFlags
 
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
 tagSBV *__fastcall SbvGetOrAddNode(tagBV *, unsigned long);
 tagSBV *__fastcall SbvAlloc(tagBV *);
 unsigned char __fastcall SbvTestAndSetBit(tagBV *, unsigned long);
-unsigned char __fastcall SbvTestBit(tagBV *, unsigned long);
 void __fastcall SbvCopy(tagBV *, tagBV *);
 void __fastcall SbvMinus(tagBV *, tagBV *);
 tagPAS *__fastcall ItfGetPas(unsigned);
+
+// The operand's flags and kind through their address, as an accessor gives them: each use reads them again.
+static __forceinline unsigned &Flags(Tuple *leaf)
+{
+    unsigned *flags = &leaf->operandFlags;
+    __assume(flags != 0);
+    return *flags;
+}
+
+static __forceinline unsigned char KindOf(Tuple *leaf)
+{
+    unsigned char *kind = &leaf->kind;
+    __assume(kind != 0);
+    return *kind;
+}
 
 static __forceinline tagBV *CreateBV(tagMEMPOOL pool)
 {
@@ -124,7 +140,7 @@ static __forceinline tagSBV *GetOrAddNode(tagBV *bv, unsigned long bit)
         }
         link = &node->next;
     }
-    node = SbvAlloc(tls_dd78);
+    node = SbvAlloc(bv);
     node->base = first;
     node->next = *link;
     *link = node;
@@ -149,7 +165,7 @@ static __forceinline tagSBV *FindNode(tagBV *bv, unsigned long bit)
     for (tagSBV *node = bv->nodes; node; node = node->next) {
         if (node->base >= first) {
             if (node->base != first)
-                break;
+                return 0;
             return node;
         }
     }
@@ -168,6 +184,13 @@ static __forceinline unsigned KindIn(unsigned char kind, unsigned kinds)
     if (!mask)
         return 0;
     return mask;
+}
+
+// SbvTestBit (bitvect.obj), as the whole program's build sees it.
+__declspec(noinline) unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit)
+{
+    tagSBV *node = FindNode(bv, bit);
+    return node && (node->bits & BIT_masks[bit & 63]);
 }
 
 // Is it a temporary, with one definition?
@@ -189,35 +212,42 @@ static __forceinline void MarkAlteredSym(tagSYM *sym)
     }
 }
 
-// Every variable of a points-at set, and of the sets that stand in it for others.
-static __forceinline void MarkAlteredPas(tagPAS *set)
-{
-    // The two __assume keep the zero behind the call that gave the set, and `pas` apart from it.
-    tagPAS *pas;
-    __assume(set != (tagPAS *)1);
-    tagPAS *outer = 0;
-    __assume(set != (tagPAS *)2);
-    pas = set;
-    while (pas) {
-        tagSYM *sym = pas->sym;
-        if (sym->kind == 0xc) {
-            outer = pas;
-            pas = sym->pasList;
-            if (!pas) {
-                pas = outer->next;
-                continue;
-            }
-            sym = pas->sym;
-        }
-        for (tagSYM *m = sym->base; m; m = m->equivNext) {
-            if (m == sym || SymOverlap(m, sym))
-                SetBit(tls_dd78, m->key);
-        }
+// Walks a points-at set.  A member of kind 0xc stands for a set of its own, which is walked in its place.
+struct PasWalk {
+    tagPAS *pas, *outer;
+
+    __forceinline PasWalk(unsigned index) : pas(ItfGetPas(index)), outer(0) {}
+
+    __forceinline void Next()
+    {
         pas = pas->next;
         if (!pas && outer) {
             pas = outer->next;
             outer = 0;
         }
+    }
+};
+
+// Every variable of a points-at set, and of the sets that stand in it for others.
+static __forceinline void MarkAlteredPas(unsigned index)
+{
+    PasWalk walk(index);
+    while (walk.pas) {
+        tagSYM *sym = walk.pas->sym;
+        if (sym->kind == 0xc) {
+            walk.outer = walk.pas;
+            walk.pas = sym->pasList;
+            if (!walk.pas) {
+                walk.pas = walk.outer->next;        // an empty set
+                continue;
+            }
+            sym = walk.pas->sym;
+        }
+        for (tagSYM *m = sym->base; m; m = m->equivNext) {
+            if (m == sym || SymOverlap(m, sym))
+                SetBit(tls_0.state.altered, m->key);
+        }
+        walk.Next();
     }
 }
 
@@ -230,36 +260,30 @@ static __forceinline int AllConstant(Tuple *l)
     return 1;
 }
 
-static __forceinline int PasAltered(tagPAS *pas)
+// Is one of its variables altered?  The set has a member.
+static __forceinline int PasAltered(PasWalk &walk)
 {
-    _ReadWriteBarrier();        // keeps the zero behind the call that gave the set
-    tagPAS *outer = 0;
-    while (pas) {
-        tagSYM *sym = pas->sym;
+    do {
+        tagSYM *sym = walk.pas->sym;
         if (sym->kind == 0xc) {
-            outer = pas;
-            pas = sym->pasList;
-            if (pas)
-                sym = pas->sym;
-        }
-        if (pas) {
-            for (tagSYM *m = sym->base; m; m = m->equivNext) {
-                if (TestBit(tls_dd78, m->key))
-                    return 1;
+            walk.outer = walk.pas;
+            walk.pas = sym->pasList;
+            if (!walk.pas) {
+                walk.pas = walk.outer->next;        // an empty set
+                continue;
             }
-            pas = pas->next;
-        } else {
-            pas = outer->next;
+            sym = walk.pas->sym;
         }
-        if (!pas && outer) {
-            pas = outer->next;
-            outer = 0;
+        for (tagSYM *m = sym->base; m; m = m->equivNext) {
+            if (TestBit(tls_0.state.altered, m->key))
+                return 1;
         }
-    }
+        walk.Next();
+    } while (walk.pas);
     return 0;
 }
 
-// @ 0x10099830 open 93% layout: nearly every instruction agrees when this is forced: shrinkwrap off; prio _sym$1 57; prio _flags$1 64; reg _kind$1 cl; reg _sym$1#2 edi; reg _link$1 eax; reg _outer$1#1 edx; order 12 6<4; prio _state$1 last; prio __tls_index$1 64; reg __tls_array$1#2 edx; reg t1239 eax. What is left then: the variables _b$2 and _t$2 of the second pass want the slots -8 and -16, the zero-extended kind of the switch wants eax (movzx eax, cl; dec eax), one 'and [outer], 0' comes out as xor and mov, some loop tests are merged differently, and the order of about 124 blocks, which was not tried
+// @ 0x10099830 forced 0,1,2,3,5,6,7,8,9,10,40,48,39,49,50,51,52,53,54,55,56,57,58,59,60,61,62,41,42,43,46,47,44,45,11,12,14,15,36,37,38,16,20,21,22,25,28,26,27,30,32,33,34,35,23,24~,17,19,13,63,64,105,106,107,108,109,110,111,65,68,66,67,70,71,73,74,103,104,75,76,80,81,82,85,83,87,88,90,91,92,93,94,95,96,97,98,99,100,101,102,84,77,79,86,89,126,127,128,112,113,125,114,115,116,117,118,119,122,120,124,121,123,4,129,29,31,69,72,18,78; shrinkwrap off; prio _flags$1 64; reg _kind$1 cl; prio _state$1 last; prio __tls_index$1 64; reg __tls_array$1#2 edx; reg t1330 eax; slot _b$1$4426 -8; slot _t$1$4427 -16
 void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
 {
     for (tagLOOP *inner = loop->child; inner; inner = inner->next)
@@ -280,13 +304,12 @@ void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
             for (Tuple *l = t->dst; l; l = l->next) {
-                if (l->kind <= 2) {
-                    if (!l->sym->def)
-                        MarkAlteredSym(l->sym);
-                } else {
+                if (l->kind > 2) {
                     unsigned pas = l->kind == 6 ? l->field_28 : l->field_24;
-                    if (!SbvTestAndSetBit(tls_dd7c, pas))
-                        MarkAlteredPas(ItfGetPas(pas));
+                    if (!SbvTestAndSetBit(tls_0.state.alteredPas, pas))
+                        MarkAlteredPas(pas);
+                } else if (!l->sym->def) {
+                    MarkAlteredSym(l->sym);
                 }
             }
         }
@@ -294,8 +317,8 @@ void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
 
     // The variables that stay as they are.
     loop->regConst = CreateBV(POOL_GDF);
-    SbvCopy(loop->regConst, tls_dd70);
-    SbvMinus(loop->regConst, tls_dd78);
+    SbvCopy(loop->regConst, tls_0.state.userSyms);
+    SbvMinus(loop->regConst, tls_0.state.altered);
 
     // The source operands that are constant in the loop.
     tagBLOCK *end2 = tail->next;
@@ -306,24 +329,28 @@ void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
             for (Tuple *l = t->src; l; l = l->next) {
-                unsigned char kind = l->kind;
-                _ReadWriteBarrier();        // read before the flag is cleared
-                l->operandFlags &= ~REGION_CONSTANT;
+                unsigned char kind = KindOf(l);
+                Flags(l) &= ~REGION_CONSTANT;
                 unsigned flags = l->operandFlags;
                 switch (kind) {
                 case 1:
                 case 2:
-                    if (IsTemporary(l, kind) || TestBit(tls_dd78, l->sym->key))
+                    if (IsTemporary(l, l->kind) || TestBit(tls_0.state.altered, l->sym->key))
                         continue;
                     break;
                 case 6:
-                    if (PasAltered(ItfGetPas(l->field_28)))
-                        continue;
-                    flags = l->operandFlags;
+                {
+                    PasWalk walk(l->field_28);
+                    if (walk.pas) {
+                        if (PasAltered(walk))
+                            continue;
+                        flags = Flags(l);
+                    }
+                }
                     // fall through
                 case 5:
                     if (l->opcode == 0x4fe) {
-                        if (IsTemporary(l->src, l->src->kind) || SbvTestBit(tls_dd78, l->src->sym->key))
+                        if (IsTemporary(l->src, l->src->kind) || SbvTestBit(tls_0.state.altered, l->src->sym->key))
                             continue;
                     }
                     break;
@@ -336,7 +363,7 @@ void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
                 default:
                     continue;
                 }
-                l->operandFlags = flags | REGION_CONSTANT;
+                Flags(l) = flags | REGION_CONSTANT;
             }
         }
     }
