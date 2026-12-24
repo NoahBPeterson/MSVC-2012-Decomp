@@ -1,4 +1,4 @@
-// @ 0x10229a90 open 94% regalloc: the count is reloaded from [ebp+8] after the _Tidy call; the original pushes it from ecx
+// @ 0x10229a90 forced conv ?assign@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ID@Z dead=1
 // basic_string<char>(count, ch): the string's cleanup and its assign stay calls in the original.
 #include <string>
 

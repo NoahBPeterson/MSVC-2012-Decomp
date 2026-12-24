@@ -1,2 +1,3 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 ovcheck/addoverflowed.cpp  ?OvAddOverflowed@@YIH_J0VTupleType@@@Z  101a8ea0  0,6,7,8,9,11,12,13,1,2,3,5,4,10
+ovcheck/subq_101a8f50.cpp  ?OvMultiplyOverflowed@@YIH_J0VTupleType@@@Z  101a8f50  0,1,2,3,5,6,8,9,4,7; reg _overflow$1 edi; reg _size$1 esi; prio _overflow$1 first; prio _size$1 last; unspill _b$2; reg _b$2 ebx
