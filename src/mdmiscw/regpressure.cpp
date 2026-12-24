@@ -1,11 +1,21 @@
 // Register pressure driver (mdmiscw.obj).
-#include "fleet/mdmiscw_s046.h"
+#include "fleet/mdmiscw_wvm.h"
 
-struct tagBLOCK;
-struct tagBLK_REGPRES_DATA;
+// One entry per block, shared with WvmRPComputeLocalLiveness and WvmRPComputeHighWaterMarks.
+struct tagBLK_REGPRES_DATA {
+    tagBV *liveIn, *liveOut;
+    tagBV *use, *kill, *defined;
+    tagBV *reachingIn, *reachingOut;
+};
+enum { RegPresPool = 0x1d };
+struct PressureState {
+    char field_8[0xdcf4 - 8];
+    int field_dcf4;
+};
 typedef void (__fastcall *RpCallback)(tagBLOCK *, Tuple *, unsigned char);
 
-extern __declspec(thread) char tls_8[];
+extern __declspec(thread) PressureState tls_8;
+void freemem(tagMEMPOOL pool);
 void WvmRPComputeLocalLiveness(tagFUNC *f, tagBLK_REGPRES_DATA *buf);
 unsigned char WvmRPComputeHighWaterMarks(tagFUNC *f, tagBLK_REGPRES_DATA *buf, RpCallback cb, unsigned char n);
 
@@ -13,17 +23,15 @@ unsigned char WvmRPComputeHighWaterMarks(tagFUNC *f, tagBLK_REGPRES_DATA *buf, R
 unsigned char WvmComputeRegisterPressure(tagFUNC *func, RpCallback cb, unsigned char n, int m)
 {
     (void)m;
-    char *state = tls_8;
+    PressureState *state = &tls_8;
     __assume(state != 0);
-    if (!*(int *)(state + 0xdcec))
+    if (!state->field_dcf4)
         return 0;
-    char *p = *(char **)((char *)func + 8);
-    char *end = *(char **)(p + 4);
-    char *start = *(char **)p;
-    unsigned count = (*(unsigned *)(end + 0xb8) - *(unsigned *)(start + 0xb8) + 1) * 0x1c;
-    tagBLK_REGPRES_DATA *buf = (tagBLK_REGPRES_DATA *)getmem(0x1d, count);
+    tagFLOWGRAPH *graph = func->graph;
+    unsigned count = graph->lastBlock->number - graph->firstBlock->number + 1;
+    tagBLK_REGPRES_DATA *buf = (tagBLK_REGPRES_DATA *)getmem(RegPresPool, count * sizeof(*buf));
     WvmRPComputeLocalLiveness(func, buf);
     unsigned char result = WvmRPComputeHighWaterMarks(func, buf, cb, n);
-    freemem((tagMEMPOOL)0x1d);
+    freemem((tagMEMPOOL)RegPresPool);
     return result;
 }

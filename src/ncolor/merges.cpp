@@ -1,4 +1,6 @@
-// Merging traces.
+// Merge the equal-weight blocks found by NColBuildTraces.
+// NColSetBlockTrace takes over all of a block's old trace, so the second
+// membership check must observe the first call's changes.
 #include "fleet/ncolor_internal_s003.h"
 
 extern __declspec(thread) tagNCOLBLOCKDATA *tls_f648;
@@ -6,10 +8,8 @@ extern __declspec(thread) tagNCOLBLOCKDATA *tls_f648;
 // @ 0x102223e0 forced frame align pad
 void NColMergeTraces(int a, int b)
 {
-    int sa = a, sb = b;
-    tagNCOLBLOCKDATA *blocks = tls_f648;
-    tagNCOLBLOCKDATA *ba = blocks + a;
-    tagNCOLBLOCKDATA *bb = blocks + b;
+    tagNCOLBLOCKDATA *ba = &tls_f648[a];
+    tagNCOLBLOCKDATA *bb = &tls_f648[b];
     tagNCOLTRACE *t = ba->trace;
     if (!t) {
         t = bb->trace;
@@ -17,7 +17,7 @@ void NColMergeTraces(int a, int b)
             t = NColNewTrace();
     }
     if (ba->trace != t)
-        NColSetBlockTrace(t, sa);
+        NColSetBlockTrace(t, a);
     if (bb->trace != t)
-        NColSetBlockTrace(t, sb);
+        NColSetBlockTrace(t, b);
 }

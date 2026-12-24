@@ -10,18 +10,18 @@ struct tagSYM {
     unsigned bits;
     int field_4;
     int field_8;
-    tagSYM *field_c;                                // 0xc: first register of the alias family / home symbol
-    tagSYM *field_10;                               // 0x10: next register of the family
+    tagSYM *home;                                   // 0xc: first register of the alias family / home symbol
+    tagSYM *nextAlias;                              // 0x10: next register of the family
     int field_14;
     int field_18;
     int field_1c;
-    unsigned field_20;                              // 0x20: bit number
-    int field_24;                                   // 0x24
-    int field_28;                                   // 0x28
+    unsigned bit;                                   // 0x20: bit number
+    int size;                                       // 0x24
+    int offset;                                     // 0x28
     int field_2c;
     int field_30;
     int field_34;
-    unsigned field_38;                              // 0x38: candidate index
+    unsigned candidate;                             // 0x38: candidate index
     char pad[0x64 - 0x3c];
 };
 
@@ -37,11 +37,26 @@ tagSYM *NColGetPhysregAssignedAtAppear(unsigned, tagNCOLLIFETIME *);
 // Fields read through a pointer to them that is used twice: prevents CSE so the reload matches the original.
 static __forceinline tagSYM *BaseOf(tagSYM *s)
 {
-    tagSYM **field = &s->field_c;
+    tagSYM **field = &s->home;
     return *field ? *field : 0;
 }
 
-// @ 0x10222580 forced spill _stop$1#2; order 0 20 < 22 < 19
+// The allocator compares signed offsets after a 32-bit add.
+static __forceinline int RangeEnd(const tagSYM *reg)
+{
+    return int(unsigned(reg->size) + reg->offset);
+}
+
+// Both explicit registers and register masks remove aliases from the same candidate set.
+static __forceinline bool RemoveCandidate(tagBV *bv, tagSYM *reg)
+{
+    if (!SbvTestBit(bv, reg->bit))
+        return false;
+    SbvClrBit(bv, reg->bit);
+    return true;
+}
+
+// @ 0x10222580 forced spill stop#2; order 0 20 < 22 < 19
 tagSYM *NColSelectPhysregToMakeAvail(tagSYM *sym, unsigned start, unsigned end, tagBV *bv, unsigned int *out)
 {
     tagSBVNEXTPOS pos;
@@ -66,32 +81,25 @@ tagSYM *NColSelectPhysregToMakeAvail(tagSYM *sym, unsigned start, unsigned end, 
                     if (leaf->field_28) {
                         reg = (tagSYM *)leaf->field_28;
                     } else if (BaseOf((tagSYM *)leaf->field_24) != sym) {
-                        reg = NColGetPhysregAssignedAtAppear(point, &tls_f640[BaseOf((tagSYM *)leaf->field_24)->field_38]);
+                        reg = NColGetPhysregAssignedAtAppear(point, &tls_f640[BaseOf((tagSYM *)leaf->field_24)->candidate]);
                     } else {
                         reg = 0;
                         found = 1;
                     }
                     if (reg) {
-                        for (tagSYM *r = reg->field_c; r; r = r->field_10) {
-                            if (r == reg || (r->field_28 < reg->field_24 + reg->field_28 &&
-                                             reg->field_28 < r->field_24 + r->field_28)) {
-                                if (SbvTestBit(bv, r->field_20)) {
-                                    SbvClrBit(bv, r->field_20);
-                                    if (--remaining < 1)
-                                        return r;
-                                }
+                        for (tagSYM *r = reg->home; r; r = r->nextAlias) {
+                            if (r == reg || (r->offset < RangeEnd(reg) && reg->offset < RangeEnd(r))) {
+                                if (RemoveCandidate(bv, r) && --remaining < 1)
+                                    return r;
                             }
                         }
                     }
                 } else if (leaf->kind == 0xa) {
                     for (unsigned long bit = SbvNextEx((tagBV *)leaf->field_24, &pos); bit != (unsigned long)-1;
                          bit = SbvNextEx(0, &pos)) {
-                        for (tagSYM *r = tls_113f4[bit].field_c; r; r = r->field_10) {
-                            if (SbvTestBit(bv, r->field_20)) {
-                                SbvClrBit(bv, r->field_20);
-                                if (--remaining < 1)
-                                    return r;
-                            }
+                        for (tagSYM *r = tls_113f4[bit].home; r; r = r->nextAlias) {
+                            if (RemoveCandidate(bv, r) && --remaining < 1)
+                                return r;
                         }
                     }
                 }
@@ -102,7 +110,7 @@ tagSYM *NColSelectPhysregToMakeAvail(tagSYM *sym, unsigned start, unsigned end, 
             *out = point;
         }
         unsigned mask = (1u << t->kind) & 0xa0000;
-        __assume(mask <= 0xa0000);
+        __assume(mask <= 0xa0000); // Keep the mask as a value (AND instead of TEST).
         if (mask)
             break;
     }

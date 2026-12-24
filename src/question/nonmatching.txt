@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10045050  open  79% regalloc: TLS access order differs (tls_index before fs:[0x2c] in the original), the pattern loop is a pointer walk instead of an index, and the [t+0x3c] / tls 0x123f4 tests are ordered after the leaf-kind tests
-10045180  open  78% other: whole body reconstructed from the listing (prologue/entry tests, constant-pair classification, CC-table pricing, the MakeUnary/MakeBinary emit chain and the 0xb..0x12 switch arms); remaining differences are source-level details in the middle classification and pricing paths, register allocation and the profiled block order
+10045180  open  87% regalloc: with registers forced 566 of 566 instructions; left are the thread block kept in edi (ours keeps the address of forSpeed), the zero of compareCost, four stack slots and the block order

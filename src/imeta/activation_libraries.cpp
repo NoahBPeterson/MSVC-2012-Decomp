@@ -3,9 +3,18 @@
 extern "C" __declspec(dllimport) long __stdcall LoadLibraryShim(const unsigned short *,
     const unsigned short *, void *, HINSTANCE__ **);
 
-#pragma strict_gs_check(on)
 namespace LegacyActivationShim {
 namespace Util {
+// The two flags as an array: the original protects a local of this class with a /GS cookie and puts it next to the
+// cookie, above the other local. With two bools it does neither.
+template<> class Holder<HINSTANCE__ *, DoNothingHelper<HINSTANCE__ *>, FreeLibraryHelper> {
+public:
+    HINSTANCE__ *value;
+    bool state[2];                              // assigned, suppressed
+    Holder() { state[0] = false; state[1] = false; }
+    ~Holder() { Release(); }
+    void Release();
+};
 template<class Fn> struct DelayLoadFunctor {
     Holder<HINSTANCE__ *, DoNothingHelper<HINSTANCE__ *>, FreeLibraryHelper> library;
     Fn *invoke;
@@ -34,20 +43,21 @@ template<> long DelayLoadFunctor<FreeBuffer>::Init(HINSTANCE__ *module, const ch
 }
 }
 
-// @ 0x1013db90 open 86% frame: with the fallback cold the holder starts at ebp-20 rather than ebp-16 and the name pointer is above it; GS prevents a slot swap
+// @ 0x1013db90 forced 0,1,2,6/3,4,5
 void StrongNameFreeBuffer(unsigned char *buffer)
 {
-    if (!Util::HasNewActivationAPIs()) {
-        Util::MscoreeFunctor<Util::FreeBuffer> freeBuffer;
-        if (freeBuffer.Init("StrongNameFreeBuffer") >= 0)
-            freeBuffer.invoke(buffer);
-    } else {
+    if (Util::HasNewActivationAPIs()) {
         ICLRStrongName *name = 0;
         if (Util::GetCLRStrongName(&name) >= 0)
             name->StrongNameFreeBuffer(buffer);
+    } else {
+        Util::MscoreeFunctor<Util::FreeBuffer> freeBuffer;
+        if (freeBuffer.Init("StrongNameFreeBuffer") >= 0)
+            freeBuffer.invoke(buffer);
     }
 }
 
+#pragma strict_gs_check(on)     // for `guard`, whose flags are two bools here
 // @ 0x1013dd90 forced 0,1,2,3,5/4
 long LoadLibraryShim(const unsigned short *file, const unsigned short *version,
                      void *reserved, HINSTANCE__ **module)

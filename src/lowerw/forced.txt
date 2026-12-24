@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+lowerw/savant_b21.cpp  ?LurClassifyNests@@YIHPAUtagFUNC@@PAUtagLOOP@@@Z  100884b0  0,1,12,2,3,4,10,11,5,6,7,30,31,32,33,34,15,16,17,18,9,19,20,21,8,13,14,35/22,23,24,25,26,27,28,29,36,37; lines docs/forced/100884b0.txt
 lowerw/branch.cpp  ?WvmMakeBranch@@YIPAVTuple@@KVTupleType@@EPAV1@@Z  100eb0d0  frame align pad
 lowerw/dst.cpp  ?WvmLoDst@@YIXPAUtagFUNC@@PAVTuple@@@Z  100eb220  0,2,3/1; frame align pad; reg opcode bl; reg t167 eax; reg s9 ecx; reg t esi
 lowerw/storesym.cpp  ?WvmLoStoreSym@@YIXPAVTuple@@@Z  100eb240  0,1,5/2,3,4; reg sym edx
@@ -17,6 +18,7 @@ lowerw/remaining_targets.cpp  ?WvmFuncInit@@YIXPAUtagFUNC@@@Z  100f0f80  conv ?C
 lowerw/wvmgettypesigsrc.cpp  ?WvmGetTypeSigSrc@@YIPAUtagCORSIG@@PAVTuple@@@Z  100f1a50  0,21,22,1,2,3,4,5,6,7,18,20,8,9,10/11,12,13,14,15,16,17,19; frame align on
 lowerw/makereturn.cpp  ?WvmMakeReturn@@YIXKVTupleType@@@Z  10181960  conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2
 lowerw/returnsbyref.cpp  ?WvmFuncReturnsByRef@@YIHPAUtagSYMBOL@@@Z  10181a50  0,3,1,2,4; counts entry=1000 fill; speed off
+lowerw/subq_10182590.cpp  ?WvmLoExcept@@YIXPAUtagFUNC@@PAVTuple@@@Z  10182590  0,1,2,12,13,52,53,3,4,5,6,11,51,7,9/8,10,14,15,16,17,18,19,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,20,21; frame align pad; reg t edi; prio t first; reg f ebx; prio f first; reg odd ebx; prio odd first; reg s edx; reg align bl
 lowerw/stackadjust.cpp  ?WvmMakeStackAdjust@@YIXH@Z  10183070  frame align pad
 lowerw/indirectmem.cpp  ?WvmMakeIndirLoadStore@@YIPAVTuple@@VTupleType@@EHH@Z  101830b0  0,2,3,5,4/1; frame align pad
 lowerw/unaligned_t124.cpp  ?WvmMakeUnaligned@@YIXVTupleType@@H@Z  10183110  0,2,1; frame align pad

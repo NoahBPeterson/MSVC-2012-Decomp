@@ -1,10 +1,21 @@
-// build: /GS
-// @ 0x101afb30 open 93% regalloc: frame is 0x10 smaller (buffer at -0x24 not -0x28), t is kept in ebx instead of spilled to -0x2c, count/type/size rotate through esi/edi/ecx differently, float path branches the other way and the switch case order differs
+// build: ltcg /GS /Ob1
+// @ 0x101afb30 forced 0,8,9,10,14,15,16,1,5,6,7,4,23,11,12,13/2,3,17,18,19,20,21,22; frame align pad
 #include "tuple.h"
 #include "real_constant.h"
 
-void __fastcall FMrt_r8(s_realt *src, void *dst);
-void __fastcall FMrt_r4(s_realt *src, void *dst);
+// The conversions of fmath.obj: the link lets them take their arguments in registers.
+extern "C" int __cdecl _FMcheck(double *, short, int);
+extern "C" __declspec(noinline) int __cdecl _FMrt_r8(const s_realt *src, double *out)
+{
+    *out = src->value;
+    return 0;
+}
+extern "C" __declspec(noinline) int __cdecl _FMrt_r4(const s_realt *src, float *out)
+{
+    double value = src->value;
+    *out = (float)(volatile double &)value;
+    return _FMcheck(&value, 4, 1);
+}
 Tuple *__fastcall MscMakeVectorConstTuple(TupleType type, unsigned char *bytes);
 
 struct IntConstTuple {
@@ -28,37 +39,45 @@ Tuple *__fastcall MscMakeRepConstTuple(Tuple *t, TupleType type, TupleType elem)
 
     if (t->kind == 8) {
         if ((es.bits & 0xfff) == 4) {
-            FMrt_r4((s_realt *)((char *)t + 0x24), &v);
+            _FMrt_r4((s_realt *)((char *)t + 0x24), v.f);
             for (int i = 1; i < count; i++)
                 v.f[i] = v.f[0];
         } else {
-            FMrt_r8((s_realt *)((char *)t + 0x24), &v);
+            _FMrt_r8((s_realt *)((char *)t + 0x24), v.dbl);
             for (int i = 1; i < count; i++)
                 v.dbl[i] = v.dbl[0];
         }
     } else {
-        __int64 val = ((IntConstTuple *)t)->ival;
+        int i = 1;
         switch (es.bits & 0xfff) {
-        case 1:
+        case 1: {
+            __int64 val = ((IntConstTuple *)t)->ival;
             v.b[0] = (char)val;
-            for (int i = 1; i < count; i++)
+            for (; i < count; i++)
                 v.b[i] = v.b[0];
             break;
-        case 2:
+        }
+        case 2: {
+            __int64 val = ((IntConstTuple *)t)->ival;
             v.w[0] = (short)val;
-            for (int i = 1; i < count; i++)
+            for (; i < count; i++)
                 v.w[i] = v.w[0];
             break;
-        case 4:
+        }
+        case 4: {
+            __int64 val = ((IntConstTuple *)t)->ival;
             v.d[0] = (int)val;
-            for (int i = 1; i < count; i++)
+            for (; i < count; i++)
                 v.d[i] = v.d[0];
             break;
-        default:
+        }
+        default: {
+            __int64 val = ((IntConstTuple *)t)->ival;
             v.q[0] = val;
-            for (int i = 1; i < count; i++)
+            for (; i < count; i++)
                 v.q[i] = v.q[0];
             break;
+        }
         }
     }
     return MscMakeVectorConstTuple(ty, v.b);

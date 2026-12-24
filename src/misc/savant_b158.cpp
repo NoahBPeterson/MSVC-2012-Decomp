@@ -117,7 +117,22 @@ enum { OPCBRANCH = 0x54d };
 
 tagSYMBOL *funcnewlabel(tagFUNC *);
 
-// @ 0x10096bd0 open 90% schedule: the thread-state load starts with tls_index where the original starts with fs:[0x2c], and 0x5bb is kept in ebx instead of staying an immediate; the profile's cold blocks are inline
+#include "accessors.h"
+CHECKED_READ(line)
+
+// Whether a branch to the label stands on a later line.
+static __forceinline bool HasLaterBranch(Tuple *label, Tuple *next)
+{
+    unsigned short line = Read_line(next);
+    for (BranchRef *ref = (BranchRef *)label->src; ref; ref = ref->next) {
+        Tuple *branch = ref->branch;
+        if (branch->kind == KIND_BRANCH && branch->line > line && branch->line && line)
+            return true;
+    }
+    return false;
+}
+
+// @ 0x10096bd0 forced 0,1,42,2,3,4,39,40,41,5,6,7,13,14,15,16,25,26,27,28,38,29,30,31,37,32,33,36,17,18,19,34,35/8,9,10,11,12,20,21,22,23,24; reg _nextInstr$1 edi; reg t426 edx
 void __fastcall MscFixGotoLinenumber(tagFUNC *func)
 {
     if (!(tls_0.mod->flags & 0x1000) && !(tls_0.mod->flagByte & 1))
@@ -126,27 +141,19 @@ void __fastcall MscFixGotoLinenumber(tagFUNC *func)
         if (!IS_GOTO(t))
             continue;
         Tuple *nextInstr = Tuple::FindNextInstr(t);
-        if (!nextInstr || nextInstr->line != t->line || !t->line)
+        if (!nextInstr || t->line != nextInstr->line || !t->line)
             continue;
         if (IS_GOTO(nextInstr))
             continue;
         Tuple *label = t->next;
         if (label && label->kind == KIND_LABEL) {
+            Tuple *labelNext = label->next;
             Tuple *after = ((BranchTargetSym *)t->src->sym)->label->next;
             if (after) {
-                unsigned short targetLine = after->line;
-                unsigned short labelLine = label->next->line;
-                if (targetLine == labelLine && targetLine && labelLine) {
-                    BranchRef *ref;
-                    for (ref = (BranchRef *)label->src; ref; ref = ref->next) {
-                        Tuple *branch = ref->branch;
-                        if (branch->kind == KIND_BRANCH) {
-                            unsigned short line = branch->line;
-                            if (line > labelLine && line && labelLine)
-                                break;
-                        }
-                    }
-                    if (ref)
+                // The checked reads keep the tests for 0 after both comparisons.
+                if (Read_line(after) == Read_line(labelNext) && Read_line(after)
+                    && Read_line(labelNext)) {
+                    if (HasLaterBranch(label, labelNext))
                         continue;
                 }
             }

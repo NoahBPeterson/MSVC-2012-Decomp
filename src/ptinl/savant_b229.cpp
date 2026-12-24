@@ -66,7 +66,7 @@ void __fastcall PtInlSetLocalMemSet(Tuple *t, tagBV *set);
 
 // For each remainder entry, collects the registers its instructions reach, then
 // propagates the sets along the edges until nothing changes.
-// @ 0x1017d850 open 93% regalloc: the original loads the leaf kind into al before testing 3 and keeps the phase-1 bit set out of line; ours compares memory and inlines it
+// @ 0x1017d850 forced 0,18,21,22,1,2,3,9,10,11,12,23,24,19,25,26,27,20,28,29,30,33,34,4,5,6,7,14,15,16,17,35,37,38,39,36,40,42,43,41,44,59,60,46,47,52,53,54,48,49,50,51,58,73,74,66,13,63,64,45,31,32,61,62,65,55,56,57,71,72,67,68,69,70/8; counts entry=1000 fill L69#1=1000/1 L46#1=3/1; speed off
 void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
 {
     tagBLOCK *block;
@@ -80,6 +80,7 @@ void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
                 continue;
             for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
                 unsigned char leafKind = leaf->kind;
+                __assume(leaf != 0);
                 if (leafKind != 3)
                     continue;
                 tagSYM *sym = leaf->sym;
@@ -128,7 +129,6 @@ void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
             t->field_2c = 0;
             if (kind == 0xe || kind == 0x12) {
                 PtInlSetLocalMemSet(t, set);
-                continue;
             }
             for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
                 unsigned char leafKind = leaf->kind;
@@ -136,7 +136,7 @@ void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
                     tagSYM *sym = leaf->sym->equiv;
                     if (sym->kind == 4 || sym->kind == 3 || sym->kind == 5 || sym->kind == 6)
                         SbvSetBit(set, sym->field_20);
-                } else if (leafKind >= 5 && leafKind <= 6) {
+                } else if (leafKind > 4 && leafKind <= 6) {
                     PtInlSetLocalMemSet(t, set);
                 }
             }

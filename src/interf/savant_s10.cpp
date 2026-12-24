@@ -2,6 +2,7 @@
 // The thread state, the map table entry and the bit vectors are declared here
 // the way the surrounding interf sources do (src/interf/pasinterf.cpp, buildpaslists.cpp).
 #include "tuple.h"
+#include "accessors.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
@@ -175,7 +176,7 @@ extern __declspec(thread) InterferenceState tls_0;
 extern tagSYMBOL *g_103e7a94, *g_103e7a98;
 
 char *__fastcall getmem(unsigned pool, unsigned bytes);
-void *__cdecl memcpy(void *dst, const void *src, unsigned bytes);
+extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned bytes);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 tagSBV *__fastcall SbvAlloc(tagBV *bv);
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
@@ -227,91 +228,114 @@ static __forceinline void AddBit(tagBV *bv, unsigned bit)
     node->bits |= BIT_masks[bit & 63];
 }
 
-// @ 0x10055470 open 86% regalloc: the TLS base is recomputed per access and the map search keeps its index in eax; the frame is 4 bytes short of the original
+CHECKED_READ(pasTotal)
+CHECKED_READ(pasCount)
+CHECKED_READ(fieldsCapacity)
+CHECKED_READ(setsCapacity)
+CHECKED_READ(fields)
+CHECKED_READ(sets)
+
+static __forceinline tagBV *setOf(tagBV **sets, unsigned index)
+{
+    __assume(sets != 0);
+    return sets[index];
+}
+
+// @ 0x10055470 forced 0,63,64,67,68,72,73,1,2,3,4,5,6,7,10,11,23,24,25,46,47,26,27,28,12,13,29,30,32,33,34,35,48,69,70,71,21,22,9,8,36,38,39,49,50,41,42,40,43,44,14,15,17,20,18,19,37,45,51,52,53,55,56,57,59,60,61,62,58,54,16,65,66/31; frame align pad; speed off; reg _index$1 esi; reg t1381 edx; reg _aliased$1 ebx; reg s1593 eax; reg s1597 eax; reg s1569 edx; reg s1582 edx; reg t1352 edi; swap 349; swap 351; swap 353; swap 399; swap 412; counts entry=1000 L2#1=99/1 L12#1=99/1 L28#1=99/1 L39#1=9/1 fill; prio t1352 last
 unsigned __fastcall ItfNewPASAux(unsigned obj, long off, unsigned size, unsigned base,
                                 unsigned index, unsigned oldObj)
 {
     if (oldObj == 0) {
-        int i = tls_0.pasTotal - tls_0.pasCount;
+        int i = Read_pasTotal(&tls_0) - Read_pasCount(&tls_0);
         if (i >= 0) {
-            PasField *field = &tls_0.fields[i];
             do {
-                if (field->object == obj && field->offset == off && field->size == size)
+                if (Read_fields(&tls_0)[i].object == obj && Read_fields(&tls_0)[i].offset == off && Read_fields(&tls_0)[i].size == size)
                     return tls_0.pasCount + i;
-                --field;
             } while (--i >= 0);
         }
     }
 
-    if (tls_0.pasTotal - tls_0.pasCount + 1 == tls_0.fieldsCapacity) {
-        unsigned grow = (tls_0.fieldsCapacity >> 2) + 1;
-        PasField *grown = (PasField *)getmem(PERMANENT, (tls_0.fieldsCapacity + grow) * sizeof(PasField));
-        memcpy(grown, tls_0.fields, tls_0.fieldsCapacity * sizeof(PasField));
+    if (Read_pasTotal(&tls_0) - Read_pasCount(&tls_0) + 1 == Read_fieldsCapacity(&tls_0)) {
+        unsigned grow = (Read_fieldsCapacity(&tls_0) >> 2) + 1;
+        PasField *grown = (PasField *)getmem(PERMANENT, (Read_fieldsCapacity(&tls_0) + grow) * sizeof(PasField));
+        memcpy(grown, tls_0.fields, Read_fieldsCapacity(&tls_0) * sizeof(PasField));
         tls_0.fields = grown;
         tls_0.fieldsCapacity += grow;
     }
 
-    unsigned pas = ++tls_0.pasTotal;
-    PasField *field = &tls_0.fields[pas - tls_0.pasCount];
-    field->base = base;
-    field->object = obj;
-    field->offset = off;
-    field->size = size;
+    ++tls_0.pasTotal;
+    unsigned slot = Read_pasTotal(&tls_0) - Read_pasCount(&tls_0);
+    unsigned pas = Read_pasTotal(&tls_0);
+    tls_0.fields[slot].base = base;
+    tls_0.fields[slot].object = obj;
+    tls_0.fields[slot].offset = off;
+    tls_0.fields[slot].size = size;
 
-    if (pas == tls_0.setsCapacity) {
-        unsigned grow = (tls_0.setsCapacity >> 2) + 1;
-        tagBV **grown = (tagBV **)getmem(PERMANENT, (tls_0.setsCapacity + grow) * sizeof(tagBV *));
-        memcpy(grown, tls_0.sets, tls_0.setsCapacity * sizeof(tagBV *));
+    if (pas == Read_setsCapacity(&tls_0)) {
+        unsigned grow = (Read_setsCapacity(&tls_0) >> 2) + 1;
+        tagBV **grown = (tagBV **)getmem(PERMANENT, (Read_setsCapacity(&tls_0) + grow) * sizeof(tagBV *));
+        memcpy(grown, tls_0.sets, Read_setsCapacity(&tls_0) * sizeof(tagBV *));
         tls_0.sets = grown;
         tls_0.setsCapacity += grow;
     }
 
     tagBV *set = NewVector(TEMP);
     tagSBVNEXTPOS pos;
+    int i = Read_pasTotal(&tls_0) - Read_pasCount(&tls_0);
     if (oldObj != 0) {
-        for (int i = pas - tls_0.pasCount; i >= 0; --i) {
+        for (; i >= 0; --i) {
             if (tls_0.fields[i].object == oldObj)
                 SbvSetBit(set, tls_0.pasCount + i);
         }
-        if (tls_0.sets[index]) {
-            for (unsigned bit = SbvNextEx(tls_0.sets[index], &pos); bit != ~0u;
+        if (setOf(tls_0.sets, index)) {
+            for (unsigned bit = SbvNextEx(setOf(tls_0.sets, index), &pos); bit != ~0u;
                  bit = SbvNextEx(0, &pos)) {
+{
                 tagSBV *node = SbvGetOrAddNode(set, bit);
                 node->bits |= BIT_masks[bit & 63];
+                }
             }
         }
         SbvSetBit(set, pas);
     } else {
-        for (int i = pas - tls_0.pasCount; i >= 0; --i) {
+        for (; i >= 0; --i) {
             if (tls_0.fields[i].object == obj && ItfPasInterf(pas, tls_0.pasCount + i))
                 SbvSetBit(set, tls_0.pasCount + i);
         }
-        if (tls_0.sets[index]) {
-            for (unsigned bit = SbvNextEx(tls_0.sets[index], &pos); bit != ~0u;
+        if (setOf(tls_0.sets, index)) {
+            for (unsigned bit = SbvNextEx(setOf(tls_0.sets, index), &pos); bit != ~0u;
                  bit = SbvNextEx(0, &pos)) {
-                if (bit >= tls_0.pasCount && tls_0.fields[bit - tls_0.pasCount].object == obj)
-                    continue;
-                tagSBV *node = SbvGetOrAddNode(set, bit);
-                node->bits |= BIT_masks[bit & 63];
+                if (bit < Read_pasCount(&tls_0) || tls_0.fields[bit - Read_pasCount(&tls_0)].object != obj)
+{
+                    tagSBV *node = SbvGetOrAddNode(set, bit);
+                    node->bits |= BIT_masks[bit & 63];
+                    }
             }
         }
     }
 
-    for (unsigned bit = SbvNextEx(set, &pos); bit != ~0u; bit = SbvNextEx(0, &pos)) {
-        if (!tls_0.sets[bit])
-            tls_0.sets[bit] = NewVector(PERMANENT);
-        if (!tls_0.sets[pas])
-            tls_0.sets[pas] = NewVector(PERMANENT);
-        AddBit(tls_0.sets[bit], pas);
-        AddBit(tls_0.sets[pas], bit);
+    if (set->head) {
+        for (unsigned bit = SbvNextEx(set, &pos); bit != ~0u; bit = SbvNextEx(0, &pos)) {
+            if (!tls_0.sets[bit]) {
+                tagBV *bv = NewVector(PERMANENT);
+                tls_0.sets[bit] = bv;
+            }
+            if (!tls_0.sets[pas]) {
+                tagBV *bv = NewVector(PERMANENT);
+                tls_0.sets[pas] = bv;
+            }
+            AddBit(tls_0.sets[bit], pas);
+            AddBit(tls_0.sets[pas], bit);
+        }
     }
     SbvFree(set);
 
     SbvSetBit(tls_0.field_ebf8, pas);
     if (SbvTestBit(tls_0.field_ebfc, index))
         SbvSetBit(tls_0.field_ebfc, pas);
-    else if (SbvTestBit(tls_0.field_ec00, index))
-        SbvSetBit(tls_0.field_ec00, pas);
+    tagBV *aliased = tls_0.field_ec00;
+    if (SbvTestBit(aliased, index))
+        SbvSetBit(aliased, pas);
     return pas;
 }
 

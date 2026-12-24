@@ -103,9 +103,3 @@ void __fastcall SduUnnestTrees(tagFUNC *func)
     }
     tls_0.line = 0;
 }
-
-// @ 0x101e4680 open other: 466-byte SDSU argument hoist with many nested tuple rewrites
-int __fastcall SduHoistArgs(Tuple *, Tuple *, int)
-{
-    return 0;
-}
