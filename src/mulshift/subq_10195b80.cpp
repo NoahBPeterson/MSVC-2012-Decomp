@@ -44,69 +44,73 @@ void MsEmitShift(__int64, __int64, Tuple **, Tuple *);
 
 // Emits the instructions for a mul/shift sequence: first those of the node it is built from, then this
 // node's own step. Returns the multiplier that *pp has been multiplied by.
-// @ 0x10195b80 open 91% layout: the logic and the calls are the whole function; with frame align on and MsCreateRealCopy's third argument dropped (conv dead=2) what is left is block order, the stack slots of val and which tails are shared. The bodies of cases 2, 3 and 4 stand apart at 0x102ae028, which the function list has as a function of its own
+// @ 0x10195b80 open 91% layout: all 384 bytes listed for it match with frame align on, conv ?MsCreateRealCopy@@YIXPAPAVTuple@@0H@Z dead=2 and layout 0,1,18,9,10,15,16,17,8,7,11,14,12,13,2/3,5,4,6. The check still refuses it: the bodies of MO_ADDSH, MO_SUBSH and MO_RSUBSH are its cold piece at 0x102ae028 (286 bytes), which data/functions.csv lists as a function without a name. In that piece the original shares `mov edx, [edi]` and the call between the first two, ours only the call.
 __int64 MsEmitCode(msnode *n, Tuple **pp, Tuple *t)
 {
     __int64 val = n->val;
     Tuple *copy;
+    Tuple *last;
     int shift;
 
-    // `break` leaves the switch for the plain shift, `continue` leaves the block for the shift and add.
-    do {
-        switch (n->op) {
-        case MO_NONE:
-            return val;
-        case MO_NEG:
-            MsEmitCode(n->prev, pp, t);
-            *pp = Tuple::MakeTmpUnary(0x516, t->type, *pp, Tuple::InsertBefore, t)->dst;
-            return val;
-        case MO_ADDSH:
-            MsCreateRealCopy(pp, &copy, 0);
-            MsEmitShift(val - 1, MsEmitCode(n->prev, pp, t), pp, t);
-            *pp = Tuple::MakeTmpBinary(0x52c, t->type, *pp, copy, Tuple::InsertBefore, t)->dst;
-            return val;
-        case MO_SUBSH:
-            MsCreateRealCopy(pp, &copy, 0);
-            MsEmitShift(val + 1, MsEmitCode(n->prev, pp, t), pp, t);
-            *pp = Tuple::MakeTmpBinary(0x52d, t->type, *pp, copy, Tuple::InsertBefore, t)->dst;
-            return val;
-        case MO_RSUBSH:
-            MsCreateRealCopy(pp, &copy, 0);
-            MsEmitShift(1 - val, MsEmitCode(n->prev, pp, t), pp, t);
-            *pp = Tuple::MakeTmpBinary(0x52d, t->type, *pp, copy, Tuple::InsertBefore, t)->dst;
-            *pp = Tuple::MakeTmpUnary(0x516, t->type, *pp, Tuple::InsertBefore, t)->dst;
-            return val;
-        case MO_LEA2:
-            shift = 1;
-            break;
-        case MO_LEA4:
+    // Three cases share each of the last two bodies: `if (0)` jumps over the other cases' shifts.
+    switch (n->op) {
+    case MO_NONE:
+        return val;
+    case MO_NEG:
+        MsEmitCode(n->prev, pp, t);
+        last = Tuple::MakeTmpUnary(0x516, t->type, *pp, Tuple::InsertBefore, t);
+        break;
+    case MO_ADDSH:
+        MsCreateRealCopy(pp, &copy, 0);
+        MsEmitShift(val - 1, MsEmitCode(n->prev, pp, t), pp, t);
+        last = Tuple::MakeTmpBinary(0x52c, t->type, *pp, copy, Tuple::InsertBefore, t);
+        break;
+    case MO_SUBSH:
+        MsCreateRealCopy(pp, &copy, 0);
+        MsEmitShift(val + 1, MsEmitCode(n->prev, pp, t), pp, t);
+        last = Tuple::MakeTmpBinary(0x52d, t->type, *pp, copy, Tuple::InsertBefore, t);
+        break;
+    case MO_RSUBSH:
+        MsCreateRealCopy(pp, &copy, 0);
+        MsEmitShift(1 - val, MsEmitCode(n->prev, pp, t), pp, t);
+        *pp = Tuple::MakeTmpBinary(0x52d, t->type, *pp, copy, Tuple::InsertBefore, t)->dst;
+        last = Tuple::MakeTmpUnary(0x516, t->type, *pp, Tuple::InsertBefore, t);
+        break;
+    case MO_LEA2:
+        shift = 1;
+        if (0) {
+    case MO_LEA4:
             shift = 2;
-            break;
-        case MO_LEA8:
+        }
+        if (0) {
+    case MO_LEA8:
             shift = 3;
-            break;
-        case MO_LEA3:
-            shift = 1;
-            continue;
-        case MO_LEA5:
-            shift = 2;
-            continue;
-        case MO_LEA9:
-            shift = 3;
-            continue;
-        default:
-            __assume(0);
         }
         MsEmitCode(n->prev, pp, t);
-        *pp = Tuple::MakeTmpBinary(0x530, t->type, *pp, Tuple::MakeIntConst(g_103e81c0, shift),
-                                   Tuple::InsertBefore, t)->dst;
-        return val;
-    } while (0);
-
-    MsEmitCode(n->prev, pp, t);
-    MsCreateRealCopy(pp, &copy, 0);
-    Tuple *shifted = Tuple::MakeTmpBinary(0x530, t->type, *pp, Tuple::MakeIntConst(g_103e81c0, shift),
-                                          Tuple::InsertBefore, t);
-    *pp = Tuple::MakeTmpBinary(0x52c, t->type, copy, shifted->dst, Tuple::InsertBefore, t)->dst;
+        last = Tuple::MakeTmpBinary(0x530, t->type, *pp, Tuple::MakeIntConst(g_103e81c0, shift),
+                                   Tuple::InsertBefore, t);
+        break;
+    case MO_LEA3:
+        shift = 1;
+        if (0) {
+    case MO_LEA5:
+            shift = 2;
+        }
+        if (0) {
+    case MO_LEA9:
+            shift = 3;
+        }
+        MsEmitCode(n->prev, pp, t);
+        MsCreateRealCopy(pp, &copy, 0);
+        {
+            Tuple *shifted = Tuple::MakeTmpBinary(0x530, t->type, *pp, Tuple::MakeIntConst(g_103e81c0, shift),
+                                   Tuple::InsertBefore, t);
+            last = Tuple::MakeTmpBinary(0x52c, t->type, copy, shifted->dst, Tuple::InsertBefore, t);
+        }
+        break;
+    default:
+        __assume(0);
+    }
+    *pp = last->dst;
     return val;
 }
