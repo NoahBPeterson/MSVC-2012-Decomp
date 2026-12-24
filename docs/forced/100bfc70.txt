@@ -1,0 +1,6 @@
+# Tuple::AppendDst (src/tuple/subq_100bfc70.cpp): how often each branch of its inlined helpers is taken, measured in the
+# original while it compiled ordinary C++. In the marker's own counts, arms that hardly ever ran there although they
+# stand in the main piece have a share set by hand (500 to 15000 of 115744), after the original's block order; the
+# split of the opcodes below 0x32 and above 0x553 is a guess as well.
+counts ?IsAuxiliary@@YI_NPAVTuple@@@Z entry=1000 fill @5=0 @6=1000 @9=0 @10=1000 @13=0 @14=1000 @17=0 @18=1000
+counts ?TailBeforeAuxiliaries@@YIPAVTuple@@PAV1@@Z entry=109223 fill @9=74631 @10=0 @13=0 @14=304508 @17=74631 @18=304508 @25=304508 @26=0
