@@ -40,69 +40,6 @@ struct tagGLOBALSTATE {
     unsigned char flags_398; // 0x398
 };
 
-// ---- misc.obj ----
-
-// Only the fields this function reads: a block's last tuple and the bit set MdmAddToGenSet fills
-// (gen is at 0x24 in the block, as sw_liveness.cpp has it).
-struct tagBLOCK {
-    char field_0[0x20];
-    Tuple *last;            // 0x20
-    unsigned long gen;      // 0x24
-    char field_28[0xbc];    // the rest of the block is not read here
-};
-
-void __fastcall MdmAddToGenSet(Tuple *t, tagBLOCK *set);
-
-static __forceinline bool IsBranchOpcode(unsigned op)
-{
-    return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
-}
-
-// @ 0x100b57d0 open 91% regalloc: the original keeps block->last in edx across the FindPrevLabelOrInstrBB call (its unit had a second copy of that helper) and holds 1 in edi; ours spills both
-Tuple *__fastcall MscSWRestoreAtEndOfBlock(unsigned long reg, tagBLOCK *block)
-{
-    Tuple *last = block->last;
-    Tuple *t = Tuple::FindPrevLabelOrInstrBB(last);
-    if (!t)
-        return last->prev;
-    unsigned long one = 1;
-    for (;;) {
-        int skip = 1;
-        if (t->kind == 0x11 && !t->field_3c) {
-            unsigned op = t->opcode;
-            if (op == 0x54d)
-                skip = 0;
-            else if (op > 0x5bb)
-                skip = IsBranchOpcode(op);
-        }
-        if (!skip) {
-            Tuple *next = t->src->next;
-            unsigned isReg = (one << next->kind) & 6;
-            if (!isReg || !next->sym->definition)
-                return 0;
-            tagBLOCK set;
-            Tuple *p = next->sym->definition;
-            set.gen = 0;
-            Tuple *saved = p->prev;
-            while (p->kind != KIND_BLOCK) {
-                if (p->flags & TUPLE_IS_INSTR)
-                    MdmAddToGenSet(p, &set);
-                p = p->next;
-                saved = p->prev;
-            }
-            unsigned bit = *(int *)(tls_8 + 0x113ec + reg * 0x64 + 0x2c) + (reg > 16 ? 16 : 0);
-            if (set.gen & (one << bit))
-                return t->prev;
-            t = saved;
-            continue;
-        }
-        unsigned keep = (one << t->kind) & 0xa0000;
-        if (t->kind == 0xf || keep)
-            t = t->prev;
-        return t;
-    }
-}
-
 // ---- p2symtab.obj ----
 
 // The fields of a symbol, each read again at every use. The assertion behind a read keeps c2 from folding it into the

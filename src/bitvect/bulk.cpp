@@ -93,7 +93,7 @@ __forceinline void SbvCopy(tagBV *dst, tagBV *src)
 
 // Merge sorted bases. Insert missing words before the current destination,
 // then append all source words remaining when the destination runs out.
-// @ 0x100d6470 open 87% regalloc: different registers for the insertion link and the three inlined node allocations
+// @ 0x100d6470 open 88% regalloc: with a guessed profile and registers forced, 98% are the same; left: the last loop (the original addresses the refill through `base + pool * 4` and reloads dst) and the block order
 void SbvOr(tagBV *dst, tagBV *src)
 {
     if (!dst->head) {

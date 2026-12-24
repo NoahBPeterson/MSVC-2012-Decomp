@@ -1,0 +1,14 @@
+# LgoDeadCode (0x1007bb90), src/lglobopt/dead.cpp: the c2force lines of its marker, which has the block order.
+# Proven byte-exact with tools/prove_layout.py of c2scope 15a984e.
+frame ?LgoDeadCode@@YIXPAUtagFUNC@@@Z align pad
+reg ?LgoDeadCode@@YIXPAUtagFUNC@@@Z _item$1 ebx
+prio ?LgoDeadCode@@YIXPAUtagFUNC@@@Z _pass$1 3
+reg ?LgoDeadCode@@YIXPAUtagFUNC@@@Z t805 edx
+copyprop ?LgoDeadCode@@YIXPAUtagFUNC@@@Z L37#1 off
+order ?LgoDeadCode@@YIXPAUtagFUNC@@@Z 9 2 < 1
+# The counts were measured with c2count.py on this project's own compiles, one pair per test of the source. Changed by
+# hand: the tests for 0x54e / 0x54d and for 0x574 to 0x573 in IsCandidate, because c2 sorts such tests by their counts.
+counts ?IsCandidate@@YI_NPAVTuple@@@Z entry=197386 fill @5=197350 @6=36 @9=126794 @10=70556 @17=126794 @18=0 @21=27898 @22=98896 @25=706 @26=98190 @29=434 @30=97756 @33=0 @34=97756 @37=97756 @38=0 @41=96826 @42=930 @45=12 @46=918 @49=0 @50=918 @53=0 @54=918 @57=0 @58=918 @61=0 @62=918 @65=0 @66=918 @69=124736 @70=0 @77=0 @78=0 @81=111542 @82=13194
+counts ?IsTracked@@YIEPAVTuple@@H@Z entry=87662 fill @1=87662 @2=0 @5=0 @6=0 @9=0 @10=0 @13=10453 @14=77209 @17=9631 @18=822 @21=160 @22=662 @29=302 @30=360 @37=130 @38=230 @45=12 @46=218 @53=218 @54=0 @57=210 @58=234
+counts ?IsMarker@@YI_NPAVTuple@@@Z entry=279095 fill @1=279095 @2=0 @5=0 @6=0
+counts ?LgoDeadCode@@YIXPAUtagFUNC@@@Z entry=2517 fill @5=0 @6=2517 @9=0 @10=98693 @17=0 @18=98693 @25=55789 @26=42904 @29=2181 @30=53608 @37=0 @38=53608 @41=51097 @42=2511 @49=14072 @50=37025 @57=30614 @58=6411 @65=30578 @66=36 @77=96176 @78=2517 @81=2517 @82=36 @101=0 @102=2517 @109=42940 @110=55753 @113=3024 @114=52729 @117=52503 @118=226 @121=52503 @122=87662 @129=77443 @130=10219 @133=96176 @134=2517 @137=2517 @138=0 @141=0 @142=0 @149=0 @150=0 @153=0 @154=0

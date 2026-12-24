@@ -33,7 +33,7 @@ static __forceinline int IsVarLeaf(Tuple *t)
 CHECKED_READ(def)
 CHECKED_READ(dst)
 
-// @ 0x101783d0 open 91% regalloc: the original keeps the 1 of the first and last kind tests in edi and returns it (mov eax, edi); this build makes it again. Block order 0,1,4,5,6,7,8,9,10,11,12,13,15,17,19,20,2,3,14,18,16; fit found no registers that finish it
+// @ 0x101783d0 forced 0,1,4,5,6,7,8,9,10,11,12,13,15,17,20,21,2,3,14,18,16~,19; reg k1 edi; recalc k1#1 off; recalc k1#2 on; reg _def$1 ecx; reg s559 edx; reg s558 eax
 int __fastcall LurBlockCandidateValid(Tuple *instr, tagLOOP *loop)
 {
     tagLUR *lur = loop->lur;
@@ -41,14 +41,9 @@ int __fastcall LurBlockCandidateValid(Tuple *instr, tagLOOP *loop)
     Tuple *dstB;
     Tuple *srcB;
     Tuple *blk;
-    Tuple *list;
-    Tuple *outA;
-    Tuple *outB;
     Tuple *last;
     Tuple *sub;
     Tuple *r;
-    Tuple *s0;
-    Tuple *s1;
 
     if (lur->f08 != 0) {
         if (loop->parent == 0) {
@@ -65,13 +60,16 @@ int __fastcall LurBlockCandidateValid(Tuple *instr, tagLOOP *loop)
             if (IsVarLeaf(dstB) && dstB->sym->def != 0 && IsVarLeaf(srcB) &&
                 srcB->sym->def != 0) {
                 blk = Tuple::MakeBlock();
-                SduReplicatePureTree(dstB->sym, &list, &outA);
-                Tuple::InsertListAfter(blk, list, 0);
-                SduReplicatePureTree(srcB->sym, &list, &outB);
-                Tuple::InsertListAfter(blk, list, 0);
-                Tuple *tmp = Tuple::MakeTmpVar(dstB->type);
-                last = Tuple::GetListTail(list);
-                sub = Tuple::MakeBinary(0x52d, dstB->type, tmp, outA->dst, Read_dst(outB), Tuple::InsertListAfter, last);
+                {
+                    Tuple *list, *outA, *outB;
+                    SduReplicatePureTree(dstB->sym, &list, &outA);
+                    Tuple::InsertListAfter(blk, list, 0);
+                    SduReplicatePureTree(srcB->sym, &list, &outB);
+                    Tuple::InsertListAfter(blk, list, 0);
+                    Tuple *tmp = Tuple::MakeTmpVar(dstB->type);
+                    last = Tuple::GetListTail(list);
+                    sub = Tuple::MakeBinary(0x52d, dstB->type, tmp, Read_dst(outA), Read_dst(outB), Tuple::InsertListAfter, last);
+                }
                 Tuple *end = Tuple::MakeBlock();
                 Tuple::InsertListAfter(sub, end, 0);
                 tls_114e4 = 0;
@@ -83,7 +81,8 @@ int __fastcall LurBlockCandidateValid(Tuple *instr, tagLOOP *loop)
                     return 0;
                 }
                 Tuple::FreeList(blk);
-            }
+            } else
+                return 1;           // the original has this exit's value apart from the last return
         }
     }
     return 1;

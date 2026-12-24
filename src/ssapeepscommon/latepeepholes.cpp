@@ -33,7 +33,7 @@ static __forceinline Tuple *addressDefinition(Tuple *p)
 }
 
 // Require at least one address operand, and check both base and index when present.
-// @ 0x1007d3b0 open 93% layout: the original keeps the missing-base test at the end
+// @ 0x1007d3b0 forced 0,3,9,10,11,19,20,21,22,17,18,6,13,7,8,14,15,16,23,24,25,12,1,2,4,5~; speed off; counts entry=1000 fill
 int __fastcall PpSsaIsTrackedIndir(Tuple *t)
 {
     if ((unsigned long)t->block & 0x1c00)

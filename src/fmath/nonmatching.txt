@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100f52e0  open  100% frame: with speed off only push ecx / pop ecx is too much: c2 orders the stack parameters as the original does only when it also pads this function (`c2's own: pad, all callers aligned`), and the original has no padding

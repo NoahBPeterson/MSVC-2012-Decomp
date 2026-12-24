@@ -47,9 +47,12 @@ template<class T> void MscListUnlink(T *node, T **head);
 int LmdIsSpecialInstr(Tuple *t);
 int LgoCanDeleteTup(Tuple *t);
 void LgoMarkTreeVisited(Tuple *t, tagTUPLIST **head);
-void freemem(int pool);
+enum tagMEMPOOL { POOL_8 = 8 };
+void freemem(tagMEMPOOL pool);
 
-extern int NoCodeGenPass;
+class ValidateNoWorkerWrite;
+template<class T, class Validator> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 struct ThreadState {                                // named after the offset at which this file's link puts it
     char field_80[0xed2c - 0x80];
     tagTUPLIST *field_ed2c;                         // free list nodes
@@ -58,6 +61,7 @@ struct ThreadState {                                // named after the offset at
 };
 extern __declspec(thread) ThreadState tls_80;
 
+static __forceinline ThreadState *State() { ThreadState *state = &tls_80; __assume(state != 0); return state; }
 static __forceinline unsigned char Visited(Tuple *t) { unsigned char v = t->visited; __assume(t != 0); return v; }
 static __forceinline unsigned char StorageOf(tagSYM *s) { return *(unsigned char volatile *)&s->storage; }
 static __forceinline unsigned char IntrinsicOf(Tuple *t) { unsigned char i = t->intrinsic; __assume(t != 0); return i; }
@@ -86,8 +90,9 @@ static __forceinline bool IsCandidate(Tuple *t)
     return true;
 }
 
-// Only assertions used the result: the original keeps the tests and the reads, which the volatile stands for.
-static __forceinline int IsTracked(Tuple *leaf, int pass)
+// Whether the optimizer tracks the symbol of a leaf. Only assertions used the result: the original keeps the tests and the
+// reads, which the volatile stands for.
+static __forceinline unsigned char IsTracked(Tuple *leaf, int pass)
 {
     if (pass) {
         if (leaf->kind == 1)
@@ -104,56 +109,68 @@ static __forceinline int IsTracked(Tuple *leaf, int pass)
         if (sym->symbol->field_10 == 0
                 && (StorageOf(sym) == 4 || StorageOf(sym) == 5 || StorageOf(sym) == 3 || StorageOf(sym) == 6)
                 && (sym->flags_9 & 2))
-            return ((SymFlags volatile *)&sym->flags_a)->tracked;
+            return ((SymFlags *)&sym->flags_a)->tracked;
     }
     return 0;
 }
 
-// @ 0x1007bb90 open 87% regalloc: every block is there; cse off at L0#4 and L0#8 gives the thread variable's address as in the original, frame align pad the frame, prio _marker$1 first and reg _marker$1 edi the marker; left are registers of the first and the third loop, a dead shr and the block order
+// @ 0x1007bb90 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,43,44,45,46,47,54,55,56,57,58,59,60,42,48,49,68,69,61,62,63,64,65,66,67,50,51,52,53,73,70,71,72,74/75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96; lines docs/forced/1007bb90.txt
 void LgoDeadCode(tagFUNC *func)
 {
-    tls_80.field_ed2c = 0;
-    tagTUPLIST *kill = 0;
     int marker = 0;
+    State()->field_ed2c = 0;
+    tagTUPLIST *kill = 0;
 
-    for (Tuple *t = (*func->body)->first; t; t = t->next) {
-        marker = marker || IsMarker(t);
-        if (!IsCandidate(t))
-            continue;
-        if (t->kind == 0xe || IsMarker(t) || t->kind == 0xf)
-            continue;
-        if (LmdIsSpecialInstr(t) || Tuple::QuerySideEffectHelper(t, 0))
-            continue;
-        if (LgoCanDeleteTup(t)) {
-            tagTUPLIST *node = (tagTUPLIST *)MscListNew<tagSYMLIST>(8, (tagSYMLIST **)&tls_80.field_ed2c);
-            node->next = kill;
-            node->tuple = t;
-            kill = node;
-        }
+    Tuple *t = (*func->body)->first;
+    tagTUPLIST *work = 0;
+    if (t) {
+        do {
+            marker = marker || IsMarker(t);
+            if (!IsCandidate(t))
+                continue;
+            if (t->kind == 0xe || IsMarker(t) || t->kind == 0xf)
+                continue;
+            if (LmdIsSpecialInstr(t) || Tuple::QuerySideEffectHelper(t, 0))
+                continue;
+            if (LgoCanDeleteTup(t)) {
+                tagTUPLIST *node = (tagTUPLIST *)MscListNew<tagSYMLIST>(8, (tagSYMLIST **)&State()->field_ed2c);
+                node->next = kill;
+                node->tuple = t;
+                kill = node;
+            }
+        } while ((t = t->next) != 0);
+        work = kill;
     }
 
-    tagTUPLIST *work = kill;
     while (work) {
-        tagTUPLIST *node = work;
-        MscListUnlink<tagTUPLIST>(node, &work);
-        LgoMarkTreeVisited(node->tuple, &work);
-        node->next = tls_80.field_ed2c;
-        tls_80.field_ed2c = node;
+        tagTUPLIST *item = work;
+        MscListUnlink<tagTUPLIST>(item, &work);
+        LgoMarkTreeVisited(item->tuple, &work);
+        item->next = State()->field_ed2c;
+        State()->field_ed2c = item;
     }
 
     Tuple *first = (*func->body)->first;
-    int pass = NoCodeGenPass;
-    for (Tuple *t = first; t; t = t->next) {
-        if (!IsCandidate(t) || t->opcode == 0x529 || t->opcode == 0x52a)
-            continue;
-        for (Tuple *dst = t->dst; dst; dst = dst->next) {
-            IsTracked(dst, pass);
-        }
+    Tuple *instr = first;
+    if (instr) {
+        int pass = NoCodeGenPass.value;
+        do {
+            if (!IsCandidate(instr) || instr->opcode == 0x529 || instr->opcode == 0x52a)
+                continue;
+            for (Tuple *dst = instr->dst; dst; ) {
+                // Both paths step on by themselves: the original still works out the flag, then nothing depends on it.
+                if (IsTracked(dst, pass)) {
+                    dst = dst->next;
+                    continue;
+                }
+                dst = dst->next;
+            }
+        } while ((instr = instr->next) != 0);
     }
     if (marker)
         for (Tuple *t = first; t; t = t->next)
             if (IsMarker(t))
                 for (Tuple *dst = t->dst; dst; dst = dst->next)
                     ;
-    freemem(8);
+    freemem(POOL_8);
 }

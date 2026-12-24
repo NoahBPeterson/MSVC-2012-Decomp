@@ -1,4 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10130980  -  35% partial: only the field-list loop skeleton and a few LF cases (0x1404 visitor vtable call + recursive walk, 0x1400/0x1402/0x1409 ReadUnsigned/SkipString, default SkipVirtualBaseClassLeaf) are reconstructed; the 0x1203 buffer setup, the memcpy/WalkDependenciesOfTypeRecord path and most case targets are not
-10132b20  -  0% partial: only the signature and a local work buffer are pinned; the type building is not reproduced
-10134200  -  30% partial: only the module/symbol fallback tail is reconstructed;

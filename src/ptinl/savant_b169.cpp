@@ -186,7 +186,7 @@ static __forceinline int IsRegKind(unsigned char kind)
     return mask;
 }
 
-// @ 0x1017dd90 open 96% layout: the profiled switch compares the operand kind 2 first, this build 1 first (switch weights change nothing, a v@1 histogram makes c2 drop the profile, and ifs lose the copy in al); with counts entry=1000 fill and speed off also one reload of defs too many
+// @ 0x1017dd90 forced 0,3,4,6,7,21,22,17,14,5~,1,2,15,16~,8,40,10,11,18,26,20,27,12,13,9,28,29,30,39~,23,24,25/33,35,36,34,37,38,19,31,32,41,42,43,44; speed off; counts entry=1000 fill v@1=2:10,4:900,6:200,8:200
 int __fastcall PtInlRedefdTree(Tuple *expr, tagBV *defs)
 {
     if (expr->kind == 0xe || expr->kind == 0x12)
@@ -203,12 +203,12 @@ int __fastcall PtInlRedefdTree(Tuple *expr, tagBV *defs)
         switch (t->kind) {
         case 2: {
             tagSYM *sym = t->sym;
-            if (sym->kind == 5 || sym->kind == 3 || sym->kind == 4 || sym->kind == 6
-                || SbvTestBit(defs, ~1UL)) {
-                for (tagSYM *p = sym->equiv; p; p = p->nextEquiv)
-                    if (Overlap(sym, p) && SbvTestBit(defs, p->key))
-                        return 1;
-            }
+            if (sym->kind != 5 && sym->kind != 3 && sym->kind != 4 && sym->kind != 6
+                && SbvTestBit(defs, ~1UL))
+                return 1;
+            for (tagSYM *p = sym->equiv; p; p = p->nextEquiv)
+                if (Overlap(sym, p) && SbvTestBit(defs, p->key))
+                    return 1;
             break;
         }
         case 1: {

@@ -1,12 +1,11 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100643e0  open  89%
-100a2480  open  9%
+100a2480  open  84% layout: whole; block order, registers and the counts of the profile are left
 100aa660  open  87% other: the original was compiled with a profile. With a guessed one (counts fill, a weight for each branch, frame align on, cse and ftail off at some sites) 20 instructions differ, 4 without the registers: the loop that searches the branch list is rotated here and not in the original (tried for(;;), while, accessors, the body of removefrombranchlist.cpp, an inlined copy, 32 weights), and the fourth operand list keeps `linked` in esi where the original has it on the stack and shifts 1 again; block order not searched
+100af070  open  89% layout: whole; block order, registers and the counts of the profile are left
 100b55e0  open  91% frame: missing the 8-byte stack alignment and the cold comparison arm; the switch retains a range check
-100bebc0  open  54% regalloc: the list walk that finds the insert point is not reconstructed; the original links b after the last register leaf and relinks the rest
-100bfc70  open  44% other: reconstructed from the listing only; the auxiliary-tail walk, the t->kind==0xe path and the opcode-specific gc-ref updates are simplified, and the profile moved 94 bytes to the cold area
+100bfc70  open  89% layout: whole. With ftail off for the join of the two returns, guessed counts, registers and block order forced, every instruction, register and place is the original's but the last return: c2force gives the inner tests of the opcode switch a zero count, c2 then splits the hot part in two sections there and does not copy the epilogue over the jump to it
 100da230  open  84% regalloc: with the 8-aligned frame and a guessed profile forced (frame align on; counts entry=1000 fill) 772 of 797 bytes come out and about 90 of the 249 instructions still differ: the original keeps a in edi, b in ebx and the constant 1 in edx, loaded again after each call, and its profile expands the switch from 0x510 down (cmp 0x510, then 0x33), which the counts line could not give
-100ebec0  open  9%
+100ebec0  open  81% layout: whole; block order, registers and the counts of the profile are left
 100edc10  open  83% frame: mainly the stack parameters (the original has args before the result type, here and in the call of LookUpCallSignature), 4 bytes of padding and the block order differ; the link orders parameters so when all callers have an aligned frame, and no line forces it
 100edd00  open  86% frame: mainly the stack parameters (the original has args and hash before the result type), 4 bytes of padding and the block order differ; the link orders parameters so when all callers have an aligned frame (as _FMput, docs/codegen.md), and no line forces it
 10148220  open  78% layout: whole body, only the block order differs once 0x102bee65 (418 bytes) counts as its cold piece; data/functions.csv lists that piece as a function of its own, so the check compares 9 of the 31 cases

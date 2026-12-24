@@ -1,8 +1,14 @@
 // build: ltcg /O2 /Oy-
-// Batch 6: rehashing the destination of an expression, and the availability calculation of the
-// global data flow (globopt.obj, globdf.obj).
+// Rehashing the expression of one instruction into the value hash table (globopt.obj).
+#include "accessors.h"
+
+// Where the original loads a field again that one plain access would load once, it is read through a checked pointer.
+CHECKED_READ(kind)
+CHECKED_READ(next)
+
 struct tagSYM;
 struct tagBV;
+struct tagHASHENTRY;
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 class TupleType {
@@ -12,7 +18,7 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
-// The members of a tuple that these two functions use; src/include/tuple.h has the whole class.
+// The members of a tuple that this function uses; src/include/tuple.h has the whole class.
 #pragma pack(push, 4)
 class Tuple {
     virtual int virtual_function_to_aid_debuggability();
@@ -42,22 +48,11 @@ public:
     int field_44;
     unsigned short intrinNum;                       // +0x48
 
-    __forceinline Tuple(unsigned char k) : kind(k) {}
-    void set_isGcPtrRef(unsigned char value);
-    static Tuple *UseLeaf(Tuple *t);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
     static void Free(Tuple *t);
-    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void AppendSrcMemRefRegs(Tuple *t, Tuple *src);
-    static void AppendSrcInstrMemRefRegs(Tuple *t);
-    static int CmpLeafs(Tuple *a, Tuple *b);
     static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
     static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *leaf);
-    static Tuple *ReplaceAndUnlinkSrc(Tuple *t, Tuple *old, Tuple *leaf);
     static Tuple *FindUse(Tuple *t, Tuple **use);
     static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **use);
-    static Tuple *FindSrcSym(Tuple *t, tagSYM *sym);
     static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
     static unsigned char QuerySideEffectDst(Tuple *t);
     static unsigned char QuerySideEffectHelper(Tuple *t, unsigned char flags);
@@ -67,42 +62,7 @@ public:
 };
 #pragma pack(pop)
 
-// The operand list of an expression: a chain of tuples.
-struct SymDefList {
-    char pad_0[0xc];
-    Tuple *first;                                   // +0xc
-};
-
-// A node of a symbol's kill list.
-struct SymKillNode {
-    SymKillNode *next;                              // +0
-    char pad_4[4];
-    tagSYM *sym;                                    // +8
-};
-
-// One 64-bit chunk of a sparse bit vector.
-#pragma pack(push, 4)
-struct BvNode {
-    unsigned base;                                  // +0
-    unsigned __int64 bits;                          // +4
-    BvNode *next;                                   // +0xc
-};
-#pragma pack(pop)
-
-struct BvList {
-    BvNode *head;                                   // +0
-};
-
-// A node of the symbol chain that hangs off tagSYM::field_c.
-struct SymChain {
-    char pad_0[0x10];
-    SymChain *next;                                 // +0x10
-    char pad_14[0x10];
-    int field_24;                                   // +0x24
-    int field_28;                                   // +0x28
-};
-
-// What these functions read of a symbol. Offsets are the ones the disassembly uses.
+// What this function reads of a symbol. Offsets are the ones the disassembly uses.
 struct tagSYM {
     char pad_0[8];
     unsigned char field_8;                          // +8: kind
@@ -113,35 +73,18 @@ struct tagSYM {
     tagSYM *field_10;                               // +0x10: the next part of the same variable
     char pad_14[4];
     void *field_18;                                 // +0x18
-    SymDefList *field_1c;                           // +0x1c: the operands of the expression
+    tagHASHENTRY *field_1c;                         // +0x1c: the entry of the expression
     unsigned field_20;                              // +0x20: a type-like key
     int field_24;                                   // +0x24
     int field_28;                                   // +0x28
     int field_2c;                                   // +0x2c
     char pad_30[0xa];                               // +0x30..0x39
     unsigned short field_3a;                        // +0x3a: flags
-    SymKillNode *field_3c;                          // +0x3c
+    void *field_3c;                                 // +0x3c
     char pad_40[8];
-    BvList *field_48;                               // +0x48
+    tagBV *field_48;                                // +0x48
     char pad_4c[4];
     unsigned field_50;                              // +0x50
-};
-
-// A set of memory locations is a tree: each node holds a list of leaves, and a leaf
-// tagged 0xc holds the list of child nodes.
-struct tagPAS;
-struct PasLeaf {
-    char pad_0[8];
-    unsigned char field_8;                          // +8: tag, 0xc for a child list
-    char pad_9[7];
-    PasLeaf *field_10;                              // +0x10: next leaf of the list
-    char pad_14[0x24];
-    tagPAS *children;                               // +0x38
-};
-
-struct tagPAS {
-    tagPAS *next;                                   // +0
-    PasLeaf *leaves;                                // +4
 };
 
 class IndirMap {
@@ -151,65 +94,33 @@ public:
 
 // The compiler's state in the thread's block.
 struct ThreadState {
-    char pad_8[0x7ac - 8];
-    Tuple *freeSymTuples;                           // 0x7ac
-    char pad_7b0[0x7fc - 0x7b0];
-    Tuple *freeOpTuples;                            // 0x7fc
-    char pad_800[0xdcbc - 0x800];
-    unsigned short line;                            // 0xdcbc: the line of the instructions being made
-    char pad_dcbe[0xdd8c - 0xdcbe];
-    tagBV *field_dd8c;                              // 0xdd8c
-    char pad_dd90[4];
-    tagBV *field_dd94;                              // 0xdd94
-    char pad_dd98[0xdde0 - 0xdd98];
-    unsigned char field_dde0;                       // 0xdde0
-    char pad_dde1[0xde08 - 0xdde1];
-    tagBV *field_de08;                              // 0xde08
+    char pad_8[0xde08 - 8];
+    tagBV *field_de08;                              // 0xde08: the available expressions
     tagBV *field_de0c;                              // 0xde0c
-    char pad_de10[0xde40 - 0xde10];
-    Tuple *field_de40;                              // 0xde40: the most recently created expression tuple
-    char pad_de44[8];
-    unsigned field_de4c;                            // 0xde4c
+    char pad_de10[0xde4c - 0xde10];
+    unsigned field_de4c;                            // 0xde4c: the number of the walk
     char pad_de50[0xe2b4 - 0xde50];
     Tuple *sources[0x200];                          // 0xe2b4: the source operands of the key being made
-    char pad_eab4[8];
-    IndirMap *indirMap;                             // 0xeabc
+    char pad_eab4[0x10];
+    IndirMap *indirMap;                             // 0xeac4
 };
 __declspec(thread) struct {
     char field_0[8];
     ThreadState state;
 } tls_0;
 
-extern const unsigned __int64 BIT_masks[];          // ?BIT_masks@@3QB_KB
-
-
 void __fastcall HshAddToKillList(tagSYM *sym, tagSYM *kill);
 tagSYM *__fastcall HshEnterAssign(Tuple *t, unsigned char flag);
 void __fastcall SymFree(tagSYM *sym);
-unsigned long __fastcall MapOpcode(unsigned long op);
 void __fastcall GoptRehashDst(tagSYM *sym, Tuple *t, TupleType type, unsigned char flag);   // rehashdst.cpp
-
-// The kind, read into a register before it is compared.
-static __forceinline unsigned char KindOf(Tuple *t)
-{
-    unsigned char kind = t->kind;
-    __assume(kind <= 0x40);
-    return kind;
-}
 
 // Whether the kind of t is in the set, as the mask that is left of it.
 static __forceinline unsigned KindIn(Tuple *t, unsigned kinds)
 {
-    unsigned mask = (1u << t->kind) & kinds;
-    if (!mask)
-        return 0;
+    unsigned mask = (1 << Read_kind(t)) & kinds;
+    __assume(mask <= kinds);
     return mask;
 }
-
-// ---------------------------------------------------------------------------
-// GoptRehashLexicalHelper: rehash the expression of one instruction into the
-// value hash table.
-// ---------------------------------------------------------------------------
 
 struct tagHASHENTRY {
     char pad_0[0x10];
@@ -226,22 +137,126 @@ extern const tagINTR_INFO Intrin_attrs[];           // ?Intrin_attrs@@3QBUtagINT
 
 void __cdecl HshMakeSrcList(unsigned count, ...);
 tagSYM *__cdecl HshEnterSrcList(unsigned long opcode, TupleType type, unsigned count, ...);
-unsigned __fastcall HshGetLeafVal(Tuple *t);
 tagHASHENTRY *__fastcall HshFindEntry(unsigned hash, unsigned long opcode, TupleType type);
 tagHASHENTRY *__fastcall HshInsertEntry(unsigned hash, unsigned long opcode, TupleType type);
 tagSYM *__fastcall HshEnterAssertion(unsigned long opcode, TupleType type, Tuple *a, Tuple *b);
 tagSYM *__fastcall HshEnterLocal(unsigned long opcode, TupleType type);
 tagSYM *__fastcall HshEnter(unsigned long opcode, TupleType type, Tuple *a, Tuple *b);
-Tuple *__fastcall HshOperand(Tuple *t);
 tagSYM *__fastcall HshEnterArgList(Tuple *t);
-Tuple *__fastcall GoptConvertConstant(Tuple *t, TupleType type, Tuple *user);
+Tuple *__fastcall GoptConvertConstant(TupleType type, Tuple *t);
 void __fastcall HshUpdateKillLists(tagSYM *sym);
 void __fastcall SbvMinus(tagBV *dst, tagBV *src);
 void __fastcall SbvOr(tagBV *dst, tagBV *src);
 void __fastcall GoptKillExpr(tagSYM *sym, tagSYM *first);
-int __fastcall MscCanCSEIntrin(unsigned short intrinsic, Tuple *t);
 int __fastcall MscWantToCSEIntrin(Tuple *t);
 unsigned long __fastcall HshGetAssertionOpcode(unsigned char condition);
+
+// The bodies of a few callees (from hash.cpp, buildtable.cpp and subq_100621d0.cpp), as the whole program's build sees them: the caller then knows which registers they leave
+// alone, and that FindUse and FindUseSym do not keep the address of their last argument.
+__declspec(noinline) Tuple *__fastcall HshOperand(Tuple *t)
+{
+    if (!t)
+        return 0;
+    if (t->kind <= 2) {
+        if (t->operandFlags & 0x80)
+            return 0;
+    } else if (t->kind > 8)
+        return 0;
+    return t;
+}
+__declspec(noinline) unsigned __fastcall HshGetLeafVal(Tuple *t)
+{
+    if (!t)
+        return 0;
+    unsigned char kind = t->kind;
+    if (kind <= 3)
+        return t->sym->field_20;
+    if (kind == 4)
+        return t->sym->field_28;
+    if (kind <= 6)
+        return t->sym->field_20;
+    if (kind == 7)
+        return *(unsigned char *)&t->field_28;
+    if (kind == 8)
+        return (unsigned)t->sym;
+    return (unsigned)t->sym;
+}
+struct FiberOption {
+    int value;
+};
+extern FiberOption GenFiber;
+__declspec(noinline) int __fastcall MscCanCSEIntrin(unsigned short intrinsic, Tuple *)
+{
+    switch (intrinsic) {
+    case 0x140:
+        return !GenFiber.value;
+    case 0x17b:
+        return 0;
+    default:
+        return 0;
+    }
+}
+struct Options {
+    char field_0[0x3c0];
+    int vex;
+};
+extern const unsigned long Vex_Opcodes[];
+extern Options *g_module;
+__declspec(noinline) unsigned long __fastcall MapOpcode(unsigned long opcode)
+{
+    if (g_module->vex && opcode - 1 <= 0x4f3)
+        return Vex_Opcodes[opcode];
+    return opcode;
+}
+// A caller with any opcode, as the program has: with the one call below alone, the link would take the argument for a
+// constant and drop it from the call.
+void MapTupleOpcode(Tuple *t)
+{
+    t->opcode = MapOpcode(t->opcode);
+}
+
+static __forceinline int SharesStorage(tagSYM *s, tagSYM *sym)
+{
+    return s == sym || (s->field_c == sym->field_c && s->field_28 < sym->field_24 + sym->field_28 &&
+                        sym->field_28 < s->field_24 + s->field_28);
+}
+__declspec(noinline) Tuple *Tuple::FindUse(Tuple *t, Tuple **use)
+{
+    tagSYM *sym = t->dst->sym;
+    for (t = t->next; t; t = t->next) {
+        if (t->flags & 1) {
+            for (Tuple *leaf = t->src; leaf; leaf = leaf->next)
+                if (((1 << leaf->kind) & 6) && SharesStorage(leaf->sym, sym)) {
+                    if (use)
+                        *use = leaf;
+                    return t;
+                }
+        } else if (((1 << t->kind) & 6) && SharesStorage(t->sym, sym)) {
+            if (use)
+                *use = t;
+            return 0;
+        }
+    }
+    return 0;
+}
+__declspec(noinline) Tuple *Tuple::FindUseSym(Tuple *t, tagSYM *sym, Tuple **use)
+{
+    for (t = t->next; t; t = t->next) {
+        if (t->flags & 1) {
+            for (Tuple *leaf = t->src; leaf; leaf = leaf->next)
+                if (((1 << leaf->kind) & 6) && SharesStorage(leaf->sym, sym)) {
+                    if (use)
+                        *use = leaf;
+                    return t;
+                }
+        } else if (((1 << t->kind) & 6) && SharesStorage(t->sym, sym)) {
+            if (use)
+                *use = t;
+            return 0;
+        }
+    }
+    return 0;
+}
 
 static __forceinline ThreadState *State()
 {
@@ -250,10 +265,16 @@ static __forceinline ThreadState *State()
     return state;
 }
 
-// The assertions that a comparison is true, by condition: 0x53f..0x544.
+// The opcodes of the assertions that a comparison is true.
+template<int Place>
 static __forceinline bool IsAssertion(unsigned long opcode)
 {
-    return opcode >= 0x53f && opcode <= 0x544;
+    switch (opcode) {
+    case 0x53f: case 0x540: case 0x541: case 0x542: case 0x543: case 0x544:
+        return true;
+    default:
+        return false;
+    }
 }
 
 // HshGetAssertionOpcode (0x10164f90), inlined.
@@ -265,7 +286,8 @@ static __forceinline unsigned long AssertionOpcode(unsigned char condition)
     case 3: return 0x541;
     case 2: return 0x540;
     case 1: return 0x53f;
-    default: return 0x544;
+    case 6: return 0x544;
+    default: __assume(0);
     }
 }
 
@@ -279,25 +301,61 @@ static __forceinline tagSYM *EnterLocal(unsigned long opcode, TupleType type)
     tagHASHENTRY *entry = HshFindEntry(slot, opcode, type);
     if (!entry)
         entry = HshInsertEntry(slot, opcode, type);
-    entry->sym->field_1c = (SymDefList *)entry;
+    entry->sym->field_1c = entry;
     return entry->sym;
 }
 
-// Whether an operand can be part of an expression in the table: not a register that is used up here.
-static __forceinline bool IsHashOperand(Tuple *leaf)
+// Whether t is a variable with one definition: a temporary of the compiler.
+// `Place` only tells the copies of a small function apart: each has its own branch counts.
+template<int Place>
+static __forceinline bool IsTemporary(Tuple *t)
 {
-    unsigned char kind = KindOf(leaf);
-    if (kind == 2 || kind == 1) {
-        if (leaf->operandFlags & 0x80)
-            return false;
-        return true;
-    }
-    if (kind <= 8)
-        return true;
-    return false;
+    return KindIn(t, 6) && t->sym->field_18;
+}
+// The type, read into a variable of its own.
+static __forceinline TupleType TypeOf(Tuple *t)
+{
+    TupleType type = t->type;
+    __assume(t != 0);
+    return type;
 }
 
-// @ 0x100a5840 open 89% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
+// The condition of a branch or a conditional move.
+static __forceinline unsigned char ConditionOf(Tuple *t)
+{
+    unsigned char condition = (unsigned char)t->field_3c;
+    __assume(t != 0);
+    return condition;
+}
+
+// HshOperand (0x100a5780), in line: the operand if it can be part of an expression in the table, else none.
+template<int Place>
+static __forceinline Tuple *HashOperand(Tuple *leaf)
+{
+    if (!leaf)
+        return 0;
+    switch (Read_kind(leaf)) {
+    case 1:
+    case 2:
+        if (leaf->operandFlags & 0x80)
+            break;
+        return leaf;
+    case 3: case 4: case 5: case 6: case 7: case 8:
+        return leaf;
+    case 9: case 0xa: case 0xb: case 0xc: case 0xd: case 0xe: case 0xf: case 0x10:
+    case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17: case 0x18:
+    case 0x19: case 0x1a:
+        break;
+    default:
+        __assume(0);                                // the kinds are 1..0x1a
+    }
+    return 0;
+}
+
+// Looks the value of t up in the table of expressions (or enters it) and lets t define the symbol of that value.
+// a: also when the result is a temporary; b: for GoptRehashDst; c: an assignment to a temporary is taken out;
+// d: what the old destination made available is killed.
+// @ 0x100a5840 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,37,38,39,25,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,26,27,28,29,77,31,32,33,34,35,36,60,63,18~,58,59,88,89,90,114,64,65,66,67,68,69,82,83,84,85,86,87,81,61,62,109,110,111,112,113,76,79,80,78,70,71,72,73,75,74,93,94,95,108,30,103,104,105,91,92,102,96,106,107,97,98,99,100,101,117,118,119,116,115/120,121,122,123; frame align on; prio _opcode$1#1 100; reg _first$1#1 edx; reg _compared$1#1 eax; counts entry=98979000 fill @3=470000 @4=98509000 L6#1=167460000/14352000 @1=98509000 @2=83303000 @63=9450000 @64=89529000 L21#1=85017000/5328000 @61=89529000 @62=816000 L61#1=83239999/4140000 L64#1=68246998/14993001 L90#1=68246998/0 L96#1=68156998/90000 L99#1=36575998/31581000 L143#2=26681464/2000 L147#1=35954998/619000 L172#1=28282997/8291001 L172#2=166/8290835 L172#3=8290669/166 L174#1=8290503/166 L179#1=166/8290337 L183#1=8290337/166 L187#1=8290338/165 L187#2=83/82 L187#3=41/41 L185#1=8290337/166 L100#1=759000/30822000 L106#1=30821384/616 L65#1=6110000/8883001 L11#1=72000/14280000 L13#1=14085000/267000 L25#1=33000/5295000 L27#1=4926000/402000 L49#1=43/2126915 L51#1=1019959/0 L123#1=758985/15 L147#2=302000/317000 L148#1=291000/26000 L41#1=429992/69998 L41#3=26000/403993 L41#4=8/403985 L41#5=8/403977 L41#2=69997/1 L77#1=14000/1 L80#1=1/14000 L80#2=1/13999 L91#1=0/0 vflags@1=2 v@1=2:87380000,4:700000,6:700000,8:500000,10:227000,11:9472000; reg s2036 esi; reg t1690 ecx; reg t1689 edx; reg s2029 eax; reg t1678 edx; reg t1648 eax; reg t1653 eax; lines docs/forced/100a5840.txt
 void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char b,
                                         unsigned char c, unsigned char d)
 {
@@ -340,13 +398,15 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
 
     case 0x12:
         if (((Intrin_attrs[t->intrinNum].flags & 0x40) || MscCanCSEIntrin(t->intrinNum, t)) &&
-            MscWantToCSEIntrin(t) && t->dst && !Tuple::QuerySideEffectDst(t->dst))
-            GoptRehashDst(HshEnterArgList(t), t, t->type, b);
+            MscWantToCSEIntrin(t) && t->dst && !Tuple::QuerySideEffectDst(t->dst)) {
+            tagSYM *sym = HshEnterArgList(t);
+            GoptRehashDst(sym, t, t->type, b);
+        }
         // fall through
     case 0xd:
     case 0xe:
     case 0x15:
-        if (t->dst && KindIn(t->dst, 6) && t->dst->sym->field_18) {
+        if (t->dst && IsTemporary<1>(t->dst)) {
             Tuple::FindUse(t, &use);
             if (use->operandFlags & 0x80)
                 Tuple::ChangeSDSUtoSDMU(t);
@@ -362,12 +422,13 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
         return;
 
     if (opcode == 0x510) {
-        Tuple *dst = t->dst;
-        if (c && KindIn(dst, 6) && dst->sym->field_18) {
+        if (c && IsTemporary<2>(t->dst)) {
             // An assignment to a temporary with one use: the use reads the hash symbol of the value.
-            tagSYM *temp = dst->sym;
+            tagSYM *temp = t->dst->sym;
             Tuple *user = Tuple::FindUse(t, &use);
-            Tuple *value = Tuple::MakeHshSym(0x51a, t->type, HshOperand(t->src), 0);
+            TupleType valueType = TypeOf(t);
+            Tuple *operand = HshOperand(t->src);
+            Tuple *value = Tuple::MakeHshSym(0x51a, valueType, operand, 0);
             tagSYM *valueSym = value->sym;
             Tuple::ReplaceDst(t, t->dst, value);
             TupleType useType = use->type;
@@ -398,70 +459,71 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
     if (opcode == 0x53d) {
         if (t->field_2c) {
             // The comparison is shared already: the assertion of the branch or conditional move that reads it.
+            Tuple *compared = t->dst;
             Tuple *leaf;
-            Tuple *user = Tuple::FindUseSym(t, t->dst->sym, &leaf);
+            Tuple *user = Tuple::FindUseSym(t, compared->sym, &leaf);
             unsigned char condition =
-                KindOf(user) == 0x10 ? (unsigned char)user->field_3c : (unsigned char)(user->condition & 0x1f);
+                Read_kind(user) == 0x10 ? (unsigned char)user->field_3c : (unsigned char)(user->condition & 0x1f);
             unsigned long assertion = AssertionOpcode(condition);
             TupleType type = t->type;
             Tuple *left = t->src;
             Tuple *right = left->next;
-            if (IsAssertion(assertion)) {
-                t->field_2c = (int)HshEnterAssertion(assertion, type, left, right);
+            tagSYM *sym;
+            if (IsAssertion<1>(assertion)) {
+                sym = HshEnterAssertion(assertion, type, left, right);
             } else {
                 HshMakeSrcList(2, left, right);
-                t->field_2c = (int)HshEnterLocal(assertion, type);
+                sym = HshEnterLocal(assertion, type);
             }
+            t->field_2c = (int)sym;
             return;
         }
 
         use = Tuple::FindUse(t, &use);
         if (Tuple::QuerySideEffectHelper(use, 1))
             return;
-        unsigned long assertion = HshGetAssertionOpcode((unsigned char)use->field_3c);
-        use->field_2c = (int)HshEnter(assertion, t->type, t->src, t->src->next);
-        TupleType type = use->type;
+        unsigned long branchOpcode = HshGetAssertionOpcode((unsigned char)use->field_3c);
+        TupleType type = t->type;
+        tagSYM *sym = HshEnter(branchOpcode, type, t->src, t->src->next);
+        type = use->type;
+        use->field_2c = (int)sym;
         unsigned long useOpcode = use->opcode;
         Tuple *left = HshOperand(t->src);
         Tuple *right = HshOperand(t->src->next);
         Tuple *whenTrue = HshOperand(use->src->next);
         Tuple *whenFalse = HshOperand(use->src->next->next);
-        GoptRehashDst(HshEnterSrcList(useOpcode, type, 6, left, right, whenTrue, whenFalse,
-                                      Tuple::MakeIntConst(g_103e7930, (int)(unsigned char)use->field_3c),
-                                      Tuple::MakeIntConst(g_103e7930, t->type.bits)),
-                      use, type, b);
+        sym = HshEnterSrcList(useOpcode, type, 6, left, right, whenTrue, whenFalse,
+                              Tuple::MakeIntConst(g_103e7930, ConditionOf(use)),
+                              Tuple::MakeIntConst(g_103e7930, t->type.bits));
+        GoptRehashDst(sym, use, type, b);
         return;
     }
 
     Tuple *dst = t->dst;
-    if (KindIn(dst, 6) && dst->sym->field_18 && !a)
+    if (IsTemporary<3>(dst) && !a)
         return;
 
     // x - constant is x + -constant.
-    if (t->opcode == 0x52d && (dst->type.bits & 0x1f000) == 0x1000 && KindOf(t->src->next) == 7) {
-        Tuple *constant = t->src->next;
-        constant->value = -constant->value;
-        GoptConvertConstant(t->src->next, t->type, 0);
-        opcode = 0x52c;
-        t->opcode = MapOpcode(opcode);
+    if (t->opcode == 0x52d && (dst->type.bits & 0x1f000) == 0x1000) {
+        if (Read_kind(t->src->next) == 7) {
+            Tuple *constant = Read_next(t->src);
+            constant->value = -constant->value;
+            GoptConvertConstant(t->type, t->src->next);
+            unsigned long addOpcode = 0x52c;
+            t->opcode = MapOpcode(addOpcode);
+            opcode = addOpcode;
+        }
     }
 
     TupleType type = dst->type;
-    Tuple *left = t->src;
-    Tuple *right = 0;
-    if (!left || !IsHashOperand(left)) {
-        left = 0;
-    } else {
-        right = left->next;
-        if (right && KindOf(right) != 7 && !IsHashOperand(right))
-            right = 0;
-    }
+    Tuple *first = HashOperand<1>(t->src);
+    Tuple *second = first ? HashOperand<2>(first->next) : 0;
 
     tagSYM *sym;
-    if (IsAssertion(opcode)) {
-        sym = HshEnterAssertion(opcode, type, left, right);
+    if (IsAssertion<2>(opcode)) {
+        sym = HshEnterAssertion(opcode, type, first, second);
     } else {
-        HshMakeSrcList(2, left, right);
+        HshMakeSrcList(2, first, second);
         sym = EnterLocal(opcode, type);
     }
 
@@ -473,69 +535,16 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
         return;
 
     // The symbol that t no longer defines, and what overlaps it, stop being available.
-    SbvMinus(tls_0.state.field_de08, (tagBV *)oldDst->field_48);
+    SbvMinus(tls_0.state.field_de08, oldDst->field_48);
     if (tls_0.state.field_de0c)
-        SbvOr(tls_0.state.field_de0c, (tagBV *)oldDst->field_48);
-    tagSYM *first = (tagSYM *)oldDst->field_c;
+        SbvOr(tls_0.state.field_de0c, oldDst->field_48);
+    tagSYM *whole = (tagSYM *)oldDst->field_c;
     oldDst->field_50 = tls_0.state.field_de4c;
-    for (tagSYM *part = first; part; part = part->field_10) {
+    if (!whole)
+        return;
+    for (tagSYM *part = whole; part; part = part->field_10) {
         if (part != oldDst && part->field_28 < oldDst->field_24 + oldDst->field_28 &&
             oldDst->field_28 < part->field_24 + part->field_28)
-            GoptKillExpr(part, first);
+            GoptKillExpr(part, whole);
     }
 }
-
-// ---------------------------------------------------------------------------
-// GdfCalcAvail: the availability sets of a range of basic blocks (globdf.obj).
-// ---------------------------------------------------------------------------
-
-struct tagBV {
-    BvNode *head;                                   // +0
-    signed char width;                              // +4: the node size class
-};
-
-struct tagBLOCK {
-    tagBLOCK *next;                                 // +0
-    char pad_4[4];
-    void *field_8;                                  // +8: a chain of instructions
-    char pad_c[4];
-    void *field_c;                                  // +0xc: a chain
-    char pad_10[8];
-    unsigned field_18;                              // +0x18: flags
-    char pad_1c[0x28];
-    tagBV *field_44;                                // +0x44
-    tagBV *field_48;                                // +0x48
-    char pad_4c[4];
-    tagBV *field_50;                                // +0x50
-    tagBV *field_54;                                // +0x54
-    char pad_58[0x54];
-    void *field_ac;                                 // +0xac
-    char pad_b0[8];
-    int field_b8;                                   // +0xb8
-};
-
-// A node of one of the chains an instruction keeps.
-struct AvailNode {
-    AvailNode *next;                                // +0
-    char pad_4[8];
-    AvailNode *field_c;                             // +0xc
-    char pad_10[0xa8];
-    int field_b8;                                   // +0xb8
-};
-
-// An instruction of a block's chain.
-struct InstrNode {
-    InstrNode *next;                                // +0
-    char pad_4[4];
-    tagBLOCK *field_8;                              // +8
-};
-
-BvNode *__fastcall SbvAlloc(tagBV *bv);
-void __fastcall SbvFreeNode(tagBV *bv, BvNode *node);
-void __fastcall SbvCopy(tagBV *dst, tagBV *src);
-void __fastcall SbvAnd(tagBV *dst, tagBV *src);
-void __fastcall SbvSetAll(tagBV *dst, void *sym);
-tagBV *__fastcall BvAllocPbv(int pool);
-
-void __fastcall GdfCalcAvail(tagBLOCK *a, tagBLOCK *b);
-

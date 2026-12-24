@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10064e40  open  93% frame: with counts entry=1000 fill, speed off, layout 0,4,5,6,7,9,13,14,15,16,17,18,19,20,21,22,23,3,10,11,29,30,31,32,2,12,1,8,24,25/26,27,28 and order 3 5<3, 7 10<4, 9 11<14, 18 8<2, 18 9<3 two things are left: the second dead store of a type goes to [ebp-4] for [ebp+14], and one store and push are the other way round
 100933b0  open  86% regalloc: with ten register, swap and order lines forced every instruction but one is there (block order aside): the original loads fs:[0x2c] again in the last block (10093568), ours keeps it in ecx from the loop
 100bdc80  open  83% regalloc: every instruction is there but for the use of stack slots and the size in ebx; tried counts, speed off, align pad, spill _reg$1, reg _size$1 ebx, fit
 100be5f0  open  82% regalloc: every block is there; needs speed on; the register numbers, sets and loop counters sit in other registers and slots (frame 0x24, ours 0x1c); fit with 1200 builds did not settle them; the block order differs too

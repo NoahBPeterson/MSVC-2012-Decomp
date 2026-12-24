@@ -69,7 +69,9 @@ template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
 
 __forceinline unsigned long mappedOpcode(unsigned long op)
 {
+    // The assertion between the read and its test keeps the load an instruction of its own.
     unsigned char vex = tls_850->vex;
+    __assume(tls_850 != 0);
     if (vex && op - 1 <= 0x4f3)
         op = Vex_Opcodes[op];
     return op;
@@ -93,7 +95,7 @@ __forceinline unsigned char restrictAlignment(unsigned char alignment, TupleType
     return alignment;
 }
 
-// @ 0x100643e0 open 89%
+// @ 0x100643e0 forced 0,1,3,6,7,8,10,11,12,13,14,15,18,19,26,27,2,9,20,21,22,23,24,25,16/4,5,17
 Tuple *Tuple::MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long off, Tuple *a, Tuple *b,
                         unsigned int n, unsigned char cc)
 {

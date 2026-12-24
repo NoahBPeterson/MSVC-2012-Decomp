@@ -1,3 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10104330  -  8% partial: entry blocks (funclet registers, containing region, first tuple
-1013b200  -  22% partial: the symbol/name-table creation, qsort of the try entries and the init-record walk are only a skeleton of the 1277-byte hot body; the nested initializer construction is not reconstructed

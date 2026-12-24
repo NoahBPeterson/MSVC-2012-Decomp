@@ -1,6 +1,8 @@
 // build: /O2 /Zc:wchar_t-
 // SsrFree (p2symtab.obj): takes a symbol out of every list and table that names it and puts its record on the free
 // list of its type.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 struct tagMOD;
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -121,16 +123,27 @@ extern tagL2NAMESYMTAB L2NameSymtab;
 extern tagMOD *g_103e81b4;
 extern tagSYMLIST *g_103e81a8;      // symbols that wait for something in module g_103e81b4
 
+struct FreeLists {
+    char field_0[0x444];
+    NameEntry *freeNames;           // 0x444
+    char field_448[0x23c];
+    tagCALLGRAPHNODE *freeNodes;    // 0x684
+};
 struct ThreadState {
-    char field_8[0x3b4];
-    tagSYMBOL *freeSymbols[0x24];   // 0x3bc: by tagSSR_TYPE
-    NameEntry *freeNames;           // 0x44c
-    char field_450[0x23c];
-    tagCALLGRAPHNODE *freeNodes;    // 0x68c
+    union {
+        struct {
+            char field_0[0x3bc];
+            tagSYMBOL *freeSymbols[0x24];   // 0x3bc: by tagSSR_TYPE
+        };
+        struct {
+            char field_0_2[8];
+            FreeLists lists;                // 0x008
+        };
+    };
     char field_690[0x1c8];
     FESYMMAP symbolMap;             // 0x858
 };
-extern __declspec(thread) ThreadState tls_8;
+extern __declspec(thread) ThreadState tls_0;
 
 struct _WPAANALYSIS;
 int ModRevertReplacedSymbol(tagSYMBOL *);
@@ -161,11 +174,9 @@ BIT_READER(field_3d_1)
 BIT_READER(field_3d_4)
 BIT_READER(field_3f_5)
 BIT_READER(storage)
-static __forceinline unsigned KindOf(tagSYMBOL *sym)
-{
-    __assume(sym != 0);
-    return sym->kind;
-}
+static __forceinline unsigned char Read_toBeEmitted(tagSYMBOL *sym) { unsigned char v = sym->toBeEmitted; __assume(sym != 0); return v; }
+BIT_READER(key)
+BIT_READER(kind)
 
 // The type under which the record was allocated.
 static __forceinline unsigned TypeOf(tagSYMBOL *sym)
@@ -187,11 +198,13 @@ static __forceinline void RemoveName(tagSYMBOL *sym)
 {
     unsigned long hash = ModHashName(sym->name);
     hash ^= hash >> 16;
-    NameEntry **link = &L2NameSymtab.buckets[hash % 0x33d91];
+    unsigned size = 0x33d91;
+    __assume(size != 0);        // so that c2 divides, as the original does
+    NameEntry **link = &L2NameSymtab.buckets[hash % size];
     for (NameEntry *entry = *link; entry; link = &entry->next, entry = entry->next) {
         if (entry->symbol == sym) {
             *link = entry->next;
-            ThreadState *state = &tls_8;
+            FreeLists *state = &tls_0.lists;
             __assume(state != 0);
             entry->next = state->freeNames;
             state->freeNames = entry;
@@ -218,10 +231,11 @@ static __forceinline void RemoveFromProgram(tagSYMBOL *sym)
     }
 }
 
+static __forceinline bool IsAtMost4(unsigned v) { __assume(v != 0); return v <= 4; }
 static __forceinline void RemoveFromSegment(tagSYMBOL *sym)
 {
     unsigned storage = Read_storage(sym);
-    if (storage == 1 || (storage >= 3 && storage <= 4)) {
+    if (storage == 1 || (storage >= 3 && IsAtMost4(storage))) {
         tagSYMBOL *segment = sym->segment;
         if (segment) {
             tagSYMLIST *item = segment->symbols;
@@ -263,7 +277,7 @@ static __forceinline void RemoveCallNode(tagSYMBOL *sym)
         else
             CGnodes.value = node->next;
         node->next = 0;
-        ThreadState *state = &tls_8;
+        FreeLists *state = &tls_0.lists;
         __assume(state != 0);
         node->next = state->freeNodes;
         state->freeNodes = node;
@@ -286,12 +300,15 @@ static __forceinline void RemoveSegment(tagSYMBOL *sym)
             item = *link;
             if (item->symbol == sym) {
                 *link = item->next;
-                break;
+                remove_segment(sym);
+                return;
             }
             link = &item->next;
         } while (item->next);
+        remove_segment(sym);
+    } else {
+        remove_segment(sym);
     }
-    remove_segment(sym);
 }
 
 static __forceinline void RemoveFromMap(FESYMMAP *map, tagSYMBOL *sym)
@@ -315,7 +332,7 @@ int SsrFree(tagSYMBOL *sym);
 // Frees the segment that was made for this symbol alone; the result is 1 when it did.
 static __forceinline int FreeOwnSegment(tagSYMBOL *sym, tagSYMBOL *segment)
 {
-    unsigned kind = KindOf(sym);
+    unsigned kind = Read_kind(sym);
     if (kind == SSR_FUNCTION && Read_isDefined(sym) && Read_storage(sym) != 4) {
         if (segment->related)
             SsrFree(segment->related);
@@ -331,16 +348,16 @@ static __forceinline int FreeOwnSegment(tagSYMBOL *sym, tagSYMBOL *segment)
     return 0;
 }
 
-// @ 0x10117e20 open 82% other: the source is whole; without the profile c2 orders the blocks, picks the registers and aligns the frame otherwise
+// @ 0x10117e20 open 85% regalloc: the source is whole; with frame align on and branch counts for it and its inlined helpers 90%, and the walk over both has only registers, slots and merged tails left: the original keeps sym in edi and type in esi
 int SsrFree(tagSYMBOL *sym)
 {
     unsigned type = TypeOf(sym);
-    if (Ltcg.value && sym->key >= L2Key.value)
+    if (Ltcg.value && Read_key(sym) >= L2Key.value)
         RemoveFromProgram(sym);
-    tagSYMBOL *segment = KindOf(sym) == SSR_SEGMENT ? 0 : sym->segment;
-    if (KindOf(sym) == SSR_VARIABLE && (sym->flags & 0x800))
+    tagSYMBOL *segment = Read_kind(sym) == SSR_SEGMENT ? 0 : sym->segment;
+    if (Read_kind(sym) == SSR_VARIABLE && (sym->flags & 0x800))
         RemoveFromSegment(sym);
-    if (KindOf(sym) == SSR_FUNCTION || KindOf(sym) == SSR_VARIABLE) {
+    if (Read_kind(sym) == SSR_FUNCTION || Read_kind(sym) == SSR_VARIABLE) {
         if (Read_isImport(sym) && !Read_isImportHelper(sym)) {
             tagSYMBOL *import = remove_import(sym);
             if (import)
@@ -349,8 +366,8 @@ int SsrFree(tagSYMBOL *sym)
     }
     if (sym->kind == SSR_FUNCTION && Read_isInLibrary(sym))
         remove_libentry(sym);
-    if ((KindOf(sym) == SSR_FUNCTION && Read_isDefined(sym)) || KindOf(sym) == SSR_DEFINED_FUNCTION) {
-        if (KindOf(sym) != SSR_VARIABLE && sym->callNode && sym->callNode->wpaAnalysis)
+    if ((Read_kind(sym) == SSR_FUNCTION && Read_isDefined(sym)) || Read_kind(sym) == SSR_DEFINED_FUNCTION) {
+        if (Read_kind(sym) != SSR_VARIABLE && sym->callNode && sym->callNode->wpaAnalysis)
             FreeWpaAnalysis(SSGetWpaAnalysis(sym));
     }
     if (type == SSR_DEFINED_FUNCTION)
@@ -361,7 +378,7 @@ int SsrFree(tagSYMBOL *sym)
         SsrRemoveFromDynamicInit(sym);
     else if (segment && segment->segmentKind == 0x1d)
         SsrRemoveInitializerSyms(sym);
-    if (sym->toBeEmitted)
+    if (Read_toBeEmitted(sym))
         ModRemoveFromToBeEmitted(sym);
     if (type == SSR_VARIABLE && (sym->flags & 0x480) && sym->initializer)
         sym->initializer->freed = 1;
@@ -375,7 +392,10 @@ int SsrFree(tagSYMBOL *sym)
     else if (sym == WvmSsrCallUnwindDelDtor.value)
         WvmSsrCallUnwindDelDtor.value = 0;
     else if (sym == WvmSsrCallUnwindVecDtor.value)
+    {
         WvmSsrCallUnwindVecDtor.value = 0;
+        _ReadWriteBarrier();    // without it c2 stores without a branch, which the original does not
+    }
     if (sym->kind == SSR_FUNCTION && Read_isDefined(sym) && sym->module->isMsil) {
         if (sym->msil->owned)
             SsrFree(sym->msil->owned);
@@ -387,8 +407,8 @@ int SsrFree(tagSYMBOL *sym)
                 sym->msil->partner->msil->partner = 0;
         }
     }
-    RemoveFromMap(&tls_8.symbolMap, sym);
-    sym->next = tls_8.freeSymbols[type];
-    tls_8.freeSymbols[type] = sym;
+    RemoveFromMap(&tls_0.symbolMap, sym);
+    sym->next = tls_0.freeSymbols[type];
+    tls_0.freeSymbols[type] = sym;
     return freedSegment;
 }

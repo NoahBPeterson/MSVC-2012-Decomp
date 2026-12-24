@@ -109,6 +109,12 @@ int MdmDataAlignment(tagSYMBOL *);
 void SsrSetAlignment(tagSYMBOL *);
 template<class T> void MscListUnlink(T *, T **);
 
+// Reading through this, c2 compares a field in memory and loads it again for its use, as the original does.
+template<class T> static __forceinline T Read(T &field)
+{
+    __assume(&field != 0);
+    return field;
+}
 // Accessors with an assertion after the read: c2 then shifts a bit-field out before it tests it.
 static __forceinline unsigned StorageOf(tagSYMBOL *sym)
 {
@@ -128,7 +134,7 @@ static __forceinline void SetAlignment(tagSYMBOL *sym)
 {
     if (sym->kind != SSR_VARIABLE)
         return;
-    if (sym->segment || StorageOf(sym) == 2 || StorageOf(sym) == 3) {
+    if (Read(sym->segment) || StorageOf(sym) == 2 || StorageOf(sym) == 3) {
         unsigned long size = MdmDataAlignment(sym);
         unsigned log = 0;
         while (size >>= 1)
@@ -136,10 +142,15 @@ static __forceinline void SetAlignment(tagSYMBOL *sym)
         sym->alignmentLog2 = (unsigned char)log;
     }
 }
+static __forceinline unsigned long Increment(volatile unsigned long *value)
+{
+    __assume(value != 0);
+    return _InterlockedIncrement((volatile long *)value);
+}
 static __forceinline unsigned long NewKey()
 {
-    if (Key.value) {
-        unsigned long next = _InterlockedIncrement((volatile long *)&Key.value);
+    if (Key.value != 0) {
+        unsigned long next = Increment(&Key.value);
         if (next)
             return next - 1;
     }
@@ -150,8 +161,8 @@ static __forceinline tagSYMBOL *NewFunctionSegment(char *name, unsigned long key
 {
     int size = ssr_sizeof(SSR_SEGMENT);
     tagSYMBOL *seg;
-    if (tls_3e0) {
-        seg = tls_3e0;
+    if (Read(tls_3e0)) {
+        seg = Read(tls_3e0);
         tls_3e0 = seg->next;
         memset(seg, 0, size);
     } else {
@@ -180,7 +191,7 @@ static __forceinline tagSYMBOL *NewFunctionSegment(char *name, unsigned long key
 // The class of a variable that is defined here, or that is a common one, goes by its flags.
 static __forceinline void AdjustDataClass(tagSYMBOL *sym, int kind)
 {
-    if (kind == SSR_VARIABLE && !sym->segment) {
+    if (kind == SSR_VARIABLE && !Read(sym->segment)) {
         unsigned dataClass = sym->dataClass;
         switch (dataClass) {
         case CLASS_DATA:
@@ -190,7 +201,10 @@ static __forceinline void AdjustDataClass(tagSYMBOL *sym, int kind)
                 if (dataClass == CLASS_CONST)
                     break;
             case 1:
-                sym->dataClass = sym->flags & 0x480 ? CLASS_DATA : CLASS_BSS;
+                if (sym->flags & 0x480)
+                    sym->dataClass = CLASS_DATA;
+                else
+                    sym->dataClass = CLASS_BSS;
                 break;
             }
             break;
@@ -200,7 +214,7 @@ static __forceinline void AdjustDataClass(tagSYMBOL *sym, int kind)
 
 static __forceinline void SetDefaultSegment(tagSYMBOL *sym, int kind)
 {
-    if (kind == SSR_VARIABLE && !sym->segment) {
+    if (kind == SSR_VARIABLE && !Read(sym->segment)) {
         unsigned dataClass = DataClassOf(sym);
         switch (dataClass) {
         case CLASS_NONE_1:
@@ -240,7 +254,7 @@ static __forceinline char *NameFor(tagSYMBOL *sym, int copyName)
     return sym->name;
 }
 
-// @ 0x10123a30 open 82% other: the source is whole; without the profile c2 orders the blocks and picks the registers otherwise
+// @ 0x10123a30 open 85% regalloc: the source is whole and has the frame of the original; ours keeps a zero in a register and copyName in the stack where the original has copyName in ebx, and the original leaves two arguments of newcomdat unset
 void SsrSegmap(tagSYMBOL *sym, int copyName)
 {
     int kind = sym->kind;
@@ -258,7 +272,7 @@ void SsrSegmap(tagSYMBOL *sym, int copyName)
                 tagSYMBOL *parent = sym->segment;
                 seg = NewFunctionSegment(name, NewKey(), type, association, parent);
                 seg->alignment = alignment;
-                if (Ltcg.value && tls_1073c != 2)
+                if (Read(Ltcg.value) && tls_1073c != 2)
                     CgAddToOrderList(sym);
             } else {
                 unsigned long alignment = 1;

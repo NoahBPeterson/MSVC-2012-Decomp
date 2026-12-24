@@ -93,7 +93,9 @@ extern "C" {
 __declspec(dllimport) void __stdcall PogoDbOpenFunction(tagPgoHandle *);
 __declspec(dllimport) void __stdcall PogoDbCloseFunction(void);
 void *__cdecl memset(void *, int, unsigned int);
+void _ReadWriteBarrier();
 }
+#pragma intrinsic(_ReadWriteBarrier)
 int FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
 void PogoFgPrepForAnnotation(tagFUNC *, int);
 int PogoPrepReadCounts(tagCALLGRAPHNODE *, tagFLOWGRAPH *);
@@ -101,7 +103,7 @@ int PogoGetProfileCount(unsigned, __int64 *);
 int PogoPrepPostRead(tagFLOWGRAPH *);
 void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *);
 
-// @ 0x10218630 open 93% schedule: whole body; with frame align pad and the unread arguments of PogoFgPrepForAnnotation (dead=0,1) and PogoPrepReadCounts (dead=0) every instruction matches, and only the reload of the profile info pointer for field_28 comes ahead of the read of the handle's field_e
+// @ 0x10218630 forced frame align pad; conv ?PogoFgPrepForAnnotation@@YIXPAUtagFUNC@@H@Z dead=0,1; conv ?PogoPrepReadCounts@@YIHPAUtagCALLGRAPHNODE@@PAUtagFLOWGRAPH@@@Z dead=0
 void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
 {
     if (ds->liveInstrs != -1)
@@ -123,7 +125,9 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
     FgNumberBlocksHelper(fg, cg->sym, 1);
     PogoFgPrepForAnnotation(0, 0);              // its arguments are never read; what the author passed is unknown
     tls_0.info->field_24 = handle->field_a;
-    tls_0.info->field_28 = handle->field_e;
+    int second = handle->field_e;
+    _ReadWriteBarrier();                        // keeps this read before the one of the info pointer
+    tls_0.info->field_28 = second;
     tls_0.handle = handle;
     memset(tls_0.info->counts, 0, tls_0.info->numCounts * 4);
     int base = ds->field_38 ? ds->field_38 - g_103fa258 : 0;

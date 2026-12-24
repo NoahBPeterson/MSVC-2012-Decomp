@@ -6,11 +6,11 @@ static __forceinline bool HasPhysReg(Tuple *t)
     return t->reg && t->reg->kind == 1;
 }
 
-// @ 0x100e7fc0 open 94% other: new
+// @ 0x100e7fc0 forced 0,2,23,25,27,28,1,3,4,8,9,10,11,12,30,31,32,33,34,35,36,38,39,43,45,46,48,49,50,51,52,37,5,6,7~,13,14,15,16,17,18,19,20,21,22,40,41,42,47,24,26,44,29; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg _offset$1 ebx; reg s911 ecx; reg s907 ecx; reg t761 eax
 int PpSsaRewriteByLea(Tuple *t)
 {
     Tuple *flags = FlagsOf(t);
-    if (UseCount(flags))
+    if (tls_0.uses[flags->ssa].count)
         return 0;
     __int64 offset = 0;
     unsigned op = t->opcode;
@@ -27,10 +27,6 @@ int PpSsaRewriteByLea(Tuple *t)
                 (b == 6 || b == 0x16 || b == 0xe || b == 0x1e))
                 return 0;
         }
-        if (offset < (int)0x80000000)
-            return 0;
-        if (offset > 0x7fffffff)
-            return 0;
     } else if (op == 0xf7) {
         offset = 1;
     } else if (op == 0x75) {
@@ -40,11 +36,9 @@ int PpSsaRewriteByLea(Tuple *t)
         if (!IsIntConst(NextOf(src)))
             return 0;
         offset = -ValueOf(NextOf(src));
-        if (offset < (int)0x80000000)
-            return 0;
-        if (offset > 0x7fffffff)
-            return 0;
     }
+    if (offset < (int)0x80000000 || offset > 0x7fffffff)
+        return 0;
     TupleType type = t->type;
     if (type.Size() < 8)
         type = TupleType(type.Base(), 8);
@@ -55,8 +49,9 @@ int PpSsaRewriteByLea(Tuple *t)
     if (type.Size() < 4)
         type = TupleType(type.Base(), 4);
     Tuple *ea;
-    if (t->src->next && !IsIntConst(NextOf(t->src))) {
-        ea = Tuple::MakeEa(0x4ff, type, 0, (long)offset, t->src->next, t->src);
+    Tuple *base = t->src;
+    if (base->next && !IsIntConst(NextOf(base))) {
+        ea = Tuple::MakeEa(0x4ff, type, 0, (long)offset, base->next, base);
         ea->src->ssaKind = 0;
         ea->src->set_ssa_DefNo(0);
         ea->src->def = t->src->next->def;
@@ -64,7 +59,7 @@ int PpSsaRewriteByLea(Tuple *t)
         ea->dst->set_ssa_DefNo(0);
         ea->dst->def = t->src->def;
     } else {
-        ea = Tuple::MakeEa(0x4fe, type, 0, (long)offset, t->src, 0);
+        ea = Tuple::MakeEa(0x4fe, type, 0, (long)offset, base, 0);
         ea->src->ssaKind = 0;
         ea->src->set_ssa_DefNo(0);
         ea->src->def = t->src->def;
