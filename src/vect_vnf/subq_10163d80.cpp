@@ -15,7 +15,7 @@ struct LoopRecord;
 class TupleType {
 public:
     unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 class Tuple {
@@ -210,7 +210,9 @@ static __forceinline void SetDefinition(tagSYM *sym, Tuple *def)
         sym->definition = def;
 }
 
-// @ 0x10163d80 open 93% regalloc: whole body; registers and stack slots, and the loop over the values, which the original does not rotate
+static __forceinline TupleType OperandTypeOf(LoopRecord *r) { __assume(r != 0); return r->operandType; }
+
+// @ 0x10163d80 open 93% regalloc: whole body. The original does not rotate the loop over the values (one call of operator!=, in the head); this build does. A forced profile (counts with bi@29.0=0:0:0) keeps the loop but c2 then leaves the members of std::map out of line. With operator!= kept a call and the unread argument of VNF_UnrollLoop dropped, registers and stack slots are what else differs
 Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
 {
     // Each value that was computed once in front of the loop is computed again at its uses.
@@ -331,8 +333,8 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
         label->block = t->loopInfo->bodyFirst->block;
         Tuple::InsertAfter(t->loopInfo->bodyFirst, label);
     }
-    Tuple *a = VNF_ConvertSrc(Tuple::Copy(start, POOL_0), t->loopInfo->operandType, last);
-    Tuple *b = VNF_ConvertSrc(Tuple::Copy(upper, POOL_0), t->loopInfo->operandType, last);
+    Tuple *a = VNF_ConvertSrc(Tuple::Copy(start, POOL_0), OperandTypeOf(t->loopInfo), last);
+    Tuple *b = VNF_ConvertSrc(Tuple::Copy(upper, POOL_0), OperandTypeOf(t->loopInfo), last);
     Tuple *compare = Tuple::MakeBinary(0x53d, t->loopInfo->compareType, flag, a, b, Tuple::InsertBefore, last);
     flag->sym->definition = compare;
     VNF_CopyDebugTagsAndRegion(compare, t->loopInfo->testTags);
