@@ -154,7 +154,7 @@ extern const unsigned char TupCCInverse[];
 extern const unsigned long RegAttrib[];
 
 void sub_10079580(tagLOOP *);
-int sub_10087d90(tagLOOP *, Tuple **, Tuple **);
+int LurMultipleExits(tagLOOP *);
 Tuple *sub_10086ef0(Tuple *, Tuple *);
 void sub_100873f0(Tuple *);
 void VNF_CopyDebugTagsAndRegion(Tuple *, Tuple *);
@@ -200,6 +200,25 @@ __declspec(noinline) void VNF_MatchSrcs(Tuple *t, tagSYM *sym, bool *first, bool
     *either = conv1 | conv2;
 }
 
+// A short stand-in for sub_10087d90 (the whole one is in classify_loop_b168.cpp): can the loop become a do-loop?
+// It stands here for one thing: the link sees that the two addresses are written through and not kept.
+__declspec(noinline) int sub_10087d90(tagLOOP *loop, Tuple **limit, Tuple **culprit)
+{
+    *culprit = 0;
+    if (!loop->preheader)
+        return 0x10;
+    if (LurMultipleExits(loop))
+        return 9;
+    for (Tuple *t = loop->header->marker; t != loop->latch->end->next; t = t->next) {
+        if (t->opcode == 0x54f) {
+            *culprit = t;
+            return 0x26;
+        }
+    }
+    *limit = loop->latch->end->prev;
+    return 0;
+}
+
 static __forceinline unsigned Flags(FuncFlags *func) { __assume(func != 0); return func->flags; }
 
 // Accessors with an assertion: the original reads the field again at each use.
@@ -235,7 +254,7 @@ static __forceinline void AddUse(Tuple **slot, Tuple *doLoop)
     }
 }
 
-// @ 0x10087490 open
+// @ 0x10087490 forced 0,2,3,4,19,20,21,22,23,24,25,26,108,27,28,29,30,31,33,36,38,41,43,44,45,46,47,48,49,50,58,59,60,61,64,66,70,71,74,76,77,79,82,83,90,91,98,99,106,39,92,96,97,34,35,84,88,89,37,1,51,52,53,54,55,56,78,42,57,5,8,10,12,14,16,17,32,9,11,13,15,69/6,7,18,40,62,63,65,67,107,68,72,73,75,80,81,85,86,87,93,94,95,100,101,102,103,104,105; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeDoLoop@Tuple@@SIPAV1@KP6IXPAV1@0@Z0@Z dead=0,1; cse L225#21 off; cse L226#21 off; cse L227#21 off; cse L76#5 off; cse L80#6 off; cse L90#7 off; cse L213#1 off; reg t2007 ecx; reg t2041 ecx; reg t2044 esi; reg t2047 ecx; reg t2051 ecx; reg t2054 esi; reg t2059 eax; reg t2091 edx; reg t2097 ecx; reg _to$1 ebx; prio t2130 last; prio t2120 last; reg t2076 eax; reg t2095 ecx; reg t2109 eax; reg t2131 eax; reg t2133 eax; reg t2149 eax; reg t2150 eax; reg t2087 ecx; reg t2089 eax; prio t2152 last; order 14 9 < 8; order 14 58 < 59; order 14 59 < 60
 tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
 {
     bool hasCount = false;
@@ -250,8 +269,8 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
         if (t->kind == 0x16) {
             if (t->opcode == 0x5b0) {
                 if (!hasCount) {
-                    count = t->field_28;
                     hasCount = true;
+                    count = t->field_28;
                 }
             } else if (t->opcode == 0x5b1)
                 pragma1 = true;
@@ -293,8 +312,8 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
         FgDeleteArcBlks(from, to, func);
         FgAddArc(func, from, added);
         FgAddArc(func, added, to);
-        loop->preheader = added;
         where = added->marker;
+        loop->preheader = added;
     }
 
     Tuple *doLoop = Tuple::MakeDoLoop(0x556, Tuple::InsertAfter, where);
@@ -413,7 +432,7 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
     SetCopy(doLoop->info->field_94, lur->increment->src->prev);
     SetCopy(doLoop->info->field_8c, next);
     SetCopy(doLoop->info->field_98, branch->src->next->prev);
-    doLoop->info->field_9c = lur->field_4c->prev;
+    Tuple *start = lur->field_4c->prev; doLoop->info->field_9c = start;
     SsaRemoveAllUses(lur->increment);
     sub_100873f0(lur->increment->src->prev);
     VNF_CopyDebugTagsAndRegion(doLoop->info->beforePhi, lur->increment);
@@ -457,7 +476,7 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
     Tuple::UnlinkList(loop->after->marker, loop->after->end->prev);
     Tuple::UnlinkList(loop->header->marker, bodyEnd);
     doLoop->info->bodyStart = loop->header->marker;
-    loop->before->prev->end = loop->after->next->marker;
+    tagBLOCK *entry = loop->before->prev; entry->end = loop->after->next->marker;
     loop->before->end = beforeEnd;
     loop->latch->end = bodyEnd;
     loop->after->end = afterEnd;

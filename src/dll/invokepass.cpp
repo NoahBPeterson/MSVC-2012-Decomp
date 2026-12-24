@@ -26,7 +26,7 @@ int DoStartupInits();
 int context_main(int, unsigned short **);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
-// @ 0x101c0d20 open
+// @ 0x101c0d20 forced prio _wideArgs$1 last; reg t173 edx
 extern "C" int __stdcall InvokeCompilerPass(int argc, char **argv, int)
 {
     int result = DoStartupInits();
@@ -34,15 +34,15 @@ extern "C" int __stdcall InvokeCompilerPass(int argc, char **argv, int)
         return result;
     _EXCEPTION_POINTERS *info;
     unsigned short **wideArgs;
-    int converted;
+    int converted;                              // nobody looks at it
     __try {
         wideArgs = new unsigned short *[argc + 1];
         unsigned codePage = GetACP();
         for (int i = 0; i < argc; ++i) {
-            int length = strlen(argv[i]);
-            wideArgs[i] = new unsigned short[length + 1];
-            wideArgs[i][length] = 0;
-            converted = MultiByteToWideChar(codePage, 0, argv[i], -1, wideArgs[i], length) > 0;
+            int size = strlen(argv[i]) + 1;     // with the terminator
+            wideArgs[i] = new unsigned short[size];
+            wideArgs[i][size - 1] = 0;
+            converted = MultiByteToWideChar(codePage, 0, argv[i], -1, wideArgs[i], size - 1) > 0;
         }
         wideArgs[argc] = 0;
         result = context_main(argc, wideArgs);

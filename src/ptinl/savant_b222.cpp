@@ -182,11 +182,11 @@ tagSYM *__fastcall SSGetBESym(tagSYMBOL *sym);
 
 static __forceinline bool Overlap(tagSYM *sym, tagSYM *other)
 {
-    return other == sym || (other->offset < sym->offset + sym->size &&
-                            sym->offset < other->offset + other->size);
+    return sym == other || (sym->offset < other->offset + other->size &&
+                            other->offset < sym->offset + sym->size);
 }
 
-// @ 0x1017d2e0 open 95% regalloc: the original keeps t in ebx and defs in a stack slot, this build keeps defs in ebx and t in edi, and its 0x1c frame puts the SbvNextEx cursor at -0x1c where the original has -0x18; the profile's cold piece is not reproduced
+// @ 0x1017d2e0 forced 0,1,8,61,9,30,31,51,32,41,50,52,53,54,59,60,10,19,29,42,43,48,49,33,34,37,38,39,40,11,12,13,16,17,18,35,36~,55,57,58,56,20,21,28,2,3,14,15~,22/4,5,6,7,23,24,25,26,27,44,45,46,47; reg _t$1 ebx
 void __fastcall PtInlGetInstrEffect(Tuple *t, tagBV *defs, tagBV *uses)
 {
     tagSYM *sym;

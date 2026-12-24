@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100c6160  open  92%
 10182670  open  86% other: rebuilt from the 2005 source (sehgenw.c) and the 17.00 listing; the EH state machine details, the opcode mapping and the profile block placement still differ
-10182c00  open  92% regalloc: the loop tuple sits in edi where the original has it in esi (h/after swapped), and the rare handler blocks are not split to the cold area
 101834f0  open  84% layout: whole body ported from the 2005 source with the 2012 opcodes recovered from the original's switch table; the profiled original moved its rare blocks to the cold piece, and register/slot assignment in the finally/except paths still differs
+101b0ca0  open  92% regalloc: with the dead arguments dropped (Remove dead=1, MakeReturn dead=2), layout 0,6,7,8,10,11,15,16,18,19,20,21,23,24,17/9,12,13,14,22,1,2,3,4,5, reg func=ebx, reg t574=eax and slots prev -4, var -8, t 8, what differs is that the original reloads var before the last use ahead of the loop, so the three register choices for the type argument's address alternate the other way, and one push ebx sits after mov edx, esi
 101f9890  open  92% frame: double alignment and cursor spills differ
