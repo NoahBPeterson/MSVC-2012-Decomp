@@ -1,3 +1,4 @@
+// build: ltcg /Ob1
 // Puts the code that computes a loop's trip count in front of the loop: (limit - first + step) / step, with the
 // variants for the four comparisons, and a second zero-trip test where one is needed.
 enum TyBaseType { TY_INT = 1 };
@@ -79,10 +80,14 @@ struct ThreadState {
     char field_0[0x10734];
     int phase;                      // 0x10734
 };
-extern __declspec(thread) ThreadState tls_8;
+struct ThreadBlock {
+    int field_0[2];
+    ThreadState state;              // 0x8
+};
+__declspec(thread) ThreadBlock tls_0;
 static __forceinline ThreadState *State()
 {
-    ThreadState *state = &tls_8;
+    ThreadState *state = &tls_0.state;
     __assume(state != 0);
     return state;
 }
@@ -91,7 +96,18 @@ Tuple *LurGenBinary(unsigned long opcode, Tuple *dst, Tuple *a, Tuple *b, Tuple 
 int LurNeedDuplicateZeroTripTest(tagLOOP *loop, unsigned char condition, unsigned char le, unsigned char lt,
                                  unsigned char ge, unsigned char gt);
 
-// @ 0x10173320 open 88% regalloc: whole body; registers, block order and dead arguments differ
+__declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
+{
+    bits = (size & 0xfff) | ((base & 0x1f) << 12);
+}
+
+void OtherTypes(TupleType *a, unsigned short size)
+{
+    *a = TupleType((TyBaseType)size, size);
+}
+
+static __forceinline unsigned short WordSize() { unsigned short word = 4; __assume(word != 0); return word; }
+// @ 0x10173320 open 95% regalloc: whole body; registers, block order and dead arguments differ
 Tuple *LurInsertTripCountCode(tagLOOP *loop, tagBLOCK *block)
 {
     Tuple *test = loop->latch->last->prev;
@@ -99,8 +115,9 @@ Tuple *LurInsertTripCountCode(tagLOOP *loop, tagBLOCK *block)
     Tuple *first = lur->first;
     Tuple *limit = lur->limit;
     Tuple *step = lur->step;
-    unsigned char le = 5, lt = 3, ge = 6, gt = 4;
-    TupleType type = TupleType(TY_INT, step->type.Size() > 4 ? 8 : 4);
+    unsigned char le, lt, ge, gt;
+    TupleType type(TY_INT, WordSize() < step->type.Size() ? 8 : WordSize());
+    TupleType wanted(type);
     Tuple *branch = block->last->prev;
     Tuple *compare = branch->prev;
     if (Tuple::CmpLeafs(lur->iv, compare->src)) {
@@ -109,11 +126,16 @@ Tuple *LurInsertTripCountCode(tagLOOP *loop, tagBLOCK *block)
         lt = 4;
         ge = 5;
         gt = 3;
+    } else {
+        le = 5;
+        lt = 3;
+        ge = 6;
+        gt = 4;
     }
     Tuple *count = Tuple::MakeTmpReg(type);
-    if (!TupleType::EquivType(first->type, type))
+    if (!TupleType::EquivType(first->type, wanted))
         first = Tuple::MakeTmpUnary(0x514, type, first, Tuple::InsertBefore, compare)->dst;
-    if (!TupleType::EquivType(limit->type, type))
+    if (!TupleType::EquivType(limit->type, wanted))
         limit = Tuple::MakeTmpUnary(0x514, type, limit, Tuple::InsertBefore, compare)->dst;
     if (LurNeedDuplicateZeroTripTest(loop, test->condition, le, lt, ge, gt)) {
         Tuple *copy = Tuple::MakeTmpCompare(0x53d, compare->type, compare->src, compare->src->next, Tuple::InsertBefore,

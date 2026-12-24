@@ -1,3 +1,4 @@
+// build: ltcg /Ob1
 // Computes the first value of a strength-reduced induction variable in front of the loop.
 enum SR_Action { SR_None = 0 };
 enum TyBaseType { TY_INT = 1 };
@@ -63,7 +64,7 @@ struct ThreadState {
     char field_f2e0[0x114dc - 0xf2e0];
     unsigned lastDefNo;             // 0x114dc
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 extern const TupleType g_103e7fc0;  // the type of a shift count
 
 Tuple *LurFindIvWidenInsertionPoint(tagBLOCK *block);
@@ -71,7 +72,17 @@ void SbvSetBit(tagBV *bv, unsigned long bit);
 unsigned short LurGetRotateOpcode(int size, int left);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 
-// @ 0x1019b930 open 93% regalloc: whole body; registers, block order and dead arguments differ
+__declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
+{
+    bits = (size & 0xfff) | ((base & 0x1f) << 12);
+}
+
+void OtherTypes(TupleType *a, unsigned short size)
+{
+    *a = TupleType((TyBaseType)size, size);
+}
+
+// @ 0x1019b930 open 94% regalloc: whole body; registers, block order and dead arguments differ
 Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK *block, TupleType type,
                                      SR_Action action)
 {
@@ -83,7 +94,7 @@ Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK
         if (leaf->type.BaseType() == 6 || leaf->type.BaseType() == 7) {
             unsigned short size = leaf->type.Size();
             tagSYM *sym = leaf->sym;
-            TupleType intType = TupleType(TY_INT, size);
+            TupleType intType(TY_INT, size);
             sym = SymMakeEquiv(sym, intType, size, 0);
             result = Tuple::MakeUnary(0x514, type, iv,
                                       Tuple::MakeSym(sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6
@@ -117,7 +128,8 @@ Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK
         count->dst->set_ssa_DefNo(++tls_0.lastDefNo);
         count->dst->link = 2;
         count->dst->prev = count;
-        result = Tuple::MakeIntrinsic(0x553, type, iv, one->dst, count->dst, 0, 0, LurGetRotateOpcode(type.Size(), 1),
+        TupleType copy(type);
+        result = Tuple::MakeIntrinsic(0x553, copy, iv, one->dst, count->dst, 0, 0, LurGetRotateOpcode(copy.Size(), 1),
                                       Tuple::InsertAfter, count);
         one->src->prev = one->dst;
         one->src->link = 0;
