@@ -548,7 +548,7 @@ static __forceinline void EmitLabel(tagSYMBOL *sym)
 }
 
 // Writes the symbol, and the one of its metadata token, once.
-// @ 0x10121a80 open 91% regalloc: first whole body; needs frame align on, and registers and stack slots differ
+// @ 0x10121a80 open 91% regalloc: with frame align on, conv CoffEmitTokenRef dead=3, conv _memcpy align, reg _value$1 eax, reg native eax, prio thread first, reg thread ebx, prio _thread$1 last and spill _node$1 forced, only the registers around the section tree walk (tree, shift, node), stack slots and the block order differ; not tried: a layout
 void coff_symbol(tagSYMBOL *sym)
 {
     if (sym->Written())
