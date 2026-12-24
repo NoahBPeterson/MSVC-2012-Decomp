@@ -82,7 +82,7 @@ static __forceinline bool HasSsaDef(Tuple *t)
     return (IsRegister(t) || IsMemRef(t)) && !IsAssignedReg(t) && t->prev;
 }
 
-// @ 0x1019af00 open 92% regalloc: t and src sit in ebx and edi in the original (forced, 62 of the differences become 30); left are the kind masks, `test al, 6` here for `and eax, 6` (a helper that returns the mask gives the `and`, but then 0xfff moves from the stack into registers), the second read of src->reg, and the block order
+// @ 0x1019af00 open 92% regalloc: t and src sit in ebx and edi in the original (with that and three more choices forced, 31 instructions still differ); left are the kind masks, `test al, 6` here for `and eax, 6` (a helper that returns the mask gives the `and`, but then 0xfff moves from the stack into registers), the second read of src->reg, and the block order
 int __fastcall PpSsaMOVZX(Tuple *t, Tuple **out)
 {
     if (tls_0.mode == 1)
