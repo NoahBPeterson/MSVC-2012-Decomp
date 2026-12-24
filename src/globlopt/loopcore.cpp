@@ -81,49 +81,6 @@ void LoptSubsumeInductionVariables(tagLOOP *loop, tagFUNC *func)
     }
 }
 
-// @ 0x1015a9c0 open layout: the original moves the rare FindUse/region-constant path into a cold piece; the build keeps it in line with a different loop rotation
-void LoptLinearFunctionTestReplace(tagLOOP *loop, tagFUNC *func)
-{
-    tls_de54 = ((tagBLOCK *)loop->field_10)->field_20;
-    Tuple *after = FindNextInstr(((tagBLOCK *)loop->field_c)->field_1c);
-    unsigned short instrNo = after ? (unsigned short)after->line : 0;
-    tls_ddc0 = 0;
-    tls_ddc4 = 0;
-    tls_ddc8 = 0;
-    tls_ddcc = 0;
-    tls_ddd0 = (Tuple *)-1;
-    tls_ddd4 = (Tuple *)-1;
-    if (!LoptFindCandidates(loop, 2))
-        return;
-    Tuple *cand = LoptGetCandidate();
-    if (!cand) {
-        if (tls_ddd0 != (Tuple *)-1)
-            LoptOptimizeLandingPadPhase1(loop, func);
-        return;
-    }
-    Tuple *use = FindUse(cand, (Tuple *)&instrNo);
-    if (use->kind == 0x11) {
-        tls_dcbc = (unsigned short)cand->line;
-        if (cand->line)
-            tls_dcb0 = (unsigned short)cand->line + func->field_48;
-        LoptLFTRCmp(loop, func, cand);
-    } else {
-        tls_dcbc = instrNo;
-        if (instrNo)
-            tls_dcb0 = instrNo + func->field_48;
-        Tuple *t = (Tuple *)loop->field_28;
-        t = t->next;
-        Tuple *a = LoptGenExpression((Tuple *)*(void **)((char *)t + 8), 0, 0, 0);
-        Tuple *b = LoptGenExpression((Tuple *)*(void **)((char *)t + 0xc), 0, 0, 0);
-        unsigned long op = LoptTranslateOpcode(t->type.bits);
-        Tuple *cmp = MakeTmpBinary(op, TupleType(), a, b, InsertBefore, 0);
-        Tuple *sym = MakeSym(0x4fc, TupleType(), (tagSYM *)tls_ddd0);
-        Tuple *assign = MakeUnary(0x510, TupleType(), sym, InsertBefore, 0);
-        tls_ddd0 = (Tuple *)assign->dst;
-        LoptOptimizeLandingPadPhase1(loop, func);
-    }
-}
-
 // @ 0x10157b50 open layout: the original moves the type-tag fixup and the existing-count scan into a cold piece; the build keeps them in line with a different loop rotation
 Tuple *LoptMakeLoopCountTemp(tagLOOP *loop, tagFUNC *func)
 {
