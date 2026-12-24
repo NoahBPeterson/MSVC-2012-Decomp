@@ -11,7 +11,7 @@ extern __declspec(thread) tagBV *tls_119c8, *tls_119cc, *tls_119d0;
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-// The original keeps the shifted kind mask (`and` where a plain test gives `test`): the mask is returned by value.
+// Whether the operand is memory (kinds 5 and 6).
 static __forceinline bool isMemory(Tuple *t)
 {
     return ((1 << t->kind) & 0x60) != 0;
@@ -28,7 +28,7 @@ static __forceinline bool hasIndexRegister(Tuple *address)
     return has;
 }
 
-// @ 0x10069010 open 78% regalloc: the base and index checks and both preference updates are present. c2 gives the tuple arguments different registers and computes hasIndex with setne.
+// @ 0x10069010 open 84% frame: with addr#1 and __tls_array forced to esi, other to ebx, t to edi and hasIndex to bl every instruction is the original's except for a second unused word (push ecx, sym at -8 instead of -4). frame:align=pad is refused (no call), and no spill, recalc or priority line gives the word without other changes
 void __fastcall NColMdAddToPreferences(Tuple *t, Tuple *other, tagBV *)
 {
     tagSYM *sym = t->sym;
