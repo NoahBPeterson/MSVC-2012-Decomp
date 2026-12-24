@@ -72,9 +72,7 @@ struct EhThreadState {
     char pad_dd48[0x123f4 - 0xdd48];
     int field_123f4;                    // 0x123f4
 };
-extern "C" int __tls_index;
-extern "C" unsigned long __readfsdword(unsigned long);
-#pragma intrinsic(__readfsdword)
+extern __declspec(thread) EhThreadState tls_0;
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -112,17 +110,17 @@ void __fastcall WvmLower(tagFUNC *func);
 void __fastcall WvmCalculateStackLevels(tagFUNC *func);
 void __fastcall Lower(tagFUNC *func);
 void __fastcall EhgColor(tagFUNC *func);
-void __fastcall FgDoLateFlowOpts(tagFUNC *func, int merge);
+enum FG_MERGE_ENUM { FG_MERGE_0 = 0 };
+void __fastcall FgDoLateFlowOpts(tagFUNC *func, FG_MERGE_ENUM merge);
 void __fastcall LoFinalLower(tagFUNC *func);
 
-// @ 0x100988b0 open 90% regalloc: saved tls_dd44 goes to ebx and 0 to eax in the original, ours swaps them; its cold Lower path is inline here
+// @ 0x100988b0 forced 0,1,20,2,4,6,7,8,9,10,11,12,19,3,5/13,14,15,16,17,18; frame align pad
 int __fastcall EhGenFunclet(Tuple *t)
 {
-    EhThreadState *tls = (EhThreadState *)((void **)__readfsdword(0x2c))[__tls_index];
-    if (tls->field_123f4 == 0) {
-        int saved = tls->field_dd44;
+    if (tls_0.field_123f4 == 0) {
+        int saved = tls_0.field_dd44;
         int result = EhMdGenFunclet(t);
-        tls->field_dd44 = saved;
+        tls_0.field_dd44 = saved;
         return result;
     }
     tagFUNC *func;
@@ -131,8 +129,8 @@ int __fastcall EhGenFunclet(Tuple *t)
         MscSetSkipLinenumber(func);
         Tuple::SetLinenumbers(func->blocks->head->first, 0);
     } else {
-        tls->field_dcb0 = 0;
-        tls->field_dcbc = 0;
+        tls_0.field_dcb0 = 0;
+        tls_0.field_dcbc = 0;
         func = ((EhChain *)t->field_3c)->field_4->field_34;
         if (func->field_e4 & 0x100000)
             return 0;
@@ -141,28 +139,30 @@ int __fastcall EhGenFunclet(Tuple *t)
     }
     if (!NoCodeGenPass)
         MscRemoveDeadArguments(func);
-    int saved = tls->field_dd44;
+    int saved = tls_0.field_dd44;
     MscConvertVolatileOps(func);
-    tls->field_dd44 = 1;
-    if (tls->field_123f4) {
+    tls_0.field_dd44 = 1;
+    if (tls_0.field_123f4) {
         WvmFuncInit(func);
         WvmCanon(func);
         WvmTypeTmps(func);
         WvmLower(func);
         if (!NoCodeGenPass)
             WvmCalculateStackLevels(func);
+        tls_0.field_dd44 = saved;
+        return 1;
     } else if (!NoCodeGenPass) {
-        int old = tls->field_dcf4 && !FWvmSafe;
-        tls->field_dd00 = 1;
-        tls->field_dcf4 = 0;
+        int old = tls_0.field_dcf4 && !FWvmSafe;
+        tls_0.field_dd00 = 1;
+        tls_0.field_dcf4 = 0;
         Lower(func);
-        tls->field_dd00 = !old;
-        tls->field_dcf4 = old;
+        tls_0.field_dd00 = !old;
+        tls_0.field_dcf4 = old;
         EhgColor(func);
-        FgDoLateFlowOpts(func, 0);
+        FgDoLateFlowOpts(func, FG_MERGE_0);
         LoFinalLower(func);
     }
-    tls->field_dd44 = saved;
+    tls_0.field_dd44 = saved;
     return 1;
 }
 

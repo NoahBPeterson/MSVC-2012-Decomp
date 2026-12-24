@@ -1,67 +1,38 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100592b0  open  other: the build keeps the TLS base in a stack slot and uses different registers for the two inner walks
-10059380  open  88% frame: the original has the double-aligned frame (and esp,-8) and more spills; the body follows its bit-vector walk
-1005a0d0  open  84% frame: the link's 4-byte padding (frame align pad) is missing; the rest is register allocation and the profile's block order
-1005a7a0  open  88% layout: the profile moves the compare, copy-propagation and switch paths behind the loop and decides which values are spilled. With measured counts the block order and most registers follow; the pieces of t behind the loop are still open
-1005aca0  open  91% regalloc: with measured counts and forced registers 104 of 111 blocks are the original's; left: the thread block is read again for each use, and the type of the operand gives its register up in the liveOut block
-100601e0  open  81% other: control flow, call sequence and offsets are the original's, but the profile-trained build keeps the constant 1 in ebx across calls, spills use/memLeaf/symLeaf/id to a 0x20 frame and shares one epilogue; here the frame is 0x18 and the registers differ.
-10061140  open  93% other: profiled block order, shared tails as jumps, and a few inlined-helper shapes
+10059380  open  88% frame: the original has the double-aligned frame (and esp,-8) and more spills; the body follows its bit-vector walk. Not in this source: the profile makes the original test kind 2 (cmp eax, 2 / jne) before the switch's jump table
+1005a0d0  open  86% regalloc: the source looks complete. With block counts measured in the original, the stack padding, GoptConstantReturnBlk's second argument dropped and registers forced, the best build has 495 instructions against 504 and differs in about 60 lines, mostly in how the two copies into the working sets share edi between the vector, the thread block and the refill loop
+100601e0  open  93% regalloc: the block structure is the original's (106 blocks), but value, the zero and the leaves get other registers, and the walk back from use to t is rotated (the original tests at the top). Forced counts keep that loop unrotated, but then c2 takes the blocks of the two small switches for cold and the layout cannot bring them back
+10061140  open  93% regalloc: the steps are the original's, but t and the second operand trade esi and edi. Forcing reg s2524 edi, prio b first and prio a 2 gives both and a the registers of the original; then the frame is still 8 bytes larger (the two halves of x and y share slots with b there) and the folding cases do not all run into one test of the old operand
 10061da0  open  76% regalloc: the original keeps the comparison results in registers where this build spills them to nine extra stack slots, and it tests the condition chain with dec where this build compares
 100624b0  open  frame: the original aligns the stack to eight bytes and keeps the instruction and its operands in registers throughout; this build uses its own spills and cannot reproduce the cold-area layout
-10064210  open  81% other: the compiler keeps the source and destination in different registers and merges the two failure tails
 1007c220  open  77% regalloc: the thread base stays in ebx where the original keeps the value table address, and c2 merges the two kind-mask shifts into one
-1008b100  open  85% layout: the profile's cold piece holds the constant-type path that the build keeps in line, and the list-masking loops are restructured
 1009ea20  open  91% other: zero-store idiom and inferred loop data-flow update
 100a0490  open  66% other: inlined bit-vector helpers and the profile block layout
 100a2cf0  open  80% regalloc: the frame is 0x18 where the original has 0x24, and the key loop keeps an index where the original walks a byte offset
 100a3260  open  80% layout: the original's profile-ordered blocks and its cold piece run in a different order than this build's, and the source chain keeps more values in registers
-100a3fc0  open  70% regalloc: the 2005 body (SbvTestBit on s->key, then the true/false assertion-table loops with HshMakeSrcList(2,a,b) and HshFindEntry(HshGetKeyDet(op,ty),op,ty)) is reproduced with the 2012 inline key helper walking tls_e2b4; the original keeps h/ty/a/b in ebx/esi/edx and spills more locals (frame 0x2c vs our 0x20), so registers and slots differ
-100a5840  open  74% frame: the original aligns the frame and splits the leaf-selection and assertion paths into blocks this build merges; the hash-chain walk and the node pools are reproduced but the profile's block placement is not
+100a3fc0  open  92% layout: with frame align pad, ftail L13#2..#5 and L21#2..#5 off, swap 152 and 182 and the original's block order forced, only one extra reload (mov ecx, [ebp-4]) before the last jmp of each key loop's cold case is left
+100a5840  open  89% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
 100a6240  open  87% regalloc: this build moves the TLS index out of the second loop into ebx and spills fn; the original reads it again in each pass, keeps fn in ebx and spills end
-100a6410  open  74% frame: the original aligns the frame with and esp,-8 and keeps the tuple, symbol and hash temporaries in different stack slots; this build keeps them in registers and places the profile's cold blocks differently
+100a6410  open  83% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
 100bd950  open  layout: the original has the side-effect and volatile arms in the cold area and keeps the summary in esi; this build keeps the arms inline and uses a frame slot
 100bf0f0  open  56% other: the tuple fields of the assertion path are only partly understood (the tables at 0x100025a4 and the two vtables are written as constants), so the long list walks differ from the original
-100ced90  open  72% layout: the original's rare blocks are moved to a cold area (120 of 305 bytes) and its frame is 12 bytes; ours keeps the extra iterator path inline with an 8-byte frame
-100cee50  open  layout: the original moves the insertion of a fresh map entry to the cold area
-100cef40  open  94%
-100cf070  open  91% regalloc: _Lbound/_Buynode are inlined as in the original, but the key pointer is hoisted to ebx and constants use mov/lea instead of the push/pop pairs
-100d59e0  open  30% other: the block live/dead pass is reconstructed at a high level; its inlined bit-vector merges and node bookkeeping are not
+100ced90  open  78% inline: the original calls less (3 times) and one iterator comparison in its rare blocks; with those 4 calls forced, this in ebx and 0 in edi, the block order and the reloads after operator-- are left. With operator-- defined those match, but the first store to _Next is gone
+100d59e0  open  80% frame: copy and union cursors use a 0x30 frame instead of 0x3c and the free-list paths are laid out differently
 1010c770  open  91% frame: 0x44 bytes against 0x4c, inLoop and isSingleDef kept in memory; the operand switches start with a test for < 2; profile block order
-1010da20  open  79% layout: the empty group and completed list share an exit in this build. The original gives the empty group a separate tail
-1010f280  open  85% layout: profile block order and its copied return paths; with the measured profile 117 of 173 blocks agree. There the original keeps alreadyUsed (1) in EDI through the first half and uses it for every constant 1, ours has a register for the constant
-10110030  open  92% regalloc: with a measured profile, six reads kept apart and five register choices 369 of 379 blocks are the original's; still left are the call at the end of the interior-pointer test (one for both operands there, two here), a copy of the constant's upper half in the power-of-two test and a reload in front of set_isGcPtrRef
+1010f280  open  86% layout: profile block order and its copied return paths; with the measured profile 130 of 172 blocks agree. There the original keeps alreadyUsed (1) in EDI through the first half and uses it for every constant 1, ours has a register for the constant
 101119f0  open  89%
 101268a0  open  78% regalloc: the walk's inlined allocator and bucket inserts keep the pool constant and node pointers in different registers than the original, which reloads them
-10127d70  open  97% regalloc: the original keeps phase in ebx and the TLS block in edi; this build spills phase into a frame slot, so the prologue and every TLS load differ. All 17 NewBv sequences and both reuse tests are otherwise the same instruction shapes.
 1012d020  open  83% regalloc: eight bytes more frame than the original, and accumulated is spilled where the original keeps it in ebx
-10138c60  open  88% schedule: the TLS prologue loads fs:[0x2c] before tls_index and the bucket walk keeps its offset in a register
+10138c60  open  91% regalloc: with a guessed profile (speed off, zero-trip loops counted 0), the padding, cse L13#1 and L13#2 off, _sym$1#1 in edi, the bucket offset in ecx, _outer$1 in esi and two stack slot orders forced, what still shows is the block order and one pair: the second `outer = 0` is `and [outer], 0` in the original, `xor eax, eax; mov [outer], eax` here
 10138eb0  open  64% regalloc: the sparse merge is one inline helper at the same four call sites and the PAS walk is there; the node index and the free-list bookkeeping around it are not the original's
 1014c640  open  86% regalloc: the two cursors and the pool bookkeeping spill differently from the original; the inlined bit-vector walks are reconstructed
 10155b40  open  86% regalloc: prologue order and register roles differ, profile-driven block order
-10155fc0  open  91% layout: the profiled build moves the dst handling to a cold piece; the source differs in the dead-argument drop of Tuple::Remove and register choices for u and dst
-10156380  open  other: the original carries the small-loop flag and the two block pointers in registers and tail-merges the two data-flow calls; this build uses a larger frame and reloads them
-101564e0  open  75% other: the build assigns the loop's bit sets to different registers and merges the allocation blocks
-101568c0  open  schedule: 635 bytes with a deeply nested chain walk and two interleaved leaf comparisons; the original tests kind bits with 1 << kind & 6 and keeps the chain pointer and availability flag in registers across calls, while this compiler recomputes them and splits the cold paths differently; the profile block placement is not reproducible without PGO
-10156b40  open  regalloc: 497 bytes against 473; the original keeps b in edi and the chain in ebx and reuses [ebp-4] for base type/index/hash symbol, while this compiler puts b in ebx, the chain in edi and spills the type into the dead argument slot [ebp+8]; it also places the EquivType check in a cold block, a profile placement we cannot reproduce without PGO
-10156da0  open  90% layout: the original moves the branch-conversion and symbol-definition paths into the cold area; this build keeps them inline and allocates the temporaries in different registers
-10157000  open  other: the compiler uses a different register for the tuple list and places the cold dead-store path out of line
-10157220  open  84% regalloc: the build spills fewer values (frame 0x24 against the original's 0x2c)
-10158ea0  open  92% regalloc: the original spills more, has a 0xc-byte larger frame and reserves 0xc bytes for PogoLoptBlockMoveInit's arguments
-10159e10  open  90% regalloc: the condition chain and the copy/ReplaceDst block are arranged differently, with a 4-byte frame instead of 0xc
-1015a0d0  open  88% schedule: every callee and call count is the original's; what remains is the profile's block order (34 unconditional jumps there against 16 here), constant rematerialisation and spill reloads.
-1015b100  open  87% regalloc: bound and loop are spilled in another order and the frame is 0x18 rather than 0x28
-1015b470  open  97% regalloc: the build keeps dep and the last copy in registers with a smaller frame; the original spills dep, best and saved to its slots
-1015c110  open  78% regalloc: the equivalence helper is inlined twice but the loop state lands in other registers and both loops are rotated
+10156380  open  94% frame: 0x20 instead of 0x24, with the extra function argument to GoptCheckLoop and different block placement
+101564e0  open  92% other: the build rotates the block and sparse-word tests, uses a different kind register and omits four bytes of stack padding
+1015b100  open  96% frame: with reg _step$1 edi, spill _loop$GSCopy$1, reg _compare$GSCopy$1#1 esi and reg _leaves$1 dh forced, only iv's stack slot differs (-0x24, original -0x18, shared with its second value) and the block order; slot and cjoin lines are refused in a /GS function
 1015c4c0  open  other: the original keeps the loop, its nested loop and the TLS pointer in registers across the whole routine and tail-merges the two data-flow updates; this build reloads them and duplicates the blocks
-1015c650  open  other: the original keeps the dominator result and end marker in registers and merges the two bit-vector copy loops; this build stores them in its frame and keeps the loops apart
-1015c7c0  open  90% layout: block order follows the profile (the assignment path and the invariance tests lie elsewhere); the original also has a 0x28 frame against 0x24, rotates the operand walks differently, and reads s->sym->definition twice in the hoisting loops; it calls MscCanCSEIntrin without the unused tuple argument
+1015c650  open  92% regalloc: loop spills early, header and exit paths move, and the final empty-block test stays inline
 1015e410  open  86% schedule: the TLS base is loaded once and kept in edi (the original reloads it), and the shared LoptMakeIVorRC tails are written out twice in this source
-10160c60  open  88% regalloc: cb is spilled and reloaded where the original keeps it in ebx, the type-fix calls and the stack slots are assigned differently, and the profile block order differs
-10185ba0  open  schedule: the original's comparison and move arms sit in the cold area and it keeps the two candidate leaves in edi/ebx; this build leaves them inline and reloads the saved instruction
-1018af30  open  74% layout: the original has a cold arm for the type-mask comparison and keeps the block end and current instruction in registers; this build inlines the arm and spills them
-1018eb30  open  other: the original rebuilds the min/max operands into a temporary and an indirect store with a frame-based saved pair; this build uses a different register allocation around MakeTmpReg and MakeIndir
+1018eb30  open  88% regalloc: with frame align pad, a guessed profile and the registers forced, one instruction differs besides the block order: the original copies the operand's pointer from edx to eax (mov eax, edx) before it reads the displacement and its next
 10192ca0  open  93% frame: layout 0,1,2,3,10,4/5,6,7,8,9 leaves `sub esp, 0x14` for 0x18 (the cookie stays at -4, so it is not the padding) and ecx for eax in the copy of the type
-1019fbe0  open  90% regalloc: the switch cases are placed and allocated differently (argument reservation is push/push against the original sub esp,0xc)
-101a2780  open  95% regalloc: with layout 0,2,3,4,5,6,7,16,8,9,10,15,17,19,20,11,12,1/13,14,18 only registers differ and that the original loads dst->sym again for each of its three tests
-101a29b0  open  91% frame: the original keeps t at -0xc and the popped tuple at -8 across the calls, in a frame of 0x1c; this body spills only t and needs 0xc
 101adad0  open  schedule: the original uses the profiled layout with the 8-, 16- and 64-bit rotate arms in the cold area and reuses ebx/esi for the two halves; this build keeps one switch and recomputes the halves

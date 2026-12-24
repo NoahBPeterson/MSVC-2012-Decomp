@@ -1,90 +1,131 @@
-// Tuple::AppendDstSymSet: adds the symbol's bit to the destination symbol set of t,
-// making the SymSet tuple first when t has none.
-#include "tuple.h"
+// As in AppendSrcSymSet, reuse an existing node and mark both active bit vectors on insertion.
+// The destination path calls Tuple::operator new instead of taking a node from the free list.
+enum tagMEMPOOL { MP_HEAP = 0 };
 
-struct tagSYM {
-    char field_0[0xc];
-    void *field_c;                              // c
-    char field_10[0x10];
-    unsigned field_20;                          // 20
+struct tagBV;
+
+class TupleType {
+public:
+    unsigned bits;
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
-// One 64-bit chunk of a symbol bit vector.
-struct Sbv {
-    int base;                                   // 0
-    unsigned bits0;                             // 4
-    unsigned bits1;                             // 8
-    Sbv *next;                                  // c
+class Tuple {
+    static void *operator new(unsigned, tagMEMPOOL);
+    static __forceinline Tuple *MakeSymSet(unsigned index);
+    virtual int virtual_function_to_aid_debuggability();
+public:
+    Tuple *next;                                // 04
+    unsigned long opcode;                       // 08
+    unsigned char kind, flags, field_e, condition;
+    TupleType type;                             // 10
+    unsigned field_14;
+    Tuple *prev;                                // 18
+    unsigned operandFlags;                      // 1c
+    unsigned short line, field_22;
+    Tuple(unsigned char k) : kind(k) {}
+    static Tuple *AppendDstSymSet(Tuple *t, unsigned index);
+};
+class SymSetTuple : public Tuple {
+    virtual int virtual_function_to_aid_debuggability();
+public:
+    unsigned index;                             // 24
+    SymSetTuple() : Tuple(0xb) {}
+};
+class OpTuple : public Tuple {
+public:
+    unsigned field_24, field_28, field_2c;
+    Tuple *src, *dst;                           // 30, 34
+};
+
+// One 64-bit chunk of a sparse bit vector.
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;
+    unsigned __int64 bits;
+    tagSBV *next;
+};
+#pragma pack(pop)
+struct tagBV {
+    tagSBV *head;
 };
 
 struct ThreadState {
-    char pad_0[0xebf8];
-    Sbv *table_ebf8;                            // ebf8
-    char pad_1[4];
-    Sbv *table_ec00;                            // ec00
+    char field_0[0xebf8];
+    tagBV *symSets;                             // ebf8
+    char field_ebfc[4];
+    tagBV *activeSymSets;                       // ec00
 };
 extern __declspec(thread) ThreadState tls_0;
 
-extern int BIT_masks[];
-extern int g_100013b4[];
+extern const unsigned __int64 BIT_masks[];
 extern TupleType g_103f3874;
-extern void *SymSetTuple_vftable[];
 
-Sbv *SbvAlloc();
+tagSBV *SbvAlloc(tagBV *);
 
-#pragma warning(disable: 4483)
-extern "C" void *__fastcall __identifier("??2Tuple@@CIPAXIW4tagMEMPOOL@@@Z")(unsigned size, int pool);
-
-static __forceinline void MarkBit(Sbv **table, unsigned sym)
+// The original loads each bit vector again after testing it: a read behind an assertion gives that.
+static __forceinline tagBV *Vector(tagBV *&vector)
 {
-    unsigned key = sym & ~0x3f;
-    Sbv *p = *table;
-    Sbv **link = table;
-
-    while (p != 0 && p->base < key) {
-        link = &p->next;
-        p = p->next;
-    }
-    if (p == 0 || p->base != key) {
-        Sbv *n = SbvAlloc();
-        n->base = key;
-        n->next = *link;
-        *link = n;
-        p = n;
-    }
-    unsigned i = sym & 0x3f;
-    p->bits0 |= BIT_masks[i * 2];
-    p->bits1 |= g_100013b4[i * 2];
+    __assume(&vector != 0);
+    return vector;
 }
 
-// @ 0x100d17d0 open 80% regalloc: the dst scan is rotated (ours tests at the bottom), and the found path's return value and the bit-table walk order differ; the SymSet allocation goes through the exact Tuple::operator new name
-Tuple *__fastcall Tuple::AppendDstSymSet(Tuple *t, unsigned sym)
+static __forceinline tagSBV *GetOrAddNode(tagBV *bv, unsigned long bit)
+{
+    unsigned long first = bit & ~63UL;
+    tagSBV **link = &bv->head;
+    tagSBV *node = *link;
+    while (node) {
+        if (node->firstBit >= first) {
+            if (node->firstBit == first)
+                return node;
+            break;
+        }
+        link = &node->next;
+        node = *link;
+    }
+    node = SbvAlloc(bv);
+    node->firstBit = first;
+    node->next = *link;
+    *link = node;
+    return node;
+}
+
+static __forceinline void SetBit(tagBV *bv, unsigned long bit)
+{
+    tagSBV *node = GetOrAddNode(bv, bit);
+    node->bits |= BIT_masks[bit & 63];
+}
+
+__forceinline Tuple *Tuple::MakeSymSet(unsigned index)
+{
+    SymSetTuple *t = new(MP_HEAP) SymSetTuple;
+    t->opcode = 0x50c;
+    t->type = g_103f3874;
+    t->index = index;
+    if (tls_0.activeSymSets)
+        SetBit(Vector(tls_0.activeSymSets), index);
+    if (tls_0.symSets)
+        SetBit(Vector(tls_0.symSets), index);
+    return t;
+}
+
+// @ 0x100d17d0 forced 0,4,1,2,3,5,6,8,9,12,10,11,14,16,17,18,21,19,20,23,25,26,27,29,28,13,15,22,24,7; reg _dst$1 esi; frame align pad
+Tuple *Tuple::AppendDstSymSet(Tuple *t, unsigned index)
 {
     Tuple *last = 0;
     Tuple *dst;
-
-    for (dst = t->dst; dst != 0; dst = dst->next) {
-        if (dst->kind == 0xb && dst->sym == (tagSYM *)sym)
-            return t;
+    for (dst = ((OpTuple *)t)->dst; dst; dst = dst->next) {
+        if (dst->kind == 0xb && ((SymSetTuple *)dst)->index == index)
+            return dst;
         last = dst;
     }
-    Tuple *set = (Tuple *)__identifier("??2Tuple@@CIPAXIW4tagMEMPOOL@@@Z")(0x28, 0);
-    if (set == 0)
-        return 0;
-    set->kind = 0xb;
-    set->vtable = SymSetTuple_vftable;
-    set->opcode = 0x50c;
-    set->type = g_103f3874;
-    set->sym = (tagSYM *)sym;
-    MarkBit(&tls_0.table_ec00, sym);
-    MarkBit(&tls_0.table_ebf8, sym);
-    *(unsigned *)((char *)set + 0x1c) |= 0x40;
-    if (last != 0)
-        last->next = set;
+    dst = MakeSymSet(index);
+    dst->operandFlags |= 0x40;
+    if (last)
+        last->next = dst;
     else
-        t->dst = set;
-    return set;
+        ((OpTuple *)t)->dst = dst;
+    return dst;
 }
-
-
-

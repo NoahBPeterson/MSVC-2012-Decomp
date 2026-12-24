@@ -58,3 +58,23 @@ msil/switch.cpp  ?MSILSwitch@@YIPAVTuple@@PAV1@00PAUtagFUNC@@IPAUtagLABELOFFSETL
 msil/unary.cpp  ?MSILUnaryOp@@YIPAVTuple@@PAV1@K0HH@Z  10201240
 msil/unbox.cpp  ?MSILUntangleExprs@@YIPAVTuple@@PAV1@0@Z  10201380  ltcg /Ob1
 msil/helpers.cpp  ?MSIL_itoa_Hex@@YIHQADE@Z  102014d0  ltcg
+msil/initializers_state.cpp  sub_10295d20  10295d20
+msil/initializers_state.cpp  sub_10295d30  10295d30
+msil/initializers_state.cpp  sub_10295d40  10295d40
+msil/initializers_state.cpp  sub_10295d50  10295d50
+msil/initializers_state.cpp  sub_10295d60  10295d60
+msil/initializers_state.cpp  sub_10295d70  10295d70
+msil/initializers_state.cpp  sub_10295d80  10295d80
+msil/initializers_state.cpp  sub_10295d90  10295d90
+msil/initializers_state.cpp  sub_10295da0  10295da0
+msil/initializers_state.cpp  sub_10295db0  10295db0
+msil/initializers_state.cpp  sub_10295dc0  10295dc0
+msil/initializers_state.cpp  sub_10295dd0  10295dd0
+msil/initializers_state.cpp  sub_10295de0  10295de0
+msil/initializers_state.cpp  sub_10295df0  10295df0
+msil/initializers.cpp  sub_10295e00  10295e00
+msil/initializers.cpp  sub_10295e10  10295e10
+msil/initializers.cpp  sub_10295e20  10295e20
+msil/initializers.cpp  sub_10295e30  10295e30
+msil/initializers.cpp  sub_10295e40  10295e40
+msil/initializers.cpp  sub_10295e50  10295e50

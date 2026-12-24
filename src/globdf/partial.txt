@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10179400  -  7% partial: symbol/node interval-overlap skeleton only; the kill lists and TLS state walks are not reconstructed

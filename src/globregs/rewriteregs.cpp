@@ -1,4 +1,5 @@
-// build: /O2 /Oy-
+// build: ltcg /O2 /Oy-
+#include "accessors.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
@@ -27,7 +28,7 @@ unsigned char SbvTestBit(tagBV *, unsigned long);
 unsigned long SbvNext(tagBV *);
 
 struct tagSYM;
-enum { KIND_REG = 1, KIND_PAS = 11, TUPLE_IS_INSTR = 1 };
+enum { KIND_REG = 1, KIND_SYM = 2, KIND_INDIRECT = 6, KIND_PAS = 11, TUPLE_IS_INSTR = 1 };
 class Tuple {
 public:
     void *vtable;
@@ -110,13 +111,30 @@ struct ThreadBlock {
     char field_df80[0xdf9c - 0xdf34 - sizeof(tagSYM)];
     tagSYM **candidates;
 };
-extern __declspec(thread) ThreadBlock tls_0;
+__declspec(thread) ThreadBlock tls_0;
+
+CHECKED_READ(line)
+
+// The register of a register operand; its accessor asserts the kind.
+static __forceinline tagSYM *RegOf(const Tuple *operand)
+{
+    __assume(operand->kind == KIND_REG);
+    return operand->reg;
+}
+
+// The kind of an operand; kinds are small numbers, which the accessor asserts.
+static __forceinline unsigned char KindOf(const Tuple *operand)
+{
+    unsigned char kind = operand->kind;
+    __assume(kind < 32);
+    return kind;
+}
 
 static __forceinline void setLine(tagFUNC *func, Tuple *instr)
 {
-    tls_0.line = instr->line;
-    if (instr->line)
-        tls_0.absoluteLine = instr->line + func->lineBase;
+    tls_0.line = Read_line(instr);
+    if (Read_line(instr))
+        tls_0.absoluteLine = func->lineBase + Read_line(instr);
 }
 
 void SbvOr(tagBV *, tagBV *);
@@ -245,28 +263,28 @@ static __forceinline void readAliases(tagBV *set, unsigned index)
 
 // A store kills only fully covered aliases. A load references every
 // overlapping symbol with a live global-register candidate.
-static __forceinline void clearCovered(tagBV *live, tagSYM *sym)
+static __forceinline void clearCovered(tagBV *live, tagSYM *sym, tagSYM *first)
 {
-    if (sym->equiv->nextEquiv) {
-        for (tagSYM *p = sym->equiv; p; p = p->nextEquiv) {
-            if (p != sym && sym->offset <= p->offset && sym->offset + sym->size >= p->offset + p->size &&
-                p->regInfo && p->regInfo->id)
-                SbvClrBit(live, p->regInfo->id);
-        }
+    for (tagSYM *p = first; p; p = p->nextEquiv) {
+        if (sym != p && sym->offset <= p->offset && sym->offset + sym->size >= p->offset + p->size &&
+            p->regInfo && p->regInfo->id)
+            SbvClrBit(live, p->regInfo->id);
     }
 }
 
 static __forceinline void readOverlaps(tagBV *live, tagSYM *sym)
 {
     for (tagSYM *p = sym->equiv; p; p = p->nextEquiv) {
-        if (p == sym || (sym->offset < p->offset + p->size && p->offset < sym->offset + sym->size)) {
+        if (sym == p || (sym->offset < p->offset + p->size && p->offset < sym->offset + sym->size)) {
             if (p->regInfo && p->regInfo->id && p->regInfo->useCount > 0)
                 SbvSetBit(live, p->regInfo->id);
         }
     }
 }
 
-// @ 0x100e1f70 open 90% regalloc: with a measured profile and ten choices of the allocation order 160 of 184 blocks have the original's instructions; still left are the slot of the rewritten symbol, the table pointer kept over the last loop and the copy of the line number
+// Give every operand that a candidate of the global register allocation took its register variable, walk each block backwards with
+// the live set, put an EXIT (a store back to memory) behind the definitions whose memory value is still needed, and free the old sets.
+// @ 0x100e1f70 forced 0,1,2,3,4,5,6,7,8,9,10,71,72,73,74,75,76,11,12,13,14,15,16,17,52,18,19,20,21,22,23,24,25,26,27,28,29,30,31,78,79,80,81,82,83,32,33,113,114,115,116,117,118,34,35,36,37,38,39,119,120,121,122,123,124,40,41,42,85,86,77,43,44,125,87,88,84,162,163,45,46,47,48,49,50,51,144,145,146,147,69,70,53,54,55,56,57,58,61,62,95,96,97,98,99,100,126,177,59,63,64,65,161,128,129,130,131,132,133,134,135,138,139,136,137,140,141,142,172,101,102,103,104,105,106,107,108,109,110,111,112,164,165,166,174,175,176,170,171,167,168,169,173,178,60~,159,160,157,158,143,89,90,91,92,93,94,151,152,153,154,155,156,66,67,68,182,149,150,148,184,127/179,180,181,183,185; lines docs/forced/100e1f70.txt
 void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
 {
     int position = 0;
@@ -294,7 +312,8 @@ void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
             ++position;
             for (Tuple *op = t->dst; op; op = op->next) {
                 tagSYM *sym;
-                if (op->kind == KIND_REG && op->reg == &tls_0.noreg) {
+                tagSYM *overlapping;
+                if (KindOf(op) == KIND_REG && RegOf(op) == &tls_0.noreg) {
                     sym = op->sym;
                     if (sym->parent)
                         sym = sym->parent;
@@ -313,32 +332,39 @@ void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
                             exit->dst->operandFlags |= 0x2000;
                     }
                     clearBit(live, sym->regInfo->id);
-                    clearCovered(live, sym);
-                } else if (op->kind == 2) {
+                    if (!sym->equiv->nextEquiv)
+                        continue;
+                    overlapping = sym->equiv;
+                } else if (KindOf(op) == KIND_SYM) {
                     sym = op->sym;
                     if (sym->regInfo && sym->regInfo->id)
                         SbvClrBit(live, sym->regInfo->id);
-                    clearCovered(live, sym);
+                    if (!sym->equiv->nextEquiv)
+                        continue;
+                    overlapping = sym->equiv;
+                } else {
+                    continue;
                 }
+                clearCovered(live, sym, overlapping);
             }
 
             Tuple *next;
             for (Tuple *op = t->src; op; op = next) {
                 next = op->next;
                 unsigned index;
-                switch (op->kind) {
+                switch (KindOf(op)) {
                 case KIND_REG:
-                    if (op->reg == &tls_0.noreg) {
+                    if (RegOf(op) == &tls_0.noreg) {
                         tagSYM *reg = globregs[op->candidate];
                         op->candidate = 0;
                         op->reg = reg;
                         noteBlock(reg, block);
                     }
                     continue;
-                case 2:
+                case KIND_SYM:
                     readOverlaps(live, op->sym);
                     continue;
-                case 6:
+                case KIND_INDIRECT:
                     index = op->indirectPas;
                     break;
                 case KIND_PAS:
@@ -352,9 +378,9 @@ void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
         }
         release(live);
         tagBV *in = block->savedIn;
-        tagBV *incoming = block->candidateIn;
         block->savedIn = 0;
         block->liveIn = in;
+        tagBV *incoming = block->candidateIn;
         block->candidateIn = 0;
         restoreSet(in, incoming, block, globregs);
         release(incoming);

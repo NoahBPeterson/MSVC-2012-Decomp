@@ -145,12 +145,6 @@ Tuple *__fastcall OptTreeToTuples(Tuple *t)
     return instr;
 }
 
-// @ 0x101dd6a0 open other: TLS state and several chained symbol rewrites
-void __fastcall OptEliminateFloatIntrinCvts(Tuple *instr)
-{
-    (void)instr;
-}
-
 // @ 0x101dd810 open other: TLS state, EquivType checks and SymMakeEquiv
 Tuple *__fastcall OptFoldConvert(Tuple *instr, Tuple *a)
 {

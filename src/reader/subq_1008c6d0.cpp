@@ -1,131 +1,147 @@
-// @ 0x1008c6d0 open 77% regalloc: block order and registers around the 2012-refactored peel/replicate paths (structure rebuilt from the 2005 source)
-// The value of the top expression as a fresh operand, hoisting side effects out of it (reader.obj).
+// build: ltcg
+// @ 0x1008c6d0 forced 0,2,4,5,19,20,21,32,33,6,8,9,10,12,13,18,1,14,15,16,17,3,7,11,22,23,25,26,27,29,30,31,24/28
+// RdrRegenTupVal (reader.obj): the value on top of the tuple stack as an operand of its own. A value that a symbol
+// is defined by is computed again; one with side effects goes into a temporary first.
 struct tagSYM;
 struct tagBLOCK;
-struct tagTUPSTACK;
+class Tuple;
+enum tagMEMPOOL { DefaultPool = 0 };
+typedef void (*InsertFn)(Tuple *, Tuple *);
 
 class TupleType {
 public:
-    unsigned bits;
+    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
     TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned short Size() const { return bits & 0xfff; }
+    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
 };
 
 class Tuple {
 public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    unsigned char field_e;         // 0x0e
-    unsigned char condition;       // 0x0f
-    TupleType type;                // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    union { tagBLOCK *block; unsigned operandFlags; };
-    unsigned short line;           // 0x20
-    unsigned short field_22;
-    union { int field_24; tagSYM *sym; };
-    union { int field_28; tagSYM *reg; };
-    union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
+    void *vtable;                                   // 0x00
+    Tuple *next;                                    // 0x04
+    int opcode;                                     // 0x08
+    unsigned char kind;                             // 0x0c
+    unsigned char flags;                            // 0x0d
+    unsigned char field_e;                          // 0x0e
+    unsigned char condition;                        // 0x0f
+    TupleType type;                                 // 0x10
+    int field_14;                                   // 0x14
+    Tuple *prev;                                    // 0x18
+    unsigned char operandFlags;                     // 0x1c
+    char field_1d[7];
+    tagSYM *sym;                                    // 0x24
+    int field_28[2];
+    Tuple *src;                                     // 0x30
+    Tuple *dst;                                     // 0x34
+
     static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
-    static Tuple *Copy(Tuple *, int);
+    static Tuple *Copy(Tuple *, tagMEMPOOL);
     static void InsertListAfter(Tuple *, Tuple *);
     static void InsertListAfter(Tuple *, Tuple *, Tuple *);
     static void Unlink(Tuple *);
     static void Free(Tuple *);
     static Tuple *MakeTmpVar(TupleType);
     static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                              void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, InsertFn, Tuple *);
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, InsertFn, Tuple *);
 };
 
 struct tagSYM {
     char field_0[8];
-    unsigned char kind;            // 0x08
+    unsigned char kind;                             // 0x08: 3 is a temporary
     char field_9[2];
-    unsigned char fl7;             // 0x0b
+    unsigned char flags;                            // 0x0b
     char field_c[0xc];
-    Tuple *def;                    // 0x18
+    Tuple *definition;                              // 0x18
 };
 
 struct tagTUPSTACK {
     tagTUPSTACK *next;
-    Tuple *head;                   // 0x04
-    Tuple *tail;                   // 0x08
+    Tuple *head;                                    // 0x04
+    Tuple *tail;                                    // 0x08
 };
 
 extern TupleType g_103ea4bc;
 Tuple *SduReplicateDeftree(Tuple *, Tuple *, Tuple **, Tuple **);
 
-enum { TK_LEAF_MASK = 0xffe, TK_SYMREF_MASK = 6, TK_SYM = 2, TK_INDIR = 6, SK_TMP = 3 };
-
-Tuple *RdrRegenTupVal(tagTUPSTACK *s)
+// Its body stands in tuple/splice.cpp. It is here because the linked caller keeps the tuple in ecx over the call.
+__declspec(noinline) void Tuple::Unlink(Tuple *t)
 {
-    Tuple *ins = 0;
-    Tuple *top = s->tail;
-    Tuple *v = top;
+    if (t->prev)
+        t->prev->next = t->next;
+    if (t->next)
+        t->next->prev = t->prev;
+    t->prev = 0;
+    t->next = 0;
+}
 
-    if (!((1 << top->kind) & TK_LEAF_MASK)) {
-        v = top->dst;
-        ins = top;
+// The form `if (int mask = ...)` keeps `and` (not `test`) without giving the mask a stack slot.
+static __forceinline int IsOperand(Tuple *t)
+{
+    if (int mask = (1 << t->kind) & 0xffe)
+        return mask;
+    return 0;
+}
+
+static __forceinline int IsSymLeaf(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline tagSYM *BaseSym(Tuple *t)
+{
+    return t->kind == 6 ? t->src->sym : t->sym;
+}
+
+Tuple *RdrRegenTupVal(tagTUPSTACK *stack)
+{
+    Tuple *instr = 0;
+    Tuple *value = stack->tail;
+    if (!IsOperand(value)) {
+        instr = value;
+        value = value->dst;
     }
-    Tuple *chk = v;
-    if (v->kind == TK_INDIR)
-        chk = (Tuple *)v->src;
-    if (((1 << chk->kind) & TK_SYMREF_MASK) && chk->sym->def != 0) {
-        Tuple *first;
-        Tuple *last;
-        Tuple *r = SduReplicateDeftree(v, ins, &first, &last);
-        Tuple::InsertListAfter(last, r, 0);
-        Tuple *sy = r->kind == TK_INDIR ? (Tuple *)r->src : r;
-        if (sy->sym->kind == SK_TMP && sy->sym->def == 0) {
-            if ((1 << s->tail->kind) & TK_LEAF_MASK) {
-                Tuple *p = s->tail;
-                s->tail = p->prev;
-                Tuple::Unlink(p);
-            }
-            Tuple *nx = s->tail->next;
-            s->tail->next = first;
-            first->prev = s->tail;
-            if (nx) {
-                Tuple *l = first;
-                while (l->next)
-                    l = l->next;
-                l->next = nx;
-                nx->prev = l;
-            }
-            s->tail = r;
-            return Tuple::Copy(r, 0);
+    Tuple *base = value;
+    if (value->kind == 6)
+        base = value->src;
+    if (IsSymLeaf(base) && base->sym->definition) {
+        Tuple *first, *last;
+        value = SduReplicateDeftree(value, instr, &first, &last);
+        Tuple::InsertListAfter(last, value, 0);
+        if (BaseSym(value)->kind != 3 || BaseSym(value)->definition)
+            return first;
+        Tuple *old = stack->tail;
+        if (IsOperand(old)) {
+            stack->tail = old->prev;
+            Tuple::Unlink(old);
+            if (!(old->operandFlags & 0x40))
+                Tuple::Free(old);
         }
-        return first;
-    }
-    if (chk->kind == TK_SYM && (chk->sym->fl7 & 2))
-        return Tuple::Copy(v, 0);
-    if (Tuple::QuerySideEffectHelper(v, 1)) {
-        Tuple *saved = s->tail;
-        if (!((1 << saved->kind) & TK_LEAF_MASK))
-            saved = 0;
-        else {
-            s->tail = saved->prev;
-            Tuple::Unlink(saved);
+        Tuple::InsertListAfter(stack->tail, first, 0);
+        stack->tail = value;
+    } else if ((base->kind == 2 && base->sym->flags & 2) || Tuple::QuerySideEffectHelper(value, 1)) {
+        Tuple *old;
+        if (IsOperand(stack->tail)) {
+            old = stack->tail;
+            stack->tail = old->prev;
+            Tuple::Unlink(old);
+        } else {
+            old = 0;
         }
-        Tuple *tv = Tuple::MakeTmpVar(v->type);
-        Tuple *a;
-        unsigned cls = (v->type.bits >> 12) & 0x1f;
-        if (cls == 6 || cls == 7)
-            a = Tuple::MakeMbUnary(0x525, v->type, tv, v, Tuple::InsertListAfter, s->tail);
+        Tuple *temp = Tuple::MakeTmpVar(value->type);
+        if (value->type.BaseType() == 6 || value->type.BaseType() == 7)
+            stack->tail = Tuple::MakeMbUnary(0x525, value->type, temp, value,
+                Tuple::MakeIntConst(g_103ea4bc, value->type.Size()), Tuple::InsertListAfter, stack->tail);
         else
-            a = Tuple::MakeUnary(0x510, v->type, tv, v, Tuple::InsertListAfter, s->tail);
-        s->tail = a;
-        if (saved != 0 && (saved->operandFlags & 0x40) == 0)
-            Tuple::Free(saved);
-        v = tv;
+            stack->tail = Tuple::MakeUnary(0x510, value->type, temp, value, Tuple::InsertListAfter, stack->tail);
+        value = temp;
+        if (old && !(old->operandFlags & 0x40))
+            Tuple::Free(old);
     }
-    return Tuple::Copy(v, 0);
+    return Tuple::Copy(value, DefaultPool);
 }

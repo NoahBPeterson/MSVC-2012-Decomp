@@ -1,14 +1,18 @@
 // build: ltcg
-// @ 0x10167980 open 83%
+// @ 0x10167980 open 91% layout: the second kind test and the duplicate operand exits have different branch placement
 // vect_dd.obj: DataDependence::DD_TrapezoidalAnalysisBuildCoefficientsMultiplicand.
 // Walks the operands of a loop-bound expression and fills the coefficient record.
+#include "accessors.h"
+
+CHECKED_READ(prev)
+CHECKED_READ(kind)
+CHECKED_READ(definition)
+
+enum tagMEMPOOL { DefaultPool = 0 };
 class Tuple;
 struct tagSYM;
 struct VectInfo;
 struct Coefficient;
-struct tagTUPLIST;
-
-template <class T> void MscListUnlink(T *item, T **head);
 
 class Tuple {
 public:
@@ -31,7 +35,7 @@ public:
     Tuple *dst;                 // 0x34
     int field_38;
     int field_3c;
-    static Tuple *Copy(Tuple *, int);
+    static Tuple *Copy(Tuple *, tagMEMPOOL);
 };
 
 struct tagSYM {
@@ -53,8 +57,8 @@ struct Coefficient {
     Tuple *iv;                  // 0x04
     int field_8;                // 0x08
     int field_c;                // 0x0c
-    int field_10;               // 0x10
-    int field_14;               // 0x14
+    Tuple *constant;            // 0x10
+    Tuple *variable;            // 0x14
     unsigned char field_18, field_19, field_1a, field_1b;
 };
 
@@ -65,7 +69,7 @@ class DataDependence {
 
 static __forceinline int KindMask(unsigned char kind)
 {
-    int mask = (1u << kind) & 6;
+    int mask = (1u << (kind & 31)) & 6;
     if (!mask)
         return 0;
     return mask;
@@ -73,18 +77,18 @@ static __forceinline int KindMask(unsigned char kind)
 
 static __forceinline Tuple *Definition(Tuple *operand)
 {
-    if (KindMask(operand->kind))
-        return operand->sym->definition;
+    if (KindMask(Read_kind(operand)))
+        return Read_definition(operand->sym);
     return 0;
 }
 
 static __forceinline bool InductionVariable(Tuple *operand)
 {
-    if (KindMask(operand->kind)) {
+    if (KindMask(Read_kind(operand))) {
         if (!Definition(operand)) {
             Tuple *link = operand->prev;
-            if (link && link->prev && link->prev->kind == 0x1f)
-                return ((VectInfo *)link->prev->field_3c)->iv == link;
+            if (link && Read_prev(link) && Read_kind(Read_prev(link)) == 0x1f)
+                return ((VectInfo *)Read_prev(link)->field_3c)->iv == link;
         }
     }
     return false;
@@ -93,34 +97,30 @@ static __forceinline bool InductionVariable(Tuple *operand)
 unsigned char __fastcall DataDependence::DD_TrapezoidalAnalysisBuildCoefficientsMultiplicand(
     Tuple *t, unsigned char which, Coefficient *coeff)
 {
-    unsigned char kind;
-    int one = 0;
-
-    ++one;
-    if (t->opcode == 0x52e) {
-        // fall through to the operand walk
-    } else if (t->opcode == 0x516) {
-        coeff->field_1a = coeff->field_1a == 0xff ? 0 : 0xff;
-    } else if (!((1u << which) & 6)) {
+    if (t->opcode != 0x52e && t->opcode != 0x516)
         return 0;
-    }
+    if (t->opcode == 0x516)
+        coeff->field_1a = coeff->field_1a == 0xff ? 0 : 0xff;
+
     for (Tuple *src = t->src; src; src = src->next) {
-        kind = src->kind;
-        if (KindMask(kind) && src->sym->definition) {
-            if (!DD_TrapezoidalAnalysisBuildCoefficientsMultiplicand(src->sym->definition, which, coeff))
+        unsigned char kind = src->kind;
+        if (KindMask(kind) && Read_definition(src->sym)) {
+            if (!DD_TrapezoidalAnalysisBuildCoefficientsMultiplicand(Read_definition(src->sym), which, coeff))
                 return 0;
-        } else if (InductionVariable(src)) {
-            if (!coeff->field_14)
-                coeff->field_14 = (int)Tuple::Copy(src, 0);
-        } else if (kind == 2) {
-            if (!coeff->iv)
-                coeff->iv = Tuple::Copy(src, 0);
-        } else if (kind == 7) {
-            if (!coeff->field_10) {
-                coeff->field_10 = (int)Tuple::Copy(src, 0);
-                continue;
-            }
+            continue;
         }
+        // Store each kind once. A second operand of the same kind fails the test.
+        bool isIV = InductionVariable(src);
+        bool isConstant = kind == 7;
+        bool isVariable = !isIV && kind == 2;
+        if (isIV && !coeff->iv)
+            coeff->iv = Tuple::Copy(src, DefaultPool);
+        else if (isConstant && !coeff->constant)
+            coeff->constant = Tuple::Copy(src, DefaultPool);
+        else if (isVariable && !coeff->variable)
+            coeff->variable = Tuple::Copy(src, DefaultPool);
+        else
+            return 0;
     }
     return 1;
 }

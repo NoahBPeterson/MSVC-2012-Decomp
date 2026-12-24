@@ -8,3 +8,4 @@ pogolayout/pogolayoutresortcomp.cpp  ?PogoLayoutResortComp@@YIPAUtagPOGOCOMP@@PA
 pogolayout/graph.cpp  ?PogoLayoutSubComponentArc@@YIXPAUtagPOGOCOMP@@0_J@Z  10212c10  ltcg
 pogolayout/graph.cpp  ?PogoLayoutUnlinkArc@@YIXPAUtagCOMPARC@@@Z  10212c80  ltcg
 pogolayout/graph.cpp  ?PogoLayoutUnlinkArcFromComp@@YIXPAUtagCOMPARC@@W4CARC_ENUM@@@Z  10212c90  ltcg
+pogolayout/initializers.cpp  sub_10296030  10296030

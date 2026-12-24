@@ -24,15 +24,19 @@ int CgiGcpuMemcpyToLoopWorthIt(Tuple *, Tuple *[], int count, unsigned __int64, 
 }
 
 // Count full eight-byte transfers and one transfer per remaining power of two.
-// @ 0x1014e870 open regalloc: the low remainder stays in esi instead of edi and the last two additions regroup
+// The __assume after each remainder keeps the additions in this order.
+// @ 0x1014e870 exact
 unsigned __int64 CgiEstimateUnrolledCount(unsigned __int64 bytes, unsigned __int64)
 {
     unsigned __int64 count = bytes / 8;
     bytes %= 8;
+    __assume(bytes < 8);
     count += bytes / 4;
     bytes %= 4;
+    __assume(bytes < 8);
     count += bytes / 2;
     bytes %= 2;
+    __assume(bytes < 8);
     count += bytes;
     return count;
 }

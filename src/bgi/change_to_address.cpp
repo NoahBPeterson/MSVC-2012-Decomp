@@ -1,11 +1,22 @@
 // build: ltcg
 // ChangeToAddress (bgi.obj): turn an operand into the address of what it stands for. The whole-program link knows that
 // IsVolatileAddr and Tuple::ChangeToAddress leave ecx (the operand) alone, so it is not saved over the two calls.
+// InsertWriteCheck relies on the same of ChangeToAddress.
 // Below are the real bodies of all it calls: IsVolatileAddr (bgi/extra.cpp, 0x101c88b0), Tuple::ChangeToAddress
 // (tuple/operands.cpp, 0x1015a940) and Tuple::SetKind (0x10148220).
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
 
-class TupleType { public: unsigned bits; };
+#include "accessors.h"
+CHECKED_READ(line)
+CHECKED_READ(module)
+
+class TupleType {
+public:
+    unsigned bits;
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned short Size() const { return bits & 0xfff; }
+};
 
 class Tuple {
     virtual int virtual_function_to_aid_debuggability();
@@ -20,16 +31,20 @@ public:
     int field_14;
     Tuple *prev;
     unsigned operandFlags;                          // 0x1c
-    int field_20[4];
+    unsigned short line;                            // 0x20
+    int field_24[3];
     Tuple *src;                                     // 0x30
     Tuple *dst;                                     // 0x34
 
     Tuple(unsigned char k) : kind(k) {}
     static void SetKind(Tuple *t, unsigned char kind);
     static void ChangeToAddress(Tuple *t);
+    static Tuple *MakeIntConst(TupleType, __int64);
+    static Tuple *UseLeaf(Tuple *);
+    static void Free(Tuple *);
 };
 
-enum { OPERAND_IS_VOLATILE = 0x100 };
+enum { OPERAND_IS_USED = 0x40, OPERAND_IS_VOLATILE = 0x100 };
 
 #define TUPLE_CLASS(NAME, KIND) \
     class NAME : public Tuple { \
@@ -124,11 +139,51 @@ __declspec(noinline) int IsVolatileAddr(Tuple *t)
 extern TupleType g_103e79a4;                        // the type of an address
 
 // @ 0x101c5cf0 exact
-void ChangeToAddress(Tuple *t)
+__declspec(noinline) void ChangeToAddress(Tuple *t)
 {
     unsigned flags = t->operandFlags;
     if ((flags & OPERAND_IS_VOLATILE) && !IsVolatileAddr(t))
         t->operandFlags = flags & ~OPERAND_IS_VOLATILE;
     Tuple::ChangeToAddress(t);
     t->type = g_103e79a4;
+}
+
+struct tagFUNC { char field_0[0x48]; int baseLine; };
+struct tagMOD { char field_0[0x398]; unsigned flags; };
+// The thread's state from 0x90 on, where the whole-program link puts this file's variables.
+struct ThreadState {
+    char field_90[0x850 - 0x90];
+    tagMOD *module;                                 // 0x850
+    char field_854[0xdcb0 - 0x854];
+    int absoluteLine;                               // 0xdcb0
+    int field_dcb4[2];
+    int line;                                       // 0xdcbc
+};
+extern __declspec(thread) ThreadState tls_90;
+extern TupleType g_103e79ac;
+int CanInsertRangeCheck(tagFUNC *fn, Tuple *t, Tuple *dst, __int64 size);
+Tuple *BreakSDSU(Tuple *t);
+void InsertWriteCheck(tagFUNC *fn, Tuple *t, Tuple *address, Tuple *size);
+
+// Which kind of checks the module gets, in the bits 27 to 30 of its flags.
+static __forceinline unsigned CheckMode() { return Read_module(&tls_90)->flags & 0x78000000; }
+
+// Check a write through `dst` before the instruction, unless a range check of the index does.
+// @ 0x101c7d80 open
+void InsertWriteCheck(tagFUNC *fn, Tuple *t, Tuple *dst)
+{
+    if ((CheckMode() == 0x8000000 || CheckMode() == 0x18000000 || CheckMode() == 0x28000000) &&
+        CanInsertRangeCheck(fn, t, dst, dst->type.Size()))
+        return;
+    Tuple *at = BreakSDSU(t);
+    tls_90.line = Read_line(at);
+    if (Read_line(at))
+        tls_90.absoluteLine = Read_line(at) + fn->baseLine;
+    Tuple *size = Tuple::MakeIntConst(g_103e79ac, dst->type.Size());
+    Tuple *address = Tuple::UseLeaf(dst);
+    address->operandFlags &= ~OPERAND_IS_USED;
+    ChangeToAddress(address);
+    InsertWriteCheck(fn, at, address, size);
+    if (!(size->operandFlags & OPERAND_IS_USED))
+        Tuple::Free(size);
 }

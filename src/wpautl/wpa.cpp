@@ -42,16 +42,4 @@ void __fastcall WpaSimulateWrnEmitWarnings(tagFUNC *func)
 }
 
 // Replace a comparison's operands with constants so that it is always true or false.
-// @ 0x101ed420 open other: the floating-point range negation and MinValForType/MaxValForType paths have not been reconstructed
-int __fastcall sub_101ed420(tagWPARANGEDESC *dst, tagWPARANGEDESC *src)
-{
-    return WpaNormalizeRange(dst, src);
-}
-
 // Whether one range is entirely contained in another.
-// @ 0x101ed540 open other: the WpaConstInRange decision tree has not been reconstructed byte-exactly
-int __fastcall sub_101ed540(tagWPARANGEDESC *a, tagWPARANGEDESC *b)
-{
-    (void)a; (void)b;
-    return 0;
-}
