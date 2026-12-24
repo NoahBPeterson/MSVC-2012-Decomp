@@ -82,7 +82,7 @@ static __forceinline bool CanRewriteDst(Tuple *dst)
 }
 
 // Rewrite a vmread of a register into a plain move when its single use allows it.
-// @ 0x10220d60 open 95% regalloc: with the block order 0..3,5..25,4,26, frame align pad, conv Remove dead=1 and reg t411 ecx only the address of the use count differs, [def*12 + table] in the original, [table + def*12] here
+// @ 0x10220d60 forced 0,1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,4,26; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; swap 72; reg t412 ecx; cse L10#7 off
 int PpSsaVmread(Tuple *t, Tuple **out)
 {
     Tuple *dst = t->dst;
@@ -105,10 +105,9 @@ int PpSsaVmread(Tuple *t, Tuple **out)
     Tuple *useDst = use->dst;
     if (CanRewriteDst(useDst))
         PpSsaTupReplaceDst(t, useDst);
-    else {
+    else
         Tuple::ReplaceDst(t, t->dst, useDst);
-        Tuple::Remove(use, 0);
-    }
+    Tuple::Remove(use, 0);
     SsaAddAllUses(t);
     *out = t;
     return 1;

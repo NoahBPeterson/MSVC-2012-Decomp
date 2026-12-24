@@ -3,6 +3,7 @@
 1008ba80  open  53%
 100951f0  open  86% layout: whole body; the profiled cold blocks (16 jmps back to the hot path) are not reproduced and the registers follow them: func's flags stay in ecx while cand's are tested from memory; the frame is 4 bytes short (forceable pad) and the TLS base loads differ
 10095a00  open  layout: profiled cold blocks and the base-block scan do not match byte-exactly
+100a38c0  open  82% regalloc: whole body; the profile (1246 cold bytes) is not found: with the best guessed one, t in edi and next in ebx, about 165 instructions still differ. The original keeps the two multi-byte assignments apart (ours tail-merges them) and tests size <= 0x10 three times from a register, ours from memory
 100b58e0  open  80% layout: the guard chain and the interference walks are rebuilt; the profile block order and register choices differ
 100b9ac0  open  93% layout: the profile splits the switch on the kind of the actual (7 is tested first, then 6, 8 and the default moved away); registers follow
 100b9e10  open  75% regalloc: the two-list walk is rebuilt; c2 keeps the function, the parameter and the argument in other registers and slots (frame 0x1c against 0x18), and the profile block order is not reproduced
