@@ -125,7 +125,7 @@ static __forceinline void FinishTree(Tuple *t)
     }
 }
 
-// @ 0x10170250 open 92% regalloc: with the registers forced, what differs besides the block order is two copies from eax to ebx (left->next and the right shift count, which ours loads into one register) and the registers around them; MakeTmpIntrinsic does not read its opcode and fourth operand (conv dead=0,5)
+// @ 0x10170250 open 92% regalloc: with frame align pad, conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@111GP6IX11@Z1@Z dead=0,5, prio _t$1 first, prio _narrow$1 last, cse L19#4 off, cse L58#2 off, reg _holder$1 ebx, reg _holder$1#2 ecx and reg _leftCount$2 ecx, what differs besides the block order is where left->next is copied from eax to ebx (after the test of its next in the original, before it here), the order of three stack slots and a few instructions; about 40 spellings of left->next and right did not move the copy
 Tuple *OptRotatePeep(Tuple *parent, Tuple *t, unsigned short id)
 {
     do {                            // left by break when t stays as it is

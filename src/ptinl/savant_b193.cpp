@@ -98,9 +98,18 @@ enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
 struct tagPROBEINFO;
 
+// 64 bits of a sparse bit vector.
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;         // 0x00
+    unsigned __int64 bits;          // 0x04
+    tagSBV *next;                   // 0x0c
+};
+#pragma pack(pop)
+
 // A bit vector; its memory pool at +4.
 struct tagBV {
-    char field_0[4];                // 0x00
+    tagSBV *head;                   // 0x00, sorted
     unsigned char pool;             // 0x04
 };
 
@@ -204,7 +213,19 @@ static __forceinline unsigned BaseTypeOf(tagSYM *sym)
     return (*(unsigned *)&sym->type >> 12) & 0x1f;
 }
 
-// @ 0x10180760 open 96% regalloc: with counts entry=1000 fill L3#1=1/10, speed off, shrinkwrap off and reg _n$1#1 eax one instruction is left: the original loads leaf->sym into eax and copies it to ebx, ours loads ebx (a second variable, an accessor, assertions, a volatile read and a barrier do not bring the copy, nor does any cse or copyprop site switched off, nor 850 sets of branch weights)
+extern const unsigned __int64 BIT_masks[];
+
+// src/bitvect/sets.cpp. Its body is here because c2 then knows that the call writes no memory: `leaf->sym` stays shared
+// across it in the function below, which keeps the copy of the symbol in a second register.
+__declspec(noinline) unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit)
+{
+    tagSBV *node = bv->head;
+    while (node && node->firstBit < (bit & ~63))
+        node = node->next;
+    return node && node->firstBit == (bit & ~63) && (node->bits & BIT_masks[bit & 63]) != 0;
+}
+
+// @ 0x10180760 forced 0,1,2,7,8,9,13,14,15,16,17,18,19,3,4,5,6,10,11,25,27,28,29,30,40,41,39,24,31,32,36,37,20,22,23,26,21,33,34,35,12/38; counts entry=1000 fill L3#1=1/10; speed off; shrinkwrap off; reg _n$1#1 eax
 unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *bv, tagBV *bv2, tagBV *bv3)
 {
     unsigned int n = 0;
@@ -218,7 +239,7 @@ unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *
             unsigned char kind = sym->kind;
             if (kind != 5 && kind != 4 && kind != 3 && kind != 6)
                 continue;
-            if (kind == 5 && leaf->kind == 3)
+            if (leaf->kind == 3)
                 sym = sym->subSym;
             if (SbvTestBit(bv3, sym->subSym->number)) {
                 PtInlSetEnclosingSym(bv, leaf->sym->subSym);
@@ -245,8 +266,8 @@ unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *
             sym = sym->subSym;
             if (!SbvTestBit(bv3, sym->number))
                 continue;
-            PtInlSetEnclosingSym(bv, sym);
             n++;
+            PtInlSetEnclosingSym(bv, sym);
             PtInlClrOverlappedSyms(leaf->sym->subSym, bv2);
         }
     }

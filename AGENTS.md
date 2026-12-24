@@ -242,7 +242,8 @@ does better when its callees are in the same file.
 ## Rules
 
 * **C or C++ only.** No `__asm`, `_emit`, `naked`, raw bytes, or hand-placed sections; no `goto`. The check looks after
-  macros have been expanded.
+  macros have been expanded. One exception: `IsStdoutConsole` (0x101e7c30) and `IsStderrConsole` (0x101944f0) may each
+  have one `__asm { xchg LOCAL, eax }`, the original's memory barrier, which no C gives.
 * **Readable source.** Members, not offsets; names that say what a thing is when you know it, and `field_14` when you
   do not. An odd spelling that is needed for the bytes gets a comment that says so.
 * **Never commit** anything from Microsoft (DLLs, symbol files, headers, disassembly listings), or anything that comes

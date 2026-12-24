@@ -1,11 +1,12 @@
 // build: ltcg
-// Global data-flow: one instruction of the backward walk that removes dead stores (globdf.obj).
+// Global data-flow: remove dead stores (globdf.obj).
 //
-// The caller walks a block backwards with two sets, the symbols that are live and those that are dead (a later store
-// overwrites them before any read). GdfInstrLiveDead deletes an instruction whose result is dead and updates both sets.
+// The blocks are walked backwards with two sets, the symbols that are live and those that are dead (a later store
+// overwrites them before any read). GdfInstrLiveDead, called for each instruction, deletes one whose result is dead and
+// updates both sets.
 //
-// The number that the small templates take (At) means nothing: every use has its own, so that every use is a function
-// of its own and can have its own profile counts.
+// The number that the small templates take (At) means nothing: uses with different numbers are functions of their own
+// and can have their own profile counts.
 #include "accessors.h"      // CHECKED_READ
 
 typedef unsigned __int64 BitWord;
@@ -261,18 +262,29 @@ static __forceinline GdfState *State()
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagSBV *SbvAlloc(tagBV *);
+tagSBV *SbvAddNode(tagBV *, tagSBV *);
+void SbvCopy(tagBV *, tagBV *);
+void SbvFreeList(tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
+void SbvFreeRemaining(tagBV *, tagSBV *);
 void SbvSetBit(tagBV *, unsigned long);
 void SbvClrBit(tagBV *, unsigned long);
 int WvmIsMBSpecialOverlap(tagSYM *, tagSYM *);
+void GdfUpdateDeadKillForAliasedSyms();
 // A stand-in for the function in nonequiv.cpp: this build has to see that the pool is not read, for then the call
 // passes no argument, as in the original.
 __declspec(noinline) tagBV *GdfCalcUserNonEquivBaseSyms(tagMEMPOOL)
 {
     return BvAllocPbv(GlobalPool);
 }
+tagBLOCK *GdfFindStartOfLoop(tagBLOCK *);
+void GdfCalcLiveDead(tagBLOCK *, tagBLOCK *);
+void GdfModifyLoopBottomLiveOut(tagBLOCK *);
 void GdfInstrLiveDead(Tuple *, tagBV *, tagBV *, Tuple **);
 
+void GdfTermGenKillForAvail(unsigned char);
+void GdfKillSymList(tagSYM *);
+void GdfGenAliases(unsigned);
 tagSBV *SbvGetNode(tagBV *, unsigned long);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 unsigned long FbvCount(tagBV *);
@@ -306,8 +318,15 @@ unsigned char FPMOperationIsAllowed(FPMOperation);
 extern const unsigned short g_10027c08[];               // the name of this source file
 __declspec(noreturn) void assert(const unsigned short *, int);
 
+static __forceinline tagBV *NewSet()
+{
+    tagBV *set = BvAllocPbv(GlobalPool);
+    set->pool = GlobalPool;
+    return set;
+}
+
 // SbvAlloc, in line: an empty free list is filled with ten nodes at once, and the first of them is returned.
-template<int At> static __forceinline tagSBV *TakeNode(tagBV *set)
+static __forceinline tagSBV *TakeNode(tagBV *set)
 {
     int pool = set->pool;
     tagSBV *node = State()->pools.first[pool];
@@ -315,8 +334,8 @@ template<int At> static __forceinline tagSBV *TakeNode(tagBV *set)
         State()->pools.first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
-        tagSBV *item = node + 1;
         tagSBV *end = node + 9;
+        tagSBV *item = node + 1;
         State()->pools.first[pool] = item;
         while (item < end) {
             item->next = item + 1;
@@ -329,6 +348,25 @@ template<int At> static __forceinline tagSBV *TakeNode(tagBV *set)
     node->next = 0;
     node->bits = 0;
     return node;
+}
+
+// SbvFreeList, in line: all nodes go to the end of the free list.
+template<int At> static __forceinline void ReturnNodes(tagBV *set)
+{
+    if (set->head) {
+        int pool = set->pool;
+        if (State()->pools.first[pool])
+            State()->pools.last[pool]->next = set->head;
+        else
+            State()->pools.first[pool] = set->head;
+        for (tagSBV *node = set->head; node; node = node->next) {
+            if (!node->next) {
+                State()->pools.last[pool] = node;
+                break;
+            }
+        }
+        set->head = 0;
+    }
 }
 
 // SbvFreeNode, in line.
@@ -350,6 +388,178 @@ template<int At> static __forceinline void ReturnNode(tagBV *set, tagSBV *node)
     State()->pools.last[pool] = node;
 }
 
+// A copy fills the nodes that the set has, adds new ones when they run out and frees those that are left over.
+template<int At, bool InLine> static __forceinline void CopySet(tagBV *set, tagBV *other)
+{
+    tagSBV *unused = set->head;
+    tagSBV *copy = unused;
+    for (tagSBV *from = other->head; from; from = from->next) {
+        if (!unused) {
+            if (InLine) {
+                tagSBV *added = TakeNode(set);
+                if (!copy) {
+                    added->next = set->head;
+                    set->head = added;
+                } else {
+                    added->next = copy->next;
+                    copy->next = added;
+                }
+                copy = added;
+            } else {
+                copy = SbvAddNode(set, copy);
+            }
+        } else {
+            copy = unused;
+            unused = unused->next;
+        }
+        copy->firstBit = from->firstBit;
+        copy->bits = from->bits;
+    }
+    while (unused) {
+        tagSBV *rest = unused->next;
+        SbvFreeNode(set, unused);
+        unused = rest;
+    }
+}
+
+// The set gets every bit of the other one.
+template<int At> static __forceinline void IncludeSet(tagBV *set, tagBV *other)
+{
+    if (!set->head) {
+        SbvCopy(set, other);
+        return;
+    }
+    tagSBV **slot = &set->head;
+    tagSBV *entry = *slot;
+    tagSBV *included = other->head;
+    do {
+        if (!included)
+            return;
+        unsigned long wanted = included->firstBit;
+        if (entry->firstBit >= wanted) {
+            if (entry->firstBit > wanted) {
+                tagSBV *inserted = SbvAlloc(set);
+                inserted->firstBit = wanted;
+                inserted->next = entry;
+                *slot = inserted;
+                entry = inserted;
+            }
+            entry->bits |= included->bits;
+            included = included->next;
+        }
+        slot = &entry->next;
+        entry = *slot;
+    } while (entry);
+    for (; included; included = included->next) {
+        tagSBV *appended = SbvAlloc(set);
+        appended->firstBit = included->firstBit;
+        appended->bits = included->bits;
+        *slot = appended;
+        slot = &appended->next;
+    }
+}
+
+// IncludeSet for the walk over a block's successors. The new node becomes the current one before it is linked, not after:
+// the original has the two orders in the two places.
+template<int At> static __forceinline void JoinSet(tagBV *set, tagBV *other)
+{
+    if (!set->head) {
+        SbvCopy(set, other);
+        return;
+    }
+    tagSBV **slot = &set->head;
+    tagSBV *entry = *slot;
+    tagSBV *included = other->head;
+    do {
+        if (!included)
+            return;
+        unsigned long wanted = included->firstBit;
+        if (entry->firstBit >= wanted) {
+            if (entry->firstBit > wanted) {
+                tagSBV *inserted = SbvAlloc(set);
+                inserted->firstBit = wanted;
+                inserted->next = entry;
+                entry = inserted;
+                *slot = inserted;
+            }
+            entry->bits |= included->bits;
+            included = included->next;
+        }
+        slot = &entry->next;
+        entry = *slot;
+    } while (entry);
+    for (; included; included = included->next) {
+        tagSBV *appended = SbvAlloc(set);
+        appended->firstBit = included->firstBit;
+        appended->bits = included->bits;
+        *slot = appended;
+        slot = &appended->next;
+    }
+}
+
+// Every bit of the other set leaves the set.
+template<int At> static __forceinline void ExcludeSet(tagBV *set, tagBV *other)
+{
+    tagSBV *kept = set->head, *removed = other->head;
+    while (kept && removed) {
+        unsigned long right = removed->firstBit;
+        unsigned long left = kept->firstBit;
+        if (left < right) {
+            kept = kept->next;
+        } else if (left > right) {
+            removed = removed->next;
+        } else {
+            kept->bits &= ~removed->bits;
+            removed = removed->next;
+            if (!kept->bits) {
+                tagSBV *emptied = kept;
+                kept = kept->next;
+                SbvFreeNode(set, emptied);
+            } else {
+                kept = kept->next;
+            }
+        }
+    }
+}
+
+// Only the bits that both sets have stay.
+template<int At, bool InLine> static __forceinline void IntersectSet(tagBV *set, tagBV *other)
+{
+    tagSBV *common = other->head;
+    tagSBV *current = set->head;
+    if (!common) {
+        if (InLine)
+            ReturnNodes<At>(set);
+        else
+            SbvFreeList(set);
+        return;
+    }
+    while (current) {
+        if (!common) {
+            SbvFreeRemaining(set, current);
+            return;
+        }
+        tagSBV *following;
+        unsigned long right = common->firstBit;
+        unsigned long left = current->firstBit;
+        if (left == right) {
+            current->bits &= common->bits;
+            following = current->next;
+            if (!current->bits)
+                SbvFreeNode(set, current);
+            common = common->next;
+        } else if (left < right) {
+            following = current->next;
+            SbvFreeNode(set, current);
+        } else {
+            following = current;
+            common = common->next;
+        }
+        current = following;
+    }
+}
+
+// SbvSetBit, in line.
 template<int At> static __forceinline void AddBit(tagBV *set, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
@@ -362,7 +572,7 @@ template<int At> static __forceinline void AddBit(tagBV *set, unsigned long bit)
         found = *link;
     }
     if (!found || found->firstBit != first) {
-        found = TakeNode<At>(set);
+        found = TakeNode(set);
         found->firstBit = first;
         found->next = *link;
         *link = found;
@@ -370,6 +580,7 @@ template<int At> static __forceinline void AddBit(tagBV *set, unsigned long bit)
     found->bits |= BIT_masks[bit & 63];
 }
 
+// SbvGetNode, in line.
 template<int At> static __forceinline tagSBV *NodeOf(tagBV *set, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
@@ -382,9 +593,10 @@ template<int At> static __forceinline tagSBV *NodeOf(tagBV *set, unsigned long b
     return 0;
 }
 
+// SbvClrBit, in line.
 template<int At> static __forceinline void RemoveBit(tagBV *set, unsigned long bit)
 {
-    tagSBV *victim = NodeOf<At>(set, bit);
+    tagSBV *victim = NodeOf<33>(set, bit);
     if (victim) {
         victim->bits &= BIT_clear_masks[bit & 63];
         if (!victim->bits)
@@ -401,6 +613,19 @@ template<int At> static __forceinline int IsSymbol(Tuple *leaf)
     return mask;
 }
 
+// The kind of an operand; the loops ask only for operands that exist.
+static __forceinline unsigned char CheckedKind(Tuple *leaf)
+{
+    __assume(leaf != 0);
+    return leaf->kind;
+}
+
+// The operand names a symbol with one known definition; such symbols keep their state in the symbol, not in the sets.
+template<int At> static __forceinline bool HasDefinition(Tuple *leaf)
+{
+    return IsSymbol<At>(leaf) && leaf->sym->def;
+}
+
 static __forceinline bool Covers(tagSYM *sym, tagSYM *part)
 {
     return sym->offset <= part->offset && sym->offset + sym->size >= part->offset + part->size;
@@ -415,6 +640,258 @@ static __forceinline bool Overlaps(tagSYM *part, tagSYM *sym)
 template<int At> static __forceinline bool IsExcluded(tagSYM *sym)
 {
     return sym->root->symbol && sym->symbol && (sym->symbol->flags & 0x400);
+}
+
+// The marks that an earlier pass left on the operands' symbols.
+template<int At> static __forceinline void ClearMarks(Tuple *leaf)
+{
+    for (; leaf; leaf = leaf->next) {
+        if (IsSymbol<At>(leaf)) {
+            tagSYM *sym = leaf->sym;
+            sym->flags &= 0xff9f;
+            sym->live = 0;
+            sym->dead = 0;
+            leaf->operandFlags &= ~0x4000u;
+        } else if (leaf->kind == 6) {
+            tagSYM *base = leaf->sym;
+            if (base) {
+                base->live = 0;
+                base->dead = 0;
+            }
+        }
+    }
+}
+
+static __forceinline void ClearSymbolMarks(tagBLOCK *first, tagBLOCK *last)
+{
+    tagBLOCK *stop = first->prev;
+    for (tagBLOCK *block = last; block != stop; block = block->prev) {
+        for (Tuple *t = block->marker->next; t != block->last; t = t->next) {
+            if (!(t->flags & 1))
+                continue;
+            if (t->opcode == 0x553 && Read_intrinsic(t) == 0xde) {
+                Tuple *use = Tuple::FindUse(t, 0);
+                if (use->opcode == 0x510 && IsSymbol<0>(use->dst)) {
+                    tagSYM *sym = use->dst->sym;
+                    if (Read_symbol(sym->root) && Read_symbol(sym->root)->storage == 1 && KindOf(use->dst->sym) == 1 && !TypeOf(use->dst->sym))
+                        sym->symbol->field_40 |= 2;
+                }
+            }
+            ClearMarks<1>(t->src);
+            ClearMarks<2>(t->dst);
+        }
+    }
+}
+
+static __forceinline int IsInLoop(tagBLOCK *block)
+{
+    return block->loop != 0;
+}
+
+static __forceinline bool ClosesLoop(tagBLOCK *block)
+{
+    for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut)
+        if (arc->destination->number <= block->number)
+            return 1;
+    return 0;
+}
+
+// The next instruction of the block, or 0.
+static __forceinline Tuple *FindInstruction(Tuple *t)
+{
+    for (t = t->next; t; t = t->next) {
+        if (t->flags & 1)
+            return t;
+        if (t->kind == 0x19)
+            break;
+    }
+    return 0;
+}
+
+static __forceinline void SetsOfAliases(unsigned index)
+{
+    tagBV *direct = tls_0.state.directAliases[index];
+    tagBV *indirect = tls_0.state.indirectAliases[index];
+    IncludeSet<1>(State()->liveGen, direct);
+    ExcludeSet<1>(State()->liveKill, direct);
+    IncludeSet<2>(State()->deadKill, indirect);
+    ExcludeSet<1>(State()->deadGen, indirect);
+}
+
+// What a block does to the two sets, worked out again from its instructions, last one first.
+//
+// The two switches name every kind of operand that can come, so their defaults are never reached: a destination is a
+// register, a variable, an indirection or a set of locations. A source can also be a constant or an address, but not an
+// operand of kind 10 (GdfInstrLiveDead asserts that); the original's jump table for the sources has a null address there
+// and the code in front of it does not test the range.
+static __forceinline void BlockLiveDead(tagBLOCK *block)
+{
+    tls_0.state.liveGen = block->liveGen;
+    tls_0.state.liveKill = block->liveKill;
+    tls_0.state.deadGen = block->deadGen;
+    tls_0.state.deadKill = block->deadKill;
+    ReturnNodes<11>(State()->liveGen);
+    ReturnNodes<11>(State()->liveKill);
+    ReturnNodes<11>(State()->deadGen);
+    ReturnNodes<11>(State()->deadKill);
+    ReturnNodes<15>(block->liveIn);
+    ReturnNodes<15>(block->liveOut);
+    ReturnNodes<11>(block->deadIn);
+    ReturnNodes<11>(block->deadOut);
+    if (!block->next)
+        SbvCopy(block->liveOut, tls_0.state.liveAtExit);
+
+    for (Tuple *t = block->last->prev; t != block->marker; t = t->prev) {
+        if (!(t->flags & 1) || t->opcode == 0x529)
+            continue;
+        if (tls_0.state.field_de62 && Read_field_25(t) == 4)
+            continue;
+        if (t->field_25 == 1 || t->field_25 == 2)
+            continue;
+        if (t->field_25 == 0x12 && !tls_0.state.field_de65)
+            continue;
+
+        for (Tuple *dst = t->dst; dst; dst = dst->next) {
+            switch (CheckedKind(dst)) {
+            case 1:
+            case 2: {
+                if (HasDefinition<3>(dst))
+                    break;
+                tagSYM *written = dst->sym;
+                if (IsExcluded<1>(written->root))
+                    break;
+                for (tagSYM *part = written->root; part; part = part->nextEquiv) {
+                    if (Covers(written, part)) {
+                        unsigned long bit = part->bitIndex;
+                        AddBit<21>(State()->liveKill, bit);
+                        RemoveBit<31>(State()->liveGen, bit);
+                        AddBit<21>(State()->deadGen, bit);
+                        RemoveBit<31>(State()->deadKill, bit);
+                    }
+                }
+                if (written->address && written->address->opcode == 0x4fe)
+                    GdfKillSymList(written);
+                break;
+            }
+            case 6: case 11:
+                break;
+            default:
+                __assume(0);
+            }
+        }
+        for (Tuple *src = t->src; src; src = src->next) {
+            switch (CheckedKind(src)) {
+            case 1:
+            case 2: {
+                if (HasDefinition<3>(src))
+                    break;
+                tagSYM *read = src->sym;
+                if (IsExcluded<2>(read->root))
+                    break;
+                unsigned long used = read->bitIndex;
+                AddBit<23>(State()->liveGen, used);
+                RemoveBit<33>(State()->liveKill, used);
+                for (tagSYM *member = read->root; member; member = member->nextEquiv) {
+                    if (member == read || Overlaps(member, read)) {
+                        used = member->bitIndex;
+                        RemoveBit<33>(State()->deadGen, used);
+                        AddBit<23>(State()->deadKill, used);
+                    }
+                    if (tls_0.state.field_123f4 && WvmIsMBSpecialOverlap(member, read)) {
+                        SbvSetBit(State()->liveGen, used);
+                        SbvClrBit(State()->liveKill, used);
+                    }
+                }
+                break;
+            }
+            case 6:
+                SetsOfAliases(src->indirectPas);
+                break;
+            case 11:
+                GdfGenAliases(src->pas);
+                break;
+            case 3: case 4: case 5: case 7: case 8: case 9:
+                break;
+            default:
+                __assume(0);
+            }
+        }
+    }
+    IntersectSet<1, false>(State()->deadGen, tls_0.state.deadAtExit);
+}
+
+// @ 0x1009ea20 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,117,33,34,35,36,37,38,91,92,93,94,95,96,97,98,99,100,51,39,52,53,54,55,56,57,116,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,80,81,82,83,84,85,86,87,40,41,42,106,88,89,90,107,32,102,58,108,109,110,111,112,113,114,115,103,104,105,411,74,75,76,77,78,79,43,363,364,358,359,360,361,362,365,387,388,389,390,391,401,334,335,353,354,355,396,463,398,399,404,467,406,407,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,336,337,134,135,136,137,138,139,140,338,339,141,142,143,144,145,146,147,148,149,150,151,152,153,154,156,157,158,159,160,161,162,163,290,291,238,239,240,164,165,241,242,294,295,243,244,245,246,303,304,247,248,249,250,251,252,292,293,254,166,167,168,175,176,177,180,181,182,183,184,185,186,187,188,189,190,191,192,195,196,197,215,216,217,218,219,220,288,289,224,225,226,227,228,229,286,287,234,202,203,204,205,206,207,208,209,210,340,341,342,343,344,345,346,230,231,232,233,198,235,199,200,201,221,222,223,236,237,315,316,317,394,253,169,170,296,297,171,172,173,174,305,306,155~,193,194~,298,299,313,314,255,256,257,258,259,260,261,262,504,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,509,347,212,213,214,300,301,302,393,178,179,445,446,447,448,491,492,449,450,427,428,429,430,482,483,431,432,433,434,435,436,485,486,437,438,318,319,320,321,322,323,324,325,326,327,328,329,330,331,311,312,211,350,351,352,375,307,308,309,310,410,451,452,453,454,455,456,332,333,400,384,385,386,496,497,457,458,459,460,461,462,416,470,471,405,397,408,409,419,420,421,422,423,424,348,349,395,376,377,366,367,368,369,392,413,412,356,357,439,440,441,442,443,444,473,506,507,370,371,372,373,374,378,379,380,44,101,45,46,47,48,49,50,417,418,381,382,383,488,489,472,503~,415,465,466,508,511,513,464,505,468,425,426,512,514,414,481,493/474,475,476,477,478,479,480,484,487,490,494,495,469,498,402,403,499,500,501,502,510; lines docs/forced/1009ea20.txt
+void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
+{
+    if (!last->next)
+        SbvCopy(last->liveOut, State()->liveAtExit);
+    ClearSymbolMarks(first, last);
+    GdfUpdateDeadKillForAliasedSyms();
+    tls_0.state.deadIndirs = 0;
+    tls_0.state.live = NewSet();
+    tls_0.state.dead = NewSet();
+    tls_0.state.killed = NewSet();
+    tls_0.state.deadAtExit = GdfCalcUserNonEquivBaseSyms(GlobalPool);
+
+    tagBLOCK *stop = first->prev;
+    for (tagBLOCK *block = last; block != stop; block = block->prev) {
+        tls_0.state.inLoop = block->loop ? 1 : 0;
+        bool closesLoop = ClosesLoop(block);
+        if (closesLoop) {
+            tagBLOCK *start = GdfFindStartOfLoop(block);
+            tagLOOP *loop = start->loop;
+            if (loop && loop->last == start && loop->first)
+                start = loop->first;
+            tagBLOCK *before = start->prev;
+            for (tagBLOCK *body = block; body != before; body = body->prev)
+                BlockLiveDead(body);
+            GdfCalcLiveDead(start, block);
+        }
+        tagARC *arc = block->outgoing;
+        if (arc && !(block->flags & 0x200000)) {
+            tagBLOCK *successor = arc->destination;
+            CopySet<1, true>(block->liveOut, successor->liveIn);
+            CopySet<2, false>(block->deadOut, successor->deadIn);
+            for (arc = arc->nextOut; arc; arc = arc->nextOut) {
+                tagBLOCK *other = arc->destination;
+                JoinSet<3>(block->liveOut, other->liveIn);
+                IntersectSet<2, true>(block->deadOut, other->deadIn);
+            }
+            if (closesLoop && tls_0.state.field_de61)
+                GdfModifyLoopBottomLiveOut(block);
+        }
+
+        tagBV *live = block->liveIn;
+        tagBV *dead = block->deadIn;
+        CopySet<1, true>(live, block->liveOut);
+        CopySet<2, false>(dead, block->deadOut);
+        while (tagSYM *indir = tls_0.state.deadIndirs) {
+            tls_0.state.deadIndirs = State()->deadIndirs->nextDead;
+            indir->dead = 0;
+        }
+
+        bool hasCall = false;
+        Tuple *previous;
+        for (Tuple *t = block->last->prev; t != block->marker; t = previous) {
+            previous = t->prev;
+            if (t->flags & 1) {
+                if (t->kind == 12)
+                    hasCall = true;
+                GdfInstrLiveDead(t, live, dead, &previous);
+            }
+        }
+        IntersectSet<3, true>(dead, tls_0.state.deadAtExit);
+        if (hasCall && !FindInstruction(block->marker))
+            tls_0.state.changed = 1;
+    }
+
+    if (tagBV *set = tls_0.state.deadAtExit) {
+        SbvFreeList(set);
+        int pool = set->pool;
+        set->nextFree = tls_0.state.pools.vectors[pool];
+        tls_0.state.pools.vectors[pool] = set;
+    }
+    GdfTermGenKillForAvail(0);
 }
 
 #define VERIFY(line, condition) if (!(condition)) assert(g_10027c08, line)
@@ -981,6 +1458,7 @@ static __forceinline bool CoversKnown(tagSYM *whole, tagSYM *part)
     return whole->offset <= Read_offset(part) && whole->offset + whole->size >= part->offset + part->size;
 }
 
+// A destination is a register, a variable, an indirection or a set of locations; the default is never reached.
 static __forceinline void KillResults(Tuple *t, tagBV *live, tagBV *dead)
 {
     for (Tuple *dst = t->dst; dst; dst = dst->next) {
@@ -1053,6 +1531,8 @@ static __forceinline void KillResults(Tuple *t, tagBV *live, tagBV *dead)
     }
 }
 
+// The switch names every kind of source operand that there is: the original has neither a range test nor an empty entry in
+// its jump table.
 static __forceinline void ReadOperands(Tuple *t, tagBV *live, tagBV *dead)
 {
     for (Tuple *src = t->src; src; src = src->next) {

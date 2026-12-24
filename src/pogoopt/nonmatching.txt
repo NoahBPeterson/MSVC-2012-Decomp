@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10215080  open  96% regalloc: next lives in ecx until branch is copied from it, and in memory from then on
-10215ab0  open  88% other: the original also keeps a flag that starts at 1 and is cleared after each PogoOptAssignBlockToSegment but never read, which holds the 1 in edx and keeps useDominators from becoming neg / sbb

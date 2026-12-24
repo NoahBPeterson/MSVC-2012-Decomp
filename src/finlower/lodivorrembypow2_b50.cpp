@@ -102,14 +102,14 @@ static __forceinline tagSYM *RegisterAt(unsigned offset)
     return (tagSYM *)(tls_0.registers + offset);
 }
 
-// @ 0x1014d5f0 open 92% regalloc: with the counts, the block order and the divisor and shift slots forced, what differs is the high half of `divisor -= 1` in memory (ebx in the original), two reloads of the thread block, one tail merge and an inc before two stores
+// @ 0x1014d5f0 open 92% regalloc: with frame align pad, speed off, counts (entry=1000000 fill), the original's block order and the slots and registers of t, divisor, high and the thread block forced, every block has the original's instructions but these: the high half of divisor stays in memory in `divisor -= 1` (ebx in the original), the low half is compared in memory before the test for 2 (ecx in the original), and the loads of t->dst are merged into the shared tail of the last MakeUnary (each site has its own in the original)
 Tuple *LoDivOrRemByPow2(Tuple *t)
 {
     int safe = tls_0.field_dcf4 && !FWvmSafe;
     Tuple *src = t->src;
     TupleType type = t->type;
-    __int64 value = *(__int64 *)src->next->value;
     int isSigned = type.BaseType() == 1;
+    __int64 value = *(__int64 *)src->next->value;
     __int64 divisor = our_abs64(value);
 
     if (divisor == 2) {

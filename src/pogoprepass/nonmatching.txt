@@ -1,5 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10217710  open  81% regalloc: with the aligned frame and the unread argument forced, the original keeps the arc list in edx and the block number in ecx with a slot each, and saves the first block number minus 1 for the second sign test
-10217eb0  open  91% regalloc: with frame align on, conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0 and align, copyprop L43#11 off, swap 187, ftail L40#1 off, reg _link$1 edx and reg t626 ecx all instructions but about ten are the original's; it copies left through eax and ecx into both entered and enteredCount, ours stores left and reads leftCount again
-10219290  open  98% schedule: with shrinkwrap off every instruction is there; the second 64-bit compare tests below before above, and the shared tail of the two copies sits in the other arm
-1021a3b0  open  90% regalloc: whole body. Nearest under forcing is a variant of the last loop, `data = node ? node->pogo->dataSets : 0`
+1021a3b0  open  91% regalloc: with frame align pad, swap 146 and swap 193 only the constant 1 differs besides stack slots

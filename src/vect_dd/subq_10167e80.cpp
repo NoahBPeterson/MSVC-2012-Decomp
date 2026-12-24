@@ -109,7 +109,7 @@ static __forceinline __int64 Offset(Term *term)
     return c ? *(__int64 *)&c->field_28 : 0;
 }
 
-// @ 0x10167e80 open 96% layout: second-term validation and diagnostic blocks are cold in the original and several repeated index tests fold here
+// @ 0x10167e80 open 96% regalloc: with the terms, their indexes and the loop record in locals and their registers forced, what is left is a copy of the link (mov eax, ecx) before the first two comparisons with the loop index, and the block order
 bool DataDependence::DD_RuntimeChecksParseSubscript(
     Tuple *owner, Subscript *sub, int *offset, Tuple **operand, char *level)
 {
