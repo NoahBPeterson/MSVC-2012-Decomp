@@ -127,8 +127,8 @@ Tuple *__fastcall sub_101a9de0(tagFUNC *func, Tuple *loop, tagBLOCK *stmt)
     LoopOf(copy)->sibling = LoopOf(loop)->sibling;
     LoopOf(loop)->sibling = copy;
     LoopOf(copy)->outer = LoopOf(loop)->outer;
-    Tuple *inner = Tuple::FindNextOpcode(LoopOf(copy)->body, 0x556);
-    if (inner)
+    // Not a slip here: the original starts from the first instruction every time and would never get past a nested loop.
+    while (Tuple *inner = Tuple::FindNextOpcode(LoopOf(copy)->body, 0x556))
         LoopOf(inner)->outer = copy;
     LoopOf(copy)->level = LoopOf(loop)->level;
     LoopOf(loop)->field_b0 = true;
