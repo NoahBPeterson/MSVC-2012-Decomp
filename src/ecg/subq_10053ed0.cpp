@@ -95,7 +95,7 @@ struct Vftable {
 };
 }
 
-// @ 0x10053ed0 open 92%
+// @ 0x10053ed0 forced 0,15,16,1,2,17,18,19,20,3,4,5,6,7,8,9,13,14,21,22,23,24,10,11,12; counts entry=1000 fill; speed off
 void __fastcall GetLiveAndDeadCallTargetSet(std::VftableVector &tables,
     tagBV *liveIn, tagBV *deadOut, tagSYMBOL *symbol, tagRICHTYPE *type,
     unsigned long offset, unsigned long slot, tagCALLGRAPHNODE *node, unsigned int site,
