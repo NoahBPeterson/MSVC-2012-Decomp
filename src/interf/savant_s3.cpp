@@ -460,6 +460,13 @@ CHECKED_READ(freeList)
 CHECKED_READ(next)
 CHECKED_READ(kind)
 
+static __forceinline unsigned char KindOf(CTuple *t)
+{
+    unsigned char kind = Read_kind(t);
+    __assume(kind < 0x20);
+    return kind;
+}
+
 // The value number of a two-operand tuple, a new one when no earlier tuple computes the same.
 static __forceinline unsigned GetBinaryVal(int opcode, unsigned left, unsigned right)
 {
@@ -521,7 +528,9 @@ static __forceinline void SetSymValue(tagSYM *sym, unsigned value)
 
 static __forceinline unsigned IsSymbolKind(unsigned char kind)
 {
-    return (1u << kind) & 6;
+    unsigned bit = 1u << kind;
+    bit &= 6;
+    return bit;
 }
 
 static __forceinline void ClearDestInfo(CTuple *dst)
@@ -560,7 +569,7 @@ static __forceinline void ClearSymValues()
 }
 
 #pragma optimize("t", on)
-// @ 0x100a42e0 open 83% layout: the profile repeats the call of ItfCSEClearInfo in each branch, and the symbol kind's bit is tested twice with and
+// @ 0x100a42e0 open 84% layout: the profile repeats the call of ItfCSEClearInfo in each branch (ftail and codemotion lines with counts give it); value, the loop counter and sym are in edi in the original
 void __fastcall ItfCSERefineInfo(tagFUNC *func)
 {
     if (tls_0.mergeAliases)
@@ -584,7 +593,7 @@ void __fastcall ItfCSERefineInfo(tagFUNC *func)
             first = (Tuple *)t;
         if (t->flags & 1) {
             CTuple *dst = t->src;
-            if (dst && (!dst->next || Read_kind(Read_next(dst)) == 0xb)) {
+            if (dst && (!Read_next(dst) || KindOf(Read_next(dst)) == 0xb)) {
                 unsigned value = 0;
                 switch (t->opcode) {
                 case 0x52c: case 0x52d: case 0x52e: case 0x52f:
@@ -619,7 +628,7 @@ void __fastcall ItfCSERefineInfo(tagFUNC *func)
                 }
             }
         }
-        if ((t->next && Read_kind(t->next) == 0xe) || ends) {
+        if ((Read_next(t) && KindOf(Read_next(t)) == 0xe) || ends) {
             ItfCSERememberEqIndir(first, (Tuple *)t);
             ClearSymValues();
             first = 0;
