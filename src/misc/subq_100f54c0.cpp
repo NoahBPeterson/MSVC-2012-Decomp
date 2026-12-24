@@ -115,6 +115,13 @@ __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
     return CGnodes.value != 0 && tls_0.field_dd00 == 0;
 }
 
+// The same with a read of its own, which keeps the constant 0x50 of the setters' this out of the stores around it.
+static __forceinline BottomUpInformation *ReloadedInterfOf(tagSYMBOL *symbol)
+{
+    tagCALLGRAPHNODE *node = *(tagCALLGRAPHNODE *volatile *)&symbol->info;
+    return &node->bui;
+}
+
 // Holding the node in a local before the member call keeps `lea ecx, [ecx + 0x50]` where the original has it.
 static __forceinline BottomUpInformation *InterfOf(tagSYMBOL *symbol)
 {
@@ -123,8 +130,8 @@ static __forceinline BottomUpInformation *InterfOf(tagSYMBOL *symbol)
     return &node->bui;
 }
 
-// @ 0x100f54c0 open 95% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
-// @ 0x100f54c0 open 95% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
+// @ 0x100f54c0 open 96% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
+// @ 0x100f54c0 open 96% layout: the summary invalidation and the four tree updates are split between hot and cold blocks
 void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
 {
     if (!InterfOf(a)->get_ipRefDerefParamsBv())
@@ -141,9 +148,9 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         a->info->bui.set_ipRefdGlobs(0);
         a->info->bui.set_ipKilledSafeGlobs(0);
         a->info->bui.set_ipRefdSafeGlobs(0);
-        SbvFree(a->info->bui.get_ipRefDerefParamsBv());
+        SbvFree(ReloadedInterfOf(a)->get_ipRefDerefParamsBv());
         a->info->bui.set_ipRefDerefParamsBv(0);
-        SbvFree(a->info->bui.get_ipKillDerefParamsBv());
+        SbvFree(ReloadedInterfOf(a)->get_ipKillDerefParamsBv());
         a->info->bui.set_ipKillDerefParamsBv(0);
         return;
     }
@@ -160,7 +167,7 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
         tree = SsrTreeAddTreeToTree(tree, symbols, b->info->bui.get_ipKilledGlobs(), POOL_8);
-        a->info->bui.set_ipKilledGlobs(tree);
+        InterfOf(a)->set_ipKilledGlobs(tree);
         SbvFree(symbols);
     }
 
@@ -174,7 +181,7 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
         tree = SsrTreeAddTreeToTree(tree, symbols, b->info->bui.get_ipRefdGlobs(), POOL_8);
-        a->info->bui.set_ipRefdGlobs(tree);
+        InterfOf(a)->set_ipRefdGlobs(tree);
         SbvFree(symbols);
     }
 
@@ -188,7 +195,7 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
         tree = SsrTreeAddTreeToTree(tree, symbols, b->info->bui.get_ipKilledSafeGlobs(), POOL_8);
-        a->info->bui.set_ipKilledSafeGlobs(tree);
+        InterfOf(a)->set_ipKilledSafeGlobs(tree);
         SbvFree(symbols);
     }
 
@@ -202,7 +209,7 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
         tree = SsrTreeAddTreeToTree(tree, symbols, b->info->bui.get_ipRefdSafeGlobs(), POOL_8);
-        a->info->bui.set_ipRefdSafeGlobs(tree);
+        InterfOf(a)->set_ipRefdSafeGlobs(tree);
         SbvFree(symbols);
     }
 
