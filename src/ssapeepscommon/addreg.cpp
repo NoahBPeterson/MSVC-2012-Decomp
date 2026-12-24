@@ -142,21 +142,22 @@ static __forceinline bool HasDef(Tuple *t)
 // How many uses an SSA definition has.
 static __forceinline unsigned UseCount(unsigned id)
 {
-    _ReadWriteBarrier();
-    return tls_0.uses[id].count;
+    SsaDefUses *uses = tls_0.uses;
+    __assume(uses != 0);
+    return uses[id].count;
 }
 
 // A use of an SSA definition: the place that points at the operand, and the instruction. The table is read again for each.
 static __forceinline Tuple **LinkOf(unsigned id, unsigned i)
 {
-    _ReadWriteBarrier();
-    return tls_0.uses[id].list[i].operand;
+    SsaDefUses *use = *(SsaDefUses *volatile *)&tls_0.uses + id;
+    return use->list[i].operand;
 }
 
 static __forceinline Tuple *InstrOf(unsigned id, unsigned i)
 {
-    _ReadWriteBarrier();
-    return tls_0.uses[id].list[i].instruction;
+    SsaDefUses *use = *(SsaDefUses *volatile *)&tls_0.uses + id;
+    return use->list[i].instruction;
 }
 
 static __forceinline unsigned char AlignOf(Tuple *t) { unsigned char a = t->field_3c; _ReadWriteBarrier(); return a; }
