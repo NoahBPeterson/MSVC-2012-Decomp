@@ -41,4 +41,7 @@ bgi/recomputesafety.cpp  ?RecomputeSafety@@YIXPAUtagFUNC@@@Z  101c8b50  conv ??B
 bgi/replaceintrinsicwithcall.cpp  ?ReplaceIntrinsicWithCall@@YIXPAUtagFUNC@@PAVTuple@@@Z  101c8c10  reg _line$1 ecx
 bgi/lists.cpp  ?ReverseList@@YIPAU_tag_NSYMLIST@@PAU1@@Z  101c8d00  frame align pad
 bgi/totalbytesforunsafelocals.cpp  ?TotalBytesForUnsafeLocals@@YIJPAU_tag_NSYMLIST@@@Z  101c8ff0  conv ?InsertGuardAfter@@YIXPAUtagSYMBOL@@H@Z dead=1; frame align pad; reg t245 ecx; prio t248 first; reg t244 eax
+bgi/uncolor.cpp  ?UncolorAllocaOnExit@@YIXPAUtagFUNC@@PAVTuple@@1H@Z  101c90b0  conv ?ColorMemory@@YIXPAUtagFUNC@@PAVTuple@@1H_K1W4MemoryType@@@Z dead=0; shrinkwrap off
+bgi/uncolor.cpp  ?UncolorOnExit@@YIXPAUtagFUNC@@PAU_tag_NSYMLIST@@1_K2H@Z  101c91c0  conv ?UncolorStack@@YIXPAUtagFUNC@@PAU_tag_NSYMLIST@@1_KPAVTuple@@@Z dead=0,2; frame align pad
+bgi/uncolor.cpp  ?UncolorStack@@YIXPAUtagFUNC@@PAU_tag_NSYMLIST@@1_KPAVTuple@@@Z  101c92d0  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; conv ?ColorMemoryLib@@YIXPAUtagFUNC@@PAVTuple@@1H1W4PadType@@@Z dead=0; reg t772 ecx; reg s1209 edx; reg s1213 ecx; reg t897 edx; reg s1215 esi; reg t928 ecx; reg s1221 ecx; reg t950 eax; reg s1217 edx
 bgi/writecheckfailinstruction.cpp  ?WriteCheckFailInstruction@@YIPAVTuple@@PAV1@I0@Z  101c9830  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0

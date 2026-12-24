@@ -25,7 +25,7 @@
 1007ff90  open  79% regalloc: the original reloads t, src and the flag from the frame around calls and builds its switch tree differently
 100814e0  open  layout: the original moves the chain-walking and the PpSsaTupRemove recursion into cold blocks; the build keeps them in the main chain
 10083710  open  92% regalloc: the TLS base loses edi to the node pointer and spills to a sixth stack slot (frame 0x18 against 0x14)
-1008f170  open  other: the opcode dispatch and both matching paths are profile-cold blocks at 0x102cd667 and 0x102cd6ee; the source form of the second path is not recovered.
+1008f170  open  82% layout: the eight register cases share a cold test and the mask test is also cold
 100a3060  open  frame: the original keeps a frame pointer and a stack slot and orders the four operand walks differently; the build folds them and uses different registers
 100dcb00  open  77% regalloc: the switch cases, shared tail and type tests are reconstructed, but the build keeps 0x18 of locals against 0x10 and puts the switch tables in .rdata where the original has them inline in .text
 100dd320  open  90% layout: whole body, for speed; the original has the two operand scans, SbvAlloc's callers and the unkill test at the end, and other registers for the block and list cursors
@@ -48,7 +48,7 @@
 101ae5c0  open  83% regalloc: the build spills more values than the original (frame 0x3c against 0x34) and orders the opcode cases differently
 101b0a50  open  other: the broadcast/width tests and the vector rewrite are not reproduced byte for byte
 101b1cf0  open  other: the profile-split definition walk and the exception rewrite are not reproduced byte for byte
-101b2430  open  other: the opcode-to-blend dispatch, its EquivType checks and the cold blocks at 0x102ccc9d and beyond are not reproduced exactly.
+101b2430  open  88% layout: the original puts the whole selector switch in a cold block
 1021f1b0  open  90% regalloc: operand tests, scale division and effective address construction differ
 1021fbc0  open  other: the opcode-to-FM*-helper dispatch and element loop are not reproduced
 1021fda0  open  other: the opcode-table walk and helper-call sequence are not reproduced

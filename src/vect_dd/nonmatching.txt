@@ -24,8 +24,8 @@
 101688e0  open  97% regalloc: the empty less temp is addressed again (lea ecx,[ebp+0xf]) after the out-of-line == call, and its block sits inline instead of after the ret
 101689c0  open  93% layout: all code inline here vs the profiled original's 93-byte cold fixup piece; prove_layout cannot map the blocks (different orderings) 93%
 10168ae0  open  93% layout: profile moved the exception/rebalance blocks; rotate and _Xlen calls carry other instantiations' folded names
-10191200  open  50%
-101a11d0  open  1%
+10191200  open  94% regalloc: level spills at entry and the tuple cursor takes ebx instead of a stack slot
+101a11d0  open  64% layout: the getter chain and second opcode test do not split into a cold block
 101a8910  open  97% layout: the throw block is cross-jumped into a shared cold stub in the original and the rotation calls carry ICF-aliased names
 101a9030  open  71% other: the duplicated kind mask collapses and the physical register test stays in the main body
 101eb260  open  87% regalloc: _Leftish init is `and [ebp-4],0` (orig `xor edi,edi` kept in a register), esi/edi roles differ and _Insert_at tails are duplicated instead of shared; block order also differs

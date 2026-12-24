@@ -12,7 +12,7 @@
 1018b170  open  layout: the profiled build moves the condition-code rewrite into a cold block at 0x102ceb72 behind a jump table; ours keeps it in line
 1019a1c0  open  layout: the profiled build moves the opcode switch and the propagation path into cold blocks at 0x102cf1ce; ours keeps them inline
 101a38f0  open  other: the opcode decision tree and its profile-cold blocks are not reproduced byte-exactly
-101a85a0  open  frame: the original uses a 0xc frame with three slots; this needs 0x10, and the cold blocks are laid out differently
+101a85a0  open  84% layout: the original puts the whole peephole after the TLS guard in a cold block
 101add10  open  82% regalloc: the original keeps t in [ebp-4] and gives ebx to dst, edi to the register symbol; Init ignores its last argument (conv dead=3)
 102209b0  open  other: the SSA definition-chain walk and the exception-tuple rewrite sequence are not reproduced
 10220d60  open  regalloc: the original keeps three locals and the constant one in ebx, and keeps the two mask tests apart; the build folds them
