@@ -142,7 +142,7 @@ Tuple *OptFoldShifts(Tuple *c, Tuple *cp, Tuple *t, Tuple *parent)
                 _ReadWriteBarrier();        // keeps the two bounds from becoming one unsigned compare
                 if (bits < 64) {
                 int offset = bits / 8;
-                if (bits % 8 == 0 && OptIsDataRef(src) && (size == 1 || bits == 2)) {
+                if (bits % 8 == 0 && OptIsDataRef(src) && (size == 1 || bits == 2)) {    // bits, not size, in the original
                     cv = tv;
                     OptModifyAddr(src, size, offset);
                 }
