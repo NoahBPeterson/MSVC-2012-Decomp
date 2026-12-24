@@ -1,4 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101db230  open  0%
-101dc8b0  open  0%
 101dd260  open  86% regalloc: this kept in memory and a separate _Pairib temp slot in the original; _Umove/_Orphan_all/_Xlen stay calls there

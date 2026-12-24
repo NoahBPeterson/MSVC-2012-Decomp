@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 mdlistw/undname.cpp  ?LiMdWvmUndnameComment@@YIEPAUtagSYMBOL@@E@Z  101f4300  frame align pad
 mdlistw/funcs.cpp  ?WvmMdFuncBegin@@YIXPAUtagFUNC@@@Z  101f4370  conv ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; frame align pad+callee; reg _symbol$1 eax
+mdlistw/funcs.cpp  ?WvmMdFuncEnd@@YIXPAUtagFUNC@@@Z  101f4650  conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; reg _baseType$1 ecx
 mdlistw/types.cpp  ?WvmMdGetType2@@YIPADVTupleType@@J@Z  101f4810  shrinkwrap off
 mdlistw/wvmmdprintcallsig.cpp  ?WvmMdPrintCallsig@@YIXPAUtagCALLSIGNATURE@@@Z  101f4a10  copyprop L7#2 off
 mdlistw/wvmmdprintformal.cpp  ?WvmMdPrintFormal@@YIXPAUtagSYMBOL@@@Z  101f4ce0  conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; frame align pad; reg _base$1 ecx
