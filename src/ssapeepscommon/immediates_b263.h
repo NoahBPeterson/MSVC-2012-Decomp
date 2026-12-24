@@ -23,6 +23,7 @@ public:
     TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
     __forceinline TyBaseType Base() const { return (TyBaseType)(bits >> 12 & 0x1f); }
+    static bool EquivType(const TupleType &, const TupleType &);
 private:
     void Init(TyBaseType, unsigned short, TyFEAlign);
 };
@@ -67,6 +68,7 @@ public:
     static void RemoveSrc(Tuple *, Tuple *);
     static void RemoveDst(Tuple *, Tuple *);
     static void Remove(Tuple *, int);
+    static void SwapSrcs(Tuple *);
     void set_ssa_DefNo(unsigned);
 };
 
