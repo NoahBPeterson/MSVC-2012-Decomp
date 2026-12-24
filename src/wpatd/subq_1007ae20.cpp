@@ -1,5 +1,5 @@
 // wpatd: on-the-fly SSA constant propagation.
-// @ 0x1007ae20 open 88% regalloc: TLS base and the loop index swap registers (esi), one extra spilled TLS pointer, plus a 4-byte frame pad and the profile's block order
+// @ 0x1007ae20 forced 0,1,19,20,21,22,2,3,5,6,7,8,9,10,12,13,14,15,16,17,18,11/4; frame align pad; reg _i$1 ecx; headmerge L9#1 off; reg _op$1#1 esi; reg _op$1#2 edx; corder tv513 < _slot$1
 #include "tuple.h"
 
 struct tagSYM;
@@ -53,30 +53,31 @@ static __forceinline int RegKindMask(Tuple *t)
     return mask;
 }
 
-// Every use reads the thread-local table pointer again.
+// Reads the thread-local table pointer again at each call: the two reads at the top of the loop stay separate.
 static __forceinline SSAUSEVEC *SsaVecs()
 {
-    __assume(tls_114cc != 0);
-    return tls_114cc;
+    return *(SSAUSEVEC *volatile *)&tls_114cc;
 }
 
 void __fastcall WpaSSAConstPropOptOnFly(unsigned int n)
 {
-    unsigned i = 0;
-    if (SsaVecs()[n].count == 0)
-        return;
-    do {
+    for (unsigned i = 0; i < tls_114cc[n].count; ) {
         Tuple **slot = SsaVecs()[n].uses[i].slot;
         Tuple *ins = SsaVecs()[n].uses[i].instr;
         if (!WpaSSAConstPropOptOnFlyIsUseless(ins, *slot)) {
             int clearedDef = 0;
             Tuple *c;
             SsaRemoveAllUses(ins);
-            tagWPACONSTINFO *ci = &g_103f985c[n];
-            if (ci->kind == 1)
-                c = Tuple::MakeIntConst((*slot)->type, ci->v.ival);
-            else
-                c = Tuple::MakeFloatConst((*slot)->type, ci->v.fval);
+            Tuple **at = slot;
+            if (g_103f985c[n].kind == 1) {
+                Tuple *op = *at;
+                __assume(op != 0);
+                c = Tuple::MakeIntConst(op->type, g_103f985c[n].v.ival);
+            } else {
+                Tuple *op = *at;
+                __assume(op != 0);
+                c = Tuple::MakeFloatConst(op->type, g_103f985c[n].v.fval);
+            }
             Tuple::ReplaceSrc(ins, *slot, c);
             if (WpaSSAConstPropConstArgs(ins)) {
                 int kindMask = RegKindMask(ins->dst);
@@ -105,7 +106,7 @@ void __fastcall WpaSSAConstPropOptOnFly(unsigned int n)
             }
             SsaAddAllUses(ins);
         }
-        if (SsaVecs()[n].uses[i].slot == slot)
+        if (tls_114cc[n].uses[i].slot == slot)
             i++;
-    } while (i < SsaVecs()[n].count);
+    }
 }

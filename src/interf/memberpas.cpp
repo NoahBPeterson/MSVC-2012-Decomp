@@ -38,7 +38,7 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_0;
 
-// @ 0x100de090 open 92% layout: with a measured profile, 2 registers and the block order forced only the padding differs: ours aligns the walk that tests tls_0.first and not the one over case 4
+// @ 0x100de090 forced 0,1,2,3,9,10~,29,4,5,6,7,8,19,20,21,22,23,24,25,30,31,13,14,15,16,17,18,28~,11,12,34,32,33~,27,26,37,41,38,39,40~,35,36; counts entry=18892600 fill L2#1=18829900/62700 L5#1=10288200/8541700 L11#1=3519900/8162000 L13#1=1919600/1600300 L14#1=1164400/1800700 L15#1=629000/1171700 L16#1=767600/2908900 L17#1=2504800/404100 L19#1=597200/31800 L24#1=995100/500500 L31#1=1129400/168300 L33#1=3700/1126200 L33#2=130400/995800 L34#1=208600/1207500 L35#1=171400/1036100 L35#2=416600/619500 L38#1=114300/51200 v@1=1:5850300,2:11600000,4:81900,6:1254500,8:43200 vflags@1=2; reg _index$1 esi
 int __fastcall ItfIsMemberOfPas(tagSYM *sym, unsigned index)
 {
     if (index == 1)

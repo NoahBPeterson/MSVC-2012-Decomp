@@ -103,13 +103,14 @@ static __forceinline int PopCvtOfConstant(Tuple *instr, Tuple *s, TupleType &typ
     return 1;
 }
 
-// @ 0x1004beb0 open 97% layout: everything but one branch agrees with `conv Init dead=3; frame align pad; reg first ecx; reg second eax; reg t546 ecx; reg t547 ecx` and layout 0,1,2,3,8,13,14,19,29,30,36,4,16,17,18,35,9,10,11,12,5,6,7,20,21,22,23,28,15,31,32,33,24,26,27,25/34: when the operand is no conversion (opcode not 0x514) the original goes through the reload of src that the other failures share, ours jumps past it (eax still holds src there). Forcing src, a barrier, __assume and other shapes of the loop do not change it
+// @ 0x1004beb0 forced 0,1,2,3,8,13,14,19,29,30,36,4,16,17,18,35,9,10,11,12,5,6,7,20,21,22,23,28,15,31,32,33,24,26,27,25/34; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; reg _first$1 ecx; reg _second$1 eax; reg t549 ecx; reg t550 ecx
 Tuple *__fastcall OptTryBinPopCvt(Tuple *instr, Tuple *src, TupleType type, Tuple *parent)
 {
     for (Tuple *s = instr->src; s; s = s->next) {
         if (s == src)
             continue;
-        if (s->kind == 7
+        int kind = s->kind;
+        if (kind == 7
             || (s->opcode == 0x514 && !type.IsLessPreciseThan(s->src->type)
                 && SameSign(type, s->src->type))) {
             if (s->kind == 7) {

@@ -110,7 +110,7 @@ void LoMakeFormalRegisterParamsExplicit(tagFUNC *func)
 }
 
 // The value is put together from pieces of `size` bytes, each of them aligned.
-// @ 0x102510e0 open 86% regalloc: with conv Init dead=3, frame align on, spill _op$1, prio s347 first, order 0 14<6 and reg s692 ecx one thing is left: the original loads `offset` into ecx once before the test of the leaf's kind, ours loads it again at each use
+// @ 0x102510e0 open 86% regalloc: with conv Init dead=3, frame align on, spill _op$1, prio s347 first, order 0 14<6 and reg s692 ecx one thing is left: the original loads `offset` into ecx once before the test of the leaf's kind, ours loads it again at each use. With MakePiece's offset a `short` that load is there (plus a movsx); a copy of it (local, struct, union, const reference, barrier, copyprop off) joins offset's register range again
 Tuple *LoDoAlignedLoad(Tuple *t, Tuple *src, unsigned size)
 {
     TupleType type = src->type;

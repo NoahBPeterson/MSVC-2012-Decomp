@@ -1,5 +1,8 @@
-// Warning passes (warn.obj): the search for uses of a symbol after an instruction, and the recursive use search (still a stub).
+// Warning passes (warn.obj): the search for uses of a symbol after an instruction, and the recursive use search.
 // The declarations are written out here, as far as these functions use them.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+#include "accessors.h"
 enum tagMEMPOOL { };
 
 struct tagBV {
@@ -7,14 +10,34 @@ struct tagBV {
     unsigned char pool;                                 // 0x04
 };
 
+#pragma pack(push, 1)
+struct tagSYMBOL {
+    char pad_0[0x3b];
+    unsigned storageClass : 5;                          // 0x3b
+    unsigned char field_3f_0 : 5;                       // 0x3f
+    unsigned char field_3f_5 : 1;
+
+    int IsRecorded()
+    {
+        int recorded = field_3f_5;
+        __assume(recorded < 2);
+        return recorded;
+    }
+};
+#pragma pack(pop)
+
 struct tagSYM {
-    char pad_0[0x0c];
+    char pad_0[4];
+    tagSYMBOL *symbol;                                  // 0x04
+    char pad_8[4];
     tagSYM *base;                                       // 0x0c: the symbol this one is a part of
     char pad_10[8];
     int field_18;                                       // 0x18
     char pad_1c[8];
     int size;                                           // 0x24
     int offset;                                         // 0x28
+    char pad_2c[0x0c];
+    unsigned long index;                                // 0x38: among the symbols checked for missing assignments
 };
 
 class Tuple;
@@ -24,13 +47,15 @@ struct tagBLOCKLIST {
     tagBLOCKLIST *next;                                 // 0x00
     char pad_4[8];
     struct tagBLOCK *block;                             // 0x0c
+    unsigned flags;                                     // 0x10
 };
 
 struct tagBLOCK {
     tagBLOCK *next;                                     // 0x00
     char pad_4[8];
     tagBLOCKLIST *succs;                                // 0x0c
-    char pad_10[0x0c];
+    char pad_10[8];
+    unsigned flags;                                     // 0x18
     Tuple *first;                                       // 0x1c
     Tuple *last;                                        // 0x20
     char pad_24[0xb8 - 0x24];
@@ -44,10 +69,24 @@ public:
     int opcode;                                         // 0x08
     unsigned char kind;                                 // 0x0c
     unsigned char flags;                                // 0x0d
-    char pad_e[0x24 - 0x0e];
-    tagSYM *sym;                                        // 0x24
-    char pad_28[0x34 - 0x28];
+    char pad_e[0x18 - 0x0e];
+    Tuple *prev;                                        // 0x18
+    char pad_1c[4];
+    unsigned short line;                                // 0x20
+    char pad_22[2];
+    union {
+        tagSYM *sym;                                    // 0x24
+        struct {
+            unsigned char uses;                         // 0x24: what an instruction reads
+            unsigned char sets;                         // 0x25: and what it writes
+        };
+    };
+    int callee;                                         // 0x28
+    char pad_2c[4];
+    Tuple *src;                                         // 0x30
     Tuple *dst;                                         // 0x34
+    char pad_38[4];
+    struct CALLTARGETS *targets;                        // 0x3c
 
     static tagBLOCK *FindBlock(Tuple *t);
     static Tuple *FindSrcSym(Tuple *t, tagSYM *sym);
@@ -127,25 +166,182 @@ static __forceinline int FindMultipleUse(Tuple *t, tagSYM *sym, tagTUPLELIST **l
         }
         bool fromReached = SbvTestBit(reached, number) != 0;
         for (tagBLOCKLIST *succ = block->succs; succ; succ = succ->next)
-            SbvSetBit(fromReached ? reached : killed, succ->block->number);
+            if (!fromReached)
+                SbvSetBit(killed, succ->block->number);
+            else
+                SbvSetBit(reached, succ->block->number);
         block = block->next;
     } while (block);
     return found;
 }
 
-// @ 0x101ec340 open 98% regalloc: with `frame align pad; reg t396 eax` only the final clear of *list differs (an immediate 0 here, the zero eax in the original)
+// @ 0x101ec340 forced reg t386 eax; frame align pad; order 0 5 < 1 < 4
 int WarnFindMultipleUse(Tuple *t, tagSYM *sym, tagTUPLELIST **list)
 {
     int found = FindMultipleUse(t, sym, list);
+    _ReadWriteBarrier();
     if (!found)
         *list = 0;
     return found;
 }
 
-struct tagFUNC;
+struct CALLTARGET {
+    char pad_0[0x14];
+    tagSYMBOL *symbol;                                  // 0x14
+};
+struct CALLTARGETS {
+    CALLTARGET *first;                                  // 0x00
+};
 
-// @ 0x101ebf70 open other: recursive use search with nesting depth, not byte-exact
-int RecursivelyFindUseWithoutDef(tagFUNC *f, tagBLOCK *b, unsigned long x)
+struct tagFUNC {
+    char pad_0[0x48];
+    int firstLine;                                      // 0x48
+};
+
+extern __declspec(thread) unsigned long tls_dcb0;       // the line for messages
+extern __declspec(thread) unsigned tls_dcbc;            // the line of the current instruction
+extern __declspec(thread) int tls_dce0;                 // whether uninitialised uses are recorded for /RTCu
+extern __declspec(thread) tagSYM **tls_11558;           // the symbols by index
+
+int ApparentlyLegalUseBeforeDef(Tuple *t, Tuple *use);
+void RtcUninitAddSym(tagSYM *sym);
+tagSYM *SSGetBESym(tagSYMBOL *symbol);
+unsigned short *und_namew(tagSYMBOL *symbol, int);
+void __cdecl warning(unsigned level, int number, ...);
+
+CHECKED_READ(line)
+CHECKED_READ(uses)
+CHECKED_READ(sets)
+CHECKED_READ(size)
+CHECKED_READ(offset)
+CHECKED_READ(prev)
+
+static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
 {
-    return 0;
+    return a->base == b->base
+        && (a == b || a->offset < b->size + b->offset && b->offset < a->size + a->offset);
+}
+
+// The symbol an index stands for, read again at each use.
+static __forceinline tagSYM *AutoSym(unsigned long index)
+{
+    tagSYM **syms = tls_11558;
+    __assume(syms != 0);
+    return syms[index];
+}
+
+// What an instruction writes, read again at each use.
+static __forceinline unsigned char SetsOf(Tuple *t)
+{
+    unsigned char sets = t->sets;
+    _ReadWriteBarrier();
+    return sets;
+}
+
+CHECKED_READ(sym)
+
+static __forceinline bool SharesBytes(tagSYM *sym, unsigned long index)
+{
+    return sym->offset < AutoSym(index)->size + AutoSym(index)->offset
+        && AutoSym(index)->offset < sym->size + sym->offset;
+}
+
+enum { OP_CATCH_BEGIN = 0x5a3, OP_CATCH_END = 0x5a4, OP_CATCH_CALL = 0x5ae };
+
+// Whether some path from the start of this block uses the symbol before anything assigns it.
+// @ 0x101ebf70 open 88% regalloc: needs frame align on, the thread block in ecx and the tuple kind in ah; with reg t993 ecx, t999 ecx, t1023 edx, spill s1166, recalc s1159 off only the overlap test still differs
+int RecursivelyFindUseWithoutDef(tagFUNC *func, tagBLOCK *block, unsigned long index)
+{
+    int level = 0;
+    block->flags |= 2;
+    for (Tuple *t = block->first->next; t != block->last; t = t->next) {
+        if (t->opcode == OP_CATCH_BEGIN)
+            level++;
+        else if (t->opcode == OP_CATCH_END)
+            level--;
+        else if (t->opcode == OP_CATCH_CALL) {
+            if (t->callee)
+                level++;
+            else
+                level--;
+        }
+        if (level > 0)
+            continue;
+        if (!(t->flags & TUPLE_IS_INSTR) || !(Read_uses(t) || Read_sets(t)))
+            continue;
+        tls_dcbc = Read_line(t);
+        if (Read_line(t))
+            tls_dcb0 = Read_line(t) + func->firstLine;
+        unsigned char access = Read_uses(t);
+        if (!access)
+            access = Read_sets(t);
+        if (access && (access & 2)) {
+            for (Tuple *src = t->src; src; src = src->next) {
+                unsigned char kind = src->kind;
+                if (kind != 2 && kind != 3)
+                    continue;
+                if (!(SetsOf(t) & 2) && src->sym->index) {
+                    if (src->sym->index != index)
+                        continue;
+                    unsigned long base = tls_11558[index]->base->index;
+                    if (!ApparentlyLegalUseBeforeDef(t, src)) {
+                        if (tls_dce0) {
+                            RtcUninitAddSym(tls_11558[index]);
+                            if (tls_11558[base]->base->symbol->field_3f_5)
+                                return 1;
+                        }
+                        warning(4, 0x2bd, und_namew(tls_11558[base]->symbol, 1));
+                        tagSYMBOL *symbol = tls_11558[base]->symbol;
+                        if (symbol->storageClass == 3 || symbol->storageClass == 4 || symbol->storageClass == 0xc)
+                            warning(4, 0x2bf, und_namew(symbol, 1));
+                    }
+                    return 1;
+                }
+                if (kind == 3) {
+                    tagSYM *sym = src->sym;
+                    if (!sym->index)
+                        continue;
+                    if (tls_dce0 && sym->base->symbol->IsRecorded())
+                        return 1;
+                    if (sym->base == AutoSym(index)->base && (sym == AutoSym(index) || SharesBytes(Read_sym(src), index))
+                        && t->opcode != 0x52b)
+                        return 0;
+                }
+            }
+        }
+        unsigned char sets = Read_sets(t);
+        if (sets) {
+            tagSYM *sym = tls_11558[index];
+            if (sets & 8)
+                return 0;
+            if (sets & 4) {
+                if (Overlaps(SSGetBESym(t->targets->first->symbol), sym))
+                    return 0;
+            } else if (sets & 1) {
+                for (Tuple *dst = t->dst; dst; dst = dst->next)
+                    if (dst->kind == 2 && dst->sym->index && Overlaps(dst->sym, sym))
+                        return 0;
+            }
+        }
+    }
+    for (;;) {
+        tagBLOCK *best = 0;
+        int lowest = 100000;
+        for (tagBLOCKLIST *succ = block->succs; succ; succ = succ->next) {
+            tagBLOCK *to = succ->block;
+            int number = to->number;
+            if (number == -1)
+                continue;
+            if (block->last && Read_prev(block->last) && Read_prev(block->last)->opcode == 0x54e)
+                continue;
+            if (!(to->flags & 2) && (succ->flags & 1) && number < lowest) {
+                lowest = number;
+                best = to;
+            }
+        }
+        if (!best)
+            return 0;
+        if (RecursivelyFindUseWithoutDef(func, best, index) == 1)
+            return 1;
+    }
 }

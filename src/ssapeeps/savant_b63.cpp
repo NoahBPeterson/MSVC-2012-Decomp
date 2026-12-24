@@ -59,8 +59,13 @@ static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t
 static __forceinline unsigned SizeOf(Tuple *t) { __assume(t != 0); return (unsigned short)t->type.bits & 0xfff; }
 // An integer constant holds its value where other operands have the register and the symbol.
 static __forceinline __int64 ValueOf(Tuple *t) { return reinterpret_cast<const __int64 &>(t->field_28); }
-static __forceinline SsaDefUses *AllUses() { SsaDefUses *all = tls_114cc; __assume(all != 0); return all; }
-static __forceinline SsaDefUses &UsesOf(Tuple *def) { return AllUses()[(unsigned)def->field_14 >> 2]; }
+// The table of uses. The original loads it again at every place that asks for it: volatile keeps the loads apart.
+static __forceinline SsaDefUses *AllUses() { return *const_cast<SsaDefUses *volatile *>(&tls_114cc); }
+static __forceinline unsigned UseCount(unsigned n) { SsaDefUses *all = AllUses(); return all[n].count; }
+static __forceinline SsaUse *UseList(unsigned n) { return AllUses()[n].list; }
+static __forceinline unsigned UseCountIn(SsaDefUses *all, unsigned n) { return all[n].count; }
+static __forceinline SsaUse *UseListIn(SsaDefUses *all, unsigned n) { return all[n].list; }
+static __forceinline unsigned DefNumber(Tuple *def) { return (unsigned)def->field_14 >> 2; }
 
 static __forceinline int IsRegOrSym(Tuple *t)
 {
@@ -71,7 +76,7 @@ static __forceinline int IsRegOrSym(Tuple *t)
 }
 static __forceinline int IsIndirect(Tuple *t)
 {
-    int mask = (1 << t->kind) & 0x60;
+    int mask = (1 << KindOf(t)) & 0x60;
     if (!mask)
         return 0;
     return mask;
@@ -89,13 +94,15 @@ static __forceinline bool IsReservedReg(Tuple *t)
     return t->kind == 1 && t->reg && t->reg->kind == 1 && (RegAttrib[t->reg->number] & 4);
 }
 
+static __forceinline unsigned LoadSize(Tuple *t) { return *reinterpret_cast<const volatile unsigned short *>(&t->type) & 0xfff; }
+
 // `width` ones, `shift` bits up.
 static __forceinline unsigned __int64 BitRange(unsigned width, unsigned shift)
 {
     return ~0ui64 >> (64 - width) << shift;
 }
 
-// @ 0x10077a30 open 91% regalloc: the same instructions with the padding forced but for the use table, which the original loads again from the thread block at every use, the source size loaded twice, and the shared last call; fit found no register set
+// @ 0x10077a30 open 93% regalloc: with frame align pad, prio _number$1 last and one or two temporaries placed, what differs is the operand order in two addresses of the use table and a second `xor eax, eax` before 1 << kind in the two cold blocks; swap does not reach those addresses
 int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
 {
     if (!IsIntegral(t->type))
@@ -108,11 +115,12 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
 
     Tuple *src = t->src;
     Tuple *dst = t->dst;
+    unsigned up = LoadSize(src) * 8;
     int added = ((int)SizeOf(dst) - (int)SizeOf(src)) * 8;
-    unsigned __int64 other = ~BitRange(added, (*reinterpret_cast<const unsigned short *>(&src->type) & 0xfff) * 8);
+    unsigned __int64 other = ~BitRange(added, up);
     unsigned number = (unsigned)dst->field_14 >> 2;
-    for (unsigned i = 0; i < AllUses()[number].count; ++i) {
-        Tuple *use = AllUses()[number].list[i].use;
+    for (unsigned i = 0; i < UseCount(number); ++i) {
+        Tuple *use = UseList(number)[i].use;
 
         if (use->opcode == 0x114) {
             Tuple *s = use->src;
@@ -130,9 +138,10 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
                 continue;
             if (!d->prev)
                 continue;
-            if (UsesOf(d).count != 1)
+            SsaDefUses *all = AllUses();
+            if (UseCountIn(all, DefNumber(d)) != 1)
                 continue;
-            Tuple *second = UsesOf(d).list[0].use;
+            Tuple *second = UseListIn(all, DefNumber(d))[0].use;
             if (second->opcode != 0x28a)
                 continue;
             if (KindOf(NextOf(second->src)) != 7)
@@ -143,7 +152,7 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
             pos = BitPos(NextOf(second->src));
             if (pos != bits)
                 continue;
-            if (UsesOf(second->dst->next).count != 0)
+            if (UseCount(DefNumber(second->dst->next)) != 0)
                 continue;
             if (BitRange(pos, SizeOf(second) * 8 - pos) & other)
                 continue;
@@ -167,22 +176,24 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
                 continue;
             if (!d->prev)
                 continue;
-            if (UsesOf(d).count != 1)
+            if (UseCount(DefNumber(d)) != 1)
                 continue;
             if (KindOf(NextOf(use->src)) != 7)
                 continue;
+            unsigned number2 = DefNumber(d);
             __int64 value = ValueOf(NextOf(use->src));
             unsigned pos = (unsigned)value;
-            Tuple *second = UsesOf(d).list[0].use;
+            Tuple *second = UseList(number2)[0].use;
             if (second->opcode != 0x28a)
                 continue;
             if (KindOf(NextOf(second->src)) != 7)
                 continue;
             if (BitPos(NextOf(second->src)) != pos)
                 continue;
-            if (UsesOf(d->next).count != 0)
+            SsaDefUses *all = AllUses();
+            if (UseCountIn(all, DefNumber(d->next)) != 0)
                 continue;
-            if (UsesOf(second->dst->next).count != 0)
+            if (UseCountIn(all, DefNumber(second->dst->next)) != 0)
                 continue;
             if (BitRange(pos, SizeOf(second) * 8 - pos) & other)
                 continue;
@@ -204,205 +215,7 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
     return changed;
 }
 
-extern __declspec(thread) unsigned char tls_113f4[];
-extern __declspec(thread) int tls_115ac;
-
 tagSYM *__fastcall RegGetSubReg(tagSYM *set, int bit, int n);
-void __fastcall PpSsaTupRemove(Tuple *t);
-Tuple *__fastcall PpSsaDefInRange(Tuple *a, Tuple *b, Tuple *c);
-
-// Turn a mov/add or lea of a value whose 32-bit offset is known into a lea.
-// @ 0x100e7380 open 79% regalloc: reconstructed from the control flow; locals, spills and the cold split differ
-int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
-{
-    if (tls_1073c == 1)
-        return 0;
-    if (t->opcode == 0x29e) {
-        unsigned char k = t->src->next->kind;
-        if (k != 7)
-            return 0;
-    }
-
-    Tuple *def = Tuple::FindDstRegInterf(t, (tagSYM *)(tls_113f4 + 0x89e4));
-    if (tls_114cc[((unsigned)def->field_14 >> 2)].count != 0)
-        return 0;
-
-    Tuple *dst = t->dst;
-    if (dst->kind != 1 || !dst->reg || dst->reg->kind != 1)
-        return 0;
-    Tuple *src = t->src;
-    if (src->kind != 1 || !src->reg || src->reg->kind != 1)
-        return 0;
-    if (dst->reg->field_c != src->reg->field_c)
-        return 0;
-
-    if (src->next) {
-        unsigned char k = src->next->kind;
-        if (k != 7) {
-            if (k != 1)
-                return 0;
-            if (!src->next->reg || src->next->reg->kind != 1)
-                return 0;
-        }
-    }
-
-    unsigned char kind = src->kind;
-    if (((1 << kind) & 6) == 0 && ((1 << kind) & 0x60) == 0)
-        return 0;
-    if (kind == 1) {
-        tagSYM *reg = src->reg;
-        if (reg && reg->kind == 1 && (RegAttrib[reg->number] & 4))
-            return 0;
-    }
-    if (!src->prev)
-        return 0;
-
-    Tuple *p = src->prev;
-    if ((p->field_14 & 3) != 2)
-        p = 0;
-    else
-        p = p->prev;
-    if (!p || p->opcode != 0x13b)
-        return 0;
-
-    if (p->dst->next)
-        return 0;
-    Tuple *ps = p->src;
-    if (ps->kind != 1 || !ps->reg || ps->reg->kind != 1)
-        return 0;
-    if (ps->reg->field_28 - ps->reg->field_c->field_28)
-        return 0;
-    if (p->field_2c != t->field_2c)
-        return 0;
-    if (tls_114cc[((unsigned)p->dst->field_14 >> 2)].count > 1)
-        return 0;
-
-    if (tls_115ac != 0 && src->next != 0 && src->next->kind == 1) {
-        tagSYM *ar = src->next->reg;
-        if (ar && ar->kind == 1) {
-            unsigned a = ps->reg->number;
-            unsigned b = ar->number;
-            if (a != b && (a == 0x1e || a == 6 || a == 0x16 || a == 0xe)) {
-                if (b == 0x16 || b == 0x1e || b == 6 || b == 0xe)
-                    return 0;
-            }
-        }
-    }
-
-    if (p != t->prev) {
-        if (PpSsaDefInRange(p->next, t->prev, (Tuple *)1)) {
-            if (t->src->next) {
-                Tuple *nd = t->src->next;
-                if (nd->kind != 1 || !nd->reg || nd->reg->kind != 1)
-                    return 0;
-                if (PpSsaDefInRange(p->next, t->prev, nd))
-                    return 0;
-            }
-            Tuple::MoveAfter(p, t);
-        }
-    }
-
-    int off;
-    int hi;
-    int check = 1;
-    switch (t->opcode) {
-    case 3: {
-        Tuple *n = t->src->next;
-        if (n->kind == 7) {
-            off = n->field_28;
-            hi = n->field_2c;
-        } else {
-            off = 0;
-            hi = 0;
-        }
-        break;
-    }
-    case 0x75:
-        off = -1;
-        hi = -1;
-        check = 0;
-        break;
-    case 0xf7:
-        off = 1;
-        hi = 0;
-        check = 0;
-        break;
-    case 0x29e: {
-        Tuple *n = t->src->next;
-        off = n->field_28;
-        hi = n->field_2c;
-        off = -off;
-        hi = -(hi + (off != 0));
-        break;
-    }
-    default:
-        off = 0;
-        hi = 0;
-        break;
-    }
-
-    if (check) {
-        if (hi < -1 || (hi == -1 && (unsigned)off < 0x80000000))
-            return 0;
-        if (hi > 0 || (hi == 0 && (unsigned)off > 0x7fffffff))
-            return 0;
-    }
-
-    SsaRemoveAllUses(t);
-    unsigned typeBits = t->type.bits;
-    if ((typeBits & 0xfff) < 4) {
-        unsigned base = (typeBits >> 12) & 0x1f;
-        typeBits = (base << 12) | 4;
-    }
-    unsigned newSize = typeBits & 0xfff;
-
-    Tuple *pf = p->src;
-    if (newSize != ((unsigned short)pf->type.bits & 0xfff)) {
-        pf->type.bits = typeBits;
-        pf = p->src;
-        pf->reg = RegGetSubReg((tagSYM *)(tls_113f4 + pf->reg->field_c->number * 0x64), newSize << 3, 0);
-    }
-
-    TupleType ty;
-    ty.bits = typeBits;
-    Tuple *ea;
-    Tuple *ns = t->src->next;
-    if (ns && (unsigned char)ns->kind != 7) {
-        if (newSize != ((unsigned short)ns->type.bits & 0xfff)) {
-            ns->type.bits = typeBits;
-            ns->reg = RegGetSubReg((tagSYM *)(tls_113f4 + ns->reg->field_c->number * 0x64), newSize << 3, 0);
-        }
-        ea = Tuple::MakeEa(0x4ff, ty, 0, off, t->src->next, p->src);
-        ea->src->field_14 &= ~3;
-        ea->src->set_ssa_DefNo(0);
-        ea->src->prev = t->src->next->prev;
-        ea->dst->field_14 &= ~3;
-        ea->dst->set_ssa_DefNo(0);
-        ea->dst->prev = p->src->prev;
-    } else {
-        ea = Tuple::MakeEa(0x4fe, ty, 0, off, p->src, 0);
-        ea->src->field_14 &= ~3;
-        ea->src->set_ssa_DefNo(0);
-        ea->src->prev = p->src->prev;
-    }
-
-    if (t->src->next)
-        Tuple::RemoveSrc(t, t->src->next);
-    Tuple::ReplaceSrc(t, t->src, ea);
-
-    Tuple *d = t->dst;
-    if (newSize != ((unsigned short)d->type.bits & 0xfff)) {
-        d->type.bits = typeBits;
-        d->reg = RegGetSubReg((tagSYM *)(tls_113f4 + d->reg->field_c->number * 0x64), newSize << 3, 0);
-    }
-    t->type.bits = typeBits;
-    Tuple::RemoveDst(t, def);
-    t->opcode = MapOpcode(0x114);
-    SsaAddAllUses(t);
-    PpSsaTupRemove(p);
-    *out = t->next->prev;
-    return 1;
-}
 
 struct tagFUNC {
     char pad_0[0x398];

@@ -300,7 +300,7 @@ static __forceinline tagBV *KillSet(unsigned index)
     return KillSets(&tls_0)[index];
 }
 
-// @ 0x1014c640 open 91% regalloc: calls, branches and memory accesses agree; with the lines of docs/forced/1014c640.txt (padded frame, a guessed profile, registers) about a dozen instructions still differ besides the block order, in registers and one or two spills: the inlined SbvOr's insertion works through `eax` instead of `esi`, and the outer scan's word is tested in edi, not in eax
+// @ 0x1014c640 open 91% regalloc: closer than the figure says: with OrInline spelled as SbvOr in bitvect/bulk.cpp (`base` and `current` in locals, `do ... while (p)`) and `end` set before `item` in AllocateNode, and the lines of docs/forced/1014c640.txt, only 9 instructions differ besides stack slots and block order; without the lines that spelling is 90%, so the source here is the older one. Left there: around the inlined SbvOr the original loads `set` into esi, with `p` put aside in memory, where that build has eax; and it keeps the inner scan's node in esi when a kill set is missing
 #pragma optimize("t", on)
 void __fastcall GdfUpdateDeadKillForAliasedSyms()
 {

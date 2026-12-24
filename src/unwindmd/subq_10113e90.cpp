@@ -1,4 +1,4 @@
-// @ 0x10113e90 open 83% regalloc: node/size/ops take different stack slots (node [ebp+0xc] vs [ebp-8], size a dword spill vs a byte in the arg slot), the TLS bit-test choreography differs, and the block order is profile-driven
+// @ 0x10113e90 forced 0,9,10,11,15,20,21,22,24,25,27,28,29,16,17,1,5,6,14,8,7,26,30,31,32,35,2,3,4/36,33,34,18,19,12,13,23; counts entry=1000 fill; speed off; reg _reg$1 eax; reg s30 ecx
 #include "tuple.h"
 
 struct tagSEGDSCR;
@@ -35,10 +35,31 @@ struct RegisterEntry {
     char field_30[0x34];
 };
 extern __declspec(thread) RegisterEntry *tls_113f4;
-extern char g_10042110[];
+extern const unsigned short g_10042110[];
 int __fastcall UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *wrap, int a, int b);
 void __fastcall UWEmitEarlyUnwind(tagFUNC *func, tagWRAPRGN *wrap, int arg);
-void __fastcall assert(const char *file, int line);
+__declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
+
+static __forceinline unsigned char SizeOf(Tuple *t)
+{
+    unsigned char size = (unsigned char)t->field_24;
+    __assume(t != 0);
+    return size;
+}
+
+// The bit a register has in tagFUNC::savedRegs.
+static __forceinline unsigned SavedRegIndex(unsigned number)
+{
+    return tls_113f4[number].field_2c + (number > 16 ? 16 : 0);
+}
+
+static __forceinline bool IsSavedReg(tagFUNC *func, Tuple *t)
+{
+    if (t->kind != 1)
+        return false;
+    tagSYM *reg = t->reg;
+    return reg && reg->kind == 1 && (func->savedRegs & (1 << SavedRegIndex(reg->field_20)));
+}
 
 // Builds a region's unwind codes from the tuples between the branch and the
 // end of the prologue.
@@ -47,53 +68,34 @@ int __fastcall UWBuildUnwindCodes(tagFUNC *func, tagWRAPRGN *wrap, tagSEGDSCR *s
     int result = 0;
     int early = 0;
     int last = 0;
-    Tuple *node = t->next;
     unsigned offset = 0;
-    while (node) {
+    Tuple *node;
+    for (node = t->next; node; node = node->next) {
         unsigned opcode = node->opcode;
         if (opcode == 0x595)
             break;
         if (opcode == 0x59f) {
             if (wrap->slots)
                 assert(g_10042110, 0x461);
-            else
-                result = 1;
+            result = 1;
             break;
         }
         if ((node->flags & TUPLE_IS_INSTR) && opcode != 0 && opcode < 0x4f5) {
-            unsigned char size = (unsigned char)node->field_24;
-            offset += size;
-            if (opcode == 0x7e || opcode == 0x141) {
-                Tuple *src = node->src;
-                tagSYM *reg = src->reg;
-                if (src->kind == 1 && reg && reg->kind == 1) {
-                    unsigned number = reg->field_20;
-                    unsigned index = number > 16 ? 16 : 0;
-                    index += tls_113f4[number].field_2c;
-                    if (func->savedRegs & (1 << index)) {
-                        UWEmitEarlyUnwind(func, wrap, offset - size);
-                        early = 1;
-                    }
-                }
+            offset += SizeOf(node);
+            if ((opcode == 0x7e || opcode == 0x141) && IsSavedReg(func, node->src)) {
+                UWEmitEarlyUnwind(func, wrap, offset - SizeOf(node));
+                early = 1;
             } else {
-                UWInsertUnwindOpcode(func, node, wrap, offset, 0);
-                if (early) {
-                    UWEmitEarlyUnwind(func, wrap, offset - size);
-                    early = 1;
-                }
+                int inserted = UWInsertUnwindOpcode(func, node, wrap, offset, 0);
+                if (!early)
+                    last = offset;
+                else if (inserted)
+                    assert(g_10042110, 0x48a);
             }
-            last = offset;
         }
-        node = node->next;
     }
-    early = 0;
-    int i = 0;
-    if (wrap->count > 0) {
-        do {
-            UWInsertUnwindOpcode(func, wrap->ops[i], wrap, offset, 1);
-            i++;
-        } while (i < wrap->count);
-    }
+    for (int i = 0; i < wrap->count; i++)
+        UWInsertUnwindOpcode(func, wrap->ops[i], wrap, offset, 1);
     wrap->count = 0;
     if (node && wrap->slots)
         wrap->field_2d = (unsigned char)last;

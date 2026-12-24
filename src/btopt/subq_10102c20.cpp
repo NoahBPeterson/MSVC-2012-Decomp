@@ -72,7 +72,7 @@ static __forceinline void SbvSetBitInline(tagBV *bv, unsigned long bit)
     node->bits |= mask;
 }
 
-// @ 0x10102c20 open 98% regalloc: 9 lines differ with corder _targets<_found, _base<_found, _farthest<_found, _size<_branches, shrinkwrap off and the original block order forced: at the end of the main loop the original reloads visited before it tests b, ours only on the way back to the top; other loop forms, __assume on visited and the speed settings do not move it
+// @ 0x10102c20 open 98% regalloc: with corder _targets<_found, _base<_found, _farthest<_found, _size<_branches, shrinkwrap off, speed off and counts entry=1000 fill the size is the original's (599 bytes) and two places differ: at the end of the main loop the original reloads visited before it tests b, ours on the way back to the top; and when block->next is 0 the original goes straight to result = 0, ours through the test of found. Tried: every cse, copyprop and block move switched off, a copy of visited, while/do/for forms, a barrier, prio and spill of visited, branch counts
 int btopt::BtIdentifyGroup(tagBLOCK *block)
 {
     field_18 = block;

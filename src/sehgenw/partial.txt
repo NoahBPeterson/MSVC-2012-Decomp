@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-100c5790  -  9% partial: handler init block and funclet entry label/marker only; the

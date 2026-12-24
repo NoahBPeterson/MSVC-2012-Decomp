@@ -14,7 +14,9 @@ struct LineState {
 };
 extern __declspec(thread) LineState tls_0;
 
-// @ 0x101f8f30 open 94% regalloc: the original keeps 0 in edi over the second loop (set again after def used edi) and in eax for the test of def->line; here c2 makes no value of the constant at all and compares with an immediate, so reg/recalc/unspill have nothing to act on. Tried: a zero variable in and outside the loop, shared with Remove's second argument, all copy propagation off, speed, counts, ltcg, Remove's argument dropped (that one is right: conv dead=1)
+// The type is read before the operand: a value parameter, and an assertion.
+static __forceinline void SetType(Tuple *t, TupleType type) { __assume(t != 0); t->type = type; }
+// @ 0x101f8f30 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,40,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,41; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg s576 ecx
 void WvmUndoCanonAssigns(tagFUNC *func)
 {
     for (Tuple *t = func->graph->lastBlock->last; t; t = t->prev) {
@@ -51,11 +53,12 @@ void WvmUndoCanonAssigns(tagFUNC *func)
         if (dst->kind != KIND_SYM)
             continue;
         Tuple *src = t->src;
-        if (IsSymOrReg(src) && DefOf(src->sym)) {
+        // The first read is plain: an asserted one would leave no zero in a register for the comparison.
+        if (IsSymOrReg(src) && src->sym->field_18) {
             Tuple *def = DefOf(src->sym);
             if (def->next == t && def->kind != 0x12 && def->dst->sym == src->sym) {
                 Tuple::ReplaceDstMemOpt(def, def->dst, dst);
-                def->dst->type = def->type;
+                SetType(def->dst, def->type);
                 if (def->line == 0)
                     def->line = t->line;
                 Tuple::Remove(t);

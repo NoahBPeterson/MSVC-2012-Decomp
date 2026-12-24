@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10058150  -  20% partial: entry tests, the gen/kill bit update and the alias-set updates only

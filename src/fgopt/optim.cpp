@@ -212,7 +212,7 @@ static __forceinline int DefaultTarget(Tuple *t)
     return v;
 }
 
-// @ 0x100b4140 open 98% regalloc: with speed off, shrinkwrap off and counts entry=1000 bi@1.0=0:0:0 bi@41.0=0:0:0 fill one difference is left: the original sets ebx to 0 and pushes it before the test of HasBranchLabel's result, here each of the two arms does; order 8:6<1 makes both arms start alike and c2 still does not merge them
+// @ 0x100b4140 forced 0,14,15,1,11,31,32,12,13,2,3,4,10,16,23,24,17,20,21,22,18,19,25,26,28,30,29,27/5,6,7,8,9; frame align pad-callee
 int __fastcall FgFixInvertedBranches(Tuple *t)
 {
     Tuple *s = t->next;
@@ -235,8 +235,7 @@ int __fastcall FgFixInvertedBranches(Tuple *t)
             if (Tuple::HasBranchLabel(s)) {
                 Tuple::ReplaceBranchTarget(t, ((LabelInfo *)s->src->field_24)->target, 0);
             } else {
-                Tuple *label = Tuple::UnlinkSrc(s, s->src);
-                Tuple::ReplaceBranchTarget(t, label, 0);
+                Tuple::ReplaceBranchTarget(t, Tuple::UnlinkSrc(s, s->src), 0);
                 Tuple::TransferSrcs(t, s);
                 Tuple::TransferDsts(t, s);
                 Tuple::AppendSrc(s, t->src);

@@ -258,17 +258,15 @@ static __forceinline void CallThroughHelper(Tuple *list)
         if (call->kind != 0xe)
             continue;
         Tuple *callee = call->src;
-        if (Read_next(callee)) {
-            if (callee->next->flags & 0x80)
-                return;
-            if (callee->next && IsSymbolOperand(callee)) {
-                tagSYM *sym = Read_sym(callee);
-                if (Read_def(sym)) {
-                    if (Read_def(sym)->flags & 0x80)
-                        return;
-                    if (Read_def(Read_sym(callee))->src->flags & 0x80)
-                        return;
-                }
+        if (Read_next(callee) && callee->next->flags & 0x80)
+            return;
+        if (callee->next && IsSymbolOperand(callee)) {
+            tagSYM *sym = Read_sym(callee);
+            if (Read_def(sym)) {
+                if (Read_def(sym)->flags & 0x80)
+                    return;
+                if (Read_def(Read_sym(callee))->src->flags & 0x80)
+                    return;
             }
         }
         Tuple *target = Tuple::Copy(callee, POOL_FUNCTION);
@@ -279,7 +277,12 @@ static __forceinline void CallThroughHelper(Tuple *list)
             return;
         Tuple *object = call->src->next;
         Tuple *helper;
-        if (Read_next(object)) {
+        if (!Read_next(object)) {
+            if (!strstr(name, "::operator delete"))
+                helper = Tuple::MakeCodeAddr(0x505, Read_value(&WvmSsrCallUnwindDtor));
+            else
+                helper = Tuple::MakeCodeAddr(0x505, Read_value(&WvmSsrCallUnwindDelDtor));
+        } else {
             Tuple *first = Read_next(object);
             if (!Read_next(first))
                 return;
@@ -287,10 +290,6 @@ static __forceinline void CallThroughHelper(Tuple *list)
             if (!Read_next(second) || Read_next(Read_next(second)))
                 return;
             helper = Tuple::MakeCodeAddr(0x505, Read_value(&WvmSsrCallUnwindVecDtor));
-        } else if (!strstr(name, "::operator delete")) {
-            helper = Tuple::MakeCodeAddr(0x505, Read_value(&WvmSsrCallUnwindDtor));
-        } else {
-            helper = Tuple::MakeCodeAddr(0x505, Read_value(&WvmSsrCallUnwindDelDtor));
         }
         Tuple::ReplaceSrc(call, callee, helper);
         Tuple *address = Tuple::MakeTmpUnary(0x50d, target->type, target, Tuple::InsertBefore, call);
@@ -299,7 +298,7 @@ static __forceinline void CallThroughHelper(Tuple *list)
     }
 }
 
-// @ 0x100bd110 open 86% layout: with frame align on, dead arguments (EhRemoveTuples and Tuple::Remove 1, RgnMakeFuncletEntry 2), nine reg lines, the constant 0 spilled and the block order forced, all 88 blocks match but for 12 instructions: a 0 kept in edx for three compares, a 1 pushed through ecx not eax, and the 0x505 of MakeCodeAddr loaded before the strstr test
+// @ 0x100bd110 forced 0,1,2,3,15,16,17,19,20,21,23,39,43,44,45,46,47,70,71,72,78,79,4,8,9,10,11,12,13,14,80,81,82,83,87,89,93,94,5,6,7,24,25,26,29,34,37,38,22,90,91,92,84,85,86,18,40,42,73,74,75,77,28,41,88,76,30,27,48,49,50,51,52,53,54,55,59,60,61,62,63,69,64/31,32,33,35,36,56,57,58,65,66,67,68; frame align on; conv ?EhRemoveTuples@@YIXPAUtagFUNC@@K@Z dead=1; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?RgnMakeFuncletEntry@@YIPAUtagSYMBOL@@PADPAU1@H@Z dead=2; reg _next$1 ecx; reg t1444 eax; reg t1466 eax; reg t1467 eax; reg t1469 eax; reg s1796 ecx; reg _first$1 ecx; reg k1#7 ecx; copyprop L66#1 off; reg k0#4 eax; reg k0#5 eax; reg k0#6 eax
 int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
 {
     Tuple *list = t->except->tuples;

@@ -138,7 +138,7 @@ static __forceinline Tuple *NextOf(Tuple *t)
 }
 
 // Gives what the block costs in tuples, or -1 when it does not fit into the group.
-// @ 0x10102e80 open 97% regalloc: with cse L44#2 off (result->sym) only the spill of `compare` differs, stored from ecx in the original and from esi here
+// @ 0x10102e80 open 97% regalloc: with cse L44#2 off (result->sym) all instructions but one agree: the spill of `compare` after `compare = offset` is stored from ecx in the original and from esi here. Tried: a second variable for the first tuple, the range test in a helper that returns or changes `compare`, other orders of the three assignments, every cse and copyprop site off, registers and prio of compare, offset and convert, profile counts
 int btopt::BtCheckBlock(tagBLOCK *block)
 {
     int arcs = 0;
