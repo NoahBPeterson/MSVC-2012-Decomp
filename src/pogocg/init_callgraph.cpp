@@ -116,7 +116,7 @@ int __cdecl PogoPrint(int, const char *, ...);
 void PogoCgAddImportEntries();
 unsigned long PogoCgBuildPogoSymIdToSsrMap();
 void PogoModuleInit(tagMOD *, unsigned short *);
-tagCALLGRAPHNODE *CgAddNode(tagSYMBOL *);
+tagCALLGRAPHNODE *CgAddNode(tagSYMBOL *, int);
 int InlCanInlineDllImport(tagSYMBOL *, int);
 int PogoMightInline(tagSYMBOL *);
 
@@ -165,7 +165,7 @@ static __forceinline bool IsLocalVirtual()
     tagSYMBOL *symbol = CurrentSymbol();
     return (symbol->attributes & SYMBOL_VIRTUAL) && !(symbol->bits & SYMBOL_IMPORTED);
 }
-// @ 0x10208f60 open 86% other: with speed off; counts entry=0 fill; frame align pad; reg t785 eax only one copy is left: the original copies the symbol to eax for IsLocalVirtual, which leaves uninlined on the stack; the shape of that helper, reads of tls_0.symbol instead of the local and copyprop off lines there do not give it
+// @ 0x10208f60 forced frame align pad; conv ?CgAddNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@H@Z dead=1; reg t795 eax
 void PogoCgInitCallGraph()
 {
     PogoCgAddImportEntries();
@@ -203,7 +203,7 @@ void PogoCgInitCallGraph()
             Exclude(tls_0.symbol);
         tagCALLGRAPHNODE *node = tls_0.symbol->node;
         if (!node)
-            node = CgAddNode(tls_0.symbol);
+            node = CgAddNode(tls_0.symbol, 0);
         node->field_18 = 0;
         node->field_1c = 0;
         int uninlined = 0;
