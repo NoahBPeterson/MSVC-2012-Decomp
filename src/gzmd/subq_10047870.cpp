@@ -49,8 +49,8 @@ public:
     static Tuple *AppendSrc(Tuple *, Tuple *);
 };
 
-// Registers by their numbers in c2's table.
-enum { REG_EAX = 1, REG_ECX = 2, REG_EDX = 3, REG_ESP = 5, REG_ESI = 8, REG_EDI = 9, REG_FLAGS = 0x161 };
+// Registers of the x64 code this c2 makes, by their numbers in its table.
+enum { REG_RAX = 1, REG_RCX = 2, REG_RDX = 3, REG_RSP = 5, REG_RDI = 8, REG_R8 = 9, REG_EDX = 0x13, REG_R8D = 0x19, REG_FLAGS = 0x161 };
 
 struct ThreadState {                                // thread-local, at 8
     char field_0[0xe0e4];
@@ -107,69 +107,69 @@ Tuple *RtcMDCheckStackVars(tagFUNC *func, Tuple *last, tagSYMBOL *symbol)
 
     unsigned result = MscGetCorrespondingXMMRegister(&tls_0.state.registers[tls_0.state.resultRegister], 0)->number;
     switch (result) {
-    case REG_EAX:
-        where = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_ESI, g_103fa6dc),
-                                 Tuple::MakePhysReg(REG_EAX, g_103fa6dc), Tuple::InsertAfter, last);
+    case REG_RAX:
+        where = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_RDI, g_103fa6dc),
+                                 Tuple::MakePhysReg(REG_RAX, g_103fa6dc), Tuple::InsertAfter, last);
         break;
     case 0x70:
         where = Tuple::MakeUnary(0x32b, g_103fa6ec,
                                  Tuple::MakeIndir(0x4fe, g_103fa6ec, 0, tls_0.state.resultOffset,
-                                                  Tuple::MakePhysReg(REG_ESP, g_103fa6e8), 0, 6, 0xff),
+                                                  Tuple::MakePhysReg(REG_RSP, g_103fa6e8), 0, 6, 0xff),
                                  Tuple::MakePhysReg(0x70, g_103fa6ec), Tuple::InsertAfter, last);
         break;
     case 0x90:
         where = Tuple::MakeUnary(0x143, g_103fa6e4,
                                  Tuple::MakeIndir(0x4fe, g_103fa6e4, 0, tls_0.state.resultOffset,
-                                                  Tuple::MakePhysReg(REG_ESP, g_103fa6e8), 0, 6, 0xff),
+                                                  Tuple::MakePhysReg(REG_RSP, g_103fa6e8), 0, 6, 0xff),
                                  Tuple::MakePhysReg(0x90, g_103fa6e4), Tuple::InsertAfter, last);
         break;
     }
 
     bool isBasePointer = (func->flags2 & 0x4000000) && func->frameRegister == &tls_0.state.registers[6];
     if (func->frameBias == 0 || func->frameRegister == &tls_0.state.registers[5] || isBasePointer)
-        where = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_ECX, g_103fa6dc),
+        where = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_RCX, g_103fa6dc),
                                  Tuple::MakePhysReg(func->frameRegister->number, g_103fa6dc), Tuple::InsertAfter, where);
     else
-        where = Tuple::MakeUnary(0x114, g_103fa6e8, Tuple::MakePhysReg(REG_ECX, g_103fa6dc),
+        where = Tuple::MakeUnary(0x114, g_103fa6e8, Tuple::MakePhysReg(REG_RCX, g_103fa6dc),
                                  Tuple::MakeEa(0x4fe, g_103fa6e8, 0, -func->frameBias,
                                                Tuple::MakePhysReg(func->frameRegister->number, g_103fa6e8), 0),
                                  Tuple::InsertAfter, where);
     if (symbol != 0)
-        where = Tuple::MakeUnary(0x114, g_103fa6dc, Tuple::MakePhysReg(REG_EDX, g_103fa6dc), descriptor,
+        where = Tuple::MakeUnary(0x114, g_103fa6dc, Tuple::MakePhysReg(REG_RDX, g_103fa6dc), descriptor,
                                  Tuple::InsertAfter, where);
     else
-        where = ClearRegister(0x13, where);
+        where = ClearRegister(REG_EDX, where);
     Tuple *setup = where;
     if (hasAlloca) {
         if (tls_0.state.allocaList != 0)
-            setup = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_EDI, g_103fa6dc),
+            setup = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_R8, g_103fa6dc),
                                      Tuple::MakeUserVar(tls_0.state.allocaList), Tuple::InsertAfter, where);
         else
-            setup = ClearRegister(0x19, where);
+            setup = ClearRegister(REG_R8D, where);
     }
 
     tagSYMBOL *entry = libentry(name, 0, 0);
     where = Tuple::MakeCall(0x18, g_103fa6f4, 0, Tuple::MakeCodeAddr(0x505, entry), 4, Tuple::InsertAfter, setup);
     Tuple::AppendDst(where, Tuple::MakePhysReg(REG_FLAGS, g_103fa6f0));
-    Tuple::AppendSrc(where, Tuple::MakePhysReg(REG_ECX, g_103fa6dc));
-    Tuple::AppendSrc(where, Tuple::MakePhysReg(REG_EDX, g_103fa6dc));
+    Tuple::AppendSrc(where, Tuple::MakePhysReg(REG_RCX, g_103fa6dc));
+    Tuple::AppendSrc(where, Tuple::MakePhysReg(REG_RDX, g_103fa6dc));
     if (hasAlloca)
-        Tuple::AppendSrc(where, Tuple::MakePhysReg(REG_EDI, g_103fa6dc));
+        Tuple::AppendSrc(where, Tuple::MakePhysReg(REG_R8, g_103fa6dc));
     switch (result) {
-    case REG_EAX:
-        where = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_EAX, g_103fa6dc),
-                                 Tuple::MakePhysReg(REG_ESI, g_103fa6dc), Tuple::InsertAfter, where);
+    case REG_RAX:
+        where = Tuple::MakeUnary(0x13b, g_103fa6dc, Tuple::MakePhysReg(REG_RAX, g_103fa6dc),
+                                 Tuple::MakePhysReg(REG_RDI, g_103fa6dc), Tuple::InsertAfter, where);
         break;
     case 0x70:
         where = Tuple::MakeUnary(0x32b, g_103fa6ec, Tuple::MakePhysReg(0x70, g_103fa6ec),
                                  Tuple::MakeIndir(0x4fe, g_103fa6ec, 0, tls_0.state.resultOffset,
-                                                  Tuple::MakePhysReg(REG_ESP, g_103fa6e8), 0, 6, 0xff),
+                                                  Tuple::MakePhysReg(REG_RSP, g_103fa6e8), 0, 6, 0xff),
                                  Tuple::InsertAfter, where);
         break;
     case 0x90:
         where = Tuple::MakeUnary(0x143, g_103fa6e4, Tuple::MakePhysReg(0x90, g_103fa6e4),
                                  Tuple::MakeIndir(0x4fe, g_103fa6e4, 0, tls_0.state.resultOffset,
-                                                  Tuple::MakePhysReg(REG_ESP, g_103fa6e8), 0, 6, 0xff),
+                                                  Tuple::MakePhysReg(REG_RSP, g_103fa6e8), 0, 6, 0xff),
                                  Tuple::InsertAfter, where);
         break;
     }
