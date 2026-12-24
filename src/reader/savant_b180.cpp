@@ -1,5 +1,4 @@
-// Batch 180: SduHoistTuple (sdsu.obj), RdrAddVolatileAssignment (reader.obj) and
-// PtInlThwartedTup (ptinl.obj).
+// Batch 180: RdrAddVolatileAssignment (reader.obj) and PtInlThwartedTup (ptinl.obj).
 //
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
@@ -103,42 +102,6 @@ struct ThreadState {
     tagSYMTAB *field_dcc8;                          // 0xdcc8
 };
 extern __declspec(thread) char tls_0[];
-
-// ---- sdsu.obj ----
-
-// @ 0x1015d730 open 92% regalloc: 4 bytes of stack padding (frame:align=pad), the type size kept as a 16-bit mask, and a stack slot swapped; the rare block is laid out hot without the profile
-void __fastcall SduHoistTuple(Tuple *t)
-{
-    Tuple *dst = t->dst;
-    TupleType type = t->type;
-    unsigned size = type.size();
-    Tuple *tmp = 0;
-    unsigned base = type.BaseType();
-    if (base == 6 || base == 7) {
-        ThreadState *state = (ThreadState *)(tls_0 + 8);
-        __assume(state != 0);
-        tmp = Tuple::MakeUserVar(newnametab(state->field_dcc8->field_18, 6, size, 1,
-                                           MEMPOOL_ZERO, 4, 0, 0));
-    } else {
-        tmp = Tuple::MakeTmpVar(dst->type);
-        tmp->sym->field_b |= 4;
-    }
-    Tuple *out;
-    Tuple *use = Tuple::FindUse(t, &out);
-    Tuple::ReplaceDst(t, dst, tmp);
-    Tuple *leaf = Tuple::UseLeaf(tmp);
-    if (out) {
-        leaf->sym = SymMakeEquiv(leaf->sym, out->type, out->type.size(), 0);
-        leaf->type = out->type;
-    }
-    if (use)
-        Tuple::ReplaceSrc(use, out, leaf);
-    else {
-        Tuple::InsertBefore(out, leaf);
-        Tuple::Unlink(out);
-        Tuple::Free(out);
-    }
-}
 
 // ---- reader.obj ----
 
