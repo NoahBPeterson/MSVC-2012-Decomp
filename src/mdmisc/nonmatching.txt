@@ -10,7 +10,6 @@
 10092c80  open  85% frame: the calls, their arguments and the tests agree. With `frame align on` what is left is stack slots: the original keeps symbol, offset, both TupleType locals, xmm and saved in one slot, ours gives each local whose address is taken one of its own (cjoin is refused: LiveOnDef). Then registers (last in esi; the constants 0x80000 and 0x595, kept in registers here, go away with spill lines) and the block order. Inline helpers for the two stores, Init with and without a body, and fit were tried
 100af9f0  open  0%
 100b2560  open  84% layout: profiled loop rotation and block placement; the shared list-add tail is duplicated
-101046e0  open  56% layout: the cold repair path and the 0x59f search were moved away by the profile
 10122c70  open  94% regalloc: one extra stack slot for the type pointer and a different register for alignment across the COFF call
 10140f10  open  93% layout: the profiled hot/cold split and the chain's shared blocks differ
 101414d0  open  95% regalloc: the build spills the target register rather than the input symbol and repeats the null test at the loop back edge

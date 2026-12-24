@@ -19,4 +19,4 @@
 1019cce0  open  75% frame: the original aligns the stack with and esp,-8 (decided by the whole-program link), keeps the symbol-table lock in ebx and reads the name entry again after the search; this one-file build does none of that
 101a76a0  open  88% other: the TLS module pointer resolves to offset 0x80 here (0x850 in the original) and carries no symbol annotation, so the load cannot be normalized; the early-exit block is also laid out inverted
 101ab7b0  open  92% regalloc: for size c2 keeps the zero of the logarithm in ebx from the first compare on; with speed on and counts entry=1000 the code is right but for the loop test, copied in front of the loop
-101e0630  open  other: 326-byte name-shortener; the build's loop and register allocation differ from the original
+101e0630  open  95% frame: with reg t248 edx the one difference is a frame slot the original does not have (push ecx)

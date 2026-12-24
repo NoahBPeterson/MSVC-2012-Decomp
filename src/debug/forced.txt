@@ -20,3 +20,4 @@ debug/stream.cpp  ?dbprint_help@@YAHPBG@Z  101c06d0  frame align pad
 debug/printw.cpp  ?dbprintw@@YAHQAGZZ  101c0710  frame align pad
 debug/subq_101c07f0.cpp  ?erase@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@II@Z  101c07f0  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
 debug/subq_101c0870.cpp  ?erase@?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QAEAAV12@I@Z  101c0870  0,1,2,3,4,5
+debug/subq_101c0a10.cpp  ?str@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@QBE?AV?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@2@XZ  101c0a10  frame align pad

@@ -21,4 +21,4 @@
 10192620  open  other: the tree-kill tests and the early-out flag checks do not match byte-exactly
 10193b00  open  layout: whole body present; the TLS-dependent compare and the tree-walk fallback live in cold blocks
 101a2de0  open  58% layout: whole body present; the profiled cold blocks that build the two children are placed away from the main loop
-101c9c90  open  other: not attempted; 282-byte function with many helpers
+101c9c90  open  98% frame: sub esp,0x10 against 0xc; c2 leaves one unused slot above the out-parameter, every instruction else is the same

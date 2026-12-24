@@ -14,4 +14,3 @@
 10194800  open  72% layout: the PchList and PdbList record loops are merged in the original (shared body, kind differs) and its block order is profiled; register roles differ
 101b1580  open  80%
 101d73f0  open  other: the switch over TypeInfo uses a jump table whose cases and the text of the ~30 format strings in read-only data are needed; the outline below is the part that is known from the disassembly.
-101d78a0  open  regalloc: the deltas and reloaded module pointer are assigned to different registers and stack slots; cl 17 spills one less local than the original.

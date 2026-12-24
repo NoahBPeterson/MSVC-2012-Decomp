@@ -22,10 +22,6 @@ void CDbgInfoGenerator::CollectDefRange(ReachingName::ReachingNamingDefInfo *a, 
 // other: stub; not reconstructed
 void CDbgInfoGenerator::DiscoverTrackingLocalSyms() {}
 
-// @ 0x101dbd50 open
-// other: stub; not reconstructed
-void CDbgInfoGenerator::ExposeImplicitDefinition(Tuple *t) { (void)t; }
-
 // (also written as 0x101dbeb0 in src/optdbg/generator.cpp, open there; that one counts)
 // other: stub; not reconstructed
 void CDbgInfoGenerator::ExposeImplicitDefinition() {}
@@ -38,17 +34,9 @@ CDbgInfoGenerator::LocBlkList *CDbgInfoGenerator::GenLocBlkWorkList() { return 0
 // other: stub; the 432-byte VisitingTuple is not reconstructed
 void BinaryAnnotationEmitter::VisitingTuple(Tuple *t, unsigned long a, int b, int c) { (void)t;(void)a;(void)b;(void)c; }
 
-// @ 0x101dc180 open
-// other: stub; not reconstructed
-void CDbgInfoGenerator::GenSymDbgInfoForLocBlk(tagLOCBLK *b) { (void)b; }
-
 // @ 0x101dc2c0 open
 // other: stub; the 773-byte GenerateDefRangeSym is not reconstructed
 void CDbgInfoGenerator::GenerateDefRangeSym(SYM_ENUM_e a, unsigned int b, unsigned int c, Array<CV_LVAR_ADDR_RANGE, 0x40> &d, tagSYMBOL *e) { (void)a;(void)b;(void)c;(void)d;(void)e; }
-
-// @ 0x101dc730 open
-// other: stub; not reconstructed
-void CDbgInfoGenerator::GenerateProcSym() {}
 
 // @ 0x101dc8b0 open
 // other: stub; not reconstructed
