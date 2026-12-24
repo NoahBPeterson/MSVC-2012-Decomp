@@ -3,6 +3,5 @@
 10073630  open  -
 100816e0  open  91% regalloc: a better source under forcing scores 89% unforced, so it is only described here
 10081c60  open  74% regalloc: a/b and as/bs swapped, no frame/spill for ar, layout differs (profiled cold blocks)
-1018b170  open  82% layout: the condition-code switch stays in the hot body and the scratch frame has one extra slot
 101a38f0  open  other: the opcode decision tree and its profile-cold blocks are not reproduced byte-exactly
 101a85a0  open  84% layout: the original puts the whole peephole after the TLS guard in a cold block
