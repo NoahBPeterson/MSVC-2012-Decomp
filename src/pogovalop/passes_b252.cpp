@@ -1,7 +1,6 @@
+// build: ltcg
 // The value-profile passes over a function: specialise operands for their usual value, split virtual calls,
 // expand the switches kept until now.
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 struct tagSYM;
 struct tagPROBEINFO;
 struct tagPOGOVALUEPROBE;
@@ -166,41 +165,45 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern ProfileSummary *g_103fa244;
 extern const char g_1003d0f0[];
 
-// The thread's state; part of it is an object of its own at +8.
-struct ThreadBlock {
-    char field_0[0xdcb0];
-    unsigned fileLine;                              // 0xdcb0
-    int field_dcb4[2];
-    unsigned line;                                  // 0xdcbc
-    int field_dcc0[4];
-    tagFUNC *func;                                  // 0xdcd0
-    char field_dcd4[0xdd08 - 0xdcd4];
-    int optimizeSpeed;                              // 0xdd08
-    char field_dd0c[0xdd30 - 0xdd0c];
-    int switchDepth;                                // 0xdd30
-    char field_dd34[0x1073c - 0xdd34];
-    int instrument;                                 // 0x1073c  1: probes are put in, 2: the profile is used
-    char field_10740[0xc];
-    int rebuilding;                                 // 0x1074c
-    char field_10750[0x70];
-    tagPOGOFUNCTION *pogoFunction;                  // 0x107c0
-    char field_107c4[0x2c];
-    tagPOGOVALUEPROBE *valueProbes;                 // 0x107f0
-    int splitCall;                                  // 0x107f4
-    char field_107f8[0x108b0 - 0x107f8];
-    int switchCost;                                 // 0x108b0
-    int field_108b4;
-    tagPOGOVALUEPROBE *currentSwitch;               // 0x108b8
-};
-extern __declspec(thread) ThreadBlock tls_0;
+// Part of the thread's state is an object of its own at 8.
 struct PogoState {
     char field_0[0x1076c];
     int noCallCount;                                // 0x1076c
 };
-extern __declspec(thread) PogoState tls_8;
+struct ThreadBlock {
+    char field_0[8];
+    union {
+        PogoState state;                            // 0x8
+        struct {
+            char field_8[0xdca8];
+            unsigned fileLine;                      // 0xdcb0
+            int field_dcb4[2];
+            unsigned line;                          // 0xdcbc
+            int field_dcc0[4];
+            tagFUNC *func;                          // 0xdcd0
+            char field_dcd4[0xdd08 - 0xdcd4];
+            int optimizeSpeed;                      // 0xdd08
+            char field_dd0c[0xdd30 - 0xdd0c];
+            int switchDepth;                        // 0xdd30
+            char field_dd34[0x1073c - 0xdd34];
+            int instrument;                         // 0x1073c  1: probes are put in, 2: the profile is used
+            char field_10740[0xc];
+            int rebuilding;                         // 0x1074c
+            char field_10750[0x70];
+            tagPOGOFUNCTION *pogoFunction;          // 0x107c0
+            char field_107c4[0x2c];
+            tagPOGOVALUEPROBE *valueProbes;         // 0x107f0
+            int splitCall;                          // 0x107f4
+            char field_107f8[0x108b0 - 0x107f8];
+            int switchCost;                         // 0x108b0
+            int field_108b4;
+            tagPOGOVALUEPROBE *currentSwitch;       // 0x108b8
+        };
+    };
+};
+__declspec(thread) ThreadBlock tls_0;
 
 enum POGOCALLPROBETYPES { POGOCALLPROBE_NONE };
-int PogoMdValueProfileOpcode(Tuple *);
 void PogoInsertValueCheck(tagFUNC *, Tuple *, tagPROBEINFO *, unsigned, __int64, __int64, __int64);
 void FgBuildFlowGraph(tagFUNC *, int);
 void FgLoopRecog(tagFUNC *, int);
@@ -263,13 +266,21 @@ static __forceinline Tuple *DefOf(tagSYM *sym)
     return sym->def;
 }
 
-// @ 0x1021be70 open
+// Its marked definition is in src/pogomd/probe.cpp. It is here because the loop below relies on edx after the call.
+__declspec(noinline) int PogoMdValueProfileOpcode(Tuple *t)
+{
+    unsigned op = t->opcode;
+    return op >= 0x534 && op <= 0x536;
+}
+
+// @ 0x1021be70 forced conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; conv ?PogoInsertValueCheck@@YIXPAUtagFUNC@@PAVTuple@@PAUtagPROBEINFO@@I_J33@Z dead=2; shrinkwrap off; reg _changed$1 eax; reg _count$2#1 edi; reg ?g_103fa244@@3PAUProfileSummary@@A$1 ecx
 void PogoOptimizeValueProbes(tagFUNC *func)
 {
     int changed = 0;
     tagBLOCK *head = func->blocks->head;
+    Tuple *t = head->first;
     __int64 count = head->count;
-    for (Tuple *t = head->first; t; t = t->next) {
+    for (; t; t = t->next) {
         if (t->kind == 0x19 && t->block)
             count = t->block->count;
         if (!(t->flags & 1))
@@ -285,7 +296,6 @@ void PogoOptimizeValueProbes(tagFUNC *func)
         }
     }
     if (changed) {
-        _ReadWriteBarrier();
         tls_0.rebuilding = 1;
         FgBuildFlowGraph(func, 0);
         FgLoopRecog(func, 0);
@@ -294,21 +304,23 @@ void PogoOptimizeValueProbes(tagFUNC *func)
     }
 }
 
-// Whether the target of a virtual call and its arguments can be used twice.
-static __forceinline bool CanSplitCall(Tuple *src)
+// Whether the target of a virtual call can be used twice.
+static __forceinline bool IsReusableTarget(Tuple *target)
 {
-    if (src->kind != 6 && src->kind != 2
-        && (src->kind != 1 || !src->probe || src->sym->kind != 3 || !src->sym->def))
-        return false;
-    while (src) {
-        if (KindIn(src->kind, 6) && src->sym->def && DefOf(src->sym)->opcode == 0x57a)
-            return false;
-        src = src->next;
-    }
-    return true;
+    return target->kind == 6 || target->kind == 2
+        || target->kind == 1 && target->probe && target->sym->kind == 3 && target->sym->def;
 }
 
-// @ 0x1021ad20 open
+// Whether one of the sources is computed by an instruction 0x57a.
+static __forceinline bool HasSource57a(Tuple *src)
+{
+    for (; src; src = src->next)
+        if (KindIn(src->kind, 6) && src->sym->def && DefOf(src->sym)->opcode == 0x57a)
+            return true;
+    return false;
+}
+
+// @ 0x1021ad20 forced conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?PogoGetCallCount@@YIHPAVTuple@@W4POGOCALLPROBETYPES@@PA_J@Z dead=1; frame align pad
 void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
 {
     tagPROBEINFO *info = t->probe;
@@ -322,7 +334,7 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
         if (targets->kind == 4)
             return;
         total = *targets->totals;
-        if (!NoCodeGenPass.value && CanSplitCall(t->src)) {
+        if (!NoCodeGenPass.value && IsReusableTarget(t->src) && !HasSource57a(t->src)) {
             SetLine(func, t);
             PogoSwQuickSortCounts(targets, 0, *targets->count - 1);
             __int64 remaining = total;
@@ -332,11 +344,13 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
                 unsigned id = (unsigned)(*targets->values)[i];
                 if (!id)
                     continue;
-                tagSYMBOL *sym = PogoGetVCallSymbol(id - 1);
+                tagSYMBOL *__restrict sym = PogoGetVCallSymbol(id - 1);
                 if (!sym)
                     continue;
-                __int64 count = (*targets->counts)[i];
-                callCount = count;
+                // __restrict, here and on sym: the store to callCount comes after the reads in the original.
+                const __int64 *__restrict counts = *targets->counts;
+                callCount = counts[i];
+                __int64 count = callCount;
                 if (!PogoShouldSpeculativeInline(sym->node, count, func->sym))
                     continue;
                 if (count <= g_103fa244->totalCount / 15 || !(sym->flags_5c & 0x20))
@@ -361,7 +375,7 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
         }
     }
     if (!PogoGetCallCount(t, POGOCALLPROBE_NONE, &callCount)) {
-        PogoState *state = &tls_8;
+        PogoState *state = &tls_0.state;
         __assume(state != 0);
         state->noCallCount = 1;
     }
