@@ -6,6 +6,11 @@
 // assignments can be folded into it, marks it COPY_FOLDS and puts it on the symbol's `folds`. Whatever makes a fold
 // wrong or useless afterwards marks the assignment COPY_STAYS, and that is final.
 #include "cse_cprop.h"
+#include "accessors.h"
+
+CHECKED_READ(sym)
+CHECKED_READ(opcode)
+CHECKED_READ(definition)
 
 // Tuple::cseState during this pass.
 enum {
@@ -60,12 +65,20 @@ struct tagSBVNEXTPOS {
 
 #define END_OF_ACTIVE ((tagSYM *)-1)                // ends the list through tagSYM::nextActive
 
-extern __declspec(thread) tagBV *tls_de3c;          // the candidate symbols
-extern __declspec(thread) int tls_de68;             // the block GoptSetInstrBlock gives to an expression
-extern __declspec(thread) tagGOPTLIST *tls_de70;    // free list nodes
-extern __declspec(thread) tagGOPTLIST *tls_de74;    // the statements to optimise again
-extern __declspec(thread) tagBV *tls_ec14;          // symbols that are live outside the function's normal flow
-extern __declspec(thread) int tls_1073c;
+struct ThreadState {
+    char field_0[0xde3c];
+    tagBV *candidates;                              // 0xde3c: the candidate symbols
+    char field_de40[0xde68 - 0xde40];
+    tagBLOCK *instrBlock;                           // 0xde68: the block GoptSetInstrBlock gives to an expression
+    char field_de6c[4];
+    tagGOPTLIST *freeNodes;                         // 0xde70: free list nodes
+    tagGOPTLIST *changed;                           // 0xde74: the statements to optimise again
+    char field_de78[0xec14 - 0xde78];
+    tagBV *liveOutside;                             // 0xec14: symbols that are live outside the function's normal flow
+    char field_ec18[0x1073c - 0xec18];
+    int probeKind;                                  // 0x1073c
+};
+__declspec(thread) ThreadState tls_0;
 extern TupleType g_103e7930;                        // the type of a block copy's size
 
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
@@ -102,81 +115,144 @@ void GoptSingleUseCpropAliasRefSym(tagSYM *sym);
 void GoptSingleUseCpropDef(tagSYM *sym, Tuple *def, Tuple *instr, unsigned char unique);
 void GoptSingleUseCpropUse(tagSYM *sym, Tuple *use, Tuple *instr, unsigned char merged);
 
-// The list helpers that this function has in line.
-static __forceinline tagGOPTLIST *ListPush(tagGOPTLIST *list, void *item)
+static __forceinline ThreadState *State()
 {
-    if (!tls_de70)
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state;
+}
+
+// The helpers that this function has in line. `At` only numbers the uses: the original was built with a profile, which
+// weighs each inlined copy on its own, and a copy with a name of its own can be given its own counts.
+template<int At> static __forceinline tagGOPTLIST *ListPush(tagGOPTLIST *list, void *item)
+{
+    if (!State()->freeNodes)
         GoptListAlloc();
-    tagGOPTLIST *node = tls_de70;
-    tls_de70 = node->next;
-    node->next = list;
+    tagGOPTLIST *node = State()->freeNodes;
+    State()->freeNodes = node->next;
     node->tuple = (Tuple *)item;
+    node->next = list;
     return node;
 }
 
-static __forceinline tagGOPTLIST *ListAddUnique(tagGOPTLIST *list, Tuple *item)
+template<int At> static __forceinline tagGOPTLIST *ListAddUnique(tagGOPTLIST *list, Tuple *item)
 {
     for (tagGOPTLIST *n = list; n; n = n->next)
         if (n->tuple == item)
             return list;
-    return ListPush(list, item);
+    if (!State()->freeNodes)
+        GoptListAlloc();
+    tagGOPTLIST *node = State()->freeNodes;
+    State()->freeNodes = node->next;
+    node->next = list;
+    node->tuple = item;
+    return node;
 }
 
-static __forceinline void ListFree(tagGOPTLIST **list)
+template<int At> static __forceinline void ListFree(tagGOPTLIST **list)
 {
     tagGOPTLIST *last = *list;
     if (!last)
         return;
     for (; last->next; last = last->next) {
     }
-    last->next = tls_de70;
-    tls_de70 = *list;
+    last->next = State()->freeNodes;
+    State()->freeNodes = *list;
     *list = 0;
+}
+
+// SbvTestBit's body, with the word's first bit worked out in front of the search.
+template<int At> static __forceinline tagSBVNODE *FindNode(tagBV *bv, unsigned long bit)
+{
+    unsigned long first = bit & ~63UL;
+    for (tagSBVNODE *n = bv->head; n; n = n->next)
+        if (n->firstBit >= first) {
+            if (n->firstBit != first)
+                return 0;
+            return n;
+        }
+    return 0;
+}
+
+template<int At> static __forceinline int TestBit(tagBV *bv, unsigned long bit)
+{
+    tagSBVNODE *n = FindNode<At>(bv, bit);
+    if (!n)
+        return 0;
+    return (n->bits & BIT_masks[bit & 63]) != 0;
 }
 
 // GoptSingleUseCpropDef's body for a definition in the instruction stream.
 static __forceinline void CpropDef(tagSYM *sym, Tuple *def, Tuple *instr)
 {
-    for (tagGOPTLIST *n = sym->defs; n; n = n->next) {
-        Tuple *t = n->tuple;
-        if (!ItfTotalInterf(def, t->dst))
-            t->cseState = COPY_STAYS;
+    for (tagGOPTLIST *reached = sym->defs; reached; reached = reached->next) {
+        Tuple *other = reached->tuple;
+        if (!ItfTotalInterf(def, other->dst))
+            other->cseState = COPY_STAYS;
     }
-    ListFree(&sym->defs);
-    ListFree(&sym->uses);
+    ListFree<4>(&sym->defs);
+    ListFree<5>(&sym->uses);
     if (instr->opcode != OP_ASSIGN)
         instr->cseState = COPY_STAYS;
-    sym->defs = ListPush(sym->defs, instr);
+    sym->defs = ListPush<2>(sym->defs, instr);
     sym->defs->def = def;
 }
 
-static __forceinline void SetDefinition(Tuple *leaf, Tuple *def)
+// SymSetSyDef only when the symbol has equivalents.
+template<int At> static __forceinline void SetDefinition(Tuple *leaf, Tuple *def)
 {
+    tagSYM *&sym = leaf->sym;                       // c2 reads the operand's symbol again after the test
     if (leaf->sym->root->nextEquiv)
-        SymSetSyDef(leaf->sym, def);
+        SymSetSyDef(sym, def);
     else
-        leaf->sym->definition = def;
+        sym->definition = def;
 }
 
-static __forceinline int IsSingleDefRef(Tuple *leaf)
+static __forceinline int Overlaps(tagSYM *a, tagSYM *b)
 {
-    return IsSymRef(leaf) && leaf->sym->definition;
+    return a->offset < b->size + b->offset && b->offset < a->size + a->offset;
 }
 
-// Bodies for two callees, so that the whole-program link knows what they leave alone, as it did for the original:
-// FindSrcSym keeps edx, and nothing reads Remove's second argument.
+template<int At> static __forceinline int IsRef(Tuple *leaf)
+{
+    unsigned char kind = leaf->kind;
+    int isRef = (1 << kind) & 6;                    // kinds 1 and 2: the operand names a symbol
+    if (!isRef)
+        return 0;
+    return isRef;
+}
+
+template<int At> static __forceinline int IsSingleDefRef(Tuple *leaf)
+{
+    return IsRef<At>(leaf) && Read_definition(Read_sym(leaf));
+}
+
+// Stand-ins for four callees that have files of their own. The original was linked knowing which registers each leaves
+// alone: FindSrcSym keeps edx (it is built for size, as in src/tuple/findsrcsym.cpp), FindBlock keeps edx too, and
+// nothing reads Remove's second argument.
+__declspec(noinline) tagGOPTLIST *GoptListPop(tagGOPTLIST *list, void **item)
+{
+    if (list) {
+        tagGOPTLIST *rest = list->next;
+        *item = list->tuple;
+        list->next = State()->freeNodes;
+        State()->freeNodes = list;
+        return rest;
+    }
+    *item = 0;
+    return 0;
+}
+
 __declspec(noinline) Tuple *Tuple::FindSrcSym(Tuple *t, tagSYM *sym)
 {
-    Tuple *src;
-    for (src = t->src; src; src = src->next) {
-        if (!((1 << src->kind) & 6))
-            continue;
-        tagSYM *s = src->sym;
-        if (s == sym || (s->root == sym->root && s->offset < sym->size + sym->offset
-                         && sym->offset < s->size + s->offset))
-            break;
-    }
-    return src;
+    Tuple *leaf;
+    for (leaf = t->src; leaf; leaf = leaf->next)
+        if ((1 << leaf->kind) & 6) {
+            tagSYM *s = leaf->sym;
+            if (s == sym || (s->root == sym->root && (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+                break;
+        }
+    return leaf;
 }
 
 __declspec(noinline) void Tuple::Remove(Tuple *t, int)
@@ -186,26 +262,36 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     Tuple::Free(t);
 }
 
-// @ 0x1010c770 open 91% frame: 0x44 bytes against 0x4c, inLoop and isSingleDef kept in memory; the operand switches start with a test for < 2; profile block order
+__declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
+{
+    do {
+        if (t->kind == 0x15)
+            return (tagBLOCK *)t->index;
+        t = t->prev;
+    } while (t);
+    return 0;
+}
+
+// @ 0x1010c770 forced lines docs/forced/1010c770.txt
 void GoptSingleUseCopyProp(tagFUNC *func)
 {
-    if (!tls_de3c)
+    if (!State()->candidates)
         return;
 
-    for (Tuple *t = func->flow->first->first; t; t = t->next)
-        t->pendingFolds = 0;
+    for (Tuple *instr = func->flow->first->first; instr; instr = instr->next)
+        instr->pendingFolds = 0;
 
     tagSYM *candidates = 0;
     tagSBVNEXTPOS pos;
-    for (unsigned long key = SbvNextEx(tls_de3c, &pos); key != -1; key = SbvNextEx(0, &pos)) {
-        tagSYM *sym = SymKeyToSym(key);
-        sym->isCandidate = 1;
-        sym->nextCandidate = candidates;
-        candidates = sym;
-        sym->isLiveOutside = SbvTest(tls_ec14, key);
+    for (unsigned long key = SbvNextEx(State()->candidates, &pos); key != -1; key = SbvNextEx(0, &pos)) {
+        tagSYM *candidate = SymKeyToSym(key);
+        candidate->nextCandidate = candidates;
+        candidates = candidate;
+        candidate->isCandidate = 1;
+        candidate->isLiveOutside = TestBit<1>(State()->liveOutside, key);
     }
-    SbvFree(tls_de3c);
-    tls_de3c = 0;
+    SbvFree(State()->candidates);
+    State()->candidates = 0;
     if (!candidates)
         return;
 
@@ -221,41 +307,41 @@ void GoptSingleUseCopyProp(tagFUNC *func)
         tagSYM *active = END_OF_ACTIVE;
 
         // What reaches the block: the lists left at the end of the predecessors already walked.
-        for (tagARC *arc = blk->preds; arc; arc = arc->nextPred) {
-            tagBLOCK *pred = arc->from;
+        for (tagARC *in = blk->preds; in; in = in->nextPred) {
+            tagBLOCK *pred = in->from;
             if (pred->number >= blk->number)
                 continue;
-            for (tagGOPTLIST *state = pred->copyState; state; state = state->next) {
-                tagSYM *sym = state->sym;
-                if (!sym->nextActive) {
-                    sym->nextActive = active;
-                    active = sym;
+            for (tagGOPTLIST *reaching = pred->copyState; reaching; reaching = reaching->next) {
+                tagSYM *known = reaching->sym;
+                if (!known->nextActive) {
+                    known->nextActive = active;
+                    active = known;
                 }
-                for (tagGOPTLIST *d = state->defs; d; d = d->next) {
-                    Tuple *operand = d->def;
-                    def = d->tuple;
-                    sym->defs = ListAddUnique(sym->defs, def);
-                    sym->defs->def = operand;
+                for (tagGOPTLIST *defNode = reaching->defs; defNode; defNode = defNode->next) {
+                    Tuple *operand = defNode->def;
+                    def = defNode->tuple;
+                    known->defs = ListAddUnique<1>(known->defs, def);
+                    known->defs->def = operand;
                 }
-                for (tagGOPTLIST *u = state->uses; u; u = u->next)
-                    GoptSingleUseCpropUse(sym, u->use, u->tuple, 1);
+                for (tagGOPTLIST *useNode = reaching->uses; useNode; useNode = useNode->next)
+                    GoptSingleUseCpropUse(known, useNode->use, useNode->tuple, 1);
             }
             if (--pred->copyStateUsers == 0) {
-                for (tagGOPTLIST *state = pred->copyState; state; state = state->next) {
-                    ListFree(&state->defs);
-                    ListFree(&state->uses);
+                for (tagGOPTLIST *old = pred->copyState; old; old = old->next) {
+                    ListFree<1>(&old->defs);
+                    ListFree<2>(&old->uses);
                 }
-                ListFree(&pred->copyState);
+                ListFree<3>(&pred->copyState);
             }
         }
 
         // Where paths meet, a definition goes on only when it is the only one and has exactly one use so far.
         if (!blk->preds || blk->preds->nextPred) {
-            for (tagSYM *sym = active; sym != END_OF_ACTIVE; sym = sym->nextActive) {
-                if (sym->uses && !sym->uses->next && sym->defs && !sym->defs->next)
+            for (tagSYM *joined = active; joined != END_OF_ACTIVE; joined = joined->nextActive) {
+                if (joined->uses && !joined->uses->next && joined->defs && !joined->defs->next)
                     continue;
-                for (tagGOPTLIST *d = sym->defs; d; d = d->next) {
-                    def = d->tuple;
+                for (tagGOPTLIST *joinDef = joined->defs; joinDef; joinDef = joinDef->next) {
+                    def = joinDef->tuple;
                     if (def->cseState != COPY_FOLDS)
                         def->cseState = COPY_STAYS;
                 }
@@ -265,21 +351,18 @@ void GoptSingleUseCopyProp(tagFUNC *func)
         for (Tuple *t = blk->first->next; t != blk->last; t = t->next) {
             if (t->flags & 1) {
                 for (Tuple *src = t->src; src; src = src->next) {
-                    int kind = src->kind;
-                    if (kind < 2)
-                        continue;
-                    switch (kind) {
+                    switch (src->kind) {
                     case 2: {
-                        tagSYM *sym = src->sym->root;
-                        if (!sym->isCandidate || WpaSymIsUserRestrict(sym))
+                        tagSYM *used = src->sym->root;
+                        if (!used->isCandidate || WpaSymIsUserRestrict(used))
                             break;
-                        if (WpaSymCanBeRestrict(sym) && !SSGetIsWpaNoRestrict(sym->root->symbol))
+                        if (WpaSymCanBeRestrict(used) && !SSGetIsWpaNoRestrict(used->root->symbol))
                             break;
-                        if (!sym->nextActive) {
-                            sym->nextActive = active;
-                            active = sym;
+                        if (!used->nextActive) {
+                            used->nextActive = active;
+                            active = used;
                         }
-                        GoptSingleUseCpropUse(sym, src, t, 0);
+                        GoptSingleUseCpropUse(used, src, t, 0);
                         break;
                     }
                     case 6:
@@ -291,19 +374,16 @@ void GoptSingleUseCopyProp(tagFUNC *func)
                     }
                 }
                 for (Tuple *dst = t->dst; dst; dst = dst->next) {
-                    int kind = dst->kind;
-                    if (kind < 2)
-                        continue;
-                    switch (kind) {
+                    switch (dst->kind) {
                     case 2: {
-                        tagSYM *sym = dst->sym->root;
-                        if (!sym->isCandidate)
+                        tagSYM *defined = dst->sym->root;
+                        if (!defined->isCandidate)
                             break;
-                        if (!sym->nextActive) {
-                            sym->nextActive = active;
-                            active = sym;
+                        if (!defined->nextActive) {
+                            defined->nextActive = active;
+                            active = defined;
                         }
-                        CpropDef(sym, dst, t);
+                        CpropDef(defined, dst, t);
                         break;
                     }
                     case 6:
@@ -317,50 +397,53 @@ void GoptSingleUseCopyProp(tagFUNC *func)
 
                 // A call (but for two intrinsics) and opcode 0x548 end every copy that has no fold yet, and also those
                 // with one whose source is a symbol with a single definition.
-                if ((t->kind == 0x14 && t->opcode != 0x58f && !(t->opcode == 0x577 && (t->field_3c & 1)))
-                    || t->opcode == 0x548
-                    || (tls_1073c == 1 && t->kind == 0xe && t->callee && (t->callee->field_49 & 8))) {
-                    for (tagSYM *sym = active; sym != END_OF_ACTIVE; sym = sym->nextActive) {
-                        for (tagGOPTLIST *d = sym->defs; d; d = d->next) {
-                            def = d->tuple;
-                            if (def->cseState != COPY_FOLDS || IsSingleDefRef(def->src))
+                if ((t->kind == 0x14 && Read_opcode(t) != 0x58f && !(Read_opcode(t) == 0x577 && (t->field_3c & 1)))
+                    || Read_opcode(t) == 0x548
+                    || (State()->probeKind == 1 && t->kind == 0xe && t->callee && (t->callee->field_49 & 8))) {
+                    for (tagSYM *held = active; held != END_OF_ACTIVE; held = held->nextActive) {
+                        for (tagGOPTLIST *heldDef = held->defs; heldDef; heldDef = heldDef->next) {
+                            def = heldDef->tuple;
+                            if (def->cseState != COPY_FOLDS || IsSingleDefRef<1>(def->src))
                                 def->cseState = COPY_STAYS;
                         }
                     }
                 }
-            } else if (t->kind == 0x17) {
-                // The function's entry: give each parameter an assignment of its own, removed again below.
-                tagBLOCK *home = Tuple::FindBlock(t);
-                for (tagSYM *sym = candidates; sym; sym = sym->nextCandidate) {
-                    if (sym->storage != 5)
-                        continue;
-                    sym->nextActive = active;
-                    active = sym;
-                    TupleType type = sym->type;
-                    Tuple *ref = Tuple::MakeSym(OP_SYMREF, type, sym);
-                    if (type.BaseType() == 6 || type.BaseType() == 7) {
-                        Tuple *size = Tuple::MakeIntConst(g_103e7930, (int)type.Size());
-                        def = Tuple::MakeMbUnary(OP_BLOCKCOPY, type, ref, ref, size, Tuple::InsertAfter, t);
-                        Tuple::SetKind(def, 0xc);
-                        def->opcode = MapOpcode(OP_ASSIGN);
-                    } else {
-                        def = Tuple::MakeUnary(OP_ASSIGN, type, ref, ref, Tuple::InsertAfter, t);
+            } else {
+                unsigned char kind = t->kind;
+                if (kind == 0x17) {
+                    // The function's entry: give each parameter an assignment of its own, removed again below.
+                    tagBLOCK *home = Tuple::FindBlock(t);
+                    for (tagSYM *param = candidates; param; param = param->nextCandidate) {
+                        if (param->storage != 5)
+                            continue;
+                        param->nextActive = active;
+                        active = param;
+                        TupleType type = param->type;
+                        Tuple *ref = Tuple::MakeSym(OP_SYMREF, type, param);
+                        if (type.BaseType() == 6 || type.BaseType() == 7) {
+                            Tuple *size = Tuple::MakeIntConst(g_103e7930, (int)type.Size());
+                            def = Tuple::MakeMbUnary(OP_BLOCKCOPY, type, ref, ref, size, Tuple::InsertAfter, t);
+                            Tuple::SetKind(def, 0xc);
+                            def->opcode = MapOpcode(OP_ASSIGN);
+                        } else {
+                            def = Tuple::MakeUnary(OP_ASSIGN, type, ref, ref, Tuple::InsertAfter, t);
+                        }
+                        Tuple *paramRef = def->dst;
+                        parameterDefs = GoptListPush(parameterDefs, def);
+                        GoptSingleUseCpropDef(param, paramRef, def, 0);
+                        def->cseState = COPY_STAYS;
+                        def->home = home;
                     }
-                    Tuple *dst = def->dst;
-                    parameterDefs = GoptListPush(parameterDefs, def);
-                    GoptSingleUseCpropDef(sym, dst, def, 0);
-                    def->cseState = COPY_STAYS;
-                    def->home = home;
                 }
             }
         }
 
         // The successors already walked are loops this block closes.
-        int backArcs = 0;
         bool inLoop = false;
         tagBV *liveInLoop = 0;
-        for (tagARC *arc = blk->succs; arc; arc = arc->nextSucc) {
-            tagBLOCK *succ = arc->to;
+        int backArcs = 0;
+        for (tagARC *out = blk->succs; out; out = out->nextSucc) {
+            tagBLOCK *succ = out->to;
             if (succ->number <= blk->number) {
                 ++backArcs;
                 if (!inLoop) {
@@ -371,26 +454,25 @@ void GoptSingleUseCopyProp(tagFUNC *func)
         }
 
         tagBV *liveOut = blk->liveOut;
-        for (tagSYM *sym = active; sym != END_OF_ACTIVE; sym = sym->nextActive) {
+        for (tagSYM *live = active; live != END_OF_ACTIVE; live = live->nextActive) {
             // A value that lives on has another use: the fold found here would not be its only one.
-            if (SbvTest(liveOut, sym->number)) {
-                for (tagGOPTLIST *d = sym->defs; d; d = d->next) {
-                    def = d->tuple;
+            if (TestBit<2>(liveOut, live->number)) {
+                for (tagGOPTLIST *liveDef = live->defs; liveDef; liveDef = liveDef->next) {
+                    def = liveDef->tuple;
                     if (def->cseState == COPY_FOLDS)
                         def->cseState = COPY_STAYS;
                 }
             }
-            if (sym->isLiveOutside) {
-                GoptSingleUseCpropAliasRefSym(sym);
-                GoptListFree(&sym->defs);
-                GoptListFree(&sym->uses);
+            if (live->isLiveOutside) {
+                GoptSingleUseCpropAliasRefSym(live);
+                GoptListFree(&live->defs);
+                GoptListFree(&live->uses);
             } else if (liveInLoop) {
-                for (tagSYM *part = sym->root; part; part = part->nextEquiv) {
-                    if (part != sym
-                        && !(part->offset < sym->size + sym->offset && sym->offset < part->size + part->offset))
+                for (tagSYM *part = live->root; part; part = part->nextEquiv) {
+                    if (part != live && !Overlaps(part, live))
                         continue;
-                    if (SbvTest(liveInLoop, part->number)) {
-                        GoptSingleUseCpropAliasRefSym(sym);
+                    if (TestBit<3>(liveInLoop, part->number)) {
+                        GoptSingleUseCpropAliasRefSym(live);
                         break;
                     }
                 }
@@ -398,103 +480,103 @@ void GoptSingleUseCopyProp(tagFUNC *func)
         }
 
         int succs = 0;
-        for (tagARC *arc = blk->succs; arc; arc = arc->nextSucc)
+        for (tagARC *edge = blk->succs; edge; edge = edge->nextSucc)
             ++succs;
         blk->copyStateUsers = succs - backArcs;
         if (blk->copyStateUsers > 0) {
-            while (active != END_OF_ACTIVE) {
-                tagSYM *sym = active;
-                active = sym->nextActive;
-                sym->nextActive = 0;
-                if (sym->uses || sym->defs) {
-                    blk->copyState = ListPush(blk->copyState, sym);
-                    blk->copyState->defs = sym->defs;
-                    blk->copyState->uses = sym->uses;
-                    sym->defs = 0;
-                    sym->uses = 0;
+            tagSYM *kept;
+            while ((kept = active) != END_OF_ACTIVE) {
+                active = kept->nextActive;
+                kept->nextActive = 0;
+                if (kept->uses || kept->defs) {
+                    tagGOPTLIST *saved = blk->copyState = ListPush<3>(blk->copyState, kept);
+                    saved->defs = kept->defs;
+                    saved->uses = kept->uses;
+                    kept->defs = 0;
+                    kept->uses = 0;
                 }
             }
         } else {
-            while (active != END_OF_ACTIVE) {
-                tagSYM *sym = active;
-                active = sym->nextActive;
-                sym->nextActive = 0;
-                GoptListFree(&sym->defs);
-                GoptListFree(&sym->uses);
+            tagSYM *dropped;
+            while ((dropped = active) != END_OF_ACTIVE) {
+                active = dropped->nextActive;
+                dropped->nextActive = 0;
+                GoptListFree(&dropped->defs);
+                GoptListFree(&dropped->uses);
             }
         }
     }
 
     // Collect the folds that nothing spoiled, and count for every instruction the copies that go into it.
     tagGOPTLIST *folds = 0;
-    tagSYM *nextSym;
-    for (tagSYM *sym = candidates; sym; sym = nextSym) {
-        nextSym = sym->nextCandidate;
-        while (sym->folds) {
-            tagGOPTLIST *n = sym->folds;
-            sym->folds = n->next;
-            Tuple *use = n->use;
-            def = n->def;
-            Tuple *src = Tuple::FindSrcSym(use, sym);
-            if (def->cseState == COPY_FOLDS && (src->operandFlags & 0x4000)) {
-                n->next = folds;
-                use->pendingFolds++;
-                folds = n;
+    while (tagSYM *folded = candidates) {
+        candidates = folded->nextCandidate;
+        while (tagGOPTLIST *fold = folded->folds) {
+            folded->folds = fold->next;
+            def = fold->def;
+            Tuple *user = fold->use;
+            Tuple *folding = Tuple::FindSrcSym(user, folded);
+            if (def->cseState == COPY_FOLDS && (folding->operandFlags & 0x4000)) {
+                fold->next = folds;
+                user->pendingFolds++;
+                folds = fold;
             }
         }
-        sym->folds = 0;
-        sym->nextCandidate = 0;
+        folded->folds = 0;
+        folded->nextCandidate = 0;
     }
-    tls_de74 = 0;
+    State()->changed = 0;
 
     // Fold. A copy that still waits for a fold of its own goes to the next round.
     while (folds) {
         tagGOPTLIST *later = 0;
-        tagGOPTLIST *next;
-        for (tagGOPTLIST *n = folds; n; n = next) {
-            next = n->next;
-            def = n->def;
-            if (def->pendingFolds) {
-                n->next = later;
-                later = n;
+        while (tagGOPTLIST *todo = folds) {
+            folds = todo->next;
+            def = todo->def;
+            char isWaiting = def->pendingFolds;
+            if (isWaiting) {
+                todo->next = later;
+                later = todo;
                 continue;
             }
-            tagSYM *sym = def->dst->sym;
-            Tuple *use = n->use;
+            tagSYM *copied = def->dst->sym;
+            Tuple *use = todo->use;
             use->pendingFolds--;
-            if (!GoptSingleUseCopyPropLegal(def, use, sym))
+            if (!GoptSingleUseCopyPropLegal(def, use, copied))
                 continue;
 
             SduMoveTreeBefore(use, def);
             if (use->home != def->home) {
-                tls_de68 = (int)use->home;
+                State()->instrBlock = use->home;
                 SduWalkTree(def, GoptSetInstrBlock);
             }
 
             tree = Tuple::Copy(def->src, Mempool_0);
-            Tuple *old = Tuple::FindSrcSym(use, sym);
+            Tuple *old = Tuple::FindSrcSym(use, copied);
             if (tree->type.bits != old->type.bits) {
                 Tuple *convert = Tuple::MakeTmpUnary(OP_CONVERT, old->type, tree, Tuple::InsertBefore, use);
                 tree = convert->dst;
                 GoptCheckTooCheapCse(convert);
             }
-            if ((old->operandFlags & 0x80) && !IsSymRef(tree))
+            if ((old->operandFlags & 0x80) && !IsRef<4>(tree))
                 tree = Tuple::MakeTmpUnary(OP_ASSIGN, tree->type, tree, Tuple::InsertBefore, use)->dst;
-            if (tree->type.BaseType() == 5
-                && (use->opcode != OP_ASSIGN || IsSingleDefRef(use->dst))
+            const TupleType &type = tree->type;
+            if (type.BaseType() == 5
+                && (use->opcode != OP_ASSIGN || IsSingleDefRef<2>(use->dst))
                 && use->opcode != OP_50D) {
                 // the assignment rounded the value; something has to go on doing it
-                Tuple *round = Tuple::MakeTmpUnary(OP_FPROUND, tree->type, tree, Tuple::InsertBefore, use);
-                round->line = use->line;
+                Tuple *round = Tuple::MakeTmpUnary(OP_FPROUND, type, tree, Tuple::InsertBefore, use);
+                unsigned line = use->line;
+                round->line = line;
                 tree = round->dst;
                 GoptCheckTooCheapCse(round);
             }
             Tuple::ReplaceSrc(use, old, tree);
             Tuple::Remove(def, 0);
-            tls_de74 = GoptListRemove(tls_de74, def);
+            State()->changed = GoptListRemove(State()->changed, def);
 
-            if (GoptSingleUseCopyPropOptimizeExprOk(use, sym)) {
-                switch (use->opcode) {
+            if (GoptSingleUseCopyPropOptimizeExprOk(use, copied)) {
+                switch ((unsigned)use->opcode) {
                 case FIRST_OPCODE_TABLE:
                 case OP_CBRANCH:
                 case 0x546:
@@ -503,34 +585,34 @@ void GoptSingleUseCopyProp(tagFUNC *func)
                     break;
                 default: {
                     // OptInstrExpr may put another instruction in place of this one: the symbol follows it.
-                    Tuple *dst = use->dst;
-                    volatile bool isSingleDef = false;
-                    if (dst && IsSingleDefRef(dst)) {
+                    Tuple *result = use->dst;
+                    bool isSingleDef = false;
+                    if (result && IsSingleDefRef<3>(result)) {
                         isSingleDef = true;
-                        SetDefinition(dst, 0);
+                        SetDefinition<1>(result, 0);
                     }
                     use = OptInstrExpr(use);
                     if (isSingleDef)
-                        SetDefinition(use->dst, use);
+                        SetDefinition<2>(use->dst, use);
                     break;
                 }
                 }
             }
             tree = GoptFindTreeTop(use);
-            tls_de74 = GoptListAddUnique(tls_de74, tree);
+            State()->changed = GoptListAddUnique(State()->changed, tree);
         }
         folds = later;
     }
 
     for (;;) {
-        tls_de74 = GoptListPop(tls_de74, (void **)&tree);
+        State()->changed = GoptListPop(State()->changed, (void **)&tree);
         if (!tree)
             break;
-        Tuple *t = tree = OptInstrExpr(tree);
-        GoptCheckTooCheapCseTree(t);
-        if (t->kind == 0x11)
-            t = t->src->next->sym->definition;
-        GoptConstantFold(t, Tuple::FindBlock(t), func);
+        Tuple *top = tree = OptInstrExpr(tree);
+        GoptCheckTooCheapCseTree(top);
+        if (top->kind == 0x11)
+            top = top->src->next->sym->definition;
+        GoptConstantFold(top, Tuple::FindBlock(top), func);
     }
 
     for (;;) {
@@ -540,11 +622,11 @@ void GoptSingleUseCopyProp(tagFUNC *func)
         GoptRemove(def);
     }
 
-    for (Tuple *t = func->flow->first->first; t; t = t->next) {
-        if (t->flags & 1)
-            t->home = 0;
-        if (t->cseState >= COPY_FOLDS && t->cseState <= COPY_STAYS)
-            t->cseState = 0;
+    for (Tuple *last = func->flow->first->first; last; last = last->next) {
+        if (last->flags & 1)
+            last->home = 0;
+        if (last->cseState >= COPY_FOLDS && last->cseState <= COPY_STAYS)
+            last->cseState = 0;
     }
     GoptListTerm();
 }
