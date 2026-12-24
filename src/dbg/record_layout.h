@@ -41,6 +41,8 @@ class DebugSSymbols : public DebugSSubsection {
     void db_typedef(tagSYMBOL *);
     void db_callsiteinfo(tagSYMBOL *, unsigned long, int);
     void db_frameproc_update(tagSYMBOL *);
+    void db_constant(tagSYMBOL *);
+    int db_numeric(char *, __int64);
 public:
     DebugSSymbols();
     virtual void db_inlineSiteEnd();

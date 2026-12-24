@@ -1,44 +1,68 @@
+// build: ltcg
+// @ 0x102537a0 forced speed off; counts entry=0 bi@13.0=0:0:0 fill
 // rgnmd.obj: emit the IP-to-state map for separated code.
+#include "tuple.h"
 
-class Tuple {
-public:
-    static Tuple *FindNextLabelOrInstr(Tuple *t);
-    static Tuple *FindNextInstr(Tuple *t);
+enum INIT_TYPE { INIT_0 };
+
+#pragma pack(push, 1)
+struct initil {
+    int field_0;
+    initil *next;                                   // +4
+    int field_8;
+    short field_c;
+    __int64 field_e;
+    char field_16[4];
+    int field_1a;
 };
-
-struct initil {};
+#pragma pack(pop)
 
 struct tagFUNCLOC {
-    char pad_0[8];
-    __int64 field_8;                                   // +8
+    int field_0;
+    int field_4;
+    int state;                                      // +8
 };
 
 int __fastcall UWGetTupleOffset(Tuple *t);
 tagFUNCLOC *__fastcall UWGetFuncLoc(Tuple *t);
-initil **__fastcall InitCreateSymbolicSubrec(initil **rec, void *sym, int off, unsigned, int type);
-initil *__fastcall new_init(int type);
+initil **__fastcall InitCreateSymbolicSubrec(initil **at, tagSYMBOL *sym, long offset, char seg, INIT_TYPE type);
+initil *__fastcall new_init(INIT_TYPE type);
 
-// @ 0x102537a0 open other: the original walks a tuple chain, splitting the state map at each function-location change and building a symbolic subrecord; reproducing the exact 236-byte body needs the full initil layout and loop structure.
-void __fastcall RgnMdEmitSepCodeIpToStateMap(Tuple *t, Tuple *t2, int *count, initil ***rec, int *rec2)
+// The body for the link, which sees from it that the search leaves ecx (its argument) alone.
+__declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
 {
-    Tuple *label = Tuple::FindNextLabelOrInstr(t);
+    for (t = t->next; t; t = t->next)
+        if (t->flags & TUPLE_IS_INSTR)
+            return t;
+    return 0;
+}
+
+void __fastcall RgnMdEmitSepCodeIpToStateMap(Tuple *first, Tuple *last, int *pState, initil ***pAt, int *pCount)
+{
+    int state = *pState;
+    initil **at = *pAt;
+    int count = *pCount;
+    Tuple *label = Tuple::FindNextLabelOrInstr(first);
     Tuple *instr = Tuple::FindNextInstr(label);
-    int state = *(int *)((char *)instr + 0x2c);
-    int baseOff = UWGetTupleOffset(instr);
-    (void)state;
-    (void)baseOff;
-    while (t != t2) {
-        if (*(unsigned char *)((char *)t + 0xd) & 1) {
-            tagFUNCLOC *loc = UWGetFuncLoc(t);
-            __int64 val = loc->field_8;
-            if (val != *(int *)t2 && val != -2) {
-                initil **sub = InitCreateSymbolicSubrec(*rec, 0, (int)(val - baseOff), 4, 0x12);
-                initil *n = new_init(1);
-                *sub = n;
-                ++*count;
+    tagSYMBOL *sym = (tagSYMBOL *)label->field_2c;
+    int base = UWGetTupleOffset(instr);
+    for (Tuple *t = first; t != last->next; t = t->next) {
+        if (t->flags & TUPLE_IS_INSTR) {
+            int newState = UWGetFuncLoc(t)->state;
+            if (newState != state && newState != -2) {
+                state = newState;
+                initil **rec = InitCreateSymbolicSubrec(at, sym, UWGetTupleOffset(t) - base, 4, (INIT_TYPE)0x12);
+                *rec = new_init((INIT_TYPE)1);
+                (*rec)->field_1a = 1;
+                (*rec)->field_c = 4;
+                (*rec)->field_8 = 2;
+                (*rec)->field_e = newState;
+                at = &(*rec)->next;
+                count++;
             }
         }
-        t = (Tuple *)((char *)t + 4);
     }
-    *rec2 = 0;
+    *pState = state;
+    *pAt = at;
+    *pCount = count;
 }

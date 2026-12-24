@@ -2,3 +2,13 @@
 finlower/frame.cpp  ?StackHasOnlyArgumentArea@@YI_NPAUtagFUNC@@@Z  1016d920
 finlower/frame.cpp  ?GetArgAreaOffset@@YIJPAUtagFUNC@@PAVTuple@@@Z  1016db80
 finlower/cc.cpp  ?LoCheckCCLiveness@@YIHPAVTuple@@@Z  10196db0
+finlower/initializers.cpp  sub_10296dc0  10296dc0
+finlower/initializers.cpp  sub_10296dd0  10296dd0
+finlower/initializers.cpp  sub_10296de0  10296de0
+finlower/initializers.cpp  sub_10296df0  10296df0
+finlower/initializers.cpp  sub_10296e00  10296e00
+finlower/initializers.cpp  sub_10296e10  10296e10
+finlower/initializers.cpp  sub_10296e20  10296e20
+finlower/initializers.cpp  sub_10296e30  10296e30
+finlower/initializers.cpp  sub_10296e40  10296e40
+finlower/initializers.cpp  sub_10296e50  10296e50

@@ -14,7 +14,7 @@ struct tagBV {
     unsigned char pool;
 };
 enum tagMEMPOOL { framePool = 0 };
-extern __declspec(thread) tagBV *tls_e0ac;
+extern __declspec(thread) tagBV *volatile tls_e0ac;   // volatile: the original reads it again at every use
 extern __declspec(thread) RTCFRAMEDESC *tls_e0c4;
 tagBV *BvAllocPbv(tagMEMPOOL);
 unsigned char SbvTestBit(tagBV *, unsigned long);
@@ -23,7 +23,7 @@ tagSYMBOL *RtcEmitVarNameToInitIl(tagSYMBOL *);
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 char *getmem(unsigned, unsigned);
 
-// @ 0x10047f60 open 74% schedule: layout 0,8,9,10,1,7,2,3,4,5,6 with index in ebx, desc#2 in esi, shrinkwrap off and cse L4 off leaves only the TLS loads reversed
+// @ 0x10047f60 forced 0,8,9,10,1,7,2,3,4,5,6; reg _index$1 ebx; reg _desc$1#2 esi; shrinkwrap off
 RTCFRAMEDESC *RtcFindOrCreateSymDesc(tagSYMBOL *sym)
 {
     if (tls_e0ac) {

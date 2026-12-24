@@ -1,4 +1,6 @@
-// @ 0x10132570 open 78% regalloc: the whole flow is reconstructed (parameter appends, type array scan, map lower_bound loop, ellipsis tail), but c2 rotates one/idx/func through esi/edi/ebx differently and inlines the list-iterator comparison the original calls; the profile's block order is also not reproduced
+// build: ltcg
+#define _HAS_EXCEPTIONS 0
+// @ 0x10132570 forced 0,1,2,4,5,6,7,8,11,12,13,17,19,20,21,22,23,26,3,14,15,16,9,24,25,18/10; inline ??8?$_List_const_iterator@V?$_List_val@U?$_List_simple_types@U?$pair@$$CBIPAUtagRICHTYPE@@@std@@@std@@@std@@@std@@QBE_NABV01@@Z#1 no
 #include "pool.h"
 #include <unordered_map>
 #include <utility>
@@ -13,7 +15,8 @@ struct Argument {
 };
 #pragma pack(push, 1)
 struct Signature {
-    char field_0[9];
+    unsigned char kind;         // 0
+    char field_1[8];
     Argument *arguments;        // 9
     unsigned parameterCount;    // 0xd
     unsigned ellipsisCount;     // 0x11
@@ -52,45 +55,48 @@ public:
 };
 }
 
-void TypeSystem::LookupContext::BuildFunctionArgumentList(tagRICHTYPE *func, tagRICHTYPE *a, tagRICHTYPE *b, unsigned id, int f1, int f2)
+void TypeSystem::LookupContext::BuildFunctionArgumentList(tagRICHTYPE *func, tagRICHTYPE *classType, tagRICHTYPE *resultType, unsigned listIndex, int ellipsisFirst, int hasThis)
 {
-    int one = 1;
-    int idx = 0;
-    if (b) {
-        AppendParameterToFuncType(func, b, PARAMETER_0);
-        idx = one;
+    int variadic = 1;
+    unsigned appended = 0;
+    if (resultType) {
+        AppendParameterToFuncType(func, resultType, PARAMETER_0);
+        ++appended;
     }
-    if (f2) {
-        AppendParameterToFuncType(func, a, PARAMETER_1);
-        ++idx;
+    if (hasThis) {
+        AppendParameterToFuncType(func, classType, PARAMETER_1);
+        ++appended;
     }
-    tagRICHTYPE *local;
-    TypeArray *type = trp->GetType(id, &local);
-    Signature *sig = func->signature;
-    if (sig->field_0[0] != 0xc && type->count != 0 && type->elements[type->count - 1] == 0)
-        one = 0;
-    if (f1) {
-        if (one)
-            AppendParameterToFuncType(func, 0, PARAMETER_3), ++idx;
-        else
-            AppendParameterToFuncType(func, 0, PARAMETER_2), ++idx;
+    tagRICHTYPE *unused;
+    TypeArray *list = trp->GetType(listIndex, &unused);
+    if (func->signature->kind == 0xc || list->count == 0 || list->elements[list->count - 1] != 0)
+        variadic = 0;
+    if (ellipsisFirst && variadic) {
+        AppendParameterToFuncType(func, 0, PARAMETER_3);
+        ++appended;
     }
-    f2 = 0;
-    sig->ellipsisIndex = 0xffffffff;
-    PrimitiveTypeMap *map = primitiveTI2TypeMap;
-    for (unsigned i = 0; i < type->count; ++i) {
-        unsigned key = type->elements[i];
-        if (!one) {
-            PrimitiveTypeMap::iterator it = map->lower_bound(key);
-            if (it != map->end())
-                AppendParameterToFuncType(func, it->second, PARAMETER_4), ++idx;
+    func->signature->ellipsisIndex = 0xffffffff;
+    for (unsigned i = 0; i < list->count; ++i) {
+        unsigned key = list->elements[i];
+        tagRICHTYPE *type;
+        PARAMETERKIND kind;
+        if (variadic && key == 0) {
+            if (func->signature->arguments == 0)
+                continue;
+            type = 0;
+            func->signature->ellipsisIndex = func->signature->parameterCount + appended;
+            kind = PARAMETER_2;
+        } else {
+            PrimitiveTypeMap::iterator it = primitiveTI2TypeMap->find(key);
+            type = it == primitiveTI2TypeMap->end() ? 0 : it->second;
+            kind = PARAMETER_4;
         }
+        AppendParameterToFuncType(func, type, kind);
+        ++appended;
     }
-    if (f1) {
-        if (sig->arguments == (Argument *)type->count)
-            AppendParameterToFuncType(func, 0, PARAMETER_3), ++idx;
-        else
-            sig->ellipsisIndex = sig->parameterCount + idx, AppendParameterToFuncType(func, 0, PARAMETER_2), ++idx;
+    if (ellipsisFirst && !variadic) {
+        AppendParameterToFuncType(func, 0, PARAMETER_3);
+        ++appended;
     }
-    func->signature->ellipsisCount = idx;
+    func->signature->ellipsisCount = appended;
 }

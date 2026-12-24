@@ -1,119 +1,142 @@
-// cgintrin.obj: CgiMemset - lowers a memset block intrinsic.
-// build: /Oy
-#include "tuple.h"
+// Lowers a memset.
+#include "accessors.h"
 
-extern "C" int _tls_index;
-extern "C" unsigned long __readfsdword(unsigned long);
-
-// The thread's state from offset 8 on (docs/codegen.md, "Thread-local state").
-struct ThreadState {
-    char pad_0[0xdcec];
-    int field_dcec;                                 // 0xdcf4 of the thread's block
-};
-extern __declspec(thread) unsigned char tls_0[0xdcf4];
-
-// The TupleType of c2: sixteen bytes, and copying it only copies the bits.
-class BigTupleType {
+struct tagSYMBOL;
+enum TyBaseType { IntegerType = 1, UnsignedType = 2 };
+enum TyFEAlign { DefaultAlign = 0 };
+class TupleType {
+    void Init(TyBaseType, unsigned short size, TyFEAlign);
 public:
     unsigned bits;
-    unsigned pad;
-    __int64 rest;
-    BigTupleType() {}
-    BigTupleType(const BigTupleType &o) : bits(o.bits) {}
+    TupleType(TyBaseType base, int size) { Init(base, size, DefaultAlign); }
+    TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
-extern int FWvmSafe;
-extern BigTupleType g_103fa5e8, g_103fa5dc;
-extern tagSYMBOL *g_1001b2b0;
+enum { KIND_CONST = 7 };                           // Tuple::kind
 
-void __fastcall sub_101540d0(Tuple *, Tuple *, int);                    // MscMemCpyWarning
-Tuple *__fastcall sub_10153fe0(Tuple *, BigTupleType, Tuple *);          // LoForceOprToType
-int __fastcall sub_101533f0(Tuple *, Tuple **const, int);               // CgiBestBlockIntrinExpansionMethod
-Tuple *__fastcall sub_10151a10(Tuple *, Tuple **const);                 // CgiUnrollBlockIntrin
-Tuple *__fastcall sub_10153030(Tuple *, Tuple **const);                 // CgiUnrollXMMBlockIntrin
-Tuple *__fastcall sub_101aacb0(Tuple *, Tuple **const);                 // CgiLoopForBlockIntrin
-void __fastcall sub_10155890(Tuple *);                                  // CgiBlockIntrinToCallRemoveExtraSources
-int __fastcall sub_101536c0(Tuple *, Tuple *, int, int);                // CgiGetBlockIntrinArgAlign
-Tuple *__fastcall sub_1024c630(unsigned long, BigTupleType, Tuple *, Tuple *, __int64, Tuple *, unsigned, unsigned); // CgiMakeAlignedStringInstrConstCount
-unsigned __fastcall sub_10153c20(Tuple *);                              // MscGetDstPasIndex
-Tuple *__fastcall sub_10048030(tagSYMBOL *);                            // MakeUserAddr
-tagSYMBOL *__fastcall sub_10118780(const char *, int, unsigned long);   // libentry
-Tuple *__fastcall sub_101517c0(Tuple *, unsigned long, Tuple *);        // ChangeToCall
-Tuple *__fastcall sub_100bdc80(Tuple *);                                // LoLowerCall
-Tuple *__fastcall sub_10044d70(unsigned long, BigTupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *,
-                               void (__fastcall *)(Tuple *, Tuple *), Tuple *); // MakeMultiSrc
-void __fastcall sub_100db600(Tuple *, Tuple *);                         // InsertAfter
-Tuple *__fastcall sub_100da230(unsigned long, BigTupleType, Tuple *, Tuple *,
-                               void (__fastcall *)(Tuple *, Tuple *), Tuple *); // MakeUnary
-Tuple *__fastcall sub_10047d60(unsigned);                               // MakeSymSet
-Tuple *__fastcall sub_100bfc70(Tuple *, Tuple *);                       // AppendDst
-void __fastcall sub_1007da70(BigTupleType *, int, int, int);            // TupleType::Init
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;                                   // 0x04
+    int opcode;
+    unsigned char kind;                            // 0x0c
+    char field_d[3];
+    TupleType type;                                // 0x10
+    char field_14[0x14];
+    __int64 value;                                 // 0x28
+    Tuple *src;
+    Tuple *dst;                                    // 0x34
 
-static __forceinline int KindMask(int kind)
+    static void InsertBefore(Tuple *where, Tuple *t);
+    static void InsertAfter(Tuple *where, Tuple *t);
+    static Tuple *AppendDst(Tuple *, Tuple *);
+    static Tuple *ChangeToCall(Tuple *, unsigned long opcode, Tuple *address, unsigned char);
+    static Tuple *MakeMultiSrc(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Tuple *, Tuple *,
+                               void (*insert)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *MakeSymSet(unsigned);
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, void (*insert)(Tuple *, Tuple *),
+                            Tuple *where);
+    static Tuple *MakeUserAddr(tagSYMBOL *);
+};
+
+class ValidateNoWorkerWrite;
+template <class T, class Validator> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
+extern TupleType g_103fa5dc, g_103fa5e8;
+
+// The thread's state from its byte 8 on.
+struct ThreadState {
+    char field_0[0xdcec];
+    int wvm;                                       // 0xdcf4 of the thread's block
+};
+extern __declspec(thread) ThreadState tls_8;
+
+int CgiBestBlockIntrinExpansionMethod(Tuple *, Tuple **const args, int);
+void CgiBlockIntrinToCallRemoveExtraSources(Tuple *);
+int CgiGetBlockIntrinArgAlign(Tuple *, Tuple *, int, int);
+Tuple *CgiLoopForBlockIntrin(Tuple *, Tuple **const args);
+Tuple *CgiMakeAlignedStringInstrConstCount(unsigned long opcode, TupleType, Tuple *dst, Tuple *src, __int64 count,
+                                           Tuple *where, unsigned dstPas, unsigned srcPas);
+Tuple *CgiUnrollBlockIntrin(Tuple *, Tuple **const args);
+Tuple *CgiUnrollXMMBlockIntrin(Tuple *, Tuple **const args);
+Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *where);
+Tuple *LoLowerCall(Tuple *);
+unsigned MscGetDstPasIndex(Tuple *);
+void MscMemCpyWarning(Tuple *, Tuple *, int);
+tagSYMBOL *libentry(const char *name, int, unsigned long);
+
+CHECKED_READ(kind)
+
+static __forceinline int IsWvm()
 {
-    int mask = (1 << kind) & 6;
+    ThreadState *state = &tls_8;
+    __assume(state != 0);
+    return state->wvm;
+}
+
+// Whether the operand names a symbol: a register or a variable. The mask stays a value, not a test.
+static __forceinline int HasSymbol(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
     if (!mask)
         return 0;
     return mask;
 }
 
-// @ 0x10153e30 open 72% regalloc: the esp-aligned frame and block order are profile-decided; TupleType by-value slots, saved registers and the prologue order differ
-Tuple *__fastcall CgiMemset(Tuple *instr, Tuple **const args, int *flag, int c)
+// @ 0x10153e30 forced 0,3,4,21,22,23,24,1,2,5,6,7,10,11,12,13,14,16,9,20/8,15,17,18,19; frame align on; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align
+Tuple *CgiMemset(Tuple *instr, Tuple **const args, int *isCall, int)
 {
-    Tuple *a0 = args[0];
-    Tuple *a1 = args[1];
-    Tuple *a2 = args[2];
-    Tuple *a3 = args[3];
-    sub_101540d0(a0, a2, 1);
-    *flag = 0;
+    Tuple *address = args[0];
+    Tuple *fill = args[1];
+    Tuple *size = args[2];
+    Tuple *alignment = args[3];
+    MscMemCpyWarning(address, size, 1);
     Tuple *dst = instr->dst;
-    if (!dst) {
-        ThreadState *state = (ThreadState *)&tls_0[8];
-        __assume(state != 0);
-        if (state->field_dcec) {
-            Tuple *x = sub_10044d70(0x20f, g_103fa5dc, a0,
-                                   sub_10153fe0(a2, g_103fa5e8, instr),
-                                   sub_10153fe0(a3, g_103fa5e8, instr), 0, 0, 0, instr);
-            sub_100bfc70(x, sub_10047d60(sub_10153c20(instr)));
-            return x;
+    *isCall = 0;
+    Tuple *next;
+    if (dst && HasSymbol(dst))
+        next = Tuple::MakeUnary(0x13b, g_103fa5e8, dst, address, Tuple::InsertAfter, instr);
+    else
+        next = instr->next;
+    Tuple *result;
+    if (IsWvm() && !FWvmSafe.value) {
+        __int64 count;
+        if (size->kind == KIND_CONST) {
+            count = size->value;
+            if (count == 0)
+                return next;
         }
-        return sub_10044d70(0x20f, g_103fa5dc, a0,
-                            sub_10153fe0(a2, g_103fa5e8, instr),
-                            sub_10153fe0(a3, g_103fa5e8, instr), 0, 0, 0, instr);
-    }
-    if (!KindMask(dst->kind))
-        return sub_100da230(0x13b, g_103fa5e8, a0, dst, sub_100db600, instr);
-    if (!FWvmSafe && a2->kind == 7 && !(a2->field_28 | a2->field_2c)) {
-        switch (sub_101533f0(instr, args, 1)) {
+        switch (CgiBestBlockIntrinExpansionMethod(instr, args, 1)) {
         case 0:
-            return sub_10151a10(instr, args);
+            result = CgiUnrollBlockIntrin(instr, args);
+            break;
         case 1:
-            return sub_10153030(instr, args);
-        case 2: {
-            Tuple *x = sub_10044d70(0x20f, g_103fa5dc, a0,
-                                   sub_10153fe0(a2, g_103fa5e8, instr),
-                                   sub_10153fe0(a3, g_103fa5e8, instr), 0, 0, 0, instr);
-            sub_100bfc70(x, sub_10047d60(sub_10153c20(instr)));
-            return x;
-        }
+            result = CgiUnrollXMMBlockIntrin(instr, args);
+            break;
+        case 2:
+            result = Tuple::MakeMultiSrc(0x20f, g_103fa5dc, address, LoForceOprToType(fill, g_103fa5e8, instr),
+                                         LoForceOprToType(size, g_103fa5e8, instr), 0, 0, Tuple::InsertBefore, instr);
+            Tuple::AppendDst(result, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
+            break;
         case 3: {
-            int align = sub_101536c0(a0, a3, 8, a1->kind == 7);
-            BigTupleType type;
-            sub_1007da70(&type, 2, align, 0);
-            sub_10153c20(instr);
-            return sub_1024c630(0x20f, type, instr, a1, 0, 0, 0, 0);
+            TupleType type(UnsignedType, CgiGetBlockIntrinArgAlign(address, alignment, 8,
+                                                                   Read_kind(args[1]) == KIND_CONST));
+            result = CgiMakeAlignedStringInstrConstCount(0x20f, type, address, fill, count, instr,
+                                                         MscGetDstPasIndex(instr), 0);
+            break;
         }
         case 4: {
-            *flag = 1;
-            sub_10155890(instr);
-            tagSYMBOL *sym = sub_10118780((const char *)g_1001b2b0, 0, 0);
-            Tuple *addr = sub_10048030(sym);
-            Tuple *call = sub_101517c0(instr, 0x18, addr);
-            return sub_100bdc80(call);
+            *isCall = 1;
+            CgiBlockIntrinToCallRemoveExtraSources(instr);
+            tagSYMBOL *symbol = libentry("memset", 0, 0);
+            return LoLowerCall(Tuple::ChangeToCall(instr, 0x18, Tuple::MakeUserAddr(symbol), 0));
         }
         default:
-            return sub_101aacb0(instr, args);
+            result = CgiLoopForBlockIntrin(instr, args);
+            break;
         }
-    }
-    return instr;
+    } else
+        result = Tuple::MakeMultiSrc(0x20f, g_103fa5dc, address, LoForceOprToType(fill, g_103fa5e8, instr),
+                                     LoForceOprToType(size, g_103fa5e8, instr), 0, 0, Tuple::InsertBefore, instr);
+    return result;
 }

@@ -1,4 +1,8 @@
-// @ 0x100ed650 open 68% other: term/ival logic only partly recovered from the listing; the FixIval/DeriveStride calls match but the block flow, argument reuse and registers differ
+#include "accessors.h"
+CHECKED_READ(tuple)
+CHECKED_READ(factor)
+CHECKED_READ(constant)
+
 // Separable (SIV) dependence test for two subscripts: compares their term chains and derives the
 // loop-invariant values and strides. vect_dd.obj.
 class TupleType {
@@ -19,107 +23,100 @@ public:
     Tuple *prev;                   // 0x18
     int field_1c;                  // 0x1c
     char field_20[8];
-    int field_28;                  // 0x28
-    int field_2c;                  // 0x2c
+    __int64 value;                 // 0x28
+    static __int64 FixIval(__int64, TupleType);
 };
 struct Term {
     int field_0;                   // 0x00
     Tuple *tuple;                  // 0x04
     Tuple *constant;               // 0x08
-    int field_c;                   // 0x0c
-    int field_10;                  // 0x10
-    int field_14;                  // 0x14
+    Tuple *field_c;                // 0x0c
+    Tuple *factor;                 // 0x10
+    Tuple *symbol;                 // 0x14
     short field_18;                // 0x18
-    unsigned char field_1a;        // 0x1a
+    signed char negated;           // 0x1a
 };
 struct Subscript {
     Subscript *next;               // 0x00
     Term *terms;                   // 0x04
 };
 class DataDependence {
+    static Tuple *DD_DeriveDoLoopStrideFromIv(Tuple *);
     static bool DD_IsSIV(Subscript *, Subscript *, int *, Tuple **, int *, Tuple **, int *,
                          Tuple **, int *, Tuple **, int *, bool *);
 };
-Tuple *__fastcall DD_DeriveDoLoopStrideFromIv(Tuple *);
-__int64 __fastcall FixIval(TupleType, int, int);
 
-// The loop-invariant value of one term: its tuple's value (0x28/0x2c) fixed to the tuple's type.
-static __forceinline int TermIval(Term *term, Tuple **out, int *high)
+// @ 0x100ed650 forced 0,1,2,3,4,6,7,8,10,12,14,16,18,19,20,22,24,26,28,30,32,33,34,36,37,39,40,42,25,35,5,41,27,15,13,31~,38~,23,11,17,29/9,21; reg constant1#1 ecx; reg constant1#2 edx; reg constant2 ecx
+bool __fastcall DataDependence::DD_IsSIV(Subscript *first, Subscript *second,
+    int *factor1, Tuple **symbol1, int *constant1, Tuple **addend1,
+    int *factor2, Tuple **symbol2, int *constant2, Tuple **addend2,
+    int *stride, bool *differentLoops)
 {
-    Tuple *x;
-    if (term->field_10 != 0) {
-        x = (Tuple *)term->field_10;
-        *out = (Tuple *)&x->field_28;
-    } else if (term->field_1a == 0xff) {
-        x = term->constant;
-        *out = x;
-    } else if (term->constant != 0) {
-        x = term->constant;
-        *out = x;
-    } else if (term->field_c != 0) {
-        x = (Tuple *)term->field_c;
-        *out = x;
-    } else if (term->field_14 != 0) {
-        x = (Tuple *)term->field_14;
-        *out = x;
-    } else {
-        *out = 0;
-        return 0;
+    Term *t1 = first->terms;
+    Term *t2 = second->terms;
+    *differentLoops = false;
+    if (t1->field_0 || t2->field_0)
+        return false;
+    Tuple *iv = t1->tuple;
+    if (iv && Read_tuple(t2) && iv->prev != Read_tuple(t2)->prev) {
+        *differentLoops = true;
+        return false;
     }
-    __int64 iv = FixIval(x->type, x->field_28, x->field_2c);
-    *out = (Tuple *)(int)iv;
-    *high = (int)(iv >> 32);
-    return 1;
+    *constant1 = 0;
+    *factor1 = 0;
+    *symbol1 = 0;
+    *addend1 = 0;
+    if (iv)
+        *factor1 = 1;
+    if (Read_factor(t1)) {
+        __int64 value = Tuple::FixIval(Read_factor(t1)->value, Read_factor(t1)->type);
+        *factor1 = (int)value;
+    }
+    if (t1->negated == -1)
+        *factor1 = -*factor1;
+    if (Read_constant(t1)) {
+        __int64 value = Tuple::FixIval(Read_constant(t1)->value, Read_constant(t1)->type);
+        *constant1 = (int)value;
+    }
+    if (t1->field_c)
+        *addend1 = t1->field_c;
+    if (t1->symbol)
+        *symbol1 = t1->symbol;
+    *constant2 = 0;
+    *factor2 = 0;
+    *symbol2 = 0;
+    *addend2 = 0;
+    if (Read_tuple(t2))
+        *factor2 = 1;
+    if (Read_factor(t2)) {
+        __int64 value = Tuple::FixIval(Read_factor(t2)->value, Read_factor(t2)->type);
+        *factor2 = (int)value;
+    }
+    if (t2->negated == -1)
+        *factor2 = -*factor2;
+    if (Read_constant(t2)) {
+        __int64 value = Tuple::FixIval(Read_constant(t2)->value, Read_constant(t2)->type);
+        *constant2 = (int)value;
+    }
+    if (t2->field_c)
+        *addend2 = t2->field_c;
+    if (t2->symbol)
+        *symbol2 = t2->symbol;
+    Tuple *step = 0;
+    if (Read_tuple(t1))
+        step = DD_DeriveDoLoopStrideFromIv(Read_tuple(t1));
+    else if (t2->tuple)
+        step = DD_DeriveDoLoopStrideFromIv(t2->tuple);
+    __int64 value = Tuple::FixIval(step->value, step->type);
+    *stride = (int)value;
+    int f1 = *factor1;
+    bool zero = f1 == 0 || *factor2 == 0;
+    int f2 = *factor2;
+    bool same = f1 == f2;
+    bool opposite = f1 == -f2;
+    __assume(opposite != 2); // keeps both comparisons before the tests
+    int result = 0;
+    if (zero || same || opposite)
+        result = 1;
+    return *(bool *)&result;
 }
-
-bool __fastcall DataDependence::DD_IsSIV(Subscript *s1, Subscript *s2,
-    int *a, Tuple **b, int *c, Tuple **d, int *e, Tuple **f, int *g, Tuple **h, int *i,
-    bool *noWrap)
-{
-    Term *t1 = s1->terms;
-    Term *t2 = s2->terms;
-    int high = 0;
-    bool same;
-
-    *noWrap = false;
-    if (t1->field_0 != 0 || t2->field_0 != 0)
-        return false;
-    if (t1->tuple != 0 && t2->tuple != 0 && t1->tuple->prev != t2->tuple->prev)
-        return false;
-
-    *c = 0;
-    *a = 0;
-    *b = 0;
-    *d = 0;
-    if (t1->tuple != 0) {
-        *a = 1;
-        TermIval(t1, b, &high);
-    }
-    *g = 0;
-    *e = 0;
-    *f = 0;
-    *h = 0;
-    if (t2->tuple != 0) {
-        *e = 1;
-        TermIval(t2, f, &high);
-    }
-    if (t1->tuple != 0) {
-        Tuple *x = DD_DeriveDoLoopStrideFromIv(t1->tuple);
-        if (x != 0) {
-            __int64 iv = FixIval(x->type, x->field_28, x->field_2c);
-            *i = (int)iv;
-            high = (int)(iv >> 32);
-        }
-    }
-    int v1 = *a;
-    int v2 = *e;
-    if (v1 == 0 || v2 == 0)
-        return false;
-    same = v1 == v2 || v1 == -v2;
-    if (!same) {
-        *noWrap = true;
-        return false;
-    }
-    return true;
-}
-

@@ -1,60 +1,74 @@
-// @ 0x10153860 open 66% regalloc: two locals and bytes in esi:edi in the original; ours spills differently (cold XMM/float-copy layout)
-// CgiGcpuMemcpyBlkMovAlignedXMMUnrollWorthIt: is an aligned memcpy block move worth unrolling
-// with XMM (16-byte) moves?
+// @ 0x10153860 forced 0,1,2,7,8,11,13,14,15,16,17,18,19,21,3,20/4,5,6,9,10,12
+// Is an aligned memcpy block move worth unrolling with 16-byte XMM moves?
 #include "memory_args.h"
 
-extern "C" int _tls_index;
-extern "C" unsigned long __readfsdword(unsigned long);
-
-struct Module {
+struct tagMOD {
     char field_0[0x363];
-    unsigned char field_363;   // 0x363
+    unsigned char field_363;                       // 0x363
 };
+
+// The thread's state from its byte 8 on.
 struct ThreadState {
-    char pad_0[0x850];
-    Module *global;            // 0x850
-    char pad_854[0xdd08 - 0x854];
-    int forSpeed;              // 0xdd08
+    char field_0[0x848];
+    tagMOD *module;                                // 0x848
 };
-static __forceinline ThreadState *State()
-{
-    return (ThreadState *)((void **)__readfsdword(0x2c))[_tls_index];
-}
+
+extern __declspec(thread) ThreadState tls_8;
+extern __declspec(thread) tagMOD *tls_850;
+extern __declspec(thread) int tls_dd08;            // optimising for speed
 
 int CgiGcpuBlockIntrinBreakAlignOracle(Tuple *, Tuple *[]);
-int CgiFloatCopyCandidate(int, Tuple **, unsigned __int64);
+int CgiFloatCopyCandidate(int, unsigned __int64, Tuple *[]);
 
 static __forceinline int UnrollLimit()
 {
-    return State()->forSpeed ? 10 : 4;
+    int limit = tls_dd08 ? 10 : 4;
+    __assume(limit > 0);
+    return limit;
 }
 
-int __fastcall CgiGcpuMemcpyBlkMovAlignedXMMUnrollWorthIt(Tuple *t, Tuple **const args, int count,
-                                                          unsigned __int64 bytes, int alignment, int x)
+static __forceinline unsigned char HasXmm()
 {
-    if (alignment <= x)
-        alignment = x;
-    unsigned __int64 transfers;
-    if (alignment >= 16) {
-        transfers = bytes >> 4;
-    } else {
-        if ((unsigned)(count - 1) > 3)
+    ThreadState *state = &tls_8;
+    __assume(state != 0);
+    unsigned char has = state->module->field_363;
+    __assume(state != 0);
+    return has;
+}
+
+static __forceinline unsigned short IntrinsicOf(Tuple *t)
+{
+    unsigned short value = t->intrinsic;
+    __assume(t != 0);
+    return value;
+}
+
+static __forceinline unsigned char Field4a(Tuple *t)
+{
+    unsigned char value = ((unsigned char *)t)[0x4a];
+    __assume(t != 0);
+    return value;
+}
+
+int CgiGcpuMemcpyBlkMovAlignedXMMUnrollWorthIt(Tuple *t, Tuple **const args, int count, unsigned __int64 bytes,
+                                               int dstAlignment, int srcAlignment)
+{
+    int alignment = dstAlignment > srcAlignment ? dstAlignment : srcAlignment;
+    if (alignment < 16) {
+        if (!HasXmm() || Field4a(t) || CgiFloatCopyCandidate(alignment, bytes, args))
             return 0;
-        if (t->intrinsic == 0x96) {
-            if (((unsigned char *)t)[0x4a] || CgiFloatCopyCandidate(alignment, args, bytes))
-                return 0;
-        }
-        if (State()->global->field_363) {
-            if (((unsigned char *)t)[0x4a] || CgiFloatCopyCandidate(alignment, args, bytes))
-                return 0;
-        }
-        if (CgiGcpuBlockIntrinBreakAlignOracle(t, args))
-            alignment = 8;
-        transfers = bytes / alignment;
     }
-    if (transfers < (unsigned __int64)UnrollLimit())
+    if (count < 1 || count > 4)
+        return 0;
+    if (IntrinsicOf(t) == 0x96 && dstAlignment != srcAlignment && !CgiGcpuBlockIntrinBreakAlignOracle(t, args))
+        return 0;
+    unsigned __int64 transfers;
+    if (tls_850->field_363)
+        transfers = bytes / 16;
+    else
+        transfers = bytes / alignment;
+    int limit = UnrollLimit();
+    if (transfers > 0 && transfers < limit)
         return 1;
     return 0;
 }
-
-

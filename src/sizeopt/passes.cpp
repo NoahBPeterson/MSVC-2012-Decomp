@@ -1,114 +1,147 @@
-// Other late sizeoptimisation peepholes. Each still differs from the original.
-#include "fleet/tuple_s012.h"
-
-struct SzoOpnd {
-    int field_0, field_4, field_8, field_c, field_10, field_14;
-    unsigned char byte_8, byte_9, byte_18;
+// Conversion and resizing in the late size pass.
+enum TyBaseType { TyUnsigned = 2 };
+enum TyFEAlign { TyAlignDefault = 0 };
+class TupleType {
+    void Init(TyBaseType, unsigned short, TyFEAlign);
+public:
+    unsigned bits;
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    TupleType(TyBaseType base, unsigned short n) { Init(base, n, TyAlignDefault); }
+    TyBaseType base() const { return TyBaseType((bits >> 12) & 0x1f); }
+    unsigned short size() const { return (unsigned short)bits & 0xfff; }
 };
 
-extern unsigned char __fastcall EquivType(TupleType *a, TupleType *b);
-extern void __fastcall SymMakeEquiv(Tuple *a, Tuple *b, Tuple *c, unsigned n);
-extern Tuple *__fastcall Copy(Tuple *t);
-extern int __fastcall SzoFindHighZero(Tuple *t);
-extern int __fastcall SzoLeafHiZero(Tuple *t);
-extern int __fastcall SzoLeafChangeable(Tuple *t, int n);
-extern int __fastcall SzoInstrChangeable(Tuple *t, int n);
-extern int __fastcall SmdOpcodeIsShift(Tuple *t);
-extern void __fastcall UnlinkDst(Tuple *a, Tuple *b);
-extern void __fastcall Remove(Tuple *t);
-extern void __fastcall ReplaceDst(Tuple *a, Tuple *b);
-extern void __fastcall SymSetSyDef(Tuple *a, Tuple *b);
-extern void __fastcall MapOpcode(Tuple *t, unsigned code);
-extern void __fastcall SzoResetLeafHiZero(Tuple *t);
-extern int __fastcall SzoReplace(Tuple *a, Tuple *b, Tuple *c, Tuple *(__fastcall *d)(Tuple *, Tuple *, Tuple *));
-extern int __fastcall SmdCanResizeReg(Tuple *t, int n);
+class Tuple;
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind, flags;
+    char field_a[2];
+    tagSYM *base;
+    char field_10[8];
+    Tuple *definition;
+    char field_1c[8];
+    int size;
+    int offset;
+    int field_2c;
+};
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind;
+    char field_d[3];
+    TupleType type;
+    unsigned field_14;
+    Tuple *prev;
+    unsigned flags;
+    int field_20;
+    tagSYM *sym;
+    union { tagSYM *reg; __int64 value; };
+    Tuple *src;
+    Tuple *dst;
+    int field_38;
 
-extern void __fastcall SzoResizeInstr(Tuple *t, int n);
-extern Tuple *__fastcall sub_10142170(Tuple *a, Tuple *b, TupleType type, int n);
-extern void __fastcall Init(TupleType *out, unsigned a, unsigned b, unsigned c);
-extern __int64 __fastcall FixIval(__int64 v, __int64 *p, TupleType ty);
-extern tagSYM *__fastcall RegGetSubReg(tagSYM *s, unsigned a, unsigned b, unsigned c);
-extern int g_103f337c;
+    static __int64 FixIval(__int64, TupleType);
+};
 
-struct tagBLOCK { Tuple *first, *last; };
+tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
+tagSYM *RegGetSubReg(tagSYM *, int, int);
+int SzoFindHighZero(tagSYM *, unsigned);
+Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);
+void SzoResetLeafHiZero(Tuple *);
+int SmdOpcodeIsShift(Tuple *);
+extern const unsigned g_103f337c;
 
-struct SzoFn { int unused; };
-
-Tuple *__fastcall sub_101ad9e0(Tuple *t, Tuple *other, TupleType type, int n);
-
-// @ 0x101422a0 open other: 176 bytes with a cold piece; rewrites a convert leaf through SzoFindHighZero
+// @ 0x101422a0 open 91% regalloc: extra spill comparing the two widths and the narrowing arm remains inline
 int __fastcall SzoUnnecessaryConvert(Tuple *t)
 {
     Tuple *src = t->src;
-    if (!src || !(1 << src->kind & 6))
+    if (!((1u << src->kind) & 6) || !src->sym->definition)
         return 0;
-    if (((SzoOpnd *)src->field_24)->field_0)
-        return 0;
-    int shift = ((src->type.bits & 0xfff) - (t->type.bits & 0xfff)) * 8;
-    if ((src->type.bits & 0x1f000) == 0x2000)
-        ++shift;
-    return SzoFindHighZero((Tuple *)src->field_24) > shift;
+
+    // A narrow conversion tests the destination signedness. A widening
+    // conversion tests the source. The larger width is at least four bytes.
+    unsigned short outType = (unsigned short)t->type.bits;
+    unsigned short inType = (unsigned short)src->type.bits;
+    unsigned short to = outType & 0xfff;
+    unsigned short from = inType & 0xfff;
+    unsigned bits;
+    if (to < from) {
+        bits = ((from > 4 ? inType & 0xfff : 4) - (outType & 0xfff)) * 8;
+        if (t->dst->type.base() != TyUnsigned)
+            ++bits;
+    } else {
+        bits = ((to > 4 ? outType & 0xfff : 4) - (inType & 0xfff)) * 8;
+        if (src->type.base() != TyUnsigned)
+            ++bits;
+    }
+    return SzoFindHighZero(src->sym, bits) != 0;
 }
 
-int __fastcall SzoInstrSrc1HiGarb(Tuple *t);
-
-int __fastcall SzoReplace(Tuple *t, Tuple *a, Tuple *b, Tuple *(__fastcall *f)(Tuple *, Tuple *, Tuple *));
-
-// @ 0x10142070 open other: 255 bytes; Init/SzoRetypeLeaf/SzoResetLeafHiZero sequence
+// @ 0x10142070 open 88% regalloc: keeps the size in esi instead of the type bits and passes the unused alignment to Init
 void __fastcall SzoResizeInstr(Tuple *t, int n)
 {
-    TupleType type;
-    Init(&type, (t->type.bits >> 12) & 0x1f, n, 0);
+    TupleType type(t->type.base(), n);
     t->type = type;
-    Tuple *dst = t->dst;
-    if (dst->type.bits == g_103f337c)
+    // A sentinel destination is left alone. Its sources can still change.
+    if (t->dst->type.bits != g_103f337c) {
+        int defined = t->dst->sym->definition != 0;
+        SzoRetypeLeaf(t->dst, TupleType(type.base(), n), 0);
+        SzoResetLeafHiZero(t->dst);
+        if (defined)
+            t->dst->sym->definition = t;
+    }
+    if (t->kind == 0xe)
         return;
-    TupleType t2;
-    Init(&t2, (type.bits >> 12) & 0x1f, n, 0);
-    sub_10142170(dst, dst, t2, 0);
-    SzoResetLeafHiZero(dst);
-    if (((SzoOpnd *)dst->field_24)->field_0 && (dst->kind != 0x0b) && !(dst->field_14 & 0x80)) {
-        if ((t->type.bits & 0xfff) != n) {
-            TupleType t3;
-            Init(&t3, (type.bits >> 12) & 0x1f, n, 0);
-            sub_10142170(dst, dst, t3, 0);
-        }
+    for (Tuple *src = t->src, *next; src; src = next) {
+        next = src->next;  // Retyping can change the operand list.
+        if (src->kind == 0xb)
+            continue;
+        if ((src->flags & 0x80) || src->type.size() == n)
+            break;
+        SzoRetypeLeaf(src, type, 0);
+        if (((1u << src->kind) & 6) && src->sym->definition)
+            SzoResetLeafHiZero(src->sym->definition->dst);
+        if (t->opcode == 0x537 || t->opcode == 0x530 || SmdOpcodeIsShift(t))
+            break;
     }
 }
 
-// @ 0x10142170 open type: cl 17 mangles the by-value TupleType parameter with an extra hidden argument, so this definition cannot carry the public name; named by address instead
-Tuple *__fastcall sub_10142170(Tuple *t, Tuple *other, TupleType type, int n)
+// @ 0x10142170 open 83% frame: missing eight-byte stack alignment, different spill for the saved extent and different order of the wide symbol paths
+Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int offset)
 {
+    int restore = 0;
     if (t->type.bits == type.bits)
         return t;
-    int w = type.bits & 0xfff;
+    int size = type.bits & 0xfff;
     if (t->kind <= 2) {
-        if (!(((SzoOpnd *)t->field_24)->byte_9 & 0x20)) {
-            SymMakeEquiv((Tuple *)t->field_24, other, (Tuple *)&type, n);
-            if (n && t->kind == 1 && t->field_28 && ((SzoOpnd *)t->field_28)->byte_8 == 1)
-                t->field_28 = (int)RegGetSubReg((tagSYM *)((SzoOpnd *)t->field_24)->field_c, w, 8, 8);
-        } else {
-            ((SzoOpnd *)((SzoOpnd *)t->field_24)->field_c)->byte_9 |= 0x20;
-            t->field_38 += n;
+        tagSYM *base = t->sym->base;
+        // Carry the old base's extent across SymMakeEquiv only when the
+        // widened symbol runs past a flagged base.
+        int oldSize = size;
+        if ((base->flags & 0x20) && t->sym->offset + size > base->size) {
+            base->flags &= ~0x20;
+            if (base->kind == 3)
+                oldSize = base->field_2c;
+            restore = 1;
         }
-        t->type = type;
-        return t;
-    }
-    if (t->kind <= 6) {
-        __int64 v = *(const __int64 *)&t->field_28;
-        v = FixIval(v, &v, type);
-        t->field_2c = (int)v;
+        Tuple *definition = t->sym->definition;
+        t->sym = SymMakeEquiv(t->sym, type, size, offset);
+        t->sym->definition = definition;
+        if (restore) {
+            tagSYM *newBase = t->sym->base;
+            newBase->flags |= 0x20;
+            if (newBase->kind == 3)
+                newBase->field_2c = oldSize - offset;
+        }
+        if (t->kind == 1 && t->reg && t->reg->kind == 1)
+            t->reg = RegGetSubReg(t->reg, size * 8, offset * 8);
+    } else if (t->kind <= 6) {
+        t->field_38 += offset;
+    } else {
+        t->value = Tuple::FixIval(t->value, type);
     }
     t->type = type;
     return t;
 }
-
-int __fastcall SzoInstrHiZero(Tuple *t);
-
-void __fastcall SzoShortenToWord(tagBLOCK *b);
-
-int __fastcall SzoRemoveOpImp(Tuple *t, int n, TupleType *ty);
-
-int __fastcall SzoLeafChangeable(Tuple *t, int n);
-
-int __fastcall SzoInstrChangeable(Tuple *t, int n);

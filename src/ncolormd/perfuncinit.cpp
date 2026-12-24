@@ -1,9 +1,24 @@
 // Machine-dependent register availability for both allocation paths.
-#include "tuple.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagBV;
+class TupleType {
+public:
+    unsigned bits;
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+};
+class Tuple {
+public:
+    char field_0[0x20];
+    unsigned short line;
+
+    static Tuple *FindNext(Tuple *t, unsigned char kind);
+    static Tuple *MakeExcept(unsigned long code, TupleType type);
+    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
+    static Tuple *AppendSrc(Tuple *t, Tuple *src);
+    static void InsertAfter(Tuple *where, Tuple *t);
+};
 struct Register {
     char field_0[9];
     unsigned char flags;
@@ -82,7 +97,7 @@ void RgnPropagateRegionsThruFlowGraph(tagFUNC *);
 
 char *getmem(unsigned pool, unsigned size);
 enum tagMEMPOOL { RegisterPool = 0 };
-inline void *__cdecl operator new[](unsigned size, tagMEMPOOL pool)
+__forceinline void *__cdecl operator new[](unsigned size, tagMEMPOOL pool)
 {
     return getmem(pool, size);
 }
@@ -99,7 +114,14 @@ static __forceinline bool isDefault(Register *const &reg)
     return reg == &tls_0.regs[5];
 }
 
-// @ 0x100925b0 open 94% schedule: the final line copy uses a 16-bit load instead of movzx, and the cold blocks differ
+// A line number is 16 bits wide; the caller's copy of it stays in a full register.
+static __forceinline void SetLine(Tuple *t, unsigned line)
+{
+    __assume(line < 0x10000);
+    t->line = (unsigned short)line;
+}
+
+// @ 0x100925b0 forced 0,34,1,2,3,4,5,6,7,8,9,10,11,12,19,13,14,15,16,17,18,20,21,22,23,29,30,31,32,26,27,28,24,25/33,35,36,37,38,39; speed off; counts entry=10000000 fill L8#1=10000000/0 L15#1=325881/9674119 L15#2=9654771/19348 L18#1=10000000/0 L26#1=9907162/92838 L39#1=9980000/20000 L41#1=9980000/20000 L43#1=9980000/20000 L45#1=10000000/0 L47#1=10000000/0 L50#1=197044/9802956 L50#2=9783350/19606 L58#1=19567/9763783 L58#2=19528/9744255 L58#3=19489/9724766 L58#4=19450/9705316 L58#9=9619231/27969
 void NColMdPerFuncInit(tagFUNC *func)
 {
     LocalizeBVs();
@@ -164,7 +186,7 @@ void NColMdPerFuncInit(tagFUNC *func)
         NColMdClrAvailReg(6);
         Tuple *anchor = Tuple::FindNext(func->graph->first->marker, 0x16);
         Tuple *save = Tuple::MakeExcept(0x577, g_103fa33c);
-        save->line = anchor->line;
+        SetLine(save, anchor->line);
         Tuple::AppendSrc(save, Tuple::MakePhysReg(func->reserved, g_103fa324));
         Tuple::InsertAfter(anchor, save);
     }

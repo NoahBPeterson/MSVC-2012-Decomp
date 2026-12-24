@@ -344,6 +344,17 @@ __declspec(noinline) unsigned char Tuple::get_kind()
     return kind;
 }
 
+__declspec(noinline) void Tuple::set_isGcPtrRef(unsigned char value)
+{
+    flags = (flags & 0x7f) | (value << 7);
+}
+
+// A second caller of set_isGcPtrRef: with one alone the link would fix the constant argument in the callee.
+void __fastcall TupleCopyIsGcPtrRef(Tuple *to, Tuple *from)
+{
+    to->set_isGcPtrRef(from->flags >> 7);
+}
+
 int __fastcall SduWalkTree(Tuple *tree, unsigned char (__fastcall *visit)(Tuple *, int *));
 void __fastcall SduMoveTreeBefore(Tuple *where, Tuple *tree);
 Tuple *__fastcall SduRemoveNoEffect(Tuple *t, int how);
@@ -354,12 +365,13 @@ extern const tagINTR_INFO Intrin_attrs[];
 extern s_realt Flone;
 extern TupleType g_103e7920;
 extern TupleType g_103e7924;
-extern __declspec(thread) ThreadBlock tls_0;
+__declspec(thread) ThreadBlock tls_0;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 CHECKED_READ(src)
 CHECKED_READ(dst)
 CHECKED_READ(next)
+CHECKED_READ(hash)
 CHECKED_READ(line)
 CHECKED_READ(funcInfo)
 CHECKED_READ(kind)
@@ -444,13 +456,19 @@ static __forceinline unsigned HasInfo(const tagSYMBOL *symbol)
     return value;
 }
 
-#define IS_POWER_OF_TWO(value) (((our_abs64(value) - 1) & our_abs64(value)) == 0)
+// The bits a constant shares with the number below it: none for a power of two.
+static __forceinline __int64 LowerBits(const tagCONSTTUPLE *c)
+{
+    __int64 a = c->value;
+    __int64 b = c->value;
+    return (our_abs64(a) - 1) & our_abs64(b);
+}
 
 // Put the symbol on the list of those with something recorded, once.
 #define TOUCH(info)                                         \
     if (!(info)->nextTouched) {                             \
         (info)->nextTouched = tls_0.state.touchedSyms;      \
-        tls_0.state.touchedSyms = (info);                   \
+        tls_0.state.touchedSyms = info;                     \
     }
 
 // Move a memory operand's displacement into a register of its own.
@@ -470,30 +488,58 @@ static __forceinline void FoldDisplacement(Tuple *t, Tuple *mem)
 
 #define HAS_HASH(t) (IsReg(t) && (t)->sym->hash)
 
-// GCAddIsInteriorPointer, which the original inlines here once.
-static __forceinline bool IsInteriorPointerAdd(Tuple *t)
+struct tagHASHENTRY {
+    int field_0;
+    int opcode;                                 // 0x04
+    int field_8;
+    Tuple *src;                                 // 0x0c
+};
+
+__declspec(noinline) unsigned char __fastcall GCHashEntryIsInteriorPointer(tagHASHENTRY *entry)
+{
+    if (entry->opcode != 0x52c)
+        return 0;
+    Tuple *a = entry->src;
+    Tuple *b = a->next;
+    if (((1 << a->kind) & 6) && (a->sym->flagsA & 0x40))
+        return 1;
+    if (((1 << b->kind) & 6) && (b->sym->flagsA & 0x40))
+        return 1;
+    if (((1 << a->kind) & 6) && Read_hash(a->sym) && GCHashEntryIsInteriorPointer(a->sym->hash))
+        return 1;
+    if (((1 << b->kind) & 6) && Read_hash(b->sym) && GCHashEntryIsInteriorPointer(b->sym->hash))
+        return 1;
+    return 0;
+}
+
+// Is `t` an addition with an operand that points into an object? The original reads most operands again for each test and
+// keeps a few. Which reads go through an accessor here follows that: with the same spelling throughout, 7 to 13 of the 379
+// blocks of GoptCanonicalize come out differently.
+__forceinline unsigned char __fastcall GCAddIsInteriorPointer(Tuple *t)
 {
     if (t->opcode != 0x52c)
-        return false;
+        return 0;
     Tuple *left = t->src;
-    if (IsReg(left) && (Read_sym(left)->flagsA & 0x40))
-        return true;
-    if (IsReg(left->next) && (Read_sym(left->next)->flagsA & 0x40))
-        return true;
-    if (HAS_DEF(left)) {
-        if ((Read_sym(left)->def->flags & 0x80) || GCAddIsInteriorPointer(Read_sym(left)->def))
-            return true;
-    } else if (HAS_HASH(left)) {
-        return GCHashEntryIsInteriorPointer(Read_sym(left)->hash) != 0;
+    if (IsReg(Read_src(t)) && (Read_sym(Read_src(t))->flagsA & 0x40))
+        return 1;
+    if (IsReg(left->next) && (Read_sym(Read_next(left))->flagsA & 0x40))
+        return 1;
+    if (IsReg(t->src) && Read_sym(Read_src(t))->def) {
+        if ((Read_sym(Read_src(t))->def->flags & 0x80) || GCAddIsInteriorPointer(left->sym->def))
+            return 1;
+    } else if (IsReg(t->src) && Read_sym(t->src)->hash) {
+        return GCHashEntryIsInteriorPointer(Read_sym(Read_src(t))->hash);
     }
-    if (HAS_DEF(left->next)) {
-        if ((Read_sym(left->next)->def->flags & 0x80) || GCAddIsInteriorPointer(Read_sym(left->next)->def))
-            return true;
-    } else if (HAS_HASH(left->next)) {
-        return GCHashEntryIsInteriorPointer(Read_sym(left->next)->hash) != 0;
+    if (IsReg(t->src->next) && Read_sym(t->src->next)->def) {
+        if ((Read_sym(Read_next(Read_src(t)))->def->flags & 0x80) || GCAddIsInteriorPointer(t->src->next->sym->def))
+            return 1;
+    } else if (IsReg(t->src->next) && Read_next(t->src)->sym->hash) {
+        return GCHashEntryIsInteriorPointer(Read_sym(Read_next(Read_src(t)))->hash);
     }
-    return false;
+    return 0;
 }
+
+CHECKED_READ(bits)
 
 // GoptCheckTooCheapCse (cheapcse.cpp), inlined.
 static __forceinline void CheckTooCheapCse(Tuple *t)
@@ -506,10 +552,10 @@ static __forceinline void CheckTooCheapCse(Tuple *t)
         return;
     }
     if (opcode == 0x514) {
-        if ((t->type.bits & 0x1f000) == 0x5000) {
+        if ((Read_bits(&t->type) & 0x1f000) == 0x5000) {
             Tuple *src = t->src;
             if ((src->type.bits & 0x1f000) == 0x5000 &&
-                t->type.Size() >= src->type.Size()) {
+                t->type.Size() >= Read_src(t)->type.Size()) {
                 Tuple *dst = t->dst;
                 t->cseState = 3;
                 if (HAS_DEF(dst)) {
@@ -536,7 +582,7 @@ static __forceinline void CheckTooCheapCse(Tuple *t)
             t->cseState = 3;
         return;
     }
-    if (IsInteriorPointerAdd(t)) {
+    if (GCAddIsInteriorPointer(t)) {
         t->cseState = 3;
         return;
     }
@@ -593,7 +639,7 @@ __declspec(noinline) Tuple *__fastcall Tuple::FindUse(Tuple *t, Tuple **out)
     return 0;
 }
 
-// @ 0x10110030 open 92% regalloc: with a measured profile, six reads kept apart and five register choices 369 of 379 blocks are the original's; still left are the call at the end of the interior-pointer test (one for both operands there, two here), a copy of the constant's upper half in the power-of-two test and a reload in front of set_isGcPtrRef
+// @ 0x10110030 forced lines docs/forced/10110030.txt
 void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
 {
     tagBLOCKINFO *block = 0;
@@ -706,7 +752,7 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
         if (IsIntegerType(type) && t->opcode == 0x535) {
             if (!HAS_DEF(Read_src(t)) && IsConstant(Read_src(t)->next)) {
                 if ((our_abs64(((tagCONSTTUPLE *)Read_src(t)->next)->value) <= 0 ||
-                     !IS_POWER_OF_TWO(((tagCONSTTUPLE *)t->src->next)->value)) &&
+                     LowerBits((tagCONSTTUPLE *)t->src->next) != 0) &&
                     !Read_src(t)->next->next) {
                     Tuple *divisor = Read_src(t)->next;
                     Tuple *quotient = Tuple::MakeTmpBinary(0x534, type, Read_src(t), divisor, Tuple::InsertBefore, t);
@@ -868,7 +914,7 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
         if (optimize && CGnodes.value && !tls_0.state.field_dd00 && t->kind == 0xe && tls_0.state.field_1073c != 1 &&
             !Tuple::QueryCallSideEffect(t)) {
             Tuple *dst = t->dst;
-            if (!(dst && Tuple::CallReferenceTooBigPasIndex(t)) &&
+            if (!(t->dst && Tuple::CallReferenceTooBigPasIndex(t)) &&
                 !(dst && (!HAS_DEF(dst) || Tuple::QuerySideEffectDst(dst)))) {
                 tagSYMBOL *callee = Tuple::GetCallFeSym(t);
                 if (callee && callee != func->symbol && HasInfo(callee) && !(callee->flags & 0x80) &&

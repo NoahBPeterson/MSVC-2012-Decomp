@@ -1,102 +1,149 @@
-// @ 0x1013e440 open 75% frame: the original's 0x434 frame holds two 0x100-wchar buffers and more locals than this reconstruction (0x22c), the COM vtable argument setup and the runtime-release section are only approximated, and the block order is profile-driven (382 of 527 bytes are cold)
-// build: /GS /Zc:wchar_t- /EHs-c- /Ob1
-#pragma strict_gs_check(on)
+// build: ltcg /GS /Zc:wchar_t- /EHs-c- /Ob1
+// LegacyActivationShim::Util::GetCLRRuntimeInfoHelper (imeta.obj).
 struct IStream;
 struct _GUID;
 struct HINSTANCE__;
-struct ICLRRuntimeInfo;
-struct ICLRMetaHost;
 extern "C" __declspec(dllimport) int __cdecl wcscpy_s(unsigned short *, unsigned, const unsigned short *);
 extern "C" __declspec(dllimport) int __cdecl wcsncpy_s(unsigned short *, unsigned, const unsigned short *, unsigned);
+extern "C" __declspec(dllimport) void *__stdcall GetProcAddress(HINSTANCE__ *, const char *);
+extern "C" __declspec(dllimport) unsigned long __stdcall GetLastError();
 extern "C" const _GUID IID_ICLRRuntimeInfo;
-extern "C" const _GUID IID_ICLRMetaHost;
+
 struct ClrUnknown {
     virtual void __stdcall slot0() = 0;
     virtual void __stdcall slot1() = 0;
     virtual void __stdcall Release() = 0;
 };
+struct ICLRRuntimeInfo : ClrUnknown {
+    virtual void __stdcall slot3() = 0;
+    virtual void __stdcall slot4() = 0;
+    virtual void __stdcall slot5() = 0;
+    virtual void __stdcall slot6() = 0;
+    virtual void __stdcall slot7() = 0;
+    virtual void __stdcall slot8() = 0;
+    virtual void __stdcall slot9() = 0;
+    virtual void __stdcall slot10() = 0;
+    virtual void __stdcall slot11() = 0;
+    virtual void __stdcall slot12() = 0;
+    virtual long __stdcall BindAsLegacyV2Runtime() = 0;     // 0x34
+};
 struct ICLRMetaHostPolicy : ClrUnknown {
-    virtual long __stdcall GetRequestedRuntime(unsigned flags, const unsigned short *binary, void *assembly,
-                                              unsigned short *buffer, unsigned long *bufferLen,
-                                              unsigned short *versionDir, unsigned long *versionDirLen,
-                                              ICLRRuntimeInfo **info, const _GUID &iid, void *out);
+    virtual long __stdcall GetRequestedRuntime(unsigned policyFlags, const unsigned short *binary, IStream *config,
+        unsigned short *version, unsigned long *versionLen, unsigned short *imageVersion,
+        unsigned long *imageVersionLen, unsigned long *configFlags, const _GUID &iid, void **runtime) = 0;
 };
 struct ICLRMetaHost : ClrUnknown {
-    virtual long __stdcall GetRuntime(const unsigned short *, const _GUID &, void **) = 0;
+    virtual long __stdcall GetRuntime(const unsigned short *version, const _GUID &iid, void **runtime) = 0;
 };
-struct RuntimeInfoHolder {
-    void *runtime;
-};
-class RuntimeRelease {
-public:
-    char field_0[4];
-    long field_4;
-    void *field_8;
-    RuntimeRelease();
-    ~RuntimeRelease();
-    void Init(void *, unsigned long);
-    void Release();
-};
+
 namespace LegacyActivationShim { namespace Util {
+
 long GetCLRMetaHostPolicy(ICLRMetaHostPolicy **);
 long GetCLRMetaHost(ICLRMetaHost **);
 long GetMSCOREE(HINSTANCE__ **);
-extern unsigned short g_versionDir[];
-} }
-long __fastcall GetCLRRuntimeInfoHelper(ICLRRuntimeInfo **ppInfo, const unsigned short *version,
-                                        IStream *stream, unsigned short *file, unsigned long *size,
-                                        unsigned short *versionDir, unsigned long *versionDirLen);
 
-// Looks the runtime info up through the meta host policy; on failure it tries
-// the requested-runtime path and falls back to mscoree.
-namespace LegacyActivationShim { namespace Util {
-long __fastcall GetCLRRuntimeInfoHelper(ICLRRuntimeInfo **ppInfo, const unsigned short *version,
-                                        IStream *stream, unsigned short *file, unsigned long *size,
-                                        unsigned short *versionDir, unsigned long *versionDirLen)
+template<class T> void DoNothingHelper(T &);
+void FreeLibraryHelper(HINSTANCE__ *&);
+
+template<class T, void (*Acquire)(T &), void (*Drop)(T &)>
+class Holder {
+public:
+    T value;
+    // An array, as the original protects a local of this class with a /GS cookie: with two bools it would not.
+    bool state[2];          // assigned, suppressed
+    Holder() { state[0] = false; state[1] = false; }
+    ~Holder() { Release(); }
+    void Release();
+};
+
+template<class Fn> struct DelayLoadFunctor {
+    Holder<HINSTANCE__ *, DoNothingHelper<HINSTANCE__ *>, FreeLibraryHelper> library;
+    Fn *invoke;
+    long Init(HINSTANCE__ *, const char *);
+};
+
+// mscoree's GetRequestedRuntimeInfo.
+typedef long __stdcall RuntimeInfoFn(const unsigned short *exe, const unsigned short *version,
+    const unsigned short *config, unsigned long startupFlags, unsigned long infoFlags, unsigned short *directory,
+    unsigned long directorySize, unsigned long *directoryLen, unsigned short *buffer, unsigned long bufferSize,
+    unsigned long *bufferLen);
+
+template<>
+__declspec(noinline) long DelayLoadFunctor<RuntimeInfoFn>::Init(HINSTANCE__ *module, const char *)
 {
-    ICLRMetaHostPolicy *policy = 0;
-    ICLRRuntimeInfo *info = 0;
-    unsigned long length = 0;
-    long hr = GetCLRMetaHostPolicy(&policy);
-    if (hr < 0)
-        return hr;
-    hr = policy->GetRequestedRuntime(0x40, 0, 0, 0, 0, versionDir, versionDirLen, &info, IID_ICLRRuntimeInfo, ppInfo);
-    if (hr != 0) {
-        unsigned short buffer[0x100];
-        unsigned long capacity = 0x100;
-        wcscpy_s(buffer, capacity, g_versionDir);
-        hr = policy->GetRequestedRuntime(0x48, 0, 0, buffer, &capacity, versionDir, versionDirLen, &info,
-                                         IID_ICLRRuntimeInfo, ppInfo);
-        if (hr == 0) {
-            RuntimeInfoHolder holder = { 0 };
-            hr = GetMSCOREE((HINSTANCE__ **)&holder);
-            if (hr >= 0) {
-                RuntimeRelease release;
-                release.Init(holder.runtime, capacity);
-                hr = release.field_4;
-                if (hr >= 0) {
-                    hr = ((long (__stdcall *)(unsigned long, unsigned long *, unsigned short *, unsigned long,
-                                              unsigned long *, unsigned short *, unsigned short *))release.field_8)(
-                        capacity, &length, versionDir, capacity, &capacity, buffer, buffer);
-                    if (hr >= 0) {
-                        ICLRMetaHost *host = 0;
-                        hr = GetCLRMetaHost(&host);
-                        if (hr >= 0) {
-                            hr = host->GetRuntime(buffer, IID_ICLRRuntimeInfo, (void **)ppInfo);
-                            if (hr == 0 && file) {
-                                wcsncpy_s(file, *size, buffer, length);
-                                *size = length;
-                            }
-                        }
-                    }
-                }
-                release.Release();
-            }
+    RuntimeInfoFn *fn = (RuntimeInfoFn *)GetProcAddress(module, "GetRequestedRuntimeInfo");
+    if (!fn) {
+        long error = GetLastError();
+        return error <= 0 ? error : 0x80070000 | (error & 0xffff);
+    }
+    invoke = fn;
+    return 0;
+}
+
+// Looks the runtime up through the meta host policy, first the one the process asks for, then one able to run v4.0.0
+// images; if both fail, asks mscoree which version it would take. No caller passes the arguments 2 to 5 anything but 0,
+// and the whole-program build put the zeros in.
+// @ 0x1013e440 forced 0,1,14,16,17/2,3,4,5,6,8,9,10,11,12,7,13,15; reg _policy$1 ecx; reg _policy$2 ecx
+long GetCLRRuntimeInfoHelper(ICLRRuntimeInfo **runtime, const unsigned short *, IStream *, unsigned short *,
+                             unsigned long *, unsigned short *imageVersion, unsigned long *imageVersionLen)
+{
+    long hr;
+    unsigned long configFlags;
+    {
+        ICLRMetaHostPolicy *policy = 0;
+        hr = GetCLRMetaHostPolicy(&policy);
+        if (hr < 0)
+            return hr;
+        configFlags = 0;
+        hr = policy->GetRequestedRuntime(0x40, 0, 0, 0, 0, imageVersion, imageVersionLen, &configFlags,
+                                         IID_ICLRRuntimeInfo, (void **)runtime);
+        if (hr != 0) {
+            unsigned short version[0x100];
+            unsigned long versionLen = 0x100;
+            wcscpy_s(version, 0x100, L"v4.0.0");
+            hr = policy->GetRequestedRuntime(0x48, 0, 0, version, &versionLen, imageVersion, imageVersionLen,
+                                             &configFlags, IID_ICLRRuntimeInfo, (void **)runtime);
         }
     }
-    if ((unsigned)info & 3) {
-        // meta host fallback
+    if (hr != 0) {
+        HINSTANCE__ *module;
+        {
+            HINSTANCE__ *mscoree = 0;
+            hr = GetMSCOREE(&mscoree);
+            if (hr < 0)
+                return hr;
+            module = mscoree;
+        }
+        DelayLoadFunctor<RuntimeInfoFn> getInfo;
+        hr = getInfo.Init(module, "GetRequestedRuntimeInfo");
+        if (hr < 0)
+            return hr;
+        unsigned short directory[0x104];
+        unsigned long directoryLen = 0x104;
+        unsigned short version[0x104];
+        unsigned long versionLen = 0x104;
+        hr = getInfo.invoke(0, 0, 0, 0, 0x41, directory, 0x104, &directoryLen, version, 0x104, &versionLen);
+        if (hr < 0)
+            return hr;
+        if (hr != 0)
+            return 0x80131700;
+        {
+            ICLRMetaHost *host = 0;
+            hr = GetCLRMetaHost(&host);
+            if (hr < 0)
+                return hr;
+            hr = host->GetRuntime(version, IID_ICLRRuntimeInfo, (void **)runtime);
+        }
+        if (hr != 0)
+            return 0x80131700;
+        if (imageVersion) {
+            wcsncpy_s(imageVersion, *imageVersionLen, version, versionLen);
+            *imageVersionLen = versionLen;
+        }
     }
+    if ((configFlags & 3) == 1)
+        hr = (*runtime)->BindAsLegacyV2Runtime();
     return hr;
 }
+
 } }

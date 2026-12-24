@@ -1,17 +1,10 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100470c0  open  layout: the original moves the transfer-target, new-label and jump blocks into the cold area; the build keeps them inline
 100471f0  open  82% regalloc: the profile count uses different stack slots and transfer-mask tests use different registers
 1006ebd0  open  inline: the original inlines a variable-size memcpy as rep movsd and profile-places its cold blocks; this build emits a memcpy call and keeps source order
 100839d0  open  87% layout: rare lookup and linear search blocks are separated
 10085e60  open  other: the build folds the two bit-vector creation paths into one and iterates the block chain with a bottom test; the original's [ebp-0xc]/[ebp-4] worklist and the FbvAnd cold path are present
+100aa060  open  89% regalloc: the function for speed, registers, block counts, padding and FreePoolList's dead argument forced, two things are left: the second list walk tests the list head where the original tests the cursor, and -1 is stored into `number` from eax where the original writes it as an immediate
 100aa370  open  54% inline: reconstructed from the 2005 source (MSVC-2005-Decomp/c2/fg.c:256); the block-walk/unlink and the inlined pool flush (freememInl(3)/(2), same body as memallo/pool_cleanup.cpp freelst) match in shape, but the original also inlines FgInitialize/FgInsertBlock (getmem(3,0x34) graph + arc array, ~300 bytes) inside FgBuildNullFlowGraph while ours keeps a call to sub_101ae390, and register allocation/field offsets differ
-100b2b10  open  70% layout: the original places the flag-setting and NB-ref blocks after the loop; the build emits them in path order
 100b2c30  open  59% other: the 2005 body is in the 2005 tree (fg.c 10b26e50) but is written with jumps; this is the jump-free restructure of the same run-merging algorithm (inRun/allPinned/runStart/keep/lastc, FgCantCoalesceLabel, FgCoalesceLabelGroup, pragma opcodes 0x597/0x59f and PogoFlag==1 && 0x5b8), so the block layout around the run end differs from the original's jump-shaped code and the frame is 0x18 vs 0x1c
-101070e0  open  92% layout: uncommon instruction checks are in a separate cold range
-101094f0  open  92% layout: vector allocation and fill loops have different placement
-101096a0  open  89% regalloc: pointer spills across the two-predecessor intersection
 101099a0  open  other: the build merges the arc allocation into one helper and decodes the opcode dispatch with a jump table in a different order; the original keeps [ebp-8]/[ebp-4] state and has two distinct cold FgAddArc allocation paths
 1010b950  open  88% layout: 0,1,2,3,4,5,7/6 gives the original's bytes, but the 16 of the overflow path at 0x1029b982, which both functions jump to, are listed for FgNumberBlocksDFO alone
-1016bfb0  open  layout: most of the opcode tests live in the original's cold blocks; the build keeps them in the main line
-10178800  open  95% layout: backward scans and the separate source and destination chains
-101c20a0  open  92% frame: the scope walk saves 0x14 local bytes instead of 0x1c

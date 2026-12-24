@@ -1,129 +1,132 @@
-// Bounds checking, leaf-type repair and type consistency checking from the
-// loop optimiser. The offsets, opcodes and callees are read off the
-// disassembly of 17.00.61030.
-#include "loptint.h"
-#include "accessors.h"
+// Changing the type of an operand, and checking the types along the uses of a symbol, from the loop optimiser.
+// The offsets, opcodes and callees are read off the disassembly of 17.00.61030.
+struct tagBV;
+struct tagSYM;
 
-CHECKED_READ(kind)
+class TupleType {
+public:
+    unsigned bits;                  // bits 12..16: the base type
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+};
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    unsigned opcode;                // +8
+    unsigned char kind;             // +0xc
+    TupleType type;                 // +0x10
+    char pad_14[0x10];
+    tagSYM *sym;                    // +0x24
+    char pad_28[8];
+    Tuple *src;                     // +0x30
+    Tuple *dst;                     // +0x34
+    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
+};
 
-static unsigned char BoundOkTest(Tuple *a, Tuple *b, TupleType bound)
-{
-    if (!IsCompatibleWith(&bound, (Tuple *)&a->type))
-        return 0;
-    if (!IsCompatibleWith(&bound, (Tuple *)&b->type))
-        return 0;
+void SbvSetBit(tagBV *, unsigned long);
+unsigned char SbvTestBit(tagBV *, unsigned long);
 
-    unsigned long op = bound.bits;
-    if (op == 0x52c) {
-        if (a->kind != 7 && a->kind != 3) return 0;
-        if (b->kind != 7 && b->kind != 3) return 0;
-        if (a->kind != b->kind) return 0;
-        if (OvSubtractOverflowed(&bound, (__int64)a->field_28 | ((__int64)a->field_2c << 32),
-                                 (__int64)b->field_28 | ((__int64)b->field_2c << 32)))
-            return 0;
-        return 1;
-    }
-    if (op == 0x52d) {
-        if (a->kind != 7 && a->kind != 3) return 0;
-        if (b->kind != 7 && b->kind != 3) return 0;
-        if (a->kind != b->kind) return 0;
-        if (OvAddOverflowed(&bound, (__int64)a->field_28 | ((__int64)a->field_2c << 32),
-                            (__int64)b->field_28 | ((__int64)b->field_2c << 32)))
-            return 0;
-        return 1;
-    }
-    if (op == 0x52e) {
-        if (a->kind != 7 || b->kind != 7) return 0;
-        __int64 x = (__int64)a->field_28 | ((__int64)a->field_2c << 32);
-        if (OvAddOverflowed(&bound, x, 1)) return 0;
-        x += 1;
-        if (OvMultiplyOverflowed(&bound, x,
-                                 (__int64)b->field_28 | ((__int64)b->field_2c << 32)))
-            return 0;
-        return 1;
-    }
-    return 0;
-}
+// One use of a symbol.
+struct SymUse {
+    SymUse *next;
+    Tuple *instr;
+};
+struct tagSYM {
+    TupleType type;                 // +0
+    char pad_4[0x1c];
+    unsigned long key;              // +0x20
+    char pad_24[0x16];
+    unsigned short flags;           // +0x3a: bit 0 region constant, bit 1 induction variable
+    char pad_3c[0x24];
+    SymUse *uses;                   // +0x60
+};
+// Read again at every use, as the original does.
+static __forceinline tagSYM *SymOf(Tuple *t) { return *(tagSYM *volatile *)&t->sym; }
 
-unsigned char LoptBoundOk(TupleType bound, unsigned long flags, Tuple *lhs, Tuple *rhs, tagLOOP *loop);
+int LoptAddToArrayIfNotThere(tagSYM *sym, tagSYM **array, int *count, int size);
 
-// @ 0x10160e20 open 75% layout: the original moves the seven SbvTestBit/SbvSetBit cases into a cold piece; the build keeps them in line with a different loop rotation
+// Sets of symbol keys the loop optimiser keeps.
+extern __declspec(thread) tagBV *tls_dd94;
+extern __declspec(thread) tagBV *tls_de14;
+extern __declspec(thread) tagBV *tls_de18;
+extern __declspec(thread) tagBV *tls_de1c;
+extern __declspec(thread) tagBV *tls_de20;
+extern __declspec(thread) tagBV *tls_de28;
+extern __declspec(thread) tagBV *tls_de2c;
+
+// @ 0x10160e20 forced 0,1,2,5,8,9,25,6,7,3,4,10,12,14,16,18,20,22,23/11,13,15,17,19,21,24; reg t330 edi; reg now esi; reg newKey esi; reg set edi
 void LoptChangeLeafType(Tuple *t, TupleType type)
 {
-    int wasRC = 0, wasIV = 0;
     tagSYM *sym = 0;
-    if ((1 << Read_kind(t)) & 6) {
-        sym = (tagSYM *)t->sym;
-        unsigned short bits = sym->field_3a;
-        wasRC = bits & 1;
-        wasIV = (bits >> 1) & 1;
+    int isConstant = 0, isInduction = 0;
+    if ((1 << t->kind) & 6) {
+        sym = t->sym;
+        unsigned bits = sym->flags;
+        isConstant = bits & 1;
+        isInduction = (bits >> 1) & 1;
     }
-    ChangeLeafType(t, type);
-    if (!wasIV && !wasRC)
-        return;
-    if ((1 << Read_kind(t)) & 6)
-        t->sym = (tagSYM *)sym;
-    if (wasRC && ((1 << Read_kind(t)) & 6)) {
-        tagSYM *now = (tagSYM *)t->sym;
-        now->field_3a |= 2;
-    }
-    if (wasIV && sym) {
-        unsigned long key = sym->field_20;
-        if (SbvTestBit(tls_dd94, key)) SbvSetBit(tls_dd94, (unsigned long)t->sym);
-        if (SbvTestBit(tls_de14, key)) SbvSetBit(tls_de14, (unsigned long)t->sym);
-        if (SbvTestBit(tls_de28, key)) SbvSetBit(tls_de28, (unsigned long)t->sym);
-        if (SbvTestBit(tls_de1c, key)) SbvSetBit(tls_de1c, (unsigned long)t->sym);
-        if (SbvTestBit(tls_de20, key)) SbvSetBit(tls_de20, (unsigned long)t->sym);
-        if (SbvTestBit(tls_de18, key)) SbvSetBit(tls_de18, (unsigned long)t->sym);
-        if (tls_de2c && SbvTestBit((tagBV *)tls_de2c, key))
-            SbvSetBit((tagBV *)tls_de2c, (unsigned long)t->sym);
+    Tuple::ChangeLeafType(t, type);
+    if (isInduction && ((1 << t->kind) & 6))
+        t->sym->flags |= 2;
+    if (isConstant && ((1 << t->kind) & 6))
+        t->sym = sym;
+    if (sym) {
+        tagSYM *now = t->sym;
+        if (sym != now) {
+            unsigned long oldKey = sym->key, newKey = now->key;
+            if (SbvTestBit(tls_dd94, oldKey)) SbvSetBit(tls_dd94, newKey);
+            if (SbvTestBit(tls_de14, oldKey)) SbvSetBit(tls_de14, newKey);
+            if (SbvTestBit(tls_de28, oldKey)) SbvSetBit(tls_de28, newKey);
+            if (SbvTestBit(tls_de1c, oldKey)) SbvSetBit(tls_de1c, newKey);
+            if (SbvTestBit(tls_de20, oldKey)) SbvSetBit(tls_de20, newKey);
+            if (SbvTestBit(tls_de18, oldKey)) SbvSetBit(tls_de18, newKey);
+            tagBV *set = tls_de2c;
+            if (set && SbvTestBit(set, oldKey)) SbvSetBit(set, newKey);
+        }
     }
 }
 
-// @ 0x1019ca10 open schedule: the build rotates the work-list loop and merges the two ConsistencyType tests; the original keeps a separate delayed-add path
+// @ 0x1019ca10 open 94% regalloc: with the unread last argument dropped (conv dead=3), speed off, counts entry=1000 bi@17.0=0:0:0 L15#1=100/1 L34#1=1/100 L34#2=1/100 fill, and t esi, sym edx, count eax, i ecx, t370 eax forced, only the last case differs: there the original keeps 0x1000 in edx, over sym, and reloads sym at the loop's end
 int LoptConsistentTypes(Tuple *t)
 {
-    tagSYM *sym = t->sym;
-    Tuple *pending[0x14];
+    tagSYM *syms[16];
+    syms[0] = t->sym;
     int count = 1;
-    int added = 0;
-    pending[0] = (Tuple *)sym;
-    if (!sym->field_60)
-        return 1;
-    for (Tuple *use = ((Tuple *)sym->field_60)->next; use; use = use->next) {
-        Tuple *def = (Tuple *)use->dst;
-        unsigned long op = (unsigned long)def->opcode;
-        if (op != 0x510 && op != 0x514 && op != 0x516
-            && !(op >= 0x52c && op <= 0x52e))
-            continue;
-        if (op >= 0x52c && op <= 0x52e) {
-            if (((Tuple *)def->dst)->kind != 2)
-                continue;
-            Tuple *src = def->src;
-            if (src) {
-                int baseA = (src->type.bits >> 12) & 0x1f;
-                int baseB = (((Tuple *)def->dst)->type.bits >> 12) & 0x1f;
-                if ((baseA == 1) == (baseB == 1)) {
-                    if (src->kind != 2) continue;
-                    if (((Tuple *)src->sym)->type.bits == src->type.bits)
-                        continue;
+    for (int i = 0; i < count; i++) {
+        tagSYM *sym = syms[i];
+        for (SymUse *use = sym->uses; use; use = use->next) {
+            Tuple *instr = use->instr;
+            switch (instr->opcode) {
+            case 0x510:
+            case 0x516:
+            case 0x52c:
+            case 0x52d:
+            case 0x52e:
+                if (instr->dst->kind != 2)
+                    break;
+                for (Tuple *src = instr->src; src; src = src->next) {
+                    unsigned base = src->type.BaseType();
+                    if ((base == 1) != (instr->dst->type.BaseType() == 1))
+                        return 0;
+                    if (src->kind == 2) {
+                        if ((SymOf(src)->type.BaseType() == 1) != (base == 1))
+                            return 0;
+                        if (sym != SymOf(src) && !LoptAddToArrayIfNotThere(src->sym, syms, &count, 16))
+                            return 0;
+                    }
                 }
+                if (instr->opcode != 0x52e && sym != instr->dst->sym
+                    && !LoptAddToArrayIfNotThere(instr->dst->sym, syms, &count, 16))
+                    return 0;
+                break;
+            case 0x514:
+                if (instr->src->kind == 2 && sym == instr->src->sym
+                    && (t->type.BaseType() == 1) != (instr->src->type.BaseType() == 1))
+                    return 0;
+                break;
             }
         }
-        if (op == 0x52e) {
-            if (((Tuple *)def->src)->kind == 2
-                && (Tuple *)((Tuple *)def->src)->sym == def->dst)
-                continue;
-        }
-        Tuple *key = (Tuple *)((Tuple *)def->dst)->sym;
-        if (key && LoptAddToArrayIfNotThere(key, (unsigned *)&count, added, (Tuple *)pending))
-            continue;
-        if (def->dst != (Tuple *)sym) {
-            Tuple *k2 = (Tuple *)((Tuple *)def->dst)->sym;
-            if (k2 && LoptAddToArrayIfNotThere(k2, (unsigned *)&count, added, (Tuple *)pending))
-                continue;
-        }
-        return 0;
     }
     return 1;
 }

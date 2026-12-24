@@ -1,22 +1,16 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1023ca70  open  98% regalloc: the original keeps `this` in ebx and _Newnode in edi; here they swap (this=edi, _Newnode=ebx). Forcing prio/reg did not reproduce it.
-1023cea0  open  97%
-1023cf00  open  94% regalloc: c2 spills `this` to a second slot that lives
 1023d080  open  83% regalloc: _Myhead stays in edi (original: ebx) and this is spilled, so only esi/edi are saved and the loop condition is rotated; c2 reserves ebx and refuses reg:__Wherenode$1=ebx
 1023d140  open  89% regalloc: c2 reserves ebx as base pointer here, so _Myhead cannot stay in a callee-saved register as in the original (this build spills this and reuses edi); the iterator operator== is inlined in this best-percentage variant and the frame has a 4-byte pad (frame:align=pad applies, 4 bytes added). Same wall as the sibling 0x1023d080.
 1023da00  open  type: constructor with inlined STL allocator calls
 1023df40  open  other: pool-allocator range iteration
 1023e180  open  other: walks function tuples and internal helpers
-1023e3e0  open  other: tuple manipulation with internal helpers
-1023e740  open  other: iterates pool-allocated std::map and calls internal symbol helpers
-1023e8a0  open  other: TLS symbol table and std::map::find inlining not reproduced
-1023ead0  open  other: pool-allocated std::map iteration with inlined string compare
-1023ef00  open  type: needs tagFUNC/tagSYM internals, WideCharToMultiByte inlining and alloca
+1023e740  open  86% layout: with frame align on and conv GenerateSym dead=1 (bag 13) the copy of the buffer record and the bit position change stack slots, the first name choice is laid out with its branches the other way round and the last bool argument is zero-extended
+1023e8a0  open  92% regalloc: the original spills the symbol to a slot of its own and lets the end iterator share the slot of the key; here the symbol is reloaded from the key
+1023ef00  open  89% regalloc: first whole body; the original keeps this in ebx and zero in edi and spills the symbol, the name and its size, and chooses the record kind with a jump; with counts entry=1000 fill, speed off, reg t243 edi (bag 28) the size and the zero still take other registers
 1023f090  open  other: 1512-byte symbol emitter with many helper calls
 1023f700  open  88%
 1023fd20  open  other: PDB/DIA line-number reader
 1023ffb0  open  other: PDB/DIA symbol reader
 10240160  open  type: needs SYMBOL/SYM internals and helper calls
-10240340  open  other: 64-bit seek with overflow checks
-102408a0  open  100% layout: the _Xran/_Xlen call blocks are moved cold after the return; the noreturn member declarations drive that, not the source
-10240bb0  open  96% frame: 4-byte dead slot at [ebp-12]; frame:align=pad puts it at the top instead
+10240340  open  92% other: the original stores position through one merged tail (address in eax) and adds move.LowPart in both arms; here each case stores through its own base
+10240bb0  open  96% frame: only the frame size differs. The original has a dead 4-byte slot at [ebp-12], below the pair at [ebp-8]; frame:align=pad puts it on top and moves the pair. The pair and the erase result are one slot colour, so slot/corder/sswap are refused. Naming the results, the tag or a copy of _First, and the plain library body, change nothing.

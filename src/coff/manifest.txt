@@ -11,3 +11,5 @@ coff/sections.cpp  ?add_section@@YIPAUsection_s@@PAUtagSYMBOL@@@Z  101b3d10  /Ob
 coff/coff.cpp  ?FixTokenOffset@DATABUF@@QAEXKPAUtagSYMBOL@@E@Z  101b6210
 coff/coff.cpp  ?coff_comdat_type@@YIEE@Z  101b6300
 coff/coff.cpp  ?coff_type@@YIGPAUtagSYMBOL@@@Z  101b64e0
+coff/initializers.cpp  sub_10255f10  10255f10
+coff/initializers.cpp  sub_10255f20  10255f20
