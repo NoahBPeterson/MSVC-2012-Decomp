@@ -21,6 +21,12 @@ static __forceinline bool IsUnaliased(Tuple *t)
     return false;
 }
 
+// Stands in for the one of tupleGetSet, so that the register allocator sees which registers it leaves alone.
+__declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
+{
+    defNo = value;
+}
+
 // @ 0x1008f200 open 94%
 void SsaGoptCseWithPhi(tagBLOCK *block, Tuple *instr, Tuple *leaf, tagOPTRENAME *top)
 {

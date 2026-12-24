@@ -24,11 +24,11 @@ static __forceinline unsigned long NextSetPos(BitWord bits)
     unsigned long low = (unsigned long)bits;
     unsigned long word, base;
     if (low) {
-        word = low;
         base = 0;
+        word = low;
     } else {
-        word = (unsigned long)(bits >> 32);
         base = 32;
+        word = (unsigned long)(bits >> 32);
     }
     unsigned long offset;
     if (_BitScanForward(&offset, word))
@@ -62,15 +62,15 @@ static __forceinline unsigned long NextBit3(tagSBV *&node, BitWord &bits)
     return bit;
 }
 
-// @ 0x1008eeb0 open 90%
+// @ 0x1008eeb0 forced 0,1,2,3,4,5,6,8,10,23,28,29,31,32,34,35,36,37,38,24,26,25,11,12,13,14,15,16,21,30,9,17,19,22,27,20~,18,33/7; frame align pad; reg _i$1 ecx; reg t417 ecx; order 1 5 < 6 < 3
 void SsaLoptTerminatePartials(tagBLOCK *block)
 {
     tagSBVNEXTPOS pos;
     unsigned long i = SbvNextEx(tls_11474, &pos);
     if (i == ~0UL)
         return;
-    tagSBV *node = pos.node;
     BitWord bits = pos.bits;
+    tagSBV *node = pos.node;
     for (; i != ~0UL; i = NextBit3(node, bits)) {
         tagOPTRENAME *ren = tls_11464[i];
         Tuple *def = ren->def;
