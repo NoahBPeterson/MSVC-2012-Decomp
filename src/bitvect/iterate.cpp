@@ -94,7 +94,7 @@ unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
 }
 
 // Read the upper half only if the lower one is zero.
-// @ 0x100e28f0 open 85% regalloc: the initial head loads into ecx before the TLS base, with different continuation block order
+// @ 0x100e28f0 open 85% regalloc: with `copyprop L5#7 off; copyprop L15#5 off; layout 0,3,8,10,11,13,14,15,16,1,7,4,6,5,9,2,12` one instruction is left: `test eax, eax` where the original compares with the zero in edi
 unsigned long SbvNext(tagBV *bv)
 {
     if (bv) {
