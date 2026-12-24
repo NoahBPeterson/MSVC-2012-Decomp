@@ -1,5 +1,5 @@
 // Emitting a switch as a jump table: subtract the lowest case, compare with the range, jump through the table.
-// @ 0x101662b0 open 86%
+// @ 0x101662b0 forced frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; counts entry=1000 fill L4#1=0/1000 L15#1=10/990 L15#2=10/980 L15#3=10/970 L15#4=10/960 L21#1=960/0 L43#1=1000/0; speed off; reg _list$1 edi; reg _value$1#1 edx; reg _value$1#2 edx; reg _value$1#3 edx; reg _value$1#4 eax; reg _defaultCount$2#2 edi; reg _defaultCount$2#3 eax
 struct tagPROBEINFO {
     int field_0;
     int kind;                       // +4
@@ -91,11 +91,11 @@ Tuple *__fastcall SwJumpTable(casenode_st *list, Tuple *defaultLabel, long count
         Tuple *sub = Tuple::MakeTmpBinary(0x52d, value->type, value, Tuple::MakeIntConst(value->type, low),
                                           Tuple::InsertListAfter, where);
         where = Tuple::MakeUnary(0x510, value->type, value, sub->dst, Tuple::InsertListAfter, sub);
-        casenode_st *p = list;
-        for (long n = count; n; --n) {
+        long n;
+        casenode_st *p;
+        for (n = count, p = list; n; --n, p = p->next) {
             p->low -= low;
             p->high -= low;
-            p = p->next;
         }
     }
     if (tls_f700 && !noRangeCheck && !tls_11504 && !tls_123f4) {
