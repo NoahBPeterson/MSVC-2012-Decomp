@@ -35,7 +35,7 @@
 1014c640  open  86% regalloc: the two cursors and the pool bookkeeping spill differently from the original; the inlined bit-vector walks are reconstructed
 10155b40  open  86% regalloc: prologue order and register roles differ, profile-driven block order
 10155fc0  open  91% layout: the profiled build moves the dst handling to a cold piece; the source differs in the dead-argument drop of Tuple::Remove and register choices for u and dst
-10156380  open  other: the original carries the small-loop flag and the two block pointers in registers and tail-merges the two data-flow calls; this build uses a larger frame and reloads them
+10156380  open  94% frame: 0x20 instead of 0x24, with the extra function argument to GoptCheckLoop and different block placement
 101564e0  open  75% other: the build assigns the loop's bit sets to different registers and merges the allocation blocks
 10156da0  open  90% layout: the original moves the branch-conversion and symbol-definition paths into the cold area; this build keeps them inline and allocates the temporaries in different registers
 10157000  open  other: the compiler uses a different register for the tuple list and places the cold dead-store path out of line
@@ -47,7 +47,7 @@
 1015b470  open  97% regalloc: the build keeps dep and the last copy in registers with a smaller frame; the original spills dep, best and saved to its slots
 1015c110  open  78% regalloc: the equivalence helper is inlined twice but the loop state lands in other registers and both loops are rotated
 1015c4c0  open  other: the original keeps the loop, its nested loop and the TLS pointer in registers across the whole routine and tail-merges the two data-flow updates; this build reloads them and duplicates the blocks
-1015c650  open  other: the original keeps the dominator result and end marker in registers and merges the two bit-vector copy loops; this build stores them in its frame and keeps the loops apart
+1015c650  open  92% regalloc: loop spills early, header and exit paths move, and the final empty-block test stays inline
 1015e410  open  86% schedule: the TLS base is loaded once and kept in edi (the original reloads it), and the shared LoptMakeIVorRC tails are written out twice in this source
 1018af30  open  74% layout: the original has a cold arm for the type-mask comparison and keeps the block end and current instruction in registers; this build inlines the arm and spills them
 1018eb30  open  other: the original rebuilds the min/max operands into a temporary and an indirect store with a frame-based saved pair; this build uses a different register allocation around MakeTmpReg and MakeIndir

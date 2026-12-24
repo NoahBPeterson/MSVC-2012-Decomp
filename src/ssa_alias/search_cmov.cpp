@@ -36,7 +36,7 @@ extern __declspec(thread) CmovIndir *tls_114bc;         // the indirect operands
 
 int SsaValidateCmovBlock(tagBLOCK *block, Tuple *move);
 
-// @ 0x1009be20 open 82% regalloc: with layout 0,1,9,2,3,4,6,7,8,5, __tls_array spilled and in ecx and __tls_index last in priority, only the first fs:[0x2c] read is in esi (with a spill of move), not edx
+// @ 0x1009be20 forced 0,1,9,2,3,4,6,7,8,5; prio __tls_index last; prio __tls_array last
 void SsaSearchCmovIndirs(tagFUNC *func, tagBLOCK *block, tagBLOCK *moveBlock, Tuple *branch)
 {
     Tuple *move = moveBlock->last->ud_link;
