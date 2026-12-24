@@ -17,15 +17,13 @@ __declspec(noinline) int sub_1023faf0(unsigned line, unsigned column, unsigned f
 
 // @ 0x1023e560 exact
 // Whether two ranges have a position in common.
-__declspec(noinline) int sub_1023e560(unsigned firstLine, unsigned firstColumn, unsigned lastLine, unsigned lastColumn,
+__declspec(noinline) bool sub_1023e560(unsigned firstLine, unsigned firstColumn, unsigned lastLine, unsigned lastColumn,
                  unsigned otherFirstLine, unsigned otherFirstColumn, unsigned otherLastLine, unsigned otherLastColumn)
 {
-    if (sub_1023faf0(firstLine, firstColumn, otherFirstLine, otherFirstColumn, otherLastLine, otherLastColumn) == 0
+    return sub_1023faf0(firstLine, firstColumn, otherFirstLine, otherFirstColumn, otherLastLine, otherLastColumn) == 0
         || sub_1023faf0(lastLine, lastColumn, otherFirstLine, otherFirstColumn, otherLastLine, otherLastColumn) == 0
         || sub_1023faf0(otherFirstLine, otherFirstColumn, firstLine, firstColumn, lastLine, lastColumn) == 0
-        || sub_1023faf0(otherLastLine, otherLastColumn, firstLine, firstColumn, lastLine, lastColumn) == 0)
-        return 1;
-    return 0;
+        || sub_1023faf0(otherLastLine, otherLastColumn, firstLine, firstColumn, lastLine, lastColumn) == 0;
 }
 
 // The set member that the original calls, declared but not defined here so the
@@ -113,7 +111,7 @@ using namespace DebugInfoClasses;
 #define LOC_FIRST_LINE(k) (locs[k].packed & 0xffffff)
 #define LOC_LAST_LINE(k) (LOC_FIRST_LINE(k) + (locs[k].packed >> 24 & 0x7f))
 
-// @ 0x1023f700 open 99% frame: 4 bytes more of locals in the original, and it tests the low byte of the overlap result
+// @ 0x1023f700 open 99% frame: one byte left, 4 unused bytes at the bottom of the frame (sub esp, 0x30; ours 0x2c). frame align pad gives the size but moves every slot down by 4; no unused or by-reference local that was tried leaves a slot
 // HLSLDbgInfo::GetBytecodeRangesForHLSLSourceRange: adds the bytecode ranges of the
 // code-segment locations that overlap a source range.
 void HLSLDbgInfo::GetBytecodeRangesForHLSLSourceRange(

@@ -18,6 +18,7 @@ bitvect/unlink.cpp  ?SbvFreeNode@@YIXPAUtagBV@@PAUtagSBV@@@Z  1009e9b0  0,1,2,3,
 bitvect/sets.cpp  ?SbvTestBit@@YIEPAUtagBV@@K@Z  100d3900  0,3,4,1,2,5,6,8,10,11,12,13,9,7
 bitvect/operations.cpp  ?SbvGetNode@@YIPAUtagSBV@@PAUtagBV@@K@Z  100d3950  0,3,4,1,2,5,6,7
 bitvect/unionminus.cpp  ?SbvUnionMinus@@YIXPAUtagBV@@000@Z  100d5110  0,1,5,6,7,19,2,8,9,10,11,13,14,15,17,18,4,20,22,23,21,16,12,3; frame align pad; speed off; counts entry=10000 fill
+bitvect/bulk.cpp  ?SbvCopy@@YIXPAUtagBV@@0@Z  100d62c0  frame align pad; counts entry=10000 fill @3=0 @4=1 @17=3 @18=1 @19=99 @20=1; order 4 9 < 7; prio _state$1 14; lines docs/forced/100d62c0.txt
 bitvect/insert.cpp  ?SbvAddNode@@YIPAUtagSBV@@PAUtagBV@@PAU1@@Z  100d6770  0,1,6,8,9,7,2,3,4,5; frame align pad; reg pool ebx; reg prev edi; reg bv edx; reg node ecx; reg item edx; reg t263 esi; reg t274 eax; speed off
 bitvect/nodes.cpp  ?SbvAlloc@@YIPAUtagSBV@@PAUtagBV@@@Z  100d6820  0,1,5,2,3,4; reg t216 edi; reg _end ebx; reg _item edx; shrinkwrap off; reg t214 ecx; prio _node first
 bitvect/sets.cpp  ?SbvCmp@@YIEPAUtagBV@@0@Z  100d6b00  0,6,7,1,2,3,4,5,9,10,8

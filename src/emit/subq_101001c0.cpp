@@ -1,5 +1,4 @@
-// build: ltcg
-// @ 0x101001c0 open 89% layout: the profile moved the erase loop to the cold area; ours keeps it hot, sinks the ++ after the erase call and keeps `this` in esi where the original has it in edi
+// @ 0x101001c0 forced 0,1,2,6/4,3,5
 // std::_Tree<std::_Tmap_traits<_GUID, tagMOD *, IdScopeManager::LessGuid,
 //     UTCPoolAllocator<4, std::pair<_GUID, tagMOD *> >, false> >::erase(first, last)
 // from emit.obj. Same hand-declaration convention as subq_101b3010.cpp: the tree
@@ -137,10 +136,10 @@ public:
     size_type _Mysize;
     };
 
-template<class _Mytree> class _Tree_unchecked_const_iterator
+template<class _Mytree, class _Base = _Iterator_base0> class _Tree_unchecked_const_iterator
     : public _String_const_iterator<_String_val<_Simple_types<char> > > {
 public:
-    typedef _Tree_unchecked_const_iterator<_Mytree> _Myiter;
+    typedef _Tree_unchecked_const_iterator<_Mytree, _Base> _Myiter;
     typedef _String_const_iterator<_String_val<_Simple_types<char> > > _Mybase;
     typedef typename _Mytree::_Nodeptr _Nodeptr;
 
@@ -152,17 +151,8 @@ public:
     _Nodeptr _Mynode() const
         { return ((_Nodeptr)_Mybase::_Ptr); }
 
-    __declspec(noinline) _Myiter &operator++();
-    _Myiter operator++(int)
-        { _Myiter _Tmp = *this; ++*this; return (_Tmp); }
+    _Myiter &operator++();   // the original keeps this call
     };
-
-template<class _Mytree>
-__declspec(noinline) _Tree_unchecked_const_iterator<_Mytree> &
-_Tree_unchecked_const_iterator<_Mytree>::operator++()
-    {   // preincrement; the original keeps this a call
-    return (*this);
-    }
 
 template<class _Mytree> class _Tree_const_iterator
     : public _Tree_unchecked_const_iterator<_Mytree> {
@@ -176,8 +166,14 @@ public:
     _Tree_const_iterator(_Nodeptr _Pnode, const _Mytree *_Plist)
         : _Mybase(_Pnode, _Plist) { }
 
+    _Myiter &operator++()
+        {   // the original link kept the set<LISTER_BUFFER *> tree's body
+        ++(*(_Tree_unchecked_const_iterator<_Tree_val<_Tree_simple_types<LISTER_BUFFER *> > > *)(void *)this);
+        return (*this);
+        }
+
     _Myiter operator++(int)
-        { _Myiter _Tmp = *this; _Mybase::operator++(); return (_Tmp); }
+        { _Myiter _Tmp = *this; ++*this; return (_Tmp); }
     };
 
 template<class _Mytree> class _Tree_iterator
@@ -228,7 +224,7 @@ public:
         { return (iterator(this->_Myhead, this)); }
 
     void clear();
-    iterator erase(const_iterator _Where);
+    const_iterator erase(const_iterator _Where);   // as a set returns it; only the set's own is called
 
     iterator erase(const_iterator _First, const_iterator _Last);
 
