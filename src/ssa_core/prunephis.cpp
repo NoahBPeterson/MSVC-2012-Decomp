@@ -144,7 +144,7 @@ static __forceinline tagSYMLIST *Push(tagSYMLIST *work, Tuple *phi, tagSYMLIST *
     return node;
 }
 
-// @ 0x1007b2e0 open 90% regalloc: the original keeps func in edx over SsaClearPhiVisited and spills the work list where this build spills the tuple; its two freemem tails are separate, which counts entry=1000 fill gives
+// @ 0x1007b2e0 open 90% regalloc: the profile's code: frame align pad and counts entry=1000 fill bring back the two freemem tails, the lea ecx, [edi+0x19] and most jumps (93%; 94% with src->kind in a local for its three tests and def->prev read as volatile, which costs 2 points in the plain build). Then left are registers: the original spills work at [ebp-4] and keeps src in ebx. func stays in edx over SsaClearPhiVisited, so the original knew that function's registers; an ltcg build with its body here does the same thing but puts the thread state at +0x50 where the original has add eax, 8
 void SsaPrunePhis(tagFUNC *func)
 {
     tagSYMLIST *freeList = 0;
