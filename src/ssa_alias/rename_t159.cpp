@@ -184,7 +184,7 @@ static __forceinline void RenameInstr(tagBLOCK *block, Tuple *t, SSACLASS cls)
     }
 }
 
-// @ 0x1005bf80 open 85% regalloc: whole body; with a guessed profile, the aligned frame and the dead arguments of SsaGoptPageInPhis and SsaOptKillReaching forced 91%, then what is left is registers and block order (the thread block spilled, cls in ebx there) and the pool sizes, compared in a register there
+// @ 0x1005bf80 open 85% regalloc: whole body; with a guessed profile, the aligned frame and the dead arguments of SsaGoptPageInPhis and SsaOptKillReaching forced 91%, then what is left is registers and block order (the thread block spilled, cls in ebx there) and the pool sizes, compared in a register there; a register search of 15 minutes got no nearer than 140 differing lines
 void SsaGoptOptimize(tagFUNC *func, int, SSACLASS cls)
 {
     // The arcs still to be followed, for each block on the way down to this one.
@@ -364,7 +364,7 @@ static __forceinline bool Dominates(tagOPTRENAME *ren, tagBLOCK *block)
     return TestBit(static_cast<FlowBlock *>(block)->dominators, static_cast<FlowBlock *>(ren->block)->number) != 0;
 }
 
-// @ 0x1005c900 open 87% regalloc: whole body; the shifts of the kind mask are done anew for each test there, the last range of the inlined SsaIgnoreSrcMd switch (0x3e8, 0x3e9) is tested with add/cmp/ja, and the block order is the profile's
+// @ 0x1005c900 open 87% regalloc: whole body; the shifts of the kind mask are done anew for each test there, the last range of the inlined SsaIgnoreSrcMd switch (0x3e8, 0x3e9) is tested with add/cmp/ja, and the block order is the profile's; a register search of 15 minutes, with and without a guessed profile, got no nearer than 91 differing lines
 void SsaGoptRenameRvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
 {
     Tuple *leaf = t->src;
