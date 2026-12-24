@@ -1,0 +1,10 @@
+# LoptFindNonInductionVariables (src/globlopt/subq_100d2990.cpp), for its marker's `lines`: counts of the helpers it has in
+# line, one copy per use. The profile is not measured: with counts of the original's own runs over ordinary C++ the
+# registers differ. It was searched for, as chances of the original's branches that give consistent counts on its flow
+# graph, until the registers were the original's.
+counts ??$GetOrAddNode@$0A@@@YIPAUtagSBV@@PAUtagBV@@K@Z @1=22 @2=71 @5=70 @6=1
+counts ??$MarkPas@$01@@YIXPAUtagPAS@@@Z @1=1232 @2=6981 @9=107096 @10=1745 @13=179657 @14=479085 @25=174267 @26=5390 @29=5228 @30=162
+counts ??$GetOrAddNode@$01@@YIPAUtagSBV@@PAUtagBV@@K@Z @1=239542 @2=2395423 @5=2155881 @6=239542 @9=203611 @10=35931
+counts ??$GetOrAddNode@$00@@YIPAUtagSBV@@PAUtagBV@@K@Z @1=3155 @2=9753 @5=9656 @6=98
+counts ??$MarkPas@$02@@YIXPAUtagPAS@@@Z @1=264 @2=681 @9=176 @10=264 @13=469 @14=3083 @25=5 @26=465 @29=26 @30=440
+counts ??$GetOrAddNode@$02@@YIPAUtagSBV@@PAUtagBV@@K@Z @1=1541 @2=15416 @5=13875 @6=1542 @9=25 @10=1517
