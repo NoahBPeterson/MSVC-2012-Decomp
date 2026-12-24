@@ -136,14 +136,12 @@ static __forceinline void LoadLowPart(Tuple *t, Tuple *leaf, Tuple *value, TyBas
     t->opcode = MapOpcode(LoMOVorLEA(t->src));
 }
 
-// @ 0x100cc9a0 open 92% other
+// @ 0x100cc9a0 forced 0,1,2,3,4,20,5,22,6,8,9,11,12,13,14,15,16,25,49,50,51,52,53,59,60,61,27,10,17,18,31,32,33,34,40,46,41,48,42,43~,45,44,28,29,30,35,36,37,38,24,26,19,47,54,86,87,88,92,77,80,79,68,65,55,56,57,89,90,62,63,64,93,66,67,21,7,73,76,75,39,23,74,78/81,82,83,84,85,91,94,95,69,70,71,72,58,96; lines docs/forced/100cc9a0.txt
 void ExtractSubreg(Tuple *t, tagBV *available, tagBV *pending)
 {
     Tuple *leaf = t->src;
     const TupleType &type = leaf->type;
-    bool isVector = TupleType::EquivType(type, g_103e7370);
-    TyBaseType base = TyVector16;
-    if (!(isVector || TupleType::EquivType(type, g_103e736c) ||
+    if (!(TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
           TupleType::EquivType(type, g_103e7368) || IsShortVector(type) || IsInt(type) || type.Base() == 5))
         return;
     if (leaf->kind != 2)
@@ -168,6 +166,7 @@ void ExtractSubreg(Tuple *t, tagBV *available, tagBV *pending)
         if (delta % size != 0 || !SbvTestBit(available, whole->regInfo->id))
             continue;
 
+        TyBaseType base = TyVector16;
         if (!IsInt(t->type)) {
             if (size >= 16)
                 base = (TyBaseType)type.Base();
