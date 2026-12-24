@@ -144,7 +144,7 @@ static __forceinline tagBLOCK *MakePreheader(tagFUNC *func, tagBLOCK *header)
     return block;
 }
 
-// @ 0x10072360 open 91% regalloc: with frame align pad and block in edi, loop in esi, before in ebx and the incoming list spilled, about the back-arc search (block->number in ecx, not ebx) and the search for the last child still differ; then slots and block order
+// @ 0x10072360 open 91% regalloc: with `frame align pad`, `spill _arc$2`, `reg _child$1 ecx` and the bit test's four temporaries in the original's registers (t756 esi, t763 edx, t751 eax, t755 eax) 20 instructions differ: `arc` of the back-arc search lives in ebx and not only on the stack, the second read of block->number stands once in each branch and not before the test, `jump` is in ecx; reading the number before the test in the source (barrier, volatile, carried round the loop) gives other registers; then slots and block order
 int LgFindLoops(tagFUNC *func, int split)
 {
     tagLOOP *tail = NewLoop();
@@ -171,8 +171,8 @@ int LgFindLoops(tagFUNC *func, int split)
             loop->first = block;
             loop->last = last;
         } else {
-            tagARC *incoming = block->incoming;
-            for (arc = incoming; arc; arc = arc->nextIncoming) {
+            tagARC *incoming = arc = block->incoming;
+            for (; arc; arc = arc->nextIncoming) {
                 tagBLOCK *source = arc->source;
                 if (TestBit(source->dominators, block->number)) {
                     _ReadWriteBarrier();    // the number is read again
