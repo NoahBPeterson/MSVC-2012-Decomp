@@ -56,30 +56,33 @@ static __forceinline int StartOf(Tuple *t) // UWGetTupleOffset
     return location->field_4 - LengthOf(t);
 }
 
-// @ 0x10254240 open 93% other: the original finds the thread block anew in both arms of the distance (only fs:[0x2c] is shared), here the two arms share the whole address; the backward loop is entered at the top there
+static __forceinline int HasLeader(Tuple *t)
+{
+    Tuple *prev = t->prev;
+    return prev && !(prev->flags & TUPLE_IS_INSTR);
+}
+
+// @ 0x10254240 forced frame align pad; cse L41#4 off; reg _range$1 ecx; reg _last$1 ecx; reg _t$1 esi; order 0 5 < 4
 tagUWLIST *UWBuildEpilogUnwindOpList(tagFUNC *, tagWRAPRGN *wrap, unsigned &nearest, int &atEnd, int &fits)
 {
     EpilogRegion *region = (EpilogRegion *)wrap;
-    tagUWLIST *list = 0;
+    UnwindRange *range = region->range;
     fits = 1;
     nearest = 0x7fffffff;
     atEnd = 0;
-    UnwindRange *range = region->range;
+    tagUWLIST *list = 0;
     if (!range)
         range = ((ParentRange *)region->parent)->range;
     int end = range->field_10_0 + range->offset;
     Tuple *last = range->last;
     Tuple *t = *region->first;
-    for (;;) {
-        Tuple *prev = t->prev;
-        if (!prev || (prev->flags & TUPLE_IS_INSTR))
-            break;
-        t = prev;
-    }
+    while (HasLeader(t))
+        t = t->prev;
+    Tuple *start = UWGetNextEpilogStart(t, last);
     unsigned count = 0;
-    for (Tuple *start = UWGetNextEpilogStart(t, last); start; start = UWGetNextEpilogStart(t, last)) {
-        Tuple *before = start;
+    for (; start; start = UWGetNextEpilogStart(t, last)) {
         t = start;
+        Tuple *before = start;
         while (t && !((t->flags & TUPLE_IS_INSTR) &&
                       (IsExit(t) || t->opcode == OP_80 || t->opcode == OP_POP))) {
             before = t;

@@ -47,7 +47,7 @@ Tuple *CreateOpInlineArg(Tuple *call, tagTUPLELIST **marks)
             Tuple::RemoveDst(def, def->dst);
         } else {
             for (Tuple *src = def->src; src; src = src->next) {
-                if (!(KindIn(src->kind, 6) || src->kind == KIND_ADDR))
+                if (!(KindIn(src, 6) || src->kind == KIND_ADDR))
                     continue;
                 tagSYM *base = src->sym->base;
                 if (!base->base->symbol || !base->symbol->name || base->kind != 4)

@@ -202,7 +202,7 @@ static __forceinline int SavedRegs()
     return count;
 }
 
-// @ 0x100922a0 open 91% layout: the profile moved the rare prolog/epilog blocks to a cold area; the frame-offset computation and the symbol-table walks are ordered differently
+// @ 0x100922a0 open 91% regalloc: the thread's state stands in ebx instead of edi, and symbol and param follow; the calls also pass arguments nobody reads (conv dead= drops them). Register lines bring it much closer, but fit did not prove it
 void __fastcall MdmInsertEntryExit(tagFUNC *func)
 {
     tagSYMBOL *symbol = func->symbol;

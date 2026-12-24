@@ -4,6 +4,7 @@
 
 struct tagSYM;
 struct tagBLOCK;
+enum tagMEMPOOL { POOL_0 = 0 };
 class TupleType {
 public:
     unsigned bits;
@@ -29,36 +30,44 @@ public:
     union { int field_2c; tagSYM *indirect; };           // 0x2c
     Tuple *src;                     // 0x30
     Tuple *dst;                     // 0x34
-};
-extern "C" void __fastcall SduReplicatePureTree(tagSYM *, Tuple **, Tuple **);
-extern "C" void __fastcall InsertListAfter(Tuple *, Tuple *, Tuple *);
-extern "C" Tuple *__fastcall MakeIntConst(TupleType, __int64);
-extern "C" Tuple *__fastcall MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *,
-                                          void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-extern "C" Tuple *__fastcall MakeTmpUnary(unsigned long, TupleType, Tuple *,
-                                         void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-extern "C" Tuple *__fastcall MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *,
-                                      unsigned, unsigned char);
-extern "C" Tuple *__fastcall Copy(Tuple *, int);
-extern "C" void __fastcall ChangeLeafType(Tuple *, TupleType);
-extern "C" void __fastcall InsertAfter(Tuple *, Tuple *);
 
-// @ 0x10177450 open 90%
+    typedef void (*Insert)(Tuple *where, Tuple *t);
+    static void InsertAfter(Tuple *where, Tuple *t);
+    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
+    static Tuple *MakeIntConst(TupleType type, __int64 value);
+    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
+    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *a, Insert insert, Tuple *where);
+    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *a, Tuple *b,
+                            unsigned alias, unsigned char scale);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
+    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
+};
+Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **first, Tuple **last);
+
+// Give the tuples from `first` to `last` the field_14 of `from`.
+static __forceinline void SetRange(Tuple *first, Tuple *last, Tuple *from)
+{
+    for (Tuple *p = first; p != last->next; p = p->next)
+        p->field_14 = from->field_14;
+}
+
+// @ 0x10177450 forced 0,2,1,3; copyprop L9#1 off; spill unary; reg unary#2 edx; slot _t$1$19277 -16; slot ___$ReturnUdt$1$19278 -12
 std::pair<Tuple *, Tuple *> __fastcall VECT_WidenConverts_FeedLd(Tuple *t, int n)
 {
     Tuple *list, *out;
-    SduReplicatePureTree((tagSYM *)t->src->src->sym, &list, &out);
-    InsertListAfter(t, list, 0);
+    Tuple *base = t->src->src;
+    SduReplicatePureTree(base->sym, &list, &out);
+    Tuple::InsertListAfter(t, list, 0);
     Tuple *tmp = out->dst;
-    int width = 8;
-    Tuple *value = MakeIntConst(tmp->type, n / width);
-    Tuple *binary = MakeTmpBinary(0x52c, tmp->type, tmp, value, InsertAfter, out);
-    Tuple *copy = Copy(binary->dst, 0);
-    ChangeLeafType(copy, t->src->src->type);
-    Tuple *indir = MakeIndir(0x4fe, t->src->type, 0, 0, copy, 0, t->src->field_28, 0xff);
-    Tuple *unary = MakeTmpUnary(0x512, t->type, indir, InsertAfter, binary);
-    for (Tuple *p = list; p != out->next; p = p->next)
-        p->field_14 = t->field_14;
+    int width = 8;      // a variable, asserted below: with its copy kept, the original divides (idiv)
+    __assume(width > 0);
+    Tuple *value = Tuple::MakeIntConst(tmp->type, n / width);
+    Tuple *binary = Tuple::MakeTmpBinary(0x52c, tmp->type, tmp, value, Tuple::InsertAfter, out);
+    Tuple *copy = Tuple::Copy(binary->dst, POOL_0);
+    Tuple::ChangeLeafType(copy, base->type);
+    Tuple *indir = Tuple::MakeIndir(0x4fe, t->src->type, 0, 0, copy, 0, t->src->field_28, 0xff);
+    Tuple *unary = Tuple::MakeTmpUnary(0x512, t->type, indir, Tuple::InsertAfter, binary);
+    SetRange(list, out, t);
     binary->field_14 = t->field_14;
     unary->field_14 = t->field_14;
     return std::pair<Tuple *, Tuple *>(t->dst, unary->dst);
