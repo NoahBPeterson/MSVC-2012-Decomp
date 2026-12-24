@@ -1,3 +1,4 @@
+// build: ltcg
 // mdmisc.obj, finlower.obj and lower.obj: operand replacement and call-return lowering.
 #include "tuple.h"
 
@@ -19,12 +20,35 @@ struct tagSYM {
 enum { KIND_SYM = 0xc };
 
 extern const __int64 Opcode_dope[];
-extern __declspec(thread) tagSYM *tls_113f4;
-extern __declspec(thread) int tls_dd08;
+
+// The thread's state, from where this file's own link puts it.
+struct ThreadState {
+    char pad_20[0xdd08 - 0x20];
+    int field_dd08;
+    char pad_dd0c[0x113f4 - 0xdd0c];
+    char *registers;                // 113f4: 0x64 bytes each
+};
+extern __declspec(thread) ThreadState tls_20;
 
 int __fastcall LoMdCanReplaceRegWithReg(Tuple *a, Tuple *b);
+extern unsigned char g_10006908[];
 
-// @ 0x10075230 open 82%
+__declspec(noinline) int __fastcall LoMdCanReplaceRegWithReg(Tuple *a, Tuple *b)
+{
+    unsigned op = b->opcode;
+    if (op == 0 || op >= 0x4f5)
+        return 0;
+    if (op == 0x13b) {
+        Tuple *operand = b->src;
+        if (operand->kind != 6)
+            operand = b->dst;
+        if (operand->kind == 6 && operand->opcode == 0x504 && operand->src)
+            return 0;
+    }
+    return g_10006908[op * 11] != 2;
+}
+
+// @ 0x10075230 layout
 int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *op, tagSYM *sym)
 {
     unsigned opcode = t->opcode;
@@ -37,22 +61,23 @@ int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *op, tagSYM *sym)
         if (dst && dst->kind == KIND_REG && dst->reg->field_c == op->reg->field_c)
             return 0;
     }
-    switch (opcode) {
-    // ret0
+    switch ((unsigned)t->opcode) {
+    // A label of its own for these: c2 builds its tree of compares from 55 ranges, not 52.
+    case 0x121: case 0x204: case 0x205: case 0x206: case 0x207:
+        ;
     case 0x16: case 0x17: case 0x19: case 0x1a: case 0x1b: case 0x1d: case 0x1e: case 0x1f: 
     case 0x4f: case 0x56: case 0x59: case 0x70: case 0x71: case 0x76: case 0x7e: case 0x80: 
     case 0x81: case 0xf3: case 0xf4: case 0xf8: case 0xf9: case 0xfa: case 0x101: case 0x102: 
-    case 0x11f: case 0x120: case 0x121: case 0x122: case 0x123: case 0x125: case 0x126: 
+    case 0x11f: case 0x120: case 0x122: case 0x123: case 0x125: case 0x126: 
     case 0x127: case 0x128: case 0x13a: case 0x141: case 0x153: case 0x158: case 0x163: 
-    case 0x168: case 0x170: case 0x171: case 0x1d4: case 0x1d5: case 0x1fe: case 0x204: 
-    case 0x205: case 0x206: case 0x207: case 0x208: case 0x209: case 0x20a: case 0x20b: 
-    case 0x20c: case 0x20d: case 0x20e: case 0x20f: case 0x210: case 0x211: case 0x212: 
+    case 0x168: case 0x170: case 0x171: case 0x1d4: case 0x1d5: case 0x1fe: case 0x208: case 0x209: case 0x20a: case 0x20b: 
+    case 0x20c: case 0x20d: case 0x20e: case 0x20f: case 0x212: 
     case 0x21c: case 0x220: case 0x221: case 0x223: case 0x224: case 0x225: case 0x29c: 
     case 0x2af: case 0x2b0: case 0x2b1: case 0x2b2: case 0x2b3: case 0x2c4: case 0x2c5: 
     case 0x2c6: case 0x2c7: case 0x2c8: case 0x2c9: case 0x2ca: case 0x2cb: case 0x2cc: 
     case 0x46f: case 0x470: case 0x4e9: case 0x4ea: case 0x4eb: case 0x4ec: case 0x4ed: 
     case 0x4ee: 
-        return 0;
+        break;
     // X
     case 0x13b: 
         {
@@ -61,26 +86,25 @@ int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *op, tagSYM *sym)
                 return 0;
             if (t->src->kind == 6 && t->src->opcode == 0x504)
                 return 0;
+            return LoMdCanReplaceRegWithReg(t, t);
         }
-        break;
     // t64
     case 0x2: case 0x3: case 0xa: case 0x32: case 0x16d: case 0x21b: case 0x29e: case 0x2a4: 
     case 0x2b5: 
         {
-            if (op->reg->field_c != (tagSYM *)((char *)tls_113f4 + 0x64))
+            if (op->reg->field_c != (tagSYM *)(tls_20.registers + 0x64))
                 return 1;
-            Tuple *s = t->src->next;
-            if (s->kind == 7)
-                return 0;
-            return tls_dd08 != 0;
+            return t->src->next->kind != 7 && tls_20.field_dd08 != 0;
         }
     // tc8
     case 0x200: case 0x203: case 0x215: case 0x216: case 0x21a: case 0x288: case 0x289: 
     case 0x28a: case 0x28b: 
-        return op->reg->field_c != (tagSYM *)((char *)tls_113f4 + 0xc8);
+        return op->reg->field_c != (tagSYM *)(tls_20.registers + 0xc8);
     // P244
     case 0x243: case 0x244: case 0x24c: 
-        return t->src->next->next != op;
+        if (t->src->next->next != op)
+            return 1;
+        break;
     // P4e1
     case 0x4e1: 
         return op != t->src->next;
@@ -88,6 +112,7 @@ int __fastcall MdmCanReplaceOperandWithReg(Tuple *t, Tuple *op, tagSYM *sym)
     case 0x472: case 0x473: 
         return op == t->src;
     default:
-        break;    }
-    return LoMdCanReplaceRegWithReg(t, t);
+        return LoMdCanReplaceRegWithReg(t, t);
+    }
+    return 0;
 }
