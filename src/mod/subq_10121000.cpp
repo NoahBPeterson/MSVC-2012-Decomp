@@ -91,6 +91,7 @@ tagSYMBOL *get_import_helper(tagSYMBOL *sym, int);
 // Fields read through accessors with an assertion: the original reads them again at each use.
 #define FIELD_READ(name, field) \
     static __forceinline unsigned name(tagSYMBOL *sym) { unsigned v = sym->field; __assume(sym != 0); return v; }
+static __forceinline char *NameOf(tagSYMBOL *sym) { char *name = sym->name; __assume(sym != 0); return name; }
 FIELD_READ(KindOf, kind)
 FIELD_READ(TypeOf, typeKind)
 FIELD_READ(ScopeOf, scope)
@@ -108,7 +109,7 @@ int ModDontMergeSymbol(tagSYMBOL *sym);
 
 static __forceinline int DontMerge(tagSYMBOL *s)
 {
-    if (!s->name)
+    if (!NameOf(s))
         return 1;
     switch (s->kind) {
     case 1:
@@ -154,7 +155,7 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
         sym->key = key;
 }
 
-// @ 0x10121000 open 94%
+// @ 0x10121000 open 95%
 tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
 {
     unsigned short newType[128];
@@ -195,12 +196,15 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
             unsigned newSize = sym->size;
             unsigned oldSize = old->size;
             if (newSize && oldSize) {
-                unsigned oldAlign = AlignOf(old);
                 unsigned newAlign = AlignOf(sym);
+                unsigned oldAlign = AlignOf(old);
                 bool isString = IsStringClass(sym) | IsStringClass(old);
-                if (newAlign != oldAlign && !isString)
-                    warning(1, 0x2e6, und_namew(sym, 1), sym->module->name, old->module->name,
+                if (newAlign != oldAlign && !isString) {
+                    tagMOD *oldModule = old->module;
+                    tagMOD *newModule = sym->module;
+                    warning(1, 0x2e6, und_namew(sym, 1), newModule->name, oldModule->name,
                             (unsigned)(1i64 << newAlign), (unsigned)(1i64 << oldAlign));
+                }
                 if (newSize != oldSize) {
                     if (((TypeOf(sym) == 6 && TypeOf(old) == TypeOf(sym)) || !TypeOf(sym) || !TypeOf(old))
                         && !(sym->flags & SYM_COMDAT) && !(old->flags & SYM_COMDAT)) {
@@ -211,7 +215,9 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
                     } else if ((sym->flags & SYM_COMDAT) && (old->flags & SYM_COMDAT)) {
                         LtcgAddToDifferentSizeSymbolList(sym, old);
                     } else {
-                        warning(1, 0x2e7, und_namew(sym, 1), sym->module->name, old->module->name, newSize, oldSize);
+                        tagMOD *oldModule = old->module;
+                        tagMOD *newModule = sym->module;
+                        warning(1, 0x2e7, und_namew(sym, 1), newModule->name, oldModule->name, newSize, oldSize);
                     }
                 }
                 if (TypeOf(sym) && TypeOf(old)) {
@@ -222,7 +228,9 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
                             && !ModIsNativeAndManagedPointersToMembers(old, sym)) {
                             ModFormatSsrTypeInfo(newType, 128, sym);
                             ModFormatSsrTypeInfo(oldType, 128, old);
-                            warning(1, 0x2e8, und_namew(sym, 1), sym->module->name, old->module->name, newType, oldType);
+                            tagMOD *oldModule = old->module;
+                            tagMOD *newModule = sym->module;
+                            warning(1, 0x2e8, und_namew(sym, 1), newModule->name, oldModule->name, newType, oldType);
                         }
                     }
                 }
