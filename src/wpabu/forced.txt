@@ -1,11 +1,14 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 wpabu/usedef.cpp  ?WpaBUAddDef@@YIXPAUtagSYM@@PAVTuple@@@Z  10099810  0,1,2,4,3
 wpabu/usedef.cpp  ?WpaBUAddUse@@YIXPAUtagSYM@@PAVTuple@@@Z  1009b680  0,1,2,4,3
+wpabu/escaping_params_b168.cpp  sub_100cc260  100cc260  0,1,2,3,4,5,6,7,8,10,12,14,15,16,17,18/9,11,13
 wpabu/restrict.cpp  ?WpaBottomUpSetSymNoRestrict@@YIXPAUtagSYM@@PAVTuple@@W4WPA_PHASE@@@Z  100ceaf0  0,1,3,2
 wpabu/address_chain.cpp  ?WpaBUSetNotRestrictAddrExprChain@@YIXPAVTuple@@0W4WPA_PHASE@@@Z  10101b60  0,5,6,1,2,8,3,4,7
 wpabu/find_def.cpp  ?WpaBUFindDef@@YIPAVTuple@@PAV1@0@Z  10101e30  0,1,6,7,14,2,5,10,11,12,13,8,9/3,4; reg operand ebx; spill use
+wpabu/subq_10101f00.cpp  ?WpaReturnIsRestrict@@YI_NPAVTuple@@@Z  10101f00  0,3,4,5,12,26,27,6,7,8,9,10,11,1,2,13,17,18,19,20,21,14/15,16,22,23,24,25; shrinkwrap off; reg t311 eax; reg t312 eax; slot function -12; slot tv319 -4; slot _node$1 -8; slot $T3420 -4; slot $T3441 -12; slot _mask -12
 wpabu/restrict_returns.cpp  ?WpaBUTryMakeFuncRestrict@@YIXPAUtagFUNC@@@Z  101035a0  shrinkwrap off
 wpabu/wpabottomuplocalprocessfunc.cpp  ?WpaBottomUpLocalProcessFunc@@YIXPAUtagFUNC@@@Z  1010daf0  0,1,2,3,4,5,6,7,14,8,9~,15,13,17,16/10,11,12
+wpabu/enter_func_b18.cpp  ?WpaBUEnterFunc@@YIXPAUtagFUNC@@W4WPA_PHASE@@@Z  1010e1e0  0,1,2,37,38,39,3,36,4,5,35,6,7,8,9,10,11,13,15,17,18,19,20,23,24,25,26,27,28,30,32,34,21,22~,33,16,29,12/14,31; frame align pad
 wpabu/restrict_use.cpp  ?WpaBUTupUsedInRestrictSafeContextOnly@@YIHPAVTuple@@HHW4WPA_PHASE@@@Z  1010e6a0  0,1,2,3,4,5,19,20,11,12,13,15,18,6,7,8,9,10,16,17,14~
 wpabu/wpabufinduse.cpp  ?WpaBUFindUse@@YIPAVTuple@@PAV1@PAPAV1@@Z  1010e740  0,1,2,15,16,19,3,4,5,6,7,8,12,13,9,10,14,17,18,11; reg _sym$1 edx; reg _src$1 ecx
 wpabu/wpabottomup.cpp  ?WpaBottomUp@@YIXPAPAUtagSYMLIST@@@Z  10136490  0,1,2,3,4,5,7,8,9,14,15,16,17,19,6/10,11,12,13,18; conv ?WpaBottomUpCore@@YIXPAUtagSYMBOL@@0@Z dead=1; frame align pad

@@ -105,3 +105,46 @@ utccom/link_factories.cpp  ?SzFile@XCOFFSymRW@CCOFFSym@@UAGJPAPAUILinkDataRO@@@Z
 utccom/report_link.cpp  ?UtcCOMReportError1@@YIX_KPAG@Z  10224ef0  ltcg /Ob1 /EHs-c-
 utccom/report_link.cpp  ?UtcCOMReportFatal@@YIX_KPAG@Z  10224f10  ltcg /Ob1 /EHs-c-
 utccom/report_link.cpp  ?UtcCOMReportMessage@@YIX_KPAG@Z  10224f30  ltcg /Ob1 /EHs-c-
+utccom/initializers.cpp  sub_102967b0  102967b0
+utccom/initializers.cpp  sub_102967c0  102967c0
+utccom/initializers.cpp  sub_102967d0  102967d0
+utccom/initializers.cpp  sub_102967e0  102967e0
+utccom/initializers.cpp  sub_102967f0  102967f0
+utccom/initializers.cpp  sub_10296800  10296800
+utccom/initializers.cpp  sub_10296810  10296810
+utccom/initializers.cpp  sub_10296820  10296820
+utccom/initializers.cpp  sub_10296830  10296830
+utccom/initializers.cpp  sub_10296840  10296840
+utccom/initializers.cpp  sub_10296850  10296850
+utccom/initializers.cpp  sub_10296860  10296860
+utccom/initializers.cpp  sub_10296870  10296870
+utccom/initializers.cpp  sub_10296880  10296880
+utccom/initializers_296890.cpp  sub_10296890  10296890
+utccom/initializers_296890.cpp  sub_102968a0  102968a0
+utccom/initializers_296890.cpp  sub_102968b0  102968b0
+utccom/initializers_296890.cpp  sub_102968c0  102968c0
+utccom/initializers_296890.cpp  sub_102968d0  102968d0
+utccom/initializers_296890.cpp  sub_102968e0  102968e0
+utccom/initializers_296890.cpp  sub_102968f0  102968f0
+utccom/initializers_296890.cpp  sub_10296900  10296900
+utccom/initializers_296890.cpp  sub_10296910  10296910
+utccom/initializers_296890.cpp  sub_10296920  10296920
+utccom/initializers_296890.cpp  sub_10296930  10296930
+utccom/initializers_296890.cpp  sub_10296940  10296940
+utccom/initializers_296890.cpp  sub_10296950  10296950
+utccom/initializers_296890.cpp  sub_10296960  10296960
+utccom/initializers_lane12.cpp  sub_10296970  10296970
+utccom/initializers_lane12.cpp  sub_10296980  10296980
+utccom/initializers_lane12.cpp  sub_10296990  10296990
+utccom/initializers_lane12.cpp  sub_102969a0  102969a0
+utccom/initializers_lane12.cpp  sub_102969b0  102969b0
+utccom/initializers_lane12.cpp  sub_102969c0  102969c0
+utccom/initializers_lane12.cpp  sub_102969d0  102969d0
+utccom/initializers_lane12.cpp  sub_102969e0  102969e0
+utccom/initializers_lane12.cpp  sub_102969f0  102969f0
+utccom/initializers_lane12.cpp  sub_10296a00  10296a00
+utccom/initializers_lane12.cpp  sub_10296a10  10296a10
+utccom/initializers_lane12.cpp  sub_10296a20  10296a20
+utccom/initializers_lane12.cpp  sub_10296a30  10296a30
+utccom/initializers_lane12.cpp  sub_10296a40  10296a40
+utccom/initializers.cpp  sub_10296a50  10296a50

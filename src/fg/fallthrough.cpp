@@ -35,7 +35,7 @@ struct SourceState {
 };
 extern __declspec(thread) SourceState tls_0;
 
-// @ 0x101070e0 open 92% layout: uncommon instruction checks are in a separate cold range
+// @ 0x101070e0 forced 0,1,2,10,11,12,23,24,3,4,5,18,20,21,22,19,6,7,8,9/13,14,15,16,17; frame align pad; reg _last$1 ecx
 tagBLOCK *FgBreakFallThrough(tagBLOCK *from, tagBLOCK *to, Tuple *last, tagFUNC *func)
 {
     if (!to || !from->outgoing)
@@ -47,8 +47,9 @@ tagBLOCK *FgBreakFallThrough(tagBLOCK *from, tagBLOCK *to, Tuple *last, tagFUNC 
             if (op != 0x54d) {
                 if (op <= 0x5bb)
                     return 0;
-                if (op >= 0x71d || op == 0x627 || op == 0x63f ||
-                    op == 0x6ae || op == 0x6af)
+                if (op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae)
+                    return 0;
+                if (op == 0x6af)
                     return 0;
             }
         }

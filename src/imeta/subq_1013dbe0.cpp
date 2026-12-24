@@ -2,15 +2,13 @@
 // LegacyActivationShim::StrongNameTokenFromPublicKey from imeta.obj.
 // New activation APIs: ICLRStrongName::StrongNameTokenFromPublicKey (vtable +0x6c);
 // old ones: the mscoree delay-load functor.
-#pragma strict_gs_check(on)
-#include <cstddef>
 
 struct HINSTANCE__;
 extern "C" __declspec(dllimport) void *__stdcall GetProcAddress(HINSTANCE__ *, const char *);
 
-namespace LegacyActivationShim {
-
 struct ICLRStrongName;
+
+namespace LegacyActivationShim {
 
 namespace Util {
 bool HasNewActivationAPIs();
@@ -24,8 +22,9 @@ template<class T, void (*Acquire)(T &), void (*Drop)(T &)>
 class Holder {
 public:
     T value;
-    bool assigned, suppressed;
-    Holder() : assigned(false), suppressed(false) {}
+    // An array, as the original protects a local of this class with a /GS cookie: with two bools it would not.
+    bool state[2];          // assigned, suppressed
+    Holder() { state[0] = false; state[1] = false; }
     ~Holder() { Release(); }
     void Release();
 };
@@ -75,7 +74,7 @@ struct ICLRStrongNameVtbl {
 typedef int __stdcall StrongNameTokenFn(
     unsigned char *, unsigned long, unsigned char **, unsigned long *);
 
-// @ 0x1013dbe0 open 77% regalloc: original uses esi=key, edi=token, ebx=cbKey and spills key/token to the incoming slots; old path keeps hr in edi and re-tests it after Release; frame 0x18 vs 0x1c
+// @ 0x1013dbe0 forced 0,1,2,8/3,4,5,6,7
 int StrongNameTokenFromPublicKey(unsigned char *key, unsigned long cbKey,
                                  unsigned char **token, unsigned long *cbToken)
 {
@@ -89,15 +88,17 @@ int StrongNameTokenFromPublicKey(unsigned char *key, unsigned long cbKey,
         }
         return 0;
     } else {
-        Util::MscoreeFunctor<StrongNameTokenFn> functor;
         long hr;
         int result = 1;
         {
+            Util::MscoreeFunctor<StrongNameTokenFn> functor;
             hr = functor.Init("StrongNameTokenFromPublicKey");
             if (hr >= 0)
                 result = functor.invoke(key, cbKey, token, cbToken);
         }
-        return hr >= 0 ? result : 0;
+        if (hr < 0)
+            return 0;
+        return result;
     }
 }
 

@@ -1,105 +1,100 @@
-// One-word global initialisers from utccom.obj: the tuple types that the file uses. The functions and the types have no
-// public names, so they carry their addresses.
-class TupleType {
-public:
-    unsigned bits;      // the base type from bit 12 up, the size in bytes below
-};
+// Start-up initialisers: each sets one constant of the object file.
 
-extern TupleType g_103fa3f8;
-extern TupleType g_103fa400;
-extern TupleType g_103fa4c0;
-extern TupleType g_103fa4c8;
-extern TupleType g_103fa4d8;
-extern TupleType g_103fa4e8;
-extern TupleType g_103fa500;
-extern TupleType g_103fa510;
-extern TupleType g_103fa514;
-extern TupleType g_103fa518;
-extern TupleType g_103fa524;
-extern TupleType g_103fa52c;
-extern TupleType g_103fa530;
-extern TupleType g_103fa538;
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<unsigned int, ValidateNoWorkerWrite> NextDFSNumber;
+extern int g_103fa4f0, g_103fa544, g_103fa50c, g_103fa4cc, g_103fa53c,
+    g_103fa548, g_103fa4ec, g_103fa540, g_103fa4ac, g_103fa51c,
+    g_103fa4e4, g_103fa4dc, g_103fa534;
+// Volatile: the original stores the zero with mov, not and.
+extern volatile int g_103fa4b0;
 
-// @ 0x10296970 exact
-void sub_10296970()
+// @ 0x102967b0 exact
+void sub_102967b0()
 {
-    g_103fa510.bits = 0x2008;
+    NextDFSNumber.value = 1;
 }
 
-// @ 0x10296980 exact
-void sub_10296980()
+// @ 0x102967c0 exact
+void sub_102967c0()
 {
-    g_103fa4e8.bits = 0x2001;
+    g_103fa4f0 = 0x9000;
 }
 
-// @ 0x10296990 exact
-void sub_10296990()
+// @ 0x102967d0 exact
+void sub_102967d0()
 {
-    g_103fa400.bits = 0x4004;
+    g_103fa544 = 0xa002;
 }
 
-// @ 0x102969a0 exact
-void sub_102969a0()
+// @ 0x102967e0 exact
+void sub_102967e0()
 {
-    g_103fa500.bits = 0x8000;
+    g_103fa50c = 0xb000;
 }
 
-// @ 0x102969b0 exact
-void sub_102969b0()
+// @ 0x102967f0 exact
+void sub_102967f0()
 {
-    g_103fa518.bits = 0xc010;
+    g_103fa4cc = 0x5004;
 }
 
-// @ 0x102969c0 exact
-void sub_102969c0()
+// @ 0x10296800 exact
+void sub_10296800()
 {
-    g_103fa4c0.bits = 0xc004;
+    g_103fa53c = 0x5008;
 }
 
-// @ 0x102969d0 exact
-void sub_102969d0()
+// @ 0x10296810 exact
+void sub_10296810()
 {
-    g_103fa538.bits = 0xc008;
+    g_103fa548 = 0x500a;
 }
 
-// @ 0x102969e0 exact
-void sub_102969e0()
+// @ 0x10296820 exact
+void sub_10296820()
 {
-    g_103fa3f8.bits = 0xd010;
+    g_103fa4ec = 0x7000;
 }
 
-// @ 0x102969f0 exact
-void sub_102969f0()
+// @ 0x10296830 exact
+void sub_10296830()
 {
-    g_103fa52c.bits = 0xd008;
+    g_103fa4b0 = 0;
 }
 
-// @ 0x10296a00 exact
-void sub_10296a00()
+// @ 0x10296840 exact
+void sub_10296840()
 {
-    g_103fa4c8.bits = 0xe010;
+    g_103fa540 = 0x1002;
 }
 
-// @ 0x10296a10 exact
-void sub_10296a10()
+// @ 0x10296850 exact
+void sub_10296850()
 {
-    g_103fa514.bits = 0xe004;
+    g_103fa4ac = 0x1003;
 }
 
-// @ 0x10296a20 exact
-void sub_10296a20()
+// @ 0x10296860 exact
+void sub_10296860()
 {
-    g_103fa524.bits = 0xe008;
+    g_103fa51c = 0x1004;
 }
 
-// @ 0x10296a30 exact
-void sub_10296a30()
+// @ 0x10296870 exact
+void sub_10296870()
 {
-    g_103fa530.bits = 0xc020;
+    g_103fa4e4 = 0x1006;
 }
 
-// @ 0x10296a40 exact
-void sub_10296a40()
+// @ 0x10296880 exact
+void sub_10296880()
 {
-    g_103fa4d8.bits = 0xd020;
+    g_103fa4dc = 0x1008;
+}
+
+// @ 0x10296a50 exact
+void sub_10296a50()
+{
+    g_103fa534 = 0xe020;
 }

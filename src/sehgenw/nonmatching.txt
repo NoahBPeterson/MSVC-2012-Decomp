@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100c60d0  open  75% regalloc: original saves ebx (idx) and has a 4-byte frame pad; TLS base +8 is not kept separate; the MakeCall type is passed through a stack temp
 100c6160  open  92%
 10182670  open  86% other: rebuilt from the 2005 source (sehgenw.c) and the 17.00 listing; the EH state machine details, the opcode mapping and the profile block placement still differ
 10182c00  open  92% regalloc: the loop tuple sits in edi where the original has it in esi (h/after swapped), and the rare handler blocks are not split to the cold area

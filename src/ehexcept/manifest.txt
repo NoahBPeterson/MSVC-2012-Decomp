@@ -15,3 +15,5 @@ ehexcept/state_init.cpp  ?init_ehinfo@@YIXXZ  100c5630
 ehexcept/states.cpp  ?EhFirstCatch@@YIHPAVTuple@@@Z  101a3c60
 ehexcept/catchretstate.cpp  ?EhInsertCatchRetState@@YIXPAVTuple@@@Z  101a48e0
 ehexcept/states.cpp  ?NumOPEHTRY@@YIXPAVTuple@@PAUtagFUNC@@@Z  101a9000
+ehexcept/initializers.cpp  sub_10296a80  10296a80
+ehexcept/initializers.cpp  sub_10296a90  10296a90

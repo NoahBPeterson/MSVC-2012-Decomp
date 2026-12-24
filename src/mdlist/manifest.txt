@@ -8,4 +8,9 @@ mdlist/print.cpp  ?MdGetOpcodeSuffix@@YIPADH@Z  10251900
 mdlist/print.cpp  ?MdGetSymStorageSz@@YIPADH@Z  10251940
 mdlist/print.cpp  ?MdModuleBegin@@YIXPAG@Z  10251980
 mdlist/print.cpp  ?MdModuleEnd@@YIXXZ  102519e0
+mdlist/opcode.cpp  ?MdPrintOpcode@@YIXPAVTuple@@@Z  10251e10
 mdlist/print.cpp  ?MdPrintOrg@@YIXJ@Z  10252720
+mdlist/initializers.cpp  sub_10297260  10297260
+mdlist/initializers.cpp  sub_10297270  10297270
+mdlist/initializers.cpp  sub_10297280  10297280
+mdlist/initializers.cpp  sub_10297290  10297290

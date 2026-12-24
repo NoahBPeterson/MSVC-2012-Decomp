@@ -8,18 +8,24 @@ globlopt/find_candidates.cpp  ?LoptFindCandidates@@YIPAUtagGOPTLIST@@PAUtagLOOP@
 globlopt/find_inductions.cpp  ?LoptFindInductionVariables@@YIHPAUtagLOOP@@@Z  1010fba0  0,1,2,3,4,5,6,23,24,25,26,27,28,29,30,31,32,47,48,49,50,51,52,55,53,54,7,8,9,10,11,12,13,14,15,16,17,18,20,21,19,22,33,34,68,69,70,71,72,73,74,57,58,60,61,63,64,65,66,67,44,45,46,35,37,38,39,41,42,43,56,59,36,40/62; prio _t$1 1; prio _block$1 2; prio _first$1 3; prio _loop$1 7; reg t799 edx; reg t802 eax
 globlopt/loptisinductionvariablesym.cpp  ?LoptIsInductionVariableSym@@YIEPAUtagSYM@@@Z  1010ff40  0,3,4,1,2,5,6,8,9,10,11,12,7
 globlopt/cleariv.cpp  ?LoptClearInductionVariable@@YIHPAVTuple@@@Z  101116b0  0,2,3,4,5,6,1
+globlopt/subq_10157900.cpp  ?LoptCountedLoop@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z  10157900  0,1,2,4,5,6,7,8,16,17,15,9,10,11,18,19,20,22,12,13,14,23,24,25,26,27,28,29,30,31/3,21; counts entry=1000 fill; speed off; reg use ecx; reg t621 edx; reg t656 edx; reg t626 ecx; reg t630 ecx; reg t625 eax; reg t629 eax; reg t636 ecx; reg t637 eax; corder func < sym; corder func < count; corder count < sym; reg __tls_array#1 eax; reg __tls_array#2 esi
+globlopt/block_length.cpp  ?LoptCalcBlockLength@@YIPAVTuple@@PAUtagLOOP@@_JPAUtagFUNC@@@Z  10157cc0  0,1,12,2,3,4,5,6,10,7,8,9,11; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg count ecx
 globlopt/loptgenerateblockmoveinit.cpp  ?LoptGenerateBlockMoveInit@@YIPAVTuple@@PAV1@IE0IEVTupleType@@E00@Z  10157e20  0,1,2,3,5,6,7,9,11,4,10,8; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg _valueSize$1 ecx
+globlopt/commonbase.cpp  ?LoptBuildNewCommonBase@@YIPAVTuple@@PAV1@00@Z  10158100  0,1,12,2,3,4,5,6,11,7,8,9,10; prio src first; reg src ebx; frame align pad; reg step edi; reg t316 ecx
 globlopt/loptfindcommonbase.cpp  ?LoptFindCommonBase@@YIPAVTuple@@PAV1@0@Z  10158230  0,1,2,3,5,6,7,11,8,9,12,13,14,15,17,18,4,10,16; prio _basesOfA$1 last
 globlopt/blockmove_interf.cpp  ?LoptCheckBlockMoveInitInterf@@YIEPAVTuple@@00PAUtagLOOP@@PAE@Z  10158520  0,1,2,8,9,12,13,14,3,4,7,5,6,10,11,15,16,46,47,17,44,45,18,21,27,28,29,30,31,33,34,35,36,37,38,39,40,41,42,19,20~,43,22,23,25,26,32~,24
 globlopt/incraddsub.cpp  ?LoptFindIncrementAddSub@@YIPAVTuple@@PAUtagSYM@@@Z  10158a40  0,1,2,4,5,6,8,3,7; shrinkwrap off
 globlopt/sinkpad.cpp  ?LoptOptimizeSinkPad@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z  10158e20  order 0 6 < 8
 globlopt/ivinit.cpp  ?LoptGetIVInitialValue@@YIPAVTuple@@PAV1@PAUtagLOOP@@@Z  10158e50  frame align pad
 globlopt/initinfo.cpp  ?LoptGetInitInfo@@YIPAVTuple@@PAV1@PAUtagLOOP@@@Z  10158e70  0,3,4,1,2,6,7,5
+globlopt/block_move_init_b13.cpp  ?LoptBlockMoveInit@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z  10158ea0  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,30,60,61,85,63,64,68,69,82,86,87,92,48,49,50,51,52,53,54,55,56,57,58,59,67,65,66,88,90,70,71,72,83,91,73,74,75,76,77,78,79,80,81,89,62,84/93,94,95,96,97,98,99,100,101,102,103,104,105,106; lines docs/forced/10158ea0.txt
 globlopt/region.cpp  ?LoptIsTreeRegionConstant@@YIEPAVTuple@@@Z  101595a0  0,2,3,4,5,7,6,1,8,9
 globlopt/nonincuse.cpp  ?LoptHasNonIncUse@@YIHPAUtagSYM@@@Z  10159680  0,3,4,6,7,1,2,5
 globlopt/regionconst_t087.cpp  ?LoptGetRegionConstantValue@@YIPAVTuple@@PAV1@PAUtagLOOP@@@Z  101596a0  0,2,3,4,7,5,6,8,9,1; counts entry=1000 bi@9.0=0:0:0 fill; speed off; shrinkwrap off
 globlopt/subsume_info.cpp  ?LoptSaveSubsumeInductionVariableInfo@@YIXPAUtagLOOP@@@Z  10159710  0,17,1,16,2,15,3,4,5,6,7,8,10,11,13,14,12,9~; frame align pad
 globlopt/initvalue.cpp  ?LoptGetInitValue@@YIPAVTuple@@PAV1@PAUtagLOOP@@@Z  101597f0  reg state ecx
+globlopt/get_common_base.cpp  ?LoptGetCommonBase@@YIPAVTuple@@PAV1@000KPAUtagLOOP@@PAUtagFUNC@@@Z  10159c60  0,9,10,8,23,1,2,3,4,11,12,13,14,15,22,16,17,19,20,18,21,5,6,7; frame align pad; reg _result$1 ebx; prio _result$1 first; reg _sym$1 ecx
+globlopt/combineiv.cpp  ?LoptCombineInductionVariablesConstantDiff@@YI_NPAUtagLOOP@@PAUtagFUNC@@AAUIVCombineData@@2_N@Z  10159d70  0,3,4,5,6,9,2,7,8,10,1; frame align pad; counts entry=1000 bi@49.0=0:0:0 fill; speed off; reg t241 edx
 globlopt/misc.cpp  ?LoptCombineInterf@@YIEPAVTuple@@00@Z  1015a080  0,1,3,4,6,2,5
 globlopt/lftrcmp.cpp  ?LoptLFTRCmp@@YIXPAVTuple@@PAUtagLOOP@@PAUtagFUNC@@@Z  1015ab80  0,1,2,3,4,5,6,7,8,9,10,12,13,14,34,15,16,17,18,19,20,21,22,23,24,25,35,27,28,29,30,31,32,33,11,49,50,51,40,41,42,36,37,38,39,47,48,56,26,44,43/45,46,52,53,54,57,58,61,59,60,62,55; speed off; counts entry=1000 fill L6#1=1/99 L20#1=1/99 L22#1=1/99 L24#1=99/1 L27#1=99/1 L27#2=99/1 L29#1=1/99 L41#1=99/1 L48#1=9/1 L52#1=9/1 L58#1=1/9 L62#1=1/9 L62#2=9/1 L76#1=1/9 L77#1=1/9 L84#1=1/9 L84#2=1/9 L84#3=9/1 L91#1=9/1 L91#2=9/1 L99#1=7/3 L102#1=1/9 L102#2=1/9 L103#1=99/1 L113#1=9/1; prio _bound$1 35; reg _def$1 ecx; reg t659 ax; reg _term$1#1 edx; frame align pad
 globlopt/calcstep.cpp  ?LoptCalcDirectionAndStep@@YIXPAE0PAPAVTuple@@PAV1@2PAUtagLOOP@@@Z  1015af40  0,1,2,3,5,6,7,9,10,11,12,13,15,8,4,14
@@ -51,6 +57,7 @@ globlopt/combineiv_loop.cpp  ?LoptCombineInductionVariables@@YIEPAUtagLOOP@@PAUt
 globlopt/ivcombine_t088.cpp  ?LoptIsLoopLiveOut@@YIEPAVTuple@@@Z  1015f4e0  0,1,7,8,2,5,6,9,10,11,3,4~
 globlopt/loptscratchclear_1015bbb0_ltcg.cpp  ?LoptCalcClear@@YIXXZ  10160ba0  0,1,3,4,2; frame align pad
 globlopt/loptadddeletelist.cpp  ?LoptAddDeleteList@@YIEPAVTuple@@@Z  10160be0  0,2,3,1
+globlopt/loptmisc.cpp  ?LoptChangeLeafType@@YIXPAVTuple@@VTupleType@@@Z  10160e20  0,1,2,5,8,9,25,6,7,3,4,10,12,14,16,18,20,22,23/11,13,15,17,19,21,24; reg t330 edi; reg now esi; reg newKey esi; reg set edi
 globlopt/fold_cmp.cpp  ?LoptFoldCmp@@YIPAVTuple@@PAV1@0E@Z  10162820  frame align pad; cse L10#5 off; reg s358 eax
 globlopt/landingpad1.cpp  ?LoptOptimizeLandingPadPhase1@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z  10163290  0,4,1,2,3,5
 globlopt/loptstate.cpp  ?LoptInitFunc@@YIXPAUtagFUNC@@@Z  101887e0  0,6,7,8,1,5,2,3,4; frame align pad
@@ -64,6 +71,7 @@ globlopt/oplea.cpp  ?LoptUndoOplea@@YIXPAUtagSYM@@@Z  1019fb70  0,3,1,2,4
 globlopt/genexpr.cpp  ?LoptGenAddressModeExpressionCommon@@YIPAVTuple@@PAV1@0VTupleType@@@Z  1019fe80  0,2,4,7,8,3,1,5,6; frame align pad; reg t222 eax
 globlopt/fold_address_mode.cpp  ?LoptFoldIntoAddressMode@@YIEPAVTuple@@00K00E@Z  101a07c0  0,29,30,37,38,39,33,34,35,36,63,1,2,14,15,16,18,22,23,25,27,28,31,32,19,20,21,45,46,47,48,49,50,51,52,55,56,57,58,59,61,40,41,42,43,44,26,53,54~,60,3,8,62,4,5,6,7,9,10,11,12,13/17,24; prio _combined$1 1; prio _rc$1 2; reg _rc$1 esi; reg s770 ecx; recalcload _useSym$1 off; cse L80#2 off; reg _use$3#2 eax
 globlopt/nonbasicinc.cpp  ?LoptHasNonBasicIncrement@@YIEPAVTuple@@@Z  101a2900  0,3,4,1,2,6,7,5
+globlopt/blockmove_t088.cpp  ?LoptRemoveBlockMoveInitType@@YI?AVTupleType@@PAVTuple@@PAE@Z  101a4b80  0,1,3,4,2~,5,6/7,8; counts entry=1000 L5#1=1000/0 L10#1=100/1000 L11#1=1000/100 bi@17.0=0:0:0 fill; speed off; reg t ebx; reg ___$ReturnUdt edi; order 2 2 < 3
 globlopt/lftrmakerc.cpp  ?LoptLftrMakeRC@@YIPAVTuple@@VTupleType@@KPAV1@1PAUtagLOOP@@@Z  101a6210  0,2,1
 globlopt/reinit.cpp  ?LoptReInitRC@@YIXPAVTuple@@PAUtagLOOP@@@Z  101a6260  0,2,1
 globlopt/useordef.cpp  ?LoptUseOrDefInRange@@YIPAVTuple@@PAV1@00@Z  101a6330  0,5,6,1,2,3,4,8,9,7
@@ -71,6 +79,7 @@ globlopt/loptregeniv.cpp  ?LoptRegenIV@@YIPAVTuple@@PAV1@VTupleType@@0KPAUtagSYM
 globlopt/landingpad2.cpp  ?LoptOptimizeLandingPadRange@@YIXPAVTuple@@0PAUtagLOOP@@PAUtagFUNC@@@Z  101a65e0  counts entry=1000 bi@9.0=0:0:0 fill; speed off
 globlopt/canoniv.cpp  ?LoptGetCanonIV@@YIHPAUtagLOOP@@PAUtagSYM@@PAPAVTuple@@22@Z  101a69a0  0,2,4,5,6,7,8,1,3; reg _h2$1 edx
 globlopt/misc.cpp  ?LoptHasMoreUses@@YIHPAVTuple@@0@Z  101a8560  0,2,11,3,6,9,7,1,13,10,12,8/4,5
+globlopt/bound_ok.cpp  ?LoptBoundOk@@YIEVTupleType@@KPAVTuple@@1PAUtagLOOP@@@Z  101a8d60  0,1,2,9,10,11,12,13,14,17,6,3,4,5,15,16,19,20,18,7,8/21,22,23,24,25,26,27; counts entry=1000 L5#1=10/990 L5#2=980/10 L9#1=100/880 L10#1=860/20 L10#2=5/15 L10#3=100/775 L10#4=770/5 L12#1=5/865 L12#2=775/90 L12#3=85/5 L14#1=100/0 L19#1=0/100 L21#1=5/95 L21#2=5/90 L21#3=5/85 L21#4=80/5 fill; speed off; frame align pad; reg t313 ecx
 globlopt/misc.cpp  ?LoptIsLengthened@@YIEPAVTuple@@@Z  101a9ce0  0~,5,7,8,1,2,4~,3,6
 globlopt/subsume.cpp  ?LoptGetSubsumeInfo@@YIPAVTuple@@PAV1@PAUtagLOOP@@@Z  101ac100  0,3,4,1,2,5,7,6
 globlopt/lists.cpp  ?LoptGetArg@@YIPAVTuple@@HPAV1@@Z  101ad850  0,5,1,2,3,4

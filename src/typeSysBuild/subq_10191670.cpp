@@ -1,9 +1,10 @@
-// build: ltcg /EHs-c-
-// @ 0x10191670 open 76% other: the original's profile build dropped the try/catch EH prolog of _Insert_n; the real header keeps it (LTCG does not remove it) 76%
+// build: ltcg
+// @ 0x10191670 forced 0,1,2,4,8,3/5,6,7; lines docs/forced/10191670.txt
 // std::vector<std::_List_unchecked_iterator<std::_List_val<std::_List_simple_types<
 //     std::pair<unsigned long const, std::pair<tagMOD *, tagSYMBOL *> > > > >,
 //     std::_Wrap_alloc<UTCPoolAllocator<34, std::_List_unchecked_iterator<...> > > >::_Insert_n
 // from typeSysBuild.obj (the unordered_multimap<unsigned long, pair<tagMOD *, tagSYMBOL *> > bucket vector).
+#define _HAS_EXCEPTIONS 0      // no try block in the original's _Insert_n
 #include "pool.h"
 #include <vector>
 #include <list>

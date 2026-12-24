@@ -208,6 +208,14 @@ static __forceinline void SetDefinition(Tuple *dst, Tuple *def)
     }
 }
 
+static __forceinline int TypeMask(TupleType type, int bits)
+{
+    int mask = (1 << type.BaseType()) & bits;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 // The tail every folded operand runs into: the old operand goes, the
 // instruction becomes an assignment and its constant is converted.
 static __forceinline Tuple *FinishFold(Tuple *t, Tuple *folded)
@@ -231,29 +239,37 @@ static __forceinline Tuple *DropAndReturn(Tuple *t, Tuple *result)
     return result;
 }
 
-static __forceinline Tuple *MainTail(Tuple *t, tagBLOCK *block, tagFUNC *func, Tuple *a, unsigned op);
-static __forceinline Tuple *CompareTail(Tuple *t, tagBLOCK *block, tagFUNC *func, Tuple *v24,
-                                        int lo1, int hi1, int lo2, int hi2, int isUns);
-static __forceinline Tuple *CompareCopyTail(Tuple *t, tagBLOCK *block, tagFUNC *func, Tuple *use,
-                                            int lo1, int hi1, int lo2, int hi2, int isUns);
-static __forceinline Tuple *ConstSrcPath(Tuple *t, tagBLOCK *block, tagFUNC *func, Tuple *c, Tuple *d);
-static __forceinline Tuple *ConstBothPath(Tuple *t, tagBLOCK *block, tagFUNC *func,
-                                          int lo1, int hi1, int lo2, int hi2);
-static __forceinline Tuple *FoldSwitchPath(Tuple *t, tagBLOCK *block, tagFUNC *func, Tuple *cases,
-                                           int lo, int hi, int isUns);
-static __forceinline Tuple *SwitchToBranchPath(Tuple *t, tagBLOCK *block, tagFUNC *func,
-                                               int lo1, int hi1, int lo2, int isUns);
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    _ReadWriteBarrier();
+    return kind;
+}
+
+// The value of a constant operand.
+static __forceinline __int64 &ConstantOf(Tuple *t)
+{
+    return *(__int64 *)&t->field_28;
+}
+
+static __forceinline Tuple *FoldCompare(Tuple *t, tagBLOCK *block, tagFUNC *func, __int64 x, __int64 y,
+                                        unsigned char isUns);
+static __forceinline Tuple *FoldSwitch(Tuple *t, tagBLOCK *block, tagFUNC *func, __int64 x, int isUns);
+static __forceinline Tuple *FoldBitTest(Tuple *t, tagBLOCK *block, tagFUNC *func, __int64 x, __int64 y);
 
 #pragma optimize("t", on)
-// @ 0x10061140 open 93% other: profiled block order, shared tails as jumps, and a few inlined-helper shapes
+// @ 0x10061140 open 93% regalloc: the steps are the original's, but t and the second operand trade esi and edi. Forcing reg s2524 edi, prio b first and prio a 2 gives both and a the registers of the original; then the frame is still 8 bytes larger (the two halves of x and y share slots with b there) and the folding cases do not all run into one test of the old operand
 Tuple *__fastcall GoptConstantFold(Tuple *t, tagBLOCK *block, tagFUNC *func)
 {
     for (Tuple *s = t->src; s; s = s->next) {
-        if (s->kind == 7 && (s->condition & 0x1f) == 0x1e)
+        if (KindOf(s) == 7 && (s->condition & 0x1f) == 0x1e)
             return t;
     }
     if (t->opcode != 0x550 && t->kind != 0x12 && Tuple::QuerySideEffectHelper(t, 1)) {
-        if (t->opcode == 0x577 && t->src->kind == 7) {
+        if (t->opcode == 0x577 && KindOf(t->src) == 7) {
             GoptRemove(t);
             return 0;
         }
@@ -271,85 +287,89 @@ Tuple *__fastcall GoptConstantFold(Tuple *t, tagBLOCK *block, tagFUNC *func)
         return t;
     }
     if (t->kind == 0x12) {
-        unsigned i = t->intrinNum;
+        int i = t->intrinNum;
+        Tuple *result;
         if (i >= 0xd9 && i < 0x32d) {
             // not an intrinsic this function folds
-        } else if (i == 0xac || i == 0xad) {
-            Tuple *a = t->src->sym->def->src;
-            Tuple *b = t->src->next->sym->def->src;
-            if (a->kind == 7 && (a->field_28 | a->field_2c) == 0) {
+        } else if (i == 0xac || (i >= 0x9f && i == 0xad)) {
+            Tuple *p = t->src->sym->def->src;
+            Tuple *q = t->src->next->next->sym->def->src;
+            if (q->kind == 7 && (q->field_28 | q->field_2c) == 0) {
                 Tuple *dst = t->dst;
-                Tuple *res = 0;
-                if (dst && dst->kind != KIND_PAS)
-                    res = Tuple::MakeUnary(0x510, t->type, dst, a, Tuple::InsertAfter, t),
-                    SetDefinition(dst, res);
-                return DropAndReturn(t, res);
+                result = 0;
+                if (dst && dst->kind != KIND_PAS) {
+                    result = Tuple::MakeUnary(0x510, t->type, dst, p, Tuple::InsertAfter, t);
+                    SetDefinition(result->dst, result);
+                }
+                return DropAndReturn(t, result);
             }
         } else if (i < 0x9f) {
             // not an intrinsic this function folds
         } else if (i == 0xa7) {
-            if (t->src->sym->def->src->kind == 3)
+            if (KindOf(t->src->sym->def->src) == 3)
                 return GoptFoldConstantStrlen(t);
         } else if (i > 0x349) {
             if (i == 0x34f) {
-                if (t->src->sym->def->src->kind == 3)
+                if (KindOf(t->src->sym->def->src) == 3)
                     return GoptFoldConstantWcslen(t);
             } else if ((unsigned)(i - 0x5f5) <= 3) {
-                r = GoptFoldRotate(t);
-                if (r)
-                    return DropAndReturn(t, r);
+                result = GoptFoldRotate(t);
+                if (result)
+                    return DropAndReturn(t, result);
             }
         } else if (i >= 0x347) {
-            r = GoptFoldByteSwap(t);
-            if (r)
-                return DropAndReturn(t, r);
+            result = GoptFoldByteSwap(t);
+            if (result)
+                    return DropAndReturn(t, result);
         } else if (i > 0xd8) {
-            if (i == 0x32d || i == 0x32e) {
-                r = GoptFoldRotate(t);
-                if (r)
-                    return DropAndReturn(t, r);
+            if (i <= 0x32e) {
+                result = GoptFoldRotate(t);
+                if (result)
+                    return DropAndReturn(t, result);
             }
         } else if (i == 0xd8) {
             Tuple *c = t->src->sym->def->src;
-            if (c->kind == 7 && (c->field_28 | c->field_2c) == 0 && t->dst) {
-                Tuple *move = Tuple::MakeUnary(0x510, t->type, t->dst, c, Tuple::InsertAfter, t);
-                SetDefinition(t->dst, move);
-                return DropAndReturn(t, move);
+            if (c->kind == 7 && (c->field_28 | c->field_2c) == 0) {
+                Tuple *dst = t->dst;
+                result = 0;
+                if (dst) {
+                    result = Tuple::MakeUnary(0x510, t->type, dst, c, Tuple::InsertAfter, t);
+                    SetDefinition(result->dst, result);
+                }
+                return DropAndReturn(t, result);
             }
         } else if (i <= 0xa0) {
-            r = GoptFoldRotate(t);
-            if (r)
-                return DropAndReturn(t, r);
+            result = GoptFoldRotate(t);
+            if (result)
+                    return DropAndReturn(t, result);
         }
     }
 
     // ---- the main path (0x100611db) ----
-    if (!((1 << t->type.BaseType()) & 0x1e) && t->opcode != 0x53d && t->opcode != 0x514)
+    if (!TypeMask(t->type, 0x1e) && t->opcode != 0x53d && t->opcode != 0x514)
         return t;
 
     Tuple *a = t->src;
     unsigned op = t->opcode;
     Tuple *b = a->next;
-    Tuple *v24 = b;
     if (op == 0x52c) {
         if (a->kind == 7) {
             Tuple::SwapSrcs(t);
             a = t->src;
             b = a->next;
-            v24 = b;
         }
         if (a->kind == 3 && !(a->sym->flags_a & 0x40) && b->kind == 7
             && (((unsigned short)b->type.bits & 0xfff) <= 4
-                || (long long)b->field_28 == ((long long)b->field_2c << 32 | (unsigned)b->field_28))) {
+                || b->field_28 == ConstantOf(b))) {
             unsigned typeBits;
             Init((TupleType *)&typeBits, 6, 0, 0);
             if (a->sym->offset + (long)b->field_28 >= 0) {
                 a->sym = SymMakeEquiv(a->sym, *(TupleType *)&typeBits, 0, (long)b->field_28);
-                return FinishFold(t, v24);
+                return FinishFold(t, b);
             }
         }
         if (b->kind == 7 && (b->field_28 | b->field_2c) == 0)
-            return FinishFold(t, v24);
+            return FinishFold(t, b);
     } else if (op == 0x52e) {
         if (a->kind == 7) {
             Tuple::SwapSrcs(t);
@@ -357,12 +377,13 @@ Tuple *__fastcall GoptConstantFold(Tuple *t, tagBLOCK *block, tagFUNC *func)
             b = a->next;
         }
         if (b->kind == 7) {
-            if ((b->field_28 | b->field_2c) == 0) {
+            __int64 factor = ConstantOf(b);
+            if (factor == 0) {
                 Tuple::SwapSrcs(t);
                 return FinishFold(t, t->src->next);
             }
-            if (b->field_28 == 1 && b->field_2c == 0)
-                return FinishFold(t, v24);
+            if (factor == 1)
+                return FinishFold(t, b);
         }
     } else if (op == 0x510) {
         if (!Tuple::CmpLeafs(t->dst, a)) {
@@ -374,160 +395,131 @@ Tuple *__fastcall GoptConstantFold(Tuple *t, tagBLOCK *block, tagFUNC *func)
             if (a->kind == 3 && b->kind == 3 && a->sym->root == b->sym->root) {
                 Tuple *c = Tuple::MakeIntConst(t->type, a->sym->offset - b->sym->offset);
                 Tuple::ReplaceSrc(t, a, c);
-                return FinishFold(t, v24);
+                return FinishFold(t, b);
             }
         } else {
             Tuple *c = Tuple::MakeIntConst(t->src->type, 0);
             Tuple::ReplaceSrc(t, t->src, c);
-            return FinishFold(t, v24);
+            return FinishFold(t, b);
         }
     }
-    return MainTail(t, block, func, a, op);
-}
 
-// From 0x10061228: the tests that every case falls into.
-static __forceinline Tuple *MainTail(Tuple *t, tagBLOCK *block, tagFUNC *func, Tuple *a, unsigned op)
-{
-    if (op == 0x53d) {
-        __int64 sa;
-        unsigned __int64 ua, ub;
-        unsigned char isUnsigned;
-        if (GoptCompareSpecialCase(t, &sa, 0, &ua, &ub, &isUnsigned))
-            return CompareTail(t, block, func, t->src->next, (int)ua, (int)(ua >> 32), (int)ub, (int)(ub >> 32),
-                               isUnsigned);
+    // ---- the tests that every case falls into ----
+    __int64 x;
+    __int64 y;
+    unsigned char isUns;
+    __int64 pair;
+    unsigned __int64 first, second;
+    unsigned char isUnsigned;
+    if (t->opcode == 0x53d && GoptCompareSpecialCase(t, &pair, 0, &first, &second, &isUnsigned)) {
+        x = first;
+        y = second;
+        isUns = isUnsigned;
+    } else {
+        if (a->kind != 7)
+            return t;
+        if (b && b->kind != 7)
+            return t;
+        x = ConstantOf(a);
+        y = b ? ConstantOf(b) : 0;
+        isUns = (t->type.bits & 0x1f000) == 0x1000;
+        unsigned opcode = t->opcode;
+        if (opcode < 0x53d)
+            return t;
+        switch (opcode) {
+        case 0x53d:
+            break;
+        case 0x53e:
+            return FoldBitTest(t, block, func, x, y);
+        case 0x550:
+            return FoldSwitch(t, block, func, x, isUns);
+        default:
+            return t;
+        }
     }
-    if (a->kind != 7)
-        return t;
-    return ConstSrcPath(t, block, func, a, a->next);
+    return FoldCompare(t, block, func, x, y, isUns);
 }
 
-static __forceinline Tuple *CompareTail(Tuple *t, tagBLOCK *block, tagFUNC *func, Tuple *v24,
-                                        int lo1, int hi1, int lo2, int hi2, int isUns)
+static __forceinline Tuple *FoldCompare(Tuple *t, tagBLOCK *block, tagFUNC *func, __int64 x, __int64 y,
+                                        unsigned char isUns)
 {
-    Tuple *use = Tuple::FindUse(t, &v24);
-    if (use->kind == 0x10)
-        return CompareCopyTail(t, block, func, use, lo1, hi1, lo2, hi2, isUns);
+    Tuple *operand;
+    Tuple *use = Tuple::FindUse(t, &operand);
+    if (use->kind == 0x10) {
+        unsigned char cc = (unsigned char)use->field_3c;
+        unsigned char taken = (unsigned char)GoptIntCmpEval(x, y, isUns, (unsigned short)t->type.bits & 0xfff, cc);
+        Tuple *chosen = use->src->next;
+        if (!taken)
+            chosen = chosen->next;
+        Tuple *move = Tuple::MakeUnary(0x510, use->type, use->dst, chosen, Tuple::InsertAfter, use);
+        SetDefinition(move->dst, move);
+        GoptRemove(t);
+        GoptRemove(use);
+        ((GoptThreadState *)tls_0)->field_de40 = move->next;
+        return move;
+    }
     if (!((GoptThreadState *)tls_0)->field_de5c)
         return t;
     unsigned char cc = use->condition & 0x1f;
-    __int64 a = ((__int64)hi1 << 32) | (unsigned)lo1;
-    __int64 b = ((__int64)hi2 << 32) | (unsigned)lo2;
-    unsigned char taken = (unsigned char)GoptIntCmpEval(a, b, isUns, (unsigned short)t->type.bits & 0xfff, cc);
+    unsigned char taken = (unsigned char)GoptIntCmpEval(x, y, isUns, (unsigned short)t->type.bits & 0xfff, cc);
     if (((GoptThreadState *)tls_0)->foldMode)
         PogoTupCondToUncondBranch(use, taken);
-    else
-        Tuple::RemoveFromCondSetterList(use, t);
+    Tuple::RemoveFromCondSetterList(use, t);
     GoptRemove(t);
+    tagBLOCK *dead;
     if (taken) {
-        tagBLOCK *next = (tagBLOCK *)block->field_0;
+        dead = (tagBLOCK *)block->field_0;
         use->opcode = MapOpcode(0x547);
-        Tuple::RemoveSrc(use, v24);
+        Tuple::RemoveSrc(use, operand);
         use->condition &= 0xe0;
-        GoptDeleteFlowArc(block, next, func, 0);
-        return 0;
+    } else {
+        Tuple *label = (Tuple *)((tagSYMField37 *)use->src->sym)->field_37;
+        dead = (tagBLOCK *)label->reg;
+        if (!dead)
+            dead = (tagBLOCK *)FindPrev((Tuple *)((tagSYMField37 *)use->src->sym)->field_37, KIND_BLOCK)->reg;
+        if (((GoptThreadState *)tls_0)->field_de40 == use)
+            ((GoptThreadState *)tls_0)->field_de40 = use->next;
+        GoptRemove(use);
     }
-    Tuple *x = (Tuple *)((tagSYMField37 *)t->src->sym)->field_37;
-    Tuple *e = (Tuple *)x->reg;
-    if (!e)
-        e = FindPrev(x, KIND_BLOCK);
-    if (((GoptThreadState *)tls_0)->field_de40 == use)
-        ((GoptThreadState *)tls_0)->field_de40 = use->next;
-    GoptRemove(use);
-    GoptDeleteFlowArc(block, (tagBLOCK *)e->reg, func, 0);
+    GoptDeleteFlowArc(block, dead, func, 0);
     return 0;
 }
 
-static __forceinline Tuple *CompareCopyTail(Tuple *t, tagBLOCK *block, tagFUNC *func, Tuple *use,
-                                            int lo1, int hi1, int lo2, int hi2, int isUns)
+static __forceinline Tuple *FoldSwitch(Tuple *t, tagBLOCK *block, tagFUNC *func, __int64 x, int isUns)
 {
-    unsigned char cc = (unsigned char)use->field_3c;
-    __int64 a = ((__int64)hi1 << 32) | (unsigned)lo1;
-    __int64 b = ((__int64)hi2 << 32) | (unsigned)lo2;
-    unsigned char taken = (unsigned char)GoptIntCmpEval(a, b, isUns, (unsigned short)t->type.bits & 0xfff, cc);
-    Tuple *operand = use->src->next;
-    if (!taken)
-        operand = operand->next;
-    Tuple *move = Tuple::MakeUnary(0x510, use->type, use->dst, operand, Tuple::InsertAfter, use);
-    SetDefinition(use->dst, move);
-    GoptRemove(t);
-    GoptRemove(use);
-    ((GoptThreadState *)tls_0)->field_de40 = move->next;
-    return move;
-}
-
-static __forceinline Tuple *ConstSrcPath(Tuple *t, tagBLOCK *block, tagFUNC *func, Tuple *c, Tuple *d)
-{
-    int lo1 = c->field_28;
-    int hi1 = c->field_2c;
-    int lo2 = 0;
-    int hi2 = 0;
-    if (d) {
-        if (d->kind != 7)
-            return t;
-        lo2 = d->field_28;
-        hi2 = d->field_2c;
-    }
-    return ConstBothPath(t, block, func, lo1, hi1, lo2, hi2);
-}
-
-static __forceinline Tuple *ConstBothPath(Tuple *t, tagBLOCK *block, tagFUNC *func,
-                                          int lo1, int hi1, int lo2, int hi2)
-{
-    int isUns = (t->type.bits & 0x1f000) == 0x1000;
-    unsigned op = t->opcode;
-    if (op < 0x53d)
-        return t;
-    if (op == 0x53d)
-        return CompareTail(t, block, func, t->src->next, lo1, hi1, lo2, hi2, isUns);
-    if (op == 0x53e)
-        return SwitchToBranchPath(t, block, func, lo1, hi1, lo2, isUns);
-    if (op != 0x550)
-        return t;
-    return FoldSwitchPath(t, block, func, (Tuple *)t->field_40, lo1, hi1, isUns);
-}
-
-static __forceinline Tuple *FoldSwitchPath(Tuple *t, tagBLOCK *block, tagFUNC *func, Tuple *cases,
-                                           int lo, int hi, int isUns)
-{
-    if (!cases) {
-        Tuple::MakeBranch(0x547, 0, t->condSetterList, 0, 0, Tuple::InsertAfter, t);
-        RemoveSwitch(t);
-        return 0;
-    }
     Tuple *kept = 0;
-    __int64 value = ((__int64)hi << 32) | (unsigned)lo;
-    for (Tuple *s = cases; s; s = s->next) {
-        if (GoptIntCmpEval(s->type.bits, value, isUns, (unsigned short)t->type.bits & 0xfff, 5)
-            && GoptIntCmpEval(s->field_14, value, isUns, (unsigned short)t->type.bits & 0xfff, 5))
+    for (Tuple *s = (Tuple *)t->field_40; s; s = s->next) {
+        if (GoptIntCmpEval((int)s->type.bits, x, isUns, (unsigned short)t->type.bits & 0xfff, 5)
+            && GoptIntCmpEval(s->field_14, x, isUns, (unsigned short)t->type.bits & 0xfff, 5))
             kept = s;
         else
             GoptDeleteFlowArc(block, (tagBLOCK *)s->prev->reg, func, 0);
     }
-    if (!kept) {
-        Tuple::MakeBranch(0x547, 0, t->condSetterList, 0, 0, Tuple::InsertAfter, t);
-        RemoveSwitch(t);
-        return 0;
+    Tuple *target;
+    if (kept) {
+        target = kept->prev;
+        GoptDeleteFlowArc(block, (tagBLOCK *)t->condSetterList->reg, func, 0);
+    } else {
+        target = t->condSetterList;
     }
-    GoptDeleteFlowArc(block, (tagBLOCK *)((Tuple *)t->condSetterList)->reg, func, 0);
-    Tuple::MakeBranch(0x547, 0, kept->prev, 0, 0, Tuple::InsertAfter, t);
+    Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertAfter, t);
     RemoveSwitch(t);
     return 0;
 }
 
-static __forceinline Tuple *SwitchToBranchPath(Tuple *t, tagBLOCK *block, tagFUNC *func,
-                                               int lo1, int hi1, int lo2, int isUns)
+static __forceinline Tuple *FoldBitTest(Tuple *t, tagBLOCK *block, tagFUNC *func, __int64 x, __int64 y)
 {
     Tuple *dst = t->dst;
     if (!RegKindMask(dst) || !dst->sym->def)
         return t;
-    Tuple *v24 = t->src->next;
-    Tuple *use = Tuple::FindUse(t, &v24);
-    long long mask = (long long)(1 << (lo2 & 0x3f));
-    long long value = ((long long)hi1 << 32) | (unsigned)lo1;
-    int nonzero = (mask & value) != 0;
-    unsigned char k = use->condition & 0x1f;
-    int cond = nonzero ? (k == 3) : (k == 6);
-    GoptRemoveRedundantCmp(t, use, v24, block, func, cond);
+    Tuple *operand;
+    Tuple *use = Tuple::FindUse(t, &operand);
+    bool cond;
+    if ((1 << ((int)y & 0x3f)) & x)
+        cond = (use->condition & 0x1f) == 3;
+    else
+        cond = (use->condition & 0x1f) == 6;
+    GoptRemoveRedundantCmp(t, use, operand, block, func, cond);
     return 0;
 }
 

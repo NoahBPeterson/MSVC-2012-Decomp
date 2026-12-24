@@ -1,107 +1,46 @@
-// build: /O2
-// One-word global initialisers from intrinfo.obj: the tuple types that the file uses. Neither the functions nor their
-// globals have public names, so both carry their addresses. Compiled for speed: /O1 would store the zero of
-// g_103e7ed8 with a shorter "and", the original has a plain mov.
-class TupleType {
-public:
-    unsigned bits;      // the base type from bit 12 up, the size in bytes below
-};
+// One-word global initialisers from intrinfo.obj: each stores one operand type, the size in the low 12 bits and
+// the base type above. Neither the functions nor their globals have public names, so both carry their addresses.
+extern int g_103e7ed0, g_103e7ee0, g_103e7ee4, g_103e7edc;
+extern int g_103e7ee8, g_103e7ef0, g_103e7eec;
 
-extern TupleType g_103e7ea0;
-extern TupleType g_103e7ea4;
-extern TupleType g_103e7ea8;
-extern TupleType g_103e7eac;
-extern TupleType g_103e7eb0;
-extern TupleType g_103e7eb4;
-extern TupleType g_103e7eb8;
-extern TupleType g_103e7ebc;
-extern TupleType g_103e7ec0;
-extern TupleType g_103e7ec4;
-extern TupleType g_103e7ec8;
-extern TupleType g_103e7ecc;
-extern TupleType g_103e7ed4;
-extern TupleType g_103e7ed8;
-
-// @ 0x10283bf0 exact
-void sub_10283bf0()
+// @ 0x10283cd0 exact
+void sub_10283cd0()
 {
-    g_103e7ea0.bits = 0x5004;
+    g_103e7ed0 = 0x8000;
 }
 
-// @ 0x10283c00 exact
-void sub_10283c00()
+// @ 0x10283ce0 exact
+void sub_10283ce0()
 {
-    g_103e7ea4.bits = 0x5008;
+    g_103e7ee0 = 0xc010;
 }
 
-// @ 0x10283c10 exact
-void sub_10283c10()
+// @ 0x10283cf0 exact
+void sub_10283cf0()
 {
-    g_103e7ec0.bits = 0x500a;
+    g_103e7ee4 = 0xd010;
 }
 
-// @ 0x10283c20 exact
-void sub_10283c20()
+// @ 0x10283d00 exact
+void sub_10283d00()
 {
-    g_103e7ed8.bits = 0;
+    g_103e7edc = 0xe010;
 }
 
-// @ 0x10283c30 exact
-void sub_10283c30()
+// @ 0x10283d10 exact
+void sub_10283d10()
 {
-    g_103e7eac.bits = 0x1002;
+    g_103e7ee8 = 0xc020;
 }
 
-// @ 0x10283c40 exact
-void sub_10283c40()
+// @ 0x10283d20 exact
+void sub_10283d20()
 {
-    g_103e7eb0.bits = 0x1004;
+    g_103e7ef0 = 0xd020;
 }
 
-// @ 0x10283c50 exact
-void sub_10283c50()
+// @ 0x10283d30 exact
+void sub_10283d30()
 {
-    g_103e7ecc.bits = 0x1008;
-}
-
-// @ 0x10283c60 exact
-void sub_10283c60()
-{
-    g_103e7ea8.bits = 0x1001;
-}
-
-// @ 0x10283c70 exact
-void sub_10283c70()
-{
-    g_103e7ec8.bits = 0x3008;
-}
-
-// @ 0x10283c80 exact
-void sub_10283c80()
-{
-    g_103e7eb4.bits = 0x3004;
-}
-
-// @ 0x10283c90 exact
-void sub_10283c90()
-{
-    g_103e7ebc.bits = 0x2002;
-}
-
-// @ 0x10283ca0 exact
-void sub_10283ca0()
-{
-    g_103e7ec4.bits = 0x2004;
-}
-
-// @ 0x10283cb0 exact
-void sub_10283cb0()
-{
-    g_103e7eb8.bits = 0x2008;
-}
-
-// @ 0x10283cc0 exact
-void sub_10283cc0()
-{
-    g_103e7ed4.bits = 0x2001;
+    g_103e7eec = 0xe020;
 }

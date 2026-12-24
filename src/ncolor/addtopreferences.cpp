@@ -51,17 +51,20 @@ extern __declspec(thread) AllocatorState tls_8;
 void NColRewriteAsTree(tagNCOLLIFETIME *);
 tagNCOLREGION *NColFindRegionInTree(tagNCOLREGION *, unsigned);
 
-static tagSBV *FindWord(tagBV *allowed, unsigned base)
+static __forceinline tagSBV *FindWord(tagBV *allowed, unsigned base)
 {
     tagSBV *word = allowed->head;
     for (; word; word = word->next) {
-        if (word->firstBit >= base)
-            return word->firstBit == base ? word : 0;
+        if (word->firstBit < base)
+            continue;
+        if (word->firstBit == base)
+            return word;
+        break;
     }
     return 0;
 }
 
-// @ 0x100691f0 open 88% regalloc: different register assignments and block layout
+// @ 0x100691f0 open 92% regalloc: kind still tested through ecx before saving ebx, and the null-region exit shares a different return
 tagSYM *NColAddToPreferences(Tuple *t, unsigned position, tagBV *allowed,
                              tagSYM *head, int append)
 {
@@ -103,8 +106,11 @@ tagSYM *NColAddToPreferences(Tuple *t, unsigned position, tagBV *allowed,
     if (!head)
         return reg;
     p = head;
-    while (Read_nextPreference(p))
-        p = Read_nextPreference(p);
+    tagSYM *next = p->nextPreference;
+    while (next) {
+        p = next;
+        next = p->nextPreference;
+    }
     p->nextPreference = reg;
     return head;
 }

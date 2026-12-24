@@ -1,4 +1,4 @@
-// @ 0x10116db0 open 75% layout: profile block order and cold pieces; symbol block loop form and TLS base differ (`and esp,-8` frame, `tls_8+0xf6fc` vs `tls_0+0xf704`), regalloc
+// @ 0x10116db0 forced 0,1,2,3,4,5,9,10,12,13,14,16,6,7,8/11,15; frame align on; reg _pool esi; reg __tls_index eax; order 6 12 < 4; order 6 14 < 6
 // UWAllocateUnwindSym: makes the unwind-data symbol of a region, registers it and
 // builds its pdata record (unwindmd.obj).
 struct tagFUNC;
@@ -92,6 +92,14 @@ struct ThreadState {
 };
 extern __declspec(thread) ThreadState tls_0;
 
+// The same state as seen from its member at offset 8.
+struct ThreadState8 {
+    char pad_8[0xf6fc];
+    tagSYMTAB *symtab;               // 0xf704 of the state
+};
+extern __declspec(thread) ThreadState8 tls_8;
+
+
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
@@ -108,15 +116,32 @@ enum PutSymFlags { PUT_NONE, PUT_DEFAULT, PUT_2 };
 tagSYMBOL *__fastcall putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 void __fastcall UWBuildPDataRecord(tagFUNC *, tagWRAPRGN *);
 
+// The symbol table that new unwind symbols go into.
+static __forceinline tagSYMTAB *TargetSymtab()
+{
+    if (SymbolEmission::DeferSymbolEmission.value)
+        return &Symtab0;
+    ThreadState8 *state = &tls_8;
+    __assume(state != 0);
+    return state->symtab;
+}
+
+static __forceinline unsigned char Log2(unsigned value)
+{
+    unsigned bits = 0;
+    while (value >>= 1)
+        bits++;
+    return bits;
+}
+
 void __fastcall UWAllocateUnwindSym(tagFUNC *func, tagWRAPRGN *rgn, int index, tagWRAPRGN *parent)
 {
+    int extra = 0;
     if (rgn->version != 2)
         rgn->version = 1;
 
-    const char *prefix = g_1001b4a8;
-    int extra = 0;
+    const char *prefix = parent ? g_1001b4a8 : g_1001b4b0;
     if (parent == 0) {
-        prefix = g_1001b4b0;
         if (!UseOldHandlers.value && (tls_0.mod->flags & 1) && func->cookie && !tls_0.field_123f4) {
             extra = (rgn->handlerSize == 0) ? 1 : 0;
             extra++;
@@ -125,19 +150,17 @@ void __fastcall UWAllocateUnwindSym(tagFUNC *func, tagWRAPRGN *rgn, int index, t
         }
     }
 
-    int defer = SymbolEmission::DeferSymbolEmission.value;
-    tagSYMTAB *tab = defer ? &Symtab0 : tls_0.field_f704;
+    tagMEMPOOL pool = SymbolEmission::DeferSymbolEmission.value ? POOL_4 : POOL_0;
+    tagSYMTAB *tab = TargetSymtab();
     tagSYMBOL *sym = newnametabwithname(0, tab, 6,
                                       (((rgn->slots + 1) / 2 + rgn->handlerSize + extra) * 4) + 4,
-                                      4, (tagMEMPOOL)(defer ? 4 : 0), 4, 0x80, 0, 0, 0);
+                                      4, pool,
+                                      4, 0x80, 0, 0, 0);
     RgnMdMakeSymName(sym, prefix, func->sym->name, index);
-    for (unsigned align = 1; align < 3; align++)
-        SsrChangeAlignment(sym, (unsigned char)align);
+    SsrChangeAlignment(sym, Log2(4));
     sym->segment = tls_0.func->sym->segment->field_56;
     SymbolEmission::AssociateInitSymbol(sym);
-    if (defer)
-        putsym(&Symtab0, sym, PUT_2);
+    putsym(TargetSymtab(), sym, PUT_2);
     rgn->unwindSym = sym;
     UWBuildPDataRecord(func, rgn);
 }
-

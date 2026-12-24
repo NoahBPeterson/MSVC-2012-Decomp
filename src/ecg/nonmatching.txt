@@ -2,18 +2,12 @@
 100532a0  open  81% regalloc: the vector walk re-reads the bounds and keeps other registers than the original, and its inner list loop is laid out differently
 10053490  open  83% regalloc: the modifier-list copy and the second type-creation path keep different registers/slots; source uses the same vftable-slot scan and TypeTable push_back
 10053680  open  81% regalloc: type and bits occupy edi and ebx instead of esi and edi; the modifier and pointer tests share a byte load.
-10053ed0  open  92%
+10072860  open  88% layout: a profile laid out the blocks. With `counts:entry=1000 fill`, the unread argument of the std::list allocator dropped (conv dead=1) and the one of the SSA walk kept (conv dead=0), all 152 blocks have the instructions of the original and the frame is the same size; left are the order of the blocks (forcing it together with the counts splits the code in two), registers and stack slots.
 100fc8d0  open  83% regalloc: block order and 4-byte frame pad follow the profile; original keeps isCtor in edi and sym in edx across the IsConstructor call
-100fc9a0  open  73% frame: the original reserves 0x1c where this build reserves 0x18; the worklist loop is rotated here (the original tests list::empty() at the top) and the original's pop uses list<Tuple*>::erase with the pool-7 list, while this draft models the front item as an 8-byte WorkItem. The later passes (vftable candidate loop, UniqueizeVirtualCallees loop) are present but their register/section layout differs.
 100fce10  open  82%
 100fcef0  open  85%
-100fcff0  open  76% inline: the original _Insert_nohint is the _Leftish-folded clone and calls the iterator compare; ours saves this in ebx and inlines it
-100fd0b0  open  70%
-100fd0f0  open  98% layout: the throw block is cross-jumped into a shared cold stub in the original (jae out of the function), and the rebalance blocks sit in a profile order; pairing them needs the throw block to pair
-1013a5f0  open  70% regalloc: frame 0x14 vs 0x1c (the original spills all six bit vectors; here two stay in registers), the pool constant lives in ebx there but is re-materialized here, and tmp/changed are edi/esi here vs ebx/edi there 70%
+100fd0f0  open  98% layout: with layout:0,2,4,5,6,3,9,21,22,10,11,16,20,7,8,15,17,18,19,12,14,13/1 the hot part has the original's listing throughout. The throw block is the cold piece at 102bf086, which the link shares with 0x100cef40; data/functions.csv lists it for that function only, so the check sees a jump out of this one
 101875c0  open  84% layout: the profile's block order (the call block inlined instead of out-of-line), then regalloc (count in esi, t in ebx where the original has the reverse) and a 4-byte frame pad (0x14 vs 0x18)
-1018ab10  open  97%
 10190010  open  80% regalloc: type spills to [ebp-0x1c] here vs [ebp-0x14] there, the generation stays in a stack slot instead of esi, and the list iterators land in different registers; block order follows the profile
 101c0e60  open  -
 101c1160  open  88% regalloc: argument and definition lifetimes differ
-101c18c0  open  93% regalloc: _Root() address CSE, shrink-wrapped pops, tail this in [ebp-4]

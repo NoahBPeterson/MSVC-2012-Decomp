@@ -1,4 +1,4 @@
-// @ 0x101bd330 open 92%
+// @ 0x101bd330 forced conv ??_G?$pair@QAU_iobuf@@V?$basic_stringstream@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$0DA@G@@@std@@@std@@QAEPAXI@Z dead=1; shrinkwrap off
 // std::_Tree<...>::erase(const_iterator) for the diagnostic stream map in
 // context.obj: map<_iobuf *, basic_stringstream<unsigned short,
 // char_traits<unsigned short>, UTCPoolAllocator<48, unsigned short> >,
@@ -6,8 +6,14 @@
 // basic_stringstream<...> > > >.
 #include <stdlib.h>
 #include <sstream>
-#include <map>
 #include "pool.h"
+
+// "invalid map/set<T> iterator", at its address in the original.
+extern const char g_10027804[];
+#define _Xout_of_range(x) _Xout_of_range(g_10027804)
+#include <map>
+#undef _Xout_of_range
+#include <set>
 
 // Pool 48 is the ordinary heap in context.obj: what it hands out goes back
 // through free.
@@ -40,6 +46,55 @@ typedef std::basic_stringstream<unsigned short, std::char_traits<unsigned short>
 
 typedef std::map<_iobuf *, Stream, std::less<_iobuf *>,
     UTCPoolAllocator<48, std::pair<_iobuf *, Stream> > > StreamMap;
+
+// The original link folded the tree helpers with those of two other containers: _Min, _Max and
+// _Rrotate carry the names of set<unsigned long>, _Lrotate that of map<unsigned int, long>.
+typedef std::_Tree<std::_Tset_traits<unsigned long, std::less<unsigned long>,
+    UTCPoolAllocator<4, unsigned long>, false> > KeySetTree;
+typedef std::_Tree<std::_Tmap_traits<unsigned int, long, std::less<unsigned int>,
+    UTCPoolAllocator<8, std::pair<unsigned int, long> >, false> > IndexMapTree;
+struct KeySetAccess : KeySetTree {
+    void RotateRight(_Nodeptr node) { _Rrotate(node); }
+};
+struct IndexMapAccess : IndexMapTree {
+    void RotateLeft(_Nodeptr node) { _Lrotate(node); }
+};
+
+typedef std::_Tree<std::_Tmap_traits<_iobuf *, Stream, std::less<_iobuf *>,
+    UTCPoolAllocator<48, std::pair<_iobuf *, Stream> >, false> > StreamTree;
+typedef std::_Tree_val<std::_Tree_simple_types<std::pair<_iobuf *const, Stream> > > StreamTreeVal;
+typedef std::_Tree_val<std::_Tree_simple_types<unsigned long> > KeySetVal;
+
+namespace std {
+template <> __declspec(noinline) KeySetVal::_Nodeptr KeySetVal::_Min(_Nodeptr node)
+{
+    while (!_Isnil(_Left(node)))
+        node = _Left(node);
+    return node;
+}
+template <> __declspec(noinline) KeySetVal::_Nodeptr KeySetVal::_Max(_Nodeptr node)
+{
+    while (!_Isnil(_Right(node)))
+        node = _Right(node);
+    return node;
+}
+template <> __forceinline StreamTreeVal::_Nodeptr StreamTreeVal::_Min(_Nodeptr node)
+{
+    return (_Nodeptr)KeySetVal::_Min((KeySetVal::_Nodeptr)node);
+}
+template <> __forceinline StreamTreeVal::_Nodeptr StreamTreeVal::_Max(_Nodeptr node)
+{
+    return (_Nodeptr)KeySetVal::_Max((KeySetVal::_Nodeptr)node);
+}
+template <> __forceinline void StreamTree::_Lrotate(_Nodeptr node)
+{
+    ((IndexMapAccess *)this)->RotateLeft((IndexMapAccess::_Nodeptr)node);
+}
+template <> __forceinline void StreamTree::_Rrotate(_Nodeptr node)
+{
+    ((KeySetAccess *)this)->RotateRight((KeySetAccess::_Nodeptr)node);
+}
+}
 
 void subq_101bd330_probe(StreamMap *m, StreamMap::const_iterator it)
 {

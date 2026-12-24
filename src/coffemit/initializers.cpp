@@ -1,109 +1,79 @@
-// One-word global initialisers from coffemit.obj: each gives the state of the object file writer its first value. Neither
-// the functions nor the globals have public names, so both carry their addresses. The globals are volatile here because
-// the original stores each zero with a plain mov: /O1 clears an ordinary 32-bit global with a shorter "and". (The 16-bit
-// g_103e6fa0 comes out the same either way.)
-// AccessControlled, the compiler's wrapper for its globals, has such a volatile member (globals/initializers.cpp).
-template <int Levels, class T> class BTree;
-struct tagCOFF_SYM;
-struct tagIFILE;
-struct tagSTRINGTABLEITEM;
-struct _iobuf;
+// One-word global initialisers from coffemit.obj. Only CoffTmpFile has a public name; the
+// other globals carry their addresses.
+class rwlock;
+extern rwlock *global_symtab_lock;
+template <class T, rwlock *&Lock> class LockedAccess {
+public:
+    volatile T value;
+};
+extern LockedAccess<unsigned short *, global_symtab_lock> CoffTmpFile;
 
-extern volatile unsigned short g_103e6fa0;                      // the machine type of the object file
-extern volatile unsigned long g_103e6fa4;
-extern _iobuf *volatile g_103e6fa8;                             // the object file
-extern volatile unsigned long g_103e6fac;
-extern volatile int g_103e6fb0;
-extern void *(__fastcall *volatile g_103e6fb4)(unsigned);       // allocates memory
-extern void (__fastcall *volatile g_103e6fb8)(int, const unsigned short *, int);   // reports an error
-extern volatile long g_103e6fc0;                                // object start
-extern BTree<10, tagSTRINGTABLEITEM> *volatile g_103e6fcc;      // the long names
-extern volatile unsigned long g_103e6fd0;                       // next string table offset
-extern tagSTRINGTABLEITEM *volatile g_103e6fd4;                 // the next free long name
-extern BTree<10, tagCOFF_SYM> *volatile g_103e6fe4;             // the symbols of the object
-extern tagIFILE *volatile g_103e6fec;                           // the sections that are not spilled yet: first
-extern tagIFILE *volatile g_103e6ff0;                           // and last
+template <int Bits, class T> class BTree;
+struct tagCOFF_PHYSSECT;
+struct tagCOFF_VIRTSECT;
 
-// @ 0x10255f50 exact
-void sub_10255f50()
+extern volatile int g_103e6fbc, g_103e6fc8, g_103e6fd8, g_103e6ff4, g_103e6ff8;
+extern volatile unsigned g_103e6fc4;                        // reserved section count
+extern volatile unsigned g_103e6fe8;                        // bytes held in section buffers
+extern BTree<10, tagCOFF_PHYSSECT> *volatile g_103e6fe0;
+extern BTree<10, tagCOFF_VIRTSECT> *volatile g_103e6fdc;
+
+// @ 0x10256040 exact
+void sub_10256040()
 {
-    g_103e6fd4 = 0;
+    g_103e6fbc = 0;
 }
 
-// @ 0x10255f70 exact
-void sub_10255f70()
+// @ 0x10256050 exact
+void sub_10256050()
 {
-    g_103e6fd0 = 0;
+    CoffTmpFile.value = 0;
 }
 
-// @ 0x10255f80 exact
-void sub_10255f80()
+// @ 0x10256060 exact
+void sub_10256060()
 {
-    g_103e6fb0 = 1;
+    g_103e6ff4 = 0;
 }
 
-// @ 0x10255f90 exact
-void sub_10255f90()
+// @ 0x10256070 exact
+void sub_10256070()
 {
-    g_103e6fb8 = 0;
+    g_103e6ff8 = 0;
 }
 
-// @ 0x10255fa0 exact
-void sub_10255fa0()
+// @ 0x10256080 exact
+void sub_10256080()
 {
-    g_103e6fa8 = 0;
+    g_103e6fe8 = 0;
 }
 
-// @ 0x10255fb0 exact
-void sub_10255fb0()
+// @ 0x10256090 exact
+void sub_10256090()
 {
-    g_103e6fa4 = 0;
+    g_103e6fc8 = 0;
 }
 
-// @ 0x10255fc0 exact
-void sub_10255fc0()
+// @ 0x102560a0 exact
+void sub_102560a0()
 {
-    g_103e6fec = 0;
+    g_103e6fc4 = 0;
 }
 
-// @ 0x10255fd0 exact
-void sub_10255fd0()
+// @ 0x102560b0 exact
+void sub_102560b0()
 {
-    g_103e6ff0 = 0;
+    g_103e6fd8 = 0;
 }
 
-// @ 0x10255fe0 exact
-void sub_10255fe0()
+// @ 0x102560c0 exact
+void sub_102560c0()
 {
-    g_103e6fb4 = 0;
+    g_103e6fe0 = 0;
 }
 
-// @ 0x10255ff0 exact
-void sub_10255ff0()
+// @ 0x102560f0 exact
+void sub_102560f0()
 {
-    g_103e6fac = 0;
-}
-
-// @ 0x10256000 exact
-void sub_10256000()
-{
-    g_103e6fc0 = 0;
-}
-
-// @ 0x10256010 exact
-void sub_10256010()
-{
-    g_103e6fcc = 0;
-}
-
-// @ 0x10256020 exact
-void sub_10256020()
-{
-    g_103e6fe4 = 0;
-}
-
-// @ 0x10256030 exact
-void sub_10256030()
-{
-    g_103e6fa0 = 0;
+    g_103e6fdc = 0;
 }
