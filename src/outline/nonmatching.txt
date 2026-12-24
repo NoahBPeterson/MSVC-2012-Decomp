@@ -1,3 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101e0040  open  other: a 554-byte symbol-table rebuild with SymSwapSymtab; not reduced to source
-101e0300  open  other: a 497-byte symtab-walk callback with many opcode branches; not reduced to source

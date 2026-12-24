@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101f4650  open  86% regalloc: with conv p2type dead=3,4 only the base-type test differs (cmp cl against cmp ecx)

@@ -50,6 +50,7 @@ optimize/operand_types.cpp  ?OptRenameTmpRegs@@YIXPAVTuple@@@Z  101aecf0  0,1,2,
 optimize/source_tree.cpp  ?OptDupPureTree@@YIPAVTuple@@PAV1@@Z  101aed70  0,2,3,1; frame align on
 optimize/optrenameleaftmpregs.cpp  ?OptRenameLeafTmpRegs@@YIXPAVTuple@@@Z  101aeda0  0,1,2,3,4,12,13,16,14/5,6,7,8,9,10,11,15
 optimize/pushshortconv.cpp  ?OptPushShortConvertWayDown@@YIPAVTuple@@PAV1@0@Z  101b07d0  0,6,1,2,4,5,3; frame align pad; shrinkwrap off
+optimize/float_intrin_cvts.cpp  ?OptEliminateFloatIntrinCvts@@YIXPAVTuple@@@Z  101dd6a0  frame align pad; reg _leaf$1 edi; reg ?g_103e81fc@@3PAVTupleType@@A$1 ecx; reg t415 ecx
 optimize/foldconvert_b308.cpp  ?OptFoldConvert@@YIPAVTuple@@PAV1@0@Z  101dd810  counts entry=0 bi@1.0=0:0:0 fill; speed off; frame align pad; reg _instr$1 edi; reg _src$1 ebx; spill _size$1; corder _type < _parent$1; reg s514 eax; reg t399 ecx
 optimize/popopr_ltcg.cpp  ?OptPopOpr@@YIXPAVTuple@@00@Z  101ddd50  frame align pad
 optimize/opt.cpp  ?OptPopShortenConvert@@YIPAVTuple@@PAV1@0@Z  101ddda0  counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$3260 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
