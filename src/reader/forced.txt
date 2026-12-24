@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+reader/subq_1004f200.cpp  ?RdrConstantVectorInitToIntrin@@YIXPAVTuple@@PAPAV1@@Z  1004f200  0,1,52,2,3,4,5,6,7,8,9,10,11,12,13,15,16,17,18,19,20,21,22,32,33,34,35,36,45,46,47,48,49,51,38,42,14,44,40,50/23,24,25,26,27,28,29,30,31,37,39,41,43; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg _source$1 ecx; reg _target$1 ecx
 reader/popargsrc.cpp  ?RdrPopArgSrc@@YIPAVTuple@@PAPAUtagTUPSTACK@@@Z  1008c2a0  0,3/1,2
 reader/opeqs.cpp  ?RdrOpEqs@@YIXPAPAUtagTUPSTACK@@PAUtagNODE@@@Z  1008c500  0,1,11,2,10,3,8,4,5,9,6,7
 reader/subq_1008c6d0.cpp  ?RdrRegenTupVal@@YIPAVTuple@@PAUtagTUPSTACK@@@Z  1008c6d0  0,2,4,5,19,20,21,32,33,6,8,9,10,12,13,18,1,14,15,16,17,3,7,11,22,23,25,26,27,29,30,31,24/28

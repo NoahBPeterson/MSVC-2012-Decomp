@@ -32,3 +32,4 @@ rgn/create.cpp  ?RgnCreateAndPushFilter@@YIXHPAVTuple@@@Z  101b42d0  frame align
 rgn/create.cpp  ?RgnCreateAndPushExcept@@YIXHPAVTuple@@@Z  101b4310  frame align pad
 rgn/rgn.cpp  ?RgnPopFilter@@YIXH@Z  101b44f0  0,2,1
 rgn/rgn.cpp  ?RgnCreateAndPushFinally@@YIXHPAVTuple@@@Z  101e41b0  frame align pad
+rgn/rgnmakereturnstubforlocalunwind.cpp  ?RgnMakeReturnStubForLocalUnwind@@YIPAVTuple@@PAV1@00@Z  101e4300  frame align on; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1; reg t477 ecx

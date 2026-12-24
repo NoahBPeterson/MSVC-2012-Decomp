@@ -79,7 +79,14 @@ struct TlsState {
 #pragma pack(pop)
 extern __declspec(thread) TlsState tls_0;
 
-// @ 0x10251a30 open 86% regalloc: the whole body; with speed off and the loop kept unrotated (counts entry=0 bi@17.0=0:0:0 fill) what differs is register allocation: the original keeps the constant's two halves in ebx and edi and reloads t and the thread block after, this build keeps the low half in memory
+// A mangled public name gets its undecorated form as a comment.
+#define UNDNAME_COMMENT(s) {                                                     \
+        tagSYMBOL *sym = (s);                                                   \
+        if (sym && (sym->field_34 == 4 || sym->field_34 == 1) && sym->field_35 == 0 && *sym->name == '?') \
+            col = LiUndnameComment(sym, col);                                   \
+    }
+
+// @ 0x10251a30 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,37,38,25,26,27,28,29,30,31,32,33,35,34,36,39; speed off; counts entry=0 bi@17.0=0:0:0 fill; reg _col$1 ecx
 void __fastcall MdPrintComment(Tuple *t, char *s, int n)
 {
     int col = 1;
@@ -101,7 +108,6 @@ void __fastcall MdPrintComment(Tuple *t, char *s, int n)
         } else {
             op = op->next;
         }
-        tagSYMBOL *sym;
         switch (op->opcode) {
         case 0x4f7: {
             __int64 v = op->value;
@@ -112,29 +118,26 @@ void __fastcall MdPrintComment(Tuple *t, char *s, int n)
                 else
                     tls_0.column += LiPrint(g_1003f1a8, v);
             }
-            continue;
+            break;
         }
         case 0x4fc:
         case 0x4fe:
         case 0x4ff:
         case 0x500:
         case 0x501:
-            sym = 0;
             break;
         case 0x505:
         case 0x506:
-            sym = op->sym;
+            UNDNAME_COMMENT(op->sym);
             break;
         case 0x502:
-            sym = op->ref2->sym;
+            UNDNAME_COMMENT(op->ref2->sym);
             break;
         case 0x4fd:
-            sym = op->ref->sym;
+            UNDNAME_COMMENT(op->ref->sym);
             break;
         default:
             continue;
         }
-        if (sym && (sym->field_34 == 4 || sym->field_34 == 1) && sym->field_35 == 0 && *sym->name == '?')
-            col = LiUndnameComment(sym, col);
     }
 }

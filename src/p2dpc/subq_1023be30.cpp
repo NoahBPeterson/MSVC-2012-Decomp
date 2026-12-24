@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x1023be30 open 85% regalloc: the base's imported pptr IAT address is enregistered once in edi (call edi); the original reloads it at every call (call dword ptr [__imp_?pptr...]), and the _Off pair follows.
+// @ 0x1023be30 exact
 // std::basic_stringbuf<unsigned short, std::char_traits<unsigned short>, UTCPoolAllocator<8, unsigned short>>::seekoff
 // The streambuf members and _BADOFF come from msvcp110.dll; the original calls them
 // through their import slots, so they are declared here as dllimport.
@@ -32,14 +32,21 @@ public:
     typedef Tr traits_type;
     virtual ~basic_streambuf();
 protected:
-    E *eback() const;
-    E *gptr() const;
-    E *pbase() const;
-    E *pptr() const;
-    E *epptr() const;
-    void gbump(int _Off);
-    void pbump(int _Off);
-    void setp(E *_First, E *_Next, E *_Last);
+    // The header bodies of <streambuf>; noinline keeps each the import call the original
+    // makes, and with a body the build does not hold the import's address in a register.
+    __declspec(noinline) E *eback() const { return *_IGfirst; }
+    __declspec(noinline) E *gptr() const { return *_IGnext; }
+    __declspec(noinline) E *pbase() const { return *_IPfirst; }
+    __declspec(noinline) E *pptr() const { return *_IPnext; }
+    __declspec(noinline) E *epptr() const { return *_IPnext + *_IPcount; }
+    __declspec(noinline) void gbump(int _Off) { *_IGcount -= _Off; *_IGnext += _Off; }
+    __declspec(noinline) void pbump(int _Off) { *_IPcount -= _Off; *_IPnext += _Off; }
+    __declspec(noinline) void setp(E *_First, E *_Next, E *_Last)
+    {
+        *_IPfirst = _First;
+        *_IPnext = _Next;
+        *_IPcount = (int)(_Last - _Next);
+    }
 private:
     E *_Gfirst;
     E *_Pfirst;

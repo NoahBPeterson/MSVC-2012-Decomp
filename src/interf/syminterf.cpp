@@ -11,7 +11,7 @@ static __forceinline int location(tagSYM *sym)
     return sym->field_28 - block->field_28 + base;
 }
 
-// @ 0x100e4610 open 86% regalloc: the build saves both blocks at entry and spills the first base. The original delays the second block load and the edi save until it needs the adjusted offsets.
+// @ 0x100e4610 forced 0,1,2,3,25,7,8,9,4,5,6,10,14,16,17,19,20,21,23,24,11,12,13,22,18,15; cse L17#2 off; reg _base$1#1 ebx; prio _base$1#1 first; reg _block$1 ecx; reg t305 eax
 int __fastcall ItfSymsTotalInterf(tagSYM *a, tagSYM *b)
 {
     if (a->field_c == b->field_c) {
