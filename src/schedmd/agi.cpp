@@ -66,7 +66,7 @@ int __fastcall SchmdAgiStall(tagDAGEDGE *edge, tagSYM *sym)
 // The instruction `a` writes a register that the memory operand of `b` addresses through: the instruction
 // SchmdFindIndir finds as the memory access `b` is paired with, when `b` reads nothing else that interferes. The
 // register symbol goes to *out.
-// @ 0x100e7070 forced 0,1,2,3,4,7,8,21,22,9,10,11,12,13,14,16,17,18,20,15~,19~,5,6; copyprop L21#1 off
+// @ 0x100e7070 forced 0,1,2,3,4,7,8,21,22,9,10,11,12,13,14,16,17,18,20,15~,19~,5,6
 Tuple *__fastcall SchmdFindAGI(Tuple *a, Tuple *b, tagSYM **out)
 {
     Tuple *d = a->dst;
@@ -86,8 +86,7 @@ Tuple *__fastcall SchmdFindAGI(Tuple *a, Tuple *b, tagSYM **out)
     Tuple *access = SchmdFindIndir(b, *out);
     if (!access)
         return 0;
-    Tuple *first = b->src;
-    Tuple *s = first;
+    Tuple *s = b->src;
     if (s) {
         tagSYM *flags = (tagSYM *)(tls_113f4 + 0x89e4);
         for (; s; s = s->next) {
@@ -95,6 +94,8 @@ Tuple *__fastcall SchmdFindAGI(Tuple *a, Tuple *b, tagSYM **out)
                 return 0;
         }
     }
+    // Re-read the source here so the earlier null test uses the loop cursor.
+    Tuple *first = b->src;
     if (first->kind == KIND_REG && ((tagSYM *)first->field_28)->field_c == *out)
         return 0;
     Tuple *second = first->next;

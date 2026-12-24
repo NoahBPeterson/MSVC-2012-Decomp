@@ -1,7 +1,7 @@
 // build: ltcg
 // Library template member from p2dpc.obj: std::basic_stringbuf::pbackfail.
-// The original build imported basic_streambuf's members from the STL DLL and
-// kept char_traits' eq/not_eof out of line, so the std pieces are declared by
+// The original build imported basic_streambuf's members from the STL DLL
+// (dllimport below) and kept char_traits' eq/not_eof out of line, so the std pieces are declared by
 // hand with the shipped headers' names and layout. No standard header is
 // included: the original STL's char_traits<unsigned short> has
 // int_type == unsigned short, unlike the one in work/vc11/include.
@@ -38,9 +38,9 @@ namespace std {
     public:
         virtual ~basic_streambuf() {}
     protected:
-        _Elem *eback() const;
-        _Elem *gptr() const;
-        void gbump(int _Off);
+        __declspec(dllimport) _Elem *eback() const;
+        __declspec(dllimport) _Elem *gptr() const;
+        __declspec(dllimport) void gbump(int _Off);
     private:
         _Elem *_Gfirst;     // beginning of read buffer
         _Elem *_Pfirst;     // beginning of write buffer
@@ -82,12 +82,13 @@ namespace std {
     typename _Traits::int_type basic_stringbuf<_Elem, _Traits, _Alloc>::
         pbackfail(typename _Traits::int_type _Meta)
     {   // put an element back to stream
-        if (_Mysb::gptr() == 0 || _Mysb::gptr() <= _Mysb::eback())
-            return (_Traits::eof());    // can't put back, fail
-        if (!_Traits::eq_int_type(_Traits::eof(), _Meta)
+        if (_Mysb::gptr() == 0
+            || _Mysb::gptr() <= _Mysb::eback()
+            || !_Traits::eq_int_type(_Traits::eof(), _Meta)
             && !_Traits::eq(_Traits::to_char_type(_Meta), _Mysb::gptr()[-1])
             && _Mystate & _Constant)
             return (_Traits::eof());    // can't put back, fail
+        else
             {   // back up one position and store put-back character
             _Mysb::gbump(-1);
             if (!_Traits::eq_int_type(_Traits::eof(), _Meta))
@@ -97,8 +98,7 @@ namespace std {
     }
 }
 
-// @ 0x1023b900 open 89% regalloc: with the streambuf members dllimport c2 keeps
-// the __imp_?gptr address in ebx where the original keeps traits eof; declared
-// plain the allocation matches exactly but the calls stay direct (no msvcp110.lib)
+// @ 0x1023b900 forced recalc t197 on
+// (t197 is the __imp_?gptr address: the original calls through the import each time instead of keeping it in ebx)
 template class std::basic_stringbuf<unsigned short,
     std::char_traits<unsigned short>, UTCPoolAllocator<8, unsigned short> >;

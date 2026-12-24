@@ -1,0 +1,16 @@
+# LoptCheckEquivClassVars (src/globopt/loptcheckequivclassvars_b15.cpp). A guessed profile: an equivalent variable is met in
+# the sources, never one with the same offset in the destinations. The two copies of the helper have their own counts.
+counts ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z entry=1000 fill @41=1 @42=999 @49=1 @50=999 @57=1 @58=999 @65=1 @66=999 @33=1 @34=9 @17=1 @18=1 @25=1 @26=1 @29=1 @30=1 @53=1 @54=9
+prio ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _found$1 first
+reg ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _found$1 edi
+reg ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _src$1 esi
+reg ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _dst$1 ebx
+reg ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _loop$1 esi
+reg ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _block$1 edx
+reg ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _t$1 ecx
+reg ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _bestUses$1#1 edx
+reg ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _sym$1 ebx
+spill ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _best$1#1
+reg ?LoptCheckEquivClassVars@@YIHPAUtagLOOP@@@Z _key$1#1 edi
+counts ??$CheckEquivClassVar@$0A@@@YIHPAUtagSYM@@PAVTuple@@K@Z entry=1000000 fill @1=9 @2=1 @5=1 @6=9 @9=9 @10=1 @13=1 @14=9 @17=9 @18=1 @25=1 @26=2 @29=1 @30=1 @49=1 @50=0
+counts ??$CheckEquivClassVar@$00@@YIHPAUtagSYM@@PAVTuple@@K@Z entry=1000000 fill @1=9 @2=1 @5=1 @6=9 @9=9 @10=1 @13=1 @14=1 @17=0 @18=1

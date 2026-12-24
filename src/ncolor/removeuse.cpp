@@ -38,16 +38,18 @@ struct tagNCOLLIFETIME {
 
 // The range of region that tup lies in, and nothing when there is none: the ranges stand in order, so the
 // walk stops at the first that starts above tup.
-// @ 0x100c7b90 forced 0,4,1,2,3,5,6
+// @ 0x100c7b90 exact
 tagNCOLTUPRGN *NColTupInRegion(tagNCOLREGION *preg, unsigned tup)
 {
-    for (tagNCOLTUPRGN *prgn = (tagNCOLTUPRGN *)preg->field_10; prgn; prgn = prgn->next)
-    {
+    tagNCOLTUPRGN *prgn = (tagNCOLTUPRGN *)preg->field_10;
+    if (!prgn)
+        return 0;
+    do {
         if (tup < prgn->start)
             return 0;
         if (tup <= prgn->end)
             return prgn;
-    }
+    } while ((prgn = prgn->next) != 0);
     return 0;
 }
 
