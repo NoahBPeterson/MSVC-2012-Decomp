@@ -1,82 +1,128 @@
-// @ 0x10171ad0 open 52% other: hot path decoded (mem leaves of entries[row][i], float/vector merge via memcpy into a YMM value then MscMakeVectorConstTuple, misaligned check against MscGetMaximumVectorSize, else PpSsaCreatePackedMemLeafHelper) but the 492-byte cold block that merges the other chains' vector constants is approximated, and the frame/register allocation differs (0x58 vs 0x6c)
 // build: /GS
-// PpSsaCanCreatePackedMemLeavesChainTable from storecombine.obj: checks that the
-// memory leaves of a chain table can be packed, filling the packed entries.
+// Pack the memory operand from each column into a single vector.
 #include <string.h>
 #include "tuple.h"
-
-struct tagYMMVALTYPE { unsigned __int64 lanes[4]; };
+#include "accessors.h"
 
 struct Chaintbl {
-    int chains;              // 0x00
-    int length;              // 0x04
-    Tuple *entries[4][10];   // 0x08
-    int minSize;             // 0xa8
-    int elementSize;         // 0xac
-    int field_b0;            // 0xb0
-    int row;                 // 0xb4
-    int field_b8;            // 0xb8
-    Tuple *stores[10];       // 0xbc
-    char field_e4[0x10c - 0xe4];
-    Tuple *packed[10];       // 0x10c
+    int chains, length;
+    Tuple *entries[4][10];
+    TupleType vectorType;
+    int width, elementSize;
+    int row;
+    int field_b8;
+    Tuple *first[10], *last[10];
+    Tuple *packed[10];
+};
+struct tagMOD {
+    char field_0[0x364];
+    unsigned char field_364;
+};
+union tagYMMVALTYPE {
+    unsigned char bytes[32];
+};
+
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[0x20 - 9];
+    unsigned number;
 };
 
 extern const unsigned long RegAttrib[];
-extern const unsigned long Opcode_dope[];
-extern const unsigned char Opcode_oprnum[];
-extern TupleType g_103e79ac;
+extern const __int64 Opcode_dope[];
+extern const char Opcode_oprnum[];
+extern __declspec(thread) tagMOD *tls_850;
 
-Tuple *__fastcall PpSsaHasMemLeaf(Tuple *t, long *offset);
-int __fastcall MscIsFloatOrVectorConstant(Tuple *t, tagYMMVALTYPE *value);
-int __fastcall MscIsMisAligned(Tuple *t, int align);
-Tuple *__fastcall PpSsaCreatePackedMemLeafHelper(Tuple *leaf, int size);
-int __fastcall PpSsaIsMemLeaf(Tuple *leaf, long *offset);
-Tuple *__fastcall MscMakeVectorConstTuple(TupleType type, unsigned char *bytes);
-int __fastcall MscGetMaximumVectorSize();
-int __fastcall MscIsTupCopy(Tuple *t);
-int __fastcall PpSsaCanSwapSrc2WithSrc1Def(Tuple *t, int perform);
+Tuple *PpSsaHasMemLeaf(Tuple *, long *);
+int MscIsFloatOrVectorConstant(Tuple *, tagYMMVALTYPE *);
+int MscIsMisAligned(Tuple *, int);
+Tuple *PpSsaCreatePackedMemLeafHelper(Tuple *, TupleType);
+int PpSsaIsMemLeaf(Tuple *, long *);
+Tuple *MscMakeVectorConstTuple(TupleType, unsigned char *);
+int MscGetMaximumVectorSize(int);
+int MscIsTupCopy(Tuple *, int);
+int PpSsaCanSwapSrc2WithSrc1Def(Tuple *, int);
 
-int __fastcall PpSsaCanCreatePackedMemLeavesChainTable(Chaintbl &table)
+CHECKED_READ(kind)
+CHECKED_READ(reg)
+
+static __forceinline unsigned KindMask(unsigned kind, unsigned mask)
 {
-    int count = 0;
-    if (table.length <= 0)
-        return 1;
-    Tuple **dst = table.packed;
-    for (; count < table.length; count++) {
-        Tuple *t = table.entries[table.row][count];
-        Tuple *mem = PpSsaHasMemLeaf(t, 0);
-        if (mem) {
-            tagYMMVALTYPE value;
-            if (MscIsFloatOrVectorConstant(mem, &value)) {
-                // Merge the values of the other chains into this one, then make
-                // the vector constant tuple from the merged bytes.
-                Tuple *constLeaf = (Tuple *)table.entries[table.row][0]->dst;
-                long base;
-                PpSsaIsMemLeaf(constLeaf, &base);
-                for (int i = 0; i < table.chains; i++) {
-                    if (i == table.row)
-                        continue;
-                    Tuple *p = table.entries[0][i];
-                    long off;
-                    Tuple *leaf = PpSsaHasMemLeaf(p, 0);
-                    if (!leaf || !PpSsaIsMemLeaf((Tuple *)table.entries[0][i]->dst, &off))
-                        continue;
-                    tagYMMVALTYPE other;
-                    if (!MscIsFloatOrVectorConstant(leaf, &other))
-                        continue;
-                    memcpy((char *)&value + (off - base), &other, leaf->type.bits & 0xfff);
-                }
-                *dst = MscMakeVectorConstTuple(g_103e79ac, (unsigned char *)&value);
-            } else if (MscIsMisAligned(mem, table.elementSize)) {
-                if (table.elementSize <= MscGetMaximumVectorSize())
-                    return 0;
-                return 0;
-            } else {
-                *dst = PpSsaCreatePackedMemLeafHelper(mem, table.minSize);
-            }
+    unsigned bits = (1u << (kind & 31)) & mask;
+    if (!bits)
+        return 0;
+    return bits;
+}
+
+static __forceinline bool HasDefinition(Tuple *src)
+{
+    unsigned kind = Read_kind(src);
+    if (!KindMask(kind, 6) && !KindMask(kind, 0x60))
+        return false;
+    if (kind == KIND_REG && Read_reg(src) && src->reg->kind == 1 &&
+        (RegAttrib[src->reg->number] & 4))
+        return false;
+    return src->ud_link != 0;
+}
+
+static __forceinline bool CanSwapColumn(Chaintbl &table, int column)
+{
+    if (column + 1 >= table.length)
+        return false;
+    for (int i = 0; i < table.chains; ++i) {
+        Tuple *op = table.entries[i][column];
+        Tuple *next = table.entries[i][column + 1];
+        if (PpSsaIsMemLeaf(op->src->next, 0)) {
+            if (!MscIsTupCopy(next, 0))
+                return false;
+            Tuple *src = next->src;
+            if (Read_kind(src) != KIND_REG || !src->reg || src->reg->kind != 1 ||
+                !HasDefinition(src) || !PpSsaCanSwapSrc2WithSrc1Def(op, 0))
+                return false;
         }
-        dst++;
+    }
+    return true;
+}
+
+// @ 0x10171ad0 open 88% layout: constant collection and misaligned operand checks are cold
+int PpSsaCanCreatePackedMemLeavesChainTable(Chaintbl &table)
+{
+    for (int col = 0; col < table.length; ++col) {
+        Tuple *t = table.entries[table.row][col];
+        Tuple *mem = PpSsaHasMemLeaf(t, 0);
+        if (!mem)
+            continue;
+        tagYMMVALTYPE value;
+        if (MscIsFloatOrVectorConstant(mem, &value)) {
+            // Store offsets set the byte positions, irrespective of row order.
+            long base;
+            PpSsaIsMemLeaf(table.entries[table.row][0]->dst, &base);
+            for (int i = 0; i < table.chains; ++i) {
+                if (i == table.row)
+                    continue;
+                Tuple *leaf = PpSsaHasMemLeaf(table.entries[i][col], 0);
+                if (!leaf)
+                    return 0;
+                long offset;
+                PpSsaIsMemLeaf(table.entries[i][0]->dst, &offset);
+                tagYMMVALTYPE other;
+                if (!MscIsFloatOrVectorConstant(leaf, &other))
+                    return 0;
+                memcpy(value.bytes + (offset - base), other.bytes, leaf->type.bits & 0xfff);
+            }
+            table.packed[col] = MscMakeVectorConstTuple(table.vectorType, value.bytes);
+        } else {
+            if (MscIsMisAligned(mem, table.width)) {
+                if (table.width > MscGetMaximumVectorSize(0))
+                    return 0;
+                if (!tls_850->field_364 &&
+                    (!(Opcode_dope[t->opcode] & 0x800) || Opcode_oprnum[t->opcode] != 2) &&
+                    !CanSwapColumn(table, col))
+                    return 0;
+            }
+            table.packed[col] = PpSsaCreatePackedMemLeafHelper(mem, table.vectorType);
+        }
     }
     return 1;
 }
-
