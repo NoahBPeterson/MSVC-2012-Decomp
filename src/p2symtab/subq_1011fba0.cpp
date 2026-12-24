@@ -114,7 +114,7 @@ static __forceinline tagSSRMAP *FindEntry(unsigned long key, tagMOD *module)
     return entry;
 }
 
-// @ 0x1011fba0 open 77% regalloc: the source is whole; with frame align on and branch counts for it and its inlined helpers every block agrees, but the original loads isGlobal into esi again at three joins and has the stack slots in another order
+// @ 0x1011fba0 open 77% regalloc: the source is whole; with frame align on, branch counts for it and its helpers and about 20 register and priority lines only isGlobal is left: c2 keeps it in memory or in esi from its definition on, where the original loads it into esi at three joins; the stack slots follow from that
 tagSYMBOL *symtablook(tagMOD *module, tagSYMTAB *table, unsigned long key)
 {
     int isGlobal;
