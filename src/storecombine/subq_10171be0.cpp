@@ -11,7 +11,7 @@ static __forceinline MemFlags &Mem(Tuple *t) { return *(MemFlags *)&t->operandFl
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 unsigned __fastcall ItfNewPAS(unsigned pas, long offset, unsigned size);
 
-// @ 0x10171be0 open 75%
+// @ 0x10171be0 open 96% other: with the block order 0,1,12,2,3,5,7,8,9,10,11,6,4 and conv ?ItfNewPAS@@YIIIJI@Z align forced only the size for SymMakeEquiv differs: the original computes it in ecx and copies it to edx, ours computes it in edx
 Tuple *__fastcall PpSsaCreatePackedMemLeafHelper(Tuple *t, TupleType type)
 {
     Tuple *mem;
