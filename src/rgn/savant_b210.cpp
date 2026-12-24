@@ -1,59 +1,48 @@
-// Batch 210: RgnRemoveOpleave (rgn.obj), OptFinalPeeps (optimize.obj) and MscExpandRestoreLoc (misc.obj).
-// Every object file sees its own layout of the shared records, so Tuple below is one class whose members are
-// unions where the three views disagree: each function uses the member its object's code reads.
+// build: ltcg
+// RgnRemoveOpleave (rgn.obj): turns the leave tuples (0x54f) of a function into branches, or removes them.
+#include <string.h>
+#include "accessors.h"
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+struct tagSYM;
 struct tagFUNC;
-struct tagREGION
-{
-    int id;                 // 0x00
-    int kind;               // 0x04
+
+struct tagREGION {
+    int id;                                             // 0x00
+    int kind;                                           // 0x04
 };
 
-class BottomUpInformation
-{
-public:
+struct BottomUpInformation {
     bool get_ipIsNoReturn();
 };
 
-class TupleType
-{
-public:
-    unsigned bits;          // 0x00
-};
-
-class Tuple
-{
+class Tuple {
 public:
     void *vtable;                                       // 0x00
     Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    union {
-        struct {
-            unsigned char kind;                         // 0x0c
-            unsigned char flags;                        // 0x0d
-            unsigned char field_e;                      // 0x0e
-            unsigned char condition;                    // 0x0f
-        };
-        int field_c;                                    // 0x0c: misc.obj reads a word here
-    };
-    TupleType type;                                     // 0x10
+    unsigned opcode;                                    // 0x08
+    unsigned char kind;                                 // 0x0c
+    unsigned char flags;                                // 0x0d
+    unsigned char field_e;                              // 0x0e
+    unsigned char condition;                            // 0x0f
+    int type;                                           // 0x10
     int field_14;                                       // 0x14
     int field_18;                                       // 0x18
-    union { void *field_1c; unsigned operandFlags; };    // 0x1c
+    tagREGION *region;                                  // 0x1c
     int field_20;                                       // 0x20
-    union {                                             // 0x24
-        unsigned char mode;                             //   a byte counter, or the pure-expression mode
-        int field_24_int;
-        struct tagSYM *sym;                             //   a leaf's symbol
+    union {
+        unsigned char section;                          // 0x24: how many 0x59f tuples come before this one
+        tagSYM *sym;                                    // 0x24: of a leaf
     };
     int field_28;                                       // 0x28
-    void *field_2c;                                     // 0x2c
+    struct LabelInfo *labelInfo;                        // 0x2c: of a label
     Tuple *src;                                         // 0x30
     Tuple *dst;                                         // 0x34
     int field_38;                                       // 0x38
     void *field_3c;                                     // 0x3c
 
-    TupleType &get_tupleType();
     static int HasBranchLabel(Tuple *t);
     static Tuple *FindPrevInstrEBB(Tuple *t);
     static Tuple *FindNextInstr(Tuple *t);
@@ -63,89 +52,73 @@ public:
     static Tuple *FindNextLabelOrInstr(Tuple *t);
     static void InvertCBranch(Tuple *t);
     static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int flag);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static void DetachInstrMemRefRegs(Tuple *t);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
-                              void (__fastcall *insert)(Tuple *, Tuple *), Tuple *extra);
 };
 
 unsigned long MapOpcode(unsigned long op);
 extern const char g_100193d8[];
-extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
+
+struct CallGraphNode {
+    char field_0[0x50];
+    BottomUpInformation bottomUp;                       // 0x50
+};
 
 #pragma pack(push, 1)
-struct tagSYM
-{
-    int field_0;               // 0x00
-    void *field_4;             // 0x04
-    char field_8[0x18];        // 0x08
-    unsigned char field_20;     // 0x20
+struct tagSYM {
+    int field_0;                                        // 0x00
+    char *name;                                         // 0x04
+    char field_8[0x18];                                 // 0x08
+    unsigned char field_20;                             // 0x20
     char field_21[0x13];
-    unsigned char field_34;     // 0x34
-    union {
-        char field_35[6];       // 0x35
-        struct {
-            char field_35_2[2];
-            Tuple *label;       // 0x37
-        };
-    };
-    unsigned field_3b_low : 15;  // 0x3b
-    unsigned isReg : 1;         // bit 15
-    char field_3f[0x19];        // 0x3f
-    void *field_58;            // 0x58
+    unsigned char storage;                              // 0x34
+    char field_35[2];
+    Tuple *label;                                       // 0x37
+    unsigned field_3b_low : 15;                         // 0x3b
+    unsigned bit_15 : 1;
+    unsigned field_3b_high : 16;
+    char field_3f[0x19];                                // 0x3f
+    CallGraphNode *node;                                // 0x58
+};
+
+struct LabelInfo {
+    char field_0[0x3f];
+    int references;                                     // 0x3f
+    char field_43[4];
+    unsigned char field_47;                             // 0x47
 };
 #pragma pack(pop)
 
-struct RgnBranchInfo
-{
-    char field_0[0x3f];
-    int field_3f;           // 0x3f
-    char field_43[4];
-    unsigned char field_47; // 0x47
-};
-
-// What Tuple::field_1c points at in rgn.obj.
-struct RgnOperandRec
-{
-    char field_0[4];
-    int field_4;            // 0x04
-};
-
-// What tagSYM::field_58 points at: the bottom-up state of the symbol at 0x50.
-struct RgnSymTarget
-{
-    char field_0[0x50];
-    BottomUpInformation bottomUp; // 0x50
-};
-
-// The instruction list of a function, as rgn.obj reads it.
-struct RgnInstrList
-{
+struct tagBLOCK {
     char field_0[0x1c];
-    Tuple *field_1c;        // 0x1c
+    Tuple *first;                                       // 0x1c
+    Tuple *last;                                        // 0x20
 };
 
-struct RgnEndList
-{
-    char field_0[0x20];
-    Tuple *field_20;        // 0x20
+struct tagFLOWGRAPH {
+    tagBLOCK *first;                                    // 0x00
+    tagBLOCK *last;                                     // 0x04
 };
 
-struct RgnFuncInfo
-{
-    RgnInstrList *field_0;
-    RgnEndList *field_4;
-};
-
-struct tagFUNC
-{
+struct tagFUNC {
     char field_0[8];
-    RgnFuncInfo *field_8;   // 0x08
+    tagFLOWGRAPH *graph;                                // 0x08
     char field_c[0x20];
-    tagREGION *root;        // 0x2c
+    tagREGION *root;                                    // 0x2c
 };
 
-static __forceinline bool IsBranchOpcode(int op)
+// Has its body here because RgnRemoveOpleave relies on it leaving edx alone.
+__declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
+{
+    for (t = t->next; t; t = t->next)
+        if (t->flags & 1)
+            return t;
+    return 0;
+}
+
+CHECKED_READ(sym)
+CHECKED_READ(label)
+CHECKED_READ(section)
+
+static __forceinline bool IsBranchOpcode(unsigned op)
 {
     if (op == 0x54d)
         return true;
@@ -158,100 +131,114 @@ static __forceinline bool IsBranchOpcode(int op)
     return true;
 }
 
-// @ 0x10118dd0 open 87% regalloc: the original holds the loop limit in eax and next in ebx and shares one branch-removal block; this build spills the flag and merges the walk-back
-void RgnRemoveOpleave(tagFUNC *func, int)
+static __forceinline unsigned IsNoReturnCandidate(tagSYM *s)
 {
-    int count = 0;
-    for (Tuple *t = func->field_8->field_0->field_1c; t; t = t->next) {
-        if (t->kind == 0x16 && t->opcode == 0x59f)
-            ++count;
-        t->mode = (unsigned char)count;
-    }
-
-    Tuple *end = func->field_8->field_4->field_20;
-    Tuple *next = 0, *saved = 0, *p, *nx, *x, *a, *b, *q, *r;
-    int removed;
-    for (Tuple *t = func->field_8->field_0->field_1c->next; t != end; t = next) {
-        saved = next = t->next;
-        if (t->opcode != 0x54f)
-            continue;
-        removed = 0;
-        p = t;
-        if (Tuple::HasBranchLabel(t)) {
-            do
-                p = Tuple::FindPrevInstrEBB(p);
-            while (p && p->opcode == 0x54d);
-
-            nx = Tuple::FindNextInstr(t);
-            if (func->root->kind == 6 || ((RgnOperandRec *)t->field_1c)->field_4 == 5) {
-                removed = 1;
-            } else {
-                x = t->src->sym->label;
-                if (nx == Tuple::FindNextInstr(x) && (!nx || t->mode == nx->mode))
-                    removed = 1;
-            }
-            if (!removed) {
-                if (p) {
-                    if ((p->flags & 1) && !Tuple::HasFallThrough(p)) {
-                        removed = 1;
-                    } else {
-                        if (p->kind == 0xe) {
-                            if (p->src->kind == 4 && p->src->sym->field_34 == 4) {
-                                if (p->src->sym->field_20 & 0x80) {
-                                    removed = 1;
-                                } else {
-                                    if (p->src->sym->field_34 == 4 && p->src->sym->isReg
-                                        && ((RgnSymTarget *)p->src->sym->field_58)->bottomUp.get_ipIsNoReturn())
-                                        removed = 1;
-                                    if (!removed
-                                        && memcmp(p->src->sym->field_4, g_100193d8, 14) == 0)
-                                        removed = 1;
-                                }
-                            }
-                        }
-                        if (p->kind == 0x11) {
-                            if (p->field_3c != 0 || IsBranchOpcode(p->opcode)) {
-                                if (Tuple::HasBranchLabel(p)) {
-                                    unsigned char k = p->condition & 0x1f;
-                                    if (k != 0 && k < 0x11) {
-                                        a = Tuple::FindNextInstr(p->src->sym->label);
-                                        b = Tuple::FindNextInstr(t);
-                                        if (b == a && a->mode == t->mode) {
-                                            Tuple::InvertCBranch(p);
-                                            Tuple::ReplaceBranchTarget(p, t->src->sym->label, 0);
-                                            Tuple::RemoveBranch(t);
-                                            removed = 1;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if (!removed) {
-                    r = t->src->sym->label;
-                    if (Tuple::FindNextLabelOrInstr(t) == r && r->mode == t->mode) {
-                        Tuple::RemoveBranch(t);
-                        continue;
-                    }
-                }
-            }
-        }
-        if (removed) {
-            Tuple::RemoveBranch(t);
-            q = t->src->sym->label;
-            RgnBranchInfo *info = (RgnBranchInfo *)q->field_2c;
-            if (info->field_3f == 0 && !(info->field_47 & 1)) {
-                if (next == q)
-                    next = q->next;
-                else
-                    next = saved;
-                Tuple::RemoveLabel(q);
-            }
-        } else {
-            t->opcode = (int)MapOpcode(0x103);
-            t->flags &= ~8;
-        }
-    }
+    unsigned bit = s->bit_15;
+    __assume(s != 0);
+    return bit;
 }
 
+static __forceinline BottomUpInformation *GetBottomUp(tagSYM *s)
+{
+    CallGraphNode *node = s->node;
+    __assume(node != 0);
+    return &node->bottomUp;
+}
+
+static __forceinline unsigned char ConditionOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->condition & 0x1f;
+}
+
+static __forceinline bool IsFunction(tagSYM *s)
+{
+    __assume(s != 0);
+    return s->storage == 4;
+}
+
+// Whether nothing flows out of the leave: it goes to the next instruction, or control never reaches it.
+static __forceinline bool IsRedundant(tagFUNC *func, Tuple *t, Tuple *prev)
+{
+    Tuple *after = Tuple::FindNextInstr(t);
+    if (func->root->kind == 6 || t->region->kind == 5)
+        return true;
+    if (after == Tuple::FindNextInstr(t->src->sym->label) && (!after || after->section == t->section))
+        return true;
+    if (!prev)
+        return false;
+    if ((prev->flags & 1) && !Tuple::HasFallThrough(prev))
+        return true;
+    if (prev->kind == 0xe && prev->src->kind == 4 && IsFunction(prev->src->sym)) {
+        tagSYM *callee = prev->src->sym;
+        if (callee->field_20 & 0x80)
+            return true;
+        if (IsFunction(callee) && IsNoReturnCandidate(callee)
+            && GetBottomUp(Read_sym(prev->src))->get_ipIsNoReturn())
+            return true;
+        if (!memcmp(prev->src->sym->name, g_100193d8, 14))
+            return true;
+    }
+    return false;
+}
+
+static __forceinline void SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *&next)
+{
+    if (Tuple::HasBranchLabel(t)) {
+        Tuple *prev = Tuple::FindPrevInstrEBB(t);
+        while (prev && prev->opcode == 0x54d)
+            prev = Tuple::FindPrevInstrEBB(prev);
+        if (IsRedundant(func, t, prev)) {
+            Tuple *label = t->src->sym->label;
+            Tuple::RemoveBranch(t);
+            if (label->labelInfo->references == 0 && !(label->labelInfo->field_47 & 1)) {
+                if (next == label)
+                    next = label->next;
+                Tuple::RemoveLabel(label);
+            }
+            return;
+        }
+        if (prev && prev->kind == 0x11 && (prev->field_3c || IsBranchOpcode(prev->opcode))
+            && Tuple::HasBranchLabel(prev) && ConditionOf(prev) > 0 && ConditionOf(prev) < 0x11) {
+            Tuple *target = prev->src;
+            Tuple *destination = Tuple::FindNextInstr(Read_label(Read_sym(target)));
+            Tuple *after = Tuple::FindNextInstr(t);
+            _ReadWriteBarrier();        // reads the label again, as the original does
+            if (after == destination && t->section == Read_section(Read_label(Read_sym(target)))) {
+                Tuple::InvertCBranch(prev);
+                Tuple::ReplaceBranchTarget(prev, t->src->sym->label, 0);
+                Tuple::RemoveBranch(t);
+                return;
+            }
+        }
+        Tuple *target = t->src;
+        if (Tuple::FindNextLabelOrInstr(t) == Read_label(Read_sym(target))) {
+            _ReadWriteBarrier();
+            if (Read_section(Read_label(Read_sym(target))) == t->section) {
+                Tuple::RemoveBranch(t);
+                return;
+            }
+        }
+    }
+    t->opcode = MapOpcode(0x103);
+    t->flags &= ~8;
+}
+
+// @ 0x10118dd0 open 95% regalloc: forced (first loop test at the top, a profile with few leaves, speed and shrinkwrap off, func in ebx, padding, the slots of next and end, block order) 7 lines of the listing differ: this build reloads next into ebx on the loop edge as well, after end instead of before it, and compares the last pair of sections the other way round
+void RgnRemoveOpleave(tagFUNC *func, int)
+{
+    int sections = 0;
+    for (Tuple *t = func->graph->first->first; t; t = t->next) {
+        if (t->kind == 0x16 && t->opcode == 0x59f)
+            sections++;
+        t->section = sections;
+    }
+
+    Tuple *end = func->graph->last->last;
+    Tuple *next;
+    for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
+        next = t->next;
+        if (t->opcode == 0x54f)
+            SimplifyOpleave(func, t, next);
+    }
+}
