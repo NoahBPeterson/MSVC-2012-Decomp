@@ -1,8 +1,11 @@
-// @ 0x10159870 open 94% regalloc: instruction set matches; left are register/slot homes and the profile-moved block order (negation block, shared return-0 tail)
 // Finishes the loop-count computation for an induction variable: the IV must have one def, in this loop,
 // executed every iteration, of the form iv = iv +/- step. From globlopt.obj (2005: LoptFinishLoopCount).
 // build: ltcg
+// Tuple::Copy's second parameter is a memory pool.
+enum tagMEMPOOL { MEMPOOL_DEFAULT };
+#define Copy(tupleArg, poolArg) Copy(tupleArg, tagMEMPOOL pool)
 #include "tuple.h"
+#undef Copy
 
 struct tagBV;
 struct tagBLOCK;
@@ -47,13 +50,32 @@ Tuple *__fastcall LoptGetInitValue(Tuple *t, tagLOOP *loop);
 Tuple *__fastcall LoptCalcLoopLength(tagLOOP *loop, Tuple *init, Tuple *limit, Tuple *step,
                                      unsigned char dom, Tuple *branch);
 extern const unsigned short g_10027c60[];
-void __declspec(noreturn) __fastcall assert(const unsigned short *file, int line);
+__declspec(noreturn) void assert(const unsigned short *file, int line);
 
 static __forceinline unsigned short width(const TupleType &type)
 {
     return (unsigned short)type.bits & 0xfff;
 }
 
+__declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
+{
+    do {
+        if (t->kind == 0x19)
+            return (tagBLOCK *)t->field_28;
+        t = t->prev;
+    } while (t);
+    return 0;
+}
+
+static __forceinline unsigned char MayWrap(tagLOOP *loop, Tuple *iv, Tuple *cmp, Tuple *limit, Tuple *incr, Tuple *&step)
+{
+    unsigned char dir;
+    unsigned char stepByte;
+    LoptCalcDirectionAndStep(&dir, &stepByte, &step, step, incr, loop);
+    return (unsigned char)LoptOverflowIV(cmp, iv, limit, loop, dir, stepByte, step);
+}
+
+// @ 0x10159870 forced 0,1,2,4,5,7,8,13,14,15,16,18,19,20,21,22,23,24,26,6,25,17,9,10,11,12/3; frame align pad; reg _s$1 ebx; corder _stepValue < _iv$1; corder _iv$1 < _stepByte; conv ?LoptCalcLoopLength@@YIPAVTuple@@PAUtagLOOP@@PAV1@11E1@Z dead=0; reg t327 ecx; reg t326 edx
 Tuple *__fastcall LoptFinishLoopCount(tagLOOP *loop, Tuple *iv, Tuple *cmp, Tuple *limit, Tuple *branch,
                                       unsigned char *mayWrap)
 {
@@ -64,12 +86,9 @@ Tuple *__fastcall LoptFinishLoopCount(tagLOOP *loop, Tuple *iv, Tuple *cmp, Tupl
     Tuple *t;
     Tuple *step;
     Tuple *stepValue;
-    Tuple *term;
     Tuple *init;
     tagBLOCK *block;
     unsigned char dom;
-    unsigned char dir;
-    unsigned char stepByte;
 
     if (!defs || defs->next)
         return 0;
@@ -93,20 +112,24 @@ Tuple *__fastcall LoptFinishLoopCount(tagLOOP *loop, Tuple *iv, Tuple *cmp, Tupl
     dom = GoptInstrDominates(cmp, incr);
     if (Tuple::CmpLeafs(incr->dst, def->src) || Tuple::CmpLeafs(def->dst, incr->src))
         return 0;
-    step = Tuple::Copy(incr->src->next, 0);
+    step = Tuple::Copy(incr->src->next, MEMPOOL_DEFAULT);
     if (step->kind != 7)
         return 0;
-    stepValue = Tuple::Copy(step, 0);
-    if (incr->opcode == 0x52d)
+    Tuple *copy = Tuple::Copy(step, MEMPOOL_DEFAULT);
+    // Both branches start with the store: c2 moves it in front of the jump, after the comparison.
+    if (incr->opcode == 0x52d) {
+        stepValue = copy;
         ((IntConst *)step)->value = -((IntConst *)step)->value;
+    } else {
+        stepValue = copy;
+    }
     init = LoptGetInitValue(iv, loop);
     if (!init)
         return 0;
     if (!((1 << ((init->type.bits >> 12) & 0x1f)) & 0x1e) || !init->type.IsCompatibleWith(limit->type) ||
         width(init->type) > 8 || width(limit->type) > 8 || width(step->type) > 8)
         return 0;
-    LoptCalcDirectionAndStep(&dir, &stepByte, &term, stepValue, incr, loop);
-    *mayWrap = (unsigned char)LoptOverflowIV(cmp, iv, limit, loop, dir, stepByte, term);
+    *mayWrap = MayWrap(loop, iv, cmp, limit, incr, stepValue);
     return LoptCalcLoopLength(loop, init, limit, step, dom, branch);
 }
 

@@ -4,7 +4,7 @@
 100671c0  open  84% regalloc: whole body, for speed; the original keeps the instruction in ebx, the operand in esi and its register in edi across the bit test (ours reads them again after the barrier, without which the test's result is not tested twice), and moves the rare blocks to the end
 100730b0  open  other: the covering/propagation decision chain is reconstructed but the exact instructions, registers and profiled block order are not
 10073580  open  98% layout: one byte is left with `layout 0,1,21,2,3,4,5,6,7,8,9,11,16,17,10,12,13,14,18,20,15,19; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1`: the first `cmp al, 6 / je` goes to the second test of the same value, ours past it
-10074ed0  open  other: reconstructed body is ~288 bytes shorter than the original; the use loop and cold compare block differ
+10074ed0  open  84% regalloc: the vector class checks share one fewer stack slot, and the use-loop register choices differ
 100756b0  open  95% layout: the second 0x504 operand check is cold in the original
 10075800  open  96% layout: whole body; left are the profile's block order with the cold area, the copy of t->src in ecx beside src in esi, and a zero kept in ecx at the start; no choice of registers was found by a short search
 100763a0  open  other: the operand checks and the unlink/copy/retype rewrite are not reproduced byte for byte
@@ -50,5 +50,4 @@
 101b1cf0  open  85% frame: the selector and lane temporaries occupy a smaller frame and the propagation checks remain in the hot body
 101b2430  open  88% layout: the original puts the whole selector switch in a cold block
 1021f1b0  open  90% regalloc: operand tests, scale division and effective address construction differ
-1021fbc0  open  other: the opcode-to-FM*-helper dispatch and element loop are not reproduced
 1021fda0  open  other: the opcode-table walk and helper-call sequence are not reproduced

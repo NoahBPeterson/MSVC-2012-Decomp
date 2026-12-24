@@ -1,16 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101c4260  open  other: needs the check insertion walk
-101c4430  open  other: 1313 bytes, ~30 call sites; the original's register/stack lifetimes across those calls are not reproduced
-101c4be0  open  other: needs the second pass walk
-101c4dd0  open  other: needs the parameter shadowing walk
-101c5150  open  90%
-101c5c50  open  -
-101c6010  open  other: needs the memory colouring walk
-101c6950  open  other: needs the global initializer list walk
-101c71c0  open  other: needs the entrypoint wrapper call walk
-101c7300  open  other: needs the entrypoint wrapper call walk
-101c7460  open  other: needs the indirect-call check walk
-101c7900  open  other: needs the full write-check walk
-101c7d80  open  other: needs the write-check walk
-101c7f70  open  other: needs the intrinsic write-check walk
-101c82d0  open  other: needs the alloca instrumentation walk
+101c4430  open  90% regalloc: with conv dead=3,4 on p2type, dead=0 on MakeIntrinsic and frame align pad, what differs is a movzx of the size (twice) and the order of the pushes for one constant
+101c4be0  open  -
+101c5150  open  92% regalloc: with frame align on, reg t894 ebx, reg s543 ecx and cse L24#5 off, 1024 bytes for 1020: the original keeps `kind` in cl and a byte slot and skips the third read, which a volatile cannot; without volatile it is widened to 32 bits. Also left: ecx for the type passed to MakeTmpVar, and which copy of the shared loop end stays
+101c6950  open  -
+101c7d80  open  -
