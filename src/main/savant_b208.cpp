@@ -119,7 +119,7 @@ void __fastcall MscRecordInterProcRegInfo(tagFUNC *);
 void __fastcall MdmEnsureNotIllegalEnd(tagFUNC *);
 void __fastcall EncEmitFunc(tagFUNC *);
 
-// @ 0x1011b150 open 80% other: the dead bool argument of FgBuildFlowGraphMinimal is left in edx by the plain build; the original LTCG build dropped it
+// @ 0x1011b150 forced 0,1,5,6,25,33,35,37,41,46,48,50,51,53,55,42,43,45,49,52,7,12,13,14,16,17,19,20,22,24,31,8,9,11,10,21,23/2,3,4,15,18,26,27,28,29,30,32,34,36,38,39,40,44,47,54; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1
 void __fastcall dop2_EncodeAndRelated(tagFUNC *func)
 {
     if (!(func->flags & 0x80000) && tls_0.phase == 2) {
@@ -199,12 +199,8 @@ void __fastcall dop2_EncodeAndRelated(tagFUNC *func)
     if (AbortInProgress)
         ExitPass(0x80);
     tls_0.dcbc = 0;
-    if (tls_0.dcf4) {
-        if (!FWvmSafe.value)
-            MdmEnsureNotIllegalEnd(func);
-        else if ((func->symbol->field_20 & 0x400) || tls_0.phase == 2)
-            MdmEnsureNotIllegalEnd(func);
-    }
+    if ((tls_0.dcf4 && !FWvmSafe.value) || (func->symbol->field_20 & 0x400) || tls_0.phase == 2)
+        MdmEnsureNotIllegalEnd(func);
     tls_0.dcbc = 0;
     if (AbortInProgress)
         ExitPass(0x80);
