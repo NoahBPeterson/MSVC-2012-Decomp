@@ -3,6 +3,8 @@
 // them to the constant's own high zeros, and one of opcode 0x537 with a register or constant destination leaves
 // the difference between the destination's byte at +0x39 and the constant.
 #include "fleet/tuple_s012.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 extern int __fastcall SzoLeafHiZero(Tuple *);
 
@@ -27,12 +29,9 @@ static __forceinline unsigned regKindMask(Tuple *t)
     return mask;
 }
 
-// @ 0x10142ff0 open 86% regalloc: with `prio _t$1 first; prio _low$1 2; reg _t$1 edx; reg _low$1 edi; reg _src$1 ebx;
-// reg _dst$1 esi; reg _opcode$1 ecx` the prologue and the opcode 0x537 case are the original's up to the definition's
-// test. Left: this build then keeps the second source in ebx in place of the first, where the original reloads it
-// from `[ebx + 4]` (no `copyprop` site changes that), and compares the 64-bit value and the byte at +0x39 through
-// that register where the original loads them again for the return. The conversion's block and its cold piece are
-// placed in line; the block order was not searched.
+// The barriers retain the original's separate kind, definition, comparison and
+// result reads. In particular the result reloads the count through src->next.
+// @ 0x10142ff0 forced 0,1,4,5,17,18,6,7,8,9,10,11,12,13,14,15,16,2/3; prio t first; prio low 2; reg t edx; reg low edi; reg dst esi; prio amount 3
 int __fastcall SzoInstrSrc1HiGarb(Tuple *t)
 {
     unsigned short low = (unsigned short)t->type.bits;
@@ -44,16 +43,29 @@ int __fastcall SzoInstrSrc1HiGarb(Tuple *t)
     Tuple *src = t->src;
     if (!src || !src->next)
         return 0;
-    if (src->next->kind != KIND_CONST_INT)
+    _ReadWriteBarrier();
+    unsigned char kind = src->next->kind;
+    _ReadWriteBarrier();
+    if (kind != KIND_CONST_INT)
         return 0;
     switch (opcode) {
     case OPCODE_0x531:
         return SzoLeafHiZero(src->next) + (8 - (low & 0xfff)) * 8;
     case OPCODE_0x537: {
         Tuple *dst = t->dst;
-        if (regKindMask(dst) && ((tagSYM *)dst->field_24)->field_18 && *(long long *)&src->next->field_28 >= 0 &&
-            ((tagSYM *)dst->field_24)->field_39 > src->next->field_28)
-            return ((tagSYM *)dst->field_24)->field_39 - src->next->field_28;
+        if (!regKindMask(dst) || !((tagSYM *)dst->field_24)->field_18)
+            return 0;
+        _ReadWriteBarrier();
+        Tuple *amount = src->next;
+        if (*(long long *)&amount->field_28 >= 0) {
+            tagSYM *sym = (tagSYM *)dst->field_24;
+            int count = amount->field_28;
+            _ReadWriteBarrier();
+            if (sym->field_39 > count) {
+                _ReadWriteBarrier();
+                return sym->field_39 - src->next->field_28;
+            }
+        }
         break;
     }
     }

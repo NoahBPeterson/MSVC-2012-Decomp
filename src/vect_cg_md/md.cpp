@@ -56,24 +56,6 @@ void VECT_CgMdStoreNoncontiguous_i32x4(Tuple *t, Tuple **bases, Tuple *dst)
 }
 
 void VECT_CgMdStoreNoncontiguous_i32xN(Tuple *t, Tuple **bases, Tuple *dst, int n);
-// @ 0x10255030 open other: not yet reconstructed; the body builds a two-lane store
-void VECT_CgMdStoreNoncontiguous_f32x2(Tuple *t, Tuple **bases, Tuple *dst)
-{
-    TupleType scalar = g_103fa874;
-    TupleType wide = t->type;
-    Tuple *a = MakeTmpUnary(wide, t, Tuple::InsertBefore, t);
-    Tuple *extract = MakeIntrinsic(0x756, scalar, a, a);
-    Tuple *b = MakeTmpUnary(wide, dst, Tuple::InsertBefore, t);
-    Tuple *c = MakeTmpUnary(wide, dst, Tuple::InsertBefore, t);
-    Tuple *index = MakeIntConst(g_103fa87c, 0xe5);
-    Tuple *gather = MakeIntrinsic(0x1ea, wide, b, c);
-    Tuple *d = MakeTmpUnary(wide, dst, Tuple::InsertBefore, t);
-    MakeIntrinsic(0x756, scalar, d, bases[0]);
-    (void)extract;
-    (void)index;
-    (void)gather;
-}
-
 // @ 0x10255160 open other: not yet reconstructed; four-lane version of the f32x2 store
 void VECT_CgMdStoreNoncontiguous_f32x4(Tuple *t, Tuple **bases, Tuple *dst)
 {

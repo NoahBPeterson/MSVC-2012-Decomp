@@ -1,69 +1,96 @@
-#include "ssa.h"
+// build: ltcg /Ob1
+#include "tuple.h"
 
-struct SsaDefUses { unsigned count; unsigned capacity; void *list; };
+struct SsaUse {
+    Tuple **link;
+    Tuple *instruction;
+};
+struct SsaDefUses {
+    unsigned count;
+    unsigned capacity;
+    SsaUse *list;
+};
 extern __declspec(thread) SsaDefUses *tls_114cc;
+void SsaRemoveAllUses(Tuple *);
+
+extern __declspec(thread) int tls_11cc4;
 extern const unsigned long RegAttrib[];
 
-void __fastcall Tuple_Remove(Tuple *);
-void __fastcall SsaRemoveAllUses(Tuple *);
-void __fastcall SsaRemoveUse(unsigned, Tuple *);
-int __fastcall QuerySideEffectHelper(Tuple *, int);
-int __fastcall PpSsaMdCanDelete(Tuple *);
-Tuple *__fastcall PpSsaFindDef(Tuple *, Tuple **);
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[0x20 - 9];
+    unsigned number;
+};
 
-// Remove a tuple and, when it has a single unused definition, remove the
-// whole def-use chain as well.
-// @ 0x100814e0 open layout: the original moves the chain-walking and the PpSsaTupRemove recursion into cold blocks; the build keeps them in the main chain
-void __fastcall PpSsaTupRemove(Tuple *t)
+void SsaRemoveUse(unsigned, Tuple **);
+int PpSsaMdCanDelete(Tuple *);
+Tuple *PpSsaFindDef(Tuple *, Tuple **);
+
+// As in tuple/list_edits.cpp, the link drops the unused second argument.
+__declspec(noinline) void Tuple::Remove(Tuple *t, int)
 {
-    unsigned char *tls = (unsigned char *)tls_114cc;
-    Tuple *first = t->src;
-    while (first) {
-        Tuple *def;
-        Tuple *use = PpSsaFindDef(first, &def);
-        if (!use)
-            break;
-        Tuple **link = &first->next;
-        (void)link;
-        unsigned id = def->field_14 >> 2;
-        SsaDefUses *uses = (SsaDefUses *)*(void **)((char *)tls + 0x114cc - 0x114cc);
-        (void)uses;
-        SsaRemoveUse(id, use);
-        SsaDefUses *du = &tls_114cc[id];
-        if (du->count != 0)
-            break;
-        if (QuerySideEffectHelper(t, 1))
-            break;
-        if (!PpSsaMdCanDelete(t))
-            break;
-        Tuple *dst = t->dst;
-        if (!dst)
-            break;
-        unsigned char k = dst->kind;
-        if (((1u << k) & 6) != 0) {
-            if (k == 1 && dst->reg && dst->reg->kind == 1) {
-                if (RegAttrib[dst->reg->number] & 4)
-                    break;
-                if (dst->prev)
-                    break;
-            }
+    t->prev->next = t->next;
+    t->next->prev = t->prev;
+    Free(t);
+}
+
+// A definition is removable only when all of its destinations can go away.
+// A single use by opcode 0x577 is removed before the defining tuple itself.
+static __forceinline bool CanRemoveDefinition(Tuple *def)
+{
+    if (Tuple::QuerySideEffectHelper(def, 1) || !PpSsaMdCanDelete(def))
+        return false;
+    for (Tuple *dst = def->dst; dst; dst = dst->next) {
+        unsigned char kind = dst->kind;
+        if (!((1u << (kind & 31)) & 6)) {
+            // Keep the two operand class tests separate, as with an asserted accessor.
+            __assume(dst != 0);
+            if (!((1u << (kind & 31)) & 0x60))
+                return false;
         }
-        Tuple *nextDef = dst->next;
-        while (nextDef) {
-            SsaDefUses *u = &tls_114cc[nextDef->field_14 >> 2];
-            if (u->count > 1)
-                break;
-            Tuple *cand = (Tuple *)u->list;
-            if (cand && cand->opcode == 0x577) {
-                Tuple *p = cand->next;
-                if (p) {
-                    SsaRemoveAllUses(p);
-                    Tuple_Remove(p);
-                }
-            }
-            nextDef = nextDef->next;
-        }
-        first = first->next;
+        if (kind == KIND_REG && dst->reg && dst->reg->kind == 1 && (RegAttrib[dst->reg->number] & 4))
+            return false;
+        if (!dst->ud_link)
+            return false;
+        SsaDefUses &uses = tls_114cc[(unsigned)dst->field_14 >> 2];
+        if (uses.count && (uses.count > 1 || uses.list->instruction->opcode != 0x577))
+            return false;
     }
-    Tuple_Remove(t);
+    return true;
+}
+
+// @ 0x100814e0 open 77% frame: missing the aligned stack frame and the out-of-line register check and single-use removal paths
+void PpSsaTupRemove(Tuple *t)
+{
+    if (!tls_11cc4) {
+        Tuple *dst = t->dst;
+        if (dst && dst->kind == KIND_REG && dst->reg && dst->reg->kind == 1) {
+            // This cold path traverses the destinations without unlinking the instruction.
+            while (dst)
+                dst = dst->next;
+            return;
+        }
+    }
+    Tuple *src;
+    for (Tuple **link = &t->src; (src = *link) != 0; link = &src->next) {
+        Tuple *operand;
+        Tuple *def = PpSsaFindDef(src, &operand);
+        if (!def)
+            continue;
+        unsigned id = (unsigned)operand->field_14 >> 2;
+        SsaRemoveUse(id, link);
+        if (tls_114cc[id].count || !CanRemoveDefinition(def))
+            continue;
+        for (Tuple *dst = def->dst; dst; dst = dst->next) {
+            SsaDefUses &uses = tls_114cc[(unsigned)dst->field_14 >> 2];
+            if (uses.count) {
+                Tuple *user = uses.list->instruction;
+                SsaRemoveAllUses(user);
+                Tuple::Remove(user, 0);
+            }
+        }
+        PpSsaTupRemove(def);
+    }
+    Tuple::Remove(t, 0);
 }

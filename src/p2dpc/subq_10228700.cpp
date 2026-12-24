@@ -1,9 +1,11 @@
 // build: ltcg
-// @ 0x10228700 open 88% regalloc: _Count gets ebx (original esi) because the CSE'd memmove IAT pointer holds esi; this sits in edi (original ebx) and only one local slot is used instead of two
+// @ 0x10228700 forced 0,1,2,3,4,5,6,7,8
 // std::vector<char, std::allocator<char> >::_Insert<char *> (forward range)
 // from p2dpc.obj. Hand-declared std pieces: the original keeps _Grow_to, _Xlen,
 // _Allocate and rotate out of line and calls _Container_base0::_Orphan_all
 // through its import (the original headers had it out of line; these do not).
+// _Xlength_error is noreturn as in the library headers; the original keeps the
+// _Xlen call in source order, which the forced block order reproduces.
 #include <new>
 #include <string.h>
 
@@ -69,15 +71,18 @@ public:
     size_type _Unused_capacity() const { return this->_Myend - this->_Mylast; }
 
     template <class _Iter>
-    pointer _Ucopy(_Iter _First, _Iter _Last, pointer _Ptr)
-    {
-        return (pointer)memmove(_Ptr, _First, (size_t)(_Last - _First));
+    __forceinline pointer _Ucopy(_Iter _First, _Iter _Last, pointer _Ptr)
+    {   // the scalar _Copy_impl: one memmove, the end of the copy returned
+        // (from memmove's result, as the original adds to eax)
+        int _Count = _Last - _First;
+        return (pointer)memmove(_Ptr, _First, _Count) + _Count;
     }
 
     template <class _Iter>
-    pointer _Umove(_Iter _First, _Iter _Last, pointer _Ptr)
+    __forceinline pointer _Umove(_Iter _First, _Iter _Last, pointer _Ptr)
     {
-        return (pointer)memmove(_Ptr, _First, (size_t)(_Last - _First));
+        int _Count = _Last - _First;
+        return (pointer)memmove(_Ptr, _First, _Count) + _Count;
     }
 
 protected:
@@ -101,7 +106,7 @@ inline void _Distance(char *_First, char *_Last, unsigned int &_Off)
     _Off += _Last - _First;
 }
 
-__declspec(dllimport) void _Xlength_error(const char *);
+__declspec(dllimport) __declspec(noreturn) void _Xlength_error(const char *);
 
 } // namespace std
 
@@ -174,9 +179,7 @@ void std::vector<char, std::allocator<char> >::_Insert(
         pointer _Newvec = _Allocate(_Capacity, pointer());
 
         pointer _Ptr = _Umove(this->_Myfirst, _Where._Ptr, _Newvec); // copy prefix
-        _Ptr += _Where._Ptr - this->_Myfirst;
         _Ptr = _Ucopy(_First, _Last, _Ptr);                          // add new stuff
-        _Ptr += _Last - _First;
         _Umove(_Where._Ptr, this->_Mylast, _Ptr);                    // copy suffix
 
         _Count += size();

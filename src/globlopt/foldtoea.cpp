@@ -1,30 +1,54 @@
-// Folding a tuple into an effective-address operand.
-#include "tuple.h"
+// Fold a register, symbol or signed displacement into an effective address.
+struct tagSYM;
+class TupleType {
+public:
+    unsigned bits;
+    TupleType(const TupleType &other) : bits(other.bits) {}
+};
 
-// @ 0x100e8380 open layout: the original has a profile-split switch on the tuple kind and a 64-bit bounds check in the kind-7 case; the build's block placement and registers differ.
+#pragma pack(push, 4)
+class Tuple {
+public:
+    char field_0[0xc];
+    unsigned char kind;
+    char field_d[3];
+    TupleType type;
+    char field_14[0x10];
+    tagSYM *sym;
+    __int64 ival;
+    static Tuple *MakeEa(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *);
+};
+#pragma pack(pop)
+
+// @ 0x100e8380 open 83% frame: the build keeps the opcode in a register and shares the index clear between the immediate and symbol arms. The original uses separate clears.
 Tuple *__fastcall LoptFoldToEa(Tuple *t, Tuple *a)
 {
+    tagSYM *sym = 0;
+    Tuple *base = a;
     unsigned long opcode = 0x4fe;
-    Tuple *d = a;
-    long offset = 0;
-    if (t->kind == 0)
-        return 0;
-    if (t->kind <= 2) {
+    __int64 offset = 0;
+    switch (t->kind) {
+    case 1:
+    case 2:
         opcode = 0x4ff;
-        d = t;
-    } else if (t->kind == 3) {
-        offset = (long)t->sym;
-        d = t;
-    } else if (t->kind == 7) {
-        long lo = t->field_2c;
-        long hi = (long)t->reg;
-        if (hi > 0 || lo < 0 || (unsigned long)hi > 0x7fffffffu ||
-            (hi == -1 && (unsigned long)lo >= 0x80000000u))
+        base = t;
+        break;
+    case 3:
+        sym = t->sym;
+        a = 0;
+        break;
+    case 7: {
+        __int64 value = t->ival;
+        if (value > 0x7fffffff)
             return 0;
-        offset = lo;
-        d = t;
-    } else {
+        if (value < -0x80000000i64)
+            return 0;
+        offset = value;
+        a = 0;
+        break;
+    }
+    default:
         return 0;
     }
-    return Tuple::MakeEa(opcode, t->type, (tagSYM *)t, offset, d, a);
+    return Tuple::MakeEa(opcode, t->type, sym, (long)offset, base, a);
 }
