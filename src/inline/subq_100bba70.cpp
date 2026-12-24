@@ -128,7 +128,7 @@ struct SymbolEntry {
     SymbolEntry *next;
     tagSYMBOL *symbol;              // 0x04
     int field_8;
-    unsigned char countCalls : 1;   // 0x0c
+    unsigned char flags;            // 0x0c: 1 when its calls are counted
 };
 
 struct DpContext {
@@ -184,7 +184,6 @@ CHECKED_READ(kind)
 CHECKED_READ(value)
 CHECKED_READ(definition)
 CHECKED_READ(sym)
-CHECKED_READ(countCalls)
 
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }
 static __forceinline void SetLine(Tuple *t, tagFUNC *func)
@@ -198,7 +197,9 @@ static __forceinline void SetLine(Tuple *t, tagFUNC *func)
 static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
 {
     Tuple *target = call->src;
-    return target->kind == 4 ? target->symbol : target->sym->base->symbol;
+    if (target->kind == 4)
+        return target->symbol;
+    return target->sym->base->symbol;
 }
 
 static __forceinline int IsRegister(Tuple *t)
@@ -218,10 +219,17 @@ static __forceinline SymbolEntry *FindEntry(tagSYMBOL *symbol)
             break;
     return e;
 }
+static __forceinline int CountBit(SymbolEntry *e)
+{
+    int bit = e->flags & 1;
+    if (!bit)
+        return 0;
+    return bit;
+}
 static __forceinline bool CountsCalls(tagSYMBOL *symbol)
 {
     SymbolEntry *e = FindEntry(symbol);
-    return e && Read_countCalls(e);
+    return e && CountBit(e);
 }
 
 static __forceinline CalleeCount *FindCount(CalleeCount *list, tagSYMBOL *callee)
@@ -239,8 +247,8 @@ static __forceinline bool IsIdentity(Tuple *t)
     Tuple *a = t->src;
     bool zero1 = a && Read_kind(a) == 7 && a->value == 0;
     bool one1 = a && Read_kind(a) == 7 && a->value == 1;
-    bool zero2 = Read_next(a) && Read_kind(Read_next(a)) == 7 && Read_next(a)->value == 0;
-    bool one2 = Read_next(a) && Read_kind(Read_next(a)) == 7 && Read_next(a)->value == 1;
+    bool zero2 = a->next && Read_kind(Read_next(a)) == 7 && Read_next(a)->value == 0;
+    bool one2 = a->next && Read_kind(Read_next(a)) == 7 && Read_next(a)->value == 1;
     bool add = t->opcode == 0x52c && (zero1 || zero2);
     bool sub = t->opcode == 0x52d && zero2;
     bool mul = t->opcode == 0x52e && (one1 || one2);
@@ -313,7 +321,7 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                 Tuple *root = t;
                 if (t->kind == 0x11) {
                     Tuple *a = t->src;
-                    if (Read_next(a) && IsRegister(Read_next(a)) && Read_sym(Read_next(a))->definition)
+                    if (a->next && IsRegister(Read_next(a)) && Read_sym(Read_next(a))->definition)
                         root = Read_definition(Read_sym(Read_next(a)));
                 }
                 SduMoveExpr(root);
@@ -364,11 +372,11 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
             c->call = t;
             t->stackDepth = 0;
             c->inlineDepth = inlineDepth;
-            c->callsOfCallee = 1;
             c->inHandler = inHandler ? 1 : 0;
             c->inLoop = loopDepth ? 1 : 0;
             c->inCatch = inCatch ? 1 : 0;
             c->onlyPartly = partly;
+            c->callsOfCallee = 1;
             c->inTry = (inTry && (!(func->flags & 0x20) || inlineFlag) && !(callee->flags & 0x2000)) ? 1 : 0;
             c->count = blockCount == -1 ? 0 : blockCount;
             if (last)
