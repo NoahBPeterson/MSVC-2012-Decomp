@@ -114,7 +114,7 @@ public:
     void db_compile3(tagMOD *);
     void db_envblock(tagMOD *);
     virtual void db_inlineSiteEnd();
-    char field_530[0xc];
+    char field_530[8];
     __forceinline ~DebugSSymbols() {}
 };
 
@@ -161,7 +161,7 @@ struct tagMOD {
     unsigned long flags_394;           // +0x394
 };
 
-// @ 0x100ff920 open 91% frame: the original's frame is 4 bytes larger (an alignment pad) and its block order is the profiled one; db_envblock's argument is pushed from ecx there.
+// @ 0x100ff920 forced 0,2,5,8,11,14,1,6,7/3,4,9,10,12,13; frame align pad; conv ?db_envblock@DebugSSymbols@DebugInfoClasses@@QAEXPAUtagMOD@@@Z dead=1
 void __fastcall DbgInitModuleDebugInfo(tagMOD *mod)
 {
     CPPCollectionClasses::PooledMemoryAllocator<0>::Reset();
