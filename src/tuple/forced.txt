@@ -54,6 +54,7 @@ tuple/operands.cpp  ?HasVolatileDst@Tuple@@SIHPAV1@@Z  10099530  0,3,4,6,7,1,2,5
 tuple/replacememrefreg.cpp  ?ReplaceMemRefReg@Tuple@@SIXPAV1@00@Z  10099560  0,1,3,2
 tuple/register_search.cpp  ?FindMemRef@Tuple@@SIPAV1@PAV1@0PAPAV1@@Z  100995a0  0,5,6,1,2,7,14,3,4,8,9,10,13,11,12
 tuple/queries.cpp  ?GetParameterNumberFromSym@Tuple@@SIHPAV1@PAUtagSYM@@@Z  1009a540  0,3,1,5,7,2,4,6; reg number esi
+tuple/findfirstuse.cpp  ?FindUse@Tuple@@SIPAV1@PAV1@PAPAV1@@Z  1009a570  0,19,1,2,3,4,5,6,9,10,21,22,26,12,11,18,7,8,13,14,23,24,20,25/15,16,17
 tuple/edits.cpp  ?IsShiftOp@Tuple@@SIEPAV1@@Z  100a42c0  0,1,2,4,5,6/3
 tuple/volatile_dst.cpp  ?ReplaceAndUnlinkDst@Tuple@@SIPAV1@PAV1@00@Z  100a6360  0,1,3,5,6,7,8,10,11,14,9,12,13,2,4
 tuple/splice.cpp  ?InsertListAfter@Tuple@@SIXPAV1@0@Z  100a8b50  0,1,5,3,4,2; reg t153 ecx; reg _after$1 eax
