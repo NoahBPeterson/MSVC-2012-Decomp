@@ -19,7 +19,6 @@
 1010f280  open  86% layout: profile block order and its copied return paths; with the measured profile 130 of 172 blocks agree. There the original keeps alreadyUsed (1) in EDI through the first half and uses it for every constant 1, ours has a register for the constant
 101119f0  open  89%
 101268a0  open  78% regalloc: the walk's inlined allocator and bucket inserts keep the pool constant and node pointers in different registers than the original, which reloads them
-1012d020  open  83% regalloc: eight bytes more frame than the original, and accumulated is spilled where the original keeps it in ebx
 10138c60  open  91% regalloc: with a guessed profile (speed off, zero-trip loops counted 0), the padding, cse L13#1 and L13#2 off, _sym$1#1 in edi, the bucket offset in ecx, _outer$1 in esi and two stack slot orders forced, what still shows is the block order and one pair: the second `outer = 0` is `and [outer], 0` in the original, `xor eax, eax; mov [outer], eax` here
 10138eb0  open  64% regalloc: the sparse merge is one inline helper at the same four call sites and the PAS walk is there; the node index and the free-list bookkeeping around it are not the original's
 1014c640  open  86% regalloc: the two cursors and the pool bookkeeping spill differently from the original; the inlined bit-vector walks are reconstructed
