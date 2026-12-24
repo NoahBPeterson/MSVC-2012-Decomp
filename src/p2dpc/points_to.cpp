@@ -132,7 +132,7 @@ public:
     union AddrOf {
         struct { unsigned key; long offset; };      // key ~0: more than one address
         unsigned __int64 bits;
-        AddrOf();
+        AddrOf() {}
         AddrOf(unsigned k, long o) : key(k), offset(o) {}
     };
     void Preprocess();
@@ -153,7 +153,7 @@ private:
     void InvalidateAddrOf(AddrOf *);
     void InvaidateMBSym(tagSYM *, AddrOf *);
     static void CalcOffset(unsigned long &, unsigned long, Tuple *, Tuple *);
-    static AddrOf GetAddrOf(tagSYM *, const AddrOf *);
+    static AddrOf GetAddrOf(tagSYM *, const AddrOf *) throw();
     static void SetAddrOf(tagSYM *, AddrOf *, AddrOf);
     static void PropagateAddrOfForMBSyms(tagSYM *, tagSYM *, AddrOf *);
     static void ReplaceMemsetMemcpy(Tuple *);
@@ -387,7 +387,7 @@ static __forceinline __int64 ValueOf(Tuple *leaf)
     return value;
 }
 
-// @ 0x1022afd0 open 97%
+// @ 0x1022afd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; prio _op$1 first; reg _op$1 esi; reg t943 eax; reg s1130 edx; reg s1128 esi; reg _other$1 ecx; reg _p$1 edx; reg _address$1#1 ecx; prio _src$1 last; reg s1131 ecx; reg t947 ecx; reg t944 eax; reg _src$1#1 edx; copyprop L36#4 off
 void PointsToAnalysis::AddressOfPropagationPhase1()
 {
     Tuple *end = func->blocks->last->last;
@@ -409,7 +409,8 @@ void PointsToAnalysis::AddressOfPropagationPhase1()
             }
         } else if (op == 0x52e) {
             if (t->src->kind == 7 && KindOf(Read_next(Read_src(t))) == 7 && HasDef(t->dst)) {
-                Tuple *value = Tuple::MakeIntConst(t->type, ValueOf(Read_src(t)) * ValueOf(Read_next(Read_src(t))));
+                // The original reads the operand anew for its second value: volatile.
+                Tuple *value = Tuple::MakeIntConst(t->type, ValueOf(Read_src(t)) * ValueOf((*(Tuple *volatile *)&t->src)->next));
                 Tuple *operand;
                 Tuple *use = Tuple::FindUse(t, &operand);
                 Tuple::ReplaceSrc(use, operand, value);
@@ -427,9 +428,10 @@ void PointsToAnalysis::AddressOfPropagationPhase1()
                     Tuple *other = address == src ? src->next : src;
                     if (src->next && other->kind == 7)
                         CalcOffset((unsigned long &)offset, op, src, other);
+                    long o = offset;
                     tagSYM *sym = dst->sym;
                     sym->addrKey = key;
-                    sym->addrOffset = offset;
+                    sym->addrOffset = o;
                     continue;
                 }
             }
@@ -451,7 +453,7 @@ static __forceinline tagSYM *MakePart(tagSYM *sym, Tuple *leaf, long offset)
     return part;
 }
 
-// @ 0x10235be0 open 98%
+// @ 0x10235be0 forced conv ?InvaidateMBSym@PointsToAnalysis@@AAEXPAUtagSYM@@PATAddrOf@1@@Z dead=0; frame align pad; reg _op$1 ecx; reg _p$1 edx; reg t782 eax; reg t794 eax; reg t809 eax; reg _offset$1 eax; reg _address$1 eax; reg _other$1 edx; prio _sym$1#3 first; reg _sym$1#1 esi; reg _a$6 ecx; reg _a$3 esi; reg _key$1 ebx
 void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *t, AddrOf *list)
 {
     unsigned long op = t->opcode;
@@ -460,20 +462,19 @@ void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *t, AddrOf *list)
     Tuple *dst = t->dst;
     Tuple *src = t->src;
     Tuple *second = src->next;
+    AddrOf a;       // one stack slot for all of them: the calls below build their result in it (placement new)
     if (src->kind == 6) {
-        AddrOf a = GetAddrOf(src->src->sym, list);
+        new ((void *)&a) AddrOf(GetAddrOf(src->src->sym, list));
         if (IsKnown(a.bits)) {
             tagSYM *sym = SymKeyToSym(a.key)->base;
             if (op == 0x525) {
                 PropagateAddrOfForMBSyms(dst->sym, MakePart(sym, src, a.offset), list);
             } else {
                 tagSYM *part = SymFindEquiv(sym, src->type, SizeOf(src), a.offset, 0);
-                if (part && (part->def || part->index))
-                    {
-                    AddrOf b = GetAddrOf(part, list);
-                    SetAddrOf(dst->sym, list, b);
-                }
-                else
+                if (part && (part->def || part->index)) {
+                    new ((void *)&a) AddrOf(GetAddrOf(part, list));
+                    SetAddrOf(dst->sym, list, a);
+                } else
                     SetAddrOf(dst->sym, list, AddrOf(~0u, 0));
             }
         } else if (op == 0x525) {
@@ -482,17 +483,16 @@ void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *t, AddrOf *list)
             SetAddrOf(dst->sym, list, AddrOf(~0u, 0));
         }
     } else if (dst->kind == 6) {
-        AddrOf a = GetAddrOf(dst->src->sym, list);
+        new ((void *)&a) AddrOf(GetAddrOf(dst->src->sym, list));
         if (IsKnown(a.bits)) {
             tagSYM *sym = SymKeyToSym(a.key)->base;
             if (op == 0x525) {
                 PropagateAddrOfForMBSyms(MakePart(sym, src, a.offset), src->sym, list);
             } else if (SymbolKind(src) && sub_10234a20(src->sym)) {
                 tagSYM *part = SymFindEquiv(sym, dst->type, SizeOf(dst), a.offset, 0);
-                if (part && (part->def || part->index))
-                    {
-                    AddrOf b = GetAddrOf(src->sym, list);
-                    SetAddrOf(part, list, b);
+                if (part && (part->def || part->index)) {
+                    new ((void *)&a) AddrOf(GetAddrOf(src->sym, list));
+                    SetAddrOf(part, list, a);
                 }
             }
         } else {
@@ -505,17 +505,25 @@ void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *t, AddrOf *list)
     } else {
         Tuple *address = 0;
         int several = 0;
-        AddrOf a(0, 0);
+        a = AddrOf(0, 0);
         for (Tuple *p = t->src; p; p = p->next) {
             Tuple *found = address;
             if (p->kind != 7) {
                 tagSYM *sym = p->sym;
                 if (p->kind == 3) {
                     address = p;
-                    a.key = sym->base->key;
-                    a.offset = sym->offset;
+                    // Both are read before either is stored; volatile keeps the two reads in this order.
+                    unsigned key = sym->base->key;
+                    long offset = *(volatile long *)&sym->offset;
+                    a.key = key;
+                    a.offset = offset;
                 } else if (sub_10234a20(sym)) {
-                    a = GetAddrOf(sym, list);
+                    AddrOf known;
+                    known = GetAddrOf(sym, list);
+                    unsigned key = known.key;
+                    long offset = known.offset;
+                    a.key = key;
+                    a.offset = offset;
                     if (IsKnown(a.bits))
                         address = p;
                 }
@@ -527,6 +535,7 @@ void PointsToAnalysis::ProcessInstrForAddrOfPropagation(Tuple *t, AddrOf *list)
         if (address && !several && (!other || other->kind == 7)) {
             if (second)
                 CalcOffset((unsigned long &)a.offset, op, src, other);
+            _ReadWriteBarrier();        // the key is passed from memory, not from the register it is also in
             SetAddrOf(dst->sym, list, a);
         } else {
             SetAddrOf(dst->sym, list, AddrOf(~0u, 0));
