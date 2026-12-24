@@ -186,51 +186,58 @@ tagSYMBOL *__fastcall get_import_helper(tagSYMBOL *sym, int flag);
 tagSYMBOL *__fastcall get_nonimport(tagSYMBOL *sym);
 unsigned short *__fastcall und_namew(tagSYMBOL *sym, int how);
 void __fastcall CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate);
-void __fastcall assert(const unsigned short *expr, int line);
+__declspec(noreturn) void __fastcall assert(const unsigned short *expr, int line);
 void __cdecl error(int, ...);
 extern "C" int __cdecl strcmp(const char *, const char *);
 
-// @ 0x10118780 open 86% regalloc: the lock stays in ebx in the original and is spilled here, and the name and type live in the outgoing argument slots there. The frame is not 8-aligned: and esp,-8 is decided by the whole-program link
+static __forceinline unsigned EmissionOf(tagSYMBOL *sym)
+{
+    unsigned emission = (sym->field_3b >> 5) & 0xf;
+    __assume(sym != 0);
+    return emission;
+}
+
+// @ 0x10118780 open 86% regalloc: with frame align on, the second argument of get_import_helper dropped (conv dead=1), speed off and the loop test not rotated (counts bi@9.0=0:0:0), two instructions differ besides the block order: the original loads the found entry into ecx and copies it to esi after the test of field_3b, ours loads it into esi
 tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags)
 {
     rwlock *lock = global_symtab_lock;
     lock->AcquireExclusive();
     unsigned hash = ModHashName(name) & 0x7f;
     unsigned bucket = hash;
-    tagSYMBOL *sym = g_103ea220[bucket];
-    while (sym && strcmp(sym->name, name)) {
+    while (tagSYMBOL *entry = g_103ea220[bucket]) {
+        if (strcmp(entry->name, name) == 0) {
+            tagSYMBOL *found = g_103ea220[bucket];
+            tagSYMBOL *result = found;
+            if (found->field_3b & 0x800)
+                result = get_import_helper(found, 0);
+            lock->Release();
+            return result;
+        }
         bucket = (bucket + 1) & 0x7f;
         if (bucket == hash)
             assert(g_10018870, 0x1784);
-        sym = g_103ea220[bucket];
     }
-    if (!sym) {
-        sym = newsym((tagSSR_TYPE)4, (tagMEMPOOL)4);
-        SSSetKey(sym, newkey());
-        sym->name = pstrdup(name, (tagMEMPOOL)4);
-        sym->field_20 = flags;
-        sym->field_3b = (sym->field_3b & 0xfffffe87) | 0x104087;
-        if (!type)
-            SymbolEmission::MarkAsCompilerGenerated(sym);
-        sym = symadd(sym, 0);
-        if (((sym->field_3b >> 5) & 0xf) != 4) {
-            if (!(sym->field_5c & 0x20))
-                CgMarkInstantiateAndPropagate(sym, 1);
-            if (!type && !(sym->field_20 & 0x2000)) {
-                tagSYMBOL *nameSym = sym;
-                if (sym->field_3b & 0x400)
-                    nameSym = get_nonimport(sym);
-                error(0x10c, und_namew(nameSym, 0), sym->module->field_8);
-            }
-        }
-        if (sym->field_3b & 0x400)
-            g_103ea220[bucket] = get_nonimport(sym);
-        else
-            g_103ea220[bucket] = sym;
-        to_be_emitted(sym, (sym->flags36 >> 5) & 1);
-    } else if (sym->field_3b & 0x800) {
-        sym = get_import_helper(sym, 0);
+    tagSYMBOL *sym = newsym((tagSSR_TYPE)4, (tagMEMPOOL)4);
+    SSSetKey(sym, newkey());
+    char *copy = pstrdup(name, (tagMEMPOOL)4);
+    __assume(sym != 0);
+    sym->name = copy;
+    sym->field_20 = flags;
+    sym->field_3b = (sym->field_3b & 0xfffffe87) | 0x104087;
+    if (!type)
+        SymbolEmission::MarkAsCompilerGenerated(sym);
+    sym = symadd(sym, 0);
+    if (EmissionOf(sym) != 4) {
+        if (!(sym->field_5c & 0x20))
+            CgMarkInstantiateAndPropagate(sym, 1);
+        if (!type && !(sym->field_20 & 0x2000))
+            error(0x10c, und_namew(sym->field_3b & 0x400 ? get_nonimport(sym) : sym, 0), sym->module->field_8);
     }
+    if (sym->field_3b & 0x400)
+        g_103ea220[bucket] = get_nonimport(sym);
+    else
+        g_103ea220[bucket] = sym;
+    to_be_emitted(sym, (sym->flags36 >> 5) & 1);
     lock->Release();
     return sym;
 }
