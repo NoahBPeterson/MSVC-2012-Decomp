@@ -139,19 +139,6 @@ static __forceinline tagARC *FindArc(tagBLOCK *from, tagBLOCK *to)
     return (tagARC *)GrFindEdge((tagGRAPHNODE *)from, (tagGRAPHNODE *)to);
 }
 
-static __forceinline __int64 CountOf(tagARC *arc)
-{
-    __int64 count = arc->count;
-    __assume(arc != 0);
-    return count;
-}
-static __forceinline int CounterOf(tagPROBEINFO *probe, int which)
-{
-    int counter = probe->copy * 2 + which;
-    __assume(probe != 0);
-    return counter + probe->first;
-}
-
 // @ 0x10217eb0 open 91% regalloc: with frame align on, conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0 and align, copyprop L43#11 off, swap 187, ftail L40#1 off, reg _link$1 edx and reg t626 ecx all instructions but about ten are the original's; it copies left through eax and ecx into both entered and enteredCount, ours stores left and reads leftCount again
 void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
 {

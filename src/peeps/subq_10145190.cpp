@@ -1,3 +1,4 @@
+// build: ltcg /O2
 // peeps.obj: give an instruction that reads or sets the condition codes its flags-register operand.
 extern "C" void *__cdecl memset(void *, int, unsigned);
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
@@ -54,8 +55,20 @@ public:
     union { tagSYM *sym; tagBV *regs; };    // 0x24
 
     __forceinline Tuple(unsigned char k) { kind = k; }
-    unsigned IsMemRef() const { return (1u << kind) & 0x60; }
-    unsigned IsLeaf() const { return (1u << kind) & 0xffe; }
+    unsigned IsMemRef() const               // the mask itself, or 0
+    {
+        unsigned mask = (1u << kind) & 0x60;
+        if (!mask)
+            return 0;
+        return mask;
+    }
+    unsigned IsLeaf() const                 // the mask itself, or 0
+    {
+        unsigned mask = (1u << kind) & 0xffe;
+        if (!mask)
+            return 0;
+        return mask;
+    }
 
     static Tuple *FindSrcRegInterf(Tuple *, tagSYM *);
     static Tuple *MakePhysReg(unsigned long, TupleType);
@@ -119,13 +132,12 @@ static __forceinline Tuple *FindDstRegInterf(OpTuple *instr, tagSYM *sym)
 {
     Tuple *p = instr->dst;
     if (p) {
-        tagSYM *base = sym->base;
         do {
             if (p->kind == 1) {
                 tagSYM *reg = ((RegTuple *)p)->reg;
-                if (reg && reg->base == base && Overlaps(reg, sym))
+                if (reg && reg->base == sym->base && Overlaps(reg, sym))
                     break;
-            } else if (p->kind == 10 && TestBit(p->regs, base->number)) {
+            } else if (p->kind == 10 && TestBit(p->regs, sym->base->number)) {
                 break;
             }
             p = p->next;
@@ -136,7 +148,8 @@ static __forceinline Tuple *FindDstRegInterf(OpTuple *instr, tagSYM *sym)
 
 static __forceinline Tuple *NewPhysReg(unsigned long number, TupleType type)
 {
-    tagSYM *sym = &tls_113f4[number];
+    // The original reads the table again here; volatile keeps the second load.
+    tagSYM *sym = &(*(tagSYM *volatile *)&tls_113f4)[number];
     Tuple *p = tls_7ac;
     if (p) {
         tls_7ac = p->next;
@@ -183,8 +196,8 @@ static __forceinline void AppendDstInline(OpTuple *t, Tuple *dst)
     GCSetPtrRefTuple(t);
     if (next) {
         Tuple *last = leaf;
-        while (last->next)
-            last = last->next;
+        while (Tuple *after = last->next)
+            last = after;
         last->next = next;
     }
 }
@@ -217,7 +230,7 @@ static __forceinline unsigned char ConditionRead(OpTuple *t)
     return 0;
 }
 
-// @ 0x10145190 open 66%
+// @ 0x10145190 open 78% layout: whole body, all opcodes read from the jump tables; the profile put range tests in front of both switches and moved 258 bytes away; ftail L27#1, L41#1 and L45#1 off bring back the separate calls at the ends; registers differ too (instr in edi, the thread's block in edx)
 void __fastcall CCSetUse(Tuple *instr)
 {
     OpTuple *t = (OpTuple *)instr;
