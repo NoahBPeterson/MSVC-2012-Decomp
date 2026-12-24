@@ -62,6 +62,3 @@ void __fastcall sub_1023ecf0(DebugInfoClasses::Gen *self, unsigned dummy, unsign
 // @ 0x1023f090 open other: 1512-byte symbol emitter with many helper calls
 void sub_1023f090() {}
 
-// @ 0x1023e180 open other: walks function tuples and internal helpers
-void sub_1023e180() {}
-
