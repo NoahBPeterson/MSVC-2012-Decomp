@@ -165,7 +165,7 @@ static __forceinline unsigned ReadGroups(tagILMAP *map)
     return value;
 }
 
-// @ 0x1007d490 open 74% regalloc: every call and path is there; the profile chose other registers and block places
+// @ 0x1007d490 open 74% regalloc: every call and path is there. With prio map, node, record first; reg map edi, node esi, record ebx; spill size; conv ParsePackLength dead=2,3 and Init dead=3 most blocks agree; left are the scratch registers, edi holding both the kind and the thread block, the hoisted movzx of the first byte and the block order
 void do_type(tagFUNC *, tagILMAP *map, tagNODE *node)
 {
     unsigned record = ReadPacked(map);
