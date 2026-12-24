@@ -484,7 +484,7 @@ static __forceinline void MoveNoReturnCode(tagFUNC *f)
     }
 }
 
-// @ 0x10048d90 open 93% regalloc: whole body, and all blocks pair up with the original's. With its block order forced the registers of f, t, last, target and the kinds still differ, and so do the instructions around their stack slots. Tried: fit with the order forced, single reg, spill and prio lines, three spellings of HasBranchLabel's body
+// @ 0x10048d90 open 93% regalloc: whole body, and all blocks pair up with the original's. With its block order forced the registers of f, t, last, target and the kinds still differ, and so do the instructions around their stack slots. Tried: fit with the order forced, single reg, spill and prio lines, three spellings of HasBranchLabel's body. A climb over reg and prio lines without the block order takes away 40% of the difference with prio _limit$1 first, _after$1 last, _p$2 first, _t$1#3 last and reg _target$1 edi, _target$1#2 edx, _end$1 ebx, _op$1#1 ebx, _f$1 edi, and stops there
 void FgCodeMotion(tagFUNC *f)
 {
     int sawSpecialLabel = 0;

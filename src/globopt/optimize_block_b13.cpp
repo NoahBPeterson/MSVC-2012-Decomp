@@ -31,35 +31,28 @@ struct tagFUNC {
     int field_48;               // added to the line of an instruction
 };
 
-// What is available at the end of a block.
-struct AvailInfo {
-    char field_0[0x54];
-    tagBV *field_54;            // 0x54: expressions
-    char field_58[0x10];
-    tagBV *field_68;            // 0x68: aliases
-};
-
-// One predecessor in the block's list.
-struct AvailNode {
-    int field_0;
-    AvailNode *next;            // +4
-    AvailInfo *info;            // +8
+// An arc of the flow graph.
+struct tagARC {
+    tagARC *nextOut;            // 0x00
+    tagARC *nextIn;             // 0x04
+    tagBLOCK *source;           // 0x08
+    tagBLOCK *destination;      // 0x0c
 };
 
 struct tagBLOCK {
     char field_0[8];
-    AvailNode *preds;           // 0x08
+    tagARC *incoming;           // 0x08
     char field_c[0xc];
     unsigned flags;             // 0x18
     Tuple *first;               // 0x1c
     Tuple *last;                // 0x20
     char field_24[0x28];
     tagBV *field_4c;            // 0x4c
-    tagBV *field_50;            // 0x50
-    tagBV *field_54;            // 0x54
+    tagBV *expressionsIn;       // 0x50
+    tagBV *expressionsOut;      // 0x54
     char field_58[0xc];
-    tagBV *field_64;            // 0x64
-    tagBV *field_68;            // 0x68
+    tagBV *aliasesIn;           // 0x64
+    tagBV *aliasesOut;          // 0x68
 };
 
 char *getmem(unsigned pool, unsigned size);
@@ -68,22 +61,23 @@ void SbvOr(tagBV *, tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
 void GoptOptimizeInstr(Tuple *t, tagBLOCK *blk, tagFUNC *func);
 void GoptConstantFoldCompareBlk(tagBLOCK *blk, tagFUNC *func, int a);
-void GoptConstantReturnBlk(tagBLOCK *blk, tagFUNC *func);
+void GoptConstantReturnBlk(tagBLOCK *blk, tagFUNC *);           // does not read the second argument
 
 static __forceinline unsigned short ReadLine(Tuple *t) { __assume(t != 0); return t->line; }
-// The thread's block from 0x8 on; the comments give the offsets in the block itself.
+
+// The compiler's state: the thread's block from 0x8 on; the comments give the offsets in the block itself.
 struct ThreadState {
-    char field_8[0x448];
+    char field_8[0x450 - 8];
     VectorPools pools;          // 0x450
     char field_5c8[0xdcb0 - 0x5c8];
     int sourceLine;             // 0xdcb0
     char field_dcb4[8];
     int line;                   // 0xdcbc
-    char field_dcc0[0x148];
+    char field_dcc0[0xde08 - 0xdcc0];
     tagBV *expressions;         // 0xde08: the working sets of the pass
     tagBV *field_de0c;          // 0xde0c
     tagBV *aliases;             // 0xde10
-    char field_de14[0x2c];
+    char field_de14[0xde40 - 0xde14];
     Tuple *next;                // 0xde40: the instruction after the one being optimised
     char field_de44[0xc];
     unsigned char rebuildFlowGraph;     // 0xde50
@@ -99,14 +93,14 @@ extern __declspec(thread) ThreadState tls_8;
 template <int N> static __forceinline tagSBV *allocateNode(tagBV *bv)
 {
     int pool = bv->pool;
-    ThreadState *state = &tls_8;
     tagSBV *node = tls_8.pools.first[pool];
+    ThreadState *state = &tls_8;
     if (node) {
         state->pools.first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
-        tagSBV *item = node + 1;
         tagSBV *end = node + 9;
+        tagSBV *item = node + 1;
         state->pools.first[pool] = item;
         while (item < end) {
             item->next = item + 1;
@@ -136,8 +130,8 @@ template <int N> static __forceinline tagSBV *insertAfter(tagBV *bv, tagSBV *pre
 // SbvCopy's body: the old nodes are used again before the result grows.
 template <int N> static __forceinline void copyVector(tagBV *dst, tagBV *src)
 {
-    tagSBV *s = src->head;
     tagSBV *p = dst->head;
+    tagSBV *s = src->head;
     tagSBV *prev = p;
     while (s) {
         if (p) {
@@ -169,28 +163,28 @@ static __forceinline Tuple *FindInstruction(Tuple *t)
     return 0;
 }
 
-// @ 0x1005a0d0 open 86% regalloc: the source looks complete. With block counts measured in the original, the stack padding, GoptConstantReturnBlk's second argument dropped and registers forced, the best build has 495 instructions against 504 and differs in about 60 lines, mostly in how the two copies into the working sets share edi between the vector, the thread block and the refill loop
+// @ 0x1005a0d0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,43,44,45,46,47,38,39,40,70,57,58,59,48,49,50,51,52,53,54,55,56,71,72,60,41,42,61,62,63,64,65,66,67,68,69,73,74,78,79,80,81,82,83,84,85,86,87,75,76,77,93,94,95,96,97,88,89,90,91,92,98,102,99,100,101,103,104,105,106,107,108/109,110; conv ?GoptConstantReturnBlk@@YIXPAUtagBLOCK@@PAUtagFUNC@@@Z dead=1; shrinkwrap off; reg _line$1#1 edx; counts entry=86092000 fill L2#1=83962000/2130000 L6#1=10428000/73534000 L6#2=21670000/51864000 @23=33395000 @24=18469000 @43=1820000 @44=82142000 L27#1=48743000/361133000 L30#1=9060000/352073000 L32#1=60237000/300896000 L35#1=361133000/0 @41=82142000 @42=327734000 L42#1=9248000/74714000 L44#1=83962000/0 L46#1=30783000/53179000 @21=18469000 @22=6072000; lines docs/forced/1005a0d0.txt
 void GoptOptimizeBlock(tagBLOCK *blk, tagFUNC *func)
 {
     if (blk->flags & 0x2000000)
         return;
 
-    AvailNode *p = blk->preds;
-    if (p && !(blk->flags & 0x100000)) {
-        AvailInfo *info = p->info;
-        copyVector<1>(blk->field_50, info->field_54);
-        copyVector<2>(blk->field_64, info->field_68);
-        for (p = p->next; p; p = p->next) {
-            AvailInfo *info = p->info;
-            SbvAnd(blk->field_50, info->field_54);
-            SbvOr(blk->field_64, info->field_68);
+    tagARC *arc = blk->incoming;
+    if (arc && !(blk->flags & 0x100000)) {
+        tagBLOCK *source = arc->source;
+        copyVector<1>(blk->expressionsIn, source->expressionsOut);
+        copyVector<2>(blk->aliasesIn, source->aliasesOut);
+        for (arc = arc->nextIn; arc; arc = arc->nextIn) {
+            tagBLOCK *source = arc->source;
+            SbvAnd(blk->expressionsIn, source->expressionsOut);
+            SbvOr(blk->aliasesIn, source->aliasesOut);
         }
     }
 
-    tls_8.expressions = blk->field_54;
-    copyVector<3>(tls_8.expressions, blk->field_50);
-    tls_8.aliases = blk->field_68;
-    copyVector<4>(tls_8.aliases, blk->field_64);
+    tls_8.expressions = blk->expressionsOut;
+    copyVector<3>(tls_8.expressions, blk->expressionsIn);
+    tls_8.aliases = blk->aliasesOut;
+    copyVector<4>(tls_8.aliases, blk->aliasesIn);
     tls_8.field_de0c = blk->field_4c;
 
     bool hadInstructions = false;

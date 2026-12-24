@@ -9,7 +9,7 @@ enum tagMEMPOOL { Pool0 };
 class TupleType {
 public:
     unsigned bits;              // bits 0..11: the size in bytes; bits 12..16: the base type (1: signed integer)
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     static bool EquivType(const TupleType &a, const TupleType &b);
 };
 
@@ -122,7 +122,7 @@ enum {
 #define IS_LEAF(t)   ((1 << (t)->get_kind()) & 0xffe)   // kinds 1 to 11
 
 // The thread's state, reached through its address (docs/codegen.md, "Thread-local state").
-static inline char *State()
+static __forceinline char *State()
 {
     char *state = tls_0 + 8;
     __assume(state != 0);
@@ -321,8 +321,14 @@ __declspec(noinline) Tuple *OptInsertUnary(unsigned long, Tuple *src, Tuple *par
     return expr;
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
+// zapKindMask with the kind read from the member: here c2 loads it before the constant 1.
+static __forceinline int KindIn(Tuple *t, unsigned mask)
+{
+    int m = (1 << t->kind) & mask;
+    if (!m)
+        return 0;
+    return m;
+}
 static __forceinline Tuple *DefinitionOf(tagSYM *sym)
 {
     __assume(sym != 0);
@@ -347,7 +353,7 @@ static __forceinline int OptDistribSum(Tuple **pt, Tuple *parent)
     for (s = t->src; s; s = s->next) {
         if (s->opcode == OPADD)
             continue;
-        if (!zapKindMask(s, 0x180) || factor)
+        if (!KindIn(s, 0x180) || factor)
             return 0;
         factor = s;
     }
@@ -363,7 +369,7 @@ static __forceinline int OptDistribSum(Tuple **pt, Tuple *parent)
     Tuple *next;
     for (; s; s = next) {
         next = s->next;
-        if (zapKindMask(s, 0xffe))
+        if (KindIn(s, 0xffe))
             s->operandFlags &= ~0x40;
         s->next = 0;
         Tuple *product = Tuple::MakeTmpBinary(t->opcode, t->type, s, Tuple::Copy(factor, Pool0), 0, 0);
@@ -377,91 +383,93 @@ static __forceinline int OptDistribSum(Tuple **pt, Tuple *parent)
     return 1;
 }
 
-// @ 0x1004c1f0 open 91% regalloc: the original keeps the factor in memory for part of its life ([ebp-8]) and has a separate end for OPOR where ours shares one; the block order is the profile's
+// @ 0x1004c1f0 forced 0,1,2,3,4,5,6,11,12,7,8,9,10,13,14,15,16,17,18,19,20,21,46,47,48,62,63,64,65,66,22,75,23,24,25,26,27,28,29,30,31,53,54,55,56,57,58,59,32,33,34,35,60,61,36,37,38,73,41,42,43,44,39,45,49,50,51,40,52,67,68,74~,69,70,71,72/76; lines docs/forced/1004c1f0.txt
 Tuple *OptTdCanonTree(Tuple *t, Tuple *parent)
 {
     Tuple *src;
-    unsigned char kind = t->kind;
-    switch (kind) {
-    case 1:
-    case 2:
-        if (zapKindMask(t, 0x6) && DefinitionOf(t->sym)
-            && (OpcodeOf(DefinitionOf(t->sym)) == OPASSIGN || OpcodeOf(DefinitionOf(t->sym)) == OPLOAD))
-            t = OptZapDummyAssign(t, parent);
-        break;
-    case 5:
-    case 6:
-        src = t->src;
-        if (src && zapKindMask(src, 0x6) && DefinitionOf(src->sym)
-            && (OpcodeOf(DefinitionOf(src->sym)) == OPASSIGN || OpcodeOf(DefinitionOf(src->sym)) == OPLOAD)) {
-            t = OptZapDummyAssign(t, parent);
-            if (parent && !zapKindMask(t, 0x60) && parent->opcode == OPLOAD)
-                parent->opcode = MapOpcode(OPASSIGN);
-        }
-        break;
-    case 12:
-        src = t->src;
-        switch (t->opcode) {
-        case OPASSIGN:
-            if (parent) {
-                t = OptLiftSrc(t, parent);
-                TREE_CHANGED = 1;
+    for (;;) {
+        unsigned char kind = t->kind;
+        switch (kind) {
+        case 1:
+        case 2:
+            if (KindIn(t, 0x6) && DefinitionOf(t->sym)
+                && (OpcodeOf(DefinitionOf(t->sym)) == OPASSIGN || OpcodeOf(DefinitionOf(t->sym)) == OPLOAD))
+                t = OptZapDummyAssign(t, parent);
+            break;
+        case 5:
+        case 6:
+            src = t->src;
+            if (src && KindIn(src, 0x6) && DefinitionOf(src->sym)
+                && (OpcodeOf(DefinitionOf(src->sym)) == OPASSIGN || OpcodeOf(DefinitionOf(src->sym)) == OPLOAD)) {
+                t = OptZapDummyAssign(t, parent);
+                if (parent && !KindIn(t, 0x60) && parent->opcode == OPLOAD)
+                    parent->opcode = MapOpcode(OPASSIGN);
             }
             break;
-        case OPCONVERT:
-            t = OptPushShortConvert(t, parent);
-            break;
-        case OPNEG:
-            if (src->opcode == OPADD) {
-                t = OptLiftSrc(t, parent);
-                Tuple *next;
-                for (Tuple *s = t->src; s; s = next) {
-                    next = s->next;
-                    OptInsertUnary(OPNEG, s, t);
+        case 12:
+            src = t->src;
+            switch (t->opcode) {
+            case OPASSIGN:
+                if (parent) {
+                    t = OptLiftSrc(t, parent);
+                    TREE_CHANGED = 1;
                 }
-                TREE_CHANGED = 1;
+                break;
+            case OPCONVERT:
+                t = OptPushShortConvert(t, parent);
+                break;
+            case OPNEG:
+                if (src->opcode == OPADD) {
+                    t = OptLiftSrc(t, parent);
+                    Tuple *next;
+                    for (Tuple *s = t->src; s; s = next) {
+                        next = s->next;
+                        OptInsertUnary(OPNEG, s, t);
+                    }
+                    TREE_CHANGED = 1;
+                }
+                break;
+            case OPMUL:
+                OptDistribSum(&t, parent);
+                break;
+            case OPSHL:
+                if (src->opcode == OPADD && OptDistrib(&t, OPADD, parent))
+                    break;
+                // fall through: the rest of the shift rules
+            case OPSHR:
+                if (src->opcode == OPAND && OptDistrib(&t, OPAND, parent))
+                    break;
+                if (src->opcode == OPOR && OptDistrib(&t, OPOR, parent))
+                    break;
+                if (src->opcode != OPXOR)
+                    break;
+                OptDistrib(&t, OPXOR, parent);
+                break;
+            case OPAND:
+                if (!OptDistrib(&t, OPOR, parent))
+                    OptDistrib(&t, OPXOR, parent);
+                break;
+            case OPOR:
+                if (src->opcode == OPAND && !OptHasConst(src))
+                    OptDistrib(&t, OPAND, parent);
+                break;
+            case OPCMP:
+                if (!t->src) __assume(0); // nothing to do; the original's switch has a table entry of its own for OPCMP
+                break;
             }
             break;
-        case OPMUL:
-            OptDistribSum(&t, parent);
-            break;
-        case OPSHL:
-            if (src->opcode == OPADD && OptDistrib(&t, OPADD, parent))
-                break;
-            // fall through: the rest of the shift rules
-        case OPSHR:
-            if (src->opcode == OPAND && OptDistrib(&t, OPAND, parent))
-                break;
-            if (src->opcode == OPOR && OptDistrib(&t, OPOR, parent))
-                break;
-            if (src->opcode == OPXOR)
-                OptDistrib(&t, OPXOR, parent);
-            break;
-        case OPAND:
-            if (OptDistrib(&t, OPOR, parent))
-                break;
-            OptDistrib(&t, OPXOR, parent);
-            break;
-        case OPOR:
-            if (src->opcode == OPAND && !OptHasConst(src))
-                OptDistrib(&t, OPAND, parent);
-            break;
-        case OPCMP:
-            _ReadWriteBarrier();
-            break;
         }
-        break;
-    }
-    if (!zapKindMask(t, 0xffe)) {
-        int changed = 0;
-        Tuple *next;
-        for (Tuple *s = t->src; s; s = next) {
-            next = s->next;
-            if (OptTdCanonTree(s, t) != s)
-                changed = 1;
+        if (!KindIn(t, 0xffe)) {
+            int changed = 0;
+            Tuple *next;
+            for (Tuple *s = t->src; s; s = next) {
+                next = s->next;
+                if (OptTdCanonTree(s, t) != s)
+                    changed = 1;
+            }
+            if (changed)
+                continue;
         }
-        if (changed)
-            return OptTdCanonTree(t, parent);
+        return t;
     }
-    return t;
 }

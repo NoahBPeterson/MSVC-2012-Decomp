@@ -4,18 +4,12 @@
 1004ad50  open  86% regalloc: saved key and dominance-chain cursors use different slots
 100869c0  open  other: needs the exact unroll-amount interface and the profiled block order
 10086ac0  open  87% regalloc: every branch and call is the original's; the original keeps the 2 of the loops' lower
-10088650  open  layout: the prefetch guards are profile-cold and moved to the far block in the original; the build
-10088d90  open  87% regalloc: whole body; with the 8-aligned frame, LurDeriveFinal without its unread loop, five registers and the opcode read again at each test (recalc t943 on) 55 instructions differ, order left out; not tried further
-10089790  open  92% regalloc: with registers forced (noCodeGen esi, q edi, p edx, kind bl, seen ebx, count eax) and slots, two things stay besides the block order: the original does not turn the first loop round (it jumps back to the test at its top), and it loads last again after the second test of q's prev instead of before the test of q
+10088650  open  81% layout: prefetch guards are profile-cold in original (moved to far block); build keeps checks inline and 64-bit a*b/limit compare shape differs
+10088d90  open  89% regalloc: whole-body regalloc/frame/block-order; volatile opcode improved 87->89%; orig uses and-esp aligned frame + different prologue/reg plan, 55+ insns differ (profiled cold blocks)
 10089ad0  open  84% layout: the NoCodeGenPass path, repeated kind tests and recursive call are placed differently
 1008a0f0  open  layout: the profiled build moves all but the TLS guard into a cold piece, keeps the worklist in a fixed 16-entry frame array and rotates several loops; this compiler lays the body out inline, so the block placement and the register assignment of the hot/cold paths cannot be reproduced without the profile
 1008a140  open  84% layout: both fallback opcode chains are cold in the original and the operand cursor takes a different spill slot
 1008ac50  open  88% regalloc: the destination, result type and constant conversions are scheduled differently
-100c0780  open  84% regalloc: 90% with conv of decode dead 0, a guessed profile and size in edx; left are the slot of the saved pointer, the copy of the opcode the switch uses and the order of its tests
-101728a0  open  95% regalloc: with frame align pad, speed off and a guessed profile (counts, zero for the two profileMode
-10172e90  open  96% regalloc: 10 bytes differ with speed off, shrinkwrap off, prio _compare$1 last, the dead arguments of PogoLurUnrollFixed (2), Tuple::Remove (1) and LurRemoveExtraPrefetches (0,3), and layout 0,1,2,3,4,5,6,8,...,20,23,...,33,38,39,34,35,36,37,21,22/7: copy is loaded into edx for LurRemoveExtraPrefetches and through eax for LurDeriveBottomOfCopy, ours the other way round; no set of reg _copy$1#1..#5 lines, copyprop off or spelling of last tried gives it
-101735e0  open  96% regalloc: whole body; with prio _first64$1 last and csplit _size$1 all registers agree but one: the original reads the condition into dl, not ah, before the second comparison; the block order (profiled) was not forced
-101783d0  open  91% regalloc: the original keeps the 1 of the first and last kind tests in edi and returns it (mov eax, edi); this build makes it again. Block order 0,1,4,5,6,7,8,9,10,11,12,13,15,17,19,20,2,3,14,18,16; fit found no registers that finish it
 10184170  open  94% layout: with the block order, frame align on and three registers forced, left are a second test of src, a dead cmp with 0xdc and one cmp with 0 for eax
 1019b930  open  94% regalloc: whole body; with MakeIntrinsic's unread first argument dropped the instructions agree but for the size: the original keeps it as a 16-bit value in si and widens it at each of its two uses, ours widens it once
 101a0170  open  layout: the out-parameter order and shared success epilogues differ

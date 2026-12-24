@@ -52,7 +52,7 @@ class Tuple {
 public:
     void *field_0;
     Tuple *next;
-    int opcode;
+    unsigned volatile opcode;           // 0x8: reread for each comparison
     unsigned char kind;
     unsigned char flags;
     unsigned char field_e;
@@ -124,7 +124,7 @@ static __forceinline bool IsCandidate(Tuple *t)
                (!(t->sym->field_9 & 2) || !(t->sym->field_a & 0x80));
 }
 
-// @ 0x10088d90 open 87% regalloc: whole body; with the 8-aligned frame, LurDeriveFinal without its unread loop, five registers and the opcode read again at each test (recalc t943 on) 55 instructions differ, order left out; not tried further
+// @ 0x10088d90 open 89% regalloc: whole-body regalloc/frame/block-order; volatile opcode improved 87->89%; orig uses and-esp aligned frame + different prologue/reg plan, 55+ insns differ (profiled cold blocks)
 int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_ANALYSIS_RESULT *result, Tuple **where)
 {
     Tuple *a = test->src;
@@ -132,13 +132,17 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
     *count = 0;
     *result = LUR_FOUND;
     *where = 0;
-    if (a->kind == 7 && (int)a->value != a->value) {
-        *result = LUR_FIRST_NOT_SI32;
-        return 0;
+    if (a->kind == 7) {
+        if ((int)a->value != a->value) {
+            *result = LUR_FIRST_NOT_SI32;
+            return 0;
+        }
     }
-    if (b->kind == 7 && (int)b->value != b->value) {
-        *result = LUR_SECOND_NOT_SI32;
-        return 0;
+    if (b->kind == 7) {
+        if ((int)b->value != b->value) {
+            *result = LUR_SECOND_NOT_SI32;
+            return 0;
+        }
     }
     Tuple *variable = 0;
     Tuple *operand = 0;
@@ -307,3 +311,6 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
     lur->copy = copy;
     return 1;
 }
+
+
+

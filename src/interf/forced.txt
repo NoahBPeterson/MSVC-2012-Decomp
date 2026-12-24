@@ -78,6 +78,7 @@ interf/array_index.cpp  ?ComputeArrayIndexValue@@YIXPAUtagSYM@@IPAUtagBV@@PAUtag
 interf/userderef.cpp  ?GetUserVars@@YIHPAUtagSYM@@PAUtagBV@@PAPAU1@PAPAU2@PAH@Z  10180e60  0,2,3,6,1,4,5
 interf/indexdefs.cpp  ?NewIndexDefsPair@@YIPAUtagPASRDLIST@@IPAUtagBV@@PAUtagBLOCK@@PAU1@H@Z  10180f70  0,2,1; frame align pad
 interf/tagdefs.cpp  ?TagDefinitions@@YIXPAVTuple@@PAUtagSYM@@PAUtagBV@@@Z  10189880  0,1,2,4,6,7,16,17,29,30,31,24,25,26,27,28,35,36,8,9,10,11,12,13,18,19,20,23,5,14,15,21,22,32,33,34,3; frame align pad; counts entry=1000 bi@1.0=0:0:0 bi@61.0=0:0:0 fill; speed off; reg _tag$1 esi; reg _sym$1 edi
+interf/savant_s9.cpp  ?ProcessEhAliasing@@YIXPAVTuple@@0HHHH@Z  1018acd0  0,3,4,66,5,13,21,65,22,23,24,25,26,45,46,47,48,49,50,62,63,64,28,29,30,31,33,34,35,37,38,40,44,41,43,36,52,53,54,55,57,58,59,61,6,12,14,17,18,19,20,7,10,11,67,15,16,56,1,2,8,9,27,42,51/32,39,60; frame align pad; speed off; reg _depth$1 eax; reg _scopes$1 ecx; reg _t$1 ebx; corder _scopes$1 < _depth$1; prio _depth$1 17
 interf/pasfree.cpp  ?ItfSymIsInScopes@@YIHPAUtagUSERSCOPELIST@@PAUtagSYM@@@Z  1018aee0  0,1,7,8,10,11,2,5,3,4,9,6
 interf/cseindir.cpp  ?ItfCSEGetIndirVal@@YIIIPAVTuple@@@Z  1018b0d0  0,1,2,6,7,9,10,11,12,3,4,8,5
 interf/a2_worstpas.cpp  ?SetWorstPasForTrackingDef@@YIXPAVTuple@@PAUtagSYM@@@Z  10190800  frame align pad
