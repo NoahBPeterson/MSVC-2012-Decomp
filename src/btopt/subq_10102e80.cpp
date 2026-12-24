@@ -119,6 +119,18 @@ static __forceinline Tuple *SourceOf(Tuple *t)
     return t->src;
 }
 
+static __forceinline Tuple *LoadNext(Tuple *t)
+{
+    return *(Tuple *volatile *)&t->next;
+}
+
+static __forceinline tagSYM *SymAfter(Tuple *t)
+{
+    tagSYM *sym = t->sym;
+    __assume(t != 0);
+    return sym;
+}
+
 static __forceinline Tuple *NextOf(Tuple *t)
 {
     __assume(t != 0);
@@ -126,7 +138,7 @@ static __forceinline Tuple *NextOf(Tuple *t)
 }
 
 // Gives what the block costs in tuples, or -1 when it does not fit into the group.
-// @ 0x10102e80 open
+// @ 0x10102e80 open 97% regalloc: with cse L44#2 off (result->sym) only the spill of `compare` differs, stored from ecx in the original and from esi here
 int btopt::BtCheckBlock(tagBLOCK *block)
 {
     int arcs = 0;
@@ -173,12 +185,13 @@ int btopt::BtCheckBlock(tagBLOCK *block)
         return -1;
     if (branch != Tuple::FindUseSym(compare, result->sym, 0))
         return -1;
-    Tuple *value = compare->src;
-    if (KindOf(NextAfter(value)) != 7) {
-        if (value->kind != 7)
-            return -1;
-        value = NextOf(value);
-    }
+    Tuple *value;
+    if (KindOf(NextAfter(compare->src)) == 7)
+        value = compare->src;
+    else if (KindOf(compare->src) == 7)
+        value = compare->src->next;
+    else
+        return -1;
     if (value->kind != 2) {
         // value - low <= high - low, a range of values
         if (!KindIn(value, 6) || value->sym->kind != 3)
@@ -213,8 +226,8 @@ int btopt::BtCheckBlock(tagBLOCK *block)
     if (convert && convert->opcode == 0x514) {
         if (conversion)
             return -1;
-        TupleType from = convert->src->type;
         TupleType to = convert->dst->type;
+        TupleType from = convert->src->type;
         if (KindOf(convert->src) == 2 && convert->dst->kind == 2 && compare == Tuple::FindUse(convert, 0) &&
             (to.bits == from.bits ||
              ((to.bits & 0xfff) > (from.bits & 0xfff) &&
