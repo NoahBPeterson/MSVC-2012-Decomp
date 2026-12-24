@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1008a6f0  open  84% frame: the original keeps three locals (sub esp,0xc), this build keeps two of them in registers, and the cold walks assign differently
+1008a6f0  open  85% frame: the build keeps one spill slot instead of three and inlines both previous-instruction tests into the hot walk
 100f1c70  open  86% regalloc: several cold blocks assign registers differently and share their tails differently, and the original pads its frame by 4
 10164fd0  open  other: the long sequence of bound comparisons and MakeSwitch calls needs exact reconstruction.
 10165660  open  89% layout: the profile moved the cold blocks; the merge tails are shared and the registers differ

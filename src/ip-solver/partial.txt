@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10138100  -  37% partial: only the caller-list walk and the entry of the edge loop are reconstructed; the virtual calls on the node, the EdgeIterator temporary and the FbvSetBit path are not

@@ -82,7 +82,7 @@ union WordPair {
     unsigned short word[2];
 };
 
-// @ 0x1011a330 open 85% frame: the body matches instruction for instruction; the original frame is 4 bytes larger (the link 8-aligns it, c2force frame:align=pad) and its profile puts the flag `or` blocks after the return
+// @ 0x1011a330 forced 0,2,4,6,8,10,12,14,15,17,18,22,23,24,26,27,29,9,7,13,19,20,21,1,3,5,11/16,25,28; frame align pad
 void DebugInfoClasses::DebugSSymbols::db_frameproc(tagSYMBOL *symbol)
 {
     unsigned long flags = 0;

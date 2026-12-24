@@ -1,4 +1,4 @@
-// @ 0x100efc20 open 89%
+// @ 0x100efc20 open 92% layout: the original splits the overlay path into a 284-byte cold block
 // WvmStackPack from mdmiscw.obj: when a function has too many locals for the register
 // candidate limit (50), overlay locals whose live ranges never meet and hand the groups back.
 // Shape and algorithm from the 2005 reference source (MSVC-2005-Decomp c2/mdmiscw.c);
@@ -13,7 +13,9 @@ struct tagSYM {
     unsigned ty;                              // 0x00
     char field_4[5];
     unsigned char flags_9;                    // 0x09 (fl5)
-    char field_a[0x2a];
+    char field_a[2];
+    tagSYM *parent;                           // 0x0c
+    char field_10[0x24];
     tagSYM *nextLocal;                        // 0x34
     char field_38[4];
     int candidate;                            // 0x3c (SYM_WB)
@@ -53,11 +55,13 @@ struct tagWVMOVERLAY {
     tagWVMOVERLAY *next;
 };
 struct InlineState {
-    char field_0[0xdce4];
-    int field_dce4;                           // globopt flag
+    char field_0[0xdcec];
+    int field_dcec;                           // globopt flag
 };
 extern __declspec(thread) InlineState tls_8;
-extern int FWvmSafe;
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 tagSYM *__fastcall WvmExtractRegCandidates(tagSYM *, tagSYM **);
 tagWVMOVERLAY *__fastcall WvmOverlayLocals(tagFUNC *, tagSYM *);
@@ -66,10 +70,8 @@ tagSYM *__fastcall WvmReinsertRegCandidates(tagSYM *, tagWVMOVERLAY *);
 
 tagSYM *__fastcall WvmStackPack(tagFUNC *f, tagSYM *locals, tagWVMOVERLAY **overlays)
 {
-    int enabled = tls_8.field_dce4 != 0;
-
     *overlays = 0;
-    if (enabled && FWvmSafe == 0 && (f->flags & 0x4a00800) == 0) {
+    if (tls_8.field_dcec && FWvmSafe.value == 0 && (f->flags & 0x4a00800) == 0) {
         int nlocals = 0;
         int nparams = 0;
         tagSYM *s;
@@ -78,7 +80,7 @@ tagSYM *__fastcall WvmStackPack(tagFUNC *f, tagSYM *locals, tagWVMOVERLAY **over
         tagTUPLE *p;
 
         for (s = locals; s != 0; s = s->nextLocal) {
-            if ((s->flags_9 & 2) == 0 && ((1 << ((s->ty >> 12) & 0x1f)) & 0x1e) != 0) {
+            if ((s->flags_9 & 2) == 0 && ((1u << ((s->ty >> 12) & 0x1f)) & 0x1e) != 0) {
                 nlocals++;
                 s->candidate = nlocals;
             } else {
@@ -88,7 +90,7 @@ tagSYM *__fastcall WvmStackPack(tagFUNC *f, tagSYM *locals, tagWVMOVERLAY **over
         for (ent = f->graph->first->first; ent->kind != 0x17; ent = ent->next)
             ;
         for (p = ent->parameters; p != 0; p = p->next) {
-            if ((p->sym->flags_9 & 2) == 0 && ((1 << ((p->sym->ty >> 12) & 0x1f)) & 0x1e) != 0)
+            if ((p->sym->flags_9 & 2) == 0 && ((1u << ((p->sym->ty >> 12) & 0x1f)) & 0x1e) != 0)
                 nparams++;
         }
         if ((unsigned)(nlocals + nparams) > 0x32) {
@@ -102,7 +104,7 @@ tagSYM *__fastcall WvmStackPack(tagFUNC *f, tagSYM *locals, tagWVMOVERLAY **over
 
             for (t = f->graph->last->end; t != 0; t = t->prev) {
                 if (t->opcode == 0x5ce)
-                    t->src->sym->ord = ord;
+                    t->src->sym->parent->ord = ord;
                 ord++;
             }
             cands = WvmExtractRegCandidates(locals, &rest);
@@ -111,7 +113,7 @@ tagSYM *__fastcall WvmStackPack(tagFUNC *f, tagSYM *locals, tagWVMOVERLAY **over
                 ngroups++;
             for (i = ngroups + nparams; i < 0x32; i++)
                 groups = WvmBreakupOneOverlay(groups);
-            cands = WvmReinsertRegCandidates(cands, groups);
+            locals = WvmReinsertRegCandidates(cands, groups);
             *overlays = groups;
         }
     }
