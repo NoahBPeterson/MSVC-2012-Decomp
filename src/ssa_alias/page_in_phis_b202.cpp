@@ -360,7 +360,7 @@ static __forceinline tagBV *NewSet()
     return bv;
 }
 
-// @ 0x100da750 open 84% regalloc: with a guessed profile and four registers forced 96% of the original; place, leaf and block are in other registers there, which adds copies of -1 and one more stack slot
+// @ 0x100da750 open 84% regalloc: with a guessed profile and four registers forced 96% of the original; place, leaf and block are in other registers there; ours has four more copies of -1, the original 4 more bytes of stack
 void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
 {
     tagSBVNEXTPOS pos;
