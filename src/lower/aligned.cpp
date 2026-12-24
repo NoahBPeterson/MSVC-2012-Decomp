@@ -81,7 +81,9 @@ static __forceinline void SetsFlags(Tuple *t) { Tuple::AppendDst(t, Tuple::MakeP
 // Makes the operand of a load or store the piece of `size` bytes at `offset`.
 static __forceinline void MakePiece(Tuple *leaf, TupleType type, unsigned size, int offset)
 {
-    if (leaf->kind == 6)
+    unsigned char kind = leaf->kind;
+    __assume(leaf != 0);
+    if (kind == 6)
         leaf->offset += offset;
     else
         leaf->sym = SymMakeEquiv(leaf->sym, type, size, offset);
@@ -112,8 +114,9 @@ void LoMakeFormalRegisterParamsExplicit(tagFUNC *func)
 Tuple *LoDoAlignedLoad(Tuple *t, Tuple *src, unsigned size)
 {
     TupleType type = src->type;
+    unsigned left = type.Bytes();
     TupleType wide;
-    wide = TupleType(TY_UINT, type.Bytes());
+    wide = TupleType(TY_UINT, left);
     Tuple *result = LoMakeTmpVarReg(wide);
     SetsFlags(Tuple::MakeInstrNoSrc(0x110, wide, result, Tuple::InsertBefore, t));
     unsigned long op;
@@ -132,34 +135,36 @@ Tuple *LoDoAlignedLoad(Tuple *t, Tuple *src, unsigned size)
     }
     TupleType part;
     part = TupleType(TY_UINT, size);
-    int offset = 0;
-    unsigned shift = 0;
-    for (unsigned left = type.Bytes(); left; left -= size) {
+    unsigned offset = 0;
+    for (; left; left -= size) {
         Tuple *piece = LoMakeTmpVarReg(wide);
         MakePiece(Tuple::MakeUnary(op, wide, piece, src, Tuple::InsertBefore, t)->src, part, size, offset);
         if (offset)
-            SetsFlags(Tuple::MakeBinary(0x288, wide, piece, piece, Tuple::MakeIntConst(g_103fa7a8, shift),
+            SetsFlags(Tuple::MakeBinary(0x288, wide, piece, piece, Tuple::MakeIntConst(g_103fa7a8, offset * 8),
                                         Tuple::InsertBefore, t));
         SetsFlags(Tuple::MakeBinary(0x16d, wide, result, result, piece, Tuple::InsertBefore, t));
         offset += size;
-        shift += size * 8;
     }
-    if (type.IsBase(5)) {
-        Tuple *var = Tuple::MakeTmpVar(wide);
-        Tuple::MakeUnary(0x13b, wide, var, result, Tuple::InsertBefore, t);
-        result = Tuple::MakeSym(0x4fc, type, SymMakeEquiv(var->sym, type, type.Bytes(), 0));
-    }
-    return Tuple::ReplaceSrc(t, src, result);
+    if (!type.IsBase(5))
+        return Tuple::ReplaceSrc(t, src, result);
+    Tuple *var = Tuple::MakeTmpVar(wide);
+    Tuple::MakeUnary(0x13b, wide, var, result, Tuple::InsertBefore, t);
+    return Tuple::ReplaceSrc(t, src, Tuple::MakeSym(0x4fc, type, SymMakeEquiv(var->sym, type, type.Size(), 0)));
 }
 
-// @ 0x10251350 open 89%
+static __forceinline bool IsVector(TupleType type, unsigned base)
+{
+    return base == 0xf || TupleType::EquivType(type, g_103fa7c4) || TupleType::EquivType(type, g_103fa7c8)
+        || TupleType::EquivType(type, g_103fa7cc);
+}
+
+// @ 0x10251350 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg s759 edx; reg s748 ecx; reg s763 eax; reg _offset$1 eax; spill _result$1; order 0 16 < 11
 Tuple *LoDoAlignedStore(Tuple *t, Tuple *dst, unsigned size)
 {
     TupleType type = dst->type;
-    unsigned base = type.BaseType();
     unsigned bytes = type.Bytes();
-    if (base == 0xf || TupleType::EquivType(type, g_103fa7c4) || TupleType::EquivType(type, g_103fa7c8)
-        || TupleType::EquivType(type, g_103fa7cc) || base == 0xc && type.Size() <= 0x10
+    unsigned base = type.BaseType();
+    if (IsVector(type, base) || base == 0xc && type.Size() <= 0x10
         || base == 0xd && type.Size() <= 0x10 || base == 0xe && type.Size() <= 0x10)
         return t;
     TupleType wide;
@@ -167,14 +172,13 @@ Tuple *LoDoAlignedStore(Tuple *t, Tuple *dst, unsigned size)
     Tuple *value = LoMakeTmpVarReg(wide);
     TupleType part;
     part = TupleType(TY_UINT, size);
-    int offset = 0;
-    unsigned shift = 0;
+    unsigned offset = 0;
     Tuple *where = t;
-    for (unsigned left = bytes; left; left -= size) {
+    for (; bytes; bytes -= size) {
         Tuple *piece = LoMakeTmpVarReg(wide);
         Tuple *instr = Tuple::MakeUnary(0x13b, wide, piece, value, Tuple::InsertAfter, where);
         if (offset) {
-            instr = Tuple::MakeBinary(0x28a, wide, piece, piece, Tuple::MakeIntConst(g_103fa7a8, shift),
+            instr = Tuple::MakeBinary(0x28a, wide, piece, piece, Tuple::MakeIntConst(g_103fa7a8, offset * 8),
                                       Tuple::InsertAfter, instr);
             SetsFlags(instr);
         }
@@ -183,12 +187,11 @@ Tuple *LoDoAlignedStore(Tuple *t, Tuple *dst, unsigned size)
                                  Tuple::InsertAfter, instr);
         MakePiece(where->dst, part, size, offset);
         offset += size;
-        shift += size * 8;
     }
     if (base != 5)
         return Tuple::ReplaceDst(t, dst, value);
     Tuple *var = Tuple::MakeTmpVar(wide);
-    Tuple *result = Tuple::ReplaceDst(t, dst, Tuple::MakeSym(0x4fc, type, SymMakeEquiv(var->sym, type, type.Bytes(), 0)));
+    Tuple *result = Tuple::ReplaceDst(t, dst, Tuple::MakeSym(0x4fc, type, SymMakeEquiv(var->sym, type, type.Size(), 0)));
     Tuple::MakeUnary(0x13b, wide, value, var, Tuple::InsertAfter, t);
     return result;
 }
