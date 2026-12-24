@@ -100,14 +100,26 @@ typedef std::deque<tagNODE *, UTCPoolAllocator<28, tagNODE *> > NodeDeque;
 
 // The original keeps these calls out of line.
 template<> void NodeDeque::_Growmap(size_type _Count);
+template<> void TreeVector::_Reserve(size_type _Count);
+template<> bool TreeVector::empty() const;
+template<> void TreeVector::push_back(tagILTREE *const &_Val);
 template<> __declspec(noreturn) void TreeVector::_Xlen() const;
+
+// The constructor call of a path that never ran: the pool allocator's own function, out of line.
+template <class T> struct UTCPoolAllocatorBase {
+    void construct(T *const p, const T &value) const;
+};
 
 // The library's functions once more: the profile had them inlined on the paths that ran and called on the others.
 struct TreeStack : TreeVector {
-    __forceinline void Construct(tagILTREE **p, tagILTREE *const &tree) { ::new ((void *)p) tagILTREE *(tree); }
+    __forceinline void Construct(tagILTREE **p, tagILTREE *const &tree) 
+    {
+        if (p != 0)         // placement new's test
+            *p = tree;
+    }
     __forceinline void ReallocateInline(size_type count)
     {
-        tagILTREE **data = this->_Getal().allocate(count);
+        tagILTREE **data = (tagILTREE **)getmem(28, count * sizeof(tagILTREE *));
         tagILTREE **to = data;
         for (tagILTREE **from = this->_Myfirst, **last = this->_Mylast; from != last; ++from, ++to)
             Construct(to, *from);
@@ -138,7 +150,7 @@ struct TreeStack : TreeVector {
             size_type i = &tree - this->_Myfirst;
             if (this->_Mylast == this->_Myend)
                 this->_Reserve(1);
-            Construct(this->_Mylast, this->_Myfirst[i]);
+            ((const UTCPoolAllocatorBase<tagILTREE *> *)this)->construct(this->_Mylast, this->_Myfirst[i]);
         } else {
             if (this->_Mylast == this->_Myend) {
                 if (Hot)
@@ -150,6 +162,9 @@ struct TreeStack : TreeVector {
         }
         ++this->_Mylast;
     }
+    // By value: each push has its own copy in memory.
+    __forceinline void Push(tagILTREE *tree) { this->push_back(tree); }
+    template <bool Hot> __forceinline void PushHot(tagILTREE *tree) { PushInline<Hot>(tree); }
     __forceinline void PopInline()
     {
         if (this->_Myfirst != this->_Mylast)
@@ -177,10 +192,12 @@ struct NodeQueue : NodeDeque {
             this->_Growmap(1);
         this->_Myoff &= this->_Mapsize * 4 - 1;
         size_type offset = this->_Myoff != 0 ? this->_Myoff : this->_Mapsize * 4;
-        size_type block = this->_Getblock(--offset);
+        size_type block = (--offset / 4) & (this->_Mapsize - 1);
         if (this->_Map[block] == 0)
-            this->_Map[block] = this->_Getal().allocate(4);
-        ::new ((void *)(this->_Map[block] + offset % 4)) tagNODE *(node);
+            this->_Map[block] = (tagNODE **)getmem(28, 4 * sizeof(tagNODE *));
+        tagNODE **place = this->_Map[block] + offset % 4;
+        if (place != 0)
+            *place = node;
         this->_Myoff = offset;
         ++this->_Mysize;
     }
@@ -196,24 +213,28 @@ class ILReader {
     __forceinline tagNODE *ReadNode()
     {
         tagNODE *node = (tagNODE *)GetMem<28, sizeof(tagNODE)>();
-        if (atEnd)
-            return 0;
-        il->cur++;
-        unsigned char op = il->cur[-1];
-        if (op == P1OP_NONE)
-            fatal(1, NODE_CPP, 0x82);
-        if (op == P1OP_END) {
-            atEnd = true;
-            return 0;
+        if (atEnd) {
+            node = 0;
+        } else {
+            il->cur++;
+            unsigned char op = il->cur[-1];
+            if (op == P1OP_NONE)
+                fatal(1, NODE_CPP, 0x82);
+            if (op == P1OP_END) {
+                node = 0;
+                atEnd = true;
+            } else {
+                node->field_c = 0;
+                node->type = g_103e81d4;
+                node = getattrib(il, (p1opcodes_e)op, func, node);
+            }
         }
-        node->field_c = 0;
-        node->type = g_103e81d4;
-        return getattrib(il, (p1opcodes_e)op, func, node);
+        return node;
     }
     tagILTREE *RdrReadNextILExpression();
 };
 
-// @ 0x101285c0 open 79% layout: the profile steers block order, the peeled switch case and the padding
+// @ 0x101285c0 open 81% regalloc: with frame align on, speed on, the two dead-argument conv lines and a counts line (switch case 2 hot) the instructions are nearly the original's; the original keeps this in esi, the pools in ebx and spills this
 tagILTREE *ILReader::RdrReadNextILExpression()
 {
     tagNODE *node;
@@ -223,8 +244,9 @@ tagILTREE *ILReader::RdrReadNextILExpression()
         tagILTREE *tree = (tagILTREE *)GetMem<28, 0x18>();
         node->tree = tree;
         tree->node = node;
-        tree->op = node->op;
-        if (tree->op == 0x3c)
+        int op = node->op;
+        tree->op = op;
+        if (op == 0x3c)
             stack.PopCold();
         if (tree->op == 0x3d)
             stack.PopCold();
@@ -236,18 +258,18 @@ tagILTREE *ILReader::RdrReadNextILExpression()
             tagILTREE *left = stack.Pop();
             tree->left = left;
             left->parent = tree;
-            stack.push_back(tree);
+            stack.Push(tree);
             break;
         }
         case 1: {
             tagILTREE *left = stack.Pop();
             tree->left = left;
             left->parent = tree;
-            stack.PushInline<false>(tree);
+            stack.PushHot<false>(tree);
             break;
         }
         case 2:
-            stack.PushInline<true>(tree);
+            stack.PushHot<true>(tree);
             break;
         case 3: {
             tagILTREE *callee = stack.Pop();
@@ -256,11 +278,11 @@ tagILTREE *ILReader::RdrReadNextILExpression()
             // the arguments stand between a mark and the end of the call
             tagILTREE *mark = (tagILTREE *)getmem(28, sizeof(tagILTREE));
             mark->op = 0x57;
-            stack.push_back(mark);
+            stack.Push(mark);
             tagILTREE *end = RdrReadNextILExpression();
             if (end->op != 0x4c)
                 fatal(1, NODE_CPP, 0xe5);
-            stack.push_back(end);
+            stack.Push(end);
             for (;;) {
                 tagILTREE *arg = stack.Pop();
                 if (!arg)
@@ -273,7 +295,7 @@ tagILTREE *ILReader::RdrReadNextILExpression()
                 cell->left = tree->right;
                 tree->right = cell;
             }
-            stack.push_back(tree);
+            stack.Push(tree);
             break;
         }
         default:
