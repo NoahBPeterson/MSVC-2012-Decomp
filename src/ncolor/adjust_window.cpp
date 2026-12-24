@@ -2,6 +2,9 @@
 // Widen an allocation window inside a gap, stopping at splits and loop boundaries.
 struct tagBLOCK;
 struct ZoneExit;
+struct tagBV {
+    unsigned __int64 *words;
+};
 struct tagHOTZONE {
     tagHOTZONE *parent;
     char pad_4[8];
@@ -26,7 +29,9 @@ struct tagBLOCK {
     tagBLOCK *next;
     char pad_4[4];
     Arc *preds, *succs;
-    char pad_10[0xb4 - 0x10];
+    char pad_10[0x9c - 0x10];
+    tagBV *dominators, *postDominators;         // 0x9c, 0xa0
+    char pad_a4[0x10];
     tagHOTZONE *zone;
     unsigned cluster;
 };
@@ -48,34 +53,23 @@ unsigned char FgHasBackArc(tagBLOCK *);
 int NColBlDominatesBl(unsigned, unsigned);
 int NColBlPostDominatesBl(unsigned, unsigned);
 
-// The assumption keeps each use a load of its own, as in the original.
-static __forceinline unsigned BlockOf(unsigned *blockOf, unsigned position)
-{
-    unsigned *entry = &blockOf[position];
-    __assume(entry != 0);
-    return *entry;
-}
-
-// The following choices leave 10 bytes different in 659. At +0x7c the original reloads end
-// into ebx before the branch. Our second zone test jumps back to that reload instead.
-// layout 0,1,19,20,21,39,2,3~,22,23,24,25,5,6,4,7,8,9,10,11,33,34,13,14,15,16,26,18,35,36,37,38,40,41,42,17,27,28,29,30,49,48,52,50,51,12,31,43,44,45,46,47,53,54,55,63,57,58,56,59,60,61,62,32,64
-// speed off; counts entry=1000 fill; prio _end$1 last; reg t667#1 eax
-// prio _blocks$1 41; prio _blockOf$1 40; prio _finalFirst$1 41; order 0 21 < 18
-// @ 0x100c6a40 open 90% regalloc: the reload of end in the zone loop follows the first branch
+// @ 0x100c6a40 forced 0,1,18,19,20,2,3~,21,22,23,24,5,6,4,7,8,9,10,11,12,13,14,15,25,17,32,33,34,35,36,37,38,16,26,27,28,29,45,44,49,46,47,48,30,39,40,41,42,43,50,51,52,60,54,55,53,56,57,58,59,31,61; speed off; counts entry=1000 fill
 void NColAdjustWindow(unsigned *first, unsigned *last, unsigned gapStart, unsigned gapEnd)
 {
     unsigned end = *last;
     unsigned begin = *first;
     unsigned *blockOf = tls_0.blockOf;
-    tagBLOCK **blocks = tls_0.blocks;
+    // The gap's blocks. The register allocator repeats these two loads at most of their uses.
     unsigned limit = blockOf[gapEnd];
+    unsigned lower = blockOf[gapStart];
+    tagBLOCK **blocks = tls_0.blocks;
 
     for (tagHOTZONE *zone = blocks[blockOf[begin]]->zone; zone; zone = zone->parent) {
         if (NColZoneIsProblematic(zone))
             break;
         unsigned a = zone->first->cluster;
         unsigned b = zone->last->cluster;
-        if (BlockOf(blockOf, gapStart) >= a || limit <= b)
+        if (lower >= a || limit <= b)
             break;
         begin = tls_0.data[a].start - 1;
         end = tls_0.data[b + 1].start;
@@ -108,14 +102,14 @@ void NColAdjustWindow(unsigned *first, unsigned *last, unsigned gapStart, unsign
             }
             j++;
             next++;
-        } while (j <= blockOf[gapEnd]);
+        } while (j <= blockOf[gapEnd]);         // read again: `limit` would make one test of this and the next
         if (j > limit)
             break;
         hi = j;
     }
 
     unsigned lo = blockOf[begin];
-    while (lo > BlockOf(blockOf, gapStart)) {
+    while (lo > lower) {
         Arc *arc = blocks[lo]->preds;
         while (arc && !arc->from->succs->nextOut)
             arc = arc->nextIn;
@@ -123,24 +117,25 @@ void NColAdjustWindow(unsigned *first, unsigned *last, unsigned gapStart, unsign
             break;
         // The unsigned search assumes a positive lower block or a reachable dominator.
         unsigned j = lo - 1;
-        if (j < BlockOf(blockOf, gapStart))
+        if (j < lower)
             break;
         do {
             if (NColBlDominatesBl(j, lo) && NColBlPostDominatesBl(lo, j))
                 break;
-        } while (--j >= BlockOf(blockOf, gapStart));
-        if (j < BlockOf(blockOf, gapStart))
+        } while (--j >= lower);
+        if (j < lower)
             break;
         lo = j;
     }
 
-    unsigned finalFirst = lo == BlockOf(blockOf, gapStart) ? gapStart : tls_0.data[lo].start;
+    unsigned finalFirst = lo == lower ? gapStart : tls_0.data[lo].start;
     unsigned finalLast = hi == limit ? gapEnd : tls_0.data[hi + 1].start - 1;
     *first = finalFirst;
     *last = finalLast;
 }
 
-// The bodies let the link see that both calls leave ecx alone.
+// The callees' bodies, as in problematic.cpp, queries.cpp, fg/queries.cpp and bitvect/operations.cpp. With them the link sees
+// that no call writes memory (the limits above can be folded) and that the two zone tests leave ecx alone.
 __declspec(noinline) int NColZoneIsProblematic(tagHOTZONE *zone)
 {
     if (zone->field_20)
@@ -163,6 +158,32 @@ __declspec(noinline) int NColHotZoneIsParent(tagHOTZONE *zone, tagHOTZONE *inner
 {
     for (; inner; inner = inner->parent)
         if (zone == inner)
+            return 1;
+    return 0;
+}
+
+extern const unsigned __int64 BIT_masks[];
+__declspec(noinline) unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
+{
+    if (!(bv->words[bit >> 6] & BIT_masks[bit & 63]))
+        return 0;
+    return 1;
+}
+
+__declspec(noinline) int NColBlDominatesBl(unsigned a, unsigned b)
+{
+    return FbvTestBit(tls_0.blocks[b]->dominators, a);
+}
+
+__declspec(noinline) int NColBlPostDominatesBl(unsigned a, unsigned b)
+{
+    return FbvTestBit(tls_0.blocks[b]->postDominators, a);
+}
+
+__declspec(noinline) unsigned char FgHasBackArc(tagBLOCK *block)
+{
+    for (Arc *arc = block->succs; arc; arc = arc->nextOut)
+        if (arc->to->cluster <= block->cluster)
             return 1;
     return 0;
 }

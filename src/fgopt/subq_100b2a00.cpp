@@ -2,7 +2,7 @@
 // so try each pair of plain gotos that target the label.
 #include "decls.h"
 
-// @ 0x100b2a00 open 85% regalloc: the original spills f to [ebp-4] (push ecx frame) and rotates the p/ref loops its own way; ours keeps f in ebx, has no frame, and duplicates the IS_GOTO walks
+// @ 0x100b2a00 forced 0,3,4,5,6,8,9,10,1,2,16,17,18,24,11,12,13,14,20,47,19,21,22,23,28,29,30,31,32,38,37,39,40,48,50,51,52,15,7/25,26,27,41,42,43,44,33,34,35,36,45,46~,49,53,54,55,56,57; shrinkwrap off; counts entry=100000 bi@53.0=0:0:0 bi@97.0=0:0:0 fill; speed off
 
 enum {
     KIND_RETURN = 0x0f,
@@ -30,37 +30,44 @@ struct BranchRef {
 
 // The thread's compiler state; +0x10734 in its data is the profile mode (1: the profile is being collected).
 // The data starts 8 bytes into the block, as the original's `add eax, 8` shows.
-struct ThreadState {
-    char header[8];
-    char data[0x13000];
-};
-extern __declspec(thread) ThreadState tls_state;
+extern __declspec(thread) char tls_8[];
 
 int __fastcall FgDoCommonHeadMerge(tagFUNC *f, Tuple *a, Tuple *b);
 
+// The nearest instruction before t, or none.
+static __forceinline Tuple *PrevInstr(Tuple *t)
+{
+    Tuple *p = t->prev;
+    while (p) {
+        if (p->flags & 1)
+            return p;
+        p = p->prev;
+    }
+    return 0;
+}
+
 int __fastcall FgTryCommonHeadMerge(tagFUNC *f, Tuple *label)
 {
-    Tuple *p;
-    BranchRef *r;
-
-    char *state = tls_state.data;
+    char *state = tls_8;
     __assume(state != 0);                 // keeps the original's `add eax, 8`
     if (*(int *)&state[0x10734] == 1)
         return 0;
-    for (p = label->prev; p != 0; p = p->prev) {
-        if (!(p->flags & 1))
-            continue;
-        if (!(IS_GOTO(p) || p->kind == KIND_RETURN))
-            return 0;
-        for (r = REFS(label); r != 0; r = r->next) {
-            BranchRef *r2;
-            if (!IS_GOTO(r->branch))
-                continue;
-            for (r2 = r->next; r2 != 0; r2 = r2->next)
-                if (IS_GOTO(r2->branch) && FgDoCommonHeadMerge(f, r->branch, r2->branch))
-                    return 1;
-        }
+    Tuple *p = PrevInstr(label);
+    if (!p)
         return 0;
+    if (!(IS_GOTO(p) || p->kind == KIND_RETURN))
+        return 0;
+    for (BranchRef *r = REFS(label); r != 0; r = r->next) {
+        Tuple *a = r->branch;
+        if (!IS_GOTO(a) || (a->flags & 8))
+            continue;
+        for (BranchRef *r2 = r->next; r2 != 0; r2 = r2->next) {
+            Tuple *b = r2->branch;
+            if (!IS_GOTO(b) || (b->flags & 8))
+                continue;
+            if (FgDoCommonHeadMerge(f, a, b))
+                return 1;
+        }
     }
     return 0;
 }

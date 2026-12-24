@@ -1,7 +1,4 @@
-﻿// EhFreeOPPUSHSTATE (ehexcept.obj), LgFixupTails (lg.obj) and PtInlCodeMotion (ptinl.obj).
-// LTCG: the original leaves out arguments nobody reads at two call sites (the recursive
-// LgFixupTails call and PtInlCodeMotionEnd).
-// build: ltcg
+// EhFreeOPPUSHSTATE (ehexcept.obj).
 #include "tuple.h"
 
 struct _eh_info;
@@ -72,31 +69,42 @@ extern __declspec(thread) _eh_info *tls_db3c;
 extern __declspec(thread) int tls_dd1c;
 extern __declspec(thread) int tls_dd20;
 
-// @ 0x1007c690 open 87% regalloc: the original homes t in its stack slot and reuses ecx for info and the handler; ours keeps t in edi across the first loop and info in edx
+// @ 0x1007c690 forced 0,2,1,3,4,5,6,22,23,9,10,11,12,18,19,13,14,15,16,17,20,7,21,24,8; counts entry=1000 fill; speed off; prio _what$1 first; reg _what$1 ebx
+static __forceinline _eh_info *InfoOf(Tuple *t)
+{
+    return ((OPPUSHSTATE *)t->field_3c)->info;
+}
+
+// Read again at each use.
+static __forceinline SharedHandler *HandlerOf(_eh_info *info)
+{
+    return *(SharedHandler *const volatile *)&info->handler;
+}
+
 void __fastcall EhFreeOPPUSHSTATE(Tuple *t)
 {
     int keep = 1;
     if (tls_12428)
         return;
-    OPPUSHSTATE *data = (OPPUSHSTATE *)t->field_3c;
-    _eh_info *info = data->info;
+    _eh_info *info = InfoOf(t);
     if (!info)
         return;
-    if (!data->info->handler)
+    if (!HandlerOf(info))
         return;
-    data->info->handler->refs--;
-    if (data->info->handler->refs == 0) {
+    HandlerOf(info)->refs--;
+    if (HandlerOf(info)->refs == 0) {
         for (_eh_node **link = &tls_dccc->field_30; *link; link = &(*link)->field_4) {
-            if ((*link)->field_0->kind == 7 &&
-                (*link)->field_0->field_48 == data->info->handler) {
-                *link = (*link)->field_4;
+            _eh_node *node = *link;
+            _eh_node_info *what = node->field_0;
+            if (what->kind == 7 && what->field_48 == InfoOf(t)->handler) {
+                *link = node->field_4;
                 break;
             }
         }
-        Tuple::FreeList(data->info->handler->field_8->field_0->tuples);
+        Tuple::FreeList(InfoOf(t)->handler->field_8->field_0->tuples);
     }
     for (_eh_info *p = tls_db3c; p; p = p->next) {
-        if (p->kind == 7 || p->kind == 6 || p != ((OPPUSHSTATE *)t->field_3c)->info)
+        if (p->kind == 7 || p->kind == 6 || p != InfoOf(t))
             keep &= p->keepLabel;
         else
             p->keepLabel = 1;
@@ -109,50 +117,3 @@ void __fastcall EhFreeOPPUSHSTATE(Tuple *t)
         }
     }
 }
-
-struct tagARC;
-struct tagFUNC;
-struct tagGRAPHEDGE;
-struct tagGRAPHNODE;
-struct tagLOOP;
-
-struct tagBLOCK {
-    tagBLOCK *next;                     // 00
-    tagBLOCK *prev;                     // 04
-    tagARC *preds;                      // 08
-    tagARC *succs;                      // 0c
-    char field_10[8];
-    unsigned field_18;                  // 18: flags
-    Tuple *first;                       // 1c
-    Tuple *last;                        // 20
-    char field_24[0xac - 0x24];
-    tagLOOP *loop;                      // ac
-    char field_b0[8];
-    int number;                         // b8
-};
-
-struct tagLOOP {
-    tagLOOP *next;                      // 00
-    tagLOOP *nested;                    // 04
-    tagLOOP *parent;                    // 08
-    char field_c[0x14 - 0xc];
-    tagBLOCK *head;                     // 14
-    tagBLOCK *tail;                     // 18
-};
-
-struct tagARC {
-    tagARC *nextSucc;                   // 00
-    tagARC *nextPred;                   // 04
-    tagBLOCK *src;                      // 08
-    tagBLOCK *dst;                      // 0c
-};
-
-extern __declspec(thread) int tls_ed04;
-
-tagGRAPHEDGE *__fastcall GrFindEdge(tagGRAPHNODE *, tagGRAPHNODE *);
-tagBLOCK *__fastcall FgBreakFallThrough(tagBLOCK *, tagBLOCK *, Tuple *, tagFUNC *);
-tagBLOCK *__fastcall FgSplitBlock(tagFUNC *, tagBLOCK *, Tuple *);
-tagARC *__fastcall FgAddArc(tagFUNC *, tagBLOCK *, tagBLOCK *);
-Tuple *__fastcall FgMakeGoto(Tuple *, Tuple *);
-int __fastcall LgTransferDest(tagARC *, Tuple *, Tuple *, tagFUNC *);
-tagSYMBOL *__fastcall newlabel();
