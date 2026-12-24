@@ -53,12 +53,3 @@ void __fastcall sub_1023ecf0(DebugInfoClasses::Gen *self, unsigned dummy, unsign
     self->buffer->base.Append((const unsigned char *)name, len);
     self->hlsl->UpdateOffset();
 }
-// Remaining dpcdbg.obj functions.  Each depends on the compiler's own STL
-// instantiations (map/set/vector with UTCPoolAllocator), the DIA/PDB reader,
-// thread-local symbol tables or internal helpers with no public symbol, so an
-// exact register-for-register match cannot be obtained from plain source in
-// the time available.  They are left open with a cause note.
-
-// @ 0x1023f090 open other: 1512-byte symbol emitter with many helper calls
-void sub_1023f090() {}
-
