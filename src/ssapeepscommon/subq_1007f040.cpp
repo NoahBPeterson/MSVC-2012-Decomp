@@ -2,6 +2,38 @@
 // that becomes a lea. An add of 1 or -1 becomes an inc or a dec first.
 #include "immediates_b263.h"
 
+// Two returns keep the mask as a value.
+static __forceinline int MaskOf(unsigned n, int set)
+{
+    int mask = (1 << n) & set;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// The original tests the halves one after the other.
+static __forceinline bool IsZero(Tuple *number)
+{
+    _ReadWriteBarrier();
+    if (number->low)
+        return false;
+    if (number->high)
+        return false;
+    return true;
+}
+
+// Halves again.
+static __forceinline bool IsMinusOne(__int64 v)
+{
+    union { __int64 whole; struct { unsigned low; long high; }; } value;
+    value.whole = v;
+    if (value.low != 0xffffffff)
+        return false;
+    if (value.high != -1)
+        return false;
+    return true;
+}
+
 // Gives a register operand its old width again.
 static __forceinline void NarrowReg(Tuple *leaf, TupleType type)
 {
@@ -20,7 +52,7 @@ static __forceinline bool IsStackPointer(Tuple *leaf)
     return IsReg(leaf) && leaf->reg->number == 5;
 }
 
-// @ 0x1007f040 open 89% regalloc: whole body; the first tests keep the value and the sizes in other registers and slots
+// @ 0x1007f040 open 90% regalloc: whole body; what differs is which constants (0xfff, 1, 2, 4, 8) stay in registers or slots, the slot of delta, and the block order
 int PpSsaAddImmed(Tuple *t, Tuple **out)
 {
     Tuple *flags = FlagsOf(t);
@@ -39,7 +71,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                 if (value == 1) {
                     t->opcode = MapOpcode(0xf7);
                     PpSsaTupRemoveSrc(t, t->src->next);
-                } else if (value == -1 || t->type.Size() == 1 && value == 0xff ||
+                } else if (IsMinusOne(value) || t->type.Size() == 1 && value == 0xff ||
                            t->type.Size() == 2 && value == 0xffff || t->type.Size() == 4 && value == 0xffffffff) {
                     t->opcode = MapOpcode(0x75);
                     PpSsaTupRemoveSrc(t, t->src->next);
@@ -58,7 +90,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                 if (value == 1) {
                     t->opcode = MapOpcode(0x75);
                     PpSsaTupRemoveSrc(t, t->src->next);
-                } else if (value == -1 || t->type.Size() == 1 && value == 0xff ||
+                } else if (IsMinusOne(value) || t->type.Size() == 1 && value == 0xff ||
                            t->type.Size() == 2 && value == 0xffff || t->type.Size() == 4 && value == 0xffffffff) {
                     t->opcode = MapOpcode(0xf7);
                     PpSsaTupRemoveSrc(t, t->src->next);
@@ -101,22 +133,28 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
 
     // Whether every use can take the constant.
     unsigned copies = 0;
+    unsigned short size = t->type.Size();
     for (unsigned i = 0; i < tls_0.uses[id].count; ++i) {
         Tuple *leaf = *LinkOf(id, i);
         Tuple *use = InstrOf(id, i);
-        if (leaf->type.Size() > t->type.Size())
+        if (leaf->type.Size() > size)
             return 0;
-        if (!(1 << leaf->type.Base() & 0x1e))
+        if (!MaskOf(leaf->type.Base(), 0x1e))
             return 0;
         __int64 total;
         if (leaf->isMemRefReg) {
             Tuple *found;
             Tuple *ref = Tuple::FindMemRef(use, leaf, &found);
-            if (leaf == ref->src)
-                total = ref->offset + delta;
-            else
-                total = (delta << ref->scale) + ref->offset;
-            if (tls_0.field_115ac && use->opcode == 0x114 && ref->opcode == 0x4ff && total != 0 && !ref->offset &&
+            long refOffset;
+            if (leaf == ref->src) {
+                refOffset = ref->offset;
+                total = refOffset + delta;
+            }
+            else {
+                refOffset = ref->offset;
+                total = (delta << ref->scale) + refOffset;
+            }
+            if (tls_0.field_115ac && use->opcode == 0x114 && ref->opcode == 0x4ff && total != 0 && !refOffset &&
                 !ref->symbol)
                 return 0;
         } else {
@@ -124,7 +162,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
             switch (useOp) {
             case 3:
             case 0x29e:
-                if (!(1 << KindOf(use->src->next) & 0x180))
+                if (!MaskOf(KindOf(use->src->next), 0x180))
                     return 0;
             case 0x75:
             case 0xf7:
@@ -137,18 +175,20 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                 if (UseCount(FlagsOf(use)))
                     return 0;
                 break;
-            case 0x13b:
-                if (t->type.Size() < use->type.Size())
+            case 0x13b: {
+                unsigned short useSize = use->type.Size();
+                if (size < useSize)
                     return 0;
                 if (KindOf(use->dst) != 1 || !use->dst->reg || use->dst->reg->kind != 1)
                     return 0;
-                if (use->type.Size() != 8 && use->type.Size() != 4)
+                if (useSize != 8 && useSize != 4)
                     return 0;
                 if (use->dst->next)
                     return 0;
                 if (++copies > 2)
                     return 0;
                 break;
+            }
             default:
                 return 0;
             }
@@ -192,7 +232,8 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                 } else if (HasDef(leaf) && leaf->def == dst) {
                     TupleType type = leaf->type;
                     if (!leaf->isMemRefReg) {
-                        if (use->opcode == 0x13b) {
+                        switch (use->opcode) {
+                        case 0x13b: {
                             use->opcode = MapOpcode(0x114);
                             Tuple *ea = Tuple::MakeEa(0x4fe, use->type, 0, (long)delta, t->src, 0);
                             Tuple *base = ea->src;
@@ -206,9 +247,13 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                             leaf = next;
                             continue;
                         }
-                        switch (use->opcode) {
                         case 3:
-                            use->src->next->value += delta;
+                            {
+                                Tuple *number = use->src->next;
+                                __int64 value = number->value + delta;
+                                _ReadWriteBarrier();
+                                number->value = value;
+                            }
                             break;
                         case 0x75:
                             use->opcode = MapOpcode(0x29e);
@@ -219,11 +264,16 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                             Tuple::InsertAfterLeaf(use, use->src, Tuple::MakeIntConst(type, delta + 1));
                             break;
                         default:
-                            use->src->next->value -= delta;
+                            {
+                                Tuple *number = use->src->next;
+                                __int64 value = number->value - delta;
+                                _ReadWriteBarrier();
+                                number->value = value;
+                            }
                             break;
                         }
                         FlagsOf(use)->reg = &tls_0.regs[REG_FLAGS];
-                        if (use->src->next->value == 0) {
+                        if (IsZero(use->src->next)) {
                             use->opcode = MapOpcode(0x13b);
                             if (next == use->src->next)
                                 next = next->next;
