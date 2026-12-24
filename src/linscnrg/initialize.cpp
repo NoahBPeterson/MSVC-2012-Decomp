@@ -1,4 +1,4 @@
-// build: /O2
+// build: ltcg
 // Set up linear scan's instruction arrays and one interval for each distinct virtual register.
 #include "tuple.h"
 #include "accessors.h"
@@ -35,7 +35,7 @@ struct tagFUNC {
 struct Point {
     unsigned position;
     unsigned char kind;
-    Point() : position(0), kind(0) {}
+    __forceinline Point() : position(0), kind(0) {}
 };
 struct tagLSRAINTERVAL {
     tagSYM *sym;
@@ -64,11 +64,10 @@ struct tagSBVNEXTPOS {
 #pragma pack(pop)
 
 extern const BitWord BIT_clear_masks[];
-extern unsigned RegAttrib[];
-struct ThreadState {
-    char pad_0[8];
+extern const unsigned long RegAttrib[];
+struct LsraState {
     VectorPools pools;
-    char pad_684[0xed34 - 8 - sizeof(VectorPools)];
+    char pad_67c[0xed2c - sizeof(VectorPools)];
     int physicalDefs;
     int instructionCount;
     Tuple **instructions;
@@ -79,16 +78,76 @@ struct ThreadState {
     char pad_ed50[0x1196c - 0xed50];
     int field_1196c;
 };
-extern __declspec(thread) ThreadState tls_0;
+struct ThreadState {
+    char pad_0[8];
+    LsraState state;
+};
+__declspec(thread) ThreadState tls_0;           // defined here: the whole-program link knows its place
 
-void FgBuildFlowGraphMinimal(tagFUNC *, bool);
+static __forceinline LsraState *State()
+{
+    LsraState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
+
+// Stand-ins for two callees whose bodies the whole-program link has to see, each with a second caller: the first ignores
+// its bool, so that no caller passes it, and the second leaves edx alone.
+__declspec(noinline) void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
+{
+    func->graph = 0;
+}
+void __fastcall BuildOther(tagFUNC *func, bool full)
+{
+    FgBuildFlowGraphMinimal(func, full);
+}
 int FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
 void NColCanon(tagFUNC *);
 void NColMdPerFuncInit(tagFUNC *);
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFreeList(tagBV *);
 tagSBV *SbvAlloc(tagBV *);
-unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
+__declspec(noinline) unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
+{
+    if (bv) {
+        pos->node = bv->head;
+        if (pos->node)
+            pos->remaining = pos->node->bits;
+        else
+            pos->remaining = 0;
+    } else if (!pos->remaining) {
+        if (!pos->node)
+            return ~0UL;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return ~0UL;
+        pos->remaining = pos->node->bits;
+    }
+    unsigned long low = (unsigned long)pos->remaining, high = (unsigned long)(pos->remaining >> 32);
+    unsigned long bit, word;
+    if (low) {
+        bit = 0;
+        word = low;
+    } else {
+        bit = 32;
+        word = high;
+    }
+    unsigned long offset;
+    if (_BitScanForward(&offset, word)) {
+        offset += bit;
+        bit = pos->node->firstBit;
+        bit += offset;
+        pos->remaining &= BIT_clear_masks[bit & 63];
+        return bit;
+    }
+    return ~0UL;
+}
+unsigned long __fastcall NextOther(tagBV *bv)
+{
+    tagSBVNEXTPOS pos;
+    unsigned long bit = SbvNextEx(bv, &pos);
+    return bit + SbvNextEx(0, &pos);
+}
 
 // The sparse-vector search and insertion from bitvect/insert.cpp.
 static __forceinline tagSBV *getOrAdd(tagBV *bv, unsigned long bit)
@@ -112,21 +171,21 @@ static __forceinline tagSBV *getOrAdd(tagBV *bv, unsigned long bit)
     return node;
 }
 
-static __forceinline bool testAndSet(tagBV *bv, unsigned long bit)
+static __forceinline unsigned char testAndSet(tagBV *bv, unsigned long bit)
 {
     tagSBV *node = getOrAdd(bv, bit);
     BitWord old = node->bits;
     BitWord mask = BIT_masks[bit & 63];
-    node->bits = old | mask;
+    node->bits |= mask;
     if (old & mask)
-        return true;
-    return false;
+        return 1;
+    return 0;
 }
 
 // SbvNextEx initializes the cursor. Subsequent steps consume its remaining bits inline.
 static __forceinline unsigned long nextBit(tagSBVNEXTPOS *pos)
 {
-    while (!pos->remaining) {
+    if (!pos->remaining) {
         if (!pos->node)
             return ~0UL;
         pos->node = pos->node->next;
@@ -134,25 +193,24 @@ static __forceinline unsigned long nextBit(tagSBVNEXTPOS *pos)
             return ~0UL;
         pos->remaining = pos->node->bits;
     }
-    unsigned long word = (unsigned long)pos->remaining;
-    unsigned long half = 0;
-    if (!word) {
-        word = (unsigned long)(pos->remaining >> 32);
-        half = 32;
+    unsigned long low = (unsigned long)pos->remaining, high = (unsigned long)(pos->remaining >> 32);
+    unsigned long bit, word;
+    if (low) {
+        bit = 0;
+        word = low;
+    } else {
+        bit = 32;
+        word = high;
     }
-    unsigned long bit;
-    if (!_BitScanForward(&bit, word))
-        return ~0UL;
-    bit = pos->node->firstBit + (bit + half);
-    pos->remaining &= BIT_clear_masks[bit & 63];
-    return bit;
-}
-
-static __forceinline VectorPools *getState()
-{
-    VectorPools *state = &tls_0.pools;
-    __assume(state != 0);
-    return state;
+    unsigned long offset;
+    if (_BitScanForward(&offset, word)) {
+        offset += bit;
+        bit = pos->node->firstBit;
+        bit += offset;
+        pos->remaining &= BIT_clear_masks[bit & 63];
+        return bit;
+    }
+    return ~0UL;
 }
 
 CHECKED_READ(kind)
@@ -164,56 +222,56 @@ static __forceinline bool hasMachineRegister(Tuple *dst)
     return Read_kind(dst) == KIND_REG && Read_reg(dst) && Read_reg(dst)->kind == 1;
 }
 
-// @ 0x100911b0 open 94% layout: with the unused bool of FgBuildFlowGraphMinimal dead, shrinkwrap off and about fifteen registers forced, what is left is the loop over the words of a sparse set, which c2 rotates here and not in the original (counts that make it cold stop that, but then the registers change), and the order of old and mask in the 64-bit or
+// @ 0x100911b0 forced 0,1,2,3,4,5,6,7,8,20,21,22,36,37,38,39,47,40,41,42,10,11,12,13,14,15,16,17,18,19,43,44,23,24,25,26,27,28,29,30,31,9,32,33,34,35,45,46; lines docs/forced/100911b0.txt
 void LsraInitialize(tagFUNC *func)
 {
-    // The target omits the unused bool. Use the same source argument as fg/natloop.cpp.
+    // The callee ignores the bool: nothing sets edx for it.
     FgBuildFlowGraphMinimal(func, true);
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
-    tls_0.field_1196c = 0;
+    tls_0.state.field_1196c = 0;
     NColCanon(func);
     NColMdPerFuncInit(func);
     // Count instructions, distinct virtual registers and individual hard-register definitions.
-    tls_0.instructionCount = 0;
-    tls_0.symbolCount = 0;
-    tls_0.physicalDefs = 0;
-    tls_0.field_ed4c = 0;
-    tls_0.symbols = 0;
+    tls_0.state.instructionCount = 0;
+    tls_0.state.symbolCount = 0;
+    tls_0.state.physicalDefs = 0;
+    tls_0.state.field_ed4c = 0;
+    tls_0.state.symbols = 0;
 
     tagBV *seen = BvAllocPbv((tagMEMPOOL)8);
     seen->pool = 8;
     for (Tuple *t = func->graph->head->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
-        ++tls_0.instructionCount;
+        ++tls_0.state.instructionCount;
         for (Tuple *dst = t->dst; dst; dst = dst->next) {
             if (Read_kind(dst) == KIND_REG && (!Read_reg(dst) || hasMachineRegister(dst))) {
                 tagSYM *sym = dst->sym;
                 if (sym->kind == 1) {
                     if (!(RegAttrib[sym->number] & 2))
-                        ++tls_0.physicalDefs;
+                        ++tls_0.state.physicalDefs;
                 } else if (!dst->reg || !(RegAttrib[dst->reg->number] & 2)) {
                     tagSYM *base = sym->base;
                     if (!testAndSet(seen, base->number)) {
-                        ++tls_0.symbolCount;
-                        base->next = tls_0.symbols;
-                        tls_0.symbols = base;
+                        ++tls_0.state.symbolCount;
+                        base->next = tls_0.state.symbols;
+                        tls_0.state.symbols = base;
                     }
                 }
             } else if (dst->kind == 0xa) {
                 tagSBVNEXTPOS pos;
                 for (unsigned long bit = SbvNextEx((tagBV *)dst->sym, &pos);
                      bit != ~0UL; bit = nextBit(&pos))
-                    ++tls_0.physicalDefs;
+                    ++tls_0.state.physicalDefs;
             }
         }
     }
     SbvFreeList(seen);
     int pool = seen->pool;
-    seen->nextFree = getState()->vectors[pool];
-    getState()->vectors[pool] = seen;
+    seen->nextFree = State()->pools.vectors[pool];
+    State()->pools.vectors[pool] = seen;
 
-    for (tagSYM *sym = tls_0.symbols; sym; sym = sym->next) {
+    for (tagSYM *sym = tls_0.state.symbols; sym; sym = sym->next) {
         sym->index = 0;
         tagLSRAINTERVAL *iv = (tagLSRAINTERVAL *)getmem(8, sizeof(tagLSRAINTERVAL));
         iv->sym = sym;
@@ -221,9 +279,9 @@ void LsraInitialize(tagFUNC *func)
         iv->end = Point();
         sym->interval = iv;
     }
-    if (tls_0.instructionCount > 0) {
-        tls_0.instructions = (Tuple **)getmem(8, tls_0.instructionCount * sizeof(Tuple *));
+    if (tls_0.state.instructionCount > 0) {
+        tls_0.state.instructions = (Tuple **)getmem(8, tls_0.state.instructionCount * sizeof(Tuple *));
         // The global interval pass indexes the block number by instruction position.
-        tls_0.blockByPosition = (unsigned *)getmem(8, tls_0.instructionCount * sizeof(unsigned));
+        tls_0.state.blockByPosition = (unsigned *)getmem(8, tls_0.state.instructionCount * sizeof(unsigned));
     }
 }

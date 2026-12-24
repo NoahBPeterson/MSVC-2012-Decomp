@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x101057b0 open 89% inline: profile-driven LTCG inlining mix and block order differ
+// @ 0x101057b0 open 89% inline: the original inlines BvAllocPbv twice, SbvFreeList, SbvOr, sbvEqual, SbvCopy and SbvUnionMinus once each and calls the other sites; with those choices and guessed counts forced, block order and some blocks still differ
 // Backward "may be used before set" propagation for the uninitialised-variable
 // warning pass: one sparse bit vector per block, iterated to a fixed point.
 

@@ -6,7 +6,9 @@ CHECKED_READ(line)
 extern __declspec(thread) int tls_dcb0;         // the current line
 extern __declspec(thread) int tls_dcbc;         // the same, counted from the function's first
 
-// @ 0x100805c0 open 96% other: with reg next edi, reg func ebx and speed off only the compares of the switch differ: one more (0x163) here, and 0x13b tested before 0x32 and 0x114 in the original; case orders, split cases and counts of the values tried
+// The switch's value counts (v@1) are chosen after the order of its compares in the original: value 2 * n is the n-th case
+// value in order, 2 * n + 1 the gap after it.
+// @ 0x100805c0 forced 0,1,2,3,4,5,10,11,12,13,14,15,16,17,24,27,6,7,8,9,28,29,30,38,18,34,35,31,32,33,36,37,25,26,19,20,21,22,23,40,41,39; counts entry=1000 v@1=1:30,2:20,9:20,10:20,11:10,12:10,13:10,14:300,18:20,19:10,22:20,23:100,28:1,29:1,30:20,37:10,38:10 fill; speed off; reg next edi; reg func ebx; reg line ecx
 void Peeps(tagFUNC *func)
 {
     PpGatherInfo(func);
@@ -14,11 +16,12 @@ void Peeps(tagFUNC *func)
     Tuple *last = func->blocks->last->last;
     Tuple *next;
     for (Tuple *t = func->blocks->first->first->next; t != last; t = next) {
-        tls_dcbc = Read_line(t);
         next = t->next;
+        tls_dcbc = Read_line(t);
+        unsigned short line = Read_line(t);
         Tuple *after = next;
-        if (Read_line(t))
-            tls_dcb0 = Read_line(t) + func->firstLine;
+        if (line)
+            tls_dcb0 = line + func->firstLine;
         if (!(t->flags & 1))
             continue;
         switch (t->opcode) {
@@ -60,17 +63,10 @@ void Peeps(tagFUNC *func)
         case 0x2d7:
             PpCommutativePeep(t);
             break;
-        case 0x15b:
-        case 0x15c:
-        case 0x15d:
-        case 0x15e:
-        case 0x15f:
         case 0x160:
         case 0x161:
         case 0x162:
-        case 0x163:
-            if (t->opcode > 0x15f && t->opcode <= 0x162)
-                next = PpZeroExtendPeep(t);
+            next = PpZeroExtendPeep(t);
             break;
         }
     }

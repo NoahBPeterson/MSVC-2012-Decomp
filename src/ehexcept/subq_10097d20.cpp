@@ -194,7 +194,7 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
     return 0;
 }
 
-// @ 0x10097d20 open 88% regalloc: with frame align pad and conv of Remove dead=1 and NumOPPUSHSTATE dead=2 the statements agree; the original keeps `throwing` in edx (stored and loaded around calls) and `end` in ecx, c2 leaves `throwing` in memory here also with reg, prio, unspill or counts forced; then block order
+// @ 0x10097d20 open 88% regalloc: with frame align pad, conv of Remove dead=1 and NumOPPUSHSTATE dead=2, recalc k2048 on, reg end ecx and reg result ecx, and the last clearing of 0x400 done through a volatile access (a point lower in the plain build), 36 instructions differ, all of two causes: the original keeps `throwing` in edx, stored after each change and loaded after each call, where c2 here works on its stack slot (also with 3800 guessed profiles, prio, unspill), and it widens `result` twice for the two masks; then block order
 int EhSyncWalk(tagFUNC *func, int renumber)
 {
     int throwing = 0;

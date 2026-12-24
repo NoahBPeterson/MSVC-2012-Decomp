@@ -1,9 +1,10 @@
-// @ 0x1018d5f0 open 75% regalloc: the original saves edi late (after the test for 0x220, with pop edi before the return value) and keeps the returned object in esi; forced counts, tail merges and layout do not give that
+// @ 0x1018d5f0 forced 0,2,3,4,5,6,14,7,8,9,10,11,13,15,16,1/12; codemotion L22 on
 // TupleType MscGetIntrinReturnType(int) from misc.obj.
 class TupleType {
 public:
     unsigned bits;
-    TupleType() : bits(0) { }
+    TupleType() { }
+    void Clear() { bits = 0; }
     TupleType(const TupleType &t) : bits(t.bits) { }
 };
 struct tagINTR_INFO {
@@ -25,22 +26,31 @@ extern __declspec(thread) char tls_8[];
 extern const unsigned short g_10028858[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
 
+// One result object with one store for both table lookups: the original delays the save of edi past the early results.
 TupleType __fastcall MscGetIntrinReturnType(int intrin)
 {
-    if (intrin != 0x17c)
-        {
-        char *state = tls_8 + 8;
+    TupleType result;
+    if (intrin == 0x17c) {
+        result = g_103e8170;
+    } else {
+        char *state = tls_8;
         __assume(state != 0);
-        if (*(int *)(state + 0x123ec) != 0 || intrin == 0x21b || intrin == 0x220)
-            return TupleType();
-        if ((Intrin_attrs[intrin].flags & 0x20) == 0)
-            return Intrin_attrs[intrin].type;
-        int k = 0;
-        while (Diff_arg_intrinsics[k].number && Diff_arg_intrinsics[k].number != intrin)
-            k++;
-        if (Diff_arg_intrinsics[k].number != intrin)
-            assert(g_10028858, 0x18ef);
-        return Diff_arg_intrinsics[k].ret;
+        if (*(int *)(state + 0x123ec) != 0 || intrin == 0x21b || intrin == 0x220) {
+            result.Clear();
+        } else {
+            unsigned bits;
+            if ((Intrin_attrs[intrin].flags & 0x20) == 0) {
+                bits = Intrin_attrs[intrin].type.bits;
+            } else {
+                int k = 0;
+                while (Diff_arg_intrinsics[k].number && Diff_arg_intrinsics[k].number != intrin)
+                    k++;
+                if (Diff_arg_intrinsics[k].number != intrin)
+                    assert(g_10028858, 0x18ef);
+                bits = Diff_arg_intrinsics[k].ret.bits;
+            }
+            result.bits = bits;
         }
-    return g_103e8170;
+    }
+    return result;
 }

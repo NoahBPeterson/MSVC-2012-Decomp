@@ -34,7 +34,44 @@ extern const unsigned char TupCCInverse[];
 extern __declspec(thread) int tls_1073c;
 void PogoMdMergeBranches(Tuple *, Tuple *, int);
 
-// @ 0x101a37f0 open 91% frame: the original aligns the stack to eight bytes and moves the entire backward test walk to a cold section
+static __forceinline Tuple *Target(Tuple *branch)
+{
+    __assume(branch != 0);
+    Tuple *src = branch->src;
+    __assume(src != 0);
+    tagSYM *sym = src->sym;
+    __assume(sym != 0);
+    return sym->target;
+}
+
+static __forceinline unsigned __int64 Value(Tuple *t)
+{
+    __assume(t != 0);
+    return t->value;
+}
+
+// The caller only passes a tuple that is not null, and the test of t here shows that it does not see that: `<=`
+// instead of `!t` keeps the compiler from dropping it.
+static __forceinline Tuple *AsLabel(Tuple *t)
+{
+    if (t <= (Tuple *)0 || (t->flags & TUPLE_IS_INSTR) || t->kind != KIND_LABEL)
+        return 0;
+    return t;
+}
+// The label that stands at t, with only pragmas and the like before it.
+static __forceinline Tuple *LabelAfter(Tuple *t)
+{
+    while (t) {
+        if ((t->flags & TUPLE_IS_INSTR) || t->kind == KIND_LABEL) {
+            _ReadWriteBarrier(); // AsLabel reads the flags again.
+            return AsLabel(t);
+        }
+        t = t->next;
+    }
+    return 0;
+}
+
+// @ 0x101a37f0 forced 0,1,3,4,5,9,6,10,46,2~,7,8/11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45; frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; prio _next$1 first; prio _previous$1 last; reg _scan$1#2 edx; prio _t$1 last; reg t715 dl; reg _mask$1#1 edi; reg t704#2 cl
 Tuple *__fastcall PpTestFold(Tuple *t, Tuple *next)
 {
     int inverted = 0;
@@ -61,25 +98,20 @@ Tuple *__fastcall PpTestFold(Tuple *t, Tuple *next)
         if (test->opcode != 0x2a4 || (previous->condition & 31) != 2)
             break;
 
-        Tuple *label = branch->next;
-        while (label && !(label->flags & TUPLE_IS_INSTR) && label->kind != KIND_LABEL)
-            label = label->next;
-        _ReadWriteBarrier(); // The target check reads the label flags again.
-        if (!label || (label->flags & TUPLE_IS_INSTR) || label->kind != KIND_LABEL)
-            label = 0;
+        Tuple *label = LabelAfter(branch->next);
         if ((branch->condition & 31) == 2) {
-            if (previous->src->sym->target != branch->src->sym->target)
+            if (Target(previous) != Target(branch))
                 break;
         } else {
             if (TupCCInverse[branch->condition & 31] != 2 || !label ||
-                previous->src->sym->target != label)
+                Target(previous) != label)
                 break;
         }
 
         Tuple *other = test->src->next;
         if (Tuple::CmpLeafs(test->src, t->src) || other->kind != 7)
             continue;
-        other->value |= mask->value;
+        other->value = Value(other) | Value(mask);
 
         // A mismatched operand can have skipped a test. The branch to
         // retarget is the one immediately preceding the test being removed.
@@ -90,13 +122,13 @@ Tuple *__fastcall PpTestFold(Tuple *t, Tuple *next)
         unsigned char old = cur->condition & 31;
         if (old != cc && old != TupCCInverse[branch->condition & 31])
             break;
-        if (cur->src->sym->target == branch->src->sym->target) {
+        if (Target(cur) == Target(branch)) {
             cur->condition = (cur->condition & 0xe0) | cc;
         } else {
-            if (cur->src->sym->target != label)
+            if (Target(cur) != label)
                 break;
             Tuple::InvertCBranch(cur);
-            Tuple::ReplaceBranchTarget(cur, branch->src->sym->target, 0);
+            Tuple::ReplaceBranchTarget(cur, Target(branch), 0);
             inverted = 1;
         }
         if (tls_1073c == 2)

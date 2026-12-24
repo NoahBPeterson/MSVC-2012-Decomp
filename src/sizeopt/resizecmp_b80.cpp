@@ -6,7 +6,7 @@ struct tagBLOCK;
 class TupleType {
 public:
     unsigned bits;                                              // 0x10 in Tuple
-    unsigned size32() const { return (unsigned short)bits & 0xfff; }
+    __forceinline unsigned size32() const { return (unsigned short)bits & 0xfff; }
 };
 
 class Tuple {
@@ -111,7 +111,7 @@ static __forceinline int BothUnsignedFit(Tuple *leaf, int bits)
     Tuple *src = leaf->src;
     return LowBits(src) <= bits && LowBits(src->next) <= bits;
 }
-// @ 0x10142bc0 open 94% regalloc: nearly all instructions agree (fit: 6.4 left, block order aside) with these lines forced: reg t651, t661 and t673 ecx, prio t696 last (the constant 1), reg _n$1 esi, reg _src$1 ebx, reg _src$1#1 eax. Left: the original saves ebx only after the opcode test (shrinkwrap off, ftail off at each site: no change), and the block order with the cold pieces of the 0xc/0xd/0xe tests
+// @ 0x10142bc0 open 94% regalloc: with reg t653, t663, t677, _src$1#2 ecx, reg _src$1 ebx, reg t699 eax, speed off and counts entry=1000 L2#1=1/0 L5#1=1/0 L11#1=1/0 L11#3=1/0 L11#5=1/0 L59#1=1/0 fill, every instruction agrees but one xor eax and jumps, and the cold area is the original's. Left: the original saves ebx only in the block that tests the type, ours at the entry; ours also joins the return of the opcode test with the next one (making the returns different values does not move the save). An inlined inner function, nested ifs and a barrier in the early returns: no change
 int __fastcall SzoResizeCmp(Tuple *instr, Tuple *t)
 {
     if (tls_70.field_123f4)
@@ -167,7 +167,8 @@ int __fastcall SzoResizeCmp(Tuple *instr, Tuple *t)
         }
     }
     if (SizeOf(leaf) == 2 && (leaf->type.bits & 0x1f000) == 0x2000) {
-        int n = (8 - (int)leaf->type.size32()) * 8;
+        int spare = 8 - (int)leaf->type.size32();
+        int n = spare * 8;
         Tuple *src = leaf->src;
         if (SzoBaseLeafHiZeros(src) >= n &&
             (SzoBaseLeafHiZeros(*(Tuple *volatile *)&src->next) >= n || (tls_70.field_dd08 && KindOf(*(Tuple *volatile *)&src->next) == 7))) {

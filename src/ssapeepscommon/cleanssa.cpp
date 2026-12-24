@@ -155,15 +155,23 @@ void __fastcall CleanSsaComputeGlobalInfo(tagFUNC *func)
     } while (changed);
 }
 
-static __forceinline __int64 IntValue(Tuple *t)
+// A definition's operand. Two ways to read the table: the original reads its address
+// again for each operand, but keeps `value1` below for the second comparison, which it
+// does only when the reads in between are not volatile.
+static __forceinline Tuple *VolatileOperand(unsigned def)
 {
-    __int64 value = t->value;
-    __assume(t != 0);
-    return value;
+    return tls_0.operands[def];
+}
+
+static __forceinline Tuple *Operand(unsigned def)
+{
+    Tuple **operands = const_cast<Tuple **&>(tls_0.operands);
+    __assume(operands != 0);
+    return operands[def];
 }
 
 // Whether two definitions are the same value in their low `width` bytes.
-// @ 0x1013f570 open 92% regalloc: with ten register, priority and stack-order lines forced, one `mov edx, 0xfff` is too many (def2 goes to edx, not ecx, in the first `if`) and const1 is not read again in the last condition; then the block order is left
+// @ 0x1013f570 forced 0,1,26,27,2,6,7,8,9,15,16,17,18,19,20,21,22,23,24,25,3,4,5,10,11,12,13,14; reg t435 edi; prio t435 first; reg t314 ecx; reg t315 eax; prio _const1$1 35; reg t316#1 ecx; prio t316 38; corder _set2$1 < _set1$1; prio t317 43
 int __fastcall CleanSsaProveDef1Eq2(unsigned, unsigned width, unsigned def1, unsigned def2)
 {
     unsigned set1 = tls_0.sets[def1];
@@ -172,18 +180,19 @@ int __fastcall CleanSsaProveDef1Eq2(unsigned, unsigned width, unsigned def1, uns
         return 0;
     unsigned base1 = CleanSsaBaseSet(set1);
     if (base1 == CleanSsaBaseSet(set2) &&
-        tls_0.operands[def1]->type.Size() >= width && tls_0.operands[def2]->type.Size() >= width)
+        VolatileOperand(def1)->type.Size() >= width && VolatileOperand(def2)->type.Size() >= width)
         return 1;
     Tuple *const1 = CleanSsaSearchSetForIntConst(set1);
     Tuple *const2 = CleanSsaSearchSetForIntConst(set2);
     if (!const1 || !const2)
         return 0;
-    if (const1->value == IntValue(const2) &&
+    __int64 value1 = const1->value;
+    if (value1 == const2->value &&
         const1->type.Size() >= width && const2->type.Size() >= width &&
-        tls_0.operands[def1]->type.Size() >= width && tls_0.operands[def2]->type.Size() >= width)
+        Operand(def1)->type.Size() >= width && Operand(def2)->type.Size() >= width)
         return 1;
-    if (const1->value == IntValue(const2) && width == 8 &&
-        tls_0.operands[def1]->type.Size() >= 4 && tls_0.operands[def2]->type.Size() >= 4 &&
+    if (value1 == const2->value && width == 8 &&
+        VolatileOperand(def1)->type.Size() >= 4 && Operand(def2)->type.Size() >= 4 &&
         const1->type.Size() >= 4 && const2->type.Size() >= 4 &&
         Tuple::FixIval(const1->value, g_103fa2d4) == const1->value &&
         Tuple::FixIval(const2->value, g_103fa2d4) == const2->value)

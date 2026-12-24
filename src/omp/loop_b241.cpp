@@ -21,11 +21,10 @@ struct ThreadBlock {
 };
 __declspec(thread) ThreadBlock tls_0;
 
-// The leaf of a list after this one.
+// The leaf of a list after this one. The original reads it twice where it could keep it: hence the volatile.
 static __forceinline Tuple *Next(Tuple *leaf)
 {
-    __assume(leaf != 0);
-    return leaf->next;
+    return *(Tuple *volatile *)&leaf->next;
 }
 static __forceinline tagSYM *VariableOf(Tuple *leaf)
 {
@@ -41,13 +40,17 @@ __declspec(noinline) Tuple *OmpFindNextInstr(Tuple *t)
     return t;
 }
 
-// @ 0x101d81b0 open 90% regalloc: aligned frame and dead arguments 7, 8 of OmpDynamicSchedule forced; with k1 spilled, t and marker in ebx, 0 in edi, def in edx, body first, increment in esi 37 of 343 still differ (24 of 342 when leaf->next is read through a volatile pointer for the variables, as the original reads it twice, but the plain build is then 88%): body spilled as well, pragma in edi, first in esi, and a test eax, eax after the and of hasChunk that no spelling gave
+// @ 0x101d81b0 forced frame align on; spill k1; conv ?OmpDynamicSchedule@@YIXHEPAUtagBLKNEST@@PAVTuple@@111110PAUtagSYM@@2222_JHH@Z dead=7,8; reg marker ebx; reg def edx; reg k0 edi; reg increment esi; reg body esi; reg pragma$1 edi; reg pragma$2 eax; reg first esi; reg inner edi; reg opcode ebx; reg step eax; reg test eax; reg end eax; reg t#1 ebx; reg start$2 eax; reg t#2 ecx; prio body last; prio start$2 last; prio end last; prio t last; reg hasChunk eax
 Tuple *OmpDoLoop(Tuple *t)
 {
     Tuple *leaf = t->src;
-    tagSYM *chunk = 0;
     unsigned flags = leaf->sym->def->src->field_28;
-    int hasChunk = (flags >> 14) & 1;
+    int hasChunk;
+    if (flags & 0x4000)
+        hasChunk = 1;
+    else
+        hasChunk = 0;
+    tagSYM *chunk = 0;
     __int64 chunkSize = 0;
     if (hasChunk) {
         Tuple *def = leaf->next->sym->def->src;
@@ -80,13 +83,13 @@ Tuple *OmpDoLoop(Tuple *t)
         inclusive = 0;
         break;
     }
-    leaf = leaf->next;
-    tagSYM *index = VariableOf(leaf->next);
-    leaf = leaf->next;
-    tagSYM *increment = VariableOf(leaf->next);
-    leaf = leaf->next;
-    tagSYM *limit = VariableOf(leaf->next);
-    tagSYM *initial = VariableOf(leaf->next->next);
+    leaf = Next(leaf);
+    tagSYM *index = VariableOf(Next(leaf));
+    leaf = Next(leaf);
+    tagSYM *increment = VariableOf(Next(leaf));
+    leaf = Next(leaf);
+    tagSYM *limit = VariableOf(Next(leaf));
+    tagSYM *initial = VariableOf(Next(leaf)->next);
     int size = (unsigned short)increment->typeBits & 0xfff;
     int convert = ((unsigned short)index->typeBits & 0xfff) != size;
 

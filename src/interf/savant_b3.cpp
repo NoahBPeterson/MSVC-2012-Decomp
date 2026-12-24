@@ -246,6 +246,20 @@ static __forceinline unsigned GetPasIndex(tagSYMBOL *sym)
     return node ? node->pas : 0;
 }
 
+// The original tests these fields in memory and reads them again for the call; the assumption
+// keeps the two reads apart.
+static __forceinline tagBV *BitsOf(tagSYM *sym)
+{
+    __assume(sym != 0);
+    return sym->bits;
+}
+
+static __forceinline SymSet *MembersOf(tagSYM *sym)
+{
+    __assume(sym != 0);
+    return sym->members;
+}
+
 static __forceinline tagPAS *NewPas(tagSYM *sym)
 {
     if (sym->kind == 0xa || sym->kind == 0xb)
@@ -289,11 +303,12 @@ static __forceinline void MarkAddrTaken(tagSYM *sym)
         sym->flags |= 2;
 }
 
-// @ 0x1006fe90 open 91% regalloc: apart from registers, spills and jumps only the zero tests differ (cmp with 0 in the original, with a zeroed register here) and one repeated SbvNextEx call
+// @ 0x1006fe90 open 92% regalloc: whole body; firstBits is the zero of the first stores, as in the original. Left: the original keeps bits in ebx from the second half on and the new sets in a slot (a copy of bits, or a volatile set, does not give that), compares fields with an immediate 0, passes ItfGetPas and one AddPasToPas an unread argument (push ecx), and the block order follows the profile
 void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned first, unsigned bits)
 {
     ThreadState &T = tls_0;
     tagSBVNEXTPOS pos;
+    tagBV *firstBits = 0, *v;
     T.pasAt = (tagPAS **)getmem(0, T.pasCount * sizeof(tagPAS *));
     T.sets = (tagBV **)getmem(0, T.pasCount * sizeof(tagBV *));
     T.sets[6] = FbvCreate(Pool1, bits);
@@ -305,7 +320,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
     if (T.field_ec6c)
         T.sets[T.field_ec6c] = FbvCreate(Pool1, bits);
 
-    tagBV *v = FbvCreate(Pool1, bits);
+    v = FbvCreate(Pool1, bits);
     for (SymSet *p = T.first->members; p; p = p->next)
         FbvSetBit(v, p->sym->bit);
     FbvSetBit(v, 0);
@@ -319,7 +334,6 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
         T.second->bits = v;
     }
 
-    tagBV *firstBits = 0;
     if (T.first->members) {
         firstBits = FbvCreate(Pool1, bits);
         for (SymSet *p = T.first->members; p; p = p->next)
@@ -359,7 +373,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
             }
             T.pasAt[index] = AddToPas(T.pasAt[index], T.first, 0);
             FbvOr(T.sets[index], T.first->bits);
-            if (T.second->members && T.field_ec74) {
+            if (MembersOf(T.second) && T.field_ec74) {
                 T.pasAt[index] = AddToPas(T.pasAt[index], T.second, 0);
                 FbvOr(T.sets[index], T.second->bits);
             }
@@ -426,10 +440,10 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                 }
                 node->pas = AddToPas(node->pas, T.first, 0);
                 node->pas = AddToPas(node->pas, T.second, 0);
-                if (T.second->bits)
-                    FbvOr(nv, T.second->bits);
-                if (T.first->bits)
-                    FbvOr(nv, T.first->bits);
+                if (BitsOf(T.second))
+                    FbvOr(nv, BitsOf(T.second));
+                if (BitsOf(T.first))
+                    FbvOr(nv, BitsOf(T.first));
                 else
                     FbvOr(nv, T.sets[7]);
                 if (node->bv) {

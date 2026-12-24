@@ -154,7 +154,7 @@ static __forceinline bool IsGroupShared(tagSYM *sym)
     return sym == sym->base && (sym->flags & SYM_GROUP_SHARED);
 }
 
-// @ 0x1023f090 open 96% regalloc: with counts entry=0 fill, speed off, padding, both dead arguments and about 25 registers forced, 427 instructions against 429: left are info and valueRanges, which c2 joins into one add to memory, and the slots that follow
+// @ 0x1023f090 forced conv ?GenerateLocalSym@CDPCDbgInfoGenerator@DebugInfoClasses@@IAEXGKUCV_LVARFLAGS@@PBD@Z dead=1; conv ?append@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBD@Z dead=1; frame align pad; reg t762 esi; reg t746 esi; reg _range$1#1 eax; reg t766 edx; prio t763 last; reg _range$2 eax; reg t747 edx; reg t764 eax; reg _range$1#2 eax; reg t763 edx; reg _value$1#1 ecx; reg t765 esi
 void CDPCDbgInfoGenerator::GenerateSymbolRecord(tagSYMBOL *symbol, tagSYM *sym, tagLOCBLK *block, bool inlined,
                                                 bool groupShared)
 {
@@ -165,6 +165,7 @@ void CDPCDbgInfoGenerator::GenerateSymbolRecord(tagSYMBOL *symbol, tagSYM *sym, 
 
     unsigned long type = GetCrossScopeTI(symbol, block);
     CV_LVARFLAGS flags = { symbol->GetKind() == SYM_KIND_1 && symbol->GetStorage() == SYM_STORAGE_3 };
+    unsigned i = 0;         // set to 0 this early in the original
 
     char buffer[256];
     const char *name;
@@ -225,7 +226,7 @@ void CDPCDbgInfoGenerator::GenerateSymbolRecord(tagSYMBOL *symbol, tagSYM *sym, 
         if (!flags.fIsOptimizedOut && shared)
             AddSymTagMapping(sym->tag, dpcSymbols->currentTag);
         GenerateLocalSym(S_LOCAL, type, flags, name);
-        for (unsigned i = 0; i < ranges->size(); ++i)
+        for (; i < ranges->size(); ++i)
             GenerateDefrangeSym(S_DEFRANGE_HLSL, (*ranges)[i]);
     } else {
         // A pointer: the shader has a second variable for its tag.
@@ -251,9 +252,9 @@ void CDPCDbgInfoGenerator::GenerateSymbolRecord(tagSYMBOL *symbol, tagSYM *sym, 
             index = block->site->index;
             range = inlineRanges[index - 1];
             tagRanges = FilterDefRangesByBytecodeAddrRange(*tagRanges, range->first, range->last);
-            if (valueRanges->size() == 0 && tagRanges->size() == 0)
-                flags.fIsOptimizedOut = 1;
         }
+        if (valueRanges->size() == 0 && tagRanges->size() == 0)
+            flags.fIsOptimizedOut = 1;
         if (groupShared && flags.fIsOptimizedOut)
             return;
         if (!flags.fIsOptimizedOut && shared)

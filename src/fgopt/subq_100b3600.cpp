@@ -41,7 +41,7 @@ public:
     int field_14;
     Tuple *prev;                    // 0x18
     tagBLOCK *block;                // 0x1c
-    int line;
+    unsigned short line, field_22;
     tagSYMBOL *sym;                 // 0x24
     union {
         PragmaData *pragma;         // 0x28
@@ -204,9 +204,9 @@ static __forceinline Tuple *TargetLabel(Tuple *jump)
     return jump->src->sym->label;
 }
 // Line numbers and other notes that may stand between two labels.
-static __forceinline bool IsNote(Tuple *t)
+static __forceinline bool IsNote(Tuple *t, unsigned char kind)
 {
-    if (t->kind != KIND_LINE)
+    if (kind != KIND_LINE)
         return false;
     if (t->opcode >= 0x598 && t->opcode < 0x59f)
         return true;
@@ -225,8 +225,10 @@ static __forceinline bool IsNote(Tuple *t)
 }
 static __forceinline int KindIn(Tuple *t, int kinds)
 {
-    int bit = 1 << t->kind;
-    return bit & kinds;
+    int mask = (1 << t->kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
 }
 static __forceinline bool SetsConditionCodes(Tuple *t)
 {
@@ -237,7 +239,7 @@ static __forceinline tagSYM *ConditionCodes()
     return (tagSYM *)tls_0.registers->conditionCodes;
 }
 
-// @ 0x100b3600 open 89% regalloc: the original keeps goBack in ebx, next in edi, t in esi and the thread block in edx, and the frame is 0x28; ours has goBack in memory and 0x24. It also tests kind 0xc before the switch and still has 0xc in the table (a switch steered by the profile). Tried: prio and reg lines for these four, goBack only in the jump case, the end of the round in a function of its own, with no gain
+// @ 0x100b3600 open 90% regalloc: the original keeps goBack in ebx, next in edi, t in esi and the thread block in edx, and the frame is 0x28; ours has goBack in memory and 0x24. It also tests kind 0xc before the switch and still has 0xc in the table (a switch steered by the profile). Tried: prio and reg lines for these four, goBack only in the jump case, the end of the round in a function of its own, with no gain; merge, changed or merged volatile, the search loop as do/while
 int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *gb, int *init)
 {
     int changed = 0;
@@ -247,8 +249,9 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
         next = merged = t->next;
         tls_0.functionLine = t->line;
         _ReadWriteBarrier();
-        if (t->line)
-            tls_0.sourceLine = t->line + func->firstLine;
+        unsigned short line = t->line;
+        if (line)
+            tls_0.sourceLine = line + func->firstLine;
         int goBack = 0;
         if (t->kind == 0xc) {
             if (merge == FG_MERGE_ALL) {
@@ -408,7 +411,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                     changed = 1;
                     continue;
                 }
-                for (u = next; u && IsNote(u); u = u->next)
+                for (u = next; u && IsNote(u, KindOf(u)); u = u->next)
                     ;
                 next = u;
                 if (KindOf(u) == KIND_LABEL) {
@@ -422,7 +425,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                         continue;
                     }
                 }
-                for (u = t->prev; u && IsNote(u); u = u->prev)
+                for (u = t->prev; u && IsNote(u, u->kind); u = u->prev)
                     ;
                 if (u && u->kind == KIND_LABEL) {
                     if (t->labelSym->nonBranch) {

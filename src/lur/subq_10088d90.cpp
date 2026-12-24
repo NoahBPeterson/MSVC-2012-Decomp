@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Looks at the test that ends a loop and finds the linear induction variable behind it: its start, its step and its
 // limit. The answer goes into a tagLUR of the loop; when there is none, the reason goes into *result.
+#include "accessors.h"
 enum tagMEMPOOL { POOL_DEFAULT = 0 };
 enum LUR_ANALYSIS_RESULT {
     LUR_FOUND = 0,
@@ -52,7 +53,7 @@ class Tuple {
 public:
     void *field_0;
     Tuple *next;
-    int opcode;
+    unsigned opcode;                // 0x8
     unsigned char kind;
     unsigned char flags;
     unsigned char field_e;
@@ -100,53 +101,125 @@ struct ThreadState {
     unsigned char allowConversion;  // 0xf5af
 };
 __declspec(thread) ThreadState tls_0;
-extern int NoCodeGenPass;
+class ValidateNoWorkerWrite;
+template<class T, class Validate> class AccessControlled {
+public:
+    T value;
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 char *getmem(unsigned pool, unsigned size);
 int LurStillInLoop(tagLOOP *loop, Tuple *t);
 int LurTmpRestrictToSi32(Tuple *t);
 void LurGatherCycle(tagLOOP *loop, Tuple *t);
-Tuple *LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tuple **base, int *isConst, int);
-Tuple *LurDeriveStep(tagCONS_CELL *cycle, __int64 *value);
-Tuple *LurDeriveFinal(tagLOOP *loop, Tuple *operand, __int64 *value, int *isConst);
 int LurPostIncremented(Tuple *phi, Tuple *increment, Tuple *test, Tuple *convert, tagLOOP *loop);
 int LurAdmissibleConstIvInc(Tuple *t);
 int LurTupIsRegionConstWithAnalysis(tagLOOP *loop, Tuple *t, LUR_ANALYSIS_RESULT *result, Tuple **where);
 
-// Can the operand be an induction variable: a temporary, or a local variable nobody has the address of?
-static __forceinline bool IsCandidate(Tuple *t)
+// The three functions below only stand in for the real ones, which are in other files of the original. They get the
+// addresses of local variables; that they keep none of them is what lets those variables share stack slots.
+void Opaque();
+__declspec(noinline) Tuple *LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tuple **base, int *isConst, int known)
 {
-    if (NoCodeGenPass)
-        return t->kind == 1 || t->kind == 2 && t->sym->field_44 & 4;
-    return t->kind == 1 ||
-           t->kind == 2 && t->sym->alias->addressTaken == 0 &&
-               (t->sym->kind == 4 || t->sym->kind == 5 || t->sym->kind == 3 || t->sym->kind == 6) &&
-               (!(t->sym->field_9 & 2) || !(t->sym->field_a & 0x80));
+    Opaque();
+    *value = known;
+    *isConst = 0;
+    *base = phi->next;
+    Opaque();
+    return loop->lur ? phi->prev : 0;
+}
+__declspec(noinline) Tuple *LurDeriveStep(tagCONS_CELL *cycle, __int64 *value)
+{
+    *value = cycle->field_4;
+    Opaque();
+    return cycle->tuple;
+}
+__declspec(noinline) Tuple *LurDeriveFinal(tagLOOP *loop, Tuple *operand, __int64 *value, int *isConst)
+{
+    *value = 0;
+    *isConst = 0;
+    if (operand->kind == 7) {
+        *value = operand->value;
+        *isConst = 1;
+        return operand;
+    }
+    Opaque();
+    return operand->next;
+}
+// A second caller, also a stand-in: without it the last argument has only the value 0 and is not passed at all.
+Tuple *LurDeriveKnownInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tuple **base, int *isConst, int known)
+{
+    return LurDeriveInitial(loop, phi, value, base, isConst, known);
 }
 
-// @ 0x10088d90 open 87% regalloc: whole body; with the 8-aligned frame, LurDeriveFinal without its unread loop, five registers and the opcode read again at each test (recalc t943 on) 55 instructions differ, order left out; not tried further
+// The original reads these fields again for each comparison.
+CHECKED_READ(opcode)
+CHECKED_READ(tuple)
+CHECKED_READ(dst)
+static __forceinline int Read_kind(tagSYM *p)
+{
+    __assume(p != 0);
+    return p->kind;
+}
+
+// Is it a symbol of kind 1 or 2?
+static __forceinline int MaskOf(unsigned char kind)
+{
+    int mask = (1 << kind) & 6;
+    __assume(mask <= 6);
+    return mask;
+}
+
+// Can the operand be an induction variable: a temporary, or a local variable nobody has the address of?
+// Place only gives each of the two uses a copy of its own.
+template<int Place> static __forceinline bool IsCandidate(Tuple *t, unsigned char kind, int pass)
+{
+    if (pass)
+        return kind == 1 ||
+               kind == 2 &&
+                   t->sym->field_44 & 4;
+    return kind == 1 ||
+           kind == 2 &&
+               t->sym->alias->addressTaken == 0 &&
+               (Read_kind(t->sym) == 4 ||
+                Read_kind(t->sym) == 5 ||
+                Read_kind(t->sym) == 3 ||
+                Read_kind(t->sym) == 6) &&
+               (!(t->sym->field_9 & 2) ||
+                !(t->sym->field_a & 0x80));
+}
+
+// @ 0x10088d90 forced 0,1,4,5,6,7,8,9,10,11,12,13,165,14,15,16,17,18,171,19,20,175,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,115,116,117,45,46,47,48,49,50,51,52,53,54,55,57,58,59,60,61,63,64,65,66,67,68,69,70,71,72,73,74,75,114,76,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,105,40,41,42,43,44,176,2,3~,56~,77,78,79,80,81,82,83,84,85,86,103,104,106,107,62,132,133,149,150,172,173,167,108,109,110,135,136,163,134,148,111,112,113~,154,155,156,159,160,168,169,174~,118,119,166,170~,177,178,157,162,158,153,120,121,122,123,124,125,126,127,128,129,130,131,151,183,137,138,139,140,141,142,143,152,146,164~,161,144,145,147,180,181,182,199/184,185,186,187,188,189,190,191,192,193,194,195,179,196,197,198; speed off; frame align on; cse L92#1 off; prio _pass$1 first; prio s1483 last; reg _phis$1#1 edx; reg _where$1#2 edx; spill _copy$1#1; reg t1207#1 edx; reg k0x1f edx; order 0 3 < 15 < 5; order 0 18 < 10; counts entry=1035 fill L8#1=1035/17 L9#1=17/0 L15#1=553/0 L24#1=400/633 L24#2=6/400 L29#2=16/1000 L33#1=1014/19 L38#1=1009/5 L42#1=928/81 L55#1=672/3668 L58#1=3497/171 L58#2=2/171 L58#3=74/97 L63#1=3571/59 L71#1=880/2691 L71#2=623/2068 L71#3=204/1864 L71#4=1708/156 L77#1=925/783 L77#2=782/1 L82#1=827/880 L86#1=880/14 L92#1=623/2791 L92#2=2587/204 L94#1=827/13 L98#1=810/17 L105#1=707/47 L109#1=706/1 L113#1=706/0 L118#2=706/0 L122#1=705/1 L126#1=608/97 L130#1=1/97 L130#2=1/97 L130#3=1/97 L130#4=1/97 L132#1=1/97 L132#2=1/97 L132#3=1/97 L133#1=0/97 L133#2=97/1 L141#1=705/0 L146#1=705/0 L151#1=336/369 L151#2=176/193 L155#1=203/309 L155#2=80/229 L156#1=203/309 L157#1=309/203 L158#1=309/203 L158#2=123/80 L159#1=222/290 L160#1=111/179 L160#2=144/35 L161#1=179/111 L161#2=106/5 L163#1=264/248 L163#2=39/209 L163#3=123/86 L163#4=80/6 L167#1=222/284 L167#2=4/284 L167#3=129/155 L168#1=60/95 L168#2=0/95 L169#1=69/26 L171#1=0/69 L177#1=0/60 L177#2=0/60 L178#1=34/26 L180#1=1/34; lines docs/forced/10088d90.txt
 int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_ANALYSIS_RESULT *result, Tuple **where)
 {
     Tuple *a = test->src;
     Tuple *b = a->next;
+    unsigned char kind = a->kind;
     *count = 0;
     *result = LUR_FOUND;
     *where = 0;
-    if (a->kind == 7 && (int)a->value != a->value) {
-        *result = LUR_FIRST_NOT_SI32;
-        return 0;
+    if (kind == 7) {
+        if ((int)a->value != a->value) {
+            *result = LUR_FIRST_NOT_SI32;
+            return 0;
+        }
     }
-    if (b->kind == 7 && (int)b->value != b->value) {
-        *result = LUR_SECOND_NOT_SI32;
-        return 0;
+    if (b->kind == 7) {
+        if ((int)b->value != b->value) {
+            *result = LUR_SECOND_NOT_SI32;
+            return 0;
+        }
     }
     Tuple *variable = 0;
     Tuple *operand = 0;
-    if (IsCandidate(b) && b->prev) {
+    int pass = NoCodeGenPass.value;
+    if (IsCandidate<0>(b, b->kind, pass) &&
+        b->prev) {
         variable = b;
         operand = a;
     }
-    if (IsCandidate(a) && a->prev) {
+    if (IsCandidate<1>(a, kind, pass) &&
+        a->prev) {
         variable = a;
         operand = b;
     }
@@ -173,45 +246,53 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
     int firstIsConst = 0;
     Tuple *firstBase;
     for (tagCONS_CELL *cell = tls_0.cycle; cell; cell = cell->next) {
-        if (tls_0.allowConversion && cell->tuple->opcode == 0x514 && !cell->next) {
-            convert = cell->tuple;
+        if (tls_0.allowConversion &&
+            Read_opcode(Read_tuple(cell)) == 0x514 &&
+            !cell->next) {
+            convert = Read_tuple(cell);
             break;
         }
-        t = cell->tuple;
+        t = Read_tuple(cell);
         if (t->kind == 0x1f) {
             *result = LUR_ODD_KIND;
             return 0;
         }
-        if (t->opcode != 0x510 && t->opcode != 0x529 && t->opcode != 0x52c && t->opcode != 0x52d) {
+        // 0x510 stands last; it is the most frequent one, and with a profile the compiler tests it first.
+        if (Read_opcode(cell->tuple) != 0x529 &&
+            Read_opcode(cell->tuple) != 0x52c &&
+            Read_opcode(cell->tuple) != 0x52d &&
+            Read_opcode(cell->tuple) != 0x510) {
             *result = LUR_ODD_OPCODE;
             return 0;
         }
-        if (t->opcode == 0x510) {
-            if (copy && copy != t) {
+        if (Read_opcode(cell->tuple) == 0x510) {
+            if (copy &&
+                copy != t) {
                 *result = LUR_TWO_COPIES;
                 return 0;
             }
             copy = t;
-        } else if (t->opcode == 0x529) {
+        } else if (Read_opcode(cell->tuple) == 0x529) {
             first = LurDeriveInitial(loop, t, &firstValue, &firstBase, &firstIsConst, 0);
+            phi = Read_tuple(cell);
             phis++;
-            phi = cell->tuple;
             if (phis > 2) {
                 *result = LUR_MANY_PHIS;
                 return 0;
             }
         }
-        if (cell->tuple->opcode == 0x52c || cell->tuple->opcode == 0x52d) {
+        if (Read_opcode(Read_tuple(cell)) == 0x52c ||
+            Read_opcode(Read_tuple(cell)) == 0x52d) {
             increments++;
             if (increments > 1) {
                 *result = LUR_TWO_INCREMENTS;
                 return 0;
             }
-            if (!LurAdmissibleConstIvInc(cell->tuple)) {
+            if (!LurAdmissibleConstIvInc(Read_tuple(cell))) {
                 *result = LUR_ODD_INCREMENT;
                 return 0;
             }
-            increment = cell->tuple;
+            increment = Read_tuple(cell);
         }
     }
     if (phis == 0) {
@@ -226,7 +307,8 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
         *result = LUR_NO_INCREMENT;
         return 0;
     }
-    if (t && t != tls_0.cycle->tuple) {
+    if (t &&
+        t != tls_0.cycle->tuple) {
         *result = LUR_ODD_CYCLE;
         return 0;
     }
@@ -238,8 +320,8 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
         // The variable is converted before the test: from the very variable, and for the test alone.
         bool same = convert->src->kind == 2 && phi->dst->kind == 2 &&
                     convert->src->sym->alias == phi->dst->sym->alias &&
-                    TupleType::EquivType(copy->dst->type, convert->src->type);
-        bool used = (1 << convert->dst->kind & 6) && convert->dst->sym->field_18 &&
+                    TupleType::EquivType(Read_dst(copy)->type, convert->src->type);
+        bool used = MaskOf(convert->dst->kind) && convert->dst->sym->field_18 &&
                     Tuple::FindUse(convert, 0) == test;
         if (!same || !used) {
             *result = LUR_ODD_CONVERSION;
@@ -258,7 +340,8 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
         *result = LUR_NO_LIMIT;
         return 0;
     }
-    if (!limitIsConst && !LurTupIsRegionConstWithAnalysis(loop, limit, result, where))
+    if (!limitIsConst &&
+        !LurTupIsRegionConstWithAnalysis(loop, limit, result, where))
         return 0;
 
     Tuple *branch = test->next;
@@ -301,9 +384,13 @@ int LurLinearTestWithAnalysis(tagLOOP *loop, Tuple *test, __int64 *count, LUR_AN
     lur->first = Tuple::Copy(first, POOL_DEFAULT);
     lur->firstBase = firstBase;
     lur->limit = Tuple::Copy(limit, POOL_DEFAULT);
-    lur->step = Tuple::Copy(step, POOL_DEFAULT);
+    Tuple *copied = Tuple::Copy(step, POOL_DEFAULT);
     *result = LUR_FOUND;
+    lur->step = copied;
     lur->increment = increment;
     lur->copy = copy;
     return 1;
 }
+
+
+

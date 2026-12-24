@@ -279,46 +279,7 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
 
 void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func);
 
-// @ 0x10215ab0 open 88% other: the original also keeps a flag that starts at 1 and is cleared after each PogoOptAssignBlockToSegment but never read, which holds the 1 in edx and keeps useDominators from becoming neg / sbb
-void __fastcall PogoOptSeparateCodesegBlocks(tagFUNC *func, tagBLOCK **blocks, tagSYMBOL **segs, tagREGION **regions)
-{
-    int useDominators = 1;
-    tagPOGOSEPCODE *list = 0;
-    if (func->flags & 0x4a00000)
-        useDominators = 0;
-    for (tagBLOCK *b = func->graph->first; b; b = b->next) {
-        if (b == func->graph->last || !Tuple::FindNextInstrBB(b->first))
-            continue;
-        tagSYMBOL *seg = segs[b->number];
-        if (!seg) {
-            // No annotation of its own: the segment of the closest dominator that has one.
-            if (!useDominators)
-                continue;
-            tagREGION *region = regions[b->number];
-            tagFBVNEXTPOS pos;
-            unsigned long closest;
-            for (unsigned long i = FbvNextEx(b->dominators, &pos); i != -1UL; i = FbvNextEx(0, &pos)) {
-                if (!segs[i])
-                    continue;
-                if (region && regions[i] && !RgnIs1ContainedBy2(region, regions[i]))
-                    continue;
-                if (!seg) {
-                    seg = segs[i];
-                    closest = i;
-                } else if (FbvTestBit(blocks[i]->dominators, blocks[closest]->number)) {
-                    seg = segs[i];
-                    closest = i;
-                }
-            }
-        }
-        if (seg) {
-            list = PogoOptAssignBlockToSegment(list, b, seg);
-        }
-    }
-    PogoOptRelocateSepCode(func, list);
-}
-
-// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$4131 -8; slot _found$1$4132 -4
+// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$4072 -8; slot _found$1$4073 -4
 void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
 {
     if (!tls_1077c)

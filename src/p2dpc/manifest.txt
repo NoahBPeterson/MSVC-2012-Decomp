@@ -40,6 +40,7 @@ p2dpc/assigntag.cpp  ??$_Insert_at@AAU?$pair@$$CBIUptrInfo@@@std@@PAU?$_Tree_nod
 p2dpc/subq_10228a20.cpp  ??$_Insert_nohint@AAU?$pair@$$CBIUptrInfo@@@std@@PAU?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@2@@?$_Tree@V?$_Tmap_traits@IUptrInfo@@U?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@$0A@@std@@@std@@IAE?AU?$pair@V?$_Tree_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIUptrInfo@@@std@@@std@@@std@@@std@@_N@1@_NAAU?$pair@$$CBIUptrInfo@@@1@PAU?$_Tree_node@U?$pair@$$CBIUptrInfo@@@std@@PAX@1@@Z  10228a20  ltcg
 p2dpc/subq_10228ae0.cpp  ??$_Lookup_coll@PBDD@std@@YIPBDPBD0PBU?$_Sequence@D@0@@Z  10228ae0
 p2dpc/subq_10228c60.cpp  ??$_Lookup_range@D@std@@YI_NDPBU?$_Buf@D@0@@Z  10228c60
+p2dpc/subq_10228c90.cpp  ??$_Match@V?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@?$_Matcher@PBDDV?$regex_traits@D@std@@PBD@std@@QAE_NPAV?$match_results@PBDV?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@1@_N@Z  10228c90  ltcg
 p2dpc/subq_10228dd0.cpp  ??$_Move@PAU_Loop_vals_t@std@@PAU12@@std@@YIPAU_Loop_vals_t@0@PAU10@00U_Nonscalar_ptr_iterator_tag@0@@Z  10228dd0
 p2dpc/subq_10228e00.cpp  ??$_Move@PAV?$sub_match@PBD@std@@PAV12@@std@@YIPAV?$sub_match@PBD@0@PAV10@00U_Nonscalar_ptr_iterator_tag@0@@Z  10228e00
 p2dpc/library_regex.cpp  ??$_Rotate@PADHD@std@@YIXPAD00PAH0@Z  10228f50
