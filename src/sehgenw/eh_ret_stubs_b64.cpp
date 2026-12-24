@@ -86,7 +86,7 @@ tagSYMBOL *__fastcall newlabel();
 
 static __forceinline unsigned short SizeOf(const TupleType &type) { return type.bits & 0xfff; }
 
-// @ 0x101b0ca0 open 90% frame: 0x10 frame against 0xc; the original drops dead arguments (Remove's second, MakeReturn's unused Tuple) and its block order is the profile's
+// @ 0x101b0ca0 open 92% frame: 0x10 frame against 0xc; the original drops dead arguments (Remove's second, MakeReturn's unused Tuple) and its block order is the profile's
 void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC *func)
 {
     if (list->tuple->type.bits == g_103fa154.bits) {
@@ -107,8 +107,9 @@ void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC
     }
 
     tagCORSIG *ret = WvmGetNontrivialRetTypeFromSig(func->symbol);
-    tagSYMBOL *name = newname(func->symbol->field_3b & 0x1f, SizeOf(list->tuple->type),
-                              1, MP_HEAP, 4, 0);
+    unsigned short size = SizeOf(list->tuple->type);
+    unsigned kind = func->symbol->field_3b & 0x1f;
+    tagSYMBOL *name = newname(kind, size, 1, MP_HEAP, 4, 0);
     name->field_55 = ret;
     if (ret)
         name->field_20 |= 0x2000000;
