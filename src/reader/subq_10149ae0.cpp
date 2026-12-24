@@ -140,11 +140,16 @@ static __forceinline int IsKind(Tuple *t, int kinds)
         return 0;
     return mask;
 }
-static __forceinline bool IsVolatile(Tuple *t)
+static __forceinline unsigned FlagsOf(Tuple *t) { _ReadWriteBarrier(); return t->operandFlags; }
+static __forceinline int IsVolatile(Tuple *t)
 {
     if (IsKind(t, 0x7e))
-        return t->operandFlags & 0x100 ? true : false;
-    return t->flags & 1 && (Tuple::HasVolatileSrc(t) || Tuple::HasVolatileDst(t));
+        return FlagsOf(t) & 0x100;
+    if (!(t->flags & 1))
+        return 0;
+    if (Tuple::HasVolatileSrc(t))
+        return 1;
+    return Tuple::HasVolatileDst(t);
 }
 
 // Read again each time, as the original does.
@@ -159,6 +164,11 @@ static __forceinline int IsInteger(Tuple *t)
     if (!mask)
         return 0;
     return mask;
+}
+static __forceinline bool IsMultiByte(Tuple *t)
+{
+    unsigned base = BaseTypeOf(t);
+    return base == 6 || base == 7;
 }
 static __forceinline bool IsFloat(Tuple *t)
 {
@@ -207,7 +217,7 @@ static __forceinline InstrTuple *ConvertInline(TupleType type, Tuple *leaf, Tupl
     return t;
 }
 
-// @ 0x10149ae0 open 82%
+// @ 0x10149ae0 open 83% regalloc: every branch and call of the original is here. Left: the original keeps `type` in esi and a copy in edi, 1 in edx, and the leaf, `where`, the result, 0xfff and the base type of `type` in the frame (0x1c bytes); ours keeps the base type and the leaf in registers. Not tried: a profile (counts) for its cold branches
 Tuple *RdrAddCvts(Tuple **leafPtr, TupleType type, Tuple **where)
 {
     Tuple *result = 0;
@@ -286,7 +296,8 @@ Tuple *RdrAddCvts(Tuple **leafPtr, TupleType type, Tuple **where)
         if (IsMadeBy(t, 0x514)) {
             InstrTuple *definition = DefinitionOf(SymOf(t));
             Tuple *src;
-            if (type.Size() <= SizeOf(t) && (src = SourceOf(definition), type.Size() <= SizeOf(src)) && IsInteger(src) &&
+            unsigned short size = type.Size();
+            if (size <= SizeOf(t) && (src = SourceOf(definition), size <= SizeOf(src)) && IsInteger(src) &&
                 SizeOf(src) <= 8) {
                 Tuple *before = (*where)->prev;
                 if (!(leaf->operandFlags & 0x40))
@@ -304,7 +315,7 @@ Tuple *RdrAddCvts(Tuple **leafPtr, TupleType type, Tuple **where)
                     !(IsBase(leaf, 2) && IsBase(src, 1)) &&
                     !(IsInteger(leaf) && IsBase(src, 5)) &&
                     !(State()->wvm && SameSize(src->type, leaf->type) && SizeOf(leaf) < 8 &&
-                      (IsBase(leaf, 1)) != (IsBase(src, 1)))) {
+                      IsBase(leaf, 1) != IsBase(src, 1))) {
                     if (!(leaf->operandFlags & 0x40)) {
                         Tuple::Free(leaf);
                         *leafPtr = definition->dst;
@@ -322,17 +333,18 @@ Tuple *RdrAddCvts(Tuple **leafPtr, TupleType type, Tuple **where)
         }
     }
 
-    if (type.Size() <= SizeOf(Leaf(leafPtr)) &&
-        !(type.Size() < SizeOf(Leaf(leafPtr)) && (SizeOf(Leaf(leafPtr)) > 8 || MdmPutShorteningConverts())) &&
-        !(State()->wvm && type.Size() < 8 && type.Size() == SizeOf(Leaf(leafPtr)) &&
-          IsBase(type, 1) != (IsBase(Leaf(leafPtr), 1)))) {
+    unsigned short size = type.Size();
+    if (size <= SizeOf(Leaf(leafPtr)) &&
+        !(size < SizeOf(Leaf(leafPtr)) && (SizeOf(Leaf(leafPtr)) > 8 || MdmPutShorteningConverts())) &&
+        !(State()->wvm && size < 8 && size == SizeOf(Leaf(leafPtr)) &&
+          IsBase(type, 1) != IsBase(Leaf(leafPtr), 1))) {
         Retype(leafPtr, type);
         return result;
     }
 
-    if (type.Size() > 8 && SizeOf(Leaf(leafPtr)) < 8) {
+    if (size > 8 && SizeOf(Leaf(leafPtr)) < 8) {
         result = RdrAddCvts(leafPtr, g_103ea4bc, where);
-    } else if (State()->wvm && SizeOf(Leaf(leafPtr)) > 4 && type.Size() < 4) {
+    } else if (State()->wvm && SizeOf(Leaf(leafPtr)) > 4 && size < 4) {
         if (IsBase(Leaf(leafPtr), 1))
             result = RdrAddCvts(leafPtr, g_103ea4bc, where);
         else

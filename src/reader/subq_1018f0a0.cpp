@@ -212,7 +212,7 @@ static __forceinline int IsIntrinsic(Tuple *t, unsigned short number)
     return intrin == number || intrin == INTRIN_BA0;
 }
 
-// @ 0x1018f0a0 open 94%
+// @ 0x1018f0a0 open 94% regalloc: the original reads arg->next through arg each time, ours keeps its address in the frame; arg is in esi and the leaf in ebx there, and the frame has 4 more bytes. A barrier before the last test of `def` stops c2 from splitting that join; the body of MdmHoistIntrinsicCalls is here because edx stays live across it
 void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
 {
     Tuple *top = s->tail;
