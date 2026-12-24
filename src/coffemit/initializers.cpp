@@ -12,7 +12,6 @@ template <int Bits, class T> class BTree;
 struct tagCOFF_PHYSSECT;
 struct tagCOFF_VIRTSECT;
 
-extern unsigned char g_103e6fa2;
 extern volatile int g_103e6fbc, g_103e6fc8, g_103e6fd8, g_103e6ff4, g_103e6ff8;
 extern volatile unsigned g_103e6fc4;                        // reserved section count
 extern volatile unsigned g_103e6fe8;                        // bytes held in section buffers
@@ -77,10 +76,4 @@ void sub_102560c0()
 void sub_102560f0()
 {
     g_103e6fdc = 0;
-}
-
-// @ 0x10255f60 exact
-void sub_10255f60()
-{
-    g_103e6fa2 = 0;
 }

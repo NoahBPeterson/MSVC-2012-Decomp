@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10217710  open  81% regalloc: with the aligned frame and the unread argument forced, the original keeps the arc list in edx and the block number in ecx with a slot each, and saves the first block number minus 1 for the second sign test
 1021a3b0  open  91% regalloc: with frame align pad, swap 146 and swap 193 only the constant 1 differs besides stack slots

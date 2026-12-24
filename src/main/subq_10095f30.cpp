@@ -48,6 +48,6 @@ template <> __forceinline void TimeTree::_Rrotate(_Nodeptr node)
 }
 }
 
-// @ 0x10095f30 open 98% layout: byte-exact with `layout 0,2,4,7,9,21,10,15,16,20,22,11,12,13,14,17,19,5,6,8,18,3/1` forced, but its cold piece (0x102a9056, 23 bytes) was folded with the one of 0x10093f70, and data/functions.csv gives it to that function only: the check then sees a jump out of the function. It is proven as soon as the table lists the piece here too
+// @ 0x10095f30 forced 0,2,4,7,9,21,10,15,16,20,22,11,12,13,14,17,19,5,6,8,18,3/1
 template TimeTree::iterator TimeTree::_Insert_at<TimeTree::value_type &, TimeNode *>(
     bool, TimeNode *, TimeTree::value_type &, TimeNode *);

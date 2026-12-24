@@ -195,7 +195,7 @@ static __forceinline int Classify(Tuple *t, Tuple *use)
     return 0;
 }
 
-// @ 0x100a76a0 open 84% layout: whole body with OptEndOfPureExpr and Tuple::Unlink inlined as the profile did; left:
+// @ 0x100a76a0 open 86% layout: whole body with OptEndOfPureExpr and Tuple::Unlink inlined as the profile did; left:
 // the profile's block order, copied epilogues, the constant 1 in ebx and the thread pointer in edi for the whole function,
 // the 8-aligned frame (frame align on); the 45-byte cold piece data/functions.csv gives it (0x102e08fc) belongs to
 // VECT_CgMdUseReciprocal. The range tests before the first two switches come back with counts entry=1000 fill

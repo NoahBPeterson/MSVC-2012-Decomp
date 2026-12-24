@@ -114,6 +114,8 @@ struct ThreadBlock {
 };
 __declspec(thread) ThreadBlock tls_0;
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *, tagGRAPHNODE *);
 void GrDeleteEdge(tagGRAPH *, tagGRAPHEDGE *);
 void PogoTupCondToUncondBranch(Tuple *, int);
@@ -137,6 +139,13 @@ static __forceinline Tuple *Head(tagBLOCK *block)
 {
     Tuple *t = block->first->next;
     __assume(block != 0);
+    return t;
+}
+// The marker tuple in front of a block. Spelled apart from Head: the original reads it again at these places.
+static __forceinline Tuple *FirstOf(tagBLOCK *block)
+{
+    Tuple *t = block->first;
+    __assume(t != 0);
     return t;
 }
 static __forceinline bool IsMachineJump(unsigned op)
@@ -186,8 +195,9 @@ static __forceinline signed char LabelKind(tagSYMBOL *sym)
 }
 static __forceinline bool IsSpecialLabel(tagSYMBOL *sym)
 {
-    int kind = LabelKind(sym);
+    signed char kind = LabelKind(sym);
     if (kind >= 0xd) {
+        _ReadWriteBarrier();        // keeps the two comparisons apart, as in the original
         if (kind < 0x5a)
             return false;
     }
@@ -222,7 +232,7 @@ static __forceinline bool HasRegionBorder(tagBLOCK *block)
 }
 static __forceinline bool IsPragma(Tuple *t, int code)
 {
-    return t && t->kind == KIND_PRAGMA && t->opcode == 0x58f && t->pragma->code == code;
+    return t && KindOf(t) == KIND_PRAGMA && t->opcode == 0x58f && t->pragma->code == code;
 }
 
 // The bodies of splice.cpp and queries.cpp: the link sees which registers they leave alone.
@@ -246,7 +256,7 @@ __declspec(noinline) Tuple *Tuple::FindPrevOpcodeBB(Tuple *t, unsigned long opco
     return 0;
 }
 
-// @ 0x100b6600 open 84% regalloc: the original has block in edi, next in ebx, func in ecx and its slot, and changed only in memory; ours gives them other registers. The kind range of a label is tested with two comparisons (jl 0xd, jge 0x5a) that ours joins, and the test for an empty block reads its first tuple again
+// @ 0x100b6600 open 87% regalloc: the original has block in edi, next in ebx, func in ecx and its slot, and changed only in memory; ours gives them other registers, and the padding (`frame align pad`) is missing. The barrier in IsSpecialLabel gives the two comparisons of the label's kind, FirstOf the second read of a block's first tuple. Tried: registers, spills and counts searched together with the padding, still far off
 int FgFlowOpts(tagFUNC *func)
 {
     int changed = 0;
@@ -283,7 +293,7 @@ int FgFlowOpts(tagFUNC *func)
         }
 
         Tuple *last = block->last->prev;
-        if (next && last->kind == 0x11 && !IsJump(last) && last->src->kind == 4 && last->src->sym->storage == 3
+        if (next && last->kind == 0x11 && !IsJump(last) && KindOf(last->src) == 4 && last->src->sym->storage == 3
             && last->src->sym->label && !(last->flags & 8)) {
             Tuple *jump = NextLabelOrInstr(next->first->next);
             if (jump && jump->kind == 0x11 && IsJump(jump) && Tuple::HasBranchLabel(jump) && !(jump->flags & 8)
@@ -336,7 +346,7 @@ int FgFlowOpts(tagFUNC *func)
             continue;
         }
 
-        if (KindOf(Head(block)) == KIND_LABEL) {
+        if (KindOf(FirstOf(block)->next) == KIND_LABEL) {
             Tuple *label = Head(block);
             Tuple *ref = label->src;
             if (ref && ref->user && !ref->next && ref->user == label->prev && ref->user->opcode == 0x547) {
@@ -356,7 +366,7 @@ int FgFlowOpts(tagFUNC *func)
         }
 
         if (!next || !StartsLoop(next)) {
-            if (Head(block) == block->last) {
+            if (FirstOf(block)->next == block->last) {
                 if (!(block->flags & 0x10000000)) {
                     FgMergeBlock(func, block, next);
                     if (block->prev)

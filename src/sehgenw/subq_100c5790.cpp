@@ -1,6 +1,8 @@
 // build: ltcg
 // WvmEHTransformUnmanagedHandler: turns a C++ catch handler of code compiled to MSIL into a filter funclet, which asks
 // the C runtime whether the exception fits, and the handler itself.
+#include <intrin.h>
+
 class Tuple;
 struct tagSYM;
 struct tagFUNC;
@@ -13,9 +15,9 @@ public:
         unsigned bits;
         unsigned short low;
     };
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { unsigned short size = low; size &= 0xfff; return size; }
+    __forceinline TupleType() : bits(0) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned short Size() const { unsigned short size = low; size &= 0xfff; return size; }
 };
 
 #pragma pack(push, 1)
@@ -170,11 +172,10 @@ enum { EXCEPTION_FILTER = 0, REGISTER_EXCEPTION = 1, DETECT_RETHROW = 2, QUERY_E
 // A null pointer constant.
 static __forceinline Tuple *MakeNull(TupleType &type)
 {
-    __int64 none;                       // the original does not set it
-    return Tuple::MakeIntConst(type, none);
+    return Tuple::MakeIntConst(type, 0);
 }
 
-// @ 0x100c5790 open 90% regalloc: with conv lines for WvmEhMakeCrtCall (dead=2) and MakeIntrinsic (dead=0), frame align on and a few registers forced, what is left is the value of the two null constants (the original pushes ecx for an int64 nobody set; here it is read from the stack) and the registers of a few temporaries
+// @ 0x100c5790 forced 0,1,3,4,41,6,7,9,20,21,42,10,11,12,13,44,45,46,47,34,48,36,49,38,39,29,30,31,32,33,5,22,23,43,24,25,26,27,28,14,40,15,16,17,18,50,2,53,54,55,37/51,52,19,8,56,35; conv ?WvmEhMakeCrtCall@@YIPAVTuple@@PAV1@HP6IX00@Z0@Z dead=2; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align on; counts entry=1000 bi@25.0=0:0:0 bi@621.0=0:0:0 fill; speed off; reg _at$1 ecx; prio _leaf$2 64; prio t2208 7; reg t2181 ecx
 void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info *info)
 {
     int index = t->handler->index - 1;
@@ -185,7 +186,14 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
         tls_0.frameSizeVar = WvmEHMakeVar(2, tls_0.pointerType.Size(), "fr_size", 0);
         tls_0.storageVars[tls_0.handlerCount - 1] = WvmEHMakeVar(3, 8, "storage", tls_0.handlerCount - 1);
         Tuple *first = Tuple::FindNextInstr(tls_0.func->blocks->head->first);
-        SET_LINE(first);
+        tls_0.lineInFunction = first->line;
+        if (first->line) {
+            // As SET_LINE, but the original copies the line before it loads the function.
+            int number = first->line;
+            _ReadWriteBarrier();
+            number += tls_0.func->firstLine;
+            tls_0.line = number;
+        }
         Tuple *at = tls_0.func->blocks->head->first->next;
         while (at != first && !(at->kind == KIND_LABEL && at->src))
             at = at->next;
@@ -218,7 +226,8 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
     info->filterLabel = label;
     label->label->field_35 = 0x54;
     label->label->labelFlags |= 1;
-    tagFUNC *filter = EhMakeFunclet(tls_0.func->symbol, tls_0.func->symtab);
+    tagSYMBOL *symbol = tls_0.func->symbol;     // loaded before the symbol table
+    tagFUNC *filter = EhMakeFunclet(symbol, tls_0.func->symtab);
     info->filter = filter;
     Tuple::InsertListAfter(filter->blocks->head->first, label, 0);
     SET_LINE(label);

@@ -1,6 +1,7 @@
 // build: /O2
 // Collect keys for user symbols that do not cover the full range of their base.
-// Both sparse input sets use the same symbol table. Each has its own cursor.
+// Both sparse input sets use the same symbol table. Each has its own cursor, and its own copy of the helpers (Set), as
+// the original treats the two loops differently: the profile saw other counts in each.
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 
@@ -51,6 +52,7 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 tagSBV *SbvAlloc(tagBV *);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 
+template<int Set>
 static __forceinline tagSBV *GetOrAddNode(tagBV *result, unsigned long key)
 {
     unsigned long first = key & ~63UL;
@@ -72,11 +74,13 @@ static __forceinline tagSBV *GetOrAddNode(tagBV *result, unsigned long key)
     return node;
 }
 
+template<int Set>
 static __forceinline void SetKey(tagBV *result, unsigned long key)
 {
-    GetOrAddNode(result, key)->bits |= BIT_masks[key & 63];
+    GetOrAddNode<Set>(result, key)->bits |= BIT_masks[key & 63];
 }
 
+template<int Set>
 static __forceinline unsigned long NextKey(tagSBV *&node, unsigned __int64 &bits)
 {
     if (!bits) {
@@ -103,6 +107,9 @@ static __forceinline unsigned long NextKey(tagSBV *&node, unsigned __int64 &bits
     return key;
 }
 
+static __forceinline int OffsetOf(tagSYM *sym) { __assume(sym != 0); return sym->offset; }
+
+template<int Set>
 static __forceinline void Collect(tagBV *result, tagBV *input)
 {
     tagSBVNEXTPOS pos;
@@ -114,19 +121,19 @@ static __forceinline void Collect(tagBV *result, tagBV *input)
     do {
         tagSYM *sym = &tls_11534->keyMap[key >> 5]->slots[key & 31];
         tagSYM *base = sym->base;
-        if (base != sym && (sym->offset > base->offset ||
-                (int)((unsigned)sym->size + sym->offset) < (int)((unsigned)base->size + base->offset)))
-            SetKey(result, sym->key);
-        key = NextKey(node, bits);
+        if (base != sym && (OffsetOf(sym) > base->offset ||
+                (int)((unsigned)sym->size + OffsetOf(sym)) < (int)((unsigned)base->size + base->offset)))
+            SetKey<Set>(result, sym->key);
+        key = NextKey<Set>(node, bits);
     } while (key != ~0UL);
 }
 
-// @ 0x1009ba10 open 85% layout: sparse insertion and end-of-node branches are out of line in the original
+// @ 0x1009ba10 forced 0,1,2,3,4,5,6,7,8,9,18,19,20,21,22,23,31,32,33,34,35,36,26,10,30,11,12,13,28,14,27,15,16,17,25,29~,40,50,41,42,43,44,45,46,47,37,52,53,38,39,51,49~,55,24,48,54; lines docs/forced/1009ba10.txt
 tagBV *GdfCalcUserNonEquivBaseSyms(tagMEMPOOL)
 {
     tagBV *result = BvAllocPbv(GdfPool);
     result->pool = GdfPool;
-    Collect(result, tls_11534->frameKeys);
-    Collect(result, tls_11534->field_44);
+    Collect<0>(result, tls_11534->frameKeys);
+    Collect<1>(result, tls_11534->field_44);
     return result;
 }

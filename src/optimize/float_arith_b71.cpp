@@ -87,7 +87,7 @@ extern const FloatHandler g_100018b8[] = {
 
 // Folds dst, an operator whose operand src (and second operand x) is a real constant: negates it, or combines the two
 // through the function for the opcode, then converts the result.
-// @ 0x10061bc0 open 91% other: every byte agrees with `layout 0,1,25,26,2,3,5,9,23,24,7,4,10,11,12,13,14,15,16,17,18,22,6,8/19,20,21`, but the check cannot name one address in a linked build: the byte table of the switch is addressed 0x50d (the lowest case) before its start, which lies in front of the function (`nobody knows where g_..._here is`)
+// @ 0x10061bc0 forced 0,1,25,26,2,3,5,9,23,24,7,4,10,11,12,13,14,15,16,17,18,22,6,8/19,20,21
 Tuple *OptApplyFloatArith(Tuple *dst, TupleType type, Tuple *src, Tuple *x)
 {
     s_realt real;

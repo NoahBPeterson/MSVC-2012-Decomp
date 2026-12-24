@@ -107,7 +107,7 @@ unsigned char SbvTestBit(tagBV *, unsigned long);
 Tuple *LurFindIvWidenInsertionPoint(tagBLOCK *);
 void LurSduMoveTreeBefore(Tuple *, Tuple *, tagBLOCK *);
 
-// @ 0x1004ad50 open 90% regalloc: the entry found and its definition swap ebx and edi, and the block is loaded into edi before the first dominance test instead of inside the walk (with both registers forced only that and two frame slots differ)
+// @ 0x1004ad50 forced 0,1,2,3,6,7,8,14,15,16,4,5,9,10,11,12,13; reg _found$1 ebx; reg _def$1 edi
 Tuple *LurFindInIvHash(Tuple *t, tagBLOCK *block, int widen, SR_Action action)
 {
     unsigned key = (unsigned)t->field_14 >> 2;
@@ -119,9 +119,11 @@ Tuple *LurFindInIvHash(Tuple *t, tagBLOCK *block, int widen, SR_Action action)
                 tagBLOCK *at = (tagBLOCK *)def->field_2c;
                 if (SbvTestBit(tls_0.uses, (unsigned)def->dst->field_14 >> 2) &&
                     !FbvTestBit((tagBV *)block->domBits, at->number)) {
+                    // Volatile: the original loads the block from its stack slot again before the walk.
+                    tagBLOCK *home = *(tagBLOCK *volatile *)&block;
                     do {
                         at = ((DominanceInfo *)at)->parent;
-                    } while (!FbvTestBit((tagBV *)block->domBits, at->number));
+                    } while (!FbvTestBit((tagBV *)home->domBits, at->number));
                     Tuple *header = Tuple::FindPrev(t->prev, KIND_BLOCK);
                     unsigned char inside = FbvTestBit((tagBV *)block->domBits,
                                                       ((tagBLOCK *)header->field_28)->number);

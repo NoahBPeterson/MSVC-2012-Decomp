@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 pogoprepass/fcmpnodedyninstr.cpp  ?FCmpNodeDynInstr@@YAHPBX0@Z  102174b0  reg t93 ecx
 pogoprepass/combinedatasets.cpp  ?PogoPrepAddDataSet@@YIXPAUtagCALLGRAPHNODE@@PAUtagPOGODATASET@@1@Z  10217580  frame align pad+callee
+pogoprepass/adddatasetarcs.cpp  ?PogoPrepAddDataSetArcs@@YIXPAUtagSYMBOL@@PAUtagFLOWGRAPH@@PAUtagPOGODATASET@@@Z  10217710  frame align on; conv ?LayoutAddEdge@@YIXPAUtagSYMBOL@@0_JH@Z dead=3; prio callee last
 pogoprepass/analyzecalls.cpp  ?PogoPrepAnalyzeCallSites@@YIXPAUtagFUNC@@@Z  10217a30  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?InlCheckInlineeAttribs@@YIHPAUtagFUNC@@PAUtagSYMBOL@@HHHH@Z dead=0; shrinkwrap off; reg _block$1 esi
 pogoprepass/datasets.cpp  ?PogoPrepAnnotateDataSet@@YIXPAUtagSYMBOL@@PAUtagPOGODATASET@@PAUtagFLOWGRAPH@@@Z  10217d80  frame align pad
 pogoprepass/annotatefg.cpp  ?PogoPrepAnnotateFlowGraph@@YIXPAUtagFLOWGRAPH@@@Z  10217eb0  frame align on; conv _memset align; conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0; copyprop L43#11 off; copyprop L12#1 off; reg _link$1#1 edx; prio _probe$1 last; reg _left$1 edi; reg _left$2 ebx; prio _left$1 first; prio _left$2 2; swap 187; recalcload _targets$1 off; tailmerge L20,L40#1 off; order 3 2 < 1; order 5 1 < 2; order 26 2 < 1; order 27 2 < 1

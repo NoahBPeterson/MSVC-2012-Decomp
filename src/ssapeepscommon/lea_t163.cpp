@@ -23,7 +23,7 @@ static __forceinline bool IsRegister(Tuple *t)
     return t->kind == KIND_REG && t->reg && t->reg->kind == 1;
 }
 
-// @ 0x100793c0 open 87% layout: the function-flag check and second rewrite attempt stay in line
+// @ 0x100793c0 forced 0,1,2,3,4,29,30,5,6,8,9,11,12,13,14,15,21,22,23,24,25,26,27,28,7~,16,17,18,19,20~/10; frame align pad
 int PpSsaTryRewriteLea(Tuple *t, Tuple **out)
 {
     if (tls_1073c == 1)
@@ -32,7 +32,8 @@ int PpSsaTryRewriteLea(Tuple *t, Tuple **out)
     if (!IsRegister(dst))
         return 0;
     Tuple *src = t->src;
-    if (!((1u << src->kind) & 0x60) || (src->operandFlags & 0xf))
+    // The constant stands on the left: that keeps the test four bytes wide.
+    if (!((1u << src->kind) & 0x60) || 0 != (src->operandFlags & 0xf))
         return 0;
     Tuple *index = src->dst;
     if ((index && src->field_38) || src->indirectSym)
@@ -43,7 +44,7 @@ int PpSsaTryRewriteLea(Tuple *t, Tuple **out)
     if (!IsRegister(base))
         return 0;
     unsigned baseNo = base->reg->root->number;
-    unsigned dstNo = dst->reg->root->number;
+    unsigned dstNo = t->dst->reg->root->number;
     if (baseNo == dstNo)
         return 0;
     if (index && IsRegister(index) &&

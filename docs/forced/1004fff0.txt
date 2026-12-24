@@ -1,0 +1,5 @@
+# ItfFuncInterf2 (src/interf/subq_1004fff0.cpp): how often each branch of its two inlined helpers is taken. The numbers
+# were measured in the original while it compiled ordinary C++, and then made to add up at every block, as those of the
+# function itself in the marker.
+counts ?IsSafeGlobal@@YI_NPAUtagSYMBOL@@@Z entry=1000 fill @1=16322 @2=708 @5=9 @6=699
+counts ?IsInfiniteLoop@@YI_NPAVTuple@@@Z entry=1000 fill @5=1387194 @6=280392 @9=177413 @10=102979 @13=13627 @14=89352 @17=89352 @18=0 @21=0 @22=0 @25=0 @26=0 @29=0 @30=0 @33=0 @34=0 @37=0 @38=0 @45=89173 @46=179 @49=1586737 @50=80670 @57=569 @58=80101 @65=53666 @66=26435 @69=53 @70=26382 @81=26329 @82=53

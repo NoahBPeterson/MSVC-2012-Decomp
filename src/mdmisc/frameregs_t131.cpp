@@ -12,14 +12,17 @@ extern __declspec(thread) MdmTlsState tls_0;
 
 void __fastcall MdmRegArgInfoClear();
 
-// @ 0x101aa4d0 open 72% other: the build advances regs by four bytes. The original increments ecx and reloads regs[ecx]. A profile moves the loop behind the return but still advances the pointer.
+static __forceinline void MarkUsed(unsigned long reg)
+{
+    __assume(reg != 0);
+    tls_0.table[reg].used |= 0x10;
+}
+
+// The register is passed by value: a local of the loop turns the index into a pointer that steps through the array.
+// @ 0x101aa4d0 forced 0,3,1,2
 void __fastcall MdmRegArgInfoRestore(unsigned long *regs)
 {
     MdmRegArgInfoClear();
-    unsigned i = 0;
-    unsigned long reg;
-    while ((reg = regs[i]) != 0) {
-        tls_0.table[reg].used |= 0x10;
-        ++i;
-    }
+    for (unsigned i = 0; regs[i]; ++i)
+        MarkUsed(regs[i]);
 }

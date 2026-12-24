@@ -28,7 +28,7 @@ ltcg/initializers_lane11.cpp  sub_10283f40  10283f40  /O2
 ltcg/initializers_lane11.cpp  sub_10283f50  10283f50  /O2
 ltcg/initializers_lane11.cpp  sub_10283f60  10283f60  /O2
 ltcg/initializers_lane11.cpp  sub_10283f70  10283f70  /O2
-ltcg/initializers.cpp  sub_10283f80  10283f80
+ltcg/initializers_lane11.cpp  sub_10283f80  10283f80  /O2
 ltcg/initializers_lane11.cpp  sub_10283f90  10283f90  /O2
 ltcg/initializers_lane11.cpp  sub_10283fb0  10283fb0  /O2
 ltcg/initializers_lane11.cpp  sub_10283fc0  10283fc0  /O2

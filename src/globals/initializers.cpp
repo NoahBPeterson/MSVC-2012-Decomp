@@ -513,6 +513,12 @@ void sub_10256ab0()
     MTSchedLimit.value = 0;
 }
 
+// @ 0x10256ac0 exact
+void __fastcall sub_10256ac0(tagMOD *self)
+{
+    self->tagMOD::tagMOD();
+}
+
 // @ 0x10256ad0 exact
 void sub_10256ad0()
 {
@@ -775,10 +781,4 @@ void sub_10256d80()
 void sub_10256d90()
 {
     szPdbMap.value = g_100163bc;
-}
-
-// @ 0x10256ac0 exact
-void __fastcall sub_10256ac0(tagMOD *self)
-{
-    self->tagMOD::tagMOD();
 }

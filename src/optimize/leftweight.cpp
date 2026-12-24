@@ -81,7 +81,7 @@ static __forceinline unsigned OptNodeComplexity(Tuple *t)
 // @ 0x100abf60 open 85% layout: whole body, OptNodeComplexity inlined at both calls as the profile did; left: the
 // profile's block order (195 bytes are the inlined copy's rare half), the constant 1 of each kind test loaded anew where
 // ours keeps it in a register, the byte loads of the weights, t in edi, and MscMergeSort's unread third argument, a stray
-// register there
+// register there. A search over register, priority and spill lines stops at about 90 differing instructions; the weight as bitfields (count, su) gives the original's shifts in one of the two copies but 82% as a whole
 Tuple *__fastcall OptLeftWeightTree(Tuple *t)
 {
     Tuple *s;

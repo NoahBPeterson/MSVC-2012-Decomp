@@ -1,4 +1,4 @@
-// build: /Ot
+// build: /O2
 // Killing a complete subrange updates both live/kill pairs. The two sets
 // are sparse chains of 64-bit words with their own per-pool free lists.
 typedef unsigned __int64 BitWord;
@@ -59,17 +59,19 @@ extern __declspec(thread) VectorState tls_0;
 // The first node goes to the caller and the other nine replenish the pool.
 static __forceinline tagSBV *AllocateWord(tagBV *v)
 {
+    VectorState *state = &tls_0;
+    __assume(state != 0);
     int pool = v->pool;
-    tagSBV *word = tls_0.first[pool];
+    tagSBV *word = state->first[pool];
     if (word)
-        tls_0.first[pool] = word->next;
+        state->first[pool] = word->next;
     else {
         word = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *last = word + 9;
-        tls_0.first[pool] = word + 1;
+        state->first[pool] = word + 1;
         for (tagSBV *p = word + 1; p < last; ++p)
             p->next = p + 1;
-        tls_0.last[pool] = last;
+        state->last[pool] = last;
         last->next = 0;
     }
     word->next = 0;
@@ -79,6 +81,8 @@ static __forceinline tagSBV *AllocateWord(tagBV *v)
 
 static __forceinline void ReleaseWord(tagBV *v, tagSBV *word)
 {
+    VectorState *state = &tls_0;
+    __assume(state != 0);
     int pool = v->pool;
     tagSBV *prev = v->head;
     while (prev && prev->next != word)
@@ -88,11 +92,11 @@ static __forceinline void ReleaseWord(tagBV *v, tagSBV *word)
     else
         v->head = word->next;
     word->next = 0;
-    if (tls_0.first[pool])
-        tls_0.last[pool]->next = word;
+    if (state->first[pool])
+        state->last[pool]->next = word;
     else
-        tls_0.first[pool] = word;
-    tls_0.last[pool] = word;
+        state->first[pool] = word;
+    state->last[pool] = word;
 }
 
 extern const BitWord BIT_masks[];
@@ -131,7 +135,7 @@ static __forceinline void ClearBit(tagBV *v, unsigned index)
     }
 }
 
-// @ 0x10179400 open 68% frame: /Ot keeps both expanded pool walks but shares TLS loads and uses a smaller frame without the eight-byte realignment
+// @ 0x10179400 open 69% regalloc: with `frame align on` and `counts entry=1000 fill` 90% of the instructions agree. The rest: the original loads the thread block from fs:[0x2c] and _tls_index again at nearly every access where ours spills one pointer to it, and the weights of the profile. Tried without effect: _ReadWriteBarrier at every step, volatile lists and sets, each cse site off (L12#3 and L10#2 help a little). Reading s->index again for each set scores 73%, but the original reads it once
 void GdfKillSym(tagSYM *sym)
 {
     tagSYM *base = sym->base;

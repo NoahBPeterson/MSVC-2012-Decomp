@@ -88,7 +88,7 @@ static __forceinline bool Allowed(unsigned char cc, int upper)
     return true;
 }
 
-// @ 0x1007fd00 open 93% other: byte-exact but for its cold piece, 13 bytes at 102cd2dd that only the jump table reaches: data/functions.csv lists it as a function of its own, so the check allows no cold piece here. With layout 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,42,43,19,20,21,22,23,24,25,27,28,29,30,31,32,35,36,37,38,39,41,26,40/33,34; reg _upper$1 edx; reg t579 ecx; reg t597 ecx; reg t582 ecx; reg t615#3 edx nothing else differs
+// @ 0x1007fd00 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,42,43,19,20,21,22,23,24,25,27,28,29,30,31,32,35,36,37,38,39,41,26,40/33,34; reg _upper$1 edx; reg t579 ecx; reg t597 ecx; reg t582 ecx; reg t615#3 edx
 int PpSsaSrcTest(Tuple *t, Tuple **out)
 {
     if (tls_1073c == 1)

@@ -49,7 +49,7 @@ static __forceinline bool KeepLea(Tuple *t)
     return PpSsaIsAGUOperationCandidate(t) && (tls_0.options->flags & 0x40);
 }
 
-// @ 0x1008d760 open 92% regalloc: whole body; what differs is where 0xfff, 4, 0 and the kind of the base are kept, and the block order
+// @ 0x1008d760 open 92% regalloc: whole body; what differs is where 0xfff, 4, 0 and the kind of the base are kept, and the block order. The original keeps the kind and the register of the base from their first read (al to [ebp-1], edi) and reads both back in the later test; locals for them, one or both, give 89-90%. reg t2470 edi alone removes a fifth of the differences, 18 reg and prio lines half of them
 int PpSsaLea(Tuple *t, Tuple **out)
 {
     Tuple *dst = t->dst;

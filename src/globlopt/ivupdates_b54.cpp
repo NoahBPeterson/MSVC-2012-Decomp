@@ -179,6 +179,14 @@ static __forceinline bool HasAssign(Tuple *t)
     return IsSymLeaf(SrcOf(t)) && SrcOf(t)->sym->assign;
 }
 
+// The state's address is a value of its own here: the load comes before the arguments that are built on the stack.
+static __forceinline Tuple *InsertPoint()
+{
+    LoptState *state = &tls_120;
+    __assume(state != 0);
+    return state->insertPoint;
+}
+
 static __forceinline void SetLine(tagFUNC *func, Tuple *where)
 {
     tls_120.line = Read_line(where);
@@ -188,7 +196,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *where)
         tls_120.absoluteLine = func->firstLine + line;
 }
 
-// @ 0x1015e410 open 93% regalloc: `step` is volatile as a stand-in: the original has it in ebx and in a slot at once, and a separate register copy in the source loses instructions. Left: ebx, the spilled thread base, and the block order, which follows the profile (measured counts with speed off and bi@1.0, bi@89.0=0:0:0 give most of the original's layout, but not the registers)
+// @ 0x1015e410 open 93% regalloc: closer than the figure says: with `step` not volatile and the lines of docs/forced/1015e410.txt (a guessed profile, padding, registers) only two places differ besides stack slots and block order. In the join after the three ways to make `assign` the original loads `step` back into ebx after the call of GoptListPush and ours before it, and in the case 0x514 the original pushes `step` from its slot. Both follow if ebx is taken by `assign` when `step` gets its register (reg _assign$1 ebx shows it), but the original has `assign` in edi. No difference from: a GoptListPush of its own in each branch, helpers around it, the order of the cases, the counts
 void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
 {
     for (tagSYM *sym = tls_120.firstMade; sym != (tagSYM *)-1; sym = sym->nextMade) {
@@ -198,7 +206,7 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
         LoptDef *made = sym->def;
         TupleType type = made->type;
         unsigned long op = LoptTranslateOpcode(made->opcode);
-        // The original keeps it in its stack slot and pushes it from there four times; volatile stands in for that.
+        // volatile stands in for the registers the profile gave: the original has it in ebx and in its slot at once.
         Tuple *volatile step = made->src;
         Tuple *base;
         if (LoptIsInductionVariable(step) || op == 0x514 || op == 0x52d) {
@@ -209,12 +217,12 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
         }
 
         Tuple *iv = Tuple::MakeSym(0x4fc, type, sym);
-        Tuple *expr = LoptGenExpression(type, base, tls_120.insertPoint, 0);
+        Tuple *expr = LoptGenExpression(type, base, InsertPoint(), 0);
         Tuple *value;
         if (op == 0x514) {
             value = Tuple::MakeTmpUnary(0x514, type, expr, Tuple::InsertBefore, tls_120.insertPoint);
         } else {
-            Tuple *other = LoptGenExpression(type, step, tls_120.insertPoint, 0);
+            Tuple *other = LoptGenExpression(type, step, InsertPoint(), 0);
             value = Tuple::MakeTmpBinary(op, type, expr, other, Tuple::InsertBefore, tls_120.insertPoint);
         }
         Tuple::MakeUnary(0x510, type, iv, value->dst, Tuple::InsertBefore, tls_120.insertPoint);
