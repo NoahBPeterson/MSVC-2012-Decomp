@@ -92,42 +92,6 @@ struct GloboptTls {
 };
 extern __declspec(thread) GloboptTls tls_0;
 
-// An expression is compromised when a value in its class was defined by a store that the compiler marked as writing
-// through a pointer.
-// @ 0x100592b0 open other: the build keeps the TLS base in a stack slot and uses different registers for the two inner walks
-bool __fastcall GoptIsCompromisedExpression(Tuple *t)
-{
-    GloboptTls *tls = &tls_0;
-    if (tls->localFlag)
-        return false;
-    tagSYM *sym = (tagSYM *)t->dst->field_24;
-    Tuple *def = (Tuple *)sym->field_1c;
-    if (!def)
-        return false;
-    Tuple *list = *(Tuple **)((char *)sym + 0x44);
-    if (!list)
-        return false;
-    if (*(int *)list != 0)
-        return false;
-    if (def->opcode == 0x51a || def->opcode == 0x510)
-        return false;
-    if (SbvTestBit(tls->candidates, sym->field_20))
-        return t->opcode == 0x510;
-    if (t->opcode == 0x510)
-        return true;
-    for (Tuple *p = list;;) {
-        tagSYM *s = (tagSYM *)p->next->field_24;
-        if (SbvTestBit(tls->candidates, s->field_20))
-            return true;
-        tagSYM *s2 = (tagSYM *)t->dst->field_24;
-        if (s2->field_20 == s->field_20)
-            return true;
-        p = p->next;
-        if (!p)
-            return false;
-    }
-}
-
 // Build the conservative set of expressions reaching the end of a loop.
 // @ 0x101564e0 open 92% other: the build rotates the block and sparse-word tests, uses a different kind register and omits four bytes of stack padding
 void __fastcall GoptBuildConservativeReaching(tagLOOP *loop)
