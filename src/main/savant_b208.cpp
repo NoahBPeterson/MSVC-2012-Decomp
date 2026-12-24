@@ -329,7 +329,7 @@ void ModSetModuleFlags(tagMOD *);
 void LtcgBuildSegments();
 extern const unsigned short g_10028758[];
 
-// @ 0x100ff2b0 open 81% other: 'f' falls through the switch in the original, so its zero stays in eax for the loading check; the layout of this build makes it a jump target
+// @ 0x100ff2b0 open 83% other: the original keeps data + 1 in ecx for the last three bytes of the count without storing it in the stream first; this build stores it, or folds it into [esi+1..3] when it is a local. All else matches with speed off; counts entry=1000 bi@65.0=0:0:0 fill (the loop test stays at the top); layout 0,3,7,26,27,28,17,18,19,20,4,10,11,12,16,1,2,29,21,22,23,24,25,8,9,5,13,14,15/6
 void LtcgProcessSection(char *name, unsigned char *data, unsigned size)
 {
     if (strncmp(".cil$", name, 5) != 0) {
@@ -389,26 +389,30 @@ void LtcgProcessSection(char *name, unsigned char *data, unsigned size)
         if (FcvtcilLoadingPch.value)
             return;
         tagILMAP stream;
-        stream.end = size;
-        stream.cur = (char *)data + 4;
         stream.start = (char *)data;
-        int count = 0;                          // the little-endian count in front of the strings
-        unsigned char *bytes = (unsigned char *)&count;
-        bytes[0] = data[0];
-        bytes[1] = data[1];
-        bytes[2] = data[2];
-        bytes[3] = data[3];
-        int n = count + 1;
+        stream.end = size;
+        stream.cur = (char *)data;
+        union { int value; unsigned char bytes[4]; } count;     // the little-endian count in front of the strings
+        count.value = 0;
+        count.bytes[0] = *stream.cur++;
+        count.bytes[1] = stream.cur[0];
+        count.bytes[2] = stream.cur[1];
+        count.bytes[3] = stream.cur[2];
+        stream.cur += 3;
+        int n = count.value + 1;
+        unsigned size = n * 4;
         Argc.value = n;
-        Argv.value = (unsigned short **)getmem(4, n * 4);
+        Argv.value = (unsigned short **)getmem(4, size);
         Argv.value[0] = 0;
         unsigned short buf[0x400];
         for (int i = 1; i < Argc.value; ++i) {
             zswread(&stream, buf, 0x400);
-            Argv.value[i] = pwcsdup(buf, 4);
+            unsigned short **argv = Argv.value;
+            argv[i] = pwcsdup(buf, 4);
         }
         MscProcessSwitches();
         tagThread8 *thread = &tls_8;
+        __assume(thread != 0);
         ModSetModuleFlags(thread->module);
         LtcgBuildSegments();
         return;
