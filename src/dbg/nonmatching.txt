@@ -2,14 +2,12 @@
 1005f0e0  open  87% layout: profiled block order; whole-program dead-this calls; frame 0xc larger
 100fe5c0  open  88% layout: profile moved a 26-byte cold block out; the module-chain walk and the record branch order still differ
 100fe810  open  86% inline: the original keeps _Umove/_Ufill out of line and calls the folded _Grow_to (vector<unsigned int, pool 8>) and _Xlen (vector<char>), while the header inlines _Umove into _Uninit_move and _Ufill into _Uninit_fill_n; the profile also moved the room-left path to the cold area
+100feab0  open  82% regalloc: with the thread block forced into edi, count esi, whole ecx and outer edx most of the code agrees; left: the original has the address of tls_dbd4 in ebx only from the found path on (earlier reads go through edi), spills the outermost flag, loads tls_dccc into eax, has 8 more bytes of frame and another block order; tried guessed counts, priorities, speed on, spills and accessors
 100fed80  open  82%
 101190a0  open  84% regalloc: fn kept in ebx instead of the argument slot, t->kind in al instead of bl, src->kind compared in memory; the winmd TLS access misses the add eax,8; the rare arms are not moved cold
 10119d60  open  74% frame: the body is the 2005 AddSubsection (merge or start a subsection, then append the data and the relocations) and every Append call lines up; the original has the double-aligned frame (and esp,-8, 0x24) and 8 more bytes of locals, with self in esi and sub in ebx. Forcing frame:align=on gives 578 of the original's 580 bytes, but the frame is link-owned
-1011a000  open  72% regalloc: the TLS base spills where the original keeps it in edi, sym and this swap registers, and the frame is 8 bytes where the original has 16
 1011d910  open  84% layout: profile-moved blocks put the optimized-code branch in a cold piece; the 4-byte frame pad and the section writer spilled to the stack instead of ebx differ too
-1018b700  open  78% inline: _Uninitialized_copy/_Uninitialized_move wrappers stayed out of line and _Orphan_all was inlined away (real headers at debug level 0); frame needs align pad
 1018b910  open  74% frame: the original 8-aligns its frame (and esp,-8; locals off esp), ours does not; registers and block order follow from that
-1018be70  open  64% regalloc: loop rotated (test copied to the bottom) and _Dest in esi with _First kept in memory; the original keeps the test at the top, _Dest in edi and *_First in esi
 1018c220  open  87% frame: the link pads the frame by 4 (the object size past next is a guess); the destructor owns checks are profile-cold blocks
 1018c350  open  68%
 1018c740  open  89% regalloc: the shared ++_Mylast tail is merged by c2 (headmerge/codemotion declines to turn off), so the cold piece is 29 bytes against the original's 37 89%
@@ -19,7 +17,6 @@
 101a4e80  open  60%
 101b20c0  open  85% layout: profile moved the search loop to the cold area; the iterator operator== call keeps this tree's name instead of the folded _String_const_iterator one
 101b29d0  open  88% layout: the profile moved the whole append section and the five conversion blocks to the cold area (the original's hot piece is 310 of 937 bytes), so branch polarity and order differ in the plain build; frame is also 4 bytes smaller (esp, 0x54 against 0x58) 88%
-101be3a0  open  78% inline: iterator == and _Destroy_if_not_nil inlined; LTCG whole-program choices differ
 101be660  open  -
 101be6c0  open  88% inline: _Tidy, operator!=, assign and _Assign_rv stay out of line in the original; its allocator temporaries are free (no lea) and one 4-byte local is zeroed
 101be860  open  frame: the temporary array starts at -0x1818 instead of -0x1820 and the loop keeps its count in ecx

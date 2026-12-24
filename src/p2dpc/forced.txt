@@ -109,9 +109,15 @@ p2dpc/prepare_inline.cpp  ?PrepareForAddrOfAnalysis@PointsToAnalysis@@AAEXXZ  10
 p2dpc/stubinfo.cpp  sub_10236040  10236040  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad
 p2dpc/stubinfo.cpp  sub_10236160  10236160  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; shrinkwrap off
 p2dpc/stubinfo.cpp  sub_102361d0  102361d0  0,1,2,5,6,8,9,10,11,12,13,14,15,16,17,19,3,4,18,7; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; counts entry=0 fill; speed off
+p2dpc/shader_state_b141.cpp  sub_10236310  10236310  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg t edi; reg offset esi
+p2dpc/resource_info_b141.cpp  sub_10236360  10236360  0,1,2,3,4,5,6,9,11,13,15,12,8,10,7,14; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
+p2dpc/resource_info_b141.cpp  sub_10236440  10236440  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; reg src edi; reg n ebx
+p2dpc/shader_state_b141.cpp  sub_10236600  10236600  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align on
+p2dpc/shader_state_b141.cpp  sub_10236640  10236640  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad
 p2dpc/replace.cpp  ?ReplaceDerefInInstr@PointsToAnalysis@@AAEXPAVTuple@@PATAddrOf@1@@Z  102366b0  reg t edi; reg src ecx; prio t first; cwidth a 8; frame align pad
 p2dpc/points_to_s015.cpp  ?SetAddrOf@PointsToAnalysis@@CIXPAUtagSYM@@PATAddrOf@1@T31@@Z  10236ca0  0,1,2,3; codemotion L5 off
 p2dpc/setcurrent.cpp  ?SetCurrentTuple@DPCCodeEmitter@@IAEXPAVTuple@@@Z  10236cd0  frame align pad
+p2dpc/resource_info_b141.cpp  sub_10236f60  10236f60  reg start ebx; reg t188 eax; reg code esi
 p2dpc/skipnoncpu.cpp  ?SkipCodeGenForNonCPUFunc@@YIXPAUtagSYMBOL@@@Z  10237030  conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1
 p2dpc/starttuple.cpp  ?StartTuple@TupleToHLSLCodeSegLocMap@@QAEXPAVTuple@@IFII@Z  10237160  frame align pad
 p2dpc/multidep.cpp  ?TrackMultiDep@PointsToAnalysis@@AAEHPAUtagSYM@@0@Z  10237230  frame align pad

@@ -20,4 +20,4 @@ reader/initializers_lane15.cpp  sub_10284d20  10284d20
 reader/initializers_lane15.cpp  sub_10284d30  10284d30
 reader/initializers_lane15.cpp  sub_10284d40  10284d40
 reader/initializers_lane15.cpp  sub_10284d50  10284d50
-reader/initializers.cpp  sub_10284d60  10284d60
+reader/initializers_b147.cpp  sub_10284d60  10284d60

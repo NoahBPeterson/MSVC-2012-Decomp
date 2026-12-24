@@ -208,10 +208,13 @@ p2dpc/includeopen.cpp  ?Open@IntrinsicsIncludeHandler@@UAGJW4_D3D_INCLUDE_TYPE@@
 p2dpc/populate.cpp  ?PopulateSym@PointsToAnalysis@@CIXPAUtagSYM@@@Z  102353f0
 p2dpc/derefs.cpp  sub_10235590  10235590  ltcg
 p2dpc/propagate.cpp  ?PropagateAddrOfForMBSyms@PointsToAnalysis@@CIXPAUtagSYM@@0PATAddrOf@1@@Z  10235f90
+p2dpc/shader_state_b141.cpp  sub_10236580  10236580
 p2dpc/com.cpp  ?Release@IntrinsicsIncludeHandler@@UAGKXZ  102365f0  /O2
+p2dpc/shader_state_b141.cpp  sub_10236d30  10236d30
 p2dpc/vline.cpp  ?SetVLineToDPCallSite@@YIXXZ  10236ef0
 p2dpc/sprintf.cpp  ?SprintfToTmpBuffer@DPCCodeEmitter@@IAAXPBDZZ  10237100
 p2dpc/trackdep.cpp  ?TrackDep@PointsToAnalysis@@AAEHPAUtagSYM@@0@Z  102371c0  ltcg
+p2dpc/shader_state_b141.cpp  sub_102378b0  102378b0
 p2dpc/tupletype.cpp  ?UseDwordType@DPCCodeEmitter@@KIHPAVTuple@@@Z  10237920
 p2dpc/bytecode.cpp  ?WriteHLSLByteCode@@YIXPAUtagFUNC@@@Z  10237c30
 p2dpc/subq_10237ce0.cpp  ?_Add_backreference@?$_Builder@PBDDV?$regex_traits@D@std@@@std@@QAEXI@Z  10237ce0
@@ -300,6 +303,11 @@ p2dpc/subq_1023c080.cpp  ?seekpos@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UT
 p2dpc/textbufctor.cpp  ?str@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEXABV?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@2@@Z  1023c200  /EHs-c- /GS
 p2dpc/subq_1023c450.cpp  ?transform@?$collate@D@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@PBD0@Z  1023c450  /EHs-c-
 p2dpc/library_regex.cpp  ?value@?$regex_traits@D@std@@QBEHDH@Z  1023c640
+p2dpc/initializers_b141.cpp  sub_10296ab0  10296ab0
+p2dpc/initializers_b141.cpp  sub_10296ad0  10296ad0
+p2dpc/initializers_b141.cpp  sub_10296ae0  10296ae0
+p2dpc/initializers_b141.cpp  sub_10296af0  10296af0
+p2dpc/initializers_b141.cpp  sub_10296b00  10296b00
 p2dpc/initializers.cpp  sub_10296b10  10296b10
 p2dpc/initializers.cpp  sub_10296b20  10296b20
 p2dpc/initializers.cpp  sub_10296b30  10296b30

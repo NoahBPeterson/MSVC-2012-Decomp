@@ -3,5 +3,4 @@
 10054070  open  80% layout: the middle of the function differs
 10134c90  open  85% frame: two iterator words instead of three stack words and a delayed esi save
 1018e380  open  46% inline: whole body; original keeps the vector iterator operator!= out-of-line with an ebp frame, whereas stock /O1 inlines it
-1018e3d0  open  79% regalloc: frame 0x10 vs 0xc, sizes kept in ebx instead of its stack slot and worklist in edi vs ebx; the list/erase/empty calls also carry unfolded COMDAT names
 10190590  open  97% regalloc: table stays in esi instead of edi and the recursive result uses edi rather than ebx
