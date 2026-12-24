@@ -124,7 +124,7 @@ static __forceinline void AllowMoreUses(Tuple *leaf)
 static __forceinline const s_realt *Real(Tuple *leaf) { return (const s_realt *)&leaf->sym; }
 static __forceinline void SetReg(Tuple *leaf) { leaf->reg = leaf->sym; }
 
-// @ 0x1016dba0 open 90% regalloc: whole body with the same calls. With conv Init dead=3, Remove dead=1, MscMakeStoreInstOpr dead=2 and t edi, size ebx, fill esi, args edx forced, the short-lived values, the constants 1, 8 and 0x97 and 12 bytes of frame still differ. fit and a search over single registers did not prove it
+// @ 0x1016dba0 open 90% regalloc: whole body with the same calls. A profile decides the rest: with speed off, conv Init dead=3, Remove dead=1, MscMakeStoreInstOpr dead=2, cse L9#2 and L10#2 off, a guessed profile (entry=1000, L12#1 99/1, L14#1 1/0, L36#2 1/9, L36#3 99/1, L74#2 1/9, L79#1 1/0) and 16 short-lived values forced, the lines that differ (both listings, branches normalised) go from 268 to 58. Left: the constant 1 stands in edx in the original and is an immediate for the TupleType calls, ours has it in ecx for both; the operands around AllowMoreUses and the last SetReg. Forcing or spilling the values of that 1 (t1488, t1504, t1505) changes nothing or makes it 59 to 81; a volatile read of args->next makes it worse
 void MscHandleBlockIntrinsic(Tuple *t, TupleType type)
 {
     int size = type.bits & 0xfff;
