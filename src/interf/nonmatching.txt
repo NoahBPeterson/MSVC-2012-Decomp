@@ -16,3 +16,4 @@
 1017a100  open  85% regalloc: one reload is all that is left when frame align on, the block order, cse L6#4 and L6#5 off (both together, one alone does nothing), prev and op#1 in ecx, scope in ebx and the slots of outer and the thread base exchanged are forced: the original reloads edi (the thread base) at the end of both arms that used it for owner, this build once where they join
 10180d60  open  86% regalloc: the original keeps the current definition set in edi and reloads it on the back edge
 1018acd0  open  91% regalloc: with a measured profile (outer loop unrotated, bi@9.0=0:0:0), speed off, t ebx, depth eax, scopes ecx and scopes and last in the lower stack slots, only the reload of last differs: the original loads it after the operand loops and after ItfPushNestedLocals, ours once at the end of the loop
+101ca080  open  -
