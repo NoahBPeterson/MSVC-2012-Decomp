@@ -9,8 +9,6 @@
 100cf330  open  87% regalloc: the two read/write decisions and the PAS index share different registers
 100d07a0  open  90% frame: a smaller local frame, a duplicated tail test and the intrinsic case still inline
 100d0ba0  open  89% layout: intrinsic source recursion and the restrict checks have different placement
-100d0d40  open  87% frame: 0x44 vs 0x48. Padding and dropping the unused callee argument still leave a shared zero in ebx and different summary dispatch.
-100d1330  open  87% layout: argument loops and safe global fallback have different block order
 100d3150  open  86% layout: alias counts and the two symbol allocation paths diverge in block order
 100d3340  open  88% frame: from shares the home of bv with many in the original, and the address of the thread state is computed once and kept in [ebp-0x10]; with frame align pad the other slots agree; then block order
 100ddb70  open  85% layout: nested operand dispatch and shared false returns differ in the overlay and register paths
