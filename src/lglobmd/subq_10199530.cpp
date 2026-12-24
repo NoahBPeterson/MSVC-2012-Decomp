@@ -36,7 +36,7 @@ unsigned __fastcall LgoGetDstHighDead(Tuple *);
      || ((t)->kind == KIND_ADDR && (t)->opcode != 0x4fc)                                   \
      || ((t)->kind == KIND_CONST && ((t)->opcode == 0x502 || (t)->opcode == 0x503)))
 
-// @ 0x10199530 open 87% regalloc: the original keeps src in memory and has t in edx, leaf and dst in edi; its cold area and the loop entered at the test are block order. Its range test for 0x22..0x31 is two compares (cmp 0x21 / jbe, cmp 0x31 / ja) where the switch here makes add -0x22 / cmp 0xf: extra cases, /O2 and a counts line do not change that. The default arm returns through the shared exit; do { switch ... continue } while (0) gives that
+// @ 0x10199530 open 87% regalloc: the original keeps src in memory and has t in edx, leaf, dst and bits in edi (prio leaf first, reg t edx, leaf edi, dst edi, bits edi, src and bits last get most of it); the loop entered at its test and the cold area are block order. The range 0x22..0x31 is two compares (cmp 0x21 / jbe, cmp 0x31 / ja) where the switch here makes add -0x22 / cmp 0xf: GoptRangeCmpFold does not fold them when the profile takes the first branch more often than not, and no counts line tried reaches a branch of the switch. The default arm shares the exit in the original: do { switch ... continue } while (0) gives that
 // How many of the high bits of a source operand the instruction does not need.
 unsigned __fastcall LmdComputeSrcHighDead(Tuple *t, Tuple *operand)
 {

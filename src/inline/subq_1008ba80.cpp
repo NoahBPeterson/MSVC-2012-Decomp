@@ -72,7 +72,7 @@ void SubstituteActualAddresses(Tuple *t, int depth)
                     base->depth = depth;
             }
             if (leaf->isBase) {
-                if (KindIn(actual->kind, 0x18)) {
+                if (KindIn(actual, 0x18)) {
                     Tuple *list;
                     Tuple *ref = Tuple::FindMemRef(t, leaf, &list);
                     int saved = actual->sym->base->depth;
