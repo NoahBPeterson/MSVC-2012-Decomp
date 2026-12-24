@@ -1,0 +1,13 @@
+# GdfCalcUserNonEquivBaseSyms (src/globdf/nonequiv.cpp). The profile is a guessed one, found by a search over the
+# weights of each branch; the helpers need their own, one set for each of the two loops.
+counts ?GdfCalcUserNonEquivBaseSyms@@YIPAUtagBV@@W4tagMEMPOOL@@@Z entry=1000 fill
+counts ??$Collect@$0A@@@YIXPAUtagBV@@0@Z entry=1000 fill L11=999/1 L19#1=9/1 L19#2=99/1 L19#3=1/0 L22=1/0
+counts ??$NextKey@$0A@@@YIKAAPAUtagSBV@@AA_K@Z entry=1000 fill L25=9/1 L31=1/99 L39=9/1 L26#1=1/3 L26#2=1/1
+counts ??$GetOrAddNode@$0A@@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000 fill L31=1/3 L32=99/1 L33=0/1
+counts ??$Collect@$00@@YIXPAUtagBV@@0@Z entry=1000 fill L11=99/1 L19#1=3/1 L19#2=3/1 L19#3=9/1 L22=999/1
+counts ??$NextKey@$00@@YIKAAPAUtagSBV@@AA_K@Z entry=1000 fill L25=1/1 L31=99/1 L39=3/1 L26#1=999/1 L26#2=1/999
+counts ??$GetOrAddNode@$00@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000 fill L31=1/99 L32=3/1 L33=0/1
+frame ?GdfCalcUserNonEquivBaseSyms@@YIPAUtagBV@@W4tagMEMPOOL@@@Z align pad
+reg ?GdfCalcUserNonEquivBaseSyms@@YIPAUtagBV@@W4tagMEMPOOL@@@Z t607 ecx
+order ?GdfCalcUserNonEquivBaseSyms@@YIPAUtagBV@@W4tagMEMPOOL@@@Z 1 4 < 3
+order ?GdfCalcUserNonEquivBaseSyms@@YIPAUtagBV@@W4tagMEMPOOL@@@Z 7 4 < 3
