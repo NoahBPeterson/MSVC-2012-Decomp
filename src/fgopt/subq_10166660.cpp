@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x10166660 open 93% regalloc: this and the new node take ebx/edi swapped from the original, plus profile block order
+// @ 0x10166660 forced 0,2,3,9,21,22,4,7,8,10,15,17,19,20,16,18/1,5,6,11,12,13,14; reg this ebx
 // Library tree member from fgopt.obj.
 #include "tuple.h"
 #include "pool.h"

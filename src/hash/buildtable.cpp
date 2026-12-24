@@ -61,6 +61,12 @@ __declspec(noinline) unsigned long MapOpcode(unsigned long opcode)
         return Vex_Opcodes[opcode];
     return opcode;
 }
+// A caller with any opcode, as the program has: with the one call below alone, the link would take the argument for a
+// constant and drop it from the call.
+void MapTupleOpcode(Tuple *t)
+{
+    t->opcode = MapOpcode(t->opcode);
+}
 
 // The helpers below are the texts of the functions of the same name (Tuple::FindUse, Tuple::ReplaceAndUnlinkSrc, ...),
 // which the original has inlined here. The accessors promise a pointer that is not null; the repeated reads of the
@@ -160,9 +166,11 @@ static __forceinline bool TestAndSetBit(tagBV *bv, unsigned bit)
 static __forceinline Tuple *UseLeaf(Tuple *leaf)
 {
     if (IsLeaf(leaf)) {
+        Tuple *own = leaf;
         if (leaf->operandFlags & 0x40)
-            leaf = Tuple::Copy(leaf, MEMPOOL_0);
-        leaf->operandFlags |= 0x40;
+            own = Tuple::Copy(leaf, MEMPOOL_0);
+        own->operandFlags |= 0x40;
+        leaf = own;
     }
     return leaf;
 }
@@ -251,15 +259,25 @@ static __forceinline Tuple *MakeSym(TupleType type, tagSYM *sym)
     return t;
 }
 
+static __forceinline tagSYM *SymOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->sym;
+}
 static __forceinline bool RangesOverlap(tagSYM *a, tagSYM *b)
 {
-    return a == b || (a->base == b->base && (a->offset < b->size + b->offset && b->offset < a->size + a->offset));
+    return a == b || (a->offset < b->size + b->offset && b->offset < a->size + a->offset);
+}
+// The original compares the two symbols once more after their bases: the range test is a function of its own.
+static __forceinline bool SymsOverlap(Tuple *a, tagSYM *b)
+{
+    return SymOf(a) == b || (SymOf(a)->base == b->base && RangesOverlap(SymOf(a), b));
 }
 static __forceinline Tuple *FindSrcSym(Tuple *t, tagSYM *sym)
 {
     Tuple *leaf;
     for (leaf = t->src; leaf; leaf = leaf->next) {
-        if (IsRegOrSym(leaf) && RangesOverlap(leaf->sym, sym))
+        if (IsRegOrSym(leaf) && SymsOverlap(leaf, sym))
             break;
     }
     return leaf;
@@ -268,23 +286,22 @@ static __forceinline Tuple *FindSrcSym(Tuple *t, tagSYM *sym)
 static __forceinline Tuple *FindUse(Tuple *t, Tuple **use)
 {
     tagSYM *sym = t->dst->sym;
-    Tuple *u;
-    for (u = t->next; u; u = u->next) {
+
+    for (Tuple *u = t->next; u; u = u->next) {
         if (u->IsInstr()) {
             Tuple *src = FindSrcSym(u, sym);
             if (src) {
                 if (use)
                     *use = src;
-                break;
+                return u;
             }
-        } else if (IsLeaf(u) && IsRegOrSym(u) && RangesOverlap(u->sym, sym)) {
+        } else if (IsLeaf(u) && IsRegOrSym(u) && SymsOverlap(u, sym)) {
             if (use)
                 *use = u;
-            u = 0;
             break;
         }
     }
-    return u;
+    return 0;
 }
 
 static __forceinline Tuple *ReplaceAndUnlinkDst(Tuple *t, Tuple *old, Tuple *replacement)
@@ -412,10 +429,11 @@ static __forceinline void FixDst(tagFUNC *func, Tuple *leaf, Tuple *t)
         leaf->sym->field_a |= 0x40;
 }
 
-// @ 0x100a4b80 open 86%
+// @ 0x100a4b80 forced 0,1,2,139,3,4,5,6,7,8,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,143,32,33,34,113,35,49,50,51,112,36,37,167,38,39,100,101,102,40,41,42,43,44,45,46,47,55,56,57,58,59,60,61,62,63,64,65,66,68,69,70,99,71,72,73,74,75,76,77,78,79,81,82,83,84,116,117,118,85,86,87,88,115,89,114,90,91,92,93,94,95,96,97,98,136,155,146,147,160,161,162,163,164,52,53,54,9,10,11,13,169,119,120,106,109,156,123,124,125,129,126,128,127,140,12,130,131,133,134,132,107,108,148,149,141,157,142,144,145,150,151,158,159,138,154~,137,103,104,105,121,122,153,152,31,135,110,111/165,166,168,48,170,171,172,173,174,175,176,177,178,179,180,67,181,182,183,184,185,80,186,187,188,189,190,191,192; frame align on; prio _opcode$1 first; prio _t$1 first; prio _constant$1 first; swap 473; swap 608; swap 634; reg s3507 esi; reg _use$1#4 ecx; reg _link$1#2 edx; prio _tail$1 100; prio s3510 165; prio t3021 last; prio t2979 212; spill t2979; slot _slot$1$8943 -48; slot _own$1$8963 -40; slot _link$1$8958 -40; swap 497; counts entry=18180 fill L2#1=2/75 @3=0 @4=22 L6#1=479/846 L10#1=116476/119620 L11#1=94/15 L14#1=15097/2334 L17#1=903/135 vflags@1=2 v@1=2:303,4:0,6:1,8:2,10:2,12:1,13:277 L25#1=6/1 L27#1=4716/1970 L29#1=2257/4413 L29#2=570/2 L44#1=12373/408 L49#1=2843/1417 L49#2=986/14 L49#3=63/2113 L55#1=3151/323 L60#1=12/3071 L68#1=933/67 L68#2=42/3164 L68#3=100/64 L68#4=939/61 L68#5=26/974 L77#1=99/1 L77#2=391/485 L77#3=477/255 L79#1=7089/21662 L81#1=19744/45104 L103#1=7/41 @335=0 @336=16 L104#1=277/611; lines docs/forced/100a4b80.txt
 void HshBuildTable(tagFUNC *func)
 {
     for (Tuple *t = func->graph->entry->first; t; t = t->next) {
+        Tuple *use;                                // both reads below fill this one
         SetLine(func, t);
 
         if (t->IsInstr()) {
@@ -442,9 +460,10 @@ void HshBuildTable(tagFUNC *func)
             if (opcode == 0x510) {
                 // a copy into a temporary with one use: hash the source and let the use read the hash symbol
                 if (IsRegOrSym(t->dst) && t->dst->sym->definition) {
-                    Tuple *use;
                     Tuple *user = Tuple::FindUse(t, &use);
-                    Tuple *value = Tuple::MakeHshSym(0x51a, t->type, HshOperand(t->src), 0);
+                    TupleType valueType = t->type;
+                    Tuple *source = HshOperand(t->src);
+                    Tuple *value = Tuple::MakeHshSym(0x51a, valueType, source, 0);
                     tagSYM *sym = t->dst->sym;
                     Tuple::ReplaceDst(t, t->dst, value);
                     TupleType type = use->type;
@@ -489,7 +508,6 @@ void HshBuildTable(tagFUNC *func)
         case 0xe:
         case 0x15:
             if (t->dst && IsRegOrSym(t->dst) && t->dst->sym->definition) {
-                Tuple *use;
                 Tuple::FindUse(t, &use);
                 if (use->operandFlags & 0x80) {
                     Tuple::ChangeSDSUtoSDMU(t);

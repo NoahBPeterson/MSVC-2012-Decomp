@@ -1,7 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10096cf0  open  57%
 100cfc70  open  92% regalloc: the operand symbol lands in esi where the original uses ebx, and i stays in a register where the original reloads it from the argument slot; the profile also orders the case blocks differently
-100fe1b0  open  71% regalloc: TLS block offset (tls_8 lands at 0x20 in this link, the original reads 0xdcf4 from offset 0), 0x18 vs 0xc frame, and the set-construction registers
 100fe290  open  94% layout: all code inline here vs the profiled original's 199-byte cold fixup piece; prove_layout cannot map the blocks 94%
 10103950  open  58% regalloc: switch case opcode mapping guessed (jump table not readable), frame 8 vs 0x10, block order differs
 101050b0  open  88% regalloc: the original keeps func in a local and fn2 in ebx across the loop; our block order and register choices for the exit-block walk differ

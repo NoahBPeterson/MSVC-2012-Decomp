@@ -263,6 +263,12 @@ static __forceinline int IsFloat(TupleType type)
     return base == 7;
 }
 
+static __forceinline int IsInteger(TupleType type)
+{
+    unsigned base = (type.bits >> 12) & 0x1f;
+    return (1 << base) & 0x1e;
+}
+
 static __forceinline int IsScalar(TupleType type)
 {
     unsigned base = (type.bits >> 12) & 0x1f;
@@ -399,7 +405,7 @@ static __forceinline int BranchValueAllowed(Tuple *instr, Tuple *src, Tuple *val
     return decided <= 2;
 }
 
-// @ 0x1010f280 open 85% layout: profile block order and its copied return paths; with the measured profile 117 of 173 blocks agree. There the original keeps alreadyUsed (1) in EDI through the first half and uses it for every constant 1, ours has a register for the constant
+// @ 0x1010f280 open 86% layout: profile block order and its copied return paths; with the measured profile 130 of 172 blocks agree. There the original keeps alreadyUsed (1) in EDI through the first half and uses it for every constant 1, ours has a register for the constant
 Tuple *__fastcall GoptCanCopyValue(Tuple *instr, Tuple *src, tagSYM *sym, tagSYM *s, Tuple *val)
 {
     int alreadyUsed = 1;                            // the instruction has this value as a source already
@@ -455,7 +461,13 @@ Tuple *__fastcall GoptCanCopyValue(Tuple *instr, Tuple *src, tagSYM *sym, tagSYM
         TupleType srcType = src->type;
         TupleType valType = val->type;
         if (valType.bits != srcType.bits) {
-            if (!IsScalar(valType) || !IsScalar(srcType) || valType.Size() < srcType.Size())
+            if (IsInteger(valType)) {
+                if (!IsScalar(srcType))
+                    return 0;
+            } else if (!IsFloat(valType)) {         // a floating-point value: the operand's type is not looked at
+                return 0;
+            }
+            if (valType.Size() < srcType.Size())
                 return 0;
         }
         if (src->operandFlags & 0x80) {

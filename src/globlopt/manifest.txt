@@ -22,3 +22,9 @@ globlopt/reinit.cpp  ?LoptReInitIV@@YIPAVTuple@@PAV1@PAUtagLOOP@@@Z  101a62d0
 globlopt/getinduc.cpp  ?LoptGetInduc@@YIPAU_induct@@PAUtagSYM@@PAVTuple@@K0@Z  101af120
 globlopt/init_type.cpp  ?LoptGetBlockMoveInitType@@YI?AVTupleType@@PAVTuple@@PAE@Z  101af820
 globlopt/hash.cpp  ?LoptAddToScalarReplaceHash@@YIXPAUtagSYM@@PAUtagHASHENTRY@@@Z  101b0ba0
+globlopt/initializers.cpp  sub_10256da0  10256da0
+globlopt/initializers.cpp  sub_10256db0  10256db0
+globlopt/initializers.cpp  sub_10256dc0  10256dc0
+globlopt/initializers.cpp  sub_10256dd0  10256dd0
+globlopt/initializers.cpp  sub_10256de0  10256de0
+globlopt/initializers.cpp  sub_10256df0  10256df0

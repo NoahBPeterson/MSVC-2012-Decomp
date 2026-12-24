@@ -62,11 +62,11 @@ extern int g_1001b2dc[];
 // The opcode of the symbol operand kind: SymExtractOpcode[kind].
 extern const unsigned long SymExtractOpcode[];
 
-tagSYM *__fastcall get_local_base_reg(Tuple *, int *);
+tagSYM *__fastcall get_local_base_reg(Tuple *, long *);
 // Tuple::SetManagedInfoFromTuple, not declared in tuple.h.
 void __fastcall sub_1008cac0(Tuple *, Tuple *);
 
-// @ 0x100c3c80 open 93% layout: profile block order; the original loses the zero-displacement fact at a block boundary (`and [ecx], 0` where ours uses the known-zero edx), keeps the 0x4fc arm at the end, and shares one table-lookup tail where ours duplicates it. Hot-path instructions and registers match.
+// @ 0x100c3c80 forced 0,2,3,4,8,22,9,16,20,21,1,7,5,6,10,11,12,15,19,17,18/13,14
 int __fastcall get_mod(Tuple *, Tuple *op, int *mod)
 {
     tagSYM *base = op->opcode == 0x4fc ? op->sym : op->indirectSym;
@@ -76,10 +76,8 @@ int __fastcall get_mod(Tuple *, Tuple *op, int *mod)
             *mod = (char)disp == disp ? 1 : 4;
         else
             *mod = 0;
-        return g_1001b2dc[*mod];
-    }
-    if (op->opcode == 0x4fc || op->opcode == 0x500) {
-        int disp;
+    } else if (op->opcode == 0x4fc || op->opcode == 0x500) {
+        long disp;
         base = get_local_base_reg(op, &disp);
         // A base register whose r/m field is 6 needs a disp8 even with a
         // zero displacement: registers 6 and 14 are RSI and R14.
@@ -87,17 +85,36 @@ int __fastcall get_mod(Tuple *, Tuple *op, int *mod)
             *mod = (char)disp == disp ? 1 : 4;
         else
             *mod = 0;
-        return g_1001b2dc[*mod];
+    } else {
+        tagSYM *sym = base->field_c->field_4;
+        if (sym && (sym->field_20 & 0x1000) && (tagSYM *)sym->field_c == (tagSYM *)STls.value)
+            *mod = 1;
+        else
+            *mod = 4;
     }
-    tagSYM *sym = base->field_c->field_4;
-    if (sym && (sym->field_20 & 0x1000) && (tagSYM *)sym->field_c == (tagSYM *)STls.value)
-        *mod = 1;
-    else
-        *mod = 4;
     return g_1001b2dc[*mod];
 }
 
-// @ 0x10193410 open 86% frame: the original aligns the frame (and esp, -8) and keeps arg4 in edx, kind in bl and the masks in esi; ours spills to ebp-relative slots. The calls and checks are the same.
+// The size of an access whose field holds log2(size) + 1.
+static __forceinline __int64 SizeOfLog(unsigned char log)
+{
+    return 1i64 << (unsigned char)(log - 1);
+}
+
+static __forceinline long OffsetOf(tagSYM *s)
+{
+    __assume(s != 0);
+    return s->field_28;
+}
+
+static __forceinline unsigned AlignField(tagSYM *type)
+{
+    unsigned bits = type->field_42 >> 1 & 0xf;
+    __assume(bits < 16);
+    return bits;
+}
+
+// @ 0x10193410 forced 0,16,22,23,1,2,4,6,7,8,9,10,11,12,14,17,18,19,3,5,13/15,20,21; frame align on; spill _where$1; prio _result$2 last; reg t494 bl
 Tuple *__fastcall MscNewLeafForLVO(Tuple *where, Tuple *t, tagSYM *sym, tagSYM *opSym, int flag)
 {
     Tuple *result = 0;
@@ -105,21 +122,17 @@ Tuple *__fastcall MscNewLeafForLVO(Tuple *where, Tuple *t, tagSYM *sym, tagSYM *
         if (flag == 0)
             return t;
         result = Tuple::MakeSym(SymExtractOpcode[opSym->kind], opSym->type, opSym);
-        if (t->sym->field_28 != 0)
+        if (OffsetOf(t->sym) != 0)
             result = Tuple::MakeTmpBinary(0x52c, result->type, result,
-                Tuple::MakeIntConst(result->type, t->sym->field_28),
+                Tuple::MakeIntConst(result->type, OffsetOf(t->sym)),
                 Tuple::InsertBefore, where)->dst;
-        unsigned char x = (unsigned char)t->sym->field_30;
+        unsigned char x = t->sym->field_30;
         unsigned char cc = x;
         tagSYM *type = t->sym->field_c->field_4;
         if (type) {
-            unsigned char n = ((type->field_42 >> 1) & 0xf) + 1;
-            __int64 size = 1i64 << (n - 1);
-            if (size < 0x10) {
-                size = 1i64 << (x - 1);
-                if (size >= 0x10)
-                    cc = n;
-            }
+            unsigned char n = AlignField(type) + 1;
+            if (SizeOfLog(n) < 0x10 && SizeOfLog(x) >= 0x10)
+                cc = n;
         }
         result = Tuple::MakeIndir(0x4fe, t->type, 0, 0, result, 0, 0, cc);
         sub_1008cac0(result, t);
@@ -129,9 +142,9 @@ Tuple *__fastcall MscNewLeafForLVO(Tuple *where, Tuple *t, tagSYM *sym, tagSYM *
         if (flag == 0)
             return t;
         result = Tuple::MakeSym(SymExtractOpcode[opSym->kind], t->type, opSym);
-        if (t->sym->field_28 != 0)
+        if (OffsetOf(t->sym) != 0)
             result = Tuple::MakeTmpBinary(0x52c, t->type, result,
-                Tuple::MakeIntConst(t->type, t->sym->field_28),
+                Tuple::MakeIntConst(t->type, OffsetOf(t->sym)),
                 Tuple::InsertBefore, where)->dst;
     }
     return result;
