@@ -33,15 +33,23 @@ extern "C" int __cdecl _FMcompare(unsigned short mask, const s_realt *a, const s
     return 0;
 }
 
+// Reads the constant's integer. The assertion keeps the read a value of its own (docs/codegen.md): the original loads
+// both halves before it compares.
+static __forceinline __int64 IntegerOf(const tagWPACONSTINFO *info)
+{
+    __int64 integer = info->integer;
+    __assume(info != 0);
+    return integer;
+}
+
 // Its masks 5 and 3 also keep the link from folding the constant mask 1 into _FMcompare.
-// @ 0x1012de20 open 96% type: the exclusive-high test loads value where the original loads range->high, and the last mask is copied as `mov ecx, ebx`, not `mov cx, bx`; the rest is block order
+// @ 0x1012de20 forced 0,13,17,18,19,20,21,22,23,8,2,3/14,15,24,16,1,4,5,6,7,9,10,11,12; speed off; counts entry=1000 fill L3#1=99/1
 unsigned char WpaConstInRange(tagWPACONSTINFO value, tagWPARANGEDESC *range)
 {
     unsigned char result = 1;
     if (range->low.kind == 1) {
         if (range->flags == 2) {
-            __int64 high = range->high.integer;
-            result = value.integer != high;
+            result = value.integer != IntegerOf(&range->high);
         } else if (range->low.integer > value.integer || range->high.integer < value.integer)
             return 0;
         return result;

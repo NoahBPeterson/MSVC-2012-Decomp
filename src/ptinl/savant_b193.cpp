@@ -199,7 +199,12 @@ int __fastcall PtInlFindInitialPartialInlineeAux(tagFUNC *func, tagBV *bv, int *
     return 1;
 }
 
-// @ 0x10180760 open 94% frame: the original has a fifth stack slot and saves esi at entry; ours shrink-wraps it and keeps the counter in a register
+static __forceinline unsigned BaseTypeOf(tagSYM *sym)
+{
+    return (*(unsigned *)&sym->type >> 12) & 0x1f;
+}
+
+// @ 0x10180760 open 96% regalloc: with counts entry=1000 fill L3#1=1/10, speed off, shrinkwrap off and reg _n$1#1 eax one instruction is left: the original loads leaf->sym into eax and copies it to ebx, ours loads ebx (a second variable, an accessor, a volatile read and a barrier do not bring the copy)
 unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *bv, tagBV *bv2, tagBV *bv3)
 {
     unsigned int n = 0;
@@ -224,7 +229,7 @@ unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *
             if (!PtInlClrOverlappedSyms(sym, bv2))
                 continue;
             sym = PtInlGetEnclosingSym(bv, sym);
-            unsigned base = sym->type.BaseType();
+            unsigned base = BaseTypeOf(sym);
             if (base == 6 || base == 7) {
                 sym = sym->subSym;
                 SbvSetBit(bv3, sym->number);
@@ -237,9 +242,10 @@ unsigned int __fastcall PtInlProcessRmdrBlockForBenefit(tagBLOCK *block, tagBV *
             tagSYM *sym = leaf->sym;
             if (sym->kind != 4 && sym->kind != 3 && sym->kind != 5 && sym->kind != 6)
                 continue;
-            if (!SbvTestBit(bv3, sym->subSym->number))
+            sym = sym->subSym;
+            if (!SbvTestBit(bv3, sym->number))
                 continue;
-            PtInlSetEnclosingSym(bv, leaf->sym->subSym);
+            PtInlSetEnclosingSym(bv, sym);
             n++;
             PtInlClrOverlappedSyms(leaf->sym->subSym, bv2);
         }

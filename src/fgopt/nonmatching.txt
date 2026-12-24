@@ -1,17 +1,13 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100b2a00  open  85% regalloc: the original spills f to [ebp-4] (push ecx frame) and rotates the p/ref loops its own way; ours keeps f in ebx, has no frame, and duplicates the IS_GOTO walks
-100b31b0  open  82% layout: profile block order (hot/cold split, extra jmps) and regalloc; the and esp,-8 frame comes from an align(8) local, frame 0x1c vs 0x14
+10048d90  open  93% regalloc: whole body, and all blocks pair up with the original's. With its block order forced the registers of f, t, last, target and the kinds still differ, and so do the instructions around their stack slots. Tried: fit with the order forced, single reg, spill and prio lines, three spellings of HasBranchLabel's body
 100b3550  open  other: the full body is here; the large profiled cleanup region and the stack layout of FgDoLateFlowOptsOnce's arguments have not been reproduced byte-exactly
+100b3600  open  89% regalloc: the original keeps goBack in ebx, next in edi, t in esi and the thread block in edx, and the frame is 0x28; ours has goBack in memory and 0x24. It also tests kind 0xc before the switch and still has 0xc in the table (a switch steered by the profile). Tried: prio and reg lines for these four, goBack only in the jump case, the end of the round in a function of its own, with no gain
 100b3fc0  open  other: the full body is here, but the PGO loop shape and the separate opcode comparisons have not been reproduced byte-exactly
-100b4140  open  98% regalloc: with speed off, shrinkwrap off and counts entry=1000 bi@1.0=0:0:0 bi@41.0=0:0:0 fill one difference is left: the original sets ebx to 0 and pushes it before the test of HasBranchLabel's result, here each of the two arms does; order 8:6<1 makes both arms start alike and c2 still does not merge them
 100b48c0  open  98% regalloc: every call and store is there; the original also spills atom1/atom2 while they stay in ecx, and shares the reload of n1->atom after MoveBefore between the store and the argument
-100b4bb0  open  94%
+100b4bb0  open  96% regalloc: with the original's block order and frame align pad forced, about 40 instructions differ. The original spills start around the lockStep test and gives ebx to its leaf loop, ours spills the leaf; first and other are loaded into ecx and edx the same way. Tried: prio, reg and spill lines for start, leaf, first, other and a, fit with both lines
 100b4d10  open  93% regalloc: with `shrinkwrap off; reg _a$2 ecx` every instruction of the original but `b = a->next`, which it has
+100b6600  open  84% regalloc: the original has block in edi, next in ebx, func in ecx and its slot, and changed only in memory; ours gives them other registers. The kind range of a label is tested with two comparisons (jl 0xd, jge 0x5a) that ours joins, and the test for an empty block reads its first tuple again
 10166c10  open  94% regalloc: the original keeps the operand (edx) and its successor (ebx) in two registers and copies one to the other; ours merges them. With a volatile read of the step they stay apart, but the step loads again. The loop at the top has its test first there
-10166f60  open  83% inline: insert and pair ctor are calls in the original, vector ctor inlined; this whole-program LTCG build inlines insert and _Buynode instead
-1016b3f0  open  88% regalloc: full body reconstructed from the 2005 fgopt.c source; the original is a profiled build
 10177ff0  open  90% regalloc: with the block order and frame:align=pad forced, 14 instructions differ: the original keeps j2, crossed1 and crossed2 in registers for a few blocks where ours goes to their stack slots. Orders of the locals, spill, unspill and prio lines did not change it
-101892a0  open  84%
 1018e9a0  layout  -
 1019d8f0  open  other: the full decision tree and the cold merge chain are present, but the 1016-byte profiled region with its many helpers has not been reproduced byte-exactly
-101c2250  open  97% other: only the dead store of _Next (and dword ptr [ebp-4], 0) is missing

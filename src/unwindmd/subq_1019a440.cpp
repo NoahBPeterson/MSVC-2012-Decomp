@@ -8,6 +8,7 @@ struct tagWRAPLST;
 struct tagWRAPRGN;
 struct tagFUNC;
 struct initil;
+enum INIT_TYPE {};
 
 struct tagSEGDSCR {
     tagSYMBOL **primary;
@@ -80,15 +81,15 @@ struct tagFUNC {
     unsigned field_e8;              // 0xe8
 };
 
-extern char *g_1001b468;
-extern char *g_1001b480;
-extern char *g_1001b494;
+extern char g_1001b468[];
+extern char g_1001b480[];
+extern char g_1001b494[];
 // The thread's state pointer lives 8 bytes into the TLS block.
 extern __declspec(thread) char tls_8[];
 
-tagSYMBOL *__fastcall libentry(const char *, int);
-initil *__fastcall new_init(int);
-initil **__fastcall InitCreateSymbolicSubrec(initil **, tagSYMBOL *, long, char, int);
+tagSYMBOL *__fastcall libentry(const char *, int, unsigned long);
+initil *__fastcall new_init(INIT_TYPE);
+initil **__fastcall InitCreateSymbolicSubrec(initil **, tagSYMBOL *, long, char, INIT_TYPE);
 void __fastcall RgnMdEmitCppXdata(tagFUNC *, initil ***);
 void __fastcall RgnMdEmitSehXdata(tagFUNC *, int, initil ***, int);
 
@@ -106,7 +107,7 @@ struct initil {
 
 #define APPEND_INT(where, number) \
     { \
-        *where = new_init(1); \
+        *where = new_init((INIT_TYPE)1); \
         (*where)->count = 1; \
         (*where)->size = 4; \
         (*where)->kind = 2; \
@@ -114,49 +115,71 @@ struct initil {
         where = &(*where)->next; \
     }
 
-// @ 0x1019a440 open 92% regalloc: where (the initil** cursor) stays in its stack slot here while the original keeps it in esi; value gets edi here where the original keeps it in [ebp-4]; the original's push ecx (old tail as the 4th RgnMdEmitSehXdata argument) and add eax,8 TLS offset are not reproduced
+// Reads the register again each time it is called (volatile: the last compare in
+// the original does not reuse the register that the first two loaded).
+static __forceinline tagSYM *BaseRegister(tagFUNC *func)
+{
+    __assume(func != 0);
+    return *(tagSYM *volatile *)&func->baseRegister;
+}
+
+// @ 0x1019a440 forced 0,2,5,6,11,13,14,3,4,7,8,10,1/9,12; conv ?RgnMdEmitSehXdata@@YIXPAUtagFUNC@@HPAPAPAUinitil@@H@Z dead=3; order 10 13 < 10
 void __fastcall UWEmitGSHandlerChecks(tagWRAPRGN *region, initil ***out)
 {
-    initil **where = *out;
+    // The two share a stack slot; the address of the first goes to the emitters.
+    union {
+        initil **list;
+        int number;
+    };
+    initil **where;
+
+    list = *out;
     tagFUNC *func = (tagFUNC *)region->segment->primary;
     unsigned char flags = region->flags;
-    int value;
 
     if (flags & 2) {
-        tagSYMBOL *handler = libentry(g_1001b468, 0);
-        unsigned old = (unsigned)where;
-        where = InitCreateSymbolicSubrec(where, handler, 0, 4, 0x12);
-        RgnMdEmitSehXdata(func, region->field_54, &where, old);
+        tagSYMBOL *handler = libentry(g_1001b468, 0, 0);
+        list = InitCreateSymbolicSubrec(list, handler, 0, 4, (INIT_TYPE)0x12);
+        RgnMdEmitSehXdata(func, region->field_54, &list, 0);
+        where = list;
     } else if (flags & 4) {
-        tagSYMBOL *handler = libentry(g_1001b480, 0);
-        where = InitCreateSymbolicSubrec(where, handler, 0, 4, 0x12);
-        RgnMdEmitCppXdata(func, &where);
+        tagSYMBOL *handler = libentry(g_1001b480, 0, 0);
+        list = InitCreateSymbolicSubrec(list, handler, 0, 4, (INIT_TYPE)0x12);
+        RgnMdEmitCppXdata(func, &list);
+        where = list;
     } else {
-        tagSYMBOL *handler = libentry(g_1001b494, 0);
-        where = InitCreateSymbolicSubrec(where, handler, 0, 4, 0x12);
+        tagSYMBOL *handler = libentry(g_1001b494, 0, 0);
+        where = InitCreateSymbolicSubrec(list, handler, 0, 4, (INIT_TYPE)0x12);
     }
 
-    value = func->cookie->field_18;
-    if (func->baseRegister->number == 5) {
-        value |= region->handlerFlags & 3;
-    } else if (func->baseRegister == func->frameRegister) {
+    int value = func->cookie->field_18;
+    if (func->baseRegister->number != 5 && func->baseRegister == func->frameRegister) {
         if (func->field_e8 & 0x4000000) {
             char *state = tls_8;
             __assume(state != 0);
             tagSYM *table = *(tagSYM **)(state + 0x113ec);
-            if (func->baseRegister != (tagSYM *)((char *)table + 0x258))
+            if (BaseRegister(func) != (tagSYM *)((char *)table + 0x258))
                 value += func->frame->field_38;
         } else {
             value += func->frame->field_38;
         }
     }
+    value |= region->handlerFlags & 3;
 
     if (func->flags & 1) {
-        APPEND_INT(where, value | 4);
+        number = value;
+        APPEND_INT(where, number | 4);
         APPEND_INT(where, func->frame->field_38 + func->field_4c);
         APPEND_INT(where, func->field_4c);
     } else {
-        APPEND_INT(where, value);
+        number = value;
+        *where = new_init((INIT_TYPE)1);
+        (*where)->count = 1;
+        int item = number;              // read before the other fields are set
+        (*where)->size = 4;
+        (*where)->kind = 2;
+        (*where)->value = item;
+        where = &(*where)->next;
     }
     *out = where;
 }

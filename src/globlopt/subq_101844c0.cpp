@@ -1,10 +1,11 @@
-// @ 0x101844c0 open 90% regalloc: frame 0x20 vs the original's 0x1c (one extra local) and the fail-block copies are not folded the same way; block order is profile-split
 // LoptRemoveEmptyLoop: delete a loop whose body only steps induction variables toward a
 // region-constant bound (globlopt.obj). Adapted from the 2005 source.
-struct Tuple;
+class Tuple;
 struct tagSYM;
+struct tagGOPTLIST;
+struct tagGRAPHNODE;
 struct tagBLOCK;
-struct tagEDGE;
+struct tagGRAPHEDGE;
 struct tagGRAPH;
 
 struct tagBLOCK {
@@ -19,7 +20,7 @@ struct tagLOOP {
     tagBLOCK *head;        // 0x14
     tagBLOCK *tail;        // 0x18
     char field_1c[0xc];
-    void *count;           // 0x28
+    Tuple *count;          // 0x28
     void *countCmp;        // 0x2c
     void *subsume;         // 0x30
 };
@@ -29,7 +30,8 @@ struct tagFUNC {
     tagGRAPH *fg;          // 8
 };
 
-struct Tuple {
+class Tuple {
+public:
     void *vtable;          // 0
     Tuple *next;           // 4
     unsigned long opcode;  // 8
@@ -60,14 +62,20 @@ struct Tuple {
     int field_58;
     int field_5c;
     int field_60;
+
+    static Tuple *FindUse(Tuple *t, Tuple **out);
+    static Tuple *FindNextInstrBB(Tuple *t);
+    static void Remove(Tuple *t, int flag);
+    static void RemoveBranch(Tuple *branch);
+    static int CmpLeafs(Tuple *a, Tuple *b);
+    static void Free(Tuple *t);
 };
 
 struct tagSYM {
     char field_0[0x18];
-    void *field_18;        // 0x18
-    unsigned key;          // 0x20
-    char field_24[0x3c];
-    void *uses;            // 0x60
+    Tuple *def;            // 0x18
+    char field_1c[0x44];
+    tagGOPTLIST *uses;     // 0x60
 };
 
 struct tagBV { void *head; };
@@ -83,106 +91,126 @@ struct TlsState {
     int profile;               // 0x1073c
 };
 extern __declspec(thread) TlsState tls_0;
-extern Tuple *LoptFinalValueLoopControl;
 
-unsigned char __fastcall LoptIsLoopLiveOut(Tuple *t);
-unsigned char __fastcall LoptIsInductionVariable(Tuple *t);
-unsigned char __fastcall LoptIsRegionConstant(Tuple *t);
-Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
-Tuple *__fastcall FindNextInstrBB(Tuple *t);
-tagEDGE *__fastcall GrFindEdge(Tuple *from, Tuple *to);
-void __fastcall GrDeleteEdge(tagGRAPH *graph, tagEDGE *edge);
-void *__fastcall GoptListRemove(void *list, Tuple *t);
-Tuple *__fastcall GoptGetUse(tagSYM *sym);
-Tuple *__fastcall GoptGetDef(tagSYM *sym);
-void __fastcall Remove(Tuple *t);
-void __fastcall RemoveBranch(Tuple *branch);
-void __fastcall PogoTupCondToUncondBranch(Tuple *branch, int);
-void __fastcall SduRemoveNoEffectDef(Tuple *t);
-int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-void __cdecl Free(void *);
-unsigned char __fastcall IsSymRef(Tuple *t);
-unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
+unsigned char LoptIsLoopLiveOut(Tuple *t);
+unsigned char LoptIsInductionVariable(Tuple *t);
+unsigned char LoptIsRegionConstant(Tuple *t);
+tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to);
+void GrDeleteEdge(tagGRAPH *graph, tagGRAPHEDGE *edge);
+tagGOPTLIST *GoptListRemove(tagGOPTLIST *list, void *data);
+Tuple *GoptGetUse(tagSYM *sym);
+Tuple *GoptGetDef(tagSYM *sym);
+void PogoTupCondToUncondBranch(Tuple *branch, int taken);
+Tuple *SduRemoveNoEffectDef(Tuple *t);
 
-static __forceinline unsigned char Fail()
+static __forceinline int KindMask(Tuple *t)
 {
-    if (tls_0.finalCtl) {
-        if (((1u << tls_0.finalCtl->src->kind) & 6) && tls_0.finalCtl->src->sym->field_18)
-            SduRemoveNoEffectDef(tls_0.finalCtl->src);
-        Remove(tls_0.finalCtl);
-    }
-    return 0;
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
 }
 
-unsigned char __fastcall LoptRemoveEmptyLoop(tagLOOP *loop, tagFUNC *func)
+// The assignment that carries the variable's last value out of the loop, or none.
+static __forceinline Tuple *FinalValue()
+{
+    TlsState *state = &tls_0;
+    __assume(state != 0);
+    return state->finalCtl;
+}
+
+// Finds the first tuple of the loop that is more than an assignment or a call argument.
+static __forceinline bool FindLoopTest(tagLOOP *loop, tagBLOCK *&block, Tuple *&test)
+{
+    for (; block != loop->tail->next; block = block->next) {
+        for (test = block->first->next; test != block->end; test = test->next) {
+            if (!(test->flags & 1))
+                continue;
+            unsigned char group = test->field_24b[1];
+            if (group != 4 && group != 1 && group != 2 && group != 0x12)
+                return true;
+            // The only value that may live on is the one the final-value assignment replaces.
+            if (test->dst && LoptIsLoopLiveOut(test->dst)) {
+                if (test->opcode != 0x510)
+                    return false;
+                if (!FinalValue())
+                    return false;
+                if (Tuple::CmpLeafs(FinalValue()->dst, test->dst))
+                    return false;
+            }
+        }
+    }
+    return true;
+}
+
+static __forceinline bool StepsToConstant(tagLOOP *loop, tagBLOCK *&b, Tuple *&t, Tuple *&src, Tuple *&br)
+{
+    if (!FindLoopTest(loop, b, t))
+        return false;
+    if (t->opcode != 0x53d)
+        return false;
+    src = t->src;
+    if (!LoptIsInductionVariable(src) || !LoptIsRegionConstant(src->next))
+        return false;
+    Tuple *use = Tuple::FindUse(t, &br);
+    if (use->kind != 0x11) {  // br is stored on both paths: the original compares first
+        br = use;
+        return false;
+    }
+    br = use;
+    return true;
+}
+
+// @ 0x101844c0 forced 0,6,7,11,12,13,14,22,23,24,55,8,10,25,1,4,5,15,56,19,20,58,17,18,9,29,30,31,32,34,35,36,37,42,44,50,51,52,21,39,40,41,57~,16,45,46,53,54,47,49~,26,27,2,28,3,33,38,48/43; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; speed off; counts entry=1000 bi@13.0=0:0:0 fill; prio _src$1 last; reg _br$1 eax; recalc _br$1 off; reg s349 eax; frame align pad
+unsigned char LoptRemoveEmptyLoop(tagLOOP *loop, tagFUNC *func)
 {
     tagBLOCK *head = loop->head;
     tagBLOCK *tail = loop->tail;
-    tagBLOCK *b;
     Tuple *t = 0;
     Tuple *src;
     Tuple *br;
-    Tuple *n;
 
     if (!tls_0.inductionVariable->head)
         return 0;
-    for (b = head; b != (tagBLOCK *)tail->next; b = (tagBLOCK *)b->next) {
-        for (t = b->first->next; t != b->end; t = t->next) {
-            if (!(t->flags & 1))
-                continue;
-            if (t->field_24b[1] != 4 && t->field_24b[1] != 1 && t->field_24b[1] != 2 && t->field_24b[1] != 0x12)
+    bool empty = false;
+    tagBLOCK *b = loop->head;
+    if (StepsToConstant(loop, b, t, src, br)) {
+        // Only call arguments may stand between the comparison and its branch.
+        Tuple *n = t->next;
+        while (n->field_24b[1] == 4) {
+            if (LoptIsLoopLiveOut(n->dst))
                 break;
-            if (t->dst && LoptIsLoopLiveOut(t->dst)) {
-                if (t->opcode != 0x53d)
-                    return Fail();
-                if (!LoptFinalValueLoopControl)
-                    return Fail();
-                if (CmpLeafs(LoptFinalValueLoopControl->dst, t->dst))
-                    return Fail();
-            }
+            n = n->next;
         }
-        if (t != b->end)
-            break;
+        empty = n == br && !Tuple::FindNextInstrBB(br) && b == tail;
     }
-    if (t->opcode != 0x53d)
-        return Fail();
-    src = t->src;
-    if (!IsSymRef(src) || !SbvTestBit(tls_0.inductionVariable, src->sym->key))
-        return Fail();
-    if (!LoptIsRegionConstant(src->next))
-        return Fail();
-    br = FindUse(t, &br);
-    if (br->kind != 0x11)
-        return Fail();
-    for (n = t->next; n->field_24b[1] == 4 && !LoptIsLoopLiveOut(n->dst); n = n->next)
-        ;
-    if (n != br)
-        return Fail();
-    for (n = br->next; n; n = n->next) {
-        if (n->flags & 1)
-            return Fail();
-        if (n->kind == 0x19)
-            break;
+    if (!empty) {
+        if (FinalValue()) {
+            Tuple *value = FinalValue()->src;
+            if (KindMask(value) && value->sym->def)
+                SduRemoveNoEffectDef(FinalValue()->src);
+            Tuple::Remove(FinalValue(), 0);
+        }
+        return 0;
     }
-    if (b != tail)
-        return Fail();
 
-    GrDeleteEdge(func->fg, GrFindEdge((Tuple *)tail, (Tuple *)head));
+    GrDeleteEdge(func->fg, GrFindEdge((tagGRAPHNODE *)tail, (tagGRAPHNODE *)head));
     tagSYM *sym = src->sym;
     sym->uses = GoptListRemove(sym->uses, t);
-    Remove(GoptGetUse(sym));
-    Remove(GoptGetDef(sym));
-    Remove(t);
+    Tuple::Remove(GoptGetUse(sym), 0);
+    Tuple::Remove(GoptGetDef(sym), 0);
+    Tuple::Remove(t, 0);
+    Tuple *branch = br;
     if (tls_0.profile)
-        PogoTupCondToUncondBranch(br, 0);
-    else
-        RemoveBranch(br);
+        PogoTupCondToUncondBranch(branch, 0);
+    Tuple::RemoveBranch(branch);
     tls_0.field_de50 = 1;
-    for (n = ((tagBLOCK *)tail->next)->first->next; n != ((tagBLOCK *)tail->next)->end; n = n->next)
+    b = tail->next;
+    for (Tuple *n = b->first->next; n != b->end; n = n->next)
         if (n->field_24b[1] == 1 && n->dst->sym == sym)
             n->field_24b[1] = 0;
     if (loop->count)
-        Free(loop->count);
+        Tuple::Free(loop->count);
     loop->count = 0;
     loop->countCmp = 0;
     loop->subsume = 0;

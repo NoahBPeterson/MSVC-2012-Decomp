@@ -2,6 +2,9 @@
 // Functions of ptinl.obj: the shape of a partial inlinee, the redefinition walk of a tuple tree,
 // and the remainder that partial inlining leaves in a function.
 #include "tuple.h"
+#include "accessors.h"
+CHECKED_READ(kind)
+CHECKED_READ(reg)
 
 // Interprocedural summaries. bottomup.h has the same class, without the setter this file calls.
 struct tagBV;
@@ -183,7 +186,7 @@ static __forceinline int IsRegKind(unsigned char kind)
     return mask;
 }
 
-// @ 0x1017dd90 open 94% layout: the profiled switch compares the operand kind 2 first; this build compares 1 first, and the entry block sits last
+// @ 0x1017dd90 forced 0,3,4,6,7,21,22,17,14,5~,1,2,15,16~,8,40,10,11,18,26,20,27,12,13,9,28,29,30,39~,23,24,25/33,35,36,34,37,38,19,31,32,41,42,43,44; speed off; counts entry=1000 fill v@1=2:10,4:900,6:200,8:200
 int __fastcall PtInlRedefdTree(Tuple *expr, tagBV *defs)
 {
     if (expr->kind == 0xe || expr->kind == 0x12)
@@ -200,17 +203,16 @@ int __fastcall PtInlRedefdTree(Tuple *expr, tagBV *defs)
         switch (t->kind) {
         case 2: {
             tagSYM *sym = t->sym;
-            if (sym->kind == 5 || sym->kind == 3 || sym->kind == 4 || sym->kind == 6
-                || SbvTestBit(defs, ~1UL)) {
-                for (tagSYM *p = sym->equiv; p; p = p->nextEquiv)
-                    if (Overlap(sym, p) && SbvTestBit(defs, p->key))
-                        return 1;
-            }
+            if (sym->kind != 5 && sym->kind != 3 && sym->kind != 4 && sym->kind != 6
+                && SbvTestBit(defs, ~1UL))
+                return 1;
+            for (tagSYM *p = sym->equiv; p; p = p->nextEquiv)
+                if (Overlap(sym, p) && SbvTestBit(defs, p->key))
+                    return 1;
             break;
         }
         case 1: {
-            tagSYM *reg = t->reg;
-            if (reg && reg->kind == 1)
+            if (Read_kind(t) == 1 && t->reg && t->reg->kind == 1)
                 return 1;
             break;
         }

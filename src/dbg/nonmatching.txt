@@ -1,18 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1005f0e0  open  87% layout: profiled block order; whole-program dead-this calls; frame 0xc larger
-100fe5c0  open  88% layout: profile moved a 26-byte cold block out; the module-chain walk and the record branch order still differ
-100fe810  open  86% inline: the original keeps _Umove/_Ufill out of line and calls the folded _Grow_to (vector<unsigned int, pool 8>) and _Xlen (vector<char>), while the header inlines _Umove into _Uninit_move and _Ufill into _Uninit_fill_n; the profile also moved the room-left path to the cold area
 100feab0  open  82% regalloc: with the thread block forced into edi, count esi, whole ecx and outer edx most of the code agrees; left: the original has the address of tls_dbd4 in ebx only from the found path on (earlier reads go through edi), spills the outermost flag, loads tls_dccc into eax, has 8 more bytes of frame and another block order; tried guessed counts, priorities, speed on, spills and accessors
-100fed80  open  82%
-101190a0  open  84% regalloc: fn kept in ebx instead of the argument slot, t->kind in al instead of bl, src->kind compared in memory; the winmd TLS access misses the add eax,8; the rare arms are not moved cold
-1011d910  open  84% layout: profile-moved blocks put the optimized-code branch in a cold piece; the 4-byte frame pad and the section writer spilled to the stack instead of ebx differ too
-1018c220  open  87% frame: the link pads the frame by 4 (the object size past next is a guess); the destructor owns checks are profile-cold blocks
 1018c350  open  93% other: with a guessed profile and the block order forced, 802 of 804 hot bytes: the original copies the id to a second register before it stores globalId
-1018c740  open  89% regalloc: the shared ++_Mylast tail is merged by c2 (headmerge/codemotion declines to turn off), so the cold piece is 29 bytes against the original's 37 89%
-1018c7c0  open  81% other: the original's cold _Destroy_range call materializes dead arguments (push [ebp+8], edx=_Mylast, push ecx) and sits in a moved-away cold piece; ours pushes one dead arg only and stays inline
-1018cd40  open  89% layout: profile's block placement (splice out of line); frame needs align pad, _Bucket/_Begin temp slots swapped (sswap refused) 89%
-1018cf00  open  89%
 101a4e80  open  93% other: with frame align on and conv of db_numeric dead=0 what is left is the address of the value, which the original computes once into edx with no test (c2 folds it into every load unless it has two assignments; __assume, accessors, volatile, barriers, copy loops, struct copies and copyprop off do not stop that), number in edi:esi for esi:edi, and block order
-101b20c0  open  85% layout: profile moved the search loop to the cold area; the iterator operator== call keeps this tree's name instead of the folded _String_const_iterator one
-101b29d0  open  88% layout: the profile moved the whole append section and the five conversion blocks to the cold area (the original's hot piece is 310 of 937 bytes), so branch polarity and order differ in the plain build; frame is also 4 bytes smaller (esp, 0x54 against 0x58) 88%
-101be6c0  open  88% inline: _Tidy, operator!=, assign and _Assign_rv stay out of line in the original; its allocator temporaries are free (no lea) and one 4-byte local is zeroed

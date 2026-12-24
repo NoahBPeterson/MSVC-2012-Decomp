@@ -44,7 +44,7 @@ typedef std::_Uhash_compare<unsigned long, std::hash<unsigned long>, std::equal_
 typedef UTCPoolAllocator<34, std::pair<unsigned long, ModuleSymbol> > MapAllocator;
 struct SymbolMap : std::_Hash<std::_Umap_traits<unsigned long, ModuleSymbol, KeyCompare, MapAllocator, true> > {};
 
-// @ 0x10134bd0 open 95% layout: with shrinkwrap off and `reg _map$1 edi; prio _map$1 first` the original still loads mod ahead of the loop, stores the iterator before the first compare too, and has the step and both `return 0` blocks behind the return
+// @ 0x10134bd0 forced 0,3,4,5,8,9,7,2,10,1,6; counts entry=1000 bi@13.0=0:0:0 fill; speed off; reg _map$1 edi; reg _module$1 edi
 tagSYMBOL *Builder::LookUpSymbolInSSRMap(unsigned long key, tagMOD *mod)
 {
     SymbolMap *map = ssrMap;
@@ -52,8 +52,9 @@ tagSYMBOL *Builder::LookUpSymbolInSSRMap(unsigned long key, tagMOD *mod)
         return 0;
     std::_List_iterator<SymbolMap::List> it = map->lower_bound(key);
     SymbolMap::const_iterator end = { map->head };
-    SymbolMap::const_iterator::Node *p = it.ptr;
-    tagMOD *module = mod;
+    // the volatile reads keep the loads in the original's order: node, module, key
+    SymbolMap::const_iterator::Node *p = *(SymbolMap::const_iterator::Node *volatile *)&it.ptr;
+    tagMOD *module = *(tagMOD *volatile *)&mod;
     unsigned long wanted = key;
     for (;;) {
         it.ptr = p;
@@ -75,11 +76,12 @@ struct ReaderMap {
     Iterator::Node *head;
 };
 
-// @ 0x1013b180 open 97% regalloc: the original keeps `readers`, then the node, in esi, this in edi, and reads readers again on entering the loop, whose step is shared with the entry; here the first pass uses the value already loaded (a checked accessor and `cse` lines do not change it)
+// @ 0x1013b180 forced counts entry=1000 bi@9.0=0:0:0 fill; speed off; reg _this$1 edi; slot _end$2965 -8; slot _it$2966 -4
 void Builder::DestroyIntermediateDataStructures()
 {
     if (readers) {
-        for (ReaderMap::Iterator::Node *p = readers->head->next; ; p = p->next) {
+        for (ReaderMap::Iterator::Node *p = readers->head; ; ) {
+            p = p->next;
             ReaderMap::Iterator end = { readers->head }, it = { p };
             if (!(it != end))
                 break;

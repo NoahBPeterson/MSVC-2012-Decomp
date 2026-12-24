@@ -1,13 +1,24 @@
+// build: ltcg
 #include "alignment.h"
-unsigned char MscRestrictAlign(TupleType, unsigned char);
 
-// @ 0x10079a20 open 91% frame: shift result spills at -8 rather than reusing the type argument, and the size mask is materialized differently
+// The real body (misc/parameters.cpp, 0x10188e60): the whole-program link knows that the call does not read the
+// caller's own type, whose stack slot is then free.
+__declspec(noinline) unsigned char MscRestrictAlign(TupleType type, unsigned char alignment)
+{
+    unsigned base = type.BaseType();
+    if ((base == 6 || base == 7) && (1i64 << (unsigned char)(alignment - 1)) > 8)
+        return encodeAlignment(8);
+    return alignment;
+}
+
+// @ 0x10079a20 forced 0,1,2,3,4,5,6,7,16,17,8,9,10,11,12,15,13/14
 unsigned char WpaTDRestrictAlignment(unsigned char alignment, TupleType type)
 {
     if (alignment == 0xff || alignment == encodeAlignment(64) ||
         ((type.bits & 0xfff) && (1i64 << (unsigned char)(alignment - 1)) > (int)(type.bits & 0xfff))) {
-        int size = type.bits & 0xfff;
-        unsigned char limit = size ? encodeAlignment(size * 2 - 1) : encodeAlignment(8);
+        // As a 16-bit field in the test: written alike, the two masks are computed once.
+        unsigned char limit = (unsigned short)type.bits & 0xfff ? encodeAlignment((int)(type.bits & 0xfff) * 2 - 1)
+                                                                : encodeAlignment(8);
         alignment = MscRestrictAlign(type, limit);
     }
     return alignment;

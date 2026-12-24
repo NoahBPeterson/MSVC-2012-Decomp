@@ -122,18 +122,43 @@ unsigned long __fastcall MapOpcode(unsigned long op);
 Tuple *__fastcall SehCloneFinally(Tuple *t);
 Tuple *__fastcall move_na_unwind(Tuple *t, Tuple **na);
 
-// @ 0x101a1db0 open 89% layout: the profile's block order (rare blocks moved to the cold area); the thread block is reached through different offsets and the allocator keeps other values in registers
+static __forceinline unsigned char SymKind(tagSYM *sym)
+{
+    unsigned char kind = sym->kind_35;
+    __assume(sym != 0);
+    return kind;
+}
+
+static __forceinline tagSEHINFO *SehInfo(Tuple *t)
+{
+    __assume(t != 0);
+    return *(tagSEHINFO **)&t->field_3c;
+}
+
+// Takes the innermost scope off the stack and puts its entry on the free list.
+static __forceinline void PopScope()
+{
+    ScopeEntry *next = tls_0.scopes->next;
+    tls_0.scopes->next = tls_0.freeScopes;
+    tls_0.freeScopes = tls_0.scopes;
+    tls_0.scopes = next;
+}
+
+// @ 0x101a1db0 open 91% regalloc: with shrinkwrap off, all but the scope pop and the last block agree. The original pops through a second copy of the entry (mov eax, scopes / mov ecx, eax), which no spelling or copyprop line gave, and keeps the end label's symbol in esi and the thread block in edi
 void __fastcall preprocess_SEH(tagFUNC *func)
 {
-    Tuple *label = 0;
-    Tuple *na = 0;
-    Tuple *end = func->graph->last->last;
+    Tuple *label;
+    Tuple *na;
+    tagBLOCK *last = func->graph->last;
+    na = 0;
+    Tuple *end = last->last;
     Tuple *t = func->graph->first->marker->next;
+    label = 0;
     while (t != end) {
         Tuple *next = t->next;
         switch (t->kind) {
         case 0x11:  // a label reference
-            if (t->src->sym->kind_35 == 0x47 && !func->flags.sehPreprocessed)
+            if (SymKind(t->src->sym) == 0x47 && !func->flags.sehPreprocessed)
                 next = move_na_unwind(t, &na);
             break;
         case 0x14:  // an EH instruction
@@ -144,17 +169,13 @@ void __fastcall preprocess_SEH(tagFUNC *func)
             case 0x56e: {  // }
                 tagSEHINFO *info = *(tagSEHINFO **)&t->field_3c;
                 int flag = info && (info->flags & 1);
-                info = current_try();
-                *(tagSEHINFO **)&t->field_3c = info;
-                ScopeEntry *entry = tls_0.scopes;
-                tls_0.scopes = entry->next;
-                entry->next = tls_0.freeScopes;
-                tls_0.freeScopes = entry;
-                if (info->handler == 2) {
+                *(tagSEHINFO **)&t->field_3c = current_try();
+                PopScope();
+                if (SehInfo(t)->handler == 2) {
                     tls_0.ehDepth--;
                     if (!flag && !tls_0.funcHasScopeExit)
                         next = SehCloneFinally(t);
-                    info->flags |= 1;
+                    SehInfo(t)->flags |= 1;
                 }
                 break;
             }
@@ -200,9 +221,10 @@ void __fastcall preprocess_SEH(tagFUNC *func)
         }
         t = next;
     }
-    tls_0.sehLabel = Tuple::MakeLabel(newlabel());
-    tls_0.sehLabel->indirectSym->level = tls_0.level;
-    Tuple::InsertBefore(label, tls_0.sehLabel);
+    Tuple *&sehLabel = tls_0.sehLabel;
+    sehLabel = Tuple::MakeLabel(newlabel());
+    sehLabel->indirectSym->level = tls_0.level;
+    Tuple::InsertBefore(label, sehLabel);
 }
 
 // ---------------------------------------------------------------------------
@@ -217,7 +239,7 @@ struct tagMOD {
     char field_20[0x368];
     unsigned char field_388;  // 0x388
     char field_389[0xb];
-    unsigned char charflags;  // 0x394
+    unsigned flags_394;       // 0x394
 };
 
 #pragma pack(push, 1)
@@ -256,7 +278,7 @@ template<class T, class V> class AccessControlled { public: T value; };
 template<class T, class V> class RaceToWrite { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
-void __fastcall assert(const unsigned short *expr, int line);
+__declspec(noreturn) void __fastcall assert(const unsigned short *expr, int line);
 tagSYMBOL *__fastcall foreach_ssr(tagSYMTAB *table, tagSYMBOL *sym);
 void __fastcall ModWalkL2SymsWithContext(void *context, void (__fastcall *visit)(void *, tagSYMBOL *));
 void __fastcall sub_1005ee40(void *context, tagSYMBOL *sym);
@@ -281,9 +303,17 @@ public:
     unsigned length;           // +4
     unsigned size;             // +8
     unsigned char ownsBuffer;  // +0xc
+    unsigned char field_d[3];
     T storage[N];              // +0x10
     unsigned count;            // +0x10 + N*sizeof(T)
-    __forceinline Array() : data(storage), length(0), size(N * sizeof(T)), ownsBuffer(0), count(0) {}
+    __forceinline Array()
+    {
+        ownsBuffer = 0;
+        length = 0;
+        size = N * sizeof(T);
+        data = storage;
+        count = 0;
+    }
     __forceinline ~Array()
     {
         if (ownsBuffer && data)
@@ -297,17 +327,20 @@ public:
     Array<unsigned char, 0x400> bytes;      // 0x08
     Array<Relocation, 16> relocations;      // 0x41c
     __forceinline DebugSSubsection(int type) : kind(type) {}
+    __forceinline ~DebugSSubsection() {}
 };
 
 class DebugSSymbols : public DebugSSubsection {
 public:
     __forceinline DebugSSymbols() : DebugSSubsection(0xf1) {}
+    __forceinline ~DebugSSymbols() {}
     virtual void db_inlineSiteEnd();
     void db_symbol(tagSYMBOL *sym, bool flag);
 };
 
 class DebugSOptimizedCodeSymbols : public DebugSSymbols {
 public:
+    int field_530;                         // 0x530 not set here
     __forceinline DebugSOptimizedCodeSymbols() {}
     __forceinline ~DebugSOptimizedCodeSymbols() {}
 };
@@ -378,7 +411,7 @@ tagFUNC *__fastcall dop2_GetInitialTuples();
 void __fastcall WpaTDProcessFunc(tagFUNC *func);
 void __fastcall endproc();
 void __fastcall PogoFunctionInit(tagSYMBOL *sym);
-__declspec(dllimport) void __stdcall PogoDbCloseFunction();
+extern "C" __declspec(dllimport) void __stdcall PogoDbCloseFunction();
 void __fastcall WpaCompressConstParamInfo(tagCALLGRAPHNODE *node);
 void __fastcall WpaCompressConstGlobInfo(tagCALLGRAPHNODE *node);
 void __fastcall WpaCompressRangeParamInfo(tagCALLGRAPHNODE *node);
@@ -387,7 +420,28 @@ void __fastcall PtInlDecision(tagCALLGRAPHNODE *node);
 void __fastcall ECGFinalizeAfterWpaTopDown();
 void __fastcall PogoCreateVCallTableSymbol(int key);
 
-// @ 0x1013b700 open 79% layout: the profile's block order; the saved thread state stays in registers where the original spills it (frame 0x18 against 0x1c)
+// By-value readers: the original loads these fields again at every use.
+static __forceinline tagMOD *CurrentModule()
+{
+    tagMOD *module = tls_0.module;
+    __assume(module != 0);
+    return module;
+}
+
+static __forceinline tagSYMBOL *ReadField8(tagCALLGRAPHNODE *node)
+{
+    __assume(node != 0);
+    return node->field_8;
+}
+
+static __forceinline unsigned FlagsAe(tagSYMBOL *sym)
+{
+    unsigned flags = sym->flags_ae;
+    __assume(sym != 0);
+    return flags;
+}
+
+// @ 0x1013b700 forced 0,1,2,3,14,15,16,17,18,4,5,11,12,39,40,43,45,47,55,56,48,49,50,52,54,13,6,7,8,20,22,23,24,25,26,28,30,31,32,34,21,27,29/53~,44,46,51,9,10,41,42,35,36,37,38,19,33; frame align pad; counts entry=1000 bi@9.0=0:0:0 fill; speed off
 void __fastcall WpaTopDown(tagSYMLIST *list)
 {
     tagCALLGRAPHNODE *node;
@@ -416,19 +470,19 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
         }
     }
     WpaSbvMinusDestructive(&WpaInitializedTrackableGlobals.value, WpaDynInitializerSideEffect.value);
-    ResetContext();
-    while (list) {
+    for (;;) {
+        ResetContext();
+        if (!list)
+            break;
         sym = list->sym;
         tls_0.field_dd24 = sym;
-        module = sym->module;
-        tls_0.module = module;
-        tls_0.field_854 = module->field_4;
-        saved18 = module->field_18;
-        saved1c = module->field_1c;
-        if (!(sym->flags_5c & 0x20) && !(module->field_388 & 4)) {
+        tls_0.module = sym->module;
+        tls_0.field_854 = tls_0.module->field_4;
+        saved18 = CurrentModule()->field_18;
+        saved1c = CurrentModule()->field_1c;
+        if ((sym->flags_5c & 0x20) && !(CurrentModule()->field_388 & 4)) {
             if (PogoMasterFlag.value != 1 || !(sym->flags_ae & 0x400)) {
                 startproc(sym);
-                saved = 0;
                 if (PogoMasterFlag.value) {
                     PogoFunctionInit((tagSYMBOL *)tls_0.field_dd24);
                     saved = tls_0.field_1073c;
@@ -443,9 +497,8 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
                 if (PogoMasterFlag.value == 2)
                     PogoDbCloseFunction();
                 tls_0.field_1073c = PogoMasterFlag.value;
-                module = tls_0.module;
-                module->field_18 = 0;
-                module->field_1c = 0;
+                tls_0.module->field_18 = 0;
+                tls_0.module->field_1c = 0;
                 endproc();
                 sym->module->field_18 = saved18;
                 sym->module->field_1c = saved1c;
@@ -457,10 +510,11 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
     for (node = g_103e5f30; node; node = node->next) {
         if (PogoMasterFlag.value == 1) {
             sym = node->symbol;
-            unsigned char flags = (unsigned char)sym->flags_ae;
+            unsigned flags = FlagsAe(sym);
             if (!(flags & 0x80) || (flags & 0x60) == 0x20) {
-                tagSYMBOL *x = node->field_8 ? node->field_8 : sym;
-                if (x->flags & 0x2000)
+                if (ReadField8(node))
+                    sym = ReadField8(node);
+                if (sym->flags & 0x2000)
                     count++;
             }
         }
@@ -485,17 +539,96 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
     NoCodeGenPass.value = 0;
 }
 #pragma optimize("t", on)  // walk_syms_with_context matches best with speed optimization
-// @ 0x1005e990 open 83% layout: the profile's block order; the frame is 8 bytes smaller and the TLS base is loaded fewer times
 
-void __fastcall walk_syms_with_context(int all, void *context, Visitor visit)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+// foreach_ssr (0x1005f920) after its first call; the profile inlined it here.
+static __forceinline tagSYMBOL *NextSymbol(tagSYMTAB *table, tagSYMBOL *previous)
+{
+    tagSYMBOL *result = 0;
+    if (tls_0.symCur != previous || tls_0.symTab != table)
+        assert(g_10018870, 0x1873);
+    if (previous->next)
+        result = tls_0.symCur = previous->next;
+    else {
+        ++tls_0.symIndex;
+        // Keep the first increment in memory and reload the index for the bucket.
+        _ReadWriteBarrier();
+        for (; tls_0.symIndex < 0x400; ++tls_0.symIndex) {
+            _ReadWriteBarrier();
+            if (table->buckets[tls_0.symIndex]) {
+                result = tls_0.symCur = table->buckets[tls_0.symIndex];
+                break;
+            }
+            _ReadWriteBarrier();
+        }
+    }
+    return result;
+}
+
+static __forceinline tagMOD *ModuleOf(tagSYMBOL *sym)
+{
+    __assume(sym != 0);
+    return sym->module;
+}
+
+static __forceinline unsigned IsFlagged41(tagSYMBOL *sym)
+{
+    unsigned flag = sym->flags_41 & 1;
+    __assume(sym != 0);
+    return flag;
+}
+
+// Writes the debug symbols of one symbol, each section's in a subsection of its own.
+static __forceinline void EmitSymbol(void *context, tagSYMBOL *sym)
 {
     using namespace DebugInfoClasses;
-    tagSYMTAB *table;
+    unsigned kind = sym->field_34;
+    if ((kind == 1 && IsFlagged41(sym)) || kind == 3)
+        return;
+    tls_0.pool0.field_0 = 0;
+    tls_0.pool0.next = 0;
+    tagMOD *module = sym->module;
+    tls_0.module = module;
+    if (!module || !(ModuleOf(sym)->flags_394 & 0x1000))
+        return;
+    DebugSOptimizedCodeSymbols symbols;
+    symbols.db_symbol(sym, false);
+    if (symbols.bytes.count) {
+        if (!context)
+            assert(g_10016688, 0x3c7);
+        tagSYMBOL *section = DbgGetDebugSSectionForSymbol(sym, 0);
+        V7DebugSSectionWriter *writer = (V7DebugSSectionWriter *)context;
+        if (section == writer->section) {
+            writer->AddSubsection(symbols);
+        } else {
+            if (writer->section) {
+                __identifier("?PadLastSubsection@V7DebugSSectionWriter@DebugInfoClasses@@AAEXXZ")(writer);
+                writer->EmitSection();
+            }
+            writer->Reset(section);
+            writer->AddSubsection(symbols);
+        }
+    }
+}
+
+// @ 0x1005e990 open 87% regalloc: the instructions agree but for registers and block order. The original keeps table in edi, sym in ebx and the thread block in esi, with next, context and visit on the stack; forcing those (prio table first, spill next) still spills the thread block
+void __fastcall walk_syms_with_context(int all, void *context, Visitor visit)
+{
+    int global;
+    if (all != 0) {
+        global = 0;
+        _ReadWriteBarrier();
+    } else {
+        global = 1;
+    }
     if (Ltcg.value && all == 0) {
         ModWalkL2SymsWithContext(context, visit);
         return;
     }
-    if (all == 0) {
+    tagSYMTAB *table;
+    if (global) {
         table = &Symtab0;
     } else {
         Tls8 *state = &tls_8;
@@ -504,51 +637,11 @@ void __fastcall walk_syms_with_context(int all, void *context, Visitor visit)
     }
     if (!table)
         return;
-    tagSYMBOL *sym = foreach_ssr(table, 0);
-    while (sym) {
-        tagSYMBOL *next = 0;
-        if (tls_0.symCur != sym || tls_0.symTab != table)
-            assert(g_10018870, 0x1873);
-        next = sym->next;
-        if (!next) {
-            for (tls_0.symIndex++; tls_0.symIndex < 0x400; tls_0.symIndex++) {
-                next = table->buckets[tls_0.symIndex];
-                if (next)
-                    break;
-            }
-            if (next)
-                tls_0.symCur = next;
-        } else {
-            tls_0.symCur = next;
-        }
+    tagSYMBOL *next;
+    for (tagSYMBOL *sym = foreach_ssr(table, 0); sym; sym = next) {
+        next = NextSymbol(table, sym);
         if (visit == sub_1005ee40) {
-            unsigned kind = sym->field_34;
-            if (!(kind == 1 && (sym->flags_41 & 1)) && kind != 3) {
-                tls_0.pool0.field_0 = 0;
-                tls_0.pool0.next = 0;
-                tagMOD *module = sym->module;
-                tls_0.module = module;
-                if (module && (module->charflags & 0x1000)) {
-                    DebugSOptimizedCodeSymbols symbols;
-                    symbols.db_symbol(sym, false);
-                    if (symbols.bytes.count) {
-                        if (!context)
-                            assert(g_10016688, 0x3c7);
-                        tagSYMBOL *section = DbgGetDebugSSectionForSymbol(sym, 0);
-                        V7DebugSSectionWriter *writer = (V7DebugSSectionWriter *)context;
-                        if (writer->section == section) {
-                            writer->AddSubsection(symbols);
-                        } else {
-                            if (writer->section) {
-                                __identifier("?PadLastSubsection@V7DebugSSectionWriter@DebugInfoClasses@@AAEXXZ")(writer);
-                                writer->EmitSection();
-                            }
-                            writer->Reset(section);
-                            writer->AddSubsection(symbols);
-                        }
-                    }
-                }
-            }
+            EmitSymbol(context, sym);
         } else if (visit == StackPack::unallocHelper) {
             if (sym->field_34 == 1 && (sym->storageFlags & 0xe) == 2)
                 sym->flags &= ~0x800;
@@ -557,6 +650,5 @@ void __fastcall walk_syms_with_context(int all, void *context, Visitor visit)
         } else {
             visit(context, sym);
         }
-        sym = next;
     }
 }

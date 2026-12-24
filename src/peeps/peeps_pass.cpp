@@ -1,73 +1,78 @@
-// The late peephole pass over one function's instruction list.
-#include "peeps.h"
+// The late peephole pass over a function's instructions.
+#include "peep_types.h"
 
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dcb0;
+CHECKED_READ(line)
 
-struct PeepsBlock {
-    char pad_0[0x1c];
-    Tuple *first;
-};
-struct PeepsEnd {
-    char pad_0[0x20];
-    Tuple *last;
-};
+extern __declspec(thread) int tls_dcb0;         // the current line
+extern __declspec(thread) int tls_dcbc;         // the same, counted from the function's first
 
-// @ 0x100805c0 open layout: the original interleaves the opcode cases with shared block exits under the profile;
-// a plain switch keeps each case in its own block.
-void __fastcall Peeps(tagFUNC *func)
+// @ 0x100805c0 open 96% other: with reg next edi, reg func ebx and speed off only the compares of the switch differ: one more (0x163) here, and 0x13b tested before 0x32 and 0x114 in the original; case orders, split cases and counts of the values tried
+void Peeps(tagFUNC *func)
 {
     PpGatherInfo(func);
 
-    tagFUNCBlockLists *lists = func->field_8;
-    PeepsEnd *endrec = (PeepsEnd *)lists->field_4;
-    PeepsBlock *block = (PeepsBlock *)lists->field_0;
-    Tuple *last = endrec->last;
-    Tuple *t = block->first->next;
-
-    while (t != last) {
-        Tuple *next = t->next;
-        tls_dcbc = t->line;
-        if (t->line)
-            tls_dcb0 = t->line + func->field_48;
-
-        if (t->flags & 1) {
-            unsigned long op = (unsigned long)t->opcode;
-            if (op <= 0x155) {
-                if (op >= 0x154) {
-                    // 0x154 / 0x155: compare and set.
-                } else if (op >= 4) {
-                    if (op <= 7) {
-                        Tuple *out = 0;
-                        PpGenBitTest(t, &out);
-                    } else if (op == 0x13b) {
-                        if (!PpAddrFold(t)) {
-                            PpCreateSegOff(t);
-                            if (!PpExpandAddrMov(t)) {
-                                if ((t->type.bits & 0xfff) >= 4)
-                                    PpEliminateMoves(t);
-                            }
-                        }
-                    } else if (op == 0x114) {
-                        PpAddrFold(t);
-                    } else if (op == 0x32) {
-                        Tuple *out = 0;
-                        if (!PpGenBitTest(t, &out)) {
-                            Tuple *a = 0, *b = 0;
-                            PpExtraCompare(t, 0, 0, a, (void *)0, b);
-                        }
-                    }
+    Tuple *last = func->blocks->last->last;
+    Tuple *next;
+    for (Tuple *t = func->blocks->first->first->next; t != last; t = next) {
+        tls_dcbc = Read_line(t);
+        next = t->next;
+        Tuple *after = next;
+        if (Read_line(t))
+            tls_dcb0 = Read_line(t) + func->firstLine;
+        if (!(t->flags & 1))
+            continue;
+        switch (t->opcode) {
+        case 0x13b:
+        case 0x154:
+        case 0x155:
+        case 0x159:
+        case 0x15a:
+            if (!PpAddrFold(t)) {
+                PpCreateSegOff(t);
+                if (!PpExpandAddrMov(t)) {
+                    if (t->type.Size() < 4 && t->src->kind == KIND_CONST)
+                        PpLengthenImmeds(t);
+                    PpEliminateMoves(t);
                 }
-            } else if (op == 0x167 || op == 0x168) {
-                PpCommutativePeep(t);
-            } else if (op >= 0x159 && op <= 0x162) {
-                if (op <= 0x15a || (op >= 0x15f && op <= 0x162))
-                    PpZeroExtendPeep(t);
-            } else if (((Tuple *)t->src)->kind == 7) {
-                PpLengthenImmeds(t);
             }
+            break;
+        case 0x114:
+            PpAddrFold(t);
+            break;
+        case 0x32: {
+            tagSYM *sym;
+            int found;
+            if (PpGenBitTest(t, &after))
+                next = after;
+            else
+                next = PpExtraCompare(t, &sym, 1, 0, &found);
+            break;
         }
-        t = next;
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+        case 0x164:
+        case 0x165:
+        case 0x166:
+        case 0x167:
+        case 0x2d6:
+        case 0x2d7:
+            PpCommutativePeep(t);
+            break;
+        case 0x15b:
+        case 0x15c:
+        case 0x15d:
+        case 0x15e:
+        case 0x15f:
+        case 0x160:
+        case 0x161:
+        case 0x162:
+        case 0x163:
+            if (t->opcode > 0x15f && t->opcode <= 0x162)
+                next = PpZeroExtendPeep(t);
+            break;
+        }
     }
 
     PpOptimizeGlobalAddrs(func);

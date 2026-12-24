@@ -1,6 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100538c0  open  89%
-10054070  open  80% layout: the middle of the function differs
-10134c90  open  85% frame: two iterator words instead of three stack words and a delayed esi save
 1018e380  open  46% inline: whole body; original keeps the vector iterator operator!= out-of-line with an ebp frame, whereas stock /O1 inlines it
 10190590  open  97% regalloc: table stays in esi instead of edi and the recursive result uses edi rather than ebx
