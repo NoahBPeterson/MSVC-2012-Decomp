@@ -54,13 +54,15 @@ void SbvSetBit(tagBV *, unsigned long);
 void SbvOr(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 
-// @ 0x10156380 open 94% frame: 0x20 instead of 0x24, with the extra function argument to GoptCheckLoop and different block placement
+// @ 0x10156380 forced 0,1,2,3,4,5,6,7,8,18,19,9,20,21,22,23,26,27,28,29,11,12,13,14,30,31,25,32,33,24,10,15,16,17; frame align pad; speed off; counts entry=1000 fill v@1=2:100,4:100,6:100,11:20,12:5; conv ?GoptCheckLoop@@YIXPAUtagLOOP@@PAUtagFUNC@@@Z dead=1
 void GoptUpdateDataFlow(tagLOOP *loop, tagFUNC *fn)
 {
     tagBLOCK *first = loop->first;
     tagBLOCK *last = loop->last;
     bool small = last->number - first->number + 1 <= GoptLoopOptimizeThreshold.value;
-    if (tls_8.conservative)
+    State *state = &tls_8;
+    __assume(state != 0);
+    if (state->conservative)
         GoptBuildConservativeReaching(loop);
     GoptCheckLoop(loop, fn);
     if (loop->flags & 1)
@@ -90,9 +92,6 @@ void GoptUpdateDataFlow(tagLOOP *loop, tagFUNC *fn)
             case 3:
             case 4:
             case 5:
-                break;
-            case 6:
-                keep = false;
                 break;
             case 7:
             case 8:

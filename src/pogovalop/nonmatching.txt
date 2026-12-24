@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1021d5f0  open  82% regalloc: with frame align on, layout 0,1,...,17, reg count ecx and reg state eax only one thing differs: the original copies tls_107c0 to a second register (mov ecx, eax) for the first store

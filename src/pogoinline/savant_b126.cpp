@@ -38,7 +38,10 @@ void __fastcall coff_fixup(unsigned long, tagSYMBOL *, unsigned short);
 // Not in the figure: read the thread's block as `&tls_0.field_8` in an inline helper (`state = &tls_0.field_8; return
 // state && state->field_6e4;`) called for each test, and with `reg off esi; reg state#1 edi; recalc k0#4 off; reg k0
 // ecx; order 14 3 < 2` one instruction is misplaced: the original clears ecx for the third test right after the call,
-// that build after the test of the state's address. Plain, it is 92%: `fs:[0x2c]` is a symbol there.
+// that build after the test of the state's address. Plain, it is 92%: `fs:[0x2c]` is a symbol there. That form also wants
+// the name `class AccessControlled`, which the header here declares a struct. The clear of ecx stayed behind the test with
+// 20 spellings of the helper (a result variable, ?:, a zero kept in a local, `__assume`) and with every recalc, prio and
+// reg line of the constant 0.
 // @ 0x101b63a0 open 93% regalloc: off and the TLS index take each other's registers (original: off esi, index/state edi); every instruction matches otherwise
 void __fastcall coff_fix2faroffsets48(unsigned long off, tagSYMBOL *sym1, tagSYMBOL *sym2, DATABUF *buf)
 {

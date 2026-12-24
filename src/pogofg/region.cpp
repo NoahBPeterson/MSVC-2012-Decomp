@@ -79,7 +79,7 @@ static __forceinline bool IsTwoWay(Tuple *t) { return IsConditional(t) && t->opc
 // The original goes from the first case straight into the middle of the loop, past the test for the end, and has no
 // `known`: that is a jump in the source, which this project does not write. With one the entry and the constant that
 // stays on the x87 stack are the original's, and registers and one loop's block order are left.
-// @ 0x1020c430 open 98% other: the loop is entered in the middle
+// @ 0x1020c430 open 98% other: the loop is entered in the middle. Counting the first block in front of the loop with the same inline function leaves two copies of that code (1948 to 2006 bytes, not merged), and other places for the test of `known` still test it at run time: c2 does not follow the constant
 void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
 {
     int exits;

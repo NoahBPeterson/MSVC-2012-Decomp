@@ -40,6 +40,13 @@ public:
 CHECKED_READ(src)
 CHECKED_READ(dst)
 
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
+}
+
 // The mask in a local, returned by value, keeps the full-width `and` of the original (docs/codegen.md).
 static __forceinline int LeafKindMask(Tuple *t)
 {
@@ -51,7 +58,7 @@ static __forceinline int LeafKindMask(Tuple *t)
 
 static __forceinline int SymKindMask(Tuple *t)
 {
-    int mask = (1 << t->kind) & 6;
+    int mask = (1 << KindOf(t)) & 6;
     if (!mask)
         return 0;
     return mask;
@@ -73,55 +80,28 @@ static __forceinline bool IsAuxiliary(Tuple *t)
 // Tuple::GetListTailBeforeAuxiliaries (operand_walks.cpp), in line here.
 static __forceinline Tuple *TailBeforeAuxiliaries(Tuple *list)
 {
-    if (!list || IsAuxiliary(list))
-        list = 0;
-    while (list) {
-        Tuple *following = list->next;
-        if (!following || IsAuxiliary(following))
-            break;
-        list = list->next;
-    }
-    return list;
-}
-
-static __forceinline void CopyPtrRef(Tuple *t)
-{
-    if (SymKindMask(Read_src(t)) && (Read_src(t)->sym->flags & 0x40))
-        t->set_isGcPtrRef(1);
-}
-
-// GCSetPtrRefTuple (src/gc/ptr_ref.cpp), in line here.
-static __forceinline void SetPtrRef(Tuple *t)
-{
-    unsigned opcode = t->opcode;
-    if (opcode < 0x32 || opcode > 0x553)
-        return;
-    switch (opcode) {
-    case 0x32:
-    case 0x53d: {
-        Tuple *src = t->src;
-        if (SymKindMask(src) && (src->sym->flags & 0x40))
-            t->set_isGcPtrRef(1);
-        break;
-    }
-    case 0x510:
-    case 0x512:
-        CopyPtrRef(t);
-        if (Read_src(t)->flags & 0x80)
-            t->set_isGcPtrRef(1);
-        // Fall through to propagate the reference to the destination.
-    case 0x545:
-    case 0x553:
-        if (SymKindMask(Read_dst(t))) {
-            if (t->flags & 0x80)
-                Read_dst(t)->sym->flags |= 0x40;
-            if (Read_dst(t)->sym->flags & 0x40)
-                t->set_isGcPtrRef(1);
+    Tuple *tail;
+    if (!list || IsAuxiliary(list)) {
+        tail = 0;
+    } else {
+        tail = list;
+        while (tail) {
+            Tuple *following = tail->next;
+            if (!following || IsAuxiliary(following))
+                break;
+            tail = tail->next;
         }
     }
+    return tail;
 }
 
-// @ 0x100bfc70 open 88% other: x
+// The original loads t->src a second time for the symbol.
+static __forceinline Tuple *SrcAgain(const Tuple *t)
+{
+    return *(Tuple *const volatile *)&t->src;
+}
+
+// @ 0x100bfc70 open 89% layout: whole. With ftail off for the join of the two returns, guessed counts, registers and block order forced, every instruction, register and place is the original's but the last return: c2force gives the inner tests of the opcode switch a zero count, c2 then splits the hot part in two sections there and does not copy the epilogue over the jump to it
 Tuple *Tuple::AppendDst(Tuple *t, Tuple *dst)
 {
     Tuple *leaf = UseLeaf(dst);
@@ -132,7 +112,7 @@ Tuple *Tuple::AppendDst(Tuple *t, Tuple *dst)
             after = GetListTailBeforeVolatilePas(rest);
         else
             after = GetListTail(rest);
-    } else if (t->kind == 0xe && leaf->kind == 1 && leaf->reg && leaf->reg->kind == leaf->kind) {
+    } else if (t->kind == 0xe && KindOf(leaf) == 1 && leaf->reg && leaf->reg->kind == KindOf(leaf)) {
         after = GetListTailBeforeVolatilePas(rest);
     } else {
         after = TailBeforeAuxiliaries(rest);
@@ -145,13 +125,38 @@ Tuple *Tuple::AppendDst(Tuple *t, Tuple *dst)
     }
     if (MemRefKindMask(leaf) && !(leaf->operandFlags & 0x8000))
         AppendSrcMemRefRegs(t, leaf);
-    SetPtrRef(t);
+    // GCSetPtrRefTuple (src/gc/ptr_ref.cpp), with its range check.
+    unsigned opcode = t->opcode;
+    if (opcode >= 0x32 && opcode <= 0x553) {
+        switch (opcode) {
+        case 0x32:
+        case 0x53d:
+            if (SymKindMask(Read_src(t)) && (Read_src(t)->sym->flags & 0x40))
+                t->set_isGcPtrRef(1);
+            break;
+        case 0x510:
+        case 0x512:
+            if (SymKindMask(Read_src(t)) && (SrcAgain(t)->sym->flags & 0x40))
+                t->set_isGcPtrRef(1);
+            if (Read_src(t)->flags & 0x80)
+                t->set_isGcPtrRef(1);
+            // Fall through to propagate the reference to the destination.
+        case 0x545:
+        case 0x553:
+            if (SymKindMask(Read_dst(t))) {
+                if (t->flags & 0x80)
+                    Read_dst(t)->sym->flags |= 0x40;
+                if (Read_dst(t)->sym->flags & 0x40)
+                    t->set_isGcPtrRef(1);
+            }
+        }
+    }
     if (rest) {
-        Tuple *tail = leaf;
         Tuple *next;
-        while ((next = tail->next) != 0)
-            tail = next;
-        tail->next = rest;
+        while ((next = leaf->next) != 0)
+            leaf = next;
+        leaf->next = rest;
+        return leaf;
     }
     return leaf;
 }

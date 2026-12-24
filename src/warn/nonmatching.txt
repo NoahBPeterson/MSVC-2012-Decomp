@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10070e00  open  23%
-101047b0  open  38%
+10070e00  open  91% regalloc: the block is kept in edi in the original, and the last instruction, the path bits and the walk are placed after it
+101047b0  open  86% regalloc: the tuple is in esi and the block in ebx in the original; the frame is 4 bytes smaller, and one of the two bit vectors is copied to a slot of its own
 101057b0  open  89% inline: profile-driven LTCG inlining mix and block order differ
-101ebf70  open  other: recursive use search with nesting depth, not byte-exact
+101ebf70  open  88% regalloc: needs frame align on, the thread block in ecx and the tuple kind in ah; with reg t993 ecx, t999 ecx, t1023 edx, spill s1166, recalc s1159 off only the overlap test still differs

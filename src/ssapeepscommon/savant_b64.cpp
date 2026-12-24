@@ -128,6 +128,12 @@ __forceinline SsaDefUses *UsesOf(unsigned def)
     return &table[def];
 }
 __forceinline SsaDefUses *UsesAgain(unsigned def) { return &(*(SsaDefUses *volatile *)&tls_114cc)[def]; }
+__forceinline unsigned CountAgain(unsigned def)
+{
+    SsaDefUses *table = *(SsaDefUses *volatile *)&tls_114cc;
+    __assume(table != 0);
+    return table[def].count;
+}
 // Fields the original loads once more although it has them already.
 template<class T> __forceinline T Again(const T &field) { return *(const volatile T *)&field; }
 // The word at +0x35c of the options block is 1.
@@ -152,7 +158,7 @@ __forceinline int Reg56Mask(unsigned char kind)
     return mask;
 }
 
-// @ 0x1019c6d0 open 89% regalloc: the source now has the original's loads and calls; left: the original keeps 0xfff and the leaf in the frame and the flags in esi, this build makes 0xfff again at each use
+// @ 0x1019c6d0 open 89% regalloc: with registers forced only the end of the leaf loop differs: the original reloads the use and the pass there, after each leaf it changed, this build once after the loop; also one copy of the leaf before set_ssa_DefNo
 int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
 {
     Tuple *dst = t->dst;
@@ -176,8 +182,8 @@ int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
     unsigned def = dst->defNo;
     unsigned i = 0;
     if (UsesOf(def)->count > 0) {
-        // volatile: the original keeps it in a word of the frame
-        volatile unsigned short size = t->type.size;
+        unsigned short size;            // stored as volatile: the original keeps it in a word of the frame
+        *(volatile unsigned short *)&size = t->type.size;
         do {
             void *sym = UsesAgain(def)->list[i].sym;
             Tuple *use = UsesAgain(def)->list[i].use;
@@ -202,11 +208,11 @@ int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
                     return 0;
             }
             i++;
-        } while (i < UsesAgain(def)->count);
+        } while (i < CountAgain(def));
     }
 
     Tuple *srcDef = src->udLink;
-    for (unsigned j = 0; j < UsesAgain(def)->count;) {
+    for (unsigned j = 0; j < CountAgain(def);) {
         void *sym = UsesAgain(def)->list[j].sym;
         Tuple *use = UsesAgain(def)->list[j].use;
         if (amount != 4)
@@ -218,7 +224,7 @@ int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
                 if (!Reg56Mask(leaf->kind))
                     continue;
                 IndexFlags flags = leaf->flags_1c;
-                if (flags.scale != 0)
+                if ((flags.bits & 0xf) != 0 && leaf)       // the second half is always true; it keeps the test on the whole word
                     continue;
                 Tuple *base = leaf->src;
                 if (!(base && base->udLink == dst) && !(leaf->dst && leaf->dst->udLink == dst))

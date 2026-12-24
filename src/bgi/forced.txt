@@ -10,9 +10,11 @@ bgi/bgiinit.cpp  ?BGIInit@@YIXXZ  101c4160  frame align pad
 bgi/bgiinsertchecks_b207.cpp  ?BGIInsertChecks@@YIXPAUtagFUNC@@@Z  101c4260  conv ?RecomputeSafety@@YIXPAUtagFUNC@@@Z dead=0; conv ?AnalyzeWrite@@YIXPAUtagFUNC@@PAVTuple@@1PAUtagTUPLIST@@@Z dead=3; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1
 bgi/bgimarkunsafesymbols_b206.cpp  ?BGIMarkUnsafeSymbols@@YIXPAUtagFUNC@@PAVTuple@@1@Z  101c4960  frame align on
 bgi/bgireplacevulnerableappearances.cpp  ?BGIReplaceVulnerableAppearances@@YIXPAUtagFUNC@@PAVTuple@@1@Z  101c4a60  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,23,25,26,27,28,29,30,31
+bgi/bgisecondpass_b207.cpp  ?BGISecondPass@@YIXPAUtagFUNC@@@Z  101c4be0  frame align on; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 bgi/bgishadowunsafeparams_b207.cpp  ?BGIShadowUnsafeParams@@YIXPAUtagFUNC@@@Z  101c4dd0  conv ?BGIMakeProtectedCopy@@YIPAUtagSYMBOL@@PAUtagFUNC@@PAVTuple@@PAUtagSYM@@11PAPAV3@@Z dead=1; frame align pad; reg t348 eax
 bgi/bitpattern.cpp  ?BitPattern@@YI_K_JW4MemoryType@@H@Z  101c4fb0  0,1,2,3,4,6,5,7,8
 bgi/breakbranchsdsu.cpp  ?BreakBranchSDSU@@YIXPAVTuple@@@Z  101c5010  reg s25 ecx
+bgi/breakcallsdsu_b206.cpp  ?BreakCallSDSU@@YIPAVTuple@@PAV1@@Z  101c5150  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,33,34,35,36,37,38,39,40,41,42,32,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62; frame align on; cse L56#1 off; cse L56#2 off; cse L56#3 off; cse L56#4 off; cse L56#5 off; reg s1089 eax; reg s1094 eax; reg s1113 edx; reg t929 ecx; prio s1109 first; reg s1109 ecx
 bgi/break_sdsu.cpp  ?BreakSDSU@@YIPAVTuple@@PAV1@@Z  101c5670  frame align pad
 bgi/sdsu_break.cpp  ?BreakSDSUList@@YIXPAVTuple@@@Z  101c56b0  frame align pad
 bgi/caninsertrangecheck.cpp  ?CanInsertRangeCheck@@YIHPAUtagFUNC@@PAVTuple@@1_J@Z  101c5870  conv ?FindDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z dead=3; conv ?CanInsertRangeCheckForSym@@YIHPAUtagFUNC@@PAUtagSYM@@PAVTuple@@2_J@Z dead=0; conv ?CanInsertRangeCheckForFixupSym@@YIHPAUtagFUNC@@PAUtagSYM@@PAVTuple@@2_J@Z dead=0; reg _index$1 ecx; reg _def$1 edx; reg _address$1 edi; reg t272 edx

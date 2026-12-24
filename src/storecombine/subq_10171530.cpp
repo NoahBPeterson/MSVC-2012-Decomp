@@ -42,7 +42,7 @@ static __forceinline int Uses(Tuple *def)
     return tls_114cc[(unsigned)def->field_14 >> 2].count;
 }
 
-// @ 0x10171530 open 91% layout: second operand checks and loop back edge
+// @ 0x10171530 forced 0,29,1,2,3,4,5,6,8,17,7,18,19,20,21,22,23,24,25,26,27,28,31,32,33,35,9,10,11,12,13,14,15,16,30,34; frame align pad; conv ?PpSsaHasMemLeaf@@YIPAVTuple@@PAV1@PAJ@Z dead=1; reg t424 ecx; reg t436 eax
 int PpSsaFindChainFromStoreHelper(Chaintbl &chain, Tuple *t, int row, int index)
 {
     for (;;) {
@@ -52,7 +52,7 @@ int PpSsaFindChainFromStoreHelper(Chaintbl &chain, Tuple *t, int row, int index)
             return 0;
         Tuple *mem = PpSsaHasMemLeaf(t, 0);
         if (mem && ((mem->operandFlags & 0x100) ||
-                    (int)(mem->type.bits & 0xfff) != chain.elementSize))
+                    ((unsigned short)mem->type.bits & 0xfff) != chain.elementSize))
             return 0;
 
         if (!(Opcode_dope[t->opcode] & 0x800) || Opcode_oprnum[t->opcode] != 2) {
@@ -68,7 +68,7 @@ int PpSsaFindChainFromStoreHelper(Chaintbl &chain, Tuple *t, int row, int index)
         }
 
         Tuple *first = t->src;
-        if (first != mem) {
+        if (mem != first) {
             if (!HasRegisterDef(first))
                 return 0;
             int count = Uses(first->ud_link);

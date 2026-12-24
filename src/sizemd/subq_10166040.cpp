@@ -34,7 +34,7 @@ static __forceinline int IsSymbolOperand(Tuple *t)
 static __forceinline unsigned short SizeOf(Tuple *t) { return (unsigned short)t->type.bits & 0xfff; }
 static __forceinline Tuple *DefOf(tagSYM *s) { __assume(s != 0); return s->def; }
 
-// @ 0x10166040 open 95% regalloc: every instruction agrees with `reg bad edi; prio bad first; reg src ecx; frame align pad; prio v#high last; reg high#high edx` forced, but for the block order and `bad = 1`: the original makes a new 1 in edi there, this build copies the 1 it holds in eax for v++ (temporary t400); splitting that lifetime by spill, prio, recalc, a profile or another spelling of the 1 did not give both
+// @ 0x10166040 forced 0,1,2,3,26,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,21,22,23,24,25,17,20; frame align pad; reg _bad$1 edi; prio _bad$1 first; reg _src$1 ecx; reg t400 edi; prio _v$2 last; reg _high$2 edx
 void __fastcall SmdByteSwitch(casenode_st *cases, Tuple *t, int n)
 {
     int bad = 0;
