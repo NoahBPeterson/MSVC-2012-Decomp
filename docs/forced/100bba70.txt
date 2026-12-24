@@ -1,0 +1,38 @@
+# GetInlineCandidates (src/inline/subq_100bba70.cpp), for its marker's `lines`: branch counts of the function and of the
+# helpers it has in line, from those measured in the original (c2scope tools/c2count.py), mapped to this source by hand and made
+# to add up. Not measured: the weights of the opcodes in the last switch (v@2), chosen after the order of its comparisons, the loop at
+# @41, which never ran, and AsFlag's, which only have to be lopsided. The block order is in the marker.
+counts ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z entry=8308 fill @1=8308 @2=469374 @9=258896 @10=210478 @13=145290 @14=65188 @17=56880 @18=8308 @29=111589 @30=33701 @37=33700 @38=1 @41=3 @42=1 @45=16616 @46=94973 @49=8308 @50=86665 @53=0 @54=86665 @65=93401 @66=11239 @73=258896 @74=464905 @81=301489 @82=163416 @85=258896 @86=202730 @93=39314 @94=163416 @97=163416 @98=95480 @101=95421 @102=59 @105=0 @106=59 @117=0 @118=59 @129=0 @130=59 @145=0 @146=59 @149=95362 @150=59 @153=242802 @154=16094 @165=7020 @166=9074 @173=9074 @174=0 @177=0 @178=0 @185=0 @186=0 @189=0 @190=0 @193=0 @194=0 @201=0 @202=0 @221=0 @222=0 @229=7019 @230=1 @241=6726 @242=293 @249=293 @250=0 @253=6726 @254=293 @257=0 @258=293 @281=6673 @282=53 @285=0 @286=53 @289=53 @290=0 @293=0 @294=0 @297=6726 @298=0 @301=2083 @302=4643 @309=6726 @310=0 @313=0 @314=0 @317=0 @318=0 @321=0 @322=0 @325=0 @326=0 @333=242802 @334=0 @337=0 @338=0 @345=241631 @346=1171 @353=3 @354=0 @357=3 @358=0 @361=3 @362=0 @365=5458 @366=2850 @369=8308 @370=6726 @381=6726 @382=0 @385=0 @386=0 @389=0 @390=0 vflags@2=2 v@2=11:1130,12:3,14:3,16:3,17:0,19:32
+counts ?IsIdentity@@YI_NPAVTuple@@I@Z entry=104640 fill @1=0 @2=104640 @9=100377 @10=4263 @13=4087 @14=176 @17=0 @18=104640 @25=100377 @26=4263 @29=4263 @30=0 @37=0 @38=104640 @49=20373 @50=84267 @57=63180 @58=21087 @65=0 @66=104640 @77=20373 @78=84267 @85=76322 @86=7945 @89=42521 @90=62119 @93=1 @94=62118 @97=53268 @98=8850 @101=101841 @102=2799 @105=2797 @106=2 @109=93624 @110=11016 @113=1326 @114=9690 @117=8630 @118=1060 @121=104286 @122=354 @125=354 @126=0 @129=8851 @130=95789 @133=2 @134=95787 @137=2386 @138=93401 @141=0 @142=93401
+counts ?CalleeOf@@YIPAUtagSYMBOL@@PAVTuple@@@Z entry=13745 fill @1=0 @2=13745
+counts ?CountBit@@YIHPAUSymbolEntry@@@Z entry=13446 fill @1=0 @2=13446
+counts ?CountsCalls@@YI_NPAUtagSYMBOL@@@Z entry=6726 fill @5=3 @6=6723 @13=6723 @14=0
+counts ?CountsCalls@@YI_NPAUtagSYMBOL@@PAPAUSymbolEntry@@@Z entry=6726 fill @5=3 @6=6723 @13=6723 @14=0
+counts ?FindEntry@@YIPAUSymbolEntry@@PAUtagSYMBOL@@@Z entry=6726 fill @1=3 @2=6762 @5=39 @6=6723
+counts ?FindEntry@@YIPAUSymbolEntry@@PAUtagSYMBOL@@PAPAU1@@Z entry=6726 fill @1=3 @2=6762 @5=39 @6=6723
+counts ?AsFlag@@YIIH@Z entry=20178 fill @1=18622 @2=1556
+counts ?IsRegister@@YIHPAVTuple@@@Z entry=667694 fill @1=448698 @2=218996
+counts ?IsExprTemp@@YIHPAVTuple@@@Z entry=667694 fill @5=218996 @6=448698 @9=121807 @10=326891
+counts ?SetLine@@YIXPAVTuple@@PAUtagFUNC@@@Z entry=485468 fill @5=166249 @6=319219
+frame ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z align on
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _target$1 ecx
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _a$1 edi
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z t1583 ecx
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _zero2$1 cl
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _one2$1 ch
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _add$1 ah
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _sub$1 al
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _mul$1 cl
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _div$1 dl
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z t1574 eax
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z t1575 ecx
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z t1584 eax
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z t1585 ecx
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z s1908 eax
+slot ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _inTry$1 -60
+slot ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _inHandler$1 -56
+slot ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _last$1 -36
+slot ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _inlineDepth$1 -32
+slot ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _instrs$1 -28
+slot ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _loopDepth$1 -16
+reg ?GetInlineCandidates@@YIPAUtagCANDIDATES@@PAUtagFUNC@@PAHHHPAPAUtagTUPLELIST@@@Z _count$1#1 esi

@@ -1,4 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100675b0  open  86% regalloc: the original keeps the source's kind in a byte on the stack, dst in edi, src in esi and 0xfff and 0x10 in stack slots; the tails of the repeated tests are merged differently and the profile moves a third of the function to the cold section
-10073630  open  -
+10073630  open  88% regalloc: whole body; the use looked at is on the stack all through the loop in the original, and the block order is not worked out yet
+10076bf0  open  73% layout: whole body; the profile puts blocks apart and tests opcode 0x13b before the switches
 100816e0  open  91% regalloc: a better source under forcing scores 89% unforced, so it is only described here

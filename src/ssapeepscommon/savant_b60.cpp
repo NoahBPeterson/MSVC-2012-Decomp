@@ -325,6 +325,21 @@ static __forceinline bool UnaliasedRval(Tuple *leaf)
         !((s->field_9 & 2) && (s->field_a & 0x80));
 }
 
+// The same test as UnaliasedRval; the original compares the kinds in another order here.
+static __forceinline bool UnaliasedLeaf(Tuple *leaf)
+{
+    if (NoCodeGenPass)
+        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->field_44 & 4));
+    if (leaf->kind == 1)
+        return true;
+    if (leaf->kind != 2)
+        return false;
+    tagSYM *s = leaf->sym;
+    return !s->field_c->next &&
+        (s->kind == 4 || s->kind == 5 || s->kind == 3 || s->kind == 6) &&
+        !((s->field_9 & 2) && (s->field_a & 0x80));
+}
+
 static __forceinline bool Dominates(tagBLOCK *def, tagBLOCK *block)
 {
     unsigned bit = def->bitNumber;
@@ -333,13 +348,16 @@ static __forceinline bool Dominates(tagBLOCK *def, tagBLOCK *block)
 
 // Recover the index of a covering definition by owner bucket, keying on the
 // owner itself when the associate set is active.
+static __forceinline tagSYM *OwnerOf(tagSYM *part) { __assume(part != 0); return part->field_c; }
 static __forceinline tagSYM *SymOf(RenameSymbol *entry) { __assume(entry != 0); return entry->sym; }
 static __forceinline int RenameHash(tagSYM *part)
 {
     unsigned bucket = part->field_c->field_20 % 0xd3;
     for (RenameSymbol *entry = tls_11490[bucket]; entry; entry = entry->next) {
-        if (tls_114b8) {
-            if (part->field_c->field_20 != SymOf(entry)->field_20 || part->field_c->kind != SymOf(entry)->kind)
+        int byOwner = tls_114b8;
+        tagSYM *owner = SymOf(entry);
+        if (byOwner) {
+            if (OwnerOf(part)->field_20 != owner->field_20 || part->field_c->kind != entry->sym->kind)
                 continue;
         } else if (part->field_20 != SymOf(entry)->field_20 || part->kind != SymOf(entry)->kind)
             continue;
@@ -353,7 +371,14 @@ static __forceinline int RenameHash(tagSYM *part)
     return tls_114a0;
 }
 
-// @ 0x1005d060 open 80% regalloc: t2 is ebx, cls edi and the table entry ebx in the original (t2 in memory here); speed:on, a guessed profile and those registers forced still leave about 48 blocks different. Left: the bucket index and entry are kept on the stack over the hash loop, sym->kind is compared in memory, hash is edi. Tried without gain: table or entry picked in the arms, kind read once, part end in locals
+static __forceinline unsigned NumberOf(tagSYM *s)
+{
+    unsigned number = s->field_20;
+    __assume(s != 0);
+    return number;
+}
+
+// @ 0x1005d060 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,92,88,93,89,90,91,26,27,28,29,30,31,32,33,34,35,59,60,61,62,63,64,65,66,67,36,37,38,39,85,86,40,41,53,54,55,56,57,58,75,76,77,78,79,80,81,82,83,84,42,43,44,100,101,102,103,96,97,45,94,95,46,47,48,49,50,51,52,73,74,104,105,106,107,98,99,87,68,69,70,71,72,108,109,110,118,119,111,112,113,114,115,116,117/120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147; lines docs/forced/1005d060.txt
 void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLASS cls)
 {
     tagOPTRENAME *ren;
@@ -372,16 +397,16 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
             break;
         if (NextOf(t2->src)->valueLow == -1 && NextOf(t2->src)->valueHigh == -1)
             return;
-        if (SizeOf(t2) == 4 && ValueOf(NextOf(t2->src)) == 0xffffffff)
+        if (4 == SizeOf(t2) && ValueOf(NextOf(t2->src)) == 0xffffffff)
             return;
-        if (SizeOf(t2) == 2 && ValueOf(NextOf(t2->src)) == 0xffff)
+        if (2 == SizeOf(t2) && ValueOf(NextOf(t2->src)) == 0xffff)
             return;
         break;
     case 0x1ff: case 0x21b: case 0x2b5: case 0x2b6: case 0x2b7:
     case 0x3cc: case 0x3e8: case 0x3e9:
         if (!IsRegister(t2->src) || !IsRegister(NextOf(t2->src)))
             break;
-        if (RegOf(t2->src)->field_20 != RegOf(NextOf(t2->src))->field_20)
+        if (NumberOf(RegOf(t2->src)) != NumberOf(RegOf(NextOf(t2->src))))
             break;
         if (t1 == t2->src || t1 == NextOf(t2->src))
             return;
@@ -428,15 +453,18 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
         }
         return;
     }
-    if (UnaliasedRval(t1)) {
+    if (UnaliasedLeaf(t1)) {
         tagSYM *sym;
         if (t1->kind == 2 || (t1->kind == 1 && t1->reg && t1->reg->kind == 2 && GrgIsDummyGlobreg(t1->reg)))
             sym = t1->sym;
         else
             sym = t1->reg ? t1->reg : t1->sym;
         for (tagSYM *part = sym->field_c; part; part = part->next) {
-            if (part->field_28 > sym->field_28 ||
-                part->field_24 + part->field_28 < sym->field_24 + sym->field_28)
+            if (part->field_28 > sym->field_28)
+                continue;
+            int partEnd = part->field_24 + part->field_28;
+            int symEnd = sym->field_24 + sym->field_28;
+            if (partEnd < symEnd)
                 continue;
             int index = RenameHash(part);
             tagOPTRENAME *cover = tls_11464[index];
