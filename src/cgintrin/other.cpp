@@ -518,7 +518,7 @@ Tuple *CgiLockCmpXchg128(Tuple *instr, Tuple **args, int prefetch)
     return result;
 }
 
-// @ 0x1024bd80 open 94% regalloc: with the padding, Init's dead third argument and four registers forced (three temporaries in eax or ecx, arg in edx), what differs is the instruction order in a few places, the order of the stack slots, and the source of the MakeUnary for the lane, pushed from memory here and loaded into edx first in the original
+// @ 0x1024bd80 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; reg t589 edx; reg _t$1#1 ecx; reg t572 eax; order 0 26 < 24
 // Builds a vector from its elements with one insert instruction each; the constant ones come from memory at once.
 void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **const args)
 {
@@ -565,9 +565,9 @@ void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **cons
         int index = i % perLane;
         if (index == 0) {
             if (i == 0)
-                lane = low = LoMakeTmpVarReg(xmmType);
+                low = lane = LoMakeTmpVarReg(xmmType);
             else
-                lane = high = LoMakeTmpVarReg(xmmType);
+                high = lane = LoMakeTmpVarReg(xmmType);
             if (CgiHasAnyConstantArg(t, perLane, &args[i])) {
                 Tuple *constant = Tuple::MakeInstrNoSrc(LoMoveOpcode(xmmType), xmmType, lane, Tuple::InsertBefore, t);
                 CgiMMCombineConstantArgs(constant, perLane, &args[i], 1);
@@ -581,7 +581,8 @@ void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **cons
         if (!hasConstants && index == 0) {
             if (IsScalar(arg) && elementSize < 4) {
                 Tuple *wide = LoMakeTmpVarReg(TupleType((TyBaseType)(arg->type.bits >> 12 & 0x1f), 4));
-                Tuple::MakeUnary(elementSize == 2 ? 0x162 : 0x160, wide->type, wide, arg, Tuple::InsertBefore, t);
+                unsigned long widen = elementSize == 2 ? 0x162 : 0x160;
+                Tuple::MakeUnary(widen, wide->type, wide, arg, Tuple::InsertBefore, t);
                 arg = wide;
             }
             unsigned long opcode = IsScalar(arg) ? (elementSize > 4 ? 0x151 : 0x13e) : 0x159;
