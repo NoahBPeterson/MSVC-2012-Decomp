@@ -30,6 +30,13 @@ __declspec(noinline) int IsInList(tagTUPLIST *list, Tuple *t)
     return 0;
 }
 
+static __forceinline int InByte(unsigned char kind, int kinds)
+{
+    int found = 1 << kind & kinds;
+    if (found)
+        found = 1;
+    return found;
+}
 static __forceinline unsigned short IntrinsicOf(Tuple *t)
 {
     unsigned short number = t->intrinNum;
@@ -44,13 +51,19 @@ static __forceinline unsigned char KindOf(Tuple *t)
     return kind;
 }
 
+static __forceinline tagSYMBOL *SymbolOf(Tuple *t)
+{
+    tagSYMBOL *symbol = t->sym->owner->symbol;
+    __assume(t != 0);
+    return symbol;
+}
 static __forceinline void BreakLeaf(Tuple *leaf)
 {
     if (leaf && In(leaf->kind, 6) && Read_def(leaf->sym))
         Tuple::ChangeSDSUtoSDMU(Read_def(leaf->sym));
 }
 
-// @ 0x101c5150 open 90%
+// @ 0x101c5150 open 92% regalloc: with frame align on, reg t894 ebx, reg s543 ecx and cse L24#5 off, 1024 bytes for 1020: the original keeps `kind` in cl and a byte slot and skips the third read, which a volatile cannot; without volatile it is widened to 32 bits. Also left: ecx for the type passed to MakeTmpVar, and which copy of the shared loop end stays
 Tuple *BreakCallSDSU(Tuple *t)
 {
     Tuple *last = t;
@@ -92,12 +105,12 @@ Tuple *BreakCallSDSU(Tuple *t)
         int isBlock = def->opcode == 0x524;
         int isReturn;
         if (Read_returnSymbol(&tls_130) && In(src->kind, 6)
-            && src->sym->owner->symbol == Read_returnSymbol(&tls_130))
+            && SymbolOf(src) == Read_returnSymbol(&tls_130))
             isReturn = 1;
         else
             isReturn = 0;
-        unsigned char kind = src->kind;
-        if (In(kind, 6) && Read_def(src->sym) && KindOf(Read_def(src->sym)) == 0x12
+        volatile unsigned char kind = src->kind;     // volatile: read again for each test, as in the original
+        if (InByte(kind, 6) && Read_def(src->sym) && KindOf(Read_def(src->sym)) == 0x12
             && IntrinsicOf(Read_def(src->sym)) == 0xba0) {
             Tuple::Unlink(def);
             Tuple::InsertBefore(last, def);
@@ -106,7 +119,7 @@ Tuple *BreakCallSDSU(Tuple *t)
         }
         Tuple *value;
         Tuple *except;
-        if (In(kind, 0xffe) && In(kind, 6) && (except = Tuple::FindDefSym(def, src->sym, 0)) != 0
+        if (InByte(kind, 0xffe) && InByte(kind, 6) && (except = Tuple::FindDefSym(def, src->sym, 0)) != 0
             && except->opcode == 0x583) {
             Tuple::Unlink(def);
             value = Tuple::Copy(except->dst, POOL_0);
