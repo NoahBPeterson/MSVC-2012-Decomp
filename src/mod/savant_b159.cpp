@@ -197,7 +197,7 @@ template void BTree<10, tagCOFF_VIRTSECT>::Add(unsigned, tagCOFF_VIRTSECT *);
 class TupleType {
 public:
     unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 };
 
@@ -223,9 +223,14 @@ public:
     unsigned char kind;         // 0xc
     unsigned char flags;        // 0xd
     unsigned char field_e;      // 0xe
-    unsigned char condition : 5;  // 0xf
-    unsigned char field_f_5 : 1;  // 0xf
-    unsigned char field_f_6 : 2;  // 0xf
+    union {
+        struct {
+            unsigned char condition : 5;
+            unsigned char field_f_5 : 1;
+            unsigned char field_f_6 : 2;
+        };
+        unsigned char branchFlags;                      // 0xf: 0x20 is field_f_5
+    };
     TupleType type;             // 0x10
     int field_14;               // 0x14
     Tuple *prev;                // 0x18
@@ -284,7 +289,7 @@ static __forceinline void SetLine(Tuple *t, tagFUNC *func)
         tls_dcb0 = number + func->lineBase;
 }
 
-// @ 0x101815b0 open 90% other: with conv dead=0 on MakeTmpQuestion, dead=2 on MakeReturn and reg number ecx forced, what differs but the block order and a scratch register is the bool given to MscIsQuestionable: the original computes it in cl and pushes ecx as it is, this build extends it first (movzx) or, from a local, spills it; a bool bit-field, accessors and a one-file link (ltcg) did not change that
+// @ 0x101815b0 forced 0,2,3,4,6,7,8,11,15,16,13,17,18,10,9,12,19,14/1,5; counts entry=1000 fill; speed off; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; reg number ecx; reg t473 ecx; reg t465 edx; reg t472 edx; reg t471 eax
 Tuple *__fastcall BuildQuestion(tagFUNC *func, QuestionInfo &info, int flag)
 {
     Tuple *branch = *(Tuple **)info.field_0;
@@ -300,9 +305,9 @@ Tuple *__fastcall BuildQuestion(tagFUNC *func, QuestionInfo &info, int flag)
         Tuple::ChangeLeafType(b, a->type);
     SetLine(branch, func);
 
-    Tuple *def = branch->src->next->sym->field_18;
-    unsigned inv = TupCCInverse[cc];
-    if (!MscIsQuestionable(a->type, def, a, b, inv, flag, (bool)branch->field_f_5))
+    // The byte is masked by hand: with the bit-field the argument is extended (movzx) before the push.
+    tagSYM *sym = branch->src->next->sym;
+    if (!MscIsQuestionable(a->type, sym->field_18, a, b, TupCCInverse[cc], flag, (branch->branchFlags & 0x20) != 0))
         return branch;
     Tuple *copy = Tuple::Copy(b, MEMPOOL_DEFAULT);
     copy->operandFlags &= 0xffffdfff;
@@ -318,6 +323,6 @@ Tuple *__fastcall BuildQuestion(tagFUNC *func, QuestionInfo &info, int flag)
     }
     MscQuestionRemoveBranch(info);
     if (flag && q->prev == q->src->sym->field_18)
-        OptExpr(FindTreeRoot(q));
+        return OptExpr(FindTreeRoot(q));
     return q;
 }
