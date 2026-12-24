@@ -1,0 +1,7 @@
+# WvmCheckGeneratingInstruction (src/lowerw/byrefreturns.cpp). The profile is a guess that only says that neither loop's
+# test was copied in front of it; the second loop stands in the inlined InstrOrBlockBefore, which needs a line of its own.
+counts ?WvmCheckGeneratingInstruction@@YI?AW4STATETYPE@@PAVTuple@@H@Z entry=1000 bi@17.0=0:0:0 fill
+counts ?InstrOrBlockBefore@@YIPAVTuple@@PAV1@@Z entry=1000 bi@1.0=0:0:0 fill
+speed ?WvmCheckGeneratingInstruction@@YI?AW4STATETYPE@@PAVTuple@@H@Z off
+frame ?WvmCheckGeneratingInstruction@@YI?AW4STATETYPE@@PAVTuple@@H@Z align on
+reg ?WvmCheckGeneratingInstruction@@YI?AW4STATETYPE@@PAVTuple@@H@Z _field$1 eax

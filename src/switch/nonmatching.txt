@@ -6,4 +6,4 @@
 10165880  open  85% frame: the original uses and esp,-8 (c2force proves frame:align=on applies) and esp-relative locals; SwUseIgnore argument order and the PGO recursion are guesses
 10165ad0  open  schedule: the running total and the 64-bit range subtraction are ordered differently in the build.
 101662b0  open  layout: the search over nodes and the pogo annotation blocks need their placement proven.
-101e6490  open  other: long chain of FindNextInstr checks not yet reconstructed
+101e6490  open  91% regalloc: the original keeps 0x54e in ebx for its two compares; the rest matches

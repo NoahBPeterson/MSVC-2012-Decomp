@@ -21,30 +21,39 @@ int __fastcall ItfSameValue(tagPASRDLIST *, tagBLOCK *, tagBV *, int);
 tagPASRDLIST *__fastcall NewIndexDefsPair(unsigned, tagBV *, tagBLOCK *, tagPASRDLIST *, int);
 void __fastcall SbvFree(tagBV *);
 
-// @ 0x10180d60 open 84% layout: existing-value and capacity branches, definition-set spills
+static __forceinline int GetIndexDefs(tagSYM *sym, tagBV *bv, tagBV **defs)
+{
+    tagSYM *user;
+    return GetUserVars(sym, bv, &user, defs, 0);
+}
+
+// @ 0x10180d60 open 86% regalloc: the original keeps the current definition set in edi and reloads it on the back edge
 void __fastcall ComputeArrayIndexValue(tagSYM *sym, unsigned pas, tagBV *bv, tagBLOCK *block)
 {
     tagBV *defs = 0;
-    tagSYM *var;
-    if (GetUserVars(sym, bv, &var, &defs, 0) <= 0) {
+    if (GetIndexDefs(sym, bv, &defs) <= 0) {
         sym->info->index = 0;
         if (defs)
             SbvFree(defs);
         return;
     }
+    // The search rereads the definitions after unsuccessful probes.
+    tagBV *current = defs;
     unsigned char index = 1;
-    int multiple = SbvCount(defs) > 1;
-    tagPASRDLIST *entry;
-    for (entry = tls_ec78[pas]; entry; entry = entry->next) {
-        if (ItfSameValue(entry, block, defs, multiple))
+    int multiple = SbvCount(current) > 1;
+    tagPASRDLIST *entry = tls_ec78[pas];
+    while (entry) {
+        if (ItfSameValue(entry, block, current, multiple))
             break;
+        entry = entry->next;
         ++index;
+        current = defs;
     }
     if (entry) {
         index = entry->index;
         SbvFree(defs);
     } else if (index < 255) {
-        tls_ec78[pas] = NewIndexDefsPair(index, defs, block, tls_ec78[pas], 0);
+        tls_ec78[pas] = NewIndexDefsPair(index, current, block, tls_ec78[pas], 0);
     } else {
         index = 0;
     }

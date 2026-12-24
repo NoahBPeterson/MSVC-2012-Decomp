@@ -1,51 +1,101 @@
-// Library template members from p2dpc.obj.
-// The original c2.dll was built with exceptions off in the STL (_TRY_BEGIN is a plain block).
-#define _HAS_EXCEPTIONS 0
-#include <vector>
+// build: ltcg
+// @ 0x1023a570 exact
+// std::vector<_Loop_vals_t>::_Reallocate from p2dpc.obj (its body is shared with the
+// _Tgt_state_t::_Grp_t vector by identical-code folding). The 17.00.61030 headers had
+// _Reallocate call _Uninit_move directly, and _Container_base0::_Orphan_all was an import.
+#include <new>
+
+extern void (__cdecl *g_103fc9b0)(void *);
+__forceinline void __cdecl operator delete(void *p) throw() { g_103fc9b0(p); }
 
 namespace std {
+
 // Element of the loop-value vector (loops.h): 8 bytes, trivially copyable.
 struct _Loop_vals_t {
     int field_0;
     int field_4;
 };
 
-// Kept out of line: the original calls it from _Reallocate.
-template <>
-__declspec(noinline)
-_Loop_vals_t *_Uninit_move(_Loop_vals_t *_First, _Loop_vals_t *_Last, _Loop_vals_t *_Dest,
-    _Wrap_alloc<allocator<_Loop_vals_t> > &_Al,
-    _Loop_vals_t *, _Nonscalar_ptr_iterator_tag)
+struct _Container_base0 {
+    __declspec(dllimport) void _Orphan_all();
+};
+
+struct _Nonscalar_ptr_iterator_tag {};
+
+template <class T>
+class allocator {
+public:
+    typedef T value_type;
+    typedef T *pointer;
+    typedef unsigned size_type;
+    allocator() {}
+    void deallocate(pointer _Ptr, size_type) { operator delete(_Ptr); }
+    void construct(pointer _Ptr, T &&_Val) { ::new ((void *)_Ptr) T(_Val); }
+};
+
+template <class A>
+struct _Wrap_alloc : A {
+    _Wrap_alloc() {}
+    _Wrap_alloc(const A &_Al) : A(_Al) {}
+};
+
+// The bodies are known (LTCG) but kept out of line, as in the original: the calls stay
+// and the arguments nobody reads are dropped.
+template <class T>
+__declspec(noinline) T *_Allocate(unsigned _Count, T *)
 {
-    _Loop_vals_t *_Next = _Dest;
-    for (; _First != _Last; ++_Dest, ++_First)
-        _Al.construct(_Dest, (_Loop_vals_t &&)*_First);
-    return _Dest;
+    return ((T *)::operator new(_Count * sizeof(T)));
 }
 
-// @ 0x1023a570 open 89% other: _Uninit_move is kept out of line by an explicit noinline specialization, but the original headers had _Container_base0::_Orphan_all out of line (its imported call cannot come from these headers), the dead _Allocate hint is not dropped without whole-program inlining (extra xor edx), and the empty-allocator/null-tag argument slots differ
-// The 17.00.61030 headers had _Reallocate call _Uninit_move directly (there was no _Umove wrapper).
-template <>
-void vector<_Loop_vals_t, allocator<_Loop_vals_t> >::_Reallocate(size_type _Count)
+template <class _InIt, class _FwdIt, class _Alloc, class _Valty>
+__declspec(noinline) _FwdIt _Uninit_move(_InIt _First, _InIt _Last, _FwdIt _Dest,
+    _Wrap_alloc<_Alloc> &_Al, _Valty *, _Nonscalar_ptr_iterator_tag)
 {
-    pointer _Ptr = this->_Getal().allocate(_Count);
+    for (; _First != _Last; ++_Dest, ++_First)
+        _Al.construct(_Dest, (_Valty &&)*_First);
+    return (_Dest);
+}
 
-    _Uninit_move(this->_Myfirst, this->_Mylast, _Ptr, this->_Getal(),
-        _Val_type(this->_Myfirst), _Ptr_cat(this->_Myfirst, _Ptr));
+template <class T1, class T2>
+_Nonscalar_ptr_iterator_tag _Ptr_cat(T1 &, T2 &)
+{   // the tag is an uninitialized local, so no store is made for it
+    _Nonscalar_ptr_iterator_tag _Cat;
+    return (_Cat);
+}
+
+template <class T, class A>
+class vector : public _Container_base0 {
+public:
+    typedef T *pointer;
+    typedef unsigned size_type;
+    size_type size() const { return size_type(this->_Mylast - this->_Myfirst); }
+protected:
+    pointer _Myfirst;
+    pointer _Mylast;
+    pointer _Myend;
+    _Wrap_alloc<A> _Alval;
+
+    void _Reallocate(size_type _Count);
+};
+
+template <class T, class A>
+void vector<T, A>::_Reallocate(size_type _Count)
+{
+    pointer _Ptr = _Allocate(_Count, (pointer)0);
+
+    _Uninit_move(this->_Myfirst, this->_Mylast, _Ptr, this->_Alval,
+        (T *)0, _Ptr_cat(this->_Myfirst, _Ptr));
 
     size_type _Size = size();
     if (this->_Myfirst != pointer())
-    {
-        _Destroy(this->_Myfirst, this->_Mylast);
-        this->_Getal().deallocate(this->_Myfirst, this->_Myend - this->_Myfirst);
-    }
+        this->_Alval.deallocate(this->_Myfirst, this->_Myend - this->_Myfirst);
 
     this->_Orphan_all();
     this->_Myend = _Ptr + _Count;
     this->_Mylast = _Ptr + _Size;
     this->_Myfirst = _Ptr;
 }
-}
 
-// The rest of the vector is instantiated too: _Reserve calls the specialization above.
-template class std::vector<std::_Loop_vals_t, std::allocator<std::_Loop_vals_t> >;
+} // namespace std
+
+template void std::vector<std::_Loop_vals_t, std::allocator<std::_Loop_vals_t> >::_Reallocate(unsigned);
