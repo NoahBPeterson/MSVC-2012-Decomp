@@ -76,6 +76,10 @@ Tuple *LurStrengthReduceInitialValue(tagLOOP *loop, Tuple *iv, Tuple *leaf, tagB
 void LurInsertTree(Tuple *t);
 
 static __forceinline Tuple *Def(Tuple *t) { __assume(t != 0); return t->prev; }
+static __forceinline void SetLine(unsigned short line)
+{
+    State()->line = line;
+}
 // Whether the leaf is a register or a symbol.
 static __forceinline int IsRegOrSym(Tuple *leaf)
 {
@@ -85,7 +89,7 @@ static __forceinline int IsRegOrSym(Tuple *leaf)
     return mask;
 }
 
-// @ 0x1004a8c0 open 95% regalloc: with the padding and the unread first argument of LurIsIvSrc dropped, only the thread block's registers and the block order differ
+// @ 0x1004a8c0 forced 0,1,2,3,4,5,6,9,7,8,10,11,13,14,16,17,18,19,20,21,22,23,24,25,26,27,30,31,32,33,34,12,35,15,28,29; frame align pad; conv ?LurIsIvSrc@@YIHPAUtagLOOP@@PAVTuple@@1PAPAV2@PAHW4SR_Action@@@Z dead=0; conv ?LurStrengthReduceInitialValue@@YIPAVTuple@@PAUtagLOOP@@PAV1@1PAUtagBLOCK@@VTupleType@@W4SR_Action@@@Z dead=0
 Tuple *LurTryStrengthReduceVar(tagLOOP *loop, Tuple *t, TupleType type, SR_Action action)
 {
     tagBLOCK *block = loop->top;
@@ -121,7 +125,7 @@ Tuple *LurTryStrengthReduceVar(tagLOOP *loop, Tuple *t, TupleType type, SR_Actio
             iv = LurAddToIvHash(leaf, type, 1, action);
         if (!Def(iv)) {
             Tuple *instr;
-            State()->line = def->line;
+            SetLine(def->line);
             if (LurIsInstrInLoop(loop, def)) {
                 instr = LurStrengthReductionNewInstr(def, type, action);
                 if (!IsRegOrSym(leaf) || !leaf->sym->def) {
