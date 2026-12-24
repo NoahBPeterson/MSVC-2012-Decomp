@@ -100,3 +100,9 @@ void read_024(tagILMAP *map, tagSYMBOL *sym, int)
         *out++ = byte;
     }
 }
+
+// @ 0x1005efc0 exact
+void sub_1005efc0(void *fn, tagSYMBOL *sym)
+{
+    ((void (__fastcall *)(tagSYMBOL *))fn)(sym);
+}

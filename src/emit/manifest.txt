@@ -4,6 +4,7 @@ emit/library_tree.cpp  ?_Tidy@?$_Tree@V?$_Tmap_traits@U_GUID@@PAUtagMOD@@ULessGu
 emit/comments.cpp  ?obj_comments@@YIXH@Z  101005d0
 emit/segments.cpp  ?extract_base_text_segm@@YIPAUtagSYMBOL@@PAU1@@Z  10116930
 emit/segments.cpp  ?GetSymbolSegment@@YIPAUtagSYMBOL@@PAU1@@Z  1011c9b0
+emit/obj_start_b33.cpp  sub_1011d7e0  1011d7e0  ltcg /EHs-c-
 emit/initsyms.cpp  ?obj_initsyms@@YIXPAUtagSYMLIST@@@Z  1011edf0
 emit/addcomment.cpp  ?add_comment@@YIXHPAD@Z  10187bb0
 emit/tobeemitted.cpp  ?db_to_be_emitted@@YIXPAPAUtagSYMLIST@@PAUtagSYMBOL@@@Z  101a4940
