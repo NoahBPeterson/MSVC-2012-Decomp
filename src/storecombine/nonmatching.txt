@@ -11,5 +11,5 @@
 10171fd0  open  4%
 10172560  open  85% regalloc: the frame is 0x28 instead of 0x18 (SsaDef temporaries spill), b lives in ebx where the original spills it to the stack, and the profile's cold blocks are not reproduced
 101a4a40  open  83%
-101b4380  open  2% other: 1729 of the 1822 bytes are cold; only the hot prologue/call sequence (PpSsaFindDef, PpSsaIsBroadcast, early return) is reproduced, the whole broadcast-rewrite body is not
+101b4380  open  85% layout: the compiler keeps the rewrite inline instead of splitting off the cold body
 10220500  open  other: the original is an 1186-byte pattern matcher walking a tuple DAG for VMOVHP store forms; reproducing it byte-exactly needs the full tuple opcode table and helper set.
