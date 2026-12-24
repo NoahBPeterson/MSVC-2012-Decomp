@@ -98,6 +98,7 @@ ncolor/calcgenkill.cpp  ?NColDdsCalcGenKill@@YIXPAUtagFUNC@@@Z  1017a600  conv ?
 ncolor/leaf_bits.cpp  ?NColDdsGetLeafBits@@YIIPAVTuple@@H@Z  1017a6c0  0,2,3,4,5,7,8,9,10,14,21,15,18,20,22,23,24,25,26,27,28,16,17~,11,13,1,6,19,12
 ncolor/ddsflags.cpp  ?NColDdsGetSymBits@@YIIPAUtagSYM@@@Z  1017a780  0,6,1,2,3,5,4,7
 ncolor/detectdups.cpp  ?NColDetectDuplicateSpills@@YIXPAUtagFUNC@@@Z  1017a7c0  0,13,1,2,8,9,10,11,12,3,7,4,6,5; shrinkwrap off
+ncolor/dds_pairs.cpp  ?NColDdsDetermineCandidatePairs@@YIXPAUtagFUNC@@@Z  1017a870  0,1,22,24,25,30,26,27,28,29,45,46,43,44,23,50,51,2,11,31,48,33,49,35,52,53,36,37,54,55,32,3,4,5,12,13,14,15,16,17,18,19,20,8,9,34,65,67,68,69,73,74,70,66,6,7,62,21,38/47,63,64,39,40,41,56,57,71,58,59,60,61,72,42,10; speed off; reg x$1 edx; counts entry=10000000 fill L3#1=10000000/101014 L48#1=12681033/6828248 L27#1=19509281/0 L30#3=4862688/14632 L34#1=4887063/2445 L44#1=3667131/1222377
 ncolor/dds_pairs.cpp  ?NColDdsMatchCommonPattern@@YIHPAVTuple@@0@Z  1017aa90  0,1,2,3,4,39,40,41,12,62,63,5,6,7,8,9,10,11~,43,44,45,46,47,48,49,51,52,53,54,55,56,57,58,59,60,61,42,37,38~,50~,13,14,15,16,19,20,22,23,24,25,26,27,30,31,33,34,35,36/17,18,21,28,29,32; frame align pad; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1
 ncolor/uses.cpp  ?NColDdsDeleteCand@@YIXPAUtagSYM@@@Z  1017ad50  0,2,1
 ncolor/ddsmatch_t044.cpp  ?NColDdsMatchPatternY@@YIHPAVTuple@@@Z  1017ad80  0,1,2,3,6,7,8,9,13,14,4,5,10,11,12; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1
