@@ -65,17 +65,13 @@ struct ptrInfo {
 };
 typedef std::map<unsigned, ptrInfo, std::less<unsigned>, UTCPoolAllocator<0, std::pair<unsigned, ptrInfo> > > TagInfoMap;
 
-// The original calls both, and knows that they do not keep the iterators' addresses: noalias.
-template<> __declspec(noinline) __declspec(noalias)
+// The original calls it, and relies on it to leave the iterator alone.
+template<> __declspec(noinline)
 bool std::_Tree_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned, ptrInfo> > > >::
     operator!=(const _Myiter &right) const
 {
     return _Ptr != right._Ptr;
 }
-template<> __declspec(noalias)
-std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned, ptrInfo> > >> &
-    std::_Tree_unchecked_const_iterator<std::_Tree_val<std::_Tree_simple_types<std::pair<const unsigned, ptrInfo> > >>::
-    operator++();
 
 struct DPCState {
     char field_0[0x38];
