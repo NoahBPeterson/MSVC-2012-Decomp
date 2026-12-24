@@ -1,59 +1,56 @@
-// Replacing a shift-and-mask pair with an integer constant when the trailing-bit pattern allows it.
-#include "peeps.h"
+// Turning a logical operation with a single-bit constant into the operation on the bit's number.
+#include "peep_types.h"
 
-// @ 0x10196070 open other: the original counts trailing bits with a 64-bit shrd loop and keeps the shift count in ebx;
-// a structured version uses a different loop and different scratch registers.
-void __fastcall PpBitOp(Tuple *t, unsigned long opcode)
+CHECKED_READ(src)
+CHECKED_READ(next)
+CHECKED_READ(kind)
+
+extern TupleType g_103fa82c;                     // the type of the bit's number
+extern __declspec(thread) int tls_dd08;
+struct RegisterSym { char field_0[0x64]; };
+extern __declspec(thread) RegisterSym *tls_113f4;     // the registers
+
+enum { REG_FLAGS = 0x161 };
+
+// @ 0x10196070 open 87% other: rewritten from the listing, being refined
+void PpBitOp(Tuple *t, unsigned long opcode)
 {
-    if (tls_dd08)
-        return;
-    Tuple *src = (Tuple *)t->src;
-    if (src->kind != 1)
-        return;
-    Tuple *masktup = src->next;
-    if (!masktup || masktup->kind != 7)
-        return;
-    if ((t->type.bits & 0xfff) < 4)
-        return;
-
-    unsigned lo = masktup->field_28;
-    unsigned hi = masktup->field_2c;
-    if (opcode == 0x14 && (t->type.bits & 0xfff) == 4) {
-        lo = ~lo;
-        hi = ~hi;
+    if (tls_dd08) {
+        unsigned char kind = t->src->kind;
+        __assume(kind <= 0x1f);
+        if (kind != KIND_REG)
+            return;
     }
-
-    int count = 0;
-    unsigned __int64 bits = ((unsigned __int64)hi << 32) | lo;
-    while (bits && (bits & 1) == 0) {
-        bits >>= 1;
-        count++;
+    unsigned char kind = t->src->next->kind;
+    __assume(kind <= 0x1f);
+    if (kind != KIND_CONST)
+        return;
+    if (t->type.Size() < 4)
+        return;
+    unsigned __int64 value = t->src->next->Value();
+    if (opcode == 0x14) {
+        value = ~value;
+        if (t->type.Size() == 4)
+            value &= 0xffffffff;
     }
-    if (count < 7)
+    if (!IsPowerOf2(value))
         return;
-
-    Tuple *def = (Tuple *)t->dst;
-    if (!def || !def->next)
+    int bit = 0;
+    while (value >>= 1)
+        bit++;
+    // The short forms take the smaller constants.
+    if (bit < 7)
         return;
-    Tuple *prev = (Tuple *)t->prev;
-    if (prev->kind == 0x19 || prev->kind == 0x1a)
-        return;
-
-    unsigned char *base = (unsigned char *)tls_113f4;
-    if (FindSrcRegInterf(prev, (tagSYM *)(base + 0x89e4)))
-        return;
-    if (FindDstRegInterf(prev, (tagSYM *)(base + 0x89e4))) {
-        prev = prev->next;
-        for (;;) {
-            if (FindSrcRegInterf(prev, (tagSYM *)(base + 0x89e4)) ||
-                FindDstRegInterf(prev, (tagSYM *)(base + 0x89e4)))
+    if (t->dst->next) {
+        for (Tuple *user = t->next; user->kind != KIND_BLOCK && user->kind != KIND_LABEL; user = user->next) {
+            if (!(user->flags & 1))
+                continue;
+            if (Tuple::FindSrcRegInterf(user, (tagSYM *)&tls_113f4[REG_FLAGS]))
                 return;
-            prev = prev->next;
+            if (Tuple::FindDstRegInterf(user, (tagSYM *)&tls_113f4[REG_FLAGS]))
+                break;
         }
     }
-
-    TupleType vt = t->type;
-    Tuple *c = (Tuple *)MakeIntConst(vt, (unsigned __int64)opcode << count);
-    ReplaceSrc(t, t->src, c, 0);
-    t->opcode = (int)MapOpcode(opcode);
+    Tuple::ReplaceSrc(t, t->src->next, Tuple::MakeIntConst(g_103fa82c, bit));
+    t->opcode = MapOpcode(opcode);
 }
