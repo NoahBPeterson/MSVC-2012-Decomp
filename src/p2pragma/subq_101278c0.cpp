@@ -1,109 +1,244 @@
-// @ 0x101278c0 open 32% partial: the attribute dispatch and the simple cases are ported from the 2005 source; the jump-table cases, warning table and list reading are not reconstructed
-// build: ltcg /GS
-// read_pragma_info: walks the attribute string of the node's pragma kind;
-// each character says how to read the next operand.
+// build: /O2 /EHs-c- /GS /Zc:wchar_t-
+// read_pragma_info (p2pragma.obj): reads the operands of a pragma from the IL. A string for each pragma says how: one
+// character for each operand.
+extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 
 struct tagILMAP {
-    unsigned char *cur;                 // 0x00
+    char *cur;
 };
-
-struct PragmaList {
-    int *keys;                          // 0x00
-    short *vals;                        // 0x04
-    int n;                              // 0x08
+struct IL_INFO {
+    const char *operands;       // 0x00
+    int field_4;
 };
+struct warning_struct { short code, level; };
 
+struct SsrFile {
+    SsrFile *next;              // 0x00
+    unsigned long key;          // 0x04
+    char *name;                 // 0x08
+};
+struct tagMOD {
+    char field_0[0x2c];
+    SsrFile *files[127];        // 0x2c
+};
+struct WarningList {
+    int count;                  // 0x00
+    unsigned long *keys;        // 0x04
+    short *levels;              // 0x08
+};
 struct tagNODE {
-    int op;                             // 0x00
-    char field_4[0x10];
-    int field_14;                       // 0x14
-    __int64 i64;                        // 0x18
+    int op;                     // 0x00
+    char field_4[0xc];
+    short count;                // 0x10
+    char field_12[6];
+    union {                     // 0x18
+        __int64 number;
+        short shortNumber;
+        char *string;
+        WarningList *list;
+    };
     char field_20[8];
-    void *field_28;                     // 0x28
-    unsigned char kind;                 // 0x2c
+    void *data;                 // 0x28
+    char kind;                  // 0x2c
 };
 
-extern char *Pragma_attrs[];            // 8-byte entries; [kind] -> attrs string
-extern int LinenumbersAre32bit;
-extern unsigned char Tmp_bufname[];
-extern unsigned long security_cookie;
-extern int Key, P2_Start_Key;
-extern char *Filename;
-extern int UTC_KNOWN_WARNINGS[];
+class ValidateNoWorkerWrite;
+template<class T, class Policy> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> LinenumbersAre32bit, DeferredDiagnosticPragma;
+struct ThreadState {
+    char field_0[0x850];
+    tagMOD *module;             // 0x850
+    char field_854[0x1004];
+    char string[0xc46c];        // 0x1858
+    char *fileName;             // 0xdcc4
+};
+extern __declspec(thread) ThreadState tls_0;
 
-void __fastcall security_check_cookie(unsigned);
-extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
-short __fastcall shread(tagILMAP *);
-long __fastcall loread(tagILMAP *);
-int __fastcall keyread(tagILMAP *);
-int __fastcall lsread(tagILMAP *, int);
-void *__fastcall getmem(int, unsigned);
-void __fastcall read_comment(tagILMAP *, int);
-int __fastcall ReadWarningInfo(short *, int);
-void *__fastcall getfilename(int);
+extern const IL_INFO Pragma_attrs[];
+enum { WARNINGS = 631 };
+extern const int UTC_KNOWN_WARNINGS[WARNINGS];
+extern const unsigned short g_10018810[];
+__declspec(noreturn) void assert(const unsigned short *, int);
+char *getmem(unsigned, unsigned);
+short shread(tagILMAP *);
+long loread(tagILMAP *);
+unsigned long keyread(tagILMAP *);
+short lsread(tagILMAP *, char *, int);
+void read_comment(tagILMAP *, int);
+int ReadWarningInfo(tagILMAP *, warning_struct *, int);
 
-void __fastcall read_pragma_info(tagILMAP *il, tagNODE *n)
+static __forceinline char cread(tagILMAP *map) { return *map->cur++; }
+
+// The readers of ioin.obj, which the original has inlined here.
+static __forceinline unsigned long ReadKey(tagILMAP *map)
 {
-    char *a = Pragma_attrs[n->kind];
-    int i, len;
-    short buf[58];
+    unsigned long low = 0, high = 0;
+    char *bytes = (char *)&low;
+    bytes[0] = cread(map);
+    bytes[1] = cread(map);
+    if (bytes[1] < 0) {
+        bytes[1] &= 0x7f;
+        ((char *)&high)[2] = cread(map);
+        ((char *)&high)[3] = cread(map);
+        low |= high >> 1;
+    }
+    return low;
+}
+static __forceinline long ReadLong(tagILMAP *map)
+{
+    long value = 0;
+    char c = cread(map);
+    if (c != -128)
+        return c;
+    ((char *)&value)[0] = cread(map);
+    ((char *)&value)[1] = cread(map);
+    ((char *)&value)[2] = cread(map);
+    ((char *)&value)[3] = cread(map);
+    return value;
+}
+static __forceinline short ReadShort(tagILMAP *map)
+{
+    short value = 0;
+    char c = cread(map);
+    if (c != -128)
+        return c;
+    ((char *)&value)[0] = cread(map);
+    ((char *)&value)[1] = cread(map);
+    return value;
+}
 
-    if (a == 0)
+static __forceinline int IsKnownWarning(int code)
+{
+    int low = 0, high = WARNINGS - 1;
+    while (high >= low) {
+        int mid = (low + high) / 2;
+        if (code < UTC_KNOWN_WARNINGS[mid])
+            high = mid - 1;
+        else if (code > UTC_KNOWN_WARNINGS[mid])
+            low = mid + 1;
+        else
+            return 1;
+    }
+    return 0;
+}
+
+// Warnings by level: the level, the first number and the distances to the next ones, up to a zero; level 15 ends the list.
+static __forceinline int ReadWarningsByLevel(tagILMAP *map, warning_struct *out)
+{
+    int count = 1;
+    short level;
+    while ((level = cread(map)) != 15) {
+        long number = (unsigned short)ReadKey(map);
+        long distance = 0;
+        do {
+            number += distance;
+            unsigned short code = (unsigned short)(number - 4000);
+            if (IsKnownWarning(code)) {
+                out->code = code;
+                out->level = level;
+                ++out;
+                if (++count >= WARNINGS)
+                    assert(g_10018810, 0xef);
+            }
+            distance = ReadLong(map);
+        } while (distance);
+    }
+    out->code = -1;
+    return count;
+}
+
+static __forceinline SsrFile *FindFile(unsigned long key)
+{
+    SsrFile *file = tls_0.module->files[key % 127];
+    while (file->key != key)
+        file = file->next;
+    return file;
+}
+
+// @ 0x101278c0 open 94% regalloc: the source is whole; with frame align pad the frame agrees, but the original keeps map in esi and node in ebx and reloads both after the long cases, where ours has them the other way round
+void read_pragma_info(tagILMAP *map, tagNODE *node)
+{
+    warning_struct warnings[WARNINGS];
+    const char *operand = Pragma_attrs[node->kind].operands;
+    if (!operand)
         return;
-    for (; *a != 0; a++) {
-        switch (*a) {
-        case 'l':
-            if (!LinenumbersAre32bit) {
-                n->i64 = (unsigned short)shread(il);
-                break;
-            }
-            // fall through: 32-bit lines use the long read
+    for (; *operand; operand++) {
+        int kind = *operand;
+        // The original compares with 'l' first and has it in the jump table too: its profile found it most often.
+        if (kind != 'l') switch (kind) {
         case 0x14:
-            n->i64 = loread(il);
-            break;
-        case 's':
-            n->field_20[0] = 0;
-            Filename = (char *)getfilename(keyread(il));
-            n->op = 0x56;
-            break;
-        case 0x0b:
-            read_comment(il, *il->cur++);
-            break;
-        case 0x0c:
-            len = lsread(il, 0x1020);
-            n->i64 = (__int64)getmem(0, len + 1);
-            Tmp_bufname[len] = 0;
-            memcpy((void *)n->i64, Tmp_bufname, len + 1);
-            break;
-        case 0x0e:
-            n->i64 = shread(il);
-            break;
+            node->number = ReadLong(map);
+            continue;
+        case 0x1f:
+            node->number = loread(map);
+            continue;
         case 0x15:
-            n->i64 = shread(il);
-            break;
-        case 0x16:
-            Key = P2_Start_Key = keyread(il);
-            break;
-        case 0x17:
-            len = ReadWarningInfo(buf, 0) * 4;
-            n->field_28 = getmem(0, len);
-            memcpy(n->field_28, buf, len);
-            break;
+            node->number = ReadShort(map);
+            continue;
+        case 0x1d:
+            if (!DeferredDiagnosticPragma.value)
+                assert(g_10018810, 0x9c);
+            node->number = shread(map);
+            continue;
+        case 0xe:
+            node->shortNumber = shread(map);
+            continue;
+        case 0xb: {
+            char comment = cread(map);
+            read_comment(map, comment);
+            continue;
+        }
+        case 0xc: {
+            int length = lsread(map, tls_0.string, 0x1000);
+            node->string = getmem(0, length + 1);
+            tls_0.string[length] = 0;
+            memcpy(node->string, tls_0.string, length + 1);
+            continue;
+        }
+        case 's': {
+            SsrFile *file = FindFile(ReadKey(map));
+            node->data = file;
+            tls_0.fileName = file->name;
+            node->op = 0x56;
+            continue;
+        }
+        case 0x17: {
+            int size = ReadWarningInfo(map, warnings, 0) * sizeof(warning_struct);
+            node->data = getmem(0, size);
+            memcpy(node->data, warnings, size);
+            continue;
+        }
+        case 0x1e: {
+            int size = ReadWarningsByLevel(map, warnings) * sizeof(warning_struct);
+            node->data = getmem(0, size);
+            memcpy(node->data, warnings, size);
+            continue;
+        }
         case 0x1a: {
-            n->field_14 = shread(il);
-            PragmaList *list = (PragmaList *)getmem(0, 0xc);
-            list->keys = (int *)getmem(0, n->field_14 * 4);
-            list->vals = (short *)getmem(0, n->field_14 * 2);
-            list->n = n->field_14;
-            n->field_28 = list;
-            for (i = 0; i < n->field_14; i++) {
-                list->keys[i] = keyread(il);
-                list->vals[i] = shread(il);
+            node->count = shread(map);
+            WarningList *list = (WarningList *)getmem(0, sizeof(WarningList));
+            list->keys = (unsigned long *)getmem(0, node->count * sizeof(unsigned long));
+            list->levels = (short *)getmem(0, node->count * sizeof(short));
+            list->count = node->count;
+            node->list = list;
+            for (int i = 0; i < node->count; i++) {
+                list->keys[i] = keyread(map);
+                list->levels[i] = shread(map);
             }
-            break;
+            continue;
         }
+        case 0xd:
+            assert(g_10018810, 0x56);
+        case 0x16:
+            assert(g_10018810, 0x6a);
+        case 'l':
+            break;
         default:
-            break;
+            assert(g_10018810, 0xa2);
         }
+        if (LinenumbersAre32bit.value)
+            node->number = ReadLong(map);
+        else
+            node->number = (unsigned short)shread(map);
     }
 }

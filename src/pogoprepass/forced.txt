@@ -14,5 +14,6 @@ pogoprepass/datasets.cpp  ?PogoPrepMergePGDDataSet@@YIXPAUtagCALLGRAPHNODE@@PAUt
 pogoprepass/datasets.cpp  ?PogoPrepOptimization@@YIXXZ  10219440  conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; frame align pad
 pogoprepass/readdatasets.cpp  ?PogoPrepReadDataSets@@YIXPAUtagFUNC@@@Z  10219670  conv ?PogoFgPrepForAnnotation@@YIXPAUtagFUNC@@H@Z dead=0,1; conv ?PogoPrepReadCounts@@YIHPAUtagCALLGRAPHNODE@@PAUtagFLOWGRAPH@@@Z dead=0; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; frame align pad; slot _cachedGraph$2938 -24; slot _cachedRecord$2939 -8
 pogoprepass/readfg.cpp  ?PogoPrepReadFG@@YIPAUtagFLOWGRAPH@@XZ  10219be0  frame align on; swap 213; swap 216; swap 218
+pogoprepass/datasets.cpp  ?PogoPrepReadValueCounts@@YIHPAUtagFLOWGRAPH@@@Z  1021a000  0,1,2,3,4,5,7,8,9,11,12,13,14,10,15,6,16,17,18; frame align pad; counts entry=0 bi@41.0=0:0:0 bi@49.0=0:0:0 fill; speed off; reg _recorded$1 ecx; cse L2#5 off
 pogoprepass/pogoprepstaticinfo.cpp  ?PogoPrepStaticInfo@@YIXPAUtagCALLGRAPHNODE@@PAUtagFLOWGRAPH@@@Z  1021a0f0  frame align on
 pogoprepass/datasets.cpp  ?PogoPrepUpdateDynInst@@YIXPAUtagCALLGRAPHNODE@@0PAUtagPOGODATASET@@@Z  1021a320  frame align pad

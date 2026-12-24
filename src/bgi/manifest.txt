@@ -51,3 +51,22 @@ bgi/string_hash.cpp  ?StringHashPut@@YIXPAU_tag_StringHashTable@@PBDPAX@Z  101c8
 bgi/wrap_call.cpp  ?WrapFunctionCall@@YIXPAUtagFUNC@@PAVTuple@@1PAD@Z  101c9780
 bgi/write_check.cpp  ?WriteCheckFailFunctionName@@YIPBD_K@Z  101c97f0
 bgi/_getwrappername.cpp  ?_GetWrapperName@@YIPBDPADPBD@Z  101c9960
+bgi/initializers_b90.cpp  sub_10256ee0  10256ee0
+bgi/initializers_b90.cpp  sub_10256ef0  10256ef0
+bgi/initializers_b90.cpp  sub_10256f00  10256f00
+bgi/initializers_b90.cpp  sub_10256f10  10256f10
+bgi/initializers_b90.cpp  sub_10256f20  10256f20
+bgi/initializers_b90.cpp  sub_10256f30  10256f30
+bgi/initializers_b90.cpp  sub_10256f40  10256f40
+bgi/initializers_b90.cpp  sub_10256f50  10256f50
+bgi/initializers_b90.cpp  sub_10256f60  10256f60
+bgi/initializers_b90.cpp  sub_10256f70  10256f70
+bgi/initializers_b90.cpp  sub_10256f80  10256f80
+bgi/initializers_b90.cpp  sub_10256fa0  10256fa0
+bgi/initializers_b91.cpp  sub_10256fb0  10256fb0  /O2
+bgi/initializers_b91.cpp  sub_10256fc0  10256fc0  /O2
+bgi/initializers_b91.cpp  sub_10256fd0  10256fd0  /O2
+bgi/initializers_b91.cpp  sub_10256fe0  10256fe0  /O2
+bgi/initializers_b91.cpp  sub_10256ff0  10256ff0  /O2
+bgi/initializers_b91.cpp  sub_10257000  10257000  /O2
+bgi/initializers_b91.cpp  sub_10257020  10257020  /O2

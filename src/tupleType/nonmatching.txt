@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100a2ad0  open  56% structure: the decision tree above the small-kind masks is a guess (no 2005 reference for this function); the original has many more EquivType/CanEnreg/size-compare blocks (541 bytes vs 396) 56%

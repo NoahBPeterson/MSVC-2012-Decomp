@@ -1,5 +1,7 @@
 // Warning passes (warn.obj): the search for uses of a symbol after an instruction, and the recursive use search (still a stub).
 // The declarations are written out here, as far as these functions use them.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 enum tagMEMPOOL { };
 
 struct tagBV {
@@ -127,16 +129,20 @@ static __forceinline int FindMultipleUse(Tuple *t, tagSYM *sym, tagTUPLELIST **l
         }
         bool fromReached = SbvTestBit(reached, number) != 0;
         for (tagBLOCKLIST *succ = block->succs; succ; succ = succ->next)
-            SbvSetBit(fromReached ? reached : killed, succ->block->number);
+            if (!fromReached)
+                SbvSetBit(killed, succ->block->number);
+            else
+                SbvSetBit(reached, succ->block->number);
         block = block->next;
     } while (block);
     return found;
 }
 
-// @ 0x101ec340 open 98% regalloc: with `frame align pad; reg t396 eax` only the final clear of *list differs (an immediate 0 here, the zero eax in the original)
+// @ 0x101ec340 forced reg t386 eax; frame align pad; order 0 5 < 1 < 4
 int WarnFindMultipleUse(Tuple *t, tagSYM *sym, tagTUPLELIST **list)
 {
     int found = FindMultipleUse(t, sym, list);
+    _ReadWriteBarrier();
     if (!found)
         *list = 0;
     return found;
