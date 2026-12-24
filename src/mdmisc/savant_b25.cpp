@@ -28,69 +28,90 @@ extern TupleType g_103fa820;
 
 tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *sym, int n);
 
-// @ 0x1018b290 open 91%
+// A field read by value through an asserted pointer: c2 then keeps every read where it stands.
+static __forceinline unsigned long NumberOf(tagSYM *reg)
+{
+    __assume(reg != 0);
+    return reg->field_20;
+}
+
+static __forceinline tagSYM *RegOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->reg;
+}
+
+static __forceinline tagSYM *FullRegOf(tagSYM *reg)
+{
+    __assume(reg != 0);
+    return reg->field_c;
+}
+
+static __forceinline unsigned short SizeOf(Tuple *t)
+{
+    return (unsigned short)t->type.bits & 0xfff;
+}
+
+static __forceinline int IsXmm(Tuple *t)
+{
+    return (NumberOf(RegOf(t)) <= 0x7f && NumberOf(RegOf(t)) >= 0x70) ||
+           (NumberOf(RegOf(t)) >= 0x90 && NumberOf(RegOf(t)) <= 0x15f);
+}
+
+// A scalar load: the instruction in front that last wrote part of the same register as another type is told apart from it
+// by an xorps of the whole register.
+static __forceinline void ClearBeforeLoad(Tuple *t)
+{
+    Tuple *dst = t->dst;
+    if (dst->kind != 1 || (dst->type.bits & 0x1f000) != 0x5000)
+        return;
+    tagSYM *reg = dst->reg;
+    for (Tuple *p = t->prev; p; p = p->prev) {
+        unsigned char kind = p->kind;
+        if (kind == 0x19 || kind == 0x1a)
+            return;
+        if (!(p->flags & 1))
+            continue;
+        int pass = 0;
+        for (Tuple *leaf = p->src; leaf || (!pass++ && (leaf = p->dst)); leaf = leaf->next) {
+            if (leaf->kind != 1 || FullRegOf(RegOf(leaf)) != FullRegOf(reg))
+                continue;
+            if (NumberOf(RegOf(leaf)) == NumberOf(reg) || leaf->type.bits == g_103fa818.bits)
+                return;
+            Tuple *full = Tuple::MakePhysReg(FullRegOf(reg)->field_20, g_103fa818);
+            Tuple::MakeBinary(0x2b7, g_103fa818, full, full, full, Tuple::InsertBefore, t);
+            return;
+        }
+    }
+}
+
+// The instructions whose source is read as a scalar float or double. The comparisons stand in the order of the original,
+// which tests 0x62 ahead of its smaller neighbours; a switch over the same values tests it after them.
+static __forceinline int ReadsScalar(Tuple *t, unsigned long opcode)
+{
+    return opcode <= 0x295
+        ? opcode >= 0x294 ||
+          (opcode >= 0x5a && (opcode == 0x62 || opcode <= 0x5b || opcode == 0x5e ||
+                              (opcode != 0x67 ? opcode == 0x201 || opcode == 0x218 : (ClearBeforeLoad(t), 0))))
+        : opcode > 0x3cd ? opcode == 0x3d3 || opcode - 0x3d7 <= 1
+        : opcode == 0x3cd || (opcode >= 0x2f3 && (opcode <= 0x2f4 || opcode == 0x2f7 || opcode == 0x2fb));
+}
+
+// @ 0x1018b290 forced 0,50,1,2,3,4,5,6,7,8,9,38,49,29,30,31,32,39,40,41,43,44,45,46,47,48,33,34,51,10,11,12,24,25,13,14,15,16,17,20,21,26,27,22,23/18,19,28,35,36,37,42~
 void __fastcall MdmAvoidRetypeFaults(tagFUNC *func)
 {
-    for (Tuple *t = func->field_8->body->first; t; t = t->next) {
-        switch (t->opcode) {
-        case 0x5a: case 0x5b: case 0x5e: case 0x62: case 0x201: case 0x218:
-        case 0x294: case 0x295: case 0x2f3: case 0x2f4: case 0x2f7: case 0x2fb:
-        case 0x3cd: case 0x3d3: case 0x3d7: case 0x3d8:
-            if ((t->type.bits & 0x1f000) == 0x5000) {
-                Tuple *src = t->src;
-                if (src->kind == 1) {
-                    tagSYM *reg = src->reg;
-                    unsigned long n = reg->field_20;
-                    if ((n <= 0x7f && n >= 0x70) || (n >= 0x90 && n <= 0x15f)) {
-                        unsigned short size = (unsigned short)(src->type.bits & 0xfff);
-                        if (size < 0x10) {
-                            TupleType *ty = size == 8 ? &g_103fa820 : &g_103fa818;
-                            Tuple::ReplaceSrc(t, src,
-                                Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(reg, 0)->field_20, *ty));
-                        }
-                    }
-                }
-            }
-            break;
-        case 0x67: {
-            Tuple *dst = t->dst;
-            if (dst->kind != 1 || (dst->type.bits & 0x1f000) != 0x5000)
-                break;
-            tagSYM *reg = dst->reg;
-            int stop = 0;
-            int tried = 0;
-            for (Tuple *p = t->prev; p && !stop; p = p->prev) {
-                if (p->kind == 0x19 || p->kind == 0x1a)
-                    break;
-                if (!(p->flags & 1))
-                    continue;
-                Tuple *q = p->src;
-                while (!stop && (q || !tried)) {
-                    if (!q) {
-                        tried = 1;
-                        q = p->dst;
-                        continue;
-                    }
-                    if (q->kind == 1) {
-                        tagSYM *r = q->reg;
-                        if (r->field_c == reg->field_c) {
-                            if (r->field_20 == reg->field_20 ||
-                                q->type.bits == g_103fa818.bits) {
-                                stop = 1;
-                            } else {
-                                Tuple *phys = Tuple::MakePhysReg(reg->field_c->field_20, g_103fa818);
-                                Tuple::MakeBinary(0x2b7, g_103fa818, phys, phys, phys,
-                                                  Tuple::InsertBefore, t);
-                                stop = 1;
-                            }
-                        }
-                    }
-                    q = q->next;
-                }
-            }
-            break;
+    Tuple *t = func->field_8->body->first;
+    for (;;) {
+        if (!t)
+            return;
+        if (ReadsScalar(t, t->opcode)) {
+            Tuple *src = t->src;
+            if ((t->type.bits & 0x1f000) == 0x5000 && src->kind == 1 && IsXmm(src) && SizeOf(src) < 0x10)
+                Tuple::ReplaceSrc(t, t->src,
+                    Tuple::MakePhysReg(MscGetCorrespondingXMMRegister(RegOf(src), 0)->field_20,
+                                       SizeOf(src) == 8 ? g_103fa820 : g_103fa818));
         }
-        }
+        t = t->next;
     }
 }
 

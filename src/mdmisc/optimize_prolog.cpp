@@ -7,6 +7,9 @@ public:
 };
 extern TupleType g_103fa808;        // the type of an address
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 struct tagSYM {
     unsigned char field_0[8];
     unsigned char kind;             // 0x08: 1 a machine register
@@ -70,8 +73,10 @@ int MdmSavePrologBytes(tagFUNC *func, Tuple *t, Tuple *leaf, Tuple *, unsigned l
 
 enum { REG_AX = 1, REG_SP = 5, REG_R11 = 0xc };
 
+// The assertion after the read of dst's kind keeps the read apart until the registers are given out, and the barrier keeps
+// the end of the test a block of its own: with both, every way out of the test reloads i, as in the original.
 // Copies the stack pointer to rax or r11, whichever saves more bytes, and lets the prolog's saves go through it.
-// @ 0x100487a0 open 90% regalloc: with the calls' dead arguments, the slots, the block order and four registers forced, one jump differs: the original also reloads the loop counter when dst is no register
+// @ 0x100487a0 forced 0,1,2,4,34,35,3,5,6,7,8,9,10,11,18,19,20,21,22,24,25,26,28,29,31,32,33,27,30,23,12,13,14,15,16,17; conv ?MdmCountPrologSavings@@YIHPAUtagFUNC@@PAPAVTuple@@HPAH1K@Z dead=2; conv ?MdmSavePrologBytes@@YIHPAUtagFUNC@@PAVTuple@@11KJH@Z dead=3; slot _count$1 -8; slot _best$1 -16; slot _reg$1 -12; reg _opcode$1 ecx; reg _count$1#2 edx
 int MdmOptimizeProlog(tagFUNC *func)
 {
     if (!tls_8.field_dcec || tls_8.field_10734 == 1)
@@ -124,10 +129,18 @@ int MdmOptimizeProlog(tagFUNC *func)
     long pushed = 0;
     for (int i = 0; i < count; i++) {
         Tuple *t = best[i];
-        if (t->opcode == 0x29e && t->dst->kind == 1 && t->dst->reg && t->dst->reg->kind == 1 &&
-            t->dst->reg->number == REG_SP) {
-            pushed += t->src->next->value;
-        } else if (t->opcode == 0x81 || t->opcode == 0x1fd || t->opcode == 0x1fe) {
+        unsigned long opcode = t->opcode;
+        if (opcode == 0x29e) {
+            Tuple *dst = t->dst;
+            unsigned char kind = dst->kind;
+            __assume(dst != 0);
+            if (kind == 1 && dst->reg && dst->reg->kind == 1 && dst->reg->number == REG_SP) {
+                pushed += t->src->next->value;
+                continue;
+            }
+            _ReadWriteBarrier();
+        }
+        if (opcode == 0x81 || opcode == 0x1fd || opcode == 0x1fe) {
             pushed += 8;
         } else {
             Tuple *next;
