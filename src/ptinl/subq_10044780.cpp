@@ -31,28 +31,30 @@ struct tagFLOWGRAPH {
     tagBLOCK *last;                 // 0x04
 };
 struct tagFUNC {
-    void *symbol;                   // 0x00
+    tagSYMBOL *symbol;              // 0x00
     void *field_4;                  // 0x04
     tagFLOWGRAPH *graph;            // 0x08
     char field_c[0xe4 - 0xc];
     unsigned field_e4;              // 0xe4
 };
 
-struct PtInlTls {
-    char pad_dd30[0xdd30];
-    int inlining;                   // 0xdd30
-    char pad_1073c[0x1073c - 0xdd34];
-    int pogoFlag;                   // 0x1073c
-};
-extern __declspec(thread) PtInlTls tls_0;
+extern __declspec(thread) int tls_dd30;       // set while blocks are inlined
+extern __declspec(thread) int tls_1073c;      // set in a build that uses a profile
 
 void LgFreeReachInfoGraph(tagFLOWGRAPH *graph);
 void LgFindReachableGraph(tagFLOWGRAPH *graph);
-int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *graph, void *sym, int verbose);
+int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *graph, tagSYMBOL *sym, int number);
 void __fastcall PtInlDupInlineeBlock(tagFUNC *func, tagBLOCK *block);
 void __fastcall PtInlFixDupBlockFlow(tagFUNC *func, tagBLOCK *block);
-unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned bit);
+unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
 char *getmem(unsigned pool, unsigned size);
+
+static __forceinline unsigned char Subclass(tagSYM *sym)
+{
+    unsigned char subcls = sym->subcls;
+    __assume(sym != 0);
+    return subcls;
+}
 
 static __forceinline int IsUncondBranch(Tuple *t)
 {
@@ -68,7 +70,15 @@ static __forceinline int IsUncondBranch(Tuple *t)
     return 0;
 }
 
-// @ 0x10044780 open 91% layout: whole body present; the profiled original orders the blocks differently (its rare IsUncondBranch/getmem paths are out of line) and keeps other register homes, and its frame has one unused padding slot
+static __forceinline int ReachesAny(tagBLOCK *b, tagBLOCKLIST *list)
+{
+    for (tagBLOCKLIST *l = list; l != 0; l = l->next)
+        if (FbvTestBit(b->reach, l->block->number) != 0)
+            return 1;
+    return 0;
+}
+
+// @ 0x10044780 forced 0,9,10,11,12,18,19,13,17,2,3,4,5,6,7,8,1,16~,14,15,21,22,23,24,34,25,26,20/29,30,31,32,33,27,28; counts entry=100000 fill L7#1=10/1; speed off; frame align pad; reg t424 ecx
 void __fastcall PtInlDoRemainderClosure(tagFUNC *f, tagBLOCKLIST *list)
 {
     tagBLOCK *b;
@@ -78,27 +88,21 @@ void __fastcall PtInlDoRemainderClosure(tagFUNC *f, tagBLOCKLIST *list)
     f->graph->last->flags |= 2;
     for (b = f->graph->last; b != 0; b = b->prev) {
         unsigned fl = b->flags;
-        tagBLOCKLIST *l;
-        if ((fl & 2) != 0 || list == 0)
+        if ((fl & 2) != 0 || !ReachesAny(b, list))
             continue;
-        for (l = list; l != 0; l = l->next) {
-            if (FbvTestBit(b->reach, l->block->number) == 0)
-                continue;
-            Tuple *last;
-            b->flags = fl | 2;
-            if (tls_0.pogoFlag == 0 && b->succs != 0 && (fl & 1) != 0) {
-                d = (tagBLOCKLIST *)getmem(8, sizeof(tagBLOCKLIST));
-                d->block = b;
-                d->next = dups;
-                dups = d;
-            }
-            last = b->last->prev;
-            if (tls_0.inlining == 0 && (f->field_e4 & 0x10000000) == 0 && last->kind == 0x11 &&
-                IsUncondBranch(last) && last->src->kind == 4 &&
-                ((tagSYM *)last->src->sym)->subcls == 'G' && b->next != 0)
-                b->next->flags |= 2;
-            break;
+        Tuple *last;
+        b->flags = fl | 2;
+        if (tls_1073c == 0 && b->succs != 0 && (b->flags & 1) != 0) {
+            d = (tagBLOCKLIST *)getmem(8, sizeof(tagBLOCKLIST));
+            d->block = b;
+            d->next = dups;
+            dups = d;
         }
+        last = b->last->prev;
+        if (tls_dd30 == 0 && (f->field_e4 & 0x10000000) == 0 && last->kind == 0x11 &&
+            IsUncondBranch(last) && last->src->kind == 4 &&
+            Subclass((tagSYM *)last->src->sym) == 'G' && b->next != 0)
+            b->next->flags |= 2;
     }
     if (dups != 0) {
         LgFreeReachInfoGraph(f->graph);

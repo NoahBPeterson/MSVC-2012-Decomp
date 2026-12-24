@@ -182,8 +182,7 @@ void __fastcall PtInlRedirect(tagFUNC *func, tagARC *arc, tagBLOCK *block);
 void __fastcall PtInlCreateUniqueEntries(tagFUNC *func, tagBLOCKLIST **list, unsigned long *count)
 {
     int changed = 0;
-    tagBLOCKLIST *entry = *list;
-    while (entry) {
+    for (tagBLOCKLIST *entry = *list; entry; entry = entry->next) {
         tagBLOCK *b = entry->block;
         if (PtInlBlockNotRealRmdrEntry(b))
             continue;
@@ -235,7 +234,6 @@ void __fastcall PtInlCreateUniqueEntries(tagFUNC *func, tagBLOCKLIST **list, uns
             }
             arc = next;
         }
-        entry = entry->next;
     }
     if (changed) {
         LgFreeReachInfoGraph(func->graph);

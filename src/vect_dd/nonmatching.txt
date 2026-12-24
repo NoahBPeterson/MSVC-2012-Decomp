@@ -10,7 +10,7 @@
 100ecf30  open  98% layout: coefficient pruning and the shared failure exit still have different placement
 100ed150  open  96% layout: the merge path stays hot, and the saved group mask changes slots
 1015f870  open  89% frame: the local slots and the reloaded induction-variable link still differ
-1015f940  open  93% regalloc: every block is there and does the same; with counts filled in and 14 registers forced 191 of 1600 instruction differences are left (what lives in ebx, esi and the slots; constants 0 and 1 in registers)
+1015f940  open  93% regalloc: with counts filled in and 28 register choices forced 85 of 1600 instruction differences are left, and 178 of 199 blocks agree but for registers; left: esi and edi are pushed later than here, the constant 1 stays in edx across CollectTerms, kinds are compared from al where ours compares memory, six stack slots. A local for the opcode, the use's source read later, and kindOf in more places changed nothing
 10160360  open  89% regalloc: reference map and operand traversal still allocate different registers
 10160880  open  82% regalloc: loop-depth traversal and slot search use a 0x10 frame instead of 0x18
 10165ce0  open  87% regalloc: sign state and the 64-bit accumulator have different lifetimes
@@ -18,8 +18,6 @@
 10167980  open  91% layout: the second kind test and the duplicate operand exits have different branch placement
 10167aa0  open  91% regalloc: whole body. With the parse call's dead argument, block order, reference first in ebx, j eax, written spilled, ranges eax, padding and frame order forced, the block order and the 0x5c frame agree and the build is 890 bytes long against 894. Left: the first loop's i shares its slot with the range iterator in the original (cjoin refused, the iterator is live there), written is reloaded into al, mov eax, edi before the loop test, the place of the stores to the flags, and registers around the second end() and insert
 10167e80  open  73% layout: second-term validation and diagnostic blocks are cold in the original and several repeated index tests fold here
-101689c0  open  93% layout: all code inline here vs the profiled original's 93-byte cold fixup piece; prove_layout cannot map the blocks (different orderings) 93%
-10168ae0  open  93% layout: profile moved the exception/rebalance blocks; rotate and _Xlen calls carry other instantiations' folded names
 10191200  open  94% regalloc: level spills at entry and the tuple cursor takes ebx instead of a stack slot
 101a11d0  open  64% layout: the getter chain and second opcode test do not split into a cold block
 101a8910  open  97% layout: the throw block is cross-jumped into a shared cold stub in the original and the rotation calls carry ICF-aliased names

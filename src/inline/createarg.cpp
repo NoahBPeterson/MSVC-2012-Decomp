@@ -1,96 +1,82 @@
-// Building the argument list of an inline call out of the actual arguments.
-#include "inlcommon.h"
+// Building the operand list of an inlined call out of the actual arguments.
+#include "inl_b226.h"
 
-struct tagSYM2 {
-    char pad_0[8];
-    int opcode;
-    char pad_c[0xc];
-    int field_18;
-    char pad_1c[0x14];
-    Tuple *src;
-    char pad_34[4];
-    Tuple *next;
+struct tagSYMBOL {
+    int field_0;
+    char *name;                                         // 0x04
 };
+struct tagBLOCK {
+    char field_0[0x1c];
+    Tuple *first;                                       // 0x1c
+};
+struct tagBLOCKLIST {
+    tagBLOCK *block;
+    tagBLOCKLIST *next;
+};
+struct tagTUPLELIST {
+    Tuple *tuple;
+    tagTUPLELIST *next;
+};
+struct tagRESTRICT;
 
-extern int g_103e7a80;
-extern int g_103e7a84;
+extern TupleType g_103e7a80;
+extern TupleType g_103e7a84;
 
-// @ 0x100baf10 open layout: the original walks the actual arguments and the source list together, with the rare
-// linked-list copy path in a cold block; the build's loop DAG and register allocation differ
-Tuple *__fastcall CreateOpInlineArg(Tuple *t, tagTUPLELIST **marks)
+char *getmem(unsigned pool, unsigned size);
+int WrnUpdateMarklist(tagTUPLELIST **list, Tuple *t, Tuple *other);
+int WrnLookforCrossPtrSuccessPath(Tuple *t, tagBLOCKLIST **blocks);
+
+static __forceinline tagTUPLELIST *Push(unsigned pool, Tuple *t, tagTUPLELIST *next)
+{
+    tagTUPLELIST *node = (tagTUPLELIST *)getmem(pool, sizeof(tagTUPLELIST));
+    node->tuple = t;
+    node->next = next;
+    return node;
+}
+
+// @ 0x100baf10 open 91% other: whole body, not tuned yet: registers and block order
+Tuple *CreateOpInlineArg(Tuple *call, tagTUPLELIST **marks)
 {
     Tuple *result = 0;
-    Tuple *arg = t->src->next;
-    Tuple *head = arg;
-    int count = 1;
-    unsigned char flag = 0;
-    if (!arg)
-        return 0;
-
-    while (arg) {
-        char *sym = (char *)arg->sym;
-        char *decl = *(char **)(sym + 0x18);
-        if (*(int *)(decl + 8) == 0x57a) {
-            Tuple *sub = *(Tuple **)(decl + 0x30);
-            if (sub) {
-                unsigned char k = sub->kind;
-                if (((1u << k) & 6) != 0) {
-                    char *inner = *(char **)(*(char **)(sub->sym) + 0xc);
-                    if (!*(int **)(inner + 0xc) || !*(int **)(inner + 4))
-                        break;
-                    if (*(unsigned char *)(inner + 8) == 4) {
-                        Tuple *c = Tuple::MakeIntConst(*(TupleType *)&g_103e7a80, count - 1);
-                        result = Tuple::AppendSrc(result, c, result);
-                        arg = arg->next;
-                        ++count;
-                        continue;
-                    }
-                }
-            }
+    unsigned count = 1;
+    for (Tuple *arg = call->src->next; arg; arg = arg->next, count++) {
+        bool added = false;
+        Tuple *def = arg->sym->def;
+        if (def->opcode == 0x57a) {
+            Tuple::UnlinkSrc(call, arg);
+            Tuple::RemoveDst(def, def->dst);
         } else {
-            Tuple *sub = *(Tuple **)(decl + 0x30);
-            if (sub) {
-                unsigned char k = sub->kind;
-                if (((1u << k) & 6) != 0) {
-                    char *inner = *(char **)(*(char **)(sub->sym) + 0xc);
-                    if (!*(int **)(inner + 0xc) || !*(int **)(inner + 4))
-                        break;
-                    if (*(unsigned char *)(inner + 8) == 4) {
-                        Tuple *c = Tuple::MakeIntConst(*(TupleType *)&g_103e7a80, count - 1);
-                        result = Tuple::AppendSrc(result, c, result);
-                        arg = arg->next;
-                        ++count;
-                        continue;
-                    }
+            for (Tuple *src = def->src; src; src = src->next) {
+                if (!(KindIn(src, 6) || src->kind == KIND_ADDR))
+                    continue;
+                tagSYM *base = src->sym->base;
+                if (!base->base->symbol || !base->symbol->name || base->kind != 4)
+                    continue;
+                if (!result) {
+                    result = Tuple::MakeInstr(0x52b, g_103e7a84, 0, 0);
+                    result->field_3c = -1;
+                    for (unsigned i = count; i > 1; i--)
+                        Tuple::AppendSrc(result, Tuple::MakeIntConst(g_103e7a80, 0));
+                    WrnUpdateMarklist(marks, def, result);
                 }
-                sub = sub->next;
-                if (sub) {
-                    unsigned char k2 = sub->kind;
-                    if (((1u << k2) & 6) != 0) {
-                        char *inner = *(char **)(*(char **)(sub->sym) + 0xc);
-                        if (!*(int **)(inner + 0xc) || !*(int **)(inner + 4))
-                            break;
-                        if (*(unsigned char *)(inner + 8) == 4)
-                            flag = 1;
+                Tuple::AppendSrc(result, def->src);
+                added = true;
+                if (src->kind == KIND_ADDR && result->field_3c == -1) {
+                    tagBLOCKLIST *blocks;
+                    if (WrnLookforCrossPtrSuccessPath(def, &blocks)) {
+                        tagTUPLELIST *starts = 0;
+                        for (tagBLOCKLIST *b = blocks; b; b = b->next)
+                            starts = Push(0, b->block->first->next, starts);
+                        result->field_3c = (int)starts;
+                        *marks = Push(8, result, *marks);
                     }
                 }
             }
+            if (added)
+                continue;
         }
-        if (flag) {
-            Tuple::UnlinkSrc(t, arg, 0);
-            Tuple::RemoveDst(arg, (Tuple *)*(char **)(decl + 0x34));
-            break;
-        }
-        if (!result) {
-            TupleType ty = *(TupleType *)&g_103e7a84;
-            result = Tuple::MakeInstr(0x52b, ty, 0, 0);
-            result->field_3c = -1;
-            WrnUpdateMarklist(marks, result, arg);
-            result = Tuple::AppendSrc(result, arg->src, result);
-            arg = head;
-        }
-        arg = arg->next;
-        ++count;
+        if (result)
+            Tuple::AppendSrc(result, Tuple::MakeIntConst(g_103e7a80, 0));
     }
     return result;
 }

@@ -1,5 +1,5 @@
 // rgn: allocate the SEH symbols of a function's region entries.
-// @ 0x101b3420 open 90% regalloc: frame 2 slots vs the original's 3 ([ebp-4] list node, [ebp-8] second MakeIndir, one more), registers of the SEH tuple chain differ, profile block order 90%
+// @ 0x101b3420 forced 0,18,1,4,11,17,5,6,7,8,10,12,19/2,3,9,13,14,15,16; frame align pad
 #include "tuple.h"
 
 extern "C" TupleType g_103f3360;
@@ -46,9 +46,7 @@ void __fastcall RgnAllocateSEHSymbols(tagFUNC *func, int)
 {
     for (RgnNode *p = func->list; p; p = p->next) {
         RgnEntry *e = p->entry;
-        if (e->kind == 5) {
-            if (!(e->flags30 & 1))
-                continue;
+        if (e->kind == 5 && (e->flags30 & 1)) {
             Tuple *t = e->tuple;
             Tuple *tmp = Tuple::MakeTmpVar(g_103f3364);
             SymPromoteTmpvar(tmp->sym, 0);
@@ -56,14 +54,13 @@ void __fastcall RgnAllocateSEHSymbols(tagFUNC *func, int)
             e->inner->field_30 = tmp->sym;
             Tuple::AppendDst(t, tmp);
             t->type = g_103f3364;
-        } else if (e->kind == 6) {
-            if (!(e->flags2c & 3))
-                continue;
+        } else if (e->kind == 6 && (e->flags2c & 3)) {
             Tuple *t = e->tuple;
             Tuple *tmp = Tuple::MakeTmpVar(g_103f3368);
             SymPromoteTmpvar(tmp->sym, 0);
             tmp->sym->field_a |= 4;
-            e->inner->field_34 = tmp->sym;
+            tagSYM *sym = tmp->sym;
+            e->inner->field_34 = sym;
             Tuple::AppendDst(t, tmp);
             t->type = g_103f3368;
             if (e->flags2c & 1) {
@@ -75,14 +72,13 @@ void __fastcall RgnAllocateSEHSymbols(tagFUNC *func, int)
                     tmp2 = Tuple::MakeTmpVar(g_103f3360);
                     SymPromoteTmpvar(tmp2->sym, 0);
                     tmp2->sym->field_a |= 4;
-                    e->inner->field_30 = tmp2->sym;
+                    tagSYM *sym2 = tmp2->sym;
+                    e->inner->field_30 = sym2;
                 } else
                     tmp2 = Tuple::MakeSym(0x4fc, g_103f3360, (tagSYM *)e->inner->field_30);
                 Tuple::MakeUnary(0x13b, g_103f3360, tmp2, m2, Tuple::InsertAfter, u1);
             }
-        } else if (e->kind == 4) {
-            if (!(e->flags30 & 1))
-                continue;
+        } else if (e->kind == 4 && (e->flags30 & 1)) {
             Tuple *t = e->tuple;
             Tuple *tmp;
             if (e->inner->field_30 == 0) {

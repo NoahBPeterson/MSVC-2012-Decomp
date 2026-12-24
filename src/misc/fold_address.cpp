@@ -3,8 +3,9 @@ struct tagSYM {
     char field_0[0x18];
     Tuple *def;
 };
+static __forceinline bool HasDef(tagSYM *s) { __assume(s != 0); return s->def != 0; }
 
-// @ 0x101a7440 open 88% regalloc: after block order, swapping unary and multiply slots and forcing constant to ebx, the loop uses immediate zeros instead of keeping zero in edx and restoring it after recursion.
+// @ 0x101a7440 forced 0,1,3,10,11,12,13,17,18,19,20,23,25,26,28,29,4,5,7,8,9,2,14,15,22,21,6,16,24,27; corder _multiply$1 < _unary$1; reg _constant$1 ebx
 int MscFoldConstantAddress(Tuple *t, bool *constant)
 {
     bool unary = false, multiply = false;
@@ -33,7 +34,7 @@ int MscFoldConstantAddress(Tuple *t, bool *constant)
             unsigned mask = (1u << p->kind) & 6;
             __assume(mask <= 6);
             int value;
-            if (mask && p->sym->def) {
+            if (mask && HasDef(p->sym)) {
                 value = MscFoldConstantAddress(p->sym->def, constant);
                 if (!*constant)
                     return 0;

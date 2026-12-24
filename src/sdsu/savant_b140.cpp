@@ -1,4 +1,8 @@
+enum tagMEMPOOL { };
+// tuple.h declares Tuple::Copy with an int; the public name has tagMEMPOOL there.
+#define Copy(tuple, pool) Copy(Tuple *t, tagMEMPOOL memoryPool)
 #include "tuple.h"
+#undef Copy
 
 // ---------------------------------------------------------------------------
 // Views of the compiler's structures: only the fields these functions read are named.
@@ -81,7 +85,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 
 enum tagSSR_TYPE { };
-enum tagMEMPOOL { };
 enum PutSymFlags { };
 
 extern char g_10018730[];
@@ -93,7 +96,7 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> MscInitializerDummyF
 // ---------------------------------------------------------------------------
 
 tagSYM *__fastcall SymMakeTmpReg(TupleType type);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *a, tagSYM *b, TupleType type, unsigned long n, long off);
+tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 tagSYMBOL *__fastcall newsym(tagSSR_TYPE type, tagMEMPOOL pool);
 tagCALLGRAPHNODE *__fastcall CgAllocNode();
 unsigned long __fastcall newkey();
@@ -112,33 +115,39 @@ static __forceinline int RegOrMemMask(Tuple *t)
     return mask;
 }
 
+static __forceinline unsigned short SizeOf(TupleType *t)
+{
+    unsigned short size = (unsigned short)t->bits & 0xfff;
+    __assume(t != 0);
+    return size;
+}
+
 // ---------------------------------------------------------------------------
 // Functions
 // ---------------------------------------------------------------------------
 
-#pragma optimize("y", on)
-// @ 0x1008cdc0 open 93% frame: the original's 8-aligned frame comes from the whole-program link; an align(8) local gives the same esp-relative layout with a 4-byte larger frame, and the SymMakeEquiv call reuses one argument slot because its 4th argument is dead in the original
+// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$3579 -12
 Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b)
 {
-    Tuple *t = Tuple::Copy(sym->definition, 0);
+    Tuple *t = Tuple::Copy(sym->definition, (tagMEMPOOL)0);
+    Tuple *src = t->src;
     *a = t;
     *b = t;
-    Tuple *src = t->src;
     while (src) {
         Tuple *next = src->next;
         if (RegOrMemMask(src) && src->sym->definition) {
-            // The two out parameters are one 8-byte local, which is what makes the frame 8-aligned.
-            __declspec(align(8)) Tuple *pair[2];
-            Tuple *r = SduReplicatePureTree(src->sym, &pair[1], &pair[0]);
-            if (src->type.bits != r->type.bits) {
-                r->type.bits = src->type.bits;
-                r->sym = SymMakeEquiv((*a)->sym, (tagSYM *)(src->type.bits & 0xfff), src->type,
-                                      src->type.bits, 0);
+            Tuple *first;
+            Tuple *last;
+            Tuple *r = SduReplicatePureTree(src->sym, &first, &last);
+            TupleType type = src->type;
+            if (type.bits != r->type.bits) {
+                r->type.bits = type.bits;
+                r->sym = SymMakeEquiv(r->sym, type, type.bits & 0xfff, 0);
             }
             Tuple::ReplaceAndUnlinkSrc(*b, src, r);
             Tuple::Free(src);
-            Tuple::InsertListAfter(pair[0], *a, 0);
-            *a = pair[1];
+            Tuple::InsertListAfter(last, *a, 0);
+            *a = first;
         }
         src = next;
     }
@@ -147,25 +156,23 @@ Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b)
         if (RegOrMemMask(dst) && dst->sym->definition) {
             tagSYM *old = dst->sym;
             tagSYM *tmp = SymMakeTmpReg(dst->type);
+            Tuple *definition = *b;
             dst->sym = tmp;
             dst->reg = tmp;
-            tmp->definition = *b;
+            tmp->definition = definition;
             if (old->field_c == sym->field_c) {
-                Tuple *copy = Tuple::Copy(dst, 0);
+                Tuple *copy = Tuple::Copy(dst, (tagMEMPOOL)0);
                 result = copy;
                 if (copy->type.bits != sym->field_0.bits) {
                     copy->type.bits = sym->field_0.bits;
-                    copy->sym = SymMakeEquiv(copy->sym, (tagSYM *)(sym->field_0.bits & 0xfff), sym->field_0,
-                                             sym->field_0.bits & 0xfff, 0);
+                    copy->sym = SymMakeEquiv(copy->sym, sym->field_0, SizeOf(&sym->field_0), 0);
                 }
             }
         }
     }
     return result;
 }
-#pragma optimize("y", off)
-
-// @ 0x10197b00 open 95% regalloc: the original saves esi/edi in the prologue and keeps the 0x525 block out of line; this build shrink-wraps the saves and inlines the block, and the walk keeps its result in ebx instead of [ebp-4]
+// @ 0x10197b00 forced 0,12,11,31,13,14,15,16,18,19,21,30,22,23,25,26,27,28,29,1,2,3,4,5,7,9,10,8,24,20,6~,17; shrinkwrap off
 int __fastcall MscIsCopyConstructorForRVO(Tuple *call, tagSYM *result, tagSYM **out)
 {
     *out = 0;
@@ -182,7 +189,7 @@ int __fastcall MscIsCopyConstructorForRVO(Tuple *call, tagSYM *result, tagSYM **
                     if (sym->field_28)
                         return 1;
                     tagSYM *s2 = sym->field_c;
-                    if (s2->field_24 == (unsigned short)call->type.bits & 0xfff)
+                    if (s2->field_24 == ((unsigned short)call->type.bits & 0xfff))
                         *out = s2;
                 }
             }
@@ -191,21 +198,18 @@ int __fastcall MscIsCopyConstructorForRVO(Tuple *call, tagSYM *result, tagSYM **
     }
     if (call->kind != 0xe)
         return 0;
-    int found = 0;
     tagSYM *mem = 0;
+    int found = 0;
     Tuple *src = call->src;
-    if (!src)
-        return found;
-    do {
+    while (src) {
         if (((1 << src->kind) & 6) && src->sym->definition) {
             Tuple *def = src->sym->definition;
             if (def->opcode == 0x50d || def->opcode == 0x524) {
                 Tuple *s = def->src;
-                unsigned char k = s->kind;
-                if (k == 2 && result == s->sym) {
+                if (s->kind == 2 && result == s->sym) {
                     found = 1;
                 } else {
-                    if (k != 3)
+                    if (s->kind != 3)
                         return found;
                     if (mem)
                         return found;
@@ -218,7 +222,7 @@ int __fastcall MscIsCopyConstructorForRVO(Tuple *call, tagSYM *result, tagSYM **
             }
         }
         src = src->next;
-    } while (src);
+    }
     if (found && mem)
         *out = mem->field_c;
     return found;
