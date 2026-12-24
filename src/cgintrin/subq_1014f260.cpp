@@ -7,7 +7,8 @@ enum TyBaseType { UnsignedType = 2 };
 enum TyFEAlign { DefaultAlign = 0 };
 
 class TupleType {
-    void Init(TyBaseType, unsigned short size, TyFEAlign);
+    // noalias as the whole-program link knows it: calls leave the types this has filled in alone.
+    __declspec(noalias) void Init(TyBaseType, unsigned short size, TyFEAlign);
 public:
     union {
         unsigned bits;                              // bits 0..11: the size, bits 12..16: the base type
