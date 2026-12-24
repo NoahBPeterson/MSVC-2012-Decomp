@@ -58,14 +58,23 @@ struct tagSYM {
 
 tagSYM *__fastcall SymMakeTmpVar(TupleType type);
 
-// @ 0x10195df0 open 96% frame: only the 4 bytes of stack padding differ (frame:align=pad); registers and blocks are the original's
+// Whether a tuple is a register or symbol operand; the mask in a local keeps the original's `and`.
+static __forceinline int IsLeaf(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// @ 0x10195df0 forced 0,1,2,3,4,5,6,7,8,10,11/9; frame align pad; cse L7#5 off
 void __fastcall MsCreateRealCopy(Tuple **pp, Tuple **out, int unused)
 {
     Tuple *t = *pp;
     Tuple *def = t->sym->definition;
     if (def->opcode == 0x510) {
         Tuple *src = def->src;
-        if (((1 << src->kind) & 6) != 0 && src->sym->field_8 == 3 && src->sym->definition == 0 &&
+        if (IsLeaf(src) && src->sym->field_8 == 3 && src->sym->definition == 0 &&
             TupleType::EquivType((*pp)->type, src->type)) {
             *out = Tuple::MakeTmpUnary(0x510, t->type, src, Tuple::InsertAfter, def)->dst;
             return;
@@ -78,7 +87,9 @@ void __fastcall MsCreateRealCopy(Tuple **pp, Tuple **out, int unused)
         reg = Tuple::MakeTmpVar((*pp)->type);
     Tuple *u = Tuple::MakeUnary(0x510, (*pp)->type, reg, *pp, Tuple::InsertAfter, def);
     Tuple *tu = Tuple::MakeTmpUnary(0x510, reg->type, reg, Tuple::InsertAfter, u);
-    *pp = tu->dst;
+    // Without the promise that nothing else reads through it, c2 keeps this store ahead of the read of reg->type.
+    Tuple **__restrict place = pp;
+    *place = tu->dst;
     *out = Tuple::MakeTmpUnary(0x510, reg->type, reg, Tuple::InsertAfter, tu)->dst;
 }
 
@@ -118,7 +129,7 @@ int __fastcall PtInlEstInstrCount(Tuple *t);
 
 // Walks the blocks this inlinee's tail can reach, counting instructions, and marks the
 // blocks on the way; the answer is whether the walk ended at the graph's last block.
-// @ 0x1017f600 open 96% frame: only the 4 bytes of stack padding differ (frame:align=pad); layout otherwise identical
+// @ 0x1017f600 open 96% schedule: with frame align pad and layout 0,1,2,3,4,5,6,7,16,17,18,20,21,22,23,24,25,26,33,27,34,28,30,31,32,8,9,10,19,29/11,12,13,14,15 forced one instruction is left: the original zeroes edx before it loads b->outgoing, here after the null test
 int __fastcall PtInlFindOneInlineeTail(tagFUNC *fn, tagBLOCK *blk, int *out)
 {
     unsigned count = 0;

@@ -1,5 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 ssa_core/phi.cpp  ?SsaClearPhiVisited@@YIXPAUtagFUNC@@@Z  1007b7e0  0,1,7,2,3,4,5,8,9,10,6
+ssa_core/dom_tree_b187.cpp  ?SsaDeriveDomTree@@YIXPAUtagBLOCK@@@Z  10084cf0  frame align on; speed off; counts entry=1000000 fill L6#1=1/0 L18#1=1/9 L20#1=100/240 L24#1=100/267 L32#1=1/0 L36#1=100/5556 L43#1=1/0 L68#1=1/1 L72#1=100/2950 L74#1=100/35730; reg t614 edx; reg t631 eax; reg t632 eax; reg t637 ecx
 ssa_core/blocks.cpp  ?SsaSetContainingBlocks@@YIXPAUtagFUNC@@@Z  100867a0  0,5,6,7,1,4,2,3
 ssa_core/coloring.cpp  ?SsaColor@@YIXPAUtagFUNC@@@Z  10178fe0  0,1,2,3,4,5,6,7,8,9,10,12,13,14,11; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _b$1 ecx; shrinkwrap off
 ssa_core/phi.cpp  ?SsaIsUselessAliasedPhi@@YI_NPAVTuple@@@Z  1018a870  0,3,5,6,1,2,4,8,7,9,10

@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1004f200  open  72% other: the early kind checks, the vector length computation (allshl/MscGetMaximumVectorSize), the element-size division, the type dispatch to an opcode, the RdrConstantVectorInitHelper call and the MakeTmpReg/MakeIntrinsic/MakeSym/MakeUnary sequence are in place; the exact opcode chain and the final loop's bookkeeping differ
 1008bca0  open  81%
 1008bee0  open  -
 1008c880  open  85% regalloc: profile block order and register allocation differ (pstk in esi not edi, no ebp frame/local, mask not kept in a register, and al not cl for the setcc); the body otherwise follows the 2005 source with the 2012 helpers.
