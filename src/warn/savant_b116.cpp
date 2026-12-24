@@ -1,6 +1,9 @@
 // warn.obj, except.obj and wpabu.obj pieces (batch 116).
 // build: ltcg
 #include "tuple.h"
+#include "accessors.h"
+
+CHECKED_READ(opcode)
 
 struct tagSYMBOL {
     char field_0[0x34];
@@ -71,11 +74,11 @@ int __fastcall ApparentlyLegalUseBeforeDef(Tuple *a, Tuple *b)
 
 void __fastcall SehSymAddFilterDef(tagSYM *sym);
 
-// @ 0x101a2260 open 90% layout: the original keeps the loop test at the top with 0x575 as an immediate; this build inverts the loop and holds the constant in a register. The original also has the 4-byte padding frame
+// @ 0x101a2260 forced 0,1,2,5,6,7,11,15,16,3,8,23,19,20,10,9,22,4,21/12,13,14,17,18; counts entry=12000 v@1=1:3000 bi@5.0=0:0:0 bi@21.0=0:0:0 fill; speed off; frame align pad
 void __fastcall SehLookAssignsInFilter(Tuple *t)
 {
-    while (t->opcode != 0x575) {
-        if ((t->flags & TUPLE_IS_INSTR) && t->opcode != 0x573) {
+    while (Read_opcode(t) != 0x575) {
+        if ((t->flags & TUPLE_IS_INSTR) && Read_opcode(t) != 0x573) {
             for (Tuple *leaf = t->dst; leaf; leaf = leaf->next) {
                 switch (leaf->kind) {
                 case 2: {
@@ -92,7 +95,7 @@ void __fastcall SehLookAssignsInFilter(Tuple *t)
                 }
                 }
             }
-            if (t->opcode == 0x50d || t->opcode == 0x524) {
+            if (Read_opcode(t) == 0x50d || Read_opcode(t) == 0x524) {
                 Tuple *src = t->src;
                 if (src->kind == 3) {
                     tagSYM *sym = src->sym;
