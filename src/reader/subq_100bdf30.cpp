@@ -153,10 +153,12 @@ static __forceinline unsigned long SetLine(unsigned long line)
 {
     tagLINERANGE *last = tls_0.state.lastRange;
     if (last && !tls_0.state.newRange && last->filename == tls_0.state.filename && last->field_20 == tls_0.state.field_11554) {
-        unsigned long physical = last->physical;
-        unsigned long limit = last->end + (physical - last->start);
+        // The volatile reads keep c2 from folding the two sums: the original reads physical a second time.
+        unsigned long start = last->start, physical = last->physical, end = *(volatile unsigned long *)&last->end;
+        physical -= start;
+        unsigned long limit = end + physical;
         if (line >= limit && line <= limit + 1000) {
-            unsigned long number = last->start - physical + line;
+            unsigned long number = start - *(volatile unsigned long *)&last->physical + line;
             if (number > tls_0.state.lastLine) {
                 last->end = number;
                 tls_0.state.lastLine = number;
@@ -182,12 +184,9 @@ static __forceinline unsigned long SetLine(unsigned long line)
     tls_0.state.lastRange = range;
     return number;
 }
-static __forceinline unsigned short RelativeLine(unsigned long line, unsigned long first)
+static __forceinline int RelativeLine(unsigned long line, unsigned long first)
 {
-    unsigned short relative = 0xffff;
-    if (line - first <= 0xffff)
-        relative = (unsigned short)(line - first);
-    return relative;
+    return line - first > 0xffff ? 0xffff : (unsigned short)(line - first);
 }
 template<int Mask> static __forceinline bool HasFlag(tagMOD *module)
 {
@@ -195,7 +194,7 @@ template<int Mask> static __forceinline bool HasFlag(tagMOD *module)
     return (module->flags & Mask) != 0;
 }
 // Tuple::MakePragma, inlined, for a pragma with a value and without a line.
-static __forceinline Tuple *MakeValuePragma(unsigned long op, int value)
+static __forceinline Tuple *MakeValuePragma(unsigned long op, tagNODE *node)
 {
     Tuple *p = tls_0.state.freePragmaTuples;
     if (!p) {
@@ -210,7 +209,7 @@ static __forceinline Tuple *MakeValuePragma(unsigned long op, int value)
     t->PragmaTuple::PragmaTuple();
     t->opcode = op;
     t->line = 0;
-    t->value = value;
+    t->value = node->value;
     return t;
 }
 // RdrTupStackPush, inlined.
@@ -225,10 +224,10 @@ static __forceinline void Push(tagTUPSTACK **stack, Tuple *list)
         Tuple *p = list;
         for (;;) {
             _ReadWriteBarrier();
-            Tuple *next = p->next;
-            if (!next)
+            Tuple *behind = p->next;
+            if (!behind)
                 break;
-            p = next;
+            p = behind;
         }
         p->next = after;
         after->prev = p;
@@ -251,7 +250,7 @@ static __forceinline unsigned IsImported(tagSYMBOL *symbol)
     return imported;
 }
 
-// @ 0x100bdf30 open 81% layout: the whole body; compiled without the profile it differs in the frame (and esp, -8: frame align on), the test of case 1 before the switch, the merged calls of MakePragma, and the block order
+// @ 0x100bdf30 open 82% layout: the whole body. With frame align on and counts (case 1 hot: v@1=2:900 vflags@1=2; cases 0f, 10, 19, 1a, 28..2a, 32, 35..3a and default 0; bi@45.0=0:0:0 and Push's bi@9.0, bi@13.0=0:0:0 for the walks) c2 makes all 87 blocks of the original; with reg pstack eax, node ebx, func edi and #2 ecx, Push's s edx, after eax, next edi, p ecx, following eax the registers agree too. Left then: the second line - first of the relative line (mov eax, edx; sub eax, ecx; movzx eax, ax in the original, sub edx, ecx; movzx eax, dx in ours; no spelling, reg, recalc or copyprop changes it), and the block order was not proven
 void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **position)
 {
     tagTUPSTACK *stack = *pstack;
@@ -312,7 +311,7 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
             MscProcessPragstat(func);
         break;
     case 0x20:
-        Push(&stack, MakeValuePragma(0x59a, node->value));
+        Push(&stack, MakeValuePragma(0x59a, node));
         break;
     case 0x23:
     case 0x33:                                          // the warning levels of the function

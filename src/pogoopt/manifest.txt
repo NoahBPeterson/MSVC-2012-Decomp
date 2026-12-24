@@ -19,6 +19,7 @@ pogoopt/pogo.cpp  ?PogoOptRemoveCodesegAnnotation@@YIXPAUtagFUNC@@@Z  102157b0  
 pogoopt/pogo.cpp  ?PogoOptRemoveCodesegInBB@@YIXPAUtagBLOCK@@@Z  102157f0  ltcg
 pogoopt/pogo.cpp  ?PogoOptReorderTrace@@YIPAUtagBLOCK@@PAU1@PAUtagTRACE@@PAUtagFUNC@@H@Z  102158a0  ltcg
 pogoopt/reorder.cpp  ?PogoOptReorderTracesImpactAffinityMod@@YIPAUtagTRACE@@PAUtagFUNC@@PAU1@PAUtagBLOCK@@@Z  102158d0  ltcg
+pogoopt/sepblocks.cpp  ?PogoOptSeparateCodesegBlocks@@YIXPAUtagFUNC@@PAPAUtagBLOCK@@PAPAUtagSYMBOL@@PAPAUtagREGION@@@Z  10215ab0  ltcg
 pogoopt/rest.cpp  ?PogoOptSeparateDeadCode@@YIXPAUtagFUNC@@PAUtagBLOCK@@@Z  10215c00
 pogoopt/pogo.cpp  ?PogoOptStartCatchRegion@@YIXPAVTuple@@PAUtagREGION@@@Z  102161e0  ltcg
 pogoopt/pogo.cpp  ?PogoOptStartSEHRegion@@YIXPAVTuple@@PAUtagREGION@@@Z  10216200  ltcg

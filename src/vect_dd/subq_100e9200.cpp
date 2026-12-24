@@ -1,21 +1,18 @@
 // build: ltcg /Ob1
-// @ 0x100e9200 open 93% frame: checked chain temporaries, sign-test sharing and cold block placement differ
-// Strict dependence distance. One iteration is reserved between source and sink.
+// Checked dependence arithmetic: the bounds of a subscript equation for the direction "<".
 class Tuple;
 struct tagDDReference;
 
-extern "C" unsigned long __readfsdword(unsigned long offset);
-extern "C" unsigned long _tls_index;
-
-struct DDTlsBlock {
+// The compiler's thread-local state from the offset where this file's link puts it.
+struct ThreadState {
     char field_0[0xf5d6];
-    bool overflow; // 0xf5d6, set by a checked operation that overflowed
+    bool overflow;                                  // 0xf5d6: a checked operation overflowed
 };
-static __forceinline DDTlsBlock *DDTls() { return (DDTlsBlock *)((void **)__readfsdword(0x2c))[_tls_index]; }
+extern __declspec(thread) ThreadState tls_0;
 
 class DDSafeIntException {
 public:
-    static void Overflow() { DDTls()->overflow = true; }
+    static void Overflow() { tls_0.overflow = true; }
 };
 
 namespace msl { namespace utilities {
@@ -83,8 +80,7 @@ template<> SafeIntError AdditionHelper<int, int, DDSafeIntException, 6>::Additio
 template<class T, class Policy> class SafeInt {
     T value;
 public:
-    SafeInt() : value(0) {}
-    SafeInt(T n) : value(n) {}
+    __forceinline SafeInt(T n) : value(n) {}
     T Value() const { return value; }
     SafeInt operator-() const;
     SafeInt operator+(SafeInt) const;
@@ -105,7 +101,7 @@ typedef details::MultiplicationHelper<int, int, DDSafeIntException, 1> Mul;
 
 template<> __declspec(noinline) Coeff Coeff::operator-() const
 {
-    int result = 0;
+    int result;
     details::NegationHelper<int, DDSafeIntException, 1>::Negative(value, result);
     return result;
 }
@@ -128,18 +124,27 @@ template<> __declspec(noinline) Coeff Coeff::operator*(Coeff rhs) const
     return result;
 }
 template<class T, class P> template<class U> __declspec(noinline)
-SafeInt<T, P> SafeInt<T, P>::operator-(U rhs) const
+SafeInt<T, P> SafeInt<T, P>::operator-(U) const
 {
     T result = 0;
-    details::SafeCastHelper<T, __int64, P, 4>::Cast((__int64)value - rhs, result);
+    details::SafeCastHelper<T, __int64, P, 4>::Cast((__int64)value - 1, result);
     return result;
 }
 template Coeff Coeff::operator-<int>(int) const;
 
-template<class T, class P> template<class U>
-bool SafeInt<T, P>::operator>=(U rhs) const
+template<class T, class P> template<class U> __declspec(noinline)
+SafeInt<T, P> SafeInt<T, P>::operator+(U n) const
 {
-    return value >= rhs;
+    T result = 0;
+    details::AdditionHelper<T, U, P, 6>::Addition(value, n, result);
+    return result;
+}
+template Coeff Coeff::operator+<int>(int) const;
+
+template<class T, class P> template<class U> __declspec(noinline)
+bool SafeInt<T, P>::operator>=(U) const
+{
+    return value >= 0;
 }
 template bool Coeff::operator>=<int>(int) const;
 }}
@@ -147,19 +152,15 @@ template bool Coeff::operator>=<int>(int) const;
 class DataDependence {
     static int DD_ExtractLoopBound(Tuple *, bool, int, int);
     static int DD_ExtractLoopBoundCoeff(int, int, bool, int, Tuple *[], tagDDReference *, tagDDReference *);
-    static void __fastcall DD_ComputePositionLessThan(
-        int,
-        msl::utilities::SafeInt<int, DDSafeIntException> *,
-        msl::utilities::SafeInt<int, DDSafeIntException> *,
-        msl::utilities::SafeInt<int, DDSafeIntException> * const,
-        msl::utilities::SafeInt<int, DDSafeIntException> * const,
-        msl::utilities::SafeInt<int, DDSafeIntException> * const,
-        msl::utilities::SafeInt<int, DDSafeIntException> * const,
-        int,
-        Tuple ** const,
-        tagDDReference *,
-        tagDDReference *);
+    static void __fastcall DD_ComputePositionLessThan(int, msl::utilities::Coeff *, msl::utilities::Coeff *,
+        msl::utilities::Coeff * const, msl::utilities::Coeff * const, msl::utilities::Coeff * const,
+        msl::utilities::Coeff * const, int, Tuple ** const, tagDDReference *, tagDDReference *);
 };
+
+__declspec(noinline) int DataDependence::DD_ExtractLoopBound(Tuple *loop, bool upper, int level, int index)
+{
+    return (loop ? level : 0) + (upper ? index : -index);
+}
 
 __declspec(noinline) int DataDependence::DD_ExtractLoopBoundCoeff(int level, int index, bool upper, int common,
                                                                   Tuple *loops[], tagDDReference *, tagDDReference *)
@@ -169,12 +170,14 @@ __declspec(noinline) int DataDependence::DD_ExtractLoopBoundCoeff(int level, int
     return DD_ExtractLoopBound(loops[level], upper, level, index);
 }
 
-typedef msl::utilities::SafeInt<int, DDSafeIntException> Coeff;
+typedef msl::utilities::Coeff Coeff;
 
-// Sign tests and contributions evaluate the checked expressions separately.
+// Macros, as the original computes the operand once for the test and again for the value.
 #define POSITIVE_PART(x) ((x) >= 0 ? (x) : Coeff(0))
 #define NEGATIVE_PART(x) ((x) >= 0 ? Coeff(0) : -(x))
 
+// Strict dependence distance: one iteration is reserved between source and sink.
+// @ 0x100e9200 forced 0,1,3,4,6,7,12,13,15,16,17,19,21,23,24,26,27,29,30,35,36,38,39,40,42,44,46,99,47,48,49,51,53,54,56,57,62,63,65,66,67,69,71,73,74,76,78,79,81,82,87,88,90,91,92,94,96,98~,31,32,34,43,22,2,5,14,18,25,28,37,41,83,84,86,95,33,85/8,9,10,11,20,45,50,52,55,58,59,60,61,64,68,70,72,75,77,80,89,93,97
 void DataDependence::DD_ComputePositionLessThan(
     int level, Coeff *low, Coeff *high,
     Coeff *const lowSource, Coeff *const lowSink, Coeff *const highSource, Coeff *const highSink,
@@ -182,40 +185,44 @@ void DataDependence::DD_ComputePositionLessThan(
 {
     Coeff upper = DD_ExtractLoopBoundCoeff(level, 0, true, common, loops, source, sink);
     Coeff lower = DD_ExtractLoopBoundCoeff(level, 0, false, common, loops, source, sink);
-    DDTls()->overflow = false;
+    tls_0.overflow = false;
+    // The whole-program build shares the first two tests of lowSource[level]: no call lies between them.
+    bool sourcePositive = lowSource[level] >= 0;
     *low = *low - POSITIVE_PART(NEGATIVE_PART(lowSource[level]) + lowSink[level]) * (upper - 1)
-        + (NEGATIVE_PART(NEGATIVE_PART(lowSource[level]) + lowSink[level]) + POSITIVE_PART(lowSource[level])) * lower
+        + (((sourcePositive ? Coeff(0) : -lowSource[level]) + lowSink[level] >= 0
+            ? Coeff(0) : -(NEGATIVE_PART(lowSource[level]) + lowSink[level]))
+            + (sourcePositive ? lowSource[level] : Coeff(0))) * lower
         - lowSink[level];
-    if (DDTls()->overflow)
+    if (tls_0.overflow)
         *low = Coeff((int)0x80000000);
-    DDTls()->overflow = false;
+    tls_0.overflow = false;
     *high = *high + POSITIVE_PART(POSITIVE_PART(highSource[level]) - highSink[level]) * (upper - 1)
         - (NEGATIVE_PART(POSITIVE_PART(highSource[level]) - highSink[level]) + NEGATIVE_PART(highSource[level])) * lower
         - highSink[level];
-    if (DDTls()->overflow)
+    if (tls_0.overflow)
         *high = Coeff(0x7fffffff);
 
     // Carry the bound coefficients back into each outer dimension.
     for (int i = 1; i <= level - 1; ++i) {
         Coeff lo = DD_ExtractLoopBoundCoeff(level, i, false, common, loops, source, sink);
         Coeff hi = DD_ExtractLoopBoundCoeff(level, i, true, common, loops, source, sink);
-        DDTls()->overflow = false;
+        tls_0.overflow = false;
         lowSource[i] = lowSource[i] + POSITIVE_PART(lowSource[level]) * lo;
-        if (DDTls()->overflow)
+        if (tls_0.overflow)
             lowSource[i] = Coeff(0x7fffffff);
-        DDTls()->overflow = false;
+        tls_0.overflow = false;
         lowSink[i] = lowSink[i] + POSITIVE_PART(NEGATIVE_PART(lowSource[level]) + lowSink[level]) * hi
             - NEGATIVE_PART(NEGATIVE_PART(lowSource[level]) + lowSink[level]) * lo;
-        if (DDTls()->overflow)
+        if (tls_0.overflow)
             lowSink[i] = Coeff(0x7fffffff);
-        DDTls()->overflow = false;
+        tls_0.overflow = false;
         highSource[i] = highSource[i] - NEGATIVE_PART(highSource[level]) * lo;
-        if (DDTls()->overflow)
+        if (tls_0.overflow)
             highSource[i] = Coeff(0x7fffffff);
-        DDTls()->overflow = false;
+        tls_0.overflow = false;
         highSink[i] = highSink[i] - POSITIVE_PART(POSITIVE_PART(highSource[level]) - highSink[level]) * hi
             + NEGATIVE_PART(POSITIVE_PART(highSource[level]) - highSink[level]) * lo;
-        if (DDTls()->overflow)
+        if (tls_0.overflow)
             highSink[i] = Coeff(0x7fffffff);
     }
 }

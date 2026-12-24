@@ -1,6 +1,8 @@
-// build: /O2
+// build: ltcg
+// Build the references and end points of the intervals, and find the symbols that live in more than one block.
 #include "tuple.h"
 #include "accessors.h"
+// Inlined operations on the sparse bit vectors from bitvect/storage.h.
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 
@@ -13,23 +15,24 @@ struct tagSBV {
     BitWord bits;
     tagSBV *next;
 };
+struct tagBV { tagSBV *head; };
 struct tagSBVNEXTPOS {
     tagSBV *node;
     BitWord remaining;
 };
 #pragma pack(pop)
 
+// A position with its kind: 1 a use, 2 a definition, 3 a kill. The kind occupies three bits of the second word.
 struct Point {
     union { unsigned position; unsigned number : 29; };
     union { unsigned char kindByte; unsigned char kind : 3; };
+    Point() {}
+    __forceinline Point(unsigned p, unsigned char k) : position(p), kindByte(k) {}
 };
-// Unused arrays are chained through the storage of their first reference.
-union RefSlot {
-    Point point;
-    struct {
-        int capacity;
-        RefSlot *next;
-    } free;
+// An array of references that is no longer in use, chained through its own storage.
+struct FreePoints {
+    int capacity;
+    FreePoints *next;
 };
 struct tagLSRAINTERVAL {
     union {
@@ -40,7 +43,7 @@ struct tagLSRAINTERVAL {
     unsigned regId;
     int assigned;
     int count, capacity;
-    RefSlot *refs;
+    Point *refs;
     char pad_28[8];
 };
 struct tagSYM {
@@ -67,8 +70,8 @@ struct tagFUNC {
     int field_0, field_4;
     tagBLOCK *blocks;
 };
-struct ThreadState {
-    char pad_0[0xed30];
+struct LsraState {
+    char pad_0[0xed28];
     tagLSRAINTERVAL *pointKills;
     int physicalDefs;
     unsigned instructionCount;
@@ -76,22 +79,68 @@ struct ThreadState {
     unsigned *blockByPosition;
     int symbolCount;
     tagSYM *symbols;
-    RefSlot *freeRefs;
+    FreePoints *freeRefs;
     int globalCount;
     tagSYM **globals;
     char pad_ed58[0x113f4 - 0xed58];
-    tagSYM *registers;
+    tagSYM *registers;                          // by register number
 };
-extern __declspec(thread) ThreadState tls_0;
+struct ThreadState {
+    char pad_0[8];
+    LsraState state;
+};
+__declspec(thread) ThreadState tls_0;           // defined here: the whole-program link knows its place
 
-char *getmem(unsigned, unsigned);
-unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
+char *getmem(unsigned pool, unsigned bytes);
+
+// Stand-in with its body: the whole-program link has to see which registers it changes. The second caller keeps it out of
+// line.
+__declspec(noinline) unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
+{
+    if (bv) {
+        pos->node = bv->head;
+        if (pos->node)
+            pos->remaining = pos->node->bits;
+        else
+            pos->remaining = 0;
+    } else if (!pos->remaining) {
+        if (!pos->node)
+            return ~0UL;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return ~0UL;
+        pos->remaining = pos->node->bits;
+    }
+    unsigned long low = (unsigned long)pos->remaining, high = (unsigned long)(pos->remaining >> 32);
+    unsigned long bit, word;
+    if (low) {
+        bit = 0;
+        word = low;
+    } else {
+        bit = 32;
+        word = high;
+    }
+    unsigned long offset;
+    if (_BitScanForward(&offset, word)) {
+        offset += bit;
+        bit = pos->node->firstBit;
+        bit += offset;
+        pos->remaining &= BIT_clear_masks[bit & 63];
+        return bit;
+    }
+    return ~0UL;
+}
+unsigned long __fastcall NextOther(tagBV *bv)
+{
+    tagSBVNEXTPOS pos;
+    unsigned long bit = SbvNextEx(bv, &pos);
+    return bit + SbvNextEx(0, &pos);
+}
 void LsraCreatePointKill(tagSYM *, Tuple *, Tuple *);
 
 // SbvNextEx initializes the cursor. Subsequent steps consume its remaining bits inline.
 static __forceinline unsigned long nextBit(tagSBVNEXTPOS *pos)
 {
-    // Unlike the general iterator, this step tries only one more node.
     if (!pos->remaining) {
         if (!pos->node)
             return ~0UL;
@@ -100,17 +149,24 @@ static __forceinline unsigned long nextBit(tagSBVNEXTPOS *pos)
             return ~0UL;
         pos->remaining = pos->node->bits;
     }
-    unsigned long word = (unsigned long)pos->remaining;
-    unsigned long base = 0;
-    if (!word) {
-        word = (unsigned long)(pos->remaining >> 32);
-        base = 32;
+    unsigned long low = (unsigned long)pos->remaining, high = (unsigned long)(pos->remaining >> 32);
+    unsigned long bit, word;
+    if (low) {
+        bit = 0;
+        word = low;
+    } else {
+        bit = 32;
+        word = high;
     }
-    unsigned long bit;
-    if (!_BitScanForward(&bit, word))
-        return ~0UL;
-    bit += base + pos->node->firstBit;
-    pos->remaining &= BIT_clear_masks[bit & 63];
+    unsigned long offset;
+    if (_BitScanForward(&offset, word)) {
+        offset += bit;
+        bit = pos->node->firstBit;
+        bit += offset;
+        pos->remaining &= BIT_clear_masks[bit & 63];
+    } else {
+        bit = ~0UL;
+    }
     return bit;
 }
 
@@ -123,96 +179,106 @@ static __forceinline bool hasMachineRegister(Tuple *dst)
     return Read_kind(dst) == KIND_REG && Read_reg(dst) && Read_reg(dst)->kind == 1;
 }
 
-static __forceinline RefSlot *GetReferences(int &capacity)
+static __forceinline LsraState *State()
 {
-    if (tls_0.freeRefs) {
-        RefSlot **link = &tls_0.freeRefs;
-        for (RefSlot *refs = *link; refs; refs = *link) {
-            if (refs->free.capacity >= capacity) {
-                *link = refs->free.next;
-                capacity = refs->free.capacity;
-                return refs;
-            }
-            link = &refs->free.next;
-        }
-    }
-    return (RefSlot *)getmem(8, capacity * sizeof(RefSlot));
+    LsraState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
 }
 
-static __forceinline void AppendReference(tagLSRAINTERVAL *iv, unsigned pos, unsigned char kind)
+// An array for `capacity` references: the first one on the free list that is large enough, or a new one. `kind` is the kind
+// of the reference to append. It only separates the copy for definitions from the copy for uses: the two run with other
+// frequencies in the original.
+template<unsigned char kind>
+static __forceinline Point *GetReferences(int &capacity)
+{
+    if (tls_0.state.freeRefs) {
+        FreePoints **link = &tls_0.state.freeRefs;
+        for (FreePoints *refs = tls_0.state.freeRefs; refs; refs = *link) {
+            if (refs->capacity >= capacity) {
+                *link = refs->next;
+                capacity = refs->capacity;
+                return (Point *)refs;
+            }
+            link = &refs->next;
+        }
+    }
+    return (Point *)getmem(8, capacity * sizeof(Point));
+}
+
+// Append a reference and double the array when it is full.
+template<unsigned char kind>
+static __forceinline void AppendReference(tagLSRAINTERVAL *iv, unsigned pos)
 {
     Point point;
     point.number = pos;
     point.kind = kind;
     if (iv->capacity <= iv->count + 1) {
         int capacity = (unsigned)iv->capacity < 2 ? 2 : 2 * iv->capacity;
-        RefSlot *refs = GetReferences(capacity);
+        Point *refs = GetReferences<kind>(capacity);
         // The copy loop spans the entire old allocation, including spare slots.
         for (int i = 0; i < iv->capacity; ++i)
             refs[i] = iv->refs[i];
-        RefSlot *old = iv->refs;
+        FreePoints *old = (FreePoints *)iv->refs;
         if (old) {
-            old->free.capacity = iv->capacity;
-            old->free.next = tls_0.freeRefs;
-            tls_0.freeRefs = old;
+            old->capacity = iv->capacity;
+            old->next = tls_0.state.freeRefs;
+            tls_0.state.freeRefs = old;
         }
         iv->refs = refs;
         iv->capacity = capacity;
     }
-    iv->refs[iv->count].point = point;
+    iv->refs[iv->count] = point;
     ++iv->count;
 }
 
-// As in LsraAllocInterval, initialize the packed position and the low kind byte.
-static __forceinline Point EmptyPoint()
+// LsraAllocInterval from alloc.cpp.
+static __forceinline tagLSRAINTERVAL *AllocInterval(tagSYM *sym)
 {
-    Point p;
-    p.position = 0;
-    p.kindByte = 0;
-    return p;
+    tagLSRAINTERVAL *iv = (tagLSRAINTERVAL *)getmem(8, sizeof(tagLSRAINTERVAL));
+    iv->sym = sym;
+    iv->start = Point(0, 0);
+    iv->end = Point(0, 0);
+    return iv;
 }
 
-// The set operand uses the inlined form of LsraCreatePointKill. Check both
-// single registers and register sets that precede this operand.
-static __forceinline void AddSetKill(tagSYM *reg, Tuple *instr, Tuple *stop)
+// LsraCreatePointKill from pointkill.cpp: a single-position kill, unless a preceding destination covers the register.
+static __forceinline void CreatePointKill(tagSYM *reg, Tuple *instr, Tuple *stop)
 {
     for (Tuple *op = instr->dst; op && op != stop; op = op->next) {
-        if (hasMachineRegister(op) && op->reg->base == reg)
+        if (op->kind == KIND_REG && op->reg && op->reg->kind == 1 && op->reg->base == reg)
             return;
         if (op->kind == 10) {
             tagSBVNEXTPOS pos;
-            for (unsigned long bit = SbvNextEx((tagBV *)op->sym, &pos);
-                 bit != ~0UL; bit = SbvNextEx(0, &pos)) {
-                if (tls_0.registers[bit].base == reg)
+            for (unsigned long id = SbvNextEx((tagBV *)op->sym, &pos); id != ~0UL; id = SbvNextEx(0, &pos)) {
+                if (tls_0.state.registers[id].base == reg)
                     return;
             }
         }
     }
 
-    tagLSRAINTERVAL *kill = (tagLSRAINTERVAL *)getmem(8, sizeof(tagLSRAINTERVAL));
-    kill->sym = 0;
-    kill->end = EmptyPoint();
-    kill->start = EmptyPoint();
+    tagLSRAINTERVAL *kill = AllocInterval(0);
     kill->regId = reg->number;
-    kill->start.number = kill->end.number = instr->field_2c;
+    unsigned position = instr->field_2c;
+    kill->start.number = kill->end.number = position;
     kill->start.kind = kill->end.kind = 3;
-    kill->nextKill = tls_0.pointKills;
-    tls_0.pointKills = kill;
+    kill->nextKill = tls_0.state.pointKills;
+    tls_0.state.pointKills = kill;
 }
 
 // Number instructions backwards and record definitions before uses at each position.
-// @ 0x10090a50 open 92% regalloc: forcing dst and src to get their registers first (prio first, dst in edi), globals last and seen in eax removes about half of the difference; about twenty register lines leave the index of the copy loop (in memory in the original, which gives the frame its 0x60 bytes), the thread block in the free-list search and the block order
+// @ 0x10090a50 forced 0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,104,105,106,107,24,25,26,27,28,29,30,31,23,32,33,34,35,36,37,38,39,40,41,57,58,59,60,61,62,63,64,65,66,67,68,100,42,43,44,45,46,47,48,49,50,51,52,120,54,55,127,56,12~,22,69,70,71,72,73,74,75,76,77,78,79,80,81,82,95,96,97,98,113,108,83,84,85,86,87,88,89,90,91,92,93,109,110,111,112,118,119,99,114,101,102,103,116,117,53,125,126~,115,94/121,122,123,124; lines docs/forced/10090a50.txt
 void LsraBuildLocalIntervals(tagFUNC *func)
 {
-    tls_0.pointKills = 0;
     unsigned seen = 0;
+    tls_0.state.pointKills = 0;
     for (tagBLOCK *b = func->blocks->next; b; b = b->next) {
         for (Tuple *instr = b->last->prev; instr != b->first; instr = instr->prev) {
             if (!(instr->flags & TUPLE_IS_INSTR))
                 continue;
-            unsigned pos = tls_0.instructionCount - ++seen;
-            tls_0.instructions[pos] = instr;
-            tls_0.blockByPosition[pos] = b->number;
+            unsigned pos = tls_0.state.instructionCount - ++seen;
+            tls_0.state.instructions[pos] = instr;
+            tls_0.state.blockByPosition[pos] = b->number;
             instr->field_2c = pos;
 
             for (Tuple *dst = instr->dst; dst; dst = dst->next) {
@@ -230,7 +296,7 @@ void LsraBuildLocalIntervals(tagFUNC *func)
                         iv->regId = Read_reg(dst)->base->number;
                         iv->assigned = 1;
                     } else {
-                        AppendReference(iv, pos, 2);
+                        AppendReference<2>(iv, pos);
                     }
                     if (!iv->start.kind || iv->start.number > pos) {
                         iv->start.number = pos;
@@ -241,7 +307,7 @@ void LsraBuildLocalIntervals(tagFUNC *func)
                     for (unsigned long bit = SbvNextEx((tagBV *)dst->sym, &cursor);
                          bit != ~0UL; bit = nextBit(&cursor)) {
                         if (!(RegAttrib[bit] & 2))
-                            AddSetKill(tls_0.registers[bit].base, instr, dst);
+                            CreatePointKill(State()->registers[bit].base, instr, dst);
                     }
                 }
             }
@@ -263,27 +329,27 @@ void LsraBuildLocalIntervals(tagFUNC *func)
                     iv->regId = Read_reg(src)->base->number;
                     iv->assigned = 1;
                 } else {
-                    AppendReference(iv, pos, 1);
+                    AppendReference<1>(iv, pos);
                 }
             }
         }
     }
 
     // Publish just the symbols whose endpoints belong to different blocks.
-    tls_0.globalCount = 0;
+    tls_0.state.globalCount = 0;
     tagSYM *globals = 0;
-    for (tagSYM *sym = tls_0.symbols; sym; sym = sym->next) {
+    for (tagSYM *sym = tls_0.state.symbols; sym; sym = sym->next) {
         Point start = sym->interval->start;
         Point end = sym->interval->end;
-        if (tls_0.blockByPosition[start.number] != tls_0.blockByPosition[end.number]) {
-            sym->index = tls_0.globalCount++;
+        if (tls_0.state.blockByPosition[start.number] != tls_0.state.blockByPosition[end.number]) {
+            sym->index = tls_0.state.globalCount++;
             sym->nextGlobal = globals;
             globals = sym;
         }
     }
     if (globals) {
-        tls_0.globals = (tagSYM **)getmem(8, tls_0.globalCount * sizeof(tagSYM *));
+        tls_0.state.globals = (tagSYM **)getmem(8, tls_0.state.globalCount * sizeof(tagSYM *));
         for (; globals; globals = globals->nextGlobal)
-            tls_0.globals[globals->index] = globals;
+            tls_0.state.globals[globals->index] = globals;
     }
 }

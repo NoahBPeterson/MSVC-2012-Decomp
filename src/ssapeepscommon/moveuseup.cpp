@@ -19,8 +19,10 @@ public:
     union { Tuple *prev, *ud_link; };
     unsigned operandFlags;
     char field_20[8];
-    union { tagSYM *reg; int low; };
-    union { void *parent; int high; };
+    union {
+        struct { tagSYM *reg; void *parent; };
+        __int64 value;
+    };
     Tuple *src, *dst;
 
     static void Unlink(Tuple *);
@@ -43,29 +45,43 @@ extern const unsigned long RegAttrib[];
 
 CHECKED_READ(kind)
 CHECKED_READ(reg)
-CHECKED_READ(ud_link)
+
+static __forceinline int KindMask(unsigned char kind, int kinds)
+{
+    // The explicit zero branch keeps the mask in a register, as the original has it.
+    int mask = (1 << kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
 
 static __forceinline bool IsRegister(Tuple *operand)
 {
     return Read_kind(operand) == KIND_REG && Read_reg(operand) && Read_reg(operand)->kind == 1;
 }
 
-static __forceinline unsigned KindMask(unsigned char kind, unsigned mask)
-{
-    unsigned bits = (1u << kind) & mask;
-    if (!bits)
-        return 0;
-    return bits;
-}
-
 static __forceinline bool HasDefinition(Tuple *operand)
 {
-    unsigned char kind = Read_kind(operand);
-    if (!KindMask(kind, 6) && !KindMask(kind, 0x60))
+    if (!KindMask(Read_kind(operand), 6) && !KindMask(Read_kind(operand), 0x60))
         return false;
-    if (IsRegister(operand) && (RegAttrib[operand->reg->number] & 4))
+    if (IsRegister(operand) && (RegAttrib[Read_reg(operand)->number] & 4))
         return false;
-    return Read_ud_link(operand) != 0;
+    if (!operand->ud_link)
+        return false;
+    return true;
+}
+
+// The assertion keeps the address of the entry as a sum of table and offset.
+static __forceinline unsigned UseCount(SsaDefUses *table, unsigned id)
+{
+    __assume(table != 0);
+    return table[id].count;
+}
+
+// The original loads the table again for the second member; volatile keeps that load.
+static __forceinline SsaUse *FirstUse(unsigned id)
+{
+    return (*(SsaDefUses *volatile *)&tls_114cc)[id].list;
 }
 
 static __forceinline unsigned short Size(const TupleType &type)
@@ -80,7 +96,7 @@ Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);
 void PpSsaTupReplaceSrc(Tuple *, Tuple *, Tuple *);
 void PpSsaTupRemove(Tuple *);
 
-// @ 0x100763a0 open 90% layout: the split operand masks, use eligibility tests and immediate path have different block placement
+// @ 0x100763a0 forced 0,1,2,3,4,6,7,8,9,10,11,14,48,49,12,13,15,16,18,19,20,21,22,25,26,27,28,29,30,32,33,34,35,36,37,44,42,43,45,46,47,38,39,40,41,31~,23,24/5,17; conv ?MdmCanReplaceOperandWithReg@@YIHPAVTuple@@0PAUtagSYM@@@Z dead=2; reg s900 cl; reg id ecx; reg dst esi; reg link eax; reg src ebx; prio src first; prio use 2; reg use edi; reg _t$1 edi; reg _t$1#2 esi; swap 115; reg s911 esi; reg s904 eax
 int PpSsaMoveUseUp(Tuple *t, Tuple **out)
 {
     if (tls_1073c == 1)
@@ -90,16 +106,16 @@ int PpSsaMoveUseUp(Tuple *t, Tuple **out)
         return 0;
     Tuple *src = t->src;
     unsigned char kind = src->kind;
-    if (!(kind == KIND_REG && src->reg && src->reg->kind == 1) && kind != 7)
+    if (!IsRegister(src) && kind != 7)
         return 0;
     if ((t->opcode == 0x151 || t->opcode == 0x33c) && Size(dst->type) < 8)
         return 0;
 
     unsigned id = (unsigned)dst->field_14 >> 2;
-    if (tls_114cc[id].count != 1)
+    if (UseCount(tls_114cc, id) != 1)
         return 0;
-    Tuple **link = tls_114cc[id].list[0].link;
-    Tuple *use = tls_114cc[id].list[0].instruction;
+    Tuple **link = tls_114cc[id].list->link;
+    Tuple *use = FirstUse(id)->instruction;
     if (use->parent != t->parent || Size(use->type) > Size(t->type) ||
         use->type.BaseType() == 5)
         return 0;
@@ -108,12 +124,12 @@ int PpSsaMoveUseUp(Tuple *t, Tuple **out)
     if (!(use->flags & TUPLE_IS_INSTR) || use->kind != 0xc ||
         use->opcode == 0x529 || use->opcode == 0x52a)
         return 0;
-    if (!use->dst || !HasDefinition(use->dst))
+    Tuple *useDst = use->dst;
+    if (!useDst || !HasDefinition(useDst))
         return 0;
 
     if (kind == 7) {
-        // Signed 64-bit upper bound. Negative immediates pass this test.
-        if (src->high > 0 || (!src->high && (unsigned)src->low > 0xff))
+        if (src->value > 0xff)
             return 0;
         if (!MdmCanReplaceRegWithImmed(use, *link, src))
             return 0;

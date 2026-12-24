@@ -5,4 +5,5 @@ layout/segments.cpp  ?LayoutFormSegments@@YIXQAPAUtagLOGEDGE@@HH_J@Z  10212e70  
 layout/layoutinline.cpp  ?LayoutInline@@YIXPAUtagSYMBOL@@0PAUtagPOGODATASET@@_J@Z  10212f40  conv ?LayoutAddEdge@@YIXPAUtagSYMBOL@@0_JH@Z dead=3; frame align pad
 layout/live.cpp  ?LayoutSetLiveInitData@@YIXPAUtagSYMBOL@@@Z  10213110  frame align on
 layout/pogo.cpp  ?LayoutSetPogoLiveData@@YIXPAUtagFUNC@@@Z  10213160  0,1,2,3,4,5,6,7,8,9,10,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,13,39,11,40; speed off; shrinkwrap off; counts entry=0 bi@29.0=0:0:0 bi@33.0=0:0:0 bi@53.0=0:0:0 fill
+layout/pogo.cpp  ?LayoutThreadLayoutNodes@@YIHPAPAUtagCALLGRAPHNODE@@@Z  102132a0  0,1,2,3,4,5,6,7,8,9,10,11,14,15,16,17,18,19,20,21,22,23,24,25,26,12,13,27,29,30,31,32,33,34,35,28,36,37; conv ?LayoutFormSegments@@YIXQAPAUtagLOGEDGE@@HH_J@Z dead=3; order 11 7 < 9
 layout/add_edge.cpp  ?LogAddComponentEdge@@YIXPAUtagLOGNODE@@0_J@Z  10213430  frame align on

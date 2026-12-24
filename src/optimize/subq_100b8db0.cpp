@@ -72,19 +72,17 @@ static __forceinline int IsKind(Tuple *t, int kinds)
 // Operands behind the real ones: registers of a memory reference and sets of symbols.
 static __forceinline bool IsAuxiliary(Tuple *t)
 {
-    return IsKind(t, 0xffe) && (((unsigned char)t->operandFlags & 0x80) || t->kind == 0xb || t->kind == 0xa);
+    return (IsKind(t, 0xffe) && ((unsigned char)t->operandFlags & 0x80)) || t->kind == 0xb || t->kind == 0xa;
 }
 
 // The last operand in front of the auxiliary ones.
 static __forceinline Tuple *LastRealOperand(Tuple *t)
 {
-    if (t && IsAuxiliary(t))
+    if (!t || IsAuxiliary(t))
         return 0;
-    Tuple *next;
-    for (; t; t = next) {
-        next = t->next;
-        if (!next || IsAuxiliary(next))
-            return t;
+    for (Tuple *last = t; last; last = last->next) {
+        if (!last->next || IsAuxiliary(last->next))
+            return last;
     }
     return 0;
 }
@@ -125,8 +123,8 @@ static __forceinline void AppendSrc(Tuple *t, Tuple *leaf)
 // Types whose subtractions stay: base type 5, and 12 and 13 up to 16 bytes.
 static __forceinline bool KeepsSubtraction(const TupleType &type)
 {
-    unsigned base = type.BaseType();
-    return base == 5 || (base == 12 && type.Size() <= 16) || (base == 13 && type.Size() <= 16);
+    return type.BaseType() == 5 || (type.BaseType() == 12 && type.Size() <= 16)
+        || (type.BaseType() == 13 && type.Size() <= 16);
 }
 
 // The definition of an operand's temporary; each use reads the field anew, as the original does.
@@ -155,12 +153,9 @@ static __forceinline bool SourcesHaveSize(Tuple *t)
     return true;
 }
 
-// The assertion between the two reads keeps the first size in a register.
 static __forceinline bool IsSmaller(const TupleType &a, const TupleType &b)
 {
-    unsigned short size = a.Size();
-    __assume(&b != 0);
-    return size < b.Size();
+    return a.Size() < b.Size();
 }
 
 // May the operands of `tree` become operands of `t`?
@@ -173,8 +168,7 @@ static __forceinline bool IsSameAssociative(Tuple *t, Tuple *tree)
     return t->opcode == tree->opcode && Tuple::IsOpcodeCommutative(tree->opcode);
 }
 
-// @ 0x100b8db0 open 89% layout: whole body; left: the profile's block order with 178 bytes moved away, zeros stored as
-// constants where ours keeps one in eax, the address of tree's type kept in edx, and `and esp, -8` (frame align on)
+// @ 0x100b8db0 forced 0,1,2,3,10,11,4,5,6,7,8,9,48,33,34,60~,59,14,15,16,35,36,17,41,42,43,44,21,37,23,24,25,26,64,71,72,65,66,67,80,81,82,93,94,83,84,95,96,97,22,12,13,31,29,30,54,55,56,77,78,79,89,90,91,32,45,46,47~,38,73,74,92,57,58~,103,104,105,106,61,62,68,85,86,87,88,98,102,99,100,101/107,108,109,110,49,50,51,75,76,18,52,69,70,53,19,20,39,63,27,28,40; lines docs/forced/100b8db0.txt
 Tuple *OptBuildTree(Tuple *t)
 {
     int negate = 0;
@@ -193,40 +187,38 @@ Tuple *OptBuildTree(Tuple *t)
         next = src->next;
         src->operandFlags &= ~0x40;
         src->next = 0;
-        Tuple *tree = src;
-        if (IsKind(src, 6) && DefOf(src)) {
-            tree = DefOf(src);
-            if (*(unsigned char *)&tree->sym != 2 || OptEndOfPureExpr(tree, src)) {
-                tree = src;
-            } else {
-                tree = OptBuildTree(tree);
-                if (tree != src) {
-                    if (!(OpcodeOf(t) != OP_CONVERT && t->type.bits == tree->type.bits)
-                        && !(OpcodeOf(t) == OP_CONVERT && TupleType::EquivType(src->type, tree->type))
-                        && tree->opcode != OP_BITCAST) {
-                        if (IsSmaller(src->type, tree->type) && OpcodeOf(t) == OP_CONVERT
-                            && t->type.Size() > src->type.Size())
-                            tree->expressionFlags |= 1;
-                        tree = OptInsertConvert(tree, 0, src->type);
-                    }
-                    if (tree != src)
-                        Tuple::Free(src);
+        Tuple *tree;
+        if (IsKind(src, 6) && DefOf(src) && (tree = DefOf(src), *(unsigned char *)&tree->sym == 2)
+            && !OptEndOfPureExpr(tree, src)) {
+            tree = OptBuildTree(tree);
+            if (tree != src) {
+                unsigned long opcode = OpcodeOf(t);
+                // the original reads the opcode again after the call
+                if (((OpcodeOf(t) != OP_CONVERT && t->type.bits != tree->type.bits)
+                        || (OpcodeOf(t) == OP_CONVERT && !TupleType::EquivType(src->type, tree->type)
+                            && (opcode = OpcodeOf(t), true)))
+                    && tree->opcode != OP_BITCAST) {
+                    if (IsSmaller(src->type, tree->type) && opcode == OP_CONVERT
+                        && t->type.Size() > src->type.Size())
+                        tree->expressionFlags |= 1;
+                    tree = OptInsertConvert(tree, 0, src->type);
                 }
+                if (tree != src)
+                    Tuple::Free(src);
             }
-        }
-        switch (t->opcode) {
-        case OP_ADD:
+        } else
+            tree = src;
+        unsigned long op = t->opcode - OP_ADD;     // 0: addition, 1: subtraction
+        if (op == 0) {
             if (negate) {
                 tree = OptInsertUnary(OP_NEG, tree, 0);
                 negate = 0;
             }
-            break;
-        case OP_SUB:
+        } else if (--op == 0) {
             if (!KeepsSubtraction(t->type)) {
                 t->opcode = MapOpcode(OP_ADD);
                 negate = 1;
             }
-            break;
         }
         if (IsSameAssociative(t, tree)) {
             Tuple::TransferSrcs(t, tree);
