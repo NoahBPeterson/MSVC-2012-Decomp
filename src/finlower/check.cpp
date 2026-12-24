@@ -63,17 +63,8 @@ struct FuncOpts {
     unsigned flags398;
 };
 
-struct TlsState {
-    char pad_0[0x850];
-    FuncOpts *opts;
-    char pad_854[0xdcf4 - 0x854];
-    int field_dcf4;
-    char pad_dcf8[0x1073c - 0xdcf8];
-    int field_1073c;
-    char pad_10740[0x123f4 - 0x10740];
-    int field_123f4;
-};
-extern __declspec(thread) TlsState tls_0;
+extern __declspec(thread) FuncOpts *tls_850;
+extern __declspec(thread) int tls_dcf4, tls_1073c, tls_123f4;
 
 struct FunctionSymbol { char field_0[0x20]; unsigned char flags20; };
 struct FunctionBody { struct Entry { char field_0[0x1c]; Tuple *first; } *entry; };
@@ -91,6 +82,11 @@ struct tagFUNC {
     int flagsE8;
 };
 
+// Accessors with an assertion: the compiler reads the field again at each use.
+static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
+static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
+static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
+
 extern int FWvmSafe;
 extern const unsigned long RegAttrib[];
 
@@ -103,8 +99,8 @@ template <int Pool, class T> T *AllocateArray(unsigned count);
 // Whether a memory reference may touch a local, a parameter or a symbol of another kind that lives on the stack.
 static __forceinline int TouchesStack(Tuple *leaf)
 {
-    tagPAS *outer = 0;
     tagPAS *pas = ItfGetPas(leaf->pas);
+    tagPAS *outer = 0;
     while (pas) {
         tagSYM *sym = pas->sym;
         if (sym->kind == 0xc) {
@@ -127,6 +123,9 @@ static __forceinline int TouchesStack(Tuple *leaf)
     return 0;
 }
 
+static __forceinline unsigned Flags394(FuncOpts *opts) { __assume(opts != 0); return opts->flags394; }
+static __forceinline unsigned Flags398(FuncOpts *opts) { __assume(opts != 0); return opts->flags398; }
+
 static __forceinline int IsBarrier(Tuple *t)
 {
     return t->opcode == 0x595 || t->opcode == 0x590 || t->kind == 0x11 || t->kind == 0xe;
@@ -135,16 +134,14 @@ static __forceinline int IsBarrier(Tuple *t)
 // Whether the call can take the place of the function's return: nothing of the frame is used after it, and the code
 // behind it only moves the result and leaves. Then `last` is the instruction after those moves, and `stores` holds
 // for each argument on the stack the instruction that stores it.
-// @ 0x1016cfe0 open 91%
+// @ 0x1016cfe0 open 93%
 int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, Tuple ***stores)
 {
-    TlsState *tls = &tls_0;
-    if (!tls->field_dcf4)
+    if (!tls_dcf4)
         return 0;
     if (FWvmSafe)
         return 0;
-    FuncOpts *opts = tls->opts;
-    if (opts->flags394 & 0x4000000)
+    if (Flags394(tls_850) & 0x4000000)
         return 0;
     if (func->flagsE4 & 0x1800)
         return 0;
@@ -152,15 +149,15 @@ int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, 
         return 0;
     if (func->flags5c & 1)
         return 0;
-    if (opts->flags394 & 0x100000)
+    if (Flags394(tls_850) & 0x100000)
         return 0;
-    if (tls->field_1073c == 1)
+    if (tls_1073c == 1)
         return 0;
-    if (tls->field_123f4)
+    if (tls_123f4)
         return 0;
-    if (opts->flags398 & 0x400)
+    if (Flags398(tls_850) & 0x400)
         return 0;
-    if (opts->flags398 & 0x1000)
+    if (Flags398(tls_850) & 0x1000)
         return 0;
 
     int offset = 0x20;
@@ -176,8 +173,9 @@ int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, 
             if (IsBarrier(start))
                 break;
         Tuple *entry = Tuple::FindNext(func->body->entry->first, 0x17);
-        for (offset = 0x20; offset < (int)call->argumentBytes; offset += 8) {
-            int slot = offset / 8;
+        int size = 8;
+        for (offset = 0x20; offset < (int)call->argumentBytes; offset += size) {
+            int slot = offset / size;
             if (MscParamIsDead(call, slot + 1))
                 continue;
             for (Tuple *t = call; ; t = t->prev) {
@@ -207,7 +205,7 @@ int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, 
             return 0;
     Tuple *arguments = call->src;
     for (leaf = arguments; leaf; leaf = leaf->next)
-        if (leaf->kind == 0xb && TouchesStack(leaf))
+        if (KindOf(leaf) == 0xb && TouchesStack(leaf))
             return 0;
 
     int saves = 0;
@@ -227,8 +225,8 @@ int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, 
             return 0;
         tagSYM *reg = dst->reg;
         int number = reg->whole->number;
-        if (number == 0xc && t->opcode == 0x114 && t->src->kind == 5 && t->src->src && t->src->src->kind == 1
-                && t->src->src->reg->number == 5) {
+        if (number == 0xc && t->opcode == 0x114 && t->src->kind == 5 && SrcOf(t->src) && KindOf(SrcOf(t->src)) == 1
+                && SrcOf(t->src)->reg->number == 5) {
             if (restores)
                 return 0;
             restores++;
@@ -240,7 +238,9 @@ int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, 
             saves++;
             continue;
         }
-        if (!(RegAttrib[MscGetCorrespondingXMMRegister(reg, 0)->number] & 1) && number != 5)
+        if (RegAttrib[MscGetCorrespondingXMMRegister(reg, 0)->number] & 1)
+            continue;
+        if (number != 5)
             return 0;
     }
     if (saves != restores)
