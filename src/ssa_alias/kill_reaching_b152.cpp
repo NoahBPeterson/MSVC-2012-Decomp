@@ -209,7 +209,7 @@ static __forceinline Tuple *ValueLeaf(tagOPTRENAME *top)
     return leaf;
 }
 
-// @ 0x100dc910 open 91% regalloc: the instructions agree but for registers with frame align pad and counts entry=1000 fill L17=1/99 (96%); then left are: the original keeps dst in esi all through and has the thread block and top in memory, where ours keeps the block or top in esi and stores dst. Forcing dst first, spills of top and of the block, and 50 more register lines did not bring that; the last cmp al, 2 is cmp al, al here until the block order is right
+// @ 0x100dc910 open 91% regalloc: the instructions agree but for registers with frame align pad and counts entry=1000 fill L17=1/99 (95%); then left are: the original keeps dst in esi all through and has the thread block and top in memory, where ours keeps the block or top in esi and stores dst. Forcing dst first, spills of top and of the block, and 50 more register lines did not bring that; the last cmp al, 2 is cmp al, al here until the block order is right
 void SsaOptKillReaching(Tuple *t, tagBLOCK *block, SSACLASS cls)
 {
     if (KindOf(t) == 0xe) {

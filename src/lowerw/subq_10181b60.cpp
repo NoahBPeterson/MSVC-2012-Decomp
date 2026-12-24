@@ -313,12 +313,20 @@ static __forceinline Tuple *Strip(Tuple *list)
     return first;
 }
 
-static __forceinline void DropLast(Tuple *list)
+static __forceinline Tuple *Last(Tuple *list)
 {
-    while (list->next)
-        list = list->next;
-    Tuple::Unlink(list);
-    Tuple::Free(list);
+    for (;;) {
+        Tuple *next = list->next;
+        if (!next)
+            return list;
+        list = next;
+    }
+}
+
+static __forceinline void Drop(Tuple *t)
+{
+    Tuple::Unlink(t);
+    Tuple::Free(t);
 }
 
 // The tuple in front of a marker, after which its label goes. A label that is used gets an instruction after it.
@@ -341,24 +349,26 @@ static __forceinline int IsJump(unsigned opcode)
         return 0;
     if (opcode <= 0x5bb)
         return 1;
-    switch (opcode) {
-    case 0x627:
-    case 0x63f:
-    case 0x6ae:
-    case 0x6af:
+    if (opcode >= 0x71d)
         return 1;
-    }
-    return opcode >= 0x71d;
+    if (opcode == 0x627 || opcode == 0x63f || opcode == 0x6ae || opcode == 0x6af)
+        return 1;
+    return 0;
 }
 
 static __forceinline int IsPlainJump(Tuple *t)
 {
     return t->kind == KIND_BRANCH && !t->info && IsJump(t->opcode);
 }
+// The same, but the original tests these two opcodes first in the last loops.
+static __forceinline int IsJumpOn(Tuple *t)
+{
+    return t->kind == KIND_BRANCH && !t->info && (t->opcode == 0x6ae || t->opcode == 0x627 || IsJump(t->opcode));
+}
 
-// @ 0x10181b60 open 92% regalloc: every call of the original is here; what differs is what the profile decides: the order in
-// which the switches test their opcodes and their hot cases, the blocks moved away, and registers (more values stay on
-// the stack in the original). Forcing speed off with guessed counts did not give the original's switches
+// @ 0x10181b60 open 93% regalloc: the source looks right now (target is one variable for the whole function, as the slot
+// the original keeps it in shows). With speed off and some registers forced, what is left is which values stay on the
+// stack, a few swapped instructions and the block order
 void __fastcall WvmFinLowerExcept(tagFUNC *func)
 {
     if ((func->flags & 0xa00000) && !(State().module->flags & 4))
@@ -370,6 +380,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
     tagTUPLIST *returns = 0;            // the others
     Tuple *next;
     Tuple *end = func->graph->last->last;
+    Tuple *target = end;                // also a label, the end of a list, and the instruction a jump leads to
     for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
         next = t->next;
         SetLine(func, t);
@@ -392,27 +403,28 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
                 t = Tuple::MakeBranch(0x6ae, 0, exit->exitLabel, 0, 0, Tuple::InsertAfter, t);
                 t->field_44 = g_103fa134;
             }
-            Tuple *label = Tuple::FindOrMakeAnAdjacentLabel(t);
-            SetUsed(label);
+            target = Tuple::FindOrMakeAnAdjacentLabel(t);
+            SetUsed(target);
+            ExceptRecord *info = prev->info;
             switch (prev->opcode) {
             case 0x56e:
-                prev->seh->end = label;
+                ((tagSEHINFO *)info)->end = target;
                 break;
             case 0x570:
             case 0x572:
-                prev->seh->field_30 = label->symbol;
+                ((tagSEHINFO *)info)->field_30 = target->symbol;
                 break;
             case 0x57f:
-                prev->info->tryInfo->end = label;
+                info->tryInfo->end = target;
                 break;
             case 0x589:
-                prev->info->handler->end = label;
+                info->handler->end = target;
                 break;
             case 0x587:
-                prev->info->finallyInfo->end = label;
+                info->finallyInfo->end = target;
                 break;
             default:
-                prev->info->finallyInfo->end = label;
+                info->finallyInfo->end = target;
                 break;
             }
             break;
@@ -488,7 +500,8 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             tagEXCEPTINFO *info = t->info->handler;
             if (info->hasBody) {
                 Tuple *list = Strip(info->func->graph->first->first);
-                DropLast(list);
+                target = Last(list);
+            Drop(target);
                 Tuple::InsertListAfter(t->prev, list, 0);
             }
             tagSYMBOL *start = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindPrevLabelOrInstr(t))->symbol;
@@ -527,7 +540,8 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             }
             Tuple *list = Strip(copy);
             entry->handler = list;
-            DropLast(list);
+            target = Last(list);
+            Drop(target);
             Tuple::InsertListAfter(t, list, 0);
             SetUsed(entry->end);
             SetUsed(entry->handler);
@@ -627,7 +641,6 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             t->visited = 0;
 
     // Nothing after a jump, a return or the end of a filter is reached before the next label.
-    Tuple *target;
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
         Tuple *last;
         if (t->opcode == 0x621) {
@@ -651,7 +664,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
                     break;
                 label->visited = 1;
                 label->visitedAgain = 0;
-                if (!IsPlainJump(target))
+                if (!IsJumpOn(target))
                     break;
                 label = TargetOf(target);
             }
@@ -663,7 +676,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
                     break;
                 label->visitedAgain = 1;
                 label->visited = 0;
-                if (IsPlainJump(target))
+                if (IsJumpOn(target))
                     label = TargetOf(target);
             }
             last = t;

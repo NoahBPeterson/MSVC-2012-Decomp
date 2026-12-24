@@ -187,7 +187,7 @@ static __forceinline void RenameInstr(tagBLOCK *block, Tuple *t, SSACLASS cls)
     }
 }
 
-// @ 0x1005bf80 open 85% regalloc: whole body; with the aligned frame, the dead arguments of SsaGoptPageInPhis and SsaOptKillReaching, 5 cse and code motion sites off and 17 registers and priorities forced (cls first in ebx, block next in edi, the thread block last) 64 lines differ, most of them addresses and jumps; left are the registers where the new record is filled (leaf in ecx, hash in eax and below in ecx there; asking for these changes nothing) and the block order
+// @ 0x1005bf80 open 85% regalloc: whole body; with the aligned frame, the dead arguments of SsaGoptPageInPhis and SsaOptKillReaching, 4 cse, tail merge and code motion sites off and 20 register, spill and priority lines forced (cls first in ebx, block next in edi, the thread block last) 64 lines differ, 42 without registers; left are the registers where the new record is filled (leaf in ecx, hash in eax and below in ecx there; asking for these changes nothing) and the block order
 void SsaGoptOptimize(tagFUNC *func, int, SSACLASS cls)
 {
     // The arcs still to be followed, for each block on the way down to this one.
@@ -369,7 +369,7 @@ static __forceinline bool Dominates(tagOPTRENAME *ren, tagBLOCK *block)
     return TestBit(static_cast<FlowBlock *>(block)->dominators, static_cast<FlowBlock *>(ren->block)->number) != 0;
 }
 
-// @ 0x1005c900 open 87% schedule: whole body; the original's switch of the inlined SsaIgnoreSrcMd is expanded for a profile in which most opcodes are no case (`cmp 0x3e9`, `cmp 0x16d` first, then add/cmp/ja for 0x3e8 and 0x3e9), and c2force cannot give that: c2 drops a profile with values for this switch; with a guessed profile, the padding, 9 code motion sites off and 13 registers forced 82 lines differ; the kind mask is computed anew at each test there
+// @ 0x1005c900 open 87% schedule: whole body; the original's switch of the inlined SsaIgnoreSrcMd is expanded for a profile in which most opcodes are no case (`cmp 0x3e9`, `cmp 0x16d` first, then add/cmp/ja for 0x3e8 and 0x3e9), and c2force cannot give that: c2 drops a profile with values for this switch; with a guessed profile, the padding, 10 cse, code motion and tail merge sites off and 13 register lines forced 82 lines differ, 48 without registers; the kind mask is computed anew at each test there
 void SsaGoptRenameRvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
 {
     Tuple *leaf = t->src;

@@ -109,10 +109,19 @@ class Code:
                 sum(i.size for i in MD.disasm(bytes(raw), va)) == len(raw) - 1:
             raw = full[:len(raw) + 1]                # `eb cc` at the end: a jump back by 0x34, not padding
         b, rel = bytearray(raw), {}
+        insns = list(MD.disasm(bytes(raw), va))
+        # `movzx eax, byte [eax + table - 0x50d]; jmp [eax*4 + jumps]`, a switch whose lowest case is 0x50d: the byte table
+        # is the function's own, but the address lies in front of the function. Count it from the function's start.
+        biased = set()
+        for i, j in zip(insns, insns[1:]):
+            m = re.fullmatch(r"dword ptr \[\w+\*4 \+ (0x[0-9a-f]+)\]", j.op_str) if j.mnemonic == "jmp" else None
+            if m and va <= int(m.group(1), 16) < va + len(raw) and i.mnemonic == "movzx" and \
+                    re.search(r"byte ptr \[\w+ \+ 0x[0-9a-f]+\]$", i.op_str):
+                biased.add(i.address + i.size - 4 - va)
         for r in im.rel[bisect.bisect_left(im.rel, va):bisect.bisect_left(im.rel, va + len(raw))]:
             o = r - va
             t = struct.unpack_from("<I", raw, o)[0]
-            if va <= t < va + len(raw):
+            if va <= t < va + len(raw) or o in biased:
                 s, add = self.sym, t - va
             else:
                 s, add = im._symbol(t)
@@ -160,12 +169,15 @@ class Code:
         """(first, end) of this function's cold piece: code its jumps reach, or its scope table names, that starts no
         function of the map, read from there until no path goes on (a jump back, a ret, a call that does not return). (0, 0) without one."""
         im, va = self.obj, self.va
-        todo = []
+        todo, limits, last = [], {}, 0       # limits: the last `cmp reg, N` before the jump to a cold place
         for i in MD.disasm(raw, va):
+            if i.mnemonic == "cmp" and re.fullmatch(r"e\w\w, (0x[0-9a-f]+|\d+)", i.op_str):
+                last = int(i.op_str.split()[1], 0)
             if i.size >= 5 and (i.bytes[0] == 0xE9 or (i.bytes[0] == 0x0F and 0x80 <= i.bytes[1] <= 0x8F)):
                 t = int(i.op_str, 16)
                 if not va <= t < va + len(raw) and t not in im.names:
                     todo.append(t)
+                    limits[t] = last
         for r in im.rel[bisect.bisect_left(im.rel, va):bisect.bisect_left(im.rel, va + len(raw))]:
             table = struct.unpack_from("<I", raw, r - va)[0]
             if table not in im.names and not va <= table < va + len(raw) and im._where(table) and im._where(table)[0] == im._where(va)[0]:
@@ -184,6 +196,7 @@ class Code:
         limit, numbers = 0, []               # the last `cmp reg, N`; the tables of case numbers (N + 1 bytes)
         while todo:
             a = todo.pop()
+            limit = limits.get(a, limit)
             while a not in seen and im._where(a):
                 seen.add(a)
                 i = next(MD.disasm(im.mem[a - im.base:a - im.base + 16], a, 1), None)

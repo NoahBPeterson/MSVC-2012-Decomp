@@ -65,6 +65,7 @@ reader/operand_checks.cpp  ?RdrArgIsStringLiteral@@YIHPAVTuple@@I@Z  101a9ba0  0
 reader/rdrstrparam.cpp  ?RdrStrParam@@YIPAVTuple@@PAUtagFUNC@@PAV1@KPAUtagNODE@@@Z  101abf60  0,2,3/1; frame align pad
 reader/static_types.cpp  ?RdrRevArgs@@YIPAUtagTUPSTACK@@PAU1@@Z  101aca50  0,2,6,7,8,10,11,1,9/3,4,5
 reader/operand_checks.cpp  ?RdrIsVolatileAssignToken@@YIHPAVTuple@@@Z  101ad240  0,8,9/1,2,3,4,5,6,7; speed off; reg src ecx
+reader/binaryops.cpp  ?RdrBinaryOps@@YIXPAPAUtagTUPSTACK@@W4p1opcodes_e@@@Z  101b0f70  0,1,11/8,9,10,3,4,5,6,7,2; frame align pad
 reader/value.cpp  ?RdrArgStringLength@@YIIPAVTuple@@@Z  101e1d70  reg _c$1 eax
 reader/stack.cpp  ?RdrFreePostList@@YIXPAUtagTUPSTACK@@@Z  101e1f10  reg t148 eax
 reader/stack.cpp  ?RdrFreePreList@@YIXPAUtagTUPSTACK@@@Z  101e1f50  reg t148 eax

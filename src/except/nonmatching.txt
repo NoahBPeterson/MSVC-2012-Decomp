@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101a13a0  open  89% regalloc: with `frame align on` nearly all instructions are there; the original keeps the constants 1 and 8 in registers or on the stack, and tests for a user branch with two comparisons instead of one range
 101a1890  open  91% regalloc: with frame align on, _inFilter$1 edx, _tryDepth$1 ebx, _src$1 ecx, _base$1 ecx and t1559 eax forced, two things are left besides the block order: the original reloads inFilter at the end of the loop where ours does it before the jumps there, and it has mov ecx, eax for the second load of scopes in PopScope

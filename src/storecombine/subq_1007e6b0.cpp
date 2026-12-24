@@ -14,7 +14,7 @@ extern TupleType g_103e7370, g_103e736c, g_103e7368;
 int PpSsaIsIntConst(Tuple *, __int64 *);
 int PpSsaIsMemLeaf(Tuple *, long *);
 
-CHECKED_READ(kind)
+CHECKED_READ(number)
 CHECKED_READ(reg)
 
 static __forceinline unsigned short Size(const TupleType &type)
@@ -22,8 +22,10 @@ static __forceinline unsigned short Size(const TupleType &type)
     return type.bits & 0xfff;
 }
 
-static __forceinline bool IsVectorLeaf(const TupleType &type)
+// Takes the leaf, not its type: with a reference to the type c2 shares the offset 16 with the size limit 16.
+static __forceinline bool IsVectorLeaf(Tuple *t)
 {
+    const TupleType &type = t->type;
     return TupleType::EquivType(type, g_103e7370) ||
            TupleType::EquivType(type, g_103e736c) ||
            TupleType::EquivType(type, g_103e7368) ||
@@ -34,29 +36,36 @@ static __forceinline bool IsVectorLeaf(const TupleType &type)
 
 static __forceinline unsigned KindMask(unsigned kind, unsigned mask)
 {
-    unsigned bits = (1u << (kind & 31)) & mask;
+    unsigned bits = (1u << kind) & mask;
     if (!bits)
         return 0;
     return bits;
 }
 
-static __forceinline bool HasDefinition(Tuple *src)
+static __forceinline unsigned char KindOf(Tuple *t)
 {
-    unsigned kind = Read_kind(src);
-    if (!KindMask(kind, 6) && !KindMask(kind, 0x60))
-        return false;
-    if (kind == KIND_REG && Read_reg(src) && src->reg->kind == 1 &&
-        (RegAttrib[src->reg->number] & 4))
-        return false;
-    return src->ud_link != 0;
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind;
 }
 
-// @ 0x1007e6b0 open 83% layout: dispatch and uncommon vector type checks have different block placement
+static __forceinline bool IsXmm(Tuple *t)
+{
+    return (Read_number(Read_reg(t)) <= 0x7f && Read_number(Read_reg(t)) >= 0x70) ||
+           (Read_number(Read_reg(t)) >= 0x90 && Read_number(Read_reg(t)) <= 0x15f);
+}
+
+static __forceinline bool IsBasePtr(Tuple *t)
+{
+    return KindOf(t) == KIND_REG && Read_reg(t) && Read_reg(t)->kind == 1 && (RegAttrib[Read_reg(t)->number] & 4);
+}
+
+// @ 0x1007e6b0 forced 0,1,2,3,31,32,33,50,51,34,35,48,49,36,37,39,40,41,43,44,45,46,47~,12,13,14,15,17,19,20,21,22,23,24,26,28,29,30~,25,27/4,5,6,7,8,9,10,11,16,18,38~,42; reg _t$1 edi; reg _src$1 esi; reg _dst$1 ebx
 int PpSsaIsCandidateStore(Tuple *t)
 {
     switch ((unsigned)t->opcode) {
     case 0x151: case 0x33c:
-        if (!IsVectorLeaf(t->src->type) || !IsVectorLeaf(t->dst->type))
+        if (!IsVectorLeaf(t->src) || !IsVectorLeaf(t->dst))
             return 0;
         // fall through
     case 0x154: case 0x159: case 0x33e: case 0x342:
@@ -64,8 +73,10 @@ int PpSsaIsCandidateStore(Tuple *t)
             return 0;
         break;
     case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
-    case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
-    case 0x32b: case 0x344: case 0x345:
+    case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x344: case 0x345:
+    case 0x32b:
+        break;
+    case 0x32a:     // a group of its own: the original compares 0x32a and 0x32b one by one
         break;
     default:
         return 0;
@@ -77,13 +88,16 @@ int PpSsaIsCandidateStore(Tuple *t)
         if (!KindMask(t->type.BaseType(), 0x1e) || Size(t->type) >= 8 || !PpSsaIsIntConst(src, 0))
             return 0;
     } else {
-        if (Read_kind(src) != KIND_REG)
+        if (KindOf(src) != KIND_REG || !IsXmm(src))
             return 0;
-        unsigned reg = src->reg->number;
-        if (!((reg >= 0x70 && reg <= 0x7f) || (reg >= 0x90 && reg <= 0x15f)))
+        if (!KindMask(KindOf(src), 6) && !KindMask(KindOf(src), 0x60))
             return 0;
-        if (!HasDefinition(src))
+        if (IsBasePtr(src))
+            return 0;
+        if (!src->ud_link)
             return 0;
     }
-    return PpSsaIsMemLeaf(dst, 0) && !(dst->operandFlags & 0x100);
+    if (!PpSsaIsMemLeaf(dst, 0))
+        return 0;
+    return !(dst->operandFlags >> 8 & 1);
 }

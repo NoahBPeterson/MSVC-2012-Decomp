@@ -1,0 +1,9 @@
+# GoptConstantFoldCompareBlk (0x101119f0, src/globopt/constfoldcompare.cpp), for its marker's `lines`: the counts of the
+# helpers it has in line.  They come from the branch counts measured in the original (c2scope tools/c2count.py: 115,131
+# calls), times 1000 and adjusted so that they add up; a side that never ran but does not stand in the cold piece has a
+# small weight.
+counts ?FindLastInstrOrLabel@@YIXAAPAVTuple@@@Z entry=31366574 fill @3=2303 @4=115126394 @5=68558884 @6=77933457 @13=34824417 @14=33734467 @21=31366574 @22=3457843 @1=627 @2=31365947
+counts ?IsCondBranch@@YI_NPAVTuple@@@Z entry=47316780 fill @1=29692693 @2=17624087 @5=530258 @6=17093829 @9=17093829 @10=0
+counts ?SymRefMask@@YIHPAVTuple@@@Z entry=381932 fill @1=381924 @2=8
+counts ?ConstantMask@@YIHPAVTuple@@@Z entry=53 fill @1=27 @2=26
+counts ?IsPlainOpcode@@YIHK@Z entry=1 fill @1=0 @2=0 @5=0 @6=0 @9=0 @10=0 @13=0 @14=0 @17=0 @18=0

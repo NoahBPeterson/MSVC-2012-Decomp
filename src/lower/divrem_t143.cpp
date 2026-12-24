@@ -3,9 +3,11 @@
 // one.
 //
 // our_abs64 (matched in src/misc) and _FMcompare stand here too: the original relies on the registers they leave alone.
+// _FMrt_r4 and Tuple::MakeIntConst decide the /GS cookie of LoTurnFloatIntoInt: from the first body c2 sees that the
+// local it writes to is safe, so that the local keeps its place far from the cookie, and from the second that the
+// function has a by-value argument its callee never writes through, for which GSOpt keeps the cookie all the same.
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-#pragma strict_gs_check(on)
 #include "real_constant.h"
 
 enum TyBaseType { TyInt = 1, TyUnsigned = 2, TyFloat = 5 };
@@ -71,6 +73,16 @@ public:
     static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
 };
 
+// Twenty bytes in the original's frame; what else it holds is not known.
+#pragma pack(push, 4)
+union RealBits {
+    double real;
+    float single;
+    __int64 bits;
+    char whole[20];
+};
+#pragma pack(pop)
+
 struct tagBLOCK { char field_0[0x1c]; Tuple *firstTuple; };
 struct tagFLOWGRAPH { tagBLOCK *first; };
 struct tagFUNC { char field_0[8]; tagFLOWGRAPH *graph; };
@@ -98,13 +110,27 @@ extern "C" __declspec(noinline) int __cdecl _FMcompare(unsigned short mask, cons
         return 1;
     return 0;
 }
-extern "C" int __fastcall _FMrt_r4(const s_realt *, float *);
+extern "C" __declspec(noinline) int __cdecl _FMrt_r4(const s_realt *from, float *to)
+{
+    *to = (float)from->value;
+    return 0;
+}
 
 __declspec(noinline) __int64 our_abs64(__int64 value)
 {
     if (value >= 0)
         return value;
     return -value;
+}
+
+char *__fastcall getmem(unsigned pool, unsigned size);
+// Only what matters to its callers: the matched body is in src/tuple/makeintconst.cpp.
+__declspec(noinline) Tuple *Tuple::MakeIntConst(TupleType type, __int64 value)
+{
+    Tuple *t = (Tuple *)getmem(0, sizeof(Tuple));
+    t->type = type;
+    t->value = value;
+    return t;
 }
 
 static __forceinline Tuple *Read_src(Tuple *t) { __assume(t != 0); return t->src; }
@@ -160,7 +186,7 @@ static __forceinline bool HasSymbol(Tuple *t) { return ((1 << t->kind) & 6) != 0
 static __forceinline ThreadState *State() { ThreadState *state = &tls_block.state; __assume(state != 0); return state; }
 
 // A move of a real that only copies memory is done with integers of the same size.
-// @ 0x1014dfb0 open 89% frame: with `conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3` and `layout 0,1,2,10,25,26,11,12,13,18,20,21,22,3,4,5,8,9,6,7,14,15,17,19,16/23,24` only 10 bytes differ, all stack slots: the original orders its locals by use (t and dst next to the cookie, value last), as a function without a /GS buffer does, and still has the cookie; every array or aggregate tried in value moves either value or the types up to the cookie; slot lines are refused in a function with /GS buffers; a value with a pointer member (no buffer) and frame align pad give the original's frame but no cookie, and no array tried beside it brings the cookie back without taking a slot
+// @ 0x1014dfb0 forced 0,1,2,10,25,26,11,12,13,18,20,21,22,3,4,5,8,9,6,7,14,15,17,19,16/23,24; frame align pad; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
 void __fastcall LoTurnFloatIntoInt(tagFUNC *func)
 {
     for (Tuple *t = func->graph->first->firstTuple; t; t = t->next) {
@@ -179,7 +205,7 @@ void __fastcall LoTurnFloatIntoInt(tagFUNC *func)
             TypeWord type = MakeType(TyUnsigned, t->type.Size());
             t->type.bits = type.bits;
             dst->type.bits = type.bits;
-            union { double real; float single; __int64 bits; char whole[20]; } value;
+            RealBits value;
             if (type.Size() == 8)
                 value.real = *(double *)src->real;
             else
@@ -206,6 +232,8 @@ void __fastcall LoTurnFloatIntoInt(tagFUNC *func)
     }
 }
 
-// Not in the original: second callers, without which the link would inline our_abs64 and fix _FMcompare's arguments.
+// Not in the original: second callers, without which the link would inline our_abs64 and MakeIntConst and fix
+// _FMcompare's arguments.
+Tuple *MakeUnsignedConst(TupleType type, unsigned value) { return Tuple::MakeIntConst(type, value); }
 __int64 AbsoluteOf(Tuple *t) { return our_abs64(t->value); }
 int IsBelow(unsigned short mask, Tuple *a, Tuple *b) { return _FMcompare(mask, (const s_realt *)a->real, (const s_realt *)b->real); }
