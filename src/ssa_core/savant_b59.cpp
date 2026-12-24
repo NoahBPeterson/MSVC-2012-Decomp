@@ -1,6 +1,8 @@
 // SSA core peepholes and late size optimisations.
 // The tuple layout is read off 17.00.61030; it repeats what ssa.h has, plus the members these functions call.
 
+#include "accessors.h"
+
 struct tagSYM;
 struct tagBLOCK;
 struct tagFUNC;
@@ -9,7 +11,9 @@ class TupleType {
 public:
     unsigned bits;                  // 0x10 of a Tuple: bits 12..16 are the base type
 
-    int BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}   // not trivial: the original copies the argument in place
+
+    __forceinline int BaseType() const { return (bits >> 12) & 0x1f; }
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
 };
 
@@ -29,12 +33,14 @@ public:
     unsigned short line;            // 0x20
     unsigned short field_22;        // 0x22
     union {
-        unsigned char field_24;     // 0x24  visited bit
+        struct {
+            unsigned char field_24;         // 0x24  visited bit
+            unsigned char secondary_opcode; // 0x25
+            unsigned char field_26;         // 0x26
+            unsigned char field_27;         // 0x27
+        };
         tagSYM *sym;                // 0x24  the symbol of a leaf
     };
-    unsigned char secondary_opcode; // 0x25
-    unsigned char field_26;         // 0x26
-    unsigned char field_27;         // 0x27
     int field_28;                   // 0x28
     int field_2c;                   // 0x2c
     Tuple *src;                     // 0x30
@@ -46,6 +52,8 @@ public:
     static unsigned char __fastcall QuerySideEffectHelper(Tuple *t, unsigned char flag);
     static void __fastcall InsertBefore(Tuple *where, Tuple *t);
     static int __fastcall HasVolatile(Tuple *t);
+    static Tuple *__fastcall Volatilize(Tuple *t, int n);
+    static Tuple *__fastcall ReplaceSrcVolatile(Tuple *t, Tuple *oldSrc, int n, Tuple *newSrc, int extra);
     static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *newSrc);
     static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type,
                                          void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
@@ -129,179 +137,160 @@ int __fastcall SzoInstrHiSignExtensionOfLo16(Tuple *t);
 int __fastcall SzoInstrHiSignExtensionOfLo8(Tuple *t);
 int __fastcall SzoResizeCmp(Tuple *a, Tuple *b);
 int __fastcall SzoUnnecessaryConvert(Tuple *t);
-void __fastcall Volatilize(Tuple *t, int n);
-void __fastcall ReplaceSrcVolatile(Tuple *t, Tuple *src, int n, Tuple *extra);
-void __fastcall SzoRemoveOpImp(Tuple *t, int a, int b);
+int __fastcall SzoRemoveOpImp(Tuple *t, int a, TupleType *type);
 
-// The type mask tests the size optimiser repeats: a leaf of a tracked kind.
-static __forceinline int SzoTrackedKind(unsigned char kind)
+// Whether the kind is one of those in the mask. The mask is kept in a local: the original tests it with an `and`.
+static __forceinline int KindIn(unsigned char kind, int kinds)
 {
-    if (!((1u << kind) & 6)) {
-        if (!((1u << kind) & 0x60))
+    int mask = (1 << kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+CHECKED_READ(opcode)
+CHECKED_READ(kind)
+CHECKED_READ(sym)
+
+static __forceinline unsigned short SizeOf(Tuple *t)
+{
+    return (unsigned short)t->type.bits & 0xfff;
+}
+
+// A leaf whose symbol has parts of its own.
+static __forceinline int HasParts(Tuple *leaf)
+{
+    return KindIn(leaf->kind, 6) && leaf->sym->field_18;
+}
+
+// Whether the pass can look at the tuple's operands at all.
+static __forceinline int SzoIsCandidate(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    if (kind == 0xe) {
+        if (!t->dst)
+            return 0;
+    } else if (kind == 0xf || kind == 0xd) {
+        return 0;
+    } else if (kind > 0x11) {
+        if (kind <= 0x1b)
+            return 0;
+    } else if (kind == 0x11) {
+        if (t->flags & 8)
+            return 0;
+        return 1;
+    }
+    int base = t->type.BaseType();
+    if (base == 5 || base == 0xf)
+        return 0;
+    if (base == 0xc && SizeOf(t) <= 0x10)
+        return 0;
+    if (base == 0xd && SizeOf(t) <= 0x10)
+        return 0;
+    if (base == 0xe && SizeOf(t) <= 0x10)
+        return 0;
+    if (SizeOf(t) > 8)
+        return 0;
+    Tuple *src = t->src;
+    if (src) {
+        if (SizeOf(src) > 8)
+            return 0;
+        if ((src->type.bits & 0x1f000) == 0x5000)
             return 0;
     }
     return 1;
 }
 
-// @ 0x10143220 open 79% layout: the profiled original reorders the type and opcode tests and keeps 8, 0x10 and 0xfff
-// in stack slots or registers where this build uses immediates
+// Whether the tuple needs its source copied into a temporary first.
+static __forceinline int SzoNeedsCopy(Tuple *t)
+{
+    if (Read_opcode(t) == 0x510) {
+        Tuple *dst = t->dst;
+        if (KindIn(dst->kind, 6) &&
+            (*(volatile unsigned char *)&dst->sym->kind == 3 || *(volatile unsigned char *)&dst->sym->kind == 4 || *(volatile unsigned char *)&dst->sym->kind == 5 || *(volatile unsigned char *)&dst->sym->kind == 6)) {
+            if (!HasParts(dst) && KindIn(t->src->kind, 0x60) && SizeOf(t) < 8)
+                return 1;
+        }
+    }
+    if (Read_opcode(t) == 0x531 || Read_opcode(t) == 0x537) {
+        if (!HasParts(t->src) && HasParts(t->dst))
+            return 1;
+    }
+    return 0;
+}
+
+// @ 0x10143220 open 89% regalloc: the original keeps 0xfff in edi and next in ebx, spills the constants 8 and 0x10 as words, and folds `line` into one register; the rest is the block order
 int __fastcall SzoHiZero(tagBLOCK *block)
 {
     int changed = 0;
     Tuple *last = block->last;
-    for (Tuple *t = block->first->next; t != last; ) {
-        Tuple *next = t->next;
-        unsigned char kind = t->kind;
-        int tracked = 0;
-
-        if (kind == 0xe) {
-            tracked = t->dst != 0;
-        } else if (kind == 0xf || kind == 0xd) {
-            tracked = 0;
-        } else if (kind == 0x11) {
-            if (t->flags & 8) {
-                t = next;
-                continue;
-            }
-            tracked = 2;
-        } else if (kind > 0x11) {
-            tracked = kind <= 0x1b ? 0 : 1;
-        } else {
-            tracked = 1;
-        }
-
-        if (tracked == 1) {
-            int base = t->type.BaseType();
-            unsigned size = t->type.bits & 0xfff;
-            if (base == 5 || base == 0xf) {
-                t = next;
-                continue;
-            }
-            if ((base == 0xc || base == 0xd || base == 0xe) && size <= 0x10) {
-                t = next;
-                continue;
-            }
-            if (size > 8) {
-                t = next;
-                continue;
-            }
-            Tuple *operand = t->src;
-            if (operand) {
-                if ((operand->type.bits & 0xfff) > 8) {
-                    t = next;
-                    continue;
-                }
-                if ((operand->type.bits & 0x1f000) == 0x5000) {
-                    t = next;
-                    continue;
-                }
-            }
-        }
+    Tuple *next;
+    for (Tuple *t = block->first->next; t != last; t = next) {
+        next = t->next;
+        if (!SzoIsCandidate(t))
+            continue;
 
         // The line of the tuple, for the diagnostics that follow it.
         tls_dcbc = t->line;
-        if (t->line)
-            tls_dcb0 = t->line + tls_dccc->lineBase;
+        unsigned short line = t->line;
+        if (line)
+            tls_dcb0 = line + tls_dccc->lineBase;
 
-        kind = t->kind;
-        if (kind == 0x11) {
+        Tuple *compared = 0;
+        if (t->kind == 0x11) {
             if (t->field_3c == 0) {
                 unsigned op = t->opcode;
-                if (op != 0x54d && (op <= 0x5bb || op >= 0x71d || op == 0x627 || op == 0x63f ||
-                                   op == 0x6ae || op == 0x6af)) {
-                    t = next;
-                    continue;
+                if (op != 0x54d) {
+                    if (op <= 0x5bb)
+                        continue;
+                    if (op >= 0x71d)
+                        continue;
+                    if (op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af)
+                        continue;
                 }
             }
-            Tuple *src2 = t->src->next;
-            if (src2 && SzoResizeCmp(t, src2)) {
+            compared = t->src->next;
+        } else if (t->kind == 0x10) {
+            compared = t->src;
+        }
+        if (compared) {
+            if (SzoResizeCmp(t, compared))
                 changed = 1;
-                t = next;
-                continue;
-            }
-            t = next;
             continue;
         }
-        if (kind == 0x10) {
-            Tuple *operand = t->src;
-            if (operand) {
-                if (SzoResizeCmp(t, operand)) {
-                    changed = 1;
-                    t = next;
-                    continue;
-                }
-                t = next;
-                continue;
+
+        if (SzoNeedsCopy(t)) {
+            Tuple *tmp = Tuple::MakeTmpUnary(0x510, t->type, Tuple::InsertBefore, t);
+            if (Tuple::HasVolatile(t->src)) {
+                Tuple::Volatilize(tmp, 0);
+                Tuple::ReplaceSrcVolatile(t, t->src, 1, tmp->dst, 0);
+            } else {
+                Tuple::ReplaceSrc(t, t->src, tmp->dst);
             }
-        } else {
-            int make = 0;
-            if (t->opcode == 0x510) {
-                Tuple *dst = t->dst;
-                if (SzoTrackedKind(dst->kind)) {
-                    tagSYM *sym = dst->sym;
-                    unsigned sk = sym->kind;
-                    if (sk == 3 || sk == 4 || sk == 5 || sk == 6) {
-                        if (!SzoTrackedKind(dst->kind) || sym->field_18 == 0) {
-                            if (SzoTrackedKind(t->src->kind) && (t->type.bits & 0xfff) < 8)
-                                make = 1;
-                        }
-                    }
-                }
-            } else if (t->opcode == 0x531 || t->opcode == 0x537) {
-                Tuple *operand = t->src;
-                if (SzoTrackedKind(operand->kind) && operand->sym->field_18) {
-                    make = 1;
-                } else {
-                    Tuple *dst = t->dst;
-                    if (SzoTrackedKind(dst->kind) && dst->sym->field_18)
-                        make = 1;
-                }
-            }
-            if (make) {
-                Tuple *tmp = Tuple::MakeTmpUnary(0x510, t->type, Tuple::InsertBefore, t);
-                if (Tuple::HasVolatile(t->src)) {
-                    Volatilize(tmp, 0);
-                    ReplaceSrcVolatile(t, t->src, 1, tmp->dst);
-                } else {
-                    Tuple::ReplaceSrc(t, t->src, tmp->dst);
-                }
-                t = next;
-                continue;
-            }
+            continue;
         }
 
         Tuple *dst = t->dst;
-        if (SzoTrackedKind(dst->kind) && dst->sym->field_18) {
+        if (HasParts(dst)) {
             int hi = SzoInstrHiZero(t);
-            for (tagSYM *p = dst->sym->field_c; p; p = p->field_10) {
-                int n = (t->dst->type.bits & 0xfff) - p->field_24;
-                if (p->field_28)
-                    continue;
-                if (n < 0)
-                    continue;
-                n <<= 3;
-                int v = hi - n;
-                if (v <= 0)
-                    v = 0;
-                p->field_38 = (unsigned char)v;
+            for (tagSYM *part = dst->sym->field_c; part; part = part->field_10) {
+                int above = SizeOf(t->dst) - part->field_24;
+                if (part->field_28 == 0 && above >= 0) {
+                    int left = hi - above * 8;
+                    part->field_38 = (unsigned char)(left > 0 ? left : 0);
+                }
             }
         }
-        if (SzoInstrHiSignExtensionOfLo32(t)) {
+        if (SzoInstrHiSignExtensionOfLo32(t))
             t->dst->sym->field_3a |= 4;
-        }
-        if (SzoInstrHiSignExtensionOfLo16(t)) {
+        if (SzoInstrHiSignExtensionOfLo16(t))
             t->dst->sym->field_3a |= 2;
-        }
-        if (SzoInstrHiSignExtensionOfLo8(t)) {
+        if (SzoInstrHiSignExtensionOfLo8(t))
             t->dst->sym->field_3a |= 1;
+        if (t->opcode == 0x514 && SzoUnnecessaryConvert(t)) {
+            SzoRemoveOpImp(t, 1, 0);
+            changed = 1;
         }
-        if (t->opcode == 0x514) {
-            if (SzoUnnecessaryConvert(t)) {
-                SzoRemoveOpImp(t, 1, 0);
-                changed = 1;
-            }
-        }
-        t = next;
     }
     return changed;
 }
@@ -334,137 +323,95 @@ void __fastcall PpSsaTupRemove(Tuple *t);
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 int __fastcall ItfInterferenceOffset(Tuple *a, Tuple *b, long *offset);
 
-// One leaf's type, when the size optimiser treats it as a simple one.
-static __forceinline int SsaSimpleType(TupleType type)
+// Whether a tuple's type may be stored late.
+static __forceinline int SsaTypeFits(TupleType &type)
 {
-    if (TupleType::EquivType(type, g_103e7370))
-        return 1;
-    if (TupleType::EquivType(type, g_103e736c))
-        return 1;
-    if (TupleType::EquivType(type, g_103e7368))
-        return 1;
-    return 0;
-}
-
-// A type that is simple, or a byte-sized one of the byte, word or dword base types.
-static __forceinline int SsaTypeFits(TupleType type, unsigned short typeMask)
-{
-    if (SsaSimpleType(type))
+    if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) || TupleType::EquivType(type, g_103e7368))
         return 1;
     int base = type.BaseType();
-    unsigned short size = type.bits & typeMask;
-    if (base == 0xc || base == 0xd || base == 0xe)
-        return size <= 0x10;
+    if (base == 0xc && ((unsigned short)type.bits & 0xfff) <= 0x10)
+        return 1;
+    if (base == 0xd && ((unsigned short)type.bits & 0xfff) <= 0x10)
+        return 1;
+    if (base == 0xe && ((unsigned short)type.bits & 0xfff) <= 0x10)
+        return 1;
     return 0;
 }
 
-// @ 0x1007cf10 open 78% layout: the profiled original moves the interference filter and the type tests into cold
-// blocks and spills the candidate list; the register roles differ throughout
+// Whether the tuple is a plain store of a register through a pointer.
+static __forceinline int IsRegisterStore(Tuple *t)
+{
+    switch (t->opcode) {
+    case 0x151: case 0x33c:
+        if (!SsaTypeFits(t->src->type) || !SsaTypeFits(t->dst->type))
+            return 0;
+        // fall through
+    case 0x154: case 0x159: case 0x33e: case 0x342:
+        if (SizeOf(t) >= 0x10)
+            return 0;
+        // fall through
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15e: case 0x15f:
+    case 0x326: case 0x327: case 0x32a: case 0x32b: case 0x344: case 0x345:
+        if (t->src->kind != 1)
+            return 0;
+        return (t->dst->kind == 6 || t->dst->kind == 2) && t->dst->kind == 6;
+    }
+    return 0;
+}
+
+// Whether the tuple ends the life of a candidate store: it touches the same memory, or stores over all of it.
+static __forceinline int EndsCandidate(Tuple *t, Tuple *cand)
+{
+    Tuple *def = cand->dst;
+    for (Tuple *src = t->src; src; src = src->next) {
+        if (src->kind == 6 || src->kind == 2 || src->kind == 0xb) {
+            if (ItfPartialInterf(src, def))
+                return 1;
+            long offset;
+            if (ItfInterferenceOffset(src, def, &offset))
+                cand->field_24 = 0;
+        }
+    }
+    if (PpSsaIsTrackedIndir(def)) {
+        for (Tuple *dst = t->dst; dst; dst = dst->next) {
+            if (dst->kind == 6 && PpSsaIndir1Covers2(dst, def)) {
+                PpSsaTupRemove(cand);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static __forceinline void Unlink(tagTUPLIST **link, tagTUPLIST *node)
+{
+    *link = node->next;
+    node->next = CTLS->freeList;
+    CTLS->freeList = node;
+}
+
+// @ 0x1007cf10 open 85% regalloc: the original keeps the mask 0xfff in a stack slot, the tuple in ebx through the loop and 0x10 pushed before the base type tests; the rest is the block order
 tagTUPLIST *__fastcall PpSsaStCollectCandidates(tagFUNC *func)
 {
     tagTUPLIST *list = 0;
-    tagBLOCK *block = *func->blocks;
-    if (!block)
-        return list;
-    const unsigned short typeMask = 0xfff;
-    do {
-        Tuple *stop = block->last;
+    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
         tagTUPLIST *before = list;
-        for (Tuple *t = block->first->next; t != stop; t = t->next) {
+        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (!(t->flags & 1))
                 continue;
-            if (list != before) {
-                // Look at the candidates added since the block started: interference can make them go.
-                tagTUPLIST **pp = &list;
-                while (*pp != before) {
-                    tagTUPLIST *node = *pp;
-                    Tuple *cand = node->tuple;
-                    Tuple *def = cand->dst;
-                    int drop = 0;
-                    for (Tuple *src = t->src; src && !drop; src = src->next) {
-                        unsigned char kind = src->kind;
-                        if (kind != 6 && kind != 2 && kind != 0xb)
-                            continue;
-                        if (ItfPartialInterf(src, def)) {
-                            drop = 1;
-                            break;
-                        }
-                        long offset;
-                        if (ItfInterferenceOffset(src, def, &offset))
-                            cand->field_24 = 0;
-                    }
-                    if (drop) {
-                        *pp = node->next;
-                        node->next = CTLS->freeList;
-                        CTLS->freeList = node;
-                        continue;
-                    }
-                    if (PpSsaIsTrackedIndir(def)) {
-                        for (Tuple *dst = t->dst; dst; dst = dst->next) {
-                            if (dst->kind != 6)
-                                continue;
-                            if (!PpSsaIndir1Covers2(dst, def))
-                                continue;
-                            PpSsaTupRemove(cand);
-                            *pp = node->next;
-                            node->next = CTLS->freeList;
-                            CTLS->freeList = node;
-                            break;
-                        }
-                    }
-                    pp = &node->next;
-                }
-            }
 
-            unsigned op = t->opcode;
-            int cls;              // 0: the dead-storeable test, 1: source/destination kinds, 2: type size, 3: type equivalence
-            if (op > 0x327) {
-                if (op == 0x32a || op == 0x32b)
-                    cls = 1;
-                else if (op == 0x33c)
-                    cls = 3;
-                else if (op == 0x33e || op == 0x342)
-                    cls = 2;
-                else if (op > 0x343 && op <= 0x345)
-                    cls = 1;
+            // Look at the candidates added since the block started: interference can make them go.
+            tagTUPLIST **link = &list;
+            while (*link != before) {
+                tagTUPLIST *node = *link;
+                if (EndsCandidate(t, node->tuple))
+                    Unlink(link, node);
                 else
-                    cls = 0;
-            } else if (op >= 0x326) {
-                cls = 1;
-            } else if (op - 0x13b <= 0x24) {
-                switch (op) {
-                case 0x13b: case 0x13c: case 0x13d:
-                case 0x142: case 0x143:
-                case 0x15e: case 0x15f:
-                    cls = 1;
-                    break;
-                case 0x151:
-                    cls = 3;
-                    break;
-                case 0x154: case 0x159:
-                    cls = 2;
-                    break;
-                default:
-                    cls = 0;
-                    break;
-                }
-            } else {
-                cls = 0;
+                    link = &node->next;
             }
 
-            int direct = 0;
-            if (cls == 1) {
-                direct = t->src->kind == 1 && t->dst->kind == 6;
-            } else if (cls == 2) {
-                direct = (t->type.bits & typeMask) < 0x10 && t->src->kind == 1 && t->dst->kind == 6;
-            } else if (cls == 3) {
-                direct = SsaTypeFits(t->src->type, typeMask) && SsaTypeFits(t->dst->type, typeMask) &&
-                         (t->type.bits & typeMask) < 0x10 && t->src->kind == 1 && t->dst->kind == 6;
-            }
-            if (!direct) {
-                if (!IsDeadStoreableOperation(t))
-                    continue;
-            }
+            if (!IsRegisterStore(t) && !IsDeadStoreableOperation(t))
+                continue;
 
             // t is a candidate: its dst must be a tracked indirect with no side effect worth keeping.
             Tuple *dst = t->dst;
@@ -476,42 +423,30 @@ tagTUPLIST *__fastcall PpSsaStCollectCandidates(tagFUNC *func)
             if (saved == 3)
                 continue;
             if (CTLS->field_11cc4 == 0) {
-                Tuple *s = dst->src;
-                if (s->kind == 1) {
-                    tagSYM *reg = (tagSYM *)s->field_28;
-                    if (reg && reg->kind == 1)
-                        continue;
-                }
+                Tuple *base = dst->src;
+                if (base->kind == 1 && base->field_28 && ((tagSYM *)base->field_28)->kind == 1)
+                    continue;
             }
-            tagTUPLIST *node;
-            if (CTLS->freeList) {
-                node = CTLS->freeList;
+            tagTUPLIST *node = CTLS->freeList;
+            if (node)
                 CTLS->freeList = node->next;
-            } else {
+            else
                 node = (tagTUPLIST *)getmem(8, 8);
-            }
             t->field_24 = 1;
             node->next = list;
             node->tuple = t;
             list = node;
         }
+
         // Drop the candidates this block marked as dead.
-        if (list != before) {
-            tagTUPLIST **pp = &list;
-            while (*pp != before) {
-                tagTUPLIST *node = *pp;
-                if (node->tuple->field_24 == 0) {
-                    *pp = node->next;
-                    node->next = CTLS->freeList;
-                    CTLS->freeList = node;
-                    continue;
-                }
-                pp = &node->next;
-            }
+        tagTUPLIST **link = &list;
+        while (*link != before) {
+            tagTUPLIST *node = *link;
+            if (node->tuple->field_24 == 0)
+                Unlink(link, node);
+            else
+                link = &node->next;
         }
-        block = block->next;
-    } while (block);
+    }
     return list;
 }
-
-
