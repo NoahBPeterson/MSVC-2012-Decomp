@@ -400,7 +400,7 @@ static __forceinline bool IsInfiniteLoop(Tuple *t)
     return false;
 }
 
-// @ 0x1004fff0 open 93% regalloc: the original keeps one more value on the stack and tests many of the flags in memory where ours has a zero in a register; block order not proven
+// @ 0x1004fff0 open 93% regalloc: the frame has the original's size now; with `reg t1964 esi; reg t1965 edi; reg _summary$1 eax` what is left besides the block order is a few zeros in a register where the original has an immediate (tests of the flags in memory, the four flags cleared together), two addresses made with lea instead of add, and three bools widened where the original does not
 void ItfFuncInterf2(tagFUNC *func)
 {
     int infinite = 0;
