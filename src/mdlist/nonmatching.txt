@@ -1,6 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10251a30  open  other: a 440-byte function with a jump table over operand kinds; the block layout and register allocation do not match
-10251bf0  open  88% schedule: the call of MdPrintOpcode is missing because its body in this file is still an empty stub, which the compiler drops
-10251e10  open  other: a 530-byte opcode switch with many cases; the branch tree and register allocation do not match
+10251a30  open  86% regalloc: the whole body; with speed off and the loop kept unrotated (counts entry=0 bi@17.0=0:0:0 fill) what differs is register allocation: the original keeps the constant's two halves in ebx and edi and reloads t and the thread block after, this build keeps the low half in memory
 10252030  open  80% regalloc: TLS base, displacement and register type checks differ
-10252810  open  other: a 777-byte function with a large opcode switch and several printing paths; the branch tree and register allocation do not match

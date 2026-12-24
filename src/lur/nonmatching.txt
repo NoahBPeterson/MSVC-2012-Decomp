@@ -22,7 +22,7 @@
 1008a0f0  open  layout: the profiled build moves all but the TLS guard into a cold piece, keeps the worklist in a fixed 16-entry frame array and rotates several loops; this compiler lays the body out inline, so the block placement and the register assignment of the hot/cold paths cannot be reproduced without the profile
 1008a140  open  84% layout: both fallback opcode chains are cold in the original and the operand cursor takes a different spill slot
 1008a3a0  open  94% regalloc: profiled build keeps t in esi and value in edi and moves the NoCodeGenPass kind checks to a cold area; the plain build swaps esi/edi, inlines those checks and keeps a zero register
-1008a5e0  open  layout: the build shares the two LurProcessIndirInterf calls and the prologue registers differ
+1008a5e0  open  88% regalloc: after block placement and the unused first interference argument, the first TLS lookup keeps edx live instead of reloading it
 1008ac50  open  88% regalloc: the destination, result type and constant conversions are scheduled differently
 100c0780  open  71%
 100cd530  open  73% other: ported from the 2005 algorithm; the inlined simple-variable leaf test and the four EquivType type checks differ from the original's branch order and details

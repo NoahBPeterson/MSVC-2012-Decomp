@@ -1,4 +1,4 @@
-// @ 0x10229270 open 90% inline: the 3-arg _Copy_backward forwarder is inlined here, so our call carries the dead _Nonscalar tag (7 pushes, original 6); the result copy is also ordered differently
+// @ 0x10229270 forced inline ??$_Copy_backward@V?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@std@@V12@@std@@YI?AV?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@0@V10@00@Z#1 no
 // Library algorithm from p2dpc.obj: std::copy_backward on vector<bool> iterators.
 // build: ltcg
 #include <vector>
