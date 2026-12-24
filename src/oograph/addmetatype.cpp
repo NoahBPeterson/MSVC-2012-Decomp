@@ -71,38 +71,40 @@ int IMetaTypeHasCCTor(tagCILMETASCOPE *scope, int index, unsigned token);
 
 #define OOGRAPH_FILE L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\oograph.cpp"
 
-tagCILMETASCOPE *FindScope(tagCILMETASCOPE *scope, unsigned token);
-unsigned short *FindName(tagCILMETASCOPE *scope, unsigned token);
-int FindIndex(tagCILMETASCOPE *scope, const unsigned short *name);
-unsigned FindDefinition(tagCILMETASCOPE *scope, const unsigned short *name);
+unsigned short *IMetaGetStrongAssemblyName(tagCILMETASCOPE *scope, unsigned token, int);
+tagCILMETASCOPE *IMetaFindAssemblyByName(const unsigned short *name, unsigned token);
+unsigned IMetaFindTypeDefByName(tagCILMETASCOPE *scope, const unsigned short *name, unsigned token, int *index);
 
-// Stands in for the function of imeta.obj: it stores through the addresses it is given and keeps none of
-// them, which the whole-program link knows, so the caller can hold the results in registers.
+// Stands in for the function of imeta.obj (src/imeta/subq_1013d1c0.cpp), shortened: it stores through the
+// addresses it is given and keeps none of them. The whole-program link sees that, so the caller holds the
+// results in registers after the call.
 __declspec(noinline) int IMetaResolveTypeRefImport(tagCILMETASCOPE *scope, unsigned token, unsigned short **name,
                                                    tagCILMETASCOPE **definingScope, unsigned short **assembly,
                                                    int *index, unsigned *definition)
 {
-    unsigned short *text = FindName(scope, token);
+    unsigned short *text = (unsigned short *)getmem(4, 0x100);
     *name = text;
-    *assembly = FindName(scope, 0);
-    tagCILMETASCOPE *found = FindScope(scope, token);
+    unsigned short *owner = IMetaGetStrongAssemblyName(scope, token, 0);
+    *assembly = owner;
+    tagCILMETASCOPE *found = IMetaFindAssemblyByName(owner, token);
+    *definingScope = found;
     if (!found)
         return 0;
-    *definingScope = found;
-    *index = FindIndex(found, text);
-    *definition = FindDefinition(found, text);
+    int position;
+    *definition = IMetaFindTypeDefByName(found, text, token, &position);
+    *index = position;
     return 1;
 }
 
 // The node of a type, made together with the nodes of its bases when it is not in the graph yet.
 // 0 for a type specification that has no usable parent.
-// @ 0x1013c750 open
+// @ 0x1013c750 forced 0,1,6,14,15,18,33,35,36,37,38,39,40,42,43,45,47,48,50,51,49,7,8,9,13,34,12,41,19,21,22,2,4,5,44,3,20,46/23,24,25,26,27,28,29,30,31,32,16,17,10,11; frame align pad; csplit _assembly$4549; corder _length$4550 < _name$4547
 tagOONODE *sub_1013c750(tagOOHASH *hash, tagCILMETASCOPE *scope, unsigned token)
 {
     unsigned parent = 0;
-    unsigned long flags = 0;
     int index = -1;
     unsigned definition = 0;
+    unsigned long flags = 0;
     IMetaDataImport2 *import = scope->import;
     tagGRAPH *graph = hash->graph;
     unsigned short *name;
@@ -187,8 +189,12 @@ tagOONODE *sub_1013c750(tagOOHASH *hash, tagCILMETASCOPE *scope, unsigned token)
         node->hasCctor = 1;
     if (!wcsncmp(name, L"System.MarshalByRefObject", 0x1a))
         node->isMarshalByRef = 1;
-    GrAddEdge(graph, (tagGRAPHNODE *)((parent & 0xffffff) ? sub_1013c750(hash, scope, parent) : graph->root),
-              (tagGRAPHNODE *)node);
+    if (parent & 0xffffff) {
+        tagOONODE *base = sub_1013c750(hash, scope, parent);
+        GrAddEdge(graph, (tagGRAPHNODE *)base, (tagGRAPHNODE *)node);
+    } else {
+        GrAddEdge(graph, (tagGRAPHNODE *)graph->root, (tagGRAPHNODE *)node);
+    }
     return node;
 }
 
