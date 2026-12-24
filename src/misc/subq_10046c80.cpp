@@ -68,32 +68,36 @@ static __forceinline tagBLOCK *MakeAirlock(tagFUNC *f, tagBLOCK *target, tagSHRI
                                            unsigned *order, int i)
 {
     if (target->next->number == -1) {
-        tagSHRINKLOC *save = saves[order[i]];
-        for (int j = i - 1; j >= 0; j--) {
-            unsigned other = order[j];
-            if (Dominates(saves[other], save)) {
-                tagBLOCK *airlock = MscCreateAirlock(f, restores[other]->block);
-                if (airlock)
-                    return airlock;
-                break;
+        int j = i - 1;
+        if (j >= 0) {
+            tagSHRINKLOC *save = saves[order[i]];
+            for (; j >= 0; j--) {
+                unsigned other = order[j];
+                if (Dominates(saves[other], save)) {
+                    tagBLOCK *airlock = MscCreateAirlock(f, restores[other]->block);
+                    if (airlock)
+                        return airlock;
+                    break;
+                }
             }
         }
     } else {
         Tuple *last = target->next->last->prev;
-        if (!(last->flags & TUPLE_IS_INSTR) || Tuple::HasFallThrough(last))
-            FgMakeGoto(target->first->next, last->next);
+        if ((last->flags & TUPLE_IS_INSTR) && !Tuple::HasFallThrough(last))
+            return MscCreateAirlock(f, target);
+        FgMakeGoto(target->first->next, last->next);
     }
     return MscCreateAirlock(f, target);
 }
 
 // Give each restore-edge group its own airlock block, ordered by dominance.
-// @ 0x10046c80 open 92% regalloc: with `frame align pad`, `speed off` and a guessed profile (`counts entry=1000 fill ...`) about 12 instructions differ. The stack arrays then stand where the original has them. The original computes the thread's block once before the loop that makes the airlocks and keeps it on the stack, ours computes it in the loop
+// @ 0x10046c80 forced 0,1,2,36,37,3,4,5,6,7,39,40,8,9,10,19,28,35,46,57,58,47,48,49,50,51,38,41,52,29,30,31,32,33,34,20,21,22,23,53,54,55,56,26,27,43,44,45,60,25,11,12,13,14,15,16,17,18,42,24/59; speed off; frame align pad; counts entry=1000000 fill; conv ?FgRedirectTransfer@@YIXPAUtagFUNC@@PAUtagARC@@PAUtagBLOCK@@@Z dead=0; reg t913 eax; swap 224; prio _target 50; reg _target$1#1 edi
 void __fastcall MscSWPrepRestoreAirlocks(tagFUNC *f, int *pinned, tagSHRINKLOC **saves,
                                         tagSHRINKLOC **restores)
 {
     int used[0xa1];
     unsigned order[0xa1];
-    int cnt = 0;
+    int cnt;
     int i, j;
 
     memset(used, 0, sizeof(used));
@@ -112,6 +116,7 @@ void __fastcall MscSWPrepRestoreAirlocks(tagFUNC *f, int *pinned, tagSHRINKLOC *
             }
         }
     }
+    cnt = 0;
     for (unsigned reg = 1; reg <= 0x9f; reg = NextReg(reg))
         if ((RegAttrib[reg] & 3) == 1 && used[reg])
             order[cnt++] = reg;

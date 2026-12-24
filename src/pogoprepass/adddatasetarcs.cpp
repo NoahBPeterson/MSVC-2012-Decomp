@@ -87,12 +87,24 @@ tagSYMBOL *PogoGetVCallSymbol(unsigned);
 void LayoutAddEdge(tagSYMBOL *from, tagSYMBOL *to, __int64 weight, int unused);
 void PogoLayoutAddArc(tagSYMBOL *from, tagSYMBOL *to, __int64 weight);
 
-// Does a function have a block i? Macros, as the original computes i again at each use.
-#define HAS_BLOCK(node, i) ((i) >= 0 && (unsigned)(i) < (unsigned)(node)->pogo->blockCount)
-// The callee of block i of a function, or null.
-#define BLOCK_CALLEE(node, i) (HAS_BLOCK(node, i) ? (node)->pogo->callees[i] : 0)
+static __forceinline tagPOGOFUNCDATA *PogoOf(tagCALLGRAPHNODE *node) { __assume(node != 0); return node->pogo; }
 
-// @ 0x10217710 open 81% regalloc: with the aligned frame and the unread argument forced, the original keeps the arc list in edx and the block number in ecx with a slot each, and saves the first block number minus 1 for the second sign test
+// Does a function have this block (numbered from 1)? The number minus 1 is computed again for the second test.
+static __forceinline bool HasBlock(tagCALLGRAPHNODE *node, int block)
+{
+    int i = block - 1;
+    __assume(i < 0x7fffffff);
+    return i >= 0 && (unsigned)(block - 1) < (unsigned)PogoOf(node)->blockCount;
+}
+// The same with the plain read.
+static __forceinline bool HasBlockPlain(tagCALLGRAPHNODE *node, int block)
+{
+    int i = block - 1;
+    __assume(i < 0x7fffffff);
+    return i >= 0 && (unsigned)(block - 1) < (unsigned)node->pogo->blockCount;
+}
+
+// @ 0x10217710 forced frame align on; conv ?LayoutAddEdge@@YIXPAUtagSYMBOL@@0_JH@Z dead=3; prio callee last
 void PogoPrepAddDataSetArcs(tagSYMBOL *sym, tagFLOWGRAPH *fg, tagPOGODATASET *ds)
 {
     tagCALLGRAPHNODE *node = sym->node;
@@ -123,9 +135,9 @@ void PogoPrepAddDataSetArcs(tagSYMBOL *sym, tagFLOWGRAPH *fg, tagPOGODATASET *ds
             if (arc->probe && values) {
                 PogoPrepMergeValueInfo(values, arc->probe);
             } else {
-                if (HAS_BLOCK(ds->node, block - 1))
+                if (HasBlockPlain(ds->node, block))
                     ds->blocks[block - 1] = count;
-                tagSYMBOL *callee = BLOCK_CALLEE(node, block - 1);
+                tagSYMBOL *callee = HasBlock(node, block) ? PogoOf(node)->callees[block - 1] : 0;
                 if (callee && count) {
                     if (PogoPagePacker.value == 1)
                         LayoutAddEdge(sym, callee, count, 0);

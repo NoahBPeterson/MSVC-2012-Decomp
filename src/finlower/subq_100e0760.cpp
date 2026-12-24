@@ -2,6 +2,7 @@
 // The final pass of lowering over the instructions of a function (finlower.obj): copies of a register to itself go,
 // and instructions get shorter forms of the same effect.
 #include <string.h>
+#include "accessors.h"
 #include <intrin.h>
 #pragma intrinsic(memset, _BitScanForward)
 
@@ -109,9 +110,13 @@ void TryRemoveArgumentAreaFromStackFrame(tagFUNC *);
 
 enum { KIND_REG = 1, KIND_MEMORY = 6, KIND_CONSTANT = 7, KIND_REGSET = 0x0a, KIND_LABEL = 0x1a };
 
+CHECKED_READ(kind)
+
 // The original keeps the pointer to the thread's state here, and reads the kinds below into a register.
 static __forceinline ThreadState *State() { ThreadState *state = &tls_8; __assume(state != 0); return state; }
 static __forceinline unsigned char KindOf(Tuple *leaf) { unsigned char kind = leaf->kind; __assume(leaf != 0); return kind; }
+// Read again at each use.
+static __forceinline Tuple *NextOf(Tuple *leaf) { __assume(leaf != 0); return leaf->next; }
 static __forceinline int IsRegOrTemporary(unsigned char kind)
 {
     int mask = 1 << kind & 6;
@@ -120,13 +125,22 @@ static __forceinline int IsRegOrTemporary(unsigned char kind)
     return mask;
 }
 
-static __forceinline bool CopyOperandType(const TupleType &type)
+// The size of a type, compared by value as a class: that keeps the compare 16 bits wide with the constant first.
+struct TypeSize {
+    unsigned short value;
+    TypeSize(unsigned short v) : value(v) {}
+    bool operator==(const TypeSize &other) const { return value == other.value; }
+};
+static __forceinline bool IsSize(TypeSize size, TypeSize want) { return want == size; }
+
+static __forceinline bool CopyOperandType(Tuple *leaf)
 {
-    if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
-            TupleType::EquivType(type, g_103e7368))
-        return true;
-    unsigned kind = type.BaseType();
-    return (kind == 12 || kind == 13 || kind == 14) && type.Size() <= 16;
+    const TupleType &type = leaf->type;
+    return TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
+            TupleType::EquivType(type, g_103e7368) ||
+            (type.BaseType() == 12 && type.Size() <= 16) ||
+            (type.BaseType() == 13 && type.Size() <= 16) ||
+            (type.BaseType() == 14 && type.Size() <= 16);
 }
 
 static __forceinline bool IsCopy(Tuple *t)
@@ -137,7 +151,7 @@ static __forceinline bool IsCopy(Tuple *t)
     case 0x32b: case 0x344: case 0x345:
         return true;
     case 0x151: case 0x33c:
-        if (!CopyOperandType(t->src->type) || !CopyOperandType(t->dst->type))
+        if (!CopyOperandType(t->src) || !CopyOperandType(t->dst))
             return false;
         // fall through
     case 0x154: case 0x159: case 0x33e: case 0x342:
@@ -195,7 +209,7 @@ static __forceinline void Narrow(Tuple *leaf, TupleType type)
     Tuple::ChangeLeafType(leaf, type);
 }
 
-// @ 0x100e0760 open 83% other: every arm, call and table of the original is there. Left: the profile tests 0x13b first and splits the main switch by hand-like compares; get_opcode and get_kind leave ecx alone and Remove takes no second argument (whole-program link); the current instruction lives in edi and the operand of the definition walk in ebx, both in the stack here
+// @ 0x100e0760 open 86% other: every arm, call and table of the original is there. Left: the profile tests 0x13b first and splits the main switch by hand-like compares; get_opcode and get_kind leave ecx alone and Remove takes no second argument (whole-program link); the current instruction lives in edi and the operand of the definition walk in ebx, both in the stack here; block order. The vector type test as three tests in a row, the checked reads and the sizes compared by value brought it from 83%
 void LoFinalRunAtEnd(tagFUNC *func)
 {
     bool changed = false;
@@ -218,7 +232,7 @@ void LoFinalRunAtEnd(tagFUNC *func)
                     if (number > 16)
                         continue;
                     if (number >= 1)
-                        zeroExtended[number - 1] = dst->type.Size() == 4 && IsRealInstruction(before);
+                        zeroExtended[number - 1] = IsSize(dst->type.Size(), 4) && IsRealInstruction(before);
                 } else if (dst->kind == KIND_REGSET) {
                     tagSBVNEXTPOS pos;
                     unsigned long bit = SbvNextEx(dst->registers, &pos);
@@ -262,7 +276,7 @@ void LoFinalRunAtEnd(tagFUNC *func)
             Tuple *src = t->src;
             if (KindOf(dst) != KIND_REG)
                 break;
-            if (src->kind == KIND_REG && dst->reg == src->reg && (opcode == 0x13b || t->type.Size() == 8)) {
+            if (Read_kind(src) == KIND_REG && dst->reg == src->reg && (opcode == 0x13b || IsSize(t->type.Size(), 8))) {
                 Tuple::Remove(t, 0);
                 break;
             }
@@ -287,7 +301,7 @@ void LoFinalRunAtEnd(tagFUNC *func)
                 }
                 break;
             }
-            if (kind == KIND_REG && t->type.Size() == 8 && zeroExtended[tls_113f4[src->reg->number].number - 1] &&
+            if (kind == KIND_REG && IsSize(t->type.Size(), 8) && zeroExtended[tls_113f4[src->reg->number].number - 1] &&
                     (opcode == 0x13b || zeroExtended[tls_113f4[dst->reg->number].number - 1])) {
                 TupleType type;
                 type.Init((TyBaseType)t->type.BaseType(), 4, ALIGN_0);
@@ -300,10 +314,11 @@ void LoFinalRunAtEnd(tagFUNC *func)
                 break;
             if (kind != KIND_MEMORY && !IsRegOrTemporary(kind))
                 break;
-            if (t->type.Size() == 2 || t->type.Size() == 1 && State()->extendBytes) {
+            unsigned short size = t->type.Size();
+            if (size == 2 || size == 1 && State()->extendBytes) {
                 if (kind == KIND_MEMORY && src->opcode == 0x504)
                     break;
-                t->opcode = MapOpcode(t->type.Size() == 1 ? 0x160 : 0x162);
+                t->opcode = MapOpcode(size == 1 ? 0x160 : 0x162);
                 MakeInt(t, dst);
             }
             break;
@@ -329,8 +344,8 @@ void LoFinalRunAtEnd(tagFUNC *func)
             if (t->opcode != 0x2b5)
                 break;
             Tuple *dst = t->dst;
-            if (dst->type.Size() == 8 && t->src->kind == KIND_REG && KindOf(t->src->next) == KIND_REG &&
-                    MdmRegsEqual(t->src->reg, t->src->next->reg)) {
+            if (dst->type.Size() == 8 && t->src->kind == KIND_REG && KindOf(NextOf(t->src)) == KIND_REG &&
+                    MdmRegsEqual(t->src->reg, NextOf(t->src)->reg)) {
                 MakeInt(t, dst);
                 SzoRetypeLeaf(t->src, g_103fa654, 0);
                 SzoRetypeLeaf(t->src->next, g_103fa654, 0);
