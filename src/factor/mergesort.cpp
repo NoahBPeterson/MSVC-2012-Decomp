@@ -98,7 +98,7 @@ __forceinline T *merge(T *left, T *right, int (*compare)(T *, T *), T **last)
 
 // A bottom-up merge sort of a linked list: runs of 1, 2, 4, ... elements merged in pairs until one run is left. Every
 // caller passes 0 for the last argument, which was to receive the list's tail: the original does not read it.
-// @ 0x1016ede0 open 85% regalloc: with frame align on, counts for the sort, merge and MakeIntConst (recycled tuples rare, a run of odd length rare), codemotion:L7#1=off (the loop head copied before the loop) and run->next read again in the loop, everything up to the first test is the original, and 0x2c of stack. Left: the two loops that find the end of a run, the walk to the tail and the outer loop are turned round (test at the end) in ours and not in the original, whatever the weights or the spelling; the second constant is in edx there, esi here
+// @ 0x1016ede0 open 85% regalloc: with frame align on, counts for the sort, merge and MakeIntConst (recycled tuples rare, a run of odd length rare) and codemotion:L7#1=off (the loop head copied before the loop), a _ReadWriteBarrier() after head->next = list gives the original up to the first test and 0x2c of stack; bi@5.0, bi@17.0, bi@29.0=0:0:0 and merge's bi@25.0=0:0:0 turn the four loops the original's way, and with its block order forced fit gets from 97 to 43 differing instructions. Left: k stays in memory in the original (cmp edx, [k]) and in esi in ours, next and right are two registers there (mov edx, esi) and one here, and right is a constant 0 after a run without partner (xor ecx, ecx); setting right = 0 there gives that but costs more elsewhere (55)
 template<class T>
 T *MscMergeSort(T *list, int (*compare)(T *, T *), T **)
 {
