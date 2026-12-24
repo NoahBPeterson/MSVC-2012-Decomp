@@ -12,7 +12,7 @@ protected:
     __forceinline Tuple(unsigned char k) { kind = k; }
 };
 
-// One class for each kind; `novtable` is not set, so each constructor stores the vftable of its class.
+// One class for each kind: each constructor stores the vftable of its class.
 class RegTuple : public Tuple { public: __forceinline RegTuple() : Tuple(0x1) {} virtual void unknown_0(); };
 class SymTuple : public Tuple { public: __forceinline SymTuple() : Tuple(0x2) {} virtual void unknown_0(); };
 class DataAddrTuple : public Tuple { public: __forceinline DataAddrTuple() : Tuple(0x3) {} virtual void unknown_0(); };
@@ -45,7 +45,7 @@ class CaseListTuple : public Tuple { public: __forceinline CaseListTuple() : Tup
 class CondSetterListTuple : public Tuple { public: __forceinline CondSetterListTuple() : Tuple(0x1e) {} virtual void unknown_0(); };
 class DoLoopTuple : public Tuple { public: __forceinline DoLoopTuple() : Tuple(0x1f) {} virtual void unknown_0(); };
 
-// @ 0x10148220 open 78% layout: whole body; with the cold piece 0x102bee65 (418 bytes) counted as its own the listing is a layout match, but data/functions.csv lists that piece as a function of its own, so the check sees 9 of the 31 cases
+// @ 0x10148220 open 78% layout: whole body, only the block order differs once 0x102bee65 (418 bytes) counts as its cold piece; data/functions.csv lists that piece as a function of its own, so the check compares 9 of the 31 cases
 void Tuple::SetKind(Tuple *t, unsigned char kind)
 {
     switch (kind) {

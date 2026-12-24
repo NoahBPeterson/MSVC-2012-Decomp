@@ -1,13 +1,12 @@
-// @ 0x10130110 open
+// @ 0x10130110 forced 0,1,2,4,5,6,7,8/9,3,10; counts entry=1000 bi@1.0=0:0:0 fill; speed off
+// build: ltcg
 // std::_Hash<std::_Umap_traits<unsigned int, std::pair<int, long>,
 //     std::_Uhash_compare<unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int> >,
 //     UTCPoolAllocator<36, std::pair<unsigned int, std::pair<int, long> > >, false> >::_Insert
 // from typeSysBuild.obj, the twin of subq_10134000.cpp with another value type. The std pieces are hand-declared: the
-// calls the original keeps stay declarations here.
+// calls the original keeps are declarations, or have a body here when what it leaves alone shows in this code.
 #include "pool.h"
 #include <utility>
-
-class Tuple;
 
 namespace std {
 
@@ -125,11 +124,12 @@ template <class _Mylist> struct pair<_List_iterator<_Mylist>, bool> {
     bool second;
 };
 
-template <class T, class A> class list {
+template <class T, class A> class list : public _List_val<_List_simple_types<T> > {
 public:
     typedef _List_val<_List_simple_types<T> > _Mylist;
     typedef _List_iterator<_Mylist> iterator;
-    __declspec(noinline) iterator erase(iterator);
+    typedef _List_const_iterator<_Mylist> const_iterator;
+    __declspec(noinline) iterator erase(const_iterator);
 };
 
 template <class T> class _Vector {
@@ -144,6 +144,12 @@ public:
     bool operator()(const _Key &, const _Key &) const;
 };
 
+template <class _Key, class _Hash, class _Keyeq>
+__declspec(noinline) bool _Uhash_compare<_Key, _Hash, _Keyeq>::operator()(const _Key &_Keyval1, const _Key &_Keyval2) const
+{   // kept a call, as in the original; never reads this
+    return (_Keyval1 != _Keyval2);
+}
+
 template <class _Kty, class _Ty, class _Traits, class _Alloc, bool _Maps> class _Umap_traits
     : public _Traits {
 public:
@@ -151,6 +157,7 @@ public:
     typedef _Ty mapped_type;
     typedef pair<const _Kty, _Ty> value_type;
     typedef unsigned size_type;
+    typedef _Alloc allocator_type;
 
     enum { _Multi = _Maps };
 
@@ -185,13 +192,7 @@ protected:
         { return (iterator(_Where._Mynode(), &_List)); }
 
     __forceinline void _Destroy_if_not_nil(_Unchecked_iterator _Pnode)
-        {   // the original keeps list<Tuple *>::erase as the folded name
-        list<Tuple *, UTCPoolAllocator<8, Tuple *> > &_Lst =
-            reinterpret_cast<list<Tuple *, UTCPoolAllocator<8, Tuple *> > &>(*this);
-        _Lst.erase(list<Tuple *, UTCPoolAllocator<8, Tuple *> >::iterator(
-            reinterpret_cast<list<Tuple *, UTCPoolAllocator<8, Tuple *> >::_Mylist::_Nodeptr>(
-                _Pnode._Mynode()), (const list<Tuple *, UTCPoolAllocator<8, Tuple *> >::_Mylist *)&_Lst));
-        }
+        { _List.erase(_Make_iter(_Pnode)); }
 
     template <class _Valty>
     __forceinline _Unchecked_iterator _Buynode_if_nil(_Valty &&, _Unchecked_iterator _Plist)
@@ -210,7 +211,7 @@ public:
 
 protected:
 
-    _Mylist _List;
+    list<value_type, typename _Traits::allocator_type> _List;
     _Vector<_Unchecked_iterator> _Vec;
     unsigned _Mask;
     unsigned _Maxidx;
