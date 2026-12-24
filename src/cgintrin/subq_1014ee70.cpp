@@ -60,7 +60,7 @@ static __forceinline int NamesSymbol(Tuple *t)
 }
 
 // Picks the cheapest expansion of an intrinsic memcmp: 0 none, 1 for no bytes, 2 to 4 by the number of compares.
-// @ 0x1014ee70 open 44%
+// @ 0x1014ee70 forced 0,1,2,3,4,5,7,8,9,10,11,18,19,21,22,24,25,26,27,28,31,32,33,34,30,42,35,36,41,29,20,12,16,17,23,13,14,15,6,37/38,39,40; conv ?CgiEstimateUnrolledCount@@YI_K_K0@Z dead=1; reg t277#1 ecx; order 0 8 < 5; order 0 3 < 12 < 11 < 7 < 13
 int CgiBestMemcmpExpansionMethod(Tuple *instr, Tuple **args, int width, int unaligned, int *inlined, int *use,
                                  Tuple **compare, Tuple **consumer)
 {
