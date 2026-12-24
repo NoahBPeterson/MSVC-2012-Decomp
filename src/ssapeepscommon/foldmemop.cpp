@@ -114,11 +114,12 @@ static __forceinline Tuple *Next(Tuple *t) { __assume(t != 0); return t->next; }
 
 namespace PpSsaFoldMemOpEqNS {
 
-bool MatchPattern1(Tuple *op, Tuple *store, Tuple *&load);
-bool MatchPattern2(Tuple *op, Tuple *store, Tuple *&load);
+// noalias is a guess at what the whole-program link knows of them; without it the frame has a slot too many.
+__declspec(noalias) bool MatchPattern1(Tuple *op, Tuple *store, Tuple *&load);
+__declspec(noalias) bool MatchPattern2(Tuple *op, Tuple *store, Tuple *&load);
 bool MatchPattern3(Tuple *op, Tuple *store);
 
-// @ 0x10185610 open 92% layout: with a guessed profile the instructions agree; block order and a few registers are left
+// @ 0x10185610 open 93% regalloc: with a guessed profile, the block order, three registers and one schedule region forced, one difference is left: the first SSA test copies the kind (mov al, cl) before comparing it with 1, which no spelling of the helpers and no reg, prio, spill or copyprop line gave
 bool PpSsaFoldMemOpEq(Tuple *store, Tuple **out)
 {
     if (!SsaDef(store->src))
@@ -137,11 +138,14 @@ bool PpSsaFoldMemOpEq(Tuple *store, Tuple **out)
         return false;
     if (UseCount(def) != 1)
         return false;
-    switch (opcode) {
-    case 3: case 0xa: case 0x75: case 0xf7: case 0x16c: case 0x16d: case 0x29e: case 0x2b5:
-        break;
-    default:
-        return false;
+    if (opcode <= 0xf7) {
+        if (opcode != 0xf7 && opcode != 3 && opcode != 0x75 && opcode != 0xa)
+            return false;
+    } else {
+        if (opcode < 0x16c)
+            return false;
+        if (opcode != 0x29e && opcode != 0x2b5 && opcode > 0x16d)
+            return false;
     }
 
     Tuple *load = 0;
@@ -180,7 +184,7 @@ bool PpSsaFoldMemOpEq(Tuple *store, Tuple **out)
             return false;
     }
 
-    load = source ? source->src : 0;   // from here on the memory operand itself
+    Tuple *mem = source ? source->src : 0;
     SsaRemoveAllUses(op);
     SsaRemoveAllUses(store);
     if (source)
@@ -188,8 +192,8 @@ bool PpSsaFoldMemOpEq(Tuple *store, Tuple **out)
     if (swap)
         Tuple::SwapSrcs(op);
     if (source) {
-        Tuple::UnlinkSrc(source, load);
-        Tuple::ReplaceSrc(op, op->src, load);
+        Tuple::UnlinkSrc(source, mem);
+        Tuple::ReplaceSrc(op, op->src, mem);
         Tuple::Remove(source, 0);
     }
     if (SsaDef(store->dst))
