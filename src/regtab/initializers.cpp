@@ -1,53 +1,85 @@
 // One-word global initialisers from regtab.obj. Neither the functions nor
-// their globals have public names, so both carry their addresses. g_103ea52c is
-// compared with symbol types (required_subreg.cpp); the others look alike.
-extern unsigned g_103ea50c, g_103ea504, g_103ea510, g_103ea508;
-extern unsigned g_103ea51c, g_103ea514, g_103ea4fc, g_103ea52c;
+// their globals have public names, so both carry their addresses.
+class ValidateNoWorkerWrite {};
 
-// @ 0x10294c70 exact
-void sub_10294c70()
+// volatile: the original clears its word with a mov, where /O1 clears a plain field with an and.
+template <class T, class V> class AccessControlled {
+public:
+    volatile T value;
+};
+
+extern int g_103ea528, g_103ea524, g_103ea520, g_103ea4f4, g_103ea4ec, g_103ea4e8,
+    g_103ea4e4, g_103ea4f0, g_103ea4f8, g_103ea500, g_103ea518;
+extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea4e0;
+
+// @ 0x10294bb0 exact
+void sub_10294bb0()
 {
-    g_103ea50c = 0xc008;
+    g_103ea528 = 0x9000;
 }
 
-// @ 0x10294c80 exact
-void sub_10294c80()
+// @ 0x10294bc0 exact
+void sub_10294bc0()
 {
-    g_103ea504 = 0xd010;
+    g_103ea524 = 0x5004;
 }
 
-// @ 0x10294c90 exact
-void sub_10294c90()
+// @ 0x10294bd0 exact
+void sub_10294bd0()
 {
-    g_103ea510 = 0xd008;
+    g_103ea520 = 0x5008;
 }
 
-// @ 0x10294ca0 exact
-void sub_10294ca0()
+// @ 0x10294be0 exact
+void sub_10294be0()
 {
-    g_103ea508 = 0xe010;
+    g_103ea4f4 = 0x500a;
 }
 
-// @ 0x10294cb0 exact
-void sub_10294cb0()
+// @ 0x10294bf0 exact
+void sub_10294bf0()
 {
-    g_103ea51c = 0xe004;
+    g_103ea4e0.value = 0;
 }
 
-// @ 0x10294cc0 exact
-void sub_10294cc0()
+// @ 0x10294c00 exact
+void sub_10294c00()
 {
-    g_103ea514 = 0xe008;
+    g_103ea4ec = 0x1002;
 }
 
-// @ 0x10294cd0 exact
-void sub_10294cd0()
+// @ 0x10294c10 exact
+void sub_10294c10()
 {
-    g_103ea4fc = 0xc020;
+    g_103ea4e8 = 0x1004;
 }
 
-// @ 0x10294ce0 exact
-void sub_10294ce0()
+// @ 0x10294c20 exact
+void sub_10294c20()
 {
-    g_103ea52c = 0xd020;
+    g_103ea4e4 = 0x1008;
+}
+
+// @ 0x10294c30 exact
+void sub_10294c30()
+{
+    g_103ea4f0 = 0x1001;
+}
+
+// @ 0x10294c40 exact
+void sub_10294c40()
+{
+    g_103ea4f8 = 0xf008;
+}
+
+// @ 0x10294c50 exact
+void sub_10294c50()
+{
+    g_103ea500 = 0xc010;
+}
+
+// @ 0x10294c60 exact
+void sub_10294c60()
+{
+    g_103ea518 = 0xc004;
 }

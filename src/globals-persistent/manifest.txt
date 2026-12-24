@@ -1,3 +1,10 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 globals-persistent/library_error_category.cpp  ?default_error_condition@_System_error_category@std@@UBE?AVerror_condition@2@H@Z  10223360  ltcg
 globals-persistent/library_error_category.cpp  ?name@_System_error_category@std@@UBEPBDXZ  102233c0  ltcg
+globals-persistent/initializers.cpp  sub_102964c0  102964c0  /Zc:wchar_t- /O2
+globals-persistent/initializers.cpp  sub_102964d0  102964d0  /Zc:wchar_t- /O2
+globals-persistent/initializers.cpp  sub_102964e0  102964e0  /Zc:wchar_t- /O2
+globals-persistent/initializers.cpp  sub_102964f0  102964f0  /Zc:wchar_t- /O2
+globals-persistent/initializers.cpp  sub_10296500  10296500  /Zc:wchar_t- /O2
+globals-persistent/initializers.cpp  sub_10297860  10297860  /Zc:wchar_t- /O2
+globals-persistent/initializers.cpp  sub_10297870  10297870  /Zc:wchar_t- /O2

@@ -9,3 +9,8 @@ globregs/lists.cpp  ?AddSymToList@@YIPAUtagSYM@@PAU1@0@Z  101ad3c0
 globregs/opeq.cpp  ?GrgGetOpeqSrc@@YIPAVTuple@@PAV1@E@Z  101c3a00
 globregs/loops_t067.cpp  ?GrgUpdateLoopRefs@@YIXPAUtagLOOP@@PAUtagSYM@@@Z  101c3a20
 globregs/liveness.cpp  ?ShouldExtendLiveness@@YIHPAUtagBLOCK@@0@Z  101c3a60
+globregs/initializers.cpp  sub_10256e90  10256e90
+globregs/initializers.cpp  sub_10256ea0  10256ea0
+globregs/initializers.cpp  sub_10256eb0  10256eb0
+globregs/initializers.cpp  sub_10256ec0  10256ec0
+globregs/initializers.cpp  sub_10256ed0  10256ed0

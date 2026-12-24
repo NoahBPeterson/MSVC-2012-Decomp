@@ -22,11 +22,11 @@ struct VectorPools {
     tagBV *vectors[47];
 };
 
-struct RegisterState {
-    char pad_8[0x450 - 8];
+struct ThreadState {
+    char pad_0[0x450];
     VectorPools pools;
 };
-extern __declspec(thread) RegisterState tls_8;
+__declspec(thread) ThreadState tls_0;                // the thread's block
 
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -56,13 +56,13 @@ static __forceinline void releaseNodes(tagBV *bv)
 {
     if (bv->head) {
         int pool = bv->pool;
-        if (tls_8.pools.first[pool])
-            tls_8.pools.last[pool]->next = bv->head;
+        if (tls_0.pools.first[pool])
+            tls_0.pools.last[pool]->next = bv->head;
         else
-            tls_8.pools.first[pool] = bv->head;
+            tls_0.pools.first[pool] = bv->head;
         for (tagSBV *p = bv->head; p; p = p->next) {
             if (!p->next) {
-                tls_8.pools.last[pool] = p;
+                tls_0.pools.last[pool] = p;
                 break;
             }
         }
@@ -110,19 +110,19 @@ struct tagFUNC {
 static __forceinline tagSBV *newNode(tagBV *bv)
 {
     int pool = bv->pool;
-    tagSBV *node = tls_8.pools.first[pool];
+    tagSBV *node = tls_0.pools.first[pool];
     if (node) {
-        tls_8.pools.first[pool] = node->next;
+        tls_0.pools.first[pool] = node->next;
     } else {
         node = (tagSBV *)getmem(pool, 10 * sizeof(tagSBV));
         tagSBV *item = node + 1;
         tagSBV *end = node + 9;
-        tls_8.pools.first[pool] = item;
+        tls_0.pools.first[pool] = item;
         while (item < end) {
             item->next = item + 1;
             ++item;
         }
-        tls_8.pools.last[pool] = end;
+        tls_0.pools.last[pool] = end;
         end->next = 0;
     }
     node->firstBit = 0;
@@ -133,9 +133,9 @@ static __forceinline tagSBV *newNode(tagBV *bv)
 
 static __forceinline tagBV *pooledSet(int pool)
 {
-    tagBV *bv = tls_8.pools.vectors[pool];
+    tagBV *bv = tls_0.pools.vectors[pool];
     if (bv) {
-        tls_8.pools.vectors[pool] = bv->nextFree;
+        tls_0.pools.vectors[pool] = bv->nextFree;
         bv->head = 0;
     } else {
         bv = (tagBV *)getmem(pool, sizeof(tagBV));
@@ -144,27 +144,30 @@ static __forceinline tagBV *pooledSet(int pool)
     return bv;
 }
 
-// The initial copy in the backward pass calls SbvAlloc. The copy in the
-// union of edge sets has the allocation inlined.
-template<bool inlineAlloc>
+// A copy fills the nodes that dst already has, takes new ones when they run
+// out and frees those that are left over. The backward sweep's first copy
+// calls SbvAlloc; the copy in the union of edge sets has it inlined.
+struct CalledAlloc { static __forceinline tagSBV *node(tagBV *bv) { return SbvAlloc(bv); } };
+struct InlineAlloc { static __forceinline tagSBV *node(tagBV *bv) { return newNode(bv); } };
+template<class Alloc>
 static __forceinline void copySet(tagBV *dst, tagBV *src)
 {
     tagSBV *freeNode = dst->head;
     tagSBV *prev = freeNode;
     for (tagSBV *p = src->head; p; p = p->next) {
-        if (freeNode) {
-            prev = freeNode;
-            freeNode = freeNode->next;
-        } else {
-            tagSBV *item = inlineAlloc ? newNode(dst) : SbvAlloc(dst);
-            if (prev) {
-                item->next = prev->next;
-                prev->next = item;
-            } else {
+        if (!freeNode) {
+            tagSBV *item = Alloc::node(dst);
+            if (!prev) {
                 item->next = dst->head;
                 dst->head = item;
+            } else {
+                item->next = prev->next;
+                prev->next = item;
             }
             prev = item;
+        } else {
+            prev = freeNode;
+            freeNode = freeNode->next;
         }
         prev->firstBit = p->firstBit;
         prev->bits = p->bits;
@@ -178,12 +181,12 @@ static __forceinline void copySet(tagBV *dst, tagBV *src)
 
 static __forceinline void mergeEdge(tagBV *dst, tagBV *src)
 {
-    tagSBV **link = &dst->head;
-    tagSBV *left = *link;
-    if (!left) {
-        copySet<true>(dst, src);
+    if (!dst->head) {
+        copySet<InlineAlloc>(dst, src);
         return;
     }
+    tagSBV **link = &dst->head;
+    tagSBV *left = *link;
     tagSBV *right = src->head;
     do {
         if (!right)
@@ -212,37 +215,40 @@ static __forceinline void mergeEdge(tagBV *dst, tagBV *src)
     }
 }
 
+// Intersection with the live set. The next node is known before the current
+// one can be freed; a word only the live set has just moves the live side on.
 static __forceinline void retainLive(tagBV *dst, tagBV *live)
 {
+    tagSBV *left = dst->head;
     tagSBV *right = live->head;
     if (!right) {
         SbvFreeList(dst);
         return;
     }
-    tagSBV *left = dst->head;
     while (left) {
         if (!right) {
             SbvFreeRemaining(dst, left);
             break;
         }
-        if (left->firstBit == right->firstBit) {
+        tagSBV *next;
+        if (right->firstBit == left->firstBit) {
             left->bits &= right->bits;
-            tagSBV *next = left->next;
+            next = left->next;
             if (!left->bits)
                 SbvFreeNode(dst, left);
-            left = next;
             right = right->next;
         } else if (left->firstBit < right->firstBit) {
-            tagSBV *next = left->next;
+            next = left->next;
             SbvFreeNode(dst, left);
-            left = next;
         } else {
+            next = left;
             right = right->next;
         }
+        left = next;
     }
 }
 
-static __forceinline bool sameSet(tagBV *a, tagBV *b)
+static __forceinline int sameSet(tagBV *a, tagBV *b)
 {
     tagSBV *right = b->head;
     for (tagSBV *left = a->head; left; left = left->next) {
@@ -260,13 +266,13 @@ static __forceinline void transfer(tagBV *dst, tagBV *input, tagBV *kill, tagBV 
     SbvOr(dst, gen);
 }
 
-// @ 0x1016a8c0 open 96% frame: both reserve 0x28 bytes. The first block cursor spills at -0x10 instead of -0x14. The set comparison emits sete and the cold copy paths stay inline.
+// @ 0x1016a8c0 forced 0,1,2,3,4,5,6,78,7,8,9,10,18,19,20,21,46,47,48,49,50,51,52,22,23,24,37,38,39,40,41,42,43,44,25,26,27,28,29,30,62,63,64,12,11,13,14,15,16,17,32,53,34,35,36,65,66,54,55,56,57,58,59,60,61,69,31,33,68,67,75,70,71,72,73,74,76/77,79,45,80,81; speed off; prio t932 20; corder _p$1$3707 < _bv$1$3685 < _freeNode$1$3703; slot _link$1$3695 -4; counts entry=10356 fill @3=0 @4=10356 @1=10356 @2=63128 @23=0 @24=13366 @21=13366 @22=89387 @31=0 @32=102753 @29=102753 @30=36066; lines docs/forced/1016a8c0.txt
 void GrgPropagateSetsBackwards(tagFUNC *func)
 {
     for (tagBLOCK *b = func->fg->first; b; b = b->next) {
         tagBV *src = b->use;
         tagBV *dst = pooledSet(src->pool);
-        copySet<false>(dst, src);
+        copySet<CalledAlloc>(dst, src);
         b->liveIn = dst;
         b->liveOut = pooledSet(REGISTER_POOL);
     }
@@ -289,7 +295,7 @@ void GrgPropagateSetsBackwards(tagFUNC *func)
     SbvFree(work);
 }
 
-// @ 0x1016afe0 open 94% frame: both reserve 0x2c bytes. The first cursor spills at -0x18 instead of -0x1c and the scratch set at -0xc instead of -8. The set comparison emits sete.
+// @ 0x1016afe0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,57,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,20,58,42,43,44,45,46,47,48,49,50,51,52,53,54,62,55,56,68,71,60,69,59,61,70,63,64,65,66,67/72,73,74; speed off; prio t870 20; prio t871 25; corder _p$1$3449 < _b$1$3430 < _bv$1$3437 < _freeNode$1$3447; slot _link$1$3440 -4; counts entry=5178 fill @1=5178 @2=31549 @17=7353 @18=51970 @27=0 @28=59323 @25=59323 @26=21223 @33=0 @34=59323 @45=40523 @46=18800; lines docs/forced/1016afe0.txt
 void GrgPropagateSetsForwards(tagFUNC *func, int restrictToLive)
 {
     for (tagBLOCK *b = func->fg->last; b; b = b->prev) {
