@@ -77,6 +77,7 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
     bits = (size & 0xfff) | ((base & 0x1f) << 12);
 }
 
+// Another caller, so that the link does not turn Init's arguments into constants.
 void OtherTypes(TupleType *a, unsigned short size)
 {
     *a = TupleType((TyBaseType)size, size);

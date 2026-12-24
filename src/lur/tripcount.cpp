@@ -101,13 +101,14 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
     bits = (size & 0xfff) | ((base & 0x1f) << 12);
 }
 
+// Another caller, so that the link does not turn Init's arguments into constants.
 void OtherTypes(TupleType *a, unsigned short size)
 {
     *a = TupleType((TyBaseType)size, size);
 }
 
 static __forceinline unsigned short WordSize() { unsigned short word = 4; __assume(word != 0); return word; }
-// @ 0x10173320 open 95% regalloc: whole body; registers, block order and dead arguments differ
+// @ 0x10173320 forced 0,2,3,5,7,10,12,13,18,19,20,22,8,6,4,14,15,16,17,11,21/1,9; conv ?LurNeedDuplicateZeroTripTest@@YIHPAUtagLOOP@@EEEEE@Z dead=5; frame align pad; reg _lur$1 ebx; reg _block$1 edi; spill t671; reg t635 ecx; reg t636 ecx; order 0 38 < 37
 Tuple *LurInsertTripCountCode(tagLOOP *loop, tagBLOCK *block)
 {
     Tuple *test = loop->latch->last->prev;
@@ -117,10 +118,12 @@ Tuple *LurInsertTripCountCode(tagLOOP *loop, tagBLOCK *block)
     Tuple *step = lur->step;
     unsigned char le, lt, ge, gt;
     TupleType type(TY_INT, WordSize() < step->type.Size() ? 8 : WordSize());
-    TupleType wanted(type);
     Tuple *branch = block->last->prev;
     Tuple *compare = branch->prev;
-    if (Tuple::CmpLeafs(lur->iv, compare->src)) {
+    Tuple *variable = compare->src;
+    Tuple *iv = lur->iv;
+    TupleType wanted(type);
+    if (Tuple::CmpLeafs(iv, variable)) {
         // The variable is the second operand: every comparison is the other way round.
         le = 6;
         lt = 4;
@@ -154,7 +157,8 @@ Tuple *LurInsertTripCountCode(tagLOOP *loop, tagBLOCK *block)
         t = LurGenBinary(0x534, count, t->dst, step, compare);
     } else if (test->condition == lt) {
         t = LurGenBinary(0x52d, 0, limit, first, compare);
-        t = LurGenBinary(0x52c, 0, Tuple::MakeIntConst(type, step->value - 1), t->dst, compare);
+        __int64 value = step->value;
+        t = LurGenBinary(0x52c, 0, Tuple::MakeIntConst(type, value - 1), t->dst, compare);
         t = LurGenBinary(0x534, count, t->dst, step, compare);
     } else if (test->condition == ge) {
         Tuple *negated = Tuple::MakeIntConst(type, -step->value);
@@ -164,7 +168,8 @@ Tuple *LurInsertTripCountCode(tagLOOP *loop, tagBLOCK *block)
     } else if (test->condition == gt) {
         Tuple *negated = Tuple::MakeIntConst(type, -step->value);
         t = LurGenBinary(0x52d, 0, first, limit, compare);
-        t = LurGenBinary(0x52c, 0, Tuple::MakeIntConst(type, negated->value - 1), t->dst, compare);
+        __int64 value = negated->value;
+        t = LurGenBinary(0x52c, 0, Tuple::MakeIntConst(type, value - 1), t->dst, compare);
         t = LurGenBinary(0x534, count, t->dst, negated, compare);
     } else
         return 0;
