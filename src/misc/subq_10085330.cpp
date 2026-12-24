@@ -88,16 +88,26 @@ struct RegEntry {
 
 enum tagMEMPOOL { POOL_8 = 8 };
 enum LG_OPTIONS { LG_ALL = -1 };
-enum { KIND_BRANCH = 0x11, KIND_LABEL = 0x19, KIND_BLOCK = 0x1a };
+enum { KIND_BRANCH = 0x11, KIND_BLOCK = 0x19, KIND_LABEL = 0x1a };
 enum { FIRST_XMM = 0x90, LAST_REG = 0x9f, REG_COUNT = 161 };
 
 extern const unsigned long RegAttrib[];
-extern __declspec(thread) int tls_dc50;             // number of blocks
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) unsigned long tls_f5fc;   // the callee-saved registers this function uses
-extern __declspec(thread) RegEntry *tls_113f4;      // the registers
-extern __declspec(thread) int tls_116d4;            // the XMM registers are not saved here
+// The thread's own data. One struct keeps the members at their places in the whole program.
+struct ThreadBlock {
+    char field_0[0xdc50];
+    int blockCount;                                 // 0xdc50
+    char field_dc54[0x68];
+    int field_dcbc;                                 // 0xdcbc
+    char field_dcc0[0x48];
+    int field_dd08;                                 // 0xdd08
+    char field_dd0c[0x18f0];
+    unsigned long calleeSaved;                      // 0xf5fc, the callee-saved registers this function uses
+    char field_f600[0x1df4];
+    RegEntry *registers;                            // 0x113f4
+    char field_113f8[0x2dc];
+    int onlyXmmSaved;                               // 0x116d4, only the XMM registers are saved here
+};
+__declspec(thread) ThreadBlock tls_0;
 
 void MscFixOpexitGoto(tagFUNC *);
 void GrInitDFOWalk(tagGRAPH *);
@@ -149,7 +159,7 @@ static __forceinline unsigned long BitOf(unsigned long reg)
 {
     unsigned long hi = reg > 16 ? 16 : 0;
     __assume(hi != 1);
-    RegEntry *regs = tls_113f4;
+    RegEntry *regs = tls_0.registers;
     __assume(regs != 0);
     int n = regs[reg].bit;
     __assume(n < 32);
@@ -209,6 +219,18 @@ static __forceinline bool IsGoto(Tuple *t)
     return KindOf(t) == KIND_BRANCH && !t->field_3c && IsGotoOpcode(t->opcode);
 }
 
+// The label or instruction that follows, not past the end of the block. Defined here as the link has it: it leaves edx alone.
+__declspec(noinline) Tuple *Tuple::FindNextLabelOrInstrBB(Tuple *t)
+{
+    for (t = t->next; t; t = t->next) {
+        if ((t->flags & 1) || t->kind == KIND_LABEL)
+            return t;
+        if (t->kind == KIND_BLOCK)
+            break;
+    }
+    return 0;
+}
+
 // Does the block a register is restored at lead to the end of the function through empty blocks only?
 static __forceinline bool OnlyEmptyBlocksFollow(tagBLOCK *block, int count)
 {
@@ -226,7 +248,7 @@ static __forceinline bool OnlyEmptyBlocksFollow(tagBLOCK *block, int count)
     return true;
 }
 
-// @ 0x10085330 open 92% regalloc: whole body; forced with frame align on, conv MscSWPrepRestoreAirlocks align (it separates the add esp after the memset calls), conv dead lines for the arguments nobody reads, speed off, counts and the original block order, about 100 listing lines still differ: the original gives ebx to the thread block and to where, and loads 16 again for every register bit
+// @ 0x10085330 forced 0,3,4,5,6,7,8,9,11,15,2,16,48,49,63,12,17,18,19,20,13,21,52,53,67,68,89,110~,90,105,116,117,118,131,111,106,22,43,14,50,51,66,23,24,25,26,27,28,29,30,31,32,33,156,58,60,81,98,99,36,37,38,39,40,71,88,72,73,41,55,42,59~,82,83,119,120,100,121,69,70,91,92,107,134,108,122,123,124,132,133,138,139,109,35,101,102,128,129,130,140,141,54,74,75,148,76,78,84,85,93,94,113,114,115,87~,56,77,103,142,143,144,149,150,44,45,46,47,57,79,80,95,96,97,125,126,104,10,112,86/1,64,65,151,152,153,154,155~,61,62,34,127,135,136,137,145,146,147~; frame align on; counts entry=1000000 fill; speed off; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?FgRedirectTransfer@@YIXPAUtagFUNC@@PAUtagARC@@PAUtagBLOCK@@@Z dead=0; conv ?MscExpandSaveLoc@@YIHPAUtagFUNC@@PAUtagBV@@PAPAUtagSHRINKLOC@@2K@Z dead=3; conv ?MscExpandRestoreLoc@@YIHPAUtagFUNC@@PAUtagBV@@PAPAUtagSHRINKLOC@@2PAHK@Z dead=2; conv ?MdmGenRegSave@@YIPAVTuple@@PAUtagFUNC@@HPAV1@@Z dead=0; conv ?MdmGenRegRestore@@YIPAVTuple@@PAUtagFUNC@@HPAV1@@Z dead=0; conv ?MscSWGatherLiveness@@YIHPAUtagFUNC@@PAVTuple@@J@Z align; reg _hi$1#1 edx; reg _where$1#2 ebx; reg _before$1 ebx; swap 302; swap 402; swap 410; prio _bv$1 100; cse L132#1 off; order 8 16 < 17
 Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
 {
     tagSHRINKLOC *saves[REG_COUNT];
@@ -241,14 +263,14 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
     if (!(func->graph->last->reached & 1))
         return entry;
 
-    tls_f5fc = 0;
+    tls_0.calleeSaved = 0;
     for (reg = 1; reg <= LAST_REG; reg = NextReg(reg)) {
-        if (IsCalleeSaved(reg) && (tls_113f4[reg].flags & 0x10) && (!tls_116d4 || reg < FIRST_XMM))
-            tls_f5fc |= BitOf(reg);
+        if (IsCalleeSaved(reg) && (tls_0.registers[reg].flags & 0x10) && (!tls_0.onlyXmmSaved || reg >= FIRST_XMM))
+            tls_0.calleeSaved |= BitOf(reg);
     }
     if (func->frameRegister)
-        tls_f5fc &= ~BitOf(func->frameRegister);
-    if (!tls_f5fc)
+        tls_0.calleeSaved &= ~BitOf(func->frameRegister);
+    if (!tls_0.calleeSaved)
         return entry;
 
     FgBuildFlowGraphMinimal(func, false);
@@ -257,11 +279,11 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
     FgFindDominatorsGraph(func->graph);
     LgBuildLoopGraphMinimal(func, LG_ALL);
-    tls_dcbc = 0;
+    tls_0.field_dcbc = 0;
     GrInitDFOWalk(func->graph);
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
     int count = func->graph->last->number;
-    tagBV *bv = FbvCreate(POOL_8, tls_dc50);
+    tagBV *bv = FbvCreate(POOL_8, tls_0.blockCount);
     for (b = func->graph->first; b; b = b->next) {
         if (b->last->prev->opcode == 0x54e) {
             FbvSetBit(bv, b->number);
@@ -271,13 +293,13 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
         }
     }
 
-    if (tls_dd08) {
+    if (tls_0.field_dd08) {
         tagARC *arc = func->graph->last->incoming;
         if (arc && !arc->nextPred) {
             Tuple *label = arc->source->first;
             Tuple *before = label->prev;
             if ((!(before->flags & 1) || Tuple::HasFallThrough(before)) && !IsKind(before, 0xa0000)
-                && label->next->kind == KIND_BLOCK && label->next->next->opcode == 0x597)
+                && label->next->kind == KIND_LABEL && label->next->next->opcode == 0x597)
                 FgMakeGoto(label->next, label);
         }
     }
@@ -286,8 +308,8 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
     FgFindDominatorsGraph(func->graph);
     LgFindReachableGraph(func->graph);
     FgFindPostDominators2(func);
-    bv = FbvCreate(POOL_8, tls_dc50);
-    if (MscSWGatherLiveness(func, entry, tls_f5fc)) {
+    bv = FbvCreate(POOL_8, tls_0.blockCount);
+    if (MscSWGatherLiveness(func, entry, tls_0.calleeSaved)) {
         int changed;
         do {
             for (b = func->graph->first; b; b = b->next) {
@@ -319,7 +341,7 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
                 }
                 tagSHRINKLOC *save = saves[reg];
                 if ((save && !restores[reg]) || MscSaveLocationsDontReachExit(func, saves, reg)) {
-                    if (!(SavedRegs(func) & BitOf(reg))) {
+                    if (!(BitOf(reg) & SavedRegs(func))) {
                         _ReadWriteBarrier();                    // the original reads everything again
                         func->savedRegs |= BitOf(reg);
                         func->notWrapped++;
@@ -363,7 +385,7 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
                 } else {
                     Tuple *first = block->first;
                     where = Tuple::FindNextLabelOrInstrBB(first);
-                    if (!where || where->kind != KIND_BLOCK)
+                    if (!where || where->kind != KIND_LABEL)
                         where = first;
                 }
                 MdmGenRegSave(func, reg, where);
@@ -377,7 +399,7 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
                 } else {
                     where = MscSWRestoreAtEndOfBlock(reg, loc->block);
                 }
-                while ((where->flags & 1) && KindOf(where) != KIND_BLOCK && KindOf(where) != KIND_LABEL)
+                while (!(where->flags & 1) && KindOf(where) != KIND_LABEL && KindOf(where) != KIND_BLOCK)
                     where = where->prev;
                 MdmGenRegRestore(func, reg, where);
             }
