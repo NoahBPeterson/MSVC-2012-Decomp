@@ -1,6 +1,7 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 ehexcept/numoppopstate.cpp  ?NumOPPOPSTATE@@YIHPAVTuple@@HH@Z  1007c5e0  0,2,4,5,6,7,9,10,1,8/3; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _state$1 eax; frame align pad; reg t231 eax; reg t233 eax
 ehexcept/savant_b138.cpp  ?EhFreeOPPUSHSTATE@@YIXPAVTuple@@@Z  1007c690  0,2,1,3,4,5,6,22,23,9,10,11,12,18,19,13,14,15,16,17,20,7,21,24,8; counts entry=1000 fill; speed off; prio _what$1 first; reg _what$1 ebx
+ehexcept/subq_1007c7d0.cpp  ?CxxEH_canons@@YIXPAUtagFUNC@@H@Z  1007c7d0  0,1,2,3,4,19,23,29,30,31,32,33,75,76,77,79,81,51,52,53,54,55,56,58,60,67,68,69,70,71,72,73,74,35,36,37,38,39,40,42,50,57,78,61,62,63,64,65~,59,66,43,44,45,46,47~,20,21,24,22,34,41,48,49,25,26,27,28/5,6,7,8,9,10,11,12,13,14,15,16,17,18,80; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; spill k0x57e; spill k0x57f; reg __tls_index#2 ecx; reg __tls_index#1 eax; reg __tls_array#2 edx; reg __tls_array#1 ecx; reg t1119 eax
 ehexcept/subq_1007cbf0.cpp  ?canon_OPPOPSTATE@@YIXPAVTuple@@@Z  1007cbf0  0,1,2,3,13,4,6,7,14,9,8,10,11,12,15,16,17,18,19,22,5,20,21; counts entry=1000 bi@41.0=0:0:0 fill; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg p ecx; reg root eax
 ehexcept/states.cpp  ?ehlist_add@@YIPAU_eh_list@@PAU1@PAU_eh_info@@@Z  1007ce50  0,1,3,2
 ehexcept/states.cpp  ?EhSetUnknownEhState@@YIXPAUtagFUNC@@@Z  10085070  0,4,1,2,3,5

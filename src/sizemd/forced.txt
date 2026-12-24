@@ -4,3 +4,4 @@ sizemd/smdbesttype.cpp  ?SmdBestType@@YI?AVTupleType@@PAVTuple@@0@Z  10141e00  0
 sizemd/subq_10143120.cpp  ?SmdDeleteHalfInit@@YIPAVTuple@@PAV1@@Z  10143120  0,1,17,2,3,4/5,6,7,8,9,10,11,12,13,14,15,16; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; reg _src$1 esi; reg _result$1 edi
 sizemd/smdremovehigarbage.cpp  ?SmdRemoveHiGarbage@@YIHPAVTuple@@@Z  10144470  0,22,23,1,2,3,4,5,6,7,8,9,14,15,16,17,18,19,20,10,11,12,13,21; reg t313 edx; reg t344 eax; reg t312 ecx; order 0 8 < 5
 sizemd/byteswitch.cpp  ?SmdSwitchSizeOpt@@YIXPAUcasenode_st@@PAVTuple@@H@Z  10166010  frame align pad
+sizemd/subq_10166040.cpp  ?SmdByteSwitch@@YIXPAUcasenode_st@@PAVTuple@@H@Z  10166040  0,1,2,3,26,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,21,22,23,24,25,17,20; frame align pad; reg _bad$1 edi; prio _bad$1 first; reg _src$1 ecx; reg t400 edi; prio _v$2 last; reg _high$2 edx
