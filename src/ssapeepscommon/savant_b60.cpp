@@ -129,6 +129,7 @@ void __fastcall SsaAddAllUses(Tuple *t);
 static __forceinline unsigned OpcodeOf(Tuple *t) { __assume(t != 0); return t->opcode; }
 static __forceinline Tuple *PrevOf(Tuple *t) { __assume(t != 0); return t->prev; }
 static __forceinline bool IsCallBoundary(Tuple *t) { return OpcodeOf(t) == 0x529 || OpcodeOf(t) == 0x52a; }
+static __forceinline const TupleType &TypeOf(Tuple *t) { __assume(t != 0); return t->type; }
 static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
 static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
@@ -174,7 +175,7 @@ static __forceinline bool IsRegisterStore(Tuple *t)
 {
     switch (t->opcode) {
     case 0x152: case 0x33c:
-        if (!IsShortVector(t->src->type) || !IsShortVector(t->dst->type))
+        if (!IsShortVector(TypeOf(t->src)) || !IsShortVector(TypeOf(t->dst)))
             return false;
         // fall through
     case 0x155: case 0x15a: case 0x33e: case 0x342:
@@ -185,15 +186,6 @@ static __forceinline bool IsRegisterStore(Tuple *t)
     case 0x326: case 0x327: case 0x32a: case 0x32b: case 0x344: case 0x345:
         return KindOf(t->src) == 1 && (KindOf(t->dst) == 6 || KindOf(t->dst) == 2);
     }
-    return false;
-}
-
-static __forceinline bool AnyOperandsOverlap(Tuple *t)
-{
-    for (Tuple *dst = t->dst; dst; dst = dst->next)
-        for (Tuple *src = t->src; src; src = src->next)
-            if (ItfPartialInterf(dst, src))
-                return true;
     return false;
 }
 
@@ -226,20 +218,20 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
     if (IsRegisterStore(t2)) {
         from = t2->next;
     } else if (t1->prev && t2 == t1->prev) {
-        if (AnyOperandsOverlap(t2))
-            return 0;
+        for (Tuple *dst = t2->dst; dst; dst = dst->next)
+            for (Tuple *src = t2->src; src; src = src->next)
+                if (ItfPartialInterf(dst, src))
+                    return 0;
         from = t2->next;
     } else {
         from = t2;
     }
 
     tagBLOCK *const &target = t3->block;
-    if (t2->block == target) {
-        while (!IsCallBoundary(t3)) {
-            if (from == t3 || OpcodeOf(t3) == 0x51b)
-                return !PpSsaDefInRange(from, t3, t1);
+    if (t2->block == target && !IsCallBoundary(t3)) {
+        if (from != t3 && OpcodeOf(t3) != 0x51b)
             t3 = t3->prev;
-        }
+        return !PpSsaDefInRange(from, t3, t1);
     }
     if (PpSsaDefInRange(from, t2->block->last, t1))
         return 0;
