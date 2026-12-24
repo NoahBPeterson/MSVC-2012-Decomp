@@ -1,7 +1,11 @@
-// build: /O2
 // globdf.obj / globlopt.obj: global data-flow and loop-optimiser functions (batch b8).
 // The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030;
 // see src/globdf/gdf.h, src/globdf/_internal.h and src/globlopt/loptint.h.
+
+#include "accessors.h"
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 // The compiler's thread block; the thread-local offsets are relative to it.
 extern __declspec(thread) unsigned char tls_0[0x13000];
@@ -31,11 +35,11 @@ class Tuple;
 
 struct TupleType {
     unsigned bits;                 // bits 0..11: size, bits 12..16: base type
-    TupleType() : bits(0) {}
-    TupleType(unsigned b) : bits(b) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short size() const { return (unsigned short)(bits & 0xfff); }
+    __forceinline TupleType() : bits(0) {}
+    __forceinline TupleType(unsigned b) : bits(b) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short size() const { return (unsigned short)(bits & 0xfff); }
     int CanEnreg() const;          // ?CanEnreg@TupleType@@QBEHXZ
 };
 
@@ -45,11 +49,13 @@ struct SymAux {
     tagBV *field_8;                // 0x08
 };
 
+#pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x47];
     unsigned short field_47;       // 0x47
     char field_49[4];
 };
+#pragma pack(pop)
 
 struct tagIVDef {
     void *field_0;                 // 0x00
@@ -155,12 +161,11 @@ public:
     union { int field_24; tagSYM *sym; };                        // 0x24
     union {                                                     // 0x28
         __int64 value;
-        struct { int valueLo; int valueHi; };
-        tagSYM *reg;
-        SymAux *aux;
-        tagSYMBOL *label;
+        struct {
+            union { int valueLo; tagSYM *reg; SymAux *aux; };
+            union { int valueHi; tagSYM *field_2c; tagSYMBOL *label; };    // 0x2c
+        };
     };
-    tagSYM *field_2c;              // 0x2c
     Tuple *src;                    // 0x30
     Tuple *dst;                    // 0x34
     int field_38;                  // 0x38
@@ -236,90 +241,6 @@ struct tagSBVNEXTPOS { int field_0[4]; };
 
 tagSYM *__fastcall HshEnterAssign(Tuple *t, unsigned char kind);
 
-// ---- GdfInitFlowGraphNode ----
-
-// [tls_0 + 0x5ec] is the free list of pool 9 sets (tls_5c8[9]).
-static __forceinline tagBV *NewBv()
-{
-    tagBV *bv = *(tagBV **)(&tls_0[0x5ec]);
-    if (!bv)
-        bv = (tagBV *)getmem(9, sizeof(tagBV));
-    else {
-        *(tagBV **)(&tls_0[0x5ec]) = bv->nextFree;
-        bv->head = 0;
-    }
-    bv->pool = 9;
-    return bv;
-}
-
-// @ 0x10127d70 forced 0,1,2,3,4,5,8,9,11,12,14,15,16,18,19,21,22,24,25,27,28,30,31,33,35,72,73,36,37,38,39,40,43,44,46,47,49,50,52,53,54,56,57,59,60,62,63,65,66,68,69,71,6,7,41,42/10,13,17,20,23,26,29,32,34,45,48,51,55,58,61,64,67,70; prio _phase$1 first; reg _outer$1 eax; shrinkwrap off
-void __fastcall GdfInitFlowGraphNode(tagBLOCK *block, int phase)
-{
-    block->flags &= 0xffcfffff;
-    if (phase & 1) {
-        tagOuter *outer = (tagOuter *)block->field_8;
-        if (outer && !outer->field_4 && outer->field_8 && outer->field_8->field_c &&
-            !*(int *)outer->field_8->field_c && outer->field_8->owner == block) {
-            tagInner *inner = outer->field_8;
-            block->flags |= 0x100000;
-            inner->flags |= 0x200000;
-            block->bv_2c = inner->bv_30;
-            block->bv_3c = inner->bv_40;
-        } else {
-            block->bv_2c = NewBv();
-            block->bv_3c = NewBv();
-        }
-        block->bv_24 = NewBv();
-        block->bv_28 = NewBv();
-        block->bv_30 = NewBv();
-        block->bv_34 = NewBv();
-        block->bv_38 = NewBv();
-        block->bv_40 = NewBv();
-    } else {
-        block->bv_24 = 0;
-        block->bv_28 = 0;
-        block->bv_2c = 0;
-        block->bv_30 = 0;
-        block->bv_34 = 0;
-        block->bv_38 = 0;
-        block->bv_3c = 0;
-        block->bv_40 = 0;
-    }
-    if (phase & 4) {
-        tagOuter *outer = (tagOuter *)block->field_8;
-        if (outer && !outer->field_4 && outer->field_8 && outer->field_8->field_c &&
-            !*(int *)outer->field_8->field_c && outer->field_8->owner == block) {
-            tagInner *inner = outer->field_8;
-            block->flags |= 0x100000;
-            inner->flags |= 0x200000;
-            block->bv_50 = inner->bv_54;
-            block->bv_5c = inner->bv_60;
-            block->bv_64 = inner->bv_68;
-        } else {
-            block->bv_50 = NewBv();
-            block->bv_5c = NewBv();
-            block->bv_64 = NewBv();
-        }
-        block->bv_44 = NewBv();
-        block->bv_48 = NewBv();
-        block->bv_4c = NewBv();
-        block->bv_54 = NewBv();
-        block->bv_58 = 0;
-        block->bv_60 = NewBv();
-        block->bv_68 = NewBv();
-    } else {
-        block->bv_44 = 0;
-        block->bv_48 = 0;
-        block->bv_4c = 0;
-        block->bv_50 = 0;
-        block->bv_54 = 0;
-        block->bv_58 = 0;
-        block->bv_5c = 0;
-        block->bv_60 = 0;
-        block->bv_68 = 0;
-    }
-}
-
 // ---- GdfInsertArtificialAssign ----
 
 static __forceinline int IsSymRef(Tuple *t)
@@ -338,7 +259,59 @@ static __forceinline int KindMask(Tuple *t, int bits)
     return mask;
 }
 
-// @ 0x100601e0 open 81% other: control flow, call sequence and offsets are the original's, but the profile-trained build keeps the constant 1 in ebx across calls, spills use/memLeaf/symLeaf/id to a 0x20 frame and shares one epilogue; here the frame is 0x18 and the registers differ.
+CHECKED_READ(next)
+
+// The original loads the kind into a register before it compares it.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    _ReadWriteBarrier();
+    return kind;
+}
+
+// The same mask as KindMask's, of a kind that is loaded with KindOf.
+static __forceinline int LoadedKindMask(Tuple *t, int bits)
+{
+    int mask = (1 << KindOf(t)) & bits;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline __int64 ValueOf(Tuple *t)
+{
+    __assume(t != 0);
+    __int64 value = t->value;
+    return value;
+}
+
+static __forceinline int LabelFlag(tagSYMBOL *label)
+{
+    int flag = label->field_47 & 1;
+    if (!flag)
+        return 0;
+    return flag;
+}
+
+// Later messages name the line of the instruction that comes after the new assignment.
+static __forceinline void SetCurrentLine(tagFUNC *func, Tuple *next)
+{
+    if (next) {
+        *(int *)&tls_0[0xdcbc] = next->line;
+        unsigned short line = next->line;
+        if (line)
+            *(int *)&tls_0[0xdcb0] = line + func->field_48;
+    }
+}
+
+static __forceinline void EnterAssign(Tuple *assign)
+{
+    ((unsigned char *)assign)[0x25] = 1;
+    HshEnterAssign(assign, 1);
+}
+
+// @ 0x100601e0 open 90% regalloc: the block structure is the original's (106 blocks), but value, the zero and the leaves get other registers, the repeated kind masks share one shift here, and the walk back from use to t is rotated (the original tests at the top)
 void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *block)
 {
     Tuple *value = 0;
@@ -363,16 +336,15 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
         unsigned char cc = use->condition & 0x1f;
         if (cc != 1 && cc != 2)
             return;
-        Tuple *a = t->src;
-        Tuple *memLeaf, *symLeaf;
-        if (KindMask(a, 0x180)) {
-            if (KindMask(a->next, 0x180))
+        Tuple *memLeaf = t->src;
+        Tuple *symLeaf;
+        if (KindMask(memLeaf, 0x180)) {
+            if (LoadedKindMask(Read_next(memLeaf), 0x180))
                 return;
-            memLeaf = a;
-            symLeaf = a->next;
+            symLeaf = Read_next(memLeaf);
         } else {
-            symLeaf = a;
-            memLeaf = a->next;
+            symLeaf = memLeaf;
+            memLeaf = memLeaf->next;
         }
         if (memLeaf->kind != 7)
             return;
@@ -388,10 +360,10 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
             if (!aux)
                 aux = Tuple::FindPrev(id, 0x19)->aux;
         } else {
+            aux = (SymAux *)block->next;
             id = block->next->marker;
             if (id->next->kind == 0x1a)
                 id = id->next;
-            aux = (SymAux *)block->next;
         }
         tagBV *bv = aux->field_8;
         if (!bv)
@@ -399,67 +371,58 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
         if (bv->field_4)
             return;
         Tuple *n = id->next;
-        if (n->kind == 0x1a) {
-            if (n->label->field_47 & 1)
-                return;
-        }
+        if (n->kind == 0x1a && LabelFlag(n->label))
+            return;
         if (!block->outgoing->field_0)
             return;
         __int64 off = memLeaf->value;
-        Tuple *def = use->prev;
+        Tuple *def = use;
         for (;;) {
+            def = def->prev;
             if (def == t)
                 break;
             switch (def->opcode) {
             case 0x510:
-                if (Tuple::CmpLeafs(def->dst, symLeaf))
+                if (Tuple::CmpLeafs(symLeaf, def->dst))
                     return;
                 value = def->src;
                 break;
             case 0x52c: {
                 if (!value)
                     return;
-                if (Tuple::CmpLeafs(def->dst, value))
+                if (Tuple::CmpLeafs(value, def->dst))
                     return;
-                if (Tuple::CmpLeafs(def->src, symLeaf))
+                if (Tuple::CmpLeafs(symLeaf, def->src))
                     return;
-                Tuple *o = def->src->next;
-                if (o->kind != 7)
+                Tuple *o = def->src;
+                if (KindOf(Read_next(o)) != 7)
                     return;
-                off += o->value;
+                off += Read_next(o)->value;
                 break;
             }
             case 0x52d: {
                 if (!value)
                     return;
-                if (Tuple::CmpLeafs(def->dst, value))
+                if (Tuple::CmpLeafs(value, def->dst))
                     return;
-                if (Tuple::CmpLeafs(def->src, symLeaf))
+                if (Tuple::CmpLeafs(symLeaf, def->src))
                     return;
-                Tuple *o = def->src->next;
-                if (o->kind != 7)
+                Tuple *o = def->src;
+                if (KindOf(Read_next(o)) != 7)
                     return;
-                off -= o->value;
+                off -= Read_next(o)->value;
                 break;
             }
             default:
                 return;
             }
-            def = def->prev;
         }
         if (off != memLeaf->value) {
             memLeaf = Tuple::Copy(memLeaf, MEMPOOL_ZERO);
             memLeaf->value = Tuple::FixIval(off, memLeaf->type);
         }
-        Tuple *next = Tuple::FindNextInstr(id);
-        if (next) {
-            *(int *)&tls_0[0xdcbc] = next->line;
-            if (next->line)
-                *(int *)&tls_0[0xdcb0] = next->line + func->field_48;
-        }
-        Tuple *assign = Tuple::MakeUnary(0x510, t->type, symLeaf, memLeaf, Tuple::InsertAfter, id);
-        ((unsigned char *)assign)[0x25] = 1;
-        HshEnterAssign(assign, 1);
+        SetCurrentLine(func, Tuple::FindNextInstr(id));
+        EnterAssign(Tuple::MakeUnary(0x510, t->type, symLeaf, memLeaf, Tuple::InsertAfter, id));
         break;
     }
     case 0x550: {
@@ -477,11 +440,7 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
         if (KindMask(leaf, 0x18))
             return;
         TupleType type = leaf->type;
-        Tuple *u = (Tuple *)t->field_40;
-        if (!u)
-            return;
-        Tuple *leafSaved = leaf;
-        for (; u; u = u->next) {
+        for (Tuple *u = (Tuple *)t->field_40; u; u = u->next) {
             if (u->type.bits != u->field_14)
                 continue;
             Tuple *where = u->prev;
@@ -492,25 +451,17 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
                 continue;
             if (where->src->next)
                 continue;
-            Tuple *next = Tuple::FindNextInstr(where);
-            if (next) {
-                *(int *)&tls_0[0xdcbc] = next->line;
-                if (next->line)
-                    *(int *)&tls_0[0xdcb0] = next->line + func->field_48;
-            }
-            int lo = (int)u->type.bits;
-            Tuple *c = Tuple::MakeIntConst(type, Tuple::FixIval(lo, type));
-            Tuple *assign = Tuple::MakeUnary(0x510, type, leafSaved, c, Tuple::InsertAfter, where);
-            ((unsigned char *)assign)[0x25] = 1;
-            HshEnterAssign(assign, 1);
+            SetCurrentLine(func, Tuple::FindNextInstr(where));
+            Tuple *c = Tuple::MakeIntConst(type, Tuple::FixIval((int)u->type.bits, type));
+            EnterAssign(Tuple::MakeUnary(0x510, type, leaf, c, Tuple::InsertAfter, where));
         }
         break;
     }
     default: {
         // ---- asm (0x58d) ----
+        Tuple *prev = t->prev;
         if (!IsSymRef(t->src))
             return;
-        Tuple *prev = t->prev;
         if (!prev)
             return;
         if (prev->opcode != 0x552)
@@ -527,25 +478,24 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
         if (prev->field_3cB != 1)
             return;
         Tuple *s1 = prev->src;
-        if (s1->next->kind != 7)
+        if (KindOf(Read_next(s1)) != 7)
             return;
-        Tuple *m = s1->next;
-        if (m->next->kind != 7)
+        Tuple *m = Read_next(s1);
+        if (KindOf(Read_next(m)) != 7)
             return;
-        if ((m->valueLo | m->valueHi) == 0)
+        if (ValueOf(m) == 0)
             return;
-        if ((m->next->valueLo | m->next->valueHi) != 0)
+        if (ValueOf(Read_next(m)) != 0)
             return;
-        Tuple *x = cmp->src;
-        Tuple *dst = x;
+        Tuple *dst = cmp->src;
         Tuple *src;
-        if (x->kind == 7) {
-            if (x->next->kind == 7)
-                return;
-            src = x;
-            dst = x->next;
+        if (dst->kind == 7 && KindOf(Read_next(dst)) == 7)
+            return;
+        if (dst->kind == 7) {
+            src = dst;
+            dst = dst->next;
         } else {
-            src = x->next;
+            src = dst->next;
         }
         if (!IsSymRef(dst))
             return;
@@ -553,15 +503,8 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
             return;
         if (!t->next)
             return;
-        Tuple *next = Tuple::FindNextInstr(t);
-        if (next) {
-            *(int *)&tls_0[0xdcbc] = next->line;
-            if (next->line)
-                *(int *)&tls_0[0xdcb0] = next->line + func->field_48;
-        }
-        Tuple *assign = Tuple::MakeUnary(0x510, cmp->type, dst, src, Tuple::InsertAfter, t);
-        ((unsigned char *)assign)[0x25] = 1;
-        HshEnterAssign(assign, 1);
+        SetCurrentLine(func, Tuple::FindNextInstr(t));
+        EnterAssign(Tuple::MakeUnary(0x510, cmp->type, dst, src, Tuple::InsertAfter, t));
         break;
     }
     }
