@@ -176,7 +176,7 @@ static __forceinline int IsNoReturnCall(Tuple *t)
 }
 
 // Reads what the profile counted at `t`, a call or an intrinsic, and gives it to the block.
-// @ 0x1020bd20 open 94% regalloc: with frame align pad, prio _number$1 first, prio _t$1 last, prio _returned$1 last and reg t499 edx the block order matches and four things are left: the original loads t and the constants 0x11e and 0x14c into edi (ours has t in eax and the constants, t519 and t522, on the stack), loads the low half of left after the compare of the high halves, sets probe->filled after the subtraction, and lets the slot of 0xdb overlap entered (frame 0x24, ours 0x28). With prio t519 first and t522 first the constants get edi, but then t stays in edi across the first compare and 0x14c becomes `add edi, 2eh`. Tried: ten spellings of the compare, 3000 register choices for t
+// @ 0x1020bd20 open 94% regalloc: with IntrinsicOf reading into an `unsigned short` without volatile (plain build 90%, so not used here) and shrinkwrap off, prio _number$1 first, reg t500 edx, reg t557#1 ebx, prio last for _returned$2, _returned$1, _t$1, t516, t518, t521 (in this order) and cjoin _mayNotReturn$3658 _returned$1$3709 all but one thing is the original's: it loads the low half of left into eax after the compare of the high halves, before the jump, and ours loads it first and compares from its slot. Assigning returned at the start of both branches of `if (calls < left)` gives that load in the plain build, but leaves a copy in the else branch that the original does not have. Tried: some 45 spellings of the compare and of returned, and spill, prio, reg and recalcload lines on returned and probe
 void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
 {
     int number = block->number;
@@ -227,8 +227,8 @@ void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe
             returned = 0;
         tls_0.state.blockLeft[number] = returned;
         if (!tls_0.state.secondPass) {
-            probe->filled = 1;
             probe->notTaken = calls - returned;
+            probe->filled = 1;
         }
     }
     tls_0.state.blockLost[number] += probe->notTaken;

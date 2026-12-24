@@ -1,0 +1,11 @@
+# Tuple::CmpInstrs (src/tuple/subq_100af070.cpp): how often each branch of its inlined helpers is taken, one line for each
+# copy (the template's number tells them apart). The numbers were measured in the original while it compiled ordinary
+# C++, then made to add up at every block, as those of the function itself in the marker.
+counts ??$AddressHasDefinitions@$0A@@@YI_NPAVTuple@@@Z entry=1000 fill @1=1552767 @2=182426 @5=365 @6=182061 @13=109936 @14=72125
+counts ??$HasDefinition@$01@@YI_NPAVTuple@@@Z entry=1000 fill @5=364 @6=181697
+counts ??$AddressHasDefinitions@$00@@YI_NPAVTuple@@@Z entry=1000 fill @1=145 @2=72237 @5=144 @6=72093 @17=32078 @18=0
+counts ??$HasDefinition@$03@@YI_NPAVTuple@@@Z entry=1000 fill @5=144 @6=71949
+counts ??$CmpDefinitions@$0A@@@YIHAAPAVTuple@@0H@Z entry=1000 fill @1=0 @2=20197 @5=0 @6=20197
+counts ??$CmpDefinitions@$00@@YIHAAPAVTuple@@0H@Z entry=1000 fill @1=6138 @2=0 @17=6138 @18=0 @33=0 @34=6138 @41=6138 @42=0
+counts ??$IsLeaf@$00@@YIHE@Z entry=1000 fill @1=706 @2=352153
+counts ??$IsDefinedSymbol@$00@@YI_NPAVTuple@@@Z entry=1000 fill @9=77 @10=38608

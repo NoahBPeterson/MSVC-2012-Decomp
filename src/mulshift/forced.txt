@@ -13,6 +13,7 @@ mulshift/msgetunsignedmagic.cpp  ?MsGetUnsignedMagic@@YIPAUumag@@K@Z  10195390  
 mulshift/subq_101954c0.cpp  ?MsGetUnsignedMagic64@@YIPAUumag64@@_K@Z  101954c0  0,1,2,4,5,6,7,9,10,11,12,18,19,20,22,23,24,25,26,27,28,30,31,13,14,15,17,8,3,21,16/29
 mulshift/subq_10195730.cpp  ?MsGenMulShift@@YIHPAVTuple@@@Z  10195730  0,3,4,17,18,19,20,21,22,23,24,28,30,25,27,5,29,6,7,8,9,10,11,13,14,15,16,1,2/12,26; recalc k0 on; reg t373 edx; reg t319 ecx; reg t380 eax
 mulshift/subq_10195970.cpp  ?MsFindSequence@@YIPAUmsnode@@_JI@Z  10195970  0,29,1,2,3,4,5,6,7,8,9,11,12,13,14,15,27,28,10,16,17,18,19,20,22,23,24,25,26,21; frame align on; conv ?MsTryOption@@YIX_JPAUmsnode@@W4MulOp@@0@Z dead=3
+mulshift/subq_10195b80.cpp  ?MsEmitCode@@YI_JPAUmsnode@@PAPAVTuple@@PAV2@@Z  10195b80  0,1,18,9,10,15,16,17,8,7,11,14,12,13,2/3,5,4,6; frame align on; conv ?MsCreateRealCopy@@YIXPAPAVTuple@@0H@Z dead=2
 mulshift/emit_shift.cpp  ?MsEmitShift@@YIX_J0PAPAVTuple@@PAV1@@Z  10195d00  0,1,2,3,4,6,5; conv ?MsLookup@@YIPAUmsnode@@PAPAU1@_J@Z align; frame align on
 mulshift/options.cpp  ?MsTryOption@@YIX_JPAUmsnode@@W4MulOp@@0@Z  10195da0  0,4,1,2/3
 mulshift/savant_b150.cpp  ?MsCreateRealCopy@@YIXPAPAVTuple@@0H@Z  10195df0  0,1,2,3,4,5,6,7,8,10,11/9; frame align pad; cse L7#5 off

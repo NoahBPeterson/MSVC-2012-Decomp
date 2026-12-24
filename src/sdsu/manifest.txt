@@ -3,6 +3,7 @@ sdsu/movetree.cpp  ?SduMoveTreeBefore@@YIXPAVTuple@@0@Z  10159580
 sdsu/walktree.cpp  ?SduWalkTree@@YIHPAVTuple@@P6IE0PAH@Z@Z  101ae2c0
 sdsu/movetree.cpp  ?SduMoveTreeAfter@@YIXPAVTuple@@0@Z  101b41f0
 sdsu/float.cpp  ?SduHasFloat@@YI_NPAVTuple@@@Z  101e4620
+sdsu/float.cpp  ?SduUnnestTrees@@YIXPAUtagFUNC@@@Z  101e4860
 sdsu/initializers.cpp  sub_10294d20  10294d20
 sdsu/initializers.cpp  sub_10294d30  10294d30
 sdsu/initializers.cpp  sub_10294d40  10294d40

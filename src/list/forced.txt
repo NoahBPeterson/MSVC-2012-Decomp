@@ -31,6 +31,7 @@ list/comment.cpp  ?LiPrintFeSym@@YIXPAUtagSYMBOL@@@Z  101cf270  frame align pad
 list/liprintfloatobject.cpp  ?LiPrintFloatObject@@YIXHPADJ@Z  101cf2a0  frame align pad
 list/liprintinit_b229.cpp  ?LiPrintInit@@YIJPAUinitil@@@Z  101cf3f0  0,1,2,3,4,5,6,7,8,11,12,13,9,10,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36
 list/liprintinitobject.cpp  ?LiPrintInitObject@@YIXPAUinitil@@@Z  101cf830  0,1,2,3,4,5,6,8,9,10,11,12,13,14,15,16,17,18,19,7,20,21,22; frame align on; blockmove L13#1 off; blockmove L12#1 off
+list/liprintinstr_b229.cpp  ?LiPrintInstr@@YIPAVTuple@@PAUtagFUNC@@PAV1@PAJ@Z  101cfb10  conv ?decode@@YIHPAUtagFUNC@@PAVTuple@@PADJHPAUtagSYMBOL@@PAUDATABUF@@@Z dead=0; conv ?WvmMdPrintInstr@@YIHPAVTuple@@PAJ@Z dead=1; conv ?LiMdPrintValidInstr@@YIHPAVTuple@@0PAD@Z dead=2; frame align pad
 list/liprintuninit_b229.cpp  ?LiPrintUninit@@YIXPAUtagSYMBOL@@@Z  101d0130  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,24,20,21,23,22,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46
 list/setcolumn.cpp  ?LiSetColumn@@YIXH@Z  101d0570  copyprop L9#1 off; shrinkwrap off; order 2 4 < 3
 list/undnamecomment.cpp  ?LiUndnameComment@@YIHPAUtagSYMBOL@@H@Z  101d0960  frame align pad; reg _flag$GSCopy$1 edi; reg t206 esi

@@ -5,4 +5,3 @@
 100ebec0  open  81% layout: whole; block order, registers and the counts of the profile are left
 100edc10  open  83% frame: mainly the stack parameters (the original has args before the result type, here and in the call of LookUpCallSignature), 4 bytes of padding and the block order differ; the link orders parameters so when all callers have an aligned frame, and no line forces it
 100edd00  open  86% frame: mainly the stack parameters (the original has args and hash before the result type), 4 bytes of padding and the block order differ; the link orders parameters so when all callers have an aligned frame (as _FMput, docs/codegen.md), and no line forces it (frame align pad and pad+callee leave the order; a stand-in caller with doubles in a loop did not change it either)
-10148220  layout  -

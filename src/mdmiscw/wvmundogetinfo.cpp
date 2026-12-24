@@ -16,7 +16,7 @@ static __forceinline int IsCounted(tagSYM *sym)
     return ((1 << sym->type.BaseType()) & 0x1e) && !sym->owner->field_10;
 }
 
-// @ 0x101f90c0 open 99% regalloc: with `prio _block$1 last; reg _func$1 ecx; reg _block$2 eax; reg _block$2#3 ecx; prio s1160 last; reg _live$1#7 edx; reg _dst$1#1 edi; prio _undo$1#5 last` and the block order 0..24,26,25,27..62,64..85,63,86..90 one instruction is left: at the end of the second loop the original reloads points after t = t->prev, ours before position--. About 1,900 further single lines (prio, reg, spill and recalc of every value, every flow site off, counts, shrinkwrap, padding) and 11 spellings of the loop's step do not move it
+// @ 0x101f90c0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,26,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90; reg _block$2 eax
 void WvmUndoGetInfo(tagFUNC *func)
 {
     tagBLOCK *block = 0;
@@ -43,12 +43,13 @@ void WvmUndoGetInfo(tagFUNC *func)
                     sym->undoInfo = undo;
                 }
             }
+            position++;                              // in each branch, here and below: one after them moves registers
         } else {
             if (t->opcode == OP_PHI && !PhiLiveOf(t))
                 continue;
             Tuple *dst = t->dst;
-            if (dst && KindOf(dst) == KIND_SYM && IsPrivate(dst->sym)) {
-                tagSYM *sym = dst->sym;
+            tagSYM *sym;                             // assigned in the test: with a second read dst gets ecx, not edi
+            if (dst && KindOf(dst) == KIND_SYM && IsPrivate(sym = dst->sym)) {
                 tagWVMUNDOINFO *undo = (tagWVMUNDOINFO *)getmem(8, sizeof(tagWVMUNDOINFO));
                 undo->def = t;
                 undo->block = block;
@@ -68,8 +69,8 @@ void WvmUndoGetInfo(tagFUNC *func)
                     last->next = undo;
                 }
             }
+            position++;
         }
-        position++;
     }
 
     int live = 0;
@@ -100,6 +101,7 @@ void WvmUndoGetInfo(tagFUNC *func)
                     undo->begin = point;
                 }
             }
+            position--;
         } else {
             if (kind == KIND_CALL && points)
                 points->flags |= 1;
@@ -134,8 +136,8 @@ void WvmUndoGetInfo(tagFUNC *func)
                     continue;
                 }
                 if (undo->uses == 0) {
-                    undo->lastUse = position;
                     undo->lastUseBlock = block;
+                    undo->lastUse = position;
                     if (IsCounted(sym)) {
                         live++;
                         LivePoint *point = (LivePoint *)getmem(8, sizeof(LivePoint));
@@ -151,7 +153,7 @@ void WvmUndoGetInfo(tagFUNC *func)
                 if (!WvmUndoUsedInAddr(t, leaf, undo))
                     undo->valueUses++;
             }
+            position--;
         }
-        position--;
     }
 }

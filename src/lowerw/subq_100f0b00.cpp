@@ -128,7 +128,7 @@ static __forceinline bool IsStruct(TupleType type)
     return base == 0x7000;
 }
 
-// @ 0x100f0b00 open 91% layout: with the frame aligned, dead arguments, registers, stack slots and block order forced, what is left is the test of 0x17e (the original has je before jg, which c2 does only with a profile) and one merged tail in the tests above 0x340; a guessed profile was tried and c2 dropped it
+// @ 0x100f0b00 forced 0,1,11,12,45,46,163,21,22,2,3,4,5,6,7,8,9,10,60,61,62,67,118,69,63,64,65,13,14,15,16,17,18,70,81,72,82,83,162~,19,20,38,157,119,68,47,48,86,87,115,116,117,165,95,96,184,185,186,39,57,58,59,23,24,25,90,109,79,108,120/91,92,141,142,143,169,154,170,178,155,156,147,148,149,171,172,173,181,182,183,26,99,100,101,27,129,125,126,127,130,128,144,131,132,145,146,133,134,135,136,137,138,139,140,49,50,51,52,53,54,55,56,98,187,124,66,40,41,42,43,44,35,36,37~,188,28,29,30,31,32,33,34,73,74,75,76,77,78,89,80,107,189,190,71,93,84,85,97,150,151,152,174,175,166,167,179,168,180,88,112,113,114,164,94,153,102,103,104,110,158,159,160,176,177,111,105,106,121,122,161,123; frame align on; counts entry=1000000 fill L137#1=9/1 L168#1=9/1 v@1=2:10,4:10,6:10,8:10,10:10,12:10,14:10,16:10,18:10,20:10,22:10,24:10,26:10,28:10,30:10,32:10,34:10,36:10,38:10,40:10,42:10,44:10,46:10,48:10,50:10,52:10,54:10,56:10,58:10,60:10,62:10,64:10,66:10,68:10,70:10,72:10,74:10,76:10,78:10,80:10,82:10,84:10,86:10,88:10,90:10,92:10,94:10,96:10,98:10,100:10,102:10,104:10,106:10,108:10,110:10,112:10,114:10,116:10,118:10,120:10,122:10,124:10,126:10,128:10,130:10,132:10,134:10,136:10,138:10,140:10,142:10,144:10,146:10,148:10,150:3000,152:10,154:10,156:500,158:10,160:10,162:10,164:10,166:10,168:10,170:10,172:10,174:10,176:10,178:10,180:10,182:10,183:50,184:10,186:10,188:10,190:10,192:10,194:10,195:50,196:10,198:10,200:10,202:10,204:10,206:10,208:10,210:10,212:10,214:10,216:10,218:10,220:10,222:10,224:10,226:10,228:10,230:100,232:100,234:10,236:10,238:10,240:10,242:10,244:10,246:10,248:10,250:10,252:10,254:100,256:10,258:10; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?WvmChangeToInterlocked@@YIPAVTuple@@PAV1@PBGHW4CorElementType@@@Z dead=3; conv ?WvmChangeIntrinToCall@@YIPAVTuple@@PAV1@E@Z dead=1; slot _mask$3069 -12; slot _def$1$3151 -4; reg _type$1 ecx; reg _target$1 ecx; reg _variable$1 edx; reg t1488 ecx; spill _reader$1; reg _source$1 eax; reg _stored$1 edx; reg t1435 eax
 Tuple *WvmExpandIntrin(tagFUNC *, Tuple *t)
 {
     Tuple *result = 0;
@@ -251,12 +251,12 @@ Tuple *WvmExpandIntrin(tagFUNC *, Tuple *t)
         break;
 
     case 0x87: case 0x89: case 0x8b: case 0xa3: case 0xa5: case 0xa7: case 0xa9: case 0xaf: case 0xe1: case 0xe7:
-    case 0x34b: case 0x34d: case 0x34f: case 0x35b: case 0x3f9: case 0x3fb:
+    case 0x34b: case 0x34d: case 0x34f: case 0x35b: case 0x3fa: case 0x3fc:
         result = WvmChangeIntrinToCall(t, 0);
         break;
 
     case 0x86: case 0x88: case 0x8a: case 0xa4: case 0xa6: case 0xa8: case 0xb0: case 0xe0: case 0xe6: case 0xe8:
-    case 0x150: case 0x34c: case 0x34e: case 0x3fa: case 0x3fc:
+    case 0x150: case 0x34c: case 0x34e: case 0x3f9: case 0x3fb:
         result = WvmChangeIntrinToCall(t, 0);
         break;
 

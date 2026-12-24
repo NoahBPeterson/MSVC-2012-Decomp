@@ -1,0 +1,16 @@
+# do_type (src/getattr/subq_1007d490.cpp). The profile is a guess: most packed numbers have two bytes, few types are managed,
+# and only the types with a size are common. The other lines are choices that such a profile steers: registers, operand order,
+# tails that stay apart, the order of two instructions, and arguments the callees never read. The block order stands in the marker.
+conv ?ParsePackLength@@YI?AVTupleType@@KGG@Z dead=2,3
+conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
+counts ?do_type@@YIXPAUtagFUNC@@PAUtagILMAP@@PAUtagNODE@@@Z entry=1000 fill switch@L22=39:100,20:100,24:100,51:100,default:0 switch@L40=0:0,1:30,2:20,3:0,4:10,5:10,6:15,7:12,10:1,11:0,12:0,13:0,14:0,17:0,18:0,19:0,20:0,21:0,22:0,default:0 @9=10 @10=0 @13=10 @14=0 @141=10 @142=0 @157=10 @158=0 @5=990 @6=10 @21=90 @22=10 @145=90 @146=10 @17=30 @18=10 @25=90 @26=10 @29=10 @30=10 @41=10 @42=990 @57=10 @58=0 @65=10 @66=10 @97=10 @98=90 @109=990 @110=10 @149=10 @150=10 @153=10 @154=10 @165=10 @166=90 @173=10 @174=0
+counts ?ReadPacked@@YIIPAUtagILMAP@@@Z entry=1000 fill @5=990 @6=10 @13=10 @14=990
+counts ?ReadGroups@@YIIPAUtagILMAP@@@Z entry=1000 fill @5=10 @6=30
+ftail ?do_type@@YIXPAUtagFUNC@@PAUtagILMAP@@PAUtagNODE@@@Z L2#2 off
+order ?do_type@@YIXPAUtagFUNC@@PAUtagILMAP@@PAUtagNODE@@@Z 11 8 < 7
+reg ?do_type@@YIXPAUtagFUNC@@PAUtagILMAP@@PAUtagNODE@@@Z _kind$1 cl
+reg ?do_type@@YIXPAUtagFUNC@@PAUtagILMAP@@PAUtagNODE@@@Z _size$1 edx
+reg ?do_type@@YIXPAUtagFUNC@@PAUtagILMAP@@PAUtagNODE@@@Z _size$1#1 eax
+reg ?do_type@@YIXPAUtagFUNC@@PAUtagILMAP@@PAUtagNODE@@@Z _map$1 edi
+swap ?do_type@@YIXPAUtagFUNC@@PAUtagILMAP@@PAUtagNODE@@@Z 139
+swap ?do_type@@YIXPAUtagFUNC@@PAUtagILMAP@@PAUtagNODE@@@Z 148
