@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100f20b0  open  88% inline: `delete p` gives a 5-byte `call ??3@YAXPAX@Z` thunk where the original has the

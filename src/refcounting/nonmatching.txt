@@ -4,4 +4,3 @@
 10098f30  open  94% regalloc: different argument spills and tree walk registers, with the result-use and copy paths kept hot
 100ba400  open  82% regalloc: the copied operands use different stack slots, with the extraction and volatility paths still in the main body
 10198f40  open  -
-101e26e0  open  90% regalloc: the original keeps the constant 1 in ebx for every kind mask and the TLS store and so spills call to the stack; ours keeps call in ebx

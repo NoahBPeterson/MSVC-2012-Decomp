@@ -221,6 +221,7 @@ p2dpc/subq_1023b860.cpp  ?pbackfail@?$basic_stringbuf@DU?$char_traits@D@std@@V?$
 p2dpc/subq_1023b900.cpp  ?pbackfail@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@MAEGG@Z  1023b900  recalc t197 on
 p2dpc/subq_1023b9b0.cpp  ?push_back@?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@QAEX$$QAPAVTuple@@@Z  1023b9b0  frame align pad; conv ?construct@?$allocator@I@std@@QAEXPAIABI@Z dead=0
 p2dpc/subq_1023baf0.cpp  ?resize@?$vector@V?$sub_match@PBD@std@@V?$UTCPoolAllocator@$07V?$sub_match@PBD@std@@@@@std@@QAEXI@Z  1023baf0  frame align pad
+p2dpc/subq_1023bb70.cpp  ?resize@?$vector@_NV?$allocator@_N@std@@@std@@QAEXI_N@Z  1023bb70  frame align pad; conv ?_Insert_n@?$vector@_NV?$allocator@_N@std@@@std@@QAE?AV?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@2@V?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@2@IAB_N@Z params; slot $T37948 -12; cwidth __Val$32859 4
 p2dpc/subq_1023c230.cpp  ?str@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@2@XZ  1023c230  frame align pad
 p2dpc/subq_1023c300.cpp  ?str@?$basic_stringbuf@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@std@@QBE?AV?$basic_string@GU?$char_traits@G@std@@V?$UTCPoolAllocator@$07G@@@2@XZ  1023c300  frame align pad
 p2dpc/subq_1023c3d0.cpp  ?str@?$sub_match@PBD@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@XZ  1023c3d0  frame align pad; inline ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ#1 no
