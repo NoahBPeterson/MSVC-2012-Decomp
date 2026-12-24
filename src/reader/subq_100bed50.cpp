@@ -147,16 +147,14 @@ struct IteratorBase {
         } else if (other.proxy) {
             Adopt(other.proxy->container);
         } else {
-            _Lockit lock(3);
-            proxy = 0;
+            _Lockit lock(3);                            // _Orphan_me() does nothing in a release build
         }
         return *this;
     }
     __forceinline void Adopt(const ContainerBase *container)
     {
         if (!container) {
-            _Lockit lock(3);
-            proxy = 0;
+            _Lockit lock(3);                            // _Orphan_me() does nothing in a release build
         } else {
             proxy = container->proxy;
         }
@@ -180,18 +178,18 @@ template<class T, class A> class deque : public ContainerBase {
         __forceinline T &operator*() const
         {
             const deque *owner = (const deque *)Container();
+            unsigned size = owner->mapSize;
+            _ReadWriteBarrier();
             unsigned at = offset;
-            unsigned mask = owner->mapSize - 1;
-            _ReadWriteBarrier();                        // this and the __assume: the mask is the first operand of the &
             unsigned block = at / BLOCK;
             __assume(block < 0x40000000);
-            block = mask & block;
+            block = (size - 1) & block;
             return owner->map[block][at % BLOCK];
         }
     };
 public:
     __forceinline bool empty() const { return size == 0; }
-    __forceinline T &back() { return *(Iterator(size + offset, this) - 1); }
+    __forceinline T &back() { return *(Iterator(offset + size, this) - 1); }
     __forceinline void pop_back()
     {
         if (!empty() && --size == 0)
@@ -291,6 +289,7 @@ static __forceinline Tuple *MakeEntry(tagFUNC *func)
     }
     __assume(p != 0);
     p->allocationFlags |= 1;
+    _ReadWriteBarrier();
     EntryTuple *t = (EntryTuple *)p;
     t->EntryTuple::EntryTuple();
     t->opcode = 0x592;
@@ -315,7 +314,7 @@ static __forceinline Tuple *MakeParameter(tagSYMBOL *symbol)
 }
 static __forceinline unsigned short SizeOf(unsigned type) { return type & 0xfff; }
 
-// @ 0x100bed50 open 91% layout: with a profile (counts: the loops not rotated, rare branches away), frame align pad, swap 46 and the registers of the iterators forced, 94% and the frame is right; what is left then is the block order, the registers after the loop, and `returned = 0`, which the original makes in ecx and stores (ours stores the constant). RdrGetEntrySymbol has its body here so that a lock can share the slot of `stack`.
+// @ 0x100bed50 forced 0,1,2,3,4,5,6,7,8,9,10,12,13,46,15,16,19,20,21,29,22,31,32,50,51,52,30,23,25,26,27,49,44,45,33,34,35,36,40,43,41,24,48,37,28,18,47,53/38,39,42,11,14,17; lines docs/forced/100bed50.txt
 void RdrEntry(tagILMAP *, tagFUNC *func, tagTUPSTACK **pstack, tagNODE *, RDRFUNCTYPE kind)
 {
     tagTUPSTACK *stack = *pstack;
