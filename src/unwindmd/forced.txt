@@ -24,6 +24,7 @@ unwindmd/locations.cpp  ?UWGetNextNormalTuple@@YIPAVTuple@@PAV1@@Z  101985f0  re
 unwindmd/regions.cpp  ?UWFindWrapParentRegion@@YIPAUtagWRAPRGN@@PAU1@J@Z  10198610  0,2,3,1
 unwindmd/locations.cpp  ?UWGetTerminatingFuncLoc@@YIPAUtagFUNCLOC@@PAVTuple@@@Z  10198630  0,1,2,3,5,6,4; reg t ecx
 unwindmd/wrap_lists.cpp  ?UWCreateNewWrapRegion@@YIPAUtagWRAPRGN@@PAU1@PAUtagFUNCLOC@@JH@Z  10198820  0,3,4,1,2; frame align pad
+unwindmd/subq_1019a440.cpp  ?UWEmitGSHandlerChecks@@YIXPAUtagWRAPRGN@@PAPAPAUinitil@@@Z  1019a440  0,2,5,6,11,13,14,3,4,7,8,10,1/9,12; conv ?RgnMdEmitSehXdata@@YIXPAUtagFUNC@@HPAPAPAUinitil@@H@Z dead=3; order 10 13 < 10
 unwindmd/codes.cpp  ?UWMakeUnwindOpLong@@YIXPAUtagWRAPRGN@@HW4_UNWIND_CODE_OPS@@EQBDI@Z  1019d310  frame align pad
 unwindmd/codes.cpp  ?UWMakeUnwindOpShort@@YIXPAUtagWRAPRGN@@HW4_UNWIND_CODE_OPS@@EQBDI@Z  1019d350  frame align pad
 unwindmd/codes.cpp  ?UWMakeUnwindOp@@YIXPAUtagWRAPRGN@@HW4_UNWIND_CODE_OPS@@EQBD@Z  1019d380  hold 0 11 < 16; hold 0 12 < 16
