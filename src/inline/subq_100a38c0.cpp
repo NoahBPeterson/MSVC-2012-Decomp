@@ -1,36 +1,57 @@
-// CleanupInlinee (inline.obj): after a function has been inlined, walks the inlinee's tuple
-// list and fixes it up: the line numbers of its tuples, operand tuples that have to be
-// converted, ids that cross a scope, and the tuples that are no longer used.
-//
-// @ 0x100a38c0 open 73% partial: the operand-cleanup and type-fixup paths are reconstructed approximately; the frame (and esp,-8 vs sub esp,0x30) and register allocation differ
+// CleanupInlinee (inline.obj): goes over the instructions of a function that is about to replace a call to it. They get
+// the call's line, a return becomes an assignment to the call's result, and the markers of the function go away.
 
 struct tagPROBEINFO;
+struct tagTUPLELIST;
 struct tagSYMBOL;
-struct tagTUPLELIST {
-    class Tuple *tuple;
-    tagTUPLELIST *next;
-};
+struct tagSYM;
+struct tagFUNC;
+class Tuple;
 
-enum TyBaseType { TYB_0 };
-enum TyFEAlign { TYF_0 };
+enum TyBaseType { TYB_INT = 1 };
+enum TyFEAlign { TYF_1 = 1 };
 
 class TupleType {
 public:
-    unsigned bits;
+    union {
+        unsigned bits;                              // 0..11: the size, 12..16: the base type
+        struct {
+            unsigned sizeAndBase : 17;
+            unsigned rest : 15;
+        };
+    };
+    TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
+    __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
+    __forceinline bool IsAggregate() const { return BaseType() == 6 || BaseType() == 7; }
+    // An aggregate as large as a register or a pair of them.
+    __forceinline bool IsSmallAggregate() const
+    {
+        return IsAggregate() && Size() != 0 && Size() <= 8 && (Size() & (Size() - 1)) == 0;
+    }
+    static __forceinline TupleType Make(TyBaseType base, unsigned short size)
+    {
+        TupleType type;
+        type.Init(base, size, TYF_1);
+        return TupleType(type);  // this second copy brings the forced build much closer
+    }
+    static bool EquivType(const TupleType &a, const TupleType &b);
     int IsCompatibleWith(TupleType other) const;
+
+private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
 class Tuple {
 public:
-    void *vtable;                                   // 0x0
-    Tuple *next;                                    // 0x4
-    int opcode;                                     // 0x8
-    unsigned char kind;                             // 0xc
-    unsigned char flags;                            // 0xd
+    typedef void (*Insert)(Tuple *, Tuple *);
+
+    void *vtable;                                   // 0x00
+    Tuple *next;                                    // 0x04
+    unsigned long opcode;                           // 0x08
+    unsigned char kind;                             // 0x0c
+    unsigned char flags;                            // 0x0d
     unsigned char field_e;
     unsigned char condition;
     TupleType type;                                 // 0x10
@@ -39,413 +60,358 @@ public:
     void *block;                                    // 0x1c
     unsigned short line;                            // 0x20
     unsigned short field_22;
-    union { class tagSYM *sym; unsigned short rangeNumber; };   // 0x24
-    union { int field_28; class tagSYM *reg; };                  // 0x28
-    union { int field_2c; class tagSYM *indirectSym; };          // 0x2c
+    union { tagSYM *sym; unsigned short isInlined; };       // 0x24
+#pragma pack(push, 4)
+    union {
+        __int64 value;                              // 0x28: of a constant
+        tagPROBEINFO *probe;                        // 0x28: of an instruction
+    };
+#pragma pack(pop)
     Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    int field_3c;                                   // 0x3c
-    union { int field_40; struct { char pad_40[3]; unsigned char field_43; }; };   // 0x40
-    int field_44;                                   // 0x44
-    unsigned short field_48;                        // 0x48
-    unsigned short field_4a;                        // 0x4a
-    int field_4c;                                   // 0x4c
+    union { Tuple *dst; tagFUNC *function; };       // 0x34
+    int field_38;
+    Tuple *list;                                    // 0x3c
+    unsigned char field_40[3];
+    unsigned char isEncoded : 1;                    // 0x43: of a block's start, whether `id` names the scope as well
+    unsigned long id;                               // 0x44
 
     static void InsertBefore(Tuple *where, Tuple *t);
     static void InsertAfter(Tuple *where, Tuple *t);
-    static void MoveBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeSym(unsigned long op, TupleType type, class tagSYM *sym);
-    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *MakeMbUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Tuple *c,
-                              void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Tuple *c,
-                                Tuple *d, Tuple *e, unsigned short n,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *f);
+    static void MoveBefore(Tuple *t, Tuple *where);
+    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
+    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, Insert insert, Tuple *where);
+    static Tuple *MakeMbUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, Tuple *size, Insert insert,
+                              Tuple *where);
+    static Tuple *MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b, Tuple *c, Tuple *d,
+                                unsigned short number, Insert insert, Tuple *where);
     static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeExcept(unsigned long code, TupleType type);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-    static void Remove(Tuple *t, int how);
+    static Tuple *MakeExcept(unsigned long opcode, TupleType type);
+    static Tuple *MakeLabel(tagSYMBOL *symbol);
+    static void Remove(Tuple *t, int);
     static void Free(Tuple *t);
     static Tuple *FindPrevLabelOrInstrBB(Tuple *t);
-    static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int);
-    static Tuple *AppendSrc(Tuple *a, Tuple *b);
-    static Tuple *AppendDst(Tuple *a, Tuple *b);
+    static void ReplaceBranchTarget(Tuple *t, Tuple *label, int);
+    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
+    static Tuple *AppendDst(Tuple *t, Tuple *leaf);
 };
 
 struct tagMOD;
 class IdScopeManager {
 public:
-    unsigned long EncodeIdCrossScope(tagMOD *mod, unsigned long a, unsigned long b);
+    unsigned long EncodeIdCrossScope(tagMOD *module, bool, unsigned long id);
 };
 
 struct tagMOD {
-    char pad_0[0x2c8];
-    IdScopeManager *idScopeManager;                 // 0x2c8
-    char pad_2cc[0x394 - 0x2cc];
-    unsigned field_394;                             // 0x394
-};
-
-struct ScopeHolder {
-    char pad_0[8];
-    tagMOD *scope;                                  // 0x8
+    char field_0[0x2c8];
+    IdScopeManager *idScopes;                       // 0x2c8
+    char field_2cc[0x394 - 0x2cc];
+    unsigned flags;                                 // 0x394: 0x1000 when it has line numbers
 };
 
 struct tagSYMBOL {
-    char pad_0[8];
-    tagMOD *module;                                 // 0x8
+    char field_0[8];
+    tagMOD *module;                                 // 0x08
 };
 
 struct tagSYM {
-    TupleType type;                                 // 0x0
-    tagSYMBOL *symbol;                              // 0x4
-    unsigned char kind;                             // 0x8
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *base;                                   // 0xc
-    tagSYM *nextEquiv;                              // 0x10
-    int field_14;
+    TupleType type;                                 // 0x00
+    tagSYMBOL *symbol;                              // 0x04
+    unsigned char storage;                          // 0x08
+    char field_9[0x18 - 9];
     Tuple *definition;                              // 0x18
-    int field_1c;
-    int field_20;
-    int size;                                       // 0x24
-    char field_28[8];
-    unsigned char alignment;                        // 0x30
 };
 
-struct BlockHead {
-    char pad_0[0x1c];
-    Tuple *firstTuple;                              // 0x1c
-    Tuple *lastTuple;                               // 0x20
+struct tagBLOCK {
+    char field_0[0x1c];
+    Tuple *first;                                   // 0x1c
+    Tuple *last;                                    // 0x20
 };
+
 struct FlowGraph {
-    BlockHead *firstBlock;                          // 0x0
-    BlockHead *lastBlock;                           // 0x4
+    tagBLOCK *first;                                // 0x00
+    tagBLOCK *last;                                 // 0x04
 };
+
 struct tagFUNC {
-    tagSYMBOL *sym;                                 // 0x0
+    tagSYMBOL *symbol;                              // 0x00
     int field_4;
-    FlowGraph *flowGraph;                           // 0x8
+    FlowGraph *graph;                               // 0x08
 };
 
 struct ThreadState {
-    char pad_0[0xdcbc];
-    unsigned line;                                  // 0xdcbc
-    char pad_dcc0[0xdccc - 0xdcc0];
-    ScopeHolder **field_dccc;                       // 0xdccc
-    char pad_dcd0[0xdcf4 - 0xdcd0];
+    char field_0[0xdcbc];
+    unsigned line;                                  // 0xdcbc: for the instructions made from now on
+    unsigned savedLine;                             // 0xdcc0
+    char field_dcc4[0xdccc - 0xdcc4];
+    tagFUNC *function;                              // 0xdccc
+    char field_dcd0[0xdcf4 - 0xdcd0];
     int optimizing;                                 // 0xdcf4
-    char pad_dcf8[0xeae0 - 0xdcf8];
-    int field_eae0;                                 // 0xeae0
-    char pad_eae4[0x1073c - 0xeae4];
-    int pogoPhase;                                  // 0x1073c
-    char pad_10740[0x10770 - 0x10740];
+    char field_dcf8[0xeae0 - 0xdcf8];
+    int instructionCount;                           // 0xeae0
+    char field_eae4[0x1073c - 0xeae4];
+    int pogoPhase;                                  // 0x1073c: 2 when a profile is used
+    char field_10740[0x10770 - 0x10740];
     int field_10770;                                // 0x10770
-    char pad_10774[0x123f4 - 0x10774];
+    char field_10774[0x123f4 - 0x10774];
     int field_123f4;                                // 0x123f4
 };
-extern __declspec(thread) ThreadState tls_0;
+__declspec(thread) ThreadState tls_0;
 
-int __fastcall InDPStubProcessing();
-int __fastcall IsDPDebugCodegen();
-int __fastcall IsDPWrappedIntrinsic(Tuple *t);
-int __fastcall WrnUpdateMarklist(tagTUPLELIST **list, Tuple *a, Tuple *b);
-Tuple *__fastcall SduRemoveNoEffect(Tuple *t, int);
-Tuple *__fastcall RdrAddCvts(Tuple **p, TupleType type, Tuple *t);
-int __fastcall AsmReachesExit(Tuple *t);
-tagSYMBOL *__fastcall newlabel();
-tagSYM *__fastcall SymMakeEquiv(tagSYM *a, tagSYM *b, TupleType type, unsigned long, long);
+int InDPStubProcessing();
+int IsDPDebugCodegen();
+int IsDPWrappedIntrinsic(Tuple *t);
+int WrnUpdateMarklist(tagTUPLELIST **list, Tuple *t, Tuple *other);
+Tuple *SduRemoveNoEffect(Tuple *t, int);
+Tuple *RdrAddCvts(Tuple **leaf, TupleType type, Tuple **where);
+int AsmReachesExit(Tuple *t);
+tagSYMBOL *newlabel();
+tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 extern TupleType g_103e7a80, g_103e7a84, g_103e7a88, g_103e7a8c, g_103e7a90;
 
-static __forceinline int IsRegKind(Tuple *t)
+enum { KIND_CONST = 7, KIND_BLOCKSTART = 0x11, KIND_BRANCH = 0x14, KIND_PRAGMA = 0x16, KIND_LABEL = 0x1a };
+
+enum {
+    OP_LEA = 0x4fc, OP_SYM = 0x4fd, OP_ASSIGN = 0x510, OP_MBASSIGN = 0x525, OP_RETURN = 0x528,
+    OP_ADD = 0x52c, OP_SUB = 0x52d, OP_MUL = 0x52e, OP_DIV = 0x534,
+    OP_BLOCK = 0x545, OP_EXITGOTO = 0x54e, OP_ASM = 0x555, OP_EXCEPT = 0x577, OP_REGION = 0x579, OP_NOP = 0x58f,
+    OP_SCOPESTART = 0x598, OP_SCOPEEND = 0x599, OP_TRYSTART = 0x5a3, OP_TRYEND = 0x5a4,
+};
+
+static __forceinline int IsSymbolReference(Tuple *t)
 {
-    return t != 0 && t->kind == 7;
+    int result = (1 << t->kind) & 6;
+    __assume(t != 0);
+    return result;
 }
 
-static __forceinline int IsSmallPowerOf2(unsigned short size)
+static __forceinline bool IsConst(Tuple *t)
 {
-    return size != 0 && size <= 8 && (size & (size - 1)) == 0;
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    return kind == KIND_CONST;
 }
 
-tagPROBEINFO *__fastcall CleanupInlinee(tagFUNC *inl, tagFUNC *f, tagSYM *retSym, Tuple *call,
-                                        tagSYM *chain, tagTUPLELIST **list)
+static __forceinline unsigned short LineOf(Tuple *t)
 {
-    unsigned op;
-    if (retSym != 0) {
-        unsigned char kind = retSym->kind;
-        op = (kind == 3 || kind == 4 || kind == 5 || kind == 6) ? 0x4fc : 0x4fd;
-    } else {
-        // shortcut: the 5th argument is an opcode-sized value; read as an unsigned.
-        op = (unsigned)chain;
+    unsigned short line = t->line;
+    __assume(t != 0);
+    return line;
+}
+
+static __forceinline Tuple *DefinitionOf(Tuple *t)
+{
+    Tuple **definition = &t->sym->definition;
+    __assume(definition != 0);
+    return *definition;
+}
+
+static __forceinline Tuple *Next(Tuple *t)
+{
+    Tuple **next = &t->next;
+    __assume(next != 0);
+    return *next;
+}
+
+// Whether an instruction of the inlined function will not be there in the end: x + 0, x - 0, x * 1, x / 1.
+static __forceinline bool DoesNothing(Tuple *t)
+{
+    unsigned long opcode = t->opcode;
+    switch (opcode) {
+    case 0x52c: case 0x52d: case 0x52e: case 0x530: case 0x531: case 0x532: case 0x533: case 0x534: case 0x535:
+    case 0x536: case 0x537: case 0x538: case 0x53d: case 0x53f: case 0x540: case 0x541: case 0x542: case 0x543:
+    case 0x544: {
+        Tuple *src = t->src;
+        bool firstIsZero = src && IsConst(src) && src->value == 0;
+        bool firstIsOne = src && IsConst(src) && src->value == 1;
+        bool secondIsZero = Next(src) && IsConst(Next(src)) && Next(src)->value == 0;
+        bool secondIsOne = Next(src) && IsConst(Next(src)) && Next(src)->value == 1;
+        bool addsZero = opcode == OP_ADD && (firstIsZero || secondIsZero);
+        bool subtractsZero = opcode == OP_SUB && secondIsZero;
+        bool timesOne = opcode == OP_MUL && (firstIsOne || secondIsOne);
+        bool overOne = opcode == OP_DIV && secondIsOne;
+        return addsZero || subtractsZero || timesOne || overOne;
     }
+    }
+    return false;
+}
 
-    tagMOD *mod = inl->sym->module;
-    tagMOD *scope = (*tls_0.field_dccc)->scope;
-    unsigned char keepLines = 1;
-    if ((f->sym->module->field_394 & 0x1000) != 0)
-        if ((mod->field_394 & 0x1000) != 0)
-            keepLines = 0;
+static __forceinline void EncodeBlockId(Tuple *t, tagMOD *module, tagMOD *scope)
+{
+    if (scope != module)
+        t->id = scope->idScopes->EncodeIdCrossScope(module, false, t->id);
+    t->isEncoded = 1;
+}
 
+static __forceinline void Unlink(Tuple *t)
+{
+    t->prev->next = t->next;
+    t->next->prev = t->prev;
+}
+
+// @ 0x100a38c0 open 82% regalloc: whole body; the profile (1246 cold bytes) is not found: with the best guessed one, t in edi and next in ebx, about 165 instructions still differ. The original keeps the two multi-byte assignments apart (ours tail-merges them) and tests size <= 0x10 three times from a register, ours from memory
+tagPROBEINFO *CleanupInlinee(tagFUNC *inlinee, tagFUNC *func, tagSYM *result, Tuple *call, tagSYM *,
+                             tagTUPLELIST **marked)
+{
     tagPROBEINFO *probe = 0;
-    int count = 0;
-    unsigned char wrapped = 0;
-    Tuple *t = inl->flowGraph->firstBlock->firstTuple;
-    while (t != 0) {
-        Tuple *next = t->next;
-        if (keepLines && !InDPStubProcessing())
-            t->line = call->line;
-        if (InDPStubProcessing() && IsDPWrappedIntrinsic(t) && t->line == 0)
-            wrapped = 1;
-        if (wrapped)
-            t->line = call->line;
+    unsigned long resultOpcode;
+    if (result) {
+        if (result->storage == 4 || result->storage == 3 || result->storage == 5 || result->storage == 6)
+            resultOpcode = OP_LEA;
+        else
+            resultOpcode = OP_SYM;
+    }
+    tagMOD *module = inlinee->symbol->module;
+    tagMOD *scope = tls_0.function->symbol->module;
+    bool useCallLine = !((func->symbol->module->flags & 0x1000) && (inlinee->symbol->module->flags & 0x1000));
+    int tryDepth = 0;
+    bool isWrapped = false;
 
-        unsigned long opcode = t->opcode;
-        if ((t->flags & 1) != 0) {
-            if (t->kind != 0x14 || opcode != 0x58f) {
-                if (opcode - 0x52c <= 0x18) {
-                    switch (opcode) {
-                    case 0x52f: case 0x539: case 0x53a: case 0x53b: case 0x53c: case 0x53e: {
-                        Tuple *src = t->src;
-                        unsigned char f12 = IsRegKind(src) && src->field_28 == 0 && src->field_2c == 0;
-                        unsigned char f13 = IsRegKind(src) && src->field_28 == 1 && src->field_2c == 0;
-                        unsigned char ch = 0, al = 0;
-                        if (src != 0 && IsRegKind(src->next) && src->next->field_28 == 0 &&
-                            src->next->field_2c == 0)
-                            ch = 1;
-                        if (src != 0 && IsRegKind(src->next) && src->next->field_28 == 1 &&
-                            src->next->field_2c == 0)
-                            al = 1;
-                        unsigned char cl = opcode == 0x52c && (f12 || ch);
-                        unsigned char ah = opcode == 0x52d && ch;
-                        unsigned char ch2 = opcode == 0x52e && (f13 || al);
-                        unsigned char al2 = opcode == 0x534 && al != 0;
-                        if (!(cl || ah || ch2 || al2))
-                            tls_0.field_eae0++;
-                        break;
-                    }
-                    default:
-                        tls_0.field_eae0++;
-                        break;
-                    }
-                } else {
-                    tls_0.field_eae0++;
+    for (Tuple *t = inlinee->graph->first->first, *next; t; t = next) {
+        next = t->next;
+        if (useCallLine && !InDPStubProcessing())
+            t->line = LineOf(call);
+        if (InDPStubProcessing() && IsDPWrappedIntrinsic(t) && LineOf(t) == 0)
+            isWrapped = true;
+        if (isWrapped)
+            t->line = LineOf(call);
+        if ((t->flags & 1) && !(t->kind == KIND_BRANCH && t->opcode == OP_NOP)) {
+            if (!DoesNothing(t))
+                tls_0.instructionCount++;
+        }
+
+        if (t->opcode == OP_TRYSTART)
+            tryDepth++;
+        else if (t->opcode == OP_TRYEND)
+            tryDepth--;
+        if (tryDepth == 0) {
+            if (t->opcode == OP_BLOCK && !t->isEncoded) {
+                EncodeBlockId(t, module, scope);
+            } else if (t->opcode == OP_REGION) {
+                for (Tuple *inner = t->list->next->function->graph->first->first; inner; inner = inner->next) {
+                    if (inner->opcode == OP_BLOCK && !inner->isEncoded)
+                        EncodeBlockId(inner, module, scope);
                 }
             }
         }
 
-        if (opcode == 0x5a3) {
-            ++count;
-        } else if (opcode == 0x5a4) {
-            --count;
-        } else if (count == 0 && opcode == 0x545) {
-            if ((t->field_43 & 1) == 0) {
-                if (scope != mod)
-                    t->field_44 = scope->idScopeManager->EncodeIdCrossScope(mod, 0, t->field_44);
-                t->field_43 |= 1;
+        if (t->opcode == OP_RETURN) {
+            if (IsDPDebugCodegen() && LineOf(t) != 0) {
+                tls_0.savedLine = tls_0.line;
+                tls_0.line = t->line;
+                Tuple::MakeIntrinsic(0x553, g_103e7a84, 0, 0, 0, 0, 0, 0x992, Tuple::InsertBefore, t);
+                tls_0.line = tls_0.savedLine;
             }
-        } else if (count == 0 && opcode == 0x579) {
-            Tuple *p = (Tuple *)t->field_3c;
-            p = (Tuple *)p->next;
-            p = (Tuple *)p->dst;
-            p = (Tuple *)p->opcode;
-            p = (Tuple *)p->vtable;
-            Tuple *s = (Tuple *)p->block;
-            tagMOD *m = mod;
-            tagMOD *sc = scope;
-            while (s != 0) {
-                if (s->opcode == 0x545 && (s->field_43 & 1) == 0) {
-                    if (sc != m)
-                        s->field_44 = sc->idScopeManager->EncodeIdCrossScope(m, 0, s->field_44);
-                    s->field_43 |= 1;
-                }
-                s = s->next;
-            }
-        } else if (opcode == 0x528) {
-            if (IsDPDebugCodegen()) {
-                if (t->line != 0) {
-                    unsigned old = tls_0.line;
-                    tls_0.line = t->line;
-                    Tuple::MakeIntrinsic(0x992, g_103e7a84, 0, 0, 0, 0, 0, 0,
-                                         Tuple::InsertBefore, t);
-                    tls_0.line = old;
-                }
-            }
-            if (retSym != 0) {
-                Tuple *src = t->src;
-                if (((1u << src->kind) & 6) != 0 && src->sym->definition != 0) {
-                    TupleType type;
-                    type.bits = t->type.bits;
-                    unsigned base = type.BaseType();
-                    unsigned short size = type.Size();
-                    if ((base == 6 || base == 7) && !(IsSmallPowerOf2(size) && tls_0.field_123f4 == 0)) {
-                        // convert the operand: size constant, symbol, and a 0x525 unary
-                        Tuple *c = Tuple::MakeIntConst(g_103e7a80, (__int64)size);
-                        Tuple *s = Tuple::MakeSym(op, type, retSym);
-                        Tuple *u = Tuple::MakeMbUnary(0x525, type, t->src, c, s,
-                                                      Tuple::InsertBefore, t);
-                        if (tls_0.pogoPhase != 0) {
-                            u->reg = t->reg;
-                            t->reg = 0;
-                        }
-                        u->line = t->line;
-                        WrnUpdateMarklist(list, t, 0);
-                        Tuple::Remove(t, 0);
-                    } else {
-                        Tuple *s = Tuple::MakeSym(op, type, retSym);
-                        Tuple *u = Tuple::MakeUnary(0x510, type, t->src, s,
-                                                    Tuple::InsertBefore, t);
-                        u->line = t->line;
-                        WrnUpdateMarklist(list, t, 0);
-                        Tuple::Remove(t, 0);
-                    }
-                } else {
-                    TupleType type;
-                    type.bits = t->type.bits;
-                    unsigned base = type.BaseType();
-                    unsigned short size = type.Size();
-                    if ((base == 6 || base == 7) && IsSmallPowerOf2(size) && tls_0.field_123f4 != 0) {
-                        // convert the operand: size constant, symbol, and a 0x525 unary
-                        Tuple *c = Tuple::MakeIntConst(g_103e7a80, (__int64)size);
-                        Tuple *s = Tuple::MakeSym(op, type, retSym);
-                        Tuple *u = Tuple::MakeMbUnary(0x525, type, t->src, c, s,
-                                                      Tuple::InsertBefore, t);
-                        if (tls_0.pogoPhase != 0) {
-                            u->reg = t->reg;
-                            t->reg = 0;
-                        }
-                        u->line = t->line;
-                        WrnUpdateMarklist(list, t, 0);
-                        Tuple::Remove(t, 0);
-                    } else if (t->type.IsCompatibleWith(retSym->type)) {
-                        Tuple *s = Tuple::MakeSym(op, t->type, retSym);
-                        Tuple *u = Tuple::MakeUnary(0x510, t->type, t->src, s,
-                                                    Tuple::InsertBefore, t);
-                        u->line = t->line;
-                        WrnUpdateMarklist(list, t, 0);
-                        Tuple::Remove(t, 0);
-                    } else {
-                        Tuple *src2 = t->src;
-                        RdrAddCvts(&src2, retSym->type, (Tuple *)&t->prev);
-                        Tuple *s = Tuple::MakeSym(op, retSym->type, retSym);
-                        Tuple *u = Tuple::MakeUnary(0x510, retSym->type, t->src, s,
-                                                    Tuple::InsertBefore, t);
-                        u->line = t->line;
-                        WrnUpdateMarklist(list, t, 0);
-                        Tuple::Remove(t, 0);
-                    }
-                }
-            } else {
-                for (Tuple *s = t->src; s != 0; s = s->next) {
-                    if (((1u << s->kind) & 6) != 0) {
-                        tagSYM *sym = s->sym;
-                        if (sym->definition != 0)
-                            SduRemoveNoEffect(sym->definition, 0);
-                    }
+            if (!result) {
+                for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
+                    if (IsSymbolReference(leaf) && DefinitionOf(leaf))
+                        SduRemoveNoEffect(DefinitionOf(leaf), 0);
                 }
                 if (tls_0.pogoPhase == 2)
-                    probe = (tagPROBEINFO *)t->field_28;
-                WrnUpdateMarklist(list, t, 0);
-                Tuple::Remove(t, 0);
+                    probe = t->probe;
+            } else {
+                Tuple *assign;
+                if (IsSymbolReference(t->src) && DefinitionOf(t->src)) {
+                    if (t->type.IsAggregate() && !(t->type.IsSmallAggregate() && !tls_0.field_123f4)) {
+                        assign = Tuple::MakeMbUnary(OP_MBASSIGN, t->type, Tuple::MakeSym(resultOpcode, t->type, result), t->src,
+                                                    Tuple::MakeIntConst(g_103e7a80, t->type.Size()), Tuple::InsertBefore, t);
+                        if (tls_0.pogoPhase) {
+                            assign->probe = t->probe;
+                            t->probe = 0;
+                        }
+                    } else {
+                        assign = Tuple::MakeUnary(OP_ASSIGN, t->type, Tuple::MakeSym(resultOpcode, t->type, result), t->src,
+                                                  Tuple::InsertAfter, DefinitionOf(t->src));
+                    }
+                } else {
+                    if (t->type.IsAggregate() && !(t->type.IsSmallAggregate() && !tls_0.field_123f4) && tls_0.field_123f4) {
+                        assign = Tuple::MakeMbUnary(OP_MBASSIGN, t->type, Tuple::MakeSym(resultOpcode, t->type, result), t->src,
+                                                    Tuple::MakeIntConst(g_103e7a80, t->type.Size()), Tuple::InsertBefore, t);
+                        if (tls_0.pogoPhase) {
+                            assign->probe = t->probe;
+                            t->probe = 0;
+                        }
+                    } else if (t->type.IsCompatibleWith(result->type)) {
+                        assign = Tuple::MakeUnary(OP_ASSIGN, t->type, Tuple::MakeSym(resultOpcode, t->type, result), t->src,
+                                                  Tuple::InsertBefore, t);
+                    } else {
+                        Tuple *src = t->src;
+                        RdrAddCvts(&src, result->type, &t->prev);
+                        assign = Tuple::MakeUnary(OP_ASSIGN, result->type, Tuple::MakeSym(resultOpcode, result->type, result),
+                                                  src, Tuple::InsertBefore, t);
+                    }
+                }
+                assign->line = t->line;
             }
-        } else if (opcode == 0x555) {
-            if (retSym != 0 && AsmReachesExit(t)) {
-                TupleType type;
-                type.bits = (unsigned)retSym->type.bits;
+            WrnUpdateMarklist(marked, t, 0);
+            Tuple::Remove(t, 0);
+        } else if (t->opcode == OP_ASM) {
+            if (result && AsmReachesExit(t)) {
+                TupleType type = result->type;
                 if (type.BaseType() == 3 || type.BaseType() == 4) {
-                    TupleType tmpType;
-                    tmpType.Init((TyBaseType)type.BaseType(), type.Size(), (TyFEAlign)1);
-                    type.bits ^= (tmpType.bits ^ type.bits) & 0x1ffff;
+                    type.sizeAndBase = TupleType::Make(TYB_INT, type.Size()).sizeAndBase;
                 }
                 unsigned base = type.BaseType();
                 unsigned short size = type.Size();
-                if (size > 4 && base != 5 && base != 0xf &&
-                    !TupleType::EquivType(type, g_103e7a88) &&
-                    !TupleType::EquivType(type, g_103e7a8c) &&
-                    !TupleType::EquivType(type, g_103e7a90) &&
-                    !(base == 0xc && size <= 0x10) && !(base == 0xd && size <= 0x10) &&
-                    !(base == 0xe && size <= 0x10)) {
-                    TupleType ntype;
-                    ntype.Init((TyBaseType)base, 4, (TyFEAlign)size);
-                    tagSYM *eq = SymMakeEquiv(retSym, 0, ntype, 4, 0);
-                    Tuple *s = Tuple::MakeSym(op, ntype, eq);
-                    Tuple::AppendDst(t, s);
-                    Tuple *ex = Tuple::MakeExcept(0x577, ntype);
-                    Tuple::InsertAfter(t, ex);
-                    Tuple::AppendSrc(ex, s);
-                    tagSYM *eq2 = SymMakeEquiv(retSym, 0, ntype, 4, 0);
-                    Tuple *s2 = Tuple::MakeSym(op, ntype, eq2);
-                    Tuple::AppendDst(t, s2);
+                if (size > 4 && base != 5 && base != 0xf && !TupleType::EquivType(type, g_103e7a88) &&
+                    !TupleType::EquivType(type, g_103e7a8c) && !TupleType::EquivType(type, g_103e7a90) &&
+                    !(base == 0xc && size <= 0x10) && !(base == 0xd && size <= 0x10) && !(base == 0xe && size <= 0x10)) {
+                    // The result is in two registers.
+                    TupleType half = TupleType::Make((TyBaseType)base, 4);
+                    Tuple *low = Tuple::MakeSym(resultOpcode, half, SymMakeEquiv(result, half, 4, 0));
+                    Tuple::AppendDst(t, low);
+                    Tuple *except = Tuple::MakeExcept(OP_EXCEPT, half);
+                    Tuple::InsertAfter(t, except);
+                    Tuple::AppendSrc(except, low);
+                    Tuple::AppendDst(t, Tuple::MakeSym(resultOpcode, half, SymMakeEquiv(result, half, 4, 4)));
                 } else {
-                    Tuple *s = Tuple::MakeSym(op, type, retSym);
-                    Tuple::AppendDst(t, s);
+                    Tuple::AppendDst(t, Tuple::MakeSym(resultOpcode, type, result));
                 }
             }
-            if (keepLines && t->field_3c != 0) {
-                for (Tuple *p = (Tuple *)t->field_3c; p != 0; p = p->next)
-                    p->line = call->line;
+            if (useCallLine) {
+                for (Tuple *line = t->list; line; line = line->next)
+                    line->line = call->line;
             }
-        } else if (t->kind == 0x16) {
-            switch (opcode) {
-            case 0x599:
+        } else if (t->kind == KIND_PRAGMA) {
+            switch (t->opcode) {
+            case OP_SCOPEEND:
                 if (IsDPDebugCodegen()) {
-                    for (Tuple *p = t->prev; p != 0; p = t->prev) {
-                        if (p->kind != 0x11 || p->field_3c != 0)
+                    for (Tuple *prev = t->prev; prev; prev = t->prev) {
+                        if (prev->kind != KIND_BLOCKSTART || prev->list || prev->opcode == 0x54d ||
+                            !(prev->opcode <= 0x5bb || prev->opcode >= 0x71d || prev->opcode == 0x627 ||
+                              prev->opcode == 0x63f || prev->opcode == 0x6ae || prev->opcode == 0x6af))
                             break;
-                        unsigned long pop = p->opcode;
-                        if (pop == 0x54d)
-                            break;
-                        if (!(pop <= 0x5bb || pop >= 0x71d || pop == 0x627 || pop == 0x63f ||
-                              pop == 0x6ae || pop == 0x6af))
-                            break;
-                        Tuple::MoveBefore(p, t);
+                        Tuple::MoveBefore(prev, t);
                     }
                 }
                 // fall through
-            case 0x598:
+            case OP_SCOPESTART:
                 if (IsDPDebugCodegen()) {
-                    t->rangeNumber = 1;
-                } else if (tls_0.optimizing == 0) {
-                    WrnUpdateMarklist(list, t, 0);
-                    t->prev->next = t->next;
-                    t->next->prev = t->prev;
-                    Tuple::Free(t);
-                } else {
-                    t->rangeNumber = 1;
+                    t->isInlined = 1;
+                    break;
                 }
-                break;
-            case 0x59f: case 0x5ac: case 0x5ad: case 0x5ae: case 0x5af: case 0x5b0:
-            case 0x5b1: case 0x5b4: case 0x5b5: case 0x5b6: case 0x5b7: case 0x5b8:
-            case 0x5b9:
-                if (tls_0.optimizing == 0) {
-                    WrnUpdateMarklist(list, t, 0);
-                    t->prev->next = t->next;
-                    t->next->prev = t->prev;
-                    Tuple::Free(t);
-                } else {
-                    t->rangeNumber = 1;
+                // fall through
+            case 0x5a0: case 0x5b0: case 0x5b1: case 0x5b2: case 0x5b3: case 0x5b4: case 0x5b5: case 0x5b8: case 0x5b9:
+                if (tls_0.optimizing) {
+                    t->isInlined = 1;
+                    break;
                 }
-                break;
+                // fall through
             default:
-                WrnUpdateMarklist(list, t, 0);
-                t->prev->next = t->next;
-                t->next->prev = t->prev;
+                WrnUpdateMarklist(marked, t, 0);
+                Unlink(t);
                 Tuple::Free(t);
                 break;
             }
-        } else if (opcode == 0x54e) {
-            if (tls_0.pogoPhase != 2 || tls_0.field_10770 == 0) {
-                Tuple *label = Tuple::FindPrevLabelOrInstrBB(f->flowGraph->lastBlock->lastTuple);
-                if (label == 0 || label->kind != 0x1a) {
+        } else if (t->opcode == OP_EXITGOTO) {
+            if (tls_0.pogoPhase != 2 || !tls_0.field_10770) {
+                Tuple *label = Tuple::FindPrevLabelOrInstrBB(func->graph->last->last);
+                if (!label || label->kind != KIND_LABEL) {
                     label = Tuple::MakeLabel(newlabel());
-                    Tuple::InsertBefore(f->flowGraph->lastBlock->lastTuple->prev, label);
+                    Tuple::InsertBefore(func->graph->last->last->prev, label);
                 }
                 Tuple::ReplaceBranchTarget(t, label, 0);
             }
         }
-
-        t = next;
     }
     return probe;
 }
