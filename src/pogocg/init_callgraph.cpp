@@ -152,11 +152,19 @@ static __forceinline bool IsDiscardedSection(tagSYMBOL *symbol)
     }
     return false;
 }
-static __forceinline bool IsLocalVirtual(tagSYMBOL *symbol)
+// Read through a pointer to the thread's state: the original has a copy of its own of the symbol for these tests.
+static __forceinline tagSYMBOL *CurrentSymbol()
 {
-    return !Ltcg && (symbol->attributes & SYMBOL_VIRTUAL) && !(symbol->bits & SYMBOL_IMPORTED);
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state->symbol;
 }
-
+static __forceinline bool IsLocalVirtual()
+{
+    if (Ltcg) return false;
+    tagSYMBOL *symbol = CurrentSymbol();
+    return (symbol->attributes & SYMBOL_VIRTUAL) && !(symbol->bits & SYMBOL_IMPORTED);
+}
 // @ 0x10208f60 open 86% other: with speed off; counts entry=0 fill; frame align pad; reg t785 eax only one copy is left: the original copies the symbol to eax for IsLocalVirtual, which leaves uninlined on the stack; the shape of that helper, reads of tls_0.symbol instead of the local and copyprop off lines there do not give it
 void PogoCgInitCallGraph()
 {
@@ -198,12 +206,12 @@ void PogoCgInitCallGraph()
             node = CgAddNode(tls_0.symbol);
         node->field_18 = 0;
         node->field_1c = 0;
-        int unprofiled = 0;
         int uninlined = 0;
+        int unprofiled = 0;
         const char *reason;
         tagSYMBOL *symbol = tls_0.symbol;
         if (!(symbol->field_5c & 0x20) || (Imported(symbol) && !symbol->field_8e)) {
-            if (IsLocalVirtual(symbol))
+            if (IsLocalVirtual())
                 uninlined = 1;
             else
                 unprofiled = 1;
