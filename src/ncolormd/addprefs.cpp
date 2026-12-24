@@ -8,9 +8,24 @@ struct tagSYM {
 
 extern __declspec(thread) tagBV *tls_119c8, *tls_119cc, *tls_119d0;
 
-static __forceinline bool usesBase(Tuple *address, Tuple *base)
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+// The original keeps the shifted kind mask (`and` where a plain test gives `test`): the mask is returned by value.
+static __forceinline bool isMemory(Tuple *t)
 {
-    return address && ((1u << (address->kind & 31)) & 0x60) && address->src == base;
+    return ((1 << t->kind) & 0x60) != 0;
+}
+
+// Whether the address has an index register. The barrier keeps c2 from turning the branch into a `sete`.
+static __forceinline bool hasIndexRegister(Tuple *address)
+{
+    bool has = true;
+    if (!address->dst) {
+        _ReadWriteBarrier();
+        has = false;
+    }
+    return has;
 }
 
 // @ 0x10069010 open 78% regalloc: the base and index checks and both preference updates are present. c2 gives the tuple arguments different registers and computes hasIndex with setne.
@@ -27,25 +42,24 @@ void __fastcall NColMdAddToPreferences(Tuple *t, Tuple *other, tagBV *)
         Tuple *addr = other->src;
         if (addr->kind != 5)
             return;
-        if (addr->src != t &&
-            (addr->src || addr->dst != t || (addr->operandFlags & 15) != 1))
+        if (addr->src != t && (addr->src || addr->dst != t || (addr->operandFlags & 15) != 1))
             return;
-        hasIndex = addr->dst != 0;
+        hasIndex = hasIndexRegister(addr);
         if (addr->field_38)
             hasDisplacement = true;
     } else if (other->opcode == 0x13b) {
         Tuple *addr = other->dst;
-        if (!usesBase(addr, t)) {
+        if (!addr || !isMemory(addr) || addr->src != t) {
             addr = other->src;
             if (!addr)
                 return;
-            if (!usesBase(addr, t)) {
+            if (!isMemory(addr) || addr->src != t) {
                 addr = addr->next;
-                if (!usesBase(addr, t))
+                if (!addr || !isMemory(addr) || addr->src != t)
                     return;
             }
         }
-        hasIndex = addr->dst != 0;
+        hasIndex = hasIndexRegister(addr);
         if (addr->field_38)
             hasDisplacement = true;
     } else {
