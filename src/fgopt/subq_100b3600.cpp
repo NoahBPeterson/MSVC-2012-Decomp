@@ -1,4 +1,6 @@
 // build: ltcg /O2
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 // FgDoLateFlowOptsOnce: one walk over the instructions of a function: jumps to the next instruction go, neighbouring
 // labels become one, unused ones go, code nothing reaches goes, compares are joined, and code that the two sides of a
 // jump have in common is merged, as far as merge allows. After a change the walk goes back to the label or branch
@@ -171,6 +173,7 @@ static __forceinline bool IsSpecialLabel(tagSYMBOL *sym)
 {
     int kind = LabelKind(sym);
     if (kind >= 0xd) {
+        _ReadWriteBarrier();
         if (kind < 0x5a)
             return false;
     }
@@ -210,11 +213,20 @@ static __forceinline bool IsNote(Tuple *t)
     switch (t->opcode) {
     case 0x595:
     case 0x597:
-        return tls_0.field_dd28 == 0;
+        if (tls_0.field_dd28)
+            return false;
+        break;
     case 0x59f:
-        return tls_0.profileMode != 2;
+        if (tls_0.profileMode == 2)
+            return false;
+        break;
     }
     return true;
+}
+static __forceinline int KindIn(Tuple *t, int kinds)
+{
+    int bit = 1 << t->kind;
+    return bit & kinds;
 }
 static __forceinline bool SetsConditionCodes(Tuple *t)
 {
@@ -225,52 +237,60 @@ static __forceinline tagSYM *ConditionCodes()
     return (tagSYM *)tls_0.registers->conditionCodes;
 }
 
-// @ 0x100b3600 open 85%
+// @ 0x100b3600 open 89%
 int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *gb, int *init)
 {
     int changed = 0;
     Tuple *end = func->graph->last->last;
-    Tuple *next;
+    Tuple *next, *merged;
     for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
-        next = t->next;
+        next = merged = t->next;
         tls_0.functionLine = t->line;
+        _ReadWriteBarrier();
         if (t->line)
             tls_0.sourceLine = t->line + func->firstLine;
         int goBack = 0;
-        switch (t->kind) {
-        case 0xc:
+        if (t->kind == 0xc) {
             if (merge == FG_MERGE_ALL) {
-                Tuple *compare = 0, *user = t;
+                Tuple *compare = 0, *setter;
                 unsigned op = t->opcode;
-                if (op >= 0x22 && op <= 0x31)
+                if (op <= 0x31 && (_ReadWriteBarrier(), op >= 0x22))
                     compare = FgFindCompare(t, Tuple::FindPrevLabelOrInstr);
-                else {
+                else if (op >= 0x272) {
+                    _ReadWriteBarrier();
                     switch (op) {
                     case 0x272: case 0x273: case 0x274: case 0x275: case 0x368: case 0x369: case 0x36e: case 0x36f:
+                        setter = t;
                         // The first instruction behind it that uses or changes its result or the condition codes.
                         for (;;) {
-                            user = Tuple::FindNextLabelOrInstr(user);
-                            if (!user)
+                            t = Tuple::FindNextLabelOrInstr(t);
+                            if (!t)
                                 break;
-                            if ((user->flags & TUPLE_IS_INSTR) && user->kind != 0xf
-                                && !((1 << user->kind) & (1 << 0x11 | 1 << 0x13))
-                                && !Tuple::FindDstRegInterf(user, ConditionCodes())
-                                && !Tuple::FindSrcRegInterf(user, t->dst->reg)
-                                && !Tuple::FindDstRegInterf(user, t->dst->reg))
+                            if ((t->flags & TUPLE_IS_INSTR) && t->kind != 0xf
+                                && !KindIn(t, 1 << 0x11 | 1 << 0x13)
+                                && !Tuple::FindDstRegInterf(t, ConditionCodes())
+                                && !Tuple::FindSrcRegInterf(t, setter->dst->reg)
+                                && !Tuple::FindDstRegInterf(t, setter->dst->reg))
                                 continue;
-                            if (user->kind != KIND_LABEL || !FgCanRemoveLabel(user))
+                            if (t->kind != KIND_LABEL || !FgCanRemoveLabel(t))
                                 break;
                         }
-                        if (user && (user->flags & TUPLE_IS_INSTR) && Tuple::FindSrcRegInterf(user, t->dst->reg)
-                            && !Tuple::FindDstRegInterf(user, t->dst->reg)
-                            && !Tuple::FindDstRegInterf(user, ConditionCodes()))
-                            compare = t;
+                        if (t && (t->flags & TUPLE_IS_INSTR) && Tuple::FindSrcRegInterf(t, setter->dst->reg)
+                            && !Tuple::FindDstRegInterf(t, setter->dst->reg)
+                            && !Tuple::FindDstRegInterf(t, ConditionCodes()))
+                            compare = setter;
                         break;
                     }
                 }
-                if (SetsConditionCodes(compare) && FgCompareMerge(compare, user, &next))
-                    goBack = 1;
+                if (SetsConditionCodes(compare)) {
+                    int done = FgCompareMerge(compare, t, &merged);
+                    next = merged;
+                    if (done)
+                        goBack = 1;
+                }
             }
+        } else switch (t->kind) {
+        case 0xc:
             break;
 
         case 0xf:
@@ -285,7 +305,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
 
         case 0x11:
             if (IsJump(t) && FgRemoveDeadCodeAfterBranchOrReturn(func, t)) {
-                next = t->next;
+                next = merged = t->next;
                 goBack = 1;
             }
             if (t->src->kind == 4 && t->src->sym->storage == 3 && t->src->sym->label && !(t->flags & 8)) {
@@ -357,8 +377,12 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                             goBack = 1;
                         else {
                             Tuple *compare = FgFindCompare(t, Tuple::FindPrevLabelOrInstr);
-                            if (SetsConditionCodes(compare) && FgCompareMerge(compare, t, &next))
-                                goBack = 1;
+                            if (SetsConditionCodes(compare)) {
+                                int done = FgCompareMerge(compare, t, &merged);
+                                next = merged;
+                                if (done)
+                                    goBack = 1;
+                            }
                         }
                     }
                 }
