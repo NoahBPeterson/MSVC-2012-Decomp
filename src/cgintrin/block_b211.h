@@ -14,6 +14,7 @@ class TupleType {
     __declspec(noalias) void Init(TyBaseType, unsigned short size, TyFEAlign);
 public:
     unsigned bits;                                 // bits 0..11: the size, bits 12..16: the base type
+    TupleType() {}
     TupleType(TyBaseType base, int size) { Init(base, size, DefaultAlign); }
     TupleType(const TupleType &other) : bits(other.bits) {}
     unsigned short Size() const { return bits & 0xfff; }
@@ -120,7 +121,7 @@ Tuple *LoLowerCall(Tuple *);
 Tuple *LoMakeTmpVarReg(TupleType);
 unsigned long LoMoveOpcode(TupleType);
 unsigned long LoUnalignedMoveOpcode(TupleType);
-int MscCheckForLargeTypeCoverage(tagSYM *, int *);
+__declspec(noalias) int MscCheckForLargeTypeCoverage(tagSYM *, int *);  // noalias: as for Init
 unsigned MscGetDstPasIndex(Tuple *);
 unsigned MscGetSrcPasIndex(Tuple *);
 unsigned long PpZeroExtendPeepGetOpCode(int size);
