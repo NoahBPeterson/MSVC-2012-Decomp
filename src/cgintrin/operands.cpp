@@ -49,24 +49,23 @@ Tuple *CgiBinaryInstr(Tuple *instr, Tuple **args, unsigned long opcode)
     return t;
 }
 
-// @ 0x10249690 open 96% regalloc: the same instructions and size; the original loads the spilled temporary for the data into esi after the call of LoMOVorLEA, ours (volatile) before it, which moves the registers of the type copy. With a plain local it stays in esi over the call (94%, all else equal): about 20 shapes of the helper and forced registers, spills and priorities of second, first, instr and the temporaries never split it there. 15 more since: a helper that calls LoMOVorLEA and then reloads gives the load after the call, but reads dst too early. About 50 more: the temporary as a reference, struct, union, array or the reused crc variable, args and instr as restrict pointers, ltcg, each copyprop, cse and other flow site off one by one: with a plain `second` set in both branches all agrees but this one spill (the store after LoMakeTmpVarReg and the load after LoMOVorLEA)
+// @ 0x10249690 exact
 Tuple *CgiCRC32(Tuple *instr, Tuple **args)
 {
     Tuple *data = args[1];
     Tuple *crc = args[0];
     Tuple *dst = instr->dst;
+    // Both operands are set here, before the tests: assigned later, `second` stays in a register.
     Tuple *first = crc;
+    Tuple *second = data;
     if (!HasSymbol(crc) && crc->kind != KIND_INDIR) {
         first = LoMakeTmpVarReg(crc->type);
         Tuple::MakeUnary(LoMOVorLEA(crc), crc->type, first, crc, Tuple::InsertBefore, instr);
     }
-    Tuple *second;
     if (!HasSymbol(data) && data->kind != KIND_INDIR) {
-        // volatile: the original stores the temporary on the stack and loads it again for the copy
-        Tuple *volatile result = LoMakeTmpVarReg(data->type);
-        Tuple::MakeUnary(LoMOVorLEA(data), data->type, second = result, data, Tuple::InsertBefore, instr);
-    } else
-        second = data;
+        second = LoMakeTmpVarReg(data->type);
+        Tuple::MakeUnary(LoMOVorLEA(data), data->type, second, data, Tuple::InsertBefore, instr);
+    }
     return Tuple::MakeBinary(0x2ce, data->type, dst, first, second, Tuple::InsertBefore, instr);
 }
 
