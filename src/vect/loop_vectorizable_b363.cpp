@@ -19,10 +19,11 @@ class TupleType {
 public:
     union {
         unsigned bits;
-        struct { unsigned size : 12, base : 5; };
+        struct { unsigned : 12, base : 5; };
+        struct { unsigned short size : 12; };
     };
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline bool operator==(const TupleType &other) const { return bits == other.bits; }
+    __forceinline bool operator==(const TupleType &other) const { int equal = bits == other.bits; unsigned char low = (unsigned char)equal; __assume(low <= 1); return low; }
 };
 
 struct SymBase {
@@ -38,7 +39,7 @@ struct tagSYM {
     char field_10[8];
     class Tuple *def;                   // 0x18: the only definition
     int field_1c;
-    int number;                         // 0x20
+    unsigned number;                    // 0x20
 };
 
 class Tuple {
@@ -252,17 +253,22 @@ __declspec(noinline) TupleType __fastcall sub_10162250(TupleType a, TupleType b)
 
 // The reads that the original does again at every use.
 static __forceinline DoLoop *InfoOf(Tuple *t) { __assume(t != 0); return t->info; }
+static __forceinline Tuple *IvOf(DoLoop *info) { return *(Tuple *volatile *)&info->iv; }
+static __forceinline Tuple *UseOf(Tuple *leaf) { return *(Tuple *volatile *)&leaf->prev; }
 static __forceinline Tuple *PrevOf(Tuple *t) { __assume(t != 0); return t->prev; }
+static __forceinline unsigned SsaNumberOf(Tuple *t) { __assume(t != 0); return t->ssaBits >> 2; }
+static __forceinline unsigned IntrinsicOf(Tuple *t) { return t->intrinNum; }
 static __forceinline tagSYM *SymOf(Tuple *leaf) { __assume(leaf != 0); return leaf->sym; }
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 
-static __forceinline unsigned KindMask(unsigned char kind, unsigned kinds)
+static __forceinline int KindMask(int kind, int kinds)
 {
-    unsigned mask = (1u << kind) & kinds;
-    __assume(mask <= kinds);
+    int mask = (1 << kind) & kinds;
+    if (!mask)
+        return 0;
     return mask;
 }
-static __forceinline unsigned IsSym(Tuple *leaf) { return KindMask(KindOf(leaf), 6); }
+static __forceinline int IsSym(Tuple *leaf) { return KindMask(KindOf(leaf), 6); }
 
 static __forceinline tagBLOCK *NextStatement(tagBLOCK *statement)
 {
@@ -271,39 +277,53 @@ static __forceinline tagBLOCK *NextStatement(tagBLOCK *statement)
     return statement->next;
 }
 
-static __forceinline bool IsFixedReg(Tuple *leaf, unsigned char kind)
+static __forceinline bool IsFixedReg(Tuple *leaf)
 {
-    return kind == KIND_REG && leaf->reg && leaf->reg->regClass == kind && (RegAttrib[leaf->reg->number] & 4);
+    return KindOf(leaf) == KIND_REG && leaf->reg && leaf->reg->regClass == KindOf(leaf) && (RegAttrib[leaf->reg->number] & 4);
 }
 
-// Does the base of a memory reference keep its value over the loop?
-static __forceinline bool IsInvariantBase(MemoryReference *memory, Tuple *loop)
+// Does nothing in the loop write to the base?
+static __forceinline bool IsUnchanged(Tuple *base, Tuple *loop)
 {
-    Tuple *base = memory->base;
-    unsigned char kind = base->kind;
-    if (kind == 3 || memory->field_33)
-        return true;
-    if ((KindMask(kind, 6) || KindMask(kind, 0x60)) && !IsFixedReg(base, kind) && base->prev && base->prev->ssaBits & ~3) {
-        Tuple *instr = PrevOf(base->prev);
-        if (instr->kind == KIND_ENTRY)
-            return true;
-        return instr->statement->loop != loop;
-    }
     bool invariant = true;
     for (Tuple *t = InfoOf(loop)->body; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR && !t->memory) {
             for (Tuple *dst = t->dst; dst; dst = dst->next)
-                invariant &= !ItfPartialInterf(dst, base);
+                if (ItfPartialInterf(dst, base))
+                    invariant = false;
         }
     }
     return invariant;
+}
+
+static __forceinline bool HasDefinition(Tuple *base)
+{
+    return (KindMask(KindOf(base), 6) || KindMask(KindOf(base), 0x60)) && !IsFixedReg(base) && base->prev
+        && base->prev->ssaBits & ~3;
+}
+
+static __forceinline bool IsDefinedIn(Tuple *base, Tuple *loop)
+{
+    Tuple *instr = PrevOf(base->prev);
+    return instr->kind != KIND_ENTRY && instr->statement->loop == loop;
+}
+
+static __forceinline bool IsVariant(Tuple *base, Tuple *loop)
+{
+    if (HasDefinition(base)) {
+        if (!IsDefinedIn(base, loop))
+            return false;
+    } else if (IsUnchanged(base, loop)) {
+        return false;
+    }
+    return true;
 }
 
 // Is the leaf the loop's induction variable, or a use of it?
 static __forceinline bool IsInductionUse(Tuple *leaf, Tuple *loop)
 {
     DoLoop *info = InfoOf(loop);
-    if (leaf == info->iv)
+    if (leaf == IvOf(info))
         return true;
     if (!IsSym(leaf))
         return false;
@@ -314,6 +334,17 @@ static __forceinline bool IsInductionUse(Tuple *leaf, Tuple *loop)
     if (KindOf(PrevOf(leaf->prev)) != KIND_DO_LOOP)
         return false;
     return PrevOf(leaf) == InfoOf(PrevOf(PrevOf(leaf)))->iv && info->iv == PrevOf(leaf);
+}
+
+static __forceinline CopyMap *Copies() { return *(CopyMap *volatile *)&$_tls_0.copies; }
+
+static __forceinline bool IsSource(Tuple *t, Tuple *leaf)
+{
+    for (Tuple *src = t->src; src; src = src->next) {
+        if (src == leaf)
+            return true;
+    }
+    return false;
 }
 
 static __forceinline bool IsInvariantDef(Tuple *def)
@@ -327,11 +358,11 @@ static __forceinline bool IsInvariantDef(Tuple *def)
         return false;                                                                                                       \
     } while (0)
 
-// @ 0x101e8af0 open 89%
+// @ 0x101e8af0 open 92%
 bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY &isa, bool &nested)
 {
-    bool hasInstruction = false;
     bool hasComputation = false;
+    bool hasInstruction = false;
     if (!loop)
         return false;
     if (!$_tls_0.favorSpeed)
@@ -362,7 +393,8 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
             if (VECT_IsMemoryOperation(t)) {
                 if (t->opcode == 0x512 && IsSym(t->dst) && SymOf(t->dst)->def) {
                     int number = t->dst->sym->number;
-                    if ($_tls_0.copies->find(number) != $_tls_0.copies->end())
+                    CopyMap::iterator none = Copies()->end();
+                    if (Copies()->find(number) != none)
                         continue;
                 }
                 MemoryReference *memory = t->memory;
@@ -377,7 +409,8 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                         && !(KindMask(t->type.base, 0x1e) && (t->type.size == 4 || t->type.size == 8))
                         && !(t->type == g_103f38c4) && !(t->type == g_103f38c8))
                     FAIL(WHY_MEMORY_WIDTH, 1202);
-                if (!IsInvariantBase(memory, loop))
+                Tuple *base = memory->base;
+                if (KindOf(base) != 3 && !memory->field_33 && IsVariant(base, loop))
                     FAIL(WHY_VARIANT_BASE, 1201);
                 if (sub_101a3ef0(t, loop, true))
                     FAIL(WHY_BACK_EDGE, 1200);
@@ -409,12 +442,17 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                 FAIL(WHY_CONTROL_FLOW, 1100);
             case 0x510:
                 type = sub_10162250(t->type, type);
+                hasType = true;
+                hasInstruction = true;
                 break;
             case 0x514:
                 if (!vectorOpcodeTable.exists(t->opcode, t->type, t->src->type, width, isa))
                     FAIL(WHY_CONVERT, 1101);
-                type = sub_10162250(t->src->type, sub_10162250(t->type, type));
+                type = sub_10162250(t->type, type);
+                type = sub_10162250(t->src->type, type);
                 hasComputation = true;
+                hasType = true;
+                hasInstruction = true;
                 break;
             case 0x530:
             case 0x537: {
@@ -422,35 +460,39 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                     FAIL(WHY_SHIFT, 1103);
                 Tuple *amount = t->src->next;
                 unsigned char kind = amount->kind;
-                bool invariant = kind == KIND_SYM && amount->prev && amount->prev->ssaBits & ~3
-                    && SbvTestBit($_tls_0.invariants, amount->prev->ssaBits >> 2)
+                bool invariant = kind == KIND_SYM && PrevOf(amount) && PrevOf(amount)->ssaBits & ~3
+                    && SbvTestBit($_tls_0.invariants, SsaNumberOf(PrevOf(amount)))
                     && (KindOf(PrevOf(PrevOf(amount))) == KIND_ENTRY || PrevOf(PrevOf(amount))->statement->loop != loop);
                 if (!KindMask(kind, 0x180) && !invariant)
                     FAIL(WHY_SHIFT_AMOUNT, 1103);
                 type = sub_10162250(t->type, type);
                 hasComputation = true;
+                hasType = true;
+                hasInstruction = true;
                 break;
             }
             case 0x553:
-                if (!vectorOpcodeTable.exists(VectorOpcodeTable::GetOpcode(t->intrinNum), t->type, width, isa))
+                if (!vectorOpcodeTable.exists(VectorOpcodeTable::GetOpcode(IntrinsicOf(t)), t->type, width, isa))
                     FAIL(WHY_INTRINSIC, 1102);
                 type = sub_10162250(t->type, type);
                 hasComputation = true;
+                hasType = true;
+                hasInstruction = true;
                 break;
             default:
                 if (!vectorOpcodeTable.exists(t->opcode, t->type, width, isa))
                     FAIL(WHY_INTRINSIC, 1102);
                 type = sub_10162250(t->type, type);
                 hasComputation = true;
+                hasType = true;
+                hasInstruction = true;
                 break;
             }
-            hasType = true;
-            hasInstruction = true;
         }
         if (hasType) {
             if (elementType.bits == g_103f38b8.bits)
                 elementType = type;
-            else if (type.size != elementType.size)
+            else if (elementType.size != type.size)
                 FAIL(WHY_SIZES, 1304);
         }
     }
@@ -468,7 +510,7 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
 
     // Every operand of the instructions needs a vector form too.
     tagBV *reductions = BvAllocPbv(MEMPOOL_9);
-    bool pastReductions = false;
+    int pastReductions = 0;
     reductions->pool = MEMPOOL_9;
     end = InfoOf(loop)->exit->block;
     for (tagBLOCK *statement = InfoOf(loop)->body->block; statement != end; statement = NextStatement(statement)) {
@@ -485,11 +527,13 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                 SbvSetBit(reductions, t->dst->sym->number);
                 continue;
             }
-            if (VECT_IsMemoryOperation(t)
-                    && !vectorOpcodeTable.exists(0x512 + (t->opcode == 0x510), t->type,
-                                                 VECT_CgGetMemoryOperationWidth(t, InfoOf(loop)->elementType, width), isa))
-                FAIL(WHY_REDUCTION_OPCODE, 1105);
-            pastReductions = true;
+            if (VECT_IsMemoryOperation(t)) {
+                unsigned long opcode = t->opcode == 0x510 ? 0x513 : 0x512;
+                int memoryWidth = VECT_CgGetMemoryOperationWidth(t, InfoOf(loop)->elementType, width);
+                if (!vectorOpcodeTable.exists(opcode, t->type, memoryWidth, isa))
+                    FAIL(WHY_REDUCTION_OPCODE, 1105);
+            }
+            pastReductions = 1;
             int lists = 0;
             for (Tuple *leaf = t->dst;; leaf = leaf->next) {        // the results, then the operands
                 if (!leaf) {
@@ -501,19 +545,15 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
                 }
                 if (leaf->operandFlags & 0x80)
                     continue;
-                unsigned char kind = leaf->kind;
-                if (KindMask(kind, 6) && leaf->sym->def)
+                if (KindMask(KindOf(leaf), 6) && leaf->sym->def)
                     continue;
-                if (kind == 6)
+                if (KindOf(leaf) == 6)
                     continue;
-                if (KindMask(kind, 0x180) && vectorOpcodeTable.exists(0x56b, leaf->type, width, isa))
+                if (KindMask(KindOf(leaf), 0x180) && vectorOpcodeTable.exists(0x56b, leaf->type, width, isa))
                     continue;
                 if (KindOf(leaf) == KIND_SYM && SbvTestBit(reductions, leaf->sym->number))
                     continue;
-                Tuple *src;
-                for (src = t->src; src && src != leaf; src = src->next)
-                    ;
-                if (src && sub_101a3e20(leaf, loop, width, isa))
+                if (IsSource(t, leaf) && sub_101a3e20(leaf, loop, width, isa))
                     continue;
                 Tuple *def = 0;
                 if (t->dst == leaf)
