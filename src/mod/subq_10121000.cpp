@@ -155,7 +155,7 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
         sym->key = key;
 }
 
-// @ 0x10121000 open 95%
+// @ 0x10121000 open 95% regalloc: with frame align on, sym in ebx, old in edi, entry in esi, hash in edi, counts entry=1000 fill, speed off and the unread arguments of ModFormatSsrTypeInfo and get_import_helper dropped, what is left is the register (al, ours eax) of the first IsStringClass, the load of the name in the first block, and the block order
 tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
 {
     unsigned short newType[128];

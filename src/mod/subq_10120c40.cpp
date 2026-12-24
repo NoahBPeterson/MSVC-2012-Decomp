@@ -238,7 +238,7 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
     }
 }
 
-// @ 0x10120c40 open 77%
+// @ 0x10120c40 open 77% regalloc: the original keeps the map, the bucket and the previous entry on the stack in the inlined TransferEntry (moves in al); sym in edi and hash in esi with counts entry=1000 fill bring the rest closer
 tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
 {
     unsigned long hash = ModHashName(sym->name);
