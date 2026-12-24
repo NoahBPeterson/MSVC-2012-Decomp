@@ -1,69 +1,109 @@
-// @ 0x10120c40 open 53% other: the rekey block of the front-end map and the kind-9 jump-table switch are not reproduced; s moves from EDI to ESI
-// ModPutL2Ssr: merge a symbol into the L2 tables, or give it a fresh L2 key.
+// build: /O2
+// ModPutL2Ssr: gives a symbol its key in the L2 symbol table, unless the table has the symbol already.
+#include <string.h>
+#pragma intrinsic(memset)
 
 struct tagSYMBOL;
 struct tagMOD;
-struct tagSYMLIST;
-struct tagHASHBUCKET;
-struct tagSSRMAP;
+
+struct initil {
+    int field_0[4];
+    unsigned long owner;                // 0x10
+};
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
-    tagSYMBOL *nextL2;                   // 0x00
+    tagSYMBOL *nextL2;                  // 0x00
     char *name;                         // 0x04
     tagMOD *module;                     // 0x08
-    tagSYMBOL *segment;                 // 0x0c
-    int field_10[3];
-    int type;                           // 0x1c
-    int flags;                          // 0x20
+    int field_c[5];
+    unsigned flags;                     // 0x20
     int field_24;
-    union { int signatureIndex; unsigned long key; }; // 0x28
+    unsigned long key;                  // 0x28
     int field_2c[2];
     unsigned char kind;                 // 0x34
     unsigned char field_35;
-    unsigned char flags36;              // 0x36
-    unsigned char field_37[4];
-    unsigned typeInfo;                  // 0x3b
-    unsigned char flags3f;              // 0x3f
-    unsigned char field_40[2];
-    unsigned char flags42;
-    unsigned char field_43[8];
+    unsigned char field_36;
+    initil *init;                       // 0x37
+    unsigned typeKind : 5;              // 0x3b
+    unsigned scope : 4;
+    unsigned : 23;
+    char field_3f[0x4b - 0x3f];
     unsigned char storageClass;         // 0x4b
-    unsigned char field_4c[6];           // 0x4c
+    signed char segment;                // 0x4c
+    char field_4d[5];
     unsigned field_52;                  // 0x52
-    unsigned char field_56[6];
-    unsigned char flags5c;              // 0x5c
+    char field_56[0x70 - 0x56];
 };
 #pragma pack(pop)
 
 struct tagSYMLIST {
     tagSYMLIST *next;
-    tagSYMBOL *sym;
+    tagSYMBOL *symbol;
 };
-
 struct tagHASHBUCKET {
     tagHASHBUCKET *next;
     unsigned long hash;
     tagSYMBOL *symbol;
 };
+struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
+struct tagL2NAMESYMTAB { tagHASHBUCKET *buckets[0x33d91]; };
 
-template <class T> class InterlockedCounter { public: volatile T value; };
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+template<class T> class InterlockedCounter { public: volatile T value; };
+
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern InterlockedCounter<unsigned long> L2Key;
-extern unsigned long Key;
-extern tagSYMBOL *L2Symtab[0x4000];
-extern tagHASHBUCKET *L2NameSymtab[1];
+extern InterlockedCounter<unsigned long> Key;
+extern tagL2SYMTAB L2Symtab;
+extern tagL2NAMESYMTAB L2NameSymtab;
 extern tagSYMBOL *GlobTypedefList;
 extern tagMOD *g_103e81b4;
 extern tagSYMLIST *g_103e81ac;
 extern tagSYMLIST *g_103e81a8;
-extern tagSYMLIST *g_103e81b0;
-extern __declspec(thread) tagMOD *tls_850;
-extern const unsigned short g_10028ab0[];
-extern void __declspec(noreturn) __fastcall assert(const unsigned short *, int);
 
-tagSYMBOL *__fastcall ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int flags);
-char *__fastcall getmem(unsigned pool, unsigned size);
-char *__fastcall pstrdup(const char *s, unsigned pool);
+extern "C" long _InterlockedDecrement(volatile long *);
+#pragma intrinsic(_InterlockedDecrement)
+
+static __forceinline unsigned BucketOf(unsigned long key)
+{
+    unsigned bucket = key & 0x3ff;
+    __assume(bucket < 0x400);
+    return bucket;
+}
+
+// The front end's map from keys to symbols.
+class FESYMMAP {
+public:
+    struct MapEntry {
+        MapEntry *next;
+        tagSYMBOL *symbol;
+    };
+    MapEntry *buckets[0x400];
+    __forceinline MapEntry *GetEntry(tagSYMBOL *sym, bool remove);
+    __forceinline void TransferEntry(tagSYMBOL *sym, unsigned long key);
+};
+
+// The thread's state from offset 8 on.
+struct ThreadState {
+    char field_0[0x444];
+    tagHASHBUCKET *freeBuckets;         // 0x444
+};
+
+extern __declspec(thread) ThreadState tls_8;
+extern __declspec(thread) tagMOD *tls_850;
+extern __declspec(thread) FESYMMAP tls_858;
+extern __declspec(thread) tagSYMBOL tls_5924;
+
+__declspec(noreturn) void assert(const unsigned short *, int);
+tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int flags);
+char *getmem(unsigned pool, unsigned size);
+char *pstrdup(const char *s, unsigned pool);
+
+// Fields read through accessors with an assertion: the original reads them again at each use.
+static __forceinline int KindOf(tagSYMBOL *sym) { int kind = sym->kind; __assume(sym != 0); return kind; }
+static __forceinline unsigned ScopeOf(tagSYMBOL *sym) { unsigned scope = sym->scope; __assume(sym != 0); return scope; }
 
 static __forceinline unsigned long ModHashName(const char *name)
 {
@@ -80,18 +120,13 @@ static __forceinline unsigned long ModHashName(const char *name)
     return hash;
 }
 
-static unsigned nameBucket(unsigned long hash)
-{
-    return (unsigned)((hash ^ (hash >> 16)) % 0x33d91);
-}
-
 static __forceinline int ModDontMergeSymbol(tagSYMBOL *s)
 {
     if (!s->name)
         return 1;
-    switch (s->kind) {
+    switch (KindOf(s)) {
     case 1:
-        if ((s->typeInfo & 0x1e0) == 0x80)
+        if (ScopeOf(s) == 4)
             return 1;
         if ((s->flags & 0x200000) && (s->flags & 0x1000000))
             return 1;
@@ -99,27 +134,22 @@ static __forceinline int ModDontMergeSymbol(tagSYMBOL *s)
     case 3:
         return 1;
     case 4:
-        if ((s->typeInfo & 0x1e0) == 0x60)
+        if (ScopeOf(s) == 3)
             return 1;
         break;
     case 9:
-        switch (s->field_4c[0]) {
+        switch (s->segment) {
         case 0: case 9: case 14: case 16: case 18: case 19: case 20:
         case 26: case 27: case 32:
             return 1;
         }
-        if (((s->field_52 & 0xa00) && s->field_4c[0] == 4) || s->storageClass == 7)
+        if (((s->field_52 & 0xa00) && s->segment == 4) || s->storageClass == 7)
             return 1;
     }
     return 0;
 }
 
-extern __declspec(thread) tagHASHBUCKET *tls_44c;
-
-#include <string.h>
-#pragma intrinsic(memset)
-
-template <class T> static __forceinline T *MscListNew(int pool, T **freeList)
+template<class T> static __forceinline T *MscListNew(int pool, T **freeList)
 {
     T *node;
     if (freeList && *freeList) {
@@ -136,49 +166,102 @@ static __forceinline void ModAddSsrInNameSymtab(tagSYMBOL *sym, unsigned long ha
 {
     if (ModDontMergeSymbol(sym))
         return;
-    tagHASHBUCKET *b = MscListNew(0, &tls_44c);
-    unsigned bucket = nameBucket(hash);
-    b->symbol = sym;
-    b->hash = hash;
-    b->next = L2NameSymtab[bucket];
-    L2NameSymtab[bucket] = b;
+    ThreadState *state = &tls_8;
+    __assume(state != 0);
+    tagHASHBUCKET *entry = MscListNew(4, &state->freeBuckets);
+    unsigned bucket = (hash ^ (hash >> 16)) % 0x33d91;
+    entry->symbol = sym;
+    entry->hash = hash;
+    entry->next = L2NameSymtab.buckets[bucket];
+    L2NameSymtab.buckets[bucket] = entry;
 }
 
 static __forceinline void ModAddToSsrList(tagSYMBOL *sym)
 {
     if (sym->module == g_103e81b4 && (sym->kind == 4 || sym->kind == 1)) {
         tagSYMLIST *entry = MscListNew(0x11, &g_103e81ac);
-        entry->sym = sym;
+        entry->symbol = sym;
         entry->next = g_103e81a8;
         g_103e81a8 = entry;
     }
 }
 
-long __cdecl _InterlockedDecrement(long volatile *);
-
-tagSYMBOL *__fastcall ModPutL2Ssr(tagSYMBOL *s)
+// The entry of a symbol, taken out of its bucket when `remove` says so.
+__forceinline FESYMMAP::MapEntry *FESYMMAP::GetEntry(tagSYMBOL *sym, bool remove)
 {
-    unsigned long h = ModHashName(s->name);
-    tagSYMBOL *r = ModFindL2Ssr(s, h, 1);
-    if (r)
-        return r;
-    if (s->kind == 8 || s->kind == 0xb) {
-        s->nextL2 = GlobTypedefList;
-        GlobTypedefList = s;
-        s->module = tls_850;
-        return s;
+    MapEntry **bucket = &buckets[BucketOf(sym->key)];
+    MapEntry *entry = *bucket;
+    MapEntry *previous = 0;
+    while (entry) {
+        if (entry->symbol == sym)
+            break;
+        previous = entry;
+        entry = entry->next;
     }
-    if (!s->name)
-        s->name = pstrdup(s->name, 4);
-    unsigned long k = (unsigned long)_InterlockedDecrement((volatile long *)&L2Key.value);
-    if (k <= Key)
-        assert(g_10028ab0, 0x204);
-    s->key = k;
-    unsigned b = (k ^ (k >> 16)) & 0x3fff;
-    s->nextL2 = L2Symtab[b];
-    L2Symtab[b] = s;
-    ModAddSsrInNameSymtab(s, h);
+    if (entry && remove) {
+        MapEntry *next = entry->next;
+        if (!previous)
+            *bucket = next;
+        else
+            previous->next = next;
+    }
+    return entry;
+}
+
+__forceinline void FESYMMAP::TransferEntry(tagSYMBOL *sym, unsigned long key)
+{
+    unsigned from = BucketOf(sym->key);
+    unsigned to = BucketOf(key);
+    bool moves;
+    if (from == to)
+        moves = false;
+    else
+        moves = true;
+    MapEntry *entry = GetEntry(sym, moves);
+    if (entry && moves) {
+        entry->next = buckets[to];
+        buckets[to] = entry;
+    }
+}
+
+static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
+{
+    if (sym->key != key) {
+        if (sym->key && key && sym != &tls_5924) {
+            tls_858.TransferEntry(sym, key);
+            if ((sym->flags & 0x480) && sym->init)
+                sym->init->owner = key;
+            if (!Ltcg.value || key < L2Key.value)
+                sym->field_36 &= ~0x10;
+        }
+        sym->key = key;
+    }
+}
+
+// @ 0x10120c40 open 75%
+tagSYMBOL *ModPutL2Ssr(tagSYMBOL *sym)
+{
+    unsigned long hash = ModHashName(sym->name);
+    tagSYMBOL *found = ModFindL2Ssr(sym, hash, 1);
+    if (found)
+        return found;
+    if (KindOf(sym) == 0xb || KindOf(sym) == 8)
+        sym->name = pstrdup(sym->name, 4);
+    ModAddSsrInNameSymtab(sym, hash);
+    if (sym->kind == 0xb) {
+        sym->nextL2 = GlobTypedefList;
+        GlobTypedefList = sym;
+        sym->module = tls_850;
+        return sym;
+    }
+    unsigned long key = _InterlockedDecrement((volatile long *)&L2Key.value);
+    if (key <= Key.value)
+        assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\mod.c", 0x204);
+    SetKey(sym, key);
+    unsigned bucket = (key ^ (key >> 16)) & 0x3fff;
+    sym->nextL2 = L2Symtab.buckets[bucket];
+    L2Symtab.buckets[bucket] = sym;
     if (tls_850 == g_103e81b4)
-        ModAddToSsrList(s);
-    return s;
+        ModAddToSsrList(sym);
+    return sym;
 }
