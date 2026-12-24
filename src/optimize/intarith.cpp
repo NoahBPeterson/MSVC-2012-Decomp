@@ -79,7 +79,7 @@ static inline bool HasTag(Tuple *c, unsigned tag)
 
 // Folds the operator t over the integer constant a and, for a binary operator, the integer constant b, in 64 bits:
 // the result replaces a's value and const_cvt converts a to type. Returns 0 when nothing is folded.
-// @ 0x10061980 open 96% layout: byte-exact with frame:align=pad and the block order 0,3,4,5,7,8,9,11,2,44,6~,10~,12,15,16,23,24,13,14,1~,21,20,43,19,37,38,26,18,33,34,35,25,27,39,22,17,29,30,31,32,36/28,40,41,42 forced, checked against a copy of data/functions.csv that gives the function its cold piece 102ae72e (42 bytes: the xor and range-check folds); the table lists that piece as a function of its own, so check.py cannot pair the jump table and the forced build has a cold piece the original lacks
+// @ 0x10061980 forced 0,3,4,5,7,8,9,11,2,44,6~,10~,12,15,16,23,24,13,14,1~,21,20,43,19,37,38,26,18,33,34,35,25,27,39,22,17,29,30,31,32,36/28,40,41,42; frame align pad
 Tuple *__fastcall OptApplyIntArith(Tuple *t, TupleType type, Tuple *a, Tuple *b)
 {
     __int64 bval = 0;
