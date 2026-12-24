@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /O2
 // Reads the next expression tree from the front end's intermediate language (node.obj).
 #include <deque>
 #include <vector>
@@ -234,7 +234,7 @@ class ILReader {
     tagILTREE *RdrReadNextILExpression();
 };
 
-// @ 0x101285c0 open 81% regalloc: with frame align on, speed on, the two dead-argument conv lines and a counts line (switch case 2 hot) the instructions are nearly the original's; the original keeps this in esi and the pools in ebx, spills this, and tests case 2 before the jump table; block order
+// @ 0x101285c0 open 86% regalloc: with frame align on, speed on, the two dead-argument conv lines and a counts line (switch case 2 hot) the instructions are nearly the original's; the original keeps this in esi and the pools in ebx, spills this, and tests case 2 before the jump table; block order
 tagILTREE *ILReader::RdrReadNextILExpression()
 {
     tagNODE *node;
