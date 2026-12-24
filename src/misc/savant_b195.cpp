@@ -1,6 +1,8 @@
 // misc.obj: MscCxxGetSDMUSrc; ehexcept.obj: EhGenFunclet; mod.obj: ModMarkSymAsReferenced.
 #include "mod.h"
 #include "tuple.h"
+#include "accessors.h"
+CHECKED_READ(field_18)
 
 // The symbol as this code reads it (the offsets of src/include/internal.h, whose field_18 is an int).
 struct tagSYM {
@@ -15,23 +17,32 @@ struct tagSYM {
 
 Tuple *__fastcall SduReplicateDeftree(Tuple *def, Tuple *src, Tuple **first, Tuple **last);
 
-// @ 0x101a4350 open 89% regalloc: the original keeps 0 in esi and reloads field_18 where ours caches it, and uses and/mask where ours tests the low byte
+// Whether the tuple names a symbol (kinds 1 and 2). By value, so that the mask is an `and`.
+static __forceinline int SymMask(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// @ 0x101a4350 forced 0,9,10,18,19,1,2,3,4,7,8,11,12,13,17,14,15,16/5,6; frame align pad; reg _first$1 edx; order 0 9 < 8
 Tuple *__fastcall MscCxxGetSDMUSrc(Tuple *t, Tuple *where)
 {
     if (t->kind == 6) {
         Tuple *u = t->src;
-        if (!u || (((1u << u->kind) & 6) && u->sym->field_18)) {
+        if (!u || (SymMask(u) && u->sym->field_18)) {
             Tuple *v = t->dst;
-            if (!v || (((1u << v->kind) & 6) && v->sym->field_18)) {
+            if (!v || (SymMask(v) && v->sym->field_18)) {
                 Tuple *tmp = Tuple::MakeTmpVar(t->type);
                 Tuple::MakeUnary(0x510, t->type, tmp, t, Tuple::InsertBefore, where);
                 return tmp;
             }
         }
     }
-    if (((1u << t->kind) & 6) && t->sym->field_18) {
+    if (SymMask(t) && t->sym->field_18) {
         Tuple *first, *last;
-        Tuple *src = t->sym->field_18;
+        Tuple *src = Read_field_18(t->sym);
         Tuple *def = src->dst;
         Tuple *copy = SduReplicateDeftree(def, src, &first, &last);
         if (((1u << copy->kind) & 6) && copy->sym->byte_8 == 3 && !copy->sym->field_18

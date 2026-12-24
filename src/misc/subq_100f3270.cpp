@@ -1,19 +1,127 @@
 // build: /EHs-c-
-// @ 0x100f3270 open 60%
-// misc.obj: codegen timing summary, printed with dbprint. The whole body is cold
-// (the original was profiled) and only runs when g_103e815c is set.
-// The original c2.dll was built with exceptions off in the STL.
-#define _HAS_EXCEPTIONS 0
-#include <map>
-#include <vector>
-#include <algorithm>
-#include <utility>
+// misc.obj: the summary of how long every function took to compile, slowest first for the outliers. It only runs when
+// the switch g_103e815c is set, so in the original all of it is cold.
+#include <math.h>
 #include "pool.h"
+#pragma intrinsic(sqrt)
+
+// The parts of the C++ library that the function uses, under the library's names. The small members are __forceinline
+// because this compiler does not inline the library's own when it is given a profile; the original has them inlined.
+namespace std {
+struct _Iterator_base0 { };
+template <class T> struct less;
+template <class T> struct _Simple_types {
+    typedef T value_type;
+};
+template <class T> struct _Tree_simple_types {
+    typedef T value_type;
+};
+
+template <class T, class VoidPtr> struct _Tree_node {
+    _Tree_node *_Left, *_Parent, *_Right;
+    char _Color, _Isnil;
+    T _Myval;                       // 0x10 for the map below
+};
+
+template <class Types> class _Tree_val {
+public:
+    typedef typename Types::value_type value_type;
+    typedef _Tree_node<value_type, void *> *_Nodeptr;
+    _Nodeptr _Myhead;
+    size_t _Mysize;
+};
+
+template <class Tree, class Base = _Iterator_base0> class _Tree_unchecked_const_iterator : public Base {
+public:
+    typename Tree::_Nodeptr _Ptr;
+    _Tree_unchecked_const_iterator &operator++();
+};
+
+template <class Tree> class _Tree_const_iterator : public _Tree_unchecked_const_iterator<Tree> {
+public:
+    typedef typename Tree::value_type value_type;
+    __forceinline _Tree_const_iterator(typename Tree::_Nodeptr node) { this->_Ptr = node; }
+    __forceinline const value_type &operator*() const { return this->_Ptr->_Myval; }
+    __forceinline const value_type *operator->() const { return &this->_Ptr->_Myval; }
+    __forceinline _Tree_const_iterator &operator++()
+    {
+        _Tree_unchecked_const_iterator<Tree>::operator++();
+        return *this;
+    }
+    __declspec(noinline) bool operator==(const _Tree_const_iterator &other) const { return this->_Ptr == other._Ptr; }
+    __declspec(noinline) bool operator!=(const _Tree_const_iterator &other) const { return !(*this == other); }
+};
+
+template <class Key, class T, class Less, class Alloc> class map : public _Tree_val<_Tree_simple_types<pair<Key const, T> > > {
+public:
+    typedef _Tree_const_iterator<_Tree_val<_Tree_simple_types<pair<Key const, T> > > > const_iterator;
+    __forceinline const_iterator begin() const { return const_iterator(this->_Myhead->_Left); }
+    __forceinline const_iterator end() const { return const_iterator(this->_Myhead); }
+    __forceinline size_t size() const { return this->_Mysize; }
+};
+
+template <class Types> class _Vector_val {
+public:
+    typedef typename Types::value_type value_type;
+    value_type *_Myfirst;
+    value_type *_Mylast;
+    value_type *_Myend;
+};
+
+template <class Vector> class _Vector_const_iterator {
+public:
+    typename Vector::value_type *_Ptr;
+    __declspec(noinline) bool operator==(const _Vector_const_iterator &other) const { return this->_Ptr == other._Ptr; }
+    __declspec(noinline) bool operator!=(const _Vector_const_iterator &other) const { return !(*this == other); }
+};
+
+template <class Vector> class _Vector_iterator : public _Vector_const_iterator<Vector> {
+public:
+    __forceinline _Vector_iterator(typename Vector::value_type *p) { this->_Ptr = p; }
+    __forceinline typename Vector::value_type &operator*() const { return *this->_Ptr; }
+    __forceinline _Vector_iterator &operator++()
+    {
+        ++this->_Ptr;
+        return *this;
+    }
+};
+
+template <class T, class Alloc> class vector : public _Vector_val<_Simple_types<T> > {
+public:
+    typedef _Vector_iterator<_Vector_val<_Simple_types<T> > > iterator;
+    __forceinline vector()
+    {
+        this->_Myfirst = 0;
+        this->_Mylast = 0;
+        this->_Myend = 0;
+    }
+    __forceinline ~vector() { _Tidy(); }
+    __forceinline iterator begin() { return iterator(this->_Myfirst); }
+    __forceinline iterator end() { return iterator(this->_Mylast); }
+    void reserve(size_t count);
+    void push_back(T &&value);
+
+protected:
+    void _Tidy();
+};
+
+template <class Iterator, class Less> void sort(Iterator first, Iterator last, Less less);
+}
+
+#pragma pack(push, 1)
+struct tagFUNC {
+    char field_0[0xcf];
+    unsigned instrs;                // 0xcf, printed as the number of instructions
+};
+#pragma pack(pop)
 
 struct tagSYMBOL {
-    int field_4;
-    unsigned field_20;      // flags
-    void *field_58;
+    int field_0;
+    const char *name;               // 0x04
+    char field_8[0x18];
+    unsigned flags;                 // 0x20; 0x400000: an initializer that is compiled serially
+    char field_24[0x34];
+    tagFUNC *func;                  // 0x58
 };
 
 union _LARGE_INTEGER {
@@ -21,111 +129,112 @@ union _LARGE_INTEGER {
     __int64 QuadPart;
 };
 
-typedef std::pair<_LARGE_INTEGER, _LARGE_INTEGER> TimingRange;
-typedef std::map<tagSYMBOL *, TimingRange, std::less<tagSYMBOL *>,
-    UTCPoolAllocator<48, std::pair<tagSYMBOL *, TimingRange> > > CodeGenTimingMap;
+class MTDependencyGraph {
+public:
+    char field_0[8];
+    bool field_8;
+};
+class ValidateNoWorkerWrite;
+template <class T, class V> class AccessControlled {
+public:
+    T value;
+};
+extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
+extern int g_103e815c;              // print the summary
+int __cdecl dbprint(const char *format, ...);
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceFrequency(_LARGE_INTEGER *frequency);
 
-extern int g_103e815c;                 // 0x103e815c: timing summary enabled
-extern int g_MTDependencyGraph;        // 0x103e8184 (dereferenced as a class)
-extern void __cdecl dbprint(const char *, ...);
-extern double real;                   // 0x10028a78: 100.0
-extern double real_41f0000000000000;   // 2^32, the unsigned int conversion constant
+typedef std::map<tagSYMBOL *, std::pair<_LARGE_INTEGER, _LARGE_INTEGER>, std::less<tagSYMBOL *>,
+    UTCPoolAllocator<48, std::pair<tagSYMBOL *, std::pair<_LARGE_INTEGER, _LARGE_INTEGER> > > > TimingMap;
 
-extern const char *g_10028954;
-extern const char *g_10028970;
-extern const char *g_1002898c;
-extern const char *g_100289a8;
-extern const char *g_100289cc;
-extern const char *g_100289e4;
-extern const char *g_10028a0c;
-extern const char *g_10028a2c;
-extern const char *g_10028a48;
-extern const char *g_10028a6c;
-extern const char *g_100187a0;
+// The comparison is a lambda in the original, whose name is a hash of the source; it is declared under that name.
+#pragma warning(disable:4483)
+class __identifier("<lambda_9fa8879af373473040e07f1e47e60646>") {
+public:
+    template <class T> bool operator()(const T &left, const T &right) const;      // left.seconds > right.seconds
+};
 
-extern "C" __declspec(dllimport) int __stdcall QueryPerformanceFrequency(_LARGE_INTEGER *);
-extern "C" double __cdecl CIsqrt(double);
+typedef __identifier("<lambda_9fa8879af373473040e07f1e47e60646>") SlowerFirst;
+struct NoCapture { };              // an instance of a class with a lambda's name cannot be constructed, so it is cast from this
 
-void __fastcall GenerateCodeGenSummary(const CodeGenTimingMap &_Timings, __int64 _Total)
+// @ 0x100f3270 forced 0,33/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32; counts entry=0 bi@41.0=0:0:0 bi@109.0=0:0:0 bi@133.0=0:0:0 bi@169.0=0:0:0 bi@209.0=0:0:0 fill; speed off; shrinkwrap off; frame align pad
+void GenerateCodeGenSummary(const TimingMap &timings, __int64 elapsed)
 {
-    struct TimingInfo {
-        tagSYMBOL *sym;
-        double time;
-    };
-    struct TimingInfoLess {
-        bool operator()(const TimingInfo &_Left, const TimingInfo &_Right) const
-            { return (_Left.time > _Right.time); }
-    };
-
-    if (g_103e815c == 0)
+    if (!g_103e815c)
         return;
 
-    _LARGE_INTEGER _Freq;
-    QueryPerformanceFrequency(&_Freq);
-    double _FreqD = (double)_Freq.QuadPart;
-    double _Seconds = (double)_Total / _FreqD;
+    struct TimingInfo {
+        tagSYMBOL *symbol;
+        double seconds;
+    };
+    typedef std::vector<TimingInfo, UTCPoolAllocator<8, TimingInfo> > TimingVector;
 
-    std::vector<TimingInfo> _Info;
-    _Info.reserve(_Timings.size());
+    _LARGE_INTEGER counter;
+    QueryPerformanceFrequency(&counter);
+    double frequency = (double)counter.QuadPart;
+    double elapsedSeconds = (double)elapsed / frequency;
+    size_t count = timings.size();
+    TimingVector infos;
+    infos.reserve(count);
+    dbprint("Code Generation Summary\n");
 
-    dbprint(g_10028954);
-
-    double _Sum = 0;
-    for (CodeGenTimingMap::const_iterator _It = _Timings.begin(); _It != _Timings.end(); ++_It)
-        {
-        double _Delta = (double)(_It->second.second.QuadPart - _It->second.first.QuadPart);
-        double _Time = _Delta / _FreqD;
-        _Sum += _Time;
-        TimingInfo _Item;
-        _Item.sym = _It->first;
-        _Item.time = _Time;
-        _Info.push_back(_Item);
+    double serialSeconds = 0;
+    double total = 0;
+    // the block of its own ends the iterator's scope with the loop, which decides who shares its stack slot
+    {
+        for (auto timing = timings.begin(), last = timings.end(); timing != last; ++timing) {
+            double seconds = (double)(timing->second.second.QuadPart - timing->second.first.QuadPart) / frequency;
+            total += seconds;
+            TimingInfo info;
+            info.symbol = timing->first;
+            info.seconds = seconds;
+            infos.push_back((TimingInfo &&)info);
         }
+    }
 
-    std::sort(_Info.begin(), _Info.end(), TimingInfoLess());
+    std::sort(infos.begin(), infos.end(),
+              reinterpret_cast<const SlowerFirst &>(static_cast<const NoCapture &>(NoCapture())));
 
-    int _Count = (int)_Info.size();
-    double _Mean = _Sum / (double)_Count;
-    dbprint(g_10028970, _Mean);
-    dbprint(g_1002898c, _Seconds);
-    dbprint(g_100289a8, _Sum);
-    dbprint(g_100289cc, _Sum * real / _Seconds);
-    dbprint(g_100289e4, _Mean);
+    double average = total / count;
+    dbprint("\tTotal Function Count: %Iu\n", count);
+    dbprint("\tElapsed Time: %.3f sec\n", elapsedSeconds);
+    dbprint("\tTotal Compilation Time: %.3f sec\n", total);
+    dbprint("\tEfficiency: %.1f%%\n", total * 100.0 / elapsedSeconds);
+    dbprint("\tAverage time per function: %.3f sec\n", average);
 
-    double _Var = 0;
-    for (std::vector<TimingInfo>::const_iterator _It = _Info.begin(); _It != _Info.end(); ++_It)
-        _Var += (_It->time - _Mean) * (_It->time - _Mean);
-    double _Std = CIsqrt(_Var / (double)_Count);
+    double variance = 0;
+    for (auto &info : infos) {
+        double difference = info.seconds - average;
+        variance += difference * difference;
+    }
+    double deviation = sqrt(variance / count);
 
-    int _Outliers = 0;
-    for (std::vector<TimingInfo>::const_iterator _It = _Info.begin(); _It != _Info.end(); ++_It)
-        if (_It->time - _Mean > _Std * real)
-            ++_Outliers;
-
-    if (_Outliers > 0)
-        {
-        dbprint(g_10028a0c, _Outliers);
-        for (std::vector<TimingInfo>::const_iterator _It = _Info.begin(); _It != _Info.end(); ++_It)
-            if (_It->time - _Mean > _Std * real)
-                dbprint(g_10028a2c, _It->sym, _It->time, _It->sym->field_4);
+    int outliers = 0;
+    for (auto &info : infos) {
+        if (info.seconds - average > deviation * 2.0)
+            outliers++;
+    }
+    if (outliers > 0) {
+        dbprint("\tAnomalistic Compile Times: %d\n", outliers);
+        for (auto &info : infos) {
+            if (info.seconds - average > deviation * 2.0)
+                dbprint("\t\t%s: %.3f sec, %u instrs\n", info.symbol->name, info.seconds,
+                        info.symbol->func ? info.symbol->func->instrs : 0);
         }
+    }
 
-    int _Excluded = 0;
-    double _Rest = 0;
-    if (g_MTDependencyGraph)
-        {
-        for (std::vector<TimingInfo>::const_iterator _It = _Info.begin(); _It != _Info.end(); ++_It)
-            if (_It->sym->field_20 & 0x400000)
-                {
-                ++_Excluded;
-                _Rest += _It->time;
-                }
+    if (g_MTDependencyGraph.value->field_8) {
+        int serial = 0;
+        for (auto &info : infos) {
+            if (info.symbol->flags & 0x400000) {
+                serial++;
+                serialSeconds += info.seconds;
+            }
         }
-    if (_Excluded > 0)
-        {
-        dbprint(g_10028a48, _Excluded);
-        dbprint(g_10028a6c, _Rest);
+        if (serial > 0) {
+            dbprint("\tSerialized Initializer Count: %d\n", serial);
+            dbprint("\tSerialized Initializer Time: %.3f sec\n", serialSeconds);
         }
-    dbprint(g_100187a0);
-    _Info.clear();
+    }
+    dbprint("\n");
 }

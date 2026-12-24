@@ -1,17 +1,10 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10066600  open  95% regalloc: a constant 1 is held in a register in the loop over the definitions where the original compares with the number, and other registers follow from that
 100691f0  open  92% regalloc: kind still tested through ecx before saving ebx, and the null-region exit shares a different return
 100c6940  open  92% regalloc: /Ot keeps the requested size in ebx and homes both inputs, but saves ebx late and uses edi for the TLS block
 100c6a40  open  90% regalloc: the reload of end in the zone loop follows the first branch
 100c7120  open  85% frame: the original reserves a padding slot. With frame align pad the save of last in ebx and the split of the clamp tests still differ
-100c78d0  open  93% regalloc: the original keeps pos in edi and the TLS base in ebx. With p set inside `if (extra && reg->kind == 1)` and the base coloured after the offsets (prio t282 16) only the null test of extra differs, a register for the memory operand
 100c8860  open  82% regalloc: range cursor and output index spill differently
-100c8ef0  open  90% regalloc: the original keeps the range in edi and its start in ecx. The build uses esi for the range and saves edi after the null check.
-100c9ee0  open  93% regalloc: the build keeps the multiple flag in esi and spills the list node. The original keeps the node in ebx and the output base in esi.
-100cabf0  open  91% regalloc: the original keeps the lifetime in edi and region in esi. This build uses ebx and edi, and keeps the single-load test in the hot path.
 10108100  open  91% regalloc: even with frame alignment and block order the head and previous range share edi instead of separate registers
-10108870  open  84% frame: align on restores the 0x2c frame but the first vector stays in esi instead of ebx and lock setup remains inline
 10108c80  open  93% frame: the original aligns the stack to eight and carries the end in edi through the two allocations
-10186880  open  92% regalloc: the work-list block number stays in esi, spilling the vector. The original keeps the vector in esi and uses a stack slot for the number.
 10188ac0  open  90% regalloc: the original keeps dest in edx and the head in edi. With dest first in the allocation order the loop still hoists the TLS slot table address and reverses base and index.
-10221640  open  95% regalloc: the numbering loop keeps the thread state in ebx and position in edi where the original uses edi and ebx. Set iteration and branch order also differ.
+10221640  open  97% regalloc: two registers and two spots are left. With `reg _size$1 ecx` and `reg _bv$1#1 ebx` (the work set) forced, only these differ: the original copies the blockOf pointer (mov eax, ecx) in the test of first against last, and does not fold the pool offset into the load in the second loop that copies a set (lea ecx / mov esi, [ecx + edi]). No single copyprop or cse line changes either; neither did 40 shapes of the two accessors.

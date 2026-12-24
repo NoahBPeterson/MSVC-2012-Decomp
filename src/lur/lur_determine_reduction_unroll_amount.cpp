@@ -11,13 +11,12 @@ struct ReductionLur {
 int __fastcall LurCountTuples(tagLOOP *loop, int *out, int *p1, int *p2, int *p3, int *p4,
                               int *p5, int *p6, int *p7, int *p8, int *p9, int *p10, int *p11);
 int __fastcall LurCompletelyUnroll(tagLOOP *loop, __int64 n);
-extern "C" __int64 __fastcall allrem(__int64 a, __int64 b);
 
-// @ 0x101a0240 open 87% layout: the CountTuples statistics, complete-unroll call and divisor search are reproduced, but the profiled build swaps the first two count locals, pushes edi only after the count call, and moves the tls/a>=2 fallback to a cold area
+// @ 0x101a0240 forced 0,3,4,6,7,8,2,11,16,17,18,12,13,14,1,9,10,5,15,19,29,21,22,27,28,30,20/23,24,25,26; counts entry=1000 fill bi@49.0=0:0:0; speed off
 int __fastcall LurDetermineReductionUnrollAmount(tagLOOP *loop, __int64 a, __int64 b,
                                                  int *out1, int *out2, int *out3, int *out4)
 {
-    int cOut, c1, c2, c3, c4, c5;
+    int c1, cOut, c2, c3, c4, c5;
     int c6, c7, c8, c9, c10, c11;
     ReductionLur *lur = (ReductionLur *)loop->lur;
 
@@ -26,10 +25,11 @@ int __fastcall LurDetermineReductionUnrollAmount(tagLOOP *loop, __int64 a, __int
         return 0;
     }
 
-    *out2 = cOut;
-    *out1 = c1;
+    int tuples = cOut, defs = c1;
+    *out2 = tuples;
+    *out1 = defs;
     *out3 = c6;
-    if (c1 > 1 && c6 == 0)
+    if (defs > 1 && c6 == 0)
         return 0;
     *out4 = 0;
 
@@ -41,22 +41,17 @@ int __fastcall LurDetermineReductionUnrollAmount(tagLOOP *loop, __int64 a, __int
         }
     }
 
-    if (cOut > 0x18)
+    if (tuples > 0x18)
         return 0;
 
-    if (c1 < 0x10 && b > 1) {
-        int cand = cOut >= 0x1c ? (cOut < 0x38 ? 3 : 2) : 4;
-        for (;;) {
-            if (cand < 2)
-                break;
-            if (allrem(b, cand) == 0)
+    if (defs < 0x10 && b > 1) {
+        int cand = tuples >= 0x1c ? (tuples < 0x38 ? 3 : 2) : 4;
+        for (; cand >= 2; --cand) {
+            if (b % cand == 0)
                 return cand;
-            --cand;
         }
     }
 
     lur->field_0 = 0x1b;
-    if (tls_1073c == 2)
-        return a >= 2 ? 2 : 0;
-    return 2;
+    return tls_1073c == 2 && a < 2 ? 0 : 2;
 }

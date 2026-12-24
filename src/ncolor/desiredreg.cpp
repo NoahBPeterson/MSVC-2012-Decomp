@@ -1,29 +1,29 @@
-// Find a candidate whose region overlaps and whose bit vector contains the point.
+// Find a register of the requested width in the alias chain (gapsearch.cpp).
 struct tagBV;
 unsigned char SbvTestBit(tagBV *, unsigned long);
 
 struct tagSYM {
-    unsigned short bits;                            // 0x0
+    unsigned short bits;
     char pad_2[0xa];
-    tagSYM *field_c;                                // 0xc
-    tagSYM *next;                                   // 0x10
+    tagSYM *aliases;                               // 0xc
+    tagSYM *nextAlias;                             // 0x10
     char pad_14[0xc];
-    void *field_20;                                 // 0x20
-    unsigned start;                                 // 0x24
-    unsigned length;                                // 0x28
+    unsigned long regnum;                          // 0x20
+    int width;                                     // 0x24
+    int offset;                                    // 0x28
 };
 
 // @ 0x100c6680 forced 0,7,1,2,3,4,5,8,6
-tagSYM *NColDesiredReg(tagSYM *list, unsigned value, tagBV *bv)
+tagSYM *NColDesiredReg(tagSYM *reg, unsigned width, tagBV *bv)
 {
-    tagSYM *s = list->field_c;
+    tagSYM *s = reg->aliases;
     while (s) {
-        if ((s->bits & 0xfff) == value &&
-            (list == s || ((int)list->length < (int)(s->start + s->length) &&
-                           (int)s->length < (int)(list->start + list->length))) &&
-            SbvTestBit(bv, (unsigned long)(size_t)s->field_20))
+        if ((s->bits & 0xfff) == width &&
+            (reg == s || (reg->offset < s->width + s->offset &&
+                          s->offset < reg->width + reg->offset)) &&
+            SbvTestBit(bv, s->regnum))
             break;
-        s = s->next;
+        s = s->nextAlias;
     }
     return s;
 }

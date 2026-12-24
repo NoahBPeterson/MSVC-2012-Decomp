@@ -1,7 +1,7 @@
+#include "tuple.h"
+
 struct tagSYM {
-    unsigned size12 : 12;
-    unsigned base : 5;
-    unsigned rest : 15;
+    TupleType type;
     char field_4[8];
     tagSYM *root;
     tagSYM *nextEquiv;
@@ -15,7 +15,7 @@ struct tagSYM {
 tagSYM *RegGetSubRegIfCan(tagSYM *reg, int size, int offset)
 {
     for (tagSYM *s = reg->root; s; s = s->nextEquiv)
-        if (size == s->size && offset == s->offset && s->base == reg->base)
+        if (size == s->size && offset == s->offset && s->type.BaseType() == reg->type.BaseType())
             return s;
     return 0;
 }

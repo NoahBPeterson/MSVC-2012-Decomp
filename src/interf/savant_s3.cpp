@@ -1,6 +1,7 @@
 // interf.obj: PAS lists, parameter globality and CSE info refinement.
 #include "tuple.h"
 #include <intrin.h>
+#include "accessors.h"
 
 // ---------------------------------------------------------------------------
 // Sparse bit vectors and their node pools
@@ -47,7 +48,8 @@ struct PasState {
     char pad_ebc4[0xebec - 0xebc4];
     tagBV **pasIndexSyms;                  // 0xebec: PAS index is in use
     tagBV *pasBits;                        // 0xebf0: PAS indices with a set
-    char pad_ebf4[0xec24 - 0xebf4];
+    char pad_ebf4[0xec20 - 0xebf4];
+    struct DEFINFO *defs;                  // 0xec20
     unsigned firstIndirect;                // 0xec24
     char pad_ec28[0xec40 - 0xec28];
     unsigned pasCount;                     // 0xec40
@@ -189,12 +191,15 @@ struct FunctionInfo {
     BottomUpInformation bottomUp;          // 0x50
 };
 
+#pragma pack(push, 1)
 struct tagSYMBOL {
     char pad_0[0x3b];
-    unsigned char field_3b;                // 0x3b: tuple kind of the symbol
-    char pad_3c[0x1c];
+    unsigned field_3b : 5;                 // 0x3b: tuple kind of the symbol
+    unsigned field_3b_5 : 27;
+    char pad_3f[0x19];
     FunctionInfo *info;                    // 0x58
 };
+#pragma pack(pop)
 
 struct tagSYM {
     int field_0;                           // 0x00
@@ -299,7 +304,7 @@ struct TlsState {
 extern __declspec(thread) TlsState tls_0;
 
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
-tagBV *SbvOrWithChange(tagBV *dst, tagBV *src);
+unsigned char SbvOrWithChange(tagBV *dst, tagBV *src);
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 void SbvSetBit(tagBV *bv, unsigned long bit);
 void SbvFreeList(tagBV *bv);
@@ -310,23 +315,28 @@ void SbvFree(tagBV *bv);
 // ItfFlagParamsGoingGlobal
 // ---------------------------------------------------------------------------
 
-// @ 0x10051b90 open 87% frame: the original frame is 0x30 (4 bytes of alignment padding), this build\x27s 0x2c; register allocation differs throughout
+CHECKED_READ(field_8)
+
+// The definitions table, through a pointer to the thread's state at offset 8.
+static __forceinline DEFINFO *definition(unsigned index)
+{
+    PasState *st = (PasState *)((char *)&tls_0 + 8);
+    __assume(st != 0);
+    return st->defs + index;
+}
+
+// @ 0x10051b90 forced 0,1,3,4,5,6,56,57,58,8,9,10,11,12,13,14,15,16,17,35,36,37,38,18,19,24,25,26,27,28,53,54,66,73,74,29,50,51,59,60,61,62,63,64,65,2,22,23,49,30,55,31,70,71,72,7,32,33,34,69,67,68,75,76,20,21,39,40,41,42,43,44,45,46,47,48,52; conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; speed off; counts entry=1000 bi@1.0=0:0:0 fill; spill k0; reg _hi$1 ebx; reg t817#1 ecx; reg _v$1#1 esi; reg _t$1#1 ecx; reg t779 eax; swap 207; swap 212; swap 213; swap 225; swap 224; reg t785 eax; reg _lo$1#2 eax; prio _newBv$1 last; swap 220; reg t790 eax; reg t781 eax
 void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi)
 {
     Tuple *t = (*func->blocks)->first;
     while (t->kind != 0x17)
         t = t->next;
-    Tuple *p = t->parameters;
-    if (p) {
-        for (;;) {
-            tagSYM *sym = (tagSYM *)p->sym;
-            if (!(sym->flags & 2) && !sym->field_c->field_10) {
-                unsigned kind = sym->fe->field_3b & 0x1f;
-                if ((kind == 3 || kind == 0xc || kind == 4) && !tls_0.defs[sym->pasBv->field_4].field_14)
-                    break;
-            }
-            p = p->next;
-            if (!p)
+    Tuple *p;
+    for (p = t->parameters; p; p = p->next) {
+        tagSYM *sym = (tagSYM *)p->sym;
+        if (!(sym->flags & 2) && !sym->field_c->field_10) {
+            unsigned kind = sym->fe->field_3b;
+            if ((kind == 3 || kind == 0xc || kind == 4) && !definition(sym->pasBv->field_4)->field_14)
                 break;
         }
     }
@@ -341,28 +351,24 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
         return;
     }
 
-    tagBV *interf = tls_0.pasInterf;
-    unsigned changed = 0;
-    for (unsigned i = lo; i < hi; i++) {
-        if (SbvTestBit(interf, i)) {
-            tagBV *defs = tls_0.defs[i].field_8;
-            if (defs)
-                changed |= (unsigned char)SbvOrWithChange(interf, defs);
+    unsigned changed;
+    do {
+        changed = 0;
+        for (unsigned i = lo; i < hi; i++) {
+            if (SbvTestBit(tls_0.pasInterf, i) && Read_field_8(&tls_0.defs[i]))
+                changed |= SbvOrWithChange(tls_0.pasInterf, Read_field_8(&tls_0.defs[i]));
         }
-    }
+    } while (changed);
 
+    tagSBVNEXTPOS pos2;
     tagBV *newBv = BvAllocPbv(TEMP);
     newBv->pool = 9;
     for (unsigned i = lo; i < hi; i++) {
-        if (tls_0.defs[i].field_14) {
-            tagBV *defs = tls_0.defs[i].field_8;
-            if (defs) {
-                tagSBVNEXTPOS pos;
-                for (unsigned v = SbvNextEx(defs, &pos); v != (unsigned)-1; v = SbvNextEx(0, &pos)) {
-                    if (!tls_0.defs[v].field_14) {
-                        SbvSetBit(newBv, v);
-                        tls_0.defs[v].field_14 = 1;
-                    }
+        if (tls_0.defs[i].field_14 && Read_field_8(&tls_0.defs[i])) {
+            for (unsigned v = SbvNextEx(Read_field_8(&tls_0.defs[i]), &pos2); v != (unsigned)-1; v = SbvNextEx(0, &pos2)) {
+                if (!tls_0.defs[v].field_14) {
+                    SbvSetBit(newBv, v);
+                    tls_0.defs[v].field_14 = 1;
                 }
             }
         }
@@ -373,11 +379,9 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
     while (newBv->head) {
         SbvFreeList(work);
         tagSBVNEXTPOS pos;
-        unsigned v = SbvNextEx(newBv, &pos);
-        while (v != (unsigned)-1) {
-            if (tls_0.defs[v].field_8) {
-                tagSBVNEXTPOS pos2;
-                for (unsigned w = SbvNextEx(tls_0.defs[v].field_8, &pos2); w != (unsigned)-1;
+        for (unsigned v = SbvNextEx(newBv, &pos); v != (unsigned)-1; v = SbvNextEx(0, &pos)) {
+            if (Read_field_8(&tls_0.defs[v])) {
+                for (unsigned w = SbvNextEx(Read_field_8(&tls_0.defs[v]), &pos2); w != (unsigned)-1;
                      w = SbvNextEx(0, &pos2)) {
                     if (!tls_0.defs[w].field_14) {
                         SbvSetBit(work, w);
@@ -385,7 +389,6 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
                     }
                 }
             }
-            v = SbvNextEx(0, &pos);
         }
         SbvCopy(newBv, work);
     }
@@ -394,21 +397,20 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
 
     tagBV *bv = BvAllocPbv(PASPOOL);
     bv->pool = 5;
-    unsigned n = 0;
-    if (func->field_4)
-        SbvSetBit(bv, n++);
+    unsigned n;
+    if (!func->field_4) {
+        n = 0;
+    } else {
+        SbvSetBit(bv, 0);
+        n = 1;
+    }
     for (p = t->parameters; p; p = p->next, n++) {
         tagSYM *sym = (tagSYM *)p->sym;
-        if (sym->flags & 2)
-            continue;
-        if (sym->field_c->field_10)
-            continue;
-        unsigned kind = sym->fe->field_3b & 0x1f;
-        if (kind != 3 && kind != 0xc && kind != 4)
-            continue;
-        if (tls_0.defs[sym->pasBv->field_4].field_14)
-            continue;
-        SbvSetBit(bv, n);
+        if (!(sym->flags & 2) && !sym->field_c->field_10) {
+            unsigned kind = sym->fe->field_3b;
+            if ((kind == 3 || kind == 0xc || kind == 4) && !tls_0.defs[sym->pasBv->field_4].field_14)
+                SbvSetBit(bv, n);
+        }
     }
     if (func->sym->info->bottomUp.CanWriteRealValue())
         func->sym->info->bottomUp.field_14 = bv;

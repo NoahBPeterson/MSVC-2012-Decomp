@@ -1,3 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10090610  open  81% regalloc: the TLS block sits in esi where the original has it in ebx (frame 0x14, not 0x18) and the switch is a compare tree where the original has a jump table
-100f5450  open  75% inline: the STL constructors and destructors inline differently (_Buyheadnode and erase where the original calls _Tree_alloc and _Tidy), the frame is not 8-aligned, and the set iterator comparison is inlined
