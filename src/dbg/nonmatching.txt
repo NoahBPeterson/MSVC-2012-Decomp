@@ -15,9 +15,6 @@
 101a4e80  open  93% other: with frame align on and conv of db_numeric dead=0 what is left is the address of the value, which the original computes once into edx with no test (c2 folds it into every load unless it has two assignments; __assume, accessors, volatile, barriers, copy loops, struct copies and copyprop off do not stop that), number in edi:esi for esi:edi, and block order
 101b20c0  open  85% layout: profile moved the search loop to the cold area; the iterator operator== call keeps this tree's name instead of the folded _String_const_iterator one
 101b29d0  open  88% layout: the profile moved the whole append section and the five conversion blocks to the cold area (the original's hot piece is 310 of 937 bytes), so branch polarity and order differ in the plain build; frame is also 4 bytes smaller (esp, 0x54 against 0x58) 88%
-101be660  open  -
 101be6c0  open  88% inline: _Tidy, operator!=, assign and _Assign_rv stay out of line in the original; its allocator temporaries are free (no lea) and one 4-byte local is zeroed
-101be860  open  frame: the temporary array starts at -0x1818 instead of -0x1820 and the loop keeps its count in ecx
-101be930  open  other: IdScopeManager::GetFuncSourceFileLine uses STL _Tree::find and string-iterator comparison; source not reconstructed
 101bea10  open  other: IdScopeManager::RecordExtraFile uses several STL map/vector template calls; source not reconstructed
 101bf140  open  other: wmdb_procstart is a large emitter with TLS state and a chain of nested bit tests; source not reconstructed
