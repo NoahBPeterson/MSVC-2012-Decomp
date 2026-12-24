@@ -79,7 +79,38 @@ extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 
 tagSBV *SbvAlloc(tagBV *bv);
-unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
+// SbvNextEx (bitvect.obj, bitvect/iterate.cpp) as the whole program's build sees it: it does not keep `pos`.
+__declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
+{
+    if (bv) {
+        pos->node = bv->head;
+        if (pos->node)
+            pos->remaining = pos->node->bits;
+        else
+            pos->remaining = 0;
+    } else if (!pos->remaining) {
+        if (!pos->node)
+            return ~0UL;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return ~0UL;
+        pos->remaining = pos->node->bits;
+    }
+    unsigned long low = (unsigned long)pos->remaining;
+    unsigned long base, word, bit;
+    if (low) {
+        word = low;
+        base = 0;
+    } else {
+        word = (unsigned long)(pos->remaining >> 32);
+        base = 32;
+    }
+    if (!_BitScanForward(&bit, word))
+        return ~0UL;
+    unsigned long index = pos->node->firstBit + bit + base;
+    pos->remaining &= BIT_clear_masks[index & 63];
+    return index;
+}
 
 // SbvNextEx for a vector that is already being read.
 static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
@@ -165,7 +196,7 @@ template<bool ALLOC> static __forceinline void SetBit(tagBV *bv, unsigned long b
     node->bits |= BIT_masks[bit & 63];
 }
 
-// @ 0x1017b3a0 open 72%
+// @ 0x1017b3a0 open 94% regalloc: with shrinkwrap off, speed off and counts entry=1000 fill one instruction too many is left: mov edx, [ebp - 0x2c] at the top of the bit loop, the high half of pos.remaining, which the original loads only at the bottom; no priority, spill or spelling of NextBit removed it
 void SsaConstructIDF(tagFUNC *func, int count)
 {
     tagBLOCK **work = tls_114d0;
