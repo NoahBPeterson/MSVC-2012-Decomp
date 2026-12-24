@@ -1,402 +1,305 @@
-// Batch 61: SsaGoptRenameLvals (ssa_alias.obj), SsaInsertVirtualDominanceFrontier (ssa_core.obj).
-//
-// Tuple, tagSYM, tagBLOCK and tagOPTRENAME are the compiler's structures at the offsets 17.00.61030
-// reads them at; only the members these three functions touch are named. The thread state is
-// declared member by member as the separate thread-local variables the source sees.
+// build: /O2
+// SsaGoptRenameLvals: a new definition on the rename stacks for each destination of an instruction.
+#include "accessors.h"
+CHECKED_READ(kind)
 
-struct tagSYM;
 struct tagBLOCK;
-struct tagOPTRENAME;
-struct tagSBV;
-struct tagBV;
-
-class TupleType {
-public:
-    unsigned bits;                                              // 0x10 in Tuple
-    unsigned size32() const { return (unsigned short)bits & 0xfff; }
+class Tuple;
+struct tagSYMBOL {
+    char field_0[0x10];
+    int field_10;
 };
-
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;             // 0x08
+    unsigned char field_9;
+    unsigned char field_a;
+    char field_b;
+    tagSYMBOL *symbol;              // 0x0c
+    char field_10[8];
+    Tuple *field_18;                // 0x18
+    int field_1c;
+    unsigned number;                // 0x20
+    char field_24[0x20];
+    unsigned char field_44;
+};
 class Tuple {
 public:
-    void *vtable;                                               // 0x00
-    Tuple *next;                                                // 0x04
-    int opcode;                                                 // 0x08
-    unsigned char kind;                                         // 0x0c
-    unsigned char flags;                                        // 0x0d
-    unsigned char field_e;                                      // 0x0e
-    unsigned char condition;                                    // 0x0f
-    TupleType type;                                             // 0x10
-    union { unsigned field_14; struct { unsigned ssaKind : 2; unsigned defNo : 30; }; }; // 0x14
-    union { Tuple *prev; Tuple *field_18; };                     // 0x18
-    tagBLOCK *block;                                            // 0x1c
-    unsigned short line;                                        // 0x20
-    unsigned short field_22;                                    // 0x22
-    union { int field_24; tagSYM *sym; };                        // 0x24
-    int field_28;                                               // 0x28
-    int field_2c;                                               // 0x2c
-    Tuple *src;                                                 // 0x30
-    Tuple *dst;                                                 // 0x34
-    int field_38;                                               // 0x38
-    int field_3c;                                               // 0x3c
-    int field_40;                                               // 0x40
-    int field_44;                                               // 0x44
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind;             // 0x0c: 1 a register, 2 a symbol, 7 a hash of its own
+    unsigned char flags;
+    char field_e[6];
+    unsigned ssaKind : 2;           // 0x14
+    unsigned defNo : 30;
+    Tuple *ud_link;                 // 0x18
+    char field_1c[8];
+    tagSYM *sym;                    // 0x24
+    union { tagSYM *reg; int hash; };
+    int field_2c;
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
 
     void set_ssa_DefNo(unsigned value);
 };
 
-struct tagSYM {
-    int field_0;                                                // 0x00
-    int field_4;                                                // 0x04
-    unsigned char kind;                                         // 0x08
-    unsigned char field_9;                                      // 0x09
-    unsigned char field_a;                                      // 0x0a
-    unsigned char field_b;                                      // 0x0b
-    tagSYM *field_c;                                            // 0x0c
-    int field_10;                                               // 0x10
-    int field_14;                                               // 0x14
-    Tuple *field_18;                                            // 0x18
-    int field_1c;                                               // 0x1c
-    unsigned field_20;                                          // 0x20
-    int field_24;                                               // 0x24
-    int field_28;                                               // 0x28
-    int field_2c;                                               // 0x2c
-    int field_30;                                               // 0x30
-    int field_34;                                               // 0x34
-    int field_38;                                               // 0x38
-    int field_3c;                                               // 0x3c
-    int field_40;                                               // 0x40
-    int field_44;                                               // 0x44
-};
-
-// One node of a bit vector: the bit index of its first bit, two 32-bit words, the next node.
+typedef unsigned __int64 BitWord;
 #pragma pack(push, 4)
 struct tagSBV {
-    unsigned index;                                             // 0x00
-    union { unsigned __int64 bits; struct { unsigned bits0, bits1; }; };
-    tagSBV *next;                                               // 0x0c
+    unsigned long firstBit;
+    BitWord bits;
+    tagSBV *next;
 };
 #pragma pack(pop)
-
 struct tagBV {
-    tagSBV *nodes;                                              // 0x00
-    int field_4;                                                // 0x04
-    char pad[0x14];
-};
-
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    unsigned bits0;
-    unsigned bits1;
-};
-
-struct tagBLOCK {
-    tagBLOCK *next;                                             // 0x00
-    tagBLOCK *field_4;                                          // 0x04
-    void *incoming;                                             // 0x08
-    void *outgoing;                                             // 0x0c
-    int field_10;                                               // 0x10
-    int field_14;                                               // 0x14
-    int flags;                                                  // 0x18
-    Tuple *first;                                               // 0x1c
-    Tuple *last;                                                // 0x20
-    char pad[0x6c - 0x24];
-    tagBV *domFrontier;                                         // 0x6c
-    char pad2[0xb8 - 0x70];
-    int number;                                                 // 0xb8
+    tagSBV *head;
+    int pool;
 };
 
 struct tagKillAct;
 struct tagOPTRENAME {
-    int state;                                          // 0x00, 3: killed
-    tagBLOCK *block;                                    // 0x04
-    Tuple *def;                                         // 0x08
-    int hash;                                           // 0x0c
-    int uses;                                           // 0x10
-    tagKillAct *killActions;                            // 0x14
-    tagOPTRENAME *prev;                                 // 0x18, the entry below
-    tagOPTRENAME *covering;                             // 0x1c, the next definition of a part of the same symbol
-    tagOPTRENAME *parts;                                // 0x20
-    int field_24;                                       // 0x24
+    int state;
+    tagBLOCK *block;
+    Tuple *def;
+    int hash;
+    int uses;                       // 0x10
+    tagKillAct *killActions;
+    tagOPTRENAME *prev;             // 0x18, the entry below
+    tagOPTRENAME *covering;
+    tagOPTRENAME *parts;            // 0x20
+    int field_24;
 };
 
 enum SSACLASS { SSACLASS_ONE = 1, SSACLASS_TWO = 2, SSACLASS_THREE = 3 };
 enum SSA_CONTEXT { SSA_CONTEXT_ONE = 1, SSA_CONTEXT_TWO = 2 };
 
-// ---- thread-local state, by its offset in the thread block ----
-
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) void *tls_1146c;
-extern __declspec(thread) void *tls_11464;
-extern __declspec(thread) void *tls_11468;
-extern __declspec(thread) tagOPTRENAME **tls_114ec;             // rename entries by block number
-extern __declspec(thread) int tls_114f8;                        // inserted-entry counter
-extern __declspec(thread) int *tls_11488;                        // definition number -> hash
-extern __declspec(thread) tagOPTRENAME **tls_11484;             // def/no -> rename node
-extern __declspec(thread) unsigned tls_114dc;                        // virtual-def counter
-extern __declspec(thread) unsigned tls_114a8;                        // its capacity
-extern __declspec(thread) int tls_114b8;
-extern __declspec(thread) void *tls_114d8;
-
 struct pool { pool *next; unsigned size; };
-struct pool_header {
-    pool *blocks;                                       // 0x00
-    char *next;                                         // 0x04
-    unsigned left;                                      // 0x08
-    char *spare;                                        // 0x0c
-    unsigned spareLeft;                                 // 0x10
+struct RenamePool {
+    pool *pools;
+    char *cursor;
+    unsigned remaining;
+    char *spare;
+    unsigned spareRemaining;
 };
 class MEMALLO {
 public:
-    pool_header pools[47];
     static pool *GetPool();
 };
-extern __declspec(thread) MEMALLO tls_8;
 
-// The original declares this as a class template instance, which changes its public name;
-// mirror that so the reference in the build has the same name.
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    operator T() const { return value; }
+// The thread's block from its start: the code addresses every field from there.
+struct ThreadState {
+    char field_0[0x1e8];
+    RenamePool renames;             // 0x1e8
+    char field_1fc[0x11464 - 0x1fc];
+    tagBV *symbols;                 // 0x11464
+    tagBV *filteredSymbols;
+    tagBV *activeSymbols;           // 0x1146c
+    char field_11470[0x11484 - 0x11470];
+    tagOPTRENAME **renameOfDef;     // 0x11484
+    int *hashOfDef;                 // 0x11488
+    char field_1148c[0x114a8 - 0x1148c];
+    unsigned defCapacity;           // 0x114a8
+    char field_114ac[0x114b8 - 0x114ac];
+    int associateSets;              // 0x114b8
+    char field_114bc[0x114dc - 0x114bc];
+    unsigned defCount;              // 0x114dc
 };
+extern __declspec(thread) ThreadState tls_0;
+
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-extern const unsigned long RegAttrib[];
-extern const unsigned __int64 BIT_masks[];
-extern unsigned g_100011b4[];
-extern unsigned BIT_clear_masks[];
+extern const unsigned long RegAttrib[];     // bit 2: a register the compiler does not follow
+extern const BitWord BIT_masks[];
 
-extern "C" void *__fastcall getmem(int fixed, unsigned size);
 extern "C" void *__cdecl memset(void *dst, int value, unsigned n);
-void __fastcall SsaRealloc(int old, int newSize);
+#pragma function(memset)
+void SsaRealloc(int old, int newSize);
+unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
+tagSBV *SbvAlloc(tagBV *bv);
+tagOPTRENAME **SsaObtainStackAndBv(Tuple *t, Tuple *t2, tagBV **bv);
+tagOPTRENAME *SsaOptMaintainAssociateSet(Tuple *t, Tuple *t2, int hash, tagOPTRENAME *a, tagOPTRENAME *b, tagBLOCK *block);
+tagOPTRENAME *SsaOptPushDefRename(Tuple *t, SSA_CONTEXT ctx, Tuple *t2, int hash, tagBLOCK *block);
+int SsaOptIsAliasedRenameCandidate(Tuple *t);
 
-unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
-tagSBV *__fastcall SbvAlloc(tagBV *bv);
-tagOPTRENAME **__fastcall SsaObtainStackAndBv(Tuple *t, Tuple *t2, tagBV **bv);
-tagOPTRENAME *__fastcall SsaOptMaintainAssociateSet(Tuple *t, Tuple *t2, int hash, tagOPTRENAME *a, tagOPTRENAME *b, tagBLOCK *block);
-tagOPTRENAME *__fastcall SsaOptPushDefRename(Tuple *t, SSA_CONTEXT ctx, Tuple *t2, int hash, tagBLOCK *block);
-int __fastcall SsaOptIsAliasedRenameCandidate(Tuple *t);
-
-// =====================================================================================
-// SsaGoptRenameLvals (ssa_alias.obj)
-// =====================================================================================
-
-// Fixed-size pool allocation inlined for one entry of the rename stack.
-static __forceinline tagOPTRENAME *AllocateRenameNode()
+// Fixed-size pool allocation, inlined for one entry of the rename stack.
+static __forceinline tagOPTRENAME *NewRename(ThreadState *state)
 {
-    unsigned size = sizeof(tagOPTRENAME);
-    MEMALLO *m = &tls_8;
-    pool_header *h = &m->pools[0x18];
-    size = (size + 7) & ~7u;
-    if (size <= h->spareLeft) {
-        char *p = h->spare;
-        h->spare = p + size;
-        h->spareLeft -= size;
+    const unsigned bytes = sizeof(tagOPTRENAME);
+    if (state->renames.spareRemaining >= bytes) {
+        char *p = state->renames.spare;
+        state->renames.spareRemaining -= bytes;
+        state->renames.spare = p + bytes;
         return (tagOPTRENAME *)p;
     }
-    if (size <= h->left) {
-        char *p = h->next;
-        h->next = p + size;
-        h->left -= size;
+    unsigned space = state->renames.remaining;
+    if (space >= bytes) {
+        char *p = state->renames.cursor;
+        state->renames.cursor = p + bytes;
+        state->renames.remaining = space - bytes;
         return (tagOPTRENAME *)p;
     }
-    pool *b = MEMALLO::GetPool();
-    char *data = (char *)(b + 1);
-    if (0xff8 - size < h->left) {
-        b->next = h->blocks->next;
-        h->blocks->next = b;
-        h->spareLeft = b->size - size;
-        memset(data, 0, b->size & ~3u);
-        h->spare = data + size;
-        return (tagOPTRENAME *)data;
+    pool *page = MEMALLO::GetPool();
+    char *p = (char *)(page + 1);
+    if (state->renames.remaining > 4096 - sizeof(pool) - bytes) {
+        page->next = state->renames.pools->next;
+        state->renames.pools->next = page;
+        state->renames.spareRemaining = page->size - bytes;
+        memset(p, 0, page->size & ~3u);
+        state->renames.spare = p + bytes;
+    } else {
+        page->next = state->renames.pools;
+        state->renames.spare = state->renames.cursor;
+        state->renames.pools = page;
+        state->renames.spareRemaining = state->renames.remaining;
+        state->renames.cursor = p;
+        state->renames.remaining = page->size - bytes;
+        memset(p, 0, page->size & ~3u);
+        state->renames.cursor += bytes;
     }
-    b->next = h->blocks;
-    h->spareLeft = h->left;
-    h->spare = h->next;
-    h->blocks = b;
-    h->next = data;
-    h->left = b->size - size;
-    memset(data, 0, b->size & ~3u);
-    h->next += size;
-    return (tagOPTRENAME *)data;
+    return (tagOPTRENAME *)p;
 }
 
-static __forceinline tagSBV *GetOrAddNode(tagBV *bv, unsigned long bit)
+static __forceinline void SetBit(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
-    tagSBV **link = &bv->nodes;
+    tagSBV **link = &bv->head;
     tagSBV *node = *link;
-    while (node) {
-        if (node->index >= first) {
-            if (node->index == first)
-                return node;
-            break;
-        }
+    while (node && node->firstBit < first) {
         link = &node->next;
         node = *link;
     }
-    node = SbvAlloc(bv);
-    node->index = first;
-    node->next = *link;
-    *link = node;
-    return node;
+    if (!node || node->firstBit != first) {
+        node = SbvAlloc(bv);
+        node->firstBit = first;
+        node->next = *link;
+        *link = node;
+    }
+    node->bits |= BIT_masks[bit & 63];
 }
 
-// SsaOptPushDefRename inlined for an unaliased destination.
-static __forceinline void RenameLvalDef(tagBLOCK *block, Tuple *t, Tuple *leaf)
+// SsaOptPushDefRename, inlined for a destination nothing else can reach.
+static __forceinline void PushRename(ThreadState *state, Tuple *t, Tuple *leaf, tagBLOCK *block)
 {
-    int hash = tls_11488[leaf->defNo];
+    int hash = state->hashOfDef[leaf->defNo];
     if (!leaf->ssaKind) {
-        leaf->set_ssa_DefNo(++tls_114dc);
+        ++state->defCount;
+        leaf->set_ssa_DefNo(state->defCount);
         leaf->ssaKind = SSA_CONTEXT_TWO;
-        leaf->field_18 = t;
-        if (tls_114dc >= tls_114a8)
-            SsaRealloc(tls_114a8, 1);
+        leaf->ud_link = t;
+        if (state->defCount >= state->defCapacity)
+            SsaRealloc(state->defCapacity, 1);
     }
-    tls_11488[leaf->defNo] = hash;
+    state->hashOfDef[leaf->defNo] = hash;
     tagBV *inUse;
     tagOPTRENAME **stack = &SsaObtainStackAndBv(t, leaf, &inUse)[hash];
     tagOPTRENAME *old = *stack;
-    tagOPTRENAME *ren = AllocateRenameNode();
+    tagOPTRENAME *ren = NewRename(state);
     ren->def = leaf;
     ren->prev = old;
     ren->state = 1;
     ren->hash = hash;
     ren->block = block;
     ren->uses = 0;
-    if (tls_114b8)
+    if (state->associateSets)
         ren = SsaOptMaintainAssociateSet(leaf, t, hash, ren, old, block);
     tagOPTRENAME *below = *stack;
     ren->prev = below;
     *stack = ren;
-    GetOrAddNode(inUse, hash)->bits |= BIT_masks[hash & 63];
+    SetBit(inUse, hash);
     if (t->opcode == 0x529)
         ren->killActions = below->killActions;
-    tls_11484[leaf->defNo] = ren;
+    state->renameOfDef[leaf->defNo] = ren;
 }
 
-static __forceinline int HasKind(unsigned char kind, unsigned set)
+// The mask in a local, returned by value, keeps the `and`s of the original (docs/codegen.md).
+static __forceinline int KindMask(unsigned char kind, int kinds)
 {
-    unsigned mask = (1u << kind) & set;
+    int mask = (1 << kind) & kinds;
     if (!mask)
         return 0;
     return mask;
 }
 
-static __forceinline bool IsTrackedDest(Tuple *u)
+static __forceinline bool IsTracked(Tuple *leaf)
 {
-    unsigned char kind = u->kind;
-    if (!HasKind(kind, 6) && !HasKind(kind, 0x60))
-        return false;
-    if (kind != 1)
+    return (KindMask(Read_kind(leaf), 6) || KindMask(Read_kind(leaf), 0x60))
+        && !(leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && (RegAttrib[leaf->reg->number] & 4));
+}
+
+// Whether the leaf is a temporary or a variable nothing else can reach.
+static __forceinline bool IsUnaliasedDst(Tuple *leaf)
+{
+    if (NoCodeGenPass.value)
+        return leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4);
+    if (leaf->kind == 1)
         return true;
-    tagSYM *r = (tagSYM *)u->field_28;
-    return !r || r->kind != 1 || !(RegAttrib[r->field_20] & 4);
+    if (leaf->kind != 2)
+        return false;
+    tagSYM *variable = leaf->sym;
+    if (variable->symbol->field_10)
+        return false;
+    // volatile: the original compares the kind in memory each time.
+    volatile unsigned char *kind = &variable->kind;
+    return (*kind == 3 || *kind == 4 || *kind == 5 || *kind == 6) && (!(variable->field_9 & 2) || !(variable->field_a & 0x80));
 }
 
-// @ 0x1005c4a0 open 76% regalloc: needs an aligned frame and a cold split of the fallback class, definition allocation and pool refill
-void __fastcall SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
+static __forceinline bool HasOwnDef(Tuple *leaf)
 {
-    Tuple *u = t->dst;
+    return KindMask(Read_kind(leaf), 6) && leaf->sym->field_18 && leaf->kind != 1;
+}
+
+static __forceinline bool HasOwnDefByKind(Tuple *leaf)
+{
+    if (!KindMask(Read_kind(leaf), 6))
+        return false;
+    tagSYM *sym = leaf->sym;
+    return leaf->kind != 1 && sym->field_18;
+}
+
+// @ 0x1005c4a0 open 86% regalloc: needs an aligned frame and a cold split of the fallback class, definition allocation and pool refill
+void SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
+{
+    Tuple *leaf = t->dst;
     if (cls == SSACLASS_ONE) {
-        for (; u; u = u->next) {
-            if (HasKind(u->kind, 6) && u->kind != 1 && u->sym->field_18)
+        for (; leaf; leaf = leaf->next) {
+            if (HasOwnDefByKind(leaf))
                 continue;
-            if (SsaOptIsAliasedRenameCandidate(u))
-                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, u, tls_11488[u->defNo], block);
-            else if (u->kind == 7) {
-                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, u, u->field_28, block);
+            if (SsaOptIsAliasedRenameCandidate(leaf)) {
+                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, tls_0.hashOfDef[leaf->defNo], block);
+            } else if (leaf->kind == 7) {
+                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->hash, block);
                 return;
             }
         }
-        return;
-    }
-    if (cls != SSACLASS_THREE) {
-        for (; u; u = u->next) {
-            if (HasKind(u->kind, 6) && u->sym->field_18 && u->kind != 1)
+    } else if (cls == SSACLASS_THREE) {
+        for (; leaf; leaf = leaf->next) {
+            if (leaf->opcode == 0x4fc && tls_0.activeSymbols && SbvTestBit(tls_0.activeSymbols, leaf->sym->number)) {
+                leaf->ud_link = 0;
+                leaf->set_ssa_DefNo(0);
+                leaf->ssaKind = 0;
                 continue;
-            if (IsTrackedDest(u))
-                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, u, tls_11488[u->defNo], block);
-            else if (u->kind == 7) {
-                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, u, u->field_28, block);
+            }
+            if (HasOwnDef(leaf))
+                continue;
+            if (IsTracked(leaf) && IsUnaliasedDst(leaf)) {
+                ThreadState *state = &tls_0;
+                __assume(state != 0);
+                PushRename(state, t, leaf, block);
+            }
+        }
+    } else {
+        for (; leaf; leaf = leaf->next) {
+            if (HasOwnDef(leaf))
+                continue;
+            if (IsTracked(leaf)) {
+                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, tls_0.hashOfDef[leaf->defNo], block);
+            } else if (leaf->kind == 7) {
+                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->hash, block);
                 return;
             }
         }
-        return;
-    }
-    for (; u; u = u->next) {
-        if (u->opcode == 0x4fc) {
-            tagBV *act = (tagBV *)tls_1146c;
-            if (act && SbvTestBit(act, u->sym->field_20)) {
-                u->field_18 = 0;
-                u->set_ssa_DefNo(0);
-                u->ssaKind = 0;
-                continue;
-            }
-        }
-        unsigned char kind = u->kind;
-        if (HasKind(kind, 6) && u->sym->field_18 && kind != 1)
-            continue;
-        if (!IsTrackedDest(u))
-            continue;
-        int rename = 0;
-        if (NoCodeGenPass) {
-            if (kind == 1)
-                rename = 1;
-            else if (kind == 2 && (u->sym->field_44 & 4))
-                rename = 1;
-        } else if (kind == 1) {
-            rename = 1;
-        } else if (kind == 2) {
-            tagSYM *sym = u->sym;
-            tagSYM *base = sym->field_c;
-            unsigned char sk = sym->kind;
-            if (!base->field_10 && (sk == 3 || sk == 4 || sk == 5 || sk == 6) && (!(sym->field_9 & 2) || !(sym->field_a & 0x80)))
-                rename = 1;
-        }
-        if (rename)
-            RenameLvalDef(block, t, u);
     }
 }
-
-// =====================================================================================
-// SsaInsertVirtualDominanceFrontier (ssa_core.obj)
-// =====================================================================================
-
-#ifdef _MSC_VER
-#include <intrin.h>
-#endif
-
-// The next set bit of a bit vector, with the position kept between calls.
-static __forceinline int SbvNext(tagSBVNEXTPOS *pos)
-{
-    tagSBV *node = pos->node;
-    unsigned bits0 = pos->bits0, bits1 = pos->bits1;
-    for (;;) {
-        unsigned long i;
-        if (bits0) {
-            _BitScanForward(&i, bits0);
-        } else if (bits1) {
-            _BitScanForward(&i, bits1);
-            i += 0x20;
-        } else {
-            node = node->next;
-            if (!node)
-                return -1;
-            bits0 = node->bits0;
-            bits1 = node->bits1;
-            continue;
-        }
-        int bit = node->index + (int)i;
-        bits0 &= BIT_clear_masks[bit & 0x3f];
-        bits1 &= g_100011b4[bit & 0x3f];
-        pos->node = node;
-        pos->bits0 = bits0;
-        pos->bits1 = bits1;
-        return bit;
-    }
-}
-
-void __fastcall SsaInsertVirtualDominanceFrontier(tagOPTRENAME *p, tagBLOCK *block, int kind);

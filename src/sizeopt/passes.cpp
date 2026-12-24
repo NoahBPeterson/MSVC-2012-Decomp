@@ -108,7 +108,7 @@ void __fastcall SzoResizeInstr(Tuple *t, int n)
     }
 }
 
-// @ 0x10142170 open 85% regalloc: with frame align on and prio _size$1 last all that is left besides the block order is that the two copies of the size into oldSize come from its register, where the original loads them from its stack slot
+// @ 0x10142170 open 87% regalloc: with frame align on, prio _size$1 last, prio t316 first, reg t316 dl, reg t315, t317 and t337 ecx and corder _restore < _size every instruction agrees and only one place differs: the volatile read in the else branch makes ours load `type` again at the join, where the original loads it only in the branch that writes the base. With a plain read there the type is right, but the size is copied from its register instead of its slot; no single or paired reg, prio, spill, cse or copyprop line changes either
 Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int offset)
 {
     int restore = 0;
@@ -118,14 +118,14 @@ Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int offset)
     if (t->kind <= 2) {
         tagSYM *base = t->sym->base;
         // Carry the old base's extent across SymMakeEquiv only when the
-        // widened symbol runs past a flagged base.
+        // widened symbol runs past a flagged base. The original reads the size from its stack slot for both copies.
         int oldSize;
         if ((base->flags & 0x20) && t->sym->offset + size > base->size) {
             base->flags &= ~0x20;
-            oldSize = base->kind == 3 ? base->field_2c : size;
+            oldSize = base->kind == 3 ? base->field_2c : *(volatile int *)&size;
             restore = 1;
         } else {
-            oldSize = size;
+            oldSize = *(volatile int *)&size;
         }
         Tuple *definition = t->sym->definition;
         t->sym = SymMakeEquiv(t->sym, type, size, offset);

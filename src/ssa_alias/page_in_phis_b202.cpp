@@ -1,4 +1,4 @@
-// build: ltcg
+// build: ltcg /O2
 // SsaGoptPageInPhis (ssa_alias.obj): the phis at the start of a block, for the names that wait there.
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
@@ -96,12 +96,19 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-extern __declspec(thread) Tuple *tls_7fc;               // recycled tuples
-extern __declspec(thread) tagOPTRENAME **tls_11460;     // the rename stacks of the three classes,
-extern __declspec(thread) tagOPTRENAME **tls_11464;
-extern __declspec(thread) tagOPTRENAME **tls_11468;
-extern __declspec(thread) tagBV *tls_11478;             // and which of them are in use
-extern __declspec(thread) tagBV *tls_1147c;
+// The thread state from offset 0x100, where this file's own link puts it (docs/codegen.md, "Thread-local state").
+struct ThreadState {
+    char field_100[0x7fc - 0x100];
+    Tuple *freeTuples;                                  // 0x7fc, recycled tuples
+    char field_800[0x11460 - 0x800];
+    tagOPTRENAME **renamesOne;                          // 0x11460, the rename stacks of the three classes,
+    tagOPTRENAME **renamesThree;                        // 0x11464
+    tagOPTRENAME **renamesTwo;                          // 0x11468
+    char field_1146c[0xc];
+    tagBV *activeOne;                                   // 0x11478, and which of them are in use
+    tagBV *activeTwo;                                   // 0x1147c
+};
+extern __declspec(thread) ThreadState tls_100;
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 
@@ -118,9 +125,9 @@ extern "C" void *__cdecl memset(void *, int, unsigned);
 
 static __forceinline OpTuple *AllocateOpTuple(tagMEMPOOL pool)
 {
-    Tuple *p = tls_7fc;
+    Tuple *p = tls_100.freeTuples;
     if (p) {
-        tls_7fc = p->next;
+        tls_100.freeTuples = p->next;
         memset(p, 0, sizeof(OpTuple));
     } else {
         p = (Tuple *)getmem(pool, sizeof(OpTuple));
@@ -360,7 +367,7 @@ static __forceinline tagBV *NewSet()
     return bv;
 }
 
-// @ 0x100da750 open 84% regalloc: with a guessed profile and four registers forced 96% of the original; place, leaf and block are in other registers there; ours has four more copies of -1, the original 4 more bytes of stack
+// @ 0x100da750 open 94% regalloc: built for speed, as the original is; left are the block order and the registers of place, leaf and block, four more copies of -1 than in the original, and 4 bytes of stack; the guessed profile entry=1000 fill brings it closer, fit and a register search with it did not finish it
 void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
 {
     tagSBVNEXTPOS pos;
@@ -375,7 +382,7 @@ void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
         BitWord bits = pos.bits;
         tagSBV *node = pos.node;
         for (; i != ~0UL; i = NextBit(node, bits)) {
-            tagOPTRENAME *ren = tls_11464[i];
+            tagOPTRENAME *ren = tls_100.renamesThree[i];
             if (ren)
                 PutPhi(MakeSimplePhi(ren->def, block), block);
         }
@@ -384,12 +391,12 @@ void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
             block->phisOne = NewSet();
         if (!block->constPhisOne)
             block->constPhisOne = NewSet();
-        unsigned long i = SbvNextEx(tls_11478, &pos);
+        unsigned long i = SbvNextEx(tls_100.activeOne, &pos);
         if (i != ~0UL) {
             BitWord bits = pos.bits;
             tagSBV *node = pos.node;
             for (; i != ~0UL; i = NextBit(node, bits)) {
-                tagOPTRENAME *ren = tls_11460[i];
+                tagOPTRENAME *ren = tls_100.renamesOne[i];
                 if (IsLive(ren)) {
                     tagBV *bv;
                     unsigned char kind = ren->def->kind;
@@ -404,14 +411,14 @@ void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
         }
         if (block->phisOne) {
             for (unsigned long i = SbvNextEx(block->phisOne, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
-                tagOPTRENAME *ren = tls_11460[i];
+                tagOPTRENAME *ren = tls_100.renamesOne[i];
                 if (IsLive(ren) && (ren->def->kind == 7 || ren->def->kind == 6))
                     SsaOptInstantiateHshNoPhi(block, from, ren, SSACLASS_ONE);
             }
         }
         if (block->constPhisOne) {
             for (unsigned long i = SbvNextEx(block->constPhisOne, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
-                tagOPTRENAME *ren = tls_11460[i];
+                tagOPTRENAME *ren = tls_100.renamesOne[i];
                 if (IsLive(ren) && ren->def->kind != 6 && ren->def->kind != 7)
                     SsaOptPutPhiInTupleStream(SsaOptMakeSimplePhiNode(ren->def, block), block, SSACLASS_ONE);
             }
@@ -419,13 +426,13 @@ void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
     } else {
         if (!block->phisTwo)
             block->phisTwo = NewSet();
-        for (unsigned long i = SbvNextEx(tls_1147c, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
-            if (IsLive(tls_11468[i]))
+        for (unsigned long i = SbvNextEx(tls_100.activeTwo, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
+            if (IsLive(tls_100.renamesTwo[i]))
                 SbvSetBit(block->phisTwo, i);
         }
         if (block->phisTwo) {
             for (unsigned long i = SbvNextEx(block->phisTwo, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
-                tagOPTRENAME *ren = tls_11468[i];
+                tagOPTRENAME *ren = tls_100.renamesTwo[i];
                 if (IsLive(ren))
                     SsaOptInstantiateHshNoPhi(block, from, ren, cls);
             }
