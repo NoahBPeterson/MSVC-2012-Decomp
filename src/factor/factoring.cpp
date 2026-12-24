@@ -144,7 +144,7 @@ static __forceinline Tuple *NextOf(Tuple *t)
 // ands, and the three of them over shifts by the same amount. In the second pass a compare whose condition is taken
 // from parent or from the branch drops a common shift for a mask, (x >> k) == (y >> k) becoming
 // (x & m) == (y & m), and for == or != turns (x & k) == (y & k) into ((x ^ y) & k) == 0.
-// @ 0x100ae870 open 91% regalloc: the original keeps parent in ebx, the zero in esi (compares, stores and push esi use it) and the shift in a stack slot, where ours spills parent and keeps 0x530 in ebx (prio _parent first with reg _parent ebx gives it back; speed off with counts entry=1000 fill gives the loops); layout: the profile\'s block order, with one FactXor call that the add and the or/xor arms share
+// @ 0x100ae870 open 94% regalloc: the original keeps parent in ebx, the zero in esi (compares, stores and push esi use it) and the shift in a stack slot, where ours spills parent and keeps 0x530 in ebx (prio _parent first with reg _parent ebx gives it back; speed off with counts entry=1000 fill gives the loops); layout: the profile\'s block order, with one FactXor call that the add and the or/xor arms share
 Tuple *Factoring(Tuple *expr, Tuple *parent)
 {
     switch (expr->opcode) {
@@ -179,7 +179,7 @@ Tuple *Factoring(Tuple *expr, Tuple *parent)
                && HasCandidate(expr, OPSHL) && FactConst(expr, OPSHL, OPNOP)) {
             // expr's operand is now (x cmp y) shift k: expr takes x and y back, and the shift, made an and with
             // the mask of the bits it keeps, takes expr's place and is distributed over its operands.
-            if (NextOf(expr->src)) {
+            if (expr->src->next) {
                 Tuple::Free(NextOf(expr->src));
                 expr->src->next = 0;
             }
