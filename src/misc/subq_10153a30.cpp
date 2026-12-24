@@ -33,7 +33,7 @@ void BvFreePbv(tagBV *bv);
 static __forceinline unsigned BaseType(tagSYM *s) { return (s->type >> 12) & 0x1f; }
 static __forceinline unsigned short TypeSize(tagSYM *s) { return (unsigned short)s->type & 0xfff; }
 
-// @ 0x10153a30 open 90% regalloc: with counts, frame align pad, spill of the constants 0xfff and 0x10 and bit in ebx forced, base->size still stays in eax over the loop body, where the original has it in ecx and loads it again
+// @ 0x10153a30 open 90% regalloc: with counts, frame align pad, spill of the constants 0xfff and 0x10 and bit in ebx forced, base->size still stays in eax over the loop body, where the original has it in ecx and loads it again. A later try (locals for size, base->offset and end, a do-while over the bits, padding, 0xfff and 0x10 spilled, 20 register lines) leaves 17 of about 190 instructions: base->size is spilled instead of read again, end and isFloat sit in other registers, and two reads of the reference come in the other order; its plain build is no closer
 // Returns 8 when the parts cover it, the whole size when one part is a vector of that size, 16 when the module
 // says so, else 0. *allFloat: every part is a floating value (base type 5).
 int __fastcall MscCheckForLargeTypeCoverage(tagSYM *base, int *allFloat)
