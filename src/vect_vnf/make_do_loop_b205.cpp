@@ -154,7 +154,7 @@ extern const unsigned char TupCCInverse[];
 extern const unsigned long RegAttrib[];
 
 void sub_10079580(tagLOOP *);
-int sub_10087d90(tagLOOP *, Tuple **, Tuple **);
+int LurMultipleExits(tagLOOP *);
 Tuple *sub_10086ef0(Tuple *, Tuple *);
 void sub_100873f0(Tuple *);
 void VNF_CopyDebugTagsAndRegion(Tuple *, Tuple *);
@@ -198,6 +198,25 @@ __declspec(noinline) void VNF_MatchSrcs(Tuple *t, tagSYM *sym, bool *first, bool
     *first = const1 | conv1;
     *second = const2 | conv2;
     *either = conv1 | conv2;
+}
+
+// A short stand-in for sub_10087d90 (the whole one is in classify_loop_b168.cpp): can the loop become a do-loop?
+// It stands here for one thing: the link sees that the two addresses are written through and not kept.
+__declspec(noinline) int sub_10087d90(tagLOOP *loop, Tuple **limit, Tuple **culprit)
+{
+    *culprit = 0;
+    if (!loop->preheader)
+        return 0x10;
+    if (LurMultipleExits(loop))
+        return 9;
+    for (Tuple *t = loop->header->marker; t != loop->latch->end->next; t = t->next) {
+        if (t->opcode == 0x54f) {
+            *culprit = t;
+            return 0x26;
+        }
+    }
+    *limit = loop->latch->end->prev;
+    return 0;
 }
 
 static __forceinline unsigned Flags(FuncFlags *func) { __assume(func != 0); return func->flags; }
