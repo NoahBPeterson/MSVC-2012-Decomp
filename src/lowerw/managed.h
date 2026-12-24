@@ -36,7 +36,7 @@ struct tagCALLSIGNATURETYPE {
     TupleType type;
     int size;
     tagCALLSIGNATURETYPE() : size(0) {}
-    tagCALLSIGNATURETYPE(TupleType t) : type(t), size(0) {}
+    __forceinline tagCALLSIGNATURETYPE(TupleType t) : type(t), size(0) {}
 };
 
 class Tuple {
