@@ -21,5 +21,5 @@
 1017be00  open  94% regalloc: the shifted kind mask is shared where the original shifts twice, and b->type stays in edx over IsOpcodeSignSensitive; a register search and a guessed profile did not settle it
 1017c150  open  91% frame: defA spills to -4 vs -8, and forcing cwidth 8 with frame align pad grows the frame to twelve bytes
 10188670  open  85% layout: the original jumps back to the shared sentinel check and puts the register-set walk in a cold block
-101e5b10  open  other: large instruction hash function with many opcode cases not yet reconstructed
-101e60f0  open  other: thread-kill-actions walk not yet reconstructed
+101e5b10  open  89% regalloc: the source pointer stays in esi rather than edx across the lvalue helper and the two search loops have different block order
+101e60f0  open  91% frame: the original allocates one more slot and derives the rename table from the TLS block at offset eight
