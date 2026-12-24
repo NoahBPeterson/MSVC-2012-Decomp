@@ -1,233 +1,501 @@
-// EncSetOffsets: assigns every instruction, label and function its offset in its segment.
 // build: ltcg
-struct tagSSR;
-struct tagSYM;
-struct tagSEGMENT;
-struct tagMODULE;
-struct tagNODE;
+// Gives every instruction, label and function its offset in its segment, and adds the padding for alignment
+// (encode.obj).
+#include "accessors.h"
+
+CHECKED_READ(line)
+CHECKED_READ(size)
+
+class ValidateNoWorkerWrite {
+};
+template<class T, class V> class AccessControlled {
+    T value;
+public:
+    operator T() const { return value; }
+};
+
+struct tagLOCBLK;
+class Tuple;
+
+#pragma pack(push, 1)
+struct tagSYMBOL {
+    char field_0[0xc];
+    tagSYMBOL *segment;             // 0c
+    char field_10[8];
+    long position;                  // 18: the offset in the segment; of a segment: where the next function starts
+    char field_1c[0x35 - 0x1c];
+    signed char labelKind;          // 35
+    char field_36[0x47 - 0x36];
+    unsigned short field_47_0 : 2;  // 47
+    unsigned short isAligned : 1;
+    unsigned short field_47_3 : 1;
+    unsigned short isUnaligned : 1;
+    unsigned short field_47_5 : 11;
+    char field_49[0x70 - 0x49];
+    int prologSize;                 // 70
+    int epilogStart;                // 74
+};
+#pragma pack(pop)
+struct tagSYM {
+    tagSYMBOL *symbol;              // 00
+};
 
 class TupleType {
 public:
     unsigned bits;
     TupleType() : bits(0) {}
     TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
 class Tuple {
 public:
     void *vtable;
-    Tuple *next;                        // 0x04
-    int opcode;                         // 0x08
-    unsigned char kind;                 // 0x0c
-    unsigned char flags;                // 0x0d
+    Tuple *next;                    // 04
+    unsigned long opcode;           // 08
+    unsigned char kind;             // 0c
+    unsigned char flags;            // 0d
     unsigned char field_e;
     unsigned char condition;
-    TupleType type;                     // 0x10
+    TupleType type;                 // 10
     int field_14;
-    Tuple *prev;                        // 0x18
-    union { void *block; void *operand; };                    // 0x1c
-    unsigned short line;                // 0x20
+    Tuple *prev;                    // 18
+    int field_1c;
+    unsigned short line;            // 20
     unsigned short field_22;
-    union { void *sym; unsigned char size; unsigned char mark; };  // 0x24
-    union { int field_28; void *reg; };                       // 0x28
-    union { int field_2c; void *indirect; Tuple *label; };
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-    union { int field_38; Tuple *aliases; };
-    int field_3c;
-    int field_40;
-    int field_44;
+    unsigned char size;             // 24: of an instruction, in bytes
+    char field_25[3];
+    union {
+        tagSYM *entry;              // 28: of an entry
+        tagSYMBOL *segment;         // 28: of a segment change
+        int alignment;              // 28: of an alignment
+    };
+    union {
+        tagSYMBOL *label;           // 2c
+        tagLOCBLK *lexicalBlock;    // 2c
+    };
+    Tuple *src;                     // 30
+    Tuple *aliases;                 // 34: other labels of the same place
+
+    static Tuple *FindNextLabelOrInstr(Tuple *);
+    static Tuple *FindNextInstrSegment(Tuple *);
+    static Tuple *MakeInstr(unsigned long, TupleType, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
+    static void InsertBefore(Tuple *, Tuple *);
+    static void Remove(Tuple *, int);
+};
+enum { TUPLE_IS_INSTR = 1, TUPLE_FLAG_2 = 2 };
+enum {
+    KIND_PSEUDO = 0x16,
+    KIND_ENTRY = 0x17,
+    KIND_EXIT = 0x18,
+    KIND_LABEL = 0x1a,
+    KIND_DATA = 0x1f,
+};
+enum {
+    OPSWITCH = 0x74,
+    OPALIGN = 0x16a,
+    OPPROLOGEND = 0x595,
+    OPEPILOGSTART = 0x597,
+    OPBLOCKSTART = 0x598,
+    OPBLOCKEND = 0x599,
+    OPALIGNTO = 0x59c,
+    OPSEGMENT = 0x59f,
 };
 
-struct tagENTRY {
-    char field_0[0x18];
-    int segOffset;                      // 0x18
-    char field_1c[0x48];
-    int field_64;                       // 0x64
-    int field_68;                       // 0x68
-    int field_70;                       // 0x70
-    int field_74;                       // 0x74
+struct tagBLOCK {
+    char field_0[0x1c];
+    Tuple *first;                   // 1c
 };
-
-struct BlockRange {
-    void *first;
-    void *last;
+struct tagFLOWGRAPH {
+    tagBLOCK *first;                // 00
 };
-struct tagFG {
-    BlockRange g;
+// The code of a function that stands in another segment.
+struct SEPCODE {
+    tagSYMBOL *label;               // 00
+    Tuple *start;                   // 04
+    SEPCODE *next;                  // 08
+    int begin;                      // 0c
+    int length;                     // 10
 };
 struct tagFUNC {
-    tagENTRY *entry;                    // 0x00
-    char field_4[4];
-    tagFG *fg;                          // 0x08
-    char field_c[0x3c];
-    int baseLine;                       // 0x48
-    char field_4c[0x20];
-    int field_6c;
+    tagSYMBOL *symbol;              // 00
+    int field_4;
+    tagFLOWGRAPH *graph;            // 08
+    char field_c[0x48 - 0xc];
+    int firstLine;                  // 48
+    char field_4c[0x6c - 0x4c];
+    int length;                     // 6c
     int field_70;
     int field_74;
     int field_78;
     int field_7c;
-    char field_80[0x64];
-    unsigned field_e4;                  // 0xe4
-    unsigned field_e8;                  // 0xe8
-    int field_ec;                       // 0xec
-    int field_f0;
-    int field_f4;
-    int field_f8;
+    char field_80[0xe4 - 0x80];
+    union {
+        unsigned ehFlags;           // e4
+        struct {
+            unsigned field_e4_0 : 19;
+            unsigned isPagePacked : 1;
+            unsigned field_e4_20 : 12;
+        };
+    };
+    unsigned flags;                 // e8
+    tagSYMBOL *otherLabel;          // ec
+    int otherStart;                 // f0
+    int otherLength;                // f4
+    SEPCODE *others;                // f8
 };
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
+enum { FUNC_EH = 0x5a00000 };           // e4
+enum { FUNC_COMDAT = 0x40000000 };      // e8
+
+struct DATABUF {
+    DATABUF *next;                  // 00
+    unsigned used;                  // 04
+    int size;                       // 08
+    char *data;                     // 0c
+    int field_10;
+    unsigned char isFixed : 1;      // 14
+    unsigned char isComdat : 1;
+    unsigned char isFree : 1;
+    unsigned char isManaged : 1;
+    unsigned char field_14_4 : 1;
+    unsigned char field_14_5 : 3;
+    char field_15[3];
+    tagSYMBOL *segment;             // 18
+    tagSYMBOL *function;            // 1c
+    int field_20;
+};
+struct tagMOD {
+    char field_0[0x394];
+    unsigned field_394_0 : 12;      // 394
+    unsigned debugBlocks : 1;
+    unsigned field_394_13 : 12;
+    unsigned field_394_25 : 1;
+    unsigned field_394_26 : 6;
 };
 
-extern char DeferSymbolEmission;
-extern __declspec(thread) char tls_8[];
-extern int FWvmSafe;
-extern void *g_103e7350;
-extern void (*g_103e6fb4)(unsigned);
+// The thread's state starts at offset 8 of its block. The link of this file alone shows offsets in the block, so the
+// block is laid out here.
+struct ThreadState {
+    char field_8[0x850 - 8];
+    tagMOD *compiland;              // 850
+    char field_854[0xca04 - 0x854];
+    DATABUF *buffers;               // ca04
+    char field_ca08[0xdcb0 - 0xca08];
+    int sourceLine;                 // dcb0
+    char field_dcb4[0xdcbc - 0xdcb4];
+    int line;                       // dcbc
+    char field_dcc0[0xdcf4 - 0xdcc0];
+    int field_dcf4;
+    char field_dcf8[0xdd08 - 0xdcf8];
+    int field_dd08;
+    char field_dd0c[0xdd24 - 0xdd0c];
+    tagSYMBOL *function;            // dd24
+    char field_dd28[0x123f4 - 0xdd28];
+    int isManaged;                  // 123f4: the function becomes IL
+    char field_123f8[0x12424 - 0x123f8];
+    int ehClauses;                  // 12424
+};
+struct ThreadBlock {
+    int field_0[2];
+    ThreadState state;
+};
+__declspec(thread) ThreadBlock tls_0;
 
-void LexicalBlockUpdateBlockBinaryLocation(tagFUNC *, void *, unsigned);
-void LexicalBlockAddBlockBinaryLocation(tagFUNC *, void *, unsigned);
-unsigned MdmAlignFuncStartForHotPatch(tagFUNC *, void *, unsigned);
-void *CoffGetDataBuffer(void *, int);
-int AlignmentWins(Tuple *, unsigned);
-Tuple *MakeInstr(unsigned, TupleType, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-Tuple *FindNextLabelOrInstr(Tuple *);
-Tuple *FindNextInstrSegment(Tuple *);
-void Remove(Tuple *);
+class SymbolEmission {
+public:
+    static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
+extern TupleType g_103e7350;
+extern void *(__fastcall *g_103e6fb4)(unsigned);        // allocates
+
 char *getmem(unsigned, unsigned);
-void __fastcall InsertBefore(Tuple *, Tuple *);
+int AlignmentWins(Tuple *, int);
+DATABUF *CoffGetDataBuffer(tagSYMBOL *, int);
+void LexicalBlockUpdateBlockBinaryLocation(tagLOCBLK *, tagSYMBOL *, unsigned long);
+void LexicalBlockAddBlockBinaryLocation(tagLOCBLK *, tagSYMBOL *, unsigned long);
+long MdmAlignFuncStartForHotPatch(long, tagSYMBOL *, int, int);
 
-// @ 0x1011bd10 open 32%
-void __fastcall EncSetOffsets(tagFUNC *f, unsigned char emitPad, unsigned char dbg)
+// These two stand here with their bodies (src/tuple), as the caller relies on ecx and edx over the calls.
+__declspec(noinline) Tuple *Tuple::FindNextInstrSegment(Tuple *t)
 {
-    tagENTRY *entry = f->entry;
-    unsigned off = 0xffffffff;
-    unsigned funcStart = 0xffffffff;
-    unsigned saveOff = 0xffffffff;
-    int ehTextSeg = 0;
-    int nregs = 0;
-    int nleft = 0;
-    int shrink = 0;
-    unsigned useEbx = 0, useEbp = 0;
-    void *frame = 0;
-    int inProlog = 0;
-    int inSeg = 0;
-    int pushed = 0;
-    tagSEGMENT *curSeg = 0;
-    unsigned regmask = 0;
-    Tuple *t;
-    Tuple *next;
-    int savedParam = f->field_6c;
-    int savedLocal = f->field_70;
-    int saved74 = f->field_74, saved78 = f->field_78, saved7c = f->field_7c;
+    for (t = t->next; t; t = t->next) {
+        if (t->flags & TUPLE_IS_INSTR)
+            return t;
+        if (t->opcode == OPSEGMENT)     // the segment ends here: no instruction in it
+            return 0;
+    }
+    return 0;
+}
 
-    f->field_ec = 0;
-    (void)entry;
-    (void)useEbx;
-    (void)useEbp;
-    (void)frame;
-    (void)shrink;
-    (void)nleft;
-    (void)funcStart;
-    (void)inProlog;
-    (void)pushed;
-    (void)ehTextSeg;
-    (void)dbg;
-    t = ((tagBLOCK *)f->fg->g.first)->first;
-    for (; t != 0; t = next) {
-        unsigned saved = saveOff;
-        unsigned line = t->line;
+__declspec(noinline) Tuple *Tuple::FindNextLabelOrInstr(Tuple *t)
+{
+    for (t = t->next; t; t = t->next)
+        if ((t->flags & TUPLE_IS_INSTR) || t->kind == KIND_LABEL)
+            return t;
+    return 0;
+}
 
-        next = t->next;
-        if (line != 0)
-            *(int *)(tls_8 + 0xdca8) = line + f->baseLine;
-        switch (t->kind) {
-        default:
-            if ((unsigned)(t->kind - 0xd) < 0xf) {
-                off += t->mark;
-                if ((t->type.bits & 0xf000) == 0xe000)
-                    pushed += 4;
-            }
+// The address of the state gets out, so that c2 reads it again after a store through a pointer.
+__declspec(noinline) ThreadState *StateOfThread()
+{
+    return &tls_0.state;
+}
+
+// CoffGetDataBuffer, as the original has it inline for a function's first segment.
+static __forceinline DATABUF *GetBuffer(tagSYMBOL *segment)
+{
+    DATABUF *buffer;
+    for (buffer = tls_0.state.buffers; buffer; buffer = buffer->next)
+        if (buffer->segment == segment)
             break;
-        case 0x17:
+    if (!buffer) {
+        buffer = (DATABUF *)g_103e6fb4(sizeof(DATABUF));
+        buffer->isFixed = 1;
+        buffer->segment = segment;
+        buffer->function = tls_0.state.function;
+        buffer->next = tls_0.state.buffers;
+        tls_0.state.buffers = buffer;
+    }
+    return buffer;
+}
+
+static __forceinline unsigned IsAligned(const tagSYMBOL *symbol)
+{
+    unsigned value = symbol->isAligned;
+    __assume(value < 2);
+    return value;
+}
+
+static __forceinline unsigned IsUnaligned(const tagSYMBOL *symbol)
+{
+    unsigned value = symbol->isUnaligned;
+    __assume(value < 2);
+    return value;
+}
+
+// Offsets count from the start of the function's own bytes while the symbols are written later.
+static __forceinline int InBuffer(int offset, const tagSYMBOL *segment)
+{
+    if (!SymbolEmission::DeferSymbolEmission)
+        offset -= segment->position;
+    return offset;
+}
+
+static __forceinline Tuple *InsertPadding(Tuple *t, int size)
+{
+    Tuple *padding = Tuple::MakeInstr(OPALIGN, g_103e7350, Tuple::InsertBefore, t);
+    padding->line = 0;
+    padding->size = size;
+    return padding;
+}
+
+// @ 0x1011bd10 open 81%
+void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
+{
+    int saved78 = func->field_78;
+    int saved74 = func->field_74;
+    int saved7c = func->field_7c;
+    tagSYMBOL *symbol = func->symbol;
+    DATABUF *out = 0;
+    int savedOffset = -1;
+    int inProlog = 0;
+    int inOther = 0;
+    SEPCODE *other = 0;
+    int epilogOpen = 0;
+    tagSYMBOL *entry = 0;
+    tagSYMBOL *segment = 0;
+    int offset = -1;
+
+    func->otherLabel = 0;
+    Tuple *next;
+    for (Tuple *t = func->graph->first->first; t; t = next) {
+        next = t->next;
+        if (Read_line(t)) {
+            ThreadState *state = &tls_0.state;
+            __assume(state != 0);
+            state->sourceLine = Read_line(t) + func->firstLine;
+        }
+
+        switch (t->kind) {
+        case 0x0c: case 0x0d: case 0x0e: case 0x0f: case 0x10:
+        case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
+        case KIND_DATA:
+            tls_0.state.line = t->line;
+            if (Read_line(t))
+                tls_0.state.sourceLine = Read_line(t) + func->firstLine;
+            offset += t->size;
+            break;
+
+        case KIND_PSEUDO:
             switch (t->opcode) {
-            case 0x2f7:
-                if (inProlog != 0) {
+            case OPPROLOGEND:
+                if (inProlog) {
                     inProlog = 0;
-                    entry->field_70 = off - entry->segOffset;
+                    symbol->prologSize = offset - symbol->position;
                 }
                 break;
-            case 0x2f9:
-                entry->field_74 = off == 0xffffffff ? 0 : off - entry->segOffset;
+
+            case OPEPILOGSTART:
+                epilogOpen = 0;
+                if (!inOther)
+                    symbol->epilogStart = offset == -1 ? 0 : offset - symbol->position;
                 break;
-            case 0x301:
-                curSeg = (tagSEGMENT *)t->operand;
-                inSeg = 1;
-                saveOff = off;
-                off = curSeg ? 0 : 0;
+
+            case OPBLOCKSTART:
+                if (insert && (!tls_0.state.field_dcf4 || FWvmSafe) && tls_0.state.compiland->debugBlocks &&
+                    t->lexicalBlock)
+                    LexicalBlockAddBlockBinaryLocation(t->lexicalBlock, symbol, offset);
+                break;
+
+            case OPBLOCKEND:
+                if (insert && (!tls_0.state.field_dcf4 || FWvmSafe) && tls_0.state.compiland->debugBlocks &&
+                    t->lexicalBlock)
+                    LexicalBlockUpdateBlockBinaryLocation(t->lexicalBlock, symbol, offset);
+                break;
+
+            case 0x59a: case 0x59b: case 0x59d: case 0x59e:
+            case 0x5a1: case 0x5a5: case 0x5a6: case 0x5ae:
+                break;
+
+            case OPALIGNTO: {
+                int pad = (t->alignment - offset) & (t->alignment - 1);
+                if (pad && insert)
+                    InsertPadding(t, pad)->flags |= TUPLE_FLAG_2;
+                offset += pad;
                 break;
             }
+
+            case OPSEGMENT: {
+                if (!Tuple::FindNextInstrSegment(t)) {
+                    Tuple::Remove(t, 0);
+                    break;
+                }
+                if (!inOther)
+                    savedOffset = offset;
+                else if (other)
+                    other->length = offset - other->begin;
+                out->size = InBuffer(offset, segment);
+                segment = t->segment;
+                out = CoffGetDataBuffer(segment, 0);
+                if (SymbolEmission::DeferSymbolEmission)
+                    offset = 0;
+                else
+                    offset = segment->position;
+                Tuple *first = Tuple::FindNextLabelOrInstr(t);
+                if (!inOther) {
+                    inOther = 1;
+                    func->otherLabel = first->label;
+                    func->otherStart = offset;
+                }
+                if (insert == 1) {
+                    other = (SEPCODE *)getmem(0, sizeof(SEPCODE));
+                    other->begin = offset;
+                    other->label = first->label;
+                    other->start = t;
+                    other->next = func->others;
+                    func->others = other;
+                }
+                break;
+            }
+
+            default:
+                __assume(0);
+            }
             break;
-        case 0x18: {
-            tagSSR *sym = (tagSSR *)t->operand;
-            curSeg = (tagSEGMENT *)t->label;
-            inSeg = 0;
-            if (off == 0xffffffff) {
-                off = MdmAlignFuncStartForHotPatch(f, curSeg, 0);
-                funcStart = off;
+
+        case KIND_ENTRY:
+            entry = t->entry->symbol;
+            inOther = 0;
+            other = 0;
+            if (segment)
+                out->size = InBuffer(offset, segment);
+            segment = entry->segment;
+            out = GetBuffer(segment);
+            if (offset == -1) {
+                if (SymbolEmission::DeferSymbolEmission)
+                    offset = 0;
+                else
+                    offset = out->segment->position;
+                if (SymbolEmission::DeferSymbolEmission) {
+                    if (func->flags & FUNC_COMDAT) {
+                        out->isComdat = 1;
+                        out->isManaged = tls_0.state.isManaged;
+                        out->field_14_4 = tls_0.state.compiland->field_394_25;
+                        out->isFree = !func->isPagePacked;
+                    }
+                } else {
+                    offset = MdmAlignFuncStartForHotPatch(offset, segment, func->isPagePacked ? 0 : 1,
+                                                          tls_0.state.isManaged);
+                }
+                if (!(func->flags & FUNC_COMDAT))
+                    offset = MdmAlignFuncStartForHotPatch(offset + out->size, segment, 0, tls_0.state.isManaged);
                 inProlog = 1;
             }
-            if (sym)
-                ((tagENTRY *)sym)->segOffset = off;
+            if (!SymbolEmission::DeferSymbolEmission || func->isPagePacked)
+                entry->position = offset;
+            if (tls_0.state.isManaged)
+                offset += 0xc;
             break;
-        }
-        case 0x19:
-            if (inSeg != 0)
-                f->field_7c = off - f->field_78;
-            if (saveOff != 0xffffffff) {
-                saveOff = 0xffffffff;
-                off = saved;
-            }
-            entry->field_64 = off - entry->segOffset;
-            entry->field_68 = entry->field_64 - pushed;
-            break;
-        case 0x1a:
-            break;
-        case 0x1b: {
-            tagENTRY *lbl = (tagENTRY *)t->label;
-            unsigned pad;
 
-            if (AlignmentWins(t, off) == 0 || curSeg != (tagSEGMENT *)entry) {
-                // fall back to the plain assignment
-            } else {
-                pad = -off & 0xf;
-                if (pad != 0) {
-                    if (emitPad != 0) {
-                        Tuple *nop = MakeInstr(0xa9, t->type, InsertBefore, t);
-                        nop->line = 0;
-                        nop->mark = (unsigned char)pad;
-                    }
-                    off += pad;
-                }
+        case KIND_EXIT:
+            if (inOther) {
+                func->otherLength = offset - func->otherStart;
+                if (other)
+                    other->length = offset - other->begin;
             }
-            if (lbl)
-                lbl->segOffset = off;
-            {
-                Tuple *a;
-                for (a = t->aliases; a != 0; a = a->next) {
-                    tagENTRY *al = (tagENTRY *)a->label;
-                    al->segOffset = off;
-                }
+            if (savedOffset != -1) {
+                out->size = InBuffer(offset, segment);
+                offset = savedOffset;
+                savedOffset = -1;
+                segment = entry->segment;
+                out = CoffGetDataBuffer(segment, 0);
+            }
+            out->size = InBuffer(offset, segment);
+            func->length = offset - symbol->position;
+            if (tls_0.state.isManaged)
+                func->length -= 0xc;
+            if (epilogOpen)
+                symbol->epilogStart = func->length;
+            break;
+
+        case KIND_LABEL: {
+            int labelKind = t->label->labelKind;
+            int pad = 0;
+            if (IsAligned(t->label) && !IsUnaligned(t->label) && !tls_0.state.isManaged && tls_0.state.field_dd08 &&
+                tls_0.state.field_dcf4 && !FWvmSafe && offset % 16 > 0 && AlignmentWins(t, offset) &&
+                segment == symbol->segment)
+                pad = -offset & 0xf;
+            else if (labelKind == 2 && t->next->opcode == OPSWITCH && t->next->type.Size() == 4)
+                pad = -offset & 3;
+            if (pad) {
+                if (insert)
+                    InsertPadding(t, pad);
+                offset += pad;
+            }
+            if (savedOffset == -1)
+                epilogOpen = 1;
+            t->label->position = offset;
+            t->label->segment = segment;
+            for (Tuple *alias = t->aliases; alias; alias = alias->next) {
+                alias->label->position = offset;
+                alias->label->segment = segment;
             }
             break;
         }
         }
     }
-    f->field_6c = savedParam;
-    f->field_70 = savedLocal;
-    f->field_74 = saved74;
-    f->field_78 = saved78;
-    f->field_7c = saved7c;
+
+    out->size = InBuffer(offset, segment);
+    tls_0.state.sourceLine = 0;
+    if (tls_0.state.isManaged && (func->ehFlags & FUNC_EH)) {
+        // The table of the exception clauses follows the code, aligned to 4.
+        out = CoffGetDataBuffer(func->symbol->segment, 0);
+        int end = func->symbol->segment->position + out->size;
+        end += (4 - end % 4) % 4;
+        out->size = end + tls_0.state.ehClauses * 24 + 4;
+    }
+    func->field_74 = saved74;
+    func->field_78 = saved78;
+    func->field_7c = saved7c;
 }
