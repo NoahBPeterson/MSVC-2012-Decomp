@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10043370  open  76% other: the merge path's 64-bit mask/cost computation is only approximated
+10043370  open  90% other: x
 10043a10  open  28% regalloc: only the first half of the region-split branch construction reproduced; block order and register allocation differ
 10044390  open  42%
 10102c20  open  66% other: entry reset, the arc-distance loop with the bit-vector marks and the block-chain loop with BtCheckBlock and the field_48/field_4c update are in place; the exact second-phase branches (SAT selection, the countA/countB bookkeeping) and the register/slot roles differ

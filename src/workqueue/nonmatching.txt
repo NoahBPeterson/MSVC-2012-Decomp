@@ -1,3 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100f2f40  open  77% layout: profiled original keeps the while/for tests at the top and pop_back cold; c2 rotates both loops here (also lea CSE and push edi delayed)
-100f2fa0  open  78% other: the real <deque> body differs in frame size, the map allocate (_Almap.allocate calls getmem here, p2malloc in the original), the ICF-folded _Uninit_copy/_Uninit_def_fill_n/_Xlen names, and the missing free import 78%

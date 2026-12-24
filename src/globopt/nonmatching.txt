@@ -32,7 +32,6 @@
 10110030  open  92% regalloc: with a measured profile, six reads kept apart and five register choices 369 of 379 blocks are the original's; still left are the call at the end of the interior-pointer test (one for both operands there, two here), a copy of the constant's upper half in the power-of-two test and a reload in front of set_isGcPtrRef
 101119f0  open  89%
 101268a0  open  78% regalloc: the walk's inlined allocator and bucket inserts keep the pool constant and node pointers in different registers than the original, which reloads them
-10127d70  open  97% regalloc: the original keeps phase in ebx and the TLS block in edi; this build spills phase into a frame slot, so the prologue and every TLS load differ. All 17 NewBv sequences and both reuse tests are otherwise the same instruction shapes.
 1012d020  open  83% regalloc: eight bytes more frame than the original, and accumulated is spilled where the original keeps it in ebx
 10138c60  open  88% schedule: the TLS prologue loads fs:[0x2c] before tls_index and the bucket walk keeps its offset in a register
 10138eb0  open  64% regalloc: the sparse merge is one inline helper at the same four call sites and the PAS walk is there; the node index and the free-list bookkeeping around it are not the original's
@@ -56,12 +55,10 @@
 1015c650  open  other: the original keeps the dominator result and end marker in registers and merges the two bit-vector copy loops; this build stores them in its frame and keeps the loops apart
 1015c7c0  open  90% layout: block order follows the profile (the assignment path and the invariance tests lie elsewhere); the original also has a 0x28 frame against 0x24, rotates the operand walks differently, and reads s->sym->definition twice in the hoisting loops; it calls MscCanCSEIntrin without the unused tuple argument
 1015e410  open  86% schedule: the TLS base is loaded once and kept in edi (the original reloads it), and the shared LoptMakeIVorRC tails are written out twice in this source
-10160c60  open  88% regalloc: cb is spilled and reloaded where the original keeps it in ebx, the type-fix calls and the stack slots are assigned differently, and the profile block order differs
 10185ba0  open  schedule: the original's comparison and move arms sit in the cold area and it keeps the two candidate leaves in edi/ebx; this build leaves them inline and reloads the saved instruction
 1018af30  open  74% layout: the original has a cold arm for the type-mask comparison and keeps the block end and current instruction in registers; this build inlines the arm and spills them
 1018eb30  open  other: the original rebuilds the min/max operands into a temporary and an indirect store with a frame-based saved pair; this build uses a different register allocation around MakeTmpReg and MakeIndir
 10192ca0  open  93% frame: layout 0,1,2,3,10,4/5,6,7,8,9 leaves `sub esp, 0x14` for 0x18 (the cookie stays at -4, so it is not the padding) and ecx for eax in the copy of the type
-1019fbe0  open  90% regalloc: the switch cases are placed and allocated differently (argument reservation is push/push against the original sub esp,0xc)
 101a2780  open  95% regalloc: with layout 0,2,3,4,5,6,7,16,8,9,10,15,17,19,20,11,12,1/13,14,18 only registers differ and that the original loads dst->sym again for each of its three tests
 101a29b0  open  91% frame: the original keeps t at -0xc and the popped tuple at -8 across the calls, in a frame of 0x1c; this body spills only t and needs 0xc
 101adad0  open  schedule: the original uses the profiled layout with the 8-, 16- and 64-bit rotate arms in the cold area and reuses ebx/esi for the two halves; this build keeps one switch and recomputes the halves
