@@ -47,14 +47,17 @@ struct COMLINEINFO {
 void sub_101f1990(ISymUnmanagedScope *scope, char **names, unsigned long pool, unsigned long count);
 unsigned char IMetaMapGuidToChksum(_GUID *);
 
-// @ 0x101ef710 open 97% frame: whole body from the original; frame and registers differ
+// @ 0x101ef710 forced frame align pad; reg _method$1 ecx; reg t542 edx
 void IMetaExtractDebugInfo(tagCILMETASCOPE *scope, unsigned long token, COMLINEINFO **lines, unsigned *count,
                            char ***names, unsigned localCount, int)
 {
     ISymUnmanagedMethodReader *reader = (ISymUnmanagedMethodReader *)scope->symbolReader;
     unsigned short *fileName = L"";
+    // Declared up here, as the frame shows: the scope of `root` and `size` decides which locals share a slot.
     ISymUnmanagedMethod *method;
     unsigned long points;
+    unsigned long size;
+    ISymUnmanagedScope *root;
     if (reader && reader->GetMethod(token, &method) >= 0) {
         VERIFY_AT(0x158d, method->GetSequencePointCount(&points) >= 0);
     } else {
@@ -79,15 +82,15 @@ void IMetaExtractDebugInfo(tagCILMETASCOPE *scope, unsigned long token, COMLINEI
             unsigned long length;
             VERIFY_AT(0x15ae, documents[i]->GetURL(260, &length, url) >= 0);
             if (wcscmp(fileName, url) != 0) {
-                unsigned size = wcslen(url) + 1;
-                fileName = (unsigned short *)getmem(8, size * sizeof(unsigned short));
-                wcscpy_s(fileName, size, url);
+                unsigned chars = wcslen(url) + 1;
+                fileName = (unsigned short *)getmem(8, chars * sizeof(unsigned short));
+                wcscpy_s(fileName, chars, url);
             }
             (*lines)[i].fileName = fileName;
             (*lines)[i].offset = offsets[i];
             (*lines)[i].line = startLines[i];
             unsigned char bytes[255];
-            unsigned long size = 0;
+            size = 0;
             VERIFY_AT(0x15bf, documents[i]->GetCheckSum(255, &size, bytes) >= 0);
             unsigned char *checksum = (unsigned char *)getmem(4, size + 2);
             if (size) {
@@ -105,7 +108,6 @@ void IMetaExtractDebugInfo(tagCILMETASCOPE *scope, unsigned long token, COMLINEI
         *count = 0;
     }
     if (localCount) {
-        ISymUnmanagedScope *root;
         VERIFY_AT(0x15d8, method->GetRootScope(&root) >= 0);
         if (root) {
             *names = (char **)getmem(8, localCount * sizeof(char *));

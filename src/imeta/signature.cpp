@@ -23,7 +23,7 @@ enum {
         *used = end + n;                          \
     }
 
-// @ 0x101eecb0 open 94% regalloc: whole body from the original; the out pointer, not the signature, gets ebx
+// @ 0x101eecb0 open 98% regalloc: with `frame align pad` all but the copy of an array's rank agrees: the original leaves `end` there without a register (add ecx, [edi] ... add [edi], eax) and keeps `at` in esi, ours takes esi for `end`; the two one-call cases also stand in the other order. Direct use of *used for the rank, a local for the pointer, __assume and forced spill, prio, recalcload and swap lines did not give both
 unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
                                     const unsigned char *out, unsigned long size, unsigned long *used)
 {
@@ -33,7 +33,6 @@ unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, 
     if (type < TYPE_PTR || type == TYPE_I || type == TYPE_U || type == TYPE_TYPEDBYREF || type == TYPE_OBJECT) {
     } else {
         unsigned long n;
-        int number;
         switch (type) {
         default:
             VERIFY_AT(0xafd, 0);
@@ -59,9 +58,7 @@ unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, 
             at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
             n = CorSigUncompressData(sig + at, &data);          // rank
             VERIFY_AT(0xb31, data != 0);
-            memcpy((void *)(out + *used), sig + at, n);
-            *used += n;
-            at += n;
+            COPY_BYTES(n);
             n = CorSigUncompressData(sig + at, &data);          // sizes
             COPY_BYTES(n);
             for (; data; data--) {
@@ -72,16 +69,19 @@ unsigned long IMetaCopySubSignature(tagCILMETASCOPE *to, tagCILMETASCOPE *from, 
             n = CorSigUncompressData(sig + at, &data);          // lower bounds
             COPY_BYTES(n);
             for (unsigned long count = data; count; count--) {
-                n = CorSigUncompressSignedInt(sig + at, &number);
+                int bound;
+                n = CorSigUncompressSignedInt(sig + at, &bound);
                 COPY_BYTES(n);
             }
             break;
         }
         case TYPE_VAR:
-        case TYPE_MVAR:
+        case TYPE_MVAR: {
+            int number;
             n = CorSigUncompressSignedInt(sig + at, &number);
             COPY_BYTES(n);
             break;
+        }
         case ELEMENT_TYPE_GENERICINST:
             at += IMetaCopySubSignature(to, from, sig + at, out, size - at, used);
             n = CorSigUncompressData(sig + at, &data);          // number of arguments
