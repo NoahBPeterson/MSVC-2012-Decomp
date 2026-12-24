@@ -1,5 +1,4 @@
-// Reconstructions for batch 60: PpCanPropagateForward (ssapeepscommon.obj),
-// CleanSsaMdIsRedundantLoad (ssapeeps.obj) and SsaLoptRenameRval (ssa_alias.obj).
+// PpCanPropagateForward (ssapeepscommon.obj) and SsaLoptRenameRval (ssa_alias.obj).
 
 struct TupleType;
 class Tuple;
@@ -8,7 +7,7 @@ struct tagBLOCK;
 struct tagBV;
 
 // ---------------------------------------------------------------------------------------------------------------
-// Types shared by the three functions.
+// Types shared by the two functions.
 
 enum TyBaseType { TYBASE_0 = 0, TYBASE_2 = 2 };
 enum TyFEAlign { TYFE_0 = 0 };
@@ -119,10 +118,6 @@ int __fastcall PpCanPropagateForwardStep(Tuple *t, tagBLOCK *block);
 Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **definition);
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 Tuple *__fastcall ItfDefInRange(Tuple *a, Tuple *b, Tuple *c);
-int __fastcall MscIsTupCopy(Tuple *t, int arg);
-int __fastcall CleanSsaProveDef1Eq2(unsigned a, unsigned b, unsigned width, unsigned bits);
-int __fastcall CleanSsaProveDef1EqLeaf(unsigned def, unsigned width, unsigned val, Tuple *leaf);
-unsigned __fastcall MapOpcode(unsigned opcode);
 void __fastcall SsaRemoveAllUses(Tuple *t);
 void __fastcall SsaAddAllUses(Tuple *t);
 
@@ -263,122 +258,6 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
     }
     return 1;
 }
-
-static __forceinline bool NoDef(unsigned def) { return def == -1 || def == 0; }
-
-// Called at every use: the address then stays a lea and one pointer is kept, as in the original.
-static __forceinline SsaState *State() { SsaState *state = &tls_0.state; __assume(state != 0); return state; }
-static __forceinline unsigned MemberOf(unsigned def) { unsigned member = State()->members[def]; __assume(def != 0); return member; }
-
-// Whether one of the definitions first..last-1 proves that the two definitions hold the same value.
-static __forceinline bool AnyProvesEqual(Tuple *t, unsigned *defs, int first, int last, unsigned defB, unsigned defA)
-{
-    for (int i = first; i < last; i++) {
-        if (defs[i] == -1 || defs[i] == 0)
-            continue;
-        if (CleanSsaProveDef1Eq2(0xfff, WidthOf(t->dst), defB, defA))
-            return true;
-    }
-    return false;
-}
-
-// Whether one of the first 15 definitions proves that the definition holds the value of the leaf.
-static __forceinline bool AnyProvesLeaf(Tuple *t, unsigned *defs, unsigned def, Tuple *const &leaf)
-{
-    for (int i = 0; i < 15; i++) {
-        unsigned d = defs[i];
-        if (d == -1 || d == 0)
-            continue;
-        unsigned value = MemberOf(d);
-        if (CleanSsaProveDef1EqLeaf(value, WidthOf(t->dst), def, leaf))
-            return true;
-    }
-    return false;
-}
-
-// @ 0x1013f110 open 95% regalloc: the same instructions but for a second test of the copy flag, the unread third argument of Init and ecx kept over get_dst; State() at every use gives the lea of the original
-int __fastcall CleanSsaMdIsRedundantLoad(Tuple *t, tagBLOCK *block, unsigned *defs)
-{
-    unsigned defA;
-
-    switch (t->opcode) {
-    case 0x13b:
-        if (t->dst->kind == 1 && t->src->kind == 1) {
-            unsigned a = State()->sets[t->dst->reg->field_c->field_20];
-            unsigned b = State()->sets[t->src->reg->field_c->field_20];
-            defA = defs[a];
-            unsigned defB = defs[b];
-            if (NoDef(defA) || NoDef(defB))
-                return 0;
-            if (!AnyProvesEqual(t, defs, 0, 15, defB, defA))
-                return 0;
-        } else if (KindOf(SrcOf(t)) == 7 && IsRealReg(t->dst)) {
-            unsigned number = t->dst->reg->field_c->field_20;
-            defA = defs[State()->sets[number]];
-            if (NoDef(defA))
-                return 0;
-            if (!AnyProvesLeaf(t, defs, defA, t->src))
-                return 0;
-        } else {
-            if (MscIsTupCopy(t, (int)t->dst) && t->get_dst()->kind == 1)
-                t->get_src();
-            return 0;
-        }
-        break;
-    case 0x2b5: {
-        if (!IsRealReg(t->src) || !IsRealReg(t->src->next))
-            return 0;
-        tagSYM *reg = RegOf(t->src);
-        if (reg != RegOf(NextOf(t->src)))
-            return 0;
-        unsigned number = reg->field_c->field_20;
-        defA = defs[State()->sets[number]];
-        if (NoDef(defA))
-            return 0;
-        Tuple *zero = Tuple::MakeIntConst(TupleType(TYBASE_2, WidthOf(t->dst), TYFE_0), 0);
-        if (!AnyProvesLeaf(t, defs, defA, zero)) {
-            Tuple::Free(zero);
-            return 0;
-        }
-        Tuple::Free(zero);
-        break;
-    }
-    case 0x154: case 0x159: case 0x33e: case 0x342: {
-        int copy = MscIsTupCopy(t, (int)block);
-        if (!copy)
-            return 0;
-        if (t->dst->kind == 1 && t->src->kind == 1) {
-            unsigned a = State()->sets[t->dst->reg->field_c->field_20];
-            unsigned b = State()->sets[t->src->reg->field_c->field_20];
-            defA = defs[a];
-            unsigned defB = defs[b];
-            if (NoDef(defA) || NoDef(defB))
-                return 0;
-            if (!AnyProvesEqual(t, defs, 16, 31, defB, defA))
-                return 0;
-        } else {
-            if (copy && t->get_dst()->kind == 1)
-                t->get_src();
-            return 0;
-        }
-        break;
-    }
-    default:
-        return 0;
-    }
-
-    t->opcode = MapOpcode(0x53f);
-    Tuple *source = Tuple::Copy(State()->tuples[defA], MEMPOOL_0);
-    source->field_14 &= ~3u;
-    source->set_ssa_DefNo(0);
-    source->field_18 = (unsigned)State()->tuples[defA];
-    SsaRemoveAllUses(t);
-    Tuple::PrependSrc(t, source);
-    SsaAddAllUses(t);
-    return 1;
-}
-
-
 
 // ---------------------------------------------------------------------------------------------------------------
 // SsaLoptRenameRval: the SSA rename of one rval.
