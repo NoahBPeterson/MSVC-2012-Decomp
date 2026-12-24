@@ -2,6 +2,12 @@
 // address into the instructions that use the result.
 #include "immediates_b263.h"
 
+static __forceinline unsigned OpOf(Tuple *t)
+{
+    _ReadWriteBarrier();
+    return t->opcode;
+}
+
 // Gives a register operand its old width again.
 static __forceinline void NarrowReg(Tuple *leaf, TupleType type)
 {
@@ -25,18 +31,31 @@ static __forceinline bool WritesReg(Tuple *t, Tuple *leaf)
     return t->type.Size() == 4 && reg->number == RegGetSubReg(&tls_0.regs[full], 32, 0)->number;
 }
 
+// The original tests the halves one after the other.
+static __forceinline bool IsZero(__int64 v)
+{
+    union { __int64 whole; struct { unsigned low; long high; }; } value;
+    value.whole = v;
+    if (value.low)
+        return false;
+    if (value.high)
+        return false;
+    return true;
+}
+
 // Whether the target wants an address computation to stay a lea.
 static __forceinline bool KeepLea(Tuple *t)
 {
     return PpSsaIsAGUOperationCandidate(t) && (tls_0.options->flags & 0x40);
 }
 
-// @ 0x1008d760 open 85% regalloc: whole body; the loops over the uses and the register tests keep other values in registers
+// @ 0x1008d760 open 92% regalloc: whole body; what differs is where 0xfff, 4, 0 and the kind of the base are kept, and the block order
 int PpSsaLea(Tuple *t, Tuple **out)
 {
     Tuple *dst = t->dst;
     if (!IsReg(dst))
         return 0;
+    _ReadWriteBarrier();
     if (!HasDef(dst))
         return 0;
     Tuple *ea = t->src;
@@ -61,19 +80,19 @@ int PpSsaLea(Tuple *t, Tuple **out)
             __int64 total = ea->offset;
             if (!index || !tls_0.field_115ac || total || symbol) {
                 bool folds = false;
-                if (use->opcode == 3) {
+                if (OpOf(use) == 3) {
                     Tuple *first = use->src;
                     if (IsIntConst(NextOf(first))) {
                         total += NextOf(first)->value;
                         folds = true;
                     }
-                } else if (use->opcode == 0xf7) {
+                } else if (OpOf(use) == 0xf7) {
                     total += 1;
                     folds = true;
-                } else if (use->opcode == 0x75) {
+                } else if (OpOf(use) == 0x75) {
                     total += -1;
                     folds = true;
-                } else if (use->opcode == 0x29e) {
+                } else if (OpOf(use) == 0x29e) {
                     Tuple *first = use->src;
                     if (IsIntConst(NextOf(first))) {
                         total -= NextOf(first)->value;
@@ -93,7 +112,7 @@ int PpSsaLea(Tuple *t, Tuple **out)
                         Tuple::Remove(use, 0);
                         ea->offset = (long)total;
                         *out = t;
-                        if (!total && !index && !symbol) {
+                        if (IsZero(total) && !index && !symbol) {
                             Tuple *copy = Tuple::Copy(base, MP_DEFAULT);
                             PpSsaTupReplaceSrc(t, ea, copy);
                             PpSsaRetypeReg(copy, type);
@@ -116,7 +135,7 @@ int PpSsaLea(Tuple *t, Tuple **out)
     if (!symbol) {
         TupleType type = dst->type;
         if (!index) {
-            if (!offset && !PpSsaIsAGUOperationCandidate(t)) {
+            if (IsZero(offset) && !PpSsaIsAGUOperationCandidate(t)) {
                 PpSsaTupReplaceSrc(t, ea, base);
                 t->opcode = MapOpcode(0x13b);
                 PpSsaRetypeReg(t->src, type);
@@ -133,7 +152,7 @@ int PpSsaLea(Tuple *t, Tuple **out)
                 return 1;
             }
         } else {
-            if (offset)
+            if (!IsZero(offset))
                 return 0;
             Tuple *copy;
             if (WritesReg(t, base) && !PpCcLiveAtTuple(t) && !KeepLea(t)) {
@@ -167,9 +186,8 @@ int PpSsaLea(Tuple *t, Tuple **out)
         unsigned leaCost = MdmDefCost(t);
         unsigned eaCost = MdmOprEncodeCost(ea);
         for (unsigned i = 0; i < tls_0.uses[id].count; ++i) {
-            Tuple **link = tls_0.uses[id].list[i].link;
-            _ReadWriteBarrier();
-            Tuple *use = tls_0.uses[id].list[i].instr;
+            Tuple **link = LinkOf(id, i);
+            Tuple *use = InstrOf(id, i);
             if (use->opcode != 0x529 && use->opcode != 0x52a && last != use) {
                 Tuple *leaf = *link;
                 if (leaf->isMemRefReg) {
@@ -177,7 +195,12 @@ int PpSsaLea(Tuple *t, Tuple **out)
                     Tuple *ref = Tuple::FindMemRef(use, leaf, &found);
                     if (ref->kind == 2 || ref->kind == 3 || ref->kind == 6 || ref->kind == 5) {
                         unsigned cost = MdmOprEncodeCost(ref);
-                        added += eaCost > cost ? eaCost - cost : 0;
+                        unsigned more;
+                        if (eaCost > cost)
+                            more = eaCost - cost;
+                        else
+                            more = 0;
+                        added += more;
                     }
                 } else
                     added += eaCost;
@@ -198,9 +221,8 @@ int PpSsaLea(Tuple *t, Tuple **out)
 
     // Whether every use can take the address.
     for (unsigned i = 0; i < tls_0.uses[id].count; ++i) {
-        Tuple **link = tls_0.uses[id].list[i].link;
-        _ReadWriteBarrier();
-        Tuple *use = tls_0.uses[id].list[i].instr;
+        Tuple **link = LinkOf(id, i);
+        Tuple *use = InstrOf(id, i);
         Tuple *leaf = *link;
         if (leaf->type.Size() > t->type.Size())
             return 0;
@@ -243,9 +265,8 @@ int PpSsaLea(Tuple *t, Tuple **out)
     }
 
     for (unsigned i = 0; i < tls_0.uses[id].count;) {
-        Tuple **link = tls_0.uses[id].list[i].link;
-        _ReadWriteBarrier();
-        Tuple *use = tls_0.uses[id].list[i].instr;
+        Tuple **link = LinkOf(id, i);
+        Tuple *use = InstrOf(id, i);
         SsaRemoveAllUses(use);
         Tuple *leaf = use->dst;
         int pass = 0;
@@ -292,7 +313,7 @@ int PpSsaLea(Tuple *t, Tuple **out)
         }
         SsaAddAllUses(use);
         // Removing the uses may have moved another one into this place.
-        if (tls_0.uses[id].list[i].link == link)
+        if (LinkOf(id, i) == link)
             ++i;
     }
     if (changed) {

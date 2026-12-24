@@ -20,7 +20,7 @@ static __forceinline bool IsStackPointer(Tuple *leaf)
     return IsReg(leaf) && leaf->reg->number == 5;
 }
 
-// @ 0x1007f040 open 88% regalloc: whole body; the first tests keep the value and the sizes in other registers and slots
+// @ 0x1007f040 open 89% regalloc: whole body; the first tests keep the value and the sizes in other registers and slots
 int PpSsaAddImmed(Tuple *t, Tuple **out)
 {
     Tuple *flags = FlagsOf(t);
@@ -102,9 +102,8 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
     // Whether every use can take the constant.
     unsigned copies = 0;
     for (unsigned i = 0; i < tls_0.uses[id].count; ++i) {
-        Tuple *leaf = *tls_0.uses[id].list[i].link;
-        _ReadWriteBarrier();
-        Tuple *use = tls_0.uses[id].list[i].instr;
+        Tuple *leaf = *LinkOf(id, i);
+        Tuple *use = InstrOf(id, i);
         if (leaf->type.Size() > t->type.Size())
             return 0;
         if (!(1 << leaf->type.Base() & 0x1e))
@@ -177,9 +176,8 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
 
     Tuple *def = src->def;
     for (unsigned i = 0; i < tls_0.uses[id].count;) {
-        Tuple **link = tls_0.uses[id].list[i].link;
-        _ReadWriteBarrier();
-        Tuple *use = tls_0.uses[id].list[i].instr;
+        Tuple **link = LinkOf(id, i);
+        Tuple *use = InstrOf(id, i);
         SsaRemoveAllUses(use);
         Tuple *leaf = use->dst;
         int pass = 0;
@@ -254,7 +252,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
         }
         SsaAddAllUses(use);
         // Removing the uses may have moved another one into this place.
-        if (tls_0.uses[id].list[i].link == link)
+        if (LinkOf(id, i) == link)
             ++i;
     }
     Tuple *next = t->next;
