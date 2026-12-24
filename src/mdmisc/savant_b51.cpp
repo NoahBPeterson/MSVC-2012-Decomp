@@ -140,11 +140,11 @@ extern int tls_index;
 
 void __fastcall MdmRegArgInfoClear();
 void __fastcall MdmSetFramePointerRegs(tagFUNC *func);
-void __fastcall MdmGenProlog(tagFUNC *func);
-void __fastcall MdmGenEpilog(tagFUNC *func);
+unsigned long __fastcall MdmGenProlog(tagFUNC *func);
+void __fastcall MdmGenEpilog(tagFUNC *func, unsigned long prologFlags);
 tagSYMLIST *__fastcall StkGetOverlayedSyms(tagSYM *sym);
-void __fastcall StkUpdateOverlayOffsets();
-int __fastcall MdmGetRBPLocalOffset();
+void __fastcall StkUpdateOverlayOffsets(int, int);   // reads neither
+long __fastcall MdmGetRBPLocalOffset(tagFUNC *func, long offset);   // reads neither
 
 // The thread's state as c2 reaches it in some places: through a pointer at offset 8.
 struct MdmStateAt8 {
@@ -165,6 +165,13 @@ static __forceinline int IsParameterSymbol(tagSYMBOL *symbol)
     unsigned bit = symbol->isParameter;
     __assume(symbol != 0);
     return bit;
+}
+
+static __forceinline void ShiftSymbol(tagSYMBOL *symbol, int delta)
+{
+    int offset = symbol->offset;
+    __assume(symbol != 0);
+    symbol->offset = offset + delta;
 }
 
 // Move the locals that no parameter overlays.
@@ -195,19 +202,19 @@ static __forceinline int SavedRegs()
     return count;
 }
 
-// @ 0x100922a0 open 90% layout: the rare blocks stand in a cold area; the frame has two spill slots more than the original and the loops start differently
+// @ 0x100922a0 open 91% layout: the profile moved the rare prolog/epilog blocks to a cold area; the frame-offset computation and the symbol-table walks are ordered differently
 void __fastcall MdmInsertEntryExit(tagFUNC *func)
 {
     tagSYMBOL *symbol = func->symbol;
     int delta;
     int delta2;
 
-    unsigned *regs = func->field_2c ? func->field_2c->field_1c : 0;
-    if (regs) {
+    ArgRegs *args = func->field_2c;
+    unsigned *regs;
+    if (args && (regs = args->field_1c) != 0) {
         MdmRegArgInfoClear();
-        unsigned reg;
-        for (int i = 0; (reg = regs[i]) != 0; ++i)
-            RegSymAt8(reg)->flags |= 0x10;
+        for (int i = 0; regs[i]; ++i)
+            RegSymAt8(regs[i])->flags |= 0x10;
     }
     if (symbol->flags & 0x400)
         return;
@@ -216,8 +223,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
     func->field_e4_13 = !(func->field_e4 & 0x1000) && !(func->field_e8 & 0x100) && !(func->field_5c & 1) &&
                         !(func->field_e4 & 0x800) &&
                         !((func->field_e8 & 0x4000000) && func->field_7c == RegSymAt8(6));
-    MdmGenProlog(func);
-    MdmGenEpilog(func);
+    MdmGenEpilog(func, MdmGenProlog(func));
     if (func->field_e4 & 0x80000)
         return;
 
@@ -250,7 +256,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
                     if (sym->kind == 3)
                         sym->stackOffset += delta2;
                     else
-                        sym->symbol->offset += delta2;
+                        ShiftSymbol(sym->symbol, delta2);
                 }
             }
         }
@@ -277,14 +283,14 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
     if (func->field_e8 & 0x40)
         *(int *)(tls_0.field_115b4 + 0x18) = delta;
     if (func->field_e8 & 0x80) {
-        delta -= 8;
+        int offset = delta - 8;
         if (func->field_e8 & 0xc000000)
-            delta -= 8;
-        *(int *)(tls_0.field_115b8 + 0x18) = delta;
+            offset -= 8;
+        *(int *)(tls_0.field_115b8 + 0x18) = offset;
     }
 
     if ((func->field_e8 & 0x4000000) && func->field_74 == RegSym(6))
-        ShiftLocals(MdmGetRBPLocalOffset());
+        ShiftLocals(MdmGetRBPLocalOffset(func, 0));
     if (func->field_74 == RegSym(5) || func->field_b8 != func->field_a4) {
         int shift = func->field_b8;
         if (shift != func->field_a4)
@@ -292,7 +298,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
         ShiftLocals(shift);
     }
     if (tls_0.stacked)
-        StkUpdateOverlayOffsets();
+        StkUpdateOverlayOffsets(0, 0);
 }
 
 // Choosing how a switch is emitted: a jump table, a linear search or a binary split.
