@@ -3,7 +3,7 @@
 10073630  open  -
 10076110  open  93% layout: the original shares the destination test between both opcode cases
 10077a30  open  93% regalloc: with frame align pad, prio _number$1 last and one or two temporaries placed, what differs is the operand order in two addresses of the use table and a second `xor eax, eax` before 1 << kind in the two cold blocks; swap does not reach those addresses
-100816e0  open  90% regalloc: the statements and tests are the original's; the constants 0x15b, 0x15c and 0x160 and the first
+100816e0  open  91% regalloc: a better source under forcing scores 89% unforced, so it is only described here
 10081c60  open  74% regalloc: a/b and as/bs swapped, no frame/spill for ar, layout differs (profiled cold blocks)
 100e7380  open  95% regalloc: the same source shape, frame and calls, but c2 keeps zero in esi and picks other registers for the operands of the first tests, and jumps are placed differently; placing single values with reg, prio and spill halves what differs
 1018b170  open  82% layout: the condition-code switch stays in the hot body and the scratch frame has one extra slot

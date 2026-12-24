@@ -75,7 +75,7 @@ static __forceinline int BaseTypeIn(Tuple *leaf, int types)
 }
 
 // For a compare t: 1 when the branch on its result is likely, 0 when it is unlikely, -1 when nothing is known.
-// @ 0x10222e70 open 98% other: whole; with conv dead=2,3 on FindProperDefSymBBLimited the leaf runs in edx, not esi. With one variable for left and leaf (constant = leaf; leaf = leaf->next), that line and cse L17#1=off, 11 bytes differ: isExcept = 1 stands before the test of def, the original has it after the compare with 0xe
+// @ 0x10222e70 forced conv ?FindProperDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z dead=2,3; cse L17#1 off
 int BpOpcodeHeuristicHelper(Tuple *t)
 {
     if ((t->type.bits & 0x1f000) == 0x5000) {
@@ -85,17 +85,15 @@ int BpOpcodeHeuristicHelper(Tuple *t)
         default: return -1;
         }
     }
-    Tuple *left = t->src;
-    if (IsLeafPointer(left) || IsLeafPointer(left->next))
+    Tuple *leaf = t->src;
+    if (IsLeafPointer(leaf) || IsLeafPointer(leaf->next))
         return -1;
-    Tuple *leaf;
     Tuple *constant;
-    if (BaseTypeIn(left, 0x1e) && BpIsIntConst(left->next)) {
-        constant = left->next;
-        leaf = left;
-    } else if (BaseTypeIn(left->next, 0x1e) && BpIsIntConst(left)) {
-        leaf = left->next;
-        constant = left;
+    if (BaseTypeIn(leaf, 0x1e) && BpIsIntConst(leaf->next)) {
+        constant = leaf->next;
+    } else if (BaseTypeIn(leaf->next, 0x1e) && BpIsIntConst(leaf)) {
+        constant = leaf;
+        leaf = leaf->next;
     } else {
         switch (BpGetCondCode(t)) {
         case 1: return 0;
@@ -105,10 +103,12 @@ int BpOpcodeHeuristicHelper(Tuple *t)
     }
     Tuple *last;
     Tuple *def;
-    if (!(1 << leaf->kind & 6) || !(def = leaf->sym->def))
+    if (!(1 << leaf->kind & 6) || !leaf->sym->def)
         def = Tuple::FindProperDefSymBBLimited(t, leaf->sym, &last, 10);
-    int isExcept = 1;
-    if (!def || def->kind != 0xe)
+    else
+        def = leaf->sym->def;
+    int isExcept;  // set to 1 between the two tests, as the original does
+    if (!def || (isExcept = 1, def->kind != 0xe))
         isExcept = 0;
     int not0 = BpIsNot0Result(def);
     __int64 value;
