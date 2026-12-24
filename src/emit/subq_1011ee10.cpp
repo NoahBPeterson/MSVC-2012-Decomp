@@ -128,7 +128,7 @@ static __forceinline tagSYMBOL *CurrentFunction()
 }
 
 #pragma optimize("t", on)      // the original is compiled for speed (it was hot in the profile)
-// @ 0x1011ee10 open 84%
+// @ 0x1011ee10 open 84% regalloc: the original keeps `t` in esi, the thread block in ebx over the scan and `count` in memory, c2 gives `count` edi here, `t` ebx, and computes the thread block again; reg and prio of these, spill count, frame align pad and 368 builds of fit do not bring it back; also c2 writes `kind >= 1` as test and jg here
 void obj_initializer(initil *first)
 {
     int isBss = 0;
