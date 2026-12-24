@@ -43,7 +43,7 @@ public:
     virtual bool InitializeBottomUp(tagCALLGRAPHNODE *);
 };
 
-// @ 0x10138470 open 86% frame: this spills at -12 and the first vector comparison is repeated before the loop
+// @ 0x10138470 forced 0,1,3,4,5,9,10,6,7,8,2; counts entry=1000 bi@9.0=0:0:0 fill; speed off; slot _it$2848 -4; slot _end$2849 -8
 bool RestrictSolver::InitializeBottomUp(tagCALLGRAPHNODE *node)
 {
     typedef std::_Vector_const_iterator<std::_Vector_val<std::_Simple_types<Effect> > > Iterator;
