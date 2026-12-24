@@ -211,57 +211,6 @@ void __fastcall GoptDeleteFlowArc(tagBLOCK *from, tagBLOCK *to, tagFUNC *f, int 
     tls_8.changed = 1;
 }
 
-// Remove all tuples of a block, handling the special tuple kinds on the way.
-// @ 0x10157000 open other: the compiler uses a different register for the tuple list and places the cold dead-store path out of line
-void __fastcall GoptDeleteTuples(tagBLOCK *blk, int flag)
-{
-    Tuple *end = (Tuple *)((char *)blk + 0x20);
-    for (Tuple *t = ((Tuple *)((char *)blk + 0x1c))->next; t != end;) {
-        Tuple *next = t->next;
-        GloboptTls *tls = &tls_0;
-        if (flag) {
-            if (t->flags & 1)
-                GdfNoteDeadStore(t);
-        } else if (tls->goptList) {
-            tls->goptList = GoptListRemove(tls->goptList, (tagGOPTLIST *)t, 0);
-        }
-        switch (t->kind) {
-        case 0x11:
-            TupleRemove::RemoveBranch(t);
-            break;
-        case 0x13:
-            TupleRemove::RemoveSwitch(t);
-            break;
-        case 0x16:
-        case 0x1a:
-            if (!t->src)
-                TupleRemove::RemoveLabel(t);
-            break;
-        default:
-            if (t->opcode == 0x528)
-                TupleRemove::RemoveBranch(t);
-            else
-                TupleRemove::Remove(t, 0);
-            break;
-        }
-        Tuple *sym = t->src ? *(Tuple **)((char *)t->src + 0x24) : 0;
-        if (sym) {
-            unsigned char k = sym->kind;
-            if (((1u << k) & 6) != 0) {
-                if (*(void **)((char *)sym + 0x18)) {
-                    if (*(int *)((char *)*(void **)((char *)sym + 0xc) + 0x10) != 0)
-                        SymSetSyDef((tagSYM *)*(void **)((char *)sym + 0xc), 0);
-                    else {
-                        *(Tuple **)((char *)sym + 0x18) = 0;
-                        ChangeToSym(sym, t->src);
-                    }
-                }
-            }
-        }
-        t = next;
-    }
-}
-
 // Reverse copy propagation: replace a copy's destination with its source when the two are compatible.
 // @ 0x10064210 open 81% other: the compiler keeps the source and destination in different registers and merges the two failure tails
 unsigned char __fastcall GoptLocalReverseCopyPropagation(Tuple *t)
