@@ -180,7 +180,14 @@ static __forceinline bool IsShortVector(const TupleType &type, unsigned base)
     return (base == 0xc && type.size <= 0x10) || (base == 0xd && type.size <= 0x10) || (base == 0xe && type.size <= 0x10);
 }
 
-// @ 0x101dfba0 open
+static __forceinline int PointerSize()
+{
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state->pointerType.size;
+}
+
+// @ 0x101dfba0 open 96% regalloc: with frame align pad, corder _byAddress$1 < tv1027 and corder _alignment < _byAddress$1 forced, 16 lines differ; the original keeps the offset of the module's hash table, 0x39c, in esi for its two loads, which no source tried and no force gives
 void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *table, Tuple *call, Tuple *after, int)
 {
     tagSYMBOL *symbol = sym->symbol;
@@ -204,7 +211,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
     int size;
     unsigned char alignment;
     if (byAddress) {
-        size = tls_0.pointerType.size;
+        size = PointerSize();
         storage = 3;
         alignment = 0;
     } else {
@@ -255,13 +262,15 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
         member = member->next;
     } while (member);
     to->symbol->parameterCount++;
+    tagSYM *argument = localSym;
     Tuple *entry = Tuple::FindNext(to->graph->head->first, 0x17);
     if (tls_0.managed && managedPtr) {
         tls_0.field_dcb0 = 0;
         tls_0.line = 0;
         WvmCastArgumentFromVoidPtr(&tls_0.argumentCasts, parameter, parameterSym, localSym);
+        argument = parameterSym;
     }
-    Tuple *leaf = Tuple::MakeSymSimple(parameterSym);
+    Tuple *leaf = Tuple::MakeSymSimple(argument);
     leaf->next = entry->parameters;
     entry->parameters = leaf;
     leaf->operandFlags |= 0x40;
