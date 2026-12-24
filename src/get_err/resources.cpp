@@ -41,7 +41,7 @@ unsigned short *get_message(const unsigned short *text)
     return pwcsdup(buffer, 8);
 }
 
-// @ 0x100f79c0 open 69% frame: padding restores the first push; LoadCLUI still gets two zero arguments and the remainder uses masks instead of idiv
+// @ 0x100f79c0 forced 0,1,3,9,10,11,12,5,6,7,4/2~,8; frame align pad; conv ?LoadCLUI@@YIPAUHINSTANCE__@@PAGI@Z dead=0,1; counts entry=1000 fill; speed off
 unsigned short *get_msg(int id, int)
 {
     if (!UIHandle.value) {
@@ -58,12 +58,11 @@ unsigned short *get_msg(int id, int)
     void *block = FindResourceW(UIHandle.value, (const unsigned short *)(unsigned short)((id >> 4) + 1),
                                 (const unsigned short *)6);
     unsigned short *entry = (unsigned short *)LoadResource(UIHandle.value, block);
-    unsigned short *result = g_100163bc;
     if (entry) {
         for (int skip = id % 16; skip; --skip)
             entry += *entry + 1;
         if (*entry)
-            result = get_message(entry + 1);
+            return get_message(entry + 1);
     }
-    return result;
+    return g_100163bc;
 }
