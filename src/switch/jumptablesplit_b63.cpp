@@ -42,6 +42,7 @@ static __forceinline int CountOf(SwRange &range)
 static __forceinline void SwCollectRanges(casenode_st *node, long remaining, SwRange *ranges, int &n)
 {
     unsigned gap = *(const volatile unsigned *)&Switch_Parameters[tls_0.optimizeForSize == 0][2];
+    n = -1;
     __int64 value = node->value;
     SwRange *next = ranges - 1;
     for (;;) {
@@ -70,11 +71,11 @@ static __forceinline void SwCollectRanges(casenode_st *node, long remaining, SwR
     }
 }
 
-// @ 0x101674f0 open 95% regalloc: the source looks right: with 8 register lines, `speed off` and the block order forced, what still differs is where two spilled values are loaded again (the next case value before `n == 0x6d`, n after `total`), one spilled 64-bit difference that is subtracted in memory, the numbers of the stack slots and the order of three instructions at the entry; tried: a guessed profile, pairs of register, priority and spill lines, 8 spellings of the merge loop, a volatile home for each of the two reloaded values (further away)
+// @ 0x101674f0 open 95% regalloc: with `speed off; cse L4#6 off; cse L14#1 off; reg _merged$1#1 ecx; reg _split$1 edi; reg t714 edi; prio t714 first; spill t707` 23 instructions still differ besides the block order and the numbers of the stack slots: the next case value is loaded again before `n == 0x6d` (ours after it), n is loaded again after `total`, the low half of the difference is subtracted in memory, merged is stored in every round of its loop, i + 1 is computed once for two slots, and the count of a new range is stored one instruction later; tried on top of these lines: every single register, spill, priority, recalc, cse and copyprop line, pairs of them for the merge loop and for value, the first three stores of a range in 5 orders, a do loop
 long __fastcall SwJumpTableSplit(casenode_st *node, long count, long, unsigned __int64)
 {
     SwRange ranges[0x6e];
-    int n = -1;
+    int n;
     SwCollectRanges(node, count, ranges, n);
     ++n;
     if (n == 1)
