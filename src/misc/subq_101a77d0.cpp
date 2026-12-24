@@ -1,7 +1,7 @@
 // Opcode predicates in misc.obj.
 
 // Opcodes of instructions that fault when the memory operand is not 16-byte aligned.
-// @ 0x101a77d0 open 88% layout: profiled original moved its rare blocks to the cold area and shares tails across the tree; without the profile c2 keeps them inline, inverts branches and rematerializes the 0x14c pivot (mov eax, 0x14c) where the original adds -0x5d to eax=0x1a9
+// @ 0x101a77d0 open 88% layout: with layout 0,1,2,6,20,21,22,23,24,50,52,3,4,5,51,25,26,27,49~,7,8,16,18,19,32,36,37,38,39,9,10,11,12,13,14,28,29,30,31,40,41,42,43,33,34,35/15,17,44,45,46,47,48 forced every compare is the original's (also the add eax, -0x5d for the 0x14c pivot) but for one pair: the original tests 0x142 before the range up to 0x13d, which it has in the cold area; case weights (switch@L2), a value histogram (v@1) and the grouping of the cases did not change that order
 int __fastcall MscOpcodeFaultsIfNot16ByteAligned(unsigned long op)
 {
     switch (op) {
