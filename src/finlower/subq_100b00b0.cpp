@@ -1,749 +1,868 @@
-// @ 0x100b00b0 open 52%
+// @ 0x100b00b0 open 88%
 // The final lowering pass over every instruction of the function (finlower.obj).
-#include "tuple.h"
+// build: /O2
 
-struct tagSYMBOL;
-struct tagBLOCK;
+struct tagBV;
+class Tuple;
+struct tagMOD;
 
-struct tagSYM {
-    TupleType field_0;                              // 0
-    char pad_4[8];                                  // 4
-    union { int key; tagSYM *base; };                // 0xc
-    char pad_10[8];                                 // 0x10
-    Tuple *def;                                     // 0x18
-    char pad_1c[8];                                 // 0x1c
-    tagSYM *field_24;                               // 0x24
-    char pad_28[0xc];                               // 0x28
-    unsigned char kind;                             // 0x34
-    char pad_35[7];                                 // 0x35
-    void *ssr;                                      // 0x3c
+// The symbol a source name stands for, as far as this file reads it.
+struct tagSYMBOL {
+    char field_0[0x20];
+    unsigned flags;                 // 0x20
+    char field_24[0x10];
+    unsigned char field_34;         // 0x34
 };
-struct LeafInfo { int value; char pad_4[4]; unsigned char kind; };
-static TupleType TT(unsigned bits) { TupleType t; t.bits = bits; return t; }
 
-struct tagFUNC {
-    char pad_0[8];
-    struct LoBody *field_8;                         // 8
-    char pad_c[0x48 - 0xc];
-    int baseLine;                                   // 0x48
-    char pad_4c[0x70 - 0x4c];
-    Tuple *field_70;                                // 0x70
-    char pad_74[0xac - 0x74];
-    int flags;                                      // 0xac
-    char pad_b0[0xe4 - 0xb0];
-    unsigned field_e4;                              // 0xe4
+// A register or variable. The machine's registers are a table of these.
+struct tagSYM {
+    int field_0;
+    tagSYMBOL *symbol;              // 0x04
+    unsigned char storage;          // 0x08
+    char field_9[3];
+    tagSYM *base;                   // 0x0c: the widest register it is a part of
+    char field_10[8];
+    Tuple *uses;                    // 0x18: not null when something after it reads it
+    int field_1c;
+    unsigned long number;           // 0x20
+    long size, offset;              // 0x24: its bits in the widest register
+    Tuple *constant;                // 0x2c: the constant this symbol holds
+    char field_30[0x34];
+};
+
+enum TyBaseType { TY_UNKNOWN = 0 };
+enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
+enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
+
+class TupleType {
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+public:
+    unsigned bits;                  // bits 0..11: the size, bits 12..16: the base type
+    TupleType() {}
+    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    static bool EquivType(const TupleType &a, const TupleType &b);
+};
+
+enum { KIND_REG = 1, KIND_EA = 5, KIND_CONST = 7, KIND_REGSET = 10, KIND_BLOCK_END = 0x18 };
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;                    // 0x04
+    unsigned long opcode;           // 0x08
+    unsigned char kind;             // 0x0c
+    unsigned char isInstr : 1;      // 0x0d
+    unsigned char field_e[2];
+    TupleType type;                 // 0x10
+    int field_14;
+    Tuple *prev;                    // 0x18
+    unsigned scale : 4;             // 0x1c: of an address leaf's index
+    unsigned field_1c_4 : 4;
+    unsigned isVolatile : 1;
+    unsigned field_1c_9 : 23;
+    unsigned short line;            // 0x20
+    unsigned short field_22;
+    union { tagSYM *sym; tagBV *regs; };            // 0x24
+    union {
+        __int64 value;              // 0x28: of a constant
+        struct { tagSYM *reg; tagSYM *indirectSym; };       // 0x28, 0x2c
+    };
+    Tuple *src;                     // 0x30: of an address leaf, the base
+    Tuple *dst;                     // 0x34: of an address leaf, the index
+    long offset;                    // 0x38
+    unsigned char field_3c;
+
+    static void Remove(Tuple *t, int how);
+    static void Free(Tuple *t);
+    static Tuple *AppendDst(Tuple *t, Tuple *leaf);
+    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
+    static Tuple *InsertSrc1(Tuple *t, Tuple *leaf);
+    static Tuple *InsertSrc2(Tuple *t, Tuple *leaf);
+    static void RemoveSrc(Tuple *t, Tuple *leaf);
+    static void RemoveDst(Tuple *t, Tuple *leaf);
+    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
+    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *leaf);
+    static Tuple *ReplaceAndUnlinkSrc(Tuple *t, Tuple *old, Tuple *leaf);
+    static void ReplaceBranchTarget(Tuple *t, Tuple *label, int);
+    static unsigned char AreSameFinalLeaf(Tuple *a, Tuple *b);
+    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
+    static Tuple *UseLeaf(Tuple *leaf);
+    static Tuple *FindDstRegInterf(Tuple *t, tagSYM *sym);
+    static Tuple *FindPrev(Tuple *t, unsigned char kind);
+    static __int64 FixIval(__int64 value, TupleType type);
+    static void InsertBefore(Tuple *where, Tuple *t);
+    static Tuple *MakeLabel(tagSYMBOL *symbol);
+    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
+    static Tuple *MakeIntConst(TupleType type, __int64 value);
+    static Tuple *MakeEa(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index);
+    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
+                            unsigned int n, unsigned char cc);
+    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
+                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
 };
 
 struct LoBlock {
-    char pad_0[0x1c];
-    Tuple *first;                                   // 0x1c
-    Tuple *end;                                     // 0x20
+    char field_0[0x1c];
+    Tuple *first;                   // 0x1c
+    Tuple *end;                     // 0x20
 };
-
 struct LoBody {
-    LoBlock *first;                                 // 0
-    LoBlock *last;                                  // 4
+    LoBlock *first, *last;
 };
-
+struct tagFUNC {
+    char field_0[8];
+    LoBody *body;                   // 0x08
+    char field_c[0x48 - 0xc];
+    int baseLine;                   // 0x48
+    char field_4c[0xe4 - 0x4c];
+    unsigned flags_e4;              // 0xe4
+};
 struct tagMOD {
-    char pad_0[0x394];
-    unsigned flags454;                              // 0x394
+    char field_0[0x35c];
+    unsigned short cpu;             // 0x35c
+    char field_35e[6];
+    unsigned char field_364;        // 0x364
 };
 
-extern int tls_index;
-extern __declspec(thread) int tls_dcb0;
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) char *tls_113f4;
+// A sparse bit vector.
+#pragma pack(push, 4)
+struct tagSBV {
+    unsigned long firstBit;
+    unsigned __int64 bits;
+    tagSBV *next;
+};
+#pragma pack(pop)
+struct tagBV {
+    tagSBV *head;
+};
+extern const unsigned __int64 BIT_masks[];
+
+enum { REG_EBP = 6, REG_FLAGS = 0x161 };
+
+class ValidateNoWorkerWrite {};
+template<class T, class V> class AccessControlled {
+    T value;
+public:
+    __forceinline operator T() const { return value; }
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
+extern const char Opcode_oprnum[];
+extern const __int64 Opcode_dope[];
+extern TupleType g_103fa638, g_103fa63c, g_103fa64c, g_103fa650, g_103fa654, g_103fa658;
+extern const TupleType g_103e8184, g_103e8188, g_103e818c;
+extern const TupleType g_103e7368, g_103e736c, g_103e7370;
+
+extern __declspec(thread) int tls_dcb0;             // the line in the source file
+extern __declspec(thread) int tls_dcbc;             // the line in the function
+extern __declspec(thread) tagSYM *tls_113f4;        // the machine's registers
 extern __declspec(thread) int tls_dcf4;
 extern __declspec(thread) int tls_dd08;
 extern __declspec(thread) int tls_ec38;
 extern __declspec(thread) tagMOD *tls_850;
-extern int FWvmSafe;
-extern int Speed;
-extern int FWvmManagedNative;
-extern int Wvm_flag;
-extern int lowerGenIntSSE2Scalar;
-extern int PogoFlag;
 
-// Tuple helpers the original keeps as calls.
-void __fastcall LoFinalXorRegReg(Tuple *t, int setCC);
-int __fastcall LoFinalLEAtoMOV(Tuple *t);
-int __fastcall MdmRegsEqual(Tuple *a, Tuple *b);
-void __fastcall TrySignBitTestPeep(Tuple *t);
-void __fastcall MscVolatileCleanup(tagFUNC *f);
-tagSYMBOL *__fastcall newlabel();
-void __fastcall InsertBefore(Tuple *where, Tuple *t);
-void __fastcall InsertAfter(Tuple *where, Tuple *t);
-int __fastcall LfTryAnd0ToXorPeep(Tuple *t);
-unsigned long __fastcall MapOpcode(unsigned long op);
-Tuple *__fastcall PpExtraCompare(Tuple *t, Tuple *a, Tuple *b, Tuple *c, int *out);
-Tuple *__fastcall LoMakePopReg(int reg, Tuple *t);
-Tuple *__fastcall LoMakePushReg(int reg, Tuple *t);
-Tuple *__fastcall try_fxch_peep(Tuple *t);
-Tuple *__fastcall try_fld_fstp_peep(Tuple *t);
-Tuple *__fastcall try_rev_op_peep(Tuple *t);
-Tuple *__fastcall try_op_pop_peep(Tuple *t);
-void __fastcall LfFPCanonicalFormSrc(Tuple *t);
-void __fastcall LfFPCanonicalFormDst(Tuple *t);
-int __fastcall LoFinalTupIsCommutative(Tuple *t);
-int __fastcall LoFinalIncDecOpt(Tuple *t, Tuple **next);
-void __fastcall LoFinalAddToIncOpt(Tuple *t);
-void __fastcall LoFinalSHLtoADD(Tuple *t);
-int __fastcall LoFinalLeftShiftToAdd(int n);
-void __fastcall LoFinalNoopInst(Tuple *t, tagSYM *pend);
-void __fastcall LoFinalSahfOpt(Tuple *t);
-int __fastcall CgiFinalLowerHardIntrin(Tuple *t);
-Tuple *__fastcall SehAddNBRefLabel(Tuple *t);
-int __fastcall LoRewriteOpscale(Tuple *t, Tuple *leaf);
-int __fastcall LoRewriteEBPOpindexed(Tuple *t, Tuple *leaf, int isSrc);
-int __fastcall LoTryCMOVBlock(Tuple *t);
-void __fastcall TupRemove(Tuple *t);
-Tuple *__fastcall TupFindNextInstr(Tuple *t);
-int __fastcall TupCmpLeafs(Tuple *a, Tuple *b);
-unsigned char __fastcall CCPTupCondcode(Tuple *t);
-void __fastcall CCPChangeCC(Tuple *t, unsigned cc);
-Tuple *__fastcall TupFindUseSym(Tuple *t, tagSYM *sym, Tuple **out);
-Tuple *__fastcall TupFindSrcSym(Tuple *t, tagSYM *sym);
-void __fastcall CCSetUse(Tuple *t);
-void __fastcall TupPrependDst(Tuple *t, Tuple *d);
-extern unsigned char TupCCReverse[];
-extern "C" __int64 __cdecl FixIval(__int64, TupleType);
+unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
+unsigned long MapOpcode(unsigned long opcode);
+void LoFinalXorRegReg(Tuple *t, int setCC);
+int LoFinalLEAtoMOV(Tuple *t);
+int LoFinalAddSubToIncDecWithLiveCCIsOk(Tuple *t, tagSYM *sym);
+int LfTryAnd0ToXorPeep(Tuple *t);
+void TrySignBitTestPeep(Tuple *t);
+void MscVolatileCleanup(tagFUNC *func);
+tagSYM *MscGetCorrespondingXMMRegister(tagSYM *reg, int);
+int MdmRegsEqual(tagSYM *a, tagSYM *b);
+Tuple *PpExtraCompare(Tuple *t, tagSYM **live, int, int, int *changed);
+tagSYM *RegGetSubRegIfCan(tagSYM *reg, int bits, int);
+Tuple *SzoRetypeLeaf(Tuple *leaf, TupleType type, int);
+void CCSetUse(Tuple *t);
+tagSYMBOL *newlabel();
+__declspec(noreturn) void assert(const wchar_t *file, int line);
 
-// Tuple::kind values used here.
-enum { TK_REG = 1, TK_SYM = 2, TK_ICONST = 4, TK_EA = 5, TK_CODEADDR = 9, TK_SWITCH = 0x11,
-       TK_INTRINSIC = 6, TK_RETURN = 0x13, TK_EXIT = 0x14 };
+// Fields the original reads again at every use.
+#define READ_AGAIN(type, field) \
+    template<class T> static __forceinline type Read_##field(T *p) { return *(type volatile *)&p->field; }
+typedef Tuple *TuplePointer;
+typedef tagSYM *SymPointer;
+typedef tagSYMBOL *SymbolPointer;
+READ_AGAIN(TuplePointer, next)
+READ_AGAIN(TuplePointer, src)
+READ_AGAIN(TuplePointer, dst)
+READ_AGAIN(SymPointer, sym)
+READ_AGAIN(SymPointer, reg)
+READ_AGAIN(SymbolPointer, symbol)
+READ_AGAIN(unsigned long, opcode)
+READ_AGAIN(unsigned long, number)
+READ_AGAIN(unsigned char, kind)
 
-void __fastcall LoFinalLower(tagFUNC *f)
+// The kind goes through a register before it is tested: the assertion stands after the read.
+static __forceinline unsigned char KindOf(Tuple *leaf)
 {
-    tagSYM *pend = 0;
-    Tuple *movSrc = 0;
-    Tuple *movDst = 0;
-    Tuple *flagLeaf = 0;
-    Tuple *end = f->field_8->last->end;
-    Tuple *t;
-    Tuple *nxt = 0;
-    Tuple *p, *q, *l, *tmpuse;
-    unsigned op;
-    tagSYM *flagsSym = (tagSYM *)(tls_113f4 + 0x89e4);
+    unsigned char kind = leaf->kind;
+    __assume(leaf != 0);
+    return kind;
+}
 
+static __forceinline tagSYM *FlagsReg()
+{
+    return &tls_113f4[REG_FLAGS];
+}
 
+static __forceinline bool MayRewrite()
+{
+    return tls_dcf4 && !FWvmSafe;
+}
 
-    auto remove_t = [&]() {
-        Tuple::Remove(t, 0);
-        nxt = 0;
-    };
-    auto op33 = [&]() {
-        if (t->opcode == 0x33)
-            TrySignBitTestPeep(t);
-    };
-    auto fp_canon = [&]() {
-        LfFPCanonicalFormSrc(t);
-        LfFPCanonicalFormDst(t);
-    };
-    auto case_45 = [&]() {
-        nxt = try_rev_op_peep(t);
-        if (nxt == t->next)
-            nxt = try_op_pop_peep(t);
-    };
-    auto case_4b = [&]() {
-        nxt = try_op_pop_peep(t);
-    };
-    // The floating-point compare folding; returns true when the next tuple is next.
-    auto case_5d = [&]() -> bool {
-        p = t->prev;
-        if (p->opcode == 0x60 && p->src->kind == KIND_REG && p->src->reg->kind == 3
-            && p->src->reg->key == 0x2f) {
-            l = t->src->next;
-            if (l->kind == KIND_REG && l->reg->kind == 3 && l->reg->key != 0x2f)
-                Tuple::ReplaceSrc(t, t->src->next, Tuple::MakePhysReg(l->reg->key, l->type));
-            Tuple::ReplaceSrc(t, t->src, t->prev->src);
-            t->opcode = (t->opcode != 0x5d ? 0xab : 0) + 0x5c;
-            LfFPCanonicalFormDst(t);
-            Tuple::Remove(t->prev, 0);
-            return true;
+static __forceinline unsigned char Has364()
+{
+    unsigned char has = tls_850->field_364;
+    __assume(tls_850 != 0);
+    return has;
+}
+
+static __forceinline bool IsReg(Tuple *leaf)
+{
+    return Read_kind(leaf) == KIND_REG;
+}
+
+// The same for the second operand.
+static __forceinline bool IsNextReg(Tuple *leaf)
+{
+    return KindOf(Read_next(leaf)) == KIND_REG;
+}
+static __forceinline bool IsNextConst(Tuple *leaf)
+{
+    return KindOf(Read_next(leaf)) == KIND_CONST;
+}
+
+// Tests of the kind against a set. The mask is kept in a local, or the test of it becomes a `test`.
+static __forceinline int KindMask(Tuple *leaf, int kinds)
+{
+    int mask = (1 << Read_kind(leaf)) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int SymMask(Tuple *leaf) { return KindMask(leaf, 6); }
+static __forceinline int OperandMask(Tuple *leaf) { return KindMask(leaf, 0x7e); }
+static __forceinline int ConstMask(Tuple *leaf) { return KindMask(leaf, 0x180); }
+static __forceinline int MemSymMask(Tuple *leaf)
+{
+    int mask = (1 << leaf->kind) & 0x18;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline bool IsVolatileLeaf(Tuple *leaf)
+{
+    return OperandMask(leaf) && leaf->isVolatile;
+}
+static __forceinline bool IsVolatileNext(Tuple *leaf)
+{
+    return OperandMask(Read_next(leaf)) && Read_next(leaf)->isVolatile;
+}
+
+// Whether something reads what the leaf writes.
+static __forceinline bool IsUsed(Tuple *leaf)
+{
+    return leaf && SymMask(leaf) && leaf->sym->uses;
+}
+
+static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
+{
+    return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
+}
+
+// Tuple::FindSrcRegInterf, Tuple::FindDstRegInterf and SbvTestBit as the link inlined them here.
+static __forceinline Tuple *FindSrcRegInterf(Tuple *p, tagSYM *sym)
+{
+    tagSYM *base = sym->base;
+    while (p) {
+        if (p->kind == KIND_REG && p->reg && p->reg->base == base && Overlaps(p->reg, sym))
+            return p;
+        if (p->kind == KIND_REGSET && SbvTestBit(p->regs, base->number))
+            return p;
+        p = p->next;
+    }
+    return p;
+}
+
+static __forceinline bool TestBit(tagBV *bv, unsigned long bit)
+{
+    unsigned long first = bit & ~63;
+    tagSBV *node;
+    for (node = bv->head; node; node = node->next) {
+        if (node->firstBit >= first)
+            break;
+    }
+    if (!node || node->firstBit != first)
+        return false;
+    return (node->bits & BIT_masks[bit & 63]) != 0;
+}
+
+static __forceinline Tuple *FindDstRegInterf(Tuple *t, tagSYM *sym)
+{
+    tagSYM *base = sym->base;
+    Tuple *p = t->dst;
+    while (p) {
+        if (p->kind == KIND_REG) {
+            tagSYM *reg = p->reg;
+            if (reg && reg->base == base && Overlaps(reg, sym))
+                return p;
+        } else if (p->kind == KIND_REGSET && TestBit(p->regs, base->number)) {
+            return p;
         }
-        if (op == 0x108) {
-            for (q = p; q != 0; q = q->prev) {
-                if (q->opcode == 0xb9)
-                    continue;
-                if (nxt != 0) {
-                    Tuple *q2 = q->prev;
-                    Tuple *q3 = q2 ? q2->prev : 0;
-                    if (t->src->next->kind == KIND_REG && t->src->next->reg->kind == 3
-                        && t->src->next->reg->key == 0x30 && nxt->opcode == 0x63
-                        && nxt->src->kind == KIND_REG && nxt->src->reg->kind == 3
-                        && nxt->src->reg->key == 0x2f) {
-                        unsigned qop = q->opcode;
-                        if (qop == 0x60
-                            && ((q->src->kind == KIND_REG && q->src->reg->kind == 3)
-                                || t->type.bits == q->type.bits)
-                            && q2 != 0 && q2->opcode == 0x60 && q2->src->kind == KIND_REG
-                            && q2->src->reg->kind == 3 && q2->src->reg->key == 0x2f) {
-                            Tuple::Remove(q2, 0);
-                            p = nxt->next;
-                            Tuple::Remove(nxt, 0);
-                            nxt = p;
-                            l = q->src;
-                            if (l->kind == KIND_REG && l->reg->kind == 3 && l->reg->key != 0x2f)
-                                Tuple::ReplaceSrc(q, q->src, Tuple::MakePhysReg(l->reg->key, l->type));
-                            return true;
-                        }
-                        if (qop == 0x5f && q->src->kind == KIND_REG && q->src->reg->kind == 3
-                            && q->src->reg->key == 0x30 && q2 != 0 && q2->opcode == 0x60
-                            && ((q2->src->kind == KIND_REG && q2->src->reg->kind == 3)
-                                || t->type.bits == q2->type.bits)
-                            && q3 != 0 && q3->opcode == 0x60 && q3->src->kind == KIND_REG
-                            && q3->src->reg->kind == 3 && q3->src->reg->key == 0x2f) {
-                            Tuple::Remove(q3, 0);
-                            l = q2->src;
-                            if (l->kind == KIND_REG && l->reg->kind == 3 && l->reg->key != 0x2f)
-                                Tuple::ReplaceSrc(q2, q2->src, Tuple::MakePhysReg(l->reg->key, l->type));
-                            t->opcode = 0x107;
-                            LfFPCanonicalFormDst(t);
-                            p = nxt;
-                            TupPrependDst(p, Tuple::MakePhysReg(0x30, t->src->type));
-                            return true;
-                        }
-                        if (qop == 0x60 && q->src->kind == KIND_REG && q->src->reg->kind == 3
-                            && q->src->reg->key == 0x30) {
-                            l = t->src;
-                            if (((1u << t->dst->kind) & 0x7e) != 0 && t->dst->sym->def != 0) {
-                                Tuple *u1 = TupFindUseSym(t, t->dst->sym, 0);
-                                if (u1->opcode == 0xa6) {
-                                    Tuple *u2 = TupFindUseSym(u1, u1->dst->sym, 0);
-                                    Tuple *c = u2->src;
-                                    if (c->next->kind == TK_ICONST && c->next->field_28 == 0x44) {
-                                        Tuple *u3 = TupFindUseSym(u2, u2->dst->sym, 0);
-                                        unsigned char cc = CCPTupCondcode(u3);
-                                        if (cc == 0xd || cc == 0xe) {
-                                            Tuple::Remove(q, 0);
-                                            p = nxt->next;
-                                            Tuple::Remove(nxt, 0);
-                                            nxt = p;
-                                            return true;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                break;
-            }
-            return false;
-        }
-        // 0x5d: not the foldable form
-        if (p->opcode != 0x60 || t->type.bits != p->type.bits || ((1u << t->src->kind) & 0x60) == 0
-            || t->src->kind != KIND_REG || t->src->reg->kind != 3 || t->src->reg->key != 0x2f
-            || t->src->next->kind != KIND_REG || t->src->next->reg->kind != 3
-            || t->src->next->reg->key != 0x30) {
-            if (nxt->opcode == 99 && tls_dcf4 != 0 && FWvmSafe == 0
-                && t->src->kind == KIND_REG && t->src->next->kind == KIND_REG
-                && t->src->reg->key == 0x2f && t->src->next->reg->key == 0x30
-                && nxt->src->reg->key == 0x2f) {
-                t->opcode = 0x5e;
-                p = nxt->next;
-                Tuple::Remove(nxt, 0);
-                nxt = p;
-            }
-            LfFPCanonicalFormSrc(t);
-            LfFPCanonicalFormDst(t);
-            return false;
-        }
-        t->opcode = 0x5c;
-        LfFPCanonicalFormDst(t);
-        Tuple::ReplaceSrc(t, t->src->next, t->prev->src);
-        Tuple::Remove(t->prev, 0);
-        if (((1u << t->dst->kind) & 0x7e) == 0 || t->dst->sym->def == 0) {
-            Tuple::Remove(t, 0);
-            nxt = 0;
-            return true;
-        }
-        l = t->dst;
-        q = TupFindUseSym(t, l->sym, &l);
-        q = TupFindUseSym(q, q->dst->sym, &l);
-        q = TupFindUseSym(q, q->dst->sym, &l);
-        CCPChangeCC(q, TupCCReverse[CCPTupCondcode(q)]);
+        p = p->next;
+    }
+    return p;
+}
+
+static __forceinline void CopyVolatile(Tuple *to, Tuple *from)
+{
+    unsigned isVolatile = from->isVolatile;
+    __assume(from != 0);
+    to->isVolatile = isVolatile;
+}
+
+static __forceinline unsigned char Cc(Tuple *leaf)
+{
+    unsigned char cc = leaf->field_3c;
+    __assume(leaf != 0);
+    return cc;
+}
+
+// [reg*1] without a symbol takes more bytes than [reg+reg*1].
+static __forceinline void RewriteOpscale(Tuple *t, Tuple *leaf)
+{
+    if (Read_opcode(leaf) == 0x501 && leaf->scale == 1 && !leaf->indirectSym) {
+        Tuple *made;
+        if (leaf->kind == KIND_EA)
+            made = Tuple::MakeEa(0x4ff, leaf->type, 0, leaf->offset, leaf->dst, leaf->dst);
+        else
+            made = Tuple::MakeIndir(0x4ff, leaf->type, 0, leaf->offset, leaf->dst, leaf->dst, (unsigned)leaf->reg,
+                                    Cc(leaf));
+        CopyVolatile(made, leaf);
+        Tuple::ReplaceSrc(t, leaf, made);
+    }
+}
+
+// ebp as the base needs an offset byte: make it the index.
+static __forceinline bool HasEbpBase(Tuple *leaf)
+{
+    return Read_opcode(leaf) == 0x4ff && leaf->src->reg == &tls_113f4[REG_EBP] && !leaf->scale;
+}
+static __forceinline Tuple *MakeSwapped(Tuple *leaf)
+{
+    Tuple *made;
+    if (leaf->kind == KIND_EA)
+        made = Tuple::MakeEa(0x4ff, leaf->type, leaf->indirectSym, leaf->offset, Read_dst(leaf), Read_src(leaf));
+    else
+        made = Tuple::MakeIndir(0x4ff, leaf->type, leaf->indirectSym, leaf->offset, Read_dst(leaf), Read_src(leaf),
+                                (unsigned)leaf->reg, Cc(leaf));
+    CopyVolatile(made, leaf);
+    return made;
+}
+static __forceinline void RewriteEbpSrc(Tuple *t, Tuple *leaf)
+{
+    if (HasEbpBase(leaf))
+        Tuple::ReplaceSrc(t, leaf, MakeSwapped(leaf));
+}
+static __forceinline void RewriteEbpDst(Tuple *t, Tuple *leaf)
+{
+    if (HasEbpBase(leaf))
+        Tuple::ReplaceDst(t, leaf, MakeSwapped(leaf));
+}
+
+static __forceinline bool HoldsZero(Tuple *leaf)
+{
+    return leaf->sym->storage == 0xd && KindOf(leaf->sym->constant) == KIND_CONST && !leaf->sym->constant->value;
+}
+
+static __forceinline Tuple *RemoveSelf(Tuple *t)
+{
+    t = t->prev;
+    Tuple::Remove(t->next, 0);
+    return t;
+}
+
+// The same as RemoveSelf, with Tuple::Remove inlined.
+static __forceinline Tuple *UnlinkSelf(Tuple *t)
+{
+    t = t->prev;
+    Tuple *dead = t->next;
+    dead->prev->next = dead->next;
+    dead->next->prev = dead->prev;
+    Tuple::Free(dead);
+    return t;
+}
+
+static __forceinline bool IsOneOf(const TupleType &type, const TupleType &a, const TupleType &b, const TupleType &c)
+{
+    return TupleType::EquivType(type, a) || TupleType::EquivType(type, b) || TupleType::EquivType(type, c);
+}
+
+static __forceinline void MakeThreeOperands(Tuple *t)
+{
+    Tuple *rest = Tuple::Copy(t->dst, MEMPOOL_DEFAULT);
+    t->src = rest;
+    rest->next = Tuple::Copy(t->dst, MEMPOOL_DEFAULT);
+}
+
+static __forceinline bool IsWide(const TupleType &type)
+{
+    if (IsOneOf(type, g_103e7370, g_103e736c, g_103e7368))
         return true;
-    };
+    unsigned base = type.BaseType();
+    if (base == 0xc && type.Size() <= 0x10)
+        return true;
+    if (base == 0xd && type.Size() <= 0x10)
+        return true;
+    if (base == 0xe && type.Size() <= 0x10)
+        return true;
+    return false;
+}
 
-    for (t = f->field_8->first->first->next; t != end; t = nxt) {
-        nxt = t->next;
-        if (!(t->flags & TUPLE_IS_INSTR))
+static __forceinline bool IsXmmNumber(tagSYM *reg)
+{
+    return Read_number(reg) >= 0x90 && Read_number(reg) <= 0x15f;
+}
+
+// A move between registers without a type that needs more: with the whole xmm registers it is shorter.
+static __forceinline void UseXmm(Tuple *t, Tuple *dst, Tuple *src)
+{
+    if (IsWide(dst->type) || IsWide(src->type))
+        return;
+    t->opcode = MapOpcode(0x13d);
+    src->type = g_103fa658;
+    dst->type = g_103fa658;
+    src->reg = MscGetCorrespondingXMMRegister(src->reg, 0);
+    dst->reg = MscGetCorrespondingXMMRegister(dst->reg, 0);
+    src->sym = src->reg;
+    dst->sym = dst->reg;
+}
+
+// x & 0xff, x & 0xffff and x & 0xffffffff are moves with zero extension, when nothing reads the flags.
+static __forceinline bool AndToMove(Tuple *t)
+{
+    Tuple *flags = Tuple::FindDstRegInterf(t, FlagsReg());
+    if (SymMask(flags) && flags->sym->uses)
+        return false;
+    TupleType type;
+    unsigned long opcode;
+    Tuple *mask = Read_next(t->src);
+    if (mask->value == 0xff) {
+        type.bits = g_103fa64c.bits;
+        opcode = 0x160;
+    } else if (mask->value == 0xffff) {
+        type.bits = g_103fa650.bits;
+        opcode = 0x162;
+    } else if (mask->value == 0xffffffff) {
+        type.bits = g_103fa654.bits;
+        opcode = 0x161;
+    } else {
+        return false;
+    }
+    if (!((unsigned short)(t->type.bits ^ type.bits) & 0xfff))
+        opcode = 0x13b;
+    tagSYM *part = RegGetSubRegIfCan(t->src->reg, (type.bits & 0xfff) * 8, 0);
+    if (!part)
+        return false;
+    Tuple::RemoveDst(t, flags);
+    Tuple::RemoveSrc(t, t->src->next);
+    t->src->reg = part;
+    Tuple::ChangeLeafType(t->src, type);
+    t->opcode = MapOpcode(opcode);
+    return true;
+}
+
+// An instruction whose second operand does nothing: x + 0, x & -1, x | 0.
+static __forceinline void LoFinalNoopInst(Tuple *t, tagSYM **live)
+{
+    unsigned opcode = t->opcode;
+    if (!opcode || opcode >= 0x4f5 || Opcode_oprnum[opcode] != 2 || !(Opcode_dope[opcode] & 0x40))
+        return;
+    Tuple *src = t->src;
+    if (!IsNextConst(src))
+        return;
+    int neutral;
+    if (opcode == 3 || opcode == 0x29e)
+        neutral = 0;
+    else if (opcode == 0xa)
+        neutral = -1;
+    else if (opcode == 0x16d)
+        neutral = 0;
+    else
+        return;
+    Tuple *constant = src->next;
+    if (constant->value == Tuple::FixIval(neutral, constant->type) && !*live)
+        Tuple::Remove(t, 0);
+}
+
+void LoFinalLower(tagFUNC *func)
+{
+    tagSYM *live = 0;               // the flags the instruction sets, when something reads them
+    Tuple *label = 0;
+    Tuple *a, *b;
+    Tuple *end = func->body->last->end;
+    Tuple *next;
+    for (Tuple *t = func->body->first->first->next; t != end; t = next) {
+        next = t->next;
+        if (!t->isInstr)
             continue;
         tls_dcbc = t->line;
         if (t->line)
-            tls_dcb0 = f->baseLine + t->line;
-        l = Tuple::FindSrcRegInterf(t, flagsSym);
-        if (l != 0 && ((1u << l->kind) & 6) != 0 && l->sym->def != 0)
-            pend = 0;
-        l = Tuple::FindDstRegInterf(t, flagsSym);
-        if (l != 0 && ((1u << l->kind) & 6) != 0 && l->sym->def != 0)
-            pend = l->sym;
-        if (t->src) {
-            LoRewriteOpscale(t, t->src);
-            LoRewriteEBPOpindexed(t, t->src, 1);
-            if (t->src->next)
-                LoRewriteEBPOpindexed(t, t->src->next, 1);
+            tls_dcb0 = t->line + func->baseLine;
+        Tuple *srcs = t->src;
+        if (IsUsed(FindSrcRegInterf(srcs, FlagsReg())))
+            live = 0;
+        Tuple *flags = FindDstRegInterf(t, FlagsReg());
+        if (IsUsed(flags))
+            live = flags->sym;
+        if (srcs) {
+            RewriteOpscale(t, srcs);
+            RewriteEbpSrc(t, t->src);
+            if (Read_next(t->src))
+                RewriteEbpSrc(t, Read_next(t->src));
         }
         if (t->dst)
-            LoRewriteEBPOpindexed(t, t->dst, 0);
+            RewriteEbpDst(t, t->dst);
 
-        op = t->opcode;
-        if (op > 0x108) {
-            if (op > 0x269) {
-                if (op - 0x294 < 0x46) {
-                    switch (op) {
-                    case 0x294:
-                        continue;
-                    case 0x298:
-                        if (CgiFinalLowerHardIntrin(t) != 0)
-                            remove_t();
-                        break;
-                    case 0x2d2:
-                    case 0x2d7:
-                        if (op == 0x2d7)
-                            *(unsigned *)((char *)t->field_2c + 0x2c) = (unsigned)SehAddNBRefLabel(t);
-                        else
-                            *(unsigned *)((char *)t->field_2c + 0x20) = (unsigned)SehAddNBRefLabel(t);
-                        break;
-                    case 0x2d9:
-                        l = t->dst;
-                        if (l != 0 && ((1u << l->kind) & 0x7e) != 0 && l->sym->def != 0) {
-                            tmpuse = TupFindUseSym(t, l->sym, &q);
-                            if (tmpuse->kind == TK_SWITCH || tmpuse->kind == TK_INTRINSIC
-                                || tmpuse->opcode == 0x298)
-                                Tuple::AppendDst(tmpuse, Tuple::MakePhysReg(t->dst->reg->key, t->dst->type));
-                        }
-                        break;
-                    }
-                }
-                LoFinalNoopInst(t, pend);
-                continue;
-            }
-            if (op > 0x267) {
-                if (t->dst->kind == KIND_REG && t->src->kind == KIND_REG && t->dst->reg == t->src->reg) {
-                    t = t->prev;
-                    Tuple::Remove(t->next, 0);
-                }
-                if (lowerGenIntSSE2Scalar != 0 && t->opcode == 0x1fc) {
-                    unsigned cd = t->dst->type.bits >> 12;
-                    if (cd == 0xd || cd == 0xe || cd == 0xf) {
-                        unsigned cs;
-                        l = t->src;
-                        cs = l->type.bits >> 12;
-                        if ((cs == 0xd || cs == 0xe || cs == 0xf) && t->dst->kind == KIND_REG
-                            && l->kind == KIND_REG && l->sym->base->ssr != 0)
-                            t->opcode = 0x1fd;
-                    }
-                }
-                LoFinalNoopInst(t, pend);
-                continue;
-            }
-            switch (op) {
-            case 0x11f: case 0x125: case 0x17f: case 0x181: case 0x189: case 0x1fd:
-                if (t->dst->kind == KIND_REG && t->src->kind == KIND_REG && t->dst->reg == t->src->reg) {
-                    t = t->prev;
-                    Tuple::Remove(t->next, 0);
-                }
-                if (lowerGenIntSSE2Scalar != 0 && t->opcode == 0x1fc) {
-                    unsigned cd = t->dst->type.bits >> 12;
-                    if (cd == 0xd || cd == 0xe || cd == 0xf) {
-                        unsigned cs;
-                        l = t->src;
-                        cs = l->type.bits >> 12;
-                        if ((cs == 0xd || cs == 0xe || cs == 0xf) && t->dst->kind == KIND_REG
-                            && l->kind == KIND_REG && l->sym->base->ssr != 0)
-                            t->opcode = 0x1fd;
-                    }
-                }
-                break;
-            case 0x1cb:
-                p = t->src->next;
-                t->opcode = 0x2c;
-                t->src = Tuple::Copy(t->dst, 0);
-                t->src->next = Tuple::Copy(t->dst, 0);
-                t->src->next->next = p;
-                break;
-            case 0x1cc:
-                p = t->src;
-                t->src = Tuple::Copy(t->dst, 0);
-                t->src->next = Tuple::Copy(t->dst, 0);
-                t->src->next->next = p;
-                break;
-            case 0x1cd:
-                Tuple::Remove(t, 0);
-                continue;
-            case 0x1ce: case 0x1cf: case 0x1d0: case 0x1d1: {
-                int copy2 = 0;
-                if (op == 0x1d0) {
-                    t->opcode = 0x140;
-                } else if (op == 0x1cf) {
-                    t->opcode = 0xfc;
-                    copy2 = 1;
-                } else if (op == 0x1d1) {
-                    t->opcode = 0x19c;
-                } else {
-                    t->opcode = 0x34;
-                    copy2 = 1;
-                }
-                if (!copy2) {
-                    l = t->dst;
-                    if (((1u << l->kind) & 0x7e) != 0 && l->sym->def != 0) {
-                        tmpuse = TupFindUseSym(t, l->sym, &q);
-                        p = TupFindSrcSym(tmpuse, l->sym);
-                        if ((tmpuse->opcode == 0x125 || tmpuse->opcode == 0x189)
-                            && tmpuse->src->kind != KIND_REG && tmpuse->src->next == p
-                            && tmpuse->dst->reg == l->reg) {
-                            Tuple::RemoveSrc(tmpuse, tmpuse->src->next);
-                            Tuple::Remove(t, 0);
-                            continue;
-                        }
-                    }
-                    copy2 = 1;
-                }
-                if (copy2) {
-                    t->src = Tuple::Copy(t->dst, 0);
-                    t->src->next = Tuple::Copy(t->dst, 0);
-                }
-                break;
-            }
-            }
-            LoFinalNoopInst(t, pend);
-            continue;
-        }
-        if (op == 0x108) {
-            if (case_5d())
-                continue;
-            LoFinalNoopInst(t, pend);
-            continue;
-        }
-        if (op - 1 > 0xfd) {
-            LoFinalNoopInst(t, pend);
-            continue;
-        }
-
-        switch (op) {
-        case 1: {
-            // mov
-            Tuple *dst = t->dst;
-            Tuple *src;
-            if (dst->kind == KIND_REG) {
-                if (pend == 0) {
-                    movSrc = t->src;
-                    movDst = dst;
-                    src = t->src;
-                    if ((1u << src->kind) & 0x380) {
-                        int c = src->field_28;
-                        if (c == 0) {
-                            t->opcode = 0x34;
-                            Tuple::Free(src);
-                            t->src = Tuple::UseLeaf(dst);
-                            t->src->next = Tuple::UseLeaf(dst);
-                            Tuple::AppendDst(t, Tuple::MakePhysReg(0x75, TT(0x9000)));
-                            break;
-                        }
-                        if (c == (int)FixIval(-1, src->type)) {
-                            t->opcode = 0x30;
-                            t->src = Tuple::UseLeaf(dst);
-                            t->src->next = src;
-                            Tuple::AppendDst(t, Tuple::MakePhysReg(0x75, TT(0x9000)));
-                            break;
-                        }
-                        if (Speed == 0 && (t->type.bits & 0xfff) == 4 && c == (int)FixIval(1, src->type)) {
-                            t->opcode = 0x34;
-                            Tuple::Free(src);
-                            t->src = Tuple::UseLeaf(dst);
-                            t->src->next = Tuple::UseLeaf(dst);
-                            Tuple::AppendDst(t, Tuple::MakePhysReg(0x75, TT(0x9000)));
-                            t = Tuple::MakeUnary(0x21, t->type, t->dst, t->src, InsertAfter, t);
-                            Tuple::AppendDst(t, Tuple::MakePhysReg(0x75, TT(0x9000)));
-                            break;
-                        }
-                    } else {
-                        p = t->prev;
-                        if (LoFinalTupIsCommutative(p) != 0 && src->next == 0 && src->kind == KIND_REG
-                            && src->reg->kind == 3 && src->sym->def != 0 && p->dst->kind == KIND_REG
-                            && p->src->next->kind == KIND_REG && dst->reg != src->reg
-                            && p->dst->reg == src->reg && dst->reg == p->src->next->reg
-                            && dst->next == 0) {
-                            Tuple *a = p->src;
-                            Tuple *b = a->next;
-                            p->src = b;
-                            b->next = a;
-                            a->next = 0;
-                            Tuple::ReplaceDst(p, p->dst, Tuple::MakePhysReg(p->src->reg->key, p->dst->type));
-                            Tuple::ReplaceSrc(t, t->src, Tuple::MakePhysReg(p->dst->reg->key, t->src->type));
-                        } else if (movDst->kind == KIND_REG && movSrc->kind == KIND_REG
-                                   && movSrc->sym->kind == 4
-                                   && ((LeafInfo *)movSrc->sym->field_24)->kind == TK_ICONST
-                                   && ((LeafInfo *)movSrc->sym->field_24)->value == 0
-                                   && movDst->reg != movSrc->reg) {
-                            t->opcode = 0x34;
-                            Tuple::ReplaceSrc(t, movSrc, dst);
-                            Tuple::AppendSrc(t, t->dst, 0);
-                            CCSetUse(t);
-                            break;
-                        }
-                    }
-                }
-                // mov_tail
-                src = t->src;
-                if (src->kind == KIND_REG && t->dst->reg == src->reg
-                    && (FWvmManagedNative == 0 || Wvm_flag != 0
-                        || ((src->sym->kind ^ t->dst->sym->kind) & 0x40) == 0)) {
-                    Tuple::Remove(t->prev->next, 0);
-                } else if (Speed == 0 && src->kind == TK_ICONST && (t->type.bits & 0xfff) == 4
-                           && (int)(signed char)src->field_28 == src->field_28) {
-                    Tuple *push = Tuple::MakeBinary(0xd, TT(0x1004), Tuple::MakePhysReg(5, TT(0x1004)),
-                                                    Tuple::MakeIntConst(TT(0x1004), (__int64)src->field_28),
-                                                    Tuple::MakePhysReg(5, TT(0x1004)), InsertAfter, t);
-                    p = LoMakePopReg(t->dst->reg->key, push);
-                    Tuple::Remove(t, 0);
-                    t = p;
-                }
-            } else if (Speed == 0 && pend == 0 && ((1u << t->src->kind) & 0x380)
-                       && (dst->operandFlags & 0x40) == 0) {
-                src = t->src;
-                if ((t->type.bits & 0xfff) > 1) {
-                    if (src->field_28 == 0) {
-                        p = Tuple::MakeBinary(0x2e, t->type, dst, src, 0, 0, 0);
-                        Tuple::Replace(t, p);
-                        Tuple::AppendDst(p, Tuple::MakePhysReg(0x75, TT(0x9000)));
-                    } else if (src->field_28 == (int)FixIval(-1, t->type)) {
-                        p = Tuple::MakeBinary(0x30, t->type, dst, src, 0, 0, 0);
-                        Tuple::Replace(t, p);
-                        Tuple::AppendDst(p, Tuple::MakePhysReg(0x75, TT(0x9000)));
-                    }
-                }
-            }
-            break;
-        }
-        case 0xe: {
-            // a load of ecx that a following `add esp,n` can absorb
-            if (Speed == 0 && nxt->opcode == 0x2d && nxt->dst->kind == KIND_REG
-                && nxt->dst->reg->key == 5 && nxt->src->next->kind == TK_ICONST
-                && Tuple::FindDstRegInterf(t, (tagSYM *)(tls_113f4 + 0x89e4 + 2 * 0x30)) != 0) {
-                int n = nxt->src->next->field_28;
-                if (n == 4) {
-                    Tuple::Remove(nxt, 0);
-                    nxt = LoMakePopReg(2, t);
-                } else if (n == 8) {
-                    Tuple::Remove(nxt, 0);
-                    LoMakePopReg(2, t);
-                    nxt = LoMakePopReg(2, t);
-                }
-            }
-            break;
-        }
-        case 0x1e:
-        case 0x21:
-            if (pend != 0 || LoFinalIncDecOpt(t, &nxt) == 0)
-                break;
-            continue;
-        case 0x2d:
-        case 0x32: {
-            // add / sub
-            if (pend == 0) {
-                if (nxt != 0 && nxt->opcode == (op != 0x2d ? 0x2d : 0x32)
-                    && Tuple::AreSameFinalLeaf(t->dst, nxt->dst) != 0
-                    && (((1u << t->dst->kind) & 0x7e) == 0 || (t->dst->operandFlags & 0x40) == 0)
-                    && (((1u << nxt->dst->kind) & 0x7e) == 0 || (nxt->dst->operandFlags & 0x40) == 0)
-                    && Tuple::AreSameFinalLeaf(t->src->next, nxt->src->next) != 0
-                    && (((1u << t->src->next->kind) & 0x7e) == 0 || (t->src->next->operandFlags & 0x40) == 0)
-                    && (((1u << nxt->src->next->kind) & 0x7e) == 0 || (nxt->src->next->operandFlags & 0x40) == 0)
-                    && ((l = Tuple::FindDstRegInterf(t, flagsSym)) == 0
-                        || ((1u << l->kind) & 0x7e) == 0 || l->sym->def == 0)) {
-                    p = t->prev;
-                    Tuple::Remove(t, 0);
-                    Tuple::Remove(nxt, 0);
-                    nxt = p->next;
+        unsigned long opcode = t->opcode;
+        switch (opcode) {
+        case 0x13b: {
+            Tuple *src = t->src;
+            if (MemSymMask(src)) {
+                if (!(src->kind == 3 && Read_symbol(Read_sym(src)) && Read_symbol(Read_sym(src))->field_34 == 1 &&
+                      (Read_symbol(Read_sym(src))->flags & 0x1000))) {
+                    t->opcode = MapOpcode(0x114);
                     continue;
                 }
-                if (t->src->kind == TK_REG && t->src->next->kind == TK_ICONST) {
-                    if (LoFinalIncDecOpt(t, &nxt) != 0)
-                        continue;
-                    if (t->opcode != 0x2d && t->opcode != 0x32)
-                        break;
+            }
+            if (!IsReg(t->dst))
+                break;
+            if (!live) {
+                if (opcode == 0x13b) {
+                    a = t->dst;
+                    b = src;
+                }
+                if (ConstMask(src) && !src->value) {
+                    LoFinalXorRegReg(t, 1);
+                    break;
+                }
+                if (KindOf(a) == KIND_REG && IsReg(b) && HoldsZero(b) && a->reg != b->reg) {
+                    Tuple::Free(b);
+                    LoFinalXorRegReg(t, 1);
+                    break;
                 }
             }
-            if (Speed == 0 && t->src->kind == TK_REG && t->src->next->kind == TK_ICONST
-                && (t->type.bits & 0xfff) == 4) {
-                if (pend != 0) {
-                    q = t->next;
-                    l = flagLeaf;
-                    while (q != 0 && (!(q->flags & TUPLE_IS_INSTR) || (l = TupFindSrcSym(q, pend)) == 0))
-                        q = q->next;
-                    flagLeaf = l;
-                    if (flagLeaf == 0 || flagLeaf->reg->key != 0x7d)
-                        break;
-                }
-                LoFinalAddToIncOpt(t);
-            }
-            if (FWvmManagedNative == 0 || Wvm_flag != 0) {
-                if (t->opcode == 0x32 && t->dst->kind == KIND_REG && t->dst->reg->key == 5
-                    && t->src->next->kind == TK_ICONST && PogoFlag != 1 && pend == 0) {
-                    int n = t->src->next->field_28;
-                    if (n == 4) {
-                        p = LoMakePushReg(2, t);
-                        if (t == f->field_70)
-                            f->field_70 = 0;
-                        Tuple::Remove(t, 0);
-                        t = p;
-                        break;
-                    }
-                    if (Speed == 0 && n == 8) {
-                        p = LoMakePushReg(2, t);
-                        nxt = LoMakePushReg(2, p);
-                        if (t == f->field_70)
-                            f->field_70 = 0;
-                        Tuple::Remove(t, 0);
-                        t = p;
-                        break;
-                    }
-                }
-                if (t->opcode == 0x2d && t->dst->kind == KIND_REG && t->dst->reg->key == 5
-                    && t->src->next->kind == TK_ICONST) {
-                    Tuple *r = TupFindNextInstr(t);
-                    if (r != 0 && r->kind == TK_RETURN) {
-                        int n = t->src->next->field_28;
-                        if (n == 4) {
-                            p = LoMakePopReg(2, t);
-                            Tuple::Remove(t, 0);
-                            t = p;
-                        } else if (Speed == 0 && n == 8) {
-                            p = LoMakePopReg(2, t);
-                            nxt = LoMakePopReg(2, p);
-                            Tuple::Remove(t, 0);
-                            t = p;
-                        }
-                    }
-                }
-            }
+            if (IsReg(src) && t->dst->reg == src->reg)
+                t = UnlinkSelf(t);
             break;
         }
-        case 0x2e:
-        case 0x30: {
-            // and / or
-            if (tls_dcf4 == 0 || FWvmSafe != 0) {
-                op33();
-                break;
-            }
-            if (nxt->opcode == op && t->src->next->kind == TK_ICONST && nxt->src->next->kind == TK_ICONST
-                && Tuple::AreSameFinalLeaf(t->dst, nxt->dst) != 0) {
-                Tuple *c = nxt->src->next;
-                unsigned val = c->field_28;
-                if (t->opcode == 0x30)
-                    val |= t->src->next->field_28;
-                else
-                    val &= t->src->next->field_28;
-                c->field_28 = (int)FixIval((__int64)val, t->src->next->type);
-                Tuple::Remove(t, 0);
+        case 0x32: {
+            int changed;
+            next = PpExtraCompare(t, &live, 0, 0, &changed);
+            if (changed)
                 continue;
-            }
-            if (t->opcode != 0x2e || LfTryAnd0ToXorPeep(t) == 0) {
-                op33();
-                break;
-            }
-            continue;
-        }
-        case 0x2f: {
-            // cmp
-            nxt = PpExtraCompare(t, (Tuple *)&pend, 0, 0, 0);
-            if (t->prev->opcode != 0x2f)
-                continue;
-            if (t->opcode == 0x2f) {
-                movDst = t->src;
-                if (movDst->kind == KIND_REG && movDst->sym->kind == 4
-                    && ((LeafInfo *)movDst->sym->field_24)->kind == TK_ICONST
-                    && ((LeafInfo *)movDst->sym->field_24)->value == 0) {
-                    movSrc = movDst;
-                    movDst = movDst->next;
+            if (Read_opcode(t) == 0x32) {
+                a = t->src;
+                if (IsReg(a) && HoldsZero(a)) {
+                    b = a;
+                    a = a->next;
                 } else {
-                    movSrc = movDst->next;
+                    b = a->next;
                 }
             }
-            l = t->src;
-            if (l->kind == KIND_REG && l->next->kind == TK_ICONST && l->next->field_28 == 0) {
-                t->opcode = 0x33;
-                Tuple::ReplaceSrc(t, l->next, l);
+            Tuple *src = t->src;
+            if (IsReg(src) && IsNextConst(src) && !Read_next(src)->value) {
+                t->opcode = MapOpcode(0x2a4);
+                Tuple *zero = src->next;
+                Tuple::ReplaceAndUnlinkSrc(t, zero, t->src);
+                Tuple::Free(zero);
             }
             break;
         }
-        case 0x33:
-            op33();
-            break;
-        case 0x2a: {
-            // shl
-            if (tls_dcf4 != 0 && FWvmSafe == 0 && t->src->kind == KIND_REG) {
-                l = t->src->next;
-                if ((1u << l->kind) & 0x380) {
-                    unsigned lo = l->field_28;
-                    int hi = l->field_2c;
-                    if ((lo == 1 && hi == 0)
-                        || (hi >= 0 && (hi > 0 || lo > 1) && LoFinalLeftShiftToAdd(lo) != 0))
-                        LoFinalSHLtoADD(t);
-                }
-            }
+        case 0x10a: {
+            Tuple *rest = t->src;
+            t->opcode = MapOpcode(0x21b);
+            MakeThreeOperands(t);
+            t->src->next->next = rest;
+            if (!rest)
+                Tuple::AppendDst(t, Tuple::MakePhysReg(REG_FLAGS, g_103fa63c));
             break;
         }
-        case 0xae:
-            if (Speed != 0 || (tls_850->flags454 & 0x10) != 0)
-                LoFinalSahfOpt(t);
+        case 0x10b: {
+            Tuple *rest = t->src->next;
+            t->opcode = MapOpcode(2);
+            MakeThreeOperands(t);
+            t->src->next->next = rest;
             break;
-        case 0xd2:
-        case 0xd3:
-            fp_canon();
+        }
+        case 0x10c:
+            Tuple::Remove(t, 0);
+            continue;
+        case 0x10f:
+            Tuple::InsertSrc1(t, Tuple::UseLeaf(t->dst));
+            Tuple::InsertSrc2(t, Tuple::UseLeaf(t->dst));
+            if (IsOneOf(t->type, g_103e8184, g_103e8188, g_103e818c))
+                t->opcode = MapOpcode(0x364);
+            else
+                t->opcode = MapOpcode(0x1ac);
             break;
-        case 0x5d:
-            if (case_5d())
+        case 0x110:
+            LoFinalXorRegReg(t, 0);
+            break;
+        case 0x111:
+            MakeThreeOperands(t);
+            if (IsOneOf(t->type, g_103e8184, g_103e8188, g_103e818c))
+                t->opcode = MapOpcode(0x3e9);
+            else
+                t->opcode = MapOpcode(0x1ff);
+            break;
+        case 0x112:
+            MakeThreeOperands(t);
+            if (IsOneOf(t->type, g_103e8184, g_103e8188, g_103e818c))
+                t->opcode = MapOpcode(0x3e8);
+            else
+                t->opcode = MapOpcode(0x2b6);
+            break;
+        case 0x113:
+            MakeThreeOperands(t);
+            if (IsOneOf(t->type, g_103e8184, g_103e8188, g_103e818c))
+                t->opcode = MapOpcode(0x3e9);
+            else
+                t->opcode = MapOpcode(0x2b7);
+            break;
+        case 0x114: {
+            // An address: a shorter instruction when it does the same.
+            if (t->src->kind != KIND_EA || t->src->indirectSym)
+                break;
+            if (LoFinalLEAtoMOV(t))
                 continue;
-            break;
-        case 0x5e: {
-            // fxxx st0,st(i) ; fnstsw ; sahf forms
-            p = t->prev;
-            if (p->opcode != 0x60 || (t->type.bits != p->type.bits && p->src->kind != KIND_REG)
-                || (p->src->kind == KIND_REG && p->src->reg->key != 0x2f) || nxt->opcode != 0x6e) {
-                fp_canon();
+            if (live)
+                break;
+            Tuple *src = t->src;
+            if (Read_opcode(src) == 0x4fe && src->src->reg == t->dst->reg) {
+                long offset = src->offset;
+                Tuple::ReplaceSrc(t, src, t->dst);
+                if (offset == 1) {
+                    t->opcode = MapOpcode(0xf7);
+                } else if (offset == -1) {
+                    t->opcode = MapOpcode(0x75);
+                } else {
+                    t->opcode = MapOpcode(3);
+                    Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, offset));
+                }
+                CCSetUse(t);
                 break;
             }
-            q = nxt->next;
-            while (q->opcode == 0xb9)
-                q = q->next;
-            if (q->opcode != 0xae)
+            if (MayRewrite() && Read_opcode(src) == 0x4ff && Read_opcode(next) == 3) {
+                Tuple *sum = next->src;
+                if (IsReg(sum) && IsNextReg(sum) && Read_next(sum)->reg == t->dst->reg &&
+                    src->src->reg == src->dst->reg && !src->scale && t->dst->reg != next->dst->reg &&
+                    !IsUsed(Tuple::FindDstRegInterf(next, FlagsReg()))) {
+                    Tuple *address = Tuple::MakeEa(0x4ff, t->src->type, 0, t->src->offset, sum, t->src->dst);
+                    address->isVolatile = t->src->isVolatile;
+                    address->scale = 1;
+                    Tuple *made = Tuple::MakeUnary(0x114, next->type, next->dst, address, Tuple::InsertBefore, t);
+                    Tuple::Remove(next, 0);
+                    next = made;
+                    break;
+                }
+                src = t->src;
+            }
+            if (Read_opcode(src) == 0x4ff && !src->offset && !src->scale) {
+                tagSYM *other;
+                if (src->src->reg == Read_reg(t->dst))
+                    other = src->dst->reg;
+                else if (src->dst->reg == Read_reg(t->dst))
+                    other = src->src->reg;
+                else {
+                    if (next && Read_opcode(next) == 0x29e && IsNextReg(next->src) &&
+                        Tuple::AreSameFinalLeaf(t->dst, next->dst) &&
+                        !IsUsed(Tuple::FindDstRegInterf(next, FlagsReg()))) {
+                        Tuple *left;
+                        if (t->src->src->reg == Read_next(next->src)->reg)
+                            left = t->src->dst;
+                        else if (t->src->dst->reg == Read_next(next->src)->reg)
+                            left = t->src->src;
+                        else
+                            break;
+                        int number = left->reg->number;
+                        t->opcode = MapOpcode(0x13b);
+                        Tuple::ReplaceSrc(t, t->src, Tuple::MakePhysReg(number, g_103fa638));
+                        SzoRetypeLeaf(t->src, t->type, 0);
+                        Tuple::Remove(next, 0);
+                        next = t;
+                    }
+                    break;
+                }
+                int number = other->number;
+                Tuple::ReplaceSrc(t, src, t->dst);
+                t->opcode = MapOpcode(3);
+                Tuple::AppendSrc(t, Tuple::MakePhysReg(number, g_103fa638));
+                SzoRetypeLeaf(t->src->next, t->type, 0);
+                next = t;
+                CCSetUse(t);
                 break;
-            l = p->src;
-            if (l->kind == KIND_REG && l->reg->kind == 3)
-                l = Tuple::MakePhysReg(l->reg->key - 1, t->type);
-            t->opcode = 0x5d;
-            Tuple::ReplaceSrc(t, t->src->next, l);
-            LfFPCanonicalFormSrc(t);
-            LfFPCanonicalFormDst(t);
-            tmpuse = TupFindUseSym(q, q->dst->sym, &l);
-            CCPChangeCC(tmpuse, TupCCReverse[CCPTupCondcode(tmpuse)]);
-            Tuple::Remove(p, 0);
+            }
+            if (Read_opcode(src) == 0x501 && src->scale > 1 && !src->offset && !(MayRewrite() && tls_dd08)) {
+                int scale = src->scale;
+                if (src->dst->reg != t->dst->reg)
+                    Tuple::MakeUnary(0x13b, t->type, t->dst, Read_dst(src), Tuple::InsertBefore, t);
+                Tuple::ReplaceSrc(t, t->src, t->dst);
+                t->opcode = MapOpcode(0x288);
+                Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, scale));
+                CCSetUse(t);
+            }
+            break;
+        }
+        case 3:
+        case 0x11f:
+        case 0x29e: {
+            if (live) {
+                if (!IsNextConst(t->src) || !LoFinalAddSubToIncDecWithLiveCCIsOk(t, live))
+                    break;
+            } else {
+                if (next && Read_opcode(next) == (opcode == 3 ? 0x29e : 3) && Tuple::AreSameFinalLeaf(t->dst, next->dst) &&
+                    !IsVolatileLeaf(t->dst) && !IsVolatileLeaf(next->dst) &&
+                    Tuple::AreSameFinalLeaf(t->src->next, next->src->next) &&
+                    !IsVolatileNext(t->src) && !IsVolatileNext(next->src) &&
+                    !IsUsed(Tuple::FindDstRegInterf(next, FlagsReg()))) {
+                    Tuple *prev = t->prev;
+                    Tuple::Remove(t, 0);
+                    Tuple::Remove(next, 0);
+                    next = prev->next;
+                    continue;
+                }
+                if (!IsNextConst(t->src))
+                    break;
+            }
+            __int64 value = Read_next(t->src)->value;
+            if (value != 1 && value != -1)
+                break;
+            Tuple::RemoveSrc(t, t->src->next);
+            if (Read_opcode(t) == 3) {
+                if (value == 1)
+                    t->opcode = MapOpcode(0xf7);
+                else
+                    t->opcode = MapOpcode(0x75);
+            } else if (Read_opcode(t) == 0x11f) {
+                if (value == 1)
+                    t->opcode = MapOpcode(0x123);
+                else
+                    t->opcode = MapOpcode(0x124);
+            } else {
+                if (value == 1)
+                    t->opcode = MapOpcode(0x75);
+                else
+                    t->opcode = MapOpcode(0xf7);
+            }
+            break;
+        }
+        case 0xa:
+            if (MayRewrite() && IsReg(t->src) && IsNextConst(t->src)) {
+                if (AndToMove(t))
+                    break;
+                if (t->type.Size() == 8 &&
+                    Tuple::FixIval(t->src->next->value, g_103fa654) == Read_next(t->src)->value) {
+                    // The upper half of the constant is only its sign... in 32 bits it is not needed.
+                    TupleType half((TyBaseType)t->type.BaseType(), 4, TY_ALIGN_DEFAULT);
+                    SzoRetypeLeaf(t->dst, half, 0);
+                    SzoRetypeLeaf(t->src, half, 0);
+                    SzoRetypeLeaf(t->src->next, half, 0);
+                    t->type = half;
+                    break;
+                }
+            }
+            // fall through
+        case 0x16d:
+            if (MayRewrite()) {
+                if (Read_opcode(next) == t->opcode && IsNextConst(t->src) && IsNextConst(next->src) &&
+                    Tuple::AreSameFinalLeaf(t->src, next->src)) {
+                    __int64 value;
+                    if (Read_opcode(t) == 0x16d)
+                        value = Read_next(next->src)->value | Read_next(t->src)->value;
+                    else
+                        value = Read_next(next->src)->value & Read_next(t->src)->value;
+                    value = Tuple::FixIval(value, next->type);
+                    next->src->next->value = value;
+                    Tuple::Remove(t, 0);
+                    continue;
+                }
+                if (Read_opcode(t) == 0xa && LfTryAnd0ToXorPeep(t))
+                    continue;
+            }
+            // fall through
+        case 0x2a4:
+            if (Read_opcode(t) == 0x2a4)
+                TrySignBitTestPeep(t);
+            break;
+        case 0x18:
+            break;
+        case 0x159:
+        {
+            Tuple *dst = t->dst;
+            if (IsReg(dst)) {
+                Tuple *src = t->src;
+                if (IsReg(src))
+                    UseXmm(t, dst, src);
+            }
+        }
+            // fall through
+        case 0x13c: case 0x13d: case 0x142: case 0x154: case 0x326: case 0x327: case 0x32a:
+            if (IsReg(t->dst) && IsReg(t->src) && MdmRegsEqual(t->dst->reg, t->src->reg))
+                t = RemoveSelf(t);
+            break;
+        case 0x215:
+        case 0x216:
+            if (tls_850->cpu == 2 && Has364() && !live && IsReg(t->src) && t->src->type.Size() >= 2 &&
+                IsNextConst(t->src)) {
+                t->opcode = MapOpcode(opcode == 0x215 ? 0x289 : 0x28b);
+                Tuple::InsertSrc1(t, Tuple::Copy(t->src, MEMPOOL_DEFAULT));
+            }
+            break;
+        case 0x288:
+            if (MayRewrite() && IsReg(t->src) && ConstMask(Read_next(t->src)) && Read_next(t->src)->value == 1) {
+                Tuple *src = t->src;
+                t->opcode = MapOpcode(3);
+                Tuple::ReplaceSrc(t, src->next, src);
+            }
+            break;
+        case 0x33e:
+        case 0x342:
+            if (IsReg(t->dst) && IsXmmNumber(t->dst->reg) && IsReg(t->src) && IsXmmNumber(t->src->reg) &&
+                MdmRegsEqual(t->dst->reg, t->src->reg))
+                t = RemoveSelf(t);
+            break;
+        case 0x33f:
+        case 0x343: {
+            Tuple *src = t->src;
+            if (Read_next(src) && !(IsNextReg(src) && Read_next(src)->reg->number >= 0x90 && Read_next(src)->reg->number <= 0x15f))
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\finlower.c", 0x314);
+            if (MdmRegsEqual(t->dst->reg, src->reg) && MdmRegsEqual(src->reg, Read_next(src)->reg))
+                t = RemoveSelf(t);
+            break;
+        }
+        case 0x54e:
+            if (MayRewrite() || (func->flags_e4 & 0xa00000)) {
+                if (!label)
+                    label = Tuple::MakeLabel(newlabel());
+                Tuple::ReplaceBranchTarget(t, label, 0);
+            } else {
+                Tuple::Remove(t, 0);
+            }
+            continue;
+        case 0x577:
             continue;
         }
-        case 0x60:
-            // shortcut: the fld-after-fst fold needs the pragma state of the current function.
-            if (t->src->kind != KIND_REG || t->src->reg->kind != 3)
-                break;
-            nxt = try_fld_fstp_peep(t);
-            continue;
-        case 0x5f:
-            nxt = try_fxch_peep(t);
-            continue;
-        case 0x45: case 0x47: case 0x48: case 0x49: case 0x4a:
-            case_45();
-            break;
-        case 0x4b: case 0x4c: case 0x4d: case 0x4e: case 0x4f: case 0x50:
-            case_4b();
-            break;
-        default:
-            break;
-        }
-        LoFinalNoopInst(t, pend);
+        LoFinalNoopInst(t, &live);
     }
+    if (label)
+        Tuple::InsertBefore(Tuple::FindPrev(func->body->last->end, KIND_BLOCK_END), label);
     if (tls_ec38)
-        MscVolatileCleanup(f);
+        MscVolatileCleanup(func);
 }
