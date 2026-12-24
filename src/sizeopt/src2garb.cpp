@@ -1,9 +1,9 @@
-// build: ltcg
 // Whether an instruction leaves garbage in the high half of its second source.
 #include "tuple.h"
 
-// Visibility of the shift test lets the link keep t in ecx across the call.
-__declspec(noinline) int SmdOpcodeIsShift(Tuple *t)
+// Static, so that the compiler knows without the link that the shift test leaves t in ecx. A linked build does it too,
+// but its conditional tail jump to SzoLeafHiZero has no relocation left to check.
+static __declspec(noinline) int __fastcall SmdOpcodeIsShift(Tuple *t)
 {
     switch (t->opcode) {
     case 0x21a:
@@ -15,7 +15,7 @@ __declspec(noinline) int SmdOpcodeIsShift(Tuple *t)
 }
 extern int __fastcall SzoLeafHiZero(Tuple *);
 
-// @ 0x101430e0 open 94% other: 0,1,2,3,5,7,6,4 leaves two bytes at +34. The LTCG reader misses the conditional tail call to SzoLeafHiZero as an external reference.
+// @ 0x101430e0 forced 0,1,2,3,5,7,6,4
 int __fastcall SzoInstrSrc2HiGarb(Tuple *t)
 {
     if (t->opcode == 0x530 || t->opcode == 0x537 || SmdOpcodeIsShift(t))
