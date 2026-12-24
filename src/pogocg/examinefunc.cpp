@@ -1,5 +1,7 @@
-// build: /Zc:wchar_t-
+// build: ltcg /Zc:wchar_t-
 // Examines a function's tuple stream to build POGO call-graph stats and classify linear/redirector/too-big functions.
+#include "accessors.h"
+
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
     char pad_00[0xcf];
@@ -24,8 +26,11 @@ struct tagSYMBOL {
     char pad_10[0x10];
     unsigned int flags_20;      // 0x20
     char pad_24[0x10];
-    unsigned char cls_34;       // 0x34
-    char pad_35[0x06];
+    union {
+        unsigned char cls_34;   // 0x34
+        struct { unsigned clsBits : 8; unsigned restBits : 24; };
+    };
+    char pad_38[0x03];
     unsigned int flags_3b;      // 0x3b
     char pad_3f[0x05];
     unsigned int argType_44;    // 0x44
@@ -37,6 +42,7 @@ struct tagSYMBOL {
 class TupleType {
 public:
     unsigned bits;
+    TupleType(const TupleType &other) { bits = other.bits; }
 };
 
 #pragma pack(push, 1)
@@ -115,37 +121,149 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FPogoCodeCoverage;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoAnyVirtualCallees;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) tagSYMBOL *tls_dd24;
+// The thread block; the whole program is one link, so the places in it are constants.
+struct ThreadState {
+    char pad_00[0xdd24];
+    tagSYMBOL *symbol;          // 0xdd24
+    char pad_dd28[0x1073c - 0xdd28];
+    int profile;                // 0x1073c
+};
+__declspec(thread) ThreadState tls_0;
 
-static const unsigned short kPogoCgFile[] = L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\pogocg.c";
-static const char kInfLinear[] = "INF:\t%s has linear flow\n";
-static const char kInfRedirector[] = "INF:\t%s is a redirector function\n";
-static const char kInfTooBigProfile[] = "INF:\t%s won't be profiled (too big)\n";
-static const char kInfTooBigInline[] = "INF:\t%s won't be inlined (too big)\n";
-
-static __forceinline bool IsNonFlowCondBranch(Tuple *t)
+// The bodies of these five are matched in other files; the linker needs to see here which registers they leave alone.
+__declspec(noinline) int __fastcall PogoMdValueProfileOpcode(Tuple *t)
 {
-    if (t->kind != 0x11 || t->dst_3c != 0)
+    unsigned op = t->opcode;
+    return op >= 0x534 && op <= 0x536;
+}
+__declspec(noinline) int __fastcall PogoMdIntrinIsCall(unsigned short op)
+{
+    int opcode = op;
+    return opcode == 0xd8 || opcode == 0xdb || opcode == 0x11e || opcode == 0x12b
+        || (opcode > 0x150 && opcode <= 0x152);
+}
+__declspec(noinline) int __fastcall CgiIntrinProducesFlow(unsigned short op)
+{
+    int x = op;
+    return x >= 0xa3 && (x <= 0xa7 || x == 0xaa || x == 0xd8 || (unsigned)(x - 843) <= 4);
+}
+__declspec(noinline) void __fastcall PogoCgDontProbe(tagSYMBOL *symbol)
+{
+    if (tls_0.profile == 2)
+        tls_0.profile = 0;
+    symbol->flags_ae |= 0x900;
+}
+
+
+CHECKED_READ(kind)
+CHECKED_READ(next)
+CHECKED_READ(cls_34)
+static __forceinline int ClassOf(tagSYMBOL *sym)
+{
+    int cls = sym->clsBits;
+    __assume(sym != 0);
+    return cls;
+}
+static __forceinline unsigned short IntrinOf(Tuple *t)
+{
+    unsigned short intrin = t->intrinNum;
+    __assume(t != 0);
+    return intrin;
+}
+
+// A conditional branch without a target that does not leave the block.
+static __forceinline bool IsNonFlowCondBranch(Tuple *t, unsigned char kind)
+{
+    if (kind != 0x11 || t->dst_3c != 0)
         return false;
     unsigned long op = t->opcode;
     if (op == 0x54d)
         return false;
-    return op <= 0x5bb || op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
+    if (op <= 0x5bb) return true;
+    __assume(op != 0);
+    if (op >= 0x71d) return true;
+    return op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
 }
 
-static __forceinline bool IsZeroIntConstOfType1e(Tuple *t)
+static __forceinline bool IsZeroOfType1e(Tuple *t) { return t->imm == 0 && (t->type_f & 0x1f) == 0x1e; }
+
+static __forceinline int ProducesFlow(Tuple *t, int kind)
 {
-    return t->kind == 7 && t->imm == 0 && (t->type_f & 0x1f) == 0x1e;
+    if (kind != 0x12) return 0;
+    unsigned short intrin = IntrinOf(t);
+    if (CgiIntrinProducesFlow(intrin)) return 1;
+    return PogoMdIntrinIsCall(intrin);
 }
 
-// @ 0x10208930 open 85% regalloc: whole body (1,425B vs 1,458B; 436 vs 438 instructions); every callee, string, assert, p2type, warning, flag, and offset matches; only stack-frame layout (0x34 vs 0x3c), ebx/edi swap, and LTCG intrin arg preservation differ
+// Bit 15 and bit 12 of the symbol's flags.
+static __forceinline unsigned HasNode(tagSYMBOL *sym)
+{
+    unsigned bit = (sym->flags_3b >> 15) & 1;
+    __assume(sym != 0);
+    return bit;
+}
+static __forceinline unsigned IsUnclassified(tagSYMBOL *sym)
+{
+    unsigned bit = (sym->flags_3b >> 12) & 1;
+    __assume(sym != 0);
+    return bit;
+}
+static __forceinline bool CanInlineCallee(tagSYMBOL *sym) { return sym->cls_34 == 4 && HasNode(sym); }
+static __forceinline int ProfileMode()
+{
+    char *state = (char *)&tls_0 + 8;
+    __assume(state != 0);
+    return *(int *)(state + 0x10734);
+}
+static __forceinline int EndsBlock(unsigned char kind)
+{
+    int mask = (1 << kind) & 0xa0000;
+    if (!mask) return 0;
+    return mask;
+}
+
+// Tuples that are not instructions of the function's size.
+static __forceinline bool IsUncounted(Tuple *t, unsigned char kind)
+{
+    if (kind == 0x14)
+        return true;
+    switch (t->opcode) {
+    case 0x514:
+    case 0x54d:
+    case 0x54e:
+    case 0x58d:
+        return true;
+    case 0x547:
+        if (Tuple::HasBranchLabel(t)) {
+            Tuple *label = t;
+            do {
+                label = Tuple::FindNextLabelOrInstr(label);
+            } while (label && Read_kind(label) == 0x14);
+            if (label && Read_kind(label) == 0x1a && t->src->sym->label_37 == label)
+                return true;
+        }
+        break;
+    case 0x52c:
+        if ((t->src->kind == 7 && IsZeroOfType1e(t->src))
+            || (Read_kind(Read_next(t->src)) == 7 && IsZeroOfType1e(Read_next(t->src))))
+            return true;
+        break;
+    case 0x528: {
+        Tuple *label = Tuple::FindNextLabelOrInstr(t);
+        if (label && Read_kind(label) == 0x11)
+            return true;
+        break;
+    }
+    }
+    return false;
+}
+
+// @ 0x10208930 open 92% regalloc: the source is right as far as the listing shows. With _t ebx (prio first), _redirectState edi then eax, _intrin edi/edx/edx, _kind spilled, _next edi, the src of 0x52c edx, the dead arguments of p2type (3,4) and CgInstrCountAfterInlining (2), frame align pad and two corder lines forced, the size is 1425 as in the original and about 20 lines of the listing differ (the order of the zero stores at the start, the register of the pointer to the first block, block order): retCount is wholly in memory in the original, and here it takes edx in part unless the pointer to the first block does (spilling it moves edx to hasFlowOrProfile, then to end)
 void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
 {
     tagSYMBOL *sym = func->sym;
     node->numParams_d3 = MscNumFormalParameters(sym) + 1;
 
-    int canClassify = !((sym->flags_3b >> 12) & 1);
     int isRedirector = 1;
     int hasFlowOrProfile = 0;
     int hasIndirectCall = 0;
@@ -153,6 +271,7 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
     unsigned int instrCount = 0;
     unsigned int callCount = 0;
     unsigned int retCount = 0;
+    int canClassify = !IsUnclassified(sym);
 
     Tuple *end = func->blocks->tail->last;
     Tuple *next;
@@ -162,73 +281,39 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
             continue;
 
         unsigned char kind = t->kind;
-        bool skipCount = false;
-        if (kind == 0x14) {
-            skipCount = true;
-        } else {
-            unsigned long op = t->opcode;
-            if (op == 0x514) {
-                skipCount = true;
-            } else if (op == 0x528) {
-                Tuple *nxt = Tuple::FindNextLabelOrInstr(t);
-                if (nxt && nxt->kind == 0x11)
-                    skipCount = true;
-            } else if (op == 0x52c) {
-                if (IsZeroIntConstOfType1e(t->src) || IsZeroIntConstOfType1e(t->src->next))
-                    skipCount = true;
-            } else if (op == 0x547) {
-                if (Tuple::HasBranchLabel(t)) {
-                    Tuple *nxt = Tuple::FindNextLabelOrInstr(t);
-                    while (nxt && nxt->kind == 0x14)
-                        nxt = Tuple::FindNextLabelOrInstr(nxt);
-                    if (nxt && nxt->kind == 0x1a && t->src->sym->label_37 == nxt)
-                        skipCount = true;
-                }
-            } else if (op > 0x54c && op <= 0x54e) {
-                skipCount = true;
-            } else if (op == 0x58d) {
-                skipCount = true;
-            }
-        }
-        if (!skipCount)
+        if (!IsUncounted(t, kind))
             instrCount++;
 
         if (kind == 0xe) {
             if (PogoIgnoreCallTuple(t)) {
-                if (tls_1073c == 2)
+                if (tls_0.profile == 2)
                     PogoTupRemoveCallAndArgs(t);
                 continue;
             }
             callCount++;
             tagSYMBOL *callee = Tuple::GetCallFeSym(t);
             if (callee) {
-                if (callee->cls_34 == 4 && ((callee->flags_3b >> 15) & 1)) {
+                if (ClassOf(callee) == 4 && HasNode(callee)) {
                     CgAddCallee(node, callee, callCount);
                     if (PogoAlwaysInline(callee))
                         instrCount = CgInstrCountAfterInlining(instrCount, callee, 0);
                 }
-            } else if (tls_1073c == 2) {
+            } else if (ProfileMode() == 2) {
                 hasIndirectCall = 1;
             }
             if (isRedirector) {
-                if (!callee || callee->cls_34 != 4 || !((callee->flags_3b >> 15) & 1) || !PogoAlwaysInline(callee))
+                if (!callee || callee->cls_34 != 4 || !HasNode(callee) || !PogoAlwaysInline(callee))
                     isRedirector = 0;
             }
             redirectState = redirectState ? 4 : 1;
         } else {
-            bool intrinCall = false;
-            if (kind == 0x12) {
-                unsigned short intrin = t->intrinNum;
-                if (PogoMdIntrinIsCall(intrin) || CgiIntrinProducesFlow(intrin)) {
-                    callCount++;
-                    redirectState = 4;
-                    intrinCall = true;
-                }
-            }
-            if (!intrinCall) {
+            unsigned short intrin;
+            if (kind == 0x12 && (intrin = IntrinOf(t), PogoMdIntrinIsCall(intrin) || CgiIntrinProducesFlow(intrin))) {
+                callCount++;
+            } else {
                 if (t->opcode == 0x549)
-                    assert(kPogoCgFile, 0x2f2);
-                if (IsNonFlowCondBranch(t))
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\pogocg.c", 0x2f2);
+                if (IsNonFlowCondBranch(t, kind))
                     continue;
                 if (redirectState != 4) {
                     unsigned long op = t->opcode;
@@ -238,8 +323,8 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
                             redirectState = 4;
                     } else if (kind == 0xf) {
                         redirectState = (redirectState == 1) ? 2 : 4;
-                    } else if (((1 << kind) & 0xa0000) != 0
-                        || (kind == 0x12 && (CgiIntrinProducesFlow(t->intrinNum) || PogoMdIntrinIsCall(t->intrinNum)))
+                    } else if (EndsBlock(kind)
+                        || ProducesFlow(t, kind)
                         || kind == 0x14) {
                         redirectState = 4;
                     }
@@ -249,9 +334,9 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
 
         if (!hasFlowOrProfile) {
             unsigned char k = t->kind;
-            if ((k == 0x11 && (t->dst_3c != 0 || !IsNonFlowCondBranch(t)))
+            if ((k == 0x11 && !IsNonFlowCondBranch(t, k))
                 || k == 0x13
-                || (k == 0x12 && (CgiIntrinProducesFlow(t->intrinNum) || PogoMdIntrinIsCall(t->intrinNum)))
+                || ProducesFlow(t, k)
                 || k == 0x14
                 || PogoMdValueProfileOpcode(t)
                 || (k == 0xe && !isRedirector)) {
@@ -260,17 +345,17 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
         }
     }
 
-    (void)p2type(sym->argType_44, sym->flags_3b & 0x1f, 0, 0);
+    (void)p2type(sym->flags_3b & 0x1f, sym->argType_44, 0, 0);
 
     if (canClassify) {
         if (!hasFlowOrProfile && !FPogoCodeCoverage.value) {
-            PogoPrint(0x7f, kInfLinear, und_name_aux(func->sym, 0, 1));
+            PogoPrint(0x7f, "INF:\t%s has linear flow\n", und_name_aux(func->sym, 0, 1));
             sym->flags_ae |= 0x20;
             CgRemoveCallees(node);
         } else if ((redirectState == 1 || redirectState == 2)
             && instrCount - retCount <= 5
             && (int)retCount <= MscNumFormalParameters(sym)) {
-            PogoPrint(0x7f, kInfRedirector, und_name_aux(func->sym, 0, 1));
+            PogoPrint(0x7f, "INF:\t%s is a redirector function\n", und_name_aux(func->sym, 0, 1));
             sym->flags_ae |= 0x40;
         }
     }
@@ -279,14 +364,14 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
     if (instrCount >= 0xffff) {
         PogoCgDontProbe(sym);
         sym->flags_ae |= 0x80;
-        if (tls_1073c == 1) {
-            PogoPrint(0x86, kInfTooBigProfile, und_name_aux(sym, 0, 1));
-            warning(4, 0x3c0, und_namew(tls_dd24, 0));
+        if (tls_0.profile == 1) {
+            PogoPrint(0x86, "INF:\t%s won't be profiled (too big)\n", und_name_aux(sym, 0, 1));
+            warning(4, 0x3c0, und_namew(tls_0.symbol, 0));
         }
     } else if ((sym->flags_ae & 0x60) == 0x20) {
         PogoCgDontProbe(sym);
     } else if (instrCount > 0x96) {
-        PogoPrint(0x86, kInfTooBigInline, und_name_aux(sym, 0, 1));
+        PogoPrint(0x86, "INF:\t%s won't be inlined (too big)\n", und_name_aux(sym, 0, 1));
         sym->flags_ae |= 0x100;
     }
 
