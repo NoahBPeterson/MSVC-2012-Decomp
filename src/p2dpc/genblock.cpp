@@ -1,11 +1,11 @@
 // build: ltcg /Ob1
 // DPCCodeEmitter declarations and expression emission.
 #include "accessors.h"
-CHECKED_READ(dst)
 CHECKED_READ(kind)
 CHECKED_READ(pred)
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
-struct tagBV;
+struct tagBV { unsigned __int64 *words; };
+extern const unsigned __int64 BIT_masks[64];
 struct tagFBVNEXTPOS { unsigned field_0, field_4, field_8, field_c; tagBV *bv; };
 unsigned char FbvTestBit(tagBV *, unsigned long);
 void FbvClrBit(tagBV *, unsigned long);
@@ -66,10 +66,6 @@ public:
         return mask;
     }
     __forceinline int NeedsDecl() const { return DefinedSymbolMask() && sym->field_18; }
-    __forceinline int DstNeedsDecl() const
-    {
-        return Read_dst(this)->DefinedSymbolMask() && Read_dst(this)->sym->field_18;
-    }
 };
 struct tagLOOP {
     char pad[8];
@@ -209,21 +205,15 @@ protected:
         buf.Append(g_10019430);
         Line(value);
     }
-    __forceinline CFInfo *Info(unsigned n)
-    {
-        CFInfo *infos = flow;
-        __assume(this != 0);
-        return &infos[n];
-    }
     __forceinline void EmitChild(CFInfo *parent, unsigned n) {
-        GenBlock(Info(n)->block);
+        GenBlock(flow[n].block);
         SetCurrentTuple(sub_102342d0()->current);
         FbvClrBit(parent->children, n);
     }
     __forceinline void EmitCase(CFInfo *parent, unsigned n) {
-        if (Info(n)->predecessors == 1 && FbvTestBit(parent->children, n)) {
+        if (flow[n].predecessors == 1 && FbvTestBit(parent->children, n)) {
             EmitChild(parent, n);
-        } else if (Info(n)->needsFlag) {
+        } else if (flow[n].needsFlag) {
             SetFlag(n, g_1003de18);
         }
         Line(g_1002d548);
@@ -236,6 +226,25 @@ protected:
     template<int N> void GenMemoryOp(Tuple*, unsigned int, unsigned int, BASE_TYPE_ID_TYPE, unsigned int);
 };
 
+// The bodies of this and IsTuplePtr (src/bitvect/operations.cpp, src/p2dpc/misc_s015.cpp) tell the link that they write
+// no memory: GenBlock keeps values read from memory over their calls.
+__declspec(noinline) unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
+{
+    if (!(bv->words[bit >> 6] & BIT_masks[bit & 63]))
+        return 0;
+    return 1;
+}
+
+__declspec(noinline) int DPCCodeEmitter::IsTuplePtr(Tuple *t)
+{
+    int result = 1;
+    if (((1 << t->kind) & 6) == 0 || (t->sym->flags & 1) == 0) {
+        if (t->kind != 3)
+            result = 0;
+    }
+    return result;
+}
+
 // A stand-in, for its calls only: the original does not load the arguments after the first, so they are not read.
 template<int N> __declspec(noinline)
 void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned, unsigned, BASE_TYPE_ID_TYPE, unsigned)
@@ -244,7 +253,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned, unsigned, BASE_TYPE_ID_TYPE
     GenVarUse(t->src, N, 0, 0);
 }
 
-// @ 0x1022d4b0 open 92% regalloc: same instructions but for what follows from registers; the loop over the block keeps cf in esi and the pending compare in edx
+// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$3860 _kind$1$3864; corder _cmp$1$3858 < _t$1$3873; slot _cmp$1$3858 -28; slot _mode$1$3881 -20; slot _dst$1 -20; prio _kind$1 last
 void DPCCodeEmitter::GenBlock(tagBLOCK *block)
 {
     unsigned number = block->number;
@@ -260,8 +269,9 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
         SetFlag(number, g_1003dddc);
         for (tagBLOCK *b = block->loop->first; b != block->loop->last->next; b = b->next) {
             tagLOOP *loop = b->loop;
-            if ((loop != block->loop || block->loop->first == b) && loop->first == b &&
-                loop->parent == block->loop && flow[b->number].needsFlag) {
+            // The blocks of this loop but its head, and the heads of the loops right inside it.
+            if ((loop == block->loop && block->loop->first != b || loop->first == b && loop->parent == block->loop) &&
+                flow[b->number].needsFlag) {
                 buf.Format(g_1003dde4, b->number);
                 buf.Append(g_10019430);
                 Line(g_1003dddc);
@@ -314,9 +324,9 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
                     !IsTuplePtr(compared->next)) {
                     buf.Append(g_1003de00);
                     if (kind == 1)
-                        GenOpCmp(cmp, cmp->DstNeedsDecl(), 1, 1);
+                        GenOpCmp(cmp, cmp->dst->NeedsDecl(), 1, 1);
                     else
-                        GenOpCmp(cmp, cmp->DstNeedsDecl(), 0, 1);
+                        GenOpCmp(cmp, cmp->dst->NeedsDecl(), 0, 1);
                 } else {
                     buf.Append(g_1003de08);
                     if (kind == 1)
@@ -325,8 +335,8 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
                 }
                 Line(g_1003de14);
                 conditional = 1;
-            } else if (t->opcode == 0x54e) {
-                kind = 1;
+            } else {
+                kind = t->opcode == 0x54e ? 1 : kind;
             }
             unsigned n = kind == 3 || kind == 2 || cf->successors == 1 ? cf->target : number + 1;
             if (flow[n].needsFlag)
@@ -403,7 +413,7 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
                 Tuple *src = t->src;
                 if (Read_kind(dst) == 6) {
                     GenMemoryOp<1>(t, 0, 0, BT_INVALID, 0);
-                    break;
+                    continue;
                 }
                 if (Read_kind(src) == 6) {
                     if (dst->NeedsDecl()) {
