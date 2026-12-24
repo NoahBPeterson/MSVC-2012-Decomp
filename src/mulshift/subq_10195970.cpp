@@ -1,6 +1,7 @@
+// build: ltcg
 // MsFindSequence: the cheapest shift/lea/add sequence for a multiplier within a cost budget, memoised
 // in the 511-bucket hash table (mulshift.obj).
-// @ 0x10195970 open 86% frame: original aligns ESP to eight (and esp,-8) and keeps only s, the quotient and s+1 in 5 dwords; ours has no alignment and spills the quotient high half and k (sub esp,0x1c); block order follows the profile
+// @ 0x10195970 forced 0,29,1,2,3,4,5,6,7,8,9,11,12,13,14,15,27,28,10,16,17,18,19,20,22,23,24,25,26,21; frame align on; conv ?MsTryOption@@YIX_JPAUmsnode@@W4MulOp@@0@Z dead=3
 
 enum MulOp {
     MO_NONE = 0,
@@ -27,45 +28,87 @@ struct msnode {
 
 // The compiler's thread block; only the multiply-shift hash table is read here.
 struct MulshiftTls {
-    char pad_0[0xf600];
+    char field_20[0xf600 - 0x20];
     msnode **hashTable;     // 0xf600
 };
-extern __declspec(thread) MulshiftTls tls_0;
+extern __declspec(thread) MulshiftTls tls_20;
 extern unsigned g_1001cb0c[];
 
 msnode *MsLookup(msnode **table, __int64 value);
 void MsTryOption(__int64 value, msnode *node, MulOp op, __int64);
-__int64 MsMakeOdd(__int64 n, __int64 *shift);
-MulOp MsFindLea(__int64 factor);
+__declspec(noinline) __int64 MsMakeOdd(__int64 n, __int64 *shift)
+{
+    __int64 count = 0;
+    do {
+        n /= 2;
+        count++;
+    } while (!(n & 1));
+    *shift = count;
+    return n;
+}
+
+// The bodies of these two are here for the caller: the first leaves edx alone, the second does not read
+// its last argument (both are matched in options.cpp and findlea.cpp).
+__declspec(noinline) MulOp MsFindLea(__int64 factor)
+{
+    switch ((int)factor) {
+    case 2:
+        return MUL_8;
+    case 3:
+        return MUL_9;
+    case 4:
+        return MUL_A;
+    case 5:
+        return MUL_B;
+    case 8:
+        return MUL_C;
+    default:
+        return MUL_D;
+    }
+}
+
+msnode *__fastcall MsFindSequence(__int64 n, unsigned budget);
+
+__declspec(noinline) void MsTryOption(__int64 value, msnode *node, MulOp op, __int64)
+{
+    unsigned cost = g_1001cb0c[op];
+    int remaining = node->cost - cost;
+    if (remaining > 0) {
+        msnode *candidate = MsFindSequence(value, remaining);
+        if (candidate->previous && candidate->cost < (unsigned)remaining) {
+            node->previous = candidate;
+            node->op = op;
+            node->cost = candidate->cost + cost;
+        }
+    }
+}
 
 msnode *__fastcall MsFindSequence(__int64 n, unsigned budget)
 {
-    msnode *node = MsLookup(tls_0.hashTable, n);
-    __int64 s, m, k;
+    msnode *node = MsLookup(tls_20.hashTable, n);
+    __int64 s;
 
-    if (node->previous != 0 || node->cost != 500)
-        return node;
-    node->cost = budget;
-    if (n <= 0) {
-        for (s = 8; s >= 2; s >>= 1) {
-            if (s >= n && n % (s + 1) == 0)
-                MsTryOption(n / (s + 1), node, MsFindLea(s + 1), 0);
+    if (node->previous == 0 && node->cost == 500) {
+        node->cost = budget;
+        if (n > 0) {
+            for (s = 8; s >= 2; s >>= 1) {
+                if (s <= n && n % (s + 1) == 0)
+                    MsTryOption(n / (s + 1), node, MsFindLea(s + 1), 0);
+            }
+            __int64 k;
+            MsTryOption(MsMakeOdd(n - 1, &k), node, MO_ADDSH, 0);
+            MsTryOption(MsMakeOdd(n + 1, &k), node, MO_SUBSH, 0);
+        } else {
+            for (s = 8; s >= 2; s >>= 1) {
+                if (s >= n && n % (s + 1) == 0)
+                    MsTryOption(n / (s + 1), node, MsFindLea(s + 1), 0);
+            }
+            __int64 k;
+            MsTryOption(MsMakeOdd(1 - n, &k), node, MO_RSUBSH, 0);
+            MsTryOption(MsMakeOdd(n + 1, &k), node, MO_SUBSH, 0);
         }
-        m = MsMakeOdd(1 - n, &k);
-        MsTryOption(m, node, MO_RSUBSH, k);
-        m = MsMakeOdd(n + 1, &k);
-        MsTryOption(m, node, MO_SUBSH, k);
-    } else {
-        for (s = 8; s >= 2; s >>= 1) {
-            if (s <= n && n % (s + 1) == 0)
-                MsTryOption(n / (s + 1), node, MsFindLea(s + 1), 0);
-        }
-        m = MsMakeOdd(n - 1, &k);
-        MsTryOption(m, node, MO_ADDSH, k);
-        m = MsMakeOdd(n + 1, &k);
-        MsTryOption(m, node, MO_SUBSH, k);
+        if (node->previous == 0)
+            node->cost = 500;
     }
-    if (node->previous == 0)
-        node->cost = 500;
     return node;
 }

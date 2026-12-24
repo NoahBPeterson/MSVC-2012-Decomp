@@ -13,7 +13,6 @@ static __forceinline unsigned kindMask(Tuple *t, unsigned mask)
     return bits;
 }
 
-// @ 0x101029b0 open 96% layout: with counts entry=1000 bi@1.0=0:0:0 bi@29.0=0:0:0 bi@61.0=0:0:0 fill, speed off and headmerge L8#1 off the loops stay top-tested and every instruction of the entry and of the first two masks stands as in the original; what is left: under that profile c2 folds the null test of at on the path that found the destination and sends the label exit straight to the return, where the original shares one block with a redundant `test edx, edx`; the plain build rotates the loops, copies the literal test to the back edge and pads the frame
 // The first mask of WrnKnowableValueAnalysis takes the kind and the second the operand: so the two shift the seed
 // separately, as their original does, and share the load of the kind.
 static __forceinline unsigned kindOfMask(unsigned char kind, unsigned mask)
@@ -24,6 +23,26 @@ static __forceinline unsigned kindOfMask(unsigned char kind, unsigned mask)
     return bits;
 }
 
+// The tuple before `at` that writes sym: the block's label when there is none, 0 when an operand reads sym first.
+// The caller tests the result once more, as the original does after a hit, so the search has to be a helper.
+static __forceinline Tuple *findDef(Tuple *at, tagSYM *sym)
+{
+    for (at = at->prev; at && at->kind != KIND_LABEL; at = at->prev) {
+        if (!(at->flags & TUPLE_IS_INSTR))
+            continue;
+        Tuple *dst = at->dst;
+        while (dst && (!kindMask(dst, 0x1e) || dst->sym != sym))
+            dst = dst->next;
+        if (dst)
+            return at;
+        for (Tuple *src = at->src; src; src = src->next)
+            if (src->kind == 3 && src->sym == sym)
+                return 0;
+    }
+    return at;
+}
+
+// @ 0x101029b0 forced 0,1,5,6,7,8,9,10,11,12,23,24,25,32,33,26,27,19,28,29,30,31,36,34,20,21,22,14,15,16,37,17,18,3,2,4,13,35~; counts entry=1000 v@1=1:100 bi@1.0=0:0:0 fill; speed off; headmerge L8#1 off; reg _src$1 ecx; order 11 2 < 1
 int WrnKnowableValueAnalysis(Tuple *value, Tuple *at, __int64 &result, unsigned depth)
 {
     do {
@@ -40,20 +59,10 @@ int WrnKnowableValueAnalysis(Tuple *value, Tuple *at, __int64 &result, unsigned 
             if (!kindMask(value, 0x1e))
                 return 0;
             tagSYM *sym = value->sym;
-            for (at = at->prev; at && at->kind != KIND_LABEL; at = at->prev) {
-                if (!(at->flags & TUPLE_IS_INSTR))
-                    continue;
-                Tuple *dst = at->dst;
-                while (dst && (!kindMask(dst, 0x1e) || dst->sym != sym))
-                    dst = dst->next;
-                if (dst)
-                    break;
-                for (Tuple *src = at->src; src; src = src->next)
-                    if (src->kind == 3 && src->sym == sym)
-                        return 0;
-            }
-            if (!at || at->kind == KIND_LABEL)
+            Tuple *def = findDef(at, sym);
+            if (!def || def->kind == KIND_LABEL)
                 return 0;
+            at = def;
         }
         if (!at || !(at->flags & TUPLE_IS_INSTR))
             return 0;

@@ -353,10 +353,3 @@ void __fastcall PogoInsertValueCheck(tagFUNC *func, Tuple *t, tagPROBEINFO *info
     Tuple::MakeBranch(0x547, 0, end, 0, 0, Tuple::InsertBefore, other);
     PogoWriteLog(g_1003d0a0, Block()->fileLine, second, value, count, total);
 }
-
-// @ 0x1021cde0 open other: the original builds a case tree from a templated profile with a 1796-byte body
-casenode_st *__fastcall PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *t)
-{
-    (void)probe; (void)t;
-    return 0;
-}
