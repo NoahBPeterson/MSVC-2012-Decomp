@@ -110,7 +110,7 @@ tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 tagSYM *SymFindEquiv(tagSYM *, TupleType, unsigned long, long, tagSYM **);
 extern "C" {
 DPCState *sub_102342d0();
-unsigned sub_10234380(Tuple *instr, Tuple *src, Tuple **def);           // the constant an operand holds
+__declspec(noalias) unsigned sub_10234380(Tuple *instr, Tuple *src, Tuple **def);           // the constant an operand holds; noalias as for FindDefSym
 int sub_10234870(unsigned short intrinsic);
 int sub_102348c0(unsigned short intrinsic);
 int sub_102348f0(unsigned short intrinsic);
@@ -162,6 +162,8 @@ private:
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
+extern "C" void _ReadBarrier();
+#pragma intrinsic(_ReadBarrier)
 CHECKED_READ(line)
 CHECKED_READ(sym)
 CHECKED_READ(lineBase)
@@ -551,7 +553,7 @@ static __forceinline unsigned short CountOf(Tuple *t)
 }
 
 // Writes a memset or memcpy intrinsic of a known size as single stores.
-// @ 0x102368b0 open 90%
+// @ 0x102368b0 forced 0,1,2,3,4,7,9,10,11,12,13,14,15,16,17,18,19,20,22,23,24,25,26,27,21,6,28,29,30,31,33,35,36,37,38,39,40,41,34,32,8,5; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _def$1 edx; reg _def$3 edx
 void PointsToAnalysis::ReplaceMemsetMemcpy(Tuple *t)
 {
     unsigned short op = t->intrinNum;
@@ -632,12 +634,15 @@ static __forceinline Tuple *MakeIndirect(Tuple *leaf, Tuple *t)
     Tuple *address = Tuple::MakeTmpUnary(0x510, g_103fa5a0, Tuple::MakeDataAddr(0x4fc, leaf->sym),
                                          Tuple::InsertBefore, t);
     Tuple *tmp = address->dst;
-    // Both ways to set the definition read the symbol again.
-    tagSYM *volatile &sym = tmp->sym;
-    if (!tmp->sym->base->equiv)
-        sym->def = address;
-    else
-        SymSetSyDef(sym, address);
+    // Both ways to set the definition read the symbol again. Not with volatile: c2 takes every local whose address was
+    // passed on to be in use at a volatile read, and Preprocess's iterators would keep their stack slots to themselves.
+    if (!tmp->sym->base->equiv) {
+        _ReadBarrier();
+        tmp->sym->def = address;
+    } else {
+        _ReadBarrier();
+        SymSetSyDef(tmp->sym, address);
+    }
     return Tuple::MakeIndir(0x4fe, leaf->type, 0, 0, address->dst, 0, 1, 0xff);
 }
 
@@ -649,7 +654,7 @@ static __forceinline bool More(TagInfoMap::iterator &it, TagInfoMap *tags)
     return false;
 }
 
-// @ 0x102356d0 open 96%
+// @ 0x102356d0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv @sub_10235210@20 dead=0; conv @sub_102352a0@16 dead=0,2; reg _chunk$1 ecx; reg k0 edx; reg _nextLeaf$1 ecx; reg _nextDst$1 ecx
 void PointsToAnalysis::Preprocess()
 {
     nextTag = firstTag;
@@ -669,11 +674,10 @@ void PointsToAnalysis::Preprocess()
             break;
         tagSYM *sym = it->second.sym;
         unsigned tag = it->first;
-        tagSYM *base = sym->base;
-        if (sym != base) {
+        if (sym != sym->base) {
             sym->flags &= ~2;
             sym->tag = 0;
-            sym = base;
+            sym = sym->base;
             it->second.sym = sym;
         }
         sym->flags |= 2;

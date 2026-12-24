@@ -1,65 +1,68 @@
-// build: ltcg /GS
-// PtInlUpdateEntryParamList: rebuild the entry block's parameter list of a
-// partially inlined function (drop, replace and add formals) and return the
-// selector tuple for the parameter switch.
+// build: /GS
+// PtInlUpdateEntryParamList rebuilds the parameter list of a function that will be inlined in part: it drops the
+// parameters no region reads, passes others by address, and adds the variables the inlined part leaves behind.
+#include <malloc.h>
 
-struct tagSYM;
-struct tagSSR;
-struct tagBV;
-struct SBVITER { unsigned key; char words[8]; };
-class Tuple;
-class TupleType { public: unsigned bits; };
+class TupleType {
+public:
+    unsigned bits;                  // bits 0..11: the size in bytes
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned short Size() const { return bits & 0xfff; }
+};
 
-struct tagSSR {
+enum tagMEMPOOL { PoolZero };
+
+struct tagSYMBOL {
     char field_0[0x20];
     unsigned flags;                 // 0x20
     char field_24[4];
-    unsigned key;                   // 0x28
+    unsigned order;                 // 0x28
     char field_2c[0x13];
-    unsigned char field_3f;         // 0x3f
+    unsigned char field_3f_0 : 1;   // 0x3f
+    unsigned char field_3f_1 : 1;
+    unsigned char storage : 2;
+    unsigned char field_3f_4 : 4;
 };
 
 struct tagSYM {
-    char field_0[4];
-    tagSSR *ssr;                    // 0x04
+    TupleType type;                 // 0x00
+    tagSYMBOL *symbol;              // 0x04
     unsigned char kind;             // 0x08
     char field_9[3];
     tagSYM *base;                   // 0x0c
-    tagSYM *equivNext;              // 0x10
-    unsigned typeBits;              // 0x14
-    int size;                       // 0x18
-    char field_1c[4];
-    unsigned key;                   // 0x20
-    char field_24[4];
-    int offset;                     // 0x28
-    unsigned field_2c;              // 0x2c
-    unsigned char alignCode;        // 0x30
-    char field_31[3];
-    tagSYM *field_34;               // 0x34
-    char field_38[7];
-    unsigned char field_3f;         // 0x3f
+    tagSYM *nextEquiv;              // 0x10
+    char field_14[0xc];
+    unsigned long key;              // 0x20
+    long size;                      // 0x24
+    long offset;                    // 0x28
+    char field_2c[8];
+    tagSYM *link;                   // 0x34: the replacement, or the next one in the sorted list
+};
+
+// The variables that leave the frame between a push and its pop.
+struct tagSYMBOLLIST {
+    tagSYMBOLLIST *next;
+    tagSYMBOL *symbol;
 };
 
 class Tuple {
 public:
     void *vtable;                   // 0x00
     Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
+    unsigned long opcode;           // 0x08
     unsigned char kind;             // 0x0c
-    unsigned char field_d[3];
-    unsigned typeBits;              // 0x10
-    unsigned field_14;              // 0x14
-    Tuple *prev;                    // 0x18
-    unsigned field_1c;              // 0x1c
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    union { unsigned field_24; tagSYM *sym; };  // 0x24
-    int size;                   // 0x28
-    unsigned field_2c;              // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    unsigned field_38;              // 0x38
-    unsigned field_3c;              // 0x3c
+    char field_d[0xf];
+    unsigned flags;                 // 0x1c
+    char field_20[4];
+    tagSYM *sym;                    // 0x24
+    tagSYMBOLLIST *symbols;         // 0x28
+    Tuple *params;                  // 0x2c
+
+    static Tuple *FindNext(Tuple *t, unsigned char kind);
+    static Tuple *FindPrev(Tuple *t, unsigned char kind);
+    static void Free(Tuple *t);
+    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
+    static Tuple *MakeUserVar(tagSYMBOL *symbol);
 };
 
 struct tagBLOCK {
@@ -67,7 +70,7 @@ struct tagBLOCK {
     tagBLOCK *prev;                 // 0x04
     char field_8[0x14];
     Tuple *first;                   // 0x1c
-    Tuple *end;                     // 0x20
+    Tuple *last;                    // 0x20
 };
 
 struct tagFLOWGRAPH {
@@ -77,192 +80,230 @@ struct tagFLOWGRAPH {
 
 struct tagFUNC {
     char field_0[4];
-    void *retSym;                   // 0x04
+    tagSYMBOL *result;              // 0x04
     tagFLOWGRAPH *graph;            // 0x08
 };
 
 struct tagBV;
-extern int SymExtractOpcode[];
+struct tagSBVNEXTPOS { void *node; unsigned field_4, field_8; };
+
+extern const unsigned long SymExtractOpcode[];
 extern TupleType g_103ea4a0;
 
-tagSYM *__fastcall SSGetBESym(void *retSym);
-int __fastcall SbvTestAndClrBit(unsigned bit, tagBV *bv);
-int __fastcall SbvTestBit(tagBV *bv, unsigned bit);
-int __fastcall SbvNextEx(tagBV *bv, void *it);
-tagSYM *__fastcall SymKeyToSym(unsigned key);
-Tuple *__fastcall FindNext(Tuple *t, unsigned char kind);
-Tuple *__fastcall FindPrev(Tuple *t, unsigned char kind);
-tagSYM *__fastcall newname(unsigned short type, int a, int b, int c, int d);
-tagSYM *__fastcall SymMakeUserVar(tagSYM *sym);
-tagSYM *__fastcall MakeUserVar(int type, int size, unsigned align);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, unsigned type, int size, int offset);
-Tuple *__fastcall MakeSym(unsigned long op, unsigned type, tagSYM *sym);
-void __fastcall SbvSetBit(unsigned bit, tagBV *bv);
-void __fastcall Free(Tuple *t);
-char *__fastcall getmem(unsigned pool, unsigned size);
-unsigned __fastcall iltype(unsigned type);
-extern "C" void *__cdecl _alloca(unsigned size);
+// The compiler's thread-local state, from offset 8 on.
+struct ThreadState {
+    char field_0[0xdc98];
+    TupleType pointerType;          // 0xdc98
+};
+extern __declspec(thread) char tls_8[];
 
-// @ 0x1017ec90 open 80% regalloc: the frame is 0x28 against 0x30 and the spill/register choices of the formals and sorted-symbol loops differ; the profile block order differs too
-Tuple *__fastcall PtInlUpdateEntryParamList(tagFUNC *f, Tuple *entryT, tagBV *a,
-                                            tagBV *b, tagBV *c, unsigned long mask)
+tagSYM *SSGetBESym(tagSYMBOL *symbol);
+unsigned char SbvTestAndClrBit(tagBV *bv, unsigned long bit);
+unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
+void SbvSetBit(tagBV *bv, unsigned long bit);
+unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
+tagSYM *SymKeyToSym(unsigned long key);
+tagSYMBOL *newname(unsigned type, long size, unsigned short storage, tagMEMPOOL pool, int kind, unsigned long flags);
+tagSYM *SymMakeUserVar(tagSYMBOL *symbol);
+tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
+int iltype(TupleType type);
+char *getmem(unsigned pool, unsigned size);
+
+static __forceinline void SetStorage(tagSYMBOL *symbol, unsigned char storage)
 {
-    Tuple *fm, *prev, *next, *sel, *begin, *endMark;
-    unsigned n = 0, i, k;
-    tagSSR **saved;
-    tagSYM *sortedHead, *s;
-
-    if (f->retSym != 0) {
-        tagSYM *rs = SSGetBESym(f->retSym);
-        if (SbvTestAndClrBit(rs->key, a) == 0) {
-            // the return slot becomes an auto
-            tagSYM *m = rs->base;
-            while (m != 0) {
-                m->kind = 4;
-                m = m->equivNext;
-            }
-            rs->ssr->field_3f = (rs->ssr->field_3f & 0xf3) | 2;
-            f->retSym = 0;
-        }
-    }
-
-    for (fm = (Tuple *)entryT->field_2c; fm != 0; fm = fm->next)
-        n++;
-    saved = (tagSSR **)_alloca((n + 1) * sizeof(tagSSR *));
-    for (i = 0, fm = (Tuple *)entryT->field_2c; fm != 0; fm = fm->next)
-        saved[i++] = fm->sym->base->ssr;
-
-    prev = 0;
-    for (begin = f->graph->first->first->next; begin != 0; begin = begin->next)
-        if (begin->kind == 0x16 && begin->opcode == 0x598)
-            break;
-    endMark = 0;
-    if (begin != 0) {
-        for (endMark = f->graph->last->end->prev; endMark != 0; endMark = endMark->prev)
-            if (endMark->kind == 0x16 && endMark->opcode == 0x599)
-                break;
-    }
-    for (fm = (Tuple *)entryT->field_2c; fm != 0; fm = next) {
-        tagSYM *sym = fm->sym;
-        next = fm->next;
-        if (SbvTestAndClrBit(sym->key, a) == 0) {
-            tagSSR *ssr = sym->base->ssr;
-            tagSYM *m = sym->base;
-            while (m != 0) {
-                m->kind = 4;
-                m = m->equivNext;
-            }
-            ssr->field_3f = (ssr->field_3f & 0xf3) | 2;
-            if (prev == 0)
-                entryT->field_2c = (unsigned)next;
-            else
-                prev->next = next;
-            Free(fm);
-            if (begin != 0) {
-                unsigned *nd = (unsigned *)getmem(0, 8);
-                nd[0] = (unsigned)ssr;
-                nd[1] = begin->field_1c;
-                begin->field_1c = (unsigned)nd;
-                endMark->field_1c = (unsigned)nd;
-            }
-        } else if (SbvTestBit(b, sym->key)) {
-            tagSYM *nm = newname((unsigned short)0x1004, 4, 0, 0, 0);
-            nm->field_3f |= 1;
-            tagSYM *rs = SymMakeUserVar(nm);
-            fm->size = 0;
-            Free(fm);
-            Tuple *nl = MakeSym(SymExtractOpcode[rs->kind], rs->typeBits, rs);
-            if (prev == 0)
-                entryT->field_2c = (unsigned)nl;
-            else
-                prev->next = nl;
-            nl->field_d[0] |= 0x10;
-            nl->next = next;
-            prev = nl;
-        } else {
-            prev = fm;
-        }
-    }
-
-    sel = 0;
-    if (mask >= 2) {
-        tagSYM *ss = MakeUserVar(iltype(g_103ea4a0.bits), 4, newname((unsigned short)iltype(g_103ea4a0.bits), 4, 0, 0, 0)->alignCode);
-        sel = MakeSym(SymExtractOpcode[ss->kind], ss->typeBits, ss);
-        sel->field_d[0] |= 0x10;
-        if (prev == 0)
-            entryT->field_2c = (unsigned)sel;
-        else
-            prev->next = sel;
-        prev = sel;
-    }
-
-    sortedHead = 0;
-    void *it = 0;
-    for (k = SbvNextEx(a, &it); k != (unsigned)-1; k = SbvNextEx(a, &it)) {
-        s = SymKeyToSym(k);
-        for (tagSYM *m = s->base; m != 0; m = m->equivNext)
-            m->kind = 5;
-        s->base->ssr->field_3f = (s->base->ssr->field_3f & 0xf7) | 6;
-        s->base->ssr->flags &= 0xfffff7ff;
-
-        tagSYM *pp = 0;
-        tagSYM *p;
-        for (p = sortedHead; p != 0; pp = p, p = p->field_34) {
-            if (s->base->ssr->key < p->base->ssr->key ||
-                (s->base == p->base &&
-                 s->offset - s->base->offset < p->offset - p->base->offset))
-                break;
-        }
-        s->field_34 = p;
-        if (pp == 0)
-            sortedHead = s;
-        else
-            pp->field_34 = s;
-    }
-
-    for (s = sortedHead; s != 0; ) {
-        tagSYM *nextS = s->field_34;
-        tagSYM *rs;
-        if (s == s->base) {
-            if (SbvTestBit(b, s->key))
-                rs = SymMakeUserVar(newname((unsigned short)0x1004, 4, 0, 0, 0)), s->field_34 = rs;
-            else
-                rs = s;
-        } else {
-            rs = MakeUserVar(iltype(s->typeBits), s->size, 0);
-            for (tagSYM *m = s->base; m != 0; m = m->equivNext) {
-                if (s->offset <= m->offset && m->offset + m->size <= s->offset + s->size) {
-                    SbvSetBit(m->key, c);
-                    m->field_34 = SymMakeEquiv(rs, m->typeBits, m->size, m->offset - s->offset);
-                }
-            }
-        }
-        Tuple *nl = MakeSym(SymExtractOpcode[rs->kind], rs->typeBits, rs);
-        nl->field_d[0] |= 0x10;
-        if (prev == 0)
-            entryT->field_2c = (unsigned)nl;
-        else
-            prev->next = nl;
-        prev = nl;
-        s = nextS;
-    }
-
-    for (i = 0; i < n; i++) {
-        for (fm = (Tuple *)entryT->field_2c; fm != 0; fm = fm->next)
-            if (saved[i] == fm->sym->base->ssr)
-                break;
-        if (fm == 0)
-            saved[i]->field_3f = (saved[i]->field_3f & 0x3f) | 0x40;
-    }
-    return sel;
+    symbol->field_3f_1 = 1;
+    symbol->storage = storage;
 }
 
+// Makes a parameter an automatic variable.
+static __forceinline void MakeAutomatic(tagSYM *sym, tagSYMBOL *symbol)
+{
+    SetStorage(symbol, 0);
+    for (tagSYM *part = sym->base; part; part = part->nextEquiv)
+        part->kind = 4;
+}
 
+// A new variable that holds the address of a parameter.
+static __forceinline tagSYM *MakeAddressVar()
+{
+    ThreadState *state = (ThreadState *)tls_8;
+    __assume(state != 0);
+    tagSYMBOL *symbol = newname(3, state->pointerType.Size(), 3, PoolZero, 4, 0);
+    symbol->field_3f_0 = 1;
+    return SymMakeUserVar(symbol);
+}
 
+// Whether "sym", whose symbol has the number "order", stands before "other" in the parameter list.
+static __forceinline bool Precedes(tagSYM *sym, unsigned order, tagSYM *other)
+{
+    if (order < other->base->symbol->order)
+        return true;
+    tagSYM *otherBase = other->base;
+    if (sym->base == otherBase) {
+        long otherOffset = other->offset - otherBase->offset;
+        if (sym->offset - sym->base->offset < otherOffset)
+            return true;
+    }
+    return false;
+}
 
+// Whether the parameter list has a parameter of "symbol".
+static __forceinline bool IsParam(Tuple *entry, tagSYMBOL *symbol)
+{
+    for (Tuple *param = entry->params; param; param = param->next) {
+        if (symbol == param->sym->base->symbol)
+            return true;
+    }
+    return false;
+}
 
+static __forceinline Tuple *MakeParam(tagSYM *sym)
+{
+    return Tuple::MakeSym(SymExtractOpcode[sym->kind], sym->type, sym);
+}
 
+// @ 0x1017ec90 forced 0,6,7,8,9,10,11,12,13,15,16,19,20,17,22,23,32,37,38,39,44,45,81,82,83,86,84,85,87,88,89,14,24,25,26,27,28,30,31,29,18,46,47,48,62,63,64,80,65,66,76,77,79,67,49,50,52,61,78,68,69,70,71,72,73,74,75,21,53/1,2,3,4,5,33,34,35,36,40,42,41,43,51,54,55,56,59,57,58,60; reg s1472 edx; reg t1255 ecx; reg t1261 ecx
+Tuple *PtInlUpdateEntryParamList(tagFUNC *func, Tuple *entry, tagBV *read, tagBV *byAddress, tagBV *replaced,
+                                 unsigned long regions)
+{
+    tagSYMBOL *result = func->result;
+    if (result) {
+        tagSYM *sym = SSGetBESym(result);
+        if (!SbvTestAndClrBit(read, sym->key)) {
+            MakeAutomatic(sym, result);
+            func->result = 0;
+        }
+    }
 
+    unsigned count = 0;
+    for (Tuple *param = entry->params; param; param = param->next)
+        count++;
+    tagSYMBOL **symbols = (tagSYMBOL **)_alloca(count * sizeof(tagSYMBOL *));
+    unsigned index = 0;
+    for (Tuple *param = entry->params; param; param = param->next)
+        symbols[index++] = param->sym->base->symbol;
 
+    Tuple *prev = 0;
+    tagFLOWGRAPH *graph = func->graph;
+    Tuple *push = Tuple::FindNext(graph->first->first, 0x16);
+    while (push && push->opcode != 0x598)
+        push = Tuple::FindNext(push, 0x16);
+    Tuple *pop;
+    if (push) {
+        pop = Tuple::FindPrev(graph->last->last, 0x16);
+        while (pop && pop->opcode != 0x599)
+            pop = Tuple::FindPrev(pop, 0x16);
+    } else {
+        pop = 0;
+    }
 
+    Tuple *next;
+    for (Tuple *param = entry->params; param; param = next) {
+        next = param->next;
+        if (!SbvTestAndClrBit(read, param->sym->key)) {
+            tagSYMBOL *symbol = param->sym->base->symbol;
+            MakeAutomatic(param->sym, symbol);
+            if (prev)
+                prev->next = next;
+            else
+                entry->params = next;
+            Tuple::Free(param);
+            if (push) {
+                tagSYMBOLLIST *entry = (tagSYMBOLLIST *)getmem(0, sizeof(tagSYMBOLLIST));
+                entry->symbol = symbol;
+                entry->next = push->symbols;
+                push->symbols = entry;
+                pop->symbols = entry;
+            }
+        } else {
+            tagSYM *sym = param->sym;
+            if (SbvTestBit(byAddress, sym->key)) {
+                sym->link = MakeAddressVar();
+                Tuple::Free(param);
+                param = Tuple::MakeSym(SymExtractOpcode[sym->link->kind], sym->link->type, sym->link);
+                if (prev)
+                    prev->next = param;
+                else
+                    entry->params = param;
+                param->flags |= 0x40;
+                param->next = next;
+            }
+            prev = param;
+        }
+    }
 
+    Tuple *selector;
+    if (regions > 1) {
+        selector = Tuple::MakeUserVar(newname(iltype(g_103ea4a0), 4, 3, PoolZero, 4, 0));
+        selector->flags |= 0x40;
+        if (prev)
+            prev->next = selector;
+        else
+            entry->params = selector;
+        prev = selector;
+    } else {
+        selector = 0;
+    }
+
+    // What is left in the set becomes a parameter, in the order of the symbols and then of the offsets.
+    tagSYM *sorted = 0;
+    tagSBVNEXTPOS pos;
+    for (unsigned long key = SbvNextEx(read, &pos); key != -1; key = SbvNextEx(0, &pos)) {
+        tagSYM *added = SymKeyToSym(key);
+        tagSYM *base = added->base;
+        for (tagSYM *part = base; part; part = part->nextEquiv)
+            part->kind = 5;
+        SetStorage(base->symbol, 1);
+        base->symbol->flags &= ~0x800;
+        unsigned order = base->symbol->order;
+        if (!sorted || Precedes(added, order, sorted)) {
+            added->link = sorted;
+            sorted = added;
+        } else {
+            tagSYM *after = sorted;
+            for (tagSYM **where = &after->link; *where; where = &after->link) {
+                if (Precedes(added, order, *where))
+                    break;
+                after = *where;
+            }
+            added->link = after->link;
+            after->link = added;
+        }
+    }
+
+    while (sorted) {
+        tagSYM *incoming = sorted;
+        sorted = incoming->link;
+        if (incoming == incoming->base) {
+            if (SbvTestBit(byAddress, incoming->key)) {
+                incoming->link = MakeAddressVar();
+                incoming = incoming->link;
+            }
+        } else {
+            tagSYM *whole = SymMakeUserVar(newname(iltype(incoming->type), incoming->size, 3, PoolZero, 4, 0));
+            for (tagSYM *part = incoming->base; part; part = part->nextEquiv) {
+                if (incoming->offset <= part->offset && incoming->size + incoming->offset >= part->size + part->offset) {
+                    SbvSetBit(replaced, part->key);
+                    part->link = SymMakeEquiv(whole, part->type, part->size,
+                                              incoming->base->offset - part->base->offset - incoming->offset + part->offset);
+                }
+            }
+            incoming = whole;
+        }
+        Tuple *created = MakeParam(incoming);
+        created->flags |= 0x40;
+        if (prev)
+            prev->next = created;
+        else
+            entry->params = created;
+        prev = created;
+    }
+
+    // The old parameters that are none any more.
+    for (unsigned i = 0; i < count; i++) {
+        tagSYMBOL *old = symbols[i];
+        if (!IsParam(entry, old))
+            SetStorage(old, 0);
+    }
+    return selector;
+}

@@ -1,3 +1,4 @@
+// build: ltcg
 // Push a short convert into its user (optimize.obj).
 class TupleType {
 public:
@@ -38,6 +39,8 @@ public:
     };
     Tuple *src;                 // +0x30
     Tuple *dst;                 // +0x34
+
+    static void DetachInstrMemRefRegs(Tuple *t);
 };
 struct tagSYM {
     char field_0[8];
@@ -63,11 +66,26 @@ Tuple *OptConstFold(Tuple *t, Tuple *parent);
 Tuple *OptInsertConvert(Tuple *src, Tuple *parent, TupleType type);
 void OptChangeDstType(Tuple *dst, TupleType type);
 void OptChangeSrcType(Tuple *src, TupleType type);
-void __fastcall DetachInstrMemRefRegs(Tuple *t);
-int __fastcall MdmPutShorteningConverts();
 extern TupleType g_103e81f4, g_103e81f8;
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) int tls_f6ec;
+// The thread's state from offset 0x80 on, where the link of this file puts the variable: one struct, so that its members
+// have the original's offsets.
+struct ThreadState {
+    char field_80[0xdcd8 - 0x80];
+    int field_dcd8;                                 // 0xdcd8
+    char field_dcdc[0xf6ec - 0xdcdc];
+    int changed;                                    // 0xf6ec, set by a pass that changed something
+    char field_f6f0[0x123f4 - 0xf6f0];
+    int field_123f4;                                // 0x123f4
+};
+extern __declspec(thread) ThreadState tls_80;
+
+// Its body tells the compiler that the call leaves edx alone, on which the original relies.
+__declspec(noinline) int __fastcall MdmPutShorteningConverts()
+{
+    if (tls_80.field_123f4)
+        return 1;
+    return tls_80.field_dcd8;
+}
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -93,19 +111,19 @@ static __forceinline unsigned char KindOf(Tuple *t)
 static __forceinline void FinishConvert(Tuple *t)
 {
     if (!((1 << t->kind) & 0xffe)) {
-        DetachInstrMemRefRegs(t);
+        Tuple::DetachInstrMemRefRegs(t);
         t->field_24 = 2;
     }
 }
 
-// @ 0x1004c6a0 open 85% regalloc: the statements are the original's; ours keeps the new size in edi (original edx), the old one in edx (original eax, then its stack slot) and the old base type in ecx (original edi). With t forced to ebx, toBits to edx and the constant 4 to eax, 52 of 374 instructions still differ, 20 of them jumps
+// @ 0x1004c6a0 forced 0,74,1,2,3,4,5,6,7,8,15,16,17,18,22,43,44,51,19,45,46,47,48,49,50,73,59,61,66,67,72,9,10,11,12,13,14,52,54,58,23,25,26,27,28,34,35,36,42,68,69,70,71~/24,29,30,31,32,33,37,38,39,40,41,20,21,53,55,56,57,60,62,63,64,65; ftail L61#1 off; prio _fromBase$1 first; reg _toBits$1 esi; reg _t$1 ebx; recalc s1000 off; reg s1004 eax; reg s1005 eax; prio s1013 last; reg s1012 edi; reg t787 ebx; cjoin $T3029 _toBase$1; cjoin $T3026 _parent$1; corder _t$1 < tv829 < _toBits$1 < _toBase$1
 Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
 {
     TupleType toType = t->type;
     TupleType fromType = t->src->type;
-    unsigned toBits = t->type.Bytes();
+    unsigned toBits = toType.Bytes();
     unsigned short toSize = (unsigned short)toBits;
-    unsigned fromBits = t->src->type.Bytes();
+    unsigned fromBits = fromType.Bytes();
     unsigned short fromSize = (unsigned short)fromBits;
     if (fromSize < toSize)
         return t;
@@ -117,6 +135,7 @@ Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
         return t;
 
     Tuple *next;
+    Tuple *dst;
     Tuple *operand;
     unsigned char kind = t->src->kind;
     switch (kind) {
@@ -126,85 +145,92 @@ Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
     case 4:
         if (MdmPutShorteningConverts() && toSize < fromSize)
             return t;
-        if (tls_123f4 && toSize == fromSize && toType.Size() < 4 && (toBase == 1) != (fromBase == 1))
-            return t;
+        if (tls_80.field_123f4 && toSize == fromSize && toType.Size() < 4 && (toBase == 1) != (fromBase == 1))
+            break;
         if (kind == 1 && t->src->reg && t->src->sym->kind == 3 && t->src->sym->def && t->src->type.Size() > 8)
             return t;
         t = OptLiftSrc(t, parent);
         OptChangeSrcType(t, toType);
-        tls_f6ec = 1;
+        tls_80.changed = 1;
         break;
     case 6:
         if (MdmPutShorteningConverts() && toSize < fromSize)
             return t;
-        if (tls_123f4 && toSize == fromSize && toType.Size() < 4 && (toBase == 1) != (fromBase == 1))
+        if (tls_80.field_123f4 && toSize == fromSize && toType.Size() < 4 && (toBase == 1) != (fromBase == 1))
             return t;
         t = OptLiftSrc(t, parent);
         t->type = toType;
-        tls_f6ec = 1;
+        tls_80.changed = 1;
         break;
     case 7:
     case 8:
-        return OptConstFold(t, parent);
-    case 12:
-        switch (t->src->opcode) {
-        case OPADD:
-        case OPSUB:
-        case OPMUL:
-            if (tls_123f4 && fromSize > toSize)
-                return t;
-            // fall through
-        case OPNOT:
-        case OPNEG:
-        case OPAND:
-        case OPOR:
-        case OPXOR:
-            t = OptLiftSrc(t, parent);
-            t->type = toType;
-            OptChangeDstType(t->dst, toType);
-            for (operand = t->src; operand; operand = next) {
-                next = operand->next;
-                FinishConvert(OptInsertConvert(operand, t, toType));
-            }
-            tls_f6ec = 1;
-            break;
-        case OPSHL:
-            if (tls_123f4 && fromSize > toSize)
-                return t;
-            if (toSize < 4)
-                _ReadWriteBarrier();
-            else if (toSize < 8)
-                return t;
-            if (fromSize == 8)
-                return t;
-            // A 64-bit shift can be done in fewer bits when its count is a constant below their number.
-            if (fromSize > 8 && toSize <= 8) {
-                Tuple *value = t->src->src;
-                if (KindOf(value->next) != 7)
-                    return t;
-                _ReadWriteBarrier();   // the count is read again
-                if (value->next->ival >= toType.Size() * 8)
-                    return t;
-            }
-            t = OptLiftSrc(t, parent);
-            t->type = toType;
-            OptChangeDstType(t->dst, toType);
-            FinishConvert(OptInsertConvert(t->src, t, toType));
-            if (fromSize > 8 && toSize <= 8)
-                FinishConvert(OptInsertConvert(NextOf(t->src), t, toBase == 1 ? g_103e81f4 : g_103e81f8));
-            tls_f6ec = 1;
-            break;
-        default:
-            return t;
-        }
+        t = OptConstFold(t, parent);
         break;
+    case 12: {
+        // Written as tests: a switch ends in a jump of its own to the return, which the original does not have. For the
+        // same reason some of the early exits are `break` and others `return t`.
+        unsigned opcode = t->src->opcode;
+        if (opcode < OPNOT)
+            return t;
+        if (opcode > OPNEG) {
+            if (opcode <= OPADD - 1)
+                return t;
+            if (opcode <= OPMUL) {
+                if (tls_80.field_123f4 && fromSize > toSize)
+                    break;
+            } else if (opcode == OPSHL) {
+                if (tls_80.field_123f4 && fromSize > toSize)
+                    return t;
+                if (toSize >= 4) {
+                    _ReadWriteBarrier();
+                    if (toSize < 8)
+                        return t;
+                }
+                if (fromSize == 8)
+                    return t;
+                // A 64-bit shift can be done in fewer bits when its count is a constant below their number.
+                if (fromSize > 8 && toSize <= 8) {
+                    Tuple *value = t->src->src;
+                    if (KindOf(value->next) != 7)
+                        return t;
+                    _ReadWriteBarrier();   // the count is read again
+                    if (value->next->ival >= toType.Size() * 8)
+                        break;
+                }
+                t = OptLiftSrc(t, parent);
+                dst = t->dst;
+                t->type = toType;
+                OptChangeDstType(dst, toType);
+                FinishConvert(OptInsertConvert(t->src, t, toType));
+                if (fromSize > 8 && toSize <= 8)
+                    FinishConvert(OptInsertConvert(NextOf(t->src), t, toBase == 1 ? g_103e81f4 : g_103e81f8));
+                tls_80.changed = 1;
+                break;
+            } else if (opcode <= OPSHL) {
+                return t;
+            } else if (opcode > OPXOR) {
+                return t;
+            }
+        }
+        t = OptLiftSrc(t, parent);
+        dst = t->dst;
+        t->type = toType;
+        OptChangeDstType(dst, toType);
+        for (operand = t->src; operand; operand = next) {
+            next = operand->next;
+            FinishConvert(OptInsertConvert(operand, t, toType));
+        }
+        tls_80.changed = 1;
+        break;
+    }
     case 16:
         t = OptLiftSrc(t, parent);
+        dst = t->dst;
         t->type = toType;
-        OptChangeDstType(t->dst, toType);
-        FinishConvert(OptInsertConvert(t->src->next, t, toType));
+        OptChangeDstType(dst, toType);
+        FinishConvert(OptInsertConvert(NextOf(t->src), t, toType));
         FinishConvert(OptInsertConvert(NextOf(t->src->next), t, toType));
-        tls_f6ec = 1;
+        tls_80.changed = 1;
         break;
     default:
         return t;

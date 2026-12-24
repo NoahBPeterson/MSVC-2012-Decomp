@@ -1,130 +1,179 @@
+// build: ltcg /Ob1
 // Whether the operand argument of a call is restrict, during bottom-up WPA (wpabu.obj).
-struct tagSSR;
-struct tagBV;
-struct tagFUNC;
-struct tagCALLGRAPHNODE;
-struct tagSYMBOL;
-struct tagSYM;
+#include "tuple.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
-class Tuple {
-public:
-    void *vtable;                 // 0x00
-    Tuple *next;                  // 0x04
-    unsigned opcode;              // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned typeBits;            // 0x10
-    unsigned field_14;
-    Tuple *prev;                  // 0x18
-    unsigned operandFlags;        // 0x1c
-    unsigned short line;          // 0x20
-    unsigned short symbolTag;
-    union { int field_24; tagSYM *sym; };
-    union { int field_28; void *reg; };
-    union { int field_2c; Tuple *parameters; };
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-    static Tuple *FindUseSym(Tuple *, tagSYM *, Tuple **);
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-};
+enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSSR *ssr;                  // 0x0c
-    char field_10[8];
-    Tuple *def;                   // 0x18
+struct tagCALLGRAPHNODE {
+    char field_0[0x3c];
+    tagBV *almostRestrictParams;    // 0x3c
 };
+struct tagFUNC { tagSYMBOL *symbol; };
+struct ThreadState {
+    char field_0[0xdccc];
+    tagFUNC *func;                  // 0xdccc
+};
+__declspec(thread) ThreadState tls_0;
+
+#pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x20];
-    unsigned flags;               // 0x20
+    unsigned flags;                 // 0x20
     char field_24[0x34];
-    tagCALLGRAPHNODE *entry;      // 0x58
+    tagCALLGRAPHNODE *entry;        // 0x58
 };
-struct tagSSR {
-    char field_0[4];
-    tagSSR *field_4;              // 0x04
-    char field_8[4];
-    unsigned key;                 // 0x0c
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0x28];
-    void *constParams;
-    void *constGlobals;
-    void *alignments;
-    void *ranges;
-    void *restrictParams;
-    void *almostRestrictParams;
-    char field_38[4];
-    tagBV *modSet;                // 0x3c
-    tagBV *refSet;                // 0x40
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;            // 0x00
+#pragma pack(pop)
+struct tagSYM {
+    int field_0;
+    tagSYMBOL *symbol;              // 0x04
+    unsigned char kind;             // 0x08
+    char field_9[3];
+    tagSYM *root;                   // 0x0c
+    char field_10[8];
+    Tuple *def;                     // 0x18
+    char field_1c[8];
+    int size;                       // 0x24
+    int offset;                     // 0x28
 };
 
-enum WPA_PHASE { WPA_PHASE_ANY };
+template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
-extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-extern __declspec(thread) tagFUNC *tls_dccc;
+extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
+extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
-int IsEnabled();
-int WpaSymIsGlobal(tagSSR *);
-int WpaSymIsRestrict(tagSSR *, int);
-int WpaSymIsUserRestrict(tagSSR *);
-int SbvTestBit(tagBV *, unsigned);
+namespace InterProceduralRestrictAnalysis {
+class RestrictnessNode {};
+class ParameterPreservesRestrictnessNode : public RestrictnessNode {};
+class GlobalSideEffectNode;
+__declspec(noinline) bool IsEnabled()
+{
+    return Ltcg.value && !Fcvtcil.value && CGnodes.value;
+}
+RestrictnessNode *GetSymbolRestrictnessNode(tagSYMBOL *symbol);
+void AddRestrictToRestrictDependencyEdge(tagCALLGRAPHNODE *node, RestrictnessNode *dependent,
+                                         RestrictnessNode *source);
+void AddPendingGlobalSideEffect(tagCALLGRAPHNODE *node, GlobalSideEffectNode *effect);
+}
+using namespace InterProceduralRestrictAnalysis;
+template<int Pool, class T, class A, class B> T *Allocate(A &&a, B &&b);
+
+int WpaSymIsRestrict(tagSYM *, int user);
+int WpaSymIsUserRestrict(tagSYM *);
+unsigned char SbvTestBit(tagBV *, unsigned long);
 int WpaGetActualParamPos(Tuple *, Tuple *);
 int WpaTupIsNoAliasIntrinsicCall(Tuple *, int);
 int WpaTupIsNoAliasCall(Tuple *);
 int WpaCallIsUnvisited(Tuple *);
-struct tagCALLGRAPHNODE *WpaChkCallCG(Tuple *);
+tagCALLGRAPHNODE *WpaChkCallCG(Tuple *);
 int WpaBUInstrHasNoAlivePtrResults(Tuple *);
-int WpaGlobalPassedAsParameterIsUnaffectedInCallee(Tuple *, tagSSR *);
+int WpaGlobalPassedAsParameterIsUnaffectedInCallee(Tuple *, tagSYM *);
 int WpaSideEffectOfCalleeKnown(Tuple *);
-int WpaCallParamIsAlmostRestrict(Tuple *, int);
-struct RestrictnessNode;
-RestrictnessNode *GetSymbolRestrictnessNode(tagSYMBOL *);
-void AddRestrictToRestrictDependencyEdge(tagCALLGRAPHNODE *, RestrictnessNode *);
-class GlobalSideEffectNode;
-class ParameterPreservesRestrictnessNode;
-void AddPendingGlobalSideEffect(GlobalSideEffectNode *);
-template<int Pool, class T, class A> T *Allocate(A &&);
-template<int Pool, class T, class A, class B> T *Allocate(A &&, B &&);
 
-// @ 0x100cf640 open 45%
-int __fastcall WpaBUOpargIsRestrict(Tuple *call, int pos, WPA_PHASE mode)
+// The callee's body (wpautl): its caller relies on what it leaves alone.
+__declspec(noinline) int WpaSymIsGlobal(tagSYM *sym)
 {
-    tagSSR *callee = call->src->sym->ssr->field_4;
-    Tuple *arg = call->dst;
+    tagSYMBOL *symbol = sym->root->symbol;
+    return symbol && (symbol->flags & 0x20);
+}
 
-    if (((1u << arg->kind) & 6) == 0 || arg->sym->def == 0)
-        return 0;
-    Tuple *use;
-    Tuple *user = Tuple::FindUseSym(call, arg->sym, &use);
-    if (!user)
-        return 0;
-    int p = WpaGetActualParamPos(user, use);
-    if (WpaTupIsNoAliasIntrinsicCall(user, p))
-        return 1;
-    if (user->kind == 0xe) {
-        if (WpaTupIsNoAliasCall(user) && WpaBUInstrHasNoAlivePtrResults(user))
-            return 1;
-        if (mode == 2) {
-            if (IsEnabled() && !WpaSymIsGlobal(callee)) {
-                if (!WpaSymIsRestrict(callee, 0) || WpaSymIsUserRestrict(callee)) {
-                    // the restrict-to-restrict dependency of the callee's parameter and the argument
-                    tagCALLGRAPHNODE *fe = tls_dccc->symbol->entry;
-                    tagSYMBOL *argSym = Tuple::GetCallFeSym(user);
-                    Allocate<45, ParameterPreservesRestrictnessNode>(argSym, p);
-                    AddRestrictToRestrictDependencyEdge(fe, GetSymbolRestrictnessNode(argSym));
+// It stores the leaf and does not keep the address: the caller can use the variable's stack slot again.
+__declspec(noinline) Tuple *Tuple::FindUseSym(Tuple *t, tagSYM *sym, Tuple **out)
+{
+    for (t = t->next; t; t = t->next) {
+        if (t->flags & TUPLE_IS_INSTR) {
+            for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
+                if (!((1 << leaf->kind) & 6))
+                    continue;
+                tagSYM *s = leaf->sym;
+                if (s == sym || (s->root == sym->root && s->offset < sym->size + sym->offset &&
+                                 sym->offset < s->size + s->offset)) {
+                    if (out)
+                        *out = leaf;
+                    return t;
                 }
             }
-        } else if (WpaCallIsUnvisited(user)) {
-            if (WpaChkCallCG(user) == 0)
-                return 0;
         }
     }
     return 0;
+}
+
+static __forceinline int IsRegOrSym(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// `at` by value: its copy is stored where the original stores it.
+static __forceinline RestrictnessNode *NewParameterNode(tagSYMBOL *function, int at)
+{
+    return Allocate<45, ParameterPreservesRestrictnessNode>(function, at);
+}
+
+// Whether the callee leaves the global alone whose address it gets; when that is only known if a restrict global
+// stays restrict, the function being compiled notes that it depends on it.
+static __forceinline int GlobalIsUnaffected(Tuple *call, tagSYM *sym)
+{
+    if (!WpaGlobalPassedAsParameterIsUnaffectedInCallee(call, sym))
+        return 0;
+    if (!WpaSideEffectOfCalleeKnown(call) && WpaSymIsRestrict(sym, 1)) {
+        tagCALLGRAPHNODE *node = tls_0.func->symbol->entry;
+        tagSYMBOL *global = sym->symbol;
+        tagSYMBOL *function = Tuple::GetCallFeSym(call);
+        AddPendingGlobalSideEffect(node, Allocate<45, GlobalSideEffectNode>(function, global));
+    }
+    return 1;
+}
+
+// @ 0x100cf640 forced 0,1,2,3,5,6,8,9,19,20,21,30,31,22,23,4,10,11,16,17,18,7,24,25,26,27,28,29,12/13,14,15; frame align on
+int WpaBUOpargIsRestrict(Tuple *t, int, WPA_PHASE phase)
+{
+    tagSYM *sym = t->src->sym;
+    Tuple *dst = t->dst;
+    tagBV *params = 0;
+    tagSYMBOL *symbol = sym->root->symbol;
+
+    if (!IsRegOrSym(dst) || !dst->sym->def)
+        return 0;
+    _ReadWriteBarrier();                            // the original reads dst->sym again
+    Tuple *operand;
+    Tuple *call = Tuple::FindUseSym(t, dst->sym, &operand);
+    if (!call)
+        return 0;
+    int at = WpaGetActualParamPos(call, operand);
+    if (WpaTupIsNoAliasIntrinsicCall(call, at))
+        return 1;
+    if (call->kind != 0xe)
+        return 0;
+    if (WpaTupIsNoAliasCall(call) && WpaBUInstrHasNoAlivePtrResults(call))
+        return 1;
+    if (phase != WPAP_BOTTOMUP && WpaCallIsUnvisited(call) && IsEnabled()) {
+        if (WpaSymIsGlobal(sym)) {
+            if (!GlobalIsUnaffected(call, sym))
+                return 0;
+            return 1;
+        }
+        if (!WpaSymIsRestrict(sym, 0))
+            return 0;
+        if (!WpaSymIsUserRestrict(sym)) {
+            tagCALLGRAPHNODE *node = tls_0.func->symbol->entry;
+            AddRestrictToRestrictDependencyEdge(node, GetSymbolRestrictnessNode(symbol),
+                                                NewParameterNode(Tuple::GetCallFeSym(call), at));
+        }
+        return 1;
+    }
+    tagCALLGRAPHNODE *callee = WpaChkCallCG(call);
+    params = callee ? callee->almostRestrictParams : 0;
+    if (!params || !SbvTestBit(params, at))
+        return 0;
+    if (WpaSymIsGlobal(sym)) {
+        if (phase == WPAP_BOTTOMUP)
+            return 1;
+        if (!GlobalIsUnaffected(call, sym))
+            return 0;
+    }
+    return 1;
 }

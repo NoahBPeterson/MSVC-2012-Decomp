@@ -82,7 +82,7 @@ __declspec(noinline) void PtInlCodeMotion(tagFUNC *f, tagBLOCKLIST **entries, un
 // Reads a variable from its stack slot, where the original does so.
 template <class T> static __forceinline T *Reload(T *const &variable) { return *(T *const volatile *)&variable; }
 
-// @ 0x1017e630 open 93% regalloc: with registers forced, left are the first loop (the original keeps its list head in ecx and copies it to ebx inside the loop), a few temporaries around it, and the slot of `entries`, which `defined` shares there
+// @ 0x1017e630 open 93% regalloc: nearest with reg t759 eax, t755 and _label$1 edx, _first$1 and _dropped$1 esi, _taken$2 edi, _f$1 ebx, t756 ecx; left are the first loop (the original has its list head in ecx and copies it to ebx), `held`, which is in edi there while `entry` waits in memory, and a frame of 0x28, ours 0x38; the loop as an inline function, as a plain for, and pending read at the top of the second loop did not help
 void PtInlFinishRemainder(tagFUNC *f, tagBLOCKLIST *list, unsigned long count)
 {
     Tuple *start;

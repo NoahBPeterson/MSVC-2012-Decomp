@@ -1,117 +1,265 @@
-// @ 0x101b3c50 open 18% other: only the hot path (field_48 0xd7/0xd9 dispatch, GetRegion kind 4/6 arm, MakeSym/MakeUnary/set_region/SymSetSyDef) is present; 734 of 926 bytes are cold and the region-kind arms were not reconstructed.
-// RgnMdGenSehIntrin: builds the machine-description tuples for an SEH
-// intrinsic, per the region kind the instruction sits in.
+// build: ltcg
+// RgnMdGenSehIntrin: the machine code of the SEH intrinsics that the front end leaves in the instruction stream.
+class Tuple;
+struct tagSYMBOL;
+struct tagSYM;
+enum REGIONKIND { REGION_2 = 2, REGION_EXCEPT = 3, REGION_FILTER = 4, REGION_FUNCTION = 5, REGION_6 = 6, REGION_7 = 7 };
+enum tagMEMPOOL { functionPool = 0 };
+enum { TUPLE_IS_INSTR = 1, KIND_BLOCK = 0x19 };
 
-struct Tuple;
-struct tagREGION;
-struct tagSYM { char field_0[0x18]; Tuple *field_18; };
-struct TupleType {
-    unsigned bits;
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
-class Tuple {
+class TupleType {
 public:
-    void *vtable;               // 0x00
-    Tuple *next;                // 0x04
-    unsigned long opcode;       // 0x08
-    unsigned char kind;         // 0x0c
-    unsigned char flags;        // 0x0d
-    unsigned char field_e;      // 0x0e
-    unsigned char condition;    // 0x0f
-    TupleType type;             // 0x10
-    int field_14;               // 0x14
-    Tuple *prev;                // 0x18
-    unsigned operandFlags;      // 0x1c
-    unsigned short line;        // 0x20
-    unsigned short field_22;    // 0x22
-    union { int field_24; tagSYM *sym; };   // 0x24
-    int field_28;               // 0x28
-    int field_2c;               // 0x2c
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
-    int field_38;               // 0x38
-    Tuple *field_3c;            // 0x3c
-    Tuple *field_40;            // 0x40
-    unsigned short field_44;    // 0x44
-    unsigned short field_46;    // 0x46
-    unsigned short field_48;    // 0x48
-    unsigned IsLeaf() const { return (1u << kind) & 0xffe; }
-    void set_region(tagREGION *r);
+    union {
+        unsigned bits;
+        struct { unsigned short size : 12; unsigned short rest : 4; };
+    };
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 struct tagREGION {
     int field_0;
-    int kind;                   // +4
-    int field_8;
-    int field_c;
-    int field_10;
-    void *field_14;
-    Tuple *field_24;
-    Tuple *field_2c;
-    Tuple *field_34;
+    int kind;                           // 0x4
+    char field_8[8];
+    tagREGION *parent;                  // 0x10
+    char field_14[0x10];
+    union {
+        tagSYMBOL *funcletFrame;        // 0x24: the frame pointer kept for a funclet
+        tagREGION *guarded;             // 0x24: of a __finally: the region it belongs to
+    };
+    char field_28[4];
+    tagSYMBOL *functionFrame;           // 0x2c: the same for the function
+    tagSYM *handlerInput;               // 0x30: what the handler is given
+    tagSYM *exceptionCode;              // 0x34
+};
+#pragma pack(push, 1)
+struct tagSYMBOL {
+    char field_0[0x10];
+    int field_10;                       // 0x10
+    char field_14[0x23];
+    Tuple *label;                       // 0x37
+    char field_3b[0xc];
+    unsigned short labelFlags;          // 0x47
+};
+#pragma pack(pop)
+struct tagSYM {
+    char field_0[0xa];
+    unsigned char flags;                // 0xa
+    unsigned char field_b;
+    tagSYMBOL *symbol;                  // 0xc
+    char field_10[8];
+    Tuple *def;                         // 0x18
 };
 
-extern TupleType g_103fa848, g_103fa840, g_103fa850;
-extern char g_100193d8[];
-extern __declspec(thread) char *tls_113f4;
-extern __declspec(thread) int tls_dccc;
-extern __declspec(thread) int tls_1073c;
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;                        // 0x04
+    unsigned long opcode;               // 0x08
+    unsigned char kind;                 // 0x0c
+    unsigned char flags;                // 0x0d
+    unsigned char field_e, field_f;
+    TupleType type;                     // 0x10
+    int field_14;
+    Tuple *prev;                        // 0x18
+    tagREGION *region;                  // 0x1c
+    int field_20;
+    union { tagSYM *sym; tagSYMBOL *symbol; };  // 0x24
+    int field_28, field_2c;
+    Tuple *src;                         // 0x30
+    Tuple *dst;                         // 0x34
+    int field_38[4];
+    unsigned short intrinNum;           // 0x48
 
-tagREGION *GetRegion(Tuple *t);
-int RgnFindParentKind(tagREGION *r);
-int RgnFindContainingKind(tagREGION *r, int kind);
-void SymSetSyDef(tagSYM *s, Tuple *d);
-tagSYM *SymMakeTmpVar(TupleType);
-tagSYM *SymMakeEquiv(tagSYM *, TupleType, int, int);
-Tuple *SymMakeUserVar(tagSYM *);
-Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-Tuple *MakeUnary(unsigned long, TupleType, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-Tuple *MakeReg(unsigned long, TupleType, tagSYM *);
-Tuple *MakeUserVar(tagSYM *);
-Tuple *MakeCodeAddr(unsigned long, TupleType, tagSYM *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-Tuple *LoMakeCall(TupleType, Tuple *, int, Tuple *);
-Tuple *FindNextInstr(Tuple *t);
-Tuple *FindNextInstrBB(Tuple *t);
-Tuple *AppendSrc(Tuple *t, Tuple *a);
-unsigned long MapOpcode(unsigned long);
-void ItfAddPasForTmpVar(tagSYM *);
-tagSYM *newname(int, int, int, int, int, int);
-void *libentry(char *name, int, void *);
-void InsertBefore(Tuple *, Tuple *);
+    static tagREGION *GetRegion(Tuple *);
+    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
+    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src,
+                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *MakeTmpUnary(unsigned long op, TupleType type, Tuple *src,
+                               void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *MakeReg(unsigned long op, TupleType type, tagSYM *sym, tagSYM *reg);
+    static Tuple *MakeCodeAddr(unsigned long op, tagSYMBOL *symbol);
+    static Tuple *MakeUserVar(tagSYMBOL *symbol);
+    static Tuple *FindNextInstr(Tuple *);
+    static Tuple *FindNextInstrBB(Tuple *);
+    static Tuple *AppendSrc(Tuple *, Tuple *);
+    static void InsertBefore(Tuple *, Tuple *);
+    void set_region(tagREGION *region);
+    static Tuple *MakeCall(unsigned long op, TupleType type, Tuple *dst, Tuple *address, unsigned char,
+                           void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
+};
+struct tagFUNC {
+    char field_0[0x2c];
+    tagREGION *region;                  // 0x2c
+    char field_30[0x74];
+    int outArgBytes;                    // 0xa4: the stack kept for arguments
+};
+struct ThreadState {
+    char field_0[0x1073c - 0];
+    int field_1073c;                    // 0x1073c
+    char field_10740[0x113f4 - 0x10740];
+    char *registers;                    // 0x113f4: the symbols of the registers, 0x64 bytes each
+    char field_113f8[0x123f4 - 0x113f8];
+    int noRegions;                      // 0x123f4
+};
+struct ThreadBlock {
+    union {
+        ThreadState state;
+        struct { char field_0[0xdccc]; tagFUNC *func; };    // 0xdccc
+    };
+};
+__declspec(thread) ThreadBlock tls_0;
 
-Tuple *__fastcall RgnMdGenSehIntrin(Tuple *t, Tuple **pp)
+extern TupleType g_103fa848;            // a pointer
+extern TupleType g_103fa840;            // no value
+extern TupleType g_103fa850;            // the 8-bit type of a sub-register
+
+tagREGION *RgnFindContainingKind(tagREGION *region, REGIONKIND kind);
+void SymSetSyDef(tagSYM *sym, Tuple *def);
+tagSYM *SymMakeTmpVar(TupleType type);
+tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
+tagSYM *SymMakeUserVar(tagSYMBOL *symbol);
+void ItfAddPasForTmpVar(tagSYM *sym);
+tagSYMBOL *newname(unsigned kind, long storage, unsigned short, tagMEMPOOL pool, int size, unsigned long);
+tagSYMBOL *libentry(const char *name, int, unsigned long);
+unsigned long MapOpcode(unsigned long opcode);
+
+// These stand here because the original's callers know which registers they leave alone and what they do not read.
+__declspec(noinline) void Tuple::set_region(tagREGION *newRegion)
+{
+    region = tls_0.state.noRegions ? 0 : newRegion;
+}
+__declspec(noinline) Tuple *Tuple::FindNextInstrBB(Tuple *t)
+{
+    for (t = t->next; t; t = t->next) {
+        if (t->flags & TUPLE_IS_INSTR)
+            return t;
+        if (t->kind == KIND_BLOCK)
+            break;
+    }
+    return 0;
+}
+__declspec(noinline) tagREGION *RgnFindParentKind(tagREGION *region, REGIONKIND)
+{
+    for (;;) {
+        if (!region)
+            break;
+        if (region->kind == REGION_EXCEPT)
+            break;
+        region = region->parent;
+    }
+    return region;
+}
+Tuple *LoMakeCall(unsigned long, TupleType type, Tuple *dst, Tuple *address, unsigned char,
+                  void (__fastcall *)(Tuple *, Tuple *), Tuple *where);
+
+static __forceinline tagSYM *Sym(Tuple *leaf)
+{
+    __assume(leaf != 0);
+    return leaf->sym;
+}
+static __forceinline int IsTemp(Tuple *leaf)
+{
+    int mask = (1 << leaf->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+// Handlers of these kinds run in the frame of the region around them.
+static __forceinline tagREGION *Outer(tagREGION *region)
+{
+    if (region->kind == REGION_EXCEPT || region->kind == REGION_2 || region->kind == REGION_7)
+        return region->parent;
+    return region->parent->parent;
+}
+// Copies a symbol to t's destination, in front of t.
+static __forceinline Tuple *CopySymbol(Tuple *t, tagSYM *sym)
+{
+    TupleType type = t->dst->type;
+    Tuple *value = Tuple::MakeSym(0x4fc, type, sym);
+    return Tuple::MakeUnary(0x13b, type, t->dst, value, Tuple::InsertBefore, t);
+}
+#define REGISTER(n) ((tagSYM *)(state->registers + (n) * 0x64))
+
+// Turns the intrinsic t into code in front of it and returns the last instruction made. *label is where the unwinding
+// intrinsic goes on.
+// @ 0x101b3c50 forced 0,1,35,38,36,39,34,43,44,45,46,48,49,37,47/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,33,40,41,42; frame align pad; conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; prio _result$2 last; slot _result$2$3271 -8
+Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
 {
     Tuple *result = 0;
-    unsigned op = t->field_48;
-
-    if (op == 0xd9) {
-        tagREGION *region = GetRegion(t);
-        int kind = region->kind;
-        if (kind == 4) {
-            region = GetRegion(t);
-            kind = RgnFindParentKind(region);
-            t->dst = region->field_34;
-            (void)kind;
-            return result;
+    tagSYM *sym;
+    switch (t->intrinNum) {
+    case 0xd7: {
+        // The low part of what the function's region keeps.
+        tagSYM *info = RgnFindContainingKind(Tuple::GetRegion(t), REGION_FUNCTION)->guarded->handlerInput;
+        TupleType type = t->dst->type;
+        if (type.size != 1) {
+            tagSYM *low = SymMakeEquiv(info, g_103fa850, 1, 0);
+            Tuple *widened = Tuple::MakeTmpUnary(0x514, type, Tuple::MakeSym(0x4fc, g_103fa850, low),
+                                                 Tuple::InsertBefore, t);
+            widened->set_region(t->region);
+            result = widened->dst;
         }
-        if (kind == 6) {
-            tagSYM *s = (tagSYM *)region->field_10;
-            Tuple *d = s->field_18;
-            result = MakeSym(0x4fc, t->dst->type, (tagSYM *)d);
-            result = MakeUnary(0x13b, t->dst->type, result, InsertBefore, t);
-            result->set_region((tagREGION *)t->operandFlags);
-            if (result->dst->IsLeaf() && result->dst->sym->field_18) {
-                result->dst->sym->field_18 = result;
-            } else {
-                SymSetSyDef(result->dst->sym, result);
-            }
-            return result;
+        result = Tuple::MakeUnary(0x13b, type, t->dst, result, Tuple::InsertBefore, t);
+        break;
+    }
+    case 0xd9: {
+        tagREGION *region = Tuple::GetRegion(t);
+        while (region->kind != REGION_FILTER && region->kind != REGION_6)
+            region = region->parent;
+        sym = region->parent->handlerInput;
+        result = CopySymbol(t, sym);
+        break;
+    }
+    case 0xda:
+        sym = RgnFindParentKind(Tuple::GetRegion(t), REGION_EXCEPT)->exceptionCode;
+        result = CopySymbol(t, sym);
+        break;
+    default: {
+        ThreadState *state = &tls_0.state;
+        Tuple *target = Tuple::MakeReg(0x4fb, g_103fa848, SymMakeTmpVar(g_103fa848), REGISTER(3));
+        Tuple *move = Tuple::MakeUnary(0x13b, g_103fa848, target, Tuple::MakeCodeAddr(0x505, (*label)->symbol),
+                                       Tuple::InsertBefore, t);
+        move->set_region(t->region);
+        (*label)->symbol->labelFlags |= 8;
+        Tuple *next = Tuple::FindNextInstr((*label)->symbol->label);
+        tagREGION *region = next ? Tuple::GetRegion(next) : tls_0.func->region;
+        while (Outer(region) && region->kind != REGION_FUNCTION)
+            region = Outer(region);
+        tagSYMBOL **frame = region->kind == REGION_FUNCTION ? &region->functionFrame : &region->funcletFrame;
+        if (!*frame) {
+            *frame = newname(3, 8, 1, functionPool, 4, 0);
+            tagSYM *var = SymMakeUserVar(*frame);
+            var->flags |= 4;
+            ItfAddPasForTmpVar(var);
         }
-    } else if (op == 0xd7) {
-        tagREGION *region = GetRegion(t);
-        RgnFindContainingKind(region, 5);
-        return result;
+        Tuple *base = Tuple::MakeReg(0x4fb, g_103fa848, SymMakeTmpVar(g_103fa848), REGISTER(2));
+        move = Tuple::MakeUnary(0x13b, g_103fa848, base, Tuple::MakeUserVar(*frame), Tuple::InsertBefore, t);
+        move->set_region(t->region);
+        tagSYMBOL *unwind = libentry("_local_unwind", 0, 0);
+        Tuple *call = LoMakeCall(0x18, g_103fa840, 0, Tuple::MakeCodeAddr(0x505, unwind), 0,
+                                 Tuple::InsertBefore, t);
+        call->set_region(t->region);
+        Tuple::AppendSrc(call, target);
+        Tuple::AppendSrc(call, base);
+        tagFUNC *func = tls_0.func;
+        func->outArgBytes = func->outArgBytes < 0x20 ? 0x20 : func->outArgBytes;
+        next = Tuple::FindNextInstrBB(t);
+        if (state->field_1073c) {
+            while (next && next->opcode == 0x58f)
+                next = Tuple::FindNextInstrBB(next);
+        }
+        if (next && next->opcode == 0x103)
+            next->opcode = MapOpcode(0x54e);
+        return call;
+    }
+    }
+    result->set_region(t->region);
+    if (IsTemp(result->dst) && Sym(result->dst)->def) {
+        if (!Sym(result->dst)->symbol->field_10)
+            Sym(result->dst)->def = result;
+        else
+            SymSetSyDef(Sym(result->dst), result);
     }
     return result;
 }

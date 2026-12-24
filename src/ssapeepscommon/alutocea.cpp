@@ -14,10 +14,17 @@ struct tagSYM {
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 struct Options { char field_0[0x398]; unsigned char flags; };
-extern __declspec(thread) Options *tls_850;
-extern __declspec(thread) int tls_dd08;
-extern __declspec(thread) tagSYM *tls_113f4;            // the registers
-extern __declspec(thread) SsaDefUses *tls_114cc;        // by SSA definition number
+struct ThreadState {
+    char field_0[0x850];
+    Options *options;                                   // 0x850
+    char field_854[0xdd08 - 0x854];
+    int field_dd08;                                     // 0xdd08
+    char field_dd0c[0x113f4 - 0xdd0c];
+    tagSYM *registers;                                  // 0x113f4
+    char field_113f8[0x114cc - 0x113f8];
+    SsaDefUses *uses;                                   // 0x114cc: by SSA definition number
+};
+extern __declspec(thread) ThreadState tls_0;
 extern const unsigned long RegAttrib[];
 
 enum { REG_FLAGS = 0x161 };
@@ -36,9 +43,12 @@ static __forceinline bool Overlaps(tagSYM *a, tagSYM *b)
 // Tuple::FindDstRegInterf (src/tuple/register_search.cpp), inlined here in the original.
 static __forceinline Tuple *FindDstRegInterf(Tuple *instr, tagSYM *sym)
 {
-    tagSYM *base = sym->base;
     Tuple *p;
-    for (p = instr->dst; p; p = p->next) {
+    p = instr->dst;
+    if (!p)
+        return 0;
+    tagSYM *base = sym->base;
+    for (; p; p = p->next) {
         if (p->kind == KIND_REG) {
             tagSYM *reg = p->reg;
             if (reg && reg->base == base && Overlaps(reg, sym))
@@ -50,58 +60,123 @@ static __forceinline Tuple *FindDstRegInterf(Tuple *instr, tagSYM *sym)
     return p;
 }
 
-static __forceinline bool IsRegister(Tuple *operand)
+// The original reads these fields again for almost every test, also where nothing changed them: hence volatile.
+static __forceinline Tuple *NextOf(Tuple *operand)
 {
-    return operand->kind == KIND_REG && operand->reg && operand->reg->kind == 1;
-}
-
-// Two returns keep the mask as a value (docs/codegen.md, a kind test).
-static __forceinline unsigned KindMask(unsigned char kind, unsigned mask)
-{
-    unsigned bits = (1u << kind) & mask;
-    if (!bits)
-        return 0;
-    return bits;
-}
-
-static __forceinline bool HasDefinition(Tuple *operand)
-{
-    if (!KindMask(operand->kind, 6) && !KindMask(operand->kind, 0x60))
-        return false;
-    if (IsRegister(operand) && (RegAttrib[operand->reg->number] & 4))
-        return false;
-    return operand->ud_link != 0;
+    return *(Tuple *volatile *)&operand->next;
 }
 
 static __forceinline unsigned char KindOf(Tuple *operand)
 {
-    unsigned char kind = operand->kind;
+    return *(volatile unsigned char *)&operand->kind;
+}
+
+static __forceinline tagSYM *RegOf(Tuple *operand)
+{
+    return *(tagSYM *volatile *)&operand->reg;
+}
+
+// The assumption makes the compiler load the kind before it compares it.
+static __forceinline bool IsConstant(Tuple *operand)
+{
+    unsigned char kind = KindOf(operand);
+    __assume(kind <= 0x1f);
+    return kind == 7;
+}
+
+static __forceinline bool IsRegister(Tuple *operand)
+{
+    if (KindOf(operand) != KIND_REG)
+        return false;
+    tagSYM *reg = RegOf(operand);
+    return reg && reg->kind == 1;
+}
+
+// Two returns keep the masks as values (docs/codegen.md, a kind test).
+static __forceinline int KindMask(unsigned char kind, int kinds)
+{
+    int mask = (1 << kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline int LeafKind(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// The `__assume`, true because t was just read, makes the compiler shift again.
+static __forceinline int MemRefKind(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(t != 0);
+    int mask = (1 << kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// A register that the allocator must keep.
+static __forceinline bool IsKept(tagSYM *reg)
+{
+    return reg && reg->kind == 1 && (RegAttrib[reg->number] & 4);
+}
+
+// A leaf or memory reference with a definition link, and not a register the allocator must keep.
+static __forceinline bool HasDefinition(Tuple *operand)
+{
+    if (!LeafKind(operand) && !MemRefKind(operand))
+        return false;
+    if (operand->kind == KIND_REG && IsKept(RegOf(operand)))
+        return false;
+    Tuple *definition = operand->ud_link;
     __assume(operand != 0);
-    return kind;
+    if (!definition)
+        return false;
+    return true;
 }
 
 // Rewrite an addition, subtraction, increment, decrement or copy whose flags nobody reads as an address computation.
-// @ 0x10077c70 open 77%
+// @ 0x10077c70 open 93% regalloc: the original reads t->dst again after the search loop, ours keeps it in a stack slot (reading t->dst again in the source gives the load but loses the copy in esi: 91%); the constant 1 in edx, the block order and the cold blocks differ too
 int PpSsaALUToLea(Tuple *t, Tuple **out)
 {
     if ((*(unsigned short *)&t->type & 0xfff) < 4)
         return 0;
-    Tuple *flags = FindDstRegInterf(t, &tls_113f4[REG_FLAGS]);
+    Tuple *first = t->dst;
+    Tuple *flags = FindDstRegInterf(t, &tls_0.registers[REG_FLAGS]);
     if (flags) {
-        if (tls_114cc[(unsigned)flags->field_14 >> 2].count != 0)
+        if (tls_0.uses[(unsigned)flags->field_14 >> 2].count != 0)
             return 0;
-    } else if (t->dst->next) {
+    } else if (first->next) {
         return 0;
     }
-    if (!IsRegister(t->dst))
+    if (!IsRegister(first))
         return 0;
     Tuple *src = t->src;
     if (!IsRegister(src))
         return 0;
-    if (t->opcode == 3 && KindOf(src->next) != 7 &&
-        !((tls_850->flags & 0x40) && IsRegister(src->next) && HasDefinition(src->next)))
-        return 0;
-    if (t->opcode == 0x29e && KindOf(src->next) != 7)
+    int opcode = *(volatile int *)&t->opcode;
+    if (opcode == 3 && !IsConstant(NextOf(src))) {
+        if (!(tls_0.options->flags & 0x40))
+            return 0;
+        Tuple *second = NextOf(src);
+        if (!IsRegister(second))
+            return 0;
+        if (!KindMask(KindOf(second), 6) && !KindMask(KindOf(NextOf(src)), 0x60))
+            return 0;
+        second = NextOf(src);
+        if (KindOf(second) == KIND_REG && IsKept(RegOf(second)))
+            return 0;
+        Tuple *definition = second->ud_link;
+        __assume(second != 0);
+        if (!definition)
+            return 0;
+    }
+    if (opcode == 0x29e && !IsConstant(NextOf(src)))
         return 0;
     if (!HasDefinition(src))
         return 0;
@@ -111,18 +186,18 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
     __int64 offset;     // not set for the sum of two registers, which does not use it
     switch (t->opcode) {
     case 3:
-        if (KindOf(src->next) == 7) {
-            offset = *(__int64 *)&src->next->field_28;
-            PpSsaTupRemoveSrc(t, src->next);
+        if (IsConstant(NextOf(src))) {
+            offset = *(__int64 *)&NextOf(src)->field_28;
+            PpSsaTupRemoveSrc(t, NextOf(src));
         }
         break;
     case 0x75:
-        if (!(tls_850->flags & 0x40) && !tls_dd08)
+        if (!(tls_0.options->flags & 0x40) && !tls_0.field_dd08)
             return 0;
         offset = -1;
         break;
     case 0xf7:
-        if (!(tls_850->flags & 0x40) && !tls_dd08)
+        if (!(tls_0.options->flags & 0x40) && !tls_0.field_dd08)
             return 0;
         offset = 1;
         break;
@@ -134,19 +209,22 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
         offset = 0;
         break;
     default:
-        offset = -*(__int64 *)&src->next->field_28;
-        PpSsaTupRemoveSrc(t, src->next);
+        __int64 value = *(__int64 *)&NextOf(src)->field_28;
+        offset = -value;
+        PpSsaTupRemoveSrc(t, NextOf(src));
         break;
     }
-    if (t->dst->next)
-        Tuple::RemoveDst(t, t->dst->next);
+    Tuple *dst = t->dst;
+    if (NextOf(dst))
+        Tuple::RemoveDst(t, NextOf(dst));
     Tuple *address;
-    if (t->src->next) {
-        address = Tuple::MakeEa(0x4ff, t->src->type, 0, 0, t->src, t->src->next);
+    Tuple *operand = t->src;
+    if (operand->next) {
+        address = Tuple::MakeEa(0x4ff, operand->type, 0, 0, operand, operand->next);
         address->operandFlags &= ~0xf;
         PpSsaTupRemoveSrc(t, t->src->next);
     } else {
-        address = Tuple::MakeEa(0x4fe, t->type, 0, (long)offset, t->src, 0);
+        address = Tuple::MakeEa(0x4fe, t->type, 0, (long)offset, operand, 0);
     }
     PpSsaTupReplaceSrc(t, t->src, address);
     t->opcode = MapOpcode(0x114);

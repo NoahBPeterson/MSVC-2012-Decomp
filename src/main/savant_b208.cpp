@@ -6,6 +6,7 @@
 // LtcgProcessSection (ltcg.obj): the ".cil$" sections of a CLR object, handed to the module state.
 
 #include <string.h>
+#include <malloc.h>
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -244,7 +245,7 @@ static __forceinline unsigned NameLimit(tagMOD *mod)
     return mod->field_38c;
 }
 
-// @ 0x101206c0 open 81% regalloc: the original reads fs:[0x2c] and _tls_index again in each arm and keeps a zero in ebx; this build keeps both in ebx and edi for the whole function, so a third stack slot is needed
+// @ 0x101206c0 open 82% regalloc: the original reads fs:[0x2c] and _tls_index again in each arm, takes one pointer to the thread block there and keeps a zero in ebx; this build keeps the table and the index in ebx and edi for the whole function, so a third stack slot is needed. A pointer of its own (tls) in the arms that call something is closer; volatile reads of the module, the numbers read again and a speed or size build do not change the registers, and forcing both values to memory (spill) only moves the loads
 char *namestring2(tagSYMBOL *sym, unsigned char longName)
 {
     const unsigned size = sizeof tls_0.buf_2878;
@@ -252,14 +253,15 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
     if (sym->name) {
         if (strlen(sym->name) >= size)
             assert(g_10018870, 0xbd6);
-        strcpy_s(tls_0.buf_2878, size, sym->name);
-        if (tls_0.module && NameLimit(tls_0.module) > 0) {
-            if (NameLimit(tls_0.module) >= size)
+        tagThread *tls = &tls_0;
+        strcpy_s(tls->buf_2878, size, sym->name);
+        if (tls->module && NameLimit(CurrentModule()) > 0) {
+            if (NameLimit(CurrentModule()) >= size)
                 assert(g_10018870, 0xbe0);
-            tls_0.buf_2878[NameLimit(tls_0.module)] = 0;
+            tls->buf_2878[NameLimit(CurrentModule())] = 0;
         }
-        if (tls_0.buf_2878[0] == '?')
-            return tls_0.buf_2878;
+        if (tls->buf_2878[0] == '?')
+            return tls->buf_2878;
     }
     switch (sym->field_34) {
     case 1:
@@ -267,10 +269,11 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
             unsigned kind = (sym->field_3f >> 1) & 7;
             if (kind != 1 && kind != 3)
                 return tls_0.buf_2878;
-            unsigned len = strlen(tls_0.buf_2878);
+            tagThread *tls = &tls_0;
+            unsigned len = strlen(tls->buf_2878);
             if (len + 1 >= size)
                 assert(g_10018870, 0xc09);
-            strcpy_s(tls_0.buf_2878 + len, size - len, "$");
+            strcpy_s(tls->buf_2878 + len, size - len, "$");
             if (sym->field_63 <= 2)
                 return tls_0.buf_2878;
             break;
@@ -308,7 +311,8 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
         return tls_0.buf_2878;
     }
 
-    unsigned len = strlen(tls_0.buf_2878);
+    tagThread *tls = &tls_0;
+    unsigned len = strlen(tls->buf_2878);
     if (unnamed) {
         const char *prefix = "N";
         if (LabelBit(sym, 4))
@@ -319,42 +323,61 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
             tagSYMBOL *shortSym = 0;
             if (sym->field_36 & 0x20)
                 shortSym = (tagSYMBOL *)sym->field_4a;
-            else if (tls_0.field_dccc)
-                shortSym = *tls_0.field_dccc;
+            else if (tls->field_dccc)
+                shortSym = *tls->field_dccc;
             unsigned long id = sym->field_43;
-            sprintf_s(tls_0.buf_2878, "$L%s%u@%s", prefix, id, GetShortFunctionName(shortSym, 0));
+            sprintf_s(tls->buf_2878, "$L%s%u@%s", prefix, id, GetShortFunctionName(shortSym, 0));
         } else {
-            sprintf_s(tls_0.buf_2878, "$%s%u", prefix, sym->field_43);
+            sprintf_s(tls->buf_2878, "$%s%u", prefix, sym->field_43);
         }
-        return tls_0.buf_2878;
+        return tls->buf_2878;
     }
     unsigned long id;
     if (sym->field_34 == 3) {
         id = sym->field_43;
         if (id == 0) {
-            id = tls_0.field_f708;
-            tls_0.field_f708 = id + 1;
+            id = tls->field_f708;
+            tls->field_f708 = id + 1;
             sym->field_43 = id;
         }
     } else {
         id = SSGetFunctionAssignedID(sym);
     }
-    our_ltoa(id, tls_0.buf_2878 + len, size - len, 0);
-    return tls_0.buf_2878;
+    our_ltoa(id, tls->buf_2878 + len, size - len, 0);
+    return tls->buf_2878;
 }
 
 // ---- LtcgProcessSection ----
 char *getmem(unsigned pool, unsigned size);
 unsigned short *pwcsdup(const unsigned short *text, int pool);
-void zswread(tagILMAP *map, unsigned short *out, int capacity);
 tagILMAP *ModGetILMap(tagILMAP *, tagFILEMAPLIST *, tagOBJMAPLIST *, int);
 void read_gloil_header(tagILMAP *);
 void MscProcessSwitches();
 void ModSetModuleFlags(tagMOD *);
 void LtcgBuildSegments();
+extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(
+    unsigned, unsigned long, const char *, int, unsigned short *, int);
 extern const unsigned short g_10028758[];
 
-// @ 0x100ff2b0 open 83% other: the original keeps data + 1 in ecx for the last three bytes of the count without storing it in the stream first; this build stores it, or folds it into [esi+1..3] when it is a local. All else matches with speed off; counts entry=1000 bi@65.0=0:0:0 fill (the loop test stays at the top); layout 0,3,7,26,27,28,17,18,19,20,4,10,11,12,16,1,2,29,21,22,23,24,25,8,9,5,13,14,15/6
+// The callee (see src/ioin/wide_string.cpp): the compiler sees that it does not keep the address of the map.
+__declspec(noinline) void zswread(tagILMAP *map, unsigned short *out, int capacity)
+{
+    int bytes = 3 * capacity;
+    char *p = (char *)_alloca(bytes);
+    char *text = p;
+    char *limit = p + bytes;
+    char ch;
+    do {
+        ch = *map->cur++;
+        *p = ch;
+        if (p > limit)
+            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\ioin.c", 0x13c);
+        ++p;
+    } while (ch);
+    MultiByteToWideChar(65001, 0, text, -1, out, capacity);
+}
+
+// @ 0x100ff2b0 forced 0,3,7,15,16,17,21,22,23,24,4,10,11,12,20,1,2,18,25,26,27,28,29,8,9,5,13,14,19/6; speed off; counts entry=1000 fill v@2=1:10,2:10,4:10,6:10,7:10 bi@65.0=0:0:0; order 2 7 < 6
 void LtcgProcessSection(char *name, unsigned char *data, unsigned size)
 {
     if (strncmp(".cil$", name, 5) != 0) {

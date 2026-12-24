@@ -6,7 +6,7 @@
 class TupleType {
 public:
     unsigned bits;                  // bits 12..16: the base type (1: signed integer)
-    TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
 struct tagSYM;
@@ -95,17 +95,23 @@ int OptDistrib(Tuple **pt, unsigned long opcode, Tuple *parent);
 __int64 OptAndMask(Tuple *t);
 void SymSetSyDef(tagSYM *sym, Tuple *def);
 
-// The body of src/factor/candidate.cpp: it leaves ecx and edx alone and does not read its third argument. Not
-// noinline: the profile inlined it at Factoring's two compare tests (c2force `inline ... #5 yes`, `#6 yes`).
-int FactIsCandidate(Tuple *t, unsigned long opcode, unsigned long flags)
+// Whether an operand of t is an instruction with this opcode. The profile inlined FactIsCandidate at Factoring's two
+// compare tests and nowhere else, so those two use its body by this name.
+static __forceinline int HasCandidate(Tuple *t, unsigned long opcode)
 {
     for (Tuple *e = t->src; e; e = e->next) {
-        if (e->opcode == 0x4f6)
+        if (e->opcode == OPNOP)
             e = e->src;
         if (e->opcode == opcode)
             return 1;
     }
     return 0;
+}
+
+// The body of src/factor/candidate.cpp: it leaves ecx and edx alone and does not read its third argument.
+__declspec(noinline) int FactIsCandidate(Tuple *t, unsigned long opcode, unsigned long flags)
+{
+    return HasCandidate(t, opcode);
 }
 
 // The body of src/tuple/builder_symbols.cpp: it leaves ecx alone.
@@ -126,12 +132,19 @@ __declspec(noinline) int FactXor(Tuple *expr, Tuple *parent)
     return FactPullMaskUp(expr->src, &left) + FactPullMaskUp(expr->src->next, &right);
 }
 
+// The operand after t, read again at each use.
+static __forceinline Tuple *NextOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->next;
+}
+
 // Factors expr, a node of the tree OptPeeps works on (parent is the node above it, or 0), and returns the new node.
 // A sum factors over products (shifts by a constant become products first), an and over ors, an or or a xor over
 // ands, and the three of them over shifts by the same amount. In the second pass a compare whose condition is taken
 // from parent or from the branch drops a common shift for a mask, (x >> k) == (y >> k) becoming
 // (x & m) == (y & m), and for == or != turns (x & k) == (y & k) into ((x ^ y) & k) == 0.
-// @ 0x100ae870 open 87% inline: the profile inlined FactIsCandidate at the two compare tests (c2force inline #5 and #6 yes gives the original's two loops); regalloc: the original keeps parent in ebx, the zero in esi and the shift in a stack slot, where ours spills parent and keeps 0x530 in ebx (prio parent first and reg parent ebx give it the register back); layout: the profile's block order, with one FactXor call that the add and the or/xor arms share
+// @ 0x100ae870 open 91% regalloc: the original keeps parent in ebx, the zero in esi (compares, stores and push esi use it) and the shift in a stack slot, where ours spills parent and keeps 0x530 in ebx (prio _parent first with reg _parent ebx gives it back; speed off with counts entry=1000 fill gives the loops); layout: the profile\'s block order, with one FactXor call that the add and the or/xor arms share
 Tuple *Factoring(Tuple *expr, Tuple *parent)
 {
     switch (expr->opcode) {
@@ -161,13 +174,13 @@ Tuple *Factoring(Tuple *expr, Tuple *parent)
             break;
         unsigned char cc = parent ? parent->field_3c : tls_0.statement->condition & 0x1f;
         // A left shift keeps the order of signed values only for == and != (condition codes 1 and 2).
-        if (FactIsCandidate(expr, OPSHR, OPNOP) && FactConst(expr, OPSHR, OPNOP)
+        if (HasCandidate(expr, OPSHR) && FactConst(expr, OPSHR, OPNOP)
             || ((expr->type.bits & 0x1f000) != 0x1000 || cc == 2 || cc == 1)
-               && FactIsCandidate(expr, OPSHL, OPNOP) && FactConst(expr, OPSHL, OPNOP)) {
+               && HasCandidate(expr, OPSHL) && FactConst(expr, OPSHL, OPNOP)) {
             // expr's operand is now (x cmp y) shift k: expr takes x and y back, and the shift, made an and with
             // the mask of the bits it keeps, takes expr's place and is distributed over its operands.
-            if (expr->src->next) {
-                Tuple::Free(expr->src->next);
+            if (NextOf(expr->src)) {
+                Tuple::Free(NextOf(expr->src));
                 expr->src->next = 0;
             }
             Tuple *shift = expr->src;
@@ -184,7 +197,8 @@ Tuple *Factoring(Tuple *expr, Tuple *parent)
             shift->src->next->type = shift->type;
             shift->opcode = MapOpcode(OPAND);
             OptDistrib(&t, OPCMP, parent);
-            return t;
+            expr = t;
+            break;
         }
         if ((cc == 1 || cc == 2) && expr->src->opcode == OPAND && expr->src->next->opcode == OPAND
             && FactConst(expr, OPAND, OPNOP)) {

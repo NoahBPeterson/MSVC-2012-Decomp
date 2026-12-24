@@ -188,7 +188,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *where)
         tls_120.absoluteLine = func->firstLine + line;
 }
 
-// @ 0x1015e410 open 91% regalloc: the instructions and the structure are the original's; what differs is which values get ebx (the original keeps `step` there and spills the thread base) and the block order; with a guessed profile, `speed off`, `prio t1257 last` and `frame align pad` 97% of the instructions agree
+// @ 0x1015e410 open 93% regalloc: `step` is volatile as a stand-in: the original has it in ebx and in a slot at once, and a separate register copy in the source loses instructions. Left: ebx, the spilled thread base, and the block order, which follows the profile (measured counts with speed off and bi@1.0, bi@89.0=0:0:0 give most of the original's layout, but not the registers)
 void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
 {
     for (tagSYM *sym = tls_120.firstMade; sym != (tagSYM *)-1; sym = sym->nextMade) {
@@ -198,7 +198,8 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
         LoptDef *made = sym->def;
         TupleType type = made->type;
         unsigned long op = LoptTranslateOpcode(made->opcode);
-        Tuple *step = made->src;
+        // The original keeps it in its stack slot and pushes it from there four times; volatile stands in for that.
+        Tuple *volatile step = made->src;
         Tuple *base;
         if (LoptIsInductionVariable(step) || op == 0x514 || op == 0x52d) {
             base = step;

@@ -128,9 +128,7 @@ __forceinline Tuple *Tuple::MakePhysRegInline(unsigned long number, TupleType ty
     t->opcode = MapOpcode(0x4fb);
     t->sym = reg;
     t->reg = reg;
-    // Through a volatile: the original keeps a store of the copied type that nothing reads.
-    volatile TupleType *to = &t->type;
-    to->bits = type.bits;
+    t->type = type;
     return t;
 }
 
@@ -142,7 +140,7 @@ static __forceinline int NextArgReg()
     return -1;
 }
 
-// @ 0x10064e40 open 93% frame: with counts entry=1000 fill, speed off, layout 0,4,5,6,7,9,13,14,15,16,17,18,19,20,21,22,23,3,10,11,29,30,31,32,2,12,1,8,24,25/26,27,28 and order 3 5<3, 7 10<4, 9 11<14, 18 8<2, 18 9<3 two things are left: the second dead store of a type goes to [ebp-4] for [ebp+14], and one store and push are the other way round
+// @ 0x10064e40 forced 0,4,5,6,7,9,13,14,15,16,17,18,19,20,21,22,23,3,10,11,29,30,31,32,2,12,1,8,24,25/26,27,28; counts entry=1000 fill; speed off; order 3 5 < 3; order 7 10 < 4; order 9 11 < 14; order 18 8 < 2; order 18 9 < 3
 unsigned long LoAllocFormalArgReg(tagFUNC *, Tuple *entry, Tuple *arg, Tuple *where, int *offset, Tuple **last)
 {
     TupleType type = arg->type;
@@ -162,6 +160,8 @@ unsigned long LoAllocFormalArgReg(tagFUNC *, Tuple *entry, Tuple *arg, Tuple *wh
         op = LoMoveOpcode(type);
     }
     Tuple *move;
+    // restrict: the original pushes the offset before it stores the type of the base register.
+    const int *__restrict from = offset;
     if (State()->managed && !FWvmSafe.value && !State()->field_116b8) {
         Tuple *tmp = Tuple::MakeReg(0x4fb, type, SymMakeTmpVar(type), reg);
         move = Tuple::MakeUnary(op, type, arg, tmp, Tuple::InsertAfter, where);
@@ -175,14 +175,15 @@ unsigned long LoAllocFormalArgReg(tagFUNC *, Tuple *entry, Tuple *arg, Tuple *wh
         else
             pas = 0;
         move = Tuple::MakeUnary(op, type,
-                                Tuple::MakeIndir(0x4fe, type, 0, *offset, Tuple::MakePhysRegInline(5, g_103fa7b8), 0, pas, 0xff),
+                                Tuple::MakeIndir(0x4fe, type, 0, *from, Tuple::MakePhysRegInline(5, g_103fa7b8), 0, pas, 0xff),
                                 Tuple::MakePhysRegInline(reg->number, type), Tuple::InsertAfter, where);
         if (!(arg->sym->flags & 2))
             for (tagSYM *sym = arg->sym->root; sym; sym = sym->nextEquiv)
                 sym->flags |= 2;
         static_cast<OpTuple *>(move)->dst->operandFlags |= 0x2000;
     }
-    move->line = entry->line;
+    // Through a volatile: with it c2 keeps the stores of the two copied types, which nothing reads, as in the original.
+    *(volatile unsigned short *)&move->line = entry->line;
     *offset += 8;
     return 8;
 }

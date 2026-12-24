@@ -94,11 +94,11 @@ extern __declspec(thread) ThreadState tls_8;
 
 extern const unsigned __int64 BIT_masks[];
 
-char *getmem(int pool, unsigned int size);
+char *getmem(unsigned int pool, unsigned int size);
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 tagSBV *SbvAlloc(tagBV *bv);
 tagSBV *SbvGetOrAddNode(tagBV *bv, unsigned long bit);
-tagPAS *ItfGetPas(unsigned long pas);
+tagPAS *ItfGetPas(unsigned int pas);
 void HshInsertKill(tagSYM *sym, tagSYM *expr);
 void HshAddToKillList(tagSYM *sym, tagSYM *expr);
 void HshUpdateKillVectors(tagSYM *sym);
@@ -199,38 +199,31 @@ static __forceinline void InsertKill(tagSYM *sym, tagSYM *expr)
 static __forceinline void AddAliasesToKillList(tagPAS *pas, tagSYM *expr)
 {
     tagPAS *outer = 0;
-    for (;;) {
-        if (pas) {
-            do {
-                Alias *alias = pas->alias;
-                if (alias->kind == 12) {
-                    outer = pas;
-                    pas = alias->list;
-                    if (!pas) {
-                        pas = outer->next;
-                        break;
-                    }
-                    alias = pas->alias;
-                }
-                do {
-                    HshAddToKillList((tagSYM *)alias, expr);
-                    alias = alias->next;
-                } while (alias);
-                pas = pas->next;
-            } while (pas);
-            if (pas)
+    while (pas) {
+        Alias *alias = pas->alias;
+        if (alias->kind == 12) {
+            outer = pas;
+            pas = alias->list;
+            if (!pas) {
+                pas = outer->next;
                 continue;
+            }
+            alias = pas->alias;
         }
-        pas = outer;
-        if (!pas)
-            break;
+        do {
+            HshAddToKillList((tagSYM *)alias, expr);
+            alias = alias->next;
+        } while (alias);
         pas = pas->next;
-        outer = 0;
-        _ReadWriteBarrier();
+        if (!pas && outer) {
+            pas = outer;
+            outer = 0;
+            pas = pas->next;
+        }
     }
 }
 
-// @ 0x10138c60 open 91% regalloc: with a guessed profile (speed off, zero-trip loops counted 0), the padding, cse L13#1 and L13#2 off, _sym$1#1 in edi, the bucket offset in ecx, _outer$1 in esi and two stack slot orders forced, what still shows is the block order and one pair: the second `outer = 0` is `and [outer], 0` in the original, `xor eax, eax; mov [outer], eax` here
+// @ 0x10138c60 forced 0,1,10,11,2,3,12,13,14,15,27,4,16,23,6,7,8,9,21,22,30,32,33,17,18,5,34,35,28,29,31,19,20,38,24,25,39,40,41,42,26,44,48,43,45/36,37,46,47; frame align pad; speed off; counts entry=1000 fill; cse L13#1 off; cse L13#2 off; reg _outer$1 esi
 void HshBuildKillLists()
 {
     State()->building = 1;

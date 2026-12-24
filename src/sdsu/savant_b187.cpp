@@ -197,7 +197,7 @@ static __forceinline unsigned EmissionOf(tagSYMBOL *sym)
     return emission;
 }
 
-// @ 0x10118780 open 86% regalloc: with frame align on, the second argument of get_import_helper dropped (conv dead=1), speed off and the loop test not rotated (counts bi@9.0=0:0:0), two instructions differ besides the block order: the original loads the found entry into ecx and copies it to esi after the test of field_3b, ours loads it into esi
+// @ 0x10118780 forced 0,1,2,3,4,5,6,7,8,9,10,25,20,21,30,11,12,13,17,23,19/22,24,14,15,16,26,27,28,29,18; frame align on; conv ?get_import_helper@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; speed off; counts entry=1000 bi@9.0=0:0:0 fill; reg _found$1 ecx
 tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags)
 {
     rwlock *lock = global_symtab_lock;
@@ -205,13 +205,17 @@ tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags)
     unsigned hash = ModHashName(name) & 0x7f;
     unsigned bucket = hash;
     while (tagSYMBOL *entry = g_103ea220[bucket]) {
-        if (strcmp(entry->name, name) == 0) {
+        const char *text = entry->name;
+        __assume(text != 0);    // keeps the read apart from the comparison, so that it stays in front of it
+        if (strcmp(text, name) == 0) {
             tagSYMBOL *found = g_103ea220[bucket];
-            tagSYMBOL *result = found;
-            if (found->field_3b & 0x800)
-                result = get_import_helper(found, 0);
+            if (found->field_3b & 0x800) {
+                tagSYMBOL *imported = get_import_helper(found, 0);
+                lock->Release();
+                return imported;
+            }
             lock->Release();
-            return result;
+            return found;
         }
         bucket = (bucket + 1) & 0x7f;
         if (bucket == hash)

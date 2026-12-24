@@ -1,4 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10082a10  open  89% layout: profile build moves rare blocks (nback++/arcA/mask+annotate tails); regalloc and the re-tested noPogo guard differ, p stays on x87 where the original spills it
-10183b80  open  96% regalloc: with a guessed profile forced only registers and the block order differ, and one copy (`mov ecx, eax`) of the list head in TCFpop
-10222e70  open  98% other: whole; with conv dead=2,3 on FindProperDefSymBBLimited the leaf runs in edx, not esi. With one variable for left and leaf (constant = leaf; leaf = leaf->next), that line and cse L17#1=off, 11 bytes differ: isExcept = 1 stands before the test of def, the original has it after the compare with 0xe
+10183b80  open  96% regalloc: frame align pad gives the frame; left are one copy (`mov ecx, eax`) of the list head in each TCFpop, which about 30 spellings (accessors, references, volatile, barrier) and copyprop off do not give, and the block order (the found branch and case 0x56d are cold)

@@ -1,10 +1,7 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10101770  open  75% other: with frame:align=on what is left is `mov al, bl / test al, al` for `held` (ours masks it; without the mask c2 keeps held and global in one register, whatever type, __assume, escape or later reassignment was tried, and no copyprop site undoes it) and the block order
-10117e20  open  82% other: the source is whole; without the profile c2 orders the blocks, picks the registers and aligns the frame otherwise
+10117e20  open  85% regalloc: the source is whole; with frame align on and branch counts for it and its inlined helpers 90%, and the walk over both has only registers, slots and merged tails left: the original keeps sym in edi and type in esi
 101193c0  open  86% other: the source is whole; the original has the managed names in its cold area
-1011e760  open  84% other: the source is whole; without the profile c2 orders the blocks otherwise
+1011e760  open  84% layout: the source is whole; the profiled switch of the original tests 0xf before the range and 0xa before 9, which no counts line gives; with frame align on, speed off and counts most of the rest agrees
 1011fba0  open  77% regalloc: the source is whole; with frame align on and branch counts for it and its inlined helpers every block agrees, but the original loads isGlobal into esi again at three joins and has the stack slots in another order
-10123a30  open  82% other: the source is whole; without the profile c2 orders the blocks and picks the registers otherwise
+10123a30  open  85% regalloc: the source is whole and has the frame of the original; ours keeps a zero in a register and copyName in the stack where the original has copyName in ebx, and the original leaves two arguments of newcomdat unset
 10123ee0  open  83% regalloc: with a guessed profile (speed on, frame align on) 90% of the original; func and the linkage flags take other registers, and the switches on the kinds, the link mode and the vector size are not split for their hottest case
-1012f350  open  26% other: header bytes, magic, version/FirstILVersion and key/flags reconstructed; the 2012 version ladder has new build numbers and was rebuilt as a binary-search switch whose case list is not reconstructed (default fatal only)
-101ab7b0  open  92% regalloc: for size c2 keeps the zero of the logarithm in ebx from the first compare on; with speed on, counts entry=1000 fill bi@21.0=0:0:0 and the block order forced, only 3 bytes of padding in front of the loop test are too many

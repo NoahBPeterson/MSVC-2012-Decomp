@@ -1,4 +1,4 @@
-﻿// Batch 231: dop2_Codegen (main.obj), WpaRangeGlobopt (wpautl.obj) and RdrEmitPostList (reader.obj).
+﻿// Batch 231: dop2_Codegen (main.obj) and WpaRangeGlobopt (wpautl.obj).
 //
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
@@ -29,6 +29,7 @@ public:
     unsigned bits;                                  // 0x00: bits 0..11 the size, 12..16 the base type
     TupleType() : bits(0) {}
     TupleType(const TupleType &other) : bits(other.bits) {}
+    explicit TupleType(unsigned value) : bits(value) {}
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     unsigned short size() const { return (unsigned short)bits & 0xfff; }
 };
@@ -145,7 +146,7 @@ void __fastcall Lower(tagFUNC *);
 void __fastcall MscVolatileCleanup(tagFUNC *);
 void __fastcall LoProcessFormalParams(tagFUNC *);
 
-// @ 0x100971a0 open 78% layout: the profile keeps the ExitPass checks in a cold piece and the TLS base in a local; the pass sequence itself matches
+// @ 0x100971a0 forced 0,4,6,7,9,11,12,14,15,17,23,31,36,38,40,42,53,55,57,59,61,62,5,10,18,20,21,22,32,33,35,43,44,45,47,48,49,50,52,58,41,24,28,30,16,29,51/1,2,3,8,13,19,25,26,27,34,37,39,46,54,56,60; prio k0 first; reg k0 ebx; cse L102#4 off
 int __fastcall dop2_Codegen(tagFUNC *func)
 {
     if (tls_0.mod->field_398 & 0x78000000) {
@@ -193,6 +194,7 @@ int __fastcall dop2_Codegen(tagFUNC *func)
         tls_0.field_dcbc = 0;
         GCPropogateGCRefs(func);
         WvmCodegen(func);
+        tls_0.field_dcbc = 0;
         return 1;
     }
     if (tls_0.field_dcf4 && !FWvmSafe.value) {
@@ -247,6 +249,7 @@ int __fastcall dop2_Codegen(tagFUNC *func)
         ExitPass(0x80);
     tls_0.field_dcbc = 0;
     LoProcessFormalParams(func);
+    tls_0.field_dcbc = 0;
     return 0;
 }
 
@@ -279,74 +282,6 @@ unsigned char __fastcall RdrGetCondCode(tagTUPSTACK **);
 Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *, int, TupleType);
 void __fastcall RdrAppendPostList(tagTUPSTACK *);
 void __fastcall RdrMoveCmpToBranch(Tuple *, tagTUPSTACK *);
-
-// @ 0x1016c9d0 open 85% layout: the profile moves the conversion tail into a cold piece and the original keeps a 0x14 frame with separate slots for the stack pointer
-void __fastcall RdrEmitPostList(tagTUPSTACK **stack, tagNODE *node)
-{
-    tagTUPSTACK *s = *stack;
-    int flag = 0;
-    if (!tls_0.field_dce0) {
-        if (node->opcode == 0x38 || node->opcode == 0x39) {
-            RdrGetCondCode(&s);
-            flag = 1;
-        }
-    }
-    Tuple *t = RdrTopStackDst(s, flag, g_103ea4cc);
-    if (tls_0.field_dce0 || node->opcode == 0xbd || node->opcode == 0x41 || node->opcode == 0x3b ||
-        node->opcode == 0x3e || node->opcode == 0x40) {
-        if (!(((1 << t->kind) & 6) && t->sym->field_8 == 3) || t->sym->definition != 0) {
-            if (t->type.BaseType() == 6 || t->type.BaseType() == 7) {
-                tagSYMBOL *sym = newnametab(tls_0.field_dcd0->field_18, 6, t->type.size(), 1,
-                                            MEMPOOL_ZERO, 4, 0, 0);
-                Tuple *uv = Tuple::MakeUserVar(sym);
-                unsigned long op = tls_0.field_dd44 ? 0x525 : (Tuple::HasVolatile(t) ? 0x527 : 0x525);
-                s->tail = Tuple::MakeMbUnary(op, t->type, uv, t,
-                                             Tuple::MakeIntConst(g_103ea4bc, t->type.size()),
-                                             Tuple::InsertListAfter, s->tail);
-                t = uv;
-            } else {
-                Tuple *tmp = Tuple::MakeTmpVar(t->type);
-                tmp->sym->field_b |= 4;
-                s->tail = Tuple::MakeUnary(0x510, t->type, tmp, t, Tuple::InsertListAfter, s->tail);
-                t = tmp;
-            }
-        }
-    }
-    if (!(((1 << t->kind) & 6) && t->sym->field_8 == 3)) {
-        TupleType type = t->type;
-        unsigned base = type.BaseType();
-        int limit = 8;
-        if (base == 6 || base == 7) {
-            unsigned size = type.size();
-            if (size != 0 && size <= (unsigned short)limit && !(size & (size - 1)) && tls_0.field_123f4 == 0) {
-                t = Tuple::MakeTmpReg(type);
-            } else {
-                Tuple *uv = Tuple::MakeUserVar(newnametab(tls_0.field_dcd0->field_18, 6,
-                                                          (unsigned short)size, 1, MEMPOOL_ZERO, 4, 0, 0));
-                Tuple *mb = Tuple::MakeMbUnary(0x525, t->type, uv, t,
-                                               Tuple::MakeIntConst(g_103ea4bc, t->type.size()),
-                                               Tuple::InsertListAfter, s->tail);
-                t = mb->dst;
-                if ((size != 0 && (unsigned short)size <= 8) && !(size & (size - 1)) && tls_0.field_123f4 == 0)
-                    t->sym->definition = mb;
-                s->tail = mb;
-            }
-        } else {
-            Tuple *u = Tuple::MakeTmpUnary(0x510, t->type, t, Tuple::InsertListAfter, s->tail);
-            s->tail = u;
-            t = u->dst;
-        }
-    }
-    RdrAppendPostList(s);
-    if (((1 << t->kind) & 6) && t->sym->definition) {
-        if (t->sym->definition->opcode == 0x53d && tls_0.field_dcf4 && !FWvmSafe.value) {
-            RdrMoveCmpToBranch(t->sym->definition, s);
-            return;
-        }
-    }
-    Tuple::InsertListAfter(s->tail, t, 0);
-    s->tail = t;
-}
 
 // ---- wpautl.obj ----
 
@@ -381,87 +316,117 @@ unsigned char __fastcall WpaSetRangeHelper(Tuple *, Tuple *, Tuple **, Tuple **,
                                            unsigned char *);
 tagWPARANGEDESC *__fastcall WpaSetRangeDesc(tagWPARANGEDESC *, Tuple *, Tuple *, unsigned char, Tuple *,
                                             tagMEMPOOL);
-unsigned int __fastcall WpaGetSSARangeInfo(Tuple *, tagWPARANGEDESC *, tagWPACONSTINFO *,
+int __fastcall WpaGetSSARangeInfo(Tuple *, tagWPARANGEDESC *, tagWPACONSTINFO *,
                                            tagWPARANGEDESC **);
 unsigned char __fastcall WpaGenRangeFromAssume(Tuple *, tagWPACONSTINFO *, tagWPARANGEDESC **);
 void __fastcall WpaMakeCmpTautology(Tuple *, unsigned char);
 
-// @ 0x1012d5b0 open 80% layout: the profile splits the range checks away and the original spells several kind masks as and where ours uses test
+static __forceinline unsigned MaskOf(unsigned char kind, unsigned kinds)
+{
+    unsigned mask = (1 << kind) & kinds;
+    __assume(kinds != 0);
+    return mask;
+}
+static __forceinline unsigned KindMask(Tuple *t, unsigned kinds)
+{
+    unsigned mask = (1 << t->kind) & kinds;
+    __assume(t != 0);
+    return mask;
+}
+// For masks that fit a byte. The second spelling keeps c2 from sharing the shift with the first.
+static __forceinline unsigned LowKindMask(Tuple *t, unsigned kinds)
+{
+    unsigned mask = (1 << t->kind) & kinds;
+    __assume(t != 0);
+    return (unsigned char)mask;
+}
+static __forceinline unsigned LowKindMaskAgain(Tuple *t, unsigned kinds)
+{
+    unsigned mask = (1 << (int)(signed char)t->kind) & kinds;
+    __assume(t != 0);
+    return (unsigned char)mask;
+}
+static __forceinline Tuple *NextOf(Tuple *t)
+{
+    Tuple *next = t->next;
+    __assume(t != 0);
+    return next;
+}
+
+// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$3103; corder _constant$1$3103 < _relation$1
 void __fastcall WpaRangeGlobopt(tagFUNC *func)
 {
-    int n = tls_0.field_114dc;
-    Tuple **arrays = (Tuple **)getmem((n + 1) * 4, 0);
-    tagWPACONSTINFO *consts = (tagWPACONSTINFO *)getmem((tls_0.field_114dc + 1) * 16, 0);
+    tagWPARANGEDESC **ranges = (tagWPARANGEDESC **)getmem(0, (tls_0.field_114dc + 1) * 4);
+    tagWPACONSTINFO *consts = (tagWPACONSTINFO *)getmem(0, (tls_0.field_114dc + 1) * 16);
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         Tuple *end = block->last;
-        for (Tuple *t = block->first->next; t != end; t = t->next) {
-            if (!(t->flags & 1))
+        Tuple *next;
+        for (Tuple *t = block->first->next; t != end; t = next) {
+            next = t->next;
+            if (!(t->flags & 1) || t->opcode != 0x53d)
                 continue;
-            if (t->opcode != 0x53d)
+            if (block->field_b8 <= 1 && WpaGenRangeFromAssume(t, consts, ranges))
                 continue;
-            if (block->field_b8 > 1 ||
-                !WpaGenRangeFromAssume(t, (tagWPACONSTINFO *)1, (tagWPARANGEDESC **)arrays)) {
-                Tuple *p = t->src;
-                Tuple *high = 0;
-                unsigned char cc = 0;
-                Tuple *low = 0;
-                int secondary = 0;
-                if ((1 << p->kind) & 0x180) {
-                    high = p;
-                    p = p->next;
-                    secondary = 1;
-                } else {
-                    if (!((1 << p->next->kind) & 0x180))
-                        continue;
-                    high = p->next;
-                }
-                if ((1 << p->kind) & 6) {
-                    if (p->kind == 1) {
-                        if (p->reg && p->reg->field_8 == 1) {
-                            if (RegAttrib[p->reg->field_20] & 4)
-                                continue;
-                        }
-                    }
-                } else {
-                    if (!((1 << p->kind) & 0x60))
-                        continue;
-                }
-                if (!p->prev)
+
+            // A compare of a value with a constant, on either side.
+            Tuple *value = t->src;
+            Tuple *high = 0;
+            Tuple *constant;
+            unsigned char swapped = 0;
+            Tuple *low;
+            unsigned char kind = value->kind;
+            low = 0;
+            if (MaskOf(kind, 0x180)) {
+                constant = value;
+                value = value->next;
+                swapped = 1;
+            } else {
+                if (!KindMask(NextOf(value), 0x180))
                     continue;
-                Tuple *out = 0;
-                Tuple *use = Tuple::FindUseSym(t, t->dst->sym, &out);
-                if (!use)
-                    continue;
-                unsigned char bl;
-                if (use->kind == 0x10)
-                    bl = (unsigned char)use->field_3c;
-                else if (use->kind == 0x11)
-                    bl = use->condition & 0x1f;
-                else
-                    continue;
-                cc = bl;
-                if (bl != 1) {
-                    if (bl == 2) {
-                        secondary = 0;
-                    } else if (secondary) {
-                        cc = TupCCReverse[bl];
-                    }
-                } else {
-                    secondary = 0;
-                }
-                unsigned char c1;
-                if (!WpaSetRangeHelper(high, p, &low, &high, &cc, &c1))
-                    continue;
-                low = (Tuple *)WpaSetRangeDesc(0, low, high, cc, p, MEMPOOL_ZERO);
-                if (p->type.bits != p->prev->type.bits)
-                    continue;
-                if (WpaGetSSARangeInfo(p->prev, (tagWPARANGEDESC *)low, consts, (tagWPARANGEDESC **)arrays)) {
-                    if (((((tagWPARANGEDESC *)low)->field_29 >> 1) & 1) ^ (((tagWPARANGEDESC *)low)->field_29 & 1)) {
-                        if ((((tagWPARANGEDESC *)low)->field_29 & 1) ^ c1)
-                            bl = TupCCInverse[bl];
-                        WpaMakeCmpTautology(t, bl);
-                    }
-                }
+                constant = *(Tuple *volatile *)&value->next;    // the original reads it twice
+            }
+            if (!LowKindMask(value, 6) && !LowKindMaskAgain(value, 0x60))
+                continue;
+            if (value->kind == 1 && value->reg && value->reg->field_8 == 1 &&
+                (RegAttrib[value->reg->field_20] & 4))
+                continue;
+            if (!value->prev)
+                continue;
+
+            Tuple *out;
+            Tuple *use = Tuple::FindUseSym(t, t->dst->sym, &out);
+            if (!use)
+                continue;
+            if (use->kind != 0x10 && use->kind != 0x11)
+                continue;
+            unsigned char condition;
+            if (use->kind == 0x10)
+                condition = (unsigned char)use->field_3c;
+            else
+                condition = use->condition & 0x1f;
+            unsigned char relation = condition;
+            if (condition == 1 || condition == 2)
+                swapped = 0;
+            if (swapped)
+                relation = TupCCReverse[condition];
+
+            unsigned char inverted;
+            if (!WpaSetRangeHelper(constant, value, &low, &high, &relation, &inverted))
+                continue;
+            // The original keeps the range in the variable of the low bound.
+            tagWPARANGEDESC *range = WpaSetRangeDesc(0, low, high, relation, value, MEMPOOL_ZERO);
+            unsigned bits = value->type.bits;
+            Tuple *previous = value->prev;
+            low = (Tuple *)range;
+            if (bits != previous->type.bits)
+                continue;
+            if (!WpaGetSSARangeInfo(previous, (tagWPARANGEDESC *)low, consts, ranges))
+                continue;
+            unsigned char known = ((tagWPARANGEDESC *)low)->field_29 & 1;
+            if (((((tagWPARANGEDESC *)low)->field_29 >> 1) & 1) ^ known) {
+                if (!(known ^ inverted))
+                    condition = TupCCInverse[condition];
+                WpaMakeCmpTautology(t, condition);
             }
         }
     }

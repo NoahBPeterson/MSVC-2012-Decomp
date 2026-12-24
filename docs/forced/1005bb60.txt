@@ -1,0 +1,40 @@
+# SsaLoptRename (src/ssa_alias/lopt_rename.cpp), for its marker's `lines`. The counts, its helpers' included, are guessed from
+# which blocks the original keeps in line, moves back or puts into the cold area; they were not measured.
+counts ?IsRenamedInstr@@YIHPAVTuple@@@Z L40#1=95/5 L42#1=95/5 L42#2=1/0 L44#1=5/95 L45#1=5/95 L45#2=5/95 L45#3=5/95 L45#4=95/5 L48#1=95/5 L48#2=0/1 L48#3=0/1 L48#4=0/1 L48#5=0/1 L48#6=0/1 L48#7=0/1 L51#1=20/80 L51#2=95/5
+counts ?IsRenamedInstr2@@YIHPAVTuple@@@Z L40#1=99/1 L42#1=95/5 L42#2=1/0 L44#1=20/80 L45#1=8/92 L45#2=6/94 L45#3=4/96 L45#4=98/2 L48#1=1/0 L48#2=0/1 L48#3=0/1 L48#4=0/1 L48#5=0/1 L48#6=0/1 L48#7=0/1 L51#1=40/60 L51#2=95/1
+counts ?RenameInstrAliased@@YIXPAVTuple@@PAUtagBLOCK@@H@Z L40#1=1/99 L40#2=1/99 L41#1=40/60 L42#1=90/10 L45#1=60/40 L45#2=90/10 L48#1=40/60 L49#1=10/90 L49#2=99/1 L49#3=50/50
+counts ?ReturnList@@YIXPAUtagBV@@@Z L41#1=20/80 L43#1=1/99 L47#1=1/99 L48#1=40/60
+counts ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z entry=1000 fill L2#1=1/20 L3#1=1/20 L4#1=999/1 L6#1=20/80 L6#2=1/0 L6#3=99/1 L8#1=60/40 L10#1=0/1 L16#1=95/5 L16#2=50/50 L19#1=40/60 L21#1=0/1 L29#1=50/50 L29#2=90/10 L31#1=10/90
+conv ?SsaOptKillReaching@@YIXPAVTuple@@PAUtagBLOCK@@W4SSACLASS@@@Z dead=1
+conv ?SsaOptEnd@@YIXPAUtagBLOCK@@HHW4SSACLASS@@@Z dead=2
+conv ?SsaLoptRenameLval@@YIXPAVTuple@@0PAUtagBLOCK@@H@Z dead=3
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t752 bl
+prio ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t752 first
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t750 dl
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _isInstr$1 ecx
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _t$1 esi
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z s31 ecx
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z s837 ecx
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t733 eax
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t735 eax
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t743 esi
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t740 edx
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _node$1 eax
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _head$1#1 esi
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _head$1#2 edx
+prio ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _block$1 last
+prio ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _cls$1 28
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _cls$1 edi
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t747 ebx
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _pool$1#1 edx
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _pool$1#2 esi
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t731 eax
+shrinkwrap ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z off
+reg ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t747#2 ecx
+tailmerge ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L7,L7#1 on
+tailmerge ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L7,L7#2 on
+tailmerge ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L7,L7#3 on
+tailmerge ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L7,L7#4 on
+tailmerge ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L7,L7#5 on
+tailmerge ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L7,L7#6 on
+tailmerge ?SsaLoptRename@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z L7,L7#7 on

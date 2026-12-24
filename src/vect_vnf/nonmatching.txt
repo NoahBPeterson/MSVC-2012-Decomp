@@ -1,10 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101065a0  open  regalloc: the original keeps the loop flags in cl/ch/dl and the tuple list in esi; this build spills them differently, so the first difference is in the prologue.
-10106730  open  regalloc: the original uses edi for the new block and ebx for the source block across the tail merge; this build allocates them differently.
-10163c40  open  regalloc: the original keeps p1 in esi and p2 in edi; this build assigns the opposite registers, and the first difference is at +6.
-10163d80  open  11% other: only the opening VNF_UnrollLoop/FindNextOpcode sequence and the first Copy calls are reproduced; the vectoriser's tuple-building body (MakeBinary/MakeUnary/MakeBranch, block relinking and the STL iterator code) is not
-101644c0  open  regalloc: the original keeps the loop tuple in esi and reuses ebx for the zero count; this build keeps them in other registers and the first difference is in the prologue.
-101749d0  open  71% other: the leaf analysis condition chain and the calls around the thread maps are reconstructed approximately
-101791d0  open  86% regalloc: the original keeps the set in edi and the walk in five stack slots, with unrotated loops; this build picks other registers and merges the loop entries
-101a6f10  open  regalloc: the original's 826-byte body keeps ebx/esi/edi differently across the calls; the first difference is in the prologue at +6.
-101aa110  open  83% regalloc: the original holds the destination record in edi and its info in esi with the source in edx; this build swaps them, and the cold block is not moved away
+10163d80  open  93% regalloc: whole body. The original does not rotate the loop over the values (one call of operator!=, in the head); this build does. A forced profile (counts with bi@29.0=0:0:0) keeps the loop but c2 then leaves the members of std::map out of line. With operator!= kept a call and the unread argument of VNF_UnrollLoop dropped, registers and stack slots are what else differs

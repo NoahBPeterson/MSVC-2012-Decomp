@@ -24,20 +24,14 @@ bool __fastcall VECT_ScalarIsInvariantUserVar(Tuple *t, Tuple *loop);
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 extern const unsigned long RegAttrib[];
 
-static __forceinline int InMask(unsigned char bit, int mask)
+static __forceinline int InMask(int kind, int mask)
 {
-    // Preserve the x86 shift count without an out-of-range C++ shift.
-    // Handling the high counts separately keeps the repeated mask tests.
-    unsigned char shift = bit;
-    if (shift > 31)
-        shift &= 31;
-    int hit = (1u << shift) & mask;
+    int hit = (1 << kind) & mask;
     if (!hit)
         return 0;
     return hit;
 }
 static __forceinline int IsSym(Tuple *t) { return InMask(Read_kind(t), 6); }
-static __forceinline bool IsInt(Tuple *t) { return Read_kind(t) == 7; }
 static __forceinline bool IsAddressConst(Tuple *t) { return (t->condition & 0x1f) == 0x1e; }
 // Read again at every use in the original.
 static __forceinline Tuple *NextOf(Tuple *t)
@@ -56,30 +50,54 @@ static __forceinline bool IsLoopIv(Tuple *t)
     Tuple *use = t->prev;
     if (!use || !use->prev)
         return false;
-    return Read_kind(PrevOf(use)) == 0x1f && use == ScopeOf(PrevOf(use))->iv;
+    unsigned char user = Read_kind(PrevOf(use));
+    __assume(user < 64);            // loads the kind before the compare, as the original does
+    return user == 0x1f && use == ScopeOf(PrevOf(use))->iv;
 }
 
 // A leaf that is no candidate: its own definition is followed instead.
 static __forceinline bool IsCandidate(Tuple *t, Tuple *loop)
 {
+    // The original keeps one copy of the kind for all of these tests and still makes every test. With one variable
+    // the compiler would merge the tests, so each of them has its own.
+    const unsigned char symKind = Read_kind(t);
+    const unsigned char operandKind = Read_kind(t);
+    const unsigned char memoryKind = Read_kind(t);
+    const unsigned char registerKind = Read_kind(t);
     // Only an operand of kind 2 can pass the invariant-variable test.
     if (Read_kind(t) != 2 || IsLoopIv(t))
         return false;
-    if (IsSym(t) && t->sym->storage == 3)
+    if (InMask(symKind, 6) && t->sym->storage == 3)
         return false;
-    if (!IsSym(t) && !InMask(Read_kind(t), 0x60))
+    if (!InMask(operandKind, 6) && !InMask(memoryKind, 0x60))
         return false;
-    if (Read_kind(t) == 1 && t->reg && t->reg->storage == 1 && (RegAttrib[t->reg->reg] & 4))
+    if (registerKind == 1 && t->reg && t->reg->storage == 1 && (RegAttrib[t->reg->reg] & 4))
         return false;
     if (!t->prev || !(t->prev->field_14 & ~3) || !t->prev->prev)
         return false;
-    return VECT_ScalarIsInvariantUserVar(t, loop);
+    if (!VECT_ScalarIsInvariantUserVar(t, loop))
+        return false;
+    return true;
 }
 
-// @ 0x101606e0 open 95% regalloc: the kind mask, late register save and cold blocks still differ
+// Whether anything the loop stores may overlap the leaf.
+static __forceinline bool LoopStoresTo(Tuple *loop, Tuple *leaf)
+{
+    for (Tuple *t = ScopeOf(loop)->firstMarker; t; t = t->next)
+        if (t->flags & 1)
+            for (Tuple *dst = t->dst; dst; dst = dst->next)
+                if (ItfPartialInterf(dst, leaf))
+                    return true;
+    return false;
+}
+
+// @ 0x101606e0 forced 0,2,3,5,6,7,36,8,9,12,37,47,48,1,49,13,14,15,16,17,18,19,20,22,23,24,26,30,31,32,33,38,39,40,41,44,45,46,42,43,21,34,35,4~/10,11,25,27,28,29; reg _leaf$1 ebx
 bool __fastcall VECT_IsInvariantStructAccess(Tuple *access, Tuple *loop)
 {
-    if (!loop || access->opcode != 0x512)
+    // One test each: the original keeps this way out apart from the one below, and saves ebx after it.
+    if (!loop)
+        return false;
+    if (access->opcode != 0x512)
         return false;
     unsigned base = access->type.BaseType();
     if (!InMask(base, 0x1e) && base != 5)
@@ -87,29 +105,25 @@ bool __fastcall VECT_IsInvariantStructAccess(Tuple *access, Tuple *loop)
 
     Tuple *leaf = access->src;
     Tuple *ref = leaf->src;
-    if (!IsSym(ref) || !ref->sym->def)
-        return false;
+    if (IsSym(ref) && ref->sym->def) {
+        Tuple *def = Read_def(ref->sym);
+        while (def && def->opcode == 0x52c) {
+            Tuple *addr = def->src;
+            if (addr->kind == 7 && IsAddressConst(addr))
+                addr = addr->next;
+            else if (Read_kind(NextOf(addr)) != 7 || !IsAddressConst(NextOf(addr)))
+                break;
 
-    Tuple *def = Read_def(ref->sym);
-    while (def && def->opcode == 0x52c) {
-        Tuple *addr = def->src;
-        if (IsInt(addr) && IsAddressConst(addr))
-            addr = addr->next;
-        else if (Read_kind(NextOf(addr)) != 7 || !IsAddressConst(NextOf(addr)))
-            return false;
-
-        unsigned char kind = Read_kind(addr);
-        if (IsCandidate(addr, loop)) {
-            for (Tuple *t = ScopeOf(loop)->firstMarker; t; t = t->next)
-                if (t->flags & 1)
-                    for (Tuple *dst = t->dst; dst; dst = dst->next)
-                        if (ItfPartialInterf(dst, leaf))
-                            return false;
-            return true;
+            unsigned char kind = Read_kind(addr);
+            if (IsCandidate(addr, loop)) {
+                if (LoopStoresTo(loop, leaf))
+                    break;
+                return true;
+            }
+            if (!((1 << kind) & 6))
+                break;
+            def = addr->sym->def;
         }
-        if (!((1u << (kind & 31)) & 6))
-            return false;
-        def = addr->sym->def;
     }
     return false;
 }

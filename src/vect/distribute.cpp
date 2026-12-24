@@ -128,7 +128,25 @@ __declspec(noinline) bool __fastcall VECT_ControlDependenceDistributable(Tuple *
     return false;
 }
 
-// @ 0x101ea8f0 open 91% regalloc: the original keeps t, the last block and the end of the body in memory inside the loops and gives ebx to the last tuple of the block (ours gives ebx to the last block and spills p and ins); after the loops it reads the tail and the first marker again where ours keeps them over the calls
+// Accessors: a value known not to be null is read again at each use, as the original does.
+static __forceinline DistInfo *InfoOf(Tuple *t) { DistInfo *info = (DistInfo *)t->field_3c; __assume(info != 0); return info; }
+static __forceinline DistTail *TailOf(DistInfo *info) { DistTail *tail = info->tail; __assume(tail != 0); return tail; }
+static __forceinline Tuple *LastOf(DistTail *tail) { Tuple *last = tail->last; __assume(last != 0); return last; }
+static __forceinline Tuple *FirstMarkerOf(DistInfo *info) { Tuple *marker = info->firstMarker; __assume(marker != 0); return marker; }
+static __forceinline tagBLOCK *BlockMarkedBy(Tuple *marker) { tagBLOCK *block = MarkedBlock(marker); __assume(block != 0); return block; }
+static __forceinline Tuple *PrevOf(Tuple *t) { Tuple *prev = t->prev; __assume(prev != 0); return prev; }
+
+static __forceinline int NumberOf(tagBLOCK *block) { int number = block->number; __assume(number >= 0); return number; }
+
+// Loads the byte into a register of its own before the test, as the original does.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind < 0x40);
+    return kind;
+}
+
+// @ 0x101ea8f0 forced 0,3,4,1,5,6,15,16,18,22,23,27,28,19,20,21,29,30,31,36,39,40,41,42,47,48,49,37,38,7,8,9,10,17,11,12,13,14,24,25,26,32,33,34,35,43,44,50,51,52,53,45,46,2; speed off; counts entry=1000000 fill; prio _use 3; reg _use edi; reg _leaf edi; reg _def edi; cse L55#5 off; frame align pad; reg _marker$1#2 edx; reg _info$1#2 eax; reg _block$1#3 eax; order 0 9 < 11 < 12 < 13 < 14 < 8
 void __fastcall VECT_DistributeInner(tagFUNC *func, Tuple *t, int)
 {
     DistInfo *info = (DistInfo *)t->field_3c;
@@ -170,7 +188,8 @@ void __fastcall VECT_DistributeInner(tagFUNC *func, Tuple *t, int)
                 tagBLOCK *block = BlockOf(use->user);
                 if (use->level < info->level)
                     continue;
-                if (block->number > BlockOf(ins)->number)
+                tagBLOCK *insBlock = BlockOf(ins);
+                if (NumberOf(block) > insBlock->number)
                     continue;
                 if (block->number < minNumber) {
                     minNumber = block->number;
@@ -182,24 +201,24 @@ void __fastcall VECT_DistributeInner(tagFUNC *func, Tuple *t, int)
                 }
             }
         }
-        if (p->last->prev->kind == 0x1f)
-            p = MarkedBlock(p->last->prev->next);
+        if (KindOf(PrevOf(p->last)) == 0x1f)
+            p = MarkedBlock(PrevOf(p->last)->next);
         else
             p = p->next;
     }
     if (!maxBlock || !minBlock || maxBlock == minBlock)
         return;
-    if (maxBlock->number >= Tuple::FindBlock(((DistInfo *)t->field_3c)->tail->last)->number)
+    if (maxBlock->number >= Tuple::FindBlock(LastOf(TailOf(InfoOf(t))))->number)
         return;
     if (!Tuple::FindNextInstr(maxBlock->last))
         return;
     if (!VECT_ControlDependenceDistributable(t, maxBlock->next))
         return;
-    if (!VECT_ScalarDependenceDistributable(t, maxBlock->next, Tuple::FindBlock(((DistInfo *)t->field_3c)->tail->last)))
+    if (!VECT_ScalarDependenceDistributable(t, maxBlock->next, Tuple::FindBlock(LastOf(TailOf(InfoOf(t))))))
         return;
-    if (minBlock->number > MarkedBlock(((DistInfo *)t->field_3c)->firstMarker)->number &&
+    if (minBlock->number > BlockMarkedBy(FirstMarkerOf(InfoOf(t)))->number &&
         Tuple::FindPrevInstr(minBlock->marker) && VECT_ControlDependenceDistributable(t, minBlock)) {
-        if (!VECT_ScalarDependenceDistributable(t, MarkedBlock(((DistInfo *)t->field_3c)->firstMarker), minBlock->prev))
+        if (!VECT_ScalarDependenceDistributable(t, BlockMarkedBy(FirstMarkerOf(InfoOf(t))), minBlock->prev))
             return;
         if (!VECT_ScalarDependenceDistributable(t, minBlock, maxBlock))
             return;

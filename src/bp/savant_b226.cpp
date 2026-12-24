@@ -246,14 +246,13 @@ static __forceinline CommonState *EhPop()
 // Closes the innermost __try or catch: its record goes to the list of closed ones.
 static __forceinline void TCFpop()
 {
-    tagSEHINFO *p = tls_0.field_129a4;
     tagSEHINFO *outer = tls_0.field_129a4->outer;
-    p->outer = tls_0.field_129a8;
+    tls_0.field_129a4->outer = tls_0.field_129a8;
     tls_0.field_129a8 = tls_0.field_129a4;
     tls_0.field_129a4 = outer;
 }
 
-// @ 0x10183b80 open 96% regalloc: with a guessed profile forced only registers and the block order differ, and one copy (`mov ecx, eax`) of the list head in TCFpop
+// @ 0x10183b80 open 96% regalloc: frame align pad gives the frame; left are one copy (`mov ecx, eax`) of the list head in each TCFpop, which about 30 spellings (accessors, references, volatile, barrier) and copyprop off do not give, and the block order (the found branch and case 0x56d are cold)
 void __fastcall ComEhRecalcStates(tagFUNC *func)
 {
     tls_0.field_1298c = 0;
@@ -295,9 +294,8 @@ void __fastcall ComEhRecalcStates(tagFUNC *func)
                 Tuple::InsertBefore(where, label);
                 Tuple::ReplaceBranchTarget(t, label, 0);
                 Tuple::MoveRangeBefore(where, found, u);
-            } else {
-                t->opcode = MapOpcode(0x547);
             }
+            t->opcode = MapOpcode(0x547);
             next = t->next;
             break;
         }

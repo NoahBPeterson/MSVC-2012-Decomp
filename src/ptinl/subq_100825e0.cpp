@@ -1,6 +1,7 @@
 // build: ltcg
 // Estimates, for each call of a partial-inline candidate, the benefit of inlining its hot part, and adds it to the
 // callee's bottom-up information.
+#include <intrin.h>
 #include "accessors.h"
 
 struct tagFUNC;
@@ -142,13 +143,16 @@ static __forceinline int IsSymbolLeaf(Tuple *t)
         return 0;
     return mask;
 }
+static __forceinline bool IsCopy(Tuple *t)
+{
+    return t->opcode == 0x50d || t->opcode == 0x524;
+}
 static __forceinline bool IsDefinedByCopy(Tuple *t)
 {
-    return IsSymbolLeaf(t) && Read_def(t->sym)
-        && (Read_def(t->sym)->opcode == 0x50d || Read_def(t->sym)->opcode == 0x524);
+    return IsSymbolLeaf(t) && Read_def(t->sym) && IsCopy(Read_def(t->sym));
 }
 
-// @ 0x100825e0 open 95% regalloc: conv InlBenefit dead=2, frame align pad and speed off are needed; then node is reloaded into edx for the loop weight in the original and into ecx here (reg _node$1 edx fixes that block but changes the other uses); block order follows a profile
+// @ 0x100825e0 forced 0,1,2,50,51,52,3,49,4,5,48,6,7,8,9,10,11,13,14,21,22,23,24,25,27,29,31,32,36,37,38,40,41,42,43,47,15,16,17,18,19,20,33,34,35,28,44,46,45,12,30,26~,39; conv ?InlBenefit@@YIPAUtagINLSAVINGS@@PAUtagCALLGRAPHNODE@@PAVTuple@@PAUtagFUNC@@H@Z dead=2; frame align pad
 void PtInlComputeBenefit(tagFUNC *func)
 {
     if (!tls_70.field_1073c) {
@@ -180,33 +184,29 @@ void PtInlComputeBenefit(tagFUNC *func)
                     continue;
                 }
                 while (index != param) {
-                    arg = arg->next;
                     index++;
+                    arg = arg->next;
                     if (!arg || !IsSymbolLeaf(arg) || !IsDefinedByCopy(arg))
                         break;
                 }
-                if (!arg || !IsDefinedByCopy(arg))
+                if (!arg || !IsSymbolLeaf(arg) || !IsDefinedByCopy(arg))
                     break;
-                switch (arg->sym->def->src->kind) {
-                case 5:
-                case 6:
-                    continue;
-                case 3:
+                unsigned char kind = arg->sym->def->src->kind;
+                if (kind == 3) {
                     dataAddresses--;
                     benefit += node->info->weights[param];
                     work += tls_70.field_eb34 - tls_70.field_eb38;
-                    break;
-                case 4:
+                } else if (kind == 4) {
                     codeAddresses--;
                     benefit += node->info->weights[param];
                     work += tls_70.field_eb34 - tls_70.field_eb38;
-                    break;
-                case 7:
-                case 8:
+                } else if (kind <= 6) {
+                    _ReadWriteBarrier();    // keeps this test apart from the next one
+                    continue;
+                } else if (kind <= 8) {
                     constants--;
                     benefit += node->info->weights[param];
                     work += tls_70.field_eb34 - tls_70.field_eb38;
-                    break;
                 }
             }
             unsigned char loopWeight = node->loopWeight;

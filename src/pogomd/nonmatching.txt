@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10103750  open  94% regalloc: in the first pass the original keeps count in edi and reads tls_123f4 from memory for each test, ours loads it once; block order

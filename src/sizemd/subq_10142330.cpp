@@ -1,6 +1,9 @@
 // build: ltcg
 // SmdResizeWorthIt: is it worth shrinking this instruction to `size` bytes?
 
+extern "C" void _ReadBarrier();
+#pragma intrinsic(_ReadBarrier)
+
 struct tagSYM;
 
 // The low 12 bits of a type are its size; the 5 above them the base type.
@@ -102,8 +105,9 @@ static __forceinline unsigned char Kind(Tuple *t)
 }
 static __forceinline int Value(Tuple *t)
 {
+    int value = t->value;
     __assume(t != 0);
-    return t->value;
+    return value;
 }
 static __forceinline int IsMemory(Tuple *leaf) { return (1 << leaf->kind) & 0x60; }
 static __forceinline __int64 Alignment(unsigned char align) { return 1i64 << (unsigned char)(align - 1); }
@@ -125,15 +129,15 @@ static __forceinline int IsNarrow(Tuple *def)
     return 0;
 }
 
-// @ 0x10142330 open 96% regalloc: with reg _t$1 edi; reg _size$1 esi and a few temporaries forced, three things are left: the original copies the kind of a copy's source with mov bl, al where this build has movzx ebx, al, copies the constant once more before its (char) test, and has 4 bytes of frame, not 8
+// @ 0x10142330 forced 0,1,3,4,5,6,7,8,9,10,11,13,14,16,2,17,18,19,20,44,45,46,65,70,75,76,77,78,79,80,107,108,47,48,49,81,37,68,15,106,50,55,56,57,58,59,60,61,62,63,64,21,22,24,30,31,38,39,40,41,42,43,82,83,84,85,89,90~,92,94,71,72,73,74,12,25,26,27,28,29,32,33,34,35,36~,23,51,86,87,88,103,104,105,93/52,53,54,66,67,69,91~,95,96,97,98,99,100,101,102; reg _t$1 edi; reg _size$1 esi; reg s1366 eax; reg s1369 eax
 int SmdResizeWorthIt(Tuple *t, int size)
 {
-    Tuple *leaf;
     switch (t->type.size) {
     case 2:
     case 4:
     case 8:
         if (size < 4 && t->dst && t->dst->type.size >= 1 && IsTemp(t->dst) && Def(t->dst->sym)) {
+            Tuple *leaf;
             Tuple *use = Tuple::FindUse(t, &leaf);
             if (use) {
                 Tuple *read = leaf;
@@ -155,14 +159,12 @@ int SmdResizeWorthIt(Tuple *t, int size)
         case 0x510: {
             // A copy.
             Tuple *src = t->src;
-            if (Kind(src) == KIND_CONST && src->value != 0) {
+            if (Kind(t->src) == KIND_CONST && src->value != 0) {
                 if (tls_0.state.options->flags & 0x40)
                     return 1;
                 return size != 2;
             }
-            int wide = Kind(src);          // the int keeps this copy apart from the kind tested above
-            unsigned char kind = (unsigned char)wide;
-            __assume(kind < 32);
+            unsigned char kind = Kind(t->src);     // read again, not kept: the original copies it
             if (((1 << kind) & 0x60) && Alignment(src->align) < 4)
                 return 1;
             if (kind == KIND_REG && src->sym->align && Alignment(src->sym->align) < 4)
@@ -175,8 +177,7 @@ int SmdResizeWorthIt(Tuple *t, int size)
                     return 0;
                 if (Kind(Next(t->src)) != KIND_CONST)
                     return 0;
-                int value = Value(Next(t->src));
-                if ((char)value == value)
+                if ((char)Value(Next(t->src)) == Value(Next(t->src)))       // read twice: the second is a copy
                     return 0;
                 return (tls_0.state.options->flags >> 6) & 1;
             }
@@ -184,6 +185,7 @@ int SmdResizeWorthIt(Tuple *t, int size)
                 Tuple *dst = t->dst;
                 if (!IsTemp(dst) || !Def(dst->sym))
                     return 0;
+                Tuple *leaf;
                 Tuple *use = Tuple::FindUse(t, &leaf);
                 if (use->opcode != 0x53d)
                     return 0;
@@ -195,6 +197,7 @@ int SmdResizeWorthIt(Tuple *t, int size)
                     return 0;
                 if (Tuple::CmpLeafs(t->src->next, Next(use->src)))
                     return 1;
+                _ReadBarrier();            // no code: keeps the way out apart, so that the branch goes to `return 1`
             }
             return 0;
         case 0x32:

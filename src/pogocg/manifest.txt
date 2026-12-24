@@ -9,6 +9,7 @@ pogocg/callgraph.cpp  ?PogoCgFindCallGraphCallee@@YIPAUtagCALLGRAPHEDGE@@PAUtagC
 pogocg/callgraph.cpp  ?PogoCgInitCallGraphPaths@@YIXXZ  102092e0
 pogocg/order.cpp  ?PogoCgMapPogoSymIdToSsr@@YIPAUtagSYMBOL@@K@Z  102096c0
 pogocg/callgraph.cpp  ?PogoCgMarkRecursiveCallee@@YIXPAUtagCALLGRAPHEDGE@@@Z  102096e0
+pogocg/prepass.cpp  ?PogoCgPrePass@@YIXH@Z  10209710  ltcg
 pogocg/misc.cpp  ?PogoCgPrePassNoLTCG@@YIXPAUtagSYMBOL@@@Z  10209900
 pogocg/order.cpp  ?PogoCgTrackImportEntry@@YIXPAUtagSYMBOL@@@Z  10209c10
 pogocg/initializers.cpp  sub_10295fa0  10295fa0

@@ -16,7 +16,7 @@ static __forceinline int IsCounted(tagSYM *sym)
     return ((1 << sym->type.BaseType()) & 0x1e) && !sym->owner->field_10;
 }
 
-// @ 0x101f90c0 open 99% regalloc: with `prio _block$1 last; reg _func$1 ecx; reg _block$2 eax; reg _block$2#3 ecx; prio s1160 last; reg _live$1#7 edx; reg _dst$1#1 edi; prio _undo$1#5 last` and the block order 0..24,26,25,27..62,64..85,63,86..90 one instruction is left: at the end of the second loop the original reloads points after t = t->prev, ours before position--
+// @ 0x101f90c0 open 99% regalloc: with `prio _block$1 last; reg _func$1 ecx; reg _block$2 eax; reg _block$2#3 ecx; prio s1160 last; reg _live$1#7 edx; reg _dst$1#1 edi; prio _undo$1#5 last` and the block order 0..24,26,25,27..62,64..85,63,86..90 one instruction is left: at the end of the second loop the original reloads points after t = t->prev, ours before position--. About 1,900 further single lines (prio, reg, spill and recalc of every value, every flow site off, counts, shrinkwrap, padding) and 11 spellings of the loop's step do not move it
 void WvmUndoGetInfo(tagFUNC *func)
 {
     tagBLOCK *block = 0;

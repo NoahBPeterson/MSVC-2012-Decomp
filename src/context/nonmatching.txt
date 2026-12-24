@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101bd7f0  open  85% other: streambuf calls are direct E8, original is call [__imp_...]; dllimport form CSEs __imp_?pptr/?epptr into ebx/esi (82%) and spills _Oldptr

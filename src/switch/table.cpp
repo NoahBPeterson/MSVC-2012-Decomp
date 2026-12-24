@@ -1,116 +1,138 @@
-// Tidying the case list and emitting a jump table.
-#include "pool.h"
+// Emitting a switch as a jump table: subtract the lowest case, compare with the range, jump through the table.
+// @ 0x101662b0 forced frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; counts entry=1000 fill L4#1=0/1000 L15#1=10/990 L15#2=10/980 L15#3=10/970 L15#4=10/960 L21#1=960/0 L43#1=1000/0; speed off; reg _list$1 edi; reg _value$1#1 edx; reg _value$1#2 edx; reg _value$1#3 edx; reg _value$1#4 eax; reg _defaultCount$2#2 edi; reg _defaultCount$2#3 eax
+struct tagPROBEINFO {
+    int field_0;
+    int kind;                       // +4
+    int field_8[5];
+    __int64 *counts;                // +1c
+    int size;                       // +20
+};
 
-class Tuple;
+enum TyBaseType { TY_UNSIGNED = 2 };
+enum TyFEAlign { TYALIGN_NONE = 0xfff };
+enum tagMEMPOOL { POOL_FUNCTION };
 
-struct casenode_st {
-    casenode_st *next;
-    casenode_st *prev;
-    int f8, fc, f10, f14;
-    Tuple *t;
-    int rest[11];
+class TupleType {
+public:
+    TupleType() {}
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, TYALIGN_NONE); }
+    __forceinline unsigned short Size() const { return bits & 0xfff; }
+    unsigned bits;
+private:
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
 class Tuple {
 public:
+    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
     void *vtable;
     Tuple *next;
     int opcode;
-    unsigned char kind, flags, field_e, condition;
-    int f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40;
-    int rest[4];
+    int kindAndFlags;
+    TupleType type;                 // +10
+    int field_14[7];
+    Tuple *src;                     // +30
+    Tuple *dst;                     // +34
+    int field_38[3];
+    int field_44;
+    int field_48, field_4c;
+    unsigned char field_50_0 : 1;   // +50
+    unsigned char noDefault : 1;
+
+    static void InsertListAfter(Tuple *where, Tuple *list);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
+    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
+    static Tuple *MakeIntConst(TupleType type, __int64 value);
+    static Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
+    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src, Insert insert, Tuple *where);
+    static Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
+    static Tuple *MakeBranch(unsigned long op, unsigned char cond, Tuple *target, Tuple *flags, Tuple *compare,
+                             Insert insert, Tuple *where);
+    static Tuple *MakeSwitch(unsigned long op, TupleType type, Tuple *src, Tuple *defaultLabel, Tuple *list,
+                             Insert insert, Tuple *where);
 };
 
-class TupleType {
-public:
-    unsigned bits;
+struct casenode_st {
+    casenode_st *next;
+    casenode_st *prev;
+    __int64 low;                    // +8
+    __int64 high;                   // +10
+    Tuple *label;                   // +18
+    int field_1c;
+    __int64 field_20;
+    __int64 field_28;
+    __int64 field_30;
+    __int64 countSoFar;             // +38
 };
 
-struct tagPROBEINFO;
+extern __declspec(thread) int tls_f700;
+#include "accessors.h"
+CHECKED_READ(mode)
+struct tagPOGOMODE { int mode; };
+extern __declspec(thread) tagPOGOMODE tls_1073c;
+extern __declspec(thread) int tls_11504;
+extern __declspec(thread) int tls_123f4;
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) int tls_dcf4;
-extern int FWvmSafe;
-extern unsigned g_10016368;
+casenode_st *__fastcall SwCaseIndex(casenode_st *list, long index);
+void __fastcall SwMakeCaseList(Tuple *sw, casenode_st *list, long count);
+tagPROBEINFO *__fastcall PogoSetSwitchBranchInfo(Tuple *branch);
+void __fastcall PogoAnnotateValueBranch(Tuple *branch, __int64 taken, __int64 notTaken);
+tagPROBEINFO *__fastcall PogoAnnotateValueOpFromPool(Tuple *t, __int64 count, unsigned pool, int flag);
+void __fastcall PogoSwAnnotateJumpTable(Tuple *value, tagPROBEINFO *table, tagPROBEINFO *values, long low, long high);
 
-Tuple *__fastcall FindNextInstr(Tuple *);
-void __fastcall Remove(Tuple *);
-void __fastcall PogoSwCombineCase(casenode_st *, casenode_st *, int);
-casenode_st *__fastcall SwCaseIndex(casenode_st *, long);
-Tuple *__fastcall MakeIntConst(TupleType, __int64);
-Tuple *__fastcall MakeTmpBinary(unsigned, TupleType, Tuple *, Tuple *,
-                                void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-Tuple *__fastcall MakeUnary(unsigned, TupleType, Tuple *, Tuple *,
-                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-Tuple *__fastcall MakeTmpCompare(unsigned, TupleType, Tuple *, Tuple *,
-                                 void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-Tuple *__fastcall MakeBranch(unsigned, Tuple *, Tuple *, void *, int);
-Tuple *__fastcall MakeSwitch(TupleType, long, long, void *, void *, Tuple *);
-void __fastcall InsertListAfter(Tuple *, Tuple *, int);
-void __fastcall InsertAfter2(Tuple *, Tuple *);
-void __fastcall Init(void *, long, int);
-Tuple *__fastcall Copy(Tuple *, void *);
-Tuple *__fastcall ChangeLeafType(Tuple *, TupleType);
-void __fastcall PogoSetSwitchBranchInfo(Tuple *);
-void __fastcall PogoAnnotateValueBranch(Tuple *, long, long, long, long);
-Tuple *__fastcall PogoAnnotateValueOpFromPool(Tuple *, long, long, long, long);
-void __fastcall PogoSwAnnotateJumpTable(Tuple *, long, long, long, long);
-void __fastcall SwMakeCaseList(Tuple *, casenode_st *, long);
-
-#define INSERT InsertAfter2
-
-long __fastcall SwTidyCases(casenode_st *node, int flag);
-
-// @ 0x101662b0 open layout: the search over nodes and the pogo annotation blocks need their placement proven.
-Tuple *__fastcall SwJumpTable(casenode_st *node, Tuple *t, long a3, unsigned long a4,
-                              unsigned long a5, Tuple *a6, Tuple *a7, int a8,
-                              tagPROBEINFO *probe, __int64 a10, __int64 a11)
+Tuple *__fastcall SwJumpTable(casenode_st *list, Tuple *defaultLabel, long count, unsigned long, unsigned long,
+                              Tuple *value, Tuple *where, int noRangeCheck, tagPROBEINFO *probe,
+                              __int64 total, __int64 defaultCount)
 {
-    long index = a3 - 1;
-    long low = node->f8;
-    long high = node->fc;
-    casenode_st *mid = SwCaseIndex(node, index);
-    long span = mid->f10 - low;
-    long spanHi = mid->f14 - high;
-
-    TupleType type;
-    type.bits = (unsigned)a7->f10;
-    Tuple *c = MakeIntConst(type, ((__int64)high << 32) | (unsigned)low);
-    Tuple *sub = MakeTmpBinary(0x52d, type, a7, c, INSERT, a7);
-    Tuple *idx = MakeUnary(0x510, type, sub, sub, INSERT, a7);
-
-    for (casenode_st *p = node; p != 0; p = p->next) {
-        p->f8 -= low;
-        p->fc -= high;
-        p->f10 -= low;
-        p->f14 -= high;
+    __int64 low = list->low;
+    __int64 range = SwCaseIndex(list, count - 1)->high - low;
+    if (low) {
+        Tuple *sub = Tuple::MakeTmpBinary(0x52d, value->type, value, Tuple::MakeIntConst(value->type, low),
+                                          Tuple::InsertListAfter, where);
+        where = Tuple::MakeUnary(0x510, value->type, value, sub->dst, Tuple::InsertListAfter, sub);
+        long n;
+        casenode_st *p;
+        for (n = count, p = list; n; --n, p = p->next) {
+            p->low -= low;
+            p->high -= low;
+        }
     }
-
-    long tableKind = (unsigned short)a7->f10 & 0xfff;
-    void *table = 0;
-    Init(&table, tableKind, 2);
-    Tuple *copied = Copy(idx, &table);
-    Tuple *leaf = ChangeLeafType(copied, type);
-    Tuple *cmp = MakeTmpCompare(0x53d, type, a7, leaf, INSERT, a7);
-    Tuple *branch = MakeBranch(0x546, cmp, (Tuple *)a7->f34, INSERT, 0);
-
-    if (tls_1073c != 0) {
-        if (tls_1073c == 1)
-            PogoSetSwitchBranchInfo(branch);
-        else
-            PogoAnnotateValueBranch(branch, a11, a10, a4, a5);
+    if (tls_f700 && !noRangeCheck && !tls_11504 && !tls_123f4) {
+        TupleType type;
+        type = TupleType(TY_UNSIGNED, value->type.Size());
+        Tuple *compare = Tuple::MakeTmpCompare(0x53d, type, Tuple::ChangeLeafType(Tuple::Copy(value, POOL_FUNCTION), type),
+                                               Tuple::MakeIntConst(type, range), Tuple::InsertListAfter, where);
+        where = Tuple::MakeBranch(0x546, 4, defaultLabel, compare->dst, compare, Tuple::InsertListAfter, compare);
+        if (Read_mode(&tls_1073c)) {
+            if (Read_mode(&tls_1073c) == 1) {
+                PogoSetSwitchBranchInfo(where);
+            } else {
+                casenode_st *last = SwCaseIndex(list, count - 1);
+                __int64 inRange = list->countSoFar - last->countSoFar;
+                __int64 rest = inRange - total + defaultCount;
+                PogoAnnotateValueBranch(where, total - inRange, rest);
+                total = inRange;
+                defaultCount = rest;
+                __int64 after = last->countSoFar;
+                casenode_st *p = list;
+                do {
+                    p->countSoFar -= after;
+                    p = p->next;
+                } while (p);
+            }
+        }
     }
-
-    Tuple *sw = MakeSwitch(type, low, high, a6, a7, branch);
-    sw->flags |= 1;
-    SwMakeCaseList(sw, node, a3);
-    if (tls_1073c == 2) {
-        Tuple *op = PogoAnnotateValueOpFromPool(sw, 2, a4, a5, a11);
-        op->f20 = 2;
-        op->next = a6;
-        PogoSwAnnotateJumpTable(op, a10, a11, a4, a5);
+    Tuple *sw = Tuple::MakeSwitch(0x550, value->type, value, defaultLabel, 0, Tuple::InsertListAfter, where);
+    sw->noDefault = tls_11504;
+    SwMakeCaseList(sw, list, count);
+    if (tls_1073c.mode == 2) {
+        tagPROBEINFO *table = PogoAnnotateValueOpFromPool(sw, total, 1, 0);
+        table->size = 2;
+        *table->counts = defaultCount;
+        table->kind = 0x14;
+        PogoSwAnnotateJumpTable(value, table, probe, (long)low, (long)(low + range));
     }
-    sw->f40 = 0;
+    sw->field_44 = 0;
     return sw;
 }

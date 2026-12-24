@@ -5,6 +5,7 @@ class TupleType {
 public:
     unsigned bits;
     TupleType(const TupleType &other) : bits(other.bits) {}
+    static bool EquivType(const TupleType &a, const TupleType &b);
 };
 
 class Tuple;
@@ -39,11 +40,12 @@ public:
 extern const TupleType g_103fa874;                        // the scalar float type
 extern const TupleType g_103fa87c;                        // the type of a shuffle control
 
-// @ 0x10255160 open 74% regalloc: the original keeps the wide type, t and bases in frame slots of an 8-aligned frame (frame align on) and uses edi for short-lived values and constants, ours keeps the wide type in esi; the four-operand MakeIntrinsic pushes a dead insert function (conv dead=6)
+// @ 0x10255160 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@111P6IX11@Z1@Z dead=6; frame align on
 void __fastcall VECT_CgMdStoreNoncontiguous_f32x4(Tuple *t, Tuple **bases, Tuple *where)
 {
     TupleType scalar = g_103fa874;
     TupleType wide = t->type;
+    __assume(TupleType::EquivType(wide, wide));     // its address is taken, so it stays in the frame
     Tuple *low = Tuple::MakeTmpUnary(0x50d, wide, t, Tuple::InsertBefore, where);
     Tuple::MakeIntrinsic(0x756, scalar, bases[0], low->dst, Tuple::InsertBefore, where);
 

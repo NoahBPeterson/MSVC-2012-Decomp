@@ -275,7 +275,7 @@ static __forceinline int IsAnalyzed(Tuple *t)
     return 1;
 }
 
-// @ 0x10072860 open 88% layout: a profile laid out the blocks. With `counts:entry=1000 fill`, the unread argument of the std::list allocator dropped (conv dead=1) and the one of the SSA walk kept (conv dead=0), all 152 blocks have the instructions of the original and the frame is the same size; left are the order of the blocks (forcing it together with the counts splits the code in two), registers and stack slots.
+// @ 0x10072860 open 88% layout: a profile laid out the blocks. With `counts:entry=1000 fill`, the unread argument of the std::list allocator dropped (conv dead=1) and the one of the SSA walk kept (conv dead=0), all 152 blocks have the instructions of the original and the frame is the same size; left are the order of the blocks (forcing it together with the counts splits the code in two), registers and stack slots. Do not test `kind == 1` through an int accessor: the plain figure rises to 89%, but with the counts forced it adds movzx and byte spills that the original has not
 void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
 {
     if (!TypeSystem::DoTypeOptimizations() || !tls_dcf4 || FWvmSafe.value)

@@ -20,13 +20,14 @@ public:
 };
 #pragma pack(pop)
 
-// @ 0x100e8380 open 83% frame: the build keeps the opcode in a register and shares the index clear between the immediate and symbol arms. The original uses separate clears.
+// @ 0x100e8380 forced 0,1,12,13,15,2,3,4,5,6,7,8,9,10,11,14; frame align pad; recalc k0 off; reg k0#1 edx; recalcload k0 off; prio _sym$1 first; reg _a$1 edi; reg k0#2 eax; reg k0#3 eax
 Tuple *__fastcall LoptFoldToEa(Tuple *t, Tuple *a)
 {
     tagSYM *sym = 0;
     Tuple *base = a;
     unsigned long opcode = 0x4fe;
-    __int64 offset = 0;
+    union { __int64 wide; long low; } offset;       // only the low half is cleared and passed on
+    offset.low = 0;
     switch (t->kind) {
     case 1:
     case 2:
@@ -39,16 +40,21 @@ Tuple *__fastcall LoptFoldToEa(Tuple *t, Tuple *a)
         break;
     case 7: {
         __int64 value = t->ival;
-        if (value > 0x7fffffff)
+        // `else return 0`: with the tests the other way round the compiler jumps on the opposite conditions first.
+        if (value <= 0x7fffffff)
+            ;
+        else
             return 0;
-        if (value < -0x80000000i64)
+        if (value >= -0x80000000i64)
+            ;
+        else
             return 0;
-        offset = value;
+        offset.wide = value;
         a = 0;
         break;
     }
     default:
         return 0;
     }
-    return Tuple::MakeEa(opcode, t->type, sym, (long)offset, base, a);
+    return Tuple::MakeEa(opcode, t->type, sym, offset.low, base, a);
 }

@@ -1,5 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101dae80  open  90% frame: with frame align pad+callee the pad push of the prologue is right; left are the push/pop of ecx around the GetDbgSymbol call, probably the alignment the link keeps at calls to a function that is padded itself, which no force line gives, and eax and ecx swapped for the pushed values
-101db230  open  0%
-101dc8b0  open  0%
-101dd260  open  86% regalloc: this kept in memory and a separate _Pairib temp slot in the original; _Umove/_Orphan_all/_Xlen stay calls there

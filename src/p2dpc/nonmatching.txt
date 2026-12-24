@@ -1,22 +1,11 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10226e90  open  88% frame: the original keeps each lookup's iterator in a word of the frame (8 bytes more) and sets the flag after the count; the unused arguments of the three callees are not loaded
-102273f0  open  94% schedule: with the unread tuple of GenNoOp dead and frame align pad forced one byte differs: the loop over the targets jumps back behind the copies of offset, type and count, which c2 moves in front of the loop here and not in the original; no spelling of the copies, the loop or an inline body, barriers, asserts or counts changes that
-10227710  open  94% schedule: with the unread tuple of GenNoOp dead and frame align pad forced one byte differs: the loop over the targets jumps back behind the copies of offset, type and count, which c2 moves in front of the loop here and not in the original; no spelling of the copies, the loop or an inline body, barriers, asserts or counts changes that
+10226e90  open  91% frame: with conv dead=3,4,5,6 on GenNoOp, dead=4,5,6,7 on GenMemoryOp and dead=3,4 on GenSizeCheck the size, the frame size and the registers agree; left are which locals share a word of the frame (the original: the flag with the first key argument, the first number with switchOpen, address with the first iterator result; cjoin and csplit are refused under /GS) and the place of the store of the node
 10228510  open  88%
 10228540  open  97% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot, ours is last. The test also stands at the top of the loop there, ours at the bottom
 102285b0  open  88% frame: 4-byte align pad; the original passes the empty tag in the first stack slot (its callee's ABI), which cl 17.00.61030 cannot produce while keeping the tag-last callee symbol
 102285e0  open  91% other: every argument sits 4 bytes higher in the original, whose link put the unread empty tag in the first stack slot; ours is last with /GL too, whatever members, constructors or destructor the tag has. The test also stands at the top of the loop there, ours at the bottom
-10228c90  open  98% other: _Cap is set by a plain setne (original zeroes eax first) and three sub_match addresses name their two registers the other way round; swap lines fix two of the three
 1022b360  open  96% regalloc: the stack homes of this, the tuple and the set iterators, and the registers of the dependency and tag walks
-1022c3b0  open  96% regalloc: with frame align pad, _info$1#2 and t584 in edi, _count$1 in esi, _loop$1 last and _changed$1 split only the start of the inner loop differs: the original moves the number of the child to edx and reads the loop once into eax for its head and for InLoopNest, c2 here keeps the number in eax and reads the loop twice into ecx; forcing those registers is refused, other spellings of the loop and of the entry are further off
-1022d1b0  open  87% frame: with iterator equality out of line, shrinkwrap off and registers restored only sub esp,0x24 differs from 0x28. Padding shifts all three local slots by four.
-1022f1b0  open  86% layout: the assert blocks sit after the first loop and that loop tests at its top; the two Format calls of the second loop clear the stack one by one; one more word of frame
-10231e10  open  90% schedule: with frame align pad forced one thing differs: c2 loads the zero that later compares and pushes share (xor edx, edx) in front of the test for a conditional branch here and behind it in the original, which compares field_3c with an immediate; no spelling of that test, the condition or the mode, barriers, priorities or fit changes that
-102356d0  open  96%
-102368b0  open  90%
-102389c0  open  100% other: redundant movzx eax,al after and al,1 before push eax
 10239db0  open  93%
 10239e40  open  89% type: the original's older <vector> passes _Count first on the stack and keeps _Xlen and _Vb_const_iterator::operator+= as calls; the shipped header declares (_Where, _Count) and inlines both
 1023b280  open  98% frame: the original frame is 4 bytes larger (sub esp,0x1c vs 0x18) with the unused slot below the locals; c2force frame:align=pad adds the pad above them and shifts every local, so it cannot be proven
-1023b860  open  86% regalloc: c2 caches the __imp_?gptr address in ebx, the original keeps _Meta there
 1023bb70  open  95%
