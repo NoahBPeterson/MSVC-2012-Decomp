@@ -31,6 +31,10 @@ struct tagPROBEINFO {
     __int64 taken;                                      // 0x20
     __int64 notTaken;                                   // 0x28; of a call: the calls that did not come back
     __int64 defaultCount;                               // 0x30, of a switch
+    int field_38[2];
+    __int64 fixedCount;                                 // 0x40, -1: none
+    unsigned short site;                                // 0x48
+    unsigned short flags;                               // 0x4a
 };
 struct tagBLOCK;
 // A call of a block.
@@ -102,7 +106,7 @@ struct ThreadState {
 __declspec(thread) ThreadState tls_0;
 
 class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
+template <class T, class V> class AccessControlled { public: T value; __forceinline void Set(T v) { value = v; } };
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoHasEH;
 enum POGOCALLPROBETYPES { CALL_ENTERED, CALL_LEFT };
 
@@ -112,7 +116,8 @@ void FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
 void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *, tagBLOCK *, int);
 void PogoPrepAnnotateBranches(tagFLOWGRAPH *);
 
-// The next three are marked in other files; the link needs to see here which registers they leave alone.
+// The next four are marked in other files; the link needs to see here which registers they leave alone, and that they do
+// not keep the addresses they are given.
 __declspec(noinline) int PogoGetProfileCount(unsigned index, __int64 *out)
 {
     __int64 count = tls_0.current->values[index];
@@ -134,27 +139,40 @@ __declspec(noinline) void PogoPrepSetFGCount(tagBLOCK *block, __int64 count)
     block->counted = 1;
 }
 
+__declspec(noinline) int PogoGetCallInfoCount(tagPROBEINFO *probe, POGOCALLPROBETYPES type, __int64 *out)
+{
+    if (!PogoGetProfileCount(probe->first + probe->site * 2 + type, out))
+        return 0;
+    if (probe->flags & 0x10) {
+        __int64 value = probe->fixedCount;
+        if (value == -1)
+            return 0;
+        *out = value;
+    }
+    return 1;
+}
+
 static __forceinline tagARC *FindArc(tagBLOCK *from, tagBLOCK *to)
 {
     return (tagARC *)GrFindEdge((tagGRAPHNODE *)from, (tagGRAPHNODE *)to);
 }
 
-// @ 0x10217eb0 open 91% regalloc: with frame align on, conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0 and align, copyprop L43#11 off, swap 187, ftail L40#1 off, reg _link$1 edx and reg t626 ecx all instructions but about ten are the original's; it copies left through eax and ecx into both entered and enteredCount, ours stores left and reads leftCount again
+// @ 0x10217eb0 forced frame align on; conv _memset align; conv ?PogoFgPropagateCountsRegion@@YIXPAUtagFLOWGRAPH@@PAUtagBLOCK@@1H@Z dead=0; copyprop L43#11 off; copyprop L12#1 off; reg _link$1#1 edx; prio _probe$1 last; reg _left$1 edi; reg _left$2 ebx; prio _left$1 first; prio _left$2 2; swap 187; recalcload _targets$1 off; tailmerge L20,L40#1 off; order 3 2 < 1; order 5 1 < 2; order 26 2 < 1; order 27 2 < 1
 void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
 {
     memset(tls_0.blockEntered, 0, tls_0.blockCount * sizeof(int));
     memset(tls_0.blockLeft, 0, tls_0.blockCount * sizeof(__int64));
-    FPogoHasEH.value = 0;
+    FPogoHasEH.Set(0);
     for (tagBLOCK *block = graph->first; block; block = block->next) {
         // What comes out of one call goes into the next.
         __int64 left = block->counted ? block->count : 0;
         __int64 leftCount = left;
         for (ProbeLink *link = block->probes->calls; link; link = link->next) {
             tagPROBEINFO *probe = link->probe;
-            __int64 entered = leftCount;                // the same as left here
-            __int64 enteredCount = left;
+            __int64 entered = left;
+            __int64 enteredCount = entered;
             if (link->isEH) {
-                FPogoHasEH.value = 1;
+                FPogoHasEH.Set(1);
                 PogoGetProfileCount(probe->first, &leftCount);
                 if (!block->counted && link == block->probes->calls) {
                     block->probes->startsWithEH = 1;

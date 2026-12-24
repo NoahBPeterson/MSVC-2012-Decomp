@@ -7,4 +7,4 @@
 101119f0  open  89%
 10138c60  open  91% regalloc: with a guessed profile (speed off, zero-trip loops counted 0), the padding, cse L13#1 and L13#2 off, _sym$1#1 in edi, the bucket offset in ecx, _outer$1 in esi and two stack slot orders forced, what still shows is the block order and one pair: the second `outer = 0` is `and [outer], 0` in the original, `xor eax, eax; mov [outer], eax` here
 1015c650  open  97%
-1018eb30  open  88% regalloc: with frame align pad, a guessed profile and the registers forced, one instruction differs besides the block order: the original copies the operand's pointer from edx to eax (mov eax, edx) before it reads the displacement and its next
+1018eb30  open  88% regalloc: with frame align pad, counts entry=1000 fill, speed off, recalc k0#1 off (the zero kept in esi) and 14 reg lines, what differs besides the block order is one copy: the original keeps `offset` in edx, copies it to eax and reads the displacement there after edx took offset->next. A second variable for either (four spellings) is merged with the first, copyprop off does not keep it, and a forced split goes through the stack

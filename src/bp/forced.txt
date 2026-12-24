@@ -20,3 +20,4 @@ bp/processloop.cpp  ?BpProcessLoop@@YIXPAUtagFUNC@@PAUtagLOOP@@@Z  10083490  0,4
 bp/annotateswitch.cpp  ?BpAnnotateSwitchTuple@@YIXPAVTuple@@PAUtagBLOCK@@@Z  10191e30  0,1,7,2,6,3,4,5,8,16,17,18,9,15,10,14,11,12,13
 bp/exitblock.cpp  ?BpIsExitBlock@@YIHPAUtagLOOP@@PAUtagBLOCK@@@Z  101a12c0  0,3,4,1,2,6,7,5
 bp/bpisnot0result.cpp  ?BpIsNot0Result@@YIHPAVTuple@@@Z  10222db0  conv ?FindProperDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z dead=2,3
+bp/bpopcode.cpp  ?BpOpcodeHeuristicHelper@@YIHPAVTuple@@@Z  10222e70  conv ?FindProperDefSymBBLimited@Tuple@@SIPAV1@PAV1@PAUtagSYM@@PAPAV1@H@Z dead=2,3; cse L17#1 off

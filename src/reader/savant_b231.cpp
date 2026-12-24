@@ -146,7 +146,7 @@ void __fastcall Lower(tagFUNC *);
 void __fastcall MscVolatileCleanup(tagFUNC *);
 void __fastcall LoProcessFormalParams(tagFUNC *);
 
-// @ 0x100971a0 open 78% layout: the profile keeps the ExitPass checks in a cold piece and the TLS base in a local; the pass sequence itself matches
+// @ 0x100971a0 forced 0,4,6,7,9,11,12,14,15,17,23,31,36,38,40,42,53,55,57,59,61,62,5,10,18,20,21,22,32,33,35,43,44,45,47,48,49,50,52,58,41,24,28,30,16,29,51/1,2,3,8,13,19,25,26,27,34,37,39,46,54,56,60; prio k0 first; reg k0 ebx; cse L102#4 off
 int __fastcall dop2_Codegen(tagFUNC *func)
 {
     if (tls_0.mod->field_398 & 0x78000000) {
@@ -194,6 +194,7 @@ int __fastcall dop2_Codegen(tagFUNC *func)
         tls_0.field_dcbc = 0;
         GCPropogateGCRefs(func);
         WvmCodegen(func);
+        tls_0.field_dcbc = 0;
         return 1;
     }
     if (tls_0.field_dcf4 && !FWvmSafe.value) {
@@ -248,6 +249,7 @@ int __fastcall dop2_Codegen(tagFUNC *func)
         ExitPass(0x80);
     tls_0.field_dcbc = 0;
     LoProcessFormalParams(func);
+    tls_0.field_dcbc = 0;
     return 0;
 }
 
@@ -351,7 +353,7 @@ static __forceinline Tuple *NextOf(Tuple *t)
     return next;
 }
 
-// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$3102; corder _constant$1$3102 < _relation$1
+// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$3103; corder _constant$1$3103 < _relation$1
 void __fastcall WpaRangeGlobopt(tagFUNC *func)
 {
     tagWPARANGEDESC **ranges = (tagWPARANGEDESC **)getmem(0, (tls_0.field_114dc + 1) * 4);

@@ -77,8 +77,7 @@ public:
     char pad_14[0x10];
     union { tagSYM *sym; LabelInfo *labelInfo; };
     union { tagBLOCK *block; Profile *profile; int value; __int64 value64; };
-    int field_2c;
-    Tuple *src, *dst;
+    Tuple *src, *dst;                          // 0x30, 0x34
     int offset;
     union { Tuple *fallback; unsigned char cc; };
     CaseRange *cases;
@@ -94,7 +93,9 @@ public:
     // The mask is kept in a local and returned by value: that keeps the original's `and eax, 6`.
     __forceinline int IsKind(unsigned mask) const
     {
-        int bit = (1 << kind) & mask;
+        unsigned char k = kind;
+        __assume(this != 0);
+        int bit = (1 << k) & mask;
         if (!bit)
             return 0;
         return bit;
@@ -182,11 +183,15 @@ static __forceinline int IsFormal(const Tuple *t)
     return t->HasSym() && t->sym->kind == 5;
 }
 
+// These are read again at each use, as the original does.
+static __forceinline Tuple *DefOf(const tagSYM *sym) { __assume(sym != 0); return sym->def; }
+static __forceinline tagSYMBOL *SymbolOf(const InlineState *inliner) { __assume(inliner != 0); return inliner->symbol; }
+
 // The address a store goes through; `indexed` is set when it is a formal plus a constant.
 static __forceinline Tuple *StoreAddress(Tuple *addr, int &indexed)
 {
-    if (addr && addr->HasSym() && addr->sym->def) {
-        Tuple *def = addr->sym->def;
+    if (addr && addr->HasSym() && DefOf(addr->sym)) {
+        Tuple *def = DefOf(addr->sym);
         if (def->opcode != 0x52c || !def->src->IsKind(0x1e) || KindOf(def->src->next) != 7)
             return 0;
         indexed = 1;
@@ -208,13 +213,13 @@ static __forceinline void CountStore(Tuple *dst, Tuple *src, Tuple *params)
     tagSYM *sym = addr->sym;
     if (sym->kind != 5)
         return;
-    if (tls_8.inliner->symbol && SSGetBESym(tls_8.inliner->symbol)->root == sym->root)
+    if (SymbolOf(tls_8.inliner) && SSGetBESym(SymbolOf(tls_8.inliner))->root == sym->root)
         return;
     if (Tuple::GetParameterNumber(params, addr) == 1)
         tls_8.inliner->func->stats->stores += (unsigned short)(indexed + 1);
 }
 
-// @ 0x10083ba0 open 88% frame: the whole body, but the original has an 8-aligned frame; with `frame align on`, `speed on` or a guessed profile it still differs in registers, stack slots and block order, and the original makes the constant 1 again at more places; the original compares a register with itself for the literal, which only a 64-bit read gives
+// @ 0x10083ba0 open 90% frame: the original has an 8-aligned frame (frame align on), which changes registers and slots throughout; with it and register lines 280 instructions still differ, and the block order; the original writes the constant 1 out again at more places. It compares a register with itself for the literal, which only a 64-bit read gives, and it reads def and symbol again after their tests (the accessors)
 unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                                CMPARR **table, unsigned short *size, unsigned short *total, unsigned *effects)
 {
@@ -270,8 +275,8 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                             entry->cmp.integral = !((t->type & 0x1f000) - 0x1000);
                             list = entry;
                             if (literal) {
-                                entry->cmp.value = other->value;
                                 entry->cmp.constant = 1;
+                                entry->cmp.value = other->value;
                             } else {
                                 entry->cmp.other = (unsigned char)Tuple::GetParameterNumber(params, other);
                             }

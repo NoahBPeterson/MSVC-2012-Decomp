@@ -128,128 +128,128 @@ void __fastcall propagate_freq(tagBLOCK *block, tagBLOCK *head)
 
 // ---- coffemit.obj ----
 
-// A buffer of an Ifile: a ring of them stands off tagIFILE::buf.
-struct IfileBuf {
-    IfileBuf *next;                                 // 0x00
-    unsigned used;                                  // 0x04
-    unsigned size;                                  // 0x08
-    char *data;                                     // 0x0c
-    char field_10[4];                               // 0x10
-    unsigned char flags;                            // 0x14
+struct DATABUF {
+    DATABUF *next;          // 0x00
+    unsigned pos;           // 0x04
+    unsigned cap;           // 0x08
+    char *buf;              // 0x0c
+    unsigned field_10;      // 0x10
+    unsigned char flags;    // 0x14
 };
 struct IfileState {
     char field_0[0x4d];
-    unsigned char flags;                            // 0x4d
-};
-struct IfileSig {
-    char field_0[0x1c];
-    int field_1c;                                   // 0x1c: the signature computed so far
+    unsigned char flags;    // 0x4d
 };
 struct tagIFILE {
-    IfileBuf *buf;                                  // 0x00: the buffer being written
-    unsigned written;                               // 0x04
+    DATABUF *first;         // 0x00
+    unsigned long size;     // 0x04
     char field_8[8];
-    IfileState *state;                              // 0x10
+    IfileState *state;      // 0x10
 };
-// The thread's ifile state, at the offsets this file reads.
+struct tagCOFF_VIRTSECT {
+    char field_0[0x1c];
+    unsigned long field_1c;  // 0x1c
+};
+
 struct IfileThread {
     char field_0[0x58e4];
-    IfileSig *sig;                                  // 0x58e4
+    tagCOFF_VIRTSECT *section;  // 0x58e4
     char field_58e8[4];
-    tagIFILE *ifile;                                // 0x58ec
-    int mode;                                       // 0x58f0
+    tagIFILE *file;             // 0x58ec
+    volatile int mode;          // 0x58f0
 };
+extern __declspec(thread) IfileThread tls_0;
 
+extern void *(__fastcall *g_103e6fb4)(unsigned);
+DATABUF *IfileAllocFixedBuf(unsigned long, int);
+extern "C" void *__cdecl memset(void *, int, unsigned);
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
-
-extern "C" int _tls_index;                          // __tls_index: slot index into the thread-local array
-extern "C" unsigned long __readfsdword(unsigned long);
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern unsigned g_103e6fe8;
-extern void *(__fastcall *g_103e6fb4)(unsigned);
-extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
-extern "C" __declspec(dllimport) int __cdecl SigForPbCb(char *, unsigned, int);
-extern "C" void *__cdecl memset(void *, int, unsigned);
-
-void __declspec(noreturn) __fastcall assert(const unsigned short *, int);
-struct DATABUF;
-DATABUF *__fastcall IfileAllocFixedBuf(unsigned long, int);
-void *__fastcall p2malloc(unsigned);
 void __fastcall CoffSpillIfilesToTmpFiles();
+void *p2malloc(unsigned);
+void __fastcall IFileUpdateCurUsed(tagIFILE *, unsigned);
+void IfilePutNbytes(const char *, unsigned, int);
+extern "C" __declspec(dllimport) unsigned __cdecl SigForPbCb(const unsigned char *, unsigned, unsigned);
+extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
+__declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 
-static __forceinline int ModeOf(IfileThread *thread)
+static __forceinline void SmallCopy(char *dest, const char *src, unsigned bytes)
 {
-    int mode = thread->mode;
-    __assume(thread != 0);                          // Keeps both reads, as in the original.
-    return mode;
+    if (bytes > 8)
+        memcpy(dest, src, bytes);
+    else
+        while (bytes--)
+            *dest++ = *src++;
 }
 
-// @ 0x1011f890 open 89% layout: the assert exits are folded into CoffUpdateChecksum's cold piece in the original, so they cannot be followed; the TLS block and the roles of n and the buffer pointer differ too
-void __fastcall IfilePutNbytes(const char *buf, unsigned n, int fill)
+static __forceinline void BufPutNbytes(DATABUF *buf, const char *p, unsigned n, int fill)
 {
-    if (!n)
+    if (n == 0)
         return;
-    IfileThread *thread = (IfileThread *)((void **)__readfsdword(0x2c))[_tls_index];
-    tagIFILE *f = thread->ifile;
-    if (f->state && (f->state->flags & 2)) {
-        f->written += n;
+    unsigned room = buf->cap - buf->pos;
+    buf->flags &= ~0x20;
+    if (n > room)
+        assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xc68);
+    if (fill)
+        memset(buf->buf + buf->pos, *p, n);
+    else
+        SmallCopy(buf->buf + buf->pos, p, n);
+    buf->pos += n;
+}
+
+static __forceinline void UpdateCheckSum(DATABUF *buf, unsigned n)
+{
+    if (tls_0.mode) {
+        const char *data = buf->buf + buf->pos - n;
+        if (tls_0.mode != 1)
+            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x79e);
+        if (tls_0.section)
+            tls_0.section->field_1c = SigForPbCb((const unsigned char *)data, n, tls_0.section->field_1c);
+    }
+}
+
+// @ 0x1011f890 open 92% layout: with reg t395 esi, t392 ebx, s22#1 ebx and t391 ecx forced only a spill pair, three registers and the shared exits differ; the original ends both asserts in the cold piece the symbols give to CoffUpdateChecksum (0x10298856), so no layout can be proven; the block order is the rest
+void __fastcall IfilePutNbytes(const char *p, unsigned n, int fill)
+{
+    if (n == 0)
+        return;
+    tagIFILE *file = tls_0.file;
+    if (file->state && (file->state->flags & 2)) {
+        file->size += n;
         return;
     }
-    IfileBuf *b = f->buf;
-    if (!b) {
-        b = (IfileBuf *)IfileAllocFixedBuf(n >= 0x28 ? n : 0x28, 0);
-        f->buf = b;
-        b->next = b;
+    DATABUF *buf = file->first;
+    if (!buf) {
+        buf = IfileAllocFixedBuf(n >= 0x28 ? n : 0x28, 0);
+        file->first = buf;
+        buf->next = buf;
     }
-    unsigned avail = b->size - b->used;
+    unsigned avail = buf->cap - buf->pos;
     if (avail < n) {
-        IfilePutNbytes(buf, avail, fill);
+        IfilePutNbytes(p, avail, fill);
         n -= avail;
         if (!fill)
-            buf += avail;
-        unsigned size = 2 * b->size;
-        if (size >= 500)
-            size = 500;
-        if (size <= n)
-            size = n;
-        IfileBuf *nb = (IfileBuf *)g_103e6fb4(0x18);
-        if (size) {
-            nb->data = (char *)p2malloc(size);
-            nb->size = size;
+            p += avail;
+        unsigned cap = buf->cap * 2;
+        if (cap >= 0x1f4)
+            cap = 0x1f4;
+        if (cap <= n)
+            cap = n;
+        buf = (DATABUF *)g_103e6fb4(sizeof(DATABUF));
+        if (cap) {
+            buf->buf = (char *)p2malloc(cap);
+            buf->cap = cap;
         }
-        nb->flags &= 0xfe;
-        nb->next = f->buf->next;
-        f->buf->next = nb;
-        f->buf = nb;
-        b = nb;
+        buf->flags &= ~1;
+        buf->next = file->first->next;
+        file->first->next = buf;
+        file->first = buf;
     }
-    if (n) {
-        unsigned room = b->size - b->used;
-        b->flags &= 0xdf;
-        if (n > room)
-            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0xc68);
-        if (fill) {
-            memset(b->data + b->used, *buf, n);
-        } else {
-            char *d = b->data + b->used;
-            if (n > 8) {
-                memcpy(d, buf, n);
-            } else {
-                for (unsigned k = n; k; k--)
-                    *d++ = *buf++;
-            }
-        }
-        b->used += n;
-    }
-    if (ModeOf(thread)) {
-        char *p = b->data + b->used - n;
-        if (ModeOf(thread) != 1)
-            assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\coffemit.c", 0x79e);
-        if (thread->sig)
-            thread->sig->field_1c = SigForPbCb(p, n, thread->sig->field_1c);
-    }
-    f->written += n;
+    BufPutNbytes(buf, p, n, fill);
+    UpdateCheckSum(buf, n);
+    file->size += n;
     g_103e6fe8 += n;
     if (Ltcg.value && g_103e6fe8 > 0x8f0d180)
         CoffSpillIfilesToTmpFiles();
