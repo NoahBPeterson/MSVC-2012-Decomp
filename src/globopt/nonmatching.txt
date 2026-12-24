@@ -38,7 +38,6 @@
 10155fc0  open  91% layout: the profiled build moves the dst handling to a cold piece; the source differs in the dead-argument drop of Tuple::Remove and register choices for u and dst
 10156380  open  other: the original carries the small-loop flag and the two block pointers in registers and tail-merges the two data-flow calls; this build uses a larger frame and reloads them
 101564e0  open  75% other: the build assigns the loop's bit sets to different registers and merges the allocation blocks
-10156d20  open  83%
 10156da0  open  90% layout: the original moves the branch-conversion and symbol-definition paths into the cold area; this build keeps them inline and allocates the temporaries in different registers
 10157000  open  other: the compiler uses a different register for the tuple list and places the cold dead-store path out of line
 10157220  open  84% regalloc: the build spills fewer values (frame 0x24 against the original's 0x2c)
