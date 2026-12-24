@@ -88,63 +88,57 @@ static inline int IsNoReturnArm(Tuple *t)
 }
 
 
-// @ 0x10123280 open 80% regalloc: the profile's block order repeats the kind dispatch (kind 1 body shared) and picks other registers; the symbol's flags are kept in a register here. Found on an earlier version (79%): shrinkwrap off, spill k0x1e0 and reg k0x2000 edi recover the masks
+// @ 0x10123280 forced 0,1,2,3,23,4,7,8,11,12,15,16,17,18,20,21,19,22,5,6~,13,14~/9,10; shrinkwrap off
 void __fastcall SsrFixAaAddressed(tagSYMBOL *sym)
 {
-    unsigned flags = sym->flags;
-    if (flags & 0x2000)
+    if (sym->flags & 0x2000)
         return;
     if (!g_103ea430) {
-        sym->flags = flags | 0x2000;
+        sym->flags |= 0x2000;
         return;
     }
+    if (sym->field_34 != 1 && sym->field_34 != 4)
+        return;
     if (sym->field_34 == 1) {
         if (sym->storageFlags & 0x20) {
-            sym->flags = flags | 0x2000;
+            sym->flags |= 0x2000;
             return;
         }
-        if (flags & 0x400) {
-            sym->flags = flags | 0x2000;
+        if (sym->flags & 0x400) {
+            sym->flags |= 0x2000;
             return;
         }
-    } else if (sym->field_34 == 4) {
+    }
+    if (sym->field_34 == 4) {
         if (sym->flags_3b.bytes.field_3d & 1) {
             tagSYMBOL *found = symlook(sym->field_5c, sym->module);
             if (found)
                 found->flags |= 0x2000;
         }
-        if (flags & 0x200000) {
-            sym->flags = flags | 0x2000;
+        if (sym->flags & 0x200000) {
+            sym->flags |= 0x2000;
             return;
         }
-    } else {
-        return;
-    }
-    if (flags & 0x200000) {
-        if (flags & 0x1000000) {
-            sym->flags = flags | 0x2000;
+    } else if (sym->flags & 0x200000) {
+        if (sym->flags & 0x1000000) {
+            sym->flags |= 0x2000;
             return;
         }
     }
-    unsigned f3b = sym->flags_3b.dword;
-    if (f3b & 0x200) {
-        sym->flags = flags | 0x2000;
+    if (sym->flags_3b.dword & 0x200) {
+        sym->flags |= 0x2000;
         return;
     }
-    if (Ltcg.value) {
-        if (!Fcvtcil.value)
-            return;
+    if (Ltcg.value && !Fcvtcil.value)
+        return;
+    if (sym->field_34 == 1 && (sym->flags_3b.dword & 0x1e0) != 0x80) {
+        sym->flags |= 0x2000;
+        return;
     }
-    if (sym->field_34 == 1) {
-        if ((f3b & 0x1e0) == 0x80)
-            return;
-    } else {
-        if (sym->field_34 != 4)
-            return;
-        if ((f3b & 0x1e0) == 0x60)
-            return;
+    if (sym->field_34 == 4 && (sym->flags_3b.dword & 0x1e0) != 0x60) {
+        sym->flags |= 0x2000;
+        return;
     }
-    sym->flags = flags | 0x2000;
 }
 
 // Partial inlining: walking the closure of a block (ptinl.obj).

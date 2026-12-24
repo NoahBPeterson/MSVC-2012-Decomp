@@ -98,7 +98,7 @@ static __forceinline int IS_EH_LABEL(Tuple *t)
     return isEHLabel;
 }
 
-// @ 0x10177ff0 open 90% regalloc: with the block order and frame:align=pad forced, 14 instructions differ: the original keeps j2, crossed1 and crossed2 in registers for a few blocks where ours goes to their stack slots. Orders of the locals, spill, unspill and prio lines did not change it
+// @ 0x10177ff0 forced 0,40,41,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,25,26,28,29,30,38,39,35,36,56,57,58,63,64,37,48,46,47,61,62,22,23,24,20,21,31,32,33,34,51,52,42,43,55,44,45,49,50,59,60,27,65,53,54/66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88; frame align pad; speed off; counts entry=10000 bi@33.0=0:0:0 bi@49.0=0:0:0 fill L10#1=0/1 L10#2=0/1 L10#3=0/1 L10#4=1/0 L23#1=95/5 L28#1=95/5 L33#1=1/99 L33#2=99/1 L35#1=5/95 L35#2=5/95 L35#3=95/5 L35#4=1/9 L35#6=1/0 L37#1=80/20 L37#2=20/80 L44#1=60/40 L44#2=1/99 L44#3=90/10 L44#4=1/0 L44#12=99/1 L46#1=0/1 L46#2=1/0 L49#1=90/10 L49#6=95/5 L51#1=90/10 L53#1=1/0 L58#1=1/99 L60#1=1/0 L62#1=1/0 L64#1=70/30 L67#1=1/0 L69#1=95/5; prio _j2$1 28
 int __fastcall FgDoCommonHeadMerge(tagFUNC *f, Tuple *j1, Tuple *j2)
 {
     int sawSpecial = 0;

@@ -64,12 +64,12 @@ void BpAnnotateSwitchTuple(Tuple *, tagBLOCK *);
 
 #define ARC_PROB(a) (*(__int64 *)((char *)(a) + 0x28))
 
-#define OPC(t) ((t)->opcode)
+#define OPC(t) ((unsigned)(t)->opcode)
 // A branch with a condition: a cc-setter list or one of the compare opcodes.
 #define BP_IS_CONDBR(t) ((t)->kind == KIND_BRANCH && ((t)->condSetterList != 0 || OPC(t) == 0x54d || \
         (OPC(t) > 0x5bb && OPC(t) < 0x71d && OPC(t) != 0x627 && OPC(t) != 0x63f && OPC(t) != 0x6ae && OPC(t) != 0x6af)))
 
-// @ 0x10082a10 open 89% layout: profile build moves rare blocks (nback++/arcA/mask+annotate tails); regalloc and the re-tested noPogo guard differ, p stays on x87 where the original spills it
+// @ 0x10082a10 forced 0,1,2,3,4,5,6,7,8,9,10,12,15,16,17,18,19,20,21,22,23,24,25,26,33,34,36,27,28,29,30,31,53,51,52,39,40,41,42,48,45,46,47,44,49,50,11~,35~,37,38,43,32/54,55,56,57,58,59,60,13,14,61,62,63,64,65,66,67,68,69,70; speed off; frame align pad; counts entry=10000 fill @5=1 @6=3 @9=1 @10=0 @13=1 @14=3 @21=0 @22=1 @25=1 @26=999 @29=1 @30=99 @37=1 @38=0 @67=3 @68=1 @69=9 @70=1 @73=3 @74=1 @85=9 @86=1 @107=1 @108=0 @133=99 @134=1 @145=1 @146=0 @177=999 @178=1; reg _last$1 ecx; order 24 3 < 2
 void __fastcall BpBlockProbabilities(tagBLOCK *b)
 {
     ThreadState *state = (ThreadState *)(tls_0 + 8);
@@ -80,8 +80,6 @@ void __fastcall BpBlockProbabilities(tagBLOCK *b)
     Tuple *last = b->last->prev;
     tagARC *e;
 
-    if (!b->succs)
-        return;
     for (e = b->succs; e; e = e->nextOut) {
         if (e->source->number >= e->destination->number)
             nback++;
@@ -97,8 +95,8 @@ void __fastcall BpBlockProbabilities(tagBLOCK *b)
     if (nback == 0 && nsucc <= 2) {
         tagBLOCK *s1 = b->next;
         tagBLOCK *s2 = 0;
-        tagARC *arcA = 0;
-        tagARC *arcB = b->succs;
+        tagARC *arcA;
+        tagARC *arcB;
         mask = 0;
         double p = 0.5;
         if (!BP_IS_CONDBR(last))
@@ -117,8 +115,10 @@ void __fastcall BpBlockProbabilities(tagBLOCK *b)
             for (i = 0; i < 10; i++) {
                 int r = g_100061b8[i].fn(b, s2, s1);
                 if (r != -1) {
-                    double q = (r == 1) ? g_100061b8[i].probability : 1.0 - g_100061b8[i].probability;
-                    p = DSCombine(p, q);
+                    if (r == 1)
+                        p = DSCombine(p, g_100061b8[i].probability);
+                    else
+                        p = DSCombine(p, 1.0 - g_100061b8[i].probability);
                     mask |= g_100061b8[i].mask;
                 }
             }

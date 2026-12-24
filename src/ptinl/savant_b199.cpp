@@ -1,5 +1,5 @@
 // Functions of ptinl.obj, bp.obj and optimize.obj: the benefit of a partial inline,
-// Pogo's post-dominator sets, and the push-down of a length-changing convert.
+// and Pogo's post-dominator sets.
 enum tagMEMPOOL { Pool0, MEMPOOL_ONE, POOL_TWO };
 
 class TupleType {
@@ -99,82 +99,6 @@ struct ThreadState {
 __declspec(thread) ThreadState tls_0;
 #define TREE_CHANGED (tls_0.treeChanged)
 
-// @ 0x10170d30 open 88% regalloc: the original keeps t in ebx and the old type in esi; this build swaps them and spills one value fewer (a 0x10 frame against 0x18)
-Tuple *__fastcall OptPushLengthConvert(Tuple *t, Tuple *parent, int force)
-{
-    if (t->opcode != OPCONVERT)
-        return t;
-    TupleType type = t->type;
-    Tuple *src = t->src;
-    TupleType srcType = src->type;
-    unsigned short srcSize = srcType.bits & 0xfff;
-    unsigned short dstSize = type.bits & 0xfff;
-    if (dstSize <= srcSize)
-        return t;
-    unsigned srcBase = srcType.BaseType();
-    unsigned dstBase = type.BaseType();
-    if (!((1 << srcBase) & 0x1e) || !((1 << dstBase) & 0x1e) || dstSize > 8)
-        return t;
-    TupleType newType;
-    newType.bits = (srcBase << 12) | dstSize;
-    unsigned long op = src->opcode;
-    if (op == OPNEG || (op > 0x52b && op <= OPMUL)) {
-        if (!force)
-            return t;
-        if (srcBase != 1)
-            return t;
-        if (dstBase != srcBase)
-            return t;
-        if (srcSize != 4)
-            return t;
-        if (src->field_38 & srcBase)
-            return t;
-    } else if (op <= 0x52b) {
-        return t;
-    } else {
-        if (op <= OPSHL)
-            return t;
-        if (op > OPXOR) {
-            if (op == OPSHR) {
-                if (srcBase == 1 && dstBase == 2)
-                    return t;
-            } else if (op == OP_CONDSET) {
-                Tuple *a = src->src->next;
-                if (a->kind != 7 || a->next->kind != 7)
-                    return t;
-            } else {
-                return t;
-            }
-        }
-    }
-    if (dstSize == 2)
-        return t;
-    t = OptLiftSrc(t, parent);
-    Tuple *result = t;
-    t->type = newType;
-    OptChangeDstType(t->dst, newType);
-    if (!TupleType::EquivType(newType, type)) {
-        result = OptInsertConvert(t, parent, type);
-        if (!IS_LEAF(result)) {
-            Tuple::DetachInstrMemRefRegs(result);
-            result->field_24 = 2;
-        }
-    }
-    Tuple *next;
-    for (Tuple *s = t->src; s; s = next) {
-        next = s->next;
-        if (t->opcode == OP_CONDSET && s == t->src)
-            continue;
-        Tuple *c = OptInsertConvert(s, t, newType);
-        if (!IS_LEAF(c)) {
-            Tuple::DetachInstrMemRefRegs(c);
-            c->field_24 = 2;
-        }
-    }
-    TREE_CHANGED = 1;
-    return result;
-}
-
 // ---------------------------------------------------------------------------
 // PogoFindPostDominators (bp.obj): post-dominator sets of a flowgraph, one bit
 // vector per block, iterated from the exit block backwards.
@@ -235,24 +159,17 @@ char *__fastcall getmem(unsigned pool, unsigned size);
 static __forceinline void setAllBits(tagBV *bv, unsigned long bits)
 {
     BitWord *w = bv->words;
-    unsigned count = (bits + 63) >> 6;
-    unsigned base = 0;
-    if (--count) {
-        w[0] = ~(BitWord)0;
-        BitWord *d = w + 1, *s = w;
-        for (unsigned i = 0; i < count; ++i)
-            *d++ = *s++;
-        w += count + 1;
-        base = (count + 1) << 6;
-    }
+    unsigned last = ((bits + 63) >> 6) - 1;
+    unsigned word;
+    for (word = 0; word < last; ++word)
+        *w++ = ~(BitWord)0;
+    unsigned base = word << 6;
     unsigned rem = bits - base;
     if (rem == 64)
         *w = ~(BitWord)0;
     else if (rem) {
-        for (unsigned i = 0; i < rem; ++i) {
-            unsigned bit = (i + base) & 63;
-            w[0] |= BIT_masks[bit];
-        }
+        for (unsigned i = 0; i < rem; ++i)
+            *w |= BIT_masks[(i + base) & 63];
     }
 }
 
@@ -270,8 +187,8 @@ static __forceinline void andBits(tagBV *dst, const tagBV *src)
 
 static __forceinline void setBit(tagBV *bv, unsigned long bit)
 {
-    BitWord *w = bv->words;
-    w[bit >> 6] |= BIT_masks[bit & 63];
+    BitWord *word = &bv->words[bit >> 6];
+    *word |= BIT_masks[bit & 63];
 }
 
 static __forceinline int equalBits(const tagBV *a, const tagBV *b)
@@ -280,9 +197,9 @@ static __forceinline int equalBits(const tagBV *a, const tagBV *b)
     if (ca != cb)
         return 0;
     unsigned n = (ca + 63) >> 6;
-    const BitWord *wa = a->words, *wb = b->words;
-    for (unsigned i = 0; i < n; ++i)
-        if (wa[i] != wb[i])
+    const BitWord *wb = b->words;
+    for (unsigned k = 0; k < n; ++k)
+        if (a->words[k] != wb[k])
             return 0;
     return 1;
 }
@@ -297,39 +214,45 @@ static __forceinline void copyBits(tagBV *dst, const tagBV *src)
     } while (--count);
 }
 
-// @ 0x1006f2d0 open 81% regalloc: the thread-state pointer and func swap registers (ebx/esi), so the prologue and every TLS reload differ; the variable-size fill of setAllBits stays a copy loop, not rep movsd
+// The array of sets. The assertion makes c2 read its address again at each use.
+static __forceinline tagBV **PostDoms()
+{
+    tagBV **sets = tls_0.postDoms;
+    __assume(sets != 0);
+    return sets;
+}
+
+// @ 0x1006f2d0 forced 0,1,2,4,5,6,7,8,10,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,32,33,34,35,36,28,29,30,31,9,3,11; speed on; reg _out$1 ecx; reg _ca$1 edx; reg _k$1 edi; reg _scratch$1 edi; prio _w$1 first; frame align pad; cse L29#1 off
 void __fastcall PogoFindPostDominators(tagFUNC *func)
 {
-    ThreadState *tls = &tls_0;
-    __assume(tls != 0);
-    unsigned long bits = tls->blockCount;
-    tls->postDoms = (tagBV **)getmem(8, bits * 4);
+    tls_0.postDoms = (tagBV **)getmem(8, tls_0.blockCount * 4);
 
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
+        unsigned long bits = tls_0.blockCount;
         tagBV *bv = BvAllocPbv(POOL_TWO);
         bv->bitCount = bits;
         bv->words = (BitWord *)getmem(2, ((bits + 63) >> 6) * 8);
         bv->pool = POOL_TWO;
-        tls->postDoms[b->number] = bv;
+        tls_0.postDoms[b->number] = bv;
         if (b->outgoing)
-            FbvSetAll(tls->postDoms[b->number], bits);
+            FbvSetAll(tls_0.postDoms[b->number], tls_0.blockCount);
         else
-            FbvSetBit(tls->postDoms[b->number], b->number);
+            FbvSetBit(tls_0.postDoms[b->number], b->number);
     }
 
-    tagBV *scratch = FbvCreate(POOL_TWO, bits);
+    tagBV *scratch = FbvCreate(POOL_TWO, tls_0.blockCount);
     int changed;
     do {
         changed = 0;
         for (tagBLOCK *b = func->graph->last; b; b = b->prev) {
             if (!b->outgoing)
                 continue;
-            setAllBits(scratch, bits);
+            setAllBits(scratch, tls_0.blockCount);
             for (tagARC *arc = b->outgoing; arc; arc = arc->nextOut)
-                andBits(scratch, tls->postDoms[arc->destination->number]);
+                andBits(scratch, tls_0.postDoms[arc->destination->number]);
             setBit(scratch, b->number);
-            if (!equalBits(scratch, tls->postDoms[b->number])) {
-                copyBits(tls->postDoms[b->number], scratch);
+            if (!equalBits(scratch, PostDoms()[b->number])) {
+                copyBits(PostDoms()[b->number], scratch);
                 changed = 1;
             }
         }

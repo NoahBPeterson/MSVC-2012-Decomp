@@ -1,4 +1,4 @@
-// @ 0x100c3d80 open 91% regalloc: the original copies the current function from eax to ebx in one branch and to edi in the other, and reads its field_58 again
+// @ 0x100c3d80 forced 0,1,2,11,17,18,12,16,4,5,19,20,6,7,8,9,13,14,15,3,10/21,22,23,26,27,24,25,28; speed off; counts entry=1000 fill; cse L20#5 off; cse L26#5 off; reg t405 edi
 // get_local_base_reg: the base register symbol and displacement of a local-variable operand.
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -55,9 +55,13 @@ struct TlsState {
 };
 extern __declspec(thread) TlsState tls_0;
 
-// The barriers keep a value the compiler would otherwise fold into the test, and one load, as the original has them.
+// The barrier keeps a value the compiler would otherwise fold into the test, as the original has it.
 static __forceinline int flag7(Tuple *t) { int v = t->field_42 >> 7; _ReadWriteBarrier(); return v; }
 static __forceinline bool IsByte(int v) { return v >= -128 && v <= 127; }
+
+// Accessors with their assertion: each use reads the field again, as in the original.
+static __forceinline tagFUNC *FuncOf(TlsState *s) { __assume(s != 0); return s->func; }
+static __forceinline int FrameReg(tagFUNC *f) { __assume(f != 0); return f->field_58; }
 
 tagSYM *__fastcall get_local_base_reg(Tuple *t, long *out)
 {
@@ -74,15 +78,14 @@ tagSYM *__fastcall get_local_base_reg(Tuple *t, long *out)
 
     tagSYM *reg;
     if (base->field_8 == 5 || base->field_c->next && flag7(base->field_c->next))
-        reg = tls_0.func->field_78;
+        reg = FuncOf(&tls_0)->field_78;
     else
-        reg = tls_0.func->field_74;
+        reg = FuncOf(&tls_0)->field_74;
 
-    _ReadWriteBarrier();
-    if (tls_0.func->field_58) {
+    if (FrameReg(tls_0.func)) {
         int d = disp - tls_0.func->field_50;
         if (disp < -128 || disp > 127 || d >= -128 && d <= 127) {
-            reg = &tls_0.regs[tls_0.func->field_58];
+            reg = &tls_0.regs[FrameReg(tls_0.func)];
             disp = d;
         }
     } else if (!(tls_0.func->field_e4 & 0x80000) && (tls_0.func->field_e8 & 0x4000000)

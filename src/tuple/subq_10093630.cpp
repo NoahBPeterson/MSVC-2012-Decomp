@@ -4,7 +4,6 @@
 
 struct tagSYM;
 struct tagMOD;
-enum tagMEMPOOL { MP_HEAP = 0 };
 
 class TupleType {
 public:
@@ -34,11 +33,9 @@ public:
     unsigned field_2c;
     Tuple *src, *dst;
 
-    Tuple(unsigned char k) : kind(k) {}
+    __forceinline Tuple(unsigned char k) : kind(k) {}
     static Tuple *UseLeaf(Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *AppendMemRefReg(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
+    static void AppendSrcMemRefRegs(Tuple *, Tuple *);
     static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
 };
 
@@ -47,7 +44,7 @@ class OpTuple : public Tuple {
 public:
     unsigned field_38;
     unsigned char predicate;
-    OpTuple() : Tuple(12) {}
+    __forceinline OpTuple() : Tuple(12) {}
 };
 
 struct tagMOD {
@@ -55,14 +52,20 @@ struct tagMOD {
     unsigned char vex;              // +0x364
 };
 
-extern __declspec(thread) Tuple *tls_7fc;
-extern __declspec(thread) tagMOD *tls_850;
-extern __declspec(thread) unsigned short tls_dcbc;
+struct ThreadState {
+    char field_0[0x7fc];
+    Tuple *freeOps;                 // 0x7fc
+    char field_800[0x50];
+    tagMOD *module;                 // 0x850
+    char field_854[0xdcbc - 0x854];
+    unsigned short line;            // 0xdcbc
+};
+extern __declspec(thread) ThreadState tls_0;
 extern const int Vex_Opcodes[];
 
 char *getmem(unsigned, unsigned);
 extern "C" void *__cdecl memset(void *, int, unsigned);
-inline void *__cdecl operator new(unsigned, void *p) { return p; }
+__forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 
 template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
 {
@@ -78,23 +81,18 @@ template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
     return ::new(p) T;
 }
 
-static __forceinline unsigned long mappedOpcode(unsigned long op)
+static __forceinline unsigned char UsesVex(tagMOD *module)
 {
-    if (tls_850->vex && op - 1 <= 0x4f3)
-        op = Vex_Opcodes[op];
-    return op;
+    unsigned char vex = module->vex;
+    __assume(module != 0);
+    return vex;
 }
 
-static __forceinline Tuple *UseLeafInline(Tuple *leaf)
+static __forceinline unsigned long mappedOpcode(unsigned long op)
 {
-    unsigned mask = (1u << leaf->kind) & 0xffe;
-    __assume(mask <= 0xffe);
-    if (mask) {
-        if (leaf->operandFlags & 0x40)
-            leaf = Tuple::Copy(leaf, MP_HEAP);
-        leaf->operandFlags |= 0x40;
-    }
-    return leaf;
+    if (UsesVex(tls_0.module) && op - 1 <= 0x4f3)
+        op = Vex_Opcodes[op];
+    return op;
 }
 
 static __forceinline int memRefKindMask(unsigned kind)
@@ -105,44 +103,31 @@ static __forceinline int memRefKindMask(unsigned kind)
     return mask;
 }
 
-// What AppendSrcInstrMemRefRegs expands to here: for every memory reference operand,
-// pull in its base and index registers.
+// Adds the base and index registers of the memory operands to the sources.
 static __forceinline void AppendInstrMemRefRegs(Tuple *t)
 {
-    for (Tuple *p = t->src; p; p = p->next) {
-        if (memRefKindMask(p->kind) && !(p->operandFlags & 0x8000)) {
-            Tuple *s = p->src;
-            if (s && s->kind != 7) {
-                s->operandFlags &= ~0x40;
-                Tuple::AppendMemRefReg(t, s);
-            }
-        }
-    }
-    for (Tuple *p = t->dst; p; p = p->next) {
-        if (memRefKindMask(p->kind) && !(p->operandFlags & 0x8000)) {
-            Tuple *s = p->src;
-            if (s && s->kind != 7) {
-                s->operandFlags &= ~0x40;
-                Tuple::AppendMemRefReg(t, s);
-            }
-        }
-    }
+    for (Tuple *p = t->src; p; p = p->next)
+        if (memRefKindMask(p->kind) && !(p->operandFlags & 0x8000))
+            Tuple::AppendSrcMemRefRegs(t, p);
+    for (Tuple *p = t->dst; p; p = p->next)
+        if (memRefKindMask(p->kind) && !(p->operandFlags & 0x8000))
+            Tuple::AppendSrcMemRefRegs(t, p);
 }
 
-// @ 0x10093630 open 83% regalloc: body matches the MakeUnary sibling structure (free-list OpTuple, mapped opcode, three UseLeaf operands, inlined mem-ref append, insert, line stamp); the original passes op in ecx and a in edx with the TupleType on the stack (LTCG custom convention) where ours passes the type in edx
+// @ 0x10093630 forced 0,1,2,3,4,9,10,5,6,7,8,14,11,12,13,15,18,19,23,20,21/16,17,22; frame align pad; speed off; counts entry=1000 bi@1.0=0:0:0 bi@2.0=0:0:0 fill
 Tuple *Tuple::MakeBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Tuple *c,
                          Insert fn, Tuple *where)
 {
-    OpTuple *t = allocateTuple<OpTuple>(tls_7fc);
+    OpTuple *t = allocateTuple<OpTuple>(tls_0.freeOps);
     t->flags |= 1;
     t->opcode = mappedOpcode(op);
     t->type = type;
-    t->dst = UseLeafInline(a);
-    t->src = UseLeafInline(b);
-    t->src->next = UseLeafInline(c);
+    t->dst = UseLeaf(a);
+    t->src = UseLeaf(b);
+    t->src->next = UseLeaf(c);
     AppendInstrMemRefRegs(t);
     if (fn)
         fn(where, t);
-    t->line = tls_dcbc;
+    t->line = tls_0.line;
     return t;
 }
