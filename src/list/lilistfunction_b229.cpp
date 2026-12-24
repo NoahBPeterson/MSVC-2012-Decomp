@@ -266,7 +266,7 @@ static __forceinline int IsBranch(Tuple *t)
                && t->opcode != 0x6ae && t->opcode != 0x6af);
 }
 
-// @ 0x101cfb10 open 93% regalloc: with decode's 1st, WvmMdPrintInstr's 2nd and LiMdPrintValidInstr's 3rd argument dead (conv) and `frame align pad`, two things are left: the original ends the decode loop in a jump to its top, ours in a copy of the test, and length and the thread block have each other's register (esi, edi). With the loop test in an inline helper both agree, but offset and last then live elsewhere
+// The same body as in src/list/liprintinstr_b229.cpp, here for what it tells the link about its arguments and registers.
 __declspec(noinline) Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
 {
     char buffer[0x40];
