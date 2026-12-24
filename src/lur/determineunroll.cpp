@@ -1,101 +1,108 @@
-#include "impl.h"
+// How often to unroll a do loop (lur.obj).
 
-// Pick the amount by which a loop should be unrolled.  LurCountTuples supplies
-// the raw statistics and the rest of the function applies the many heuristics
-// (trip-count divisibility, register pressure, POGO counts and size caps).
-// @ 0x10086ac0 open other: the heuristic tree is reconstructed but its many
-// blocks (312 bytes of cold code), register allocation and allrem/allmul call
-// sequence are not reproduced byte for byte.
-int __fastcall LurDetermineDoUnrollAmount(tagLOOP *loop, __int64 low, __int64 mid, __int64 high,
-                                          int *p1, int *p2, int *p3, int *p4)
+struct tagLUR {
+    int field_0;                                     // 0: why the loop is not unrolled
+};
+
+struct tagLOOP {
+    char field_0[0x40];
+    tagLUR *lur;                                     // 0x40
+};
+
+extern __declspec(thread) __int64 tls_ed68;          // the count from which the profile calls code hot
+extern __declspec(thread) int tls_1073c;             // 2: with a profile
+
+int LurCountTuples(tagLOOP *loop, int *tupleCount, int *blockCount, int *loadCount, int *storeCount,
+                   int *sourceCount, int *destinationCount, int *floatCount, int *multiplyCount,
+                   int *divisionCount, int *float53dCount, int *doubleIndirCount, int *alwaysZero);
+int LurCompletelyUnroll(tagLOOP *loop, __int64 tripCount);
+
+// `tripCount` is 0 when it is not known; `averageTrips` comes from the profile.
+// @ 0x10086ac0 open 87% regalloc: every branch and call is the original's; the original keeps the 2 of the loops' lower
+// bounds in edi, the low half of tripCount in ebx and its high half in memory. An `int minimum = 2` with an __assume
+// after it, set to 3 in the copy-loop branch, gives a register for the 2. With that, a guessed profile (counts, zero for
+// the cold piece) and spill/reg lines for tripCount, tuples, minimum and amount, the hot and cold pieces come out in the
+// original's places; what then differs is where tuples and minimum hand edi to each other
+int LurDetermineDoUnrollAmount(tagLOOP *loop, __int64 entries, __int64 averageTrips, __int64 tripCount,
+                               int *blockCount, int *tupleCount, int *floatCount, int *completeAmount)
 {
-    int v28 = 0, v2c = 0, v18 = 0, v30 = 0, v34 = 0;
-    int v4 = 0, v24 = 0, v20 = 0, v10 = 0, vc = 0, v8 = 0;
-    int v14 = 0;
-
-    if (!LurCountTuples(loop, &v14, &v28, &v2c, &v18, &v30, &v34,
-                        &v4, &v24, &v20, &v10, &vc, &v8))
+    int tuples, blocks, loads, stores, sources, destinations, floats, multiplies, divisions, float53ds, doubleIndirs;
+    int unused;
+    if (!LurCountTuples(loop, &tuples, &blocks, &loads, &stores, &sources, &destinations, &floats, &multiplies,
+                        &divisions, &float53ds, &doubleIndirs, &unused)) {
+        loop->lur->field_0 = 0x13;
         return 0;
-
-    *p4 = v14;
-    *p1 = v8;
-    *p2 = v4;
-    *p3 = 0;
+    }
     int amount = 0;
-
-    int trip = (int)low;
-    int tripHi = (int)(low >> 32);
-    if (trip || tripHi) {
-        int full = LurCompletelyUnroll(loop, mid, high);
-        if (full)
-            return full;
-    }
-
-    // Basic size / count gates.
-    int limit = v4 ? 0x18 : 0x68 + 0x18;
-    if (v14 <= limit)
-        return amount;
-    if (!v10 || !vc)
-        return amount;
-    if (!v4 && (!v20 || !v24))
-        return amount;
-
-    *p4 = v4;
-    if (!v4)
-        return amount;
-    if (v8 >= 0x10)
-        return amount;
-
-    amount = 10;
-    int div = 2;
-
-    if (tripHi > 0) {
-        if (trip == 1 && tripHi < 0x3e8) { amount = v4 ? 0 : 6; return amount; }
-    } else if (tripHi == 0) {
-        if (trip <= 1) {
-            if (v4 > 0 && vc) {
-                int prod = (int)allmul((int)(mid >> 32), (int)mid, (int)(high >> 32), (int)high);
-                LurTls *st = &tls_0;
-                if (prod < st->field_1073c) {
-                    amount = div;
-                    return amount;
-                }
-            }
+    *tupleCount = tuples;
+    *blockCount = blocks;
+    *floatCount = floats;
+    *completeAmount = 0;
+    if (tripCount != 0) {
+        int complete = LurCompletelyUnroll(loop, tripCount);
+        if (complete) {
+            *completeAmount = complete;
+            return complete;
         }
     }
 
-    if (v4 && !v18) {
-        int rem = (int)allrem(trip, (int)low, div, 0);
-        if (!rem) {
-            int candidate = div;
-            if (candidate >= amount)
-                return amount;
-            amount = candidate - 1;
-        }
+    if (tuples > (floats ? 0x80 : 0x18))
+        return 0;
+    if (stores && !loads)
+        return 0;
+    if (!floats) {
+        if (!sources && !loads)
+            return 0;
+        if (!destinations && !stores)
+            return 0;
     }
 
-    if (tripHi < 0) {
-        amount = 6;
-        return amount;
-    }
-    if (tripHi > 0) {
-        amount = 2;
-        if (v4 && v10 && v20 && v24) {
-            int rem = (int)allrem(trip, (int)low, 5, 0);
-            if (!rem) { amount = 5; return amount; }
-            rem = (int)allrem(trip, (int)low, 4, 0);
-            if (!rem) { amount = 4; return amount; }
-            rem = (int)allrem(trip, (int)low, 3, 0);
-            if (!rem) { amount = 3; return amount; }
-        }
+    if (stores == loads && !floats) {
+        // A copy loop.
+        if (tripCount < 25 && (averageTrips < 25 || entries * averageTrips < tls_ed68))
+            return 0;
+        if (tuples > 28)
+            return 0;
+        int factor = 2;
+        if (tripCount >= 1000 && tripCount % 3 == 0)
+            factor = 3;
+        return factor;
     }
 
-    if (v14 > 0x32)
-        return amount;
-    amount = 2;
-    if (v4 && !v18) {
-        int rem = (int)allrem((int)(mid >> 32), (int)mid, 6, 0);
-        if (rem) { amount -= 1; }
+    *floatCount = floats;
+    if (floats || tuples <= 50) {
+        if (blocks >= 16)
+            return 0;
+        int n = 10;
+        if (tripCount > 1) {
+            for (int i = floats && !float53ds ? n : 6; i >= 2; --i)
+                if (tripCount % i == 0)
+                    return i;
+        }
+        if (floats > 0 && !loads && tuples <= 84 && !stores)
+            return 8;
+        if (averageTrips != 0) {
+            if (!floats || float53ds)
+                n = 6;
+            for (; n >= 2; --n)
+                if (averageTrips % n == 0)
+                    return n;
+        }
+        if (tls_1073c != 2 || averageTrips >= 2)
+            amount = tripCount != 0 ? 8 : 4;
+    } else {
+        if (tripCount > 0) {
+            if (tripCount % 5 == 0)
+                return 5;
+            if (tripCount % 4 == 0)
+                return 4;
+            if (tripCount % 3 == 0)
+                return 3;
+            if (tripCount % 2 == 0)
+                return 2;
+        }
+        if (averageTrips >= 75)
+            amount = 2;
     }
     return amount;
 }

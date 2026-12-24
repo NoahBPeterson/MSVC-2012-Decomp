@@ -1,24 +1,64 @@
 // Lowering: build the remainder of a division.
-#include "fleet/lower_main.h"
+class TupleType {
+public:
+    unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned short Size() const { unsigned short s = bits; __assume(this != 0); return s & 0xfff; }
+};
 
-extern __declspec(thread) void *tls_113f4;
+struct tagSYM { char field_0[0x64]; };
 
-struct RemSym { char pad[0x20]; int field_20; };
+class Tuple {
+public:
+    void *vtable;                  // 0x00
+    Tuple *next;                   // 0x04
+    int opcode;                    // 0x08
+    unsigned char kind;            // 0x0c
+    char field_d[3];
+    TupleType type;                // 0x10
+    char field_14[8];
+    unsigned operandFlags;         // 0x1c
+    char field_20[0x10];
+    Tuple *src;                    // 0x30
+    Tuple *dst;                    // 0x34
 
-// @ 0x1014d410 open regalloc: the original keeps the tuple in edi, the operand bits in esi and the 0xfff mask in ebx across LoDivBody; every source form here assigns those three values to other registers and moves the rare bits-1 block to the cold area
-Tuple * __fastcall LoRem(Tuple *t)
+    static Tuple *MakeReg(unsigned long opcode, TupleType type, tagSYM *sym, tagSYM *reg);
+};
+
+int LoDivBody(Tuple *t, Tuple **out);
+tagSYM *RegGetSubReg(tagSYM *reg, int bits, int offset);
+
+struct ThreadState {
+    char field_0[0x113ec];
+    tagSYM *registers;             // 0x113f4 of the thread's block: the register symbols, by number
+};
+extern __declspec(thread) ThreadState tls_8;
+
+static __forceinline tagSYM *Registers()
 {
-    unsigned bits = t->type.bits;
-    const unsigned mask = 0xfff;
-    Tuple *out;
-    if (LoDivBody(t, &out) != 0)
-        return out;
-    char *base = (char *)tls_113f4;
-    tagSYM *sym = (tagSYM *)((bits & mask) == 1 ? base + 0x1324 : base + 0x64);
-    RemSym *sub = (RemSym *)RegGetSubReg(sym, (tagSYM *)(void *)((bits & mask) << 3), bits, 0);
-    Tuple *reg = Tuple::MakeReg(0x4fb, t->type, sym, (tagSYM *)sub);
-    reg->next = t->dst;
-    t->dst = reg;
-    *(int *)((char *)reg + 0x1c) |= 0x40;
+    ThreadState *state = &tls_8;
+    __assume(state != 0);
+    return state->registers;
+}
+
+// @ 0x1014d410 forced 0,2,4,5,6,1/3; reg s23 eax; reg _state$1#2 ecx
+Tuple *LoRem(Tuple *t)
+{
+    Tuple *quotient;
+    TupleType type = t->type;
+    if (LoDivBody(t, &quotient))
+        return quotient;
+
+    // The remainder is left in edx, for a byte in ah.
+    tagSYM *reg;
+    if (type.Size() == 1)
+        reg = &Registers()[49];
+    else
+        reg = RegGetSubReg(&Registers()[1], type.Size() * 8, 0);
+    Tuple *dst = Tuple::MakeReg(0x4fb, type, reg, reg);
+    dst->next = t->dst;
+    t->dst = dst;
+    dst->operandFlags |= 0x40;
     return t;
 }

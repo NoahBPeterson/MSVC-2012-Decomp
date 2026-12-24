@@ -355,11 +355,17 @@ static __forceinline void SetPasIndex(tagSYMBOL *fe, unsigned pas)
     node->pas = pas;
 }
 
-static __forceinline unsigned GetPasIndex(tagSYMBOL *fe)
+static __forceinline AliasNode *FindNode(tagSYMBOL *fe)
 {
     AliasNode *node = tls_0.aliasTable[fe->hash & 0x3ff];
     while (node && node->sym != fe)
         node = node->next;
+    return node;
+}
+
+static __forceinline unsigned GetPasIndex(tagSYMBOL *fe)
+{
+    AliasNode *node = FindNode(fe);
     return node ? node->pas : 0;
 }
 
@@ -380,7 +386,7 @@ static __forceinline void SetSymNum(tagSYM *sym, unsigned num)
 }
 
 #pragma optimize("t", on)
-// @ 0x1006f7d0 open 91% regalloc: the thread block's pointer is kept in ebx, edx and edi and spilled in the original, in one register here; the profile also keeps shared tails apart
+// @ 0x1006f7d0 open 91% regalloc: with profile counts, four ftail lines off and pas, base and next's registers forced, only 6 of the original's instructions are missing: 3 jumps, and the load of next or of sym->info, whichever is not forced; block order not tried
 unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
 {
     InterferenceState *st = &tls_0;
@@ -475,11 +481,12 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
                 if ((flags & 4) == 0) {
                     if (fe && (fe->flags & 0x2000) == 0) {
                         st->field_ec34->list = AddToPas(st->field_ec34->list, sym, 0);
+                        st->field_ec38->list = AddToPas(st->field_ec38->list, sym, 0);
                     } else {
                         st->field_ec30->list = AddToPas(st->field_ec30->list, sym, 0);
                         SbvSetBit(st->field_ec14, sym->field_20);
+                        st->field_ec38->list = AddToPas(st->field_ec38->list, sym, 0);
                     }
-                    st->field_ec38->list = AddToPas(st->field_ec38->list, sym, 0);
                 }
                 if (sym->fe->field_4 != 0) {
                     unsigned pas = st->pasCount++;
