@@ -1,5 +1,7 @@
 // build: ltcg
 // Adds a field offset or an array index to the address on top of the reader's stack.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMBOL;
 class TupleType {
 public:
@@ -137,7 +139,31 @@ static __forceinline int NoTypeSigs()
     return state->field_123ec;
 }
 
-// @ 0x100b86e0 open
+// Stand-ins for the two real callees, which do not keep the address of the caller's stack pointer: the link then
+// leaves that pointer in a register over the calls that follow.
+void Opaque(tagTUPSTACK *, Tuple **, Tuple **, unsigned long, int);
+__declspec(noinline) void RdrBinaryOp(tagTUPSTACK **stack, unsigned long opcode, int flag)
+{
+    tagTUPSTACK *top = *stack;
+    *stack = top->next;
+    Opaque(top, 0, 0, opcode, flag);
+}
+__declspec(noinline) void RdrTopStackMerge(tagTUPSTACK **stack, Tuple **left, Tuple **right, int flag)
+{
+    tagTUPSTACK *top = *stack;
+    *left = top->tail;
+    *stack = top->next;
+    *right = top->next->tail;
+    Opaque(top, 0, 0, 0, flag);
+}
+
+void OtherCaller(tagTUPSTACK **stack, Tuple **left, Tuple **right, unsigned long opcode, int flag)
+{
+    RdrBinaryOp(stack, opcode, flag);
+    RdrTopStackMerge(stack, left, right, flag);
+}
+
+// @ 0x100b86e0 forced 0,2,3,5,6,11,12,13,14,17,18,21,22,23,7,10,1,20,19,15,16,4/8,9; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@111GP6IX11@Z1@Z dead=0,5; frame align pad; prio _sym$1 first; prio _offset$1 first; prio _left$1 first; reg _sym$1 esi; reg _offset$1 edi; reg _left$1 ebx; reg _value$1 esi; reg _value$2 edx; prio t591 first; reg t591 esi; prio s677 first; reg s677 edi
 void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
 {
     tagTUPSTACK *address = SwapTop(*stack);
@@ -149,11 +175,13 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
         t = RdrUnextract(address, &align, &size);
     }
     Tuple *base, *field;
-    tagTUPSTACK *top;
-    tagTUPSTACK *merged = SwapTop(address);
-    if (merged->tail->opcode == 0x4f7) {
+    tagTUPSTACK *below = address->next, *top = below;
+    address->next = below->next;
+    below->next = address;
+    _ReadWriteBarrier();                            // the original links the entry before it reads the tail
+    if (below->tail->opcode == 0x4f7) {
         if (t->kind == 3) {
-            RdrTopStackMerge(&merged, &base, &field, 0);
+            RdrTopStackMerge(&top, &base, &field, 0);
             tagSYM *sym = base->sym;
             Tuple::Free(base);
             long offset = field->offset;
@@ -163,16 +191,12 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
             sym = SymMakeEquiv(sym, TupleType(0x6000), 0, offset);
             Tuple *result = Tuple::MakeDataAddr(SymAddressOpcode[sym->kind], sym);
             result->type = tls_0.state.pointerType;
-            top = merged;
             Tuple::InsertListAfter(top->tail, result, 0);
             top->tail = result;
         } else {
-            RdrBinaryOp(&merged, 0x52c, 0);
-            if (NoTypeSigs())
-                top = merged;
-            else {
+            RdrBinaryOp(&top, 0x52c, 0);
+            if (!NoTypeSigs()) {
                 TypeInfo *info = node->child->info;
-                top = merged;
                 Tuple *add = top->tail;
                 if (info && add->opcode == 0x52c) {
                     __int64 value = ValueOf(info->size);
@@ -184,12 +208,11 @@ void RdrOpField(tagTUPSTACK **stack, tagNODE *node)
             }
         }
     } else {
-        RdrTopStackMerge(&merged, &base, &field, 0);
-        Tuple *left = Tuple::MakeTmpUnary(0x50d, base->type, base, Tuple::InsertListAfter, merged->tail);
+        RdrTopStackMerge(&top, &base, &field, 0);
+        Tuple *left = Tuple::MakeTmpUnary(0x50d, base->type, base, Tuple::InsertListAfter, top->tail);
         Tuple *right = Tuple::MakeTmpUnary(0x50d, field->type, field, Tuple::InsertListAfter, left);
         Tuple *sum = Tuple::MakeTmpIntrinsic(0x553, g_103ea4b0, left->dst, right->dst, 0, 0, 0xba5,
                                             Tuple::InsertListAfter, right);
-        top = merged;
         top->tail = sum;
     }
     if (node->flags & 0x4000)
@@ -208,10 +231,10 @@ static __forceinline Tuple *FindPrevOpcode(Tuple *t, unsigned long opcode)
 // @ 0x10176030 open
 void RdrOpIndex(tagTUPSTACK **stack, tagNODE *node)
 {
-    tagTUPSTACK *top, *merged = *stack;
-    if (!(merged->next->tail->flags & 0x80)) {
-        RdrBinaryOp(&merged, 0x52c, 0);
-        top = merged;
+    Tuple *base, *index;
+    tagTUPSTACK *top = *stack;
+    if (!(top->next->tail->flags & 0x80)) {
+        RdrBinaryOp(&top, 0x52c, 0);
         if (!NoTypeSigs()) {
             TypeInfo *element = node->child->info->element;
             bool isAdd = top->tail->opcode == 0x52c;
@@ -226,11 +249,9 @@ void RdrOpIndex(tagTUPSTACK **stack, tagNODE *node)
             }
         }
     } else {
-        Tuple *base, *index;
-        RdrTopStackMerge(&merged, &base, &index, 0);
-        top = merged;                               // nothing below changes the stack itself
-        const TupleType &type = type_aryth(base->type, index->type);
-        top = merged;                               // nothing below changes the stack itself
+        RdrTopStackMerge(&top, &base, &index, 0);
+        TupleType type;
+        type = type_aryth(base->type, index->type);
         RdrAddCvts(&base, type, &top->tail);
         if (!TupleType::EquivType(index->type, g_103ea4bc))
             RdrAddCvts(&index, g_103ea4bc, &top->tail);
