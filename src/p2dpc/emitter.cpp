@@ -6,12 +6,6 @@
 // @ 0x10229e90 open other: constructor copies fields from tagFUNC; helper layout not reconstructed
 DPCCodeEmitter::DPCCodeEmitter(tagFUNC *) {}
 
-// @ 0x1022f1b0 open other: needs the array-declaration helper calls and thread-local state
-void DPCCodeEmitter::GenDeclForSymUsingArray(tagSYM *, int) {}
-
-// @ 0x10232850 open other: walks the symbol table and needs exact callback signatures
-void DPCCodeEmitter::GenSideEffects() {}
-
 // @ 0x10231e10 open other: comparison lowering needs IsTuplePtr and GenVarDecl
 void DPCCodeEmitter::GenOpCmp(Tuple *, int, int, int) {}
 
@@ -29,7 +23,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *, unsigned int, unsigned int, BASE_TYPE_
 // six real ones at $00, $01, $02, $03, $04 and $0A.
 // @ 0x10226be0 open other: needs the memory-op helper calls and exact operand order
 template void DPCCodeEmitter::GenMemoryOp<0>(Tuple *, unsigned int, unsigned int, BASE_TYPE_ID_TYPE, unsigned int);
-// @ 0x10226e90 open other: needs the memory-op helper calls and exact operand order
+// <1> has its body in genmemoryop.cpp; it is instantiated here too, without a marker, because the codes count it.
 template void DPCCodeEmitter::GenMemoryOp<1>(Tuple *, unsigned int, unsigned int, BASE_TYPE_ID_TYPE, unsigned int);
 // @ 0x10227120 open other: needs the memory-op helper calls and exact operand order
 template void DPCCodeEmitter::GenMemoryOp<2>(Tuple *, unsigned int, unsigned int, BASE_TYPE_ID_TYPE, unsigned int);

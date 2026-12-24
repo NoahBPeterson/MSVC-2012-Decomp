@@ -12,6 +12,5 @@
 101057b0  open  89% inline: profile-driven LTCG inlining mix and block order differ
 101a2260  open  90% layout: the original keeps the loop test at the top with 0x575 as an immediate; this build inverts the loop and holds the constant in a register. The original also has the 4-byte padding frame
 101ebf70  open  other: recursive use search with nesting depth, not byte-exact
-101ec340  open  other: finds multiple uses of a symbol, not byte-exact
-101ec520  open  other: searches for an HRESULT constraint, not byte-exact
-101ec810  open  other: injects a return of 0, not byte-exact
+101ec340  open  98% regalloc: with `frame align pad; reg t396 eax` only the final clear of *list differs (an immediate 0 here, the zero eax in the original)
+101ec810  open  90% regalloc: the original keeps the return type in esi and the function in edi with the p2type result in a temporary; here the type stays in its stack slot, which moves most registers

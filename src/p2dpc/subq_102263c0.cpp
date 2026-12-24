@@ -1,5 +1,5 @@
 // build: ltcg /EHs-c-
-// @ 0x102263c0 open 81% regalloc: _State in ebx (rematerialized push4/pop) vs original edi xor-init, _Pad high dword spilled at [ebp-4] in original vs register here; _Osfx this reloaded from sentry member in original
+// @ 0x102263c0 forced recalc t79 on; reg t204 ebx
 // std::operator<<(basic_ostream<char>&, char) from <ostream>. The original
 // keeps every DLL member as an IAT call, so the std types are declared by hand
 // with only the tiny bodies the original inlined (eof, ~sentry operator bool).
@@ -64,6 +64,7 @@ public:
     class sentry : public _Sentry_base {
     public:
         explicit sentry(_Myt &_Ostr);
+        ~sentry() { this->_Myostr._Osfx(); }    // no uncaught_exception test without exceptions
         operator bool() const { return _Ok; }
 
     private:
@@ -77,41 +78,33 @@ basic_ostream<char, _Traits> &operator<<(basic_ostream<char, _Traits> &_Ostr, ch
     typedef char _Elem;
     typedef basic_ostream<_Elem, _Traits> _Myos;
     ios_base::iostate _State = ios_base::goodbit;
-    streamsize _Pad;
     const typename _Myos::sentry _Ok(_Ostr);
 
-    if (!_Ok)
-        _State |= ios_base::badbit;
-    else
-        {
-        _Pad = _Ostr.width() <= 1 ? 0 : _Ostr.width() - 1;
+    if (_Ok)
+        {	// state okay, insert
+        streamsize _Pad = _Ostr.width() <= 1 ? 0 : _Ostr.width() - 1;
+
         if ((_Ostr.flags() & ios_base::adjustfield) != ios_base::left)
-            for (; 0 < _Pad; --_Pad)
+            for (; _State == ios_base::goodbit && 0 < _Pad;
+                --_Pad)	// pad on left
                 if (_Traits::eq_int_type(_Traits::eof(),
                     _Ostr.rdbuf()->sputc(_Ostr.fill())))
-                    {
                     _State |= ios_base::badbit;
-                    break;
-                    }
 
         if (_State == ios_base::goodbit
             && _Traits::eq_int_type(_Traits::eof(),
                 _Ostr.rdbuf()->sputc(_Ch)))
             _State |= ios_base::badbit;
 
-        if (_State == ios_base::goodbit)
-            for (; 0 < _Pad; --_Pad)
-                if (_Traits::eq_int_type(_Traits::eof(),
-                    _Ostr.rdbuf()->sputc(_Ostr.fill())))
-                    {
-                    _State |= ios_base::badbit;
-                    break;
-                    }
-        _Ostr.width(0);
+        for (; _State == ios_base::goodbit && 0 < _Pad;
+            --_Pad)	// pad on right
+            if (_Traits::eq_int_type(_Traits::eof(),
+                _Ostr.rdbuf()->sputc(_Ostr.fill())))
+                _State |= ios_base::badbit;
         }
 
+    _Ostr.width(0);
     _Ostr.setstate(_State);
-    _Ostr._Osfx();
     return (_Ostr);
 }
 

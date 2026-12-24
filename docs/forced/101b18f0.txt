@@ -1,0 +1,10 @@
+# DisamParseExpr (src/lur/disam_t111.cpp). t333 is the 1 that ParseSrc shifts, kept in esi instead of made again.
+prio ?DisamParseExpr@@YIHPAVTuple@@@Z _t$1 first
+reg ?DisamParseExpr@@YIHPAVTuple@@@Z _t$1 edi
+recalc ?DisamParseExpr@@YIHPAVTuple@@@Z t333 off
+reg ?DisamParseExpr@@YIHPAVTuple@@@Z _sym$1#1 eax
+reg ?DisamParseExpr@@YIHPAVTuple@@@Z _sym$1#2 eax
+reg ?DisamParseExpr@@YIHPAVTuple@@@Z _sym$1#4 eax
+reg ?DisamParseExpr@@YIHPAVTuple@@@Z _sym$1#5 eax
+reg ?DisamParseExpr@@YIHPAVTuple@@@Z t304 edi
+reg ?DisamParseExpr@@YIHPAVTuple@@@Z t309 edi

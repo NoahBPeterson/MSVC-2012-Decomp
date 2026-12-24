@@ -1,46 +1,55 @@
-// LurQualifyAssign: qualify an assignment's destination as a move candidate.
-
+// Queue a linear assignment for block motion when its source is invariant or can move with it.
 #include "lur.h"
 
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_efc4;
+enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
+struct tagCONS_CELL;
+struct QSym {
+    char field_0[8];
+    unsigned char storage;
+};
+extern __declspec(thread) tagCONS_CELL *tls_efc4;
 
-int __fastcall LurIsLinearAddress(tagLOOP *loop, Tuple *t);
-extern "C" unsigned char __fastcall QuerySideEffectHelper(Tuple *t, unsigned char v);
-int __fastcall LurTupIsRegionConstWithAnalysis(tagLOOP *loop, Tuple *t, int *a, int *b);
-Tuple *__fastcall LurTempDefIsMoveCandidate(tagLOOP *loop, Tuple *t);
-int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
-void __fastcall LurPushBMoveCandidate(Tuple *t, tagBLOCK *block);
+int LurIsLinearAddress(tagLOOP *, Tuple *);
+int LurTupIsRegionConstWithAnalysis(tagLOOP *, Tuple *, LUR_ANALYSIS_RESULT *, Tuple **);
+Tuple *LurTempDefIsMoveCandidate(tagLOOP *, Tuple *);
+int ItfPartialInterf(Tuple *, Tuple *);
+void LurPushBMoveCandidate(Tuple *, tagBLOCK *, tagCONS_CELL **);
 
-struct QSym { char pad_0[8]; unsigned char byte_8; };
-
-// layout: the build shares the linear/side-effect tests between the two paths while the original duplicates them,
-// the profiled compiler moved one copy into a cold block, and the build's prologue keeps esi where the original
-// keeps ebx. The TLS address for the push candidate also comes out differently.
-// @ 0x100888f0 open layout: the build shares the linear/side-effect tests the original duplicates in a cold block
-void __fastcall LurQualifyAssign(tagLOOP *loop, Tuple *t, tagBLOCK *block)
+static __forceinline int RegionConstant(tagLOOP *loop, Tuple *src)
 {
-    if (t->dst->kind != 6)
+    LUR_ANALYSIS_RESULT result;
+    Tuple *change;
+    return LurTupIsRegionConstWithAnalysis(loop, src, &result, &change);
+}
+
+static __forceinline int HasSymbol(Tuple *src)
+{
+    unsigned mask = (1u << src->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// @ 0x100888f0 forced 0,16,1,2,3,4,5,6,7,14,15,8,9,10/11,12,13; shrinkwrap off
+void LurQualifyAssign(tagLOOP *loop, Tuple *t, tagBLOCK *block)
+{
+    if (t->dst->kind != 6 || !LurIsLinearAddress(loop, t->dst) || Tuple::QuerySideEffectHelper(t, 1))
         return;
-    int a = 0, b = 0;
-    if (LurTupIsRegionConstWithAnalysis(loop, t->src, &a, &b)) {
-        unsigned base = (unsigned)t->field_14 >> 12 & 0x1f;
-        if (base == 6)
-            return;
-        if (base != 7 || t->src->kind != 6)
-            return;
-        if (!LurIsLinearAddress(loop, t) || QuerySideEffectHelper(t->src, 1))
-            return;
-    } else {
-        if (!LurIsLinearAddress(loop, t) || QuerySideEffectHelper(t, 1))
-            return;
-        Tuple *s = t->src;
-        if (((1u << s->kind) & 6) == 0 ||
-            ((QSym *)s->sym)->byte_8 != 3)
-            return;
-        Tuple *cand = LurTempDefIsMoveCandidate(loop, t);
-        if (!cand || ItfPartialInterf(t->dst, cand))
-            return;
+    Tuple *src = t->src;
+    if (!RegionConstant(loop, src)) {
+        Tuple *cand;
+        if (HasSymbol(src) && ((QSym *)src->sym)->storage == 3 && (cand = LurTempDefIsMoveCandidate(loop, t))) {
+            if (ItfPartialInterf(t->dst, cand))
+                return;
+        } else {
+            unsigned base = (t->type.bits >> 12) & 0x1f;
+            if (base != 6 && base != 7)
+                return;
+            if (t->src->kind != 6 || !LurIsLinearAddress(loop, t->src) || Tuple::QuerySideEffectHelper(t->src, 1))
+                return;
+            if (ItfPartialInterf(t->dst, t->src))
+                return;
+        }
     }
-    LurPushBMoveCandidate(t, (tagBLOCK *)&tls_efc4);
+    LurPushBMoveCandidate(t, block, &tls_efc4);
 }

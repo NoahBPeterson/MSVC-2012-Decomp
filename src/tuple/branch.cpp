@@ -58,25 +58,22 @@ __declspec(noinline) Tuple *Tuple::MakeLabelRef(Tuple *label, int)
     return t;
 }
 
-// @ 0x101e78e0 open 97% regalloc: with frame align pad only the reload of from differs: it stands in front of the opcode test here, behind it in the original
-void Tuple::ReplaceJumpTableTarget(Tuple *jump, Tuple *from, Tuple *to)
+// Keep the spilled argument volatile so its reload stays inside the table-entry test.
+// @ 0x101e78e0 forced frame align pad
+void Tuple::ReplaceJumpTableTarget(Tuple *jump, Tuple *volatile from, Tuple *to)
 {
     MemRefTuple *src = (MemRefTuple *)((InstrTuple *)jump)->src;
     Tuple *t = jump;
     do {
         t = FindNext(t, KIND_LABEL);
     } while (t && ((LabelTuple *)t)->symbol != src->table->symbol);
-    for (;;) {
-        InstrTuple *entry;
-        CodeAddrTuple *target;
-        do {
-            t = t->next;
-            if (t->opcode != OP_TABLE_ENTRY)
-                return;
-            entry = (InstrTuple *)t;
-            target = (CodeAddrTuple *)entry->src;
-        } while (target->symbol != ((LabelTuple *)from)->symbol);
-        RemoveFromBranchList(from, jump);
+    while ((t = t->next)->opcode == OP_TABLE_ENTRY) {
+        InstrTuple *entry = (InstrTuple *)t;
+        CodeAddrTuple *target = (CodeAddrTuple *)entry->src;
+        Tuple *old = from;
+        if (target->symbol != ((LabelTuple *)old)->symbol)
+            continue;
+        RemoveFromBranchList(old, jump);
         Free(target);
         entry->src = MakeLabelRef(to, 0);
         AddToBranchList(to, jump);

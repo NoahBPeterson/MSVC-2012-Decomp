@@ -1,10 +1,19 @@
 // SEH-wrapped COM methods of utccom.  These are thin wrappers that call through another
-// interface inside __try and return E_ABORT when ComExceptFilter reports an exception.
+// interface, or a helper of the object reader, inside __try and return E_ABORT when ComExceptFilter
+// reports an exception.  CC2::XCOFFObj::SzRefForIsym needs a whole-program build: link_name.cpp.
 // build: /GS
 #include <excpt.h>
+#include <stddef.h>
 
 struct _EXCEPTION_POINTERS;
 int __fastcall ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
+extern volatile long AbortInProgress;
+extern "C" void __fastcall ExitPass(unsigned long);
+struct tagSYMBOL;
+void __fastcall LtcgSkipContrib(unsigned long);
+void __fastcall LtcgGetSymToken(tagSYMBOL *, unsigned __int64 *);
+void *__fastcall LtcgGetNextCOFFSym(int, unsigned long *);
+unsigned __int64 __fastcall CoffGetSymToken(void *);
 
 struct ILinkDataRO { virtual void f(); };
 struct ICOFFSymRO { virtual void f(); };
@@ -17,9 +26,18 @@ struct ICOFFSymRW {
     virtual long __stdcall Release();
     virtual long __stdcall CAuxSym();
     virtual long __stdcall ISection();
-    virtual long __stdcall ISym();
+    virtual long __stdcall ISym(unsigned long *);
     virtual long __stdcall StorageClass();
     virtual long __stdcall SzFile(ILinkDataRO **);
+    virtual long __stdcall f8();
+    virtual long __stdcall f9();
+    virtual long __stdcall f10();
+    virtual long __stdcall f11();
+    virtual long __stdcall f12();
+    virtual long __stdcall f13();
+    virtual long __stdcall f14();
+    virtual long __stdcall f15();
+    virtual long __stdcall FCOMSymbol(int *);   // slot 0x40
 };
 
 namespace CCOFF {
@@ -56,20 +74,51 @@ struct XCOFFSymRW {
 };
 }
 
-namespace CCOFFAuxSym {
-struct XCOFFAuxSym {
-    virtual long __stdcall Length(unsigned long *);
-    virtual long __stdcall CLineNo(unsigned long *);
-    virtual long __stdcall CRelocs(unsigned long *);
-    virtual long __stdcall ImgAuxSym(unsigned char *);
-    virtual long __stdcall AuxType(unsigned char *);
-    virtual long __stdcall MiscLineNo(unsigned long *);
-    virtual long __stdcall NewSymCrc(unsigned long *);
-    virtual long __stdcall TkFile(unsigned long long *);
-    virtual long __stdcall Tocid(unsigned char *);
-    virtual long __stdcall TokenDef(unsigned long *);
+// An auxiliary symbol record; which view applies depends on the symbol it follows.
+#pragma pack(push, 1)
+union AuxRecord {
+    struct {
+        unsigned char auxType;       // 0
+        unsigned char tocid;         // 1
+        unsigned long tokenDef;      // 2
+    } token;
+    struct {
+        unsigned long tagIndex;      // 0
+        unsigned short lineNo;       // 4
+        unsigned short size;         // 6
+        unsigned long newSymCrc;     // 8
+    } sym;
 };
+#pragma pack(pop)
+struct AuxEntry {
+    char field_0[12];
+    AuxRecord *record;               // 0xc
+};
+
+// Each COM interface is embedded in an owner that holds the backing record.
+template<class Owner, class Interface>
+inline Owner *owner(Interface *iface)
+{
+    return (Owner *)((char *)iface - offsetof(Owner, iface));
 }
+
+struct CCOFFAuxSym {
+    struct XCOFFAuxSym {
+        virtual long __stdcall Length(unsigned long *);
+        virtual long __stdcall CLineNo(unsigned long *);
+        virtual long __stdcall CRelocs(unsigned long *);
+        virtual long __stdcall ImgAuxSym(unsigned char *);
+        virtual long __stdcall AuxType(unsigned char *);
+        virtual long __stdcall MiscLineNo(unsigned long *);
+        virtual long __stdcall NewSymCrc(unsigned long *);
+        virtual long __stdcall TkFile(unsigned long long *);
+        virtual long __stdcall Tocid(unsigned char *);
+        virtual long __stdcall TokenDef(unsigned long *);
+    };
+    AuxEntry *entry;
+    unsigned field_4;
+    XCOFFAuxSym iface;
+};
 
 namespace CCOFF {
 struct XEnumContrib {
@@ -77,17 +126,14 @@ struct XEnumContrib {
 };
 }
 
-namespace CPublicSym {
-struct XPublicSym {
-    virtual long __stdcall TkFile(unsigned long long *);
+struct CPublicSym {
+    struct XPublicSym {
+        virtual long __stdcall TkFile(unsigned long long *);
+    };
+    tagSYMBOL *symbol;
+    unsigned field_4;
+    XPublicSym iface;
 };
-}
-
-namespace CC2 {
-struct XCOFFObj {
-    virtual long __stdcall SzRefForIsym(unsigned long long, ILinkDataRO **);
-};
-}
 
 // The end of the original's __try body is never reached: no code leaves it, and the filter follows at once. What the
 // source had there (an assertion, perhaps) is not known; __assume(0) gives the same bytes.
@@ -130,10 +176,12 @@ long CCOFFAuxSym::XCOFFAuxSym::Length(unsigned long *)
     }
 }
 
-// @ 0x102244d0 open other: same SEH scope-table mismatch
-long CCOFFSym::XCOFFSymRO::FCOMSymbol(int *)
+// @ 0x102244d0 exact
+long CCOFFSym::XCOFFSymRO::FCOMSymbol(int *result)
 {
     __try {
+        ICOFFSymRW *p = &writable;
+        return p->FCOMSymbol(result);
     }
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
     {
@@ -154,15 +202,20 @@ long CCOFF::XCOFFSymTabRO::ISYMNextCOFFSymRO(ICOFFSymRO *sym, unsigned long *pin
     }
 }
 
-// @ 0x102245b0 open other: same SEH scope-table mismatch
-long CCOFF::XCOFFSymTabRW::ISYMNextCOFFSymRW(ICOFFSymRW *, unsigned long *)
+// @ 0x102245b0 exact
+long CCOFF::XCOFFSymTabRW::ISYMNextCOFFSymRW(ICOFFSymRW *sym, unsigned long *pindex)
 {
     __try {
+        sym->ISym(pindex);
+        LtcgGetNextCOFFSym(1, pindex);
+        if (AbortInProgress)
+            ExitPass(0x80);
     }
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
     {
         return 0x80004004;
     }
+    return 0;
 }
 
 // @ 0x10224bd0 exact
@@ -178,101 +231,129 @@ long CCOFFSym::XCOFFSymRO::SzFile(ILinkDataRO **name)
     }
 }
 
-// @ 0x10224b10 open other: same SEH scope-table mismatch
-long CCOFF::XEnumContrib::Skip(unsigned long)
+// @ 0x10224b10 exact
+long CCOFF::XEnumContrib::Skip(unsigned long count)
 {
     __try {
+        LtcgSkipContrib(count);
+        if (AbortInProgress)
+            ExitPass(0x80);
     }
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
     {
         return 0x80004004;
     }
+    return 0;
 }
 
-// @ 0x10224db0 open other: same SEH scope-table mismatch
-long CPublicSym::XPublicSym::TkFile(unsigned long long *)
+// @ 0x10224db0 exact
+long CPublicSym::XPublicSym::TkFile(unsigned long long *token)
 {
+    CPublicSym *self = owner<CPublicSym>(this);
     __try {
+        LtcgGetSymToken(self->symbol, token);
+        if (AbortInProgress)
+            ExitPass(0x80);
     }
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
     {
         return 0x80004004;
     }
+    return 0;
 }
 
-// @ 0x10224230 open other: same SEH scope-table mismatch
-long CCOFFAuxSym::XCOFFAuxSym::AuxType(unsigned char *)
+// @ 0x10224230 exact
+long CCOFFAuxSym::XCOFFAuxSym::AuxType(unsigned char *out)
 {
+    CCOFFAuxSym *self = owner<CCOFFAuxSym>(this);
     __try {
+        *out = self->entry->record->token.auxType;
+        if (AbortInProgress)
+            ExitPass(0x80);
     }
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
     {
         return 0x80004004;
     }
+    return 0;
 }
 
-// @ 0x10224740 open other: same SEH scope-table mismatch
-long CCOFFAuxSym::XCOFFAuxSym::NewSymCrc(unsigned long *)
+// @ 0x10224740 exact
+long CCOFFAuxSym::XCOFFAuxSym::NewSymCrc(unsigned long *out)
 {
+    CCOFFAuxSym *self = owner<CCOFFAuxSym>(this);
     __try {
+        *out = self->entry->record->sym.newSymCrc;
+        if (AbortInProgress)
+            ExitPass(0x80);
     }
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
     {
         return 0x80004004;
     }
+    return 0;
 }
 
-// @ 0x10224e10 open other: same SEH scope-table mismatch
-long CCOFFAuxSym::XCOFFAuxSym::Tocid(unsigned char *)
+// @ 0x10224e10 exact
+long CCOFFAuxSym::XCOFFAuxSym::Tocid(unsigned char *out)
 {
+    CCOFFAuxSym *self = owner<CCOFFAuxSym>(this);
     __try {
+        *out = self->entry->record->token.tocid;
+        if (AbortInProgress)
+            ExitPass(0x80);
     }
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
     {
         return 0x80004004;
     }
+    return 0;
 }
 
-// @ 0x10224e80 open other: same SEH scope-table mismatch
-long CCOFFAuxSym::XCOFFAuxSym::TokenDef(unsigned long *)
+// @ 0x10224e80 exact
+long CCOFFAuxSym::XCOFFAuxSym::TokenDef(unsigned long *out)
 {
+    CCOFFAuxSym *self = owner<CCOFFAuxSym>(this);
     __try {
+        *out = self->entry->record->token.tokenDef;
+        if (AbortInProgress)
+            ExitPass(0x80);
     }
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
     {
         return 0x80004004;
     }
+    return 0;
 }
 
-// @ 0x102246d0 open other: same SEH scope-table mismatch
-long CCOFFAuxSym::XCOFFAuxSym::MiscLineNo(unsigned long *)
+// @ 0x102246d0 exact
+long CCOFFAuxSym::XCOFFAuxSym::MiscLineNo(unsigned long *out)
 {
+    CCOFFAuxSym *self = owner<CCOFFAuxSym>(this);
     __try {
+        *out = self->entry->record->sym.lineNo;
+        if (AbortInProgress)
+            ExitPass(0x80);
     }
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
     {
         return 0x80004004;
     }
+    return 0;
 }
 
-// @ 0x10224d40 open other: same SEH scope-table mismatch
-long CCOFFAuxSym::XCOFFAuxSym::TkFile(unsigned long long *)
+// @ 0x10224d40 exact
+long CCOFFAuxSym::XCOFFAuxSym::TkFile(unsigned long long *token)
 {
+    CCOFFAuxSym *self = owner<CCOFFAuxSym>(this);
     __try {
+        *token = CoffGetSymToken(self->entry);
+        if (AbortInProgress)
+            ExitPass(0x80);
     }
     __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
     {
         return 0x80004004;
     }
-}
-
-// @ 0x10224c90 open other: same SEH scope-table mismatch
-long CC2::XCOFFObj::SzRefForIsym(unsigned long long, ILinkDataRO **)
-{
-    __try {
-    }
-    __except (ComExceptFilter(GetExceptionCode(), GetExceptionInformation()))
-    {
-        return 0x80004004;
-    }
+    return 0;
 }

@@ -44,5 +44,3 @@
 101af3f0  open  88% layout: block placement only (error path, the two size_t->float sign-fixup blocks and the final rehash branch are cold/shared differently); prove_layout cannot map the blocks (158 vs 136 hot bytes)
 101af660  open  86% layout: the plain vector instantiation has every piece, but the profile's cold blocks (shift/fill/copy_backward arm) are inline in ours and the frame is 4 bytes short; `counts ... fill` with `speed off` changed the entry instead of restoring the order.
 101b3830  open  89% layout: the profile block order (io_fatal after the epilogue), the 4-byte frame align pad and one movsd scheduling slot differ
-101e6d90  open  58% inline: the original's older STL kept _End, operator!=, _Uhash_compare::operator() and erase as calls (two are ICF-merged names); /Ob0 is closest, it also loses the tiny accessors the original inlined
-101e6e80  open  57% inline: the original's older STL kept _End, operator!=, _Uhash_compare::operator() and the node erase as calls while inlining _Begin and the splice

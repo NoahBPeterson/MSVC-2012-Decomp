@@ -33,12 +33,10 @@ extern const unsigned long RegAttrib[];
 __declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
 Tuple *__fastcall LurDemandDrivenConstProp(Tuple *t, __int64 *value, int *isConst);
 
-// The `__assume`, true because t was just read, makes every use read the field again, as the original does.
+// Volatile, because the original reads the field again at every use.
 static __forceinline Tuple *Read_ud_link(Tuple *t)
 {
-    Tuple *held = t->ud_link;
-    __assume(t != 0);
-    return held;
+    return *(Tuple *volatile *)&t->ud_link;
 }
 
 static __forceinline __int64 &ConstValue(Tuple *t) { return *(__int64 *)&t->field_28; }
@@ -116,7 +114,7 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
     return 0;
 }
 
-// @ 0x101d2100 open 93% other: c2 threads `instr = 0; break` past the test after the loop, merges the reads of ud_link and the two blocks that clear the results; forcing cse L22#2 off, cse L36#2 off and nine registers leaves those, the order of two pushes and kind in al
+// @ 0x101d2100 open 93% regalloc: with reg _instr$1 edi, _link$1 and _link$2 esi, _edge$1 edx, _reaching$1 ebx, _t$1 ecx, _load$1 and _constant$1 edx all but some 25 instructions agree; left: c2 threads `instr = 0; break` past the test after the loop, the original has pushed the constant for MakeIntConst before it stores it (no order of the statements gives that), and other zeros are kept in registers
 Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tuple **conversion, int *isConst,
                                    int allowKind3)
 {
@@ -174,22 +172,22 @@ Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tu
         *isConst = 0;
         return link;
     }
-    Tuple *src = instr->src;
-    unsigned char kind = src->kind;
+    link = instr->src;
+    unsigned char kind = link->kind;
     if (kind == 7) {
-        *value = ConstValue(src);
+        *value = ConstValue(link);
         *isConst = 1;
-        return src;
+        return link;
     }
     if (kind == 2 || kind == 3) {
-        Tuple *result = LurDemandDrivenConstProp(src, value, isConst);
+        Tuple *result = LurDemandDrivenConstProp(link, value, isConst);
         if (result)
             return result;
         return instr->dst;
     }
-    unsigned char sameKind = KindOf(src);
-    if (KindHasSym(sameKind) && src->sym->definition) {
-        MarkSharedDef(src);
+    unsigned char sameKind = KindOf(link);
+    if (KindHasSym(sameKind) && link->sym->definition) {
+        MarkSharedDef(link);
         if (instr->opcode != 0x510)
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\lur.c", 0x3b66);
         *value = 0;
@@ -199,7 +197,7 @@ Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tu
     if (allowKind3 && sameKind == 3) {
         *value = 0;
         *isConst = 1;
-        return src;
+        return link;
     }
     *value = 0;
     *isConst = 0;

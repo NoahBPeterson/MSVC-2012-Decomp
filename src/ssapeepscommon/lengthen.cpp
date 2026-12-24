@@ -1,54 +1,84 @@
-#include "ssa.h"
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+    char field_9[3];
+    tagSYM *root;
+    char field_10[0x10];
+    unsigned number;
+    char field_24[0x64 - 0x24];
+};
 
-extern __declspec(thread) unsigned *tls_113f4;
+enum TyBaseType { TY_NONE, TY_BASE_MAX = 31 };
+enum TyFEAlign { TY_ALIGN };
 
-Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **definition);
-unsigned __fastcall Init(unsigned *out, unsigned width, unsigned count);
-SsaRegister *__fastcall RegGetSubReg(unsigned addr, int lo, int hi, int extra);
+class TupleType {
+public:
+    unsigned bits;
+    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
+    unsigned short Size() const { return bits & 0xfff; }
+    TyBaseType Base() const { return (TyBaseType)((bits >> 12) & 31); }
+private:
+    void Init(TyBaseType, unsigned short, TyFEAlign);
+};
 
-// Extend a narrow comparison to a wider one when the compared value comes
-// from a single-use sign-extending definition.
-// @ 0x1019c060 open layout: the original keeps the opcode dispatch and the value-range checks in a cold piece; the build leaves them in the hot path
-int __fastcall PpSsaLengthenCompare(Tuple *t, Tuple **out)
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    unsigned opcode;
+    unsigned char kind;
+    char field_d[3];
+    TupleType type;
+    char field_14[0x14];
+    union { tagSYM *reg; __int64 value; };
+    Tuple *src;
+    Tuple *dst;
+};
+
+extern __declspec(thread) tagSYM *tls_113f4;
+Tuple *PpSsaFindDef(Tuple *use, Tuple **definition);
+tagSYM *RegGetSubReg(tagSYM *root, int width, int offset);
+
+// @ 0x1019c060 open 85% layout: the mask range check stays in line and the frame is one slot larger
+int PpSsaLengthenCompare(Tuple *t, Tuple **out)
 {
-    if ((t->type & 0xfff) != 2)
+    if (t->type.Size() != 2)
         return 0;
     Tuple *src = t->src;
-    Tuple *next = src->next;
-    if (!next || next->kind != 7 || src->kind != 1 || !src->reg || src->reg->kind != 1)
+    if (src->next->kind != 7 || src->kind != 1 || !src->reg || src->reg->kind != 1)
         return 0;
     Tuple *def;
-    Tuple *d = PpSsaFindDef(src, &def);
-    if (!d || (def->type & 0xfff) < 4)
+    Tuple *instr = PpSsaFindDef(src, &def);
+    if (!instr || def->type.Size() < 4)
         return 0;
-    int v = next->field_28;
-    int w = next->field_2c;
-    unsigned op = d->opcode;
-    if (op == 0xa) {
-        if (v > 0x7f || w != 0 || v < 0)
+
+    __int64 value = src->next->value;
+    switch (instr->opcode) {
+    case 0xa: {
+        Tuple *mask = instr->src->next;
+        if (mask->kind != 7 || mask->value > 127 || mask->value < 0)
             return 0;
-    } else if (op == 0x15b || op == 0x15d) {
-        if (v < -0x80 || w < 0 || w > 0 || v > 0x7f)
+        // The same constant range check follows a successful mask check.
+    }
+    case 0x160: case 0x162:
+        if ((unsigned __int64)value > 127 || t->type.Base() == 1)
             return 0;
-    } else if (op == 0x15e) {
-        if (w != -1 || v < -0x80)
+        break;
+    case 0x15b: case 0x15d:
+        // The two signed comparisons reject values below -128 and then the remaining negatives.
+        if (value < -128 || value < 0 || t->type.Base() == 2)
             return 0;
-    } else if (op == 0x160) {
-        if (w != 0 || v < 0)
-            return 0;
-    } else {
+        break;
+    default:
         return 0;
     }
-    unsigned type = 0;
-    unsigned bits = (t->type >> 12) & 0x1f;
-    if (bits == 1)
-        return 0;
-    Init(&type, bits, 4);
-    t->type = type;
-    src->type = type;
-    next->type = type;
-    unsigned addr = tls_113f4[0] + src->reg->number * 0x64;
-    src->reg = RegGetSubReg(addr, 0, 0x20, 0);
+
+    TupleType wider(t->type.Base(), 4);
+    t->type = wider;
+    src->type = wider;
+    t->src->next->type = wider;
+    Tuple *reg = t->src;
+    reg->reg = RegGetSubReg(&tls_113f4[reg->reg->root->number], 32, 0);
     *out = t;
     return 1;
 }

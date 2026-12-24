@@ -6,5 +6,5 @@
 10184a00  open  84% frame: the original has the 8-aligned frame (`and esp,-8`, esp-relative slots) that a one-file build does not produce (force frame:align=on), and the rest is register allocation plus the profile's cold-block split; the 2012 body follows the 2005 source adapted to the disassembly (early Remove for a non-tree t with no dst, ChangeToExtract/ChangeLeafType before SymMakeEquiv, SymSetSyDef on def->dst->sym)
 10184b50  open  85% regalloc: the original is profile-split (175 hot + 249 cold) and keeps pstk in edi, the constant 1 in ebx and prev joined at [ebp-4]; ours is one hot region with pstk in ebx, no ebp frame, and rematerialises 1. Body follows the 2005 source with the 2012 helpers.
 10197b00  open  95% regalloc: the original saves esi/edi in the prologue and keeps the 0x525 block out of line; this build shrink-wraps the saves and inlines the block, and the walk keeps its result in ebx instead of [ebp-4]
-101e4680  open  other: 466-byte SDSU argument hoist with many nested tuple rewrites
-101e4860  open  other: 302-byte SDSU tree rewrite; too large to reconstruct from the disassembly
+101e4680  open  92% regalloc: whole body; the original keeps result in memory and limit in edi through the first loop, compares with immediate zeros at the end where this build reuses esi, and keeps the stack 8-aligned (frame align on)
+101e4860  open  92% regalloc: the function pointer is in ebx and the stored-value test reads src->next twice in the original; the TLS base loads are ordered differently

@@ -1,8 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100de940  open  95% regalloc: the original keeps next and the chain walk in stack slots (0x14-byte frame vs 0xc) and places the chain-flag loop before the newsym block
-10136db0  open  86% schedule: loop rotated (the test copied to the bottom), so `al` is not known zero at the _Isnil test and the empty comparator's `this` is materialised (the original passes leftover ecx)
 10136f50  open  57% inline: the original keeps less<unsigned int> (folded from less<unsigned long>), the tree iterator comparisons (folded to _String_const_iterator's name) and the ++/-- helpers as calls; the header instantiation inlines them differently and the profile moved the lower/upper-bound paths to the cold area
-10137050  open  98%
-10137320  open  87% layout: the profile moved the rare _Inside block away; forcing 0,4,5,6,7/1,2,3 gives LAYOUT but the cold piece encodes 8 bytes shorter (29 vs 37) 87%
-10138470  open  86% frame: this spills at -12 and the first vector comparison is repeated before the loop
-101cd6c0  open  frame: the original reserves a 0x20-byte frame for the two edge iterators; the build keeps iterators in registers
+10137050  open  98% layout: the throw block is the cold piece at 102bf086, which the link shares with 0x100cef40; data/functions.csv lists it for that function only, so the check sees a conditional jump out of this one (as in 0x100fd0f0 and 0x10174850)
+101cd6c0  open  94% schedule: the edge argument is not loaded into ecx at the top, and the callee-edge loop is entered by a jump to its test (a counts line keeps the test on top but stops the vector members from inlining)
