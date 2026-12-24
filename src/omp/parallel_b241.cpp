@@ -22,7 +22,7 @@ static __forceinline unsigned short LineOf(Tuple *t)
     return line;
 }
 
-// @ 0x101d8710 open 89% regalloc: aligned frame and dead arguments forced; left are the order of four stack slots, next read again at the end of the loop, and the line number read by movzx ecx and copied to eax; single register, priority and spill lines and fit gave nothing
+// @ 0x101d8710 forced frame align on; conv ?IMetaGetNewCorsigBuilder@@YIPAUtagCORSIGBUILDER@@KH@Z dead=0,1; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; conv ?OtlMakeOutlineFunction@@YIPAUtagFUNC@@PAU1@PAUtagSYMBOL@@PAUtagBLKNEST@@PAVTuple@@HH@Z dead=4; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?WvmGetCorsigFromTupleList@@YIKPAUtagCORSIGBUILDER@@PAVTuple@@E@Z dead=2; prio _next$1 last; reg _next$1 eax
 Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
 {
     Tuple *leaf = t->src->next->next;
@@ -47,8 +47,9 @@ Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
     int hasOmp = 0;
     Tuple *next;
     for (Tuple *p = first; p != stop; p = next) {
+        unsigned char kind = p->kind;
         next = p->next;
-        if (p->kind == KindIntrinsic) {
+        if (kind == KindIntrinsic) {
             switch (p->intrinNum) {
             case 0x5fd:
                 next = OmpDoParallel(func, p);
@@ -65,7 +66,7 @@ Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
                 hasOmp = 1;
                 break;
             }
-        } else if (p->kind == KindPragma) {
+        } else if (kind == KindPragma) {
             switch (p->opcode) {
             case 0x5a9: case 0x5aa: case 0x5ab: case 0x5ac: case 0x5ad:
                 hasOmp = 1;

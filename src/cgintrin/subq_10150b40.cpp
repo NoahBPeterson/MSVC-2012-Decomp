@@ -1,5 +1,5 @@
 // build: ltcg /Ob1 /GS
-// @ 0x10150b40 open 95% schedule: with frame align on the size is the same; left are the three small stores, which the original does before it loads the high half of the constant (order refuses it), and the reloads of n and the index, swapped, with the real case reloading n too
+// @ 0x10150b40 open 95% schedule: a `Tuple *__restrict constant` gives the three small stores before the high half is loaded, and a `switch (size) { case 4: default: }` for the reals gives the original's order of the two reloads; with both and frame align on (414 of 420 bytes, but a figure of 94% without forcing) only the double case differs: the original reloads n into eax there too, so something in it used eax before registers were given out. Subtracting switches (`size - 4`) bring the reload back but keep a lea; a volatile home for n brings it back but joins the two copies of n at the loop entry
 // CgiMMCombineConstantArgs: packs the constant arguments of an intrinsic call into one vector constant.
 #include "tuple.h"
 #include <string.h>

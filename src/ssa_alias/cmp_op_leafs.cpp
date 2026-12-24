@@ -72,7 +72,7 @@ static __forceinline int KindsAgree(unsigned char a, unsigned char b)
     return a == b || b == 7 || a == 7;
 }
 
-// @ 0x1017c150 open 91% frame: defA spills to -4 vs -8, and forcing cwidth 8 with frame align pad grows the frame to twelve bytes
+// @ 0x1017c150 forced 0,1,5,6,10,12,13,14,15,21,22,23,26,34,11,37,36,35,27,28,16,17,20,29,30,33,18,19,31,32/2,3,4,7,8,9,24,25; reg _a$1 edi; frame align pad-callee; cwidth _defA$1 8; reg s486 dh
 int SsaCmpOpLeafs(Tuple *a, Tuple *b)
 {
     if (!CanHaveDefinition(a) || !CanHaveDefinition(b))

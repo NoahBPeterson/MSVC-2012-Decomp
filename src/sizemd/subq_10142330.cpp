@@ -125,15 +125,15 @@ static __forceinline int IsNarrow(Tuple *def)
     return 0;
 }
 
-// @ 0x10142330 open 96% regalloc: with reg _t$1 edi; reg _size$1 esi and a few temporaries forced, three things are left: the original copies the kind of a copy's source with mov bl, al where this build has movzx ebx, al, copies the constant once more before its (char) test, and has 4 bytes of frame, not 8
+// @ 0x10142330 open 96% regalloc: with reg _t$1 edi; reg _size$1 esi and a few temporaries forced, two copies are left: the original has mov bl, al for the kind of a copy's source where this build has movzx ebx, al, and copies the constant once more (mov ecx, edx) before its (char) test. About 25 spellings of the two and every copyprop and cse site off were tried
 int SmdResizeWorthIt(Tuple *t, int size)
 {
-    Tuple *leaf;
     switch (t->type.size) {
     case 2:
     case 4:
     case 8:
         if (size < 4 && t->dst && t->dst->type.size >= 1 && IsTemp(t->dst) && Def(t->dst->sym)) {
+            Tuple *leaf;
             Tuple *use = Tuple::FindUse(t, &leaf);
             if (use) {
                 Tuple *read = leaf;
@@ -184,6 +184,7 @@ int SmdResizeWorthIt(Tuple *t, int size)
                 Tuple *dst = t->dst;
                 if (!IsTemp(dst) || !Def(dst->sym))
                     return 0;
+                Tuple *leaf;
                 Tuple *use = Tuple::FindUse(t, &leaf);
                 if (use->opcode != 0x53d)
                     return 0;

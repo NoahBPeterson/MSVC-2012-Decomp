@@ -57,76 +57,79 @@ public:
 // wpautl.obj's tuple types (initializers.cpp: 0x1008, 0x2008 and 0x5008).
 extern TupleType g_103f9884, g_103f9888, g_103f988c;
 
-// @ 0x1012d7c0 open 85% frame: 4 bytes of alignment padding (frame align pad), and the profile-ordered blocks and switch dispatch differ
+static __forceinline unsigned IsInteger(Tuple *t) { unsigned is = (1 << t->type.BaseType()) & 0x1e; __assume(t != 0); return is; }
+static __forceinline __int64 &ValueOf(Tuple *t) { return *(__int64 *)&t->field_28; }
+
+// @ 0x1012d7c0 forced 0,1,3,4,6,8,9,10,11,12,32,33,22,23,24,25,26,27,28,7,5,13,14,15,16,17,18,19,2,30,31,20,21,29; frame align pad; prio _low$GSCopy$1 first; reg _relation$1 al; prio _high$GSCopy$1 first; reg _high$GSCopy$1 edi; reg _kind$GSCopy$1 ecx; reg t355 edx; reg s545 esi
 unsigned char __fastcall WpaSetRangeHelper(Tuple *value, Tuple *type, Tuple **low, Tuple **high,
                                            unsigned char *flags, unsigned char *kind)
 {
+    __int64 delta = 0;
     *kind = 0;
-    unsigned delta = 0;
-    unsigned isInt = (1 << type->type.BaseType()) & 0x1e;
-    if (isInt) {
-        if (*flags == 4) {
-            *flags = 6;
-            delta = 1;
+    int isInt = IsInteger(type);
+    int above;
+    if (IsInteger(type) && *flags == 4) {
+        delta = 1;
+        *flags = 6;
+        above = 1;
+    } else if (isInt && *flags == 3) {
+        delta = 1;
+        *flags = 5;
+        above = 0;
+    } else {
+        // A chain of tests in the order of the profile, not a switch.
+        if (*flags == 2) {
+            *flags = 1;
+            *kind = 1;
+        }
+        unsigned char relation = *(volatile unsigned char *)flags;      // the original reads it again
+        if (relation == 6)
+            above = 1;
+        else if (relation == 5)
+            above = 0;
+        else if (relation == 4)
+            above = 1;
+        else if (relation == 3)
+            above = 0;
+        else {
+            *high = value;
+            *low = value;
+            return 1;
         }
     }
-    if (isInt) {
-        if (*flags == 3) {
-            *flags = 5;
-            delta = 1;
-        }
-    }
-    if (*flags == 2) {
-        *flags = 1;
-        *kind = 1;
-    }
-    switch (*flags) {
-    case 6:
-    case 4:
-        if ((1 << type->type.BaseType()) & 0x1e) {
-            Tuple *lo = Tuple::MakeIntConst(g_103f9884, (__int64)value->field_28 + delta);
-            *low = lo;
-            Tuple *hi = Tuple::MakeIntConst(g_103f9884, Tuple::MaxValForType(g_103f9884));
-            *high = hi;
+    s_realt real;
+    if (above) {
+        if (IsInteger(type)) {
+            *low = Tuple::MakeIntConst(g_103f9884, ValueOf(value) + delta);
+            *high = Tuple::MakeIntConst(g_103f9884, Tuple::MaxValForType(g_103f9884));
             if (type->type.bits == g_103f9888.bits) {
                 __int64 max = Tuple::MaxValForType(g_103f9888);
-                if (*(__int64 *)&lo->field_28 > max)
+                if (ValueOf(*low) > max)
                     return 0;
-                *(__int64 *)&hi->field_28 = max;
+                ValueOf(*high) = max;
             }
         } else if (type->type.BaseType() == 5) {
-            s_realt real;
             *low = value;
             *(unsigned long long *)&real.value = 0x7ff0000000000000;
             real.precision = 8;
             *high = Tuple::MakeFloatConst(g_103f988c, &real);
         }
-        break;
-    case 5:
-    case 3:
-        if ((1 << type->type.BaseType()) & 0x1e) {
-            Tuple *lo = Tuple::MakeIntConst(g_103f9884, Tuple::MinValForType(g_103f9884));
-            *low = lo;
-            Tuple *hi = Tuple::MakeIntConst(g_103f9884, (__int64)value->field_28 - delta);
-            *high = hi;
+    } else {
+        if (IsInteger(type)) {
+            *low = Tuple::MakeIntConst(g_103f9884, Tuple::MinValForType(g_103f9884));
+            *high = Tuple::MakeIntConst(g_103f9884, ValueOf(value) - delta);
             if (type->type.bits == g_103f9888.bits) {
                 __int64 min = Tuple::MinValForType(g_103f9888);
-                if (min > *(__int64 *)&hi->field_28)
+                if (min > ValueOf(*high))
                     return 0;
-                *(__int64 *)&lo->field_28 = min;
+                ValueOf(*low) = min;
             }
         } else if (type->type.BaseType() == 5) {
-            s_realt real;
             *(unsigned long long *)&real.value = 0xfff0000000000000;
             real.precision = 8;
             *low = Tuple::MakeFloatConst(g_103f988c, &real);
             *high = value;
         }
-        break;
-    default:
-        *high = value;
-        *low = value;
-        break;
     }
     return 1;
 }

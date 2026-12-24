@@ -67,7 +67,7 @@ static __forceinline tagPGDState *State()
     return state;
 }
 
-// @ 0x1021d5f0 open 82% regalloc: with frame align on, layout 0,1,...,17, reg count ecx and reg state eax only one thing differs: the original copies tls_107c0 to a second register (mov ecx, eax) for the first store
+// @ 0x1021d5f0 forced 0,1,15,2,16,3,6,7,8,17,9,10,18,11,12,13,14,4,5; frame align on; counts entry=1000 fill; speed off; reg _count$1#1 ecx; cse L2#5 off
 int __fastcall PogoValReadValueCounts(tagFUNC *)
 {
     tls_107c0->count32 = tls_107c0->count28;

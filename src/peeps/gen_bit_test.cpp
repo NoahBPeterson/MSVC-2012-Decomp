@@ -1,16 +1,47 @@
+// build: ltcg
 // Turning a test of one shifted bit into a bit test.
 #include "peep_types.h"
 
-struct ThreadState { char field_0[0xdcec]; int field_dcec; };
-extern __declspec(thread) char tls_8[];
+struct ThreadState { char field_8[0xdcec]; int field_dcf4; };
+extern __declspec(thread) char tls_70[];
 
-static __forceinline bool IsNotRegClass(Tuple *t, int kind)
+// The original was linked knowing that this one leaves edx alone. (It is matched in nulluse.cpp.)
+__declspec(noinline) void PpNullUseTup(Tuple *t)
 {
-    return t->kind == KIND_REG && (!t->reg || t->reg->kind != kind);
+    for (Tuple *leaf = t->src; leaf; leaf = leaf->next)
+        if (leaf->kind == KIND_REG && leaf->sym->kind == 3)
+            leaf->sym->base->use = 0;
+}
+
+// Reads that the original repeats: it does not keep what it has read before a test.
+static __forceinline unsigned char KindOf(const Tuple *t)
+{
+    unsigned char kind = *(const volatile unsigned char *)&t->kind;
+    __assume(kind <= 0x1f);
+    return kind;
+}
+
+static __forceinline tagSYM *RegOf(const Tuple *t)
+{
+    tagSYM *reg = t->reg;
+    __assume(reg != (tagSYM *)1);
+    return reg;
+}
+
+static __forceinline __int64 ValueOf(const Tuple *t)
+{
+    __int64 value = t->Value();
+    __assume(value != 0x7fffffffffffffff);
+    return value;
+}
+
+static __forceinline bool IsNotRegClass(unsigned char kind, Tuple *t, int regClass)
+{
+    return kind == KIND_REG && (!RegOf(t) || RegOf(t)->kind != regClass);
 }
 
 // `x & (1 << n)` compared with zero: use the bit test, and the carry flag in the user of the comparison.
-// @ 0x10080fb0 open 88% other: rewritten from the listing, being refined
+// @ 0x10080fb0 open 91% regalloc: with speed off, conv Remove dead 1, reg i ebx, reg t edi, reg src edi and prio def last about 90 instructions differ: the original keeps type in esi although its address is passed to IsCompatibleWith (link knowledge of that callee, whose body is not finished), and does not keep the constant between its tests
 int PpGenBitTest(Tuple *t, Tuple **next)
 {
     Tuple *user = Tuple::FindUseSym(t, t->dst->sym, 0);
@@ -18,18 +49,17 @@ int PpGenBitTest(Tuple *t, Tuple **next)
     if (condition != 1 && condition != 2)
         return 0;
     Tuple *src = t->src;
-    unsigned char kind = src->next->kind;
-    __assume(kind <= 0x1f);
-    if (kind != KIND_CONST)
+    if (KindOf(src->next) != KIND_CONST)
         return 0;
-    if (src->next->Value() != 0) {
-        __int64 value = src->next->Value();
-        if (!(value > 0 && (value & (value - 1)) == 0))
+    if (ValueOf(src->next) != 0) {
+        Tuple *constant = src->next;
+        if (!(ValueOf(constant) > 0 && (ValueOf(constant) & (ValueOf(constant) - 1)) == 0))
             return 0;
     }
     if (!IsRegOrSym(src->kind) || src->type.Size() == 1)
         return 0;
     TupleType type = src->type;
+    TupleType expected = type;
     if (src->sym->defs != 2 || src->sym->uses != 2)
         return 0;
     Tuple *def = Tuple::FindDef(t, src, 0);
@@ -37,16 +67,14 @@ int PpGenBitTest(Tuple *t, Tuple **next)
         return 0;
     Tuple *shiftDef = 0;
     int count = 0;
-    kind = def->src->next->kind;
-    __assume(kind <= 0x1f);
-    if (kind == KIND_CONST)
+    if (KindOf(def->src->next) == KIND_CONST)
         return 0;
-    ThreadState *state = (ThreadState *)tls_8;
+    ThreadState *state = (ThreadState *)(tls_70 - 0x68);
     __assume(state != 0);
-    if (!state->field_dcec || FWvmSafe)
+    if (!state->field_dcf4 || FWvmSafe)
         return 0;
 
-    Tuple *sequence[13];
+    Tuple *sequence[8];
     Tuple *tested;
     Tuple *number = PpIs1ShiftLeft(def, def->src, &shiftDef, sequence, &count);
     if (!number) {
@@ -80,7 +108,7 @@ int PpGenBitTest(Tuple *t, Tuple **next)
     bitSym->uses = 1;
     bitSym->defs = 1;
     unsigned long opcode;
-    if (type.IsCompatibleWith(number->type))
+    if (expected.IsCompatibleWith(number->type))
         opcode = 0x13b;
     else if (number->type.Size() == 1)
         opcode = 0x160;
@@ -92,7 +120,8 @@ int PpGenBitTest(Tuple *t, Tuple **next)
     bitSym->def = move;
     bitSym->use = t;
 
-    if (!IsNotRegClass(tested, 1) || !IsNotRegClass(tested, 2)) {
+    unsigned char kind = KindOf(tested);
+    if (!IsNotRegClass(kind, tested, 1) || !IsNotRegClass(kind, tested, 2)) {
         Tuple *copy = LoMakeTmpVarReg(type);
         tagSYM *copySym = copy->sym;
         copySym->uses = 1;

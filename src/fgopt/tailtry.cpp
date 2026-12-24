@@ -78,9 +78,7 @@ int __fastcall FgTailMergeWithoutCheck(Tuple *t, Tuple *p)
     return 0;
 }
 
-// @ 0x100b4d10 open 93% regalloc: with `shrinkwrap off; reg _a$2 ecx` every instruction of the original but `b = a->next`, which it has
-// once (at the head of a restart) and this body twice. With the restart as a loop of its own (an inlined helper with two
-// returns) that one matches, but then c2 keeps `merged` in memory only; the original loads it into edi at the outer loop's head
+// @ 0x100b4d10 forced 0,3,14,18,15,16,17,4,5,6,7,9,25,8,2,19,20,30~,37,32,10,11,12,21,22,23,24,13,26,27,28,29,1/31,33,34,35,36; shrinkwrap off; reg _a$2 ecx; speed off; counts entry=1000 bi@53.0=0:0:0 fill
 int __fastcall FgTryCommonTailMerge(tagFUNC *f, Tuple *label)
 {
     unsigned long pass;
@@ -105,33 +103,37 @@ int __fastcall FgTryCommonTailMerge(tagFUNC *f, Tuple *label)
     merged = 0;
     pass = 0;
     for (;;) {
-        for (a = REFS(label);; a = a->next) {
-            if (!a)
-                return merged;
-            if (a->mark != (unsigned)-1)
-                break;
-        }
-        base = a->branch;
-        pass++;
-        b = a->next;
-        for (;;) {
-            if (!b) {
-                a->mark = (unsigned)-1;
-                break;
+        bool again;                       // a merge moved the reference itself: look for a candidate afresh
+        do {
+            again = false;
+            for (a = REFS(label);; a = a->next) {
+                if (!a)
+                    return merged;
+                if (a->mark != (unsigned)-1)
+                    break;
             }
-            if (b->mark < pass) {
-                if (FgDoCommonTailMerge(f, b->branch, base, pass, &swapped)) {
-                    merged = 1;
-                    if (REFS(label))
-                        FgRemoveDeadRelocatedLabels();
-                    if (swapped)
-                        break;
-                    b = a->next;
-                    continue;
+            pass++;
+            base = a->branch;
+            bool more;                    // merged with one: go through the references after this one again
+            do {
+                more = false;
+                for (b = a->next; b; b = b->next) {
+                    if (b->mark < pass) {
+                        if (FgDoCommonTailMerge(f, b->branch, base, pass, &swapped)) {
+                            merged = 1;
+                            if (REFS(label))
+                                FgRemoveDeadRelocatedLabels();
+                            if (swapped)
+                                again = true;
+                            else
+                                more = true;
+                            break;
+                        }
+                        b->mark = pass;
+                    }
                 }
-                b->mark = pass;
-            }
-            b = b->next;
-        }
+            } while (more);
+        } while (again);
+        a->mark = (unsigned)-1;
     }
 }

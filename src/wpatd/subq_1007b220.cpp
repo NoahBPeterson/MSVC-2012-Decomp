@@ -1,4 +1,5 @@
-// @ 0x1007b220 open 88%
+// @ 0x1007b220 forced 0,1,15,2,3,4,5,14,6,7,11,12,13/8,9,10; shrinkwrap off; prio _tab$1 first; reg _formal$1 edi; reg _ssa$1 ebx; reg _info$1 eax; reg _f$1 edi
+// build: ltcg
 // wpatd.obj: the value ranges the call graph recorded for the formals, indexed by SSA name.
 
 struct tagWPARANGEDESC;
@@ -11,7 +12,9 @@ struct tagWPARANGEPARAMINFO {
 };
 
 struct tagCALLGRAPHNODE {
-    char field_0[0xb2];
+    char field_0[0x34];
+    tagWPARANGEPARAMINFO *ranges;   // 0x34
+    char field_38[0x7a];
     unsigned char flags;            // 0xb2
 };
 
@@ -58,10 +61,10 @@ struct tagFUNC {
 };
 
 struct FuncState {
-    char field_0[0x114dc];
+    char field_30[0x114dc - 0x30];  // the file's own link puts it at 0x30
     int ssaDefOrdinal;              // 0x114dc
 };
-extern __declspec(thread) FuncState tls_0;
+extern __declspec(thread) FuncState tls_30;
 
 struct tagSYM {
     char field_0[8];
@@ -73,13 +76,46 @@ struct tagSYM {
 extern tagWPARANGEDESC **g_103f9860;         // WpaSSARangeTab
 extern const unsigned long RegAttrib[];
 char *__fastcall getmem(unsigned pool, unsigned size);
-tagWPARANGEPARAMINFO *__fastcall WpaEntryRangeParamInfo(tagSYMBOL *);
-tagWPARANGEDESC *__fastcall WpaGetRangeParameterInfo(tagWPARANGEPARAMINFO *, int);
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+// The bodies of these three tell the link which registers they leave alone and that they don't write g_103f9860.
+__declspec(noinline) tagWPARANGEPARAMINFO *WpaEntryRangeParamInfo(tagSYMBOL *sym)
+{
+    return sym->cg ? sym->cg->ranges : 0;
+}
+
+__declspec(noinline) tagWPARANGEDESC *WpaGetRangeParameterInfo(tagWPARANGEPARAMINFO *ranges, int param)
+{
+    int i = 0;
+    while (ranges[i].param && ranges[i].param != param)
+        ++i;
+    return ranges[i].range;
+}
+
+__declspec(noinline) Tuple *Tuple::FindNext(Tuple *t, unsigned char kind)
+{
+    t = t->next;
+    while (t && t->kind != kind)
+        t = t->next;
+    return t;
+}
+// Keeps the kind a parameter of FindNext.
+Tuple *NextOfKind(Tuple *t, unsigned char kind) { return Tuple::FindNext(t, kind); }
+
+static __forceinline unsigned char FlagsOf(tagCALLGRAPHNODE *cg)
+{
+    unsigned char flags = cg->flags;
+    __assume(cg != 0);
+    return flags;
+}
 
 void __fastcall WpaTDPrepareFuncForRangePropAnalysis(tagFUNC *f)
 {
-    tagWPARANGEDESC **tab = (tagWPARANGEDESC **)getmem(0, tls_0.ssaDefOrdinal * 4 + 4);
+    // The table pointer has a local of its own: only the stores into the table can change it.
+    tagWPARANGEDESC **tab = (tagWPARANGEDESC **)getmem(0, tls_30.ssaDefOrdinal * 4 + 4);
     g_103f9860 = tab;
+    _ReadWriteBarrier();            // the store stays in front of the read of f->entry
     tagSYMBOL *entry = f->entry;
     tagWPARANGEPARAMINFO *info = WpaEntryRangeParamInfo(entry);
     if (!info || !info->param)
@@ -87,15 +123,14 @@ void __fastcall WpaTDPrepareFuncForRangePropAnalysis(tagFUNC *f)
     if (entry) {
         tagCALLGRAPHNODE *cg = entry->cg;
         if (cg) {
-            unsigned char flags = cg->flags;
-            if (flags & 3)
+            if (FlagsOf(cg) & 3)
                 return;
         }
     }
-    int pos = f->retSym != 0;
-    for (Tuple *formal = Tuple::FindNext(f->fg->first->marker, 0x17)->parameters; formal;
-         formal = formal->next) {
-        ++pos;
+    Tuple *entryTuple = Tuple::FindNext(f->fg->first->marker, 0x17);
+    __assume(entryTuple != 0);
+    int pos = f->retSym ? 2 : 1;
+    for (Tuple *formal = entryTuple->parameters; formal; formal = formal->next, ++pos) {
         unsigned char kind = formal->kind;
         if (!((1 << kind) & 0x66))
             continue;
@@ -107,8 +142,7 @@ void __fastcall WpaTDPrepareFuncForRangePropAnalysis(tagFUNC *f)
         unsigned ssa = formal->field_14 >> 2;
         if (!ssa)
             continue;
-        g_103f9860[ssa] = WpaGetRangeParameterInfo(info, pos);
+        tab[ssa] = WpaGetRangeParameterInfo(info, pos);
+        tab = g_103f9860;           // the store may have changed it
     }
 }
-
-

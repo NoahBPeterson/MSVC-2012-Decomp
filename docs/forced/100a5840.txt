@@ -1,0 +1,11 @@
+# GoptRehashLexicalHelper (src/globopt/rehashlexical.cpp), for its marker's `lines`: counts of the helpers it has in line, from the
+# branch counts measured in the original (c2scope tools/c2count.py), scaled to 98,979,000 calls so that they add up; a side that
+# never ran but does not stand in the cold piece has a small weight.
+# The value counts of the switches (v@1) are not measured: they are chosen after the order of the comparisons in the original.
+counts ??$IsTemporary@$02@@YI_NPAVTuple@@@Z entry=36575998 fill @5=732 @6=36575266 @9=9891802 @10=26683464
+counts ??$HashOperand@$00@@YIPAVTuple@@PAV0@@Z entry=52660947 fill @1=36573267 @2=731 @0=35789282 @1=16871665 @13=21477138 @14=430 v@1=2:104000,4:21374000,6:100000,8:100000,10:384000,12:14312000,14:100000,16:100000
+counts ??$HashOperand@$01@@YIPAVTuple@@PAV0@@Z entry=53571275 fill @1=35336861 @2=1235960 @0=35090869 @1=18480406 @13=3415890 @14=14311540 v@1=2:15000,4:15000000,6:40000,8:40000,10:40000,12:40000,14:18000000,16:86000
+counts ??$IsAssertion@$01@@YI_NK@Z entry=36573998 fill @0=32666998 @1=3907000 v@1=1:32667000,2:700000,4:700000,6:700000,8:700000,10:700000,12:407000
+counts ?EnterLocal@@YIPAUtagSYM@@KVTupleType@@@Z entry=49785122 fill @7=653 @8=32666423 @5=32666423 @6=17118699 @25=28616066 @26=4051010
+counts ??$IsAssertion@$00@@YI_NK@Z entry=30822000 fill @0=11421000 @1=19401000 v@1=2:11421000,4:9000000,6:2600000,8:2600000,10:2600000,12:2600000
+counts ??$IsTemporary@$01@@YI_NPAVTuple@@@Z entry=8883001 fill @5=3043000 @6=5840001 @9=5826000 @10=14001
