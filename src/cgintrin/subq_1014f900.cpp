@@ -12,7 +12,7 @@ static __forceinline Tuple *ScaledElement(TupleType type, long offset, Tuple *ba
     return element;
 }
 
-// @ 0x1014f900 open 86%
+// @ 0x1014f900 forced 0,3,4,5,6,7,8,9,10,12,16,17,18,19,20,25,26,28,30,31,32,35,37,38,11,27,34,33,24,36/1,2,13,14,15,21,22,23,29; conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align on
 // The mode says who wants the result: 1 the difference, 2 a comparison with 0, 3 and 4 a branch, any other an int.
 Tuple *CgiMemcmpLoop(Tuple *instr, Tuple **args, int size, int count, int mode, Tuple *user, Tuple *branch)
 {
@@ -105,7 +105,8 @@ Tuple *CgiMemcmpLoop(Tuple *instr, Tuple **args, int size, int count, int mode, 
         Tuple::MakeUnary(0x10a, type, result, Tuple::MakePhysReg(0x161, g_103fa608), Tuple::InsertBefore, instr);
         Tuple::MakeBinary(0x16d, type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, instr);
         Tuple::InsertBefore(instr, done);
-        return Tuple::MakeUnary(0x13b, type, instr->dst, result, Tuple::InsertBefore, instr);
+        last = Tuple::MakeUnary(0x13b, type, instr->dst, result, Tuple::InsertBefore, instr);
+        break;
     }
     case 2: {
         // Compares the elements where the loop stopped once more, for the order.
