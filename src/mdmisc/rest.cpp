@@ -70,29 +70,6 @@ void __fastcall MdmEnsureNotIllegalEnd(tagFUNC *func)
     u->field_2c = p->field_2c;
 }
 
-// @ 0x100864f0 open schedule: the XMM fallback and the two register-class tests are ordered differently
-Tuple *__fastcall MdmGenRegRestore(tagFUNC *func, int reg, Tuple *where)
-{
-    int off = reg * 0x64;
-    TupleType ty = *(TupleType *)((char *)tls_4.state + 0x113f4 + off);
-    unsigned base = (ty.bits >> 12) & 0x1f;
-    int mask = (1u << base) & 0x1e;
-    int k = mask ? -1 : 0;
-    Tuple *r = *(Tuple **)((char *)func + 8);
-    if (mask & 0x1e) {
-        Tuple *p = *(Tuple **)&g_103fa808;
-        Tuple *s = *(Tuple **)((char *)p + 0x116d8 + reg * 4);
-        Tuple *pr = MakePhysReg(0x141, ty, s, Tuple::InsertAfter);
-        return MakeUnary(k + 0x141, ty, pr, Tuple::InsertAfter, where);
-    }
-    Tuple *x = MscGetCorrespondingXMMRegister(*(int *)((char *)tls_4.state + 0x113f4) + off, 1);
-    ty = *(TupleType *)((char *)x + 0x20);
-    Tuple *p = *(Tuple **)&g_103fa818;
-    Tuple *s = *(Tuple **)((char *)p + 0x116d8 + reg * 4);
-    Tuple *pr = MakePhysReg(0x141, ty, s, Tuple::InsertAfter);
-    return MakeUnary(k + 0x141, ty, pr, Tuple::InsertAfter, where);
-}
-
 int __fastcall MdmDataAlignment(tagSYMBOL *sym);
 
 // @ 0x10141850 open 64% schedule: the 64-bit range test and the reg-class checks use different branch shapes
@@ -115,27 +92,4 @@ int __fastcall MdmCanShortenLoadImmedWithReg(Tuple *t, Tuple *other, tagSYM *sym
     if ((unsigned)d < 0x80)
         return 2 - c;
     return 0;
-}
-
-// @ 0x10086410 open schedule: the XMM fallback and the two register-class tests are ordered differently
-Tuple *__fastcall MdmGenRegSave(tagFUNC *func, int reg, Tuple *where)
-{
-    int off = reg * 0x64;
-    TupleType ty = *(TupleType *)((char *)tls_4.state + 0x113f4 + off);
-    unsigned base = (ty.bits >> 12) & 0x1f;
-    int mask = (1u << base) & 0x1e;
-    int k = mask ? -1 : 0;
-    Tuple *r = *(Tuple **)((char *)func + 8);
-    Tuple *p = *(Tuple **)&g_103fa808;
-    Tuple *s = *(Tuple **)((char *)p + 0x116d8 + reg * 4);
-    if (mask & 0x1e) {
-        Tuple *tmp = MakeTmpVar(ty, s);
-        *(Tuple **)((char *)func + 0x116d8 + reg * 4) = tmp;
-        Tuple *pr = MakePhysReg(0x141, ty, s, Tuple::InsertAfter);
-        return MakeUnary(k + 0x141, ty, pr, Tuple::InsertAfter, where);
-    }
-    Tuple *x = MscGetCorrespondingXMMRegister(*(int *)((char *)tls_4.state + 0x113f4) + off, 1);
-    ty = *(TupleType *)((char *)x + 0x20);
-    Tuple *pr = MakePhysReg(0x141, ty, s, Tuple::InsertAfter);
-    return MakeUnary(k + 0x141, ty, pr, Tuple::InsertAfter, where);
 }
