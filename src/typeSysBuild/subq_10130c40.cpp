@@ -1,6 +1,6 @@
 // build: ltcg /EHs-c-
 #define _HAS_EXCEPTIONS 0
-// @ 0x10130c40 open 84% regalloc: whole body; the original is compiled for speed with an 8-aligned frame (counts fill, frame align on), and its registers differ
+// @ 0x10130c40 open 89% regalloc: whole body, for speed. With counts entry=1000000 fill and frame align on the frame size and nearly every instruction agree; left are registers, the list size (the original loads it, adds 1 and stores it, ours increments memory) and the block order. Not tried yet: counts for the cold arms of the inlined hash members
 // TypeSystem::Merger::MergeTypes from typeSysBuild.obj: merges the type records of a set of indices into the common
 // ones, notes which declarations now have a definition, and has the types of the merged records created.
 #include "pool.h"
@@ -21,7 +21,16 @@ public:
     __forceinline _Ty &operator[](unsigned _Pos) { return _Myfirst[_Pos]; }
     void push_back(const _Ty &);
 };
+// The value type, with a constructor that is inlined under a profile too.
+template<> struct pair<const unsigned, unsigned> {
+    __forceinline pair(const unsigned &_Val1, const unsigned &_Val2) : first(_Val1), second(_Val2) { }
+    const unsigned first;
+    unsigned second;
+};
 template<class _Kty> struct hash;
+template<> struct equal_to<unsigned> {
+    __declspec(noinline) bool operator()(const unsigned &_Left, const unsigned &_Right) const { return _Left == _Right; }
+};
 template<class _Kty, class _Hasher, class _Keyeq> class _Uhash_compare {
 public:
     __declspec(noinline) bool operator()(const _Kty &_Left, const _Kty &_Right) const   // true while the keys differ
@@ -45,8 +54,8 @@ public:
 template<class _Mylist> class _List_const_iterator {
 public:
     typename _Mylist::_Nodeptr _Ptr;
-    __forceinline bool operator==(const _List_const_iterator &_Right) const { return _Ptr == _Right._Ptr; }
-    __forceinline bool operator!=(const _List_const_iterator &_Right) const { return !(*this == _Right); }
+    __declspec(noinline) bool operator==(const _List_const_iterator &_Right) const { return _Ptr == _Right._Ptr; }
+    __declspec(noinline) bool operator!=(const _List_const_iterator &_Right) const { return !(*this == _Right); }
 };
 template<class _Mylist> class _List_iterator : public _List_const_iterator<_Mylist> {
 public:
@@ -74,7 +83,7 @@ public:
     __forceinline iterator _Begin(unsigned _Bucket) { return _Vec[2 * _Bucket]; }
     __forceinline iterator _End(unsigned _Bucket)
     {
-        if (_Vec[2 * _Bucket] == end())
+        if (_Vec[2 * _Bucket]._Ptr == _List._Myhead)
             return end();
         return iterator(_Vec[2 * _Bucket + 1]._Ptr->_Next);
     }
@@ -93,19 +102,20 @@ public:
     __forceinline iterator find(const _Kty &_Keyval)
     {
         unsigned _Bucket = _Hashval(_Keyval);
-        for (iterator _Where = _Begin(_Bucket); _Where != _End(_Bucket); _Where._Ptr = _Where._Ptr->_Next)
+        for (iterator _Where = _Begin(_Bucket); _Where._Ptr != _End(_Bucket)._Ptr; _Where._Ptr = _Where._Ptr->_Next)
             if (_Where->first == _Keyval)
-                return !_Mfl && _Tr()(_Keyval, _Where->first) ? end() : iterator(_Where._Ptr);
+                return !equal_to<_Kty>()(_Keyval, _Where->first) ? end() : iterator(_Where._Ptr);
         return end();
     }
     __declspec(noinline) iterator lower_bound(const _Kty &_Keyval) { return find(_Keyval); }    // kept a call
-    __forceinline void insert(const value_type &_Val)
-    {   // insert _Val unless its key is there
-        unsigned _Bucket = _Hashval(_Val.first);
+    __forceinline void insert(const _Kty &_Keyval, const _Ty &_Mapped)
+    {   // insert the pair unless its key is there
+        value_type _Val(_Keyval, _Mapped);
+        unsigned _Bucket = _Hashval(_Keyval);
         iterator _Where = _End(_Bucket);
         for (; _Where._Ptr != _Begin(_Bucket)._Ptr; ) {
             _Where._Ptr = _Where._Ptr->_Prev;
-            if (_Val.first == _Where->first) {
+            if (_Keyval == _Where->first) {
                 if (!_Tr()(_Where->first, _Val.first))
                     return;
                 _Where._Ptr = _Where._Ptr->_Next;
@@ -124,9 +134,10 @@ public:
             const_cast<_Kty &>(_Value->first) = _Val.first;
             _Value->second = _Val.second;
         }
-        if (0x0ffffffe - _List._Mysize < 1)
+        unsigned _Size = _List._Mysize;
+        if (0x0ffffffe - _Size < 1)
             _Xlength_error("list<T> too long");
-        _List._Mysize += 1;
+        _List._Mysize = _Size + 1;
         _First->_Prev = _Pnode;
         _Pnode->_Prev->_Next = _Pnode;
         iterator _Plist = _List._Myhead->_Next;
@@ -153,11 +164,10 @@ public:
         } else {
             iterator &_Last = _Vec[2 * _Bucket + 1];
             _Last._Ptr = _Last._Ptr->_Next;
-            if (Differ(_Last, _Plist))
+            if (_Last != _Plist)
                 _Vec[2 * _Bucket + 1] = _Vec[2 * _Bucket + 1]._Ptr->_Prev;
         }
     }
-    __declspec(noinline) static bool Differ(const iterator &_Left, const iterator &_Right) { return _Left._Ptr != _Right._Ptr; }
     __forceinline float load_factor() const { return (float)_List._Mysize / (float)_Maxidx; }
     __forceinline void _Check_size()
     {
@@ -320,6 +330,7 @@ __declspec(noinline) void LookupContext::MergeDeclarationToDefinitionMap(MergedD
     CreateTypes(created);
 }
 
+#pragma optimize("t", on)     // the original is compiled for speed, as its profile says
 void Merger::MergeTypes(tagBV *types, unsigned maxSize, DeclarationMap *definitions, TRP *trp, tagMOD *mod)
 {
     unsigned size = maxSize + 4;
@@ -344,11 +355,11 @@ void Merger::MergeTypes(tagBV *types, unsigned maxSize, DeclarationMap *definiti
             if (!to)
                 continue;
         }
-        merged->insert(IndexMap::value_type(id, to));
+        merged->insert(id, to);
         tagSBV *node = GetOrAddNode(created, to);
         node->bits |= BIT_masks[to & 63];
         DeclarationMap::iterator it = definitions->find(id);
-        if (it != definitions->end() && it->second != id) {
+        if (it._Ptr != definitions->end()._Ptr && it->second != id) {
             MergedDec2Def entry;
             entry.declaration = to;
             entry.definition = it->second;
@@ -368,5 +379,6 @@ void Merger::MergeTypes(tagBV *types, unsigned maxSize, DeclarationMap *definiti
         context->CreateTypes(created);
     }
 }
+#pragma optimize("", on)
 
 } // namespace TypeSystem

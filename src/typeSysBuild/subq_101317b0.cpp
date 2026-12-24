@@ -1,6 +1,6 @@
 // build: ltcg /EHs-c-
 #define _HAS_EXCEPTIONS 0
-// @ 0x101317b0 open 85% regalloc: whole body; the original is compiled for speed (counts fill, frame align pad), and its registers differ
+// @ 0x101317b0 open 91% regalloc: whole body, for speed. With counts entry=1000000 L11#1=1/10 L41#2=1000/0 fill, frame align pad and the cold arms of the inlined helpers at no executions (counts lines of their own) the frame and nearly every instruction agree; registers, the spills that follow from them and the block order are left. Tried: a hill climb over the counts of every branch, fit from there, the order of declarations in GetOrAddNode and TestAndSetBit
 // TypeSystem::TransitiveClosure::ComputeTransitiveClosureCore from typeSysBuild.obj: from the type indices of a set,
 // finds every primitive type they reach, by walking the records with a work list.
 #include "pool.h"
@@ -281,6 +281,7 @@ __forceinline void TIDependencyVisitor::VisitTI(unsigned type, TIDependencyFlags
         closure->AddToWorkList(type);
 }
 
+#pragma optimize("t", on)     // the original is compiled for speed, as its profile says
 tagBV *TransitiveClosure::ComputeTransitiveClosureCore(tagBV *types, IndexMap *map, TRP *provider)
 {
     declarations = map;
@@ -396,6 +397,7 @@ tagBV *TransitiveClosure::ComputeTransitiveClosureCore(tagBV *types, IndexMap *m
     }
     return primitives;
 }
+#pragma optimize("", on)
 
 struct Caller {
     static tagBV *Run(TransitiveClosure *closure, tagBV *types, IndexMap *map, TRP *trp)
