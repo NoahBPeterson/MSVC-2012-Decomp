@@ -2,7 +2,7 @@
 regasg/assign_main.cpp  ?RegAssign@@YIPAUtagSYM@@PAVTuple@@0@Z  101e2a90  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,54,53,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80; reg _choice$1 ecx
 regasg/dsts.cpp  ?RegAssignDsts@@YIXPAVTuple@@@Z  101e2dd0  0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,1,24; counts entry=0 fill bi@1.0=0:0:0; speed off; cse L26#7 off; prio t first; reg t ebx; reg u esi; reg cls ecx
 regasg/build.cpp  ?RegBuildConflict@@YIXPAUtagFUNC@@@Z  101e3040  frame align pad
-regasg/build.cpp  ?RegBuildGlobalConflict@@YIXPAUtagFUNC@@@Z  101e3400  frame align on; speed off; prio _t$1 65; swap 439; swap 441
+regasg/build.cpp  ?RegBuildGlobalConflict@@YIXPAUtagFUNC@@@Z  101e3400  frame align on; prio _t$1 65; swap 439; swap 441
 regasg/physuse.cpp  ?RegFindPhysRegUse@@YIHPAVTuple@@KPAPAV1@@Z  101e3a70  counts entry=0 fill bi@1.0=0:0:0; speed off
 regasg/conflict.cpp  ?RegFixConflict@@YIXPAVTuple@@K@Z  101e3b50  frame align pad; prio t436 last; reg t421 eax; reg t423 eax; order 11 21 < 23
 regasg/spill.cpp  ?RegSpill@@YIXKPAVTuple@@0@Z  101e3e40  0,1,2,3,4,5,6,7,8,9,10,11,12,17,18,19,13,14,15,16,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35; frame align pad; reg _reg$1#1 ebx; reg t627#1 ebx; reg t629#1 ecx; reg _phys$1#1 ecx; reg _phys$1#2 ecx; reg t614 eax

@@ -161,8 +161,8 @@ ncolor/position_ranges.cpp  ?NColLastAppearInBlock@@YIIPAUtagNCOLREGION@@I@Z  10
 ncolor/loadfold.cpp  ?NColDoLoadFold@@YIXPAUtagNCOLREGION@@PAUtagNCOLLIFETIME@@@Z  101b3e30  0,25,26,27,33,38,39,40,41/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,28,29,30,31,32,34,35,37,36; recalc k1399 on; reg _memLeaf$1#1 esi; reg _memLeaf$1#2 esi; prio _repl$1#2 last; reg t660 edx
 ncolor/queries.cpp  ?NColFoldAppearOnList@@YIXPAVTuple@@0PAUtagSYM@@0@Z  101b44a0  frame align pad
 ncolor/appear.cpp  ?NColUpdateRegionFirstAppear@@YIXPAUtagNCOLREGION@@I@Z  101b44d0  0,1,2,8,3/4,5,7,6
-ncolor/transfer.cpp  ?NColAdjustTransferSpills@@YIXPAUtagFUNC@@@Z  10220fd0  0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,1,48; speed off; frame align pad; counts entry=0 fill bi@5.0=0:0:0 bi@137.0=0:0:0 bi@149.0=0:0:0; prio number$1 31; prio pos$1 2; prio p$1 28; reg t569#1 edx
-ncolor/transfer.cpp  ?NColBuildTransferSpillCodeList@@YIPAUtagNCOLTRANSFERSPILL@@XZ  102214b0  0,1,2,3,5,4,6,7,8,9,10,11,12,13,14,15,16,17; speed off; frame align pad
+ncolor/transfer.cpp  ?NColAdjustTransferSpills@@YIXPAUtagFUNC@@@Z  10220fd0  0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,1,48; speed off; frame align pad; counts entry=0 fill bi@5.0=0:0:0 bi@137.0=0:0:0 bi@149.0=0:0:0; prio pos$1 2; prio p$1 28; reg t569#1 edx
+ncolor/transfer.cpp  ?NColBuildTransferSpillCodeList@@YIPAUtagNCOLTRANSFERSPILL@@XZ  102214b0  0,1,2,3,5,4,6,7,8,9,10,11,12,13,14,15,16,17; frame align pad
 ncolor/inherit.cpp  ?NColInheritTrace@@YIXHH@Z  10222230  frame align pad
 ncolor/physreg.cpp  ?NColMakePhysregAvail@@YIPAUtagSYM@@PAU1@PAUtagNCOLREGION@@PAUtagBV@@@Z  10222350  reg t240 ecx
 ncolor/merges.cpp  ?NColMergeTraces@@YIXHH@Z  102223e0  frame align pad

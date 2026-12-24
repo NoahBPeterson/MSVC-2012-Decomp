@@ -15,7 +15,8 @@
 100a6240  open  87% regalloc: this build moves the TLS index out of the second loop into ebx and spills fn; the original reads it again in each pass, keeps fn in ebx and spills end
 100a6410  open  83% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
 100bd950  open  layout: the original has the side-effect and volatile arms in the cold area and keeps the summary in esi; this build keeps the arms inline and uses a frame slot
-100bf0f0  open  56% other: the tuple fields of the assertion path are only partly understood (the tables at 0x100025a4 and the two vtables are written as constants), so the long list walks differ from the original
+100bf0f0  open  80% layout: the selected-value fallback and the label tests are split into cold blocks
+100c0280  open  86% layout: register lifetimes across the two operand lists and the recycled-tuple branches differ
 100ced90  open  78% inline: the original calls less (3 times) and one iterator comparison in its rare blocks; with those 4 calls forced, this in ebx and 0 in edi, the block order and the reloads after operator-- are left. With operator-- defined those match, but the first store to _Next is gone
 100d59e0  open  80% frame: copy and union cursors use a 0x30 frame instead of 0x3c and the free-list paths are laid out differently
 1010c770  open  91% frame: 0x44 bytes against 0x4c, inLoop and isSingleDef kept in memory; the operand switches start with a test for < 2; profile block order

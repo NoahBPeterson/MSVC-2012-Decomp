@@ -1,5 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100e9200  open  88% other: main-path SafeInt chain, the shared cold normalisation blocks and the per-level loop are reconstructed approximately; operand order and temp reuse inside the chains are inferred from the listing, not proven
+100e9200  open  93% frame: checked chain temporaries, sign-test sharing and cold block placement differ
 100e9930  open  17% other: only the four DD_ExtractLoopBoundCoeff_ForRef calls, the overflow-flag setup and one SafeInt expression are reproduced; the other expression blocks, the 64-bit SafeInt chains and the cold range-clamp paths are not
 100ea6e0  open  45% frame: the expression chains and the per-dimension direction dispatch are approximated; the original reuses its SafeInt temporary slots (0x44-byte frame) where this source needs 0x70, and the peeled loop variants differ
 100eafd0  open  95% frame: loop rotation duplicates the Banerjee call and uses 12 local bytes rather than 16
@@ -17,11 +17,10 @@
 10167980  open  91% layout: the second kind test and the duplicate operand exits have different branch placement
 10167aa0  open  91% regalloc: whole body. With the parse call's dead argument, block order, reference first in ebx, j eax, written spilled, ranges eax, padding and frame order forced, the block order and the 0x5c frame agree and the build is 890 bytes long against 894. Left: the first loop's i shares its slot with the range iterator in the original (cjoin refused, the iterator is live there), written is reloaded into al, mov eax, edi before the loop test, the place of the stores to the flags, and registers around the second end() and insert
 10167e80  open  73% layout: second-term validation and diagnostic blocks are cold in the original and several repeated index tests fold here
-10168090  open  82% regalloc: frame is 0xc vs 0x10 (pad), this copied to eax, _Addleft reloaded from the slot, _Where==begin() inlined; comparator/iterator calls carry other ICF names
 101689c0  open  93% layout: all code inline here vs the profiled original's 93-byte cold fixup piece; prove_layout cannot map the blocks (different orderings) 93%
 10168ae0  open  93% layout: profile moved the exception/rebalance blocks; rotate and _Xlen calls carry other instantiations' folded names
 10191200  open  94% regalloc: level spills at entry and the tuple cursor takes ebx instead of a stack slot
 101a11d0  open  64% layout: the getter chain and second opcode test do not split into a cold block
 101a8910  open  97% layout: the throw block is cross-jumped into a shared cold stub in the original and the rotation calls carry ICF-aliased names
-101a9030  open  71% other: the duplicated kind mask collapses and the physical register test stays in the main body
+101a9030  open  84% regalloc: kind reloads and the placement of the physical register test differ
 101eb260  open  87% regalloc: _Leftish init is `and [ebp-4],0` (orig `xor edi,edi` kept in a register), esi/edi roles differ and _Insert_at tails are duplicated instead of shared; block order also differs
