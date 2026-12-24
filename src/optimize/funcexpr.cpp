@@ -49,6 +49,7 @@ unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation);
 
 // Operand kinds 1 and 2, a register or a variable, whose symbol has one defining tuple: a temporary of a tree.
 #define OPT_IS_REG_OR_VAR(t) ((1 << (t)->kind) & ((1 << 1) | (1 << 2)))
+// The bit of a tuple's kind in a set of kinds. The local keeps the original's `and` where a plain test gives `test`.
 static __forceinline int KindMask(const Tuple *t, int kinds)
 {
     int mask = (1 << t->kind) & kinds;
@@ -60,7 +61,7 @@ static __forceinline int KindMask(const Tuple *t, int kinds)
 #define OPT_IS_TREE_TEMP2(t) (KindMask(t, 6) && (t)->sym->sdsu.definition)
 #define OPT_IS_TREE_TEMP(t) (OPT_IS_REG_OR_VAR(t) && (t)->sym->sdsu.definition)
 
-// @ 0x100a74b0 open 82% other: built with a profile: the original tests kind 12 ahead of the jump table, keeps `and r,6` in the paren test (this compiler gives `test r8,6`), keeps func in edx over the second loop and has a 0x14-byte frame in which leaf and use share a slot; a forced profile gives the original's registers and block placement but none of these
+// @ 0x100a74b0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,22,18,21,23,24,31,32,25,26,27,28,29,30/33,34; counts entry=10 fill L3#1=1/100 L15#1=1/100 L20#1=1000/1 L40#1=9/10 @23=1 @24=9 L40#3=10/9 @3=0 @4=1 L8#3=1/10 vflags@1=2 v@1=2:3000,12:10,14:10; frame align pad; prio t437 first; reg t446 eax; reg t457 ecx; reg t445 ecx
 void __fastcall OptFuncExpr(tagFUNC *func, int pass)
 {
     tls_f6f4 = pass;
@@ -91,7 +92,7 @@ void __fastcall OptFuncExpr(tagFUNC *func, int pass)
             }
         }
         tls_f6fc = 0;
-        _ReadWriteBarrier();
+        _ReadWriteBarrier();            // the original stores the flag before it reads the next one
         if (!tls_f5b4)
             continue;
         switch (t->kind) {
@@ -100,7 +101,6 @@ void __fastcall OptFuncExpr(tagFUNC *func, int pass)
                 && t->type.bits == g_103e81f0)
                 OptEliminateFloatIntrinCvts(t);
             // fall through
-        case 8: case 9: case 10: case 11:
         case 12: case 13: case 14: case 16: case 20:
             if (t->dst && OPT_IS_TREE_TEMP(t->dst))
                 break;
