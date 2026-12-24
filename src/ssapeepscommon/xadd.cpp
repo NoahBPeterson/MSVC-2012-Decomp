@@ -43,7 +43,7 @@ struct ThreadState {
     SsaDefUses *defUses;            // 0x114cc: by SSA definition number
 };
 extern __declspec(thread) ThreadState tls_0;
-extern const unsigned __int64 Opcode_dope[];
+extern const __int64 Opcode_dope[];
 
 enum { REG_FLAGS = 353 };
 
@@ -65,7 +65,7 @@ static __forceinline unsigned char KindOf(Tuple *leaf) { unsigned char v = leaf-
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-// @ 0x1019e230 open 90% layout: the source has the original instructions; forced with speed off, frame align pad, MscIsTupCopy dead=1, counts entry=1000 bi@1.0=0:0:0 fill and a few reg lines (t745 edx, _use$1 ebx), only the block order and the base/index order of the two reads of SsaDefUses::list through the CSEd entry address differ (the original has [eax+ecx+8] beside a compare with [ecx+eax]); cse L7#3 off with swap 160 fixes the first, no swap or cse site was found for the second
+// @ 0x1019e230 forced 0,1,2,3,4,5,6,50,49,7,8,9,10,11,12,13,14,58,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,73,41,42,43,44,45,46,47,48,55,56,57~,52,54,51,53/59,60,61,62,63,64,65,66,67,68,69,70,71,72~,74,75,76; counts entry=1000 bi@1.0=0:0:0 L5#1=5000/400 L11#1=3000/2000 L11#2=1000/1000 L11#3=0/1000 L14#1=100/3900 L14#2=900/3000 L16#1=890/10 L19#1=890/0 L21#1=0/0 L23#1=0/0 L29#1=10/880 L29#2=870/10 L33#1=405/470 L33#2=20/450 L36#1=5/15 L36#2=10/5 L39#1=5/5 L40#1=800/70 L43#1=700/100 L45#1=700/0 L46#1=0/0 L48#1=700/0 L49#1=0/0 L51#1=600/100 L55#1=0/600 L56#1=0/600 L56#2=600/0 L56#3=0/0 L58#1=600/0 L66#1=100/500 L69#1=100/400 L73#1=10/490 L75#1=10/480 L75#2=10/470 L75#3=470/0 L75#4=10/460 L77#1=460/0 L77#2=0/0 L79#1=460/0 L80#1=0/0 L85#1=50/410 L94#1=40/460 L98#1=450/50 fill; speed off; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; frame align pad; reg s971 ecx; reg s967 eax; reg t834 eax; reg t824 ecx; reg _use$1 ebx; reg t770 edx; cse L7#3 off; swap 160; cse L74#11 off; swap 217
 int PpSsaXADD(Tuple *t, Tuple **out)
 {
     Tuple *link = t->dst->next;
