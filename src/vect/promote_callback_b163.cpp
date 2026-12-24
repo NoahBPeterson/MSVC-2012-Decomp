@@ -1,5 +1,6 @@
 // build: ltcg
 // Puts the promoted scalars into an instruction of the loop: SymWalkTuples calls this for each of its symbols.
+#include <stddef.h>
 #include "statements_b163.h"
 
 // Three bodies from vect/address.cpp and tuple/findsrcsym.cpp: the caller keeps values in edx over these calls.
@@ -93,7 +94,10 @@ struct ThreadBlock {
 };
 extern __declspec(thread) ThreadBlock AllThreadData;
 
-// @ 0x10174e50 open
+// The original builds the iterator of either branch in the same stack slot.
+static __forceinline void *operator new(size_t, PromoteMap::iterator *where) { return where; }
+
+// @ 0x10174e50 forced 0,1,2,14,3,8,9,10,11,13,4,6,7,5/12; speed off; reg _it$1 ecx; corder _it$3207 < _ssa$3174
 void __fastcall sub_10174e50(tagSYMWALKDATA *data)
 {
     Tuple *instr = data->instr;
@@ -101,11 +105,23 @@ void __fastcall sub_10174e50(tagSYMWALKDATA *data)
     Tuple *def;
     if (data->isDst || !(def = leaf->prev) || VECT_IsAddressInstruction(instr))
         return;
-    int ssa = (unsigned)def->field_14 >> 2;
-    if (SbvTestBit(AllThreadData.promoted, ssa)) {
-        PromoteMap::iterator it = VECT_CgMdUseSetIntrinsic(instr, leaf) ? AllThreadData.forSet->find(ssa) : AllThreadData.byVersion->find(ssa);
-        Tuple::ReplaceSrc(instr, leaf, it->second.second);
-    } else if ((1 << leaf->kind) & 6) {
+    {
+        int ssa = (unsigned)def->field_14 >> 2;
+        if (SbvTestBit(AllThreadData.promoted, ssa)) {
+            Tuple *value;
+            PromoteMap::iterator it;
+            if (VECT_CgMdUseSetIntrinsic(instr, leaf)) {
+                new (&it) PromoteMap::iterator(AllThreadData.forSet->find(ssa));
+                value = it->second.second;
+            } else {
+                new (&it) PromoteMap::iterator(AllThreadData.byVersion->find(ssa));
+                value = it->second.second;
+            }
+            Tuple::ReplaceSrc(instr, leaf, value);
+            return;
+        }
+    }
+    if ((1 << leaf->kind) & 6) {
         tagSYM *sym = leaf->sym;
         if (sym->def && Tuple::FindSrcSym(instr, sym)) {
             PromoteMap *map = AllThreadData.bySymbol;
