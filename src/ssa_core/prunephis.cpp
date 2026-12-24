@@ -1,6 +1,8 @@
 // build: /O2
-// SsaPrunePhis, with the callees whose use of registers it relies on: SsaClearPhiVisited keeps func in edx, and
-// Tuple::Remove does not read its second argument. Their bodies are the real ones (phi.cpp, tuple/remove.cpp).
+// SsaPrunePhis: removes the phis that no instruction uses. In a file of its own because the original is built for speed.
+#include <intrin.h>
+#include "accessors.h"
+
 struct tagSYM;
 struct tagBLOCK;
 struct tagFUNC;
@@ -102,21 +104,7 @@ void SsaRemoveAllUses(Tuple *t);
 void freemem(tagMEMPOOL pool);
 template<class T> T *MscListNew(int pool, T **freeList);
 
-__declspec(noinline) void SsaClearPhiVisited(tagFUNC *func)
-{
-    for (tagBLOCK *block = *func->blocks; block; block = block->next)
-        for (Tuple *t = block->first->next; t != block->last; t = t->next)
-            if (t->opcode == 0x529 || t->opcode == 0x52a)
-                t->field_24 = 0;
-            else if (t->kind != 0x1a)
-                break;
-}
-
-__declspec(noinline) void Tuple::Remove(Tuple *t, int)
-{
-    t->next->prev = t->prev;
-    t->prev->next = t->next;
-}
+void SsaClearPhiVisited(tagFUNC *func);
 
 // Reads with the assertion after them: the original loads the byte before it tests it.
 static __forceinline int IsMarked(Tuple *phi)
@@ -126,14 +114,16 @@ static __forceinline int IsMarked(Tuple *phi)
     return mark;
 }
 
-#include "accessors.h"
 CHECKED_READ(opcode)
 
 CHECKED_READ(prev)
 
+// The mask is kept in a local: the original tests it with an `and`. The barrier emits nothing; it keeps c2 from sharing
+// one shift between two tests.
 static __forceinline int KindIn(unsigned char kind, int kinds)
 {
     int mask = (1 << kind) & kinds;
+    _ReadWriteBarrier();
     if (!mask)
         return 0;
     return mask;
@@ -154,7 +144,7 @@ static __forceinline tagSYMLIST *Push(tagSYMLIST *work, Tuple *phi, tagSYMLIST *
     return node;
 }
 
-// @ 0x1007b2e0 open 86% regalloc: the original keeps func in edx over SsaClearPhiVisited, the kind mask is shifted twice and def->prev is loaded again for the push; its two freemem tails are separate, which counts entry=1000 fill gives
+// @ 0x1007b2e0 open 90% regalloc: the original keeps func in edx over SsaClearPhiVisited and spills the work list where this build spills the tuple; its two freemem tails are separate, which counts entry=1000 fill gives
 void SsaPrunePhis(tagFUNC *func)
 {
     tagSYMLIST *freeList = 0;
@@ -185,10 +175,9 @@ void SsaPrunePhis(tagFUNC *func)
         if (op == 0x529 || op == 0x52a)
             continue;
         for (Tuple *src = t->src; src; src = src->next) {
-            unsigned char kind = src->kind;
-            if (!KindIn(kind, 6) && !KindIn(kind, 0x60))
+            if (!KindIn(src->kind, 6) && !KindIn(src->kind, 0x60))
                 continue;
-            if (kind == 1) {
+            if (src->kind == 1) {
                 tagSYM *sym = (tagSYM *)src->field_28;
                 if (sym && sym->kind == 1 && (RegAttrib[sym->field_20] & 4))
                     continue;
@@ -202,7 +191,8 @@ void SsaPrunePhis(tagFUNC *func)
                 continue;
             if (IsMarked(Read_prev(def)))
                 continue;
-            work = Push(work, Read_prev(def), &freeList);
+            _ReadWriteBarrier();     // emits nothing; the original loads def->prev again here
+            work = Push(work, def->prev, &freeList);
         }
         int link = t->field_14;
         if (!(link & 3) && link) {
@@ -227,7 +217,8 @@ void SsaPrunePhis(tagFUNC *func)
                 continue;
             if (IsMarked(Read_prev(def)))
                 continue;
-            work = Push(work, Read_prev(def), &freeList);
+            _ReadWriteBarrier();     // emits nothing; the original loads def->prev again here
+            work = Push(work, def->prev, &freeList);
         }
     }
 
