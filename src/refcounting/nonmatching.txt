@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1004ead0  open  93% regalloc: different lifetime of the zero and hint key, with the predecessor and successor checks unsplit and dead insertion arguments still passed
 1008e210  open  91% other: with conv dead args, speed off, counts (loops at @125 and @201 not rotated), cse off for the second kind masks, reg lines and a hand-made order, three places differ: the first read of the use list is [ecx+eax+8] for [eax+ecx+8] (a second barrier before it gives the order but reads the list pointer again), a spill store stands before a load (a volatile read moves it), and the counts split off a second cold piece at the opcode tests after ChangeLeafType
 10098f30  open  94% regalloc: different argument spills and tree walk registers, with the result-use and copy paths kept hot
 100ba400  open  82% regalloc: the copied operands use different stack slots, with the extraction and volatility paths still in the main body
