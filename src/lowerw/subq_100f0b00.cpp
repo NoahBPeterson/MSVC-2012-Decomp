@@ -101,8 +101,13 @@ unsigned long MapOpcode(unsigned long);
 
 CHECKED_READ(kind)
 
-// The original reads the member again.
-static __forceinline tagSYM *Read_sym(Tuple *t)
+// The original reads these members again.
+static __forceinline unsigned char ReadKindAgain(Tuple *t)
+{
+    return *(unsigned char volatile *)&t->kind;
+}
+
+static __forceinline tagSYM *ReadSymAgain(Tuple *t)
 {
     return *(tagSYM *volatile *)&t->sym;
 }
@@ -123,7 +128,7 @@ static __forceinline bool IsStruct(TupleType type)
     return base == 0x7000;
 }
 
-// @ 0x100f0b00 open 91%
+// @ 0x100f0b00 open 91% layout: with the frame aligned, dead arguments, registers, stack slots and block order forced, what is left is the test of 0x17e (the original has je before jg, which c2 does only with a profile) and one merged tail in the tests above 0x340; a guessed profile was tried and c2 dropped it
 Tuple *WvmExpandIntrin(tagFUNC *, Tuple *t)
 {
     Tuple *result = 0;
@@ -203,7 +208,7 @@ Tuple *WvmExpandIntrin(tagFUNC *, Tuple *t)
         break;
 
     case 0x96: case 0x97: case 0xac: case 0xad: {           // the value stored is wanted: read it from a temporary
-        if (t->dst == 0 || t->dst->kind == 0xb) {
+        if (t->dst == 0 || Read_kind(t->dst) == 0xb) {
             result = t;
             break;
         }
@@ -215,9 +220,9 @@ Tuple *WvmExpandIntrin(tagFUNC *, Tuple *t)
         Tuple *made = result->dst;
         if (LeafKindMask(made) && made->sym->definition != 0) {
             if (made->sym->base->nextEquiv == 0)
-                Read_sym(made)->definition = result;
+                ReadSymAgain(made)->definition = result;
             else
-                SymSetSyDef(Read_sym(made), result);
+                SymSetSyDef(ReadSymAgain(made), result);
         }
         if (result->dst->next != 0)
             assert(g_1003ac88, 0xa38);
@@ -239,6 +244,7 @@ Tuple *WvmExpandIntrin(tagFUNC *, Tuple *t)
         break;
     }
 
+    // Three groups with the same body: as one list the switch is split at other values than the original's.
     case 0x10: case 0x17: case 0x60: case 0x64: case 0x68: case 0x6a: case 0x6e: case 0x72: case 0x7e: case 0x80:
     case 0x82: case 0x84:
         result = WvmChangeIntrinToCall(t, 0);
@@ -311,8 +317,11 @@ Tuple *WvmExpandIntrin(tagFUNC *, Tuple *t)
             tagSYM *variable = read->sym;
             Tuple *store;
             for (store = def->prev; store != 0; store = store->prev) {
-                if ((store->flags & TUPLE_IS_INSTR) && store->dst != 0 && store->dst->kind == 2 && store->dst->sym == variable)
-                    break;
+                if (store->flags & TUPLE_IS_INSTR) {
+                    Tuple *target = store->dst;
+                    if (target != 0 && target->kind == 2 && target->sym == variable)
+                        break;
+                }
             }
             Tuple *reg = Tuple::MakeTmpReg(def->type);
             reg->sym->definition = store;
@@ -337,24 +346,24 @@ Tuple *WvmExpandIntrin(tagFUNC *, Tuple *t)
 
     case 0xbb3: {                                           // reads what the address in the source stands for
         Tuple *dst = t->dst;
-        if (dst == 0 || Read_kind(dst) == 0xb)
+        if (dst == 0 || ReadKindAgain(dst) == 0xb)
             break;
-        Tuple *value = t->src->sym->definition->src;
+        Tuple *stored = t->src->sym->definition->src;
         if (LeafKindMask(dst) && dst->sym->definition != 0) {
             Tuple *source;
             Tuple *reader = Tuple::FindUse(t, &source);
-            if ((source->operandFlags & 0x80) && value->kind == 3) {
+            if ((source->operandFlags & 0x80) && stored->kind == 3) {
                 Tuple::UnlinkDst(t, dst);
-                Tuple *copy = Tuple::MakeUnary(0x510, dst->type, dst, value, Tuple::InsertBefore, t);
+                Tuple *copy = Tuple::MakeUnary(0x510, dst->type, dst, stored, Tuple::InsertBefore, t);
                 SetDefinition(dst->sym, copy);
             } else {
-                Tuple::ReplaceSrcMemOpt(reader, source, value);
+                Tuple::ReplaceSrcMemOpt(reader, source, stored);
             }
         } else if (dst->type.BaseType() == 6 || dst->type.BaseType() == 7) {
             Tuple *size = Tuple::MakeIntConst(g_103fa10c, SizeOf(dst->type));
-            Tuple::MakeMbUnary(0x525, dst->type, dst, value, size, Tuple::InsertBefore, t);
+            Tuple::MakeMbUnary(0x525, dst->type, dst, stored, size, Tuple::InsertBefore, t);
         } else {
-            Tuple::MakeUnary(0x510, dst->type, dst, value, Tuple::InsertBefore, t);
+            Tuple::MakeUnary(0x510, dst->type, dst, stored, Tuple::InsertBefore, t);
         }
         Tuple::Remove(t->src->sym->definition, 1);
         Tuple::Remove(t, 1);
