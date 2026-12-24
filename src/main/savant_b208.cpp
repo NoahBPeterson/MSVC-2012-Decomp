@@ -16,6 +16,7 @@ struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 struct tagFUNC;
 
+#pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[4];
     char *name;             // 0x04
@@ -37,6 +38,7 @@ struct tagSYMBOL {
     char field_4e[0x15];
     char field_63;          // 0x63
 };
+#pragma pack(pop)
 
 struct tagFUNC {
     tagSYMBOL *symbol;      // 0x00
@@ -220,98 +222,125 @@ extern "C" __declspec(dllimport) int __cdecl strcat_s(char *dst, unsigned size, 
 #pragma intrinsic(strlen)
 __declspec(noreturn) void assert(const unsigned short *expr, int line);
 
-// @ 0x101206c0 open 66% schedule: the TLS base load is hoisted above the prologue pushes; after that the register roles differ
-char *namestring2(tagSYMBOL *sym, unsigned char flag)
+// The tests of the label's kind bits, taken out of the word before they are tested.
+static __forceinline unsigned LabelBit(tagSYMBOL *sym, int bit)
 {
-    char (&buf)[0x1020] = tls_0.buf_2878;
-    unsigned size = 0x1020;
-    char longName = flag;
+    unsigned v = (sym->field_47 >> bit) & 1;
+    __assume(sym != 0);
+    return v;
+}
+
+static __forceinline tagMOD *CurrentModule()
+{
+    tagMOD *mod = tls_0.module;
+    __assume(mod != (tagMOD *)1);
+    return mod;
+}
+
+// How much of a name the module keeps; each use reads it again.
+static __forceinline unsigned NameLimit(tagMOD *mod)
+{
+    __assume(mod != 0);
+    return mod->field_38c;
+}
+
+// @ 0x101206c0 open 81% regalloc: the original reads fs:[0x2c] and _tls_index again in each arm and keeps a zero in ebx; this build keeps both in ebx and edi for the whole function, so a third stack slot is needed
+char *namestring2(tagSYMBOL *sym, unsigned char longName)
+{
+    const unsigned size = sizeof tls_0.buf_2878;
+    bool unnamed = false;
     if (sym->name) {
         if (strlen(sym->name) >= size)
             assert(g_10018870, 0xbd6);
-        strcpy_s(buf, size, sym->name);
-        if (tls_0.module && tls_0.module->field_38c) {
-            if (tls_0.module->field_38c >= size)
+        strcpy_s(tls_0.buf_2878, size, sym->name);
+        if (tls_0.module && NameLimit(tls_0.module) > 0) {
+            if (NameLimit(tls_0.module) >= size)
                 assert(g_10018870, 0xbe0);
-            buf[tls_0.module->field_38c] = 0;
+            tls_0.buf_2878[NameLimit(tls_0.module)] = 0;
         }
-        if (buf[0] == '?')
-            return buf;
+        if (tls_0.buf_2878[0] == '?')
+            return tls_0.buf_2878;
     }
     switch (sym->field_34) {
     case 1:
         if (sym->name) {
             unsigned kind = (sym->field_3f >> 1) & 7;
-            if (kind == 1 || kind == 3) {
-                unsigned len = strlen(buf);
-                if (len + 1 >= size)
-                    assert(g_10018870, 0xc09);
-                strcpy_s(buf + len, size - len, "$");
-                if (sym->field_63 <= 2)
-                    return buf;
-                len = strlen(buf);
-                our_ltoa(SSGetFunctionAssignedID(sym), buf + len, size - len, 0);
-            }
-            return buf;
+            if (kind != 1 && kind != 3)
+                return tls_0.buf_2878;
+            unsigned len = strlen(tls_0.buf_2878);
+            if (len + 1 >= size)
+                assert(g_10018870, 0xc09);
+            strcpy_s(tls_0.buf_2878 + len, size - len, "$");
+            if (sym->field_63 <= 2)
+                return tls_0.buf_2878;
+            break;
         } else {
-            char *prefix = "T";
-            if (sym->field_35 == '$')
-                prefix = "S";
-            else if (sym->field_35 == '%')
-                prefix = "SG";
+            const char *prefix = "T";
+            switch ((char)sym->field_35) {
+            case '$': prefix = "S"; break;
+            case '%': prefix = "SG"; break;
+            }
             unsigned long id = (sym->field_36 & 0x20) ? sym->hash : SSGetFunctionAssignedID(sym);
-            sprintf_s(buf, "$%s%u", prefix, id);
-            return buf;
+            sprintf_s(tls_0.buf_2878, "$%s%u", prefix, id);
+            return tls_0.buf_2878;
         }
     case 3:
         if (sym->field_35 == 0) {
-            unsigned len = strlen(buf);
-            if (len + 1 >= size)
+            if (strlen(tls_0.buf_2878) >= size - 1)
                 assert(g_10018870, 0xc24);
-            strcat_s(buf, size, "$");
-            len = strlen(buf);
-            if (sym->field_43 == 0)
-                sym->field_43 = tls_0.field_f708++;
-            our_ltoa(sym->field_43, buf + len, size - len, 0);
-            return buf;
+            strcat_s(tls_0.buf_2878, size, "$");
+        } else if (sym->field_35 == 'Z') {
+            strcpy_s(tls_0.buf_2878, size, "__annotation$");
+        } else {
+            if (sym->name)
+                return tls_0.buf_2878;
+            unnamed = true;
         }
-        if (sym->field_35 == 'Z') {
-            strcpy_s(buf, size, "__annotation$");
-            unsigned len = strlen(buf);
-            if (sym->field_43 == 0)
-                sym->field_43 = tls_0.field_f708++;
-            our_ltoa(sym->field_43, buf + len, size - len, 0);
-            return buf;
-        }
-        if (sym->name)
-            return buf;
-        {
-            char *prefix = "N";
-            if (sym->field_47 & 0x10)
-                prefix = "C";
-            else if (sym->field_47 & 4)
-                prefix = "L";
-            if (longName) {
-                tagSYMBOL *shortSym = 0;
-                if (sym->field_36 & 0x20)
-                    shortSym = (tagSYMBOL *)sym->field_4a;
-                else if (tls_0.field_dccc)
-                    shortSym = *tls_0.field_dccc;
-                sprintf_s(buf, "$L%s%u@%s", prefix, sym->field_43, GetShortFunctionName(shortSym, 0));
-            } else {
-                sprintf_s(buf, "$%s%u", prefix, sym->field_43);
-            }
-            return buf;
-        }
+        break;
     case 4:
-        if (sym->name)
-            return buf;
-        buf[0] = '$';
-        buf[1] = 'E';
-        our_ltoa(sym->hash, buf + 2, size - 2, 0);
-        return buf;
+        if (!sym->name) {
+            tls_0.buf_2878[0] = '$';
+            tls_0.buf_2878[1] = 'E';
+            our_ltoa(sym->hash, tls_0.buf_2878 + 2, size - 2, 0);
+        }
+        return tls_0.buf_2878;
+    default:
+        return tls_0.buf_2878;
     }
-    return buf;
+
+    unsigned len = strlen(tls_0.buf_2878);
+    if (unnamed) {
+        const char *prefix = "N";
+        if (LabelBit(sym, 4))
+            prefix = "C";
+        else if (LabelBit(sym, 2))
+            prefix = "L";
+        if (longName) {
+            tagSYMBOL *shortSym = 0;
+            if (sym->field_36 & 0x20)
+                shortSym = (tagSYMBOL *)sym->field_4a;
+            else if (tls_0.field_dccc)
+                shortSym = *tls_0.field_dccc;
+            unsigned long id = sym->field_43;
+            sprintf_s(tls_0.buf_2878, "$L%s%u@%s", prefix, id, GetShortFunctionName(shortSym, 0));
+        } else {
+            sprintf_s(tls_0.buf_2878, "$%s%u", prefix, sym->field_43);
+        }
+        return tls_0.buf_2878;
+    }
+    unsigned long id;
+    if (sym->field_34 == 3) {
+        id = sym->field_43;
+        if (id == 0) {
+            id = tls_0.field_f708;
+            tls_0.field_f708 = id + 1;
+            sym->field_43 = id;
+        }
+    } else {
+        id = SSGetFunctionAssignedID(sym);
+    }
+    our_ltoa(id, tls_0.buf_2878 + len, size - len, 0);
+    return tls_0.buf_2878;
 }
 
 // ---- LtcgProcessSection ----
