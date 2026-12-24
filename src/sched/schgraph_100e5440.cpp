@@ -91,7 +91,15 @@ void __fastcall SchAddToReadyList(tagDAGNODE *node);
 int __fastcall SchSelectInstrs(unsigned);
 int __fastcall SchmdDagThroughput(tagDAGNODE *node);
 
-// @ 0x100e5440 forced 0,1,5,6,7,2,20,21,3,8,9,10,18,19,11,12,13,14,22,25,26,16,17~,27,28,29,30,31,4,15/23,24; counts entry=100000 fill L23#1=999/1; speed off; cse L21#5 off; reg _n ebx
+// The scheduler tests the head against null, then reloads it for the
+// sentinel check. A separate TLS read keeps those operations distinct.
+static __forceinline tagDAGNODE *ReadyHead()
+{
+    SchedTls *st = &tls_8;
+    return st->readyHead;
+}
+
+// @ 0x100e5440 forced 0,1,5,6,7,2,20,21,3,8,9,10,18,19,11,12,13,14,22,25,26,16,17~,27,28,29,30,31,4,15/23,24; counts entry=100000 fill L23#1=999/1; speed off; reg _n ebx
 void __fastcall SchSchedGraph(tagDAGGRAPH *g)
 {
     tls_8.issued = 0;
@@ -113,7 +121,7 @@ void __fastcall SchSchedGraph(tagDAGGRAPH *g)
     }
 
     tls_8.cycle = 0;
-    while (tls_8.readyHead && tls_8.readyHead != tls_8.last) {
+    while (tls_8.readyHead && ReadyHead() != tls_8.last) {
         int n = SchSelectInstrs(tls_8.cycle);
         if (n > 1 && n < 4) {
             for (int i = 0; i < n; ++i) {

@@ -27,20 +27,20 @@ struct ReadyListState {
 extern __declspec(thread) ReadyListState tls_11420;
 
 // Take a node off the ready list, stitching its neighbours together.
-// @ 0x100e5e40 forced 0,1,3,4,6,5,2; reg node esi; reg t190 edx; reg t183 ecx; reg t184 ecx
+// Reading the links in their branches lets c2 keep the node in esi and use
+// ecx to stitch the neighbours together without register overrides.
+// @ 0x100e5e40 forced 0,1,3,4,6,5,2
 void SchRemoveFromReadyList(tagDAGNODE *node)
 {
     --tls_11420.count;
-    tagDAGNODE *next = node->next;
     if (tls_11420.head == node)
-        tls_11420.head = next;
+        tls_11420.head = node->next;
     else
-        node->prev->next = next;
-    tagDAGNODE *prev = node->prev;
+        node->prev->next = node->next;
     if (tls_11420.tail == node)
-        tls_11420.tail = prev;
+        tls_11420.tail = node->prev;
     else
-        node->next->prev = prev;
+        node->next->prev = node->prev;
     node->next = 0;
     node->prev = 0;
 }

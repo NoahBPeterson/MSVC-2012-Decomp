@@ -1,70 +1,126 @@
-// @ 0x10167e80 open 17% partial: only the first validation block is written; the two long kind/sym/def chains, the 0x69/0x6a/0x62 reports and the cold-area copies are missing; profile-driven block order
-// DataDependence::DD_RuntimeChecksParseSubscript (vect_dd.obj): validates the
-// subscript term the vectorizer will guard at run time and reports a
-// diagnostic when it cannot be used.
+// Runtime-check subscript terms consist of an offset, a possible index and
+// a single additional operand. The diagnostics distinguish the two terms.
 #include "tuple.h"
 
-struct Subscript;
-struct Term;
-struct DataDependence;
+struct tagSYM {
+    char pad_0[0x18];
+    Tuple *definition;
+};
 
 struct Term {
-    Term *next;                    // 0x00
-    Tuple *field_4;                // 0x04
-    void *field_8;                 // 0x08
-    int field_c;                   // 0x0c
-    int field_10;                  // 0x10
-    int field_14;                  // 0x14
-    int field_18;                  // 0x18
-    unsigned char field_19;        // 0x19
-    unsigned char field_1a;        // 0x1a
-    unsigned char field_1b;        // 0x1b
+    Term *next;
+    Tuple *index, *constant, *operand;
+    int field_10, field_14;
+    unsigned char field_18;
+    char operandLevel, indexLevel;
+    unsigned char field_1b;
 };
 
 struct Subscript {
-    Subscript *next;               // 0x00
-    Term *term;                    // 0x04
+    Subscript *next;
+    Term *term;
 };
+struct LoopInfo {
+    char pad_0[0x20];
+    Tuple *index;
+};
+
+enum LUR_ANALYSIS_RESULT {
+    TwoOperands = 0x60, ExtraFirstIndex, ExtraSecondIndex,
+    InvalidFirst = 0x66, InvalidSecond, FirstIndexLevel, SecondIndexLevel, TwoIndices
+};
+class VectorizerDiagnosticManager {
+public:
+    void QueueVectorizationDiagnostic(Tuple *, LUR_ANALYSIS_RESULT);
+};
+extern __declspec(thread) VectorizerDiagnosticManager *tls_f5b0;
 
 class DataDependence {
-    static bool __fastcall DD_RuntimeChecksParseSubscript(Tuple *, Subscript *, int *, Tuple **, char *);
+    static bool DD_RuntimeChecksParseSubscript(Tuple *, Subscript *, int *, Tuple **, char *);
 };
 
-extern __declspec(thread) unsigned char tls_0[0x13000];
-#define DIAG (*(void **)(tls_0 + 0xf5b0))
-
-void __fastcall QueueVectorizationDiagnostic(void *, Tuple *, unsigned);
-
-static bool __forceinline Report(Tuple *t, unsigned code)
+static __forceinline bool Report(Tuple *owner, LUR_ANALYSIS_RESULT code)
 {
-    QueueVectorizationDiagnostic(DIAG, t, code);
+    tls_f5b0->QueueVectorizationDiagnostic(owner, code);
     return false;
 }
 
-static bool __forceinline IsClean(Term *t)
+static __forceinline bool Clean(Term *t)
 {
-    return t->field_18 == 0 && t->field_14 == 0 && t->field_10 == 0 && t->field_1b == 0;
+    return !t->field_18 && !t->field_14 && !t->field_10 && !t->field_1b;
 }
 
-bool __fastcall DataDependence::DD_RuntimeChecksParseSubscript(
-    Tuple *owner, Subscript *sub, int *count, Tuple **subs, char *level)
+static __forceinline Tuple *LoopIndex(Tuple *loop)
 {
-    Term *term = sub->term;
-    if (!IsClean(term))
-        return Report(owner, 0x68);
-    for (Term *n = term->next; n; n = n->next)
-        if (!IsClean(n))
-            return Report(owner, 0x67);
-    if (term->field_8)
-        return Report(owner, 0x66);
-    *count = 0;
-    *subs = (Tuple *)term->field_c;
-    *level = (char)term->field_19;
-    Tuple *t = term->field_4;
-    if (!t)
+    return ((LoopInfo *)loop->field_3c)->index;
+}
+
+static __forceinline bool IsIndex(Tuple *loop, Tuple *t)
+{
+    if (t == LoopIndex(loop))
         return true;
-    Tuple *info = (Tuple *)owner->field_3c;
-    if (t == (Tuple *)info->field_28)
-        return true;
+    if (!((1u << (t->kind & 31)) & 6) || t->sym->definition)
+        return false;
+    Tuple *def = t->prev;
+    return def && def->prev && def->prev->kind == 0x1f &&
+        LoopIndex(def->prev) == def && LoopIndex(loop) == def;
+}
+
+static __forceinline __int64 Offset(Term *term)
+{
+    Tuple *c = term->constant;
+    return c ? (__int64)(((unsigned __int64)(unsigned)c->field_2c << 32) |
+                          (unsigned)c->field_28) : 0;
+}
+
+// @ 0x10167e80 open 73% layout: second-term validation and diagnostic blocks are cold in the original and several repeated index tests fold here
+bool DataDependence::DD_RuntimeChecksParseSubscript(
+    Tuple *owner, Subscript *sub, int *offset, Tuple **operand, char *level)
+{
+    Term *a = sub->term;
+    if (!Clean(a))
+        return Report(owner, InvalidFirst);
+    Term *b = a->next;
+    if (b && (!Clean(b) || b->next))
+        return Report(owner, InvalidSecond);
+    *offset = (int)Offset(a);
+    if (b)
+        *offset += (int)Offset(b);
+    *operand = a->operand;
+    *level = a->operandLevel;
+    if (b) {
+        // The second term supplies the operand and level even if that operand is null.
+        if (*operand && b->operand)
+            return Report(owner, TwoOperands);
+        *operand = b->operand;
+        *level = b->operandLevel;
+    }
+
+    Tuple *index = 0;
+    if (a->index && IsIndex(owner, a->index)) {
+        if (a->indexLevel)
+            return Report(owner, FirstIndexLevel);
+        index = a->index;
+    }
+    if (a->index && !IsIndex(owner, a->index)) {
+        if (*operand)
+            return Report(owner, ExtraFirstIndex);
+        *operand = a->index;
+        *level = a->indexLevel;
+    }
+    if (b) {
+        if (b->index && IsIndex(owner, b->index)) {
+            if (b->indexLevel)
+                return Report(owner, SecondIndexLevel);
+            if (index)
+                return Report(owner, TwoIndices);
+        }
+        if (b->index && !IsIndex(owner, b->index)) {
+            if (*operand)
+                return Report(owner, ExtraSecondIndex);
+            *operand = b->index;
+            *level = b->indexLevel;
+        }
+    }
     return true;
 }

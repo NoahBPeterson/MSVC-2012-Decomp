@@ -1,4 +1,3 @@
 # bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
 1007f040  -  1% partial: only the FindDstRegInterf probe at the entry is reconstructed; the 3235-byte peephole body is not 1%
 1008d760  -  8% partial: entry checks (dst/src operand kinds, reg attributes, def-use count-1 walk) reconstructed; the main opcode dispatch and the rewrite tails are not
-1013f8b0  -  37% partial: only the entry (tls_123ec/tls_123e8 parent-set checks, the tls_11cd0 type comparison, the tls_123e4 kind-7 walk, the width tests and one FixIval) is reconstructed; the original's 615 bytes continue with a second FixIval, the cold block at 0x102cb617 and more set walks

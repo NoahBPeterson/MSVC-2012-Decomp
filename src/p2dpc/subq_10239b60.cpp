@@ -1,4 +1,4 @@
-// @ 0x10239b60 open 91%
+// @ 0x10239b60 forced frame align pad
 // build: ltcg
 // std::basic_stringbuf<char, std::char_traits<char>, UTCPoolAllocator<8, char> >::_Init
 // from p2dpc.obj: set up the character buffer from [_Ptr, _Ptr + _Count).
@@ -7,6 +7,7 @@
 // The streambuf members are called through their import slots in the original, so they are
 // declared here as dllimport.
 char *getmem(unsigned pool, unsigned size);
+extern "C" void *__cdecl memcpy(void *, const void *, size_t);
 template<int Pool, class T> class UTCPoolAllocator {
 public:
     T *allocate(size_t n) const { return (T *)getmem(Pool, n * sizeof(T)); }
@@ -70,14 +71,13 @@ private:
 
 } // namespace std
 
-// The CRT's char_traits<char>::copy, kept a call: the original's whole-program link
+// The CRT's char_traits<char>::copy (a memcpy), kept a call: the original's whole-program link
 // passes the two pointers in registers (its private convention) although the name says __cdecl.
+// Its body decides which registers the caller may still use after the call (the 4-byte
+// clean-up is pop ecx).
 __declspec(noinline) char * __cdecl std::char_traits<char>::copy(char *_Dest, const char *_Src, size_t _Count)
 {
-    char *_Ans = _Dest;
-    for (; 0 < _Count; --_Count)
-        *_Dest++ = *_Src++;
-    return _Ans;
+    return (char *)memcpy(_Dest, _Src, _Count);
 }
 
 template<class E, class Tr, class Alloc>

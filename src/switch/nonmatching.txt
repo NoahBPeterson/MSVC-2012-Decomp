@@ -1,9 +1,9 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1008a6f0  open  84% frame: the original keeps three locals (sub esp,0xc), this build keeps two of them in registers, and the cold walks assign differently
+1008a6f0  open  85% frame: the build keeps one spill slot instead of three and inlines both previous-instruction tests into the hot walk
 100f1c70  open  86% regalloc: several cold blocks assign registers differently and share their tails differently, and the original pads its frame by 4
 10164fd0  open  other: the long sequence of bound comparisons and MakeSwitch calls needs exact reconstruction.
 10165660  open  89% layout: the profile moved the cold blocks; the merge tails are shared and the registers differ
 10165880  open  85% frame: the original uses and esp,-8 (c2force proves frame:align=on applies) and esp-relative locals; SwUseIgnore argument order and the PGO recursion are guesses
 10165ad0  open  schedule: the running total and the 64-bit range subtraction are ordered differently in the build.
 101662b0  open  layout: the search over nodes and the pogo annotation blocks need their placement proven.
-101e6490  open  other: long chain of FindNextInstr checks not yet reconstructed
+101e6490  open  91% regalloc: the original keeps 0x54e in ebx for its two compares; the rest matches

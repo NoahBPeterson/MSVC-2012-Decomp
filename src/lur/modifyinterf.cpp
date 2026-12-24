@@ -1,48 +1,40 @@
-// LurModifyInterf: mirror a baseline loop's interference updates onto the unrolled copy.
-
+// Mirror the sources and destinations that reference indirect memory.
 #include "lur.h"
 
-Tuple *__fastcall LurCorrespondingInstructionInBaseline(tagLOOP *loop, Tuple *t);
-void __fastcall LurProcessIndirInterf(tagLOOP *loop, Tuple *a, Tuple *b, Tuple *c, void *d);
-
-extern __declspec(thread) int tls_index;
-extern __declspec(thread) int tls_ec40;
+Tuple *LurCorrespondingInstructionInBaseline(Tuple *, Tuple *);
+void LurProcessIndirInterf(unsigned, Tuple *, Tuple *, Tuple *, Tuple *, tagLOOP *);
+struct InterfTls { char field_0[0xec40]; int threshold; };
+extern __declspec(thread) InterfTls tls_8;
 extern __declspec(thread) int tls_ec48;
 
-struct MISym { char pad_0[0x24]; int field_24; char pad_28[4]; void *field_2c; };
-
-// layout: the corresponding-instruction lookup, kind-6 pair advance and both TLS threshold tests are present, but
-// the build shares the two LurProcessIndirInterf calls and the profiled original moved one into a cold block; the
-// prologue also keeps esi where the original keeps ebx, and the TLS slots are loaded in the other order.
-// @ 0x1008a5e0 open layout: the build shares the two LurProcessIndirInterf calls and the prologue registers differ
+// @ 0x1008a5e0 open 88% regalloc: after block placement and the unused first interference argument, the first TLS lookup keeps edx live instead of reloading it
 void __fastcall LurModifyInterf(tagLOOP *loop, Tuple *t, Tuple *baseline)
 {
-    for (Tuple *s = t; s; ) {
-        s = s->next;
-        if (!s)
-            break;
-        Tuple *corr = 0;
-        if (baseline) {
-            corr = LurCorrespondingInstructionInBaseline(loop, s);
-            if (!corr)
+    for (;; t = t->next) {
+        if (!t)
+            return;
+        Tuple *corr;
+        if (baseline)
+            corr = LurCorrespondingInstructionInBaseline(t, baseline);
+        else {
+            if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
+            corr = (Tuple *)t->field_2c;
         }
-        Tuple *a = s->src;
-        Tuple *b = corr ? corr->src : 0;
-        if (a && b && a->kind == 6 && b->kind == 6) {
-            a = a->prev;
-            b = b->prev;
+        if (!corr)
+            continue;
+        Tuple *b = corr->src;
+        for (Tuple *a = t->src; a; b = b->next, a = a->next) {
+            if (a->kind == 6) {
+                InterfTls *state = &tls_8;
+                __assume(state != 0);
+                if (a->field_28 >= state->threshold)
+                    LurProcessIndirInterf(a->field_28, a, b, t, corr, loop);
+            }
         }
-        if (!(s->flags & TUPLE_IS_INSTR))
-            continue;
-        Tuple *x = (Tuple *)s->field_2c;
-        if (!a || !b)
-            continue;
-        int symNum = ((MISym *)a->sym)->field_24;
-        if ((char *)tls_index + 0xec40 <= (char *)symNum)
-            LurProcessIndirInterf(loop, s, x, a, b);
-        symNum = ((MISym *)b->sym)->field_24;
-        if ((char *)tls_index + 0xec48 <= (char *)symNum)
-            LurProcessIndirInterf(loop, s, x, a, b);
+        b = corr->dst;
+        for (Tuple *a = t->dst; a; b = b->next, a = a->next)
+            if (a->kind == 6 && a->field_28 >= tls_ec48)
+                LurProcessIndirInterf(a->field_28, a, b, t, corr, loop);
     }
 }

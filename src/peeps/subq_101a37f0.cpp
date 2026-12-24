@@ -1,108 +1,113 @@
-// @ 0x101a37f0 open 89% layout: profile-moved cold blocks; the original 8-aligns its frame (not reproduced) and several slow-path details are guessed from the 2005 source
-// Merges "test x,c1 ; jne L ; test x,c2 ; jne L" chains into one test with the or'ed mask (peeps.obj).
-#include "peeps.h"
+// Fold earlier tests of the same operand by combining their constant masks.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+enum { KIND_BLOCK = 0x19, KIND_LABEL = 0x1a, TUPLE_IS_INSTR = 1 };
+struct tagSYM;
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;
+    int opcode;
+    unsigned char kind, flags, field_e, condition;
+    char field_10[8];
+    Tuple *prev;
+    char field_1c[8];
+    tagSYM *sym;
+    unsigned __int64 value;
+    Tuple *src;
+    Tuple *dst;
+
+    static int CmpLeafs(Tuple *, Tuple *);
+    static void InvertCBranch(Tuple *);
+    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
+    static void Remove(Tuple *, int);
+    static void RemoveBranch(Tuple *);
+};
+#pragma pack(push, 1)
+struct tagSYM {
+    char field_0[0x37];
+    Tuple *target;
+};
+#pragma pack(pop)
 
 extern const unsigned char TupCCInverse[];
-void __fastcall PogoMdMergeBranches(Tuple *, Tuple *, int);
-void __fastcall PogoTupInvertCBranch(Tuple *);
-void __fastcall InvertCBranch(Tuple *);
-void __fastcall ReplaceBranchTarget(Tuple *, Tuple *, int);
-void __fastcall Remove(Tuple *);
-void __fastcall RemoveBranch(Tuple *);
+extern __declspec(thread) int tls_1073c;
+void PogoMdMergeBranches(Tuple *, Tuple *, int);
 
-enum { OP_BRCC = 0xff, OP_TEST = 0x2a4 };
-
-static __forceinline int IsInstr(Tuple *t)
-{
-    return t->flags & 1;
-}
-
+// @ 0x101a37f0 open 91% frame: the original aligns the stack to eight bytes and moves the entire backward test walk to a cold section
 Tuple *__fastcall PpTestFold(Tuple *t, Tuple *next)
 {
-    Tuple *br = t->next;
-    Tuple *br2;
-    Tuple *t2;
-    Tuple *mask;
-    Tuple *firstTarget;
     int inverted = 0;
+    Tuple *branch = t->next;
+    if (branch->opcode != 0xff ||
+        ((branch->condition & 31) != 1 && (branch->condition & 31) != 2))
+        return next;
+    Tuple *mask = t->src->next;
+    if (mask->kind != 7)
+        return next;
 
-    if (br->opcode == OP_BRCC && ((br->condition & 0x1f) == 2 || (br->condition & 0x1f) == 1)
-        && (mask = t->src->next)->kind == 7) {
-        Tuple *scan = t->prev;
-        for (;;) {
-            for (br2 = scan; br2 != 0 && !IsInstr(br2); ) {
-                if (br2->kind != 0x1a)
-                    return next;
-                scan = br2->prev;
-                br2 = scan;
-                break;
-            }
-            if (br2->opcode != OP_BRCC || (t2 = br2->prev, !IsInstr(t2)) || t2->opcode != OP_TEST)
-                break;
-            scan = t2->prev;
-            if ((br2->condition & 0x1f) != 2)
-                break;
-            firstTarget = br->next;
-            while (firstTarget && !IsInstr(firstTarget) && firstTarget->kind != 0x1b)
-                firstTarget = firstTarget->next;
-            if (!(firstTarget && !IsInstr(firstTarget) && firstTarget->kind == 0x1a))
-                firstTarget = 0;
-            if ((br->condition & 0x1f) == 2) {
-                if ((Tuple *)br2->src->sym->field_18 != (Tuple *)br->src->sym->field_18)
-                    return next;
-            } else {
-                if (TupCCInverse[br->condition & 0x1f] != 2)
-                    return next;
-                if (firstTarget == 0)
-                    return next;
-                if ((Tuple *)br2->src->sym->field_18 != firstTarget)
-                    return next;
-            }
-            unsigned __int64 v;
-            Tuple *m2 = t2->src;
-            if (CmpLeafs(t2->src, t->src) == 0 && m2->kind == 7) {
-                Tuple *cur;
-                unsigned char ccA, ccB;
-                v = *(unsigned __int64 *)&mask->field_28; *(unsigned __int64 *)&m2->field_28 |= v;
-                for (cur = t->prev; cur != 0 && !IsInstr(cur); cur = cur->prev)
-                    ;
-                ccA = br->condition & 0x1f;
-                ccB = cur->condition & 0x1f;
-                if (ccB != ccA && ccB != TupCCInverse[ccA])
-                    return next;
-                Tuple *tgt = (Tuple *)cur->src->sym->field_18;
-                if (tgt == (Tuple *)br->src->sym->field_18)
-                    cur->condition = (cur->condition & 0xf0) | ccA;
-                else {
-                    if (tgt != firstTarget)
-                        return next;
-                    if (tls_1073c != 0)
-                        PogoTupInvertCBranch(br);
-                    InvertCBranch(br);
-                    ReplaceBranchTarget(br, (Tuple *)br->src->sym->field_18, 0);
-                    inverted = 1;
-                }
-                if (tls_1073c == 2) {
-                    if (inverted)
-                        PogoMdMergeBranches(cur, br, 1);
-                    else
-                        PogoMdMergeBranches(cur, br, 0);
-                }
-                if (next == br)
-                    next = br->next;
-                t->prev->next = t->next;
-                t->next->prev = t->prev;
-                Tuple::Free(t);
-                Tuple::FreeList(br);
-                br->src = 0;
-                Remove(br);
-                mask = m2;
-                t = t2;
-                br = br2;
-            }
+    Tuple *scan = t->prev;
+    for (;;) {
+        Tuple *previous = scan;
+        while (previous && !(previous->flags & TUPLE_IS_INSTR)) {
+            if (previous->kind != KIND_BLOCK)
+                return next;
+            previous = previous->prev;
         }
+        if (previous->opcode != 0xff)
+            break;
+        Tuple *test = previous->prev;
+        scan = test->prev;
+        if (test->opcode != 0x2a4 || (previous->condition & 31) != 2)
+            break;
+
+        Tuple *label = branch->next;
+        while (label && !(label->flags & TUPLE_IS_INSTR) && label->kind != KIND_LABEL)
+            label = label->next;
+        _ReadWriteBarrier(); // The target check reads the label flags again.
+        if (!label || (label->flags & TUPLE_IS_INSTR) || label->kind != KIND_LABEL)
+            label = 0;
+        if ((branch->condition & 31) == 2) {
+            if (previous->src->sym->target != branch->src->sym->target)
+                break;
+        } else {
+            if (TupCCInverse[branch->condition & 31] != 2 || !label ||
+                previous->src->sym->target != label)
+                break;
+        }
+
+        Tuple *other = test->src->next;
+        if (Tuple::CmpLeafs(test->src, t->src) || other->kind != 7)
+            continue;
+        other->value |= mask->value;
+
+        // A mismatched operand can have skipped a test. The branch to
+        // retarget is the one immediately preceding the test being removed.
+        Tuple *cur = t->prev;
+        while (cur && !(cur->flags & TUPLE_IS_INSTR))
+            cur = cur->prev;
+        unsigned char cc = branch->condition & 31;
+        unsigned char old = cur->condition & 31;
+        if (old != cc && old != TupCCInverse[branch->condition & 31])
+            break;
+        if (cur->src->sym->target == branch->src->sym->target) {
+            cur->condition = (cur->condition & 0xe0) | cc;
+        } else {
+            if (cur->src->sym->target != label)
+                break;
+            Tuple::InvertCBranch(cur);
+            Tuple::ReplaceBranchTarget(cur, branch->src->sym->target, 0);
+            inverted = 1;
+        }
+        if (tls_1073c == 2)
+            PogoMdMergeBranches(cur, branch, inverted);
+        if (next == branch)
+            next = branch->next;
+        Tuple::Remove(t, 0);
+        Tuple::RemoveBranch(branch);
+        t = test;
+        branch = previous;
+        mask = other;
     }
     return next;
 }
-
-

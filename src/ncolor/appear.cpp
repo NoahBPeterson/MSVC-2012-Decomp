@@ -8,20 +8,15 @@ void NColUpdateRegionFirstAppear(tagNCOLREGION *region, unsigned position)
         return;
     NCOLUSE *first = (NCOLUSE *)region->field_14;
     NCOLUSE *uses = region->uses;
+
     if (!first) {
-        if (!uses)
-            return;
-        region->field_1c[2] = uses->position;
-        return;
+        if (uses)
+            region->field_1c[2] = uses->position;
+    } else {
+        unsigned pos = first->position;
+        if (uses && uses->position < pos)
+            region->field_1c[2] = uses->position;
+        else
+            region->field_1c[2] = pos;
     }
-    unsigned pa = first->position;
-    if (!uses) {
-        region->field_1c[2] = pa;
-        return;
-    }
-    unsigned pb = uses->position;
-    if (pb < pa)
-        region->field_1c[2] = pb;
-    else
-        region->field_1c[2] = pa;
 }

@@ -8,7 +8,6 @@
 1007b060  open  84%
 1007b220  open  88%
 100ce7e0  open  89% regalloc: the original keeps t in esi and func in edx (ours swaps them into edi/ebx) and lays the dst/src operand loops out cold; layout: the cold blocks stand elsewhere
-100d0440  open  79% other: rebuilt from the 2005 source (wpatd.c) and the 17.00 listing; the SSA start-value loop, the global-access checks and the profile block placement still differ
 10107230  open  81% regalloc: both tuple loops are rotated the other way, the inner loop stays inline instead of moving out of line, and the tail keeps f in a different register
 101078a0  open  93% regalloc: the original still passes the symbol to WpaEntryConstGlobInfo in ecx after the previous call, which the whole-program link knew is preserved; the build reloads it from a callee-saved register; layout: the block order
 10107bb0  open  80%
