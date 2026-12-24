@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10071530  -  47% partial: only the entry checks, the bit-vector setup and the head of the call loop are decoded

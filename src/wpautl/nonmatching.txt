@@ -11,4 +11,3 @@
 10138530  open  89% regalloc: func stays in eax and the parameter counter in bl where the original keeps func in esi and the counter in dh on the stack; the entry ternaries and the info block are laid out differently
 1013b950  open  88% regalloc: prologue saves esi/edi late (shrink-wrapped), keep/nkept stack slots are swapped and the scan/relink loops allocate registers differently; register forcing is not available for this build 88%
 101b3ef0  open  100% layout: with 0,3,4,6,7,1,2/5 forced the listing is the original's, but its cold return (`xor eax, eax; inc eax; ret` at 0x102c2f0e) is shared with SymIsEHCondVar (0x1018e970) and data/functions.csv lists it for that function only, so the check refuses the jump there
-101ed540  open  97% frame: 4 bytes of padding (frame align pad), the block order of the three tests on the kind, and one movsd of the third argument copy scheduled after the spill of the second result

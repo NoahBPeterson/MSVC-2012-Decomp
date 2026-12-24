@@ -1,3 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10093e90  open  56% inline: the original calls less, the iterator compares and _Insert_at out of line; ours inlines them and keeps this in edi
-100fa550  open  23% other: only the table walk is reconstructed; the original also has the map lookup (lower_bound over _Tree) inlined with its insert cold path around the operator[] call

@@ -187,7 +187,7 @@ static __forceinline void makeUnwindOp(tagWRAPRGN *region, int offset, _UNWIND_C
     region->codes = code;
 }
 
-// @ 0x10113ff0 open 89%
+// @ 0x10113ff0 open 89% regalloc: the original was compiled with a profile, for size. With a guessed one (counts entry=100000 fill and a weight for each branch, speed off, frame align on, conv dead=4 for the three UWMakeUnwindOp*, about 20 registers) every instruction is there and 3 differ in a register: in case 0x141 the symbol of the base goes to esi here and to edx in the original, which c2 decides when it assigns scratch registers (c2force: noreg); tried prio, spill and other ways to write the test; block order not searched
 int UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *region, int offset, int early)
 {
     unsigned long frameRegister = func->frame->frameRegister;
