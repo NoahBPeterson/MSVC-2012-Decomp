@@ -64,7 +64,9 @@ public:
 };
 struct FlowState { char field_0[0xdcec]; int field_dcec; };
 extern __declspec(thread) FlowState tls_8;
-extern int FWvmSafe;
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 unsigned FgRemoveDeadCodeAfterBranchOrReturn(tagFUNC *, Tuple *);
 int FgCantCoalesceLabel(Tuple *);
 unsigned char FgRemoveLabelIfUnused(Tuple *);
@@ -74,6 +76,7 @@ int FgRemoveChainCondUncondBranches(Tuple *);
 int FgFixInvertedBranches(Tuple *);
 #include "accessors.h"
 CHECKED_READ(info)
+CHECKED_READ(sym)
 
 static __forceinline FlowState *State()
 {
@@ -81,24 +84,31 @@ static __forceinline FlowState *State()
     __assume(state != 0);
     return state;
 }
+static __forceinline bool IsBranchOpcode(unsigned op)
+{
+    return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
+}
+static __forceinline Tuple *TargetLabel(Tuple *jump)
+{
+    return Read_sym(jump->src)->label;
+}
 // A plain jump: no condition, and an opcode that only transfers control.
 static __forceinline bool IsJump(Tuple *t)
 {
     if (t->condSetterList)
         return false;
     unsigned op = t->opcode;
-    return op != 0x54d && (op <= 0x5bb || op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af);
-}
-static __forceinline bool AnyFixedReference(Tuple *ref)
-{
-    for (; ref; ref = ref->next)
-        if (ref->user->flags & 8)
-            return true;
-    return false;
+    return op != 0x54d && (op <= 0x5bb || IsBranchOpcode(op));
 }
 static __forceinline unsigned HasInfo(tagSYMBOL *sym)
 {
     unsigned v = sym->hasInfo;
+    __assume(sym != 0);
+    return v;
+}
+static __forceinline unsigned NonBranch(tagSYMBOL *sym)
+{
+    unsigned v = sym->nonBranch;
     __assume(sym != 0);
     return v;
 }
@@ -108,7 +118,7 @@ static __forceinline bool KnownNoReturn(tagSYMBOL *sym)
     return (sym->flags & 0x80) || sym->storage == 4 && HasInfo(sym) && Read_info(sym)->bottomUp.get_ipIsNoReturn();
 }
 
-// @ 0x100b2f40 open
+// @ 0x100b2f40 forced 0,1,2,58,61,41,32,33,34,35,36,37,38,39,42,28,29,59,30,31,6,7,8,3,13,4,9,10,11,12,15,16,17,18,19,20,21,22,23,24,62,63,40~,70,71,5,25,49,50,51,14,60,52,53,54,55,56,57/43,44,45,46,47,48,26,27,64,65,66,67,68,69,72,73,74,75,76,77; counts entry=100 bi@69.0=0:0:0 fill; speed off; reg call ecx
 unsigned FgDoEarlyLateFlowOptsOnce(tagFUNC *func)
 {
     unsigned total = 0;
@@ -125,23 +135,28 @@ unsigned FgDoEarlyLateFlowOptsOnce(tagFUNC *func)
                 if (refs) {
                     Tuple *jump = Tuple::FindNextInstr(label);
                     if (jump && jump->kind == 0x11 && IsJump(jump) && Tuple::HasBranchLabel(jump)
-                        && jump->src->sym->label != label && !(jump->flags & 8) && !AnyFixedReference(refs)) {
-                        if (label->labelSym->nonBranch) {
-                            if (!FgCantCoalesceLabel(jump->src->sym->label)) {
-                                Tuple::MoveBefore(jump->src->sym->label, label);
-                                FgTransferLabelRefs(jump->src->sym->label, label);
+                        && TargetLabel(jump) != label && !(jump->flags & 8)) {
+                        // Past every reference that may move; what is left is one that may not.
+                        while (refs && !(refs->user->flags & 8))
+                            refs = refs->next;
+                        if (!refs) {
+                            if (NonBranch(label->labelSym)) {
+                                if (!FgCantCoalesceLabel(TargetLabel(jump))) {
+                                    Tuple::MoveBefore(TargetLabel(jump), label);
+                                    FgTransferLabelRefs(TargetLabel(jump), label);
+                                    changed++;
+                                }
+                            } else {
+                                if (FgTransferLabelRefs(label, TargetLabel(jump))) {
+                                    Tuple *call = Tuple::FindPrevInstr(jump);
+                                    if (call && call->kind == 0xe) {
+                                        tagSYMBOL *callee = Tuple::GetCallFeSym(call);
+                                        if (callee && KnownNoReturn(callee))
+                                            Tuple::RemoveBranch(jump);
+                                    }
+                                }
                                 changed++;
                             }
-                        } else {
-                            if (FgTransferLabelRefs(label, jump->src->sym->label)) {
-                                Tuple *call = Tuple::FindPrevInstr(jump);
-                                if (call && call->kind == 0xe) {
-                                    tagSYMBOL *callee = Tuple::GetCallFeSym(call);
-                                    if (callee && KnownNoReturn(callee))
-                                        Tuple::RemoveBranch(jump);
-                                }
-                            }
-                            changed++;
                         }
                     }
                 }
@@ -155,7 +170,7 @@ unsigned FgDoEarlyLateFlowOptsOnce(tagFUNC *func)
             else if (Tuple::HasBranchLabel(last) && !(last->flags & 8)) {
                 if (FgRemoveJumpToNextInstr(last, 0))
                     changed++;
-                else if (State()->field_dcec && !FWvmSafe && !IsJump(last)) {
+                else if (State()->field_dcec && !FWvmSafe.value && !IsJump(last)) {
                     if (FgRemoveChainCondUncondBranches(last))
                         changed++;
                     else if (FgFixInvertedBranches(last))
