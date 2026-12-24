@@ -5,7 +5,6 @@
 100bf0f0  open  80% layout: the selected-value fallback and the label tests are split into cold blocks
 100c0280  open  86% layout: register lifetimes across the two operand lists and the recycled-tuple branches differ
 100ced90  open  90% inline: all less calls stay out of line, while only three and an iterator comparison survive in the cold path
-100d59e0  open  80% frame: copy and union cursors use a 0x30 frame instead of 0x3c and the free-list paths are laid out differently
 101119f0  open  89%
 10138c60  open  91% regalloc: with a guessed profile (speed off, zero-trip loops counted 0), the padding, cse L13#1 and L13#2 off, _sym$1#1 in edi, the bucket offset in ecx, _outer$1 in esi and two stack slot orders forced, what still shows is the block order and one pair: the second `outer = 0` is `and [outer], 0` in the original, `xor eax, eax; mov [outer], eax` here
 1015b100  open  96% frame: with reg _step$1 edi, spill _loop$GSCopy$1, reg _compare$GSCopy$1#1 esi and reg _leaves$1 dh forced, only iv's stack slot differs (-0x24, original -0x18, shared with its second value) and the block order; slot and cjoin lines are refused in a /GS function
