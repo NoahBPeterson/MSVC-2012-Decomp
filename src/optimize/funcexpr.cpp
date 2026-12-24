@@ -48,9 +48,18 @@ unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation);
 
 // Operand kinds 1 and 2, a register or a variable, whose symbol has one defining tuple: a temporary of a tree.
 #define OPT_IS_REG_OR_VAR(t) ((1 << (t)->kind) & ((1 << 1) | (1 << 2)))
+static __forceinline int KindMask(const Tuple *t, int kinds)
+{
+    int mask = (1 << t->kind) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+#define OPT_IS_TREE_TEMP2(t) (KindMask(t, 6) && (t)->sym->sdsu.definition)
 #define OPT_IS_TREE_TEMP(t) (OPT_IS_REG_OR_VAR(t) && (t)->sym->sdsu.definition)
 
-// @ 0x100a74b0 open 81% other: built with a profile: the original tests kind 12 ahead of the jump table, keeps `and r,6` in the paren test (this compiler gives `test r8,6`), keeps func in edx over the second loop and has a 0x14-byte frame in which leaf and use share a slot; a forced profile gives the original's registers and block placement but none of these
+// @ 0x100a74b0 open 82% other: built with a profile: the original tests kind 12 ahead of the jump table, keeps `and r,6` in the paren test (this compiler gives `test r8,6`), keeps func in edx over the second loop and has a 0x14-byte frame in which leaf and use share a slot; a forced profile gives the original's registers and block placement but none of these
 void __fastcall OptFuncExpr(tagFUNC *func, int pass)
 {
     tls_f6f4 = pass;
@@ -72,9 +81,9 @@ void __fastcall OptFuncExpr(tagFUNC *func, int pass)
         if (t->line)
             tls_dcb0 = t->line + func->baseLine;
         if (t->opcode == OPPAREN) {
-            Tuple *leaf;
-            Tuple *use = Tuple::FindUseSym(t, t->dst->sym, &leaf);
-            if (!OPT_IS_TREE_TEMP(t->dst) || !OPT_IS_TREE_TEMP(t->src) || use->opcode == OPARG) {
+            Tuple *use;
+            use = Tuple::FindUseSym(t, t->dst->sym, &use);
+            if (!OPT_IS_TREE_TEMP2(t->dst) || !OPT_IS_TREE_TEMP2(t->src) || use->opcode == OPARG) {
                 OptInstrExpr(t);
                 SduRemoveTuple(t);
                 continue;
