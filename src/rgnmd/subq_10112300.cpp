@@ -1,11 +1,13 @@
-// @ 0x10112300 open 82% regalloc: no 2005 reference (not in the 2005 tree by name); reconstructed from the listing - pragmas 0x595/0x597 around the block, MakeEntry/MakeExit, the frame fields copied from tls_dccc (0x28, 0xa4, bit 0 of 0x5c), MdmSetFramePointerRegs/MdmCalculateFrameInfo, the MdmInsertEntryExit + RgnMdCleanFunclets path with the volatile stack operands (MakePhysReg 3/5 and 2/5, MakeIndir 0x4fe, MakeUnary 0x13b, operandFlags |= 0x100, Volatilize), LoFinalRunAtEnd, the 0xe4 flag merge (0x1200000 / 0x4000000 / 0x800000) and the funclet scan in the cold piece (0x102df429: region->0x28 from a 0x54a tuple's sym+0x37, a new label + MakeBranch 0x103 + Unlink) - but the original is a profile build with 163 cold bytes and different registers, and the MakeIndir argument order is a guess
+// @ 0x10112300 open 89% regalloc: the source has the structure of the original; the original keeps region in ebx and the thread block in esi and is a profile build with the filter loop in the cold piece
 
 struct tagFUNC;
 struct tagSYMBOL;
+#pragma pack(push, 1)
 struct tagSYM {
     char field_0[0x37];
-    unsigned char field_37;        // 0x37
+    int label;                     // 0x37
 };
+#pragma pack(pop)
 class Tuple;
 class TupleType { public: unsigned bits; TupleType() {} TupleType(const TupleType &o) : bits(o.bits) {} };
 struct tagBLOCK {
@@ -27,18 +29,21 @@ struct tagFUNC {
     char field_a8[0x3c];
     unsigned field_e4;             // 0xe4
 };
+struct tagREGION;
+struct tagREGIONLIST { tagREGION *region; tagREGIONLIST *next; };
 struct tagREGION {
-    int field_0;                   // 0x00
-    int field_4;                   // 0x04
+    int id;                        // 0x00
+    int kind;                      // 0x04
     char field_8[4];
-    int field_c;                   // 0x0c
-    char field_10[0x18];
-    int field_28;                  // 0x28
+    tagREGIONLIST *children;       // 0x0c
+    char field_10[0x14];
+    int field_24;                  // 0x24
+    int filterLabel;               // 0x28
     char field_2c[8];
     int field_34;                  // 0x34
     int field_38;                  // 0x38
     char field_3c[0xc];
-    tagFUNC *field_48;             // 0x48
+    tagFUNC *funclet;              // 0x48
 };
 class Tuple {
 public:
@@ -88,95 +93,92 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-struct RgnState {
-    char field_0[0xdcbc];
-    unsigned field_dcbc;           // 0xdcbc
-    char field_dcc0[0xc];
-    tagFUNC *field_dccc;           // 0xdccc
-    char field_dcd0[0x116b8 - 0xdcd0];
-    int field_116b8;               // 0x116b8
-};
-extern __declspec(thread) RgnState tls_0;
+extern __declspec(thread) unsigned tls_dcbc;
+extern __declspec(thread) tagFUNC *tls_dccc;       // the function being compiled
+extern __declspec(thread) int tls_116b8;
 
-// Prepare a funclet region: entry/exit pragmas and tuples, the frame registers, the volatile stack
-// operands, and the region's flags.
-void __fastcall RgnMdPrepFunclet(tagREGION *region, tagFUNC *func)
+// Tuple 0x13b after `where`: a physical register gets the address at an offset from register 5 (ebp).
+static __forceinline void RgnMdRestoreRegister(unsigned long reg, long offset, Tuple *where)
 {
-    tagFUNC *f = region->field_48;
-    tls_0.field_dcbc = 0;
+    Tuple *t = Tuple::MakeUnary(0x13b, g_103fa848,
+        Tuple::MakeIndir(0x4fe, g_103fa848, 0, offset, Tuple::MakePhysReg(5, g_103fa848), 0, 1, 0xff),
+        Tuple::MakePhysReg(reg, g_103fa848), Tuple::InsertAfter, where);
+    t->dst->operandFlags |= 0x100;
+    Tuple::Volatilize(t, 0);
+}
+
+// The 0x54a tuple that ends a filter gives the region its label; it goes, and a branch to the end takes its place
+// when instructions follow it.
+static __forceinline void RgnMdEndFilter(tagREGION *region, tagFUNC *funclet)
+{
+    region->filterLabel = 0;
+    Tuple *start = funclet->graph->first->first;
+    Tuple *last = 0;
+    Tuple *prev;
+    for (Tuple *t = funclet->graph->last->end->prev; t != start; t = prev) {
+        prev = t->prev;
+        if (t->opcode == 0x54a) {
+            region->filterLabel = t->src->sym->label;
+            if (last) {
+                Tuple *label = Tuple::MakeLabel(newlabel());
+                Tuple::InsertAfter(last, label);
+                Tuple::MakeBranch(0x103, 0, label, 0, 0, Tuple::InsertAfter, t);
+            }
+            Tuple::Unlink(t);
+            break;
+        }
+        if (!last && (t->flags & 1))
+            last = t;
+    }
+}
+
+static __forceinline bool HasStates(tagREGION *region, tagFUNC *funclet, unsigned flags)
+{
+    if (flags & 0x800000)
+        return region->field_34 != region->field_38;
+    for (Tuple *t = funclet->graph->first->first; t; t = t->next) {
+        if ((t->flags & 1) && t->field_2c)
+            return true;
+    }
+    return false;
+}
+
+// Finishes a new funclet: its pragmas, entry and exit, the registers it restores, and the flags it takes from its
+// region.
+void __fastcall RgnMdPrepFunclet(tagREGION *region, tagFUNC *)
+{
+    tagFUNC *f = region->funclet;
+    tls_dcbc = 0;
     Tuple *pragma = Tuple::MakePragma(0x595);
     Tuple::InsertAfter(f->graph->first->first, pragma);
     pragma = Tuple::MakePragma(0x597);
     Tuple::InsertBefore(f->graph->last->end, pragma);
-    Tuple *entryInstr = Tuple::MakeEntry(f);
-    Tuple::InsertAfter(f->graph->first->first, entryInstr);
-    Tuple *exitInstr = Tuple::MakeExit(f);
-    Tuple::InsertBefore(f->graph->last->end, exitInstr);
-    f->field_28 = tls_0.field_dccc->field_28;
-    f->field_a4 = tls_0.field_dccc->field_a4;
-    f->field_5c ^= (tls_0.field_dccc->field_5c ^ f->field_5c) & 1;
+    Tuple *entry = Tuple::MakeEntry(f);
+    Tuple::InsertAfter(f->graph->first->first, entry);
+    Tuple *exit = Tuple::MakeExit(f);
+    Tuple::InsertBefore(f->graph->last->end, exit);
+    f->field_28 = tls_dccc->field_28;
+    f->field_a4 = tls_dccc->field_a4;
+    f->field_5c ^= (tls_dccc->field_5c ^ f->field_5c) & 1;
     MdmSetFramePointerRegs(f);
     MdmCalculateFrameInfo(f);
-    if (region->field_4 == 5) {
-        region->field_28 = 0;
-        Tuple *start = f->graph->first->first;
-        Tuple *end = f->graph->last->end;
-        Tuple *found = 0;
-        for (Tuple *p = end->prev; p != start; p = p->prev) {
-            if (p->opcode == 0x54a) {
-                region->field_28 = p->src->sym->field_37;
-                if (found != 0) {
-                    Tuple *label = Tuple::MakeLabel(newlabel());
-                    Tuple::InsertAfter(found, label);
-                    Tuple::MakeBranch(0x103, 0, label, 0, 0, Tuple::InsertAfter, p);
-                    Tuple::Unlink(p);
-                    break;
-                }
-            } else if (found == 0 && (p->flags & 1) != 0) {
-                found = p;
-            }
-        }
-        return;
+    if (region->kind == 5)
+        RgnMdEndFilter(region, f);
+    if (tls_116b8 || region->kind == 8) {
+        RgnMdRestoreRegister(3, 0x10, entry);
+        if (tls_116b8)
+            RgnMdRestoreRegister(2, 8, entry);
     }
-    if (tls_0.field_116b8 == 0 && region->field_4 != 8) {
-        MdmInsertEntryExit(f);
-        RgnMdCleanFunclets(f);
-        {
-            Tuple *r = Tuple::MakePhysReg(3, g_103fa848);
-            Tuple *p = Tuple::MakePhysReg(5, g_103fa848);
-            Tuple *m = Tuple::MakeIndir(0x4fe, g_103fa848, 0, 0xff, r, p, 1, 0);
-            Tuple *u = Tuple::MakeUnary(0x13b, g_103fa848, m, 0, 0, 0);
-            u->dst->operandFlags |= 0x100;
-            Tuple::Volatilize(u, 0);
-        }
-        if (tls_0.field_116b8 != 0) {
-            Tuple *r = Tuple::MakePhysReg(2, g_103fa848);
-            Tuple *p = Tuple::MakePhysReg(5, g_103fa848);
-            Tuple *m = Tuple::MakeIndir(0x4fe, g_103fa848, 0, 0xff, r, p, 1, 0);
-            Tuple *u = Tuple::MakeUnary(0x13b, g_103fa848, m, 0, 0, 0);
-            u->dst->operandFlags |= 0x100;
-            Tuple::Volatilize(u, 0);
-        }
-    }
-    if (NoCodeGenPass.value == 0)
+    MdmInsertEntryExit(f);
+    RgnMdCleanFunclets(f);
+    if (!NoCodeGenPass.value)
         LoFinalRunAtEnd(f);
-    if (region->field_c != 0) {
-        if (region->field_34 == region->field_38) {
+    if (region->children) {
+        if (region->children->region->field_24 == 2)
+            f->field_e4 |= 0x800000;
+        else
             f->field_e4 |= 0x4000000;
-        } else {
-            f->field_e4 |= 0x4000000;
-        }
-    } else {
-        unsigned ecx = f->field_e4;
-        if ((ecx & 0x800000) == 0) {
-            Tuple *p = f->graph->first->first;
-            if (p != 0) {
-                while (!(p->flags & 1))
-                    p = p->next;
-                if (p->field_2c != 0)
-                    ecx |= 0x1200000;
-                f->field_e4 = ecx;
-            }
-        }
     }
+    if (HasStates(region, f, f->field_e4))
+        f->field_e4 |= 0x1200000;
 }
