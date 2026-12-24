@@ -93,15 +93,16 @@ long PogoFgComputeChecksumHelper(long hash, Tuple *t)
     return hash;
 }
 
+static __forceinline SwitchBody *BranchBody(Tuple *t) { SwitchBody *b = t->body; __assume(t != 0); return b; }
 static __forceinline int IsConditionalBranch(Tuple *t)
 {
     return t->kind == KIND_BRANCH &&
-           (t->body || t->opcode == 0x54d ||
+           (BranchBody(t) || t->opcode == 0x54d ||
             (t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f &&
              t->opcode != 0x6ae && t->opcode != 0x6af));
 }
 
-// @ 0x1020a3f0 open 92% regalloc: the zero that total starts from is also used for the test of body here, which needs edi early; with speed on forced only the zero of the high half and the loop entry differ
+// @ 0x1020a3f0 forced reg branch$1 esi
 __int64 PogoFgBackArcCount(tagARC *arc)
 {
     Tuple *branch = arc->from->end->prev;

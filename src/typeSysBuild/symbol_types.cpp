@@ -52,20 +52,6 @@ static __forceinline unsigned TypeIndex(tagSYMBOL *symbol, unsigned char kind)
     return index;
 }
 
-// @ 0x101350a0 open 89% frame: with AddEllipsisParameter dead=0 (it never reads this) and layout 0,1,2,11,3,6,7,9,10,12,13,14,4,5,8 every instruction matches but the ebp frame and its unused word (push ebp / mov ebp, esp / push ecx / leave). Not frame align pad: that saves esi at the entry, the original after the early exit. Unused, dead and address-taken locals leave no slot here
-void Builder::TypeSymbolsInPrivateTable()
-{
-    if (!symbols)
-        return;
-    for (int i = 0; i < 0x400; ++i) {
-        for (tagSYMBOL *s = symbols->buckets[i]; s; s = s->next) {
-            s->type = GetType(s->module, TypeIndex(s, s->kind));
-            if (s->kind == 4 || s->kind == 14)
-                AddEllipsisParameter(s, s->type);
-        }
-    }
-}
-
 // @ 0x10135110 forced 0,1,11,2,3,4,5,7,8,10,12,13,6,9; conv ?AddEllipsisParameter@Builder@TypeSystem@@QAEXPAUtagSYMBOL@@PAUtagRICHTYPE@@@Z dead=0
 void Builder::TypeAllGlobalSymbols()
 {

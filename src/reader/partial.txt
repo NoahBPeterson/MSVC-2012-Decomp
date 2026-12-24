@@ -1,4 +1,2 @@
 # bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
 1014a5a0  -  0% partial: 9827-byte function with a 12-parameter 2012 signature (tagILMAP*, tagTUPSTACK**, tagNODE*, int, tagFUNC*, int, tagSYMBOL*, int, tagRICHTYPE*, long, tagSYMBOL*); only the prologue and the first two guards are on disk, the body (and its 1486-byte cold area) needs a full 2005 reader.c adaptation that did not fit this session.
-101785a0  -  48% partial: draft from the 2005 source; the 2012 float/exception path (newname/SymMakeUserVar/MakeDataAddr/MakeExcept) and the stack merges are not reconstructed
-1018f0a0  -  14% partial: the left 2005 reader.c transcription is itself condensed for the second half, so only the mb-argument setup (0xde/other intrinsic) and the Wvm_flag destination fixup are reconstructed; the 0x6e5/0x2db rewiring is missing

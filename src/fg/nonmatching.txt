@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100471f0  open  82% regalloc: the profile count uses different stack slots and transfer-mask tests use different registers
 1006ebd0  open  93% regalloc: with a guessed profile, the registers and two reads of postDom kept apart (all c2force) only one copy is left, `mov eax, ecx` for `at` before the word pointer is read; the block order is then the rest
 100839d0  open  87% layout: rare lookup and linear search blocks are separated
 100aa060  open  89% regalloc: the function for speed, registers, block counts, padding and FreePoolList's dead argument forced, two things are left: the second list walk tests the list head where the original tests the cursor, and -1 is stored into `number` from eax where the original writes it as an immediate

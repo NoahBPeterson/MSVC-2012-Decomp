@@ -1,4 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-101041b0  -  13% partial: only the function walk entry and the tuple loop head are reproduced; the 0x548/0x549/0x577 handling lives mostly in the original's cold area, which is not reconstructed
-10104330  -  8% partial: entry blocks (funclet registers, containing region, first tuple
-1013b200  -  22% partial: the symbol/name-table creation, qsort of the try entries and the init-record walk are only a skeleton of the 1277-byte hot body; the nested initializer construction is not reconstructed
