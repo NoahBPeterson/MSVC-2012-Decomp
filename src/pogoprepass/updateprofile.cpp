@@ -110,7 +110,12 @@ static __forceinline void OutputValues(void *counts, PgdFunction *function, int 
     PogoPrepOutputValueData((tagPGDVALUECOUNTRECORD *)counts, g_103fa25c, (tagPGDFUNCRECORD *)function, offset);
 }
 
-// @ 0x1021a3b0 open 90%
+// @ 0x1021a3b0 open 90% regalloc: whole body. Nearest under forcing is a variant of the last loop, `data = node ? node->pogo->dataSets : 0`
+// inside `if (function->perPath)` with nothing set in the loop's condition (89% unforced, so not kept): with frame align pad,
+// swap 192 and recalc k1#9 off, 9 instructions differ besides the stack slots. Its second loop over the functions has 1 as an
+// immediate where the original keeps it in edx (and eax, edx; test byte ptr [ebx + 0xfe], dl; mov [rewriteValues], edx), and
+// it repeats the last loop's test at the entry where the original jumps to it. The original's frame is 8 bytes larger. No
+// priority tried for k1 and none of 24 spellings of IsDeleted gave the test with dl.
 void PogoPrepUpdateProfile()
 {
     History history = { 0 };
