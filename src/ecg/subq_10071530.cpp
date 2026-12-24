@@ -92,10 +92,11 @@ int ECGInvasionAnalysisProcessInvadingCall(Tuple *, tagBV *, tagBV *);
 tagBV *ECGInvasionAnalysisProcessVirtualCall(Tuple *, tagCALLGRAPHNODE *);
 void ECGGetInvadingTypesFromCatch(Tuple *, tagBV *);
 void ECGMarkAddressTakenFunction(tagSYMBOL *);
-namespace TypeSystem {
-class Builder { public: int hasTypes; };
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
+
+namespace TypeSystem {
+class Builder { public: int hasTypes; };
 extern AccessControlled<Builder *, ValidateNoWorkerWrite> builder;
 // Here with its body (src/typeSysInterface/types.cpp), as the caller relies on ecx over the call.
 __declspec(noinline) int DoTypeOptimizations()

@@ -1,4 +1,4 @@
-// @ 0x101c0e60 open
+// @ 0x101c0e60 forced frame align pad
 // ECGBuildVirtualCalleeMap: builds the virtual callee map of one call-graph node
 // (ecg.obj, 700 bytes).
 // build: ltcg /Ob1 /EHs-c-
@@ -75,6 +75,9 @@ struct tagMODIFIER {
 };
 #pragma pack(pop)
 
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+
 namespace TypeSystem {
 
 struct VftableSlot;
@@ -87,8 +90,6 @@ struct Vftable {
 struct VftableSlot { tagSYMBOL *sym; VftableSlot *next; };
 
 class Builder;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<Builder *, ValidateNoWorkerWrite> builder;
 
 class Builder {
