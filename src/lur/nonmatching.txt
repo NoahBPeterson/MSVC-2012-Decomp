@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-1004a240  open  92% frame: with the per-source tests in a helper that returns 1 for a failure, counts entry=1000
 1004ab70  open  87% layout: action selection and signed 64-bit range checks are distributed differently across the hot and cold blocks
 1004ac50  open  78% regalloc: signed bounds and operand checks spill differently
 1004ad50  open  86% regalloc: saved key and dominance-chain cursors use different slots

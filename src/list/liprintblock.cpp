@@ -64,7 +64,7 @@ __forceinline void LiNewline()
     LiPrint(szNewline);
 }
 
-// @ 0x101cef70 open 78% frame: with `conv ?csize@@YIHPAUtagFUNC@@PAVTuple@@@Z dead=0` three instructions are left: the original pops the arguments after each of the last three calls, ours once at the end
+// @ 0x101cef70 forced conv ?csize@@YIHPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?LiPrint@@YAHPBDZZ align
 void __fastcall LiPrintBlock(tagFUNC *f, tagBLOCK *block, long n)
 {
     int instrs = 0;

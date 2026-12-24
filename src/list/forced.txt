@@ -25,6 +25,7 @@ list/limdmasmprintsegdef_101cec80.cpp  ?LiMdMasmPrintSegDef@@YIPAUtagSYMBOL@@PAU
 list/liprint.cpp  ?LiPrint@@YAHPBDZZ  101cee10  frame align pad
 list/liprintassocsrclines.cpp  ?LiPrintAssocSrcLines@@YIXK@Z  101ceee0  frame align pad
 list/comment.cpp  ?LiPrintBeSym@@YIXPAUtagSYM@@@Z  101cef20  0,1,2,3,5,6,4; frame align pad
+list/liprintblock.cpp  ?LiPrintBlock@@YIXPAUtagFUNC@@PAUtagBLOCK@@J@Z  101cef70  conv ?csize@@YIHPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?LiPrint@@YAHPBDZZ align
 list/comment.cpp  ?LiPrintFeSym@@YIXPAUtagSYMBOL@@@Z  101cf270  frame align pad
 list/liprintfloatobject.cpp  ?LiPrintFloatObject@@YIXHPADJ@Z  101cf2a0  frame align pad
 list/liprintinit_b229.cpp  ?LiPrintInit@@YIJPAUinitil@@@Z  101cf3f0  0,1,2,3,4,5,6,7,8,11,12,13,9,10,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36
