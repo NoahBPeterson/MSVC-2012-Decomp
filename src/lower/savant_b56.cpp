@@ -1,5 +1,4 @@
 // mdmisc.obj: managed-code (MSIL) argument and frame handling.
-//  MdmTransformArgs     gives the argument tuples of a call their MD types.
 //  MdmCalculateFrameInfo  works out the frame a function needs and saves it.
 #include "real_constant.h"
 
@@ -223,11 +222,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
 #define FWvmSafe (FWvmSafe.value)
 #define RTC_GZFlag (RTC_GZFlag.value)
 
-extern TupleType g_103fa7f8;
-extern TupleType g_103fa7fc;
-extern TupleType g_103fa800;
-extern TupleType g_103fa804;
-extern TupleType g_103fa808;
 extern const unsigned long RegAttrib[];              // ?RegAttrib@@3QBKB
 
 long log2(unsigned long value);
@@ -267,131 +261,6 @@ extern TupleType g_103fa7ac;
 extern TupleType g_103fa7b0;
 extern TupleType g_103fa7d0;
 extern s_realt Flzero;
-
-// @ 0x100dfda0 open 90% layout: profile-split blocks; the noPair path and some register choices still differ
-void __fastcall MdmTransformArgs(tagFUNC *fn, Tuple *t)
-{
-    int noPair = (t->field_40 >> 6) & 1;
-    for (Tuple *cur = t->src->next; cur; cur = cur->next) {
-        if (!((1 << cur->kind) & 6))
-            continue;
-        tagSYM *leaf = (tagSYM *)cur->sym;
-        if (!leaf->definition)
-            continue;
-        Tuple *op = leaf->definition;
-        if (op->opcode != 0x50d && op->opcode != 0x524)
-            continue;
-        TupleType ty = op->type;
-        unsigned short size = (unsigned short)(ty.bits & 0xfff);
-        if (noPair && op->src->kind == 7 && size == 4 && op->src->field_28 == 0) {
-            TupleType nt;
-            nt.Init((TyBaseType)((ty.bits >> 12) & 0x1f), 8, (TyFEAlign)(int)op->src);
-            op->type = nt;
-            Tuple::ChangeLeafType(op->src, nt);
-            Tuple::ChangeLeafType(op->dst, nt);
-            op->dst->field_28 = op->dst->field_24;
-            Tuple *found = Tuple::FindSrcSym(t, (tagSYM *)op->dst->field_24);
-            Tuple::ChangeLeafType(found, nt);
-            found->field_28 = found->field_24;
-            continue;
-        }
-        unsigned base = (ty.bits >> 12) & 0x1f;
-        unsigned size32 = ty.bits & 0xfff;
-        if (base == 0xf || (unsigned short)size > 8 || (unsigned short)size == 0
-            || (size & (size - 1))) {
-            int cls;
-            switch (base) {
-            case 6:
-                cls = 6;
-                break;
-            case 12:
-                cls = TupleType::EquivType(ty, g_103fa7f8) ? 0x14 : 0x13;
-                break;
-            case 13:
-                cls = TupleType::EquivType(ty, g_103fa7fc) ? 0x15 : 0x12;
-                break;
-            case 14:
-                cls = TupleType::EquivType(ty, g_103fa800) ? 0x16 : 0x11;
-                break;
-            default:
-                cls = 0xd;
-                break;
-            }
-            unsigned char n = (unsigned char)(log2(0x10) + 1);
-            Tuple *s = op->src;
-            unsigned char k = s->kind;
-            if (((1 << k) & 0xc) && (s->sym->field_b & 0x10)) {
-                unsigned char c = (unsigned char)s->sym->field_30;
-                if (c > n)
-                    n = c;
-            } else if (k == 6) {
-                unsigned char c = s->field_3c;
-                if (c != 0 && c > n)
-                    n = c;
-            }
-            unsigned short sz = (unsigned short)size32;
-            tagSYMBOL *ns = newnametab(fn->symbols, cls, sz, 1, MEMPOOL_ZERO, 1, 0, n);
-            ns->flags |= 0x2000;
-            ns->field_43 |= 1;
-            tagSYM *ts = SymMakeUserVar(ns);
-            tls_0.field_dcbc = op->line;
-            if (op->line)
-                tls_0.field_dcb0 = op->line + fn->field_48;
-            if (base == 6 || base == 7) {
-                Tuple::MakeMbUnary(0x525, ty, Tuple::MakeSym(0x4fc, ty, ts), op->src,
-                                   Tuple::MakeIntConst(g_103fa804, sz), &Tuple::InsertBefore, op);
-            } else {
-                Tuple::MakeUnary(0x510, ty, Tuple::MakeSym(0x4fc, ty, ts), op->src,
-                                 &Tuple::InsertBefore, op);
-            }
-            Tuple *old = op->src;
-            Tuple *addr = Tuple::MakeDataAddr(0x4fc, ts);
-            Tuple::ReplaceSrc(op, old, addr);
-            op->type = g_103fa808;
-            if (op->opcode == 0x524) {
-                Tuple::SetKind(op, 0xc);
-                op->opcode = MapOpcode(0x50d);
-            }
-            Tuple *c = cur;
-            c->sym->field_0 = g_103fa808;
-            c->sym->field_24 = 8;
-            c->sym->field_b |= 0x20;
-            c->type = g_103fa808;
-            op->dst->type = g_103fa808;
-            Tuple::ChangeToReg(op->dst, c->sym);
-            Tuple::ChangeToReg(c, c->sym);
-            if (tls_0.field_dcf4 && !FWvmSafe) {
-                char *mem = getmem(0, 8);
-                *(tagSYMBOL **)(mem + 4) = ns;
-                Tuple *p = Tuple::MakePragma(0x598);
-                p->byte_24 = 1;
-                p->field_28 = (int)mem;
-                Tuple *q = op->prev;
-                while (q) {
-                    if (q->opcode == 0x598 || q->opcode == 0x599 || q->opcode == 0x591)
-                        break;
-                    q = q->prev;
-                }
-                Tuple::InsertAfter(q, p);
-                p = Tuple::MakePragma(0x599);
-                p->byte_24 = 1;
-                p->field_28 = (int)mem;
-                Tuple *r = t->next;
-                Tuple *last;
-                while (r) {
-                    if (r->opcode == 0x599 || r->opcode == 0x598)
-                        break;
-                    last = r;
-                    r = r->next;
-                }
-                if (r)
-                    Tuple::InsertBefore(r, p);
-                else
-                    Tuple::InsertListAfter(last, p, 0);
-            }
-        }
-    }
-}
 
 // @ 0x1006c4c0 open 88% layout: profile-split blocks; the frame size and the final estimate tail still differ
 void __fastcall MdmCalculateFrameInfo(tagFUNC *f)
