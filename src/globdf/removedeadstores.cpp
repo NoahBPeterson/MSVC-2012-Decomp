@@ -596,7 +596,7 @@ template<int At> static __forceinline tagSBV *NodeOf(tagBV *set, unsigned long b
 // SbvClrBit, in line.
 template<int At> static __forceinline void RemoveBit(tagBV *set, unsigned long bit)
 {
-    tagSBV *victim = NodeOf<33>(set, bit);
+    tagSBV *victim = NodeOf<121>(set, bit);
     if (victim) {
         victim->bits &= BIT_clear_masks[bit & 63];
         if (!victim->bits)
@@ -607,7 +607,8 @@ template<int At> static __forceinline void RemoveBit(tagBV *set, unsigned long b
 // A symbol operand: a register or a variable. The mask in a local keeps the full-width `and` of the original.
 template<int At> static __forceinline int IsSymbol(Tuple *leaf)
 {
-    int mask = (1 << leaf->kind) & 6;
+    unsigned char kind = leaf->kind;
+    int mask = (1 << kind) & 6;
     if (!mask)
         return 0;
     return mask;
@@ -820,7 +821,7 @@ static __forceinline void BlockLiveDead(tagBLOCK *block)
     IntersectSet<1, false>(State()->deadGen, tls_0.state.deadAtExit);
 }
 
-// @ 0x1009ea20 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,117,33,34,35,36,37,38,91,92,93,94,95,96,97,98,99,100,51,39,52,53,54,55,56,57,116,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,80,81,82,83,84,85,86,87,40,41,42,106,88,89,90,107,32,102,58,108,109,110,111,112,113,114,115,103,104,105,411,74,75,76,77,78,79,43,363,364,358,359,360,361,362,365,387,388,389,390,391,401,334,335,353,354,355,396,463,398,399,404,467,406,407,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,336,337,134,135,136,137,138,139,140,338,339,141,142,143,144,145,146,147,148,149,150,151,152,153,154,156,157,158,159,160,161,162,163,290,291,238,239,240,164,165,241,242,294,295,243,244,245,246,303,304,247,248,249,250,251,252,292,293,254,166,167,168,175,176,177,180,181,182,183,184,185,186,187,188,189,190,191,192,195,196,197,215,216,217,218,219,220,288,289,224,225,226,227,228,229,286,287,234,202,203,204,205,206,207,208,209,210,340,341,342,343,344,345,346,230,231,232,233,198,235,199,200,201,221,222,223,236,237,315,316,317,394,253,169,170,296,297,171,172,173,174,305,306,155~,193,194~,298,299,313,314,255,256,257,258,259,260,261,262,504,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,509,347,212,213,214,300,301,302,393,178,179,445,446,447,448,491,492,449,450,427,428,429,430,482,483,431,432,433,434,435,436,485,486,437,438,318,319,320,321,322,323,324,325,326,327,328,329,330,331,311,312,211,350,351,352,375,307,308,309,310,410,451,452,453,454,455,456,332,333,400,384,385,386,496,497,457,458,459,460,461,462,416,470,471,405,397,408,409,419,420,421,422,423,424,348,349,395,376,377,366,367,368,369,392,413,412,356,357,439,440,441,442,443,444,473,506,507,370,371,372,373,374,378,379,380,44,101,45,46,47,48,49,50,417,418,381,382,383,488,489,472,503~,415,465,466,508,511,513,464,505,468,425,426,512,514,414,481,493/474,475,476,477,478,479,480,484,487,490,494,495,469,498,402,403,499,500,501,502,510; lines docs/forced/1009ea20.txt
+// @ 0x1009ea20 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,117,33,34,35,36,37,38,91,92,93,94,95,96,97,98,99,100,51,39,52,53,54,55,56,57,116,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,80,81,82,83,84,85,86,87,40,41,42,106,88,89,90,107,32,102,58,108,109,110,111,112,113,114,115,103,104,105,411,74,75,76,77,78,79,43,363,364,358,359,360,361,362,365,387,388,389,390,391,401,334,335,353,354,355,396,463,398,399,404,467,406,407,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,336,337,134,135,136,137,138,139,140,338,339,141,142,143,144,145,146,147,148,149,150,151,152,153,154,156,157,158,159,160,161,162,163,290,291,238,239,240,164,165,241,242,294,295,243,244,245,246,303,304,247,248,249,250,251,252,292,293,254,166,167,168,175,176,177,180,181,182,183,184,185,186,187,188,189,190,191,192,195,196,197,215,216,217,218,219,220,288,289,224,225,226,227,228,229,286,287,234,202,203,204,205,206,207,208,209,210,340,341,342,343,344,345,346,230,231,232,233,198,235,199,200,201,221,222,223,236,237,315,316,317,394,253,169,170,296,297,171,172,173,174,305,306,155~,193,194~,298,299,313,314,255,256,257,258,259,260,261,262,504,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,509,347,212,213,214,300,301,302,393,178,179,445,446,447,448,491,492,449,450,427,428,429,430,482,483,431,432,433,434,435,436,485,486,437,438,318,319,320,321,322,323,324,325,326,327,328,329,330,331,311,312,211,350,351,352,375,307,308,309,310,410,451,452,453,454,455,456,332,333,400,384,385,386,496,497,457,458,459,460,461,462,416,470,471,405,397,408,409,419,420,421,422,423,424,348,349,395,376,377,366,367,368,369,392,413,412,356,357,439,440,441,442,443,444,473,506,507,370,371,372,373,374,378,379,380,44,101,45,46,47,48,49,50,417,418,381,382,383,488,489,472,503~,415,465,466,508,511,513,464,505,468,425,426,512,514,414,481,493/474,475,476,477,478,479,480,484,487,490,494,495,469,498,402,403,499,500,501,502,510; lines docs/forced/1009ea20b.txt
 void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
 {
     if (!last->next)
@@ -901,6 +902,7 @@ CHECKED_READ(dst)
 CHECKED_READ(kind)
 CHECKED_READ(live)
 CHECKED_READ(def)
+
 CHECKED_READ(src)
 CHECKED_READ(sym)
 CHECKED_READ(line)
@@ -914,7 +916,7 @@ template<int At> static __forceinline unsigned char TestBit(tagBV *set, unsigned
 }
 
 // SbvSetBit and SbvClrBit, in line, with calls for the allocation and the release of a node.
-template<int At> static __forceinline void SetBit(tagBV *set, unsigned long bit)
+static __forceinline void SetBit(tagBV *set, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
     tagSBV **link = &set->head;
@@ -960,21 +962,16 @@ template<int At> static __forceinline unsigned char IsDead(tagSYM *sym, tagBV *d
 // differ in what the compiler took in line.
 template<int At> static __forceinline bool IsUnusedInLine(Tuple *leaf, tagBV *live, tagBV *dead)
 {
-    if (IsDead<At>(leaf->sym, dead))
+    if (IsDead<106>(leaf->sym, dead))
         return true;
     for (tagSYM *part = leaf->sym->root; part; part = part->nextEquiv)
-        if ((part == leaf->sym || Overlaps(part, leaf->sym)) && IsLive<At + 1>(part, live))
+        if ((part == leaf->sym || Overlaps(part, leaf->sym)) && IsLive<122>(part, live))
             return false;
     return true;
 }
 
 CHECKED_READ(offset)
 CHECKED_READ(size)
-
-static __forceinline bool CoversTest(Tuple *whole, Tuple *part, tagSYM *sym, tagSYM *written)
-{
-    return Read_offset(whole->sym) <= Read_offset(part->sym) && sym->offset + sym->size >= written->offset + written->size;
-}
 
 template<int At> static __forceinline bool IsUnusedTest(tagSYM *sym, tagSYM *part, tagBV *live, tagBV *dead)
 {
@@ -1016,15 +1013,15 @@ template<int At> static __forceinline void SetAliasSymsLive(unsigned index, tagB
             }
             sym = link->sym;
         }
-        if (!IsExcluded<At>(sym->root)) {
-            if (!IsLive<At>(sym, live)) {
+        if (!IsExcluded<120>(sym->root)) {
+            if (!IsLive<120>(sym, live)) {
                 if (At == 120)
                     SbvSetBit(live, sym->bitIndex);
                 else
-                    SetBit<At>(live, sym->bitIndex);
+                    SetBit(live, sym->bitIndex);
             }
             for (tagSYM *part = sym->root; part; part = part->nextEquiv)
-                ClearBit<At + 1>(dead, part->bitIndex);
+                ClearBit<121>(dead, part->bitIndex);
         }
         link = link->next;
         if (!link && parent) {
@@ -1035,7 +1032,7 @@ template<int At> static __forceinline void SetAliasSymsLive(unsigned index, tagB
 }
 
 // GdfUpdateDeadIndirList, in line: indirect variables that the locations may touch come off the list of dead ones.
-template<int At> static __forceinline void KeepDeadIndirs(unsigned pas)
+static __forceinline void KeepDeadIndirs(unsigned pas)
 {
     if (!pas) {
         while (tagSYM *indir = tls_0.state.deadIndirs) {
@@ -1063,9 +1060,9 @@ static __forceinline bool IsFloat(TupleType type)
 }
 
 // Tuples that the search for the instruction after a branch passes over.
-template<int At> static __forceinline bool IsNote(Tuple *t)
+static __forceinline bool IsNote(Tuple *t)
 {
-    if (t->field_25 == 1 || t->field_25 == 0x12 || t->field_25 == 2)
+    if (t->field_25 == 1 || t->field_25 == 2 || t->field_25 == 0x12)
         return true;
     if (t->kind == 0x14 && t->opcode == 0x58f && t->probe->code == 5)
         return true;
@@ -1075,7 +1072,7 @@ template<int At> static __forceinline bool IsNote(Tuple *t)
 template<int At> static __forceinline Tuple *NextLabelOrInstruction(Tuple *t, int *passed)
 {
     for (t = t->next; t; t = t->next) {
-        if (IsNote<At>(t)) {
+        if (IsNote(t)) {
             if (passed)
                 *passed = 1;
             continue;
@@ -1098,7 +1095,7 @@ static __forceinline bool IsConditional(Tuple *t)
 static __forceinline bool LeadsToExit(Tuple *label)
 {
     do {
-        label = NextLabelOrInstruction<2>(label, 0);
+        label = NextLabelOrInstruction<1>(label, 0);
         if (!label)
             return false;
         if (label->opcode == 0x54e || label->opcode == 0x54c)
@@ -1121,7 +1118,7 @@ static __forceinline unsigned IsPure(tagSYMBOL *symbol)
 }
 
 // A call may change something besides its operands, unless its function is known to be pure.
-static __forceinline int CallHasSideEffect(Tuple *t)
+static __forceinline unsigned char CallHasSideEffect(Tuple *t)
 {
     if (Read_kind(t) != 0xe)
         return 1;
@@ -1129,44 +1126,21 @@ static __forceinline int CallHasSideEffect(Tuple *t)
     if (callee) {
         if (callee->flags & 0x80)
             return 1;
-        if (callee->storage == 4 && IsDefined(callee) && callee->summary->bottomUp.get_ipIsNoReturn())
-            return 1;
+        if (callee->storage == 4 && IsDefined(callee)) {
+            CallSummary *summary = callee->summary;
+            if (summary->bottomUp.get_ipIsNoReturn())
+                return 1;
+        }
     }
     if (!tls_0.state.field_dd2c && callee && callee->storage == 4 && IsPure(callee))
         return 0;
     return Tuple::QueryCallSideEffect(t);
 }
 
-// va_start whose list is only passed on: the list gets a variable of its own.
-static __forceinline void ReplaceArgumentList(Tuple *t)
-{
-    VERIFY(0xb9a, IsSymbol<101>(t->src) && t->src->sym->def);
-    Tuple *address = Read_def(t->src->sym);
-    VERIFY(0xb9e, address->opcode == 0x50d);
-    if (!IsSymbol<102>(address->src) || !address->src->sym->def)
-        return;
-    Tuple *call = Read_def(address->src->sym);
-    if (call->opcode != 0x545 || !Tuple::QuerySideEffectHelper(call, 1))
-        return;
-    VERIFY(0xbad, call->src->next);
-    Tuple *argument = Read_next(call->src);
-    VERIFY(0xbae, IsSymbol<103>(argument) && argument->sym->def);
-    Tuple *load = Read_def(argument->sym);
-    VERIFY(0xbb2, load->opcode == 0x50d);
-    VERIFY(0xbb3, IsSymbol<104>(load->src) && load->src->sym->def);
-    Tuple *start = Read_def(load->src->sym);
-    VERIFY(0xbb7, start->opcode == 0x553);
-    VERIFY(0xbb8, Read_intrinsic(start) == 0xde);
-    __int64 size = start->src->sym->def->src->value;
-    tagSYM *list = SymMakeUserVar(newname(6, (long)size, 1, (tagMEMPOOL)0, 4, 0));
-    Tuple *old = load->src;
-    Tuple::ReplaceSrc(load, old, Tuple::MakeDataAddr(0x4fc, list));
-}
-
 // The result of a call or an intrinsic function is dead, but it cannot go away.
 static __forceinline void ForgetDefinition(Tuple *dst)
 {
-    if (IsSymbol<105>(dst) && dst->sym->storage == 3) {
+    if (IsSymbol<116>(dst) && dst->sym->storage == 3) {
         tagSYM *sym = dst->sym;
         if (!sym->root->nextEquiv)
             sym->def = 0;
@@ -1177,34 +1151,6 @@ static __forceinline void ForgetDefinition(Tuple *dst)
     }
 }
 
-// The result of another instruction with a side effect is dead: it goes to a register that is only clobbered.
-static __forceinline void ClobberResult(Tuple *t, Tuple *dst)
-{
-    if (!Tuple::QuerySideEffectDst(dst) && (t->kind == 0xc || t->kind == 0xd)) {
-        tagSYM *unused = SymMakeTmpReg(dst->type);
-        unused->def = t;
-        Tuple::RemoveDst(t, dst);
-        dst = Tuple::MakeReg(0x4fb, unused->type, unused, unused);
-        Tuple::AppendDst(t, dst);
-    }
-    if (Read_kind(dst) == 1 && dst->offset) {
-        tagSYM *sym = dst->sym;
-        if (sym->storage == 3 && sym->def) {
-            Tuple *clobber = Tuple::MakeExcept(0x577, dst->type);
-            Tuple::AppendSrc(clobber, dst);
-            Tuple::InsertAfter(t, clobber);
-            if (t->opcode == 0x53d)
-                t->opcode = MapOpcode(0x52d);
-        }
-    }
-}
-
-static __forceinline bool KeepsResultAlone(Tuple *t)
-{
-    unsigned char kind = t->get_kind();
-    return kind == 0xe || kind == 0x12 || (kind == 0x15 && t->get_opcode() == 0x555);
-}
-
 // A move for the exception tables that reads a live symbol.
 static __forceinline bool MovesLiveSymbol(Tuple *t, tagBV *live)
 {
@@ -1212,7 +1158,7 @@ static __forceinline bool MovesLiveSymbol(Tuple *t, tagBV *live)
         if (Read_field_25(t) != 4)
             return false;
         Tuple *src = t->src;
-        if (IsSymbol<108>(src))
+        if (IsSymbol<116>(src))
             return GdfIsSymLive(src->sym, live) ? true : false;
         VERIFY(0xb69, src->get_kind() == 7);
         VERIFY(0xb6a, !src->next);
@@ -1236,47 +1182,36 @@ static __forceinline bool IsStoreRemovable(Tuple *t, Tuple *dst)
     if (!dst->sym->dead)
         return false;
     Tuple *base = dst->src;
-    if (IsSymbol<109>(base) && base->sym->def)
+    if (IsSymbol<116>(base) && base->sym->def)
         return false;
-    Tuple *leaf = 0;
+    Tuple *found = 0;
+    Tuple *end = 0;
     unsigned long available = base->sym->bitIndex;
     GdfZeroGenKillForAvail();
     GdfUpdateGenKillForAvail(t);
-    Tuple *last;
-    for (last = t->next; last; last = last->next) {
+    for (Tuple *last = t->next; last; last = last->next) {
         if (!(last->flags & 1))
             continue;
-        for (leaf = last->dst; leaf; leaf = leaf->next) {
+        for (Tuple *leaf = last->dst; leaf; leaf = leaf->next) {
             if (leaf->kind == 6) {
                 if (!Tuple::CmpLeafs(leaf, dst)) {
                     if (SbvTestBit(tls_0.state.killed, available))
                         return false;
+                    found = leaf;
+                    end = last;
                     break;
                 }
-            } else if (IsSymbol<110>(leaf))
+            } else if (IsSymbol<116>(leaf))
                 GdfKillExpr(leaf->sym, 0);
         }
-        if (leaf)
+        if (found)
             break;
         GdfUpdateGenKillForAvail(last);
     }
-    if (ItfUseInRange(t->next, last, leaf))
+    if (ItfUseInRange(t->next, end, found))
         return false;
     if (Tuple::QuerySideEffectHelper(t, 1))
         return false;
-    return true;
-}
-
-// memset or memcpy of a symbol that nobody reads.
-static __forceinline bool IsFillRemovable(Tuple *t, tagSYM *sym, tagBV *live, tagBV *dead)
-{
-    if (!IsUnused<1>(sym, live, dead)) {
-        tls_0.state.keepsResult = 1;
-        return false;
-    }
-    for (Tuple *src = t->src; src; src = src->next)
-        if (IsSymbol<111>(src) && src->sym->def && Tuple::QuerySideEffectHelper(Read_def(src->sym), 1))
-            return false;
     return true;
 }
 
@@ -1284,9 +1219,10 @@ static __forceinline bool IsFillRemovable(Tuple *t, tagSYM *sym, tagBV *live, ta
 static __forceinline bool IsCallRemovable(Tuple *t, tagBV *live, tagBV *dead)
 {
     for (Tuple *src = t->src->next; src; src = src->next) {
-        if (IsSymbol<112>(src) && src->sym->def && Read_def(src->sym)->opcode == 0x524) {
-            Tuple *address = Read_def(src->sym)->src;
-            if (IsSymbol<113>(address) && address->sym->def && Read_kind(Read_def(address->sym)) == 0x12 &&
+        Tuple *def;
+        if (IsSymbol<116>(src) && src->sym->def && (def = Read_def(src->sym))->opcode == 0x524) {
+            Tuple *address = def->src;
+            if (IsSymbol<116>(address) && address->sym->def && Read_kind(Read_def(address->sym)) == 0x12 &&
                 Read_intrinsic(Read_def(address->sym)) == 0xdf)
                 return false;
         }
@@ -1320,13 +1256,23 @@ static __forceinline bool IsCallRemovable(Tuple *t, tagBV *live, tagBV *dead)
 // An instruction that writes no symbol.
 static __forceinline bool IsWriteRemovable(Tuple *t, Tuple *dst, tagBV *live, tagBV *dead)
 {
-    unsigned char kind = dst->kind;
-    if (kind == 6 && dst->sym)
+    if (dst->kind == 6 && dst->sym)
         return IsStoreRemovable(t, dst) ? true : false;
+    // Read again on purpose: with one variable for both tests the compiler jumps over this one, which the original does not.
+    unsigned char kind = dst->kind;
     if (kind == 0xb && Read_kind(t) == 0x12 && IsBlockFill(t)) {
         tagSYM *sym = ItfSimplePasIndex(dst->pas);
-        if (sym)
-            return IsFillRemovable(t, sym, live, dead) ? true : false;
+        // memset or memcpy: it can go away when nobody reads the symbol.
+        if (sym) {
+            if (!IsUnused<1>(sym, live, dead)) {
+                tls_0.state.keepsResult = 1;
+                return false;
+            }
+            for (Tuple *src = t->src; src; src = src->next)
+                if (IsSymbol<116>(src) && src->sym->def && Tuple::QuerySideEffectHelper(Read_def(src->sym), 1))
+                    return false;
+            return true;
+        }
     }
     if (Read_kind(t) == 0xe && kind == 0xb)
         return IsCallRemovable(t, live, dead) ? true : false;
@@ -1346,7 +1292,7 @@ static __forceinline Tuple *DirectOperand(Tuple *dst)
 {
     if (dst->kind == 6) {
         Tuple *base = dst->src;
-        if (IsSymbol<115>(base)) {
+        if (IsSymbol<116>(base)) {
             tagSYM *sym = base->sym;
             if (Read_symbol(sym->root) && Read_symbol(sym->root)->storage == 1 && KindOf(Read_sym(base)) == 1 &&
                 !TypeOf(Read_sym(base)) && IsForwarded(Read_sym(base)))
@@ -1366,14 +1312,18 @@ static __forceinline bool JoinCopy(Tuple *t, tagBV *live, tagBV *dead)
     Tuple *src = t->src;
     if (Read_kind(result) != 2 || Read_kind(src) != 2)
         return false;
-    if (IsSymbol<117>(Read_dst(t)) && Read_dst(t)->sym->def)
+    if (IsSymbol<116>(Read_dst(t)) && Read_dst(t)->sym->def)
         return false;
     if (Read_field_25(before) || Read_field_25(t))
         return false;
     tagSYM *sym = src->sym;
     tagSYM *written = result->sym;
     tagSYM *part = sym->root;
-    if (part != written->root || !CoversTest(src, result, sym, written) || sym->size != written->size)
+    // The two offsets are read through the operands again, though `sym` and `written` hold the symbols: the original loads
+    // them anew.
+    if (written->root != part ||
+        !(Read_offset(src->sym) <= Read_offset(result->sym) && sym->offset + sym->size >= written->offset + written->size) ||
+        sym->size != written->size)
         return false;
     if (!IsUnusedTest<1>(sym, part, live, dead))
         return false;
@@ -1384,7 +1334,7 @@ static __forceinline bool JoinCopy(Tuple *t, tagBV *live, tagBV *dead)
     for (Tuple *other = t->src->next; other; other = other->next)
         if ((other->operandFlags & 0x80) && other->sym == sym)
             return false;
-    if (tls_0.state.field_de04 && IsSymbol<118>(t->dst) &&
+    if (tls_0.state.field_de04 && IsSymbol<116>(t->dst) &&
         SbvTestBit(tls_0.state.field_dd90, t->dst->sym->bitIndex))
         return false;
     if (IsFloat(written->type) && written->root->symbol && before->src->kind == 6 && t->dst->kind == 6 &&
@@ -1404,7 +1354,7 @@ static __forceinline bool JoinCopy(Tuple *t, tagBV *live, tagBV *dead)
                 old->field_b |= 4;
             }
         } else if (equiv->storage == 3 && !equiv->def &&
-                   (t->src->sym->root->symbol ||
+                   (Read_sym(t->src)->root->symbol ||
                     (t->src->sym->storage == 3 && !t->src->sym->def && (t->src->sym->field_b & 4))) &&
                    !FPMOperationIsAllowed(FPM_OP_15)) {
             equiv->field_b |= 4;
@@ -1417,9 +1367,9 @@ static __forceinline bool JoinCopy(Tuple *t, tagBV *live, tagBV *dead)
     }
     if (before->assigned)
         HshEnterAssign(before, 1);
-    if (t->assigned && IsSymbol<119>(Read_dst(t)))
+    if (t->assigned && IsSymbol<116>(Read_dst(t)))
         HshRemoveFromAssignList(Read_dst(t)->sym, t->assigned);
-    if (IsSymbol<120>(joined) && joined->sym->storage == 3)
+    if (IsSymbol<116>(joined) && joined->sym->storage == 3)
         return true;
     before->line = Read_line(t);
     return true;
@@ -1428,7 +1378,7 @@ static __forceinline bool JoinCopy(Tuple *t, tagBV *live, tagBV *dead)
 static __forceinline bool WritesGlobal(Tuple *t)
 {
     for (Tuple *dst = t->dst; dst; dst = dst->next)
-        if (IsSymbol<121>(dst)) {
+        if (IsSymbol<116>(dst)) {
             unsigned long bit = dst->sym->bitIndex;
             tagSBV *node = SbvGetNode(tls_0.state.field_dd90, bit);
             if (node && (node->bits & BIT_masks[bit & 63]))
@@ -1455,7 +1405,10 @@ static __forceinline void RemoveInstruction(Tuple *t, Tuple **next)
 
 static __forceinline bool CoversKnown(tagSYM *whole, tagSYM *part)
 {
-    return whole->offset <= Read_offset(part) && whole->offset + whole->size >= part->offset + part->size;
+    if (whole->offset > Read_offset(part))
+        return false;
+    int end = whole->offset + whole->size;
+    return end >= part->offset + part->size;
 }
 
 // A destination is a register, a variable, an indirection or a set of locations; the default is never reached.
@@ -1479,7 +1432,7 @@ static __forceinline void KillResults(Tuple *t, tagBV *live, tagBV *dead)
                     if (Covers(sym, part)) {
                         unsigned long bit = part->bitIndex;
                         RemoveBit<123>(live, bit);
-                        AddBit<124>(dead, bit);
+                        AddBit<128>(dead, bit);
                     }
             }
             if (tls_0.state.deadIndirs && t->opcode == 0x510)
@@ -1516,7 +1469,7 @@ static __forceinline void KillResults(Tuple *t, tagBV *live, tagBV *dead)
     // Two halves of one 8-byte symbol, written together, kill the whole symbol.
     if (t->kind == 0x15 && t->opcode == 0x555 && t->dst) {
         Tuple *low = t->dst;
-        if (IsSymbol<125>(low) && IsFloat(low->type) && t->dst->next && IsSymbol<126>(Read_next(low)) && IsFloat(Read_next(low)->type)) {
+        if (IsSymbol<116>(low) && IsFloat(low->type) && t->dst->next && IsSymbol<116>(Read_next(low)) && IsFloat(Read_next(low)->type)) {
             tagSYM *sym = low->sym;
             tagSYM *high = Read_next(low)->sym;
             tagSYM *root = sym->root;
@@ -1541,19 +1494,19 @@ static __forceinline void ReadOperands(Tuple *t, tagBV *live, tagBV *dead)
         case 2: {
             tagSYM *sym = src->sym;
             if (!sym->def) {
-                if (!IsLive<127>(sym, live)) {
+                if (!IsLive<120>(sym, live)) {
                     src->operandFlags |= 0x4000;
                     AddBit<128>(live, sym->bitIndex);
                 }
                 for (tagSYM *part = sym->root; part; part = part->nextEquiv) {
                     unsigned long bit = part->bitIndex;
                     if (part == sym || Overlaps(part, sym))
-                        ClearBit<129>(dead, bit);
+                        ClearBit<121>(dead, bit);
                     if (tls_0.state.field_123f4 && WvmIsMBSpecialOverlap(part, sym))
                         SbvSetBit(live, bit);
                 }
             } else {
-                if (!IsLive<126>(sym, live)) {
+                if (!IsLive<120>(sym, live)) {
                     src->operandFlags |= 0x4000;
                     sym->live = 1;
                 }
@@ -1565,11 +1518,11 @@ static __forceinline void ReadOperands(Tuple *t, tagBV *live, tagBV *dead)
         }
         case 6:
             SetAliasSymsLive<120>(src->indirectPas, live, dead);
-            KeepDeadIndirs<1>(src->indirectPas);
+            KeepDeadIndirs(src->indirectPas);
             break;
         case 11:
             SetAliasSymsLive<130>(src->pas, live, dead);
-            KeepDeadIndirs<2>(src->pas);
+            KeepDeadIndirs(src->pas);
             break;
         case 10:
             assert(g_10027c08, 0xe9e);
@@ -1600,7 +1553,7 @@ __declspec(noinline) unsigned long Tuple::get_opcode()
     return opcode;
 }
 
-// @ 0x100a0490 open 86% regalloc: registers
+// @ 0x100a0490 forced 0,1,2,3,4,5,6,7,8,9,10,11,361,12,13,14,15,16,17,18,19,24,25,26,27,28,29,196,197,30,31,32,33,34,35,36,37,38,645,646,160,161,162,249,252,253,251,163,164,165,250,166,167,168,169,170,171,172,173,53,54,55,56,58,39,40,41,90,91,92,93,441,94,95,96,44,45,59,60,22,73,74,75,176,177,23,46,47,48,102,103,104,105,106,107,389,390,108,109,116,117,315,318,319,317,118,119,120,316,121,122,123,97,98,158,159,99,100,101,349,350,42,43,558,559,335,336,337,80,81,82,83,84,85,86,87,88,89,391,392,393,394,466,449,450,486,511,487,521,489,490,491,451,452,453,454,458,459,492,616,462,463,464,465,494,495,496,497,498,499,500,110,111,387,388,628,112,113,114,115,49,50,51,52,179,180,181,182,186,187,188,189,256,257,258,184,185,259,260,261,262,263,264,265,266,267,277,278,279,338,339,269,272,273,274,275,276,198,199,200,201,227,228,229,202,203,204,647,648,232,205,206,207,233,234,235,236,237,238,240,241,242,243,244,245,246,247,248,382,383,239,386,230,231,20,76,77,351,407,408,352,353,354,355,356,124,126,156,385,127,128,129,130,131,132,133,134,135,136,137,138,139,140,226,141,142,143,144,145,515,516,517,518,540,557,550,551,542,543,519,520,254,255,62,63,64,65,66,212,213,67,68,69,652,653,214,70,71,72,215,216,217,218,219,220,222,223,224,467,468,469,470,471,472,473,369,370,208,209,221,374,345,346,347,348,545,546,284,285,309,286,287,288,289,290,292,293,57,193,194,195,332,333,334,371,372,373,586,125,146,147,148,149,150,151,152,375,376,377,378,379,380,381,433,434,21,78,79,210,211,330,331,480,357,190,191,192,359,360~,283,358,291,295,296,297,414,415,522,225~,301,302,303,304,305,306,313,314,529,530,270,268,271,365,366,367,368,438,298,299,300,307,308~,340,418,503,402,403,404,405,406,419,420,421,422,423,439,440~,183,157,323,384,324,413,178,474,475,476,477,343,344,506,507,508,523,524,395,396,397,398,442,443,444,445,446,447,526,527,528,553,554,555,320,321,322,325,326,327,605,328,329,424,425,426,427,428,429,430,280,153,154,155,435,436,437,479,493,460,461,614,615~,431,432,525,504,512,539,505,399,400,401,603,604~,455,456,457~,531,532,533,552,548,549,547,478,509,510~,541,556~,564,565,566,513,514,538~,448,488,560,561,562,501,502,620,624,481,482,621,622,623,544,409,410,617,626,627,588,589/590,591,411,412,592,593,594,595,596,597,598,599,483,484,485,534,535,536,537,567,568,569,570,572,573,574,576,577,579,581,582,584,600,601,602,585,583,580,578,575,571,563,606,607,608,609,310,311,312,362,363,364,416,417,281,282,610,341,342,611,612,613,618,619,625,294,629,630,631,632,633,634,635,636,637,638,639,640,641,642,643,644,587,174,175,649,650,651,654,655,656,61; lines docs/forced/100a0490.txt
 void GdfInstrLiveDead(Tuple *t, tagBV *live, tagBV *dead, Tuple **next)
 {
     if (t->field_25 == 1 || t->field_25 == 2)
@@ -1663,7 +1616,7 @@ void GdfInstrLiveDead(Tuple *t, tagBV *live, tagBV *dead, Tuple **next)
                 remove = false;
                 break;
             }
-            if (Read_kind(t) == 0xe ? !CallHasSideEffect(t) : !Tuple::QuerySideEffectHelper(t, 1)) {
+            if (!(Read_kind(t) == 0xe ? CallHasSideEffect(t) : Tuple::QuerySideEffectHelper(t, 1))) {
                 remove = true;
                 break;
             }
@@ -1674,13 +1627,53 @@ void GdfInstrLiveDead(Tuple *t, tagBV *live, tagBV *dead, Tuple **next)
                     remove = false;
                     break;
                 }
-                if (t->opcode == 0x553 && Read_intrinsic(t) == 0xdf)
-                    ReplaceArgumentList(t);
+                // va_start whose list is only passed on: the list gets a variable of its own.
+                if (t->opcode == 0x553 && Read_intrinsic(t) == 0xdf) {
+                    VERIFY(0xb9a, IsSymbol<116>(t->src) && t->src->sym->def);
+                    Tuple *address = Read_def(t->src->sym);
+                    VERIFY(0xb9e, address->opcode == 0x50d);
+                    if (IsSymbol<115>(address->src) && address->src->sym->def) {
+                        Tuple *call = Read_def(address->src->sym);
+                        if (call->opcode == 0x545 && Tuple::QuerySideEffectHelper(call, 1)) {
+                            VERIFY(0xbad, call->src->next);
+                            Tuple *argument = Read_next(call->src);
+                            VERIFY(0xbae, IsSymbol<116>(argument) && argument->sym->def);
+                            Tuple *load = Read_def(argument->sym);
+                            VERIFY(0xbb2, load->opcode == 0x50d);
+                            VERIFY(0xbb3, IsSymbol<116>(load->src) && load->src->sym->def);
+                            Tuple *start = Read_def(load->src->sym);
+                            VERIFY(0xbb7, start->opcode == 0x553);
+                            VERIFY(0xbb8, Read_intrinsic(start) == 0xde);
+                            __int64 size = start->src->sym->def->src->value;
+                            tagSYM *list = SymMakeUserVar(newname(6, (long)size, 1, (tagMEMPOOL)0, 4, 0));
+                            Tuple *old = load->src;
+                            Tuple::ReplaceSrc(load, old, Tuple::MakeDataAddr(0x4fc, list));
+                        }
+                    }
+                }
                 remove = true;
                 break;
             }
-            if (!KeepsResultAlone(t)) {
-                ClobberResult(t, dst);
+            // Except for a call and the like, a dead result goes to a register that is only clobbered.
+            unsigned char kind = t->get_kind();
+            if (!(kind == 0xe || kind == 0x12 || (kind == 0x15 && t->get_opcode() == 0x555))) {
+                if (!Tuple::QuerySideEffectDst(dst) && (t->kind == 0xd || t->kind == 0xc)) {
+                    tagSYM *unused = SymMakeTmpReg(dst->type);
+                    unused->def = t;
+                    Tuple::RemoveDst(t, dst);
+                    dst = Tuple::MakeReg(0x4fb, unused->type, unused, unused);
+                    Tuple::AppendDst(t, dst);
+                }
+                if (Read_kind(dst) == 1 && dst->offset) {
+                    tagSYM *sym = dst->sym;
+                    if (sym->storage == 3 && sym->def) {
+                        Tuple *clobber = Tuple::MakeExcept(0x577, dst->type);
+                        Tuple::AppendSrc(clobber, dst);
+                        Tuple::InsertAfter(t, clobber);
+                        if (t->opcode == 0x53d)
+                            t->opcode = MapOpcode(0x52d);
+                    }
+                }
                 remove = false;
                 break;
             }
