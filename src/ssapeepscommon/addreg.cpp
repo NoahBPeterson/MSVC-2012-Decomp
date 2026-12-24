@@ -1,6 +1,4 @@
 // Fold a two-register add into the addressing modes of all its users.
-#include "accessors.h"
-
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -31,9 +29,13 @@ public:
     unsigned char kind;
     char field_d[3];
     TupleType type;
-    unsigned ssa;
-    Tuple *udLink;
-    unsigned flags;
+    unsigned ssaKind : 2;
+    unsigned ssa : 30;                           // the SSA definition number
+    Tuple *def;
+    union {
+        struct { unsigned field_1c : 7; unsigned isMemRefReg : 1; unsigned scaled : 1; unsigned field_1d : 4; unsigned aligned : 1; };
+        unsigned flags;
+    };
     char field_20[8];
     union { tagSYM *reg; unsigned field_28; };
     union { tagBLOCK *block; tagSYM *sym; };
@@ -78,20 +80,86 @@ void SsaAddAllUses(Tuple *);
 void PpSsaTupRemove(Tuple *);
 tagSYM *RegGetSubReg(tagSYM *, int, int);
 
-CHECKED_READ(kind)
+// Accessors: the original reads the member again at each use (docs/codegen.md, "Reading fields").
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
-static __forceinline bool isRegister(Tuple *t)
+static __forceinline Tuple *NextOf(Tuple *t)
+{
+    _ReadWriteBarrier();
+    return t->next;
+}
+
+static __forceinline tagSYM *RegOf(Tuple *t)
+{
+    _ReadWriteBarrier();
+    return t->reg;
+}
+
+// Whether a leaf is a physical register.
+static __forceinline bool IsReg(Tuple *t)
 {
     return t->kind == 1 && t->reg && t->reg->kind == 1;
 }
 
-static __forceinline bool tracked(Tuple *t)
+// Two returns keep the masks as values (docs/codegen.md, a kind test).
+static __forceinline int LeafKind(unsigned char kind)
 {
-    if (!(1u << (Read_kind(t) & 31) & 6) && !(1u << (Read_kind(t) & 31) & 0x60))
-        return false;
-    return !(t->kind == 1 && t->reg && t->reg->kind == 1 && (RegAttrib[t->reg->number] & 4));
+    int mask = (1 << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
 }
 
+static __forceinline int MemRefKind(unsigned char kind)
+{
+    int mask = (1 << kind) & 0x60;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline int IntegerType(TupleType type)
+{
+    int mask = (1 << (type.bits >> 12 & 0x1f)) & 0x1e;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// Whether the SSA form knows the definition of an operand.
+static __forceinline bool HasDef(Tuple *t)
+{
+    if (!LeafKind(t->kind) && !MemRefKind(t->kind))
+        return false;
+    if (IsReg(t) && (RegAttrib[t->reg->number] & 4))
+        return false;
+    if (!t->def)
+        return false;
+    return true;
+}
+
+// How many uses an SSA definition has.
+static __forceinline unsigned UseCount(unsigned id)
+{
+    _ReadWriteBarrier();
+    return tls_0.uses[id].count;
+}
+
+// A use of an SSA definition: the place that points at the operand, and the instruction. The table is read again for each.
+static __forceinline Tuple **LinkOf(unsigned id, unsigned i)
+{
+    _ReadWriteBarrier();
+    return tls_0.uses[id].list[i].operand;
+}
+
+static __forceinline Tuple *InstrOf(unsigned id, unsigned i)
+{
+    _ReadWriteBarrier();
+    return tls_0.uses[id].list[i].instruction;
+}
+
+static __forceinline unsigned char AlignOf(Tuple *t) { unsigned char a = t->field_3c; _ReadWriteBarrier(); return a; }
 static __forceinline void resizeRegister(Tuple *leaf, int width)
 {
     leaf->reg = RegGetSubReg(&tls_0.registers[leaf->reg->parent->number], width * 8, 0);
@@ -99,67 +167,77 @@ static __forceinline void resizeRegister(Tuple *leaf, int width)
 
 static __forceinline void linkUse(Tuple *&operand, Tuple *def)
 {
-    operand->ssa &= ~3u;
+    operand->ssaKind = 0;
     operand->set_ssa_DefNo(0);
-    operand->udLink = def;
+    operand->def = def;
 }
 
-// @ 0x100e8cb0 open 83% layout: the original splits the subregister resize and uncommon tracked kinds into cold blocks
+// @ 0x100e8cb0 open 95% layout: x
 int __fastcall PpSsaAddReg(Tuple *t, Tuple **out)
 {
     if (tls_0.mode == 1)
         return 0;
-    Tuple *interf = Tuple::FindDstRegInterf(t, &tls_0.registers[0x161]);
-    if (tls_0.uses[interf->ssa >> 2].count)
+    if (UseCount(Tuple::FindDstRegInterf(t, &tls_0.registers[0x161])->ssa))
         return 0;
     Tuple *dst = t->dst;
-    if (!isRegister(dst))
+    if (!IsReg(dst))
         return 0;
     Tuple *src = t->src;
-    if (!isRegister(src) || dst->reg->parent != src->reg->parent)
+    if (!IsReg(src))
         return 0;
-    if (!isRegister(src->next) || !tracked(src) || !src->udLink || dst->reg->number == 0x15)
+    if (RegOf(dst)->parent != RegOf(src)->parent)
+        return 0;
+    if (!IsReg(NextOf(src)))
+        return 0;
+    if (!HasDef(src))
+        return 0;
+    if (RegOf(dst)->number == 0x15)
         return 0;
 
     // Validate every use before mutating any operand.
-    unsigned id = dst->ssa >> 2;
-    if (tls_0.uses[id].count > 3)
+    unsigned id = dst->ssa;
+    if (UseCount(id) > 3)
         return 0;
-    for (unsigned i = 0; i < tls_0.uses[id].count; ++i) {
-        Tuple **slot = tls_0.uses[id].list[i].operand;
-        Tuple *user = tls_0.uses[id].list[i].instruction;
+    for (unsigned i = 0; i < UseCount(id); ++i) {
+        Tuple **slot = LinkOf(id, i);
+        Tuple *user = InstrOf(id, i);
         Tuple *leaf = *slot;
-        if (leaf->type.Size() > t->type.Size() ||
-            !(1u << ((leaf->type.bits >> 12) & 31) & 0x1e) || !(leaf->flags & 0x80))
+        if (leaf->type.Size() > t->type.Size())
+            return 0;
+        if (!IntegerType(leaf->type) || !leaf->isMemRefReg)
             return 0;
         Tuple *other;
         Tuple *mem = Tuple::FindMemRef(user, leaf, &other);
-        if (mem->dst || mem->sym || !PpCanPropagateForward(t->src->next, t, user))
+        if (mem->dst || mem->sym)
+            return 0;
+        if (!PpCanPropagateForward(t->src->next, t, user))
             return 0;
     }
 
-    Tuple *baseDef = t->src->udLink;
-    Tuple *indexDef = t->src->next->udLink;
+    Tuple *baseDef = t->src->def;
+    Tuple *indexDef = t->src->next->def;
     Tuple *sum = t->dst;
-    for (unsigned i = 0; i < tls_0.uses[id].count; ) {
-        Tuple **slot = tls_0.uses[id].list[i].operand;
-        Tuple *user = tls_0.uses[id].list[i].instruction;
+    for (unsigned i = 0; i < UseCount(id); ) {
+        Tuple **slot = LinkOf(id, i);
+        Tuple *user = InstrOf(id, i);
         SsaRemoveAllUses(user);
         int pass = 0;
         for (Tuple *mem = user->dst; ; mem = user->src) {
             for (; mem; mem = mem->next) {
                 unsigned char kind = mem->kind;
-                if (!(1u << (kind & 31) & 0x60) || !mem->src || mem->src->udLink != sum)
+                if (!MemRefKind(kind) || !mem->src || mem->src->def != sum)
                     continue;
                 TupleType addressType = mem->src->type;
+                tagSYM *sym = mem->sym;
                 Tuple *replacement;
                 if (kind == 6) {
-                    replacement = Tuple::MakeIndir(0x4ff, mem->type, mem->sym, mem->displacement,
-                        t->src, t->src->next, mem->field_28, mem->field_3c);
-                    replacement->flags ^= (replacement->flags ^ mem->flags) & 0x2000;
+                    replacement = Tuple::MakeIndir(0x4ff, mem->type, sym, mem->displacement,
+                        t->src, t->src->next, mem->field_28, AlignOf(mem));
+                    replacement->aligned = mem->aligned;
+                    _ReadWriteBarrier();
                     replacement->flags ^= (replacement->flags ^ mem->flags) & 0x100;
                 } else {
-                    replacement = Tuple::MakeEa(0x4ff, mem->type, mem->sym, mem->displacement,
+                    replacement = Tuple::MakeEa(0x4ff, mem->type, sym, mem->displacement,
                         t->src, t->src->next);
                 }
                 if (replacement->src->type.Size() != addressType.Size()) {
@@ -180,7 +258,7 @@ int __fastcall PpSsaAddReg(Tuple *t, Tuple **out)
         }
         SsaAddAllUses(user);
         // Removal may have moved the next use into the current slot.
-        if (tls_0.uses[id].list[i].operand == slot)
+        if (LinkOf(id, i) == slot)
             ++i;
     }
     *out = t->block->end;
