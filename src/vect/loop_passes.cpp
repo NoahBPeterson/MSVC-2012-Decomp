@@ -1,0 +1,125 @@
+// The vectoriser's passes over the tree of counted loops.
+#include "loopinfo.h"
+
+struct tagFUNC;
+
+// An instruction's flag at +0x24, where an operand has its symbol.
+struct LeafBytes {
+    char field_0[0x24];
+    unsigned char size;
+};
+
+READ_THEN_CHECK(SizeOf, size)
+
+typedef Tuple *(__fastcall *LoopCallback)(tagFUNC *, Tuple *);
+
+// @ 0x10087460 exact
+void __fastcall sub_10087460(tagFUNC *func, Tuple *loop, LoopCallback callback)
+{
+    while (loop) {
+        sub_10087460(func, loop->next, callback);
+        loop = callback(func, loop);
+    }
+}
+
+void __fastcall sub_101652c0(tagFUNC *func, Tuple *loop, int width);
+
+// @ 0x10165270 forced 0,1,3,4,2; frame align pad
+void __fastcall sub_10165270(tagFUNC *func, Tuple *loop, int width)
+{
+    while (loop) {
+        if (InfoOf(loop)->inner)
+            sub_10165270(func, InfoOf(loop)->inner, width);
+        Tuple *next = InfoOf(loop)->sibling;
+        sub_101652c0(func, loop, width);
+        loop = next;
+    }
+}
+
+// @ 0x10164b10 exact
+Tuple *__fastcall sub_10164b10(tagFUNC *, Tuple *loop)
+{
+    InfoOf(loop)->bodyCost = -1.0;
+    InfoOf(loop)->cost = -1.0;
+    return InfoOf(loop)->sibling;
+}
+
+void __fastcall FgDeleteBlockAndTuples(tagFUNC *func, tagBLOCK *block);
+
+struct LinkedBlock {
+    LinkedBlock *next;
+    LinkedBlock *prev;
+};
+
+// Deletes the blocks of a loop that was replaced.
+// @ 0x10163be0 forced 0,6,1,2,3,4,5
+Tuple *__fastcall sub_10163be0(tagFUNC *func, Tuple *loop)
+{
+    Tuple *sibling = InfoOf(loop)->sibling;
+    if (InfoOf(loop)->field_b4) {
+        LinkedBlock *before = ((LinkedBlock *)BlockOf(loop->prev))->prev;
+        LinkedBlock *after = (LinkedBlock *)BlockOf(loop->next);
+        LinkedBlock *block = after->prev;
+        while (block != before) {
+            LinkedBlock *prev = block->prev;
+            FgDeleteBlockAndTuples(func, (tagBLOCK *)block);
+            block = prev;
+        }
+        before->next = after;
+        after->prev = before;
+    }
+    return sibling;
+}
+
+void __fastcall sub_101a8050(tagFUNC *func, Tuple *loop, unsigned &a, unsigned &b, unsigned &c, unsigned &d,
+                             unsigned &e, unsigned &f, unsigned &g, unsigned &h, unsigned &i, unsigned &j, bool &k);
+
+// Small loops over anything but integers are unrolled once.
+// @ 0x10163b40 forced 0,6,1,2,3,4,5
+Tuple *__fastcall sub_10163b40(tagFUNC *func, Tuple *loop)
+{
+    LoopInfo *info = InfoOf(loop);
+    TupleType type = info->type;
+    int unroll = 0;
+    if (info->vectorized && type.bits != g_103f38b8.bits) {
+        unsigned a, b, c, d, e, f, g, h, i, j;
+        bool k;
+        sub_101a8050(func, loop, a, b, c, d, e, f, g, h, i, j, k);
+        if (!((1 << type.BaseType()) & 0x1e)) {
+            if (k)
+                unroll = 1;
+            else if (e + f < 5)
+                unroll = 1;
+        }
+    }
+    info->unroll = unroll;
+    return InfoOf(loop)->sibling;
+}
+
+// Removes the copies into symbols with one definition, whose use then takes over.
+// @ 0x10163a80 open
+Tuple *__fastcall sub_10163a80(tagFUNC *, Tuple *loop)
+{
+    LoopInfo *info = InfoOf(loop);
+    if (!info->vectorized)
+        return info->sibling;
+    tagBLOCK *end = BlockOf(info->last);
+    for (tagBLOCK *block = BlockOf(info->first); block != end; block = NextLoopBlock(block)) {
+        Tuple *next;
+        for (Tuple *t = block->start->next, *stop = block->end; t != stop; t = next) {
+            next = t->next;
+            if (t->flags & TUPLE_IS_INSTR && SizeOf((LeafBytes *)t)) {
+                Tuple *dst = t->dst;
+                if (IsSymbolLeaf(dst) && dst->sym->def) {
+                    Tuple *leaf;
+                    Tuple *use = Tuple::FindUse(t, &leaf);
+                    if (use) {
+                        ((LeafBytes *)use)->size = 1;
+                        Tuple::RemoveEx(t);
+                    }
+                }
+            }
+        }
+    }
+    return InfoOf(loop)->sibling;
+}
