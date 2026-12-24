@@ -12,11 +12,11 @@ enum TyFEAlign { TYFEA_DEFAULT = 0 };
 class TupleType {
 public:
     unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned Size() const { return bits & 0xfff; }
+    __forceinline TupleType() {}                    // __forceinline: with a profile's counts c2 calls these otherwise
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned Size() const { return bits & 0xfff; }
 private:
     void Init(TyBaseType, unsigned short, TyFEAlign);
 };
@@ -142,7 +142,7 @@ static __forceinline tagSYM *Registers()
     return tls_113f4;
 }
 
-// @ 0x101b02e0 open 91% other: whole body; the profile's switch expansion tests 0x31c for equality before it goes right, and 0x205, 0x20a before 0x180, 0x1fb (c2force counts cannot reach these compares); Init's dead third argument (conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3 gives it); regalloc: case 0x776 keeps instr->src in esi, copies its next to ecx and spills 0xfff, the register loop of 0x7ec loads the second base into edx
+// @ 0x101b02e0 forced 0,1,2,3,4,29,30,31,32,33,8,34,18,19,20,5,6,7,44,45,46,47,21,48,49,50,51,52,53,54,55,56,57,10,11,42,43,9,22,23,24,25,26,35,58,59,60,61,62,71,69/63,64,80,65,81,66,90,70,36,37,38,39,40,41~,119,99,100,94,101,102,120,121,67,68,103,107,108,113,109,116,117,110,111,114,118,115,87,88,112,93,72,82,83,84,91,92,85,28,76,77,73,74,75,86,89,12,13,14,15,16,17~,95,96,97,98,104,105,106,27,78,79; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; counts entry=653034 v@1=1:3000,2:10000,3:3000,4:1,5:3000,6:50000,7:3000,8:40000,9:3000,10:6000,12:6000,13:3000,14:30000,15:3000,16:30000,17:3000,18:30000,20:20000,21:3000,22:10000,23:3000,24:10000,26:200000,28:1,30:10000,31:3000,32:1,33:3000,34:1,36:10000,37:3000,38:1,39:3000,40:1,42:1,43:3000,44:1,45:3000,46:1,47:3000,48:1,50:10000,51:3000,52:1,53:3000,54:1,55:3000,56:1,57:3000,58:1,59:3000,60:1,62:1,64:1,66:1,68:1,70:1,72:1,74:1,76:1,78:1,80:1,82:1,84:1,86:1,87:3000,88:1,89:3000,90:1,91:3000,92:1,94:1,95:3000,96:1,98:1,99:3000,100:10000,102:10000,104:10000,106:10000,107:3000,108:10000,110:10000,111:3000,112:10000,113:3000,114:6000,116:6000,118:6000,119:3000 fill; reg s1952 eax; reg s1981 edx; reg s1955 eax; cse L117#2 off; reg t1616 ecx; order 22 7 < 4
 void CgiMMIntrinExtraWorkNeeded(int intrin, Tuple *instr, Tuple *, int, Tuple **const args)
 {
     Tuple *leaf;
