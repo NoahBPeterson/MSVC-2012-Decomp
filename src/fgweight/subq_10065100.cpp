@@ -1,4 +1,6 @@
 // build: ltcg
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 // WGWeightFG: gives the arcs of a flow graph counts, from the entry down. A block passes on what comes in, the entry of
 // a loop ten times that; what the loop's exits still lack is shared out between them first. Up to three passes, as an
 // arc may be reached before the blocks in front of it are known; the arcs still without a count then get the entry's.
@@ -52,7 +54,7 @@ struct ThreadState {
     char field_0[0xdc6c];
     LoopExitStruct *loopExits;      // 0xdc6c
     unsigned char *loopEntries;     // 0xdc70: by block: an arc from outside the loop enters it
-    tagLOOP **backArcs;             // 0xdc74: by arc
+    tagLOOP **volatile backArcs;             // 0xdc74: by arc
     unsigned char *lastExits;       // 0xdc78: by arc
     unsigned char *zeroTripTests;   // 0xdc7c: by block
 };
@@ -70,9 +72,21 @@ __declspec(noinline) LoopExitStruct *__fastcall WGFindLoop(tagLOOP *loop)
 
 void __fastcall FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
 
+static __forceinline tagARC *Arc(tagARC **slot)
+{
+    tagARC *arc = *slot;
+    __assume(arc != 0);
+    return arc;
+}
+static __forceinline void SetCount(tagARC *arc, __int64 count)
+{
+    arc->count = count;
+    arc->hasCount = 1;
+}
+
 enum { ENTRY_COUNT = 100000000 };
 
-// @ 0x10065100 open 95%
+// @ 0x10065100 open 96%
 void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
 {
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
@@ -109,10 +123,14 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                     ExitArc *list = exits->arcs;
                     ExitArc *e = list;
                     do {
-                        if (e->isLast && !e->arc->hasCount)
+                        int last = e->isLast;
+                        if (last && !e->arc->hasCount)
                             open++;
-                        else if (!e->isLast && e->arc->hasCount)
-                            rest -= e->arc->count;
+                        else {
+                            _ReadWriteBarrier();
+                            if (!last && e->arc->hasCount)
+                                rest -= e->arc->count;
+                        }
                         e = e->next;
                     } while (e);
                     if (rest < 0)
