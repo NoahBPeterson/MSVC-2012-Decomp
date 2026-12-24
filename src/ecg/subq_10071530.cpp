@@ -1,14 +1,21 @@
+// build: ltcg
 // Extended call graph: classify the call instructions of a function.
 #include "tuple.h"
 
 struct tagBLOCK;
 struct tagFUNC {
     tagSYMBOL *symbol;         // +0
+    unsigned field_4;
     tagBLOCK **blocks;         // +8
     char field_c[0x24 - 0xc];
     tagSYMBOL *field_24;       // +0x24
     char field_28[0xe6 - 0x28];
     unsigned char field_e6;    // +0xe6
+};
+struct CallTuple {             // the call instruction's own fields
+    char field_0[0x43];
+    unsigned char field_43_0 : 1;
+    unsigned char isVirtual : 1;  // +0x43
 };
 struct tagBLOCK {
     char field_0[0x1c];
@@ -46,16 +53,25 @@ struct tagRICHTYPE {
     void *modifiers;
     tagRICHTYPE *base;         // +0x14
 };
-struct tagCALLGRAPHNODE {
-    char field_0[0xb3];
-    unsigned char flags;       // +0xb3
-    char field_b4[0x40];
-    unsigned short firstSite, endSite;
-    union {
-        void *sites;
-        tagSYMBOL *target;     // +0xf8
-    };
+struct CallEdge {
+    CallEdge *next;            // +0
+    unsigned field_4, field_8;
+    tagCALLGRAPHNODE *callee;  // +0xc
+    unsigned field_10;
+    unsigned char flags;       // +0x14
 };
+#pragma pack(push, 1)
+struct tagCALLGRAPHNODE {
+    unsigned field_0;
+    tagSYMBOL *symbol;         // +4
+    unsigned field_8;
+    CallEdge *callees;         // +0xc
+    char field_10[0xb3 - 0x10];
+    unsigned flags;            // +0xb3
+    char field_b7[0xf8 - 0xb7];
+    tagSYMBOL *target;         // +0xf8
+};
+#pragma pack(pop)
 
 struct tagBV *g_103e7290;
 struct tagBV *g_103e7294;
@@ -65,96 +81,145 @@ void SbvOr(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
-void ECGAllocateVirtualCalleeTypeMap(tagFUNC *);
+void ECGAllocateVirtualCalleeMap(tagFUNC *);
 tagRICHTYPE *ECGIsBaseClassConstructorVftableCandidate(tagSYMBOL *, tagBV *);
-int IsConstructor(tagSYMBOL *);
+__declspec(noinline) int IsConstructor(tagSYMBOL *sym)   // its body leaves edx alone, which the caller relies on
+{
+    return (sym->functionKind & 0x7f) == 1;
+}
 int ECGIsVftableSettingInstruction(Tuple *);
 int ECGInvasionAnalysisProcessInvadingCall(Tuple *, tagBV *, tagBV *);
 tagCALLGRAPHNODE *ECGInvasionAnalysisProcessVirtualCall(Tuple *, tagCALLGRAPHNODE *);
 void ECGGetInvadingTypesFromCatch(Tuple *, tagBV *);
 void ECGMarkAddressTakenFunction(tagSYMBOL *);
 namespace TypeSystem {
-int DoTypeOptimizations();
+class Builder { public: int hasTypes; };
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<Builder *, ValidateNoWorkerWrite> builder;
+// Here with its body (src/typeSysInterface/types.cpp), as the caller relies on ecx over the call.
+__declspec(noinline) int DoTypeOptimizations()
+{
+    if (builder.value && builder.value->hasTypes)
+        return 1;
+    return 0;
+}
 tagRICHTYPE *EnclosingAggregateTypeOfFunction(tagRICHTYPE *);
-int TypeHasVftable(tagRICHTYPE *);
+unsigned char TypeHasVftable(tagRICHTYPE *);
 }
 
-// @ 0x10071530 open 47% partial: only the entry checks, the bit-vector setup and the head of the call loop are decoded
+// Whether the function is a member of a class.
+static __forceinline int IsMember(tagSYMBOL *sym)
+{
+    unsigned member = (sym->flags >> 15) & 1;
+    __assume(sym != 0);
+    return member;
+}
+
+// @ 0x10071530 open 94%
 void __fastcall ECGAnalyzeCallInstructions(tagFUNC *f)
 {
-    tagBV *bits0 = 0;
-    int vftable = 0;
-    int ctor = 0;
-    tagBV *bits1, *bits2, *bits3;
-    Tuple *t;
-
     if (!TypeSystem::DoTypeOptimizations())
         return;
+
     if (f->field_e6 & 1) {
-        for (t = f->blocks[0]->first; t; t = t->next) {
-            if (!(t->flags & TUPLE_IS_INSTR))
+        // A thunk: remember the one function it jumps to.
+        for (Tuple *t = f->blocks[0]->first; t; t = t->next) {
+            if (!(t->flags & TUPLE_IS_INSTR) || t->kind != 0x11)
                 continue;
-            if (t->kind != 0x11)
+            if (Tuple::HasBranchLabel(t)) {
+                tagSYM *label = t->src->sym;
+                while (t && !(t->kind == 0x1a && t->indirectSym == label))
+                    t = t->next;
                 continue;
-            if (Tuple::HasBranchLabel(t))
-                break;                  // 0x1029a532: scan on for a label naming its src
-            tagSYMBOL *sym = Tuple::GetCallFeSym(t);
-            if (!sym)
-                return;
-            sym->node->flags |= 8;
-            sym->node->target = sym;
+            }
+            tagSYMBOL *target = Tuple::GetCallFeSym(t);
+            if (target) {
+                tagCALLGRAPHNODE *node = f->symbol->node;
+                node->flags |= 8;
+                node->target = target;
+            }
             return;
         }
         return;
     }
-    ECGAllocateVirtualCalleeTypeMap(f);
+
+    ECGAllocateVirtualCalleeMap(f);
+    tagBV *vftableCallees = 0;
     if (ECGIsBaseClassConstructorVftableCandidate(f->symbol, 0)) {
-        bits0 = BvAllocPbv((tagMEMPOOL)8);
-        bits0->pool = 8;
+        vftableCallees = BvAllocPbv((tagMEMPOOL)8);
+        vftableCallees->pool = 8;
     }
+    int setsVftable = 0;
     if (IsConstructor(f->symbol)) {
         tagRICHTYPE *type = f->symbol->type;
         while (type->kind == 5)
             type = type->base;
         if (TypeSystem::TypeHasVftable(TypeSystem::EnclosingAggregateTypeOfFunction(type)))
-            vftable = 1;
+            setsVftable = 1;
     }
-    bits1 = BvAllocPbv((tagMEMPOOL)8);
-    bits1->pool = 8;
-    bits2 = BvAllocPbv((tagMEMPOOL)8);
-    bits2->pool = 8;
-    bits3 = BvAllocPbv((tagMEMPOOL)8);
-    bits3->pool = 8;
-    for (t = f->blocks[0]->first; t; t = t->next) {
+    int vftableSet = 0;
+    tagBV *invading = BvAllocPbv((tagMEMPOOL)8);
+    invading->pool = 8;
+    tagBV *invaded = BvAllocPbv((tagMEMPOOL)8);
+    invaded->pool = 8;
+    tagBV *constructors = BvAllocPbv((tagMEMPOOL)8);
+    constructors->pool = 8;
+
+    for (Tuple *t = f->blocks[0]->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
-        if (vftable) {
-            if (ECGIsVftableSettingInstruction(t))
-                ctor = 1;
-            continue;
-        }
-        if (t->opcode == 0x57e) {
-            ECGGetInvadingTypesFromCatch(t, bits1);
-            continue;
-        }
-        if (t->kind == 0xe) {
-            tagSYMBOL *sym = Tuple::GetCallFeSym(t);
-            if (sym) {
-                if (sym->flags & 0x8000) {
-                    if (!bits0 || ctor)
-                        ;
-                }
+        if (setsVftable && ECGIsVftableSettingInstruction(t))
+            vftableSet = 1;
+
+        Tuple *callee = 0;
+        if (t->kind == 0xe && Tuple::GetCallFeSym(t))
+            callee = t->src;
+        int pass = 0;
+        for (Tuple *leaf = t->src;; leaf = leaf->next) {
+            if (!leaf) {
+                if (pass++)
+                    break;
+                leaf = t->dst;
+                if (!leaf)
+                    break;
             }
-            continue;
+            if (leaf != callee && leaf->kind == 4)
+                ECGMarkAddressTakenFunction((tagSYMBOL *)leaf->sym);
+        }
+
+        if (t->opcode == 0x57e)
+            ECGGetInvadingTypesFromCatch(t, invading);
+        if (t->kind == 0xe) {
+            if (((CallTuple *)t)->isVirtual)
+                ECGInvasionAnalysisProcessVirtualCall(t, f->symbol->node);
+            else
+                ECGInvasionAnalysisProcessInvadingCall(t, invading, invaded);
+            tagSYMBOL *sym = Tuple::GetCallFeSym(t);
+            if (sym && IsMember(sym)) {
+                if (vftableCallees && vftableSet)
+                    SbvSetBit(vftableCallees, sym->id);
+                if (IsConstructor(sym) && t->src->next && (!setsVftable || vftableSet))
+                    SbvSetBit(constructors, sym->node->symbol->id);
+            }
         }
     }
-    if (bits3->bits) {
+
+    if (constructors->bits) {
+        for (CallEdge *e = f->symbol->node->callees; e; e = e->next)
+            if (SbvTestBit(constructors, e->callee->symbol->id))
+                e->flags |= 4;
     }
-    SbvOr(g_103e7290, bits1);
-    SbvOr(g_103e7294, bits2);
-    SbvFree(bits1);
-    SbvFree(bits2);
-    SbvFree(bits3);
-    if (bits0)
-        SbvFree(bits0);
+    if (vftableCallees && vftableCallees->bits) {
+        for (CallEdge *e = f->symbol->node->callees; e; e = e->next)
+            if (SbvTestBit(vftableCallees, e->callee->symbol->id))
+                e->flags |= 8;
+    }
+    SbvOr(g_103e7290, invading);
+    SbvOr(g_103e7294, invaded);
+    SbvFree(invading);
+    SbvFree(invaded);
+    SbvFree(constructors);
+    if (vftableCallees)
+        SbvFree(vftableCallees);
 }
