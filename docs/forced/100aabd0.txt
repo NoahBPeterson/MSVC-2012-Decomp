@@ -1,0 +1,11 @@
+# OptConstFold (src/optimize/constfold.cpp). A guessed profile, not a measured one: branch counts and case weights that
+# give the original's registers and hot switch cases, with the class tests' own counts, as they are inlined. The rest: the
+# padding, Init's unread third argument, two registers and one shared read done twice (the block order is in the marker).
+counts ?OptConstFold@@YIPAVTuple@@PAV1@0@Z entry=200000 fill L27#1=10/1 L27#2=10/9 L11#1=1/10 L69#1=100/1 L56#1=9/10 L19#2=1/0 L52#1=3/1 L40#1=1000/1 @139=0 @140=1 @19=1 @20=9 L57#1=0/1 L62#1=1/0 L33#1=1/3
+frame ?OptConstFold@@YIPAVTuple@@PAV1@0@Z align pad
+counts ?IsOpcodeCommutative@Tuple@@SIEK@Z entry=1000 v@1=1:900,2:50,15:50
+counts ?IsOpcodeBinary@Tuple@@SIEK@Z entry=1000 vflags@1=2 v@1=2:50,26:900,39:50
+conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3
+reg ?OptConstFold@@YIPAVTuple@@PAV1@0@Z __tls_index$1 ecx
+reg ?OptConstFold@@YIPAVTuple@@PAV1@0@Z __tls_array$1#1 edi
+cse ?OptConstFold@@YIPAVTuple@@PAV1@0@Z L27#13 off

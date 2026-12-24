@@ -5,7 +5,8 @@ struct tagSYM {
     char pad_0[8];
     unsigned char kind;
     char pad_9[0x2f];
-    unsigned short field_38, flags;
+    unsigned char field_38, field_39;      // cleared together, but two fields: one word store would need a register
+    unsigned short flags;
     char pad_3c[0x20];
     Tuple *candidate;
     unsigned field_60;
@@ -70,7 +71,7 @@ static __forceinline void CopyLiveOut(tagBV *dst, tagBV *src)
 {
     tagSBV *in = src->head;
     tagSBV *out = dst->head;
-    tagSBV *prev = 0;
+    tagSBV *prev = out;
     while (in) {
         if (out) {
             prev = out;
@@ -108,7 +109,7 @@ static __forceinline void ClearWorkVector(tagBV *v)
     }
 }
 
-// @ 0x100db9a0 open 93% schedule: the 0x18 frame and block cursor match but the symbol resets are reordered and the unused fifth argument is pushed as zero
+// @ 0x100db9a0 forced 0,6,7,1,5,2,3,4,8,9,10,11,12,14,15,16,20,21,22,24,25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,13,17,18,19,23/35; conv ?GdfInstrSdsu@@YIXPAVTuple@@PAUtagBV@@11PAPAV1@@Z dead=4; reg _v$1#7 ecx
 void GdfBuildSdsu(tagFUNC *func, tagBLOCK *first, tagBLOCK *last)
 {
     for (SymbolPage *page = tls_0.table->pages; page; page = page->next) {
@@ -117,8 +118,9 @@ void GdfBuildSdsu(tagFUNC *func, tagBLOCK *first, tagBLOCK *last)
             if (sym->kind != 0x10) {
                 sym->candidate = 0;
                 sym->field_60 = 0;
-                sym->flags &= ~0x200;
                 sym->field_38 = 0;
+                sym->field_39 = 0;
+                sym->flags &= ~0x200;
             }
         }
     }

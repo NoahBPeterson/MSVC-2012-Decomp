@@ -1,0 +1,2 @@
+# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
+101278c0  open  94% regalloc: the source is whole; with frame align pad the frame agrees, but the original keeps map in esi and node in ebx and reloads both after the long cases, where ours has them the other way round

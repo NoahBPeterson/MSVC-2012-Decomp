@@ -1,4 +1,6 @@
 // Collapses a chain of unwind regions into the one region that continues it.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
@@ -84,7 +86,38 @@ int __fastcall UWIsSepSeg(tagSEGDSCR *);
 extern const unsigned short g_10042110[];
 __declspec(noreturn) void assert(const unsigned short *, int);
 
-// @ 0x10190a60 open 85% regalloc: profile-compiled; parent/codes loops rotated and registers assigned differently (counts forcing not available on this c2 build)
+// Walks up from `region` while the parent stands in the same segment. True when an ancestor stands in another one.
+static __forceinline bool LeavesSegment(tagWRAPRGN *inner)
+{
+    while (inner->parent) {
+        if (inner->parent->segment != inner->segment) {
+            if (!UWIsSepSeg(inner->segment))
+                assert(g_10042110, 0x99c);
+            return true;
+        }
+        inner = inner->parent;
+    }
+    return false;
+}
+
+static __forceinline bool HasCodeAtStart(tagUWLIST *code)
+{
+    for (; code; code = code->next) {
+        if (!code->offset)
+            return true;
+    }
+    return false;
+}
+
+// The size of the instruction a location starts with.
+static __forceinline unsigned char SizeAt(tagFUNCLOC *loc)
+{
+    unsigned char size = loc->tuple->size;
+    __assume(loc != 0);
+    return size;
+}
+
+// @ 0x10190a60 forced 0,1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,30,23,24,25,26,27,28,29,31,3,33/21,22,32; counts entry=1000 bi@37.0=0:0:0 bi@45.0=0:0:0 bi@61.0=0:0:0 fill; speed off; reg _size$1 dl
 void __fastcall UWCollapseChains(tagWRAPLST *list)
 {
     do {
@@ -93,48 +126,41 @@ void __fastcall UWCollapseChains(tagWRAPLST *list)
         if (!children)
             continue;
         tagFUNCLOC *start = region->start;
-        tagFUNCLOC *end = region->end;
-        if (start && end && !children->next && !(region->flags & 8)) {
+        tagFUNCLOC *end;
+        if (start && (end = region->end) != 0 && !children->next && !(region->flags & 8)) {
             tagWRAPRGN *child = children->region;
             if ((region->mask | child->mask) == child->mask &&
                 child->segment == region->segment &&
                 end + 1 == child->start) {
-                tagWRAPRGN *q = region;
-                tagWRAPRGN *p = q->parent;
-                while (p && p->segment == q->segment) {
-                    q = p;
-                    p = p->parent;
-                }
-                if (!p || UWIsSepSeg(q->segment)) {
-                    tagUWLIST *code = child->codes;
-                    if (code) {
-                        while (code->offset)
-                            code = code->next;
-                    }
-                    tagFUNCLOC *childStart = child->start;
-                    int delta = childStart->field_4 - start->field_4;
-                    delta -= (unsigned char)childStart->tuple->field_24;
-                    delta += (unsigned char)start->tuple->field_24;
-                    if (child->prologSize + delta < 0xff) {
-                        child->start = start;
-                        child->parent = region->parent;
-                        if (code) {
-                            code->offset += delta;
-                            tagUWLIST *next = code->next;
-                            if (next) {
-                                UWCollapseChains(children);
-                                continue;
-                            }
+                if (LeavesSegment(region))
+                    continue;
+                if (HasCodeAtStart(child->codes))
+                    continue;
+                tagUWLIST *code = child->codes;
+                tagFUNCLOC *childStart = child->start;
+                unsigned char childSize = SizeAt(childStart);
+                unsigned char size = SizeAt(start);
+                int delta = childStart->field_4 - start->field_4;
+                delta -= childSize;
+                delta += size;
+                if (child->prologSize + delta < 0xff) {
+                    child->start = start;
+                    child->parent = region->parent;
+                    while (code) {
+                        code->offset += delta;
+                        _ReadWriteBarrier();  // keeps the store before the load of the next pointer
+                        tagUWLIST *next = code->next;
+                        if (!next) {
                             code->next = region->codes;
+                            break;
                         }
-                        child->prologSize += delta;
-                        child->slots += region->slots;
-                        region->flags |= 8;
-                        UWCollapseChains(region->children);
-                        continue;
+                        code = next;
                     }
-                } else {
-                    assert(g_10042110, 0x99c);
+                    child->prologSize += delta;
+                    child->slots += region->slots;
+                    region->flags |= 8;
+                    UWCollapseChains(region->children);
+                    continue;
                 }
             }
         }

@@ -1,10 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101dae80  open  90% frame: a pad push in the prologue and a push/pop of ecx around the GetDbgSymbol call, with eax and ecx swapped for the pushed values
 101db230  open  0%
-101dbd50  open  98% regalloc: with conv MscIsTupCopy dead=1 the frame has one stack slot too many and the register is loaded into eax and copied to edi before the alias loop in the original
-101dbfa0  open  88% regalloc: with ftail L58#1 off the two pushes stay apart as in the original; the original keeps the pushed frame in esi besides its stack copy and this in ecx, ours reloads the frame from its slot and takes other registers and slots
-101dc180  open  90% regalloc: with frame align on the original keeps this in ebx and type in a stack slot and reads storage twice; here this is spilled and storage kept in bl
-101dc2c0  open  0%
-101dc730  open  90% regalloc: with frame align pad only the flags byte differs: the original merges the no-return bit with the optimised-debug bit and inserts the no-inline bit last, with the symbol in eax
 101dc8b0  open  0%
 101dd260  open  86% regalloc: this kept in memory and a separate _Pairib temp slot in the original; _Umove/_Orphan_all/_Xlen stay calls there

@@ -237,9 +237,9 @@ static __forceinline void OrInline(tagBV *dst, tagBV *src)
                 node->firstBit = s->firstBit;
                 node->next = d;
                 *link = node;
-                node->bits |= s->bits;
-                s = s->next;
                 d = node;
+                d->bits |= s->bits;
+                s = s->next;
             }
         }
         link = &d->next;
@@ -277,7 +277,9 @@ static __forceinline unsigned PasIndexOf(tagSYMBOL *symbol)
 
 static __forceinline PasEntry *PasEntryOf(unsigned index)
 {
-    return &tls_0.pasTable->blocks[index >> 5]->entries[index & 31];
+    PasBlock *block = tls_0.pasTable->blocks[index >> 5];
+    __assume(block != 0);
+    return &block->entries[index & 31];
 }
 
 static __forceinline tagBV *AliasSet(unsigned index)
@@ -287,7 +289,6 @@ static __forceinline tagBV *AliasSet(unsigned index)
     return sets[index];
 }
 
-// The assertions keep the two reads of each set apart, as in the original.
 static __forceinline tagBV **KillSets(ThreadState *state)
 {
     __assume(state != 0);
@@ -299,11 +300,12 @@ static __forceinline tagBV *KillSet(unsigned index)
     return KillSets(&tls_0)[index];
 }
 
-// @ 0x1014c640 open 91% regalloc: the source agrees; a guessed profile (`counts`) with the padded frame brings the block order and most registers
+// @ 0x1014c640 open 91% regalloc: calls, branches and memory accesses agree; with the lines of docs/forced/1014c640.txt (padded frame, a guessed profile, registers) about a dozen instructions still differ besides the block order, in registers and one or two spills: the inlined SbvOr's insertion works through `eax` instead of `esi`, and the outer scan's word is tested in edi, not in eax
 #pragma optimize("t", on)
 void __fastcall GdfUpdateDeadKillForAliasedSyms()
 {
-    tagSBVNEXTPOS pos, inner;           // `inner` goes on from the scan of the last symbol that had aliases
+    tagSBVNEXTPOS pos;
+    tagSBVNEXTPOS inner;                // never given a start: it goes on from the last scan if a set is missing
     tagBV *set = BvAllocPbv(MEMPOOL_GLOBAL);
     set->pool = MEMPOOL_GLOBAL;
     unsigned bit = SbvNextEx(tls_0.deadSymbols, &pos);
@@ -318,8 +320,10 @@ void __fastcall GdfUpdateDeadKillForAliasedSyms()
         unsigned index = PasIndexOf(entry->symbol);
         if (AliasSet(index)) {
             for (unsigned a = NextBit(AliasSet(index), &inner); a != ~0u; a = NextBit(0, &inner)) {
-                if (KillSet(a))
+                if (KillSet(a)) {
+                    _ReadWriteBarrier();        // the original reads the table again
                     OrInline(KillSet(a), set);
+                }
             }
         }
         bit = NextBit(0, &pos);

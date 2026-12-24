@@ -1,96 +1,155 @@
-// build: ltcg
 // Replaces the memory operand leaf of t by a register that provably holds the same value.
-#include "ssa.h"
-
-void __fastcall PpSsaTupReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **definition);
-int __fastcall EquivType(unsigned *a, unsigned b);
-
+#include <intrin.h>
 struct tagBLOCK;
-struct Leaf {
-    char pad_0[0xc];
-    unsigned char kind;          // 0x0c
-    char pad_d[3];
-    unsigned short type;         // 0x10
-    char pad_12[6];
-    Tuple *field_18;             // 0x18
-    char pad_1c[4];
-    unsigned field_20;           // 0x20
-    void *field_24;              // 0x24
-    int field_28;                // 0x28
-    int field_2c;                // 0x2c
+struct tagSYM {
+    char field_0[8];
+    unsigned char storage;          // 0x08: 1 is a register
+    char field_9[0x17];
+    unsigned reg;                   // 0x20: register number
+    unsigned field_24;              // 0x24
+    long offset;                    // 0x28
 };
-struct Base { char pad[0x10]; int field_10; };
+enum tagMEMPOOL { MEMPOOL_0 };
 
-extern __declspec(thread) void *tls_11cd0;      // CleanSsaDefTable
-extern unsigned g_103e7370, g_103e736c, g_103e7368;
+class TupleType {
+public:
+    unsigned bits;                  // bits 0..11: the size; bits 12..16: the base type
 
-int __fastcall MscCanReplaceMemWithReg(Tuple *, Tuple *, int, int);
-int __fastcall CleanSsaProveDef1Eq2(unsigned def1, unsigned def2, unsigned width, unsigned bits);
-Tuple *__fastcall Copy(Tuple *t, int pool);
-void __fastcall set_ssa_DefNo(Tuple *t, unsigned value);
+    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    static bool EquivType(const TupleType &a, const TupleType &b);
+};
 
-// @ 0x1013e950 open 56% regalloc: the original inlines CleanSsaProveDef1Eq2/Copy/PpSsaTupReplaceSrc with a 0x14 frame and 187 cold bytes; the type-equivalence sub-block is only approximated here
-int __fastcall CleanSsaMdSubstMem(Tuple *t, tagBLOCK *block, Tuple *leafT, unsigned *in)
+class Tuple {
+public:
+    void *vtable;                   // 0x00
+    Tuple *next;                    // 0x04
+    unsigned opcode;                // 0x08
+    unsigned char kind;             // 0x0c
+    TupleType type;                 // 0x10
+    unsigned field_14;              // 0x14: the SSA definition number above two flag bits
+    Tuple *ud_link;                 // 0x18
+    unsigned flags;                 // 0x1c
+    char field_20[4];
+    tagSYM *sym;                    // 0x24
+    tagSYM *reg;                    // 0x28
+    char field_2c[4];
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
+
+    void set_ssa_DefNo(unsigned value);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
+};
+
+// The state of the thread.
+struct ThreadState {
+    char field_0[0x11cd0];
+    Tuple **def_tuples;             // 0x11cd0: by definition number
+};
+extern __declspec(thread) ThreadState tls_0;
+
+extern const unsigned long RegAttrib[];
+extern const TupleType g_103e7370;
+extern const TupleType g_103e736c;
+extern const TupleType g_103e7368;
+
+int MscCanReplaceMemWithReg(Tuple *t, Tuple *leaf, tagSYM *reg, int);
+// Ignores its first argument.
+int CleanSsaProveDef1Eq2(unsigned, unsigned width, unsigned def1, unsigned def2);
+unsigned long MdmFixMovOpcode(Tuple *t, Tuple *dst, Tuple *src);
+unsigned long MapOpcode(unsigned long opcode);
+void PpSsaTupReplaceSrc(Tuple *t, Tuple *old, Tuple *with);
+
+// The real body (ssapeepscommon/definitions.cpp): the caller then knows that the address of its local does not escape.
+__declspec(noinline) Tuple *PpSsaFindDef(Tuple *use, Tuple **definition)
 {
-    Leaf *leaf = (Leaf *)leafT;
-    if (*(int *)&leafT->block & 0x100)
-        return 0;
-    if (!MscCanReplaceMemWithReg(t, leafT, 0, 1))
-        return 0;
-    unsigned char kind = leaf->kind;
-    if ((1 << kind) & 6) {
-        if (kind == 1) {
-            Tuple *reg = (Tuple *)leaf->field_28;
-            if (reg && reg->kind == 1 && (((unsigned char *)RegAttrib)[reg->field_20 * 4] & 4))
-                return 0;
-        }
-    } else if (!((1 << kind) & 0x60)) {
-        return 0;
+    Tuple *def = use->ud_link;
+    *definition = def;
+    if (def) {
+        int tag = def->field_14 & 3;
+        __assume(tag <= 3);
+        if ((unsigned char)tag == 2)
+            return def->ud_link;
     }
-    if (!leaf->field_18)
-        return 0;
+    return 0;
+}
 
-    Tuple *def;
-    Tuple *d = PpSsaFindDef(leafT, &def);
-    if (!d)
-        return 0;
-    unsigned ord = (unsigned)def->field_14 >> 2;
-    Tuple *ordDef = ((Tuple **)tls_11cd0)[ord];
-    Base *leafSym = (Base *)leaf->field_24;
-    Base *defSym = (Base *)ordDef->field_24;
-    if (defSym->field_10 != leafSym->field_10)
-        return 0;
+// The assertion keeps the original's second shift: without it c2 shifts once for both masks.
+static __forceinline unsigned char KindOf(Tuple *leaf)
+{
+    __assume(leaf != 0);
+    return leaf->kind;
+}
 
-    for (unsigned i = 0; i < 0x21; i++) {
-        unsigned cand = in[i];
-        if (cand == 0xffffffff || cand == 0)
+// Whether the kind is one of those in the mask. The mask is kept in a local: the original tests it with an `and`.
+static __forceinline int KindIn(Tuple *leaf, int kinds)
+{
+    int mask = (1 << KindOf(leaf)) & kinds;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+// Whether the leaf takes part in SSA and has a definition. A register with attribute 4 never does.
+static __forceinline int IsDefined(Tuple *leaf)
+{
+    if (!KindIn(leaf, 6) && !KindIn(leaf, 0x60))
+        return 0;
+    if (KindOf(leaf) == 1 && leaf->reg && leaf->reg->storage == 1 && (RegAttrib[leaf->reg->reg] & 4))
+        return 0;
+    if (!leaf->ud_link)
+        return 0;
+    return 1;
+}
+
+// Whether a value of the type fits an XMM register as it is. One expression: with an `if` for each kind c2 merges the
+// three size tests.
+static __forceinline int TypeFits(const TupleType &type, unsigned base)
+{
+    return TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
+        TupleType::EquivType(type, g_103e7368) || (base == 0xc && type.Size() <= 0x10) ||
+        (base == 0xd && type.Size() <= 0x10) || (base == 0xe && type.Size() <= 0x10);
+}
+
+// @ 0x1013e950 forced 0,3,4,5,6,1,2,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,37,35,36/38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55; lines docs/forced/1013e950.txt
+int CleanSsaMdSubstMem(Tuple *t, tagBLOCK *, Tuple *leaf, unsigned *defs)
+{
+    if (leaf->flags & 0x100)
+        return 0;
+    if (!MscCanReplaceMemWithReg(t, leaf, 0, 1))
+        return 0;
+    if (!IsDefined(leaf))
+        return 0;
+    Tuple *instr;
+    unsigned number;
+    {                                       // def shares its stack slot with reg below
+        Tuple *def;
+        instr = PpSsaFindDef(leaf, &def);
+        number = def->field_14 >> 2;
+    }
+    if (tls_0.def_tuples[number]->sym->offset != leaf->sym->offset)
+        return 0;
+    for (int i = 0; i < 0x21; i++) {
+        unsigned other = defs[i];
+        if (other == 0xffffffff || other == 0)
             continue;
-        unsigned size = leaf->type & 0xfff;
-        if (!CleanSsaProveDef1Eq2(cand, size, ord, 0))
+        if (!CleanSsaProveDef1Eq2(other, leaf->type.Size(), other, number))
             continue;
-        Tuple *src = ((Tuple **)tls_11cd0)[cand];
-        unsigned c1 = (leaf->type >> 12) & 0x1f;
-        unsigned c2 = (src->type >> 12) & 0x1f;
-        if ((c1 == 5) != (c2 == 5))
-            return 0;
-        if (EquivType((unsigned *)&leaf->type, g_103e7370)
-            || EquivType((unsigned *)&leaf->type, g_103e736c)
-            || EquivType((unsigned *)&leaf->type, g_103e7368)) {
-            if (c1 != c2)
-                continue;
+        Tuple *reg = tls_0.def_tuples[other];
+        unsigned leafBase = leaf->type.BaseType();
+        int leafIsFloat = leafBase == 5;
+        unsigned regBase = reg->type.BaseType();
+        if (leafIsFloat != (regBase == 5) || TypeFits(leaf->type, leafBase) != TypeFits(reg->type, regBase)) {
+            unsigned long opcode = MdmFixMovOpcode(t, leaf, instr);
+            if (opcode == 0x4f6)
+                return 0;
+            t->opcode = MapOpcode(opcode);
         }
-        if (EquivType((unsigned *)&src->type, g_103e7370)
-            || EquivType((unsigned *)&src->type, g_103e736c)
-            || EquivType((unsigned *)&src->type, g_103e7368)) {
-            if (c1 != c2)
-                continue;
-        }
-        Tuple *cp = Copy(src, 0);
-        cp->field_14 &= ~3;
-        set_ssa_DefNo(cp, 0);
-        ((Leaf *)cp)->field_18 = (Tuple *)((Tuple **)tls_11cd0)[cand];
-        PpSsaTupReplaceSrc(t, cp, leafT);
+        Tuple *copy = Tuple::Copy(reg, MEMPOOL_0);
+        copy->field_14 &= ~3;
+        copy->set_ssa_DefNo(0);
+        copy->ud_link = tls_0.def_tuples[other];
+        PpSsaTupReplaceSrc(t, leaf, copy);
         return 1;
     }
     return 0;

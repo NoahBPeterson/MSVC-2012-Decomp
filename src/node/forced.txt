@@ -1,3 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+node/subq_1017c5b0.cpp  ?_Growmap@?$deque@PAUtagNODE@@V?$UTCPoolAllocator@$0BM@PAUtagNODE@@@@@std@@IAEXI@Z  1017c5b0  0,2,3,5,6,4,7,11,12,13,17,18,19,20,21,22,26,28,30,8,9,10,14,15,16,23,24,25~,1,29/27; frame align pad; prio _this$1 last; reg t591 ecx; reg _this$1#1 edi; order 15 7 < 3; conv ?_Xlen@?$deque@PAUtagNODE@@V?$UTCPoolAllocator@$0BM@PAUtagNODE@@@@@std@@IBEXXZ dead=0
+node/subq_101890a0.cpp  ?push_back@?$vector@PAUtagILTREE@@V?$UTCPoolAllocator@$0BM@PAUtagILTREE@@@@@std@@QAEXABQAUtagILTREE@@@Z  101890a0  0,1,5,7,8,9,6/2,3,4; frame align pad
 node/subq_101d7a80.cpp  ?_Reallocate@?$vector@PAUtagILTREE@@V?$UTCPoolAllocator@$0BM@PAUtagILTREE@@@@@std@@IAEXI@Z  101d7a80  frame align pad; conv ??$_Umove@PAK@?$vector@KV?$UTCPoolAllocator@$03K@@@std@@IAEPAKPAK00@Z dead=0
 node/subq_101d7ae0.cpp  ?_Reserve@?$vector@PAUtagILTREE@@V?$UTCPoolAllocator@$0BM@PAUtagILTREE@@@@@std@@IAEXI@Z  101d7ae0  0,1,2,3,4; frame align pad

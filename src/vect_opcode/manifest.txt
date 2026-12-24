@@ -1,4 +1,5 @@
 # byte-exact: source  symbol  va  [cl options]   (written by tools/manifests.py from the // @ markers)
 vect_opcode/table.cpp  ?match@VectorOpcodeTable@@QBEGKVTupleType@@0HW4ISA_AVAILABILITY@@@Z  101749a0  ltcg
+vect_opcode/vect.cpp  ??0VectorOpcodeTableMD@@QAE@XZ  101eb430  ltcg /O2
 vect_opcode/initializers.cpp  sub_102951b0  102951b0
 vect_opcode/initializers.cpp  sub_102951c0  102951c0

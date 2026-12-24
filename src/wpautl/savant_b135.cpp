@@ -74,6 +74,9 @@ struct tagFUNC {
     tagWPAPARAMINFO *params;    // 0x40
 };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 int WpaWpaParamIsRestrict(tagSYMBOL *sym, unsigned char param);
 int WpaWpaParamIsConst(unsigned param, tagSYMBOL *sym, unsigned char *index);
 int WpaWpaParamHasKnownMemRefAlign(unsigned param, tagSYMBOL *sym, unsigned char *index);
@@ -87,7 +90,18 @@ __declspec(noinline) tagBV *WpaEntryRestrictParamInfo(tagSYMBOL *sym)
     return sym->entry->restrictParams;
 }
 
-// @ 0x10138530 open 89% regalloc: func stays in eax and the parameter counter in bl where the original keeps func in esi and the counter in dh on the stack; the entry ternaries and the info block are laid out differently
+// The same for the counter in dh across this one.
+__declspec(noinline) Tuple *Tuple::FindNext(Tuple *t, unsigned char kind)
+{
+    t = t->next;
+    while (t && t->kind != kind)
+        t = t->next;
+    return t;
+}
+// Keeps the kind a parameter of FindNext.
+Tuple *NextOfKind(Tuple *t, unsigned char kind) { return Tuple::FindNext(t, kind); }
+
+// @ 0x10138530 forced 0,2,3,5,6,8,9,38,1,4,7,10,11,12,13,14,22,23,24,25,26,27,36,37,28,30,32,33,34,35,29,31,15,17,18,19,20,21,16; reg _param$1 dh; frame align pad
 void __fastcall WpaMemorizeParamInfo(tagFUNC *func)
 {
     tagSYMBOL *sym = func->func_symbol;
@@ -98,13 +112,13 @@ void __fastcall WpaMemorizeParamInfo(tagFUNC *func)
     tagWPARANGEPARAMINFO *ranges = entry ? entry->ranges : 0;
     tagWPAPARAMINFO *list = 0;
     unsigned char index;
-    unsigned char param = 1;
+    unsigned char param;
 
     if (Ltcg.value && (restrict || constants || aligns || ranges)) {
         tagSYMBOL *returnSym = func->returnSymbol;
         if (returnSym) {
-            int isRestrict = WpaWpaParamIsRestrict(sym, param);
-            int hasAlign = WpaWpaParamHasKnownMemRefAlign(param, sym, &index);
+            int isRestrict = WpaWpaParamIsRestrict(sym, 1);
+            int hasAlign = WpaWpaParamHasKnownMemRefAlign(1, sym, &index);
             if (isRestrict || hasAlign) {
                 tagWPAPARAMINFO *info = (tagWPAPARAMINFO *)getmem(0, sizeof(tagWPAPARAMINFO));
                 info->next = list;
@@ -116,29 +130,32 @@ void __fastcall WpaMemorizeParamInfo(tagFUNC *func)
                     info->alignment = aligns[index].alignment;
             }
             param = 2;
+        } else {
+            param = 1;
         }
         Tuple *p = Tuple::FindNext(func->graph->blocks->first, 0x17)->parameters;
-        while (p) {
+        for (; p; p = p->next, ++param) {
             int isRestrict = WpaWpaParamIsRestrict(sym, param);
             int isConst = WpaWpaParamIsConst(param, sym, &index);
             int hasAlign = WpaWpaParamHasKnownMemRefAlign(param, sym, &index);
             int hasRange = WpaWpaParamHasRange(param, sym, &index);
             if (hasAlign || isRestrict || isConst || hasRange) {
+                tagSYMBOL *symbol = p->sym->symbol;
                 tagWPAPARAMINFO *info = (tagWPAPARAMINFO *)getmem(0, sizeof(tagWPAPARAMINFO));
                 info->next = list;
-                info->symbol = p->sym->symbol;
+                info->symbol = symbol;
                 list = info;
                 if (isRestrict)
                     info->isRestrict = 1;
+                unsigned char i = index;
                 if (isConst)
-                    info->constant = &constants[index];
+                    info->constant = &constants[i];
                 if (hasAlign)
-                    info->alignment = aligns[index].alignment;
+                    info->alignment = aligns[i].alignment;
+                _ReadWriteBarrier();        // the range below reads index again
                 if (hasRange)
                     *(tagWPARANGEPARAMINFO **)info->field_c = &ranges[index];
             }
-            ++param;
-            p = p->next;
         }
     }
     func->params = list;

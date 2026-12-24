@@ -152,13 +152,16 @@ static __forceinline bool StepsToConstant(tagLOOP *loop, tagBLOCK *&b, Tuple *&t
     src = t->src;
     if (!LoptIsInductionVariable(src) || !LoptIsRegionConstant(src->next))
         return false;
-    br = Tuple::FindUse(t, &br);
-    if (br->kind != 0x11)
+    Tuple *use = Tuple::FindUse(t, &br);
+    if (use->kind != 0x11) {  // br is stored on both paths: the original compares first
+        br = use;
         return false;
+    }
+    br = use;
     return true;
 }
 
-// @ 0x101844c0 open 92% regalloc: with conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1, speed off, counts entry=1000 bi@13.0=0:0:0 fill, prio _src$1 last and the CmpLeafs argument in eax, only the branch pointer differs: the original loads it into eax for the scan and into esi before the test of the profile, ours into ecx each time
+// @ 0x101844c0 forced 0,6,7,11,12,13,14,22,23,24,55,8,10,25,1,4,5,15,56,19,20,58,17,18,9,29,30,31,32,34,35,36,37,42,44,50,51,52,21,39,40,41,57~,16,45,46,53,54,47,49~,26,27,2,28,3,33,38,48/43; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; speed off; counts entry=1000 bi@13.0=0:0:0 fill; prio _src$1 last; reg _br$1 eax; recalc _br$1 off; reg s349 eax; frame align pad
 unsigned char LoptRemoveEmptyLoop(tagLOOP *loop, tagFUNC *func)
 {
     tagBLOCK *head = loop->head;
@@ -197,10 +200,10 @@ unsigned char LoptRemoveEmptyLoop(tagLOOP *loop, tagFUNC *func)
     Tuple::Remove(GoptGetUse(sym), 0);
     Tuple::Remove(GoptGetDef(sym), 0);
     Tuple::Remove(t, 0);
+    Tuple *branch = br;
     if (tls_0.profile)
-        PogoTupCondToUncondBranch(br, 0);
-    else
-        Tuple::RemoveBranch(br);
+        PogoTupCondToUncondBranch(branch, 0);
+    Tuple::RemoveBranch(branch);
     tls_0.field_de50 = 1;
     b = tail->next;
     for (Tuple *n = b->first->next; n != b->end; n = n->next)

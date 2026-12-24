@@ -1,5 +1,7 @@
 // Float (base type 5) detection over the expression tree.
 #include "fleet/tuple_s084.h"
+#include "accessors.h"
+CHECKED_READ(line)
 
 bool __fastcall SduHasFloat(Tuple *);
 
@@ -59,16 +61,17 @@ static __forceinline int KindMask(unsigned char kind)
 // An operand that is defined by an expression tree (a SpecInfo with a tuple).
 #define IS_TREE_LEAF(s) (KindMask((s)->kind) && ((SpecInfo *)(s)->field_24)->tuple)
 
-// @ 0x101e4860 open 92% regalloc: the function pointer is in ebx and the stored-value test reads src->next twice in the original; the TLS base loads are ordered differently
+// @ 0x101e4860 open 95% regalloc: with reg _info$1 eax; reg _line$1 edx; reg _src$1 ebx forced, only the two stores of inTree differ: the original sets eax to 0 or 1 and shares one mov [ebp-8], eax, this build stores the constants. Forcing, spilling or reordering inTree (three webs, 4 registers each), a profile, a shared store in the source and a flag setter do not give it
 void __fastcall SduUnnestTrees(tagFUNC *func)
 {
     int depth = 0;
     int inTree = 0;
     for (Tuple *t = func->entry->body->first; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR) {
-            tls_0.line = t->line;
-            if (t->line)
-                tls_0.absLine = t->line + func->lineBase;
+            tls_0.line = Read_line(t);
+            unsigned short line = Read_line(t);
+            if (line)
+                tls_0.absLine = line + func->lineBase;
             for (Tuple *s = t->src; s; s = s->next) {
                 if (IS_TREE_LEAF(s))
                     --depth;
@@ -85,10 +88,14 @@ void __fastcall SduUnnestTrees(tagFUNC *func)
                     if (t->kind == 0x11) {
                         // The second source: the value stored.
                         Tuple *src = t->src;
-                        if (src->next && KindMask(src->next->kind)) {
-                            SpecInfo *info = (SpecInfo *)src->next->field_24;
-                            if (info->tuple)
-                                SduMoveExpr(info->tuple);
+                        // volatile: the original tests the link in memory and then loads it.
+                        if (*(Tuple *volatile *)&src->next) {
+                            Tuple *value = src->next;
+                            if (KindMask(value->kind)) {
+                                SpecInfo *info = (SpecInfo *)value->field_24;
+                                if (info->tuple)
+                                    SduMoveExpr(info->tuple);
+                            }
                         }
                     } else {
                         SduMoveExpr(t);

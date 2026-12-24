@@ -37,7 +37,7 @@ __forceinline void addOffset(tagSYM *s, long adjustment)
     } while (s);
 }
 
-// @ 0x1011ab50 open 84% regalloc: forcing local to ebx, param to edi and the block and symbol to esi and edx recovers the frame; the two offset loops still allocate the adjustment differently
+// @ 0x1011ab50 open 84% regalloc: with local ebx, param edi (chosen last), b esi, s edx, t441 and t442 ecx, s21 and s22 edi and s17 ecx forced, frame, spill slot and registers are the original\'s; left are the block order and storage class 5, where the original adds the memory to param in edi and reloads param after the loop, and this build loads first and adds the spilled param; operand order, swaps and priorities did not change that
 void SymSetOffsets(tagFUNC *func)
 {
     int local = func->localAdjustment, param = func->paramAdjustment;

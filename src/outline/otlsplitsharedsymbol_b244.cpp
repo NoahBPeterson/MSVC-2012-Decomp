@@ -126,7 +126,8 @@ struct ThreadState {
     char field_11580[0x123f4 - 0x11580];
     int managed;                        // +0x123f4
 };
-extern __declspec(thread) ThreadState tls_180;
+// Defined here so that this file's own link puts it at 0 of the thread's block, as in the original.
+__declspec(thread) ThreadState tls_0;
 
 namespace TypeSystem { tagRICHTYPE *GetType(tagMOD *, unsigned); }
 char *getmem(unsigned pool, unsigned size);
@@ -140,12 +141,14 @@ void db_to_be_emitted(tagSYMLIST **, tagSYMBOL *);
 void WvmCastArgumentFromVoidPtr(Tuple **, tagSYMBOL *, tagSYM *, tagSYM *);
 tagCORSIG *WvmGetCorsigFromSymbol(tagSYM *, unsigned char);
 tagCORSIG *WvmGetAddrOfSig(tagCORSIG *, int);
-int WvmWriteCEEType(unsigned char *, TupleType);
+int WvmWriteCEEType(unsigned char *, int, TupleType);
 
 extern const TupleType g_103e8208;
 extern const TupleType g_103e820c;
 extern const TupleType g_103e8210;
 
+// The assumptions in these accessors are needed for the registers; the one in TypesOf also keeps the field's
+// offset in a register.
 static __forceinline unsigned AddressTaken(tagSYMBOL *symbol)
 {
     unsigned taken = symbol->addressTaken;
@@ -160,37 +163,50 @@ static __forceinline unsigned AlignmentOf(tagSYMBOL *symbol)
     return alignment;
 }
 
-static __forceinline hashtab *AddressTypes(tagMOD *module)
-{
-    __assume(module != 0);
-    return module->addressTypes;
-}
-
-// Its own body (fgopt, 0x100cce90): the caller below relies on what it leaves alone.
-__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
-{
-    return a.bits == b.bits;
-}
-
-// A type that is kept in an SSE register.
-static __forceinline bool IsVector(const TupleType &type)
+// The three vector types that have a type of their own.
+static __forceinline bool IsNamedVector(const TupleType &type)
 {
     return TupleType::EquivType(type, g_103e8210) || TupleType::EquivType(type, g_103e820c)
-        || TupleType::EquivType(type, g_103e8208)
-        || (type.BaseType() == 0xc && type.size <= 0x10) || (type.BaseType() == 0xd && type.size <= 0x10)
-        || (type.BaseType() == 0xe && type.size <= 0x10);
+        || TupleType::EquivType(type, g_103e8208);
 }
 
-// @ 0x101dfba0 open
+// A vector of up to 16 bytes: it is kept in an SSE register.
+static __forceinline bool IsShortVector(const TupleType &type, unsigned base)
+{
+    return (base == 0xc && type.size <= 0x10) || (base == 0xd && type.size <= 0x10) || (base == 0xe && type.size <= 0x10);
+}
+
+static __forceinline int PointerSize()
+{
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state->pointerType.size;
+}
+
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state;
+}
+
+static __forceinline hashtab **TypesOf(tagMOD *module)
+{
+    hashtab **types = &module->addressTypes;
+    __assume(types != 0);
+    return types;
+}
+
+// @ 0x101dfba0 forced frame align pad; conv ?WvmWriteCEEType@@YIHPAEHVTupleType@@@Z dead=1; reg t1015 ecx; reg t987 ecx; prio t987 first
 void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *table, Tuple *call, Tuple *after, int)
 {
-    ThreadState *state = (ThreadState *)((char *)&tls_180 - 0x180);
     tagSYMBOL *symbol = sym->symbol;
     sym->field_39 = 1;
-    int managedPtr = state->managed ? (sym->field_a >> 6) & 1 : 0;
+    int managedPtr = tls_0.managed ? (sym->field_a >> 6) & 1 : 0;
     int byAddress;
-    if (sym->field_3b || !symbol || sym->owner->next || sym->type.BaseType() == 6 || sym->type.BaseType() == 7
-        || IsVector(sym->type) || managedPtr || sym->size != state->pointerType.size || sym->type.BaseType() == 5)
+    unsigned base;
+    if (sym->field_3b || !symbol || sym->owner->next || (base = sym->type.BaseType()) == 6 || base == 7
+        || IsNamedVector(sym->type) || IsShortVector(sym->type, base) || managedPtr || sym->size != tls_0.pointerType.size || base == 5)
         byAddress = 1;
     else
         byAddress = 0;
@@ -205,8 +221,8 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
     int size;
     unsigned char alignment;
     if (byAddress) {
-        size = state->pointerType.size;
         storage = 3;
+        size = PointerSize();
         alignment = 0;
     } else {
         size = symbol->size;
@@ -230,9 +246,9 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
         local->field_3f |= 1;
     if (symbol && symbol->typeIndex) {
         if (byAddress) {
-            if (AddressTypes(state->module)) {
+            if (*TypesOf(State()->module)) {
                 int known;
-                unsigned long index = get_hashtab(AddressTypes(state->module), symbol->typeIndex, &known);
+                unsigned long index = get_hashtab(*TypesOf(State()->module), symbol->typeIndex, &known);
                 if (known) {
                     local->typeIndex = index;
                     local->type = TypeSystem::GetType(local->module, local->typeIndex);
@@ -247,7 +263,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
     tagBESYMTAB *current = SymSwapSymtab(table);
     tagSYM *localSym = SymMakeUserVar(local);
     tagSYM *parameterSym = SymMakeUserVar(parameter);
-    state->symbolTable = current;
+    tls_0.symbolTable = current;
     if (to->scopes)
         db_to_be_emitted(&to->scopes->next->symbols, local);
     tagSYM *member = sym;
@@ -256,23 +272,25 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
         member = member->next;
     } while (member);
     to->symbol->parameterCount++;
+    tagSYM *argument = localSym;
     Tuple *entry = Tuple::FindNext(to->graph->head->first, 0x17);
-    if (state->managed && managedPtr) {
-        state->field_dcb0 = 0;
-        state->line = 0;
-        WvmCastArgumentFromVoidPtr(&state->argumentCasts, parameter, parameterSym, localSym);
+    if (tls_0.managed && managedPtr) {
+        tls_0.field_dcb0 = 0;
+        tls_0.line = 0;
+        WvmCastArgumentFromVoidPtr(&tls_0.argumentCasts, parameter, parameterSym, localSym);
+        argument = parameterSym;
     }
-    Tuple *leaf = Tuple::MakeSymSimple(parameterSym);
+    Tuple *leaf = Tuple::MakeSymSimple(argument);
     leaf->next = entry->parameters;
     entry->parameters = leaf;
     leaf->operandFlags |= 0x40;
-    state->line = call->line;
+    tls_0.line = call->line;
 
-    if (state->managed) {
+    if (tls_0.managed) {
         tagCORSIG *sig = WvmGetCorsigFromSymbol(sym, byAddress);
         if (!sig) {
             sig = (tagCORSIG *)getmem(0, 5);
-            sig->size = WvmWriteCEEType(sig->data, sym->type);
+            sig->size = WvmWriteCEEType(sig->data, 0, sym->type);
             if (byAddress)
                 sig = WvmGetAddrOfSig(sig, 0);
         }
@@ -282,18 +300,18 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
 
     Tuple *value;
     if (byAddress) {
-        if (sym->kind != 3) {
+        if (sym->kind == 3) {
             SymPromoteTmpvar(sym, 1);
-            if (IsVector(sym->type)) {
+            if (IsNamedVector(sym->type) || IsShortVector(sym->type, sym->type.BaseType())) {
                 tagSYM *m = sym;
                 do {
                     m->field_b |= 0x10;
                     m = m->next;
                 } while (m);
+                sym->owner->symbol->addressTaken = 1;
+                from->moreFlags |= 8;
             }
         }
-        sym->owner->symbol->addressTaken = 1;
-        from->moreFlags |= 8;
         value = Tuple::MakeDataAddr(0x4fc, sym);
     } else
         value = Tuple::MakeSymSimple(sym);

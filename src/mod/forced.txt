@@ -10,9 +10,11 @@ mod/current.cpp  ?ModSaveLtcgModule@@YIXXZ  100f7820  0,2/1
 mod/savant_b148.cpp  ?ModNew@@YIPAUtagMOD@@PAGH@Z  100f7f00  0,2,3,5,6,8,1,7/4
 mod/pch_data.cpp  ?ModGetPchData@@YIPAUtagILMAP@@PAUtagMOD@@@Z  100fb190  0,2,3,5,1,4; frame align pad
 mod/modreleasepchs.cpp  ?ModReleasePchs@@YIXXZ  100fb370  0,9,10,22,11,21,12,14,15,17,18,19,20,16,1,2,3,5,6,8,4,7/13
+mod/subq_100fdad0.cpp  ?ModSetModuleFlags@@YIXPAUtagMOD@@@Z  100fdad0  swap 342; swap 345; swap 360; swap 380; swap 383; swap 386
 mod/hash.cpp  ?ModHashFileName@@YIKPAG@Z  100ff890  0,2,3,4,6,7,1,5
 mod/replaced_symbols.cpp  ?ModMarkSymKeyListAsReferenced@@YIXPAUtagSYMKEYLIST@@@Z  10114ed0  0,1,2,3,9,10,11,4,5/6,7,8; shrinkwrap off
 mod/modmarkextentryreferenced.cpp  ?ModMarkExtEntryReferenced@@YIXPAUtagSYMBOL@@H@Z  10115e80  0,9,10,11,12,14,22,15,17,18,19,21,23,16,20/1,2,3,4,5,6,7,8,13; conv ?ModMarkSymAsReferenced@@YIHPAUtagSYMBOL@@H@Z dead=1; frame align on
+mod/subq_10116170.cpp  ?ModCheckReplacedSymtabReferences@@YIXPAUtagSYMBOL@@G@Z  10116170  0,2,5,6,7,8,16,17,25,26,18,21,22,4,3,9,10,15,1,11,12,19,20~,23,24,13,14,27; frame align on; conv ?ModMarkSymAsReferenced@@YIHPAUtagSYMBOL@@H@Z dead=1; counts entry=1000 fill L12#3=1/99; speed off; recalc k1#1 off
 mod/update_call.cpp  ?ModUpdateSsrFromCall@@YIHPAUtagSYMBOL@@0@Z  10116260  0,1,2,3,4,5,6,20,21/7,8,9,10,11,12,13,14,15,16,17,18,19; prio sym first; reg sym ebx; reg other edi; reg original esi; shrinkwrap off
 mod/replaced_symbols.cpp  ?ModGetReplacedSymbol@@YIPAUtagSYMBOL@@PAU1@@Z  101162b0  0,4,5,2,6,17,18,7,8,9,10,11,12,13,14,16,20,21,1,19,3,15
 mod/modmarksymasreferenced.cpp  ?ModMarkSymAsReferenced@@YIHPAUtagSYMBOL@@H@Z  10116340  0,1,4,13,14,15,17,18,32,33,19,20,21,22,23,26,27,24,25,28,29,30,5,7,8,2,3,31,6/9,10,11,12,16; frame align on; reg t293 edi

@@ -58,9 +58,6 @@ Tuple *SzoRetypeLeaf(Tuple *, TupleType, int);
 
 CHECKED_READ(sym)
 CHECKED_READ(indirectSym)
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-
 
 static __forceinline unsigned Bit(Tuple *t)
 {
@@ -69,26 +66,7 @@ static __forceinline unsigned Bit(Tuple *t)
     return bit;
 }
 
-static __forceinline int EndsBlock(Tuple *t)
-{
-    if (t->kind == 0xe || t->kind == 0x11)
-        return 1;
-    if (t->kind == KIND_LABEL && !Bit(t))
-        return 1;
-    return 0;
-}
-static __forceinline int IsLabel(Tuple *t)
-{
-    return t->kind == KIND_LABEL;
-}
-static __forceinline int IsLabel2(Tuple *t)
-{
-    __assume(t != 0);
-    int label = t->kind == KIND_LABEL;
-    return label;
-}
-
-// @ 0x101ac9a0 open 93% other: frame:align=pad and the block order, and one instruction: the second test of the kind is `cmp cl, cl` here (c2 knows that it is a label), `cmp cl, 0x1a` in the original. A barrier after the first tests gives that cmp, but the way past the label test then runs through it too. Tried: predicates in inline helpers, switch, two reads, every copyprop and cse site off
+// @ 0x101ac9a0 forced 0,1,9,10,11,12,13,14,17,18,19,20,27,28,29,30,31,15,37,16,32/2,3,4,5,6,7,8,21,22,23,24,25,26,33,34,35,36; frame align pad
 // Looks backwards for the load that feeds a compare-and-exchange loop and puts a PREFETCHW in front of the loop.
 void CgiAddPrefetchWForLockCmpXchg(Tuple *instr, Tuple **args)
 {
@@ -102,7 +80,7 @@ void CgiAddPrefetchWForLockCmpXchg(Tuple *instr, Tuple **args)
         if (opcode != 0x54d) {
             if (opcode <= 0x5bb)
                 return;
-            _ReadWriteBarrier();
+            __assume(next != 0);                    // keeps the two halves of the range test apart
             if (opcode >= 0x71d)
                 return;
             if (opcode == 0x627 || opcode == 0x63f || opcode == 0x6ae || opcode == 0x6af)

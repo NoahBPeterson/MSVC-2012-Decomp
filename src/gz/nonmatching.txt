@@ -1,3 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-101156c0  open  85% regalloc: the original keeps the string in ebx/edi, made in [ebp-4] and the tls base in [ebp-8] with an ebp-relative 0xc frame; ours keeps made in ebx, the tls base in [ebp-4] and uses a 0x10 frame. The strlen shape and the init-list chain otherwise line up; the original's two rare blocks (tls table choice) are cold in the original only.
-1018f920  open  86% layout: the profile order and cold pieces of this 1498-byte function full of inlined rwlock/btree checks and symbol-equivalence walks differ, and our frame is 0x3c instead of 0x44 with different register homes for cur/inner/l; the /GS cookie is reproduced with `// build: /GS`
+1018f920  open  94% layout: 14 of the 19 missing instructions are jumps; with the block order and cur in esi forced the size is 1238 of 1233 bytes, and registers and stack slots still differ (leaf->sym, indexOf, count)

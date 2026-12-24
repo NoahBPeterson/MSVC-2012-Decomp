@@ -91,6 +91,21 @@ struct PROCSYM32 {
 
 char *__fastcall und_name_aux(tagSYMBOL *symbol, int, int);
 
+// The assertions keep these values apart, as they are in the original.
+static __forceinline bool IsNoInline(const tagSYMBOL *symbol)
+{
+    bool n = (symbol->flags5c >> 23 & 1);
+    __assume(n < 2);
+    return n;
+}
+
+static __forceinline tagINLINEINFO *InlineInfo(const tagSYMBOL *symbol)
+{
+    tagINLINEINFO *info = symbol->inlineInfo;
+    __assume(info != 0);
+    return info;
+}
+
 namespace OptDbg {
 class CDbgInfoGenerator {
 protected:
@@ -102,7 +117,18 @@ public:
     tagFUNC *func;                                  // 0x14
 };
 
-// @ 0x101dc730 open 90% regalloc: with frame align pad only the flags byte differs: the original merges the no-return bit with the optimised-debug bit and inserts the no-inline bit last, with the symbol in eax
+// Whether the function never returns.
+static __forceinline bool IsNever(const tagFUNC *func, unsigned flags)
+{
+    if (flags & 0x80000)
+        return false;
+    tagSYMBOL *symbol = func->symbol;
+    if (symbol->flags20 & 0x80)
+        return true;
+    return symbol->storage == 4 && (symbol->flags3b & 0x8000) && InlineInfo(symbol)->bottomUp.get_ipIsNoReturn();
+}
+
+// @ 0x101dc730 forced frame align pad
 void CDbgInfoGenerator::GenerateProcSym()
 {
     tagSYMBOL *symbol = func->symbol;
@@ -133,12 +159,9 @@ void CDbgInfoGenerator::GenerateProcSym()
     rec.seg = 0;
     CV_PROCFLAGS flags = {0};
     flags.CV_PFLAG_NOFPO = !(func->flags >> 13 & 1);
-    flags.CV_PFLAG_NEVER = !(func->flags & 0x80000) &&
-        ((func->symbol->flags20 & 0x80) ||
-         (func->symbol->storage == 4 && (func->symbol->flags3b & 0x8000) &&
-          func->symbol->inlineInfo->bottomUp.get_ipIsNoReturn()));
+    flags.CV_PFLAG_NEVER = IsNever(func, func->flags);
     flags.CV_PFLAG_OPTDBGINFO = 1;
-    flags.CV_PFLAG_NOINLINE = symbol->flags5c >> 23 & 1;
+    flags.CV_PFLAG_NOINLINE = IsNoInline(symbol);
     rec.flags = flags;
     syms->sub.buffer.Append((const unsigned char *)&rec, offsetof(PROCSYM32, off));
     syms->sub.GenerateReloc(0, symbol, 0);

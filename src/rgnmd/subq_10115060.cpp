@@ -1,137 +1,237 @@
-// @ 0x10115060 open 53% other: no 2005 reference; the tuple/type-class walk and the init-record field meanings are only structurally reconstructed from the listing, and the two symbol-emission blocks are approximated. Control flow of the original (strided arrays, 0x14-byte state table) is partly recovered.
-// rgnmd.obj: emit the IP-to-state map of a function into the C++ function-info record.
+// build: ltcg
+// RgnMdEmitIpToStateMap: makes the table that gives the exception state of each code address of
+// a function and its funclets, and enters it into the C++ function-info record.
 #include "tuple.h"
 
-struct tagREGION;
-struct tagSYMBOL;
+struct tagSYMTAB { int field_0; };
+struct tagFUNC;
+class ValidateNoWorkerWrite;
+template<class T, class Policy> class AccessControlled { public: T value; };
 
-struct tagSYMBOL {
-    int field_0;              // 0x00
-    char *name;               // 0x04
-};
-
+#pragma pack(push, 1)
 struct initil {
-    void *field_0;            // 0x00
-    initil *next;             // 0x04
-    int field_8;              // 0x08
-    unsigned short field_c;   // 0x0c
-    int field_e;              // 0x0e
-    int field_10;             // 0x10
-    int field_12;             // 0x12
-    char field_16[4];
-    int field_1a;             // 0x1a
+    int field_0;                // 0x00
+    initil *next;               // 0x04
+    int kind;                   // 0x08
+    unsigned short size;        // 0x0c
+    union {
+        __int64 value;          // 0x0e
+        struct { short field_e; int symbolSize; };  // 0x10
+    };
+    char field_16[4];           // 0x16
+    int count;                  // 0x1a
 };
-
-struct tagFUNCLOC {
-    char pad_0[8];
-    __int64 field_8;          // +8
+struct tagSYMBOL {
+    int field_0;
+    char *name;                 // 0x04
+    int field_8;
+    union { void *section; struct SymbolInfo *info; };  // 0x0c
+    char field_10[0x10];
+    char field_20[8];
+    int size;                   // 0x28
+    char field_2c[0xa];
+    unsigned char flags;        // 0x36
 };
+struct SymbolInfo {
+    char field_0[0x56];
+    void *section;              // 0x56
+};
+#pragma pack(pop)
 
+struct tagREGION {
+    int field_0, kind;          // 0x04
+    char field_8[0x40];
+    tagFUNC *funclet;           // 0x48
+};
+struct RegionList {
+    tagREGION *region;
+    RegionList *next;
+};
+struct tagBLOCK {
+    char field_0[0x1c];
+    Tuple *first;               // 0x1c
+};
+struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct tagFUNC {
-    tagSYMBOL *symbol;        // 0x00
-    char field_4[0x24];
-    void *field_28;           // 0x28
-    void *field_2c;           // 0x2c
-    Tuple *src;               // 0x30
-    char field_34[2];
-    unsigned char field_36;   // 0x36
+    tagSYMBOL *symbol;
+    int field_4;
+    tagFLOWGRAPH *graph;        // 0x08
+    char field_c[0x20];
+    tagREGION *region;          // 0x2c
+    RegionList *regions;        // 0x30
+    char field_34[0xb0];
+    unsigned flags;             // 0xe4
 };
+struct tagFUNCLOC {
+    int field_0;
+    int offset;                 // 0x04
+    int state;                  // 0x08
+    int field_c[2];
+};
+struct SectionOwner { tagSYMBOL *symbol; };
 
-extern unsigned char DeferSymbolEmission;
-extern void *Symtab0;
-extern char g_1001b44c[];
-extern __declspec(thread) char tls_0[];   // the thread block
+enum INIT_TYPE { INIT_0 = 0, INIT_1 = 1, handlerReference = 0x12 };
+enum tagMEMPOOL { POOL_0 = 0, POOL_4 = 4 };
+enum PutSymFlags { PUT_2 = 2 };
 
-char *getmem(unsigned, unsigned);
-template <int N, class T> T *__fastcall AllocateArray(unsigned);
-void *__fastcall newnametabwithname(int, void *, int, int, int, int, int, int, int, int, int);
-void __fastcall AssociateInitSymbol(void *);
-void __fastcall RgnMdMakeSymName(void *, const char *, const char *, int);
-void __fastcall SsrChangeAlignment(void *, int);
-initil *__fastcall new_init(int);
-void __fastcall put_init(initil *, tagREGION *);
-void __fastcall to_be_emitted(tagREGION *, int);
-void __fastcall putsym(void *, int, tagREGION *);
-initil **__fastcall InitCreateSymbolicSubrec(initil **, void *, int, int, int);
-tagFUNCLOC *__fastcall UWGetFuncLoc(Tuple *);
-void __fastcall RgnMdEmitSepCodeIpToStateMap(Tuple *, Tuple *, int *, initil ***, int *);
+class SymbolEmission {
+public:
+    static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
+    static void AssociateInitSymbol(tagSYMBOL *);
+};
+extern tagSYMTAB Symtab0;
 
-// Emits one symbolic subrecord per function-location change of the instruction
-// stream, then the init symbols of the map.
-void __fastcall RgnMdEmitIpToStateMap(initil ***rec, tagFUNC *func)
+tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long,
+                              unsigned char, int, int);
+void RgnMdMakeSymName(tagSYMBOL *, const char *, const char *, int);
+void SsrChangeAlignment(tagSYMBOL *, unsigned char);
+tagFUNCLOC *UWGetFuncLoc(Tuple *);
+template<int pool, class T> T *AllocateArray(unsigned);
+void RgnMdEmitSepCodeIpToStateMap(Tuple *, Tuple *, int *, initil ***, int *);
+initil *new_init(INIT_TYPE);
+initil **InitCreateSymbolicSubrec(initil **, tagSYMBOL *, long, char, INIT_TYPE);
+initil *put_init(initil *, tagSYMBOL *);
+tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
+
+struct ThreadState {
+    char field_0[0xdccc];
+    tagFUNC *func;              // 0xdccc
+    SectionOwner *owner;        // 0xdcd0
+    char field_dcd4[0xf704 - 0xdcd4];
+    tagSYMTAB *symtab;          // 0xf704
+    char field_f708[0x107fc - 0xf708];
+    int separateCode;           // 0x107fc
+    char field_10800[0x119f0 - 0x10800];
+    tagFUNCLOC *locations;      // 0x119f0
+    char field_119f4[0x123f4 - 0x119f4];
+    int noFunclets;             // 0x123f4
+};
+// Defined here, so that the link puts it at the start of the thread block.
+__declspec(thread) ThreadState tls_0;
+
+// Appends a four-byte integer to a list of initialisers.
+#define FILL_INT(where, number) \
+    { \
+        (*where)->count = 1; \
+        (*where)->size = 4; \
+        (*where)->kind = 2; \
+        (*where)->value = number; \
+    }
+#define SET_INT(where, number) \
+    { \
+        *where = new_init(INIT_1); \
+        FILL_INT(where, number) \
+    }
+
+static __forceinline unsigned char Log2(unsigned n)
 {
-    initil *init = new_init(0);
-    initil **cur = &init->next;
-    int n = 0;
-    Tuple **tab1 = AllocateArray<8, Tuple *>(0xff);
-    Tuple **tab2 = AllocateArray<8, Tuple *>(0xff);
-    tab2[0] = 0;
-    tab1[0] = 0;
-    Tuple *t = func->src;
+    int bits = 0;
+    while (n >>= 1)
+        bits++;
+    return (unsigned char)bits;
+}
+
+static __forceinline bool IsFunclet(int kind)
+{
+    return kind == 7 || kind == 8 || kind == 5 || kind == 6;
+}
+
+static __forceinline tagFUNCLOC *LocationOf(Tuple *t)
+{
+    return t->field_2c == -1 ? 0 : &tls_0.locations[t->field_2c];
+}
+
+// @ 0x10115060 open 89% regalloc: also with a guessed profile forced: tls.noFunclets is read twice in the original and kept in a register here, pieces and current are spilled elsewhere
+void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
+{
+    initil *head = new_init(INIT_0);
+    initil **tail = &head->next;
+    initil **at = tail;
+    unsigned pieces = 0;                             // of separated code
+    Tuple **starts = AllocateArray<8, Tuple *>(0xff);
+    Tuple **ends = AllocateArray<8, Tuple *>(0xff);
+    ends[0] = 0;
+    starts[0] = 0;
+    RegionList *next = func->regions;
     int count = 0;
     int state = -2;
-    char *th = tls_0;
-    int savedDccc = *(int *)(th + 0xdccc);
-    *(int *)(th + 0xdccc) = (int)func;
-    if (*(int *)((char *)func->field_2c + 4) == 7) {
-        for (t = t->next; t && *(int *)(th + 0x123f4) == 0; t = t->next) {
-            int cls = *(int *)((char *)*(void **)t + 4);
-            if (cls != 7 && cls != 8 && cls != 5 && cls != 6)
-                break;
-            for (Tuple *u = *(Tuple **)((char *)*(void **)((char *)func + 8) + 0x1c); u; u = u->next) {
-                if (!(u->flags & 1))
-                    continue;
-                int idx = u->field_2c;
-                int v;
-                if (idx == -1)
-                    v = -1;
-                else
-                    v = *(int *)(th + 0x119f0 + idx * 0x14 + 8);
-                if (v == state || v == -2)
-                    continue;
-                state = v;
-                tagFUNCLOC *loc = UWGetFuncLoc(u);
-                int off = (int)loc->field_8 - *(unsigned char *)((char *)u + 0x24);
-                initil **sub = InitCreateSymbolicSubrec(cur, *(void **)((char *)tab2 - 4 + n * 4), off, 4, 0x12);
-                initil *ni = new_init(1);
-                *sub = ni;
-                ni->field_1a = 1;
-                ni->field_c = 4;
-                ni->field_8 = 2;
-                ni->field_e = v;
-                ni->field_12 = v < 0 ? -1 : 0;
-                cur = &ni->next;
-                count++;
+    tagFUNC *saved = tls_0.func;
+    tagFUNC *current = func;
+    do {
+        tls_0.func = current;
+        if (current->region->kind != 7) {
+            for (Tuple *t = current->graph->first->first; t; t = t->next) {
+                if (tls_0.separateCode && !(current->flags & 0x80000)) {
+                    if (t->kind == 0x16 && t->opcode == 0x59f) {
+                        if (pieces)
+                            ends[pieces - 1] = t->prev;
+                        starts[pieces] = t;
+                        ends[pieces] = 0;
+                        pieces++;
+                        state = -2;
+                    }
+                    if (!t->next)
+                        ends[pieces - 1] = t;
+                    if (pieces && !ends[pieces - 1])
+                        continue;
+                }
+                if (t->flags & TUPLE_IS_INSTR) {
+                    int newState = LocationOf(t)->state;
+                    if (newState != state && newState != -2) {
+                        state = newState;
+                        tail = InitCreateSymbolicSubrec(tail, current->symbol,
+                                                        UWGetFuncLoc(t)->offset - *(unsigned char *)&t->field_24, 4,
+                                                        handlerReference);
+                        SET_INT(tail, newState);
+                        tail = &(*tail)->next;
+                        at = tail;
+                        count++;
+                    }
+                }
             }
         }
+        do {
+            if (current == func)
+                current = 0;
+            else
+                next = next->next;
+        } while (!tls_0.noFunclets && next && !IsFunclet(next->region->kind));
+        current = next && !tls_0.noFunclets ? next->region->funclet : 0;
+    } while (current);
+    tls_0.func = saved;
+
+    for (unsigned i = 0; i < pieces; i++)
+        RgnMdEmitSepCodeIpToStateMap(starts[i], ends[i], &state, &at, &count);
+
+    if (count) {
+        bool defer = SymbolEmission::DeferSymbolEmission.value;
+        tagMEMPOOL pool = defer ? POOL_4 : POOL_0;
+        tagSYMTAB *symtab = defer ? &Symtab0 : tls_0.symtab;
+        tagSYMBOL *map = newnametabwithname(0, symtab, 6, count * 8, 4, pool, 4, 0x80, 0, 0, 0);
+        RgnMdMakeSymName(map, "ip2state", func->symbol->name, 0);
+        map->section = tls_0.owner->symbol->info->section;
+        SymbolEmission::AssociateInitSymbol(map);
+        SsrChangeAlignment(map, Log2(4));
+        head->symbolSize = map->size;
+        put_init(head, map);
+        putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tls_0.symtab, map, PUT_2);
+        initil *made = new_init(INIT_1);
+        initil **where = *record;
+        *where = made;
+        (*where)->count = 1;
+        (*where)->size = 4;
+        (**record)->kind = 2;
+        (**record)->value = count;
+        *record = &(**record)->next;
+        *record = InitCreateSymbolicSubrec(*record, map, 0, 4, handlerReference);
+    } else {
+        initil *made = new_init(INIT_1);
+        initil **where = *record;
+        *where = made;
+        (*where)->count = 2;
+        (*where)->size = 4;
+        (**record)->kind = 2;
+        (**record)->value = 0;
+        *record = &(**record)->next;
     }
-    *(int *)(th + 0xdccc) = savedDccc;
-    int align = DeferSymbolEmission ? 4 : 0;
-    void *nameTab = newnametabwithname(0, Symtab0, 6, n << 3, 4, align, 4, 0x80, 0, 0, 0);
-    RgnMdMakeSymName(nameTab, g_1001b44c, func->symbol->name, 0);
-    *(int *)((char *)nameTab + 0xc) = *(int *)((char *)*(int *)(th + 0xdcd0) + 0x56);
-    AssociateInitSymbol(nameTab);
-    SsrChangeAlignment(nameTab, 1);
-    init->field_10 = *(int *)((char *)nameTab + 0x28);
-    put_init(init, (tagREGION *)func);
-    if (DeferSymbolEmission)
-        putsym(Symtab0, 2, (tagREGION *)nameTab);
-    initil *r = new_init(1);
-    initil **out = (initil **)rec;
-    (*out)->next = r;
-    r->field_1a = 1;
-    r->field_c = 4;
-    r->field_8 = 2;
-    r->field_e = state;
-    r->field_12 = state < 0 ? -1 : 0;
-    initil *r2 = new_init(1);
-    r->next = r2;
-    r2->field_1a = 1;
-    r2->field_c = 4;
-    r2->field_8 = 2;
-    r2->field_e = 0;
-    r2->field_12 = 0;
-    initil **res = InitCreateSymbolicSubrec(&r2->next, nameTab, 0x12, 0, 0);
-    *rec = res;
-    to_be_emitted((tagREGION *)func, (func->field_36 >> 5) & 1);
 }

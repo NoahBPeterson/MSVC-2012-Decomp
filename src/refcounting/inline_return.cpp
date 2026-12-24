@@ -38,7 +38,7 @@ __declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
     field_14 = (field_14 & 3) | (value << 2);
 }
 
-// @ 0x1008d3b0 open 95% regalloc: what is left is the block order and the copy of list into p. With c2force's copyprop L7#2 off the test runs on eax and old, oldKey and key get the original's slots, but p then keeps an unused slot of its own (frame 0x14, not 0x10); a dozen spellings of the two loops (while, do, helpers, one cursor for both, barriers) give no better
+// @ 0x1008d3b0 open 97% regalloc: with c2force's `prio _p$1 last` everything agrees but the block order and one unused stack slot: p gets a slot of its own although it is never stored (frame 0x14, not 0x10), and c2force refuses to join it with another one (all are live together). Not found: a spelling without that slot (a cursor of its own behind the null test, helpers for either loop, one cursor for both, barriers), nor another allocation order (each of p, list, old, target and the key at every place)
 void RefCounting::FixupInlineReturn(Tuple *instr, Tuple *operand)
 {
     int key = LifetimeOf(operand);
@@ -46,7 +46,7 @@ void RefCounting::FixupInlineReturn(Tuple *instr, Tuple *operand)
     RefLifetimeInfo *old = lifetimes[oldKey];
     RefLifetimeInfo *target = lookup(key);
     RefList *list = old->definitions;
-    for (RefList *p = list; p; p = p->next) {
+    for (RefList *p = old->definitions; p; p = p->next) {
         Tuple *dst = Tuple::AppendDst(p->instruction, operand);
         dst->set_ssa_DefNo(0);
         dst->field_14 &= ~3;

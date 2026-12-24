@@ -1,7 +1,9 @@
-// build: /EHs-c-
+// build: ltcg /Ob1 /EHs-c-
 #include <string.h>
 class rwlock {
 public:
+    void AcquireShared();
+    void AcquireExclusive();
     void Release();
 };
 extern rwlock *global_symtab_lock;
@@ -19,6 +21,9 @@ public:
     AutoWriteLock(rwlock *, char *, int);
     ~AutoWriteLock() { if (held) lock->Release(); }
 };
+// The constructors are here for the link: it drops their unread location arguments.
+AutoReadLock::AutoReadLock(rwlock *l, char *, int) : lock(l), held(true) { lock->AcquireShared(); }
+AutoWriteLock::AutoWriteLock(rwlock *l, char *, int) : lock(l), held(true) { lock->AcquireExclusive(); }
 class TupleType {
 public:
     unsigned bits;
@@ -47,11 +52,12 @@ public:
     static tagCALLSIGNATURE *EnterCallSignature(unsigned char, int, tagCALLSIGNATURETYPE, tagCALLSIGNATURETYPE *);
 };
 
-// @ 0x100edd00 open 83% frame: the original puts args and hash at ebp+8 and +12 before the result type at +16; this build passes the result type first
+// @ 0x100edd00 open 86% frame: mainly the stack parameters (the original has args and hash before the result type), 4 bytes of padding and the block order differ; the link orders parameters so when all callers have an aligned frame (as _FMput, docs/codegen.md), and no line forces it
 tagCALLSIGNATURE *Tuple::LookUpCallSignature(unsigned char convention, int count,
     tagCALLSIGNATURETYPE result, tagCALLSIGNATURETYPE *args, unsigned hash)
 {
-    AutoReadLock guard(global_symtab_lock, 0, 0);
+    // The volatile read keeps the lock an argument, as it is where other files pass other locks.
+    AutoReadLock guard((rwlock *volatile &)global_symtab_lock, 0, 0);
     tagCALLSIGNATURE **head = &TupCallSignatureList[hash].ptr;
     tagCALLSIGNATURE **link = head;
     tagCALLSIGNATURE *p = *head;
@@ -72,7 +78,7 @@ tagCALLSIGNATURE *Tuple::LookUpCallSignature(unsigned char convention, int count
     return p;
 }
 
-// @ 0x100edc10 open 81% frame: the original puts args before the result type on the stack, including at the call to LookUpCallSignature; a nontrivial copy constructor still gives the opposite order
+// @ 0x100edc10 open 83% frame: mainly the stack parameters (the original has args before the result type, here and in the call of LookUpCallSignature), 4 bytes of padding and the block order differ; the link orders parameters so when all callers have an aligned frame, and no line forces it
 tagCALLSIGNATURE *Tuple::EnterCallSignature(unsigned char convention, int count,
     tagCALLSIGNATURETYPE result, tagCALLSIGNATURETYPE *args)
 {
@@ -90,7 +96,7 @@ tagCALLSIGNATURE *Tuple::EnterCallSignature(unsigned char convention, int count,
         p->result = result;
         memcpy(p->args, args, count * sizeof(*args));
         p->field_4 = 0;
-        AutoWriteLock guard(global_symtab_lock, 0, 0);
+        AutoWriteLock guard((rwlock *volatile &)global_symtab_lock, 0, 0);
         p->next = TupCallSignatureList[hash].ptr;
         TupCallSignatureList[hash].ptr = p;
     }

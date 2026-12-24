@@ -1,0 +1,4 @@
+# ?SbvAnd@@YIXPAUtagBV@@0@Z (src/bitvect/minus.cpp), for its marker: guessed counts of the helpers it has in line.
+counts ?releaseNode@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=1000 fill @3=3 @4=1 @5=1 @6=999 @9=99 @10=1 @13=999 @14=1
+counts ?releaseSuffix@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=1000 fill @3=1 @4=9 @5=0 @6=1 @9=1 @10=9 @15=9 @16=1 @17=9 @18=1
+counts ?ReturnList@@YIXPAUtagBV@@@Z entry=1000 fill @1=3 @2=1 @5=1 @6=99 @9=1 @10=999 @11=1 @12=9 @13=1 @14=3

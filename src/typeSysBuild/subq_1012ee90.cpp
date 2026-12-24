@@ -1,4 +1,4 @@
-// @ 0x1012ee90 open 88% layout: the build keeps the rare blocks inline and inverts the branches; the original's profile moved them out (counts forcing)
+// @ 0x1012ee90 forced 0,1,2,3,5,7,9,10,15,4,6,8/11,12,13,14
 // Library unordered_map member from typeSysBuild.obj:
 // std::_Hash<std::_Umap_traits<unsigned int, unsigned int,
 //     std::_Uhash_compare<unsigned int, std::hash<unsigned int>, std::equal_to<unsigned int> >,

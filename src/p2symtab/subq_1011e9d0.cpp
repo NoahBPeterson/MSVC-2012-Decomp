@@ -1,242 +1,352 @@
-// @ 0x1011e9d0 open 56%
-struct initil;
-struct tagILMAP;
+// build: /Zc:wchar_t- /Oi
+// init_values (p2symtab.obj): reads the values of one initializer from the IL.
+extern "C" {
+void *__cdecl memset(void *, int, unsigned);
+void *__cdecl memcpy(void *, const void *, unsigned);
+__declspec(dllimport) int __cdecl memcpy_s(void *, unsigned, const void *, unsigned);
+}
+#pragma function(memcpy)
 
-extern void *getmem(int pool, int size);
-extern int shread();
-extern unsigned long loread();
-extern void nread(void *dst, int n);
-extern unsigned long doread();
-extern void int64read(void *lo, void *hi);
-extern void tiskip();
-extern void free_init(initil *n);
-extern void assert(int expr, int line);
-extern void *memcpy(void *, const void *, unsigned);
-
-extern int g_10018870;
-
-struct initil {
-    int field_0;              // +0  kind
-    initil *child;            // +4
-    int field_8;              // +8  key / opcode
-    unsigned short len;       // +0xc
-    union {
-        unsigned char *data;  // +0xe
-        unsigned char bytes[4];
-    } u;
-    unsigned char field_10;   // +0x10
-    unsigned char field_11;
-    unsigned char field_12[8]; // +0x12 64-bit value
-    unsigned short field_1a;  // +0x1a count
+enum INIT_TYPE {
+    INIT_BYTES = 1,             // `count` times a value of `size` bytes; of type 6 the bytes stand elsewhere
+    INIT_ADDRESS = 2,           // a symbol's address and an offset
+    INIT_STRING = 3,
+    INIT_BYTE = 4,
+    INIT_REPEATED = 5,          // starts a run of values that are joined into one record
+    INIT_END_REPEATED = 6,
+    INIT_END_VALUES = 7,
+    INIT_KEY = 8,
+    INIT_COUNTED_STRING = 0xb,
+    INIT_WITH_PREFIXES = 0x10,
+    INIT_END_PREFIXES = 0x11,
+    INIT_ADDRESS_2 = 0x12,
+    INIT_ADDRESS_3 = 0x14,
+    INIT_SKIPPED = 0x18
 };
+enum { TYPE_REAL = 5, TYPE_POINTED = 6 };
 
 struct tagILMAP {
-    char *cursor;             // +0
-    char pad_4[4];
-    int field_8;              // +8
-    char pad_c[4];
-    int field_10;             // +0x10
+    char *cur;
 };
-
-struct TlsModule {
-    char pad_0[0x444];
-    initil *initFree;         // +0x444
-    char pad_448[0x408];
-    void *field_850;          // +0x850
+#pragma pack(push, 1)
+struct InitPrefix {
+    InitPrefix *next;
+    char field_4;
+    char field_5;
 };
+struct initil {
+    INIT_TYPE kind;             // 0x00
+    initil *next;               // 0x04
+    union {                     // 0x08
+        initil *nextFree;
+        long type;
+        unsigned long key;
+        char byte;
+    };
+    union {
+        struct {
+            unsigned short size;        // 0x0c
+            union {                     // 0x0e
+                char *data;
+                char bytes[8];
+                char value1;
+                short value2;
+                long value4;
+                long value8[2];
+            };
+            char field_16[4];
+            union {                     // 0x1a
+                long count;
+                InitPrefix *prefixes;
+            };
+        };
+        struct {
+            long offset;                // 0x0c
+            char field_10;
+        };
+        struct {
+            int field_c;
+            unsigned long variable;     // 0x10: in the first record, the variable's key
+        };
+    };
+};
+#pragma pack(pop)
+struct tagMOD {
+    char field_0[0x28];
+    initil *initializers;       // 0x28
+    char field_2c[0x298];
+    char *firstCountedString;   // 0x2c4
+};
+struct ThreadState {
+    char field_0[0x444];
+    initil *freeInits;          // 0x444
+    char field_448[0x408];
+    tagMOD *module;             // 0x850
+};
+extern __declspec(thread) ThreadState tls_0;
 
-extern __declspec(thread) char tls_0[];
-
-static __forceinline TlsModule *State()
+// Reading through accessors like these, c2 compares a field in memory and loads it again for its use, as the original does.
+template<class T> static __forceinline T Read(T &field)
 {
-    TlsModule *p = (TlsModule *)(tls_0 + 8);
-    __assume(p != 0);
-    return p;
+    __assume(&field != 0);
+    return field;
 }
 
-#define CUR (*(unsigned char **)map)
-#define IV_CNT(n) ((n)->field_1a)
-#define IV_LEN(n) ((n)->len)
-#define IV_DATAP(n) ((n)->u.data)
+struct _DOUBLE { long lo, hi; };
+extern const unsigned short g_10018870[];
+__declspec(noreturn) void assert(const unsigned short *, int);
+char *getmem(unsigned, unsigned);
+long loread(tagILMAP *);
+short shread(tagILMAP *);
+_DOUBLE doread(tagILMAP *);
+void nread(tagILMAP *, int, char *);
+void int64read(tagILMAP *, long *, long *);
+void tiskip(tagILMAP *);
+void free_init(initil *);
 
-static initil *new_init(int kind)
+static __forceinline char cread(tagILMAP *map) { return *map->cur++; }
+
+// The readers of ioin.obj, which the original has inlined here.
+static __forceinline unsigned long ReadKey(tagILMAP *map)
 {
-    initil *n;
-    TlsModule *st = State();
-    if (st->initFree) {
-        n = st->initFree;
-        st->initFree = (initil *)n->child;
-        n->field_0 = 7;
-    } else
-        n = (initil *)getmem(0x1f, 0x1e);
-    n->field_0 = kind;
-    return n;
+    unsigned long low = 0, high = 0;
+    char *bytes = (char *)&low;
+    bytes[0] = cread(map);
+    bytes[1] = cread(map);
+    if (bytes[1] < 0) {
+        bytes[1] &= 0x7f;
+        ((char *)&high)[2] = cread(map);
+        ((char *)&high)[3] = cread(map);
+        low |= high >> 1;
+    }
+    return low;
+}
+static __forceinline long ReadLong(tagILMAP *map)
+{
+    long value = 0;
+    char c = cread(map);
+    if (c != -128)
+        return c;
+    ((char *)&value)[0] = cread(map);
+    ((char *)&value)[1] = cread(map);
+    ((char *)&value)[2] = cread(map);
+    ((char *)&value)[3] = cread(map);
+    return value;
+}
+static __forceinline short ReadShort(tagILMAP *map)
+{
+    short value = 0;
+    char c = cread(map);
+    if (c != -128)
+        return c;
+    ((char *)&value)[0] = cread(map);
+    ((char *)&value)[1] = cread(map);
+    return value;
+}
+static __forceinline long ReadFloat(tagILMAP *map)
+{
+    long value;
+    nread(map, 4, (char *)&value);
+    return value;
 }
 
+static __forceinline initil *NewInit(INIT_TYPE kind)
+{
+    initil *item;
+    if (Read(tls_0.freeInits)) {
+        item = Read(tls_0.freeInits);
+        tls_0.freeInits = item->nextFree;
+        memset(item, 0, sizeof(*item));
+    } else {
+        item = (initil *)getmem(31, sizeof(*item));
+    }
+    item->kind = kind;
+    return item;
+}
+
+static __forceinline void ReadScalar(tagILMAP *map, initil *init)
+{
+    init->type = cread(map);
+    init->size = cread(map);
+    switch (init->size) {
+    case 1:
+        init->value1 = cread(map);
+        break;
+    case 2:
+        init->value2 = ReadShort(map);
+        break;
+    case 4:
+        if (init->type == TYPE_REAL)
+            init->value4 = ReadFloat(map);
+        else
+            init->value4 = ReadLong(map);
+        break;
+    default:
+        if (init->type == TYPE_REAL)
+            *(_DOUBLE *)init->value8 = doread(map);
+        else
+            int64read(map, &init->value8[0], &init->value8[1]);
+        break;
+    }
+}
+
+// Whether the key of the variable stands in one of the module's own initializers.
+static __forceinline initil *FindVariable(initil *head)
+{
+    initil *list;
+    for (list = tls_0.module->initializers; list; list = list->nextFree) {
+        initil *value;
+        for (value = list->next; value; value = value->next)
+            if (value->key == head->variable)
+                break;
+        if (value)
+            break;
+    }
+    return list;
+}
+
+static __forceinline void ReadString(tagILMAP *map, initil *init, initil *head)
+{
+    unsigned pool;
+    if (FindVariable(head))
+        pool = 0x28;
+    else
+        pool = 0x1f;
+    init->kind = INIT_BYTES;
+    init->size = shread(map);
+    init->data = getmem(pool, init->size);
+    nread(map, init->size, init->data);
+    init->type = TYPE_POINTED;
+}
+
+static __forceinline void ReadCountedString(tagILMAP *map, initil *init)
+{
+    init->kind = INIT_BYTES;
+    init->count = 1;
+    init->type = TYPE_POINTED;
+    int length = (unsigned short)shread(map);
+    init->size = length + 2;
+    init->data = getmem(8, init->size);
+    init->data[0] = (char)length;
+    init->data[1] = ((char *)&length)[1];
+    nread(map, length, init->data + 2);
+    if (!tls_0.module->firstCountedString) {
+        unsigned size = init->size - 2;
+        char *copy = getmem(8, size);
+        memcpy_s(copy, size, init->data + 2, size);
+        tls_0.module->firstCountedString = copy;
+    }
+}
+
+static __forceinline void ReadPrefixes(tagILMAP *map, initil *init)
+{
+    InitPrefix **link = &init->prefixes;
+    char c;
+    do {
+        *link = (InitPrefix *)getmem(0x1f, sizeof(InitPrefix));
+        (*link)->field_4 = cread(map);
+        (*link)->field_5 = cread(map);
+        link = &(*link)->next;
+        c = cread(map);
+    } while (c != INIT_END_PREFIXES);
+}
+
+// Puts the bytes of `init` behind those of `run` and frees it.
+static __forceinline void Join(initil *run, initil *init)
+{
+    if (run->kind != INIT_BYTES)
+        assert(g_10018870, 0x1a56);
+    unsigned short size = run->size;
+    char *first = run->type == TYPE_POINTED ? run->data : run->bytes;
+    char *second = init->type == TYPE_POINTED ? init->data : init->bytes;
+    char *joined = getmem(0x1f, init->size + (short)size);
+    memcpy(joined, first, (short)size);
+    memcpy(joined + (short)size, second, init->size);
+    run->size += init->size;
+    run->type = TYPE_POINTED;
+    run->data = joined;
+    free_init(init);
+}
+
+// @ 0x1011e9d0 forced 0,1,3,8,10,11,12,13,36,51,52,53,57,59,60,62,70,82,83,85,86,92,14,15,23,24,34,35,38,39,40,42,43,45,46,48,63,64,66,9,67,44,61,65,54,56,37,55,58,47,4,5,6,7,84,68,69,41,89,25,49,91/2,16,17,18,19,87,20,21,22,26,27,28,29,30,31,32,33,50,71,80,81,72,73,74,75,76,77,78,79,90,88; frame align pad+callee; reg _joined$1 edi; reg _copy$1 edi; reg t1092 edx; reg t1058 eax
 void init_values(tagILMAP *map, initil *head)
 {
-    initil *owner = head;  // node whose child the next value node is linked to
-    initil *run = 0;       // first string piece of a joined run
+    initil *run = 0;            // the record into which the values of a repeated group are joined
+    initil *last = head;
     int joining = 0;
-    int kind = *CUR++;
-
-    if (kind == 7)
-        return;
-    for (;;) {
-        int tail = 0;  // 1: scalar reads, 2: string reads
-        initil *n = 0;
-
-        if (kind == 6) {
+    int kind;
+    while ((kind = cread(map)) != INIT_END_VALUES) {
+        if (kind == INIT_END_REPEATED) {
             joining = 0;
-            owner->child = run;
-            owner = run;
+            last->next = run;
+            last = run;
             run = 0;
-        } else {
-            n = new_init(kind);
-            switch (kind) {
-            case 1:
-                IV_CNT(n) = 1;
-                tail = 1;
-                break;
-            case 2:
-            case 0x14:
-                n->field_8 = loread();
-                n->len = (unsigned short)loread();
-                n->field_10 = *CUR++;
-                break;
-            case 3:
-                IV_CNT(n) = 1;
-                tail = 2;
-                break;
-            case 4:
-                *(unsigned char *)((char *)n + 8) = *CUR++;
-                break;
-            case 5: {
-                unsigned char c;
-                n->len = (unsigned short)loread();
-                c = *CUR++;
-                joining = 1;
-                if (c != 1 && c != 3)
-                    assert(0, 0x157c);
-                n->field_0 = 1;
-                tail = (c != 1) ? 2 : 1;
-                break;
-            }
-            case 8:
-                n->field_8 = loread();
-                break;
-            case 0xb: {
-                int len;
-                unsigned char *d;
-                n->field_0 = 1;
-                IV_CNT(n) = 1;
-                n->field_8 = 6;
-                len = shread();
-                IV_LEN(n) = (unsigned short)(len + 2);
-                d = (unsigned char *)getmem(7, len + 2);
-                IV_DATAP(n) = d;
-                d[0] = (unsigned char)len;
-                d[1] = (unsigned char)(len >> 8);
-                nread(d + 2, len);
-                break;
-            }
-            case 0x10: {
-                initil **pp = (initil **)((char *)n + 0x1a);
-                int k = 0x10;
-                while (k != 0x11) {
-                    initil *pr = (initil *)getmem(4, 0x1e);
-                    *pp = pr;
-                    *((unsigned char *)pr + 4) = *CUR++;
-                    *((unsigned char *)pr + 5) = *CUR++;
-                    k = *CUR++;
-                    pp = (initil **)pr;
-                }
-                tail = 1;
-                break;
-            }
-            case 0x18: {
-                int v;
-                nread(&v, 4);
-                n->field_8 = v;
-                break;
-            }
-            }
+            continue;
         }
-
-        if (tail == 1) {
-            n->field_8 = *CUR++;
-            IV_LEN(n) = (unsigned short)*CUR++;
-            switch (IV_LEN(n)) {
-            case 1:
-                *IV_DATAP(n) = *CUR++;
-                break;
-            case 2:
-                *(unsigned short *)IV_DATAP(n) = (unsigned short)shread();
-                break;
-            case 4:
-                *(unsigned long *)IV_DATAP(n) = loread();
-                break;
-            case 8:
-                ((unsigned long *)IV_DATAP(n))[0] = loread();
-                ((unsigned long *)IV_DATAP(n))[1] = loread();
-                break;
-            }
-        } else if (tail == 2) {
-            int pool = 4;
-            int len;
-            unsigned char *d;
-            initil *m;
-            initil *v;
-            for (m = (initil *)State()->field_850; m != 0; m = m->child) {
-                for (v = m->child; v != 0; v = v->child)
-                    if (v->field_8 == head->field_10) {
-                        pool = 7;
-                        break;
-                    }
-            }
-            n->field_0 = 1;
-            len = shread();
-            IV_LEN(n) = (unsigned short)len;
-            d = (unsigned char *)getmem(pool, (unsigned short)len);
-            IV_DATAP(n) = d;
-            for (unsigned i = (unsigned short)IV_LEN(n); i != 0; i--)
-                *d++ = *CUR++;
-            n->field_8 = 6;
+        if (kind == INIT_SKIPPED) {
+            for (long n = loread(map); n > 0; n--)
+                tiskip(map);
+            continue;
         }
-
-        if (kind != 6) {
-            if (joining) {
-                if (run != 0) {
-                    unsigned char *src1;
-                    unsigned char *src2;
-                    unsigned char *buf;
-                    int len1, len2;
-                    if (run->field_0 != 1)
-                        assert(0, 0x1640);
-                    src1 = (run->field_8 == 6) ? IV_DATAP(run) : run->u.bytes;
-                    src2 = (n->field_8 == 6) ? IV_DATAP(n) : n->u.bytes;
-                    len1 = IV_LEN(run);
-                    len2 = (unsigned short)IV_LEN(n);
-                    buf = (unsigned char *)getmem(4, len2 + len1);
-                    memcpy(buf, src1, len1);
-                    memcpy(buf + len1, src2, IV_LEN(n));
-                    IV_LEN(run) = (unsigned short)(IV_LEN(run) + IV_LEN(n));
-                    run->field_8 = 6;
-                    IV_DATAP(run) = buf;
-                    free_init(n);
-                } else {
-                    run = n;
+        initil *init = NewInit((INIT_TYPE)kind);
+        // The records of three kinds end in a scalar, those of two in a string. The case labels stand inside the
+        // branches that read these, so that there is one copy of each.
+        int c;
+        switch (kind) {
+        case INIT_REPEATED:
+            init->count = loread(map);
+            joining = 1;
+            c = cread(map);
+            if (c != INIT_BYTES && c != INIT_STRING)
+                assert(g_10018870, 0x198a);
+            init->kind = INIT_BYTES;
+            if (c == INIT_BYTES) {
+                if (0) {
+        case INIT_WITH_PREFIXES:
+                    ReadPrefixes(map, init);
                 }
+                if (0) {
+        case INIT_BYTES:
+                    init->count = 1;
+                }
+                ReadScalar(map, init);
             } else {
-                owner->child = n;
-                owner = n;
-                if (run != 0)
-                    assert(0, 0x1638);
+                if (0) {
+        case INIT_STRING:
+                    init->count = 1;
+                }
+                ReadString(map, init, head);
             }
+            break;
+        case INIT_ADDRESS:
+        case INIT_ADDRESS_2:
+        case INIT_ADDRESS_3:
+            init->key = ReadKey(map);
+            init->offset = ReadLong(map);
+            init->field_10 = cread(map);
+            break;
+        case INIT_BYTE:
+            init->byte = cread(map);
+            break;
+        case INIT_KEY:
+            init->key = loread(map);
+            break;
+        case INIT_COUNTED_STRING:
+            ReadCountedString(map, init);
+            break;
+        default:
+            assert(g_10018870, 0x1a49);
         }
-
-        kind = *CUR++;
-        if (kind == 7)
-            return;
+        if (joining) {
+            if (run)
+                Join(run, init);
+            else
+                run = init;
+        } else {
+            last->next = init;
+            last = init;
+            if (run)
+                assert(g_10018870, 0x1a4e);
+        }
     }
 }
