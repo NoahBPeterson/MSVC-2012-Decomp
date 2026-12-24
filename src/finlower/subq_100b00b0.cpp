@@ -1,4 +1,4 @@
-// @ 0x100b00b0 open 88%
+// @ 0x100b00b0 open 89% regalloc: written branch by branch from the original. Left: the 8-aligned frame (frame align on applies); t in edi and next in ebx (reg refuses both, other values hold them); and, probably from the profile, 0x13b tested before the switch, FWvmSafe compared with 0 and not with a register, a second epilogue. counts entry=1000 fill gave 90% and still another code size; fit found no register line
 // The final lowering pass over every instruction of the function (finlower.obj).
 // build: /O2
 
@@ -179,6 +179,8 @@ tagSYM *RegGetSubRegIfCan(tagSYM *reg, int bits, int);
 Tuple *SzoRetypeLeaf(Tuple *leaf, TupleType type, int);
 void CCSetUse(Tuple *t);
 tagSYMBOL *newlabel();
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 __declspec(noreturn) void assert(const wchar_t *file, int line);
 
 // Fields the original reads again at every use.
@@ -188,14 +190,35 @@ typedef Tuple *TuplePointer;
 typedef tagSYM *SymPointer;
 typedef tagSYMBOL *SymbolPointer;
 READ_AGAIN(TuplePointer, next)
-READ_AGAIN(TuplePointer, src)
-READ_AGAIN(TuplePointer, dst)
+READ_AGAIN(TuplePointer, constant)
 READ_AGAIN(SymPointer, sym)
-READ_AGAIN(SymPointer, reg)
 READ_AGAIN(SymbolPointer, symbol)
 READ_AGAIN(unsigned long, opcode)
 READ_AGAIN(unsigned long, number)
 READ_AGAIN(unsigned char, kind)
+READ_AGAIN(__int64, value)
+
+// The same with an assertion, which leaves the read in the compare that uses it.
+template<class T> static __forceinline tagSYM *RegOf(T *leaf)
+{
+    __assume(leaf != 0);
+    return leaf->reg;
+}
+template<class T> static __forceinline __int64 ValueOf(T *leaf)
+{
+    __assume(leaf != 0);
+    return leaf->value;
+}
+template<class T> static __forceinline Tuple *BaseOf(T *leaf)
+{
+    __assume(leaf != 0);
+    return leaf->src;
+}
+template<class T> static __forceinline Tuple *IndexOf(T *leaf)
+{
+    __assume(leaf != 0);
+    return leaf->dst;
+}
 
 // The kind goes through a register before it is tested: the assertion stands after the read.
 static __forceinline unsigned char KindOf(Tuple *leaf)
@@ -352,15 +375,15 @@ static __forceinline void RewriteOpscale(Tuple *t, Tuple *leaf)
 // ebp as the base needs an offset byte: make it the index.
 static __forceinline bool HasEbpBase(Tuple *leaf)
 {
-    return Read_opcode(leaf) == 0x4ff && leaf->src->reg == &tls_113f4[REG_EBP] && !leaf->scale;
+    return Read_opcode(leaf) == 0x4ff && BaseOf(leaf)->reg == &tls_113f4[REG_EBP] && !leaf->scale;
 }
 static __forceinline Tuple *MakeSwapped(Tuple *leaf)
 {
     Tuple *made;
     if (leaf->kind == KIND_EA)
-        made = Tuple::MakeEa(0x4ff, leaf->type, leaf->indirectSym, leaf->offset, Read_dst(leaf), Read_src(leaf));
+        made = Tuple::MakeEa(0x4ff, leaf->type, leaf->indirectSym, leaf->offset, leaf->dst, leaf->src);
     else
-        made = Tuple::MakeIndir(0x4ff, leaf->type, leaf->indirectSym, leaf->offset, Read_dst(leaf), Read_src(leaf),
+        made = Tuple::MakeIndir(0x4ff, leaf->type, leaf->indirectSym, leaf->offset, leaf->dst, leaf->src,
                                 (unsigned)leaf->reg, Cc(leaf));
     CopyVolatile(made, leaf);
     return made;
@@ -378,7 +401,7 @@ static __forceinline void RewriteEbpDst(Tuple *t, Tuple *leaf)
 
 static __forceinline bool HoldsZero(Tuple *leaf)
 {
-    return leaf->sym->storage == 0xd && KindOf(leaf->sym->constant) == KIND_CONST && !leaf->sym->constant->value;
+    return leaf->sym->storage == 0xd && KindOf(Read_constant(leaf->sym)) == KIND_CONST && !Read_constant(leaf->sym)->value;
 }
 
 static __forceinline Tuple *RemoveSelf(Tuple *t)
@@ -415,19 +438,18 @@ static __forceinline bool IsWide(const TupleType &type)
 {
     if (IsOneOf(type, g_103e7370, g_103e736c, g_103e7368))
         return true;
-    unsigned base = type.BaseType();
-    if (base == 0xc && type.Size() <= 0x10)
+    if (type.BaseType() == 0xc && type.Size() <= 0x10)
         return true;
-    if (base == 0xd && type.Size() <= 0x10)
+    if (type.BaseType() == 0xd && type.Size() <= 0x10)
         return true;
-    if (base == 0xe && type.Size() <= 0x10)
+    if (type.BaseType() == 0xe && type.Size() <= 0x10)
         return true;
     return false;
 }
 
-static __forceinline bool IsXmmNumber(tagSYM *reg)
+static __forceinline bool IsXmmNumber(Tuple *leaf)
 {
-    return Read_number(reg) >= 0x90 && Read_number(reg) <= 0x15f;
+    return Read_number(leaf->reg) >= 0x90 && Read_number(leaf->reg) <= 0x15f;
 }
 
 // A move between registers without a type that needs more: with the whole xmm registers it is shorter.
@@ -453,13 +475,13 @@ static __forceinline bool AndToMove(Tuple *t)
     TupleType type;
     unsigned long opcode;
     Tuple *mask = Read_next(t->src);
-    if (mask->value == 0xff) {
+    if (Read_value(mask) == 0xff) {
         type.bits = g_103fa64c.bits;
         opcode = 0x160;
-    } else if (mask->value == 0xffff) {
+    } else if (Read_value(mask) == 0xffff) {
         type.bits = g_103fa650.bits;
         opcode = 0x162;
-    } else if (mask->value == 0xffffffff) {
+    } else if (Read_value(mask) == 0xffffffff) {
         type.bits = g_103fa654.bits;
         opcode = 0x161;
     } else {
@@ -516,8 +538,10 @@ void LoFinalLower(tagFUNC *func)
         if (t->line)
             tls_dcb0 = t->line + func->baseLine;
         Tuple *srcs = t->src;
-        if (IsUsed(FindSrcRegInterf(srcs, FlagsReg())))
+        if (IsUsed(FindSrcRegInterf(srcs, FlagsReg()))) {
             live = 0;
+            _ReadWriteBarrier();    // keeps the branch: without it c2 makes neg/sbb/and of it
+        }
         Tuple *flags = FindDstRegInterf(t, FlagsReg());
         if (IsUsed(flags))
             live = flags->sym;
@@ -661,11 +685,11 @@ void LoFinalLower(tagFUNC *func)
             }
             if (MayRewrite() && Read_opcode(src) == 0x4ff && Read_opcode(next) == 3) {
                 Tuple *sum = next->src;
-                if (IsReg(sum) && IsNextReg(sum) && Read_next(sum)->reg == t->dst->reg &&
-                    src->src->reg == src->dst->reg && !src->scale && t->dst->reg != next->dst->reg &&
+                if (IsReg(sum) && IsNextReg(sum) && RegOf(Read_next(sum)) == RegOf(t->dst) &&
+                    RegOf(src->src) == RegOf(src->dst) && !src->scale && RegOf(t->dst) != RegOf(next->dst) &&
                     !IsUsed(Tuple::FindDstRegInterf(next, FlagsReg()))) {
                     Tuple *address = Tuple::MakeEa(0x4ff, t->src->type, 0, t->src->offset, sum, t->src->dst);
-                    address->isVolatile = t->src->isVolatile;
+                    CopyVolatile(address, t->src);
                     address->scale = 1;
                     Tuple *made = Tuple::MakeUnary(0x114, next->type, next->dst, address, Tuple::InsertBefore, t);
                     Tuple::Remove(next, 0);
@@ -676,18 +700,18 @@ void LoFinalLower(tagFUNC *func)
             }
             if (Read_opcode(src) == 0x4ff && !src->offset && !src->scale) {
                 tagSYM *other;
-                if (src->src->reg == Read_reg(t->dst))
+                if (RegOf(src->src) == RegOf(t->dst))
                     other = src->dst->reg;
-                else if (src->dst->reg == Read_reg(t->dst))
+                else if (RegOf(src->dst) == RegOf(t->dst))
                     other = src->src->reg;
                 else {
                     if (next && Read_opcode(next) == 0x29e && IsNextReg(next->src) &&
                         Tuple::AreSameFinalLeaf(t->dst, next->dst) &&
                         !IsUsed(Tuple::FindDstRegInterf(next, FlagsReg()))) {
                         Tuple *left;
-                        if (t->src->src->reg == Read_next(next->src)->reg)
+                        if (RegOf(t->src->src) == RegOf(Read_next(next->src)))
                             left = t->src->dst;
-                        else if (t->src->dst->reg == Read_next(next->src)->reg)
+                        else if (RegOf(t->src->dst) == RegOf(Read_next(next->src)))
                             left = t->src->src;
                         else
                             break;
@@ -711,8 +735,10 @@ void LoFinalLower(tagFUNC *func)
             }
             if (Read_opcode(src) == 0x501 && src->scale > 1 && !src->offset && !(MayRewrite() && tls_dd08)) {
                 int scale = src->scale;
-                if (src->dst->reg != t->dst->reg)
-                    Tuple::MakeUnary(0x13b, t->type, t->dst, Read_dst(src), Tuple::InsertBefore, t);
+                __assume(src != 0);
+                Tuple *to = t->dst;
+                if (IndexOf(src)->reg != RegOf(to))
+                    Tuple::MakeUnary(0x13b, t->type, t->dst, src->dst, Tuple::InsertBefore, t);
                 Tuple::ReplaceSrc(t, t->src, t->dst);
                 t->opcode = MapOpcode(0x288);
                 Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, scale));
@@ -769,7 +795,7 @@ void LoFinalLower(tagFUNC *func)
                     break;
                 if (t->type.Size() == 8 &&
                     Tuple::FixIval(t->src->next->value, g_103fa654) == Read_next(t->src)->value) {
-                    // The upper half of the constant is only its sign... in 32 bits it is not needed.
+                    // The upper half of the constant is only its sign: 32 bits do.
                     TupleType half((TyBaseType)t->type.BaseType(), 4, TY_ALIGN_DEFAULT);
                     SzoRetypeLeaf(t->dst, half, 0);
                     SzoRetypeLeaf(t->src, half, 0);
@@ -834,7 +860,7 @@ void LoFinalLower(tagFUNC *func)
             break;
         case 0x33e:
         case 0x342:
-            if (IsReg(t->dst) && IsXmmNumber(t->dst->reg) && IsReg(t->src) && IsXmmNumber(t->src->reg) &&
+            if (IsReg(t->dst) && IsXmmNumber(t->dst) && IsReg(t->src) && IsXmmNumber(t->src) &&
                 MdmRegsEqual(t->dst->reg, t->src->reg))
                 t = RemoveSelf(t);
             break;
