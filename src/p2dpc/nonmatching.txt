@@ -1,5 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10226e90  open  91% frame: with conv dead=3,4,5,6 on GenNoOp, dead=4,5,6,7 on GenMemoryOp and dead=3,4 on GenSizeCheck the size, the frame size and the registers agree; left are which locals share a word of the frame (the original: the flag with the first key argument, the first number with switchOpen, address with the first iterator result; cjoin and csplit are refused under /GS) and the place of the store of the node
 1022b360  open  97% regalloc: with spill k0x510, reg _dst$1#2 edi, prio _set$1 14, prio t2951 last, reg t2951 eax, spill t2981, prio t3040 20 every instruction is there in order; left are t->src in ecx, not eax, in the walk that transfers the flags (forcing it moves t from eax to ecx too), and the stack slots of the locals
 10239db0  open  93%
 10239e40  open  89% type: the original's older <vector> passes _Count first on the stack and keeps _Xlen and _Vb_const_iterator::operator+= as calls; the shipped header declares (_Where, _Count) and inlines both

@@ -1,4 +1,5 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
+codew/subq_100c42b0.cpp  ?WvmDecode@@YIHPAVTuple@@PADJHPAUDATABUF@@@Z  100c42b0  counts entry=100000 fill L4#1=1/99 L4#2=1/0 L8#1=0/1 L8#2=1/0 L12#1=98/2 L32#2=1/0 L39#1=1/0 L62#1=1/0 switch@L18=0:80000,1:6000,3:8000,4:1000,7:12000,9:7000,10:9000,11:2500,14:40000; speed off; frame align pad; reg t445 eax
 codew/table_fixups.cpp  ?WvmCoGenCallFixup@@YIXPAVTuple@@JPAUDATABUF@@@Z  100c44b0  0,1,2,4,5,6,7,8,11,12,14,15,17,9,10,3,13,16; reg _src$1 ebx; reg _direct$1 edx
 codew/labeloffset.cpp  ?WvmCoGetLabelOffset@@YIJPAVTuple@@@Z  100c4540  0,2,3,1
 codew/applyfixup.cpp  ?WvmCoApplyFixup@@YIXPAVTuple@@JPAUDATABUF@@@Z  100c4560  0,4,6,3,7,8,9,10,5/1,2

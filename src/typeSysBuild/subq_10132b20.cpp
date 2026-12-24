@@ -143,7 +143,7 @@ __forceinline void LookupContext::CreatePrimitive(unsigned index)
 extern std::_Nil g_103fa94e;                    // the library's _Nil_obj
 
 namespace TypeSystem {
-// @ 0x10132b20 open 85% regalloc: the original is built for speed under a profile; with `speed on; counts entry=1000 fill` the same code, but registers, stack slots and block order differ
+// @ 0x10132b20 open 85% regalloc: the original is built for speed under a profile; with `speed on` and guessed counts for the function and its inlined hash lookups ours is 1862 bytes against 1860 and nearly the same instructions, but registers, stack slots and block order differ in all four lookups. A hill climb over counts, reg and prio lines did not bring them together
 void LookupContext::CreateTypes(tagBV *set)
 {
     tagSBVNEXTPOS start;

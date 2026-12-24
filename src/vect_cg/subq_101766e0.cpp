@@ -89,15 +89,19 @@ static __forceinline void setDefinition(tagSYM *sym, Tuple *def)
         sym->def = def;
 }
 
-// volatile: the original reads the symbol again at each use
-static __forceinline tagSYM *symbolOf(Tuple *t) { return *(tagSYM *volatile *)&t->sym; }
-
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+// The barriers make c2 read the symbol again after the test, as the original does. A volatile read does that too, but it
+// keeps the locals whose address is taken from sharing stack slots.
 static __forceinline void setDefinition(Tuple *leaf, Tuple *def)
 {
-    if (symbolOf(leaf)->owner->field_10)
-        SymSetSyDef(symbolOf(leaf), def);
-    else
-        symbolOf(leaf)->def = def;
+    if (leaf->sym->owner->field_10) {
+        _ReadWriteBarrier();
+        SymSetSyDef(leaf->sym, def);
+    } else {
+        _ReadWriteBarrier();
+        leaf->sym->def = def;
+    }
 }
 
 static __forceinline bool isVector(unsigned base, const TupleType &type, unsigned kind)
@@ -107,7 +111,7 @@ static __forceinline bool isVector(unsigned base, const TupleType &type, unsigne
 
 // Replaces a conversion by the vector intrinsic for it. When the two element sizes differ, the vector of the smaller
 // elements fills only a part of its register.
-// @ 0x101766e0 open 92% frame: one byte differs with layout 0,1,2,3,5,7,9,11,15,17,18,23,24,25,26,28,29,19,21,22,16/4,12,13,14,6,8,10,20,27, counts entry=0 fill, frame align pad, reg t658 ecx, speed off, conv match dead=0,5, conv Remove dead=1 and conv Init dead=3 forced: the temporary for the result of VECT_CgVectorizeType shares the stack slot of toSize and the second narrow in the original, and here it cannot (slot is refused: overlap; cjoin: LiveOnDef). Tried for it: braces, a const reference, a named local, inline helpers with a result or an out parameter, the assignment inside the MakeTmpReg argument, other types and orders of toSize and fromSize
+// @ 0x101766e0 forced 0,1,2,3,5,7,9,11,15,17,18,23,24,25,26,28,29,19,21,22,16/4,12,13,14,6,8,10,20,27; counts entry=0 fill; frame align pad; speed off; conv ?match@VectorOpcodeTable@@QBEGKVTupleType@@0HW4ISA_AVAILABILITY@@@Z dead=0,5; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg t657 ecx
 Tuple *VECT_GenConvertIntrinsic(Tuple *t, int size, ISA_AVAILABILITY isa)
 {
     Tuple *where = t;
