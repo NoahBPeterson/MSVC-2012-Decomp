@@ -11,7 +11,6 @@
 10228540  open  77%
 102285b0  open  88% frame: 4-byte align pad; the original passes the empty tag in the first stack slot (its callee's ABI), which cl 17.00.61030 cannot produce while keeping the tag-last callee symbol
 102285e0  open  72% regalloc: the original's arguments sit 4 bytes higher (the whole-program link passes the hidden return pointer on the stack too and the tag in a register); our link inlines the iterator helpers into the loop
-10228700  open  88% regalloc: _Count gets ebx (original esi) because the CSE'd memmove IAT pointer holds esi; this sits in edi (original ebx) and only one local slot is used instead of two
 10228810  open  95% regalloc: _Mylast (ecx) reloaded after the _Xlen call; lea operand order
 10228b50  open  91% inline: the original keeps basic_string ctor/end/assign/operator=/_Tidy/operator== out of line (LTCG), begin/_Myptr/_Buf accessors and ~basic_string inlined; the small-TU build inlines more, and with ltcg the stand-in callees get inlined instead
 10228c90  open  -
@@ -45,7 +44,6 @@
 10238ca0  open  98% regalloc: ebx/esi saved late (shrinkwrap) and loop head duplicated at the else back edge; header source is right (all instructions present)
 10239030  open  92%
 102391b0  open  93%
-10239c40  open  -
 10239db0  open  93%
 10239e40  open  89% type: the original's older <vector> passes _Count first on the stack and keeps _Xlen and _Vb_const_iterator::operator+= as calls; the shipped header declares (_Where, _Count) and inlines both
 1023a040  open  89%
@@ -57,5 +55,4 @@
 1023bb70  open  95%
 1023bbf0  open  85% other: original calls basic_streambuf<char> members through the IAT; dllimport form lets c2 cache __imp_?pptr in edi (5 sites), a named IAT-slot pointer changes register allocation instead
 1023be30  open  85% regalloc: the base's imported pptr IAT address is enregistered once in edi (call edi); the original reloads it at every call (call dword ptr [__imp_?pptr...]), and the _Off pair follows.
-1023c300  open  83% regalloc: this/result swapped to ebx/esi and return pointer spilled; streambuf IAT loads CSE'd into esi
 1023c470  open  81%

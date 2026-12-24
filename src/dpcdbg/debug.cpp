@@ -59,18 +59,6 @@ void __fastcall sub_1023ecf0(DebugInfoClasses::Gen *self, unsigned dummy, unsign
 // exact register-for-register match cannot be obtained from plain source in
 // the time available.  They are left open with a cause note.
 
-// @ 0x1023ef00 open type: needs tagFUNC/tagSYM internals, WideCharToMultiByte inlining and alloca
-void sub_1023ef00() {}
-
-// @ 0x1023e740 open other: iterates pool-allocated std::map and calls internal symbol helpers
-void sub_1023e740() {}
-
-// @ 0x1023e8a0 open other: TLS symbol table and std::map::find inlining not reproduced
-void sub_1023e8a0() {}
-
-// @ 0x1023ead0 open other: pool-allocated std::map iteration with inlined string compare
-void sub_1023ead0() {}
-
 // @ 0x1023f090 open other: 1512-byte symbol emitter with many helper calls
 void sub_1023f090() {}
 
@@ -88,9 +76,6 @@ void sub_1023da00() {}
 
 // @ 0x1023e180 open other: walks function tuples and internal helpers
 void sub_1023e180() {}
-
-// @ 0x1023e3e0 open other: tuple manipulation with internal helpers
-void sub_1023e3e0() {}
 
 // @ 0x1023fd20 open other: PDB/DIA line-number reader
 void sub_1023fd20() {}

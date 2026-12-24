@@ -30,7 +30,7 @@
 10170ba0  open  80% regalloc: OptFixup is inlined here (FactUnary / OptDistrib / OptFoldConvert / OptPopShortenConvert) and the WVM checks are split cold in the original; ours keeps parent in a third slot ([ebp-0xc]) where the original spills it to [ebp-4] (push ecx, push ecx) and keeps t in esi
 10171010  open  76% regalloc: every call and block is present but leaf/size/b/d live in other registers and slots; the Init argument and frame size differ
 101ad250  open  64% regalloc: the intrinsic classification is computed once and kept in ebx where the original reloads Intrin_attrs at each site; schedule: the FWvmSafe and TLS cases fold into one switch tree
-101dd6a0  open  other: TLS state and several chained symbol rewrites
+101dd6a0  open  87% other: whole body; the first loop is rotated, keeps the float type hoisted and spills the operand, where the original walks it unrotated with the type read each time
 101dd810  open  other: TLS state, EquivType checks and SymMakeEquiv
 101ddb30  open  other: large opcode switch with OptRemoveCvt calls
 101ddda0  open  other: large opcode switch with Init/SymMakeEquiv calls
