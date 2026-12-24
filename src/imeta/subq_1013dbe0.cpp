@@ -75,7 +75,7 @@ struct ICLRStrongNameVtbl {
 typedef int __stdcall StrongNameTokenFn(
     unsigned char *, unsigned long, unsigned char **, unsigned long *);
 
-// @ 0x1013dbe0 open 77% regalloc: original uses esi=key, edi=token, ebx=cbKey and spills key/token to the incoming slots; old path keeps hr in edi and re-tests it after Release; frame 0x18 vs 0x1c
+// @ 0x1013dbe0 open 89% frame: every instruction is the original's and the replayed profile gives its cold piece, but the /GS frame puts `name` (and the copy of token in its slot) above `functor`, the original below it; c2force refuses to move /GS slots; tried strict_gs_check off, on part of the code, arrays in the holder, both orders of the branches
 int StrongNameTokenFromPublicKey(unsigned char *key, unsigned long cbKey,
                                  unsigned char **token, unsigned long *cbToken)
 {
@@ -89,15 +89,17 @@ int StrongNameTokenFromPublicKey(unsigned char *key, unsigned long cbKey,
         }
         return 0;
     } else {
-        Util::MscoreeFunctor<StrongNameTokenFn> functor;
         long hr;
         int result = 1;
         {
+            Util::MscoreeFunctor<StrongNameTokenFn> functor;
             hr = functor.Init("StrongNameTokenFromPublicKey");
             if (hr >= 0)
                 result = functor.invoke(key, cbKey, token, cbToken);
         }
-        return hr >= 0 ? result : 0;
+        if (hr < 0)
+            return 0;
+        return result;
     }
 }
 
