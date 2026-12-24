@@ -213,16 +213,10 @@ static __forceinline int IsConstant(Tuple *t)
 // Whether the symbol that replaces this operand has to be marked (tagSYM::field_b bit 2).
 static __forceinline int NeedsMark(Tuple *t)
 {
-    if (IsSymRef(t)) {
-        if (Read_symbol(Read_root(Read_sym(t))) && Read_symbol(Read_root(Read_sym(t)))->field_34 == 1 &&
-            Read_symbol(Read_root(Read_sym(t)))->Class3f() == 1 && !Read_symbol(Read_root(Read_sym(t)))->field_4)
-            return 1;
-    }
-    if (IsSymRef(t)) {
-        tagSYM *sym = t->sym;
-        if (sym->storage == 3 && !sym->definition && (sym->root->field_b & 4))
-            return 1;
-    }
+    if ((IsSymRef(t) && Read_symbol(Read_root(Read_sym(t))) && Read_symbol(Read_root(Read_sym(t)))->field_34 == 1 &&
+         Read_symbol(Read_root(Read_sym(t)))->Class3f() == 1 && !Read_symbol(Read_root(Read_sym(t)))->field_4)
+        || (IsSymRef(t) && t->sym->storage == 3 && !t->sym->definition && (t->sym->root->field_b & 4)))
+        return 1;
     return 0;
 }
 
@@ -274,7 +268,7 @@ __declspec(noinline) unsigned char Tuple::get_kind()
     return kind;
 }
 
-// @ 0x1005aca0 open 91% regalloc: with measured counts and forced registers 104 of 111 blocks are the original's; left: the thread block is read again for each use, and the type of the operand gives its register up in the liveOut block
+// @ 0x1005aca0 forced 0,1,99,2,3,4,5,6,7,114,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,54,29,30,31,32,33,35,36,37,46,47,48,49,50,51,52,61,62,74,75,76,77,78,79,80,81,94,38,39,40,41,42,43,90,91,92,102,56,57,64,65,66,53,55,58,59,84,85,86,87,93,89,67,63,60,72,73,95,101,96,103,104,105,106,107,108,88,82,34,100,97,98,44,45,68,69,70,71,109/110,111,112,113,115,116,117,118,119,120,121,122,83,123,124,125; lines docs/forced/1005aca0.txt
 unsigned char __fastcall GoptCopyPropagation(Tuple *t)
 {
     unsigned char changed = 0;
@@ -294,7 +288,7 @@ unsigned char __fastcall GoptCopyPropagation(Tuple *t)
             TupleType type = ref->type;
             unsigned char flag8 = ref->flag_8;
             unsigned char flag13 = ref->flag_13;
-            if (ref->kind == 6) {
+            if (Read_kind(ref) == 6) {             // the checked read: with a plain one flag13 stays in its register
                 Tuple::ChangeToExtract(val);
                 tagSYM *root = val->sym->root;
                 long offset = val->sym->offset - root->offset;
