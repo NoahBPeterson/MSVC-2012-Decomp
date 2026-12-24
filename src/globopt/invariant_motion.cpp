@@ -1,6 +1,9 @@
 // Moving one instruction of a loop block to the loop's landing pad, when it computes the same value on every
 // iteration (GoptInvariantCodeMotion).
 
+// build: ltcg
+#include "accessors.h"
+
 class Tuple;
 struct tagBV;
 struct tagSYM;
@@ -88,29 +91,40 @@ struct tagINTR_INFO {
 extern const tagINTR_INFO Intrin_attrs[];
 extern const unsigned __int64 BIT_masks[];
 
-extern __declspec(thread) int tls_1073c;
-extern __declspec(thread) tagBV *tls_de08;          // values that are available
-extern __declspec(thread) tagBV *tls_de18;
-extern __declspec(thread) tagBV *tls_de1c;
-extern __declspec(thread) tagBV *tls_de28;          // symbols invariant in the loop
-extern __declspec(thread) tagBV *tls_de2c;
-extern __declspec(thread) tagBV *tls_de30;          // symbols safe to compute where the block dominates the exits
-extern __declspec(thread) tagBV *tls_de38;
-extern __declspec(thread) Tuple *tls_de54;          // the insertion point in the landing pad
+struct ThreadState {
+    char field_0[0xde08];
+    tagBV *available;                               // 0xde08: values that are available
+    char field_de0c[0xde18 - 0xde0c];
+    tagBV *field_de18;                              // 0xde18
+    tagBV *field_de1c;                              // 0xde1c
+    char field_de20[8];
+    tagBV *invariant;                               // 0xde28: symbols invariant in the loop
+    tagBV *field_de2c;                              // 0xde2c
+    tagBV *safe;                                    // 0xde30: symbols safe to compute where the block dominates the exits
+    char field_de34[4];
+    tagBV *field_de38;                              // 0xde38
+    char field_de3c[0xde54 - 0xde3c];
+    Tuple *landingPad;                              // 0xde54: the insertion point in the landing pad
+    char field_de58[0x1073c - 0xde58];
+    int probeKind;                                  // 0x1073c
+};
+__declspec(thread) ThreadState tls_0;
+
+CHECKED_READ(kind)
+CHECKED_READ(sym)
+CHECKED_READ(definition)
 
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
 int __fastcall GoptEquivClassIsLive(tagSYM *sym, tagBV *set1, tagBV *set2);
 void __fastcall GoptGenSym(tagSYM *sym);
 int __fastcall GoptInvariantCodeMotionOk(Tuple *t);
-int __fastcall MscCanCSEIntrin(unsigned short op, Tuple *t);
 int __fastcall MscWantToCSEIntrin(Tuple *t);
-int __fastcall PogoMdIntrinIsCall(unsigned short op);
 int __fastcall CgiIntrinProducesFlow(unsigned short op);
 
 // Operand kinds 1 and 2 name a symbol.
 static __forceinline int IsSymRef(Tuple *leaf)
 {
-    int isRef = (1 << leaf->kind) & 6;
+    int isRef = (1 << Read_kind(leaf)) & 6;
     if (!isRef)
         return 0;
     return isRef;
@@ -118,9 +132,10 @@ static __forceinline int IsSymRef(Tuple *leaf)
 
 static __forceinline tagSBVNODE *SbvFindNode(tagBV *bv, unsigned long bit)
 {
+    unsigned long first = bit & ~63UL;
     for (tagSBVNODE *n = bv->head; n; n = n->next)
-        if (n->firstBit >= (bit & ~63UL)) {
-            if (n->firstBit != (bit & ~63UL))
+        if (n->firstBit >= first) {
+            if (n->firstBit != first)
                 return 0;
             return n;
         }
@@ -146,12 +161,9 @@ __declspec(noinline) unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned lon
 static __forceinline void HoistDefinitions(Tuple *t)
 {
     for (Tuple *s = t->src; s; s = s->next) {
-        if (!IsSymRef(s))
-            continue;
-        Tuple *const volatile &definition = s->sym->definition;
-        if (definition) {
-            Tuple::Unlink(s->sym->definition);
-            Tuple::InsertBefore(tls_de54, s->sym->definition);
+        if (IsSymRef(s) && Read_definition(Read_sym(s))) {
+            Tuple::Unlink(Read_definition(Read_sym(s)));
+            Tuple::InsertBefore(tls_0.landingPad, Read_definition(Read_sym(s)));
         }
     }
 }
@@ -194,17 +206,17 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
         if (IsSymRef(dst) && dst->sym->definition)
             return t;
         sym = t->resultSym;
-        if (!IsSymRef(dst) || GoptEquivClassIsLive(dst->sym, tls_de18, tls_de38))
+        if (!IsSymRef(dst) || GoptEquivClassIsLive(dst->sym, tls_0.field_de18, tls_0.field_de38))
             return t;
     }
 
     unsigned long number = sym->number;
-    if (!SbvTest(tls_de08, number))
+    if (!SbvTest(tls_0.available, number))
         return t;
 
-    if (!(dominates && SbvTestBit(tls_de30, number))
-        && !SbvTestBit(tls_de28, number)
-        && !(tls_de2c && SbvTestBit(tls_de2c, number)))
+    if (!(dominates && SbvTestBit(tls_0.safe, number))
+        && !SbvTestBit(tls_0.invariant, number)
+        && !(tls_0.field_de2c && SbvTestBit(tls_0.field_de2c, number)))
         return t;
 
     if (Tuple::QuerySideEffectHelper(t, 1))
@@ -214,7 +226,7 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
         unsigned short op = t->intrinNum;
         if (((Intrin_attrs[op].flags & 0x40) || MscCanCSEIntrin(op, t))
             && MscWantToCSEIntrin(t)
-            && tls_1073c == 1) {
+            && tls_0.probeKind == 1) {
             if (PogoMdIntrinIsCall(op) || CgiIntrinProducesFlow(op))
                 return t;
         }
@@ -224,10 +236,9 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
         return t;
 
     if (t->opcode == OP_52C || t->opcode == OP_52D) {
-        Tuple *store = t->next;
-        if (store->opcode == OP_ASSIGN) {
-            if (!Tuple::CmpLeafs(t->dst, store->src)
-                && !(Tuple::CmpLeafs(store->dst, t->src) && Tuple::CmpLeafs(store->dst, t->src->next)))
+        if (t->next->opcode == OP_ASSIGN) {
+            if (!Tuple::CmpLeafs(t->dst, t->next->src)
+                && !(Tuple::CmpLeafs(t->next->dst, t->src) && Tuple::CmpLeafs(t->next->dst, t->src->next)))
                 return t;
         }
     }
@@ -272,18 +283,18 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
     else if (t->kind == 0x10)
         HoistDefinitions(t);
 
-    Tuple::InsertBefore(tls_de54, t);
+    Tuple::InsertBefore(tls_0.landingPad, t);
     GoptGenSym(sym);
     SbvSetBit(loop->first->hoisted, number);
-    SbvSetBit(tls_de28, number);
-    SbvSetBit(tls_de1c, number);
+    SbvSetBit(tls_0.invariant, number);
+    SbvSetBit(tls_0.field_de1c, number);
 
     if (t->opcode == OP_ASSIGN) {
         if (IsSymRef(dst) && dst->sym->value) {
             unsigned long dstNumber = t->dst->sym->number;
             SbvSetBit(loop->first->hoisted, dstNumber);
-            SbvSetBit(tls_de28, dstNumber);
-            SbvSetBit(tls_de1c, dstNumber);
+            SbvSetBit(tls_0.invariant, dstNumber);
+            SbvSetBit(tls_0.field_de1c, dstNumber);
         }
     } else {
         t->line = 0;

@@ -291,7 +291,6 @@ template<int At> static __forceinline void ReturnNodes(tagBV *set)
                 Pools()->last[pool] = node;
                 break;
             }
-            p = next;
         }
         set->head = 0;
     }

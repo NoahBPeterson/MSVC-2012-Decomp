@@ -360,11 +360,10 @@ void NColCanon(tagFUNC *func)
         for (int i = 0; i < 1024; ++i)
             for (tagSYM *p = State()->buckets[i]; p; p = p->next)
                 replacements[p->index] = copySymbol(p->source);
-        safe = FWvmSafe.value;
     } else {
         replacements = 0;
     }
-    if (tls_0.state.field_dcf4 && !safe) {
+    if (tls_0.state.field_dcf4 && !FWvmSafe.value) {
         for (Tuple *t = func->graph->first->marker; t; ) {
             Tuple *next = t->next;
             tls_0.state.line = Read_line(t);
@@ -389,7 +388,7 @@ void NColCanon(tagFUNC *func)
             if (KindOf(dst) != 1 || !RegOf(dst))
                 continue;
             tagSYM *reg = RegOf(dst);
-           if (reg->kind == 3) {
+            if (reg->kind == 3) {
                 if (reg->definition)
                     replaceTemporary(dst, reg);
                 else
