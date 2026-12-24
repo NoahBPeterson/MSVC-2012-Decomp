@@ -226,6 +226,14 @@ static __forceinline void AddKill(tagSYM *operand, tagSYM *sym)
     HshInsertKill(operand, sym);
 }
 
+// The kind, read into a register before it is compared.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind <= 0x40);
+    return kind;
+}
+
 // Whether the kind of t is in the set, as the mask that is left of it.
 static __forceinline unsigned KindIn(Tuple *t, unsigned kinds)
 {
@@ -330,7 +338,7 @@ static __forceinline bool IsPlainVariable(Tuple *t)
 
 // The value that t computes is known as the hash symbol sym: t defines the symbol, and an assignment after it copies
 // the symbol to the old destination.
-// @ 0x100a6410 open 81% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
+// @ 0x100a6410 open 83% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
 void __fastcall GoptRehashDst(tagSYM *sym, Tuple *t, TupleType type, unsigned char flag)
 {
     Tuple *dst = t->dst;
@@ -393,9 +401,12 @@ void __fastcall GoptRehashDst(tagSYM *sym, Tuple *t, TupleType type, unsigned ch
     }
 
     tagSYM *valueSym = value->sym;
-    if ((dst->sym->field_3a & 2) && !(valueSym->field_3a & 2) && tls_0.state.field_dd8c &&
+    unsigned flags;
+    if ((dst->sym->field_3a & 2) && !((flags = valueSym->field_3a) & 2) && tls_0.state.field_dd8c &&
         !SbvTestBit(tls_0.state.field_dd8c, valueSym->field_20)) {
-        MarkRegionConstant(valueSym);
+        if (tls_0.state.field_dde0)
+            valueSym->field_3a = (unsigned short)(flags | 2);
+        SbvSetBit(tls_0.state.field_dd94, valueSym->field_20);
     } else if (tls_0.state.field_dd94 && LoptIsRegionConstant(dst)) {
         if (!SbvTestBit(tls_0.state.field_dd8c, valueSym->field_20))
             MarkRegionConstant(valueSym);
@@ -518,9 +529,15 @@ static __forceinline tagSYM *EnterLocal(unsigned long opcode, TupleType type)
 // Whether an operand can be part of an expression in the table: not a register that is used up here.
 static __forceinline bool IsHashOperand(Tuple *leaf)
 {
-    if (leaf->kind == 2 || leaf->kind == 1)
-        return !(leaf->operandFlags & 0x80);
-    return leaf->kind <= 8;
+    unsigned char kind = KindOf(leaf);
+    if (kind == 2 || kind == 1) {
+        if (leaf->operandFlags & 0x80)
+            return false;
+        return true;
+    }
+    if (kind <= 8)
+        return true;
+    return false;
 }
 
 // @ 0x100a5840 open 89% frame: the original's frame is 8-aligned (frame align on) and its rare blocks are moved away; written again from its code, not proven yet
@@ -627,7 +644,7 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
             Tuple *leaf;
             Tuple *user = Tuple::FindUseSym(t, t->dst->sym, &leaf);
             unsigned char condition =
-                user->kind == 0x10 ? (unsigned char)user->field_3c : (unsigned char)(user->condition & 0x1f);
+                KindOf(user) == 0x10 ? (unsigned char)user->field_3c : (unsigned char)(user->condition & 0x1f);
             unsigned long assertion = AssertionOpcode(condition);
             TupleType type = t->type;
             Tuple *left = t->src;
@@ -664,7 +681,7 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
         return;
 
     // x - constant is x + -constant.
-    if (t->opcode == 0x52d && (dst->type.bits & 0x1f000) == 0x1000 && t->src->next->kind == 7) {
+    if (t->opcode == 0x52d && (dst->type.bits & 0x1f000) == 0x1000 && KindOf(t->src->next) == 7) {
         Tuple *constant = t->src->next;
         constant->value = -constant->value;
         GoptConvertConstant(t->src->next, t->type, 0);
@@ -679,7 +696,7 @@ void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char
         left = 0;
     } else {
         right = left->next;
-        if (right && right->kind != 7 && !IsHashOperand(right))
+        if (right && KindOf(right) != 7 && !IsHashOperand(right))
             right = 0;
     }
 
