@@ -27,19 +27,19 @@ static __forceinline bool AtMostOpcode(unsigned op, unsigned limit)
     return op <= limit;
 }
 
-// @ 0x100d28a0 open 92% layout: with speed off and counts entry=1000 fill every instruction is there; the jump taken when the source is not register 0xb9d goes to the opcode range tests in the original and straight to the return here
+// @ 0x100d28a0 forced 0,1,5,6,7,20,8,9,11,12,17,18,19,10,13,14,16,4/2,3,15
 void CmdFlagOpeq(Tuple *t)
 {
     ThreadState *state = &tls_8;
     __assume(state != 0);
     if (state->disabled)
         return;
-    unsigned op = t->opcode;
-    if (op == 0x51b && t->src->field_28 == 0xb9d) {
+    if (t->opcode == 0x51b && t->src->field_28 == 0xb9d) {
         pairOperand(t->dst, 2);
         pairOperand(t->src->next, 2);
         return;
     }
+    unsigned op = t->opcode;        // read again: the first test must not decide the later ones
     if (!op || op >= 0x4f5 || !(Opcode_dope[op] & 0x40))
         return;
 

@@ -1,10 +1,9 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100e9200  open  93% frame: checked chain temporaries, sign-test sharing and cold block placement differ
-100e9930  open  94% frame: checked expression temporaries and shared sign tests differ
-100ea6e0  open  92% frame: the checked expressions and branch placement use different stack slots
+100e9930  open  98% frame: checked expression temporaries and shared sign tests differ
 100eafd0  open  95% frame: loop rotation duplicates the Banerjee call and uses 12 local bytes rather than 16
 100ec300  open  84% frame: the two coefficient scans use different slots and the position calls keep unused arguments
-100ecb90  open  92% frame: separable-test outputs have distinct slots and the callee argument lists retain unused inputs
+100ecb90  open  95% regalloc: one zero is kept in a register for the two stores that clear `groups`, the first call and the count; the original has `and [m], 0` twice, `push 0`, and a zero of its own for the count. It does so here when the count is volatile, or when groups is cleared as two floats (but with fldz). No assertion or barrier in between and no spelling of the clearing splits it; the call of DD_CreateReferencePairEdges2 needs conv dead=2,3,6
 100eccc0  open  88% frame: stride and distance have separate slots, and the link drops several unused arguments
 1015f870  open  89% frame: the local slots and the reloaded induction-variable link still differ
 1015f940  open  95% regalloc: the opcode and the kinds of the operands are read once into locals, as in the original (93% to 95%). Before that change, counts filled in and 28 forced registers left 85 of 1600 instruction differences, with esi and edi pushed later than here and six stack slots different; that was not measured again. Left in the plain build: the constant 0x1f is kept in a register in CollectTerms where the original has immediates, and the block order

@@ -37,13 +37,21 @@ tagSYMBOL *symlooklocal(tagSYMTAB *table, unsigned long key, tagMOD *module)
     return 0;
 }
 
-// @ 0x101ab7b0 open 92% regalloc: for size c2 keeps the zero of the logarithm in ebx from the first compare on; with speed on, counts entry=1000 fill bi@21.0=0:0:0 and the block order forced, only 3 bytes of padding in front of the loop test are too many
+static __forceinline unsigned FieldC(tagSYMBOL *sym)
+{
+    unsigned value = sym->field_c;
+    __assume(sym != 0);             // keeps the compare apart from the zero of the logarithm
+    return value;
+}
+
+// @ 0x101ab7b0 forced 0,1,4,5,6,7,8/2,3
 void SsrSetAlignment(tagSYMBOL *sym)
 {
     if (sym->field_34 != 1)
         return;
-    if (sym->field_c || ((sym->flags_3b >> 5) & 15) == 3 || ((sym->flags_3b >> 5) & 15) == 2) {
+    if (FieldC(sym) || ((sym->flags_3b >> 5) & 15) == 3 || ((sym->flags_3b >> 5) & 15) == 2) {
         unsigned long size = MdmDataAlignment(sym);
+        __assume(size != 0);        // keeps `log = 0` behind the call
         unsigned log = 0;
         while (size >>= 1)
             ++log;

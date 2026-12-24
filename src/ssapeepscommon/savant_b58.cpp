@@ -88,7 +88,6 @@ CHECKED_READ(kind)
 CHECKED_READ(reg)
 CHECKED_READ(blocks)
 CHECKED_READ(registers)
-CHECKED_READ(firstIndirPas)
 
 struct BlockList { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC { char pad[8]; BlockList *blocks; };
@@ -161,7 +160,7 @@ static __forceinline int IsTrackedReg(tagBV *regs, unsigned number)
     if (number >= REG_COUNT)
         return 0;
     unsigned char hit = FbvTestBit(regs, number);
-    _ReadWriteBarrier();
+    __assume(regs != 0);            // keeps the result apart: the caller tests it again
     return hit;
 }
 
@@ -197,7 +196,7 @@ static __forceinline unsigned long SbvNextRest(tagSBVNEXTPOS *pos)
 
 static __forceinline int IsRegister(Tuple *t)
 {
-    int mask = (1 << t->kind) & 6;
+    int mask = (1 << Read_kind(t)) & 6;
     if (!mask)
         return 0;
     return mask;
@@ -214,6 +213,26 @@ static __forceinline int IsMemRef(Tuple *t)
 static __forceinline bool IsFixedReg(Tuple *t)
 {
     return Read_kind(t) == KIND_REG && Read_reg(t) && Read_reg(t)->kind == KIND_REG && (RegAttrib[Read_reg(t)->number] & 4);
+}
+
+static __forceinline bool IsReg(Tuple *t)
+{
+    return Read_kind(t) == KIND_REG && Read_reg(t) && Read_kind(Read_reg(t)) == Read_kind(t);
+}
+
+// The original compares with the first of these opcodes before it subtracts it.
+static __forceinline bool IsSkipped(Tuple *t)
+{
+    if (t->opcode < 0x529)
+        return false;
+    switch (t->opcode) {
+    case 0x529:
+    case 0x52a:
+    case 0x53f:
+    case 0x540:
+        return true;
+    }
+    return false;
 }
 
 // Whether SSA numbers the operand.
@@ -237,7 +256,7 @@ void __fastcall CleanSsaMdUpdateSets(Tuple *);
 
 // Record in the tables which definition each block makes of each tracked
 // register: its number, or -1 when it has none.
-// @ 0x100671c0 open 84% regalloc: whole body, for speed; the original keeps the instruction in ebx, the operand in esi and its register in edi across the bit test (ours reads them again after the barrier, without which the test's result is not tested twice), and moves the rare blocks to the end
+// @ 0x100671c0 open 86% regalloc: whole body, for speed; reg _op$1 esi, reg _block$1 edx and prio _t$1 48 together bring the instruction into ebx and the operand into esi and nearly halve the instructions that differ; the walk of the register set (its position in edx, the state in esi) and the rare blocks at the end still differ
 void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
@@ -257,7 +276,7 @@ void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
                     __assume(state != 0);
                     state->operands[op->field_14 >> 2] = op;
                 }
-                if (op->kind == KIND_REG && op->reg && op->reg->kind == KIND_REG &&
+                if (IsReg(op) &&
                     IsTrackedReg(tls_0.trackedRegs, op->reg->root->number)) {
                     int index = tls_0.trackedIndex[op->reg->root->number];
                     if (HasSsaDefNumber(op))
@@ -285,7 +304,7 @@ int __fastcall CleanSsaMdSubstMem(Tuple *, tagBLOCK *, Tuple *, unsigned *);
 
 // Rewrite the uses of each block with the definitions that reach them, which
 // start as the table's and follow the block's own instructions.
-// @ 0x1013ebb0 open 87% regalloc: whole body, for speed and with the stack cookie; the same register and block-order differences as in CleanSsaCollectLocalInfo, and the switch compares with 0x529 before it subtracts
+// @ 0x1013ebb0 open 89% regalloc: whole body, for speed and with the stack cookie; the link drops the unused block argument of the three CleanSsaMd calls (conv dead=1); prio _t$1 23 and reg _op$1 edi help most; the third read of the first loop is addressed another way, and the rare blocks stand at the end
 void __fastcall CleanSsaOpt(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
@@ -295,15 +314,7 @@ void __fastcall CleanSsaOpt(tagFUNC *func)
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (!(t->flags & 1))
                 continue;
-            switch (t->opcode) {
-            case 0x529:
-            case 0x52a:
-            case 0x53f:
-            case 0x540:
-                break;
-            default:
-                if (CleanSsaMdIsRedundantLoad(t, block, current))
-                    break;
+            if (!IsSkipped(t) && !CleanSsaMdIsRedundantLoad(t, block, current)) {
                 for (Tuple *src = t->src; src; src = src->next) {
                     if (src->kind == KIND_CONST) {
                         if (CleanSsaMdSubstConst(t, block, src, current))
@@ -313,7 +324,6 @@ void __fastcall CleanSsaOpt(tagFUNC *func)
                             break;
                     }
                 }
-                break;
             }
             if (ClobbersAll(t)) {
                 for (int i = 0; i < TRACKED_REGS; ++i)
@@ -321,7 +331,7 @@ void __fastcall CleanSsaOpt(tagFUNC *func)
                 continue;
             }
             for (Tuple *op = t->dst; op; op = op->next) {
-                if (op->kind == KIND_REG && op->reg && op->reg->kind == KIND_REG &&
+                if (IsReg(op) &&
                     IsTrackedReg(tls_0.trackedRegs, op->reg->root->number)) {
                     int index = tls_0.trackedIndex[op->reg->root->number];
                     if (HasSsaDefNumber(op))
@@ -332,8 +342,8 @@ void __fastcall CleanSsaOpt(tagFUNC *func)
                     tagSBVNEXTPOS pos;
                     for (unsigned long reg = SbvNextEx(op->regSet, &pos); reg != ~0UL;
                          reg = SbvNextRest(&pos)) {
-                        unsigned root = Read_registers(&tls_0)[reg].root->number;
-                        if (IsTrackedReg(tls_0.trackedRegs, Read_registers(&tls_0)[root].root->number))
+                        unsigned root = tls_0.registers[reg].root->number;
+                        if (IsTrackedReg(tls_0.trackedRegs, tls_0.registers[root].root->number))
                             current[tls_0.trackedIndex[root]] = ~0u;
                     }
                 }
@@ -451,6 +461,9 @@ static __forceinline bool Covers(Tuple *a, Tuple *b)
     return startA <= startB && startA + Size(a) >= startB + Size(b);
 }
 
+// The original reads both of these from memory at each use.
+static __forceinline unsigned FirstPas(ThreadState *p) { return *(volatile unsigned *)&p->firstIndirPas; }
+static __forceinline IndirPas *Pas(ThreadState *p) { return *(IndirPas *volatile *)&p->indirPas; }
 static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
 {
     if (Read_kind(a) != KIND_INDIR || Read_kind(b) != KIND_INDIR)
@@ -458,11 +471,11 @@ static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
     unsigned pasB = b->pas;
     unsigned pasA = a->pas;
     ThreadState *state = &tls_0;
-    if (pasA < Read_firstIndirPas(state) || pasB < Read_firstIndirPas(state))
+    if (pasA < FirstPas(state) || pasB < FirstPas(state))
         return false;
-    pasB -= Read_firstIndirPas(state);
-    pasA -= Read_firstIndirPas(state);
-    if (state->indirPas[pasA].symbol == state->indirPas[pasB].symbol)
+    pasB -= FirstPas(state);
+    pasA -= FirstPas(state);
+    if (Pas(state)[pasA].symbol == Pas(state)[pasB].symbol)
         return true;
     return false;
 }
@@ -470,7 +483,7 @@ static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
 // Remove the stores of the list that nothing reads before the memory is
 // written again: a backward data flow over the blocks, one bit per store.
 // Returns whether it removed any.
-// @ 0x100dd320 open 90% layout: whole body, for speed; the original has the two operand scans, SbvAlloc's callers and the unkill test at the end, and other registers for the block and list cursors
+// @ 0x100dd320 open 91% layout: whole body, for speed; the original has the two operand scans, SbvAlloc's callers and the unkill test at the end, and other registers for the block and list cursors (prio _first$1 87, prio _list$1 94 and prio _node$1 last help a little)
 int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
 {
     tagTUPLIST *entry;

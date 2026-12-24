@@ -114,7 +114,7 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
     return 0;
 }
 
-// @ 0x101d2100 open 93% regalloc: with reg _instr$1 edi, _link$1 and _link$2 esi, _edge$1 edx, _reaching$1 ebx, _t$1 ecx, _load$1 and _constant$1 edx all but some 25 instructions agree; left: c2 threads `instr = 0; break` past the test after the loop, the original has pushed the constant for MakeIntConst before it stores it (no order of the statements gives that), and other zeros are kept in registers
+// @ 0x101d2100 open 93% regalloc: with reg _instr$1 edi, _link$1 and _link$2 esi, _edge$1 edx, _reaching$1 ebx, _t$1 ecx, _load$1 and _constant$1 edx all but some 25 instructions agree; left: c2 threads `instr = 0; break` past the test after the loop, the original has pushed the constant for MakeIntConst before it stores it (no order of the statements gives that), and other zeros are kept in registers; left too: link->kind is copied from al to cl before the shift: signed copies, a volatile read and __assume did not give the copy; a _ReadWriteBarrier after the loop stops the threading of the test but costs a point
 Tuple *__fastcall LurDeriveInitial(tagLOOP *loop, Tuple *phi, __int64 *value, Tuple **conversion, int *isConst,
                                    int allowKind3)
 {
