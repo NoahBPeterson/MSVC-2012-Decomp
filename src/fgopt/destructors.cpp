@@ -87,10 +87,43 @@ static __forceinline int IsSymLeaf(Tuple *leaf)
 static __forceinline Tuple *DefOf(Tuple *leaf) { return Read_def(Read_sym(leaf)); }
 static __forceinline Tuple *ValueOf(Tuple *leaf) { return Read_src(DefOf(leaf)); }
 
-static __forceinline bool HasNext(Tuple *leaf) { return *(Tuple *volatile *)&leaf->next != 0; }
 static __forceinline Tuple *NextOf(Tuple *leaf) { Tuple *next = leaf->next; __assume(leaf != 0); return next; }
 
-// @ 0x10166c10 open 94% regalloc: the original keeps the operand (edx) and its successor (ebx) in two registers and copies one to the other; ours merges them. With a volatile read of the step they stay apart, but the step loads again. With the next operand in a variable (one or four, 48 spellings of the reads) c2 merges the copy too, whatever copyprop site is off. The loop at the top has its test first there
+// t when its operands are those of a destructor's call: an address, and then nothing or a constant, a constant and an
+// address. The result meets in one place, so c2 can save ebx and edi around this part only, as in the original.
+static __forceinline Tuple *MatchOperands(Tuple *t)
+{
+    Tuple *arg = t->src;
+    do {
+        if (!Read_next(arg))
+            break;
+        if (!IsSymLeaf(NextOf(arg)) || !Read_sym(NextOf(arg))->def || KindOf(ValueOf(NextOf(arg))) != 3 || !ValueOf(NextOf(arg))->sym)
+            break;
+        arg = NextOf(arg);
+        if (!Read_next(arg))
+            return t;
+        if (!IsSymLeaf(NextOf(arg)) || !DefOf(NextOf(arg)) || KindOf(ValueOf(NextOf(arg))) != 7)
+            break;
+        arg = NextOf(arg);
+        if (!Read_next(arg))
+            break;
+        Tuple *third = Read_next(arg);
+        if (!IsSymLeaf(third) || !Read_sym(third)->def || KindOf(ValueOf(Read_next(arg))) != 7)
+            break;
+        arg = Read_next(arg);
+        if (!Read_next(arg))
+            break;
+        Tuple *fourth = Read_next(arg);
+        if (!IsSymLeaf(fourth) || !Read_sym(fourth)->def || KindOf(ValueOf(Read_next(arg))) != 4 ||
+            !ValueOf(Read_next(arg))->sym)
+            break;
+        if (!Read_next(Read_next(arg)))
+            return t;
+    } while (0);
+    return 0;
+}
+
+// @ 0x10166c10 open 95% regalloc: the source gives the original's saves (ebx and edi only around the operand tests), its reads and both copies of the step once c2 is forced: counts entry=1000000000 bi@5.0=0:0:0 fill (the top loop's test first, 0x50d as an immediate), speed off, cse L13#14 off, copyprop L13#157, #225 and #229 off, reg k0#5 eax, recalc k0#5 off. Left then: c2 merges the result with t in esi (xor esi, esi and mov eax, esi where the original has xor eax, eax), so the zero's range is longer and does not get ecx in the first step, and a second test of the mask. With the tests in the function itself and one return 0 after them, all instructions agree (counts, cse L19#2, copyprop L24#3 and L20#1, ftail L40#1 off, and the block order), but ebx and edi are saved at the entry: the early return's block then stands before the exit block
 Tuple *MatchDestructor(Tuple *t, Tuple *&out)
 {
     if (t->opcode != 0x545)
@@ -104,33 +137,5 @@ Tuple *MatchDestructor(Tuple *t, Tuple *&out)
     }
     if (p->opcode != 0x591 || !Tuple::GetCallFeSym(t))
         return 0;
-    Tuple *arg = t->src;
-    if (!HasNext(arg))
-        return 0;
-    if (!IsSymLeaf(NextOf(arg)) || !DefOf(NextOf(arg)) || KindOf(ValueOf(NextOf(arg))) != 3 || !Read_sym(ValueOf(NextOf(arg))))
-        return 0;
-    arg = NextOf(arg);
-    do {
-        if (!HasNext(arg))
-            break;
-        if (!IsSymLeaf(NextOf(arg)) || !DefOf(NextOf(arg)) || KindOf(ValueOf(NextOf(arg))) != 7)
-            return 0;
-        arg = NextOf(arg);
-        if (!HasNext(arg))
-            return 0;
-        Tuple *third = Read_next(arg);
-        if (!IsSymLeaf(third) || !DefOf(third) || KindOf(ValueOf(Read_next(arg))) != 7)
-            return 0;
-        arg = Read_next(arg);
-        if (!HasNext(arg))
-            return 0;
-        Tuple *fourth = Read_next(arg);
-        if (!IsSymLeaf(fourth) || !DefOf(fourth) || KindOf(ValueOf(Read_next(arg))) != 4 ||
-            !Read_sym(ValueOf(Read_next(arg))))
-            return 0;
-        if (!HasNext(Read_next(arg)))
-            break;
-        return 0;
-    } while (0);
-    return t;
+    return MatchOperands(t);
 }
