@@ -47,6 +47,7 @@ dpcdbg/position_ranges.cpp  sub_1023e560  1023e560  ltcg
 dpcdbg/dumptofile.cpp  ?DumpToFile@CMemoryIStream@@QAEXPBG@Z  1023e5d0  /Zc:wchar_t-
 dpcdbg/info_generator.cpp  ?EmitDebugInfo@CDPCDbgInfoGenerator@DebugInfoClasses@@QAEXXZ  1023e670
 dpcdbg/findgroupsharedsym_1023e700.cpp  ?FindGroupSharedSym@GroupSharedSymMap@@QAEPAUtagSYM@@PAE@Z  1023e700
+dpcdbg/genmayneedsideeffectflag.cpp  ?GenMayNeedSideEffectFlag@@YIXPAUtagFUNC@@@Z  1023e8a0
 dpcdbg/debug.cpp  ?GenerateGroupSharedLocalSym@CDPCDbgInfoGenerator@DebugInfoClasses@@IAEXKUCV_LVARFLAGS@@GGPBD@Z  1023ecf0  /Zc:wchar_t- /GS /Oi
 dpcdbg/generatelocalsym_1023ee70.cpp  ?GenerateLocalSym@CDPCDbgInfoGenerator@DebugInfoClasses@@IAEXGKUCV_LVARFLAGS@@PBD@Z  1023ee70  /GS
 dpcdbg/generatesym_1023f030.cpp  ?GenerateSym@CDPCDbgInfoGenerator@DebugInfoClasses@@IAEXGPBUSYMTYPE@@@Z  1023f030
@@ -60,6 +61,7 @@ dpcdbg/gettuplehlslcodeloc_1023fab0.cpp  ?GetTupleHLSLCodeLoc@TupleToHLSLCodeSeg
 dpcdbg/position_ranges.cpp  sub_1023faf0  1023faf0  ltcg
 dpcdbg/com_stubs.cpp  ?Init@XObjHandler6@CC2@@UAGJPAUIUnknown@@HHHPAPAG@Z  1023fb20  /O2
 dpcdbg/memory_stream.cpp  ?Revert@CMemoryIStream@@UAGJXZ  10240330  /O2
+dpcdbg/memory_stream_seek.cpp  ?Seek@CMemoryIStream@@UAGJT_LARGE_INTEGER@@KPAT_ULARGE_INTEGER@@@Z  10240340
 dpcdbg/memory_stream.cpp  ?AryDim@XCOFFAuxSym@CCOFFAuxSym@@UAGJPAKK@Z  102403f0  /O2
 dpcdbg/kernelnames.cpp  sub_10240400  10240400  /GS /Zc:wchar_t-
 dpcdbg/memory_stream.cpp  ?Stat@CMemoryIStream@@UAGJPAUtagSTATSTG@@K@Z  10240480  /O2
