@@ -119,8 +119,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> OptCodeDebugOn;
 extern AccessControlled<int, ValidateNoWorkerWrite> OptCodeDebugOff;
 
-extern "C" unsigned long __readfsdword(unsigned long);
-extern int tls_index;
+// The thread's state, laid out so that this file's own link gives the original's offsets.
 struct ThreadState {
     char field_0[0xdcf4];
     int field_dcf4;
@@ -129,7 +128,7 @@ struct ThreadState {
     char field_ec74[0x123f4 - 0xec74];
     int field_123f4;
 };
-#define TLS ((ThreadState *)((void **)__readfsdword(0x2c))[tls_index])
+__declspec(thread) ThreadState tls_0;
 
 extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *, int);
 template<int Pool, class T, class A> T *Allocate(A &&a);
@@ -145,10 +144,9 @@ extern "C" void __fastcall DbgGenerateDebugInfoForFunc(tagFUNC *f)
     tagSYMBOL *section = DbgGetDebugSSectionForSymbol(e, 0);
     DebugInfoClasses::V7DebugSSectionWriter *w =
         Allocate<0, DebugInfoClasses::V7DebugSSectionWriter>(section);
-    ThreadState *tls = TLS;
     unsigned long off;
-    if (tls->field_dcf4 == 0 || OptCodeDebugOn.value == 0 || FWvmSafe.value != 0 ||
-        tls->field_ec70 != 0 || tls->field_123f4 != 0 || OptCodeDebugOff.value != 0) {
+    if (tls_0.field_dcf4 == 0 || OptCodeDebugOn.value == 0 || FWvmSafe.value != 0 ||
+        tls_0.field_ec70 != 0 || tls_0.field_123f4 != 0 || OptCodeDebugOff.value != 0) {
         DebugInfoClasses::DebugSSymbols syms;
         syms.db_entry(f, true);
         off = w->AddSubsection(syms);
