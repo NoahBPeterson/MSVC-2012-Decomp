@@ -150,11 +150,8 @@ __declspec(noinline) tagREGION *RgnFindParentKind(tagREGION *region, REGIONKIND)
     }
     return region;
 }
-__declspec(noinline) Tuple *LoMakeCall(unsigned long, TupleType type, Tuple *dst, Tuple *address, unsigned char,
-                                       void (__fastcall *)(Tuple *, Tuple *), Tuple *where)
-{
-    return Tuple::MakeCall(0x18, type, dst, address, 0, Tuple::InsertBefore, where);
-}
+Tuple *LoMakeCall(unsigned long, TupleType type, Tuple *dst, Tuple *address, unsigned char,
+                  void (__fastcall *)(Tuple *, Tuple *), Tuple *where);
 
 static __forceinline tagSYM *Sym(Tuple *leaf)
 {
@@ -186,7 +183,7 @@ static __forceinline Tuple *CopySymbol(Tuple *t, tagSYM *sym)
 
 // Turns the intrinsic t into code in front of it and returns the last instruction made. *label is where the unwinding
 // intrinsic goes on.
-// @ 0x101b3c50 open 92% regalloc: the made instruction is kept in esi and its destination in edi (the original: edi and esi, and it also stores the instruction to result's stack slot); the calls of LoMakeCall and MakeCodeAddr need conv lines (dead=0,4,5 and align), the frame the padding
+// @ 0x101b3c50 forced 0,1,35,38,36,39,34,43,44,45,46,48,49,37,47/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,33,40,41,42; frame align pad; conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; prio _result$2 last; slot _result$2$3271 -8
 Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
 {
     Tuple *result = 0;
@@ -259,10 +256,10 @@ Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
     }
     result->set_region(t->region);
     if (IsTemp(result->dst) && Sym(result->dst)->def) {
-        if (Sym(result->dst)->symbol->field_10)
-            SymSetSyDef(Sym(result->dst), result);
-        else
+        if (!Sym(result->dst)->symbol->field_10)
             Sym(result->dst)->def = result;
+        else
+            SymSetSyDef(Sym(result->dst), result);
     }
     return result;
 }

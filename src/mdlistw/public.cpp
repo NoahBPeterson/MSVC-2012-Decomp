@@ -15,36 +15,73 @@ void __fastcall WvmMdPrintPublicEntry(tagSYMBOL *symbol)
     }
 }
 
-// The header declares the dword at 0x3b; the original reads the word at 0x3d (its bit 0 marks an alias) and the
-// key of the aliased symbol at 0x5c.
-#define SYM_ALIAS_FLAGS(s) (*(unsigned short *)((char *)(s) + 0x3d))
-#define SYM_ALIAS_KEY(s) (*(unsigned long *)((char *)(s) + 0x5c))
+// The bits of a symbol that decide how it is listed; the header has them as whole bytes.
+#pragma pack(push, 1)
+struct SymbolBits {
+    char field_0[0x34];
+    unsigned char kind;                             // 0x34
+    unsigned char field_35;
+    unsigned char used : 1;                         // 0x36
+    unsigned char : 1;
+    unsigned char imported : 1;
+    unsigned char : 2;
+    unsigned char bit5 : 1;
+    char field_37[4];
+    unsigned baseType : 5;                          // 0x3b
+    unsigned storageClass : 4;
+    unsigned : 23;
+};
+struct AliasBits {
+    char field_0[0x3d];
+    unsigned short isAlias : 1;                     // 0x3d
+    unsigned short : 15;
+    char field_3f[0x5c - 0x3f];
+    unsigned long key;                              // 0x5c: the key of the symbol it stands for
+};
+#pragma pack(pop)
+// The assertion after the read keeps each bit a value of its own.
+#define SYMBOL_BIT(result, type, field) \
+    static __forceinline result Get_##field(tagSYMBOL *symbol) \
+    { \
+        result value = ((type *)symbol)->field; \
+        __assume(symbol != 0); \
+        return value; \
+    }
+SYMBOL_BIT(unsigned, SymbolBits, kind)
+SYMBOL_BIT(unsigned char, SymbolBits, used)
+SYMBOL_BIT(unsigned char, SymbolBits, imported)
+SYMBOL_BIT(unsigned, SymbolBits, storageClass)
+SYMBOL_BIT(unsigned, AliasBits, isAlias)
+
 int __fastcall to_be_emitted(tagSYMBOL *symbol, int flag);         // 0x1011d450, emit.obj
 int __fastcall SSMarkIsInstantiate(tagSYMBOL *symbol);             // 0x100f1930
 extern char g_1003afc8[], g_1003afd4[];
 
-// @ 0x101f5930 open 68% other: first whole body; the original tests the flag bits and the storage class as extracted values (shr/and, a compare with the register holding the kind) and the kind as an int, and keeps 12 bytes of frame; bit-fields, accessors and a switch did not give that
+// @ 0x101f5930 forced frame align on; reg t304 esi
 void __fastcall WvmMdPrintPublic(tagSYMBOL *symbol)
 {
     if (symbol->module != tls_850)
         return;
-    if (!(symbol->flags36 & 1) || (symbol->flags36 & 4))
+    if (!Get_used(symbol) || Get_imported(symbol))
         return;
-    if (symbol->kind == 1 && ((symbol->flags3b >> 5) & 0xf) == 1) {
+    if (Get_kind(symbol) == 1 && Get_storageClass(symbol) == 1) {
         tls_98a0 += LiPrint(g_1003afc0);
         LiSetColumn(8);
         LiPrintFeSym(symbol);
         if (symbol->name[0] == '?')
             LiUndnameComment(symbol, 1);
-    } else if (symbol->kind == 4 && (SYM_ALIAS_FLAGS(symbol) & 1)) {
-        tagSYMBOL *alias = symlook(SYM_ALIAS_KEY(symbol), (tagMOD *)symbol->module);
+    } else if (Get_kind(symbol) == 4 && Get_isAlias(symbol)) {
+        tagSYMBOL *alias = symlook(((AliasBits *)symbol)->key, (tagMOD *)symbol->module);
         to_be_emitted(alias, (alias->flags36 >> 5) & 1);
         SSMarkIsInstantiate(alias);
         tls_98a0 += LiPrint(g_1003afc8);
         LiSetColumn(8);
         tls_98a0 += LiPrint(g_1003afd4, list_namestring(symbol));
         tls_98a0 += LiPrint(g_10028320, list_namestring(alias));
-        LiMdWvmUndnameComment(alias, !LiMdWvmUndnameComment(symbol, 1));
+        int multi = 1;
+        if (LiMdWvmUndnameComment(symbol, 1))
+            multi = 0;
+        LiMdWvmUndnameComment(alias, multi);
     } else
         return;
     tls_98a0 = 0;

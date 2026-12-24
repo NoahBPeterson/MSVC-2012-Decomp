@@ -1,4 +1,2 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10090a50  open  92% regalloc: forcing dst and src to get their registers first (prio first, dst in edi), globals last and seen in eax removes about half of the difference; about twenty register lines leave the index of the copy loop (in memory in the original, which gives the frame its 0x60 bytes), the thread block in the free-list search and the block order
-100911b0  open  94% layout: with the unused bool of FgBuildFlowGraphMinimal dead, shrinkwrap off and about fifteen registers forced, what is left is the loop over the words of a sparse set, which c2 rotates here and not in the original (counts that make it cold stop that, but then the registers change), and the order of old and mask in the 64-bit or
 1009d4b0  open  90% frame: the original aligns esp to eight and reserves 0x5c. The build uses 0x58 and keeps the rare comparison cases inline.

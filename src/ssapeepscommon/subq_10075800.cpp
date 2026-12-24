@@ -158,7 +158,7 @@ static __forceinline void SetDef(Tuple *operand, unsigned number, Tuple *t)
 // a = b + c; d = a + e  becomes  a = b + e; d = a + c where that shortens the
 // longer chain of dependent instructions. `t` is the first, an addition of a
 // constant or an address computation; the second is the only use of its result.
-// @ 0x10075800 open 96% layout: whole body; left are the profile's block order with the cold area, the copy of t->src in ecx beside src in esi, and a zero kept in ecx at the start; no choice of registers was found by a short search
+// @ 0x10075800 open 96% layout: whole body; left are the profile's block order with the cold area, the copy of t->src in ecx beside src in esi, and a zero kept in ecx at the start; of the registers, `spill t2508` (the zero), `prio _other$1 first`, `reg _other$1 esi` and `reg _usedOperand$1#1 ecx` put the first 350 instructions right but for that copy, the slots of symbol, use and other, and the index order in `list->operand`. Tried for the copy: a second local, a by-value accessor, every cse and copyprop site of the first 34 lines off; a volatile read of src gives two loads
 int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
 {
     Tuple *src = t->src;

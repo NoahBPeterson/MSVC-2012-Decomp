@@ -237,9 +237,7 @@ __declspec(noinline) Tuple *LurGenerateNewStrideCode(tagLOOP *loop, int n, Tuple
 }
 
 // What is passed for an argument that the callee does not read is a guess.
-// @ 0x101728a0 open 95% regalloc: with frame align pad, speed off and a guessed profile (counts, zero for the two profileMode
-// branches) the blocks and calls are the original's; what differs then is registers: the original has guardBranch in
-// esi only up to the profileMode test and compare in esi after it, `last` in edx, target in esi with a copy on the stack
+// @ 0x101728a0 forced 0,2,3,5,7,8,9,10,11,12,21,22,23,25,26,31,32,33,13,14,15,18,19,20,16,17,24,4,27,29,30,28/1,6; frame align pad; reg t662 ecx; reg t672 eax; reg _symbol$1 ecx
 Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple **guardBranch, int reductions)
 {
     Tuple *exitLabel = LurDeriveExitLabel(loop);
@@ -253,9 +251,9 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
     Tuple *tripCount = LurInsertTripCountCode(loop, entry);
     Tuple *guardEnd;
     Tuple *guard = LurCreatePeelGuard(entry, &guardEnd);
+    Tuple *last = guardEnd;
     guard->prev = entry->last->prev;
     entry->last->prev->next = guard;
-    Tuple *last = guardEnd;
     loop->preheader->first->prev = last;
     last->next = loop->preheader->first;
     entry->last = guard;
@@ -270,15 +268,19 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
     Tuple *compare = (*guardBranch)->prev;
     if (tls_0.profileMode)
         PogoFixCBranch(*guardBranch, 3);
-    else
-        (*(Tuple *volatile *)guardBranch)->condition = 3;      // read again here
+    (*guardBranch)->condition = 3;
     Tuple *old = compare->src;
     Tuple::ReplaceSrc(compare, old, Tuple::Copy(tripCount, MEMPOOL_DEFAULT));
     Tuple::ReplaceSrc(compare, compare->src->next, Tuple::MakeIntConst(tripCount->type, count));
-    compare->type.bits = tripCount->type.bits;
-    Tuple::RemoveFromBranchList((*guardBranch)->src->sym->target, *guardBranch);
-    (*guardBranch)->src->sym = label->symbol;
-    Tuple::AddToBranchList(label, *guardBranch);
+    unsigned bits = tripCount->type.bits;
+    Tuple *branch = *guardBranch;                          // read before the store
+    compare->type.bits = bits;
+    Tuple::RemoveFromBranchList(branch->src->sym->target, branch);
+    Tuple *target = (*guardBranch)->src;
+    tagSYMBOL *symbol = label->symbol;
+    Tuple *moved = *(Tuple *volatile *)guardBranch;        // loaded a second time in the original
+    target->sym = symbol;
+    Tuple::AddToBranchList(label, moved);
 
     Tuple *end = entry->last;
     Tuple *tail = end->prev;

@@ -3,5 +3,6 @@ colormd/storecost.cpp  ?CmdStoreCost@@YIHPAUtagSYM@@@Z  10055e70  0,1,8/2,3,4,5,
 colormd/exit_load.cpp  ?CmdLoadCost@@YIHPAUtagSYM@@@Z  100561c0  0,1,15/2,3,4,5,6,7,8,9,10,11,12,13,14
 colormd/immed_candidates.cpp  ?CmdIdentifyImmedCandidates@@YIKPAUtagFUNC@@@Z  10067bc0  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,33,34,35,36,37,38,39,40,27,28,29,30,31,32,19,18,20,21,22,23,24,75,76,77,78,60,61,62,63,64,65,66,67,68,69,70,71,59,25,26,74,57,58,80,81,82,83,84,72,73,79,85,86,41,87,88,92,90,91/89,93; lines docs/forced/10067bc0.txt
 colormd/cmdenter.cpp  ?CmdInsertEnter@@YIPAVTuple@@PAUtagSYM@@0PAV1@@Z  100ce5b0  0,7,9,10,11,15,16,17,1,2,3,4,6,12,13,14,5,8; frame align on
+colormd/flagopeq.cpp  ?CmdFlagOpeq@@YIXPAVTuple@@@Z  100d28a0  0,1,5,6,7,20,8,9,11,12,17,18,19,10,13,14,16,4/2,3,15
 colormd/exit_load.cpp  ?CmdInsertExit@@YIPAVTuple@@PAUtagSYM@@0PAV1@@Z  10186800  0,1,2,6,7,3,4,5
 colormd/immed_candidates.cpp  ?CmdCanEnregImmed@@YIHPAVTuple@@@Z  1018dac0  0,1,2,3,4,5,6,7,26,27,28,29,31,32,33,34,8,9,10,11,12,13,14,15,16,17,18,19,20,90,92,39,40,21,91,41,42,43,44,30,89~,22,23,24,25,35,36,37,38/45,46,47,48,49,50,51,52,53,54,55,74,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,75,76,77,78,79,80,81,82,83,84,85,86,87,88; reg _value$1 edx

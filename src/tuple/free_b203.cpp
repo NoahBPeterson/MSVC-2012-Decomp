@@ -124,7 +124,7 @@ static __forceinline unsigned kindMask(Tuple *t, unsigned mask)
         }                                                                   \
     }
 
-// @ 0x100aa660 open 87% other: the original was compiled with a profile. With a guessed one (counts fill, a weight for each branch, frame align on, cse and ftail off at some sites) 20 instructions differ, 4 without the registers: the loop that searches the branch list is rotated here and not in the original (tried for(;;), while, accessors, the body of removefrombranchlist.cpp, an inlined copy, 32 weights), and the fourth operand list keeps `linked` in esi where the original has it on the stack and shifts 1 again; block order not searched
+// @ 0x100aa660 open 87% layout: every instruction and register of the original comes out with `frame align on; counts entry=1000 bi@69.0=0:0:0 fill` (that key keeps the search loop unrotated), cse off at the second 1 << kind of each list, prio lines for t, the thread block and linked, slots of prev and linked, and an order of 139 blocks. Left: c2force puts the case table in front of block 129 (the small switches that c2 expands after the big one), so it lands in the middle of the code, and with it go the pads before four loops and a dead `jmp` before the search loop
 void Tuple::Free(Tuple *t)
 {
     unsigned char kind = t->kind;
@@ -141,6 +141,8 @@ void Tuple::Free(Tuple *t)
             if (t->dst)
                 Free(t->dst);
             continue;
+        case 12: case 13: case 14: case 15: case 16:
+            break;
         case 17:
             switch (t->opcode) {
             case 0x549: SehFreeOPFINALLYCALL(t); break;
@@ -158,14 +160,9 @@ void Tuple::Free(Tuple *t)
                         next->tail = ref->tail;
                     removed = ref;
                 } else {
-                    for (;;) {
-                        Tuple *next = ref->next;
-                        if (next->branch == t) {
-                            removed = next;
-                            break;
-                        }
-                        ref = next;
-                    }
+                    while (ref->next->branch != t)
+                        ref = ref->next;
+                    removed = ref->next;
                     ref->next = removed->next;
                     Tuple *head = label->branches;
                     if (removed == head->tail)
@@ -202,8 +199,6 @@ void Tuple::Free(Tuple *t)
                     PogoTupRemove(p);
             }
             FreeList(t->list);
-            break;
-        case 12: case 13: case 14: case 15: case 16:
             break;
         case 23:
             FreeList(t->parameters);

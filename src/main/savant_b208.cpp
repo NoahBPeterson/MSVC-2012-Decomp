@@ -245,7 +245,7 @@ static __forceinline unsigned NameLimit(tagMOD *mod)
     return mod->field_38c;
 }
 
-// @ 0x101206c0 open 81% regalloc: the original reads fs:[0x2c] and _tls_index again in each arm and keeps a zero in ebx; this build keeps both in ebx and edi for the whole function, so a third stack slot is needed
+// @ 0x101206c0 open 82% regalloc: the original reads fs:[0x2c] and _tls_index again in each arm, takes one pointer to the thread block there and keeps a zero in ebx; this build keeps the table and the index in ebx and edi for the whole function, so a third stack slot is needed. A pointer of its own (tls) in the arms that call something is closer; volatile reads of the module, the numbers read again and a speed or size build do not change the registers, and forcing both values to memory (spill) only moves the loads
 char *namestring2(tagSYMBOL *sym, unsigned char longName)
 {
     const unsigned size = sizeof tls_0.buf_2878;
@@ -253,14 +253,15 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
     if (sym->name) {
         if (strlen(sym->name) >= size)
             assert(g_10018870, 0xbd6);
-        strcpy_s(tls_0.buf_2878, size, sym->name);
-        if (tls_0.module && NameLimit(tls_0.module) > 0) {
-            if (NameLimit(tls_0.module) >= size)
+        tagThread *tls = &tls_0;
+        strcpy_s(tls->buf_2878, size, sym->name);
+        if (tls->module && NameLimit(CurrentModule()) > 0) {
+            if (NameLimit(CurrentModule()) >= size)
                 assert(g_10018870, 0xbe0);
-            tls_0.buf_2878[NameLimit(tls_0.module)] = 0;
+            tls->buf_2878[NameLimit(CurrentModule())] = 0;
         }
-        if (tls_0.buf_2878[0] == '?')
-            return tls_0.buf_2878;
+        if (tls->buf_2878[0] == '?')
+            return tls->buf_2878;
     }
     switch (sym->field_34) {
     case 1:
@@ -268,10 +269,11 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
             unsigned kind = (sym->field_3f >> 1) & 7;
             if (kind != 1 && kind != 3)
                 return tls_0.buf_2878;
-            unsigned len = strlen(tls_0.buf_2878);
+            tagThread *tls = &tls_0;
+            unsigned len = strlen(tls->buf_2878);
             if (len + 1 >= size)
                 assert(g_10018870, 0xc09);
-            strcpy_s(tls_0.buf_2878 + len, size - len, "$");
+            strcpy_s(tls->buf_2878 + len, size - len, "$");
             if (sym->field_63 <= 2)
                 return tls_0.buf_2878;
             break;
@@ -309,7 +311,8 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
         return tls_0.buf_2878;
     }
 
-    unsigned len = strlen(tls_0.buf_2878);
+    tagThread *tls = &tls_0;
+    unsigned len = strlen(tls->buf_2878);
     if (unnamed) {
         const char *prefix = "N";
         if (LabelBit(sym, 4))
@@ -320,28 +323,28 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
             tagSYMBOL *shortSym = 0;
             if (sym->field_36 & 0x20)
                 shortSym = (tagSYMBOL *)sym->field_4a;
-            else if (tls_0.field_dccc)
-                shortSym = *tls_0.field_dccc;
+            else if (tls->field_dccc)
+                shortSym = *tls->field_dccc;
             unsigned long id = sym->field_43;
-            sprintf_s(tls_0.buf_2878, "$L%s%u@%s", prefix, id, GetShortFunctionName(shortSym, 0));
+            sprintf_s(tls->buf_2878, "$L%s%u@%s", prefix, id, GetShortFunctionName(shortSym, 0));
         } else {
-            sprintf_s(tls_0.buf_2878, "$%s%u", prefix, sym->field_43);
+            sprintf_s(tls->buf_2878, "$%s%u", prefix, sym->field_43);
         }
-        return tls_0.buf_2878;
+        return tls->buf_2878;
     }
     unsigned long id;
     if (sym->field_34 == 3) {
         id = sym->field_43;
         if (id == 0) {
-            id = tls_0.field_f708;
-            tls_0.field_f708 = id + 1;
+            id = tls->field_f708;
+            tls->field_f708 = id + 1;
             sym->field_43 = id;
         }
     } else {
         id = SSGetFunctionAssignedID(sym);
     }
-    our_ltoa(id, tls_0.buf_2878 + len, size - len, 0);
-    return tls_0.buf_2878;
+    our_ltoa(id, tls->buf_2878 + len, size - len, 0);
+    return tls->buf_2878;
 }
 
 // ---- LtcgProcessSection ----

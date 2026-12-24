@@ -70,7 +70,7 @@ static __forceinline int CanUseRegister(tagSYM *sym)
     return g_10002820[index];
 }
 
-// @ 0x100cc340 open 90% regalloc: with speed off, measured counts and three allocator lines 67 of 71 blocks agree; the original loads sym before a branch and ours behind it
+// @ 0x100cc340 open 90% regalloc: with speed off, measured counts and three allocator lines 68 of 71 blocks agree; the one real difference is where sym is loaded again: before the compare of the two offsets in the original, behind its branch in ours
 tagSYM *FindMapSym(tagSYM *sym, tagSYM *head)
 {
     tagSYM *best = 0;

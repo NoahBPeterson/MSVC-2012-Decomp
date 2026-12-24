@@ -168,7 +168,7 @@ static __forceinline void SetStates(Tuple *group, _eh_list *states)
     }
 }
 
-// @ 0x100bc630 open 91% regalloc: with frame align on, Remove's dead=1, the block order and about eight registers forced (tls block in esi in the line loop) five places are left: states is reloaded into esi later than in the original, states = 0 goes to memory and not through esi, the new node is copied to ecx before the test of nodes and not in its branches, one mov ecx, esp is edx, and the zero of the flag test is not kept in edi
+// @ 0x100bc630 open 91% regalloc: with `if (!tail) tail = start;` moved into the else branch before it (the original tests tail only there; the plain figure drops to 90%), frame align on, Remove's dead=1, speed off, counts entry=10000000 fill and reg t1184#1 esi, t1224#2 edi, s1407 ecx, s1421 edx, s1427#2 edx, t1197 ebx, _aux$1#1 ecx, 94% and the frame is right. Left: the new node is copied to ecx in both branches of `if (nodes)` and not before the test, states = 0 goes through esi in the first SetStates, mark is read from its slot after the line loop, and the block order
 Tuple *canon_OPDTORACTION(Tuple *t)
 {
     int left = t->aux->count;

@@ -292,7 +292,7 @@ static __forceinline BottomUpInformation *Known(tagSYMBOL *symbol)
     return &summary->bottomUp;
 }
 
-// @ 0x1004f680 open 93% regalloc: whole body. The original keeps the thread block in edi and has symbol, the operands and the two flags of a parameter (bl, bh) in ebx; this build has them the other way round, with the flags on the stack. Forcing the thread block into edi, or counts entry=1000 fill with speed off, removes a third of the difference. Also left: the first loop has its test copied in front, and the last two setters get a movzx for their bool
+// @ 0x1004f680 open 93% regalloc: whole body. The original keeps the thread block in edi and has symbol, the operands and the two flags of a parameter (bl, bh) in ebx; this build has them the other way round, with the flags on the stack. Forcing the thread block into edi, or counts entry=1000 fill with speed off, removes a third of the difference. Also left: the first loop has its test copied in front, and the last two setters get a movzx for their bool; fit does not prove it, and with registers and a profile searched 87 instructions still differ at best
 void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
 {
     Tuple *entry = func->blocks->first->first;

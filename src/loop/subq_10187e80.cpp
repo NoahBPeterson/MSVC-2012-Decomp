@@ -38,7 +38,7 @@ static __forceinline bool InLoop(tagBLOCK *block, tagNATURALLOOP *loop)
     return false;
 }
 
-// @ 0x10187e80 open 92% regalloc: the build hoists the TLS base and keeps the worklist head in EBX
+// @ 0x10187e80 forced 0,7,2,3,4,9,10,13,6~,11,12,5,8,1; counts entry=1000 bi@13.0=0:0:0 fill; speed off; frame align pad; reg t252 edx
 tagNATURALLOOP *__fastcall LpFindNaturalLoop(tagFUNC *f, tagBLOCK *header, tagBLOCK *latch)
 {
     tagBLOCKSTACK *stack = 0;

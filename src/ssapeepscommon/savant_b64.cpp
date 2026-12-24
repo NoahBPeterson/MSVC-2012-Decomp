@@ -299,9 +299,10 @@ __forceinline int SetsCarry(Tuple *def)
     return 0;
 }
 
-// @ 0x1007ff90 open 89% regalloc: the source now has the original's loads and calls; left: the original keeps 0 in a frame slot from the start, shifts 1 again for the second mask and has other registers
+// @ 0x1007ff90 open 90% regalloc: carry set at the top gives the 0 in a frame slot from the start; with registers forced 20 instructions are left, all registers (dst in eax, defSize in eax) and the second shift of 1 for the kind masks; fit does not prove it
 int __fastcall PpSsaTest(Tuple *t, Tuple **out)
 {
+    int carry = 0;
     if (tls_1073c == 1)
         return 0;
 
@@ -335,7 +336,6 @@ int __fastcall PpSsaTest(Tuple *t, Tuple **out)
     if (!def)
         return 0;
 
-    int carry = 0;
     if (OpcodeOf(def) == 0x75 || OpcodeOf(def) == 0xf7)
         carry = SetsCarry(def);
     if (!PpSsaNotUseCarryOverflow(t, dst, carry))
@@ -348,7 +348,8 @@ int __fastcall PpSsaTest(Tuple *t, Tuple **out)
 
     int size = t->type.size;
     for (;;) {
-        if (def->field_2c != t->field_2c)
+        int line = t->field_2c;
+        if (def->field_2c != line)
             return 0;
         int defSize = def->type.size;
         if (defSize != size) {
@@ -453,7 +454,7 @@ __forceinline void NarrowDef(Tuple *def, Tuple *use, TupleType type)
     def->opcode = MapOpcode(0x13b);
 }
 
-// @ 0x1007ec40 open 93% regalloc: the source now has the original's loads and calls; left: the original keeps 1 in a frame slot from the start and passes the align argument of Init as dead (conv:?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z=dead=3 gives the push ecx); fit does not prove it
+// @ 0x1007ec40 open 93% regalloc: the size test and all loads are now the original's; left: the original keeps 1 in a frame slot from the start, isSigned in edi over the last tests and the first FixIval, and t->src in a local before the two RegGetSubRegIfCan calls (writing that local costs 1% in the plain build, helps with registers forced); needs conv:?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z=dead=3; fit does not prove it
 int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
 {
     Tuple *src1 = t->src;
@@ -512,7 +513,8 @@ int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
         if (def2) {
             if (def1->opcode != def2->opcode)
                 return 0;
-            if (def2->src->type.size != def1->src->type.size)
+            TupleType size1 = def1->src->type;
+            if (def2->src->type.size != size1.size)
                 return 0;
             if (def1->src->kind != 1 && KindOf(def2->src) != 1)
                 narrow = 1;
