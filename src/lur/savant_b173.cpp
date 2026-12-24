@@ -1,8 +1,5 @@
-// Lowering an operand of managed code: pushing its value, and pushing the address it stands for (lowerw.obj).
+// Lowering an operand of managed code: pushing its value (lowerw.obj); indir_addr_b349.cpp pushes the address it stands for.
 #include "accessors.h"
-
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 
 struct tagFUNC;
 struct tagSYM;
@@ -145,67 +142,6 @@ static __forceinline bool IsSetBy(tagSYM *sym, int intrinsic)
 static __forceinline int IsRegister(Tuple *t)
 {
     return t != 0 && In(t->kind, 6);
-}
-
-// @ 0x10184170 open 94% layout: with the block order, frame align on and reg s849 and t685 eax, left are a second test of src, the loads of the 0xdc compare without its cmp, and one cmp with 0 for eax. src = t->src in the 0xdc branch brings the second test back, but leaves its load, the cmp and a jump; the volatile reads of def are needed. 6000 random register, priority and spill settings found nothing better
-unsigned char WvmLoIndirAddr(tagFUNC *func, Tuple *t, int wantAddress)
-{
-    Tuple *src = t->src;
-    unsigned char result = t->field_3c;
-    tagSYM *sym;
-    if (IsRegister(src) && (sym = src->sym)->def != 0 && Read_kind(Read_def(sym)) == 0x12) {
-        if (Read_intrinsic(Read_def(sym)) == 0xba5) {
-            Tuple *inner = Read_def(sym)->src->sym->def->src;
-            if (wantAddress == 0) {
-                if (inner->kind == 3) {
-                    tagSYM *var = inner->sym;
-                    if (!IsKind(var, 3) && !IsKind(var, 4) && !IsKind(var, 5) && !IsKind(var, 6)
-                        && !WvmSymRequiresIndir(var)) {
-                        TupleType type = inner->sym->type;
-                        Tuple::ChangeToExtract(inner);
-                        Tuple::ChangeLeafType(inner, type);
-                        WvmLoLoadSym(inner);
-                        return result;
-                    }
-                }
-                if (In(Read_kind(inner), 6) && (sym = inner->sym)->def != 0 && IsSetBy(sym, 0xba6)) {
-                    Tuple *load = Read_def(sym);
-                    Tuple *second = load->src->next->sym->def;
-                    WvmLoOperand(func, load->src->sym->def->src);
-                    if (load->src->operandFlags & 0x100)
-                        WvmMakeInstr(0x6aa, g_103f99c4);
-                    WvmMakeUnary(0x691, load->type, second->src);
-                    return result;
-                }
-            }
-            WvmLoOperand(func, inner);
-            return result;
-        } else if (Read_intrinsic(Read_def(sym)) == 0xba6 || Read_intrinsic(Read_def(sym)) == 0x21e
-                   || Read_intrinsic(Read_def(sym)) == 0x608 || Read_intrinsic(Read_def(sym)) == 0xbad) {
-            WvmLoIntrin(func, Read_def(sym));
-            return result;
-        } else if (Read_intrinsic(Read_def(sym)) == 0xba7) {
-            Tuple *def = Read_def(sym);
-            WvmLoOperand(func, def->src->sym->def->src);
-            WvmLoOperand(func, def->src->next->sym->def->src);
-            return result;
-        } else if (Read_intrinsic(Read_def(sym)) == 0xdc) {
-            _ReadWriteBarrier();
-        }
-    }
-    if (src != 0)
-        WvmLoOperand(func, src);
-    if (t->dst != 0) {
-        WvmLoOperand(func, t->dst);
-        if (t->src != 0)
-            WvmMakeInstr(0x60e, t->src->type);
-    }
-    if (t->offset != 0 || (t->src == 0 && t->dst == 0)) {
-        WvmLoIntConst(Tuple::MakeIntConst(g_103fa118, t->offset));
-        if (t->src != 0 || t->dst != 0)
-            WvmMakeInstr(0x60e, t->src != 0 ? t->src->type : t->dst->type);
-    }
-    return result;
 }
 
 // @ 0x100eb820 forced 0,1,2,46,3,45,4,5,6,7,11,12,13,14,15,16,18,42,19,20,21,30,31,32,44,33,34,43,22,23,25,27,28,24,26/8,9,10,17,29,35,36,37,38,39,40,41; frame align on; reg _user$1 esi; reg _symbol$1 ebx; reg _load$1 eax; order 8 10 < 9; reg t634 ecx; reg t635 ecx; reg t636 ecx; reg t637 ecx; reg t638 ecx; reg t639 ecx
