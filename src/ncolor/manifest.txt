@@ -4,6 +4,7 @@ ncolor/rewrite.cpp  ?NColRewriteAppearOnList@@YIXPAVTuple@@0PAUtagSYM@@1@Z  100c
 ncolor/queries.cpp  ?NColBlDominatesBl@@YIHII@Z  100c6ce0
 ncolor/addavails.cpp  ?NColAddToAvails@@YIPAUtagNCOLPHYSREGAVAILS@@IIPAUtagSYM@@PAU1@@Z  100c7470
 ncolor/walks.cpp  ?NColGetPhysregAssignedAtAppear@@YIPAUtagSYM@@IPAUtagNCOLLIFETIME@@@Z  100c79a0
+ncolor/removeuse.cpp  ?NColTupInRegion@@YIPAUtagNCOLTUPRGN@@PAUtagNCOLREGION@@I@Z  100c7b90  ltcg
 ncolor/walks.cpp  ?NColReverseTupNumList@@YIPAUtagNCOLTUPNUMLIST@@PAU1@@Z  100c7ee0
 ncolor/rewritetree.cpp  ?NColRewriteAsTree@@YIXPAUtagNCOLLIFETIME@@@Z  100c8710  ltcg
 ncolor/queries.cpp  ?NColRegAvailAtExit@@YIHPAUtagSYM@@I@Z  100c8ec0

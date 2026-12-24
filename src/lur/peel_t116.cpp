@@ -1,59 +1,61 @@
-// LurCreatePeelGuard: build the list of tuples used by a loop peel guard.
-
+// Copy just the guard and the two tuples delimiting it. Restore the original chain afterwards.
 #include "lur.h"
 
-struct PeelChain { char pad_0[0x18]; void *field_18; };
-struct PeelBlock {
-    char pad_0[0x1c];
-    Tuple *field_1c;    // 0x1c
-    PeelChain *field_20;// 0x20
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+struct PeelSymbol {
+    char field_0[0x18];
+    Tuple *definition;
 };
 
-Tuple *__fastcall CopyUniqueList(Tuple *list, Tuple *extra);
-void __fastcall ChangeSDSUtoSDMU(Tuple *t);
+static __forceinline int HasDefinitionSlot(Tuple *src)
+{
+    unsigned mask = (1u << src->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
 
-// layout: the original reserves a 0x14-byte frame and keeps the two CopyUniqueList paths separate, one under the ChangeSDSUtoSDMU walk; the build shares them in one block and uses a 0x10-byte frame. The register assignment of block, anchor and saved first also differs.
-// @ 0x10173250 open layout: the build shares the two CopyUniqueList paths and reserves the wrong frame
+// @ 0x10173250 forced 0,1,2,9,13,10,3,4,12,5,6,8,7,14,11; frame align pad; counts entry=1000 bi@33.0=0:0:0 fill; speed off; reg end ecx
 Tuple *__fastcall LurCreatePeelGuard(tagBLOCK *block, Tuple **out)
 {
-    PeelBlock *b = (PeelBlock *)block;
-    Tuple *anchor = (Tuple *)((PeelChain *)b->field_20->field_18)->field_18;
-    Tuple *hdr = b->field_1c;
+    Tuple *anchor = block->field_20->prev->prev;
     Tuple *first = 0;
-    Tuple *savedPrev = 0;
-    if (hdr->next != anchor) {
-        first = hdr->next;
-        Tuple *src = anchor->src;
+    Tuple *savedPrev; // Only restored for a nonempty detached list.
+    Tuple *head = block->field_1c;
+    if (head->next != anchor) {
+        _ReadWriteBarrier(); // The original rereads the link after the comparison.
+        first = head->next;
         savedPrev = anchor->prev;
-        while (src) {
-            if (((1u << src->kind) & 6) != 0) {
-                Tuple *sym = (Tuple *)src->sym;
-                if (sym->prev)
-                    ChangeSDSUtoSDMU(sym->prev);
+        for (Tuple *src = anchor->src; src; src = src->next) {
+            if (HasDefinitionSlot(src)) {
+                PeelSymbol *sym = (PeelSymbol *)src->sym;
+                if (sym->definition) {
+                    _ReadWriteBarrier(); // Keep the reload on the path that calls ChangeSDSUtoSDMU.
+                    Tuple::ChangeSDSUtoSDMU(sym->definition);
+                }
             }
-            src = src->next;
         }
-        hdr->next = anchor;
-        anchor->prev = hdr;
-        Tuple *list = (Tuple *)b->field_20->field_18;
-        Tuple *saved = list->next;
-        list->next = 0;
-        Tuple *copy = CopyUniqueList(hdr, 0);
-        list->next = saved;
-        if (first) {
-            hdr->next = first;
-            anchor->prev = savedPrev;
-        }
-        Tuple *tail = copy;
-        while (tail->next)
-            tail = tail->next;
-        *out = tail;
-        return copy;
+        block->field_1c->next = anchor;
+        anchor->prev = block->field_1c;
     }
-    Tuple *copy = CopyUniqueList(hdr, 0);
+    Tuple *end = block->field_20;
+    Tuple *saved = end->prev->next;
+    end->prev->next = 0;
+    Tuple *copy = Tuple::CopyUniqueList(block->field_1c, 0);
+    block->field_20->prev->next = saved;
+    if (first) {
+        block->field_1c->next = first;
+        anchor->prev = savedPrev;
+    }
     Tuple *tail = copy;
-    while (tail->next)
-        tail = tail->next;
+    for (;;) {
+        Tuple *next = tail->next;
+        if (!next)
+            break;
+        tail = next;
+    }
     *out = tail;
     return copy;
 }
