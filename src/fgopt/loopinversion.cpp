@@ -22,11 +22,14 @@ struct tagDAGNODE {
     Tuple *atom;               // 0x1c
 };
 
-struct tagFGDAGGRAPH {
+struct tagDAGGRAPH {
     char pad_0[4];
     tagDAGNODE *field_4;       // 0x04
     tagDAGNODE *ready;         // 0x08
     tagDAGNODE *readyTail;     // 0x0c
+};
+
+struct tagFGDAGGRAPH : tagDAGGRAPH {
     char pad_10[0x28];
     Tuple *field_38;           // 0x38
     unsigned char field_3c;    // 0x3c
@@ -92,7 +95,7 @@ __declspec(thread) FgThread tls_0;
 Tuple *__fastcall FgIsInvBranch(Tuple *a, Tuple *b);
 Tuple *__fastcall FgDagFindStartTuple(Tuple *t, Tuple *limit);
 void __fastcall FgDagInitializeGraphHelper(tagFGDAGGRAPH *g, int init);
-void __fastcall DagBuildGraph(tagFGDAGGRAPH *g, Tuple *first, Tuple *last);
+void __fastcall DagBuildGraph(tagDAGGRAPH *g, Tuple *first, Tuple *last);
 void __fastcall FgDagRemoveUserLabelNodes(tagFGDAGGRAPH *g);
 void __fastcall FgDagUseTailNode(tagFGDAGGRAPH *g, tagDAGNODE *n);
 void __fastcall FgDagUseHeadNode(tagFGDAGGRAPH *g, tagDAGNODE *n);
@@ -132,13 +135,34 @@ __declspec(noinline) void __fastcall FgDagRemoveFromReadyList(tagFGDAGGRAPH *gra
         node->next->prev = node->prev;
 }
 
+// The counts of a branch, as the profile code keeps them.
+struct PogoCounts {
+    char pad_0[0x20];
+    __int64 notTaken;          // 0x20
+    __int64 taken;             // 0x28
+};
+// The body stands here because the link knows that it leaves its second argument alone (src/pogofg/pogo_s048.cpp).
+__declspec(noinline) void __fastcall PogoFgFixLoopInversion(Tuple *inverted, Tuple *branch)
+{
+    PogoCounts *to = (PogoCounts *)inverted->field_28, *from = (PogoCounts *)branch->field_28;
+    to->taken += from->notTaken;
+    to->notTaken += from->taken;
+}
+
+// A value read this way is not compared with the one the condition in front of the loop read: the original tests twice.
+static __forceinline Tuple *NextOf(Tuple *t)
+{
+    __assume(t != 0);
+    return t->next;
+}
+
 static __forceinline unsigned short LineOf(Tuple *t)
 {
     unsigned short v = t->line;
     __assume(t != 0);
     return v;
 }
-// @ 0x100b48c0 open 98% regalloc: every call and store is there; the original also spills atom1/atom2 while they stay in ecx, and shares the reload of n1->atom after MoveBefore between the store and the argument
+// @ 0x100b48c0 forced 0,1,61,62/2,3,4,5,6,7,8,9,10,11,12,13,14,17,15,16,18,19,20,21,22~,24,25,23,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60; prio n2 first; reg n2 ebx; reg p edx; reg moved edx; reg atom2 ecx; reg limit ecx; reg done eax
 int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, tagFGDAGGRAPH *g2, int *flag)
 {
     if (tls_0.profileMode == 1 || tls_0.field_dd08 != 0)
@@ -162,8 +186,8 @@ int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, ta
     }
     if (!inv)
         return 0;
-    if (limit && limit != inv->next) {
-        for (Tuple *p = inv->next; p != limit; p = p->next)
+    if (limit && limit != NextOf(inv)) {
+        for (Tuple *p = NextOf(inv); p != limit; p = NextOf(p))
             if (p->kind != 0x11)
                 return 0;
     }
@@ -191,10 +215,11 @@ int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, ta
         moved = 0;
         for (tagDAGNODE *n1 = g1->ready; n1; n1 = n1->next) {
             Tuple *atom1 = n1->atom;
+            Tuple *volatile kept1 = atom1;      // volatile: the original stores it and reads it back below
             if (atom1->kind == 0x1a) {
-                Tuple *prev = atom1->prev;
+                Tuple *prev = *(Tuple *volatile *)&atom1->prev;
                 g1->field_3c |= 1;
-                g1->field_38 = atom1;
+                g1->field_38 = kept1;
                 moved = 1;
                 // The original reads the field back through the pointer it passes on: volatile.
                 FgDagMoveUserLabels(prev, *(Tuple *volatile *)&g1->field_38, &g1->field_38);
@@ -205,10 +230,11 @@ int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, ta
             tagDAGNODE *n2;
             for (n2 = g2->ready; n2; n2 = n2->next) {
                 Tuple *atom2 = n2->atom;
+                Tuple *volatile kept2 = atom2;
                 if (atom2->kind == 0x1a) {
-                    Tuple *prev = atom2->prev;
+                    Tuple *prev = *(Tuple *volatile *)&atom2->prev;
                     g2->field_3c |= 1;
-                    g2->field_38 = atom2;
+                    g2->field_38 = kept2;
                     moved = 1;
                     FgDagMoveUserLabels(prev, *(Tuple *volatile *)&g2->field_38, &g2->field_38);
                     FgDagRemoveFromReadyList(g2, n2);
@@ -220,15 +246,17 @@ int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, ta
             if (n2) {
                 Tuple *prev = n1->atom->prev;
                 Tuple::MoveBefore(g1->field_38 ? g1->field_38 : t, n1->atom);
-                g1->field_38 = n1->atom;
-                FgDagMoveUserLabels(prev, n1->atom, 0);
+                Tuple *moved1 = n1->atom;
+                g1->field_38 = moved1;
+                FgDagMoveUserLabels(prev, moved1, 0);
                 FgDagRemoveFromReadyList(g1, n1);
                 FgDagUseHeadNode(g1, n1);
 
                 prev = n2->atom->prev;
                 Tuple::MoveBefore(g2->field_38 ? g2->field_38 : inv, n2->atom);
-                g2->field_38 = n2->atom;
-                g2->field_3c |= FgDagMoveUserLabels(prev, n2->atom, 0) & 1;
+                Tuple *moved2 = n2->atom;
+                g2->field_38 = moved2;
+                g2->field_3c |= FgDagMoveUserLabels(prev, moved2, 0) & 1;
                 FgDagRemoveFromReadyList(g2, n2);
                 FgDagUseHeadNode(g2, n2);
 

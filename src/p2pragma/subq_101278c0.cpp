@@ -155,7 +155,7 @@ static __forceinline SsrFile *FindFile(unsigned long key)
     return file;
 }
 
-// @ 0x101278c0 open 94% regalloc: the source is whole; with frame align pad the frame agrees, but the original keeps map in esi and node in ebx and reloads both after the long cases, where ours has them the other way round; one block order for size and speed by the profile
+// @ 0x101278c0 open 94% regalloc: the source is whole; with frame align pad the frame agrees, but the original keeps map in esi and node in ebx and reloads both after the long cases, where ours has them the other way round
 void read_pragma_info(tagILMAP *map, tagNODE *node)
 {
     warning_struct warnings[WARNINGS];

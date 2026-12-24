@@ -30,7 +30,7 @@ typedef SymMap::const_iterator SymIterator;
 template <> bool SymIterator::operator!=(const SymIterator &) const;
 extern __declspec(thread) SymMap *tls_11590;
 
-// @ 0x1023e8a0 open 92% regalloc: the original spills the symbol to a slot of its own and lets the end iterator share the slot of the key; here the symbol is reloaded from the key
+// @ 0x1023e8a0 exact
 void GenMayNeedSideEffectFlag(tagFUNC *func)
 {
     if (!IsDPDebugCodegen())
@@ -42,8 +42,8 @@ void GenMayNeedSideEffectFlag(tagFUNC *func)
         if (blk->inlinee && sub_10240400(blk->inlinee->function))
             userCode = 0;
         for (SymLink *l = blk->syms; l; l = l->next) {
-            tagSYMBOL *sym = l->sym;
-            unsigned key = (unsigned)sym;
+            unsigned key = (unsigned)l->sym;
+            tagSYMBOL *sym = (tagSYMBOL *)key;      // read back from the key: a copy made first shares its stack slot
             tagSYM *bs = SSGetBESym(sym);
             if (!bs) {
                 if (SymMap *map = tls_11590) {

@@ -1,6 +1,8 @@
 // Runtime-check subscript terms consist of an offset, a possible index and
 // a single additional operand. The diagnostics distinguish the two terms.
 #include "tuple.h"
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM {
     char pad_0[0x18];
@@ -55,25 +57,59 @@ static __forceinline Tuple *LoopIndex(Tuple *loop)
     return ((LoopInfo *)loop->field_3c)->index;
 }
 
+static __forceinline int hasSymbol(Tuple *t)
+{
+    int mask = (1 << t->kind) & 6;
+    return mask;
+}
+
+static __forceinline Tuple *definitionOf(tagSYM *sym) { __assume(sym != 0); return sym->definition; }
+
+static __forceinline bool isDefined(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    int mask = 6 & (1 << kind);
+    if (mask && definitionOf(t->sym))
+        return true;
+    return false;
+}
+
+// The original loads the links again for each test, and the kind before it compares.
+static __forceinline Tuple *linkOf(Tuple *t) { __assume(t != 0); return t->prev; }
+static __forceinline unsigned char kindOf(Tuple *t) { unsigned char kind = t->kind; _ReadWriteBarrier(); return kind; }
+
+static __forceinline bool isLoopVariable(Tuple *t)
+{
+    if (isDefined(t))
+        return false;
+    if (!linkOf(t))
+        return false;
+    _ReadWriteBarrier();
+    if (!linkOf(linkOf(t)))
+        return false;
+    if (kindOf(linkOf(linkOf(t))) != 0x1f)
+        return false;
+    if (linkOf(t) != LoopIndex(linkOf(linkOf(t))))
+        return false;
+    return true;
+}
+
 static __forceinline bool IsIndex(Tuple *loop, Tuple *t)
 {
     if (t == LoopIndex(loop))
         return true;
-    if (!((1u << (t->kind & 31)) & 6) || t->sym->definition)
-        return false;
-    Tuple *def = t->prev;
-    return def && def->prev && def->prev->kind == 0x1f &&
-        LoopIndex(def->prev) == def && LoopIndex(loop) == def;
+    if (hasSymbol(t) && isLoopVariable(t) && LoopIndex(loop) == linkOf(t))
+        return true;
+    return false;
 }
 
 static __forceinline __int64 Offset(Term *term)
 {
     Tuple *c = term->constant;
-    return c ? (__int64)(((unsigned __int64)(unsigned)c->field_2c << 32) |
-                          (unsigned)c->field_28) : 0;
+    return c ? *(__int64 *)&c->field_28 : 0;
 }
 
-// @ 0x10167e80 open 73% layout: second-term validation and diagnostic blocks are cold in the original and several repeated index tests fold here
+// @ 0x10167e80 open 96% layout: second-term validation and diagnostic blocks are cold in the original and several repeated index tests fold here
 bool DataDependence::DD_RuntimeChecksParseSubscript(
     Tuple *owner, Subscript *sub, int *offset, Tuple **operand, char *level)
 {

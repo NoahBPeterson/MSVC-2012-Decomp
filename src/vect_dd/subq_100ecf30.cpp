@@ -1,4 +1,4 @@
-// @ 0x100ecf30 open 98% layout: coefficient pruning and the shared failure exit still have different placement
+// @ 0x100ecf30 forced 0,1,2,8,4,9,10,11,12,13,14,15,18,19,20,25,26,16,27,28,29,38,39,40,43,17,21,22,23,24,5,30,31,32,33,6,7,44,3,34,35,41,42,36,37/45,46,47,49,48; speed off; reg _stmt$1 edi; counts entry=1000 bi@49.0=0:0:0 bi@93.0=0:0:0 fill
 // Simplify and classify the subscript equations of one statement: sort the
 // subscripts, sort and prune each coefficient list, then renumber.
 
@@ -66,10 +66,13 @@ int __fastcall DataDependence::DD_SimplifyAndClassifyEquations(Tuple *stmt, Tupl
     for (Subscript *sub = sorted; sub; sub = sub->next) {
         Coefficient *c = DD_SortCoefficientList(sub->coefficients);
         sub->coefficients = c;
-        for (Coefficient *q = c; q && q->next; q = q->next)
-            if (q->iv && q->next->iv &&
-                q->iv->field_24->field_c == q->next->iv->field_24->field_c)
+        Coefficient *q = c;
+        while (q && q->next) {
+            Coefficient *next = q->next;
+            if (q->iv && next->iv && q->iv->field_24->field_c == next->iv->field_24->field_c)
                 return 0;
+            q = next;
+        }
         Coefficient *prev = 0;
         while (c) {
             if (!c->factor && !c->field_14 && !c->b3 && !c->b2 &&
@@ -94,7 +97,7 @@ int __fastcall DataDependence::DD_SimplifyAndClassifyEquations(Tuple *stmt, Tupl
     while (p) {
         array[i++] = p;
         p = p->next;
-        if (i == 8)
+        if (i >= 8)
             return 0;
     }
 

@@ -97,7 +97,7 @@ __declspec(noinline) int LurCanRenameSecondaryIV(tagSEC *sec)
     return 0;
 }
 
-// @ 0x101ad630 open 93% regalloc: with the block order (0,2,3,4,6,12,13,14,7,11,8,10,1~,5,9), n in esi, line in ecx, prev in edx and iv in eax forced, only the home of prev, iv and loop on the stack differs ([ebp-4], [ebp+0xc], [ebp-8] in the original) and a reload of prev before the loop test
+// @ 0x101ad630 open 93% regalloc: with layout 0,2,3,4,6,12,13,14,7,11,8,10,1~,5,9, reg _n$1 esi, _line$1 ecx, _val$2 eax, _prev$1#1 edx, _prev$1#2 edx, _prev$1#3 edi, and slot _prev -4, _val$2 12, _loop$1 -8, _stride$2 -8 (the names with their scope numbers) forced, two instructions differ: the original copies last to prev in edx in the else arm too (`mov edx, edi`) and pushes edx for MakeBranch, ours pushes edi. A third variable for MakeBranch's argument gives edx there, but then c2 copies the loop test. Tried: 45 orders of the assignments, 12 shapes of the loop, prio, spill and recalc lines, 500 register choices for prev
 void __fastcall LurGenFinalValueCode(tagLOOP *loop, Tuple *br, Tuple *where, Tuple *val, int n)
 {
     if (n != 0 || loop->secondary != 0) {
@@ -128,16 +128,16 @@ void __fastcall LurGenFinalValueCode(tagLOOP *loop, Tuple *br, Tuple *where, Tup
         for (tagSEC *cc = loop->secondary; cc; cc = cc->next) {
             if (!LurCanRenameSecondaryIV(cc))
                 continue;
-            Tuple *iv = cc->iv;
+            val = cc->iv;
             __int64 stride = cc->step->ival;
             // Each arm multiplies: c2 then pushes stride before the test, as the original does.
             __int64 k = cc->field_10 != 0 ? (__int64)n * stride : (__int64)(n + 1) * stride;
-            Tuple *c = Tuple::MakeIntConst(iv->type, k);
-            Tuple *t = Tuple::MakeTmpBinary(0x52c, iv->type, Tuple::Copy(iv, MEMPOOL_DEFAULT), c,
+            Tuple *c = Tuple::MakeIntConst(val->type, k);
+            Tuple *t = Tuple::MakeTmpBinary(0x52c, val->type, Tuple::Copy(val, MEMPOOL_DEFAULT), c,
                                             Tuple::InsertAfter, last);
             Tuple *sum = t->dst;
             t->line = LineOf(prev);
-            prev = Tuple::MakeUnary(0x510, sum->type, Tuple::Copy(iv, MEMPOOL_DEFAULT),
+            prev = Tuple::MakeUnary(0x510, sum->type, Tuple::Copy(val, MEMPOOL_DEFAULT),
                                     Tuple::Copy(sum, MEMPOOL_DEFAULT), Tuple::InsertAfter, t);
             prev->line = t->line;
             last = prev;

@@ -16,8 +16,6 @@ struct tagSYMBOL {
 struct tagSCOPEREF {
     int field_0;
     tagSYMBOL *symbol;                                  // 0x04
-    char field_8[0x14];
-    Tuple *first;                                       // 0x1c
 };
 struct TLSSTATE {
     char field_0[0x10734];
@@ -46,7 +44,7 @@ static __forceinline unsigned short SizeOf(Tuple *t)
     return (unsigned short)t->type.bits & 0xfff;
 }
 
-// @ 0x1008ba80 open 93% regalloc: with layout 0,48,1,2,5,7,8,46,47,9,10,11,12,13,15,26,30,31,45,49,14,16,17,21,22,23,24,3,4,18,19,20,25,6/27,28,29,32,33,34,35,36,37,38,39,40,41,42,43,44 and slots next -20, list -16, sym -12 only 3 bytes differ: at the end of the inner loop the original loads next into eax and copies it to esi, ours loads esi and copies it to eax; reg, spill, prio and copyprop on next, a volatile next and seven spellings of the loop did not give it
+// @ 0x1008ba80 forced 0,48,1,2,5,7,8,46,47,9,10,11,12,13,15,26,30,31,45,49,14,16,17,21,22,23,24,3,4,18,19,20,25,6/27,28,29,32,33,34,35,36,37,38,39,40,41,42,43,44; spill _next$1; prio _next$1 first
 void SubstituteActualAddresses(Tuple *t, int depth)
 {
     for (t = t->next; t; t = t->next) {
@@ -57,7 +55,7 @@ void SubstituteActualAddresses(Tuple *t, int depth)
             continue;
         }
         if (t->opcode == 0x58d) {
-            SubstituteActualAddresses(t->scope->first, depth);
+            SubstituteActualAddresses((Tuple *)t->scope, depth); // here the field is the head of a list
             continue;
         }
         Tuple *next;

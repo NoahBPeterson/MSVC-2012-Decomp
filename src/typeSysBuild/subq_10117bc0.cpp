@@ -1,3 +1,4 @@
+// build: ltcg
 #include "pool.h"
 #include <vector>
 extern "C" void _ReadWriteBarrier();
@@ -39,23 +40,48 @@ inline __forceinline VftableSlot *Vftable::GetSlot(unsigned long index)
     return (*entries)[index];
 }
 }
-template<> __declspec(noinline) void TypeSystem::Slots::push_back(TypeSystem::VftableSlot *const &);
-namespace TypeSystem {
-static __forceinline void Append(Slots *slots, VftableSlot *entry)
+// The library's push_back, kept out of line. The link sees here that it does not keep the address it gets.
+template<> __declspec(noinline) void TypeSystem::Slots::push_back(TypeSystem::VftableSlot *const &value)
 {
-    slots->push_back(entry);
-}
+    if (this->_Inside(&value)) {
+        size_type index = &value - this->_Myfirst;
+        if (this->_Mylast == this->_Myend)
+            this->_Reserve(1);
+        this->_Getal().construct(this->_Mylast, this->_Myfirst[index]);
+    } else {
+        if (this->_Mylast == this->_Myend)
+            this->_Reserve(1);
+        this->_Getal().construct(this->_Mylast, value);
+    }
+    ++this->_Mylast;
 }
 
-// @ 0x10117bc0 open 95% schedule: the end pointer. The original has `lea eax, [record+0x12]; add eax, [record+0xe]`; ours loads the length first, then adds 0x12 and record. With the registers, the padding and the block order forced, that and one stack slot are what is left: the slot of `names` is used again for `entry` in the original, which this source does only with `// build: ltcg` and a body of GetString in the file (91% plain). An assertion on the pointer keeps the order of the sum but shares the address with `names`; swapping operands (swap 0 to 37) changes nothing.
+// Its body lets the link see that the cursor's address is not kept.
+__declspec(noinline) const char *TypeSystem::Builder::GetString(const char *&cursor)
+{
+    const char *start = cursor;
+    if (*start) {
+        const char *end = start;
+        do {
+            ++end;
+        } while (*end);
+        cursor = end;
+    }
+    ++cursor;
+    return start;
+}
+
+// @ 0x10117bc0 forced 0,1,2,3,4,6,8,9,10,12,18,19,5,11/7,13,14,15,16,17; reg record edi; frame align pad; reg cursor esi; reg slot edi; reg table edi; reg name edi; prio end last
 void TypeSystem::Builder::UnifyVftableSlots(TypeSystem::Vftable *table, const lfVftable *record, int &changed)
 {
     changed = 0;
     const char *names = record->names;
     GetString(names);
-    const char *cursor = names;
     int index = 0;
-    const char *end = record->names + record->length;
+    const char *cursor = names;
+    const char *end = record->names;
+    __assume(end != 0);       // keeps the start of the names apart from the length
+    end += record->length;
     while (cursor < end) {
         const char *name = cursor;
         while (*cursor)

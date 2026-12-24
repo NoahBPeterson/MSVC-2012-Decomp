@@ -92,8 +92,26 @@ struct GloboptTls {
 };
 extern __declspec(thread) GloboptTls tls_0;
 
+// The operand is a register or a memory reference. The mask goes through a local: the original keeps its `and`.
+static __forceinline int IsRegOrMem(Tuple *op)
+{
+    unsigned char kind = op->kind;
+    __assume(op != 0);
+    int mask = (1 << kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline bool IsMem(Tuple *op)
+{
+    unsigned char kind = op->kind;
+    __assume(kind < 32);
+    return kind == 2;
+}
+
 // Build the conservative set of expressions reaching the end of a loop.
-// @ 0x101564e0 open 92% other: the build rotates the block and sparse-word tests, uses a different kind register and omits four bytes of stack padding
+// @ 0x101564e0 forced 0,7,1,2,3,4,5,8,9,10,11,12,13,14,15,16,17,20,21,19,6,18; cse L21#2 off; cse L25#2 off; frame align pad; counts entry=1000 fill; speed off; reg _slot$1#1 edx
 void __fastcall GoptBuildConservativeReaching(tagLOOP *loop)
 {
     struct Block {
@@ -113,9 +131,9 @@ void __fastcall GoptBuildConservativeReaching(tagLOOP *loop)
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
             Tuple *dst = t->dst;
-            if (!dst || Read_kind(dst) != 2)
+            if (!dst || !IsMem(dst))
                 continue;
-            if (!((1u << Read_kind(dst)) & 6) || !dst->sym->field_1c)
+            if (!IsRegOrMem(dst) || !((tagSYM *)Read_field_24(dst))->field_1c)
                 continue;
             tagSYM *sym = t->indirectSym;
             if (!sym)
