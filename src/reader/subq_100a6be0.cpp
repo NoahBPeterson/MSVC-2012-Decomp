@@ -1,5 +1,8 @@
 // build: ltcg /O2
 // RdrAssign (reader.obj): assigns the value below the top of the reader's stack to the lvalue on its top.
+#include "accessors.h"
+CHECKED_READ(kind)
+CHECKED_READ(sym)
 struct tagBLOCK;
 enum tagMEMPOOL { MP_HEAP = 0 };
 class TupleType {
@@ -83,8 +86,8 @@ struct tagNODE {
 };
 enum { ENTRY_BITFIELD = 4, ENTRY_ASSIGNED = 0x40 };
 
-struct ThreadState {
-    char field_0[0x7fc];
+struct ReaderState {
+    char field_8[0x7fc - 8];                            // the names count from the start of the thread's block
     Tuple *freeOpTuples;                                // 0x7fc
     char field_800[0xdcbc - 0x800];
     unsigned short line;                                // 0xdcbc
@@ -95,7 +98,17 @@ struct ThreadState {
     char field_108ec[0x123f4 - 0x108ec];
     int managed;                                        // 0x123f4
 };
+struct ThreadState {
+    char field_0[8];
+    ReaderState reader;
+};
 __declspec(thread) ThreadState tls_0;
+static __forceinline ReaderState *State()
+{
+    ReaderState *state = &tls_0.reader;
+    __assume(state != 0);
+    return state;
+}
 
 extern TupleType g_103ea4cc, g_103ea4bc;
 
@@ -174,8 +187,8 @@ static __forceinline Tuple *PopStack(tagTUPSTACK **stack)
         Tuple::FreeList(s->list);
     s->head->next = 0;
     s->tail = s->head;
-    s->next = tls_0.freeEntries;
-    tls_0.freeEntries = s;
+    s->next = tls_0.reader.freeEntries;
+    tls_0.reader.freeEntries = s;
     return list;
 }
 
@@ -227,9 +240,9 @@ static __forceinline void MergeTop(tagTUPSTACK **stack, Tuple **left, Tuple **ri
 
 static __forceinline OpTuple *AllocateOpTuple()
 {
-    Tuple *p = tls_0.freeOpTuples;
+    Tuple *p = tls_0.reader.freeOpTuples;
     if (p) {
-        tls_0.freeOpTuples = p->next;
+        tls_0.reader.freeOpTuples = p->next;
         memset(p, 0, sizeof(OpTuple));
     } else {
         p = (Tuple *)getmem(0, sizeof(OpTuple));
@@ -271,33 +284,34 @@ static __forceinline Tuple *MakeMove(TupleType type, Tuple *to, Tuple *from, Tup
     AppendMemRefRegs(t, t->dst);
     if (insert)
         LinkListAfter(where, t, 0);
-    t->line = tls_0.line;
+    t->line = tls_0.reader.line;
     GCSetPtrRefTuple(t);
     return t;
 }
 
-// @ 0x100a6be0 open 85%
+// @ 0x100a6be0 open 87% regalloc: every block is there, with frame align on; the original computes the thread block's address again at each use where this build keeps it on the stack from PopStack on, enters its list walks at the top, and keeps other values in esi and edi
 void RdrAssign(tagTUPSTACK **stack, tagNODE *node)
 {
     if (node->type.IsBlock()) {
-        tls_0.blockSize = node->size;
-        if (tls_0.blockSize >= 0x1000) {
-            if (!tls_0.managed || !RdrTopStackIsCall(*stack)) {
+        tls_0.reader.blockSize = node->size;
+        if (tls_0.reader.blockSize >= 0x1000) {
+            if (!tls_0.reader.managed || !RdrTopStackIsCall(*stack)) {
                 RdrMemcpy(stack, node);
                 (*stack)->flags &= ~ENTRY_ASSIGNED;
                 return;
             }
-            tls_0.blockSize = 0;
+            tls_0.reader.blockSize = 0;
         }
     }
     Tuple *from = RdrTopStackDst(*stack, 0, g_103ea4cc);
-    if (from->kind == 6 && node->type.IsBlock()) {
-        (*stack)->tail = Tuple::MakeTmpMbUnary(0x525, from->type, from, Tuple::MakeIntConst(g_103ea4bc, tls_0.blockSize),
-                                               Tuple::InsertListAfter, (*stack)->tail);
+    if (Read_kind(from) == 6 && node->type.IsBlock()) {
+        Tuple *size = Tuple::MakeIntConst(g_103ea4bc, State()->blockSize);
+        (*stack)->tail = Tuple::MakeTmpMbUnary(0x525, from->type, from, size, Tuple::InsertListAfter, (*stack)->tail);
     } else {
         if (from->operandFlags & 0x40)
             from = Tuple::Copy(from, MP_HEAP);
-        if ((from->kind == 2 || from->kind == 6) && (node->flags & 0x1000))
+        unsigned char kind = from->kind;
+        if ((kind == 2 || kind == 6) && (node->flags & 0x1000))
             Tuple::MarkAsManagedPtrType(from);
         AppendList(*stack, from);
     }
@@ -311,9 +325,8 @@ void RdrAssign(tagTUPSTACK **stack, tagNODE *node)
     Tuple *value, *target;
     MergeTop(stack, &value, &target);
     if (node->type.IsBlock()) {
-        (*stack)->tail = Tuple::MakeMbUnary(0x525, target->type, target, value,
-                                            Tuple::MakeIntConst(g_103ea4bc, tls_0.blockSize),
-                                            Tuple::InsertListAfter, (*stack)->tail);
+        Tuple *size = Tuple::MakeIntConst(g_103ea4bc, tls_0.reader.blockSize);
+        (*stack)->tail = Tuple::MakeMbUnary(0x525, target->type, target, value, size, Tuple::InsertListAfter, (*stack)->tail);
         if (MdmHoistIntrinsicCalls(0xac)) {
             RdrHoistMbAssign(stack);
             (*stack)->flags &= ~ENTRY_ASSIGNED;
@@ -329,8 +342,8 @@ void RdrAssign(tagTUPSTACK **stack, tagNODE *node)
         (*stack)->tail = MakeMove(target->type, target, value, Tuple::InsertListAfter, (*stack)->tail);
     }
     if (target->kind != 2 && !IsKind(target->kind, 0x180)) {
-        if ((value->kind == 2 && !(IsKind(value->kind, 6) && value->sym->definition) && !(value->sym->field_b & 2)
-             && !(value->operandFlags & 0x100)) || IsKind(value->kind, 0x180)) {
+        if ((Read_kind(value) == 2 && !(IsKind(Read_kind(value), 6) && Read_sym(value)->definition)
+             && !(Read_sym(value)->field_b & 2) && !(value->operandFlags & 0x100)) || IsKind(Read_kind(value), 0x180)) {
             value = Tuple::Copy(value, MP_HEAP);
             tagTUPSTACK *s = *stack;
             Tuple::InsertListAfter(s->tail, value, 0);
