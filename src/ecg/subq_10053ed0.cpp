@@ -20,14 +20,19 @@ struct tagSYMBOL {
     char field_0[0x28];
     unsigned long field_28;             // 0x28
     char field_2c[0x20];
-    unsigned char field_4c;             // 0x4c
+    unsigned field_4c_0 : 1;       // 0x4c
+    unsigned field_4c_1 : 2;
+    unsigned field_4c_3 : 1;
 };
+
+namespace std { template <class T, class A> class vector; }
 
 namespace TypeSystem {
 struct Vftable;
 struct VftableSlot { tagSYMBOL *sym; VftableSlot *next; };
 Vftable *VftableAtOffset(tagRICHTYPE *, unsigned long);
-void OverriddenOrInheritSet(Vftable *, unsigned long, tagSYMBOL *, tagSYMBOL *, tagSYMBOL *, tagBV *);
+void OverriddenOrInheritSet(Vftable *, unsigned long, tagSYMBOL *, tagBV *,
+    std::vector<Vftable *, UTCPoolAllocator<8, Vftable *> > *, tagBV *);
 }
 
 enum tagMEMPOOL { GraphPool = 8 };
@@ -35,10 +40,10 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFreeList(tagBV *);
 void SbvFree(tagBV *);
 void SbvSetBit(tagBV *, unsigned long);
-bool SbvTestAndSetBit(tagBV *, unsigned long);
-bool SbvAnyCommon(tagBV *, tagBV *);
+unsigned char SbvTestAndSetBit(tagBV *, unsigned long);
+unsigned char SbvAnyCommon(tagBV *, tagBV *);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
-void AddVirtualCallForClass(unsigned long, tagSYMBOL *, tagCALLGRAPHNODE *, unsigned int, VirtualCall *&);
+void AddVirtualCallForClass(unsigned int, tagCALLGRAPHNODE *, tagSYMBOL *, unsigned int, VirtualCall *&);
 
 namespace std {
 
@@ -63,18 +68,17 @@ template <class _Vec> class _Vector_iterator
 public:
     typedef typename _Vec::value_type value_type;
     typedef value_type *pointer;
-    _Vector_iterator() { }
-    _Vector_iterator(pointer _Parg) { _Ptr = _Parg; }
-    value_type &operator*() const { return *(pointer)_Ptr; }
-    _Vector_iterator &operator++() { _Ptr = (pointer)_Ptr + 1; return (*this); }
+    __forceinline _Vector_iterator(pointer _Parg) { _Ptr = _Parg; }
+    __forceinline value_type &operator*() const { return *(pointer)_Ptr; }
+    __forceinline _Vector_iterator &operator++() { _Ptr = (pointer)_Ptr + 1; return (*this); }
 };
 
 template <class T, class A> class vector {
 public:
     typedef T value_type;
     typedef _Vector_iterator<vector<T, A> > iterator;
-    iterator begin() { return (iterator(_Myfirst)); }
-    iterator end() { return (iterator(_Mylast)); }
+    __forceinline iterator begin() { return (iterator(_Myfirst)); }
+    __forceinline iterator end() { return (iterator(_Mylast)); }
     T *_Myfirst, *_Mylast, *_Myend;
 };
 
@@ -103,14 +107,14 @@ void __fastcall GetLiveAndDeadCallTargetSet(std::VftableVector &tables,
     dead->pool = (signed char)GraphPool;
     tagSBVNEXTPOS pos;
 
-    if (!(symbol->field_4c & 8) || !(symbol->field_4c & 1)) {
+    if (!(symbol->field_4c_3) || !(symbol->field_4c_0)) {
         TypeSystem::Vftable *table = TypeSystem::VftableAtOffset(type, offset);
         TypeSystem::OverriddenOrInheritSet(table, slot, symbol, 0, 0, live);
         if (SbvAnyCommon(liveIn, live))
             SbvSetBit(deadOut, symbol->field_28);
         else
             for (unsigned long i = SbvNextEx(live, &pos); i != -1; i = SbvNextEx(0, &pos))
-                AddVirtualCallForClass(i, symbol, node, site, vcalls);
+                AddVirtualCallForClass(i, node, symbol, site, vcalls);
         SbvSetBit(dead, symbol->field_28);
     }
 
@@ -119,7 +123,7 @@ void __fastcall GetLiveAndDeadCallTargetSet(std::VftableVector &tables,
         TypeSystem::VftableSlot *s = table->GetSlot(slot);
         do {
             tagSYMBOL *sym = s->sym;
-            if ((sym->field_4c & 8) && (sym->field_4c & 1))
+            if ((sym->field_4c_3) && (sym->field_4c_0))
                 continue;
             if (SbvTestAndSetBit(dead, sym->field_28))
                 continue;
@@ -129,7 +133,7 @@ void __fastcall GetLiveAndDeadCallTargetSet(std::VftableVector &tables,
                 SbvSetBit(deadOut, sym->field_28);
             else
                 for (unsigned long i = SbvNextEx(live, &pos); i != -1; i = SbvNextEx(0, &pos))
-                    AddVirtualCallForClass(i, sym, node, site, vcalls);
+                    AddVirtualCallForClass(i, node, sym, site, vcalls);
         } while ((s = s->next) != 0);
     }
 
