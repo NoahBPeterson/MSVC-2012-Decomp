@@ -151,7 +151,7 @@ static __forceinline LoopRecord *RecordOf(Tuple *loop) { return (LoopRecord *)lo
 static __forceinline AccessInfo *AccessOf(Tuple *t)
 {
     AccessInfo *info = (AccessInfo *)t->field_14;
-    __assume(t != 0);
+    _ReadWriteBarrier();
     return info;
 }
 static __forceinline tagBLOCK *BlockOf(Tuple *marker) { return (tagBLOCK *)marker->field_28; }
@@ -186,17 +186,32 @@ static __forceinline int InMask(int bit, int mask)
     return mask;
 }
 
+// Two callees with bodies: this function relies on the first storing nothing (it keeps the loop's record in a register
+// over the calls) and on the second leaving edx alone.
+__declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
+{
+    unsigned x = a.bits, y = b.bits;
+    return (x >> 12) == (y >> 12) && (x & 0xfff) == (y & 0xfff);
+}
+__declspec(noinline) bool __fastcall VECT_IsMemoryOperation(Tuple *t)
+{
+    if (t->opcode == 0x512)
+        return true;
+    if (t->opcode == 0x510 && t->dst->kind == 6)
+        return true;
+    return false;
+}
 static __forceinline bool Report(Tuple *loop, LUR_ANALYSIS_RESULT reason)
 {
     tls_0.diagnostics->QueueVectorizationDiagnostic(loop, reason);
     return false;
 }
 
-// @ 0x10163320 open 93% layout: diagnostic branches and spills around VNF_IsAllowableStmtFormIntrinsic differ, and the second and third type checks reload the record (with info->type for all three their address is shared in edi for the rest of the function: 90%); the original divides by 8 with idiv from a stack slot, ours shifts
+// @ 0x10163320 open 94% layout: the source agrees but for one place. With a guessed profile (counts ... fill, about 50 branch weights), speed off and reg _last$1=edx the instructions and registers agree apart from the block order (the idiv by 8 from the slot of vectorBits too), except: the original tests kind == 0xe before 0x12, yet saves kind over the call of VNF_IsAllowableStmtFormIntrinsic and loads it again on the way to VECT_IsMemoryOperation, as if a third test of it had stood there and vanished after register allocation. Tests in the order 0xe, 0x12 give no reload; 0x12, 0xe (here) give it, but its path joins before the second test, which keeps PogoOptPeeps from swapping them. Tried: switch, else if, __assume on kind, a third test, both arms calling VECT_IsMemoryOperation
 bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
 {
-    int others = 0;
     int accesses = 0;
+    int others = 0;
     bool onlyFills = false;
 
     if (!loop)
@@ -224,10 +239,11 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
         return Report(loop, LOOP_WIDE_IV);
 
     if (IsConst(LowerOf(info)) && IsConst(UpperOf(info))) {
-        __int64 lower = ConstValue(LowerOf(info));
-        __int64 upper = ConstValue(UpperOf(info));
-        unsigned type = info->iv->type.bits;
-        if (sub_100ae740(upper, TypeArg(type)) < sub_100ae740(lower, TypeArg(type)))
+        _ReadWriteBarrier();
+        __int64 lower = ConstValue(info->lower);
+        __int64 upper = ConstValue(info->upper);
+        TypeArg type(info->iv->type.bits);
+        if (sub_100ae740(upper, type) < sub_100ae740(lower, type))
             return Report(loop, LOOP_TOO_SHORT);
         int count = (int)upper - (int)lower;
         info = RecordOf(loop);
@@ -249,10 +265,10 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
             if (!(t->flags & 1))
                 continue;
             unsigned char kind = t->kind;
-            if (kind == 0xe)
-                return Report(loop, LOOP_HAS_CALL);
             if (kind == 0x12 && !VNF_IsAllowableStmtFormIntrinsic(t))
                 return Report(loop, LOOP_BAD_STATEMENT);
+            if (kind == 0xe)
+                return Report(loop, LOOP_HAS_CALL);
             if (!VECT_IsMemoryOperation(t)) {
                 if (!t->field_14) {
                     unsigned base = (t->type.bits >> 12) & 0x1f;
@@ -282,9 +298,11 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
             bool contiguous;
             if (!VECT_VectorizeMemoryAccess(t, loop, &contiguous))
                 return Report(loop, LOOP_ACCESS_NOT_VECTORIZABLE);
-            if (t->opcode == 0x510 && t->src->kind == 7 && !access->contiguous
-                && !VECT_KilledInLoop(loop, access->stored))
-                onlyFills = true;
+            if (t->opcode == 0x510 && t->src->kind == 7) {
+                AccessInfo *fill = AccessOf(t);
+                if (!fill->contiguous && !VECT_KilledInLoop(loop, fill->stored))
+                    onlyFills = true;
+            }
         }
         if (last->prev->kind == 0x1f)
             next = BlockOf(last->prev->next);
