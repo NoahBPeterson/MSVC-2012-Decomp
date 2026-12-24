@@ -35,6 +35,7 @@ reader/static_types.cpp  ?RdrMatchIntrinsic@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@
 reader/matchargument.cpp  ?RdrMatchArgument@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@@Z  101352b0  0,1,8,3,9,4,5,6,7~,2~
 reader/matchextract.cpp  ?RdrMatchExtractOrField@@YIXPAUtagILTREE@@AAPAUtagRICHTYPE@@AAJ@Z  10135300  0,1,2,6,7,8,3,4,5
 reader/long_addr_aux.cpp  ?RdrCheckLongAddrAux@@YIXPAVTuple@@H@Z  10147520  0,1,3,4,5,13,16,6,9,11,12,10,2,7/8,14,15; frame align pad
+reader/subq_10147fb0.cpp  ?const_cvt@@YIPAVTuple@@PAV1@VTupleType@@0@Z  10147fb0  0,3,25,38,39,40,42,43,44,45,41,4,5,6,13,14,15,16,17,20,24,37,7,8,9,12,34,36,35,21,22,23,26,27,28,30,31,33,29,10,11,32/1,2,18,19; frame align pad; reg t328 esi
 reader/genthunk.cpp  ?RdrGenerateThunk@@YIXPAUtagFUNC@@P6IX0PAVTuple@@@Z@Z  1014d050  frame align pad
 reader/subq_10163160.cpp  ?type_aryth@@YI?AVTupleType@@V1@0@Z  10163160  0,6,7,8,12,13,14,15,16,5,17,18,22,24,25,26,27,28,36,23,1,9,10,4,2,11,3/29,30,31,32,19,20,21,33,34,35~; counts entry=1000000 fill L15#1=100/1 L41#1=100/1 L28#1=100/1; speed off; reg _x$1 edi; reg _y$1 esi; spill k0x1f000; spill k0x5000; reg t327 edx; prio t327 first; reg _base$1 ecx; reg _base$1#2 eax
 reader/unary_op_b34.cpp  ?RdrUnaryOp@@YIXPAPAUtagTUPSTACK@@K@Z  10164be0  frame align pad
