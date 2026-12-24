@@ -124,8 +124,7 @@ bool VECT_ScalarIsInvariantUserVar(Tuple *, Tuple *);
 // Volatile: the original loads the member at this place, and again at the next use.
 template <class T> static __forceinline T readOnce(const T &member) { return *(const T volatile *)&member; }
 
-// Volatile: the original loads it for the test and for the result.
-static __forceinline LoopInfo *originalOf(LoopInfo *loop) { return *(LoopInfo *volatile *)&loop->original; }
+static __forceinline LoopInfo *originalOf(LoopInfo *loop) { return loop->original; }
 
 static __forceinline LoopInfo *originalLoop(Tuple *t)
 {
@@ -197,7 +196,7 @@ __forceinline bool DataDependence::addSubscript(Tuple *t, tagDDSortedReferences 
     return true;
 }
 
-// @ 0x10167aa0 open 91% regalloc: whole body. With the parse call's dead argument, block order, reference first in ebx, j eax, written spilled, ranges eax, padding and frame order forced, the block order and the 0x5c frame agree and the build is 890 bytes long against 894. Left: the first loop's i shares its slot with the range iterator in the original (cjoin refused, the iterator is live there), written is reloaded into al, mov eax, edi before the loop test, the place of the stores to the flags, and registers around the second end() and insert
+// @ 0x10167aa0 open 91% frame: whole body. Eleven lines leave about 18 differing instructions: frame:align=pad, the parse call's dead argument (conv ... dead=0), corder:_slot<_known<_references<_offset<_base<_group<_index<_checks, copyprop:L2#3=off, copyprop:L10#3=off, reg:_ranges=eax, reg:s1137=edx, reg:t986=edx, reg:_checks$1#3=edx, prio:_written=60, reg:_written=al. Left: the range iterator shares its slot with the first loop's i in the original; cjoin is refused (LiveOnDef: nothing stores to the iterator directly before find fills it, so it counts as live in the first loop), and a function of its own or a block for that part does not change it. Also left: mov eax, edi and cmp [ecx+0x70], 0 at the start, and two compares with 0 that use ebx here
 bool DataDependence::DD_RuntimeChecks(Tuple *t, DDRuntimeChecks *checks)
 {
     tagDDSortedReferences *references = originalLoop(t)->references;
