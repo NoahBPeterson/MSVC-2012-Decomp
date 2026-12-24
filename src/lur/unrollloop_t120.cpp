@@ -72,7 +72,7 @@ __declspec(noinline) void LurTieDupToOriginal(Tuple *dup, Tuple *orig)
     }
 }
 
-// @ 0x10172e90 open 96% regalloc: 10 bytes differ with speed off, shrinkwrap off, prio _compare$1 last, the dead arguments of PogoLurUnrollFixed (2), Tuple::Remove (1) and LurRemoveExtraPrefetches (0,3), and layout 0,1,2,3,4,5,6,8,...,20,23,...,33,38,39,34,35,36,37,21,22/7: copy is loaded into edx for LurRemoveExtraPrefetches and through eax for LurDeriveBottomOfCopy, ours the other way round; no set of reg _copy$1#1..#5 lines, copyprop off or spelling of last tried gives it. Nor do the real bodies of the three callees in this file, or any single one of 319 reg and prio lines
+// @ 0x10172e90 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,23,24,25,26,27,28,29,30,31,32,33,38,20,34,35,36,37,21/22; speed off; shrinkwrap off; counts entry=1000 fill L8#1=300/700 L8#2=0/700 L11#1=1000/0 L26#1=0/1000 L31#1=1000/3000; prio _copy$1 last; prio _tail$1 last; conv ?PogoLurUnrollFixed@@YIXPAUtagLOOP@@HPAVTuple@@@Z dead=2; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?LurRemoveExtraPrefetches@@YIXPAUtagLOOP@@PAVTuple@@HH@Z dead=0,3
 void LurCompletelyUnrollLoop(tagLOOP *loop, __int64 count)
 {
     Tuple *branch = loop->latch->last->prev;
@@ -87,10 +87,9 @@ void LurCompletelyUnrollLoop(tagLOOP *loop, __int64 count)
     if (tls_0.pogoPhase == 2) {
         PogoLurUnrollFixed(loop, (int)count, branch);
         ((tagSYMBOL *)branch->src->sym)->label->field_38 = 0;
-    } else {
-        Tuple::RemoveBranch(branch);
-        Tuple::Remove(compare, 0);
     }
+    Tuple::RemoveBranch(branch);
+    Tuple::Remove(compare, 0);
 
     // The first copy keeps the original's place.
     Tuple *tail = bottom;
@@ -108,8 +107,8 @@ void LurCompletelyUnrollLoop(tagLOOP *loop, __int64 count)
         if (tls_0.renameIvs && count > 1) {
             LurRenameIvs(loop, copy, i + 1);
             LurModifyInterf(loop, copy, original);
+            LurRemoveExtraPrefetches(loop, copy, -1, 0);
         }
-        LurRemoveExtraPrefetches(loop, copy, -1, 0);
         Tuple *last = LurDeriveBottomOfCopy(copy);
         bottom->next = next;
         tail->next = copy;
