@@ -18,15 +18,3 @@ extern "C" void * __fastcall sub_101f2160(EHSection *p, int idx, EHClause *out)
     return out;
 }
 
-// @ 0x101f0410 open
-// other: the function has many output parameters whose order is not known.
-extern "C" void __fastcall sub_101f0410(void *scope, void *a, unsigned b,
-    unsigned **c, unsigned **d, void ***e, unsigned **f, unsigned char **g,
-    int **h, void ***i, int j);
-extern "C" void __fastcall sub_101f0410(void *scope, void *a, unsigned b,
-    unsigned **c, unsigned **d, void ***e, unsigned **f, unsigned char **g,
-    int **h, void ***i, int j)
-{
-    (void)scope; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f;
-    (void)g; (void)h; (void)i; (void)j;
-}
