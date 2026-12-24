@@ -34,6 +34,9 @@ void coff_comment(comment *c)
     }
 }
 
+// Its cold piece (cases 9 and 7) is 0x10297fe4, which data/functions.csv lists as a function of its
+// own, so the check cannot join the two. Counted as one function it is byte-exact with the block
+// order 0,10,11,4,14,9,3,5,2,12,13,1/8,6,7 forced.
 // @ 0x10100610 layout
 void coff_ltcg_comment(comment *c)
 {

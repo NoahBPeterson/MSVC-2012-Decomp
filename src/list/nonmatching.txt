@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1011b3f0  open  25%
-101cda80  open  89% frame: the original has a 4-byte pad slot (push ecx/pop ecx) and calls _Min/_Max, whose COMDATs were folded with the unsigned long tree's in the original link; here they stay the LISTER_BUFFER instantiation (and the arg arrives in eax, one mov more)
 101cddb0  open  88% regalloc: 350/353 bytes; the remaining call targets are ICF-folded aliases (less<unsigned int> for less<tagMOD*>)
 101cdfe0  open  90% regalloc: stack slots and registers differ (this at -8 vs -4, _Where not joined with the dead _Val slot, _Addleft in dl vs al)
 101ce110  open  65% inline: c2 inlines the pair constructors

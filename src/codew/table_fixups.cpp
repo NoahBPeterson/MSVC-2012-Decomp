@@ -45,15 +45,21 @@ long WvmEmitEHTable(tagFUNC *func, long offset, DATABUF *buf)
     return 4 + 24 * tls_12424;
 }
 
-// @ 0x100c44b0 open 91% regalloc: with src ebx, known esi, offset edi, direct#1 edx and layout 0,1,2,4,5,6,7,9,10,12,13,15,8,3,11,14 forced only two tests differ: the original reloads direct into eax, this build compares it in memory
+static __forceinline int Checked(int value)
+{
+    __assume(value == 0 || value == 1);
+    return value;
+}
+
+// @ 0x100c44b0 forced 0,1,2,4,5,6,7,8,11,12,14,15,17,9,10,3,13,16; reg _src$1 ebx; reg _direct$1 edx
 void WvmCoGenCallFixup(Tuple *call, long offset, DATABUF *buf)
 {
     Tuple *src = call->src;
     int direct = src->kind == 4;
     int special = call->opcode == 0x5f0 || call->opcode == 0x5f1;
     // Both calls below take the same symbol and the compiler makes one of them; the original still tests this.
-    int known = direct && src->symbol->info && src->symbol->info->kind >= 0 && src->symbol->info->kind <= 5;
-    if (direct) {
+    int known = direct ? (src->symbol->info && src->symbol->info->kind >= 0 && src->symbol->info->kind <= 5) : 0;
+    if (Checked(direct)) {
         if (known)
             buf->Fixup(offset, special ? src->symbol : call->target->symbol, 13);
         else

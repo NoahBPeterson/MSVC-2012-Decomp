@@ -1,5 +1,5 @@
 // build: /Zc:wchar_t-
-// @ 0x101bf610 open 94% regalloc: _this and the node pointer swap registers (original this=ebx, node=edi; ours this=edi, node=ebx); prio forcing diverges further
+// @ 0x101bf610 forced reg __Node$1 edi; reg _this$1 ebx
 // std::_Tree<...>::_Insert_at for the diagnostic stream map in debug.obj:
 // map<_iobuf *, basic_stringstream<unsigned short, char_traits<unsigned short>,
 // UTCPoolAllocator<48, unsigned short> >, less<_iobuf *>,

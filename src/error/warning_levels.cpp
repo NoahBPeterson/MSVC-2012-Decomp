@@ -33,7 +33,7 @@ int WillEmitWarning(unsigned level, int code)
     return tls_850->warningLevel() >= level && level != 6;
 }
 
-// @ 0x101aaad0 open 94% layout: the negated ternary gives the original's registers (caller edi, 13 in ebx, TLS index in esi); what remains is the profile's cold-block placement and c2's extra jumps at the three-way converge
+// @ 0x101aaad0 forced 0,1,2,5,6,13,14,15,16,17,20,27,18,19,25,3,4,21,23/7,8,9,10,26,24,11,12,22
 short MergeInlineeWarning(short caller, short inlinee)
 {
     short level = !caller ? tls_850->warningLevel() ? (short)tls_850->warningLevel() : Disabled : caller;
@@ -43,7 +43,9 @@ short MergeInlineeWarning(short caller, short inlinee)
         case Default: case Enabled:
             return caller;
         case 1: case 2: case 3: case 4:
-            return level > inlinee ? caller : inlinee;
+            if (level > inlinee)
+                return caller;
+            return inlinee;
         case Always: return Always;
         case Disabled: return Disabled;
         default:

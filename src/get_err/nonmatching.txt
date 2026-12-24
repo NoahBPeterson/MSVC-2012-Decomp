@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100f79c0  open  69% frame: padding restores the first push; LoadCLUI still gets two zero arguments and the remainder uses masks instead of idiv

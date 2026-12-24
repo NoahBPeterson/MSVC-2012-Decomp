@@ -1,5 +1,7 @@
 // Functions of batch 196: coff.obj, ehexcept.obj and coffemit.obj.
-#include <string.h>
+extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
+extern "C" unsigned __cdecl strlen(const char *);
+extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma intrinsic(strlen, memset)
 extern "C" long _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
@@ -38,33 +40,45 @@ struct tagFUNC {
 tagSYMBOL *__fastcall new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
 char *getmem(unsigned, unsigned);
 
+// Whether segments of this class are kept in the function's list.
+static __forceinline bool IsListedClass(int cls, tagSYMBOL *sym, unsigned char kind)
+{
+    if (cls == 0x12)
+        return true;
+    if (cls > 0x12) {
+        switch (cls) {
+        case 0x1b: case 0x20: case 0x22: case 0x23: case 0x24:
+            return true;
+        }
+        return false;
+    }
+    switch (cls) {
+    case 1: case 3: case 4: case 5: case 0xb:
+        return true;
+    case 0x11:
+        return kind != 9 && (sym->field_3f & 0xe) == 0xe;
+    }
+    return false;
+}
+
 // The associated segment of a symbol: an entry of the function's list, made
 // with new_assocseg when the symbol's class asks for one or it is not there yet.
-// @ 0x10116ce0 open 97% layout: the profiled build's switch tree tests 0x12 before the >0x12 branch and keeps the list test at the loop top; the blocks stand in another order
+// @ 0x10116ce0 open 97% layout: with layout 0,1,2,7,8,10,11,17,18,19,20,21,24,4,5,32,25,28,29,26,30,31,27,3,6,9,22,23/12,13,14,15,16 one thing is left: the head merge above the flags test hoists `mov edx, edi` and `mov ecx, esi`, the original only the first; headmerge L6#1 off keeps both down. Tried: owner->field_c or a copy as the argument, one shared call for 5, a conditional 5/8, order and copyprop/cse lines
 tagSYMBOL *__fastcall get_assocseg(tagSYMBOL *owner, tagSYMBOL *sym, tagFUNC *func)
 {
     unsigned char kind = sym->field_34;
     tagSYMBOL *target = kind == 9 ? sym : sym->field_c;
     tagSYMBOL *seg = owner->field_c;
     if (owner->field_34 != 4) {
-        if (owner->flags & 0x20000000)
-            return new_assocseg(seg, target, 8);
-        return new_assocseg(seg, target, 5);
+        if (!(owner->flags & 0x20000000))
+            return new_assocseg(seg, target, 5);
+        return new_assocseg(seg, target, 8);
     }
     int cls = target->field_4c;
     if (kind != 9 && (sym->field_3f & 0xe) == 0xe)
         cls = 0x11;
-    switch (cls) {
-    case 1: case 3: case 4: case 5: case 0xb: case 0x12:
-    case 0x1b: case 0x20: case 0x22: case 0x23: case 0x24:
-        break;
-    case 0x11:
-        if (kind != 9 && (sym->field_3f & 0xe) == 0xe)
-            break;
-        // fall through
-    default:
+    if (!IsListedClass(cls, sym, kind))
         return new_assocseg(seg, target, 5);
-    }
     AssocSegNode *node = func->assoc;
     while (node) {
         if (node->key == target)
@@ -102,68 +116,84 @@ struct EhTls {
 };
 extern __declspec(thread) EhTls tls_8;
 
+// The state an entry stands for.
+static __forceinline _eh_info *StateOf(_eh_info *info)
+{
+    return info->field_c ? info->field_c : info;
+}
+
+// Takes an entry out of a list; the first entry holds the list's tail.
+static __forceinline void Unlink(_eh_list *&list, _eh_list *item)
+{
+    if (item->prev) {
+        item->prev->next = item->next;
+        if (!item->next)
+            list->tail = item->prev;
+    } else {
+        list = item->next;
+        if (list)
+            list->tail = item->tail;
+    }
+    if (item->next)
+        item->next->prev = item->prev;
+}
+
+static __forceinline _eh_info *EhStack()
+{
+    EhTls *state = &tls_8;
+    __assume(state != 0);
+    return state->ehStack;
+}
+
 // Drops the entries of a destructor list that are not on the active EH state
 // stack, then moves the entries the stack still has into a list of their own.
-// @ 0x10098750 open 77% layout: the profiled build splits the second search into a cold piece and reloads TLS in each block; here the TLS base is hoisted and the two search copies merge
+// @ 0x10098750 forced 0,1,2,3,4,5,7,23,24,26,27,28,29,31,32,34,35,38,41,43,45,46,48,49,6,47,39,40,42,44,33~,30,25/8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,36,37
 _eh_list *__fastcall analyze_dtorlist(_eh_list *list, int count)
 {
     _eh_info *pos = 0;
-    for (_eh_list *item = list; item; item = item->next) {
+    _eh_list *item = list;
+    do {
         if (!pos)
-            pos = tls_8.ehStack;
+            pos = EhStack();
         while (pos) {
-            _eh_info *key = pos->field_c ? pos->field_c : pos;
-            if (item->info == key)
+            if (item->info == StateOf(pos))
                 break;
             pos = pos->stackNext;
         }
         if (!pos) {
-            _eh_info *found;
-            for (found = tls_8.ehStack; found; found = found->stackNext) {
-                _eh_info *key = found->field_c ? found->field_c : found;
-                if (item->info == key)
+            pos = EhStack();
+            while (pos) {
+                if (item->info == StateOf(pos))
                     break;
+                pos = pos->stackNext;
             }
-            if (!found) {
-                _eh_list *next = item->next;
-                _eh_list *prev = item->prev;
-                if (prev) {
-                    prev->next = next;
-                    if (!next)
-                        list->tail = prev;
-                } else if (next) {
-                    next->tail = item->tail;
-                }
-                if (next)
-                    next->prev = prev;
+            if (!pos) {
+                Unlink(list, item);
                 --count;
             }
         }
-    }
+        item = item->next;
+    } while (item);
     if (!list)
         return 0;
     _eh_list *head = 0;
     _eh_list *tail;
-    for (_eh_info *info = tls_8.ehStack; info; info = info->stackNext) {
+    for (_eh_info *info = EhStack(); info; info = info->stackNext) {
         _eh_list *matched = list;
         while (matched) {
-            _eh_info *key = info->field_c ? info->field_c : info;
-            if (matched->info == key)
+            if (matched->info == StateOf(info))
                 break;
             matched = matched->next;
         }
         if (!matched)
             continue;
-        if (matched->prev)
-            matched->prev->next = matched->next;
-        else if (matched->next)
-            matched->next->tail = matched->tail;
-        if (matched->next)
-            matched->next->prev = matched->prev;
-        if (head)
+        Unlink(list, matched);
+        if (head) {
             tail->next = matched;
-        else
+            matched->prev = tail;
+        } else {
             head = matched;
+        }
         tail = matched;
         head->tail = matched;
         if (--count == 0)
@@ -176,9 +206,13 @@ _eh_list *__fastcall analyze_dtorlist(_eh_list *list, int count)
 
 // ---- coffemit.obj ----
 
-struct tagCOFF_VIRTSECT {
+struct tagCOFF_PHYSSECT {
     char field_0[0x24];
-    int field_24;           // 0x24: the COFF section number
+    int index;              // 0x24: the COFF section number
+};
+
+struct tagCOFF_VIRTSECT {
+    tagCOFF_PHYSSECT *physical;
 };
 
 struct tagCOFF_SYM {
@@ -238,10 +272,10 @@ template<int Pool, class T> class BTree {
     unsigned height;
     unsigned leafSize, nodeSize;
     unsigned leafBits, nodeBits;
+    void Add(unsigned index, T *item);
 public:
     unsigned limit;
     char field_24[12];
-    void Add(unsigned index, T *item);
     __forceinline T **FindCore(unsigned index)
     {
         struct Node {
@@ -288,7 +322,7 @@ void RemoveOrPatchReloc(tagSYMBOL *sym, unsigned long index, int, int);
 // Writes one COFF symbol: its record, its section number (looked up in the
 // section tree), its name (in the string table when long), and registers both
 // in the symbol tree. Returns the symbol index.
-// @ 0x101201f0 open 90% frame: the linked build pads the frame by 4 bytes (sub esp,0x14 against 0x10); the profile's block order and a register swap in the BTree descent differ too
+// @ 0x101201f0 forced 0,2,4,7,8,9,10,12,13,14,15,16,17,18,19,21,22,23,11,20,1,3/5,6; frame align pad+callee; prio _node$1 last
 unsigned long CoffEmitSymbol(char *name, long section, unsigned char storage,
                              unsigned long value, unsigned short type, tagSYMBOL *sym)
 {
@@ -301,7 +335,7 @@ unsigned long CoffEmitSymbol(char *name, long section, unsigned char storage,
     else if (section == -1)
         entry->section = -1;
     else
-        entry->section = g_103e6fdc->FindLocked(section)->field_24;
+        entry->section = g_103e6fdc->FindLocked(section)->physical->index;
     record->auxCount = 0;
     record->type = type;
     int len = strlen(name);

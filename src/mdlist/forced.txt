@@ -1,6 +1,8 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 mdlist/limdfuncbegin.cpp  ?LiMdFuncBegin@@YIXPAUtagFUNC@@@Z  102516b0  conv ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1
+mdlist/instr.cpp  ?MdPrintInstr@@YIHPAVTuple@@PAD@Z  10251bf0  0,1,2,3,4,5,6,7,8,9,11,10,12; speed off; shrinkwrap off; counts entry=0 bi@45.0=0:0:0 fill; reg t226 ecx
 mdlist/print.cpp  ?MdPrintLocal@@YIXPAUtagSYM@@@Z  10251ce0  0,1,2,3,4,5,7,8,9,10,6,11,12,13,14,15,16,17,18,19,20,21; reg _prev$1 esi
 mdlist/print.cpp  ?MdPrintLocals@@YIXXZ  10251d60  frame align pad
 mdlist/print.cpp  ?MdPrintOffset@@YIXJH@Z  10251de0  frame align pad
 mdlist/mdprintprefix.cpp  ?MdPrintPrefix@@YIXPAVTuple@@0H@Z  10252750  frame align pad
+mdlist/special.cpp  ?MdPrintSpecial@@YIEPAVTuple@@@Z  10252810  reg t135 ecx; reg t233 eax; reg t175 ecx; order 17 4 < 3; order 17 5 < 3

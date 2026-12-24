@@ -15,15 +15,70 @@ struct tagSYM {
     char pad_44[0x20];
 };
 
-extern __declspec(thread) int tls_123f4;
-extern __declspec(thread) tagSYM *tls_113f4; // physical register table
+struct tagREGION {
+    int field_0;
+    int kind;
+    char pad_8[8];
+    tagREGION *parent;
+};
+
+struct tagBLOCK {
+    tagBLOCK *next;
+    char pad_4[0x14];
+    unsigned flags;
+    Tuple *first;
+    Tuple *end;
+};
+
+struct tagFG {
+    tagBLOCK *blocks;
+};
+
+struct tagFUNC {
+    char pad_0[8];
+    tagFG *fg;
+};
+
+struct SymbolPage {
+    SymbolPage *next;
+    tagSYM *end;
+    int field_8;
+    tagSYM symbols[1];
+};
+
+struct SymbolPool {
+    char pad_0[0x10];
+    SymbolPage *pages;
+};
+
+// The thread's block, from its start.
+struct ThreadState {
+    char field_0[0xdd08];
+    int field_dd08;                         // 0xdd08
+    char field_dd0c[0x113f4 - 0xdd0c];
+    tagSYM *registers;                      // 0x113f4: the physical registers
+    char field_113f8[0x11534 - 0x113f8];
+    SymbolPool *symbols;                    // 0x11534
+    char field_11538[0x123f4 - 0x11538];
+    int field_123f4;                        // 0x123f4
+};
+__declspec(thread) ThreadState tls_0;
+
+union tagYMMVALTYPE {
+    unsigned char bytes[32];
+    unsigned __int64 words[4];
+};
 
 // Favor size for the opcode switch and speed for the walk with aligned loops.
 #pragma optimize("s", on)
-// @ 0x1018dac0 open 90% layout: both opcode tables are present. The original splits the high opcodes into a cold section and puts the 0x13b test before the low-opcode subtree. This build reverses the subtrees and keeps them together.
+// Each use reads again: the results stay apart on account of the assertions (docs/codegen.md, Reading fields).
+static __forceinline Tuple *NextOf(Tuple *t) { return *(Tuple *volatile *)&t->next; }
+static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
+
+// @ 0x1018dac0 open 93% layout: the original puts the 0x13b case before the low opcodes and the opcodes above 0x2c0 in a cold piece. It also has the operand of the 0x13b case in edx, which leaves the zero of the compare chain in eax, and sub eax, N before both jump tables where this has add eax, -N. A switch on the signed opcode gives the sub, but then jg for the original's ja.
 int CmdCanEnregImmed(Tuple *instr)
 {
-    if (tls_123f4)
+    if (tls_0.field_123f4)
         return 0;
     unsigned op = instr->opcode;
     if (!op || op >= 0x4f5)
@@ -32,12 +87,12 @@ int CmdCanEnregImmed(Tuple *instr)
     switch (op) {
     case 0x003: case 0x29e:
         if (instr->dst->kind == KIND_REG &&
-            (instr->dst->reg == &tls_113f4[22] || instr->dst->reg == &tls_113f4[21]))
+            (instr->dst->reg == &tls_0.registers[22] || instr->dst->reg == &tls_0.registers[21]))
             return 0;
         break;
     case 0x032: {
         Tuple *left = instr->src;
-        if (left->next->kind == 7 && left->next->field_28 == 0 &&
+        if (KindOf(NextOf(left)) == 7 && NextOf(left)->field_28 == 0 &&
             left->kind == KIND_REG && left->reg && left->reg->kind != 2)
             return 0;
         break;
@@ -82,55 +137,7 @@ int CmdCanEnregImmed(Tuple *instr)
     }
     return 1;
 }
-
 #pragma optimize("", on)
-
-// Let LTCG see what survives get_kind, as in tupleGetSet/operands.cpp.
-__declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
-
-struct tagREGION {
-    int field_0;
-    int kind;
-    char pad_8[8];
-    tagREGION *parent;
-};
-
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[0x14];
-    unsigned flags;
-    Tuple *first;
-    Tuple *end;
-};
-
-struct tagFG {
-    tagBLOCK *blocks;
-};
-
-struct tagFUNC {
-    char pad_0[8];
-    tagFG *fg;
-};
-
-struct SymbolPage {
-    SymbolPage *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
-
-struct SymbolPool {
-    char pad_0[0x10];
-    SymbolPage *pages;
-};
-
-extern __declspec(thread) SymbolPool *tls_11534;
-extern __declspec(thread) int tls_dd08;
-
-union tagYMMVALTYPE {
-    unsigned char bytes[32];
-    unsigned __int64 words[4];
-};
 
 int MscIsTupCopy(Tuple *, int);
 int MscIsFloatOrVectorConstant(Tuple *, tagYMMVALTYPE *);
@@ -159,6 +166,15 @@ static __forceinline unsigned short TupleSize(const Tuple *tuple)
     return tuple->type.bits & 0xfff;
 }
 
+// Whether the kind is 3 or 4. The mask is returned by value (docs/codegen.md, Loops and conditions).
+static __forceinline int IsMemoryKind(unsigned char kind)
+{
+    int mask = (1 << kind) & 0x18;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
 // Full-width writes bypass the partial-write check for eligible base types.
 static __forceinline void MarkPartialWrites(Tuple *instr)
 {
@@ -182,7 +198,7 @@ static __forceinline void MarkPartialWrites(Tuple *instr)
     }
 }
 
-// @ 0x10067bc0 open 89% frame: the aligned frame uses 0x40 bytes and saves two registers instead of 0x3c and three. The block-size flag and empty walk remain inline, and MscIsTupCopy keeps a second argument.
+// @ 0x10067bc0 open 89% frame: the original's 8-aligned frame is the whole-program one: without the align(8) on value and with c2force's frame:align=on, conv of MscIsTupCopy dead=1, prio:k0xfff=first and a guessed profile, the frame is 0x3c with ebx saved, and 67 instructions still differ. Left: the TupleType copy for MakeTmpUnary is called instead of inlined, the 0xfff in esi, and block order.
 unsigned long CmdIdentifyImmedCandidates(tagFUNC *func)
 {
     unsigned long count = 1;
@@ -197,7 +213,7 @@ unsigned long CmdIdentifyImmedCandidates(tagFUNC *func)
             block->flags |= largeBlock;
     }
 
-    for (SymbolPage *page = tls_11534->pages; page; page = page->next) {
+    for (SymbolPage *page = tls_0.symbols->pages; page; page = page->next) {
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
             if (sym->kind != 0x10)
                 sym->partialWrite = 0;
@@ -222,18 +238,17 @@ unsigned long CmdIdentifyImmedCandidates(tagFUNC *func)
                 if (src->kind == 7 && !(src->operandFlags & 0x80)) {
                     if (!CmdCanEnregImmed(instr))
                         continue;
-                    if (tls_dd08) {
+                    if (tls_0.field_dd08) {
                         if (TupleSize(instr) < 4)
                             continue;
                         if (instr->opcode != 0x13b) {
-                            __int64 value = (__int64)src->field_2c * 0x100000000i64
-                                          + (unsigned)src->field_28;
+                            __int64 value = *(__int64 *)&src->field_28;
                             if (value >= -128 && value <= 127)
                                 continue;
                         }
                     }
                     src = GrgRewriteImmedAsReg(instr, src, &count);
-                } else if ((1u << (src->kind & 31)) & 0x18) {
+                } else if (IsMemoryKind(src->kind)) {
                     if (instr->get_kind() != 0xe && instr->get_kind() != 0x11)
                         src = GrgRewriteImmedAsReg(instr, src, &count);
                 } else if (!MscIsTupCopy(instr, 0)) {

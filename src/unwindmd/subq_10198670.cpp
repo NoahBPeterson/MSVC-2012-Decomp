@@ -1,92 +1,79 @@
-// Saves the shrink-wrap region of one call: extends a wrap region with a new
-// unwind opcode for the registers the call saves.
+// Visit the saves that generate this block's live register set. A save
+// opens a child region starting at the instruction's function location.
 #include "tuple.h"
 
+struct tagBLOCK {
+    char field_0[0x1c];
+    Tuple *first, *last;
+    long generated, killed, liveIn, liveOut;
+};
+struct tagFUNC {
+    char field_0[0xac];
+    long savedRegs;
+};
 struct tagFUNCLOC {
     Tuple *tuple;
-    int field_4;
-    int field_8;
-    int segment;
-    int field_10;
+    int offset;
+    char field_8[0xc];
 };
 struct tagWRAPRGN {
     char field_0[0x1c];
-    tagFUNCLOC *start;                          // 1c
-    tagFUNCLOC *end;                            // 20
-    int field_24;                               // 24
-    long mask;                                  // 28
-    unsigned short field_2c;                   // 2c
-    unsigned char slots;                       // 2e
-    char field_2f[5];
-    void *codes;                               // 34
-    unsigned short *flatCodes;                 // 38
-    char field_3c[0x1c];
-    unsigned char flags;
-    char field_5a[0x52];
-    unsigned field_ac;                         // ac
-};
-struct tagFUNC {
-    char field_0[0x1c];
-    Tuple *first;                              // 1c
-    Tuple *last;                               // 20
-    int field_24;                              // 24
-    char field_28[4];
-    void *field_2c;                            // 2c
-    char field_30[0x7c];
-    unsigned field_ac;                         // ac
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;                              // 1c
-    Tuple *last;                               // 20
-    int field_24;                              // 24
-    char field_28[4];
-    void *field_2c;                            // 2c
+    tagFUNCLOC *start, *end;
+    long saved, mask;
+    unsigned char field_2c, prologSize;
 };
 struct tagSYM {
-    char field_0[0xc];
-    void *field_c;                             // c
-    char field_10[0x10];
-    unsigned field_20;                         // 20
+    char field_0[0x20];
+    unsigned number;
 };
-struct ThreadState { char pad_0[0x113f4]; char *field_113f4; };
+struct RegisterEntry {
+    char field_0[0x2c];
+    unsigned index;
+    char field_30[0x34];
+};
+struct ThreadState {
+    char field_0[0x113f4];
+    RegisterEntry *registers;
+};
 extern __declspec(thread) ThreadState tls_0;
-
-Tuple *FindNextOpcodeBB(Tuple *t, unsigned long opcode);
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
-tagFUNCLOC *UWGetFuncLoc(Tuple *t);
-tagWRAPRGN *UWCreateNewWrapRegion(tagWRAPRGN *parent, tagFUNCLOC *start, long mask, int reuse);
-void UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *wrap, int a, int b);
+tagFUNCLOC *UWGetFuncLoc(Tuple *);
+tagWRAPRGN *UWCreateNewWrapRegion(tagWRAPRGN *, tagFUNCLOC *, long, int);
+int UWInsertUnwindOpcode(tagFUNC *, Tuple *, tagWRAPRGN *, int, int);
 
-// @ 0x10198670 open 50% partial: the signature and the XMM-slot mask arithmetic are
-// reconstructed; the wrap-region extension and the unwind-opcode calls are sketched
-tagWRAPRGN *__fastcall UWShrinkWrapSave(tagFUNC *func, tagBLOCK *block, tagWRAPRGN *region)
+static __forceinline unsigned RegisterBit(unsigned number)
 {
-    Tuple *t = FindNextOpcodeBB(block->first, (unsigned long)func);
-    Tuple *src = *(Tuple **)((char *)t + 0x30);
-    tagSYM *reg = *(tagSYM **)((char *)src + 0x28);
-    tagFUNCLOC *loc;
-    unsigned mask;
-    unsigned savedRegs = (unsigned)(unsigned long)block->field_24;
-
-    if (*(unsigned char *)((char *)reg + 0xc) != 1)
-        return 0;
-    reg = MscGetCorrespondingXMMRegister(*(tagSYM **)((char *)reg + 0x28), 0);
-    unsigned number = *(unsigned *)((char *)reg + 0x20);
-    unsigned slot = number * 100;
-    mask = 1u << (tls_0.field_113f4[slot + 0x2c] + (number > 0x10 ? 16 : 0));
-    if (!(func->field_ac & mask))
-        return 0;
-    savedRegs &= ~mask;
-    loc = UWGetFuncLoc(t);
-    if (region->start != loc) {
-        region->end = (tagFUNCLOC *)((char *)loc - 0x14);
-        region = UWCreateNewWrapRegion(region, loc, mask, 0);
-        *(unsigned *)((char *)region + 0x24) |= mask;
-    } else
-        region->start = 0;
-    UWInsertUnwindOpcode(func, t, region, 0, 0);
-    *(unsigned char *)((char *)region + 0x2d) = 0;
-    return region;
+    unsigned base = number > 16 ? 16 : 0;
+    return 1u << ((base + tls_0.registers[number].index) & 31);
 }
 
+// @ 0x10198670 open 84% frame: one extra spill and the two opcode constants survive the call to FindNextOpcodeBB
+tagWRAPRGN *UWShrinkWrapSave(tagFUNC *func, tagBLOCK *block, tagWRAPRGN *region)
+{
+    long remaining = block->generated;
+    long live = block->liveIn;
+    Tuple *t = block->first;
+    do {
+        t = Tuple::FindNextOpcodeBB(t, 0x7e, 0x141);
+        if (t->src->kind != KIND_REG)
+            continue;
+        tagSYM *reg = MscGetCorrespondingXMMRegister(t->src->reg, 0);
+        if (!(func->savedRegs & RegisterBit(reg->number)))
+            continue;
+        unsigned number = reg->number;
+        remaining &= ~RegisterBit(number);
+        tagFUNCLOC *loc = UWGetFuncLoc(t);
+        if (region->start == loc)
+            region->start = 0;
+        else
+            region->end = loc - 1;
+        live |= RegisterBit(number);
+        region = UWCreateNewWrapRegion(region, loc, live, 0);
+        region->saved |= RegisterBit(number);
+        Tuple *save = loc->tuple;
+        int size = UWGetFuncLoc(save)->offset + (unsigned char)save->field_24 - loc->offset;
+        UWInsertUnwindOpcode(func, t, region, size, 0);
+        region->prologSize = (unsigned char)size;
+    } while (remaining);
+    return region;
+}
