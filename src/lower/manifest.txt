@@ -9,3 +9,21 @@ lower/mulhi.cpp  ?LoMulHi@@YIPAVTuple@@PAV1@@Z  101a9c30
 lower/warnbv.cpp  ?LoClearWarnBVs@@YIXXZ  101ae360
 lower/warnbv_t141.cpp  ?LoInitWarnBVs@@YIXXZ  101b0210
 lower/aligned.cpp  ?LoMakeFormalRegisterParamsExplicit@@YIXPAUtagFUNC@@@Z  102515f0
+lower/initializers.cpp  sub_102970d0  102970d0  /O2
+lower/initializers.cpp  sub_10297150  10297150  /O2
+lower/initializers.cpp  sub_10297160  10297160  /O2
+lower/initializers.cpp  sub_10297170  10297170  /O2
+lower/initializers.cpp  sub_10297180  10297180  /O2
+lower/initializers.cpp  sub_10297190  10297190  /O2
+lower/initializers.cpp  sub_102971a0  102971a0  /O2
+lower/initializers.cpp  sub_102971b0  102971b0  /O2
+lower/initializers.cpp  sub_102971c0  102971c0  /O2
+lower/initializers.cpp  sub_102971d0  102971d0  /O2
+lower/initializers.cpp  sub_102971e0  102971e0  /O2
+lower/initializers.cpp  sub_102971f0  102971f0  /O2
+lower/initializers.cpp  sub_10297200  10297200  /O2
+lower/initializers_lane14.cpp  sub_10297210  10297210
+lower/initializers_lane14.cpp  sub_10297220  10297220
+lower/initializers_lane14.cpp  sub_10297230  10297230
+lower/initializers_lane14.cpp  sub_10297240  10297240
+lower/initializers_lane14.cpp  sub_10297250  10297250

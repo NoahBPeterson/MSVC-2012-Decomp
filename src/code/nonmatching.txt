@@ -1,8 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100c0f50  open  -
 100c36d0  open  46% other: ported from the 2005 immed (code.c) with the 2012 opcode numbers (+0x282) and thread-state fields; the 2012-specific case bodies, the second opcode switch and the fixup dispatch are only partly recovered. The original frame is 8-aligned (and esp,-8) which changes every local access; force frame align on.
-100c3c80  open  93% layout: profile block order; the original loses the zero-displacement fact at a block boundary (`and [ecx], 0` where ours uses the known-zero edx), keeps the 0x4fc arm at the end, and shares one table-lookup tail where ours duplicates it. Hot-path instructions and registers match.
 100c3d80  open  74%
-10193410  open  86% frame: the original aligns the frame (and esp, -8) and keeps arg4 in edx, kind in bl and the masks in esi; ours spills to ebp-relative slots. The calls and checks are the same.
 10250920  open  other: the opcode-range decision tree and the Opcode_dope/g_10009fdc flag tests have not been reconstructed byte-exactly
 10250aa0  open  other: the prefix-bit packing decision tree has not been reconstructed byte-exactly

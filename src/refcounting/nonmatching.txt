@@ -4,8 +4,7 @@
 1004ead0  open  58% inline: the original calls less, the iterator compares, _Insert_at and _Insert_nohint out of line with a profile-split cold area; ours inlines them
 1004eb60  open  85% layout: the erase loop is inlined here while the original's profile moved it to the cold area; prove_layout cannot map the blocks (hot part 101 vs 80 bytes), registers otherwise match (this=edi, _Myhead=esi)
 1004ebd0  open  93%
-1004ed60  open  69% frame: and esp,-8 and the insert block cold; with layout:0,1,3,2 + frame align on only mov eax,[eax] vs [esp+0xc] differs
-1008b870  open  77% regalloc: the original keeps this=ebx, t=esi, dst=edi and spills t and src to two slots; ours rotates them (this=edi, t=esi, dst=ebx), rotates the tuple loop and tail-merges one CreateRefLifetime call 77%
+1008b870  open  77%
 1008c490  open  84%
 1008d130  open  83% regalloc: frame 0x14 vs 0x10 (use keeps a slot), different register picks, profile block order; bit-15 extract is shr/and in the original
 1008d3b0  open  90% frame: oldKey reuses the operand slot instead of old; the list cursor test and the zero argument to set_ssa_DefNo also differ.

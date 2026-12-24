@@ -1,5 +1,6 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 cinfo/emitm2n.cpp  ?CiEmitM2NandN2Mentries@@YIXPAUtagSYMBOL@@@Z  100ee190  0,2,3,4,5,1~; frame align pad; conv ?CiCreateNativeEntrySymbol@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1
+cinfo/subq_100ee1e0.cpp  ?CiCreateNativeEntrySymbol@@YIPAUtagSYMBOL@@PAU1@H@Z  100ee1e0  0,2,3,4,5,6,8,9,10,11,12,14,16,18,19,20,22,23,24,25,26,27,28,29,31,32,30,17,1,21/7,15,13; shrinkwrap off; conv ?pstrconcatdup@@YIPADPBD0H@Z dead=2; conv ?CgAddNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@H@Z dead=1; prio _len$1 last
 cinfo/ciemitmanagedtomanagedentrydata.cpp  ?CiEmitManagedToManagedEntryData@@YIXPAUtagSYMBOL@@0@Z  100ee530  frame align pad
 cinfo/entryaddr.cpp  ?CiEmitManagedToNativeEntryAddrData@@YIXPAUtagSYMBOL@@0@Z  100eef40  frame align pad
 cinfo/cigetformaldescrsym.cpp  ?CiGetFormalDescrSym@@YIPAUtagSYMBOL@@PAU1@H@Z  100f19b0  0,2,3,5,6,8,9,10,11,12,13,14,7,1/4; conv ?CiCreateNativeEntrySymbol@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; conv ?CiEmitManagedToNativeEntryAddrData@@YIXPAUtagSYMBOL@@0@Z dead=1; frame align pad; reg t224 edx

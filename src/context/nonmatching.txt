@@ -1,5 +1,3 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-100941a0  open  93% regalloc: all fields at their exact offsets and every store in place; left are register picks (1 in ecx vs eax), the data symbols that resolve to 0 here (g_103e7004, g_10001624, g_100164dc), and the two dword-copy loops, which index with an unsigned compare instead of advancing by 4 with a signed one
 100fa930  open  89% regalloc: the ??_G pair call's dead flags slot is pushed as ecx in the original, 0 here; block order needs forcing (layout 0,2/1 applied but not byte-exact)
-101bd330  open  92%
 101bd7f0  open  85% other: streambuf calls are direct E8, original is call [__imp_...]; dllimport form CSEs __imp_?pptr/?epptr into ebx/esi (82%) and spills _Oldptr

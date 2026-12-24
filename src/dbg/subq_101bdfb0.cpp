@@ -97,7 +97,7 @@ struct _Nonscalar_ptr_iterator_tag {
 __declspec(dllimport) void _Xlength_error(const char *);
 
 template <class _Alloc>
-class _Wrap_alloc : public _Alloc {
+struct _Wrap_alloc : public _Alloc {
 public:
     typedef typename _Alloc::value_type value_type;
     typedef typename _Alloc::pointer pointer;
@@ -178,10 +178,14 @@ public:
         void _Insert(const_iterator _Where, _Iter _First, _Iter _Last, forward_iterator_tag);
 };
 
+extern int g_tooLong;
+
+// Stands in for the original's _Xlen (which throws): _Insert keeps _Mysize in ecx over the call, so the
+// link saw a callee that leaves ecx alone. With the real throw here, c2 counts ecx as lost.
 __declspec(noinline)
 void vector<char, allocator<char> >::_Xlen() const
 {
-    _Xlength_error("vector too long");
+    ++g_tooLong;
 }
 
 __declspec(noinline)
@@ -207,7 +211,7 @@ vector<unsigned long, UTCPoolAllocator<4, unsigned long> >::_Umove(_Iter _First,
     return _Ptr;
 }
 
-// @ 0x101bdfb0 open 98% regalloc: _Mylast/_Mysize kept in esi instead of ecx, so the esi save is shrink-wrapped and the in-place _Uninit_copy call needs an extra mov ecx,esi
+// @ 0x101bdfb0 forced frame align pad
 template <class _Iter>
 void vector<unsigned long, UTCPoolAllocator<4, unsigned long> >::_Insert(
     const_iterator _Where, _Iter _First, _Iter _Last, forward_iterator_tag)

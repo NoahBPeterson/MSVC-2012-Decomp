@@ -4,7 +4,7 @@
 CHECKED_READ(kind)
 CHECKED_READ(next)
 
-// @ 0x10064330 open 91% regalloc: with `prio _second$1 first; reg _second$1 eax` only block order and the copy of the second operand to edx are left, which the original makes before it loads the type
+// @ 0x10064330 forced 0,2,4,1,3; reg t264 eax
 void LoadIndirs(Tuple *t)
 {
     if (t->src->kind == 6) {
@@ -14,8 +14,9 @@ void LoadIndirs(Tuple *t)
         Tuple::Free(old);
     }
     if (Read_kind(Read_next(t->src)) == 6) {
-        Tuple *second = Read_next(t->src);
-        Tuple *load = Tuple::MakeTmpUnary(0x13b, second->type, second, Tuple::InsertBefore, t);
+        Tuple *leaf = Read_next(t->src);
+        Tuple *second = t->src->next;
+        Tuple *load = Tuple::MakeTmpUnary(0x13b, leaf->type, second, Tuple::InsertBefore, t);
         Tuple::ReplaceSrc(t, t->src->next, load->dst);
     }
 }

@@ -50,7 +50,7 @@ __declspec(noreturn) void assert(const unsigned short *, int);
 
 // What is left of operand's constant factor when the common factor `factor` is taken out of it, as a new
 // constant; the identity constant of the operation when nothing is left.
-// @ 0x1004d360 open 93% regalloc: the original keeps f in edx and factor in eax, then reloads each where it is used (factor into edi, in the default arm's difference into ebx), with f's value in edx:ecx and the low half of factor's in ebx. With the default arm's test written operand->kind too (in memory in the original; plain it merges the two difference arms, 84%) and frame align pad, reg f edx, reg f#1 ecx, reg factor edi, reg factor#1 eax, the low half first and in ebx, the high half spilled, the entry up to the switch is the original's but for one mov ecx,edx; left are the shift count of the OPSHL arm (ebx there, read from memory here) and the difference arm of the default case, which is merged with OPSHL's; frame: padding; layout: the profile's block order
+// @ 0x1004d360 forced 0,1,2,3,4,30,31,7,26,28,29,8,9,10,11,12,19,20,5,6,27,21,22,23,24,13,14,15,16,18/17,25; frame align pad; reg _f$1#1 edx; prio _f$1 last; reg s321 bl
 Tuple *FactRemConst(Tuple *factor, Tuple *operand, unsigned long opcode)
 {
     Tuple *f = FactGetFactor(operand);
@@ -66,14 +66,16 @@ Tuple *FactRemConst(Tuple *factor, Tuple *operand, unsigned long opcode)
             else
                 rem = f->value / factor->value;
             break;
-        case OPSHL:
+        case OPSHL: {
+            __int64 count = factor->value;
             if (operand->get_kind() == KIND_INT_CONST)
-                rem = f->value >> factor->value;
+                rem = f->value >> count;
             else {
-                __int64 d = f->value - factor->value;
-                rem = d >= 0 ? d : factor->value - f->value;
+                __int64 d = f->value - count;
+                rem = d >= 0 ? d : count - f->value;
             }
             break;
+        }
         case OPAND:
             rem = f->value;
             break;
