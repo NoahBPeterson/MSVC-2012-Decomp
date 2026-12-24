@@ -1,55 +1,49 @@
-// Disassembly helpers of the loop unroller (lur.obj).
+// Recognize a product of a wide operand and a constant in either order.
 #include "lur.h"
-#include "accessors.h"
+#include "sym.h"
 
-CHECKED_READ(kind)
+// Each classification reads the operand kind again.
+static __forceinline unsigned char Read_kind(const volatile Tuple *t) { return t->kind; }
 
 int __fastcall DisamParseMultTerms(Tuple *a, Tuple *b);
 
-struct Field24 { char pad_0[0x18]; int value; };
-struct Field24Inner { char pad_0[0xc]; void *inner; };
-struct Inner3a { char pad_0[0x3a]; unsigned char flags; };
+struct Inner3a { char pad_0[0x3a]; unsigned char constant : 1; };
 
 static __forceinline bool isMultiplyOperand(Tuple *t)
 {
-    return (((unsigned)1 << t->kind) & 6) != 0;
+    return (1u << (Read_kind(t) & 31)) & 6;
 }
 
 static __forceinline bool hasMulValue(Tuple *t)
 {
-    return ((Field24 *)t->sym)->value != 0;
+    return t->sym->sdsu.definition != 0;
 }
 
 static __forceinline bool isWideOperand(Tuple *t)
 {
-    return (((unsigned)1 << t->kind) & 0x180) != 0;
+    return (1u << (Read_kind(t) & 31)) & 0x180;
 }
 
 static __forceinline bool isConstOperand(Tuple *t)
 {
-    if (t->kind != 2)
+    if (Read_kind(t) != 2)
         return false;
-    Field24 *f = (Field24 *)t->sym;
-    void *inner = ((Field24Inner *)f)->inner;
-    return (((Inner3a *)inner)->flags & 1) != 0;
+    tagSYM *inner = t->sym->field_c;
+    return ((Inner3a *)inner)->constant != 0;
 }
 
-// @ 0x101b1930 open 88% regalloc: original keeps the constant one in ebx across the calls; this build keeps it in edx and rematerialises it, with a frame and different instruction scheduling
+// @ 0x101b1930 open 96% frame: the extra local slot, constant flag test and cold split differ
 int __fastcall DisamParseMultiply(Tuple *t)
 {
-    int i = 1;
     Tuple *a = t->src;
-    if (((i << Read_kind(a)) & 6) && hasMulValue(a))
+    if (isMultiplyOperand(a) && hasMulValue(a))
         return 0;
     Tuple *b = a->next;
-    if (((i << Read_kind(b)) & 6)) {
-        if (hasMulValue(b))
-            return 0;
-        if (((i << Read_kind(a)) & 0x180) && isConstOperand(b) && DisamParseMultTerms(a, b))
-            return i;
+    if (isMultiplyOperand(b) && hasMulValue(b))
         return 0;
-    }
-    if (((i << Read_kind(b)) & 0x180) && isConstOperand(a) && DisamParseMultTerms(b, a))
-        return i;
+    if (isWideOperand(a) && isConstOperand(b) && DisamParseMultTerms(a, b))
+        return 1;
+    if (isWideOperand(b) && isConstOperand(a) && DisamParseMultTerms(b, a))
+        return 1;
     return 0;
 }

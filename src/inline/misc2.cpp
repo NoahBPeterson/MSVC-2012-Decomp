@@ -1,79 +1,37 @@
-// Warning emission, temporary-copy avoidance, LTCG settings and formal rewriting.
-#include "fleet/tuple_s012.h"
+// Whether a value that is copied to a temporary can be used in the temporary's place.
+#include "inl_b226.h"
 
-struct tagSYMBOL;
-
-extern int __fastcall FindUseSym(Tuple *a, unsigned *out, Tuple *b);
-extern int __fastcall KilledBetween(Tuple *a, Tuple *b, Tuple *use);
-extern int __fastcall TreeKilledBetween(Tuple *a, Tuple *b, Tuple *use);
-extern int __stdcall warning(int level, const char *file, const char *text, ...);
-extern void *__fastcall get_nonimport(tagSYMBOL *s);
-extern const char *__fastcall und_namew(void *p, int n);
-extern int WillEmitWarning(tagSYMBOL *s, int a, int b, int c);
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
-extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-extern int g_10304e94;
-extern int g_10304e98;
-struct tagINLINECONSTS { int values[0x2f]; };
-extern tagINLINECONSTS InlNativeConsts, InlNativeByteConsts;
-extern __declspec(thread) tagINLINECONSTS tls_eae4;
-
-struct CallTls2 {
-    char pad[0x123f4];
-    int flag;
+struct tagSYMBOL {
+    char field_0[0x20];
+    unsigned flags;
 };
-extern __declspec(thread) CallTls2 tls_123f4;
-
-struct WarnNode {
-    WarnNode *next;
-    int field_4;
-    int field_8;
-    tagSYMBOL *sym;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
+struct TLSSTATE {
+    char field_0[0x123f4];
+    int linkTime;
 };
+extern __declspec(thread) TLSSTATE tls_0;
 
-struct WarnTls {
-    char pad_0[0x850];
-    int save_850;
-    int save_854;
-    char pad_858[0xdcb0 - 0x858];
-    int save_dcb0;
-    int save_dcb8;
-    char pad_dcbc[0xeba8 - 0xdcbc];
-    WarnNode *head;
-    void *tail;
-    char pad_ebac[0xebac - 0xeba8];
-};
-extern __declspec(thread) WarnTls tls_850;
+int KilledBetween(Tuple *leaf, Tuple *start, Tuple *end);
+int TreeKilledBetween(Tuple *tree, Tuple *start, Tuple *end);
 
-// @ 0x10193b00 open layout: whole body present; the TLS-dependent compare and the tree-walk fallback live in cold blocks
-int __fastcall CanAvoidTempCopy(Tuple *a, Tuple *b)
+// @ 0x10193b00 forced 0,5,9,10,11,16,12,13,14,1,4,6,7,8,15/2,3; reg t274 eax; reg t273 ecx
+int CanAvoidTempCopy(Tuple *copy, Tuple *value)
 {
-    unsigned use = 0;
-    Tuple *u = (Tuple *)(a->dst ? (long)a->field_24 : 0);
-    FindUseSym(a, &use, u);
-    unsigned char k = b->kind;
-    unsigned one = 1;
-    if (((one << k) & 0x18) != 0)
-        return 0;
-    if (((one << k) & 0x180) != 0)
-        return 1;
-    if (k == 2)
-        return !KilledBetween(a, b, (Tuple *)use);
-    if (((one << k) & 6) && *(void **)((char *)((Tuple *)b->field_24) + 0x18))
-        return TreeKilledBetween(a, *(Tuple **)((char *)((Tuple *)b->field_24) + 0x18), (Tuple *)use);
-    if (!(&tls_123f4)->flag) {
-        if ((((unsigned short)a->type.bits ^ (unsigned short)b->type.bits) & 0xfff) == 0)
-            return 1;
-        return 0;
+    Tuple *leaf;
+    Tuple *use = Tuple::FindUseSym(copy, copy->dst->sym, &leaf);
+    if (KindIs(value, 0x18)) {
+        if (tls_0.linkTime && value->kind == KIND_DATA_ADDR && (value->symbol->flags & 0x440))
+            return 0;
+        return (((unsigned short)leaf->type.bits ^ (unsigned short)value->type.bits) & 0xfff) == 0;
     }
-    if (k == 4 && (*(unsigned *)((char *)((Tuple *)b->field_24) + 0x20) & 0x440))
-        return 0;
+    if (KindIs(value, 0x180)) {
+        if (KindIs(leaf, 0xffe) && leaf->isBase)
+            return 0;
+        return 1;
+    }
+    if (value->kind == KIND_SYM)
+        return !KilledBetween(value, copy, use);
+    if (((1 << value->kind) & 6) && Read_def(Read_sym(value)))
+        return !TreeKilledBetween(Read_def(Read_sym(value)), copy, use);
     return 0;
 }
-
-void __fastcall RewriteFormals(Tuple *t);

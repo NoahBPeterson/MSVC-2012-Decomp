@@ -27,7 +27,9 @@ static __forceinline int LifetimeOf(Tuple *t)
 {
     unsigned mask = (1u << t->kind) & 0xe;
     __assume(mask <= 0xe);
-    return mask ? t->sym->lifetime : 0;
+    int r = mask ? t->sym->lifetime : 0;
+    __assume(r != -1);
+    return r;
 }
 
 // The linked setter preserves the destination in ecx.
@@ -36,7 +38,7 @@ __declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
     field_14 = (field_14 & 3) | (value << 2);
 }
 
-// @ 0x1008d3b0 open 90% frame: oldKey reuses the operand slot instead of old; the list cursor test and the zero argument to set_ssa_DefNo also differ.
+// @ 0x1008d3b0 open 95% regalloc: what is left is the block order and the copy of list into p. With c2force's copyprop L7#2 off the test runs on eax and old, oldKey and key get the original's slots, but p then keeps an unused slot of its own (frame 0x14, not 0x10); a dozen spellings of the two loops (while, do, helpers, one cursor for both, barriers) give no better
 void RefCounting::FixupInlineReturn(Tuple *instr, Tuple *operand)
 {
     int key = LifetimeOf(operand);
@@ -50,11 +52,13 @@ void RefCounting::FixupInlineReturn(Tuple *instr, Tuple *operand)
         dst->field_14 &= ~3;
         dst->ud_link = 0;
     }
-    RefList *tail = list;
-    while (tail->next)
-        tail = tail->next;
-    tail->next = target->definitions;
+    while (list->next)
+        list = list->next;
+    list->next = target->definitions;
     target->definitions = list;
     old->merged = true;
     instr->dst->sym->lifetime = key;
 }
+
+// A second caller with another value, so that the link keeps the argument of the call above.
+void SetDefNo(Tuple *t, unsigned n) { t->set_ssa_DefNo(n); }

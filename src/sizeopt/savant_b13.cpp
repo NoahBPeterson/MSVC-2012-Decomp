@@ -1,5 +1,6 @@
 // Functions of sizeopt.obj and ssa_alias.obj: SzoInstrHiZero, SsaCmpOpLeafs, SsaDetermineRewrittenDef.
 #include "tuple.h"
+#include <intrin.h>
 
 // The register attribute table: one entry per register number.
 extern const unsigned long RegAttrib[];
@@ -32,7 +33,21 @@ struct TupleConst {
     __int64 value;
 };
 
-// @ 0x10143670 open 80% regalloc: cases decode from the original, but it keeps t in edi, the src leaf in ebx and the result in esi; its rare 0x514 path is also in the cold area
+// The original reads these fields again at every use; the accessors keep the reads apart.
+static __forceinline Tuple *NextOf(Tuple *t) { return *(Tuple *volatile *)&t->next; }
+static __forceinline unsigned short SizeOf(Tuple *t) { return (unsigned short)t->type.bits & 0xfff; }
+static __forceinline unsigned short SizeOfAgain(Tuple *t) { return *(volatile unsigned short *)&t->type.bits & 0xfff; }
+static __forceinline int LowOf(Tuple *t) { return *(volatile int *)&t->field_28; }
+static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
+static __forceinline __int64 ValueOf(Tuple *t)
+{
+    __int64 value = *(volatile __int64 *)&t->field_28;
+    _ReadWriteBarrier();
+    return value;
+}
+
+// How many high bits of the instruction's result are known to be zero.
+// @ 0x10143670 forced 0,1,2,3,22,26,20,23,24,25,16,17,18,19,4,5,6,7,8,9,10,11,12,13,14,15/21; reg s419 eax; reg _kind$1 al
 int __fastcall SzoInstrHiZero(Tuple *t)
 {
     int n;
@@ -40,12 +55,16 @@ int __fastcall SzoInstrHiZero(Tuple *t)
     case 0x514: {
         Tuple *s = t->src;
         int hi = SzoLeafHiZero(s);
-        if ((t->type.bits & 0xfff) <= (s->type.bits & 0xfff)) {
-            n = hi + ((t->type.bits & 0xfff) - (s->type.bits & 0xfff)) * 8;
+        int size = (unsigned short)t->type.bits;
+        __assume(size < 0x10000);
+        if ((unsigned short)(size & 0xfff) <= SizeOfAgain(s)) {
+            n = hi + ((size & 0xfff) - SizeOf(s)) * 8;
             if (n <= 0)
                 n = 0;
         } else if ((s->type.bits & 0x1f000) == 0x2000 || hi > 0) {
-            n = hi + ((t->type.bits & 0xfff) - (s->type.bits & 0xfff)) * 8;
+            int added = ((size & 0xfff) - SizeOf(s)) * 8;
+            __assume(added > 0);        // keeps the shift apart from the addition
+            n = added + hi;
         } else {
             n = 0;
         }
@@ -53,26 +72,35 @@ int __fastcall SzoInstrHiZero(Tuple *t)
     }
     case 0x531: {
         Tuple *s = t->src;
-        n = SzoLeafHiZero(SzoLeafHiZero(s) > SzoLeafHiZero(s->next) ? s : s->next);
+        int second = SzoLeafHiZero(s->next);
+        int first = SzoLeafHiZero(s);
+        if (first > second)
+            n = SzoLeafHiZero(s);
+        else
+            n = SzoLeafHiZero(s->next);
         break;
     }
     case 0x532: {
         Tuple *s = t->src;
-        n = SzoLeafHiZero(SzoLeafHiZero(s) < SzoLeafHiZero(s->next) ? s : s->next);
+        int second = SzoLeafHiZero(s->next);
+        int first = SzoLeafHiZero(s);
+        if (first < second)
+            n = SzoLeafHiZero(s);
+        else
+            n = SzoLeafHiZero(s->next);
         break;
     }
     case 0x537: {
         Tuple *s = t->src;
         n = SzoLeafHiZero(s);
-        Tuple *p = s->next;
-        if (p->kind == 7) {
-            __int64 v = ((TupleConst *)p)->value;
-            if (v >= 0 && v == (int)p->field_28) {
+        _ReadWriteBarrier();
+        if (KindOf(NextOf(s)) == 7) {
+            Tuple *count = NextOf(s);
+            if (((TupleConst *)count)->value >= 0 && ValueOf(count) == LowOf(NextOf(s))) {
                 if (n > 0 || (t->type.bits & 0x1f000) == 0x2000) {
-                    n += (int)p->field_28;
-                    int max = (t->type.bits & 0xfff) * 8;
-                    if (n > max)
-                        n = max;
+                    n += LowOf(NextOf(s));
+                    if (n > SizeOf(t) * 8)
+                        n = SizeOf(t) * 8;
                 }
             }
         }

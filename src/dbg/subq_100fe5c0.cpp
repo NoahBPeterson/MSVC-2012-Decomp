@@ -1,4 +1,4 @@
-// @ 0x100fe5c0 open 88% layout: profile moved a 26-byte cold block out; the module-chain walk and the record branch order still differ
+// @ 0x100fe5c0 forced 0,1,15,2,3,7,8,9,11,14,4,5,6,10/12,13; frame align pad; reg t276 ecx; reg t275 eax; reg t274 eax
 // build: /GS
 // IdScopeManager::PopulateIdScope from dbg.obj: walks the module chain, then reads
 // a record stream (module->field_2c4) and maps each _GUID to its tagMOD.
@@ -237,35 +237,30 @@ void IdScopeManager::PopulateIdScope(Map *map)
         return;
     populated = true;
     unsigned short *rec = module->field_2c4;
-    if (rec == 0)
+    if (!rec)
         return;
     tagMOD *other = 0;
-    if (module->field_2b0 != 0)
-        {
+    if (module->field_2b0 && module->field_2b0->module && module->field_2b0->module != module) {
         other = module->field_2b0->module;
-        if (other != 0 && other != module && other->scope != 0)
+        if (other->scope)
             other->scope->PopulateIdScope(map);
+    }
+    tagMOD *owner;
+    if (*rec == 0x1515) {
+        const _GUID &guid = *(const _GUID *)(rec + 1);
+        Map::iterator it = map->find(_GUID(guid));
+        if (it == map->end()) {
+            owner = module;
+            map->insert(std::pair<_GUID, tagMOD *>(guid, owner));
+        } else
+            owner = it->second;
+        field_50 = (unsigned)-1;
+    } else {
+        owner = module;
+        if (other) {
+            field_50 = *(unsigned *)(rec + 3) + *(unsigned *)(rec + 1);
+            owner = other;
         }
-    if (*rec == 0x1515)
-        {
-        _GUID guid;
-        guid = *(const _GUID *)(rec + 1);
-        Map::iterator it = map->find(guid);
-        if (it == map->end())
-            {
-            map->insert(std::pair<_GUID, tagMOD *>(guid, module));
-            field_50 = (unsigned)-1;
-            field_54 = (unsigned)module;
-            }
-        else
-            {
-            field_50 = (unsigned)-1;
-            field_54 = (unsigned)it->second;
-            }
-        }
-    else if (other != 0)
-        {
-        field_50 = *(unsigned *)(rec + 3) + *(unsigned *)(rec + 1);
-        field_54 = (unsigned)other;
-        }
+    }
+    field_54 = (unsigned)owner;
 }

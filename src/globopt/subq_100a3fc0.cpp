@@ -1,6 +1,5 @@
 // build: ltcg
 // What the assertions that reach a point say about a condition.
-// @ 0x100a3fc0 open 92% layout: with frame align pad, ftail L13#2..#5 and L21#2..#5 off, swap 152 and 182 and the original's block order forced, only one extra reload (mov ecx, [ebp-4]) before the last jmp of each key loop's cold case is left
 class Tuple;
 struct tagSYM;
 
@@ -38,9 +37,9 @@ struct tagHSH {
 struct tagSYM {
     char pad_0[0x1c];
     tagHSH *hsh;                    // +0x1c
-    unsigned long key;              // +0x20
+    unsigned long id;               // +0x20
     char pad_24[4];
-    unsigned field_28;              // +0x28
+    unsigned offset;                // +0x28
 };
 struct tagHASHENTRY {
     char pad_0[0x10];
@@ -110,29 +109,40 @@ static __forceinline unsigned char TestBit(tagBV *bv, unsigned long bit)
     return (node->bits & BIT_masks[bit & 63]) != 0;
 }
 
-// A constant copied whole: the original loads both halves to use the low byte.
-struct ValueBytes {
-    unsigned char low;
-    unsigned char rest[7];
+// A constant of any type; its first byte takes part in the key.
+union ConstantValue {
+    __int64 integer;
+    unsigned char bytes[8];
 };
+
+// What an operand adds to the key of its entry (HshGetLeafVal, inlined).
 static __forceinline unsigned LeafValue(Tuple *t)
 {
     if (!t)
         return 0;
-    unsigned char kind = t->kind;
-    if (kind <= 3)
-        return t->sym->key;
-    if (kind == 4)
-        return t->sym->field_28;
-    if (kind <= 6)
-        return t->sym->key;
-    if (kind == 7) {
-        ValueBytes value = *(const ValueBytes *)&t->value;
-        return value.low;
+    switch (t->kind) {
+    case 1:
+    case 2:
+    case 3:
+        return t->sym->id;
+    case 4:
+        return t->sym->offset;
+    case 5:
+    case 6:
+        return t->sym->id;
+    case 7: {
+        ConstantValue value;
+        value.integer = t->value;
+        return value.bytes[0];
     }
-    if (kind == 8)
+    // Kinds 8 and 11 have no symbol: the word that is there itself, a case for each as in the original.
+    case 8:
         return (unsigned)t->sym;
-    return (unsigned)t->sym;
+    case 11:
+        return (unsigned)t->sym;
+    default:
+        __assume(0);
+    }
 }
 
 // The source operands of the key are in the thread's block; the checked address keeps the test and the use two reads.
@@ -158,10 +168,13 @@ static __forceinline tagSYM *FindSym(unsigned long opcode, TupleType type)
     return entry ? entry->sym : 0;
 }
 
-// 1: the condition is known to be true, 2: known to be false, 3: unknown.
+// Whether one of the assertions in `avail` decides the condition: 1 it is true, 2 it is false, 3 nothing is known. The
+// two tables give the comparisons that follow from the condition and those that rule it out; each is looked up as an
+// expression with the same operands.
+// @ 0x100a3fc0 forced 0,1,2,46,3,4,5,6,7,8,9,28,29,30,10,11,12,13,45,15,16,17,18,62,19,20,21,22,23,24,25,26,27,33,34,35,36,37,38,39,40,41,42,43,44,47,48,49,63,68,31,58,59,60,67,50,51,52,54,53,55,56,73,14,69,65,66,64,70,32,57,61,71,72; speed off; frame align pad; swap 140; swap 170; counts entry=10000000 fill @19=19962 @20=9961285 L14#1=9227114/10073853 @17=9942411 @18=9339682 @51=19925 @52=9942448 L22#1=11661822/8773559 @49=9907776 @50=10492933 L22#2=8738887/34672 L35#1=1064271/26044558 L36#1=7034976/19009582 L37#1=18813301/196281 L29#1=18813301/1064271 L31#1=18775674/37627 L34#1=39656875/39656876 L39#1=79155124/158627 L30#1=20888936/18847412
 int GoptDetermineCondition(tagBV *avail, tagSYM *condition)
 {
-    if (TestBit(avail, condition->key))
+    if (TestBit(avail, condition->id))
         return 1;
     tagHSH *hash = condition->hsh;
     TupleType type = hash->type;
@@ -173,7 +186,7 @@ int GoptDetermineCondition(tagBV *avail, tagSYM *condition)
         opcodes++;
         HshMakeSrcList(2, a, b);
         tagSYM *assertion = FindSym(opcode, type);
-        if (assertion && TestBit(avail, assertion->key))
+        if (assertion && TestBit(avail, assertion->id))
             return 1;
     }
     opcodes = HshGetFalseAssertionOpcodeTable(hash->opcode);
@@ -181,7 +194,7 @@ int GoptDetermineCondition(tagBV *avail, tagSYM *condition)
         opcodes++;
         HshMakeSrcList(2, a, b);
         tagSYM *assertion = FindSym(opcode, type);
-        if (assertion && SbvTestBit(avail, assertion->key))
+        if (assertion && SbvTestBit(avail, assertion->id))
             return 2;
     }
     return 3;

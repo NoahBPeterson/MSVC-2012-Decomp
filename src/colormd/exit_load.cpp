@@ -1,4 +1,6 @@
 #include "tuple.h"
+#include <string.h>
+#pragma intrinsic(memcpy)
 struct tagSYM {
     TupleType type;
     int field_4;
@@ -14,7 +16,7 @@ extern __declspec(thread) ThreadState tls_8;
 extern TupleType g_103fa628, g_103fa62c;
 int sign_extend(long);
 
-// @ 0x100561c0 forced 0,1,15/2,3,4,5,6,7,8,9,10,11,12,13,14; reg value ecx; speed off
+// @ 0x100561c0 forced 0,1,15/2,3,4,5,6,7,8,9,10,11,12,13,14
 int CmdLoadCost(tagSYM *sym)
 {
     ThreadState *state = &tls_8;
@@ -25,7 +27,11 @@ int CmdLoadCost(tagSYM *sym)
     if (kind == 13) {
         Tuple *value = sym->value;
         if (value->kind == 7) {
-            if (*(__int64 *)&value->field_28 == 0)
+            // Integer constants span the adjacent low and high words.
+            int words[] = { value->field_28, value->field_2c };
+            __int64 bits;
+            memcpy(&bits, words, sizeof(bits));
+            if (!bits)
                 return 2;
             return sign_extend(value->field_28) ? 3 : 5;
         }

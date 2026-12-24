@@ -1,265 +1,315 @@
-// @ 0x10045180 open 78% other: whole body reconstructed from the listing (prologue/entry tests, constant-pair classification, CC-table pricing, the MakeUnary/MakeBinary emit chain and the 0xb..0x12 switch arms); remaining differences are source-level details in the middle classification and pricing paths, register allocation and the profiled block order
-// QuesTrySBBPattern (question.obj): price or build the sbb form of the ?: in t.
-// build: /Oy
-#include "tuple.h"
+// The sbb form of a ?: (question.obj): `c ? a : b` from the carry flag of the compare, without a branch.
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+struct tagSYM;
+class Tuple;
+
+class TupleType {
+public:
+    unsigned bits;                                  // bits 0..11: the size in bytes, bits 12..16: the base type
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
+    unsigned short Size() const { return bits & 0xfff; }
+};
+
+enum tagMEMPOOL { POOL_0 = 0 };
+
+class Tuple {
+public:
+    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
+    void *vtable;                                   // 0x00
+    Tuple *next;                                    // 0x04
+    unsigned opcode;                                // 0x08
+    unsigned char kind;                             // 0x0c
+    char field_d[3];
+    TupleType type;                                 // 0x10
+    int field_14[4];
+    tagSYM *sym;                                    // 0x24
+    union {
+        __int64 value;                              // 0x28: of an integer constant
+        void *reg;                                  // 0x28
+    };
+    Tuple *src;                                     // 0x30
+    Tuple *dst;                                     // 0x34
+    int field_38;
+    unsigned char condition;                        // 0x3c
+
+    static Tuple *__fastcall MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, Insert insert,
+                                       Tuple *place);
+    static Tuple *__fastcall MakeBinary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b,
+                                        Insert insert, Tuple *place);
+    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
+    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
+    static Tuple *__fastcall AppendDst(Tuple *t, Tuple *dst);
+    static void __fastcall InsertBefore(Tuple *place, Tuple *t);
+    static void __fastcall Remove(Tuple *t, int);
+    static void __fastcall SwapSrcs(Tuple *t);
+};
 
 struct tagSYM {
     char field_0[0x18];
-    Tuple *definition;
+    Tuple *definition;                              // 0x18
 };
 
-extern __declspec(thread) char tls_8[];
+struct ThreadState {
+    char field_0[0xdd00];
+    int forSpeed;
+    char field_dd04[0x113ec - 0xdd04];
+    char *registers;                                // 0x113ec: the symbols of the registers
+};
 
-extern unsigned char g_10006114[];
-extern unsigned char g_1000613a[];
-extern unsigned char g_10006142[];
-extern unsigned char g_10006146[];
-extern unsigned char g_10006148[];
-extern unsigned long g_10012710[];
+struct ThreadBlock {
+    int field_0[2];
+    ThreadState state;
+};
 
-Tuple *__fastcall LoMakeTmpVarReg(TupleType type);
-void __fastcall InsertBefore(Tuple *a, Tuple *b);
-Tuple *__fastcall MakeUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-Tuple *__fastcall MakeBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Tuple *c,
-                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-Tuple *__fastcall Copy(Tuple *t, int pool);
-Tuple *__fastcall AppendDst(Tuple *a, Tuple *b);
-void __fastcall Remove(Tuple *a, tagSYM *b);
-void __fastcall LoRemoveSDSU(Tuple *t);
-void __fastcall SwapSrcs(Tuple *t);
+extern __declspec(thread) ThreadBlock tls_0;
 
-Tuple *__fastcall QuesTrySBBPattern(Tuple *t, unsigned *cost, int doit)
+// Costs; the second of each pair is for forSpeed == 0.
+extern const unsigned char g_10006114[][2];         // the instructions of each pattern
+extern const unsigned char g_1000613a[2];
+extern const unsigned char g_10006142[2];
+extern const unsigned char g_10006146[2];
+extern const unsigned char g_10006148[2];
+extern const unsigned long g_10012710[];            // the opcode a pattern ends with
+
+Tuple *LoMakeTmpVarReg(TupleType type);
+void LoRemoveSDSU(Tuple *t);
+
+// The column of the cost tables. The barrier: the original reads the variable again for every table.
+static __forceinline int ForSize()
+{
+    _ReadWriteBarrier();
+    return tls_0.state.forSpeed == 0;
+}
+
+// These are read again for every test, as the original does.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind < 32);
+    return kind;
+}
+
+static __forceinline Tuple *NextOf(Tuple *t)
+{
+    Tuple *next = t->next;
+    __assume(next != 0);
+    return next;
+}
+
+static __forceinline Tuple *SrcOf(Tuple *t)
+{
+    Tuple *src = t->src;
+    __assume(src != 0);
+    return src;
+}
+
+static __forceinline int IsIntConst(Tuple *t)
+{
+    return KindOf(t) == 7;
+}
+
+static __forceinline ThreadState *State()
+{
+    ThreadState *state = &tls_0.state;
+    __assume(state != 0);
+    return state;
+}
+
+// With `emit` the instructions are made and the last one is returned, without it only `*cost` is set.
+// @ 0x10045180 open 87% regalloc: with registers forced 566 of 566 instructions; left are the thread block kept in edi (ours keeps the address of forSpeed), the zero of compareCost, four stack slots and the block order
+Tuple *QuesTrySBBPattern(Tuple *t, unsigned *cost, int emit)
 {
     Tuple *dst = t->dst;
-    unsigned char cc = (unsigned char)t->field_3c;
-    Tuple *cond = t->src;
-    Tuple *def = cond->sym->definition;
-    Tuple *savedT = t;
-    unsigned *savedCost = cost;
-    int flag40 = 0;
-    int flag30 = 1;
-    int one = 1;
-    int flag3c = 0;
-    int flag4c = 0;
-    Tuple *local1c = 0;
-    Tuple *local44 = 0;
-    Tuple *local28 = 0;
-    unsigned code = 0xb;
+    unsigned char condition = t->condition;
+    Tuple *flag = t->src;
+    Tuple *compare = flag->sym->definition;
+    int reversed, isEquality, needsCompare, swap;
 
-    if (def->opcode == 0x577) {
-        *savedCost = 500;
+    if (compare->opcode == 0x577) {
+        *cost = 500;
         return 0;
     }
-    if (cc == 1 || cc == 2) {
-        if ((def->type.bits & 0x1f000) == 0x5000) {
-            *savedCost = 500;
+    if (condition == 1 || condition == 2) {
+        if ((compare->type.bits & 0x1f000) == 0x5000) {
+            *cost = 500;
             return 0;
         }
-    } else if ((def->type.bits & 0x1f000) == 0x2000) {
-        flag40 = 1;
-    } else {
-        *savedCost = 500;
-        return 0;
-    }
-
-    Tuple *o1 = def->src;
-    int swapped = (cc == 1);
-    Tuple *o2 = o1->next;
-    if (o2->kind == 7 && (o2->field_28 | o2->field_2c) == 0)
-        flag40 &= o2->field_28 | o2->field_2c;
-
-    unsigned typeBits = savedT->type.bits;
-    Tuple *armA = cond->next;
-    Tuple *armB = armA->next;
-    if (swapped) {
-        Tuple *tmp = armA;
-        armA = armB;
-        armB = tmp;
-    }
-    local44 = armA;
-    local28 = armB;
-
-    if (armB->kind == 7) {
-        if (armA->kind == 7) {
-            int aLo = armA->field_28, aHi = armA->field_2c;
-            int bLo = armB->field_28, bHi = armB->field_2c;
-            if ((aLo | aHi) == 0) {
-                code = 0xb;
-            } else if ((bLo | bHi) != 0) {
-                code = 0xc;
-            } else if ((aLo & aHi) == -1) {
-                code = 0xd;
-            } else if (aLo != 1 || aHi != 0) {
-                __int64 diff = ((__int64)bHi << 32 | (unsigned)bLo) - ((__int64)aHi << 32 | (unsigned)aLo);
-                if (diff == 0)
-                    code = 0xb;
-                else if (diff == 1)
-                    code = 0xd;
-                else
-                    code = 0x12;
-            }
-        } else if ((armA->field_28 | armA->field_2c) == 0) {
-            code = 0xf;
-        } else {
-            int aLo = armA->field_28, aHi = armA->field_2c, bLo = armB->field_28;
-            if ((aLo & aHi) == -1)
-                code = 0xd;
-            else if (bLo == 1 && aHi == 0)
-                code = 0xc;
-            else
-                code = 0x12;
-        }
-    } else if ((armB->field_28 | armB->field_2c) == 0) {
-        code = 0x11;
-    } else {
-        unsigned baseType = (typeBits >> 12) & 0x1f;
-        if ((1u << baseType) & 0x1e) {
-            Tuple *x = armB->src;
-            if (x->kind == 7) {
-                code = 0x10;
-            } else if (baseType == 5) {
-                code = 0x10;
-            } else {
-                flag3c = 0;
-                flag4c = (x->next->kind == 7);
-                code = 0xe;
-            }
-        } else {
-            code = 0xe;
-        }
-    }
-
-    unsigned char armBkind = (unsigned char)armB->kind;
-    if (armB->kind == 7) {
-        Tuple *x = armB->src;
-        switch (x->kind) {
-        case 8:
-            if (x->next->kind == 6) {
-                if (x->kind == 6)
-                    flag4c = 1;
-            } else {
-                code = 0x10;
-            }
-            break;
-        case 6:
-            if (x->next->kind == 7)
-                flag4c = 1;
-            break;
-        }
-    }
-    if (armBkind == 3) {
-        code = 0;
-        local1c = 0;
-        flag30 = 0;
-    } else if (armBkind == 4) {
-        local1c = 0;
-    } else if (armBkind == 5) {
-        local1c = 0;
-        code = 0x11;
-    }
-
-    if (armB->kind == 7 && (armB->field_28 | armB->field_2c) != 0) {
-        if ((armA->field_28 | armA->field_2c) != 0) {
-            code = 0x11;
-            local28 = dst;
-            local44 = cond;
-        }
-    }
-
-    if (doit == 0) {
-        char *state = tls_8;
-        unsigned c = g_10006114[code * 2 + (*(int *)(state + 0xdd08) == 0)];
-        unsigned d = g_10006146[*(int *)(state + 0xdd08) == 0] + c;
-        if (flag3c == 0 && flag4c == 0)
-            d += g_10006114[code * 2 + (*(int *)(state + 0xdd08) == 0)];
-        else if (flag3c != 0)
-            d += g_1000613a[*(int *)(state + 0xdd08) == 0];
+        reversed = condition == 1;
+        isEquality = 1;
+        if (IsIntConst(NextOf(SrcOf(compare))) && NextOf(SrcOf(compare))->value == 0)
+            needsCompare = 0;
         else
-            d += (unsigned)(size_t)local1c;
-        if (flag40)
-            d = d - g_10006142[*(int *)(state + 0xdd08) == 0] + g_10006148[*(int *)(state + 0xdd08) == 0];
-        int emitConst = 0;
-        if (armBkind == 7 && (local44->field_28 | local44->field_2c) != 0
-            && local28->kind == 7 && (local28->field_28 | local28->field_2c) != 0
-            && (typeBits & 0xfff) >= 4) {
-            if (code == 0xb || code == 0xe) {
-                emitConst = 1;
-            } else if (code == 0xf) {
-                d -= typeBits & 0xfff;
-                if ((typeBits & 0xfff) == 8 && g_10012710[code] == 3)
-                    d += g_1000613a[*(int *)(state + 0xdd08) == 0];
-            }
-        }
-        *savedCost = d;
-        if (emitConst) {
-            TupleType type2 = savedT->type;
-            Tuple *tmp2 = LoMakeTmpVarReg(type2);
-            MakeIntConst(type2, 1);
-            MakeBinary(0xa, type2, tmp2, tmp2, tmp2, InsertBefore, savedT);
-        }
-        return 0;
-    }
-
-    cond->reg = (tagSYM *)(*(char **)(tls_8 + 0x113f4) + 0x89e4);
-    if (flag30 != 0) {
-        TupleType type1 = o1->type;
-        LoRemoveSDSU(armB);
-        Tuple *c1 = Copy(o1, 0);
-        Tuple *c2 = Copy(o2, 0);
-        Tuple *tmp = LoMakeTmpVarReg(type1);
-        MakeUnary(0x13b, type1, tmp, c1, InsertBefore, def);
-        if (tmp == 0) {
-            Tuple *u = MakeUnary(0x169, type1, tmp, tmp, InsertBefore, def);
-            AppendDst(u, cond);
-            cond->sym->definition = u;
-            Remove(def, cond->sym);
-        }
-        TupleType type2 = savedT->type;
-        Tuple *tmp2 = LoMakeTmpVarReg(type2);
-        MakeUnary(0x10a, type2, tmp2, cond, InsertBefore, savedT);
-        switch (code) {
-        case 0xb:
-            MakeBinary(g_10012710[code], type2, tmp2, tmp2, local44, InsertBefore, savedT);
-            MakeUnary(0x13b, type2, dst, tmp2, InsertBefore, savedT);
+            needsCompare = 1;
+    } else if ((compare->type.bits & 0x1f000) == 0x2000) {
+        switch (condition) {
+        case 3:
+            reversed = 0;
+            swap = 0;
             break;
-        case 0xc:
-            MakeUnary(0x169, type2, tmp2, tmp2, InsertBefore, savedT);
-            MakeBinary(0x29e, type2, tmp2, tmp2, MakeIntConst(type2, 1), InsertBefore, savedT);
+        case 4:
+            swap = 1;
+            reversed = 0;
             break;
-        case 0xd:
-            MakeUnary(0x16c, type2, tmp2, tmp2, InsertBefore, savedT);
-            MakeBinary(0xa, type2, tmp2, tmp2, local28, InsertBefore, savedT);
-            break;
-        case 0xe: {
-            __int64 diff = (__int64)local28->field_28 - (__int64)local44->field_28;
-            MakeBinary(0xa, type2, tmp2, tmp2, MakeIntConst(type2, diff), InsertBefore, savedT);
-            MakeBinary(3, type2, tmp2, tmp2, MakeIntConst(type2, 1), InsertBefore, savedT);
-            break;
-        }
-        case 0xf:
-            MakeBinary(g_10012710[code], type2, tmp2, tmp2, armA, InsertBefore, savedT);
-            MakeUnary(0x13b, type2, dst, tmp2, InsertBefore, savedT);
-            break;
-        case 0x10:
-            MakeUnary(0x169, type2, tmp2, tmp2, InsertBefore, savedT);
-            MakeBinary(3, type2, tmp2, tmp2, tmp2, InsertBefore, savedT);
-            break;
-        case 0x11:
-            MakeUnary(0x169, type2, tmp2, tmp2, InsertBefore, savedT);
-            MakeUnary(0x29e, type2, tmp2, tmp2, InsertBefore, savedT);
+        case 5:
+            reversed = 1;
+            swap = 1;
             break;
         default:
-            if (local1c != 0) {
-                SwapSrcs(armA);
-                MakeBinary(g_10012710[code], type2, tmp2, tmp2, armA, InsertBefore, savedT);
-            } else {
-                MakeBinary(g_10012710[code], type2, tmp2, tmp2, armB, InsertBefore, savedT);
-            }
-            MakeUnary(0x13b, type2, dst, tmp2, InsertBefore, savedT);
+            reversed = 1;
+            swap = 0;
             break;
         }
+        isEquality = 0;
+    } else {
+        *cost = 500;
+        return 0;
     }
-    return 0;
+
+    TupleType type = t->type;
+    Tuple *a = flag->next;
+    Tuple *b = a->next;
+    if (reversed) {
+        Tuple *other = a;
+        a = b;
+        b = other;
+    }
+
+    unsigned char firstKind = a->kind;
+    int pattern;
+    __int64 aValue, bValue;
+    if (a->kind == 7 && b->kind == 7) {
+        aValue = a->value;
+        bValue = b->value;
+        if (bValue == 0) {
+            if (aValue == -1)
+                pattern = 0xa;
+            else if (aValue == 1)
+                pattern = 0xc;
+            else
+                pattern = 0xf;
+        } else if (aValue == 0) {
+            if (bValue == -1)
+                pattern = 0xd;
+            else if (bValue == 1)
+                pattern = 0xb;
+            else
+                pattern = 0x11;
+        } else if (aValue == bValue - 1) {
+            pattern = 0xe;
+        } else if (aValue == bValue + 1) {
+            pattern = 0x10;
+        } else {
+            pattern = 0x12;
+        }
+    } else if (a->kind == 7) {
+        if (a->value != 0) {
+            *cost = 500;
+            return 0;
+        }
+        pattern = 0x11;
+    } else if (b->kind == 7) {
+        if (b->value != 0) {
+            *cost = 500;
+            return 0;
+        }
+        pattern = 0xf;
+    } else {
+        *cost = 500;
+        return 0;
+    }
+
+    int constFirst, constSecond;
+    if (!isEquality) {
+        if (((1 << type.BaseType()) & 0x1e) && IsIntConst(SrcOf(compare)) && !IsIntConst(NextOf(SrcOf(compare)))
+            || type.BaseType() == 5
+                && (SrcOf(compare)->kind == 8 && KindOf(NextOf(SrcOf(compare))) != 6 || SrcOf(compare)->kind == 6))
+            constFirst = 1;
+        else
+            constFirst = 0;
+        constSecond = IsIntConst(NextOf(SrcOf(compare)));
+    }
+
+    if (!emit) {
+        unsigned total;
+        if (isEquality) {
+            int column = ForSize();
+            int extraColumn = ForSize();
+            unsigned compareCost = 0;
+            if (needsCompare)
+                compareCost = g_10006148[ForSize()];
+            total = g_10006146[extraColumn] + (g_10006114[pattern][column] - g_10006142[ForSize()] + compareCost);
+        } else {
+            int column = ForSize();
+            total = g_10006114[pattern][column]
+                    + (constFirst && !swap || constSecond && swap ? g_1000613a[ForSize()] : 0);
+        }
+        if (tls_0.state.forSpeed == 0 && firstKind == 7 && a->value != 0 && b->kind == 7 && b->value != 0 && type.Size() >= 4) {
+            switch (pattern) {
+            case 0xb:
+            case 0xe:
+            case 0x10:
+                total -= type.Size();
+                break;
+            }
+            if (type.Size() == 8 && g_10012710[pattern] == 3)
+                total += g_1000613a[ForSize()];
+        }
+        *cost = total;
+        return 0;
+    }
+
+    flag->reg = State()->registers + 0x89e4;
+    if (isEquality) {
+        LoRemoveSDSU(compare);
+        TupleType compareType = SrcOf(compare)->type;
+        Tuple *first = Tuple::Copy(SrcOf(compare), POOL_0);
+        Tuple *second = Tuple::Copy(NextOf(SrcOf(compare)), POOL_0);
+        Tuple *difference = LoMakeTmpVarReg(compareType);
+        Tuple::MakeUnary(0x13b, compareType, difference, first, Tuple::InsertBefore, compare);
+        if (needsCompare)
+            Tuple::MakeBinary(0x29e, compareType, difference, first, second, Tuple::InsertBefore, compare);
+        Tuple *negate = Tuple::MakeUnary(0x169, compareType, difference, difference, Tuple::InsertBefore, compare);
+        Tuple::AppendDst(negate, flag);
+        flag->sym->definition = negate;
+        Tuple::Remove(compare, 0);
+    } else if (swap) {
+        Tuple::SwapSrcs(compare);
+    }
+
+    Tuple *result = LoMakeTmpVarReg(type);
+    Tuple::MakeUnary(0x10a, type, result, flag, Tuple::InsertBefore, t);
+    switch (pattern) {
+    case 0xb:
+        Tuple::MakeBinary(3, type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
+        break;
+    case 0xc:
+        Tuple::MakeUnary(g_10012710[pattern], type, result, result, Tuple::InsertBefore, t);
+        break;
+    case 0xd:
+        Tuple::MakeUnary(0x169, type, result, result, Tuple::InsertBefore, t);
+        Tuple::MakeBinary(0x29e, type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
+        break;
+    case 0xe:
+        Tuple::MakeBinary(g_10012710[pattern], type, result, result, b, Tuple::InsertBefore, t);
+        break;
+    case 0xf:
+        Tuple::MakeBinary(g_10012710[pattern], type, result, result, a, Tuple::InsertBefore, t);
+        break;
+    case 0x10:
+        Tuple::MakeUnary(0x169, type, result, result, Tuple::InsertBefore, t);
+        Tuple::MakeBinary(3, type, result, result, b, Tuple::InsertBefore, t);
+        break;
+    case 0x11:
+        Tuple::MakeUnary(0x16c, type, result, result, Tuple::InsertBefore, t);
+        Tuple::MakeBinary(0xa, type, result, result, b, Tuple::InsertBefore, t);
+        break;
+    case 0x12:
+        Tuple::MakeBinary(0xa, type, result, result, Tuple::MakeIntConst(type, aValue - bValue), Tuple::InsertBefore, t);
+        Tuple::MakeBinary(3, type, result, result, Tuple::MakeIntConst(type, bValue), Tuple::InsertBefore, t);
+        break;
+    }
+    return Tuple::MakeUnary(0x13b, type, dst, result, Tuple::InsertBefore, t);
 }

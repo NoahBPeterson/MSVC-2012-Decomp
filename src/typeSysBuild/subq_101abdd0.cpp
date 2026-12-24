@@ -28,6 +28,11 @@ public:
     int field_20;
     int field_24;
 
+    __forceinline ILTRP(std::vector<OriginalTR, UTCPoolAllocator<38, OriginalTR> > *types,
+        std::unordered_map<unsigned int, std::pair<int, long>, std::hash<unsigned int>,
+            std::equal_to<unsigned int>,
+            UTCPoolAllocator<36, std::pair<unsigned int, std::pair<int, long> > > > *map,
+        tagBV *bv, int a, int b, tagMOD *mod) : field_4(0), field_8(bv), field_c(0), field_14(types), field_18(map), field_1c(mod), field_20(a), field_24(b) { }
     static ILTRP *__fastcall New(
         std::vector<OriginalTR, UTCPoolAllocator<38, OriginalTR> > *,
         std::unordered_map<unsigned int, std::pair<int, long>, std::hash<unsigned int>,
@@ -37,7 +42,7 @@ public:
 };
 }
 
-// @ 0x101abdd0 open 92% regalloc: the original keeps _p in ebx and the two pointer args in edi/esi; store order differs too (profile build)
+// @ 0x101abdd0 forced reg t183 edx; reg t184 eax; reg t185 edx; reg t186 ecx; reg _types$1 edi; reg _map$1 esi; reg _p$1 ebx
 TypeSystem::ILTRP *__fastcall TypeSystem::ILTRP::New(
     std::vector<TypeSystem::OriginalTR, UTCPoolAllocator<38, TypeSystem::OriginalTR> > *types,
     std::unordered_map<unsigned int, std::pair<int, long>, std::hash<unsigned int>,
@@ -46,13 +51,6 @@ TypeSystem::ILTRP *__fastcall TypeSystem::ILTRP::New(
     tagBV *bv, int a, int b, tagMOD *mod)
 {
     ILTRP *p = Allocate<36, ILTRP>();
-    p->field_4 = 0;
-    p->field_c = 0;
-    p->field_14 = types;
-    p->field_8 = bv;
-    p->field_18 = map;
-    p->field_1c = mod;
-    p->field_20 = a;
-    p->field_24 = b;
-    return p;
+    __assume(p != 0);
+    return new (p) ILTRP(types, map, bv, a, b, mod);
 }

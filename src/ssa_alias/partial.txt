@@ -1,3 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-1005c4a0  -  58% partial: the three per-class loops are laid out (SSACLASS_ONE and
-1008e770  -  12% partial: only the entry tuple walk and the successor recursion are outlined; the phi-web merge (BIT_masks/g_100013b4, per-thread tables at tls+0x448/0x504) and SsaMarkWeb are not

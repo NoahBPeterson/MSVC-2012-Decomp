@@ -90,7 +90,7 @@ void __fastcall SbvFreeList(tagBV *bv);
 tagSYMPOOL *__fastcall SymAllocPool();
 tagSYM *__fastcall SymAlloc(unsigned char kind);
 
-// @ 0x10093940 open 96% regalloc: the original copies the symbol-table pointer to ecx before loading blocks (2 bytes more) and schedules the pops at the end; the instructions are otherwise the same
+// @ 0x10093940 open 96% regalloc: with `frame align pad` (it puts the pops at the end) and `reg t308 ecx` one thing is left: for blocksEnd = blocks the original loads the table to eax and copies it to ecx (mov eax, [symtab]; mov ecx, eax; mov eax, [eax+4]; mov [ecx+8], eax), ours loads it to ecx at once. About 30 spellings (accessors, __assume, unions, barriers, aliases, memcpy, a struct copy) did not give the copy
 void __fastcall SymInit()
 {
     tls_0.symtab = (tagBESYMTAB *)getmem(0, sizeof(tagBESYMTAB));
@@ -157,7 +157,25 @@ static __forceinline Funclet *GetFunclet(Tuple *t)
     return *(Funclet **)&t->field_3c;
 }
 
-// @ 0x100975f0 open 85% other: the profile built a jump table for the switch (kind 1 peeled hot) where this build uses a compare chain, put the 0x579 block cold and did not merge the two next-s tails; the pass-loop registers differ too
+// The symbol an operand names or goes through. The profile had the most frequent kind compared before
+// the jump table; that comparison is written out here.
+static __forceinline tagSYM *GetOperandSym(Tuple *s)
+{
+    unsigned kind = s->kind;
+    if (kind != 1) {
+        switch (kind) {
+        case 1: case 2: case 3:
+            break;
+        case 5: case 6:
+            return s->indirectSym;
+        default:
+            return 0;
+        }
+    }
+    return s->sym;
+}
+
+// @ 0x100975f0 forced 0,1,2,3,4,8,9,10,11,12,13,14,15,16,17,18,5,6,7,19,20,21,22,23,24,25,26; counts entry=1000 fill L2=1/9 L6=1/99 L7=1/9 L9=1/9 L15=1/99 L11=1000/1 L16=1/1 L19=1/9 L23#1=1/9 L23#2=9/1 L24#1=1000/1 L24#2=1/1; prio _s$1 first; reg t312 eax
 void __fastcall MscTrackParameterAndFunctionUsage(tagFUNC *func)
 {
     if (!(func->field_e4 & 0x80000)) {
@@ -180,16 +198,7 @@ void __fastcall MscTrackParameterAndFunctionUsage(tagFUNC *func)
                 if (!s)
                     break;
             }
-            tagSYM *q = 0;
-            unsigned kind = s->kind;
-            switch (kind) {
-            case 1: case 2: case 3:
-                q = s->sym;
-                break;
-            case 5: case 6:
-                q = s->indirectSym;
-                break;
-            }
+            tagSYM *q = GetOperandSym(s);
             if (q && q->base->kind == 5) {
                 if (pass == 1 && t->opcode == 0x577)
                     tls_0.paramUsed = 1;

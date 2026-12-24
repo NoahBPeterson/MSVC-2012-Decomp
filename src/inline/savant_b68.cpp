@@ -1,11 +1,13 @@
 // inline.obj / fg.obj / fgopt.obj functions of 17.00.61030, reconstructed from the disassembly:
 //   BuildArgMap          pair a call's actual arguments with the callee's formal parameters
-//   FgBuildBasicBlocks   insert block markers into a function's tuple list
 //   FgCrossJumpRemove    merge two branch targets whose blocks are interchangeable
 // Declarations are local: only what each function reads is declared, at the offsets the code shows.
 
 #include <string.h>
 #include <new>
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
@@ -19,6 +21,8 @@ class Tuple;
 class TupleType {
 public:
     unsigned bits;                                   // 0x0  base type in bits 12..16, size in 0..11
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
     int IsCompatibleWith(TupleType other) const;
@@ -218,425 +222,316 @@ static __forceinline int IsValue(const Tuple *t)
     return MaskKind(t, 6);
 }
 
-// @ 0x100b9e10 open 75% regalloc: the two-list walk is rebuilt; c2 keeps the function, the parameter and the argument in other registers and slots (frame 0x1c against 0x18), and the profile block order is not reproduced
+static __forceinline Tuple *DefinitionOf(const Tuple *t)
+{
+    tagSYM *sym = t->sym;
+    __assume(sym != 0);
+    return sym->definition;
+}
+
+static __forceinline Tuple *SourceOf(const Tuple *t)
+{
+    Tuple *src = t->src;
+    __assume(t != 0);
+    return src;
+}
+
+static __forceinline Tuple *NextOf(const Tuple *t)
+{
+    Tuple *n = t->next;
+    __assume(t != 0);
+    return n;
+}
+
+// The barrier makes the compiler read the fields again, as the original does.
+static __forceinline Tuple *ReadDefinition(const Tuple *t)
+{
+    _ReadWriteBarrier();
+    return t->sym->definition;
+}
+
+static __forceinline Tuple *ReadSource(const Tuple *t)
+{
+    _ReadWriteBarrier();
+    return t->src;
+}
+
+static __forceinline unsigned short IntrinsicOf(const Tuple *t)
+{
+    unsigned short id = t->field_48;
+    __assume(t != 0);
+    return id;
+}
+
+// Is `t` a value with a single definition?
+static __forceinline int HasDefinition(const Tuple *t)
+{
+    return IsValue(t) && DefinitionOf(t);
+}
+
+// The assertion between the read and its use keeps the kind in a register.
+static __forceinline unsigned char KindOf(const Tuple *t)
+{
+    unsigned char k = t->kind;
+    __assume(t != 0);
+    return k;
+}
+
+static __forceinline int InlineOptionSet()
+{
+    InlThreadState *state = &tls_8;
+    __assume(state != 0);
+    return state->field_123ec;
+}
+
+static __forceinline int KilledAsTree(Tuple *definition, Tuple *end)
+{
+    return TreeKilledBetween(definition, definition, end);
+}
+
+// @ 0x100b9e10 open 93% regalloc: registers, block order and a frame of 0x18 where this build has 0x1c, one slot more; nearest with `spill k0`, `reg func edi`, `reg arg ebx`, `reg map esi`, `reg head edx` and a few more, which still leaves 37 instructions different
 tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
 {
     tagARGMAP *head = 0;
     tagARGMAP *last = 0;
-    Tuple *arg = call->src;
+    Tuple *arg;
 
     if (func->field_4) {
-        tagARGMAP *r = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
-        Tuple *def = arg->next->sym->definition;
-        r->field_4 = def;
-        r->field_c = Tuple::Copy(def->src, MEMPOOL_ZERO);
-        r->field_c->prev = 0;
-        r->field_8 = SSGetBESym(func->field_4);
-        r->field_8->field_34 = r;
-        r->field_8->base->field_1c = (int)func;
-        head = r;
-        last = r;
-        arg = arg->next;
+        head = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
+        head->field_4 = DefinitionOf(call->src->next);
+        head->field_c = Tuple::Copy(head->field_4->src, MEMPOOL_ZERO);
+        head->field_c->prev = 0;
+        head->field_8 = SSGetBESym(func->field_4);
+        last = head;
+        head->field_8->field_34 = head;
+        head->field_8->base->field_1c = (int)func;
+        arg = call->src->next;
+    } else {
+        arg = call->src;
     }
 
     Tuple *param = callee->field_2c;
     for (arg = arg->next; arg; param = param->next, arg = arg->next) {
-        if (!IsValue(arg))
+        if (!HasDefinition(arg))
             break;
-        tagSYM *sym = arg->sym;
-        Tuple *def = sym->definition;
-        if (!def)
-            break;
-        if (def->opcode != 0x50d && def->opcode != 0x524)
+        if (DefinitionOf(arg)->opcode != 0x50d && DefinitionOf(arg)->opcode != 0x524)
             break;
 
-        tagARGMAP *r = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
-        r->field_4 = def;
-        r->field_8 = param->sym;
-        r->field_8->base->field_34 = r;
-        r->field_8->base->field_1c = (int)func;
+        tagARGMAP *map = (tagARGMAP *)getmem(8, sizeof(tagARGMAP));
+        map->field_4 = DefinitionOf(arg);
+        map->field_8 = param->sym;
+        map->field_8->base->field_34 = map;
+        map->field_8->base->field_1c = (int)func;
 
-        int ok = 1;
-        if (tls_8.field_123ec) {
-            Tuple *s = arg->sym->definition->src;
-            if (s->kind == 4 && (s->sym->flags & 0x40))
-                ok = 0;
-        }
-        if (ok && IsDPDebugCodegen()) {
-            Tuple *s = r->field_4->src;
-            if (!IsValue(s) || s->sym->definition)
-                ok = 0;
-        }
-        if (ok && !arg->type.IsCompatibleWith(param->type))
+        int ok;
+        if ((InlineOptionSet() && KindOf(SourceOf(DefinitionOf(arg))) == 4
+             && (SourceOf(DefinitionOf(arg))->sym->flags & 0x40))
+            || (IsDPDebugCodegen() && (!IsValue(SourceOf(map->field_4)) || HasDefinition(ReadSource(map->field_4))))
+            || !arg->type.IsCompatibleWith(param->type)) {
             ok = 0;
-        if (ok) {
-            tagSYM *s2 = r->field_8;
-            for (tagSYM *q = s2->base; q; q = q->next) {
-                if (q != s2 && (q->offset >= s2->offset + s2->size || s2->offset >= q->offset + q->size))
+        } else {
+            tagSYM *formal = map->field_8;
+            ok = 1;
+            for (tagSYM *part = formal->base; part; part = part->next) {
+                if (part != formal
+                    && (part->offset >= formal->size + formal->offset || formal->offset >= part->size + part->offset))
                     continue;
-                if ((q->type.BaseType() == 5) != (s2->type.BaseType() == 5) || q->size > s2->size) {
+                if ((part->type.BaseType() != 5 && formal->type.BaseType() == 5)
+                    || (part->type.BaseType() == 5 && formal->type.BaseType() != 5) || part->size > formal->size) {
                     ok = 0;
                     break;
                 }
             }
         }
-        if (!(r->field_8->field_31 & 1) && ok && !(r->field_8->field_9 & 2)) {
-            Tuple *p = r->field_4->src;
-            r->field_c = p;
-            if (IsValue(p) && p->sym->definition) {
-                Tuple *pd = p->sym->definition;
-                if (pd->opcode == 0x553 && (unsigned short)pd->field_48 == 0xde) {
-                    Tuple *x = 0;
-                    Tuple *u = call;
-                    while ((u = Tuple::FindUse(u, &x))->kind != 0xe)
-                        ;
-                    if (u->dst) {
-                        Tuple *d = u->dst;
-                        if (IsValue(d) && d->sym->definition) {
-                            x = SduTreeRoot(u);
-                            SduHoistTuple(u);
-                            if (x->kind == 0x11) {
-                                Tuple *q = x->src->next;
-                                if (q && IsValue(q) && q->sym->definition)
-                                    SduMoveExpr(q->sym->definition);
+        if (map->field_8->field_31 & 1)
+            ok = 0;
+        if (ok && !(map->field_8->field_9 & 2)) {
+            Tuple *def = map->field_4;
+            Tuple *value = def->src;
+            map->field_c = value;
+            if (HasDefinition(value)) {
+                Tuple *source = DefinitionOf(value);
+                if (source->opcode == 0x553 && IntrinsicOf(source) == 0xde) {
+                    Tuple *x;
+                    Tuple *use = call;
+                    do {
+                        use = Tuple::FindUse(use, &x);
+                    } while (use->kind != 0xe);
+                    Tuple *result = use->dst;
+                    if (result) {
+                        if (HasDefinition(result)) {
+                            Tuple *root = SduTreeRoot(use);
+                            SduHoistTuple(use);
+                            if (root->kind == 0x11) {
+                                if (root->src->next) {
+                                    Tuple *other = NextOf(root->src);
+                                    if (HasDefinition(other))
+                                        SduMoveExpr(DefinitionOf(other));
+                                }
                             } else {
-                                SduMoveExpr(x);
+                                SduMoveExpr(root);
                             }
                         }
-                        d->sym->field_b |= 4;
+                        result->sym->field_b |= 4;
                     }
                 }
-                tagSYM *fsym = r->field_c->sym;
-                if (fsym->definition->opcode == 0x553 && (unsigned short)fsym->definition->field_48 == 0x21b)
-                    r->field_c = 0;
-                else if (func->field_e4 & 0x40)
-                    r->field_c = 0;
-                else if (TreeKilledBetween(fsym->definition, fsym->definition, call))
-                    r->field_c = 0;
-            } else if (p->kind == 2) {
-                if ((p->field_1c & 0x100) || KilledBetween(p, def, call))
-                    r->field_c = 0;
-            } else if (p->kind == 6) {
-                if ((func->field_e4 & 0x40) || (p->field_1c & 0x100) || KilledBetween(p, def, call))
-                    r->field_c = 0;
+                Tuple *kept = map->field_c;
+                if ((ReadDefinition(kept)->opcode == 0x553 && IntrinsicOf(ReadDefinition(kept)) == 0x21b)
+                    || (func->field_e4 & 0x40)
+                    || KilledAsTree(ReadDefinition(kept), call))
+                    map->field_c = 0;
+            } else if (value->kind == 2) {
+                if ((value->field_1c & 0x100) || KilledBetween(value, def, call))
+                    map->field_c = 0;
+            } else if (value->kind == 6) {
+                if ((func->field_e4 & 0x40) || (value->field_1c & 0x100) || KilledBetween(value, def, call)) {
+                    map->field_c = 0;
+                } else {
+                    Tuple *address = map->field_c->src;
+                    if (HasDefinition(address)) {
+                        if (KilledAsTree(DefinitionOf(address), call))
+                            map->field_c = 0;
+                    } else if (address->kind == 2) {
+                        if ((address->field_1c & 0x100) || KilledBetween(address, map->field_4, call))
+                            map->field_c = 0;
+                    }
+                }
             }
-            if (r->field_c) {
-                r->field_c = Tuple::Copy(r->field_c, MEMPOOL_ZERO);
-                r->field_c->prev = 0;
+            if (map->field_c) {
+                map->field_c = Tuple::Copy(map->field_c, MEMPOOL_ZERO);
+                map->field_c->prev = 0;
             }
         }
         if (last)
-            last->next = r;
+            last->next = map;
         else
-            head = r;
-        last = r;
+            head = map;
+        last = map;
     }
     return head;
 }
 
-// @ 0x10108e80 open 70% other: the main loop is rebuilt but the switch arms, the block-tuple construction and the graph-node bookkeeping are approximate; the original reloads the thread base where this build shares it
-void __fastcall FgBuildBasicBlocks(tagFUNC *func)
+static __forceinline bool SameReg(const Tuple *a, const Tuple *b)
 {
-    tagGRAPH *graph = func->graph;
-    tagBLOCK *cur = graph->first;
-    Tuple *end = graph->last->last;
-    Tuple *t = cur->first->next;
-    int flag = 0;
-    int count = 0;
-
-    while (t != end) {
-        unsigned char kind = t->kind;
-        Tuple *next = t->next;
-        int op = t->opcode;
-
-        int special = kind == 0x16 && tls_0.field_dc44 == 0 && g_10108d8f[op] == 1;
-        if (special) {
-            if (t->reg) {
-                Tuple *p = t->prev;
-                if (((1 << p->kind) & 0xa0000) != 0)
-                    Tuple::MoveBefore(p, t);
-            } else {
-                Tuple::Remove(t, 0);
-            }
-        } else if (op >= 0x56d && (unsigned)(op - 0x56d) <= 0x10 && !g_10109304[op - 0x56d]) {
-            Tuple *p = t->prev;
-            while (p->opcode == 0x54d)
-                p = p->prev;
-            if (p->kind != 0x1a)
-                flag = 1;
-        }
-        if (!special) {
-            if (flag) {
-                // 0x10108fc9: a new block tuple before t.
-                Tuple *b = tls_0.freeTuples;
-                flag = 0;
-                if (b) {
-                    tls_0.freeTuples = b->next;
-                    memset(b, 0, 0x34);
-                } else {
-                    b = (Tuple *)getmem(0, 0x34);
-                }
-                b->field_e |= 1;
-                new ((BlockTuple *)b) BlockTuple;
-
-                // 0x10109034: a graph node for the block.
-                Tuple *marker = cur->last;
-                tagBLOCK *p = cur->next;
-                tagGRAPH *gr = func->graph;
-                tagBLOCK *node;
-                if (p) {
-                    node = (tagBLOCK *)GrAllocNode(gr);
-                    node->next = p;
-                    node->prev = p->prev;
-                    if (node->prev)
-                        node->prev->next = node;
-                    else
-                        gr->first = node;
-                } else {
-                    node = gr->freeNodes;
-                    if (node) {
-                        gr->freeNodes = node->next;
-                        memset(node, 0, gr->nodeSize);
-                    } else {
-                        node = (tagBLOCK *)getmem(gr->pool, gr->nodeSize);
-                    }
-                    node->next = 0;
-                    node->prev = gr->last;
-                    gr->last->next = node;
-                    gr->last = node;
-                }
-                node->last = marker;
-                node->marker = b;
-                node->number = -1;
-                node->field_be = 0;
-                node->field_c0 = -1;
-                b->reg = (tagSYM *)node;
-                if (node->prev)
-                    node->prev->last = b;
-                node->field_be = cur->field_be;
-                node->field_c0 = cur->field_c0;
-                if (t->kind == 0x1a)
-                    t->reg = (tagSYM *)node;
-                if (tls_0.pogoMode == 2 && cur->profiled)
-                    PogoFgSplitBlock(node, cur, t);
-                cur->field_c0 = (short)count;
-                cur = node;
-            }
-            if (tls_0.pogoMode == 2) {
-                if (tls_0.field_10748 && kind == 0x14 && op == 0x58f && t->reg->field_14 == 0x10)
-                    flag = 1;
-            } else if (tls_0.pogoMode == 1) {
-                if (kind == 0x14 && op == 0x58f && t->prev->kind != 0x1a && t->reg->field_14 == 5)
-                    flag = 1;
-            }
-        }
-        switch (kind) {
-        case 0xf:
-            if (tls_0.field_dd20 == 0) {
-                flag = 1;
-                Tuple *p = next;
-                while (p->kind == 0x16 || p->opcode == 0x16a) {
-                    if (p->kind == 0x16 && p->opcode != 0x59f)
-                        p = p->next;
-                    else if (p->opcode == 0x16a)
-                        p = p->next;
-                    else
-                        break;
-                }
-            }
-            break;
-        case 0x11:
-        case 0x13:
-        case 0x17:
-            if (tls_0.field_dc4c && op == 0x54d)
-                break;
-            flag = 1;
-            if (op == 0x548)
-                cur->field_18 |= 0x1000000;
-            break;
-        case 0x14:
-            if (tls_0.pogoMode == 2 && tls_0.field_10748 && op == 0x58f && t->reg->field_14 == 0xf)
-                flag = 1;
-            if (op == 0x57e) {
-                flag = 1;
-                if (tls_0.field_dd28 && tls_0.field_1159c == 0) {
-                    unsigned i = op - 0x56d;
-                    if (i <= 0x19) {
-                        unsigned c = g_1010935c[i];
-                        if (c == 0) {
-                            cur->field_c0 = (short)++count;
-                        } else if (c == 1) {
-                            --count;
-                        } else if (c == 2) {
-                            if (EhFirstCatch(t))
-                                --count;
-                        }
-                    }
-                }
-            }
-            break;
-        case 0x1a:
-            t->reg = (tagSYM *)cur;
-            for (Tuple *d = t->dst; d; d = d->next)
-                d->reg = (tagSYM *)cur;
-            break;
-        case 0x16:
-            if (op == 0x59d)
-                flag = 1;
-            break;
-        }
-        t = next;
-    }
+    __assume(b != 0);
+    return a->reg == b->reg;
 }
 
-// @ 0x100b58e0 open 80% layout: the guard chain and the interference walks are rebuilt; the profile block order and register choices differ
+// One of the three vector types, or a vector class of at most 16 bytes.
+static __forceinline bool IsVectorType(const TupleType &type, unsigned base)
+{
+    return TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c)
+        || TupleType::EquivType(type, g_103e7368)
+        || (base == 0xc && type.Size() <= 0x10)
+        || (base == 0xd && type.Size() <= 0x10)
+        || (base == 0xe && type.Size() <= 0x10);
+}
+
+// @ 0x100b58e0 open 90% regalloc: registers and block order; the frame is padded; with the padding and `dst` ebx, `instr` edi, `other` and `branch` esi and more forced, 23 instructions still differ, most of them where the original spills the loop cursors and the copy of `branch->src`
 Tuple *__fastcall FgCrossJumpRemove(Tuple *t)
 {
-    int flag = 1;
-    Tuple *label = Tuple::FindPrevLabelOrInstrBB(t);
+    int independent = 1;
+    Tuple *instr = Tuple::FindPrevLabelOrInstrBB(t);
     if (!Tuple::HasBranchLabel(t))
         return 0;
     Tuple *target = ((BranchInfo68 *)t->src)->field_24->target;
-    Tuple *targetLabel = Tuple::FindPrevLabelOrInstrBB(target);
-    if (!label)
+    Tuple *other = Tuple::FindPrevLabelOrInstrBB(target);
+    if (!instr || !other)
         return 0;
-    if (!targetLabel)
+    if (instr->kind != 0xc || other->kind != 0xc)
         return 0;
-    if (label->kind != 0xc)
+    if (!instr->dst || !instr->src || !other->dst || !other->src)
         return 0;
-    if (targetLabel->kind != 0xc)
+    if (instr->dst->kind == 0xb || other->dst->kind == 0xb)
         return 0;
-    Tuple *labelDst = label->dst;
-    if (!labelDst)
+    if (instr->opcode == 0x51b || other->opcode == 0x51b)
         return 0;
-    if (!label->src)
+    if (!Tuple::AreSameFinalLeaf(instr->dst, other->dst))
         return 0;
-    Tuple *targetDst = targetLabel->dst;
-    if (!targetDst)
+    unsigned base = instr->type.BaseType();
+    if (base == 5)
         return 0;
-    if (!targetLabel->src)
+    unsigned otherBase = other->type.BaseType();
+    if (otherBase == 5)
         return 0;
-    if (labelDst->kind == 0xb)
+    if (IsVectorType(instr->type, base))
         return 0;
-    if (targetDst->kind == 0xb)
-        return 0;
-    if (label->opcode == 0x51b)
-        return 0;
-    if (targetLabel->opcode == 0x51b)
-        return 0;
-    if (!Tuple::AreSameFinalLeaf(labelDst, targetDst))
-        return 0;
-    unsigned bt1 = label->type.BaseType();
-    if (bt1 == 5)
-        return 0;
-    unsigned bt2 = targetLabel->type.BaseType();
-    if (bt2 == 5)
-        return 0;
-    if (TupleType::EquivType(label->type, g_103e7370))
-        return 0;
-    if (TupleType::EquivType(label->type, g_103e736c))
-        return 0;
-    if (TupleType::EquivType(label->type, g_103e7368))
-        return 0;
-    if (bt1 == 0xc && label->type.Size() <= 0x10)
-        return 0;
-    if (bt1 == 0xd && label->type.Size() <= 0x10)
-        return 0;
-    if (bt1 == 0xe && label->type.Size() <= 0x10)
-        return 0;
-    if (TupleType::EquivType(targetLabel->type, g_103e7370))
-        return 0;
-    if (TupleType::EquivType(targetLabel->type, g_103e736c))
-        return 0;
-    if (TupleType::EquivType(targetLabel->type, g_103e7368))
-        return 0;
-    if (bt2 == 0xc && targetLabel->type.Size() <= 0x10)
-        return 0;
-    if (bt2 == 0xd && targetLabel->type.Size() <= 0x10)
-        return 0;
-    if (bt2 == 0xe && targetLabel->type.Size() <= 0x10)
+    if (IsVectorType(other->type, otherBase))
         return 0;
 
-    labelDst = label->dst;
-    if (labelDst->kind == 6 || label->src->kind == 6) {
-        flag = 0;
-        if (targetLabel->dst->kind == 6)
-            return 0;
-        if (targetLabel->src->kind == 6)
+    Tuple *dst = instr->dst;
+    if (instr->dst->kind == 6 || KindOf(instr->src) == 6) {
+        independent = 0;
+        if (KindOf(other->dst) == 6 || KindOf(other->src) == 6)
             return 0;
     }
 
-    Tuple *prevLabel = Tuple::FindPrevLabelOrInstrBB(targetLabel);
-    if (!prevLabel)
+    Tuple *label = Tuple::FindPrevLabelOrInstrBB(other);
+    if (!label || label->kind != 0x1a)
         return 0;
-    if (prevLabel->kind != 0x1a)
+    if (t != Tuple::FindPrevLabelOrInstrBB(label))
         return 0;
-    if (Tuple::FindPrevLabelOrInstrBB(prevLabel) != t)
-        return 0;
-    Tuple *branch = Tuple::FindPrevLabelOrInstrBB(label);
-    if (!branch)
-        return 0;
-    if (branch->kind != 0x11)
-        return 0;
-    if (!branch->field_3c)
+    Tuple *branch = Tuple::FindPrevLabelOrInstrBB(instr);
+    if (!branch || branch->kind != 0x11 || !branch->field_3c)
         return 0;
     if (!Tuple::HasBranchLabel(branch))
         return 0;
     Tuple *src = branch->src;
-    if (((BranchInfo68 *)src)->field_24->target != prevLabel)
+    if (((BranchInfo68 *)src)->field_24->target != label)
         return 0;
     if (tls_0.pogoMode == 2 && tls_0.field_dd08) {
         if (PogoBiasedBranch(branch, 0x3c))
             return 0;
-        src = branch->src;
     }
 
-    if (flag) {
-        for (Tuple *a = src; a; a = a->next)
-            for (Tuple *b = labelDst; b; b = b->next)
-                if (ItfPartialInterf(a, b))
-                    flag = 0;
+    if (independent) {
+        for (Tuple *use = src; use; use = use->next)
+            for (Tuple *def = dst; def; def = def->next)
+                if (ItfPartialInterf(use, def))
+                    independent = 0;
     }
-    if (!flag) {
-        for (Tuple *a = src; a; a = a->next)
-            for (Tuple *b = targetLabel->dst; b; b = b->next)
-                if (ItfPartialInterf(a, b))
-                    return 0;
-    }
-    int moveOther = 0;
-    if (!flag) {
-        if (label->opcode == 0x2b5 && labelDst->kind == 1 && label->src->kind == 1
-            && label->src->next->kind == 1 && labelDst->reg == label->src->reg
-            && label->src->reg == label->src->next->reg) {
-            Tuple *q = labelDst->next;
-            if (q->kind == 1 && q->reg && q->sym->kind == 3 && q->sym->definition)
-                moveOther = 1;
-        } else {
-            moveOther = 1;
+    if (!independent) {
+        if (src) {
+            Tuple *otherDefs = other->dst;
+            for (Tuple *later = src; later; later = later->next)
+                for (Tuple *otherDef = otherDefs; otherDef; otherDef = otherDef->next)
+                    if (ItfPartialInterf(later, otherDef))
+                        return 0;
         }
     }
-    if (moveOther) {
-        for (Tuple *b = targetLabel->dst; b; b = b->next)
-            for (Tuple *a = label->src; a; a = a->next)
-                if (ItfPartialInterf(b, a))
-                    return 0;
-    }
-    Tuple *p = prevLabel->src;
-    while (p && p == branch)
-        p = p->next;
-    if (!p) {
+    if (independent) {
+        if (dst) {
+            Tuple *otherUses = other->src;
+            for (; dst; dst = dst->next)
+                for (Tuple *otherUse = otherUses; otherUse; otherUse = otherUse->next)
+                    if (ItfPartialInterf(dst, otherUse))
+                        return 0;
+        }
         Tuple::RemoveBranch(t);
-        Tuple::Unlink(targetLabel);
-        Tuple::InsertBefore(branch, targetLabel);
-        Tuple::Unlink(label);
-        Tuple::InsertAfter(branch, label);
-    } else if (moveOther) {
-        Tuple::RemoveBranch(t);
-        Tuple::Unlink(label);
-        Tuple::InsertBefore(branch, label);
+        Tuple::Unlink(instr);
+        Tuple::InsertBefore(branch, instr);
         Tuple::InvertCBranch(branch);
     } else {
-        return 0;
+        // `r = r op r` with a flags result that nobody defined does not read its operand.
+        Tuple *flags;
+        if (!(instr->opcode == 0x2b5 && dst->kind == 1 && instr->src->kind == 1
+              && KindOf(NextOf(instr->src)) == 1 && SameReg(dst, instr->src)
+              && SameReg(instr->src, NextOf(instr->src)))
+            || ((flags = dst->next)->kind == 1 && flags->reg && flags->sym->kind == 3
+                && flags->sym->definition)) {
+            for (Tuple *def2 = other->dst; def2; def2 = def2->next)
+                for (Tuple *use2 = instr->src; use2; use2 = use2->next)
+                    if (ItfPartialInterf(def2, use2))
+                        return 0;
+        }
+        for (Tuple *p = label->src; p; p = p->next)
+            if (p != branch)
+                return 0;
+        Tuple::RemoveBranch(t);
+        Tuple::Unlink(other);
+        Tuple::InsertBefore(branch, other);
+        Tuple::Unlink(instr);
+        Tuple::InsertAfter(branch, instr);
     }
     Tuple::ReplaceBranchTarget(branch, target, 0);
     return target;

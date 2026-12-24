@@ -96,17 +96,23 @@ static __forceinline unsigned short IntrinsicNum(Tuple *t)
     return num;
 }
 
-// A register operand (kinds 1 and 2); the mask is kept as a value.
-static __forceinline int IsReg(const Tuple *t)
+// The mask passes through the parameter of a second helper: it is kept as a value (`and`, not `test`), and unlike a named
+// local it gets no stack slot, which would push `found` one slot further down.
+static __forceinline int Kept(int mask)
 {
-    int mask = (1 << Read_kind(t)) & 6;
     __assume((unsigned)mask <= 6);
     return mask;
 }
 
+// A register operand (kinds 1 and 2).
+static __forceinline int IsReg(const Tuple *t)
+{
+    return Kept((1 << Read_kind(t)) & 6);
+}
+
 enum { OP_LDOBJ = 0x524, KIND_INTRINSIC = 0x12, INTRINSIC_LDOBJ_ADDR = 0x21b };
 
-// @ 0x101c9c90 open 98% frame: sub esp,0x10 against 0xc; c2 leaves one unused slot above the out-parameter, every instruction else is the same
+// @ 0x101c9c90 exact
 void InlFixLDOBJ(Tuple *t, tagTUPLELIST **marks)
 {
     for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
