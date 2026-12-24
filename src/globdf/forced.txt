@@ -25,3 +25,4 @@ globdf/avail_t097.cpp  ?GdfKillExprList@@YIXPAUtagSYM@@@Z  10194dc0  0,2,1; fram
 globdf/set_dead.cpp  ?GdfSetSymDead@@YIXPAVTuple@@PAUtagBV@@1@Z  101a2d20  0,3,4,9,5,6,7,8,10,17,1,2,11/12,13,14,15,16; frame align pad; speed off
 globdf/killassigns.cpp  ?GdfKillAssigns@@YIXPAUtagSYM@@0@Z  101a55d0  0,1,2,9,3/4,5,6,7,8
 globdf/nansafe.cpp  ?GdfGetNaNSafeFloatAssertion@@YIKKH@Z  101a9730  0,5,6,1,4,2,3
+globdf/wvmcseintrin.cpp  sub_101c2c80  101c2c80  frame align pad

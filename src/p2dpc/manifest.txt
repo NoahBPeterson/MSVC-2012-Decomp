@@ -11,6 +11,7 @@ p2dpc/subq_10226780.cpp  ??$Allocate@$07V?$vector@PAVTuple@@V?$UTCPoolAllocator@
 p2dpc/allocate_spec.cpp  ??$Allocate@$07VIntrinsicsIncludeHandler@@@@YIPAVIntrinsicsIncludeHandler@@XZ  102267a0
 p2dpc/allocate_spec.cpp  ??$Allocate@$0A@UHLSLCodeSegLoc@@AAU1@@@YIPAUHLSLCodeSegLoc@@AAU0@@Z  102267c0
 p2dpc/allocate_s017.cpp  ??$Allocate@$0A@UcallStubInfo@@@@YIPAUcallStubInfo@@XZ  102267e0
+p2dpc/subq_10226870.cpp  ??$Allocate@$0A@V?$map@IIU?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@II@std@@@@@std@@@@YIPAV?$map@IIU?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@II@std@@@@@std@@XZ  10226870  ltcg /EHs-c-
 p2dpc/subq_102268a0.cpp  ??$Allocate@$0A@V?$map@IUptrInfo@@U?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@@std@@@@YIPAV?$map@IUptrInfo@@U?$less@I@std@@V?$UTCPoolAllocator@$0A@U?$pair@IUptrInfo@@@std@@@@@std@@XZ  102268a0  ltcg /EHs-c-
 p2dpc/allocate.cpp  ??$Allocate@$0A@VGroupSharedSymMap@@@@YIPAVGroupSharedSymMap@@XZ  102268d0  /O1
 p2dpc/allocate_spec.cpp  ??$Allocate@$0A@VTupleToHLSLCodeSegLocMap@@AAPAVTuple@@@@YIPAVTupleToHLSLCodeSegLocMap@@AAPAVTuple@@@Z  10226900
@@ -139,6 +140,7 @@ p2dpc/subq_1022ac50.cpp  ??_E_Node_rep@std@@UAEPAXI@Z  1022ac50
 p2dpc/helper.cpp  ?AddGroupSharedVarMapping@GroupSharedSymMap@@QAEXPAEPAUtagSYM@@@Z  1022ac80
 p2dpc/com.cpp  ?AddRef@IntrinsicsIncludeHandler@@UAGKXZ  1022acb0  /O2
 p2dpc/adjacent.cpp  ?AreCodeSegsAdjacent@HLSLCodeSegLoc@@SI_NAAU1@ABU1@@Z  1022c110
+p2dpc/defer_symbol.cpp  sub_1022c8a0  1022c8a0
 p2dpc/descriptor.cpp  ?CreateDescriptor@ShaderDescriptor@@SIPAU1@XZ  1022c930
 p2dpc/loopbarriers.cpp  ?DPLoopHasBarriers@@YIHPAUtagLOOP@@@Z  1022c960  ltcg
 p2dpc/decode.cpp  ?Decode@EncodedData@folder_encoder_details@@QAE_NXZ  1022cc90
@@ -163,13 +165,16 @@ p2dpc/reinterp.cpp  ?GenSrcOprReinterpreter@DPCCodeEmitter@@IAEHPAVTuple@@@Z  10
 p2dpc/gentagop.cpp  ?GenTagOp@DPCCodeEmitter@@IAEXPAVTuple@@@Z  10232c70
 p2dpc/genwritedouble.cpp  ?GenWriteDouble@DPCCodeEmitter@@IAEXPAVTuple@@0PBDI@Z  10233860
 p2dpc/assign_ops.cpp  ?GenWriteDword@DPCCodeEmitter@@IAEXPAVTuple@@0VTupleType@@@Z  10233a10
+p2dpc/emitter_state.cpp  sub_10233c40  10233c40
 p2dpc/getcstring.cpp  ?GetCString@TextBuffer@DPCCodeEmitter@@QAEPBDXZ  10233c70  /GS /EHs-c-
+p2dpc/intrinsic_count.cpp  sub_10233e10  10233e10
 p2dpc/descriptor.cpp  ?GetDescriptorSize@ShaderDescriptor@@CIII@Z  10234110
 p2dpc/fileinfo_s016.cpp  ?GetFileData@EncodedFileInfo@folder_encoder_details@@QAEPBXPAH@Z  10234130
 p2dpc/fileinfo.cpp  ?GetFileName@EncodedFileInfo@folder_encoder_details@@QAEPBDXZ  10234160
 p2dpc/misc_s015.cpp  ?GetLastInstrTup@DPCCodeEmitter@@KIPAVTuple@@PAUtagBLOCK@@@Z  10234180
 p2dpc/math_size.cpp  ?GetMathOpPtrToSize@DPCCodeEmitter@@KIIPAVTuple@@@Z  102341a0  ltcg
 p2dpc/analyze.cpp  sub_10234230  10234230  ltcg
+p2dpc/emitter_state.cpp  sub_102342d0  102342d0
 p2dpc/size.cpp  ?GetSymHLSLSize@DPCCodeEmitter@@KIIPAUtagSYM@@@Z  10234340  ltcg
 p2dpc/size.cpp  ?GetTupHLSLSize@DPCCodeEmitter@@KIIPAVTuple@@@Z  10234360  ltcg
 p2dpc/loops.cpp  ?InLoopNest@DPCCodeEmitter@@KIHPAUtagLOOP@@PAUtagBLOCK@@@Z  102343e0
@@ -177,18 +182,31 @@ p2dpc/intrinsics.cpp  ?Init@IntrinsicsIncludeHandler@@QAE_NXZ  10234400
 p2dpc/shader.cpp  ?Init@ShaderDescriptor@@AAEXXZ  10234420
 p2dpc/invmb.cpp  ?InvaidateMBSym@PointsToAnalysis@@AAEXPAUtagSYM@@PATAddrOf@1@@Z  10234740
 p2dpc/invalidate.cpp  ?InvalidateAddrOf@PointsToAnalysis@@AAEXPATAddrOf@1@@Z  102347a0
+p2dpc/intrinsic_class.cpp  sub_102347e0  102347e0
+p2dpc/intrinsic_class.cpp  sub_10234800  10234800
 p2dpc/debug.cpp  ?IsDPDebugInfoGenerationEnabled@@YIHXZ  10234830
+p2dpc/intrinsic_class.cpp  sub_10234870  10234870
 p2dpc/analyze.cpp  sub_102348a0  102348a0  ltcg
 p2dpc/analyze.cpp  sub_102348c0  102348c0  ltcg
+p2dpc/predicates.cpp  sub_102348f0  102348f0  ltcg
 p2dpc/intrinsic.cpp  ?IsDPWrappedIntrinsic@@YIHPAVTuple@@@Z  10234920  ltcg
+p2dpc/predicates.cpp  sub_10234970  10234970  ltcg
+p2dpc/predicates.cpp  sub_102349a0  102349a0  ltcg
+p2dpc/predicates.cpp  sub_102349c0  102349c0  ltcg
+p2dpc/predicates.cpp  sub_102349f0  102349f0  ltcg
+p2dpc/predicates.cpp  sub_10234a20  10234a20  ltcg
+p2dpc/predicates.cpp  sub_10234a50  10234a50  ltcg
+p2dpc/predicates.cpp  sub_10234a80  10234a80  ltcg
 p2dpc/addrarr.cpp  ?IsSymToAddrArrsDifferent@PointsToAnalysis@@AAEHPBTAddrOf@1@0@Z  10234ac0
 p2dpc/misc_s015.cpp  ?IsTuplePtr@DPCCodeEmitter@@KIHPAVTuple@@@Z  10234b10
 p2dpc/passes.cpp  ?LoopFastOptCheck@DPCCodeEmitter@@QAEXPAUtagLOOP@@@Z  10234b40
 p2dpc/emit.cpp  ?LoopFastOptCheckNests@DPCCodeEmitter@@QAEXPAUtagLOOP@@@Z  10234c60
+p2dpc/derefs.cpp  sub_102352a0  102352a0  ltcg
 p2dpc/marksym.cpp  ?MarkSymToDeclCallback@DPCCodeEmitter@@KIXPAUtagSYMWALKDATA@@@Z  102352f0
 p2dpc/emit.cpp  ?NewLine@TextBuffer@DPCCodeEmitter@@QAEXXZ  10235350
 p2dpc/includeopen.cpp  ?Open@IntrinsicsIncludeHandler@@UAGJW4_D3D_INCLUDE_TYPE@@PBDPBXPAPBXPAI@Z  10235380
 p2dpc/populate.cpp  ?PopulateSym@PointsToAnalysis@@CIXPAUtagSYM@@@Z  102353f0
+p2dpc/derefs.cpp  sub_10235590  10235590  ltcg
 p2dpc/propagate.cpp  ?PropagateAddrOfForMBSyms@PointsToAnalysis@@CIXPAUtagSYM@@0PATAddrOf@1@@Z  10235f90
 p2dpc/com.cpp  ?Release@IntrinsicsIncludeHandler@@UAGKXZ  102365f0  /O2
 p2dpc/vline.cpp  ?SetVLineToDPCallSite@@YIXXZ  10236ef0
@@ -282,3 +300,10 @@ p2dpc/subq_1023c080.cpp  ?seekpos@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UT
 p2dpc/textbufctor.cpp  ?str@?$basic_stringbuf@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEXABV?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@2@@Z  1023c200  /EHs-c- /GS
 p2dpc/subq_1023c450.cpp  ?transform@?$collate@D@std@@QBE?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@2@PBD0@Z  1023c450  /EHs-c-
 p2dpc/library_regex.cpp  ?value@?$regex_traits@D@std@@QBEHDH@Z  1023c640
+p2dpc/initializers.cpp  sub_10296b10  10296b10
+p2dpc/initializers.cpp  sub_10296b20  10296b20
+p2dpc/initializers.cpp  sub_10296b30  10296b30
+p2dpc/initializers.cpp  sub_10296b40  10296b40
+p2dpc/compiler_handles.cpp  sub_10296b50  10296b50  /EHs-c-
+p2dpc/compiler_handles.cpp  sub_10296b60  10296b60  /EHs-c-
+p2dpc/initializers.cpp  sub_10297880  10297880

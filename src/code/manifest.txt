@@ -6,3 +6,7 @@ code/output_fixups.cpp  ?code_fixaddr32nb@@YIXKPAUtagSYMBOL@@GG@Z  100c4080
 code/code.cpp  ?code_fixoffset@@YIXKPAUtagSYMBOL@@GG@Z  10250a40  /Zc:wchar_t-
 code/code.cpp  ?sign_extend@@YIHJ@Z  10250fb0  /Zc:wchar_t-
 code/span.cpp  ?span@@YIXPAUtagSYMBOL@@0H@Z  10250fc0
+code/initializers.cpp  sub_10296d40  10296d40
+code/initializers.cpp  sub_10296d50  10296d50
+code/initializers.cpp  sub_10296d60  10296d60
+code/initializers.cpp  sub_10296d70  10296d70

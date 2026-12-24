@@ -8,3 +8,11 @@ ip-solver/worklist.cpp  ??Fiterator@UniqueCallGraphNodeList@InterProceduralSolve
 ip-solver/worklist.cpp  ?rbegin@UniqueCallGraphNodeList@InterProceduralSolver@@QAE?AUiterator@12@XZ  1013a7c0  ltcg /Ob1
 ip-solver/worklist.cpp  ?AppendToBottomUpWorkList@CallGraphPass@InterProceduralSolver@@QAEXPAUtagCALLGRAPHNODE@@@Z  101b1390  ltcg /Ob1
 ip-solver/pass_lifetime.cpp  ??0CallGraphPass@InterProceduralSolver@@QAE@PAVCallGraph@@@Z  101b22e0  /EHs-c-
+ip-solver/initializers.cpp  sub_10283d50  10283d50
+ip-solver/initializers.cpp  sub_10283d60  10283d60
+ip-solver/initializers.cpp  sub_10283d70  10283d70
+ip-solver/initializers.cpp  sub_10283d80  10283d80
+ip-solver/initializers.cpp  sub_10283d90  10283d90
+ip-solver/initializers.cpp  sub_10283da0  10283da0
+ip-solver/initializers.cpp  sub_10283db0  10283db0
+ip-solver/initializers.cpp  sub_10283dc0  10283dc0

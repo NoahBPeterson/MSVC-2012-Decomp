@@ -1,4 +1,4 @@
-// @ 0x1004ed60 open 69% frame: and esp,-8 and the insert block cold; with layout:0,1,3,2 + frame align on only mov eax,[eax] vs [esp+0xc] differs
+// @ 0x1004ed60 forced 0,1,3,2; frame align on
 // std::map<int, RefLifetimeInfo *, std::less<int>,
 //     UTCPoolAllocator<8, std::pair<int, RefLifetimeInfo *> > >::operator[]
 // from refcounting.obj. The insert stays a call in the original, so it goes
@@ -12,11 +12,8 @@ typedef std::_Tree<std::_Tmap_traits<int, RefLifetimeInfo *, std::less<int>,
     UTCPoolAllocator<8, std::pair<int, RefLifetimeInfo *> >, false> > RefLifetimeTree;
 
 #pragma inline_depth(0)
-__forceinline RefLifetimeTree::iterator InsertHint(RefLifetimeTree *tree,
-    RefLifetimeTree::const_iterator where, std::pair<int, RefLifetimeInfo *> &val)
-{
-    return tree->insert(where, static_cast<std::pair<int, RefLifetimeInfo *> &&>(val));
-}
+__forceinline RefLifetimeInfo *&InsertHint(RefLifetimeTree *tree, RefLifetimeTree::iterator &where, std::pair<int, RefLifetimeInfo *> &val)
+{ return tree->insert(where, static_cast<std::pair<int, RefLifetimeInfo *> &&>(val))._Ptr->_Myval.second; }
 #pragma inline_depth()
 
 namespace std {
@@ -28,8 +25,7 @@ RefLifetimeInfo *&map<int, RefLifetimeInfo *, less<int>,
     if (_Where != this->end() && !this->_Getcomp()(_Keyval, this->_Key(_Where._Mynode())))
         return (_Where->second);
     pair<int, RefLifetimeInfo *> _Val(_Keyval, mapped_type());
-    _Where = InsertHint(this, _Where, _Val);
-    return (_Where->second);
+    return InsertHint(this, _Where, _Val);
 }
 } // namespace std
 

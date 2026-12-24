@@ -80,6 +80,8 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
+enum tagMEMPOOL { POOL_0 };
+enum PutSymFlags { PUTSYM_0 };
 struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
 };
@@ -108,17 +110,16 @@ extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 
 char *getmem(unsigned, unsigned);
-tagSYMBOL *dupsym(tagSYMBOL *, int);
+tagSYMBOL *dupsym(tagSYMBOL *, tagMEMPOOL);
 unsigned long newkey();
 unsigned long SSSetKey(tagSYMBOL *, unsigned long);
 bool __stdcall ConvertDName(const char *, char *, unsigned);
-tagCALLGRAPHNODE *CgAddNode(tagSYMBOL *);
+tagCALLGRAPHNODE *CgAddNode(tagSYMBOL *, int);
 void SsrSegmap(tagSYMBOL *, int);
 char *pstrconcatdup(const char *, const char *, int);
 tagSYMBOL *CiChangeManagedEntryToUnmanaged(tagSYMBOL *, tagSYMBOL *, int);
-tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, int);
+tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 
-// @ 0x100ee1e0 open 90% regalloc: hasBody/name stack slots swapped (hasBody -8 vs -4, name -4 vs -8) and len kept in edi where the original spills it to -0xc; flags and-then-or (original or-then-and); dead 3rd arg of pstrconcatdup pushed from eax vs ecx; the profiled build's cold blocks sit in our hot path
 static __forceinline unsigned Bit(unsigned flags, int at)
 {
     unsigned bit = flags >> at & 1;
@@ -126,6 +127,7 @@ static __forceinline unsigned Bit(unsigned flags, int at)
     return bit;
 }
 
+// @ 0x100ee1e0 forced 0,2,3,4,5,6,8,9,10,11,12,14,16,18,19,20,22,23,24,25,26,27,28,29,31,32,30,17,1,21/7,15,13; shrinkwrap off; conv ?pstrconcatdup@@YIPADPBD0H@Z dead=2; conv ?CgAddNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@H@Z dead=1; prio _len$1 last
 tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *s, int flag)
 {
     tagSYMBOL *n;
@@ -144,7 +146,7 @@ tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *s, int flag)
     name = (char *)getmem(4, len);
     if (!ConvertDName(s->name, name, 0x8664))
         strcpy_s(name, len, s->name);
-    n = dupsym(s, 4);
+    n = dupsym(s, (tagMEMPOOL)4);
     if (s->storage == 4 && Bit(s->bits, 15) && !Bit(s->bits, 10)) {
         if (!(s->field_5c & 2)) {
             n->nextEntry = s->nextEntry;
@@ -162,7 +164,9 @@ tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *s, int flag)
     SSSetKey(n, newkey());
     n->field_36 &= 0xf8;
     n->name = name;
-    n->flags = (n->flags | 0x420) & 0xffdfefff;
+    unsigned flags = n->flags | 0x420;
+    __assume(flags != 0);
+    n->flags = flags & 0xffdfefff;
     n->entries->field_10 = 0;
     n->bits |= 0x20000;
     n->entries->nativeEntry = s;
@@ -173,7 +177,7 @@ tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *s, int flag)
     n->field_24 = 0;
     if (hasBody) {
         if (s->node != 0) {
-            tagCALLGRAPHNODE *cg = CgAddNode(n);
+            tagCALLGRAPHNODE *cg = CgAddNode(n, 0);
             int *rec = (int *)getmem(4, 0xc);
             cg->rawCalls = rec;
             rec[1] = s->hash;
@@ -197,6 +201,6 @@ tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *s, int flag)
     }
     s->entries->nativeEntry = n;
     if (hasBody && !(s->field_5c & 0x10000))
-        CiChangeManagedEntryToUnmanaged(n, s, 0);
-    return putsym(&Symtab0, n, 0);
+        CiChangeManagedEntryToUnmanaged(s, n, 0);
+    return putsym(&Symtab0, n, (PutSymFlags)0);
 }

@@ -1,4 +1,4 @@
-// @ 0x101bf8b0 open 96% regalloc: the _Insert_at return temp takes the _Val parameter slot (the original reuses the _Newnode slot); the less/iterator call targets are ICF aliases
+// @ 0x101bf8b0 exact
 // build: ltcg /D_HAS_EXCEPTIONS=0
 // Library tree member from debug.obj. The stream type is declared here by hand (as in
 // subq_101bf5f0.cpp) so that the map can be instantiated without the real non-copyable
@@ -11,7 +11,7 @@ struct _iobuf;
 
 namespace std {
 
-extern volatile int g_streamDtor;
+extern void *volatile g_streamDtor;
 
 template<class _Elem, class _Traits, class _Alloc> class basic_stringstream {
 public:
@@ -23,12 +23,12 @@ public:
 template<class _Elem, class _Traits, class _Alloc>
 basic_stringstream<_Elem, _Traits, _Alloc>::~basic_stringstream()
 {
-    g_streamDtor = 0;
+    g_streamDtor = this;     // reads `this`: the callers have to pass the node
 }
 
 }
 
-volatile int std::g_streamDtor;
+void *volatile std::g_streamDtor;
 
 typedef std::basic_stringstream<unsigned short, std::char_traits<unsigned short>,
     UTCPoolAllocator<48, unsigned short> > Stream;

@@ -5,3 +5,9 @@ omp/instr.cpp  ?OmpFindNextInstr@@YIPAVTuple@@PAV1@@Z  101d9660
 omp/omp.cpp  ?OmpGetCallSymbolInfo@@YIPAUtagSYMBOL@@W4OMPHELPER_ENUM@@@Z  101d9680  /GS
 omp/helpers.cpp  ?OmpLibHelper@@YIPAUtagSYMBOL@@W4OMPHELPER_ENUM@@K@Z  101d9800
 omp/args.cpp  ?OmpReductionDeadAssign@@YIXPAVTuple@@0@Z  101d9a00
+omp/initializers.cpp  sub_10284900  10284900
+omp/initializers.cpp  sub_10284910  10284910
+omp/initializers.cpp  sub_10284920  10284920
+omp/initializers.cpp  sub_10284930  10284930
+omp/initializers.cpp  sub_10284940  10284940
+omp/initializers.cpp  sub_10284950  10284950
