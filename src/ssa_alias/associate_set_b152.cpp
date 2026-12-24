@@ -38,46 +38,44 @@ tagOPTRENAME *SsaOptTos(int hash, Tuple *leaf);
 // SsaOptUnaliasedScalarSym's own body, which the original has inline here once.
 static __forceinline tagSYM *ScalarSym(Tuple *t)
 {
-    if (t->kind == 2)
+    if (t->kind == 2 || t->kind == 1 && t->reg && t->reg->kind == 2 && GrgIsDummyGlobreg(t->reg))
         return t->sym;
-    if (t->kind == 1) {
-        tagSYM *sym = t->reg;
-        if (sym && sym->kind == 2 && GrgIsDummyGlobreg(sym))
-            return t->sym;
-    }
     return t->reg ? t->reg : t->sym;
 }
 
-// Whether a write of this symbol is a write of everything it is a part of.
-static __forceinline bool WritesWhole(tagSYM *sym)
+static __forceinline int EndOf(tagSYM *sym, int offset)
 {
-    if (sym->owner == sym)
-        return true;
-    if (sym->kind == 1) {
-        unsigned base = sym->base;
-        if ((1 << base & 0x1e) && (unsigned short)sym->size12 >= 4)
-            return true;
-        if (base == 5)
-            return true;
-        if ((base == 12 && (unsigned short)sym->size12 <= 16 || base == 13 && (unsigned short)sym->size12 <= 16
-             || base == 14 && (unsigned short)sym->size12 <= 16) && sym->size == 0x80)
-            return true;
-    }
-    return sym->owner->size <= sym->size;
+    int end = offset + sym->size;
+    int limit = sym->owner->size;
+    if (end >= limit)
+        end = limit;
+    return end;
 }
 
-static __forceinline int EndOf(tagSYM *sym)
+static __forceinline int Covers(tagSYM *a, tagSYM *b)
 {
-    int end = sym->offset + sym->size;
-    return end < sym->owner->size ? end : sym->owner->size;
-}
-
-static __forceinline bool Covers(tagSYM *a, tagSYM *b)
-{
-    if (a->offset <= b->offset && EndOf(a) >= EndOf(b))
-        return true;
+    int offset = a->offset;
+    int other = b->offset;
+    if (offset <= other && EndOf(a, offset) >= EndOf(b, other))
+        return 1;
     // A write of a 32-bit register clears the rest of the 64-bit one.
     return a->number <= 0x20 && a->number >= 0x11 && a->owner == b;
+}
+
+// Whether a write of this register leaves nothing of the larger one it is a part of.
+static __forceinline int WritesWhole(tagSYM *sym)
+{
+    if (sym->kind != 1)
+        return 0;
+    unsigned base = sym->base;
+    if ((1 << base & 0x1e) && (unsigned short)sym->size12 >= 4)
+        return 1;
+    if (base == 5)
+        return 1;
+    if (base == 12 && (unsigned short)sym->size12 <= 16 || base == 13 && (unsigned short)sym->size12 <= 16
+        || base == 14 && (unsigned short)sym->size12 <= 16)
+        return sym->size == 0x80;
+    return 0;
 }
 
 static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
@@ -91,7 +89,8 @@ tagOPTRENAME *SsaOptMaintainAssociateSet(Tuple *leaf, Tuple *t, int hash, tagOPT
 {
     tagOPTRENAME *last = 0;
     tagSYM *sym = ScalarSym(leaf);
-    if (WritesWhole(sym) || !set) {
+    if (sym->owner == sym || WritesWhole(sym) || sym->owner->size <= sym->size || !set) {
+        // Nothing overlaps the symbol, or its write is a write of everything it is a part of.
         def->associate = 0;
         def->covered = 0;
         return def;
@@ -117,10 +116,10 @@ tagOPTRENAME *SsaOptMaintainAssociateSet(Tuple *leaf, Tuple *t, int hash, tagOPT
             for (tagOPTRENAME *under = cur->covered; under; under = under->covered) {
                 other = SsaOptUnaliasedScalarSym(under->leaf);
                 if (Covers(other, sym)) {
-                    def->covered = under->covered;
+                    def->covered = under;
                     break;
                 }
-                if (Overlap(other, sym)) {
+                if (Overlap(sym, other)) {
                     SsaOptInsertRho(leaf, t, set, block);
                     def->covered = SsaOptTos(hash, leaf);
                     set = 0;

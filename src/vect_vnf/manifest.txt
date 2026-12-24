@@ -6,3 +6,7 @@ vect_vnf/opcode.cpp  ?HasOpcode@VectorOpcodeTable@@SIKG@Z  10177630
 vect_vnf/doloop.cpp  ?VNF_IncrementalUpdateFlowGraphForDoLoop@@YIXPAUtagFUNC@@PAVTuple@@@Z  101a7080
 vect_vnf/loops.cpp  ?VNF_IsTriangularLoop@@YI_NPAVTuple@@@Z  101ebb80
 vect_vnf/loops.cpp  ?VNF_RemoveAllDoLoops@@YIXPAUtagFUNC@@@Z  101ebbc0
+vect_vnf/loop_repair_b168.cpp  sub_101ebd20  101ebd20  ltcg
+vect_vnf/loop_repair_b168.cpp  sub_101ebe10  101ebe10  ltcg
+vect_vnf/initializers_b168.cpp  sub_102951d0  102951d0
+vect_vnf/initializers_b168.cpp  sub_102951e0  102951e0
