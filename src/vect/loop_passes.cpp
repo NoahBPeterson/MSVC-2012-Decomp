@@ -97,8 +97,8 @@ static __forceinline bool IsAny(int mask)
     return mask != 0;
 }
 
-// Removes the copies into symbols with one definition, whose use then takes over.
-// @ 0x10163a80 open
+// Removes the marked instructions, and marks the one that uses the result.
+// @ 0x10163a80 forced 0,1,22,2,3,4,5,6,7,13,14,15,16,18,19,20,21,8,9,10,11,12,17
 Tuple *__fastcall sub_10163a80(tagFUNC *, Tuple *loop)
 {
     LoopInfo *info = InfoOf(loop);
@@ -114,11 +114,10 @@ Tuple *__fastcall sub_10163a80(tagFUNC *, Tuple *loop)
                 if (IsAny((1 << KindOf(dst)) & 6) && dst->sym->def) {
                     Tuple *leaf;
                     Tuple *use = Tuple::FindUse(t, &leaf);
-                    if (use) {
+                    if (use)
                         use->size = 1;
-                        Tuple::RemoveEx(t);
-                    }
                 }
+                Tuple::RemoveEx(t);
             }
         }
     }

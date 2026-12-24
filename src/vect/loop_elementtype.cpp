@@ -46,8 +46,6 @@ __declspec(noinline) bool __fastcall VECT_IsAddressInstruction(Tuple *t)
     return false;
 }
 
-READ_THEN_CHECK(StrideOf, stride)
-
 static __forceinline bool Reject(Tuple *loop, int why)
 {
     tls_30.diagnostics->QueueVectorizationDiagnostic(loop, (LUR_ANALYSIS_RESULT)why);

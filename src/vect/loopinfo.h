@@ -140,6 +140,10 @@ static __forceinline tagBLOCK *NextBlock(tagBLOCK *block)
     }
 READ_THEN_CHECK(KindOf, kind)
 READ_THEN_CHECK(PrevOf, prev)
+READ_THEN_CHECK(ValueOf, value)
+READ_THEN_CHECK(LowerOf, lower)
+READ_THEN_CHECK(UpperOf, upper)
+READ_THEN_CHECK(StrideOf, stride)
 
 static __forceinline tagBLOCK *NextLoopBlock(tagBLOCK *block)
 {
