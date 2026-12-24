@@ -87,7 +87,12 @@ static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 
-extern int FWvmSafe;
+class ValidateNoWorkerWrite;
+template <class T, class Validate> class AccessControlled {
+public:
+    T value;
+};
+extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const unsigned long RegAttrib[];
 
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
@@ -134,12 +139,12 @@ static __forceinline int IsBarrier(Tuple *t)
 // Whether the call can take the place of the function's return: nothing of the frame is used after it, and the code
 // behind it only moves the result and leaves. Then `last` is the instruction after those moves, and `stores` holds
 // for each argument on the stack the instruction that stores it.
-// @ 0x1016cfe0 open 93%
+// @ 0x1016cfe0 forced 0,111,112,1,2,3,4,5,6,7,8,9,10,11,41,42,43,58,59,60,61,76,77,78,79,80,81,82,83,91,92,97,98,99,100,101,102,107,108,109,110,44,56,57,45,49,50,51,52,53,54,55,46,48,62,74,75,63,67,68,69,70,71,72,73,64,66,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,31,32,33,34,36,37,38,39,84,85,86,87,88,89,90,93,94,95,96,103,104,105,106,65,29,30,35,40,47; counts entry=0 bi@97.0=0:0:0 bi@109.0=0:0:0 bi@169.0=0:0:0 bi@185.0=0:0:0 bi@313.0=0:0:0 fill; speed off; spill k1; reg t1023 esi; reg _dst$1 edx; reg s1177 edx; reg t1010 edx
 int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, Tuple ***stores)
 {
     if (!tls_dcf4)
         return 0;
-    if (FWvmSafe)
+    if (FWvmSafe.value)
         return 0;
     if (Flags394(tls_850) & 0x4000000)
         return 0;
