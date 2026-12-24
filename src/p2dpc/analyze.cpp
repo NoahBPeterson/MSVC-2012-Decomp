@@ -284,7 +284,7 @@ static __forceinline int Merge(tagBV *&set, tagBV *other, tagBV *&scratch)
     return 1;
 }
 
-// @ 0x1022b360 open 97% regalloc: with spill k0x510, reg _dst$1#2 edi, prio _set$1 14, prio t2951 last, reg t2951 eax, spill t2981, prio t3040 20 every instruction is there in order; left are t->src in ecx, not eax, in the walk that transfers the flags (forcing it moves t from eax to ecx too), and the stack slots of the locals
+// @ 0x1022b360 forced reg _dst$1#2 edi; prio _set$1 14; prio t2944 last; reg t2944 eax; spill t2975; corder _loads$ < _values$ < _from$ < _to$ < _reads$ < _indirect$ < _direct$ < _targets$ < _pos$ < _symbols$; corder _member$ < _stores$
 void PointsToAnalysis::Analyze()
 {
     for (SymChunk *chunk = tls_0.symbols->chunks; chunk; chunk = chunk->next) {
@@ -515,23 +515,26 @@ void PointsToAnalysis::Analyze()
         }
     }
     tagFBVNEXTPOS pos;
-    for (unsigned tag, bit = FbvNextEx(notWritten, &pos); (tag = bit) != -1U; bit = FbvNextEx(0, &pos)) {
-        int unused = FbvTestBit(notRead, bit);
-        FbvClrBit(notRead, bit);
-        TagMap::iterator it = tags->find(tag);
-        if (unused)
-            it->second.unused = 1;
-        else
-            it->second.readOnly = 1;
-        if (it->second.mode == 1 && sub_102342d0()->count < 128 && (!it->second.field_0 || unused)) {
-            it->second.mode = 0;
-            ++sub_102342d0()->count;
+    {
+        unsigned tag;                       // one for both loops, in a scope of their own: its stack slot is shared
+        for (unsigned bit = FbvNextEx(notWritten, &pos); (tag = bit) != -1U; bit = FbvNextEx(0, &pos)) {
+            int unused = FbvTestBit(notRead, bit);
+            FbvClrBit(notRead, bit);
+            TagMap::iterator it = tags->find(tag);
+            if (unused)
+                it->second.unused = 1;
+            else
+                it->second.readOnly = 1;
+            if (it->second.mode == 1 && sub_102342d0()->count < 128 && (!it->second.field_0 || unused)) {
+                it->second.mode = 0;
+                ++sub_102342d0()->count;
+            }
         }
-    }
-    for (unsigned tag, bit = FbvNextEx(notRead, &pos); (tag = bit) != -1U; bit = FbvNextEx(0, &pos)) {
-        TagMap::iterator it = tags->find(tag);
-        if (it->second.mode == 1)
-            it->second.mode = 2;
+        for (unsigned bit = FbvNextEx(notRead, &pos); (tag = bit) != -1U; bit = FbvNextEx(0, &pos)) {
+            TagMap::iterator it = tags->find(tag);
+            if (it->second.mode == 1)
+                it->second.mode = 2;
+        }
     }
 
     // Transfer pointer flags to untracked definitions.
@@ -543,7 +546,7 @@ void PointsToAnalysis::Analyze()
         if (!dst || !dst->HasSymbol() || !dst->IsSsa())
             continue;
         tagSYM *d = dst->sym;
-        if ((op == 0x510 || op == 0x525) && t->src->kind == 6) {
+        if ((op == 0x510 || op == 0x525) && t->src->Kind() == 6) {
             tagBV *set = t->src->src->sym->pointsTo;
             for (unsigned long k = SbvNextEx(set, &symbols); k != -1UL; k = SbvNextEx(0, &symbols)) {
                 tagSYM *source = SymKeyToSym(k);

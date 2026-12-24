@@ -195,6 +195,13 @@ static __forceinline tagSYM *SymOf(Tuple *t)
     return 0;
 }
 
+static __forceinline int OpcodeOf(const Tuple *t)
+{
+    int opcode = t->opcode;
+    __assume(t != 0);
+    return opcode;
+}
+
 // Whether t assigns to an operand that is no register set.
 static __forceinline int AssignsTo(Tuple *t)
 {
@@ -220,7 +227,7 @@ static __forceinline void SwapTop(tagTUPSTACK **stack)
     second->next = top;
 }
 
-// @ 0x101785a0 open 95% regalloc: with `speed off`, `frame align pad`, `reg from ecx`, `reg address ecx` and `counts entry=1000 @37=1 @38=0 @309=0 @310=1 @313=1 @314=0 bi@269.0=0:0:0 fill` all instructions agree but one: after the test of the opcode the original copies the pointer (`mov edi, eax`), and this reads value->prev again (3 bytes for 2). With `load = prev` c2 propagates the copy and keeps the pointer in edi from the start; no spelling tried (cursor used again, struct, union, array, casts, accessors with an assertion, a volatile home) keeps the copy
+// @ 0x101785a0 forced 0,2,8,3,4,7,9,15,21,16,22,23,6,5,12,13,14,24,25,26,27,28,29,37,39,40,41,10,11,17,18,19,20,32,33,34,42,43,44,30,31,1,35,36,38/45,46,47,48,49,50,51,52,53,54,55,56,57,58,59; speed off; frame align pad; reg from ecx; reg address ecx; counts entry=1000 @37=1 @38=0 @309=0 @310=1 @313=1 @314=0 bi@269.0=0:0:0 fill; cse L50#4 off
 void RdrEndOfExpr(tagTUPSTACK *s)
 {
     // One slot for both: the original keeps them in the same place.
@@ -270,8 +277,7 @@ void RdrEndOfExpr(tagTUPSTACK *s)
     Tuple *value = s->tail;
     if (IsReg(value) && Read_sym(value)->kind == 3 && Read_prev(value)) {
         Tuple *load, *from, *assign;
-        Tuple *prev = value->prev;
-        if (Read_opcode(prev) == 0x525 && (load = value->prev, from = Read_dst(load))->kind == 6 && Read_sym(from->src) == Read_sym(value)
+        if (OpcodeOf(value->prev) == 0x525 && (load = value->prev, from = Read_dst(load))->kind == 6 && Read_sym(from->src) == Read_sym(value)
             && AssignsTo(Read_prev(load)) && Read_sym((assign = Read_prev(load))->dst) == Read_sym(value)) {
             Tuple *copied = assign->src;
             align = Read_dst(load)->align;
