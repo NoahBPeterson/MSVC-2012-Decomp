@@ -36,7 +36,7 @@ imeta/imeta.cpp  ?EHCount@COR_ILMETHOD_SECT_EH@@QBEIXZ  101ee2d0  /Zc:wchar_t-
 imeta/imeta.cpp  ?GetSect@tagCOR_ILMETHOD_FAT@@QBEPBUCOR_ILMETHOD_SECT@@XZ  101ee300  /Zc:wchar_t-
 imeta/imeta.cpp  ?IMetaCheckSize@@YIXPAUtagCORSIGBUILDER@@K@Z  101ee780  /Zc:wchar_t-
 imeta/call_convention.cpp  sub_101ee7c0  101ee7c0  /Zc:wchar_t-
-imeta/copy_signatures.cpp  ?IMetaCopySigModifier@@YIKPAUtagCILMETASCOPE@@0PBE1KPAK@Z  101eeb70  /GS /Zc:wchar_t-
+imeta/copy_signatures.cpp  ?IMetaCopySigModifier@@YIKPAUtagCILMETASCOPE@@0PBE1KPAK@Z  101eeb70  ltcg /GS /Ob1 /Zc:wchar_t-
 imeta/imeta.cpp  ?IMetaCopySigToken@@YIKPAUtagCILMETASCOPE@@0PBE1KPAK@Z  101eec50  /Zc:wchar_t-
 imeta/uniq_struct.cpp  ?IMetaCreateUniqStruct@@YIXPAUtagCILMETASCOPE@@PAUtagCORSIG@@HI@Z  101ef0a0  ltcg /GS /Zc:wchar_t-
 imeta/define_members.cpp  ?IMetaDefineMemberDef@@YIKPAUtagCILMETASCOPE@@PADKPBEKI@Z  101ef1c0  /GS /Zc:wchar_t-
@@ -85,6 +85,7 @@ imeta/imeta.cpp  ?MSILEHMarkerSort@@YAHPBX0@Z  101f1da0  /Zc:wchar_t-
 imeta/imeta.cpp  ?Next@COR_ILMETHOD_SECT@@QBEPBU1@XZ  101f1df0  /Zc:wchar_t-
 imeta/subq_101f1e10.cpp  ?_Alloc_proxy@?$_Deque_alloc@$0A@U?$_Deque_base_types@IV?$allocator@I@std@@@std@@@std@@QAEXXZ  101f1e10  ltcg
 imeta/subq_101f1e40.cpp  ?_Free_proxy@?$_Deque_alloc@$0A@U?$_Deque_base_types@IV?$allocator@I@std@@@std@@@std@@QAEXXZ  101f1e40
+imeta/subq_101f1e60.cpp  ?_Growmap@?$deque@IV?$allocator@I@std@@@std@@IAEXI@Z  101f1e60  ltcg
 imeta/deque_uint.cpp  ?_Xlen@?$deque@IV?$allocator@I@std@@@std@@IBEXXZ  101f1fc0
 imeta/subq_101f1fd0.cpp  ?back@?$deque@IV?$allocator@I@std@@@std@@QAEAAIXZ  101f1fd0  ltcg
 imeta/subq_101f2000.cpp  ?end@?$deque@IV?$allocator@I@std@@@std@@QAE?AV?$_Deque_iterator@V?$_Deque_val@U?$_Deque_simple_types@I@std@@@std@@@2@XZ  101f2000

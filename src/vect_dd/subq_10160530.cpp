@@ -1,7 +1,11 @@
 // build: ltcg
-// @ 0x10160530 open 64% layout: no reference source for this one; the body is transcribed from the listing, the profile-driven block order and the constant keeping (0x1f in ecx, one in ebx) are not reproduced
+// @ 0x10160530 forced 0,9,11,13,14,15,18,16,17,19,20,21,22,25,26,27,33,12,38,23,24,34,35,36,37,28,32,1,2,3,4,8,5,29,30,31,10,6,7~
 // DD_CreateEquations_ParseArrayBase: parses an array base expression into equations.
 #include "tuple.h"
+#include "accessors.h"
+CHECKED_READ(next)
+CHECKED_READ(kind)
+CHECKED_READ(definition)
 
 struct tagSYM {
     char field_0[8];
@@ -16,6 +20,8 @@ class DataDependence {
         Tuple *, Tuple *, Tuple **, Tuple **, bool *, __int64 *, int *);
 };
 
+static __forceinline unsigned char kindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
+static __forceinline Tuple *volatileNext(Tuple *t) { return *(Tuple *volatile *)&t->next; }
 static __forceinline int kindMask(unsigned char kind)
 {
     int mask = (1u << kind) & 6;
@@ -24,51 +30,52 @@ static __forceinline int kindMask(unsigned char kind)
     return mask;
 }
 
-unsigned char __fastcall DataDependence::DD_CreateEquations_ParseArrayBase(
-    Tuple *base, Tuple *expr, Tuple **out1, Tuple **out2, bool *flag, __int64 *offset, int *count)
+static __forceinline bool hasDefinition(Tuple *t)
 {
-    Tuple *esi;
-    bool dl = false;
-    int one = 0;
+    return kindMask(t->kind) && t->sym->definition != 0;
+}
 
-    ++one;
+static __forceinline bool isMarkedConstant(Tuple *t)
+{
+    return t->kind == 7 && (t->condition & 0x1f) == 0x1f;
+}
+
+unsigned char __fastcall DataDependence::DD_CreateEquations_ParseArrayBase(
+    Tuple *base, Tuple *expr, Tuple **symbol, Tuple **owner, bool *hasOffset, __int64 *offset, int *count)
+{
     if (expr->opcode == 0x52e) {
-        if ((base->type.bits & 0xfff) == one)
+        Tuple *s = expr->src;
+        if (isMarkedConstant(s) || (kindOf(Read_next(s)) == 7 && (volatileNext(s)->condition & 0x1f) == 0x1f))
+            return 1;
+        if (DD_IsAPseudoDimension(s) || DD_IsAPseudoDimension(s->next))
             return 1;
     } else if (expr->opcode == 0x510) {
-        if (DD_IsAPseudoDimension(expr->src) || DD_IsAPseudoDimension(expr->src->next))
+        if (((unsigned short)base->type.bits & 0xfff) == 1)
             return 1;
     }
-    if (expr->opcode == 0x52c) {
-        esi = expr->src;
-        if (kindMask(esi->kind) && esi->sym->definition)
-            dl = true;
-        else {
-            Tuple *n = esi->next;
-            if (kindMask(n->kind))
-                dl = n->sym->definition != 0;
-            else
-                dl = false;
-        }
-        bool saved = dl;
-        if (!esi)
-            return 1;
-        do {
-            if (esi->kind == 2 || esi->kind == 3)
-                return 1;
-            if (kindMask(esi->kind) && esi->sym->definition) {
-                if (!DD_CreateEquations_ParseArrayBase(base, esi->sym->definition,
-                        out1, out2, flag, offset, count))
-                    return 0;
-            } else if (dl) {
-                *out1 = esi;
-                *out2 = expr;
-                ++*count;
+    if (expr->opcode != 0x52c)
+        return 0;
+    bool known = hasDefinition(expr->src) || hasDefinition(expr->src->next);
+    for (Tuple *s = expr->src; s; s = s->next) {
+        if ((s->kind == 2 || s->kind == 3) && known) {
+            *symbol = s;
+            *owner = expr;
+            ++*count;
+        } else {
+            unsigned char good;
+            if (kindMask(s->kind) && Read_definition(s->sym)) {
+                good = DD_CreateEquations_ParseArrayBase(base, Read_definition(s->sym), symbol, owner,
+                                                         hasOffset, offset, count);
+            } else if (s->kind == 7 && (s->condition & 0x1f) == 0x1e && known) {
+                *hasOffset = true;
+                *offset += *(__int64 *)&s->field_28;
+                continue;
+            } else {
+                good = 0;
             }
-            dl = saved;
-            esi = esi->next;
-        } while (esi);
-        return 1;
+            if (!good)
+                return 0;
+        }
     }
-    return 0;
+    return 1;
 }

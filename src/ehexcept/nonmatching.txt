@@ -1,8 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1007c690  open  87% regalloc: the original homes t in its stack slot and reuses ecx for info and the handler; ours keeps t in edi across the first loop and info in edx
-10097d20  open  65% regalloc: opcode mapping of the EH marker cases guessed, frame/register allocation differs
-100981c0  open  71%
+10097d20  open  88% regalloc: with frame align pad and conv of Remove dead=1 and NumOPPUSHSTATE dead=2 the statements agree; the original keeps `throwing` in edx (stored and loaded around calls) and `end` in ecx, c2 leaves `throwing` in memory here also with reg, prio, unspill or counts forced; then block order
 100983e0  open  80% regalloc: reconstructed from the 2005 source (MSVC-2005-Decomp/c2/ehexcept.c:2198) with the 2012 helper names from the listing (analyze_dtorlist, EhSyncCheckDead, EhSyncCleanDtor, EhgUpdateEhState, ehstate_pop/push, ehlist_add, new_copy_ehinfo, MakeExcept(0x579), MscRevList<_eh_list>, Remove, getmem(0,0x1c)); frame differs (orig sub esp,0x28, ours 0x30), registers differ, and the profiled cold piece is laid out inline here
 100bc630  open  79% layout: full-body 2012 reconstruction from the listing (2005 reference source ported to the 2012 helper names/structs); the profiled block order, register assignment and several helper-call shapes still differ, and the cold ICE / InsertBefore / MakeTmpReg(0x54f) paths are laid out inline here.
-100c5070  open  77% regalloc: the original keeps f at [ebp-8] and the thread block at [ebp-0xc] and reuses registers (esi/edi swap) where ours re-promotes; the CxxEH token clear comes out as an and-loop there and stosd here; the OPEHFINALLY/OPEHENDTRY record fields are approximated.
 10225080  open  other: 2220 bytes of C++ EH graph post-processing (region discovery, handler wiring,

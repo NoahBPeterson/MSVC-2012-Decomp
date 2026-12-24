@@ -30,17 +30,16 @@ unsigned char __fastcall HshDependsOn(Tuple *a, Tuple *b);
 Tuple *__fastcall LoptRegenIV(Tuple *iv, TupleType type, Tuple *exprType, unsigned long flags, tagSYM *sym,
                               int unused, tagLOOP *loop, tagFUNC *func);
 
-// Is the operand of a kind a common base can be built for (3 or 4)?
+// Is the operand of a kind a common base can be built for (3 or 4)? With the kind in a local of its own the operand's
+// register is free again for the mask.
 static __forceinline bool kindMask(Tuple *t)
 {
-    unsigned mask = (1u << t->kind) & 0x18;
+    unsigned char kind = t->kind;
+    unsigned mask = (1u << kind) & 0x18;
     return mask != 0;
 }
 
-// @ 0x10159c60 open 99% regalloc: the original reads the operand into eax and uses eax again for the kind mask; this
-// build keeps the operand live around the one-pass loop and the mask in edx. With frame align pad, reg _result$1 ebx
-// (prio first), reg _sym$1 ecx and the block order 0,9,10,1,2,3,4,11,12,13,14,15,8,23,16,17,19,22,18,21,5,6,7,20
-// that is all that differs.
+// @ 0x10159c60 forced 0,9,10,8,23,1,2,3,4,11,12,13,14,15,22,16,17,19,20,18,21,5,6,7; frame align pad; reg _result$1 ebx; prio _result$1 first; reg _sym$1 ecx
 Tuple *__fastcall LoptGetCommonBase(Tuple *a, Tuple *b, Tuple *c, Tuple *d, unsigned long k, tagLOOP *loop,
                                     tagFUNC *func)
 {

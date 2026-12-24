@@ -27,7 +27,7 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
     return 0;
 }
 
-// @ 0x101a3ef0 open
+// @ 0x101a3ef0 forced reg s24 edx; reg _leaf$1 esi
 bool __fastcall sub_101a3ef0(Tuple *t, Tuple *loop, bool backwardOnly)
 {
     bool isLoad = false;
@@ -47,8 +47,11 @@ bool __fastcall sub_101a3ef0(Tuple *t, Tuple *loop, bool backwardOnly)
                 int here = Tuple::FindBlock(t)->order;
                 int there = Tuple::FindBlock(d->other)->order;
                 bool before = there < here;
-                if (there == here && !isLoad)
+                if (there == here) {
+                    if (isLoad)
+                        continue;
                     before = true;
+                }
                 if (before)
                     return true;
             }

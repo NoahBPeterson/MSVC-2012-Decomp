@@ -65,16 +65,29 @@ __declspec(noinline) int __fastcall sub_10178a20(Tuple *a, Tuple *b, unsigned lo
     ((op) == OPCBRANCH || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f &&   \
                            (op) != 0x6ae && (op) != 0x6af))
 #define IS_UNCOND_BRANCH(t) (!(t)->field_3c && !IS_CBRANCH_OP((unsigned long)(t)->opcode))
+static __forceinline unsigned char kindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    __assume(kind != 0);
+    return kind;
+}
 #define IS_LABEL(t) ((t)->kind == KIND_LABEL || (t)->opcode == OPUSERLABEL)
-// `? :` and not `&&`: the original reads the flag as a value (movzx, shr 3, and 1) before it tests it.
-#define IS_EH_LABEL(t) ((t)->kind == KIND_LABEL ? ((LabelSym *)(t)->indirectSym)->isEHLabel : 0)
+static __forceinline int IS_EH_LABEL(Tuple *t)
+{
+    if (t->kind != KIND_LABEL)
+        return 0;
+    return ((LabelSym *)t->indirectSym)->isEHLabel;
+}
 // The size limit: 20 bytes when optimizing for speed, 2 for size.
-#define LIMIT() (tls_dd08 ? 20 : 2)
+static __forceinline int LIMIT()
+{
+    int *flag = &tls_dd08;
+    __assume(flag != 0);
+    return *flag ? 20 : 2;
+}
 
-// @ 0x100b4e10 open 91% other: whole body; the walk, the size rule and the merge as the original. Left: the size
-// loop is inverted in ours (not in the profiled original), the profile's block order (417 bytes cold), one stack slot
-// more in the original's frame, the register picks of a few values, one more read of the speed flag there, and
-// csize's first argument, which the whole-program link dropped (the original never loads ecx for it)
+// @ 0x100b4e10 forced 0,5,6,10,11,12,16,17,18,36,37,38,51,52,53,1,2,7,8,9,13,14,15,19,20,21,22,23,26,27,28,31,32,48,49,50,73,58,95,62,67,68,71,72,33,39,40,41,55,3,4,74,75,76,77,106,69,103,104,105,142,143,144,70,78,59,60,61,94~,56,57,82,83,84,135,79,80,81,118,119,85,86,87,88,99,100,101,102,89,90,91,92,93,139,96,97,98,140,141,65,66,29,30,44,45,24,25,42,43,107,108,109,111,112,113,114,115,117,110,127,128,129,116,120,121,133,123,124,130,131,132,136,137,138,125,126,34,35,63,64,122/145,146,147,148,149,150,151,152,153,154,155,156,157,158,46,47,54,134,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175; frame align pad; conv ?csize@@YIHPAUtagFUNC@@PAVTuple@@@Z dead=0; speed off; counts entry=1000000 bi@381.0=0:0:0 fill L38#1=1/0 L45#1=1/0 L50#6=1/0 L59#6=1/0 L84#4=1/0 L142#4=1/0 L126#1=1/0 L133#1=1/0 L138#1=1/0; reg _p$1#1 ecx; reg _c1$1 edi; reg _matches$1#1 ecx; cse L109#6 off; swap 226; swap 227
+// csize's first argument is dropped by the whole-program link (the original never loads ecx for it).
 int __fastcall FgDoCommonTailMerge(tagFUNC *f, Tuple *j1, Tuple *j2, unsigned long pass, int *swappedOut)
 {
     int swapped = 0;         // 1: J1's walk passed the jumps' label; 2: J2's did
@@ -210,9 +223,10 @@ int __fastcall FgDoCommonTailMerge(tagFUNC *f, Tuple *j1, Tuple *j2, unsigned lo
     FgMergeInterferenceInfo(t1->next, j1->prev, t2->next, j2->prev, 0);
     if (tls_1077c && !Tuple::FindAnAdjacentLabel(t2))
         PogoOptExtendCodesegAfterTuple(t2);
-    Tuple::ReplaceBranchTarget(j1, Tuple::FindOrMakeAnAdjacentLabel(t2), 0);
+    Tuple *target = Tuple::FindOrMakeAnAdjacentLabel(t2);
+    Tuple::ReplaceBranchTarget(j1, target, 0);
     Tuple::RemoveRange(t1->next, j1);
-    if (j1->opcode == OPEXITGOTO && j2->prev->kind != KIND_RETURN) {
+    if (j1->opcode == OPEXITGOTO && kindOf(j2->prev) != KIND_RETURN) {
         j1->opcode = MapOpcode(OPGOTO);
         tls_dc60 = 1;
     }

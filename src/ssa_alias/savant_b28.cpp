@@ -8,13 +8,16 @@ struct SsaForwardVect {
 };
 extern __declspec(thread) SsaForwardVect *tls_114cc;    // by definition number
 
-// @ 0x10169170 open 85%
+// @ 0x10169170 open 86%
 void SsaAllocateForwardVects()
 {
     for (unsigned i = 0; i <= tls_114dc; ++i) {
-        if (tls_114cc[i].count) {
-            unsigned size = ++tls_114cc[i].count * 8;
-            tls_114cc[i].vect = PoolAlloc(0x1a, size);
+        unsigned n = tls_114cc[i].count;
+        if (n) {
+            ++n;
+            tls_114cc[i].count = n;
+            n = n * 8;
+            tls_114cc[i].vect = PoolAlloc(0x1a, n);
         }
     }
 }
