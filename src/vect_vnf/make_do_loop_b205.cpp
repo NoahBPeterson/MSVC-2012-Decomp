@@ -269,8 +269,8 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
         if (t->kind == 0x16) {
             if (t->opcode == 0x5b0) {
                 if (!hasCount) {
-                    count = t->field_28;
                     hasCount = true;
+                    count = t->field_28;
                 }
             } else if (t->opcode == 0x5b1)
                 pragma1 = true;
@@ -312,8 +312,8 @@ tagLOOP *sub_10087490(tagFUNC *func, tagLOOP *loop)
         FgDeleteArcBlks(from, to, func);
         FgAddArc(func, from, added);
         FgAddArc(func, added, to);
-        loop->preheader = added;
         where = added->marker;
+        loop->preheader = added;
     }
 
     Tuple *doLoop = Tuple::MakeDoLoop(0x556, Tuple::InsertAfter, where);
