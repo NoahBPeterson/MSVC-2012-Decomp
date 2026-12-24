@@ -1,6 +1,4 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10084cf0  open  69%
-100e7920  open  50% other: only the entry checks and the MakeUnary/MakeEa/ReplaceSrc rewrite blocks are reproduced; the two operand paths (src opcode 0x500 or not) and the SSA def-use fixups are approximated, and several of the original branches are missing
 10141c00  open  97% regalloc: with the lines conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1, conv ?SzoReplace... dead=3,
 10142070  open  88% regalloc: keeps the size in esi instead of the type bits and passes the unused alignment to Init
 10142170  open  83% frame: missing eight-byte stack alignment, different spill for the saved extent and different order of the wide symbol paths

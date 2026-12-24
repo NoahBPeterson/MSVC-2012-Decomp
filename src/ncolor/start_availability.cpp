@@ -1,6 +1,10 @@
-// build: /O2
+// build: ltcg
 // Begin available ranges for registers left after removing conflicts.
 #include "tuple.h"
+#include "accessors.h"
+CHECKED_READ(next)
+CHECKED_READ(reg)
+CHECKED_READ(index)
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 
@@ -27,29 +31,69 @@ struct tagBV {
     unsigned bitCount : 24;
 };
 extern const BitWord BIT_clear_masks[];
-unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
+// SbvNextEx (src/bitvect/iterate.cpp) as the whole program's build sees it: it does not keep `pos`.
+__declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
+{
+    if (bv) {
+        pos->node = bv->head;
+        if (pos->node)
+            pos->remaining = pos->node->bits;
+        else
+            pos->remaining = 0;
+    } else if (!pos->remaining) {
+        if (!pos->node)
+            return ~0UL;
+        pos->node = pos->node->next;
+        if (!pos->node)
+            return ~0UL;
+        pos->remaining = pos->node->bits;
+    }
+    unsigned long low = (unsigned long)pos->remaining;
+    unsigned long base, word, bit;
+    if (low) {
+        word = low;
+        base = 0;
+    } else {
+        word = (unsigned long)(pos->remaining >> 32);
+        base = 32;
+    }
+    if (!_BitScanForward(&bit, word))
+        return ~0UL;
+    unsigned long index = pos->node->firstBit + bit + base;
+    pos->remaining &= BIT_clear_masks[index & 63];
+    return index;
+}
 void SbvMinus(tagBV *, tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
 
 // The lazily initialised pointer to the physical-register overlap bit vectors.
 class rwlock {
 public:
+    void AcquireExclusive();
     void Release();
 };
 extern rwlock *global_symtab_lock;
-
 class AutoWriteLock {
 public:
-    rwlock *m_lock;                                 // 0x0
-    bool locked;                                    // 0x4
+    rwlock *m_lock;
+    bool locked;
     AutoWriteLock(rwlock *, char *, int);
 };
-
+__declspec(noinline) AutoWriteLock::AutoWriteLock(rwlock *lock, char *, int) : m_lock(lock), locked(true)
+{
+    lock->AcquireExclusive();
+}
+// Other callers pass other locks, so the constructor has to read its argument.
+void LockOther(rwlock *other)
+{
+    AutoWriteLock lock(other, 0, 0);
+    if (lock.locked)
+        lock.m_lock->Release();
+}
 class InitNColPhsyregOverlapsBvs {
 public:
     static tagBV **create_new_value();
 };
-
 template<class T, rwlock *&Lock, class Init>
 class SingletonPtr {
 public:
@@ -57,6 +101,19 @@ public:
     operator T();
 };
 extern SingletonPtr<tagBV **, global_symtab_lock, InitNColPhsyregOverlapsBvs> NColPhysregOverlapsBvs;
+// It names its only object instead of using `this`: the original's callers do not pass one.
+template<class T, rwlock *&Lock, class Init>
+__declspec(noinline) SingletonPtr<T, Lock, Init>::operator T()
+{
+    if (!NColPhysregOverlapsBvs.value) {
+        AutoWriteLock lock(Lock, 0, 0);
+        if (!NColPhysregOverlapsBvs.value)
+            NColPhysregOverlapsBvs.value = Init::create_new_value();
+        if (lock.locked)
+            lock.m_lock->Release();
+    }
+    return NColPhysregOverlapsBvs.value;
+}
 
 static __forceinline tagBV **overlaps()
 {
@@ -70,6 +127,7 @@ static __forceinline tagBV **overlaps()
     return NColPhysregOverlapsBvs.value;
 }
 
+// The body of SbvMinus, inlined here.
 static __forceinline void subtractOverlaps(tagBV *set, tagBV *mask)
 {
     tagSBV *a = set->head, *b = mask->head;
@@ -92,31 +150,35 @@ static __forceinline void subtractOverlaps(tagBV *set, tagBV *mask)
     }
 }
 
-// Continuation of SbvNextEx, with the cursor held locally across pool calls.
-static __forceinline unsigned long nextReg(tagSBVNEXTPOS &pos)
+// SbvNextEx without a vector: the next set bit, or ~0.
+static __forceinline unsigned long NextOf(tagSBVNEXTPOS *pos)
 {
-    if (!pos.remaining) {
-        if (!pos.node)
+    if (!pos->remaining) {
+        if (!pos->node)
             return ~0UL;
-        pos.node = pos.node->next;
-        if (!pos.node)
+        pos->node = pos->node->next;
+        if (!pos->node)
             return ~0UL;
-        pos.remaining = pos.node->bits;
+        pos->remaining = pos->node->bits;
     }
-    unsigned long word = (unsigned long)pos.remaining;
-    unsigned long base;
-    if (word) {
+    unsigned long low = (unsigned long)pos->remaining;
+    unsigned long word, base;
+    if (low) {
         base = 0;
+        word = low;
     } else {
         base = 32;
-        word = (unsigned long)(pos.remaining >> 32);
+        word = (unsigned long)(pos->remaining >> 32);
     }
-    unsigned long bit;
-    if (!_BitScanForward(&bit, word))
-        return ~0UL;
-    bit += base + pos.node->firstBit;
-    pos.remaining &= BIT_clear_masks[bit & 63];
-    return bit;
+    unsigned long bit, next;
+    if (_BitScanForward(&bit, word)) {
+        bit += base;
+        next = pos->node->firstBit + bit;
+        pos->remaining &= BIT_clear_masks[next & 63];
+    } else {
+        next = ~0UL;
+    }
+    return next;
 }
 
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -147,6 +209,22 @@ struct AllocatorTls {
 };
 __declspec(thread) AllocatorTls tls_0;
 
+// The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
+// (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
+static __forceinline AllocatorTls *State()
+{
+    AllocatorTls *state = &tls_0;
+    __assume(state != 0);
+    return state;
+}
+// Where the first free range of a register is kept; the store reads the table again.
+static __forceinline tagNCOLTUPRGN **Slot(unsigned long reg)
+{
+    tagNCOLTUPRGN **slot = &tls_0.available[reg];
+    __assume(slot != 0);
+    return slot;
+}
+
 // A pool has an eight-byte header. Fresh space is cleared once, so a new
 // range already has null links and zero endpoints when the caller takes it.
 static __forceinline tagNCOLTUPRGN *newRange()
@@ -156,7 +234,7 @@ static __forceinline tagNCOLTUPRGN *newRange()
     if (space >= bytes) {
         char *p = tls_0.spare;
         tls_0.spare += bytes;
-        tls_0.spareRemaining = space - bytes;
+        State()->spareRemaining = space - bytes;
         return (tagNCOLTUPRGN *)p;
     }
     space = tls_0.remaining;
@@ -168,17 +246,18 @@ static __forceinline tagNCOLTUPRGN *newRange()
     }
     pool *page = MEMALLO::GetPool();
     char *p = (char *)(page + 1);
-    if (tls_0.remaining > 4096 - sizeof(pool) - bytes) {
-        page->next = tls_0.pools->next;
+    if (State()->remaining > 4096 - sizeof(pool) - bytes) {
+        page->next = State()->pools->next;
         tls_0.pools->next = page;
-        tls_0.spareRemaining = page->size - bytes;
+        State()->spareRemaining = page->size - bytes;
         memset(p, 0, page->size & ~3u);
-        tls_0.spare = p + bytes;
+        State()->spare = p + bytes;
     } else {
         page->next = tls_0.pools;
-        tls_0.pools = page;
+        unsigned left = tls_0.remaining;
         tls_0.spare = tls_0.cursor;
-        tls_0.spareRemaining = tls_0.remaining;
+        tls_0.pools = page;
+        tls_0.spareRemaining = left;
         tls_0.cursor = p;
         tls_0.remaining = page->size - bytes;
         memset(p, 0, page->size & ~3u);
@@ -187,7 +266,7 @@ static __forceinline tagNCOLTUPRGN *newRange()
     return (tagNCOLTUPRGN *)p;
 }
 
-// @ 0x10108870 open 84% frame: align on restores the 0x2c frame but the first vector stays in esi instead of ebx and lock setup remains inline
+// @ 0x10108870 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,33,29,30,31,32,36,37,38,34,35,39,41,40,42/43,44,45,46,47; lines docs/forced/10108870.txt
 void NColStartAvailability(tagBV *available, tagBV *excluded, Tuple *t, unsigned end)
 {
     tagSBVNEXTPOS skip;
@@ -196,23 +275,21 @@ void NColStartAvailability(tagBV *available, tagBV *excluded, Tuple *t, unsigned
         SbvMinus(available, table[i]);
     }
     if (t) {
-        for (Tuple *src = t->src; src; src = src->next) {
+        for (Tuple *src = t->src; src; src = Read_next(src)) {
             if (src->kind != KIND_REG)
                 continue;
-            tagSYM *reg = src->reg;
+            tagSYM *reg = Read_reg(src);
             if (reg) {
-                tagBV **table = overlaps();
-                subtractOverlaps(available, table[reg->index]);
+                subtractOverlaps(available, overlaps()[Read_index(reg)]);
             }
         }
     }
-    tagSBVNEXTPOS cursor;
-    unsigned long reg = SbvNextEx(available, &cursor);
-    for (; reg != ~0UL; reg = nextReg(cursor)) {
+    tagSBVNEXTPOS free;
+    for (unsigned long reg = SbvNextEx(available, &free); reg != ~0UL; reg = NextOf(&free)) {
         tagNCOLTUPRGN *range = newRange();
         range->end = end;
         range->next = tls_0.available[reg];
         range->next->prev = range;
-        tls_0.available[reg] = range;
+        *Slot(reg) = range;
     }
 }

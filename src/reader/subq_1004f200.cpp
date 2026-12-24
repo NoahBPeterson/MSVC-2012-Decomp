@@ -1,153 +1,175 @@
-﻿// RdrConstantVectorInitToIntrin (reader.obj): turn a constant vector initializer into an intrinsic.
-// Reconstructed from the listing; declarations follow the neighbours in src/reader/.
+// build: ltcg
+// @ 0x1004f200 forced 0,1,52,2,3,4,5,6,7,8,9,10,11,12,13,15,16,17,18,19,20,21,22,32,33,34,35,36,45,46,47,48,49,51,38,42,14,44,40,50/23,24,25,26,27,28,29,30,31,37,39,41,43; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; reg _source$1 ecx; reg _target$1 ecx
+// RdrConstantVectorInitToIntrin (reader.obj): a run of constant stores into one array becomes a single load of the
+// vector constant; the stores become the operands of the intrinsic.
+struct tagSYM;
+class Tuple;
+typedef void (*InsertFn)(Tuple *, Tuple *);
+enum TyBaseType { TY_VECTOR_FLOAT = 0xc, TY_VECTOR_DOUBLE = 0xd, TY_VECTOR_INT = 0xe };
+enum TyFEAlign { ALIGN_0 };
 
 class TupleType {
 public:
-    unsigned bits;
+    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
     TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 
-struct tagSYM;
-struct tagSYMBOL;
+private:
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+};
 
 class Tuple {
 public:
-    void *field_0;                                 // 0x00
-    Tuple *next;                                   // 0x04
-    int opcode;                                    // 0x08
-    unsigned char kind;                            // 0x0c
+    void *vtable;                                   // 0x00
+    Tuple *next;                                    // 0x04
+    int opcode;                                     // 0x08
+    unsigned char kind;                             // 0x0c
     char field_d[3];
-    TupleType type;                                // 0x10
-    int field_14;                                  // 0x14
-    Tuple *prev;                                   // 0x18
-    int field_1c;                                  // 0x1c
-    char field_20[4];
-    tagSYM *sym;                                   // 0x24
-    Tuple *field_18;                               // 0x18
-    int field_28;                                  // 0x28
-    int field_2c;                                  // 0x2c
-    Tuple *src;                                    // 0x30
-    Tuple *dst;                                    // 0x34
-};
+    TupleType type;                                 // 0x10
+    int field_14;
+    Tuple *prev;                                    // 0x18
+    int field_1c[2];
+    tagSYM *sym;                                    // 0x24
+    int field_28[2];
+    Tuple *src;                                     // 0x30
+    Tuple *dst;                                     // 0x34
 
-struct TypeNode {
-    char pad_0[0x30];
-    unsigned char field_30;                        // 0x30
+    static Tuple *MakeTmpReg(TupleType);
+    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short,
+                                InsertFn, Tuple *);
+    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
+    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, InsertFn, Tuple *);
+    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
+    static Tuple *AppendSrc(Tuple *, Tuple *);
+    static void InsertAfter(Tuple *, Tuple *);
 };
 
 struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;                            // 0x8
-    char pad_9[3];
-    TypeNode *field_c;                             // 0xc
-    char pad_10[0x18];
-    Tuple *field_18;                               // 0x18
-    int field_28;                                  // 0x28
+    char field_0[8];
+    unsigned char kind;                             // 0x08
+    char field_9[3];
+    tagSYM *base;                                   // 0x0c
+    char field_10[8];
+    Tuple *definition;                              // 0x18
+    char field_1c[0xc];
+    int offset;                                     // 0x28
+    int field_2c;
+    unsigned char alignment;                        // 0x30: the logarithm + 1
 };
 
-unsigned __int64 __fastcall allshl(unsigned __int64, unsigned char);
-unsigned MscGetMaximumVectorSize();
-Tuple *__fastcall RdrConstantVectorInitHelper(Tuple *, unsigned, unsigned, unsigned);
-Tuple *__fastcall MakeTmpReg(TupleType);
-Tuple *__fastcall MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *));
-Tuple *__fastcall MakeSym(unsigned long, TupleType, tagSYM *);
-Tuple *__fastcall MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *, unsigned long, TupleType, int);
-unsigned long __fastcall MapOpcode(unsigned long);
-Tuple *__fastcall ReplaceDst(Tuple *, Tuple *);
-Tuple *__fastcall AppendSrc(Tuple *, Tuple *);
 extern const unsigned long SymExtractOpcode[];
-extern void InsertAfter(Tuple *, Tuple *);
+Tuple *RdrConstantVectorInitHelper(Tuple *, tagSYM *, TupleType, int, int);
+tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
+unsigned long MapOpcode(unsigned long);
 
-class Init {
-public:
-    char field_0[0xc];
-    unsigned field_c;
-    Init(unsigned, unsigned, unsigned);
+struct TagModule {
+    char field_0[0x363];
+    unsigned char hasSse;                           // 0x363
+    unsigned char hasAvx;                           // 0x364
 };
+extern __declspec(thread) TagModule *tls_850;
 
-// @ 0x1004f200 open 72% other: the early kind checks, the vector length computation (allshl/MscGetMaximumVectorSize), the element-size division, the type dispatch to an opcode, the RdrConstantVectorInitHelper call and the MakeTmpReg/MakeIntrinsic/MakeSym/MakeUnary sequence are in place; the exact opcode chain and the final loop's bookkeeping differ
-void __fastcall RdrConstantVectorInitToIntrin(Tuple *t, Tuple **out)
+// Its body stands in misc/maxvecsize.cpp. It is here because the linked caller keeps the offset in edx over the call.
+__declspec(noinline) int MscGetMaximumVectorSize(int isFloat)
 {
-    Tuple *src = t->src;
-    unsigned char k = src->kind;
-    if (k != 7 && k != 8)
+    if (isFloat)
+        return tls_850->hasAvx ? 32 : 16;
+    return tls_850->hasSse ? 16 : 0;
+}
+
+static __forceinline int AlignmentBytes(tagSYM *sym)
+{
+    unsigned char shift = sym->alignment - 1;
+    return (int)(1i64 << shift);
+}
+
+void RdrConstantVectorInitToIntrin(Tuple *store, Tuple **last)
+{
+    Tuple *source = store->src;
+    if (source->kind != 7 && source->kind != 8)
         return;
-    Tuple *dst = t->dst;
-    if (dst->kind != 2)
+    Tuple *target = store->dst;
+    if (target->kind != 2)
         return;
-    tagSYM *sym = dst->sym;
-    unsigned char width = sym->field_c->field_30;
-    int count = sym->field_28;
-    int length = (int)allshl(1, width - 1);
-    if (length < 0x10) {
-        length = MscGetMaximumVectorSize();
+    tagSYM *sym = target->sym;
+    tagSYM *base = sym->base;
+    int length = AlignmentBytes(base);
+    int offset = sym->offset;
+    if (length < 16) {
+        length = MscGetMaximumVectorSize(0);
         if (length == 0)
             return;
     } else {
-        int max;
-        do {
-            max = MscGetMaximumVectorSize();
-        } while (length < max);
-        length = max;
+        int longest = MscGetMaximumVectorSize(1);
+        if (length >= longest)
+            length = longest;
+        if (offset % length)
+            return;
     }
-    if (count % length != 0)
+
+    TupleType type = store->type;
+    int size = type.bits & 0xfff;
+    TupleType vector;
+    if (type.bits < 0x1001)
         return;
-    unsigned type = t->type.bits;
-    int size = type & 0xfff;
-    if (type < 0x1001)
+    if (type.bits == 0x1008 || type.bits == 0x1004 || type.bits <= 0x1002)
+        vector = TupleType(TY_VECTOR_INT, length, ALIGN_0);
+    else if (type.bits == 0x5004)
+        vector = TupleType(TY_VECTOR_FLOAT, length, ALIGN_0);
+    else if (type.bits == 0x5008)
+        vector = TupleType(TY_VECTOR_DOUBLE, length, ALIGN_0);
+    else
         return;
-    unsigned opcode;
-    if (type == 0x1008 || type == 0x1004 || type <= 0x1002) {
-        Init init(0xe, length, count);
-        unsigned r = init.field_c;
-        switch (r) {
-        case 0xc010: opcode = 0x546; break;
-        case 0xc020: opcode = 0x30d; break;
-        case 0xd020: opcode = 0x1fe; break;
-        case 0xd030: opcode = 0x30f; break;
-        default:
-            switch (type) {
-            case 0x1001: opcode = 0x83b; break;
-            case 0x1002: opcode = 0x83c; break;
-            case 0x1004: opcode = 0x83d; break;
-            case 0x1008: opcode = 0x83e; break;
-            default: return;
-            }
-            break;
+
+    unsigned short opcode;
+    switch (vector.bits) {
+    case 0xc010: opcode = 0x1fe; break;
+    case 0xc020: opcode = 0x83a; break;
+    case 0xd010: opcode = 0x2ad; break;
+    case 0xd020: opcode = 0x839; break;
+    case 0xe010:
+        switch (type.bits) {
+        case 0x1001: opcode = 0x30f; break;
+        case 0x1002: opcode = 0x30e; break;
+        case 0x1004: opcode = 0x30d; break;
+        case 0x1008: opcode = 0x546; break;
         }
-    } else if (type == 0x5004) {
-        opcode = 0x30e;
-    } else if (type == 0x5008) {
-        opcode = 0x839;
-    } else {
+        break;
+    case 0xe020:
+        switch (type.bits) {
+        case 0x1001: opcode = 0x83b; break;
+        case 0x1002: opcode = 0x83c; break;
+        case 0x1004: opcode = 0x83d; break;
+        case 0x1008: opcode = 0x83e; break;
+        }
+        break;
+    default:
         return;
     }
-    Tuple *init = RdrConstantVectorInitHelper(t, opcode, length, count);
-    if (init == 0)
+
+    Tuple *constant = RdrConstantVectorInitHelper(store, base, type, offset, offset + length);
+    if (!constant)
         return;
-    Tuple *tmp = MakeTmpReg(t->type);
-    Tuple *intrin = MakeIntrinsic(0x50d, t->type, 0, 0, 0, 0, init, InsertAfter);
-    tmp->sym->field_18 = intrin;
-    tagSYM *eq = SymMakeEquiv(dst->sym, length, t->type, 0);
-    Tuple *symTuple = MakeSym(SymExtractOpcode[eq->kind], t->type, eq);
-    MakeUnary(0x510, t->type, tmp, symTuple, InsertAfter, intrin);
-    int n = count / size;
-    if (n > 0) {
-        Tuple *p = init;
-        do {
-            Tuple *r = MakeTmpReg(t->type);
-            ReplaceDst(p, r);
-            r->sym->field_18 = p;
-            p->opcode = MapOpcode(0x50d);
-            p->src->type.bits = t->type.bits;
-            p->type.bits = t->type.bits;
-            AppendSrc(p, r);
-        } while (--n != 0);
-        *out = p;
+    Tuple *value = Tuple::MakeTmpReg(vector);
+    Tuple *intrinsic = Tuple::MakeIntrinsic(0x50d, vector, value, 0, 0, 0, 0, opcode, Tuple::InsertAfter, constant);
+    value->sym->definition = intrinsic;
+    tagSYM *whole = SymMakeEquiv(target->sym, vector, length, 0);
+    Tuple *destination = Tuple::MakeSym(SymExtractOpcode[whole->kind], vector, whole);
+    Tuple::MakeUnary(0x510, vector, destination, value, Tuple::InsertAfter, intrinsic);
+
+    Tuple *done;
+    int count = length / size;
+    for (int i = 0; i < count; i++) {
+        Tuple *element = Tuple::MakeTmpReg(type);
+        Tuple::ReplaceDst(constant, constant->dst, element);
+        element->sym->definition = constant;
+        constant->opcode = MapOpcode(0x50d);
+        constant->src->type = type;
+        constant->type = type;
+        Tuple::AppendSrc(intrinsic, element);
+        done = constant;
+        constant = constant->prev;
     }
+    *last = done;
 }
-
-
-

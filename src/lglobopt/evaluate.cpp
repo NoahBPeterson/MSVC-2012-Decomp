@@ -57,6 +57,16 @@ static __forceinline bool WideReg(Tuple *op)
             (op->sym->number >= 0x90 && op->sym->number <= 0x15f)) && op->type.Size() > 16;
 }
 
+// The same test where the original reads the number again for each comparison (volatile gives that).
+static __forceinline bool WideRegReread(Tuple *op)
+{
+    if (op->kind != 1)
+        return false;
+    volatile tagSYM *sym = op->sym;
+    return ((sym->number >= 0x70 && sym->number <= 0x7f) ||
+            (sym->number >= 0x90 && sym->number <= 0x15f)) && op->type.Size() > 16;
+}
+
 extern const TupleType g_103fa2b8, g_103fa2c0;
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
@@ -69,21 +79,46 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
-struct UpperState {
-    char pad[0xdccc - 0x130];
-    tagFUNC *func;
-    char pad_dcd0[0x113f4 - 0xdcd0];
-    tagSYM *regs;
+// The thread's block, by offset. The name sorts first, so the link puts it at offset 0.
+struct ThreadBlock {
+    char field_0[0xdccc];
+    tagFUNC *func;                           // 0xdccc
+    char field_dcd0[0x113f4 - 0xdcd0];
+    tagSYM *regs;                            // 0x113f4
 };
-extern __declspec(thread) UpperState upper;
+extern __declspec(thread) ThreadBlock AllThreadData;
 extern const TupleType g_103fa2b4, g_103fa2b0, g_103fa2ac;
 TupleType p2type(unsigned, unsigned long, unsigned short, unsigned short);
+
+// Accessors with an assertion (accessors.h): the original reads these again at each use.
+static __forceinline tagSYM *Register(unsigned number)
+{
+    ThreadBlock *block = &AllThreadData;
+    __assume(block != 0);
+    tagSYM *sym = &block->regs[number];
+    __assume(sym != 0);
+    return sym;
+}
+
+static __forceinline unsigned ReturnKind()
+{
+    ThreadBlock *block = &AllThreadData;
+    __assume(block != 0);
+    return block->func->symbol->returnType & 31;
+}
+
+static __forceinline unsigned long ReturnSize()
+{
+    ThreadBlock *block = &AllThreadData;
+    __assume(block != 0);
+    return block->func->symbol->returnSize;
+}
 
 static __forceinline void InsertClear(Tuple *t, tagBV *&set)
 {
     Tuple *clear = Tuple::MakeInstr(0x3eb, g_103fa2c0, Tuple::InsertBefore, t);
-    for (int r = 0x80; r < 0x90; ++r)
-        Tuple::AppendDst(clear, Tuple::MakeReg(0x4fb, g_103fa2b8, &upper.regs[r], &upper.regs[r]));
+    for (unsigned r = 0x80; r <= 0x8f; ++r)
+        Tuple::AppendDst(clear, Tuple::MakeReg(0x4fb, g_103fa2b8, Register(r), Register(r)));
     if (!set) {
         set = BvAllocPbv(POOL_1);
         set->pool = 1;
@@ -107,10 +142,10 @@ static __forceinline bool WideType(const TupleType &type, const TupleType &a,
 static __forceinline bool WideResult(Tuple *t)
 {
     Tuple *dst = t->dst;
-    return WideType(t->type, g_103e7370, g_103e736c, g_103e7368) || (dst && WideReg(dst));
+    return WideType(t->type, g_103e7370, g_103e736c, g_103e7368) || (dst && WideRegReread(dst));
 }
 
-// @ 0x1021e6e0 open 87% regalloc: upper-bit loop, XMM size tests and repeated clear sequences
+// @ 0x1021e6e0 open 90% regalloc: 93% with conv p2type dead 3,4, reg _t edi, _dirty ecx, _pending and _type esi, _op ecx, _dst ebx, and _set spilled; left: the registers in the three inlined copies of InsertClear, where the original keeps 0x70 in ebx apart from their loop counters (one web here), and the frame, 0x20 for 0x1c
 int LgoEvaluateUpperBits(tagBLOCK *blk, tagBlkInfo *info, int dirty)
 {
     tagBV *set = 0;
@@ -125,7 +160,7 @@ int LgoEvaluateUpperBits(tagBLOCK *blk, tagBlkInfo *info, int dirty)
                 if (!WideResult(t)) {
                     dirty = 0;
                     Tuple *op = t->src->next;
-                    while (op && !WideReg(op))
+                    while (op && !WideRegReread(op))
                         op = op->next;
                     if (!op)
                         InsertClear(t, set);
@@ -184,8 +219,7 @@ int LgoEvaluateUpperBits(tagBLOCK *blk, tagBlkInfo *info, int dirty)
             break;
         case 0x82: case 0x212: case 0x597:
             if (dirty) {
-                tagSYMBOL *sym = upper.func->symbol;
-                TupleType type = p2type(sym->returnType & 31, sym->returnSize, 0, 0);
+                TupleType type = p2type(ReturnKind(), ReturnSize(), 0, 0);
                 if (!WideType(type, g_103fa2b4, g_103fa2b0, g_103fa2ac)) {
                     InsertClear(t, set);
                     return 0;
