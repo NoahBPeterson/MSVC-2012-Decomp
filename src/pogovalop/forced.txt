@@ -1,7 +1,9 @@
 # byte-exact with these lines forced (docs/acceptance.md): source  symbol  va  lines   (tools/manifests.py)
 pogovalop/value.cpp  ?PogoAddValueProbe@@YIXPAVTuple@@I@Z  1021ad00  shrinkwrap off
+pogovalop/passes_b252.cpp  ?PogoAnalyzeVCallProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z  1021ad20  conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; conv ?PogoGetCallCount@@YIHPAVTuple@@W4POGOCALLPROBETYPES@@PA_J@Z dead=1; frame align pad
 pogovalop/rest.cpp  ?PogoAnalyzeValueProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z  1021b040  conv ?PogoMdShouldOptimizeValueProbe@@YIHPAVTuple@@_J@Z dead=0; order 0 6 < 2; order 0 11 < 3; order 0 7 < 3
 pogovalop/value.cpp  ?PogoExpandValueProbes@@YIXPAUtagFUNC@@@Z  1021b270  frame align on; conv ?PogoAnalyzeValueProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0
+pogovalop/passes_b252.cpp  ?PogoOptimizeValueProbes@@YIXPAUtagFUNC@@@Z  1021be70  conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1; conv ?PogoInsertValueCheck@@YIXPAUtagFUNC@@PAVTuple@@PAUtagPROBEINFO@@I_J33@Z dead=2; shrinkwrap off; reg _changed$1 eax; reg _count$2#1 edi; reg ?g_103fa244@@3PAUProfileSummary@@A$1 ecx
 pogovalop/pogoswannotatejumptable.cpp  ?PogoSwAnnotateJumpTable@@YIXPAVTuple@@PAUtagPROBEINFO@@1JJ@Z  1021c090  shrinkwrap off
 pogovalop/passes_b252.cpp  ?PogoSwExpandSwitches@@YIXPAUtagFUNC@@@Z  1021c270  conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 pogovalop/frequent_case.cpp  ?PogoSwFrequentCase@@YIPAUcasenode_st@@PAU1@PAUtagPROBEINFO@@H@Z  1021c690  frame align pad
