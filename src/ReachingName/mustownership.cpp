@@ -47,16 +47,25 @@ public:
         }
     };
 
-private:
     typedef std::pair<unsigned long, unsigned long> SymRegPair;
     typedef std::unordered_map<SymRegPair, tagBV *, SymRegPairHash, std::equal_to<SymRegPair>,
         UTCPoolAllocator<9, std::pair<SymRegPair, tagBV *> > > MustOwnershipMap;
 
+private:
+
     MustOwnershipMap mustOwnership;             // +0
 };
 
+} // namespace ReachingName
+
+// A call in the original: declared here without a body.
+template<> bool ReachingName::ReachingNameAnalyzer::MustOwnershipMap::const_iterator::operator!=(
+    const ReachingName::ReachingNameAnalyzer::MustOwnershipMap::const_iterator &) const;
+
+namespace ReachingName {
+
 // The definitions a symbol and the register it sits in have in common, computed once for each such pair.
-// @ 0x101e1930 open 86% inline: the original calls the iterators' operator!=, and with that call forced and shrinkwrap off only the size of the frame differs: 0x18 bytes with an unused lowest word, 0x14 here
+// @ 0x101e1930 open 96% frame: with shrinkwrap off only the frame size differs, 0x18 bytes with an unused lowest word in the original, 0x14 here
 tagBV *ReachingNameAnalyzer::ReachingToMustOwnership(ReachingNamingDefInfo *info)
 {
     tagSYM *reg = info->operand->reg->base;
