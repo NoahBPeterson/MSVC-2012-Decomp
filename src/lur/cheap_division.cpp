@@ -1,63 +1,58 @@
+// Check the divisor and, for nonconstants, the loop holding its definition.
 #include "lur.h"
 
-extern int NoCodeGenPass;
-
-struct TermInfo {
-    char pad[8];
-    char op;                                       // 0x8
-    char f9;                                       // 0x9
-    char fa;                                       // 0xa
-    char pad2[1];
-    int field_c;                                   // 0xc
-    char pad3[8];
-    int field_18;                                  // 0x18
-    char pad4[0x28];
-    char field_44;                                 // 0x44
+struct tagSYMBOL {
+    char field_0[0x10];
+    unsigned field_10;
 };
 
-struct BlockInfo { char pad[0xac]; tagLOOP *owner; };
+struct tagSYM {
+    char field_0[8];
+    unsigned char kind;
+    unsigned char flags9;
+    unsigned char flagsA;
+    char field_b;
+    tagSYMBOL *symbol;
+    char field_10[0x34];
+    unsigned char flags44;
+};
 
-int __fastcall FPMOperationIsAllowed(int op);
-tagBLOCK *__fastcall FindBlock(tagBLOCK *b);
+struct DivisionBlock {
+    char field_0[0xac];
+    tagLOOP *owner;
+};
 
-// @ 0x101aa560 open layout: this function has cold blocks moved to the far area; the build keeps the flag in a register
-// where the original uses bh and places the NoCodeGenPass and the register-attribute checks in a different order.
-int __fastcall LurCheapDivision(tagLOOP *l, Tuple *t)
+enum FPMOperation { FPM_OP_11 = 11 };
+unsigned char FPMOperationIsAllowed(FPMOperation);
+class ValidateNoWorkerWrite {};
+template <class T, class V> class AccessControlled { public: T value; };
+extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
+
+// @ 0x101aa560 forced 0,3,20,1,2,4,9,10,11,12,16,18,19,13,14,15,17/5,6,7,8
+int LurCheapDivision(tagLOOP *loop, Tuple *t)
 {
-    if ((t->field_14 & 0x1f000) == 0x5000)
+    if ((t->type.bits & 0x1f000) == 0x5000 && !FPMOperationIsAllowed(FPM_OP_11))
         return 0;
-    Tuple *s = t->dst->next;
-    int kind = s->kind;
-    unsigned int bit = 1u << kind;
-    if (!(bit & 0x180))
-        return 0;
-    if (!FPMOperationIsAllowed(0xb))
-        return 0;
-    if (NoCodeGenPass) {
-        if (kind == 1)
-            return 1;
-        if (kind == 2 && (((TermInfo *)s->field_24)->field_44 & 4))
-            return 1;
-        return 0;
-    }
-    if (kind == 1)
+    Tuple *divisor = t->src->next;
+    unsigned char kind = divisor->kind;
+    if ((1u << kind) & 0x180)
         return 1;
-    if (kind != 2)
-        return 0;
-    TermInfo *ti = (TermInfo *)s->field_24;
-    if (ti->field_c != 0)
-        return 0;
-    char op = ti->op;
-    if (op == 3 || op == 5)
-        return 1;
-    if (op == 4) {
-        if (!(ti->f9 & 2))
+    if (NoCodeGenPass.value) {
+        if (kind != 1 && (kind != 2 || !(divisor->sym->flags44 & 4)))
             return 0;
-        if (ti->fa & 0x80)
+    } else if (kind != 1) {
+        if (kind != 2)
             return 0;
-        return 1;
+        tagSYM *sym = divisor->sym;
+        if (sym->symbol->field_10)
+            return 0;
+        if (sym->kind != 4 && sym->kind != 3 && sym->kind != 5 && sym->kind != 6)
+            return 0;
+        if ((sym->flags9 & 2) && (sym->flagsA & 0x80))
+            return 0;
     }
-    if (op != 6 || !s->block)
+    Tuple *def = divisor->ud_link;
+    if (!def)
         return 0;
-    return ((BlockInfo *)FindBlock(s->block))->owner != l;
+    return loop != ((DivisionBlock *)Tuple::FindBlock(def->prev))->owner;
 }

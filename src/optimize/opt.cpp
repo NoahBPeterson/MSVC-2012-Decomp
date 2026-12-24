@@ -2,6 +2,8 @@
 // The few declarations this file needs, at the offsets read off the code.
 struct tagSYM;
 struct tagBLOCK;
+enum TyBaseType { TYBT_UNKNOWN = 0 };
+enum TyFEAlign { TYFEA_DEFAULT = 0 };
 
 class TupleType {
 public:
@@ -14,14 +16,20 @@ public:
             unsigned rest : 15;
         };
     };
+    TupleType() {}
+    TupleType(const TupleType &other) : bits(other.bits) {}
+    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+    unsigned short Size() const { return bits & 0xfff; }
     static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
+private:
+    void Init(TyBaseType, unsigned short, TyFEAlign);
 };
 
 class Tuple {
 public:
     void *vtable;
     Tuple *next;
-    int opcode;
+    unsigned long opcode;
     unsigned char kind;
     unsigned char flags;
     unsigned char field_e;
@@ -32,7 +40,7 @@ public:
     tagBLOCK *block;
     unsigned short line;
     unsigned short field_22;
-    Tuple *field_24;
+    union { Tuple *field_24; tagSYM *sym; };
     int field_28;
     int field_2c;
     Tuple *src;
@@ -47,14 +55,17 @@ public:
  Tuple *__fastcall OptLiftSrc(Tuple *instr, Tuple *src);
  Tuple *__fastcall OptLeftWeightTree(Tuple *t);
  Tuple *__fastcall OptRebuildTuples(Tuple *t);
- Tuple *__fastcall OptInsertConvert(Tuple *instr, Tuple *src);
+ Tuple *__fastcall OptInsertConvert(Tuple *instr, Tuple *parent, TupleType type);
  void __fastcall Init(Tuple *out, unsigned a, unsigned b, unsigned c);
- void __fastcall SymMakeEquiv(Tuple *sym, unsigned a, unsigned b);
+ tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
  void __fastcall MapOpcode(Tuple *instr, unsigned code);
  void __fastcall ReplaceSrc(Tuple *instr, Tuple *src);
  void __fastcall Remove(Tuple *instr);
  unsigned short __fastcall OptDemotedIntrinsicNum(Tuple *t);
- Tuple *__fastcall OptDoubleConstMakeSingle(Tuple *t);
+ int __fastcall OptDoubleConstMakeSingle(Tuple *t);
+ void __fastcall OptPopOpr(Tuple *instr, Tuple *leaf, Tuple *newLeaf);
+ void __fastcall OptRemoveCvt(Tuple *instr, Tuple *other);
+ void __fastcall OptRetypeOp(Tuple *instr, TupleType type);
 
 // The symbol reached through field_24; its low type bits are at +0x24.
 struct OptSym {
@@ -145,29 +156,287 @@ Tuple *__fastcall OptTreeToTuples(Tuple *t)
     return instr;
 }
 
-// @ 0x101dd6a0 open other: TLS state and several chained symbol rewrites
-void __fastcall OptEliminateFloatIntrinCvts(Tuple *instr)
+struct OptThreadState {
+    char field_0[0xf6f5];
+    unsigned char isDouble;                         // the thread's 0xf6fd: the tree computes an x87 value
+    char field_f6f6[0x123ec - 0xf6f6];
+    int field_123ec;                                // the thread's 0x123f4
+};
+extern __declspec(thread) OptThreadState tls_8;
+extern __declspec(thread) int tls_f6ec;             // set when a pass changed the tree
+static __forceinline OptThreadState *State()
 {
-    (void)instr;
+    OptThreadState *state = &tls_8;
+    __assume(state != 0);
+    return state;
 }
 
-// @ 0x101dd810 open other: TLS state, EquivType checks and SymMakeEquiv
-Tuple *__fastcall OptFoldConvert(Tuple *instr, Tuple *a)
+enum { OP_CONVERT = 0x514 };
+#define TYPE_SIZE(t) ((unsigned short)((t).bits & 0xfff))
+// The mask of the integer base types; returned as a value, it is tested with and, not test.
+static __forceinline int IntegerMask(TupleType type)
 {
-    (void)instr; (void)a;
+    int mask = (1 << type.base) & 0x1e;
+    if (!mask)
+        return 0;
+    return mask;
+}
+// The original reads the operand of the inner convert anew at each use.
+static __forceinline Tuple *Src(Tuple *t) { return *(Tuple *volatile *)&t->src; }
+
+// A convert of a convert folds into one, or goes away when it changes nothing.
+// @ 0x101dd810 open 83% regalloc: whole body; the original keeps instr in edi and its operand in ebx and keeps the type word and its size in stack slots for SymMakeEquiv; ours swaps the two registers, recomputes them, and copies the loop test to the bottom
+Tuple *__fastcall OptFoldConvert(Tuple *instr, Tuple *parent)
+{
+    while (instr->opcode == OP_CONVERT) {
+        Tuple *src = instr->src;
+        if (TupleType::EquivType(instr->type, src->type)) {
+            OptLiftSrc(instr, parent);
+            tls_f6ec = 1;
+            return src;
+        }
+        if (!IntegerMask(instr->type))
+            break;
+        if (TYPE_SIZE(instr->type) > TYPE_SIZE(src->type))
+            break;
+        if (src->opcode != OP_CONVERT)
+            break;
+        if (!IntegerMask(Src(src)->type))
+            break;
+        if (TYPE_SIZE(src->type) <= TYPE_SIZE(Src(src)->type)
+            && (State()->field_123ec ? 4 : 8) >= TYPE_SIZE(Src(src)->type)) {
+            OptLiftSrc(src, instr);
+            tls_f6ec = 1;
+            break;
+        }
+        if (TYPE_SIZE(src->type) < TYPE_SIZE(Src(src)->type))
+            break;
+        if (!TupleType::EquivType(Src(src)->type, instr->type))
+            break;
+        if ((1 << Src(src)->kind) & 0xffe)
+            break;
+        Tuple *dst = src->dst;
+        dst->sym = SymMakeEquiv(dst->sym, instr->type, TYPE_SIZE(instr->type), 0);
+        dst->type = instr->type;
+        src->type = instr->type;
+        OptLiftSrc(instr, parent);
+        tls_f6ec = 1;
+        instr = src;
+    }
+    return instr;
+}
+
+extern TupleType g_103e81fc;                        // the type of a single-precision float
+
+// A float operation whose operands are converts from single precision is done in single precision.
+// @ 0x101ddb30 open 93% other: whole body; in the two-operand case the original loads the operand's type into ecx and compares two registers where ours compares in memory, and the failure return of the convert case is a block of its own
+Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *child, Tuple *parent)
+{
+    switch (instr->opcode) {
+    case OP_CONVERT: {
+        if (instr->type.bits != g_103e81fc.bits)
+            return 0;
+        Tuple *src = child->src;
+        OptPopOpr(parent, instr, src);
+        child->src = 0;
+        Tuple::Free(child);
+        instr->src = 0;
+        Tuple::Free(instr);
+        return src;
+    }
+    case 0x516: {
+        OptRetypeOp(instr, g_103e81fc);
+        OptPopOpr(parent, instr, child);
+        Tuple *src = child->src;
+        child->src = instr;
+        instr->src = src;
+        return child;
+    }
+    case 0x52c:
+    case 0x52d:
+    case 0x52e:
+    case 0x534: {
+        if (State()->isDouble)
+            return 0;
+        if (instr->src->next->next)
+            return 0;
+        Tuple *other = instr->src;
+        if (other == child)
+            other = child->next;
+        if (other->opcode == OP_CONVERT) {
+            if (other->src->type.bits != g_103e81fc.bits)
+                return 0;
+            OptRetypeOp(instr, g_103e81fc);
+            OptPopOpr(parent, instr, child);
+            Tuple *src = child->src;
+            child->src = instr;
+            if (instr->src == child) {
+                instr->src = src;
+                src->next = other->src;
+            } else {
+                instr->src = other->src;
+                other->src->next = src;
+            }
+            other->src = 0;
+            Tuple::Free(other);
+            return child;
+        }
+        if (other->opcode != 0x4f9)
+            return 0;
+        if (instr->opcode == 0x534 && other == instr->src)
+            return 0;
+        if (!OptDoubleConstMakeSingle(other))
+            return 0;
+        OptRetypeOp(instr, g_103e81fc);
+        OptPopOpr(parent, instr, child);
+        Tuple *src = child->src;
+        child->src = instr;
+        if (instr->src == child) {
+            instr->src = src;
+            src->next = other;
+        } else {
+            instr->src = other;
+            other->next = src;
+        }
+        return child;
+    }
+    case 0x53d: {
+        Tuple *other = instr->src;
+        if (other == child)
+            other = child->next;
+        if (other->opcode == OP_CONVERT) {
+            if (other->src->type.bits != g_103e81fc.bits)
+                return 0;
+            instr->type = g_103e81fc;
+            OptRemoveCvt(instr, child);
+            OptRemoveCvt(instr, other);
+            return instr;
+        }
+        if (other->opcode != 0x4f9)
+            return 0;
+        if (!OptDoubleConstMakeSingle(other))
+            return 0;
+        instr->type = g_103e81fc;
+        OptRemoveCvt(instr, child);
+        return instr;
+    }
+    }
     return 0;
 }
 
-// @ 0x101ddb30 open other: large opcode switch with OptRemoveCvt calls
-Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *a, Tuple *b)
+struct tagSYM {
+    char field_0[0x18];
+    int field_18;
+};
+
+struct OptState {
+    char field_0[0xf6ec];
+    int changed;                                    // set when a pass changed the tree
+    char field_f6f0[0x123f4 - 0xf6f0];
+    int field_123f4;
+};
+extern __declspec(thread) OptState tls_0;
+
+#define IS_INTEGER(t) ((1 << (t).base) & 0x1e)
+
+// The destination of a retyped instruction gets a symbol of the new type.
+static __forceinline void RetypeDst(Tuple *instr, TupleType type)
 {
-    (void)instr; (void)a; (void)b;
-    return 0;
+    Tuple *dst = instr->dst;
+    instr->type = type;
+    tagSYM *sym = SymMakeEquiv(dst->sym, type, type.Size(), 0);
+    dst->sym = sym;
+    if (dst->kind == 1 && sym->field_18)
+        dst->field_28 = (int)sym;
+    dst->type = type;
 }
 
-// @ 0x101ddda0 open other: large opcode switch with Init/SymMakeEquiv calls
-Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *a)
+// An operand of another type gets a convert to the type.
+static __forceinline void ConvertOperand(Tuple *op, Tuple *instr, TupleType type)
 {
-    (void)instr; (void)a;
-    return 0;
+    if (!TupleType::EquivType(op->type, type))
+        OptInsertConvert(op, instr, type);
+}
+
+// An operation on operands shortened from a wider integer type is done in the wider type, and the result shortened.
+// @ 0x101ddda0 open 92% regalloc: whole body; with conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3 the original zero-extends the size it passes to Init, keeps the operand's next in a slot and the new type in esi, and places the switch's first case first
+Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
+{
+    switch (instr->opcode) {
+    case 0x515:
+    case 0x52c:
+    case 0x52e:
+    case 0x531:
+    case 0x532:
+    case 0x533: {
+        Tuple *convert = instr->src;
+        if (convert->opcode != OP_CONVERT)
+            break;
+        TupleType wide = convert->src->type;
+        TupleType narrow = convert->type;
+        if (TYPE_SIZE(narrow) >= TYPE_SIZE(wide))
+            break;
+        if (!IS_INTEGER(wide))
+            break;
+        TyBaseType base = (TyBaseType)narrow.base;
+        if (!IS_INTEGER(narrow))
+            break;
+        if ((int)(narrow.bits & 0xfff) >= (tls_0.field_123f4 ? 4 : 8))
+            break;
+        for (Tuple *op = convert->next; op; op = op->next) {
+            if (op->opcode != OP_CONVERT)
+                return instr;
+            if (TYPE_SIZE(wide) != TYPE_SIZE(op->src->type))
+                return instr;
+            TupleType expected(base, narrow.Size(), TYFEA_DEFAULT);
+            TupleType actual((TyBaseType)op->type.base, TYPE_SIZE(op->type), TYFEA_DEFAULT);
+            if (expected.bits != actual.bits)
+                return instr;
+        }
+        TupleType type;
+        {
+            TupleType widened(base, wide.Size(), TYFEA_DEFAULT);
+            type = widened;
+        }
+        Tuple *next;
+        for (Tuple *op = instr->src; op; op = next) {
+            next = op->next;
+            ConvertOperand(OptLiftSrc(op, instr), instr, type);
+        }
+        RetypeDst(instr, type);
+        instr = OptInsertConvert(instr, parent, narrow);
+        tls_0.changed = 1;
+        break;
+    }
+    case 0x516:
+    case 0x530: {
+        Tuple *convert = instr->src;
+        if (convert->opcode != OP_CONVERT)
+            break;
+        TupleType wide = convert->src->type;
+        TupleType narrow = convert->type;
+        if (TYPE_SIZE(narrow) >= TYPE_SIZE(wide))
+            break;
+        if (!IS_INTEGER(wide))
+            break;
+        TyBaseType base = (TyBaseType)narrow.base;
+        if (!IS_INTEGER(narrow))
+            break;
+        if ((int)(narrow.bits & 0xfff) >= (tls_0.field_123f4 ? 4 : 8))
+            break;
+        TupleType type;
+        {
+            TupleType widened(base, wide.Size(), TYFEA_DEFAULT);
+            type = widened;
+        }
+        OptLiftSrc(instr->src, instr);
+        RetypeDst(instr, type);
+        if (!TupleType::EquivType(type, instr->src->type))
+            OptInsertConvert(instr->src, instr, type);
+        instr = OptInsertConvert(instr, parent, narrow);
+        tls_0.changed = 1;
+        break;
+    }
+    }
+    return instr;
 }

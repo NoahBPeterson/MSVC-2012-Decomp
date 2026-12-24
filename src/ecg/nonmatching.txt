@@ -9,5 +9,4 @@
 100fd0f0  open  98% layout: with layout:0,2,4,5,6,3,9,21,22,10,11,16,20,7,8,15,17,18,19,12,14,13/1 the hot part has the original's listing throughout. The throw block is the cold piece at 102bf086, which the link shares with 0x100cef40; data/functions.csv lists it for that function only, so the check sees a jump out of this one
 101875c0  open  84% layout: the profile's block order (the call block inlined instead of out-of-line), then regalloc (count in esi, t in ebx where the original has the reverse) and a 4-byte frame pad (0x14 vs 0x18)
 10190010  open  80% regalloc: type spills to [ebp-0x1c] here vs [ebp-0x14] there, the generation stays in a stack slot instead of esi, and the list iterators land in different registers; block order follows the profile
-101c0e60  open  -
 101c1160  open  88% regalloc: argument and definition lifetimes differ

@@ -22,7 +22,7 @@ int __fastcall LoMoveOpcode(int);
 int __fastcall PpSsaIsBroadcast(Tuple *, int);
 void __fastcall SzoRetypeLeaf(Tuple *, unsigned);
 void __fastcall Init(unsigned, int, void *, void *);
-unsigned char __fastcall allshr(unsigned __int64, unsigned);
+
 
 static __forceinline bool IsTrackedOperand(Tuple *p)
 {
@@ -37,69 +37,102 @@ static __forceinline bool IsTrackedOperand(Tuple *p)
 
 tagSYMBOL *__fastcall PpSsaIsVectorConstant(Tuple *t, tagYMMVALTYPE *valueType);
 
-// @ 0x101b1cf0 open other: the profile-split definition walk and the exception rewrite are not reproduced byte for byte
+// The extractor reads the whole constant before taking its low byte.
+union ExtractConstant {
+    struct { unsigned low; int high; } words;
+    unsigned char selector;
+};
+static __forceinline unsigned char ReadSelector(Tuple *constant)
+{
+    volatile ExtractConstant bits;
+    bits.words.low = constant->field_28;
+    bits.words.high = constant->field_2c;
+    return bits.selector;
+}
+
+struct SsaDefUses {
+    unsigned count, capacity;
+    void *list;
+};
+extern __declspec(thread) SsaDefUses *tls_114cc;
+
+// @ 0x101b1cf0 open 85% frame: the selector and lane temporaries occupy a smaller frame and the propagation checks remain in the hot body
 int __fastcall PpSsaExtract(Tuple *t, Tuple **out)
 {
     Tuple *src = t->src;
     if (!src)
         return 0;
-    Tuple *def = 0;
-    Tuple *use = src->next;
-    unsigned constWord = 0;
-    unsigned char constKind = 0;
-    if (use && use->kind == 7) {
-        Tuple *reg = use->next;
-        if (!reg)
-            return 0;
-        constWord = (unsigned)reg->field_28;
-        constKind = (unsigned char)constWord;
-        use = reg;
-    } else {
-        use = 0;
+    Tuple *index = 0;
+    __int64 lane = 0;
+    if (src->next && src->next->kind == 7) {
+        index = src->next;
+        lane = ReadSelector(index);
     }
-    def = PpSsaFindDef(src, &use);
+
+    Tuple *operand;
+    Tuple *def = PpSsaFindDef(src, &operand);
     if (!def || !def->src || !def->src->next)
         return 0;
-    if (!use)
-        use = def->src->next;
+    Tuple *value = def->src->next;
     unsigned op = t->opcode;
-    if (op < 0x145 || op > 0x146) {
-        if (op != 0x247 && op != 0x310 && op != 0x32d && op != 0x32f)
+    switch (op) {
+    case 0x145: case 0x146: case 0x32d: case 0x32f: {
+        if (t->dst->kind != 2 && t->dst->kind != 6)
             return 0;
+        __int64 select;
+        switch (def->opcode) {
+        case 0x28c: case 0x3d5:
+            select = value->next->field_28 & 3;
+            break;
+        case 0x2a8: case 0x3e4:
+            select = 2;
+            break;
+        case 0x2aa: case 0x3e6:
+            select = 0;
+            break;
+        default:
+            return 0;
+        }
+        if (!(select & 2))
+            op = (Opcode_dope[op] & 0x4000000) ? 0x33e : 0x154;
+        break;
     }
-    Tuple *d = t->dst;
-    if (!d)
-        return 0;
-    if (d->kind == 2) {
+    case 0x247: case 0x310: {
         if (def->opcode != 0x28d && def->opcode != 0x3d6)
             return 0;
-        Tuple *reg = use->next;
-        unsigned low = (unsigned)reg->field_28 & 3;
-        unsigned __int64 wide = ((unsigned __int64)reg->field_2c << 32) | (unsigned)reg->field_28;
-        unsigned amount = (low + low) * 8;
-        unsigned __int64 shifted = allshr(wide, (unsigned char)amount);
-        if (shifted == 0 && !(Opcode_dope[op] & 0x4000000))
-            op = 0x342;
-        else
-            op = 0x159;
-        if (!PpCanPropagateForward(use, d, t))
-            return 0;
-        PpSsaTupReplaceSrc(t, use, d);
-    } else if (d->kind == 6) {
-        unsigned defOp = def->opcode - 0x28c;
-        if (defOp != 0 && defOp != 2 && defOp != 0x1c && defOp != 0x12b)
-            return 0;
-        Tuple *reg = use->next;
-        unsigned low = (unsigned)reg->field_28 & 3;
-        if (constKind == 6 || !(Opcode_dope[op] & 0x4000000))
-            op = 0x33e;
-        else
-            op = 0x154;
-        if (!PpCanPropagateForward(use, d, t))
-            return 0;
-        PpSsaTupReplaceSrc(t, use, d);
-    } else {
+        // The low two selector bits choose the input and its two-bit lane field.
+        __int64 control = ReadSelector(value->next);
+        lane &= 3;
+        if (lane < 2)
+            value = def->src;
+        unsigned shift = (unsigned)(lane * 2);
+        lane = (control & (3 << shift)) >> shift;
+        if (!lane)
+            op = (Opcode_dope[op] & 0x4000000) ? 0x342 : 0x159;
+        break;
+    }
+    default:
         return 0;
+    }
+
+    if (!IsTrackedOperand(value) || !value->udLink || value->kind != 1 ||
+        !value->reg || value->reg->kind != 1)
+        return 0;
+    // A single use advances the propagation start to the following instruction.
+    bool adjacent = false;
+    if (tls_114cc[operand->field_14 >> 2].count == 1) {
+        def = def->next;
+        adjacent = def == t;
+    }
+    if (!adjacent && !PpCanPropagateForward(value, def, t))
+        return 0;
+    PpSsaTupReplaceSrc(t, src, value);
+    if (index) {
+        if (lane) {
+            index->field_28 = (int)lane;
+            index->field_2c = (int)(lane >> 32);
+        } else
+            PpSsaTupRemoveSrc(t, index);
     }
     t->opcode = MapOpcode(op);
     *out = t->next;

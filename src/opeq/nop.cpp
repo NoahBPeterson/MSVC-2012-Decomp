@@ -6,17 +6,26 @@ extern s_realt Flzero, Flone;
 
 // The tests stand in the order the original's code makes them; the author probably wrote a switch, and the test for 0x530,
 // which is never reached with that value, is left over from it.
-// @ 0x1004cf50 open 91% other: a switch (0x52e, 0x534: 1; 0x531: -1; default 0) gives the three result blocks byte for byte, and with counts v@1=... and speed off also the shared "mov edx, eax", but not the order of tests. Written as that order with one __int64 set on every path, only the 0 block differs in instructions (edx zeroed first, then copied to eax; the original the other way); the counts, prio, swap, copyprop and tailmerge lines tried did not turn it round
+// @ 0x1004cf50 forced 0,8,9,10,1,2,3,5,4/6,7
 __int64 __fastcall nop_val(Tuple *t)
 {
+    // 0 and -1 have equal halves: the original sets the low one and shares the copy to the high one.
+    union {
+        __int64 whole;
+        struct { int low, high; } half;
+    } value;
     unsigned op = t->opcode;
-    if (op <= 0x52d) return 0;
-    if (op == 0x52e) return 1;
-    if (op == 0x531) return -1;
-    if (op <= 0x533) return 0;
-    if (op == 0x530) return 0;
-    if (op == 0x534) return 1;
-    return 0;
+    do {
+        if (op <= 0x52d) value.half.low = 0;
+        else if (op == 0x52e) { value.whole = 1; break; }
+        else if (op == 0x531) value.half.low = -1;
+        else if (op <= 0x533) value.half.low = 0;
+        else if (op == 0x530) value.half.low = 0;
+        else if (op == 0x534) { value.whole = 1; break; }
+        else value.half.low = 0;
+        value.half.high = value.half.low;
+    } while (0);
+    return value.whole;
 }
 
 // @ 0x1004cef0 forced 0,1,5,2,3,4

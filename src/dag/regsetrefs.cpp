@@ -19,7 +19,7 @@ extern __declspec(thread) unsigned char *tls_113f4;
 // DagChkSymRefs does not read its fourth argument, so the original
 // call passes whatever ecx holds for it instead of loading `tuple`;
 // that choice is forced below (conv).
-// @ 0x101bdc80 forced frame align pad; shrinkwrap off; conv ?DagChkSymRefs@@YIXPAUtagSYM@@PAUtagDAGNODE@@IPAVTuple@@@Z dead=3
+// @ 0x101bdc80 forced frame align pad; conv ?DagChkSymRefs@@YIXPAUtagSYM@@PAUtagDAGNODE@@IPAVTuple@@@Z dead=3
 void DagChkRegsetRefs(tagBV *bv, tagDAGNODE *node, unsigned int mode, Tuple *tuple)
 {
     unsigned int index = SbvNext(bv);

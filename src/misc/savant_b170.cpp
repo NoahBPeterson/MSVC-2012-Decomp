@@ -1,13 +1,10 @@
-// build: /EHs-c-
-// build: /Zc:wchar_t-
-// misc.obj, main.obj and gz.obj: the float constant interning, the last flow-graph
-// pass and the uninitialized-use runtime check.
+// build: ltcg /Ob1 /EHs-c- /Zc:wchar_t-
+// misc.obj: the float constant interning.
 #include <string.h>
 #include "real_constant.h"
 
 struct tagSYMBOL;
 struct tagSYM;
-struct RTCFRAMEDESC;
 
 class TupleType {
 public:
@@ -93,14 +90,6 @@ struct tagSYMBOL {
     volatile unsigned short priority; // 0x5d
 };
 
-// The runtime-check frame descriptor of a symbol.
-struct RTCFRAMEDESC {
-    tagSYMBOL *symbol;       // 0x00
-    Tuple *name;             // 0x04
-    int field_8;             // 0x08
-    RTCFRAMEDESC *next;      // 0x0c
-};
-
 // A symbolic initializer record: the value of a constant starts at 0xe.
 struct initil {
     int kind;                // 0x00
@@ -122,27 +111,45 @@ struct initil {
 
 tagSYM *__fastcall MscFindFloatConst(s_realt *value, int size);
 unsigned short __fastcall InterlockedSaturatedAdd16(volatile unsigned short *counter, unsigned short increment);
+struct tagSYMTAB;
+enum tagMEMPOOL { MPOOL_4 = 4 };
 char *__fastcall getmem(unsigned pool, unsigned size);
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *buf, unsigned int size, const char *fmt, ...);
-tagSYMBOL *__fastcall newnametabwithname(char *name, void *tab, unsigned kind, long size,
-                                        unsigned short type, int pool, int storage, int flags,
-                                        int alignment, int insert, int);
+tagSYMBOL *__fastcall newnametabwithname(char *name, tagSYMTAB *tab, unsigned kind, long size,
+                                        unsigned short type, tagMEMPOOL pool, int storage,
+                                        unsigned long flags, unsigned char alignment, int insert, int);
 void MscAddFloatConstSsr(s_realt *value, tagSYMBOL *symbol, int size, long);
-initil *__fastcall new_init(int type);
+enum INIT_TYPE { INIT_KEY = 0, INIT_REAL = 1 };
+initil *__fastcall new_init(INIT_TYPE type);
 initil *__fastcall put_init(initil *init, tagSYMBOL *sym);
-tagSYMBOL *__fastcall putsym(void *tab, tagSYMBOL *sym, int flags);
+enum PutSymFlags { PUTSYM_1 = 1 };
+tagSYMBOL *__fastcall putsym(tagSYMTAB *tab, tagSYMBOL *sym, PutSymFlags flags);
 tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *sym);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, unsigned long size, TupleType type, long off);
+tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long off);
 void __cdecl warning(unsigned level, int code, ...);
-__declspec(noreturn) void __fastcall assert(const unsigned short *expr, int line);
+void __fastcall assert(const unsigned short *expr, int line);
 void MscRoundFloatToSize(Tuple *t);
-extern "C" int __fastcall _FMrt_r4(const s_realt *src, float *out);
-extern void *Symtab0;
+// The conversion of fmath.obj: the link lets it take its arguments in registers.
+extern "C" int __cdecl _FMcheck(double *, short, int);
+extern "C" __declspec(noinline) int __cdecl _FMrt_r4(const s_realt *src, float *out)
+{
+    double value = src->value;
+    *out = (float)(volatile double &)value;
+    return _FMcheck(&value, 4, 1);
+}
+extern tagSYMTAB Symtab0;
 
-// @ 0x100f4f70 open 91%
+// The bits of a constant as they are stored; the size of a long double's slot.
+union FloatBits {
+    double d;
+    float f;
+    unsigned words[4];
+};
+
+// @ 0x100f4f70 forced 0,1,12,2,3,11,4,5,6,10/7,8,9; frame align pad; conv ?MscAddFloatConstSsr@@YIXPAUs_realt@@PAUtagSYMBOL@@HJ@Z dead=3
 tagSYM *__fastcall MscFloatConst(Tuple *t, bool b)
 {
-    s_realt value;
+    FloatBits value;
     MscRoundFloatToSize(t);
     rwlock *lock = global_symtab_lock;
     lock->AcquireExclusive();
@@ -152,57 +159,36 @@ tagSYM *__fastcall MscFloatConst(Tuple *t, bool b)
     } else {
         unsigned len = t->Size() * 2 + 9;
         char *buf = getmem(5, len);
-        if (t->Size() == 8) {
-            value.value = t->real.value;
-            sprintf_s(buf, len, "__real@%.8x%.8x", ((unsigned *)&value.value)[1], ((unsigned *)&value.value)[0]);
-        } else if (t->Size() == 4) {
-            if (_FMrt_r4(&t->real, (float *)&value.value) && b)
-                warning(2, 0x2f4);
-            sprintf_s(buf, len, "__real@%.8x", *(unsigned *)&value);
+        int size = t->Size();
+        if (size == 8) {
+            value.d = t->real.value;
+            sprintf_s(buf, len, "__real@%.8x%.8x", value.words[1], value.words[0]);
         } else {
-            assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0x1ba6);
-            if (b)
-                warning(2, 0x2f4);
+            if (size == 4) {
+                if (_FMrt_r4(&t->real, &value.f) && b)
+                    warning(2, 0x2f4);
+            } else {
+                assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0x1ba6);
+                if (b)
+                    warning(2, 0x2f4);
+            }
+            sprintf_s(buf, len, "__real@%.8x", value.words[0]);
         }
-        tagSYMBOL *symbol = newnametabwithname(buf, Symtab0, 5, t->Size(), 4, 4, 1, 0x1a0, 0, 0, 1);
+        tagSYMBOL *symbol = newnametabwithname(buf, &Symtab0, 5, t->Size(), 4, MPOOL_4, 1, 0x1a0, 0, 0, 1);
         symbol->field_20 &= ~0x2000;
         MscAddFloatConstSsr(&t->real, symbol, t->Size(), (long)buf);
-        initil *init = new_init(0);
+        initil *init = new_init(INIT_KEY);
+        unsigned long key = symbol->field_28;
         init->field_c = 0;
-        init->value = symbol->field_28;
-        init->subrecord = new_init(1);
+        init->value = key;
+        init->subrecord = new_init(INIT_REAL);
         init->subrecord->count = 1;
         init->subrecord->field_8 = 5;
         init->subrecord->size = (unsigned short)t->Size();
         memcpy(&init->subrecord->real, &value, t->Size());
         put_init(init, symbol);
-        sym = SymMakeUserVar(putsym(Symtab0, symbol, 1));
+        sym = SymMakeUserVar(putsym(&Symtab0, symbol, PUTSYM_1));
     }
     lock->Release();
-    return SymMakeEquiv(sym, t->Size(), t->type, 0);
+    return SymMakeEquiv(sym, t->type, t->Size(), 0);
 }
-
-// main.obj: the last flow-graph pass of a function.
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
-
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags_e4;       // 0xe4
-};
-
-enum FG_MERGE_ENUM { FG_MERGE_2 = 2 };
-
-extern volatile long AbortInProgress;
-extern "C" void __fastcall ExitPass(unsigned long);
-extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-extern __declspec(thread) int tls_dcbc;
-extern __declspec(thread) int tls_1073c;
-
-void __fastcall FgDoLateFlowOpts(tagFUNC *, FG_MERGE_ENUM);
-void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *);
-void __fastcall PogoOptCodeMotion(tagFUNC *);
-void __fastcall FgCodeMotion(tagFUNC *);
-int __fastcall MdmOptimizeProlog(tagFUNC *);
-void __fastcall FgCoalesceLabels(tagFUNC *);
-void __fastcall FgRemoveAllDeadCodeAfterBranchOrReturn(tagFUNC *);

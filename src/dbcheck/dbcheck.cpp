@@ -1,10 +1,10 @@
 // build: ltcg
 // The debug checker's temporary expression list, indexed by the source symbol.
-#include "fleet/tuple_s082.h"
+#include "tuple.h"
 
 struct SymInfo {
     unsigned char pad[0x20];
-    unsigned short field_20;
+    unsigned int field_20;
 };
 struct tagSYM {
     unsigned char pad_c[0xc];
@@ -17,22 +17,20 @@ struct symlist {
     tagSYM *sym;
 };
 struct symtable {
-    int count;
-    symlist *buckets[256];
+    unsigned count;
+    symlist *buckets[1021];     // the index keeps its low two bits clear
 };
 
 // The thread's free list of temporaries lives at offset 0xdb0c in its block.
 struct DbTmpState {
-    unsigned char pad[0xdafc];
+    unsigned char pad[0xdae0];
+    symtable *table;
+    unsigned char field_daf4[8];
     symlist *free;
 };
 extern __declspec(thread) DbTmpState tls_0;
 
 template <class T> T *__fastcall MscListNew(int size, T **freeList);
-
-// @ 0x101bdd10 open
-// other: 249-byte SDSU range checker with nested tmp-list walks; not attempted.
-int __fastcall DbCheckSdsuRange(Tuple *a, Tuple *b) { return 0; }
 
 // @ 0x101bde10 exact
 extern "C" unsigned long __tls_index;
@@ -71,34 +69,88 @@ int __fastcall addtmp(symtable *table, tagSYM *sym)
     return 1;
 }
 
-// @ 0x101bde70 open
-// regalloc: the original keeps sym in edx and its SymInfo in ebx; cl 17 picks other registers.
+// Puts a node back on a thread's free list.
+template <class T> __forceinline void MscListFree(T *node, T **freeList)
+{
+    node->next = *freeList;
+    *freeList = node;
+}
+
+// @ 0x101bde70 exact
 int __fastcall removetmp(symtable *table, tagSYM *sym)
 {
-    if (!table->count)
+    if (table->count == 0)
         return 0;
-    unsigned index = sym->field_c->field_20 & 0x3fc;
+    SymInfo *info = sym->field_c;
+    unsigned index = info->field_20 & 0x3fc;
     symlist *p = table->buckets[index];
-    if (!p)
+    if (p == 0)
         return 0;
-    if (p->sym->field_c == sym->field_c && p->sym->field_18 == sym->field_18) {
+    if (p->sym->field_c == info && p->sym->field_18 == sym->field_18) {
         table->buckets[index] = p->next;
-        p->next = tls_0.free;
-        tls_0.free = p;
+        MscListFree(p, &tls_0.free);
         --table->count;
         return 1;
     }
-    for (;;) {
-        symlist *n = p->next;
-        if (n->sym->field_c == sym->field_c && n->sym->field_18 == sym->field_18) {
+    for (; p->next; p = p->next) {
+        if (p->next->sym->field_c == info && p->next->sym->field_18 == sym->field_18) {
+            symlist *n = p->next;
             p->next = n->next;
-            n->next = tls_0.free;
-            tls_0.free = n;
+            MscListFree(n, &tls_0.free);
             --table->count;
             return 1;
         }
-        p = n;
-        if (!p->next)
+    }
+    return 0;
+}
+
+enum tagMEMPOOL { POOL_DBCHECK = 0x15 };
+void __fastcall freemem(tagMEMPOOL pool);
+
+// Nonzero when the leaf is a register or temporary with a symbol to follow.
+static __forceinline int IsSymLeaf(Tuple *leaf)
+{
+    int mask = (1 << leaf->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+
+static __forceinline int CheckRange(Tuple *first, Tuple *last)
+{
+    DbTmpState *state = &tls_0;
+    for (; first != last->next; first = first->next) {
+        if (first->flags & TUPLE_IS_INSTR) {
+            for (Tuple *leaf = first->src; leaf; leaf = leaf->next) {
+                if (IsSymLeaf(leaf) && leaf->sym->field_18) {
+                    if (!removetmp(state->table, leaf->sym))
+                        return 0;
+                }
+            }
+            for (Tuple *leaf = first->dst; leaf; leaf = leaf->next) {
+                if (((1 << leaf->kind) & 6) && leaf->sym->field_18)
+                    addtmp(state->table, leaf->sym);
+            }
+            if (!((1 << first->kind) & 0xa0000))
+                continue;
+        }
+        if (state->table->count > 0)
             return 0;
     }
+    if (state->table->count != 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x101bdd10 forced 0,18,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21; prio _ok$1 first; reg _ok$1 esi; reg s16 ebx
+int __fastcall DbCheckSdsuRange(Tuple *first, Tuple *last)
+{
+    int ok = 0;
+    DbTmpState *state = &tls_0;
+    state->table = (symtable *)getmem(POOL_DBCHECK, sizeof(symtable));
+    state->free = 0;
+    if (CheckRange(first, last))
+        ok = 1;
+    freemem(POOL_DBCHECK);
+    return ok;
 }

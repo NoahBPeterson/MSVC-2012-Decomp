@@ -1,16 +1,12 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 100c6230  open  84% regalloc: whole body present; the original keeps sig in edi and e in esi with a 0x424 frame (ours 0x41c), and the profiled block order differs
 100fbdf0  open  84%
-10101770  open  71%
+10101770  open  75% other: with frame:align=on what is left is `mov al, bl / test al, al` for `held` (ours masks it; without the mask c2 keeps held and global in one register, whatever type, __assume, escape or later reassignment was tried, and no copyprop site undoes it) and the block order
 101193c0  open  58% regalloc: the 2005 body was adapted (TLS module at 0x850, 2012 buffers at 0x1858/0x2878, 2012 assert codes) but ours is 601 bytes vs 207 hot - the hot path is not yet collapsed like the original's, and the cxx_undname_aux/managed-name split differs 58%
-10119490  open  73% regalloc: the source is the 2005 reconstruction of the same function (undname into the thread buffers, "`adjustor" thunk rewriting with "[thunk]:", size 0x1018 for the offset output) and the import calls are dllimport, but c2 keeps adj/out in stack slots (frame 0x10) where the original has them in edi/esi (frame 8), and it computes the flags as a branchless mask instead of the original's 0x80/0x1000 + or 0x800 branches; the profile's cold-block placement is not reproduced either
 1011b890  open  87% regalloc: esi is saved after the early exit (shrink-wrapped) where the original saves it with ebx and edi, the opcode of the loop is in eax where the original keeps it in ecx, and the thread-state base is folded into the field offset instead of being computed with `add eax, 8`
-1011d550  open  70% layout: PGO block order keeps the cold blocks inline, c2 merges the two field_36 bit tests and the two flags_3b shift tests, frame pad (push ecx vs sub esp,0xc) and regalloc differ
 1011e760  open  56% regalloc: the record dispatch (0/0x15 vs 10 vs 0x13 vs 9/0xc) and the LTCG symbol lookup paths are reconstructed approximately; frame is 8-aligned in the original (and esp, -8)
 1011e9d0  open  56%
 1011fba0  open  54% regalloc: the lock guards' bodies (shared release with its refcount, exclusive acquire/release) are only partly reproduced - the original inlines one guard release and calls another Release; then the profile's block order and the aligned frame
-10122890  open  70%
-10122d40  open  69%
 10123640  open  80%
 10123a30  open  0%
 1012f350  open  26% other: header bytes, magic, version/FirstILVersion and key/flags reconstructed; the 2012 version ladder has new build numbers and was rebuilt as a binary-search switch whose case list is not reconstructed (default fatal only)
@@ -18,5 +14,5 @@
 1019ad50  open  85% regalloc: the byte scans zero the accumulator directly rather than copying zero from ecx and sharing the conditional return with the eight-byte case.
 1019cce0  open  75% frame: the original aligns the stack with and esp,-8 (decided by the whole-program link), keeps the symbol-table lock in ebx and reads the name entry again after the search; this one-file build does none of that
 101a76a0  open  88% other: the TLS module pointer resolves to offset 0x80 here (0x850 in the original) and carries no symbol annotation, so the load cannot be normalized; the early-exit block is also laid out inverted
-101ab7b0  open  92% regalloc: for size c2 keeps the zero of the logarithm in ebx from the first compare on; with speed on and counts entry=1000 the code is right but for the loop test, copied in front of the loop
-101e0630  open  other: 326-byte name-shortener; the build's loop and register allocation differ from the original
+101ab7b0  open  92% regalloc: for size c2 keeps the zero of the logarithm in ebx from the first compare on; with speed on, counts entry=1000 fill bi@21.0=0:0:0 and the block order forced, only 3 bytes of padding in front of the loop test are too many
+101e0630  open  95% frame: with reg t248 edx the one difference is a frame slot the original does not have (push ecx)

@@ -1,0 +1,24 @@
+# GdfCalcAvail (src/globdf/subq_100d5210.cpp). The profile: one counts line per inlined copy of a helper, with sums that fit
+# at every block (as many visits go in as come out). It was found by a search over the original's branch probabilities; the
+# probabilities decide nearly all registers. The five lines at the end say in which order the last values are coloured.
+counts ?GdfCalcAvail@@YIXPAUtagBLOCK@@0@Z entry=10000000 fill @3=20000 @4=9980000 L8#1=7487937/2495979 @1=9980000 @2=3916 @31=944668 @32=26633733 @29=26633733 @30=1163558 L22#1=17578401/9055332 L8#2=2408023/87956 L10#1=588529/39994 @13=47082 @14=541447
+counts ?GdfUpdateAvail@@YIXPAUtagBLOCK@@PAE@Z entry=27797291 fill @1=4495541 @2=23301750 @5=138731 @6=23163019 @15=20934808 @16=2228211 @13=2228211 @14=1823082
+counts ?SbvCalcDataFlow@@YIXPAUtagBV@@000PAE@Z entry=27797291 fill @1=8339187 @2=19458104
+counts ??$SbvCopyInl@U?$AddInline@$00@@UFreeCalled@@@@YIXPAUtagBV@@0@Z entry=19458104 fill @3=5690112 @4=13767992 @5=27630814 @6=0 @15=17297753 @16=2160351 @13=2160351 @14=381238
+counts ??$AllocNodeInl@$00@@YIPAUtagSBV@@PAUtagBV@@@Z entry=27630814 fill @5=27356525 @6=274289 @23=82070 @24=27274455 @21=27274455 @22=190921177
+counts ??$SbvCopyInl@UAddCalled@@U?$FreeInline@$00@@@@YIXPAUtagBV@@0@Z entry=19458104 fill @5=49995 @6=26442215 @1=13015854 @2=13476356 @15=14593578 @16=4864526 @13=4864526 @14=481588050
+counts ??$SbvMinusInl@$00@@YIXPAUtagBV@@0@Z entry=19458104 fill @5=14229862 @6=33107879 @9=24830909 @10=8276970 @1=4644499 @2=28463380 @13=18623182 @14=6207727 @17=17133327 @18=1489855
+counts ??$SbvOrInl@$00@@YIXPAUtagBV@@0@Z entry=19458104 fill @1=12633596 @2=6824508 @9=25276266 @10=4460518 @13=14516110 @14=10760156 @25=17103188 @26=8173078 @31=59986 @32=8113092 @29=8113092 @30=1105925 @17=10727876 @18=32280
+counts ?SbvCmpInl@@YIEPAUtagBV@@0@Z entry=19458104 fill @3=4954597 @4=14503507 @5=7304 @6=14600367 @9=4896 @10=14595471 @13=10416439 @14=4179032 @1=10312275 @2=104164 @17=12976841 @18=2290031
+counts ?SbvFreeListInl@@YIXPAUtagBV@@@Z entry=19458104 fill @1=9451787 @2=10006317 @9=2378917 @10=7627400 @25=50858344 @26=8937599 @21=73254 @22=50785090
+counts ??$SbvCopyInl@U?$AddInline@$01@@U?$FreeInline@$01@@@@YIXPAUtagBV@@0@Z entry=8339187 fill @3=814194 @4=7524993 @5=412272 @6=13330131 @15=7757435 @16=581752 @13=581752 @14=1132516
+counts ??$SbvMinusInl@$01@@YIXPAUtagBV@@0@Z entry=8339187 fill @3=8255796 @4=83391 @5=39905 @6=51160 @9=47067 @10=4093 @13=21180 @14=25887
+counts ??$SbvOrInl@$01@@YIXPAUtagBV@@0@Z entry=8339187 fill @1=3752634 @2=4586553 @9=7127908 @10=1257866 @13=7124344 @14=3564 @25=4633140 @26=2494768 @31=2469820 @32=24948 @29=24948 @30=16232 @17=2905 @18=659
+counts ??$SbvFreeNodeInl@$00@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=486452576 fill @1=161446 @2=481265158 @17=413484690 @18=72967886
+counts ??$AllocNodeInl@$01@@YIPAUtagSBV@@PAUtagBV@@@Z entry=412272 fill @5=57099 @6=355173
+counts ??$SbvFreeNodeInl@$01@@YIXPAUtagBV@@PAUtagSBV@@@Z entry=1714268 fill @5=1012818 @6=3038453 @1=455768 @2=2582685 @17=257140 @18=1457128
+prio ?GdfCalcAvail@@YIXPAUtagBLOCK@@0@Z _changed$1 last
+reg ?GdfCalcAvail@@YIXPAUtagBLOCK@@0@Z _item$1#1 edx
+prio ?GdfCalcAvail@@YIXPAUtagBLOCK@@0@Z _nodePool$1#2 121
+prio ?GdfCalcAvail@@YIXPAUtagBLOCK@@0@Z _set$1#1 122
+prio ?GdfCalcAvail@@YIXPAUtagBLOCK@@0@Z _end$1#1 125

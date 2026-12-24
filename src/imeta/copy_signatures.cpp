@@ -80,7 +80,7 @@ unsigned long IMetaCopySig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const uns
     return size;
 }
 
-// @ 0x101ee8d0 open 95% regalloc: with `frame align pad`, `n` and `left` first and in esi, sig in esi, at in edi and used in ebx, one instruction is left: the load of count into `left`, which the original has after the return type's copy (where sig is read from memory all the same), ours before the test of convention; a loop over `count` itself puts the load there, but then sig stays in esi over that copy
+// @ 0x101ee8d0 forced frame align pad; reg t232 esi
 unsigned long IMetaCopyMethodSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, const unsigned char *sig,
                                  const unsigned char **out, unsigned long size, unsigned long *used)
 {
@@ -104,10 +104,9 @@ unsigned long IMetaCopyMethodSig(tagCILMETASCOPE *to, tagCILMETASCOPE *from, con
     }
     at += CorSigUncompressData(sig + at, &count);
     *used += CorSigCompressData(convention, buffer + *used);
-    unsigned long left = count;
     if (convention != 7)                        // local variables have no return type
         at += IMetaCopyTypeSig(to, from, sig + at, buffer, size - at, used);
-    for (; left; left--)
+    while (count--)
         at += IMetaCopyTypeSig(to, from, sig + at, buffer, size - at, used);
     VERIFY_AT(0xbe0, at == size);
     *out = (unsigned char *)getmem(8, *used);

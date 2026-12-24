@@ -5,9 +5,18 @@ CHECKED_READ(word_48)
 
 class Tuple {
 public:
-    unsigned char pad_8[8];
-    unsigned long opcode;
-    unsigned char pad_48[0x48 - 0xc];
+    void *vtable;
+    Tuple *next;                    // 0x4
+    unsigned long opcode;           // 0x8
+    unsigned char kind;             // 0xc
+    unsigned char flags;            // 0xd
+    unsigned char pad_24[0x24 - 0xe];
+    void *field_24;                 // 0x24
+    int field_28;
+    void *field_2c;                 // 0x2c
+    Tuple *src;                     // 0x30
+    Tuple *dst;                     // 0x34
+    unsigned char pad_48[0x48 - 0x38];
     unsigned short word_48;
 };
 
@@ -48,14 +57,76 @@ struct SymForCg {
 int __fastcall MscCorManagedMemAccessIntrin(unsigned short);
 int __fastcall WpaBUTupUsedInRestrictSafeContextOnly(Tuple *, int, int, int);
 
-// @ 0x101ecf00 open
-// other: 221-byte assembly-conservativeness walker with two nested opcode/argument loops; not attempted.
-enum WPA_PHASE { WPAP_BEGIN };
-void __fastcall WpaBUMakeAsmConserv(Tuple *t, WPA_PHASE phase) {}
+enum WPA_PHASE { WPAP_BEGIN, WPAP_TWO = 2 };
 
-// @ 0x101ecce0 open
-// other: 535-byte restrict-parameter collector; needs the full call/restrict graph and SBV machinery.
-void __fastcall WpaBUCollectRestrictParams(Tuple *t) {}
+struct tagSYMBOL {
+    unsigned char pad_20[0x20];
+    unsigned long flags_20;         // 0x20
+};
+
+struct tagSYM {
+    unsigned char pad_4[4];
+    tagSYMBOL *symbol;              // 0x4
+    unsigned char pad_9[1];
+    unsigned char flags_9;          // 0x9
+    unsigned char pad_c[2];
+    tagSYM *root;                   // 0xc
+    tagSYM *next_root;              // 0x10
+};
+
+void __fastcall WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE phase);
+
+// Takes restrict away from a symbol an assembly instruction touches and marks its root chain as taken by asm.
+static __forceinline void MakeSymAsmConserv(tagSYM *sym, WPA_PHASE phase)
+{
+    if (sym && sym->root->symbol) {
+        if (phase != WPAP_TWO)
+            sym->root->symbol->flags_20 |= 0x2000;
+        WpaSetSymNoRestrict(sym, phase);
+        for (tagSYM *r = sym->root; r; r = r->next_root)
+            r->flags_9 |= 4;
+    }
+}
+
+// @ 0x101ecf00 forced conv ?WpaSetSymNoRestrict@@YIXPAUtagSYM@@W4WPA_PHASE@@@Z dead=1; reg t375 ecx
+// Marks every symbol an assembly instruction reads or writes as not restrict and its root chain as taken by asm.
+void __fastcall WpaBUMakeAsmConserv(Tuple *t, WPA_PHASE phase)
+{
+    for (; t; t = t->next) {
+        if (!(t->flags & 1))
+            continue;
+        for (Tuple *e = t->src; e; e = e->next) {
+            tagSYM *sym = 0;
+            switch (e->kind) {
+            case 2:
+                break;
+            case 3:
+                sym = (tagSYM *)e->field_24;
+                break;
+            case 5:
+                sym = (tagSYM *)e->field_2c;
+                break;
+            default:
+                continue;
+            }
+            MakeSymAsmConserv(sym, phase);
+        }
+        for (Tuple *e = t->dst; e; e = e->next) {
+            tagSYM *sym;
+            switch (e->kind) {
+            case 2:
+                sym = (tagSYM *)e->field_24;
+                break;
+            case 6:
+                sym = (tagSYM *)e->field_2c;
+                break;
+            default:
+                continue;
+            }
+            MakeSymAsmConserv(sym, phase);
+        }
+    }
+}
 
 // @ 0x101ecfe0 exact
 void __fastcall WpaBUSetCallerInitsCookie(tagCALLGRAPHNODE *node)

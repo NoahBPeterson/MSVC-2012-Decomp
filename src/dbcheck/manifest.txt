@@ -2,3 +2,4 @@
 dbcheck/dbcheck.cpp  ??$MscListNew@Usymlist@@@@YIPAUsymlist@@HPAPAU0@@Z  101bdce0  ltcg
 dbcheck/dbcheck.cpp  ?DbTmpNew@@YIPAUsymlist@@XZ  101bde10  ltcg
 dbcheck/dbcheck.cpp  ?addtmp@@YIHPAUsymtable@@PAUtagSYM@@@Z  101bde30  ltcg
+dbcheck/dbcheck.cpp  ?removetmp@@YIHPAUsymtable@@PAUtagSYM@@@Z  101bde70  ltcg

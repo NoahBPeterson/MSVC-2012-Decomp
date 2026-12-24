@@ -1,164 +1,159 @@
-// Dead-store elimination: find instructions whose destination is never read and remove them,
-// then re-scan for stores that have to be replaced by a probe so their targets still get defined.
-#include "accessors.h"
+// build: ltcg /O2
+// Dead code elimination: collects the instructions that can be deleted and marks the trees they are part of.
 
-CHECKED_READ(kind)
-
-class TupleType {
-public:
-    unsigned bits;
+struct tagSYMBOL {
+    char field_0[0x10];
+    int field_10;
 };
+struct tagSYM {
+    char field_0[8];
+    unsigned char storage;                  // +8
+    unsigned char flags_9;
+    unsigned char flags_a;
+    char field_b;
+    tagSYMBOL *symbol;                      // +0xc
+};
+
+struct SymFlags { unsigned char low : 7, tracked : 1; };
 
 class Tuple {
 public:
-    void *vtable;               // 0
-    Tuple *next;                // 4
-    int opcode;                 // 8
-    unsigned char kind;         // 0xc
-    unsigned char flags;        // 0xd
-    unsigned char field_e;      // 0xe
-    unsigned char condition;    // 0xf
-    TupleType type;             // 0x10
-    int field_14;               // 0x14
-    Tuple *prev;                // 0x18
-    void *block;                // 0x1c
-    unsigned short line;        // 0x20
-    unsigned short field_22;    // 0x22
-    union { int field_24; void *sym; };   // 0x24
-    union { int field_28; void *reg; };   // 0x28
-    int field_2c;               // 0x2c
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
+    void *vtable;
+    Tuple *next;                            // +4
+    unsigned long opcode;                   // +8
+    unsigned char kind;                     // +0xc
+    unsigned char flags;                    // +0xd
+    unsigned char field_e, condition;
+    unsigned type;                          // +0x10
+    char field_14[0x10];
+    union {                                 // +0x24
+        tagSYM *sym;
+        struct { unsigned char visited, intrinsic; };
+    };
+    char field_28[0xc];
+    Tuple *dst;                             // +0x34
 
     static unsigned char QuerySideEffectHelper(Tuple *t, unsigned char flag);
-    static Tuple *MakeInstr(unsigned long op, TupleType type,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeReg(unsigned long reg, TupleType type, void *a, void *b);
-    static Tuple *MakeRegSet(struct tagBV *bv);
-    static void AppendDst(Tuple *t, Tuple *dst);
-    static void AppendSrc(Tuple *t, Tuple *src);
-    static void InsertBefore(Tuple *where, Tuple *t);
 };
 
-struct tagBV;
-struct tagFUNCBODY { char pad[0x1c]; Tuple *first; };
-struct tagFUNC { char pad[8]; tagFUNCBODY **body; };
+struct tagBODY { char field_0[0x1c]; Tuple *first; };
+struct tagFUNC { char field_0[8]; tagBODY **body; };
+struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
+struct tagSYMLIST;
 
-struct tagTUPLIST { tagTUPLIST *next; tagTUPLIST *field_4; };
-struct tagSYMLIST { tagSYMLIST *next; tagSYMLIST *field_4; };
+template<class T> T *MscListNew(int size, T **freeList);
+template<class T> void MscListUnlink(T *node, T **head);
 
-template<class T> T *__fastcall MscListNew(int size, T **freeList);
-template<class T> void __fastcall MscListUnlink(T *node, T **head);
-template tagSYMLIST *__fastcall MscListNew<tagSYMLIST>(int, tagSYMLIST**);
-template void __fastcall MscListUnlink<tagTUPLIST>(tagTUPLIST*, tagTUPLIST**);
-
-int __fastcall LmdIsSpecialInstr(Tuple *t);
-int __fastcall LgoCanDeleteTup(Tuple *t);
-void __fastcall LgoMarkTreeVisited(Tuple *t, tagTUPLIST **head);
-tagBV *__fastcall BvAllocPbv(int pool);
-void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
+int LmdIsSpecialInstr(Tuple *t);
+int LgoCanDeleteTup(Tuple *t);
+void LgoMarkTreeVisited(Tuple *t, tagTUPLIST **head);
 void freemem(int pool);
+
 extern int NoCodeGenPass;
-extern __declspec(thread) int tls_0;                 // base of the compiler's thread state
+struct ThreadState {                                // named after the offset at which this file's link puts it
+    char field_80[0xed2c - 0x80];
+    tagTUPLIST *field_ed2c;                         // free list nodes
+    char field_ed30[0x114c8 - 0xed30];
+    int field_114c8;
+};
+extern __declspec(thread) ThreadState tls_80;
 
-enum { POOL_TUPLELIST = 8 };
+static __forceinline unsigned char Visited(Tuple *t) { unsigned char v = t->visited; __assume(t != 0); return v; }
+static __forceinline unsigned char StorageOf(tagSYM *s) { return *(unsigned char volatile *)&s->storage; }
+static __forceinline unsigned char IntrinsicOf(Tuple *t) { unsigned char i = t->intrinsic; __assume(t != 0); return i; }
+static __forceinline bool IsMarker(Tuple *t) { return t->kind == 0x15 && t->opcode == 0x555; }
 
-// The opcodes that a store must keep even when its result looks unused.
-static __forceinline bool keepOpcode(unsigned long op)
+// The instructions that dead code elimination looks at.
+static __forceinline bool IsCandidate(Tuple *t)
 {
-    return op == 0x574 || op == 0x58f || op == 0x583 || op == 0x571 || op == 0x56f || op == 0x573;
+    if (Visited(t))
+        return false;
+    if (!(t->flags & 1))
+        return false;
+    if (IsMarker(t))
+        return false;
+    if (t->opcode != 0x577) {
+        if (t->opcode == 0x54e || t->opcode == 0x54d || t->opcode == 0x54c || t->opcode == 0x547)
+            return false;
+        if (t->kind == 0x14 && !(t->opcode == 0x574 || t->opcode == 0x58f || t->opcode == 0x583
+                || t->opcode == 0x571 || t->opcode == 0x56f || t->opcode == 0x573))
+            return false;
+    }
+    if (tls_80.field_114c8 && IntrinsicOf(t) == 0x12)
+        return false;
+    if (t->kind == 0x11)
+        return false;
+    return true;
 }
 
-// Insert an instruction that defines every register, so a dead store still has a use.
-static void insertProbe(Tuple *at)
+// Only assertions used the result: the original keeps the tests and the reads, which the volatile stands for.
+static __forceinline int IsTracked(Tuple *leaf, int pass)
 {
-    Tuple *instr = Tuple::MakeInstr(0x3eb, TupleType(), Tuple::InsertBefore, at);
-    Tuple *reg = Tuple::MakeReg(0x4fb, TupleType(), 0, 0);
-    Tuple::AppendDst(instr, reg);
-    tagBV *bv = BvAllocPbv(POOL_TUPLELIST);
-    *(unsigned char *)((char *)bv + 4) = 1;
-    for (unsigned i = 0x70; i <= 0x7f; ++i)
-        SbvSetBit(bv, i);
-    Tuple::AppendSrc(instr, Tuple::MakeRegSet(bv));
+    if (pass) {
+        if (leaf->kind == 1)
+            return 1;
+        if (leaf->kind == 2)
+            return *(int volatile *)&leaf->sym;
+        return 0;
+    }
+    if (leaf->kind == 1)
+        return 1;
+    if (leaf->kind == 2) {
+        tagSYM *sym = leaf->sym;
+        __assume(sym != 0);
+        if (sym->symbol->field_10 == 0
+                && (StorageOf(sym) == 4 || StorageOf(sym) == 5 || StorageOf(sym) == 3 || StorageOf(sym) == 6)
+                && (sym->flags_9 & 2))
+            return ((SymFlags volatile *)&sym->flags_a)->tracked;
+    }
+    return 0;
 }
 
-// @ 0x1007bb90 open 64% layout: the original is a profiled 828-byte pass whose cold blocks were moved to 0x102c94f5; plain compilation cannot reproduce its block placement or register allocation
-void __fastcall LgoDeadCode(tagFUNC *func)
+// @ 0x1007bb90 open 87% regalloc: every block is there; cse off at L0#4 and L0#8 gives the thread variable's address as in the original, frame align pad the frame, prio _marker$1 first and reg _marker$1 edi the marker; left are registers of the first and the third loop, a dead shr and the block order
+void LgoDeadCode(tagFUNC *func)
 {
-    unsigned char *tls = (unsigned char *)&tls_0;
-    *(tagSYMLIST **)(tls + 0xed2c) = 0;
-    tagSYMLIST *kill = 0;
-    int changed = 0;
+    tls_80.field_ed2c = 0;
+    tagTUPLIST *kill = 0;
+    int marker = 0;
 
-    // First pass: collect the stores that LgoCanDeleteTup says can go.
     for (Tuple *t = (*func->body)->first; t; t = t->next) {
-        if (Read_kind(t) == 0x15) {
-            if (t->opcode == 0x555) { changed = 1; continue; }
-            if (!keepOpcode((unsigned)t->opcode)) continue;
-        } else {
-            if ((unsigned char)t->sym) continue;
-            if (!(t->flags & 1)) continue;
-            if (Read_kind(t) == 0x15) {
-                if (t->opcode == 0x555) continue;
-                if (!keepOpcode((unsigned)t->opcode)) continue;
-            }
-            if ((unsigned)t->opcode == 0x577) {
-                // record below
-            } else {
-                if (t->opcode == 0x54e || t->opcode == 0x54d ||
-                    t->opcode == 0x54c || t->opcode == 0x547) continue;
-                if (Read_kind(t) == 0x14) {
-                    // handled by the second pass
-                } else {
-                    if (*(int *)(tls + 0x114c8)) {
-                        if (*(unsigned char *)((char *)t + 0x25) == 0x12) continue;
-                        if (!keepOpcode((unsigned)t->opcode)) continue;
-                    }
-                    if (Read_kind(t) == 0x11 || Read_kind(t) == 0xe) continue;
-                    if (Read_kind(t) == 0x15) {
-                        if (t->opcode == 0x555) continue;
-                        if (!keepOpcode((unsigned)t->opcode)) continue;
-                    }
-                    if (Read_kind(t) == 0xf) continue;
-                    if (LmdIsSpecialInstr(t)) continue;
-                    if (Tuple::QuerySideEffectHelper(t, 0)) continue;
-                }
-            }
+        marker = marker || IsMarker(t);
+        if (!IsCandidate(t))
+            continue;
+        if (t->kind == 0xe || IsMarker(t) || t->kind == 0xf)
+            continue;
+        if (LmdIsSpecialInstr(t) || Tuple::QuerySideEffectHelper(t, 0))
+            continue;
+        if (LgoCanDeleteTup(t)) {
+            tagTUPLIST *node = (tagTUPLIST *)MscListNew<tagSYMLIST>(8, (tagSYMLIST **)&tls_80.field_ed2c);
+            node->next = kill;
+            node->tuple = t;
+            kill = node;
         }
-        if (Read_kind(t) != 0x15 && Read_kind(t) != 0x14 && !LgoCanDeleteTup(t)) continue;
-        tagSYMLIST *node = MscListNew<tagSYMLIST>(8, (tagSYMLIST **)(tls + 0xed2c));
-        node->next = kill;
-        node->field_4 = (tagSYMLIST *)t;
-        kill = node;
     }
 
-    // Work list: mark each candidate's tree visited and move it to the dead list.
-    tagTUPLIST *work = (tagTUPLIST *)kill;
+    tagTUPLIST *work = kill;
     while (work) {
         tagTUPLIST *node = work;
         MscListUnlink<tagTUPLIST>(node, &work);
-        LgoMarkTreeVisited((Tuple *)node->field_4, &work);
-        tagSYMLIST *head = *(tagSYMLIST **)(tls + 0xed2c);
-        node->next = (tagTUPLIST *)head;
-        *(tagSYMLIST **)(tls + 0xed2c) = (tagSYMLIST *)node;
+        LgoMarkTreeVisited(node->tuple, &work);
+        node->next = tls_80.field_ed2c;
+        tls_80.field_ed2c = node;
     }
 
-    // Second pass: stores that cannot simply go are replaced by a probe that defines the register.
-    for (Tuple *u = (*func->body)->first; u; u = u->next) {
-        if (*(unsigned char *)u->sym) continue;
-        if (!(u->flags & 1)) continue;
-        if (Read_kind(u) == 0x15) {
-            if (u->opcode == 0x555) continue;
-            if (!keepOpcode((unsigned)u->opcode)) continue;
+    Tuple *first = (*func->body)->first;
+    int pass = NoCodeGenPass;
+    for (Tuple *t = first; t; t = t->next) {
+        if (!IsCandidate(t) || t->opcode == 0x529 || t->opcode == 0x52a)
+            continue;
+        for (Tuple *dst = t->dst; dst; dst = dst->next) {
+            IsTracked(dst, pass);
         }
-        if (u->opcode == 0x529 || u->opcode == 0x52a) continue;
-        Tuple *dst = u->dst;
-        if (!dst) continue;
-        if ((unsigned char)dst->sym == 0 || !(dst->flags & 1) || Read_kind(dst) != 1) continue;
-        unsigned long field = (unsigned long)dst->field_24 & 0xfff;
-        if (dst->opcode == 0x529 || dst->opcode == 0x52a) continue;
-        if (field > 0x10) continue;
-        insertProbe(u);
     }
-    freemem(POOL_TUPLELIST);
+    if (marker)
+        for (Tuple *t = first; t; t = t->next)
+            if (IsMarker(t))
+                for (Tuple *dst = t->dst; dst; dst = dst->next)
+                    ;
+    freemem(8);
 }
