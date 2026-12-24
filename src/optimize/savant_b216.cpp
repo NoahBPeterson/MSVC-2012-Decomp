@@ -1,9 +1,7 @@
-// Functions of optimize.obj, wpautl.obj and misc.obj (batch 216): the floating-point
-// arithmetic folder, the per-function WPA setup and the question builder's type check.
+// Functions of wpautl.obj and misc.obj (batch 216): the per-function WPA setup and the question
+// builder's type check.
 // build: /GS
-#include <intrin.h>
 #include "pogo.h"
-#include "real_constant.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -14,8 +12,6 @@ struct tagFLOWGRAPH;
 // ---- The tuple interface these functions use (17.00.61030 layout) ----
 
 enum tagMEMPOOL { MEMPOOL_UNUSED };
-
-enum FPMOperation { FPM_OP_NONE };
 
 class TupleType {
 public:
@@ -57,51 +53,24 @@ public:
                                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
     static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
     static void __fastcall Free(Tuple *t);
-    static Tuple *__fastcall MakeFloatConst(TupleType type, s_realt *r);
-    static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *newSrc);
-};
-
-// A constant tuple keeps its real value at 0x24.
-struct tagCONSTTUPLE {
-    char pad_0[0x24];
-    s_realt real;                   // 0x24
 };
 
 extern unsigned char TupCCInverse[];
 extern TupleType g_103e8184;
 extern TupleType g_103e8188;
 extern TupleType g_103e818c;
-extern s_realt Flzero;
 
 int __fastcall MscQuestionToIntrinsic(Tuple *q, int a, Tuple **out);
 int __fastcall QuesNoJumpsNeeded(Tuple *q);
 void __fastcall SymFree(tagSYM *sym);
-Tuple *__fastcall const_cvt(Tuple *c, TupleType type, Tuple *t);
-unsigned char __fastcall FPMOperationIsAllowed(FPMOperation op);
-int __fastcall FMneg(s_realt *in, s_realt *out, int allowed);
-int __fastcall FMcompare(int mask, s_realt *a, s_realt *b);
-void __cdecl warning(unsigned int code, int level, ...);
 
 // ---- The per-thread compiler state ----
 
-extern int _tls_index;
-
-struct ThreadData {
-    char pad_0[0xdcd0];
-    tagFUNC *field_dcd0;            // 0xdcd0
-    char pad_dcd4[0xdcf4 - 0xdcd4];
-    int field_dcf4;                 // 0xdcf4
-    char pad_dcf8[0xf6f4 - 0xdcf8];
-    int field_f6f4;                 // 0xf6f4
-    char pad_f6f8[0xf6fc - 0xf6f8];
-    unsigned char field_f6fc;       // 0xf6fc
-    char pad_f6fd[0x1073c - 0xf6fd];
-    int field_1073c;                // 0x1073c
-    char pad_10740[0x10748 - 0x10740];
-    int field_10748;                // 0x10748
-    char pad_1074c[0x123f4 - 0x1074c];
-    int field_123f4;                // 0x123f4
-};
+extern __declspec(thread) tagFUNC *tls_dcd0;
+extern __declspec(thread) int tls_dcf4;
+extern __declspec(thread) int tls_1073c;
+extern __declspec(thread) int tls_10748;
+extern __declspec(thread) int tls_123f4;
 
 // ---- The flow graph ----
 
@@ -121,11 +90,6 @@ struct tagFUNC {
     char pad_30[0xe4 - 0x30];
     unsigned flags;                 // 0xe4
 };
-
-inline ThreadData *GetThreadData()
-{
-    return ((ThreadData **)__readfsdword(0x2c))[_tls_index];
-}
 
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
@@ -154,11 +118,10 @@ void __fastcall PtInlComputeBenefit(tagFUNC *);
 
 // The per-function WPA setup: reads the phase's options, clears the saved inlining mode around the
 // run and puts it back at the end.
-// @ 0x10098c80 open 89% regalloc: the fourth argument lives in ebx in the original and the saved inlining mode reuses its argument slot; ours swaps them, keeps a second local and 7 blocks stand elsewhere (profile layout)
+// @ 0x10098c80 forced 0,1,2,10,11,13,14,15,17,18,19,27,30,33,34,35,36,38,39,40,41,42,43,44,45,46,47,48,21,22,24,25,26,31,32,12,23/3,4,5,6,7,8,9,16,20,28,29,37; shrinkwrap off; conv ?FgBuildFlowGraph@@YIXPAUtagFUNC@@H@Z dead=1
 void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a, int b)
 {
-    ThreadData *tls = GetThreadData();
-    tls->field_dcd0 = func;
+    tls_dcd0 = func;
     if (WpaBUPass)
         PtInlInitialTest(func);
     int bu = WpaBUPass;
@@ -166,7 +129,7 @@ void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a, in
     if (pogo != 0) {
         if (bu != 0 && pogo == 2)
             PogoPrepReadDataSets(func);
-        if (tls->field_1073c != 0) {
+        if (tls_1073c != 0) {
             if (a == 0) {
                 if (b == 0)
                     PogoDecorateFG(func);
@@ -174,13 +137,13 @@ void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a, in
         }
     }
     int saved;
-    if (a == 0) {
-        saved = a;
+    if (a != 0) {
+        saved = tls_1073c;
+        tls_1073c = 0;
     } else {
-        saved = tls->field_1073c;
-        tls->field_1073c &= 0;
+        saved = *(volatile int *)&a;
     }
-    if (tls->field_123f4 == 0)
+    if (tls_123f4 == 0)
         RgnCreateRegionTree(func);
     if (func->flags & 0x4000000)
         postprocess_SEH(func);
@@ -196,28 +159,28 @@ void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a, in
     } else if (flags & 0x4000000) {
         SehAddOptConstraints(func);
     }
-    if (tls->field_1073c == 2 && b == 0)
+    if (tls_1073c == 2 && b == 0)
         WpaSimulateWrnEmitWarnings(func);
     if (func->flags & 0x4a00000) {
         if (func->field_2c != 0)
             RgnCleanupInitialEh(func);
     }
-    if (tls->field_dcf4 != 0 && FWvmSafe == 0 && b == 0) {
+    if (tls_dcf4 != 0 && FWvmSafe == 0 && b == 0) {
         WpaRemoveNoiseTuples(func);
         FgSimpleFoldCmps(func);
-        if (tls->field_1073c == 2)
-            tls->field_10748 = 1;
+        if (tls_1073c == 2)
+            tls_10748 = 1;
         FgBuildFlowGraph(func, 0);
     }
-    if (tls->field_123f4 == 0)
+    if (tls_123f4 == 0)
         RgnFinishInitialEHCleanup(func);
-    if (tls->field_dcf4 != 0 && FWvmSafe == 0 && b == 0) {
+    if (tls_dcf4 != 0 && FWvmSafe == 0 && b == 0) {
         FgDFOReorderLoopRecogEx(func, 1, b);
         if (PogoMasterFlag == b)
             PtInlComputeBenefit(func);
     }
     if (a != 0)
-        tls->field_1073c = saved;
+        tls_1073c = saved;
 }
 
 // ---- misc.obj ----
@@ -278,72 +241,4 @@ int __fastcall MscIsQuestionable(TupleType type, Tuple *t, Tuple *x, Tuple *y, u
     SymFree(q2->dst->sym);
     Tuple::Free(q2);
     return result;
-}
-
-// ---- optimize.obj ----
-
-struct FloatHandler {
-    int opcode;
-    int (__cdecl *fn)(s_realt *a, s_realt *b, s_realt *out, int allowed);
-};
-extern FloatHandler g_100018b8[];
-
-// Folds a floating-point operator tuple whose operand is a real constant: negates it, or combines
-// it with the second constant through the handler for the opcode, then converts the result.
-// @ 0x10061bc0 open 84% regalloc: the original's switch indexes a byte table (many opcode aliases) where ours compares case by case, and its handler-table walk keeps the entry in eax only after the loop; the kind loads and _FMcompare's mask take other registers
-Tuple *__fastcall OptApplyFloatArith(Tuple *dst, TupleType type, Tuple *src, Tuple *x)
-{
-    s_realt real;
-    if ((type.bits & 0x1f000) != 0x5000 && dst->opcode != 0x514)
-        return 0;
-    if (src->kind != 8)
-        return 0;
-    if (x != 0 && x->kind != 8)
-        return 0;
-    switch (dst->opcode) {
-    case 0x514:
-    case 0x517:
-        return const_cvt(src, type, dst);
-    case 0x516: {
-        FMneg(&((tagCONSTTUPLE *)src)->real, &real, FPMOperationIsAllowed((FPMOperation)0x21));
-        Tuple *c = Tuple::MakeFloatConst(type, &real);
-        Tuple::ReplaceSrc(dst, src, c);
-        return const_cvt(c, type, dst);
-    }
-    case 0x534:
-        if (FMcompare(1, &((tagCONSTTUPLE *)x)->real, &Flzero))
-            return 0;
-        // fall through: a division is checked like a sum once its divisor is known non-zero
-    case 0x52c:
-    case 0x52d:
-    case 0x52e: {
-        if (!FPMOperationIsAllowed((FPMOperation)0xe))
-            return 0;
-        if (!FPMOperationIsAllowed((FPMOperation)3)) {
-            if (FMcompare(1, &((tagCONSTTUPLE *)src)->real, &Flzero))
-                return 0;
-            if (FMcompare(1, &((tagCONSTTUPLE *)x)->real, &Flzero))
-                return 0;
-        }
-        FloatHandler *entry = g_100018b8;
-        while (entry->opcode != dst->opcode) {
-            entry++;
-            if (entry->opcode == 0)
-                break;
-        }
-        if (entry->fn(&((tagCONSTTUPLE *)src)->real, &((tagCONSTTUPLE *)x)->real, &real,
-                      FPMOperationIsAllowed((FPMOperation)0x21))) {
-            ThreadData *tls = GetThreadData();
-            if (tls->field_f6f4 == 2 && tls->field_f6fc == 0) {
-                warning(2, 0x2f4);
-                tls->field_f6fc = 1;
-            }
-            return 0;
-        }
-        Tuple *c = Tuple::MakeFloatConst(type, &real);
-        Tuple::ReplaceSrc(dst, src, c);
-        return const_cvt(c, type, dst);
-    }
-    }
-    return 0;
 }
