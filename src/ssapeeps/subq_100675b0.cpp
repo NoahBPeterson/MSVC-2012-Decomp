@@ -111,16 +111,16 @@ static __forceinline int IsDefined(Tuple *leaf)
 }
 
 // Whether a value of the type fits a register as it is.
-static __forceinline int TypeFits(Tuple *leaf)
+static __forceinline int TypeFits(const TupleType &type)
 {
-    if (TupleType::EquivType(leaf->type, g_103e7370) || TupleType::EquivType(leaf->type, g_103e736c) || TupleType::EquivType(leaf->type, g_103e7368))
+    if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) || TupleType::EquivType(type, g_103e7368))
         return 1;
-    unsigned base = leaf->type.BaseType();
-    if (base == 0xc && leaf->type.Size() <= 0x10)
+    unsigned base = type.BaseType();
+    if (base == 0xc && type.Size() <= 0x10)
         return 1;
-    if (base == 0xd && leaf->type.Size() <= 0x10)
+    if (base == 0xd && type.Size() <= 0x10)
         return 1;
-    if (base == 0xe && leaf->type.Size() <= 0x10)
+    if (base == 0xe && type.Size() <= 0x10)
         return 1;
     return 0;
 }
@@ -129,7 +129,7 @@ static __forceinline int IsMove(Tuple *t, Tuple *dst, Tuple *src)
 {
     switch (t->opcode) {
     case 0x151: case 0x33c:
-        if (!TypeFits(src) || !TypeFits(dst))
+        if (!TypeFits(src->type) || !TypeFits(dst->type))
             return 0;
         // fall through
     case 0x154: case 0x159: case 0x33e: case 0x342:
@@ -144,9 +144,18 @@ static __forceinline int IsMove(Tuple *t, Tuple *dst, Tuple *src)
 }
 
 // The second half can never hold, but the original tests it too.
-static __forceinline int IsSymbol(unsigned char kind)
+static __forceinline int IsSymbol(Tuple *leaf)
 {
-    return kind == 2 || (kind == 2 && kind == 6);
+    if (leaf->kind == 2)
+        return 1;
+    _ReadWriteBarrier();
+    unsigned char kind = leaf->kind;
+    if (kind == 2) {
+        _ReadWriteBarrier();
+        if (leaf->kind == 6)
+            return 1;
+    }
+    return 0;
 }
 
 // A register-to-register copy: dst joins src's definition set (the union is written out here, as the original does).
@@ -164,7 +173,7 @@ static __forceinline void CopyRegToReg(Tuple *dst, Tuple *src)
     tls_0.def_values[to] = value;
 }
 
-// @ 0x100675b0 open 85% regalloc: the original keeps the source's kind in a byte on the stack, dst in edi, src in esi and 0xfff and 0x10 in stack slots; the tails of the repeated tests are merged differently and the profile moves a third of the function to the cold section
+// @ 0x100675b0 open 86% regalloc: the original keeps the source's kind in a byte on the stack, dst in edi, src in esi and 0xfff and 0x10 in stack slots; the tails of the repeated tests are merged differently and the profile moves a third of the function to the cold section
 void CleanSsaMdUpdateSets(Tuple *t)
 {
     Tuple *dst = t->dst;
@@ -192,7 +201,7 @@ void CleanSsaMdUpdateSets(Tuple *t)
             CopyRegToReg(dst, src);
             return;
         }
-        if (MscIsTupCopy(t, 0) && dst->kind == 1 && IsSymbol(src->kind)) {
+        if (MscIsTupCopy(t, 0) && dst->kind == 1 && IsSymbol(src)) {
             if (IsDefined(src)) {
                 if (!IsDefined(dst))
                     return;
@@ -206,7 +215,7 @@ void CleanSsaMdUpdateSets(Tuple *t)
             }
             return;
         }
-        if (MscIsTupCopy(t, 0) && src->kind == 1 && IsSymbol(dst->kind)) {
+        if (MscIsTupCopy(t, 0) && src->kind == 1 && IsSymbol(dst)) {
             if (IsDefined(dst)) {
                 if (IsDefined(src))
                     CleanSsaAddToSet(DefNo(src->ud_link), DefNo(dst), src->ud_link);
