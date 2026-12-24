@@ -101,7 +101,7 @@ static __forceinline Tuple *SrcAgain(const Tuple *t)
     return *(Tuple *const volatile *)&t->src;
 }
 
-// @ 0x100bfc70 open 89% layout: whole. Branch counts and registers forced (esi, ebx, edi for t, leaf, rest), every instruction pairs but the first return (rest is null): the original has mov eax, ebx before pop edi there and after pop esi in the return behind the tail walk, ours has the second form in both. ftail off with a return in each arm gives two copies, scheduled alike
+// @ 0x100bfc70 open 89% layout: whole. With ftail off for the join of the two returns, guessed counts, registers and block order forced, every instruction, register and place is the original's but the last return: c2force gives the inner tests of the opcode switch a zero count, c2 then splits the hot part in two sections there and does not copy the epilogue over the jump to it
 Tuple *Tuple::AppendDst(Tuple *t, Tuple *dst)
 {
     Tuple *leaf = UseLeaf(dst);
@@ -151,11 +151,12 @@ Tuple *Tuple::AppendDst(Tuple *t, Tuple *dst)
             }
         }
     }
-    if (!rest)
+    if (rest) {
+        Tuple *next;
+        while ((next = leaf->next) != 0)
+            leaf = next;
+        leaf->next = rest;
         return leaf;
-    Tuple *next;
-    while ((next = leaf->next) != 0)
-        leaf = next;
-    leaf->next = rest;
+    }
     return leaf;
 }

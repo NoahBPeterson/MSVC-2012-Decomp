@@ -1,4 +1,3 @@
-// build: /O2
 // Tuple::CmpInstrs: an order over instructions and their operand trees (tuple.obj).
 class TupleType {
 public:
@@ -88,7 +87,7 @@ static __forceinline bool IsUnique(Tuple *t)
                                (t->opcode > 0x57c && t->opcode <= 0x57e) || t->opcode == 0x586);
 }
 
-// @ 0x100af070 open 83% layout: whole; block order, registers and the counts of the profile are left
+// @ 0x100af070 open 89% layout: whole; block order, registers and the counts of the profile are left
 int Tuple::CmpInstrs(Tuple *a, Tuple *b)
 {
     if (a == b)
