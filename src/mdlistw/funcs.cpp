@@ -88,7 +88,7 @@ __forceinline unsigned BaseOf(tagSYMBOL *symbol)
     return base;
 }
 
-// @ 0x101f4650 open 86% regalloc: with conv p2type dead=3,4 only the base-type test differs (cmp cl against cmp ecx)
+// @ 0x101f4650 forced conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; reg _baseType$1 ecx
 void __fastcall WvmMdFuncEnd(tagFUNC *func)
 {
     LiSetColumn(0);
@@ -102,7 +102,8 @@ void __fastcall WvmMdFuncEnd(tagFUNC *func)
     tls_0.column += LiPrint(g_1003b150);
     unsigned long funcType = tls_0.function->funcType;
     TupleType type = Copy(p2type(BaseOf(tls_0.function), funcType, 0, 0));
-    tls_0.column += LiPrint(WvmMdGetType(type, funcType, (tls_0.function->flags3b & 0x1f) == 0xc));
+    unsigned baseType = tls_0.function->flags3b & 0x1f;
+    tls_0.column += LiPrint(WvmMdGetType(type, funcType, baseType == 0xc));
     tls_98a0 = 0;
     LiPrint(szNewline);
 }

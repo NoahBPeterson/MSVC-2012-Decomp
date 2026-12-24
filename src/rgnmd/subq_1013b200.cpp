@@ -154,10 +154,16 @@ __declspec(noinline) long log2(unsigned long n)
     return bits;
 }
 
+// Another caller: the argument is not always 4.
+unsigned char AlignmentOf(tagSYMBOL *sym)
+{
+    return (unsigned char)log2(sym->size);
+}
+
 #define SymbolTable() (SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tls_0.state.symtab)
 
 // count is the number of try blocks in the table.
-// @ 0x1013b200 open 95% regalloc: with reg _i$1#1 esi, _i$1#2 ecx, _end$1 ecx, t836 ecx and _funclet$1 eax the 4 of the field sizes is still in ecx and eax (the original: in edx), and the original passes 4 to log2, whose parameter the link drops here
+// @ 0x1013b200 open 95% regalloc: with speed off, counts that mark the asserts and empty lists as rare, and reg _i$1#1 esi, _i$1#2 ecx, _end$1 ecx, t848 ecx the hot part has the original's order but for 3 bytes; left are the constant 4 of the catchObject size (edx in the original, across the push), the reload of funclet after the pushes, xor esi before mov edx,esp, and the tail the third arm shares
 tagSYMBOL *RgnMdMakeTryBlockMap(tagSTATETABLE *table, int count, tagFUNC *func)
 {
     tagREGION **tries = (tagREGION **)_alloca(count * sizeof(tagREGION *));

@@ -2,6 +2,8 @@
 """What source in src/ may not contain. Run on the changed files: source_check.py FILE...
 
   inline assembly (__asm, _emit, naked), raw bytes placed in code, goto     a match has to be C or C++
+      Except: `__asm { xchg LOCAL, eax }`, once, in the two files of BARRIER. That is the memory barrier of the
+      original (MemoryBarrier() is inline assembly itself); no C gives it. Decided 2026-12-24.
   #pragma comment, #import, #using                                          they make the tools load or write files
   #include of anything but src/ and the compiler's own headers
 
@@ -24,6 +26,16 @@ WORDS = [(re.compile(r"\b(__?asm|__?emit)\b|\b__declspec\s*\(\s*naked\s*\)|\bnak
 DIRECTIVES = re.compile(r"^\s*#\s*(import|using)\b|^\s*#\s*pragma\s+comment\b|__pragma\s*\(\s*comment\b", re.M)
 INCLUDE = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]', re.M)
 
+BARRIER = {"src/unicode/console.cpp", "src/unicode/stderrconsole.cpp"}      # IsStdoutConsole, IsStderrConsole
+EXCHANGE = re.compile(r"\b__asm\s*\{\s*xchg\s+[A-Za-z_]\w*\s*,\s*eax\s*\}")
+
+
+def allowed(path, code):
+    """code without the one barrier that path may have."""
+    if os.path.normpath(path).replace("\\", "/") not in BARRIER:
+        return code
+    return EXCHANGE.sub(lambda m: "\n" * m.group(0).count("\n"), code, count=1)
+
 
 def strip(text):
     """Without comments and literals; line numbers stay right."""
@@ -39,7 +51,7 @@ def check(path):
         p = m.group(1).replace("\\", "/")
         if p.startswith("/") or ":" in p or ".." in p.split("/"):
             out.append("%s: #include of %s" % (path, p))
-    code = strip(raw)
+    code = allowed(path, strip(raw))
     for rx, what in WORDS + [(DIRECTIVES, "a directive that makes the tools load or write files")]:
         for m in rx.finditer(code):
             out.append("%s:%d: %s: %s" % (path, code.count("\n", 0, m.start()) + 1, what, m.group(0).strip()))
@@ -57,6 +69,8 @@ def check(path):
             part.setdefault(here, []).append(l)
     for f, ls in part.items():
         code = strip("\n".join(ls))
+        if f.endswith(path.lower()):
+            code = allowed(path, code)
         for rx, what in WORDS + [(DIRECTIVES, "a directive that makes the tools load or write files")]:
             for m in rx.finditer(code):
                 out.append("%s: %s after macros, in %s: %s" % (path, what, f, m.group(0).strip()))

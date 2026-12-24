@@ -1,0 +1,6 @@
+# LurLinearTestWithAnalysis (src/lur/subq_10088d90.cpp), for its marker's `lines`: counts of the two copies of its helper
+# IsCandidate, measured in the original (c2scope tools/c2count.py: branches taken / not taken while it compiles ordinary
+# C++). A side that never ran and stands in the hot part has a small number instead of 0. Copy 0 tests the second operand,
+# copy 1 the first.
+counts ??$IsCandidate@$0A@@@YI_NPAVTuple@@EH@Z @1=1033 @2=0 @17=201 @18=832 @21=551 @22=281 @25=4 @26=281 @33=199 @34=82 @41=56 @42=26 @49=26 @50=1 @61=199 @62=3
+counts ??$IsCandidate@$00@@YI_NPAVTuple@@EH@Z @1=400 @2=0 @17=224 @18=809 @21=13 @22=809 @25=31 @26=778 @33=766 @34=12 @41=12 @42=4 @49=3 @50=1 @61=776 @62=2

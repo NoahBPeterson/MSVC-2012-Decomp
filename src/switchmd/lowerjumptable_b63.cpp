@@ -169,7 +169,7 @@ static __forceinline int StillContiguous(int contiguous, CaseNode *node)
     return contiguous;
 }
 
-// @ 0x101023f0 open 89% regalloc: with frame align on, the unread argument of MakeLabelRef dropped, the block order, five register lines and one shared stack slot forced, about 13 instructions differ: in the first loop the original has entry in esi from the comparison with its last value to the test of the next one, ours only inside the inner loop (zero keeps esi around it); and it has and ecx, edi; mov edi, ecx for contiguous. Priorities of all the values there, a second pointer and barriers do not move it
+// @ 0x101023f0 open 89% regalloc: with frame align on, conv MakeLabelRef dead=1, spill _entry$1, reg _last$1#1 edx, reg t983 edx (the table pointer at SetLineFrom), reg t1013 ecx, prio t1013 first and prio _index$1 last, 11 instructions differ besides the block order: in the first loop the original loads entry into esi before the comparison with its last value and uses it up to the test of the next one, ours only in the inner loop (zero keeps esi around it); it compares index with the last value in edx there and in ecx in the second loop; and it has and ecx, edi; mov edi, ecx for contiguous. A second pointer (plain or read through volatile), seven spellings of the contiguous test, 194 swaps, guessed profiles and some 6000 combinations of register and priority lines do not give these
 void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
 {
     for (CaseNode *node = t->cases; node != 0; node = node->next)
@@ -281,8 +281,9 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
     }
 
     if (tls_0.field_1073c == 2 && (tls_0.options->flags & 0x20)) {
-        branch->field_28 = t->field_28;
-        t->field_28->field_28 = t;
+        Tuple *link = t->field_28;
+        branch->field_28 = link;
+        link->field_28 = t;
         Tuple::Unlink(t);
         for (CaseNode *node = t->cases; node != 0; node = node->next)
             Tuple::RemoveFromBranchList(node->label, (Tuple *)node);        // the original passes the case, not t

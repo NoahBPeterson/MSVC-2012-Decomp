@@ -56,11 +56,13 @@ static __forceinline int HasManagedHandlers()
     return state->managedHandlers;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 static __forceinline void PopScope()
 {
-    ScopeEntry *entry = tls_0.scopes;
-    ScopeEntry *next = entry->next;
-    entry->next = tls_0.freeScopes;
+    ScopeEntry *next = tls_0.scopes->next;
+    _ReadWriteBarrier();                // the original reads the head twice
+    tls_0.scopes->next = tls_0.freeScopes;
     tls_0.freeScopes = tls_0.scopes;
     tls_0.scopes = next;
 }
@@ -138,7 +140,7 @@ static __forceinline void KeepLoopHandler(Tuple *t, Tuple *label, int inHandler,
     }
 }
 
-// @ 0x101a1890 open 89% regalloc: with `frame align on` the instructions are the original's but for a few; the original keeps tryDepth in ebx, inFilter in edx and a zero in a register
+// @ 0x101a1890 open 91% regalloc: with frame align on, _inFilter$1 edx, _tryDepth$1 ebx, _src$1 ecx, _base$1 ecx and t1559 eax forced, two things are left besides the block order: the original reloads inFilter at the end of the loop where ours does it before the jumps there, and it has mov ecx, eax for the second load of scopes in PopScope
 void SehAddOptConstraints(tagFUNC *func)
 {
     int inFilter = 0;
@@ -323,5 +325,6 @@ void SehAddOptConstraints(tagFUNC *func)
         if (isJump)
             KeepLoopHandler(t, label, inHandler, finallyDepth);
     }
+    __assume(inExcept == 0);            // nothing else reads it, and the original counts it
     freemem((tagMEMPOOL)8);
 }

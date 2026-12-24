@@ -1,2 +1,0 @@
-# whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
-10142330  open  96% regalloc: with reg _t$1 edi; reg _size$1 esi and a few temporaries forced, two copies are left: the original has mov bl, al for the kind of a copy's source where this build has movzx ebx, al, and copies the constant once more (mov ecx, edx) before its (char) test. About 25 spellings of the two and every copyprop and cse site off were tried

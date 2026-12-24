@@ -1,3 +1,4 @@
+// build: ltcg
 // Convert a scalar or vector operation to its packed store-chain opcode.
 #include "tuple.h"
 struct tagSYM {
@@ -6,11 +7,50 @@ struct tagSYM {
 };
 union tagYMMVALTYPE;
 
-int MscIsTupCopy(Tuple *, int);
-int MscIsMisAligned(Tuple *, int);
+// Two callees with bodies: PpSsaGetPackedOpcode relies on the first ignoring its second argument and on the second
+// leaving ecx alone (the same operand is passed on to MscIsFloatOrVectorConstant).
+__declspec(noinline) int MscIsTupCopy(Tuple *t, int)
+{
+    switch ((unsigned)t->opcode) {
+    case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
+        return 1;
+    case 0x151: case 0x33c:
+        return ((unsigned short)t->type.bits & 0xfff) < 16;
+    }
+    return 0;
+}
+
+struct SymAlign {
+    char field_0[0x30];
+    unsigned char align;
+};
+
+__declspec(noinline) int MscIsMisAligned(Tuple *t, int align)
+{
+    if (!t)
+        return 0;
+    if (align < 0x10)
+        return 0;
+    unsigned int curAlign = 1;
+    if (t->kind == 6) {
+        unsigned int a = *((unsigned char *)t + 0x3c);
+        if (a >= curAlign)
+            curAlign = a;
+    } else if (t->kind == 2) {
+        curAlign = ((SymAlign *)t->sym)->align;
+    } else {
+        return 0;
+    }
+    unsigned int req = 0;
+    unsigned int tmp = (unsigned int)align;
+    while (tmp >>= 1)
+        req++;
+    req++;
+    return curAlign < (unsigned int)(unsigned char)req;
+}
 int MscIsFloatOrVectorConstant(Tuple *, tagYMMVALTYPE *);
 
-// @ 0x10171740 open 91% layout: cold dispatch and copy fallback use different registers
+// @ 0x10171740 forced 0,1,2,11,12,20,21,22,23,54,17,18,25,26,10,31,32,47,48,33,13,14,38,35,40,15,16,27,36,37,45,46,50,51,3,4,5,9,34,39,6,7,29,28,30,56,66,49,19,24,8,41,44/55,65,42,52,53,43,57,58,59,60,61,62,63,64,67,69,68; counts entry=1000 fill v@1=1:100,2:20,4:20,6:20,10:20,12:10,13:50,14:20,16:20,20:20,24:150,26:310,28:170,30:30,34:20,36:20; reg t297 edx; speed off
 unsigned long PpSsaGetPackedOpcode(Tuple *t, int width)
 {
     unsigned long result = 0x4f6;
@@ -36,13 +76,15 @@ unsigned long PpSsaGetPackedOpcode(Tuple *t, int width)
     case 0x3dc: case 0x3de: result = 0x3dc; break;
     case 0x3dd: case 0x3df: result = 0x3dd; break;
 
-    case 0xd: case 0xe: case 0x2b6: case 0x2b7:
-    case 0x2e4: case 0x2e5: case 0x3e8: case 0x3e9:
-        result = t->opcode;
-        break;
+    // An opcode that is packed already. One statement per group: only then is a group's test one range check. The
+    // original reads the opcode again here, which volatile gives.
+    case 0xd: case 0xe: result = *(volatile unsigned long *)&t->opcode; break;
+    case 0x2b6: case 0x2b7: result = *(volatile unsigned long *)&t->opcode; break;
+    case 0x2e4: case 0x2e5: result = *(volatile unsigned long *)&t->opcode; break;
+    case 0x3e8: case 0x3e9: result = *(volatile unsigned long *)&t->opcode; break;
     default:
         if (MscIsTupCopy(t, 0)) {
-            if ((1u << t->type.BaseType()) & 0x1e)
+            if ((1u << (t->type.bits >> 12 & 0x1f)) & 0x1e)
                 result = 0x13b;
             else {
                 // Check the memory side of the copy.

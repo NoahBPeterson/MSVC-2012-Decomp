@@ -78,7 +78,7 @@ struct tagSYM {
 };
 #pragma pack(pop)
 // Whether the leaf's kind is one of the kinds in the mask.
-static __forceinline int In(unsigned kind, int kinds)
+static __forceinline int In(unsigned char kind, int kinds)
 {
     int found = 1 << kind & kinds;
     if (found)
@@ -89,7 +89,7 @@ struct tagFUNC;
 unsigned long MapOpcode(unsigned long opcode);
 tagSYMBOL *funcnewlabel(tagFUNC *func);
 extern TupleType g_103e8168, g_103e8174, g_103e8178;
-// @ 0x101d6780 open 86% regalloc: whole body; the original computes the kind mask twice where ours keeps it in edx, picks the last opcode with a branch where ours uses setne, and keeps the pointer and the types in other registers and slots (Free's argument is dropped by the link: conv ?Free@Tuple@@SIXPAV1@@Z dead=0)
+// @ 0x101d6780 forced conv ?Free@Tuple@@SIXPAV1@@Z dead=0; cse L14#7 off; cse L14#6 off; cse L14#5 off
 Tuple *MscStringLen(tagFUNC *func, Tuple *t)
 {
     TupleType charType;
@@ -116,6 +116,7 @@ Tuple *MscStringLen(tagFUNC *func, Tuple *t)
     TupleType stringType = string->type;
     Tuple *dst = t->dst;
     TupleType resultType = dst->type;
+    TupleType compareType = resultType;
     Tuple::UnlinkDst(t, dst);
     Tuple *end = Tuple::MakeLabel(funcnewlabel(func));
     Tuple *pointer = Tuple::MakeTmpVar(string->type);
@@ -137,8 +138,10 @@ Tuple *MscStringLen(tagFUNC *func, Tuple *t)
         length = last->dst;
         break;
     }
-    int compatible = resultType.IsCompatibleWith(stringType);
-    last = Tuple::MakeUnary(compatible ? 0x514 : 0x510, resultType, dst, length, Tuple::InsertAfter, last);
+    if (compareType.IsCompatibleWith(stringType))
+        last = Tuple::MakeUnary(0x514, resultType, dst, length, Tuple::InsertAfter, last);
+    else
+        last = Tuple::MakeUnary(0x510, resultType, dst, length, Tuple::InsertAfter, last);
     Tuple::Unlink(t);
     Tuple::Free(t);
     return last;

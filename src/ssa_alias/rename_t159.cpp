@@ -121,8 +121,11 @@ static __forceinline unsigned Capacity()
 static __forceinline void PushDefRename(Tuple *t, Tuple *leaf, int hash, tagBLOCK *block)
 {
     if (!leaf->ssaKind) {
-        ++tls_114dc;
-        leaf->defNo = tls_114dc;
+        // The assertion makes the increment one instruction, with a read of its own behind it.
+        auto *lastDef = &tls_114dc;
+        __assume(lastDef != 0);
+        ++*lastDef;
+        leaf->defNo = *lastDef;
         leaf->ssaKind = SSA_CONTEXT_TWO;
         leaf->ud_link = t;
         if (tls_114dc >= tls_114a8)
@@ -184,7 +187,7 @@ static __forceinline void RenameInstr(tagBLOCK *block, Tuple *t, SSACLASS cls)
     }
 }
 
-// @ 0x1005bf80 open 85% regalloc: whole body; with a guessed profile, the aligned frame and the dead arguments of SsaGoptPageInPhis and SsaOptKillReaching forced 91%, then what is left is registers and block order (the thread block spilled, cls in ebx there) and the pool sizes, compared in a register there; a register search of 15 minutes got no nearer than 140 differing lines
+// @ 0x1005bf80 open 85% regalloc: whole body; with the aligned frame, the dead arguments of SsaGoptPageInPhis and SsaOptKillReaching, 4 cse, tail merge and code motion sites off and 20 register, spill and priority lines forced (cls first in ebx, block next in edi, the thread block last) 64 lines differ, 42 without registers; left are the registers where the new record is filled (leaf in ecx, hash in eax and below in ecx there; asking for these changes nothing) and the block order
 void SsaGoptOptimize(tagFUNC *func, int, SSACLASS cls)
 {
     // The arcs still to be followed, for each block on the way down to this one.
@@ -285,9 +288,11 @@ static __forceinline TypeSize SizeOf(Tuple *t)
 }
 
 // SsaIgnoreSrcMd (0x1008f170), inlined: an `and` with all ones, or an instruction on one register twice.
-static __forceinline int IgnoreSrc(Tuple *t, Tuple *leaf)
+// Its only test is the switch; the original's profile put a check of the range in front of it, in one of the two copies
+// (`checkLow`) of both ends.
+static __forceinline int IgnoreSrc(Tuple *t, Tuple *leaf, bool checkLow)
 {
-    if (t->opcode > 0x3e9 || t->opcode < 0x16d)
+    if (t->opcode > 0x3e9 || checkLow && t->opcode < 0x16d)
         return 0;
     switch (t->opcode) {
     case 0x16d: {
@@ -364,7 +369,7 @@ static __forceinline bool Dominates(tagOPTRENAME *ren, tagBLOCK *block)
     return TestBit(static_cast<FlowBlock *>(block)->dominators, static_cast<FlowBlock *>(ren->block)->number) != 0;
 }
 
-// @ 0x1005c900 open 87% regalloc: whole body; the shifts of the kind mask are done anew for each test there, the last range of the inlined SsaIgnoreSrcMd switch (0x3e8, 0x3e9) is tested with add/cmp/ja, and the block order is the profile's; a register search of 15 minutes, with and without a guessed profile, got no nearer than 91 differing lines
+// @ 0x1005c900 open 87% schedule: whole body; the original's switch of the inlined SsaIgnoreSrcMd is expanded for a profile in which most opcodes are no case (`cmp 0x3e9`, `cmp 0x16d` first, then add/cmp/ja for 0x3e8 and 0x3e9), and c2force cannot give that: c2 drops a profile with values for this switch; with a guessed profile, the padding, 10 cse, code motion and tail merge sites off and 13 register lines forced 82 lines differ, 48 without registers; the kind mask is computed anew at each test there
 void SsaGoptRenameRvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
 {
     Tuple *leaf = t->src;
@@ -376,7 +381,7 @@ void SsaGoptRenameRvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
                 if (kind != 1 && sym->def)
                     continue;
             }
-            if (!IgnoreSrc(t, leaf) && SsaOptIsAliasedRenameCandidate(leaf))
+            if (!IgnoreSrc(t, leaf, false) && SsaOptIsAliasedRenameCandidate(leaf))
                 SsaGoptRenameRval(block, t, leaf, 1);
         }
     } else if (cls == SSACLASS_THREE) {
@@ -390,7 +395,7 @@ void SsaGoptRenameRvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
             unsigned char kind = leaf->kind;
             if (KindMask(KindOf(leaf), 6) && leaf->sym->def && kind != 1)
                 continue;
-            if (IgnoreSrc(t, leaf))
+            if (IgnoreSrc(t, leaf, true))
                 continue;
             if (!KindMask(KindOf(leaf), 6) && !KindMask(KindOf(leaf), 0x60) || IsFixedReg(leaf, kind))
                 continue;

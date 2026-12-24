@@ -61,6 +61,8 @@ public:
     static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
     static Tuple *UnlinkDst(Tuple *, Tuple *);
     static Tuple *AppendSrc(Tuple *, Tuple *);
+    static Tuple *PrependSrc(Tuple *, Tuple *);
+    static Tuple *UseLeaf(Tuple *);
     static Tuple *InsertAfterLeaf(Tuple *, Tuple *, Tuple *);
     static Tuple *ChangeLeafType(Tuple *, TupleType);
     static Tuple *Copy(Tuple *, tagMEMPOOL);

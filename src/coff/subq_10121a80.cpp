@@ -10,8 +10,6 @@ extern "C" void *(__cdecl *const _imp__memcpy)(void *, const void *, unsigned);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" unsigned __cdecl strlen(const char *);
 extern "C" long _InterlockedIncrement(volatile long *);
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 extern "C" long _InterlockedDecrement(volatile long *);
 #pragma intrinsic(strlen, memset, _InterlockedIncrement, _InterlockedDecrement)
 
@@ -84,7 +82,12 @@ struct tagSYMBOL {
 
     // With the assertions after the reads, the fields are taken out before they are tested.
     __forceinline unsigned Exported() { unsigned v = exported; __assume(this != 0); return v; }
-    __forceinline unsigned long NativeKey() { return *(volatile unsigned long *)&nativeKey; }
+    __forceinline unsigned long NativeKey()
+    {
+        const unsigned long *key = &nativeKey;
+        __assume(key != 0);
+        return *key;
+    }
     __forceinline bool Written() { unsigned char v = written; __assume(this != 0); return v; }
     __forceinline unsigned Alias() { unsigned v = alias; __assume(this != 0); return v; }
     __forceinline unsigned Instantiated() { unsigned v = instantiated; __assume(this != 0); return v; }
@@ -173,8 +176,8 @@ public:
             };
         };
         unsigned shift = field_8;
-        Node *node = (Node *)root;
         unsigned level = height;
+        Node *node = (Node *)root;
         for (;;) {
             if (level <= 1)
                 return &node->items[index - node->base];
@@ -230,10 +233,18 @@ struct ThreadState {
     int field_123f4;            // 0x123f4
 
     // Read again at each use.
-    __forceinline tagMOD *Module() { return *(tagMOD *volatile *)&module; }
-    __forceinline tagSYMBOL *Native() { return *(tagSYMBOL *volatile *)&native; }
 };
 extern __declspec(thread) ThreadState tls_0;
+
+// Read again at each use.
+static __forceinline tagMOD *Module()
+{
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    tagMOD *module = state->module;
+    __assume(module != 0);
+    return module;
+}
 
 char *getmem(unsigned, unsigned);
 char *namestring2(tagSYMBOL *, unsigned char);
@@ -259,7 +270,7 @@ static __forceinline int ShareName(tagSYMBOL *sym, char *name)
 {
     if (!name)
         return 0;
-    if (tls_0.Module()->maxSharedName > 0 && strlen(name) > tls_0.Module()->maxSharedName)
+    if (Module()->maxSharedName > 0 && strlen(name) > Module()->maxSharedName)
         return 0;
     switch (sym->kind) {
     case 1:
@@ -353,7 +364,7 @@ static __forceinline bool HasOnlyToken(FunctionInfo *function)
     return !function || function->kind != 6 || IsToken(function->token, 0x2b000000);
 }
 
-static __forceinline void EmitFunction(tagSYMBOL *sym)
+static __forceinline void EmitFunction(tagSYMBOL *sym, unsigned char &storage)
 {
     FunctionInfo *function;
     unsigned short type = coff_type(sym);
@@ -390,7 +401,6 @@ static __forceinline void EmitFunction(tagSYMBOL *sym)
         return;
     }
     long section;
-    unsigned char storage;
     unsigned long offset;
     switch (sym->Storage()) {
     case STORAGE_EXTERN:
@@ -441,12 +451,27 @@ static __forceinline bool HasFieldToken(tagSYMBOL *sym)
     return (sym->flags & 0x200000) && IsToken(sym->token, 0x4000000) && (sym->flags & 0x20000000);
 }
 
+// Read again at each use.
+static __forceinline tagSYMBOL *Native()
+{
+    ThreadState *state = &tls_0;
+    __assume(state != 0);
+    return state->native;
+}
+
+// Read again at each use.
+static __forceinline unsigned Flags(const tagSYMBOL *sym)
+{
+    const unsigned *flags = (const unsigned *)&sym->flags;
+    __assume(flags != 0);
+    return *flags;
+}
+
 static __forceinline bool IsNativeEntry(tagSYMBOL *sym)
 {
-    _ReadWriteBarrier();            // the flags are read again
-    if (!(sym->flags & 0x200000) || !tls_0.Native())
+    if (!(Flags(sym) & 0x200000) || !Native())
         return false;
-    tagSYMBOL *native = tls_0.native;
+    tagSYMBOL *native = Native();
     return native->NativeKey() && sym == symlook(native->nativeKey, native->module);
 }
 
@@ -459,7 +484,7 @@ static __forceinline void UseOtherOffset(tagSYMBOL *sym, long &section, unsigned
     value = offset;
 }
 
-static __forceinline void EmitData(tagSYMBOL *sym)
+static __forceinline void EmitData(tagSYMBOL *sym, unsigned char &storage)
 {
     if ((sym->flags & 0x200000) && (sym->flags & 0x1000000)) {
         unsigned long reference = CoffEmitTokenRef(sym, sym->token, coff_type(sym), 0);
@@ -473,7 +498,6 @@ static __forceinline void EmitData(tagSYMBOL *sym)
     if (sym->Exported())
         coff_directive("/EXPORT:", namestring2(sym, 0), ",DATA", 0);
     long section;
-    unsigned char storage;
     unsigned long value;
     switch (sym->Storage()) {
     case STORAGE_1:
@@ -533,10 +557,9 @@ static __forceinline void EmitData(tagSYMBOL *sym)
     }
 }
 
-static __forceinline void EmitLabel(tagSYMBOL *sym)
+static __forceinline void EmitLabel(tagSYMBOL *sym, unsigned char &storage)
 {
     unsigned short type = coff_type(sym);
-    unsigned char storage;
     if (sym->typeKind == 2 || (type & 0x30) == 0x20)
         storage = 3;
     else
@@ -548,21 +571,22 @@ static __forceinline void EmitLabel(tagSYMBOL *sym)
 }
 
 // Writes the symbol, and the one of its metadata token, once.
-// @ 0x10121a80 open 91% regalloc: with frame align on, conv CoffEmitTokenRef dead=3, conv _memcpy align, reg _value$1 eax, reg native eax, prio thread first, reg thread ebx, prio _thread$1 last and spill _node$1 forced, only the registers around the section tree walk (tree, shift, node), stack slots and the block order differ; not tried: a layout
+// @ 0x10121a80 forced 0,1,2,3,5,7,25,26,27,35,36,37,38,39,40,41,42,43,48,51,52,53,55,56,57,58,65,72,83,85,86,87,88,89,90,91,94,97,98,99,100,101,103,104,107,108,109,110,112,113,114,115,116,119,120,121,122,123,124,126,127,129,130,131,136,4,111,44,45,47,73,75,76,82,95,96,34,6,28,33,128,74,102,70,71,46,54,8,9,10,14,15,17,23,24,125,66,49,50,132,133,135,77,78,29,30,32,22,59,61,62,63,64,134,31/11,12,13,16,18,19,20,21,60,67,68,69,79,80,81,84,92,93,105,106,117,118; frame align on; conv ?CoffEmitTokenRef@@YIKPAUtagSYMBOL@@KGE@Z dead=3; conv _memcpy align; spill _shift$1#2; reg _native$1#1 eax; reg t1405 ecx; reg __tls_index$1#2 eax; reg __tls_index$1#1 ecx
 void coff_symbol(tagSYMBOL *sym)
 {
     if (sym->Written())
         return;
     sym->written = 1;
+    unsigned char storage;
     switch (sym->kind) {
     case 1:
-        EmitData(sym);
+        EmitData(sym, storage);
         break;
     case 3:
-        EmitLabel(sym);
+        EmitLabel(sym, storage);
         break;
     case 4:
-        EmitFunction(sym);
+        EmitFunction(sym, storage);
         break;
     default:
         CoffSetSection(coff_sectid(sym));

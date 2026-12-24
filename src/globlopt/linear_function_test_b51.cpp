@@ -186,10 +186,10 @@ unsigned long LoptTranslateOpcode(unsigned long op)
     }
 }
 
-// @ 0x1015a9c0 open 96% regalloc: the source is right, one byte differs with these choices forced: frame align pad; reg t484 edi; reg _loop$1 ebx; reg _sym$1 edx; reg t484#2 ebx; prio _sym$1 last; layout 0,1,6,7,13,2,3,4,5,8,9,10,11,12. What is left is the stack slot of `use`: in the original it is also the slot of (unsigned short)line, in the second loop, and c2 refuses to join the two (cjoin: conflict); FindUse's body in the file, an inline helper around `use` and one variable for both do not change that
+// @ 0x1015a9c0 forced 0,1,6,7,13,2,3,4,5,8,9,10,11,12; frame align pad
 void LoptLinearFunctionTestReplace(tagLOOP *loop, tagFUNC *func)
 {
-    tls_0.initWhere = loop->preheader->last;
+    *(Tuple *volatile *)&tls_0.initWhere = loop->preheader->last;    // stored before the header is read
     int line = Tuple::FindNextInstr(loop->header->first)->line;
     ResetIVState();
     if (!LoptFindCandidates(loop, 2))
@@ -213,8 +213,7 @@ void LoptLinearFunctionTestReplace(tagLOOP *loop, tagFUNC *func)
         TupleType type = value->type;
         Tuple *second = value->operands->next;
         Tuple *a = LoptGenExpression(type, value->operands, tls_0.initWhere, 0);
-        Tuple *where = *(Tuple *volatile *)&tls_0.initWhere;    // read before the other arguments are pushed
-        Tuple *b = LoptGenExpression(type, second, where, 0);
+        Tuple *b = LoptGenExpression(type, second, tls_0.initWhere, 0);
         opcode = LoptTranslateOpcode(opcode);
         Tuple *sum = Tuple::MakeTmpBinary(opcode, type, a, b, Tuple::InsertBefore, tls_0.initWhere);
         Tuple *dst = Tuple::MakeSym(OP_SYM, type, sym);

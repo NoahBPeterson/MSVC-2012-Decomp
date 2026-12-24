@@ -1,11 +1,6 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 1007de40  open  52% layout: /O2 is the build that matches best and the leaf-type helper is inlined twice as in the original, but the switch's case bodies (jump table g_1007e0a8/g_1007e0b8) are only sketched; then the profile's block order and the and esp,-8 frame
-1007e0e0  open  50% regalloc: the main chain scan and packed-instruction build are transcribed, the packed-leaf rewrite tail and the profile block order are not reproduced
-1007e6b0  open  83% layout: dispatch and uncommon vector type checks have different block placement
-10171740  open  91% layout: cold dispatch and copy fallback use different registers
-10171ad0  open  88% layout: constant collection and misaligned operand checks are cold
-10171e80  open  88% layout: the profile puts the float-constant path after the epilogue and the uses loop first, and the frame is 4 bytes bigger (padding); registers also differ (total stays in edx in the original)
-10171fd0  open  83% layout: shuffle cases and register checks split across hot and cold paths
+10171fd0  open  89% regalloc: left are the block order, the shifts of the two kind tests (merged here, two shifts in the original), the zero in a register for `def == 0`, and the thread block, which the original computes between the two MscGetCorrespondingXMMRegister calls; tried: pointers to the thread state, volatile, assumes, forcing CSE choices off one by one
 10172560  open  85% regalloc: the frame is 0x28 instead of 0x18 (SsaDef temporaries spill), b lives in ebx where the original spills it to the stack, and the profile's cold blocks are not reproduced
 101a4a40  open  83%
 101b4380  open  85% layout: the compiler keeps the rewrite inline instead of splitting off the cold body

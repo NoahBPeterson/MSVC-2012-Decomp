@@ -1,5 +1,5 @@
 // build: ltcg
-// @ 0x1016f610 open 88% regalloc: the same calls and tests; not byte-exact with any lines tried. `conv Init dead=3; speed off; counts entry=1000000000 fill` gives most of the original's instructions; on top of that some cse sites off and registers for t (ebx), c (edx), x (ebx), left (esi) and the constant 1 (edi) bring the start close. Left: x->next and left->next are read again at each use, a and b are kept and their `and` computed twice, the constant 0x180 and the type in registers, and the block order
+// @ 0x1016f610 open 91% regalloc: with `speed off; counts entry=1000000000 fill; conv Init dead=3; cse L58#1 off` the same blocks and calls, 27 instructions apart by a walk from the entry; six register and spill lines (the zero and the sizes compared, two temporaries spilled) bring it to 15. Left: the constant 0x180 in ebx beside a and b, both halves of `bit` in edx and eax for the comparisons with diff, left->next computed again and not stored, the order of the two size masks, and the block order
 // OptSingleBitQop: (x & single-bit ? a : b) where a and b differ in one bit -
 // compute the result with shifts, masks and an or.
 
@@ -7,6 +7,8 @@ struct tagSYM {
     char field_0[8];
     unsigned char storage;              // 0x08
 };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct tagBLOCK;
 
 enum TyBaseType { TY_BASE_CHAR = 1, TY_BASE_INT = 2 };
@@ -78,13 +80,13 @@ static __forceinline int KindIn(Tuple *t, int kinds)
 static __forceinline int IsLeaf(Tuple *t) { return KindIn(t, 0xffe); }
 
 static __forceinline int IsConst(Tuple *t) { return KindIn(t, 0x180); }
-// Read again at each use in the original: by value, with the assertion after the read.
-static __forceinline __int64 Value(Tuple *t) { __int64 value = t->iconst; __assume(t != 0); return value; }
-static __forceinline Tuple *NextOf(Tuple *t) { Tuple *next = t->next; __assume(t != 0); return next; }
+// Read again at each use in the original: through an address of its own that is asserted not to be null.
+static __forceinline __int64 Value(Tuple *t) { const __int64 *value = &t->iconst; __assume(value != 0); return *value; }
+static __forceinline Tuple *NextOf(Tuple *t) { Tuple *const *next = &t->next; __assume(next != 0); return *next; }
 static __forceinline bool IsZero(Tuple *t) { return IsConst(t) && t->iconst == 0; }
 static __forceinline bool IsSingleBit(__int64 value) { return value > 0 && (value & (value - 1)) == 0; }
 static __forceinline bool IsBitConst(Tuple *t) { return Value(t) > 0 && (Value(t) & (Value(t) - 1)) == 0; }
-static __forceinline Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b)
+static __forceinline Tuple *MakeBinary(unsigned long op, const TupleType &type, Tuple *a, Tuple *b)
 {
     Tuple *t = Tuple::MakeTmpBinary(op, type, a, b, 0, 0);
     if (!IsLeaf(t)) {
@@ -93,6 +95,10 @@ static __forceinline Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *
     }
     return t;
 }
+// The type is copied for the call: the original keeps it in a register over it.
+static __forceinline bool SameType(TupleType type, const TupleType &other) { return TupleType::EquivType(type, other); }
+static __forceinline bool IsOfType(const TupleType &other, TupleType type) { return TupleType::EquivType(other, type); }
+
 Tuple *OptSingleBitQop(Tuple *t, Tuple *parent)
 {
     if (!t->type.IsInteger())
@@ -115,7 +121,7 @@ Tuple *OptSingleBitQop(Tuple *t, Tuple *parent)
     }
     if (!IsConst(b) || !IsConst(a))
         return 0;
-    __int64 diff = a->iconst ^ b->iconst;
+    __int64 diff = Value(a) ^ Value(b);
     if (diff != 0 && !IsSingleBit(diff))
         return 0;
     Tuple *x = c->src;
@@ -136,21 +142,28 @@ Tuple *OptSingleBitQop(Tuple *t, Tuple *parent)
     if (bit == 0)
         return 0;
     Tuple::UnlinkSrc(t->src, x);
-    if (a->iconst > b->iconst)
+    if (Value(a) > Value(b))
         x = MakeBinary(0x533, x->type, x, Tuple::MakeIntConst(x->type, bit));
     TupleType type;
     type = TupleType(TY_BASE_INT, t->type.Size() > compared.Size() ? t->type.Size() : compared.Size(), TY_FE_ALIGN_UNKNOWN);
-    if (!TupleType::EquivType(type, compared))
+    if (!SameType(type, compared))
         x = OptInsertConvert(x, 0, type);
     if (diff > bit)
         x = MakeBinary(0x530, type, x, Tuple::MakeIntConst(type, OptLog2(diff) - OptLog2(bit)));
     else if (diff < bit)
         x = MakeBinary(0x537, type, x, Tuple::MakeIntConst(type, OptLog2(bit) - OptLog2(diff)));
     type = t->type;
-    if (!TupleType::EquivType(x->type, type))
+    if (!IsOfType(x->type, type))
         x = OptInsertConvert(x, 0, type);
-    if (a->iconst & b->iconst)
-        x = MakeBinary(0x532, type, x, Tuple::MakeIntConst(type, a->iconst & b->iconst));
+    __int64 low = Value(b), high = Value(a);
+    if (high & low) {
+        Tuple *common = Tuple::MakeIntConst(type, low & high);
+        x = Tuple::MakeTmpBinary(0x532, type, x, common, 0, 0);
+        if (!((1 << x->kind) & 0xffe)) {        // not IsLeaf: the original has a `test` here
+            Tuple::DetachInstrMemRefRegs(x);
+            x->mark = 2;
+        }
+    }
     if (parent)
         Tuple::ReplaceSrc(parent, t, x);
     else

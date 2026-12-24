@@ -26,24 +26,33 @@ unsigned char FbvTestBit(tagBV *, unsigned long);
 int MscIsTupCopy(Tuple *, int);
 int ItfPartialInterf(Tuple *, Tuple *);
 
-// A copy of a register to memory.
-static __forceinline int IsStore(Tuple *t)
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+// A copy of a register to memory; the kind of what it writes.
+static __forceinline int IsStore(Tuple *t, unsigned char &kind)
 {
-    return MscIsTupCopy(t, 0) && t->src->kind == KindReg && (t->dst->kind == KindIndir || t->dst->kind == KindSym);
+    return MscIsTupCopy(t, 0) && t->src->kind == KindReg && ((kind = t->dst->kind) == KindIndir || kind == KindSym);
+}
+// The barrier keeps this test at the end of the first one: without it c2 sends a kind it knows already past it.
+static __forceinline int IsIndir(unsigned char kind)
+{
+    _ReadWriteBarrier();
+    return kind == KindIndir;
 }
 
-// @ 0x10073580 open 98% layout: one byte is left with `layout 0,1,21,2,3,4,5,6,7,8,9,11,16,17,10,12,13,14,18,20,15,19; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1`: the first `cmp al, 6 / je` goes to the second test of the same value, ours past it
+// @ 0x10073580 forced 0,1,21,2,3,4,5,6,7,8,9,11,16,17,10,12,13,14,18,20,15,19; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1
 int PpSsaTupDominatesIndir(Tuple *t, Tuple *use, unsigned long, Tuple *indir)
 {
     if (t->block != use->block)
         return FbvTestBit(use->block->dominators, t->block->number);
     Tuple *last = t->block->last;
+    unsigned char kind;
     for (unsigned i = 0; i < 100; ++i) {
         if (t == use)
             return 1;
         if (t == last)
             return 0;
-        if (i && (IsStore(t) && t->dst->kind == KindIndir || t->kind == KindCall))
+        if (i && (IsStore(t, kind) && IsIndir(kind) || t->kind == KindCall))
             for (Tuple *dst = t->dst; dst; dst = dst->next)
                 if (ItfPartialInterf(dst, indir))
                     return 0;
