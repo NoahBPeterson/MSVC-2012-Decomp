@@ -1,4 +1,4 @@
-// Batch 146: the back-end symbol free, an EH state change, and a function's debug info generation.
+// Batch 146: an EH state change, and a function's debug info generation.
 // build: ltcg /GS
 //
 // The thread block is read through __readfsdword(0x2c), as the original's own code is, so that every
@@ -83,106 +83,6 @@ extern "C" int _tls_index;
 extern "C" unsigned long __readfsdword(unsigned long);
 #pragma intrinsic(__readfsdword)
 #define TLS ((ThreadState *)((void **)__readfsdword(0x2c))[_tls_index])
-
-// The sparse bit vector and its chunks (src/bitvect/storage.h has the same).
-typedef unsigned __int64 BitWord;
-extern const BitWord BIT_clear_masks[];
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union { BitWord *words; tagSBV *head; };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
-
-char *getmem(unsigned pool, unsigned bytes);
-void __fastcall SbvFreeNode(tagBV *bv, tagSBV *node);
-void __fastcall SbvClrBit(tagBV *bv, unsigned long bit);
-
-static __forceinline tagSBV *GetNode(tagBV *bv, unsigned long bit)
-{
-    unsigned long first = bit & ~63UL;
-    for (tagSBV *node = bv->head; node; node = node->next)
-        if (node->firstBit >= first) {
-            if (node->firstBit != first)
-                return 0;
-            return node;
-        }
-    return 0;
-}
-
-// SbvClrBit's body, inlined where the original's profile inlined it.
-static __forceinline void ClrBit(tagBV *bv, unsigned long bit)
-{
-    tagSBV *node = GetNode(bv, bit);
-    if (node) {
-        node->bits &= BIT_clear_masks[bit & 63];
-        if (!node->bits)
-            SbvFreeNode(bv, node);
-    }
-}
-
-// The front-end symbol map's buckets, as the code reaches them: the block at thread offset 8 keeps them at 0x850.
-struct FeSymMapBlock {
-    char field_0[0x850];
-    FESymMapEntry *buckets[0x400];
-};
-
-// @ 0x10060ef0 open 93% regalloc: kind stays in dl where the original has al, and the map removal keeps the hash in ebx with the TLS base spilled in eax, where the original has the base in ebx and the hash in eax; layout: the map removal is inline here and out of line in the original, which is also where its extra stack slot comes from
-void __fastcall SymFree(tagSYM *s)
-{
-    tagSYMBOL *symbol = s->symbol;
-    unsigned char kind = s->kind;
-    if (symbol) {
-        unsigned index = symbol->hash & 0x3ff;
-        FeSymMapBlock *state = (FeSymMapBlock *)((char *)TLS + 8);
-        FESymMapEntry *entry = state->buckets[index];
-        while (entry && entry->sym != symbol)
-            entry = entry->next;
-        if (!entry) {
-            entry = (FESymMapEntry *)getmem(0, sizeof(FESymMapEntry));
-            entry->sym = symbol;
-            entry->next = state->buckets[index];
-            state->buckets[index] = entry;
-        }
-        entry->beSym = 0;
-    }
-    ThreadState *tls = TLS;
-    do {
-        tagSYM *next = s->part;
-        unsigned long number = s->number;
-        s->kind = 16;
-        switch (kind) {
-        case 3:
-            s->freeNext = tls->symtab->freeTemps;
-            tls->symtab->freeTemps = s;
-            break;
-        case 4: case 5:
-            ClrBit(tls->symtab->frameKeys, number);
-            s->freeNext = tls->symtab->freeFrame;
-            tls->symtab->freeFrame = s;
-            break;
-        case 7: case 8:
-            SbvClrBit(tls->symtab->globalKeys, number);
-            SbvClrBit(tls->symtab->field_48, number);
-            s->freeNext = tls->symtab->freeGlobals;
-            tls->symtab->freeGlobals = s;
-            break;
-        case 9: case 10: case 11:
-            s->freeNext = tls->symtab->freeOther;
-            tls->symtab->freeOther = s;
-            break;
-        default:
-            __assume(0);
-        }
-        s = next;
-    } while (s);
-}
 
 // A function's EH info record.
 struct _eh_info {
