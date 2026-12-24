@@ -46,7 +46,14 @@ static __forceinline unsigned char Kind(Tuple *t)
     return t->kind;
 }
 
-// @ 0x1016ad10 open 86% frame: 0x38 vs 0x34 aligned frame, next cursor spilled and use target check kept inline
+// Whether `kind` is in the mask `kinds`; the mask is a parameter by value, so the result is an `and`, not a test.
+static __forceinline int IsOneOf(unsigned char kind, int kinds)
+{
+    kinds &= 1 << kind;
+    return kinds;
+}
+
+// @ 0x1016ad10 forced 0,1,2,20,21,3,19,4,5,6,7,8,9,11,13,14,15,16,18,12,17/10; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align on; reg _at$1#1 eax; reg s283#1 eax; copyprop L24#3 off
 void __fastcall GrgAvoidFpConstantLoads(tagFUNC *fn)
 {
     Tuple *end = fn->blocks->last->end;
@@ -54,26 +61,28 @@ void __fastcall GrgAvoidFpConstantLoads(tagFUNC *fn)
     for (Tuple *t = fn->blocks->first->first->next; t != end; t = next) {
         next = t->next;
         Tuple *use = 0;
-        __declspec(align(8)) tagYMMVALTYPE value;
+        tagYMMVALTYPE value;
         if (t->opcode != 0x159 || !MscIsFloatOrVectorConstant(t->src, &value))
             continue;
 
         Tuple *target;
         if (Kind(Read_dst(t)) == KIND_REG) {
             PerThread *tls = &tls_0.state;
-            if (!tls->field_dd28 || !((1u << (Kind(Read_dst(t)) & 31)) & 6) || !Read_dst(t)->sym->definition)
+            if (!tls->field_dd28 || !IsOneOf(Kind(Read_dst(t)), 6) || !Read_dst(t)->sym->definition)
                 continue;
             use = Tuple::FindUse(t, &target);
             if (!use || use->opcode != 0x159 || Kind(Read_dst(use)) == KIND_REG)
                 continue;
         }
         Tuple *constant = Tuple::MakeIntConst(g_103e7938, value.words[0]);
+        // `target` is the out parameter of FindUse too, so the value is held in `at` as well.
+        Tuple *at;
         if (use)
-            target = use;
+            target = at = use;
         else
-            target = t;
-        Tuple *move = Tuple::MakeUnary(0x13b, g_103e7938, Read_dst(target), constant,
-                                       Tuple::InsertBefore, target);
+            target = at = t;
+        Tuple *move = Tuple::MakeUnary(0x13b, g_103e7938, Read_dst(at), constant,
+                                       Tuple::InsertBefore, at);
         if (Kind(Read_dst(move)) == 2)
             Read_dst(move)->sym = SymMakeEquiv(Read_dst(move)->sym, g_103e7938, 0, 0);
         Read_dst(move)->type = g_103e7938;
