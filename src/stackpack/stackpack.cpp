@@ -82,7 +82,47 @@ bool StackPack::IsEquivClassReferenced(tagSYM *sym)
     return false;
 }
 
-// @ 0x101e62c0 open other: a two-pivot partition over a sorted color array with TLS state; not reproduced
-void StackPack::PartitionSortedColors(tagFUNC *, int)
+#include <string.h>
+extern __declspec(thread) int tls_dd14;
+char *getmem(unsigned, unsigned);
+long allotemp(long, long);
+
+// Rotate the colors between the two offset thresholds to the back.
+// @ 0x101e62c0 open 85% frame: the two threshold indices and the color-copy loop take four more frame bytes
+void StackPack::PartitionSortedColors(tagFUNC *func, int)
 {
+    struct Color {
+        void *members, *conflicts;
+        int size, uses, offset, alignment;
+        unsigned char level;
+    };
+    struct Pack {
+        void *locals;
+        Color *colors;
+        char field_8[0x20];
+        int colorCount, tempCount;
+    };
+    struct Function { char field_0[0xa4]; int offset; };
+    Pack *pack = (Pack *)this;
+    int first = -1, last = -1, base = -1;
+    int saved = tls_dd14;
+    tls_dd14 = ((Function *)func)->offset;
+    for (int i = pack->tempCount; i < pack->colorCount; ++i) {
+        int offset = allotemp(pack->colors[i].size, pack->colors[i].alignment);
+        if (first == -1 && offset > 128) {
+            first = i;
+            base = offset;
+        }
+        if (last == -1 && first != -1 && offset > base + 128)
+            last = i;
+    }
+    if (first != -1 && last != -1) {
+        int count = last - first;
+        Color *tmp = (Color *)getmem(8, count * sizeof(Color));
+        for (int i = 0; i < count; ++i)
+            tmp[i] = pack->colors[first + i];
+        memmove(pack->colors + first, pack->colors + last, (pack->colorCount - last) * sizeof(Color));
+        memcpy(pack->colors + (pack->colorCount - last + first), tmp, count * sizeof(Color));
+    }
+    tls_dd14 = saved;
 }

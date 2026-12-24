@@ -1,5 +1,7 @@
 // EncEmitFunc: the back end's tail for one function - per-funclet passes, then object emission.
 struct tagSYMBOL;
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct tagFUNC;
 struct Handler {
     unsigned field_0;
@@ -47,98 +49,111 @@ void __fastcall MdmEnsureFuncHotPatchable(tagFUNC *);
 void EncMarkFuncsFirstInSegment(tagFUNC *);
 void __fastcall MdPrepAdjustBranchLength(tagFUNC *);
 void __fastcall WvmMdPrepAdjustBranchLength(tagFUNC *);
-unsigned __fastcall EncSetOffsets(tagFUNC *, unsigned char, unsigned char);
+void __fastcall EncSetOffsets(tagFUNC *, unsigned char, unsigned char);
 void __fastcall EncLengthenBranches(tagFUNC *);
 void __fastcall UWCreateUnwindInfo(tagFUNC *);
 void __fastcall Encode(tagFUNC *);
 void LiListFunction(tagFUNC *);
 void __fastcall EncEmitFuncDelayedEmit(tagFUNC *);
 
-// Walk the function's exception states to the next funclet, stopping at a funclet region.
-#define NEXT_FUNCLET(stage)                                                     \
-    do {                                                                        \
-        tls_dccc = func;                                                        \
-        stage;                                                                  \
-        do {                                                                    \
-            if (func == f)                                                      \
-                func = 0;                                                       \
-            else                                                                \
-                entry = entry->next;                                            \
-            if (tls_123f4 || !entry)                                            \
-                break;                                                          \
-            int kind = entry->handler->kind;                                     \
-            if (kind == 7 || kind == 8 || kind == 6 || kind == 5)                \
-                break;                                                          \
-        } while (true);                                                         \
-        func = entry && !tls_123f4 ? entry->handler->func : 0;                   \
-    } while (func)
-
-// @ 0x1011b9b0 open 79% layout: profile block order and loop rotation; LTCG drops dead arguments (LiMdFuncInit, EncSetOffsets' third); frame align on is forceable
-void __fastcall EncEmitFunc(tagFUNC *f)
+// The next funclet of the function after f, walking the function's list of exception states.
+static __forceinline tagFUNC *NextFunclet(tagFUNC *root, tagFUNC *f, HandlerList *&list)
 {
-    tagFUNC *func;
-    HandlerList *entry;
-    tagFUNC *saved;
-
-    func = f;
-    if (f->flags_e4 & 0x80000)
-        func = 0;
-    PogoPrepEncode(f);
-    RgnMdCompleteFunclets(f);
-    saved = tls_dccc;
-    entry = f->handlers;
-    func = f;
-    NEXT_FUNCLET({
-        LiMdFuncInit(func);
-        initMD();
-        if (func->flags & 4)
-            EncExpandLateIntrins(func);
-        EncCondCodes(func);
-        if (func->flags_e4 & 0x40)
-            EncMainstreamAsm(func);
-    });
-    tls_dccc = saved;
-    entry = f->handlers;
-    func = f;
-    NEXT_FUNCLET(EncProcessSymbols(func));
-    tls_dccc = saved;
-    SymSetOffsets(f);
-    if (tls_123f4)
-        WvmOptimizeOpcodes(f);
-    MdmEnsureFuncHotPatchable(f);
-    EncMarkFuncsFirstInSegment(f);
-    entry = f->handlers;
-    func = f;
-    NEXT_FUNCLET({
-        if (tls_123f4)
-            WvmMdPrepAdjustBranchLength(func);
+    for (;;) {
+        if (f == root)
+            f = 0;
         else
-            MdPrepAdjustBranchLength(func);
-        EncSetOffsets(func, 0, 0);
-        EncLengthenBranches(func);
-    });
+            list = list->next;
+        if (tls_123f4 || !list)
+            break;
+        int kind = list->handler->kind;
+        if (kind == 7 || kind == 8 || kind == 6 || kind == 5)
+            break;
+    }
+    return list && !tls_123f4 ? list->handler->func : 0;
+}
+
+// @ 0x1011b9b0 forced 0,1,2,4,6,7,9,10,11,12,13,14,15,16,17,18,8,19,20,21,22,23,25,26,27,28,29,30,31,32,33,34,24,35,36,37,39,40,42,43,44,46,47,48,49,50,51,52,53,54,55,45,56,57,58,59,60,62,63,64,65,66,67,68,69,70,71,61,72,73,74,76,77,78,80,81,83,84,85,86,87,88,89,90,91,92,93,94,95,96,82,75,79,38,41/3,5; conv ?LiMdFuncInit@@YIXPAUtagFUNC@@@Z dead=0; conv ?EncSetOffsets@@YIXPAUtagFUNC@@EE@Z dead=2; frame align on
+void __fastcall EncEmitFunc(tagFUNC *func)
+{
+    if (func->flags_e4 & 0x80000)
+        return;
+    PogoPrepEncode(func);
+    RgnMdCompleteFunclets(func);
+    HandlerList *list;
+    tagFUNC *saved;
+    tagFUNC *f;
+    list = func->handlers;
+    saved = tls_dccc;
+    f = func;
+    do {
+        tls_dccc = f;
+        LiMdFuncInit(f);
+        initMD();
+        if (f->flags & 4)
+            EncExpandLateIntrins(f);
+        EncCondCodes(f);
+        if (f->flags_e4 & 0x40)
+            EncMainstreamAsm(f);
+        f = NextFunclet(func, f, list);
+    } while (f);
     tls_dccc = saved;
-    entry = f->handlers;
-    func = f;
-    NEXT_FUNCLET(EncSetOffsets(func, 1, 0));
+    list = func->handlers;
+    saved = tls_dccc;
+    f = func;
+    do {
+        tls_dccc = f;
+        EncProcessSymbols(f);
+        f = NextFunclet(func, f, list);
+    } while (f);
     tls_dccc = saved;
-    UWCreateUnwindInfo(f);
-    entry = f->handlers;
-    func = f;
-    NEXT_FUNCLET({
-        obj_initfunc.value(func->symbol, 0);
-        if (!(func->flags_e4 & 0x80000)) {
-            if (SymbolEmission::DeferSymbolEmission.value) {
-                obj_startcode.value();
-                Encode(func);
-                obj_stopcode.value();
-                LiListFunction(func);
-                dbg_entry.value(func);
-            } else {
-                SymbolEmission::EmitSymbols();
-            }
-        }
-    });
+    SymSetOffsets(func);
+    if (tls_123f4)
+        WvmOptimizeOpcodes(func);
+    MdmEnsureFuncHotPatchable(func);
+    EncMarkFuncsFirstInSegment(func);
+    list = func->handlers;
+    saved = tls_dccc;
+    f = func;
+    do {
+        tls_dccc = f;
+        _ReadWriteBarrier(); // keeps the store in front of the test, as in the original
+        if (tls_123f4)
+            WvmMdPrepAdjustBranchLength(f);
+        else
+            MdPrepAdjustBranchLength(f);
+        EncSetOffsets(f, 0, 0);
+        EncLengthenBranches(f);
+        f = NextFunclet(func, f, list);
+    } while (f);
     tls_dccc = saved;
-    EncEmitFuncDelayedEmit(f);
+    list = func->handlers;
+    saved = tls_dccc;
+    f = func;
+    do {
+        tls_dccc = f;
+        EncSetOffsets(f, 1, 0);
+        f = NextFunclet(func, f, list);
+    } while (f);
+    tls_dccc = saved;
+    UWCreateUnwindInfo(func);
+    if (!SymbolEmission::DeferSymbolEmission.value)
+        SymbolEmission::CreateEHTables(func);
+    list = func->handlers;
+    saved = tls_dccc;
+    f = func;
+    do {
+        tls_dccc = f;
+        obj_initfunc.value(f->symbol, 0);
+        if (!(f->flags_e4 & 0x80000) && !SymbolEmission::DeferSymbolEmission.value)
+            SymbolEmission::EmitSymbols();
+        obj_startcode.value();
+        Encode(f);
+        obj_stopcode.value();
+        LiListFunction(f);
+        dbg_entry.value(f);
+        f = NextFunclet(func, f, list);
+    } while (f);
+    tls_dccc = saved;
+    EncEmitFuncDelayedEmit(func);
 }

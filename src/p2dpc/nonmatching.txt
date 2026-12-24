@@ -16,8 +16,6 @@
 10228b50  open  91% inline: the original keeps basic_string ctor/end/assign/operator=/_Tidy/operator== out of line (LTCG), begin/_Myptr/_Buf accessors and ~basic_string inlined; the small-TU build inlines more, and with ltcg the stand-in callees get inlined instead
 10228c90  open  -
 102290f0  open  91% regalloc: c2 inverts the loop (the iterator test is duplicated); the original keeps _First in esi, one test at the top and calls construct without setting this
-10229230  open  85% regalloc: post-call 8-byte copy reads the temp directly instead of through the returned sret pointer (reverse order); frame 8 vs 0xc
-10229270  open  90% inline: the 3-arg _Copy_backward forwarder is inlined here, so our call carries the dead _Nonscalar tag (7 pushes, original 6); the result copy is also ordered differently
 10229490  open  78% regalloc: this kept in ebx and _Last reloaded from the stack; the original spills this to [ebp-0x30], keeps _Last in ebx and has a 4-byte frame pad (forceable) plus a push ecx/pop ecx artifact around the _Getcoll call
 10229540  open  89% frame: the 4-byte pad is proven with prove_layout --force frame:align=pad (everything but the next item then matches); the original's extra push ecx/pop ecx around the _Getcoll call is not reproduced by any source shape tried
 10229a90  open  94% regalloc: the count is reloaded from [ebp+8] after the _Tidy call; the original pushes it from ecx

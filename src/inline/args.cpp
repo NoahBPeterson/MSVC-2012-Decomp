@@ -1,12 +1,17 @@
 // Type matching of actual and formal arguments.
 #include "fleet/tuple_s012.h"
 
-// @ 0x10094e80 open 98% schedule: with layout 0,2,5,6,8,7,3,4,1 the same instructions; the original computes and tests base1 first, then base2, and the build interleaves them the other way
+// The assertion keeps each comparison next to the read it belongs to, as the original has them.
+static __forceinline int IsStructType(unsigned base) { __assume(base < 32); return base == 5; }
+
+// @ 0x10094e80 forced 0,2,5,6,8,7,3,4,1
 int __fastcall InlArgumentsTypeMatch(Tuple *actual, Tuple *formal)
 {
     unsigned base1 = actual->type.BaseType();
+    int actualIsStruct = IsStructType(base1);
     unsigned base2 = formal->type.BaseType();
-    if ((base1 == 5) != (base2 == 5))
+    int formalIsStruct = IsStructType(base2);
+    if (actualIsStruct != formalIsStruct)
         return 0;
     if (base1 == 5 && base2 == 5)
         return 1;

@@ -1,6 +1,5 @@
 # whole bodies, not byte-exact: va  state  note   (tools/manifests.py)
 10051b90  open  87% frame: the original frame is 0x30 (4 bytes of alignment padding), this build\x27s 0x2c; register allocation differs throughout
-10051fc0  open  94% layout: the reference-only tree checks are in a separate cold block in the original
 10052240  open  87% regalloc: the thread block and the entry pointer spill (frame 0x34 against 0x30), so the two scans and the pas merge use other registers. Found on an earlier version (82%): the original addresses the table as [table + index], ours as [index + table]; pass in ecx gives the original's code up to the first table access; cse off at both reads of sources together brings back its second load of the table
 100541f0  open  81%
 10055470  open  86% regalloc: the TLS base is recomputed per access and the map search keeps its index in eax; the frame is 4 bytes short of the original
