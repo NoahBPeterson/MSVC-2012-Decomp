@@ -1,22 +1,19 @@
-// build: /O2
-// SymMakeUserVar: the back-end symbol of a front-end variable.
-enum TyBaseType { TY_NONE = 0 };
-enum TyFEAlign { FEALIGN_NONE = 0 };
+// build: ltcg /Zc:wchar_t-
+// SymMakeUserVar (sym.obj): the back-end symbol of a front-end variable.
+enum TyBaseType { TyStruct6 = 6, TyVector12 = 12, TyVector13 = 13, TyVector14 = 14, TyVector15 = 15 };
+enum TyFEAlign { DefaultAlign = 0 };
 
 class TupleType {
 public:
     unsigned bits;                          // size in bits 0..11, base type in bits 12..16
     TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(unsigned base, unsigned long size)
-    {
-        TyFEAlign align;                    // not set: Init does not read it
-        Init((TyBaseType)base, (unsigned short)size, align);
-    }
+    __forceinline TupleType(unsigned base, unsigned long size) { Init((TyBaseType)base, (unsigned short)size, DefaultAlign); }
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     __forceinline unsigned Size() const { return bits & 0xfff; }
     __forceinline bool operator==(const TupleType &other) const { return bits == other.bits; }
 private:
+    friend TupleType ParsePackLength(unsigned long, unsigned short, unsigned short);
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
@@ -38,7 +35,7 @@ struct tagSYMBOL {
     unsigned char : 1;                      // 0x3f
     unsigned char storageClass : 3;
     unsigned char : 4;
-    unsigned char field_40;                 // 0x40: the alignment (log2) in the high four bits
+    unsigned char field_40;                 // 0x40: the alignment's code in the high four bits
     char field_41;
     unsigned char : 5;                      // 0x42
     unsigned char field_42_5 : 1;
@@ -72,17 +69,40 @@ struct tagSYM {
     unsigned long number;                   // 0x20
     unsigned long size;                     // 0x24
     char field_28[8];
-    unsigned char alignment;                // 0x30: log2, plus 1
+    unsigned char alignment;                // 0x30: the front end's code, plus 1
     unsigned char field_31_0 : 1;
     unsigned char : 7;
 };
 
-// The map from front-end to back-end symbols (src/include/symtab.h, FESYMMAP).
-struct MapEntry {
-    MapEntry *next;
-    tagSYMBOL *sym;
-    tagSYM *beSym;
-    char field_c[0x18 - 0xc];
+char *getmem(unsigned pool, unsigned bytes);
+
+// The map from front-end to back-end symbols, with its GetEntry (src/p2symtab/map_entry.cpp) in line.
+struct FESYMMAP {
+    struct MapEntry {
+        MapEntry *next;
+        tagSYMBOL *sym;
+        tagSYM *beSym;
+        char field_c[0x18 - 0xc];
+    };
+    MapEntry *buckets[0x400];
+
+    __forceinline MapEntry *GetEntry(tagSYMBOL *sym, bool insert)
+    {
+        unsigned bucket = sym->hash & 0x3ff;
+        MapEntry *entry = buckets[bucket];
+        while (entry) {
+            if (entry->sym == sym)
+                break;
+            entry = entry->next;
+        }
+        if (!entry && insert) {
+            entry = (MapEntry *)getmem(0, sizeof(MapEntry));
+            entry->sym = sym;
+            entry->next = buckets[bucket];
+            buckets[bucket] = entry;
+        }
+        return entry;
+    }
 };
 
 typedef unsigned __int64 BitWord;
@@ -105,70 +125,66 @@ struct GlobalOptions {
     unsigned char field_398_1 : 1;
     unsigned char : 6;
 };
-
-extern __declspec(thread) GlobalOptions *tls_850;
-extern __declspec(thread) MapEntry *tls_858[0x400];
 struct TypeWord {
     unsigned size : 12;
     unsigned base : 5;
     unsigned : 15;
 };
-extern __declspec(thread) TypeWord tls_dca0, tls_dca4;     // the target's pointer types
-extern __declspec(thread) SymTable *tls_11534;
-extern __declspec(thread) int tls_12404, tls_12408;
+
+// The compiling thread's state. In this file's own link the variable starts at 0x130 of the thread's block.
+struct ThreadState {
+    char field_130[0x850 - 0x130];
+    GlobalOptions *options;                 // 0x850
+    char field_854[4];
+    FESYMMAP symbols;                       // 0x858
+    char field_1858[0xdca0 - 0x1858];
+    TypeWord pointerType, referenceType;    // 0xdca0, 0xdca4: the target's pointer types
+    char field_dca8[0x11534 - 0xdca8];
+    SymTable *symtab;                       // 0x11534
+    char field_11538[0x12404 - 0x11538];
+    int field_12404, field_12408;
+};
+extern __declspec(thread) ThreadState tls_130;
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
 extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
 extern const TupleType g_103f33a4, g_103f33a8, g_103f33ac, g_103f33b0;
 
-__declspec(noreturn) void assert(const wchar_t *file, int line);
-char *getmem(unsigned pool, unsigned bytes);
+__declspec(noreturn) void assert(const unsigned short *file, int line);
 tagSYM *SymAlloc(unsigned char storage);
 tagSBV *SbvGetOrAddNode(tagBV *bv, unsigned long bit);
-TupleType ParsePackLength(unsigned long, unsigned short, unsigned short);
 int WpaSymbolIsGlobConst(tagSYMBOL *sym);
 
-static __forceinline unsigned char bitLength(unsigned value)
+// Three callees with their matched bodies, kept as calls. The original was linked as a whole program: it does not compute the
+// arguments that Init and ParsePackLength never read, and it knows that FeSymIsReadOnly leaves ecx alone.
+
+// As in src/tupleType/init.cpp.
+__declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
 {
-    unsigned n = 0;
-    do {
-        n++;
-    } while (value >>= 1);
-    return (unsigned char)n;
+    bits = (size & 0xfff) | ((base & 0x1f) << 12);
 }
 
-// Reads with an assertion: the original takes the field out before it uses it (docs/codegen.md, *Reading fields*).
-static __forceinline unsigned LevelOf(tagSYMBOL *sym)
+// As in src/getattr/pack.cpp.
+__declspec(noinline) TupleType ParsePackLength(unsigned long n, unsigned short, unsigned short)
 {
-    unsigned level = sym->level;
-    __assume(sym != 0);
-    return level;
+    TupleType init;
+    TupleType result = g_103e7378;
+    switch (n) {
+    case 16: result = g_103e737c; break;
+    case 17: result = g_103e7380; break;
+    case 18: result = g_103e7384; break;
+    case 29: result = g_103e7388; break;
+    case 30: result = g_103e738c; break;
+    case 31: result = g_103e7390; break;
+    case 8:
+        init.Init(TyStruct6, 8, DefaultAlign);
+        result = init;
+        break;
+    }
+    return result;
 }
 
-static __forceinline unsigned FlagsOf(tagSYMBOL *sym)
-{
-    unsigned flags = sym->flags;
-    __assume(sym != 0);
-    return flags;
-}
-
-static __forceinline unsigned BaseOf(const TypeWord *type)
-{
-    unsigned base = type->base;
-    __assume(type != 0);
-    return base;
-}
-
-static __forceinline unsigned short AlignmentOf(tagSYMBOL *sym)
-{
-    unsigned bits = sym->field_40;
-    unsigned short log2 = (unsigned short)(bits >> 4);
-    __assume(sym != 0);
-    return log2;
-}
-
-// As in src/sym/promote.cpp, which has the marker. The body is here because the original's call after this one relies
-// on ecx being left alone.
-unsigned char FeSymIsReadOnly(tagSYMBOL *sym)
+// As in src/sym/promote.cpp.
+__declspec(noinline) unsigned char FeSymIsReadOnly(tagSYMBOL *sym)
 {
     tagSYMBOL *seg = sym->segment;
     if (!seg || (seg->attributes && (seg->attributes & 0x80000000)))
@@ -178,18 +194,84 @@ unsigned char FeSymIsReadOnly(tagSYMBOL *sym)
            kind == 0x1f || kind == 5 || kind == 0x23;
 }
 
-// @ 0x100a8210 open 81% regalloc: with frame align pad, conv dead=3 for Init and dead=2,3 for ParsePackLength, a weight for each branch and case (counts fill; v@1 with vflags@1=2, so that kind 1 is tested first; no weight for storage class 5, type 13 and the default of the type; L79#1=100/1), prio 5 and edi for frontType and ecx for size, the switches come out as in the original and 61 instructions differ: in case 3 the original has the base type in eax and masks size in ecx, so that size is read from its slot (into eax) at the end; ours the other way round. The thread block is reloaded into ecx, not eax, and ecx is loaded again before WpaSymbolIsGlobConst, although FeSymIsReadOnly stands in the file
+// SSGetBESym and SSSetBESym in line.
+static __forceinline tagSYM *GetBackendSym(tagSYMBOL *sym)
+{
+    FESYMMAP::MapEntry *entry = tls_130.symbols.GetEntry(sym, false);
+    return entry ? entry->beSym : 0;
+}
+
+static __forceinline void SetBackendSym(tagSYMBOL *sym, tagSYM *s)
+{
+    tls_130.symbols.GetEntry(sym, true)->beSym = s;
+}
+
+static __forceinline void SbvSetBit(tagBV *bv, unsigned long bit)
+{
+    tagSBV *node = SbvGetOrAddNode(bv, bit);
+    node->bits |= BIT_masks[bit & 63];
+}
+
+// How many bits the value takes.
+static __forceinline unsigned char BitLength(unsigned value)
+{
+    unsigned n = 0;
+    do {
+        n++;
+    } while (value >>= 1);
+    return (unsigned char)n;
+}
+
+// Fields that the original takes out of their word before it uses them: each has a local of its own.
+static __forceinline unsigned LevelOf(tagSYMBOL *sym)
+{
+    unsigned level = sym->level;
+    return level;
+}
+
+static __forceinline unsigned FlagsOf(tagSYMBOL *sym)
+{
+    unsigned flags = sym->flags;
+    return flags;
+}
+
+static __forceinline unsigned short AlignmentOf(tagSYMBOL *sym)
+{
+    unsigned bits = sym->field_40;
+    unsigned short log2 = (unsigned short)(bits >> 4);
+    return log2;
+}
+
+// As in p2type (src/getattr/savant_b171.cpp). The assertion keeps the base type's own mask apart from the one below.
+static __forceinline unsigned BaseOf(const TypeWord *type)
+{
+    unsigned base = type->base;
+    __assume(type != 0);
+    return base;
+}
+
+// What TupleType::Init does, in line.
+static __forceinline unsigned Pack(unsigned base, unsigned long size)
+{
+    return (base & 0x1f) << 12 | (size & 0xfff);
+}
+
+static __forceinline bool IsVectorType(const TupleType &type)
+{
+    return type == g_103f33a8 || type == g_103f33ac || type == g_103f33b0 ||
+           (type.BaseType() == TyVector12 && type.Size() <= 16) || (type.BaseType() == TyVector13 && type.Size() <= 16) ||
+           (type.BaseType() == TyVector14 && type.Size() <= 16);
+}
+
+// Kind 0 and storage class 0 do not occur, but the original's jump tables have an (empty) entry for them. The assignment in
+// front of the assertion is what keeps the entry here.
+// @ 0x100a8210 forced 0,5,6,7,8,9,10,1,2,62,13,14,15,35,36,37,49,39,50,78,52,53,17,18,59,60,67,68,69,79,80,20,21,22,24,27,28,31,32,56,57,58,33,34,55,42,43,44,88,91,93,29,45,46,89,106,25,61,11,30,3,4,12,51,70,71,72,94,95,105,54,77,41,47,48,64,65,66,73,74,75,38,92,90,83,84,19,100,76,16,26,99,85,86,107,87,97,98,101,102,103/63,104,96,81,82,23,40; counts entry=1000000 fill vflags@1=2 v@1=0:0,2:900000,4:20000,6:20000,8:20000 v@3=0:80000,2:10000,4:10000 @5=1 @6=20 @121=0 @122=1 @145=1000 @146=1; frame align pad; prio _frontType$1 first; prio _s$2 first; prio _sym$1 first; reg _s$2 ebx; reg _bucket$1#2 ecx
 tagSYM *SymMakeUserVar(tagSYMBOL *sym)
 {
     int isPacked = 0;
-    MapEntry *entry = tls_858[sym->hash & 0x3ff];
-    while (entry) {
-        if (entry->sym == sym)
-            break;
-        entry = entry->next;
-    }
-    if (entry && entry->beSym)
-        return entry->beSym;
+    tagSYM *s = GetBackendSym(sym);
+    if (s)
+        return s;
 
     unsigned char storage;
     switch (sym->kind) {
@@ -205,31 +287,20 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
             default: storage = 9; break;
             }
             break;
-        case 0: storage = 0; __assume(0); break;
         case 5: storage = (FlagsOf(sym) & 0x20) ? 7 : 5; break;
+        case 0: storage = 0;
         default: __assume(0);
         }
         break;
-    case 0: storage = 0; __assume(0); break;
     case 2: storage = 4; break;
     case 3: storage = 11; break;
     case 4: storage = 10; break;
+    case 0: storage = 0;
     default: __assume(0);
     }
 
-    tagSYM *s = SymAlloc(storage);
-    MapEntry **bucket = &tls_858[sym->hash & 0x3ff];
-    for (entry = *bucket; entry; entry = entry->next) {
-        if (entry->sym == sym)
-            break;
-    }
-    if (!entry) {
-        entry = (MapEntry *)getmem(0, sizeof(MapEntry));
-        entry->sym = sym;
-        entry->next = *bucket;
-        *bucket = entry;
-    }
-    entry->beSym = s;
+    s = SymAlloc(storage);
+    SetBackendSym(sym, s);
     s->symbol = sym;
 
     TupleType type;
@@ -243,50 +314,48 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
         if (kind == 1 || kind == 2 || kind == 8)
             alignment = AlignmentOf(sym);
         else if (kind == 4)
-            alignment = bitLength(kind);    // log2, plus 1, of the size of a parameter: 4 bytes
+            alignment = BitLength(4);       // for a parameter: 4 is probably the size of its slot
         s->alignment = (unsigned char)(alignment + 1);
         size = sym->kind == 4 ? sym->parameterSize : sym->size;
 
-        // p2type (src/mdmiscw/parameters.cpp), inlined, and TupleType::Init in most of its cases.
+        // p2type(frontType, size, 0, 0), written here in full.
         unsigned frontType = sym->typeFlags;
+        unsigned long packedSize = size;
+        TupleType converted;                // copied after the switch, as p2type's result is
         switch (frontType) {
-        case 0: type = g_103e7378; break;
-        case 1: type.bits = 0x1000 | (size & 0xfff); break;
-        case 2: type.bits = 0x2000 | (size & 0xfff); break;
-        case 3: case 11: case 12: type.bits = (BaseOf(&tls_dca0) << 12) | (size & 0xfff); break;
-        case 4: type = TupleType(BaseOf(&tls_dca4), size); break;
-        case 5: case 10: type.bits = 0x5000 | (size & 0xfff); break;
-        case 6: {
-            unsigned long small = size;
-            if (small >= 0x1000)
-                small = 0;
-            type.bits = 0x6000 | (small & 0xfff);
+        case 0: converted = g_103e7378; break;
+        case 1: converted.bits = Pack(1, packedSize); break;
+        case 2: converted.bits = Pack(2, packedSize); break;
+        case 3: case 11: case 12: converted.bits = Pack(BaseOf(&tls_130.pointerType), packedSize); break;
+        case 4: converted = TupleType(BaseOf(&tls_130.referenceType), packedSize); break;
+        case 5: case 10: converted.bits = Pack(5, packedSize); break;
+        case 6:
+            if (packedSize >= 0x1000)
+                packedSize = 0;
+            converted.bits = Pack(TyStruct6, packedSize);
             break;
-        }
         case 7:
-            if (size)
-                type = TupleType(6, size);
+            if (packedSize)
+                converted = TupleType(TyStruct6, packedSize);
             else
-                type = g_103e7394;
+                converted = g_103e7394;
             break;
-        case 13: type = ParsePackLength(size, 0, 0); break;
-        case 14: type = g_103e7398; break;
-        case 17: type = g_103e7384; break;
-        case 18: type = g_103e7380; break;
-        case 19: type = g_103e737c; break;
-        case 20: type = g_103e7388; break;
-        case 21: type = g_103e7390; break;
-        case 22: type = g_103e738c; break;
+        case 13: converted = ParsePackLength(packedSize, 0, 0); break;
+        case 14: converted = g_103e7398; break;
+        case 17: converted = g_103e7384; break;
+        case 18: converted = g_103e7380; break;
+        case 19: converted = g_103e737c; break;
+        case 20: converted = g_103e7388; break;
+        case 21: converted = g_103e7390; break;
+        case 22: converted = g_103e738c; break;
         default: assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\getattr.c", 0x3e4);
         }
+        type = converted;
         isPacked = frontType == 12;
     }
 
-    unsigned base = type.BaseType();
-    if (base == 15 || type == g_103f33a8 || type == g_103f33ac || type == g_103f33b0 ||
-        (base == 12 && type.Size() <= 16) || (base == 13 && type.Size() <= 16) ||
-        (base == 14 && type.Size() <= 16))
-        type = TupleType(base, size);
+    if (type.BaseType() == TyVector15 || IsVectorType(type))
+        type = TupleType(type.BaseType(), size);
 
     s->type = type;
     s->size = size;
@@ -297,23 +366,20 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
     else
         s->field_b_4 = 0;
     if (sym->flags & 0x20000000)
-        tls_12408 = 1;
+        tls_130.field_12408 = 1;
     if (isPacked) {
-        if (tls_850->field_398_1) {
+        if (tls_130.options->field_398_1) {
             s->field_a_6 = 1;
-            tls_12404 = 1;
+            tls_130.field_12404 = 1;
         } else {
             s->field_31_0 = 1;
         }
     }
     if (storage == 7 || storage == 8) {
-        if (FeSymIsReadOnly(sym) || WpaSymbolIsGlobConst(sym)) {
+        if (FeSymIsReadOnly(sym) || WpaSymbolIsGlobConst(sym))
             s->isReadOnly = 1;
-        } else {
-            unsigned long number = s->number;
-            tagSBV *node = SbvGetOrAddNode(tls_11534->staticSyms, number);
-            node->bits |= BIT_masks[number & 63];
-        }
+        else
+            SbvSetBit(tls_130.symtab->staticSyms, s->number);
     }
     if (sym->kind == 1 && (sym->typeFlags == 3 || sym->typeFlags == 12 || sym->typeFlags == 4)) {
         s->field_a_3 = 1;

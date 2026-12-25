@@ -169,7 +169,7 @@ __forceinline void DATABUF::Append(const char *bytes, unsigned count, unsigned c
     }
 }
 
-// @ 0x100c0a30 open 91% frame: with `0,1,2,3,4,5,6,15,16,17,29,31,32,33,34,35,36,38,39,65,66,40,7,8,10,12,18,19,20,23,24,25,27,28,63,46,47,48,49,50,52,59,61,62,64,68,70,82,83,89,11,21,22,37,30,51,60,71,72,73,74,75,76,77,78,79,81,53,54,55,56,58,9,26,57,69,80/13,14,41,42,43,44,45,67,84,85,86,87,88; frame align pad; conv ?decode@@YIHPAUtagFUNC@@PAVTuple@@PADJHPAUtagSYMBOL@@PAUDATABUF@@@Z dead=0; conv ?WvmEmitFunctionHeader@@YIHPAUtagFUNC@@JPAUDATABUF@@@Z dead=1; reg _func$GSCopy$1#1 esi; reg _count$1#1 edx; reg _start$1 ecx; reg _to$1 eax; reg _left$1#1 edx; reg _from$1#1 esi; reg _count$1#2 ecx; reg _lastLine$1 edx; spill _homeEnd$1; reg _lastLine$1#1 ecx; prio _out$1 last; reg _out$1#4 edx; reg _out$1#1 ebx; reg t899 ecx; reg t939#1 edx; reg s1073#1 ecx; reg t886#1 ecx; reg t887#1 eax; prio _count$1 last; reg _offset$1#1 eax; reg _offset$1#2 eax; reg _offset$1#3 eax; reg _offset$1#4 ecx; reg _offset$1#6 ecx; reg _offset$1#7 ecx` every instruction, register, branch and block is the original's (1292 bytes of 1300); left is one thing: `home` and `otherEnd` have each other's stack slot (the 8 bytes are the shorter offsets and an alignment). c2 sorts equal slots by where the third use of each local stands in the block order, and the original's order needs the third use of `line` in front of that of `otherEnd`: try the entry case in front of the segment-change case in the switch
+// @ 0x100c0a30 forced 0,1,2,3,4,5,6,15,16,17,29,31,32,33,34,35,36,38,39,65,66,57,7,8,10,12,18,19,20,23,24,25,27,28,63,40,41,42,43,44,46,53,55,56,64,68,70,82,83,89,11,21,22,37,30,45,54,71,72,73,74,75,76,77,78,79,81,47,48,49,50,52,9,26,51,69,80/13,14,58,59,60,61,62,67,84,85,86,87,88; frame align pad; conv ?decode@@YIHPAUtagFUNC@@PAVTuple@@PADJHPAUtagSYMBOL@@PAUDATABUF@@@Z dead=0; conv ?WvmEmitFunctionHeader@@YIHPAUtagFUNC@@JPAUDATABUF@@@Z dead=1; reg _func$GSCopy$1#1 esi; reg _from$1#1 esi; reg _lastLine$1#1 ecx; reg _out$1#4 edx; reg _out$1#1 ebx; reg t899 ecx; reg t939#1 edx; reg s1073#1 ecx; reg t886#1 ecx; reg t887#1 eax; prio _count$1 last; reg _offset$1#1 eax; reg _offset$1#2 eax; reg _offset$1#3 eax; reg _offset$1#4 ecx; reg _offset$1#6 ecx; reg _offset$1#7 ecx; prio _homeEnd$1 last; reg _homeEnd$1#1 edi
 void Encode(tagFUNC *func)
 {
     int saved78 = func->field_78;
@@ -251,23 +251,7 @@ void Encode(tagFUNC *func)
             break;
         }
 
-        case KIND_PSEUDO:
-            if (t->opcode == OPSEGMENT) {
-                // The code goes on in another segment, or comes back from there.
-                Tuple *next = Tuple::FindNextLabelOrInstr(t);
-                segment = t->segment;
-                if (!left) {
-                    otherLabel = next->label;
-                    left = 1;
-                    homeEnd = offset;
-                } else if (!otherEnd) {
-                    otherEnd = offset;
-                }
-                out = CoffGetDataBuffer(segment, 1);
-                offset = next->label->position;
-            }
-            break;
-
+        // Under /GS c2 orders the stack slots of equal use by where the uses stand: this case has to come before KIND_PSEUDO.
         case KIND_ENTRY: {
             tagSYMBOL *entry = t->entry->symbol;
             left = 0;
@@ -297,6 +281,23 @@ void Encode(tagFUNC *func)
                 obj_entry(symbol, out);
             break;
         }
+
+        case KIND_PSEUDO:
+            if (t->opcode == OPSEGMENT) {
+                // The code goes on in another segment, or comes back from there.
+                Tuple *next = Tuple::FindNextLabelOrInstr(t);
+                segment = t->segment;
+                if (!left) {
+                    otherLabel = next->label;
+                    left = 1;
+                    homeEnd = offset;
+                } else if (!otherEnd) {
+                    otherEnd = offset;
+                }
+                out = CoffGetDataBuffer(segment, 1);
+                offset = next->label->position;
+            }
+            break;
 
         case KIND_LABEL:
             offset = t->label->position;

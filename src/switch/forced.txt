@@ -12,5 +12,6 @@ switch/table.cpp  ?SwJumpTable@@YIPAVTuple@@PAUcasenode_st@@PAV1@JKK11HPAUtagPRO
 switch/swbinarysearch.cpp  ?SwBinarySearch@@YIPAVTuple@@PAUcasenode_st@@PAPAV1@PAV1@2@Z  10167360  0,4,5,6,8,12,7/1,2,3,9,10,11; reg _compare$2 edx
 switch/split.cpp  ?SwSplitList@@YIXPAUcasenode_st@@JJ_KPAPAU1@PAJ@Z  10167470  conv ?SwSplit@@YIJPAUcasenode_st@@JJ_K@Z dead=2,3; reg node edi; reg indexOut esi
 switch/swsplit.cpp  ?SwSplit@@YIJPAUcasenode_st@@JJ_K@Z  101674b0  0,1,18/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17; conv ?SwJumpTableSplit@@YIJPAUcasenode_st@@JJ_K@Z dead=2,3
+switch/jumptablesplit_b63.cpp  ?SwJumpTableSplit@@YIJPAUcasenode_st@@JJ_K@Z  101674f0  0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,13,17,18,20,21,22,23,24,25,26,27,28,29,30,31,37,38,39,40,41,43,44,19,54,42,32,33,34,35,36,45,46,47,48,49,50,51,53,52; cse L4 off; copyprop L5#1 off
 switch/decide.cpp  ?SwNoDefPossibleCollapseCount@@YIHPAUcasenode_st@@PAVTuple@@@Z  101e6490  recalc k0 on; shrinkwrap off
 switch/swuseignore.cpp  ?SwUseIgnore@@YIHHPAUcasenode_st@@_KKJIH01KJI@Z  101e65f0  conv ?SwMdJumpTableSize@@YIKJKI@Z dead=0

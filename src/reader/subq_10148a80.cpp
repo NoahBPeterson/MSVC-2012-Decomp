@@ -1,16 +1,22 @@
-// build: /O2 /Oy
+// build: ltcg
 // RdrExtract (reader.obj): turns the address on top of the reader's stack into the memory operand it points to, with a
 // type, a size and an alignment.
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned pool, unsigned size);
 
+enum tagMEMPOOL { MP_HEAP = 0 };
+enum { OP_INDIR = 0x4fe, OP_ASSIGN = 0x510, OP_ADD = 0x52c };
+enum { KIND_REG = 1, KIND_MEM = 2, KIND_ADDRESS = 3, KIND_4 = 4, KIND_INDIR = 6, KIND_CONST = 7 };
+
 class TupleType {
 public:
     unsigned bits;                                      // bits 0..11: the size
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     TupleType() {}
-    unsigned short size() const { return (unsigned short)(bits & 0xfff); }
+    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
+    // By value: the original reads the other type into a register and compares that with this one in memory.
+    __forceinline bool operator==(TupleType other) const { return bits == other.bits; }
+    __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
 };
 
 class Tuple;
@@ -31,22 +37,21 @@ struct tagMOD {
     char field_0[0x398];
     unsigned char field_398;
 };
-extern __declspec(thread) tagMOD *tls_850;
 
 class Tuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
-    typedef void(__fastcall *Insert)(Tuple *, Tuple *);
+    typedef void (*Insert)(Tuple *, Tuple *);
     Tuple *next;                                        // 0x04
     unsigned long opcode;                               // 0x08
     unsigned char kind;                                 // 0x0c
     unsigned char flags;
-    unsigned char allocationFlags;                      // 0x0e
+    unsigned char allocationFlags;                      // 0x0e  1: from the heap; 2: a reference to a collected object
     unsigned char condition;
     TupleType type;                                     // 0x10
     char field_14[4];
     Tuple *prev;                                        // 0x18
-    unsigned operandFlags;                              // 0x1c
+    unsigned operandFlags;                              // 0x1c  0x40: shared, copy before a change; 0x100: volatile
     unsigned short line, field_22;
     tagSYM *sym;                                        // 0x24
     int intValue;                                       // 0x28, of a constant
@@ -55,7 +60,7 @@ public:
     Tuple *dst;                                         // 0x34
 
     __forceinline Tuple(unsigned char k) : kind(k) {}
-    static Tuple *Copy(Tuple *t, int pool);
+    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
     static Tuple *UseLeaf(Tuple *);
     static void SetKind(Tuple *, unsigned char);
     static void Free(Tuple *);
@@ -69,49 +74,82 @@ public:
                             unsigned int n, unsigned char alignment);
     void set_isGcPtrRef(unsigned char v);
 };
-extern __declspec(thread) Tuple *tls_7fc;
 
 class IndirTuple : public Tuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
     long displacement;                                  // 0x38
     unsigned char alignment;                            // 0x3c
-    __forceinline IndirTuple() : Tuple(6) {}
+    __forceinline IndirTuple() : Tuple(KIND_INDIR) {}
 };
 
 struct tagTUPSTACK {
     tagTUPSTACK *next;
-    void *held;
-    Tuple *top;                                         // 0x08
-    unsigned char flags;                                // 0x0c
+    Tuple *head;
+    Tuple *top;                                         // 0x08, the last tuple of the list
+    unsigned char flags;                                // 0x0c  4: a bit field, not taken out yet
 };
-struct ReaderState {
-    char field_8[0x123ec];
-    int field_123f4;
+struct ReaderState {                                    // the offsets count from the start of the thread's block
+    char field_8[0x7fc - 8];
+    Tuple *freeIndirTuples;                             // 0x7fc
+    char field_800[0x850 - 0x800];
+    tagMOD *module;                                     // 0x850
+    char field_854[0x123f4 - 0x854];
+    int wvm;                                            // 0x123f4
 };
-extern __declspec(thread) ReaderState tls_8;
+struct ThreadState {
+    char field_0[8];
+    ReaderState state;
+};
+__declspec(thread) ThreadState tls_0;
 extern TupleType g_103ea4cc;
 extern TupleType g_103ea4b0;
 
-Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *, int, TupleType);
-Tuple *__fastcall RdrAddCvts(Tuple **, TupleType, Tuple **);
-Tuple *__fastcall RdrBitExtract(tagTUPSTACK *, TupleType, unsigned short, unsigned char);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
-unsigned char __fastcall MscRestrictAlign(TupleType, unsigned char);
+Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);
+Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);
+Tuple *RdrBitExtract(tagTUPSTACK *, TupleType, unsigned short, unsigned char);
+tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
+unsigned char MscRestrictAlign(TupleType, unsigned char);
 
-static __forceinline unsigned char Read_kind(Tuple *t)
+// The matched body of 0x100b8a80 (src/tuple/splice.cpp), kept as a call: the link sees that it leaves ecx alone, and the
+// call of Free after it goes on using that.
+__declspec(noinline) void Tuple::Unlink(Tuple *t)
 {
-    unsigned char kind = t->kind;
-    __assume(t != 0);
-    return kind;
+    if (t->prev)
+        t->prev->next = t->next;
+    if (t->next)
+        t->next->prev = t->prev;
+    t->prev = 0;
+    t->next = 0;
 }
 
-// The kind tests keep their mask in a local: the original has `and`, not `test`.
+// Accessors of our own (guesses). A plain sym->definition is read once here, and the original reads it twice: the
+// assertion after the read keeps the two apart.
+static __forceinline Tuple *DefinitionOf(tagSYM *sym)
+{
+    Tuple *definition = sym->definition;
+    __assume(sym != 0);
+    return definition;
+}
+// The next three give each use a value of its own: the kind goes through a register to its compare, the constant is
+// read twice, and the list walk keeps its test at the top.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    unsigned char kind = t->kind;
+    return kind;
+}
+static __forceinline int IntValueOf(Tuple *t)
+{
+    return t->intValue;
+}
+static __forceinline bool HasNext(Tuple *t)
+{
+    return t->next != 0;
+}
+// The mask stays in a local: the original has `and`, not `test`.
 static __forceinline int KindIn(Tuple *t, int kinds)
 {
     int mask = (1 << t->kind) & kinds;
-    if (!mask)
-        return 0;
     return mask;
 }
 
@@ -130,17 +168,16 @@ static __forceinline unsigned char EncodeAlignment(unsigned bytes)
 // Tuple::MakeIndir (0x100643e0) for a base alone, inlined at the most frequent of its calls.
 static __forceinline Tuple *MakeIndirInline(TupleType type, Tuple *base, unsigned char alignment)
 {
-    Tuple *p = tls_7fc;
+    Tuple *p = tls_0.state.freeIndirTuples;
     if (p) {
-        tls_7fc = p->next;
+        tls_0.state.freeIndirTuples = p->next;
         memset(p, 0, sizeof(IndirTuple));
     } else {
-        p = (Tuple *)getmem(0, sizeof(IndirTuple));
+        p = (Tuple *)getmem(MP_HEAP, sizeof(IndirTuple));
     }
-    __assume(p != 0);
     p->allocationFlags |= 1;
     IndirTuple *t = ::new(p) IndirTuple;
-    t->opcode = 0x4fe;
+    t->opcode = OP_INDIR;
     t->type = type;
     t->field_2c = 0;
     t->displacement = 0;
@@ -151,7 +188,7 @@ static __forceinline Tuple *MakeIndirInline(TupleType type, Tuple *base, unsigne
         t->src = base;
     }
     if (alignment == 0xff)
-        alignment = MscRestrictAlign(type, type.size() ? EncodeAlignment(type.size() * 2 - 1) : EncodeAlignment(8));
+        alignment = MscRestrictAlign(type, type.Size() ? EncodeAlignment(type.Size() * 2 - 1) : EncodeAlignment(8));
     t->alignment = alignment;
     return t;
 }
@@ -165,73 +202,81 @@ static __forceinline Tuple *MakeTmpUnaryInline(unsigned long op, TupleType type,
     return t;
 }
 
-static __forceinline void RdrAppendTupleInline(Tuple *&top, Tuple *list)
+// Puts a list after the top of the stack; its first tuple is the new top.
+static __forceinline void AppendTuple(tagTUPSTACK *stack, Tuple *list)
 {
-    Tuple *where = top;
+    Tuple *where = stack->top;
     Tuple *next = where->next;
     where->next = list;
     list->prev = where;
     if (next) {
         Tuple *last = list;
-        for (Tuple *t = last->next; t; t = t->next)
-            last = t;
+        while (HasNext(last))
+            last = last->next;
         last->next = next;
         next->prev = last;
     }
-    top = list;
+    stack->top = list;
 }
 
-// @ 0x10148a80 open 87% regalloc: whole body; 92% without the align(8) but with frame align on and a guessed profile forced (counts entry=1000 fill switch@L14=3:600,1:200,2:150,6:44,7:5,4:1 L5#1=1000/5 L12#1=990/10 L22#1=10/250 L22#2=200/50 L25#1=30/20 L25#2=15/5 L25#3=1/4 L25#4=1/4 L25#5=1/4 L29#1=1/3 L43#1=590/10 L43#2=8/2 L43#3=0/2 L44#1=1/599 L49#1=1/598 L65#1=5/0 L77#1=900/100 L79#1=950/50 L81#1=900/100 L83#1=90/10 L87#1=1/9), which gives the original frame, the cold calls and most blocks. Left: the original keeps &stack->top in a stack slot where ours adds 8 to stack at each use, tests kind 3 before the switch, and has v in ecx, stack in esi, isGcPtrRef in ebx. Tried: a pointer or reference to top with __assume or a barrier, a volatile one (worse), each copyprop and cse site off, ltcg. Without the align(8), with speed on and frame align on, a local for v after RdrAddCvts (leaf = v, used by the switch) gives the original's sub esp, 0x1c, its slots for v, leaf and &stack->top, but the plain figure drops to 85%
-Tuple *__fastcall RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long size, unsigned short flags,
-                             unsigned char alignment)
+// @ 0x10148a80 forced 0,1,2,3,4,5,6,7,8,9,10,11,13,15,16,17,21,22,23,24,35,25,34,27,28,29,33,47,48,49,50,67,26,45,36,37,38,57,58,59,60,30,31,39,40,41,32,14,46,51,65,66,54,55,42,56,18/61,62,63,43,44,52,53,64,19,20,12; frame align on; counts entry=1000 fill vflags@1=2 v@1=2:200,4:150,6:600,8:1,10:44,12:5 @5=990 @6=10 @33=990 @34=10 @53=30 @54=1 @89=0 @90=1 @97=1 @98=30 @117=0 @118=1 @121=30 @122=1 @169=99 @170=1 @185=0 @186=1 @189=1 @190=99 @201=0 @202=1 @233=0 @234=1 @237=99 @238=1 @241=1 @242=0 @253=1 @254=0; reg s1476 ecx; reg t1207 eax; reg t1209 eax; reg _address$1 edi; reg t1246 esi
+Tuple *RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long size, unsigned short flags, unsigned char alignment)
 {
     int isVolatile = flags & 0x800;
-    unsigned short gcBit = (flags >> 12) & 1; int isGcPtrRef = gcBit;     // two steps: else a movzx of `flags` first
+    int isGcPtrRef = (flags & 0x1000) != 0;
 
     if (stack->flags & 4)
         return RdrBitExtract(stack, type, flags, alignment);
 
-    __declspec(align(8)) Tuple *v = RdrTopStackDst(stack, 0, g_103ea4cc);   // aligned for the `and esp, -8`
-    Tuple *&top = stack->top;
-    RdrAddCvts(&v, g_103ea4b0, &top);
+    Tuple *v = RdrTopStackDst(stack, 0, g_103ea4cc);
+    RdrAddCvts(&v, g_103ea4b0, &stack->top);
     if (v->operandFlags & 0x40)
-        v = Tuple::Copy(v, 0);
+        v = Tuple::Copy(v, MP_HEAP);
+    // The case of the constant comes first: its place in the source decides how `&stack->top` is had again at its end.
     switch (v->kind) {
-    case 6: {
-        Tuple *t = MakeTmpUnaryInline(0x510, v->type, v, Tuple::InsertListAfter, top);
-        top = t;
+    case KIND_CONST: {
+        Tuple *address = Tuple::MakeTmpUnary(OP_ASSIGN, v->type, v, Tuple::InsertListAfter, stack->top);
+        if (alignment == 0xff)
+            alignment = EncodeAlignment(LOWEST_BIT(IntValueOf(v) | 8));
+        v = Tuple::MakeIndir(OP_INDIR, type, 0, 0, address->dst, 0, 0, alignment);
+        stack->top = address;
+        break;
+    }
+    case KIND_INDIR: {
+        Tuple *t = MakeTmpUnaryInline(OP_ASSIGN, v->type, v, Tuple::InsertListAfter, stack->top);
+        stack->top = t;
         v = t->dst;
     }
         // fall through
-    case 1:
-        if (KindIn(v, 6) && v->sym->definition != 0) {
-            Tuple *def = v->sym->definition;
-            if (def->opcode == 0x52c && def->src->kind == 3 && Read_kind(def->src->next) == 7
+    case KIND_REG:
+        if (KindIn(v, 1 << KIND_REG | 1 << KIND_MEM) && DefinitionOf(v->sym) != 0) {
+            // The address of a symbol plus a constant is a piece of that symbol.
+            Tuple *def = DefinitionOf(v->sym);
+            if (def->opcode == OP_ADD && def->src->kind == KIND_ADDRESS && KindOf(def->src->next) == KIND_CONST
                 && def->src->next->intValue >= 0 && !(def->src->sym->flags & 0x40)) {
                 Tuple::Free(v);
                 v = Tuple::MakeSym(def->src->opcode, type,
                                    SymMakeEquiv(def->src->sym, type, size, def->src->next->intValue));
-                if (top == def)
-                    top = def->prev;
+                if (stack->top == def)
+                    stack->top = def->prev;
                 Tuple::Unlink(def);
                 Tuple::Free(def);
                 break;
             }
         }
         // fall through
-    case 2:
+    case KIND_MEM:
         v = MakeIndirInline(type, v, alignment);
         break;
-    case 3: {
-        ReaderState *state = &tls_8;
-        __assume(state != 0);
-        if (!state->field_123f4 || type.bits == v->sym->type.bits || !(v->sym->flags & 0x40)) {
-            if (v->kind == 3)
-                Tuple::SetKind(v, 2);
+    case KIND_ADDRESS: {
+        ReaderState *state = &tls_0.state;              // through a pointer: the original adds the 8 first
+        if (!state->wvm || type == v->sym->type || !(v->sym->flags & 0x40)) {
+            if (v->kind == KIND_ADDRESS)
+                Tuple::SetKind(v, KIND_MEM);
             else
-                Tuple::SetKind(v, 6);
+                Tuple::SetKind(v, KIND_INDIR);
             v->type = type;
-            if (v->kind == 2) {
+            if (v->kind == KIND_MEM) {
                 tagSYM *sym = v->sym;
                 v->sym = SymMakeEquiv(sym->base, type, size, sym->offset - sym->base->offset);
             }
@@ -239,37 +284,28 @@ Tuple *__fastcall RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long s
         }
     }
         // fall through
-    case 4: {
-        Tuple *t = Tuple::MakeTmpUnary(0x510, v->type, v, Tuple::InsertListAfter, top);
-        v = Tuple::MakeIndir(0x4fe, type, 0, 0, t->dst, 0, 0, alignment);
-        top = t;
-        break;
-    }
-    case 7: {
-        Tuple *t = Tuple::MakeTmpUnary(0x510, v->type, v, Tuple::InsertListAfter, top);
-        if (alignment == 0xff) {
-            alignment = EncodeAlignment(LOWEST_BIT(v->intValue | 8));
-        }
-        v = Tuple::MakeIndir(0x4fe, type, 0, 0, t->dst, 0, 0, alignment);
-        top = t;
+    case KIND_4: {
+        Tuple *t = Tuple::MakeTmpUnary(OP_ASSIGN, v->type, v, Tuple::InsertListAfter, stack->top);
+        v = Tuple::MakeIndir(OP_INDIR, type, 0, 0, t->dst, 0, 0, alignment);
+        stack->top = t;
         break;
     }
     default:
         __assume(0);
     }
 
-    RdrAppendTupleInline(top, v);
+    AppendTuple(stack, v);
     if (isVolatile)
         v->operandFlags |= 0x100;
     if (isGcPtrRef) {
         Tuple *t = v;
-        if (tls_850->field_398 & 2) {
+        if (tls_0.state.module->field_398 & 2) {
             t->set_isGcPtrRef(1);
-            if ((1 << t->kind) & 0xe)
+            if ((1 << t->kind) & (1 << KIND_REG | 1 << KIND_MEM | 1 << KIND_ADDRESS))
                 t->sym->flags |= 0x40;
         } else {
             t->allocationFlags |= 2;
-            if ((1 << t->kind) & 0xe)
+            if ((1 << t->kind) & (1 << KIND_REG | 1 << KIND_MEM | 1 << KIND_ADDRESS))
                 t->sym->field_31 |= 1;
         }
     }

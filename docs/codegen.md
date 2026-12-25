@@ -270,6 +270,14 @@ The check compares mangled names, so a callee declared with other types is a dif
   - Why: `GoptSingleUseCopyProp` folds the inlined accessors' results into their uses, after which equal reads are
     merged. An `__assume` makes it keep the results before it, so the reads hang on different variables and stay apart
     (c2scope, `docs/c2/loadcse.md` section 9: changing the opcode it tests for merged them again).
+  - One assertion can do it for a whole function. The `__assume` does not have to be in the accessor: it is enough that
+    it stands somewhere behind the read on a way forward (`src/globopt/singleusecopyprop.cpp`). So when the original
+    repeats its reads in the loops, but folds the same reads behind them, write plain accessors and one `__assume`
+    after the last loop. `OptLeftWeightTree` (0x100abf60) and `FactCanonSort` (0x100ac2c0) are proven this way; both
+    have one inline helper in a loop and again at the end, with other code in each place. Without the assertion neither
+    is; in `FactCanonSort` it does nothing in front of the loops, and in every accessor it keeps the reads at the end
+    apart too. What it says does not matter: `__assume(1)` gives the same code in both.
+    `SwJumpTableSplit` (0x101674f0) needs one as well, in an accessor that it calls once, behind its loops.
   - `src/include/accessors.h` writes them: `CHECKED_READ(sym)` defines `Read_sym(p)`. The accessor has to return the field;
     an inline function that only checks the pointer and returns it changes nothing. Tried on 1,200 open functions (every
     field a function reads, one at a time, then together), it brought 200 closer, 122 of them by 2 points or more.
@@ -377,6 +385,17 @@ The check compares mangled names, so a callee declared with other types is a dif
   used solver-relative addresses. Moving the stores into inline `Reset` methods made the compiler reuse
   the visitor pointer passed to `PostOrderTraversal` for the stores. Only block order then differed.
 
+* Two locals stand in each other's stack slot and little else differs: move their uses before you force `corder`. c2
+  sorts the slots by the number of uses, and among locals with the same number the one that reaches its last use first
+  in the code comes first. The order of the declarations does not matter. So exchange two statements, or two cases of a
+  large `switch`. `Encode` (0x100c0a30): the case for an entry has to stand in front of the one for a segment change;
+  the other way round, `home` and `otherEnd` have each other's slot. `DD_Trapezoidal_Banerjee` (0x100ec300):
+  `a->coefficients` is read before `countA = 0`; read behind it, two integers and two arrays change places. Both are
+  built with `/GS`.
+  Measured with `/O1` on a small function that passes the addresses of two or three `int` locals to calls: the most
+  used one is nearest to `ebp` (with `/GS`, nearest to the buffer below the cookie). Of two with equal use, the one that
+  is finished first is the nearer one with `/GS-` and the farther one with `/GS`. A small `switch` did not react to the
+  order of its cases, because c2 orders the tests itself. How a profile weighs the uses was not measured.
 * Two `push ecx` where one local is used: `int slots[2]; int &count = slots[1];` and pass `&count` (`GetUserVars`).
 * `push ebp / mov ebp, esp / and esp, 0xfffffff8` with the locals addressed from `esp`: the double-aligned frame
   (475 functions of the DLL have it). The compiler only ever makes it when frame pointers may be omitted, so it needs

@@ -1,7 +1,6 @@
 // build: /O2
 // FgBuildBasicBlocks: cuts a function's tuple list into basic blocks. Every block starts with a marker tuple (kind 0x19).
 #include <string.h>
-#include <new>
 #pragma function(memset)
 
 struct tagFUNC;
@@ -33,7 +32,8 @@ public:
     Tuple *src;                                      // 0x30
     Tuple *dst;                                      // 0x34
 
-    Tuple(unsigned char k) : kind(k) {}
+    // __forceinline here and below: under the guessed profile of the marker a plain inline stays a call.
+    __forceinline Tuple(unsigned char k) : kind(k) {}
     static void Remove(Tuple *t, int how);
     static void MoveBefore(Tuple *where, Tuple *t);
 };
@@ -41,7 +41,8 @@ public:
 class BlockTuple : public Tuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
-    BlockTuple() : Tuple(0x19) {}
+    __forceinline BlockTuple() : Tuple(0x19) {}
+    __forceinline void *operator new(size_t, Tuple *where) { return where; }
 };
 
 struct tagBLOCK {
@@ -139,7 +140,7 @@ static __forceinline int StaysWithBlock(unsigned opcode)
     switch (opcode) {
     case 0x598: case 0x599:
         return 1;
-    case 0x591: case 0x592: case 0x593: case 0x594: case 0x595: case 0x596: case 0x597: case 0x59a: case 0x59c:
+    case 0x595: case 0x596: case 0x597: case 0x59a: case 0x59c:
     case 0x59d: case 0x59e: case 0x59f: case 0x5a0: case 0x5a2: case 0x5a3: case 0x5a4: case 0x5a5: case 0x5a6:
     case 0x5a7: case 0x5a8: case 0x5a9: case 0x5aa: case 0x5ab: case 0x5ac: case 0x5ad: case 0x5ae: case 0x5af:
     case 0x5b0: case 0x5b1: case 0x5b2: case 0x5b3: case 0x5b4: case 0x5b5: case 0x5b8: case 0x5b9:
@@ -149,39 +150,14 @@ static __forceinline int StaysWithBlock(unsigned opcode)
     }
 }
 
-// Does `t` always start a block?
+// Does `t` always start a block? One expression: with a `return 1` per test the answer has more ways into the
+// block that uses it, and c2 keeps `split` below in other registers.
 static __forceinline int StartsBlock(const Tuple *t)
 {
-    if (t->kind == 0x1a || t->kind == 0x18)
-        return 1;
-    unsigned opcode = t->opcode;
-    if (opcode == 0x59f)
-        return 1;
-    if (PogoMode() == 2 && tls_0.field_10748 && t->kind == 0x14 && opcode == 0x58f && t->profile->kind == 0x10)
-        return 1;
-    if (PogoMode() == 1 && t->kind == 0x14 && opcode == 0x58f && KindOf(t->prev) != 0x1a
-        && t->profile->kind == 5)
-        return 1;
-    return 0;
-}
-
-static __forceinline int IsRegionMark(unsigned opcode)
-{
-    if (opcode < 0x56d)
-        return 0;
-    switch (opcode) {
-    case 0x56d: case 0x56e: case 0x56f: case 0x570: case 0x571: case 0x572: case 0x573: case 0x575: case 0x57d:
-        return 1;
-    }
-    return 0;
-}
-
-static __forceinline Tuple *PrevInstr(const Tuple *t)
-{
-    Tuple *p = t->prev;
-    while (p->opcode == 0x54d)
-        p = p->prev;
-    return p;
+    unsigned opcode;
+    return t->kind == 0x1a || t->kind == 0x18 || (opcode = t->opcode) == 0x59f
+        || (PogoMode() == 2 && tls_0.field_10748 && t->kind == 0x14 && opcode == 0x58f && t->profile->kind == 0x10)
+        || (PogoMode() == 1 && t->kind == 0x14 && opcode == 0x58f && KindOf(t->prev) != 0x1a && t->profile->kind == 5);
 }
 
 static __forceinline Tuple *NewBlockTuple()
@@ -253,13 +229,13 @@ static __forceinline tagBLOCK *NewBlock(tagGRAPH *graph, Tuple *first, Tuple *la
     return node;
 }
 
-// @ 0x10108e80 open 85% regalloc: registers and block order, and one test of opcode 0x54d that is there twice here; the switch on the kind is `cmp 0xf / jl / sub 0xf` with a direct table in the original and `add -0xf` with a byte index here, perhaps from the profile (guessed ones did not give it); `counts entry=1000 fill` puts `t` in esi as in the original; the second argument of Tuple::Remove is dead in the original. A search over register, priority and spill lines stops at about 60 differing instructions. The original's `sub eax, 0xf` and `sub eax, 0x56d` before the tables stay `add` of the negative number here with or without ltcg and with speed on; do-while in PrevInstr, a local for the opcode and `switch (kind - 0xf)` are no closer
+// @ 0x10108e80 forced 0,1,4,11,12,19,21,23,6,7,8,14,15,90,91,18,9,10,45,46,2,3,47,48,50,51,24,25,26,34,75,36,37,38,40,41,42,43,44,16,52,53,81,77,71,65,66,68,69,70,78,79,97,98,80,29,30,96,33,60,61,62,63,64,87,104,31,32,67,92,49,13,5,76,86~/20,54,55,56,82,83,22,57,58,59,84,85,35,27,28,74,39,101,102,105,103,17~,73,72~,88,89,93,94,95,99,100; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; frame align pad; counts entry=1000 fill @1=1 @2=1000 @13=1 @14=1000 @25=3 @26=1 @53=1 @54=30 @61=30 @62=1 @65=9 @66=1 @81=3 @82=1 @85=1000 @86=1 @89=1 @90=0 @105=0 @106=1 @109=9 @110=1 @113=1 @114=1000 @117=1 @118=0 @125=1 @126=9 @133=3 @134=1 @141=9 @142=1 @165=1 @166=1000 @185=30 @186=1 @189=1 @190=0 @191=1 @192=9 bi@53.0=0:0:0 vflags@1=2 v@1=1:90000,2:3000,4:300,6:300 vflags@2=2 v@2=1:90000,2:3000,4:3000,6:3000,8:3000,10:300,12:300,14:300,16:3000; prio _opcode$1 5; reg _opcode$1 ebx; cse L40#3 off; reg __tls_index$1#4 ecx; reg t1011 ecx; reg __tls_array$1#1 ecx; reg __tls_array$1#2 ecx; reg __tls_array$1#3 ecx; reg __tls_array$1 edx; reg t997 eax
 void __fastcall FgBuildBasicBlocks(tagFUNC *func)
 {
-    tagBLOCK *block = func->graph->first;
-    Tuple *end = func->graph->last->last;
     int split = 0;
     int depth = 0;
+    tagBLOCK *block = func->graph->first;
+    Tuple *end = func->graph->last->last;
     Tuple *next;
 
     for (Tuple *t = block->marker->next; t != end; t = next) {
@@ -275,24 +251,31 @@ void __fastcall FgBuildBasicBlocks(tagFUNC *func)
             continue;
         }
         split |= StartsBlock(t);
-        if ((IsRegionMark(t->opcode) && KindOf(PrevInstr(t)) != 0x1a) || split) {
+        switch (t->opcode) {
+        case 0x56d: case 0x56e: case 0x56f: case 0x570: case 0x571: case 0x572: case 0x573: case 0x575: case 0x57d: {
+            Tuple *before = t->prev;
+            while (before->opcode == 0x54d)
+                before = before->prev;
+            if (KindOf(before) != 0x1a)
+                split = 1;
+        }
+        }
+        if (split) {
             split = 0;
             Tuple *marker = NewBlockTuple();
             LinkBefore(t, marker);
-            tagBLOCK *node = NewBlock(func->graph, marker, block->last, block->next);
+            Tuple *last = block->last;
+            tagBLOCK *node = NewBlock(func->graph, marker, last, block->next);
             node->field_be = block->field_be;
             node->field_c0 = block->field_c0;
             if (t->kind == 0x1a)
                 t->block = node;
-            if (PogoMode() == 2 && block->profiled)
+            if (tls_0.pogoMode == 2 && block->profiled)
                 PogoFgSplitBlock(node, block, t);
             block = node;
             block->field_c0 = (short)depth;
         }
-        int kind = t->kind;
-        if (kind < 0xf)
-            continue;
-        switch (kind) {
+        switch (t->kind) {
         case 0xf:
             if (ThreadState()->field_dd20 == 0) {
                 split = 1;
@@ -339,6 +322,12 @@ void __fastcall FgBuildBasicBlocks(tagFUNC *func)
             if (t->opcode == 0x59d)
                 split = 1;
             break;
+        case 0x19: {
+            // A guess: the original's jump table is the one c2 makes for six cases, and the code of the sixth is gone.
+            // Any statement without an effect does that; which kind it was does not show.
+            unsigned opcode = t->opcode;
+            break;
+        }
         case 0x1a: {
             Tuple *name = t->dst;
             t->block = block;
