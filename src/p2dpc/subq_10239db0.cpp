@@ -1,28 +1,15 @@
-// build: ltcg
-// @ 0x10239db0 open 93%
-// std::vector<bool>::_Insert_n from p2dpc.obj. The original inlines
-// _Vb_iterator::operator+ but keeps the base _Vb_const_iterator::operator+= as a call.
+// @ 0x10239db0 forced conv ?_Insert_n@?$vector@_NV?$allocator@_N@std@@@std@@QAE?AV?$_Vb_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@2@V?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@2@IAB_N@Z params; conv ?_Insert_x@?$vector@_NV?$allocator@_N@std@@@std@@QAEIV?$_Vb_const_iterator@U?$_Wrap_alloc@V?$allocator@I@std@@@std@@@2@I@Z params; frame align pad+untrained
+// std::vector<bool>::_Insert_n from p2dpc.obj.  The original inlines _Vb_iterator::operator+
+// and leaves the base operator+= a call, as in erase (subq_1023b280.cpp).
 #include <vector>
 
 typedef std::_Wrap_alloc<std::allocator<unsigned int> > VbAlloc;
-typedef std::_Vb_const_iterator<VbAlloc> VbConstIt;
 typedef std::_Vb_iterator<VbAlloc> VbIt;
 
-namespace std {
-// Declared only: no body in the TU, so the call stays a call and an opaque one.
-template<> VbConstIt &VbConstIt::operator+=(difference_type _Off);
-
-template<> __forceinline VbIt &VbIt::operator+=(difference_type _Off)
+template<> __forceinline VbIt VbIt::operator+(difference_type bits) const
 {
-    *(_Mybase *)this += _Off;
-    return *this;
-}
-
-template<> __forceinline VbIt VbIt::operator+(difference_type _Off) const
-{
-    VbIt _Tmp = *this;
-    return (_Tmp += _Off);
-}
+    VbIt moved(*this);
+    return moved += bits;   // returns a copy: `return moved;` builds the result in place, which _Insert_n does not have
 }
 
 template class std::vector<bool>;
