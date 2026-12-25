@@ -161,11 +161,6 @@ static __forceinline int AddrOf(Tuple *t)
     return KindOf(t) == 3 ? t->field_24 : 0;
 }
 
-static __forceinline int Field38Of(Tuple *t)
-{
-    return KindOf(t) == 6 ? t->field_38 : 0;
-}
-
 static __forceinline tagSYM *RegOf(Tuple *t)
 {
     __assume(t->kind == 1);
@@ -226,10 +221,22 @@ __declspec(noinline) unsigned char SbvTestBit(tagBV *bv, unsigned long bit)
     return (node->bits & BIT_masks[bit & 63]) != 0;
 }
 
-// Is `t` a memory symbol / a constant, and the same one?
+// Is `t` an operand of that kind, and the same one?
+static __forceinline bool SameField38(Tuple *src, Tuple *t)
+{
+    return KindOf(t) == 6 && src->field_38 == t->field_38;
+}
+
+// The symbol of a memory operand, read again every time.
+static __forceinline tagSYM *SymAt(Tuple *t)
+{
+    __assume(t->kind == 2);
+    return t->sym;
+}
+
 static __forceinline bool SameSym(tagSYM *sym, Tuple *t)
 {
-    return KindOf(t) == 2 && sym->base == t->sym->base && sym->offset == t->sym->offset;
+    return KindOf(t) == 2 && sym->base == SymAt(t)->base && sym->offset == SymAt(t)->offset;
 }
 
 static __forceinline bool SameImmed(Tuple *t, Tuple *immed)
@@ -397,6 +404,14 @@ static __forceinline Tuple *BranchTarget(Tuple *t)
     return t->src->labelSym->label;
 }
 
+// An operand's type. In the first copy test the original keeps the operand in a register of its own, in the others not.
+template <int Site> static __forceinline const TupleType &TypeOf(Tuple *t)
+{
+    if (Site == 0)
+        __assume(t != 0);
+    return t->type;
+}
+
 // A vector type, or one of the base types 12 to 14 when it fits an XMM register.
 template <int Site> static __forceinline int IsVectorType(const TupleType &type)
 {
@@ -418,7 +433,7 @@ template <int Site> static __forceinline int IsTupCopy(Tuple *t, unsigned long o
     case 0x32b:
         return 1;
     case 0x151: case 0x33c:
-        if (!IsVectorType<0>(t->src->type) || !IsVectorType<0>(t->dst->type))
+        if (!IsVectorType<0>(TypeOf<Site>(t->src)) || !IsVectorType<0>(TypeOf<Site>(t->dst)))
             return 0;
         // fall through
     case 0x154: case 0x159: case 0x33e: case 0x342:
@@ -433,7 +448,7 @@ static __forceinline bool SameMemOpnd(Tuple *src, Tuple *def)
 {
     if (src->get_kind() == 2)
         return KindOf(def) == 2 && SameSym(src->sym, def);
-    return KindOf(def) == 6 && Field38Of(def) == src->field_38 &&
+    return KindOf(def) == 6 && SameField38(src, def) &&
            ((def->operandFlags ^ src->operandFlags) & 0xf) == 0 &&
            SymCmpSym(src->indirectSym, def->indirectSym) == 0 &&
            Tuple::CmpLeafs(src->src, def->src) == 0 && Tuple::CmpLeafs(src->dst, def->dst) == 0;
@@ -452,18 +467,26 @@ static __forceinline int IsIntegral(const TupleType &type)
     return mask;
 }
 
+// The base type, read where it is asked for.
+static __forceinline unsigned BaseOf(const TupleType &type)
+{
+    unsigned base = type.BaseType();
+    __assume(&type != 0);
+    return base;
+}
+
+// (Both reads are needed: with one the compiler makes a `sete` of the test, the original branches.)
+static __forceinline int Is15(const TupleType &type, unsigned base)
+{
+    return base == 15 && BaseOf(type) == 15;
+}
+
 // Whether a use of memory with type `use` may read a register that was stored there with type `def`.
 static __forceinline bool CompatibleTypes(const TupleType &use, const TupleType &def, tagSYM *reg, unsigned short useSize)
 {
     if ((use.BaseType() == 5) != (def.BaseType() == 5))
         return false;
-    int useIs15 = 0;
-    if (use.BaseType() == 15)
-        useIs15 = 1;
-    int defIs15 = 0;
-    if (def.BaseType() == 15)
-        defIs15 = 1;
-    if (useIs15 != defIs15)
+    if (Is15(use, BaseOf(use)) != Is15(def, BaseOf(def)))
         return false;
     if (IsVectorType<1>(use) != IsVectorType<1>(def))
         return false;
@@ -749,7 +772,7 @@ static __forceinline bool IsInGroups(tagSYM *groups, Tuple *leaf)
     return def != 0;
 }
 
-// @ 0x1013fa90 open 84% built for speed with the profile in the original; left: registers, stack slots (frame 0x4c, here 0x48), the block order with its cold piece
+// @ 0x1013fa90 open 84% built for speed with the profile in the original; frame and stack slots agree with counts given; left: some registers, the order of the reloads at the loop end, the block order with its cold piece
 void MscClean(tagFUNC *func)
 {
     tagSYM *groups = 0;
