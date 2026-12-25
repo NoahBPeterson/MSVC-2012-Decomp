@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-100b7520  -  3% partial: only the entry dispatch and two small intrinsic cases (0x608/0x689/0x6b0, 0xa8, 0x151) of the 2005 source; the 2012 body is 5668 bytes with a 3317-byte cold area and hundreds of cases, not attempted

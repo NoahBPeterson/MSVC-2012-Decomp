@@ -1,13 +1,1370 @@
-// Decoding tuples of a function. 7621 hot + 5391 cold bytes; only the entry is
-// left as an honest placeholder.
+// build: /O2 /GS /Zc:wchar_t-
+// The encoder of the x64 code generator (code.obj): writes the machine code of one instruction.
 
-class Tuple;
+class TupleType {
+public:
+    unsigned bits;                                  // bits 0..11: the size in bytes, 12..16: the base type
+    __forceinline unsigned Base() const { return bits >> 12 & 0x1f; }
+    __forceinline unsigned short Size() const { return *(const unsigned short *)&bits & 0xfff; }
+};
+
 struct tagFUNC;
-struct tagSYMBOL;
-struct DATABUF;
+struct tagMOD {
+    char field_0[0x398];
+    unsigned char field_398;                        // 0x398
+};
 
-// @ 0x100c0f50 open
-int __fastcall decode(tagFUNC *, Tuple *, char *, long, int, tagSYMBOL *, DATABUF *)
+struct _IMAGE_RELOCATION;
+struct RelocNode {
+    unsigned key;
+    _IMAGE_RELOCATION *record;
+    RelocNode *next;
+};
+
+#pragma pack(push, 1)
+struct tagSYMBOL {
+    char field_0[0xc];
+    tagSYMBOL *section;                             // 0x0c
+    char field_10[0x14];
+    unsigned index;                                 // 0x24
+    unsigned key;                                   // 0x28
+    char field_2c[8];
+    unsigned char kind;                             // 0x34
+    char field_35[6];
+    unsigned flags;                                 // 0x3b
+    char field_3f[15];
+    RelocNode *relocs;                              // 0x4e
+    char field_52[0x54];
+    RelocNode *extraRelocs;                         // 0xa6
+};
+#pragma pack(pop)
+
+// A register: `number` names it (al is 0x41), `family` is the 64-bit register that it is a part of.
+struct tagSYM {
+    char field_0[0xc];
+    tagSYM *family;                                 // 0x0c
+    char field_10[0x10];
+    unsigned number;                                // 0x20
+    char field_24[8];
+    int code;                                       // 0x2c: the register's number in an instruction
+    char field_30[0x34];
+};
+
+class Tuple {
+public:
+    void *vtable;
+    Tuple *next;                                    // 0x04
+    unsigned long opcode;                           // 0x08
+    unsigned char kind;                             // 0x0c
+    char field_d[2];
+    unsigned char condition;                        // 0x0f
+    TupleType type;                                 // 0x10
+    char field_14[8];
+    unsigned operandFlags;                          // 0x1c: bits 10..12: the segment register of a memory operand
+    char field_20[4];
+    union { tagSYMBOL *symbol; unsigned char padding; };                    // 0x24
+    union { tagSYM *reg; int intValue; __int64 longValue; };                // 0x28
+    union { Tuple *src; Tuple *base; };             // 0x30
+    Tuple *dst;                                     // 0x34
+    char field_38[9];
+    unsigned char callFlags;                        // 0x41
+};
+
+#pragma pack(push, 2)
+struct _IMAGE_RELOCATION {
+    unsigned address, index;
+    unsigned short type;
+};
+#pragma pack(pop)
+struct tagCOFF_RELOC {
+    int count, capacity;
+    tagCOFF_RELOC *next;
+    _IMAGE_RELOCATION records[1];
+};
+struct DATABUF {
+    DATABUF *next;
+    unsigned start;                                 // 0x04
+    char field_8[8];
+    tagCOFF_RELOC *relocs;                          // 0x10
+};
+
+struct FixupState {
+    unsigned long offset;
+    short type;
+    unsigned short kind;
+    DATABUF *buf;
+};
+
+// The compiler's thread state.
+struct ThreadState {
+    char field_0[0x850];
+    tagMOD *mod;                                    // 0x850
+    char field_854[0x58f8 - 0x854];
+    _IMAGE_RELOCATION *newReloc;                    // 0x58f8
+    char field_58fc[0x113f4 - 0x58fc];
+    tagSYM *regs;                                   // 0x113f4
+    char field_113f8[0x115bc - 0x113f8];
+    char *Cp;                                       // 0x115bc: where the next byte of code goes
+    char *start;                                    // 0x115c0: the instruction's first byte
+    int fixups;                                     // 0x115c4: relocations are wanted
+    long offset;                                    // 0x115c8: the instruction's offset in the section
+    char rex;                                       // 0x115cc
+    char field_115cd[3];
+    _IMAGE_RELOCATION *lastReloc;                   // 0x115d0: the relocation of this instruction
+    FixupState fixup;                               // 0x115d4
+};
+extern __declspec(thread) ThreadState tls_0;
+
+// The ways to encode an opcode: up to six forms, tried one after another, and the opcode bytes of each.
+struct FORM_TEMPLATE { char form[6]; };
+struct OPBYTE_TEMPLATE { char byte[6]; };
+enum {
+    FORM_TYPE = 0x1f,
+    FORM_SIGNED = 0x20,                             // the immediate may be a sign-extended byte
+    FORM_DIRECTION = 0x40,                          // bit 1 of the opcode says which operand is the register
+    FORM_WIDTH = 0x80,                              // bit 0 of the opcode is off for byte operands
+};
+extern const FORM_TEMPLATE Opcode_form[];
+extern const OPBYTE_TEMPLATE Opcode_opbyte[];
+extern const char Opcode_byte2[];                   // the second opcode byte, or the opcode extension times 8
+extern const char Opcode_oprnum[];                  // the number of operands
+extern const __int64 Opcode_dope[];                 // flags
+extern const char *const g_10002764[];              // the nops of 1 to 15 bytes
+
+void makeEA(Tuple *instr, Tuple *op, int number, char *allRex, int extra, unsigned char flag);
+int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int extra, char trailing);
+void immedcall(Tuple *t, int size, int disp);
+void value(__int64 number, int size);
+void span(tagSYMBOL *a, tagSYMBOL *b, int extra);
+void labelimagebase(tagSYMBOL *sym);
+int encodeAVXPrefix(Tuple *t, char *out, unsigned char rex, int w);
+unsigned long MapOpcode(unsigned long opcode);
+int CoIsLoneRet(Tuple *t);
+int MdmIsFirstInstruction(Tuple *t);
+void assert(const unsigned short *file, int line);
+tagCOFF_RELOC *CoffGetNextRelocCommon(tagCOFF_RELOC *);
+extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
+
+extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
+extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
+class rwlock {
+    void *lock;
+    int count;
+    unsigned long owner;
+public:
+    __forceinline void AcquireExclusive()
+    {
+        unsigned long thread = GetCurrentThreadId();
+        if (owner != thread) {
+            AcquireSRWLockExclusive(&lock);
+            owner = thread;
+        }
+        --count;
+    }
+    void Release();
+};
+extern rwlock *global_symtab_lock;
+extern RelocNode *g_103e5fa0[1024];
+extern void *(__fastcall *g_103e6fb4)(unsigned);
+
+// HashRelocInsert of coffemit/hash_reloc.cpp, inlined.
+static __forceinline void InsertReloc(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
 {
-    return 0;
+    rwlock *lock = global_symtab_lock;
+    lock->AcquireExclusive();
+    unsigned key = sym->key;
+    RelocNode *node = (RelocNode *)g_103e6fb4(sizeof(RelocNode));
+    node->key = key;
+    node->record = record;
+    if (sym->kind == 4 && (sym->flags & 0x8000)) {
+        node->next = sym->extraRelocs;
+        sym->extraRelocs = node;
+    } else if (sym->kind == 3) {
+        node->next = sym->relocs;
+        sym->relocs = node;
+    } else {
+        unsigned bucket = key & 1023;
+        node->next = g_103e5fa0[bucket];
+        g_103e5fa0[bucket] = node;
+    }
+    lock->Release();
+}
+
+// code_fixrelative of output_fixups.cpp, inlined.
+static __forceinline void FixRelative(unsigned long offset, tagSYMBOL *sym)
+{
+    tls_0.fixup.offset = offset;
+    tls_0.fixup.type = -1;
+    DATABUF *buf = tls_0.fixup.buf;
+    unsigned index = sym->index;
+    unsigned address = buf->start + offset;
+    tagCOFF_RELOC *chunk = buf->relocs = CoffGetNextRelocCommon(buf->relocs);
+    _IMAGE_RELOCATION *record = &chunk->records[chunk->count - 1];
+    tls_0.newReloc = record;
+    record->address = address;
+    record->index = index;
+    record->type = 4;
+    if (!index)
+        InsertReloc(sym, record);
+    tls_0.lastReloc = tls_0.newReloc;
+    tls_0.newReloc = 0;
+}
+
+// value of output_fixups.cpp, inlined.
+static __forceinline void PutValue(__int64 number, int size)
+{
+    switch (size) {
+    case 0: return;
+    case 1: *tls_0.Cp = (char)number; break;
+    case 2: *(short *)tls_0.Cp = (short)number; break;
+    case 4: *(long *)tls_0.Cp = (long)number; break;
+    default: *(__int64 *)tls_0.Cp = number; break;
+    }
+    tls_0.Cp += size;
+}
+
+// immedcall of immedcall_45f0.cpp, inlined.
+static __forceinline void Fix(unsigned long offset, tagSYMBOL *sym)
+{
+    __assume(sym != 0);
+    if (tls_0.fixups)
+        FixRelative(offset, sym);
+}
+
+static __forceinline void PutCallTarget(Tuple *t, int size, int disp)
+{
+    tagSYMBOL *sym = t->symbol;
+    Fix(tls_0.Cp - tls_0.start, sym);
+    if (size == 6) {
+        PutValue(0, 2);
+        PutValue((__int64)disp, 4);
+    } else {
+        PutValue((__int64)disp, size);
+    }
+}
+
+static __forceinline bool IsReg(Tuple *t) { return t->opcode == 0x4fb; }
+
+// An immediate, or an address that is written like one.
+static __forceinline bool IsImmediate(Tuple *t)
+{
+    return t->kind == 7 || t->kind == 4 || (t->kind == 3 && t->opcode != 0x4fc) ||
+           (t->kind == 5 && (t->opcode == 0x502 || t->opcode == 0x503));
+}
+
+#define IN_RANGE(t, first, last) ((t)->reg->number >= (first) && (t)->reg->number <= (last))
+#define IS_MMX(t) ((t)->kind == 1 && IN_RANGE(t, 0x68, 0x6f))
+#define IS_SSE(t) ((t)->kind == 1 && IN_RANGE(t, 0x90, 0x15f))
+#define IS_VECTOR(t) ((t)->kind == 1 && (IN_RANGE(t, 0x70, 0x7f) || IN_RANGE(t, 0x90, 0x15f)))
+#define IS_CONTROL(t) (IsReg(t) && (IN_RANGE(t, 0x53, 0x57) || IN_RANGE(t, 0x58, 0x5f)))
+#define IS_SEGMENT(t) (IsReg(t) && IN_RANGE(t, 0x45, 0x4a))
+
+static __forceinline bool IsInteger(const TupleType &type) { return (1 << type.Base() & 0x1e) != 0; }
+
+static __forceinline bool IsSmallVector(const TupleType &type)
+{
+    return type.Base() == 0xc && type.Size() <= 0x10 || type.Base() == 0xd && type.Size() <= 0x10 ||
+           type.Base() == 0xe && type.Size() <= 0x10;
+}
+
+static __forceinline void Swap(Tuple *&a, Tuple *&b)
+{
+    Tuple *t = a;
+    a = b;
+    b = t;
+}
+
+// A branch to a function of another section, or to one that is not defined here: its distance is left to the linker.
+static __forceinline bool IsFarTarget(Tuple *target, tagSYMBOL *section)
+{
+    return target->opcode == 0x505 && target->symbol->kind == 4 ||
+           section && target->opcode == 0x506 && target->symbol->section != section;
+}
+
+static __forceinline int CallDisp(Tuple *t) { return t->kind == 0xe && (t->callFlags & 2) ? 0x10 : 0; }
+
+#define DOPE(mask) (Opcode_dope[t->opcode] & (mask))
+#define EMIT(byte) *tls_0.Cp++ = (char)(byte)
+
+// ModRM byte, SIB byte and displacement of `op`; `number` is the other register, or the opcode extension.
+#define MAKE_EA(op, number) makeEA(t, op, number, &tls_0.rex, 0, opcode)
+#define EXTENSION (Opcode_byte2[t->opcode] >> 3)
+#define IMMED(op, size, extend) immed(opcode, t, op, size, extend, 0, tls_0.rex)
+
+// Tries the forms of the instruction one after another and writes the opcode and the operands in the first one that fits.
+// `continue`: the form does not fit; `break`: an ordinary ModRM byte with the operands a and b follows; `return`: all is
+// written. That this is a function of its own is a guess: the original has jumps out of the loop here. So is `writeOpcode`,
+// which stands for a jump into the loop, behind the opcode byte.
+static __forceinline void EncodeForms(Tuple *t, tagSYMBOL *section, char *buf, char *out, char *start, int n,
+                                      Tuple *&a, Tuple *&b, Tuple *&c, Tuple *&d, int &size, const char *&form,
+                                      const char *&opbyte, char *&p, int &trailingByte, int writeOpcode)
+{
+    char opcode;                                    // not set for a 3DNow instruction, in the original neither
+    for (;; form++, opbyte++, writeOpcode = 1) {
+        if (writeOpcode) {
+            tls_0.Cp = start;
+            p = start;
+            EMIT(*opbyte);
+            opcode = *opbyte;
+            if (DOPE(0x10000000000)) {
+                EMIT(Opcode_byte2[t->opcode]);
+                p++;
+            }
+        }
+        switch (*form & FORM_TYPE) {
+        case 1:                                     // reg, r/m or r/m, reg
+            break;
+
+        case 2:                                     // r/m, imm
+            if (!IsImmediate(b))
+                continue;
+            MAKE_EA(a, EXTENSION);
+            if (t->opcode == 0x13b) {
+                if (size > 4 && !IsReg(a))
+                    size = 4;
+            } else if (size > 4) {
+                size = 4;
+            }
+            *p |= IMMED(b, size, *form & FORM_SIGNED);
+            return;
+
+        case 3:                                     // accumulator, moffs
+            if (IsReg(a) && a->reg->family->number == 1 && a->reg->number != 0x41 && b->opcode == 0x504 && b->base) {
+                IMMED(b->base, 8, 0);
+                return;
+            }
+            if (IsReg(b) && b->reg->family->number == 1 && a->opcode == 0x504 && b->reg->number != 0x41 && a->base) {
+                IMMED(a->base, 8, 0);
+                *p |= 2;
+                return;
+            }
+            continue;
+
+        case 4:                                     // imm
+            if (!IsImmediate(a))
+                continue;
+            *p |= IMMED(a, size, 1);
+            return;
+
+        case 5:                                     // reg, imm with the register in the opcode
+            if (!IsReg(a) || !IsImmediate(b))
+                continue;
+            // A negative 32-bit value: the form with a sign-extended immediate is shorter.
+            if (size == 8 && t->opcode == 0x13b && b->kind == 7 && b->longValue < 0 && b->longValue >= -0x80000000LL)
+                continue;
+            {
+                int code = a->reg->code;
+                if (code > 7) {
+                    if (code >= 0x10) {
+                        code -= 0xf;
+                        tls_0.rex |= 0x40;
+                    } else {
+                        tls_0.rex |= 1;
+                    }
+                }
+                *p |= code % 8;
+                if (size > 1)
+                    *p |= 8;
+                IMMED(b, size, 0);
+            }
+            return;
+
+        case 6:                                     // reg in the opcode
+            if (!IsReg(a) || size == 1)
+                continue;
+            {
+                int code = a->reg->code;
+                if (code > 7)
+                    tls_0.rex |= 1;
+                *p |= code % 8;
+            }
+            return;
+
+        case 7:                                     // no operand
+            if (Opcode_byte2[t->opcode])
+                EMIT(Opcode_byte2[t->opcode]);
+            return;
+
+        case 8:                                     // short jump
+            if (size != 1)
+                continue;
+            if (a->kind == 4 || a->opcode == 0x508) {
+                IMMED(a, 1, -1);
+            } else if (a->opcode == 0x502) {
+                a->opcode = MapOpcode(0x507);
+                IMMED(a, 1, -1);
+                a->opcode = MapOpcode(0x502);
+            } else {
+                continue;
+            }
+            return;
+
+        case 9:                                     // near call or jump
+            if (size > 4)
+                continue;
+            if (a->kind == 4 || a->opcode == 0x508) {
+                if (IsFarTarget(a, section))
+                    PutCallTarget(a, 4, CallDisp(t));
+                else
+                    IMMED(a, 4, 0);
+            } else if (a->opcode == 0x502) {
+                a->opcode = MapOpcode(0x507);
+                IMMED(a, 4, 0);
+                a->opcode = MapOpcode(0x502);
+            } else {
+                continue;
+            }
+            return;
+
+        case 0xa:                                   // far call or jump
+            if (size != 6)
+                continue;
+            if (t->kind == 4) {                     // of the instruction, not of a, and so never true: as in the original
+                if (IsFarTarget(a, section))
+                    immedcall(a, 6, CallDisp(t));
+                else
+                    IMMED(a, 6, 0);
+            } else if (a->opcode == 0x502) {
+                a->opcode = MapOpcode(0x507);
+                IMMED(a, 6, 0);
+                a->opcode = MapOpcode(0x502);
+            } else {
+                continue;
+            }
+            return;
+
+        case 0xb:                                   // mov with a segment register
+            if (IS_SEGMENT(a)) {
+                MAKE_EA(b, a->reg->code & 7);
+                *p |= 2;
+            } else if (IS_SEGMENT(b)) {
+                MAKE_EA(a, b->reg->code & 7);
+            } else {
+                continue;
+            }
+            return;
+
+        case 0xc:                                   // push or pop of a segment register
+            if (!IS_SEGMENT(a))
+                continue;
+            tls_0.Cp = buf + 1;
+            p = buf + 1;
+            EMIT(*opbyte);
+            if (a->reg->number <= 0x48) {
+                buf[1] |= (a->reg->code & 3) << 3;
+            } else {                                // fs, gs: 0f a0, 0f a1, 0f a8, 0f a9
+                buf[1] = 0xf;
+                EMIT((t->opcode != 0x1fd) + 0x80 | (a->reg->code & 7) << 3);
+            }
+            return;
+
+        case 0xd:                                   // the instructions that are like no other
+            switch (t->opcode) {
+            case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17:   // bt, btc, btr, bts
+                if (b->kind == 7) {
+                    MAKE_EA(a, EXTENSION);
+                    value(b->intValue, 1);
+                } else {
+                    form++;
+                    opbyte++;
+                    tls_0.Cp[-1] = *opbyte;
+                    MAKE_EA(a, b->reg->code);
+                }
+                return;
+
+            case 0x54: case 0x121: case 0x126: case 0x2b2:                      // cmpxchg, xadd
+            case 0x4ea: case 0x4eb: case 0x4ed: case 0x4ee:
+                MAKE_EA(a, b->reg->code);
+                if (size != 1)
+                    *p |= 1;
+                return;
+
+            case 0x60: case 0x63: case 0x6d:        // conversions between mmx and xmm registers
+                break;
+
+            case 0x74:                              // data in the code
+                tls_0.Cp = buf + 1;
+                if (a->kind == 4) {
+                    if (b->kind == 4)
+                        span(a->symbol, b->symbol, 0);
+                    else
+                        labelimagebase(a->symbol);
+                } else {
+                    value(a->intValue, size == 8 ? 4 : size);
+                }
+                return;
+
+            case 0x7f:                              // enter
+                value(a->intValue, 2);
+                value(b->intValue, 1);
+                return;
+
+            case 0x214:                             // retf
+                *p |= 8;
+                // and then as ret
+            case 0x82: case 0x212:                  // ret
+                if (CoIsLoneRet(t) || a->intValue != 0)
+                    value(a->intValue, 2);
+                else
+                    *p |= 1;
+                return;
+
+            case 0x213:                             // rep ret
+                tls_0.Cp = buf + 1;
+                value(0xc3f3, 2);
+                return;
+
+            case 0xa9:                              // fild, fistp
+                size = b->type.Size();
+                // and then as fistp
+            case 0xae:
+                if (size != 8)
+                    continue;
+                *p |= 4;
+                if (t->opcode == 0xa9)
+                    a = b;
+                MAKE_EA(a, (Opcode_byte2[t->opcode] | 0x28) >> 3);
+                return;
+
+            case 0xd4: case 0xd7:                   // fst, fstp
+                if (IsReg(a)) {
+                    *p |= 4;
+                    MAKE_EA(a, EXTENSION);
+                    return;
+                }
+                // and then as fld
+            case 0xb2:                              // fld
+                if (size != 8)
+                    continue;
+                if (t->opcode == 0xb2 && IsReg(b))
+                    continue;
+                *p |= 2;
+                if (t->opcode == 0xb2)
+                    a = b;
+                MAKE_EA(a, (Opcode_byte2[t->opcode] | 0x28) >> 3);
+                return;
+
+            case 0xc7: case 0xd8:                   // fnstsw ax
+                if (!IsReg(a))
+                    continue;
+                MAKE_EA(a, 4);
+                return;
+
+            case 0xf5:                              // imul reg, imm
+                if (b->kind != 7)
+                    continue;
+                buf[1] = *p;
+                p = buf + 1;
+                tls_0.Cp = p + 1;
+                MAKE_EA(a, a->reg->code);
+                *p |= IMMED(b, size, 1);
+                return;
+
+            case 0xf6:                              // imul reg, r/m, imm
+                MAKE_EA(b, a->reg->code);
+                *p |= IMMED(b->next, size, 1);
+                return;
+
+            case 0xf8:                              // in
+                if (b->opcode == 0x4f7) {
+                    *p = opbyte[1];
+                    EMIT(b->intValue);
+                }
+                if (!DOPE(1) && size != 1)
+                    *p |= 1;
+                return;
+
+            case 0x170:                             // out
+                if (a->opcode == 0x4f7) {
+                    *p = opbyte[1];
+                    EMIT(a->intValue);
+                }
+                if (!DOPE(1) && size != 1)
+                    *p |= 1;
+                return;
+
+            case 0xfa: case 0xfb:                   // int 3, int n
+                if (a->intValue != 3) {
+                    *p |= 1;
+                    EMIT(a->intValue);
+                }
+                return;
+
+            case 0xff:                              // jcc near
+                *p = 0xf;
+                EMIT(t->condition & 0x1f | opbyte[1]);
+                if (a->kind == 4 && IsFarTarget(a, section))
+                    immedcall(a, size, 0);
+                else
+                    IMMED(a, size, 0);
+                return;
+
+            case 0x100:                             // jcc short
+                *p |= t->condition & 0x1f;
+                IMMED(a, size, -1);
+                return;
+
+            // sse moves with one opcode to load and another to store
+            case 0x13c: case 0x13d: case 0x141: case 0x145: case 0x146: case 0x148: case 0x149:
+            case 0x154: case 0x155: case 0x159: case 0x15a: case 0x15e: case 0x15f:
+            case 0x32d: case 0x332:
+                if (!IS_SSE(a))
+                    *p |= 1;
+                break;
+
+            case 0x142: case 0x143:                 // movdqa, movdqu
+                if (!IS_SSE(a))
+                    *p |= 0x10;
+                break;
+
+            case 0x151:                             // movq
+                if (IS_SSE(a)) {
+                    if (b->kind == 1 && b->type.Size() == 8 && !(b->kind == 1 && IN_RANGE(b, 0xf0, 0x11f))) {
+                        tls_0.rex = 0x48;           // from a general register: 66 rex.w 0f 6e
+                        start[-1] = 0xf;
+                        start[0] = 0x6e;
+                    } else {                        // f3 0f 7e
+                        out[-1] = 0xf3;
+                        start[-1] = 0xf;
+                        start[0] = 0x7e;
+                    }
+                    break;
+                }
+                if (IS_SSE(b)) {
+                    if (a->kind == 1 && a->type.Size() == 8) {
+                        Swap(a, b);                 // to a general register: 66 rex.w 0f 7e
+                        tls_0.rex = 0x48;
+                        start[-1] = 0xf;
+                        start[0] = 0x7e;
+                    } else {                        // 66 0f d6
+                        start[0] = 0xd6;
+                    }
+                    break;
+                }
+                // and then as movd
+            case 0x13e:                             // movd
+                if (IS_MMX(b) || IS_SSE(b)) {
+                    if (a->kind == 1)
+                        Swap(a, b);
+                    *p |= 0x10;
+                }
+                break;
+
+            case 0x158: {                           // mov with a control, debug or test register
+                Tuple *other;
+                unsigned number;
+                if (IsReg(a) && IN_RANGE(a, 0x53, 0x67)) {
+                    *p |= 2;
+                    number = a->reg->number;
+                    other = b;
+                } else {
+                    number = b->reg->number;
+                    other = a;
+                }
+                if (number == 0x57)                 // cr8
+                    tls_0.rex |= 4;
+                if (other->reg->family->number >= 9)
+                    tls_0.rex |= 1;
+                if (number >= 0x58 && number <= 0x5f)
+                    *p |= 1;
+                else if (number >= 0x60 && number <= 0x67)
+                    *p |= 4;
+                EMIT(0xc0 | (tls_0.regs[number].code & 7) << 3 | other->reg->code & 7);
+                return;
+            }
+
+            case 0x16a: case 0x16b:                 // nop: `size` bytes of padding
+                if (size == 0)
+                    size = t->padding;
+                tls_0.Cp--;
+                while (size >= 15) {
+                    memcpy(tls_0.Cp, g_10002764[15 - 1], 15);
+                    tls_0.Cp += 15;
+                    size -= 15;
+                }
+                if (size) {
+                    memcpy(tls_0.Cp, g_10002764[size - 1], size);
+                    tls_0.Cp += size;
+                }
+                return;
+
+            case 0x1b2: case 0x1de: case 0x1df: case 0x1e0: case 0x1e1:         // pextrw, pshufd, pshufhw, pshuflw, pshufw
+                MAKE_EA(b, a->reg->code);
+                IMMED(t->src->next, 1, 0);
+                return;
+
+            case 0x1c8: case 0x254: case 0x255: case 0x256: case 0x28c: case 0x28d:                 // pinsrw, pinsrb, shufps
+            case 0x381: case 0x382: case 0x383: case 0x384: case 0x3d5: case 0x3d6:
+                MAKE_EA(b, a->reg->code);
+                IMMED(t->src->next->next, 1, 0);
+                return;
+
+            // 0x4c2 (vextracti128) is a guess: the original has at least one more number here, between 0x46f and 0x4e9 and
+            // not 0x475. No instruction in that range has this form, so the case is never reached, whichever it is.
+            case 0x22d: case 0x247: case 0x30f: case 0x310: case 0x4c2: case 0x4ef:                 // vmread, extractps
+                MAKE_EA(a, b->reg->code);
+                return;
+
+            case 0x250: case 0x251: case 0x252: case 0x375: case 0x376: case 0x377: case 0x379: case 0x475:     // pextrb
+                MAKE_EA(a, b->reg->code);
+                IMMED(t->src->next, 1, 0);
+                return;
+
+            case 0x276: case 0x277: case 0x278: case 0x279: case 0x27a: case 0x27b: case 0x27c: case 0x27d:     // setcc
+            case 0x27e: case 0x27f: case 0x280: case 0x281: case 0x282: case 0x283: case 0x284: case 0x285:
+                *p |= t->opcode - 0x276;
+                break;
+
+            case 0x289: case 0x28b:                 // shld, shrd
+                MAKE_EA(a, b->reg->code);
+                if (IsReg(b->next))
+                    *p |= 1;
+                else
+                    EMIT(b->next->intValue);
+                return;
+
+            case 0x2b3:                             // xchg
+                if (size == 1)
+                    continue;
+                if (IsReg(a) && a->reg->family->number == 1 && a->reg->number != 0x41 && IsReg(b)) {
+                    int code = b->reg->code;
+                    if (code > 7) {
+                        if (code >= 0x10) {
+                            code -= 0xf;
+                            tls_0.rex |= 0x40;
+                        } else {
+                            tls_0.rex |= 4;
+                        }
+                    }
+                    *p |= code % 8;
+                    return;
+                }
+                if (IsReg(b) && b->reg->family->number == 1 && b->reg->number != 0x41 && IsReg(a)) {
+                    int code = a->reg->code;
+                    if (code > 7) {
+                        if (code >= 0x10) {
+                            code -= 0xf;
+                            tls_0.rex |= 0x40;
+                        } else {
+                            tls_0.rex |= 1;
+                        }
+                    }
+                    *p |= code % 8;
+                    return;
+                }
+                continue;
+
+            case 0x2b8: case 0x2b9: case 0x2ba: case 0x2bb:                     // cmppd: the predicate comes last
+                trailingByte = 1;
+                break;
+
+            case 0x2be:                             // extrq
+                MAKE_EA(a, 0);
+                IMMED(b, 1, 0);
+                IMMED(c, 1, 0);
+                return;
+
+            case 0x2c0:                             // insertq
+                MAKE_EA(b, a->reg->code);
+                IMMED(c, 1, 0);
+                IMMED(d, 1, 0);
+                return;
+
+            case 0x31a: case 0x31c:                 // vmaskmov
+                if (a->kind != 1) {
+                    if (IS_VECTOR(b)) {
+                        *p += 2;
+                    } else {
+                        assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\code.c", 0x7cb);
+                        __assume(0);
+                    }
+                }
+                break;
+
+            // avx moves with one opcode to load and another to store
+            case 0x326: case 0x327: case 0x32f: case 0x334: case 0x33e: case 0x342: case 0x344: case 0x345:
+                if (!IS_VECTOR(a))
+                    ++*p;
+                break;
+
+            case 0x32a: case 0x32b:                 // vmovdqa, vmovdqu
+                if (!IS_VECTOR(a))
+                    *p |= 0x10;
+                break;
+
+            case 0x33c:                             // vmovq
+                if (IS_VECTOR(a) && (IS_VECTOR(b) || b->kind != 1))
+                    break;
+                if (a->kind != 1) {
+                    t->opcode = MapOpcode(0x33d);
+                    *p = 0xd6;
+                    break;
+                }
+                t->opcode = MapOpcode(0x328);
+                *p = 0x6e;
+                // and then as vmovd
+            case 0x328:                             // vmovd
+                if (IsInteger(a->type) && a->type.Size() == 8)
+                    tls_0.rex = 0x48;
+                else if (IsInteger(b->type) && b->type.Size() == 8)
+                    tls_0.rex = 0x48;
+                if (IS_SSE(b)) {
+                    if (a->kind == 1)
+                        Swap(a, b);
+                    *p |= 0x10;
+                }
+                break;
+
+            case 0x46d: case 0x46e:                 // lwpval, lwpins
+                MAKE_EA(a, EXTENSION);
+                IMMED(b, 4, 0);
+                return;
+
+            case 0x4f0:                             // xbegin to the next instruction
+                value(0, 4);
+                return;
+
+            case 0x4f2:                             // xabort
+                value((char)a->intValue, 1);
+                return;
+
+            case 0x4f3: case 0x4f4:                 // xend, xtest
+                return;
+
+            default:
+                __assume(0);
+            }
+            break;
+
+        case 0xe: {                                 // x87 with a memory operand or a register
+            Tuple *u = b;
+            if (n == 1) {
+                MAKE_EA(a, EXTENSION);
+                return;
+            }
+            if (!IsReg(u) && (*form & FORM_DIRECTION ? size == 2 : size == 8))
+                *p |= 4;
+            MAKE_EA(u, EXTENSION);
+            return;
+        }
+
+        case 0xf: {                                 // x87 with an integer in memory
+            Tuple *u = a;
+            if (IsReg(a))
+                u = b;
+            if (!IsReg(u) && (*form & FORM_DIRECTION ? size == 2 : size == 8))
+                *p |= 4;
+            MAKE_EA(u, EXTENSION);
+            return;
+        }
+
+        case 0x10:                                  // r/m with an opcode extension
+            MAKE_EA(a, EXTENSION);
+            return;
+
+        case 0x11:                                  // two opcode bytes, the first a prefix: rex goes between them
+            EMIT(Opcode_byte2[t->opcode]);
+            p++;
+            return;
+
+        case 0x12:                                  // shifts and rotates
+            MAKE_EA(a, EXTENSION);
+            if (IsReg(b))
+                *p |= opbyte[1];
+            else if (b->intValue == 1)
+                *p |= 0x10;
+            else
+                value(b->intValue, 1);
+            return;
+
+        case 0x13:                                  // r/m with an opcode extension
+            MAKE_EA(a, EXTENSION);
+            return;
+
+        case 0x14:                                  // accumulator, imm
+            if (!IsReg(a) || a->reg->family->number != 1 || a->reg->number == 0x41 || !IsImmediate(b))
+                continue;
+            if ((*form & FORM_SIGNED) && b->opcode == 0x4f7 && (char)b->intValue == b->intValue &&
+                (size >= 4 || !(tls_0.mod->field_398 & 0x40) && size == 2))
+                continue;                           // the form with a sign-extended byte is shorter
+            *p |= IMMED(b, size, 0);
+            return;
+
+        case 0x15: {                                // x87 arithmetic
+            if (a->reg->number != 0x4b || IsReg(b) && b->reg->number == 0x4b) {
+                *p |= 4;
+                MAKE_EA(a, opbyte[1]);
+                return;
+            }
+            Tuple *u = b;
+            if (!IsReg(u) && (*form & FORM_DIRECTION ? size == 2 : size == 8))
+                *p |= 4;
+            MAKE_EA(u, EXTENSION);
+            return;
+        }
+
+        case 0x16:                                  // sse shifts
+            if (b->kind == 7) {
+                MAKE_EA(a, EXTENSION);
+                value(b->intValue, 1);
+                return;
+            }
+            *p = opbyte[1];
+            break;
+
+        case 0x17:                                  // sse compares: the predicate is a part of the opcode
+            MAKE_EA(b, a->reg->code);
+            EMIT(Opcode_byte2[t->opcode]);
+            return;
+
+        case 0x18:                                  // r/m, reg
+            MAKE_EA(a, b->reg->code);
+            return;
+
+        case 0x19:                                  // r/m, reg, imm8
+            MAKE_EA(a, b->reg->code);
+            IMMED(t->src->next, 1, 0);
+            return;
+
+        case 0x1a:                                  // reg, r/m, imm8
+            MAKE_EA(b, a->reg->code);
+            IMMED(t->src->next->next, 1, 0);
+            return;
+
+        case 0x1b:                                  // setcc
+            *p |= t->opcode - 0x276;
+            break;
+
+        case 0x1c:                                  // shld, shrd
+            MAKE_EA(a, b->reg->code);
+            if (IsReg(b->next))
+                *p |= 1;
+            else
+                EMIT(b->next->intValue);
+            return;
+
+        case 0x1d:                                  // cmpxchg, xadd
+            MAKE_EA(a, b->reg->code);
+            if (size != 1)
+                *p |= 1;
+            return;
+
+        case 0x1e:                                  // xchg with the accumulator
+            if (size == 1)
+                continue;
+            if (IsReg(a) && a->reg->family->number == 1 && a->reg->number != 0x41 && IsReg(b)) {
+                int code = b->reg->code;
+                if (code > 7) {
+                    if (code >= 0x10) {
+                        code -= 0xf;
+                        tls_0.rex |= 0x40;
+                    } else {
+                        tls_0.rex |= 4;
+                    }
+                }
+                *p |= code % 8;
+                return;
+            }
+            if (IsReg(b) && b->reg->family->number == 1 && b->reg->number != 0x41 && IsReg(a)) {
+                int code = a->reg->code;
+                if (code > 7) {
+                    if (code >= 0x10) {
+                        code -= 0xf;
+                        tls_0.rex |= 0x40;
+                    } else {
+                        tls_0.rex |= 1;
+                    }
+                }
+                *p |= code % 8;
+                return;
+            }
+            continue;
+
+        case 0x1f:                                  // sse compare: the predicate comes last
+            trailingByte = 1;
+            break;
+
+        default:
+            __assume(0);
+        }
+
+        if (n == 1) {
+            MAKE_EA(a, EXTENSION);
+        } else if (IsReg(a)) {
+            MAKE_EA(b, a->reg->code);
+            if (*form & FORM_DIRECTION)
+                *p |= 2;
+        } else {
+            MAKE_EA(a, b->reg->code);
+        }
+        return;
+    }
+}
+
+// Writes the code of `t` to `out` and returns its length, 0 when `t` is no machine instruction. `offset` is its place in
+// the section; `fixups`: relocations are written to `data` as well.
+// @ 0x100c0f50 open 85% layout: whole body, its logic compared with the original on every opcode number it has code for. Left: the guessed profile, the block order, registers and slots, the 8-aligned frame (frame align on), the unread arguments (conv makeEA dead=4, immed dead=5, span dead=2). Guesses, see the comments: number 0x4c2 (a case nothing reaches), and EncodeForms with writeOpcode for jumps
+int decode(tagFUNC *, Tuple *t, char *out, long offset, int fixups, tagSYMBOL *section, DATABUF *data)
+{
+    char buf[0x44];                                 // rex at 0, the code from 1 on
+    int trailingByte = 0;
+    char *p = 0;                                    // the opcode byte that takes direction and width bits
+    int size;
+    int w;
+
+    tls_0.lastReloc = 0;
+    tls_0.fixup.offset = 0;
+    if (t->opcode == 0 || t->opcode >= 0x4f5)
+        return 0;
+
+    switch (t->kind) {
+    case 0xc:
+        size = t->type.Size();
+        break;
+    case 0xe:
+        size = 4;
+        break;
+    case 0xf:
+        size = 0;
+        break;
+    case 0x11:                                      // a branch
+        switch (t->opcode) {
+        case 0xff: case 0x103: case 0x104:
+            size = 4;
+            break;
+        case 0x100: case 0x102: case 0x107: case 0x129: case 0x12a: case 0x12b:
+            size = 1;
+            break;
+        default:
+            __assume(0);
+        }
+        break;
+    default:
+        __assume(0);
+    }
+
+    int n = Opcode_oprnum[t->opcode];
+    Tuple *a, *b, *c, *d, *e;
+    if (DOPE(0x800)) {
+        a = t->dst;
+        b = t->src;
+    } else {
+        a = t->src;
+        b = a ? a->next : 0;
+    }
+    c = b ? b->next : 0;
+    d = c ? c->next : 0;
+    e = d ? d->next : 0;
+
+    // vex.w
+    switch (t->opcode) {
+    case 0x2fd: case 0x302: case 0x307: case 0x308:
+        w = a->type.Size() == 8;
+        break;
+    default:
+        if (DOPE(0x2000000000))
+            w = t->src->type.Size() == 8;
+        else if (DOPE(0x4000000000))
+            w = 1;
+        else
+            w = 0;
+    }
+
+    // xop
+    if (DOPE(0x100000000)) {
+        switch (t->opcode) {
+        case 0x46b: case 0x46c:
+            w = 1;
+            break;
+        case 0x46d: case 0x46e:
+            w = t->src->type.Size() == 8;
+            a = b;
+            break;
+        default:
+            if (DOPE(0x800000000)) {                // one of the last two sources may be in memory: it comes first
+                if (n == 3) {
+                    if (c->kind == 1) {
+                        w = 0;
+                        Swap(b, c);
+                    } else {
+                        w = 1;
+                    }
+                } else {
+                    w = 0;
+                    if (d->kind != 1) {
+                        Swap(c, d);
+                        w = 1;
+                    }
+                }
+            }
+        }
+    }
+
+    // one operand goes into the vex prefix
+    if (DOPE(0x8000000)) {
+        switch (t->opcode) {
+        case 0x2ff: case 0x300:
+            w = c->type.Size() == 8;
+            break;
+        case 0x3b1: case 0x3b3: case 0x3b4: case 0x3b5: case 0x3b6: case 0x3b7: case 0x3b9: case 0x3ba:
+            if (IsImmediate(c))
+                a = b;
+            break;
+        case 0x3b2: case 0x3b8:
+            a = b;
+            break;
+        case 0x415: case 0x416:
+            w = b->type.Size() == 8;
+            break;
+        case 0x476:
+        case 0x4d8: case 0x4d9: case 0x4da: case 0x4db: case 0x4dc: case 0x4dd: case 0x4de: case 0x4df:
+        case 0x4e0: case 0x4e1: case 0x4e5: case 0x4e6: case 0x4e7:
+            c = 0;
+            n--;
+            break;
+        case 0x479: case 0x47a: case 0x47b:
+        case 0x47d: case 0x47e: case 0x47f: case 0x480: case 0x481: case 0x482: case 0x483: case 0x484: case 0x485:
+            a = b;
+            n--;
+            break;
+        }
+        if (n > 2) {
+            b = c;
+            c = d;
+            d = e;
+            n--;
+        }
+    }
+
+    // prefixes
+    int length = 0;
+    if (DOPE(0x20000000000)) {                      // xacquire, xrelease
+        if (t->opcode > 0x4eb)
+            *out++ = (char)0xf3;
+        else
+            *out++ = (char)0xf2;
+        length++;
+    }
+    if (DOPE(0x10000)) {                            // lock
+        *out++ = (char)0xf0;
+        length++;
+    }
+    if (DOPE(0x200)) {                              // fwait
+        *out++ = (char)0x9b;
+        length++;
+    }
+    if (size == 2 && !DOPE(0x21)) {                 // operand size
+        *out++ = 0x66;
+        length++;
+    }
+    int segment;                                    // segment override
+    if (n > 0 && (segment = a->operandFlags >> 10 & 7) != 0 || n > 1 && (segment = b->operandFlags >> 10 & 7) != 0) {
+        segment += 0x44;
+        if (segment < 0x49)
+            *out++ = (tls_0.regs[segment].code & 3) << 3 | 0x26;
+        else
+            *out++ = segment == 0x49 ? 0x64 : 0x65;
+        length++;
+    }
+
+    // rex
+    tls_0.rex = 0;
+    buf[0] = 0x40;
+    if (t->type.Base() == 5 || IsSmallVector(t->type)) {
+        switch (t->opcode) {
+        case 0x66: case 0x67:
+            if (b->type.Size() == 8)
+                tls_0.rex = 0x48;
+            break;
+        case 0x13e: case 0x328:
+            if (size == 8 && b->type.Size() == 8)
+                tls_0.rex = 0x48;
+            break;
+        case 0x256:
+            tls_0.rex = 0x48;
+            break;
+        }
+    } else if (size == 8) {
+        switch (t->opcode) {
+        case 0x74: case 0xe7: case 0xe9: case 0x11a: case 0x160: case 0x1d4:
+        case 0x226: case 0x227: case 0x228: case 0x229: case 0x22d: case 0x22e: case 0x22f: case 0x230:
+        case 0x28e: case 0x2c5: case 0x2c6: case 0x2c7: case 0x4e8:
+            break;                                  // 64-bit without rex.w
+        case 0xe8: case 0xea: case 0x2c8: case 0x2c9: case 0x2ca:
+            tls_0.rex = 8;
+            break;
+        case 0x158:
+            if (!IS_CONTROL(a) && !IS_CONTROL(b))
+                tls_0.rex = 0x48;
+            break;
+        case 0x1fd:                                 // a push: two bytes long when it is the function's first instruction
+            if (a->kind == 1 && MdmIsFirstInstruction(t))
+                tls_0.rex = 0x40;
+            break;
+        default:
+            tls_0.rex = 0x48;
+        }
+    } else if (t->opcode == 0x1fe) {
+        if (MdmIsFirstInstruction(t))
+            tls_0.rex = 0x40;
+    } else if (t->opcode == 0x2c9 || t->opcode == 0x2ca || t->opcode == 0x2c8 || t->opcode == 0xea || t->opcode == 0xe8) {
+        tls_0.rex = 8;
+    } else if (t->opcode == 0x104) {
+        tls_0.rex = 0x48;
+    }
+
+    tls_0.fixups = fixups;
+    tls_0.offset = offset;
+    tls_0.start = buf + 1;
+    tls_0.fixup.buf = data;
+    const char *form = Opcode_form[t->opcode].form;
+    const char *opbyte = Opcode_opbyte[t->opcode].byte;
+    char *start = buf + 1;                          // where the opcode byte goes, behind 0f and the like
+    int writeOpcode = 1;
+
+    if (!DOPE(0x4000000) && !DOPE(0x100000000)) {
+        // 66, unless the instruction works on mmx registers
+        if (DOPE(0x400000) && !IS_MMX(a) && !IS_MMX(b)) {
+            *out++ = 0x66;
+            length++;
+        }
+        if (DOPE(0x10)) {                           // 0f
+            *start++ = 0xf;
+        } else if (DOPE(0x8000)) {                  // f3 0f
+            switch (t->opcode) {
+            case 0x46f: case 0x470: case 0x472: case 0x473:
+                *start++ = (char)0xf3;
+                break;
+            default:
+                *out++ = (char)0xf3;
+                length++;
+            }
+            *start++ = 0xf;
+        } else if (DOPE(0x20000)) {                 // 0f 0f: the opcode byte comes behind the operands
+            *start++ = 0xf;
+            *start++ = 0xf;
+            tls_0.Cp = start;
+            writeOpcode = 0;
+        } else if (DOPE(0x100000)) {                // 66 0f
+            *out++ = 0x66;
+            length++;
+            *start++ = 0xf;
+        } else if (DOPE(0x200000)) {                // f2 0f
+            *out++ = (char)0xf2;
+            length++;
+            *start++ = 0xf;
+        } else if (DOPE(0x2000000)) {               // 0f 01
+            *start++ = 0xf;
+            *start++ = 1;
+        } else if (DOPE(0x80000)) {                 // 0f 38, 0f 3a
+            *start++ = 0xf;
+            switch (t->opcode) {
+            case 0x23d: case 0x241: case 0x242: case 0x245: case 0x246: case 0x247: case 0x248: case 0x24a: case 0x24d:
+            case 0x26e: case 0x26f: case 0x270: case 0x271: case 0x272: case 0x273: case 0x274: case 0x275:
+            case 0x2d4: case 0x2d5:
+                trailingByte = 1;
+                // and the opcode as for those that write their immediate themselves
+            case 0x250: case 0x251: case 0x252: case 0x254: case 0x255: case 0x256:
+                *start++ = 0x3a;
+                break;
+            default:
+                *start++ = 0x38;
+            }
+        }
+    }
+
+    EncodeForms(t, section, buf, out, start, n, a, b, c, d, size, form, opbyte, p, trailingByte, writeOpcode);
+
+    if (!DOPE(1) && (*form & FORM_WIDTH) && size != 1)
+        *p |= 1;
+    if (DOPE(0x20000))
+        EMIT(*opbyte);
+    if (trailingByte)
+        EMIT(b->next->intValue);
+
+    if (DOPE(0x4000000) || DOPE(0x100000000)) {
+        length = encodeAVXPrefix(t, out, tls_0.rex & 0xf, w);
+        out += length;
+        tls_0.rex = 0;
+        switch (t->opcode) {
+        case 0x33d:                                 // back to the opcode that it was before
+            t->opcode = MapOpcode(0x33c);
+            break;
+        case 0x2e1: case 0x371: case 0x373: case 0x3ab:                         // imm8, if there is one
+            if (c->opcode == 0x4f7)
+                EMIT(c->intValue);
+            break;
+        case 0x2e6: case 0x2e7: case 0x2ed: case 0x2ee: case 0x2ef: case 0x2f0: // imm8
+        case 0x30d: case 0x30e: case 0x30f: case 0x310: case 0x315: case 0x316: case 0x346: case 0x35c:
+        case 0x362: case 0x363: case 0x368: case 0x369: case 0x36e: case 0x36f: case 0x370: case 0x378:
+        case 0x3ac: case 0x3ad: case 0x3cf: case 0x3d0: case 0x3d1: case 0x3d2:
+        case 0x432: case 0x433: case 0x434: case 0x435: case 0x436: case 0x437: case 0x438: case 0x439:
+        case 0x448: case 0x449: case 0x44a: case 0x44b:
+        case 0x4c2: case 0x4c3: case 0x4c4: case 0x4cb: case 0x4cc: case 0x4ce: case 0x4e4:
+            EMIT(c->intValue);
+            break;
+        case 0x2e8: case 0x2e9: case 0x361:         // the fourth register, in the high half of the last byte
+        case 0x41e: case 0x41f: case 0x420: case 0x421: case 0x422: case 0x423: case 0x424: case 0x425:
+        case 0x426: case 0x427: case 0x428: case 0x429: case 0x42a: case 0x42b: case 0x42c: case 0x42d:
+        case 0x42e: case 0x42f: case 0x430: case 0x431:
+        case 0x43a: case 0x43b: case 0x43c: case 0x43d: case 0x43e: case 0x43f: case 0x440: case 0x441:
+        case 0x442: case 0x443: case 0x444: case 0x445: case 0x446: case 0x447:
+            EMIT(c->reg->code << 4);
+            break;
+        case 0x41c: case 0x41d:                     // the fourth register and a selector
+            EMIT(c->reg->code << 4 | d->intValue);
+            break;
+        case 0x47c:                                 // bextr: imm32
+            value(c->intValue, 4);
+            break;
+        }
+    }
+
+    if (fixups && tls_0.lastReloc) {
+        // The relocation counts from the end of its field, the processor from the end of the instruction.
+        unsigned long end = tls_0.Cp - tls_0.start - 4;
+        if (tls_0.fixup.offset != end) {
+            switch (tls_0.lastReloc->type) {
+            case 3: case 0xb: case 0xc:             // relative to the image or to a section
+                break;
+            case 1:                                 // a 64-bit address
+                if (tls_0.fixup.type > 4)
+                    break;
+            default:
+                switch (end - tls_0.fixup.offset) {
+                case 1: tls_0.lastReloc->type = 5; break;
+                case 2: tls_0.lastReloc->type = 6; break;
+                case 3: tls_0.lastReloc->type = 7; break;
+                case 4: tls_0.lastReloc->type = 8; break;
+                case 5: tls_0.lastReloc->type = 9; break;
+                default:
+                    assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\code.c", 0x9e3);
+                    __assume(0);
+                }
+            }
+        }
+        int prefix = length;
+        if (tls_0.rex)
+            prefix++;
+        if (prefix && tls_0.lastReloc)
+            tls_0.lastReloc->address += prefix;
+    }
+
+    char *from;
+    if (tls_0.rex) {
+        from = buf;
+        if ((*form & FORM_TYPE) == 0x11) {
+            buf[0] = buf[1];
+            buf[1] = tls_0.rex;
+        } else {
+            buf[0] |= tls_0.rex;
+        }
+    } else {
+        from = buf + 1;
+    }
+    char *to = out;
+    while (from != tls_0.Cp)
+        *to++ = *from++;
+    tls_0.Cp = to;
+    return to - out + length;
 }

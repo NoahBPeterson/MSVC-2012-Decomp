@@ -1,10 +1,12 @@
 // build: ltcg /EHs-c-
 #define _HAS_EXCEPTIONS 0
-// @ 0x10131160 open 88% regalloc: whole body, for speed. The original does not merge the tails of the VisitTI arms: under counts entry=1000000 fill, frame align pad, that takes ftail off at L32 L41 L46 L52 L59 L68 L72 L78 L81 L84 L87 (all #1; lines of the body before the pragma, a test of memcmp was split since); then registers, two stack slots too many and the block order are left. fit went from 184 to 141 differences
+// @ 0x10131160 forced 0,1,2,3,20,5,6,7,8,9,10,11,12,13,14,15,74,80,81,82,83,84,85,86,4,21,76,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,64,65,66,67,68,69,78,72,73,87,75,63,16,17,18,19,71,70,95,93,92,89,90,79,88,94,22,91,77,23,24,96/97,98,99,100,101,102,103,104; lines docs/forced/10131160.txt
 // TypeSystem::Merger::MergeRecord from typeSysBuild.obj: copies one CodeView type record with its type indices mapped,
 // and finds the copy among the merged records or adds it to them; returns its index there.
-#include "pool.h"
-#include <utility>
+// _Nil_obj is the empty _Nil the insert helper is called with; it has no public name, so it is spelled with the address
+// it has in the original.
+#define _Nil_obj g_103fa94e
+#include "inline_hash_b269.h"
 
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
@@ -12,10 +14,7 @@ extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
 #pragma intrinsic(memcmp)
 extern "C" unsigned __cdecl _rotl(unsigned, int);
 #pragma intrinsic(_rotl)
-char *getmem(unsigned pool, unsigned size);
 
-// The parts of <vector>, <list> and <xhash> that this function uses, hand-declared like subq_10130940.cpp and
-// subq_1012f870.cpp: under the profile the library's own members stay calls, and the original has some inlined.
 namespace std {
 template<class _Ty, class _Alloc> class vector {
 public:
@@ -26,98 +25,33 @@ public:
     __forceinline _Ty &operator[](unsigned _Pos) { return _Myfirst[_Pos]; }
     void push_back(const _Ty &);
 };
-// The value type, with a constructor that is inlined under a profile too.
-template<> struct pair<const unsigned, unsigned> {
-    __forceinline pair(const unsigned &_Val1, const unsigned &_Val2) : first(_Val1), second(_Val2) { }
-    const unsigned first;
-    unsigned second;
-};
-template<class _Kty> struct hash;
-template<class _Kty, class _Hasher, class _Keyeq> class _Uhash_compare {
-public:
-    __declspec(noinline) bool operator()(const _Kty &_Left, const _Kty &_Right) const   // true while the keys differ
-        { return !(_Left == _Right); }
-};
-template<class _Ty> struct _List_simple_types {
-    typedef _Ty value_type;
-};
-template<class _Ty> struct _List_node {
-    _List_node *_Next;
-    _List_node *_Prev;
-    _Ty _Myval;
-};
-template<class _Ty> class _List_val {
-public:
-    typedef typename _Ty::value_type value_type;
-    typedef _List_node<value_type> *_Nodeptr;
-    _Nodeptr _Myhead;           // the node before begin(), its end()
-    unsigned _Mysize;
-};
-template<class _Mylist> class _List_const_iterator {
-public:
-    typename _Mylist::_Nodeptr _Ptr;
-    __forceinline bool operator==(const _List_const_iterator &_Right) const { return _Ptr == _Right._Ptr; }
-    __forceinline bool operator!=(const _List_const_iterator &_Right) const { return !(*this == _Right); }
-};
-template<class _Mylist> class _List_iterator : public _List_const_iterator<_Mylist> {
-public:
-    __forceinline _List_iterator() { }
-    __forceinline _List_iterator(typename _Mylist::_Nodeptr _Pnode) { _Ptr = _Pnode; }
-    __forceinline typename _Mylist::value_type *operator->() const { return &_Ptr->_Myval; }
-};
-template<class _Kty, class _Ty, class _Tr, class _Alloc, bool _Mfl> class _Umap_traits;
-template<class _Traits> class _Hash;
-template<class _Kty, class _Ty, class _Tr, class _Alloc, bool _Mfl>
-class _Hash<_Umap_traits<_Kty, _Ty, _Tr, _Alloc, _Mfl> > {
-public:
-    typedef _List_val<_List_simple_types<pair<const _Kty, _Ty> > > _Mylist;
-    typedef _List_iterator<_Mylist> iterator;
-    typedef typename _Mylist::_Nodeptr _Nodeptr;
-    typedef pair<const _Kty, _Ty> value_type;
-    _Mylist _List;              // +0
-    iterator *_Vec;             // +8: first and last node of each bucket
-    iterator *_Veclast;
-    iterator *_Vecend;
-    unsigned _Mask;             // +14
-    unsigned _Maxidx;           // +18
-    float _Max_bucket_size;
-    __forceinline iterator end() { return iterator(_List._Myhead); }
-    __forceinline iterator _Begin(unsigned _Bucket) { return _Vec[2 * _Bucket]; }
-    __forceinline iterator _End(unsigned _Bucket)
-    {
-        if (_Vec[2 * _Bucket] == end())
-            return end();
-        return iterator(_Vec[2 * _Bucket + 1]._Ptr->_Next);
-    }
-    __forceinline unsigned _Hashval(const _Kty &_Keyval) const
-    {
-        const unsigned char *_Bytes = (const unsigned char *)&_Keyval; // FNV-1a; the library's loop over them, unrolled
-        unsigned _Num = (0x811c9dc5 ^ _Bytes[0]) * 0x1000193;
-        _Num = (_Num ^ _Bytes[1]) * 0x1000193;
-        _Num = (_Num ^ _Bytes[2]) * 0x1000193;
-        _Num = (_Num ^ _Bytes[3]) * 0x1000193;
-        _Num &= _Mask;
-        if (_Maxidx <= _Num)
-            _Num -= (_Mask >> 1) + 1;
-        return _Num;
-    }
-    __forceinline iterator find(const _Kty &_Keyval)
-    {
-        unsigned _Bucket = _Hashval(_Keyval);
-        for (iterator _Where = _Begin(_Bucket); _Where != _End(_Bucket); _Where._Ptr = _Where._Ptr->_Next)
-            if (_Where->first == _Keyval)
-                return !_Mfl && _Tr()(_Keyval, _Where->first) ? end() : iterator(_Where._Ptr);
-        return end();
-    }
-    __declspec(noinline) iterator lower_bound(const _Kty &_Keyval) { return find(_Keyval); }    // kept a call
-    template<class _Valty, class _Nodety> pair<iterator, bool> _Insert(_Valty &&_Val, _Nodety);
-    __forceinline iterator insert(value_type &&_Val) { return _Insert((value_type &&)_Val, _Nil_obj).first; }
-};
+typedef _Uhash_compare<unsigned int, hash<unsigned int>, equal_to<unsigned int> > _Index_compare;
+typedef UTCPoolAllocator<37, pair<unsigned int, unsigned int> > _Index_alloc;
 
-template<class _Kty, class _Ty, class _Hasher, class _Keyeq, class _Alloc> class unordered_map
-    : public _Hash<_Umap_traits<_Kty, _Ty, _Uhash_compare<_Kty, _Hasher, _Keyeq>, _Alloc, false> > { };
+// The multimap of the merged records. The header's _Hash with _Insert protected, as its public name says it is.
+class _Record_traits : public _Umap_traits<unsigned int, unsigned int, _Index_compare, _Index_alloc, true> { };
+template<> class _Hash<_Umap_traits<unsigned int, unsigned int, _Index_compare, _Index_alloc, true> >
+    : public _Hash<_Record_traits> {
+public:
+    __forceinline iterator insert(value_type &&_Val)
+        { return (_Insert((value_type &&)_Val, _Nil_obj).first); }
+protected:
+    template<class _Valty, class _Nodety>
+    pair<iterator, bool> _Insert(_Valty &&, _Nodety);       // a call
+};
 template<class _Kty, class _Ty, class _Hasher, class _Keyeq, class _Alloc> class unordered_multimap
     : public _Hash<_Umap_traits<_Kty, _Ty, _Uhash_compare<_Kty, _Hasher, _Keyeq>, _Alloc, true> > { };
+
+// The search in the map of the indices that are merged already: the header's, but the second comparison is a call here.
+typedef _Hash<_Umap_traits<unsigned int, unsigned int, _Index_compare, _Index_alloc, false> > _Merged_index_hash;
+template<> __forceinline _Merged_index_hash::iterator _Merged_index_hash::lower_bound_inline(const unsigned int &_Keyval)
+{
+    size_type _Bucket = _Hashval(_Keyval);
+    for (_Unchecked_iterator _Where = _Begin(_Bucket); !(_Where == _End(_Bucket)); ++_Where)
+        if (!this->_Differ(this->_Kfn(*_Where), _Keyval))
+            return ((_Index_compare &)*this)(_Keyval, this->_Kfn(*_Where)) ? end() : _Make_iter(_Where);
+    return end();
+}
 }
 
 struct lfFieldList; struct lfVBClass; struct lfArray; struct lfEnum; struct lfProc;
@@ -172,8 +106,10 @@ public:
     void VisitTI(unsigned long &type, TIDependencyFlags flags);
     __forceinline void MapTI(unsigned long &type)       // VisitTI with FLAG_0, where it is inlined
     {
-        if (type >= 0x1000)
-            type = mapping->lower_bound(type)->second;
+        if (type >= 0x1000) {
+            IndexMap::iterator it = mapping->lower_bound(type);
+            type = it._Ptr->_Myval.second;
+        }
     }
 };
 
@@ -213,11 +149,11 @@ private:
 unsigned Merger::MergeRecord(TRP *trp, unsigned id, IndexMap *merged)
 {
     if (merged) {
-        IndexMap::iterator it = merged->find(id);
-        if (it != merged->end())
-            return it->second;
+        IndexMap::iterator it = merged->lower_bound_inline(id);
+        if (!(it == merged->end()))
+            return it._Ptr->_Myval.second;
     }
-    int recordSize;
+    int recordSize;             // apart from `size`, whose address is never taken
     const lfEasy *record = GetTypeRecord(trp, id, &recordSize);
     int size = recordSize;
     char *copy = buffer;
@@ -229,103 +165,100 @@ unsigned Merger::MergeRecord(TRP *trp, unsigned id, IndexMap *merged)
         WalkFieldList((const lfFieldList *)record, size, trp, visitor);
     } else if (record->leaf != 0x1510) {
         memcpy(copy, record, size);
-        // The original peels the four kinds its profile finds most off the switch.
-        int leaf = ((lfEasy *)copy)->leaf;
-        if (leaf == 0x1002) {
-            lfPointer *pointer = (lfPointer *)copy;
-            visitor.MapTI(pointer->type);
-            unsigned long tag = pointer->attributes;
-            if ((tag & 0xe0) == 0 && (tag & 0x1f) == 4)
-                WalkDependenciesOfBaseSymbol(&pointer->symbol, visitor);
-        } else if (leaf == 0x1009) {
+        // c2 tests the most frequent leaves in front of each switch, as the profile says. Equal arms are written out, not
+        // grouped: grouped, the jump table gets a second one of bytes. With 0x1002 last, c2 does not join the ends of the
+        // arms that call VisitTI.
+        switch (((lfEasy *)copy)->leaf) {
+        case 0x1001:
+        case 0x1205:
+            visitor.VisitTI(((lfTypeAt2 *)copy)->type, FLAG_0);
+            break;
+        case 0x1008:
+            WalkDependenciesOfProcedureRecord((lfProc *)copy, visitor);
+            break;
+        case 0x1009: {
             lfMFunc *function = (lfMFunc *)copy;
             visitor.VisitTI(function->thisType, FLAG_0);
             visitor.VisitTI(function->returnType, FLAG_0);
             visitor.VisitTI(function->arguments, FLAG_4);
-        } else if (leaf == 0x1201) {
+            break;
+        }
+        case 0x1201: {
             lfArgList *list = (lfArgList *)copy;
             for (unsigned i = 0; i < list->count; ++i)
                 visitor.VisitTI(list->items[i], FLAG_0);
-        } else if (leaf == 0x1505) {
+            break;
+        }
+        case 0x1400:
+            visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_2);
+            break;
+        case 0x1401:
+        case 0x1402:
+            WalkDependenciesOfVirtualBaseClassLeaf((lfVBClass *)copy, visitor);
+            break;
+        case 0x1503:
+            WalkDependenciesOfArrayRecord((lfArray *)copy, visitor);
+            break;
+        case 0x1504:
+        case 0x1505: {
             lfClass *structure = (lfClass *)copy;
             visitor.VisitTI(structure->fieldList, FLAG_4);
             visitor.VisitTI(structure->derived, FLAG_1);
             visitor.VisitTI(structure->vshape, FLAG_1);
-        } else {
-            switch (leaf) {
-            case 0x1001:
-            case 0x1205:
-                visitor.VisitTI(((lfTypeAt2 *)copy)->type, FLAG_0);
-                break;
-            case 0x1008:
-                WalkDependenciesOfProcedureRecord((lfProc *)copy, visitor);
-                break;
-            case 0x1400:
-                visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_2);
-                break;
-            case 0x1401:
-            case 0x1402:
-                WalkDependenciesOfVirtualBaseClassLeaf((lfVBClass *)copy, visitor);
-                break;
-            case 0x1409:
-                visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_1);
-                break;
-            case 0x1503:
-                WalkDependenciesOfArrayRecord((lfArray *)copy, visitor);
-                break;
-            case 0x1504: {
-                lfClass *structure = (lfClass *)copy;
-                visitor.VisitTI(structure->fieldList, FLAG_4);
-                visitor.VisitTI(structure->derived, FLAG_1);
-                visitor.VisitTI(structure->vshape, FLAG_1);
-                break;
-            }
-            case 0x1506:
-                visitor.VisitTI(((lfUnion *)copy)->fieldList, FLAG_4);
-                break;
-            case 0x1507:
-                WalkDependenciesOfEnumRecord((lfEnum *)copy, visitor);
-                break;
-            case 0x150d:
-                visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_0);
-                break;
-            case 0x150e:
-                visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_0);
-                break;
-            case 0x150f:
-                visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_1);
-                break;
-            case 0x1510:
-                visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_1);
-                break;
-            case 0x1511:
-                visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_1);
-                break;
-            default:
-                __assume(0);
-            }
+            break;
         }
-        int kind = ((lfEasy *)copy)->leaf;
-        if (kind < 0x1003 || kind >= 0x1504) {  // the profile's most frequent range has nothing to leave out
-            switch (kind) {
-            case 0x1002: {
-                lfPointer *pointer = (lfPointer *)copy;
-                unsigned long attributes = pointer->attributes;
-                unsigned mode = (attributes >> 5) & 7;
-                if (mode == 2 || mode == 3) {
-                    pointer->attributes = attributes & ~0x7e000;
-                    pointer->memberPointerKind = 0;
-                }
-                break;
+        case 0x1506:
+            visitor.VisitTI(((lfUnion *)copy)->fieldList, FLAG_4);
+            break;
+        case 0x1507:
+            WalkDependenciesOfEnumRecord((lfEnum *)copy, visitor);
+            break;
+        case 0x1409:
+            visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_1);
+            break;
+        case 0x150d:
+            visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_0);
+            break;
+        case 0x150e:
+            visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_0);
+            break;
+        case 0x150f:
+            visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_1);
+            break;
+        case 0x1510:
+            visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_1);
+            break;
+        case 0x1511:
+            visitor.VisitTI(((lfTypeAt4 *)copy)->type, FLAG_1);
+            break;
+        case 0x1002: {
+            lfPointer *pointer = (lfPointer *)copy;
+            visitor.MapTI(pointer->type);
+            if ((pointer->attributes & 0xe0) == 0 && (pointer->attributes & 0x1f) == 4)
+                WalkDependenciesOfBaseSymbol(&pointer->symbol, visitor);
+            break;
+        }
+        default:
+            __assume(0);
+        }
+        switch (((lfEasy *)copy)->leaf) {
+        case 0x1002: {
+            lfPointer *pointer = (lfPointer *)copy;
+            unsigned long attributes = pointer->attributes;
+            unsigned mode = (attributes >> 5) & 7;
+            if (mode == 2 || mode == 3) {
+                pointer->attributes = attributes & ~0x7e000;
+                pointer->memberPointerKind = 0;
             }
-            case 0x1504:
-            case 0x1505:
-                ((lfEasy *)copy)->attributes = 0;
-                break;
-            case 0x1506:
-                ((lfEasy *)copy)->attributes = 0;
-                break;
-            }
+            break;
+        }
+        case 0x1504:
+        case 0x1505:
+            ((lfEasy *)copy)->attributes = 0;
+            break;
+        case 0x1506:
+            ((lfEasy *)copy)->attributes = 0;
+            break;
         }
         visitor.end += size;
     }
@@ -335,14 +268,11 @@ unsigned Merger::MergeRecord(TRP *trp, unsigned id, IndexMap *merged)
     for (const char *p = copy, *end = copy + length; p != end; ++p)
         hash = _rotl(hash, 5) ^ *(const unsigned char *)p;
     unsigned found = 0;
-    HashMap::iterator it = hashes->find(hash);
-    HashMap::iterator end = hashes->end();
-    while (it != end && it->first == hash) {
-        if ((*records)[it->second - 0x1000].size == length) {
-            int difference = memcmp(copy, (*records)[it->second - 0x1000].record, length);
-            if (difference == 0)
-                found = it->second;
-        }
+    HashMap::iterator it = hashes->lower_bound_inline(hash);
+    while (!(it == hashes->end()) && it._Ptr->_Myval.first == hash) {
+        MergedTR other = (*records)[it._Ptr->_Myval.second - 0x1000];
+        if (other.size == length && memcmp(copy, other.record, length) == 0)
+            found = it._Ptr->_Myval.second;
         it._Ptr = it._Ptr->_Next;
         if (found)
             return found;
@@ -353,9 +283,9 @@ unsigned Merger::MergeRecord(TRP *trp, unsigned id, IndexMap *merged)
     unsigned index;
     {
         MergedTR entry;
-        entry.record = storage;
-        entry.size = visitor.end - visitor.start;
+        entry.record = storage;     // the original counts the records between the two stores
         index = records->size() + 0x1000;
+        entry.size = visitor.end - visitor.start;
         records->push_back(entry);
     }
     hashes->insert(HashMap::value_type(hash, index));
@@ -363,6 +293,7 @@ unsigned Merger::MergeRecord(TRP *trp, unsigned id, IndexMap *merged)
 }
 #pragma optimize("", on)
 
+// Not in the original: MergeRecord is private and its callers are in other files, and without one the link drops it.
 struct Caller {
     static unsigned Run(Merger *merger, TRP *trp, unsigned id, IndexMap *map) { return merger->MergeRecord(trp, id, map); }
 };

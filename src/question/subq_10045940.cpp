@@ -1,9 +1,5 @@
 // The setcc form of a ?: (question.obj): its cost, or the code: the flag as 0 or 1, then arithmetic that makes the two
 // values of it.
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
-#include "accessors.h"
-CHECKED_READ(kind)
 struct tagSYM;
 class Tuple;
 
@@ -89,21 +85,18 @@ unsigned char LoCorrectRelativeCCForNanCompare(unsigned char condition, Tuple *c
 static __forceinline ThreadState *State()
 {
     ThreadState *state = &tls_0.state;
-    __assume(state != 0);
+    __assume(state != 0);       // a guess: without it c2 keeps a shared 0 in a register, which the original does not
     return state;
 }
 
-static __forceinline int ForSize()
-{
-    _ReadWriteBarrier();
-    return tls_0.state.forSpeed == 0;
-}
+// The column of the cost tables; the original asks again for every table.
+static __forceinline int ForSize() { return State()->forSpeed == 0; }
 
-// @ 0x10045940 open 79% regalloc: every block is there and the original has frame align on; it uses 0xfff, 3 and 4 as immediates and shares only the constant 1, this build keeps 0xfff and 4 in stack slots; with frame align on, pattern and t forced to ebx and result to edi about 240 instructions still differ; the original also branches where `exchange` is set for pattern 5 (a barrier there gives the branch but no closer code)
+// @ 0x10045940 forced 0,12,1,2,3,4,5,6,22,23,24,25,28,29,30,31,32,17,18,19,13,14,15,16,20,21,11,50,51,69,70,35,49,37,39,40,41,42,43,71,78,79,46,47,48,33,60,34,110,7,8,9,10,52,53,54,55,56,81,82,83,86,87,88,89,90,91,92,77,26,27,84,59,36,38,63,64,65,66,67,107,68,57,61,104,74,75,76,62,45,58,44/102,103,105,106,111,112,113,114,115,116,117,118,119,120,80,93,94,95,96,108,97,98,99,100,109,101,85,72,73; frame align on; counts entry=1000 @17=1 @18=3 @21=1 @22=3 @25=1 @26=3 @29=1 @30=3 @33=1 @34=3 @37=1 @38=3 @41=3 @42=1 @49=3 @50=1 @57=99 @58=1 @61=1 @62=0 @65=99 @66=1 @69=1 @70=0 @73=1 @74=9 @77=1 @78=9 @101=0 @102=1 @121=1 @122=9 @125=9 @126=1 @141=1 @142=3 @165=1 @166=3 @177=1 @178=0 @285=1 @286=9 fill; speed off; reg _condition$1 esi; reg _a$1 edi; reg t1139 ecx; reg _a$1#3 eax
 Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
 {
     Tuple *condition = t->src;
-    bool unordered = t->unordered;
+    unsigned char unordered = t->unordered;
     Tuple *compare = condition->sym->definition;
     Tuple *a = condition->next;
     Tuple *b = a->next;
@@ -117,8 +110,7 @@ Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
 
     if (base == 2 || base == 5)
         cc = TupCCUnsigned[cc];
-    unsigned char kindA = a->kind, kindB;
-    if (kindA == 7 && (kindB = Read_kind(b)) == kindA) {
+    if (a->kind == 7 && b->kind == 7) {
         valueA = a->value;
         valueB = b->value;
         pattern = 0;
@@ -128,13 +120,7 @@ Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
         }
         if (pattern == 0) {
             difference = valueA - valueB;
-            __int64 distance;
-            if (difference < 0) {
-                distance = -difference;
-            } else {
-                _ReadWriteBarrier();                    // keeps the branch
-                distance = difference;
-            }
+            __int64 distance = difference < 0 ? -difference : difference;
             if (distance == 1) {
                 pattern = 4;
                 // The two ends of the range are neighbours too.
@@ -145,28 +131,24 @@ Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
                     exchange = 0;
             } else if (valueA == 0 || valueB == 0) {
                 pattern = 5;
-                // The original does mix the halves of the two values here.
-                if (((unsigned)valueB | (unsigned)(valueA >> 32)) == 0)
-                    exchange = 1;
-                else
-                    exchange = 0;
+                exchange = valueB == 0;
             } else {
                 exchange = 0;
                 if (distance >= 1 && distance <= 8 && (distance & (distance - 1)) == 0 && t->type.Size() >= 4) {
                     pattern = 8;
                     if (difference < 0) {
                         cc = TupCCInverse[cc];
-                        *(unsigned char *)&unordered ^= 1;
+                        unordered ^= 1;
                     }
                 } else {
                     pattern = 7;
                 }
             }
         }
-    } else if (kindA != 7 && (kindB = Read_kind(b)) == 7 && b->value == 0) {
+    } else if (a->kind != 7 && b->kind == 7 && b->value == 0) {
         pattern = 5;
         exchange = 1;
-    } else if ((kindB = Read_kind(b), kindA == 7) && kindB != 7 && a->value == 0) {
+    } else if (b->kind != 7 && a->kind == 7 && a->value == 0) {
         pattern = 5;
         exchange = 0;
     } else {
@@ -179,15 +161,13 @@ Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
         unsigned total = g_10006114[pattern][ForSize()];
         if (pattern == 0x18)
             total += (g_1000613a[ForSize()] - g_1000613c[ForSize()]) * (isByte == 0);
-        else if (!isByte)
-            total += g_1000614a[ForSize()];
-        if (ForSize()) {
-            if (kindA == 7 && a->value != 0 && kindB == 7 && b->value != 0 && type.Size() >= 4) {
-                if (pattern >= 1 && pattern <= 4)
-                    total -= type.Size();
-                else if (type.Size() == 8 && g_10012710[pattern] == 3)
-                    total += g_1000613a[ForSize()];
-            }
+        else
+            total += isByte ? 0 : g_1000614a[ForSize()];
+        if (ForSize() && a->kind == 7 && a->value != 0 && b->kind == 7 && b->value != 0 && type.Size() >= 4) {
+            if (pattern >= 1 && pattern <= 4)
+                total -= type.Size();
+            if (type.Size() == 8 && g_10012710[pattern] == 3)
+                total += g_1000613a[ForSize()];
         }
         *cost = total;
         return 0;
@@ -198,13 +178,14 @@ Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
         a = b;
         b = other;
         cc = TupCCInverse[cc];
-        *(unsigned char *)&unordered ^= 1;
+        unordered ^= 1;
     }
     if (base == 5)
-        cc = LoCorrectRelativeCCForNanCompare(cc, compare, !unordered);
+        cc = LoCorrectRelativeCCForNanCompare(cc, compare, unordered == 0);
     condition->reg = State()->registers + 0x89e4;
     Tuple *result = LoMakeTmpVarReg(type);
-    Tuple::MakeUnary(MdCCToSetccInstr[TupCCEncode[cc]], g_103fa838,
+    unsigned long opcode = MdCCToSetccInstr[TupCCEncode[cc]];
+    Tuple::MakeUnary(opcode, g_103fa838,
                      Tuple::MakeReg(0x4fb, g_103fa838, SymMakeEquiv(result->sym, g_103fa838, 1, 0), 0), condition,
                      Tuple::InsertBefore, t);
     if (!isByte)
@@ -214,33 +195,32 @@ Tuple *QuesTrySetCCPattern(Tuple *t, unsigned *cost, int emit)
     case 1:
     case 4:
         Tuple::MakeBinary(g_10012710[pattern], type, result, result, b, Tuple::InsertBefore, t);
-        break;
+        return Tuple::MakeUnary(0x13b, type, dst, result, Tuple::InsertBefore, t);
     case 2:
     case 3:
         Tuple::MakeBinary(g_10012710[pattern], type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
-        break;
+        return Tuple::MakeUnary(0x13b, type, dst, result, Tuple::InsertBefore, t);
     case 5:
         Tuple::MakeBinary(0x29e, type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
         Tuple::MakeBinary(0xa, type, result, result, b, Tuple::InsertBefore, t);
-        break;
+        return Tuple::MakeUnary(0x13b, type, dst, result, Tuple::InsertBefore, t);
     case 7:
         Tuple::MakeBinary(0x29e, type, result, result, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, t);
         Tuple::MakeBinary(0xa, type, result, result, Tuple::MakeIntConst(type, valueB - valueA), Tuple::InsertBefore, t);
         Tuple::MakeBinary(3, type, result, result, a, Tuple::InsertBefore, t);
-        break;
+        return Tuple::MakeUnary(0x13b, type, dst, result, Tuple::InsertBefore, t);
     case 8: {
-        __int64 offset;
         if (difference < 0) {
-            offset = valueA;
             difference = -difference;
-        } else {
-            offset = valueB;
+            valueB = valueA;
         }
-        Tuple *address = Tuple::MakeEa(0x501, type, 0, (long)offset, 0, result);
-        __int64 shift = difference >= 8 ? 3 : difference >> 1;
-        address->scale = (unsigned char)shift;
+        Tuple *address = Tuple::MakeEa(0x501, type, 0, (long)valueB, 0, result);
+        address->scale = (unsigned char)(difference < 8 ? difference >> 1 : 3);
         return Tuple::MakeUnary(0x114, type, dst, address, Tuple::InsertBefore, t);
     }
+    case 0x18:
+        return Tuple::MakeUnary(0x13b, type, dst, result, Tuple::InsertBefore, t);
+    default:
+        __assume(0);            // a guess: the original has no test for other patterns
     }
-    return Tuple::MakeUnary(0x13b, type, dst, result, Tuple::InsertBefore, t);
 }

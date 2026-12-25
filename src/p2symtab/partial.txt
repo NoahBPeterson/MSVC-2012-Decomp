@@ -1,2 +1,0 @@
-# bodies that are not the whole function yet: va  -  note   (tools/manifests.py)
-10124930  -  35% partial: the whole record-reader was ported from the 2005 compiler's readsym (all record kinds), but the 2012-only fields, managed/COM additions and exact record layouts are not reconstructed
