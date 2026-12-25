@@ -1,0 +1,40 @@
+# makeEA (src/code/makeea_b197.cpp). conv: immed never reads `extra`, and the original passes it in a register that is
+# only pushed. counts: a guessed profile, one line for makeEA and one for each helper that stands inline in it (the
+# template arguments name the copy); it was searched for the original's registers, and branches into the original's cold
+# section are kept rare. reg: single temporaries. cjoin, csplit: which values share a stack slot. The block order is in
+# the marker.
+conv ?immed@@YIHEPAVTuple@@0HHHD@Z dead=5
+counts ?makeEA@@YIXPAVTuple@@0HPADHE@Z entry=1000000 switch@L9=0:250,1:280,2:1,3:200,4:7,5:1,6:1,7:20,9:2,10:14,11:3,default:0 @1=997 @2=3 @9=872 @10=128 @13=589 @14=411 @17=888 @18=112 @21=70 @22=930 @33=450 @34=550 @45=1000 @46=0 @49=930 @50=70 @53=20 @54=980 @57=800 @58=200 @61=100 @62=900 @65=450 @66=550 @69=990 @70=10 @81=875 @82=125 @85=825 @86=175 @89=30 @90=970 @97=1000 @98=0 @109=700 @110=300 @113=550 @114=450 @117=8 @118=992 @121=550 @122=450 @137=900 @138=100 @141=550 @142=450 @145=20 @146=980 @149=850 @150=150 @157=850 @158=150 @161=550 @162=450 @165=20 @166=980 @169=1000 @170=0 @173=500 @174=500 fill
+counts ?IsSigned@@YIHPAUtagSYM@@@Z entry=1000000 @1=10 @2=990 fill
+counts ??$LocalBase@$0A@@@YIPAUtagSYM@@PAVTuple@@PAJ@Z entry=1000000 @1=0 @2=1000 @5=200 @6=800 @13=970 @14=30 @29=910 @30=90 @33=216 @34=784 @37=300 @38=700 @41=100 @42=900 @45=200 @46=800 @61=321 @62=679 @65=1000 @66=0 @69=500 @70=500 @73=100 @74=900 @81=510 @82=490 @85=900 @86=100 @89=500 @90=500 @93=500 @94=500 @101=1000 @102=0 fill
+counts ??$LocalBase@$00@@YIPAUtagSYM@@PAVTuple@@PAJ@Z entry=1000000 @1=0 @2=1000 @5=5 @6=995 @13=970 @14=30 @29=962 @30=38 @33=0 @34=1000 @37=579 @38=421 @41=990 @42=10 @45=1000 @46=0 @49=400 @50=600 @57=1000 @58=0 @61=634 @62=366 @65=352 @66=648 @69=100 @70=900 @73=900 @74=100 @77=20 @78=980 @81=980 @82=20 @85=0 @86=1000 fill
+counts ??$Mod@$00@@YIHPAVTuple@@PAH@Z entry=1000000 @1=0 @2=1000 @5=999 @6=1 @9=950 @10=50 @13=10 @14=990 @17=600 @18=400 @25=300 @26=700 @29=1000 @30=0 @33=1000 @34=0 @41=950 @42=50 @45=0 @46=1000 @49=1000 @50=0 @57=300 @58=700 @61=50 @62=950 @65=1000 @66=0 @69=500 @70=500 fill
+counts ??$Mod@$01@@YIHPAVTuple@@PAH@Z entry=1000000 @1=1000 @2=0 @5=150 @6=850 @9=700 @10=300 @13=80 @14=920 @17=970 @18=30 @25=300 @26=700 @29=0 @30=1000 @33=1000 @34=0 @41=950 @42=50 @45=700 @46=300 @49=1000 @50=0 @57=990 @58=10 @61=0 @62=1000 @65=690 @66=310 @69=500 @70=500 fill
+counts ??$IndexReg@$0A@@@YIPAUtagSYM@@PAVTuple@@@Z entry=1000000 @5=0 @6=1000 @13=0 @14=1000 @21=0 @22=1000 @29=479 @30=521 fill
+counts ??$IndexReg@$00@@YIPAUtagSYM@@PAVTuple@@@Z entry=1000000 @5=338 @6=662 @13=100 @14=900 @21=0 @22=1000 @29=248 @30=752 fill
+counts ??$IndexRegInline@$0A@@@YIPAUtagSYM@@PAVTuple@@@Z entry=1000000 @1=500 @2=500 @5=0 @6=1000 @9=0 @10=1000 @17=490 @18=510 fill
+counts ??$IndexRegInline@$00@@YIPAUtagSYM@@PAVTuple@@@Z entry=1000000 @1=0 @2=1000 @5=0 @6=1000 @9=0 @10=1000 @17=1000 @18=0 fill
+counts ?IsSmallVector@@YI_NABVTupleType@@@Z entry=1000000 @5=1000 @6=0 @13=500 @14=500 @21=1000 @22=0 @29=603 @30=397 @37=1000 @38=0 @45=500 @46=500 fill
+reg ?makeEA@@YIXPAVTuple@@0HPADHE@Z t2254 eax
+reg ?makeEA@@YIXPAVTuple@@0HPADHE@Z t2275 eax
+reg ?makeEA@@YIXPAVTuple@@0HPADHE@Z s2681 eax
+reg ?makeEA@@YIXPAVTuple@@0HPADHE@Z t2210 eax
+reg ?makeEA@@YIXPAVTuple@@0HPADHE@Z t2350#3 eax
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z $T4877 _size$2880
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z $T4881 _size$2880
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z $T4885 _size$2880
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z $T4889 _size$2880
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z _disp$4498 _reg$1$4809
+csplit ?makeEA@@YIXPAVTuple@@0HPADHE@Z _disp$1$4829
+frame ?makeEA@@YIXPAVTuple@@0HPADHE@Z align pad
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z tv2350 _code$1$4813
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z _base$1$4823 _code$1$4813
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z tv2316 _code$1$4813
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z _base$1$4822 _disp$1$4829
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z _index$1$4821 _code$1$4813
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z _index$1$4824 _disp$1$4829
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z _index$1$4825 _disp$1$4829
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z tv2321 _size$2880
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z tv2228 _disp$1$4829
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z tv2231 _disp$1$4829
+cjoin ?makeEA@@YIXPAVTuple@@0HPADHE@Z tv2234 _disp$1$4829
