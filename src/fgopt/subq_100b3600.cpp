@@ -1,6 +1,4 @@
 // build: ltcg /O2
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
 // FgDoLateFlowOptsOnce: one walk over the instructions of a function: jumps to the next instruction go, neighbouring
 // labels become one, unused ones go, code nothing reaches goes, compares are joined, and code that the two sides of a
 // jump have in common is merged, as far as merge allows. After a change the walk goes back to the label or branch
@@ -110,6 +108,8 @@ struct ThreadBlock {
     int field_123f4;
 };
 __declspec(thread) ThreadBlock tls_0;
+// Its address is known outside of this file, so that a store there can change a tuple.
+ThreadBlock *ThreadState() { return &tls_0; }
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -139,17 +139,18 @@ void PogoTupCondToUncondBranch(Tuple *, int);
 
 enum { TUPLE_IS_INSTR = 1, KIND_PRAGMA = 0x14, KIND_LINE = 0x16, KIND_BLOCK = 0x19, KIND_LABEL = 0x1a };
 
-static __forceinline bool IsMachineJump(unsigned op)
+template <int Site> static __forceinline bool IsMachineJump(unsigned op)
 {
     return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
 }
 // A plain jump: no condition, and an opcode that only transfers control.
-static __forceinline bool IsJump(Tuple *t)
+// Site tells the copies in line apart: each has its own counts.
+template <int Site> static __forceinline bool IsJump(Tuple *t)
 {
     if (t->condSetterList)
         return false;
     unsigned op = t->opcode;
-    return op != 0x54d && (op <= 0x5bb || IsMachineJump(op));
+    return op != 0x54d && (op <= 0x5bb || IsMachineJump<Site>(op));
 }
 static __forceinline unsigned char KindOf(Tuple *t)
 {
@@ -172,11 +173,6 @@ static __forceinline signed char LabelKind(tagSYMBOL *sym)
 static __forceinline bool IsSpecialLabel(tagSYMBOL *sym)
 {
     int kind = LabelKind(sym);
-    if (kind >= 0xd) {
-        _ReadWriteBarrier();        // keeps the two comparisons of the range apart, as the original has them
-        if (kind < 0x5a)
-            return false;
-    }
     switch (kind) {
     case 0: case 5: case 6: case 7: case 0xc: case 0x5a:
         return true;
@@ -185,7 +181,7 @@ static __forceinline bool IsSpecialLabel(tagSYMBOL *sym)
 }
 static __forceinline bool IsPragma(Tuple *t, int code)
 {
-    return t && t->kind == KIND_PRAGMA && t->opcode == 0x58f && t->pragma->code == code;
+    return t && KindOf(t) == KIND_PRAGMA && t->opcode == 0x58f && t->pragma->code == code;
 }
 
 // The body of splice.cpp: the link sees that it leaves ecx alone.
@@ -201,10 +197,13 @@ __declspec(noinline) void Tuple::Unlink(Tuple *t)
 
 static __forceinline Tuple *TargetLabel(Tuple *jump)
 {
-    return jump->src->sym->label;
+    Tuple *src = jump->src;
+    tagSYMBOL *sym = src->sym;
+    __assume(src != 0);
+    return sym->label;
 }
 // Line numbers and other notes that may stand between two labels.
-static __forceinline bool IsNote(Tuple *t, unsigned char kind)
+template <int Site> static __forceinline bool IsNote(Tuple *t, unsigned char kind)
 {
     if (kind != KIND_LINE)
         return false;
@@ -239,49 +238,85 @@ static __forceinline tagSYM *ConditionCodes()
     return (tagSYM *)tls_0.registers->conditionCodes;
 }
 
-// @ 0x100b3600 open 90% regalloc: the original keeps goBack in ebx, next in edi, t in esi and reloads the thread block into edx, and the frame is 0x28; ours has goBack in memory and 0x24. What decides it is the order of colouring: with counts from the measured profile, `prio _goBack$1 50` (before the thread block's address) puts goBack in ebx, and 93% with almost only leftovers. The source for that has one switch (t->kind), whose case 0xc the profile peels off in front; `if (op <= 0x31 && op >= 0x22) ... else switch (op) { 0x272.. }`; plain switches in the tests for notes and special labels; and Tuple::Remove without its unread second argument (conv dead=1). Without counts it has 87%, so it is not here. Still open with it: 0 for changed is in edx at the entry; the second loop over notes is followed by a second test of u for 0 (a barrier there gives it); the store of next comes after the second read of the line; the order of the compares with 0x627 and 0x71d (counts of the helper). Tried before: goBack only in the jump case, the end of the round in a function of its own, merge, changed or merged volatile, the search loop as do/while: no gain
+// The two walks as they are in dpcdbg/inline_exit.cpp and ehexcept/number_handlers.cpp: what they leave alone is known here.
+__declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
+{
+    for (t = t->next; t; t = t->next)
+        if (t->flags & TUPLE_IS_INSTR)
+            return t;
+    return 0;
+}
+
+__declspec(noinline) Tuple *Tuple::FindPrevInstr(Tuple *t)
+{
+    for (t = t->prev; t; t = t->prev)
+        if (t->flags & TUPLE_IS_INSTR)
+            return t;
+    return 0;
+}
+
+static __forceinline tagSYM *Read_reg(Tuple *t)
+{
+    __assume(t != 0);
+    return t->reg;
+}
+
+// Whether an instruction reads or writes the register that holds a result.
+static __forceinline bool UsesOrChanges(Tuple *t, Tuple *result)
+{
+    return Tuple::FindSrcRegInterf(t, result->reg) || Tuple::FindDstRegInterf(t, result->reg);
+}
+
+// The instruction in front of a test, t, may set the flags for it: yes when the first instruction behind it that uses its
+// result does nothing else to that or to the condition codes. t becomes that instruction. Returns the setter or 0.
+static __forceinline Tuple *FindSetter(Tuple *&t)
+{
+    Tuple *setter = t;
+    // The first instruction behind it that uses or changes its result or the condition codes.
+    for (;;) {
+        t = Tuple::FindNextLabelOrInstr(t);
+        if (!t)
+            break;
+        if ((t->flags & TUPLE_IS_INSTR) && t->kind != 0xf
+            && !KindIn(t, 1 << 0x11 | 1 << 0x13)
+            && !Tuple::FindDstRegInterf(t, ConditionCodes())
+            && !UsesOrChanges(t, setter->dst))
+            continue;
+        if (t->kind != KIND_LABEL || !FgCanRemoveLabel(t))
+            break;
+    }
+    if (t && (t->flags & TUPLE_IS_INSTR) && Tuple::FindSrcRegInterf(t, Read_reg(setter->dst))
+        && !Tuple::FindDstRegInterf(t, setter->dst->reg)
+        && !Tuple::FindDstRegInterf(t, ConditionCodes()))
+        return setter;
+    return 0;
+}
+
+// @ 0x100b3600 forced 0,1,2,3,4,5,83,8,9,10,11,12,13,17,18,19,20,21,22,23,24,25,153,154,160,158,159,26,27,28,29,66,67,84,86,60,61,6,7,165,166,31,32,33,34,35,36,37,38,39,40,41,42,168,43,44,45,170,50,51,69,70,71,72,73,74,75,76,14,15,16,107,161,162,155,156,157,48,218,147,148,62,82,63,64,65,171,87,88,89,90,91,92,93,98,99,77,78,79,176,205,206,163,164,126,127,128,129,130,131,96,97,30,55,56,57,58,59,173,80,81,100,101,102,103,104,105,106,94,95,49,219,220,146,46,133,134,136,137,113,114,172,108,109,110,111,223,112,115,116,117,118,119,120,121,122,123,124,125,68,175,85,140,141,142,143,144,145,132,221,222,174,138,139,47,224,225,226,227,135~,52,53,54/203,204,207,208,209,210,211,212,213,214,215,216,217,167~,169~,228,229,230,231,232,233,234,235,236,237,238,239,240,241,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,149,150,151,152,197,198,199,200,201,202,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257; lines docs/forced/100b3600.txt
 int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *gb, int *init)
 {
     int changed = 0;
     Tuple *end = func->graph->last->last;
     Tuple *next, *merged;
     for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
-        next = merged = t->next;
+        next = t->next;
         tls_0.functionLine = t->line;
-        _ReadWriteBarrier();
         unsigned short line = t->line;
+        merged = next;
         if (line)
             tls_0.sourceLine = line + func->firstLine;
         int goBack = 0;
-        if (t->kind == 0xc) {
+        switch (t->kind) {
+        case 0xc:
             if (merge == FG_MERGE_ALL) {
-                Tuple *compare = 0, *setter;
+                Tuple *compare = 0;
                 unsigned op = t->opcode;
-                if (op <= 0x31 && (_ReadWriteBarrier(), op >= 0x22))
+                if (op <= 0x31 && op >= 0x22)
                     compare = FgFindCompare(t, Tuple::FindPrevLabelOrInstr);
-                else if (op >= 0x272) {
-                    _ReadWriteBarrier();
-                    switch (op) {
+                else {
+                    switch ((unsigned)t->opcode) {
                     case 0x272: case 0x273: case 0x274: case 0x275: case 0x368: case 0x369: case 0x36e: case 0x36f:
-                        setter = t;
-                        // The first instruction behind it that uses or changes its result or the condition codes.
-                        for (;;) {
-                            t = Tuple::FindNextLabelOrInstr(t);
-                            if (!t)
-                                break;
-                            if ((t->flags & TUPLE_IS_INSTR) && t->kind != 0xf
-                                && !KindIn(t, 1 << 0x11 | 1 << 0x13)
-                                && !Tuple::FindDstRegInterf(t, ConditionCodes())
-                                && !Tuple::FindSrcRegInterf(t, setter->dst->reg)
-                                && !Tuple::FindDstRegInterf(t, setter->dst->reg))
-                                continue;
-                            if (t->kind != KIND_LABEL || !FgCanRemoveLabel(t))
-                                break;
-                        }
-                        if (t && (t->flags & TUPLE_IS_INSTR) && Tuple::FindSrcRegInterf(t, setter->dst->reg)
-                            && !Tuple::FindDstRegInterf(t, setter->dst->reg)
-                            && !Tuple::FindDstRegInterf(t, ConditionCodes()))
-                            compare = setter;
+                        compare = FindSetter(t);
                         break;
                     }
                 }
@@ -292,8 +327,6 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                         goBack = 1;
                 }
             }
-        } else switch (t->kind) {
-        case 0xc:       // tested above already; the original has it in the table of the switch too
             break;
 
         case 0xf:
@@ -307,14 +340,14 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
             break;
 
         case 0x11:
-            if (IsJump(t) && FgRemoveDeadCodeAfterBranchOrReturn(func, t)) {
-                next = merged = t->next;
+            if (IsJump<1>(t) && FgRemoveDeadCodeAfterBranchOrReturn(func, t)) {
                 goBack = 1;
+                next = merged = t->next;
             }
-            if (t->src->kind == 4 && t->src->sym->storage == 3 && t->src->sym->label && !(t->flags & 8)) {
+            if (KindOf(t->src) == 4 && t->src->sym->storage == 3 && t->src->sym->label && !(t->flags & 8)) {
                 int otherLabel = 0, sawNoop = 0, toNext = 0;
                 Tuple *first = t->next, *u;
-                for (u = first; u; u = u->next) {
+                for (u = t->next; u; u = u->next) {
                     if (!otherLabel && (u->opcode == 0x54e || u->opcode == 0x54c))
                         sawNoop = 1;
                     else if (u->flags & TUPLE_IS_INSTR)
@@ -331,9 +364,9 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                     }
                 }
                 if (toNext) {
-                    if (tls_0.profileMode && !IsJump(t))
+                    if (tls_0.profileMode && !IsJump<2>(t))
                         PogoTupCondToUncondBranch(t, 0);
-                    if (!IsJump(t))
+                    if (!IsJump<3>(t))
                         FgRemoveDeadCodeBeforeBranch(t);
                     Tuple::FreeList(t->condSetterList);
                     t->condSetterList = 0;
@@ -354,7 +387,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                     goBack = 1;
                 else if (tls_0.field_dcf4 && !FWvmSafe.value) {
                     Tuple *at;
-                    if (IsJump(t)) {
+                    if (IsJump<4>(t)) {
                         if (merge == FG_MERGE_ALL) {
                             if (FgTryTailMerge(t, ga, gb, init)) {
                                 next = t;
@@ -411,7 +444,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                     changed = 1;
                     continue;
                 }
-                for (u = next; u && IsNote(u, KindOf(u)); u = u->next)
+                for (u = next; u && IsNote<1>(u, KindOf(u)); u = u->next)
                     ;
                 next = u;
                 if (KindOf(u) == KIND_LABEL) {
@@ -425,8 +458,10 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                         continue;
                     }
                 }
-                for (u = t->prev; u && IsNote(u, u->kind); u = u->prev)
-                    ;
+                Tuple *before = t->prev;
+                while (before && IsNote<2>(before, before->kind))
+                    before = before->prev;
+                u = before;
                 if (u && u->kind == KIND_LABEL) {
                     if (t->labelSym->nonBranch) {
                         if (t != u->next)
@@ -444,7 +479,7 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                 Tuple *refs = t->src;
                 for (u = t->next; u && !(u->flags & TUPLE_IS_INSTR); u = u->next)
                     ;
-                if (u && u->kind == 0x11 && IsJump(u) && Tuple::HasBranchLabel(u) && TargetLabel(u) != t
+                if (u && u->kind == 0x11 && IsJump<5>(u) && Tuple::HasBranchLabel(u) && TargetLabel(u) != t
                     && !(u->flags & 8)) {
                     // Past every reference that may move; what is left is one that may not.
                     while (refs && !(refs->user->flags & 8))
@@ -462,7 +497,10 @@ int FgDoLateFlowOptsOnce(tagFUNC *func, FG_MERGE_ENUM merge, tagFGDAGGRAPH *ga, 
                     }
                 }
                 if (merge == FG_MERGE_ALL) {
-                    if (FgTryCommonTailMerge(func, t) || FgTryCommonHeadMerge(func, t)) {
+                    if (FgTryCommonTailMerge(func, t)) {
+                        next = t;
+                        goBack = 1;
+                    } else if (FgTryCommonHeadMerge(func, t)) {
                         next = t;
                         goBack = 1;
                     }
