@@ -38,7 +38,8 @@ public:
 extern TupleType g_103e7354;                // an integer type, set at startup
 extern __declspec(thread) Tuple *tls_7bc;   // recycled tuples of 0x30 bytes
 
-// tuple.obj's Tuple::MakeIntConst (0x100ae7a0).
+// tuple.obj's Tuple::MakeIntConst (0x100ae7a0), but with one store of the value at the end. With a store in each arm, as
+// that function's own source has it, the unsigned arm stores its 0 as an immediate, where the original has it in registers.
 __forceinline Tuple *Tuple::MakeIntConst(TupleType type, __int64 value)
 {
     Tuple *p = tls_7bc;
@@ -48,7 +49,6 @@ __forceinline Tuple *Tuple::MakeIntConst(TupleType type, __int64 value)
     } else {
         p = (Tuple *)getmem(0, sizeof(IntConstTuple));
     }
-    __assume(p != 0);
     p->allocationFlags |= 1;
     IntConstTuple *t = ::new(p) IntConstTuple;
     t->opcode = 0x4f7;
@@ -67,68 +67,70 @@ __forceinline Tuple *Tuple::MakeIntConst(TupleType type, __int64 value)
 // merge.
 __forceinline Tuple *MscDummy(Tuple *) { return Tuple::MakeIntConst(g_103e7354, 0); }
 
-// The merge of two sorted runs: stable, a tie takes the left run's element.
+// The merge of two sorted runs: stable, a tie takes the left run's element. `end` receives the last element.
 template<class T>
-__forceinline T *merge(T *left, T *right, int (*compare)(T *, T *), T **last)
+__forceinline T *merge(T *a, T *b, int (*compare)(T *, T *), T **end)
 {
-    T *head = MscDummy(left);
-    T *tail = head;
-    while (left) {
-        if (!right)
+    T *merged = MscDummy(a);
+    T *last = merged;
+    while (a) {
+        if (!b)
             break;
-        if (compare(left, right) <= 0) {
-            tail->next = left;
-            tail = left;
-            left = left->next;
+        if (compare(a, b) <= 0) {
+            last->next = a;
+            last = a;
+            a = a->next;
         } else {
-            tail->next = right;
-            tail = right;
-            right = right->next;
+            last->next = b;
+            last = b;
+            b = b->next;
         }
     }
-    if (right)
-        tail->next = right;
+    if (b)
+        last->next = b;
     else
-        tail->next = left;
-    while (T *next = tail->next)
-        tail = next;
-    *last = tail;
-    return head->next;
+        last->next = a;
+    while (last->next)
+        last = last->next;
+    *end = last;
+    return merged->next;
 }
 
 // A bottom-up merge sort of a linked list: runs of 1, 2, 4, ... elements merged in pairs until one run is left. Every
 // caller passes 0 for the last argument, which was to receive the list's tail: the original does not read it.
-// @ 0x1016ede0 open 85% regalloc: with frame align on, counts for the sort, merge and MakeIntConst (recycled tuples rare, a run of odd length rare) and codemotion:L7#1=off (the loop head copied before the loop), a _ReadWriteBarrier() after head->next = list gives the original up to the first test and 0x2c of stack; bi@5.0, bi@17.0, bi@29.0=0:0:0 and merge's bi@25.0=0:0:0 turn the four loops the original's way, and with its block order forced fit gets from 97 to 43 differing instructions. Left: k stays in memory in the original (cmp edx, [k]) and in esi in ours, next and right are two registers there (mov edx, esi) and one here, and right is a constant 0 after a run without partner (xor ecx, ecx); setting right = 0 there gives that but costs more elsewhere (55)
+// The other instantiations: src/misc/subq_1011c5b0.cpp, src/unwindmd/merge_sort.cpp.
+// @ 0x1016ede0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,44,40,41,42,43,46,45; lines docs/forced/1016ede0.txt
 template<class T>
 T *MscMergeSort(T *list, int (*compare)(T *, T *), T **)
 {
     T *head = MscDummy(list);
-    T *left = 0, *right = 0;
     head->next = list;
-    for (int k = 1;; k *= 2) {
-        T *run = head->next;
-        if (left == run || right == run)
-            return run;
+    T *left = 0, *right = 0;
+    for (int width = 1; left != head->next && right != head->next; width *= 2) {
         T *prev = head;
+        T *run = head->next;
         while (run) {
-            T *next, *end = left = run;
-            for (int i = 1; (next = end->next) && i < k; i++)
-                end = next;
-            right = next;
+            T *q = run;
+            left = run;
+            for (int i = 1; q->next && i < width; ++i)
+                q = q->next;
+            right = q->next;
             if (!right) {
                 prev->next = left;
+                right = 0;                  // it is null already; keeps the compiler from reading it back
                 break;
             }
-            end->next = 0;
-            T *rest, *stop = right;
-            for (int n = 1; (rest = stop->next) && n < k; n++)
-                stop = rest;
-            run = rest;
-            stop->next = 0;
+            q->next = 0;
+            q = right;
+            for (int i = 1; q->next && i < width; ++i)
+                q = q->next;
+            run = q->next;
+            q->next = 0;
             T *last;
             prev->next = merge(left, right, compare, &last);
             prev = last;
         }
     }
+    return head->next;
 }
 template Tuple *MscMergeSort<Tuple>(Tuple *, int (*)(Tuple *, Tuple *), Tuple **);
