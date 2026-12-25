@@ -1,0 +1,21 @@
+# PpSsaIndirLoad (src/ssapeeps/subq_10073630.cpp), for its marker's `lines`: counts of the helpers it has in line and what the link knows of two callees.
+# The counts follow branches measured in the original (c2scope tools/c2count.py, while it compiles ordinary C++), carried over by hand to
+# these helpers. A side that never ran has a small count (20) where its code stands in the main piece and 0 where it stands in the cold one,
+# so these are not plain measurements. The same holds for the counts in the marker.
+counts ?KindIn@@YIHEH@Z entry=1000000 fill
+counts ?IsPhysReg@@YIHPAVTuple@@@Z entry=1000000 fill @17=20 @18=999940
+counts ?SsaDef@@YIPAVTuple@@PAV1@@Z entry=1000000 fill @9=1000000 @10=0 @29=60 @30=999940 @37=999920 @38=20
+counts ?Covers@@YIHPAVTuple@@0@Z entry=3608400 fill @5=3595800 @6=12600 @13=3581300 @14=14500 @25=3581300 @26=14500
+counts ?HoldsAll@@YIHPAVTuple@@0@Z entry=4727900 fill @1=3608400 @2=1119500 @9=3608400 @10=20
+counts ?IsIndirectStore@@YIHPAVTuple@@@Z entry=1000000 fill @5=400000 @6=150000
+counts ?SameAddress1@@YIHPAVTuple@@0@Z entry=2185900 fill @5=2177000 @6=8900 @13=20 @14=8880 @25=8800 @26=80 @33=100 @34=2177000 @41=2176980 @42=20 @49=2176980 @50=8800 @61=2176980 @62=8800
+counts ?SameAddress2@@YIHPAVTuple@@0@Z entry=731600 fill @5=728600 @6=3000 @13=20 @14=2980 @25=2900 @26=80 @33=100 @34=728600 @41=728580 @42=20 @49=728580 @50=2900 @61=728580 @62=2900
+counts ?SameAddress3@@YIHPAVTuple@@0@Z entry=3151700 fill @5=3130200 @6=21500 @33=9400 @34=3130200 @41=3130180 @42=20 @49=3130180 @50=12100 @61=3130180 @62=12100
+counts ?IsVector@@YIHABVTupleType@@@Z entry=1000000 fill @5=20 @6=999980 @13=20 @14=999960 @21=999940 @22=20 @29=999920 @30=20 @37=20 @38=0 @45=999920 @46=20 @53=20 @54=0 @61=999920 @62=20 @69=20 @70=0
+counts ?IsVectorSized@@YIHABVTupleType@@G@Z entry=1000000 fill @5=20 @6=999980 @13=20 @14=999960 @21=999940 @22=20 @29=999920 @30=20 @33=20 @34=0 @41=999920 @42=20 @45=20 @46=0 @53=999920 @54=20 @57=20 @58=0
+counts ?IsVectorOf@@YIHABVTupleType@@I@Z entry=1000000 fill @5=20 @6=999980 @13=20 @14=999960 @21=999940 @22=20 @25=999920 @26=20 @37=999920 @38=20 @49=999920 @50=20
+counts ?IsVectorInline@@YIHABVTupleType@@I@Z entry=1000000 fill @1=20 @2=999980 @5=20 @6=999960 @9=999940 @10=20 @13=999920 @14=20 @21=20 @22=0 @25=999920 @26=20 @33=20 @34=0 @37=999920 @38=20 @45=20 @46=0
+counts ?IsFloat@@YIHABVTupleType@@@Z entry=1000000 fill
+counts ?IsCopy@@YIHPAVTuple@@@Z entry=7537600 fill v@1=2:6070500,7:6400,21:1235200,39:225500
+conv ?PpSsaTupDominatesIndir@@YIHPAVTuple@@0K0@Z dead=2
+reg ?MscCanReplaceMemWithReg@@YIHPAVTuple@@0PAUtagSYM@@H@Z _result ecx
