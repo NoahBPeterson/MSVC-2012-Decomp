@@ -1,4 +1,4 @@
-// build: /O2
+// build: ltcg /O2
 // Warning passes (warn.obj): WrnUninitGenKill computes, for each block, which symbols it assigns and which it reads
 // before it assigns them. It walks the instructions backwards.
 #include "accessors.h"
@@ -29,9 +29,18 @@ public:
 extern unsigned g_103f9834;                             // the type "nothing"
 
 #pragma pack(push, 1)
+struct _WPAANALYSIS;
+struct WpaHolder {
+    char field_0[0xaa];
+    _WPAANALYSIS *wpa;                                  // 0xaa
+};
 struct tagSYMBOL {
-    char field_0[0x3b];
+    char field_0[0x34];
+    unsigned char kind;                                 // 0x34
+    char field_35[6];
     unsigned attributes;                                // 0x3b
+    char field_3f[0x19];
+    WpaHolder *holder;                                  // 0x58
 };
 #pragma pack(pop)
 
@@ -113,7 +122,10 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;                                // 0x08
 };
 
-struct WRNSYMLIST;
+struct WRNSYMLIST {
+    WRNSYMLIST *next;
+    tagSYM *sym;
+};
 struct _WPAANALYSIS {
     tagBV *escaping;                                    // 0x00: the parameters the callee may keep, by number
 };
@@ -288,7 +300,77 @@ static __forceinline bool IsHarmlessUse(Tuple *t)
     return use->opcode == OP_INTRINSIC && IntrinsicOf(use) == 0x5fd;
 }
 
-// @ 0x101047b0 open 86% regalloc: the tuple is in esi and the block in ebx in the original; the frame is 4 bytes smaller, and one of the two bit vectors is copied to a slot of its own
+static __forceinline bool SharesStorage(tagSYM *s, tagSYM *sym)
+{
+    return s == sym
+        || (s->root == sym->root && s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset);
+}
+
+// Tuple::FindUseSym (tuple.obj, tuple/subq_100621d0.cpp) as the whole-program build sees it:
+// it does not keep the address of its last argument, so `operand` shares a stack slot (frame 0x30).
+__declspec(noinline) Tuple *Tuple::FindUseSym(Tuple *t, tagSYM *sym, Tuple **out)
+{
+    for (t = t->next; t; t = t->next) {
+        if (t->flags & 1) {
+            for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
+                if (((1 << leaf->kind) & 6) && SharesStorage(leaf->sym, sym)) {
+                    if (out)
+                        *out = leaf;
+                    return t;
+                }
+            }
+        } else if ((1 << t->kind) & 0xffe) {
+            if (((1 << t->kind) & 6) && SharesStorage(t->sym, sym)) {
+                if (out)
+                    *out = t;
+                return 0;
+            }
+        }
+    }
+    return 0;
+}
+
+// WrnFindOnSymList (warn.obj, warn/findsym.cpp): leaves edx alone across the call into WrnRemoveFromSymList.
+__declspec(noinline) WRNSYMLIST *WrnFindOnSymList(WRNSYMLIST *list, tagSYM *sym)
+{
+    while (list && list->sym != sym)
+        list = list->next;
+    return list;
+}
+
+// SsrGetKind / SSGetWpaAnalysis (p2symtab-accessors/wpa.cpp): leaves ecx and edx alone across the call.
+__declspec(noinline) unsigned char SsrGetKind(tagSYMBOL *sym)
+{
+    return sym->kind;
+}
+
+__declspec(noinline) _WPAANALYSIS *SSGetWpaAnalysis(tagSYMBOL *sym)
+{
+    if (SsrGetKind(sym) != 14)
+        return 0;
+    return sym->holder ? sym->holder->wpa : 0;
+}
+
+// WrnUninitGenKillSrcSym (warn.obj, warn/genkill.cpp): ignores its third argument (`kill`).
+void SbvSetBit(tagBV *, unsigned long);
+__declspec(noinline) void WrnUninitGenKillSrcSym(Tuple *t, Tuple *src, tagBV *, tagBV *gen, int depth)
+{
+    if (depth != 0)
+        return;
+    tagSYM *sym = src->sym;
+    if (IsEmptyClass(sym, src->type))
+        return;
+    unsigned long index = sym->index;
+    if (index) {
+        tls_0.symbols[index] = sym;
+        sym = sym->root;
+        tls_0.symbols[sym->index] = sym;
+        SbvSetBit(gen, index);
+        SetUsesUndefined(t);
+    }
+}
+
+// @ 0x101047b0 open 87% regalloc: LTCG callee bodies match frame 0x30 and all 4 call-site effects (operand shares a slot, edx preserved across WrnFindOnSymList, ecx/edx across SSGetWpaAnalysis, dead push ecx in WrnUninitGenKillSrcSym); remaining diffs are NColor/PGO cold split (block order, _t/_operand/_call/_index sharing -0x2c, TARGETLIST _otherKill/_where split across BvAllocPbv)
 void WrnUninitGenKill(tagFUNC *func, unsigned long count)
 {
     int depth = 0;
