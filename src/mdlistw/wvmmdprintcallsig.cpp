@@ -69,19 +69,18 @@ static __forceinline long TypeValue(const TupleType &type, long value)
     unsigned kind = type.bits >> 12 & 0x1f;
     return kind == 6 || kind == 7 ? value : type.bits & 0xfff;
 }
-static __forceinline void PrintType(TupleType type, const long &value)
+// The value comes first: the order of the arguments decides which field the loop's pointer stands on.
+static __forceinline void PrintType(const long &value, TupleType type)
 {
     tls_98a0 += LiPrint(g_10028320, WvmMdGetType2(type, TypeValue(type, value)));
 }
-// @ 0x101f4a10 forced copyprop L7#2 off
+// @ 0x101f4a10 exact
 void __fastcall WvmMdPrintCallsig(tagCALLSIGNATURE *sig)
 {
     tls_98a0 += LiPrint(g_1003b2b0, 0x44);
-    PrintType(sig->returnType, sig->returnValue);
+    PrintType(sig->returnValue, sig->returnType);
     tls_98a0 += LiPrint(g_1002bb2c);
-    for (int i = 0; i < sig->count; i++) {
-        const long *value = &sig->args[i].value;
-        PrintType(*(const TupleType *)(value - 1), *value);
-    }
+    for (int i = 0; i < sig->count; i++)
+        PrintType(sig->args[i].value, sig->args[i].type);
     tls_98a0 += LiPrint(g_1002853c);
 }
