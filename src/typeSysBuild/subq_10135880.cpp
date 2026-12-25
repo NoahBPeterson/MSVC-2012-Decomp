@@ -19,29 +19,27 @@ struct tagSBVNEXTPOS {
     BitWord remaining;
 };
 #pragma pack(pop)
-struct tagBV;
+struct tagBV {
+    tagSBV *head;
+    signed char pool;
+};
 extern const BitWord BIT_clear_masks[];
-
-unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 
 // SbvNextEx(0, pos) as the original has it inline: the next member of the set.
 static __forceinline unsigned long NextMember(tagSBVNEXTPOS *pos)
 {
     if (!pos->remaining) {
-        if (!pos->node)
-            return ~0UL;
-        pos->node = pos->node->next;
-        if (!pos->node)
+        if (!pos->node || !(pos->node = pos->node->next))
             return ~0UL;
         pos->remaining = pos->node->bits;
     }
-    unsigned long word = (unsigned long)pos->remaining;
-    unsigned long base;
-    if (word) {
+    unsigned long word, base;
+    if ((unsigned long)pos->remaining) {
         base = 0;
+        word = (unsigned long)pos->remaining;
     } else {
-        word = (unsigned long)(pos->remaining >> 32);
         base = 32;
+        word = (unsigned long)(pos->remaining >> 32);
     }
     unsigned long bit;
     if (!_BitScanForward(&bit, word))
@@ -50,6 +48,37 @@ static __forceinline unsigned long NextMember(tagSBVNEXTPOS *pos)
     unsigned long member = pos->node->firstBit + bit;
     pos->remaining &= BIT_clear_masks[member & 63];
     return member;
+}
+
+// A stand-in for 0x100d8c80, whose matched body is in src/bitvect/iterate.cpp; this one shares NextMember, and unlike that
+// one steps on from a first node without bits. With a body here the link knows that the address of the caller's position is
+// not kept, and both halves of a node's bits can be loaded before the first is stored.
+__declspec(noinline) unsigned long SbvNextEx(tagBV *set, tagSBVNEXTPOS *pos)
+{
+    if (set) {
+        pos->node = set->head;
+        pos->remaining = pos->node ? pos->node->bits : 0;
+    }
+    return NextMember(pos);
+}
+
+namespace std {
+// The map that is filled here reads its two counts for the load factor through checked accessors. That `__assume` is
+// what keeps the element count in a variable of its own: the original stores it before it converts it to float.
+typedef _Hash<_Umap_traits<unsigned int, tagRICHTYPE *, _Uhash_compare<unsigned int, hash<unsigned int>,
+    equal_to<unsigned int> >, UTCPoolAllocator<35, pair<unsigned int, tagRICHTYPE *> >, false> > _Local_type_hash;
+template<> __forceinline unsigned int _Local_type_hash::size() const
+{
+    unsigned int count = _List._Mysize;
+    __assume(this != 0);
+    return count;
+}
+template<> __forceinline unsigned int _Local_type_hash::bucket_count() const
+{
+    unsigned int count = _Maxidx;
+    __assume(this != 0);
+    return count;
+}
 }
 
 namespace TypeSystem {
@@ -85,7 +114,7 @@ public:
     void CreateLocalTI2TypeMap(tagBV *, LookupContext *, TRP *, IndexMap *);
 };
 
-// @ 0x10135880 open 91% regalloc: built for speed, with an aligned frame and esp addressing (/O2 /Oy and `frame align on`); with `counts entry=1000 L3#1=1/9 L8#1=1/20 L10#1=1/3 L13#1=1/3 L15#1=1/9 fill` too, what differs is registers, stack slots and block order: the original loads context->types again for each test of the second lookup and keeps index in a stack slot over the insertion. A checked accessor for context->types or trp->types changes nothing
+// @ 0x10135880 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,53,66,54,47,48,49,67,50,51,59,57,55,76,77,58,56,60,61,62,63,64,65,68/69,70,71,52,72,73,74,75,78; lines docs/forced/10135880.txt
 void Builder::CreateLocalTI2TypeMap(tagBV *set, LookupContext *context, TRP *trp, IndexMap *)
 {
     IndexMap *merged = trp->merged;
