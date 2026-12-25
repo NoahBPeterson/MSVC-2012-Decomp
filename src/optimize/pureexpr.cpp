@@ -159,7 +159,9 @@ int OptEndOfPureExpr(Tuple *t, Tuple *use);
 Tuple *OptBuildTree(Tuple *t);
 Tuple *OptInsertConvert(Tuple *src, Tuple *parent, TupleType type);
 Tuple *OptInsertUnary(unsigned long opcode, Tuple *src, Tuple *parent);
-Tuple *OptBitfieldStores(Tuple *t, Tuple **dst);
+// noalias: it reads *address and does not keep the address (src/optimize/bitfieldstores_b201.cpp), as the original's
+// whole-program link knew; the caller then does not load dst again after its later calls.
+__declspec(noalias) Tuple *OptBitfieldStores(Tuple *t, Tuple **address);
 Tuple *OptTree(Tuple *t, Tuple *parent);
 Tuple *OptTdCanonTree(Tuple *t, Tuple *parent);
 Tuple *OptPopLengthConvert(Tuple *t, Tuple *convert, Tuple *parent);
@@ -224,8 +226,7 @@ static __forceinline unsigned char EncodeAlignment(unsigned bytes)
     unsigned bits = 0;
     while (bytes >>= 1)
         ++bits;
-    unsigned char result = (unsigned char)bits;
-    return ++result;
+    return (unsigned char)(bits + 1);
 }
 static __forceinline unsigned char RestrictAlignment(unsigned char alignment, TupleType type)
 {
@@ -247,16 +248,16 @@ static __forceinline Tuple *MakeTmpReg(TupleType type)
     sym->alignment = RestrictAlignment(alignment, ty);
 
     TupleType regType(type);
-    TupleBase *p = tls_0.freeRegTuples;
-    if (p) {
-        tls_0.freeRegTuples = p->next;
-        memset(p, 0, sizeof(RegTuple));
+    TupleBase *memory = tls_0.freeRegTuples;
+    if (memory) {
+        tls_0.freeRegTuples = memory->next;
+        memset(memory, 0, sizeof(RegTuple));
     } else {
-        p = (TupleBase *)getmem(MP_HEAP, sizeof(RegTuple));
+        memory = (TupleBase *)getmem(MP_HEAP, sizeof(RegTuple));
     }
-    p->allocationFlags |= 1;
-    p->kind = 1;
-    RegTuple *reg = ::new (p) RegTuple;
+    memory->allocationFlags |= 1;
+    memory->kind = 1;
+    RegTuple *reg = ::new (memory) RegTuple;
     reg->sym = sym;
     reg->reg = sym;
     reg->opcode = OPREG;
@@ -367,8 +368,8 @@ static __forceinline void AppendSrc(Tuple *t, Tuple *leaf)
     if (IS_MEM(leaf) && !(leaf->operandFlags & 0x8000))
         Tuple::AppendSrcMemRefRegs(t, leaf);
     if (rest) {
-        while (Tuple *next = leaf->next)
-            leaf = next;
+        while (Tuple *following = leaf->next)
+            leaf = following;
         leaf->next = rest;
     }
 }
@@ -387,12 +388,12 @@ static __forceinline Tuple *DefOf(Tuple *t)
     __assume(sym != 0);
     return sym->definition;
 }
-// The assertion after the read keeps the opcode in a register.
+
+// The opcode, through a function: with t->opcode itself in any of the four places in OptPureExpr that call it, the test
+// there comes out in other blocks.
 static __forceinline unsigned long OpcodeOf(Tuple *t)
 {
-    unsigned long opcode = t->opcode;
-    __assume(t != 0);
-    return opcode;
+    return t->opcode;
 }
 
 // Reads the type word of its own, after the loop below.
@@ -541,15 +542,15 @@ static __forceinline Tuple *OptCleanupRoot(Tuple *t, Tuple *parent, int address)
 
 static __forceinline void SymFree(tagSYM *s)
 {
+    unsigned char symKind = s->kind;        // before the symbol: the order of the two stores
     tagSYMBOL *symbol = s->symbol;
-    unsigned char kind = s->kind;
     if (symbol)
         SSSetBESym(symbol, 0);
     do {
-        tagSYM *next = s->nextEquiv;
+        tagSYM *part = s->nextEquiv;
         unsigned long number = s->number;
         s->kind = 16;
-        switch (kind) {
+        switch (symKind) {
         case 3:
             s->freeNext = tls_0.symbols->freeTemps;
             tls_0.symbols->freeTemps = s;
@@ -572,14 +573,14 @@ static __forceinline void SymFree(tagSYM *s)
         default:
             __assume(0);
         }
-        s = next;
+        s = part;
     } while (s);
 }
 
 // The source file the fatal errors name.
 #define OPTIMIZE_C L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\optimize.c"
 
-// @ 0x100ab090 open 84% regalloc: whole body; with the aligned frame, guessed counts for the helpers in line and some registers forced, every branch, call, load and store pairs up with the original; registers of a few temporaries and the block order are left
+// @ 0x100ab090 forced 0,1,81,82,2,3,58,59,7,8,9,10,11,13,61,15,16,17,19,20,21,22,23^,24,25,140,141,142,26,71,27,29,69,70,145,215,30,64,32,34,35,36,329,330,308,309,318,311,319,314,262,263,264,271,272,265,266,273,275,278,279,285,281,282,39,40,41,42,44,45,46,75,76,48,77,78,79,80,49,50,51,53,54,155,90,91,92,156,208,157,148,149,150,160,161,162,163,151,152,153,84,139,96,126,183,127,128,186,130,131,133,134,135,136,137,85,86,87,106,107,108,109,110,111,326,324,112,113,114,115,117,118,176,218^,219,220,221,246,247,248,249,119,120,193,194,195,197,257,178,165,166,167,172,173,212,169,322,323,307,276,289,290,277,291,292,293,294,303,304,299,300,301,302,280,241,242,243,244,245,345,346,250,251,260,261,258,259,65,101,102,103,201,202,203,225,37,38,93,94,121,122,123,124,125,95,177~,310,315,316,317~,184,185,33,104,209,210,211,238,234,235,236,237,338,47,55,56,57,129,286,204,205,52,18,174,312,313~,207,147,158,159,88,89,170,164,154~,320,321,331,332,334,336,239,240,253,341,342,180,181,182,223,224,343,138~,231,232,233,252,60,213,214~,255,256~,168,347,348,179,254,14,325/4,5,6,66,67,68,12,62,63,83,72,28,144,143,146,31,333,335,274,295,296,297,298,267,268,269,270,337,305,306,287,283,284,288,73,74,99,98,100,199,200,226,227,216,217,230,339,340,105,187,132,344,188,189,190,191,192,228,229,97,171,349,350,351,352,327,328,116,175,222,206,196,198,43; lines docs/forced/100ab090.txt
 Tuple *OptPureExpr(Tuple *t, int address)
 {
     // The root computes into a temporary of its own while it is optimised; its destination comes back at the end.
@@ -704,8 +705,7 @@ Tuple *OptPureExpr(Tuple *t, int address)
         ReplaceDst<1>(t, t->dst, dst);
     }
     if (IS_REG(dst) && dst->sym->definition) {
-        tagSYM *sym = dst->sym;
-        SET_DEFINITION(sym, t);
+        SET_DEFINITION(dst->sym, t);
     }
     return t;
 }
