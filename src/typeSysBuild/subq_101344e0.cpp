@@ -78,13 +78,13 @@ static __forceinline char *GetMemory(unsigned pool_number, unsigned size)
             h->left = 0;
         }
         b->size = size;
-        b++;
-        memset(b, 0, size & ~3u);
-        return (char *)b;
+        char *data = (char *)(b + 1);
+        memset(data, 0, size & ~3u);
+        return data;
     }
     pool *b = MEMALLO::GetPool();
-    char *data = (char *)(b + 1);
     if (0xff8 - size < h->left) {
+        char *data = (char *)(b + 1);
         b->next = h->blocks->next;
         h->blocks->next = b;
         h->spareLeft = b->size - size;
@@ -92,6 +92,7 @@ static __forceinline char *GetMemory(unsigned pool_number, unsigned size)
         h->spare = data + size;
         return data;
     }
+    char *data = (char *)(b + 1);
     b->next = h->blocks;
     h->spareLeft = h->left;
     h->spare = h->next;
@@ -158,8 +159,21 @@ static __forceinline void SkipConstant(tagILMAP *il)
         else
             SkipNumber(il, 8);
         break;
+    default:
+        __assume(0);
     }
 }
+
+// construct (node/construct.cpp): with its body here the link knows, as the original's did, that it reads the value and
+// keeps no address of it.
+template<class T> class UTCPoolAllocatorBase {
+public:
+    __declspec(noinline) void construct(T *const p, const T &value) const
+    {
+        if (p)
+            *p = value;
+    }
+};
 
 namespace std {
 template<class _Ty, class _Alloc> class vector {
@@ -175,7 +189,7 @@ public:
             size_type _Idx = &_Val - _Myfirst;
             if (_Mylast == _Myend)
                 _Reserve(1);
-            construct(_Mylast, _Myfirst[_Idx]);
+            ((UTCPoolAllocatorBase<_Ty> *)this)->construct(_Mylast, _Myfirst[_Idx]);
             }
         else
             {   // push back a non-element
@@ -188,7 +202,6 @@ public:
         }
     __forceinline bool _Inside(const _Ty *_Ptr) const
         { return (_Ptr < _Mylast && _Myfirst <= _Ptr); }
-    static void __stdcall construct(_Ty *, const _Ty &);
     _Ty *_Myfirst;
     _Ty *_Mylast;
     _Ty *_Myend;
@@ -204,6 +217,9 @@ template<> struct pair<int, long> {
     long second;
 };
 }
+
+class ValidateNoWorkerWrite;
+template<class T, class V> class AccessControlled { public: T value; };
 
 namespace TypeSystem {
 #pragma pack(push, 1)
@@ -237,6 +253,17 @@ typedef std::unordered_map<unsigned, unsigned, std::hash<unsigned>, std::equal_t
     UTCPoolAllocator<35, std::pair<unsigned, unsigned> > > TypeMap;
 typedef std::unordered_map<unsigned, std::pair<int, long>, std::hash<unsigned>, std::equal_to<unsigned>,
     UTCPoolAllocator<36, std::pair<unsigned, std::pair<int, long> > > > VftableMap;
+typedef std::_Hash<std::_Umap_traits<unsigned, std::pair<int, long>, std::_Uhash_compare<unsigned,
+    std::hash<unsigned>, std::equal_to<unsigned> >, UTCPoolAllocator<36, std::pair<unsigned, std::pair<int, long> > >,
+    false> > VftableHash;
+}
+// noalias: insert copies the pair and keeps no address of it, so the pair's stack slot is free again after the call.
+template<> __declspec(noalias) std::pair<TypeSystem::VftableHash::iterator, bool>
+    TypeSystem::VftableHash::insert(TypeSystem::VftableHash::value_type &&);
+namespace TypeSystem {
+
+class Builder;
+extern AccessControlled<Builder *, ValidateNoWorkerWrite> builder;
 
 class Builder {
 public:
@@ -249,19 +276,20 @@ public:
 };
 
 // Not in the DLL: a caller, so that the link does not take inModule for the 0 of the recursive call.
-INIT_TYPE __fastcall ProcessModuleRecord(Builder *builder, tagILMAP *il, Records *records, TypeMap *types, unsigned &missing,
+INIT_TYPE __fastcall ProcessModuleRecord(Builder *theBuilder, tagILMAP *il, Records *records, TypeMap *types, unsigned &missing,
     VftableMap *vftables, tagBV *seen, int inModule, int *counts, tagMOD *module)
 {
-    return builder->ProcessILRecord(il, records, types, missing, vftables, seen, inModule, counts[0], counts[1],
+    return theBuilder->ProcessILRecord(il, records, types, missing, vftables, seen, inModule, counts[0], counts[1],
         counts[2], module);
 }
 
-// @ 0x101344e0 open 91% frame: whole body. Built for speed under a profile, the peeled `cmp eax, 0xb` included, with frame align on; conv _Reserve dead=1; counts entry=1100 total=100000 fill v@1=2:20,6:20,10:20,12:20,20:20,24:20,26:900,28:20,40:20,42:20,44:20 L12#1=2/98 L12#2=98/2 L13#1=50/50 L22#1=1/99 L113#1=0/1 L113#2=1/0 L25#1=95/5 L25#2=1/0 L35#1=95/5; and counts for the inlined copies: ReadShort L137#1=90/10, GetMemory L135#1=90/10 L141#1=10/90 L147#1=90/10 L149#1=0/1 L165#1=90/10, push_back_inline L131#1=1/0 L140#1=95/5 L142#1=1/99. Most of the hot part then agrees. Left: the original keeps length only in copy.length (frame 0xac, ours 0xbc) and has the code of SkipConstant once for the three cases that use it
+// @ 0x101344e0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,95,17,18,19,21,22,23,24,38,39,32,33,34,35,25,69,27,37,28,29,30,31,42,48,49,50,36,51,52,53,43,40,61,62,63,15,54,44,26/73,74,75,76,92,90,91,93,77,78,79,80,81,82,83,84,45,55,56,57,65,58,59,60,68,46,66,67,47,64,85,86,87,88,89,94,70,41,96,71,72,20; lines docs/forced/101344e0.txt
 INIT_TYPE Builder::ProcessILRecord(tagILMAP *il, Records *records, TypeMap *types, unsigned &missing,
     VftableMap *vftables, tagBV *seen, int inModule, int &moduleVftables, int &pchVftables, int &indexesRead,
     tagMOD *module)
 {
     int kind = ReadChar(il);
+    int part;                                   // of case 5: what its number stands for
     switch (kind) {
     case 11: {                                  // a type record
         long offset = il->next - il->base;
@@ -272,16 +300,19 @@ INIT_TYPE Builder::ProcessILRecord(tagILMAP *il, Records *records, TypeMap *type
         copy.length = length;
         // The original compares with LF_PRECOMP first, although LF_VFTABLE alone decides here.
         if (record->leaf != 0x1509 && record->leaf == 0x151d) {
-            (inModule ? moduleVftables : pchVftables) = 1;
+            if (inModule)
+                moduleVftables = 1;
+            else
+                pchVftables = 1;
             vftables->insert(VftableMap::value_type(missing + 0x1000 + records->size(),
                 std::pair<int, long>(inModule, offset)));
             ++missing;
-            il->next += length;
+            il->next += copy.length;
             break;
         }
-        char *memory = GetMemory(38, length);
+        char *memory = GetMemory(38, copy.length);
         char *to = memory;
-        for (int i = 0; i < length; i++)
+        for (int i = 0; i < copy.length; i++)
             *to++ = ReadChar(il);
         copy.record = (const TypeRecord *)memory;
         if (records->empty() && record->leaf == 0x1509) {
@@ -289,7 +320,8 @@ INIT_TYPE Builder::ProcessILRecord(tagILMAP *il, Records *records, TypeMap *type
             PchHeader header;
             pch->next = pch->base;
             nread(pch, sizeof(header), (char *)&header);
-            pch->next = pch->base + header.sizes[1] + header.sizes[3] + header.sizes[0] + header.sizes[2] + header.field_40;
+            pch->next = pch->base + header.sizes[2] + header.sizes[0] + header.sizes[3] + header.sizes[1] +
+                header.field_40;
             WalkRecordsInPCHIL(pch, records, types, missing, vftables, seen, moduleVftables, pchVftables, indexesRead,
                 module, record->count);
             break;
@@ -297,7 +329,7 @@ INIT_TYPE Builder::ProcessILRecord(tagILMAP *il, Records *records, TypeMap *type
         while (missing) {
             OriginalTR none;
             none.record = 0;
-            none.length = length;
+            none.length = copy.length;
             records->push_back(none);
             --missing;
         }
@@ -317,25 +349,23 @@ INIT_TYPE Builder::ProcessILRecord(tagILMAP *il, Records *records, TypeMap *type
         break;
     case 5:
         SkipNumber(il, 4);
-        switch (ReadChar(il)) {
-        case 1:
-            SkipConstant(il);
-            break;
-        case 3:
-            il->next += (unsigned short)shread(il);
-            break;
-        default:
+        part = ReadChar(il);
+        if (part != 1) {
+            if (part == 3) {
+                il->next += (unsigned short)shread(il);
+                break;
+            }
             assert(FILE_NAME, 0x152);
             __assume(0);
         }
-        break;
+        // The original has this constant's code once, for three cases: `if (0)` takes case 5 past the loop of case 16.
+        if (0) {
     case 16:
-        while (kind != 17) {
-            il->next += 2;
-            kind = ReadChar(il);
+            while (kind != 17) {
+                il->next += 2;
+                kind = ReadChar(il);
+            }
         }
-        SkipConstant(il);
-        break;
     case 1:
         SkipConstant(il);
         break;
@@ -372,14 +402,16 @@ INIT_TYPE Builder::ProcessILRecord(tagILMAP *il, Records *records, TypeMap *type
         break;
     }
     case 21:                                    // the end: which types are used
-        if (!indexesRead || !ReadTypeInfo(il, module, records, types, vftables, seen, moduleVftables, pchVftables)) {
+        // through the global builder, not `this`, in the original
+        if (!indexesRead || !builder.value->ReadTypeInfo(il, module, records, types, vftables, seen, moduleVftables,
+                pchVftables)) {
             DestroyTypes();
             freemem(POOL_39);
             return INIT_FAILED;
         }
         break;
     case 24:
-        for (int i = 0, n = loread(il); i < n; i++)
+        for (int left = loread(il); left > 0; left--)
             SbvSetBit(seen, tiread(il));
         indexesRead = 1;
         break;
