@@ -1,4 +1,4 @@
-// build: /O2 /Oy
+// build: ltcg /O2
 // RdrReadProc (reader.obj): reads one function: makes its tagFUNC and an empty flow graph, turns its IL into tuples, and
 // runs the passes that belong to the reader.
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -10,34 +10,37 @@ char *getmem(unsigned pool, unsigned size);
 enum tagMEMPOOL { MP_HEAP = 0, MP_FUNCTION = 3, MP_CONTEXTS = 28 };
 void freemem(tagMEMPOOL pool);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
-#define READER_C (const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c"
+extern const unsigned short g_1002a820[];                 // L"...\\reader.c"
+#define READER_C g_1002a820
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {
 public:
     T value;
-    operator T() const { return value; }
+    __forceinline operator const T &() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, WpaBUPass, NoCodeGenPass;
 
 class TupleType {
 public:
-    unsigned bits;                                      // bits 0..11: the size, 12..16: the base type
+    union {
+        unsigned bits;                                  // bits 0..11: the size, 12..16: the base type
+        struct { unsigned short size_ : 12, base_ : 4; };
+        struct { unsigned size32 : 12, base32 : 5; };
+    };
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     TupleType() {}
     __forceinline TupleType(int base, unsigned short size) { bits = (size & 0xfff) | (base << 12); }
-    unsigned short size() const { unsigned short n = *(const unsigned short *)&bits; n &= 0xfff; _ReadWriteBarrier(); return n; }   // masked twice
+    __forceinline unsigned short size() const { return size_; }   // masked twice
 };
 
 class BottomUpInformation {                             // at 0x50 of the call graph node
     char field_0[0x3b];
     unsigned char bit0 : 1, rest : 7;                   // 0x3b
     bool CanWriteRealValue();
+    friend struct CallGraphNode;
 public:
     void set_hasNoIEEE(bool);
-    __forceinline void set_bit0(bool value) { if (CanWriteRealValue()) bit0 = value; }
 };
 #pragma pack(push, 1)
 struct CallGraphNode {
@@ -47,6 +50,7 @@ struct CallGraphNode {
     unsigned char flags_b3;                             // 0xb3
     char field_b4[0xf4 - 0xb4];
     unsigned short equivs, startEquivs;                 // 0xf4, 0xf6
+    __forceinline void set_bit0(bool value) { if (bottomUp.CanWriteRealValue()) bottomUp.bit0 = value; }
 };
 class Tuple;
 struct tagSYMBOL {
@@ -196,7 +200,7 @@ struct ReaderContext {
     tagFUNC *func;                                      // 0x20
     bool field_24;                                      // 0x24
     tagILMAP *map;                                      // 0x28
-    __forceinline ReaderContext(tagFUNC *f, tagILMAP *m) : func(f), field_24(false), map(m) {}
+    __forceinline ReaderContext(tagFUNC *f, tagILMAP *m) : func(f), map(m) { field_24 = false; }
     __forceinline void *operator new(unsigned size, tagMEMPOOL pool) throw() { return getmem(pool, size); }
 };
 
@@ -208,9 +212,13 @@ struct PoolState {
     unsigned field_448[47], field_504[47], field_5c0[47];
 };
 struct PlainType {                                      // a TupleType without constructors, for a thread variable
-    unsigned bits;
+    union {
+        unsigned bits;
+        struct { unsigned short size_ : 12, base_ : 4; };
+        struct { unsigned size32 : 12, base32 : 5; };
+    };
     __forceinline void operator=(const TupleType &type) { bits = type.bits; }
-    unsigned short size() const { unsigned short n = *(const unsigned short *)&bits; n &= 0xfff; _ReadWriteBarrier(); return n; }
+    __forceinline unsigned short size() const { unsigned short n = size_; __assume(n <= 0xfff); return n; }
 };
 // The thread block of the compiler from offset 8 on; the numbers count from its start.
 struct ThreadState {
@@ -268,10 +276,16 @@ struct ThreadState {
     char field_11588[0x123f4 - 0x11588];
     int field_123f4;                                    // 0x123f4
 };
-extern __declspec(thread) ThreadState tls_8;
+struct ThreadBlock { char field_0[8]; ThreadState state; };
+__declspec(thread) ThreadBlock tls_0;
+#define tls_8 tls_0.state
 extern TupleType g_103ea4b0;
 
-namespace RefCounting { void __fastcall RemoveParameterBirthIfRequested(Tuple *); }
+struct RefCounting {
+private:
+    static void __fastcall RemoveParameterBirthIfRequested(Tuple *);
+    friend tagFUNC *__fastcall RdrReadProc(tagSYMBOL *);
+};
 namespace MoCOM { void OptimizeFunction(tagFUNC *); }
 namespace InterProceduralExceptionOptimization { bool OptimizeFunction(tagFUNC *); }
 int is_entrypoint_helper(tagSYMBOL *, int);
@@ -295,11 +309,31 @@ void WpaGenRangeParamInfoUse(tagFUNC *);
 void WpaMemorizeParamInfo(tagFUNC *);
 void ECGDevirtualizeFunction(tagFUNC *);
 
+// Values read through a reference are read again at each use; the lists of a module are never null.
+static __forceinline tagMOD *const &ModuleRef() { tagMOD *const &m = tls_8.module; return m; }
+static __forceinline tagOBJMAPLIST *Objects(tagMOD *m) { tagOBJMAPLIST *list = m->objects; __assume(list != 0); return list; }
+static __forceinline tagFILEMAPLIST *Files(tagMOD *m) { tagFILEMAPLIST *list = m->files; __assume(list != 0); return list; }
+static __forceinline Scope *const &ScopeRef() { Scope *const &c = tls_8.scope; return c; }
+static __forceinline const int &DepthRef() { const int &d = tls_8.field_108d8; return d; }
+static __forceinline BottomUpInformation *BottomUp(CallGraphNode *n) { __assume(n != 0); return &n->bottomUp; }
+
+// Stand-ins for the callee's body and for its other caller (link-time code generation sees both): the address of
+// noIEEE is written through but not kept, and the last argument is not always 0.
+void CleanUpTuples(tagFUNC *, Tuple *, int);
+bool HasIEEE(tagFUNC *);
+__declspec(noinline) void RdrFinalCleanup(tagFUNC *f, Tuple *first, int *noIEEE, int later)
+{
+    CleanUpTuples(f, first, later);
+    if (HasIEEE(f))
+        *noIEEE = 0;
+}
+void OtherCleanup(tagFUNC *f, Tuple *first, int *noIEEE) { RdrFinalCleanup(f, first, noIEEE, 1); }
+
 // freemem (0x10065f50), inlined for one pool.
 static __forceinline void FreePool(int pool)
 {
-    PoolBlock *first = tls_8.memory.pools[pool].first;
     PoolBlock *prev = 0;
+    PoolBlock *first = tls_8.memory.pools[pool].first;
     for (PoolBlock *p = first; p;) {
         PoolBlock *next = p->next;
         if (p->size > 0xff8) {
@@ -330,7 +364,8 @@ static __forceinline void FreePool(int pool)
     tls_8.memory.field_5c0[pool] = 0;
 }
 
-template<class T> static __forceinline T *AllocateTuple(Tuple *&list)
+// Site: one copy for each kind of tuple, because each has a profile of its own.
+template<class T, int Site> static __forceinline T *AllocateTuple(Tuple *&list)
 {
     Tuple *p = list;
     if (p) {
@@ -345,14 +380,14 @@ template<class T> static __forceinline T *AllocateTuple(Tuple *&list)
 }
 static __forceinline BlockTuple *MakeBlock()
 {
-    BlockTuple *t = AllocateTuple<BlockTuple>(tls_8.freeBlocks);
+    BlockTuple *t = AllocateTuple<BlockTuple, 0>(tls_8.freeBlocks);
     t->opcode = 0x591;
     t->line = 0;
     return t;
 }
 static __forceinline Tuple *MakeLabel(tagSYMBOL *sym)
 {
-    LabelTuple *t = AllocateTuple<LabelTuple>(tls_8.freeLabels);
+    LabelTuple *t = AllocateTuple<LabelTuple, 1>(tls_8.freeLabels);
     t->symbol = sym;
     t->opcode = 0x590;
     sym->label = t;
@@ -366,12 +401,8 @@ static __forceinline void InsertListAfter(Tuple *where, Tuple *list)
     list->prev = where;
     if (next) {
         Tuple *last = list;
-        for (;;) {
-            Tuple *t = last->next;
-            if (!t)
-                break;
+        while (Tuple *t = last->next)
             last = t;
-        }
         last->next = next;
         next->prev = last;
     }
@@ -393,6 +424,7 @@ static __forceinline tagFLOWGRAPH *MakeFlowGraph(unsigned pool)
     g->field_20 = 0;
     return g;
 }
+static __forceinline tagBLOCK *const &LastBlock(tagFLOWGRAPH *g) { tagBLOCK *const &b = g->last; return b; }
 static __forceinline tagBLOCK *AppendBlock(tagFLOWGRAPH *g)
 {
     tagBLOCK *b = g->freeBlocks;
@@ -402,9 +434,9 @@ static __forceinline tagBLOCK *AppendBlock(tagFLOWGRAPH *g)
     } else {
         b = (tagBLOCK *)getmem(g->pool, g->blockSize);
     }
-    b->prev = g->last;
+    b->prev = LastBlock(g);
     if (g->first)
-        g->last->next = b;
+        LastBlock(g)->next = b;
     else
         g->first = b;
     g->last = b;
@@ -416,30 +448,20 @@ static __forceinline void BuildNullFlowGraph(tagFUNC *f, Tuple *first, Tuple *la
     tagFLOWGRAPH *g = MakeFlowGraph(tls_8.field_dd30 ? 8 : 3);
     f->graph = g;
     tagBLOCK *b = AppendBlock(g);
+    b->first = first;
     b->last = last;
+    b->number = -1;
     b->field_be = 0;
     b->field_c0 = -1;
-    b->first = first;
-    b->number = -1;
     ((BlockTuple *)first)->block = b;
     if (b->prev)
         b->prev->last = first;
 }
 
-// Whether a flag is set, as 0 or 1. The barrier keeps the branch, which the profile kept in the original.
-static __forceinline unsigned FlagSet(unsigned flags, unsigned mask)
-{
-    if (flags & mask) {
-        _ReadWriteBarrier();
-        return 1;
-    }
-    return 0;
-}
-
-// @ 0x10126e20 open 90% layout: whole body; the original was compiled with a profile, which moves its rare blocks and keeps the branches FlagSet has a barrier for. Tried in a copy that is closer when forced (45 differing lines of both listings, from 200) but only 87% plain: /Oy and align(8) dropped for frame align on, the flag tests, the two block allocations, the label allocation, the list insertion and the first block of the graph written out in the body so that their branches take counts, the size() and AccessControlled accessors __forceinline, free(p) written in both branches of FreePool, tls_8.scope read through volatile in its loop, bit_21 = ~f->e4_8; conv CanWriteRealValue dead=0, set_hasNoIEEE dead=1, RdrGenerateThunk dead=1, bi@89.0=0:0:0. Left there: frame 0x2c for 0x24, prev of FreePool in ebx for edx, number = -1 from a register for an immediate, and lea for mov, add before the ModGetILMap calls
+// @ 0x10126e20 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,68,16,69,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,70,37,38,39,40,67,41,42,43,44,45,46,47,48,49,50,80,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,71,72,74,75,76,78,79,112,36,15,17,81,93,101,103,104,105,106,77,73,82,83,88,110,111,109,108,96,97,98,87,84,107,94,95,99,100,89,92,90,91,85,86,102/118,119,120,121,122,123,124,125,113,114,115,116,126,127,128,117,129; frame align on; prio t2436 58; reg _b8$1#1 eax; reg t2321#1 eax; reg t2388#1 esi; copyprop L130#10 off; order 13 13 < 14 < 15 < 16 < 17 < 18 < 19 < 20 < 21; conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; conv ?RdrGenerateThunk@@YIXPAUtagFUNC@@P6IX0PAVTuple@@@Z@Z dead=1; conv ?set_hasNoIEEE@BottomUpInformation@@QAEX_N@Z dead=1; counts entry=5060300 fill L4#1=3964500/1095800 L13#1=5040040/20260 L14#1=5050179/10121 L17#1=5050179/10121 L18#1=5050179/10121 L20#1=0/5060300 L20#2=5060300/0 L22#1=5050179/10121 L23#1=5050179/10121 L37#1=5060300/0 L42#1=5050179/10121 L43#1=10121/0 L51#1=364536/4685643 L52#1=4676272/9371 L62#1=5040079/10100 L69#1=4948072/6614728 @151=102107 @152=4948072 L73#1=5040079/10100 L91#1=10100/5040079 L91#2=4826941/213138 L91#3=212712/426 L94#1=10100/5040079 L98#1=5040079/10100 L102#1=364536/4685643 L102#2=9371/4676272 L102#3=4676272/0 L108#1=5040079/10100 L108#2=10080/20 L114#1=3956570/1093609 L117#1=13395/1080214 L119#1=1091422/2187 L124#1=5040079/13327770 @355=10100 @356=5040079 L128#1=3956570/1093609 L131#1=5040079/10100 L136#1=10100/5040079 L137#1=5029999/10080 L146#2=4666919/9353 L148#1=5029999/10080 L150#1=3948657/1091422 L156#1=5050179/0; lines docs/forced/10126e20.txt
 tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
 {
-    __declspec(align(8)) tagTUPSTACK *stack = 0;        // aligned for the original's `and esp, -8`
+    tagTUPSTACK *stack = 0;
 
     if (!tls_8.field_dd30)
         tls_8.isEntryHelper = is_entrypoint_helper(sym, 0);
@@ -450,16 +472,16 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     f->labels = getmem(MP_HEAP, 0x1000);
     int b8 = sym->b8;                                   // through a variable: else one shift instead of two
     f->e4_21 = b8;
-    f->e4_23 = FlagSet(sym->flags_5c, 0x200);
-    f->e4_26 = FlagSet(sym->field_20, 0x1000);
+    f->e4_23 = sym->flags_5c & 0x200 ? 1 : 0;
+    f->e4_26 = sym->field_20 & 0x1000 ? 1 : 0;
     int b10 = sym->b10;
     f->e4_24 = b10;
-    f->e4_27 = FlagSet(sym->flags_5c, 0x80000);
-    f->e4_3 = FlagSet(sym->flags_5c, 0x200000);
+    f->e4_27 = sym->flags_5c & 0x80000 ? 1 : 0;
+    f->e4_3 = sym->flags_5c & 0x200000 ? 1 : 0;
     f->e4_5 = tls_8.module->m13;
     if (FWvmSafe || (tls_8.module->flags_398 & 4))
         f->e8_14 = 1;
-    f->e8_1 = FlagSet(sym->flags_5c, 0x8000);
+    f->e8_1 = sym->flags_5c & 0x8000 ? 1 : 0;
     if (tls_8.module->m12)
         f->locBlk = getmem(MP_HEAP, 0x18);
     tls_8.field_dcac = 1;
@@ -502,18 +524,18 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     if (sym->flags_5c & 1)
         source = ModGetPchData(tls_8.module);
     else
-        source = ModGetILMap(&tls_8.module->symbolMap, tls_8.module->files, tls_8.module->objects, 1);
+        source = ModGetILMap(&ModuleRef()->symbolMap, Files(tls_8.module), Objects(ModuleRef()), 1);
     map = *source;
     map.current = (char *)(sym->symbolOffset + map.base);
     getsym(&map, f);
     while (tls_8.scope->parent)
-        tls_8.scope = tls_8.scope->parent;
+        tls_8.scope = ScopeRef()->parent;
     tls_8.scope = tls_8.scope->first;
     tls_8.field_108c0 = 0;
     if (sym->flags_5c & 1)
         source = ModGetPchData(tls_8.module);
     else
-        source = ModGetILMap(&tls_8.module->codeMap, tls_8.module->files, tls_8.module->objects, 2);
+        source = ModGetILMap(&ModuleRef()->codeMap, Files(tls_8.module), Objects(ModuleRef()), 2);
     map = *source;
     map.current = (char *)(sym->codeOffset + map.base);
     tls_8.field_dd2c = 1;
@@ -545,7 +567,7 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     }
     int noIEEE = 1;
     RdrFinalCleanup(f, first, &noIEEE, 0);
-    if (tls_8.field_108d8 && tls_8.field_108d8 > 16) {
+    if (tls_8.field_108d8 && DepthRef() > 16) {
         if (!(f->symbol->flags_5c & 0x40000) && !f->e4_6)
             assert(READER_C, 0x195);
         f->e8_3 = 1;
@@ -553,9 +575,9 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
 
     if (!tls_8.field_dd30) {
         if (noIEEE)
-            sym->node->bottomUp.set_hasNoIEEE(true);
+            BottomUp(sym->node)->set_hasNoIEEE(true);
         bool value = !f->e4_7;
-        sym->node->bottomUp.set_bit0(value);
+        sym->node->set_bit0(value);
         if (NoCodeGenPass)
             sym->bit_21 = !f->e4_8;
     }
