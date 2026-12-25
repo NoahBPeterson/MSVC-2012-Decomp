@@ -1,0 +1,19 @@
+# SsaMarkWebsOfUselessPhis (src/ssa_alias/subq_1008e770.cpp). counts: the odds of the branches are those that the shipped
+# c2.dll showed while it compiled sample files (c2scope's tools/c2count.py), made to add up at every block; a side that
+# never ran is 0. Chosen, not measured: ways that never ran in the samples have a very small count, so that the loops over
+# a vector's nodes (the vector has just been emptied: GetNode, TestBit, GetOrAddNode) stay colder than the rest, and so
+# that the two ways in the original's main piece stay there (an empty free list, @9 of ClearVisited; an operand without a
+# definition, @34 of MarkRoot).
+# frame: the original has an unused slot below the locals. prio: the order in which two variables get registers.
+# order: where the load of the pool's number stands among the two loads of the thread's block.
+frame ?SsaMarkWebsOfUselessPhis@@YIXPAUtagBLOCK@@PAUtagBV@@@Z align pad
+counts ?SsaMarkWebsOfUselessPhis@@YIXPAUtagBLOCK@@PAUtagBV@@@Z entry=1000000 fill L2#1=25703/818086 @3=52400 @4=947599 L3#1=496600/1269085 L4#1=921808/347277 L8#1=373244/123356 L11#1=362639/10517 L17#1=885518/327006 @35=114393 @36=885518 L18#1=327006/885518
+counts ?ClearVisited@@YIXPAUtagBV@@@Z entry=1000000 fill @1=328660 @2=44584 @9=329 @10=328331 @21=0 @22=5977 @23=0 @24=328660 @25=5977 @26=328660
+counts ?MarkRoot@@YIHPAVTuple@@PAUtagBV@@@Z entry=1000000 fill @5=373244 @6=0 @13=373244 @14=0 @21=373241 @22=3 @29=362636 @30=510734 @31=0 @32=373241 @33=883887 @34=88 @37=867655 @38=16232 @41=0 @42=867655 @45=678511 @46=189144 @53=178627 @54=10517
+counts ?TestBit@@YI_NPAUtagBV@@K@Z entry=1000000 fill @5=6 @6=373238 @9=3 @10=3
+counts ?GetNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=373232 @2=24 @5=12 @6=12 @9=6 @10=6
+counts ?GetOrAddNode@@YIPAUtagSBV@@PAUtagBV@@K@Z entry=1000000 fill @1=373229 @2=24 @5=12 @6=12 @9=6 @10=6
+counts ?AllocateNode@@YIPAUtagSBV@@PAUtagBV@@@Z entry=1000000 fill @1=30028 @2=343207 @9=30028 @10=210194 @11=0 @12=30028
+prio ?SsaMarkWebsOfUselessPhis@@YIXPAUtagBLOCK@@PAUtagBV@@@Z _bv$1 20
+prio ?SsaMarkWebsOfUselessPhis@@YIXPAUtagBLOCK@@PAUtagBV@@@Z _state$1#2 32
+order ?SsaMarkWebsOfUselessPhis@@YIXPAUtagBLOCK@@PAUtagBV@@@Z 17 3 < 4 < 1

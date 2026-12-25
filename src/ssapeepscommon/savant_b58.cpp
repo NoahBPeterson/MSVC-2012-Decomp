@@ -1,12 +1,8 @@
 // build: /O2 /GS
-// CleanSSA's walks over the instructions (what each block defines, and the
-// rewriting of the uses), and the removal of dead stores. Reconstructed from
-// the disassembly of ssapeepscommon.obj.
-#include <intrin.h>
+// The removal of dead stores in SSA form. Reconstructed from the disassembly of
+// ssapeepscommon.obj.
 #include <malloc.h>
 #include "accessors.h"
-
-#pragma intrinsic(_BitScanForward)
 
 struct tagSYM;
 struct tagBLOCK;
@@ -48,10 +44,6 @@ struct tagSBV {
     unsigned long firstBit;         // 0x00
     unsigned __int64 bits;          // 0x04
     tagSBV *next;                   // 0x0c
-};
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    unsigned __int64 remaining;
 };
 #pragma pack(pop)
 
@@ -145,145 +137,7 @@ struct ThreadState8 {
 };
 extern __declspec(thread) ThreadState8 tls_8;
 
-extern const unsigned long RegAttrib[];
 extern const unsigned __int64 BIT_masks[];
-extern const unsigned __int64 BIT_clear_masks[];
-
-// The flat bit-vector test, as the compiler's own header inlines it.
-static __forceinline unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
-{
-    if (bv->words[bit >> 6] & BIT_masks[bit & 63])
-        return 1;
-    return 0;
-}
-
-static __forceinline int IsTrackedReg(tagBV *regs, unsigned number)
-{
-    if (number >= REG_COUNT)
-        return 0;
-    unsigned char hit = FbvTestBit(regs, number);
-    __assume(regs != 0);            // keeps the result apart: the caller tests it again
-    return hit;
-}
-
-unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
-
-// SbvNextEx when the caller passes no new vector: the original has this part
-// of it inline.
-static __forceinline unsigned long SbvNextRest(tagSBVNEXTPOS *pos)
-{
-    if (!pos->remaining) {
-        if (!pos->node)
-            return ~0UL;
-        pos->node = pos->node->next;
-        if (!pos->node)
-            return ~0UL;
-        pos->remaining = pos->node->bits;
-    }
-    unsigned long word = (unsigned long)pos->remaining;
-    unsigned long base;
-    if (word) {
-        base = 0;
-    } else {
-        word = (unsigned long)(pos->remaining >> 32);
-        base = 32;
-    }
-    unsigned long bit;
-    if (!_BitScanForward(&bit, word))
-        return ~0UL;
-    bit = pos->node->firstBit + (bit + base);
-    pos->remaining &= BIT_clear_masks[bit & 63];
-    return bit;
-}
-
-static __forceinline int IsRegister(Tuple *t)
-{
-    int mask = (1 << Read_kind(t)) & 6;
-    if (!mask)
-        return 0;
-    return mask;
-}
-
-static __forceinline int IsMemRef(Tuple *t)
-{
-    int mask = (1 << t->kind) & 0x60;
-    if (!mask)
-        return 0;
-    return mask;
-}
-
-static __forceinline bool IsFixedReg(Tuple *t)
-{
-    return Read_kind(t) == KIND_REG && Read_reg(t) && Read_reg(t)->kind == KIND_REG && (RegAttrib[Read_reg(t)->number] & 4);
-}
-
-static __forceinline bool IsReg(Tuple *t)
-{
-    return Read_kind(t) == KIND_REG && Read_reg(t) && Read_kind(Read_reg(t)) == Read_kind(t);
-}
-
-// Whether SSA numbers the operand.
-static __forceinline bool HasSsaDef(Tuple *t)
-{
-    return (IsRegister(t) || IsMemRef(t)) && !IsFixedReg(t) && t->prev;
-}
-
-static __forceinline bool HasSsaDefNumber(Tuple *t)
-{
-    return ((1 << Read_kind(t)) & 0x66) && !IsFixedReg(t) && t->prev;
-}
-
-// An instruction after which no register has a known value.
-static __forceinline bool ClobbersAll(Tuple *t)
-{
-    return (t->kind == KIND_CALL && t->opcode != 0x577) || t->opcode == 0x548;
-}
-
-void __fastcall CleanSsaMdUpdateSets(Tuple *);
-
-// Record in the tables which definition each block makes of each tracked
-// register: its number, or -1 when it has none.
-// @ 0x100671c0 open 86% regalloc: whole body, for speed; reg _op$1 esi, reg _block$1 edx and prio _t$1 48 together bring the instruction into ebx and the operand into esi and nearly halve the instructions that differ; the walk of the register set (its position in edx, the state in esi) and the rare blocks at the end still differ
-void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
-{
-    for (tagBLOCK *block = func->blocks->first; block; block = block->next) {
-        unsigned number = block->number;
-        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-            if (!(t->flags & 1))
-                continue;
-            CleanSsaMdUpdateSets(t);
-            if (ClobbersAll(t)) {
-                for (int i = 0; i < TRACKED_REGS; ++i)
-                    tls_0.made[i][number] = ~0u;
-                continue;
-            }
-            for (Tuple *op = t->dst; op; op = op->next) {
-                if (HasSsaDef(op)) {
-                    ThreadState8 *state = &tls_8;
-                    __assume(state != 0);
-                    state->operands[op->field_14 >> 2] = op;
-                }
-                if (IsReg(op) &&
-                    IsTrackedReg(tls_0.trackedRegs, op->reg->root->number)) {
-                    int index = tls_0.trackedIndex[op->reg->root->number];
-                    if (HasSsaDefNumber(op))
-                        tls_0.made[index][number] = op->field_14 >> 2;
-                    else
-                        tls_0.made[index][number] = ~0u;
-                } else if (op->kind == KIND_REGSET) {
-                    ThreadState8 *state = &tls_8;
-                    tagSBVNEXTPOS pos;
-                    for (unsigned long reg = SbvNextEx(op->regSet, &pos); reg != ~0UL;
-                         reg = SbvNextRest(&pos)) {
-                        unsigned root = Read_registers(state)[reg].root->number;
-                        if (IsTrackedReg(state->trackedRegs, Read_registers(state)[root].root->number))
-                            state->made[state->trackedIndex[root]][number] = ~0u;
-                    }
-                }
-            }
-        }
-    }
-}
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagSBV *SbvAlloc(tagBV *);
@@ -440,7 +294,7 @@ static __forceinline bool SameIndirSymbol(Tuple *a, Tuple *b)
 // Remove the stores of the list that nothing reads before the memory is
 // written again: a backward data flow over the blocks, one bit per store.
 // Returns whether it removed any.
-// @ 0x100dd320 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,76,62,63,64,65,66,67,71,72,73,74,75~,68,69,70,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,96,95,97,98,99,100/101,102; lines docs/forced/100dd320b.txt
+// @ 0x100dd320 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,76,62,63,64,65,66,67,71,72,73,74,75~,68,69,70,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,96,95,97,98,99,100/101,102; lines docs/forced/100dd320c.txt
 int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
 {
     tagTUPLIST *entry;

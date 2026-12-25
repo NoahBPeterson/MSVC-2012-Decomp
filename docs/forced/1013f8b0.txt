@@ -1,0 +1,7 @@
+# CleanSsaProveDef1EqLeaf (src/ssapeepscommon/subq_1013f8b0.cpp), compiled for size with a profile. The counts are those of
+# c2.dll's own blocks over a set of compiles; blocks that never ran there but stand in the original's main part have a small
+# number instead of 0, and 0 marks the ones in its cold part. bi@5.0 tells c2 not to rotate the member loop.
+speed ?CleanSsaProveDef1EqLeaf@@YIHIIIPAVTuple@@@Z off
+counts ?CleanSsaProveDef1EqLeaf@@YIHIIIPAVTuple@@@Z entry=176626 fill L4#1=146461/30165 L4#2=27665/2500 L6#1=26946/719 L8#1=26946/449 L9#1=1/1 L11#1=26946/449 L15#1=0/26946 L16#1=26705/445 @59=449 @60=26946 L18#1=1556/25 L22#1=1293/263 L22#2=36/227 L22#3=3/227 L25#1=1139/190 L25#2=176/14 L25#3=1/14 L25#4=1/14 L26#1=0/14 L29#1=0/0 @151=0 @152=0 L30#1=0/0 @159=0 @160=0 L31#1=0/0 L31#2=0/0
+counts ?RootSet@@YIII@Z entry=1000 fill @5=0 @6=0 @7=176626 @8=2943
+counts ?SearchSetForIntConst@@YIPAVTuple@@I@Z entry=1000 bi@5.0=0:0:0 fill @5=25390 @6=2156 @9=1556 @10=600
