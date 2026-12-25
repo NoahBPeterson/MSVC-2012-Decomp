@@ -264,7 +264,7 @@ char *getmem(unsigned, unsigned);
 unsigned short *und_namew(tagSYMBOL *, int);
 void __cdecl warning(unsigned, int, ...);
 
-// Small callees with their real bodies: the callers below go on using the registers that these leave alone.
+// Small callees with bodies (GetIndex, TyMdCanEnReg and CanEnreg simplified): it matters which registers they leave alone.
 
 __declspec(noinline) void TupleType::Init(TyBaseType b, unsigned short s, TyFEAlign)
 {
