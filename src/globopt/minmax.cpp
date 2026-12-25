@@ -85,11 +85,9 @@ static __forceinline unsigned char KindOf(Tuple *t)
     return kind;
 }
 static __forceinline Tuple *Next(Tuple *t) { __assume(t != 0); return t->next; }
-// These read the field again each time, as the original does.
-static __forceinline Tuple *NextAgain(Tuple *t) { return *(Tuple *volatile *)&t->next; }
+// Reads the field again each time, as the original does.
 static __forceinline tagSYM *SymAgain(Tuple *t) { return *(tagSYM *volatile *)&t->sym; }
 static __forceinline Tuple *Src(Tuple *t) { __assume(t != 0); return t->src; }
-static __forceinline __int64 IntValue(Tuple *t) { Tuple *c = t; __assume(c != 0); return c->value; }
 static __forceinline tagSYM *Sym(Tuple *t) { __assume(t != 0); return t->sym; }
 static __forceinline Tuple *Def(tagSYM *s) { __assume(s != 0); return s->def; }
 static __forceinline unsigned char Align(Tuple *t) { unsigned char n = t->align; __assume(t != 0); return n; }
@@ -157,7 +155,22 @@ void GoptCanonicalizeMinMaxOpquestion(tagFUNC *func)
     }
 }
 
-// @ 0x1018eb30 open 88% regalloc: with frame align pad, counts entry=1000 fill, speed off, recalc k0#1 off (the zero kept in esi) and 14 reg lines, what differs besides the block order is one copy: the original keeps `offset` in edx, copies it to eax and reads the displacement there after edx took offset->next. A second variable for either (four spellings) is merged with the first, copyprop off does not keep it, and a forced split goes through the stack
+// Read_FIELD(t) reads a member through a reference whose address is asserted (see src/lur/deriveinitial.cpp). The
+// assertion is always true and makes no code, but each read stays a value of its own: the original walks the operands of
+// the instruction from the start again for every call.
+#define REF_READ(field) \
+    template<class T> static __forceinline auto Read_##field(T *p) -> decltype(p->field) \
+    { \
+        auto &value = p->field; \
+        __assume(&value != 0); \
+        return value; \
+    }
+REF_READ(next)
+REF_READ(src)
+REF_READ(kind)
+REF_READ(value)
+
+// @ 0x1018eb30 forced 0,1,2,15,16,3,14,4,5,6,8,9,10,11,13,7,12; frame align pad; reg t769 eax; reg _next ecx
 void GoptRevertMinMaxOpquestion(tagFUNC *func)
 {
     Tuple *end = func->blocks->last->last;
@@ -167,18 +180,23 @@ void GoptRevertMinMaxOpquestion(tagFUNC *func)
         if (t->opcode != 0x552)
             continue;
         Tuple *src = t->src;
-        if (!NextAgain(Next(Next(src))) || KindOf(Next(Next(Next(src)))) != KIND_INT_CONST)
+        Tuple *second = Read_next(Read_next(src));
+        // Read in place, this null test shares the zero kept in a register; through Read_next it did not.
+        if (!second->next || Read_kind(Read_next(second)) != KIND_INT_CONST)
             continue;
-        Tuple::ChangeToAddress(NextAgain(src));
-        Tuple::ChangeToAddress(Next(Next(Src(t))));
-        Tuple::ChangeLeafType(Next(Src(t)), AS_TYPE(tls_dca0));
-        Tuple::ChangeLeafType(Next(Next(Src(t))), AS_TYPE(tls_dca0));
+        Tuple::ChangeToAddress(Read_next(src));
+        Tuple::ChangeToAddress(Read_next(Read_next(Read_src(t))));
+        Tuple::ChangeLeafType(Read_next(Read_src(t)), AS_TYPE(tls_dca0));
+        Tuple::ChangeLeafType(Read_next(Read_next(Read_src(t))), AS_TYPE(tls_dca0));
         t->type = AS_TYPE(tls_dca0);
-        Tuple *offset = Next(Next(Next(Src(t))));
-        __int64 align = NextAgain(offset)->value;
-        __int64 displacement = offset->value;
-        Tuple::RemoveSrc(t, NextAgain(offset));
-        Tuple::RemoveSrc(t, Next(Next(Next(Src(t)))));
+        // The offset is read from the operand before it twice, once for the alignment behind it and once for its own
+        // value: c2 turns the second load into a copy of the register, which the original has.
+        Tuple *operand = Read_next(Read_next(Read_src(t)));
+        Tuple *offset = Read_next(operand);
+        __int64 align = Read_value(Read_next(offset));
+        __int64 displacement = Read_value(Read_next(operand));
+        Tuple::RemoveSrc(t, Read_next(offset));
+        Tuple::RemoveSrc(t, Read_next(Read_next(Read_next(Read_src(t)))));
         Tuple *dst = t->dst;
         Tuple *address = Tuple::ReplaceAndUnlinkDst(t, dst, Tuple::MakeTmpReg(AS_TYPE(tls_dca0)));
         tagSYM *sym = address->sym;
