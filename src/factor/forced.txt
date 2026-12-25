@@ -12,6 +12,7 @@ factor/factxor.cpp  ?FactXor@@YIHPAVTuple@@0@Z  100af650  0,31,33,35,36,1,2,3,4,
 factor/factxor.cpp  ?FactPullMaskUp@@YIHPAVTuple@@PA_J@Z  100af8f0  0,1,11,12,2,3,4,5,6,7,9,10,8; frame align pad
 factor/operands.cpp  ?FactConstSort@@YIXPAVTuple@@KK@Z  1016ecc0  0,1,2,4,5,7,8,9,10,6,3; conv ??$MscMergeSort@VTuple@@@@YIPAVTuple@@PAV0@P6IH00@ZPAPAV0@@Z dead=2; frame align pad
 factor/var_sort.cpp  ?FactVarSort@@YIXPAVTuple@@KK@Z  1016ed30  0,1,2,3,4,5,6,11,7,8,9,12,13,14,15,16,17,10; frame align pad; speed off; conv ??$MscMergeSort@VTuple@@@@YIPAVTuple@@PAV0@P6IH00@ZPAPAV0@@Z dead=2; counts entry=26987 fill L2=26987/58812 L3=58406/406 L4=46565/12247 L10#2=12800/4036 L11=3025/1011 L13#1=2484/541 L13#2=541/0 L13#3=0/0 L10#1=99/1
+factor/mergesort.cpp  ??$MscMergeSort@VTuple@@@@YIPAVTuple@@PAV0@P6IH00@ZPAPAV0@@Z  1016ede0  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,44,40,41,42,43,46,45; lines docs/forced/1016ede0.txt
 factor/constants.cpp  ?FactCmpConst@@YIHPAVTuple@@0@Z  1016f0d0  0,2,3,21,4,5,6,8,9,10,12,13,14,17,18,19,15,20,1,11,7,16; reg _left$2 esi
 factor/operands.cpp  ?FactUnary@@YIPAVTuple@@PAV1@0K@Z  10170f70  0,3,4,1,5,9,2,6,7,8; frame align pad; conv ?OptInsertUnary@@YIPAVTuple@@KPAV1@0@Z dead=0
 factor/usecounts.cpp  ?FactUseCounts@@YIXPAVTuple@@KK@Z  10189a50  0,1,2,4,5,6,8,9,7,3; frame align pad
