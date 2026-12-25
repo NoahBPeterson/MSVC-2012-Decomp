@@ -96,6 +96,7 @@ struct tagSYMBOL {
     };
     char field_43[0x15];
     tagCALLGRAPHNODE *node;                             // 0x58
+    __forceinline unsigned Access() const { unsigned value = access; __assume(this != 0); return value; }   // the assertion keeps `shr; and 7`
 };
 #pragma pack(pop)
 struct tagSYM {
@@ -626,8 +627,9 @@ struct TreeStack : TreeVector {
     }
     __forceinline void PopBack()
     {
-        if (this->_Myfirst != this->_Mylast)
-            --this->_Mylast;
+        tagILTREE **last = this->_Mylast;
+        if (this->_Myfirst != last)
+            this->_Mylast = last - 1;
     }
     // pop_back on a path that never ran: empty() is a call there
     __forceinline void PopBackCold()
@@ -1129,7 +1131,7 @@ static __forceinline void RecordUnsafeCast(tagFUNC *func, tagNODE *node)
     int local = 0;
     tagNODE *from = node->tree->left->node;
     int op = from->op;
-    if (op == P1_NAME_VALUE && from->sym && from->sym->kind == 1 && from->sym->access == 3)
+    if (op == P1_NAME_VALUE && from->sym && from->sym->kind == 1 && from->sym->Access() == 3)
         local = 1;
     tagRICHTYPE *target = TypeSystem::GetType(State()->module, node->typeId);
     tagRICHTYPE *source = TypeSystem::GetType(State()->module, from->typeId);
@@ -1211,7 +1213,7 @@ static __forceinline bool HasExcept(tagTUPSTACK *s)
     return false;
 }
 
-// @ 0x10129be0 open 81% other: calls, arguments, stores and conditions compared path by path, except inside three switches that test in another order (operand count, binary operators, intrinsics) and at the end of case b9, which were compared by reading only; left are those, the profile's inlining and cold blocks, registers and stack slots
+// @ 0x10129be0 open 81% other: every operation and every inner switch compared with the original; with a measured profile forced (c2force counts, frame align on) about 97% of the instructions are there; left are the hot or cold place of some 30 blocks, registers and stack slots
 Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cur, int nest, int emitPragma)
 {
     tagTUPSTACK *stack = *pstack;
@@ -1277,7 +1279,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             } else {
                 unsigned char condition = RdrGetCondCode(&stack);
                 Op(stack->tail)->dst->resultCondition = TupCCInverse[condition];
-                Op(stack->tail)->dst->inverted = !Op(stack->tail)->dst->inverted;
+                Op(stack->tail)->dst->inverted = ~Op(stack->tail)->dst->inverted;
             }
             break;
         case P1_ANDAND:
@@ -1500,6 +1502,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 break;
             case 0x5fd:
                 func->flags_e8 |= 0x1000000;
+                _ReadWriteBarrier();
                 func->flags_e8 |= 0x800000;
                 break;
             case 0x5fe: case 0x5ff: case 0x600: case 0x601: case 0x602:
